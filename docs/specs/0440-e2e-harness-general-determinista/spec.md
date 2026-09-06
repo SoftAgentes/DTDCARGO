@@ -104,7 +104,13 @@ inventario del CLI conserva 168 pruebas en 14 archivos, 56 por proyecto; resolvi
 8 workers locales, 1 en CI y 4 con override explícito. No se ejecutaron E2E
 contra Supabase ni se sembró un entorno remoto.
 
-La validación completa de esta combinación se registra por SHA en el handoff
-de la tarea. La corrida hospedada de 168 E2E sigue pendiente de autorización de
+Sobre `b08116f8`, `pnpm verify` terminó sin fallos: 14/16 pasos ejecutados,
+6.216 tests, 140 contratos SQL, reconstrucción de 381 migraciones más 18
+solo-ledger y build de producción. E2E general y ledger remoto no se midieron.
+Las revisiones independientes de #28 y #29 fueron favorables sobre sus SHA;
+la evidencia y las condiciones de release se registran en el handoff de la tarea.
+El cierre posterior cambia únicamente documentación, conservando el código medido.
+
+La corrida hospedada de 168 E2E sigue pendiente de autorización de
 entorno/costo y es requisito para cerrar este SDD. Un verify local con E2E/ledger
 omitidos no sustituye ese criterio.
