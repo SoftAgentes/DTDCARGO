@@ -34,7 +34,7 @@ DISEÑO REVISADO PARA CHECKPOINT DOCUMENTAL. Sustituye las condiciones del dise�
 | C | G/contrato-orquestacion-binding-UNBOUND.json | 4614 | 0beb4fa720c38c40371ff7c2c42776d1aeb0d321f633144bd71402c0d80d25fc |
 | T | G/plantilla-DTOflat-bundle6raw-y-claves-UNBOUND.json | 3245 | 1ded5c70a86545d7accdaa0e8783e78fcbdc2177f4eb80b2b0786c5d00979fbb |
 | E | G/exportar-STORE-frio-admin-UNBOUND.js, original | 4718 | 48ff1b999f253cc2b01cd0ad5928a400310b338c07c2904e60199bdd37cf5936 |
-| E06 | Texto nuevo completo en delta de este checkpoint, LF, UNBOUND | 5948 | 8b44914f5bd175ead1ac8602b62d3b73043e256b4d4d5d1ad5e9f1f4a6aba3d0 |
+| E06 | Texto nuevo completo en delta de este checkpoint, LF, UNBOUND | 6016 | 21234ebe5353a8238453890bc15ee66a5dba5f0812587205d5e54d602e1b43dd |
 
 Índice I: sourcePS canónicoLF4646/a8aba3d5b5b907aa389eb804e6cf2b1daefd5acb2349d1dcddad5826883d060d y transporteJS2178/b30d030f82f0f5e957fa18124e85d763357a446062b9afef2f997c996cd74fbc, fijados en contratoADMIN de HEAD6c441 de estos documentos. No se crean copias operativas. T conserva presupuestos históricos180/240 en texto, que NO se importan; P conserva Native26/17SQL/oráculos y futuro contrato300/360 sujeto a nuevo GO/EJE. C/T sólo aportan campos/datos y límites conocidos, no una autoridad reutilizable.
 
@@ -67,7 +67,7 @@ Antes de invocar E06 se sella el PREFIX desde las entradas efectivamente complet
 
 V invoca R otra vez como parte de su algoritmo de verificación fijado: se distingue de la lectura inicial R que produjo CODE. Sus cinco outputs y su retorno externo son originales distintos; no replay de lectores05 ni una nueva evaluación del adaptador. Los seisRAW y payloadObject deben corresponder a sus archivos06/P/PS/PAY de fuente03, con medidas reales, no esperadas como observación.
 
-**Deltas ADMIN para revisar.** E→E06 incorpora clave/registro, captura Native preawait, retorno/IDs antes del parse y CONTROLv2; son siete spans exactos/forward-inversaWHOLE documentados a continuación. Cambian además los alias de dos salidas y el tag de bundle. La propuesta también fija registro/PREFIX/POST externos y propiedades input/result; corrige el nombre originalReturn del diseño inicial. El documento BINDING mantiene doce propiedades: adoption,precisionR1VerifierAdoption,nativeReaderOriginal,CODEstrict14,schema,coldBundle,administrativeSources,dispatch,actualOrigin,candidateEvaluated,metadataMaterializedUtc,runtimeOutputAbsent. Propuesta06 declara precisionR1VerifierAdoptionNULL como NO APLICA nominal de este nuevo contrato, no como ND heredado o lector01/7026ee; requiere aceptación explícita en GO06. NativeReaderOriginal/CODE usan la lectura inicial R06 auténtica. AdministrativeSources conserva cada fuente, pin y delta reales de este diseño.
+**Deltas ADMIN para revisar.** E→E06 incorpora clave/registro, captura Native preawait, retorno/IDs antes del parse y CONTROLv2; son ocho spans exactos/forward-inversaWHOLE documentados a continuación, incluido S8 para la ruta nominal del shell del exportador. Cambian además los alias de dos salidas y el tag de bundle. La propuesta también fija registro/PREFIX/POST externos y propiedades input/result; corrige el nombre originalReturn del diseño inicial. El documento BINDING mantiene doce propiedades: adoption,precisionR1VerifierAdoption,nativeReaderOriginal,CODEstrict14,schema,coldBundle,administrativeSources,dispatch,actualOrigin,candidateEvaluated,metadataMaterializedUtc,runtimeOutputAbsent. Propuesta06 declara precisionR1VerifierAdoptionNULL como NO APLICA nominal de este nuevo contrato, no como ND heredado o lector01/7026ee; requiere aceptación explícita en GO06. NativeReaderOriginal/CODE usan la lectura inicial R06 auténtica. AdministrativeSources conserva cada fuente, pin y delta reales de este diseño.
 
 **Admisión y límites.** Este checkpoint sólo respalda diseño. General debe revisar fuente completa, matriz y delta ANTES de emitir otro GO06/autoríaCORE; no activa pesado por recurso libre. Después de preparación real, FINADMIN/control/quietud preceden a reviewParent-General de14+índice, todos los inputs/retornos registrados/PREFIX/POST y ausencia de originales críticos ND. EJE nominal es posterior y separada. QFULLPG17 real y revisiónA siguen abiertos; después se necesita otroGO para carrera FULLR01–R18+8. No se cambian algoritmoPG17,17SQL,Native26,oráculos o límites300/360/ready60.05 sigue cerrado incompleto/SQLNOEJ y claves consumidas POR DECISIÓN, con originales y errores preservados.
 
@@ -87,17 +87,20 @@ El input queda guardado antes de invocar Native; si await rechaza, ese registro 
 
 Se conservan el bucle/chunks6000/cap comando28000 del exportador original, su pragma1000/max1800 y Native max500: no se confunden con caps del índice8192/1024/16KiB. Ninguno se ha ejecutado o probado. OperadorPG17/SQL/Generic financiero/17pins/Native26/oráculos no cambian. La revisión de compatibilidad con los otros productores sigue requerida; hashes sólo fijan texto.
 
-Spans exactos con índices UTF16 de intervalo semiabierto en los textos completos siguientes, SIN CRLF introducidos. S1–S3/S6 son instrumentación/contrato; S4/S5/S7 son cambios de datos/schema/alias. Cada old/new aparece una vez; aplicación de los siete spans sobre el original produce entero el nuevo, e inversa en orden contrario devuelve entero el original. Comparación de cadenas hecha sin eval/parser/AST/import/ejecución. Texto nuevo canónicoLF5948bytes/SHA8b44914f5bd175ead1ac8602b62d3b73043e256b4d4d5d1ad5e9f1f4a6aba3d0. Native18ec53/0 REAL23:10:03.2193324UTC leyó ambos textos desde estos documentos y confirmó siete spans/forwardWHOLE/inversaWHOLE/evaluatedfalse, y residual de todo otro WIP idéntico al baselinec6132c. Fallos previos del lector documental propio: c6479f/1 por comillas del fence, a1c391/1 por incluir la cabecera de tabla y4bcd84/1 por el orden de spans sobre OrderedDictionary; se conservaron y se corrigió la selección/orden numérico. Ninguno invocó el productor o SQL.
+Revisión General del checkpoint5590 aceptada ESTÁTICA CON LÍMITES, con una NC ADMIN concreta antes de GO06: su e1a361/native0 REAL23:27:13.8799663UTC constató exists:false para C:/Program Files/PowerShell/7/pwsh.exe. Su1254f4/0 había medido el shell distribuido C:/Users/AKX generator/.cache/codex-runtimes/codex-primary-runtime/dependencies/native/powershell/pwsh.exe,301368bytes/SHA362a356ce7f0940ec74f73a8fc2c990a2cc24a38a11c90bbd8eca947110ad139. Por encargo puntual de General se cambia EXCLUSIVAMENTE args.shell del NUEVO E06 a ese literal, documentado como S8; no se modifica E4718 ni source03/operador/Generic/SQL/Native26/índice. La NC no es fallo SQL o de producto. La compatibilidad textual de V5265 con snapshot/6RAW/4NULL/M7/V06, R inicial frente a R subinvocado, A2244 fuera de COLD, PREFIX previo a E06 y CONTROLv2 fue revisada por General; la corrección S8 y su nuevo checkpoint siguen pendientes de su revisión. No habilita CORE, GO06, EJE o heavy.
+
+Spans exactos con índices UTF16 de intervalo semiabierto en los textos completos siguientes, SIN CRLF introducidos. S1–S3/S6 son instrumentación/contrato; S4/S5/S7 son cambios de datos/schema/alias; S8 cambia sólo el literal args.shell del exportador. Los otros siete old/new permanecen íntegros; se actualizan sus posiciones posteriores al incremento de68UTF16. Cada old/new aparece una vez; aplicar los ocho spans sobre E4718 produce entero el nuevo E06, e invertirlos devuelve entero E4718. Comparación de cadenas sin eval/parser/AST/import/ejecución. Texto nuevo canónicoLF6016bytes/SHA21234ebe5353a8238453890bc15ee66a5dba5f0812587205d5e54d602e1b43dd; Parent94765b/native0 REAL23:31:56.1606069UTC midió ese texto como DATOS y confirmó E4718 original4718/48ff1b999f253cc2b01cd0ad5928a400310b338c07c2904e60199bdd37cf5936 y versión previa5948/8b44914f5bd175ead1ac8602b62d3b73043e256b4d4d5d1ad5e9f1f4a6aba3d0. Antecedente conservado: Native18ec53/0 REAL23:10:03.2193324UTC comprobó siete spans de ESA versión previa, forwardWHOLE/inversaWHOLE/evaluatedfalse y residual WIP idéntico al baselinec6132c; no se transfiere su resultado al texto corregido. Fallos previos del lector documental propio: c6479f/1 por comillas del fence, a1c391/1 por incluir la cabecera de tabla y4bcd84/1 por el orden de spans sobre OrderedDictionary; se conservaron y se corrigió la selección/orden numérico. Ninguno invocó el productor o SQL.
 
 | Span | Original UTF16 | Nuevo UTF16 | count old/new |
 |---|---|---|---|
 | S1_REGISTRY_BINDING | [294,421) | [294,497) | 1 / 1 |
 | S2_REGISTER_ADMISSION | [1691,1708) | [1763,2030) | 1 / 1 |
-| S3_PREAWAIT_AND_RETURN | [3078,3338) | [3400,4606) | 1 / 1 |
+| S3_PREAWAIT_AND_RETURN | [3078,3338) | [3468,4674) | 1 / 1 |
 | S4_BUNDLE_SCHEMA | [936,987) | [1012,1059) | 1 / 1 |
-| S5_SNAPSHOT_DESTINATION | [3793,3859) | [5061,5112) | 1 / 1 |
-| S6_CONTROL_SCHEMA | [4170,4222) | [5423,5470) | 1 / 1 |
-| S7_CONTROL_DESTINATION | [4467,4528) | [5715,5758) | 1 / 1 |
+| S5_SNAPSHOT_DESTINATION | [3793,3859) | [5129,5180) | 1 / 1 |
+| S6_CONTROL_SCHEMA | [4170,4222) | [5491,5538) | 1 / 1 |
+| S7_CONTROL_DESTINATION | [4467,4528) | [5783,5826) | 1 / 1 |
+| S8_NATIVE_SHELL | [3002,3040) | [3324,3430) | 1 / 1 |
 
 Original completo, sólo texto:
 
@@ -237,7 +240,7 @@ async function writeNewJSON(name, raw) {
       "$taskResult|ConvertTo-Json -Compress"
     ].join("\n");
     if (command.length > 28000) throw new Error("NO EXPORTADO: comando administrativo demasiado largo");
-    const args={cmd:command,shell:"C:/Program Files/PowerShell/7/pwsh.exe",login:false,max_output_tokens:500};
+    const args={cmd:command,shell:"C:/Users/AKX generator/.cache/codex-runtimes/codex-primary-runtime/dependencies/native/powershell/pwsh.exe",login:false,max_output_tokens:500};
     const beforeUtc=new Date().toISOString();
     const actionId="EXPORT_NATIVE_"+calls.length;
     const captureKey=CAPTURE_KEY+":"+actionId;
