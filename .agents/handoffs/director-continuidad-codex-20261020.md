@@ -1,5 +1,288 @@
 # Handoff del Director · continuidad Codex · 2026-10-20
 
+## Cierre General de 05 · incompleto con límites y ejecución retirada
+
+General aceptó el retorno formal y quietud y cerró05 como ADMIN_INCOMPLETA_CON_LIMITES / SQL_NO_EJECUTADO. Retiró toda posibilidad deEJE05 y consumió sus claves/fechas para ejecución POR DECISIÓN; no se declara vencimiento antes de23:15:48UTC. R6/T1 ejercidas y consumidas, sin otra reanudación05, recuperación, búsqueda o reconstrucción. Ninguna reservaSQL existía que liberar; origen-budgetNULL. Cinco fijos, errores, parciales, ND y fuenteF60/B4 se conservan; no se repiten conteos/guards/lectores/POST de05.
+
+Autoridad DIRECTOR-CORE-Q05-ADMIN-SETTLEMENT-FUTURE-PROPOSAL-20261023-01, Generaleb65af12e96ffccd97814ab80713759d62cd9f52:.agents/handoffs/director-orquestacion-20261021.md/marcadorROOT-CORE-Q05-SETTLEMENT-FUTURE-PROPOSAL01-BEGIN;0a1a2d/native0 FIN22:52:51.0657455UTC referido. Root26b116/native0 REAL2026-10-23T22:53:42.2220859Z leyó literal2594bytes/SHA0bf717172b9cde725be68eeb866697e6c07ef4b53f5e2f0b08e6e13f0ca8209d, WHOLE igual a argumentos reales exec-4582395e-9c34-4eb3-826d-76ac4789cf6f, sin desescapeXML.
+
+Admite AHORA sólo una propuesta fija corta Parent en estos dos documentos, para eventual paquete06 independiente desde fuentes03 ya fijadas. No GO06/ventana/autoríaCORE/activaciónWorker/EJE/runtime/reserva. Revisión General antes de otro encargo. El turno de demoGLM comunicado pertenece a otro carril; no concede recursos o permisos contables.
+
+Autoridad completa cotejada, TEXTO administrativo:
+
+```json
+{"id":"DIRECTOR-CORE-Q05-ADMIN-SETTLEMENT-FUTURE-PROPOSAL-20261023-01","issuedClock":{"current_time":"2026-10-23 22:52:48 UTC"},"decision":"Aceptarretornoformal/quietudyCERRAR05 ADMIN_INCOMPLETA_CON_LIMITES / SQL_NO_EJECUTADO. Retirar toda posibilidaddeEJE05; claves/fechas05 consumidasparaejecución pordecisiónGeneral, NOdeclararvencidasanteshora. No reabrirR6/T1 ni selectorR5/20588/otrosfallidos porquedatiempo.","basis":"Ownerreportó22:47:53.974Z pg17-Q05-prefix-originals ypg17-Q05-prefix-declaration ambosundefined; functionsinputR5no persistidoantesprimerthrow/listaselectedlocalal isolate, sinobjeto/input/listaauténticos guardados para count1/inversa. callIDoriginalND. No nuevoNative/guard/hash/fswrite/exporter/verifier/index;5fijos10noescritos porOwner. Parent55e562/0T1/R6gemelas/Root2docsWIPreported. No trasladoFullRoot/noausenciauniversalSTORE/noSQLfailure.","custody":"PreservarcincofijosyTODOSerrores/partial/ND/sourceF60B4. No conteos/guards/lectores/POST duplicados: controlesfechadossemanticalimites. NingunareservaSQLexistíaqueliberar;origenbudgetNULL.","futureAuthorizedParentOnly":["EnSUS2docsyaautorizados preparar UNApropuestaFIJA corta de protocoloADMIN para eventualpaqueteindependiente06, desde fuentespublicasSource03/plan03/ReadyQ3/Generic8/Native26/17SQLconpins conocidos, sincopiarpayloads/selecciones/custodiasfallidas05/04/bloqueados.","Propuesta debeusarSÓLO capturas NUEVASconinputguardadoANTESprimerawait/throwyresultadoíntegro real porcadaacciónnueva;PREFIXseconstruyedesdeunregistroEXPLÍCITOcreadoalcomienzo de06, no dekeysdelsummary/lookupshistóricos. Aliniciodefinirqué originalseproduce, dóndequedaráysu propiedadexacta, sinstorescensus/recursión/fallback.","MantenercódigooperadorSource03/Generic/SQL/Native26/oráculossinreautoría;paquetefijo14+índicepequeño/externosPOST_PREFIX, nohelper/megacopiashistóricas/selfhash. Si seproponecambiodeADMINschemas/caps/productores, nombrarDELTAexactoyfuente; noreemplazarporDATA-only.","RevisiónGeneral deESApropuestafijaANTESnuevoGO06/autoríaOwner/START; no emitirGO/clockventana/nuevaactivaciónCOREniEJEporpropuesta. No restaurar05ni tratar06comorenovaciónrecursos05. Nopublish/push/commit deproducto.","Meta contablelargaQFULLPG17→reviewAreal→otroGOcarreraFULLR01–R18+8siguependiente conMISMOCORE. PreparaciónpropuestaParent noreservapesadoniabrenuevoWorker."],"prohibitions":"No lecturaoriginalfaltante/otravíarecuperación/búsquedaSTORE/source05reconstruida;no productNode/SQL/Docker/CIMHTTP/private/ledger/install/knowledge/managers/retesthistorias. NoSamgategenérica."}
+```
+
+<!-- FIN-CIERRE-GENERAL-05-INCOMPLETO -->
+
+## ADMIN06 · propuesta revisada y matriz de catorce originales
+
+DISEÑO REVISADO PARA CHECKPOINT DOCUMENTAL. Sustituye las condiciones del diseño5271/a383fa72, que queda preservado como WIP histórico y no se integra en este checkpoint. General autorizó completar esta propuesta/matriz/delta y UN commit selectivo de estas secciones nuevas+cierre05, sin adoptar otro WIP o hacer push. No hay GO06, ventana, activaciónCORE, reserva, productor o candidato ejecutados. La reserva exclusiva de demoGLM comunicada por General permanece fuera del alcance contable.
+
+**Fuentes fijas.** P03 es C:/tmp/director-traspaso-20261020/0573-pg17-mecanismo-UNBOUND-f60-03; G es C:/tmp/director-traspaso-20261020/0573-boundary-02-preparacion-01. Son fuentes públicas admitidas para texto; no se recuperan RAW, capturas o autoridades05/04. Parentaa3fdc leyó entero E y e896b0/native0 REAL23:13:04.1036415UTC leyó enteros R/A/V/C/T, sólo como texto. Las identidades PS03/JS03/PAY03/17SQL proceden de plan03 fijado y referencias admitidas por General; no son nuevas corridas.
+
+| ID | Fuente exacta | Bytes | SHA256 |
+|---|---|---:|---|
+| P | P03/plan-mecanismo-UNBOUND.json | 301904 | 8ec83f18208ee7f86957f64098daabe5a7f159769e3a652ee00c4c12b1575a0a |
+| PS | P03/operador-pg17-UNBOUND.ps1 | 30930 | 37e4309685362c771263e4e32b10e95eb78f1af266f9def956b6451c76be83af |
+| JS | P03/orquestacion-pg17-UNBOUND.js | 19678 | d01413ff1786abba0ce8fc4738ba497ce18e5778215f51b76233e84e174d212c |
+| PAY | P.preparedPayload.unboundRaw, UTF8 entero | 31735 | 73c7804c91fb40c9b65d956c9b5c7c9efea8fadd9a12f556fe802f2185fa0dff |
+| R | G/generic-fijo-original/leer-fuente-raw-admin-UNBOUND.ps1 | 3986 | e4d44d736e8794ad7a1669cd78b5db4411309b2d5836d100593263823d043506 |
+| A | G/generic-fijo-original/adaptador-AsyncFunction-UNBOUND.js | 2244 | 12e9ca5f98a97954400f1d9df43cfbaa15aa35b9635694d027f817f9bf0cd250 |
+| V | G/verificar-exportacion-STORE-admin-UNBOUND.ps1 | 5265 | d91800d74ac0f3fdf0b65c0034460c9ec59578130651f810524f128421fe9e54 |
+| C | G/contrato-orquestacion-binding-UNBOUND.json | 4614 | 0beb4fa720c38c40371ff7c2c42776d1aeb0d321f633144bd71402c0d80d25fc |
+| T | G/plantilla-DTOflat-bundle6raw-y-claves-UNBOUND.json | 3245 | 1ded5c70a86545d7accdaa0e8783e78fcbdc2177f4eb80b2b0786c5d00979fbb |
+| E | G/exportar-STORE-frio-admin-UNBOUND.js, original | 4718 | 48ff1b999f253cc2b01cd0ad5928a400310b338c07c2904e60199bdd37cf5936 |
+| E06 | Texto nuevo completo en delta de este checkpoint, LF, UNBOUND | 5948 | 8b44914f5bd175ead1ac8602b62d3b73043e256b4d4d5d1ad5e9f1f4a6aba3d0 |
+
+Índice I: sourcePS canónicoLF4646/a8aba3d5b5b907aa389eb804e6cf2b1daefd5acb2349d1dcddad5826883d060d y transporteJS2178/b30d030f82f0f5e957fa18124e85d763357a446062b9afef2f997c996cd74fbc, fijados en contratoADMIN de HEAD6c441 de estos documentos. No se crean copias operativas. T conserva presupuestos históricos180/240 en texto, que NO se importan; P conserva Native26/17SQL/oráculos y futuro contrato300/360 sujeto a nuevo GO/EJE. C/T sólo aportan campos/datos y límites conocidos, no una autoridad reutilizable.
+
+**Matriz exacta de destinos propuesta.** M06=C:/tmp/director-traspaso-20261020/0573-pg17-Q-binding-f60-06; V06=C:/tmp/director-traspaso-20261020/0573-pg17-Q-binding-f60-06-verificacion. Hoy NO EXISTE paquete06 por este encargo: hashes de salidas y valores del nuevoGO no se inventan. Crear, leer y sellar será exclusivamente tarea admitida por GO06 con inputs reales capturados; los paths siguientes son allowlist propuesta, no permiso de escritura actual.
+
+| Nº | Destino único | Entrada y procedencia | Productor y original que acredita |
+|---:|---|---|---|
+| 1 | M06/GO-PG17-Q.json | Literal NUEVO General06, UTF8 entero, identidad/fechas aún no emitidas | Native CreateNew+readback; input/result de esa acción, sin renovar05 |
+| 2 | M06/operador-pg17-BOUND.ps1 | PS y sustituciones nominales del GO06 en los marcadores originales de P | Native CreateNew+readback; delta de datos/count1/inversaWHOLE, algoritmoPS intacto |
+| 3 | M06/orquestacion-pg17-BOUND.js | JS y dos marcadores nominales nuevos según P | Native CreateNew+readback; delta/inversaWHOLE, Generic8/decoder intactos |
+| 4 | M06/payload-UNBOUND-original.json | PAY entero desde P, no desde05 | Native CreateNew+readback, igualdad UTF8/31735/73c7804c… |
+| 5 | M06/payload-BOUND.json | M4 y cmd derivado de M2; otras seis propiedades/orden siete conservados | Native CreateNew+readback; archivo→payloadObject del MISMO raw |
+| 6 | M06/BINDING-PG17-Q.json | Documento12 nuevo; bundle6 de T, seisRAW go/P/script/payload/PS/PAY; CODE de R nuevo | Serialización DATA/CreateNew; fuentes medidas y capturas06, sin copiar documento01 |
+| 7 | M06/STORE-export-original.json | CODE de R y bundle06 con autorización4NULL/dispatchOBS ausentes reales | E06.snapshot; Native inputs/results de sus escrituras nuevos y registrados |
+| 8 | M06/CONTROL-ADMIN.json | traceRaw local de E06, fijado ANTES de sellar este archivo | E06, schema ADMIN_EXPORT_CALLS_ORIGINAL_v2; sus propios sellos quedan POST_PREFIX |
+| 9 | M06/STORE-verification-original.json | Retorno completo del ÚNICO Native que invoca V con M7/M3 y V06 ausente | Captura input/result de V antes/después; CreateNew de ese retorno también registrado |
+| 10 | V06/sourceRaw-STORE-ENTERO.js | snapshot.code.sourceRaw cotejado con buffer físico M3 | V, Task-WriteVerified; código sólo como datos |
+| 11 | V06/bodyRaw-STORE-STRICT14-ENTERO.js | snapshot.code.bodyRaw = prefijo14 + MISMO sourceRaw | V, Task-WriteVerified; igualdad entera contra R |
+| 12 | V06/CODE-STORE-ENTERO.json | snapshot.code entero con extracción nueva real | V, Task-WriteVerified; DTD_OPERATOR_CODE_DATA_v1 |
+| 13 | V06/lector-nativo-original.json | taskNativeRaw de la subinvocación R dentro de V | V, Task-WriteVerified; no fingir un ID de herramienta para esa subinvocación |
+| 14 | V06/cotejo-frio-nativo-ENTERO.json | taskProof de V: seisRAW/archivos/código/cuerpo/extracción y límites | V, Task-WriteVerified; no resultados SQL o de producto |
+
+MANIFEST.json es el objeto15 en M06: I, índiceDTD_ADMIN_INDEX_1 de sólo14referencias/pins; se crea después de catorce originales completos/sellados, con cmd8192UTF16/header1024/índice16KiB/CreateNew/readback/rehash14/sinselfhash. E06 mantiene su bucle/chunks6000/cap28000 propios; no se confunden los dos productores. V crea V06 y sus cinco hojas: no se precrea esa carpeta o esas hojas por otro writer.
+
+**Orden frío y capturas.** Al comienzo de06 el mismo CORE registra adopción, fuentes/familias nominales y registroEXPLÍCITO DTD_Q06_CAPTURE_REGISTER_1 con entries[] y PREFIX en estadoOPEN, todo NUEVO. Cada acción incorpora actionId/key/inputProp/returnProp al crearse; Native usa input/result reales completos. Las keys por familia/actionId son declaradas y registradas antes de usarse, sin enumSTORE/recursión/fallback o nombres heredados del resumen. Para selecciónADMIN, input.selection literal nuevo queda guardado antes de recorrerlo o validar; toda entrada y retorno se conservan antes del primer await/interpretación que corresponda. No se garantiza recuperación del host; captura fallida/partial/unknown detiene el intento incompleto, sin borrar o completar el original.
+
+Secuencia propuesta: M1–M5 y lectura R inicial de M3; guardar entero el Native input/result de R y su CODE; construir M6 con esa evidencia. CODE permanece hermano del bundle, conforme a T; A es sólo fuente ligada/sellada para eventual EJE: NO se invoca durante COLD porque new AsyncFunction ejecutaría el candidato. La autorización4 permaneceNULL. Los argumentos concretos de creación/lectura, bindings y medidas de salidas sólo existirán bajo GO06 y deben capturarse íntegros antes de sus llamadas; no se afirma hoy que estén producidos.
+
+Antes de invocar E06 se sella el PREFIX desde las entradas efectivamente completas ya registradas. Declaración externa con input literal del conjunto/último actionId real/props exactas; cubre sólo ese conjunto. TODAS las llamadas Native de E06 y las posteriores de V, sellos e índice son POST_PREFIX, incluso las que producen M7/M8. El productor E06 ya puede continuar directo: no exige ACK o pausa entre snapshot y CONTROL. Su calls local captura M7; traceRaw se congela antes de M8 y nunca incorpora retornos de su propio sellado. El registro externo conserva los demás inputs/retornos y referencias sin reempaquetar esa historia dentro de otro archivo que se produzca a sí mismo. No helper16, megacopias históricas o claims de historia completa.
+
+V invoca R otra vez como parte de su algoritmo de verificación fijado: se distingue de la lectura inicial R que produjo CODE. Sus cinco outputs y su retorno externo son originales distintos; no replay de lectores05 ni una nueva evaluación del adaptador. Los seisRAW y payloadObject deben corresponder a sus archivos06/P/PS/PAY de fuente03, con medidas reales, no esperadas como observación.
+
+**Deltas ADMIN para revisar.** E→E06 incorpora clave/registro, captura Native preawait, retorno/IDs antes del parse y CONTROLv2; son siete spans exactos/forward-inversaWHOLE documentados a continuación. Cambian además los alias de dos salidas y el tag de bundle. La propuesta también fija registro/PREFIX/POST externos y propiedades input/result; corrige el nombre originalReturn del diseño inicial. El documento BINDING mantiene doce propiedades: adoption,precisionR1VerifierAdoption,nativeReaderOriginal,CODEstrict14,schema,coldBundle,administrativeSources,dispatch,actualOrigin,candidateEvaluated,metadataMaterializedUtc,runtimeOutputAbsent. Propuesta06 declara precisionR1VerifierAdoptionNULL como NO APLICA nominal de este nuevo contrato, no como ND heredado o lector01/7026ee; requiere aceptación explícita en GO06. NativeReaderOriginal/CODE usan la lectura inicial R06 auténtica. AdministrativeSources conserva cada fuente, pin y delta reales de este diseño.
+
+**Admisión y límites.** Este checkpoint sólo respalda diseño. General debe revisar fuente completa, matriz y delta ANTES de emitir otro GO06/autoríaCORE; no activa pesado por recurso libre. Después de preparación real, FINADMIN/control/quietud preceden a reviewParent-General de14+índice, todos los inputs/retornos registrados/PREFIX/POST y ausencia de originales críticos ND. EJE nominal es posterior y separada. QFULLPG17 real y revisiónA siguen abiertos; después se necesita otroGO para carrera FULLR01–R18+8. No se cambian algoritmoPG17,17SQL,Native26,oráculos o límites300/360/ready60.05 sigue cerrado incompleto/SQLNOEJ y claves consumidas POR DECISIÓN, con originales y errores preservados.
+
+<!-- FIN-ADMIN06-PROPUESTA-MATRIZ-REVISADA -->
+
+## ADMIN06 · delta de instrumentación del exportador como texto
+
+TEXTO NO EJECUTAR. Revisión requerida por General antes de GO06. Instrucción recibida en toolcall exec-89bc1c1b-53e4-4f61-a147-88b23d97a9bc: terminar matriz/delta y un checkpoint selectivo de las secciones nuevas+cierre05, preservando todo otro WIP. No autoriza CORE, invocación, archivo operativo, helper, proxy de herramientas o algoritmo financiero nuevo.
+
+Original leído ENTERO por Parentaa3fdc/native0 REAL23:01:07.0891415UTC: C:/tmp/director-traspaso-20261020/0573-boundary-02-preparacion-01/exportar-STORE-frio-admin-UNBOUND.js,4718bytes/SHA48ff1b999f253cc2b01cd0ad5928a400310b338c07c2904e60199bdd37cf5936. Incompatibilidad confirmada: writeNewJSON hace await tools.exec_command(args) antes de calls.push y ese registro no incluye input. El original congelado NO satisface la nueva captura preawait.
+
+DELTA propuesto: nueva key de registro nominal, admisión de registro06 ya creado, captura individual input:args antes del await y retorno result íntegro guardado antes de checks/JSON.parse; índice pequeño de referencias dinámicas por actionId. Reusa writeNewJSON y calls existentes. CONTROL adopta schema DTD_Q06_ADMIN_EXPORT_CALLS_ORIGINAL_v2 con input/identidad/estado además de los campos previos; result conserva su nombre. El registro usa DTD_Q06_CAPTURE_REGISTER_1 y cada captura DTD_Q06_ADMIN_NATIVE_CAPTURE_1, con propiedades exactas input/result. Son cambios ADMIN reales, no DATA-only. Alias de snapshot/CONTROL y schema del bundle cambian explícitamente a PG17; bindings de keys/directorio quedan UNBOUND hasta un GO06 independiente.
+
+El registro se crea al inicio06 con entries[], antes de evaluar productores. Cada entrada declara actionId/key/inputProp/returnProp; los valores de captura viven una vez por acción en su key registrada. No se enumeran keys antiguas ni se crean fallback. toolCallIdNULL expresa no expuesto por este resultado; nativeChunkId/nativeSessionId/nativeExit sólo copian campos reales del retorno. El actionId local no se llama ID de Native o MCP.
+
+El input queda guardado antes de invocar Native; si await rechaza, ese registro conserva INPUT_SAVED/retornoNULL y el intento queda incompleto. Si guardar el retorno falla, tampoco se afirma completitud. RETURN_RECEIVED sólo significa recibido, no resultado íntegro verificado o pase. No hay garantía de recuperación del host/STORE. traceRaw se congela antes de escribir CONTROL; las llamadas que sellan CONTROL permanecen POST_PREFIX externas y no se reserializan dentro de sí mismas. El registro global contiene referencias, sin incorporar sus retornos a un archivo que los produce.
+
+Se conservan el bucle/chunks6000/cap comando28000 del exportador original, su pragma1000/max1800 y Native max500: no se confunden con caps del índice8192/1024/16KiB. Ninguno se ha ejecutado o probado. OperadorPG17/SQL/Generic financiero/17pins/Native26/oráculos no cambian. La revisión de compatibilidad con los otros productores sigue requerida; hashes sólo fijan texto.
+
+Spans exactos con índices UTF16 de intervalo semiabierto en los textos completos siguientes, SIN CRLF introducidos. S1–S3/S6 son instrumentación/contrato; S4/S5/S7 son cambios de datos/schema/alias. Cada old/new aparece una vez; aplicación de los siete spans sobre el original produce entero el nuevo, e inversa en orden contrario devuelve entero el original. Comparación de cadenas hecha sin eval/parser/AST/import/ejecución. Texto nuevo canónicoLF5948bytes/SHA8b44914f5bd175ead1ac8602b62d3b73043e256b4d4d5d1ad5e9f1f4a6aba3d0. Native18ec53/0 REAL23:10:03.2193324UTC leyó ambos textos desde estos documentos y confirmó siete spans/forwardWHOLE/inversaWHOLE/evaluatedfalse, y residual de todo otro WIP idéntico al baselinec6132c. Fallos previos del lector documental propio: c6479f/1 por comillas del fence, a1c391/1 por incluir la cabecera de tabla y4bcd84/1 por el orden de spans sobre OrderedDictionary; se conservaron y se corrigió la selección/orden numérico. Ninguno invocó el productor o SQL.
+
+| Span | Original UTF16 | Nuevo UTF16 | count old/new |
+|---|---|---|---|
+| S1_REGISTRY_BINDING | [294,421) | [294,497) | 1 / 1 |
+| S2_REGISTER_ADMISSION | [1691,1708) | [1763,2030) | 1 / 1 |
+| S3_PREAWAIT_AND_RETURN | [3078,3338) | [3400,4606) | 1 / 1 |
+| S4_BUNDLE_SCHEMA | [936,987) | [1012,1059) | 1 / 1 |
+| S5_SNAPSHOT_DESTINATION | [3793,3859) | [5061,5112) | 1 / 1 |
+| S6_CONTROL_SCHEMA | [4170,4222) | [5423,5470) | 1 / 1 |
+| S7_CONTROL_DESTINATION | [4467,4528) | [5715,5758) | 1 / 1 |
+
+Original completo, sólo texto:
+
+```js
+// @exec: {"yield_time_ms": 1000, "max_output_tokens": 1800}
+// EXPORTADOR ADMINISTRATIVO UNBOUND. No evaluar en preparación.
+const CODE_KEY = "UNBOUND_OPERATOR_CODE_STORE_KEY";
+const BUNDLE_KEY = "UNBOUND_BOUNDARY_BINDING_STORE_KEY";
+const OBS_KEY = "UNBOUND_BOUNDARY_OBSERVATIONS_STORE_KEY";
+const OUTPUT_DIRECTORY = "UNBOUND_COLD_EXPORT_DIRECTORY";
+for (const value of [CODE_KEY,BUNDLE_KEY,OBS_KEY,OUTPUT_DIRECTORY]) {
+  if (value.startsWith("UNBOUND_")) throw new Error("NO EXPORTADO: falta binding administrativo nominal");
+}
+if (!/^C:\/tmp\/director-traspaso-20261020\/[A-Za-z0-9_-]+(?:\/[A-Za-z0-9_-]+)*$/.test(OUTPUT_DIRECTORY)) {
+  throw new Error("NO EXPORTADO: destino fuera de namespace administrativo nominal");
+}
+const code = load(CODE_KEY), bundle = load(BUNDLE_KEY);
+if (!code || code.schema !== "DTD_OPERATOR_CODE_DATA_v1" ||
+    typeof code.sourceRaw !== "string" || typeof code.bodyRaw !== "string" ||
+    !bundle || bundle.schema !== "BOUNDARY_FUTURE_COLD_BINDING_v1" ||
+    Object.keys(bundle.authorization || {}).length !== 4 ||
+    Object.values(bundle.authorization).some((value) => value !== null) ||
+    load(BUNDLE_KEY + ":dispatch") !== undefined || load(OBS_KEY) !== undefined) {
+  throw new Error("NO EXPORTADO: CODE/bundle no están fríos o claves consumidas");
+}
+const frozenCode = JSON.stringify(code), frozenBundle = JSON.stringify(bundle);
+const snapshot = JSON.stringify({
+  schema:"DTD_OPERATOR_ACTUAL_COLD_STORE_EXPORT_v1",
+  recordedAdministrativeUtc:new Date().toISOString(),
+  keys:{CODE:CODE_KEY,BUNDLE:BUNDLE_KEY,OBS:OBS_KEY},
+  code,bundle,dispatchAbsent:true,observationsAbsent:true,
+  actualOrigin:null,candidateEvaluated:false
+},null,2) + "\n";
+const calls = [];
+const quotePS = (value) => "'" + value.replace(/'/g,"''") + "'";
+async function writeNewJSON(name, raw) {
+  const path = OUTPUT_DIRECTORY + "/" + name;
+  let units = 0, offsetBytes = 0, first = true;
+  while (units < raw.length) {
+    let end = Math.min(raw.length,units + 6000);
+    if (end < raw.length && /[\uD800-\uDBFF]/.test(raw[end-1])) end--;
+    const part = raw.slice(units,end);
+    const command = [
+      "$ErrorActionPreference='Stop'",
+      "$taskPath="+quotePS(path),
+      "$taskUtf8=[Text.UTF8Encoding]::new($false,$true)",
+      "$taskChunk=$taskUtf8.GetBytes("+quotePS(part)+")",
+      "$taskMode=[IO.FileMode]::"+(first ? "CreateNew" : "Open"),
+      "$taskFile=[IO.File]::Open($taskPath,$taskMode,[IO.FileAccess]::ReadWrite,[IO.FileShare]::Read)",
+      "try{if($taskFile.Length-ne"+offsetBytes+"){throw 'Offset de exportación incierto; STOP sin retry'};$taskFile.Position=$taskFile.Length;$taskFile.Write($taskChunk,0,$taskChunk.Length);$taskResult=[ordered]@{path=$taskPath;writtenBytes=$taskChunk.Length;totalBytes=$taskFile.Length}}finally{$taskFile.Dispose()}",
+      "$taskResult|ConvertTo-Json -Compress"
+    ].join("\n");
+    if (command.length > 28000) throw new Error("NO EXPORTADO: comando administrativo demasiado largo");
+    const args={cmd:command,shell:"C:/Program Files/PowerShell/7/pwsh.exe",login:false,max_output_tokens:500};
+    const beforeUtc=new Date().toISOString();
+    const result=await tools.exec_command(args);
+    const afterUtc=new Date().toISOString();
+    calls.push({beforeUtc,afterUtc,operation:"ADMIN_JSON_CHUNK",path,utf16Start:units,utf16End:end,offsetBytes,result});
+    if (result.exit_code !== 0 || result.session_id) throw new Error("Exportación administrativa incierta; preservar parcial, no repetir");
+    const native=JSON.parse(result.output);
+    if (!Number.isSafeInteger(native.totalBytes) || native.totalBytes <= offsetBytes) throw new Error("Offset nativo inválido");
+    offsetBytes=native.totalBytes;units=end;first=false;
+  }
+  return {path,utf16Units:raw.length,bytes:offsetBytes};
+}
+const exported=await writeNewJSON("STORE-CODE-y-bundle-ENTEROS-original.json",snapshot);
+if (JSON.stringify(load(CODE_KEY)) !== frozenCode || JSON.stringify(load(BUNDLE_KEY)) !== frozenBundle ||
+    load(BUNDLE_KEY+":dispatch") !== undefined || load(OBS_KEY) !== undefined) {
+  throw new Error("STORE cambió durante exportación; preservar archivo, no activar");
+}
+const traceRaw=JSON.stringify({
+  schema:"DTD_OPERATOR_ADMIN_EXPORT_CALLS_ORIGINAL_v1",
+  recordedAdministrativeUtc:new Date().toISOString(),exported,calls,
+  actualOrigin:null,candidateEvaluated:false,
+  limitation:"Tiempos administrativos de exportación; no presupuesto ni supervisión runtime."
+},null,2)+"\n";
+const trace=await writeNewJSON("llamadas-exportacion-originales.json",traceRaw);
+text({exported,trace,operationalAuthorizationActivated:false,candidateEvaluated:false,
+  next:"Verificación nativa y cotejo Root+General ENTEROS antes de cualquier EJECUTA."});
+```
+
+Nuevo completo propuesto, sólo texto:
+
+```js
+// @exec: {"yield_time_ms": 1000, "max_output_tokens": 1800}
+// EXPORTADOR ADMINISTRATIVO UNBOUND. No evaluar en preparación.
+const CODE_KEY = "UNBOUND_OPERATOR_CODE_STORE_KEY";
+const BUNDLE_KEY = "UNBOUND_BOUNDARY_BINDING_STORE_KEY";
+const OBS_KEY = "UNBOUND_BOUNDARY_OBSERVATIONS_STORE_KEY";
+const OUTPUT_DIRECTORY = "UNBOUND_COLD_EXPORT_DIRECTORY";
+const CAPTURE_KEY = "UNBOUND_ADMIN_CAPTURE_REGISTER_STORE_KEY";
+for (const value of [CODE_KEY,BUNDLE_KEY,OBS_KEY,OUTPUT_DIRECTORY,CAPTURE_KEY]) {
+  if (value.startsWith("UNBOUND_")) throw new Error("NO EXPORTADO: falta binding administrativo nominal");
+}
+if (!/^C:\/tmp\/director-traspaso-20261020\/[A-Za-z0-9_-]+(?:\/[A-Za-z0-9_-]+)*$/.test(OUTPUT_DIRECTORY)) {
+  throw new Error("NO EXPORTADO: destino fuera de namespace administrativo nominal");
+}
+const code = load(CODE_KEY), bundle = load(BUNDLE_KEY);
+if (!code || code.schema !== "DTD_OPERATOR_CODE_DATA_v1" ||
+    typeof code.sourceRaw !== "string" || typeof code.bodyRaw !== "string" ||
+    !bundle || bundle.schema !== "PG17_FUTURE_COLD_BINDING_v1" ||
+    Object.keys(bundle.authorization || {}).length !== 4 ||
+    Object.values(bundle.authorization).some((value) => value !== null) ||
+    load(BUNDLE_KEY + ":dispatch") !== undefined || load(OBS_KEY) !== undefined) {
+  throw new Error("NO EXPORTADO: CODE/bundle no están fríos o claves consumidas");
+}
+const frozenCode = JSON.stringify(code), frozenBundle = JSON.stringify(bundle);
+const snapshot = JSON.stringify({
+  schema:"DTD_OPERATOR_ACTUAL_COLD_STORE_EXPORT_v1",
+  recordedAdministrativeUtc:new Date().toISOString(),
+  keys:{CODE:CODE_KEY,BUNDLE:BUNDLE_KEY,OBS:OBS_KEY},
+  code,bundle,dispatchAbsent:true,observationsAbsent:true,
+  actualOrigin:null,candidateEvaluated:false
+},null,2) + "\n";
+const calls = [];
+const captureRegister = load(CAPTURE_KEY);
+if (!captureRegister || captureRegister.schema !== "DTD_Q06_CAPTURE_REGISTER_1" ||
+    !Array.isArray(captureRegister.entries)) {
+  throw new Error("NO EXPORTADO: registro nuevo de capturas no admitido");
+}
+const quotePS = (value) => "'" + value.replace(/'/g,"''") + "'";
+async function writeNewJSON(name, raw) {
+  const path = OUTPUT_DIRECTORY + "/" + name;
+  let units = 0, offsetBytes = 0, first = true;
+  while (units < raw.length) {
+    let end = Math.min(raw.length,units + 6000);
+    if (end < raw.length && /[\uD800-\uDBFF]/.test(raw[end-1])) end--;
+    const part = raw.slice(units,end);
+    const command = [
+      "$ErrorActionPreference='Stop'",
+      "$taskPath="+quotePS(path),
+      "$taskUtf8=[Text.UTF8Encoding]::new($false,$true)",
+      "$taskChunk=$taskUtf8.GetBytes("+quotePS(part)+")",
+      "$taskMode=[IO.FileMode]::"+(first ? "CreateNew" : "Open"),
+      "$taskFile=[IO.File]::Open($taskPath,$taskMode,[IO.FileAccess]::ReadWrite,[IO.FileShare]::Read)",
+      "try{if($taskFile.Length-ne"+offsetBytes+"){throw 'Offset de exportación incierto; STOP sin retry'};$taskFile.Position=$taskFile.Length;$taskFile.Write($taskChunk,0,$taskChunk.Length);$taskResult=[ordered]@{path=$taskPath;writtenBytes=$taskChunk.Length;totalBytes=$taskFile.Length}}finally{$taskFile.Dispose()}",
+      "$taskResult|ConvertTo-Json -Compress"
+    ].join("\n");
+    if (command.length > 28000) throw new Error("NO EXPORTADO: comando administrativo demasiado largo");
+    const args={cmd:command,shell:"C:/Program Files/PowerShell/7/pwsh.exe",login:false,max_output_tokens:500};
+    const beforeUtc=new Date().toISOString();
+    const actionId="EXPORT_NATIVE_"+calls.length;
+    const captureKey=CAPTURE_KEY+":"+actionId;
+    if (load(captureKey)!==undefined || captureRegister.entries.some((entry)=>entry.key===captureKey)) {
+      throw new Error("NO EXPORTADO: identidad de captura ya existe; STOP sin retry");
+    }
+    const capture={schema:"DTD_Q06_ADMIN_NATIVE_CAPTURE_1",actionId,captureKey,
+      beforeUtc,afterUtc:null,operation:"ADMIN_JSON_CHUNK",path,
+      utf16Start:units,utf16End:end,offsetBytes,input:args,result:null,
+      state:"INPUT_SAVED",toolCallId:null,nativeChunkId:null,nativeSessionId:null,nativeExit:null};
+    store(captureKey,capture);
+    captureRegister.entries.push({actionId,key:captureKey,inputProp:"input",returnProp:"result"});
+    store(CAPTURE_KEY,captureRegister);
+    const result=await tools.exec_command(args);
+    const afterUtc=new Date().toISOString();
+    capture.afterUtc=afterUtc;capture.result=result;capture.state="RETURN_RECEIVED";
+    capture.nativeChunkId=result.chunk_id??null;
+    capture.nativeSessionId=result.session_id??null;capture.nativeExit=result.exit_code??null;
+    store(captureKey,capture);
+    calls.push(capture);
+    if (result.exit_code !== 0 || result.session_id) throw new Error("Exportación administrativa incierta; preservar parcial, no repetir");
+    const native=JSON.parse(result.output);
+    if (!Number.isSafeInteger(native.totalBytes) || native.totalBytes <= offsetBytes) throw new Error("Offset nativo inválido");
+    offsetBytes=native.totalBytes;units=end;first=false;
+  }
+  return {path,utf16Units:raw.length,bytes:offsetBytes};
+}
+const exported=await writeNewJSON("STORE-export-original.json",snapshot);
+if (JSON.stringify(load(CODE_KEY)) !== frozenCode || JSON.stringify(load(BUNDLE_KEY)) !== frozenBundle ||
+    load(BUNDLE_KEY+":dispatch") !== undefined || load(OBS_KEY) !== undefined) {
+  throw new Error("STORE cambió durante exportación; preservar archivo, no activar");
+}
+const traceRaw=JSON.stringify({
+  schema:"DTD_Q06_ADMIN_EXPORT_CALLS_ORIGINAL_v2",
+  recordedAdministrativeUtc:new Date().toISOString(),exported,calls,
+  actualOrigin:null,candidateEvaluated:false,
+  limitation:"Tiempos administrativos de exportación; no presupuesto ni supervisión runtime."
+},null,2)+"\n";
+const trace=await writeNewJSON("CONTROL-ADMIN.json",traceRaw);
+text({exported,trace,operationalAuthorizationActivated:false,candidateEvaluated:false,
+  next:"Verificación nativa y cotejo Root+General ENTEROS antes de cualquier EJECUTA."});
+```
+
+<!-- FIN-ADMIN06-DELTA-EXPORTADOR-TEXTO -->
+
 | Campo | Valor |
 |---|---|
 | Owner | Director Codex, sesión `01a15a4e-ddf0-7d82-8656-d9dc56b58468` |
