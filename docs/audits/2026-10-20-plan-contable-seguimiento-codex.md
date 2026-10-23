@@ -1,6 +1,6 @@
 # DTD Cargo · Checklist del plan contable
 
-**Actualizado:** 23 de octubre de2026 · Matriz de14PR consultadas20:02–20:06UTC (16:02–16:06Caracas), todas OPEN/DRAFT. CI asociada a307/308 PASÓ; ningún producto declarado apto para producción. Cierre04 CONLÍMITES/SQLNOEJ conservado. Matriz y propuesta futura son LOCALES, pendientes de General; sin GO05/autoría/push. **Responsable:** Director Codex.
+**Actualizado:** 23 de octubre de2026 · General revisó el contrato ADMIN exacto y pidió la única corrección ADMIN-HDR-01. Guarda de nombres ordinales corregida documentalmente y cotejada; versión fija pendiente de su revisión. Matriz14PR/a813 aceptada con límites; Q y carrera NO EJECUTADOS, sin GO05/EJE ni push. **Responsable:** Director Codex.
 
 **Objetivo:** llevar la contabilidad completa en Studio y dejar QuickBooks cuando el ERP esté listo.
 
@@ -8,7 +8,7 @@
 
 **La 2.1 sigue abierta localmente.** PR #320 conserva f60db1d6, DRAFT/base temprana/55rutas. W completo60PASÓ funcionales sobreCB,53heredados+7nuevos; SUPERVISIÓN FALLÓ/NC104247ms, exterior115487ms/causaND y custodia F60INCOMPLETA conservados. Mecanismo03 está cerrado y revisado por fuente estática, sin cambiar ParseUtc o algoritmo. Preparación A_Q03 y cierre de su única invocación aceptados por ambos; SQL NO EJECUTADO porque el error de fecha ocurrió antes del origen, entorno y presupuesto. A_Q04 terminó administrativamente CON LÍMITES: catorce archivos completos y MANIFEST parcial, sin admisión del paquete completo ni EJE SQL. Su materialización permanece detenida y no se reutiliza la ventana restante. La propuesta administrativa futura ya está redactada localmente y espera revisión de General. Q completo PostgreSQL17 requiere una nueva autoridad admitida, revisión y orden EJE separada vigente; carreraFULL R01–R18+8financieros después de A realmente ejecutada/cerrada/revisada y NUEVA autoridad. Ambos resultados sobreF60 siguen NO EJECUTADOS. Aceptación14/A-B, M8, composiciones, propagación, cierre canónico y revisión visible pendientes; conocimiento/gestores/bootstrap suspendidos,0495irrepetible/fiscalpausado.
 
-**Coordinación actual:** **CORE04 cerrado ADMIN con límites y Worker quieto; no paquete completo admitido ni SQL ejecutado.** General076372/0 REAL18:35:23.913UTC comprobó15nombres=14completos+parcial/cinco sellos0diff/4GitINDIV0F60tree054rama-clean, sinparsear o reparar parcial. Retiró su fraseFULLFINAL:dosMCP-32000y2000/2225chars; no atribuir225faltantes o rawcall206. Root recibió FINAL completo porcolaboración; inputfallido sigueND. STOPCreateProcessos206 se conserva separado deblockedbypolicyenotro carril; no retry/otra vía/fragmentación/EJE04porventana. Nunca huboreservaSQLqueliberar. General encargóSóloDISEÑO decontratoADMINfuturo mínimo en2docsRoot; propuestaabajo lista:MANIFESTíndice14refs/pins, originalesfísicosconservados, capturaantesawait yreciboterminalexternosinrecursión. Modifica protocoloADMINyexige revisiónGeneral/fuente-transporte/allowlist futuros; no se declaraDATA-only niGO05. Root4a8fb9/0 REAL18:39:59UTC verificócuatrofijosBINDING/STOREexport/STOREverification/CONTROL ysuforma, sinleerMANIFESTparcial o materializardatos. Cierresruntime/source03/Generic/7payload/strict14/Native26/17SQL/oráculos sin cambios. QPG17FULL yB_R01–R18+8NOEJ, lectura66/exterior04preparadosNOEJ. Dictamenrelease:0497NOAPTOhoy, primer cortecOREcoherente/dependenciasresueltas;55vse834+85vsD410−3=137. PR30807e095c7 respalda dictamen ySTOPprevios, normalpush18:36:49UTC/postindependiente15PASÓ18:37:32UTC/head-base-cuerpoWHOLE/DRAFTnoMerge. Propuesta yrecibosposteriores LOCALES, SINPUSH según nueva fase; no repetirpublisher. W60NC/F60custodiaINCOMPLETA/BCV16-17causaND-TLS/knowledgeSUSP/0495irrepetible/fiscalpausado intactos.
+**Antecedente fechado de coordinación, previo a la aceptación a813:** **CORE04 cerrado ADMIN con límites y Worker quieto; no paquete completo admitido ni SQL ejecutado.** General076372/0 REAL18:35:23.913UTC comprobó15nombres=14completos+parcial/cinco sellos0diff/4GitINDIV0F60tree054rama-clean, sinparsear o reparar parcial. Retiró su fraseFULLFINAL:dosMCP-32000y2000/2225chars; no atribuir225faltantes o rawcall206. Root recibió FINAL completo porcolaboración; inputfallido sigueND. STOPCreateProcessos206 se conserva separado deblockedbypolicyenotro carril; no retry/otra vía/fragmentación/EJE04porventana. Nunca huboreservaSQLqueliberar. General encargóSóloDISEÑO decontratoADMINfuturo mínimo en2docsRoot; propuestaabajo lista:MANIFESTíndice14refs/pins, originalesfísicosconservados, capturaantesawait yreciboterminalexternosinrecursión. Modifica protocoloADMINyexige revisiónGeneral/fuente-transporte/allowlist futuros; no se declaraDATA-only niGO05. Root4a8fb9/0 REAL18:39:59UTC verificócuatrofijosBINDING/STOREexport/STOREverification/CONTROL ysuforma, sinleerMANIFESTparcial o materializardatos. Cierresruntime/source03/Generic/7payload/strict14/Native26/17SQL/oráculos sin cambios. QPG17FULL yB_R01–R18+8NOEJ, lectura66/exterior04preparadosNOEJ. Dictamenrelease:0497NOAPTOhoy, primer cortecOREcoherente/dependenciasresueltas;55vse834+85vsD410−3=137. PR30807e095c7 respalda dictamen ySTOPprevios, normalpush18:36:49UTC/postindependiente15PASÓ18:37:32UTC/head-base-cuerpoWHOLE/DRAFTnoMerge. Propuesta yrecibosposteriores LOCALES, SINPUSH según nueva fase; no repetirpublisher. W60NC/F60custodiaINCOMPLETA/BCV16-17causaND-TLS/knowledgeSUSP/0495irrepetible/fiscalpausado intactos.
 
 **Registro secuencial de hitos:** las casillas conservan lo acreditado en cada paso y sus límites fechados. El estado actual y los pendientes prevalecen sobre los estados intermedios de preparación.
 
@@ -17,6 +17,199 @@
 - [x] **Redactar propuesta futura mínima de índice administrativo:** sólo diseñoLOCAL en estosdosdocs; índice14referencias/pins yreciboexterno, originales ycontrolesruntimeconservados. RevisiónGeneral pendiente; ningúnWorker/GO05/archivooperativo/STORE/push activado.
 
 **Actualización de coordinación recibida de General, corte referido 19:05 UTC del 23oct2026:** General acusó recibo de la propuesta6771/f1a987 como REFERIDA; su revisión concreta queda después del FIN y los exteriores del turno GLM. Informó que CLI01 cerró con fallo de readiness62.013s frente a60s y settlement/dos controles posteriores aceptados; esa reserva se liberó. Informó una autoridad nueva y EJE CLI02 para el mismo GLM/A26, con reserva exclusiva y readiness240s dentro de900+120 para dos ciclos. Al emitir el mensaje, su origen auténtico seguía pendiente. Estos hechos pertenecen a otro carril y se registran como reporte de General, sin atribuir pruebas propias o ejecución contable. No habilitan GO05, autoría, despertar CORE, SQL, managers, conocimiento, producción ni otro push. El checklist contable conserva Q y carrera en NO EJECUTADO; no se marca una nueva tarea de la2.1 como terminada.
+
+**Coordinación vigente:** General recibió FINADMIN a813/20:18:38, refiere lectura por objeto fijo c6d302/native0 y ACEPTA el cierre administrativo/matriz con límites. Su dictamen403867d6f pertenece a su propio worktree. Adopta sólo el criterio de índice14refs/recibo externo; encargó el contrato textual siguiente en estos dos documentos, sin aprobar su fuente exacta, materialización, autoría05, GO o EJE. CORE permanece quieto; Q y carrera siguen NO EJECUTADOS. El turno GLM mencionado por General es de otro carril y no habilita trabajo pesado contable. La actualización de esta fase es sólo WIP documental sobre a813; sin nuevo commit o push.
+
+- [x] Corregir ADMIN-HDR-01 sólo en los dos documentos y cotejar la inversa completa de PowerShell y la igualdad completa de JavaScript.
+- [ ] Revisión de General de la versión corregida por objeto fijo; nueva autoridad ADMIN y EJE siguen separadas.
+
+**Corrección ADMIN-HDR-01 — documentación, pendiente de revisión fija.** General revisó el contrato original18317/250fac46 y solicitó únicamente la guarda ordinal de los cinco nombres. Versión corregida gemela: sección física19249bytes/acc732b82df39c748dd6c3eca92349728e285d85d2d7d7e9f2958404a1317090; representación LF19065/89d7f789383339704be816b2d9362e44d4055a673b459faecd606673f7bbed73. PowerShell canónico LF4646/a8aba3d5b5b907aa389eb804e6cf2b1daefd5acb2349d1dcddad5826883d060d. PASÓ el cotejo textual WHOLE: quitar sólo la guarda nueva de206bytes LF devuelve exactamente PS4440/95346f14fcd16670b21eac3ba088baf705e77bdfcdb274cfd3b8e3eaeb69e30b; quitar además el párrafo de esta revisión devuelve el contrato original completo. JavaScript2178/b30d030f82f0f5e957fa18124e85d763357a446062b9afef2f997c996cd74fbc permanece WHOLE idéntico. Lectura corregida fc26c6/native0 REAL21:10:37.6938404UTC y cotejo de huellas 794bba/native0 REAL21:11:01.3250339UTC: propuesta6771/f1a987 intacta en ambos documentos y matriz24082/d8ee intacta. Guard2319a5/native0 REAL21:09:11.7326535UTC: raíz/rama propias, HEADa813, exactamente dos documentos WIP, índice vacío y claim213/d04e conservado. Un único commit selectivo local está autorizado; su SHA y FINADMIN se entregan fuera del objeto tras recibir el terminal real. SIN PUSH. El cierre aquí es documental: parser, evaluación, prototipo, materialización, tests, STORE/binding/GO05, SQL y runtime NO EJECUTADOS. No se despierta CORE, no se recrean originales04 y STOP206 sigue vigente.
+
+## Contrato ADMIN mínimo de índice y captura · propuesta exacta para revisión
+
+**Estado: TEXTO LOCAL PARA REVISIÓN, NO EJECUTAR.** General aceptó el cierre administrativo a813537c y adoptó el criterio de índice14referencias/recibo externo; todavía no aprobó esta fuente exacta, autoría05, materialización, GO o EJE. Este contrato documenta una futura fase ADMIN independiente. No se crean scripts, índices, archivos auxiliares, autoridades, binding, STORE o procesos mediante estos ejemplos. No se copia ni reconstruye el input rechazado04. Se conserva su STOP y todos sus originales. La matriz y propuesta anteriores permanecen como cortes fechados inmutables.
+
+Revisión estática de General recibida: 11c849/native0 leyó el contrato entero y 13c3ad/native0 REAL21:07:58.9884560UTC confirmó los originales18317/250fac46, PS4440/95346f14 y JS2178/b30d030f. Dictamen favorable con el único hallazgo ADMIN-HDR-01: faltaba exigir pertenencia y case exactos de los cinco nombres de HeaderJson. La corrección documental añade sólo una guarda que compara cada nombre mediante StringComparison.Ordinal; el resto de PowerShell y todo JavaScript se conservan literalmente. No es un fallo SQL/runtime observado. Esta versión corregida requiere revisión de General por objeto fijo antes de una nueva autoridad ADMIN distinta; no habilita autoría05, EJE, materialización o pruebas.
+
+### Entrada, alcance y formato
+
+La futura autoridad debe fijar dos directorios NUEVOS y hermanos, M y V, dentro de su allowlist; shell PowerShell ya aprobado/fijado, worktree del MISMO CORE, identidad HEAD/tree/owner/claim, prefijo de capturas ADMIN nuevo y la fuente exacta de este contrato. Ninguno recibe valores por defecto o se hereda de una ventana consumida. La revisión debe excluir expresamente los directorios y claves01–04 y toda custodia bloqueada. La invocación no se admite por terminar un turno GLM o por la adopción de este diseño. La fuente restringe M/V al árbol C:/tmp/director-traspaso-20261020; una ubicación distinta requeriría otra revisión, no un cambio silencioso de DATA.
+
+Precondición: catorce archivos completos, sellados y de un único propietario quieto, con sus productores/originales ya disponibles para revisión. Sus nombres son sólo el mapa de roles conocido del encargo11222/18a513ab; no se importan contenidos04. La lectura de nombres se respaldó por2c8deb/native0. Exactos nueve archivos en M y cinco en V, sin extras, directorios, reparse points o MANIFEST previo:
+
+| Raíz | Roles / nombres exactos |
+|---|---|
+| M | GO-PG17-Q.json; operador-pg17-BOUND.ps1; orquestacion-pg17-BOUND.js; payload-UNBOUND-original.json; payload-BOUND.json; BINDING-PG17-Q.json; STORE-export-original.json; STORE-verification-original.json; CONTROL-ADMIN.json |
+| V | sourceRaw-STORE-ENTERO.js; bodyRaw-STORE-STRICT14-ENTERO.js; CODE-STORE-ENTERO.json; lector-nativo-original.json; cotejo-frio-nativo-ENTERO.json |
+
+La única escritura propuesta es M/MANIFEST.json, UTF8 sin BOM con un LF final, CreateNew y lectura completa de vuelta. Sin archivo16, helper, temporal, sobrescritura, limpieza, fallback o export adicional. El propio índice nunca figura en sus catorce referencias.
+
+Formato cerrado de índice: objeto con schema literal DTD_ADMIN_INDEX_1, authorityRef, head, tree, owner, claimSha256, state literal INDEX_CREATED_REVIEW_PENDING y files. HeaderJson admite sólo las cinco propiedades authorityRef/head/tree/owner/claimSha256, todas string no vacías, head/tree de40hex minúsculas y claimSha256 de64. El índice no autentica esos valores: Director los compara con el GO literal, Git y claim auténticos, y revisa los catorce originales. La fuente no confiere autoridad ni demuestra cold readiness.
+
+files contiene exactamente14objetos con sólo root (M oV), path (nombre relativo fijo), bytes (entero real leído) y sha256 (64hex minúsculas del archivo entero). Orden determinista: M y luegoV, nombres ordinales dentro de cada raíz. No rutas absolutas privadas, raw, CODE, payload, scripts, logs, comandos, históricos completos, origen/presupuesto SQL, resultado supuesto o selfhash. Tamaño máximo propuesto del índice16KiB. La huella de MANIFEST queda fuera del índice en el resultado Native y el recibo del Director.
+
+### Fuente PowerShell propuesta · literal de ADMIN, no de runtime
+
+El cuerpo siguiente es la propuesta completa para la ÚNICA invocación productora del índice; no es un script materializado. Su versión canónica futura es el contenido entre cercas, UTF8 sin BOM y LF, sin el salto que precede a la cerca final. La extracción LF se limita a ESTA fuente nueva de documentación; no normaliza ningún original histórico. El contrato de transporte exige cmd de8192unidades UTF16 como máximo, incluyendo argumentos, y HeaderJson de1024unidades como máximo. Son límites de admisión propuestos; no garantizan aceptación del host o de la herramienta.
+
+```powershell
+param([string]$Main,[string]$Check,[string]$HeaderJson)
+$ErrorActionPreference='Stop'
+$utf8=[Text.UTF8Encoding]::new($false)
+if($HeaderJson.Length-gt1024){throw 'ADMIN_HEADER_TOO_LONG'}
+$h=ConvertFrom-Json -InputObject $HeaderJson
+$keys=@('authorityRef','head','tree','owner','claimSha256')
+if(@($h.PSObject.Properties).Count-ne5){throw 'ADMIN_HEADER_KEYS'}
+foreach($p in $h.PSObject.Properties){
+  $known=$false
+  foreach($k in $keys){if([string]::Equals($p.Name,$k,[StringComparison]::Ordinal)){$known=$true;break}}
+  if(-not$known){throw 'ADMIN_HEADER_KEYS'}
+}
+foreach($k in $keys){
+  if($h.$k-isnot[string]-or[string]::IsNullOrWhiteSpace($h.$k)){throw 'ADMIN_HEADER_VALUE'}
+}
+foreach($k in @('head','tree','claimSha256')){
+  $n=if($k-ceq'claimSha256'){64}else{40}
+  if($h.$k.Length-ne$n){throw 'ADMIN_HEX_LENGTH'}
+  foreach($c in $h.$k.ToCharArray()){
+    if('0123456789abcdef'.IndexOf($c)-lt0){throw 'ADMIN_HEX_VALUE'}
+  }
+}
+$anchor=[IO.Path]::GetFullPath('C:/tmp/director-traspaso-20261020').TrimEnd([char[]]'\/')+[char]92
+$roots=[ordered]@{}
+foreach($pair in @(@('M',$Main),@('V',$Check))){
+  if(-not[IO.Path]::IsPathFullyQualified($pair[1])){throw 'ADMIN_ABSOLUTE_ROOT'}
+  $root=[IO.Path]::GetFullPath($pair[1]).TrimEnd([char[]]'\/')
+  if(-not$root.StartsWith($anchor,[StringComparison]::OrdinalIgnoreCase)){throw 'ADMIN_ROOT_OUTSIDE_SCOPE'}
+  $di=[IO.DirectoryInfo]::new($root)
+  while($null-ne$di){
+    if(-not$di.Exists-or($di.Attributes-band[IO.FileAttributes]::ReparsePoint)){throw 'ADMIN_ROOT_REPARSE_OR_MISSING'}
+    $di=$di.Parent
+  }
+  $roots[$pair[0]]=$root
+}
+if($roots.M.Equals($roots.V,[StringComparison]::OrdinalIgnoreCase)){throw 'ADMIN_SAME_ROOT'}
+if(-not[IO.Directory]::GetParent($roots.M).FullName.Equals([IO.Directory]::GetParent($roots.V).FullName,[StringComparison]::OrdinalIgnoreCase)){throw 'ADMIN_ROOTS_NOT_SIBLINGS'}
+$target=[IO.Path]::Combine($roots.M,'MANIFEST.json')
+if([IO.File]::Exists($target)-or[IO.Directory]::Exists($target)){throw 'ADMIN_INDEX_EXISTS'}
+$sets=[ordered]@{
+  M=@('GO-PG17-Q.json','operador-pg17-BOUND.ps1','orquestacion-pg17-BOUND.js','payload-UNBOUND-original.json','payload-BOUND.json','BINDING-PG17-Q.json','STORE-export-original.json','STORE-verification-original.json','CONTROL-ADMIN.json')
+  V=@('sourceRaw-STORE-ENTERO.js','bodyRaw-STORE-STRICT14-ENTERO.js','CODE-STORE-ENTERO.json','lector-nativo-original.json','cotejo-frio-nativo-ENTERO.json')
+}
+$files=@()
+foreach($key in @('M','V')){
+  $want=[string[]]$sets[$key]
+  $actual=[string[]]@([IO.Directory]::GetFileSystemEntries($roots[$key])|ForEach-Object{[IO.Path]::GetFileName($_)})
+  [Array]::Sort($want,[StringComparer]::Ordinal)
+  [Array]::Sort($actual,[StringComparer]::Ordinal)
+  if($want.Length-ne$actual.Length){throw 'ADMIN_FILE_COUNT'}
+  for($i=0;$i-lt$want.Length;$i++){
+    if($want[$i]-cne$actual[$i]){throw 'ADMIN_FILE_SET'}
+    $p=[IO.Path]::Combine($roots[$key],$want[$i])
+    $a=[IO.File]::GetAttributes($p)
+    if(($a-band[IO.FileAttributes]::ReparsePoint)-or($a-band[IO.FileAttributes]::Directory)){throw 'ADMIN_FILE_NOT_REGULAR'}
+    $b=[IO.File]::ReadAllBytes($p)
+    $files += [ordered]@{root=$key;path=$want[$i];bytes=$b.LongLength;sha256=[Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($b)).ToLowerInvariant()}
+  }
+}
+if($files.Count-ne14){throw 'ADMIN_NOT_FOURTEEN'}
+$index=[ordered]@{
+  schema='DTD_ADMIN_INDEX_1';authorityRef=$h.authorityRef
+  head=$h.head;tree=$h.tree;owner=$h.owner;claimSha256=$h.claimSha256
+  state='INDEX_CREATED_REVIEW_PENDING';files=$files
+}
+$body=$utf8.GetBytes((ConvertTo-Json -InputObject $index -Depth 6 -Compress)+[char]10)
+if($body.Length-gt16384){throw 'ADMIN_INDEX_TOO_LONG'}
+$stream=[IO.File]::Open($target,[IO.FileMode]::CreateNew,[IO.FileAccess]::Write,[IO.FileShare]::None)
+try{$stream.Write($body,0,$body.Length);$stream.Flush($true)}finally{$stream.Dispose()}
+$read=[IO.File]::ReadAllBytes($target)
+if($read.Length-ne$body.Length){throw 'ADMIN_INDEX_READBACK_LENGTH'}
+for($i=0;$i-lt$body.Length;$i++){if($read[$i]-ne$body[$i]){throw 'ADMIN_INDEX_READBACK_BYTE'}}
+foreach($f in $files){
+  $b=[IO.File]::ReadAllBytes([IO.Path]::Combine($roots[$f.root],$f.path))
+  $sha=[Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($b)).ToLowerInvariant()
+  if($b.LongLength-ne$f.bytes-or$sha-cne$f.sha256){throw 'ADMIN_REFERENCE_DRIFT'}
+}
+[ordered]@{
+  schema='DTD_ADMIN_INDEX_NATIVE_RECEIPT_1';state='INDEX_CREATED_REVIEW_PENDING'
+  finAdminUtc=[DateTimeOffset]::UtcNow.ToString('o')
+  files=14;indexBytes=$read.Length
+  indexSha256=[Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($read)).ToLowerInvariant()
+}|ConvertTo-Json -Compress
+```
+
+Esta fuente enumera únicamente M/V futuros, verifica nombres exactos y directorios/archivos ordinarios, lee/hasha los14archivos enteros, crea un índice una vez, coteja cada byte de su lectura y vuelve a hashear las14referencias. No interpreta PS/JS o payloads ni llama a SQL, Node, Docker, gestores o red. El estado final sólo acredita índice creado pendiente de revisión, no paquete admitido ni prueba ejecutada. finAdminUtc es una observación ADMIN, nunca origen/presupuesto/FIN de PostgreSQL.
+
+Toda excepción, deriva o escritura parcial deja el intento sin admisión y conserva lo que exista; no se borra, completa, renombra, fragmenta ni repite para conseguir verde. Un índice preexistente produce rechazo antes de leer las referencias. La comprobación de integridad no acredita exclusión universal: el propietario y la quietud reales se verifican aparte.
+
+### Transporte propuesto · dos funciones exactas de captura
+
+También TEXTO, sin invocación ahora. data es obligatorio y sólo lo suministra una futura autoridad revisada: main/check, shell aprobado, ownerWorktree, captureKey ADMIN nuevo y header con las cinco propiedades anteriores. sourcePs es EXACTAMENTE el cuerpo PowerShell anterior fijado por General; no una fuente elegida por el caller. Su identidad se coteja WHOLE y por huella antes de admitir la llamada. No se inventan valores05 en este documento. Las funciones se proponen para una futura celda functions.exec; no se añaden a los archivos runtime03, a CODE/strict14 o al Generic.
+
+```javascript
+async function indexAdminCall(data, sourcePs) {
+  const sq = value => "'" + String(value).replace(/'/g, "''") + "'";
+  const required = ["main", "check", "shell", "ownerWorktree", "captureKey"];
+  for (const key of required) {
+    if (typeof data[key] !== "string" || !data[key] || /[\r\n\0]/.test(data[key])) {
+      throw new Error("ADMIN_DATA_INVALID");
+    }
+  }
+  if (typeof sourcePs !== "string" || !sourcePs) throw new Error("ADMIN_SOURCE_MISSING");
+  const header = JSON.stringify(data.header);
+  if (typeof header !== "string" || header.length > 1024) throw new Error("ADMIN_HEADER_TOO_LONG");
+  const cmd = "& {\n" + sourcePs + "\n} -Main " + sq(data.main)
+    + " -Check " + sq(data.check) + " -HeaderJson " + sq(header);
+  if (cmd.length > 8192) throw new Error("ADMIN_COMMAND_TOO_LONG");
+  const input = Object.freeze({
+    cmd, shell: data.shell, login: false, tty: false,
+    workdir: data.ownerWorktree, yield_time_ms: 10000, max_output_tokens: 3000
+  });
+  const record = {schema:"DTD_ADMIN_CAPTURE_1",phase:"INDEX",input,result:null,error:null};
+  if (load(data.captureKey) !== undefined) throw new Error("ADMIN_CAPTURE_EXISTS");
+  store(data.captureKey, record);
+  try { record.result = await tools.exec_command(input); }
+  catch (error) { record.error = {name:error?.name ?? null,message:error?.message ?? null,structuredOriginal:"NO DISPONIBLE"}; }
+  finally { store(data.captureKey, record); }
+  text(record);
+}
+async function indexAdminPoll(captureKey, sessionId) {
+  if (typeof captureKey !== "string" || !captureKey || !Number.isInteger(sessionId)) {
+    throw new Error("ADMIN_POLL_DATA_INVALID");
+  }
+  const input = Object.freeze({session_id:sessionId,chars:"",yield_time_ms:1000,max_output_tokens:3000});
+  const record = {schema:"DTD_ADMIN_CAPTURE_1",phase:"POLL",input,result:null,error:null};
+  if (load(captureKey) !== undefined) throw new Error("ADMIN_CAPTURE_EXISTS");
+  store(captureKey, record);
+  try { record.result = await tools.write_stdin(input); }
+  catch (error) { record.error = {name:error?.name ?? null,message:error?.message ?? null,structuredOriginal:"NO DISPONIBLE"}; }
+  finally { store(captureKey, record); }
+  text(record);
+}
+```
+
+La construcción utiliza comillas simples PowerShell con apóstrofes duplicados para cada dato; JSON.stringify sólo serializa HeaderJson, no se trata como escaping del shell. El objeto input real, incluido cmd completo, se conserva ANTES del await. Las claves son ADMIN nuevas y no operativas; load distinto de undefined bloquea reutilización, incluido null. No se usan ni modifican las cuatro autorizaciones frías, dispatch, OBS o claves consumidas de runtime. undefined sólo es la observación del STORE actual, no prueba universal de novedad: tras pérdida/reset del contexto o duda de consumo se detiene la admisión y vuelve a General, sin reutilizar nombres ni inferir autoridad del dato ausente.
+
+El resultado real íntegro de la herramienta se conserva como result; una excepción conserva sólo name/message realmente disponibles y declara structuredOriginal NO DISPONIBLE, sin fingir el raw estructurado. Que la excepción no tenga respuesta Native deja exit/sesión ND oNULL, no exit1 inventado. Un retorno con exit_code distinto de0 sigue siendo un fallo Native distinto de un rechazo CreateProcess; no se cambia a0.
+
+Si el retorno contiene session_id, todavía NO existe recibo terminal: únicamente se permite continuar esa sesión propia mediante indexAdminPoll, con una clave ADMIN nueva por llamada, hasta una salida realmente recibida. No se relanza el productor ni se fabrican polls/FIN. Si la celda functions.exec exterior queda ScriptRunning, la SIGUIENTE acción exterior es functions.wait de esa misma celda antes de análisis, comentario o cualquier otra llamada. Después se resuelve la sesión Native pendiente, sin garantías de latencia ni uso de relojes renovados.
+
+### Frontera terminal y custodia sin recursión
+
+1. El cierre del prefijo de originales en STORE-verification-original/CONTROL y los otros archivos se declara antes del índice. El archivo8 no afirma contener el retorno de la propia operación que lo sella. Si hay llamadas de sellado anteriores al índice excluidas del prefijo, se nombran en la futura autoridad y sus inputs/retornos originales se conservan en el recibo externo; no se ocultan ni se llaman prefijo completo. Esta precisión del cierre es una modificación ADMIN propuesta, pendiente de revisión, no una inversa del protocolo anterior.
+2. La invocación del índice y sus polls son POST_PREFIX. Sus inputs/retornos reales quedan en las capturas ADMIN nuevas y se entregan ENTEROS por el canal formal existente al Director cuando el Worker devuelve control y queda quieto. No se insertan en archivo8, CONTROL o MANIFEST sellados. Las referencias por hash no sustituyen originales ausentes ni prometen que MCP/read_thread vaya a recuperar un mensaje más tarde.
+3. El recibo externo del Director, fuera del índice y dentro de sus artefactos propios, registra autoridad y HEAD/tree/owner/claim comprobados, el índice real leído/bytes/SHA, la captura terminal original completa, sus posibles polls, cualquier cierre POST_PREFIX nombrado y el dictamen. Su huella se comunica fuera de él si hace falta; no se exige selfhash ni una respuesta propia dentro del archivo que la produce. Ningún Worker escribe los documentos del Director.
+4. Para la llamada de índice, input y retorno deben caber en los límites de captura/publicación revisados; si se truncó el original o no llegó íntegro, el cierre queda NO DISPONIBLE/NO ADMITIDO. No crear un JSON gigante con los14archivos o una copia de STORE dentro del recibo. Capturas anteriores voluminosas requieren su custodia propia ya revisada: este contrato no las transporta por otra ruta ni repara custodias bloqueadas.
+5. El Director revisa el índice físico completo y abre los14originales completos; coteja el literal GO, guard/claim, productores/derivaciones/inversas, seisRAW/CODE/strict14/Native26/17SQL y prefijos/cierres reales. Comprueba cold auth4NULL, dispatch/OBS ausentes y candidatefalse/origenNULL mediante sus fuentes auténticas, no porque el índice lo declare. Sólo después emite dictamen acotado. No se reducen las revisiones a comprobar14hashes.
+6. Esta fase termina en FIN o STOP ADMIN auténtico; no declara FIN PostgreSQL ni reserva heavy disponible. Una futura selección A necesita autoridad y EJE separados, presupuesto original300/360/ready60 dentro del trabajo, FIN Native real y cuatroGitINDIV+claim oportunos antes de conteos/custodia. B necesita autoridad nueva después de A realmente ejecutada/cerrada/revisada. Source03/ParseUtc/Generic/payload7/algoritmo/oráculos permanecen intactos. No se heredan ready240/600+120 ni permisos de otro carril.
+
+### Admisión futura y límites actuales
+
+Antes de autorizar cualquier implementación/selección: General fija esta fuente/transporte y sus datos/allowlist exactos, las referencias a productores de los14archivos, frontera de prefijo/POST_PREFIX, claves y canal de recibo. El futuro Worker debe acreditar negativos pertinentes: falta/extra/reparse/índice existente/deriva, header inválido/límite de cmd, captura reutilizada, retorno perdido/truncado y Native no terminal. Todos siguen NO EJECUTADOS; ni un parseo, prototipo, materialización o test de estos bloques se ha hecho ahora.
+
+Este documento es el resultado revisable solicitado al Director, no una autorización para el MISMO CORE. No hay nuevo script/archivo/STORE/GO/binding, nueva copia del payload rechazado, reparación04, otra corrida, push, merge, deploy, migración, contacto, lectura de negocio o conocimiento. Matriz a813 aceptada con límites; la aptitud de producción sigue abierta. La propuesta6771/f1a987 se conserva literal como antecedente adoptado por criterio; los cambios de detalle de este contrato necesitan dictamen propio.
+
+<!-- FIN-CONTRATO-ADMIN-INDICE-REVISION -->
 
 ## Matriz de cierre de PR y corte para producción · 23oct2026
 
