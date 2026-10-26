@@ -1,0 +1,321 @@
+{
+  "schema": "DTD_ORCA_CLOSURE_20261026_V1",
+  "marker": "CIERRE-ORCA-20261026-ENVIO-01/dtd",
+  "status": "PREPARADO_SIN_TRANSFERIR",
+  "codexStage": "PENDIENTE_DE_CIERRE",
+  "product": "EN_DESARROLLO",
+  "directorChat": "01a160e3-92b0-76f0-bc3c-20000e81ff16",
+  "base": {
+    "windowsMain": "ec5786bb8ac477fb91613c86fa4b414c61ff209c",
+    "directorSource": "d93bb3ddd03f767bde856db093394ad8f8ce2357",
+    "tree": "a2b4c68c23fb7b0d5829f5fdf0c365133ce35280",
+    "closureBranch": "codex/cierre-orca-dtd-20261026"
+  },
+  "remote": {
+    "environment": "Hailoway DTD Cargo",
+    "account": "orca-dtdcargo",
+    "expectedUid": 39001,
+    "uidVerified": true,
+    "runtimeId": "7c8c13d4-df12-433e-9abf-c934014312fc",
+    "director": "term_8716ab2a-158f-4d0a-a5fa-cd6653b2fc18",
+    "incarnationId": "b83ebe5d-ca32-4323-852e-1d353dc251b2",
+    "pilot": "/srv/desarrollo/dtdcargo/repo",
+    "pilotHeadHint": "c23f82cf2a708e5649542c09c33e7c1c30608637",
+    "importVerified": false,
+    "receiverAcknowledged": false,
+    "pilotHeadObserved": "c23f82cf2a708e5649542c09c33e7c1c30608637",
+    "pilotTreeObserved": "68b5528e39a596ff0084379b37849320abd31e31",
+    "shallow": false,
+    "trackedClean": true,
+    "untrackedCount": 0,
+    "windowsMainPresent": false,
+    "knownD410ObjectPresent": true,
+    "metadataShell": "term_0700593c-562f-4d9b-824a-f3b2fbe48f5b"
+  },
+  "glm": {
+    "apiConsumptionAuthorized": true,
+    "humanLiteral": "sin limites por ahora avanza glm es plan api no por tokens por ahora",
+    "billingCoverage": "UNVERIFIED",
+    "newProviderCallsObserved": 0,
+    "parserCorrective": {
+      "pass": 10,
+      "fail": 0,
+      "omitted": 0,
+      "native": "de8115/0"
+    },
+    "materialPreservation": "NO_CURRENT_DIRECTORY_OR_REGISTERED_WT;NEW_ARTIFACT_QUERY_MATCHES_0;WIP_MATERIAL_NOT_ACCREDITED",
+    "expectedFiles": [
+      {
+        "path": ".agents/handoffs/0473-glm-qa-equipo-20261026.md",
+        "bytes": 15027,
+        "sha256": "f344a4374c920afc15fff5d23a7520002453707567253f72abbac2134b275ece",
+        "currentPhysicalPresenceVerified": false
+      },
+      {
+        "path": "docs/specs/0473-importacion-documental-prealertas-calculadora/qa/equipo/acceptance.md",
+        "bytes": 8944,
+        "sha256": "67b32047b5caf82dafcbed617a6950ff8eb1c6363084915157d44998aa5d92b0",
+        "currentPhysicalPresenceVerified": false
+      },
+      {
+        "path": "docs/specs/0473-importacion-documental-prealertas-calculadora/spec.md",
+        "bytes": 149101,
+        "sha256": "6ef7759be488e565bcf73929ba56934153bf3fe53255fae74762acf483988001",
+        "currentPhysicalPresenceVerified": false
+      },
+      {
+        "path": "lib/studio/document-import/glm-dispatch-ledger.ts",
+        "bytes": 11179,
+        "sha256": "b5a823c34bc0cb153105c9d94c25042bdbd89618c7d19781d64e7cea5768581c",
+        "currentPhysicalPresenceVerified": false
+      },
+      {
+        "path": "lib/studio/document-import/pdf-inspector.test.ts",
+        "bytes": 6803,
+        "sha256": "c88ad49c6fe72c35024fa3d450583a78a15644e8562e74b7f8beae14855eacda",
+        "currentPhysicalPresenceVerified": false
+      },
+      {
+        "path": "lib/studio/document-import/pdf-inspector.ts",
+        "bytes": 5692,
+        "sha256": "594056480e9ea456d4dc1e6d4486a3e33a5940876f225b2c9c35f1c08065c927",
+        "currentPhysicalPresenceVerified": false
+      },
+      {
+        "path": "lib/studio/document-import/pdf-inspector.worker.mjs",
+        "bytes": 1873,
+        "sha256": "6c2ed8a0f5a32370e0501c577aa1557c1eb439d7d303ada40d806da40b5341fc",
+        "currentPhysicalPresenceVerified": false
+      },
+      {
+        "path": "next.config.ts",
+        "bytes": 30152,
+        "sha256": "6dc0c7417e52af670fe19f71f866704477e2786a184d461ae2476bc37f904797",
+        "currentPhysicalPresenceVerified": false
+      },
+      {
+        "path": "package.json",
+        "bytes": 4953,
+        "sha256": "1d01685a5d0770285ad07414e360c7f2ab3e80661fbf6c4b08c9b75b459f66b5",
+        "currentPhysicalPresenceVerified": false
+      },
+      {
+        "path": "pnpm-lock.yaml",
+        "bytes": 287987,
+        "sha256": "a589eef8e1b1f46c6890113bdd39ad194f71474ecd2a799dc0d7dc4e2db8ba03",
+        "currentPhysicalPresenceVerified": false
+      }
+    ],
+    "goal": {
+      "status": "paused",
+      "updatedAt": 1793052278,
+      "functionalComplete": false
+    }
+  },
+  "accounting": {
+    "technicalIntegrated": 9,
+    "total": 41,
+    "technicalPercentRounded": 22,
+    "functionalGlobal": "ND",
+    "closureCommit": "393e40d70a924fcf7368fc49b7808cd495e66963",
+    "core313": "STOP_INCOMPLETE_NO_DUPLICATE_DISPATCH",
+    "closureTree": "439332fd23f7268d0163a0c3489ecfbd952b17ab",
+    "selectivePatchSha256": "7405ebda399a56e7c55f2f495d5142c9c918a8a51d2e2618ad4122f3329f9861"
+  },
+  "seo": {
+    "closureCommit": "16e68bf910a21052e1e3e9d425b14c85b317b1ff",
+    "zipSha256": "ae03dd4da5eddacc96dde55b7d6aaf2288c0b515dcc7d28e907ae5c15836c9e7",
+    "manifestSha256": "6540d5fc684f8430d51ae982b85016473acbc25f8e0adb5760bd3058e49600a7",
+    "ownerFinalReceived": true,
+    "materialReviewByDirector": true,
+    "liveTrace": "NO_DISPONIBLE",
+    "verifiedPackageFiles": 69
+  },
+  "packing": {
+    "head": "fd03af07c67ae491609e4d14a411b6ad2e5e13b3",
+    "pr": 319,
+    "handoffSha256": "25b1df7fbdad48da10b4086baf7fb1312880412a55bb29d74c5ad4eae19b2fce",
+    "ownerFinalReceived": true
+  },
+  "crm": {
+    "status": "PREPARED_NOT_SENT_A_STOP_B1_NOT_STARTED",
+    "closure": "RESUMED_AFTER_INTERRUPTION_PENDING_RECEIPT",
+    "privateAssetsExcluded": true
+  },
+  "automation": {
+    "requestedState": "PAUSED",
+    "currentMetadata": "NO_DISPONIBLE",
+    "mutated": false
+  },
+  "excluded": [
+    "secrets",
+    "real_env_files",
+    "business_data",
+    "private_documents",
+    "databases",
+    "node_modules",
+    "caches",
+    "private_demos"
+  ],
+  "files": [
+    {
+      "path": ".agents/handoffs/director-orca-traspaso-20261026.md",
+      "bytes": 17287,
+      "sha256": "60072cf28eaf7ccc3c76c39bb75dd34b572bb3394cf771d3ef2bd9c1a3bd140a"
+    }
+  ],
+  "capturedUtc": "2026-10-26T22:14:18.5099169+00:00",
+  "draftPrs": [
+    {
+      "number": 321,
+      "state": "open",
+      "draft": true,
+      "headRef": "codex/sdd-0577-diagnostico-portal-go05b",
+      "headSha": "5368345b458a30655176a30c341e4eba9e7f6d0f",
+      "baseRef": "codex/sdd-0569-bcv-carga-diaria",
+      "prRecordedBaseSha": "b179363d320aff9ada7b79d1f607b07d9b084a63",
+      "currentBaseRefSha": "b179363d320aff9ada7b79d1f607b07d9b084a63",
+      "checkRunsCount": 0,
+      "checkRunsReturned": 0,
+      "success": 0,
+      "allCheckShasMatch": null,
+      "url": "https://github.com/SoftAgentes/DTDCARGO/pull/321"
+    },
+    {
+      "number": 319,
+      "state": "open",
+      "draft": true,
+      "headRef": "codex/packing-list-portal-confirmacion-20261021",
+      "headSha": "fd03af07c67ae491609e4d14a411b6ad2e5e13b3",
+      "baseRef": "main",
+      "prRecordedBaseSha": "d410ab2e23e74e5bcf7fdc7cc595371b24cc03a8",
+      "currentBaseRefSha": "ec5786bb8ac477fb91613c86fa4b414c61ff209c",
+      "checkRunsCount": 1,
+      "checkRunsReturned": 1,
+      "success": 1,
+      "allCheckShasMatch": true,
+      "url": "https://github.com/SoftAgentes/DTDCARGO/pull/319"
+    },
+    {
+      "number": 318,
+      "state": "open",
+      "draft": true,
+      "headRef": "codex/sdd-0578-envios-cliente-camino-normal",
+      "headSha": "ec95a1b0bd12e006097c6186f05f1f86827b7255",
+      "baseRef": "codex/sdd-0574-embarques-cierre",
+      "prRecordedBaseSha": "1ec5e85f736b7826cf5b6e8781757dc4cf950733",
+      "currentBaseRefSha": "99495520cc0be295320207a946eb2f5b504a1c58",
+      "checkRunsCount": 0,
+      "checkRunsReturned": 0,
+      "success": 0,
+      "allCheckShasMatch": null,
+      "url": "https://github.com/SoftAgentes/DTDCARGO/pull/318"
+    },
+    {
+      "number": 317,
+      "state": "open",
+      "draft": true,
+      "headRef": "codex/sdd-0569-bcv-carga-diaria",
+      "headSha": "b179363d320aff9ada7b79d1f607b07d9b084a63",
+      "baseRef": "codex/sdd-0576-fechas-caracas-movil",
+      "prRecordedBaseSha": "1905aef75680a80055621cffd717198915d089f9",
+      "currentBaseRefSha": "1905aef75680a80055621cffd717198915d089f9",
+      "checkRunsCount": 0,
+      "checkRunsReturned": 0,
+      "success": 0,
+      "allCheckShasMatch": null,
+      "url": "https://github.com/SoftAgentes/DTDCARGO/pull/317"
+    },
+    {
+      "number": 314,
+      "state": "open",
+      "draft": true,
+      "headRef": "codex/sdd-0576-fechas-caracas-movil",
+      "headSha": "1905aef75680a80055621cffd717198915d089f9",
+      "baseRef": "codex/sdd-0576-fechas-caracas-anuales",
+      "prRecordedBaseSha": "0e630ede760dbc369ddf60133c18c4a77f2d8692",
+      "currentBaseRefSha": "0e630ede760dbc369ddf60133c18c4a77f2d8692",
+      "checkRunsCount": 0,
+      "checkRunsReturned": 0,
+      "success": 0,
+      "allCheckShasMatch": null,
+      "url": "https://github.com/SoftAgentes/DTDCARGO/pull/314"
+    },
+    {
+      "number": 313,
+      "state": "open",
+      "draft": true,
+      "headRef": "codex/sdd-0576-fechas-caracas-anuales",
+      "headSha": "0e630ede760dbc369ddf60133c18c4a77f2d8692",
+      "baseRef": "codex/sdd-0576-fechas-caracas-operaciones",
+      "prRecordedBaseSha": "d6bcd0e8b9738cb5784579ef8e7f1802abef4644",
+      "currentBaseRefSha": "d6bcd0e8b9738cb5784579ef8e7f1802abef4644",
+      "checkRunsCount": 0,
+      "checkRunsReturned": 0,
+      "success": 0,
+      "allCheckShasMatch": null,
+      "url": "https://github.com/SoftAgentes/DTDCARGO/pull/313"
+    },
+    {
+      "number": 312,
+      "state": "open",
+      "draft": true,
+      "headRef": "codex/sdd-0576-fechas-caracas-operaciones",
+      "headSha": "d6bcd0e8b9738cb5784579ef8e7f1802abef4644",
+      "baseRef": "codex/sdd-0572-conversor-usd-sql",
+      "prRecordedBaseSha": "8729f7f4a3349b9b553c045c15a6adb37c943b98",
+      "currentBaseRefSha": "e2d46adc0c26cb4b6a48eb8797c149056d7713f3",
+      "checkRunsCount": 0,
+      "checkRunsReturned": 0,
+      "success": 0,
+      "allCheckShasMatch": null,
+      "url": "https://github.com/SoftAgentes/DTDCARGO/pull/312"
+    },
+    {
+      "number": 311,
+      "state": "open",
+      "draft": true,
+      "headRef": "codex/sdd-0572-conversor-usd-sql",
+      "headSha": "e2d46adc0c26cb4b6a48eb8797c149056d7713f3",
+      "baseRef": "codex/sdd-0572-conversor-usd-reemplazos",
+      "prRecordedBaseSha": "a30d85859c788070ffc3459a29e389cab015c7eb",
+      "currentBaseRefSha": "a37c86b02c54d1b7fc444c1e899e23c23d38fb3c",
+      "checkRunsCount": 0,
+      "checkRunsReturned": 0,
+      "success": 0,
+      "allCheckShasMatch": null,
+      "url": "https://github.com/SoftAgentes/DTDCARGO/pull/311"
+    },
+    {
+      "number": 310,
+      "state": "open",
+      "draft": true,
+      "headRef": "codex/sdd-0572-conversor-usd-reemplazos",
+      "headSha": "a37c86b02c54d1b7fc444c1e899e23c23d38fb3c",
+      "baseRef": "main",
+      "prRecordedBaseSha": "d410ab2e23e74e5bcf7fdc7cc595371b24cc03a8",
+      "currentBaseRefSha": "ec5786bb8ac477fb91613c86fa4b414c61ff209c",
+      "checkRunsCount": 0,
+      "checkRunsReturned": 0,
+      "success": 0,
+      "allCheckShasMatch": null,
+      "url": "https://github.com/SoftAgentes/DTDCARGO/pull/310"
+    },
+    {
+      "number": 308,
+      "state": "open",
+      "draft": true,
+      "headRef": "codex/director-continuidad-codex-20261020",
+      "headSha": "07e095c7e1677b4baa4a2d8f0c2ce1dca32deca6",
+      "baseRef": "main",
+      "prRecordedBaseSha": "8e9e0f505322cd57b3230cce6b16b45b5554cb8a",
+      "currentBaseRefSha": "ec5786bb8ac477fb91613c86fa4b414c61ff209c",
+      "checkRunsCount": 1,
+      "checkRunsReturned": 1,
+      "success": 1,
+      "allCheckShasMatch": true,
+      "url": "https://github.com/SoftAgentes/DTDCARGO/pull/308"
+    }
+  ],
+  "githubVisibility": "private"
+}
