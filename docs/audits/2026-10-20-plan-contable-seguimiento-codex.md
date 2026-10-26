@@ -1,5 +1,130 @@
 # DTD Cargo · Checklist del plan contable
 
+## Cierre de sesión para Orca · Contabilidad / Parent · 2026-10-26
+
+Marcador CIERRE-ORCA-20261026-ENVIO-01/contabilidad. Handoff de continuidad del mismo Director delegado; receptor único DIRECTOR ORQUESTADOR, chat01a160e3-92b0-76f0-bc3c-20000e81ff16. No se crea otro Director ni se inicia transferencia paralela.
+
+### Objetivo y estado seguro
+
+Objetivo funcional: completar contabilidad del ERP y la2.1 con evidencia, conservando autorización nominal para toda operación real. Ese objetivo NO está terminado. Este checkpoint conserva revisión, planificación y documentación propias para que General coordine la continuidad en Orca.
+
+Autoridad humana verificada: mensaje01a1791f-2b66-71f1-9c10-e9a9d916aef8, turno01a1791f-27c4-7650-82a8-7ca61afe35de, chat de infraestructura01a15b96-584b-7261-a164-a6962de304f9. General confirmó además01a1790b-cd42-71b3-bd86-cf768c3f105f y pidió primero metadata/propuesta selectiva. La continuidad posterior no concede producto, recuperación de STOP ni nuevos Writers.
+
+Estado propio medido2026-10-26T21:37:16.4879388Z: WT C:/Users/AKX generator/Desktop/Developer/DTD-worktrees/director-continuidad-codex-20261020; rama codex/director-continuidad-codex-20261020; HEADc5f2f829109749d0f76781471b7974ff59103073; tree e índice3304fbb5b443910f67d5a1fd6f7ceaf4d282f6d1. Sólo dos documentos propios modificados, índice sin cambios; diffcheck0 con avisoCRLF→LF. Claim propio213B/d04e96e7a448e202e6984151ca1df012955ed4c3f3ce2d4ccc07fca5d6c3eda3 retenido, sin release por inferencia.
+
+PR propia308 OPEN/DRAFT contra main, head remoto07e095c7e1677b4baa4a2d8f0c2ce1dca32deca6 y rama coincidente, comprobados17:17:30UTC por metadata de PR y ls-remote. No se leyó ni cambió su body. Antes de publicar, General revalida efectos y estado. Este cierre prepara únicamente un commit local selectivo; SHA nuevo, stage, commit y recibo finales se informan externamente cuando existan. No se afirma commit futuro dentro de su propio contenido.
+
+La rama local contiene commits anteriores a este cierre que no se publican por esta entrega. General debe revisar su procedencia antes de cualquier push; para traslado se prepara sólo el delta técnico nuevo revisado, no una copia ciega del WIP o de la rama completa.
+
+### Entregado y no terminado
+
+| Frente | Hecho conservado | Pendiente / límite |
+|---|---|---|
+| Plan contable | General adoptó mínimo técnico9/41=22%; denominador46−7QBO+2añadidos, sin puntos parciales. Bloque completo incorporado en este commit. | Funcional global/producciónND, no0%. Fiscal conserva pausa.2.1 y cola abiertas. |
+| #310 | A37a37c86b02c54d1b7fc444c1e899e23c23d38fb3c, revisión estática y respaldo autorizados; Draft. | Sin integrar, seis conflictos con mainEC578; suite localNOEJ; claim193/admin783592 conservados. |
+| #311 | E2e2d46adc0c26cb4b6a48eb8797c149056d7713f3, refuerzo de oráculo Enter/Espacio revisado; respaldo normal4eb651/0 y readback076054/0. |15definidos/0ejecutados;SGE00.10 pendiente. Sin main. Flags históricos0203 no borrados por el commit normal88cd0f. |
+| #313 | MESSAGE+FINAL auténticos; única suite dbdd92/0,28PASÓ/0FALLÓ, sólo builtins/dobles. | Sin candidato/FIN Native administrativo. STOPdiff836ff5 y revisión nuevaRootff9ac2 parcial2471tokens. ClaimDTDCARGO9 retenido201B/4b42034189b6b95f151145bdba6ddedafd4e237a0b2e4879761e46839a410a47, dato fechado; no release ni cierre funcional. |
+| CORE/#320 | Integrado en mainEC578 según General, quince gatesAPI de PR40300239943/main40305446432. | No aceptación PG17/Q/B ni producción; no heredar conteos internos o logs detenidos. |
+| BCV/2.1 | Evidencia y decisiones de diseño conservadas;0495 aplicada UNA vez. | BCVFALLÓ/INCOMPLETO16/17, diag30 no reproducido/causaND. Objetivo local de desarrollo queda sujeto a pausa de cierre, no completado. Sin nueva prueba/proveedor/SQL. |
+
+### Mapa concreto recibido por General
+
+Entrega fija DTD_ACCOUNTING_EC578_A37_SIX_CONFLICTS_MAP_1,6229UTF16, recibida sin error por herramienta. Sólo revisión; no resolución ni nueva simulación c0db9e.
+
+| Conflicto | Preservación y decisión |
+|---|---|
+| docs/specs/README.md | Metadata solamente por STOP propio previo. Main5f4652d2/51774B y A37df97d547/51116B. Sin cuerpo/diff ni unión admisible aún. |
+| ingreso-periodo.ts | Mantener puenteI2/tenant/identidad/causas/unidad y combinar conversión canónica/null/sinConvertir en resumen y ajuste documental. Diferencia nunca Cuadra por defecto. Decisión semántica. |
+| reports/export-csv.ts | Conservar causas/ajuste/base y celdas desconocidas vacías; añadir subtotales/contadores A37 sin eliminar I2. IVA, cero legítimo y serializador intactos. |
+| reports/__tests__/export-csv.test.ts | Unión de escenarios I2 y conversión; alias real sincontexto separado de adaptador. No mocks de integridad para fabricar verde. ingreso-fixture no leído. |
+| invoice-read-boundary.test.mjs | Unir+I2,+sin-facturar,−displayCosting. Previsión20rutas/45llamadas, NO medida; detector/negativos/RLS/frontera pública intactos. |
+| reports/__tests__/queries.test.ts | Metadata solamente; sin cuerpo/casos/mocks/diff. Resolución no admisible con la fuente actual. |
+
+HelperBigInt A37 entero, sin reemplazar lados completos. Nuevas lecturas permitidas del mapa se recibieron completas; fuentes bloqueadas no se recuperaron. Primera acción contable en Orca: General valida recepción del checkpoint, conserva ambos lados y fija fuentes/alcance admisibles para los dos renglones bloqueados antes de asignar composición al MISMO CORE. No resolver por metadatos ni ejecutar pruebas por este handoff.
+
+### Conservación local y material fuera del commit
+
+Baselines anteriores a ESTE cierre, preservadas como referencias controladas:
+- .agents/handoffs/director-continuidad-codex-20261020.md:2156155B/SHAa79b3a2699041d5624bf2ab2a94eaabd12c6952a0fcd1aa36871946e96ffa66c.
+- docs/audits/2026-10-20-plan-contable-seguimiento-codex.md:1393849B/SHA1f661c4c2103024a912288866b8cb56795de72d46b3d59d22f4725a9f19af621.
+- Bloque revisado de porcentaje, en ambos:7178B/SHA51bdfc2285b264afaa9b5f1f5b22615550ef3344586aadb53129d641d0fb2fe2.
+- Visualización técnica local fuera deGit: C:/Users/AKX generator/.codex/visualizations/2026/10/20/01a15a4e-ddf0-7d82-8656-d9dc56b58468/plan-contable-21.html;102299B/SHA35da961a060c0db77f5d48321d4f6cc9310249a078449fbfba4d25c493a05cdc, medidos17:13UTC; no se declara fuente actual del22% ni render. RenderND por denegación previa; sin nueva vía.
+
+No copiar al VPS el WIP histórico no revisado de estos documentos, Source03–06/RAW/capturas detenidas, payloads/originales, demos o archivos humanos, .env/llaves/tokens/BD, node_modules/caches. Se conservan Windows y sus consumidores; referencias no son paquete ni aceptación. El commit selectivo propuesto parte de HEADc5f2 y añade SÓLO el bloque de porcentaje revisado y ESTE cierre, normalizados aLF; nunca git add-A ni adopción del resto del WIP.
+
+### Coordinación y resultados con límites
+
+Se envió UNA coordinación de cierre al mismoCORE por followup directo, con retorno visible vacío. Hasta este corte no llegó un resultado auténtico posterior por ese canal; recepción/estado actualND. No se reenvió ni cambió canal. Se conservan el último FINAL auténtico de313 y su estado fechado; General recoge y concilia sin dar por ausentes procesos ni recursos.
+
+Sin nuevas suites, Node, build, SQL/DB, proveedor o pruebas caras. Los controles propios de documentos son Git/UTF8/hashes y preservación bytewhole. Se conserva186321/1: verificación ReadOnlySpan no compatible, después de primera escritura y antes de la segunda; una QA independiente completó sólo la escritura no invocada y verificó ambos residuales, sin convertir el primer intento en PASÓ. Consultas de catálogo/historial tuvieron presentaciones parciales separadas, no recuperadas. Tras actualización de herramientas, variables temporales load() quedaronND; no se deducen acciones ausentes ni se reconstruyen capturas. Archivos/recibos visibles siguen conservados.
+
+Automatización contable: instrucciónPAUSED vigente, sin reactivación. Su herramienta view no expuso un estado estructurado en la consulta de cierre; verificación actualND, no se alteró configuración. Otros monitores/respaldos/seguimiento privado no tocados. El objetivo de desarrollo BCV no cumplido se pausará por instrucción humana después de la entrega; resultado real de la herramienta en recibo externo.
+
+### Recepción Orca y fuera de alcance
+
+Estado PREPARADO_SIN_TRANSFERIR; recepción en Orca NO ACREDITADA. General es el único responsable de conciliar/importar en cuenta orca-dtdcargo, piloto /srv/desarrollo/dtdcargo/repo, Director remoto existente term_8716ab2a-158f-4d0a-a5fa-cd6653b2fc18, todos a revalidar por él. Parent no abrió VPS/Orca ni envió a infraestructura. No inventa lifecycle Worker, no archiva chats, no elimina WTs ni libera ownership sin settlement.
+
+FUERA DE ALCANCE: lector PDF/Excel y su Owner; operación, secretos, migraciones y producción; otros proyectos; aceptación financiera y transferencia remota. Los objetivos funcionales pendientes permanecen abiertos. El cierre documental no añade puntos al22%.
+
+FIN-CIERRE-ORCA-CONTABILIDAD-20261026
+
+## Corte contable por hitos · denominador canónico y avance acreditado
+
+Registro DTD_ACCOUNTING_PROGRESS_41_CANONICAL_1 · 26 de octubre de 2026.
+Encargo General DIRECTOR-CONTABILIDAD-AVANCE-PORCENTAJE-20261026, con petición humana de avanzar contabilidad y dar un porcentaje. Corte fijo main ec5786bb8ac477fb91613c86fa4b414c61ff209c; no mide producción ni horas restantes.
+
+### Denominador y regla
+
+El plan maestro, docs/audits/2026-10-18-contabilidad-diagnostico-y-plan.md, §8 y §9 leídos ENTEROS como unidades naturales de esa main, contiene46 hitos numerados. Sam retiró6.1–6.6 y7.1: −7. Añadió cierre con superclave y conciliación bancaria: +2. Denominador=46−7+2=41. Las partes fiscales pausadas permanecen visibles dentro del objetivo total, con estado PAUSADO; no se convierten en completadas.
+
+Cada hito pesa1/41. Punto técnico=1 sólo con entrega técnica integrada acreditada por el contrato SDD, el registro previo y su procedencia en la historia de main; parcial, preparado, DRAFT o no acreditado=0. No son puntos por PR, tamaño, líneas ni número de pruebas. No mide esfuerzo/valor proporcional ni aceptación funcional. La cifra es un mínimo documental acreditado por entregas; no certifica todo criterio operativo de cada hito.
+
+**Avance técnico integrado acreditado:9/41×100=21,9512%, mostrado22%.** No se prorratea trabajo parcial.
+
+| Bloque y criterio finito | Hitos del denominador | Técnicos acreditados | Estado/evidencia |
+|---|---:|---:|---|
+| Base visible1.1–1.5: radiografía, portal, saldo, reportes, borrador |5|5|SDD0559/0556/0558/0557/0555; PR284/280/286/283/277 en historia de ec578; criterios de aceptación completos leídos.|
+| Integridad2.1–2.11 |11|2|2.5 reverso:CORE/#320 integrado;2.11 candado referido:SDD0567/#298 integrado.2.1 parcial;2.2 diseño; restantes sin cierre integrado acreditado.|
+| Documentos/reportes/arranque3.1–3.9 |9|0|Sin entrega integral acreditada;3.2/3.7 y partes tributarias siguen PAUSADAS.3.9 permanece pendiente.|
+| Operación4.1–4.9 |9|1|4.5:SDD0574/#316 integrado.4.1 tiene subentrega0571/#307 integrada, pero no cierre acreditado de comparación/importaciónExcel del hito completo;0 puntos completos.4.2 parcial; otros pendientes.|
+| Perfil/cierre5.1–5.4 |4|0|Sin entrega integral acreditada.|
+| CRM7.2 |1|0|Pendiente, sin copiar chats por defecto.|
+| Cierre con superclave, añadido |1|1|SDD0566/#293 integrado; no implica superclave configurada o uso operativo aceptado.|
+| Conciliación bancaria propia, añadida |1|0|Pendiente de tarea propia; no se duplica dentro de3.5.|
+| TOTAL |41|9|22% técnico acreditado;32 sin crédito técnico completo.|
+
+Numerador exacto:1.1,1.2,1.3,1.4,1.5,2.5,2.11,4.5 y cierre-superclave. Ningún conectorQBO, sliceADMIN, test o PR se cuenta como hito adicional. Las correcciones de Reportes dentro de320 no vuelven a sumar1.4.
+
+### Aceptación funcional: NO DISPONIBLE, no0%
+
+No hay base suficiente para un porcentaje funcional global reproducible. Faltan estados finales trazables por criterio para los nueve hitos del numerador:1.1–1.5,2.5,2.11,4.5 y cierre-superclave. Para cada uno falta conciliar, contra ec578, cobertura completa del SDD, fuente/SHA de recibos, PASÓ/FALLÓ/NOEJ/SKIP y aceptación de omisiones. No se afirma que nunca hayan pasado pruebas: hay evidencia histórica favorable, pero los estados in-progress heredados y un CI agregado no son esa matriz completa.
+
+En particular2.5 mantiene QFULL PostgreSQL17 y B FULLR01–R18+8 NO EJECUTADOS; la suite funcional real/custodia no se hereda del CI.4.5 conserva canónica local16/17 histórica y sus omisiones; los quince gates API actuales no convierten ese recibo en17/17. En los otros32 hitos no hay cierre integrado completo acreditado, aunque existan subentregas, pruebas o trabajo de rama. No se calcula cero ni se inventa un numerador funcional.
+
+### Integración, bloqueantes y fronteras
+
+General refiere #320 integrado y CI PR40300239943/main40305446432 con quince gates API SUCCESS; no es nueva ejecución Parent ni prueba de producción. Estructura/Archify/archivosObsidian al día sobre ec578 según General; semántica global pendiente. Parent no ejecutó gestores ni Node.
+
+#310 A37 y#311 E2 están publicadas en PRs existentes DRAFT, no integradas. General leyó enteras las unidades treasury/bill-queries.ts y costing/ui.ts en D410..A37, estático conforme;0tests locales. Su simulación c0db9e/0 ec578+A37 conserva seis conflictos: índiceSDD, ingreso-periodo, reports/export-csv, sus dos tests e invoice-read-boundary. Resolución NO ADMITIDA; cero runsCI A37 al corte referido14:31UTC. No se repite la simulación ni se lee código detenido.
+
+#313: suite auténtica previa28PASÓ/0FALLÓ, sólo builtins/dobles. Sin commit final/FIN Native administrativo; claimDTDCARGO9 retenido. STOP836ff5 y nueva revisión Rootff9ac2 parcial2471tokens consumidos. No otro guard/lectura/dispatch/commit/release/suite/publicación o recuperación. No se confunde árbol de índice con candidato.
+
+2.1 sigue EN CURSO:0569 integrado y0495 aplicada UNA vez no cierran reemplazos0572, Caracas, BCV ni la aceptación financiera. BCV conserva FALLÓ/INCOMPLETO16/17/causaND; no se repite para verde. CORE06 NO APTO; Q/B NOEJ, auth4/origen/presupuestoNULL y reserva false; sin nuevos GO/EJE. Producción y puesta en marcha no tienen porcentaje acreditado en este corte.0496–0502 conservan permisos nominales futuros; no DB/SQL/proveedor/migraciones ni lectura de negocio.
+
+### Siguiente paso concreto
+
+Acción admisible de coordinación: General fija un alcance independiente y exacto de composición local ec578+A37 para el MISMO CORE, empezando por el mapa de resolución/preservación de los seis conflictos ya identificados. Resolver archivos todavía NO está admitido: antes debe fijar las fuentes permitidas, rutas, invariantes y validación, conservando STOP/fixtures y consumidores. No nuevo Writer/modelo/chat ni dispatch inferido de este informe. No se avanza313 por recurso libre. La cola posterior2.2 y demás mantiene sus dependencias.
+
+### Cierre documental de este corte
+
+PASÓ: denominador41 conciliado, unidades canónicas de fases/decisiones y nueve unidades de aceptación leídas completas, procedencia de integración en main cotejada y separación de técnico/funcional/producción. El checklist general antiguo es histórico: no se reutilizan sus36 tareas como medición actual. Este registro añade un corte; no cambia retrospectivamente sus checks.
+
+Límite separado: una consulta demasiado amplia al catálogo de herramientas produjo presentación parcial de metadata de herramientas. Quedó detenida, sin recuperar omitidos; la primera salida del preflight canónico sí se mostró entera y se guardó. Ninguna lectura de código/fixture/Owner se completó por otra vía.
+
+Sólo se añade este bloque gemelo a los dos documentos propios. Todo WIP anterior se preserva BYTEWHOLE; sin commit/push, producto, pruebas, publicación o cambios de otros Owners. Automatización PAUSADA. El avance de documentación no declara terminada la2.1 ni contabilidad.
+
+FIN-CORTE-CONTABLE-41-20261026
+
 ## Cierre General de 05 · incompleto con límites y ejecución retirada
 
 General aceptó el retorno formal y quietud y cerró05 como ADMIN_INCOMPLETA_CON_LIMITES / SQL_NO_EJECUTADO. Retiró toda posibilidad deEJE05 y consumió sus claves/fechas para ejecución POR DECISIÓN; no se declara vencimiento antes de23:15:48UTC. R6/T1 ejercidas y consumidas, sin otra reanudación05, recuperación, búsqueda o reconstrucción. Ninguna reservaSQL existía que liberar; origen-budgetNULL. Cinco fijos, errores, parciales, ND y fuenteF60/B4 se conservan; no se repiten conteos/guards/lectores/POST de05.
