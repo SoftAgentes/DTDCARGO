@@ -1,6 +1,6 @@
 # SDD-0601 · aviso del cobro no registrado
 
-Owner: `worker-aviso-cobro` · Rama: `codex/0601-aviso-cobro-rechazado` · Worktree: `DTD-worktrees/0601-aviso-cobro-rechazado` · Base: `3f3749cc3` · Fecha: 2026-11-03
+Owner: `worker-aviso-cobro` · Rama: `codex/0601-aviso-cobro-rechazado`, ya en `main` · Registro: `codex/0601-registro-aviso-en-pantalla` · Worktree: `DTD-worktrees/0601-aviso-cobro-rechazado` · Base: `3f3749cc3` · Fecha: 2026-11-04
 
 ## OBJETIVO ORIGINAL
 
@@ -8,7 +8,8 @@ Sam, literal, transmitido por el Director General: «Mejorarlo antes de usar el 
 
 ## COMPLETADO
 
-- **Reserva:** `sdd:next --reserve aviso-cobro-rechazado --expect 0601`. Las dos refs son locales; no se publicaron.
+- **Reserva:** `sdd:next --reserve aviso-cobro-rechazado --expect 0601`. Las dos refs eran locales y no se publicaron. Las borré el 2026-11-04, con la spec ya en `main`.
+- **Integración:** el Director General fusionó la [PR #368](https://github.com/SoftAgentes/DTDCARGO/pull/368); `main` quedó en `72d607094`.
 - **Medición en prueba:** el motivo real llega con HTTP 400 y código `23514`, y la factura no cambia. Detalle en la spec.
 - **Código:** `avisoDeCobroNoRegistrado` en `lib/studio/collections-actions.ts`, con tres avisos. Los textos están en la spec.
 - **OK de Sam a los textos:** literal, «Apruebo las tres», en el chat de Director General, 2026-11-03 ~18:05Z, viendo las tres frases exactas y la excepción a ERR-01. También vio el aviso de que hoy no existe pantalla para reparar esa factura. Lo transmitió el Director General y se registra a su nombre.
@@ -29,7 +30,10 @@ Sam, literal, transmitido por el Director General: «Mejorarlo antes de usar el 
 | `tsc` completo sobre `bc69344b6` | PASÓ, exit 0 |
 | `pnpm verify` sobre `bc69344b6` | **FALLÓ, exit 1**, solo por el paso `test`. 16 de 17 pasos corrieron. Detalle abajo |
 | CI «Calidad local sin secretos» sobre `bc69344b6` | PASÓ. Es el único check de la cabeza |
-| El aviso en pantalla | NO EJECUTADO, y **condición antes de publicar**: prueba tiene una sola ranura, reservada para la tanda A, y el Director General decidió no redesplegar por esto |
+| CI sobre `5b448cfbd`, la cabeza fusionada | PASÓ, según el Director General. `tsc` y `verify` no se repitieron sobre esa cabeza: entre las dos cambian el handoff y entran 24 commits de `main` |
+| El aviso de asiento de venta en pantalla | PASÓ el texto, en 9 mediciones. **A la vista en 7 y fuera de la vista en 2.** Tabla en la spec |
+| «Otro rechazo» y «Sin confirmar» en pantalla | NO EJECUTADO, por decisión del Director General. Cubiertos por sus pruebas unitarias |
+| `/entrar` por pantalla, hasta el portal | **FALLÓ** al llegar al portal. Detalle abajo |
 | Mutantes | NO EJECUTADO |
 
 **Detalle de `verify`,** 2026-11-04, 01:01Z a 01:58Z, con Docker `running` en 51 de 51 muestras:
@@ -41,22 +45,32 @@ Sam, literal, transmitido por el Director General: «Mejorarlo antes de usar el 
 - **`e2e`:** PASÓ, 227 pasadas, 2 flaky y 20 omitidas. Los flaky son `e2e/auth.spec.ts:81` y `e2e/company-photo-carousel.spec.ts:93`, ajenos a cobranzas.
 - **`build`, `lint`, `typecheck`, `harness` y el resto:** PASÓ.
 
+**Detalle de `/entrar`,** 2026-11-04, imagen de `56cb9f6d5`, cuenta sintética del portal y un solo Chromium:
+
+- La pantalla dice «Si tienes acceso, revisa tu correo», y llega a `/correo/` un enlace nuevo, con PKCE: PASÓ.
+- Abierto con clic en la vista de `/correo/`, en el mismo contexto, llega a `/portal/callback`: PASÓ.
+- `/portal/callback` manda a `https://0.0.0.0:3000/portal`, y la pestaña termina en `chrome-error://chromewebdata/`: **FALLÓ**. La persona no llega al portal.
+- Yendo a mano a `/portal`, con la sesión que dejó el enlace, abre con HTTP 200. Eso prueba el canje del código, no el camino de la persona.
+
+Los registros y las capturas quedaron fuera de Git, en las notas de la sesión. La primera corrida de `/entrar` falló por un texto mal escrito en mi guion, y esa no cuenta como resultado del producto.
+
 ## COMMITS
 
 Se leen en la rama.
 
 ## PR / BRANCH
 
-Rama publicada y PR en borrador contra `main`, con autorización del Director General. La PR la integra el Director.
+`codex/0601-aviso-cobro-rechazado` se publicó y entró con la #368. `codex/0601-registro-aviso-en-pantalla` sale de `main` y lleva solo este registro, sin publicar. Orden del Director General, literal: «Prepara el commit en una rama nueva desde `origin/main`, con el resultado, sin publicar.»
 
 ## PENDIENTES DE ESTA TAREA
 
-- Cruzar el índice con `main` y publicar este registro: cuando avise el Director General, que hace ese cruce una sola vez al final. `main` ya se movió después de `bc69344b6`, y solo choca `docs/specs/README.md`.
-- **Condición antes de publicar:** mirar el aviso en pantalla. NO EJECUTADO. Se mira en la subida de la tanda A, que subirá `main` entero; si la PR ya está en `main` para entonces, se comprueba ahí sin otro despliegue. No redesplegar prueba por esto: orden del Director General, porque prueba tiene una sola ranura y la tanda A la necesita.
-- Borrar las dos refs de la reserva 0601: solo cuando la spec esté en `main`, según el procedimiento.
-- El claim `worker-aviso-cobro` queda liberado. Antes de tocar la rama: `claim --owner worker-aviso-cobro` y `guard`.
+- Publicar este registro y abrir su PR: cuando avise el Director General. Una PR de documentos gasta cola de la tanda A.
+- El claim `worker-aviso-cobro` queda liberado. Antes de tocar la rama: `claim --owner worker-aviso-cobro` y `guard`. El worktree se conserva, por orden del Director General.
 
 ## FUERA DE ALCANCE DETECTADO
+
+- **El aviso fuera de la vista a 360x640:** decisión del Director General, con sus palabras en la spec. Él se lo lleva a Sam, con la recomendación de corregirlo después de la tanda A. No lo toqué.
+- **`/portal/callback` manda a `https://0.0.0.0:3000`:** arma el destino con `new URL(request.url).origin`, en `app/portal/(auth)/callback/route.ts`, y el contenedor tiene `HOSTNAME=0.0.0.0`. No es de esta tarea. El Director General, literal: «Lo medí en producción y da lo mismo: `https://0.0.0.0:3000/entrar?...`, así que se lo paso a otra sesión con el resto de los sitios afectados.» No lo toqué.
 
 - **Clave de idempotencia en `register_collection_receipt`:** no conformidad heredada con ERR-01, por decisión del Director General. Es migración aparte; el aviso solo lo mitiga, pidiendo revisar antes de reintentar.
 - **Pantalla para reparar una venta inválida:** no encontré ninguna, así que el administrador que reciba el aviso podría no poder arreglarla sin ayuda técnica. Sam lo vio al aprobar.

@@ -4,7 +4,7 @@ title: "Aviso del cobro no registrado: por qué y a quién acudir"
 status: in-progress
 author: "Claude"
 created: 2026-11-03
-updated: 2026-11-03
+updated: 2026-11-04
 supersedes: null
 superseded_by: null
 related: ["0488", "0573", "0591", "0593"]
@@ -86,9 +86,29 @@ Los tres casos dejan `console.error` con el código de la factura y el código d
 5. El registro lleva factura y código, nunca el texto de la base.
 6. Ningún camino crea el asiento del cobro si no hay recibo.
 7. Sam aprueba el texto antes de publicarlo. Cumplido: «Apruebo las tres», registrado arriba.
-8. Antes de publicar, el aviso se ve en pantalla en prueba. **NO EJECUTADO.** Prueba tiene una sola ranura, reservada para la tanda A, que subirá `main` entero, y el Director General decidió no redesplegar por esto. Se mira en esa subida; si esta spec ya está en `main` para entonces, se comprueba ahí sin otro despliegue.
+8. Antes de publicar, el aviso se ve en pantalla en prueba. **Cumplido solo para el aviso de asiento de venta,** y con 2 casos fuera de la vista: tabla de abajo. **«Otro rechazo» y «Sin confirmar»: NO EJECUTADO en pantalla,** por decisión del Director General, literal: «quedan NO EJECUTADO en pantalla, cubiertos por sus pruebas unitarias». Para provocarlos harían falta un CHECK temporal o cortar el gateway de prueba.
+
+## En pantalla, en prueba
+
+Medido el 2026-11-04, de 04:35Z a 04:48Z, con la imagen de `56cb9f6d5`, la cuenta de `accounting` y las facturas sintéticas `F-0573-5001` y `F-0573-5002`, con la venta anulada.
+
+| Dónde | Caso | Texto aprobado | A la vista al pulsar |
+|---|---|---|---|
+| Cobranzas, 1440x1000 | Primer intento | Sí | Sí |
+| Cobranzas, 1366x768 | Con tercero | Sí | Sí |
+| Cobranzas, 390x844 | Primer intento | Sí | Sí |
+| Cobranzas, 360x640 | Primer intento, 3 mediciones | Sí | Sí |
+| Cobranzas, 360x640 | **Con tercero** | Sí | **No** |
+| Cobranzas, 360x640 | **Segundo intento** | Sí | **No** |
+| Detalle de factura, 1440x1000 | Primer intento | Sí | Sí |
+
+En las 9 mediciones no salió el texto de la base y la factura siguió igual. Los recibos no cambiaron, y el registro del servidor solo llevó la factura y `23514`. Sin medir: 390x844 con tercero o al reintentar, y 1366x768 al reintentar.
 
 ## Fuera de alcance
+
+- **El aviso fuera de la vista a 360x640,** con tercero y en el segundo intento: el botón vuelve a «Confirmar cobro» y no aparece nada, porque el aviso queda arriba del área visible. Decisión del Director General, literal: «queda FUERA DE ALCANCE de la SDD-0601. Lo agrego a mi lista para Sam, con la recomendación de corregirlo después de la tanda A. Hoy el ERP no tiene facturas reales y es solo a ese ancho.» Lo de «solo a ese ancho» vale para lo medido: los otros casos están arriba, sin medir.
+- **El foco cae en `body` al pulsar,** en las 9 mediciones.
+- **En el detalle de factura el aviso sale dos veces,** en el modal y detrás, en la página.
 
 - **Clave de idempotencia en `register_collection_receipt`.** No conformidad heredada con ERR-01. Es migración aparte.
 - **Reparar una venta inválida.** No encontré pantalla para eso: «Por contabilizar» es de solo lectura, y el asiento de venta solo se crea al emitir. Si es así, el administrador que reciba el aviso no puede arreglarla sin ayuda técnica. Sam lo vio al aprobar los avisos.
