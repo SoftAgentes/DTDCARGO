@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>ALFRED · vista previa en Discord</title>
+<style>
+  /* Simulación del modo oscuro de Discord (#313338) para revisar lectura a 32–128 px. */
+  body { margin: 0; background: #313338; color: #DBDEE1; font: 14px/1.4 system-ui, sans-serif; }
+  .wrap { display: grid; grid-template-columns: 1fr 380px; gap: 40px; padding: 32px 40px; }
+  h2 { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: #B5BAC1; margin: 0 0 12px; }
+  .fila { display: flex; align-items: center; gap: 20px; margin-bottom: 18px; }
+  .fila .nom { width: 150px; font-weight: 600; }
+  .fila .nom small { display: block; font-weight: 400; color: #949BA4; }
+  .av { border-radius: 50%; display: block; }
+  .msg { display: flex; gap: 14px; margin-top: 26px; }
+  .msg b { color: #F2F3F5; }
+  .tag { background: #5865F2; color: #fff; font-size: 10px; padding: 1px 4px; border-radius: 3px; margin-left: 4px; vertical-align: 1px; }
+  .pop { background: #232428; border-radius: 8px; overflow: hidden; width: 340px; }
+  .pop .ban { width: 340px; height: 120px; display: block; }
+  .pop .ava { position: relative; margin: -46px 0 0 16px; box-sizing: content-box; width: 80px; height: 80px; border-radius: 50%; border: 6px solid #232428; background: #232428; }
+  .pop .ava img { width: 80px; height: 80px; }
+  .pop .txt { padding: 6px 16px 18px; }
+  .pop .txt b { font-size: 20px; color: #F2F3F5; }
+  .ban-full { width: 680px; height: 240px; display: block; margin-top: 8px; border-radius: 6px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div>
+    <h2>Ícono en círculo · 128 / 80 / 40 / 32 px</h2>
+    <div class="fila"><div class="nom">Mayordomo ⭐<small>recomendado</small></div>
+      <img class="av" src="alfred-icono-1024.png" width="128"><img class="av" src="alfred-icono-1024.png" width="80"><img class="av" src="alfred-icono-1024.png" width="40"><img class="av" src="alfred-icono-1024.png" width="32"></div>
+    <div class="fila"><div class="nom">Brújula<small>rosa náutica del CEO</small></div>
+      <img class="av" src="alfred-icono-brujula-1024.png" width="128"><img class="av" src="alfred-icono-brujula-1024.png" width="80"><img class="av" src="alfred-icono-brujula-1024.png" width="40"><img class="av" src="alfred-icono-brujula-1024.png" width="32"></div>
+    <div class="fila"><div class="nom">Sello<small>vino con leyenda</small></div>
+      <img class="av" src="alfred-icono-sello-1024.png" width="128"><img class="av" src="alfred-icono-sello-1024.png" width="80"><img class="av" src="alfred-icono-sello-1024.png" width="40"><img class="av" src="alfred-icono-sello-1024.png" width="32"></div>
+    <h2 style="margin-top:22px">Cartel a tamaño real · 680 × 240</h2>
+    <img class="ban-full" src="alfred-cartel-680x240.png">
+  </div>
+  <div>
+    <h2>Perfil del bot (como se ve en Discord)</h2>
+    <div class="pop">
+      <img class="ban" src="alfred-cartel-680x240.png">
+      <div class="ava"><img class="av" src="alfred-icono-1024.png"></div>
+      <div class="txt"><b>ALFRED</b> <span class="tag">APP</span><br><span style="color:#B5BAC1">CEO · Oficina de agentes</span></div>
+    </div>
+    <div class="msg"><img class="av" src="alfred-icono-1024.png" width="40" height="40">
+      <div><b>ALFRED</b><span class="tag">APP</span> <span style="color:#949BA4;font-size:12px">hoy a las 9:00</span><br>Parte del viernes listo: 3 metas en verde, 1 atrasada. Un lote de decisiones para la Junta.</div></div>
+    <div class="msg"><img class="av" src="alfred-icono-brujula-1024.png" width="40" height="40">
+      <div><b>ALFRED</b><span class="tag">APP</span> <span style="color:#949BA4;font-size:12px">(variante Brújula)</span><br>Mismo mensaje con el ícono Brújula.</div></div>
+  </div>
+</div>
+</body>
+</html>
