@@ -11,7 +11,7 @@ Discord «DTD Cargo». Las sube Sam a mano en el Developer Portal: aplicación A
 
 ## Variantes del ícono
 
-- **Mayordomo** (recomendada, `alfred-icono.svg`): una A cuyo travesaño es un
+- **Mayordomo** (elegida por Sam el 2026-11-05, `alfred-icono.svg`): una A cuyo travesaño es un
   corbatín vino. Junta la A de ALFRED y la figura del mayordomo ejecutivo. Disco
   papel con la A en ink: es la que mejor se lee a 32 px sobre el gris oscuro de
   Discord (#313338).
