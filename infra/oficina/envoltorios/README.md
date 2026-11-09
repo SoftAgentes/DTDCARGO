@@ -56,7 +56,18 @@ El orden completo está en la [SDD-0615](../../../docs/specs/0615-oficina-motore
 En el VPS de la oficina se instala desde el commit revisado y con respaldo.
 
 1. **Respaldar los archivos que se reemplazan:** `/usr/local/bin/dtd-{claude,codex}`,
-   `/usr/local/libexec/dtd-agente-run` y `/etc/sudoers.d/91-agentes-run`.
+   `/usr/local/libexec/dtd-motor`, `/usr/local/libexec/dtd-agente-run`,
+   `/etc/sudoers.d/91-agentes-run` y `~agentes-alfred/.claude/settings.json`.
+   - Se respaldan en una carpeta nueva de root, `/root/respaldo-sdd-0615-<AAAAMMDDTHHMMSSZ>`, con
+     `cp -a`, para conservar dueño, permisos y fecha. Al lado va `SHA256SUMS`, generado con
+     `sha256sum`, con las huellas completas de lo respaldado.
+   - **Restaurar:** copiar con `cp -a` cada archivo de vuelta a su ruta, en este orden: primero el
+     sudoers, después `dtd-agente-run`, `dtd-motor` y `dtd-{claude,codex}`, y al final
+     `settings.json`. Después correr `visudo -cf /etc/sudoers.d/91-agentes-run` y
+     `sha256sum -c SHA256SUMS` desde la carpeta del respaldo, con las rutas absolutas que guardó.
+     Si `visudo` falla, se borra el sudoers restaurado: sin él, ningún motor corre, y eso es
+     más seguro que uno roto.
+   - Después de restaurar, repetir la prueba de humo del paso 8.
 2. **Comparar el `dtd-agente-run` vivo con el que se usó de base** (su sha256 está en el
    handoff). Si cambió, se fusiona a mano antes de seguir.
 3. **Crear los usuarios.**
@@ -96,6 +107,19 @@ En el VPS de la oficina se instala desde el commit revisado y con respaldo.
    `agentes-run`:
    - que no puede listar `~agentes-alfred` ni `~agentes-auxiliar`;
    - que no puede crear nada en `/srv/oficina/motores/ceo` ni en `/srv/oficina/motores/auxiliar`.
+9. **Dejar la nota de instalación.** Agregar en este README una sección `## Instalado (<fecha>, <hora>
+   UTC)` que diga:
+   - el commit de origen y la autorización de Sam, con su texto literal;
+   - la carpeta del respaldo;
+   - el resultado de `visudo` y de las pruebas de humo;
+   - las **huellas sha256 completas, de 64 caracteres**, de cada archivo instalado, medidas en el
+     VPS con `sha256sum` después de copiar: `dtd-claude`, `dtd-codex`, `dtd-motor`,
+     `dtd-agente-run`, `91-agentes-run` y el `settings.json` de ALFRED.
+
+   El plan de actualización de Paperclip
+   ([actualizacion-paperclip-hermes.md](../../../docs/organizacion/oficina-agentes/actualizacion-paperclip-hermes.md),
+   comprobación de los envoltorios) toma de esta nota las huellas que valen después de instalar.
+   Con huellas cortas no se puede comparar con lo vivo sin ambigüedad.
 
 ## Instalado (revisión del DG, 2026-11-07, 14:56 UTC)
 
