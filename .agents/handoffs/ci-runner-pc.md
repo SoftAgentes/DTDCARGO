@@ -41,6 +41,17 @@
 - PENDIENTE: la primera Calidad real en `dtd-pc`, que corre con el push de la PR. El DG pidió esperar su aviso. Puede
   aparecer alguna herramienta que trae la imagen de GitHub y aquí falta; en ese caso se agrega en `01-base.sh`.
 
+## BLOQUEO (2026-11-13)
+
+- Antes del push medí que `SoftAgentes/DTDCARGO` es **público**: `private=false`, `visibility=public` y PublicEvent
+  del 2026-05-22. La política para PR de forks es `approval_policy=first_time_contributors`.
+- En un repo público, una PR desde un fork puede apuntar su propio workflow a `[self-hosted, dtd-pc]` y ejecutar código
+  en la PC de Sam. Además, en un repo público los runners estándar de GitHub no gastan cupo.
+- Hice `systemctl disable --now` del servicio del runner: `dtd-pc` queda offline y registrado. Para revertir:
+  `systemctl enable --now actions.runner.SoftAgentes-DTDCARGO.dtd-pc.service`.
+- El DG (2026-11-13) ordenó dejar el runner deshabilitado y la rama sin push hasta que Sam decida la visibilidad del
+  repo. No se toca ningún ajuste del repo.
+
 ## PENDIENTES DE ESTA TAREA
 
 - Push y PR cuando el DG avise.
