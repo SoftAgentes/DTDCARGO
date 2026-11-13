@@ -52,6 +52,29 @@
 - El DG (2026-11-13) ordenó dejar el runner deshabilitado y la rama sin push hasta que Sam decida la visibilidad del
   repo. No se toca ningún ajuste del repo.
 
+## DECISIÓN Y DESMONTAJE (2026-11-13)
+
+Sam decidió, vía el DG, que el repo siga **público**. El CI se queda en los runners de GitHub, que son gratis en repos
+públicos, y se desmonta el runner. Esta rama **no se publica**: queda local como registro.
+
+Estado final, medido:
+
+- El registro se quitó con `config.sh remove` y un token de baja por tubería, sin imprimirlo
+  (`infra/ci-runner-pc/dar-de-baja.sh`). `gh api repos/SoftAgentes/DTDCARGO/actions/runners` da `total_count=0`.
+- El servicio se quitó con `svc.sh uninstall`. No queda ninguna unidad `actions.runner*` en
+  `/etc/systemd/system` ni en `list-unit-files`.
+- La tarea programada «DTD runner WSL» está **Disabled**. Cerré los dos `wsl.exe … sleep infinity` que había lanzado.
+- Corrí `wsl --shutdown`, porque solo corría Ubuntu-24.04 y docker-desktop estaba detenido. No quedan distros
+  corriendo ni VmmemWSL.
+
+Lo que queda en la PC y decide Sam, sin borrarlo:
+
+- La distro `Ubuntu-24.04`, con Docker, Node, el usuario `runner` y `/home/runner/actions-runner` sin credenciales.
+- `%USERPROFILE%\.wslconfig`, que aplica a cualquier distro WSL, Docker Desktop incluido.
+- `%USERPROFILE%\bin\estado-runner.*`, la entrada de `%USERPROFILE%\bin` en el PATH del usuario y el acceso «Estado del
+  runner» del escritorio. Ahora dirían APAGADO o DETENIDO.
+- La tarea programada deshabilitada, que no se borró.
+
 ## PENDIENTES DE ESTA TAREA
 
 - Push y PR cuando el DG avise.
