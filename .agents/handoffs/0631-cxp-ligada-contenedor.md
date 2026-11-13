@@ -90,6 +90,20 @@ Rama `claude/sdd-0631-cxp-contenedor-5ae730` · PR #530 contra main. El tren AD 
 
 **Ojo al editar:** las declaraciones de símbolos citan `archivo:línea`. Cualquier edición por encima de esas líneas en `costing/queries.ts`, `cost-link-queries.ts`, `treasury-actions.ts` o `CostingClient.tsx` las vence: corre el gate y regenéralas.
 
+## SEGUIMIENTO PARA UNA PR POSTERIOR (pedido por el DG al aprobar la #530 en 71421121c)
+
+La rama quedó congelada en 71421121c: lo de abajo no se sube a esta PR.
+
+1. `supabase/migrations-baseline.json:203` — el texto de locks de la espera de la 0536 no menciona el
+   SHARE ROW EXCLUSIVE sobre `consolidations` que toma `ADD COLUMN consolidation_id … references`.
+   Agregarlo antes de pedir el OK nominal de Sam.
+2. `lib/studio/treasury/treasury-actions.ts:294-297` — el UPDATE de `linkBillCost` filtra
+   `status <> 'anulada'` pero no `deleted_at is null`: una CxP borrada entre la lectura y la escritura
+   se podría ligar. Agregar `.is("deleted_at", null)` con su prueba y regenerar las líneas de
+   `pending-migration-symbol-declarations.json` que se corran.
+
+La 0536 no se aplica sin el OK nominal de Sam y el conteo previo del runbook.
+
 ## Impacto documental
 
 - Spec nueva y su índice (`docs/specs/README.md`), mapa módulo↔SDD (fila Tesorería), runbook nuevo.
