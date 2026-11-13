@@ -44,7 +44,7 @@ jobs:
   cargador:
     name: Cargador del chat del portal (datos inventados)
     if: github.event_name != 'pull_request' || !github.event.pull_request.draft
-    runs-on: ubuntu-24.04
+    runs-on: [self-hosted, dtd-pc]
     timeout-minutes: 60
     env:
       CI: "true"
@@ -65,12 +65,12 @@ jobs:
 
   # SDD-0586 10.7, PR 2b: el ensayo de la puerta 3 (ensayo-portal.sh) contra una «producción» simulada de Studio y de
   # Chatwoot con marcas: la copia por columnas (copia-columnas.tsv) no trae ninguna, y los mutantes de la lista y de
-  # las guardas tienen que caer. En su propio runner, en paralelo con el cargador.
+  # las guardas tienen que caer. Job propio; en el runner de la PC (dtd-pc) va después del cargador, no en paralelo.
   ensayo:
     name: Ensayo del portal en copias (datos inventados)
     # Como el job cargador desde la SDD-0621: no corre en borradores.
     if: github.event_name != 'pull_request' || !github.event.pull_request.draft
-    runs-on: ubuntu-24.04
+    runs-on: [self-hosted, dtd-pc]
     timeout-minutes: 60
     env:
       CI: "true"
@@ -89,13 +89,15 @@ jobs:
     name: Vuelta atrás dirigida del portal (datos inventados, parte ${{ matrix.parte }})
     # Como los demás jobs desde la SDD-0621: no corre en borradores.
     if: github.event_name != 'pull_request' || !github.event.pull_request.draft
-    runs-on: ubuntu-24.04
+    runs-on: [self-hosted, dtd-pc]
     timeout-minutes: 60
-    # Cuatro partes en paralelo: a (la corrida real, el control y los mutantes de las guardas), b (los mutantes del
-    # borrado), c (los de lo ajeno y del corte) y d (los de las guardas del .rb, N2 del DG). Juntas no caben en el tope
-    # del job: la parte a, con lo ajeno, ya tardaba 59 min (job 129113941811).
+    # Cuatro partes: a (la corrida real, el control y los mutantes de las guardas), b (los mutantes del borrado), c
+    # (los de lo ajeno y del corte) y d (los de las guardas del .rb, N2 del DG). Juntas no caben en el tope del job: la
+    # parte a, con lo ajeno, ya tardaba 59 min (job 129113941811). Desde el runner de la PC de Sam (dtd-pc,
+    # docs/runbooks/ci-runner-pc.md) van una a la vez, para no reventar la PC.
     strategy:
       fail-fast: false
+      max-parallel: 1
       matrix:
         parte: [a, b, c, d]
     env:

@@ -64,7 +64,8 @@ describe("SDD-0349 · CI de calidad sin secretos", () => {
   it("deja fuera los gates que requieren Docker, navegador o estado alojado", () => {
     expect(workflow).not.toMatch(/run-sql-tests|check-schema-rebuild|test:e2e/i);
     expect(workflow).not.toMatch(/migrations-applied|supabase|vercel|deploy/i);
-    expect(workflow).toMatch(/^\s+runs-on: ubuntu-24\.04\s*$/m);
+    // Runner propio en la PC de Sam desde 2026-11-11 (docs/runbooks/ci-runner-pc.md).
+    expect(workflow).toMatch(/^\s+runs-on: \[self-hosted, dtd-pc\]\s*$/m);
     expect(workflow).toMatch(/^\s+timeout-minutes: 60\s*$/m);
     expect(workflow).toMatch(/^\s+cancel-in-progress: true\s*$/m);
   });
@@ -273,9 +274,9 @@ describe("SDD-0550 · las pruebas bash de operaciones son obligatorias en CI", (
   const parsed = loadYaml(workflow);
   const qualityJob = parsed.jobs.quality;
 
-  it("corre el runner como paso propio, en ubuntu, y propaga su resultado", () => {
+  it("corre el runner como paso propio, en el Ubuntu de la PC (dtd-pc), y propaga su resultado", () => {
     expect(() => assertRequiredOpsBash(qualityJob)).not.toThrow();
-    expect(qualityJob["runs-on"]).toBe("ubuntu-24.04");
+    expect(qualityJob["runs-on"]).toEqual(["self-hosted", "dtd-pc"]);
     expect(workflow).not.toContain("PRUEBAS_LINUX_");
   });
 

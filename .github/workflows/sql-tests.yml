@@ -35,7 +35,7 @@ concurrency:
 jobs:
   contratos:
     name: Contratos SQL en Postgres desechable
-    runs-on: ubuntu-24.04
+    runs-on: [self-hosted, dtd-pc]
     # 10: el primer run (42413378934, 2026-11-07) tardó 1,6 min en el job, con 53 s para los 263 contratos y 8 s
     # para el control. Con C4, que corre los contratos otra vez con el initdb alargado, las 5 corridas de la matriz
     # (42416143382) tardaron entre 2,3 y 3,0 min. Deja margen a que crezcan los contratos y a un runner lento, y corta

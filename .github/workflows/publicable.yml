@@ -44,7 +44,7 @@ jobs:
       github.event_name == 'workflow_dispatch' ||
       (github.event.workflow_run.conclusion == 'success' &&
        (github.event.workflow_run.event == 'push' || github.event.workflow_run.event == 'workflow_dispatch'))
-    runs-on: ubuntu-24.04
+    runs-on: [self-hosted, dtd-pc]
     timeout-minutes: 10
     steps:
       - name: Descargar el repositorio

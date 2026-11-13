@@ -39,7 +39,7 @@ concurrency:
 jobs:
   build-image:
     name: Construir y publicar en GHCR
-    runs-on: ubuntu-24.04
+    runs-on: [self-hosted, dtd-pc]
     timeout-minutes: 45
     env:
       IMAGE: ghcr.io/softagentes/dtdcargo
