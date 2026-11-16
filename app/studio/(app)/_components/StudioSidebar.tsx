@@ -42,8 +42,11 @@ import {
   canAccessModule,
   scopeAllowsModule,
   type RoleModuleOverrides,
+  type UserModuleGrants,
 } from "@/lib/studio/rbac";
 import type { StudioUserRole, WarehouseScope } from "@/lib/studio/user-types";
+import { BandejaBadge } from "./BandejaBadge";
+import type { ConversacionNoLeida } from "@/lib/studio/chatwoot/conversations-queries";
 
 const STORAGE_KEY = "studio_sidebar_collapsed";
 const OPEN_GROUP_KEY = "studio_sidebar_opengroup";
@@ -67,6 +70,11 @@ interface Props {
   /** Alertas de gastos activas (badge en el item "Gastos"). */
   expenseAlertCount?: number;
   /**
+   * Conversaciones de Chatwoot abiertas con no leídos (SDD-0585, E2-D21): badge del
+   * item "Bandeja", vivo por Realtime. Solo se pinta si el item se ve (rol + flag).
+   */
+  bandeja?: { tenantId: string | null; initial: ConversacionNoLeida[] };
+  /**
    * Rol del user en su tenant. El sidebar esconde los módulos que el rol no
    * puede ver (matriz `ROLE_MODULE_ACCESS`, SDD-0085). El gate real lo hace la
    * page server-side; esto solo evita mostrar un link que daría redirect.
@@ -83,14 +91,18 @@ interface Props {
    * ya lo deje entrar (y viceversa con uno revocado).
    */
   overrides?: RoleModuleOverrides;
+  /** Accesos adicionales de la persona (SDD-0622): suman módulos al rol. */
+  grants?: UserModuleGrants;
 }
 
 export function StudioSidebar({
   featureFlags,
   expenseAlertCount = 0,
+  bandeja,
   role = null,
   warehouseScope = "all",
   overrides,
+  grants,
 }: Props = {}) {
   const pathname = usePathname();
   const t = useT();
@@ -314,15 +326,16 @@ export function StudioSidebar({
           display: "flex",
           alignItems: "center",
           gap: 12,
-          padding: collapsed ? "10px 0" : `9px 12px 9px ${12 + indent}px`,
+          padding: collapsed ? "10px 0" : `var(--sb-item-y) 12px var(--sb-item-y) ${12 + indent}px`,
           justifyContent: collapsed ? "center" : "flex-start",
-          background: active ? "var(--bg-sidebar-active)" : "transparent",
-          color: active ? "var(--ink-side-strong)" : "var(--ink-side)",
+          // SDD-0603: blanco con tinta fija, el mayor contraste de la paleta en los dos
+          // temas. --wine sobre navy mide 1,56:1 (BD-017), por eso el vino va en el icono.
+          background: active ? "var(--ink-side-strong)" : "transparent",
+          color: active ? "var(--on-warning)" : "var(--ink-side-strong)",
           borderRadius: "var(--r-md)",
-          font: `500 ${indent && !collapsed ? "12.5" : "13"}px/1 var(--f-sans)`,
+          font: `${active ? 800 : 600} ${indent && !collapsed ? "13.5" : "14"}px/1.15 var(--f-sans)`,
           textDecoration: "none",
-          boxShadow:
-            active && !collapsed ? "inset 3px 0 0 var(--wine-soft)" : "none",
+          boxShadow: active ? "var(--shadow-sm)" : "none",
           transition:
             "background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease)",
         }}
@@ -336,7 +349,7 @@ export function StudioSidebar({
       >
         <span
           style={{
-            color: active ? "var(--wine-soft)" : "var(--ink-side-soft)",
+            color: active ? "var(--wine)" : "var(--ink-side)",
             flexShrink: 0,
             display: "inline-flex",
           }}
@@ -356,6 +369,9 @@ export function StudioSidebar({
             {moduleLabel}
           </span>
         )}
+        {!collapsed && m.id === "bandeja" && bandeja?.tenantId ? (
+          <BandejaBadge tenantId={bandeja.tenantId} initial={bandeja.initial} />
+        ) : null}
         {!collapsed && m.id === "expenses" && expenseAlertCount > 0 && (
           <span
             aria-label={`${expenseAlertCount}`}
@@ -399,13 +415,13 @@ export function StudioSidebar({
             display: "flex",
             alignItems: "center",
             gap: 12,
-            padding: "9px 12px",
+            padding: "var(--sb-item-y) 12px",
             borderRadius: "var(--r-md)",
             background: childActive ? "var(--bg-sidebar-hover)" : "transparent",
-            color: childActive ? "var(--ink-side-strong)" : "var(--ink-side)",
+            color: "var(--ink-side-strong)",
             border: "none",
             cursor: "pointer",
-            font: "600 13px/1 var(--f-sans)",
+            font: "600 14px/1.15 var(--f-sans)",
             transition:
               "background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease)",
           }}
@@ -419,7 +435,7 @@ export function StudioSidebar({
         >
           <span
             style={{
-              color: childActive ? "var(--wine-soft)" : "var(--ink-side-soft)",
+              color: "var(--ink-side)",
               flexShrink: 0,
               display: "inline-flex",
             }}
@@ -441,7 +457,7 @@ export function StudioSidebar({
             aria-hidden
             style={{
               display: "inline-flex",
-              color: "var(--ink-side-soft)",
+              color: "var(--ink-side)",
               transform: `rotate(${pOpen ? 0 : -90}deg)`,
               transition: "transform var(--dur-fast) var(--ease)",
             }}
@@ -463,7 +479,7 @@ export function StudioSidebar({
     (m) =>
       !m.hidden &&
       isModuleEnabled(m.id, flags) &&
-      canAccessModule(role, m.id, overrides) &&
+      canAccessModule(role, m.id, overrides, grants) &&
       (role === "admin" || scopeAllowsModule(warehouseScope, m.id)),
   );
 
@@ -604,10 +620,10 @@ export function StudioSidebar({
                   alignItems: "center",
                   justifyContent: "space-between",
                   gap: 8,
-                  padding: "8px 10px 6px",
-                  font: "700 9.5px/1 var(--f-sans)",
-                  color: "var(--ink-side-soft)",
-                  letterSpacing: "0.16em",
+                  padding: "10px 12px",
+                  font: "800 12px/1 var(--f-sans)",
+                  color: "var(--ink-side)",
+                  letterSpacing: "0.1em",
                   textTransform: "uppercase",
                   background: "transparent",
                   border: "none",
@@ -618,7 +634,7 @@ export function StudioSidebar({
                   e.currentTarget.style.color = "var(--ink-side-strong)";
                 }}
                 onMouseLeave={(e) => {
-                  e.currentTarget.style.color = "var(--ink-side-soft)";
+                  e.currentTarget.style.color = "var(--ink-side)";
                 }}
               >
                 <span

@@ -23,12 +23,19 @@ import {
   type UserMembershipWithProfile,
 } from "@/lib/studio/user-types";
 import { getRoleModuleOverrides } from "@/lib/studio/role-module-overrides-queries";
+import { listTenantModuleGrants } from "@/lib/studio/user-module-grants-queries";
+import { isSensitiveModule } from "@/lib/studio/user-module-grants";
 import { UsersClient } from "./_components/UsersClient";
+import { requireModuleView } from "@/lib/studio/rbac-guard";
 
 export const metadata = { title: "Usuarios · DTD Studio" };
 export const dynamic = "force-dynamic";
 
 export default async function UsuariosPage() {
+  // SDD-0624: el gate va también en la página, no sólo en el layout: un
+  // layout compartido no se vuelve a ejecutar en la navegación parcial.
+  await requireModuleView("users");
+
   const supabase = await createClient();
   const { data: userResp } = await supabase.auth.getUser();
   if (!userResp.user) redirect("/studio/login");
@@ -61,7 +68,7 @@ export default async function UsuariosPage() {
     }
   })();
 
-  const [membersRaw, invitations, roleModuleOverrides] = await Promise.all([
+  const [membersRaw, invitations, roleModuleOverrides, moduleGrants] = await Promise.all([
     // includeDisabled: sin esto el desactivado se esfuma de la tabla y el botón
     // "Reactivar" (único unban) queda inalcanzable (hallazgo review 2026-07-02).
     listMembers(supabaseAdminForListing ?? supabase, {
@@ -72,6 +79,9 @@ export default async function UsuariosPage() {
     // SDD-0274: la matriz de permisos se mudó de Administración a la pestaña
     // «Roles y permisos» de este módulo. Mismo gate: los dos eran admin-only.
     getRoleModuleOverrides(supabase),
+    // SDD-0622: accesos extra del tenant (vigentes y vencidos). La RLS de la
+    // 0538 deja leer todas al admin con su sesión; sin la 0538 llega vacío.
+    listTenantModuleGrants(supabase, isSensitiveModule),
   ]);
 
   // Resolver emails de auth.users via service_role admin client.
@@ -185,6 +195,7 @@ export default async function UsuariosPage() {
         invitations={invitations}
         currentUserId={userResp.user.id}
         roleModuleOverrides={roleModuleOverrides}
+        grants={moduleGrants}
       />
     </div>
   );

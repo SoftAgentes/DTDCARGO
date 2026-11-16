@@ -286,6 +286,8 @@ Escala de 4px (todo múltiplo). Usa las variables:
 ### Sombras
 Solo las del sistema: `--shadow-xs`, `--shadow-sm`, `--shadow-md`, `--shadow-lg`, `--shadow-pop`. Nunca sombras inventadas.
 
+**Bordes fijos** (BD-070, aprobada por Sam el 2026-11-15): un encabezado o una columna `sticky` con contenido escondido detrás lleva `--shadow-sticky-top` (cae hacia abajo) o `--shadow-sticky-left` (cae hacia la derecha). Solo mientras hay desplazamiento; en el borde, nada. Claro y oscuro salen del token. Studio (`app/studio/tokens.css`).
+
 ---
 
 ## 🎚️ Perfil de densidad por superficie
@@ -293,6 +295,20 @@ Solo las del sistema: `--shadow-xs`, `--shadow-sm`, `--shadow-md`, `--shadow-lg`
 La densidad correcta depende de la superficie — calibra el juicio de spacing **sin** romper la escala 4px.
 - **Público** = espacioso · **Studio / ERP** = denso (tablas, KPIs) · **Portal / Móvil** = medio.
 - Una tabla ERP densa y correcta **no** es "demasiado apretada"; un landing público apretado **sí** es un problema.
+
+---
+
+## 🎛 Controles · qué se oprime, qué avisa y qué solo se lee (BD-037)
+
+Aprobada por Sam el 2026-11-04. Aplica a Studio y Portal. Adoptada en producción el 2026-11-15 (SDD-0603). Quedan siete pantallas que dependen de la PR #318; se ajustan cuando esa PR llegue a main (ver spec 0603, "Detenidos por la PR #318").
+
+- **Lo que se oprime** lleva relleno o contorno de tinta. Contorno de control ≥ 3:1 contra su fondo.
+- **Lo que avisa** es una franja plana con icono, sin contorno ni sombra.
+- **Lo que solo se lee** es texto. Los estados van con texto e icono, sin cajón.
+- **El vino** queda para la acción principal y la identidad. **La selección** (pestaña, filtro) va con relleno de tinta; en el menú lateral, blanco con icono vino. Es una excepción registrada a VIS-01 §3.
+- **Las tarjetas** conservan su borde suave: el contorno fuerte queda para lo oprimible.
+- **Vista predeterminada:** compacta y en tema oscuro; cada persona puede cambiarlas en la barra superior. Nada que se oprima baja de 32 px. Al imprimir se pasa a claro.
+- **Elevación** (enmienda del 2026-11-12, aprobada por Sam): la sombra marca el nivel. Principal `--shadow-md`; relleno (oscuro, advertencia, peligro) `--shadow-sm`; secundario `--shadow-xs` con contorno de 1,5 px en `--ink` (`--ctl-border`). Avisos, estados y deshabilitados van planos. En oscuro, todo control con relleno lleva `--ctl-edge-hi`, una luz arriba y un aro `--ink-soft`. Los verbos de botón van en peso 700 o más. Sin colores nuevos.
 
 ---
 

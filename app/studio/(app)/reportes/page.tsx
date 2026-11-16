@@ -16,6 +16,7 @@
  * lib/studio/reports/types.ts (server-safe).
  */
 
+import Link from "next/link";
 import { createClient } from "@/lib/db/server";
 import {
   operationalOverview,
@@ -36,6 +37,7 @@ import {
 import { asPeriod } from "@/lib/studio/reports/types";
 import { asSourceId } from "@/lib/studio/reports/builder-types";
 import { ReportesClient } from "./_components/ReportesClient";
+import { requireModuleView } from "@/lib/studio/rbac-guard";
 
 export const metadata = { title: "Reportes & Analytics" };
 export const dynamic = "force-dynamic";
@@ -56,6 +58,10 @@ export default async function ReportesPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  // SDD-0624: el gate va también en la página, no sólo en el layout: un
+  // layout compartido no se vuelve a ejecutar en la navegación parcial.
+  await requireModuleView("reports");
+
   const raw = await searchParams;
   const single = (k: string): string | undefined => {
     const v = raw[k];
@@ -98,15 +104,24 @@ export default async function ReportesPage({
       ivaPosition(supabase, period),
     ]);
     return (
-      <ReportesClient
-        period={period}
-        category="con"
-        rep={rep}
-        income={income}
-        aging={aging}
-        cashflow={cashflow}
-        iva={iva}
-      />
+      <>
+        {/* SDD-0574: «Embarques sin facturar» vive en su propia página. */}
+        <p style={{ margin: "0 0 var(--s-3)", font: "500 12.5px/1.4 var(--f-sans)", color: "var(--ink-soft)" }}>
+          ¿Qué falta por facturar?{" "}
+          <Link href="/studio/reportes/embarques-sin-facturar" style={{ color: "var(--wine-text)", fontWeight: 600 }}>
+            Ver embarques sin facturar →
+          </Link>
+        </p>
+        <ReportesClient
+          period={period}
+          category="con"
+          rep={rep}
+          income={income}
+          aging={aging}
+          cashflow={cashflow}
+          iva={iva}
+        />
+      </>
     );
   }
 
