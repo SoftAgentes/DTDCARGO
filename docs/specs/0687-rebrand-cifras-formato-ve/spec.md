@@ -98,13 +98,26 @@ El navegador decide cómo se ve y qué acepta según el idioma del equipo; el va
 4. **Un solo lugar para formatear y uno solo para interpretar.** Nadie formatea ni convierte a mano.
 5. **Archivos para máquinas** (CSV, Excel con celdas numéricas) llevan el número real, no texto con formato.
 
+### 4.1 Cómo queda la política NUM-01 (v1.1 → v1.2)
+
+NUM-01 (`docs/governance/policies/num-01.md`) es la política aprobada de campos numéricos. La regla de arriba **la enmienda en dos líneas y se apoya en una tercera**; el cambio de política lo aprueba Sam junto con la fase 1.
+
+| Línea de NUM-01 hoy | Qué pasa |
+|---|---|
+| `:15` «Separadores de miles/decimal se muestran según locale sin cambiar el valor almacenado.» | **Se enmienda:** se muestran con punto de miles y coma decimal. «Sin cambiar el valor almacenado» se conserva. Si el ERP en chino mantiene su formato es la decisión pendiente de §9 |
+| `:16` «Los separadores se interpretan por literal, nunca normalizando la expresión completa.» | **Se conserva y se precisa:** en un campo de dinero, un punto único seguido de exactamente tres cifras no se interpreta; se rechaza y se pide aclarar |
+| `:25` «Error de campo conserva el texto introducido y explica el formato esperado.» | **Se conserva:** es lo que obliga al mensaje de aclaración a no borrar lo tecleado |
+| Gate («pegado con distintos separadores, locale por operando») | **Se amplía** con la tabla de §2 en los dos modos |
+
+FRM-01 depende de NUM-01 y no cambia. La cápsula de gobernanza (`docs/governance/generated/`) se regenera en la misma PR.
+
 ## 5. Fases
 
 **El orden importa: primero se arregla lo que se teclea y después se cambia lo que se muestra.** Nunca se publica el formato nuevo sobre el analizador viejo. Una fase, una rama, una PR.
 
 | Fase | Qué | Allowlist (se fija archivo por archivo al abrirla) | Tamaño |
 |---|---|---|---|
-| **1** | **Entrada única.** Un analizador con modo «dinero» y modo «medida»; `<NumericInput>` lo usa y muestra el mensaje de aclaración (ERR-01 «Campo») | `lib/studio/util/parse-numeric-expression.ts`, `app/studio/_components/ui/NumericInput.tsx`, sus pruebas, `docs/governance/components/numeric-input.json` | M |
+| **1** | **Entrada única.** Un analizador con modo «dinero» y modo «medida»; `<NumericInput>` lo usa y muestra el mensaje de aclaración (ERR-01 «Campo») | `lib/studio/util/parse-numeric-expression.ts`, `app/studio/_components/ui/NumericInput.tsx`, sus pruebas, `docs/governance/components/numeric-input.json`, `docs/governance/policies/num-01.md` (v1.2, §4.1), `docs/governance/README.md` y `docs/governance/generated/` | M |
 | **2** | **Los 22 conversores a mano** pasan al analizador único, en servidor y cliente, empezando por dinero (reporte de pago del Portal, tasa de cambio, monto cotizado, descuentos) | los 22 archivos de §1 y sus pruebas | M |
 | **3** | **Formateador único.** `lib/money.ts` cambia a `1.234,50`; se añaden formateadores de número, tasa y medida; cabecera reescrita con la decisión nueva | `lib/money.ts`, `lib/shared/equivalente-bs.ts`, `lib/shared/cbm.ts`, `lib/i18n/format.ts`, pruebas | M |
 | **4** | **Formato a mano → formateador**, por grupos de módulos, con un contrato que congela la lista y solo baja | los 65 + 49 archivos, por grupos | L, varias PR |
