@@ -1,0 +1,161 @@
+---
+sdd: "0687"
+title: "Cifras en formato venezolano: punto de miles y coma decimal, al mostrar y al teclear"
+status: proposed
+author: "Claude Worker (Sam)"
+created: 2026-11-20
+updated: 2026-11-20
+supersedes: null
+superseded_by: null
+related: ["0686", "0688", "0629", "0660", "0667"]
+confidencialidad: interno
+---
+
+# SDD-0687 — Cifras en formato venezolano
+
+> El mismo monto se lee de dos maneras según la pantalla, y lo que se teclea no siempre se entiende como se ve.
+> Sin migraciones y sin datos de producción. Etiquetas: **C** código leído · **M** medido · **I** inferencia · **NV** sin verificar.
+
+## Estado (2026-11-20)
+
+Spec propuesta. **Nada implementado.** Número asignado por el Director General (reserva `codex/sdd-reserve-0687`, `4b121866d`). Va después de la SDD-0686 y **con revisión independiente propia**: no es un cambio de apariencia, es interpretación de datos que escribe una persona.
+
+## 1. Problema
+
+**Decisiones de Sam, 2026-11-20, literal, en el chat de la sesión «Rebrand Design»:**
+
+- «El formato que se usa va a ser el segundo, el que dice 1.235,50: la coma siempre va a ser los decimales.»
+- A la pregunta «Al teclear «1.234» en un campo de dinero, ¿qué debe entender el sistema?»: «Pedir que se aclare».
+
+Esto **sustituye** la decisión del 2026-08-11 que fijó `$1,234.50` como formato del ERP (cabecera de `lib/money.ts`).
+
+**Lo medido (C y M, sobre `main` `2ea18799a`):**
+
+| Qué | Cifra |
+|---|---|
+| Formateador único de dinero (`lib/money.ts`: `fmtUsd`, `fmtAmount`, `fmtUsdCompact`), en `en-US` | Lo usan 40 archivos |
+| Archivos que formatean `en-US` a mano | 65 (47 en el Studio) |
+| Archivos con `toFixed(2)` | 49 |
+| Archivos que ya formatean números en `es-VE` | 54 |
+| Campos con `<NumericInput>` | 43 archivos |
+| Campos con `<input type="number">` crudo | 42 archivos |
+| Lugares que convierten lo tecleado con `replace(",", ".")` a mano | 22 archivos |
+| Pruebas con cifras escritas como `1,234.50` | 34 archivos |
+
+Hoy conviven `$1,234.50`, `1.234,50` y `USD 1.234,50` en el mismo sistema.
+
+## 2. El caso concreto: qué se escribe, qué se entiende hoy y qué se entenderá
+
+Hay **tres caminos de entrada** y no se comportan igual.
+
+### 2.1 Campos con `<NumericInput>` (analizador `lib/studio/util/parse-numeric-expression.ts:273-311`)
+
+Regla de hoy: con coma **y** punto, el último es el decimal; con **un solo** separador, ese separador es **decimal**; con el mismo separador repetido, son miles.
+
+| Se teclea | Hoy se guarda | Con esta spec, en **dinero** | Con esta spec, en **CBM y peso** |
+|---|---|---|---|
+| `1234,5` | 1234.5 | 1234.5 | 1234.5 |
+| `1.234,50` | 1234.5 | 1234.5 | 1234.5 |
+| `1,234.50` | 1234.5 | **Se rechaza** con mensaje: el formato es `1.234,50` | Se rechaza igual |
+| `1.234` | **1.234** (uno coma dos tres cuatro) | **Se rechaza y se pide aclarar**: «Escribe 1234 o 1.234,00 si son mil doscientos treinta y cuatro, o 1,234 si es un decimal» | 1.234, con el valor entendido a la vista (pendiente de confirmar, §9) |
+| `1,234` | 1.234 | 1.234 (la coma es decimal) | 1.234 |
+| `1.234.567` | 1234567 | 1234567 | 1234567 |
+| `12.5` · `12.50` | 12.5 | 12.5: no puede ser miles, así que no hay duda; se muestra «= 12,50» (pendiente de confirmar, §9) | 12.5 |
+| `0.125` | 0.125 | Se rechaza: un punto seguido de tres cifras no se interpreta en dinero | 0.125 |
+
+El campo ya muestra debajo lo que entendió («= …»); eso se conserva y pasa a escribirse en el formato nuevo.
+
+### 2.2 Campos que convierten a mano con `replace(",", ".")`
+
+Ejemplo real: el reporte de pago del Portal, `lib/portal/payment-report-types.ts:164`: `Number(String(raw.amount).replace(",", "."))`, seguido de la comprobación de máximo dos decimales (`:169`).
+
+| El cliente teclea | Hoy | Con esta spec |
+|---|---|---|
+| `1250,50` | 1250.50 | 1250.50 |
+| `1.250,50` | No es un número → «Escribe el monto que pagaste» | 1250.50 |
+| `1.234` | 1.234 → «El monto puede tener máximo 2 decimales» (mensaje equivocado) | Se rechaza y se pide aclarar |
+| **`1.250`** | **Se acepta como 1,25** | Se rechaza y se pide aclarar |
+| **`10.000`** | **Se acepta como 10** | Se rechaza y se pide aclarar |
+
+Los dos últimos son el caso que importa: **cualquier monto cuyos miles terminan en cero se acepta hoy mil veces menor** en este camino. Con las cifras mostradas como `1.250,00`, teclearlo así será más frecuente. El mismo patrón está en la tasa de cambio (`lib/studio/exchange-rates-types.ts:65`), el monto cotizado de un servicio (`app/studio/(app)/proveedores/actions.ts:67`), los descuentos de lista de precios (`lib/studio/price-books/price-book-types.ts:134`) y la solicitud de cotización del Portal (`lib/portal/cotizacion-request.ts:71`), entre los 22 archivos.
+
+### 2.3 `<input type="number">` crudo (42 archivos)
+
+El navegador decide cómo se ve y qué acepta según el idioma del equipo; el valor que entrega al código siempre usa punto decimal. **NV**: no se midió en cada navegador. Regla de esta spec: los campos de **dinero** dejan de usar `type="number"` crudo y pasan a `<NumericInput>` (ya es la norma de `app/studio/CLAUDE.md`); los contadores de interfaz se quedan.
+
+## 3. Qué pasa con lo ya guardado
+
+- **Los números guardados no cambian.** En la base de datos son valores numéricos; el formato es solo de pantalla. **No hay migración.**
+- **Lo que pudo quedar mal guardado antes** por el caso 2.2 no lo arregla esta spec ni se puede detectar por formato: un 1,25 legítimo y un 1250 mal tecleado son indistinguibles. Si Sam quiere revisarlo, es una consulta aparte sobre producción, con su autorización nominal. **No se propone aquí.**
+- **Textos ya generados** (mensajes enviados, correos, notas, PDF emitidos y guardados) conservan el formato con que se crearon; no se reescriben.
+- **Documentos que se generan al momento** (recibo, estado de cuenta, rendición) saldrán con el formato nuevo desde que se publique. Un mismo documento impreso antes y después se verá distinto: **decisión pendiente** para la factura (§9).
+
+## 4. La regla
+
+1. **Al mostrar:** punto de miles y coma decimal en todo el sistema, para todo número que lee una persona.
+2. **Al guardar y al enviar entre sistemas:** formato de máquina (`1234.50`). No cambia.
+3. **Al teclear dinero:** la coma es el decimal. El punto se acepta como miles bien formados cuando hay coma decimal o más de un punto (`1.234,50`, `1.234.567`). **Un punto único seguido de exactamente tres cifras no se interpreta: se rechaza y se pide aclarar.** El sistema nunca adivina un monto.
+4. **Un solo lugar para formatear y uno solo para interpretar.** Nadie formatea ni convierte a mano.
+5. **Archivos para máquinas** (CSV, Excel con celdas numéricas) llevan el número real, no texto con formato.
+
+## 5. Fases
+
+**El orden importa: primero se arregla lo que se teclea y después se cambia lo que se muestra.** Nunca se publica el formato nuevo sobre el analizador viejo. Una fase, una rama, una PR.
+
+| Fase | Qué | Allowlist (se fija archivo por archivo al abrirla) | Tamaño |
+|---|---|---|---|
+| **1** | **Entrada única.** Un analizador con modo «dinero» y modo «medida»; `<NumericInput>` lo usa y muestra el mensaje de aclaración (ERR-01 «Campo») | `lib/studio/util/parse-numeric-expression.ts`, `app/studio/_components/ui/NumericInput.tsx`, sus pruebas, `docs/governance/components/numeric-input.json` | M |
+| **2** | **Los 22 conversores a mano** pasan al analizador único, en servidor y cliente, empezando por dinero (reporte de pago del Portal, tasa de cambio, monto cotizado, descuentos) | los 22 archivos de §1 y sus pruebas | M |
+| **3** | **Formateador único.** `lib/money.ts` cambia a `1.234,50`; se añaden formateadores de número, tasa y medida; cabecera reescrita con la decisión nueva | `lib/money.ts`, `lib/shared/equivalente-bs.ts`, `lib/shared/cbm.ts`, `lib/i18n/format.ts`, pruebas | M |
+| **4** | **Formato a mano → formateador**, por grupos de módulos, con un contrato que congela la lista y solo baja | los 65 + 49 archivos, por grupos | L, varias PR |
+| **5** | **Lo que sale del sistema:** CSV (`lib/studio/export/comercial-csv.ts`, `lib/studio/renditions/rendition-csv.ts`), Excel, PDF, recibos, textos de WhatsApp y correos | por decisión de §9 | M |
+| **6** | **Portal, móvil y calculadoras de la web** (`components/CalculadoraForm.tsx`, `FclCalculator.tsx`, `TarifasTabs.tsx`, `app/portal`, `app/m`) | por grupos | M |
+
+Las fases 1 y 2 **no cambian lo que se ve**; sí cambian qué se acepta. Se pueden publicar antes que el resto y cierran el caso de §2.2 por sí solas.
+
+## 6. Aceptación
+
+- **Ida y vuelta (propiedad):** para cualquier monto con hasta dos decimales, mostrar y volver a interpretar lo mostrado devuelve el mismo valor. Probado con valores generados, no solo con ejemplos.
+- **Tabla de §2 como prueba**, caso por caso, en los dos modos. Cada rechazo comprueba el mensaje y que **no se guarda nada**.
+- **Mutantes obligatorios:** aceptar `1.250` como 1,25 en modo dinero; aceptar `1,234.50`; devolver el formateador a `en-US`. Los tres deben romper una prueba.
+- **Contrato de entrada:** ningún archivo fuera del analizador contiene `replace(",", ".")` aplicado a un valor tecleado; cuenta exacta, con la lista de excepciones justificadas (por ejemplo, lectores de archivos ajenos: `lib/studio/fx/bcv-parser.ts`, `lib/studio/partner-finance/statement-parser.ts`, `lib/studio/document-import/extract.ts`, que leen formatos de terceros y **no** se tocan).
+- **Contrato de salida:** ningún archivo fuera de los formateadores llama a `toLocaleString` o `Intl.NumberFormat` con `en-US` para un número que se muestra; lista congelada que solo baja (modelo `fechas-contract.test.ts`).
+- **CSV:** una prueba abre el archivo generado y comprueba que cada fila tiene el mismo número de columnas y que los montos se leen como números.
+- **Las 34 pruebas con `1,234.50` se actualizan al formato nuevo, no se debilitan ni se saltan.**
+- El acceso por lector de pantalla del mensaje de aclaración cumple ERR-01: ligado al campo con `aria-describedby`, sin región viva mientras se escribe.
+
+## 7. Riesgos
+
+| # | Riesgo | Cómo se contiene |
+|---|---|---|
+| R1 | Publicar el formato nuevo con la entrada vieja y guardar montos mil veces menores | Orden de fases (§5): entrada antes que salida; mutantes de §6 |
+| R2 | CSV roto: `1.234,50` dentro de un archivo separado por comas parte la columna | Regla 5: número real en archivos para máquinas; prueba de columnas |
+| R3 | El ERP en chino (`zh-CN`) escribe `12,323.50` (`lib/i18n/format.ts`) | Decisión pendiente (§9). Propuesta: formato único en todos los idiomas, porque las cifras se comparan entre oficinas |
+| R4 | Documentos fiscales o contables con formato distinto antes y después | Decisión pendiente para la factura (§9) |
+| R5 | `<input type="number">` se comporta distinto por navegador | Dinero pasa a `<NumericInput>`; el resto se prueba en Chromium, Firefox y WebKit |
+| R7 | El teclado numérico escribe punto en equipos configurados en inglés: rechazar todo punto único frenaría a quien teclea `12.50` | Solo se rechaza el caso ambiguo (tres cifras tras un punto único); `12.5` y `12.50` se aceptan mostrando lo entendido. Decisión pendiente (§9) |
+| R6 | Lectores de archivos de terceros (BCV, extractos, importación de documentos) usan su propio formato | Fuera de alcance, listados como excepción en el contrato |
+
+## 8. Verificación y publicación
+
+- Revisión independiente específica para la interpretación de cifras, con modelo fuerte, que lanza el Director General.
+- `pnpm verify` con turno del Director; CI verde sobre la cabeza exacta.
+- Prueba manual en la imagen de prueba: registrar un pago en el Portal, una tasa, un gasto y una cotización tecleando los casos de §2, con datos de mentira.
+- Fusionar y publicar piden cada uno su autorización. Las decisiones de Sam del 2026-11-20 cubren el diseño.
+
+## 9. Pendientes de decisión (Sam)
+
+1. **Símbolo de moneda:** `$1.234,50` (propuesta) o `USD 1.234,50`.
+2. **CBM y peso:** ¿se mantiene el punto como decimal con el valor entendido a la vista (propuesta), o también se exige coma?
+3. **ERP en chino:** ¿formato único (propuesta) o por idioma?
+4. **Factura y estado de cuenta en PDF:** ¿cambian con el resto o conservan el formato actual por ser documentos para el contador?
+5. **Tasa de cambio:** hoy `36.5000` con cuatro decimales (`fmtTasa`); pasaría a `36,5000`.
+6. **Punto único con una o dos cifras** (`12.5`, `12.50`) en dinero: ¿se acepta como decimal mostrando lo entendido (propuesta) o también se rechaza?
+
+## 10. Lo que esta spec no cubre
+
+Color (SDD-0686), simetría de pantallas (SDD-0688), fechas (SDD-0660), CBM de cuatro decimales (SDD-0667, que ya formatea en `es-VE`), revisar montos guardados en producción y cualquier escritura en la base de datos.
+
+## 11. Límites
+
+Todo sale de leer el código; nada se ejecutó. Los conteos son por texto. El comportamiento de `<input type="number">` por navegador y por idioma del equipo no se midió.
