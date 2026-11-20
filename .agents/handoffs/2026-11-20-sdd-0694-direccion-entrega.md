@@ -173,3 +173,9 @@ Sam quiere que el tema de las direcciones siga en una sesión aparte. Esta sesi�
 ## Aprobación de Sam (2026-11-20)
 
 - Sam escribió «Apruebo la 0694» en el chat de Dir_DTD. La spec pasa a `status: approved`. La #725 sale de borrador; la fusión la hace Dir_DTD con el tren.
+
+## Para el encargo de la F-2 y la revisión de la F-1 (revisor, vía Dir_DTD, 2026-11-20)
+
+1. La prueba de que `public` no ejecuta `client_delivery_address_save_service` mira `pg_proc.proacl` y **también falla si `proacl` es null**: el default de Postgres le da ejecución a PUBLIC.
+2. La prueba de dos llamadas en paralelo usa **dos conexiones** o un Postgres efímero. Con una sola conexión de PGlite no prueba la serialización.
+3. La revisión de la F-1 comprueba que el helper y el contrato de la 0698 lean el mismo fixture desde el mismo path: `lib/__tests__/fixtures/direccion-predeterminada.json`.
