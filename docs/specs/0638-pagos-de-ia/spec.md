@@ -78,7 +78,7 @@ Hermes elige el proveedor. El ERP **no ve** el error del proveedor: solo recibe
 
 | # | Función | Proveedor · modelo | Dónde está la llave | Tope o freno | Si deja de cobrar | Ev. |
 |---|---|---|---|---|---|---|
-| H1 | **Despachador del cable** (SDD-0626 Paso 3a), agente `soporte-chatwoot`: redacta borradores | Z.AI · `glm-5.3` (plan de código de tarifa plana). Según el runbook, el respaldo DeepSeek `deepseek-chat` se **quitó** el 2026-11-16 hasta que Sam cree una llave propia | `.env` del perfil en el VPS (fuera del repo) | Sí: `OFICINA_TOPE_MENSUAL_USD`, auto-pausa al 80 %, topes por corrida (`OFICINA_TOPE_LLAMADAS_CORRIDA`, `OFICINA_TOPE_TOKENS_CORRIDA`) | No hay borradores. Sin respaldo, cae entero | D `docs/runbooks/oficina-cable.md` §10. **NV:** es lo que dice el documento, no el estado medido en el VPS. La SDD-0626 todavía nombra el respaldo en §3.5 y §8 (`spec.md:207`, `:399`) y lo quita en `:252` |
+| H1 | **Despachador del cable** (SDD-0626 Paso 3a), agente `soporte-chatwoot`: redacta borradores | ~~Z.AI · `glm-5.3`~~ (vencido). **Hoy:** claude-sonnet-5-5 → claude-haiku-5-5 vía Anthropic desde el 2026-11-21 a las 22:11Z (D, informe de Ofi_Hermes al DG, 2026-11-21 22:11Z). Antes: Z.AI `glm-5.3` de tarifa plana, con el respaldo DeepSeek quitado el 2026-11-16 | `.env` del perfil en el VPS (fuera del repo) | Sí: `OFICINA_TOPE_MENSUAL_USD`, auto-pausa al 80 %, topes por corrida (`OFICINA_TOPE_LLAMADAS_CORRIDA`, `OFICINA_TOPE_TOKENS_CORRIDA`) | No hay borradores. Sin respaldo, cae entero | D `docs/runbooks/oficina-cable.md` §10. **NV:** es lo que dice el documento, no el estado medido en el VPS. La SDD-0626 todavía nombra el respaldo en §3.5 y §8 (`spec.md:207`, `:399`) y lo quita en `:252` |
 | H2 | **Noticias automáticas** (SDD-0611): el redactor y el revisor son perfiles de la Oficina | Por confirmar con Sam | VPS | Por confirmar | No se publican noticias automáticas; quedan en revisión | D `docs/specs/0611-…`, **NV** |
 | H3 | **Hermes como asistente personal / superagente** (DeepSeek, Anthropic) | DeepSeek y otros; **por confirmar con Sam** | VPS y cuentas personales | Por confirmar | Por confirmar | D `docs/oficina/contexto-oficina.md` §6, **NV** |
 
@@ -117,8 +117,8 @@ Hermes elige el proveedor. El ERP **no ve** el error del proveedor: solo recibe
 |---|---|---|---|
 | **Anthropic** | A1 acciones de IA de noticias, A3 actas y escucha, A4a resumen interno, A5 lectura de documentos, A6 Agentes y Skills; mañana P1 Faro | A2 brief (llega solo con números), A4b resumen del portal (no se muestra) | Publicar noticias a mano, pegar texto en Bitácora, llenar documentos a mano |
 | **Z.AI (GLM), llave del ERP** | — | A8 análisis de actualizaciones (sale solo la lista de archivos) | El resto |
-| **Z.AI (GLM), llave de la Oficina** | H1 despachador (sin respaldo hoy); probablemente H2 noticias automáticas (NV); mañana P2 si se elige GLM | — | El ERP entero; la Bandeja de Chatwoot con atención humana |
-| **DeepSeek** | Hoy nada del ERP (respaldo quitado, NV). Cuando vuelva: el respaldo de H1. H3 por confirmar | — | — |
+| **Z.AI (GLM), llave de la Oficina** | **Nota 2026-11-21:** H1 ya no usa GLM (hoy Anthropic, Sonnet → Haiku; D, informe de Ofi_Hermes al DG). Antes: H1 despachador; probablemente H2 noticias automáticas (NV); mañana P2 si se elige GLM | — | El ERP entero; la Bandeja de Chatwoot con atención humana |
+| **DeepSeek** | Hoy nada del ERP (respaldo quitado, NV). **Nota 2026-11-21:** el respaldo de H1 ya no es DeepSeek sino Haiku (Anthropic). H3 por confirmar | — | — |
 | **Cloudflare Workers AI** | A7 transcripción de audio | — | Pegar texto |
 | **OpenRouter** | Nada (A10) | — | — |
 | **Gemini** | Nada hoy; mañana P2 si se elige | — | — |

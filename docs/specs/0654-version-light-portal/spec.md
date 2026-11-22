@@ -339,7 +339,7 @@ Medido sobre `main` en `27a8027eb`. Rutas relativas a la raíz del repo.
   `@anthropic-ai/sdk`). Anthropic tiene sede en EE. UU. y figura en `docs/legal/privacidad/inventario-terceros.md:38`,
   pero esa fila no menciona Faro.
 - El runtime de la Oficina usa Z.AI y DeepSeek (`docs/specs/0626-oficina-runtime/privacidad.md`). **Faro del
-  cliente nunca pasa por la Oficina** mientras use proveedores chinos.
+  cliente nunca pasa por la Oficina** mientras use proveedores chinos. **Nota 2026-11-21 (D, informe de Ofi_Hermes al DG):** desde el 21/11 a las 22:11Z la Oficina usa Anthropic (Sonnet → Haiku), no proveedores chinos; la decisión D-8 no se toca aquí y queda para Sam.
 - **La D-1 de la 0637 sigue abierta** (`docs/specs/0637-faro-asistente-ayuda/spec.md:441`): el Director General
   la aceptó con condiciones y falta Sam. Esa D-1 permite un respaldo de un proveedor no chino. La D-8 de esta spec
   es **más estricta**: sin respaldo en la primera versión y sin agregadores. No depende de aquella.

@@ -140,7 +140,7 @@ sin pantalla, sin texto. D-7 sigue apagado al inicio.
 > Ley Especial contra los Delitos Informáticos art. 22.
 
 **E-10 · El respaldo por la Oficina mandaría preguntas a proveedores chinos.** §6.5 proponía usar el runtime de la
-Oficina como respaldo, y ese runtime corre con Z.AI o DeepSeek, empresas con sede en China
+Oficina como respaldo, y ese runtime corría con Z.AI o DeepSeek, empresas con sede en China [**Nota 2026-11-21 (D, informe de Ofi_Hermes al DG):** desde el 21/11 a las 22:11Z la Oficina usa Anthropic, Sonnet → Haiku, sin proveedores chinos; el hecho cambió, **la decisión sobre Faro no**: usar o no la Oficina como respaldo sigue siendo de Sam]
 (`docs/specs/0626-oficina-runtime/privacidad.md:254`). Una pregunta puede nombrar a un cliente, y E-3 no atrapa
 nombres propios. Sam decidió que los datos de clientes nunca van a un proveedor chino (SDD-0639 §4, D-2).
 *Arreglo:* el respaldo de Faro es un proveedor no chino o ninguno. `FARO_MODELO` y `FARO_MODELO_RESPALDO` solo

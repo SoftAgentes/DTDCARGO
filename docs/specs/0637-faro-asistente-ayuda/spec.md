@@ -242,7 +242,7 @@ Propuesta, a coordinar con la sesión que lleva la SDD-0626:
   ni política propia de fallos.
 - **Principal:** llamada directa a un proveedor, con el SDK de Anthropic ya instalado.
 - **Respaldo:** un segundo modelo directo de un proveedor **no chino**, o ninguno. **No** el runtime de la Oficina
-  mientras use Z.AI o DeepSeek (`docs/specs/0626-oficina-runtime/privacidad.md:254`): una pregunta a Faro puede
+  mientras use Z.AI o DeepSeek (`docs/specs/0626-oficina-runtime/privacidad.md:254`; **nota 2026-11-21, D, informe de Ofi_Hermes al DG: la Oficina ya usa Anthropic, Sonnet → Haiku; la decisión no cambia aquí y queda para Sam**): una pregunta a Faro puede
   nombrar a un cliente, la depuración no atrapa nombres propios (`privacidad.md`, E-3) y Sam decidió que los datos
   de clientes nunca van a un proveedor chino (SDD-0639 §4, D-2, PR #606 sin fusionar al escribir esto). Ver
   `privacidad.md`, E-10.
@@ -438,7 +438,7 @@ Sam (D-11), con el riesgo anotado.
 
 | # | Decisión | Recomendación |
 |---|---|---|
-| D-1 | Motor de IA: directo, por la Oficina, o principal directo con respaldo | Principal directo (hoy Anthropic) y respaldo solo de un proveedor no chino, o ninguno; la Oficina no sirve de respaldo mientras use Z.AI o DeepSeek (§6.5, `privacidad.md` E-10). Aceptada por el Director General con tres condiciones; falta Sam |
+| D-1 | Motor de IA: directo, por la Oficina, o principal directo con respaldo | Principal directo (hoy Anthropic) y respaldo solo de un proveedor no chino, o ninguno; la Oficina no sirve de respaldo mientras use Z.AI o DeepSeek (§6.5, `privacidad.md` E-10). **Nota 2026-11-21 (D, informe de Ofi_Hermes al DG):** la Oficina ya no usa proveedores chinos; la condición de hecho cambió, la decisión queda para Sam. Aceptada por el Director General con tres condiciones; falta Sam |
 | D-2 | ¿Faro absorbe el botón de reportar errores? | Sí: un solo elemento flotante, como hizo la referencia |
 | D-3 | Lista de módulos `reservada` y `oculta` | **Aprobada por Sam el 2026-11-16** (§6.1). Su respuesta a «¿Apruebas la propuesta de módulos reservados y ocultos (D-3)?» fue «Sí, apruébala» |
 | D-4 | ¿Quién lee las conversaciones además del administrador? | **Aprobada por Sam el 2026-11-16:** solo el administrador del tenant, con cada lectura registrada en `asistente_lecturas` (migración 0550). Su respuesta en el chat del Director General a «¿Apruebas las dos recomendaciones? D-4: solo el administrador lee las preguntas del equipo, con cada lectura registrada. D-5: 30 preguntas por hora por persona, configurable» fue «Sí, D-4 y D-5» |

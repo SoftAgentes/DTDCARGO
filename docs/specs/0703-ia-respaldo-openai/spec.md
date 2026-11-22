@@ -170,7 +170,7 @@ documentos de la 0626 (sin código):
 - `docs/specs/0626-oficina-runtime/spec.md`: `:28`, `:39`, `:207`, `:252`, `:551` y `:640` (GLM como principal, como
   respaldo o como piso).
 
-Cuando Sam sume OpenAI, esas mismas líneas se actualizan con el respaldo; por ahora dicen «sin respaldo».
+Desde el 21/11/2026 22:11Z esas líneas dicen Sonnet → Haiku; cuando Sam sume OpenAI, se agrega como tercer nivel.
 
 ### 5.4 La prueba que impide el atajo
 

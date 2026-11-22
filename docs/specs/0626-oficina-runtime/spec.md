@@ -236,7 +236,7 @@ Tope del piloto: $15 USD/mes con auto-pausa al 80%.
 - **Frenos (R1).** 10 s entre corridas y 1 corrida por agente; 20 pasos y 200 s por corrida (bajo el máximo de 300 s,
   para caber en los 290 s que el cron da a cada ruta); 2 llamadas y 24.000 tokens por corrida; tope mensual con la
   suma de `task_events.costo_usd`. Al 80 % `office_autopausar_por_tope` pausa la oficina: **solo puede pausar**.
-  El costo se estima con una tarifa configurable, porque la llave de GLM es de un plan de tarifa plana.
+  El costo se estima con una tarifa configurable (se pensó para la llave de GLM, que era de tarifa plana; desde el 21/11/2026 la Oficina usa Anthropic, que cobra por token: la tarifa vive en el `.env` y en la pantalla de la SDD-0704).
 - **Pausa (AC-3).** Con `office_paused` activa no toma nada nuevo. Durante una corrida mira la bandera cada 2 s y
   aborta la llamada en vuelo; la tarea vuelve a «listo» (`run.abortada`).
 - **Bitácora (AC-2).** Cada paso va a `task_events` con tipo, actor, resumen, modelo y costo, pasando por
