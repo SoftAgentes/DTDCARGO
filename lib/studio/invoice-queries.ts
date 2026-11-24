@@ -12,6 +12,8 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { validezImportesPantalla } from "@/lib/shared/importe-pantalla";
+import { saldoDisponiblePantalla } from "@/lib/shared/importe-pantalla";
+import { resumenMonetarioPantalla, type DocumentoMonetarioPantalla, type ResumenMonetarioPantalla } from "@/lib/shared/resumen-monetario-pantalla";
 import { fetchAllPaged } from "@/lib/db/paginate";
 import {
   computeBalance,
@@ -160,6 +162,7 @@ export async function getInvoiceByCode(
 }
 
 export type InvoiceKpis = {
+  presentacionMonetaria?: Record<"billedYtd" | "outstanding" | "overdue", ResumenMonetarioPantalla>;
   importesPantallaValidos?: { billedYtd: boolean; outstanding: boolean; overdue: boolean };
   billedYtd: number;
   outstanding: number;
@@ -177,6 +180,7 @@ export type InvoiceKpis = {
  */
 export async function invoiceKpis(
   supabase: SupabaseClient,
+  incluirPresentacion = false,
 ): Promise<InvoiceKpis> {
   // Paginado: los KPI de facturación (por cobrar, vencido) salen de sumar
   // estas filas. Es la fuente que reusan el tablero y el flujo de caja.
@@ -186,7 +190,7 @@ export async function invoiceKpis(
       supabase
         .from("invoices")
         .select(
-          "status, due_date, issued_at, total_amount, paid_amount, created_at",
+          "status, due_date, issued_at, total_amount, paid_amount, created_at, currency, fx_rate",
         )
         .is("deleted_at", null)
         .order("id", { ascending: true })
@@ -245,9 +249,36 @@ export async function invoiceKpis(
     Math.round((n + Number.EPSILON) * 100) / 100;
   return {
     billedYtd: round2(billedYtd),
+    ...(incluirPresentacion ? { presentacionMonetaria: resumenesFacturacion(data, year) } : {}),
     ...(!validez.billedYtd || !validez.outstanding || !validez.overdue ? { importesPantallaValidos: validez } : {}),
     outstanding: round2(outstanding),
     overdue: round2(overdue),
+  };
+}
+
+/** Misma población del KPI; DTO separado de los importes canónicos de caja. */
+function resumenesFacturacion(rows: Record<string, unknown>[], year: number) {
+  const grupos: Record<"billedYtd" | "outstanding" | "overdue", DocumentoMonetarioPantalla[]> = {
+    billedYtd: [], outstanding: [], overdue: [],
+  };
+  for (const row of rows) {
+    const invoice = coerce(row);
+    if (invoice.status === "anulada") continue;
+    const documento = { currency: invoice.currency, rate: row.fx_rate as number | string | null };
+    const fecha = invoice.issued_at ?? invoice.created_at;
+    if (invoice.status !== "borrador" && fecha && Number(fecha.slice(0, 4)) === year) {
+      grupos.billedYtd.push({ ...documento, amount: row.total_amount });
+    }
+    if (invoice.status === "borrador") continue;
+    const balance = saldoDisponiblePantalla(invoice) ? computeBalance(invoice) : null;
+    if (balance !== null && balance <= 0) continue;
+    grupos.outstanding.push({ ...documento, amount: balance });
+    if (isOverdue(invoice)) grupos.overdue.push({ ...documento, amount: balance });
+  }
+  return {
+    billedYtd: resumenMonetarioPantalla(grupos.billedYtd),
+    outstanding: resumenMonetarioPantalla(grupos.outstanding),
+    overdue: resumenMonetarioPantalla(grupos.overdue),
   };
 }
 

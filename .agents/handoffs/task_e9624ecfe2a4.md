@@ -101,3 +101,56 @@ local. Sin push, PR, merge, migraciones ni producción.
 Segundo commit de tarjetas según decisión recibida, evidencia final por SHA y
 revisión independiente. Cierre canónico y CI esperan turno/autorización; SDD
 no se marca done. Las notas de cerebro se mantienen locales por el límite sin push.
+
+# SEGUNDO COMMIT · tarjetas con equivalente USD
+
+Decisión del Director `msg_bb48f5144171`, registrada con allowlist antes de
+editar. Primer commit de reparación: `454f856b2b2c51a869013d1e16639bcd33a8a48f`.
+El segundo se identifica por git log de esta rama.
+
+Los KPI de las dos páginas solicitan explícitamente DTO de presentación en la
+misma consulta paginada; Facturación añade currency/fx_rate a las columnas ya
+leídas. Los consumidores de caja/tableros conservan números canónicos y no
+reciben el DTO salvo opción explícita. No hay consulta de tasa por documento.
+
+El resumen reutiliza toUsd/sumarEnUsd de lib/shared/fx.ts, convierte cada
+documento con su tasa y suma centavos. USD/USDT 1:1; CNY/VES por tasa de cada
+documento. Se agrupan unidades originales, normalizando alias con el mismo
+contrato de fx (RMB/CNY), sin inventar una tasa promedio para el grupo.
+
+Poblaciones: Facturado YTD usa total de emitidas del año, incluidas pagadas;
+Por cobrar usa saldo positivo en los estados admitidos, incluida deuda vieja;
+Vencido sigue el predicado original y Promesa su stage. Entradas corruptas
+mantienen señal de disponibilidad antes de restar. Los documentos de cantidad
+incierta permanecen como faltantes potenciales del indicador, sin reintroducir
+deudas en la cola canónica. La separación por tercero/local/sin identificar
+tiene su propio resumen según clase y período.
+
+Cada tarjeta presenta USD con dos decimales y un detalle HTML nativo con nombre
+accesible específico. Conteo de Por cobrar usa documentos del mismo DTO, no
+conteos de la tabla filtrada; tabs conservan sus conteos. Estado Requiere cobro
+se conserva cuando existen saldos positivos conocidos aunque falte tasa para
+convertir el total. Tasa de cobro (%) y cálculos canónicos permanecen intactos.
+
+Sin tasa o importe, el total completo muestra raya con aclaración visible.
+Si hay conversiones conocidas, solo se muestra Subtotal parcial convertido a
+USD, con cobertura documental. Si ninguna convierte, no se inventa subtotal
+cero. Detalle identifica moneda, faltantes y motivos de rango/moneda no admitida.
+Cero real o población vacía muestra $0,00; la vacía declara Sin documentos.
+
+Pruebas focales de cierre: 90/90 en nueve suites, recibo
+task_e9624ecfe2a4/tarjetas-regresion-final.log. Incluyen query real→tarjeta→detalle
+en ambos módulos, ejemplo USD 20 + CNY 100/tasa 10 → USD 30, tasas distintas,
+período/estado/saldo por indicador, alias, ausencias, tasas faltantes, cero,
+población vacía y rangos rechazados. Conteo divergente por filtros y estado de
+cobranza con total parcial incluidos. ESLint focal PASÓ (tarjetas-eslint.log).
+La limitación de jsdom para activar summary por Enter se conserva como límite
+del entorno: la prueba de componente usa activación de puntero y la comprobación
+de teclado/tacto se hace en Chromium real, sin añadir una simulación al producto.
+
+Evidencia final del segundo SHA y resultado de la revisión en ambas apariencias:
+LOCALAPPDATA/DTD-rebrand-evidencia/task_e9624ecfe2a4/tarjetas/INFORME.md.
+Transportes ficticios ejercitan los adaptadores reales, con scripts y hashes
+locales. El shell se representa por sus anchos/paddings; no se entra a rutas
+autenticadas ni se accede a datos/servicios reales. Cierre canónico, tipos
+integrales, revisión independiente y CI siguen pendientes de turno. No push.

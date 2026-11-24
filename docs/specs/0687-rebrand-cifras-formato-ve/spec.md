@@ -59,6 +59,40 @@ y separadores previos. Inválidos muestran la raya y aclaración de §9.8;
 la señal de origen se valida antes de presentar un saldo o un agregado.
 Sin impresión, envíos, cálculos, datos, instalación, verify ni publicación.
 
+### Tarjetas agregadas: decisión del 2026-11-24
+
+El Director confirmó en `msg_bb48f5144171` que Sam eligió equivalente USD
+arriba y desglose por moneda al abrir el detalle. Segundo commit local después
+de la reparación `454f856b2`. Cada tarjeta conserva población, período y estado;
+se convierte cada documento con su tasa antes de sumar en centavos mediante
+`lib/shared/fx.ts`. Los grupos conservan sus importes nativos, incluso con tasas
+distintas para la misma moneda. Sin tasa/importe, total completo no disponible;
+solo se muestra subtotal calculable con rótulo explícito de parcial. Sin filas
+o con ceros reales: `$0,00`. Porcentaje de cobro y totales canónicos sin cambios.
+
+Allowlist exacta de esta ampliación, fijada antes de editar:
+
+- `lib/shared/resumen-monetario-pantalla.ts`
+- `lib/shared/importe-pantalla.ts` (opción compartida de código visible en desglose)
+- `lib/shared/__tests__/resumen-monetario-pantalla.test.ts`
+- `app/studio/_components/KpiMonetario.tsx`
+- `app/studio/_components/KpiMonetario.test.tsx`
+- `lib/studio/invoice-queries.ts`
+- `lib/studio/payment-queries.ts`
+- `lib/studio/__tests__/importes-presentacion-lectura.test.ts`
+- `app/studio/(app)/facturacion/page.tsx`
+- `app/studio/(app)/cobranzas/page.tsx`
+- `app/studio/(app)/facturacion/_components/FacturacionClient.tsx`
+- `app/studio/(app)/cobranzas/_components/CobranzasClient.tsx`
+- `app/studio/(app)/facturacion/_components/FacturacionClient.cifras.test.tsx`
+- `app/studio/(app)/cobranzas/_components/CobranzasClient.cifras.test.tsx`
+- `app/studio/(app)/cobranzas/__tests__/hoy-caracas.test.ts`
+- `docs/specs/0687-rebrand-cifras-formato-ve/spec.md`
+- `.agents/handoffs/task_e9624ecfe2a4.md`
+
+Los adaptadores añaden presentación solo por opción explícita de las páginas;
+no cambia el contrato de datos numéricos de los consumidores canónicos.
+
 Opción A de entrada elegida por Sam y asignada mediante el Director: un solo
 punto o una sola coma significa decimal; no se aceptan miles en literales humanos.
 Esta enmienda sustituye las reglas de ambigüedad de §§2, 4 y 6 y la regla H1

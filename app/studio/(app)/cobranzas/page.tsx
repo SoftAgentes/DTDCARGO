@@ -41,10 +41,10 @@ export default async function CobranzasPage() {
   const [queue, kpis, cashAccounts, unidentified, separation] =
     await Promise.all([
       receivablesQueue(supabase, today),
-      collectionKpis(supabase, today),
+      collectionKpis(supabase, today, true),
       listCashAccounts(supabase),
       listUnidentifiedReceipts(supabase),
-      fundsSeparationSummary(supabase, { from: monthStart, to: today }),
+      fundsSeparationSummary(supabase, { from: monthStart, to: today }, true),
     ]);
 
   // SDD-0629 · la tasa de bolívares de hoy (Caracas), solo para la vista del

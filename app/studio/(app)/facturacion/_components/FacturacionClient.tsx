@@ -9,7 +9,8 @@
  */
 
 import Link from "next/link";
-import { presentacionKpiPantalla, formatoImportePantalla, saldoDisponiblePantalla } from "@/lib/shared/importe-pantalla";
+import { KpiMonetario } from "@/app/studio/_components/KpiMonetario";
+import { formatoImportePantalla, saldoDisponiblePantalla } from "@/lib/shared/importe-pantalla";
 import { TableFrame, Cell } from "@/app/studio/_components/ui/DataTable";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useEffectEvent, useState, useTransition, type ComponentProps } from "react";
@@ -29,7 +30,6 @@ import type {
 } from "@/lib/studio/invoice-queries";
 import { Badge } from "@/app/studio/_components/ui/Badge";
 import { EmptyState } from "@/app/studio/_components/ui/EmptyState";
-import { KpiCard } from "@/app/studio/_components/ui/KpiCard";
 import { useRowHighlight } from "@/app/studio/_components/ui/useRowHighlight";
 import { InvoiceDrawer } from "./InvoiceDrawer";
 
@@ -156,33 +156,23 @@ export function FacturacionClient({
           marginBottom: 20,
         }}
       >
-        <KpiCard
-          {...presentacionKpiPantalla(
-            kpis.billedYtd,
-            kpis.importesPantallaValidos?.billedYtd,
-            `Año ${new Date().getFullYear()}`,
-            true,
-          )}
+        <KpiMonetario
           label="Facturado YTD"
+          resumen={kpis.presentacionMonetaria?.billedYtd}
+          sub={`Año ${new Date().getFullYear()}`}
         />
-        <KpiCard
-          {...presentacionKpiPantalla(
-            kpis.outstanding,
-            kpis.importesPantallaValidos?.outstanding,
-            `${counts.pending + counts.overdue} factura(s) con saldo`,
-            true,
-          )}
+        <KpiMonetario
           label="Por cobrar"
+          resumen={kpis.presentacionMonetaria?.outstanding}
+          sub={kpis.presentacionMonetaria?.outstanding
+            ? `${kpis.presentacionMonetaria.outstanding.documentos} ${kpis.presentacionMonetaria.outstanding.documentos === 1 ? "factura" : "facturas"} con saldo`
+            : "Cantidad no disponible"}
         />
-        <KpiCard
-          {...presentacionKpiPantalla(
-            kpis.overdue,
-            kpis.importesPantallaValidos?.overdue,
-            kpis.overdue > 0 ? "Acción requerida" : "Al día",
-            false,
-          )}
+        <KpiMonetario
           label="Vencido"
-          status={kpis.overdue > 0 ? { tono: "danger", texto: "Requiere cobro" } : undefined}
+          status={(kpis.presentacionMonetaria?.overdue.positivos ?? 0) > 0 ? { tono: "danger", texto: "Requiere cobro" } : undefined}
+          resumen={kpis.presentacionMonetaria?.overdue}
+          sub={"Saldo vencido"}
         />
       </div>
 

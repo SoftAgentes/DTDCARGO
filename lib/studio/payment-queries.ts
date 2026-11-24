@@ -44,6 +44,7 @@ const ACTIVITY_COLUMNS =
   "id, tenant_id, invoice_id, kind, promised_amount, promised_date, next_followup, body, created_at, created_by";
 
 import { leerImportePantalla, validezImportesPantalla, saldoDisponiblePantalla } from "@/lib/shared/importe-pantalla";
+import { resumenMonetarioPantalla, type ResumenMonetarioPantalla } from "@/lib/shared/resumen-monetario-pantalla";
 
 function num(v: unknown): number {
   const n = Number(v);
@@ -281,6 +282,7 @@ export async function listUnidentifiedReceipts(
  * (misma convención que el asiento: `receiptAmountUsd`).
  */
 export type FundsSeparation = {
+  presentacionMonetaria?: Record<"thirdPartyUsd" | "localRevenueUsd" | "unidentifiedUsd", ResumenMonetarioPantalla>;
   importesPantallaValidos?: { thirdPartyUsd: boolean; localRevenueUsd: boolean; unidentifiedUsd: boolean };
   /** Recaudado para la Operadora (flete internacional), USD. */
   thirdPartyUsd: number;
@@ -358,6 +360,7 @@ export function computeFundsSeparation(
 export async function fundsSeparationSummary(
   supabase: SupabaseClient,
   range: { from: string; to: string },
+  incluirPresentacion = false,
 ): Promise<FundsSeparation> {
   // Paginado: la separación de fondos SUMA lo recaudado del período y decide
   // cuánto es de terceros y cuánto propio. Truncar reparte plata mal.
@@ -396,6 +399,11 @@ export async function fundsSeparationSummary(
 
   return {
     ...computeFundsSeparation(receipts, range),
+    ...(incluirPresentacion ? { presentacionMonetaria: {
+      thirdPartyUsd: resumenMonetarioPantalla(data.filter(r => r.fund_class !== "local_revenue").map(documentoRecibidoPantalla)),
+      localRevenueUsd: resumenMonetarioPantalla(data.filter(r => r.fund_class === "local_revenue").map(documentoRecibidoPantalla)),
+      unidentifiedUsd: resumenMonetarioPantalla(data.filter(r => r.application_status === "recibido_sin_ref").map(documentoRecibidoPantalla)),
+    } } : {}),
     ...(data.some(r => leerImportePantalla(r.amount) === null) ? {
       importesPantallaValidos: {
         thirdPartyUsd: !data.some(r => r.fund_class !== "local_revenue" && leerImportePantalla(r.amount) === null),
@@ -404,6 +412,10 @@ export async function fundsSeparationSummary(
       }
     } : {}),
   };
+}
+
+function documentoRecibidoPantalla(row: Record<string, unknown>) {
+  return { amount: row.amount, currency: row.currency as string | null, rate: row.fx_rate as number | string | null };
 }
 
 // ── Cola de CxC (derivada) ─────────────────────────────────────
@@ -630,6 +642,7 @@ export async function receivablesQueue(
 // ── KPIs ───────────────────────────────────────────────────────
 
 export type CollectionKpis = {
+  presentacionMonetaria?: Record<"porCobrar" | "vencido" | "enPromesa", ResumenMonetarioPantalla>;
   importesPantallaValidos?: { porCobrar: boolean; vencido: boolean; enPromesa: boolean; porCobrarUsd: boolean };
   /** Saldo total por cobrar, en MONEDA DE OPERACIÓN sumada (multi-moneda · vista Cobranzas). */
   porCobrar: number;
@@ -697,19 +710,37 @@ export function computeCollectionKpis(queue: Receivable[]): CollectionKpis {
 export async function collectionKpis(
   supabase: SupabaseClient,
   today: string = todayCaracasISO(),
+  incluirPresentacion = false,
 ): Promise<CollectionKpis> {
   const validez = { porCobrar: true, vencido: true, enPromesa: true, porCobrarUsd: true };
+  const desconocidas: { invoice: Invoice; stage: ReceivableStage; daysOverdue: number | null; amount: null }[] = [];
   const queue = await receivablesQueue(supabase, today, (invalidas, actividades) => {
     for (const inv of invalidas) {
       validez.porCobrar = false;
       if (balanceToUsd(1, inv) !== null) validez.porCobrarUsd = false;
       // Solo clasificación de dependencias: no se altera saldo ni stage canónico.
       const { stage } = derivedStage({ balance: 1, dueDate: inv.due_date, activities: actividades.get(inv.id) ?? [], today });
+      if (incluirPresentacion) desconocidas.push({ invoice: inv, stage, daysOverdue: daysOverdue(inv.due_date, today), amount: null });
       if (stage === "promesa") validez.enPromesa = false;
       if (stage === "vencido" || stage === "contactado" || ((daysOverdue(inv.due_date, today) ?? 0) > 0 && stage !== "promesa")) validez.vencido = false;
     }
   });
-  return { ...computeCollectionKpis(queue), ...(!Object.values(validez).every(Boolean) ? { importesPantallaValidos: validez } : {}) };
+  const ids = new Set(queue.map(r => r.invoice.id));
+  const filas = [
+    ...queue.map(r => ({ invoice: r.invoice, stage: r.stage, daysOverdue: r.daysOverdue, amount: saldoDisponiblePantalla(r.invoice) ? r.balance : null })),
+    ...desconocidas.filter(r => !ids.has(r.invoice.id)),
+  ];
+  const documento = (r: typeof filas[number]) => ({ amount: r.amount, currency: r.invoice.currency, rate: r.invoice.fx_rate });
+  const presentacion = incluirPresentacion ? {
+    porCobrar: resumenMonetarioPantalla(filas.map(documento)),
+    vencido: resumenMonetarioPantalla(filas.filter(r => r.stage === "vencido" || r.stage === "contactado" || ((r.daysOverdue ?? 0) > 0 && r.stage !== "promesa")).map(documento)),
+    enPromesa: resumenMonetarioPantalla(filas.filter(r => r.stage === "promesa").map(documento)),
+  } : undefined;
+  return {
+    ...computeCollectionKpis(queue),
+    ...(!Object.values(validez).every(Boolean) ? { importesPantallaValidos: validez } : {}),
+    ...(presentacion ? { presentacionMonetaria: presentacion } : {}),
+  };
 }
 
 // ── Cuentas de caja/banco (para el selector del cobro) ─────────

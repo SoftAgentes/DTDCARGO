@@ -37,7 +37,7 @@ export default async function FacturacionPage({
   // filtro de tab se aplica client-side sobre el set ya resuelto.
   const [allRows, kpis, ivaRow, fiscal] = await Promise.all([
     listInvoices(supabase, { q: filters.q, clientMarkbox: filters.clientMarkbox }),
-    invoiceKpis(supabase),
+    invoiceKpis(supabase, true),
     supabase.from("tenants").select("iva_enabled").maybeSingle(),
     getFiscalSettingsSafe(supabase),
   ]);

@@ -63,11 +63,11 @@ describe("Cobranzas · «hoy» en Caracas (SDD-0558)", () => {
   it("la pantalla pasa el día de Caracas a la cola, a los KPI y al período de la separación", async () => {
     await CobranzasPage();
     expect(mocks.receivablesQueue).toHaveBeenCalledWith(expect.anything(), "2026-06-01");
-    expect(mocks.collectionKpis).toHaveBeenCalledWith(expect.anything(), "2026-06-01");
+    expect(mocks.collectionKpis).toHaveBeenCalledWith(expect.anything(), "2026-06-01", true);
     expect(mocks.fundsSeparationSummary).toHaveBeenCalledWith(expect.anything(), {
       from: "2026-06-01",
       to: "2026-06-01",
-    });
+    }, true);
   });
 
   it("SDD-0629 · la tasa del equivalente en Bs se pide para el día de Caracas, con el tenant de la cola", async () => {

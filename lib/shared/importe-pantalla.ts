@@ -11,11 +11,11 @@ export function leerImportePantalla(valor: unknown): number | null {
 }
 
 /** Enteros solo para conservar la abreviación preexistente de KPI válidos. */
-export function formatoImportePantalla(valor: unknown, moneda = "USD", entero = false): string {
+export function formatoImportePantalla(valor: unknown, moneda = "USD", entero = false, mostrarCodigo = true): string {
   const numero = leerImportePantalla(valor);
   if (numero === null) return IMPORTE_NO_DISPONIBLE;
   if (entero && numero !== 0) return `$${numero.toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`;
-  return moneda === "USD" ? fmtUsdPantalla(numero) : `${fmtAmount(numero)} ${moneda}`;
+  return moneda === "USD" ? fmtUsdPantalla(numero) : mostrarCodigo ? `${fmtAmount(numero)} ${moneda}` : fmtAmount(numero);
 }
 
 /** Valor y aclaración visible para las tarjetas monetarias de este corte. */

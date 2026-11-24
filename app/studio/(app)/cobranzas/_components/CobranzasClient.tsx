@@ -15,6 +15,7 @@
  */
 
 import Link from "next/link";
+import { KpiMonetario } from "@/app/studio/_components/KpiMonetario";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Icon } from "@/app/studio/_components/icons";
@@ -47,7 +48,7 @@ import { CobranzaDrawer, type CashAccountOption } from "./CobranzaDrawer";
 import { IdentifyPaymentDrawer } from "./IdentifyPaymentDrawer";
 import { UnidentifiedPaymentDrawer } from "./UnidentifiedPaymentDrawer";
 import { RecordatoriosDrawer } from "./RecordatoriosDrawer";
-import { presentacionKpiPantalla, formatoImportePantalla, saldoDisponiblePantalla, leerImportePantalla } from "@/lib/shared/importe-pantalla";
+import { formatoImportePantalla, saldoDisponiblePantalla, leerImportePantalla } from "@/lib/shared/importe-pantalla";
 import { TableFrame, Cell } from "@/app/studio/_components/ui/DataTable";
 
 type StageFilter = "all" | "open" | ReceivableStage;
@@ -176,33 +177,23 @@ export function CobranzasClient({
           marginBottom: 20,
         }}
       >
-        <KpiCard
-          {...presentacionKpiPantalla(
-            kpis.porCobrar,
-            kpis.importesPantallaValidos?.porCobrar,
-            `${kpis.casos} caso(s) abierto(s)`,
-            true,
-          )}
+        <KpiMonetario
           label="Por cobrar"
+          resumen={kpis.presentacionMonetaria?.porCobrar}
+          sub={kpis.presentacionMonetaria?.porCobrar
+            ? `${kpis.presentacionMonetaria.porCobrar.documentos} ${kpis.presentacionMonetaria.porCobrar.documentos === 1 ? "caso abierto" : "casos abiertos"}`
+            : "Cantidad no disponible"}
         />
-        <KpiCard
-          {...presentacionKpiPantalla(
-            kpis.vencido,
-            kpis.importesPantallaValidos?.vencido,
-            kpis.vencido > 0 ? "Requiere gestión" : "Sin vencidos",
-            false,
-          )}
+        <KpiMonetario
           label="Vencido"
-          status={kpis.vencido > 0 ? { tono: "danger", texto: "Requiere cobro" } : undefined}
+          status={(kpis.presentacionMonetaria?.vencido.positivos ?? 0) > 0 ? { tono: "danger", texto: "Requiere cobro" } : undefined}
+          resumen={kpis.presentacionMonetaria?.vencido}
+          sub={"Saldo vencido"}
         />
-        <KpiCard
-          {...presentacionKpiPantalla(
-            kpis.enPromesa,
-            kpis.importesPantallaValidos?.enPromesa,
-            "Comprometido por el cliente",
-            false,
-          )}
+        <KpiMonetario
           label="En promesa de pago"
+          resumen={kpis.presentacionMonetaria?.enPromesa}
+          sub={"Comprometido por el cliente"}
         />
         <KpiCard
           value={`${kpis.tasaCobro}%`}
@@ -215,7 +206,7 @@ export function CobranzasClient({
       {/* SDD-0629 · equivalente en Bs del saldo abierto, solo vista. */}
       {hoy && kpis.casos > 0 && (
         <BsPorCobrar
-          porCobrarUsd={kpis.importesPantallaValidos?.porCobrarUsd === false ? NaN : kpis.porCobrarUsd}
+          porCobrarUsd={kpis.presentacionMonetaria?.porCobrar.totalUsd ?? NaN}
           casosSinTasa={kpis.casosSinTasa}
           hoy={hoy}
           tasaHoy={tasaHoy}
@@ -453,7 +444,7 @@ function FundsSeparationCard({ separation }: { separation: FundsSeparation; }) {
               color: "var(--ink)",
             }}
           >
-            {formatoImportePantalla(separation.importesPantallaValidos?.thirdPartyUsd === false ? null : separation.thirdPartyUsd)}
+            <KpiMonetario enLinea label="Fondos de terceros" resumen={separation.presentacionMonetaria?.thirdPartyUsd} />
           </div>
           <div
             style={{
@@ -472,7 +463,7 @@ function FundsSeparationCard({ separation }: { separation: FundsSeparation; }) {
               color: "var(--ink)",
             }}
           >
-            {formatoImportePantalla(separation.importesPantallaValidos?.localRevenueUsd === false ? null : separation.localRevenueUsd)}
+            <KpiMonetario enLinea label="Ingreso local" resumen={separation.presentacionMonetaria?.localRevenueUsd} />
           </div>
           <div
             style={{
@@ -491,7 +482,7 @@ function FundsSeparationCard({ separation }: { separation: FundsSeparation; }) {
               color: "var(--ink)",
             }}
           >
-            {formatoImportePantalla(separation.importesPantallaValidos?.unidentifiedUsd === false ? null : separation.unidentifiedUsd)}
+            <KpiMonetario enLinea label="Sin identificar" resumen={separation.presentacionMonetaria?.unidentifiedUsd} />
           </div>
           {separation.unidentifiedUsd > 0 && (
             <div style={{ marginTop: 6 }}>

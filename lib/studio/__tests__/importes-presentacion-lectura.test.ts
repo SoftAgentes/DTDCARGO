@@ -63,4 +63,25 @@ describe("validez previa a coerción sin cambiar números canónicos", () => {
     const kpis = await collectionKpis(client([{...factura,due_date:"2026-01-01",paid_amount:null}]), "2026-11-24");
     expect(kpis.importesPantallaValidos).toEqual({porCobrar:false,vencido:false,enPromesa:true,porCobrarUsd:false});
   });
+  it("cada tarjeta USD conserva período, estado, saldo y tasa documental", async () => {
+    const rows=[
+      {...factura,id:"a",total_amount:"20",paid_amount:"5",due_date:"2000-01-01"},
+      {...factura,id:"b",currency:"CNY",total_amount:"100",paid_amount:"20",fx_rate:"10"},
+      {...factura,id:"c",currency:"VES",total_amount:"365",paid_amount:"0",fx_rate:"36.5",issued_at:"2000-01-01",due_date:"2000-01-01"},
+      {...factura,id:"d",currency:"USDT",status:"pagada",total_amount:"5",paid_amount:"5"},
+      {...factura,id:"e",status:"borrador",total_amount:"999"},
+      {...factura,id:"f",status:"anulada",total_amount:"999"},
+    ];
+    const billing=await invoiceKpis(client(rows),true);
+    expect(billing.billedYtd).toBe(125);
+    expect(billing.presentacionMonetaria?.billedYtd.totalUsd).toBe(35);
+    expect(billing.presentacionMonetaria?.outstanding.totalUsd).toBe(33);
+    expect(billing.presentacionMonetaria?.overdue.totalUsd).toBe(25);
+    expect(billing.presentacionMonetaria?.billedYtd.grupos.some(g=>g.moneda==="VES")).toBe(false);
+    const activities=[{id:"gestion-b",invoice_id:"b",kind:"promesa",promised_date:"2099-12-31",created_at:"2026-11-24T00:00:00Z"}];
+    const collection=await collectionKpis(client(rows,[],activities),"2026-11-24",true);
+    expect(collection.presentacionMonetaria?.porCobrar.totalUsd).toBe(33);
+    expect(collection.presentacionMonetaria?.enPromesa.totalUsd).toBe(8);
+    expect(collection.presentacionMonetaria?.vencido.totalUsd).toBe(25);
+  });
 });
