@@ -62,6 +62,8 @@ export type Invoice = {
   base_amount: number;
   iva_amount: number;
   total_amount: number;
+  /** Señal de lectura para presentación; nunca reemplaza importes canónicos. */
+  validezImportesPantalla?: { total: boolean; pagado: boolean };
   status: InvoiceStatus;
   issued_at: string | null; // YYYY-MM-DD
   due_date: string | null; // YYYY-MM-DD

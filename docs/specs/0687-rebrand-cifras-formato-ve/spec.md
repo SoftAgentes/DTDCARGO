@@ -4,7 +4,7 @@ title: "Cifras en formato venezolano: punto de miles y coma decimal, al mostrar 
 status: approved
 author: "Claude Worker (Sam)"
 created: 2026-11-20
-updated: 2026-11-23
+updated: 2026-11-24
 supersedes: null
 superseded_by: null
 related: ["0686", "0688", "0629", "0660", "0667", "0704"]
@@ -17,6 +17,81 @@ confidencialidad: interno
 > Sin migraciones y sin datos de producción. Etiquetas: **C** código leído · **M** medido · **I** inferencia · **NV** sin verificar.
 
 ## Estado (2026-11-24)
+
+Sam eligió literalmente «$1.234,50 · Más compacto (recomendado)» para importes
+USD en pantalla en español el 2026-11-24. Primera adopción local parcial:
+filas de Facturación, Cobranzas y vista de Recordatorios, mediante el helper
+compartido optativo `fmtUsdPantalla`. No resuelve idioma chino, PDF/impresos,
+exportaciones, envíos ni KPI compactos. NaN/ausencias se resuelven solo para
+el corte de pantallas descrito en la ampliación siguiente. Sin push, PR, merge ni producción.
+Allowlist y evidencia: `.agents/handoffs/task_ece5c79ac6a6.md`.
+
+Ampliación local del 2026-11-24, task_e9624ecfe2a4: identificación explícita
+de monedas distintas de USD y lectura completa de Total/Saldo en las dos listas,
+incluida la etiqueta de recibidos sin identificar. Antes de editar producto,
+se fija esta allowlist exacta para la corrección:
+
+- `app/studio/(app)/facturacion/_components/FacturacionClient.tsx`
+- `app/studio/(app)/facturacion/_components/FacturacionClient.cifras.test.tsx`
+- `app/studio/(app)/cobranzas/_components/CobranzasClient.tsx`
+- `app/studio/(app)/cobranzas/_components/CobranzasClient.cifras.test.tsx`
+- `docs/specs/0687-rebrand-cifras-formato-ve/spec.md`
+- `.agents/handoffs/task_e9624ecfe2a4.md`
+
+Ampliación del Director `msg_9590564437cf` y `msg_a84b16642d9a`, antes de editar:
+
+- `lib/shared/importe-pantalla.ts` y `lib/shared/__tests__/importe-pantalla.test.ts`
+- `lib/studio/invoice-types.ts` y `lib/studio/invoice-queries.ts`
+- `lib/studio/payment-types.ts` y `lib/studio/payment-queries.ts`
+- `lib/studio/__tests__/importes-presentacion-lectura.test.ts`
+- `app/studio/(app)/cobranzas/_components/RecordatoriosDrawer.tsx`
+- `app/studio/(app)/cobranzas/actions.ts` (solo proyección de preview)
+
+Sam eligió literalmente «Mostrar — con la aclaración Importe no disponible»
+para este corte, según `msg_9590564437cf`; sustituye la conservación temporal
+de inválidos indicada abajo. Cero real USD sigue siendo `$0,00`. Señal de
+presentación anterior a coerciones, sin cambiar números canónicos ni envíos.
+
+Se reutilizan TableFrame/Cell para tablas semánticas con scroll propio y
+acciones de fila conservadas. USD válido mantiene exactamente `$1.234,50`;
+VES/CNY/USDT muestran su código real, sin conversión, conservando dos decimales
+y separadores previos. Inválidos muestran la raya y aclaración de §9.8;
+la señal de origen se valida antes de presentar un saldo o un agregado.
+Sin impresión, envíos, cálculos, datos, instalación, verify ni publicación.
+
+### Tarjetas agregadas: decisión del 2026-11-24
+
+El Director confirmó en `msg_bb48f5144171` que Sam eligió equivalente USD
+arriba y desglose por moneda al abrir el detalle. Segundo commit local después
+de la reparación `454f856b2`. Cada tarjeta conserva población, período y estado;
+se convierte cada documento con su tasa antes de sumar en centavos mediante
+`lib/shared/fx.ts`. Los grupos conservan sus importes nativos, incluso con tasas
+distintas para la misma moneda. Sin tasa/importe, total completo no disponible;
+solo se muestra subtotal calculable con rótulo explícito de parcial. Sin filas
+o con ceros reales: `$0,00`. Porcentaje de cobro y totales canónicos sin cambios.
+
+Allowlist exacta de esta ampliación, fijada antes de editar:
+
+- `lib/shared/resumen-monetario-pantalla.ts`
+- `lib/shared/importe-pantalla.ts` (opción compartida de código visible en desglose)
+- `lib/shared/__tests__/resumen-monetario-pantalla.test.ts`
+- `app/studio/_components/KpiMonetario.tsx`
+- `app/studio/_components/KpiMonetario.test.tsx`
+- `lib/studio/invoice-queries.ts`
+- `lib/studio/payment-queries.ts`
+- `lib/studio/__tests__/importes-presentacion-lectura.test.ts`
+- `app/studio/(app)/facturacion/page.tsx`
+- `app/studio/(app)/cobranzas/page.tsx`
+- `app/studio/(app)/facturacion/_components/FacturacionClient.tsx`
+- `app/studio/(app)/cobranzas/_components/CobranzasClient.tsx`
+- `app/studio/(app)/facturacion/_components/FacturacionClient.cifras.test.tsx`
+- `app/studio/(app)/cobranzas/_components/CobranzasClient.cifras.test.tsx`
+- `app/studio/(app)/cobranzas/__tests__/hoy-caracas.test.ts`
+- `docs/specs/0687-rebrand-cifras-formato-ve/spec.md`
+- `.agents/handoffs/task_e9624ecfe2a4.md`
+
+Los adaptadores añaden presentación solo por opción explícita de las páginas;
+no cambia el contrato de datos numéricos de los consumidores canónicos.
 
 Opción A de entrada elegida por Sam y asignada mediante el Director: un solo
 punto o una sola coma significa decimal; no se aceptan miles en literales humanos.
@@ -261,19 +336,19 @@ Sam decide viendo: cada una se dibuja con `show_widget` (la tarjeta de un monto 
 
 | # | Decisión | A (propuesta) | B |
 |---|---|---|---|
-| 1 | Símbolo de moneda | `$1.234,50` | `USD 1.234,50` |
+| 1 | Símbolo de moneda: A elegida por Sam el 2026-11-24, USD en pantalla en español | `$1.234,50` (elegida literalmente: «$1.234,50 · Más compacto (recomendado)») | `USD 1.234,50` |
 | 2 | CBM y peso al teclear (opción A elegida; §2) | Punto o coma decimal; se muestra lo entendido («= 1,234») | Solo coma, igual que el dinero |
 | 3 | ERP en chino | Formato único `1.234,50` en todos los idiomas | Cada idioma con el suyo (`12,323.50` en chino) |
 | 4 | Factura y estado de cuenta en PDF | Cambian con el resto | Conservan `1,234.50` por ser para el contador |
 | 5 | Tasa de cambio, al mostrar | `36,5000` (siempre 4 decimales) | Mínimo 2 y hasta 4 si los hay (`36,50` · `36,5125`). Teclear sigue aceptando hasta 8 en las dos |
 | 6 | Separador único al teclear (opción A elegida; §2) | Se acepta como decimal mostrando «= 12,50» | También se rechaza y se pide la coma |
 | 7 | KPI compactos de Reportes | `$1,2K` · `$1,25M` | `$1.2K` (el punto se queda en lo compacto) |
-| 8 | Número no válido (`NaN`) | Se muestra «—» | Se sigue mostrando `$0,00` |
+| 8 | Ausente/no interpretable: elegida el 2026-11-24 para Facturación, Cobranzas y vista de Recordatorios | «Mostrar — con la aclaración Importe no disponible», visible sin hover; cero real USD `$0,00` | Otros consumidores conservan su alcance pendiente |
 | 9 | CSV y Excel exportados | Número real, sin formato (`1234.50`) | Texto con formato `1.234,50` (se lee bien al ojo; Excel en español de Venezuela lo entiende, otros no) |
 | 10 | Enlace de proveedores (`app/p/[token]/`) | Conserva el idioma del proveedor (`zh-CN`, `es-ES`, `en-US`) | Formato único `1.234,50` |
 
 La opción A de §2 resuelve la lectura humana de separadores para esta enmienda.
-Las demás decisiones visuales y fases mantienen sus gates; no se aprueban aquí.
+La decisión 1 queda resuelta solo para USD en pantalla en español. Las demás decisiones visuales y fases mantienen sus gates; no se aprueban aquí.
 
 ## 10. Lo que esta spec no cubre
 
@@ -380,3 +455,27 @@ Ampliación `msg_3a65db49fba6`, tras la anotación de Quality #45412543217:
 - `app/studio/(app)/fiscal/_components/WithholdingDrawer.test.tsx`: entrada humana
   sin miles, rechazo de agrupación por operando y conservación del total canónico
   y de la salida fiscal existente. No cambia código de producto ni cálculo fiscal.
+
+## 14. Decisión 5: tasas compactas en Administración y Contabilidad (2026-11-24)
+
+Sam eligió mínimo dos y máximo cuatro decimales para la sección compartida
+`ExchangeRatesSection`: `36,50` y `7,2451`. Se redondea únicamente la
+presentación; el ingreso conserva hasta ocho decimales, sin cambiar parser,
+acciones, cálculos ni valores guardados. Esta aprobación está limitada a esas
+dos entradas, no a PDFs ni otros consumidores.
+
+Una tasa ausente, no finita o no positiva muestra `—`, con `tasa no confirmada`.
+Una tasa positiva que redondearía a cero a cuatro decimales (menor que
+`0.00005`) muestra `<0,0001`; el umbral `0.00005` muestra `0,0001`.
+
+Allowlist exacta de este slice:
+
+- `app/studio/(app)/admin/_components/ExchangeRatesSection.tsx`
+- `app/studio/(app)/admin/_components/ExchangeRatesSection.test.tsx`
+- `docs/specs/0687-rebrand-cifras-formato-ve/spec.md`
+- `.agents/handoffs/task_40df1472b50f.md`
+
+La aceptación focal cubre entero, fracciones de uno, dos, tres, cuatro y ocho
+dígitos, redondeo y acarreo, umbral, ausencia/invalidez y conservación literal
+de ocho decimales entregados a la acción simulada. Evidencia y límites en el
+handoff propio; no declara completada la spec global ni autoriza publicación.

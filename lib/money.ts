@@ -18,6 +18,10 @@
  * Son dos problemas distintos — el idioma del usuario y el formato contable.
  */
 
+// Adopción explícita por consumidores de pantalla; las salidas históricas de
+// abajo conservan su contrato hasta resolver PDF, exportaciones e idioma chino.
+export { fmtUsdPantalla } from "./shared/cifras";
+
 const USD = new Intl.NumberFormat("en-US", {
   style: "currency",
   currency: "USD",

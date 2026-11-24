@@ -9,8 +9,11 @@
  */
 
 import Link from "next/link";
+import { KpiMonetario } from "@/app/studio/_components/KpiMonetario";
+import { formatoImportePantalla, saldoDisponiblePantalla } from "@/lib/shared/importe-pantalla";
+import { TableFrame, Cell } from "@/app/studio/_components/ui/DataTable";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useEffectEvent, useState, useTransition } from "react";
+import { useEffect, useEffectEvent, useState, useTransition, type ComponentProps } from "react";
 import {
   computeBalance,
   displayStatus,
@@ -27,30 +30,15 @@ import type {
 } from "@/lib/studio/invoice-queries";
 import { Badge } from "@/app/studio/_components/ui/Badge";
 import { EmptyState } from "@/app/studio/_components/ui/EmptyState";
-import { KpiCard } from "@/app/studio/_components/ui/KpiCard";
 import { useRowHighlight } from "@/app/studio/_components/ui/useRowHighlight";
 import { InvoiceDrawer } from "./InvoiceDrawer";
 
-const TABS: { value: InvoiceTab; label: string }[] = [
+const TABS: { value: InvoiceTab; label: string; }[] = [
   { value: "all", label: "Todas" },
   { value: "pending", label: "Por cobrar" },
   { value: "overdue", label: "Vencidas" },
   { value: "paid", label: "Pagadas" },
 ];
-
-function fmtMoney(n: number): string {
-  return n.toLocaleString("en-US", {
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 0,
-  });
-}
-
-function fmtAmount(n: number): string {
-  return n.toLocaleString("en-US", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
-}
 
 export function FacturacionClient({
   invoices,
@@ -85,7 +73,7 @@ export function FacturacionClient({
   }
   const activeTab = (params.get("tab") as InvoiceTab) ?? "all";
 
-  const pushFilters = (next: { q?: string; tab?: InvoiceTab }) => {
+  const pushFilters = (next: { q?: string; tab?: InvoiceTab; }) => {
     const s = new URLSearchParams();
     if (next.q && next.q.trim()) s.set("q", next.q.trim());
     if (next.tab && next.tab !== "all") s.set("tab", next.tab);
@@ -163,26 +151,28 @@ export function FacturacionClient({
       <div
         style={{
           display: "grid",
-          gridTemplateColumns: "repeat(3, 1fr)",
+          gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))",
           gap: 14,
           marginBottom: 20,
         }}
       >
-        <KpiCard
-          value={`$${fmtMoney(kpis.billedYtd)}`}
+        <KpiMonetario
           label="Facturado YTD"
+          resumen={kpis.presentacionMonetaria?.billedYtd}
           sub={`Año ${new Date().getFullYear()}`}
         />
-        <KpiCard
-          value={`$${fmtMoney(kpis.outstanding)}`}
+        <KpiMonetario
           label="Por cobrar"
-          sub={`${counts.pending + counts.overdue} factura(s) con saldo`}
+          resumen={kpis.presentacionMonetaria?.outstanding}
+          sub={kpis.presentacionMonetaria?.outstanding
+            ? `${kpis.presentacionMonetaria.outstanding.documentos} ${kpis.presentacionMonetaria.outstanding.documentos === 1 ? "factura" : "facturas"} con saldo`
+            : "Cantidad no disponible"}
         />
-        <KpiCard
-          value={`$${fmtMoney(kpis.overdue)}`}
+        <KpiMonetario
           label="Vencido"
-          status={kpis.overdue > 0 ? { tono: "danger", texto: "Requiere cobro" } : undefined}
-          sub={kpis.overdue > 0 ? "Acción requerida" : "Al día"}
+          status={(kpis.presentacionMonetaria?.overdue.positivos ?? 0) > 0 ? { tono: "danger", texto: "Requiere cobro" } : undefined}
+          resumen={kpis.presentacionMonetaria?.overdue}
+          sub={"Saldo vencido"}
         />
       </div>
 
@@ -307,145 +297,127 @@ function filterRowsByTab(rows: Invoice[], tab: InvoiceTab): Invoice[] {
   );
 }
 
-function InvoicesTable({ invoices }: { invoices: Invoice[] }) {
+function InvoicesTable({ invoices }: { invoices: Invoice[]; }) {
   const flashClassFor = useRowHighlight();
-  const GRID =
-    "130px 1.4fr 120px 96px 96px 100px 100px 96px";
   return (
-    <div
-      style={{
-        background: "var(--bg-surface)",
-        border: "1px solid var(--border)",
-        borderRadius: "var(--r-lg)",
-        overflow: "hidden",
-      }}
-    >
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: GRID,
-          gap: 12,
-          padding: "var(--s-3) var(--s-5)",
-          background: "var(--bg-elevated)",
-          borderBottom: "1px solid var(--border)",
-          font: "700 10px/1 var(--f-sans)",
-          letterSpacing: "0.08em",
-          textTransform: "uppercase",
-          color: "var(--ink-soft)",
-        }}
-      >
-        <span>Factura</span>
-        <span>Cliente</span>
-        <span>Embarque</span>
-        <span>Emitida</span>
-        <span>Vence</span>
-        <span style={{ textAlign: "right" }}>Total</span>
-        <span style={{ textAlign: "right" }}>Saldo</span>
-        <span>Estado</span>
-      </div>
+    <>
+      <p id="facturas-desplazamiento">Desplázate horizontalmente para consultar todas las columnas.</p>
+      <TableFrame
+        tabIndex={0} role="region"
 
-      {invoices.map((inv, i) => {
-        const ds = displayStatus(inv);
-        const overdue = isOverdue(inv);
-        const balance = computeBalance(inv);
-        return (
-          <Link
-            key={inv.id}
-            href={`/studio/facturacion/${inv.invoice_code}`}
-            data-row-id={inv.invoice_code}
-            className={`studio-tracking-row ${flashClassFor(inv.invoice_code)}`.trim()}
-            style={{
-              display: "grid",
-              gridTemplateColumns: GRID,
-              gap: 12,
-              padding: "14px 20px",
-              borderTop: i > 0 ? "1px solid var(--border)" : 0,
-              alignItems: "center",
-              textDecoration: "none",
-              color: "inherit",
-            }}
-          >
-            <span
-              style={{
-                font: "700 12px/1 var(--f-mono)",
-                color: "var(--ink)",
-                letterSpacing: "0.02em",
-              }}
-            >
-              {inv.invoice_code}
-            </span>
-            <div style={{ overflow: "hidden" }}>
-              <div
-                style={{
-                  font: "700 12px/1.3 var(--f-sans)",
-                  color: "var(--ink)",
-                  overflow: "hidden",
-                  textOverflow: "ellipsis",
-                  whiteSpace: "nowrap",
-                }}
-              >
-                {inv.client_name}
-              </div>
-              <div
-                style={{
-                  font: "600 11px/1 var(--f-mono)",
-                  color: "var(--ink)",
-                  marginTop: 3,
-                }}
-              >
-                {inv.client_markbox}
-              </div>
-            </div>
-            <span
-              style={{
-                font: "600 11.5px/1 var(--f-mono)",
-                color: inv.shipment_code ? "var(--ink)" : "var(--ink-soft)",
-                overflow: "hidden",
-                textOverflow: "ellipsis",
-                whiteSpace: "nowrap",
-              }}
-            >
-              {inv.shipment_code ?? "—"}
-            </span>
-            <span
-              style={{ font: "500 11px/1 var(--f-mono)", color: "var(--ink-soft)" }}
-            >
-              {inv.issued_at ?? "—"}
-            </span>
-            <span
-              style={{
-                font: "500 11px/1 var(--f-mono)",
-                color: overdue ? "var(--danger)" : "var(--ink-soft)",
-              }}
-            >
-              {inv.due_date ?? "—"}
-            </span>
-            <span
-              style={{
-                font: "800 12.5px/1 var(--f-mono)",
-                color: "var(--ink)",
-                textAlign: "right",
-              }}
-            >
-              ${fmtAmount(inv.total_amount)}
-            </span>
-            <span
-              style={{
-                font: "800 12.5px/1 var(--f-mono)",
-                color: balance > 0 ? "var(--ink)" : "var(--ink-soft)",
-                textAlign: "right",
-              }}
-            >
-              ${fmtAmount(balance)}
-            </span>
-            <span>
-              <Badge tone={statusBadgeTone(ds)} size="sm">
-                {statusLabel(ds)}
-              </Badge>
-            </span>
-          </Link>
-        );
-      })}
-    </div>
+        aria-label="Facturas: tabla con desplazamiento horizontal"
+
+        aria-describedby="facturas-desplazamiento"
+        onKeyDown={(event) => {
+          if (event.target !== event.currentTarget || !["ArrowLeft", "ArrowRight"].includes(event.key)) return;
+          event.preventDefault();
+          const paso = event.currentTarget.clientWidth / 2;
+          event.currentTarget.scrollBy({ left: event.key === "ArrowRight" ? paso : -paso });
+        }}>
+        <table
+          style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}>
+          <caption
+            style={{ padding: "var(--s-3)", textAlign: "left" }}>Facturas</caption>
+          <thead
+            style={{ background: "var(--bg-elevated)" }}>
+            <tr>
+              {["Factura", "Cliente", "Embarque", "Emitida", "Vence", "Total", "Saldo", "Estado"].map((label) => <th
+
+                scope="col"
+
+                key={label}
+                style={{ padding: "var(--s-3) var(--s-4)", whiteSpace: "nowrap" }}>
+                {label}
+              </th>)}
+            </tr>
+          </thead>
+          <tbody>
+            {invoices.map((inv) => {
+              const ds = displayStatus(inv);
+              const balance = saldoDisponiblePantalla(inv) ? computeBalance(inv) : null;
+              const
+                href = `/studio/facturacion/${inv.invoice_code}`;
+              return (
+                <tr
+
+                  key={inv.id}
+                  data-row-id={inv.invoice_code}
+                  className={`studio-actionable-row ${flashClassFor(inv.invoice_code)}`.trim()}
+                  style={{ borderTop: "1px solid var(--border)", cursor: "pointer" }}>
+                  <InvoiceNavigationCell
+                    href={href} primary>
+                    {inv.invoice_code}
+                  </InvoiceNavigationCell>
+                  <InvoiceNavigationCell
+                    href={href}
+                    style={{ minWidth: 180 }}>
+                    <div>
+                      {inv.client_name}
+                    </div>
+                    <div>
+                      {inv.client_markbox}
+                    </div>
+                  </InvoiceNavigationCell>
+                  <InvoiceNavigationCell
+                    href={href}>
+                    {inv.shipment_code ?? "—"}
+                  </InvoiceNavigationCell>
+                  <InvoiceNavigationCell
+                    href={href}
+                    style={{ whiteSpace: "nowrap" }}>
+                    {inv.issued_at ?? "—"}
+                  </InvoiceNavigationCell>
+                  <InvoiceNavigationCell
+                    href={href}
+                    style={{ whiteSpace: "nowrap", color: isOverdue(inv) ? "var(--danger)" : "var(--ink-soft)" }}>
+                    {inv.due_date ?? "—"}
+                  </InvoiceNavigationCell>
+                  <InvoiceNavigationCell
+                    href={href} numeric
+                    style={{ whiteSpace: "nowrap", font: "800 12.5px/1.4 var(--f-mono)" }}>
+                    {formatoImportePantalla(inv.validezImportesPantalla?.total === false ? null : inv.total_amount, inv.currency)}
+                  </InvoiceNavigationCell>
+                  <InvoiceNavigationCell
+                    href={href} numeric
+                    style={{ whiteSpace: "nowrap", font: "800 12.5px/1.4 var(--f-mono)" }}>
+                    {formatoImportePantalla(balance, inv.currency)}
+                  </InvoiceNavigationCell>
+                  <InvoiceNavigationCell
+                    href={href}
+                    style={{ whiteSpace: "nowrap" }}>
+                    <Badge tone={statusBadgeTone(ds)} size="sm">
+                      {statusLabel(ds)}
+                    </Badge>
+                  </InvoiceNavigationCell>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </TableFrame>
+    </>
+  );
+}
+
+/** Un enlace nativo por celda conserva selección de texto y Ctrl/cmd+clic.
+ * Solo el código entra al orden de Tab, como la fila-enlace anterior.
+ */
+function InvoiceNavigationCell({ href, primary = false, children, style, ...props }:
+  ComponentProps<typeof Cell> & { href: string; primary?: boolean; }) {
+  return (
+    <Cell {...props}
+      style={{
+        ...style,
+        padding: 0,
+        ...(primary ? { whiteSpace: "nowrap", font: "700 12px/1.4 var(--f-mono)" } : {}),
+      }}>
+      <Link
+        href={href}
+        tabIndex={primary ? undefined : -1}
+        className="studio-link"
+        style={{ display: "block", padding: "var(--s-3) var(--s-4)", color: "inherit", textDecoration: "none" }}>
+        {children}
+      </Link>
+    </Cell>
   );
 }

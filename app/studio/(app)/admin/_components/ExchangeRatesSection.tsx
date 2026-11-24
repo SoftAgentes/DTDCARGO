@@ -27,6 +27,19 @@ import {
 
 const INITIAL: ExchangeRateActionState = {};
 
+const formatoTasa = new Intl.NumberFormat("es-VE", {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 4,
+});
+
+/** Solo presentación: conserva la precisión del dato y del formulario. */
+function mostrarTasa(rate: number | null): string {
+  if (rate == null || !Number.isFinite(rate) || rate <= 0) return "—";
+  // A cuatro decimales, este intervalo redondearía a cero.
+  if (rate < 0.00005) return "<0,0001";
+  return formatoTasa.format(rate);
+}
+
 /** Liga el mensaje «fuera de rango» con el campo «Tasa». */
 const FUERA_DE_RANGO_ID = "fx-rate-fuera-de-rango";
 const TASA_ILEGIBLE_ID = "fx-rate-ilegible";
@@ -119,7 +132,7 @@ export function ExchangeRatesSection({ data }: { data: ExchangeRatesOverview }) 
                 {fxPairLabel(l.pair)}
               </div>
               <div style={{ font: "800 26px/1 var(--f-display)", color: "var(--ink)" }}>
-                {l.rate != null ? l.rate.toLocaleString("es-VE", { maximumFractionDigits: 4 }) : "—"}
+                {mostrarTasa(l.rate)}
               </div>
               <div style={{ font: "500 11px/1.3 var(--f-sans)", color: "var(--ink-soft)", marginTop: 6 }}>
                 {metadataDeTasa(l) && l.source ? `del ${fechaCorta(l.validOn)} · ${FUENTE[l.source]}` : "tasa no confirmada"}

@@ -21,6 +21,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { saldoDisponiblePantalla } from "@/lib/shared/importe-pantalla";
 import { createClient } from "@/lib/db/server";
 import { createAdminClient } from "@/lib/db/admin";
 import { moduleEditDenial, moduleViewDenial } from "@/lib/studio/rbac-guard";
@@ -277,6 +278,7 @@ export type PreviewRecordatorios = {
     markbox: string;
     clientName: string;
     balance: number;
+    importePantallaValido?: boolean;
     currency: string;
     daysOverdue: number | null;
   }[];
@@ -303,6 +305,7 @@ export async function previewRecordatorios(): Promise<PreviewRecordatorios> {
         markbox: r.invoice.client_markbox,
         clientName: r.invoice.client_name,
         balance: r.balance,
+        importePantallaValido: saldoDisponiblePantalla(r.invoice),
         currency: r.invoice.currency,
         daysOverdue: r.daysOverdue,
       })),

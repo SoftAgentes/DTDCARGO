@@ -11,6 +11,9 @@
  */
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { validezImportesPantalla } from "@/lib/shared/importe-pantalla";
+import { saldoDisponiblePantalla } from "@/lib/shared/importe-pantalla";
+import { resumenMonetarioPantalla, type DocumentoMonetarioPantalla, type ResumenMonetarioPantalla } from "@/lib/shared/resumen-monetario-pantalla";
 import { fetchAllPaged } from "@/lib/db/paginate";
 import {
   computeBalance,
@@ -46,21 +49,22 @@ function coerce(row: Record<string, unknown>): Invoice {
   };
   const lines = Array.isArray(row.lines)
     ? (row.lines as Invoice["lines"]).map((l) => {
-        const line = {
-          desc: String((l as { desc?: unknown }).desc ?? ""),
-          qty: num((l as { qty?: unknown }).qty),
-          unitPrice: num((l as { unitPrice?: unknown }).unitPrice),
-        };
-        // SDD-0555 · sin esto el drawer nunca ve el embarque de la línea.
-        const shipmentCode = lineShipmentCode(
-          (l as { shipmentCode?: unknown }).shipmentCode,
-        );
-        return shipmentCode ? { ...line, shipmentCode } : line;
-      })
+      const line = {
+        desc: String((l as { desc?: unknown }).desc ?? ""),
+        qty: num((l as { qty?: unknown }).qty),
+        unitPrice: num((l as { unitPrice?: unknown }).unitPrice),
+      };
+      // SDD-0555 · sin esto el drawer nunca ve el embarque de la línea.
+      const shipmentCode = lineShipmentCode(
+        (l as { shipmentCode?: unknown }).shipmentCode,
+      );
+      return shipmentCode ? { ...line, shipmentCode } : line;
+    })
     : [];
 
   return {
     ...(row as unknown as Invoice),
+    validezImportesPantalla: validezImportesPantalla(row),
     fx_rate: numOrNull(row.fx_rate),
     iva_rate: num(row.iva_rate),
     iva_mode: isInvoiceIvaMode(row.iva_mode) ? row.iva_mode : null,
@@ -158,6 +162,8 @@ export async function getInvoiceByCode(
 }
 
 export type InvoiceKpis = {
+  presentacionMonetaria?: Record<"billedYtd" | "outstanding" | "overdue", ResumenMonetarioPantalla>;
+  importesPantallaValidos?: { billedYtd: boolean; outstanding: boolean; overdue: boolean };
   billedYtd: number;
   outstanding: number;
   overdue: number;
@@ -174,6 +180,7 @@ export type InvoiceKpis = {
  */
 export async function invoiceKpis(
   supabase: SupabaseClient,
+  incluirPresentacion = false,
 ): Promise<InvoiceKpis> {
   // Paginado: los KPI de facturación (por cobrar, vencido) salen de sumar
   // estas filas. Es la fuente que reusan el tablero y el flujo de caja.
@@ -183,7 +190,7 @@ export async function invoiceKpis(
       supabase
         .from("invoices")
         .select(
-          "status, due_date, issued_at, total_amount, paid_amount, created_at",
+          "status, due_date, issued_at, total_amount, paid_amount, created_at, currency, fx_rate",
         )
         .is("deleted_at", null)
         .order("id", { ascending: true })
@@ -195,6 +202,7 @@ export async function invoiceKpis(
 
 
   const rows = ((data as Record<string, unknown>[] | null) ?? []).map((r) => ({
+    validezImportesPantalla: validezImportesPantalla(r),
     status: r.status as InvoiceStatus,
     due_date: (r.due_date as string | null) ?? null,
     issued_at: (r.issued_at as string | null) ?? null,
@@ -231,12 +239,46 @@ export async function invoiceKpis(
     }
   }
 
+  const invalidas = rows.filter(r => r.status !== "anulada" && r.status !== "borrador" && (!r.validezImportesPantalla.total || !r.validezImportesPantalla.pagado));
+  const validez = {
+    billedYtd: !rows.some(r => r.status !== "anulada" && r.status !== "borrador" && Number((r.issued_at ?? r.created_at)?.slice(0, 4)) === year && !r.validezImportesPantalla.total),
+    outstanding: invalidas.length === 0,
+    overdue: !invalidas.some(r => isOverdue(r)),
+  };
   const round2 = (n: number) =>
     Math.round((n + Number.EPSILON) * 100) / 100;
   return {
     billedYtd: round2(billedYtd),
+    ...(incluirPresentacion ? { presentacionMonetaria: resumenesFacturacion(data, year) } : {}),
+    ...(!validez.billedYtd || !validez.outstanding || !validez.overdue ? { importesPantallaValidos: validez } : {}),
     outstanding: round2(outstanding),
     overdue: round2(overdue),
+  };
+}
+
+/** Misma población del KPI; DTO separado de los importes canónicos de caja. */
+function resumenesFacturacion(rows: Record<string, unknown>[], year: number) {
+  const grupos: Record<"billedYtd" | "outstanding" | "overdue", DocumentoMonetarioPantalla[]> = {
+    billedYtd: [], outstanding: [], overdue: [],
+  };
+  for (const row of rows) {
+    const invoice = coerce(row);
+    if (invoice.status === "anulada") continue;
+    const documento = { currency: invoice.currency, rate: row.fx_rate as number | string | null };
+    const fecha = invoice.issued_at ?? invoice.created_at;
+    if (invoice.status !== "borrador" && fecha && Number(fecha.slice(0, 4)) === year) {
+      grupos.billedYtd.push({ ...documento, amount: row.total_amount });
+    }
+    if (invoice.status === "borrador") continue;
+    const balance = saldoDisponiblePantalla(invoice) ? computeBalance(invoice) : null;
+    if (balance !== null && balance <= 0) continue;
+    grupos.outstanding.push({ ...documento, amount: balance });
+    if (isOverdue(invoice)) grupos.overdue.push({ ...documento, amount: balance });
+  }
+  return {
+    billedYtd: resumenMonetarioPantalla(grupos.billedYtd),
+    outstanding: resumenMonetarioPantalla(grupos.outstanding),
+    overdue: resumenMonetarioPantalla(grupos.overdue),
   };
 }
 
@@ -252,8 +294,8 @@ export function parseInvoiceFiltersFromSearchParams(
   const tabRaw = single("tab");
   const tab: InvoiceTab =
     tabRaw === "pending" ||
-    tabRaw === "overdue" ||
-    tabRaw === "paid"
+      tabRaw === "overdue" ||
+      tabRaw === "paid"
       ? tabRaw
       : "all";
 

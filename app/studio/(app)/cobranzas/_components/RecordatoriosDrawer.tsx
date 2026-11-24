@@ -22,7 +22,7 @@ import { ActionButton } from "@/app/studio/_components/ui/ActionButton";
 import { Aviso } from "@/app/studio/_components/ui/Aviso";
 import { DrawerShell } from "@/app/studio/_components/ui/drawer/DrawerShell";
 import { Badge } from "@/app/studio/_components/ui/Badge";
-import { fmtAmount } from "@/lib/money";
+import { formatoImportePantalla, leerImportePantalla } from "@/lib/shared/importe-pantalla";
 import {
   enviarRecordatorios,
   previewRecordatorios,
@@ -104,7 +104,7 @@ export function RecordatoriosDrawer({
                     key={r.code}
                     style={{
                       display: "grid",
-                      gridTemplateColumns: "1fr auto auto",
+                      gridTemplateColumns: "minmax(0, 1fr) auto auto",
                       gap: 12,
                       alignItems: "center",
                       padding: "10px 12px",
@@ -116,15 +116,19 @@ export function RecordatoriosDrawer({
                       <div style={{ font: "700 13px/1.3 var(--f-sans)", color: "var(--ink)" }}>
                         {r.clientName}
                       </div>
-                      <code style={{ font: "600 11.5px/1 var(--f-mono)", color: "var(--ink-soft)" }}>
+                      <code style={{ font: "600 11.5px/1 var(--f-mono)", color: "var(--ink-soft)", overflowWrap: "anywhere" }}>
                         {r.code} · {r.markbox}
                       </code>
                     </div>
                     <Badge tone="danger" size="sm">
                       {r.daysOverdue} d
                     </Badge>
-                    <span style={{ font: "700 13px/1 var(--f-mono)", color: "var(--ink)" }}>
-                      {fmtAmount(r.balance)} {r.currency}
+                    <span style={{
+                      font: "700 13px/1.4 var(--f-mono)",
+                      color: "var(--ink)",
+                      gridColumn: r.importePantallaValido === false || leerImportePantalla(r.balance) === null ? "1 / -1" : undefined,
+                    }}>
+                      {formatoImportePantalla(r.importePantallaValido === false ? null : r.balance, r.currency)}
                     </span>
                   </div>
                 ))}

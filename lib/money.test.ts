@@ -1,6 +1,23 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
-import { fmtAmount, fmtUsd, fmtUsdCompact } from "./money";
+import { fmtAmount, fmtUsd, fmtUsdCompact, fmtUsdPantalla } from "./money";
+
+describe("USD de pantalla optativo · SDD-0687", () => {
+  it.each([
+    [1234.5, "$1.234,50"], [1000, "$1.000,00"], [-1234.5, "-$1.234,50"],
+    [0, "$0,00"], [-0, "-$0,00"], [0.01, "$0,01"], [-0.01, "-$0,01"],
+    [1234567890.12, "$1.234.567.890,12"], [NaN, "$0,00"], [Infinity, "$0,00"],
+  ])("%s → %s", (input, expected) => {
+    expect(fmtUsdPantalla(input)).toBe(expected);
+    expect(fmtUsdPantalla(input).match(/\$/g)).toHaveLength(1);
+  });
+
+  it("conserva las salidas históricas y los KPI pendientes", () => {
+    expect(fmtUsd(1234.5)).toBe("$1,234.50");
+    expect(fmtAmount(1234.5)).toBe("1,234.50");
+    expect(fmtUsdCompact(1250000)).toBe("$1.25M");
+  });
+});
 
 /**
  * Estos tests fijan el formato de plata del ERP. Antes de `lib/money.ts` había
