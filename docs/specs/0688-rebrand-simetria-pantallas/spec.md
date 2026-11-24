@@ -298,3 +298,21 @@ Allowlist exacta del encargo y ampliación del coordinador para compartir el per
 Aceptación: en contenedor, `dl/dt/dd` con Peso y Volumen; peso es-VE mínimo 2 y máximo 4 decimales como la vista previa vigente, CBM con `formatCbm` y unidad m³; cero no es ausencia y null indica «Sin dato» sin unidad inventada. Sin inputs visibles ni ocultos de medidas, sin sus nombres en FormData, manteniendo el guard de dirty que excluye medidas en contenedor. Fuera se conserva NumericInput, parser, nombres, validación, edición y payload. La lectura deriva de props actuales al cambiar embarque/estado, sin estado duplicado. La indicación existente aparece solo con enContenedor y el mismo puedeCorregir usado por CargaDelEmbarque. Privacidad y campos de cliente intactos.
 
 CMP-01: no existe Ficha en el catálogo de esta base; se usa construcción HTML semántica local, sin crear/promover una primitiva compartida ni alterar catálogo. Cumplimiento de BD-037/SDD-0603 y formato vigente; nuevas acciones, capacidades, dominio, migraciones y marca no aplican. Verificación runtime y visual pendiente: no hay node_modules y el encargo prohíbe instalar y correr verificaciones pesadas durante el turno de Tracking/menú. El estado global de la spec no cambia.
+
+### Fase 8 · corte local Tracking: Cliente y Shipping Mark (2026-11-24)
+
+Base hija 29b7bdc41. Pares etiqueta/valor seleccionables, sin campos visibles ni ocultos ni nombres en FormData. Conserva valores y comparte el criterio esSinCliente de la cabecera (null, vacío/espacios, DTD-0000): «Sin cliente asignado»; marca válida sin nombre: «Nombre no registrado». Sin marca: «Sin Shipping Mark». Con nombres ocultos el nombre nunca participa del render ni se agrega a atributos o contenido accesible. Sin nuevos datos desde servidor, consultas, acciones, permisos o asignación duplicada.
+
+Allowlist exacta:
+- `app/studio/(app)/tracking/[id]/_components/ShipmentDataPanel.tsx`
+- `app/studio/(app)/tracking/[id]/_components/ShipmentExamples.module.css`
+- `app/studio/(app)/tracking/[id]/_components/ClienteDelEmbarque.tsx`
+- `app/studio/(app)/tracking/[id]/_components/cliente-identidad.ts`
+- `app/studio/(app)/tracking/[id]/__tests__/shipment-data-panel-cifras.test.tsx`
+- `app/studio/(app)/tracking/[id]/__tests__/shipment-form-states.test.tsx`
+- `docs/specs/0688-rebrand-simetria-pantallas/spec.md`
+- `.agents/handoffs/task_05b583be52c5.md`
+
+Ficha evaluada bajo CMP-01: dos grupos justifican reutilización local del estilo semántico, pero no acreditan promoción compartida. No existe Ficha registrada en esta base; se conserva HTML local. Extracción futura como proposed requerirá ficha y evidencia de consumidores; canonical requiere revisión de diseño, teclado/lector, mobile/dark y tests. No se altera el catálogo ni el estado global de la spec.
+
+Aceptación pendiente de runtime: nombre/privacidad en HTML completo, marcas presentes/ausentes/largas, FormData sin identidad, navegación entre filas y copiar mediante selección nativa del navegador. El CSS permite reflujo sin truncar ni poner nombres en title. Suites focales preparadas, con listas de medidas e identidad identificadas por separado. Este turno solo admite verificaciones livianas; verify/build y ui-check esperan turno del coordinador.

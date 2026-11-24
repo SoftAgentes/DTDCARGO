@@ -27,7 +27,8 @@ describe("Ejemplos de Tracking", () => {
     fireEvent.change(model, { target: { value: "" } });
     expect(save).toBeDisabled();
     expect(model).toHaveAttribute("placeholder", "Ej. Ford 350");
-    expect(container.querySelector("#client_markbox")).toBeDisabled();
+    expect(container.querySelector("#client_markbox")).toBeNull();
+    expect(container.querySelector('dl[aria-label="Identidad del cliente"]')).toHaveTextContent("Shipping MarkDTD-0000");
   });
   it.each(["", "Modelo guardado"])("guarda solo el dato escrito y reabre el valor inicial: %s", async (value) => {
     const shipment = { ...fixture, vehicle_model: value };
@@ -44,7 +45,7 @@ describe("Ejemplos de Tracking", () => {
   });
   it("conserva peso bloqueado en contenedor y editable fuera", () => {
     const { rerender, container } = render(<ShipmentDataPanel shipment={fixture} enContenedor puedeCorregir />);
-    expect(container.querySelector("dl")).toHaveTextContent("PesoSin datoVolumenSin dato");
+    expect(container.querySelector('dl[aria-label="Medidas del embarque"]')).toHaveTextContent("PesoSin datoVolumenSin dato");
     expect(container.querySelector("#weight_kg")).toBeNull();
     expect(container.querySelector("#volume_m3")).toBeNull();
     expect(new FormData(container.querySelector("form")!).has("volume_m3")).toBe(false);

@@ -11,9 +11,7 @@
  *  - shipment_service: cambia la matriz de estados aplicables.
  *  - status: se modifica via StateActionsPanel.
  *  - client_name + client_markbox: vienen de la base de clientes externa
- *    (Excel/sistema CRM futuro). Bloqueados en edicion. Solo se setean al
- *    momento de crear el envio (form /nuevo). Cuando llegue el modulo de
- *    Clientes, estos se sincronizan, no se editan aca.
+ *    y se leen como texto. La asignación se gestiona en la cabecera canónica.
  *  - deleted_at: solo via boton "Eliminar envio".
  *
  * SDD-0531 · con `nombresOcultos` (región China, no admin) el envío llega sin
@@ -34,6 +32,7 @@ import {
   type Shipment,
   type ShipmentStatus,
 } from "@/lib/studio/shipment-types";
+import { esSinCliente } from "./cliente-identidad";
 import { ChangeDestinationModal } from "./ChangeDestinationModal";
 
 const initialState: ActionState = {};
@@ -108,59 +107,29 @@ export function ShipmentDataPanel({
         Datos del envío
       </div>
 
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "1fr 1fr",
-          gap: 14,
-          marginBottom: 6,
-        }}
-      >
+      <dl aria-label="Identidad del cliente" className={styles.lecturas}>
         {!nombresOcultos && (
           <div>
-            <label className="studio-label" htmlFor="client_name">
-              <span style={{ marginRight: 6 }}>🔒</span> Cliente
-            </label>
-            <input
-              id="client_name"
-              name="client_name"
-              className="studio-input"
-              defaultValue={shipment.client_name ?? ""}
-              placeholder="—"
-              readOnly
-              disabled
-              title="El cliente se gestiona desde la base de clientes (futuro: sync con Excel)"
-            />
+            <dt className="studio-label">Cliente</dt>
+            <dd className="t-dato" style={{ margin: 0 }}>
+              {esSinCliente(shipment.client_markbox)
+                ? "Sin cliente asignado"
+                : shipment.client_name?.trim() ? shipment.client_name : "Nombre no registrado"}
+            </dd>
           </div>
         )}
         <div>
-          <label className="studio-label" htmlFor="client_markbox">
-            <span style={{ marginRight: 6 }}>🔒</span> Shipping Mark
-          </label>
-          <input
-            id="client_markbox"
-            name="client_markbox"
-            className="studio-input studio-input-mono"
-            defaultValue={shipment.client_markbox ?? ""}
-            placeholder="—"
-            readOnly
-            disabled
-            title="El Shipping Mark viene de la base de clientes (futuro: sync con Excel)"
-          />
+          <dt className="studio-label">Shipping Mark</dt>
+          <dd className="t-dato" style={{ margin: 0, fontFamily: "var(--f-mono)" }}>
+            {shipment.client_markbox?.trim() ? shipment.client_markbox : "Sin Shipping Mark"}
+          </dd>
         </div>
-      </div>
-      <p
-        style={{
-          font: "500 11px/1.4 var(--f-sans)",
-          color: "var(--ink-soft)",
-          margin: "0 0 14px",
-          letterSpacing: "0.02em",
-        }}
-      >
-        {nombresOcultos
-          ? "El Shipping Mark viene de la base de clientes — no se edita acá. Por privacidad, el nombre del cliente no se muestra en tu región."
-          : "Cliente y Shipping Mark vienen de la base de clientes — no se editan acá."}
-      </p>
+      </dl>
+      {nombresOcultos && (
+        <p className="studio-label">
+          Por privacidad, el nombre del cliente no se muestra en tu región.
+        </p>
+      )}
 
       <div
         style={{
@@ -289,7 +258,7 @@ export function ShipmentDataPanel({
       )}
 
       {enContenedor ? (
-        <dl aria-label="Medidas del embarque" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "var(--s-4)", margin: "0 0 var(--s-4)" }}>
+        <dl aria-label="Medidas del embarque" className={styles.lecturas}>
           <div>
             <dt className="studio-label">Peso</dt>
             <dd className="t-dato" style={{ margin: 0 }}>
