@@ -45,6 +45,7 @@ import {
 } from "@/lib/studio/comments/comments-queries";
 import { CommentsThread } from "@/app/studio/(app)/_components/comments/CommentsThread";
 import type { CommentTenantUser } from "@/lib/studio/comments/types";
+import { moduleEditGate } from "@/lib/studio/rbac-guard";
 import { canEditModule, canSpecial } from "@/lib/studio/rbac";
 import type { StudioUserRole } from "@/lib/studio/user-types";
 import {
@@ -124,7 +125,8 @@ export default async function ShipmentDetailPage({
     .maybeSingle<{ role: StudioUserRole }>();
   const isAdmin = roleRow?.role === "admin";
   const puedeCorregir = canSpecial(roleRow?.role, "correct_shipment_measures");
-  const canEditTracking = canEditModule(roleRow?.role, "tracking");
+  // Mismo predicado que las acciones; incluye acceso efectivo y tenant activo.
+  const canEditTracking = (await moduleEditGate(supabase, "tracking")).ok;
   const comments = authUser
     ? await listComments(supabase, "shipment", id, tenantUsers, authUser.id)
     : [];
@@ -275,6 +277,7 @@ export default async function ShipmentDetailPage({
             }}
           >
             <ShipmentDataPanel
+              canEdit={canEditTracking}
               shipment={shipment}
               nombresOcultos={!puedeVerNombres}
               enContenedor={carga.enContenedor}

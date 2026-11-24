@@ -12,7 +12,7 @@ const fixture = { id: "demo", status: "in_transit", shipment_service: "transport
 afterEach(() => { cleanup(); vi.clearAllMocks(); });
 describe("Ejemplos de Tracking", () => {
   it("vacío no envía el ejemplo y volver a vaciar restaura dirty sin tocar permisos", () => {
-    const { container } = render(<ShipmentDataPanel shipment={fixture} />);
+    const { container } = render(<ShipmentDataPanel canEdit shipment={fixture} />);
     const model = screen.getByLabelText("Modelo vehículo (opcional)") as HTMLInputElement;
     const form = container.querySelector("form")!;
     const save = screen.getByRole("button", { name: "Guardar cambios" });
@@ -32,7 +32,7 @@ describe("Ejemplos de Tracking", () => {
   });
   it.each(["", "Modelo guardado"])("guarda solo el dato escrito y reabre el valor inicial: %s", async (value) => {
     const shipment = { ...fixture, vehicle_model: value };
-    render(<ShipmentDataPanel shipment={shipment} />);
+    render(<ShipmentDataPanel canEdit shipment={shipment} />);
     expect(screen.getByLabelText("Modelo vehículo (opcional)")).toHaveValue(value);
     fireEvent.change(screen.getByLabelText("Origen"), { target: { value: "Origen de prueba" } });
     fireEvent.click(screen.getByRole("button", { name: "Guardar cambios" }));
@@ -40,18 +40,18 @@ describe("Ejemplos de Tracking", () => {
     const data = h.save.mock.calls[0] as unknown as [string, unknown, FormData];
     expect(data[2].get("vehicle_model")).toBe(value);
     cleanup();
-    render(<ShipmentDataPanel shipment={shipment} />);
+    render(<ShipmentDataPanel canEdit shipment={shipment} />);
     expect(screen.getByLabelText("Modelo vehículo (opcional)")).toHaveValue(value);
   });
   it("conserva peso bloqueado en contenedor y editable fuera", () => {
-    const { rerender, container } = render(<ShipmentDataPanel shipment={fixture} enContenedor puedeCorregir />);
+    const { rerender, container } = render(<ShipmentDataPanel canEdit shipment={fixture} enContenedor puedeCorregir />);
     expect(container.querySelector('dl[aria-label="Medidas del embarque"]')).toHaveTextContent("PesoSin datoVolumenSin dato");
     expect(container.querySelector("#weight_kg")).toBeNull();
     expect(container.querySelector("#volume_m3")).toBeNull();
     expect(new FormData(container.querySelector("form")!).has("volume_m3")).toBe(false);
     expect(new FormData(container.querySelector("form")!).has("weight_kg")).toBe(false);
     expect(screen.getByText(/se cambian con «Corregir medidas»/)).toBeInTheDocument();
-    rerender(<ShipmentDataPanel shipment={fixture} />);
+    rerender(<ShipmentDataPanel canEdit shipment={fixture} />);
     expect(screen.getByLabelText("Peso")).toBeEnabled();
     expect(new FormData(container.querySelector("form")!).has("weight_kg")).toBe(true);
   });
@@ -62,6 +62,8 @@ describe("Ejemplos de Tracking", () => {
     expect(new FormData(container.querySelector("form")!).get("planning_reason")).toBe("");
     rerender(<ShipmentPlanPanel shipment={fixture} canEdit={false} />);
     expect(screen.queryByLabelText("Motivo de planificación o cambio")).not.toBeInTheDocument();
-    expect(screen.getByLabelText("Salida planificada")).toBeDisabled();
+    expect(screen.queryByLabelText("Salida planificada")).not.toBeInTheDocument();
+    expect(container.querySelector("form, input, select, textarea, button")).toBeNull();
+    expect(container.querySelector('dl[aria-label="Plan operativo"]')).toBeInTheDocument();
   });
 });

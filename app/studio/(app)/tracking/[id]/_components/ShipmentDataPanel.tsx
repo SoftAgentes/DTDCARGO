@@ -47,11 +47,13 @@ const TERMINAL_STATUSES: ShipmentStatus[] = ["delivered", "cancelled"];
 
 export function ShipmentDataPanel({
   shipment,
+  canEdit = false,
   nombresOcultos = false,
   enContenedor = false,
   puedeCorregir = false,
 }: {
   shipment: Shipment;
+  canEdit?: boolean;
   nombresOcultos?: boolean;
   /** SDD-0673: en un contenedor, peso y CBM se cambian con «Corregir medidas». */
   enContenedor?: boolean;
@@ -97,16 +99,7 @@ export function ShipmentDataPanel({
       ? `https://maps.google.com/?q=${encodeURIComponent(gpsValue.trim())}`
       : null;
 
-  return (
-    <>
-    {/* Sin `noValidate` (SDD-0687): un peso o CBM rechazado por NumericInput (por
-        ejemplo «1,234.5») marca el campo inválido y el navegador bloquea el
-        envío; con `noValidate` el oculto viajaba vacío y la acción guardaba null. */}
-    <form action={formAction} onChange={checkDirty}>
-      <div className="studio-eyebrow" style={{ marginBottom: 14 }}>
-        Datos del envío
-      </div>
-
+  const identidad = (<>
       <dl aria-label="Identidad del cliente" className={styles.lecturas}>
         {!nombresOcultos && (
           <div>
@@ -130,6 +123,66 @@ export function ShipmentDataPanel({
           Por privacidad, el nombre del cliente no se muestra en tu región.
         </p>
       )}
+
+  </>);
+
+  const medidas = (
+        <dl aria-label="Medidas del embarque" className={styles.lecturas}>
+          <div>
+            <dt className="studio-label">Peso</dt>
+            <dd className="t-dato" style={{ margin: 0 }}>
+              {shipment.weight_kg == null ? "Sin dato" : `${formatoPeso.format(shipment.weight_kg === 0 ? 0 : shipment.weight_kg)} kg`}
+            </dd>
+          </div>
+          <div>
+            <dt className="studio-label">Volumen</dt>
+            <dd className="t-dato" style={{ margin: 0 }}>
+              {shipment.volume_m3 == null ? "Sin dato" : formatCbm(shipment.volume_m3, { unit: true })}
+            </dd>
+          </div>
+        </dl>
+  );
+
+  if (!canEdit) {
+    const datos = [
+      ["Origen", shipment.origin],
+      ["Destino", shipment.destination],
+      ...(showGps ? [["GPS destino", shipment.destination_gps]] : []),
+      ...(showVehicle ? [
+        ["Categoría vehículo", VEHICLE_CATEGORY_OPTIONS.find((o) => o.value === shipment.vehicle_category)?.label ?? shipment.vehicle_category],
+        ["Modelo vehículo", shipment.vehicle_model],
+      ] : []),
+      ["Notas", shipment.notes],
+    ];
+    return (
+      <section aria-label="Datos del envío">
+        <div className="studio-eyebrow">Datos del envío</div>
+        {identidad}
+        <dl aria-label="Datos del embarque" className={styles.lecturas}>
+          {datos.map(([etiqueta, valor]) => (
+            <div key={etiqueta}>
+              <dt className="studio-label">{etiqueta}</dt>
+              <dd className="t-dato" style={{ margin: 0, whiteSpace: "pre-wrap" }}>{valor?.trim() ? valor : "Sin dato"}</dd>
+            </div>
+          ))}
+        </dl>
+        {medidas}
+        {showGpsReservado && <p className="studio-label">La ubicación de entrega no se muestra en tu región.</p>}
+      </section>
+    );
+  }
+
+  return (
+    <>
+    {/* Sin `noValidate` (SDD-0687): un peso o CBM rechazado por NumericInput (por
+        ejemplo «1,234.5») marca el campo inválido y el navegador bloquea el
+        envío; con `noValidate` el oculto viajaba vacío y la acción guardaba null. */}
+    <form action={formAction} onChange={checkDirty}>
+      <div className="studio-eyebrow" style={{ marginBottom: 14 }}>
+        Datos del envío
+      </div>
+
+      {identidad}
 
       <div
         style={{
@@ -258,20 +311,7 @@ export function ShipmentDataPanel({
       )}
 
       {enContenedor ? (
-        <dl aria-label="Medidas del embarque" className={styles.lecturas}>
-          <div>
-            <dt className="studio-label">Peso</dt>
-            <dd className="t-dato" style={{ margin: 0 }}>
-              {shipment.weight_kg == null ? "Sin dato" : `${formatoPeso.format(shipment.weight_kg === 0 ? 0 : shipment.weight_kg)} kg`}
-            </dd>
-          </div>
-          <div>
-            <dt className="studio-label">Volumen</dt>
-            <dd className="t-dato" style={{ margin: 0 }}>
-              {shipment.volume_m3 == null ? "Sin dato" : formatCbm(shipment.volume_m3, { unit: true })}
-            </dd>
-          </div>
-        </dl>
+        medidas
       ) : (
         <div
           style={{
