@@ -49,3 +49,17 @@ Evidencia: `%LOCALAPPDATA%/DTD-rebrand-evidencia/0686-noticias/correccion-gates/
 No se ejecutan cargas generales, instalaciones, push ni publicación. Los pendientes y límites SSR de la entrega anterior se conservan.
 
 Validación de esta corrección: PASÓ el control de los 28 escenarios con contraste mínimo de 4,68:1; PASÓ la presencia de exactamente un Publicar deshabilitado en los 16 escenarios bloqueados y su ausencia en los cuatro publicados. El mutante FALLÓ como se esperaba, con exit 1 y `gate bloqueado corto`, por cero botones presentes. PASARON la decodificación UTF-8 estricta, los bytes de Artículo y ≥, la preservación del prefijo canónico de la SDD, `node --check` y `git diff --check`; el resumen verificable está en `correccion-gates/resumen.json`.
+
+## Revisión independiente: hover de Publicado y marcador compartido
+
+Task `task_3fc9e3cdbfe5`, dispatch `ctx_53f2377b40ff`, mismo owner y worktree. Base exacta revisada: `68e7ae4120d6ec46338e130a485c87deb79467b5`.
+
+Se retiró únicamente el fondo inline de Publicado: el CSS existente define ahora tanto reposo como hover. El arnés compara el fondo computado contra el token real de hover, exige que cambie respecto al reposo y mide AA en ambos estados. El enlace recibe foco mediante Tab desde Copiar artículo y se comprueban elemento activo y `:focus-visible`, sin activarlo.
+
+La evidencia de regresión antes/después está en `%LOCALAPPDATA%/DTD-rebrand-evidencia/0686-noticias/revision-hover/`. `antes/resultados.json` corresponde al componente de la base exacta: los cuatro escenarios de Publicado mantienen el mismo fondo en reposo y hover; la nueva aserción falla con `Publicado hover distinto de reposo`. `despues/resultados.json` registra Publicado y preview, ambos temas y anchos 390/1200.
+
+Alcance de la vista previa: el fixture utiliza MarkdownLite real, el estilo del artículo extraído directamente de EditarNoticiaForm y el CSS real compilado. No recibe los alias claros propios de Step3Article; así verifica el efecto compartido de la tinta neutra del marcador sobre la vista previa blanca, incluido Studio oscuro. No monta hooks ni controles del formulario completo y no ejecuta guardar ni servicios. No se cambia MarkdownLite adicionalmente ni lógica editorial.
+
+Se conservan las restricciones de serie y comprobaciones focales, sin instalación, carga general, push, envío ni publicación. La entrega queda en un nuevo commit local para revisión sobre su SHA exacto.
+
+Validación de esta revisión: antes FALLÓ como se esperaba en `68e7ae4120d6ec46338e130a485c87deb79467b5`; después PASARON los ocho escenarios focales. Publicado cambia de `rgb(31,79,168)` a `rgb(24,62,134)` (token hover), con texto blanco a 7,66:1 en reposo y 10,13:1 en hover en ambos temas. Tab alcanza el enlace con `:focus-visible` en los cuatro escenarios. El marcador compartido mide 14,65:1 en claro y 15,01:1 en oscuro, en ambos anchos; no apareció regresión que requiera modificar MarkdownLite o EditarNoticiaForm. `revision-hover/resumen.json` registra la comparación y se comprobó que el hash del componente antes corresponde a la base exacta y el de después a la fuente corregida. PASARON `node --check`, `git diff --check` e inspección de la captura móvil de preview oscuro. El SHA exacto de la entrega se comunica al Director tras el commit selectivo.

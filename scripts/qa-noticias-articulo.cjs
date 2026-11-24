@@ -11,8 +11,18 @@ const css = file => fs.readFileSync(path.join(root, file), "utf8");
 function L(rgb) { const nums = rgb.match(/[0-9.]+/g).slice(0, 3).map(Number).map(n => n / 255).map(n => n <= .04045 ? n / 12.92 : ((n + .055) / 1.055) ** 2.4); return nums[0] * .2126 + nums[1] * .7152 + nums[2] * .0722; }
 (async () => {
     const results = [];
-    for (const fixture of ["corto", "listo", "verificar", "cargando", "vacio", "publicado", "error"]) {
-        const body = renderToStaticMarkup(React.createElement(Step3Article, { selectedHeadline: "Una guía de ejemplo", markdown: fixture === "vacio" ? "" : fixture === "corto" ? "## Seccion\n\nEjemplo ficticio." : "## Seccion\n\n" + "Ejemplo ficticio para revisar. Otra frase editorial suficientemente larga. ".repeat(65) + (fixture === "verificar" ? " [VERIFICAR: fuente pendiente]" : ""), focusKeyword: "ejemplo", painPoints: ["ejemplo ficticio", "aduanas pendientes"], publishedSlug: fixture === "publicado" ? "ejemplo-ficticio" : null, onRegenerate() { }, onPublish() { }, loading: fixture === "cargando", error: fixture === "error" ? "Error ficticio al preparar el art?culo" : null }));
+    for (const fixture of (process.env.QA_FIXTURES ? process.env.QA_FIXTURES.split(",") : ["corto", "listo", "verificar", "cargando", "vacio", "publicado", "error"])) {
+        let body = renderToStaticMarkup(React.createElement(Step3Article, { selectedHeadline: "Una guía de ejemplo", markdown: fixture === "vacio" ? "" : fixture === "corto" ? "## Seccion\n\nEjemplo ficticio." : "## Seccion\n\n" + "Ejemplo ficticio para revisar. Otra frase editorial suficientemente larga. ".repeat(65) + (fixture === "verificar" ? " [VERIFICAR: fuente pendiente]" : ""), focusKeyword: "ejemplo", painPoints: ["ejemplo ficticio", "aduanas pendientes"], publishedSlug: fixture === "publicado" ? "ejemplo-ficticio" : null, onRegenerate() { }, onPublish() { }, loading: fixture === "cargando", error: fixture === "error" ? "Error ficticio al preparar el art?culo" : null }));
+        if (fixture === "preview") {
+            const editorPath = load("node:fs").globSync("app/studio/(app)/marketing/noticias-web/**/EditarNoticiaForm.tsx")[0];
+            assert.ok(editorPath, "fuente EditarNoticiaForm");
+            const editorSource = css(editorPath);
+            const styleMatch = editorSource.match(/<article\s+aria-label="Vista previa"\s+style=\{\{([\s\S]*?)\}\}/);
+            assert.ok(styleMatch, "wrapper real de Vista previa");
+            const previewStyle = Function("return ({" + styleMatch[1] + "})")();
+            const { MarkdownLite } = load("./app/studio/(app)/marketing/noticias-web/_components/MarkdownLite.tsx");
+            body = renderToStaticMarkup(React.createElement("article", { "aria-label": "Vista previa", style: previewStyle }, React.createElement(MarkdownLite, { source: "## Ejemplo\n\n[VERIFICAR: fuente pendiente]" })));
+        }
         const dom = new JSDOM(body);
         const classes = [...new Set([...dom.window.document.querySelectorAll("[class]")].flatMap(e => [...e.classList]))];
         const style = (await compile(css("app/globals.css"), { base: root, onDependency() { } })).build([...classes, ...[...css("app/globals.css").matchAll(/--color-([a-z0-9-]+):/g)].map(m => "text-" + m[1])]) + css("app/studio/studio.css").replace('@import "./tokens.css";', css("app/studio/tokens.css")) + css("app/studio/(app)/marketing/noticias-web/_components/Step3Article.css");
@@ -46,11 +56,21 @@ function L(rgb) { const nums = rgb.match(/[0-9.]+/g).slice(0, 3).map(Number).map
                     }
                     const controls = [];
                     for (const control of await page.locator("button:not(:disabled),a").all()) {
+                        await page.mouse.move(0, 0);
+                        await page.waitForTimeout(200);
+                        const rest = await control.evaluate(e => ({ color: getComputedStyle(e).color, bg: getComputedStyle(e).backgroundColor }));
                         await control.hover();
                         await page.waitForTimeout(200);
                         const hover = await control.evaluate(e => ({ color: getComputedStyle(e).color, bg: getComputedStyle(e).backgroundColor }));
                         await control.focus();
-                        controls.push(await control.evaluate((e, hover) => ({ label: e.textContent.trim(), hover, outline: getComputedStyle(e).outlineColor, width: getComputedStyle(e).outlineWidth }), hover));
+                        let tabFocus = null;
+                        if (await control.evaluate(e => e.tagName === "A")) {
+                            await page.locator("button:not(:disabled)").first().focus();
+                            await page.keyboard.press("Tab");
+                            tabFocus = await control.evaluate(e => document.activeElement === e && e.matches(":focus-visible"));
+                        }
+                        const expectedHover = await control.evaluate(e => { const probe = document.createElement("span"); probe.style.background = "var(--color-accion-hover)"; e.append(probe); const bg = getComputedStyle(probe).backgroundColor; probe.remove(); return bg; });
+                        controls.push({rest, expectedHover, tabFocus, ...await control.evaluate((e, hover) => ({ label: e.textContent.trim(), hover, outline: getComputedStyle(e).outlineColor, width: getComputedStyle(e).outlineWidth }), hover)});
                     }
                     results.push({ fixture, theme, ...metrics, controls });
                     await page.screenshot({ path: path.join(out, fixture + "-" + theme + "-" + width + ".png"), fullPage: true });
@@ -69,6 +89,12 @@ function L(rgb) { const nums = rgb.match(/[0-9.]+/g).slice(0, 3).map(Number).map
         for (const r of results) {
             const ratio = (a, b) => (Math.max(L(a), L(b)) + .05) / (Math.min(L(a), L(b)) + .05);
             for (const control of r.controls) {
+                if (control.label.startsWith("Publicado")) {
+                    assert.ok(ratio(control.rest.color, control.rest.bg) >= 4.5, "Publicado contraste en reposo");
+                    assert.notEqual(control.hover.bg, control.rest.bg, "Publicado hover distinto de reposo");
+                    assert.equal(control.hover.bg, control.expectedHover, "Publicado usa token hover");
+                    assert.ok(control.tabFocus, "Publicado enfocado por Tab");
+                }
                 assert.ok(ratio(control.hover.color, control.hover.bg) >= 4.5, "hover " + control.label);
                 assert.ok(ratio(control.outline, "rgb(251,250,247)") >= 3, "contraste foco " + control.label);
             }
@@ -81,6 +107,8 @@ function L(rgb) { const nums = rgb.match(/[0-9.]+/g).slice(0, 3).map(Number).map
                 assert.ok(r.publish.length === 1 && !r.publish[0].disabled, "gate listo");
             if (r.fixture === "publicado")
                 assert.equal(r.publish.length, 0, "publicado sin botón Publicar");
+            if (r.fixture === "preview")
+                assert.equal(r.labels.filter(l => l.label.includes("[VERIFICAR:")).length, 1, "marcador presente en vista previa");
         }
     }
 })().catch(e => { console.error(e.stack); process.exitCode = 1; });
