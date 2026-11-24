@@ -31,6 +31,7 @@
 
 import { formatCbm } from "@/lib/shared/cbm";
 import Link from "next/link";
+import { EncabezadoPagina } from "@/app/studio/_components/ui/EncabezadoPagina";
 import { useEffect, useMemo, useState, useTransition, type ReactNode } from "react";
 import {
   contarPorPestana,
@@ -418,27 +419,13 @@ export function EmbarquesClient({
   return (
     <div style={{ maxWidth: 1280 }}>
       {/* Header */}
-      <div style={{ marginBottom: "var(--s-6)" }}>
-        <span className="studio-eyebrow">Operación comercial</span>
-        <h1
-          className="studio-display"
-          style={{ fontSize: 30, margin: "var(--s-2) 0 var(--s-2)", color: "var(--ink)" }}
-        >
-          Embarques.
-        </h1>
-        <p
-          style={{
-            font: "400 13px/1.4 var(--f-sans)",
-            color: "var(--ink-soft)",
-            margin: 0,
-            maxWidth: "62ch",
-          }}
-        >
-          Primero el contenedor, después el cliente y después sus embarques.
+      <EncabezadoPagina
+        eyebrow="Operación comercial"
+        titulo="Embarques."
+        subtitulo={<>Primero el contenedor, después el cliente y después sus embarques.
           Para cambiar estado, editar campos o cancelar, abre el detalle e
-          ingresa al Tracking.
-        </p>
-      </div>
+          ingresa al Tracking.</>}
+      />
 
       {/* Tabs */}
       <div

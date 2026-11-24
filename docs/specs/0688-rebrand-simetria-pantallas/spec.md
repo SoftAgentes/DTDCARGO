@@ -441,3 +441,21 @@ Allowlist exacta de esta corrección, sin cambios de producto ni aserciones:
 - `app/studio/_components/ui/drawer/__tests__/qa-conjunto-escape.test.tsx`
 - `docs/specs/0688-rebrand-simetria-pantallas/spec.md` (solo esta allowlist)
 - `.agents/handoffs/task_d3a7e722c292.md`
+
+### Fase 5 · listados operativos (task_b44f61181b37)
+
+Base e4a9e8168. Allowlist exacta previa a implementación:
+- `app/studio/(app)/clientes/_components/ClientsClient.tsx`
+- `app/studio/(app)/embarques/_components/EmbarquesClient.tsx`
+- `scripts/fixtures/listados-encabezados.tsx`
+- `scripts/listados-encabezados-fixture.mjs`
+- `docs/specs/0688-rebrand-simetria-pantallas/spec.md`
+- `.agents/handoffs/task_b44f61181b37.md`
+
+Reutilizar EncabezadoPagina preservando literalmente copy, acciones y condiciones,
+referencias, foco, filtros y pestañas. Sin mutaciones, permisos ni fichas.
+CMP-01: reutilización del componente proposed asignado por este encargo; no promoción.
+VIS-01/VIS-02/A11Y-01: medir h1 único, escala efectiva, reflujo y teclado en
+claro/oscuro, 1280/390/320 y tres densidades, antes/después con fixtures locales.
+Reutilizar dependencias existentes, una corrida focal a la vez; verify general,
+publicación e integración pendientes del Director. Sin datos reales.
