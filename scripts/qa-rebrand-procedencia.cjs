@@ -4,6 +4,7 @@ const git = (...args) => cp.execFileSync('git', args, {encoding:'utf8'}).trim();
 const base='fc36b40c58c2094f47f3d22f6b11c84ee67c6c23';
 const refs=['732f56368639f8cc10879edc335b64b7a809c926','8a4a0ae0a','a17f4a04b','7243f2054','ab067f4d6','ab0b4a4bc','4821a9a72','08d897efb08ffd63bcf63050f9337237a282e459','b7c3912b40393da150f7b9dedb9d2326a58ed6e4'];
 refs.push('2ae72bac38f52618924abda1145e29fe0135fd8f');
+refs.push('f31a4cbd28c3c5275856c9d42c8157e0acb40036');
 const specs=new Set(['docs/specs/0687-rebrand-cifras-formato-ve/spec.md','docs/specs/0688-rebrand-simetria-pantallas/spec.md','docs/specs/0686-rebrand-color-accion-azul/spec.md']);
 const union=new Set(); const result=[];
 for(const ref of refs){
@@ -31,5 +32,7 @@ for(const p of academiaPosterior){
 const clientesSha=git('rev-parse','b7c3912b4');
 const saldo='lib/portal/saldo-de-cuenta.ts';
 if(git('diff','2ae72bac3','HEAD','--',saldo))throw Error('Saldo PDF alterado');
-const unexpected=result.filter(r=>r.sha!==git('rev-parse','a17f4a04b')&&r.sha!==git('rev-parse','4821a9a72')).flatMap(r=>r.differences.filter(p=>!specs.has(p)&&!shared.has(p)&&p!==saldo&&!(r.sha===clientesSha&&academiaPosterior.has(p))));
+const noticias=new Set(['NoticiasActions.css','Step0Brief.tsx','Step1Headlines.tsx','Step2Outlines.tsx','Step3Article.css','Step3Article.tsx'].map(n=>'app/studio/(app)/marketing/noticias-web/_components/'+n));
+for(const p of noticias)if(git('diff','f31a4cbd2','HEAD','--',p))throw Error('Noticias F4 alterada: '+p);
+const unexpected=result.filter(r=>r.sha!==git('rev-parse','a17f4a04b')&&r.sha!==git('rev-parse','4821a9a72')).flatMap(r=>r.differences.filter(p=>!specs.has(p)&&!shared.has(p)&&!noticias.has(p)&&p!==saldo&&!(r.sha===clientesSha&&academiaPosterior.has(p))));
 if(unexpected.length)throw Error('Diferencias inesperadas: '+unexpected.join(', '));
