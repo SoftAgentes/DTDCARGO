@@ -1424,3 +1424,20 @@ Lo vigila `color-accion-contract.test.ts`, leyendo los valores reales de `tokens
 ## 11. Límites
 
 Los valores de §3 son calculados; nadie los ha visto en pantalla. Los conteos de §5 son por texto en el código. No se midió accesibilidad en vivo ni se probó con personas con daltonismo.
+
+
+### Fase 3 · contraste focal de Artículo y SEO en Noticias (2026-11-24)
+
+Alcance: wrapper claro existente bajo Studio claro y oscuro. El atributo light no restablece tokens heredados del selector dark; los resets sin capa de Studio prevalecen sobre utilidades Tailwind. Se fijan alias claros dentro del componente y estilos de controles con alcance propio. Métricas y marcadores usan tinta neutra; el borde ámbar identifica lo pendiente. No cambian copy, cómputo editorial ni gates de publicación.
+
+Allowlist específica:
+- `app/studio/(app)/marketing/noticias-web/_components/Step3Article.tsx`
+- `app/studio/(app)/marketing/noticias-web/_components/Step3Article.css`
+- `app/studio/(app)/marketing/noticias-web/_components/MarkdownLite.tsx`
+- `scripts/qa-noticias-articulo.cjs`
+- `.agents/handoffs/0686-contraste-noticias.md`
+- `docs/specs/0686-rebrand-color-accion-azul/spec.md`
+
+Aceptación focal: render SSR real con CSS compilado, texto directo junto a iconos, siete fixtures (corto, listo, verificar, cargando, vacío, publicado y error), 1200/390 px y ambos temas; texto activo ≥4,5:1 (criterio conservador incluso para titulares grandes), sin desbordamiento, foco visible de 2 px y gates preservados. Los escenarios bloqueados deben mostrar exactamente un botón Publicar deshabilitado; listo conserva exactamente uno habilitado y publicado no muestra ese botón. Una copia temporal del arnés debe fallar por el gate si se retira el botón bloqueado del DOM real renderizado. No se ejecutan servicios ni acciones reales. Verify/build generales quedan para turno fuerte del Director; esta fase no declara la SDD completa.
+
+Revalidación focal del enlace Publicado: el fondo de reposo proviene del CSS con alcance propio, sin fondo inline que anule hover. El arnés comprueba fondo hover distinto del reposo e igual al token real `--color-accion-hover`, contraste AA en ambos estados y llegada al enlace por Tab con `:focus-visible`. `QA_FIXTURES=publicado,preview` limita la corrida a esos estados. El fixture preview renderiza el MarkdownLite real dentro del estilo de artículo extraído de EditarNoticiaForm, con CSS real compilado y sin los alias de Step3Article; comprueba presencia y contraste del marcador compartido en la vista previa blanca. No monta el formulario completo ni ejecuta guardar, publicar o navegación de enlaces.

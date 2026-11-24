@@ -21,6 +21,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
+import "./Step3Article.css";
 import { Icon } from "@/app/studio/_components/icons";
 import { Aviso } from "@/app/studio/_components/ui/Aviso";
 import { copyToClipboard } from "./copy";
@@ -79,7 +80,25 @@ export function Step3Article({
   };
 
   return (
-    <div className="flex flex-col gap-6">
+    <div
+      className="studio-noticias-articulo flex flex-col gap-6"
+      style={{
+        // Noticias conserva una superficie clara incluso bajo Studio oscuro.
+        // data-theme="light" no restablece los tokens heredados de :root/dark.
+        "--ink": "var(--color-ink)",
+        "--ink-soft": "var(--color-grey-500)",
+        "--bg-surface": "var(--color-white)",
+        "--bg-elevated": "var(--color-grey-100)",
+        "--border": "var(--color-grey-200)",
+        "--accion": "var(--color-accion)",
+        "--accion-hover": "var(--color-accion-hover)",
+        "--accion-text": "var(--color-accion-text)",
+        "--on-accion": "var(--color-on-accion)",
+        "--warning": "var(--color-status-warning)",
+        "--warning-bg": "var(--color-grey-100)",
+        "--danger-text": "var(--color-status-danger)",
+      } as React.CSSProperties}
+    >
       {/* Header titular + copiar */}
       <div className="border-b border-grey-200 pb-5 flex items-start justify-between gap-4">
         <div className="flex-1 min-w-0">
@@ -99,7 +118,7 @@ export function Step3Article({
           style={
             copied
               ? {
-                  color: "var(--color-status-success)",
+                  color: "var(--color-ink)",
                   borderColor: "var(--color-status-success)",
                 }
               : undefined
@@ -243,7 +262,7 @@ export function Step3Article({
                       key={`covered-${p}`}
                       style={{
                         fontSize: 12,
-                        color: "var(--color-status-success, #1F8A5B)",
+                        color: "var(--color-ink)",
                         display: "flex",
                         alignItems: "flex-start",
                         gap: 6,
@@ -264,7 +283,6 @@ export function Step3Article({
                         display: "flex",
                         alignItems: "flex-start",
                         gap: 6,
-                        opacity: 0.75,
                       }}
                     >
                       <span style={{ flexShrink: 0, marginTop: 1 }} aria-hidden>
@@ -327,7 +345,6 @@ export function Step3Article({
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-2 px-5 py-3 rounded-lg font-semibold text-[14.5px] text-white transition-colors"
-              style={{ background: "var(--color-status-success)" }}
             >
               <span className="inline-flex" aria-hidden>
                 {Icon.check(16)}
@@ -340,6 +357,7 @@ export function Step3Article({
           ) : (
             <button
               type="button"
+              data-accion="publicar"
               onClick={onPublish}
               disabled={loading || !markdown || !publishReady}
               title={
@@ -390,9 +408,9 @@ interface ScoreStatProps {
 function ScoreStat({ label, value, hint, tone }: ScoreStatProps) {
   const valueColor =
     tone === "ok"
-      ? "var(--color-status-success, #1F8A5B)"
+      ? "var(--color-ink)"
       : tone === "warn"
-        ? "var(--warning, #B8893A)"
+        ? "var(--color-ink)"
         : tone === "muted"
           ? "var(--color-grey-500, #6B6B6B)"
           : "var(--ink, #0F1E3D)";
