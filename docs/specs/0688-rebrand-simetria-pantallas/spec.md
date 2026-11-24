@@ -1,4 +1,4 @@
----
+﻿---
 sdd: "0688"
 title: "Simetría de pantallas: un encabezado, tres anchos de panel, una escala de texto y botones con las mismas reglas"
 status: proposed
@@ -267,7 +267,6 @@ Con esto, todos los pendientes de decisión de esta spec quedan cerrados.
 
 Las cifras son conteos de código; no se abrió ninguna pantalla. Un número suelto puede coincidir con el token y verse bien. El orden por «operación diaria» es inferencia: no se midió el uso real de cada módulo.
 
-<<<<<<< HEAD
 
 ### Fase 3 ? primer grupo: Academia (task_76c151fca773)
 
@@ -317,7 +316,6 @@ Fase 3, task_b2c4a46824ec: allowlist CourseEditorDrawer.tsx, scripts/fixtures/ac
 scripts/academia-paneles-fixture.mjs, esta spec, .agents/handoffs/task_b2c4a46824ec.md.
 Coordinado con Director: app/studio/_components/ui/drawer/useDialogA11y.ts solo
 exportar isTopmostDialog existente; no alterar selector, algoritmo ni Escape de Clientes.
-=======
 ### Fase 8 · primer corte de ejemplos en Tracking (2026-11-24)
 Sam eligió «Dentro»: breve y discreto, sin fila de ayuda solo para el ejemplo. Este corte aplica únicamente ejemplos/formatos; no implementa ni decide el tratamiento A/B de datos de lectura ni completa Ficha/Campo/Pila. Modelo opcional conserva etiqueta y usa «Ej. Ford 350»; vacío muestra pista, escrito/guardado muestra dato normal, al vaciar vuelve la pista. Motivo usa «Ej. cambio de itinerario». GPS conserva las dos formas admitidas con «Coordenadas o enlace de Maps». Origen, Destino y Notas no necesitan ejemplos redundantes. Máscaras, unidades, instrucciones esenciales y vía «Corregir medidas» se conservan.
 
@@ -375,4 +373,3 @@ Antes de implementar: CHANGES REQUESTED sobre 586c936cb. Datos del envío y Plan
 Sin edición: ningún formulario, input/select/textarea ni submit en ambos paneles; datos, unidades y fechas como pares semánticos sin caja, respetando ocultación del nombre/GPS. Con edición: mantener inputs/names/payload fuera del contenedor y medidas de lectura dentro, con corrección por su capacidad propia. Cubrir support real, editor, override denegado, grants y scope según contrato vigente, tenant ausente/inactivo; no inventar una denegación de scope para Tracking si el helper no la contempla. Navegador y regresiones esperan turno fuerte; no instalar ni correr verify ahora.
 
 Allowlist acumulada: las listas de los tres cortes anteriores más `app/studio/(app)/tracking/[id]/_components/ShipmentPlanPanel.tsx`, `app/studio/(app)/tracking/[id]/__tests__/tracking-permiso-efectivo.test.tsx`, `app/studio/(app)/tracking/[id]/__tests__/datos-reservados-actions.test.tsx` (consumidor de edición ahora explícito), `.agents/handoffs/task_c5fbd0187b3b.md` (handoff documental del acumulado, omitido antes) y `.agents/handoffs/task_2b4e39a4a38f.md`. No requiere editar el handoff anterior; se incluye como archivo ya existente del diff acumulado.
->>>>>>> 8a4a0ae0a
