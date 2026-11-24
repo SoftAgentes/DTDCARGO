@@ -2,7 +2,7 @@
 const cp = require('node:child_process');
 const git = (...args) => cp.execFileSync('git', args, {encoding:'utf8'}).trim();
 const base='fc36b40c58c2094f47f3d22f6b11c84ee67c6c23';
-const refs=['732f56368639f8cc10879edc335b64b7a809c926','8a4a0ae0a','a17f4a04b','7243f2054','ab067f4d6','ab0b4a4bc','4821a9a72','08d897efb08ffd63bcf63050f9337237a282e459'];
+const refs=['732f56368639f8cc10879edc335b64b7a809c926','8a4a0ae0a','a17f4a04b','7243f2054','ab067f4d6','ab0b4a4bc','4821a9a72','08d897efb08ffd63bcf63050f9337237a282e459','b7c3912b40393da150f7b9dedb9d2326a58ed6e4'];
 const specs=new Set(['docs/specs/0688-rebrand-simetria-pantallas/spec.md','docs/specs/0686-rebrand-color-accion-azul/spec.md']);
 const union=new Set(); const result=[];
 for(const ref of refs){
@@ -14,5 +14,14 @@ for(const ref of refs){
 }
 const extra=git('diff','--name-only',base,'HEAD').split('\n').filter(p=>p&&!union.has(p));
 console.log(JSON.stringify({head:git('rev-parse','HEAD'),base,result,extra},null,2));
-const unexpected=result.filter(r=>r.sha!==git('rev-parse','a17f4a04b')&&r.sha!==git('rev-parse','4821a9a72')).flatMap(r=>r.differences.filter(p=>!specs.has(p)));
+// Academia previa difiere solo en piezas compartidas revisadas en Clientes.
+// Clientes difiere solo en la exportación ya revisada de Academia.
+const shared=new Set(['app/studio/_components/ui/drawer/DrawerShell.tsx','app/studio/_components/ui/drawer/useDialogA11y.ts']);
+for(const p of shared){
+ const current=git('show','HEAD:'+p);
+ const clientes=git('show','b7c3912b4:'+p);
+ const expected=p.endsWith('useDialogA11y.ts')?clientes.replace('function isTopmostDialog(', 'export function isTopmostDialog('):clientes;
+ if(current!==expected)throw Error('Composición compartida inesperada: '+p);
+}
+const unexpected=result.filter(r=>r.sha!==git('rev-parse','a17f4a04b')&&r.sha!==git('rev-parse','4821a9a72')).flatMap(r=>r.differences.filter(p=>!specs.has(p)&&!shared.has(p)));
 if(unexpected.length)throw Error('Diferencias inesperadas: '+unexpected.join(', '));
