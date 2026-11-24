@@ -266,3 +266,30 @@ Con esto, todos los pendientes de decisión de esta spec quedan cerrados.
 ## 12. Límites
 
 Las cifras son conteos de código; no se abrió ninguna pantalla. Un número suelto puede coincidir con el token y verse bien. El orden por «operación diaria» es inferencia: no se midió el uso real de cada módulo.
+
+
+### Fase 3 ? primer grupo: Academia (task_76c151fca773)
+
+Allowlist exacta fijada antes de editar producto:
+- `app/studio/_components/ui/drawer/DrawerShell.tsx`
+- `app/studio/tokens.css`
+- `app/studio/studio.css`
+- `app/studio/(app)/academia/_components/CohortDrawer.tsx`
+- `app/studio/(app)/academia/_components/CourseDrawer.tsx`
+- `app/studio/(app)/academia/_components/CourseEditorDrawer.tsx`
+- `app/studio/(app)/academia/_components/EnrollmentDrawer.tsx`
+- `app/studio/(app)/academia/_components/LessonDrawer.tsx`
+- `app/studio/(app)/academia/_components/ModuleDrawer.tsx`
+- `app/studio/_components/ui/drawer/__tests__/tamano-academia.test.tsx`
+- `scripts/fixtures/academia-paneles.tsx`
+- `scripts/academia-paneles-fixture.mjs`
+- Esta spec y `.agents/handoffs/task_76c151fca773.md`.
+
+Contrato: `tamano` expl?cito prevalece sobre `width`; sin `tamano` se conserva
+`width` y default 620, sin modificar consumidores restantes. Tokens 520/640/760.
+Academia: Cohort/Course/Lesson md (620?640), Module sm (520),
+CourseEditor lg (720?760), Enrollment sm (560?520), sujeto a medici?n real.
+Los cinco formularios conservan su pie y asociaci?n HTML; CourseEditor no tiene
+formulario propio: conserva acciones distribuidas y subpaneles, sin pie artificial.
+Clientes y la ficha de 1100 quedan fuera. Inventario del Director: 119 sitios,
+118 widths expl?citos; es referencia recibida, no recuento ejecutado por este Worker.

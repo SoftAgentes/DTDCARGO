@@ -77,13 +77,14 @@ export function ModuleDrawer({
       subtitle={courseTitle}
       onClose={onClose}
       pending={pending}
-      width={520}
+      tamano="sm"
     >
       <form
         id="module-form"
         onSubmit={handleSubmit}
         style={{
           flex: 1,
+          minHeight: 0,
           overflow: "auto",
           padding: "20px 22px",
           display: "flex",

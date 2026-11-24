@@ -109,13 +109,14 @@ export function LessonDrawer({
       subtitle={`${lessonKindLabel(kind)} · ${lessonStatusLabel(status)}`}
       onClose={onClose}
       pending={pending}
-      width={620}
+      tamano="md"
     >
       <form
         id="lesson-form"
         onSubmit={handleSubmit}
         style={{
           flex: 1,
+          minHeight: 0,
           overflow: "auto",
           padding: "20px 22px",
           display: "flex",

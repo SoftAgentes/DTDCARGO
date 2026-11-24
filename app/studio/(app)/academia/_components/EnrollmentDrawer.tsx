@@ -130,13 +130,15 @@ export function EnrollmentDrawer({
       subtitle={cohortName}
       onClose={onClose}
       pending={pending}
-      width={560}
+      tamano="sm"
     >
       <form
+        className="academia-inscripcion"
         id="enrollment-form"
         onSubmit={handleSubmit}
         style={{
           flex: 1,
+          minHeight: 0,
           overflow: "auto",
           padding: "20px 22px",
           display: "flex",
@@ -156,7 +158,7 @@ export function EnrollmentDrawer({
           />
         </Field>
 
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+        <div className="academia-inscripcion-identidad">
           <Field label="Documento (cédula)" optional>
             <input
               className="studio-input studio-input-mono"
