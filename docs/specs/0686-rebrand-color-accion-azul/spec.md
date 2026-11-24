@@ -4,7 +4,7 @@ title: "Color de acción azul en web, Portal y ERP: el rojo queda para el peligr
 status: in-progress
 author: "Claude Worker (Sam)"
 created: 2026-11-20
-updated: 2026-11-22
+updated: 2026-11-24
 supersedes: null
 superseded_by: null
 related: ["0603", "0441", "0654", "0687", "0688"]
@@ -1331,6 +1331,24 @@ Segundo tramo de la web que Dir_DTD aprobó («apruebo los tres tramos»). Cubre
 - `docs/specs/0686-rebrand-color-accion-azul/spec.md`
 
 **Contrato nuevo:** `color-accion-fase3b2a-registro-contract.test.ts`: lista cerrada con cuenta exacta, siete mutantes (foco, botón, error, selección, Shipping Mark, acento editorial y un control de la planilla), texto `--color-on-accion` sobre rellenos de acción, errores en rojo, tarjeta navy con rótulo azul claro y la identidad del documento en vino.
+
+### Fase 4 · grupo menú del Portal: allowlist y validación local (2026-11-24)
+
+Slice independiente sobre `fc36b40c5`, rama local `SoftAgentes/rebrand-0686-menu-portal`. Inventario previo: `--portal-nav-active` solo se consume en `SidebarLeaf` de `PortalSidebar.tsx`; las dos declaraciones en `globals.css` pintaban degradado vino. BD-037 prescribe selección blanca sobre navy y BD-076 retira el icono vino: selección clara con tinta fija, barra también sin etiquetas, foco azul separado y hover con velo claro. `--portal-nav-on-active` conserva sus otros consumidores (wordmark, Crear y Shipping Mark).
+
+**Allowlist exacta del grupo**, sin reutilizar las listas históricas de fases anteriores:
+
+| Archivo | Alcance |
+|---|---|
+| `app/globals.css` | Solo tokens de selección/foco y comentario de hover del bloque `portal-nav`; alias resueltos también en el descendiente `data-portal-theme` |
+| `app/portal/_components/PortalSidebar.tsx` | Solo `SidebarLeaf`: tinta sobre selección blanca, barra en colapsado, foco, contraste del candado activo y nombre accesible del enlace sin etiqueta |
+| `app/portal/_components/PortalSidebar.test.tsx` | Regresión por rol/nombre: Documentos y Soporte cerrados siguen siendo diferenciables con motivo accesible, `href` y `aria-current`; colapsado y cajón móvil abierto |
+| `.agents/handoffs/0686-fase4-menu-portal.md` | Alcance previo, ownership, evidencia, recibos, gates, límites y estado del turno |
+| `docs/specs/0686-rebrand-color-accion-azul/spec.md` | Este grupo, su allowlist y sus límites; no declara completa la fase 4 |
+
+**Validación local del producto en `2248c6fb2`:** instalación congelada; regresión focalizada 7/7 (Sidebar y Shell); matriz hidratada con CSS real, claridad del Portal y fuentes locales: 8 combinaciones de tema × colapso × perfil y 2 móviles con preferencia colapsada. Se comprobaron selección, candado, aviso de Soporte, hover, Tab con foco separado, nombres, destinos ficticios, calculadora, doble clic, Escape y cierre por enlace/velo. Los datos son ficticios y no se consultó backend. El gate canónico y el SHA documental final se registran en el handoff.
+
+**Límites:** el arnés hidrata `PortalSidebar` y `PortalShell` reales con adaptadores explícitos de Next Link/navigation/image y topbar/footer de fixture; no prueba el router completo de Next, el gate de registro del servidor, lector de pantalla ni un cliente real. Las capturas/recibos están fuera del código versionado. No cambian rutas, permisos, lógica de bloqueo, avisos, reglas responsive ni Próximo arribo (otro hijo). Entrega local, sin push, merge ni despliegue. No se extiende el resultado a otros consumidores o a toda la fase 4.
 
 ### Fases 2 a 5
 

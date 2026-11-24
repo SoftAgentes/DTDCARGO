@@ -64,7 +64,7 @@ PASÓ en navegador: activo blanco (255,255,255), tinta (15,30,61) claro y (6,13,
 
 Límite de la comprobación propia: Tab sí cambia document.activeElement, pero la pestaña en segundo plano reporta document.hasFocus()=false y :focus-visible=false. Se verificaron los tokens computados de foco (#7faaf0 claro / #9bbdf4 oscuro), sin afirmar que el aro se haya observado en esa pestaña. El recibo independiente posterior valida el foco del fixture, como se detalla abajo. Hidratación, Enter/cierre móvil, doble clic, Escape, calculadora y avisos sin candado siguen para turno completo. No se simularon eventos de React ni pseudoclases para alegar navegación real.
 
-Evidencia local conservada en .harness/evidence/0686-menu-portal/: fixture.html, render.cjs y ambos-temas.png (fuera de Git). No hubo instalación, build de Next, tipos ni verify. El servidor temporal es solo loopback, sin datos reales.
+Evidencia de la comprobación ligera conservada en .harness/evidence/0686-menu-portal/: fixture.html, render.cjs.txt y ambos-temas.png (sin commit). El script se conserva como texto para que el lint de producto no lo trate como código del repositorio. En ese corte aún no había instalación, build de Next, tipos ni verify. El servidor temporal era solo loopback, sin datos reales.
 
 ## Foco del fixture: validación independiente del Director
 
@@ -73,3 +73,49 @@ Recibo leído: `%LOCALAPPDATA%/DTD-rebrand-evidencia/task_21018f9bbd16/director-
 Verificación propia de correspondencia: las tres huellas SHA256 del recibo coinciden exactamente con los archivos actuales leídos mediante Get-FileHash: fixture c63cab0c106588165eadeb4f4758ce5069034a91bb0f5fffd3d7abe67e2588de; globals.css 8c4e56fac0c0fd1fab67e2c556b655adf10d8503e5566218e8a8ed2a99195d1c; PortalSidebar.tsx 552d7546553f483c1517f9a6b832b676721d943c1c73e06a6bb763aa9cc1009c.
 
 Estado: PASÓ foco de teclado en fixture estático según evidencia independiente del Director, cotejada con esta revisión. No prueba hidratación, lector de pantalla, móvil ni navegación integral. Permanecen las pruebas reales pendientes y el turno posterior acordado.
+
+## OBJETIVO ORIGINAL
+
+SDD-0686 fase 4, grupo menú del Portal: retirar el degradado vino de selección, comprobar Norte/tokens y preservar enlaces, aria-current, avisos y reglas responsive; entrega local sin push ni despliegue.
+
+## COMPLETADO
+
+Implementación y regresión en commit de producto `2248c6fb2edac9472cad58923af8cc87996ed13e`. Allowlist exacta de cinco archivos añadida a la sección «Fase 4 · grupo menú del Portal» de la spec. Prueba hidratada 10/10 y focalizada 7/7, con límites explícitos arriba. La revisión ligera se realizó sobre este alcance; no declara completada toda la fase 4.
+
+Suelo de contraste calculado de los estados cambiados: texto, icono, barra y candado abierto activos sobre blanco = 16,49:1 claro / 19,41:1 oscuro. Candado colapsado navy sobre ámbar = 5,24:1 / 8,35:1. Aro separado del relleno por offset de 2 px, contra el extremo más claro del gradiente navy = 4,61:1 claro (#7faaf0 contra #243c6b) / 5,37:1 oscuro (#9bbdf4 contra #26406f). Son cálculos sRGB de esos pares, no certificación global de todos los textos heredados del menú.
+
+## VALIDACIÓN
+
+Registro externo: `%LOCALAPPDATA%/DTD-rebrand-evidencia/task_21018f9bbd16/verify-2248c6fb2.log`. Gate canónico ejecutado como `node scripts/verify.mjs`, equivalente al script pnpm verify, en el commit de producto indicado. Durante el gate solo se añadió documentación y se corrigió el formato del worktree para igualarlo al blob; no hubo cambios de lógica.
+
+- PASÓ instalación congelada, focalizada 7/7 y matriz hidratada 10/10.
+- PASÓ harness (392 pruebas, 5 omitidas), lint (0 errores, 42 warnings), frontera RSC, tipos, cuatro Edge Functions, docs:check, numbering, feature-constants, components:check, governance:check y pending-migration-symbols, según salida del runner hasta este corte.
+- FALLÓ primera suite completa: 4 archivos fallidos, 1383 aprobados, 6 omitidos; 4 pruebas fallidas, 22490 aprobadas y 45 omitidas de 22539. **Sí llegó al resumen** (1516,85 s). Dos fallos de lectura literal de CSS se debían a CRLF introducido por la escritura inicial; se restauró LF en globals.css y PortalSidebar.tsx y se verificó igualdad byte por byte con sus blobs de `2248c6fb2`. Los controles ligeros exactos del parser PostCSS, su mutante y el selector LF de Vista simple pasaron después; no se atribuye a esto una segunda suite completa aprobada.
+- El runner lanzó su reintento automático 1/1. Reportó fallos del lanzador Kommo (127 frente a 2), tres mutantes KPI y dos pruebas Bash con dobles que agotaron 600 s. Por instrucción del Director, se identificó y detuvo **solo** el árbol propio de Vitest PID 24096, hijo de verify PID 67468; el segundo intento quedó interrumpido, sin resumen completo, y el paso test quedó FALLÓ. No hubo tercera corrida general.
+- OMITIDO migrations-applied por ausencia de URL/clave de servicio; no se consultó producción.
+- En curso al corte documental: SQL efímero y los pasos posteriores (schema-rebuild, e2e, build). El recibo final externo `verify-final.json`, en la misma carpeta que el log, registrará su resultado y la liberación efectiva del turno sin mover la cabeza revisable. No asumir PASÓ por estar pendiente.
+- FALLÓ el validador del plugin derivado por registro desactualizado; **PASÓ** governance:check normativo del repositorio. No se modificó el plugin.
+
+La primera matriz hidratada usó archivos con CRLF; la normalización a LF no cambia el contenido versionado ni la lógica/CSS interpretada. Las huellas históricas del arnés se conservan; `manifest-2248c6fb2.json` identifica esa captura y el recibo final añadirá las huellas LF del producto exacto. No se repite la matriz por documentación o saltos de línea.
+
+## COMMITS
+
+Producto: `2248c6fb2`. El commit que contiene esta actualización añade solo documentación (spec y handoff); su SHA estable se comunica al Director. No modifica los tres blobs de producto/regresión de la entrega.
+
+## PR / BRANCH
+
+`SoftAgentes/rebrand-0686-menu-portal`, base `fc36b40c58c2094f47f3d22f6b11c84ee67c6c23`. Sin push, PR, merge ni despliegue.
+
+## PENDIENTES DE ESTA TAREA
+
+Revisión independiente de la cabeza documental estable, aceptación del cierre canónico rojo/parcial y lectura del recibo final de los pasos aún en curso. No hay validación de servicios reales ni lector de pantalla; no ampliar este slice para resolver pruebas de otras superficies.
+
+## FUERA DE ALCANCE DETECTADO
+
+`lib/studio/__tests__/crm-carga-kommo.migration.test.ts:293` (lanzador Bash, salida 127 frente a 2); `infra/ops/tests/migraciones.test.mjs:483` y `scripts/__tests__/entorno-prueba-scripts.test.mjs` (pruebas con dobles, timeout 600 s); tres mutantes de `app/studio/_components/__tests__/kpi-cifra-en-tinta-contract.test.tsx`. No se editaron esos archivos ni se atribuye sin más su causa a una regresión o a un verde histórico. Próximo arribo permanece fuera y pertenece al otro hijo.
+
+## HANDOFF AL DIRECTOR
+
+Cabeza estable lista para revisión mientras termina el runner restante. El turno está **OCUPADO al corte documental** por verify; su liberación efectiva se confirmará explícitamente en el recibo final y worker_done, después de terminar los procesos propios. Servidores de fixtures 8769 y 8770 cerrados, puertos verificados libres. El claim se conserva hasta el cierre de escritura y se libera como último paso. Evidencias y worktree se conservan.
+
+Impacto documental: allowlist y límites en la spec, evidencia y cierre en este handoff; nota local nueva en buzon de dtd-cerebro sobre resolución de alias CSS en el nodo del tema, sin publicación por el alcance local del encargo. No se cambian reglas de marca ni de gobernanza.
