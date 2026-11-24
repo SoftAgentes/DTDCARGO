@@ -487,6 +487,7 @@ function SplitActionMenu({
     <div
       id={id}
       role="menu"
+      data-escape-owner="split-action"
       aria-label="Opciones alternativas de la acción"
       style={{
         position: "absolute",

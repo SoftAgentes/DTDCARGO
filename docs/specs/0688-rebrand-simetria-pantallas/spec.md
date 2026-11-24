@@ -268,7 +268,7 @@ Con esto, todos los pendientes de decisión de esta spec quedan cerrados.
 Las cifras son conteos de código; no se abrió ninguna pantalla. Un número suelto puede coincidir con el token y verse bien. El orden por «operación diaria» es inferencia: no se midió el uso real de cada módulo.
 
 
-### Fase 3 ? primer grupo: Academia (task_76c151fca773)
+### Fase 3 · primer grupo: Academia (task_76c151fca773)
 
 Allowlist exacta fijada antes de editar producto:
 - `app/studio/_components/ui/drawer/DrawerShell.tsx`
@@ -373,3 +373,48 @@ Antes de implementar: CHANGES REQUESTED sobre 586c936cb. Datos del envío y Plan
 Sin edición: ningún formulario, input/select/textarea ni submit en ambos paneles; datos, unidades y fechas como pares semánticos sin caja, respetando ocultación del nombre/GPS. Con edición: mantener inputs/names/payload fuera del contenedor y medidas de lectura dentro, con corrección por su capacidad propia. Cubrir support real, editor, override denegado, grants y scope según contrato vigente, tenant ausente/inactivo; no inventar una denegación de scope para Tracking si el helper no la contempla. Navegador y regresiones esperan turno fuerte; no instalar ni correr verify ahora.
 
 Allowlist acumulada: las listas de los tres cortes anteriores más `app/studio/(app)/tracking/[id]/_components/ShipmentPlanPanel.tsx`, `app/studio/(app)/tracking/[id]/__tests__/tracking-permiso-efectivo.test.tsx`, `app/studio/(app)/tracking/[id]/__tests__/datos-reservados-actions.test.tsx` (consumidor de edición ahora explícito), `.agents/handoffs/task_c5fbd0187b3b.md` (handoff documental del acumulado, omitido antes) y `.agents/handoffs/task_2b4e39a4a38f.md`. No requiere editar el handoff anterior; se incluye como archivo ya existente del diff acumulado.
+### Fase 3 · Clientes (task_c4131ec794aa)
+
+Allowlist exacta del grupo, incluidas las ampliaciones coordinadas de pie y Escape:
+- `app/studio/(app)/clientes/_components/ClientDrawer.tsx`
+- `app/studio/(app)/clientes/_components/FusionPanel.tsx`
+- `app/studio/(app)/clientes/_components/ClientDetailPanel.tsx`
+- `app/studio/(app)/clientes/_components/clientes-paneles.css`
+- `app/studio/_components/ui/drawer/DrawerShell.tsx` (composición optativa de DrawerFooter)
+- `app/studio/_components/ui/drawer/useDialogA11y.ts` (Escape del menú enfocado)
+- `app/studio/_components/ui/drawer/useDialogA11y.test.tsx`
+- `app/studio/_components/ui/drawer/__tests__/footer-composicion.test.tsx`
+- `app/studio/_components/ui/SplitActionButton.tsx` (solo atributo propietario de Escape)
+- `app/studio/_components/ui/SplitActionButton.test.tsx`
+- `scripts/fixtures/clientes-paneles.tsx`
+- `scripts/fixtures/clientes-datos.json`
+- `scripts/clientes-paneles-fixture.mjs`
+- Esta spec y `.agents/handoffs/task_c4131ec794aa.md`.
+
+| Variante | Baseline 106b9c4ee | Contrato local |
+|---|---|---|
+| Crear/Editar cliente | 560, pie propio, autoFocus; retorno de foco fallaba | sm 520, DrawerFooter con split real o submit HTML; sin autoFocus |
+| Fusión | 640, DrawerFooter existente; comparación desbordaba en móvil | md 640; comparación apilada en contenedor estrecho |
+| Ficha de consulta | 1100; cuatro pestañas; sin formulario propio | lg 760, mismas pestañas y componentes; reflujo local sin pie artificial |
+
+Baseline visual: `%TEMP%/clientes-real-BOZa6Z/report.json`, con capturas por
+variante y pestaña, y comparación experimental 1100/760 antes de producto.
+El banco routing de 0715 y el de ficha de 0669 encontrados en TEMP simplificaban
+contenido y no acreditan esta ficha completa. El banco nuevo ejecuta
+ClientDetailContent real con adaptadores de lectura/permisos y datos ficticios;
+conserva pestañas, identidad, asesor, asignación y tarjetas reales. Acciones de
+escritura bloqueadas o resueltas exclusivamente en memoria, sin PII.
+
+DrawerFooter conserva su markup y medidas ordinarias. Con primaria propia no
+exige formId/canSubmit/submitLabel ficticios; el consumidor controla su pending.
+La destructiva queda separada de Cancelar y del grupo principal, que va al final.
+SplitActionButton conserva acciones, memoria y menú; solo declara un atributo
+que permite al hook ceder Escape al menú enfocado dentro del diálogo superior.
+Pending y Tab conservan sus contratos. isTopmostDialog no se modifica.
+
+El reflujo de ficha se limita al panel de Clientes: cuerpo en una columna,
+franja no sticky dentro del scroll y filas de envíos/cotejo apiladas cuando
+corresponde. No se editan ClientDetailContent, permisos, asignación, fusión,
+mutaciones ni navegación canónica. La ficha directa conserva su presentación.
+La matriz y los límites de aceptación local se registran en el handoff; no cierra
+la fase general ni sustituye verify/build/CI ni revisión integrada del Director.

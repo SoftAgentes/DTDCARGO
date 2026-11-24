@@ -12,6 +12,7 @@
  */
 
 import Link from "next/link";
+import "./clientes-paneles.css";
 import { useEffect, useId, useState, useTransition } from "react";
 import { Aviso } from "@/app/studio/_components/ui/Aviso";
 import { DrawerFooter, DrawerShell } from "@/app/studio/_components/ui/drawer/DrawerShell";
@@ -104,10 +105,11 @@ export function FusionPanel({
       subtitle="Revisa las dos fichas antes de unirlas. No se deshace."
       onClose={onClose}
       pending={pending}
-      width={640}
+      tamano="md"
       closeOnBackdrop={false}
     >
       <div
+        className="studio-client-fusion"
         style={{
           flex: 1,
           overflowY: "auto",
@@ -117,7 +119,7 @@ export function FusionPanel({
           gap: 16,
         }}
       >
-        <div style={{ display: "grid", gridTemplateColumns: "1fr auto 1fr", gap: 10, alignItems: "stretch" }}>
+        <div className="studio-client-fusion-par" style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto minmax(0, 1fr)", gap: 10, alignItems: "stretch" }}>
           <Lado rotulo="Se queda" ficha={par.survivor} lado={preview?.survivor} destacado />
           <button
             type="button"
@@ -241,6 +243,7 @@ export function FusionPanel({
         </p>
       </div>
       <DrawerFooter
+        className="studio-client-footer"
         formId={formId}
         onClose={onClose}
         isPending={pending}
