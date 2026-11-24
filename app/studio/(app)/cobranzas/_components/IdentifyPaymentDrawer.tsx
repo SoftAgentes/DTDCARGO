@@ -1,5 +1,7 @@
 "use client";
 
+import { formatoImportePantalla, saldoDisponiblePantalla } from "@/lib/shared/importe-pantalla";
+
 /**
  * Drawer "Identificar" un pago sin referencia (SDD-0068 #3 · decisión #6).
  *
@@ -24,13 +26,6 @@ import {
   type PaymentReceipt,
 } from "@/lib/studio/payment-types";
 import { identifyPayment } from "../actions";
-
-function fmt(n: number): string {
-  return n.toLocaleString("en-US", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
-}
 
 export function IdentifyPaymentDrawer({
   receipt,
@@ -79,7 +74,7 @@ export function IdentifyPaymentDrawer({
   return (
     <DrawerShell
       title={`Identificar ${receipt.receipt_code}`}
-      subtitle={`$${fmt(receipt.amount)} ${receipt.currency} · ${paymentMethodLabel(receipt.method)} · recibido el ${receipt.received_at}`}
+      subtitle={`${formatoImportePantalla(receipt.importeDisponiblePantalla === false ? null : receipt.amount, receipt.currency)} · ${paymentMethodLabel(receipt.method)} · recibido el ${receipt.received_at}`}
       onClose={onClose}
       pending={false}
       width={560}
@@ -117,7 +112,7 @@ export function IdentifyPaymentDrawer({
             }}
           >
             No hay facturas en {receipt.currency} con saldo ≥ $
-            {fmt(receipt.amount)} para aplicar este pago. Emite o reliquida la
+            {formatoImportePantalla(receipt.importeDisponiblePantalla === false ? null : receipt.amount, receipt.currency)} para aplicar este pago. Emite o reliquida la
             factura primero.
           </div>
         ) : (
@@ -158,7 +153,7 @@ export function IdentifyPaymentDrawer({
                   <option value="">Elegir factura…</option>
                   {invoiceOptions.map((r) => (
                     <option key={r.invoice.id} value={r.invoice.id}>
-                      {r.invoice.invoice_code} · saldo ${fmt(r.balance)}
+                      {r.invoice.invoice_code} · saldo {formatoImportePantalla(saldoDisponiblePantalla(r.invoice) ? r.balance : null, receipt.currency)}
                       {r.invoice.shipment_code
                         ? ` · ${r.invoice.shipment_code}`
                         : ""}
@@ -170,11 +165,11 @@ export function IdentifyPaymentDrawer({
 
             {selected && (
               <Aviso tono="info" compacto>
-                Se aplican <strong>${fmt(receipt.amount)}</strong> a{" "}
+                Se aplican <strong>{formatoImportePantalla(receipt.importeDisponiblePantalla === false ? null : receipt.amount, receipt.currency)}</strong> a{" "}
                 <strong>{selected.invoice.invoice_code}</strong> con imputación
                 retroactiva al <strong>{receipt.received_at}</strong> (fecha de
-                recepción de fondos). Quedará un saldo de $
-                {fmt(Math.max(0, selected.balance - receipt.amount))}.
+                recepción de fondos). Quedará un saldo de{ " "}
+                {formatoImportePantalla(saldoDisponiblePantalla(selected.invoice) && receipt.importeDisponiblePantalla !== false ? Math.max(0, selected.balance - receipt.amount) : null, receipt.currency)}.
               </Aviso>
             )}
           </>

@@ -1,5 +1,7 @@
 "use client";
 
+import { formatoImportePantalla } from "@/lib/shared/importe-pantalla";
+
 /**
  * InvoiceDrawer — form + editor de líneas + total en vivo (SDD-0021).
  *
@@ -59,13 +61,6 @@ interface Props {
 }
 
 const initialState: InvoiceActionState = {};
-
-function fmt(n: number): string {
-  return n.toLocaleString("en-US", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
-}
 
 export function InvoiceDrawer({
   mode,
@@ -531,7 +526,7 @@ export function InvoiceDrawer({
                     />
                     <NumericInput
                       type="currency"
-                      currency="USD"
+                      currency={currency}
                       min={0}
                       placeholder="0.00"
                       value={l.unitPrice === "" ? null : Number(l.unitPrice)}
@@ -574,7 +569,7 @@ export function InvoiceDrawer({
                           marginTop: -2,
                         }}
                       >
-                        subtotal ${fmt(subtotal)}
+                        subtotal {formatoImportePantalla(subtotal, currency)}
                       </div>
                     )}
                   </div>
@@ -674,7 +669,7 @@ export function InvoiceDrawer({
                 >
                   <span>Base imponible</span>
                   <span style={{ font: "600 13px/1 var(--f-mono)" }}>
-                    ${fmt(totals.base)}
+                    {formatoImportePantalla(totals.base, currency)}
                   </span>
                 </div>
                 <div
@@ -687,7 +682,7 @@ export function InvoiceDrawer({
                 >
                   <span>IVA {effectiveRate}%</span>
                   <span style={{ font: "600 13px/1 var(--f-mono)" }}>
-                    ${fmt(totals.iva)}
+                    {formatoImportePantalla(totals.iva, currency)}
                   </span>
                 </div>
                 <div
@@ -721,7 +716,7 @@ export function InvoiceDrawer({
                     marginTop: 4,
                   }}
                 >
-                  ${fmt(totals.total)}
+                  {formatoImportePantalla(totals.total, currency)}
                 </div>
               </div>
               <div

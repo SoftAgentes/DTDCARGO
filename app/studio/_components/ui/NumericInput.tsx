@@ -61,7 +61,7 @@ type NumericType =
   | "count"
   | "decimal";
 
-type Currency = "USD" | "EUR" | "VES";
+type Currency = "USD" | "EUR" | "VES" | "CNY" | "USDT";
 
 interface NumericInputBaseProps {
   /** Solo aplica si type=currency. Default: USD. */
@@ -125,6 +125,8 @@ const MODO_POR_TYPE: Record<Exclude<NumericType, "decimal">, ModoNumero> = {
 
 const SYMBOL_BY_CURRENCY: Record<Currency, string> = {
   USD: "$",
+  CNY: "CNY",
+  USDT: "USDT",
   EUR: "€",
   VES: "Bs.",
 };
@@ -329,7 +331,7 @@ export function NumericInput({
   };
 
   // Padding del input según los adornments visibles.
-  const paddingLeft = prefixSymbol ? 30 : 12;
+  const paddingLeft = prefixSymbol ? (currency === "CNY" || currency === "USDT" ? 56 : 30) : 12;
   const paddingRight = suffixUnit ? 44 : 12;
 
   // En edición inválida se conserva el valor anterior; la validez HTML del

@@ -247,6 +247,7 @@ export function deriveFundClass(
 
 /** Un recibo de pago persistido. */
 export type PaymentReceipt = {
+  importeDisponiblePantalla?: boolean;
   /** Señal anterior a coerción, solo para la presentación del importe. */
   importePantallaValido?: boolean;
   id: string;

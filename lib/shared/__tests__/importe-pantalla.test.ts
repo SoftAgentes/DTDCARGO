@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatoImportePantalla, leerImportePantalla, saldoDisponiblePantalla, IMPORTE_NO_DISPONIBLE } from "../importe-pantalla";
+import { formatoImportePantalla, leerImportePantalla, saldoDisponiblePantalla, IMPORTE_NO_DISPONIBLE, validezImportesPantalla } from "../importe-pantalla";
 
 describe("presentación de importes sin coerción de ausencias", () => {
   it.each([null, undefined, "", " ", "error", NaN, Infinity, -Infinity, {}, false])("rechaza %s sin inventar cero", valor => {
@@ -18,4 +18,15 @@ describe("presentación de importes sin coerción de ausencias", () => {
     expect(formatoImportePantalla(null,"USD",true)).toBe(IMPORTE_NO_DISPONIBLE);
     expect(saldoDisponiblePantalla({total_amount:0,paid_amount:0,validezImportesPantalla:{total:false,pagado:true}})).toBe(false);
   });
+});
+
+
+it("distingue cero normalizado, cero genuino y DTO anterior", () => {
+  for (const original of [null, "", "error"]) {
+    const flags = validezImportesPantalla({total_amount: original, paid_amount: 0, base_amount: original, iva_amount: original});
+    expect(flags).toMatchObject({total: false, pagado: true, base: false, iva: false});
+    expect(saldoDisponiblePantalla({total_amount: 0, paid_amount: 0, validezImportesPantalla: flags})).toBe(false);
+  }
+  expect(saldoDisponiblePantalla({total_amount: 0, paid_amount: 0})).toBe(true);
+  expect(saldoDisponiblePantalla({total_amount: 0, paid_amount: 0, validezImportesPantalla: {total:true,pagado:true}})).toBe(true);
 });

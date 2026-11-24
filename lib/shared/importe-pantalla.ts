@@ -27,10 +27,10 @@ export function presentacionKpiPantalla(valor: unknown, valido: boolean | undefi
   };
 }
 
-export type ValidezImportesPantalla = { total: boolean; pagado: boolean };
+export type ValidezImportesPantalla = { total: boolean; pagado: boolean; base?: boolean; iva?: boolean };
 
-export function validezImportesPantalla(factura: { total_amount?: unknown; paid_amount?: unknown }): ValidezImportesPantalla {
-  return { total: leerImportePantalla(factura.total_amount) !== null, pagado: leerImportePantalla(factura.paid_amount) !== null };
+export function validezImportesPantalla(factura: { total_amount?: unknown; paid_amount?: unknown; base_amount?: unknown; iva_amount?: unknown }): ValidezImportesPantalla {
+  return { base: leerImportePantalla(factura.base_amount) !== null, iva: leerImportePantalla(factura.iva_amount) !== null, total: leerImportePantalla(factura.total_amount) !== null, pagado: leerImportePantalla(factura.paid_amount) !== null };
 }
 
 /** Se evalúa ANTES de restar: null y vacío no pueden convertirse en cero. */

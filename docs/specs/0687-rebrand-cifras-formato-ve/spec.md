@@ -503,3 +503,28 @@ Allowlist exacta antes de editar producto:
 Base ab0b4a4bc. Validación focal serial, sin instalar ni carga pesada reservada
 al Portal; verify global no ejecutado por esta restricción explícita.
 La spec global permanece approved; este corte no completa sus otras fases.
+
+## 16. Detalles y acciones en pantalla (task_b88d0967edcb)
+
+Allowlist previa: solo presentaci?n, sin c?lculo, persistencia, PDF ni recibo.
+
+- `app/studio/(app)/facturacion/_components/InvoiceDrawer.tsx`
+- `app/studio/(app)/facturacion/_components/InvoiceDetailClient.tsx`
+- `app/studio/(app)/facturacion/_components/StudioInvoicePaymentReports.tsx`
+- `app/studio/(app)/cobranzas/_components/CobranzaDrawer.tsx`
+- `app/studio/(app)/cobranzas/_components/IdentifyPaymentDrawer.tsx`
+- `app/studio/(app)/cobranzas/_components/PendingReportsNotice.tsx`
+- `app/studio/(app)/facturacion/[code]/page.tsx`
+- `app/studio/_components/ui/NumericInput.tsx`
+- `app/studio/_components/ui/NumericInput.test.tsx`
+- `.agents/handoffs/task_b88d0967edcb.md`
+
+Ampliacion del coordinador msg_e47bf227555a: senales de presentacion, sin cambiar numeros:
+- `lib/shared/importe-pantalla.ts`
+- `lib/shared/__tests__/importe-pantalla.test.ts`
+- `lib/studio/invoice-types.ts`
+- `lib/studio/invoice-queries.ts`
+- `lib/studio/payment-types.ts`
+- `lib/studio/payment-queries.ts`
+
+- `app/studio/(app)/cobranzas/_components/PendingReportsNotice.test.tsx` (expectativa del formato vigente)
