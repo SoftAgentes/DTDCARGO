@@ -298,3 +298,5 @@ Base f31a4cbd2. Allowlist exacta previa a edición:
 - .agents/handoffs/0688-noticias-controles-editoriales.md
 
 Conserva selectores, expansores, fondos de modal, copy, callbacks y guardas. Sin componentes compartidos ni servicios. Verificación focal con dependencias existentes; verify general pendiente del turno del Director.
+
+Ampliación coordinada: `app/studio/(app)/marketing/noticias-web/_components/Step1Headlines.tsx`, únicamente clases de alcance de categoría/tono para piso táctil local bajo pointer coarse. No cambia medidas de escritorio ni otros consumidores de SegmentedControl.

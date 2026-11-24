@@ -173,6 +173,7 @@ export function Step1Headlines({
           <div className="flex flex-col gap-2">
             <label className="eyebrow">Categoría</label>
             <SegmentedControl<NewsCategoria>
+              className="studio-noticias-opciones"
               value={categoria}
               onChange={onCategoriaChange}
               options={catOptions}
@@ -208,6 +209,7 @@ export function Step1Headlines({
           <div className="flex flex-col gap-2">
             <label className="eyebrow">Tono</label>
             <SegmentedControl<Tone>
+              className="studio-noticias-opciones"
               value={tone}
               onChange={onToneChange}
               options={TONE_OPTIONS.map((t) => ({

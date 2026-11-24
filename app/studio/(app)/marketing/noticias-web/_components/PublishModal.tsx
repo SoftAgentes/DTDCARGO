@@ -19,6 +19,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { Icon } from "@/app/studio/_components/icons";
 import { NEWS_CATEGORIES_V4, type NewsCategoria, type NewsTipo } from "@/lib/news/categories";
 import { slugify } from "@/lib/news/slugify";
@@ -181,7 +182,8 @@ export function PublishModal({
       return;
     }
     setError(null);
-    setPublishing(true);
+    // La guarda del diálogo debe pintarse antes de esperar la transición async.
+    flushSync(() => setPublishing(true));
 
     const overrides =
       selectedWriterId !== "auto" && selectedWriter
@@ -368,7 +370,7 @@ export function PublishModal({
                         background: "var(--bg-surface, #FFFFFF)",
                         border: "1px solid var(--border, rgba(15,30,61,0.14))",
                         boxShadow: "var(--shadow-pop)",
-                        minWidth: 320,
+                        width: "min(320px, calc(100vw - 6rem))",
                       }}
                     >
                       <div

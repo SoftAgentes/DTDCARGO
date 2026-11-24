@@ -1,5 +1,7 @@
 # SDD-0688 · controles editoriales · avance pendiente
 
+**Estado actual:** ver continuación final al pie; el avance inicial siguiente se conserva como evidencia histórica y sus pendientes ya resueltos no describen la cabeza actual.
+
 ## OBJETIVO ORIGINAL
 Completar acciones pendientes de Noticias Web desde f31a4cbd28c3c5275856c9d42c8157e0acb40036, con componentes hidratados, dobles y sin servicios.
 
@@ -33,3 +35,31 @@ Otros módulos de fase 4 siguen pendientes; esta cobertura solo se refiere a Not
 
 ## HANDOFF AL DIRECTOR
 Revisar avance antes de integrar y responder coordinación de SegmentedControl. BTN-01: cumplimiento parcial en acciones migradas, no conformidad geométrica pendiente en compuestos. A11Y-01: verificación parcial. Danger no aplica a quitar chips locales reversibles. Impacto documental limitado a spec/handoff propios; sin políticas nuevas. dtd-cerebro pull --ff-only falló por divergencia, no se modificó historia ajena.
+
+## Continuación coordinada · entrega local para revisión
+
+El coordinador autorizó el piso táctil local de categoría/tono, conservando escritorio y otros consumidores. Se añadieron clases únicamente a esos dos grupos en Step1Headlines y CSS coarse acotado; también se cubre el selector de modo ya existente dentro del cliente Noticias. Ningún componente compartido cambia. Hallazgo de SegmentedControl: pendiente inventariar por consumidor; no propagamos un override global sin medirlos.
+
+Se corrigieron dos defectos locales reproducidos: ManualPromptModal pasaba al hook un panel distinto del nodo role=dialog (Escape y trap ignorados); ahora los atributos están en el panel referenciado y el fondo sigue separado. PublishModal actualizaba publishing dentro de la transición async de ActionButton y Escape podía cerrar durante la espera; flushSync adelanta esa guarda local. El popover de firma se limita al viewport estrecho. Copiado conserva icono, texto y borde de éxito, y usa la tinta oficial del botón también en hover.
+
+El cotejo de ancestros confirmó main claro sobre chrome oscuro con --color-ink fijo, pero --ink/--ink-soft heredados oscuros. El CSS local corrige eyebrow y campos editoriales sobre papel; no se extiende la paleta clara a las opciones inactivas. En edición se corrigió el banco para reproducir el color explícito de NoticiasShell: no se cambió producto por un ancestro ausente del arnés.
+
+### Validación final vigente
+
+PASÓ: 336 registros de matriz ampliada con 48 montajes (ocho componentes/escenarios × dos temas × 320/390/1100), viewport real confirmado por innerWidth y meta viewport. Cero desbordamientos documentales; blancos medidos de acciones y opciones >=44 px táctil / >=32 px ratón. Categoría/tono: todos los toques y flechas registran la opción esperada, todos los centros golpean su propio radio, cero intersecciones entre rectángulos adyacentes. Medidas de escritorio conservadas.
+
+PASÓ: 234 registros focales posteriores esperan 300 ms tras selección; mínimo de texto directo de categoría/tono estable 5,11:1 y Copiado/reposo/hover 4,68:1. Las muestras previas tomadas durante transición NO son fallos estables ni aceptación. Reposo y hover de edición, con ancestro real del shell, mínimo 4,68:1 (54 registros adicionales). Se conserva la captura de colores, fondos efectivos, CSS/fonts y ancestros en cada banco. Los contrastes de deshabilitados se registran descriptivamente: no se les atribuye cumplimiento AA por un umbral de texto activo.
+
+PASÓ: focus-return.cjs (132 registros) elimina la ayuda de restauración del fixture y enfoca el disparador antes de cada montaje; los 12 retornos usan el hook real. Tab permanece en cada diálogo; Escape cierra manual, se bloquea con loading y se bloquea durante publicación diferida. Escape primero cierra la capa de firma. Cada doble clic de publicar y guardar invoca una sola acción doble; no hay publicación ni persistencia. Cancelar cierra publicación; el fondo y cierre manual conservan sus guardas. Clipboard es doble local. Detector acepta y descarta; SEO sugiere y elimina chip; cliente clasifica con doble, abre wizard y vuelve al banco; RouteIdeaPanel incluye resultado/CTA. Edición alterna editar/previa, intenta guardar con doble de error y bloquea sin cambios, cuerpo corto y VERIFICAR (12 guardas adicionales).
+
+PASÓ: comparación AST de textos/atributos JSX en siete consumidores (orden normalizado, excluyendo className y style intencionales), diff --check, governance:check, docs:check. components:check pasó al usar registerHooks para resolver dependencias existentes del checkout principal, sin instalar/copiar/enlazar. NO EJECUTADO: verify general, build, CI, lint/tsc generales por turno de Portal, servicios ni producción. Compilación de consumidores hidratados vía esbuild sí ejecutada; no equivale a typecheck.
+
+Banco externo en el directorio ya citado: controls-bank.cjs/measurements-final.json, focused.cjs/measurements-focused.json, focus-return.cjs/focus-return.json, edit-shell.cjs/edit-shell.json, edit-error.cjs/edit-error.json y PNG focused-*. UI-check inline sobre diff y capturas: sistema de botones, reflujo y foco visibles correctos; no se introducen colores, fuentes ni componentes globales. Se inspeccionaron visualmente categoría/tono oscuro a 390 y edición oscuro a 390.
+
+### Pendientes actuales y límites
+
+**Coordinar antes de ampliar:** Aviso de error real de edición sobre NoticiasShell claro dentro de tema oscuro: texto «Error simulado» 1,05:1 tras resolver el doble y esperar 300 ms (edit-error.json, oscuro/390 y PNG). La primera medición solo de reposo no lo cubría; se agrega reproducción explícita. No se modifica Aviso compartido. Pedir al coordinador separación en seguimiento o alcance consumidor antes de corregir.
+
+**Otros hallazgos previos del módulo, fuera de la migración de acciones:** ScorePill de RouteIdeaPanel muestra 3,68:1; StepIndicator del wizard 4,33:1. Se reportan para priorizar, sin alterar semántica editorial ni absorber componentes adicionales. Los encabezados existentes conservan h1; no se afirma adopción nueva de EncabezadoPagina. Ninguna evidencia de este banco cierra los demás módulos ni toda la fase 4.
+
+Revisión independiente de la cabeza local pendiente. Nota de aprendizaje creada en buzón privado, sin commit/push por el límite del encargo y la divergencia preexistente; Director puede publicarla en su rutina. No hay push, PR, main, producción ni datos reales. Los fallos/correcciones del arnés anteriores (origen sin localStorage, opener incluido en hover, viewport ausente y transición sin esperar) quedan distinguidos de defectos del producto.

@@ -85,9 +85,6 @@ export function ManualPromptModal({
   return (
     <div
       className="fixed inset-0 z-[100] flex items-center justify-center p-4"
-      role="dialog"
-      aria-modal="true"
-      aria-label={title}
       data-theme="light"
     >
       {/* Backdrop · click cierra */}
@@ -103,6 +100,9 @@ export function ManualPromptModal({
       {/* Card */}
       <div
         ref={panelRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
         tabIndex={-1}
         className="relative bg-paper border border-grey-200 rounded-2xl shadow-2xl max-w-3xl w-full max-h-[88vh] flex flex-col overflow-hidden outline-none"
       >
@@ -144,7 +144,6 @@ export function ManualPromptModal({
                   style={
                     copied
                       ? {
-                          color: "var(--color-status-success)",
                           borderColor: "var(--color-status-success)",
                         }
                       : undefined
