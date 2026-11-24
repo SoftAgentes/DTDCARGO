@@ -1423,4 +1423,17 @@ Lo vigila `color-accion-contract.test.ts`, leyendo los valores reales de `tokens
 
 ## 11. Límites
 
+### Corrección local fase 3b-2c · fichas · 2026-11-24
+
+Allowlist exacta de este ajuste: `app/globals.css`, esta spec,
+`.agents/handoffs/0686-fichas.md` y `.agents/handoffs/0686-fichas/observar.cjs`.
+Los chips de acción sobre navy usan `--color-accion-on-dark` sobre `--color-ink`;
+las reglas descendientes de capas conservan fondo claro y acción oscura.
+El sello reserva su espacio en flujo con margen de tokens; conserva contenido,
+rotación, forma, tamaño, tipografía y color de identidad. Chips largos refluyen.
+Aceptación local: FCL, LCL e Inspección reales a 320/375/1200, sin letras del
+párrafo bajo el sello, sin chips recortados y contraste de cada chip >=4,5:1.
+El arnés SSR carga CSS compilado y fuentes reales; bloquea red externa.
+No sustituye navegación Next, hidratación, revisión humana ni verify con turno.
+
 Los valores de §3 son calculados; nadie los ha visto en pantalla. Los conteos de §5 son por texto en el código. No se midió accesibilidad en vivo ni se probó con personas con daltonismo.
