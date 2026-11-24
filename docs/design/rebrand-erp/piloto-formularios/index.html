@@ -1,10 +1,11 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="es" data-theme="light">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>DTD · Piloto de campos ficticios</title>
 <link rel="stylesheet" href="../../../../app/studio/tokens.css">
 <link rel="stylesheet" href="../../../../app/studio/studio.css">
+<link rel="stylesheet" href="../../../../app/studio/(app)/tracking/[id]/_components/ShipmentExamples.module.css">
 <style>@font-face{font-family:Nunito;src:url(../../../../lib/font-files/nunito-sans-latin-wght.woff2)}@font-face{font-family:Sora;src:url(../../../../lib/font-files/sora-latin-wght.woff2)}:root{--font-archivo:Nunito;--font-archivo-black:Sora}body{margin:0;background:var(--bg-base);color:var(--ink);font:16px var(--f-sans),sans-serif}main{max-width:1100px;margin:auto;padding:24px}h1,h2{font-family:var(--f-display),sans-serif}article{background:var(--bg-surface);padding:24px;border:1px solid var(--border);border-radius:var(--r-md)}.compare{display:grid;grid-template-columns:1fr 1fr;gap:24px}select{min-height:44px;max-width:100%}dd{user-select:text}.field{margin:20px 0}label,dt{display:block;font-weight:600;margin-bottom:8px}dd{margin:0;font-size:18px;overflow-wrap:anywhere}small,p{color:var(--ink-soft);font-size:14px;line-height:1.5}.studio-input{width:100%;box-sizing:border-box}button{min-height:44px}input{min-height:44px}input:focus-visible,button:focus-visible{outline:3px solid var(--accion);outline-offset:3px}dl{margin:0} .state{font-size:13px;color:var(--ink-soft)}@media(max-width:700px){.compare{grid-template-columns:1fr}main{padding:16px}article{padding:16px}}.example-focus #model-help{visibility:hidden}.example-focus:focus-within #model-help{visibility:visible}</style>
 <main>
 <h1>Campos que explican su estado</h1>
@@ -18,7 +19,7 @@
 </select>
 <p id="scenario-note" role="status">Sin cliente asignado; DTD-0000 es el comodín.</p>
 </div>
-<div class="field"><label for="example-position">Ubicación del ejemplo de Modelo</label><select id="example-position" class="studio-input"><option value="below">Debajo del campo (recomendada)</option><option value="focus">Solo al recibir foco</option><option value="inside">Dentro con prefijo Ej.</option></select><p>Escribe en Modelo y alterna las opciones: el dato se conserva. El ejemplo nunca es un valor ingresado.</p></div><div class="compare">
+<div class="field"><label for="example-position">Ubicación del ejemplo de Modelo</label><select id="example-position" class="studio-input"><option value="below">Debajo del campo</option><option value="focus">Solo al recibir foco</option><option value="inside" selected>Dentro con prefijo Ej. (elegida)</option></select><p>Escribe en Modelo y alterna las opciones: el dato se conserva. El ejemplo nunca es un valor ingresado.</p></div><div class="compare">
 <article>
 <h2>Antes · reconstrucción</h2>
 <p>Representa el patrón leído en Tracking; no es una captura de producción.</p>
@@ -67,8 +68,8 @@
 </dl>
 <div class="field">
 <label for="model">Modelo vehículo · Opcional</label>
-<input id="model" class="studio-input" aria-describedby="model-essential model-help">
-<small id="model-essential">Modelo opcional del vehículo. El ejemplo solo orienta; no se envía como dato.</small><br><small id="model-help">Ej. camión de prueba.</small>
+<input id="model" class="studio-input ejemplo" placeholder="Ej. Ford 350">
+<small id="model-help" hidden>Ej. Ford 350</small>
 </div>
 <div class="field">
 <label for="weight-edit">Escenario alternativo: peso fuera de contenedor · Editable</label>
@@ -81,8 +82,8 @@
 </div>
 <div class="field">
 <label for="reason">Motivo · Obligatorio</label>
-<input id="reason" class="studio-input" required aria-describedby="reason-help">
-<small id="reason-help">Ej. itinerario de demostración confirmado.</small>
+<input id="reason" class="studio-input ejemplo" required placeholder="Ej. cambio de itinerario">
+
 </div>
 <div class="field">
 <label for="date">Fecha prevista</label>
@@ -112,10 +113,11 @@ const help = document.getElementById('model-help');
 position.addEventListener('change', () => {
   const focusedOnly = position.value === 'focus';
   const inside = position.value === 'inside';
+  model.classList.toggle(`ejemplo`, inside);
   model.parentElement.classList.toggle('example-focus', focusedOnly);
   help.hidden = inside;
-  model.placeholder = inside ? 'Ej. camión de prueba.' : '';
-  model.setAttribute('aria-describedby', inside ? 'model-essential' : 'model-essential model-help');
+  model.placeholder = inside ? 'Ej. Ford 350' : '';
+  model.setAttribute('aria-describedby', inside ? '' : 'model-help');
 });
 const scenario = document.getElementById('scenario');
 scenario.addEventListener('change', () => {

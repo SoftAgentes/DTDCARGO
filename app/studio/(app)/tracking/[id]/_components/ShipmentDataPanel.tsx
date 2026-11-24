@@ -23,6 +23,7 @@
  */
 
 import { useActionState, useState } from "react";
+import styles from "./ShipmentExamples.module.css";
 import { updateShipment, type ActionState } from "../actions";
 import { updateShipmentSinUbicacion } from "../datos-reservados-actions";
 import { NumericInput } from "@/app/studio/_components/ui/NumericInput";
@@ -168,7 +169,6 @@ export function ShipmentDataPanel({
             name="origin"
             className="studio-input"
             defaultValue={shipment.origin ?? ""}
-            placeholder="Yiwu, Caracas, etc."
           />
         </div>
         <div>
@@ -207,7 +207,6 @@ export function ShipmentDataPanel({
             name="destination"
             className="studio-input"
             defaultValue={shipment.destination ?? ""}
-            placeholder="Valencia, Maracaibo, etc."
           />
         </div>
       </div>
@@ -271,9 +270,9 @@ export function ShipmentDataPanel({
           <input
             id="destination_gps"
             name="destination_gps"
-            className="studio-input"
+            className={`studio-input ${styles.ejemplo}`}
             defaultValue={shipment.destination_gps ?? ""}
-            placeholder="10.4806, -66.9036  o  https://maps.app.goo.gl/…"
+            placeholder="Coordenadas o enlace de Maps"
             autoComplete="off"
           />
         </div>
@@ -370,14 +369,14 @@ export function ShipmentDataPanel({
           </div>
           <div>
             <label className="studio-label" htmlFor="vehicle_model">
-              Modelo vehículo
+              Modelo vehículo (opcional)
             </label>
             <input
               id="vehicle_model"
               name="vehicle_model"
-              className="studio-input"
+              className={`studio-input ${styles.ejemplo}`}
               defaultValue={shipment.vehicle_model ?? ""}
-              placeholder="Ford 350, 40HC Reefer, etc."
+              placeholder="Ej. Ford 350"
             />
           </div>
         </div>
@@ -393,7 +392,6 @@ export function ShipmentDataPanel({
           className="studio-input"
           rows={3}
           defaultValue={shipment.notes ?? ""}
-          placeholder="Detalles operativos, observaciones, etc."
           style={{ resize: "vertical" }}
         />
       </div>

@@ -266,3 +266,17 @@ Con esto, todos los pendientes de decisión de esta spec quedan cerrados.
 ## 12. Límites
 
 Las cifras son conteos de código; no se abrió ninguna pantalla. Un número suelto puede coincidir con el token y verse bien. El orden por «operación diaria» es inferencia: no se midió el uso real de cada módulo.
+
+### Fase 8 · primer corte de ejemplos en Tracking (2026-11-24)
+Sam eligió «Dentro»: breve y discreto, sin fila de ayuda solo para el ejemplo. Este corte aplica únicamente ejemplos/formatos; no implementa ni decide el tratamiento A/B de datos de lectura ni completa Ficha/Campo/Pila. Modelo opcional conserva etiqueta y usa «Ej. Ford 350»; vacío muestra pista, escrito/guardado muestra dato normal, al vaciar vuelve la pista. Motivo usa «Ej. cambio de itinerario». GPS conserva las dos formas admitidas con «Coordenadas o enlace de Maps». Origen, Destino y Notas no necesitan ejemplos redundantes. Máscaras, unidades, instrucciones esenciales y vía «Corregir medidas» se conservan.
+
+Allowlist exacta de este corte:
+- `docs/design/rebrand-erp/piloto-formularios/index.html`
+- `app/studio/(app)/tracking/[id]/_components/ShipmentDataPanel.tsx`
+- `app/studio/(app)/tracking/[id]/_components/ShipmentPlanPanel.tsx`
+- `app/studio/(app)/tracking/[id]/_components/ShipmentExamples.module.css`
+- `app/studio/(app)/tracking/[id]/__tests__/shipment-form-states.test.tsx`
+- `docs/specs/0688-rebrand-simetria-pantallas/spec.md`
+- `.agents/handoffs/task_d020de3b52ea.md`
+
+Aceptación: ::placeholder local con ink-soft, opacity 1 y cursiva; texto introducido conserva estilo normal y tinta. Medir 4,5:1 contra fondo real en ambos temas, distinguir también por prefijo Ej. o instrucción de formato. No alterar initial/defaultValue, name, FormData, dirty, acciones, permisos ni cálculos. Prueba focal con fixtures de vacío, edición, vaciado y guardado simulado/reapertura; probar contenedor/permisos. Piloto abre Dentro y mantiene comparación, ambos temas y móvil. No ampliar estilos globales ni promover componente CMP. Revisión visual/teclado/lectura se documenta con sus límites en handoff; verify/build pesados esperan turno de PC.

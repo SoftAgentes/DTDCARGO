@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
+import styles from "./ShipmentExamples.module.css";
 import type { Shipment } from "@/lib/studio/shipment-types";
 import { updateShipmentPlan, type ActionState } from "../actions";
 import { Aviso } from "@/app/studio/_components/ui/Aviso";
@@ -105,7 +106,7 @@ export function ShipmentPlanPanel({
       {canEdit && (
         <>
           <label className="studio-label" htmlFor="planning_reason">Motivo de planificación o cambio</label>
-          <input id="planning_reason" name="planning_reason" className="studio-input" minLength={4} required placeholder="Ej. itinerario confirmado por naviera" style={{ marginBottom: 12 }} />
+          <input id="planning_reason" name="planning_reason" className={`studio-input ${styles.ejemplo}`} minLength={4} required placeholder="Ej. cambio de itinerario" style={{ marginBottom: 12 }} />
           {state.error && (
             <div style={{ marginBottom: 12 }}>
               <Aviso tono="error" compacto>{state.error}</Aviso>
