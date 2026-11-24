@@ -3,7 +3,8 @@ const cp = require('node:child_process');
 const git = (...args) => cp.execFileSync('git', args, {encoding:'utf8'}).trim();
 const base='fc36b40c58c2094f47f3d22f6b11c84ee67c6c23';
 const refs=['732f56368639f8cc10879edc335b64b7a809c926','8a4a0ae0a','a17f4a04b','7243f2054','ab067f4d6','ab0b4a4bc','4821a9a72','08d897efb08ffd63bcf63050f9337237a282e459','b7c3912b40393da150f7b9dedb9d2326a58ed6e4'];
-const specs=new Set(['docs/specs/0688-rebrand-simetria-pantallas/spec.md','docs/specs/0686-rebrand-color-accion-azul/spec.md']);
+refs.push('2ae72bac38f52618924abda1145e29fe0135fd8f');
+const specs=new Set(['docs/specs/0687-rebrand-cifras-formato-ve/spec.md','docs/specs/0688-rebrand-simetria-pantallas/spec.md','docs/specs/0686-rebrand-color-accion-azul/spec.md']);
 const union=new Set(); const result=[];
 for(const ref of refs){
  const sha=git('rev-parse',ref); git('merge-base','--is-ancestor',sha,'HEAD');
@@ -28,5 +29,7 @@ for(const p of academiaPosterior){
  if(git('diff','732f56368','HEAD','--',p))throw Error('Academia posterior alterada: '+p);
 }
 const clientesSha=git('rev-parse','b7c3912b4');
-const unexpected=result.filter(r=>r.sha!==git('rev-parse','a17f4a04b')&&r.sha!==git('rev-parse','4821a9a72')).flatMap(r=>r.differences.filter(p=>!specs.has(p)&&!shared.has(p)&&!(r.sha===clientesSha&&academiaPosterior.has(p))));
+const saldo='lib/portal/saldo-de-cuenta.ts';
+if(git('diff','2ae72bac3','HEAD','--',saldo))throw Error('Saldo PDF alterado');
+const unexpected=result.filter(r=>r.sha!==git('rev-parse','a17f4a04b')&&r.sha!==git('rev-parse','4821a9a72')).flatMap(r=>r.differences.filter(p=>!specs.has(p)&&!shared.has(p)&&p!==saldo&&!(r.sha===clientesSha&&academiaPosterior.has(p))));
 if(unexpected.length)throw Error('Diferencias inesperadas: '+unexpected.join(', '));
