@@ -119,7 +119,6 @@ export function CourseDrawer({
             placeholder="Domina Yiwu: De la Pantalla al Contenedor"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            autoFocus
           />
         </Field>
 

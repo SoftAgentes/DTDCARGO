@@ -154,7 +154,6 @@ export function EnrollmentDrawer({
             placeholder="María Fernanda Rodríguez"
             value={studentName}
             onChange={(e) => setStudentName(e.target.value)}
-            autoFocus
           />
         </Field>
 

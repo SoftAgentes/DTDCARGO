@@ -33,6 +33,8 @@ describe("SDD-0688: tamaños y compatibilidad", () => {
       const source = readFileSync(`app/studio/(app)/academia/_components/${name}Drawer.tsx`, "utf8");
       expect(source).toContain(`tamano="${size}"`); expect(source).not.toMatch(/width=\{/);
       expect(source.includes("<DrawerFooter")).toBe(name !== "CourseEditor");
+      // El foco inicial pertenece al shell; autoFocus roba el activador previo.
+      expect(source).not.toMatch(/\bautoFocus\b/);
     }
     const tokens = readFileSync("app/studio/tokens.css", "utf8");
     for (const [name, value] of [["sm", 520], ["md", 640], ["lg", 760]]) expect(tokens).toContain(`--panel-${name}: ${value}px`);

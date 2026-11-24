@@ -1,8 +1,19 @@
-import { useState } from "react";
+﻿import { useState } from "react";
 import { EnrollmentDrawer } from "../../app/studio/(app)/academia/_components/EnrollmentDrawer";
-/** Datos sintéticos; el arnés sustituye solamente navegación, toast y acciones. */
+import { CohortDrawer } from "../../app/studio/(app)/academia/_components/CohortDrawer";
+import { CourseDrawer } from "../../app/studio/(app)/academia/_components/CourseDrawer";
+import { LessonDrawer } from "../../app/studio/(app)/academia/_components/LessonDrawer";
+import { ModuleDrawer } from "../../app/studio/(app)/academia/_components/ModuleDrawer";
+/** Los activadores permanecen montados: su identidad se comprueba en Chromium. */
 export function AcademiaPanelFixture() {
-  const [open, setOpen] = useState(false);
-  return <><button type="button" onClick={() => setOpen(true)}>Abrir panel de prueba</button>
-    {open && <EnrollmentDrawer cohortId="fixture-cohorte" cohortName={"Cohorte de práctica con textos largos y un identificador sin espacios: " + "ContenidoSintético".repeat(12)} onClose={() => setOpen(false)} />}</>;
+  const [open, setOpen] = useState<string | null>(null);
+  const close = () => setOpen(null);
+  return <>
+    {["Enrollment", "Cohort", "Course", "Lesson", "Module"].map(name => <button key={name} type="button" onClick={() => setOpen(name)}>Abrir {name}</button>)}
+    {open === "Enrollment" && <EnrollmentDrawer cohortId="fixture-cohorte" cohortName={"Cohorte de práctica: " + "ContenidoSintético".repeat(12)} onClose={close} />}
+    {open === "Cohort" && <CohortDrawer courses={[]} onClose={close} />}
+    {open === "Course" && <CourseDrawer onClose={close} />}
+    {open === "Module" && <ModuleDrawer courseId="fixture-curso" courseTitle="Curso sintético" onClose={close} />}
+    {open === "Lesson" && <LessonDrawer courseId="fixture-curso" modules={[{id:"fixture-modulo",tenant_id:"fixture",course_id:"fixture-curso",title:"Módulo sintético",sort:0}]} onClose={close} />}
+  </>;
 }

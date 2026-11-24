@@ -16,7 +16,7 @@ const mocks = {
  'next/link': `import {createElement} from 'react'; export default function Link(props){return createElement('a',props)}`,
  'next/navigation': 'export const useRouter = () => ({refresh(){}}); export const useSearchParams = () => new URLSearchParams();',
  '@/app/studio/_components/ui/ToastProvider': 'export const useToast = () => ({success(){}});',
- '@/app/studio/(app)/academia/actions': `export async function createEnrollmentAction(payload) { window.__fixturePayload = payload; await new Promise(r => {window.__resolverFixture = r}); return {error:'Error sintético: conserva el borrador para reintentar.'}; } export async function lookupStudentCiAction() {return {status:'new', normalized:'fixture'}};`,
+ '@/app/studio/(app)/academia/actions': `async function action(...args) { window.__fixturePayload = args.at(-1); await new Promise(r => {window.__resolverFixture = r}); return window.__fixtureSuccess ? {} : {error:'Error de prueba: conserva el borrador para reintentar.'}; } ${['Enrollment','Cohort','Course','Lesson','Module'].flatMap(name=>['create','update'].map(verb=>`export const ${verb}${name}Action = action;`)).join(' ')} export async function lookupStudentCiAction() {return {status:'new',normalized:'fixture'}};`,
 };
 const entry = `import React from 'react'; import {hydrateRoot} from 'react-dom/client'; import {AcademiaPanelFixture} from '/${source}'; hydrateRoot(document.getElementById('root'), React.createElement(AcademiaPanelFixture));`;
 const server = await createServer({root, configFile:false, cacheDir:join(output,"vite-cache"), optimizeDeps:{noDiscovery:true,include:["react","react-dom/client","react/jsx-runtime","react/jsx-dev-runtime"]}, esbuild:{jsx:'automatic'}, ssr:{external:['react','react-dom','react-dom/server','react/jsx-runtime']}, resolve:{alias:{'@':root}}, plugins:[{
@@ -50,36 +50,49 @@ try {
  page.setDefaultTimeout(10000);
  const errors=[];page.on('pageerror', error => errors.push(error.message));
  const results=[];
- for (const theme of ['light','dark']) for (const width of [1400,375,320]) {
+ for (const kind of ['Enrollment','Cohort','Course','Lesson','Module']) for (const theme of ['light','dark']) for (const width of [1400,375,320]) {
+  if(kind!=='Enrollment' && width!==1400) continue;
   await page.setViewportSize({width,height:800});await page.goto(url);
   await page.evaluate(theme => {document.documentElement.dataset.theme=theme;document.documentElement.dataset.density='compact'},theme);
-  const opener=page.getByRole('button',{name:'Abrir panel de prueba'});await opener.click();
+  const opener=page.getByRole('button',{name:'Abrir '+kind,exact:true});
+  await opener.evaluate(el=>{window.__activador=el});
+  await opener.focus();await page.keyboard.press('Enter');
   const panel=page.getByRole('dialog');await expect(panel).toBeVisible();await expect(panel).toBeFocused();
   await page.evaluate(() => document.fonts.ready);
   expect(await page.evaluate(() => document.fonts.check('14px FixtureNunito') && document.fonts.check('18px FixtureSora'))).toBe(true);
-  const name=page.getByLabel('Nombre del alumno');await name.fill('Nombre sintético largo para revisar el borrador de inscripción');
-  await page.getByLabel('Correo').fill('prueba.sintetica.de.inscripcion@example.invalid');
+  const name=panel.locator('form input').first();const draft='Nombre de prueba largo para revisar el borrador';await name.fill(draft);
+  if(kind==='Enrollment') await page.getByLabel('Correo').fill('prueba@example.invalid');
   const submit=panel.locator('button[type=submit]');await expect(submit).toBeEnabled();
-  expect(await submit.evaluate(el=>el.form?.id)).toBe('enrollment-form');
+  expect(await submit.evaluate(el=>el.form?.id)).toBe(kind.toLowerCase()+'-form');
   await submit.focus();await page.keyboard.press('Tab');await expect(page.getByRole('button',{name:'Cerrar',exact:true})).toBeFocused();
   await submit.click();await expect(submit).toBeDisabled();await page.keyboard.press('Escape');await expect(panel).toBeVisible();
-  expect(await page.evaluate(()=>window.__fixturePayload.studentName)).toContain('Nombre sintético');
+  expect(await page.evaluate(()=>Object.values(window.__fixturePayload).includes('Nombre de prueba largo para revisar el borrador'))).toBe(true);
+  await expect(panel.getByRole('button',{name:'Cancelar',exact:true})).toBeDisabled();
   await page.evaluate(()=>window.__resolverFixture());await expect(submit).toBeEnabled();
-  await expect(name).toHaveValue('Nombre sintético largo para revisar el borrador de inscripción');
-  await expect(panel).toContainText('Error sintético');
+  await expect(name).toHaveValue(draft);
+  await expect(panel).toContainText('Error de prueba');
   const measured=await panel.evaluate(panel=>{
    const b=panel.getBoundingClientRect();const footer=panel.querySelector('footer').getBoundingClientRect();
    return {width:b.width, overflow:panel.scrollWidth>panel.clientWidth, footerVisible:footer.bottom<=innerHeight, clipped:[...panel.querySelectorAll('input,button,label,footer')].filter(el=>{const r=el.getBoundingClientRect();return r.left<b.left || r.right>b.right}).length};
   });
-  expect(Math.abs(measured.width-Math.min(520,width*.96))).toBeLessThan(1);expect(measured.overflow).toBe(false);expect(measured.clipped).toBe(0);expect(measured.footerVisible).toBe(true);
-  await page.screenshot({path:join(output,`${theme}-${width}.png`)});
+  expect(Math.abs(measured.width-Math.min(['Enrollment','Module'].includes(kind)?520:640,width*.96))).toBeLessThan(1);expect(measured.overflow).toBe(false);expect(measured.clipped).toBe(0);expect(measured.footerVisible).toBe(true);
+  await page.screenshot({path:join(output,`${kind}-${theme}-${width}.png`)});
   await page.keyboard.press('Escape');await expect(panel).toHaveCount(0);const restoredFocus = await opener.evaluate(el => document.activeElement === el);
   const focusAfterClose = await page.evaluate(() => document.activeElement?.tagName);
-  results.push({theme,viewport:width,...measured,restoredFocus,focusAfterClose});console.log(JSON.stringify(results.at(-1)));
+  expect(await opener.evaluate(el=>el===window.__activador)).toBe(true);
+  await opener.focus();await page.keyboard.press('Enter');await expect(panel).toBeFocused();
+  await panel.getByRole('button',{name:'Cancelar',exact:true}).click();await expect(panel).toHaveCount(0);
+  const cancelRestored=await opener.evaluate(el=>el===window.__activador && document.activeElement===el);
+  await opener.focus();await page.keyboard.press('Enter');await expect(panel).toBeFocused();
+  await panel.locator('form input').first().fill(draft);await submit.click();await expect(submit).toBeDisabled();
+  await page.evaluate(()=>{window.__fixtureSuccess=true;window.__resolverFixture()});await expect(panel).toHaveCount(0);
+  const successRestored=await opener.evaluate(el=>el===window.__activador && document.activeElement===el);
+
+  results.push({kind,theme,viewport:width,...measured,restoredFocus,cancelRestored,successRestored,focusAfterClose});console.log(JSON.stringify(results.at(-1)));
  }
  expect(errors).toEqual([]);
- const files=[source,'scripts/academia-paneles-fixture.mjs','app/studio/(app)/academia/_components/EnrollmentDrawer.tsx','app/studio/_components/ui/drawer/DrawerShell.tsx','app/studio/tokens.css','app/studio/studio.css','lib/font-files/nunito-sans-latin-wght.woff2','lib/font-files/sora-latin-wght.woff2'];
+ const files=[source,'scripts/academia-paneles-fixture.mjs',...['Cohort','Course','Enrollment','Lesson','Module'].map(name=>`app/studio/(app)/academia/_components/${name}Drawer.tsx`),'app/studio/_components/ui/drawer/useDialogA11y.ts','app/studio/_components/ui/drawer/DrawerShell.tsx','app/studio/tokens.css','app/studio/studio.css','lib/font-files/nunito-sans-latin-wght.woff2','lib/font-files/sora-latin-wght.woff2'];
  const report={head:execFileSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).trim(),results,hashes:Object.fromEntries(files.map(file=>[file,createHash('sha256').update(readFileSync(join(root,file))).digest('hex')])),errors};
  writeFileSync(join(output,'report.json'),JSON.stringify(report,null,2));console.log(JSON.stringify({output,...report},null,2));
- if(results.some(result=>!result.restoredFocus)) {console.error('FALLO: el foco no vuelve al disparador al cerrar Enrollment; ver report.json.');process.exitCode=2;}
+ if(results.some(result=>!result.restoredFocus || !result.cancelRestored || !result.successRestored)) {console.error('FALLO: el foco no vuelve al disparador al cerrar Academia; ver report.json.');process.exitCode=2;}
 } finally {await browser?.close();await server.close();}

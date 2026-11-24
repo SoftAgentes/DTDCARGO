@@ -100,7 +100,6 @@ export function ModuleDrawer({
             placeholder="Módulo 1 · Encuentra tu producto"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            autoFocus
           />
         </Field>
 

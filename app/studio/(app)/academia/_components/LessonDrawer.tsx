@@ -147,7 +147,6 @@ export function LessonDrawer({
             placeholder="Cómo leer una ficha de producto en 1688"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            autoFocus
           />
         </Field>
 

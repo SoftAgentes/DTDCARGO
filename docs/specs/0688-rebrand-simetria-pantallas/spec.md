@@ -299,3 +299,9 @@ Fase 3 · corrección del arnés (task_90f3e32e355e): misma allowlist de product
 sin cambios de tamaños. Se autoriza editar el ejecutable, fixture y contrato ya
 listados y `.agents/handoffs/task_90f3e32e355e.md`. El ejecutable genera y sirve
 HTML SSR propio e hidrata el componente desde fuentes actuales; no consume HTML temporal.
+
+
+Fase 3, task_16813437fd43: misma allowlist de cinco formularios y arnes de
+fase 3; se retira autoFocus redundante si la prueba confirma la causa.
+Se agrega .agents/handoffs/task_16813437fd43.md a la allowlist documental.
+CourseEditor y useDialogA11y quedan sin cambios.
