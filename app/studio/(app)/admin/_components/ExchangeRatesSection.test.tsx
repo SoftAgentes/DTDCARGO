@@ -30,6 +30,40 @@ beforeEach(() => {
 afterEach(() => { cleanup(); vi.useRealTimers(); });
 
 describe("ExchangeRatesSection", () => {
+  it.each([
+    [36, "36,00"], [36.5, "36,50"], [7.24, "7,24"],
+    [7.245, "7,245"], [7.2451, "7,2451"], [7.24512345, "7,2451"],
+    [7.24519999, "7,2452"], [7.99999999, "8,00"],
+    [0.00004999, "<0,0001"], [0.00005, "0,0001"],
+    [0.0001, "0,0001"], [Number.MIN_VALUE, "<0,0001"],
+  ])("muestra %s como %s sin alterar el dato", (rate, visible) => {
+    const latest = { ...confirmed, rate };
+    render(<ExchangeRatesSection data={{ latest: [latest] }} />);
+    expect(screen.getByText(visible, { exact: true })).toBeTruthy();
+    expect(latest.rate).toBe(rate);
+    expect(saveRate).not.toHaveBeenCalled();
+  });
+
+  it.each([null, Number.NaN, Infinity, -Infinity, 0, -1])(
+    "representa una tasa ausente o inválida (%s) sin inventar cero", (rate) => {
+      render(<ExchangeRatesSection data={{ latest: [{ ...confirmed, rate }] }} />);
+      expect(screen.getByText("—", { exact: true })).toBeTruthy();
+      expect(screen.getByText("tasa no confirmada")).toBeTruthy();
+      expect(screen.queryByText("0,00", { exact: true })).toBeNull();
+    },
+  );
+
+  it("entrega exactamente los ocho decimales ingresados a la acción", async () => {
+    render(<ExchangeRatesSection data={{ latest: [{ ...confirmed, rate: 7.24512345 }] }} />);
+    expect(screen.getByText("7,2451", { exact: true })).toBeTruthy();
+    const rate = screen.getByLabelText("Tasa (1 USD = ? CNY)") as HTMLInputElement;
+    fireEvent.change(rate, { target: { value: "7,24512345" } });
+    await userEvent.setup().click(screen.getByRole("button", { name: "Registrar tasa" }));
+    await waitFor(() => expect(saveRate).toHaveBeenCalledTimes(1));
+    expect(saveRate.mock.calls[0][1].get("rate")).toBe("7,24512345");
+    expect(rate.value).toBe("7,24512345");
+  });
+
   it("el formulario manda la nota, con su etiqueta y su tope", () => {
     render(
       <ExchangeRatesSection

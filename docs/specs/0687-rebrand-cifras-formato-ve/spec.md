@@ -455,3 +455,27 @@ Ampliación `msg_3a65db49fba6`, tras la anotación de Quality #45412543217:
 - `app/studio/(app)/fiscal/_components/WithholdingDrawer.test.tsx`: entrada humana
   sin miles, rechazo de agrupación por operando y conservación del total canónico
   y de la salida fiscal existente. No cambia código de producto ni cálculo fiscal.
+
+## 14. Decisión 5: tasas compactas en Administración y Contabilidad (2026-11-24)
+
+Sam eligió mínimo dos y máximo cuatro decimales para la sección compartida
+`ExchangeRatesSection`: `36,50` y `7,2451`. Se redondea únicamente la
+presentación; el ingreso conserva hasta ocho decimales, sin cambiar parser,
+acciones, cálculos ni valores guardados. Esta aprobación está limitada a esas
+dos entradas, no a PDFs ni otros consumidores.
+
+Una tasa ausente, no finita o no positiva muestra `—`, con `tasa no confirmada`.
+Una tasa positiva que redondearía a cero a cuatro decimales (menor que
+`0.00005`) muestra `<0,0001`; el umbral `0.00005` muestra `0,0001`.
+
+Allowlist exacta de este slice:
+
+- `app/studio/(app)/admin/_components/ExchangeRatesSection.tsx`
+- `app/studio/(app)/admin/_components/ExchangeRatesSection.test.tsx`
+- `docs/specs/0687-rebrand-cifras-formato-ve/spec.md`
+- `.agents/handoffs/task_40df1472b50f.md`
+
+La aceptación focal cubre entero, fracciones de uno, dos, tres, cuatro y ocho
+dígitos, redondeo y acarreo, umbral, ausencia/invalidez y conservación literal
+de ocho decimales entregados a la acción simulada. Evidencia y límites en el
+handoff propio; no declara completada la spec global ni autoriza publicación.
