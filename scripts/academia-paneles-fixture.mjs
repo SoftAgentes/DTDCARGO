@@ -11,12 +11,13 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const require = createRequire(import.meta.url);
 const { createServer } = await import(pathToFileURL(require.resolve('vite', {paths:[dirname(require.resolve('vitest/package.json'))]})));
 const output = mkdtempSync(join(tmpdir(), 'academia-hidratado-'));
+const nested = process.argv.includes('--nested');
 const source = 'scripts/fixtures/academia-paneles.tsx';
 const mocks = {
  'next/link': `import {createElement} from 'react'; export default function Link(props){return createElement('a',props)}`,
  'next/navigation': 'export const useRouter = () => ({refresh(){}}); export const useSearchParams = () => new URLSearchParams();',
  '@/app/studio/_components/ui/ToastProvider': 'export const useToast = () => ({success(){}});',
- '@/app/studio/(app)/academia/actions': `async function action(...args) { window.__fixturePayload = args.at(-1); await new Promise(r => {window.__resolverFixture = r}); return window.__fixtureSuccess ? {} : {error:'Error de prueba: conserva el borrador para reintentar.'}; } ${['Enrollment','Cohort','Course','Lesson','Module'].flatMap(name=>['create','update'].map(verb=>`export const ${verb}${name}Action = action;`)).join(' ')} export async function lookupStudentCiAction() {return {status:'new',normalized:'fixture'}};`,
+ '@/app/studio/(app)/academia/actions': `async function action(...args) { window.__fixturePayload = args.at(-1); await new Promise(r => {window.__resolverFixture = r}); return window.__fixtureSuccess ? {} : {error:'Error de prueba: conserva el borrador para reintentar.'}; } ${['Enrollment','Cohort','Course','Lesson','Module'].flatMap(name=>['create','update'].map(verb=>`export const ${verb}${name}Action = action;`)).join(' ')} export async function loadCourseEditorTreeAction() {window.__treeLoads=(window.__treeLoads??0)+1; await new Promise(r=>{window.__resolveTree=r}); return window.__treeData ? structuredClone(window.__treeData) : null;} export async function lookupStudentCiAction() {return {status:'new',normalized:'fixture'}};`,
 };
 const entry = `import React from 'react'; import {hydrateRoot} from 'react-dom/client'; import {AcademiaPanelFixture} from '/${source}'; hydrateRoot(document.getElementById('root'), React.createElement(AcademiaPanelFixture));`;
 const server = await createServer({root, configFile:false, cacheDir:join(output,"vite-cache"), optimizeDeps:{noDiscovery:true,include:["react","react-dom/client","react/jsx-runtime","react/jsx-dev-runtime"]}, esbuild:{jsx:'automatic'}, ssr:{external:['react','react-dom','react-dom/server','react/jsx-runtime']}, resolve:{alias:{'@':root}}, plugins:[{
@@ -50,7 +51,7 @@ try {
  page.setDefaultTimeout(10000);
  const errors=[];page.on('pageerror', error => errors.push(error.message));
  const results=[];
- for (const kind of ['Enrollment','Cohort','Course','Lesson','Module']) for (const theme of ['light','dark']) for (const width of [1400,375,320]) {
+ if(!nested) for (const kind of ['Enrollment','Cohort','Course','Lesson','Module']) for (const theme of ['light','dark']) for (const width of [1400,375,320]) {
   if(kind!=='Enrollment' && width!==1400) continue;
   await page.setViewportSize({width,height:800});await page.goto(url);
   await page.evaluate(theme => {document.documentElement.dataset.theme=theme;document.documentElement.dataset.density='compact'},theme);
@@ -90,9 +91,39 @@ try {
 
   results.push({kind,theme,viewport:width,...measured,restoredFocus,cancelRestored,successRestored,focusAfterClose});console.log(JSON.stringify(results.at(-1)));
  }
+ if(nested) for(const child of ['Course','Module','Lesson']) for(const close of ['Escape','Cancelar','Guardar','SinActivador','SinCurso']) {
+  if(child==='Course' && close==='SinActivador') continue;
+  await page.setViewportSize({width:1400,height:900});await page.goto(url);
+  await page.evaluate(()=>{window.__treeData={id:'fixture-curso',tenant_id:'fixture',title:'Curso ficticio',slug:'curso-ficticio',tier:'inicial',status:'borrador',summary:'Resumen ficticio',level:null,sort:0,modules:[{id:'fixture-modulo',tenant_id:'fixture',course_id:'fixture-curso',title:'Modulo ficticio',sort:0,lessons:[{id:'fixture-leccion',module_id:'fixture-modulo',course_id:'fixture-curso',tenant_id:'fixture',title:'Leccion ficticia',kind:'video',status:'borrador',sort:0,widget:null,duration_min:null,free_preview:false}]}]}});
+  const opener=page.getByRole('button',{name:'Abrir CourseEditor',exact:true});await opener.focus();await page.keyboard.press('Enter');
+  const editor=page.getByRole('dialog').first();await editor.evaluate(el=>{window.__editor=el});await expect(editor).toContainText('Cargando');
+  await expect.poll(()=>page.evaluate(()=>typeof window.__resolveTree)).toBe('function');await page.evaluate(()=>window.__resolveTree());
+  const trigger=child==='Course'?editor.getByRole('button',{name:'Editar curso',exact:true}):editor.getByRole('button',{name:'Editar',exact:true}).nth(child==='Module'?0:1);
+  await trigger.evaluate(el=>{window.__nestedActivator=el});await trigger.focus();await page.keyboard.press('Enter');
+  const sub=page.getByRole('dialog').last();await expect(page.getByRole('dialog')).toHaveCount(2);await expect(sub).toBeFocused();
+  const submit=sub.locator('button[type=submit]');await submit.focus();await page.keyboard.press('Tab');await expect(sub.getByRole('button',{name:'Cerrar',exact:true})).toBeFocused();
+  if(close==='Guardar') {
+   await sub.locator('form input').first().fill('Cambio ficticio');await submit.click();await expect(submit).toBeDisabled();
+   await page.keyboard.press('Escape');await expect(page.getByRole('dialog')).toHaveCount(2);await expect(sub.getByRole('button',{name:'Cancelar',exact:true})).toBeDisabled();
+   await page.evaluate(()=>{window.__fixtureSuccess=true;window.__resolverFixture()});
+  } else if(close!=='Cancelar') await page.keyboard.press('Escape'); else await sub.getByRole('button',{name:'Cancelar',exact:true}).click();
+  await expect(page.getByRole('dialog')).toHaveCount(1);await expect.poll(()=>page.evaluate(()=>window.__treeLoads)).toBe(2);
+  const during=await page.evaluate(()=>({connected:window.__nestedActivator.isConnected,focused:document.activeElement===window.__nestedActivator,active:document.activeElement?.tagName}));
+  await page.evaluate(close=>{if(close==='SinCurso') window.__treeData=null;else {window.__treeData.summary='Recarga verificada';if(close==='SinActivador') window.__treeData.modules=[];}window.__resolveTree()},close);await expect(editor).toContainText(close==='SinCurso'?'No se pudo cargar el curso.':'Recarga verificada');
+  if(close==='SinCurso'||close==='SinActivador') await expect(editor).toBeFocused();
+  const after=await page.evaluate(()=>({connected:window.__nestedActivator.isConnected,focused:document.activeElement===window.__nestedActivator,active:document.activeElement?.tagName,fallback:document.activeElement===window.__editor}));
+  results.push({child,close,during,after});console.log(JSON.stringify(results.at(-1)));
+  await page.keyboard.press('Escape');await expect(editor).toHaveCount(0);
+ }
+ if(nested) {
+  await page.goto(url);await page.getByRole('button',{name:'Abrir CourseEditor',exact:true}).click();
+  const editor=page.getByRole('dialog');await expect(editor).toContainText('Cargando');
+  await expect.poll(()=>page.evaluate(()=>typeof window.__resolveTree)).toBe('function');await page.evaluate(()=>window.__resolveTree());
+  await expect(editor).toContainText('No se pudo cargar el curso.');await expect(editor).toBeFocused();
+ }
  expect(errors).toEqual([]);
- const files=[source,'scripts/academia-paneles-fixture.mjs',...['Cohort','Course','Enrollment','Lesson','Module'].map(name=>`app/studio/(app)/academia/_components/${name}Drawer.tsx`),'app/studio/_components/ui/drawer/useDialogA11y.ts','app/studio/_components/ui/drawer/DrawerShell.tsx','app/studio/tokens.css','app/studio/studio.css','lib/font-files/nunito-sans-latin-wght.woff2','lib/font-files/sora-latin-wght.woff2'];
+ const files=[source,'app/studio/(app)/academia/_components/CourseEditorDrawer.tsx','scripts/academia-paneles-fixture.mjs',...['Cohort','Course','Enrollment','Lesson','Module'].map(name=>`app/studio/(app)/academia/_components/${name}Drawer.tsx`),'app/studio/_components/ui/drawer/useDialogA11y.ts','app/studio/_components/ui/drawer/DrawerShell.tsx','app/studio/tokens.css','app/studio/studio.css','lib/font-files/nunito-sans-latin-wght.woff2','lib/font-files/sora-latin-wght.woff2'];
  const report={head:execFileSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).trim(),results,hashes:Object.fromEntries(files.map(file=>[file,createHash('sha256').update(readFileSync(join(root,file))).digest('hex')])),errors};
  writeFileSync(join(output,'report.json'),JSON.stringify(report,null,2));console.log(JSON.stringify({output,...report},null,2));
- if(results.some(result=>!result.restoredFocus || !result.cancelRestored || !result.successRestored)) {console.error('FALLO: el foco no vuelve al disparador al cerrar Academia; ver report.json.');process.exitCode=2;}
+ if(results.some(result=>nested ? !result.during.focused || (['SinCurso','SinActivador'].includes(result.close) ? !result.after.fallback : !result.after.focused) : !result.restoredFocus || !result.cancelRestored || !result.successRestored)) {console.error('FALLO: el foco no vuelve al disparador al cerrar Academia; ver report.json.');process.exitCode=2;}
 } finally {await browser?.close();await server.close();}

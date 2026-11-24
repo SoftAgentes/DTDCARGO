@@ -305,3 +305,8 @@ Fase 3, task_16813437fd43: misma allowlist de cinco formularios y arnes de
 fase 3; se retira autoFocus redundante si la prueba confirma la causa.
 Se agrega .agents/handoffs/task_16813437fd43.md a la allowlist documental.
 CourseEditor y useDialogA11y quedan sin cambios.
+
+
+Fase 3, task_bc6fbb367cd5: allowlist focal CourseEditorDrawer.tsx, el arnes
+y fixture de Academia existentes, esta spec y .agents/handoffs/task_bc6fbb367cd5.md.
+Reproducir cierre anidado y conservar activador durante recarga; sin hook global.

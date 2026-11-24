@@ -1,4 +1,5 @@
-﻿import { useState } from "react";
+import { CourseEditorDrawer } from "../../app/studio/(app)/academia/_components/CourseEditorDrawer";
+import { useState } from "react";
 import { EnrollmentDrawer } from "../../app/studio/(app)/academia/_components/EnrollmentDrawer";
 import { CohortDrawer } from "../../app/studio/(app)/academia/_components/CohortDrawer";
 import { CourseDrawer } from "../../app/studio/(app)/academia/_components/CourseDrawer";
@@ -9,7 +10,8 @@ export function AcademiaPanelFixture() {
   const [open, setOpen] = useState<string | null>(null);
   const close = () => setOpen(null);
   return <>
-    {["Enrollment", "Cohort", "Course", "Lesson", "Module"].map(name => <button key={name} type="button" onClick={() => setOpen(name)}>Abrir {name}</button>)}
+    {["Enrollment", "Cohort", "Course", "Lesson", "Module", "CourseEditor"].map(name => <button key={name} type="button" onClick={() => setOpen(name)}>Abrir {name}</button>)}
+    {open === "CourseEditor" && <CourseEditorDrawer courseId="fixture-curso" onClose={close} />}
     {open === "Enrollment" && <EnrollmentDrawer cohortId="fixture-cohorte" cohortName={"Cohorte de práctica: " + "ContenidoSintético".repeat(12)} onClose={close} />}
     {open === "Cohort" && <CohortDrawer courses={[]} onClose={close} />}
     {open === "Course" && <CourseDrawer onClose={close} />}

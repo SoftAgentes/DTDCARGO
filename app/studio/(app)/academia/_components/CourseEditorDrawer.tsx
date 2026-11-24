@@ -7,7 +7,7 @@
  * borradores) al abrir vía `loadCourseEditorTreeAction`. Solo tokens var(--*).
  */
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { DrawerShell } from "@/app/studio/_components/ui/drawer/DrawerShell";
 import { Badge } from "@/app/studio/_components/ui/Badge";
@@ -36,6 +36,7 @@ export function CourseEditorDrawer({
   onClose: () => void;
 }) {
   const router = useRouter();
+  const contentRef = useRef<HTMLDivElement>(null);
   const [tree, setTree] = useState<CourseTree | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -75,9 +76,18 @@ export function CourseEditorDrawer({
 
   // Cuando se cierra un sub-drawer tras un cambio, recargamos el árbol.
   const afterChange = useCallback(() => {
-    void reload();
+    // Conserva el activador mientras llega el árbol actualizado.
+    void reload(false);
     router.refresh();
   }, [reload, router]);
+
+  // Si la respuesta ya no contiene el activador (o el curso), vuelve al editor.
+  useEffect(() => {
+    if (!loading && document.activeElement === document.body) {
+      const editor = contentRef.current?.closest<HTMLElement>('[role="dialog"]');
+      if (editor && !editor.querySelector('[role="dialog"]')) editor.focus();
+    }
+  }, [tree, loading]);
 
   const allModules: AcademyModule[] = (tree?.modules ?? []).map((m) => ({
     id: m.id,
@@ -104,6 +114,7 @@ export function CourseEditorDrawer({
       tamano="lg"
     >
       <div
+        ref={contentRef}
         style={{
           flex: 1,
           minHeight: 0,
