@@ -33,6 +33,8 @@ Noticias, fichas y foco arribo comparten solo SDD-0686: Git los reunió sin conf
 - Logs locales: %TEMP%/rebrand-qa-focal.log, rebrand-qa-noticias.log y rebrand-qa-academia.log. Los dos últimos se registran al concluir abajo.
 - PASÓ: `node scripts/qa-noticias-articulo.cjs`, claro/oscuro y 390/1200, controles del arnés sin errores (exit 0).
 - PASÓ: `node scripts/academia-paneles-fixture.mjs --nested`, 14 cierres anidados; conserva foco en activador o usa fallback ASIDE cuando desaparece. `errors: []`, exit 0; artefactos en %TEMP%/academia-hidratado-OzpsKH. Es fixture hidratado, no shell Next completo.
+- PASÓ: `node .agents/handoffs/0686-fichas/observar.cjs`, FCL/LCL/Inspección a 320/375/1200, scroll igual al ancho y missing vacío en los nueve casos, exit 0. Log propio rebrand-qa-fichas.log; no equivale a inspección humana de capturas.
+- Copias de logs y procedencia en %LOCALAPPDATA%/DTD-rebrand-evidencia/task_ec09b2b83f1f/. No se han repetido gates generales del recibo histórico.
 
 ## COMMITS / PR / BRANCH
 Sin push, PR, merge a main ni release. Para reproducir: checkout de la cabeza final entregada y ejecutar script de procedencia, gates Node y pruebas focales con dependencias existentes. No usar commits intermedios con marcadores.
