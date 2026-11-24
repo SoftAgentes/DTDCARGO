@@ -123,6 +123,7 @@ export default async function ShipmentDetailPage({
     .limit(1)
     .maybeSingle<{ role: StudioUserRole }>();
   const isAdmin = roleRow?.role === "admin";
+  const puedeCorregir = canSpecial(roleRow?.role, "correct_shipment_measures");
   const canEditTracking = canEditModule(roleRow?.role, "tracking");
   const comments = authUser
     ? await listComments(supabase, "shipment", id, tenantUsers, authUser.id)
@@ -256,7 +257,7 @@ export default async function ShipmentDetailPage({
           pesoEmbarque={shipment.weight_kg ?? null}
           grupo={grupo}
           puedeEditarGrupo={canEditTracking}
-          puedeCorregir={canSpecial(roleRow?.role, "correct_shipment_measures")}
+          puedeCorregir={puedeCorregir}
           puedePartir={canSpecial(roleRow?.role, "split_shipment")}
           puedeVerNombres={puedeVerNombres}
         />
@@ -277,6 +278,7 @@ export default async function ShipmentDetailPage({
               shipment={shipment}
               nombresOcultos={!puedeVerNombres}
               enContenedor={carga.enContenedor}
+              puedeCorregir={puedeCorregir}
             />
           </section>
           <section

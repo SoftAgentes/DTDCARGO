@@ -27,6 +27,8 @@ import styles from "./ShipmentExamples.module.css";
 import { updateShipment, type ActionState } from "../actions";
 import { updateShipmentSinUbicacion } from "../datos-reservados-actions";
 import { NumericInput } from "@/app/studio/_components/ui/NumericInput";
+import { formatCbm } from "@/lib/shared/cbm";
+import { DECIMALES_POR_MODO } from "@/lib/shared/cifras";
 import {
   VEHICLE_CATEGORY_OPTIONS,
   type Shipment,
@@ -35,6 +37,12 @@ import {
 import { ChangeDestinationModal } from "./ChangeDestinationModal";
 
 const initialState: ActionState = {};
+// Mismo formato de lectura que NumericInput para peso; no interpreta entradas.
+const formatoPeso = new Intl.NumberFormat("es-VE", {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: DECIMALES_POR_MODO.medida,
+  useGrouping: "always",
+});
 
 const TERMINAL_STATUSES: ShipmentStatus[] = ["delivered", "cancelled"];
 
@@ -42,11 +50,13 @@ export function ShipmentDataPanel({
   shipment,
   nombresOcultos = false,
   enContenedor = false,
+  puedeCorregir = false,
 }: {
   shipment: Shipment;
   nombresOcultos?: boolean;
   /** SDD-0673: en un contenedor, peso y CBM se cambian con «Corregir medidas». */
   enContenedor?: boolean;
+  puedeCorregir?: boolean;
 }) {
   const action = (
     nombresOcultos ? updateShipmentSinUbicacion : updateShipment
@@ -278,42 +288,57 @@ export function ShipmentDataPanel({
         </div>
       )}
 
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "1fr 1fr",
-          gap: 14,
-          marginBottom: 14,
-        }}
-      >
-        <div>
-          <label className="studio-label" htmlFor="weight_kg">
-            Peso
-          </label>
-          <NumericInput
-            id="weight_kg"
-            name={enContenedor ? undefined : "weight_kg"}
-            type="weight"
-            min={0}
-            defaultValue={shipment.weight_kg ?? null}
-            disabled={enContenedor}
-          />
+      {enContenedor ? (
+        <dl aria-label="Medidas del embarque" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "var(--s-4)", margin: "0 0 var(--s-4)" }}>
+          <div>
+            <dt className="studio-label">Peso</dt>
+            <dd className="t-dato" style={{ margin: 0 }}>
+              {shipment.weight_kg == null ? "Sin dato" : `${formatoPeso.format(shipment.weight_kg === 0 ? 0 : shipment.weight_kg)} kg`}
+            </dd>
+          </div>
+          <div>
+            <dt className="studio-label">Volumen</dt>
+            <dd className="t-dato" style={{ margin: 0 }}>
+              {shipment.volume_m3 == null ? "Sin dato" : formatCbm(shipment.volume_m3, { unit: true })}
+            </dd>
+          </div>
+        </dl>
+      ) : (
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "1fr 1fr",
+            gap: 14,
+            marginBottom: 14,
+          }}
+        >
+          <div>
+            <label className="studio-label" htmlFor="weight_kg">
+              Peso
+            </label>
+            <NumericInput
+              id="weight_kg"
+              name="weight_kg"
+              type="weight"
+              min={0}
+              defaultValue={shipment.weight_kg ?? null}
+            />
+          </div>
+          <div>
+            <label className="studio-label" htmlFor="volume_m3">
+              Volumen
+            </label>
+            <NumericInput
+              id="volume_m3"
+              name="volume_m3"
+              type="volume"
+              min={0}
+              defaultValue={shipment.volume_m3 ?? null}
+            />
+          </div>
         </div>
-        <div>
-          <label className="studio-label" htmlFor="volume_m3">
-            Volumen
-          </label>
-          <NumericInput
-            id="volume_m3"
-            name={enContenedor ? undefined : "volume_m3"}
-            type="volume"
-            min={0}
-            defaultValue={shipment.volume_m3 ?? null}
-            disabled={enContenedor}
-          />
-        </div>
-      </div>
-      {enContenedor && (
+      )}
+      {enContenedor && puedeCorregir && (
         <p
           style={{
             font: "500 11px/1.4 var(--f-sans)",

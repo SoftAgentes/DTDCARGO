@@ -280,3 +280,21 @@ Allowlist exacta de este corte:
 - `.agents/handoffs/task_d020de3b52ea.md`
 
 Aceptación: ::placeholder local con ink-soft, opacity 1 y cursiva; texto introducido conserva estilo normal y tinta. Medir 4,5:1 contra fondo real en ambos temas, distinguir también por prefijo Ej. o instrucción de formato. No alterar initial/defaultValue, name, FormData, dirty, acciones, permisos ni cálculos. Prueba focal con fixtures de vacío, edición, vaciado y guardado simulado/reapertura; probar contenedor/permisos. Piloto abre Dentro y mantiene comparación, ambos temas y móvil. No ampliar estilos globales ni promover componente CMP. Revisión visual/teclado/lectura se documenta con sus límites en handoff; verify/build pesados esperan turno de PC.
+
+
+### Fase 8 · corte local Tracking: peso y volumen (2026-11-24)
+
+Base hija `67636496e`. Aplicación de SDD-0603 §La regla, punto 3, y §4 de esta spec: texto sin cajón, pares etiqueta/valor semánticos seleccionables. No requiere regla nueva ni aprobación nominal nueva. No cambia la política numérica canónica ni el contrato separado de propuestas de ejemplos de Sam.
+
+Allowlist exacta del encargo y ampliación del coordinador para compartir el permiso existente:
+
+- `app/studio/(app)/tracking/[id]/_components/ShipmentDataPanel.tsx`
+- `app/studio/(app)/tracking/[id]/page.tsx`
+- `app/studio/(app)/tracking/[id]/__tests__/shipment-data-panel-cifras.test.tsx`
+- `app/studio/(app)/tracking/[id]/__tests__/shipment-form-states.test.tsx` (consumidor que esperaba peso disabled; se sustituye por lectura semántica, sin controles ni payload, conservando edición fuera)
+- `docs/specs/0688-rebrand-simetria-pantallas/spec.md`
+- `.agents/handoffs/task_93118be49002.md`
+
+Aceptación: en contenedor, `dl/dt/dd` con Peso y Volumen; peso es-VE mínimo 2 y máximo 4 decimales como la vista previa vigente, CBM con `formatCbm` y unidad m³; cero no es ausencia y null indica «Sin dato» sin unidad inventada. Sin inputs visibles ni ocultos de medidas, sin sus nombres en FormData, manteniendo el guard de dirty que excluye medidas en contenedor. Fuera se conserva NumericInput, parser, nombres, validación, edición y payload. La lectura deriva de props actuales al cambiar embarque/estado, sin estado duplicado. La indicación existente aparece solo con enContenedor y el mismo puedeCorregir usado por CargaDelEmbarque. Privacidad y campos de cliente intactos.
+
+CMP-01: no existe Ficha en el catálogo de esta base; se usa construcción HTML semántica local, sin crear/promover una primitiva compartida ni alterar catálogo. Cumplimiento de BD-037/SDD-0603 y formato vigente; nuevas acciones, capacidades, dominio, migraciones y marca no aplican. Verificación runtime y visual pendiente: no hay node_modules y el encargo prohíbe instalar y correr verificaciones pesadas durante el turno de Tracking/menú. El estado global de la spec no cambia.

@@ -43,8 +43,11 @@ describe("Ejemplos de Tracking", () => {
     expect(screen.getByLabelText("Modelo vehículo (opcional)")).toHaveValue(value);
   });
   it("conserva peso bloqueado en contenedor y editable fuera", () => {
-    const { rerender, container } = render(<ShipmentDataPanel shipment={fixture} enContenedor />);
-    expect(screen.getByLabelText("Peso")).toBeDisabled();
+    const { rerender, container } = render(<ShipmentDataPanel shipment={fixture} enContenedor puedeCorregir />);
+    expect(container.querySelector("dl")).toHaveTextContent("PesoSin datoVolumenSin dato");
+    expect(container.querySelector("#weight_kg")).toBeNull();
+    expect(container.querySelector("#volume_m3")).toBeNull();
+    expect(new FormData(container.querySelector("form")!).has("volume_m3")).toBe(false);
     expect(new FormData(container.querySelector("form")!).has("weight_kg")).toBe(false);
     expect(screen.getByText(/se cambian con «Corregir medidas»/)).toBeInTheDocument();
     rerender(<ShipmentDataPanel shipment={fixture} />);
