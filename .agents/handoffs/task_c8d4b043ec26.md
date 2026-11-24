@@ -15,6 +15,8 @@ Evidencia externa: %LOCALAPPDATA%/DTD-rebrand-evidencia/0688-noticias-botones/, 
 
 PASÓ docs:check (697 specs), governance:check (29 políticas), diff --check y comparación de SDD-0686 sin diferencias. No nueva corrida de navegador sobre el conjunto, no /ui-check completo, no servicios. Se reutiliza la evidencia ya medida por identidad de producto, como autorizó el encargo. La hoja global del conjunto incorpora fichas de un corte previo: la evidencia reutilizada no demuestra visualmente todo posible cruce CSS del conjunto.
 
+PASÓ nuevamente `node scripts/qa-rebrand-procedencia.cjs`, todas las cabezas previas más f31a; extras limitados a los handoffs propios, banco Escape y scripts QA. Salida guardada en %TEMP%/rebrand-noticias-f4-procedencia.json. Comparación final de seis rutas de producto y recibo contra f31a: sin diferencias, árbol limpio antes del cierre documental.
+
 ## RECEPCIÓN ADICIONAL · CONTACTO
 Mensaje Director msg_7b6dd91705e3, evidencia independiente sobre e4a9e8168: %LOCALAPPDATA%/DTD-rebrand-evidencia/0686-contacto-director/e4a9e8168/resultado.json y PNG 320/390/1200 (existencia del JSON y SHA comprobadas). Según recepción: componente y fragmento reales SSR, CSS/tokens/fuentes del repo, Tab 5/5 con aro de 3 px por ancho, contraste conservador mínimo 5,12:1 contra paradas del degradado y relleno, cero controles recortados. No es observación propia de GUI; sin envío, analytics, hidratación ni navegación WhatsApp. Contacto no cambia aquí ni se declara cerrada la fase.
 
