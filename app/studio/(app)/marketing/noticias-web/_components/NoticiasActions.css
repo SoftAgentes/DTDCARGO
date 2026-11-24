@@ -1,0 +1,25 @@
+.studio-noticias-acciones {
+  --ink: var(--color-ink);
+  --ink-inv: var(--color-white);
+  --bg-surface: var(--color-white);
+  --bg-elevated: var(--color-grey-100);
+  --accion: var(--color-accion);
+  --accion-hover: var(--color-accion-hover);
+  --on-accion: var(--color-on-accion);
+  --ctl-border: var(--color-ink);
+}
+/* SDD-0688: alcance del consumidor; no cambia botones de otros m?dulos. */
+.studio-noticias-acciones .studio-btn {
+  min-width: 32px;
+  min-height: 32px;
+  white-space: normal;
+  line-height: 1.3;
+}
+.studio-noticias-acciones .noticias-icono { flex-shrink: 0; padding: var(--s-2); }
+.studio-noticias-acciones .studio-btn:focus-visible {
+  outline: 2px solid var(--color-accion);
+  outline-offset: 3px;
+}
+@media (pointer: coarse) {
+  .studio-noticias-acciones .studio-btn { min-width: 44px; min-height: 44px; }
+}

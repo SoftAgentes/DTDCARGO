@@ -266,3 +266,16 @@ Con esto, todos los pendientes de decisión de esta spec quedan cerrados.
 ## 12. Límites
 
 Las cifras son conteos de código; no se abrió ninguna pantalla. Un número suelto puede coincidir con el token y verse bien. El orden por «operación diaria» es inferencia: no se midió el uso real de cada módulo.
+
+### Fase 4 ? grupo Noticias, recorrido editorial
+
+Base `7243f20546e651807cd12c74457fe615c5a1bf82`. Allowlist exacta de este grupo:
+- `app/studio/(app)/marketing/noticias-web/_components/Step0Brief.tsx`
+- `app/studio/(app)/marketing/noticias-web/_components/Step1Headlines.tsx`
+- `app/studio/(app)/marketing/noticias-web/_components/Step2Outlines.tsx`
+- `app/studio/(app)/marketing/noticias-web/_components/Step3Article.tsx`
+- `app/studio/(app)/marketing/noticias-web/_components/NoticiasActions.css`
+- `docs/specs/0688-rebrand-simetria-pantallas/spec.md`
+- `.agents/handoffs/0688-noticias-botones.md`
+
+Inventario inicial: 28 botones HTML, todos con type; incluye selectores y fondos de modal. Este grupo conserva SegmentedControl y selector de estructura; migra las nueve acciones HTML del recorrido y mide tambi?n ActionButton del Brief. Resto del m?dulo pendiente, sin cierre global de fase. Sin cambios de mutaciones, callbacks ni guardas editoriales.
