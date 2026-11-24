@@ -6,6 +6,7 @@ const refs=['732f56368639f8cc10879edc335b64b7a809c926','8a4a0ae0a','a17f4a04b','
 refs.push('2ae72bac38f52618924abda1145e29fe0135fd8f');
 refs.push('f31a4cbd28c3c5275856c9d42c8157e0acb40036');
 refs.push('9595175d21fe2b46bbe531d1f97dbf0b4661f2b4');
+refs.push('e0bc0be33b7738eeb3d95cb98e5e504370250703','b8304de9593055113e1eebceaa152b4bf5b4d4c0');
 const specs=new Set(['docs/specs/0687-rebrand-cifras-formato-ve/spec.md','docs/specs/0688-rebrand-simetria-pantallas/spec.md','docs/specs/0686-rebrand-color-accion-azul/spec.md']);
 const union=new Set(); const result=[];
 for(const ref of refs){
@@ -42,5 +43,8 @@ const cssRefs=['ab067f4d6',base,'9595175d'];
 const files=cssRefs.map((r,i)=>{const f=path.join(temp,i+'.css');fs.writeFileSync(f,git('show',r+':app/globals.css')+'\n');return f});
 const cssExpected=cp.execFileSync('git',['merge-file','-p',...files],{encoding:'utf8'}).trim();
 if(cssExpected!==git('show','HEAD:app/globals.css'))throw Error('Hunks CSS compartidos no conservados');
-const unexpected=result.filter(r=>r.sha!==git('rev-parse','a17f4a04b')&&r.sha!==git('rev-parse','4821a9a72')).flatMap(r=>r.differences.filter(p=>!specs.has(p)&&!shared.has(p)&&!noticias.has(p)&&p!=='app/globals.css'&&p!==saldo&&!(r.sha===clientesSha&&academiaPosterior.has(p))));
+const tipos=new Set(['app/studio/(app)/tracking/[id]/__tests__/shipment-data-panel-cifras.test.tsx','app/studio/_components/ui/drawer/__tests__/qa-conjunto-escape.test.tsx']);
+for(const p of tipos)if(git('diff','e0bc0be33','HEAD','--',p))throw Error('Corrección de tipos alterada: '+p);
+const qaMutable=new Set(['scripts/qa-rebrand-procedencia.cjs','.agents/handoffs/task_12c382a96843.md']);
+const unexpected=result.filter(r=>r.sha!==git('rev-parse','a17f4a04b')&&r.sha!==git('rev-parse','4821a9a72')).flatMap(r=>r.differences.filter(p=>!specs.has(p)&&!shared.has(p)&&!noticias.has(p)&&!tipos.has(p)&&!qaMutable.has(p)&&p!=='app/globals.css'&&p!==saldo&&!(r.sha===clientesSha&&academiaPosterior.has(p))));
 if(unexpected.length)throw Error('Diferencias inesperadas: '+unexpected.join(', '));
