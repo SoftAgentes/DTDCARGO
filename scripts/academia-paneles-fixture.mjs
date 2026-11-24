@@ -17,7 +17,7 @@ const mocks = {
  'next/link': `import {createElement} from 'react'; export default function Link(props){return createElement('a',props)}`,
  'next/navigation': 'export const useRouter = () => ({refresh(){}}); export const useSearchParams = () => new URLSearchParams();',
  '@/app/studio/_components/ui/ToastProvider': 'export const useToast = () => ({success(){}});',
- '@/app/studio/(app)/academia/actions': `async function action(...args) { window.__fixturePayload = args.at(-1); await new Promise(r => {window.__resolverFixture = r}); return window.__fixtureSuccess ? {} : {error:'Error de prueba: conserva el borrador para reintentar.'}; } ${['Enrollment','Cohort','Course','Lesson','Module'].flatMap(name=>['create','update'].map(verb=>`export const ${verb}${name}Action = action;`)).join(' ')} export async function loadCourseEditorTreeAction() {window.__treeLoads=(window.__treeLoads??0)+1; await new Promise(r=>{window.__resolveTree=r}); return window.__treeData ? structuredClone(window.__treeData) : null;} export async function lookupStudentCiAction() {return {status:'new',normalized:'fixture'}};`,
+ '@/app/studio/(app)/academia/actions': `async function action(...args) { window.__fixturePayload = args.at(-1); await new Promise(r => {window.__resolverFixture = r}); return window.__fixtureSuccess ? {} : {error:'Error de prueba: conserva el borrador para reintentar.'}; } ${['Enrollment','Cohort','Course','Lesson','Module'].flatMap(name=>['create','update'].map(verb=>`export const ${verb}${name}Action = action;`)).join(' ')} export async function loadCourseEditorTreeAction() {window.__treeLoads=(window.__treeLoads??0)+1; return await new Promise(r=>{const resolve=data=>r(data?structuredClone(data):null);(window.__treeRequests??=[]).push(resolve);window.__resolveTree=()=>resolve(window.__treeData)});} export async function lookupStudentCiAction() {return {status:'new',normalized:'fixture'}};`,
 };
 const entry = `import React from 'react'; import {hydrateRoot} from 'react-dom/client'; import {AcademiaPanelFixture} from '/${source}'; hydrateRoot(document.getElementById('root'), React.createElement(AcademiaPanelFixture));`;
 const server = await createServer({root, configFile:false, cacheDir:join(output,"vite-cache"), optimizeDeps:{noDiscovery:true,include:["react","react-dom/client","react/jsx-runtime","react/jsx-dev-runtime"]}, esbuild:{jsx:'automatic'}, ssr:{external:['react','react-dom','react-dom/server','react/jsx-runtime']}, resolve:{alias:{'@':root}}, plugins:[{
@@ -50,7 +50,7 @@ try {
  const page = await browser.newPage();
  page.setDefaultTimeout(10000);
  const errors=[];page.on('pageerror', error => errors.push(error.message));
- const results=[];
+ const results=[];const regressions=[];
  if(!nested) for (const kind of ['Enrollment','Cohort','Course','Lesson','Module']) for (const theme of ['light','dark']) for (const width of [1400,375,320]) {
   if(kind!=='Enrollment' && width!==1400) continue;
   await page.setViewportSize({width,height:800});await page.goto(url);
@@ -121,9 +121,49 @@ try {
   await expect.poll(()=>page.evaluate(()=>typeof window.__resolveTree)).toBe('function');await page.evaluate(()=>window.__resolveTree());
   await expect(editor).toContainText('No se pudo cargar el curso.');await expect(editor).toBeFocused();
  }
+ if(nested) {
+  const seed={id:'fixture-curso',tenant_id:'fixture',title:'Curso base',slug:'base',tier:'inicial',status:'borrador',summary:'Base',modules:[{id:'m',tenant_id:'fixture',course_id:'fixture-curso',title:'Modulo base',sort:0,lessons:[]}]};
+  async function start() {
+   await page.goto(url);await page.evaluate(seed=>{window.__treeData=seed},seed);
+   await page.getByRole('button',{name:'Abrir CourseEditor',exact:true}).click();
+   await expect.poll(()=>page.evaluate(()=>window.__treeLoads)).toBe(1);await page.evaluate(()=>window.__resolveTree());
+   await expect(page.getByRole('dialog').first()).toContainText('Curso base');
+  }
+  async function closeChild(name,index=0) {
+   const editor=page.getByRole('dialog').first();const trigger=editor.getByRole('button',{name,exact:true}).nth(index);
+   await trigger.focus();await page.keyboard.press('Enter');await expect(page.getByRole('dialog')).toHaveCount(2);
+   await page.keyboard.press('Escape');await expect(page.getByRole('dialog')).toHaveCount(1);
+  }
+  for(const order of [[1,2],[2,1]]) {
+   await start();await closeChild('Editar curso');await closeChild('Editar');
+   await expect.poll(()=>page.evaluate(()=>window.__treeLoads)).toBe(3);
+   for(const id of order) await page.evaluate(({id,seed})=>window.__treeRequests[id]({...seed,summary:id===1?'Respuesta A':'Respuesta B'}),{id,seed});
+   await expect(page.getByRole('dialog')).toContainText('Respuesta B');regressions.push({order,latest:'B'});
+  }
+  for(const cover of ['hermano','descendiente']) {
+   await start();await closeChild('Editar curso');
+   if(cover==='hermano') await page.getByRole('button',{name:'Abrir hermano',exact:true}).evaluate(el=>el.click());
+   else {await page.getByRole('dialog').first().getByRole('button',{name:'Editar curso',exact:true}).click();}
+   const upper=page.getByRole('dialog').last();const lower=page.getByRole('dialog').first();
+   const control=upper.locator('input').first();await control.focus();await control.evaluate(el=>el.remove());
+   await page.evaluate(seed=>window.__treeRequests[1]({...seed,summary:'Respuesta cubierta'}),seed);
+   await expect(lower).toContainText('Respuesta cubierta');await expect(lower).not.toBeFocused();
+   await page.keyboard.press('Tab');expect(await upper.evaluate(el=>el.contains(document.activeElement))).toBe(true);
+   regressions.push({cover,lowerStoleFocus:false});
+  }
+  await start();await closeChild('Editar curso');
+  await page.getByRole('button',{name:'Cambiar curso',exact:true}).evaluate(el=>el.click());
+  await expect.poll(()=>page.evaluate(()=>window.__treeLoads)).toBe(3);
+  await page.evaluate(seed=>window.__treeRequests[2]({...seed,id:'otro-curso',title:'Otro curso vigente'}),seed);
+  await expect(page.getByRole('dialog')).toContainText('Otro curso vigente');
+  await page.evaluate(seed=>window.__treeRequests[1]({...seed,title:'Curso obsoleto'}),seed);
+  await expect(page.getByRole('dialog')).toContainText('Otro curso vigente');regressions.push({courseChange:'vigente'});
+  await start();await closeChild('Editar curso');await page.keyboard.press('Escape');await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.evaluate(seed=>window.__treeRequests[1](seed),seed);await expect(page.getByRole('dialog')).toHaveCount(0);regressions.push({unmounted:'ignorado'});
+ }
  expect(errors).toEqual([]);
  const files=[source,'app/studio/(app)/academia/_components/CourseEditorDrawer.tsx','scripts/academia-paneles-fixture.mjs',...['Cohort','Course','Enrollment','Lesson','Module'].map(name=>`app/studio/(app)/academia/_components/${name}Drawer.tsx`),'app/studio/_components/ui/drawer/useDialogA11y.ts','app/studio/_components/ui/drawer/DrawerShell.tsx','app/studio/tokens.css','app/studio/studio.css','lib/font-files/nunito-sans-latin-wght.woff2','lib/font-files/sora-latin-wght.woff2'];
- const report={head:execFileSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).trim(),results,hashes:Object.fromEntries(files.map(file=>[file,createHash('sha256').update(readFileSync(join(root,file))).digest('hex')])),errors};
+ const report={head:execFileSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).trim(),results,regressions,hashes:Object.fromEntries(files.map(file=>[file,createHash('sha256').update(readFileSync(join(root,file))).digest('hex')])),errors};
  writeFileSync(join(output,'report.json'),JSON.stringify(report,null,2));console.log(JSON.stringify({output,...report},null,2));
  if(results.some(result=>nested ? !result.during.focused || (['SinCurso','SinActivador'].includes(result.close) ? !result.after.fallback : !result.after.focused) : !result.restoredFocus || !result.cancelRestored || !result.successRestored)) {console.error('FALLO: el foco no vuelve al disparador al cerrar Academia; ver report.json.');process.exitCode=2;}
 } finally {await browser?.close();await server.close();}

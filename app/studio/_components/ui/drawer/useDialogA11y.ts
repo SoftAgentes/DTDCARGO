@@ -31,7 +31,7 @@ const FOCUSABLE_SELECTOR =
 const MODAL_SELECTOR = '[role="dialog"][aria-modal="true"]';
 
 /** Solo la capa modal superior debe manejar foco, Tab y Escape. */
-function isTopmostDialog(panel: HTMLElement): boolean {
+export function isTopmostDialog(panel: HTMLElement): boolean {
   const dialogs = document.querySelectorAll<HTMLElement>(MODAL_SELECTOR);
   return dialogs.length === 0 || dialogs.item(dialogs.length - 1) === panel;
 }

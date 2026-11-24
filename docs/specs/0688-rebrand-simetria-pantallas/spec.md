@@ -310,3 +310,9 @@ CourseEditor y useDialogA11y quedan sin cambios.
 Fase 3, task_bc6fbb367cd5: allowlist focal CourseEditorDrawer.tsx, el arnes
 y fixture de Academia existentes, esta spec y .agents/handoffs/task_bc6fbb367cd5.md.
 Reproducir cierre anidado y conservar activador durante recarga; sin hook global.
+
+
+Fase 3, task_b2c4a46824ec: allowlist CourseEditorDrawer.tsx, scripts/fixtures/academia-paneles.tsx,
+scripts/academia-paneles-fixture.mjs, esta spec, .agents/handoffs/task_b2c4a46824ec.md.
+Coordinado con Director: app/studio/_components/ui/drawer/useDialogA11y.ts solo
+exportar isTopmostDialog existente; no alterar selector, algoritmo ni Escape de Clientes.

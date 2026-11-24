@@ -10,6 +10,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { DrawerShell } from "@/app/studio/_components/ui/drawer/DrawerShell";
+import { isTopmostDialog } from "@/app/studio/_components/ui/drawer/useDialogA11y";
 import { Badge } from "@/app/studio/_components/ui/Badge";
 import {
   courseStatusLabel,
@@ -28,7 +29,11 @@ import { CourseDrawer } from "./CourseDrawer";
 import { ModuleDrawer } from "./ModuleDrawer";
 import { LessonDrawer } from "./LessonDrawer";
 
-export function CourseEditorDrawer({
+export function CourseEditorDrawer(props: { courseId: string; onClose: () => void }) {
+  return <CourseEditorContent key={props.courseId} {...props} />;
+}
+
+function CourseEditorContent({
   courseId,
   onClose,
 }: {
@@ -36,6 +41,7 @@ export function CourseEditorDrawer({
   onClose: () => void;
 }) {
   const router = useRouter();
+  const requestVersion = useRef(0);
   const contentRef = useRef<HTMLDivElement>(null);
   const [tree, setTree] = useState<CourseTree | null>(null);
   const [loading, setLoading] = useState(true);
@@ -53,8 +59,10 @@ export function CourseEditorDrawer({
   // efecto solo dispara la promesa; el setState ocurre dentro del await).
   const reload = useCallback(
     async (showSpinner = true) => {
+      const version = ++requestVersion.current;
       if (showSpinner) setLoading(true);
       const t = await loadCourseEditorTreeAction(courseId);
+      if (version !== requestVersion.current) return;
       setTree(t);
       setLoading(false);
     },
@@ -62,17 +70,10 @@ export function CourseEditorDrawer({
   );
 
   useEffect(() => {
-    let alive = true;
-    void (async () => {
-      const t = await loadCourseEditorTreeAction(courseId);
-      if (!alive) return;
-      setTree(t);
-      setLoading(false);
-    })();
-    return () => {
-      alive = false;
-    };
-  }, [courseId]);
+    void reload(false);
+    // Invalida cargas iniciales y refrescos al desmontar o cambiar de curso.
+    return () => { requestVersion.current += 1; };
+  }, [reload]);
 
   // Cuando se cierra un sub-drawer tras un cambio, recargamos el árbol.
   const afterChange = useCallback(() => {
@@ -85,7 +86,7 @@ export function CourseEditorDrawer({
   useEffect(() => {
     if (!loading && document.activeElement === document.body) {
       const editor = contentRef.current?.closest<HTMLElement>('[role="dialog"]');
-      if (editor && !editor.querySelector('[role="dialog"]')) editor.focus();
+      if (editor && isTopmostDialog(editor)) editor.focus();
     }
   }, [tree, loading]);
 
