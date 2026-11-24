@@ -293,3 +293,9 @@ Los cinco formularios conservan su pie y asociaci?n HTML; CourseEditor no tiene
 formulario propio: conserva acciones distribuidas y subpaneles, sin pie artificial.
 Clientes y la ficha de 1100 quedan fuera. Inventario del Director: 119 sitios,
 118 widths expl?citos; es referencia recibida, no recuento ejecutado por este Worker.
+
+
+Fase 3 · corrección del arnés (task_90f3e32e355e): misma allowlist de producto,
+sin cambios de tamaños. Se autoriza editar el ejecutable, fixture y contrato ya
+listados y `.agents/handoffs/task_90f3e32e355e.md`. El ejecutable genera y sirve
+HTML SSR propio e hidrata el componente desde fuentes actuales; no consume HTML temporal.

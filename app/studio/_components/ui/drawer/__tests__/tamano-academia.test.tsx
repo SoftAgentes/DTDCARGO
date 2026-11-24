@@ -1,14 +1,11 @@
-﻿import { render, screen, cleanup, fireEvent } from "@testing-library/react";
+import { render, screen, cleanup, fireEvent } from "@testing-library/react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { readFileSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { readFileSync } from "node:fs";
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("@/app/studio/_components/ui/ToastProvider", () => ({ useToast: () => ({ success: vi.fn() }) }));
 vi.mock("@/app/studio/(app)/academia/actions", () => ({ createEnrollmentAction: vi.fn(), lookupStudentCiAction: vi.fn() }));
 import { DrawerShell, DrawerFooter } from "../DrawerShell";
-import { AcademiaPanelFixture } from "../../../../../../scripts/fixtures/academia-paneles";
 afterEach(cleanup);
 describe("SDD-0688: tamaños y compatibilidad", () => {
   it.each([[undefined, undefined, "620px"], [undefined, 1100, "1100px"], ["sm", 1100, "--panel-sm"], ["md", undefined, "--panel-md"], ["lg", undefined, "--panel-lg"]] as const)("resuelve %s / %s", (tamano, width, expected) => {
@@ -39,10 +36,5 @@ describe("SDD-0688: tamaños y compatibilidad", () => {
     }
     const tokens = readFileSync("app/studio/tokens.css", "utf8");
     for (const [name, value] of [["sm", 520], ["md", 640], ["lg", 760]]) expect(tokens).toContain(`--panel-${name}: ${value}px`);
-  });
-  it("exporta fixture del panel real reducido para medir en Chromium", () => {
-    const css = readFileSync("app/studio/tokens.css", "utf8") + readFileSync("app/studio/studio.css", "utf8");
-    writeFileSync(join(tmpdir(), "academia-panel-fixture.html"), `<!doctype html><meta charset="utf-8"><style>${css}</style><body class="studio-sys">${renderToStaticMarkup(<AcademiaPanelFixture />)}</body>`);
-    expect(true).toBe(true);
   });
 });

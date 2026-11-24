@@ -1,27 +1,85 @@
-﻿import { chromium } from '@playwright/test';
-import { readFileSync } from 'node:fs';
+/** SDD-0688: ejecutable reproducible, sin Next, datos reales ni HTML heredado. */
+import { chromium, expect } from '@playwright/test';
+import { createRequire } from 'node:module';
+import { readFileSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { pathToFileURL } from 'node:url';
-const browser = await chromium.launch({headless: true});
+import { dirname, resolve, join } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { createHash } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const require = createRequire(import.meta.url);
+const { createServer } = await import(pathToFileURL(require.resolve('vite', {paths:[dirname(require.resolve('vitest/package.json'))]})));
+const output = mkdtempSync(join(tmpdir(), 'academia-hidratado-'));
+const source = 'scripts/fixtures/academia-paneles.tsx';
+const mocks = {
+ 'next/link': `import {createElement} from 'react'; export default function Link(props){return createElement('a',props)}`,
+ 'next/navigation': 'export const useRouter = () => ({refresh(){}}); export const useSearchParams = () => new URLSearchParams();',
+ '@/app/studio/_components/ui/ToastProvider': 'export const useToast = () => ({success(){}});',
+ '@/app/studio/(app)/academia/actions': `export async function createEnrollmentAction(payload) { window.__fixturePayload = payload; await new Promise(r => {window.__resolverFixture = r}); return {error:'Error sintético: conserva el borrador para reintentar.'}; } export async function lookupStudentCiAction() {return {status:'new', normalized:'fixture'}};`,
+};
+const entry = `import React from 'react'; import {hydrateRoot} from 'react-dom/client'; import {AcademiaPanelFixture} from '/${source}'; hydrateRoot(document.getElementById('root'), React.createElement(AcademiaPanelFixture));`;
+const server = await createServer({root, configFile:false, cacheDir:join(output,"vite-cache"), optimizeDeps:{noDiscovery:true,include:["react","react-dom/client","react/jsx-runtime","react/jsx-dev-runtime"]}, esbuild:{jsx:'automatic'}, ssr:{external:['react','react-dom','react-dom/server','react/jsx-runtime']}, resolve:{alias:{'@':root}}, plugins:[{
+ name:'academia-fixture', enforce:'pre', resolveId(id, importer) {
+  const matched = Object.keys(mocks).find(key => key.startsWith('@/') && id.replaceAll('\\','/').endsWith(key.slice(1)));
+  if(matched) return '\0fixture:'+matched;
+  if (id in mocks) return '\0fixture:'+id;
+  if (id === '../actions' && importer?.includes('/academia/')) return '\0fixture:@/app/studio/(app)/academia/actions';
+  if (id === '/fixture-entry.tsx') return '\0fixture-entry';
+ }, load(id) { if(id==='\0fixture-entry') return entry; if(id.startsWith('\0fixture:')) return mocks[id.slice(9)]; }
+}], server:{host:'127.0.0.1',port:0}, appType:'custom'});
+let browser;
 try {
+ const {renderToString} = await import('react-dom/server');
+ const React = await import('react');
+ const {AcademiaPanelFixture} = await server.ssrLoadModule('/'+source);
+ const html = renderToString(React.createElement(AcademiaPanelFixture));
+ server.middlewares.use(async (req,res,next) => {
+  if(req.url?.split('?')[0] !== '/') return next();
+  const document = await server.transformIndexHtml('/', `<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="/app/studio/tokens.css"><link rel="stylesheet" href="/app/studio/studio.css"><style>
+  @font-face{font-family:FixtureNunito;src:url('/lib/font-files/nunito-sans-latin-wght.woff2');font-weight:200 1000}
+  @font-face{font-family:FixtureSora;src:url('/lib/font-files/sora-latin-wght.woff2');font-weight:100 800}
+  .studio-sys{--font-archivo:FixtureNunito;--font-archivo-black:FixtureSora;font-family:FixtureNunito}
+  </style></head><body class="studio-sys"><div id="root">${html}</div><script type="module" src="/fixture-entry.tsx"></script></body></html>`);
+  res.setHeader('Content-Type','text/html');res.end(document);
+ });
+ await server.listen();
+ const url = server.resolvedUrls.local[0];
+ browser = await chromium.launch({headless:true});
  const page = await browser.newPage();
- for (const width of [1400, 375, 320]) {
-  await page.setViewportSize({width, height: 800});
-  await page.goto(pathToFileURL(join(tmpdir(), 'academia-panel-fixture.html')).href);
-  await page.addStyleTag({content: ['nunito-sans', 'sora'].map((name, i) => `@font-face {font-family:fixture${i};src:url(data:font/woff2;base64,${readFileSync(`lib/font-files/${name}-latin-wght.woff2`).toString('base64')});font-weight:100 1000}`).join('') + '.studio-sys {--font-archivo:fixture0;--font-archivo-black:fixture1;font-family:fixture0}'});
+ page.setDefaultTimeout(10000);
+ const errors=[];page.on('pageerror', error => errors.push(error.message));
+ const results=[];
+ for (const theme of ['light','dark']) for (const width of [1400,375,320]) {
+  await page.setViewportSize({width,height:800});await page.goto(url);
+  await page.evaluate(theme => {document.documentElement.dataset.theme=theme;document.documentElement.dataset.density='compact'},theme);
+  const opener=page.getByRole('button',{name:'Abrir panel de prueba'});await opener.click();
+  const panel=page.getByRole('dialog');await expect(panel).toBeVisible();await expect(panel).toBeFocused();
   await page.evaluate(() => document.fonts.ready);
-  const result = await page.evaluate(() => {
-   const panel = document.querySelector('[role=dialog]');
-   const bounds = panel.getBoundingClientRect();
-   const clipped = [...panel.querySelectorAll('input, button, label, footer')].filter(el => {
-    const r = el.getBoundingClientRect(); return r.left < bounds.left || r.right > bounds.right;
-   }).map(el => el.tagName + ':' + (el.textContent || el.getAttribute('placeholder')));
-   const footer = panel.querySelector('footer').getBoundingClientRect();
-   return {width: bounds.width, overflow: panel.scrollWidth > panel.clientWidth, clipped, footerVisible: footer.bottom <= innerHeight};
+  expect(await page.evaluate(() => document.fonts.check('14px FixtureNunito') && document.fonts.check('18px FixtureSora'))).toBe(true);
+  const name=page.getByLabel('Nombre del alumno');await name.fill('Nombre sintético largo para revisar el borrador de inscripción');
+  await page.getByLabel('Correo').fill('prueba.sintetica.de.inscripcion@example.invalid');
+  const submit=panel.locator('button[type=submit]');await expect(submit).toBeEnabled();
+  expect(await submit.evaluate(el=>el.form?.id)).toBe('enrollment-form');
+  await submit.focus();await page.keyboard.press('Tab');await expect(page.getByRole('button',{name:'Cerrar',exact:true})).toBeFocused();
+  await submit.click();await expect(submit).toBeDisabled();await page.keyboard.press('Escape');await expect(panel).toBeVisible();
+  expect(await page.evaluate(()=>window.__fixturePayload.studentName)).toContain('Nombre sintético');
+  await page.evaluate(()=>window.__resolverFixture());await expect(submit).toBeEnabled();
+  await expect(name).toHaveValue('Nombre sintético largo para revisar el borrador de inscripción');
+  await expect(panel).toContainText('Error sintético');
+  const measured=await panel.evaluate(panel=>{
+   const b=panel.getBoundingClientRect();const footer=panel.querySelector('footer').getBoundingClientRect();
+   return {width:b.width, overflow:panel.scrollWidth>panel.clientWidth, footerVisible:footer.bottom<=innerHeight, clipped:[...panel.querySelectorAll('input,button,label,footer')].filter(el=>{const r=el.getBoundingClientRect();return r.left<b.left || r.right>b.right}).length};
   });
-  console.log(JSON.stringify({viewport:width,...result}));
-  if (Math.abs(result.width - Math.min(520, width * .96)) > 1 || result.overflow || result.clipped.length || !result.footerVisible) throw Error('Panel recortado');
-  await page.screenshot({path:join(tmpdir(), `academia-panel-${width}.png`)});
+  expect(Math.abs(measured.width-Math.min(520,width*.96))).toBeLessThan(1);expect(measured.overflow).toBe(false);expect(measured.clipped).toBe(0);expect(measured.footerVisible).toBe(true);
+  await page.screenshot({path:join(output,`${theme}-${width}.png`)});
+  await page.keyboard.press('Escape');await expect(panel).toHaveCount(0);const restoredFocus = await opener.evaluate(el => document.activeElement === el);
+  const focusAfterClose = await page.evaluate(() => document.activeElement?.tagName);
+  results.push({theme,viewport:width,...measured,restoredFocus,focusAfterClose});console.log(JSON.stringify(results.at(-1)));
  }
-} finally { await browser.close(); }
+ expect(errors).toEqual([]);
+ const files=[source,'scripts/academia-paneles-fixture.mjs','app/studio/(app)/academia/_components/EnrollmentDrawer.tsx','app/studio/_components/ui/drawer/DrawerShell.tsx','app/studio/tokens.css','app/studio/studio.css','lib/font-files/nunito-sans-latin-wght.woff2','lib/font-files/sora-latin-wght.woff2'];
+ const report={head:execFileSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).trim(),results,hashes:Object.fromEntries(files.map(file=>[file,createHash('sha256').update(readFileSync(join(root,file))).digest('hex')])),errors};
+ writeFileSync(join(output,'report.json'),JSON.stringify(report,null,2));console.log(JSON.stringify({output,...report},null,2));
+ if(results.some(result=>!result.restoredFocus)) {console.error('FALLO: el foco no vuelve al disparador al cerrar Enrollment; ver report.json.');process.exitCode=2;}
+} finally {await browser?.close();await server.close();}
