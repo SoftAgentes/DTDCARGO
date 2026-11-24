@@ -23,5 +23,10 @@ for(const p of shared){
  const expected=p.endsWith('useDialogA11y.ts')?clientes.replace('function isTopmostDialog(', 'export function isTopmostDialog('):clientes;
  if(current!==expected)throw Error('Composición compartida inesperada: '+p);
 }
-const unexpected=result.filter(r=>r.sha!==git('rev-parse','a17f4a04b')&&r.sha!==git('rev-parse','4821a9a72')).flatMap(r=>r.differences.filter(p=>!specs.has(p)&&!shared.has(p)));
+const academiaPosterior=new Set(['app/studio/(app)/academia/_components/CourseEditorDrawer.tsx','scripts/academia-paneles-fixture.mjs','scripts/fixtures/academia-paneles.tsx']);
+for(const p of academiaPosterior){
+ if(git('diff','732f56368','HEAD','--',p))throw Error('Academia posterior alterada: '+p);
+}
+const clientesSha=git('rev-parse','b7c3912b4');
+const unexpected=result.filter(r=>r.sha!==git('rev-parse','a17f4a04b')&&r.sha!==git('rev-parse','4821a9a72')).flatMap(r=>r.differences.filter(p=>!specs.has(p)&&!shared.has(p)&&!(r.sha===clientesSha&&academiaPosterior.has(p))));
 if(unexpected.length)throw Error('Diferencias inesperadas: '+unexpected.join(', '));
