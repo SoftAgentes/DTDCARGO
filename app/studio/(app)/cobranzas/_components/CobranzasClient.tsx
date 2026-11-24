@@ -47,18 +47,12 @@ import { CobranzaDrawer, type CashAccountOption } from "./CobranzaDrawer";
 import { IdentifyPaymentDrawer } from "./IdentifyPaymentDrawer";
 import { UnidentifiedPaymentDrawer } from "./UnidentifiedPaymentDrawer";
 import { RecordatoriosDrawer } from "./RecordatoriosDrawer";
-import { fmtAmount, fmtUsdPantalla } from "@/lib/money";
-
-function fmtMoney(n: number): string {
-  return n.toLocaleString("en-US", {
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 0,
-  });
-}
+import { presentacionKpiPantalla, formatoImportePantalla, saldoDisponiblePantalla, leerImportePantalla } from "@/lib/shared/importe-pantalla";
+import { TableFrame, Cell } from "@/app/studio/_components/ui/DataTable";
 
 type StageFilter = "all" | "open" | ReceivableStage;
 
-const STAGE_FILTERS: { value: StageFilter; label: string }[] = [
+const STAGE_FILTERS: { value: StageFilter; label: string; }[] = [
   { value: "all", label: "Todas" },
   { value: "open", label: "Solo abiertas" },
   ...(Object.keys(COB_STAGES) as ReceivableStage[]).map((k) => ({
@@ -68,7 +62,7 @@ const STAGE_FILTERS: { value: StageFilter; label: string }[] = [
 ];
 
 // SDD-0603 · tramo 5c: la última columna es «Abrir», sin rótulo propio.
-const GRID = "130px 1.4fr 110px 130px 1fr 120px 92px";
+
 
 export function CobranzasClient({
   receivables,
@@ -144,7 +138,7 @@ export function CobranzasClient({
             historial.
           </p>
         </div>
-        <div style={{ display: "flex", gap: 10 }}>
+        <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
           {/* SDD-0289 · el CSV trae el conjunto COMPLETO (paginado), no las
               filas que la pantalla tiene cargadas. */}
           <a
@@ -183,20 +177,32 @@ export function CobranzasClient({
         }}
       >
         <KpiCard
-          value={`$${fmtMoney(kpis.porCobrar)}`}
+          {...presentacionKpiPantalla(
+            kpis.porCobrar,
+            kpis.importesPantallaValidos?.porCobrar,
+            `${kpis.casos} caso(s) abierto(s)`,
+            true,
+          )}
           label="Por cobrar"
-          sub={`${kpis.casos} caso(s) abierto(s)`}
         />
         <KpiCard
-          value={`$${fmtMoney(kpis.vencido)}`}
+          {...presentacionKpiPantalla(
+            kpis.vencido,
+            kpis.importesPantallaValidos?.vencido,
+            kpis.vencido > 0 ? "Requiere gestión" : "Sin vencidos",
+            false,
+          )}
           label="Vencido"
           status={kpis.vencido > 0 ? { tono: "danger", texto: "Requiere cobro" } : undefined}
-          sub={kpis.vencido > 0 ? "Requiere gestión" : "Sin vencidos"}
         />
         <KpiCard
-          value={`$${fmtMoney(kpis.enPromesa)}`}
+          {...presentacionKpiPantalla(
+            kpis.enPromesa,
+            kpis.importesPantallaValidos?.enPromesa,
+            "Comprometido por el cliente",
+            false,
+          )}
           label="En promesa de pago"
-          sub="Comprometido por el cliente"
         />
         <KpiCard
           value={`${kpis.tasaCobro}%`}
@@ -209,7 +215,7 @@ export function CobranzasClient({
       {/* SDD-0629 · equivalente en Bs del saldo abierto, solo vista. */}
       {hoy && kpis.casos > 0 && (
         <BsPorCobrar
-          porCobrarUsd={kpis.porCobrarUsd}
+          porCobrarUsd={kpis.importesPantallaValidos?.porCobrarUsd === false ? NaN : kpis.porCobrarUsd}
           casosSinTasa={kpis.casosSinTasa}
           hoy={hoy}
           tasaHoy={tasaHoy}
@@ -304,11 +310,11 @@ export function CobranzasClient({
               `Pago sin identificar registrado${receiptCode ? ` · recibo ${receiptCode}` : ""}`,
               receiptCode
                 ? {
-                    link: {
-                      href: `/studio/cobranzas/recibo/${encodeURIComponent(receiptCode)}`,
-                      label: "Ver recibo",
-                    },
-                  }
+                  link: {
+                    href: `/studio/cobranzas/recibo/${encodeURIComponent(receiptCode)}`,
+                    label: "Ver recibo",
+                  },
+                }
                 : undefined,
             );
             setShowUnidentified(false);
@@ -356,6 +362,7 @@ function BsPorCobrar({
   hoy: string;
   tasaHoy: TasaReferencial | null;
 }) {
+  if (leerImportePantalla(porCobrarUsd) === null) return <p>— · Importe no disponible</p>;
   const eq = equivalenteEnBs({ amount: porCobrarUsd, currency: "USD", tasa: tasaHoy, fechaPedida: hoy });
   return (
     <section
@@ -377,7 +384,7 @@ function BsPorCobrar({
           Por cobrar en USD
         </div>
         <div style={{ font: "700 18px/1.2 var(--f-mono)", color: "var(--ink)", marginTop: 4 }}>
-          {fmtUsdPantalla(porCobrarUsd)}
+          {formatoImportePantalla(porCobrarUsd)}
         </div>
         {casosSinTasa > 0 && (
           <div style={{ font: "500 11px/1.4 var(--f-sans)", color: "var(--ink-soft)", marginTop: 2 }}>
@@ -397,7 +404,7 @@ function BsPorCobrar({
  * clase — fondos de terceros (Operadora) vs ingreso local (DTD Services) —
  * normalizado a USD. Insumo directo de la rendición quincenal (SDD-D).
  */
-function FundsSeparationCard({ separation }: { separation: FundsSeparation }) {
+function FundsSeparationCard({ separation }: { separation: FundsSeparation; }) {
   const sinTasa = separation.sinTasaCount ?? 0;
   return (
     <section
@@ -446,7 +453,7 @@ function FundsSeparationCard({ separation }: { separation: FundsSeparation }) {
               color: "var(--ink)",
             }}
           >
-            {fmtUsdPantalla(separation.thirdPartyUsd)}
+            {formatoImportePantalla(separation.importesPantallaValidos?.thirdPartyUsd === false ? null : separation.thirdPartyUsd)}
           </div>
           <div
             style={{
@@ -465,7 +472,7 @@ function FundsSeparationCard({ separation }: { separation: FundsSeparation }) {
               color: "var(--ink)",
             }}
           >
-            {fmtUsdPantalla(separation.localRevenueUsd)}
+            {formatoImportePantalla(separation.importesPantallaValidos?.localRevenueUsd === false ? null : separation.localRevenueUsd)}
           </div>
           <div
             style={{
@@ -484,7 +491,7 @@ function FundsSeparationCard({ separation }: { separation: FundsSeparation }) {
               color: "var(--ink)",
             }}
           >
-            {fmtUsdPantalla(separation.unidentifiedUsd)}
+            {formatoImportePantalla(separation.importesPantallaValidos?.unidentifiedUsd === false ? null : separation.unidentifiedUsd)}
           </div>
           {separation.unidentifiedUsd > 0 && (
             <div style={{ marginTop: 6 }}>
@@ -576,9 +583,9 @@ function UnidentifiedSection({
               color: "var(--ink)",
             }}
           >
-            {r.currency === "USD" ? fmtUsdPantalla(r.amount) : `$${fmtAmount(r.amount)} ${r.currency}`}
+            {formatoImportePantalla(r.importePantallaValido === false ? null : r.amount, r.currency)}
           </span>
-          <div style={{ display: "flex", gap: 8 }}>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
             <Link
               href={`/studio/cobranzas/recibo/${encodeURIComponent(r.receipt_code)}`}
               className="studio-btn studio-btn-ghost studio-btn-xs"
@@ -599,199 +606,117 @@ function UnidentifiedSection({
   );
 }
 
-function ReceivablesTable({
-  rows,
-  selectedId,
-  onSelect,
-}: {
-  rows: Receivable[];
-  selectedId: string | null;
-  onSelect: (id: string) => void;
+function ReceivablesTable({ rows, selectedId, onSelect }: {
+  rows: Receivable[]; selectedId: string | null; onSelect: (id: string) => void;
 }) {
-  return (
-    <div
-      style={{
-        background: "var(--bg-surface)",
-        border: "1px solid var(--border)",
-        borderRadius: "var(--r-lg)",
-        overflow: "hidden",
-      }}
-    >
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: GRID,
-          gap: 12,
-          padding: "var(--s-3) var(--s-5)",
-          background: "var(--bg-elevated)",
-          borderBottom: "1px solid var(--border)",
-          font: "700 10px/1 var(--f-sans)",
-          letterSpacing: "0.08em",
-          textTransform: "uppercase",
-          color: "var(--ink-soft)",
-        }}
-      >
-        <span>Factura</span>
-        <span>Cliente</span>
-        <span style={{ textAlign: "right" }}>Saldo</span>
-        <span>Vencimiento</span>
-        <span>Última gestión</span>
-        <span style={{ textAlign: "right" }}>Estado</span>
-        <span aria-hidden="true" />
-      </div>
+  return <>
+    <p id="cobranzas-desplazamiento">Desplázate horizontalmente para consultar todas las columnas.</p>
+    <TableFrame
+      tabIndex={0} role="region"
 
-      {rows.map((r, i) => {
-        const inv = r.invoice;
-        const isSel = selectedId === inv.id;
-        const veryOverdue = (r.daysOverdue ?? 0) > 30 && r.stage !== "pagado";
-        // Tintes persistentes vía modifiers en studio.css. Mantenemos
-        // studio-tracking-row SIEMPRE para conservar hover + focus-visible
-        // (el :hover/:focus gana por especificidad sobre los modifiers).
-        const rowClass = isSel
-          ? "studio-tracking-row studio-row-selected"
-          : veryOverdue
-            ? "studio-tracking-row studio-row-overdue"
-            : "studio-tracking-row";
-        return (
-          // SDD-0603 · tramo 5c: la fila sigue abriendo con el ratón, pero
-          // sale del orden de Tab; la parada de teclado es «Abrir».
-          <div
-            key={inv.id}
-            data-row-id={inv.invoice_code}
-            tabIndex={-1}
-            onClick={() => onSelect(inv.id)}
-            className={rowClass}
-            style={{
-              display: "grid",
-              gridTemplateColumns: GRID,
-              gap: 12,
-              padding: "14px 20px",
-              borderTop: i > 0 ? "1px solid var(--border)" : 0,
-              alignItems: "center",
-              cursor: "pointer",
-            }}
-          >
-            <span
-              style={{
-                font: "700 12px/1 var(--f-mono)",
-                color: "var(--ink)",
-                letterSpacing: "0.02em",
-              }}
-            >
-              {inv.invoice_code}
-            </span>
-            <div style={{ overflow: "hidden" }}>
-              <div
-                style={{
-                  font: "700 12px/1.3 var(--f-sans)",
-                  color: "var(--ink)",
-                  overflow: "hidden",
-                  textOverflow: "ellipsis",
-                  whiteSpace: "nowrap",
-                }}
-              >
-                {inv.client_name}
-              </div>
-              <div
-                style={{
-                  font: "600 11px/1 var(--f-mono)",
-                  color: "var(--ink)",
-                  marginTop: 3,
-                }}
-              >
-                {inv.client_markbox}
-              </div>
-            </div>
-            <span
-              style={{
-                font: "800 12.5px/1 var(--f-mono)",
-                color: "var(--ink)",
-                textAlign: "right",
-              }}
-            >
-              {inv.currency === "USD" ? fmtUsdPantalla(r.balance) : "$" + fmtAmount(r.balance)}
-            </span>
-            <div>
-              <div
-                style={{
-                  font: "500 11px/1 var(--f-mono)",
-                  color: "var(--ink-soft)",
-                }}
-              >
-                {inv.due_date ?? "—"}
-              </div>
-              {r.daysOverdue != null && (
-                <div
-                  style={{
-                    font: "700 10px/1 var(--f-sans)",
-                    color: r.daysOverdue > 0 ? "var(--danger)" : "var(--ink-soft)",
-                    marginTop: 3,
-                  }}
-                >
-                  {r.daysOverdue > 0
-                    ? `vencido ${r.daysOverdue}d`
-                    : r.daysOverdue === 0
-                      ? "vence hoy"
-                      : `en ${Math.abs(r.daysOverdue)}d`}
-                </div>
-              )}
-            </div>
-            <div style={{ overflow: "hidden" }}>
-              {r.lastActivity ? (
-                <>
-                  <div
-                    style={{
-                      font: "600 11.5px/1.2 var(--f-sans)",
-                      color: "var(--ink)",
-                    }}
-                  >
-                    {collectionKindLabel(r.lastActivity.kind)}
+      aria-label="Cuentas por cobrar: tabla con desplazamiento horizontal"
+
+      aria-describedby="cobranzas-desplazamiento"
+      onKeyDown={(event) => {
+        if (event.target !== event.currentTarget || !["ArrowLeft", "ArrowRight"].includes(event.key)) return;
+        event.preventDefault();
+        const paso = event.currentTarget.clientWidth / 2;
+        event.currentTarget.scrollBy({ left: event.key === "ArrowRight" ? paso : -paso });
+      }}>
+      <table
+        style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}>
+        <caption
+          style={{ padding: "var(--s-3)", textAlign: "left" }}>Cuentas por cobrar</caption>
+        <thead
+          style={{ background: "var(--bg-elevated)" }}>
+          <tr>
+            {["Factura", "Cliente", "Saldo", "Vencimiento", "Última gestión", "Estado", "Acción"].map(label => <th
+
+              scope="col"
+
+              key={label}
+              style={{ padding: "var(--s-3) var(--s-4)", whiteSpace: "nowrap" }}>
+              {label}
+            </th>)}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map(r => {
+            const inv = r.invoice;
+            const selected = selectedId === inv.id;
+            return (
+              <tr
+
+                key={inv.id}
+                data-row-id={inv.invoice_code}
+                className={`studio-actionable-row ${selected ? "studio-row-selected" : (r.daysOverdue ?? 0) > 30 && r.stage !== "pagado" ? "studio-row-overdue" : ""}`.trim()}
+
+
+                onClick={() => onSelect(inv.id)}
+                style={{ borderTop: "1px solid var(--border)", cursor: "pointer" }}>
+                <Cell
+                  style={{ whiteSpace: "nowrap", fontFamily: "var(--f-mono)" }}>
+                  {inv.invoice_code}
+                </Cell>
+                <Cell
+                  style={{ minWidth: 180 }}>
+                  <div>
+                    {inv.client_name}
                   </div>
-                  <div
-                    style={{
-                      font: "500 10px/1.2 var(--f-mono)",
-                      color: "var(--ink-soft)",
-                      marginTop: 2,
-                      overflow: "hidden",
-                      textOverflow: "ellipsis",
-                      whiteSpace: "nowrap",
-                    }}
-                  >
-                    {r.lastActivity.created_at.slice(0, 10)}
+                  <div>
+                    {inv.client_markbox}
                   </div>
-                </>
-              ) : (
-                <span
-                  style={{
-                    font: "500 11px/1 var(--f-sans)",
-                    color: "var(--ink-soft)",
-                  }}
-                >
-                  Sin gestión
-                </span>
-              )}
-            </div>
-            <span style={{ textAlign: "right" }}>
-              <Badge tone={stageTone(r.stage)} size="sm">
-                {stageLabel(r.stage)}
-              </Badge>
-            </span>
-            <button
-              type="button"
-              className="studio-btn studio-btn-ghost studio-btn-sm"
-              aria-label={`Abrir factura ${inv.invoice_code}`}
-              onClick={(e) => {
-                e.stopPropagation();
-                onSelect(inv.id);
-              }}
-              style={{ justifySelf: "end" }}
-            >
-              Abrir
-              {Icon.chevR(14)}
-            </button>
-          </div>
-        );
-      })}
-    </div>
-  );
+                </Cell>
+                <Cell numeric
+                  style={{ whiteSpace: "nowrap", font: "800 12.5px/1.4 var(--f-mono)" }}>
+                  {formatoImportePantalla(saldoDisponiblePantalla(inv) ? r.balance : null, inv.currency)}
+                </Cell>
+                <Cell
+                  style={{ whiteSpace: "nowrap" }}>
+                  <div>
+                    {inv.due_date ?? "—"}
+                  </div>
+                  {r.daysOverdue != null && <div
+                    style={{ color: r.daysOverdue > 0 ? "var(--danger)" : "var(--ink-soft)" }}>
+                    {r.daysOverdue > 0 ? `vencido ${r.daysOverdue}d` : r.daysOverdue === 0 ? "vence hoy" : `en ${Math.abs(r.daysOverdue)}d`}
+                  </div>}
+                </Cell>
+                <Cell
+                  style={{ whiteSpace: "nowrap" }}>
+                  {r.lastActivity ? <>
+                    <div>
+                      {collectionKindLabel(r.lastActivity.kind)}
+                    </div>
+                    <div>
+                      {r.lastActivity.created_at.slice(0, 10)}
+                    </div>
+                  </> : "Sin gestión"}
+                </Cell>
+                <Cell
+                  style={{ whiteSpace: "nowrap" }}>
+                  <Badge tone={stageTone(r.stage)} size="sm">
+                    {stageLabel(r.stage)}
+                  </Badge>
+                </Cell>
+                <Cell>
+                  <button
+
+                    type="button"
+                    className="studio-btn studio-btn-ghost studio-btn-sm"
+
+                    aria-label={`Abrir factura ${inv.invoice_code}`}
+
+                    aria-pressed={selected}
+
+                    onClick={event => { event.stopPropagation(); onSelect(inv.id); }}>Abrir {Icon.chevR(14)}
+                  </button>
+                </Cell>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </TableFrame>
+  </>
+    ;
 }

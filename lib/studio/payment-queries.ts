@@ -43,6 +43,8 @@ const RECEIPT_COLUMNS =
 const ACTIVITY_COLUMNS =
   "id, tenant_id, invoice_id, kind, promised_amount, promised_date, next_followup, body, created_at, created_by";
 
+import { leerImportePantalla, validezImportesPantalla, saldoDisponiblePantalla } from "@/lib/shared/importe-pantalla";
+
 function num(v: unknown): number {
   const n = Number(v);
   return Number.isFinite(n) ? n : 0;
@@ -65,6 +67,7 @@ const APPLICATION_STATUS_SET = new Set<string>([
 
 function coerceReceipt(row: Record<string, unknown>): PaymentReceipt {
   return {
+    importePantallaValido: leerImportePantalla(row.amount) !== null,
     id: String(row.id),
     tenant_id: String(row.tenant_id),
     receipt_code: String(row.receipt_code),
@@ -119,6 +122,7 @@ const INVOICE_COLUMNS =
 function coerceInvoice(row: Record<string, unknown>): Invoice {
   return {
     ...(row as unknown as Invoice),
+    validezImportesPantalla: validezImportesPantalla(row),
     fx_rate: numOrNull(row.fx_rate),
     iva_rate: num(row.iva_rate),
     base_amount: num(row.base_amount),
@@ -277,6 +281,7 @@ export async function listUnidentifiedReceipts(
  * (misma convención que el asiento: `receiptAmountUsd`).
  */
 export type FundsSeparation = {
+  importesPantallaValidos?: { thirdPartyUsd: boolean; localRevenueUsd: boolean; unidentifiedUsd: boolean };
   /** Recaudado para la Operadora (flete internacional), USD. */
   thirdPartyUsd: number;
   /** Ingreso local de DTD Services (servicios locales), USD. */
@@ -389,7 +394,16 @@ export async function fundsSeparationSummary(
     }),
   );
 
-  return computeFundsSeparation(receipts, range);
+  return {
+    ...computeFundsSeparation(receipts, range),
+    ...(data.some(r => leerImportePantalla(r.amount) === null) ? {
+      importesPantallaValidos: {
+        thirdPartyUsd: !data.some(r => r.fund_class !== "local_revenue" && leerImportePantalla(r.amount) === null),
+        localRevenueUsd: !data.some(r => r.fund_class === "local_revenue" && leerImportePantalla(r.amount) === null),
+        unidentifiedUsd: !data.some(r => r.application_status === "recibido_sin_ref" && leerImportePantalla(r.amount) === null),
+      }
+    } : {}),
+  };
 }
 
 // ── Cola de CxC (derivada) ─────────────────────────────────────
@@ -547,6 +561,7 @@ export function buildReceivablesQueue(
 export async function receivablesQueue(
   supabase: SupabaseClient,
   today: string = todayCaracasISO(),
+  informarValidezPantalla?: (facturas: Invoice[], actividades: Map<string, CollectionActivity[]>) => void,
 ): Promise<Receivable[]> {
   // Paginado: es la cola de COBRANZA. Una factura vencida que no aparece no
   // se cobra — y la lista se ordena por vencimiento, así que lo que se pierde
@@ -579,9 +594,11 @@ export async function receivablesQueue(
     .map(coerceInvoice)
     .filter((i) => computeBalance(i) > 0);
 
-  if (invoices.length === 0) return [];
-
-  const ids = invoices.map((i) => i.id);
+  // Solo el adaptador de KPI de pantalla necesita las gestiones de entradas
+  // desconocidas que el filtro canónico puede omitir. La cola de negocio no cambia.
+  const invalidas = informarValidezPantalla ? invRows.map(coerceInvoice).filter(i => !saldoDisponiblePantalla(i)) : [];
+  const ids = [...new Set([...invoices, ...invalidas].map(i => i.id))];
+  if (ids.length === 0) { informarValidezPantalla?.([], new Map()); return []; }
   // Por lotes y paginado: dos topes (el `.in(...)` en la URL y las filas).
   const { rows: actRows, complete: actOk } = await fetchAllByIds<
     Record<string, unknown>
@@ -606,12 +623,14 @@ export async function receivablesQueue(
     byInvoice.set(a.invoice_id, arr);
   }
 
+  informarValidezPantalla?.(invalidas, byInvoice);
   return buildReceivablesQueue(invoices, byInvoice, today);
 }
 
 // ── KPIs ───────────────────────────────────────────────────────
 
 export type CollectionKpis = {
+  importesPantallaValidos?: { porCobrar: boolean; vencido: boolean; enPromesa: boolean; porCobrarUsd: boolean };
   /** Saldo total por cobrar, en MONEDA DE OPERACIÓN sumada (multi-moneda · vista Cobranzas). */
   porCobrar: number;
   /** Saldo de las vencidas (moneda de operación sumada). */
@@ -679,8 +698,18 @@ export async function collectionKpis(
   supabase: SupabaseClient,
   today: string = todayCaracasISO(),
 ): Promise<CollectionKpis> {
-  const queue = await receivablesQueue(supabase, today);
-  return computeCollectionKpis(queue);
+  const validez = { porCobrar: true, vencido: true, enPromesa: true, porCobrarUsd: true };
+  const queue = await receivablesQueue(supabase, today, (invalidas, actividades) => {
+    for (const inv of invalidas) {
+      validez.porCobrar = false;
+      if (balanceToUsd(1, inv) !== null) validez.porCobrarUsd = false;
+      // Solo clasificación de dependencias: no se altera saldo ni stage canónico.
+      const { stage } = derivedStage({ balance: 1, dueDate: inv.due_date, activities: actividades.get(inv.id) ?? [], today });
+      if (stage === "promesa") validez.enPromesa = false;
+      if (stage === "vencido" || stage === "contactado" || ((daysOverdue(inv.due_date, today) ?? 0) > 0 && stage !== "promesa")) validez.vencido = false;
+    }
+  });
+  return { ...computeCollectionKpis(queue), ...(!Object.values(validez).every(Boolean) ? { importesPantallaValidos: validez } : {}) };
 }
 
 // ── Cuentas de caja/banco (para el selector del cobro) ─────────

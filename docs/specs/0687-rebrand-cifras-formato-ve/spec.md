@@ -22,8 +22,42 @@ Sam eligió literalmente «$1.234,50 · Más compacto (recomendado)» para impor
 USD en pantalla en español el 2026-11-24. Primera adopción local parcial:
 filas de Facturación, Cobranzas y vista de Recordatorios, mediante el helper
 compartido optativo `fmtUsdPantalla`. No resuelve idioma chino, PDF/impresos,
-exportaciones, envíos, KPI compactos ni NaN. Sin push, PR, merge ni producción.
+exportaciones, envíos ni KPI compactos. NaN/ausencias se resuelven solo para
+el corte de pantallas descrito en la ampliación siguiente. Sin push, PR, merge ni producción.
 Allowlist y evidencia: `.agents/handoffs/task_ece5c79ac6a6.md`.
+
+Ampliación local del 2026-11-24, task_e9624ecfe2a4: identificación explícita
+de monedas distintas de USD y lectura completa de Total/Saldo en las dos listas,
+incluida la etiqueta de recibidos sin identificar. Antes de editar producto,
+se fija esta allowlist exacta para la corrección:
+
+- `app/studio/(app)/facturacion/_components/FacturacionClient.tsx`
+- `app/studio/(app)/facturacion/_components/FacturacionClient.cifras.test.tsx`
+- `app/studio/(app)/cobranzas/_components/CobranzasClient.tsx`
+- `app/studio/(app)/cobranzas/_components/CobranzasClient.cifras.test.tsx`
+- `docs/specs/0687-rebrand-cifras-formato-ve/spec.md`
+- `.agents/handoffs/task_e9624ecfe2a4.md`
+
+Ampliación del Director `msg_9590564437cf` y `msg_a84b16642d9a`, antes de editar:
+
+- `lib/shared/importe-pantalla.ts` y `lib/shared/__tests__/importe-pantalla.test.ts`
+- `lib/studio/invoice-types.ts` y `lib/studio/invoice-queries.ts`
+- `lib/studio/payment-types.ts` y `lib/studio/payment-queries.ts`
+- `lib/studio/__tests__/importes-presentacion-lectura.test.ts`
+- `app/studio/(app)/cobranzas/_components/RecordatoriosDrawer.tsx`
+- `app/studio/(app)/cobranzas/actions.ts` (solo proyección de preview)
+
+Sam eligió literalmente «Mostrar — con la aclaración Importe no disponible»
+para este corte, según `msg_9590564437cf`; sustituye la conservación temporal
+de inválidos indicada abajo. Cero real USD sigue siendo `$0,00`. Señal de
+presentación anterior a coerciones, sin cambiar números canónicos ni envíos.
+
+Se reutilizan TableFrame/Cell para tablas semánticas con scroll propio y
+acciones de fila conservadas. USD válido mantiene exactamente `$1.234,50`;
+VES/CNY/USDT muestran su código real, sin conversión, conservando dos decimales
+y separadores previos. Inválidos muestran la raya y aclaración de §9.8;
+la señal de origen se valida antes de presentar un saldo o un agregado.
+Sin impresión, envíos, cálculos, datos, instalación, verify ni publicación.
 
 Opción A de entrada elegida por Sam y asignada mediante el Director: un solo
 punto o una sola coma significa decimal; no se aceptan miles en literales humanos.
@@ -275,7 +309,7 @@ Sam decide viendo: cada una se dibuja con `show_widget` (la tarjeta de un monto 
 | 5 | Tasa de cambio, al mostrar | `36,5000` (siempre 4 decimales) | Mínimo 2 y hasta 4 si los hay (`36,50` · `36,5125`). Teclear sigue aceptando hasta 8 en las dos |
 | 6 | Separador único al teclear (opción A elegida; §2) | Se acepta como decimal mostrando «= 12,50» | También se rechaza y se pide la coma |
 | 7 | KPI compactos de Reportes | `$1,2K` · `$1,25M` | `$1.2K` (el punto se queda en lo compacto) |
-| 8 | Número no válido (`NaN`) | Se muestra «—» | Se sigue mostrando `$0,00` |
+| 8 | Ausente/no interpretable: elegida el 2026-11-24 para Facturación, Cobranzas y vista de Recordatorios | «Mostrar — con la aclaración Importe no disponible», visible sin hover; cero real USD `$0,00` | Otros consumidores conservan su alcance pendiente |
 | 9 | CSV y Excel exportados | Número real, sin formato (`1234.50`) | Texto con formato `1.234,50` (se lee bien al ojo; Excel en español de Venezuela lo entiende, otros no) |
 | 10 | Enlace de proveedores (`app/p/[token]/`) | Conserva el idioma del proveedor (`zh-CN`, `es-ES`, `en-US`) | Formato único `1.234,50` |
 
