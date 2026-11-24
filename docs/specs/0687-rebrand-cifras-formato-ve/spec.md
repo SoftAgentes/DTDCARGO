@@ -479,3 +479,27 @@ La aceptación focal cubre entero, fracciones de uno, dos, tres, cuatro y ocho
 dígitos, redondeo y acarreo, umbral, ausencia/invalidez y conservación literal
 de ocho decimales entregados a la acción simulada. Evidencia y límites en el
 handoff propio; no declara completada la spec global ni autoriza publicación.
+
+
+## 15. Impresos: decisión del 2026-11-24 (task_c9092ee8ace1)
+
+Sam eligió `USD 1.234,50`: código ISO delante, punto de miles, coma decimal
+y dos decimales en FacturaDocument y EstadoDeCuentaDocument, incluidas notas
+sobre sobrepagos y pagos en anuladas multimoneda. Solo presentación; conserva
+signos, códigos, ledger, impuestos, descargas y documentos ya emitidos.
+No amplía tasas, cantidades, pantalla, Excel, exportación general ni producción.
+
+Allowlist exacta antes de editar producto:
+
+- `lib/studio/pdf/factura-pdf.tsx`
+- `lib/studio/pdf/estado-de-cuenta-pdf.tsx`
+- `lib/portal/saldo-de-cuenta.ts` (formateador opcional compatible para notas)
+- `lib/studio/pdf/__tests__/factura-pdf.test.ts`
+- `lib/studio/pdf/__tests__/estado-de-cuenta-pdf.test.ts`
+- `lib/studio/pdf/__tests__/moneda-impresos.test.ts`
+- `docs/specs/0687-rebrand-cifras-formato-ve/spec.md`
+- `.agents/handoffs/task_c9092ee8ace1.md`
+
+Base ab0b4a4bc. Validación focal serial, sin instalar ni carga pesada reservada
+al Portal; verify global no ejecutado por esta restricción explícita.
+La spec global permanece approved; este corte no completa sus otras fases.

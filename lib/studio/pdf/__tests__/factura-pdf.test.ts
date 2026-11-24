@@ -212,7 +212,7 @@ describe("FacturaDocument de una anulada (SDD-0556)", () => {
     expect(t).not.toContain("Saldo pendiente");
     // Lo abonado no se esconde: el papel que llega al contador dice qué hacer.
     expect(t.join("")).toContain(
-      "Lo abonado (USD 720.00) no se descuenta de tu saldo pendiente: escríbele a tu asesor para aplicarlo a otra factura o pedir su devolución.",
+      "Lo abonado (USD 720,00) no se descuenta de tu saldo pendiente: escríbele a tu asesor para aplicarlo a otra factura o pedir su devolución.",
     );
   });
 
@@ -265,8 +265,8 @@ describe("estadoLabel", () => {
 
 describe("formateo", () => {
   it("montoConMoneda pone el código delante y siempre dos decimales", () => {
-    expect(montoConMoneda(2720, "USD")).toBe("USD 2,720.00");
-    expect(montoConMoneda(0, "VES")).toBe("VES 0.00");
+    expect(montoConMoneda(2720, "USD")).toBe("USD 2.720,00");
+    expect(montoConMoneda(0, "VES")).toBe("VES 0,00");
   });
 
   it("fechaCorta pasa de ISO a día/mes/año y tolera el hueco", () => {
