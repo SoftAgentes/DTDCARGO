@@ -51,7 +51,7 @@ import { Document, Page, View, Text, StyleSheet } from "@react-pdf/renderer";
 import type { StatementLedger } from "@/lib/portal/statement-ledger";
 import { notaPagosEnAnuladas, notaSobrepagos } from "@/lib/portal/saldo-de-cuenta";
 import { PDF, Membrete } from "./pdf-doc";
-import { lineasDeEmisor } from "./factura-pdf";
+import { lineasDeEmisor, montoConMoneda } from "./factura-pdf";
 
 /** Contacto del emisor para el pie. Todo opcional. */
 export type EstadoDeCuentaEmisor = {
@@ -74,14 +74,7 @@ export type EstadoDeCuentaPdfInput = {
   emitidoEl: string;
 };
 
-/** `USD 1,234.50`. */
-export function montoConMoneda(n: number, currency: string): string {
-  const v = Number.isFinite(Number(n)) ? Number(n) : 0;
-  return `${currency} ${new Intl.NumberFormat("en-US", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(v)}`;
-}
+export { montoConMoneda } from "./factura-pdf";
 
 /** `2026-08-24` → `24/08/2026`. `null` → `—`. */
 export function fechaCorta(iso: string | null): string {
@@ -147,11 +140,11 @@ export function EstadoDeCuentaDocument({
   const { ledger } = input;
   const moneda = ledger.currency;
   const hayAbonos = ledger.moves.some((m) => m.kind === "abono");
-  const notaAnuladas = notaPagosEnAnuladas(ledger.voidedPayments);
+  const notaAnuladas = notaPagosEnAnuladas(ledger.voidedPayments, montoConMoneda);
   const notaDeMas = notaSobrepagos(ledger.sobrepagos, moneda, {
     donde: "libro",
     porPagar: ledger.balance + ledger.sobrepagos,
-  });
+  }, montoConMoneda);
 
   return (
     <Document title={`Estado de cuenta ${input.markbox}`} author="DTD Cargo">
