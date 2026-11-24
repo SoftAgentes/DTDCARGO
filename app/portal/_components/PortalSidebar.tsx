@@ -607,7 +607,7 @@ export function PortalSidebar({
   );
 }
 
-/** Un ítem del nav (Norte `leaf`): activo = píldora wine con barra izquierda. */
+/** Un ítem del nav: selección clara con tinta y barra izquierda (BD-037/076). */
 function SidebarLeaf({
   item,
   active,
@@ -626,23 +626,23 @@ function SidebarLeaf({
 }) {
   const Icon = item.icon;
   const base = item.label + (item.sub ? ` · ${item.sub}` : "");
-  // Colapsada el título hace de tooltip del ítem; con candado, el motivo del
-  // cierre gana — es lo que el cliente necesita saber.
+  // El tooltip conserva el motivo del candado; sin texto visible, el nombre
+  // accesible identifica también el destino para poder elegir entre enlaces.
   const title = locked ? LOCK_TOOLTIP : showLabels ? undefined : base;
 
   const body = (
     <>
-      {active && showLabels && (
+      {active && (
         <span
           aria-hidden
           className="absolute left-0 top-2 bottom-2 w-[3px] rounded-sm"
-          style={{ background: "var(--portal-nav-on-active)" }}
+          style={{ background: "var(--portal-nav-active-ink)" }}
         />
       )}
       <span
         className="relative inline-flex flex-shrink-0"
         style={{
-          color: active ? "var(--portal-nav-on-active)" : "var(--portal-nav-ink-soft)",
+          color: active ? "var(--portal-nav-active-ink)" : "var(--portal-nav-ink-soft)",
         }}
       >
         <Icon size={18} />
@@ -684,7 +684,7 @@ function SidebarLeaf({
               style={{
                 fontFamily: "var(--font-jetbrains-mono), ui-monospace, monospace",
                 color: active
-                  ? "var(--portal-nav-ink)"
+                  ? "var(--portal-nav-active-ink)"
                   : "var(--portal-nav-ink-soft)",
               }}
             >
@@ -704,7 +704,10 @@ function SidebarLeaf({
       {showLabels && locked && (
         <span
           className="inline-flex flex-shrink-0"
-          style={{ color: "var(--color-status-warning)", opacity: 0.72 }}
+          style={{
+            color: active ? "var(--portal-nav-active-ink)" : "var(--color-status-warning)",
+            opacity: active ? 1 : 0.72,
+          }}
         >
           <LockIcon size={13} />
           <span className="sr-only"> · {LOCK_TOOLTIP}</span>
@@ -719,11 +722,11 @@ function SidebarLeaf({
     padding: showLabels ? "9px 12px" : "10px 0",
     justifyContent: showLabels ? "flex-start" : "center",
     background: active ? "var(--portal-nav-active)" : "transparent",
-    color: active ? "var(--portal-nav-on-active)" : "var(--portal-nav-ink)",
+    color: active ? "var(--portal-nav-active-ink)" : "var(--portal-nav-ink)",
     fontSize: 13,
     fontWeight: active ? 600 : 500,
     lineHeight: 1,
-    outlineColor: "var(--portal-nav-ink)",
+    outlineColor: "var(--portal-nav-focus)",
   };
 
   if (item.href) {
@@ -731,6 +734,7 @@ function SidebarLeaf({
       <Link
         href={item.href}
         title={title}
+        aria-label={showLabels ? undefined : locked ? `${base} · ${LOCK_TOOLTIP}` : base}
         aria-current={active ? "page" : undefined}
         onClick={onNavigate}
         className={`${cls} portal-nav-leaf`}

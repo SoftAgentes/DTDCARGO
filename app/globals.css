@@ -342,7 +342,8 @@ html.dtd-cjk-sistema {
   --portal-nav-hover: rgba(255, 255, 255, 0.07);
   --portal-nav-border: rgba(255, 255, 255, 0.08);
   --portal-nav-on-active: #ffffff;
-  --portal-nav-active: linear-gradient(135deg, #9e1522 0%, #7f0f1a 52%, #5a0910 100%);
+  /* BD-037/076: selección clara sobre navy, con tinta fija. */
+  --portal-nav-active: #ffffff;
   /* Navy PLANO del sidebar — para los bordes de los puntos de aviso, que tienen
      que "recortar" sobre la barra. `--color-ink` no sirve: en oscuro es crema. */
   --portal-nav-solid: #0f1e3d;
@@ -356,12 +357,18 @@ html.dtd-cjk-sistema {
   --portal-nav-ink: rgba(255, 255, 255, 0.88);
   --portal-nav-ink-soft: rgba(255, 255, 255, 0.5);
   --portal-nav-border: rgba(255, 255, 255, 0.06);
-  --portal-nav-active: linear-gradient(135deg, #c23c4a, #a8323e 52%, #7f0f1a);
   --portal-nav-solid: #060d1c;
 }
 
+/* El tema vive debajo de .portal-sys: los alias se resuelven también allí. */
+.portal-sys,
+.portal-sys [data-portal-theme] {
+  --portal-nav-active-ink: var(--portal-nav-solid);
+  --portal-nav-focus: var(--color-accion-on-dark);
+}
+
 /* Hover de los ítems del sidebar: velo claro sobre navy (no cambia el activo,
-   que ya trae el degradado wine). */
+   que conserva su relleno claro). */
 .portal-nav-leaf:not([aria-current="page"]):hover {
   background: var(--portal-nav-hover) !important;
 }
