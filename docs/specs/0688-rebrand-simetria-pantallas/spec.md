@@ -418,3 +418,18 @@ corresponde. No se editan ClientDetailContent, permisos, asignación, fusión,
 mutaciones ni navegación canónica. La ficha directa conserva su presentación.
 La matriz y los límites de aceptación local se registran en el handoff; no cierra
 la fase general ni sustituye verify/build/CI ni revisión integrada del Director.
+### Fase 4 · grupo Noticias, recorrido editorial
+
+Base `7243f20546e651807cd12c74457fe615c5a1bf82`. Allowlist exacta de este grupo:
+- `app/studio/(app)/marketing/noticias-web/_components/Step0Brief.tsx`
+- `app/studio/(app)/marketing/noticias-web/_components/Step1Headlines.tsx`
+- `app/studio/(app)/marketing/noticias-web/_components/Step2Outlines.tsx`
+- `app/studio/(app)/marketing/noticias-web/_components/Step3Article.tsx`
+- `app/studio/(app)/marketing/noticias-web/_components/NoticiasActions.css`
+- `app/studio/(app)/marketing/noticias-web/_components/Step3Article.css` (corrección focal del fondo hover de secundarios; conserva contraste del artículo)
+- `docs/specs/0688-rebrand-simetria-pantallas/spec.md`
+- `.agents/handoffs/0688-noticias-botones.md`
+
+Inventario inicial: 28 botones HTML, todos con type; incluye selectores y fondos de modal. Este grupo conserva SegmentedControl y selector de estructura; migra las nueve acciones HTML del recorrido y mide también ActionButton del Brief. Resto del módulo pendiente, sin cierre global de fase. Sin cambios de mutaciones, callbacks ni guardas editoriales.
+
+La revalidación del grupo incluye opciones inactivas y seleccionadas de tipo y arquitectura en ambos temas, además de acciones en carga y deshabilitadas con orígenes simulados; las paletas locales no se propagan desde el contenedor a todos los selectores. La guarda VERIFICAR se aísla con artículo suficiente antes de agregar el marcador. Evidencia y delta en el handoff del grupo.

@@ -20,6 +20,7 @@
 
 "use client";
 
+import "./NoticiasActions.css";
 import React, { type CSSProperties } from "react";
 import { Icon } from "@/app/studio/_components/icons";
 import type { OutlineItem, OutlineClosingType } from "../actions";
@@ -81,7 +82,7 @@ export function Step2Outlines({
   };
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="studio-noticias-acciones flex flex-col gap-6">
       {/* Titular elegido */}
       <div className="border-b border-grey-200 pb-5">
         <span className="eyebrow">Titular elegido</span>
@@ -263,7 +264,7 @@ export function Step2Outlines({
                     >
                       <span
                         style={{
-                          color: "var(--color-grey-500, #6B6B6B)",
+                          color: "var(--ink-soft, #6B6B6B)",
                           fontWeight: 700,
                           flexShrink: 0,
                           minWidth: 18,
@@ -321,9 +322,10 @@ export function Step2Outlines({
       <div className="flex flex-col gap-3">
         <button
           type="button"
+              aria-busy={loading}
           onClick={onGenerateArticle}
           disabled={loading || !hasSelection}
-          className="inline-flex items-center gap-2 bg-accion text-white px-5 py-3 rounded-lg font-semibold text-[14.5px] hover:bg-accion-hover transition-colors disabled:bg-grey-100 disabled:text-grey-300 disabled:cursor-not-allowed self-start"
+          className="studio-btn studio-btn-sm studio-btn-primary"
         >
           <span
             className={loading ? "inline-flex animate-spin" : "inline-flex"}
