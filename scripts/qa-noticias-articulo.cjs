@@ -76,9 +76,11 @@ function L(rgb) { const nums = rgb.match(/[0-9.]+/g).slice(0, 3).map(Number).map
             assert.ok(r.labels.filter(l => !l.disabled).every(l => l.ratio >= 4.5), "contraste " + r.fixture + " " + r.theme);
             assert.ok(r.controls.every(c => parseFloat(c.width) >= 2), "foco " + r.fixture);
             if (r.fixture === "verificar" || r.fixture === "corto" || r.fixture === "vacio" || r.fixture === "cargando")
-                assert.ok(r.publish.every(b => b.disabled), "gate bloqueado " + r.fixture);
+                assert.ok(r.publish.length === 1 && r.publish[0].disabled, "gate bloqueado " + r.fixture);
             if (r.fixture === "listo")
                 assert.ok(r.publish.length === 1 && !r.publish[0].disabled, "gate listo");
+            if (r.fixture === "publicado")
+                assert.equal(r.publish.length, 0, "publicado sin botón Publicar");
         }
     }
 })().catch(e => { console.error(e.stack); process.exitCode = 1; });

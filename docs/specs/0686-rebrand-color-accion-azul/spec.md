@@ -1426,11 +1426,11 @@ Lo vigila `color-accion-contract.test.ts`, leyendo los valores reales de `tokens
 Los valores de §3 son calculados; nadie los ha visto en pantalla. Los conteos de §5 son por texto en el código. No se midió accesibilidad en vivo ni se probó con personas con daltonismo.
 
 
-### Fase 3 ? contraste focal de Art?culo y SEO en Noticias (2026-11-24)
+### Fase 3 · contraste focal de Artículo y SEO en Noticias (2026-11-24)
 
-Alcance: wrapper claro existente bajo Studio claro y oscuro. El atributo light no restablece tokens heredados del selector dark; los resets sin capa de Studio prevalecen sobre utilidades Tailwind. Se fijan alias claros dentro del componente y estilos de controles con alcance propio. M?tricas y marcadores usan tinta neutra; el borde ?mbar identifica lo pendiente. No cambian copy, c?mputo editorial ni gates de publicaci?n.
+Alcance: wrapper claro existente bajo Studio claro y oscuro. El atributo light no restablece tokens heredados del selector dark; los resets sin capa de Studio prevalecen sobre utilidades Tailwind. Se fijan alias claros dentro del componente y estilos de controles con alcance propio. Métricas y marcadores usan tinta neutra; el borde ámbar identifica lo pendiente. No cambian copy, cómputo editorial ni gates de publicación.
 
-Allowlist espec?fica:
+Allowlist específica:
 - `app/studio/(app)/marketing/noticias-web/_components/Step3Article.tsx`
 - `app/studio/(app)/marketing/noticias-web/_components/Step3Article.css`
 - `app/studio/(app)/marketing/noticias-web/_components/MarkdownLite.tsx`
@@ -1438,4 +1438,4 @@ Allowlist espec?fica:
 - `.agents/handoffs/0686-contraste-noticias.md`
 - `docs/specs/0686-rebrand-color-accion-azul/spec.md`
 
-Aceptaci?n focal: render SSR real con CSS compilado, texto directo junto a iconos, siete fixtures (corto, listo, verificar, cargando, vac?o, publicado y error), 1200/390 px y ambos temas; texto activo ?4,5:1 (criterio conservador incluso para titulares grandes), sin desbordamiento, foco visible de 2 px y gates preservados. No se ejecutan servicios ni acciones reales. Verify/build generales quedan para turno fuerte del Director; esta fase no declara la SDD completa.
+Aceptación focal: render SSR real con CSS compilado, texto directo junto a iconos, siete fixtures (corto, listo, verificar, cargando, vacío, publicado y error), 1200/390 px y ambos temas; texto activo ≥4,5:1 (criterio conservador incluso para titulares grandes), sin desbordamiento, foco visible de 2 px y gates preservados. Los escenarios bloqueados deben mostrar exactamente un botón Publicar deshabilitado; listo conserva exactamente uno habilitado y publicado no muestra ese botón. Una copia temporal del arnés debe fallar por el gate si se retira el botón bloqueado del DOM real renderizado. No se ejecutan servicios ni acciones reales. Verify/build generales quedan para turno fuerte del Director; esta fase no declara la SDD completa.
