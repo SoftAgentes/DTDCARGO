@@ -280,7 +280,7 @@ function NextArrivalHero({
   return (
     <Link
       href={`/portal/envios/${encodeURIComponent(arrival.code)}`}
-      className="group mt-7 block rounded-[18px] overflow-hidden border transition-transform hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[var(--hero-accent)] focus-visible:ring-offset-[var(--color-paper)]"
+      className="group mt-7 block rounded-[18px] overflow-hidden border transition-transform hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[var(--color-accion)] focus-visible:ring-offset-[var(--color-paper)]"
       style={{
         background:
           "linear-gradient(135deg, var(--hero-from) 0%, var(--hero-to) 100%)",

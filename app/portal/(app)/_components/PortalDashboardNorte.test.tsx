@@ -17,6 +17,7 @@ import type {
 } from "@/lib/portal/portal-types";
 import { resumenDeCuenta } from "@/lib/portal/saldo-de-cuenta";
 import { PortalDashboardNorte } from "./PortalDashboardNorte";
+import userEvent from "@testing-library/user-event";
 
 const cliente: PortalClient = {
   id: "c1",
@@ -80,6 +81,21 @@ function tarjeta(label: string): HTMLElement {
 }
 
 afterEach(cleanup);
+
+it("SDD-0686: Tab llega al arribo, con anillo exterior de acción y acento interior separado", async () => {
+  render(<PortalDashboardNorte client={cliente} kpis={kpis()} nextArrival={{
+    id: "ficticio", code: "FOCO-TEST", service: "consolidado_lcl", status: "in_transit",
+    origin: "Origen ficticio", destination: "Destino ficticio", etaIso: null,
+  }} nextArrivalNaviera={null} shipments={[]} />);
+  const enlace = screen.getByRole("link", { name: "Ver detalle del próximo arribo FOCO-TEST" });
+  const teclado = userEvent.setup();
+  for (let i = 0; i < 15 && document.activeElement !== enlace; i++) await teclado.tab();
+  expect(enlace).toHaveFocus();
+  expect(enlace).toHaveAttribute("href", "/portal/envios/FOCO-TEST");
+  expect(enlace).toHaveClass("focus-visible:ring-[var(--color-accion)]", "focus-visible:ring-offset-[var(--color-paper)]");
+  expect(enlace).not.toHaveClass("focus-visible:ring-[var(--hero-accent)]");
+  expect(screen.getByText("Próximo arribo")).toHaveStyle({ color: "var(--hero-accent)" });
+});
 
 describe("PortalDashboardNorte · facturas no disponibles (SDD-0556)", () => {
   it("con las facturas leídas: montos, «por pagar» y la tarjeta de saldo", () => {
