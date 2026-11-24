@@ -9,6 +9,7 @@
  */
 
 import Link from "next/link";
+import { fmtUsdPantalla } from "@/lib/money";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useEffectEvent, useState, useTransition } from "react";
 import {
@@ -45,6 +46,8 @@ function fmtMoney(n: number): string {
   });
 }
 
+
+// Contrato histórico para otras monedas e inválidos, hasta decisión específica.
 function fmtAmount(n: number): string {
   return n.toLocaleString("en-US", {
     minimumFractionDigits: 2,
@@ -427,7 +430,7 @@ function InvoicesTable({ invoices }: { invoices: Invoice[] }) {
                 textAlign: "right",
               }}
             >
-              ${fmtAmount(inv.total_amount)}
+              {inv.currency === "USD" && Number.isFinite(inv.total_amount) ? fmtUsdPantalla(inv.total_amount) : "$" + fmtAmount(inv.total_amount)}
             </span>
             <span
               style={{
@@ -436,7 +439,7 @@ function InvoicesTable({ invoices }: { invoices: Invoice[] }) {
                 textAlign: "right",
               }}
             >
-              ${fmtAmount(balance)}
+              {inv.currency === "USD" && Number.isFinite(balance) ? fmtUsdPantalla(balance) : "$" + fmtAmount(balance)}
             </span>
             <span>
               <Badge tone={statusBadgeTone(ds)} size="sm">

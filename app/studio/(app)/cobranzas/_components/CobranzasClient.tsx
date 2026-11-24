@@ -47,7 +47,7 @@ import { CobranzaDrawer, type CashAccountOption } from "./CobranzaDrawer";
 import { IdentifyPaymentDrawer } from "./IdentifyPaymentDrawer";
 import { UnidentifiedPaymentDrawer } from "./UnidentifiedPaymentDrawer";
 import { RecordatoriosDrawer } from "./RecordatoriosDrawer";
-import { fmtAmount } from "@/lib/money";
+import { fmtAmount, fmtUsdPantalla } from "@/lib/money";
 
 function fmtMoney(n: number): string {
   return n.toLocaleString("en-US", {
@@ -377,7 +377,7 @@ function BsPorCobrar({
           Por cobrar en USD
         </div>
         <div style={{ font: "700 18px/1.2 var(--f-mono)", color: "var(--ink)", marginTop: 4 }}>
-          ${fmtAmount(porCobrarUsd)}
+          {fmtUsdPantalla(porCobrarUsd)}
         </div>
         {casosSinTasa > 0 && (
           <div style={{ font: "500 11px/1.4 var(--f-sans)", color: "var(--ink-soft)", marginTop: 2 }}>
@@ -446,7 +446,7 @@ function FundsSeparationCard({ separation }: { separation: FundsSeparation }) {
               color: "var(--ink)",
             }}
           >
-            ${fmtAmount(separation.thirdPartyUsd)}
+            {fmtUsdPantalla(separation.thirdPartyUsd)}
           </div>
           <div
             style={{
@@ -465,7 +465,7 @@ function FundsSeparationCard({ separation }: { separation: FundsSeparation }) {
               color: "var(--ink)",
             }}
           >
-            ${fmtAmount(separation.localRevenueUsd)}
+            {fmtUsdPantalla(separation.localRevenueUsd)}
           </div>
           <div
             style={{
@@ -484,7 +484,7 @@ function FundsSeparationCard({ separation }: { separation: FundsSeparation }) {
               color: "var(--ink)",
             }}
           >
-            ${fmtAmount(separation.unidentifiedUsd)}
+            {fmtUsdPantalla(separation.unidentifiedUsd)}
           </div>
           {separation.unidentifiedUsd > 0 && (
             <div style={{ marginTop: 6 }}>
@@ -576,7 +576,7 @@ function UnidentifiedSection({
               color: "var(--ink)",
             }}
           >
-            ${fmtAmount(r.amount)} {r.currency}
+            {r.currency === "USD" ? fmtUsdPantalla(r.amount) : `$${fmtAmount(r.amount)} ${r.currency}`}
           </span>
           <div style={{ display: "flex", gap: 8 }}>
             <Link
@@ -709,7 +709,7 @@ function ReceivablesTable({
                 textAlign: "right",
               }}
             >
-              ${fmtAmount(r.balance)}
+              {inv.currency === "USD" ? fmtUsdPantalla(r.balance) : "$" + fmtAmount(r.balance)}
             </span>
             <div>
               <div

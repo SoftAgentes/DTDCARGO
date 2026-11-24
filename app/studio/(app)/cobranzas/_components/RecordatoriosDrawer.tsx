@@ -22,7 +22,7 @@ import { ActionButton } from "@/app/studio/_components/ui/ActionButton";
 import { Aviso } from "@/app/studio/_components/ui/Aviso";
 import { DrawerShell } from "@/app/studio/_components/ui/drawer/DrawerShell";
 import { Badge } from "@/app/studio/_components/ui/Badge";
-import { fmtAmount } from "@/lib/money";
+import { fmtAmount, fmtUsdPantalla } from "@/lib/money";
 import {
   enviarRecordatorios,
   previewRecordatorios,
@@ -124,7 +124,7 @@ export function RecordatoriosDrawer({
                       {r.daysOverdue} d
                     </Badge>
                     <span style={{ font: "700 13px/1 var(--f-mono)", color: "var(--ink)" }}>
-                      {fmtAmount(r.balance)} {r.currency}
+                      {r.currency === "USD" ? fmtUsdPantalla(r.balance) : `${fmtAmount(r.balance)} ${r.currency}`}
                     </span>
                   </div>
                 ))}

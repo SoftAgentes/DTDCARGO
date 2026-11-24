@@ -4,7 +4,7 @@ title: "Cifras en formato venezolano: punto de miles y coma decimal, al mostrar 
 status: approved
 author: "Claude Worker (Sam)"
 created: 2026-11-20
-updated: 2026-11-23
+updated: 2026-11-24
 supersedes: null
 superseded_by: null
 related: ["0686", "0688", "0629", "0660", "0667", "0704"]
@@ -17,6 +17,13 @@ confidencialidad: interno
 > Sin migraciones y sin datos de producción. Etiquetas: **C** código leído · **M** medido · **I** inferencia · **NV** sin verificar.
 
 ## Estado (2026-11-24)
+
+Sam eligió literalmente «$1.234,50 · Más compacto (recomendado)» para importes
+USD en pantalla en español el 2026-11-24. Primera adopción local parcial:
+filas de Facturación, Cobranzas y vista de Recordatorios, mediante el helper
+compartido optativo `fmtUsdPantalla`. No resuelve idioma chino, PDF/impresos,
+exportaciones, envíos, KPI compactos ni NaN. Sin push, PR, merge ni producción.
+Allowlist y evidencia: `.agents/handoffs/task_ece5c79ac6a6.md`.
 
 Opción A de entrada elegida por Sam y asignada mediante el Director: un solo
 punto o una sola coma significa decimal; no se aceptan miles en literales humanos.
@@ -261,7 +268,7 @@ Sam decide viendo: cada una se dibuja con `show_widget` (la tarjeta de un monto 
 
 | # | Decisión | A (propuesta) | B |
 |---|---|---|---|
-| 1 | Símbolo de moneda | `$1.234,50` | `USD 1.234,50` |
+| 1 | Símbolo de moneda: A elegida por Sam el 2026-11-24, USD en pantalla en español | `$1.234,50` (elegida literalmente: «$1.234,50 · Más compacto (recomendado)») | `USD 1.234,50` |
 | 2 | CBM y peso al teclear (opción A elegida; §2) | Punto o coma decimal; se muestra lo entendido («= 1,234») | Solo coma, igual que el dinero |
 | 3 | ERP en chino | Formato único `1.234,50` en todos los idiomas | Cada idioma con el suyo (`12,323.50` en chino) |
 | 4 | Factura y estado de cuenta en PDF | Cambian con el resto | Conservan `1,234.50` por ser para el contador |
@@ -273,7 +280,7 @@ Sam decide viendo: cada una se dibuja con `show_widget` (la tarjeta de un monto 
 | 10 | Enlace de proveedores (`app/p/[token]/`) | Conserva el idioma del proveedor (`zh-CN`, `es-ES`, `en-US`) | Formato único `1.234,50` |
 
 La opción A de §2 resuelve la lectura humana de separadores para esta enmienda.
-Las demás decisiones visuales y fases mantienen sus gates; no se aprueban aquí.
+La decisión 1 queda resuelta solo para USD en pantalla en español. Las demás decisiones visuales y fases mantienen sus gates; no se aprueban aquí.
 
 ## 10. Lo que esta spec no cubre
 

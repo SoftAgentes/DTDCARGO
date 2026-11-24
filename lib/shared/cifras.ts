@@ -4,6 +4,24 @@
  * su modo, precisión, signo y rango. La salida visible usa 1.234,50.
  * `parseMaquina` conserva su contrato separado para valores serializados.
  */
+/** Presentación USD de pantalla en español; SDD-0687, decisión 1 (2026-11-24).
+ * No usar en PDF, archivos, mensajes ni KPI compactos. Se conserva el fallback
+ * histórico a cero para no resolver implícitamente la decisión pendiente de NaN.
+ */
+const USD_PANTALLA = new Intl.NumberFormat("es-VE", {
+  useGrouping: "always",
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
+
+export function fmtUsdPantalla(n: number): string {
+  const numero = Number(n);
+  const valor = Number.isFinite(numero) ? numero : 0;
+  // El signo precede al símbolo, incluido -0, como en lib/money.ts.
+  const signo = valor < 0 || Object.is(valor, -0) ? "-" : "";
+  return `${signo}$${USD_PANTALLA.format(Math.abs(valor))}`;
+}
+
 export type ModoNumero = "dinero" | "tasa" | "porcentaje" | "medida";
 
 export const MODOS_NUMERO: readonly ModoNumero[] = [
