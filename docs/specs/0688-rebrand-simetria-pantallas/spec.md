@@ -282,3 +282,19 @@ Base `7243f20546e651807cd12c74457fe615c5a1bf82`. Allowlist exacta de este grupo:
 Inventario inicial: 28 botones HTML, todos con type; incluye selectores y fondos de modal. Este grupo conserva SegmentedControl y selector de estructura; migra las nueve acciones HTML del recorrido y mide también ActionButton del Brief. Resto del módulo pendiente, sin cierre global de fase. Sin cambios de mutaciones, callbacks ni guardas editoriales.
 
 La revalidación del grupo incluye opciones inactivas y seleccionadas de tipo y arquitectura en ambos temas, además de acciones en carga y deshabilitadas con orígenes simulados; las paletas locales no se propagan desde el contenedor a todos los selectores. La guarda VERIFICAR se aísla con artículo suficiente antes de agregar el marcador. Evidencia y delta en el handoff del grupo.
+
+### Fase 4 · controles editoriales restantes
+
+Base f31a4cbd2. Allowlist exacta previa a edición:
+- app/studio/(app)/marketing/noticias-web/_components/CategoryDetector.tsx
+- app/studio/(app)/marketing/noticias-web/_components/KeywordPanel.tsx
+- app/studio/(app)/marketing/noticias-web/_components/ManualPromptModal.tsx
+- app/studio/(app)/marketing/noticias-web/_components/NoticiasWebClient.tsx
+- app/studio/(app)/marketing/noticias-web/_components/PublishModal.tsx
+- app/studio/(app)/marketing/noticias-web/_components/RouteIdeaPanel.tsx
+- app/studio/(app)/marketing/noticias-web/publicadas/_components/EditarNoticiaForm.tsx
+- app/studio/(app)/marketing/noticias-web/_components/NoticiasActions.css
+- docs/specs/0688-rebrand-simetria-pantallas/spec.md
+- .agents/handoffs/0688-noticias-controles-editoriales.md
+
+Conserva selectores, expansores, fondos de modal, copy, callbacks y guardas. Sin componentes compartidos ni servicios. Verificación focal con dependencias existentes; verify general pendiente del turno del Director.

@@ -255,7 +255,7 @@ export function PublishModal({
             onClick={onClose}
             disabled={publishing}
             aria-label="Cerrar modal"
-            className="w-9 h-9 grid place-items-center rounded-md border border-grey-200 text-grey-500 hover:border-accion hover:text-accion-text transition-colors flex-shrink-0 disabled:opacity-50"
+            className="studio-btn studio-btn-ghost studio-btn-sm noticias-icono"
           >
             {Icon.close(14)}
           </button>
@@ -352,7 +352,7 @@ export function PublishModal({
                       type="button"
                       onClick={() => setWriterPopoverOpen((v) => !v)}
                       disabled={publishing}
-                      className="text-[12px] font-semibold text-grey-500 hover:text-accion-text underline-offset-2 hover:underline transition-colors disabled:opacity-50"
+                      className="studio-btn studio-btn-ghost studio-btn-sm"
                       aria-expanded={writerPopoverOpen}
                       aria-haspopup="true"
                     >
@@ -490,7 +490,7 @@ export function PublishModal({
             type="button"
             onClick={onClose}
             disabled={publishing}
-            className="inline-flex items-center px-4 py-2 rounded-md border border-grey-200 text-grey-700 hover:border-accion hover:text-accion-text text-[13px] font-semibold transition-colors disabled:opacity-50"
+            className="studio-btn studio-btn-ghost studio-btn-sm"
           >
             Cancelar
           </button>

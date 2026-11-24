@@ -8,6 +8,7 @@
  */
 "use client";
 
+import "../../_components/NoticiasActions.css";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
@@ -53,7 +54,7 @@ export function EditarNoticiaForm({ noticia }: { noticia: NoticiaParaEditar }) {
   const id = (n: string) => `${uid}-${n}`;
 
   return (
-    <div style={{ display: "grid", gap: 20, maxWidth: 900 }}>
+    <div className="studio-noticias-acciones" style={{ display: "grid", gap: 20, maxWidth: 900 }}>
       <div role="group" aria-label="Modo" style={{ display: "flex", gap: 8 }}>
         {(["editar", "previa"] as const).map((m) => (
           <button
