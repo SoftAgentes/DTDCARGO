@@ -1347,6 +1347,24 @@ Sus allowlists se fijan al abrir cada una. Inventario de partida (**M**):
 
 Orden de los grupos de la fase 2: lo que se ve siempre (menú lateral, barra superior), operación diaria (`dashboard`, `embarques`, `tracking`, `clientes`, `cn`, `cobranzas`, `facturacion`, `crm`) y el resto por grupos de 5 a 8 módulos.
 
+### Corte fase 4 · foco exterior de Próximo arribo (2026-11-24)
+
+Alcance independiente del piloto Tracking. El acento interior aprobado B conserva
+`--hero-accent` sobre navy; el anillo exterior usa `--color-accion` sobre su offset
+`--color-paper`, que se adapta al tema. No cambia navegación, nav ni paleta global.
+
+Allowlist exacta de este corte:
+- `app/portal/(app)/_components/PortalDashboardNorte.tsx`
+- `app/portal/(app)/_components/PortalDashboardNorte.test.tsx`
+- `docs/specs/0686-rebrand-color-accion-azul/spec.md`
+- `.agents/handoffs/task_aea69e4a922a.md`
+- Evidencia ficticia bajo `docs/specs/0686-rebrand-color-accion-azul/assets/foco-arribo/`.
+
+Aceptación: Tab alcanza el enlace con nombre y destino conservados; foco exterior
+≥3:1 contra papel en ambos temas; acento interior intacto y cobertura #780 vigente.
+Medición y controles locales antes/después en el handoff de este corte. Este corte
+no declara terminada la SDD completa ni autoriza publicación.
+
 ## 6. Aceptación
 
 ### Fase 0

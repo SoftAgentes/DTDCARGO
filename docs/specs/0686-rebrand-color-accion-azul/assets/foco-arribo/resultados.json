@@ -1,0 +1,50 @@
+[
+  {
+    "theme": "light",
+    "state": "antes",
+    "focused": true,
+    "visible": true,
+    "ring": "#7faaf0",
+    "shadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgb(251, 250, 247) 0px 0px 0px 2px, rgb(127, 170, 240) 0px 0px 0px 4px, rgba(0, 0, 0, 0) 0px 0px 0px 0px",
+    "paper": "#fbfaf7",
+    "interior": "rgb(15, 30, 61)",
+    "accent": "#7faaf0",
+    "href": "/portal/envios/FOCO-TEST"
+  },
+  {
+    "theme": "light",
+    "state": "despues",
+    "focused": true,
+    "visible": true,
+    "ring": "#1f4fa8",
+    "shadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgb(251, 250, 247) 0px 0px 0px 2px, rgb(31, 79, 168) 0px 0px 0px 4px, rgba(0, 0, 0, 0) 0px 0px 0px 0px",
+    "paper": "#fbfaf7",
+    "interior": "rgb(15, 30, 61)",
+    "accent": "#7faaf0",
+    "href": "/portal/envios/FOCO-TEST"
+  },
+  {
+    "theme": "dark",
+    "state": "antes",
+    "focused": true,
+    "visible": true,
+    "ring": "#9bbdf4",
+    "shadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgb(11, 20, 40) 0px 0px 0px 2px, rgb(155, 189, 244) 0px 0px 0px 4px, rgba(0, 0, 0, 0) 0px 0px 0px 0px",
+    "paper": "#0b1428",
+    "interior": "rgb(242, 240, 236)",
+    "accent": "#9bbdf4",
+    "href": "/portal/envios/FOCO-TEST"
+  },
+  {
+    "theme": "dark",
+    "state": "despues",
+    "focused": true,
+    "visible": true,
+    "ring": "#7faaf0",
+    "shadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgb(11, 20, 40) 0px 0px 0px 2px, rgb(127, 170, 240) 0px 0px 0px 4px, rgba(0, 0, 0, 0) 0px 0px 0px 0px",
+    "paper": "#0b1428",
+    "interior": "rgb(242, 240, 236)",
+    "accent": "#9bbdf4",
+    "href": "/portal/envios/FOCO-TEST"
+  }
+]
