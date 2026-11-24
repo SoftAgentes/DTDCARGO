@@ -8,7 +8,7 @@
   --on-accion: var(--color-on-accion);
   --ctl-border: var(--color-ink);
 }
-/* SDD-0688: alcance del consumidor; no cambia botones de otros m?dulos. */
+/* SDD-0688: alcance del consumidor; no cambia botones de otros módulos. */
 .studio-noticias-acciones .studio-btn {
   min-width: 32px;
   min-height: 32px;

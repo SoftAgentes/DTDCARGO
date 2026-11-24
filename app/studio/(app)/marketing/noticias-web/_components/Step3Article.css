@@ -11,6 +11,7 @@
 }
 .studio-noticias-articulo button:hover:not(:disabled) {
   color: var(--color-accion-text);
+  background: var(--color-white);
   border-color: var(--color-accion);
 }
 .studio-noticias-articulo button[data-accion="publicar"],
