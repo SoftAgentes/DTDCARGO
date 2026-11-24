@@ -17,15 +17,8 @@ import { Aviso } from "@/app/studio/_components/ui/Aviso";
 import { CAPABILITIES } from "@/lib/studio/rbac";
 import { roleLabel, type StudioUserRole } from "@/lib/studio/user-types";
 import { ReassignClientPanel } from "./ReassignClientPanel";
-
-/** Shipping Mark comodín de un embarque cuyo dueño todavía no se conoce. */
-export const MARKBOX_SIN_CLIENTE = "DTD-0000";
-
-/** ¿El embarque está sin cliente? Shipping Mark vacío o el comodín. */
-export function esSinCliente(markbox: string | null | undefined): boolean {
-  const m = markbox?.trim();
-  return !m || m === MARKBOX_SIN_CLIENTE;
-}
+import { esSinCliente } from "./cliente-identidad";
+export { esSinCliente, MARKBOX_SIN_CLIENTE } from "./cliente-identidad";
 
 /** «Admin, Operaciones o Comercial», leído de la misma lista que decide el permiso. */
 export function rolesQueCambianElCliente(): string {

@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="es" data-theme="light">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DTD · Piloto de campos ficticios</title>
+<link rel="stylesheet" href="../../../../app/studio/tokens.css">
+<link rel="stylesheet" href="../../../../app/studio/studio.css">
+<link rel="stylesheet" href="../../../../app/studio/(app)/tracking/[id]/_components/ShipmentExamples.module.css">
+<style>@font-face{font-family:Nunito;src:url(../../../../lib/font-files/nunito-sans-latin-wght.woff2)}@font-face{font-family:Sora;src:url(../../../../lib/font-files/sora-latin-wght.woff2)}:root{--font-archivo:Nunito;--font-archivo-black:Sora}body{margin:0;background:var(--bg-base);color:var(--ink);font:16px var(--f-sans),sans-serif}main{max-width:1100px;margin:auto;padding:24px}h1,h2{font-family:var(--f-display),sans-serif}article{background:var(--bg-surface);padding:24px;border:1px solid var(--border);border-radius:var(--r-md)}.compare{display:grid;grid-template-columns:1fr 1fr;gap:24px}select{min-height:44px;max-width:100%}dd{user-select:text}.field{margin:20px 0}label,dt{display:block;font-weight:600;margin-bottom:8px}dd{margin:0;font-size:18px;overflow-wrap:anywhere}small,p{color:var(--ink-soft);font-size:14px;line-height:1.5}.studio-input{width:100%;box-sizing:border-box}button{min-height:44px}input{min-height:44px}input:focus-visible,button:focus-visible{outline:3px solid var(--accion);outline-offset:3px}dl{margin:0} .state{font-size:13px;color:var(--ink-soft)}@media(max-width:700px){.compare{grid-template-columns:1fr}main{padding:16px}article{padding:16px}}.example-focus #model-help{visibility:hidden}.example-focus:focus-within #model-help{visibility:visible}</style>
+<main>
+<h1>Campos que explican su estado</h1>
+<p>DTD Cargo · propuesta experimental · todos los datos son ficticios. No guarda información.</p>
+<button class="studio-btn studio-btn-secondary" onclick="document.documentElement.dataset.theme=document.documentElement.dataset.theme==='dark'?'light':'dark'">Cambiar claro / oscuro</button>
+<div class="field">
+<label for="scenario">Escenario ficticio común a A y B</label>
+<select id="scenario" class="studio-input">
+<option value="sin">Sin cliente asignado · DTD-0000</option>
+<option value="con">Cliente de demostración · DTD-DEMO</option>
+</select>
+<p id="scenario-note" role="status">Sin cliente asignado; DTD-0000 es el comodín.</p>
+</div>
+<div class="field"><label for="example-position">Ubicación del ejemplo de Modelo</label><select id="example-position" class="studio-input"><option value="below">Debajo del campo</option><option value="focus">Solo al recibir foco</option><option value="inside" selected>Dentro con prefijo Ej. (elegida)</option></select><p>Escribe en Modelo y alterna las opciones: el dato se conserva. El ejemplo nunca es un valor ingresado.</p></div><div class="compare">
+<article>
+<h2>Antes · reconstrucción</h2>
+<p>Representa el patrón leído en Tracking; no es una captura de producción.</p>
+<div class="field">
+<label for="before-mark">Shipping Mark</label>
+<input id="before-mark" class="studio-input" value="DTD-0000" disabled>
+<small>Viene de la base de clientes.</small>
+</div>
+<div class="field">
+<label for="before-weight">Peso</label>
+<input id="before-weight" class="studio-input" value="125,50 kg" disabled>
+</div>
+<div class="field">
+<label for="before-model">Modelo vehículo</label>
+<input id="before-model" class="studio-input" placeholder="Ford 350, 40HC Reefer, etc.">
+</div>
+<div class="field">
+<label for="before-reason">Motivo</label>
+<input id="before-reason" class="studio-input" placeholder="Ej. itinerario confirmado por naviera">
+</div>
+<div class="field">
+<label for="before-date">Fecha prevista</label>
+<input id="before-date" class="studio-input" type="datetime-local">
+</div>
+</article>
+<article>
+<h2>Después A · lectura explícita</h2>
+<dl>
+<div class="field">
+<dt>Shipping Mark <span class="state">· Solo lectura</span>
+</dt>
+<dd data-mark>DTD-0000</dd>
+<small>Dato de origen: base de clientes. No se modifica en este formulario.</small>
+</div>
+<div class="field">
+<dt>Peso <span class="state">· Solo lectura</span>
+</dt>
+<dd>125,50 kg</dd>
+<small>En contenedor: usa «Corregir medidas» en la ficha del embarque.</small>
+</div>
+<div class="field">
+<dt>Cliente</dt>
+<dd data-client>Sin cliente asignado</dd>
+<small>El selector superior indica si es un comodín o un cliente asignado.</small>
+</div>
+</dl>
+<div class="field">
+<label for="model">Modelo vehículo · Opcional</label>
+<input id="model" class="studio-input ejemplo" placeholder="Ej. Ford 350">
+<small id="model-help" hidden>Ej. Ford 350</small>
+</div>
+<div class="field">
+<label for="weight-edit">Escenario alternativo: peso fuera de contenedor · Editable</label>
+<input id="weight-edit" class="studio-input" inputmode="decimal" value="125,50" aria-describedby="weight-help">
+<small id="weight-help">kg. Este ejemplo alternativo conserva la edición; dentro de contenedor usa «Corregir medidas».</small>
+</div>
+<div class="field">
+<label for="origin">Origen · Editable con valor</label>
+<input id="origin" class="studio-input" value="Ciudad de prueba">
+</div>
+<div class="field">
+<label for="reason">Motivo · Obligatorio</label>
+<input id="reason" class="studio-input ejemplo" required placeholder="Ej. cambio de itinerario">
+
+</div>
+<div class="field">
+<label for="date">Fecha prevista</label>
+<input id="date" class="studio-input" type="datetime-local" aria-describedby="date-help">
+<small id="date-help">La máscara indica el formato. Si dejas el campo vacío, no hay fecha prevista.</small>
+</div>
+<div class="field">
+<label for="unavailable">Acción temporalmente deshabilitada</label>
+<input id="unavailable" class="studio-input" disabled value="No disponible">
+<small>Ejemplo de bloqueo temporal: espera a que finalice la carga.</small>
+</div>
+</article>
+</div>
+<article style="margin-top:24px">
+<h2>Alternativa B · conservar el campo</h2>
+<p>Mismo escenario seleccionado arriba; el dato de lectura conserva selección y copia.</p>
+<label for="readonly">Shipping Mark · Solo lectura</label>
+<input id="readonly" class="studio-input" readonly value="DTD-0000" aria-describedby="ro-help">
+<small id="ro-help">Puedes seleccionar y copiar. Dato de origen: base de clientes. No se modifica en este formulario.</small>
+<p>A usa etiqueta/valor para separar lectura de edición. B conserva un campo con readonly explícito. Ambas mantienen información y explicación visibles.</p>
+</article>
+</main>
+<script>
+const model = document.getElementById('model');
+const position = document.getElementById('example-position');
+const help = document.getElementById('model-help');
+position.addEventListener('change', () => {
+  const focusedOnly = position.value === 'focus';
+  const inside = position.value === 'inside';
+  model.classList.toggle(`ejemplo`, inside);
+  model.parentElement.classList.toggle('example-focus', focusedOnly);
+  help.hidden = inside;
+  model.placeholder = inside ? 'Ej. Ford 350' : '';
+  model.setAttribute('aria-describedby', inside ? '' : 'model-help');
+});
+const scenario = document.getElementById('scenario');
+scenario.addEventListener('change', () => {
+  const assigned = scenario.value === 'con';
+  const mark = assigned ? 'DTD-DEMO' : 'DTD-0000';
+  const client = assigned ? 'Cliente de demostración' : 'Sin cliente asignado';
+  document.querySelector('[data-mark]').textContent = mark;
+  document.querySelector('[data-client]').textContent = client;
+  document.getElementById('before-mark').value = mark;
+  document.getElementById('readonly').value = mark;
+  document.getElementById('scenario-note').textContent = assigned ? 'Cliente ficticio asignado; DTD-DEMO es su identificador de demostración.' : 'Sin cliente asignado; DTD-0000 es el comodín.';
+});
+</script>
+</html>

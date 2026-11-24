@@ -267,6 +267,7 @@ Con esto, todos los pendientes de decisión de esta spec quedan cerrados.
 
 Las cifras son conteos de código; no se abrió ninguna pantalla. Un número suelto puede coincidir con el token y verse bien. El orden por «operación diaria» es inferencia: no se midió el uso real de cada módulo.
 
+<<<<<<< HEAD
 
 ### Fase 3 ? primer grupo: Academia (task_76c151fca773)
 
@@ -316,3 +317,62 @@ Fase 3, task_b2c4a46824ec: allowlist CourseEditorDrawer.tsx, scripts/fixtures/ac
 scripts/academia-paneles-fixture.mjs, esta spec, .agents/handoffs/task_b2c4a46824ec.md.
 Coordinado con Director: app/studio/_components/ui/drawer/useDialogA11y.ts solo
 exportar isTopmostDialog existente; no alterar selector, algoritmo ni Escape de Clientes.
+=======
+### Fase 8 · primer corte de ejemplos en Tracking (2026-11-24)
+Sam eligió «Dentro»: breve y discreto, sin fila de ayuda solo para el ejemplo. Este corte aplica únicamente ejemplos/formatos; no implementa ni decide el tratamiento A/B de datos de lectura ni completa Ficha/Campo/Pila. Modelo opcional conserva etiqueta y usa «Ej. Ford 350»; vacío muestra pista, escrito/guardado muestra dato normal, al vaciar vuelve la pista. Motivo usa «Ej. cambio de itinerario». GPS conserva las dos formas admitidas con «Coordenadas o enlace de Maps». Origen, Destino y Notas no necesitan ejemplos redundantes. Máscaras, unidades, instrucciones esenciales y vía «Corregir medidas» se conservan.
+
+Allowlist exacta de este corte:
+- `docs/design/rebrand-erp/piloto-formularios/index.html`
+- `app/studio/(app)/tracking/[id]/_components/ShipmentDataPanel.tsx`
+- `app/studio/(app)/tracking/[id]/_components/ShipmentPlanPanel.tsx`
+- `app/studio/(app)/tracking/[id]/_components/ShipmentExamples.module.css`
+- `app/studio/(app)/tracking/[id]/__tests__/shipment-form-states.test.tsx`
+- `docs/specs/0688-rebrand-simetria-pantallas/spec.md`
+- `.agents/handoffs/task_d020de3b52ea.md`
+
+Aceptación: ::placeholder local con ink-soft, opacity 1 y cursiva; texto introducido conserva estilo normal y tinta. Medir 4,5:1 contra fondo real en ambos temas, distinguir también por prefijo Ej. o instrucción de formato. No alterar initial/defaultValue, name, FormData, dirty, acciones, permisos ni cálculos. Prueba focal con fixtures de vacío, edición, vaciado y guardado simulado/reapertura; probar contenedor/permisos. Piloto abre Dentro y mantiene comparación, ambos temas y móvil. No ampliar estilos globales ni promover componente CMP. Revisión visual/teclado/lectura se documenta con sus límites en handoff; verify/build pesados esperan turno de PC.
+
+
+### Fase 8 · corte local Tracking: peso y volumen (2026-11-24)
+
+Base hija `67636496e`. Aplicación de SDD-0603 §La regla, punto 3, y §4 de esta spec: texto sin cajón, pares etiqueta/valor semánticos seleccionables. No requiere regla nueva ni aprobación nominal nueva. No cambia la política numérica canónica ni el contrato separado de propuestas de ejemplos de Sam.
+
+Allowlist exacta del encargo y ampliación del coordinador para compartir el permiso existente:
+
+- `app/studio/(app)/tracking/[id]/_components/ShipmentDataPanel.tsx`
+- `app/studio/(app)/tracking/[id]/page.tsx`
+- `app/studio/(app)/tracking/[id]/__tests__/shipment-data-panel-cifras.test.tsx`
+- `app/studio/(app)/tracking/[id]/__tests__/shipment-form-states.test.tsx` (consumidor que esperaba peso disabled; se sustituye por lectura semántica, sin controles ni payload, conservando edición fuera)
+- `docs/specs/0688-rebrand-simetria-pantallas/spec.md`
+- `.agents/handoffs/task_93118be49002.md`
+
+Aceptación: en contenedor, `dl/dt/dd` con Peso y Volumen; peso es-VE mínimo 2 y máximo 4 decimales como la vista previa vigente, CBM con `formatCbm` y unidad m³; cero no es ausencia y null indica «Sin dato» sin unidad inventada. Sin inputs visibles ni ocultos de medidas, sin sus nombres en FormData, manteniendo el guard de dirty que excluye medidas en contenedor. Fuera se conserva NumericInput, parser, nombres, validación, edición y payload. La lectura deriva de props actuales al cambiar embarque/estado, sin estado duplicado. La indicación existente aparece solo con enContenedor y el mismo puedeCorregir usado por CargaDelEmbarque. Privacidad y campos de cliente intactos.
+
+CMP-01: no existe Ficha en el catálogo de esta base; se usa construcción HTML semántica local, sin crear/promover una primitiva compartida ni alterar catálogo. Cumplimiento de BD-037/SDD-0603 y formato vigente; nuevas acciones, capacidades, dominio, migraciones y marca no aplican. Verificación runtime y visual pendiente: no hay node_modules y el encargo prohíbe instalar y correr verificaciones pesadas durante el turno de Tracking/menú. El estado global de la spec no cambia.
+
+### Fase 8 · corte local Tracking: Cliente y Shipping Mark (2026-11-24)
+
+Base hija 29b7bdc41. Pares etiqueta/valor seleccionables, sin campos visibles ni ocultos ni nombres en FormData. Conserva valores y comparte el criterio esSinCliente de la cabecera (null, vacío/espacios, DTD-0000): «Sin cliente asignado»; marca válida sin nombre: «Nombre no registrado». Sin marca: «Sin Shipping Mark». Con nombres ocultos el nombre nunca participa del render ni se agrega a atributos o contenido accesible. Sin nuevos datos desde servidor, consultas, acciones, permisos o asignación duplicada.
+
+Allowlist exacta:
+- `app/studio/(app)/tracking/[id]/_components/ShipmentDataPanel.tsx`
+- `app/studio/(app)/tracking/[id]/_components/ShipmentExamples.module.css`
+- `app/studio/(app)/tracking/[id]/_components/ClienteDelEmbarque.tsx`
+- `app/studio/(app)/tracking/[id]/_components/cliente-identidad.ts`
+- `app/studio/(app)/tracking/[id]/__tests__/shipment-data-panel-cifras.test.tsx`
+- `app/studio/(app)/tracking/[id]/__tests__/shipment-form-states.test.tsx`
+- `docs/specs/0688-rebrand-simetria-pantallas/spec.md`
+- `.agents/handoffs/task_05b583be52c5.md`
+
+Ficha evaluada bajo CMP-01: dos grupos justifican reutilización local del estilo semántico, pero no acreditan promoción compartida. No existe Ficha registrada en esta base; se conserva HTML local. Extracción futura como proposed requerirá ficha y evidencia de consumidores; canonical requiere revisión de diseño, teclado/lector, mobile/dark y tests. No se altera el catálogo ni el estado global de la spec.
+
+Aceptación pendiente de runtime: nombre/privacidad en HTML completo, marcas presentes/ausentes/largas, FormData sin identidad, navegación entre filas y copiar mediante selección nativa del navegador. El CSS permite reflujo sin truncar ni poner nombres en title. Suites focales preparadas, con listas de medidas e identidad identificadas por separado. Este turno solo admite verificaciones livianas; verify/build y ui-check esperan turno del coordinador.
+
+### Fase 8 · corrección de revisión independiente: permiso efectivo (2026-11-24)
+
+Antes de implementar: CHANGES REQUESTED sobre 586c936cb. Datos del envío y Plan deben mostrar solo lecturas cuando el gate efectivo servidor de edición de Tracking deniega. Reutilizar moduleEditGate, que comparte el predicado de moduleEditDenial y exige tenant activo; no resolver permiso con el rol a secas. Sin modificar RBAC, DB ni privacidad. Las acciones conservan sus propios guards, y las capacidades independientes conservan su autorización específica.
+
+Sin edición: ningún formulario, input/select/textarea ni submit en ambos paneles; datos, unidades y fechas como pares semánticos sin caja, respetando ocultación del nombre/GPS. Con edición: mantener inputs/names/payload fuera del contenedor y medidas de lectura dentro, con corrección por su capacidad propia. Cubrir support real, editor, override denegado, grants y scope según contrato vigente, tenant ausente/inactivo; no inventar una denegación de scope para Tracking si el helper no la contempla. Navegador y regresiones esperan turno fuerte; no instalar ni correr verify ahora.
+
+Allowlist acumulada: las listas de los tres cortes anteriores más `app/studio/(app)/tracking/[id]/_components/ShipmentPlanPanel.tsx`, `app/studio/(app)/tracking/[id]/__tests__/tracking-permiso-efectivo.test.tsx`, `app/studio/(app)/tracking/[id]/__tests__/datos-reservados-actions.test.tsx` (consumidor de edición ahora explícito), `.agents/handoffs/task_c5fbd0187b3b.md` (handoff documental del acumulado, omitido antes) y `.agents/handoffs/task_2b4e39a4a38f.md`. No requiere editar el handoff anterior; se incluye como archivo ya existente del diff acumulado.
+>>>>>>> 8a4a0ae0a

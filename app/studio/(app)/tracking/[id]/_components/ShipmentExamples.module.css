@@ -1,0 +1,19 @@
+﻿/* SDD-0688 fase 8: solo ejemplos del detalle de Tracking; el dato conserva su estilo. */
+.ejemplo:not(:disabled)::placeholder {
+  color: var(--ink-soft);
+  opacity: 1;
+  font-style: italic;
+}
+
+/* SDD-0688 F8: dos grupos locales de lectura; sin aspecto de campo. */
+.lecturas {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s-4);
+  margin: 0 0 var(--s-4);
+}
+
+.lecturas dd {
+  overflow-wrap: anywhere;
+  user-select: text;
+}

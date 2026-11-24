@@ -11,9 +11,7 @@
  *  - shipment_service: cambia la matriz de estados aplicables.
  *  - status: se modifica via StateActionsPanel.
  *  - client_name + client_markbox: vienen de la base de clientes externa
- *    (Excel/sistema CRM futuro). Bloqueados en edicion. Solo se setean al
- *    momento de crear el envio (form /nuevo). Cuando llegue el modulo de
- *    Clientes, estos se sincronizan, no se editan aca.
+ *    y se leen como texto. La asignación se gestiona en la cabecera canónica.
  *  - deleted_at: solo via boton "Eliminar envio".
  *
  * SDD-0531 · con `nombresOcultos` (región China, no admin) el envío llega sin
@@ -23,29 +21,43 @@
  */
 
 import { useActionState, useState } from "react";
+import styles from "./ShipmentExamples.module.css";
 import { updateShipment, type ActionState } from "../actions";
 import { updateShipmentSinUbicacion } from "../datos-reservados-actions";
 import { NumericInput } from "@/app/studio/_components/ui/NumericInput";
+import { formatCbm } from "@/lib/shared/cbm";
+import { DECIMALES_POR_MODO } from "@/lib/shared/cifras";
 import {
   VEHICLE_CATEGORY_OPTIONS,
   type Shipment,
   type ShipmentStatus,
 } from "@/lib/studio/shipment-types";
+import { esSinCliente } from "./cliente-identidad";
 import { ChangeDestinationModal } from "./ChangeDestinationModal";
 
 const initialState: ActionState = {};
+// Mismo formato de lectura que NumericInput para peso; no interpreta entradas.
+const formatoPeso = new Intl.NumberFormat("es-VE", {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: DECIMALES_POR_MODO.medida,
+  useGrouping: "always",
+});
 
 const TERMINAL_STATUSES: ShipmentStatus[] = ["delivered", "cancelled"];
 
 export function ShipmentDataPanel({
   shipment,
+  canEdit = false,
   nombresOcultos = false,
   enContenedor = false,
+  puedeCorregir = false,
 }: {
   shipment: Shipment;
+  canEdit?: boolean;
   nombresOcultos?: boolean;
   /** SDD-0673: en un contenedor, peso y CBM se cambian con «Corregir medidas». */
   enContenedor?: boolean;
+  puedeCorregir?: boolean;
 }) {
   const action = (
     nombresOcultos ? updateShipmentSinUbicacion : updateShipment
@@ -87,6 +99,79 @@ export function ShipmentDataPanel({
       ? `https://maps.google.com/?q=${encodeURIComponent(gpsValue.trim())}`
       : null;
 
+  const identidad = (<>
+      <dl aria-label="Identidad del cliente" className={styles.lecturas}>
+        {!nombresOcultos && (
+          <div>
+            <dt className="studio-label">Cliente</dt>
+            <dd className="t-dato" style={{ margin: 0 }}>
+              {esSinCliente(shipment.client_markbox)
+                ? "Sin cliente asignado"
+                : shipment.client_name?.trim() ? shipment.client_name : "Nombre no registrado"}
+            </dd>
+          </div>
+        )}
+        <div>
+          <dt className="studio-label">Shipping Mark</dt>
+          <dd className="t-dato" style={{ margin: 0, fontFamily: "var(--f-mono)" }}>
+            {shipment.client_markbox?.trim() ? shipment.client_markbox : "Sin Shipping Mark"}
+          </dd>
+        </div>
+      </dl>
+      {nombresOcultos && (
+        <p className="studio-label">
+          Por privacidad, el nombre del cliente no se muestra en tu región.
+        </p>
+      )}
+
+  </>);
+
+  const medidas = (
+        <dl aria-label="Medidas del embarque" className={styles.lecturas}>
+          <div>
+            <dt className="studio-label">Peso</dt>
+            <dd className="t-dato" style={{ margin: 0 }}>
+              {shipment.weight_kg == null ? "Sin dato" : `${formatoPeso.format(shipment.weight_kg === 0 ? 0 : shipment.weight_kg)} kg`}
+            </dd>
+          </div>
+          <div>
+            <dt className="studio-label">Volumen</dt>
+            <dd className="t-dato" style={{ margin: 0 }}>
+              {shipment.volume_m3 == null ? "Sin dato" : formatCbm(shipment.volume_m3, { unit: true })}
+            </dd>
+          </div>
+        </dl>
+  );
+
+  if (!canEdit) {
+    const datos = [
+      ["Origen", shipment.origin],
+      ["Destino", shipment.destination],
+      ...(showGps ? [["GPS destino", shipment.destination_gps]] : []),
+      ...(showVehicle ? [
+        ["Categoría vehículo", VEHICLE_CATEGORY_OPTIONS.find((o) => o.value === shipment.vehicle_category)?.label ?? shipment.vehicle_category],
+        ["Modelo vehículo", shipment.vehicle_model],
+      ] : []),
+      ["Notas", shipment.notes],
+    ];
+    return (
+      <section aria-label="Datos del envío">
+        <div className="studio-eyebrow">Datos del envío</div>
+        {identidad}
+        <dl aria-label="Datos del embarque" className={styles.lecturas}>
+          {datos.map(([etiqueta, valor]) => (
+            <div key={etiqueta}>
+              <dt className="studio-label">{etiqueta}</dt>
+              <dd className="t-dato" style={{ margin: 0, whiteSpace: "pre-wrap" }}>{valor?.trim() ? valor : "Sin dato"}</dd>
+            </div>
+          ))}
+        </dl>
+        {medidas}
+        {showGpsReservado && <p className="studio-label">La ubicación de entrega no se muestra en tu región.</p>}
+      </section>
+    );
+  }
+
   return (
     <>
     {/* Sin `noValidate` (SDD-0687): un peso o CBM rechazado por NumericInput (por
@@ -97,59 +182,7 @@ export function ShipmentDataPanel({
         Datos del envío
       </div>
 
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "1fr 1fr",
-          gap: 14,
-          marginBottom: 6,
-        }}
-      >
-        {!nombresOcultos && (
-          <div>
-            <label className="studio-label" htmlFor="client_name">
-              <span style={{ marginRight: 6 }}>🔒</span> Cliente
-            </label>
-            <input
-              id="client_name"
-              name="client_name"
-              className="studio-input"
-              defaultValue={shipment.client_name ?? ""}
-              placeholder="—"
-              readOnly
-              disabled
-              title="El cliente se gestiona desde la base de clientes (futuro: sync con Excel)"
-            />
-          </div>
-        )}
-        <div>
-          <label className="studio-label" htmlFor="client_markbox">
-            <span style={{ marginRight: 6 }}>🔒</span> Shipping Mark
-          </label>
-          <input
-            id="client_markbox"
-            name="client_markbox"
-            className="studio-input studio-input-mono"
-            defaultValue={shipment.client_markbox ?? ""}
-            placeholder="—"
-            readOnly
-            disabled
-            title="El Shipping Mark viene de la base de clientes (futuro: sync con Excel)"
-          />
-        </div>
-      </div>
-      <p
-        style={{
-          font: "500 11px/1.4 var(--f-sans)",
-          color: "var(--ink-soft)",
-          margin: "0 0 14px",
-          letterSpacing: "0.02em",
-        }}
-      >
-        {nombresOcultos
-          ? "El Shipping Mark viene de la base de clientes — no se edita acá. Por privacidad, el nombre del cliente no se muestra en tu región."
-          : "Cliente y Shipping Mark vienen de la base de clientes — no se editan acá."}
-      </p>
+      {identidad}
 
       <div
         style={{
@@ -168,7 +201,6 @@ export function ShipmentDataPanel({
             name="origin"
             className="studio-input"
             defaultValue={shipment.origin ?? ""}
-            placeholder="Yiwu, Caracas, etc."
           />
         </div>
         <div>
@@ -207,7 +239,6 @@ export function ShipmentDataPanel({
             name="destination"
             className="studio-input"
             defaultValue={shipment.destination ?? ""}
-            placeholder="Valencia, Maracaibo, etc."
           />
         </div>
       </div>
@@ -271,50 +302,52 @@ export function ShipmentDataPanel({
           <input
             id="destination_gps"
             name="destination_gps"
-            className="studio-input"
+            className={`studio-input ${styles.ejemplo}`}
             defaultValue={shipment.destination_gps ?? ""}
-            placeholder="10.4806, -66.9036  o  https://maps.app.goo.gl/…"
+            placeholder="Coordenadas o enlace de Maps"
             autoComplete="off"
           />
         </div>
       )}
 
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "1fr 1fr",
-          gap: 14,
-          marginBottom: 14,
-        }}
-      >
-        <div>
-          <label className="studio-label" htmlFor="weight_kg">
-            Peso
-          </label>
-          <NumericInput
-            id="weight_kg"
-            name={enContenedor ? undefined : "weight_kg"}
-            type="weight"
-            min={0}
-            defaultValue={shipment.weight_kg ?? null}
-            disabled={enContenedor}
-          />
+      {enContenedor ? (
+        medidas
+      ) : (
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "1fr 1fr",
+            gap: 14,
+            marginBottom: 14,
+          }}
+        >
+          <div>
+            <label className="studio-label" htmlFor="weight_kg">
+              Peso
+            </label>
+            <NumericInput
+              id="weight_kg"
+              name="weight_kg"
+              type="weight"
+              min={0}
+              defaultValue={shipment.weight_kg ?? null}
+            />
+          </div>
+          <div>
+            <label className="studio-label" htmlFor="volume_m3">
+              Volumen
+            </label>
+            <NumericInput
+              id="volume_m3"
+              name="volume_m3"
+              type="volume"
+              min={0}
+              defaultValue={shipment.volume_m3 ?? null}
+            />
+          </div>
         </div>
-        <div>
-          <label className="studio-label" htmlFor="volume_m3">
-            Volumen
-          </label>
-          <NumericInput
-            id="volume_m3"
-            name={enContenedor ? undefined : "volume_m3"}
-            type="volume"
-            min={0}
-            defaultValue={shipment.volume_m3 ?? null}
-            disabled={enContenedor}
-          />
-        </div>
-      </div>
-      {enContenedor && (
+      )}
+      {enContenedor && puedeCorregir && (
         <p
           style={{
             font: "500 11px/1.4 var(--f-sans)",
@@ -370,14 +403,14 @@ export function ShipmentDataPanel({
           </div>
           <div>
             <label className="studio-label" htmlFor="vehicle_model">
-              Modelo vehículo
+              Modelo vehículo (opcional)
             </label>
             <input
               id="vehicle_model"
               name="vehicle_model"
-              className="studio-input"
+              className={`studio-input ${styles.ejemplo}`}
               defaultValue={shipment.vehicle_model ?? ""}
-              placeholder="Ford 350, 40HC Reefer, etc."
+              placeholder="Ej. Ford 350"
             />
           </div>
         </div>
@@ -393,7 +426,6 @@ export function ShipmentDataPanel({
           className="studio-input"
           rows={3}
           defaultValue={shipment.notes ?? ""}
-          placeholder="Detalles operativos, observaciones, etc."
           style={{ resize: "vertical" }}
         />
       </div>

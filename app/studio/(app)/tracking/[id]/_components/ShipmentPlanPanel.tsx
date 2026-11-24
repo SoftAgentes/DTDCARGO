@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
+import styles from "./ShipmentExamples.module.css";
 import type { Shipment } from "@/lib/studio/shipment-types";
 import { updateShipmentPlan, type ActionState } from "../actions";
 import { Aviso } from "@/app/studio/_components/ui/Aviso";
@@ -63,6 +64,29 @@ export function ShipmentPlanPanel({
     shipment.planned_delivery_at ? partsInZone(new Date(shipment.planned_delivery_at), timezone) : "",
   );
 
+  if (!canEdit) {
+    const zona = shipment.planning_timezone;
+    const fechas = [
+      ["Salida planificada", shipment.planned_departure_at],
+      ["Llegada planificada", shipment.planned_arrival_at],
+      ["Entrega planificada", shipment.planned_delivery_at],
+    ];
+    return (
+      <section aria-label="Plan operativo">
+        <div className="studio-eyebrow">Plan operativo</div>
+        <dl aria-label="Plan operativo" className={styles.lecturas}>
+          <div><dt className="studio-label">Zona horaria</dt><dd className="t-dato" style={{ margin: 0 }}>{ZONES.find(([value]) => value === zona)?.[1] ?? zona}</dd></div>
+          {fechas.map(([etiqueta, valor]) => (
+            <div key={etiqueta}>
+              <dt className="studio-label">{etiqueta}</dt>
+              <dd className="t-dato" style={{ margin: 0 }}>{valor ? new Intl.DateTimeFormat("es-VE", { timeZone: zona, dateStyle: "short", timeStyle: "short" }).format(new Date(valor)) : "Sin dato"}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+    );
+  }
+
   return (
     <form action={formAction}>
       <div className="studio-eyebrow" style={{ marginBottom: 6 }}>Plan operativo</div>
@@ -105,7 +129,7 @@ export function ShipmentPlanPanel({
       {canEdit && (
         <>
           <label className="studio-label" htmlFor="planning_reason">Motivo de planificación o cambio</label>
-          <input id="planning_reason" name="planning_reason" className="studio-input" minLength={4} required placeholder="Ej. itinerario confirmado por naviera" style={{ marginBottom: 12 }} />
+          <input id="planning_reason" name="planning_reason" className={`studio-input ${styles.ejemplo}`} minLength={4} required placeholder="Ej. cambio de itinerario" style={{ marginBottom: 12 }} />
           {state.error && (
             <div style={{ marginBottom: 12 }}>
               <Aviso tono="error" compacto>{state.error}</Aviso>

@@ -168,7 +168,7 @@ async function guardarCambioDeNotas() {
 describe("ShipmentDataPanel", () => {
   it("con los nombres ocultos guarda por la puerta que conserva la ubicación", async () => {
     sembrar([ESTE]);
-    render(<ShipmentDataPanel shipment={ENVIO} nombresOcultos />);
+    render(<ShipmentDataPanel canEdit shipment={ENVIO} nombresOcultos />);
     await guardarCambioDeNotas();
     expect(vi.mocked(updateShipmentSinUbicacion)).toHaveBeenCalled();
     // Y la ubicación llegó a updateShipment desde el servidor, no del formulario.
@@ -180,6 +180,7 @@ describe("ShipmentDataPanel", () => {
     vi.mocked(updateShipmentSinUbicacion).mockClear();
     render(
       <ShipmentDataPanel
+        canEdit
         shipment={{ ...ENVIO, client_name: "María Pérez", destination_gps: "10.1620, -68.0077" }}
       />,
     );
