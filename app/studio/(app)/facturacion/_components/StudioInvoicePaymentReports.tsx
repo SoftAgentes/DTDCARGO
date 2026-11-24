@@ -1,4 +1,5 @@
 "use client";
+import type { PaymentReportPantalla } from "@/lib/studio/payment-report-pantalla";
 
 import { formatoImportePantalla } from "@/lib/shared/importe-pantalla";
 
@@ -10,13 +11,13 @@ import {
   paymentStatusLabel,
   paymentStatusTone,
   paymentMethodLabel,
-  type PaymentReport,
+
 } from "@/lib/portal/payment-report-types";
 import { resolvePaymentReport, type ResolveReportResult } from "../payment-report-actions";
 
 /** Un reporte + la URL firmada de su comprobante (generada server-side). */
 export type ReportWithProof = {
-  report: PaymentReport;
+  report: PaymentReportPantalla;
   proofUrl: string | null;
   /**
    * SDD-0630: código del recibo de cobro que creó la confirmación, si lo hay.
@@ -141,7 +142,7 @@ function ReportRow({ item, first, cashAccounts }: {
     >
       <div style={{ display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap" }}>
         <span style={{ font: "800 14px/1 var(--f-mono)", color: "var(--ink)" }}>
-          {formatoImportePantalla(report.amount, report.currency)}
+          {formatoImportePantalla(report.importeDisponiblePantalla === false ? null : report.amount, report.currency)}
         </span>
         <Badge tone={report.cancelledAt ? "neutral" : paymentStatusTone(status)} size="sm">
           {report.cancelledAt ? "Cancelado" : paymentStatusLabel(status)}
@@ -226,7 +227,7 @@ function ReportRow({ item, first, cashAccounts }: {
       {!selection && state.error ? <Aviso tono="error" compacto>{state.error}</Aviso> : null}
       <ConfirmDialog open={selection !== null}
         title={selection === "confirmado" ? "Confirmar pago" : "Rechazar reporte de pago"}
-        message={"Factura " + report.invoiceCode + " · " + formatoImportePantalla(report.amount, report.currency) + ". "
+        message={"Factura " + report.invoiceCode + " · " + formatoImportePantalla(report.importeDisponiblePantalla === false ? null : report.amount, report.currency) + ". "
           + (selection === "confirmado"
             ? "Se creará el recibo de cobro en " + (cashAccount ? cashAccount.code + " · " + cashAccount.name : "la cuenta elegida")
               + " y el monto se agregará al pago de la factura. No lo registres también en Cobranzas. El comprobante y el motivo quedarán en el historial."

@@ -27,6 +27,7 @@ export type InvoiceCurrency = "USD" | "VES" | "USDT" | "CNY";
 
 /** Una línea de la factura. `desc` + cantidad × precio unitario. */
 export type InvoiceLine = {
+  validezImportesPantalla?: { precio: boolean; cantidad: boolean };
   desc: string;
   qty: number;
   unitPrice: number;

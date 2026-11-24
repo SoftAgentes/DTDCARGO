@@ -467,7 +467,7 @@ export default async function InvoiceDetailPage({
                   textAlign: "right",
                 }}
               >
-                {formatoImportePantalla(l.unitPrice, invoice.currency)}
+                {formatoImportePantalla(l.validezImportesPantalla?.precio === false ? null : l.unitPrice, invoice.currency)}
               </span>
               <span
                 style={{
@@ -476,7 +476,7 @@ export default async function InvoiceDetailPage({
                   textAlign: "right",
                 }}
               >
-                {formatoImportePantalla(l.qty * l.unitPrice, invoice.currency)}
+                {formatoImportePantalla(l.validezImportesPantalla?.precio === false || l.validezImportesPantalla?.cantidad === false ? null : l.qty * l.unitPrice, invoice.currency)}
               </span>
             </div>
           ))}

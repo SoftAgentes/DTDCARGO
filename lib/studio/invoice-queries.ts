@@ -11,7 +11,7 @@
  */
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { validezImportesPantalla } from "@/lib/shared/importe-pantalla";
+import { validezImportesPantalla, leerImportePantalla } from "@/lib/shared/importe-pantalla";
 import { saldoDisponiblePantalla } from "@/lib/shared/importe-pantalla";
 import { resumenMonetarioPantalla, type DocumentoMonetarioPantalla, type ResumenMonetarioPantalla } from "@/lib/shared/resumen-monetario-pantalla";
 import { fetchAllPaged } from "@/lib/db/paginate";
@@ -50,6 +50,7 @@ function coerce(row: Record<string, unknown>): Invoice {
   const lines = Array.isArray(row.lines)
     ? (row.lines as Invoice["lines"]).map((l) => {
       const line = {
+        validezImportesPantalla: { precio: leerImportePantalla(l.unitPrice) !== null, cantidad: leerImportePantalla(l.qty) !== null },
         desc: String((l as { desc?: unknown }).desc ?? ""),
         qty: num((l as { qty?: unknown }).qty),
         unitPrice: num((l as { unitPrice?: unknown }).unitPrice),

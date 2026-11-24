@@ -1,3 +1,5 @@
+import { leerImportePantalla } from "@/lib/shared/importe-pantalla";
+import type { PaymentReportPantalla } from "@/lib/studio/payment-report-pantalla";
 /**
  * Queries de los reportes de pago (SDD-0134).
  *
@@ -97,7 +99,7 @@ export async function listMyInvoiceReports(
 export async function listInvoiceReports(
   client: SupabaseClient,
   args: { tenantId: string; invoiceId: string },
-): Promise<PaymentReport[] | null> {
+): Promise<PaymentReportPantalla[] | null> {
   try {
     const { data, error } = await client
       .from("payment_reports")
@@ -108,7 +110,7 @@ export async function listInvoiceReports(
       .order("created_at", { ascending: false });
 
     if (error || !Array.isArray(data)) return null;
-    return (data as ReportRow[]).map(mapPaymentReportRow);
+    return (data as ReportRow[]).map((row) => ({ ...mapPaymentReportRow(row), importeDisponiblePantalla: leerImportePantalla(row.amount) !== null }));
   } catch {
     return null;
   }

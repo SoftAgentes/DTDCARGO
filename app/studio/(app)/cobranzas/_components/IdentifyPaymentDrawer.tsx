@@ -111,7 +111,7 @@ export function IdentifyPaymentDrawer({
               color: "var(--ink-soft)",
             }}
           >
-            No hay facturas en {receipt.currency} con saldo ≥ $
+            No hay facturas en {receipt.currency} con saldo ≥{" "}
             {formatoImportePantalla(receipt.importeDisponiblePantalla === false ? null : receipt.amount, receipt.currency)} para aplicar este pago. Emite o reliquida la
             factura primero.
           </div>

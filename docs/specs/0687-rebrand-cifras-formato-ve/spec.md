@@ -528,3 +528,16 @@ Ampliacion del coordinador msg_e47bf227555a: senales de presentacion, sin cambia
 - `lib/studio/payment-queries.ts`
 
 - `app/studio/(app)/cobranzas/_components/PendingReportsNotice.test.tsx` (expectativa del formato vigente)
+
+## 17. QA hidratada y senales de renglones/reportes Studio (task_679cc4f7d6c9)
+Ampliacion previa msg_ca7e2af7a99c: metadatos opcionales, sin cambiar numeros canonicos ni contrato Portal.
+- `lib/studio/invoice-types.ts`
+- `lib/studio/invoice-queries.ts`
+- `lib/portal/payment-report-queries.ts` (solo lector Studio)
+- `lib/studio/payment-report-pantalla.ts`
+- `app/studio/(app)/facturacion/[code]/page.tsx`
+- `app/studio/(app)/facturacion/_components/StudioInvoicePaymentReports.tsx`
+- `app/studio/(app)/cobranzas/_components/IdentifyPaymentDrawer.tsx`
+- `app/studio/(app)/cobranzas/_components/IdentifyPaymentDrawer.moneda.test.tsx`
+- `lib/studio/__tests__/senales-detalle-pantalla.test.ts`
+- `.agents/handoffs/task_679cc4f7d6c9.md`
