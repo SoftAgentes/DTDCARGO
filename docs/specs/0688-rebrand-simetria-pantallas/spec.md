@@ -418,3 +418,21 @@ corresponde. No se editan ClientDetailContent, permisos, asignación, fusión,
 mutaciones ni navegación canónica. La ficha directa conserva su presentación.
 La matriz y los límites de aceptación local se registran en el handoff; no cierra
 la fase general ni sustituye verify/build/CI ni revisión integrada del Director.
+
+### Fase 5 · listados operativos (task_b44f61181b37)
+
+Base e4a9e8168. Allowlist exacta previa a implementación:
+- `app/studio/(app)/clientes/_components/ClientsClient.tsx`
+- `app/studio/(app)/embarques/_components/EmbarquesClient.tsx`
+- `scripts/fixtures/listados-encabezados.tsx`
+- `scripts/listados-encabezados-fixture.mjs`
+- `docs/specs/0688-rebrand-simetria-pantallas/spec.md`
+- `.agents/handoffs/task_b44f61181b37.md`
+
+Reutilizar EncabezadoPagina preservando literalmente copy, acciones y condiciones,
+referencias, foco, filtros y pestañas. Sin mutaciones, permisos ni fichas.
+CMP-01: reutilización del componente proposed asignado por este encargo; no promoción.
+VIS-01/VIS-02/A11Y-01: medir h1 único, escala efectiva, reflujo y teclado en
+claro/oscuro, 1280/390/320 y tres densidades, antes/después con fixtures locales.
+Reutilizar dependencias existentes, una corrida focal a la vez; verify general,
+publicación e integración pendientes del Director. Sin datos reales.

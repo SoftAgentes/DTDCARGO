@@ -10,6 +10,7 @@
  */
 
 import Link from "next/link";
+import { EncabezadoPagina } from "@/app/studio/_components/ui/EncabezadoPagina";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useEffectEvent, useState, useTransition } from "react";
 import {
@@ -119,82 +120,59 @@ export function ClientsClient({
   return (
     <div style={{ maxWidth: 1280 }}>
       {/* Header */}
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "flex-end",
-          gap: 24,
-          marginBottom: 24,
-          flexWrap: "wrap",
-        }}
-      >
-        <div>
-          <span className="studio-eyebrow">Comercial</span>
-          <h1
-            className="studio-display"
-            style={{ fontSize: 30, margin: "var(--s-2) 0 var(--s-2)", color: "var(--ink)" }}
-          >
-            Clientes.
-          </h1>
-          <p
-            style={{
-              font: "400 13px/1.4 var(--f-sans)",
-              color: "var(--ink-soft)",
-              margin: 0,
-              maxWidth: "62ch",
-            }}
-          >
-            Catálogo del tenant. La cédula/RIF es el ancla de identidad; el
+      <EncabezadoPagina
+        eyebrow="Comercial"
+        titulo="Clientes."
+        subtitulo={<>Catálogo del tenant. La cédula/RIF es el ancla de identidad; el
             Shipping Mark rastrea las cajas. El detalle muestra el historial de
-            envíos.
-          </p>
-        </div>
-        <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
-          {/* SDD-0266 · BTN-01 §4: "acciones raras pasan al menú". Fusionar
-              duplicados (SDD-0246) y migrar códigos del legado (SDD-0258) son
-              mantenimiento episódico; antes ocupaban permanentemente el mismo
-              renglón que la única acción de uso diario. Van con `href` y no con
-              `onSelect`: son rutas, y el menú las renderiza como <a>. */}
-          <ActionMenu
-            label="Mantenimiento"
-            ariaLabel="Tareas de mantenimiento de clientes"
-            items={[
-              {
-                key: "duplicados",
-                label: "Posibles duplicados",
-                href: "/studio/clientes/duplicados",
-              },
-              {
-                key: "registros-link",
-                label: "Registros por link",
-                href: "/studio/clientes/registros-link",
-              },
-              {
-                key: "legado",
-                label: "Códigos del legado",
-                href: "/studio/clientes/migrar-legado",
-              },
-            ]}
-          />
-          {/* SDD-0289 · el CSV trae el conjunto COMPLETO (paginado), no las
-              filas que la pantalla tiene cargadas. */}
-          <a
-            href="/api/studio/operativo/export?tipo=clientes"
-            className="studio-btn studio-btn-ghost"
-            title="Descarga todos los clientes en CSV"
-          >
-            Exportar
-          </a>
-          <button
-            type="button"
-            className="studio-btn studio-btn-primary"
-            onClick={() => setDrawer({ mode: "create" })}
-          >
-            + Nuevo cliente
-          </button>
-        </div>
-      </div>
+            envíos. </>}
+        acciones={
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 12, alignItems: "center" }}>
+            {/* SDD-0266 · BTN-01 §4: "acciones raras pasan al menú". Fusionar
+                duplicados (SDD-0246) y migrar códigos del legado (SDD-0258) son
+                mantenimiento episódico; antes ocupaban permanentemente el mismo
+                renglón que la única acción de uso diario. Van con `href` y no con
+                `onSelect`: son rutas, y el menú las renderiza como <a>. */}
+            <ActionMenu
+              label="Mantenimiento"
+              ariaLabel="Tareas de mantenimiento de clientes"
+              items={[
+                {
+                  key: "duplicados",
+                  label: "Posibles duplicados",
+                  href: "/studio/clientes/duplicados",
+                },
+                {
+                  key: "registros-link",
+                  label: "Registros por link",
+                  href: "/studio/clientes/registros-link",
+                },
+                {
+                  key: "legado",
+                  label: "Códigos del legado",
+                  href: "/studio/clientes/migrar-legado",
+                },
+              ]}
+            />
+            {/* SDD-0289 · el CSV trae el conjunto COMPLETO (paginado), no las
+                filas que la pantalla tiene cargadas. */}
+            <a
+              href="/api/studio/operativo/export?tipo=clientes"
+              className="studio-btn studio-btn-ghost"
+              title="Descarga todos los clientes en CSV"
+            >
+              Exportar
+            </a>
+            <button
+              type="button"
+              className="studio-btn studio-btn-primary"
+              onClick={() => setDrawer({ mode: "create" })}
+            >
+              + Nuevo cliente
+            </button>
+          </div>
+        }
+      />
 
       {/* Toolbar */}
       <div
