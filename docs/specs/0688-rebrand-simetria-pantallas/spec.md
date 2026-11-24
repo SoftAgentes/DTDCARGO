@@ -1,4 +1,4 @@
-﻿---
+---
 sdd: "0688"
 title: "Simetría de pantallas: un encabezado, tres anchos de panel, una escala de texto y botones con las mismas reglas"
 status: proposed
