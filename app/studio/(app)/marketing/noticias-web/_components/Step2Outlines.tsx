@@ -264,7 +264,7 @@ export function Step2Outlines({
                     >
                       <span
                         style={{
-                          color: "var(--color-grey-500, #6B6B6B)",
+                          color: "var(--ink-soft, #6B6B6B)",
                           fontWeight: 700,
                           flexShrink: 0,
                           minWidth: 18,

@@ -159,6 +159,7 @@ export function Step1Headlines({
           <div className="flex flex-col gap-2">
             <label className="eyebrow">Tipo editorial</label>
             <SegmentedControl<NewsTipo>
+              className="studio-noticias-tipos"
               value={tipo}
               onChange={onTipoChange}
               options={tipoOptions}

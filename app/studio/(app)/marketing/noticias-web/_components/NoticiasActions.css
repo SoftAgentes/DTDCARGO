@@ -1,5 +1,10 @@
-.studio-noticias-acciones {
+/* La isla editorial dibuja las acciones y estas selecciones sobre papel.
+   Las opciones inactivas conservan la superficie y la tinta de su tema. */
+.studio-noticias-acciones .studio-btn,
+.studio-noticias-acciones button[aria-pressed="true"],
+.studio-noticias-tipos [role="radio"][aria-checked="true"] {
   --ink: var(--color-ink);
+  --ink-soft: var(--color-grey-500);
   --ink-inv: var(--color-white);
   --bg-surface: var(--color-white);
   --bg-elevated: var(--color-grey-100);
@@ -7,6 +12,10 @@
   --accion-hover: var(--color-accion-hover);
   --on-accion: var(--color-on-accion);
   --ctl-border: var(--color-ink);
+  --studio-paper-2: var(--color-grey-100);
+}
+.studio-noticias-acciones button[aria-pressed="false"] .text-ink {
+  color: var(--ink);
 }
 /* SDD-0688: alcance del consumidor; no cambia botones de otros módulos. */
 .studio-noticias-acciones .studio-btn {
