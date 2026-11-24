@@ -3,7 +3,7 @@
 /**
  * ClientDrawer — crear/editar cliente (SDD-0010).
  *
- * Drawer lateral derecho 560px. Mode "create" o "edit" según props.
+ * Panel lateral derecho de tamaño sm. Mode "create" o "edit" según props.
  * useActionState con createClientAction / updateClientAction.
  * Soft delete button en footer (solo mode edit) con ConfirmDialog R2 (SDD-0469).
  * En mode create: MARKBOX se autogenera al submit, salvo que el equipo escriba
@@ -13,6 +13,7 @@
 
 import { useActionState, useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { flushSync } from "react-dom";
 import {
   CLIENT_TIER_OPTIONS,
   DOC_KIND_OPTIONS,
@@ -32,7 +33,8 @@ import { Icon } from "@/app/studio/_components/icons";
 import { SplitActionButton } from "@/app/studio/_components/ui/SplitActionButton";
 import { ConfirmDialog } from "@/app/studio/_components/ui/ConfirmDialog";
 import { Aviso } from "@/app/studio/_components/ui/Aviso";
-import { DrawerShell } from "@/app/studio/_components/ui/drawer/DrawerShell";
+import "./clientes-paneles.css";
+import { DrawerFooter, DrawerShell } from "@/app/studio/_components/ui/drawer/DrawerShell";
 import { useToast } from "@/app/studio/_components/ui/ToastProvider";
 import { prefixChain, type AliadoOption } from "@/lib/studio/aliados/aliado-types";
 
@@ -166,6 +168,7 @@ export function ClientDrawer({ mode, client, onClose, aliados = [] }: Props) {
   const toast = useToast();
   // Error local del SplitActionButton (modo create) · el useActionState
   // legacy seguía manejando errores via state.error.
+  const [isCreating, setIsCreating] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
 
   /** Reset de campos para "Crear y empezar otra". */
@@ -273,6 +276,15 @@ export function ClientDrawer({ mode, client, onClose, aliados = [] }: Props) {
     }
     return undefined;
   };
+  const createWithPending = async (postAction: "close" | "open" | "reset") => {
+    // El split ejecuta dentro de una transición; el candado del panel debe pintarse antes de esperar.
+    flushSync(() => setIsCreating(true));
+    try {
+      return await createWithPostAction(postAction);
+    } finally {
+      setIsCreating(false);
+    }
+  };
   const [isDeleting, startDelete] = useTransition();
 
   // Cerrar drawer en success — SDD-0032: si hay warning, NO cerrar
@@ -299,11 +311,12 @@ export function ClientDrawer({ mode, client, onClose, aliados = [] }: Props) {
       title={title}
       subtitle={mode === "edit" && client ? client.markbox : undefined}
       onClose={onClose}
-      pending={isPending || isDeleting}
-      width={560}
+      pending={isPending || isDeleting || isCreating}
+      tamano="sm"
       closeLabel="Cerrar"
     >
         <form
+          className="studio-client-form"
           id="client-drawer-form"
           action={mode === "edit" ? formAction : undefined}
           onSubmit={
@@ -458,7 +471,6 @@ export function ClientDrawer({ mode, client, onClose, aliados = [] }: Props) {
               defaultValue={client?.name ?? ""}
               placeholder={isCompany ? "Inversiones Demo, C.A." : "Juan Pérez"}
               required
-              autoFocus
             />
             {state.fieldErrors?.name && <FieldError msg={state.fieldErrors.name} />}
           </div>
@@ -573,6 +585,7 @@ export function ClientDrawer({ mode, client, onClose, aliados = [] }: Props) {
             }}
           >
             <div
+              className="studio-client-gps"
               style={{
                 display: "flex",
                 justifyContent: "space-between",
@@ -772,26 +785,16 @@ export function ClientDrawer({ mode, client, onClose, aliados = [] }: Props) {
           <div style={{ flex: 1, minHeight: 12 }} />
         </form>
 
-        {/* Footer */}
-        <footer
-          style={{
-            padding: "14px 22px",
-            borderTop: "1px solid var(--border)",
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            gap: 10,
-            background: "var(--bg-surface)",
-            flexShrink: 0,
-          }}
-        >
-          <div>
-            {mode === "edit" && client && (
+        <DrawerFooter
+          className="studio-client-footer"
+          onClose={onClose}
+          isPending={isPending || isDeleting || isCreating}
+          destructiveAction={mode === "edit" && client ? (
               <button
                 type="button"
                 className="studio-btn studio-btn-ghost studio-btn-sm"
                 style={{ color: "var(--danger)" }}
-                disabled={isDeleting}
+                disabled={isDeleting || isPending}
                 onClick={() => {
                   setDeleteError(undefined);
                   setConfirmDelete(true);
@@ -799,19 +802,9 @@ export function ClientDrawer({ mode, client, onClose, aliados = [] }: Props) {
               >
                 Eliminar
               </button>
-            )}
-          </div>
-
-          <div style={{ display: "flex", gap: 10 }}>
-            <button
-              type="button"
-              className="studio-btn studio-btn-ghost"
-              onClick={onClose}
-              disabled={isPending}
-            >
-              Cancelar
-            </button>
-            {mode === "create" ? (
+          ) : undefined}
+          primaryAction={
+            mode === "create" ? (
               <SplitActionButton
                 memoryKey="client-drawer-create"
                 variant="primary"
@@ -827,7 +820,7 @@ export function ClientDrawer({ mode, client, onClose, aliados = [] }: Props) {
                     successIcon: Icon.check(14),
                     description:
                       "Crea el cliente y vuelve al listado con el nuevo resaltado.",
-                    onAction: () => createWithPostAction("close"),
+                    onAction: () => createWithPending("close"),
                   },
                   {
                     key: "create-and-open",
@@ -837,7 +830,7 @@ export function ClientDrawer({ mode, client, onClose, aliados = [] }: Props) {
                     successIcon: Icon.check(14),
                     description:
                       "Crea el cliente y abre su perfil para completar datos extra.",
-                    onAction: () => createWithPostAction("open"),
+                    onAction: () => createWithPending("open"),
                   },
                   {
                     key: "create-and-new",
@@ -847,7 +840,7 @@ export function ClientDrawer({ mode, client, onClose, aliados = [] }: Props) {
                     successIcon: Icon.check(14),
                     description:
                       "Crea el cliente, limpia los campos y deja este drawer abierto para batch de onboarding.",
-                    onAction: () => createWithPostAction("reset"),
+                    onAction: () => createWithPending("reset"),
                   },
                 ]}
               />
@@ -861,9 +854,9 @@ export function ClientDrawer({ mode, client, onClose, aliados = [] }: Props) {
               >
                 {isPending ? "Guardando…" : "Guardar cambios"}
               </button>
-            )}
-          </div>
-        </footer>
+            )
+          }
+        />
         {mode === "edit" && client && (
           <ConfirmDialog
             open={confirmDelete}

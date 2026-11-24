@@ -1,0 +1,21 @@
+{
+  "id": "c1",
+  "tenant_id": "t1",
+  "markbox": "DTD-8001",
+  "name": "Cliente ficticio de prueba NombreLargoNombreLargoNombreLargoNombreLargo",
+  "doc_kind": "persona",
+  "tier": "regular",
+  "email": "prueba@example.invalid",
+  "phone": "+000000000",
+  "address": "Dirección sintética DireccionSinEspaciosDireccionSinEspaciosDireccionSinEspaciosDireccionSinEspaciosDireccionSinEspaciosDireccionSinEspaciosDireccionSinEspaciosDireccionSinEspacios",
+  "rif": "V-00000000",
+  "notes": "Nota ficticia para revisar acceso y reflujo",
+  "advisor_id": "a1",
+  "registration_channel": "admin",
+  "cedula_photo_path": null,
+  "created_at": "2026-10-01T00:00:00Z",
+  "doc_verify_status": null,
+  "doc_verify_source": null,
+  "doc_registry_name": null,
+  "doc_verified_at": null
+}

@@ -118,6 +118,11 @@ export function useDialogA11y(
       const panel = panelRef.current;
       if (!panel || !isTopmostDialog(panel)) return;
       if (e.key === "Escape") {
+        // El split declara manejo propio: solo cede el Escape de su menú enfocado.
+        const active = document.activeElement;
+        const menu = active instanceof Element
+          ? active.closest('[role="menu"][data-escape-owner="split-action"]') : null;
+        if (menu && panel.contains(menu) && e.target instanceof Node && menu.contains(e.target)) return;
         if (!pending) {
           e.stopPropagation();
           onClose();
