@@ -10,6 +10,30 @@ const require=createRequire(import.meta.url);
 
 const output=mkdtempSync(join(tmpdir(),'clientes-real-'));
 const source='scripts/fixtures/listados-encabezados.tsx';
+const sha256=data=>createHash('sha256').update(data).digest('hex');
+// Ratificar evidencia anterior sin modificar el reporte ni las capturas originales.
+if(process.argv.includes('--ratify')){
+ const directory=resolve(process.argv[process.argv.indexOf('--ratify')+1]);
+ const reportPath=join(directory,'report.json');const original=readFileSync(reportPath);
+ const report=JSON.parse(original);const expected=[];
+ for(const viewportWidth of [1280,390,320])for(const theme of ['light','dark'])for(const density of ['comfortable','compact','ultra'])for(const listado of ['clientes','embarques'])expected.push({viewportWidth,theme,density,listado});
+ if(report.results.length!==expected.length)throw Error('Se requieren los 36 registros originales');
+ const results=expected.map((scenario,index)=>{
+  const row=report.results[index];
+  for(const key of ['theme','density','listado'])if(row[key]!==scenario[key])throw Error(`Orden inesperado: ${index}/${key}`);
+  const capture=`${scenario.listado}-${scenario.viewportWidth}-${scenario.theme}-${scenario.density}.png`;
+  const png=readFileSync(join(directory,capture));
+  if(png.subarray(0,8).toString('hex')!=='89504e470d0a1a0a'||png.subarray(12,16).toString()!=='IHDR')throw Error(`PNG inválido: ${capture}`);
+  const pngWidth=png.readUInt32BE(16),pngHeight=png.readUInt32BE(20);
+  if(pngWidth<scenario.viewportWidth||pngHeight<900)throw Error(`Dimensiones inesperadas: ${capture}: ${pngWidth}x${pngHeight}`);
+  const {width:headingWidth,height:headingHeight,...metrics}=row;
+  return {...scenario,...metrics,headingWidth,headingHeight,capture,capturePath:join(directory,capture),pngWidth,pngHeight,pngSha256:sha256(png),originalRecordIndex:index,fullPageExceedsConfiguredViewport:pngWidth>scenario.viewportWidth};
+ });
+ const ratification={sourceReport:reportPath,sourceReportSha256:sha256(original),sourceHead:report.head,sourceHashes:report.hashes,base:report.base,ratificationHead:execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim(),provenance:'Orden del runner original + nombre de captura + dimensiones PNG IHDR; window.innerWidth no fue registrado originalmente',results};
+ const destination=join(output,'ratification.json');writeFileSync(destination,JSON.stringify(ratification,null,2));
+ if(sha256(readFileSync(reportPath))!==ratification.sourceReportSha256)throw Error('El original cambió');
+ console.log('RATIFICATION '+destination);process.exit(0);
+}
 const mocks={
  'server-only':'export {};',
  'next/link':`import {createElement} from 'react'; export default function Link({prefetch,scroll,...props}){return createElement('a',props)}`,
@@ -56,21 +80,26 @@ try{
  try {
  const page=await browser.newPage();const results=[];const errors=[];await page.route('**/*',route=>new URL(route.request().url()).origin===new URL(server.resolvedUrls.local[0]).origin?route.continue():route.abort());
  page.on('pageerror',e=>errors.push(e.message));
- for(const width of [1280,390,320])for(const theme of ['light','dark'])for(const density of ['comfortable','compact','ultra'])for(const listado of ['clientes','embarques']){
- await page.setViewportSize({width,height:900});await page.goto(server.resolvedUrls.local[0]+'?listado='+listado);
+ const focalWidth=process.argv.includes('--viewport')?Number(process.argv[process.argv.indexOf('--viewport')+1]):1280;
+ if(![1280,390,320].includes(focalWidth))throw Error('Viewport focal inválido');
+ for(const viewportWidth of (process.argv.includes('--focal')?[focalWidth]:[1280,390,320]))for(const theme of (process.argv.includes('--focal')?['light']:['light','dark']))for(const density of (process.argv.includes('--focal')?['comfortable']:['comfortable','compact','ultra']))for(const listado of (process.argv.includes('--focal')?['clientes']:['clientes','embarques'])){
+ await page.setViewportSize({width:viewportWidth,height:900});await page.goto(server.resolvedUrls.local[0]+'?listado='+listado);
+ const actualViewport=await page.evaluate(()=>({innerWidth:window.innerWidth,innerHeight:window.innerHeight,devicePixelRatio:window.devicePixelRatio}));
+ expect(actualViewport.innerWidth).toBe(viewportWidth);
  await page.evaluate(({theme,density})=>{document.body.dataset.theme=theme;document.body.dataset.density=density}, {theme,density});
  await page.waitForTimeout(200);await page.evaluate(()=>document.fonts.ready);
  const h=page.locator('h1');await expect(h).toHaveCount(1);
  await expect(h).toHaveText(listado==='clientes'?'Clientes.':'Embarques.');
- const metrics=await h.evaluate(e=>{const s=getComputedStyle(e),r=e.getBoundingClientRect();return {title:e.textContent.trim(),size:s.fontSize,line:s.lineHeight,width:r.width,height:r.height,clipped:e.scrollWidth>e.clientWidth+1}});
+ const metrics=await h.evaluate(e=>{const s=getComputedStyle(e),r=e.getBoundingClientRect();return {title:e.textContent.trim(),size:s.fontSize,line:s.lineHeight,headingWidth:r.width,headingHeight:r.height,clipped:e.scrollWidth>e.clientWidth+1}});
  expect(metrics.size).toBe(process.argv.includes('--base')||density==='comfortable'?'30px':density==='compact'?'26px':'24px');
  const layout=await h.evaluate(e=>{const p=e.parentElement.querySelector('p'),r=p.getBoundingClientRect();return {subtitle:p.textContent.trim().replace(/\s+/g,' '),subtitleHeight:r.height,subtitleWidth:r.width,subtitleClipped:p.scrollWidth>p.clientWidth+1,headerOverflow:(e.closest('header')||e.parentElement.parentElement).getBoundingClientRect().right>innerWidth+1}});
  const seen=new Set();await page.locator('body').click({position:{x:1,y:1}});
  for(let i=0;i<45;i++){await page.keyboard.press('Tab');const label=await page.evaluate(()=>{const e=document.activeElement;return e?.matches('button,a[href]')?(e.getAttribute('aria-label')||e.textContent.trim()):null});if(label)seen.add(label)}
  const keyboard=[...seen];
  if(listado==='clientes'){expect(keyboard).toContain('+ Nuevo cliente');expect(keyboard).toContain('Exportar');expect(keyboard).toContain('Mantenimiento')}
- results.push({width,theme,density,listado,...metrics,...layout,keyboard});
- await page.screenshot({path:join(output,`${listado}-${width}-${theme}-${density}.png`),fullPage:true});
+ const capture=`${listado}-${viewportWidth}-${theme}-${density}.png`;
+ const captureBytes=await page.screenshot({path:join(output,capture),fullPage:true});
+ results.push({viewportWidth,...actualViewport,theme,density,listado,...metrics,...layout,keyboard,capture,pngWidth:captureBytes.readUInt32BE(16),pngHeight:captureBytes.readUInt32BE(20),pngSha256:sha256(captureBytes)});
  }
  writeFileSync(join(output,'report.json'),JSON.stringify({hashes:Object.fromEntries([source,'scripts/listados-encabezados-fixture.mjs','app/studio/tokens.css','app/studio/studio.css',...['clientes/_components/ClientsClient.tsx','embarques/_components/EmbarquesClient.tsx'].map(p=>'app/studio/(app)/'+p)].map(f=>[f,createHash('sha256').update(process.argv.includes('--base')&&/(ClientsClient|EmbarquesClient)\.tsx$/.test(f)?execFileSync('git',['show','e4a9e8168:'+f]):readFileSync(join(root,f))).digest('hex')])),base:process.argv.includes('--base'),head:execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim(),results,errors},null,2));console.log('REPORT '+join(output,'report.json'));expect(errors).toEqual([]);expect(results.every(r=>!r.clipped&&!r.subtitleClipped)).toBe(true);if(!process.argv.includes('--base'))expect(results.every(r=>!r.headerOverflow)).toBe(true);
  }finally{await browser.close()}
