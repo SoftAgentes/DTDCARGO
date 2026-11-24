@@ -433,3 +433,11 @@ Base `7243f20546e651807cd12c74457fe615c5a1bf82`. Allowlist exacta de este grupo:
 Inventario inicial: 28 botones HTML, todos con type; incluye selectores y fondos de modal. Este grupo conserva SegmentedControl y selector de estructura; migra las nueve acciones HTML del recorrido y mide también ActionButton del Brief. Resto del módulo pendiente, sin cierre global de fase. Sin cambios de mutaciones, callbacks ni guardas editoriales.
 
 La revalidación del grupo incluye opciones inactivas y seleccionadas de tipo y arquitectura en ambos temas, además de acciones en carga y deshabilitadas con orígenes simulados; las paletas locales no se propagan desde el contenedor a todos los selectores. La guarda VERIFICAR se aísla con artículo suficiente antes de agregar el marcador. Evidencia y delta en el handoff del grupo.
+
+### QA focal de tipos del candidato c69217d38 (task_d3a7e722c292)
+
+Allowlist exacta de esta corrección, sin cambios de producto ni aserciones:
+- `app/studio/(app)/tracking/[id]/__tests__/shipment-data-panel-cifras.test.tsx`
+- `app/studio/_components/ui/drawer/__tests__/qa-conjunto-escape.test.tsx`
+- `docs/specs/0688-rebrand-simetria-pantallas/spec.md` (solo esta allowlist)
+- `.agents/handoffs/task_d3a7e722c292.md`

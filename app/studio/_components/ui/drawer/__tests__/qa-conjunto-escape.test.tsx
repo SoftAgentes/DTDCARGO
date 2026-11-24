@@ -13,7 +13,7 @@ function Banco({pending=false, hermana=false}) {
     {open && <DrawerShell title="Banco conjunto" pending={pending} onClose={()=>setOpen(false)}>
       <SplitActionButton memoryKey="qa-conjunto" actions={[{key:'crear',idleLabel:'Crear y cerrar',onAction:async()=>{}}]}/>
     </DrawerShell>}
-    {open && hermana && top && <DrawerShell title="Capa hermana" onClose={()=>setTop(false)}><button type="button">Control superior</button></DrawerShell>}
+    {open && hermana && top && <DrawerShell title="Capa hermana" pending={false} onClose={()=>setTop(false)}><button type="button">Control superior</button></DrawerShell>}
   </>;
 }
 

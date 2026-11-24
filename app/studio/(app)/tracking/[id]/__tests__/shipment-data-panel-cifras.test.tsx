@@ -104,7 +104,7 @@ describe("ShipmentDataPanel · peso y CBM tecleados", () => {
 describe("SDD-0688 F8 · medidas de lectura en contenedor (datos ficticios)", () => {
   it.each([true, false])("permiso de corrección %s: nombres, valores y cero payload", (puedeCorregir) => {
     const { container } = render(<ShipmentDataPanel canEdit shipment={{ ...shipment, weight_kg: 1234.5678, volume_m3: 0.0012 }} enContenedor puedeCorregir={puedeCorregir} />);
-    const ficha = container.querySelector('dl[aria-label="Medidas del embarque"]')!;
+    const ficha = container.querySelector<HTMLDListElement>('dl[aria-label="Medidas del embarque"]')!;
     expect(within(ficha).getAllByRole("term").map((n) => n.textContent)).toEqual(["Peso", "Volumen"]);
     expect(within(ficha).getAllByRole("definition").map((n) => n.textContent)).toEqual(["1.234,5678 kg", "0,0012 m³"]);
     expect(ficha.querySelector("input, button, select, textarea")).toBeNull();
