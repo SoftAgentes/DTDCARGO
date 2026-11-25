@@ -842,3 +842,39 @@ Allowlist de esta revisión:
 - `.agents/handoffs/task_dc24b37f82fc.md`
 
 Pruebas adicionales: 2 y 3 posiciones, todas llenas, vacío intermedio/primero/último, una sola no vacía y espacios. Contrastan Guardar con validateRouteInput real, descripción del grupo y controles, borrador literal y stops_json canónico. Todas las nuevas instancias usan acciones en memoria y comprueban que no se invocan; sin escrituras. Se conserva proposed y se devuelve a revisión, sin promoción ni publicación. La suite focal se ejecuta después del commit final y su recibo conserva SHA nativo, exit y log para no confundir otra revisión con esta evidencia.
+
+
+### F12 · esqueleto de carga · task_cd25dd666e85
+
+Base 60d2a7a14. Inventario congelado en scripts/fixtures/f12-rutas.json: 25 page.tsx, 17 con contenido, 2 alias de redirección, 6 páginas de slots. Los dos default.tsx vacíos de @ficha permanecen intactos. 0686 grupo 2 enumera siete módulos; 0688 §5 añade dashboard: se incluyen los ocho. Los detalles y utilidades de esos módulos se incluyen, sin confundirlos con la ruta índice. Los alias renderizan fallback nulo; slots conservan sus Suspense y panel propios, sin duplicar anuncio/foco.
+
+Allowlist exacta antes de editar producto:
+- `app/studio/(app)/_components/OperacionCargando.tsx`
+- `app/studio/(app)/_components/OperacionCargando.module.css`
+- `scripts/fixtures/f12-rutas.json`
+- `scripts/f12-loading-contract.mjs`
+- `scripts/f12-loading-fixture.mjs`
+- `scripts/f12-loading-regression.mjs`
+- `app/studio/(app)/dashboard/loading.tsx`
+- `app/studio/(app)/embarques/loading.tsx`
+- `app/studio/(app)/tracking/loading.tsx`
+- `app/studio/(app)/tracking/nuevo/loading.tsx`
+- `app/studio/(app)/tracking/[id]/loading.tsx`
+- `app/studio/(app)/clientes/loading.tsx`
+- `app/studio/(app)/clientes/duplicados/loading.tsx`
+- `app/studio/(app)/clientes/migrar-legado/loading.tsx`
+- `app/studio/(app)/clientes/registros-link/loading.tsx`
+- `app/studio/(app)/clientes/[markbox]/loading.tsx`
+- `app/studio/(app)/clientes/[markbox]/estado-de-cuenta/loading.tsx`
+- `app/studio/(app)/cn/loading.tsx`
+- `app/studio/(app)/cobranzas/loading.tsx`
+- `app/studio/(app)/cobranzas/recibo/[code]/loading.tsx`
+- `app/studio/(app)/facturacion/loading.tsx`
+- `app/studio/(app)/facturacion/[code]/loading.tsx`
+- `app/studio/(app)/crm/loading.tsx`
+- `app/studio/(app)/clientes/ficha/[markbox]/loading.tsx`
+- `app/studio/(app)/embarques/ficha-cliente/[markbox]/loading.tsx`
+- `docs/specs/0688-rebrand-simetria-pantallas/spec.md`
+- `.agents/handoffs/task_cd25dd666e85.md`
+
+Aceptación: cada página de contenido tiene loading local con forma asignada. Ningún layout, consulta, acción, permiso, template o error se modifica. Recargas vía transiciones conservan contenido previo; ningún key de Suspense se añade. Composición privada local, sin promover primitiva CMP-01. CSS con tokens, sin progreso ficticio ni controles enfocables. Contrato con piso de 25 páginas, 17 fallbacks y mutantes de ruta/forma/foco/avisos. Navegación, demora, sustitución y reduced motion se preparan con datos ficticios; ejecución intensiva espera turno coordinado. La cobertura del router Next real se distinguirá de adaptadores React.
