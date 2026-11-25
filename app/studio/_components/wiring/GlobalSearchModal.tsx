@@ -32,6 +32,7 @@ import type {
   GlobalSearchResult,
 } from "@/lib/studio/global-search/types";
 import { FACETS } from "@/lib/studio/global-search/facets";
+import { classifyTerm } from "@/lib/studio/global-search/classify";
 import { useDTDWiring } from "./WiringProvider";
 import { useDialogA11y } from "@/app/studio/_components/ui/drawer/useDialogA11y";
 
@@ -94,6 +95,25 @@ export function GlobalSearchModal({ onClose }: { onClose: () => void }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const reqRef = useRef(0);
   const listboxId = useId();
+  const searchError = result?.term === value.trim() ? result.error : undefined;
+
+  // Una nueva intención invalida la respuesta anterior antes del debounce.
+  const invalidateSearch = useCallback(() => {
+    reqRef.current += 1;
+    setResult(null);
+    setLoading(false);
+    setActive(0);
+  }, []);
+  const changeValue = useCallback((next: string) => {
+    invalidateSearch();
+    setValue(next);
+  }, [invalidateSearch]);
+  const changeScope = useCallback((next: GlobalSearchFacetId | null) => {
+    if (next === scope) return;
+    invalidateSearch();
+    setScope(next);
+  }, [invalidateSearch, scope]);
+  useEffect(() => () => { reqRef.current += 1; }, []);
 
   // Acciones (command-palette): entradas que NO son entidades. Le dan
   // discoverability al reporter oculto vía ⌘K (SDD-0036). Se filtran por el
@@ -137,18 +157,26 @@ export function GlobalSearchModal({ onClose }: { onClose: () => void }) {
   const runSearch = useCallback(
     async (term: string, facet: GlobalSearchFacetId | null) => {
       const trimmed = term.trim();
+      const myReq = ++reqRef.current;
+      setResult(null);
       if (trimmed.length < 2) {
-        setResult(null);
         setLoading(false);
         return;
       }
-      const myReq = ++reqRef.current;
       setLoading(true);
-      const res = await searchGlobalAction(trimmed, facet ?? undefined);
-      if (myReq !== reqRef.current) return; // respuesta obsoleta
-      setResult(res);
-      setActive(0);
-      setLoading(false);
+      try {
+        const res = await searchGlobalAction(trimmed, facet ?? undefined);
+        if (myReq !== reqRef.current) return;
+        setResult(res);
+        setActive(0);
+      } catch {
+        if (myReq !== reqRef.current) return;
+        setResult({ term: trimmed, kind: classifyTerm(trimmed), groups: [], locked: [], error: {
+          kind: "service", message: "No se pudo conectar con el buscador. Tu consulta se conserva; vuelve a intentarlo.",
+        } });
+      } finally {
+        if (myReq === reqRef.current) setLoading(false);
+      }
     },
     [],
   );
@@ -213,6 +241,8 @@ export function GlobalSearchModal({ onClose }: { onClose: () => void }) {
       onClose();
       return;
     }
+    // Los botones conservan Enter/espacio nativos; solo el combobox navega hits.
+    if (e.target !== inputRef.current) return;
     if (navLen === 0) return;
     if (e.key === "ArrowDown") {
       e.preventDefault();
@@ -297,12 +327,15 @@ export function GlobalSearchModal({ onClose }: { onClose: () => void }) {
           <input
             ref={inputRef}
             value={value}
-            onChange={(e) => setValue(e.target.value)}
+            onChange={(e) => changeValue(e.target.value)}
             placeholder={t("chrome.search.placeholder")}
             role="combobox"
             aria-expanded={navLen > 0}
             aria-controls={listboxId}
             aria-autocomplete="list"
+            aria-invalid={searchError?.kind === "validation" ? true : undefined}
+            aria-busy={loading}
+            aria-describedby={searchError ? `${listboxId}-error` : undefined}
             aria-activedescendant={
               navLen > 0 ? `${listboxId}-opt-${active}` : undefined
             }
@@ -350,17 +383,33 @@ export function GlobalSearchModal({ onClose }: { onClose: () => void }) {
           <ScopeChip
             label={t("chrome.search.scope_all")}
             active={scope === null}
-            onClick={() => setScope(null)}
+            onClick={() => changeScope(null)}
           />
           {FACETS.map((f) => (
             <ScopeChip
               key={f.id}
               label={t(`chrome.search.facet.${f.id}`)}
               active={scope === f.id}
-              onClick={() => setScope((s) => (s === f.id ? null : f.id))}
+              onClick={() => changeScope(scope === f.id ? null : f.id)}
             />
           ))}
         </div>
+
+        {searchError && (
+          <div style={{ padding: "8px 18px" }}>
+            <p id={`${listboxId}-error`} role={searchError.kind === "service" ? "status" : undefined} style={{ margin: 0, font: "600 12.5px/1.4 var(--f-sans)", color: "var(--ink)" }}>
+              {searchError.message}
+            </p>
+            {searchError.kind === "service" && (
+              <button type="button" className="studio-btn studio-btn-ghost studio-btn-sm" onClick={() => {
+                inputRef.current?.focus();
+                void runSearch(value, scope);
+              }}>
+                Reintentar búsqueda
+              </button>
+            )}
+          </div>
+        )}
 
         {/* Cuerpo */}
         <div
@@ -372,7 +421,7 @@ export function GlobalSearchModal({ onClose }: { onClose: () => void }) {
           {showRecents ? (
             <RecentsBlock
               recents={recents}
-              onPick={(term) => setValue(term)}
+              onPick={changeValue}
               emptyHint={t("chrome.search.empty_hint")}
               title={t("chrome.search.recents")}
             />
@@ -426,7 +475,7 @@ export function GlobalSearchModal({ onClose }: { onClose: () => void }) {
                 </FacetBlock>
               ))}
 
-              {noResults && (
+              {noResults && !searchError && (
                 <div
                   style={{
                     padding: "18px",

@@ -1164,3 +1164,54 @@ sigue pendiente y no se decide aquí. Allowlist y evidencia en
 `.agents/handoffs/task_f7b761900194.md`. No se ejecuta el seed ni se actualizan
 plantillas persistidas: ese paso requiere revisión y autorización separada.
 Sin envíos, credenciales, migraciones ni publicación.
+## Buscador: entrada humana de dinero (task_f63cee54684f)
+
+Base 96fa1d067. La entrada monetaria del buscador reutiliza parseDinero, dos
+decimales, signo y un punto o coma decimal; no elimina puntos ni agrupaciones.
+Inválidos no ejecutan listados de facturas/pagos y el modal muestra la ayuda de
+formato cerca del campo. Prioridad de código, fecha e identidad y gates de
+permisos conservados; importadores de estados de cuenta fuera de alcance.
+
+Allowlist exacta:
+- `lib/studio/global-search/classify.ts`
+- `lib/studio/global-search/search-action.ts`
+- `lib/studio/global-search/global-search.test.ts`
+- `lib/studio/global-search/search-action.test.ts`
+- `app/studio/_components/wiring/GlobalSearchModal.tsx`
+- `app/studio/_components/wiring/GlobalSearchModal.entrada.test.tsx`
+- `docs/specs/0687-rebrand-cifras-formato-ve/spec.md`
+- `.agents/handoffs/task_f63cee54684f.md`
+
+Expectativas históricas agrupadas se sustituyen con control negativo explícito:
+`$1.500,50` ya no significa 1500.5 y `1.000` no significa 1000 (tres decimales
+exceden dinero); escribir `1500,50` o `1000` conserva esos valores. Evidencia de
+lectura humana, registros sintéticos y consultas sin DB real en el handoff.
+
+## Buscador: validación diferenciada y recuperación (task_33486c7bae3b)
+
+Base eb37bafb5. Solo los dígitos contiguos sin prefijo ni separadores toman
+prioridad de identidad; una agrupación por espacios recibe validación monetaria.
+Resultado de búsqueda distingue error de validación y error de servicio; solo
+validación marca el campo inválido. Rechazo/transporte permite reintentar sin
+perder consulta. Editar, cambiar faceta, limpiar, reintentar y desmontar invalidan
+peticiones anteriores; no se muestran resultados ni errores obsoletos.
+
+Allowlist: `lib/studio/global-search/{classify,types,search-action}.ts`,
+`lib/studio/global-search/{global-search,search-action}.test.ts`,
+`app/studio/_components/wiring/GlobalSearchModal.tsx`,
+`app/studio/_components/wiring/GlobalSearchModal.entrada.test.tsx`, esta spec y
+`.agents/handoffs/task_33486c7bae3b.md`. Sin parser/importadores, permisos,
+queries canónicas ni servicios reales. Evidencia focal y límites en el handoff.
+
+## Buscador: controles nativos y teclado (task_1f3d1a019566)
+
+Base 00a17c803. Enter y flechas del panel solo navegan comandos/resultados
+cuando el evento viene del combobox. Reintentar y chips conservan activación
+nativa con Enter/espacio; Escape conserva el contrato de cierre del modal.
+Al reintentar se enfoca la entrada antes de retirar el botón, conservando
+consulta/faceta y evitando activar Reportar un problema por burbujeo.
+
+Allowlist: `app/studio/_components/wiring/GlobalSearchModal.tsx`,
+`app/studio/_components/wiring/GlobalSearchModal.entrada.test.tsx`, esta spec y
+`.agents/handoffs/task_1f3d1a019566.md`. Pruebas de teclas, foco e invocaciones
+con server action/router/reporter simulados; sin backend ni publicación.
