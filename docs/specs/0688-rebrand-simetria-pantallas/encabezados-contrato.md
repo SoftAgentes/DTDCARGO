@@ -6,7 +6,7 @@ Base de alta: `13f4609161a26886b906058b885028f445072037`. Alcance: QA/spec, sin 
 
 El inventario de referencia inspeccionó 700 TSX bajo `app/studio`, sin tests. El analizador TypeScript reproduce los 100 sitios exactos por archivo/línea/tipo: 93 `<h1>` literales y siete instancias directas de `EncabezadoPagina`. Uno de los 93 es la implementación del componente canónico: quedan **92 identidades literales pendientes**, no 93 pantallas pendientes. Las siete instancias corresponden a calendario, clientes, CN, CRM, dashboard, embarques y tracking; varias viven en componentes cliente o intermediarios.
 
-La matriz tiene 161 entradas: 95 páginas de módulo, 43 layouts, cinco redirects sin UI, ocho archivos de slots, cinco estados de error/no encontrado, dos páginas de autenticación, dos paneles embebidos y una superficie de impresión con cuatro variantes. Una entrada de layout o impresión no es una URL extra. Los archivos de slots se identifican por su ruta de código: su URL efectiva y su coexis­tencia con la página dependen de la navegación de Next.
+La matriz inicial tenía 161 entradas: 95 páginas de módulo, 43 layouts, cinco redirects sin UI, ocho archivos de slots, cinco estados de error/no encontrado, dos páginas de autenticación, dos paneles embebidos y una superficie de impresión con cuatro variantes. El corte F15 descrito abajo lleva la matriz a 165 entradas. Una entrada de layout o impresión no es una URL extra. Los archivos de slots se identifican por su ruta de código: su URL efectiva y su coexis­tencia con la página dependen de la navegación de Next.
 
 `h1 posibles` enumera contribuciones de encabezados en los escenarios que el analizador pudo resolver. Se siguen imports relativos, alias `@/`, alias locales, exports nombrados y reexports nombrados; funciones y componentes cliente no se ejecutan. Se interpretan retornos, ternarias, `&&`, ramas `if`, `switch`, `await` y `children`. Los layouts se aplican de adentro hacia afuera: si un layout devuelve un estado de acceso restringido, no se añade el árbol de children que ese layout descartó. Los estados de error de Next se listan aparte y no se suman a la página sana.
 
@@ -81,3 +81,32 @@ La corrección reinterpreta cinco rutas históricas sobre los mismos 700 TSX, si
 Estos números son escenarios estáticos y no renders históricos observados. No se dan por tituladas las ramas conservadoras que siguen en cero. Las 92 identidades siguen iguales; no se reconcilian todavía las dos bajas de Nómina/TMS.
 
 La transición de análisis queda acotada en [encabezados-analisis-props.json](encabezados-analisis-props.json): hashes SHA256 completos de los manifiestos anterior y nuevo, digest de los TSX normalizados y las cinco rutas exactas. El CLI acepta únicamente esa pareja exacta para reinterpretar escenarios; conserva el conjunto anterior de pendientes para impedir altas. Cualquier otro manifiesto vuelve a la comparación normal. Los negativos prueban hash/ruta alterados, ampliación de pendientes y un segundo h1 posterior al certificado. Esto permite ejecutar el gate en un checkout limpio del nuevo commit, incluido su historial local, sin desactivar la comparación progresiva ni requerir una variable privada de base.
+
+## Conciliación integrada F15 · task_13b3ed8d5596
+
+Base `bff988492ea70fc541f924f739258e023ee240a2`; merge normal `10cfbbadf1c6c62f588d0ced0dc7f5a665aee66e` con F15 `eea2b6e2c98467a1f2c886ef5fa474eb9b1a2c90` (incluye producto `3689cb5d9` y cierre posterior solo documental). La spec conserva los apéndices de ambos padres: 42 encabezados de sección de la base y 37 del lado F15 comprobados presentes. No se edita la fuente F15 ni EncabezadoPagina después del merge.
+
+El recibo de seis fuentes del prototipo `f0c662802` registra dos h1 retirados:
+
+```text
+app/studio/_components/EstadoNoDisponible.tsx#EstadoNoDisponible#literal#b45f50c9cf270b5e#1
+app/studio/error.tsx#ErrorDeStudio#literal#99a1bcf5abd77166#1
+```
+
+**Ninguno pertenecía a los 92 pendientes de bff.** Desde la base asignada se conserva la lista completa por identidad, con cero altas y cero bajas; no se descuentan dos ni se dejan créditos ficticios. El nuevo inventario tiene 706 TSX, 93 literales, nueve instancias canónicas y 165 entradas. Se agregan al manifiesto únicamente tres superficies reales ya adoptadas:
+
+| Superficie nueva | Escenario | h1 | Canónicos | Incertidumbre |
+|---|---|---:|---:|---|
+| app/studio/error.tsx | principal | 1 | 1 | ninguna |
+| app/studio/not-found.tsx | principal | 1 | 1 | ninguna |
+| app/studio/(app)/not-found.tsx | principal | 1 | 1 | ninguna |
+
+Los escenarios existentes de bff se comparan íntegramente y permanecen iguales. El manifiesto se construye con sus valores previos y esas tres adiciones verificadas, no mediante una regeneración de deuda. `check(actual, manifiestoNuevo, manifiestoBff)` pasa por las reglas ordinarias, sin whitelist ni transición excepcional. El campo reconciliationF15 conserva base, merge, fuente F15, superficies y hash previo. El certificado de props anterior permanece intacto: no se amplía ni se usa para esta conciliación.
+
+El catch-all `app/studio/(app)/[...rutaNoDisponible]/page.tsx` se clasifica `notFound sin UI` por AST, sin registrar un falso escenario de módulo sin título. La regla es deliberadamente estrecha: import nombrado de valor `notFound` desde `next/navigation`, incluido alias; export default de función normal no generadora; módulo compuesto solo de imports y esa función; cuerpo con una única llamada directa, sin argumentos, como expresión o return. No acepta sombreado por parámetros, imports type-only, declaraciones/código adicional de módulo, helpers locales/importados, condiciones o try/catch. Los vacíos de sintaxis se ignoran. Las formas más amplias quedan como módulos y exigen revisión, aunque pudieran terminar en notFound en ejecución.
+
+Los controles usan el `notFound` real de la dependencia Next en SSR: import directo y alias producen `NEXT_HTTP_ERROR_FALLBACK;404`. Un homónimo local, una rama con UI, una excepción capturable, otro helper opaco, una entrada sustituible y un generador no reciben la exención. Un duplicado conserva dos h1 en SSR y el rechazo SEGUNDO_H1; un homónimo sin título conserva TITULO_PERDIDO. No se cambiaron los fixtures o expectativas anteriores para lograr aceptación.
+
+Hash SHA256 canónico del manifiesto bff: `36cca51d39dc23fa341e40f30a2a685974a4fce28fff10a11e92d33a6f099fd1`; del conciliado: `f621d27d1c94d6ef25daf7c51501f9d70411f46a606fae78857716cdc1d0386f`. Los seis hashes de fuentes y el antes/después se conservan en el recibo local `task_13b3ed8d5596/conciliacion.json`. Fuentes de error y pieza coinciden con el commit F15 final; el hash de la pieza canónica permanece `bce9df81f4cef05e70f0ef14ca250ce42dc0f613303ce3329892fb69b86efbd9`.
+
+Esta clasificación no prueba la selección visual de límites de Next, el foco de navegador, slots ni CSS. Se conserva la evidencia Next anterior como evidencia fechada, sin atribuirla a esta composición ni repetir navegador o verify.

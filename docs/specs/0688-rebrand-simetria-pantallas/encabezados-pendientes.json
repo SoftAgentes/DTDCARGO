@@ -1903,6 +1903,19 @@
         }
       }
     },
+    "app/studio/(app)/not-found.tsx": {
+      "classification": "estado de error",
+      "scenarios": {
+        "principal": {
+          "titles": 1,
+          "origins": [
+            "canonical:app/studio/_components/ui/EncabezadoPagina.tsx#EncabezadoPagina"
+          ],
+          "canonical": 1,
+          "unknown": []
+        }
+      }
+    },
     "app/studio/(app)/operarios/page.tsx": {
       "classification": "módulo",
       "scenarios": {
@@ -2280,6 +2293,32 @@
         }
       }
     },
+    "app/studio/error.tsx": {
+      "classification": "estado de error",
+      "scenarios": {
+        "principal": {
+          "titles": 1,
+          "origins": [
+            "canonical:app/studio/_components/ui/EncabezadoPagina.tsx#EncabezadoPagina"
+          ],
+          "canonical": 1,
+          "unknown": []
+        }
+      }
+    },
+    "app/studio/not-found.tsx": {
+      "classification": "estado de error",
+      "scenarios": {
+        "principal": {
+          "titles": 1,
+          "origins": [
+            "canonical:app/studio/_components/ui/EncabezadoPagina.tsx#EncabezadoPagina"
+          ],
+          "canonical": 1,
+          "unknown": []
+        }
+      }
+    },
     "app/studio/practica/page.tsx": {
       "classification": "módulo",
       "scenarios": {
@@ -2300,5 +2339,17 @@
     "canonicalInstances": 7
   },
   "analysisRevision": "props-local-v1",
-  "sourceDigest": "a5331ce69260335435ca45db8a1dde86211aad6b7b783e8f2c8e08431f277910"
+  "sourceDigest": "a5331ce69260335435ca45db8a1dde86211aad6b7b783e8f2c8e08431f277910",
+  "reconciliationF15": {
+    "base": "bff988492ea70fc541f924f739258e023ee240a2",
+    "merge": "10cfbbadf1c6c62f588d0ced0dc7f5a665aee66e",
+    "f15": "eea2b6e2c98467a1f2c886ef5fa474eb9b1a2c90",
+    "addedScreens": [
+      "app/studio/(app)/not-found.tsx",
+      "app/studio/error.tsx",
+      "app/studio/not-found.tsx"
+    ],
+    "auxiliary": "app/studio/(app)/[...rutaNoDisponible]/page.tsx",
+    "beforeManifestSha256": "36cca51d39dc23fa341e40f30a2a685974a4fce28fff10a11e92d33a6f099fd1"
+  }
 }
