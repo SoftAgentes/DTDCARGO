@@ -16,7 +16,8 @@
  */
 
 import "./cn-paneles.css";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { useRouter } from "next/navigation";
 import { Icon } from "@/app/studio/_components/icons";
 import { createReceiptAction } from "../actions";
@@ -77,6 +78,10 @@ export function NewReceiptDrawer({ warehouses, clients, onClose }: Props) {
   const [state, setState] =
     useState<WarehouseReceiptActionState>(initialState);
   const [isPending, setIsPending] = useState(false);
+  const registroEnCurso = useRef(false);
+  const cerrarSiDisponible = () => {
+    if (!registroEnCurso.current) onClose();
+  };
 
   // Form state
   const [warehouseId, setWarehouseId] = useState<string>("");
@@ -141,6 +146,7 @@ export function NewReceiptDrawer({ warehouses, clients, onClose }: Props) {
   const createWithPostAction = async (
     postAction: "close" | "open" | "reset",
   ): Promise<void | { error?: string }> => {
+    if (registroEnCurso.current) return;
     setState(initialState);
     const formEl = document.getElementById(
       "receipt-drawer-form",
@@ -151,7 +157,10 @@ export function NewReceiptDrawer({ warehouses, clients, onClose }: Props) {
       return { error: "Hay campos requeridos sin completar." };
     }
     const formData = new FormData(formEl);
-    setIsPending(true);
+    registroEnCurso.current = true;
+    // El split ejecuta dentro de una transición: el cierre debe bloquearse
+    // ahora, sin esperar a que termine la promesa de registro.
+    flushSync(() => setIsPending(true));
     try {
       const result = await createReceiptAction(initialState, formData);
       setState(result);
@@ -206,6 +215,7 @@ export function NewReceiptDrawer({ warehouses, clients, onClose }: Props) {
       setState({ error: message });
       return { error: message };
     } finally {
+      registroEnCurso.current = false;
       setIsPending(false);
     }
   };
@@ -255,7 +265,7 @@ export function NewReceiptDrawer({ warehouses, clients, onClose }: Props) {
     <DrawerShell
       title={t("warehouse_cn.drawer.title")}
       subtitle={t("warehouse_cn.drawer.subtitle")}
-      onClose={onClose}
+      onClose={cerrarSiDisponible}
       pending={isPending}
       tamano="md"
     >
@@ -630,7 +640,7 @@ export function NewReceiptDrawer({ warehouses, clients, onClose }: Props) {
 
         {/* Footer */}
         <DrawerFooter
-          onClose={onClose}
+          onClose={cerrarSiDisponible}
           isPending={isPending}
           className="studio-cn-recepcion-pie"
           primaryAction={

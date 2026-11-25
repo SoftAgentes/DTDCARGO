@@ -675,3 +675,14 @@ Coordenadas, CargaDelEmbarque, acciones, consultas, formularios editables, permi
 
 
 **Resultado del turno focal:** primera corrida, 49/50 (se detectó expectativa nueva de fecha ISO sin milisegundos; producto conserva `.000Z`). Corregida solo la expectativa al ISO canónico del mismo instante; consumidores y registro de plugin 14/14 en segunda corrida. Seis suites restantes ya pasaron (43 pruebas); total 57 casos únicos con evidencia final favorable. Ambos controles negativos pasaron tras hacer fallar el contrato sobre DOM sin nombre o sin etiqueta. ESLint focal exit 0; docs/governance/components y registro derivado válidos. Sin navegador ni servidor: evidencia visual, contraste medido y lector manual NO EJECUTADOS. Sigue proposed; no se cierra fase global ni promoción CMP.
+### Corrección separada · Recepción durante registro (task_f77d62cee865)
+Base a5e4765b7, sin cambios de tamaños. Allowlist: `app/studio/(app)/cn/_components/NewReceiptDrawer.tsx`, prueba focal real del mismo consumidor, `scripts/cn-recepcion-cierre-fixture.mjs`, esta spec, evidencia propia del cierre y `.agents/handoffs/task_f77d62cee865.md`. Reproducción con SplitActionButton y LocaleProvider reales, promesas en memoria; antes de corregir se acredita pérdida efectiva por las cuatro vías de salida, no solo controles habilitados. Corrección limitada a estado/guardas del consumidor; sin mutación, permisos ni compartidos.
+Allowlist exacta del seguimiento de cierre:
+- `app/studio/(app)/cn/_components/NewReceiptDrawer.tsx`
+- `app/studio/(app)/cn/_components/NewReceiptDrawer.cierre.test.tsx`
+- `scripts/cn-recepcion-cierre-fixture.mjs`
+- `docs/specs/0688-rebrand-simetria-pantallas/assets/cn-recepcion-cierre-evidencia.json`
+- `docs/specs/0688-rebrand-simetria-pantallas/assets/cn-recepcion-cierre-pendiente-zh.png`
+- `docs/specs/0688-rebrand-simetria-pantallas/assets/cn-recepcion-cierre-error-zh.png`
+- Esta spec y `.agents/handoffs/task_f77d62cee865.md`.
+Reproducción: 24 casos de base (dos locales × tres modos × cuatro salidas) desmontan el formulario durante la promesa, con una llamada. Candidata: 18 combinaciones de idioma/modo/resultado bloquean las cuatro salidas; error y rechazo conservan borrador y habilitan reintento, éxito conserva destinos/reset y foco. Guarda inmediata del consumidor y commit síncrono de pending antes de esperar la acción, porque el split inicia una transición. Sin modificar componentes compartidos, mutación o permisos. Corrige el pendiente heredado del corte de tamaños; no lo mezcla con sus anchos ni cierra la SDD general.
