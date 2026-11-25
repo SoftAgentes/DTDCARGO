@@ -723,3 +723,7 @@ Allowlist exacta previa a producto:
 - `app/studio/(app)/costing/_components/CostingClient.reflow.test.tsx`
 - `docs/specs/0688-rebrand-simetria-pantallas/spec.md`
 - `.agents/handoffs/task_e41d4336d018-candidata.md`
+
+### Repeticion exclusiva de zoom Costing/Agentes (task_f3a20a5ea0ba)
+Base 992615c02. Solo banco de zoom nativo conforme al metodo ab49993d8: Chromium headless, perfil/extension efimeros propios, chrome.tabs.setZoom/getZoom sobre URL local exacta. Sin producto, fuentes, plugin ni datos reales. Reserva tras F12/CBM; Tracking foco no consume navegador, Back/movil preceden la cadena segun Director msg_b768d9100b7e.
+Allowlist: scripts/costing-agentes-zoom.mjs, esta spec y .agents/handoffs/task_f3a20a5ea0ba.md. Reutiliza scripts/costing-agentes-visual.mjs y su fixture real sin modificar componentes; tablas/regiones/ultima columna, editor Costing y fila/modal Agentes con ambos temas, teclado, cifras largas, inventario de controles antes/despues, viewport CSS real y cleanup propios.
