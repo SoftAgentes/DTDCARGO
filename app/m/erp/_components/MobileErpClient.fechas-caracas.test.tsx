@@ -253,6 +253,27 @@ describe("C3 · fila real e Intl IANA", () => {
 });
 
 describe.each(["create", "edit"] as const)("C3 · formulario y acción reales · %s", (mode) => {
+  it.each([".", ","])("SDD-0687 entrada real %s conserva FormData y guardas", async separador => {
+    const context = setupDb();
+    const user = userEvent.setup();
+    renderMobile();
+    const { form, save } = await openForm(mode, user);
+    const amount = screen.getByLabelText("Monto");
+    await user.clear(amount);
+    await user.type(amount, `12${separador}50`);
+    await user.selectOptions(screen.getByLabelText("Moneda"), "VES");
+    const tasa = form.querySelector<HTMLInputElement>(mode === "create" ? "#exp-fx-rate" : "#exp-edit-fx-rate")!;
+    expect(tasa.value).toBe("40");
+    await user.clear(tasa);
+    await user.type(tasa, `36${separador}50000001`);
+    expect(amount).toHaveValue(`12${separador}50`);
+    expect(form.textContent).toContain("12,50");
+    await keyboardSubmit(user, save);
+    await screen.findByText(/Período contable cerrado/i);
+    expect(io.captured[0].fields).toMatchObject({ amount: "12.50", fx_rate: "36.50000001", currency: "VES" });
+    expect(context.effects).toEqual([]);
+    expect(amount).toHaveValue(`12${separador}50`);
+  });
   it("File independiente: ambos FormData conservan metadatos y bytes sin reselección", async () => {
     const context = setupDb();
     const user = userEvent.setup();

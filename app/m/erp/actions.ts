@@ -5,6 +5,8 @@
 
 "use server";
 
+import { extraerNumerosGasto } from "./entrada-gasto";
+
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/db/server";
 import { createAdminClient } from "@/lib/db/admin";
@@ -183,11 +185,14 @@ export async function createExpenseAction(
   const soloLectura = await rolSoloLectura(supabase);
   if (soloLectura) return { error: soloLectura };
 
+  const numeros = extraerNumerosGasto(formData);
+  if (Object.keys(numeros.fieldErrors).length) return { fieldErrors: numeros.fieldErrors };
+
   const partial: Partial<CreateExpenseInput> = {
-    amount: Number(formData.get("amount") ?? 0),
+    amount: numeros.amount,
     currency: (formData.get("currency") as ExpenseCurrency) || "USD",
     // SDD-0569: el móvil manda la tasa (precargada de fx_rates); el validador la exige fuera de USD.
-    fx_rate: formData.get("fx_rate") ? Number(formData.get("fx_rate")) : undefined,
+    fx_rate: numeros.fx_rate,
     category: (formData.get("category") as ExpenseCategory) || "otro",
     method: (formData.get("method") as ExpenseMethod) || "cash",
     shipment_id: (formData.get("shipment_id") as string | null) || null,
@@ -330,11 +335,14 @@ export async function updateExpenseAction(
   const soloLectura = await rolSoloLectura(supabase);
   if (soloLectura) return { error: soloLectura };
 
+  const numeros = extraerNumerosGasto(formData);
+  if (Object.keys(numeros.fieldErrors).length) return { fieldErrors: numeros.fieldErrors };
+
   const partial: Partial<CreateExpenseInput> = {
-    amount: Number(formData.get("amount") ?? 0),
+    amount: numeros.amount,
     currency: (formData.get("currency") as ExpenseCurrency) || "USD",
     // SDD-0569: el móvil manda la tasa (precargada de fx_rates); el validador la exige fuera de USD.
-    fx_rate: formData.get("fx_rate") ? Number(formData.get("fx_rate")) : undefined,
+    fx_rate: numeros.fx_rate,
     category: (formData.get("category") as ExpenseCategory) || "otro",
     method: (formData.get("method") as ExpenseMethod) || "cash",
     shipment_id: (formData.get("shipment_id") as string | null) || null,

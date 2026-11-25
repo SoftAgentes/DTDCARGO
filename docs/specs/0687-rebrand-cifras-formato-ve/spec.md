@@ -1164,3 +1164,18 @@ sigue pendiente y no se decide aquí. Allowlist y evidencia en
 `.agents/handoffs/task_f7b761900194.md`. No se ejecuta el seed ni se actualizan
 plantillas persistidas: ese paso requiere revisión y autorización separada.
 Sin envíos, credenciales, migraciones ni publicación.
+
+## Entrada humana de gasto movil - task_ba957e8aaf5b
+
+Base 60d2a7a14925731f7df15b242b6d98fda4b8ceb1. Alcance alta/edicion en app/m/erp, monto dinero (2) y tasa (8), usando contrato humano existente; payload canonico, sin cambios a API de maquina, contabilidad o permisos. Allowlist exacta antes de editar consumidores:
+
+- `app/m/erp/entrada-gasto.ts`
+- `app/m/erp/_components/CampoNumeroGasto.tsx`
+- `app/m/erp/_components/MobileErpClient.tsx`
+- `app/m/erp/actions.ts`
+- `app/m/erp/__tests__/entrada-gasto.test.tsx`
+- `scripts/baseline-gasto-movil-0687.mjs`
+- `.agents/handoffs/task_ba957e8aaf5b.md`
+- `docs/specs/0687-rebrand-cifras-formato-ve/spec.md`
+
+Allowlist ampliada antes de editar pruebas de regresion existentes: `app/m/erp/_components/MobileErpClient.fechas-caracas.test.tsx` y `app/m/erp/__tests__/fechas-caracas.test.ts`.

@@ -1,5 +1,8 @@
 "use client";
 
+import { CampoNumeroGasto } from "./CampoNumeroGasto";
+import { gastoNumerosValidos, textoNumeroPrecargado } from "../entrada-gasto";
+
 /**
  * MobileErpClient · vista móvil del ERP para usuarios full Studio.
  *
@@ -1700,20 +1703,7 @@ function CampoTasaGasto({
       <label className="studio-label" htmlFor={id} style={{ marginBottom: 6, display: "block" }}>
         Tasa (1 USD = ? {currency})
       </label>
-      <input
-        id={id}
-        name="fx_rate"
-        type="number"
-        inputMode="decimal"
-        step="any"
-        min="0"
-        required
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        aria-describedby={`${id}-ayuda`}
-        className="studio-input studio-input-mono"
-        style={{ width: "100%", height: 48, fontSize: 18, textAlign: "right", paddingRight: 14 }}
-      />
+      <CampoNumeroGasto id={id} name="fx_rate" value={value} onChange={onChange} />
       <span id={`${id}-ayuda`} style={{ display: "block", marginTop: 4, font: "500 11px/1.3 var(--f-sans)", color: "var(--ink-soft)" }}>
         {value ? "Precargada con la última tasa del Studio. Puedes cambiarla." : "No hay tasa cargada en el Studio: escríbela."}
       </span>
@@ -1734,7 +1724,7 @@ function NewExpenseModal({
   const [fxRate, setFxRate] = useState("");
   const setCurrency = (c: ExpenseCurrency) => {
     setCurrencyState(c);
-    setFxRate(c === "VES" || c === "CNY" ? String(fxPrefill[c] ?? "") : "");
+    setFxRate(c === "VES" || c === "CNY" ? textoNumeroPrecargado(fxPrefill[c]) : "");
   };
   const [category, setCategory] = useState<ExpenseCategory>("otro");
   const [method, setMethod] = useState<ExpenseMethod>("cash");
@@ -1781,7 +1771,7 @@ function NewExpenseModal({
     }, 100);
   }
 
-  const canSubmit = Number(amount) > 0 && !!category;
+  const canSubmit = gastoNumerosValidos(amount, currency, fxRate) && !!category;
 
   return (
     <div
@@ -1874,20 +1864,7 @@ function NewExpenseModal({
             >
               Monto
             </label>
-            <input
-              id="exp-amount"
-              name="amount"
-              type="number"
-              inputMode="decimal"
-              step="0.01"
-              min="0"
-              required
-              value={amount}
-              onChange={(e) => setAmount(e.target.value)}
-              placeholder="0.00"
-              className="studio-input studio-input-mono"
-              style={{ width: "100%", height: 52, fontSize: 22, textAlign: "right", paddingRight: 14 }}
-            />
+            <CampoNumeroGasto id="exp-amount" name="amount" value={amount} onChange={setAmount} grande />
           </div>
           <div>
             <label
@@ -2644,14 +2621,14 @@ function EditExpenseSheet({
   onClose: () => void;
 }) {
   const router = useRouter();
-  const [amount, setAmount] = useState(String(expense.amount));
+  const [amount, setAmount] = useState(textoNumeroPrecargado(expense.amount));
   const [currency, setCurrencyState] = useState<ExpenseCurrency>(expense.currency);
   // La tasa propia del gasto, o la última del Studio si cambia de moneda.
-  const [fxRate, setFxRate] = useState(expense.currency === "USD" ? "" : String(expense.fx_rate ?? ""));
+  const [fxRate, setFxRate] = useState(expense.currency === "USD" ? "" : textoNumeroPrecargado(expense.fx_rate));
   const setCurrency = (c: ExpenseCurrency) => {
     setCurrencyState(c);
-    if (c === expense.currency) setFxRate(c === "USD" ? "" : String(expense.fx_rate ?? ""));
-    else setFxRate(c === "VES" || c === "CNY" ? String(fxPrefill[c] ?? "") : "");
+    if (c === expense.currency) setFxRate(c === "USD" ? "" : textoNumeroPrecargado(expense.fx_rate));
+    else setFxRate(c === "VES" || c === "CNY" ? textoNumeroPrecargado(fxPrefill[c]) : "");
   };
   const [category, setCategory] = useState<ExpenseCategory>(expense.category);
   const [method, setMethod] = useState<ExpenseMethod>(expense.method);
@@ -2721,7 +2698,7 @@ function EditExpenseSheet({
     setIsVoiding(false);
   };
 
-  const canSubmit = Number(amount) > 0 && !!category && !isPending && !isVoiding;
+  const canSubmit = gastoNumerosValidos(amount, currency, fxRate) && !!category && !isPending && !isVoiding;
   const hasExistingPhoto = !!expense.receipt_path && !removeReceipt && !newReceiptPreview;
 
   return (
@@ -2826,25 +2803,7 @@ function EditExpenseSheet({
             >
               Monto
             </label>
-            <input
-              id="exp-edit-amount"
-              name="amount"
-              type="number"
-              inputMode="decimal"
-              step="0.01"
-              min="0"
-              required
-              value={amount}
-              onChange={(e) => setAmount(e.target.value)}
-              className="studio-input studio-input-mono"
-              style={{
-                width: "100%",
-                height: 52,
-                fontSize: 22,
-                textAlign: "right",
-                paddingRight: 14,
-              }}
-            />
+            <CampoNumeroGasto id="exp-edit-amount" name="amount" value={amount} onChange={setAmount} grande />
           </div>
           <div>
             <label

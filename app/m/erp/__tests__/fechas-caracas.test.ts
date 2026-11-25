@@ -484,3 +484,21 @@ describe("C3 · conservación monetaria y de adjuntos", () => {
     noEffects(context);
   });
 });
+
+// Frontera humana: la acción real mantiene guardas y usa validator/conversor reales.
+describe("SDD-0687 gasto humano", () => {
+  it.each(["12.50", "12,50"])("alta y edicion equivalentes %s", async amount => {
+    setup();
+    await expect(createExpenseAction({}, form({amount, currency:"VES", fx_rate:"36,50000001"}))).resolves.toMatchObject({ok:true});
+    setup();
+    await expect(updateExpenseAction(G, {}, form({amount, currency:"VES", fx_rate:"36.50000001"}))).resolves.toMatchObject({ok:true});
+  });
+  it.each(["1.234,50","1,234.50","","1e2","12,500"])("rechaza literal %s sin efectos", async amount => {
+    for (const mode of ["create","edit"] as const) {
+      const context=setup();
+      const result=mode === "create" ? await createExpenseAction({},form({amount})) : await updateExpenseAction(G,{},form({amount}));
+      expect(result).toMatchObject({fieldErrors:{amount:expect.any(String)}});
+      noEffects(context);
+    }
+  });
+});
