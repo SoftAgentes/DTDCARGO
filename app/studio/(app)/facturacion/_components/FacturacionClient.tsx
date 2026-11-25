@@ -32,7 +32,7 @@ import { Badge } from "@/app/studio/_components/ui/Badge";
 import { EmptyState } from "@/app/studio/_components/ui/EmptyState";
 import { useRowHighlight } from "@/app/studio/_components/ui/useRowHighlight";
 import { InvoiceDrawer } from "./InvoiceDrawer";
-import { invoiceListHref, invoiceListExportHref, type InvoiceListState, type InvoicePageMeta, type InvoiceSort } from '@/lib/studio/invoice-list-page';
+import { invoiceListHref, invoiceListExportHref, parseInvoiceListSearchParams, type InvoiceListState, type InvoicePageMeta, type InvoiceSort } from '@/lib/studio/invoice-list-page';
 import { fmtNumeroPantalla } from '@/lib/shared/cifras';
 
 const TABS: { value: InvoiceTab; label: string; }[] = [
@@ -68,29 +68,45 @@ export function FacturacionClient({
   const [isPending, startTransition] = useTransition();
   const [showCreate, setShowCreate] = useState(false);
 
-  const [q, setQ] = useState(params.get("q") ?? "");
   const paramsKey = params.toString();
-  const [filtersKey, setFiltersKey] = useState(paramsKey);
-  if (filtersKey !== paramsKey) {
-    setFiltersKey(paramsKey);
-    setQ(params.get("q") ?? "");
+  const [navigation, setNavigation] = useState(() => ({
+    confirmedKey: paramsKey, intentKey: paramsKey, q: params.get('q') ?? '', pendingKeys: [] as string[],
+  }));
+  if (navigation.confirmedKey !== paramsKey) {
+    const acknowledged = navigation.pendingKeys.indexOf(paramsKey);
+    const pendingKeys = navigation.pendingKeys.slice(acknowledged + 1);
+    // Una confirmación propia no borra escritura posterior ni controles nuevos.
+    // Un cambio ajeno a los pedidos pendientes (Volver/Adelante) restaura la URL.
+    setNavigation(acknowledged >= 0
+      ? { ...navigation, confirmedKey: paramsKey, intentKey: pendingKeys.at(-1) ?? paramsKey, pendingKeys }
+      : { confirmedKey: paramsKey, intentKey: paramsKey, q: params.get('q') ?? '', pendingKeys: [] });
   }
+  const q = navigation.q;
+  const setQ = (value: string) => setNavigation(current => ({ ...current, q: value }));
+  const intent = parseInvoiceListSearchParams(new URLSearchParams(navigation.intentKey));
   const tabFromUrl = params.get('tab');
   const activeTab: InvoiceTab = filters.tab ?? (tabFromUrl === 'paid' || tabFromUrl === 'pending' || tabFromUrl === 'overdue' ? tabFromUrl : 'all');
   const selectedSort = filters.sort ?? 'created_at';
   const direction = filters.direction ?? 'desc';
+  const intendedPage = navigation.pendingKeys.length ? intent.page : pagination?.page ?? 1;
 
   const pushFilters = (next: Partial<InvoiceListState>) => {
+    const url = invoiceListHref(navigation.intentKey, next, next.page === undefined);
+    const intentKey = url.split('?')[1] ?? '';
+    // El timer y un control pueden expresar la misma intención mientras Next
+    // mantiene los parámetros anteriores. No crear otra entrada de historial.
+    if (intentKey === navigation.intentKey) return;
+    setNavigation(current => ({ ...current, intentKey, pendingKeys: [...current.pendingKeys, intentKey] }));
     startTransition(() => {
-      router.push(invoiceListHref(paramsKey, next, next.page === undefined));
+      router.push(url);
     });
   };
   const pushFiltersEvent = useEffectEvent(pushFilters);
   useEffect(() => {
-    if (q === (params.get("q") ?? "")) return;
-    const t = setTimeout(() => pushFiltersEvent({ q, tab: activeTab }), 350);
+    if (q.trim() === (intent.q ?? '')) return;
+    const t = setTimeout(() => pushFiltersEvent({ q }), 350);
     return () => clearTimeout(t);
-  }, [activeTab, params, q]);
+  }, [intent.q, navigation.intentKey, q]);
 
   // El servidor ya aplicó tab y página; nunca filtrar una muestra parcial.
   const rows = pagination ? invoices : filterRowsByTab(invoices, activeTab);
@@ -246,7 +262,7 @@ export function FacturacionClient({
           </div>
           <button type="button" className="studio-btn studio-btn-ghost" disabled={isPending}
             aria-label={`Cambiar orden ${direction === 'asc' ? 'ascendente a descendente' : 'descendente a ascendente'}`}
-            onClick={() => pushFilters({ q, direction: direction === 'asc' ? 'desc' : 'asc' })}>
+            onClick={() => pushFilters({ q, direction: intent.direction === 'asc' ? 'desc' : 'asc' })}>
             {direction === 'asc' ? 'Ascendente' : 'Descendente'}
           </button>
         </>}
@@ -302,10 +318,10 @@ export function FacturacionClient({
 
       {pagination && <nav aria-label="Páginas de facturas" style={{ display: 'flex', gap: 'var(--s-3)', flexWrap: 'wrap', marginTop: 'var(--s-4)' }}>
         <button type="button" className="studio-btn studio-btn-ghost" disabled={isPending || pagination.page <= 1}
-          onClick={() => pushFilters({ q, page: pagination.page - 1 })}>Página anterior</button>
+          onClick={() => pushFilters({ q, page: intendedPage - 1 })}>Página anterior</button>
         <span>Página {fmtNumeroPantalla(pagination.page)} de {fmtNumeroPantalla(totalPages)}</span>
         <button type="button" className="studio-btn studio-btn-ghost" disabled={isPending || pagination.page >= totalPages}
-          onClick={() => pushFilters({ q, page: pagination.page + 1 })}>Página siguiente</button>
+          onClick={() => pushFilters({ q, page: intendedPage + 1 })}>Página siguiente</button>
       </nav>}
 
       {showCreate && (

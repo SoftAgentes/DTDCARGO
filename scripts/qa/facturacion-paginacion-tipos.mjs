@@ -13,6 +13,8 @@ const roots = [...nextRoots, 'vitest.setup.ts',
   'lib/studio/__tests__/invoice-list-page.test.ts', 'app/studio/(app)/facturacion/page.tsx',
   'app/studio/(app)/facturacion/_components/FacturacionClient.tsx',
   'app/studio/(app)/facturacion/_components/FacturacionClient.paginacion.test.tsx',
+  'app/studio/(app)/facturacion/_components/FacturacionClient.intencion.test.tsx',
+  'scripts/qa/facturacion-intencion.vitest.config.mts',
   'app/api/studio/comercial/export/route.ts', 'app/api/studio/comercial/export/route.paginacion.test.ts',
   'lib/studio/export/comercial-csv.ts', 'lib/studio/export/__tests__/comercial-csv.test.ts'];
 const program = ts.createProgram(roots, { ...parsed.options, incremental: false, noEmit: true });

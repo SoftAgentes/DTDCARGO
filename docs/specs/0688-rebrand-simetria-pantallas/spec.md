@@ -902,3 +902,12 @@ scripts/qa/facturacion-paginacion-tipos.mjs y facturacion-paginacion-browser.mjs
 Al integrar con0198c2b8a conservar tasaOVacio/numeroDecimalPlano y el día opcional
 de buildFacturasCsv hacia isOverdue; revisión de ambos cambios sobre resultado
 integrado pendiente. No se promueve el estado general de esta SDD.
+
+Revisión F18 task_67ad4158344a desde b10c68ded: carrera entre búsqueda y
+controles mientras Next conserva parámetros confirmados. Allowlist UI
+FacturacionClient.tsx y nueva FacturacionClient.intencion.test.tsx; config
+focal scripts/qa/facturacion-intencion.vitest.config.mts para antes/después
+con componente completo Git, raíz adicional en runner focal de tipos y handoff
+propio. Última intención pendiente como base de nuevas acciones, filas/CSV
+confirmados, historial y escritura posterior preservados. Preparación ligera;
+focal espera relevo de Estado de cuenta. Sin RPC/SQL/navegador/negocio.
