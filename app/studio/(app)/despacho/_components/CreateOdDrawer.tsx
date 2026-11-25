@@ -10,15 +10,13 @@
  */
 
 import { formatCbm } from "@/lib/shared/cbm";
-import { useActionState, useState } from "react";
+import { useState } from "react";
 import { DrawerShell, DrawerFooter } from "@/app/studio/_components/ui/drawer/DrawerShell";
 import { Aviso } from "@/app/studio/_components/ui/Aviso";
-import { createDispatchOrderAction } from "../actions";
 import {
   DISPATCH_HUB_OPTIONS,
   DISPATCH_SPLIT_REASON_LABELS,
   computeCapacity,
-  type DispatchActionState,
   type DispatchHub,
   type DispatchSplitReason,
   type EligiblePackage,
@@ -27,7 +25,23 @@ import type { DispatchRoute } from "@/lib/studio/dispatch-routes-types";
 import type { TmsDriver, TmsTruck } from "@/lib/studio/tms-types";
 
 const FORM_ID = "create-od-form";
-const INITIAL_STATE: DispatchActionState = {};
+
+export interface ResultadoCreacionOdProps {
+  pending: boolean;
+  error: string | null;
+  ok?: boolean;
+  paquetes: { markbox: string; cajas: number | undefined }[];
+}
+
+export function ResultadoCreacionOd({ pending, error, ok, paquetes }: ResultadoCreacionOdProps) {
+  if (!pending && !error && !ok) return null;
+  return (
+    <Aviso tono={pending ? "info" : error ? "error" : "exito"} compacto>
+      {pending ? "Creando orden de despacho…" : error ?? "Orden de despacho creada."}
+      {" "}{paquetes.map((p) => `${p.markbox}: ${p.cajas} cajas`).join(" · ")}
+    </Aviso>
+  );
+}
 
 interface Props {
   selectedPackages: EligiblePackage[];
@@ -36,7 +50,9 @@ interface Props {
   availableTrucks: TmsTruck[];
   availableDrivers: TmsDriver[];
   onClose: () => void;
-  onSuccess: () => void;
+  formAction: (fd: FormData) => void;
+  isPending: boolean;
+  resultado: ResultadoCreacionOdProps;
 }
 
 const SPLIT_OPTIONS: { value: DispatchSplitReason; label: string }[] = (
@@ -50,25 +66,17 @@ export function CreateOdDrawer({
   availableTrucks,
   availableDrivers,
   onClose,
-  onSuccess,
+  formAction,
+  isPending,
+  resultado,
 }: Props) {
   const [hub, setHub] = useState<DispatchHub>("valencia");
   const [routeId, setRouteId] = useState<string>("");
   const [truckId, setTruckId] = useState<string>("");
   const [driverId, setDriverId] = useState<string>("");
-  const [splitReasons, setSplitReasons] = useState<Map<string, DispatchSplitReason>>(
+  const [storedSplitReasons, setSplitReasons] = useState<Map<string, DispatchSplitReason>>(
     new Map(),
   );
-
-  const [state, formAction, isPending] = useActionState(
-    createDispatchOrderAction,
-    INITIAL_STATE,
-  );
-
-  // Si ya terminó OK, cerrar
-  if (state?.ok) {
-    setTimeout(onSuccess, 100);
-  }
 
   const truckFilteredByHub = availableTrucks.filter(
     (t) => !t.hub_code || matchHubCode(t.hub_code, hub),
@@ -99,6 +107,8 @@ export function CreateOdDrawer({
   const partials = selectedPackages.filter(
     (p) => (shippedMap.get(p.id) ?? p.boxes_total) < p.boxes_total,
   );
+  const splitReasons = new Map([...storedSplitReasons].filter(([id]) => partials.some((p) => p.id === id)));
+  if (splitReasons.size !== storedSplitReasons.size) setSplitReasons(splitReasons);
   const partialsMissingReason = partials.filter((p) => !splitReasons.has(p.id));
 
   const canSubmit =
@@ -359,11 +369,7 @@ export function CreateOdDrawer({
         )}
 
         {/* Server feedback */}
-        {state?.error && (
-          <Aviso tono="error" compacto>
-            {state.error}
-          </Aviso>
-        )}
+        <ResultadoCreacionOd {...resultado} />
       </form>
 
       <DrawerFooter

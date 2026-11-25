@@ -939,3 +939,32 @@ orden ni primer resultado. Mantener valores, permisos, columnas y negaciones.
 Baseline de ambas antes de editar, controles de coexistencia y de resumen
 inexistente/mal nombrado; final de tres suites y tipos con tres raíces de prueba.
 Método --resumen incluye esas tres raíces y verifica componente importado.
+
+### Acciones por lote · CN: selección visible tras refresh (task_0a2b5d643c66)
+
+Contrato local de §6 y TBL-01 sobre SDD-0016/0522: cada acción de la barra CN recibe únicamente IDs seleccionados que continúan visibles. Un refresh conserva el subconjunto válido; filas retiradas no vuelven seleccionadas. Se conserva la limpieza por key de URL al cambiar hub/filtros. Confirmaciones muestran cantidad y códigos efectivos; permisos de borrado/congelación, bloqueos y pending permanecen vigentes. Sin cambios de acciones servidor ni operaciones reales.
+
+Allowlist exacta CN: `app/studio/(app)/cn/_components/AlmacenCnClient.tsx`, `app/studio/(app)/cn/_components/__tests__/AlmacenCnClient.seleccion.test.tsx`, esta spec (esta adenda), `.agents/handoffs/task_0a2b5d643c66-cn.md`.
+Prueba con tabla y barra/ConfirmDialog reales, acciones en memoria, A→B, A+B→B, retorno de A, cambio de URL, confirmación abierta y permisos/pending. No cierra la fase global ni depende del cierre QR separado.
+### Acciones por lote · Despacho: IDs y carga fraccionada vigentes (task_0a2b5d643c66)
+
+Contrato local de §6/TBL-01 sobre SDD-0029: selección, contador, casillas, cantidades y creación de OD derivan de los paquetes que siguen en la cola elegible del servidor. En refresh o hub A+B→B se preserva B y su cantidad parcial válida; A no reaparece seleccionada ni con su cantidad anterior. Si baja la cantidad disponible se recorta el exceso sin expandir otras elecciones. Cambiar cantidades solo afecta paquetes seleccionados visibles. El panel abierto refleja el conjunto efectivo; sin paquetes se desmonta y retira view=create-od de la URL. Motivos parciales se conservan solo mientras su paquete siga elegido y parcial. No cambia política de pago, scoring, capacidad, motivo obligatorio, permisos ni controles servidor.
+
+Allowlist exacta Despacho: `app/studio/(app)/despacho/_components/DispatchClient.tsx`, `app/studio/(app)/despacho/_components/DispatchQueueTable.tsx` (nombres accesibles), `app/studio/(app)/despacho/_components/CreateOdDrawer.tsx` (depuración de motivos), `app/studio/(app)/despacho/_components/__tests__/DispatchClient.seleccion.test.tsx`, esta spec (esta adenda), `.agents/handoffs/task_0a2b5d643c66-despacho.md`.
+
+Aceptación focal: baseline real abre panel de cero paquetes por refresh/hub; corregido no ofrece acción/panel vacío. Tabla y panel reales, acciones de memoria: A→B, A+B→B con cantidad por ID, panel abierto, retorno A, cantidades disponibles reducidas, motivo de parcial que pasa a completo, pending/denegación simulada y Limpiar. React DOM basta para este delta; no se consume navegador ni se cierra la fase global.
+
+### Corrección de revisión · resultados de lotes ya enviados (task_3170603610f1)
+
+Base 93096eda2: la selección previa al envío está corregida, pero al perder A durante la promesa se desmonta el dueño de su resultado. Se separa la selección efectiva para NUEVOS envíos del seguimiento del envío ya iniciado (IDs/códigos/cantidades capturados). El resultado sobrevive a refresh/filtro sin volver operables IDs ocultos. Un éxito refresca una vez y solo limpia la misma selección que originó el envío; nunca una selección posterior. Error conserva contexto accesible; reintento explícito solo con selección vigente. Pago/estado/congelación/borrado CN comparten ese ciclo; Despacho retira efectos de éxito programados desde render.
+
+Allowlist local exacta: `app/studio/(app)/cn/_components/AlmacenCnClient.tsx`, `app/studio/(app)/cn/_components/__tests__/AlmacenCnClient.seleccion.test.tsx`, `app/studio/(app)/despacho/_components/DispatchClient.tsx`, `app/studio/(app)/despacho/_components/CreateOdDrawer.tsx`, `app/studio/(app)/despacho/_components/__tests__/DispatchClient.seleccion.test.tsx`, esta spec (esta adenda) y `.agents/handoffs/task_3170603610f1.md`.
+Pruebas React DOM con componentes reales/acciones en memoria: controles base, pérdida parcial/total antes y durante, éxito/error, nueva B, filtros, resultado accesible, reintento válido y éxito una vez. Sin DB, navegador ni servicios. Este corte no cierra la fase global ni altera la rama integrada.
+
+### Corrección de revisión · presentador único de resultado OD (task_2d83d76f75fe)
+
+Base 2bde405e3: conservar petición y snapshot en DispatchClient; extraer únicamente la presentación a ResultadoCreacionOd, definido en CreateOdDrawer con Aviso canónico y usado de forma excluyente dentro o fuera del cajón. Se conserva el aviso de carga fraccionada y la indicación de capacidad. El resultado mantiene el lote enviado al cerrar, sin duplicarse ni rehabilitar filas retiradas.
+
+Allowlist local exacta: `app/studio/(app)/despacho/_components/DispatchClient.tsx`, `app/studio/(app)/despacho/_components/CreateOdDrawer.tsx`, `app/studio/(app)/despacho/_components/__tests__/DispatchClient.seleccion.test.tsx`, esta spec (esta adenda) y `.agents/handoffs/task_2d83d76f75fe.md`.
+
+Aceptación: funciones originales e inventario de los 50 archivos del contrato de 50cb322f7, sin alterar mínimos ni comentarios para conteo; reproducir 79→78 y verificar restauración a 79 con dos Avisos en CreateOdDrawer. React DOM con componentes reales y acciones de memoria: espera/éxito/error, cierre, callback único, atribución por ID/cantidad, pérdidas parciales/totales y reintento válido. Sin navegador, DB, servicios ni cierre de fase global.
