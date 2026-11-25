@@ -1037,3 +1037,43 @@ orden ni primer resultado. Mantener valores, permisos, columnas y negaciones.
 Baseline de ambas antes de editar, controles de coexistencia y de resumen
 inexistente/mal nombrado; final de tres suites y tipos con tres raíces de prueba.
 Método --resumen incluye esas tres raíces y verifica componente importado.
+
+### F16 cifras de Cotizador - task_4c5e020b4853, grupo 1
+Base 50cb322f76497291a8127ea0c0799c6e0e42be55. Allowlist previa exacta:
+- app/studio/(app)/cotizador/[code]/page.tsx
+- app/studio/(app)/cotizador/_components/CotizadorClient.tsx
+- app/studio/(app)/cotizador/_components/QuoteDrawer.tsx
+- app/studio/(app)/cotizador/__tests__/cifras-humanas.test.tsx
+- scripts/qa/fixtures/formato-salida-base.json (solo cinco bajas aprobadas)
+- scripts/tests/cifras-salida-contract.node.mjs (mutante en memoria)
+- esta spec y .agents/handoffs/task_4c5e020b4853-cotizador.md
+
+Formato SDD-0687: USD con dos decimales; peso numeric(10,2), cajas enteras y
+CBM con su helper. Inventario incluye listado, detalle, resumen vivo, embalaje,
+sugerencias de ambos modos de tarifa y piso sin descuento. NumericInput ya
+localiza ecos humanos; no se alteran sus props ni los literales/payloads.
+Cinco bajas por ruta/propietario/firma/count aprobadas por Dirección en
+msg_79907f10bdd4; el mutante conserva un alta y una baja con total estable,
+comparando identidades en una expresión real de lib/money.ts solo en memoria.
+Sin regenerar manifiesto ni cambiar el detector, cálculos, fechas o servicios.
+
+### F16 cifras detalle factura - task_4c5e020b4853, grupo 2
+Allowlist exacta antes de editar: app/studio/(app)/facturacion/[code]/page.tsx,
+app/studio/(app)/facturacion/__tests__/detalle-cifras.test.tsx, esta spec y
+.agents/handoffs/task_4c5e020b4853-factura.md. IVA numeric(5,2) conserva
+hasta dos decimales; FX numeric(20,8) hasta ocho. fmtTasa referencial limita
+a cuatro y umbral: contrato distinto, no se cambia ni se reutiliza aquí.
+Usar fmtNumeroPantalla con precisión explícita del campo; sin cambiar
+moneda, equivalentes, cálculo, datos, permisos, etiquetas o bloques.
+
+Cierre grupo 1: Cotizador real por región, ambos modos, cargos y piso,
+medidas/cantidades, ausencia/cero y magnitud soportada; sin cambiar transporte.
+Banco combinado 29/29 y baseline 21 fallos/29; tipos/lint/gates canónicos 0.
+Cinco bajas exactas autorizadas, cero altas, resto idéntico; gate Node 8/8.
+Evidencia e integración posterior F16/F17 en handoff propio de Cotizador.
+
+Cierre grupo 2: IVA y FX localizados sin recortar precisión del DTO real;
+CSV y capa pura de comprobante cotejados en valor sin cambiar sus formatos.
+Cero/ausencia/invalidación por DTO conservados. Banco combinado 29/29,
+tipos/lint/gates 0; revisión e integración pendientes. El formato crudo
+del PDF queda explícitamente fuera de este delta de detalle Studio.
