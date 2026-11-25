@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { calculate } from "./quick-calc";
 import { CalcIcon, CloseIcon, CheckIcon, DocIcon } from "@/components/Icon";
 
 /**
@@ -373,24 +374,28 @@ function QuickCalc() {
   const [expr, setExpr] = useState("");
   const [copied, setCopied] = useState(false);
 
-  const res = safeEval(expr);
+  const result = calculate(expr);
+  const res = result.display;
+  const [validate, setValidate] = useState(false);
   const press = (k: string) => {
+    setCopied(false);
     if (k === "C") return setExpr("");
     if (k === "⌫") return setExpr((e) => e.slice(0, -1));
     if (k === "=") {
-      const r = safeEval(expr);
-      if (r !== "") setExpr(r);
+      setValidate(true);
+      if (result.canonical !== null) setExpr(result.canonical);
       return;
     }
     setExpr((e) => e + k);
   };
   const copy = async () => {
-    const v = res || expr;
+    const v = res;
     if (!v) return;
     try {
-      await navigator.clipboard?.writeText(v);
+      if (!navigator.clipboard?.writeText) return;
+      await navigator.clipboard.writeText(v);
     } catch {
-      /* clipboard no disponible — sin ruido */
+      return;
     }
     setCopied(true);
     setTimeout(() => setCopied(false), 1500);
@@ -402,9 +407,12 @@ function QuickCalc() {
     <div className="p-3.5">
       <input
         value={expr}
-        onChange={(e) => setExpr(e.target.value)}
+        onChange={(e) => { setExpr(e.target.value); setCopied(false); }}
+        onBlur={() => setValidate(true)}
+        aria-invalid={validate && !!expr && !!result.error}
+        aria-describedby="quick-calc-result"
         onKeyDown={(e) => {
-          if (e.key === "Enter") {
+          if (e.key === "Enter" || e.key === "=") {
             e.preventDefault();
             press("=");
           }
@@ -415,11 +423,11 @@ function QuickCalc() {
         className="w-full text-right rounded-[10px] border border-grey-200 bg-paper px-3.5 py-3 text-[22px] font-bold text-ink outline-none focus:border-ink"
         style={{ fontFamily: "var(--font-jetbrains-mono), ui-monospace, monospace" }}
       />
-      <div
+      <div id="quick-calc-result" aria-live="polite"
         className="text-right text-[13px] text-grey-500 min-h-[16px] mx-0.5 my-1.5 mb-3"
         style={{ fontFamily: "var(--font-jetbrains-mono), ui-monospace, monospace" }}
       >
-        {res && res !== expr ? `= ${res}` : ""}
+        {res ? `= ${res}` : validate && expr ? result.error : ""}
       </div>
 
       <div className="grid grid-cols-4 gap-1.5">
@@ -485,78 +493,4 @@ function QuickCalc() {
       </button>
     </div>
   );
-}
-
-/**
- * Evaluador aritmético seguro (shunting-yard) — sin `eval`/`Function`. Soporta
- * `+ - × ÷ %`, decimales y paréntesis. Devuelve "" si la expresión es inválida
- * o incompleta (no lanza).
- */
-function safeEval(input: string): string {
-  const s = input.replace(/×/g, "*").replace(/÷/g, "/").trim();
-  if (!s || !/^[-+*/%.()\d\s]*$/.test(s)) return "";
-  try {
-    const tokens = s.match(/(\d+\.?\d*|\.\d+|[-+*/%()])/g);
-    if (!tokens) return "";
-    const prec: Record<string, number> = { "+": 1, "-": 1, "*": 2, "/": 2, "%": 2 };
-    const out: string[] = [];
-    const ops: string[] = [];
-    let prev: string | null = null;
-    for (const t of tokens) {
-      if (/^[\d.]/.test(t)) {
-        out.push(t);
-        prev = t;
-      } else if (t === "(") {
-        ops.push(t);
-        prev = t;
-      } else if (t === ")") {
-        while (ops.length && ops[ops.length - 1] !== "(") out.push(ops.pop() as string);
-        if (!ops.length) return "";
-        ops.pop();
-        prev = t;
-      } else {
-        // Operador. Unario "-"/"+" al inicio o tras otro operador/paréntesis.
-        const unary = prev === null || prev === "(" || prev in prec;
-        if (unary && (t === "-" || t === "+")) {
-          out.push("0");
-        }
-        while (
-          ops.length &&
-          ops[ops.length - 1] !== "(" &&
-          prec[ops[ops.length - 1]] >= prec[t]
-        ) {
-          out.push(ops.pop() as string);
-        }
-        ops.push(t);
-        prev = t;
-      }
-    }
-    while (ops.length) {
-      const op = ops.pop() as string;
-      if (op === "(") return "";
-      out.push(op);
-    }
-
-    const st: number[] = [];
-    for (const t of out) {
-      if (/^[\d.]/.test(t)) {
-        st.push(parseFloat(t));
-      } else {
-        const b = st.pop();
-        const a = st.pop();
-        if (a === undefined || b === undefined) return "";
-        if (t === "+") st.push(a + b);
-        else if (t === "-") st.push(a - b);
-        else if (t === "*") st.push(a * b);
-        else if (t === "/") st.push(a / b);
-        else if (t === "%") st.push(a % b);
-      }
-    }
-    if (st.length !== 1) return "";
-    const v = st[0];
-    if (!Number.isFinite(v)) return "";
-    return String(Math.round(v * 1e8) / 1e8);
-  } catch {
-    return "";
-  }
 }

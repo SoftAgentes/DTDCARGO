@@ -503,3 +503,15 @@ Allowlist exacta antes de editar producto:
 Base ab0b4a4bc. Validación focal serial, sin instalar ni carga pesada reservada
 al Portal; verify global no ejecutado por esta restricción explícita.
 La spec global permanece approved; este corte no completa sus otras fases.
+
+## Calculadora rápida Portal · task_aa556aaa20ae
+
+Allowlist exacta previa: app/portal/_components/PortalCalcFab.tsx,
+app/portal/_components/quick-calc.ts, app/portal/_components/quick-calc.test.ts,
+scripts/portal-calculadora-fixture.cjs, scripts/portal-calculadora-regression.cjs,
+docs/specs/0687-rebrand-cifras-formato-ve/spec.md,
+.agents/handoffs/task_aa556aaa20ae.md.
+Entrada por literal reutiliza interpretarLiteral en modo tasa, hasta 8 decimales;
+porcentaje conserva resto. Salida VE separada del canónico editable sin miles.
+Aritmética racional local exacta, redondeo half-up a 8 solo al resultado final.
+Sin cambios al parser compartido, otros consumidores ni tarifas.
