@@ -413,7 +413,7 @@ describe("C3 · pending real diferido y recuperación", () => {
       assertFirstFile();
       await user.click(via === "button" ? screen.getByRole("button", { name: "Cerrar" }) : form.parentElement!);
       expect(form).toBeInTheDocument();
-      expect(screen.getByLabelText("Monto")).toHaveValue(30);
+      expect(screen.getByLabelText("Monto")).toHaveValue("30");
       expect(io.captured).toHaveLength(1);
       await act(async () => { gate.resolve(); });
       await screen.findByText(/Período contable cerrado/i);

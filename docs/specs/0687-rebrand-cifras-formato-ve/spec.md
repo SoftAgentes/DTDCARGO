@@ -1179,3 +1179,5 @@ Base 60d2a7a14925731f7df15b242b6d98fda4b8ceb1. Alcance alta/edicion en app/m/erp
 - `docs/specs/0687-rebrand-cifras-formato-ve/spec.md`
 
 Allowlist ampliada antes de editar pruebas de regresion existentes: `app/m/erp/_components/MobileErpClient.fechas-caracas.test.tsx` y `app/m/erp/__tests__/fechas-caracas.test.ts`.
+
+Cierre de task_ba957e8aaf5b: allowlist documental adicional `.agents/handoffs/task_ba957e8aaf5b-evidencia.json` y banco reproducible `scripts/banco-gasto-movil-0687.mjs`. Banco sin servicios y artefactos fuera de Git referenciados por SHA256.
