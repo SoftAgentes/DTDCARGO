@@ -151,3 +151,43 @@ Node v24.22.1, TypeScript 5.9.3, Vitest 4.1.12, ESLint 9.39.4 y tsx 4.23.15
 ya disponibles mediante node_modules del checkout principal; sin instalación.
 node --check de ambos runners y git diff --check PASÓ. No equivale a lint,
 tipos, suite, SQL ni navegador: todos continúan NO EJECUTADOS en esta adenda.
+
+## Recibo SQL real: ventana de CRM liberada
+
+El 2026-11-25, tras el aviso directo de CRM msg_6d2a81e010f7 y la reserva de
+Dirección msg_e3103959a1df, se ejecutó SOLO el banco SQL preparado. Preflight:
+RAM libre 7,78 GiB, disco 28,34 GiB. Node v24.22.1; PostgreSQL 17.11, imagen
+local postgres:17 sha256:67f41722b7a8cbdb868a44a4995c846eddfdc2973bccb291ce937dce88ad5675.
+Un único arranque dtd_f18_23f243bc_78476 con network none y sin puertos; fixture
+nuevo propio, sin DB existente, credenciales ni descarga. No se inspeccionó el
+contenido ni se tocaron los dtd_rebuild y servicios preexistentes.
+
+PASÓ exit nativo 0 sobre SHA 90f6b010963a95583917449d168447d89b540aa3:
+
+- Contrato SQL con 201/1201 filas: conteos completos y página acotada, empate
+  estable, búsqueda/cliente, vacío/última página, aislamiento RLS, eliminadas y
+  proyección sin marcador privado; equivalencia de borrador/estado/fecha/saldo,
+  centavo a gran escala y NaN. Rechazo de sort arbitrario, tamaño 51 y ausencia
+  de sesión; sin población permitida devuelve cero; grants e invoker verificados.
+- Lectores TS y builder CSV reales ejecutados mediante transporte SQL local
+  sobre los mismos 201 documentos CSV-FICTICIO: legado carga 200, paidCount 0 y
+  CSV de Pagadas 0 filas; buscar el código de la posición 201 devuelve 1. RPC
+  cuenta 1 pagada y el CSV de esa página contiene esa fila. No se cambia el
+  contrato histórico para disimular la diferencia.
+- Página 2 en invoice_code descendente: total 201, 50 filas, primer código
+  F-CSV-000151, secuencia CSV exactamente igual a listado. Búsqueda nueva de
+  100 coincidencias con click Siguiente antes del debounce conserva page 1 y
+  primer código F-CSV-000100 (no es un clamp por tener una sola página).
+
+Recibos externos en LOCALAPPDATA/DTD-rebrand-evidencia/task_f63dd934dd99/sql-90f6b0109:
+preflight.json, psql.log, recibo.json, contraste-csv.json, legacy-pagadas.csv,
+pagina-pagadas.csv y pagina-2-desc.csv. Recibo conserva sourceHead y hashes de
+migración, banco, lectores, helper, builder y route; no sobrescribe evidencia
+previa. cleanupExit=0 y containerAbsent=true; docker ps posterior sin dtd_f18.
+Liberación comunicada a Dirección msg_2530553f818c e integrador msg_ef9a58b30b5c.
+
+Siguen NO EJECUTADOS suite/lint/tipos/navegador/verify. No se inició otra ventana;
+el navegador y focales esperan relevo físico F17, luego QA → Pila → Club según
+msg_e3103959a1df. Este resultado no acredita route HTTP, DOM ni aplicación de
+la migración a un esquema real completo; revisión independiente y autorización
+de release permanecen pendientes.

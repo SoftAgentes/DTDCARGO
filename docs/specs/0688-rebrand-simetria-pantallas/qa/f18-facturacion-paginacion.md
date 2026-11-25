@@ -152,3 +152,17 @@ builder reales. Se cerrara al finalizar. No se ejecuta hasta relevo F17.
 Debounce: invoiceListHref reinicia page si cambia q/client/tab/sort/dir, incluso
 si el click propone page=2 antes de los 350 ms. El CSV toma el query confirmado
 de las filas visibles, no el texto aun pendiente del input.
+
+## Resultado de la única tanda SQL local
+
+Tras relevo CRM msg_6d2a81e010f7, el runner de SHA
+90f6b010963a95583917449d168447d89b540aa3 pasó exit nativo 0 en PostgreSQL17.11
+nuevo sin red ni puertos. Contrato 201/1201, RLS/eliminadas/proyección, orden,
+semántica/precisión y negativos verificados. En los mismos 201 ficticios, el
+legado entrega 0 pagadas y CSV vacío, aunque buscar el código de la factura201
+devuelve 1; RPC y CSV de página entregan la única pagada. Página2 descendente
+conserva sus 50 filas y orden en CSV. La búsqueda nueva de 100 coincidencias
+abre página1. Recibo sql-90f6b0109/recibo.json en evidencia de esta tarea,
+cleanupExit0/containerAbsenttrue. Se liberó SQL al integrador y Dirección.
+Suite/lint/tipos/navegador/verify continúan pendientes; ninguna base existente
+ni servicios ajenos tocados. Este banco no sustituye revisión de integración.
