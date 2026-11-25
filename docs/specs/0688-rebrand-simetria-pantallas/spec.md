@@ -26,6 +26,8 @@ Solo dos consumidores: raíz de CatalogTab (`4`) y raíz de DiplomaStage sobre s
 
 ## Objetivos de Sam (2026-11-20)
 
+Propuesta visual local `task_7db2ae990a88`, desde `c80cde253`: usar consumidores reales con DTD-FICTICIO para inicio único Editar datos/Editar plan, lectura seleccionable, secciones breves y Guardar/Cancelar; motivo del Plan, error conserva, cancelación restaura/foco y éxito anuncia. Allowlist exclusiva: `scripts/fixtures/tracking-propuesta.tsx`, `tracking-propuesta.css`, `tracking-propuesta-build.mjs`, `tracking-propuesta-dom.mjs`, `docs/design/studio/tracking-datos-plan-propuesta/`, esta nota y su handoff. Sin editar producto, permisos ni acciones; HTML con I/O sustituida local. Considerar las tres observaciones de 320 px del Director (acción Destino, GPS y categorías completas), con evidencia antes/después. Sam debe aceptar la muestra antes de promover el patrón; no cierra F13 global.
+
 ### Tracking · retorno de foco del pie (task_981fab9ae340)
 
 Hijo aislado desde af4a650c2, sin mover la cabeza F13 medida. Allowlist previa: `app/studio/(app)/tracking/[id]/_components/FooterActions.tsx` (solo foco inicial y referencia del hook canónico), `app/studio/(app)/tracking/[id]/__tests__/footer-retorno-foco.test.tsx`, esta spec y `.agents/handoffs/task_981fab9ae340.md`. Reproducir Volver, Escape y fondo, preservando pending, permisos, ayudas, botones y callbacks; verificar selección/Tab y asistente real con confirmación anidada. Previews y respuestas de acciones solo simulados; no mutaciones ni navegación externa real. Antes/después sintético maxWorkers=1 tras integrador/Compras; browser solo si fuera necesario al final de la cola CBM.
