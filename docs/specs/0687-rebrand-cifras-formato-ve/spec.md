@@ -1164,3 +1164,26 @@ sigue pendiente y no se decide aquí. Allowlist y evidencia en
 `.agents/handoffs/task_f7b761900194.md`. No se ejecuta el seed ni se actualizan
 plantillas persistidas: ese paso requiere revisión y autorización separada.
 Sin envíos, credenciales, migraciones ni publicación.
+
+
+### Expectativa de supplier-flow ? task_f078a1487c56
+Base 60d2a7a14; allowlist previa: `app/p/[token]/supplier-flow.test.tsx`,
+esta spec y `.agents/handoffs/task_f078a1487c56.md`.
+Actualizar expectativa de lectura al contrato VE conservando precio fraccionario,
+magnitud, moneda y multiplicidad; comprobar payload canonico mediante transporte
+sintetico inyectado. Sin cambios de producto, DB, navegador o PDF.
+Pruebas focales solo en turno coordinado, sin competir con verify del integrador.
+
+Ampliacion autorizada por Director msg_a76aeb2ec493: allowlist antes de editar
+`app/p/[token]/PackingListProductsStep.test.tsx` y `app/p/[token]/standard-format.test.tsx`,
+ademas del corte task_f078a1487c56. Examinar fallos vecinos sin mezclar expectativas:
+precio/importe, carton mixto y aislamiento de medidas/totales de grupos.
+Producto y calculos permanecen fuera del delta salvo reproduccion funcional
+comunicada primero al Director. Pruebas solo tras liberacion efectiva de Nomina.
+
+Ampliacion task_f078a1487c56 indicada por Director msg_a76aeb2ec493:
+allowlist puntual de `app/p/[token]/standard-format.test.tsx` y
+`app/p/[token]/PackingListProductsStep.test.tsx`, junto al test, spec y handoff
+originales. Baseline serial 60d2: dos rojos de expectativas; ProductsStep 9/9.
+Se conservan las expectativas independientes de grupo y se refuerza el cotejo
+por componente/fila, sin cambiar producto, calculos o payloads.

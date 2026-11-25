@@ -129,7 +129,14 @@ describe("supplier invoice product lines", () => {
     await start(); base(); save(); fireEvent.click(button("Agregar otro grupo de cajas"));
     field("Cajas · 2", "2", 2); field("kg/caja · 2", "4", 2); field("m³/caja · 2", "0,2", 2); field("Nombre del producto · 2", "Platos", 2); field("Unidades por caja · 2", "3", 2); field("Precio unitario (USD) · 2", "5", 2); save();
     expect(group(2).querySelector("footer")).toHaveTextContent("2 cajas· 6 uds.· 8 kg· 0,4 m³· USD 30,00");
+    expect(group(1).querySelector("footer")).toHaveTextContent("5 cajas· 50 uds.· 15 kg· 2,5 m³· USD 100,00");
+    expect(within(group(1)).getByRole("textbox", { name: "kg/caja · 1" })).toHaveValue("3");
+    expect(within(group(2)).getByRole("textbox", { name: "kg/caja · 2" })).toHaveValue("4");
     fireEvent.click(button("Guardar borrador"));
+    const calculated = computeTotals(savedRows());
+    expect(calculated.rows).toHaveLength(2);
+    expect(calculated.rows[0]).toMatchObject({ ctns: 5, perctn: 10, qty: 50, unit: 2, amount: 100, wkg: 3, weight: 15, cbm: 0.5, vol: 2.5 });
+    expect(calculated.rows[1]).toMatchObject({ ctns: 2, perctn: 3, qty: 6, unit: 5, amount: 30, wkg: 4, weight: 8, cbm: 0.2, vol: 0.4 });
     expect(computeTotals(savedRows()).totals).toEqual({ ctns: 7, qty: 56, amount: 130, weight: 23, cbm: 2.9 });
   });
   it("resets the active product editor when a mixed-carton history version is restored", async () => {

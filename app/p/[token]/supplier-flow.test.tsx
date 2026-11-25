@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { ProviderShareClient } from "./ProviderShareClient";
 import { resolveBrand } from "@/lib/shared/brand-context";
-import { computeTotals } from "@/lib/studio/prealertas/packlist-form";
+import { computeTotals, type PackingListRowInput } from "@/lib/studio/prealertas/packlist-form";
 import { packlistDraftKey, packlistHistoryKey } from "@/lib/studio/prealertas/packlist-draft";
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 const props = { token: "test-only", code: "DTD-0000-1-1", markbox: "DTD-0000", supplierName: "Proveedor", supplierWechat: "wechat", brand: resolveBrand(null), labels: [{ code: "DTD-0000-1-1", boxN: 1, totalBoxes: 1, boxCode: "DTD-B-000001" }] };
@@ -192,11 +192,29 @@ describe("supplier guided workflow", () => {
     expect(request).not.toHaveBeenCalled();
   });
   it("preserves fractional unit prices in the read-only document", async () => {
-    localStorage.setItem(packlistDraftKey(props.token), draft({ rows: [{ zh: "零件", unit: "0.004", ctns: 100, perctn: 100 }] }));
-    const company = await start(); await waitFor(() => expect(company).toHaveValue("Proveedor guardado"));
+    const rows = [{ zh: "零件", unit: "0.004", ctns: 100, perctn: 100 }] satisfies PackingListRowInput[];
+    const dto = computeTotals(rows);
+    expect(dto.rows[0]).toMatchObject({ unit: 0.004, qty: 10000, amount: 40 });
+    expect(dto.totals.amount).toBe(40);
+    const request = vi.fn().mockResolvedValue(new Response(JSON.stringify({ ok: true, folio: "PL-PRUEBA", versionNo: 1 })));
+    localStorage.setItem(packlistDraftKey(props.token), draft({ rows }));
+    const company = await start(request); await waitFor(() => expect(company).toHaveValue("Proveedor guardado"));
     fireEvent.click(button("Ver documento"));
-    expect(within(screen.getByRole("dialog")).getByRole("cell", { name: "0.004" })).toBeInTheDocument();
-    expect(within(screen.getByRole("dialog")).getAllByRole("cell", { name: "40.00" })).toHaveLength(2);
+    const dialog = within(screen.getByRole("dialog"));
+    // Precision de precio intacta; importe de fila y pie con moneda y separadores VE.
+    expect(dialog.getByRole("cell", { name: "RMB 0,004" })).toBeInTheDocument();
+    expect(dialog.getAllByRole("cell", { name: "RMB 40,00" })).toHaveLength(2);
+    expect(request).not.toHaveBeenCalled();
+    fireEvent.click(dialog.getByRole("button", { name: "Volver" }));
+    step(4); fireEvent.click(button("Enviar documento a DTD"));
+    await screen.findByRole("heading", { name: "Documento enviado" });
+    expect(request).toHaveBeenCalledTimes(1);
+    expect(request.mock.calls[0][0]).toBe("/p/test-only/packlist");
+    const payload = JSON.parse(String(request.mock.calls[0][1].body));
+    expect(payload.currency).toBe("RMB");
+    expect(payload.rows).toEqual(rows);
+    expect(payload.rows[0].unit).toBe("0.004");
+    expect(computeTotals(payload.rows)).toEqual(dto);
   });
   it("migrates personal fields out of old drafts and preserves the protected Shipping Mark", async () => {
     const old = draft({ mark: "DTD-FALSE", clientName: "PRIVATE-NAME", clientPhone: "PRIVATE-PHONE", clientEmail: "PRIVATE-EMAIL" });
