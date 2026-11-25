@@ -20,13 +20,14 @@
  * en el servidor en vez de pisarla con el campo vacío.
  */
 
-import { startTransition, useActionState, useLayoutEffect, useRef, useState } from "react";
+import { startTransition, useActionState, useId, useLayoutEffect, useRef, useState } from "react";
 import { Ficha } from "@/app/studio/_components/ui/Ficha";
 import { Aviso } from "@/app/studio/_components/ui/Aviso";
 import styles from "./ShipmentExamples.module.css";
 import editing from "./ShipmentEditing.module.css";
 import { updateShipment, type ActionState } from "../actions";
 import { updateShipmentSinUbicacion } from "../datos-reservados-actions";
+import { leerDatosEnvio, type LecturaDatosEnvio } from "../datos-lectura-actions";
 import { NumericInput } from "@/app/studio/_components/ui/NumericInput";
 import { formatCbm } from "@/lib/shared/cbm";
 import { DECIMALES_POR_MODO } from "@/lib/shared/cifras";
@@ -51,6 +52,7 @@ const DATA_FIELDS = [
   "origin", "destination", "destination_gps", "vehicle_category",
   "vehicle_model", "notes", "weight_kg", "volume_m3",
 ] as const;
+const READ_FIELDS = [...DATA_FIELDS, "status", "shipment_service"] as const;
 
 type DataProps = {
   shipment: Shipment;
@@ -60,45 +62,111 @@ type DataProps = {
   puedeCorregir?: boolean;
 };
 
+type Relectura =
+  | { fase: "inicial" | "pendiente" | "leyendo" }
+  | { fase: "error"; error: string }
+  | { fase: "lista"; datos: LecturaDatosEnvio };
+
+function cambiaronDatos(
+  anterior: LecturaDatosEnvio,
+  posterior: Shipment,
+  { nombresOcultos, enContenedor }: Pick<DataProps, "nombresOcultos" | "enContenedor">,
+) {
+  return READ_FIELDS.some(campo => {
+    if (nombresOcultos && campo === "destination_gps") return false;
+    if (enContenedor && (campo === "weight_kg" || campo === "volume_m3")) return false;
+    return anterior[campo] !== posterior[campo];
+  });
+}
+
 export function ShipmentDataPanel(props: DataProps) {
   // Cambiar envío, permiso o frontera de privacidad invalida el borrador. Una
   // actualización ordinaria de props conserva lo escrito hasta Cancelar.
   return <DataSection key={`${props.shipment.id}:${!!props.canEdit}:${!!props.nombresOcultos}:${!!props.enContenedor}`} {...props} />;
 }
 
-function DataSection(props: DataProps) {
+function DataSection({ shipment: recibido, ...props }: DataProps) {
   const [draft, setDraft] = useState<Shipment | null>(null);
-  const [rows, setRows] = useState(() => ({ received: props.shipment, server: props.shipment }));
-  const [savedAgainst, setSavedAgainst] = useState<number | null>(null);
-  const [showSaved, setShowSaved] = useState(false);
+  const [observado, setObservado] = useState(recibido);
+  const [relectura, setRelectura] = useState<Relectura>({ fase: "inicial" });
+  const intentoActivo = useRef<{ inicio: Shipment; invalidado: boolean } | null>(null);
   const trigger = useRef<HTMLButtonElement>(null);
+  const actualizar = useRef<HTMLButtonElement>(null);
+  const estadoId = useId();
   const editor = useRef<HTMLDivElement>(null);
   const returnFocus = useRef(false);
-  if (rows.received !== props.shipment) {
-    const server = Date.parse(props.shipment.updated_at) < Date.parse(rows.server.updated_at)
-      ? rows.server : props.shipment;
-    setRows({ received: props.shipment, server });
+  const focusAfterRead = useRef(false);
+
+  if (observado !== recibido) {
+    setObservado(recibido);
+    // Una prop discrepante puede invalidar la base, pero ninguna prop la acredita.
+    if (relectura.fase === "lista" && cambiaronDatos(relectura.datos, recibido, props)) {
+      setRelectura({ fase: "pendiente" });
+    }
   }
-  const shipment = rows.server;
-  const revision = Date.parse(shipment.updated_at);
-  // Una fila posterior sirve de base para el próximo envío. El ok de la
-  // acción carece de revisión y no identifica qué escritura produjo esa fila.
-  const awaitingRow = savedAgainst !== null && !(revision > savedAgainst);
-  const message = awaitingRow
-    ? "Datos guardados. Actualización de la ficha pendiente. Si tarda, recarga la ficha antes de volver a editar."
-    : "Datos guardados. Se muestra la última lectura del servidor.";
+  const shipment = relectura.fase === "lista" ? { ...recibido, ...relectura.datos } : recibido;
+  const awaitingRow = relectura.fase !== "inicial" && relectura.fase !== "lista";
+  const reading = relectura.fase === "leyendo";
+  const message = reading ? "Actualizando datos…"
+    : awaitingRow ? "Actualización de la ficha pendiente."
+      : relectura.fase === "lista" ? "Datos actualizados." : "";
+
+  useLayoutEffect(() => {
+    const intento = intentoActivo.current;
+    if (intento && cambiaronDatos(intento.inicio, recibido, props)) intento.invalidado = true;
+  }, [recibido, props]);
+  useLayoutEffect(() => () => { intentoActivo.current = null; }, []);
+
   useLayoutEffect(() => {
     if (draft) editor.current?.querySelector<HTMLElement>("input:not([type=hidden]),textarea,select")?.focus();
     else if (returnFocus.current) { returnFocus.current = false; trigger.current?.focus(); }
   }, [draft]);
+  useLayoutEffect(() => {
+    if (relectura.fase !== "lista" || !focusAfterRead.current) return;
+    focusAfterRead.current = false;
+    if (draft) editor.current?.querySelector<HTMLElement>("input:not([type=hidden]),textarea,select")?.focus();
+    else trigger.current?.focus();
+  }, [draft, relectura.fase]);
+
+  const [showSaved, setShowSaved] = useState(false);
   const close = () => { returnFocus.current = true; setDraft(null); };
   const savedData = () => {
-    setSavedAgainst(revision);
     setShowSaved(true);
+    setRelectura({ fase: "pendiente" });
     close();
   };
+
+  const actualizarDatos = async () => {
+    if (!props.canEdit || !awaitingRow || intentoActivo.current) return;
+    const intento = { inicio: recibido, invalidado: false };
+    intentoActivo.current = intento;
+    setRelectura({ fase: "leyendo" });
+    try {
+      const resultado = await leerDatosEnvio(recibido.id, {
+        nombresOcultos: !!props.nombresOcultos,
+        enContenedor: !!props.enContenedor,
+      });
+      if (intentoActivo.current !== intento) return;
+      if (intento.invalidado) {
+        setRelectura({ fase: "error", error: "Los datos cambiaron durante la lectura. Actualiza los datos de nuevo." });
+      } else if (!resultado.ok) {
+        setRelectura({ fase: "error", error: resultado.error });
+      } else {
+        focusAfterRead.current = document.activeElement === actualizar.current;
+        setShowSaved(false);
+        setRelectura({ fase: "lista", datos: resultado.datos });
+      }
+    } catch {
+      if (intentoActivo.current === intento) {
+        setRelectura({ fase: "error", error: "No pudimos actualizar los datos. Intenta de nuevo." });
+      }
+    } finally {
+      if (intentoActivo.current === intento) intentoActivo.current = null;
+    }
+  };
+
   return <section className={editing.section} aria-label="Sección de datos">
-    {!draft && props.canEdit && <button ref={trigger} type="button" className="studio-btn studio-btn-primary studio-btn-sm" onClick={() => { setShowSaved(false); setDraft(shipment); }}>Editar datos</button>}
+    {!draft && props.canEdit && <button ref={trigger} type="button" className="studio-btn studio-btn-primary studio-btn-sm" onClick={() => setDraft(shipment)}>Editar datos</button>}
     <div ref={editor}>
       <DataContent
         key={draft ? "editor" : "lectura"}
@@ -111,7 +179,21 @@ function DataSection(props: DataProps) {
         onSaved={savedData}
       />
     </div>
-    <p role="status" className={editing.status}>{showSaved ? message : ""}</p>
+    {awaitingRow && props.canEdit && (
+      <button
+        ref={actualizar}
+        type="button"
+        className="studio-btn studio-btn-ghost studio-btn-sm"
+        aria-disabled={reading}
+        aria-busy={reading}
+        aria-describedby={estadoId}
+        onClick={actualizarDatos}
+      >
+        Actualizar datos
+      </button>
+    )}
+    <p id={estadoId} role="status" className={editing.status}>{showSaved ? "Datos guardados. " : ""}{message}</p>
+    {relectura.fase === "error" && <Aviso tono="error" compacto>{relectura.error}</Aviso>}
   </section>;
 }
 
@@ -165,7 +247,7 @@ function DataContent({
   const [dirty, setDirty] = useState(false);
   const guardarDisabled = !dirty || isPending || awaitingRow;
   const razonGuardar = isPending ? "Espera a que terminen de guardarse los cambios."
-    : awaitingRow ? "Espera a que se actualice la ficha para guardar. Tu borrador se conserva aquí."
+    : awaitingRow ? "Usa Actualizar datos para volver a guardar. Tu borrador se conserva aquí."
       : !dirty ? "No hay cambios para guardar." : null;
   const checkDirty = (e: React.FormEvent<HTMLFormElement>) => {
     const form = e.currentTarget;
