@@ -41,7 +41,7 @@ interface MailTemplateSeed {
  *  - Cliente (bienvenida)
  *  - Sistema (recovery no-olvidar)
  */
-const MAIL_TEMPLATE_SEED: MailTemplateSeed[] = [
+export const MAIL_TEMPLATE_SEED: MailTemplateSeed[] = [
   {
     slug: "quote_sent",
     name: "Estimado enviado",
@@ -84,15 +84,14 @@ const MAIL_TEMPLATE_SEED: MailTemplateSeed[] = [
     name: "Factura emitida",
     category: "cobranza",
     channel: "email",
-    subject: "DTD Cargo · Factura {{invoice_code}} por USD {{total_usd}}",
+    subject: "DTD Cargo · Factura {{invoice_code}} por {{moneda_factura}} {{total_original}}",
     body_html: htmlBlock(`
       <p>Hola {{customer_name}},</p>
       <p>Adjuntamos la factura <strong>{{invoice_code}}</strong> correspondiente al embarque {{shipment_code}}.</p>
       <table style="border-collapse:collapse;font:14px Archivo,sans-serif;margin:16px 0;">
         <tr><td style="padding:6px 12px;color:#6B6B6B;">Fecha de emisión</td><td style="padding:6px 12px;color:#0F1E3D;">{{issue_date}}</td></tr>
         <tr><td style="padding:6px 12px;color:#6B6B6B;">Vencimiento</td><td style="padding:6px 12px;color:#0F1E3D;">{{due_date}}</td></tr>
-        <tr><td style="padding:6px 12px;color:#6B6B6B;">Total USD</td><td style="padding:6px 12px;color:#0F1E3D;font-family:'JetBrains Mono',monospace;">USD {{total_usd}}</td></tr>
-        <tr><td style="padding:6px 12px;color:#6B6B6B;">Equivalente VES</td><td style="padding:6px 12px;color:#0F1E3D;font-family:'JetBrains Mono',monospace;">Bs. {{total_ves}} @ BCV {{bcv_rate}}</td></tr>
+        <tr><td style="padding:6px 12px;color:#6B6B6B;">Total {{moneda_factura}}</td><td style="padding:6px 12px;color:#0F1E3D;font-family:'JetBrains Mono',monospace;">{{moneda_factura}} {{total_original}}</td></tr>
       </table>
       <p>Datos para transferencia o pago en USDT al final del email.</p>
     `),

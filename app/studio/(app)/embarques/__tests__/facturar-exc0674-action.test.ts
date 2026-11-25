@@ -130,7 +130,7 @@ describe("facturarExc0674Action", () => {
         event: "invoice_emitted",
         clientMarkbox: "DTD-T001",
         sourceRef: { kind: "invoice", id: "i1" },
-        vars: expect.objectContaining({ invoice_code: "F-TEST-1", due_date: "2026-12-18" }),
+        vars: expect.objectContaining({ invoice_code: "F-TEST-1", due_date: "2026-12-18", total_original: "1.234,56", moneda_factura: "USD" }),
       }),
     ]);
   });

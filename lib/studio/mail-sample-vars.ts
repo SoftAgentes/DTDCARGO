@@ -9,6 +9,8 @@
  * caen a "[var_name]" para que sea visible en el preview que falta resolver.
  */
 
+import { fmtAmountPantalla, fmtNumeroPantalla } from "@/lib/shared/cifras";
+
 const DEFAULTS: Record<string, string> = {
   // Cliente / persona
   customer_name: "María Pérez",
@@ -32,9 +34,11 @@ const DEFAULTS: Record<string, string> = {
   issue_date: "2026-05-26",
   due_date: "2026-06-25",
   days_overdue: "5",
-  total_usd: "4,250.00",
-  total_ves: "152,000.00",
-  bcv_rate: "35.76",
+  total_usd: fmtAmountPantalla(4250),
+  total_original: fmtAmountPantalla(4250),
+  moneda_factura: "USD",
+  total_ves: fmtAmountPantalla(152000),
+  bcv_rate: fmtNumeroPantalla(35.76),
 
   // Operativo
   origin: "Yiwu, CN",
@@ -81,6 +85,11 @@ export function buildSampleVars(
   // necesita defaults distintos)
   if (slug === "team_invitation") {
     result.inviter_name = result.inviter_name || "Sam Maan";
+  }
+  // La muestra de factura es USD; no inventa un equivalente VES ni tasa.
+  if (slug === "invoice_emitted") {
+    if ("total_ves" in result) result.total_ves = "—";
+    if ("bcv_rate" in result) result.bcv_rate = "—";
   }
   return result;
 }
