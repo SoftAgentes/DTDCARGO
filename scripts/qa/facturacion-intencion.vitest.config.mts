@@ -3,7 +3,12 @@ import { defineConfig, mergeConfig } from 'vitest/config';
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import os from 'node:os';
-import config from '../../vitest.config';
+import { createRequire } from 'node:module';
+// El archivo canónico usa __dirname: cargarlo como CJS mediante tsx conserva
+// ese contrato sin bundlear ni escribir .vite-temp en el proveedor compartido.
+const load = createRequire(import.meta.url);
+load('tsx/cjs');
+const config = load('../../vitest.config.ts').default;
 const component = 'app/studio/(app)/facturacion/_components/FacturacionClient.tsx';
 export default mergeConfig(config, defineConfig({
   cacheDir: path.join(process.env.LOCALAPPDATA ?? os.tmpdir(), 'DTD-rebrand-evidencia/task_67ad4158344a/vite-cache'),

@@ -911,3 +911,14 @@ con componente completo Git, raíz adicional en runner focal de tipos y handoff
 propio. Última intención pendiente como base de nuevas acciones, filas/CSV
 confirmados, historial y escritura posterior preservados. Preparación ligera;
 focal espera relevo de Estado de cuenta. Sin RPC/SQL/navegador/negocio.
+
+Recibo de esa revisión, tras cesión física Estado de cuenta msg_f2cdbe062158:
+React real con parámetros estables reproduce los cuatro sondeos del Director;
+baseline completo b10c68ded da8rojos/2verdes. Corregido: 13/13 en dos archivos,
+tiposTS6.0.3 cero diagnósticos y ESLint9.39.5 exit0, todo serial con Vitest5.1.0
+y proveedor canónico de lock idéntico. La búsqueda pendiente no restaura orden/
+dirección/pestaña anteriores ni duplica push; conserva nuevas escrituras ante
+confirmación intermedia, cliente/origen, resetpágina1, historial y CSV confirmado.
+Logs y límites en handoff task_67ad4158344a. Procesos cerrados y cesión directa a
+Despacho; sin repetir SQL/navegador ni modificar negocio. Revisión/integración
+pendientes; no se promueve el estado general ni se publica.
