@@ -138,9 +138,20 @@ describe("normalizeLines (al guardar)", () => {
 });
 
 describe("getInvoiceByCode (al leer)", () => {
+  it.each([null, "ilegible", 0, 1234.5])("separa validez de lectura y código manual: %s", async valor => {
+    const fila = { ...FILA, lines: [{ ...LINEA_A_MANO, qty: valor, unitPrice: valor }] };
+    const inv = await getInvoiceByCode(stubPorCodigo(fila), FILA.invoice_code);
+    const valido = typeof valor === "number";
+    expect(inv?.lines).toEqual([{
+      desc: "Seguro", qty: valido ? valor : 0, unitPrice: valido ? valor : 0,
+      validezImportesPantalla: { precio: valido, cantidad: valido },
+    }]);
+    expect(inv?.lines[0]).not.toHaveProperty("shipmentCode");
+    expect(fila.lines).toEqual([{ desc: "Seguro", qty: valor, unitPrice: valor }]);
+  });
   it("cada línea trae su shipmentCode; la agregada a mano no lo lleva", async () => {
     const inv = await getInvoiceByCode(stubPorCodigo(FILA), "F-2026-0555");
-    expect(inv?.lines).toEqual(LINEAS_DEL_BORRADOR);
+    expect(inv?.lines).toEqual(LINEAS_DEL_BORRADOR.map(line => ({ ...line, validezImportesPantalla: { precio: true, cantidad: true } })));
     expect(inv?.lines[3]).not.toHaveProperty("shipmentCode");
   });
 });

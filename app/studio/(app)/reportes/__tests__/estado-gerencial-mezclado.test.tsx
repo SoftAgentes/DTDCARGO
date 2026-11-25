@@ -81,6 +81,6 @@ describe("IncomeStatementCard · mayor mezclado (SDD-0557)", () => {
     expect(tarjeta.getByText("No disponible")).toBeInTheDocument();
     expect(tarjeta.getByText("—")).toBeInTheDocument();
     expect(gerencial).not.toHaveTextContent(/\$|USD funcional|0%/);
-    expect(screen.getByTestId("ingreso-facturado")).toHaveTextContent("$1,000.00");
+    expect(screen.getByTestId("ingreso-facturado")).toHaveTextContent(/^\$1\.000,00$/);
   });
 });

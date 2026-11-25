@@ -12,12 +12,12 @@ it.each([null,"ilegible",0,1234.5])("preserva canonicos y senales de renglones y
  const line=invoice.lines[0];const valid=typeof value==="number";
  expect(line.validezImportesPantalla).toEqual({precio:valid,cantidad:valid});
  expect(line.unitPrice).toBe(valid?value:0);expect(line.qty).toBe(valid?value:0);
- expect(formatoImportePantalla(line.validezImportesPantalla?.precio===false?null:line.unitPrice,"CNY")).toBe(valid?value===0?"0.00 CNY":"1,234.50 CNY":"\u2014 \u00b7 Importe no disponible");
+ expect(formatoImportePantalla(line.validezImportesPantalla?.precio===false?null:line.unitPrice,"CNY")).toBe(valid?value===0?"0,00 CNY":"1.234,50 CNY":"\u2014 \u00b7 Importe no disponible");
  const reports=(await listInvoiceReports(db,{tenantId:"T",invoiceId:"A"}))!;
  expect(reports[0].importeDisponiblePantalla).toBe(valid);
  // El mapper compartido sigue sin metadatos y conserva su normalizacion anterior.
  const shared=mapPaymentReportRow(original as never);
  expect(shared).not.toHaveProperty("importeDisponiblePantalla");
  expect(reports[0].amount).toEqual(shared.amount);
- expect(formatoImportePantalla(reports[0].importeDisponiblePantalla===false?null:reports[0].amount,"CNY")).toBe(valid?value===0?"0.00 CNY":"1,234.50 CNY":"\u2014 \u00b7 Importe no disponible");
+ expect(formatoImportePantalla(reports[0].importeDisponiblePantalla===false?null:reports[0].amount,"CNY")).toBe(valid?value===0?"0,00 CNY":"1.234,50 CNY":"\u2014 \u00b7 Importe no disponible");
 });

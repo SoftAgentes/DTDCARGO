@@ -42,7 +42,9 @@ describe("cuándo la calculadora NO cotiza", () => {
 
       expect(msg).toContain("Güiria");
       expect(msg).toContain("Cumaná");
-      expect(msg).toContain("123.60");
+      expect(msg).toBe("Todavía no llegamos hasta Güiria. Lo más cerca que entregamos es Cumaná, y ese tramo sale en $123,60 por m³ — es un estimado, el último trecho hasta Güiria no está incluido. Un asesor te ayuda a resolverlo.");
+      expect(msg).not.toContain("123.60");
+      expect(cot.cercana).toEqual({ label: "Cumaná", ventaCbm: 123.6 });
       // El último trecho NO está incluido: decirlo es la diferencia entre una
       // venta y un reclamo.
       expect(msg).toContain("no está incluido");

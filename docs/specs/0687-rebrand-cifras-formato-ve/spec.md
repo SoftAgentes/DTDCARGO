@@ -13,6 +13,25 @@ confidencialidad: interno
 
 # SDD-0687 — Cifras en formato venezolano
 
+### Reconciliación de ocho suites · task_317be82512d1
+
+Base `60d2a7a14925731f7df15b242b6d98fda4b8ceb1`, hijo aislado
+`rebrand-0687-ocho-tests`. Allowlist: `__tests__/calculadora-deriva-asesor.test.ts`,
+`app/studio/(app)/clientes/__tests__/estado-de-cuenta.test.ts`,
+`app/studio/(app)/clientes/__tests__/estado-de-cuenta-page.test.tsx`,
+`app/studio/(app)/cobranzas/_components/IdentifyPaymentDrawer.moneda.test.tsx`,
+`app/studio/_components/KpiMonetario.test.tsx`,
+`app/studio/(app)/reportes/__tests__/estado-gerencial-mezclado.test.tsx`,
+`lib/studio/__tests__/senales-detalle-pantalla.test.ts`,
+`lib/studio/__tests__/invoice-lines-shipment-code.test.ts`, esta spec y
+`.agents/handoffs/task_317be82512d1.md`. Se contrastan expectativas visibles con
+consumidores, preservando DTO y salida operativa, destinatario de pagos anulados,
+sobrepagos, CNY, ausencia frente a cero, total parcial y separación gerencial/contable.
+Lectura de líneas exige flags completos y ausencia de código en línea manual.
+Baseline nativo: 11 fallos/43 pruebas; final: 47/47 en ocho suites, exit 0,
+un worker y sin paralelismo de archivos, tras cesión efectiva de CRM;
+sin producto ni cambios en CRM, Contabilidad o Packing.
+
 ### Contrato local de salida y paridad · task_e819256e6e2f
 
 Base `9d4a48a8c`, sin producto. Allowlist: `scripts/qa/formato-salida-inventario.mjs`,

@@ -15,7 +15,9 @@ it("abre y cierra el desglose nativo del indicador y conserva cantidades origina
   expect(screen.getByText("USD")).toBeTruthy();
   expect(screen.getByText("$20,00")).toBeTruthy();
   expect(screen.getByText("CNY")).toBeTruthy();
-  expect(screen.getByText("100.00")).toBeTruthy();
+  expect(screen.getByText("100,00")).toBeTruthy();
+  expect(screen.queryByText("100.00")).toBeNull();
+  expect(screen.queryByText("$100,00")).toBeNull();
   await user.click(control);
   expect(control.closest("details")!.open).toBe(false);
 });

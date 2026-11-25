@@ -141,7 +141,7 @@ describe("el saldo del ERP = el saldo del portal", () => {
     expect(ledger.voidedPayments).toEqual([
       { code: "F-2", reference: "SHP-1", amount: 300, currency: "USD" },
     ]);
-    expect(notaPagosEnAnuladas(ledger.voidedPayments)).toContain("USD 300.00");
+    expect(notaPagosEnAnuladas(ledger.voidedPayments)).toBe("Recibimos USD 300,00 en pagos de facturas que después se anularon (F-2). No se descuentan de tu saldo pendiente: escríbele a tu asesor para aplicarlos a otra factura o pedir su devolución.");
   });
 
   it("delega la moneda al ledger compartido, que sigue a la DEUDA, no al mayor facturado", () => {
