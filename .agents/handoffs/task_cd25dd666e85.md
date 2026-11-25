@@ -6,14 +6,14 @@ Worktree propio C:/Users/AKX generator/Desktop/Developer/Orca/DTDCARGO/rebrand-0
 
 ## Fuentes y alcance
 
-SDD-0686-rebrand-color-accion-azul/spec.md:215 enumera siete carpetas (Embarques, Tracking, Clientes, CN, Cobranzas, Facturación y CRM). SDD-0688 §5:145 incluye además dashboard en operación diaria. Se adoptan ocho módulos. Inventario congelado y cobertura exacta en scripts/fixtures/f12-rutas.json, contrastado contra páginas del árbol con piso de 25.
+SDD-0686-rebrand-color-accion-azul/spec.md:215 enumera siete carpetas (Embarques, Tracking, Clientes, CN, Cobranzas, Facturación y CRM). SDD-0688 §5:145 incluye además dashboard en operación diaria. Se adoptan ocho módulos. Inventario congelado y cobertura exacta en scripts/fixtures/f12-rutas.json, contrastado contra páginas del árbol con piso de 27.
 
 | Clase | Cantidad | Cobertura |
 |---|---:|---|
 | Índices | 8 | loading local en dashboard, embarques, tracking, clientes, cn, cobranzas, facturacion, crm |
 | Detalles/documentos | 5 | tracking/[id], clientes/[markbox], clientes/[markbox]/estado-de-cuenta, cobranzas/recibo/[code], facturacion/[code] |
 | Alta/utilidades | 4 | tracking/nuevo, clientes/duplicados, clientes/migrar-legado, clientes/registros-link |
-| Alias | 2 | clientes/ficha/[markbox] y embarques/ficha-cliente/[markbox]: loading nulo, destino conserva su fallback |
+| Alias | 4 | clientes/ficha/[markbox] y embarques/ficha-cliente/[markbox]: loading nulo; /studio y /studio/resumen redirigen síncronamente, sin loading global |
 | Páginas de slots | 6 | Por módulo clientes/embarques: @ficha/page y [...rest] vacíos, (.) interceptado con Suspense dentro del panel; intactos |
 | Defaults de slots | 2 | @ficha/default.tsx de clientes/embarques: vacíos, no son rutas independientes |
 
@@ -29,7 +29,7 @@ Layouts, páginas de negocio, permisos, consultas, acciones y errores intactos; 
 
 ## Verificación por etapas
 
-PASÓ ahora: node scripts/f12-loading-contract.mjs, 5 pruebas con piso de 25 páginas/17 cargas y mutantes de ruta omitida, forma de detalle cambiada, control enfocable, anuncio duplicado y reduced motion retirado. PASÓ node --check de ambos scripts ESM del banco y git diff --check.
+PASÓ ahora: node scripts/f12-loading-contract.mjs, 5 pruebas con piso de 27 páginas/17 cargas y mutantes de ruta omitida, forma de detalle cambiada, control enfocable, anuncio duplicado y reduced motion retirado. PASÓ node --check de ambos scripts ESM del banco y git diff --check.
 
 PREPARADO, NO EJECUTADO por reserva de ventanas: scripts/f12-loading-fixture.mjs y scripts/f12-loading-regression.mjs. Compilan el componente productivo y CSS local con dependencias existentes, sin servicios; simulan demora de 900ms, sustitución por contenido ficticio y transición de recarga breve de 150ms, 17 rutas por 2 anchos por 2 preferencias de movimiento. El shell y la navegación son fixtures React, no router Next real ni sesión autenticada. Reproducción: F12_DEPS_ROOT al principal, F12_FIXTURE_DIR a evidencia externa; node scripts/f12-loading-fixture.mjs; node scripts/f12-loading-regression.mjs.
 
@@ -40,3 +40,5 @@ Verify/build general NO EJECUTADOS; no hay instalación, servicios reales, push,
 Memoria compartida: pull --ff-only rechazado por divergencia; no se resolvió historia ni se pidió mayor acceso. Se leyó índice local; cualquier nota nueva queda sin push por alcance.
 
 FUERA DE ALCANCE DETECTADO: ninguno modificado.
+
+Adenda de alcance Dashboard: segunda fuente SDD-0686:1366 confirma los ocho módulos. app/studio/(app)/page.tsx exporta StudioIndex y redirige /studio a /studio/resumen; resumen/page.tsx exporta ResumenRedirect y redirige /studio/dashboard; dashboard/page.tsx:93 exporta DashboardPage real. Configuración por usuario y variantes de rol/widgets pasan por DashboardClient en el mismo segmento: no son páginas nuevas. Inventario extendido a esos dos alias (27 páginas, 17 contenido, 4 alias, 6 slots). No se agrega loading al raíz porque afectaría módulos ajenos ni se toca la cadena de redirects. La allowlist de producto no crece.

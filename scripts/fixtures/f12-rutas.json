@@ -1,160 +1,181 @@
 {
-  "base": "60d2a7a14",
-  "sources": [
-    "docs/specs/0686-rebrand-color-accion-azul/spec.md:215",
-    "docs/specs/0688-rebrand-simetria-pantallas/spec.md:145",
-    "docs/governance/policies/lod-01.md"
-  ],
-  "entries": [
-    {
-      "segment": "dashboard",
-      "shape": "dashboard",
-      "page": "app/studio/(app)/dashboard/page.tsx",
-      "loading": "app/studio/(app)/dashboard/loading.tsx"
-    },
-    {
-      "segment": "embarques",
-      "shape": "list",
-      "page": "app/studio/(app)/embarques/page.tsx",
-      "loading": "app/studio/(app)/embarques/loading.tsx"
-    },
-    {
-      "segment": "tracking",
-      "shape": "list",
-      "page": "app/studio/(app)/tracking/page.tsx",
-      "loading": "app/studio/(app)/tracking/loading.tsx"
-    },
-    {
-      "segment": "tracking/nuevo",
-      "shape": "form",
-      "page": "app/studio/(app)/tracking/nuevo/page.tsx",
-      "loading": "app/studio/(app)/tracking/nuevo/loading.tsx"
-    },
-    {
-      "segment": "tracking/[id]",
-      "shape": "detail",
-      "page": "app/studio/(app)/tracking/[id]/page.tsx",
-      "loading": "app/studio/(app)/tracking/[id]/loading.tsx"
-    },
-    {
-      "segment": "clientes",
-      "shape": "list",
-      "page": "app/studio/(app)/clientes/page.tsx",
-      "loading": "app/studio/(app)/clientes/loading.tsx"
-    },
-    {
-      "segment": "clientes/duplicados",
-      "shape": "pairs",
-      "page": "app/studio/(app)/clientes/duplicados/page.tsx",
-      "loading": "app/studio/(app)/clientes/duplicados/loading.tsx"
-    },
-    {
-      "segment": "clientes/migrar-legado",
-      "shape": "form",
-      "page": "app/studio/(app)/clientes/migrar-legado/page.tsx",
-      "loading": "app/studio/(app)/clientes/migrar-legado/loading.tsx"
-    },
-    {
-      "segment": "clientes/registros-link",
-      "shape": "list",
-      "page": "app/studio/(app)/clientes/registros-link/page.tsx",
-      "loading": "app/studio/(app)/clientes/registros-link/loading.tsx"
-    },
-    {
-      "segment": "clientes/[markbox]",
-      "shape": "detail",
-      "page": "app/studio/(app)/clientes/[markbox]/page.tsx",
-      "loading": "app/studio/(app)/clientes/[markbox]/loading.tsx"
-    },
-    {
-      "segment": "clientes/[markbox]/estado-de-cuenta",
-      "shape": "document",
-      "page": "app/studio/(app)/clientes/[markbox]/estado-de-cuenta/page.tsx",
-      "loading": "app/studio/(app)/clientes/[markbox]/estado-de-cuenta/loading.tsx"
-    },
-    {
-      "segment": "cn",
-      "shape": "warehouse",
-      "page": "app/studio/(app)/cn/page.tsx",
-      "loading": "app/studio/(app)/cn/loading.tsx"
-    },
-    {
-      "segment": "cobranzas",
-      "shape": "list",
-      "page": "app/studio/(app)/cobranzas/page.tsx",
-      "loading": "app/studio/(app)/cobranzas/loading.tsx"
-    },
-    {
-      "segment": "cobranzas/recibo/[code]",
-      "shape": "document",
-      "page": "app/studio/(app)/cobranzas/recibo/[code]/page.tsx",
-      "loading": "app/studio/(app)/cobranzas/recibo/[code]/loading.tsx"
-    },
-    {
-      "segment": "facturacion",
-      "shape": "list",
-      "page": "app/studio/(app)/facturacion/page.tsx",
-      "loading": "app/studio/(app)/facturacion/loading.tsx"
-    },
-    {
-      "segment": "facturacion/[code]",
-      "shape": "document",
-      "page": "app/studio/(app)/facturacion/[code]/page.tsx",
-      "loading": "app/studio/(app)/facturacion/[code]/loading.tsx"
-    },
-    {
-      "segment": "crm",
-      "shape": "board",
-      "page": "app/studio/(app)/crm/page.tsx",
-      "loading": "app/studio/(app)/crm/loading.tsx"
-    },
-    {
-      "segment": "clientes/ficha/[markbox]",
-      "shape": "redirect",
-      "page": "app/studio/(app)/clientes/ficha/[markbox]/page.tsx",
-      "loading": "app/studio/(app)/clientes/ficha/[markbox]/loading.tsx"
-    },
-    {
-      "segment": "embarques/ficha-cliente/[markbox]",
-      "shape": "redirect",
-      "page": "app/studio/(app)/embarques/ficha-cliente/[markbox]/page.tsx",
-      "loading": "app/studio/(app)/embarques/ficha-cliente/[markbox]/loading.tsx"
-    },
-    {
-      "segment": "clientes/@ficha",
-      "shape": "empty-slot",
-      "page": "app/studio/(app)/clientes/@ficha/page.tsx",
-      "loading": null
-    },
-    {
-      "segment": "clientes/@ficha/[...rest]",
-      "shape": "empty-slot",
-      "page": "app/studio/(app)/clientes/@ficha/[...rest]/page.tsx",
-      "loading": null
-    },
-    {
-      "segment": "clientes/@ficha/(.)ficha/[markbox]",
-      "shape": "intercepted-slot",
-      "page": "app/studio/(app)/clientes/@ficha/(.)ficha/[markbox]/page.tsx",
-      "loading": null
-    },
-    {
-      "segment": "embarques/@ficha",
-      "shape": "empty-slot",
-      "page": "app/studio/(app)/embarques/@ficha/page.tsx",
-      "loading": null
-    },
-    {
-      "segment": "embarques/@ficha/[...rest]",
-      "shape": "empty-slot",
-      "page": "app/studio/(app)/embarques/@ficha/[...rest]/page.tsx",
-      "loading": null
-    },
-    {
-      "segment": "embarques/@ficha/(.)ficha-cliente/[markbox]",
-      "shape": "intercepted-slot",
-      "page": "app/studio/(app)/embarques/@ficha/(.)ficha-cliente/[markbox]/page.tsx",
-      "loading": null
-    }
-  ]
+    "base":  "60d2a7a14",
+    "sources":  [
+                    "docs/specs/0686-rebrand-color-accion-azul/spec.md:215",
+                    "docs/specs/0688-rebrand-simetria-pantallas/spec.md:145",
+                    "docs/governance/policies/lod-01.md",
+                    "docs/specs/0686-rebrand-color-accion-azul/spec.md:1366"
+                ],
+    "entries":  [
+                    {
+                        "segment":  "dashboard",
+                        "shape":  "dashboard",
+                        "page":  "app/studio/(app)/dashboard/page.tsx",
+                        "loading":  "app/studio/(app)/dashboard/loading.tsx"
+                    },
+                    {
+                        "segment":  "embarques",
+                        "shape":  "list",
+                        "page":  "app/studio/(app)/embarques/page.tsx",
+                        "loading":  "app/studio/(app)/embarques/loading.tsx"
+                    },
+                    {
+                        "segment":  "tracking",
+                        "shape":  "list",
+                        "page":  "app/studio/(app)/tracking/page.tsx",
+                        "loading":  "app/studio/(app)/tracking/loading.tsx"
+                    },
+                    {
+                        "segment":  "tracking/nuevo",
+                        "shape":  "form",
+                        "page":  "app/studio/(app)/tracking/nuevo/page.tsx",
+                        "loading":  "app/studio/(app)/tracking/nuevo/loading.tsx"
+                    },
+                    {
+                        "segment":  "tracking/[id]",
+                        "shape":  "detail",
+                        "page":  "app/studio/(app)/tracking/[id]/page.tsx",
+                        "loading":  "app/studio/(app)/tracking/[id]/loading.tsx"
+                    },
+                    {
+                        "segment":  "clientes",
+                        "shape":  "list",
+                        "page":  "app/studio/(app)/clientes/page.tsx",
+                        "loading":  "app/studio/(app)/clientes/loading.tsx"
+                    },
+                    {
+                        "segment":  "clientes/duplicados",
+                        "shape":  "pairs",
+                        "page":  "app/studio/(app)/clientes/duplicados/page.tsx",
+                        "loading":  "app/studio/(app)/clientes/duplicados/loading.tsx"
+                    },
+                    {
+                        "segment":  "clientes/migrar-legado",
+                        "shape":  "form",
+                        "page":  "app/studio/(app)/clientes/migrar-legado/page.tsx",
+                        "loading":  "app/studio/(app)/clientes/migrar-legado/loading.tsx"
+                    },
+                    {
+                        "segment":  "clientes/registros-link",
+                        "shape":  "list",
+                        "page":  "app/studio/(app)/clientes/registros-link/page.tsx",
+                        "loading":  "app/studio/(app)/clientes/registros-link/loading.tsx"
+                    },
+                    {
+                        "segment":  "clientes/[markbox]",
+                        "shape":  "detail",
+                        "page":  "app/studio/(app)/clientes/[markbox]/page.tsx",
+                        "loading":  "app/studio/(app)/clientes/[markbox]/loading.tsx"
+                    },
+                    {
+                        "segment":  "clientes/[markbox]/estado-de-cuenta",
+                        "shape":  "document",
+                        "page":  "app/studio/(app)/clientes/[markbox]/estado-de-cuenta/page.tsx",
+                        "loading":  "app/studio/(app)/clientes/[markbox]/estado-de-cuenta/loading.tsx"
+                    },
+                    {
+                        "segment":  "cn",
+                        "shape":  "warehouse",
+                        "page":  "app/studio/(app)/cn/page.tsx",
+                        "loading":  "app/studio/(app)/cn/loading.tsx"
+                    },
+                    {
+                        "segment":  "cobranzas",
+                        "shape":  "list",
+                        "page":  "app/studio/(app)/cobranzas/page.tsx",
+                        "loading":  "app/studio/(app)/cobranzas/loading.tsx"
+                    },
+                    {
+                        "segment":  "cobranzas/recibo/[code]",
+                        "shape":  "document",
+                        "page":  "app/studio/(app)/cobranzas/recibo/[code]/page.tsx",
+                        "loading":  "app/studio/(app)/cobranzas/recibo/[code]/loading.tsx"
+                    },
+                    {
+                        "segment":  "facturacion",
+                        "shape":  "list",
+                        "page":  "app/studio/(app)/facturacion/page.tsx",
+                        "loading":  "app/studio/(app)/facturacion/loading.tsx"
+                    },
+                    {
+                        "segment":  "facturacion/[code]",
+                        "shape":  "document",
+                        "page":  "app/studio/(app)/facturacion/[code]/page.tsx",
+                        "loading":  "app/studio/(app)/facturacion/[code]/loading.tsx"
+                    },
+                    {
+                        "segment":  "crm",
+                        "shape":  "board",
+                        "page":  "app/studio/(app)/crm/page.tsx",
+                        "loading":  "app/studio/(app)/crm/loading.tsx"
+                    },
+                    {
+                        "segment":  "clientes/ficha/[markbox]",
+                        "shape":  "redirect",
+                        "page":  "app/studio/(app)/clientes/ficha/[markbox]/page.tsx",
+                        "loading":  "app/studio/(app)/clientes/ficha/[markbox]/loading.tsx"
+                    },
+                    {
+                        "segment":  "embarques/ficha-cliente/[markbox]",
+                        "shape":  "redirect",
+                        "page":  "app/studio/(app)/embarques/ficha-cliente/[markbox]/page.tsx",
+                        "loading":  "app/studio/(app)/embarques/ficha-cliente/[markbox]/loading.tsx"
+                    },
+                    {
+                        "segment":  "clientes/@ficha",
+                        "shape":  "empty-slot",
+                        "page":  "app/studio/(app)/clientes/@ficha/page.tsx",
+                        "loading":  null
+                    },
+                    {
+                        "segment":  "clientes/@ficha/[...rest]",
+                        "shape":  "empty-slot",
+                        "page":  "app/studio/(app)/clientes/@ficha/[...rest]/page.tsx",
+                        "loading":  null
+                    },
+                    {
+                        "segment":  "clientes/@ficha/(.)ficha/[markbox]",
+                        "shape":  "intercepted-slot",
+                        "page":  "app/studio/(app)/clientes/@ficha/(.)ficha/[markbox]/page.tsx",
+                        "loading":  null
+                    },
+                    {
+                        "segment":  "embarques/@ficha",
+                        "shape":  "empty-slot",
+                        "page":  "app/studio/(app)/embarques/@ficha/page.tsx",
+                        "loading":  null
+                    },
+                    {
+                        "segment":  "embarques/@ficha/[...rest]",
+                        "shape":  "empty-slot",
+                        "page":  "app/studio/(app)/embarques/@ficha/[...rest]/page.tsx",
+                        "loading":  null
+                    },
+                    {
+                        "segment":  "embarques/@ficha/(.)ficha-cliente/[markbox]",
+                        "shape":  "intercepted-slot",
+                        "page":  "app/studio/(app)/embarques/@ficha/(.)ficha-cliente/[markbox]/page.tsx",
+                        "loading":  null
+                    },
+                    {
+                        "segment":  "",
+                        "shape":  "redirect",
+                        "page":  "app/studio/(app)/page.tsx",
+                        "loading":  null,
+                        "destination":  "/studio/resumen",
+                        "export":  "StudioIndex"
+                    },
+                    {
+                        "segment":  "resumen",
+                        "shape":  "redirect",
+                        "page":  "app/studio/(app)/resumen/page.tsx",
+                        "loading":  null,
+                        "destination":  "/studio/dashboard",
+                        "export":  "ResumenRedirect"
+                    }
+                ],
+    "dashboardVariants":  [
+                              "dashboard/page.tsx: DashboardPage, configuración por usuario y catálogo filtrado por acceso; mismo segmento y loading",
+                              "dashboard/_components/DashboardClient.tsx: DashboardClient; vista configurada y editor, no rutas adicionales"
+                          ]
 }

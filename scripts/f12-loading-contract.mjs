@@ -9,14 +9,20 @@ const componentPath = `${root}/_components/OperacionCargando.tsx`;
 const cssPath = `${root}/_components/OperacionCargando.module.css`;
 
 function validate(entries, reader = read) {
-  assert.equal(entries.length, 25, 'Piso congelado de rutas');
+  assert.equal(entries.length, 27, 'Piso congelado de rutas y alias de entrada');
   assert.equal(entries.filter(e => e.loading && e.shape !== 'redirect').length, 17, 'Piso de contenido');
   const modules = ['dashboard','embarques','tracking','clientes','cn','cobranzas','facturacion','crm'];
   const actual = modules.flatMap(module => fs.readdirSync(`${root}/${module}`, { recursive: true })
     .filter(file => path.basename(file) === 'page.tsx').map(file => `${root}/${module}/${file.replaceAll('\\', '/')}`));
+  actual.push(`${root}/page.tsx`, `${root}/resumen/page.tsx`);
   assert.deepEqual(entries.map(e => e.page).sort(), actual.sort(), 'Toda página real clasificada');
   for (const entry of entries) {
     if (!entry.loading) {
+      if (entry.shape === 'redirect') {
+        assert.ok(['', 'resumen'].includes(entry.segment));
+        assert.ok(reader(entry.page).includes(`redirect("${entry.destination}")`));
+        continue;
+      }
       assert.ok(['empty-slot','intercepted-slot'].includes(entry.shape));
       assert.ok(entry.page.includes('/@ficha/'));
       continue;
@@ -36,7 +42,7 @@ function validate(entries, reader = read) {
   assert.doesNotMatch(css, /animation:\s*(?!none)[\w-]+|#[0-9a-f]{3,8}\b|rgba?\(/i);
 }
 
-test('piso de 25 rutas y 17 cargas con forma y accesibilidad', () => validate(inventory.entries));
+test('piso de 27 rutas y 17 cargas con forma y accesibilidad', () => validate(inventory.entries));
 test('mutante: omitir una ruta falla', () => assert.throws(() => validate(inventory.entries.slice(1))));
 test('mutante: fallback de detalle con forma de lista falla', () => assert.throws(() => validate(inventory.entries, file => file.endsWith('tracking/[id]/loading.tsx') ? read(file).replace('"detail"','"list"') : read(file))));
 test('mutantes: controles de foco y anuncios duplicados fallan', () => {
