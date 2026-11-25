@@ -38,6 +38,7 @@ import { CourseDrawer } from "./CourseDrawer";
 import { CourseEditorDrawer } from "./CourseEditorDrawer";
 import { emitDiplomasAction, toggleAttendanceAction } from "../actions";
 import { Aviso } from "@/app/studio/_components/ui/Aviso";
+import { Pila } from "@/app/studio/_components/ui/Pila";
 
 type Tab = "catalogo" | "cohortes";
 
@@ -207,7 +208,7 @@ function CatalogTab({ courses }: { courses: CourseWithCounts[] }) {
   const [editingId, setEditingId] = useState<string | null>(null);
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: "var(--s-4)" }}>
+    <Pila separacion="4">
       <div
         style={{
           display: "flex",
@@ -304,7 +305,7 @@ function CatalogTab({ courses }: { courses: CourseWithCounts[] }) {
           onClose={() => setEditingId(null)}
         />
       )}
-    </div>
+    </Pila>
   );
 }
 
