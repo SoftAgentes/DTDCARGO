@@ -1,13 +1,32 @@
-/* SDD-0686: render offline; ninguna importación de servicios ni apertura de URL. */
+/* SDD-0686: render offline; ninguna importación de servicios ni apertura de URL.
+ * node scripts/check-correo-bd076.cjs: semántica y colores, admite comentarios.
+ * --exact: añade auditoría histórica de fuente completa contra la base fija.
+ * CORREO_TEST_DEPS: checkout con typescript/jsdom; CORREO_RECEIPT: JSON UTF-8
+ * nuevo y muestras hermanas, nunca redirigir la salida de consola a evidencia.
+ */
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const assert = require('node:assert/strict');
+const {createHash} = require('node:crypto');
 const {execFileSync} = require('node:child_process');
 const dep = name => require(require.resolve(name, {paths: [process.env.CORREO_TEST_DEPS || process.cwd()]}));
 const ts = dep('typescript');
 const {JSDOM} = dep('jsdom');
 const base = '60d2a7a14925731f7df15b242b6d98fda4b8ceb1';
+const product = '9bc9cf9e62ff71e0b943dc672bfc6c29ab395760';
+// Predeterminado: semántica y colores del HTML. --exact añade auditoría histórica
+// de fuente completa contra 60d2; rechaza incluso comentarios legítimos.
+const exact = process.argv.includes('--exact');
+const digest = value => createHash('sha256').update(value).digest('hex');
+const git = (...args) => execFileSync('git', args, {encoding:'utf8'}).trim();
+const sourceCache = new Map();
+const overrides = new Map(); // Mutantes en memoria: jamás se escribe producto.
+function source(file, old=false) {
+ const key=(old?'base:':'actual:')+file;
+ if(!sourceCache.has(key)) sourceCache.set(key,old?execFileSync('git',['show',base+':'+file],{encoding:'utf8'}):fs.readFileSync(file,'utf8'));
+ return !old && overrides.has(file) ? overrides.get(file) : sourceCache.get(key);
+}
 const files = execFileSync('git', ['grep','-il','<a .*#7f0f1a',base,'--','lib','app'], {encoding:'utf8'}).trim().split(/\r?\n/).map(x=>x.slice(base.length+1));
 const additional = ['scripts/seed-mail-templates.ts','lib/studio/mail-signature-render.ts'];
 function corrected(src, file) {
@@ -17,16 +36,15 @@ function corrected(src, file) {
   if(file.endsWith('mail-signature-render.ts')) src=src.replace('color:${MUTE};text-decoration:none;', 'color:#1F4FA8;text-decoration:underline;');
   return src;
 }
-for(const file of [...files,...additional]) {
- const before=execFileSync('git',['show',base+':'+file],{encoding:'utf8'});
- assert.equal(fs.readFileSync(file,'utf8'),corrected(before,file),file+': solo estilos autorizados; conserva lógica, adjuntos, parámetros y textos');
+if(exact) for(const file of [...files,...additional]) {
+ assert.equal(source(file),corrected(source(file,true),file),file+': auditoría histórica exacta de fuente; incluye comentarios');
 }
 const url='https://example.invalid/prueba?id=ficticio&modo=local';
 const esc=x=>String(x??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 const input = new Proxy({totalAmount:12.34,totalCtns:2,amount:12.34,discountUsd:5,paidAt:'2026-11-25',status:'confirmado',copy:{title:'Título ficticio',body:'Texto ficticio'},portalUrl:url,registerUrl:url,trackUrl:url,studioUrl:url,clientUrl:url,prospectWhatsapp:'584120000000',hasProof:true}, {get:(o,k)=>k in o?o[k]:'FICTICIO <&>'});
 const receipts=[];
 function render(file, name, args, old=false) {
- const src=old?execFileSync('git',['show',base+':'+file],{encoding:'utf8'}):fs.readFileSync(file,'utf8');
+ const src=source(file,old);
  const ast=ts.createSourceFile(file,src,ts.ScriptTarget.Latest,true);
  const funcs=ast.statements.filter(ts.isFunctionDeclaration).map(n=>n.getText(ast).replace(/^export /,'')).join('\n');
  const context={CONTACT:{emailGeneral:'soporte@example.invalid',ve:{whatsappRaw:'000000',whatsapp:'FICTICIO'}},SITE_URL:'https://example.invalid',COMPROBAR_CORREO_TTL_DAYS:7,EMAIL_FONT_STACK:{brand:'Archivo'},CALC_LABELS:{},REFERRAL_RULES:{referredReward:5},LABEL:{failed:'NO SALIÓ'},formatInvoiceAmount:()=> 'USD 12.34',paymentMethodLabel:()=> 'Ficticio',escapeHtml:esc,siteUrl:()=> 'https://example.invalid',process:{env:{}},console};
@@ -75,12 +93,49 @@ function check(html,before,label) {
   return {label,enlaces:anchors(doc).map(a=>({texto:a.textContent,url:a.getAttribute('href')}))};
  } finally {dom.window.close();prev.window.close();}
 }
-for(const [file,name,args] of cases) receipts.push(check(render(file,name,args),render(file,name,args,true),file+':'+name));
+const sampleDir=process.env.CORREO_RECEIPT ? path.join(path.dirname(process.env.CORREO_RECEIPT),'muestras-utf8') : null;
+if(sampleDir) fs.mkdirSync(sampleDir,{recursive:true});
+for(const [index,[file,name,args]] of cases.entries()) {
+ const html=render(file,name,args),before=render(file,name,args,true);
+ const receipt=check(html,before,file+':'+name);
+ receipt.id=index;receipt.fuenteSha256=digest(source(file));
+ receipt.muestras={};
+ for(const [kind,value] of [['antes',before],['despues',html]]) {
+  assert.ok(!/[\uFFFD\u00C3\u00C2]/u.test(value),'muestra ficticia sin mojibake: '+file);
+  const samplePath=sampleDir?path.join(sampleDir,`${index}-${kind}.html`):null;
+  if(samplePath) {
+   fs.writeFileSync(samplePath,value,'utf8');
+   assert.equal(digest(fs.readFileSync(samplePath)),digest(value),'muestra escrita con bytes UTF-8 íntegros');
+  }
+  receipt.muestras[kind]={path:samplePath,sha256:digest(value)};
+ }
+ receipts.push(receipt);
+}
+// Controles sobre el productor real de acceso, aislados sin tocar el worktree.
+const mutantFile='lib/studio/portal/magic-link-email.ts';
+const real=source(mutantFile), oldHtml=render(mutantFile,'magicLinkHtml',[url,'Nombre <&>'],true);
+const mutants=[];
+for(const [name,mutated,expected] of [
+ ['azul-a-vino',real.replace('background:#1F4FA8','background:#7F0F1A'),/acción azul/],
+ ['ancla-suprimida',real.replace(/<a\b[^>]*>([^<]*)<\/a>/,'$1'),/destinos\/cantidad/],
+]) {
+ assert.notEqual(mutated,real,'el mutante debe cambiar el productor');
+ overrides.set(mutantFile,mutated);
+ try {assert.throws(()=>check(render(mutantFile,'magicLinkHtml',[url,'Nombre <&>']),oldHtml,name),expected);}
+ finally {overrides.delete(mutantFile);}
+ mutants.push({nombre:name,productor:mutantFile,fuenteOriginalSha256:digest(real),fuenteMutadaSha256:digest(mutated),resultado:'RECHAZADO por semántica/colores'});
+}
+overrides.set(mutantFile,real+'\n// Comentario legítimo de control.\n');
+try {
+ check(render(mutantFile,'magicLinkHtml',[url,'Nombre <&>']),oldHtml,'comentario legítimo');
+ assert.throws(()=>assert.equal(overrides.get(mutantFile),corrected(source(mutantFile,true),mutantFile)));
+} finally {overrides.delete(mutantFile);}
 function luminance(hex){const c=hex.match(/\w\w/g).map(x=>parseInt(x,16)/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4);return c[0]*.2126+c[1]*.7152+c[2]*.0722;}
 const ratio=(a,b)=>{const x=luminance(a),y=luminance(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05);};
 assert.ok(ratio('1F4FA8','FBFAF7')>=4.5);assert.ok(ratio('FFFFFF','1F4FA8')>=4.5);
 assert.throws(()=>check('<a href="https://example.invalid" style="color:#7F0F1A">Prueba</a>','<a href="https://example.invalid" style="color:#7F0F1A">Prueba</a>','negativo'),/acción azul/);
-const result={base,files:[...files,...additional],renders:receipts,contraste:{azulPapel:ratio('1F4FA8','FBFAF7'),blancoAzul:ratio('FFFFFF','1F4FA8')},negativo:'PASÓ: rechaza vino',limites:'Funciones de render extraídas; no transporte, DB, red, enlaces abiertos ni cliente real de correo. Integrador ejecuta verify.'};
+const records=[...files,...additional].map(file=>({file,baseBlob:git('rev-parse',base+':'+file),productBlob:git('rev-parse',product+':'+file),worktreeBlob:git('hash-object','--',file),sha256:digest(source(file))}));
+const result={base,product,runnerHead:git('rev-parse','HEAD'),runnerSha256:digest(fs.readFileSync(__filename)),modo:exact?'auditoría histórica exacta + semántica y colores':'semántica y colores',files:[...files,...additional],records,renders:receipts,mutants,comentarioLegitimo:{semantica:'PASÓ',auditoriaExacta:'RECHAZADO según contrato'},contraste:{azulPapel:ratio('1F4FA8','FBFAF7'),blancoAzul:ratio('FFFFFF','1F4FA8')},negativo:'PASÓ: rechaza vino',limites:'Funciones de render extraídas con dependencias ficticias; dobles de transporte solo acceso/comprobación; sin DB, red, enlaces abiertos, seed ni cliente real de correo; semillas solo incluidas en auditoría exacta de fuente.'};
 async function transportChecks() {
  const transports=[];
  for(const [file,fn] of [['lib/studio/portal/magic-link-email.ts','sendPortalMagicLinkEmail'],['lib/studio/registro-link-aviso-email.ts','sendRegistroLinkAvisoEmail']]) {
@@ -100,7 +155,15 @@ async function transportChecks() {
   transports.push({file,estado:'PASÓ',destinatario:'prueba@example.invalid',negativo:'fallo de transporte preservado'});
  }
  result.transportes=transports;
- if(process.env.CORREO_RECEIPT) fs.writeFileSync(process.env.CORREO_RECEIPT,JSON.stringify(result,null,2));
- console.log(JSON.stringify({archivos:result.files.length,renders:receipts.length,transportes:transports.length,contraste:result.contraste,negativo:result.negativo}));
+ if(process.env.CORREO_RECEIPT) {
+  assert.notEqual(path.basename(process.env.CORREO_RECEIPT),'recibo-despues.json','conservar el original: elige otro nombre');
+  const original=path.join(path.dirname(process.env.CORREO_RECEIPT),'recibo-despues.json');
+  if(fs.existsSync(original)) result.originalConservado={path:original,sha256:digest(fs.readFileSync(original))};
+  const serialized=JSON.stringify(result,null,2);
+  assert.ok(!/[\uFFFD\u00C3\u00C2]/u.test(serialized),'sin mojibake ni caracteres de reemplazo');
+  fs.writeFileSync(process.env.CORREO_RECEIPT,serialized,'utf8');
+  assert.equal(fs.readFileSync(process.env.CORREO_RECEIPT,'utf8'),serialized,'roundtrip UTF-8');
+ }
+ console.log(JSON.stringify({modo:result.modo,archivos:result.files.length,renders:receipts.length,transportes:transports.length,mutantes:mutants.length,contraste:result.contraste,negativo:result.negativo}));
 }
 transportChecks().catch(err=>{console.error(err);process.exitCode=1;});
