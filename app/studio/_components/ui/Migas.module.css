@@ -1,0 +1,42 @@
+.ruta {
+  min-width: 0;
+  margin-block-end: var(--s-4);
+  font: 600 13px/1.5 var(--f-sans);
+  color: var(--ink);
+}
+.lista {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--s-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.item, .actual, .texto {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.actual {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s-2);
+}
+.separador { flex-shrink: 0; }
+.enlace {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  min-width: 44px;
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+.enlace:focus-visible {
+  outline: 2px solid var(--accion);
+  outline-offset: 2px;
+  border-radius: var(--r-sm);
+}

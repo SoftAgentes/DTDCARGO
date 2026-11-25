@@ -4,6 +4,7 @@ Generada con TypeScript; escenarios estáticos posibles, no renders observados. 
 
 | Ruta o superficie | Archivo | Clase | h1 posibles | Canónicos posibles | Layouts | Revisión de render |
 |---|---|---|---|---|---|---|
+| /studio/[...rutaNoDisponible] | app/studio/(app)/[...rutaNoDisponible]/page.tsx | notFound sin UI | 0 | 0 | app/studio/layout.tsx<br>app/studio/(app)/layout.tsx | Ver límites del contrato |
 | /studio/academia/diplomas/_components/DiplomaPrint.tsx | app/studio/(app)/academia/diplomas/_components/DiplomaPrint.tsx | impresión: cuatro variantes alternativas | 1 | 0 | app/studio/layout.tsx<br>app/studio/(app)/layout.tsx | Ver límites del contrato |
 | /studio/academia/diplomas | app/studio/(app)/academia/diplomas/page.tsx | módulo | 1, 3 | 0 | app/studio/layout.tsx<br>app/studio/(app)/layout.tsx | Ver límites del contrato |
 | /studio/academia | app/studio/(app)/academia/page.tsx | módulo | 1 | 0 | app/studio/layout.tsx<br>app/studio/(app)/layout.tsx | Ver límites del contrato |
@@ -126,7 +127,8 @@ Generada con TypeScript; escenarios estáticos posibles, no renders observados. 
 | /studio/no-olvidar/layout.tsx | app/studio/(app)/no-olvidar/layout.tsx | layout | 0 | 0 | app/studio/layout.tsx<br>app/studio/(app)/layout.tsx<br>app/studio/(app)/no-olvidar/layout.tsx | Ver límites del contrato |
 | /studio/no-olvidar | app/studio/(app)/no-olvidar/page.tsx | módulo | 0 | 0 | app/studio/layout.tsx<br>app/studio/(app)/layout.tsx<br>app/studio/(app)/no-olvidar/layout.tsx | Ver límites del contrato |
 | /studio/nomina/empleados/[codigo] | app/studio/(app)/nomina/empleados/[codigo]/page.tsx | módulo | 0, 1 | 0 | app/studio/layout.tsx<br>app/studio/(app)/layout.tsx | Ver límites del contrato |
-| /studio/nomina | app/studio/(app)/nomina/page.tsx | módulo | 1 | 0 | app/studio/layout.tsx<br>app/studio/(app)/layout.tsx | Ver límites del contrato |
+| /studio/nomina | app/studio/(app)/nomina/page.tsx | módulo | 1 | 1 | app/studio/layout.tsx<br>app/studio/(app)/layout.tsx | Ver límites del contrato |
+| /studio/not-found.tsx | app/studio/(app)/not-found.tsx | estado de error | 1 | 1 | app/studio/layout.tsx<br>app/studio/(app)/layout.tsx | Ver límites del contrato |
 | /studio/operarios/layout.tsx | app/studio/(app)/operarios/layout.tsx | layout | 0 | 0 | app/studio/layout.tsx<br>app/studio/(app)/layout.tsx<br>app/studio/(app)/operarios/layout.tsx | Ver límites del contrato |
 | /studio/operarios | app/studio/(app)/operarios/page.tsx | módulo | 1 | 0 | app/studio/layout.tsx<br>app/studio/(app)/layout.tsx<br>app/studio/(app)/operarios/layout.tsx | Ver límites del contrato |
 | /studio/ordenes-compra/layout.tsx | app/studio/(app)/ordenes-compra/layout.tsx | layout | 0 | 0 | app/studio/layout.tsx<br>app/studio/(app)/layout.tsx<br>app/studio/(app)/ordenes-compra/layout.tsx | Ver límites del contrato |
@@ -150,7 +152,7 @@ Generada con TypeScript; escenarios estáticos posibles, no renders observados. 
 | /studio/tarifas | app/studio/(app)/tarifas/page.tsx | módulo | 1 | 0 | app/studio/layout.tsx<br>app/studio/(app)/layout.tsx | Ver límites del contrato |
 | /studio/tesoreria/layout.tsx | app/studio/(app)/tesoreria/layout.tsx | layout | 0 | 0 | app/studio/layout.tsx<br>app/studio/(app)/layout.tsx<br>app/studio/(app)/tesoreria/layout.tsx | Ver límites del contrato |
 | /studio/tesoreria | app/studio/(app)/tesoreria/page.tsx | módulo | 1 | 0 | app/studio/layout.tsx<br>app/studio/(app)/layout.tsx<br>app/studio/(app)/tesoreria/layout.tsx | Ver límites del contrato |
-| /studio/tms | app/studio/(app)/tms/page.tsx | módulo | 1 | 0 | app/studio/layout.tsx<br>app/studio/(app)/layout.tsx | Ver límites del contrato |
+| /studio/tms | app/studio/(app)/tms/page.tsx | módulo | 1 | 1 | app/studio/layout.tsx<br>app/studio/(app)/layout.tsx | Ver límites del contrato |
 | /studio/tracking/[id] | app/studio/(app)/tracking/[id]/page.tsx | módulo | 0 | 0 | app/studio/layout.tsx<br>app/studio/(app)/layout.tsx<br>app/studio/(app)/tracking/layout.tsx | prop o JSX transformado por llamada:app/studio/(app)/tracking/[id]/_components/ShipmentHeader.tsx#ShipmentHeader |
 | /studio/tracking/layout.tsx | app/studio/(app)/tracking/layout.tsx | layout | 0 | 0 | app/studio/layout.tsx<br>app/studio/(app)/layout.tsx<br>app/studio/(app)/tracking/layout.tsx | Ver límites del contrato |
 | /studio/tracking/nuevo | app/studio/(app)/tracking/nuevo/page.tsx | módulo | 1 | 0 | app/studio/layout.tsx<br>app/studio/(app)/layout.tsx<br>app/studio/(app)/tracking/layout.tsx | Ver límites del contrato |
@@ -163,5 +165,7 @@ Generada con TypeScript; escenarios estáticos posibles, no renders observados. 
 | /studio/login/recuperar | app/studio/(auth)/login/recuperar/page.tsx | autenticación | 1 | 0 | app/studio/layout.tsx | Ver límites del contrato |
 | /studio/cerrar-chat | app/studio/(panel)/cerrar-chat/page.tsx | panel embebido | 0 | 0 | app/studio/layout.tsx | Ver límites del contrato |
 | /studio/ficha-chat | app/studio/(panel)/ficha-chat/page.tsx | panel embebido | 0 | 0 | app/studio/layout.tsx | Ver límites del contrato |
+| /studio/error.tsx | app/studio/error.tsx | estado de error | 1 | 1 | app/studio/layout.tsx | Ver límites del contrato |
 | /studio/layout.tsx | app/studio/layout.tsx | layout | 0 | 0 | app/studio/layout.tsx | Ver límites del contrato |
+| /studio/not-found.tsx | app/studio/not-found.tsx | estado de error | 1 | 1 | app/studio/layout.tsx | Ver límites del contrato |
 | /studio/practica | app/studio/practica/page.tsx | módulo | 1 | 0 | app/studio/layout.tsx | Ver límites del contrato |

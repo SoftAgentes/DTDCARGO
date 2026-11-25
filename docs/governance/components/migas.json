@@ -1,0 +1,48 @@
+{
+  "schemaVersion": "1.1",
+  "id": "migas",
+  "name": "Migas",
+  "purpose": "Navegación de detalle hacia un padre ya autorizado; muestra el código o nombre actual como texto sin convertir IDs privados o relaciones en rutas.",
+  "owner": "Studio UI",
+  "status": "proposed",
+  "implementation": { "path": "app/studio/_components/ui/Migas.tsx", "exportName": "Migas" },
+  "policyRefs": [
+    { "code": "CMP-01", "version": "1.1", "path": "docs/governance/policies/cmp-01.md" },
+    { "code": "A11Y-01", "version": "1.1", "path": "docs/governance/policies/a11y-01.md" }
+  ],
+  "api": {
+    "contractPath": "docs/specs/0688-rebrand-simetria-pantallas/spec.md",
+    "summary": "padre:{etiqueta,href} y actual:string autorizados. nav/ol/li, Link padre y actual aria-current=page sin enlace. Sin registros, permisos, copy, efectos ni historial. CSS local con tokens, reflujo y objetivo44px. Cuatro consumidores por encargo F16; proposed. Roles/nombres acreditados por DOM, no lector manual. Matriz SSR ficticia36 observaciones320/390/1280 claro/oscuro con foco y contraste; Next autenticado, zoom nativo y aceptación humana pendientes."
+  },
+  "tokens": [],
+  "accessibility": {
+    "keyboard": "verified",
+    "focus": "verified",
+    "screenReader": "verified",
+    "contrast": "verified",
+    "reducedMotion": "not-applicable",
+    "evidence": ["app/studio/_components/ui/Migas.test.tsx", "app/studio/_components/ui/Migas.consumidores.test.tsx", ".agents/handoffs/task_058609d9a771.md"]
+  },
+  "breakpoints": ["mobile", "tablet", "desktop"],
+  "examples": {
+    "correct": ["app/studio/(app)/facturacion/[code]/page.tsx", "app/studio/(app)/tracking/[id]/_components/ShipmentHeader.tsx"],
+    "incorrect": ["app/studio/_components/ui/Migas.test.tsx"]
+  },
+  "tests": [
+    { "type": "accessibility", "path": "app/studio/_components/ui/Migas.test.tsx", "case": "DOM nav/lista/actual, padre exacto, único Tab, Enter y clic modificado sin interceptar; texto largo literal y HTML escapado." },
+    { "type": "integration", "path": "app/studio/_components/ui/Migas.consumidores.test.tsx", "case": "ShipmentHeader real con privacidad; contratos estáticos de composición/gates de las páginas servidor. No ejecuta DB ni auth." }
+  ],
+  "consumers": [
+    { "path": "app/studio/(app)/facturacion/[code]/page.tsx", "verifiedAt": "2026-11-25" },
+    { "path": "app/studio/(app)/cotizador/[code]/page.tsx", "verifiedAt": "2026-11-25" },
+    { "path": "app/studio/(app)/tracking/[id]/_components/ShipmentHeader.tsx", "verifiedAt": "2026-11-25" },
+    { "path": "app/studio/(app)/admin/agentes/[skillSlug]/page.tsx", "verifiedAt": "2026-11-25" }
+  ],
+  "review": {
+    "reviewPath": ".agents/handoffs/task_058609d9a771.md",
+    "reviewer": "Codex Worker; revisión independiente pendiente",
+    "approvedBy": "Pendiente de revisión y aceptación; sin promoción canónica",
+    "lastReviewedAt": "2026-11-25",
+    "nextReviewAt": "2026-12-25"
+  }
+}

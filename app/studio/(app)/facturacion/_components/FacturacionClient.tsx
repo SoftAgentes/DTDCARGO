@@ -32,6 +32,8 @@ import { Badge } from "@/app/studio/_components/ui/Badge";
 import { EmptyState } from "@/app/studio/_components/ui/EmptyState";
 import { useRowHighlight } from "@/app/studio/_components/ui/useRowHighlight";
 import { InvoiceDrawer } from "./InvoiceDrawer";
+import { invoiceListHref, invoiceListExportHref, parseInvoiceListSearchParams, type InvoiceListState, type InvoicePageMeta, type InvoiceSort } from '@/lib/studio/invoice-list-page';
+import { fmtNumeroPantalla } from '@/lib/shared/cifras';
 
 const TABS: { value: InvoiceTab; label: string; }[] = [
   { value: "all", label: "Todas" },
@@ -45,15 +47,17 @@ export function FacturacionClient({
   filters,
   kpis,
   counts,
+  pagination,
   ivaOn,
   fiscalModuleEnabled = false,
   defaultIvaMode = "sin_iva",
   ivaRateGeneral = 16,
 }: {
   invoices: Invoice[];
-  filters: InvoiceFilters;
+  filters: InvoiceFilters & Partial<InvoiceListState>;
   kpis: InvoiceKpis;
   counts: Record<InvoiceTab, number>;
+  pagination?: InvoicePageMeta;
   ivaOn: boolean;
   fiscalModuleEnabled?: boolean;
   defaultIvaMode?: InvoiceIvaMode;
@@ -64,36 +68,53 @@ export function FacturacionClient({
   const [isPending, startTransition] = useTransition();
   const [showCreate, setShowCreate] = useState(false);
 
-  const [q, setQ] = useState(params.get("q") ?? "");
   const paramsKey = params.toString();
-  const [filtersKey, setFiltersKey] = useState(paramsKey);
-  if (filtersKey !== paramsKey) {
-    setFiltersKey(paramsKey);
-    setQ(params.get("q") ?? "");
+  const [navigation, setNavigation] = useState(() => ({
+    confirmedKey: paramsKey, intentKey: paramsKey, q: params.get('q') ?? '', pendingKeys: [] as string[],
+  }));
+  if (navigation.confirmedKey !== paramsKey) {
+    const acknowledged = navigation.pendingKeys.indexOf(paramsKey);
+    const pendingKeys = navigation.pendingKeys.slice(acknowledged + 1);
+    // Una confirmación propia no borra escritura posterior ni controles nuevos.
+    // Un cambio ajeno a los pedidos pendientes (Volver/Adelante) restaura la URL.
+    setNavigation(acknowledged >= 0
+      ? { ...navigation, confirmedKey: paramsKey, intentKey: pendingKeys.at(-1) ?? paramsKey, pendingKeys }
+      : { confirmedKey: paramsKey, intentKey: paramsKey, q: params.get('q') ?? '', pendingKeys: [] });
   }
-  const activeTab = (params.get("tab") as InvoiceTab) ?? "all";
+  const q = navigation.q;
+  const setQ = (value: string) => setNavigation(current => ({ ...current, q: value }));
+  const intent = parseInvoiceListSearchParams(new URLSearchParams(navigation.intentKey));
+  const tabFromUrl = params.get('tab');
+  const activeTab: InvoiceTab = filters.tab ?? (tabFromUrl === 'paid' || tabFromUrl === 'pending' || tabFromUrl === 'overdue' ? tabFromUrl : 'all');
+  const selectedSort = filters.sort ?? 'created_at';
+  const direction = filters.direction ?? 'desc';
+  const intendedPage = navigation.pendingKeys.length ? intent.page : pagination?.page ?? 1;
 
-  const pushFilters = (next: { q?: string; tab?: InvoiceTab; }) => {
-    const s = new URLSearchParams();
-    if (next.q && next.q.trim()) s.set("q", next.q.trim());
-    if (next.tab && next.tab !== "all") s.set("tab", next.tab);
-    const qs = s.toString();
+  const pushFilters = (next: Partial<InvoiceListState>) => {
+    const url = invoiceListHref(navigation.intentKey, next, next.page === undefined);
+    const intentKey = url.split('?')[1] ?? '';
+    // El timer y un control pueden expresar la misma intención mientras Next
+    // mantiene los parámetros anteriores. No crear otra entrada de historial.
+    if (intentKey === navigation.intentKey) return;
+    setNavigation(current => ({ ...current, intentKey, pendingKeys: [...current.pendingKeys, intentKey] }));
     startTransition(() => {
-      router.push(qs ? `/studio/facturacion?${qs}` : "/studio/facturacion");
+      router.push(url);
     });
   };
   const pushFiltersEvent = useEffectEvent(pushFilters);
   useEffect(() => {
-    if (q === (params.get("q") ?? "")) return;
-    const t = setTimeout(() => pushFiltersEvent({ q, tab: activeTab }), 350);
+    if (q.trim() === (intent.q ?? '')) return;
+    const t = setTimeout(() => pushFiltersEvent({ q }), 350);
     return () => clearTimeout(t);
-  }, [activeTab, params, q]);
+  }, [intent.q, navigation.intentKey, q]);
 
-  const rows = filterRowsByTab(invoices, activeTab);
-  const hasFiltersApplied = !!filters.q || activeTab !== "all";
+  // El servidor ya aplicó tab y página; nunca filtrar una muestra parcial.
+  const rows = pagination ? invoices : filterRowsByTab(invoices, activeTab);
+  const hasFiltersApplied = !!filters.q || !!filters.clientMarkbox || activeTab !== "all";
+  const totalPages = pagination ? Math.max(1, Math.ceil(pagination.total / pagination.pageSize)) : 1;
 
   return (
-    <div style={{ maxWidth: 1280 }}>
+    <div style={{ maxWidth: 1280 }} aria-busy={isPending}>
       {/* Header */}
       <div
         style={{
@@ -126,16 +147,16 @@ export function FacturacionClient({
             {ivaOn ? " IVA 16% discriminado." : ""}
           </p>
         </div>
-        <div style={{ display: "flex", gap: 10 }}>
-          {/* SDD-0281 · el export ES la vista: viaja con la query string tal
-              cual, así que el CSV trae lo que la tabla está mostrando (búsqueda
-              y pestaña incluidas), no la tabla entera. */}
+        <div style={{ display: "flex", gap: 10, flexWrap: 'wrap' }}>
+          {/* F18 opta por página/orden/filtros reales; otros llamadores conservan
+              el exportador histórico. Solo se exporta el query confirmado. */}
           <a
-            href={`/api/studio/comercial/export?tipo=facturas${paramsKey ? `&${paramsKey}` : ""}`}
+            href={pagination ? invoiceListExportHref(paramsKey) : `/api/studio/comercial/export?tipo=facturas${paramsKey ? `&${paramsKey}` : ""}`}
             className="studio-btn studio-btn-ghost"
-            title="Descarga en CSV lo que muestra esta vista"
+            title={pagination ? 'CSV de esta página, con su búsqueda, pestaña y orden' : 'CSV de la búsqueda y pestaña, con el límite histórico de 200 facturas'}
+            aria-label={pagination ? 'Exportar página de facturas en CSV' : 'Exportar CSV, límite histórico de 200 facturas'}
           >
-            Exportar
+            {pagination ? 'Exportar página' : 'Exportar'}
           </a>
           <button
             type="button"
@@ -195,7 +216,7 @@ export function FacturacionClient({
               className="studio-tab"
             >
               {t.label}{" "}
-              <span className="studio-tab-n">{counts[t.value]}</span>
+              <span className="studio-tab-n">{fmtNumeroPantalla(counts[t.value])}</span>
             </button>
           );
         })}
@@ -215,7 +236,7 @@ export function FacturacionClient({
       >
         <div style={{ flex: "1 1 280px", minWidth: 240 }}>
           <label className="studio-label" htmlFor="inv-q">
-            Buscar
+            Buscar factura, cliente, Shipping Mark o embarque
           </label>
           <input
             id="inv-q"
@@ -226,20 +247,45 @@ export function FacturacionClient({
             onChange={(e) => setQ(e.target.value)}
           />
         </div>
-        {(q || activeTab !== "all") && (
+        {pagination && <>
+          <div>
+            <label className="studio-label" htmlFor="inv-sort">Ordenar facturas por</label>
+            <select id="inv-sort" className="studio-input" value={selectedSort} disabled={isPending}
+              onChange={event => pushFilters({ q, sort: event.target.value as InvoiceSort })}>
+              <option value="created_at">Fecha de creación</option>
+              <option value="invoice_code">Código de factura</option>
+              <option value="client_name">Cliente</option>
+              <option value="issued_at">Fecha de emisión</option>
+              <option value="due_date">Fecha de vencimiento</option>
+              <option value="total_amount">Total en moneda original</option>
+            </select>
+          </div>
+          <button type="button" className="studio-btn studio-btn-ghost" disabled={isPending}
+            aria-label={`Cambiar orden ${direction === 'asc' ? 'ascendente a descendente' : 'descendente a ascendente'}`}
+            onClick={() => pushFilters({ q, direction: intent.direction === 'asc' ? 'desc' : 'asc' })}>
+            {direction === 'asc' ? 'Ascendente' : 'Descendente'}
+          </button>
+        </>}
+        {(q || filters.clientMarkbox || activeTab !== "all") && (
           <button
             type="button"
             className="studio-btn studio-btn-ghost studio-btn-sm"
             style={{ height: 38 }}
             onClick={() => {
               setQ("");
-              pushFilters({});
+              pushFilters({ q: undefined, clientMarkbox: undefined, tab: 'all' });
             }}
           >
             Limpiar
           </button>
         )}
       </div>
+
+      {filters.clientMarkbox && <p>Cliente: {filters.clientMarkbox}</p>}
+      {pagination && <p role="status">
+        {fmtNumeroPantalla(pagination.total)} {pagination.total === 1 ? 'factura' : 'facturas'} en esta vista.
+        {' '}Página {fmtNumeroPantalla(pagination.page)} de {fmtNumeroPantalla(totalPages)}.
+      </p>}
 
       {rows.length === 0 ? (
         <EmptyState
@@ -267,8 +313,16 @@ export function FacturacionClient({
           }
         />
       ) : (
-        <InvoicesTable invoices={rows} />
+        <InvoicesTable invoices={rows} sort={pagination ? selectedSort : undefined} direction={direction} today={pagination?.today} />
       )}
+
+      {pagination && <nav aria-label="Páginas de facturas" style={{ display: 'flex', gap: 'var(--s-3)', flexWrap: 'wrap', marginTop: 'var(--s-4)' }}>
+        <button type="button" className="studio-btn studio-btn-ghost" disabled={isPending || pagination.page <= 1}
+          onClick={() => pushFilters({ q, page: intendedPage - 1 })}>Página anterior</button>
+        <span>Página {fmtNumeroPantalla(pagination.page)} de {fmtNumeroPantalla(totalPages)}</span>
+        <button type="button" className="studio-btn studio-btn-ghost" disabled={isPending || pagination.page >= totalPages}
+          onClick={() => pushFilters({ q, page: intendedPage + 1 })}>Página siguiente</button>
+      </nav>}
 
       {showCreate && (
         <InvoiceDrawer
@@ -297,7 +351,7 @@ function filterRowsByTab(rows: Invoice[], tab: InvoiceTab): Invoice[] {
   );
 }
 
-function InvoicesTable({ invoices }: { invoices: Invoice[]; }) {
+function InvoicesTable({ invoices, sort, direction = 'desc', today }: { invoices: Invoice[]; sort?: InvoiceSort; direction?: 'asc' | 'desc'; today?: string; }) {
   const flashClassFor = useRowHighlight();
   return (
     <>
@@ -321,9 +375,10 @@ function InvoicesTable({ invoices }: { invoices: Invoice[]; }) {
           <thead
             style={{ background: "var(--bg-elevated)" }}>
             <tr>
-              {["Factura", "Cliente", "Embarque", "Emitida", "Vence", "Total", "Saldo", "Estado"].map((label) => <th
+              {["Factura", "Cliente", "Embarque", "Emitida", "Vence", "Total", "Saldo", "Estado"].map((label, index) => <th
 
                 scope="col"
+                aria-sort={sort && sort === ['invoice_code', 'client_name', '', 'issued_at', 'due_date', 'total_amount', '', ''][index] ? direction === 'asc' ? 'ascending' : 'descending' : undefined}
 
                 key={label}
                 style={{ padding: "var(--s-3) var(--s-4)", whiteSpace: "nowrap" }}>
@@ -333,7 +388,7 @@ function InvoicesTable({ invoices }: { invoices: Invoice[]; }) {
           </thead>
           <tbody>
             {invoices.map((inv) => {
-              const ds = displayStatus(inv);
+              const ds = displayStatus(inv, today);
               const balance = saldoDisponiblePantalla(inv) ? computeBalance(inv) : null;
               const
                 href = `/studio/facturacion/${inv.invoice_code}`;
@@ -369,7 +424,7 @@ function InvoicesTable({ invoices }: { invoices: Invoice[]; }) {
                   </InvoiceNavigationCell>
                   <InvoiceNavigationCell
                     href={href}
-                    style={{ whiteSpace: "nowrap", color: isOverdue(inv) ? "var(--danger)" : "var(--ink-soft)" }}>
+                    style={{ whiteSpace: "nowrap", color: isOverdue(inv, today) ? "var(--danger)" : "var(--ink-soft)" }}>
                     {inv.due_date ?? "—"}
                   </InvoiceNavigationCell>
                   <InvoiceNavigationCell

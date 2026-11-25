@@ -13,6 +13,7 @@
  * - Soft delete en footer (mode edit con doble confirmación)
  */
 
+import { fmtUsd } from "@/lib/money";
 import { useActionState, useEffect, useState, useTransition, useRef } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -710,7 +711,7 @@ export function QuoteDrawer({ mode, quote, onClose }: Props) {
                           color: active ? "var(--ink)" : "var(--ink-soft)",
                         }}
                       >
-                        +${p.extra}
+                        +{fmtUsd(p.extra)}
                       </span>
                     )}
                   </label>
@@ -785,7 +786,7 @@ export function QuoteDrawer({ mode, quote, onClose }: Props) {
             >
               <span>Subtotal flete</span>
               <span style={{ font: "600 13px/1 var(--f-mono)" }}>
-                ${totals.subtotal.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                {fmtUsd(totals.subtotal)}
               </span>
             </div>
             {totals.packagingCost > 0 && (
@@ -799,7 +800,7 @@ export function QuoteDrawer({ mode, quote, onClose }: Props) {
               >
                 <span>Embalaje</span>
                 <span style={{ font: "600 13px/1 var(--f-mono)" }}>
-                  +${totals.packagingCost}
+                  +{fmtUsd(totals.packagingCost)}
                 </span>
               </div>
             )}
@@ -830,7 +831,7 @@ export function QuoteDrawer({ mode, quote, onClose }: Props) {
                     marginTop: 4,
                   }}
                 >
-                  ${totals.total.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  {fmtUsd(totals.total)}
                 </div>
               </div>
               <div
@@ -1020,7 +1021,7 @@ function RateSuggestionLine({
     );
   }
   const price =
-    rate.per_cbm != null ? `$${rate.per_cbm}/CBM` : `$${rate.flat_rate}/ctr`;
+    rate.per_cbm != null ? `${fmtUsd(rate.per_cbm)}/CBM` : rate.flat_rate != null ? `${fmtUsd(rate.flat_rate)}/ctr` : "\u2014";
 
   // Un precio que no es el de la casa tiene que decir por qué. Sin esta línea,
   // el vendedor ve un número distinto al del catálogo y no sabe si es un error.
@@ -1066,7 +1067,7 @@ function RateSuggestionLine({
           <span style={{ display: "block", color: "var(--ink-soft)", marginTop: 2 }}>
             {explicacion}
             {(origen === "descuento" || origen === "pactada") && rate.min_charge != null && (
-              <> · el piso de ${rate.min_charge} no lleva descuento</>
+              <> · el piso de {fmtUsd(rate.min_charge)} no lleva descuento</>
             )}
           </span>
         )}

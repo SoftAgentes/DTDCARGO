@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { analizar, inventario, diferencias } from '../qa/formato-salida-inventario.mjs';
+import { analizar, inventario, diferencias, key } from '../qa/formato-salida-inventario.mjs';
 import { reciboNode } from '../qa/formato-paridad.mjs';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const frozen = JSON.parse(fs.readFileSync(new URL('../qa/fixtures/formato-salida-base.json', import.meta.url), 'utf8'));
@@ -18,17 +18,20 @@ test('inventario real: ninguna introduccion ni baja oculta por un total global',
   }
 });
 test('mutante en archivo real: quitar un sitio no compensa introducir otro', () => {
-  const file = 'app/studio/(app)/cotizador/_components/QuoteDrawer.tsx';
+  const file = 'lib/money.ts';
   const source = fs.readFileSync(path.join(root, file), 'utf8');
   const original = analizar(file, source);
   const first = original.find(s => s.automatic === 'revisar');
   assert.ok(first);
   // Mutacion solo en memoria sobre la fuente real; nunca reescribe producto.
-  const changed = source.replace(/totals\.subtotal\.toLocaleString\("en-US", \{ minimumFractionDigits: 2, maximumFractionDigits: 2 \}\)/, 'String(totals.subtotal)') + '\nexport const fugaNueva = (total) => total.toLocaleString("en-US");';
+  const changed = source.replace('Math.round(abs).toLocaleString("en-US")', 'String(Math.round(abs))') + '\nexport const fugaNueva = (total) => total.toLocaleString("en-US");';
   assert.notEqual(changed, source);
   const delta = diferencias(analizar(file, changed), frozen.sites.filter(s => s.file === file));
   assert.equal(delta.nuevos.length, 1);
+  assert.equal(original.filter(s => s.automatic === "revisar").length, analizar(file, changed).filter(s => s.automatic === "revisar").length);
   assert.equal(delta.retirados.length, 1);
+  assert.equal(delta.retirados[0].id, key(first));
+  assert.notEqual(delta.nuevos[0].id, delta.retirados[0].id);
   assert.throws(() => assert.deepEqual(delta, { nuevos: [], retirados: [] }), assert.AssertionError);
 });
 test('cambio mecanico en calculo real: toFixed no se confunde con locale visible', () => {

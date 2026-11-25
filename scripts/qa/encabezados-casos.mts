@@ -27,7 +27,7 @@ function ssr(source:string):number {
     return context.exports;
   };
   const head=compile(good[canonical]);
-  const view=compile(source,{'@/app/studio/_components/ui/EncabezadoPagina':head}).default as React.ComponentType;
+  const view=compile(source,{'@/app/studio/_components/ui/EncabezadoPagina':head,'next/navigation':require('next/navigation')}).default as React.ComponentType;
   return (renderToStaticMarkup(React.createElement(view)).match(/<h1(?:\s|>)/g)??[]).length;
 }
 for(const [label,wrapper,call,count,opaque] of [
@@ -181,6 +181,43 @@ test('negativo: rama antes titulada pierde título',()=>{
   const before=snapshot(scan(files));
   const after=scan(fixture(`${imp} export default function Pantalla(){return falló ? <section/> : <Titulo/>}`));
   assert.ok(check(after,before).some(e=>e.startsWith('TITULO_PERDIDO')||e.startsWith('PENDIENTE_NUEVO')));
+});
+for(const [label,source] of [
+  ['import directo','import {notFound} from "next/navigation"; export default function Pantalla(){notFound()}'],
+  ['alias importado y return','import {notFound as ausente} from "next/navigation"; export default function Pantalla(){return ausente()}'],
+] as const) test(`F15 notFound Next incondicional: ${label}`,()=>{
+  const data=scan(fixture(source));
+  assert.equal(data.routes.find(r=>r.file===page)!.classification,'notFound sin UI');
+  assert.equal(snapshot(data).screens[page],undefined);
+  assert.throws(()=>ssr(source),(error:unknown)=>Boolean(error&&typeof error==='object'&&'digest' in error&&error.digest==='NEXT_HTTP_ERROR_FALLBACK;404'));
+});
+for(const [label,source] of [
+  ['homónimo local','function notFound(){return null} export default function Pantalla(){notFound()}'],
+  ['alias sombreado por parámetro','import {notFound as ausente} from "next/navigation"; export default function Pantalla(ausente){ausente()}'],
+  ['rama condicional con UI',`${imp} import {notFound} from "next/navigation"; const fallo=false; export default function Pantalla(){if(fallo)notFound();return <Titulo/>}`],
+  ['puede capturar y llegar a UI',`${imp} import {notFound} from "next/navigation"; export default function Pantalla(){try {notFound()} catch {} return <Titulo/>}`],
+  ['helper opaco importado','import {otro as notFound} from "./opaco"; export default function Pantalla(){notFound()}'],
+  ['type-only no es implementación','import type {notFound} from "next/navigation"; export default function Pantalla(){notFound()}'],
+  ['entrada sustituible por código de módulo','import {notFound} from "next/navigation"; export default function Pantalla(){notFound()} Pantalla=()=>null;'],
+  ['generador no es una invocación directa','import {notFound} from "next/navigation"; export default function* Pantalla(){notFound()}'],
+] as const) test(`F15 no exime auxiliar aparente: ${label}`,()=>{
+  const data=scan(fixture(source));
+  assert.equal(data.routes.find(r=>r.file===page)!.classification,'módulo');
+  assert.ok(snapshot(data).screens[page]);
+});
+test('F15 SSR: UI condicional y catch siguen titulados; duplicado no queda exento',()=>{
+  for(const source of [
+    `${imp} import {notFound} from "next/navigation"; const fallo=false; export default function Pantalla(){if(fallo)notFound();return <Titulo/>}`,
+    `${imp} import {notFound} from "next/navigation"; export default function Pantalla(){try {notFound()} catch {} return <Titulo/>}`,
+  ]) assert.equal(ssr(source),1);
+  const source=`${imp} import {notFound} from "next/navigation"; const fallo=false; export default function Pantalla(){if(fallo)notFound();return <><Titulo/><Titulo/></>}`;
+  const data=scan(fixture(source));
+  assert.equal(ssr(source),2);assert.equal(data.routes.find(r=>r.file===page)!.classification,'módulo');
+  assert.ok(check(data,baseline).some(e=>e.startsWith('SEGUNDO_H1')));
+});
+test('F15 homónimo sin título conserva el rechazo del gate',()=>{
+  const data=scan(fixture('function notFound(){return null} export default function Pantalla(){notFound()}'));
+  assert.ok(check(data,baseline).some(e=>e.startsWith('TITULO_PERDIDO')));
 });
 test('repo real: piso de inventario y matriz estable en 13f460916',()=>{
   const data=inventory(root);

@@ -5,8 +5,11 @@
  * al QuoteDetailClient.
  */
 
+import { fmtUsd } from "@/lib/money";
+import { fmtNumeroPantalla } from "@/lib/shared/cifras";
 import { formatCbm } from "@/lib/shared/cbm";
 import Link from "next/link";
+import { Migas } from "@/app/studio/_components/ui/Migas";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/db/server";
 import { getQuoteByCode } from "@/lib/studio/quote-queries";
@@ -67,20 +70,7 @@ export default async function QuoteDetailPage({
 
   return (
     <div style={{ maxWidth: 1100 }}>
-      <Link
-        href="/studio/cotizador"
-        style={{
-          font: "500 12px/1 var(--f-sans)",
-          color: "var(--ink-soft)",
-          textDecoration: "none",
-          display: "inline-flex",
-          alignItems: "center",
-          gap: 6,
-          marginBottom: 14,
-        }}
-      >
-        <span style={{ fontSize: 14 }}>←</span> Volver al listado
-      </Link>
+      <Migas padre={{ etiqueta: "Cotizador", href: "/studio/cotizador" }} actual={quote.quote_code} />
 
       <QuoteDetailClient quote={quote} contactPhone={contactPhone} />
 
@@ -171,11 +161,7 @@ export default async function QuoteDetailPage({
             marginTop: 8,
           }}
         >
-          $
-          {Number(quote.total_usd).toLocaleString("en-US", {
-            minimumFractionDigits: 2,
-            maximumFractionDigits: 2,
-          })}
+          {fmtUsd(Number(quote.total_usd))}
         </div>
         <div
           style={{
@@ -190,14 +176,14 @@ export default async function QuoteDetailPage({
           <span>
             Subtotal:{" "}
             <strong style={{ font: "700 12.5px/1 var(--f-mono)", color: "#fff" }}>
-              ${Number(quote.subtotal_usd).toFixed(2)}
+              {fmtUsd(Number(quote.subtotal_usd))}
             </strong>
           </span>
           {Number(quote.packaging_cost) > 0 && (
             <span>
               Embalaje:{" "}
               <strong style={{ font: "700 12.5px/1 var(--f-mono)", color: "#fff" }}>
-                +${Number(quote.packaging_cost).toFixed(2)}
+                +{fmtUsd(Number(quote.packaging_cost))}
               </strong>
             </span>
           )}
@@ -233,9 +219,9 @@ export default async function QuoteDetailPage({
           label="Tarifa"
           value={
             quote.rate_per_cbm != null
-              ? `$${Number(quote.rate_per_cbm).toFixed(2)}/CBM`
+              ? `${fmtUsd(Number(quote.rate_per_cbm))}/CBM`
               : quote.flat_rate != null
-                ? `$${Number(quote.flat_rate).toLocaleString("en-US")} flat`
+                ? `${fmtUsd(Number(quote.flat_rate))} flat`
                 : "—"
           }
           mono
@@ -250,13 +236,13 @@ export default async function QuoteDetailPage({
         <Field
           label="Peso"
           value={
-            quote.weight_kg != null ? `${Number(quote.weight_kg).toFixed(2)} kg` : "—"
+            quote.weight_kg != null ? `${fmtNumeroPantalla(Number(quote.weight_kg), { minimumFractionDigits: 2, maximumFractionDigits: 2 })} kg` : "—"
           }
           mono
         />
         <Field
           label="Cajas"
-          value={quote.boxes != null ? String(quote.boxes) : "—"}
+          value={quote.boxes != null ? fmtNumeroPantalla(Number(quote.boxes), { maximumFractionDigits: 0 }) : "—"}
           mono
         />
         <Field label="Embalaje" value={packagingLabel(quote.packaging)} />

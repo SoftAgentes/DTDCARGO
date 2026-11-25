@@ -3,6 +3,7 @@
  *
  *   ?tipo=estimados  [&status&q&client&source]
  *   ?tipo=facturas   [&tab&q&client]
+ *   ?tipo=facturas&vista=pagina [&tab&q&client&page&sort&dir] (F18)
  *
  * Route FINA: el armado del CSV vive en `lib/studio/export/comercial-csv.ts` y
  * los filtros los parsean los MISMOS parsers que usan las páginas
@@ -39,8 +40,10 @@ import {
 } from "@/lib/studio/quote-queries";
 import {
   listInvoices,
+  listInvoicePage,
   parseInvoiceFiltersFromSearchParams,
 } from "@/lib/studio/invoice-queries";
+import { parseInvoiceListSearchParams } from '@/lib/studio/invoice-list-page';
 import { respuestaCsv } from "@/lib/studio/export/csv";
 import {
   buildEstimadosCsv,
@@ -90,6 +93,12 @@ export async function GET(req: Request) {
       if (!canAccessModule(role, "invoices", overrides, grants)) {
         return apiError("No tienes acceso a Facturación.", null, 403, "comercial-export");
       }
+      if (url.searchParams.get('vista') === 'pagina') {
+        const result = await listInvoicePage(supabase, parseInvoiceListSearchParams(url.searchParams));
+        const filename = facturasCsvFilename(result.today ?? hoy).replace(/\.csv$/, `-pagina-${result.page}.csv`);
+        return respuestaCsv(buildFacturasCsv(result.invoices, result.today), filename);
+      }
+      // Compatibilidad: los llamadores sin opt-in conservan el lector histórico.
       // `listInvoices` ya aplica el filtro de tab in-memory (`filterByTab`), que
       // es donde se derivan "vencida" y "por cobrar" — el mismo camino que la
       // página. Por eso se le pasan los filtros completos, tab incluido.

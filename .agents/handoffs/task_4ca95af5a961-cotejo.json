@@ -1,0 +1,125 @@
+{
+  "base": "a5b350583745a2138c2978253ac1b95de9494610",
+  "incoming": "ee5141c8350d1c9962e396748816edb4e1c0198d",
+  "common": "50cb322f76497291a8127ea0c0799c6e0e42be55",
+  "checks": {
+    "facturaSoloImportYDosLecturas": true,
+    "cotizadorSoloLecturasRevisadas": true,
+    "app/studio/(app)/facturacion/[code]/page.tsx|Migas": {
+      "count": 1,
+      "intacto": true
+    },
+    "app/studio/(app)/facturacion/[code]/page.tsx|CopiarCodigo": {
+      "count": 1,
+      "intacto": true
+    },
+    "app/studio/(app)/facturacion/[code]/page.tsx|hrefsIntactos": true,
+    "app/studio/(app)/cotizador/[code]/page.tsx|Migas": {
+      "count": 1,
+      "intacto": true
+    },
+    "app/studio/(app)/cotizador/[code]/page.tsx|CopiarCodigo": {
+      "count": 0,
+      "intacto": true
+    },
+    "app/studio/(app)/cotizador/[code]/page.tsx|hrefsIntactos": true,
+    "app/studio/(app)/cotizador/_components/CotizadorClient.tsx|identicoIncoming": true,
+    "app/studio/(app)/cotizador/_components/QuoteDrawer.tsx|identicoIncoming": true,
+    "app/studio/(app)/cotizador/__tests__/cifras-humanas.test.tsx|identicoIncoming": true,
+    "app/studio/(app)/facturacion/__tests__/detalle-cifras.test.tsx|identicoIncoming": true,
+    "scripts/tests/cifras-salida-contract.node.mjs|identicoIncoming": true,
+    "ambosApendicesIntegros": true
+  },
+  "manifiesto": {
+    "altas": [],
+    "bajas": [
+      {
+        "file": "app/studio/(app)/cotizador/[code]/page.tsx",
+        "owner": "QuoteDetailPage",
+        "method": "toLocaleString",
+        "locale": [
+          "en-US"
+        ],
+        "signature": "66bb487566bb21575828c711",
+        "expression": "Number(quote.total_usd).toLocaleString(\"en-US\", { minimumFractionDigits: 2, maximumFractionDigits: 2, })",
+        "automatic": "revisar",
+        "count": 1,
+        "classification": "numero-humano-pendiente",
+        "reason": "Importe, tasa, conteo o resumen presentado por esta pantalla/helper real. Incluye interfaz proveedor en ingles; clasificado, no reparado en este encargo."
+      },
+      {
+        "file": "app/studio/(app)/cotizador/[code]/page.tsx",
+        "owner": "QuoteDetailPage",
+        "method": "toLocaleString",
+        "locale": [
+          "en-US"
+        ],
+        "signature": "86e5d76ff2fd2944ae1113f7",
+        "expression": "Number(quote.flat_rate).toLocaleString(\"en-US\")",
+        "automatic": "revisar",
+        "count": 1,
+        "classification": "numero-humano-pendiente",
+        "reason": "Importe, tasa, conteo o resumen presentado por esta pantalla/helper real. Incluye interfaz proveedor en ingles; clasificado, no reparado en este encargo."
+      },
+      {
+        "file": "app/studio/(app)/cotizador/_components/CotizadorClient.tsx",
+        "owner": "QuotesTable",
+        "method": "toLocaleString",
+        "locale": [
+          "en-US"
+        ],
+        "signature": "66bb487566bb21575828c711",
+        "expression": "Number(quote.total_usd).toLocaleString(\"en-US\", { minimumFractionDigits: 2, maximumFractionDigits: 2, })",
+        "automatic": "revisar",
+        "count": 1,
+        "classification": "numero-humano-pendiente",
+        "reason": "Importe, tasa, conteo o resumen presentado por esta pantalla/helper real. Incluye interfaz proveedor en ingles; clasificado, no reparado en este encargo."
+      },
+      {
+        "file": "app/studio/(app)/cotizador/_components/QuoteDrawer.tsx",
+        "owner": "QuoteDrawer",
+        "method": "toLocaleString",
+        "locale": [
+          "en-US"
+        ],
+        "signature": "29571b9deb66eb7faf894f52",
+        "expression": "totals.subtotal.toLocaleString(\"en-US\", { minimumFractionDigits: 2, maximumFractionDigits: 2 })",
+        "automatic": "revisar",
+        "count": 1,
+        "classification": "numero-humano-pendiente",
+        "reason": "Importe, tasa, conteo o resumen presentado por esta pantalla/helper real. Incluye interfaz proveedor en ingles; clasificado, no reparado en este encargo."
+      },
+      {
+        "file": "app/studio/(app)/cotizador/_components/QuoteDrawer.tsx",
+        "owner": "QuoteDrawer",
+        "method": "toLocaleString",
+        "locale": [
+          "en-US"
+        ],
+        "signature": "5ef0a3d392b35cfe12fd0609",
+        "expression": "totals.total.toLocaleString(\"en-US\", { minimumFractionDigits: 2, maximumFractionDigits: 2 })",
+        "automatic": "revisar",
+        "count": 1,
+        "classification": "numero-humano-pendiente",
+        "reason": "Importe, tasa, conteo o resumen presentado por esta pantalla/helper real. Incluye interfaz proveedor en ingles; clasificado, no reparado en este encargo."
+      }
+    ],
+    "restoIdentico": true
+  },
+  "evidenciaDirector": {
+    "file": "0687-cotizador-factura-director/revision.json",
+    "sha256": "19bc7d268994d30de7b84c28bbfd342f8de83fd876a403c5039dcc469fb06e9a",
+    "alcance": "Referencia de revision previa, no corrida nueva"
+  },
+  "noEjecutado": [
+    "tests",
+    "tipos",
+    "lint",
+    "navegador",
+    "PDF",
+    "verify",
+    "build",
+    "servicios",
+    "publicacion"
+  ]
+}

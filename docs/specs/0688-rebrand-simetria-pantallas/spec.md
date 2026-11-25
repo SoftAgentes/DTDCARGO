@@ -13,6 +13,14 @@ confidencialidad: interno
 
 # SDD-0688 — Simetría de pantallas
 
+## Fase 8 · Pila propuesta (2026-11-25)
+
+Slice sobre `60d2a7a14925731f7df15b242b6d98fda4b8ceb1`. Allowlist exacta y recibo en `.agents/handoffs/task_700ca595cee6.md`, fijados antes de implementar. Inventario reproducible local: 700 fuentes, 769 coincidencias en 310 archivos, `LOCALAPPDATA/DTD-rebrand-evidencia/0688-f8-pila-60d2/inventario.json`; no autoriza reemplazo masivo.
+
+`Pila` permanece **proposed** (CMP-01). Props: `children`, `separacion` obligatoria limitada a `1|2|3|4|5|6|8|10|12|16`, correspondientes exclusivamente a `--s-*` existentes. Un único div neutro, sin `as`, estilos libres, roles ni controles; no sustituye form/lista/botón. Valores externos inválidos producen error. Conserva orden, flex column y gap inline.
+
+Solo dos consumidores: raíz de CatalogTab (`4`) y raíz de DiplomaStage sobre su barra (`3`). Normal/Compacta/Súper compacta heredan los tokens sin fijar píxeles; separaciones esperadas: Catálogo 16/12/10 px y Diplomas 12/8/6 px. Sin cambios en paneles, datos ni reglas de impresión. Pruebas sintéticas y negativo de separación rígida; medición frontend tras relevo efectivo y revisión independiente pendientes. No se declara terminada la fase 8 completa.
+
 > Cada módulo arma a mano su encabezado, su panel lateral, su tabla y sus espacios. Por eso el ERP no se ve igual de una sección a otra.
 > Sin migraciones, sin datos de producción y sin PII. Etiquetas: **C** código leído · **M** medido · **I** inferencia · **NV** sin verificar.
 
@@ -303,6 +311,30 @@ Reutilizar ConfirmDialog como UserDetailDrawer, con foco inicial seguro,
 Seguir editando y Descartar cambios. Pendiente no se cierra; éxito sale sin aviso.
 Sin persistencia de borradores. La navegación fuera de los drawers queda fuera.
 Coordinar tamaños/pies de `ctx_f97693bd322f` y validar composición por SHA.
+
+### F17 · primer grupo de copia · task_69e69da0bd49
+
+Preparación conjunta posterior `task_7ea5e3f7d772`: allowlist propia limitada a esta adenda, su handoff y `app/studio/(app)/embarques/_components/__tests__/EmbarquesClient.copia-contenedor.test.tsx`. Caso preparado con EmbarquesClient/ListaDeContenedores reales, datos ficticios y clipboard de memoria: número visible literal, expansión/selección invariantes, ausencia de acción sin número, foco, pending/reintento y selección manual ante error/API ausente. Sin ejecutarlo hasta el único foco que asigne Dirección sobre la cabeza compuesta después de la reparación de tipos de las pruebas existentes.
+
+Ampliación documental previa a generar el catálogo: `scripts/__tests__/component-registry.test.ts`, `.agents/plugins/plugins/erp-studio-governance/references/policy-registry.json` y `.agents/plugins/plugins/erp-studio-governance/scripts/__tests__/policy-registry.test.mjs`. Solo se añade la pieza F17 al agregado y a las listas exactas de registro; no cambia políticas ni controles de F16.
+
+Allowlist previa: `app/studio/_components/ui/CopiarCodigo.tsx`, su prueba
+`CopiarCodigo.test.tsx`, `docs/governance/components/copiar-codigo.json`,
+`docs/governance/generated/component-registry.json` (solo índice derivado),
+`app/studio/(app)/facturacion/[code]/page.tsx`,
+`app/studio/(app)/tracking/[id]/_components/ShipmentHeader.tsx`,
+`app/studio/(app)/clientes/_components/ClientDetailContent.tsx`,
+`app/studio/(app)/embarques/_components/EmbarquesClient.tsx`,
+`scripts/fixtures/copiar-codigo.tsx`, `scripts/copiar-codigo-fixture.mjs`,
+esta spec y `.agents/handoffs/task_69e69da0bd49.md`.
+
+Primitiva Studio proposed, inspirada en CopyCodeButton del Portal sin importarlo.
+Recibe solo código ya visible/autorizado y tipo; nunca entidad completa o nombre.
+Copia literal sin normalizar. Ausente/vacío no ofrece acción; DTD-0000 no se
+interpreta globalmente: cada consumidor respeta su rama visible y significado.
+Copiado solo al resolver; rechazo/API ausente ofrece selección manual del literal.
+Control hermano del chip de historial y del botón de contenedor, sin anidación.
+Sin editar Migas ni ampliar permisos. Superficies restantes y promoción pendientes.
 
 ## 12. Límites
 
@@ -927,6 +959,80 @@ Allowlist exacta:
 
 Aceptación: tabla y panel reales con acciones sustituidas en memoria; A→B al cambiar filtro, cambios de pestaña/estado, marcar todas con conteos iguales e IDs diferentes, estado mixto y nombres accesibles, Limpiar y foco; panel abierto sin IDs obsoletos. Baseline externo fechado `qr-cambio-filtro-60d2.json` sustituía tabla y panel: es pista, no prueba de esta adopción. Se mide de nuevo con tabla real. Este corte no cierra la fase global ni adopta otras barras del Studio.
 
+### Fase 16 · migas de detalle (task_058609d9a771)
+
+Base fija 60d2a7a14925731f7df15b242b6d98fda4b8ceb1; hijo rebrand-0688-f16-migas.
+Allowlist previa a producto:
+- app/studio/_components/ui/Migas.tsx
+- app/studio/_components/ui/Migas.module.css
+- app/studio/_components/ui/Migas.test.tsx
+- app/studio/_components/ui/Migas.consumidores.test.tsx
+- app/studio/_components/__tests__/claridad-t5e-contract.test.ts
+- app/studio/(app)/facturacion/[code]/page.tsx
+- app/studio/(app)/cotizador/[code]/page.tsx
+- app/studio/(app)/tracking/[id]/_components/ShipmentHeader.tsx
+- app/studio/(app)/admin/agentes/[skillSlug]/page.tsx
+- scripts/fixtures/migas.tsx
+- scripts/migas-fixture.mjs
+- docs/governance/components/migas.json
+- docs/governance/generated/component-registry.json
+- .agents/plugins/plugins/erp-studio-governance/references/policy-registry.json
+- scripts/__tests__/component-registry.test.ts
+- .agents/plugins/plugins/erp-studio-governance/scripts/__tests__/policy-registry.test.mjs
+- Esta spec y .agents/handoffs/task_058609d9a771.md.
+
+Contrato propuesto CMP-01/A11Y-01: Migas recibe únicamente padre {etiqueta, href}
+y actual string ya autorizado, no registros, IDs privados, nombres de cliente ni
+permisos. nav «Ruta de navegación», ol/li y separador oculto; padre Link nativo,
+actual sin enlace con aria-current=page. Sin historial, efectos de foco, copia ni
+reconstrucción de query. Enlace subrayado, foco visible y texto sin elipsis que
+refluye. No sustituye el título de página ni las acciones del detalle.
+
+Adopción explícita del encargo en cuatro detalles, sin promoción canónica:
+Facturación → /studio/facturacion + invoice.invoice_code; Cotizador →
+/studio/cotizador + quote.quote_code; Tracking → /studio/tracking + shipment.code;
+Agentes → /studio/admin/agentes?tab=catalog + skill.name. Gates/layouts y lecturas
+existentes intactos. El tab catalog está resuelto por isTab y enlazado en el padre.
+Los cuatro retornos actuales ya apuntan a esos padres; no hay returnTo que perder.
+Tracking no transporta filtros al detalle: no inventarlos. No enlazar relaciones
+(cliente, envío convertido, UUID) como padres nuevos. Inventario anterior:
+task_759f8508f9e1, commit 8d32f0479; las demás superficies se deciden en handoff.
+
+F17 coordinada por Director msg_c05db184a978: partirá del SHA F16 y conserva
+sus spans/controles de código/copia; esta fase reemplaza solo bloques Volver.
+Preparar fixture ficticio sin servicios/clipboard, medir nombres accesibles,
+semántica, destinos exactos, teclado/foco nativos, Ctrl/clic modificado, entrada
+directa, texto largo, móvil 320/390 y temas. Comparar composición real de los
+consumidores y comprobar negativamente nombres restringidos. Pruebas seriales y
+navegador esperan relevo de F15 ctx_a04a4acceadf; sin build/verify concurrente.
+DOM no acredita apariencia, lector ni navegación Next autenticada. Estado proposed
+hasta revisión de diseño, lector, móvil/oscuro y aceptación; no declarar F16 global
+ni SDD completa, ni publicación.
+
+Contrato de regresión SDD-0603 adaptado antes de editar su prueba: Facturación
+sustituye su secundario Volver por el enlace padre de Migas con mínimo táctil 44px;
+Reportes conserva el secundario existente. Mantener verificación del destino,
+asociación de actual y control operable, sin eliminar cobertura de Reportes.
+
+
+### F15 · errores y páginas no disponibles (task_0597051b548b)
+Base 60d2a7a14. Allowlist previa del corte, con ampliaciones de routing decididas tras comparar Next:
+- `app/studio/_components/EstadoNoDisponible.tsx` (pieza local sin registro ni props de error).
+- `app/studio/not-found.tsx`, `app/studio/(app)/not-found.tsx`.
+- `app/studio/(app)/[...rutaNoDisponible]/page.tsx` (solo notFound, conserva los guards del grupo).
+- `app/studio/error.tsx` (padre que cubre fallos del layout (app); no cubre su propio layout Studio).
+- `scripts/studio-errores-fixture.mjs`, `scripts/studio-errores-next-matriz.mjs`.
+- `scripts/tests/studio-errores-contract.node.mjs`.
+- `docs/specs/0688-rebrand-simetria-pantallas/f15-matriz.md`.
+- `.agents/handoffs/task_0597051b548b.md` y esta spec.
+No tocar loading ni @ficha (F12), límites públicos, error.tsx vigente del grupo, permisos ni consultas de negocio. Comparación sintética Next: sin límites, solo Studio, solo (app), ambos; la URL desconocida necesita catch-all. El catch-all exterior se descarta a favor del grupo autenticado; ninguno recibe parámetros de registro ni convierte excepciones en resultados normales. La selección de límite se contrasta con snapshot completo; Flight serializado no prueba qué se ve. Los slots conservan regreso por historial y filtros. El acceso directo usa Link a /studio sin necesitar historial, con prefetch desactivado. El índice real pasa por /studio/resumen y /studio/dashboard, con guards sin cambios. La evidencia y sus límites quedan en f15-matriz.md y handoff; no se declara completa la SDD acumulada ni se autoriza publicar.
+
+### Revisión F15 · encabezados (task_24e4b1c445a4)
+Hijo desde f0c662802. Allowlist previa: `app/studio/_components/EstadoNoDisponible.tsx`, `app/studio/error.tsx`, `scripts/tests/studio-errores-contract.node.mjs`, esta spec y `.agents/handoffs/task_24e4b1c445a4.md`. Se delegan título y subtítulo al EncabezadoPagina existente, sin ampliar API ni autorizar deuda. El ID actual se conserva en span dentro de titulo ReactNode, de modo que section/alert mantienen nombre accesible y referencia única. Se comprobarán AST y SSR de ambos estados y reexports auxiliares; rutas, callbacks, links, copy y foco quedan conservados. Gate integrado bff988492 se consulta en lectura; escenarios nuevos se coordinan con su autor, sin whitelist de h1 ni regeneración ciega. No navegador ni matriz Next ni Vitest sin cesión de QA color.
+
+### Conciliación QA F15 · encabezados (task_13b3ed8d5596)
+Hijo propio desde bff988492, con merge normal de F15 y su cierre documental eea2b6e2c. Ediciones limitadas al analizador/contratos Node, manifiesto/matriz/documentación y handoff: producto F15 y pieza canónica solo por merge. El catch-all puro con notFound importado de Next se clasifica como auxiliar sin UI mediante AST estricto, con positivos y negativos SSR/AST; homónimos y caminos hacia UI no quedan exentos. Se incorporan tres superficies adoptadas, conservando los 92 pendientes exactos de bff: las dos bajas pertenecían a f0c y no generan créditos. Evidencia por identidad/hash y límites en [encabezados-contrato.md](encabezados-contrato.md). Tanda Node serial tras QA color, sin navegador ni verify general; no cierra aceptación global ni publicación.
+
 ### Fase 7 · nombres accesibles tipados en prueba de grupos (task_729dd976f419)
 Base 50cb322f76497291a8127ea0c0799c6e0e42be55, hijo independiente
 rebrand-0688-grupos-tipos-prueba. Allowlist previa: la prueba
@@ -1046,3 +1152,157 @@ Correccion focal Club verificada: 60/60 en dos suites seriales, matriz SSR 24/24
 ESLint cero advertencias, tipos focales 714 archivos/cero diagnosticos incluyendo
 setup Vitest y gates docs/governance/components en verde. No se abre navegador;
 evidencia exacta del SHA y logs en recibo externo indicado por handoff task_7a216871eae1.
+### F16 cifras de Cotizador - task_4c5e020b4853, grupo 1
+Base 50cb322f76497291a8127ea0c0799c6e0e42be55. Allowlist previa exacta:
+- app/studio/(app)/cotizador/[code]/page.tsx
+- app/studio/(app)/cotizador/_components/CotizadorClient.tsx
+- app/studio/(app)/cotizador/_components/QuoteDrawer.tsx
+- app/studio/(app)/cotizador/__tests__/cifras-humanas.test.tsx
+- scripts/qa/fixtures/formato-salida-base.json (solo cinco bajas aprobadas)
+- scripts/tests/cifras-salida-contract.node.mjs (mutante en memoria)
+- esta spec y .agents/handoffs/task_4c5e020b4853-cotizador.md
+
+Formato SDD-0687: USD con dos decimales; peso numeric(10,2), cajas enteras y
+CBM con su helper. Inventario incluye listado, detalle, resumen vivo, embalaje,
+sugerencias de ambos modos de tarifa y piso sin descuento. NumericInput ya
+localiza ecos humanos; no se alteran sus props ni los literales/payloads.
+Cinco bajas por ruta/propietario/firma/count aprobadas por Dirección en
+msg_79907f10bdd4; el mutante conserva un alta y una baja con total estable,
+comparando identidades en una expresión real de lib/money.ts solo en memoria.
+Sin regenerar manifiesto ni cambiar el detector, cálculos, fechas o servicios.
+
+### F16 cifras detalle factura - task_4c5e020b4853, grupo 2
+Allowlist exacta antes de editar: app/studio/(app)/facturacion/[code]/page.tsx,
+app/studio/(app)/facturacion/__tests__/detalle-cifras.test.tsx, esta spec y
+.agents/handoffs/task_4c5e020b4853-factura.md. IVA numeric(5,2) conserva
+hasta dos decimales; FX numeric(20,8) hasta ocho. fmtTasa referencial limita
+a cuatro y umbral: contrato distinto, no se cambia ni se reutiliza aquí.
+Usar fmtNumeroPantalla con precisión explícita del campo; sin cambiar
+moneda, equivalentes, cálculo, datos, permisos, etiquetas o bloques.
+
+Cierre grupo 1: Cotizador real por región, ambos modos, cargos y piso,
+medidas/cantidades, ausencia/cero y magnitud soportada; sin cambiar transporte.
+Banco combinado 29/29 y baseline 21 fallos/29; tipos/lint/gates canónicos 0.
+Cinco bajas exactas autorizadas, cero altas, resto idéntico; gate Node 8/8.
+Evidencia e integración posterior F16/F17 en handoff propio de Cotizador.
+
+Cierre grupo 2: IVA y FX localizados sin recortar precisión del DTO real;
+CSV y capa pura de comprobante cotejados en valor sin cambiar sus formatos.
+Cero/ausencia/invalidación por DTO conservados. Banco combinado 29/29,
+tipos/lint/gates 0; revisión e integración pendientes. El formato crudo
+del PDF queda explícitamente fuera de este delta de detalle Studio.
+
+
+### Fase 18: Facturacion, pagina y conteos (task_f63dd934dd99)
+
+Base local 60d2a7a14925731f7df15b242b6d98fda4b8ceb1. Preparacion sin despliegue.
+Recibo previo con 201 facturas: una pagada fuera del cap de 200 no se contaba.
+Se mantiene listInvoices para llamadores legados y se prepara listInvoicePage,
+con una RPC SECURITY INVOKER sobre poblacion RLS, sin nuevas politicas.
+0573_facturacion_pagina_y_conteos.sql reservada por Direccion en commit local
+3c1c44bdd97d14ce4577cc196cb99b15e3837415. No aplicar a base existente ni publicar;
+revisar colisiones, SQL, grants y autorizacion de release por separado.
+
+Allowlist exacta:
+- lib/studio/invoice-list-page.ts
+- lib/studio/invoice-queries.ts (API nueva; legado y KPI sin cambios de cuerpo)
+- lib/studio/fixtures/invoice-page-synthetic.ts
+- lib/studio/__tests__/invoice-list-page.test.ts
+- app/studio/(app)/facturacion/page.tsx
+- app/studio/(app)/facturacion/_components/FacturacionClient.tsx
+- app/studio/(app)/facturacion/_components/FacturacionClient.paginacion.test.tsx
+- supabase/migrations/0573_facturacion_pagina_y_conteos.sql
+- supabase/tests/0573_facturacion_pagina_y_conteos.test.sql
+- scripts/qa/facturacion-paginacion-control.mjs
+- scripts/qa/facturacion-paginacion-sql.mjs
+- qa/f18-facturacion-paginacion.md en esta spec, este apartado y
+  .agents/handoffs/task_f63dd934dd99.md.
+
+Conteos completos de q/cliente antes de tab/pagina, misma instantanea que filas;
+maximo 50 facturas completas, orden por columna permitida e id de desempate,
+NULLS LAST; estado restaurable por URL. Un dia de Caracas capturado en servidor
+rige conteos y estado visual. Vencida conserva fecha/estado sin exigir saldo;
+pendiente conserva saldo redondeado y excluye pagada/anulada/vencida derivada,
+incluido borrador positivo no vencido. KPI financiero global y FX conservados.
+SQL preparado prueba 201/1201 filas ficticias, aislamiento, eliminadas, limites,
+empate, precision y equivalencia; transporte local no acredita SQL ejecutado.
+Suite, navegador y verify NO EJECUTADOS mientras se espera relevo F17.
+Despues de la tanda F18, cesion directa a QA ctx_fcc7660971a0.
+
+Ampliación F18 solicitada en msg_5b3637a290db: exportar la página confirmada
+mediante opt-in `vista=pagina`, conservando la API histórica sin ese modo.
+Se amplía la allowlist con app/api/studio/comercial/export/route.ts y su
+route.paginacion.test.ts, lib/studio/export/comercial-csv.ts y su prueba existente,
+scripts/qa/facturacion-paginacion-contraste.mjs y la adenda en SDD-0281.
+El contraste SQL/CSV comparte el mismo contenedor ficticio preparado; no inicia
+otra ventana. Al cambiar q/cliente/tab/orden, page vuelve a 1 incluso si se pulsa
+Siguiente antes del debounce. El enlace de exportar usa el query confirmado de
+las filas recibidas, no el borrador de búsqueda. Pendiente ejecución tras F17.
+
+Recibo de cierre F18 tras cesión física del verify msg_f756de9eb9a7: 30/30
+Vitest en cuatro archivos, lint focal y tipos focales0diagnósticos. Banco
+Chromium con componente/CSS/helpers reales y transporte HTTP ficticio: página2
+y CSV en idéntico orden, pagada201, sort/aria-sort/volver, búsqueda a43,9ms con
+reset a1, recarga, vacío y390px sin overflow de documento. SQL previo201/1201
+ya pasó y no se repitió. ServidorPID74068/3348 y pestaña propios cerrados; turno
+entregado a Pila. Evidencia y límites en handoff task_f63dd934dd99, sin build/
+verify propio ni aplicación real/publicación. Se añaden a allowlist los runners
+scripts/qa/facturacion-paginacion-tipos.mjs y facturacion-paginacion-browser.mjs.
+Al integrar con0198c2b8a conservar tasaOVacio/numeroDecimalPlano y el día opcional
+de buildFacturasCsv hacia isOverdue; revisión de ambos cambios sobre resultado
+integrado pendiente. No se promueve el estado general de esta SDD.
+
+Revisión F18 task_67ad4158344a desde b10c68ded: carrera entre búsqueda y
+controles mientras Next conserva parámetros confirmados. Allowlist UI
+FacturacionClient.tsx y nueva FacturacionClient.intencion.test.tsx; config
+focal scripts/qa/facturacion-intencion.vitest.config.mts para antes/después
+con componente completo Git, raíz adicional en runner focal de tipos y handoff
+propio. Última intención pendiente como base de nuevas acciones, filas/CSV
+confirmados, historial y escritura posterior preservados. Preparación ligera;
+focal espera relevo de Estado de cuenta. Sin RPC/SQL/navegador/negocio.
+
+Recibo de esa revisión, tras cesión física Estado de cuenta msg_f2cdbe062158:
+React real con parámetros estables reproduce los cuatro sondeos del Director;
+baseline completo b10c68ded da8rojos/2verdes. Corregido: 13/13 en dos archivos,
+tiposTS6.0.3 cero diagnósticos y ESLint9.39.5 exit0, todo serial con Vitest5.1.0
+y proveedor canónico de lock idéntico. La búsqueda pendiente no restaura orden/
+dirección/pestaña anteriores ni duplica push; conserva nuevas escrituras ante
+confirmación intermedia, cliente/origen, resetpágina1, historial y CSV confirmado.
+Logs y límites en handoff task_67ad4158344a. Procesos cerrados y cesión directa a
+Despacho; sin repetir SQL/navegador ni modificar negocio. Revisión/integración
+pendientes; no se promueve el estado general ni se publica.
+
+### Fase 5 · listados Nómina y TMS (task_eebf618c2d7d)
+
+Base 13f460916. Allowlist previa exacta en .agents/handoffs/task_eebf618c2d7d.md: nomina/page.tsx y tms/page.tsx, fixture propio con extracción AST, prueba de componentes, recibo/capturas propios, esta spec y handoff. Migrar dos literales a EncabezadoPagina proposed sin cambiar API ni promoverlo, preservando eyebrow, título, bajada completa y TmsHeaderActions en cuatro estados con todos los parámetros. Sin ficha, consultas, permisos ni datos reales. Banco solo tras cierre físico de Calendario; revisión independiente pendiente.
+
+Recibo F5 Nómina/TMS: producto 17884a303; 15/15 pruebas, tipos/lint focales y gates documentales exit 0. Inventario de los mismos 700 archivos: 93→91 literales, 7→9 adopciones; 90+90 observaciones con CSS y fuentes reales en 1280/390/320, dos temas y tres densidades. Copy idéntico, sin recortes/desbordamientos, acción disabled y parámetros/teclado conservados. Banco cerrado y cedido a F12 tras Calendario. Límites: extracción de encabezados sin páginas servidor/clientes de datos; capturas durante transición de tema no acreditan fondo estabilizado o contraste; zoom/lector/verify general no ejecutados. Revisión independiente pendiente; sin promoción CMP. Evidencia en assets/nomina-tms-encabezados y handoff task_eebf618c2d7d.
+
+### Composición F5 Nómina/TMS y Pila · task_964f5576b134
+
+Base b050648f3; merge normal a06de18ee con e2c895e1a aprobado. Se conservan los apéndices de ambos padres. Allowlist posterior al merge: encabezados-pendientes.json solo dos bajas asignadas y escenarios de sus dos rutas, encabezados-matriz.md solo dos filas, encabezados-contrato.md y esta spec como apéndices, recibo propio assets/nomina-tms-composicion y handoff task_964f5576b134. Gate/contratos F15, certificado de props, registro y sus 13 fuentes intactos; sin cambios manuales de producto. 92→90 por identidad, cada principal con un título canónico único; demás escenarios/pendientes exactos. Banco Node/SSR serial reservado tras cierre ligero de Club, sin navegador ni verify.
+
+Recibo de conciliación task_964f5576b134: 4481bd09e probado, Node/SSR 51/51 sin skips y CLI con historial automático exit 0; CLI adicional contra b050648f3 exit 0. Analizador F15 y todos sus casos intactos, pendientes 90 por identidad, sin altas; 709 TSX, 91 sitios h1 literales (incluye la pieza canónica), 11 sitios canónicos y 165 filas de matriz son medidas distintas. Cierre físico cedido a Calendario, recibo en assets/nomina-tms-composicion; sin navegador, verify ni publicación.
+
+### Composición local F18/F5/Pila (task_98fe01026c99)
+
+Desde1054ac6da: merge normal339173e62 de4289e6efe y merge normal23cc64da0 de
+a8475a977, separados. CSV combina tasaOVacio/numeroDecimalPlano con today
+opcional hasta isOverdue,18 headers intactos; apéndices de ambos cruces conservados.
+Allowlist propia: handoff de tarea, este apéndice, scripts/qa/compuesto-f18-pila-
+cotejo.mjs y compuesto-f18-pila.vitest.config.mts, ampliación de confirmación
+tardía en FacturacionClient.intencion.test.tsx y nueva comercial-csv.compuesto.test.ts.
+Cotejos Git/AST de45blobs,90pendientes/65identidades/13fichas; inventario0573 sobre
+1342refs/325worktrees sin reserva diferente visible. Focal espera entrega física
+de cifras; no se repiten SQL/navegador ni se aplican migraciones. Tras cierre,
+cesión a Bitácora con precedencia de verify reservado si corresponde.
+
+Recibo del compuesto c80cde253, tras relevo físico cifras:81/81 Vitest en seis
+archivos y gate original de encabezados51/51 sin skips, lint0. CSV201/50 comparte
+18columnas/tasa precisa/día explícito; cuatro controles mantienen un push y el
+CSV de la URL confirmada antes/después de confirmar tarde. Analizador/90pendientes,
+65identidades y13fichas intactos. Procesos cerrados, cesión física a Bitácora.
+SQL/navegador no repetidos: el SQL anterior tenía tabla mínima y FXnumeric14,4,
+no acredita escala real20,8 de0495 ni reconstrucción/políticas reales. Alcance y
+revalidación pendiente en handoff task_98fe01026c99; sin aplicar migración,
+verify general ni publicación, sin promover el estado global de la SDD.

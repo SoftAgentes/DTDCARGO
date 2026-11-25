@@ -71,7 +71,6 @@
     "app/studio/(app)/mis-bugs/page.tsx#MisBugsPage#literal#58d638c4bd7b7e6f#1",
     "app/studio/(app)/naviera/_components/NavieraClient.tsx#NavieraClient#literal#aede56183d546a53#1",
     "app/studio/(app)/nomina/empleados/[codigo]/_components/FichaEmpleadoVista.tsx#FichaEmpleadoVista#literal#6e9e9e2f6c5c52a8#1",
-    "app/studio/(app)/nomina/page.tsx#NominaPage#literal#cd7922c7a77643ae#1",
     "app/studio/(app)/operarios/page.tsx#OperariosPage#literal#8ebe715ef9ded483#1",
     "app/studio/(app)/ordenes-compra/_components/OrdenesCompraClient.tsx#OrdenesCompraClient#literal#d5daf3f446516254#1",
     "app/studio/(app)/ordenes-venta/_components/OrdenesVentaClient.tsx#OrdenesVentaClient#literal#2f08f72a859407d1#1",
@@ -84,7 +83,6 @@
     "app/studio/(app)/servicios/_components/ServiciosClient.tsx#ServiciosClient#literal#52744fa422de3621#1",
     "app/studio/(app)/tarifas/_components/TarifasClient.tsx#TarifasClient#literal#f8e9adda064dfc40#1",
     "app/studio/(app)/tesoreria/_components/TesoreriaClient.tsx#TesoreriaClient#literal#39812de682f211fa#1",
-    "app/studio/(app)/tms/page.tsx#TmsPage#literal#b100f8fdced36d4f#1",
     "app/studio/(app)/tracking/nuevo/_components/CreateShipmentForm.tsx#CreateShipmentForm#literal#3c3f2a59f2558d45#1",
     "app/studio/(app)/usuarios/page.tsx#UsuariosPage#literal#d788db0a1c1ddbf4#1",
     "app/studio/(app)/ve/page.tsx#VePage#literal#9827d5e52ba63cc4#1",
@@ -1896,9 +1894,22 @@
         "principal": {
           "titles": 1,
           "origins": [
-            "app/studio/(app)/nomina/page.tsx#NominaPage#literal#cd7922c7a77643ae#1"
+            "canonical:app/studio/_components/ui/EncabezadoPagina.tsx#EncabezadoPagina"
           ],
-          "canonical": 0,
+          "canonical": 1,
+          "unknown": []
+        }
+      }
+    },
+    "app/studio/(app)/not-found.tsx": {
+      "classification": "estado de error",
+      "scenarios": {
+        "principal": {
+          "titles": 1,
+          "origins": [
+            "canonical:app/studio/_components/ui/EncabezadoPagina.tsx#EncabezadoPagina"
+          ],
+          "canonical": 1,
           "unknown": []
         }
       }
@@ -2108,9 +2119,9 @@
         "principal": {
           "titles": 1,
           "origins": [
-            "app/studio/(app)/tms/page.tsx#TmsPage#literal#b100f8fdced36d4f#1"
+            "canonical:app/studio/_components/ui/EncabezadoPagina.tsx#EncabezadoPagina"
           ],
-          "canonical": 0,
+          "canonical": 1,
           "unknown": []
         }
       }
@@ -2280,6 +2291,32 @@
         }
       }
     },
+    "app/studio/error.tsx": {
+      "classification": "estado de error",
+      "scenarios": {
+        "principal": {
+          "titles": 1,
+          "origins": [
+            "canonical:app/studio/_components/ui/EncabezadoPagina.tsx#EncabezadoPagina"
+          ],
+          "canonical": 1,
+          "unknown": []
+        }
+      }
+    },
+    "app/studio/not-found.tsx": {
+      "classification": "estado de error",
+      "scenarios": {
+        "principal": {
+          "titles": 1,
+          "origins": [
+            "canonical:app/studio/_components/ui/EncabezadoPagina.tsx#EncabezadoPagina"
+          ],
+          "canonical": 1,
+          "unknown": []
+        }
+      }
+    },
     "app/studio/practica/page.tsx": {
       "classification": "módulo",
       "scenarios": {
@@ -2300,5 +2337,17 @@
     "canonicalInstances": 7
   },
   "analysisRevision": "props-local-v1",
-  "sourceDigest": "a5331ce69260335435ca45db8a1dde86211aad6b7b783e8f2c8e08431f277910"
+  "sourceDigest": "a5331ce69260335435ca45db8a1dde86211aad6b7b783e8f2c8e08431f277910",
+  "reconciliationF15": {
+    "base": "bff988492ea70fc541f924f739258e023ee240a2",
+    "merge": "10cfbbadf1c6c62f588d0ced0dc7f5a665aee66e",
+    "f15": "eea2b6e2c98467a1f2c886ef5fa474eb9b1a2c90",
+    "addedScreens": [
+      "app/studio/(app)/not-found.tsx",
+      "app/studio/error.tsx",
+      "app/studio/not-found.tsx"
+    ],
+    "auxiliary": "app/studio/(app)/[...rutaNoDisponible]/page.tsx",
+    "beforeManifestSha256": "36cca51d39dc23fa341e40f30a2a685974a4fce28fff10a11e92d33a6f099fd1"
+  }
 }

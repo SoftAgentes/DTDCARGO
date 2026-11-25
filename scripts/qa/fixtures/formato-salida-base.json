@@ -7,20 +7,6 @@
   ],
   "sites": [
     {
-      "file": "app/studio/(app)/clientes/[markbox]/estado-de-cuenta/page.tsx",
-      "owner": "monto",
-      "method": "toLocaleString",
-      "locale": [
-        "en-US"
-      ],
-      "signature": "fc77d4ec324d412c9ea5d298",
-      "expression": "n.toLocaleString(\"en-US\", { minimumFractionDigits: 2, maximumFractionDigits: 2, })",
-      "automatic": "revisar",
-      "count": 1,
-      "classification": "numero-humano-pendiente",
-      "reason": "Importe, tasa, conteo o resumen presentado por esta pantalla/helper real. Incluye interfaz proveedor en ingles; clasificado, no reparado en este encargo."
-    },
-    {
       "file": "app/studio/(app)/contabilidad/_components/format.ts",
       "owner": "fmtMoney",
       "method": "toLocaleString",
@@ -29,76 +15,6 @@
       ],
       "signature": "b8b97cb074a40636f52c9ff3",
       "expression": "(Number(n) || 0).toLocaleString(\"en-US\", { minimumFractionDigits: 0, maximumFractionDigits: 0, })",
-      "automatic": "revisar",
-      "count": 1,
-      "classification": "numero-humano-pendiente",
-      "reason": "Importe, tasa, conteo o resumen presentado por esta pantalla/helper real. Incluye interfaz proveedor en ingles; clasificado, no reparado en este encargo."
-    },
-    {
-      "file": "app/studio/(app)/cotizador/[code]/page.tsx",
-      "owner": "QuoteDetailPage",
-      "method": "toLocaleString",
-      "locale": [
-        "en-US"
-      ],
-      "signature": "66bb487566bb21575828c711",
-      "expression": "Number(quote.total_usd).toLocaleString(\"en-US\", { minimumFractionDigits: 2, maximumFractionDigits: 2, })",
-      "automatic": "revisar",
-      "count": 1,
-      "classification": "numero-humano-pendiente",
-      "reason": "Importe, tasa, conteo o resumen presentado por esta pantalla/helper real. Incluye interfaz proveedor en ingles; clasificado, no reparado en este encargo."
-    },
-    {
-      "file": "app/studio/(app)/cotizador/[code]/page.tsx",
-      "owner": "QuoteDetailPage",
-      "method": "toLocaleString",
-      "locale": [
-        "en-US"
-      ],
-      "signature": "86e5d76ff2fd2944ae1113f7",
-      "expression": "Number(quote.flat_rate).toLocaleString(\"en-US\")",
-      "automatic": "revisar",
-      "count": 1,
-      "classification": "numero-humano-pendiente",
-      "reason": "Importe, tasa, conteo o resumen presentado por esta pantalla/helper real. Incluye interfaz proveedor en ingles; clasificado, no reparado en este encargo."
-    },
-    {
-      "file": "app/studio/(app)/cotizador/_components/CotizadorClient.tsx",
-      "owner": "QuotesTable",
-      "method": "toLocaleString",
-      "locale": [
-        "en-US"
-      ],
-      "signature": "66bb487566bb21575828c711",
-      "expression": "Number(quote.total_usd).toLocaleString(\"en-US\", { minimumFractionDigits: 2, maximumFractionDigits: 2, })",
-      "automatic": "revisar",
-      "count": 1,
-      "classification": "numero-humano-pendiente",
-      "reason": "Importe, tasa, conteo o resumen presentado por esta pantalla/helper real. Incluye interfaz proveedor en ingles; clasificado, no reparado en este encargo."
-    },
-    {
-      "file": "app/studio/(app)/cotizador/_components/QuoteDrawer.tsx",
-      "owner": "QuoteDrawer",
-      "method": "toLocaleString",
-      "locale": [
-        "en-US"
-      ],
-      "signature": "29571b9deb66eb7faf894f52",
-      "expression": "totals.subtotal.toLocaleString(\"en-US\", { minimumFractionDigits: 2, maximumFractionDigits: 2 })",
-      "automatic": "revisar",
-      "count": 1,
-      "classification": "numero-humano-pendiente",
-      "reason": "Importe, tasa, conteo o resumen presentado por esta pantalla/helper real. Incluye interfaz proveedor en ingles; clasificado, no reparado en este encargo."
-    },
-    {
-      "file": "app/studio/(app)/cotizador/_components/QuoteDrawer.tsx",
-      "owner": "QuoteDrawer",
-      "method": "toLocaleString",
-      "locale": [
-        "en-US"
-      ],
-      "signature": "5ef0a3d392b35cfe12fd0609",
-      "expression": "totals.total.toLocaleString(\"en-US\", { minimumFractionDigits: 2, maximumFractionDigits: 2 })",
       "automatic": "revisar",
       "count": 1,
       "classification": "numero-humano-pendiente",

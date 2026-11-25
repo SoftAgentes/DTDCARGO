@@ -1,0 +1,84 @@
+{
+    "schemaVersion":  "1.1",
+    "id":  "pila",
+    "name":  "Pila",
+    "purpose":  "Columna neutra con separación limitada a tokens Studio; no sustituye formularios, listas ni controles.",
+    "owner":  "Studio UI",
+    "status":  "proposed",
+    "implementation":  {
+                           "path":  "app/studio/_components/ui/Pila.tsx",
+                           "exportName":  "Pila"
+                       },
+    "policyRefs":  [
+                       {
+                           "code":  "CMP-01",
+                           "version":  "1.1",
+                           "path":  "docs/governance/policies/cmp-01.md"
+                       }
+                   ],
+    "api":  {
+                "contractPath":  "docs/specs/0688-rebrand-simetria-pantallas/spec.md",
+                "summary":  "children y separacion obligatorios; separacion: 1,2,3,4,5,6,8,10,12,16. Sin as, style ni roles. Conserva un div y orden DOM. Proposed; revisión independiente y medición frontend pendientes."
+            },
+    "tokens":  [
+                   "--s-1",
+                   "--s-2",
+                   "--s-3",
+                   "--s-4",
+                   "--s-5",
+                   "--s-6",
+                   "--s-8",
+                   "--s-10",
+                   "--s-12",
+                   "--s-16"
+               ],
+    "accessibility":  {
+                          "keyboard":  "not-applicable",
+                          "focus":  "not-applicable",
+                          "screenReader":  "not-applicable",
+                          "contrast":  "not-applicable",
+                          "reducedMotion":  "not-applicable",
+                          "evidence":  [
+                                           "app/studio/_components/ui/Pila.test.tsx"
+                                       ]
+                      },
+    "breakpoints":  [
+                        "mobile",
+                        "tablet",
+                        "desktop",
+                        "print"
+                    ],
+    "examples":  {
+                     "correct":  [
+                                     "app/studio/(app)/academia/_components/AcademiaClient.tsx",
+                                     "app/studio/(app)/academia/diplomas/_components/DiplomasClient.tsx"
+                                 ],
+                     "incorrect":  [
+                                       "app/studio/_components/ui/Pila.test.tsx"
+                                   ]
+                 },
+    "tests":  [
+                  {
+                      "type":  "integration",
+                      "path":  "app/studio/_components/ui/Pila.test.tsx",
+                      "case":  "Dos consumidores sintéticos; DOM, orden, clic y negativo de separación rígida."
+                  }
+              ],
+    "consumers":  [
+                      {
+                          "path":  "app/studio/(app)/academia/_components/AcademiaClient.tsx",
+                          "verifiedAt":  "2026-11-25"
+                      },
+                      {
+                          "path":  "app/studio/(app)/academia/diplomas/_components/DiplomasClient.tsx",
+                          "verifiedAt":  "2026-11-25"
+                      }
+                  ],
+    "review":  {
+                   "reviewPath":  ".agents/handoffs/task_700ca595cee6.md",
+                   "reviewer":  "Codex Worker; revisiÃ³n independiente pendiente",
+                   "approvedBy":  "Pendiente; mantener proposed hasta evidencia y revisiÃ³n CMP-01",
+                   "lastReviewedAt":  "2026-11-25",
+                   "nextReviewAt":  "2026-12-24"
+               }
+}

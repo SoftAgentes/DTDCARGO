@@ -197,3 +197,34 @@ tabla y en el mismo orden — el export es la vista, no un dump del schema.
 ## Adjuntos
 
 Ninguno.
+
+## Adenda F18 de SDD-0688: exportación de una página
+
+El lector histórico `listInvoices` limita primero a 200 facturas recientes y
+después deriva la pestaña. Con 201 facturas ficticias y la única pagada en la
+posición 201, el CSV histórico de Pagadas queda sin filas; buscar su código
+puede devolverla porque la búsqueda SQL precede al límite. Esa divergencia se
+conserva como diagnóstico del contrato anterior, sin reescribir su recibo.
+
+La pantalla paginada de F18 opta explícitamente por
+`tipo=facturas&vista=pagina`: reutiliza el parser y la RPC de su listado y el
+builder CSV real. Exporta hasta 50 filas en la página efectiva, con la misma
+búsqueda, cliente, pestaña y orden estable; el botón dice «Exportar página».
+El día de Caracas capturado para esa lectura también rige la columna vencida.
+Son lecturas nuevas: una modificación concurrente de datos puede cambiar la
+página entre la carga de pantalla y la descarga; no se promete una instantánea
+que abarque ambas peticiones.
+
+Sin `vista=pagina`, la API conserva el lector histórico, sus filtros y su límite;
+no se cambian los consumidores anteriores. El parámetro opcional de día del
+builder conserva su valor predeterminado cuando no se suministra. Se mantienen
+el guard de sesión, el permiso de vista del módulo, la RLS autenticada, BOM,
+CRLF, proyección de columnas y `private, no-store`.
+
+El banco reproducible F18 prepara el contraste sobre el mismo conjunto de 201
+facturas ficticias en un único PostgreSQL nuevo sin red ni puertos: lector
+legado, RPC, listado y builder. Incluye página 2 en orden inverso y una búsqueda
+nueva antes del debounce de 350 ms que debe abrir la página 1. Su ejecución y
+recibo se registran por separado en el handoff de task_f63dd934dd99; la
+preparación no acredita resultados SQL ni autorización de aplicación a una
+base existente.

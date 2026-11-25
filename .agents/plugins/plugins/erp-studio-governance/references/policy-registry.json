@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0",
-  "sourceCommit": "9d4a48a8ccac58f2d0b023bb7adacbe224c808c7",
+  "sourceCommit": "9de2b03203a9bcc9219267b69ac0bc2ccb02845c",
   "normativeSource": "docs/governance/README.md",
   "readOnly": true,
   "policies": [
@@ -343,6 +343,38 @@
       "replacement": null
     },
     {
+      "id": "copiar-codigo",
+      "name": "CopiarCodigo",
+      "status": "proposed",
+      "implementation": {
+        "path": "app/studio/_components/ui/CopiarCodigo.tsx",
+        "exportName": "CopiarCodigo"
+      },
+      "policyRefs": [
+        {
+          "code": "CMP-01",
+          "version": "1.1",
+          "path": "docs/governance/policies/cmp-01.md"
+        },
+        {
+          "code": "A11Y-01",
+          "version": "1.1",
+          "path": "docs/governance/policies/a11y-01.md"
+        },
+        {
+          "code": "BTN-01",
+          "version": "1.3",
+          "path": "docs/governance/policies/btn-01.md"
+        },
+        {
+          "code": "ERR-01",
+          "version": "1.0",
+          "path": "docs/governance/policies/err-01.md"
+        }
+      ],
+      "replacement": null
+    },
+    {
       "id": "date-field",
       "name": "DateField",
       "status": "proposed",
@@ -457,6 +489,28 @@
         "componentId": "segmented-control",
         "planPath": "docs/governance/reviews/cmp-01-v1-1-deprecated.md"
       }
+    },
+    {
+      "id": "migas",
+      "name": "Migas",
+      "status": "proposed",
+      "implementation": {
+        "path": "app/studio/_components/ui/Migas.tsx",
+        "exportName": "Migas"
+      },
+      "policyRefs": [
+        {
+          "code": "CMP-01",
+          "version": "1.1",
+          "path": "docs/governance/policies/cmp-01.md"
+        },
+        {
+          "code": "A11Y-01",
+          "version": "1.1",
+          "path": "docs/governance/policies/a11y-01.md"
+        }
+      ],
+      "replacement": null
     },
     {
       "id": "numeric-input",
