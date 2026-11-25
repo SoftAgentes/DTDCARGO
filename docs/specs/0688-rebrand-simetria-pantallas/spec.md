@@ -642,3 +642,30 @@ Allowlist exacta completa de CN:
 - Esta spec y `.agents/handoffs/task_4d5df4625941.md`.
 
 Medición CN: Recepción `md` 640 conserva cuatro campos de totales y tres de ítem en escritorio, sin desbordar; Tarifa `sm` 520 conserva propuesta/manual e historial sin ampliar innecesariamente. Reflujo local de Recepción para contenido estrecho: columnas apiladas y etiqueta larga de caja huérfana visible. El pie compartido conserva el split y sus tres acciones; no agrega formulario ni submit ficticio. Tarifa conserva su formId y DrawerFooter. Antes/después móvil 320/390, escritorio 1400, texto chino/español y largo, agregación hasta diez filas, error/éxito en memoria y zoom nativo 200 con viewport efectivo 323; evidencia en JSON. El cierre habilitado de Recepción durante transición existe ya en base: se registra fuera del alcance, no se modifica loading ni se presenta como bloqueo comprobado. Este corte no cierra la fase general.
+
+
+### Fase 3 ? Dashboard/CRM ? task_69c24ec3e400
+Base composici?n c9067214c, hijo rebrand-0688-dashboard-crm. Allowlist previa:
+- app/studio/(app)/dashboard/_components/DashboardEditorDrawer.tsx
+- app/studio/(app)/crm/_components/LeadDrawer.tsx
+- app/studio/(app)/crm/_components/ConvertLeadDrawer.tsx
+- app/studio/(app)/crm/_components/TarjetaFichaDrawer.tsx
+- app/studio/(app)/crm/_components/PanelesFase3.module.css
+- app/studio/(app)/crm/_components/paneles-fase3.test.tsx
+- scripts/fixtures/dashboard-crm-paneles.tsx
+- scripts/dashboard-crm-paneles-fixture.mjs
+- Esta spec y .agents/handoffs/task_69c24ec3e400.md.
+Clasificaci?n previa: Dashboard sm 520, autosave/Listo y restauraci?n contextual,
+sin formulario de env?o; conserva pie propio. Lead sm (560?520), formulario ?nico
+seg?n verbo con DrawerFooter HTML. Convert sm (560?520), selecci?n contextual y
+ActionButton propio; no formulario HTML. Tarjeta md (600?640), ficha compuesta
+con acciones locales (due?o, tarea, nota), sin pie de guardado global artificial.
+Los sm que se achican deben medirse; si no caben suben a md. No cambian shell,
+hook, CSS global, permisos ni servicios. Retorno de foco debe conservar contrato
+can?nico (retirar autoFocus redundante solo en Convert si evidencia lo confirma).
+
+Validacion Dashboard/CRM: baseline confirma Convert pierde foco y no bloquea
+Escape/Cancelar mientras ActionButton espera. Correccion local en Convert: retirar
+autoFocus y flushSync del inicio de converting para sacar el bloqueo de la transicion;
+no cambia ActionButton ni shell. Matriz estrecha CSS 700x450 equivale al espacio de
+1400x900 al 200% de zoom; no se afirma cambio de zoom nativo del navegador.

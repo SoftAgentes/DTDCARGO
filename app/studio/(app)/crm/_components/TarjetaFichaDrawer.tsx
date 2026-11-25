@@ -19,6 +19,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ActionButton } from "@/app/studio/_components/ui/ActionButton";
 import { Aviso } from "@/app/studio/_components/ui/Aviso";
 import { Badge } from "@/app/studio/_components/ui/Badge";
+import styles from "./PanelesFase3.module.css";
 import { DrawerShell } from "@/app/studio/_components/ui/drawer/DrawerShell";
 import { ErrorAlert } from "@/app/studio/_components/ui/ErrorAlert";
 import {
@@ -90,12 +91,12 @@ export function TarjetaFichaDrawer({
       }
       onClose={onClose}
       pending={false}
-      width={600}
+      tamano="md"
       // SDD-0648, D8 (Sam, 2026-11-17): «Sí, que no se cierre». Un clic fuera no
       // cierra la ficha; solo el botón cerrar o Escape.
       closeOnBackdrop={false}
     >
-      <div style={{ padding: "var(--s-5) var(--s-6)", overflowY: "auto", flex: 1 }}>
+      <div className={styles.ficha} style={{ padding: "var(--s-5) var(--s-6)", overflowY: "auto", flex: 1, minHeight: 0 }}>
         {estado.fase === "cargando" && (
           <p role="status" style={{ font: "400 13px/1.4 var(--f-sans)", color: "var(--ink-soft)" }}>
             Cargando la ficha…
