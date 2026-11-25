@@ -265,6 +265,8 @@ Con esto, todos los pendientes de decisión de esta spec quedan cerrados.
 
 ### F17 · primer grupo de copia · task_69e69da0bd49
 
+Ampliación documental previa a generar el catálogo: `scripts/__tests__/component-registry.test.ts`, `.agents/plugins/plugins/erp-studio-governance/references/policy-registry.json` y `.agents/plugins/plugins/erp-studio-governance/scripts/__tests__/policy-registry.test.mjs`. Solo se añade la pieza F17 al agregado y a las listas exactas de registro; no cambia políticas ni controles de F16.
+
 Allowlist previa: `app/studio/_components/ui/CopiarCodigo.tsx`, su prueba
 `CopiarCodigo.test.tsx`, `docs/governance/components/copiar-codigo.json`,
 `docs/governance/generated/component-registry.json` (solo índice derivado),

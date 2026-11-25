@@ -69,7 +69,18 @@ try {
     await page.evaluate(() => document.fonts.ready);
     for (const [name, literal] of [["envio", "S-2026-FICTICIO-001"], ["factura", "F-FICTICIA-001"], ["mark", "DTD-8001"], ["contenedor", "CONT-FICTICIO-001"], ["largo", "CODIGO-FICTICIO".repeat(24)]]) {
       const section = page.locator(`[data-caso="${name}"]`), button = section.getByRole("button", { name: /^Copiar / });
-      await button.focus(); await page.keyboard.press("Enter");
+      await button.focus();
+      const visual = await button.evaluate(el => {
+        const css = getComputedStyle(el), body = getComputedStyle(document.body), status = getComputedStyle(document.getElementById(el.getAttribute("aria-describedby")));
+        const luminance = color => color.match(/[\d.]+/g).slice(0, 3).map(Number).map(v => v / 255).map(v => v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4).reduce((sum, v, i) => sum + v * [.2126, .7152, .0722][i], 0);
+        const ratio = (a, b) => { const x = luminance(a), y = luminance(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
+        return { font: css.fontFamily, height: el.getBoundingClientRect().height, buttonContrast: ratio(css.color, css.backgroundColor), statusContrast: ratio(status.color, body.backgroundColor) };
+      });
+      expect(visual.height).toBeGreaterThanOrEqual(44);
+      expect(visual.font).toContain("Archivo");
+      expect(visual.buttonContrast).toBeGreaterThanOrEqual(4.5);
+      expect(visual.statusContrast).toBeGreaterThanOrEqual(4.5);
+      await page.keyboard.press("Enter");
       await expect(button).toBeFocused(); await expect(section.locator('[role="status"]')).toHaveText("Copiando…");
       const attempts = await page.evaluate(() => window.__copies.length);
       await page.keyboard.press("Enter");
@@ -84,7 +95,7 @@ try {
       await page.evaluate(() => window.__mode = "success"); await button.click(); await page.evaluate(() => window.__finish());
       await expect(section.locator('[role="status"]')).toHaveText("Copiado");
       expect(await section.locator("button button").count()).toBe(0);
-      records.push({ theme, width, name, overflow: await section.evaluate(el => el.scrollWidth > el.clientWidth) });
+      records.push({ theme, width, name, visual, overflow: await section.evaluate(el => el.scrollWidth > el.clientWidth) });
     }
     await expect(page.getByLabel("Selecciones de fila")).toHaveText("0");
     await expect(page.locator('[data-caso="ausente"] button')).toHaveCount(0);
@@ -109,7 +120,7 @@ try {
   completed = true;
 } finally {
   await browser?.close(); await server.close();
-  const files = ["app/studio/_components/ui/CopiarCodigo.tsx", "scripts/fixtures/copiar-codigo.tsx", "scripts/copiar-codigo-fixture.mjs", "app/studio/studio.css", "app/globals.css", "app/studio/tokens.css", "lib/font-files/archivo-latin-wght.woff2", "lib/font-files/archivo-black-latin-400.woff2", "lib/font-files/jetbrains-mono-latin-wght.woff2"];
+  const files = ["app/studio/_components/ui/CopiarCodigo.tsx", "app/studio/(app)/facturacion/[code]/page.tsx", "app/studio/(app)/tracking/[id]/_components/ShipmentHeader.tsx", "app/studio/(app)/clientes/_components/ClientDetailContent.tsx", "app/studio/(app)/clientes/_components/ShippingMarkChip.tsx", "app/studio/(app)/embarques/_components/EmbarquesClient.tsx", "scripts/fixtures/copiar-codigo.tsx", "scripts/copiar-codigo-fixture.mjs", "app/studio/studio.css", "app/globals.css", "app/studio/tokens.css", "lib/font-files/archivo-latin-wght.woff2", "lib/font-files/archivo-black-latin-400.woff2", "lib/font-files/jetbrains-mono-latin-wght.woff2"];
   const hashes = Object.fromEntries(files.map(f => [f, createHash("sha256").update(readFileSync(join(root, f))).digest("hex")]));
   const receipt = { sha, completed, records, errors, external, hashes, output, limits: "Tracking y chip reales; factura y contenedor composición focal. Sin sesión, consultas ni mutaciones reales. Clipboard en memoria." };
   writeFileSync(join(output, "recibo.json"), JSON.stringify(receipt, null, 2) + "\n");
