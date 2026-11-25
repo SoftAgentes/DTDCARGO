@@ -517,3 +517,25 @@ Presentaci?n humana es-VE independiente del idioma; cantidades y peso hasta tres
  decimales, CBM cuatro, precio unitario conserva decimales, importes dos.
 Entrada y c?lculos existentes conservados: punto/coma ya equivalentes.
 Sin payloads, m?quina, servicios, push ni build general.
+
+
+### Correccion de evidencia task_8ba0cb41f2b3
+Allowlist previa: `app/p/[token]/packing-cifras.test.tsx`,
+`docs/specs/0687-rebrand-cifras-formato-ve/qa/packing-fixture.ts`,
+`docs/specs/0687-rebrand-cifras-formato-ve/qa/packing-print.tsx`,
+`docs/specs/0687-rebrand-cifras-formato-ve/qa/serve-print.mjs`, esta spec y
+`.agents/handoffs/task_8ba0cb41f2b3.md`. Artefactos locales bajo `output/pdf/`.
+Se sustituyen fixtures incompletos por contratos reales y se verifica PDF desde
+ProviderShareClient/PackingListFormSection y printDocument, sin datos reales.
+
+
+### Correccion de revision task_8ba0cb41f2b3
+Allowlist antes de esta ampliacion: `app/p/[token]/packing-cifras.test.tsx`,
+`app/p/[token]/PackingListFormSection.tsx`, `app/p/[token]/PackingListGuidedForm.tsx`,
+`docs/specs/0687-rebrand-cifras-formato-ve/qa/packing-fixture.ts`,
+`docs/specs/0687-rebrand-cifras-formato-ve/qa/packing-print.tsx`,
+`docs/specs/0687-rebrand-cifras-formato-ve/qa/serve-print.mjs`,
+esta spec y `.agents/handoffs/task_8ba0cb41f2b3.md`.
+PDF y extraccion locales bajo output/pdf, configuracion focal temporal sin commit.
+Corregir superficie guiada oculta solo al imprimir packing-list; conservar etiquetas.
+Precision por campo y rechazo de texto no numerico antes del envio, sin cambiar calculos.
