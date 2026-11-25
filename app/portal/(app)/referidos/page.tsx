@@ -13,7 +13,7 @@ import { StarIcon } from "@/components/Icon";
 import { getProfileCompleteness } from "@/lib/portal/portal-queries";
 import { isModuleLocked } from "@/lib/portal/verify-gate";
 import { PortalVerifyGate } from "../_components/PortalVerifyGate";
-import { fmtUsd } from "@/lib/money";
+import { fmtUsdPantalla } from "@/lib/money";
 
 export const metadata: Metadata = { title: "Referidos" };
 
@@ -133,7 +133,7 @@ function ShareHero({ program }: { program: PortalReferralProgram }) {
               color: "var(--hero-ink)",
             }}
           >
-            {fmtUsd(program.referredReward)}
+            {fmtUsdPantalla(program.referredReward)}
           </div>
           <div
             className="mt-1.5 text-[11.5px] leading-[1.4]"
@@ -154,7 +154,7 @@ function ShareHero({ program }: { program: PortalReferralProgram }) {
                 color: "var(--hero-ink)",
               }}
             >
-              {fmtUsd(program.referrerReward)}
+              {fmtUsdPantalla(program.referrerReward)}
             </div>
             <span
               className="rounded-full px-2 py-0.5 text-[10.5px] font-bold tracking-[0.08em] uppercase"
@@ -227,14 +227,14 @@ function HowItWorks({ program }: { program: PortalReferralProgram }) {
     {
       n: "2",
       title: "Hace su primera compra",
-      body: `Tu referido importa con DTD y recibe ${fmtUsd(
+      body: `Tu referido importa con DTD y recibe ${fmtUsdPantalla(
         program.referredReward,
       )} de descuento en su primer embarque.`,
     },
     {
       n: "3",
       title: "Ganas tu crédito",
-      body: `Se te acredita ${fmtUsd(
+      body: `Se te acredita ${fmtUsdPantalla(
         program.referrerReward,
       )} — automático, apenas su compra se registra.`,
     },
@@ -267,11 +267,13 @@ function HowItWorks({ program }: { program: PortalReferralProgram }) {
 
 /** Nivel actual + barra de progreso al siguiente (derivado de la facturación). */
 function TierCard({ program }: { program: PortalReferralProgram }) {
+  // Solo separadores de salida: conserva la cadena anual exacta, sin Number.
+  const facturado = formatAnnualUsd(program.billing.subtotalUsd).replace(/[.,]/g, (separador) => separador === "," ? "." : ",");
   if (!program.tier) return (
     <div className="mt-5 card-shadow bg-white border border-grey-200 rounded-[18px] p-6 sm:p-7" role="status">
       <h2>Tu nivel · Por revisar</h2>
       <p>{billingStatus(program.billing)}</p>
-      <p>{program.billing.state === "completo" ? "Facturado" : "Subtotal conocido"}: {formatAnnualUsd(program.billing.subtotalUsd)}</p>
+      <p>{program.billing.state === "completo" ? "Facturado" : "Subtotal conocido"}: {facturado}</p>
       <p>El nivel y el progreso estarán disponibles cuando la facturación esté completa y pueda calcularse con precisión.</p>
     </div>
   );
@@ -310,7 +312,7 @@ function TierCard({ program }: { program: PortalReferralProgram }) {
           ))}
         </div>
       </div>
-      <p className="mt-4 text-[12.5px] text-grey-700">Facturado anual: {formatAnnualUsd(program.billing.subtotalUsd)} · {billingStatus(program.billing)}</p>
+      <p className="mt-4 text-[12.5px] text-grey-700">Facturado anual: {facturado} · {billingStatus(program.billing)}</p>
       {next ? (
         <div className="mt-5">
           <div className="h-2 rounded-full bg-grey-100 overflow-hidden">
@@ -330,7 +332,7 @@ function TierCard({ program }: { program: PortalReferralProgram }) {
                 fontFamily: "var(--font-jetbrains-mono), ui-monospace, monospace",
               }}
             >
-              {fmtUsd(toNext)}
+              {fmtUsdPantalla(toNext)}
             </b>{" "}
             de facturación para alcanzar <b className="text-ink">{next.label}</b>.
           </p>
@@ -391,7 +393,7 @@ function ReferralsList({ rows }: { rows: PortalReferralRow[] }) {
                       : undefined,
                 }}
               >
-                {r.status === "acreditado" ? "+" + fmtUsd(r.rewardUsd) : "—"}
+                {r.status === "acreditado" ? (r.rewardUsd < 0 ? "" : "+") + fmtUsdPantalla(r.rewardUsd) : "—"}
               </div>
             </div>
           ))}

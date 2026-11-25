@@ -15,7 +15,7 @@ import { commIsUnread, commNeedsAck } from "@/lib/studio/nomina/comms-types";
 import { ReciboTab } from "./ReciboTab";
 import { MensajesTab } from "./MensajesTab";
 import { PerfilTab } from "./PerfilTab";
-import { fmtUsd } from "@/lib/money";
+import { fmtUsdPantalla } from "@/lib/money";
 
 type Tab = "inicio" | "recibo" | "mensajes" | "perfil";
 
@@ -229,7 +229,7 @@ function InicioTab({
         {payslip ? (
           <>
             <div style={{ font: "800 26px/1.1 var(--f-display)", margin: "6px 0 2px", color: "var(--ink-inv)" }}>
-              {fmtUsd(payslip.net_usd)}
+              {fmtUsdPantalla(payslip.net_usd)}
             </div>
             <div style={{ font: "400 12px/1.3 var(--f-sans)", color: "var(--ink-inv-mute)" }}>
               Neto a cobrar · {payslip.run_status === "pagado" ? "Pagado" : "Confirmado"}

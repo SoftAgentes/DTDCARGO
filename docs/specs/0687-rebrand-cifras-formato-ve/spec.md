@@ -629,3 +629,36 @@ siempre decimal. No se puede deducir el origen de texto externo ambiguo.
 La comparación contra safeEval de 62787ff61 y los tests documentan correcciones
 matemáticas explícitas: 2*-3 produce -6 (antes -3), y enteros grandes exactos
 no conservan el error de float del evaluador anterior. No cambian tarifas.
+## Corte móvil empleado y Referidos (task_c021641efaa5)
+
+Desde 62787ff61: presentación USD `$12.323,50`, centavos, cero y signo
+conservados en EmpClient, PerfilTab, ReciboTab y Portal Referidos. Formato
+estable en ambos idiomas, sin traducir copy. Se reutiliza fmtUsdPantalla y no
+se modifica fmtUsd global. Recibo mantiene deducciones y deja de ocultar el
+signo de un neto negativo; los dos usos de fmtUsd para WhatsApp y el PDF
+quedan intactos. Referidos mantiene significado de recompensa acreditada,
+primera compra y créditos En construcción; un negativo no lleva prefijo +.
+
+Inventario: móvil tiene tres llamadas visibles (neto inicio, sueldo perfil,
+bucle de conceptos/total recibo) y dos llamadas en texto WhatsApp excluidas.
+Referidos tiene seis llamadas visibles para recompensas (cuatro), progreso
+(una) y fila acreditada (una), más dos ramas de facturación anual exacta.
+Las cadenas anuales conservan todos los dígitos usando formatAnnualUsd y
+permutando sus separadores de salida sin convertir a Number. Fuente de cada
+valor y contrato de origen en el handoff; ninguna query se ejecuta.
+
+Allowlist exacta:
+
+- `app/m/emp/_components/EmpClient.tsx`
+- `app/m/emp/_components/PerfilTab.tsx`
+- `app/m/emp/_components/ReciboTab.tsx`
+- `app/portal/(app)/referidos/page.tsx`
+- `__tests__/movil-referidos-cifras.test.tsx`
+- `docs/specs/0687-rebrand-cifras-formato-ve/spec.md`
+- `.agents/handoffs/task_c021641efaa5.md`
+
+Aceptación: fixtures inventados con compra, recompensas, nómina, cero,
+negativo, monto grande, deducciones/ingresos y recibo; pruebas con literales
+independientes; render de escritorio y móvil antes/después. Sin modificar
+reglas de nómina, beneficios, permisos, APIs, datos personales ni lecturas
+reales. No autoriza push ni verify general y no completa la spec global.
