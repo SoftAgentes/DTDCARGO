@@ -1,0 +1,602 @@
+{
+  "base": "60d2a7a14925731f7df15b242b6d98fda4b8ceb1",
+  "candidate": "e33da082be3ab119274c1d1a3609720085bc46dd",
+  "cssSha256": "210bef32f439424a0a4283c0fe5e79f302541c6b42db4f319784d6fae5201e98",
+  "viewport": {
+    "width": 1280,
+    "height": 1000,
+    "dpr": 1
+  },
+  "rows": [
+    {
+      "state": "light-normal-Mes",
+      "nodesPerVersion": 11,
+      "layoutElements": 240,
+      "domEqual": true,
+      "differentPixels": 0,
+      "image": {
+        "width": 1280,
+        "height": 1000
+      }
+    },
+    {
+      "state": "light-normal-Agenda",
+      "nodesPerVersion": 9,
+      "layoutElements": 130,
+      "domEqual": true,
+      "differentPixels": 0,
+      "image": {
+        "width": 1280,
+        "height": 1000
+      }
+    },
+    {
+      "state": "light-compact-Mes",
+      "nodesPerVersion": 11,
+      "layoutElements": 240,
+      "domEqual": true,
+      "differentPixels": 0,
+      "image": {
+        "width": 1280,
+        "height": 1000
+      }
+    },
+    {
+      "state": "light-compact-Agenda",
+      "nodesPerVersion": 9,
+      "layoutElements": 130,
+      "domEqual": true,
+      "differentPixels": 0,
+      "image": {
+        "width": 1280,
+        "height": 1000
+      }
+    },
+    {
+      "state": "light-ultra-Mes",
+      "nodesPerVersion": 11,
+      "layoutElements": 240,
+      "domEqual": true,
+      "differentPixels": 0,
+      "image": {
+        "width": 1280,
+        "height": 1000
+      }
+    },
+    {
+      "state": "light-ultra-Agenda",
+      "nodesPerVersion": 9,
+      "layoutElements": 130,
+      "domEqual": true,
+      "differentPixels": 0,
+      "image": {
+        "width": 1280,
+        "height": 1000
+      }
+    },
+    {
+      "state": "dark-normal-Mes",
+      "nodesPerVersion": 11,
+      "layoutElements": 240,
+      "domEqual": true,
+      "differentPixels": 0,
+      "image": {
+        "width": 1280,
+        "height": 1000
+      }
+    },
+    {
+      "state": "dark-normal-Agenda",
+      "nodesPerVersion": 9,
+      "layoutElements": 130,
+      "domEqual": true,
+      "differentPixels": 0,
+      "image": {
+        "width": 1280,
+        "height": 1000
+      }
+    },
+    {
+      "state": "dark-compact-Mes",
+      "nodesPerVersion": 11,
+      "layoutElements": 240,
+      "domEqual": true,
+      "differentPixels": 0,
+      "image": {
+        "width": 1280,
+        "height": 1000
+      }
+    },
+    {
+      "state": "dark-compact-Agenda",
+      "nodesPerVersion": 9,
+      "layoutElements": 130,
+      "domEqual": true,
+      "differentPixels": 0,
+      "image": {
+        "width": 1280,
+        "height": 1000
+      }
+    },
+    {
+      "state": "dark-ultra-Mes",
+      "nodesPerVersion": 11,
+      "layoutElements": 240,
+      "domEqual": true,
+      "differentPixels": 0,
+      "image": {
+        "width": 1280,
+        "height": 1000
+      }
+    },
+    {
+      "state": "dark-ultra-Agenda",
+      "nodesPerVersion": 9,
+      "layoutElements": 130,
+      "domEqual": true,
+      "differentPixels": 0,
+      "image": {
+        "width": 1280,
+        "height": 1000
+      }
+    }
+  ],
+  "observations": 240,
+  "cornerValues": 960,
+  "coveredSiteConfigurations": 84,
+  "expectedSiteConfigurations": 84,
+  "verdict": "PASO",
+  "evidenciaLocal": "LOCALAPPDATA/DTD-rebrand-evidencia/0688-f9-visual-e33da082b",
+  "hashIndexSha256": "4a0ddd8e39658a159df634eefec15d9eeed0790958195757a6ca286a50b3d7e0",
+  "fuentes": {
+    "base": "60d2a7a14925731f7df15b242b6d98fda4b8ceb1",
+    "candidate": "e33da082be3ab119274c1d1a3609720085bc46dd",
+    "sources": {
+      "base:app/studio/(app)/calendario/_components/CalendarClient.tsx": {
+        "sha256": "14ab935a6719b38b3cd4a1c5b431d04bb95048c8de1fa70e48a4c0a40cc96cdc",
+        "sites": 1
+      },
+      "base:app/studio/(app)/calendario/_components/AgendaView.tsx": {
+        "sha256": "c5b0a02d30cd948ada7f1b5f2def2b7c4a66c8aab3a9f9f9eb960a9bed92a030",
+        "sites": 1
+      },
+      "base:app/studio/(app)/calendario/_components/MonthView.tsx": {
+        "sha256": "9decab0981817fdc961cbae9ef58b2c8cc2fffbbc3d132210634022b3ef96d99",
+        "sites": 2
+      },
+      "base:app/studio/(app)/calendario/_components/UpcomingHolidaysCard.tsx": {
+        "sha256": "1e8b2c13a177a188b1e756e24e57a098c213a6329132e34272cf469b6377c04a",
+        "sites": 1
+      },
+      "base:app/studio/(app)/calendario/_components/CalendarLegend.tsx": {
+        "sha256": "677dbef2705aefa0d28781bbfe7e844ec43f73a58b6b6882128dcb0d5621900a",
+        "sites": 1
+      },
+      "base:app/studio/(app)/calendario/_components/EventChip.tsx": {
+        "sha256": "2a9bb59bfc96cb54830335ac025f630defd3d4e2eb417513e4a99ce4250934b2",
+        "sites": 1
+      },
+      "candidata:app/studio/(app)/calendario/_components/CalendarClient.tsx": {
+        "sha256": "522c72f6c7ebcf22ac3529e8c7c430d36f2973ed707baa4b1052ee7cb539f90c",
+        "sites": 1
+      },
+      "candidata:app/studio/(app)/calendario/_components/AgendaView.tsx": {
+        "sha256": "23bed71617554465aeb315938b07a75aada49bbfd5e9bd12389dd52a499dfb21",
+        "sites": 1
+      },
+      "candidata:app/studio/(app)/calendario/_components/MonthView.tsx": {
+        "sha256": "f13c2e811b9a20ebf441c3522f0d1930c6bd076ae11d4a207562750b4008548a",
+        "sites": 2
+      },
+      "candidata:app/studio/(app)/calendario/_components/CalendarLegend.tsx": {
+        "sha256": "15abcc8f060ec5182a4e011a537b9ad189185e4bd1d1914cd24e2301f6025ffb",
+        "sites": 1
+      },
+      "candidata:app/studio/(app)/calendario/_components/UpcomingHolidaysCard.tsx": {
+        "sha256": "6d70f64808bb4d46fb198899afe5e4cbf9523164069de90fb519b8f1747b4a00",
+        "sites": 1
+      },
+      "candidata:app/studio/(app)/calendario/_components/EventChip.tsx": {
+        "sha256": "1c713bf8e16d28b42b2769e6663a0a4dc6601b99fdd2115be0551a2cf7f95903",
+        "sites": 1
+      }
+    },
+    "instrumentation": "Solo data-f9-site en los siete JSX reales; sin cambios de estilo ni handlers",
+    "synthetic": true,
+    "cssSha256": "210bef32f439424a0a4283c0fe5e79f302541c6b42db4f319784d6fae5201e98"
+  },
+  "sitiosPorDensidad": {
+    "normal": {
+      "MonthView:1": {
+        "tag": "DIV",
+        "title": null,
+        "rect": {
+          "height": 728.5,
+          "width": 896,
+          "x": 24,
+          "y": 148
+        },
+        "radii": [
+          "10px",
+          "10px",
+          "10px",
+          "10px"
+        ],
+        "vista": "Mes",
+        "font": "14px / 20.3px \"Nunito Sans\", \"Nunito Sans\", system-ui, -apple-system, sans-serif, system-ui, -apple-system, sans-serif"
+      },
+      "MonthView:2": {
+        "tag": "SPAN",
+        "title": "Feria ficticia · Ciudad demo",
+        "rect": {
+          "height": 16.34375,
+          "width": 110.703125,
+          "x": 416.140625,
+          "y": 680.5
+        },
+        "radii": [
+          "3px",
+          "3px",
+          "3px",
+          "3px"
+        ],
+        "vista": "Mes",
+        "font": "700 9.5px / 12.35px \"Nunito Sans\", \"Nunito Sans\", system-ui, -apple-system, sans-serif, system-ui, -apple-system, sans-serif"
+      },
+      "EventChip:1": {
+        "tag": "SPAN",
+        "title": "Zarpe · DEMO-2026-0001 · Cliente ficticio",
+        "rect": {
+          "height": 17,
+          "width": 110.703125,
+          "x": 416.140625,
+          "y": 700.84375
+        },
+        "radii": [
+          "3px",
+          "3px",
+          "3px",
+          "3px"
+        ],
+        "vista": "Mes",
+        "font": "700 10px / 13px \"JetBrains Mono\", ui-monospace, \"SF Mono\", Menlo, monospace"
+      },
+      "CalendarLegend:1": {
+        "tag": "SPAN",
+        "title": null,
+        "rect": {
+          "height": 14,
+          "width": 14,
+          "x": 148.078125,
+          "y": 905.5
+        },
+        "radii": [
+          "3px",
+          "3px",
+          "3px",
+          "3px"
+        ],
+        "vista": "Mes",
+        "font": "14px / 20.3px \"Nunito Sans\", \"Nunito Sans\", system-ui, -apple-system, sans-serif, system-ui, -apple-system, sans-serif"
+      },
+      "CalendarClient:1": {
+        "tag": "DIV",
+        "title": null,
+        "rect": {
+          "height": 274.5,
+          "width": 320,
+          "x": 936,
+          "y": 88
+        },
+        "radii": [
+          "10px",
+          "10px",
+          "10px",
+          "10px"
+        ],
+        "vista": "Mes",
+        "font": "14px / 20.3px \"Nunito Sans\", \"Nunito Sans\", system-ui, -apple-system, sans-serif, system-ui, -apple-system, sans-serif"
+      },
+      "UpcomingHolidaysCard:1": {
+        "tag": "DIV",
+        "title": null,
+        "rect": {
+          "height": 108.5,
+          "width": 320,
+          "x": 936,
+          "y": 376.5
+        },
+        "radii": [
+          "10px",
+          "10px",
+          "10px",
+          "10px"
+        ],
+        "vista": "Mes",
+        "font": "14px / 20.3px \"Nunito Sans\", \"Nunito Sans\", system-ui, -apple-system, sans-serif, system-ui, -apple-system, sans-serif"
+      },
+      "AgendaView:1": {
+        "tag": "DIV",
+        "title": null,
+        "rect": {
+          "height": 228.171875,
+          "width": 896,
+          "x": 24,
+          "y": 148
+        },
+        "radii": [
+          "10px",
+          "10px",
+          "10px",
+          "10px"
+        ],
+        "vista": "Agenda",
+        "font": "14px / 20.3px \"Nunito Sans\", \"Nunito Sans\", system-ui, -apple-system, sans-serif, system-ui, -apple-system, sans-serif"
+      }
+    },
+    "compact": {
+      "MonthView:1": {
+        "tag": "DIV",
+        "title": null,
+        "rect": {
+          "height": 728.5,
+          "width": 896,
+          "x": 24,
+          "y": 140
+        },
+        "radii": [
+          "10px",
+          "10px",
+          "10px",
+          "10px"
+        ],
+        "vista": "Mes",
+        "font": "14px / 20.3px \"Nunito Sans\", \"Nunito Sans\", system-ui, -apple-system, sans-serif, system-ui, -apple-system, sans-serif"
+      },
+      "MonthView:2": {
+        "tag": "SPAN",
+        "title": "Feria ficticia · Ciudad demo",
+        "rect": {
+          "height": 16.34375,
+          "width": 110.703125,
+          "x": 416.140625,
+          "y": 672.5
+        },
+        "radii": [
+          "3px",
+          "3px",
+          "3px",
+          "3px"
+        ],
+        "vista": "Mes",
+        "font": "700 9.5px / 12.35px \"Nunito Sans\", \"Nunito Sans\", system-ui, -apple-system, sans-serif, system-ui, -apple-system, sans-serif"
+      },
+      "EventChip:1": {
+        "tag": "SPAN",
+        "title": "Zarpe · DEMO-2026-0001 · Cliente ficticio",
+        "rect": {
+          "height": 17,
+          "width": 110.703125,
+          "x": 416.140625,
+          "y": 692.84375
+        },
+        "radii": [
+          "3px",
+          "3px",
+          "3px",
+          "3px"
+        ],
+        "vista": "Mes",
+        "font": "700 10px / 13px \"JetBrains Mono\", ui-monospace, \"SF Mono\", Menlo, monospace"
+      },
+      "CalendarLegend:1": {
+        "tag": "SPAN",
+        "title": null,
+        "rect": {
+          "height": 14,
+          "width": 14,
+          "x": 144.078125,
+          "y": 889.5
+        },
+        "radii": [
+          "3px",
+          "3px",
+          "3px",
+          "3px"
+        ],
+        "vista": "Mes",
+        "font": "14px / 20.3px \"Nunito Sans\", \"Nunito Sans\", system-ui, -apple-system, sans-serif, system-ui, -apple-system, sans-serif"
+      },
+      "CalendarClient:1": {
+        "tag": "DIV",
+        "title": null,
+        "rect": {
+          "height": 258.5,
+          "width": 320,
+          "x": 936,
+          "y": 84
+        },
+        "radii": [
+          "10px",
+          "10px",
+          "10px",
+          "10px"
+        ],
+        "vista": "Mes",
+        "font": "14px / 20.3px \"Nunito Sans\", \"Nunito Sans\", system-ui, -apple-system, sans-serif, system-ui, -apple-system, sans-serif"
+      },
+      "UpcomingHolidaysCard:1": {
+        "tag": "DIV",
+        "title": null,
+        "rect": {
+          "height": 96.5,
+          "width": 320,
+          "x": 936,
+          "y": 356.5
+        },
+        "radii": [
+          "10px",
+          "10px",
+          "10px",
+          "10px"
+        ],
+        "vista": "Mes",
+        "font": "14px / 20.3px \"Nunito Sans\", \"Nunito Sans\", system-ui, -apple-system, sans-serif, system-ui, -apple-system, sans-serif"
+      },
+      "AgendaView:1": {
+        "tag": "DIV",
+        "title": null,
+        "rect": {
+          "height": 228.171875,
+          "width": 896,
+          "x": 24,
+          "y": 140
+        },
+        "radii": [
+          "10px",
+          "10px",
+          "10px",
+          "10px"
+        ],
+        "vista": "Agenda",
+        "font": "14px / 20.3px \"Nunito Sans\", \"Nunito Sans\", system-ui, -apple-system, sans-serif, system-ui, -apple-system, sans-serif"
+      }
+    },
+    "ultra": {
+      "MonthView:1": {
+        "tag": "DIV",
+        "title": null,
+        "rect": {
+          "height": 728.5,
+          "width": 896,
+          "x": 24,
+          "y": 148
+        },
+        "radii": [
+          "10px",
+          "10px",
+          "10px",
+          "10px"
+        ],
+        "vista": "Mes",
+        "font": "14px / 20.3px \"Nunito Sans\", \"Nunito Sans\", system-ui, -apple-system, sans-serif, system-ui, -apple-system, sans-serif"
+      },
+      "MonthView:2": {
+        "tag": "SPAN",
+        "title": "Feria ficticia · Ciudad demo",
+        "rect": {
+          "height": 16.34375,
+          "width": 110.703125,
+          "x": 416.140625,
+          "y": 680.5
+        },
+        "radii": [
+          "3px",
+          "3px",
+          "3px",
+          "3px"
+        ],
+        "vista": "Mes",
+        "font": "700 9.5px / 12.35px \"Nunito Sans\", \"Nunito Sans\", system-ui, -apple-system, sans-serif, system-ui, -apple-system, sans-serif"
+      },
+      "EventChip:1": {
+        "tag": "SPAN",
+        "title": "Zarpe · DEMO-2026-0001 · Cliente ficticio",
+        "rect": {
+          "height": 17,
+          "width": 110.703125,
+          "x": 416.140625,
+          "y": 700.84375
+        },
+        "radii": [
+          "3px",
+          "3px",
+          "3px",
+          "3px"
+        ],
+        "vista": "Mes",
+        "font": "700 10px / 13px \"JetBrains Mono\", ui-monospace, \"SF Mono\", Menlo, monospace"
+      },
+      "CalendarLegend:1": {
+        "tag": "SPAN",
+        "title": null,
+        "rect": {
+          "height": 14,
+          "width": 14,
+          "x": 142.078125,
+          "y": 893.5
+        },
+        "radii": [
+          "3px",
+          "3px",
+          "3px",
+          "3px"
+        ],
+        "vista": "Mes",
+        "font": "14px / 20.3px \"Nunito Sans\", \"Nunito Sans\", system-ui, -apple-system, sans-serif, system-ui, -apple-system, sans-serif"
+      },
+      "CalendarClient:1": {
+        "tag": "DIV",
+        "title": null,
+        "rect": {
+          "height": 252.5,
+          "width": 320,
+          "x": 936,
+          "y": 88
+        },
+        "radii": [
+          "10px",
+          "10px",
+          "10px",
+          "10px"
+        ],
+        "vista": "Mes",
+        "font": "14px / 20.3px \"Nunito Sans\", \"Nunito Sans\", system-ui, -apple-system, sans-serif, system-ui, -apple-system, sans-serif"
+      },
+      "UpcomingHolidaysCard:1": {
+        "tag": "DIV",
+        "title": null,
+        "rect": {
+          "height": 92.5,
+          "width": 320,
+          "x": 936,
+          "y": 354.5
+        },
+        "radii": [
+          "10px",
+          "10px",
+          "10px",
+          "10px"
+        ],
+        "vista": "Mes",
+        "font": "14px / 20.3px \"Nunito Sans\", \"Nunito Sans\", system-ui, -apple-system, sans-serif, system-ui, -apple-system, sans-serif"
+      },
+      "AgendaView:1": {
+        "tag": "DIV",
+        "title": null,
+        "rect": {
+          "height": 228.171875,
+          "width": 896,
+          "x": 24,
+          "y": 148
+        },
+        "radii": [
+          "10px",
+          "10px",
+          "10px",
+          "10px"
+        ],
+        "vista": "Agenda",
+        "font": "14px / 20.3px \"Nunito Sans\", \"Nunito Sans\", system-ui, -apple-system, sans-serif, system-ui, -apple-system, sans-serif"
+      }
+    }
+  },
+  "cierre": {
+    "browserPageId": "77bf8b1f-8498-4188-a212-de77a1569d5a",
+    "closed": true,
+    "serverPid": 36892,
+    "port": 4897,
+    "listenerAfterClose": false,
+    "relevoNominaTms": "msg_d1b3b4428493"
+  }
+}

@@ -1,0 +1,1331 @@
+{
+  "base": "60d2a7a14925731f7df15b242b6d98fda4b8ceb1",
+  "baselineAnterior": "c4db5c22ec75e91963bced46493cbc84c5708c52",
+  "criterio": "Comparacion por archivo/propiedad/valor antes de regenerar firmas; excluye datos, resuelve consumidores style y ramas; no representa cambios de producto",
+  "firmasAntes": 7596,
+  "firmasAhora": 7646,
+  "bajas": [
+    {
+      "key": "app/studio/(app)/academia/diplomas/page.tsx|margin|0",
+      "anterior": 1,
+      "actual": 0
+    },
+    {
+      "key": "app/studio/(app)/admin/_components/PermissionsSection.tsx|width|14",
+      "anterior": 1,
+      "actual": 0
+    },
+    {
+      "key": "app/studio/(app)/admin/_components/PermissionsSection.tsx|height|14",
+      "anterior": 1,
+      "actual": 0
+    },
+    {
+      "key": "app/studio/(app)/admin/notificaciones/_components/NotificationsClient.tsx|borderRadius|999",
+      "anterior": 4,
+      "actual": 3
+    },
+    {
+      "key": "app/studio/(app)/admin/notificaciones/_components/NotificationsClient.tsx|padding|8px 14px",
+      "anterior": 1,
+      "actual": 0
+    },
+    {
+      "key": "app/studio/(app)/admin/notificaciones/_components/NotificationsClient.tsx|padding|9px 16px",
+      "anterior": 1,
+      "actual": 0
+    },
+    {
+      "key": "app/studio/(app)/admin/notificaciones/_components/NotificationsClient.tsx|padding|9px 14px",
+      "anterior": 1,
+      "actual": 0
+    },
+    {
+      "key": "app/studio/(app)/bitacora/_components/BoardList.tsx|width|120px",
+      "anterior": 1,
+      "actual": 0
+    },
+    {
+      "key": "app/studio/(app)/bitacora/_components/BoardList.tsx|width|110px",
+      "anterior": 1,
+      "actual": 0
+    },
+    {
+      "key": "app/studio/(app)/bitacora/_components/BoardList.tsx|width|96px",
+      "anterior": 1,
+      "actual": 0
+    },
+    {
+      "key": "app/studio/(app)/bitacora/_components/BoardList.tsx|width|92px",
+      "anterior": 1,
+      "actual": 0
+    },
+    {
+      "key": "app/studio/(app)/bugs/_components/BugDrawer.tsx|borderRadius|6",
+      "anterior": 7,
+      "actual": 6
+    },
+    {
+      "key": "app/studio/(app)/bugs/_components/BugDrawer.tsx|fontSize|13",
+      "anterior": 8,
+      "actual": 7
+    },
+    {
+      "key": "app/studio/(app)/bugs/_components/BugDrawer.tsx|height|36",
+      "anterior": 1,
+      "actual": 0
+    },
+    {
+      "key": "app/studio/(app)/bugs/_components/BugDrawer.tsx|padding|0 10px",
+      "anterior": 1,
+      "actual": 0
+    },
+    {
+      "key": "app/studio/(app)/bugs/_components/BugReplayPlayer.tsx|width|720",
+      "anterior": 1,
+      "actual": 0
+    },
+    {
+      "key": "app/studio/(app)/bugs/_components/BugReplayPlayer.tsx|height|400",
+      "anterior": 1,
+      "actual": 0
+    },
+    {
+      "key": "app/studio/(app)/conversaciones/_components/GenerateDigestsPanel.tsx|minHeight|34",
+      "anterior": 1,
+      "actual": 0
+    },
+    {
+      "key": "app/studio/(app)/conversaciones/_components/GenerateDigestsPanel.tsx|paddingBlock|0",
+      "anterior": 1,
+      "actual": 0
+    },
+    {
+      "key": "app/studio/(app)/financiero-china/_components/StatementDetail.tsx|gap|10",
+      "anterior": 3,
+      "actual": 2
+    },
+    {
+      "key": "app/studio/(app)/financiero-china/_components/StatementDetail.tsx|padding|8px 10px",
+      "anterior": 2,
+      "actual": 1
+    },
+    {
+      "key": "app/studio/(app)/financiero-china/_components/StatementDetail.tsx|width|100%",
+      "anterior": 1,
+      "actual": 0
+    },
+    {
+      "key": "app/studio/(app)/operarios/_components/OperariosClient.tsx|minWidth|260",
+      "anterior": 1,
+      "actual": 0
+    },
+    {
+      "key": "app/studio/(app)/operarios/_components/OperariosClient.tsx|maxWidth|640",
+      "anterior": 1,
+      "actual": 0
+    },
+    {
+      "key": "app/studio/(app)/operarios/_components/OperariosClient.tsx|minWidth|72",
+      "anterior": 1,
+      "actual": 0
+    },
+    {
+      "key": "app/studio/(app)/operarios/_components/OperariosClient.tsx|maxWidth|240",
+      "anterior": 1,
+      "actual": 0
+    },
+    {
+      "key": "app/studio/(app)/operarios/_components/OperariosClient.tsx|minWidth|88",
+      "anterior": 1,
+      "actual": 0
+    },
+    {
+      "key": "app/studio/(app)/operarios/_components/OperariosClient.tsx|maxWidth|200",
+      "anterior": 2,
+      "actual": 0
+    },
+    {
+      "key": "app/studio/(app)/operarios/_components/OperariosClient.tsx|minWidth|80",
+      "anterior": 1,
+      "actual": 0
+    },
+    {
+      "key": "app/studio/(app)/operarios/_components/OperariosClient.tsx|minWidth|48",
+      "anterior": 1,
+      "actual": 0
+    },
+    {
+      "key": "app/studio/(app)/operarios/_components/OperariosClient.tsx|maxWidth|120",
+      "anterior": 1,
+      "actual": 0
+    },
+    {
+      "key": "app/studio/(app)/operarios/_components/OperariosClient.tsx|minWidth|232",
+      "anterior": 1,
+      "actual": 0
+    },
+    {
+      "key": "app/studio/(app)/operarios/_components/OperariosClient.tsx|maxWidth|232",
+      "anterior": 1,
+      "actual": 0
+    },
+    {
+      "key": "app/studio/(app)/operarios/_components/OperariosClient.tsx|borderRadius|50%",
+      "anterior": 2,
+      "actual": 1
+    },
+    {
+      "key": "app/studio/(app)/operarios/_components/OperariosClient.tsx|width|18",
+      "anterior": 2,
+      "actual": 1
+    },
+    {
+      "key": "app/studio/(app)/operarios/_components/OperariosClient.tsx|height|18",
+      "anterior": 2,
+      "actual": 1
+    },
+    {
+      "key": "app/studio/(app)/operarios/_components/OperariosClient.tsx|width|38",
+      "anterior": 1,
+      "actual": 0
+    },
+    {
+      "key": "app/studio/(app)/operarios/_components/OperariosClient.tsx|height|24",
+      "anterior": 1,
+      "actual": 0
+    },
+    {
+      "key": "app/studio/(app)/operarios/_components/OperariosClient.tsx|borderRadius|999",
+      "anterior": 1,
+      "actual": 0
+    },
+    {
+      "key": "app/studio/(app)/ordenes-compra/_components/OrdenesCompraClient.tsx|width|88px",
+      "anterior": 1,
+      "actual": 0
+    },
+    {
+      "key": "app/studio/(app)/ordenes-compra/_components/OrdenesCompraClient.tsx|width|148px",
+      "anterior": 1,
+      "actual": 0
+    },
+    {
+      "key": "app/studio/(app)/ordenes-compra/_components/OrdenesCompraClient.tsx|width|110px",
+      "anterior": 1,
+      "actual": 0
+    },
+    {
+      "key": "app/studio/(app)/ordenes-compra/_components/OrdenesCompraClient.tsx|width|132px",
+      "anterior": 1,
+      "actual": 0
+    },
+    {
+      "key": "app/studio/(app)/proveedores/_components/ProveedoresClient.tsx|width|88px",
+      "anterior": 1,
+      "actual": 0
+    },
+    {
+      "key": "app/studio/(app)/proveedores/_components/ProveedoresClient.tsx|width|148px",
+      "anterior": 1,
+      "actual": 0
+    },
+    {
+      "key": "app/studio/(app)/proveedores/_components/ProveedoresClient.tsx|width|62px",
+      "anterior": 1,
+      "actual": 0
+    },
+    {
+      "key": "app/studio/(app)/proveedores/_components/ProveedoresClient.tsx|width|80px",
+      "anterior": 1,
+      "actual": 0
+    },
+    {
+      "key": "app/studio/(app)/proveedores/_components/ProveedoresClient.tsx|width|96px",
+      "anterior": 1,
+      "actual": 0
+    },
+    {
+      "key": "app/studio/(app)/proveedores/_components/ProveedoresClient.tsx|width|108px",
+      "anterior": 1,
+      "actual": 0
+    },
+    {
+      "key": "app/studio/(app)/proveedores/_components/ProveedoresClient.tsx|width|132px",
+      "anterior": 1,
+      "actual": 0
+    },
+    {
+      "key": "app/studio/_components/guia/GuiaMotor.tsx|width|300",
+      "anterior": 1,
+      "actual": 0
+    },
+    {
+      "key": "app/studio/_components/guia/GuiaMotor.tsx|height|200",
+      "anterior": 1,
+      "actual": 0
+    },
+    {
+      "key": "app/studio/_components/ui/DateField.tsx|width|100%",
+      "anterior": 3,
+      "actual": 2
+    },
+    {
+      "key": "app/studio/_components/ui/SegmentedControl.tsx|gap|10",
+      "anterior": 2,
+      "actual": 0
+    }
+  ],
+  "altas": [
+    {
+      "key": "app/studio/(app)/_components/StudioSidebar.tsx|padding|10px 0",
+      "anterior": 0,
+      "actual": 1
+    },
+    {
+      "key": "app/studio/(app)/_components/StudioSidebar.tsx|padding|0",
+      "anterior": 0,
+      "actual": 1
+    },
+    {
+      "key": "app/studio/(app)/_components/StudioSidebar.tsx|padding|0 12px 0 16px",
+      "anterior": 0,
+      "actual": 1
+    },
+    {
+      "key": "app/studio/(app)/_components/StudioSidebar.tsx|padding|12px 8px",
+      "anterior": 0,
+      "actual": 1
+    },
+    {
+      "key": "app/studio/(app)/_components/StudioSidebar.tsx|padding|12px 14px",
+      "anterior": 0,
+      "actual": 1
+    },
+    {
+      "key": "app/studio/(app)/_components/StudioSidebar.tsx|width|2",
+      "anterior": 0,
+      "actual": 1
+    },
+    {
+      "key": "app/studio/(app)/_components/StudioSidebar.tsx|width|1",
+      "anterior": 0,
+      "actual": 1
+    },
+    {
+      "key": "app/studio/(app)/_components/comments/DeletedCommentsPanel.tsx|margin|0",
+      "anterior": 2,
+      "actual": 5
+    },
+    {
+      "key": "app/studio/(app)/admin/_components/ApiIntegrationSection.tsx|marginBottom|14",
+      "anterior": 2,
+      "actual": 3
+    },
+    {
+      "key": "app/studio/(app)/admin/_components/ApiIntegrationSection.tsx|marginBottom|0",
+      "anterior": 0,
+      "actual": 1
+    },
+    {
+      "key": "app/studio/(app)/admin/actualizaciones/_components/ActualizacionesPanel.tsx|margin|0",
+      "anterior": 10,
+      "actual": 20
+    },
+    {
+      "key": "app/studio/(app)/admin/agentes/_components/RunsTable.tsx|padding|8px 10px",
+      "anterior": 0,
+      "actual": 1
+    },
+    {
+      "key": "app/studio/(app)/admin/agentes/_components/RunsTable.tsx|padding|12px 14px",
+      "anterior": 1,
+      "actual": 2
+    },
+    {
+      "key": "app/studio/(app)/admin/ia/_components/PestanaCuentas.tsx|gap|10",
+      "anterior": 1,
+      "actual": 3
+    },
+    {
+      "key": "app/studio/(app)/admin/ia/_components/PestanaCuentas.tsx|maxWidth|480",
+      "anterior": 1,
+      "actual": 3
+    },
+    {
+      "key": "app/studio/(app)/admin/ia/_components/PestanaCuentas.tsx|padding|16",
+      "anterior": 1,
+      "actual": 2
+    },
+    {
+      "key": "app/studio/(app)/admin/ia/_components/PestanaCuentas.tsx|marginBottom|16",
+      "anterior": 1,
+      "actual": 2
+    },
+    {
+      "key": "app/studio/(app)/admin/ia/_components/PestanaGasto.tsx|padding|8px 10px",
+      "anterior": 1,
+      "actual": 16
+    },
+    {
+      "key": "app/studio/(app)/admin/notificaciones/_components/NotificationsClient.tsx|borderRadius|8",
+      "anterior": 5,
+      "actual": 10
+    },
+    {
+      "key": "app/studio/(app)/admin/notificaciones/_components/NotificationsClient.tsx|padding|8px 10px",
+      "anterior": 2,
+      "actual": 9
+    },
+    {
+      "key": "app/studio/(app)/admin/notificaciones/estado/page.tsx|padding|12px 14px",
+      "anterior": 2,
+      "actual": 8
+    },
+    {
+      "key": "app/studio/(app)/admin/oficina-virtual/vista/page.tsx|padding|8px 12px",
+      "anterior": 2,
+      "actual": 50
+    },
+    {
+      "key": "app/studio/(app)/admin/oficina-virtual/vista/page.tsx|margin|0 0 12px",
+      "anterior": 1,
+      "actual": 6
+    },
+    {
+      "key": "app/studio/(app)/admin/oficina-virtual/vista/page.tsx|maxWidth|76ch",
+      "anterior": 1,
+      "actual": 6
+    },
+    {
+      "key": "app/studio/(app)/admin/oficina-virtual/vista/page.tsx|borderRadius|12",
+      "anterior": 1,
+      "actual": 9
+    },
+    {
+      "key": "app/studio/(app)/admin/oficina-virtual/vista/page.tsx|fontSize|20",
+      "anterior": 1,
+      "actual": 4
+    },
+    {
+      "key": "app/studio/(app)/admin/oficina-virtual/vista/page.tsx|margin|24px 0 8px",
+      "anterior": 1,
+      "actual": 4
+    },
+    {
+      "key": "app/studio/(app)/admin/oficina-virtual/vista/page.tsx|padding|0",
+      "anterior": 1,
+      "actual": 4
+    },
+    {
+      "key": "app/studio/(app)/admin/oficina-virtual/vista/page.tsx|width|100%",
+      "anterior": 1,
+      "actual": 4
+    },
+    {
+      "key": "app/studio/(app)/admin/rutas/_components/CityDrawer.tsx|gap|8",
+      "anterior": 1,
+      "actual": 2
+    },
+    {
+      "key": "app/studio/(app)/admin/rutas/_components/CityDrawer.tsx|padding|10px 14px",
+      "anterior": 1,
+      "actual": 2
+    },
+    {
+      "key": "app/studio/(app)/admin/rutas/_components/RoutesClient.tsx|padding|10px 12px",
+      "anterior": 2,
+      "actual": 18
+    },
+    {
+      "key": "app/studio/(app)/bandeja/_components/PortalChatwoot.tsx|margin|0",
+      "anterior": 4,
+      "actual": 9
+    },
+    {
+      "key": "app/studio/(app)/bitacora/_components/TaskCollabSection.tsx|width|44",
+      "anterior": 1,
+      "actual": 2
+    },
+    {
+      "key": "app/studio/(app)/bitacora/_components/TaskCollabSection.tsx|height|44",
+      "anterior": 1,
+      "actual": 2
+    },
+    {
+      "key": "app/studio/(app)/bugs/_components/BugReplayPlayer.tsx|minHeight|400",
+      "anterior": 0,
+      "actual": 1
+    },
+    {
+      "key": "app/studio/(app)/bugs/_components/BugReplayPlayer.tsx|minHeight|0",
+      "anterior": 0,
+      "actual": 1
+    },
+    {
+      "key": "app/studio/(app)/bugs/_components/BugTable.tsx|padding|0",
+      "anterior": 0,
+      "actual": 2
+    },
+    {
+      "key": "app/studio/(app)/bugs/_components/BugTable.tsx|padding|10px 12px",
+      "anterior": 2,
+      "actual": 4
+    },
+    {
+      "key": "app/studio/(app)/bugs/_components/BugTable.tsx|fontSize|11",
+      "anterior": 2,
+      "actual": 3
+    },
+    {
+      "key": "app/studio/(app)/calendario/_components/MonthView.tsx|width|26",
+      "anterior": 0,
+      "actual": 1
+    },
+    {
+      "key": "app/studio/(app)/calendario/_components/MonthView.tsx|height|26",
+      "anterior": 0,
+      "actual": 1
+    },
+    {
+      "key": "app/studio/(app)/calendario/_components/MonthView.tsx|height|22",
+      "anterior": 0,
+      "actual": 1
+    },
+    {
+      "key": "app/studio/(app)/calendario/_components/MonthView.tsx|minWidth|26",
+      "anterior": 0,
+      "actual": 1
+    },
+    {
+      "key": "app/studio/(app)/calendario/_components/MonthView.tsx|borderRadius|50%",
+      "anterior": 0,
+      "actual": 1
+    },
+    {
+      "key": "app/studio/(app)/calendario/_components/MonthView.tsx|borderRadius|0",
+      "anterior": 0,
+      "actual": 1
+    },
+    {
+      "key": "app/studio/(app)/calendario/_components/MonthView.tsx|padding|0",
+      "anterior": 0,
+      "actual": 1
+    },
+    {
+      "key": "app/studio/(app)/calendario/_components/MonthView.tsx|padding|0 2px",
+      "anterior": 0,
+      "actual": 1
+    },
+    {
+      "key": "app/studio/(app)/clientes/_components/ChangeRequestHistory.tsx|paddingTop|12",
+      "anterior": 0,
+      "actual": 1
+    },
+    {
+      "key": "app/studio/(app)/clientes/_components/ChangeRequestHistory.tsx|paddingTop|0",
+      "anterior": 0,
+      "actual": 1
+    },
+    {
+      "key": "app/studio/(app)/clientes/_components/ClientAccountHeader.tsx|maxWidth|80ch",
+      "anterior": 1,
+      "actual": 3
+    },
+    {
+      "key": "app/studio/(app)/clientes/_components/ClientDetailClient.tsx|marginBottom|0",
+      "anterior": 0,
+      "actual": 1
+    },
+    {
+      "key": "app/studio/(app)/clientes/_components/ClientDetailClient.tsx|marginBottom|12",
+      "anterior": 0,
+      "actual": 1
+    },
+    {
+      "key": "app/studio/(app)/clientes/_components/ClientDetailContent.tsx|padding|20",
+      "anterior": 1,
+      "actual": 6
+    },
+    {
+      "key": "app/studio/(app)/clientes/_components/ClientsClient.tsx|minWidth|1012",
+      "anterior": 0,
+      "actual": 1
+    },
+    {
+      "key": "app/studio/(app)/clientes/_components/ClientsClient.tsx|minWidth|1120",
+      "anterior": 0,
+      "actual": 1
+    },
+    {
+      "key": "app/studio/(app)/clientes/_components/ConversacionesFichaCard.tsx|margin|0",
+      "anterior": 7,
+      "actual": 8
+    },
+    {
+      "key": "app/studio/(app)/clientes/_components/IdentityVerificationCard.tsx|width|100%",
+      "anterior": 1,
+      "actual": 2
+    },
+    {
+      "key": "app/studio/(app)/clientes/_components/IdentityVerificationCard.tsx|width|160",
+      "anterior": 0,
+      "actual": 1
+    },
+    {
+      "key": "app/studio/(app)/clientes/_components/MigrarLegadoClient.tsx|padding|0 12px 8px 0",
+      "anterior": 1,
+      "actual": 3
+    },
+    {
+      "key": "app/studio/(app)/clientes/_components/MigrarLegadoClient.tsx|padding|8px 12px 8px 0",
+      "anterior": 1,
+      "actual": 3
+    },
+    {
+      "key": "app/studio/(app)/cn/_components/ReceiptRowActions.tsx|minWidth|220",
+      "anterior": 0,
+      "actual": 1
+    },
+    {
+      "key": "app/studio/(app)/cn/_components/ReceiptRowActions.tsx|minWidth|280",
+      "anterior": 0,
+      "actual": 1
+    },
+    {
+      "key": "app/studio/(app)/cn/_components/ReceiptRowActions.tsx|padding|4",
+      "anterior": 0,
+      "actual": 1
+    },
+    {
+      "key": "app/studio/(app)/cn/_components/ReceiptRowActions.tsx|padding|12",
+      "anterior": 0,
+      "actual": 1
+    },
+    {
+      "key": "app/studio/(app)/cn/_components/ReceiptRowActions.tsx|gap|2",
+      "anterior": 0,
+      "actual": 1
+    },
+    {
+      "key": "app/studio/(app)/cn/_components/ReceiptRowActions.tsx|gap|10",
+      "anterior": 0,
+      "actual": 1
+    },
+    {
+      "key": "app/studio/(app)/cola-qr/_components/QrQueueTable.tsx|padding|10px 12px",
+      "anterior": 2,
+      "actual": 16
+    },
+    {
+      "key": "app/studio/(app)/contabilidad/_components/ConciliacionTab.tsx|marginBottom|24",
+      "anterior": 0,
+      "actual": 1
+    },
+    {
+      "key": "app/studio/(app)/contabilidad/_components/ConciliacionTab.tsx|marginBottom|0",
+      "anterior": 0,
+      "actual": 1
+    },
+    {
+      "key": "app/studio/(app)/contabilidad/_components/IngresoDelPeriodoCard.tsx|margin|0",
+      "anterior": 2,
+      "actual": 6
+    },
+    {
+      "key": "app/studio/(app)/conversaciones/_components/ConversationThread.tsx|height|32",
+      "anterior": 1,
+      "actual": 3
+    },
+    {
+      "key": "app/studio/(app)/conversaciones/_components/ConversationThread.tsx|padding|0 10px",
+      "anterior": 1,
+      "actual": 3
+    },
+    {
+      "key": "app/studio/(app)/crm/_components/CrmEmbudosLista.tsx|width|1",
+      "anterior": 1,
+      "actual": 2
+    },
+    {
+      "key": "app/studio/(app)/crm/_components/CrmEmbudosLista.tsx|height|1",
+      "anterior": 1,
+      "actual": 2
+    },
+    {
+      "key": "app/studio/(app)/crm/_components/CrmEmbudosLista.tsx|padding|0",
+      "anterior": 1,
+      "actual": 2
+    },
+    {
+      "key": "app/studio/(app)/crm/_components/CrmEmbudosLista.tsx|margin|-1",
+      "anterior": 1,
+      "actual": 2
+    },
+    {
+      "key": "app/studio/(app)/crm/_components/CrmPestanas.tsx|marginBottom|0",
+      "anterior": 0,
+      "actual": 1
+    },
+    {
+      "key": "app/studio/(app)/crm/_components/CrmPestanas.tsx|marginBottom|20",
+      "anterior": 0,
+      "actual": 1
+    },
+    {
+      "key": "app/studio/(app)/crm/_components/CrmTableroKanban.tsx|width|1",
+      "anterior": 1,
+      "actual": 2
+    },
+    {
+      "key": "app/studio/(app)/crm/_components/CrmTableroKanban.tsx|height|1",
+      "anterior": 1,
+      "actual": 2
+    },
+    {
+      "key": "app/studio/(app)/crm/_components/CrmTableroKanban.tsx|padding|0",
+      "anterior": 2,
+      "actual": 3
+    },
+    {
+      "key": "app/studio/(app)/crm/_components/CrmTableroKanban.tsx|margin|-1",
+      "anterior": 1,
+      "actual": 2
+    },
+    {
+      "key": "app/studio/(app)/crm/_components/KommoClient.tsx|maxWidth|1280",
+      "anterior": 0,
+      "actual": 1
+    },
+    {
+      "key": "app/studio/(app)/crm/_components/StageControl.tsx|maxWidth|100%",
+      "anterior": 0,
+      "actual": 1
+    },
+    {
+      "key": "app/studio/(app)/crm/_components/StageControl.tsx|maxWidth|170",
+      "anterior": 0,
+      "actual": 1
+    },
+    {
+      "key": "app/studio/(app)/crm/_components/StageControl.tsx|width|100%",
+      "anterior": 0,
+      "actual": 1
+    },
+    {
+      "key": "app/studio/(app)/crm/_components/TarjetaFichaDrawer.tsx|margin|0",
+      "anterior": 9,
+      "actual": 12
+    },
+    {
+      "key": "app/studio/(app)/crm/_components/TarjetaFichaDrawer.tsx|padding|0",
+      "anterior": 1,
+      "actual": 4
+    },
+    {
+      "key": "app/studio/(app)/dashboard/_components/DashboardClient.tsx|marginBottom|20",
+      "anterior": 0,
+      "actual": 1
+    },
+    {
+      "key": "app/studio/(app)/dashboard/_components/DashboardClient.tsx|marginBottom|0",
+      "anterior": 0,
+      "actual": 1
+    },
+    {
+      "key": "app/studio/(app)/dashboard/_components/DashboardWidgets.tsx|padding|18px 20px",
+      "anterior": 0,
+      "actual": 1
+    },
+    {
+      "key": "app/studio/(app)/dashboard/_components/DashboardWidgets.tsx|padding|0",
+      "anterior": 1,
+      "actual": 2
+    },
+    {
+      "key": "app/studio/(app)/debug/_components/PublicacionesServidor.tsx|fontSize|13",
+      "anterior": 4,
+      "actual": 15
+    },
+    {
+      "key": "app/studio/(app)/debug/_components/PublicacionesServidor.tsx|margin|0",
+      "anterior": 2,
+      "actual": 13
+    },
+    {
+      "key": "app/studio/(app)/despacho/_components/DispatchQueueTable.tsx|padding|10px 12px",
+      "anterior": 9,
+      "actual": 16
+    },
+    {
+      "key": "app/studio/(app)/despacho/dashboard/_components/DispatchDashboardClient.tsx|padding|10px 12px",
+      "anterior": 1,
+      "actual": 3
+    },
+    {
+      "key": "app/studio/(app)/despacho/reglas/_components/RulesClient.tsx|margin|0",
+      "anterior": 1,
+      "actual": 5
+    },
+    {
+      "key": "app/studio/(app)/despacho/reglas/_components/RulesClient.tsx|marginBottom|14",
+      "anterior": 0,
+      "actual": 1
+    },
+    {
+      "key": "app/studio/(app)/despacho/reglas/_components/RulesClient.tsx|marginBottom|0",
+      "anterior": 0,
+      "actual": 1
+    },
+    {
+      "key": "app/studio/(app)/direccion/_components/AlertsCard.tsx|width|100%",
+      "anterior": 1,
+      "actual": 2
+    },
+    {
+      "key": "app/studio/(app)/embarques/_components/EmbarquesClient.tsx|minWidth|820",
+      "anterior": 0,
+      "actual": 1
+    },
+    {
+      "key": "app/studio/(app)/embarques/_components/EmbarquesClient.tsx|minWidth|520",
+      "anterior": 0,
+      "actual": 1
+    },
+    {
+      "key": "app/studio/(app)/etiquetas/_components/Label.tsx|gap|4",
+      "anterior": 0,
+      "actual": 1
+    },
+    {
+      "key": "app/studio/(app)/etiquetas/_components/Label.tsx|gap|7",
+      "anterior": 0,
+      "actual": 1
+    },
+    {
+      "key": "app/studio/(app)/etiquetas/_components/Label.tsx|paddingBottom|4",
+      "anterior": 0,
+      "actual": 1
+    },
+    {
+      "key": "app/studio/(app)/etiquetas/_components/Label.tsx|paddingBottom|6",
+      "anterior": 0,
+      "actual": 1
+    },
+    {
+      "key": "app/studio/(app)/etiquetas/_components/Label.tsx|padding|3px 6px",
+      "anterior": 0,
+      "actual": 1
+    },
+    {
+      "key": "app/studio/(app)/etiquetas/_components/Label.tsx|padding|4px 8px",
+      "anterior": 0,
+      "actual": 2
+    },
+    {
+      "key": "app/studio/(app)/etiquetas/_components/Label.tsx|gap|8",
+      "anterior": 0,
+      "actual": 1
+    },
+    {
+      "key": "app/studio/(app)/etiquetas/_components/Label.tsx|gap|12",
+      "anterior": 0,
+      "actual": 1
+    },
+    {
+      "key": "app/studio/(app)/etiquetas/_components/Label.tsx|marginBottom|4",
+      "anterior": 0,
+      "actual": 1
+    },
+    {
+      "key": "app/studio/(app)/etiquetas/_components/Label.tsx|marginBottom|7",
+      "anterior": 0,
+      "actual": 1
+    },
+    {
+      "key": "app/studio/(app)/etiquetas/_components/Label.tsx|padding|6px 10px",
+      "anterior": 0,
+      "actual": 1
+    },
+    {
+      "key": "app/studio/(app)/facturacion/[code]/page.tsx|marginTop|12",
+      "anterior": 0,
+      "actual": 1
+    },
+    {
+      "key": "app/studio/(app)/facturacion/[code]/page.tsx|marginTop|16",
+      "anterior": 0,
+      "actual": 1
+    },
+    {
+      "key": "app/studio/(app)/fiscal/_components/FiscalClient.tsx|marginBottom|8",
+      "anterior": 1,
+      "actual": 2
+    },
+    {
+      "key": "app/studio/(app)/fiscal/_components/FiscalClient.tsx|marginBottom|0",
+      "anterior": 0,
+      "actual": 1
+    },
+    {
+      "key": "app/studio/(app)/fiscal/_components/FiscalClient.tsx|padding|10px 12px",
+      "anterior": 1,
+      "actual": 19
+    },
+    {
+      "key": "app/studio/(app)/fiscal/_components/FiscalClient.tsx|padding|9px 12px",
+      "anterior": 1,
+      "actual": 29
+    },
+    {
+      "key": "app/studio/(app)/fiscal/_components/WithholdingDrawer.tsx|marginBottom|6",
+      "anterior": 1,
+      "actual": 9
+    },
+    {
+      "key": "app/studio/(app)/fiscal/_components/WithholdingDrawer.tsx|marginTop|4",
+      "anterior": 1,
+      "actual": 7
+    },
+    {
+      "key": "app/studio/(app)/fiscal/_components/WithholdingsView.tsx|padding|10px 12px",
+      "anterior": 1,
+      "actual": 10
+    },
+    {
+      "key": "app/studio/(app)/fiscal/_components/WithholdingsView.tsx|padding|9px 12px",
+      "anterior": 1,
+      "actual": 10
+    },
+    {
+      "key": "app/studio/(app)/legal/evidencia/[code]/page.tsx|margin|3px 0 0",
+      "anterior": 1,
+      "actual": 2
+    },
+    {
+      "key": "app/studio/(app)/legal/expediente/[code]/page.tsx|padding|14",
+      "anterior": 1,
+      "actual": 4
+    },
+    {
+      "key": "app/studio/(app)/mailing/_components/ComposeView.tsx|minWidth|0",
+      "anterior": 1,
+      "actual": 4
+    },
+    {
+      "key": "app/studio/(app)/mailing/_components/SignaturesView.tsx|width|100%",
+      "anterior": 2,
+      "actual": 6
+    },
+    {
+      "key": "app/studio/(app)/mailing/_components/SignaturesView.tsx|height|56",
+      "anterior": 1,
+      "actual": 5
+    },
+    {
+      "key": "app/studio/(app)/mailing/_components/SignaturesView.tsx|borderRadius|4",
+      "anterior": 1,
+      "actual": 5
+    },
+    {
+      "key": "app/studio/(app)/marketing/noticias-web/publicadas/_components/EditarNoticiaForm.tsx|fontSize|13",
+      "anterior": 3,
+      "actual": 9
+    },
+    {
+      "key": "app/studio/(app)/marketing/noticias-web/publicadas/_components/EditarNoticiaForm.tsx|marginBottom|6",
+      "anterior": 1,
+      "actual": 7
+    },
+    {
+      "key": "app/studio/(app)/marketing/noticias-web/publicadas/_components/EditarNoticiaForm.tsx|width|100%",
+      "anterior": 1,
+      "actual": 6
+    },
+    {
+      "key": "app/studio/(app)/marketing/noticias-web/publicadas/_components/EditarNoticiaForm.tsx|fontSize|12",
+      "anterior": 2,
+      "actual": 6
+    },
+    {
+      "key": "app/studio/(app)/marketing/noticias-web/publicadas/_components/EditarNoticiaForm.tsx|marginTop|4",
+      "anterior": 1,
+      "actual": 5
+    },
+    {
+      "key": "app/studio/(app)/marketing/noticias-web/publicadas/_components/PublicadasClient.tsx|fontSize|14",
+      "anterior": 3,
+      "actual": 20
+    },
+    {
+      "key": "app/studio/(app)/marketing/noticias-web/publicadas/_components/PublicadasClient.tsx|padding|12px 10px",
+      "anterior": 1,
+      "actual": 18
+    },
+    {
+      "key": "app/studio/(app)/marketing/noticias-web/publicadas/_components/PublicadasClient.tsx|fontSize|12",
+      "anterior": 1,
+      "actual": 9
+    },
+    {
+      "key": "app/studio/(app)/naviera/_components/ContainerPlanView.tsx|padding|6",
+      "anterior": 0,
+      "actual": 1
+    },
+    {
+      "key": "app/studio/(app)/naviera/_components/ContainerPlanView.tsx|padding|10",
+      "anterior": 0,
+      "actual": 1
+    },
+    {
+      "key": "app/studio/(app)/naviera/_components/NavieraClient.tsx|marginBottom|16",
+      "anterior": 1,
+      "actual": 2
+    },
+    {
+      "key": "app/studio/(app)/naviera/_components/NavieraClient.tsx|marginBottom|0",
+      "anterior": 0,
+      "actual": 1
+    },
+    {
+      "key": "app/studio/(app)/nomina/_components/AmonestacionDrawer.tsx|marginBottom|4",
+      "anterior": 0,
+      "actual": 1
+    },
+    {
+      "key": "app/studio/(app)/operarios/_components/EditOperarioDrawer.tsx|margin|6px 0 0",
+      "anterior": 1,
+      "actual": 2
+    },
+    {
+      "key": "app/studio/(app)/operarios/_components/EditOperarioDrawer.tsx|margin|4px 0 0",
+      "anterior": 1,
+      "actual": 4
+    },
+    {
+      "key": "app/studio/(app)/operarios/_components/OperariosClient.tsx|minWidth|0",
+      "anterior": 5,
+      "actual": 8
+    },
+    {
+      "key": "app/studio/(app)/operarios/_components/PinRevealBlock.tsx|minHeight|1.4em",
+      "anterior": 1,
+      "actual": 2
+    },
+    {
+      "key": "app/studio/(app)/operarios/_components/PinViewDialog.tsx|padding|16",
+      "anterior": 1,
+      "actual": 2
+    },
+    {
+      "key": "app/studio/(app)/operarios/_components/PinViewDialog.tsx|width|100%",
+      "anterior": 1,
+      "actual": 2
+    },
+    {
+      "key": "app/studio/(app)/operarios/_components/PinViewDialog.tsx|maxWidth|440",
+      "anterior": 1,
+      "actual": 2
+    },
+    {
+      "key": "app/studio/(app)/operarios/_components/PinViewDialog.tsx|padding|22",
+      "anterior": 1,
+      "actual": 2
+    },
+    {
+      "key": "app/studio/(app)/operarios/_components/PinViewDialog.tsx|gap|14",
+      "anterior": 1,
+      "actual": 2
+    },
+    {
+      "key": "app/studio/(app)/proveedores/_components/PackingListDrawer.tsx|marginBottom|5",
+      "anterior": 1,
+      "actual": 7
+    },
+    {
+      "key": "app/studio/(app)/proveedores/_components/ProviderLinkDrawer.tsx|marginBottom|6",
+      "anterior": 1,
+      "actual": 3
+    },
+    {
+      "key": "app/studio/(app)/proveedores/_components/ServiceRequestDrawer.tsx|marginBottom|6",
+      "anterior": 1,
+      "actual": 6
+    },
+    {
+      "key": "app/studio/(app)/reclamos/_components/ReclamosClient.tsx|padding|0",
+      "anterior": 2,
+      "actual": 3
+    },
+    {
+      "key": "app/studio/(app)/reclamos/_components/ReclamosClient.tsx|marginBottom|12",
+      "anterior": 1,
+      "actual": 2
+    },
+    {
+      "key": "app/studio/(app)/reclamos/_components/ReclamosClient.tsx|marginBottom|0",
+      "anterior": 0,
+      "actual": 2
+    },
+    {
+      "key": "app/studio/(app)/reclamos/_components/ReclamosClient.tsx|marginBottom|14",
+      "anterior": 0,
+      "actual": 1
+    },
+    {
+      "key": "app/studio/(app)/reclamos/_components/ReclamosClient.tsx|width|24",
+      "anterior": 0,
+      "actual": 1
+    },
+    {
+      "key": "app/studio/(app)/reclamos/_components/ReclamosClient.tsx|padding|0 8px",
+      "anterior": 0,
+      "actual": 1
+    },
+    {
+      "key": "app/studio/(app)/rendiciones/[code]/page.tsx|marginTop|4",
+      "anterior": 2,
+      "actual": 3
+    },
+    {
+      "key": "app/studio/(app)/rendiciones/[code]/page.tsx|padding|12px 14px",
+      "anterior": 0,
+      "actual": 1
+    },
+    {
+      "key": "app/studio/(app)/rendiciones/[code]/page.tsx|padding|10px 0",
+      "anterior": 0,
+      "actual": 1
+    },
+    {
+      "key": "app/studio/(app)/rendiciones/[code]/page.tsx|marginTop|0",
+      "anterior": 0,
+      "actual": 1
+    },
+    {
+      "key": "app/studio/(app)/rendiciones/[code]/page.tsx|borderRadius|0",
+      "anterior": 0,
+      "actual": 1
+    },
+    {
+      "key": "app/studio/(app)/rendiciones/_components/RendicionesClient.tsx|padding|10px 14px",
+      "anterior": 6,
+      "actual": 9
+    },
+    {
+      "key": "app/studio/(app)/reportes/_components/BuilderView.tsx|gap|5",
+      "anterior": 1,
+      "actual": 5
+    },
+    {
+      "key": "app/studio/(app)/servicios/_components/ServiceSubEditors.tsx|marginBottom|6",
+      "anterior": 1,
+      "actual": 12
+    },
+    {
+      "key": "app/studio/(app)/servicios/_components/WorkflowEditor.tsx|marginBottom|6",
+      "anterior": 1,
+      "actual": 7
+    },
+    {
+      "key": "app/studio/(app)/tracking/[id]/_components/ClienteCambiado.tsx|padding|0",
+      "anterior": 2,
+      "actual": 5
+    },
+    {
+      "key": "app/studio/(app)/tracking/[id]/_components/FooterActions.tsx|padding|20",
+      "anterior": 1,
+      "actual": 2
+    },
+    {
+      "key": "app/studio/(app)/tracking/[id]/_components/FooterActions.tsx|borderRadius|10",
+      "anterior": 1,
+      "actual": 2
+    },
+    {
+      "key": "app/studio/(app)/tracking/[id]/_components/FooterActions.tsx|padding|24",
+      "anterior": 1,
+      "actual": 2
+    },
+    {
+      "key": "app/studio/(app)/tracking/[id]/_components/FooterActions.tsx|width|100%",
+      "anterior": 1,
+      "actual": 2
+    },
+    {
+      "key": "app/studio/(app)/tracking/[id]/_components/FooterActions.tsx|maxWidth|480",
+      "anterior": 1,
+      "actual": 2
+    },
+    {
+      "key": "app/studio/(app)/tracking/[id]/_components/ShipmentDataPanel.tsx|marginBottom|14",
+      "anterior": 5,
+      "actual": 6
+    },
+    {
+      "key": "app/studio/(app)/tracking/[id]/_components/ShipmentDataPanel.tsx|marginBottom|8",
+      "anterior": 0,
+      "actual": 1
+    },
+    {
+      "key": "app/studio/(app)/tracking/[id]/_components/TimelinePanel.tsx|paddingBottom|0",
+      "anterior": 0,
+      "actual": 1
+    },
+    {
+      "key": "app/studio/(app)/tracking/[id]/_components/TimelinePanel.tsx|paddingBottom|14",
+      "anterior": 0,
+      "actual": 1
+    },
+    {
+      "key": "app/studio/(app)/tracking/nuevo/_components/CreateShipmentForm.tsx|marginTop|4",
+      "anterior": 3,
+      "actual": 9
+    },
+    {
+      "key": "app/studio/(app)/usuarios/_components/AgentesBandeja.tsx|margin|0",
+      "anterior": 7,
+      "actual": 15
+    },
+    {
+      "key": "app/studio/(app)/usuarios/_components/AgentesBandeja.tsx|minWidth|0",
+      "anterior": 1,
+      "actual": 3
+    },
+    {
+      "key": "app/studio/(panel)/ficha-chat/_components/CostoChatCard.tsx|margin|0",
+      "anterior": 3,
+      "actual": 4
+    },
+    {
+      "key": "app/studio/(panel)/ficha-chat/_components/FichaDtdView.tsx|margin|0",
+      "anterior": 4,
+      "actual": 8
+    },
+    {
+      "key": "app/studio/(panel)/ficha-chat/_components/VincularCliente.tsx|margin|0",
+      "anterior": 5,
+      "actual": 6
+    },
+    {
+      "key": "app/studio/_components/bug-reporter/BugReportModal.tsx|fontSize|13",
+      "anterior": 1,
+      "actual": 2
+    },
+    {
+      "key": "app/studio/_components/bug-reporter/BugReportModal.tsx|fontSize|12",
+      "anterior": 3,
+      "actual": 4
+    },
+    {
+      "key": "app/studio/_components/bug-reporter/BugReportModal.tsx|height|32",
+      "anterior": 0,
+      "actual": 1
+    },
+    {
+      "key": "app/studio/_components/bug-reporter/BugReportModal.tsx|height|38",
+      "anterior": 0,
+      "actual": 1
+    },
+    {
+      "key": "app/studio/_components/documents/AdjuntosConteo.tsx|height|20",
+      "anterior": 0,
+      "actual": 1
+    },
+    {
+      "key": "app/studio/_components/documents/AdjuntosConteo.tsx|height|24",
+      "anterior": 0,
+      "actual": 1
+    },
+    {
+      "key": "app/studio/_components/guia/GuiaTarjeta.tsx|minHeight|28",
+      "anterior": 2,
+      "actual": 3
+    },
+    {
+      "key": "app/studio/_components/guia/GuiaTarjeta.tsx|height|28",
+      "anterior": 2,
+      "actual": 3
+    },
+    {
+      "key": "app/studio/_components/guia/GuiaTarjeta.tsx|fontSize|12",
+      "anterior": 1,
+      "actual": 2
+    },
+    {
+      "key": "app/studio/_components/guia/GuiaTarjeta.tsx|minHeight|32",
+      "anterior": 1,
+      "actual": 3
+    },
+    {
+      "key": "app/studio/_components/guia/GuiaTarjeta.tsx|height|32",
+      "anterior": 1,
+      "actual": 3
+    },
+    {
+      "key": "app/studio/_components/ui/ActionButton.tsx|width|14",
+      "anterior": 1,
+      "actual": 3
+    },
+    {
+      "key": "app/studio/_components/ui/ActionButton.tsx|height|14",
+      "anterior": 1,
+      "actual": 3
+    },
+    {
+      "key": "app/studio/_components/ui/ActionMenu.tsx|padding|0",
+      "anterior": 0,
+      "actual": 1
+    },
+    {
+      "key": "app/studio/_components/ui/ActionMenu.tsx|padding|0 10px",
+      "anterior": 0,
+      "actual": 1
+    },
+    {
+      "key": "app/studio/_components/ui/ConfirmDialog.tsx|width|100%",
+      "anterior": 2,
+      "actual": 3
+    },
+    {
+      "key": "app/studio/_components/ui/ConfirmDialog.tsx|width|0%",
+      "anterior": 0,
+      "actual": 1
+    },
+    {
+      "key": "app/studio/_components/ui/DateField.tsx|minHeight|36",
+      "anterior": 2,
+      "actual": 3
+    },
+    {
+      "key": "app/studio/_components/ui/DateField.tsx|padding|0 12px",
+      "anterior": 1,
+      "actual": 3
+    },
+    {
+      "key": "app/studio/_components/ui/SegmentedControl.tsx|fontSize|14.5",
+      "anterior": 0,
+      "actual": 1
+    },
+    {
+      "key": "app/studio/_components/ui/SegmentedControl.tsx|fontSize|14",
+      "anterior": 1,
+      "actual": 2
+    },
+    {
+      "key": "app/studio/_components/ui/drawer/DrawerShell.tsx|padding|0",
+      "anterior": 0,
+      "actual": 1
+    },
+    {
+      "key": "app/studio/_components/ui/drawer/DrawerShell.tsx|height|100vh",
+      "anterior": 0,
+      "actual": 1
+    },
+    {
+      "key": "app/studio/_components/ui/drawer/DrawerShell.tsx|maxHeight|90vh",
+      "anterior": 0,
+      "actual": 1
+    }
+  ]
+}

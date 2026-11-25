@@ -1374,3 +1374,80 @@ separado; no basta con observar montajes DOM.
 Ajuste justificado del ámbito de presentación F12: se añade app/studio/(app)/layout.tsx a allowlist para envolver solo su contenido children, conservando shell, auth y consultas literalmente. La comprobación nativa mostró que el controlador colocado dentro del layout de módulo podía hidratarse después de la espera SSR. Se retiran las envolturas y los tres layouts vacíos añadidos a módulos; se vuelve a los layouts originales de módulo, sin modificar sus gates. @ficha/loading nulo y sus Suspense internos se conservan. El host único está antes de los límites de segmento y no actúa en rutas sin marcador F12.
 
 Cierre focal F12 (2026-11-25): host único final en children del layout Studio; módulos originales restaurados. Presentación condicionada a hidratación, dos oportunidades de pintura más --dur para espera activada; SSR invisible puede entregar contenido directo. Validado con 5 unitarias, lint/tipos reales, 9 contratos/mutantes, 32 comprobaciones de forma/movimiento y recibos Next pintados (20 casos, mínimo observado 183.326ms, cadencia aprox16.7ms). Refresh breve/largo, Link, slots y error ficticio diferenciados en handoff task_cd25dd666e85. No se extrapola a servicios/autenticación ni a todos los dispositivos; sin verify/build, integración ni cierre global de spec. La allowlist de los layouts de módulo refleja el intento previo revertido: no hay diff final contra base en ellos; el host final es app/studio/(app)/layout.tsx.
+
+
+
+### Fase 9 ? contrato progresivo y calendario ? task_a326792ba152
+
+Hijo propio con claim codex-f9-40041309, base 60d2a7a149. Alcance y evidencia en [higiene-f9.md](higiene-f9.md). Siete radios exactamente equivalentes; sin cambios funcionales. Revisi?n independiente y DOM pendientes; no se declara F9 terminada. Allowlist exacta:
+
+- `app/studio/(app)/calendario/_components/AgendaView.tsx`
+- `app/studio/(app)/calendario/_components/CalendarClient.tsx`
+- `app/studio/(app)/calendario/_components/CalendarLegend.tsx`
+- `app/studio/(app)/calendario/_components/EventChip.tsx`
+- `app/studio/(app)/calendario/_components/MonthView.tsx`
+- `app/studio/(app)/calendario/_components/UpcomingHolidaysCard.tsx`
+- `scripts/qa/higiene-estilos.mjs`
+- `scripts/qa/fixtures/higiene-estilos-base.json`
+- `scripts/tests/higiene-estilos.node.mjs`
+- `docs/specs/0688-rebrand-simetria-pantallas/higiene-f9.md`
+- `docs/specs/0688-rebrand-simetria-pantallas/spec.md`
+- `.agents/handoffs/task_a326792ba152.md`
+
+
+### Fase 9: reparacion del gate tras revision de c4db5c22e
+
+Encargo task_9674cb1a9d3a. Producto intacto: siete sustituciones preservadas. Firma por declaracion y contenedor real; baseline schema 2 con inventario de bajas previo. Recibo integro separado del gate permanente; detalle en higiene-f9.md. DOM pendiente despues de Club. Allowlist exacta:
+
+- `scripts/qa/higiene-estilos.mjs`
+- `scripts/qa/fixtures/higiene-estilos-base.json`
+- `scripts/qa/fixtures/higiene-migracion-firmas.json`
+- `scripts/qa/higiene-adopcion-recibo.mjs`
+- `scripts/tests/higiene-estilos.node.mjs`
+- `docs/specs/0688-rebrand-simetria-pantallas/higiene-f9.md`
+- `docs/specs/0688-rebrand-simetria-pantallas/spec.md`
+- `.agents/handoffs/task_9674cb1a9d3a.md`
+
+
+### Fase 9: recibo visual focal de siete radios de Calendario
+
+Encargo task_c338c21f4b39; producto e33da082b contra 60d2a7a149. Tras cierre fisico de Club: 12 pares DOM/PNG iguales en tres densidades y ambos temas, Mes/Agenda a 1280x1000. Dictamen focal aprobado y limites en higiene-f9.md; no cierra F9 global. Navegador/servidor propios cerrados y relevo fisico cedido a Nomina/TMS. Allowlist exacta:
+
+- `scripts/qa/calendario-radios-fixture.cjs`
+- `scripts/qa/calendario-radios-dom.js`
+- `scripts/qa/calendario-radios-medir.ps1`
+- `scripts/qa/calendario-radios-comparar.cjs`
+- `docs/specs/0688-rebrand-simetria-pantallas/calendario-radios-recibo.json`
+- `docs/specs/0688-rebrand-simetria-pantallas/higiene-f9.md`
+- `docs/specs/0688-rebrand-simetria-pantallas/spec.md`
+- `.agents/handoffs/task_c338c21f4b39.md`
+
+
+### Fase 9: compatibilidad ESM del instrumental de Calendario
+
+Encargo task_c702259d2053, hijo calendario-radios-esm-0688 desde 14c921b9d. Dos ejecutables migrados a .mjs, sin modificar producto, configuracion lint, capturas, inventarios ni recibos historicos. Invocaciones activas actualizadas en higiene-f9.md. API ESLint 9.39.5 canonica de 50cb sobre config y entradas reales: cero errores/warnings. Cuatro controles focales manuales aprobados tras relevo de F5: generacion equivalente, comparacion de entrada real y negativos independientes DOM/PNG en copias desechables. Recibo calendario-radios-esm-recibo.json. No amplia el gate gradual F9 ni ejecuta verify general; composicion futura aparte. Relevo fisico a Tracking completado.
+
+Allowlist exacta:
+
+- `scripts/qa/calendario-radios-fixture.cjs` -> `scripts/qa/calendario-radios-fixture.mjs`
+- `scripts/qa/calendario-radios-comparar.cjs` -> `scripts/qa/calendario-radios-comparar.mjs`
+- `scripts/tests/calendario-radios-esm.node.mjs`
+- `docs/specs/0688-rebrand-simetria-pantallas/higiene-f9.md`
+- `docs/specs/0688-rebrand-simetria-pantallas/spec.md` (solo apendice)
+- `docs/specs/0688-rebrand-simetria-pantallas/calendario-radios-esm-recibo.json`
+- `.agents/handoffs/task_c702259d2053.md`
+
+
+### Fase 9: banco QA automatico portable y cotejo historico opt-in
+
+Encargo task_ef82bc19cdc6, hijo calendario-qa-portable-0688 desde 0f5f3a617. Se separa el cotejo aceptado de migracion ESM en scripts/qa/calendario-radios-historico.mjs con --evidencia explicita y atribucion conservada. La entrada descubierta scripts/tests/calendario-radios-esm.node.mjs construye DOM/PNG temporales, invoca ejecutables reales y limpia incluso al fallar. El generador anade --synthetic-base sin Git, identificado como base hipotetica, sin sustituir la aceptacion visual. Tras cesion de Bitacora, 6/6 sin variables de perfil/F9 y 6/6 con LOCALAPPDATA vacio, exit 0 sin skips y cero temporales restantes; lint focal canonico 9.39.5 cero errores/warnings. Recibo nuevo calendario-qa-portable-recibo.json usa rutas relativas; originales externos y hashes preservados. Sin replay historico, navegador, servidor, verify general ni cambios de fuente visual/configuracion/exclusiones globales. Turno cedido fisicamente al verify reservado.
+
+Allowlist exacta:
+
+- `scripts/tests/calendario-radios-esm.node.mjs`
+- `scripts/qa/calendario-radios-historico.mjs`
+- `scripts/qa/calendario-radios-fixture.mjs`
+- `docs/specs/0688-rebrand-simetria-pantallas/higiene-f9.md`
+- `docs/specs/0688-rebrand-simetria-pantallas/spec.md` (solo apendice)
+- `docs/specs/0688-rebrand-simetria-pantallas/calendario-qa-portable-recibo.json`
+- `.agents/handoffs/task_ef82bc19cdc6.md`
