@@ -1555,3 +1555,26 @@ lector; el mutante sin alta falla los dos contadores sobre511casosRBAC. Tipos
 focales reales650archivos:0diagnósticos; lint focal:0errores/0advertencias.
 EXCEPCIONES y DEUDA idénticas por AST. Sin suites globales ni verify adicional;
 la revisión y aceptación de esta reparación siguen pendientes.
+
+### CRM · espera de recuperación de conversión · task_743c669bef1e
+
+Hijo desde78df31788ae6e8c37bd520b7fbcb9473f92a4d2f. Allowlist exacta:
+app/studio/(app)/crm/_components/ConvertLeadDrawer.test.tsx, esta spec y
+.agents/handoffs/task_743c669bef1e.md. Producto y ActionButton intactos.
+La búsqueda del botón recuperado y su estado habilitado quedan dentro de
+waitFor, sin sleep ni mayor timeout; se conservan los cinco casos originales
+y sus aserciones de selección, privacidad, payload42/contacto, envío único,
+callbacks y foco.
+
+Dos controles con promesas retienen explícitamente la finalización de onAction
+alrededor del ActionButton real, solo para fijar la ventana error visible /
+transición pendiente / recuperación. Son adaptación de prueba, no observación
+de pintura ni tiempos naturales de navegador. El baseline instrumentado falla
+por consulta prematura en ambos controles aunque el producto se recupera;
+el candidato pasa7/7. Copias externas negativas sin error y sin recuperación
+fallan4/7 y6/7 por aserciones pertinentes. Lint focal0errores/0advertencias;
+tipos focales con contexto real766archivos,0diagnósticos. Se conservan en el
+handoff el control preparatorio inválido y el primer chequeo de tipos sin
+contexto, junto con sus correcciones externas; no se ocultan esos intentos.
+Sin verify ni suites globales, navegador o DB. Revisión independiente pendiente,
+sin cierre SDD ni release.
