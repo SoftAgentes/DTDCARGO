@@ -57,6 +57,7 @@ try{
  const {chromium,expect}=await import('@playwright/test');const browser=await chromium.launch({headless:true});
  try {
  const page=await browser.newPage();const results=[];const errors=[];await page.route('**/*',route=>new URL(route.request().url()).origin===new URL(server.resolvedUrls.local[0]).origin?route.continue():route.abort());
+ const cdp=await page.context().newCDPSession(page);await cdp.send('DOM.enable');await cdp.send('CSS.enable');
  page.on('pageerror',e=>errors.push(e.message));
  const scenarios=[{scenario:'embudos'},{scenario:'embudos',extra:'true'},{scenario:'embudos',bandeja:'false'},{scenario:'bandeja'},{scenario:'slot'},...['es-VE','zh-CN'].flatMap(locale=>['true','false'].map(acciones=>({scenario:'cn',locale,acciones})))];
  for(const viewportWidth of (process.argv.includes('--focal')?[320]:[1280,390,320]))for(const theme of (process.argv.includes('--focal')?['light']:['light','dark']))for(const density of (process.argv.includes('--focal')?['compact']:['comfortable','compact','ultra']))for(const scenario of scenarios){
@@ -66,13 +67,17 @@ try{
  await page.evaluate(()=>document.fonts.ready);
  const actualViewport=await page.evaluate(()=>({innerWidth,innerHeight,devicePixelRatio}));expect(actualViewport.innerWidth).toBe(viewportWidth);
  const h=page.locator('h1');await expect(h).toHaveCount(1);
+ await page.evaluate(()=>document.fonts.ready);
  const metrics=await h.evaluate(e=>{const s=getComputedStyle(e),r=e.getBoundingClientRect();return {title:e.textContent.trim(),size:s.fontSize,headingWidth:r.width,headingHeight:r.height,clipped:e.scrollWidth>e.clientWidth+1}});
  if(scenario.scenario!=='bandeja')expect(metrics.size).toBe(process.argv.includes('--base')||density==='comfortable'?'30px':density==='compact'?'26px':'24px');
  const expectedTitle=scenario.scenario==='bandeja'?'CRM':scenario.scenario==='cn'?null:'CRM.';if(expectedTitle)await expect(h).toHaveText(expectedTitle);
  let chinese=null;
  if(scenario.scenario==='cn'){
    const suffix=h.locator('span');await expect(suffix).toHaveText('中国');
-   chinese=await suffix.evaluate(e=>({font:getComputedStyle(e).fontFamily,color:getComputedStyle(e).color,expectedColor:getComputedStyle(document.body).getPropertyValue('--ink-soft').trim()}));expect(chinese.font).toContain('Noto Sans SC');
+   chinese=await suffix.evaluate(e=>{const probe=document.createElement('span');probe.style.color='var(--ink-soft)';document.body.appendChild(probe);const expectedColor=getComputedStyle(probe).color;probe.remove();return {font:getComputedStyle(e).fontFamily,color:getComputedStyle(e).color,expectedColor}});expect(chinese.font).toContain('Noto Sans SC');expect(chinese.color).toBe(chinese.expectedColor);
+   const {root:documentNode}=await cdp.send('DOM.getDocument');const {nodeId}=await cdp.send('DOM.querySelector',{nodeId:documentNode.nodeId,selector:'h1 span'});
+   chinese.platformFonts=(await cdp.send('CSS.getPlatformFontsForNode',{nodeId})).fonts;
+   expect(chinese.platformFonts.some(f=>f.familyName==='Noto Sans SC'&&f.glyphCount>=2)).toBe(true);
    const buttons=page.getByRole('button');expect(await buttons.count()).toBe(scenario.acciones==='true'?4:3);
    await buttons.nth(1).click();expect(await page.evaluate(()=>window.__fixtureReplace)).toContain('lang=cn');expect(await page.evaluate(()=>window.__fixtureReplace)).toContain('fixture=preservado');
    if(scenario.acciones==='true'){await buttons.last().click();expect(await page.evaluate(()=>window.__fixtureReplace)).toContain('view=create')}
@@ -83,11 +88,18 @@ try{
    if(scenario.scenario==='slot'){await expect(page.locator('strong')).toHaveText('enfasis conservado');await page.getByRole('button',{name:'Accion ficticia'}).click();expect(await page.locator('body').getAttribute('data-callback')).toBe('ejecutado')}
  }
  const headerText=await h.evaluate(e=>e.closest('header')?.textContent??e.parentElement.textContent);
+ const layout=await h.evaluate(e=>{const header=e.closest('header')??e.parentElement.parentElement,p=e.parentElement.querySelector('p');return {subtitle:p?.textContent??null,subtitleHeight:p?.getBoundingClientRect().height??null,subtitleClipped:p?p.scrollWidth>p.clientWidth+1:false,headerRight:header.getBoundingClientRect().right}});
+ const controls=await page.locator('button,a[href]').evaluateAll(nodes=>nodes.map(e=>({text:e.textContent.trim(),role:e.getAttribute('role'),href:e.getAttribute('href')})));
+ const keyboard=[];await page.locator('body').click({position:{x:1,y:1}});
+ const expectedButtons=await page.getByRole('button').count();
+ for(let i=0;i<Math.max(12,expectedButtons*2+3);i++){await page.keyboard.press('Tab');const label=await page.evaluate(()=>document.activeElement?.matches('button,a[href]')?document.activeElement.textContent.trim():null);if(label&&!keyboard.includes(label))keyboard.push(label)}
+ if(scenario.scenario==='cn')for(const control of controls)expect(keyboard).toContain(control.text);
+ await page.evaluate(()=>scrollTo(0,0));
  const capture=`${scenario.scenario}-${scenario.extra??'sin-extra'}-${scenario.bandeja??'ambas'}-${scenario.locale??'es-VE'}-${scenario.acciones??'na'}-${viewportWidth}-${theme}-${density}.png`;
  const bytes=await page.screenshot({path:join(output,capture),fullPage:true});
- results.push({viewportWidth,...actualViewport,theme,density,...scenario,...metrics,chinese,headerText,capture,pngWidth:bytes.readUInt32BE(16),pngHeight:bytes.readUInt32BE(20),pngSha256:sha256(bytes)});
+ results.push({viewportWidth,...actualViewport,theme,density,...scenario,...metrics,...layout,chinese,headerText,controls,keyboard,capture,pngWidth:bytes.readUInt32BE(16),pngHeight:bytes.readUInt32BE(20),pngSha256:sha256(bytes)});
  }
- writeFileSync(join(output,'report.json'),JSON.stringify({head:execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim(),hashes:Object.fromEntries([source,'scripts/crm-cn-encabezados-fixture.mjs',...['crm/_components/CrmPestanas.tsx','cn/_components/EncabezadoCn.tsx','crm/_components/KommoClient.tsx','bandeja/_components/BandejaClient.tsx'].map(p=>'app/studio/(app)/'+p)].map(f=>[f,sha256(readFileSync(join(root,f)))])),base:process.argv.includes('--base'),results,errors},null,2));console.log('REPORT '+join(output,'report.json'));expect(errors).toEqual([]);expect(results.every(r=>!r.clipped)).toBe(true);
+ writeFileSync(join(output,'report.json'),JSON.stringify({head:execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim(),hashes:Object.fromEntries([source,'scripts/crm-cn-encabezados-fixture.mjs',...['crm/_components/CrmPestanas.tsx','cn/_components/EncabezadoCn.tsx','crm/_components/KommoClient.tsx','bandeja/_components/BandejaClient.tsx'].map(p=>'app/studio/(app)/'+p)].map(f=>[f,sha256(process.argv.includes('--base')&&/(CrmPestanas|EncabezadoCn)\.tsx$/.test(f)?execFileSync('git',['show','c9067214c:'+f],{cwd:root}):readFileSync(join(root,f)))])),base:process.argv.includes('--base'),results,errors},null,2));console.log('REPORT '+join(output,'report.json'));expect(errors).toEqual([]);expect(results.every(r=>!r.clipped)).toBe(true);
 
  }finally{await browser.close()}
 }finally{await server.close()}

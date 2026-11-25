@@ -90,3 +90,43 @@ Preparación/tipos lista, aceptación runtime pendiente del turno. Archivos libr
 confirmados por coordinador: paneles Dashboard/CRM pertenecen a otro Worker.
 Impacto documental: allowlist y este handoff; sin políticas nuevas, cambios de
 catálogo ni cierre global de SDD-0688. No hay datos reales ni accesos a servicios.
+
+## Adelanto focal autorizado (2026-11-25)
+
+Preparación commit `aa5d838835a0fb662efa33cd38f5b7e068ccdf1f`.
+Coordinador confirmó Bandeja como control intacto y autorizó el focal ligero;
+la matriz intensiva sigue esperando liberación expresa de Dashboard/CRM.
+
+PASÓ `--focal`: nueve escenarios a 320/claro/compacta, recibo
+`C:/Users/AKX generator/AppData/Local/Temp/crm-cn-real-ibr1sr/report.json`.
+PASÓ `--focal --base`: los mismos escenarios tomando los dos encabezados de
+c9067214c, recibo `C:/Users/AKX generator/AppData/Local/Temp/crm-cn-real-4Kjvkp/report.json`.
+Un primer focal previo a ampliar métricas también pasó (crm-cn-real-jS1RCe).
+
+Comparación de los nueve registros: title/subtitle/controls/keyboard idénticos;
+en los cuatro casos CN también font/color/platformFonts idénticos entre base y
+cambio. CRM/CN pasan de 30 a 26 px en compacta; Bandeja mantiene 15 px y título
+CRM sin punto. Extra real Conectado/Último sync, bajada con strong y callback
+sintéticos, tabs con/sin permiso de Bandeja y rutas cruzadas: PASÓ.
+
+Tipografía del sufijo: CDP CSS.getPlatformFontsForNode confirma Noto Sans SC,
+dos glifos; color computado igual al probe --ink-soft (rgb(107,107,107) en claro).
+NotoSansSC-VF.ttf ya está instalado en Windows; no se descargaron fuentes.
+Selector de idioma real en es-VE/zh-CN con conAcciones true/false: tres botones
+de idioma, más creación solo cuando corresponde; Tab alcanza todos, cambiar a
+CN conserva fixture=preservado y crear conserva params y añade view=create.
+No se sustituye callback ni helper real de HeaderActions/LangToggle.
+
+Límite de estos recibos preliminares: su mapa hashes guardaba los archivos del
+checkout también en modo base, aunque el bundle sí cargaba git show c9067214c.
+El runner ya se corrigió para guardar el hash del contenido efectivo de git show
+en las dos rutas sustituidas; la matriz final usará esa procedencia corregida.
+No se alteraron ni borraron los reportes anteriores.
+
+PASÓ regresión focal en serie: 3 suites existentes, 79 pruebas, 25.16 s:
+EncabezadoPagina.test.tsx, crm/__tests__/kommo-oculto.test.tsx y
+bandeja/__tests__/BandejaClient.test.tsx, con maxWorkers=1/no-file-parallelism.
+No reemplaza los tipos reales ya aprobados ni verify general.
+
+Pendiente: matrices completas base/después en turno, tema oscuro, escritorio,
+390 y demás densidades, revisión visual y cierre con recibos finales.
