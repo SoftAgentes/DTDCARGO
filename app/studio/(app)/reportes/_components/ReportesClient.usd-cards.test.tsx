@@ -15,12 +15,12 @@ describe("0687 tarjetas USD", () => {
   const cashflow = { series: [{month:"2026-06", label:"JUN", billed:n, collected:0}], totalBilled:n, totalCollected:1200, outstanding:1250000, overdue:999, facturasSinTasa:1, recibosSinTasa:0 };
   const node = <ReportesClient category="con" period="3M" rep="cashflow" cashflow={cashflow} />;
   render(node);
-  expect(screen.getAllByText("$1,200").length).toBeGreaterThan(0);
-  expect(screen.getAllByText("$1,250,000").length).toBeGreaterThan(0);
+  expect(screen.getAllByText("$1.200").length).toBeGreaterThan(0);
+  expect(screen.getAllByText("$1.250.000").length).toBeGreaterThan(0);
   expect(screen.getAllByText(/subtotal conocido/i).length).toBeGreaterThan(0);
   expect(screen.getByRole("button", {name:/exportar csv/i}).hasAttribute("disabled")).toBe(false);
   if(n===123456789.5) {
-   expect(screen.getByText("$123,456,790")).toBeTruthy();
+   expect(screen.getByText("$123.456.790")).toBeTruthy();
    const evidenceDir = join(tmpdir(), "dtd-task_1a90374c911b");
    mkdirSync(evidenceDir, {recursive:true});
    const rows: CostingRow[] = [{ shipment: { id:"S", code:"S", client_name:"Cliente prueba", origin:"CN", destination:"VE", volume_m3:10 } as Shipment, costs:null, facturasSinTasa:1, eco:shipmentEconomics({revenueUsd:123456789.5,costs:{freight:1250000,customs:0,transport:0,handling:0,insurance:0,commission:0,other:0}}) }];

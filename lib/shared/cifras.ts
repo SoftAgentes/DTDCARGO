@@ -22,6 +22,11 @@ export function fmtUsdPantalla(n: number): string {
   return `${signo}$${USD_PANTALLA.format(Math.abs(valor))}`;
 }
 
+/** Presentación de cifras humanas; conserva la precisión significativa del Number. */
+export function fmtNumeroPantalla(n: number): string {
+  return n.toLocaleString("es-VE", { useGrouping: "always", maximumSignificantDigits: 21 });
+}
+
 export type ModoNumero = "dinero" | "tasa" | "porcentaje" | "medida";
 
 export const MODOS_NUMERO: readonly ModoNumero[] = [

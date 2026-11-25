@@ -620,7 +620,7 @@ export function notaDelMayorMezclado(i: IngresoPeriodo): string | null {
   );
 }
 
-export function describirIngreso(i: IngresoPeriodo): DescripcionIngreso {
+export function describirIngreso(i: IngresoPeriodo, formatoUsd: (n: number) => string = fmtUsd, formatoNumero: (n: number) => string = String): DescripcionIngreso {
   let estado: EstadoDelIngreso = "sin_mayor";
   let diferenciaTexto: string | null = null;
   if (i.mayor) {
@@ -647,20 +647,20 @@ export function describirIngreso(i: IngresoPeriodo): DescripcionIngreso {
       // B3 gana sobre «no comparable»: contra 4.5 vacía no hay monedas que mezclar.
       estado = "mayor_menor";
       diferenciaTexto = hayFacturado && i.sinConvertir === 0
-        ? `El mayor (cuenta ${CUENTA_VENTAS}) tiene ${fmtUsd(i.facturado.total)} menos que lo facturado: no tiene ningún asiento de factura en el período.`
+        ? `El mayor (cuenta ${CUENTA_VENTAS}) tiene ${formatoUsd(i.facturado.total)} menos que lo facturado: no tiene ningún asiento de factura en el período.`
         : hayFacturado
-          ? `El mayor (cuenta ${CUENTA_VENTAS}) no tiene ningún asiento de factura en el período; falta convertir ${i.sinConvertir === 1 ? "1 factura" : `${i.sinConvertir} facturas`} para conocer la diferencia total en USD.`
+          ? `El mayor (cuenta ${CUENTA_VENTAS}) no tiene ningún asiento de factura en el período; falta convertir ${i.sinConvertir === 1 ? "1 factura" : `${formatoNumero(i.sinConvertir)} facturas`} para conocer la diferencia total en USD.`
         : `El mayor (cuenta ${CUENTA_VENTAS}) no tiene ningún asiento de factura en el período; ${
             i.sinConvertir === 1
               ? "la factura del período (en bolívares o yuanes sin tasa) debería tenerlo"
-              : `las ${i.sinConvertir} facturas del período (en bolívares o yuanes sin tasa) deberían tenerlo`
+              : `las ${formatoNumero(i.sinConvertir)} facturas del período (en bolívares o yuanes sin tasa) deberían tenerlo`
           }.`;
     } else if (!conAsientos && i.facturas === 0 && !i.controlI2.hayActividad) {
       estado = "sin_movimiento";
       diferenciaTexto = `Sin movimiento: no hay facturas del período ni asientos de factura en la cuenta ${CUENTA_VENTAS}. No hay nada que comparar.`;
     } else if (i.sinConvertir > 0) {
       estado = "conversion_incompleta";
-      diferenciaTexto = `Conversión incompleta: falta convertir ${i.sinConvertir === 1 ? "1 factura" : `${i.sinConvertir} facturas`} con su tasa para comparar el total con el mayor (cuenta ${CUENTA_VENTAS}).`;
+      diferenciaTexto = `Conversión incompleta: falta convertir ${i.sinConvertir === 1 ? "1 factura" : `${formatoNumero(i.sinConvertir)} facturas`} con su tasa para comparar el total con el mayor (cuenta ${CUENTA_VENTAS}).`;
     } else {
       // Con 4.5 en el plan y comparable, `resumirIngreso` siempre la calcula.
       const dif = i.diferenciaUsd;
@@ -672,10 +672,10 @@ export function describirIngreso(i: IngresoPeriodo): DescripcionIngreso {
         diferenciaTexto = `Cuadra con el mayor (cuenta ${CUENTA_VENTAS}).`;
       } else if (dif > 0) {
         estado = "mayor_menor";
-        diferenciaTexto = `El mayor (cuenta ${CUENTA_VENTAS}) tiene ${fmtUsd(dif)} menos que ${i.controlI2.contribucionesAjuste ? "la base comparada" : "lo facturado"}.`;
+        diferenciaTexto = `El mayor (cuenta ${CUENTA_VENTAS}) tiene ${formatoUsd(dif)} menos que ${i.controlI2.contribucionesAjuste ? "la base comparada" : "lo facturado"}.`;
       } else {
         estado = "mayor_mayor";
-        diferenciaTexto = `El mayor (cuenta ${CUENTA_VENTAS}) tiene ${fmtUsd(-dif)} más que ${i.controlI2.contribucionesAjuste ? "la base comparada" : "lo facturado"}.`;
+        diferenciaTexto = `El mayor (cuenta ${CUENTA_VENTAS}) tiene ${formatoUsd(-dif)} más que ${i.controlI2.contribucionesAjuste ? "la base comparada" : "lo facturado"}.`;
       }
     }
   }
@@ -694,12 +694,12 @@ export function describirIngreso(i: IngresoPeriodo): DescripcionIngreso {
 
   const avisoTerceros =
     i.facturado.terceros > 0
-      ? `Incluye ${fmtUsd(i.facturado.terceros)} de fondos de terceros.`
+      ? `Incluye ${formatoUsd(i.facturado.terceros)} de fondos de terceros.`
       : null;
 
   const otrosIngresosTexto =
     i.mayor && Math.abs(i.mayor.otrosIngresos) >= 0.005
-      ? `Otros ingresos del mayor que no salen del asiento de una factura (4.6 y asientos manuales, también a ${CUENTA_VENTAS}): ${fmtUsd(i.mayor.otrosIngresos)}. No cuentan como diferencia.`
+      ? `Otros ingresos del mayor que no salen del asiento de una factura (4.6 y asientos manuales, también a ${CUENTA_VENTAS}): ${formatoUsd(i.mayor.otrosIngresos)}. No cuentan como diferencia.`
       : null;
 
   return { estado, diferenciaTexto, avisoSinConvertir, avisoTerceros, otrosIngresosTexto };

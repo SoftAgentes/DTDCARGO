@@ -33,7 +33,8 @@ import {
 } from "@/lib/studio/reports/builder-types";
 import { PERIOD_OPTIONS, type ReportPeriod } from "@/lib/studio/reports/types";
 import { Progress, HeaderRow } from "./charts";
-import { fmtUsd } from "@/lib/money";
+import { fmtNumeroPantalla } from "@/lib/shared/cifras";
+import { fmtUsdPantalla as fmtUsd, fmtUsd as fmtUsdHistorico } from "@/lib/money";
 
 const STORAGE_KEY = "dtd_saved_reports_v1";
 
@@ -181,12 +182,12 @@ export function BuilderView({
   );
 
   const maxV = Math.max(...result.rows.filter((r) => r.sinTasa === 0).map((r) => r.value ?? 0), 1);
-  const fmtV = (v: number | null) =>
+  const fmtV = (v: number | null, impresion = false) =>
     v === null ? "—" : result.money
-      ? fmtUsd(v)
+      ? impresion ? fmtUsdHistorico(v) : fmtUsd(v)
       : result.agg === "avg"
-        ? v.toFixed(1)
-        : Math.round(v).toLocaleString("en-US");
+        ? impresion ? v.toFixed(1) : v.toFixed(1).replace(".", ",").replace(/\B(?=(\d{3})+(?!\d))/g, ".")
+        : Math.round(v).toLocaleString(impresion ? "en-US" : "es-VE", { useGrouping: "always" });
 
   const aggLabel =
     metric.agg === "count" ? "Conteo" : metric.agg === "avg" ? "Promedio" : "Suma";
@@ -441,11 +442,11 @@ export function BuilderView({
                   marginTop: 4,
                 }}
               >
-                {result.rows.length}{" "}
+                {fmtNumeroPantalla(result.rows.length)}{" "}
                 {result.rows.length === 1 ? "grupo" : "grupos"} · {result.sinTasa > 0 ? "subtotal conocido" : "total"} {fmtV(result.total)}
               </div>
               {result.sinTasa > 0 && <div style={{ font: "500 11.5px/1.5 var(--f-sans)", color: "var(--ink-soft)", marginTop: "var(--s-1)" }}>
-                Conversión incompleta · {result.sinTasa} documento{result.sinTasa === 1 ? "" : "s"} sin tasa
+                Conversión incompleta · {fmtNumeroPantalla(result.sinTasa)} documento{result.sinTasa === 1 ? "" : "s"} sin tasa
               </div>}
             </div>
             <Badge tone="neutral" size="md">
@@ -486,7 +487,7 @@ export function BuilderView({
               >
                 {r.label}
               </span>
-              {r.sinTasa > 0 ? <span style={{ font: "500 11px/1.5 var(--f-sans)", color: "var(--ink-soft)" }}>Subtotal conocido · {r.sinTasa} documento{r.sinTasa === 1 ? "" : "s"} sin tasa</span> : <Progress
+              {r.sinTasa > 0 ? <span style={{ font: "500 11px/1.5 var(--f-sans)", color: "var(--ink-soft)" }}>Subtotal conocido · {fmtNumeroPantalla(r.sinTasa)} documento{r.sinTasa === 1 ? "" : "s"} sin tasa</span> : <Progress
                 value={((r.value ?? 0) / maxV) * 100}
                 tone={i === 0 ? "var(--ink)" : "color-mix(in srgb, var(--ink) 45%, var(--bg-surface))"}
                 height={18}
@@ -498,7 +499,7 @@ export function BuilderView({
                   textAlign: "right",
                 }}
               >
-                {r.count}
+                {fmtNumeroPantalla(r.count)}
               </span>
               <span
                 style={{
@@ -523,7 +524,7 @@ export function BuilderView({
               }}
             >
               Mostrando los 20 grupos de mayor valor · el CSV exporta los{" "}
-              {result.rows.length}.
+              {fmtNumeroPantalla(result.rows.length)}.
             </div>
           )}
         </div>
@@ -627,7 +628,7 @@ export function BuilderView({
                 <tr key={`p-${r.label}-${i}`}>
                   <td>{r.label}</td>
                   <td className="rpt-num">{r.count}</td>
-                  <td className="rpt-num">{fmtV(r.value)}</td>
+                  <td className="rpt-num">{fmtV(r.value, true)}</td>
                   {result.money && <td>{r.sinTasa > 0 ? `Subtotal conocido · ${r.sinTasa} documento(s) sin tasa` : "Completo"}</td>}
                 </tr>
               ))}
@@ -636,7 +637,7 @@ export function BuilderView({
               <tr>
                 <td>{result.sinTasa > 0 ? "Subtotal conocido" : "Total"}</td>
                 <td className="rpt-num">—</td>
-                <td className="rpt-num">{fmtV(result.total)}</td>
+                <td className="rpt-num">{fmtV(result.total, true)}</td>
                 {result.money && <td>{result.sinTasa > 0 ? `Conversión incompleta · ${result.sinTasa} documento(s) sin tasa` : "Completo"}</td>}
               </tr>
             </tfoot>

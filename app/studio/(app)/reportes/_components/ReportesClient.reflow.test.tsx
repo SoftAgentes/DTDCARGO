@@ -15,12 +15,12 @@ describe("0688 reflujo Reportes", () => {
   const cashflow = { series: [{month:"2026-06", label:"JUN", billed:n, collected:0}], totalBilled:n, totalCollected:1200, outstanding:1250000, overdue:999, facturasSinTasa:1, recibosSinTasa:0 };
   const node = <ReportesClient category="con" period="3M" rep="cashflow" cashflow={cashflow} />;
   render(node);
-  expect(screen.getAllByText("$1,200").length).toBeGreaterThan(0);
-  expect(screen.getAllByText("$1,250,000").length).toBeGreaterThan(0);
+  expect(screen.getAllByText("$1.200").length).toBeGreaterThan(0);
+  expect(screen.getAllByText("$1.250.000").length).toBeGreaterThan(0);
   expect(screen.getAllByText(/subtotal conocido/i).length).toBeGreaterThan(0);
   expect(screen.getByRole("button", {name:/exportar csv/i}).hasAttribute("disabled")).toBe(false);
   if(n===123456789.5) {
-   expect(screen.getByText("$123,456,790")).toBeTruthy();
+   expect(screen.getByText("$123.456.790")).toBeTruthy();
    const evidenceDir = join(tmpdir(), "dtd-task_a8b832bb76b1");
    mkdirSync(evidenceDir, {recursive:true});
    const rows: CostingRow[] = [{ shipment: { id:"S", code:"S", client_name:"Cliente prueba", origin:"CN", destination:"VE", volume_m3:10 } as Shipment, costs:null, facturasSinTasa:1, eco:shipmentEconomics({revenueUsd:123456789.5,costs:{freight:1250000,customs:0,transport:0,handling:0,insurance:0,commission:0,other:0}}) }];
@@ -31,7 +31,10 @@ describe("0688 reflujo Reportes", () => {
    const routes = <ReportesClient category="op" period="3M" rep="routes" routes={[{key:"CN-VE",origin:"CN",destination:"VE",label:"Ruta de prueba",count:1200,cbm:10,avgTransit:30,revenue:123456789.5,rate:1200}]} />;
    const carriers = <ReportesClient category="op" period="3M" rep="carriers" carriers={[{carrierId:"C",name:"Naviera de prueba",bookings:1200,sailings:30}]} />;
    const services = <ReportesClient category="op" period="3M" rep="services" services={[{service:"consolidado_lcl",label:"Maritimo",count:1200,cbm:10,avgTransit:30,revenue:123456789.5,rate:1200}]} />;
-   render(<>{routes}{carriers}{pipeline}</>);
+   render(<>{routes}{carriers}{pipeline}{mix}{overview}</>);
+   for (const [label, value] of [["Facturado con IVA","$123.456.790"],["Cobrado","$1.200"],["Por cobrar","$1.250.000"],["Vencido","$999"],["USD en pipeline","$123.456.790"],["Aceptado","$1.250.000"],["Ingreso · subtotal conocido","$123.456.790"],["Costo directo","$1.250.000"],["Revenue","-$123.456.790"]]) {
+    expect(screen.getAllByText(label).some(el => el.parentElement?.textContent?.includes(value))).toBe(true);
+   }
    for (const name of ["Detalle por ruta", "Detalle por naviera", "Estados del estimado"]) {
     expect(screen.getByRole("region", {name}).tabIndex).toBe(0);
    }

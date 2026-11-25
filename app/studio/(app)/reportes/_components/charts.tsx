@@ -1,5 +1,7 @@
 "use client";
 
+import { fmtNumeroPantalla } from "@/lib/shared/cifras";
+
 /**
  * Mini-charts SVG tokenizados del módulo Reportes (SDD-0052 · Slice A).
  *
@@ -316,7 +318,7 @@ export function Donut({
           textAnchor="middle"
           letterSpacing="-0.02em"
         >
-          {total}
+          {fmtNumeroPantalla(total)}
         </text>
         <text
           x={cx}
@@ -351,7 +353,7 @@ export function Donut({
               {d.label}
             </span>
             <span style={{ font: "700 12.5px/1 var(--f-mono)", color: "var(--ink-soft)" }}>
-              {d.value}
+              {fmtNumeroPantalla(d.value)}
             </span>
             <span
               style={{

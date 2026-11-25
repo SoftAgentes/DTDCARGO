@@ -2,6 +2,7 @@
 
 import "./ReportesClient.css";
 
+import { fmtNumeroPantalla } from "@/lib/shared/cifras";
 import { formatCbm } from "@/lib/shared/cbm";
 import { billingStatus, formatAnnualUsd } from "@/lib/shared/annual-billing";
 
@@ -60,7 +61,7 @@ import {
 } from "@/lib/studio/reports/builder-types";
 import { VolumeBars, Donut, Progress, HeaderRow, gradoDeTinta, type DonutSlice } from "./charts";
 import { BuilderView } from "./BuilderView";
-import { fmtUsd, fmtUsdCompact, fmtUsdCard } from "@/lib/money";
+import { fmtUsdPantalla as fmtUsd, fmtUsdCard } from "@/lib/money";
 import { IngresoDelPeriodoCard } from "@/app/studio/(app)/contabilidad/_components/IngresoDelPeriodoCard";
 
 type Category = "op" | "com" | "con" | "build" | "mix";
@@ -111,12 +112,12 @@ const CATEGORIES: {
   { id: "mix", label: "Combinados", count: 3, slice: null },
 ];
 
-const fmtNum = (n: number) => Math.round(n).toLocaleString("en-US");
+const fmtNum = (n: number) => fmtNumeroPantalla(Math.round(n));
 
 function ConversionNote({ count, unit = "documento" }: { count: number; unit?: "documento" | "factura" | "embarque" }) {
   if (count <= 0) return null;
   return <div style={{ font: "500 11px/1.5 var(--f-sans)", color: "var(--ink-soft)", marginTop: "var(--s-1)" }}>
-    Conversión incompleta · subtotal conocido · {count} {unit}{count === 1 ? "" : "s"} sin tasa
+    Conversión incompleta · subtotal conocido · {fmtNumeroPantalla(count)} {unit}{count === 1 ? "" : "s"} sin tasa
   </div>;
 }
 
@@ -632,7 +633,7 @@ function OverviewView({ overview }: { overview: OperationalOverview }) {
             >
               Facturado sin embarque del período ·{" "}
               <strong style={{ font: "700 12px/1 var(--f-mono)", color: "var(--ink)" }}>
-                {fmtUsdCompact(overview.orphanRevenueUsd)}
+                {fmtUsd(overview.orphanRevenueUsd)}
               </strong>
             </span>
           )}
@@ -676,7 +677,7 @@ function OverviewView({ overview }: { overview: OperationalOverview }) {
                       {r.port}
                     </span>
                     <span style={{ font: "700 12px/1 var(--f-mono)", color: "var(--ink-soft)" }}>
-                      {r.count} · {r.pct}%
+                      {fmtNumeroPantalla(r.count)} · {fmtNumeroPantalla(r.pct)}%
                     </span>
                   </div>
                   <Progress value={r.pct} tone="var(--ink)" height={8} />
@@ -714,12 +715,12 @@ function OverviewView({ overview }: { overview: OperationalOverview }) {
                 </div>
                 <div style={{ display: "flex", alignItems: "baseline", gap: 6 }}>
                   <span style={{ font: "900 30px/1 var(--f-display)", color: "var(--ink)", letterSpacing: "-0.02em" }}>
-                    {p.avgTransit ?? "—"}
+                    {p.avgTransit == null ? "—" : fmtNumeroPantalla(p.avgTransit)}
                   </span>
                   <span style={{ font: "600 12px/1 var(--f-sans)", color: "var(--ink-soft)" }}>días</span>
                 </div>
                 <div style={{ marginTop: 6, font: "500 11px/1 var(--f-sans)", color: "var(--ink-soft)" }}>
-                  {p.count} {p.count === 1 ? "embarque" : "embarques"}
+                  {fmtNumeroPantalla(p.count)} {p.count === 1 ? "embarque" : "embarques"}
                 </div>
               </div>
             ))}
@@ -776,17 +777,17 @@ function RoutesView({ routes }: { routes: RouteRow[] }) {
             {r.label}
           </span>
           <span style={{ font: "700 13px/1 var(--f-mono)", textAlign: "right", color: "var(--ink)" }}>
-            {r.count}
+            {fmtNumeroPantalla(r.count)}
           </span>
           <span style={{ font: "700 13px/1 var(--f-mono)", textAlign: "right", color: "var(--ink-soft)" }}>
             {fmtNum(r.cbm)}
           </span>
           <span style={{ font: "700 13px/1 var(--f-mono)", textAlign: "right", color: "var(--ink-soft)" }}>
-            {r.avgTransit ?? "—"}
+            {r.avgTransit == null ? "—" : fmtNumeroPantalla(r.avgTransit)}
           </span>
           <div>
             <span style={{ font: "800 13px/1 var(--f-mono)", color: "var(--ink)" }}>
-              {fmtUsdCompact(r.revenue)}
+              {fmtUsd(r.revenue)}
             </span>
             {(r.facturasSinTasa ?? 0) > 0 && (
               <span style={{ display: "block", marginTop: 3, font: "500 10.5px/1.2 var(--f-sans)", color: "var(--ink-soft)" }}>
@@ -798,7 +799,7 @@ function RoutesView({ routes }: { routes: RouteRow[] }) {
             </div>
           </div>
           <span style={{ font: "700 12px/1 var(--f-mono)", color: "var(--ink)", textAlign: "right" }}>
-            {(r.facturasSinTasa ?? 0) > 0 ? "—" : `$${r.rate}/CBM`}
+            {(r.facturasSinTasa ?? 0) > 0 ? "—" : `${fmtUsd(r.rate)}/CBM`}
           </span>
         </div>
       ))}
@@ -846,10 +847,10 @@ function CarriersView({ carriers }: { carriers: CarrierRow[] }) {
           </div>
           <Progress value={(c.bookings / maxBookings) * 100} tone="var(--ink)" height={8} />
           <span style={{ font: "800 14px/1 var(--f-mono)", color: "var(--ink)", textAlign: "right" }}>
-            {c.bookings}
+            {fmtNumeroPantalla(c.bookings)}
           </span>
           <span style={{ font: "700 13px/1 var(--f-mono)", color: "var(--ink-soft)", textAlign: "right" }}>
-            {c.sailings}
+            {fmtNumeroPantalla(c.sailings)}
           </span>
         </div>
       ))}
@@ -892,7 +893,7 @@ function ServicesView({ services }: { services: ServiceRow[] }) {
               <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 6 }}>
                 <span style={{ font: "700 13px/1 var(--f-sans)", color: "var(--ink)" }}>{s.label}</span>
                 <span style={{ font: "800 14px/1 var(--f-mono)", color: "var(--ink)" }}>
-                  {fmtUsdCompact(s.revenue)}
+                  {fmtUsd(s.revenue)}
                 </span>
               </div>
               {(s.facturasSinTasa ?? 0) === 0 && <Progress
@@ -901,8 +902,8 @@ function ServicesView({ services }: { services: ServiceRow[] }) {
                 height={10}
               />}
               <div style={{ marginTop: 5, font: "500 11px/1 var(--f-sans)", color: "var(--ink-soft)" }}>
-                {s.count} {s.count === 1 ? "embarque" : "embarques"} · {fmtNum(s.cbm)} CBM
-                {s.avgTransit != null ? ` · ${s.avgTransit} días prom.` : ""}
+                {fmtNumeroPantalla(s.count)} {s.count === 1 ? "embarque" : "embarques"} · {fmtNum(s.cbm)} CBM
+                {s.avgTransit != null ? ` · ${fmtNumeroPantalla(s.avgTransit)} días prom.` : ""}
                 {(s.facturasSinTasa ?? 0) > 0 ? ` · Subtotal conocido · ${s.facturasSinTasa} factura(s) sin tasa` : ""}
               </div>
             </div>
@@ -944,7 +945,7 @@ function ByClientView({ data }: { data: CommercialByClient }) {
       >
         <KpiCard value={fmtNum(data.totalClients)} label="Clientes" sub="en cartera" />
         <KpiCard value={fmtNum(ranked.filter((r) => r.billing.state === "completo" && r.billing.subtotalUsd !== "0.00").length)} label="Facturación verificable" sub="últimos 12 meses" />
-        <KpiCard value={formatAnnualUsd(data.billing.subtotalUsd)} label={data.billing.state === "completo" ? "Facturado" : "Subtotal conocido"} sub={billingStatus(data.billing)} style={{ overflowWrap: "anywhere" }} />
+        <KpiCard value={formatAnnualUsd(data.billing.subtotalUsd, "es-VE")} label={data.billing.state === "completo" ? "Facturado" : "Subtotal conocido"} sub={billingStatus(data.billing, fmtNumeroPantalla)} style={{ overflowWrap: "anywhere" }} />
       </div>
 
       <div
@@ -1003,9 +1004,9 @@ function ByClientView({ data }: { data: CommercialByClient }) {
                   </div>
                   <div style={{ minWidth: 0, overflowWrap: "anywhere" }}>
                     <span style={{ font: "800 13px/1 var(--f-mono)", color: "var(--ink)" }}>
-                      {formatAnnualUsd(r.billing.subtotalUsd)}
+                      {formatAnnualUsd(r.billing.subtotalUsd, "es-VE")}
                     </span>
-                    <div style={{ marginTop: 5, font: "500 11px/1.4 var(--f-sans)" }}>{billingStatus(r.billing)}</div>
+                    <div style={{ marginTop: 5, font: "500 11px/1.4 var(--f-sans)" }}>{billingStatus(r.billing, fmtNumeroPantalla)}</div>
                     {r.billedUsd !== null && <Progress value={(r.billedUsd / maxBilled) * 100} tone="var(--ink)" height={3} />}
                   </div>
                 </div>
@@ -1025,7 +1026,7 @@ function ByClientView({ data }: { data: CommercialByClient }) {
                     {t.label}
                   </Badge>
                   <span style={{ font: "700 12px/1 var(--f-mono)", color: "var(--ink-soft)" }}>
-                    {t.count} · {t.pct}%
+                    {fmtNumeroPantalla(t.count)} · {fmtNumeroPantalla(t.pct)}%
                   </span>
                 </div>
                 <Progress value={t.pct} tone="var(--ink)" height={8} />
@@ -1097,9 +1098,9 @@ function ByAgentView({ data }: { data: CommercialByAgent }) {
         }}
       >
         <KpiCard value={fmtNum(t.leads)} label="Estimados" sub="leads asignados" />
-        <KpiCard value={fmtNum(t.won)} label="Ganadas" sub={`${t.convPct}% conv. promedio`}  />
+        <KpiCard value={fmtNum(t.won)} label="Ganadas" sub={`${fmtNumeroPantalla(t.convPct)}% conv. promedio`}  />
         <KpiCard value={t.clients === null ? "—" : fmtNum(t.clients)} label="Convertidos" sub="a cliente del ERP" />
-        <KpiCard value={formatAnnualUsd(t.billing.subtotalUsd)} label="Facturación atribuida" sub={billingStatus(t.billing)} style={{ overflowWrap: "anywhere" }} />
+        <KpiCard value={formatAnnualUsd(t.billing.subtotalUsd, "es-VE")} label="Facturación atribuida" sub={billingStatus(t.billing, fmtNumeroPantalla)} style={{ overflowWrap: "anywhere" }} />
       </div>
 
       <Card eyebrow="Performance por agente" scrollLabel="Facturación por agente" style={{ padding: 0, overflowX: "auto" }}>
@@ -1149,13 +1150,13 @@ function ByAgentView({ data }: { data: CommercialByAgent }) {
                 color: r.convPct >= 40 ? "var(--success)" : r.convPct > 0 ? "var(--warning)" : "var(--ink-soft)",
               }}
             >
-              {r.convPct}%
+              {fmtNumeroPantalla(r.convPct)}%
             </span>
             <div style={{ minWidth: 0, overflowWrap: "anywhere" }}>
               <span style={{ font: "800 13px/1 var(--f-mono)", color: "var(--ink)" }}>
-                {formatAnnualUsd(r.billing.subtotalUsd)}
+                {formatAnnualUsd(r.billing.subtotalUsd, "es-VE")}
               </span>
-              <div style={{ marginTop: 5, font: "500 11px/1.4 var(--f-sans)" }}>{billingStatus(r.billing)}</div>
+              <div style={{ marginTop: 5, font: "500 11px/1.4 var(--f-sans)" }}>{billingStatus(r.billing, fmtNumeroPantalla)}</div>
               {r.revenueUsd !== null && <Progress value={(r.revenueUsd / maxRev) * 100} tone="var(--ink)" height={3} />}
             </div>
           </div>
@@ -1197,8 +1198,8 @@ function RepurchaseView({ data }: { data: RepurchaseReport }) {
           gap: 14,
         }}
       >
-        <KpiCard value={fmtNum(data.overdueCount)} label={`Vencidos (≥${data.overdueDays}d)`} sub="recompra perdida" status={data.overdueCount > 0 ? { tono: "danger", texto: "Requiere acción" } : undefined} />
-        <KpiCard value={fmtNum(data.windowCount)} label={`En ventana (${data.windowDays}–${data.overdueDays}d)`} sub="contactar ya" status={data.windowCount > 0 ? { tono: "warning", texto: "Requiere atención" } : undefined} />
+        <KpiCard value={fmtNum(data.overdueCount)} label={`Vencidos (≥${fmtNumeroPantalla(data.overdueDays)}d)`} sub="recompra perdida" status={data.overdueCount > 0 ? { tono: "danger", texto: "Requiere acción" } : undefined} />
+        <KpiCard value={fmtNum(data.windowCount)} label={`En ventana (${fmtNumeroPantalla(data.windowDays)}–${fmtNumeroPantalla(data.overdueDays)}d)`} sub="contactar ya" status={data.windowCount > 0 ? { tono: "warning", texto: "Requiere atención" } : undefined} />
         <KpiCard value={fmtNum(data.activeCount)} label="En curso" sub="con embarque activo"  />
         <KpiCard value={fmtNum(data.totalWithHistory)} label="Con historial" sub="al menos 1 embarque" />
       </div>
@@ -1207,10 +1208,10 @@ function RepurchaseView({ data }: { data: RepurchaseReport }) {
         <EmptyState
           eyebrow="Recompra"
           title="Nadie en ventana ni vencido"
-          description={`Ningún cliente cerrado lleva ${data.windowDays}+ días sin un embarque nuevo. Cuando la operación arranque, acá van a aparecer los clientes a recontactar antes de que se enfríen.`}
+          description={`Ningún cliente cerrado lleva ${fmtNumeroPantalla(data.windowDays)}+ días sin un embarque nuevo. Cuando la operación arranque, acá van a aparecer los clientes a recontactar antes de que se enfríen.`}
         />
       ) : (
-        <Card eyebrow="A recontactar" title={`Sin comprar hace ${data.windowDays}+ días`} style={{ padding: 0 }}>
+        <Card eyebrow="A recontactar" title={`Sin comprar hace ${fmtNumeroPantalla(data.windowDays)}+ días`} style={{ padding: 0 }}>
           <HeaderRow
             cols="1fr 130px 90px 90px"
             labels={["Cliente", "Último embarque", "Días", "Estado"]}
@@ -1264,8 +1265,8 @@ function RepurchaseView({ data }: { data: RepurchaseReport }) {
       <p style={{ font: "500 11.5px/1.5 var(--f-sans)", color: "var(--ink-soft)", margin: 0 }}>
         Recompra medida <strong style={{ color: "var(--ink-soft)", fontWeight: 700 }}>por embarque</strong>:
         días desde el último embarque cerrado (entregado/arribado) de cada cliente. Quien tiene un
-        embarque en curso no cuenta como fuga. Ventana = {data.windowDays}–{data.overdueDays} días;
-        vencida = {data.overdueDays}+ días. Las facturas serán la 2ª fuente cuando el financiero
+        embarque en curso no cuenta como fuga. Ventana = {fmtNumeroPantalla(data.windowDays)}–{fmtNumeroPantalla(data.overdueDays)} días;
+        vencida = {fmtNumeroPantalla(data.overdueDays)}+ días. Las facturas serán la 2ª fuente cuando el financiero
         arranque.
       </p>
     </div>
@@ -1304,19 +1305,19 @@ function PipelineView({ data }: { data: PipelineReport }) {
         <KpiCard value={fmtNum(data.openCbm)} label="CBM en pipeline" sub={`${fmtNum(data.openCount)} estimados abiertos`} />
         <KpiCard style={{ minWidth: 0, overflowWrap: "anywhere" }} value={fmtUsdCard(data.openUsd)} label="USD en pipeline" sub="borrador + enviadas" />
         <KpiCard
-          value={`${data.pctOfTarget}%`}
+          value={`${fmtNumeroPantalla(data.pctOfTarget)}%`}
           label="De la meta"
-          sub={`${fmtNum(data.avgMonthlyOpenCbm)} vs ${data.monthlyTargetCbm} CBM/mes`}
+          sub={`${fmtNum(data.avgMonthlyOpenCbm)} vs ${fmtNumeroPantalla(data.monthlyTargetCbm)} CBM/mes`}
           status={data.monthlyTargetCbm > 0 ? (data.pctOfTarget >= 100 ? { tono: "success", texto: "Meta cumplida" } : { tono: "warning", texto: "Bajo la meta" }) : undefined}
         />
         <KpiCard style={{ minWidth: 0, overflowWrap: "anywhere" }} value={fmtUsdCard(data.wonUsd)} label="Aceptado" sub={`${fmtNum(data.wonCount)} en el período`}  />
       </div>
 
-      <Card eyebrow="Avance vs meta" title={`${fmtNum(data.avgMonthlyOpenCbm)} de ${data.monthlyTargetCbm} CBM/mes`}>
+      <Card eyebrow="Avance vs meta" title={`${fmtNum(data.avgMonthlyOpenCbm)} de ${fmtNumeroPantalla(data.monthlyTargetCbm)} CBM/mes`}>
         <Progress value={pct} tone={data.pctOfTarget >= 100 ? "var(--success)" : "var(--ink)"} height={12} />
         <p style={{ font: "500 11.5px/1.5 var(--f-sans)", color: "var(--ink-soft)", margin: "12px 0 0" }}>
-          Pipeline abierto de {fmtNum(data.avgMonthlyOpenCbm)} CBM/mes en promedio sobre {data.months}{" "}
-          {data.months === 1 ? "mes" : "meses"} del período, contra la meta de {data.monthlyTargetCbm}{" "}
+          Pipeline abierto de {fmtNum(data.avgMonthlyOpenCbm)} CBM/mes en promedio sobre {fmtNumeroPantalla(data.months)}{" "}
+          {data.months === 1 ? "mes" : "meses"} del período, contra la meta de {fmtNumeroPantalla(data.monthlyTargetCbm)}{" "}
           CBM/mes (2 contenedores). Solo cuentan estimados en borrador o enviados (todavía abiertos).
         </p>
       </Card>
@@ -1359,7 +1360,7 @@ function PipelineView({ data }: { data: PipelineReport }) {
               {fmtNum(s.cbm)}
             </span>
             <div>
-              <span style={{ font: "800 13px/1 var(--f-mono)", color: "var(--ink)" }}>{fmtUsdCompact(s.usd)}</span>
+              <span style={{ font: "800 13px/1 var(--f-mono)", color: "var(--ink)" }}>{fmtUsd(s.usd)}</span>
               <div style={{ marginTop: 5 }}>
                 <Progress value={(s.usd / maxUsd) * 100} tone="var(--ink)" height={3} />
               </div>
@@ -1391,7 +1392,7 @@ function IncomeStatementView({ income }: { income: IncomeStatement }) {
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 18, maxWidth: 680 }}>
-      <IngresoDelPeriodoCard ingreso={income.ingreso} />
+      <IngresoDelPeriodoCard formatoNumero={fmtNumeroPantalla} formatoUsd={fmtUsd} ingreso={income.ingreso} />
       {vista === "solo-facturado" ? (
         <p
           role="status"
@@ -1469,7 +1470,7 @@ export function IncomeStatementCard({ income }: { income: IncomeStatement }) {
               {unidadSinVerificar ? "No disponible" : fmtUsd(row.amount)}
             </span>
             <span style={{ font: "600 11.5px/1 var(--f-mono)", color: "var(--ink-soft)", textAlign: "right" }}>
-              {!unidadSinVerificar && row.pct != null ? `${row.pct}%` : "—"}
+              {!unidadSinVerificar && row.pct != null ? `${fmtNumeroPantalla(row.pct)}%` : "—"}
             </span>
           </div>
         ))}
@@ -1597,7 +1598,7 @@ function AgingSideCard({
                     {b.label}
                   </span>
                   <span style={{ font: "700 12px/1 var(--f-mono)", color: "var(--ink-soft)" }}>
-                    {fmtUsd(b.amount)}{(side.sinTasa ?? 0) > 0 ? " · subtotal" : ` · ${b.pct}%`}
+                    {fmtUsd(b.amount)}{(side.sinTasa ?? 0) > 0 ? " · subtotal" : ` · ${fmtNumeroPantalla(b.pct)}%`}
                   </span>
                 </div>
                 {(side.sinTasa ?? 0) === 0 && <Progress value={b.pct} tone={tones[b.id]} height={8} />}
@@ -1645,9 +1646,9 @@ function IvaView({ iva }: { iva: IvaPosition }) {
           gap: 14,
         }}
       >
-        <KpiCard value={fmtUsd(iva.debito)} label="Débito fiscal" sub="IVA en ventas"  />
-        <KpiCard value={fmtUsd(iva.credito)} label="Crédito fiscal" sub="IVA en compras"  />
-        <KpiCard value={fmtUsd(iva.cuota)} label="Cuota tributaria" sub="débito − crédito" />
+        <KpiCard style={{ minWidth: 0, overflowWrap: "anywhere" }} value={fmtUsd(iva.debito)} label="Débito fiscal" sub="IVA en ventas"  />
+        <KpiCard style={{ minWidth: 0, overflowWrap: "anywhere" }} value={fmtUsd(iva.credito)} label="Crédito fiscal" sub="IVA en compras"  />
+        <KpiCard style={{ minWidth: 0, overflowWrap: "anywhere" }} value={fmtUsd(iva.cuota)} label="Cuota tributaria" sub="débito − crédito" />
         <KpiCard
           value={fmtUsd(outcomeValue)}
           label={aPagar ? "IVA a pagar" : "Excedente a favor"}
@@ -1806,7 +1807,7 @@ export function CashflowView({ cashflow }: { cashflow: CashflowReport }) {
           </strong>
         )}{" "}
         Por cobrar y vencido son saldos vivos totales (no del rango). Diferencia
-        facturado − cobrado del período: {sinTasa > 0 ? "pendiente por conversión incompleta" : fmtUsdCompact(pendiente)}.
+        facturado − cobrado del período: {sinTasa > 0 ? "pendiente por conversión incompleta" : fmtUsd(pendiente)}.
       </p>
     </div>
   );
@@ -1889,7 +1890,7 @@ function LegendDot({ color, label }: { color: string; label: string }) {
 // embarque del período tiene costos cargados → EmptyState honesto que enlaza a
 // /studio/costing (no se muestran tablas de margen donde el costo es 0 en todo).
 
-const fmtPct = (n: number) => `${n >= 0 ? "" : "−"}${Math.abs(Math.round(n))}%`;
+const fmtPct = (n: number) => `${n >= 0 ? "" : "−"}${fmtNumeroPantalla(Math.abs(Math.round(n)))}%`;
 
 // Color del monto de margen: binario verde/rojo, consistente con Costing
 // (los 4 tonos de marginTone quedan solo en el Badge de margen %).
@@ -1941,7 +1942,7 @@ function CombinedKpis({ combined }: { combined: CombinedReport }) {
       >
         <KpiCard style={{ minWidth: 0, overflowWrap: "anywhere" }} value={fmtUsdCard(t.revenue)} label={t.sinTasa > 0 ? "Ingreso · subtotal conocido" : "Ingreso"} sub="facturado · USD" />
         <KpiCard style={{ minWidth: 0, overflowWrap: "anywhere" }} value={fmtUsdCard(t.cost)} label="Costo directo" sub={t.sinTasa > 0 ? "costo conocido · USD" : `${t.revenue > 0 ? Math.round((t.cost / t.revenue) * 100) : 0}% sobre ingreso`}  />
-        <KpiCard value={t.sinTasa > 0 ? "—" : fmtUsd(t.margin)} label="Margen bruto" sub={t.sinTasa > 0 ? "Conversión incompleta" : `${fmtPct(t.avgMarginPct)} margen`} />
+        <KpiCard style={{ minWidth: 0, overflowWrap: "anywhere" }} value={t.sinTasa > 0 ? "—" : fmtUsd(t.margin)} label="Margen bruto" sub={t.sinTasa > 0 ? "Conversión incompleta" : `${fmtPct(t.avgMarginPct)} margen`} />
         <KpiCard value={fmtNum(combined.withCosts)} label="Con costos" sub={`${coveragePct}% de ${fmtNum(combined.shipments)} embarques`} />
       </div>
       <ConversionNote count={t.sinTasa} unit="embarque" />
@@ -2011,10 +2012,10 @@ function MarginTable({
             <ConversionNote count={r.sinTasa} unit="embarque" />
           </div>
           <span style={{ font: "700 12px/1 var(--f-mono)", textAlign: "right", color: "var(--ink)" }}>
-            {fmtUsdCompact(r.revenue)}
+            {fmtUsd(r.revenue)}
           </span>
           <span style={{ font: "700 12px/1 var(--f-mono)", textAlign: "right", color: "var(--ink-soft)" }}>
-            {fmtUsdCompact(r.cost)}
+            {fmtUsd(r.cost)}
           </span>
           <span style={{ font: "800 13px/1 var(--f-mono)", textAlign: "right", color: r.sinTasa > 0 ? "var(--ink)" : marginColor(r.margin) }}>
             {r.sinTasa > 0 ? "—" : fmtUsd(r.margin)}
@@ -2037,7 +2038,7 @@ function RentRouteView({ combined }: { combined: CombinedReport }) {
   const rows = combined.byRoute.map((r: RouteMarginRow) => ({
     key: `${r.origin}→${r.destination}`,
     name: `${r.origin || "—"} → ${r.destination || "—"}`,
-    sub: `${r.count} embarque${r.count === 1 ? "" : "s"}`,
+    sub: `${fmtNumeroPantalla(r.count)} embarque${r.count === 1 ? "" : "s"}`,
     count: r.count,
     revenue: r.revenue,
     cost: r.cost,
@@ -2067,7 +2068,7 @@ function MarginClientView({ combined }: { combined: CombinedReport }) {
   const rows = combined.byClient.map((r: ClientMarginRow) => ({
     key: r.client,
     name: r.client,
-    sub: `${r.count} envío${r.count === 1 ? "" : "s"}`,
+    sub: `${fmtNumeroPantalla(r.count)} envío${r.count === 1 ? "" : "s"}`,
     count: r.count,
     revenue: r.revenue,
     cost: r.cost,
@@ -2152,10 +2153,10 @@ function CostCbmView({ combined }: { combined: CombinedReport }) {
                 {formatCbm(r.cbm)}
               </span>
               <span style={{ font: "700 12px/1 var(--f-mono)", textAlign: "right", color: "var(--ink)" }}>
-                {incomplete ? "—" : fmtUsdCompact(r.revenuePerCbm)}
+                {incomplete ? "—" : fmtUsd(r.revenuePerCbm)}
               </span>
               <span style={{ font: "600 12px/1 var(--f-mono)", textAlign: "right", color: "var(--ink-soft)" }}>
-                {fmtUsdCompact(r.costPerCbm)}
+                {fmtUsd(r.costPerCbm)}
               </span>
               <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                 {!incomplete && <div style={{ flex: 1 }}>

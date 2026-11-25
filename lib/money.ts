@@ -20,6 +20,8 @@
 
 // Adopción explícita por consumidores de pantalla; las salidas históricas de
 // abajo conservan su contrato hasta resolver PDF, exportaciones e idioma chino.
+import { fmtNumeroPantalla } from "./shared/cifras";
+
 export { fmtUsdPantalla } from "./shared/cifras";
 
 const USD = new Intl.NumberFormat("en-US", {
@@ -68,5 +70,5 @@ export function fmtUsdCompact(n: number): string {
 export function fmtUsdCard(value: number | null): string {
   if (value === null) return "—";
   if (!Number.isFinite(value)) return "$0";
-  return `${value < 0 ? "-" : ""}$${Math.round(Math.abs(value)).toLocaleString("en-US")}`;
+  return `${value < 0 ? "-" : ""}$${fmtNumeroPantalla(Math.round(Math.abs(value)))}`;
 }

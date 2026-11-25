@@ -79,7 +79,7 @@ describe("fmtUsdCompact · sólo KPIs de Reportes", () => {
 
 
 describe("0687 tarjetas USD completas", () => {
-  it.each([[0,"$0"],[999,"$999"],[1200,"$1,200"],[1250000,"$1,250,000"],[-1200,"-$1,200"],[999.5,"$1,000"],[-999.5,"-$1,000"],[0.49,"$0"],[-0.49,"-$0"],[123456789,"$123,456,789"]])("%s conserva escala y redondeo", async (value, expected) => {
+  it.each([[0,"$0"],[999,"$999"],[1200,"$1.200"],[1250000,"$1.250.000"],[-1200,"-$1.200"],[999.5,"$1.000"],[-999.5,"-$1.000"],[0.49,"$0"],[-0.49,"-$0"],[123456789,"$123.456.789"]])("%s conserva escala y redondeo", async (value, expected) => {
     const { fmtUsdCard } = await import("./money");
     expect(fmtUsdCard(value as number)).toBe(expected);
   });

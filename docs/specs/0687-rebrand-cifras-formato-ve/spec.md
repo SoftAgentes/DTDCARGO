@@ -518,3 +518,24 @@ Allowlist exacta previa al producto:
 - `.agents/handoffs/task_1a90374c911b.md`
 
 Validación focal serial; sin verify global, push ni producción. La spec global conserva su estado. Evidencia e inventario por uso en el handoff.
+
+## 17. Corrección definitiva de Reportes: separadores venezolanos
+
+Sam: «La regla general: todo va a ser puntos, nada más los decimales coma». Sustituye la coma de miles de la sección 16: $1.200 y $1.250.000 en las nueve tarjetas a unidades; las tarjetas y filas con centavos conservan $1.234,50. Anuales exactos sin Number. Importe en fila/nota completo, sin convertirlo en escala abreviada; K/M solo permitido en etiquetas de escala gráfica con unidad. Conteos, medidas y porcentajes conservan precisión, cambian separadores de presentación. Datos, CSV, SVG geométrico, FX y cálculos permanecen canónicos.
+
+Allowlist exacta de la corrección local separada del reflujo:
+- `lib/shared/cifras.ts`
+- `lib/shared/annual-billing.ts`
+- `lib/money.ts`
+- `lib/money.test.ts`
+- `lib/studio/accounting/ingreso-periodo.ts` (solo formateador opcional de textos)
+- `app/studio/(app)/contabilidad/_components/IngresoDelPeriodoCard.tsx` (formateador opcional compatible)
+- `app/studio/(app)/reportes/_components/ReportesClient.tsx`
+- `app/studio/(app)/reportes/_components/BuilderView.tsx`
+- `app/studio/(app)/reportes/_components/charts.tsx`
+- `app/studio/(app)/reportes/embarques-sin-facturar/page.tsx`
+- Pruebas focales existentes de Reportes y `ReportesClient.ve.test.tsx`
+- `docs/specs/0687-rebrand-cifras-formato-ve/spec.md`
+- `.agents/handoffs/task_a8b832bb76b1.md`
+
+Los callers anteriores de helpers compartidos conservan su salida por defecto; adopción explícita solo desde Reportes. Sin push, sin verify global.
