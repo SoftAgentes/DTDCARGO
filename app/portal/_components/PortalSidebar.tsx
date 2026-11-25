@@ -238,7 +238,7 @@ export function PortalSidebar({
   collapsed: boolean;
   onToggleCollapse: () => void;
   mobileOpen: boolean;
-  onCloseMobile: () => void;
+  onCloseMobile: (event?: React.MouseEvent<HTMLElement>) => void;
   showClub?: boolean;
   /** Punto en "Soporte": hay respuesta del equipo sin leer (SDD-0148 #4). */
   soporteDot?: boolean;
@@ -301,10 +301,11 @@ export function PortalSidebar({
       )}
 
       <aside
+        id="portal-navigation"
         data-surface="navy"
         aria-label="Navegación del portal"
         className={`fixed inset-y-0 left-0 z-[60] flex flex-col transition-transform duration-200 motion-reduce:transition-none lg:translate-x-0 ${
-          mobileOpen ? "translate-x-0" : "-translate-x-full"
+          mobileOpen ? "translate-x-0 visible" : "-translate-x-full invisible lg:visible"
         }`}
         style={{
           width: mobileOpen
@@ -473,9 +474,10 @@ export function PortalSidebar({
                     key={it.key}
                     href={it.href}
                     className={cls}
-                    onClick={() => {
+                    onClick={(event) => {
+                      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
                       setCreateOpen(false);
-                      onCloseMobile();
+                      onCloseMobile(event);
                     }}
                   >
                     {inner}
@@ -622,7 +624,7 @@ function SidebarLeaf({
   dot: boolean;
   /** Módulo cerrado por el gate de verificación (SDD-0169). */
   locked?: boolean;
-  onNavigate: () => void;
+  onNavigate: (event?: React.MouseEvent<HTMLElement>) => void;
 }) {
   const Icon = item.icon;
   const base = item.label + (item.sub ? ` · ${item.sub}` : "");

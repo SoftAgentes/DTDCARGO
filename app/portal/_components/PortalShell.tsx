@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import type { PortalSailing } from "@/lib/portal/next-sailing-queries";
 import type { PortalAviso } from "@/lib/portal/portal-avisos";
@@ -108,6 +108,46 @@ export function PortalShell({
   const collapsed = useStorageValue(COLLAPSE_KEY) === "1";
   const [mobileState, setMobileState] = useState({ path, open: false });
   const mobileOpen = mobileState.path === path && mobileState.open;
+  const trigger = useRef<HTMLButtonElement | null>(null);
+  const main = useRef<HTMLElement | null>(null);
+  const previousPath = useRef(path);
+  const navigationFrom = useRef<string | null>(null);
+
+  useEffect(() => {
+    const media = window.matchMedia("(min-width: 1024px)");
+    function onChange() {
+      if (!media.matches && document.getElementById("portal-navigation")?.contains(document.activeElement)) {
+        document.querySelector<HTMLButtonElement>('[aria-controls="portal-navigation"]')?.focus();
+      }
+    }
+    media.addEventListener("change", onChange);
+    return () => media.removeEventListener("change", onChange);
+  }, []);
+
+  const closeMobile = (event?: React.MouseEvent<HTMLElement>) => {
+    const link = event?.currentTarget.closest("a");
+    if (link) {
+      if (event?.metaKey || event?.ctrlKey || event?.shiftKey || event?.altKey || event?.button !== 0 || link.target === "_blank") return;
+      if (new URL(link.href).pathname !== path) {
+        if (mobileOpen) navigationFrom.current = path;
+        setMobileState({ path, open: false });
+        return;
+      }
+    }
+    setMobileState({ path, open: false });
+    requestAnimationFrame(() => {
+      if (link) main.current?.focus();
+      else trigger.current?.focus();
+    });
+  };
+
+  useEffect(() => {
+    if (previousPath.current !== path && navigationFrom.current === previousPath.current) {
+      main.current?.focus();
+      navigationFrom.current = null;
+    }
+    previousPath.current = path;
+  }, [path]);
 
   const toggleCollapse = () =>
     writeStorage(COLLAPSE_KEY, collapsed ? "0" : "1");
@@ -115,11 +155,34 @@ export function PortalShell({
   // El cajón se deriva de la ruta que lo abrió y también se cierra con Escape.
   useEffect(() => {
     if (!mobileOpen) return;
+    const sidebar = document.getElementById("portal-navigation");
+    const media = window.matchMedia("(min-width: 1024px)");
+    const controls = () => Array.from(sidebar?.querySelectorAll<HTMLElement>('a[href], button:not([disabled])') ?? [])
+      .filter((el) => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== "hidden");
+    controls()[0]?.focus();
+    function onBreakpoint() {
+      setMobileState({ path, open: false });
+      if (!media.matches && sidebar?.contains(document.activeElement)) trigger.current?.focus();
+    }
     function onKey(e: KeyboardEvent) {
-      if (e.key === "Escape") setMobileState({ path, open: false });
+      if (e.key === "Escape") {
+        e.preventDefault();
+        setMobileState({ path, open: false });
+        requestAnimationFrame(() => trigger.current?.focus());
+      }
+      if (e.key === "Tab") {
+        const items = controls();
+        const first = items[0], last = items.at(-1);
+        if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last?.focus(); }
+        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first?.focus(); }
+      }
     }
     document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
+    media.addEventListener("change", onBreakpoint);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      media.removeEventListener("change", onBreakpoint);
+    };
   }, [mobileOpen, path]);
 
   // Punto de "Soporte" (SDD-0148 #4): al entrar a /portal/soporte marcamos
@@ -144,13 +207,14 @@ export function PortalShell({
         collapsed={collapsed}
         onToggleCollapse={toggleCollapse}
         mobileOpen={mobileOpen}
-        onCloseMobile={() => setMobileState({ path, open: false })}
+        onCloseMobile={closeMobile}
         showClub={showClub}
         soporteDot={soporteDot}
         profileComplete={profileComplete}
       />
 
       <div
+        inert={mobileOpen}
         className="portal-main flex min-h-screen flex-col"
         style={
           {
@@ -171,10 +235,14 @@ export function PortalShell({
           soporteDot={soporteDot}
           avisos={avisos}
           vista={vista}
-          onOpenMenu={() => setMobileState({ path, open: true })}
+          menuOpen={mobileOpen}
+          onOpenMenu={(event) => {
+            trigger.current = event.currentTarget;
+            setMobileState({ path, open: true });
+          }}
         />
 
-        <main className="wrap w-full flex-1 py-8 lg:py-12">{children}</main>
+        <main ref={main} tabIndex={-1} className="wrap w-full flex-1 py-8 lg:py-12">{children}</main>
 
         <PortalFooter />
       </div>
