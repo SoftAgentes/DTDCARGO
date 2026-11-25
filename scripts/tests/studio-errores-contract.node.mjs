@@ -42,5 +42,5 @@ test('la pieza ignora props hostiles y no representa identificadores ni errores'
 });
 test('el límite padre no muestra message, stack ni digest y conserva reset', () => {
  const error = readFileSync(resolve(root, 'app/studio/error.tsx'), 'utf8');
- assert.doesNotMatch(error, /error\.(message|stack|digest)/);assert.match(error,/onClick=\{reset\}/);
+ assert.doesNotMatch(error, /error\.(message|stack|digest)/);assert.match(error,/reset\(\)/);assert.match(error,/window\.location\.reload\(\)/);
 });

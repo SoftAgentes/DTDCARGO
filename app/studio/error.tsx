@@ -9,7 +9,7 @@ export default function ErrorDeStudio({ reset }: { error: Error & { digest?: str
       <h1 id="studio-error-titulo" className="t-pantalla">No pudimos cargar el Studio</h1>
       <p className="t-cuerpo">Puedes volver a intentar o ir al inicio del Studio para continuar.</p>
       <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--s-3)" }}>
-        <button type="button" onClick={reset} className="studio-btn studio-btn-primary">Reintentar</button>
+        <button type="button" onClick={() => { reset(); window.location.reload(); }} className="studio-btn studio-btn-primary">Reintentar</button>
         <Link href="/studio" prefetch={false} className="studio-btn studio-btn-ghost">Volver al Studio</Link>
       </div>
     </section>
