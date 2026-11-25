@@ -1077,3 +1077,83 @@ CSV y capa pura de comprobante cotejados en valor sin cambiar sus formatos.
 Cero/ausencia/invalidación por DTO conservados. Banco combinado 29/29,
 tipos/lint/gates 0; revisión e integración pendientes. El formato crudo
 del PDF queda explícitamente fuera de este delta de detalle Studio.
+
+
+### Fase 18: Facturacion, pagina y conteos (task_f63dd934dd99)
+
+Base local 60d2a7a14925731f7df15b242b6d98fda4b8ceb1. Preparacion sin despliegue.
+Recibo previo con 201 facturas: una pagada fuera del cap de 200 no se contaba.
+Se mantiene listInvoices para llamadores legados y se prepara listInvoicePage,
+con una RPC SECURITY INVOKER sobre poblacion RLS, sin nuevas politicas.
+0573_facturacion_pagina_y_conteos.sql reservada por Direccion en commit local
+3c1c44bdd97d14ce4577cc196cb99b15e3837415. No aplicar a base existente ni publicar;
+revisar colisiones, SQL, grants y autorizacion de release por separado.
+
+Allowlist exacta:
+- lib/studio/invoice-list-page.ts
+- lib/studio/invoice-queries.ts (API nueva; legado y KPI sin cambios de cuerpo)
+- lib/studio/fixtures/invoice-page-synthetic.ts
+- lib/studio/__tests__/invoice-list-page.test.ts
+- app/studio/(app)/facturacion/page.tsx
+- app/studio/(app)/facturacion/_components/FacturacionClient.tsx
+- app/studio/(app)/facturacion/_components/FacturacionClient.paginacion.test.tsx
+- supabase/migrations/0573_facturacion_pagina_y_conteos.sql
+- supabase/tests/0573_facturacion_pagina_y_conteos.test.sql
+- scripts/qa/facturacion-paginacion-control.mjs
+- scripts/qa/facturacion-paginacion-sql.mjs
+- qa/f18-facturacion-paginacion.md en esta spec, este apartado y
+  .agents/handoffs/task_f63dd934dd99.md.
+
+Conteos completos de q/cliente antes de tab/pagina, misma instantanea que filas;
+maximo 50 facturas completas, orden por columna permitida e id de desempate,
+NULLS LAST; estado restaurable por URL. Un dia de Caracas capturado en servidor
+rige conteos y estado visual. Vencida conserva fecha/estado sin exigir saldo;
+pendiente conserva saldo redondeado y excluye pagada/anulada/vencida derivada,
+incluido borrador positivo no vencido. KPI financiero global y FX conservados.
+SQL preparado prueba 201/1201 filas ficticias, aislamiento, eliminadas, limites,
+empate, precision y equivalencia; transporte local no acredita SQL ejecutado.
+Suite, navegador y verify NO EJECUTADOS mientras se espera relevo F17.
+Despues de la tanda F18, cesion directa a QA ctx_fcc7660971a0.
+
+Ampliación F18 solicitada en msg_5b3637a290db: exportar la página confirmada
+mediante opt-in `vista=pagina`, conservando la API histórica sin ese modo.
+Se amplía la allowlist con app/api/studio/comercial/export/route.ts y su
+route.paginacion.test.ts, lib/studio/export/comercial-csv.ts y su prueba existente,
+scripts/qa/facturacion-paginacion-contraste.mjs y la adenda en SDD-0281.
+El contraste SQL/CSV comparte el mismo contenedor ficticio preparado; no inicia
+otra ventana. Al cambiar q/cliente/tab/orden, page vuelve a 1 incluso si se pulsa
+Siguiente antes del debounce. El enlace de exportar usa el query confirmado de
+las filas recibidas, no el borrador de búsqueda. Pendiente ejecución tras F17.
+
+Recibo de cierre F18 tras cesión física del verify msg_f756de9eb9a7: 30/30
+Vitest en cuatro archivos, lint focal y tipos focales0diagnósticos. Banco
+Chromium con componente/CSS/helpers reales y transporte HTTP ficticio: página2
+y CSV en idéntico orden, pagada201, sort/aria-sort/volver, búsqueda a43,9ms con
+reset a1, recarga, vacío y390px sin overflow de documento. SQL previo201/1201
+ya pasó y no se repitió. ServidorPID74068/3348 y pestaña propios cerrados; turno
+entregado a Pila. Evidencia y límites en handoff task_f63dd934dd99, sin build/
+verify propio ni aplicación real/publicación. Se añaden a allowlist los runners
+scripts/qa/facturacion-paginacion-tipos.mjs y facturacion-paginacion-browser.mjs.
+Al integrar con0198c2b8a conservar tasaOVacio/numeroDecimalPlano y el día opcional
+de buildFacturasCsv hacia isOverdue; revisión de ambos cambios sobre resultado
+integrado pendiente. No se promueve el estado general de esta SDD.
+
+Revisión F18 task_67ad4158344a desde b10c68ded: carrera entre búsqueda y
+controles mientras Next conserva parámetros confirmados. Allowlist UI
+FacturacionClient.tsx y nueva FacturacionClient.intencion.test.tsx; config
+focal scripts/qa/facturacion-intencion.vitest.config.mts para antes/después
+con componente completo Git, raíz adicional en runner focal de tipos y handoff
+propio. Última intención pendiente como base de nuevas acciones, filas/CSV
+confirmados, historial y escritura posterior preservados. Preparación ligera;
+focal espera relevo de Estado de cuenta. Sin RPC/SQL/navegador/negocio.
+
+Recibo de esa revisión, tras cesión física Estado de cuenta msg_f2cdbe062158:
+React real con parámetros estables reproduce los cuatro sondeos del Director;
+baseline completo b10c68ded da8rojos/2verdes. Corregido: 13/13 en dos archivos,
+tiposTS6.0.3 cero diagnósticos y ESLint9.39.5 exit0, todo serial con Vitest5.1.0
+y proveedor canónico de lock idéntico. La búsqueda pendiente no restaura orden/
+dirección/pestaña anteriores ni duplica push; conserva nuevas escrituras ante
+confirmación intermedia, cliente/origen, resetpágina1, historial y CSV confirmado.
+Logs y límites en handoff task_67ad4158344a. Procesos cerrados y cesión directa a
+Despacho; sin repetir SQL/navegador ni modificar negocio. Revisión/integración
+pendientes; no se promueve el estado general ni se publica.

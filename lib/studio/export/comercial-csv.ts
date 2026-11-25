@@ -9,7 +9,7 @@
  *
  * Dos derivados se calculan acá porque la tabla los muestra y la DB no los
  * guarda: el **saldo** de la factura (`total - abonado`) y si está **vencida**
- * (`due_date` pasada con saldo). Salen de los mismos helpers que pinta la UI
+ * (`due_date` pasada, salvo pagada/anulada; no exige saldo). Salen de los mismos helpers que pinta la UI
  * —`computeBalance` e `isOverdue`— para que el número del Excel y el de la
  * pantalla no puedan discrepar.
  *
@@ -148,14 +148,14 @@ function tasaOVacio(v: number | null | undefined): string {
   return `${n < 0 ? "-" : ""}${unidades / 100_000_000n}.${decimales}`;
 }
 
-export function buildFacturasCsv(invoices: readonly Invoice[]): string {
+export function buildFacturasCsv(invoices: readonly Invoice[], today?: string): string {
   const rows: CsvRow[] = invoices.map((i) => [
     i.invoice_code,
     facturaStatusLabel(i.status),
     // `vencida` es una columna aparte y no un estado: la DB guarda `emitida` y
     // el vencimiento se DERIVA de la fecha. Aplastarlas en una sola celda
     // perdería el estado real de la factura.
-    isOverdue(i) ? "Sí" : "No",
+    isOverdue(i, today) ? "Sí" : "No",
     i.client_name,
     i.client_markbox,
     i.shipment_code ?? "",

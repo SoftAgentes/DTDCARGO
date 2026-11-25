@@ -9,13 +9,12 @@
 import { createClient } from "@/lib/db/server";
 import {
   invoiceKpis,
-  listInvoices,
-  parseInvoiceFiltersFromSearchParams,
-  tabCounts,
+  listInvoicePage,
 } from "@/lib/studio/invoice-queries";
 import { getFiscalSettingsSafe } from "@/lib/studio/fiscal/queries";
 import { FacturacionClient } from "./_components/FacturacionClient";
 import { requireModuleView } from "@/lib/studio/rbac-guard";
+import { parseInvoiceListState } from '@/lib/studio/invoice-list-page';
 
 export const metadata = { title: "Facturación" };
 
@@ -29,28 +28,28 @@ export default async function FacturacionPage({
   await requireModuleView("invoices");
 
   const rawParams = await searchParams;
-  const filters = parseInvoiceFiltersFromSearchParams(rawParams);
+  const filters = parseInvoiceListState(rawParams);
 
   const supabase = await createClient();
 
-  // Cargamos sin filtro de tab para poder contar todas las pestañas; el
-  // filtro de tab se aplica client-side sobre el set ya resuelto.
-  const [allRows, kpis, ivaRow, fiscal] = await Promise.all([
-    listInvoices(supabase, { q: filters.q, clientMarkbox: filters.clientMarkbox }),
+  // La RPC pagina después de filtrar; sus conteos no salen de las filas visibles.
+  // Los KPI conservan la población financiera completa y su API anterior.
+  const [result, kpis, ivaRow, fiscal] = await Promise.all([
+    listInvoicePage(supabase, filters),
     invoiceKpis(supabase, true),
     supabase.from("tenants").select("iva_enabled").maybeSingle(),
     getFiscalSettingsSafe(supabase),
   ]);
 
   const ivaOn = (ivaRow.data as { iva_enabled?: boolean } | null)?.iva_enabled ?? false;
-  const counts = tabCounts(allRows);
 
   return (
     <FacturacionClient
-      invoices={allRows}
+      invoices={result.invoices}
       filters={filters}
       kpis={kpis}
-      counts={counts}
+      counts={result.counts}
+      pagination={{ page: result.page, pageSize: result.pageSize, total: result.total, today: result.today }}
       ivaOn={ivaOn}
       fiscalModuleEnabled={fiscal.fiscal_module_enabled}
       defaultIvaMode={fiscal.default_invoice_iva_mode}
