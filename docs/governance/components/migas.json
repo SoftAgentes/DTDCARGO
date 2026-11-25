@@ -12,14 +12,14 @@
   ],
   "api": {
     "contractPath": "docs/specs/0688-rebrand-simetria-pantallas/spec.md",
-    "summary": "padre:{etiqueta,href} y actual:string autorizados por consumidor. nav/ol/li, Link padre y actual aria-current=page sin enlace. Sin registros, permisos, copy, efectos ni historial. CSS local con tokens, reflujo y objetivo44px. Cuatro consumidores por encargo F16; proposed. Evidencia DOM de nombres/roles/Tab, no lector manual ni router Next autenticado; apariencia/contraste esperan matriz local y aceptación humana."
+    "summary": "padre:{etiqueta,href} y actual:string autorizados. nav/ol/li, Link padre y actual aria-current=page sin enlace. Sin registros, permisos, copy, efectos ni historial. CSS local con tokens, reflujo y objetivo44px. Cuatro consumidores por encargo F16; proposed. Roles/nombres acreditados por DOM, no lector manual. Matriz SSR ficticia36 observaciones320/390/1280 claro/oscuro con foco y contraste; Next autenticado, zoom nativo y aceptación humana pendientes."
   },
   "tokens": [],
   "accessibility": {
     "keyboard": "verified",
     "focus": "verified",
     "screenReader": "verified",
-    "contrast": "not-applicable",
+    "contrast": "verified",
     "reducedMotion": "not-applicable",
     "evidence": ["app/studio/_components/ui/Migas.test.tsx", "app/studio/_components/ui/Migas.consumidores.test.tsx", ".agents/handoffs/task_058609d9a771.md"]
   },
