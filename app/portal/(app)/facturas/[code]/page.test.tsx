@@ -144,6 +144,39 @@ function detalle(over: Record<string, unknown> = {}) {
 }
 
 describe("/portal/facturas/[code] de una factura anulada (SDD-0556)", () => {
+  it("SDD-0687 · IVA conserva redondeo entero y el importe declarado", async () => {
+    h.cliente = CLIENTE;
+    h.factura = detalle({ ivaRate: 16.5, ivaAmount: 165 });
+    await abrir();
+    expect(screen.getByText("IVA (17%)").parentElement).toHaveTextContent("USD 165,00");
+  });
+  it.each([
+    [36.5, "36,50"], [7.24512345, "7,2451"], [0.00000001, "<0,0001"],
+    [0, null], [null, null],
+  ])("SDD-0687 · tasa BCV %s conserva precisión de cálculo y guarda de presencia", async (fxRate, lectura) => {
+    const input = Object.freeze(detalle({ currency: "VES", fxRate }));
+    h.factura = input; h.cliente = CLIENTE;
+    await abrir();
+    if (lectura) expect(screen.getByText("Tasa (BCV)").parentElement).toHaveTextContent(lectura);
+    else expect(screen.queryByText("Tasa (BCV)")).toBeNull();
+    expect(input.fxRate).toBe(fxRate);
+  });
+  it.each([
+    [1234.56789, "1.234,56789", "USD 2.469,14"], [123456789.012345, "123.456.789,012345", "USD 246.913.578,02"],
+    [0.0012, "0,0012", "USD 0,00"], [-1234.5, "-1.234,5", "USD -2.469,00"], [0, "0", "USD 0,00"],
+    [null, "", "USD 0,00"], [undefined, "", "USD 0,00"],
+  ])("SDD-0687 · cantidad original %s conserva dato, subtotal y literales", async (qty, visible, subtotal) => {
+    const input = Object.freeze(detalle({ code: "F-1.234-X", lines: [{ desc: "Concepto 1.234 literal", qty, unitPrice: 2 }] }));
+    h.cliente = CLIENTE;
+    h.factura = input;
+    await abrir("F-1.234-X");
+    const concepto = screen.getByText("Concepto 1.234 literal").parentElement!;
+    expect(concepto.textContent?.replace(/\s+/g, " ").trim()).toContain(`${visible} × USD 2,00`.trim());
+    expect(screen.getByText("F-1.234-X")).toBeInTheDocument();
+    expect(input.lines[0].qty).toBe(qty);
+    expect(concepto.parentElement).toHaveTextContent(subtotal);
+    expect(input.total).toBe(1000);
+  });
   it("una anulada con abono no muestra «Saldo pendiente» y dice que no hay nada que pagar", async () => {
     // Antes: «Saldo pendiente USD 700.00» resaltado en una factura anulada.
     h.cliente = CLIENTE;

@@ -1016,3 +1016,54 @@ de layout en navegador ni de un PDF binario. Handoff propio registra inventario,
 previa de ausentes en Portal. Verify global y navegador no ejecutados por turno;
 no push, integración ni producción. Evidencia en
 `LOCALAPPDATA/DTD-rebrand-evidencia/task_5d013498ec5f/`.
+
+## Cantidades Portal de envío y conceptos (task_74a0fa8da383, 2026-11-24)
+
+Base `3b4f989facad823a5404c671f9d04623985521ce`, hijo
+`SoftAgentes/rebrand-0687-portal-cantidades`. Alcance: solo lectura en ficha
+PortalShipmentDetailNorte y cantidades de conceptos en detalle y aceptar factura.
+La ficha conserva CBM compartido hasta cuatro decimales sin relleno y peso
+entero como antes; cambia separadores y agrupación. Las cantidades conservan
+los dígitos del Number con fmtNumeroPantalla, sin aplicar la precisión CBM a
+cantidades genéricas. Cantidad null/undefined conserva su omisión React, cero
+sigue visible. Descripciones, códigos y unidades literales no se reinterpretan.
+No cambia subtotal, sumas, tasa de origen, normalización ni aceptación legal.
+
+Allowlist exacta antes de editar producto:
+
+- `app/portal/(app)/envios/[code]/_components/PortalShipmentDetailNorte.tsx`
+- `app/portal/(app)/envios/[code]/_components/__tests__/PortalShipmentDetailEstimado.test.tsx`
+- `app/portal/(app)/facturas/[code]/page.tsx`
+- `app/portal/(app)/facturas/[code]/page.test.tsx`
+- `app/portal/(app)/facturas/[code]/aceptar/page.tsx`
+- `app/portal/(app)/facturas/[code]/aceptar/__tests__/page.test.tsx`
+- `docs/specs/0687-rebrand-cifras-formato-ve/spec.md`
+- `.agents/handoffs/task_74a0fa8da383.md`
+
+Inventario contiguo: CBM y peso en envío; IVA entero y tasa BCV en detalle;
+IVA entero, conteo de embarques y CBM/kg ya localizados en aceptar. Las fechas,
+stepper, códigos y descripciones son literales o tienen su contrato propio.
+El fallback geográfico usa dos coordenadas decimales: se registra por separado,
+sin alterar tracking. Tasa y demás contiguas quedan pendientes de confirmar
+alcance antes de editar esas expresiones.
+Aceptación: antes/después con fixtures de cantidades largas/fraccionarias,
+negativos, cero, null/undefined, CBM de cuatro decimales, peso redondeado, datos
+canónicos congelados y códigos con puntuación conservados. Pruebas reales de
+lectura DOM/SSR, sin rutas remotas ni navegador/build. Focal serial tras liberar
+el build, permiso msg_9e26374fcd41; no push ni publicación.
+
+Confirmación contigua msg_22da98a7a92d: incluye tasa BCV con fmtTasa compartido
+2–4, IVA entero y conteo conservando precisión. La Posición tiene un único
+consumidor: <p> Último movimiento, sin href/mapa/copia/API; no se halló contrato
+técnico para ese texto. Adopta coma en cada eje y punto y coma entre ejes,
+conservando dos decimales y signo. No se toca TrackingSnapshotRow ni sus datos.
+Las guardas de tasa VES && fxRate, medidas != null y fallback de hitos se conservan.
+
+Cierre focal: antes 32/48 aprobadas con 16 fallos esperados de lectura; después
+48/48 y control ampliado 50/50, exit 0, tres suites reales seriales. ESLint focal
+exit 0 y diff --check pasó. Se verifican subtotales literales, IVA entero,
+conteo 1.000, tasa completa conservada, cero/ausencia, ejes negativos/cero y
+códigos literales sin normalización. Datos ficticios, sin navegador, build,
+rutas reales ni acciones. Recibos locales en
+`LOCALAPPDATA/DTD-rebrand-evidencia/task_74a0fa8da383/`; límites y evidencia en
+handoff propio. No declara cerrada la SDD global ni autoriza publicación.
