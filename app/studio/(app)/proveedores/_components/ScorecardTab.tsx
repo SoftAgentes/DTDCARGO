@@ -15,7 +15,7 @@ import { Icon } from "@/app/studio/_components/icons";
 import { Badge } from "@/app/studio/_components/ui/Badge";
 import { EmptyState } from "@/app/studio/_components/ui/EmptyState";
 import { KpiCard } from "@/app/studio/_components/ui/KpiCard";
-import { DrawerShell } from "@/app/studio/_components/ui/drawer/DrawerShell";
+import { DrawerShell, DrawerFooter } from "@/app/studio/_components/ui/drawer/DrawerShell";
 import {
   gradeBadgeTone,
   supplierClaimKindLabel,
@@ -295,7 +295,7 @@ function ScorecardDetailDrawer({
       }
       onClose={onClose}
       pending={false}
-      width={600}
+      tamano="md"
     >
       <div
         style={{
@@ -451,15 +451,13 @@ function ScorecardDetailDrawer({
           )}
         </div>
 
-        <button
-          type="button"
-          onClick={() => setCapturing(true)}
-          className="studio-btn studio-btn-primary"
-          style={{ alignSelf: "flex-start" }}
-        >
-          + Registrar recepción
-        </button>
       </div>
+      <DrawerFooter
+        onClose={onClose}
+        isPending={false}
+        cancelLabel="Cerrar"
+        primaryAction={<button type="button" onClick={() => setCapturing(true)} className="studio-btn studio-btn-primary">Registrar recepción</button>}
+      />
 
       {capturing && (
         <OrderSignalDrawer
