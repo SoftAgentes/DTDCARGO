@@ -263,6 +263,22 @@ Color (SDD-0686), formato de cifras (SDD-0687), las **medidas** en el Portal (an
 
 Con esto, todos los pendientes de decisión de esta spec quedan cerrados.
 
+### F11 · piloto de cambios sin guardar en Feriado y Puesto
+
+Task `task_4432c875d054`, base `d31753859`. Allowlist antes de producto:
+- `app/studio/(app)/nomina/_components/FeriadoDrawer.tsx`
+- `app/studio/(app)/nomina/_components/PuestoDrawer.tsx`
+- `app/studio/(app)/nomina/_components/useNominaDraftGuard.tsx`
+- `app/studio/(app)/nomina/_components/borradores-piloto.test.tsx`
+- Esta spec y `.agents/handoffs/task_4432c875d054.md`.
+
+Guarda local del piloto FRM-01: comparar valores efectivos con los iniciales,
+incluido el texto visible incompleto de DateField; confirmar solo si difieren.
+Reutilizar ConfirmDialog como UserDetailDrawer, con foco inicial seguro,
+Seguir editando y Descartar cambios. Pendiente no se cierra; éxito sale sin aviso.
+Sin persistencia de borradores. La navegación fuera de los drawers queda fuera.
+Coordinar tamaños/pies de `ctx_f97693bd322f` y validar composición por SHA.
+
 ## 12. Límites
 
 Las cifras son conteos de código; no se abrió ninguna pantalla. Un número suelto puede coincidir con el token y verse bien. El orden por «operación diaria» es inferencia: no se midió el uso real de cada módulo.
@@ -870,3 +886,5 @@ F7 · recibo final 2026-11-25: 67 pruebas focales, lint y matriz de 18 escenario
 aprobados; TS semántico focal con TypeScript 6.0.3 y declaraciones/dependencias
 reales: 765 archivos, cero diagnósticos y exit 0 sobre df6b2f93b. Producto y
 fixture no cambian después de la medición; no cierra aceptación global ni release.
+### Fase 3 · Nómina (task_068acc7963b9)
+Base d31753859. Denominador asignado: 18 instancias DrawerShell en 16 consumidores de app/studio/(app)/nomina/_components; EnviarComunicacionDrawer y RevisarSolicitudDrawer tienen dos instancias cada uno. Allowlist exacta en .agents/handoffs/task_068acc7963b9.md: esos dieciséis consumidores, banco scripts/nomina-paneles-fixture.mjs, fixtures scripts/fixtures/nomina-paneles.tsx y nomina-paneles-datos.ts, prueba y evidencia propias, esta spec y handoff. Sin acciones, permisos, avisos de borrador F11 ni componentes compartidos. Criterio de selección: propósito y medición; si contenido/pie no cabe se escala sm→md→lg, sin cuarto ancho. Amonestación conserva pie de navegación por pasos y submit HTML final. Estados sin formulario no reciben submit ficticio. Completado: 18/18 instancias (13 sm, 4 md, 1 lg), 108 observaciones por versión en 1400/390/320, 16 contratos diferidos y 86/86 casos. Recibo tipado AsistenciaEditar sustituye ese caso inicial, vinculado a SHA y blob. Producto 23f451a76 y recibo ec1d71460. Composición posterior con F11 8c26d5266 mediante merge 01c453399: 109/109 contratos solapados, sin navegador de la combinación ni verify general. Evidencia y límites en evidencia-nomina y handoffs propios; sin publicación.

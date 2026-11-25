@@ -1,0 +1,236 @@
+{
+  "base": false,
+  "inventory": [
+    {
+      "file": "app/studio/(app)/nomina/_components/AmonestacionDrawer.tsx",
+      "instance": 1,
+      "line": 89,
+      "width": null,
+      "tamano": "\"md\""
+    },
+    {
+      "file": "app/studio/(app)/nomina/_components/AsistenciaDrawer.tsx",
+      "instance": 1,
+      "line": 61,
+      "width": null,
+      "tamano": "\"sm\""
+    },
+    {
+      "file": "app/studio/(app)/nomina/_components/CuotaPrestamoDrawer.tsx",
+      "instance": 1,
+      "line": 48,
+      "width": null,
+      "tamano": "\"sm\""
+    },
+    {
+      "file": "app/studio/(app)/nomina/_components/EditarEmpleadoDrawer.tsx",
+      "instance": 1,
+      "line": 67,
+      "width": null,
+      "tamano": "\"md\""
+    },
+    {
+      "file": "app/studio/(app)/nomina/_components/EmpleadoDrawer.tsx",
+      "instance": 1,
+      "line": 90,
+      "width": null,
+      "tamano": "\"md\""
+    },
+    {
+      "file": "app/studio/(app)/nomina/_components/EnviarComunicacionDrawer.tsx",
+      "instance": 1,
+      "line": 38,
+      "width": null,
+      "tamano": "\"sm\""
+    },
+    {
+      "file": "app/studio/(app)/nomina/_components/EnviarComunicacionDrawer.tsx",
+      "instance": 2,
+      "line": 53,
+      "width": null,
+      "tamano": "\"sm\""
+    },
+    {
+      "file": "app/studio/(app)/nomina/_components/FeriadoDrawer.tsx",
+      "instance": 1,
+      "line": 32,
+      "width": null,
+      "tamano": "\"sm\""
+    },
+    {
+      "file": "app/studio/(app)/nomina/_components/GenerarCorteDrawer.tsx",
+      "instance": 1,
+      "line": 58,
+      "width": null,
+      "tamano": "\"sm\""
+    },
+    {
+      "file": "app/studio/(app)/nomina/_components/GenerarFiniquitoDrawer.tsx",
+      "instance": 1,
+      "line": 55,
+      "width": null,
+      "tamano": "\"sm\""
+    },
+    {
+      "file": "app/studio/(app)/nomina/_components/GenerarInvitacionDrawer.tsx",
+      "instance": 1,
+      "line": 44,
+      "width": null,
+      "tamano": "\"sm\""
+    },
+    {
+      "file": "app/studio/(app)/nomina/_components/PagoPrestadorDrawer.tsx",
+      "instance": 1,
+      "line": 41,
+      "width": null,
+      "tamano": "\"sm\""
+    },
+    {
+      "file": "app/studio/(app)/nomina/_components/PrestadorDrawer.tsx",
+      "instance": 1,
+      "line": 46,
+      "width": null,
+      "tamano": "\"sm\""
+    },
+    {
+      "file": "app/studio/(app)/nomina/_components/PrestamoDrawer.tsx",
+      "instance": 1,
+      "line": 40,
+      "width": null,
+      "tamano": "\"sm\""
+    },
+    {
+      "file": "app/studio/(app)/nomina/_components/PuestoDrawer.tsx",
+      "instance": 1,
+      "line": 66,
+      "width": null,
+      "tamano": "\"md\""
+    },
+    {
+      "file": "app/studio/(app)/nomina/_components/ReglasDrawer.tsx",
+      "instance": 1,
+      "line": 218,
+      "width": null,
+      "tamano": "\"lg\""
+    },
+    {
+      "file": "app/studio/(app)/nomina/_components/RevisarSolicitudDrawer.tsx",
+      "instance": 1,
+      "line": 100,
+      "width": null,
+      "tamano": "\"sm\""
+    },
+    {
+      "file": "app/studio/(app)/nomina/_components/RevisarSolicitudDrawer.tsx",
+      "instance": 2,
+      "line": 121,
+      "width": null,
+      "tamano": "\"sm\""
+    }
+  ],
+  "results": [
+    {
+      "scenario": "AsistenciaEditar",
+      "viewport": 1400,
+      "state": "principal",
+      "width": 520,
+      "overflow": false,
+      "bodyOverflows": [
+        false
+      ],
+      "footerBottom": 900,
+      "footerHeight": 69,
+      "visibleButtons": [
+        {
+          "name": "Cancelar",
+          "form": null,
+          "type": "button",
+          "disabled": false
+        },
+        {
+          "name": "Guardar cambiosCreando…",
+          "form": "asistencia-form",
+          "type": "submit",
+          "disabled": false
+        }
+      ],
+      "clipped": []
+    },
+    {
+      "scenario": "AsistenciaEditar",
+      "viewport": 390,
+      "state": "principal",
+      "width": 374.390625,
+      "overflow": false,
+      "bodyOverflows": [
+        false
+      ],
+      "footerBottom": 900,
+      "footerHeight": 69,
+      "visibleButtons": [
+        {
+          "name": "Cancelar",
+          "form": null,
+          "type": "button",
+          "disabled": false
+        },
+        {
+          "name": "Guardar cambiosCreando…",
+          "form": "asistencia-form",
+          "type": "submit",
+          "disabled": false
+        }
+      ],
+      "clipped": []
+    },
+    {
+      "scenario": "AsistenciaEditar",
+      "viewport": 320,
+      "state": "principal",
+      "width": 307.1875,
+      "overflow": false,
+      "bodyOverflows": [
+        false
+      ],
+      "footerBottom": 900,
+      "footerHeight": 69,
+      "visibleButtons": [
+        {
+          "name": "Cancelar",
+          "form": null,
+          "type": "button",
+          "disabled": false
+        },
+        {
+          "name": "Guardar cambiosCreando…",
+          "form": "asistencia-form",
+          "type": "submit",
+          "disabled": false
+        }
+      ],
+      "clipped": []
+    }
+  ],
+  "errors": [],
+  "hashes": {
+    "app/studio/(app)/nomina/_components/AmonestacionDrawer.tsx": "4a765b0fde2db4fd27188f245838d5432c0b74f5c6ec2aca60fa00c4ca0fdc2f",
+    "app/studio/(app)/nomina/_components/AsistenciaDrawer.tsx": "e40203fe87946b3aa62c4bbc838bee3457f1c8c4da06d55c0279cf8d2fc77fe7",
+    "app/studio/(app)/nomina/_components/CuotaPrestamoDrawer.tsx": "f6525a4dffefdf4c3566287b73bf1d355e446a21f178aa3a5f978b16a7c9f56d",
+    "app/studio/(app)/nomina/_components/EditarEmpleadoDrawer.tsx": "bc66743e78a211413a7f27905ba6038c71a4cebe879135143d6cbbaac35402ca",
+    "app/studio/(app)/nomina/_components/EmpleadoDrawer.tsx": "ed1fca32859abe74bffd94db20af59f5af078b0e9670f5db64e7d9566789112f",
+    "app/studio/(app)/nomina/_components/EnviarComunicacionDrawer.tsx": "18cd6503b06c007fa543ee90b53769738932758836ca41873c98ba3380c309ca",
+    "app/studio/(app)/nomina/_components/FeriadoDrawer.tsx": "5284ddbec1ae9c5388ba394af94a8fef4fa4d9e87e3c33505d13639672775077",
+    "app/studio/(app)/nomina/_components/GenerarCorteDrawer.tsx": "7846f61bd723d81f559e74667b185b52966e3a4630d9656963dcaa473cc6d80c",
+    "app/studio/(app)/nomina/_components/GenerarFiniquitoDrawer.tsx": "2fd56552fabd8da0536cad2edb40d32095b1ed8a3a9c0248d688414f7efc31dc",
+    "app/studio/(app)/nomina/_components/GenerarInvitacionDrawer.tsx": "1557a3b70a456a72efd0281efaa5291427af3118c636da30016c09278343750b",
+    "app/studio/(app)/nomina/_components/PagoPrestadorDrawer.tsx": "2403db3d48fa4ff2e0fa8f7efab6a2a23413ec42374dead0926046e1d61f7b2c",
+    "app/studio/(app)/nomina/_components/PrestadorDrawer.tsx": "abcef62c4806d958b870ebf2c8241f7bb6ba926e8b0ed168a2e26a645ec4fa93",
+    "app/studio/(app)/nomina/_components/PrestamoDrawer.tsx": "a6a08de1ca1a1131a1d39cbce01295bbd07d19d98c0e4c0b7490b4de8d18e5ba",
+    "app/studio/(app)/nomina/_components/PuestoDrawer.tsx": "c029a126e79cfa733ddfd626712f48fc23d5abee507f43fa9dd7be4e74e17db2",
+    "app/studio/(app)/nomina/_components/ReglasDrawer.tsx": "2ea6b1de4fda8548b82fa34c31af446074df602423e2cdba68f76cd5ff845e82",
+    "app/studio/(app)/nomina/_components/RevisarSolicitudDrawer.tsx": "f5795c9477137bf1b933433e4f19a1525115a8a048aa753ae7becd602433acde",
+    "scripts/fixtures/nomina-paneles.tsx": "8138a69ec717e9ab4d0a809eaaa5a4a0f5305156af2d521eb542cc2eb2d00850",
+    "scripts/fixtures/nomina-paneles-datos.ts": "b40b1ba0dac253594695dbc2773cc44fb92348242f44b2632687dcb607528c2d",
+    "app/studio/_components/ui/drawer/DrawerShell.tsx": "7252e2ac17c19e5e9766a8cb0c571fedca4753781a02aba2237637d2eb990b6d"
+  }
+}
