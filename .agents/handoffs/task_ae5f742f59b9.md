@@ -42,7 +42,7 @@ La primera pasada corregida tuvo cinco fallos del helper QA que esperaba el bot�
 
 ## COMMITS
 
-Dos unidades previstas: reparaci처n de producto con su regresi처n React y commit QA separado autorizado para las dos suites previas. SHAs informados al Director tras crearlos.
+Producto y regresi처n React: `ce0372e7c`, reparaci처n de correspondencia de selecci처n. Segunda unidad: este commit QA separado autorizado, limitado a las dos suites previas y esta actualizaci처n de entrega; 15/15 sobre el consumidor original y 28/28 en la candidata conjunta. Ambos SHAs informados al Director tras crearlos.
 
 ## PR / BRANCH
 
