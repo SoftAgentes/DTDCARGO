@@ -362,10 +362,13 @@ describe("⭐ inventario: quién acuña un enlace que abre el portal", () => {
   };
 
   function archivos(dir: string, out: string[] = []): string[] {
-    for (const nombre of readdirSync(dir)) {
+    for (const entrada of readdirSync(dir, { withFileTypes: true })) {
+      const nombre = entrada.name;
       if (nombre === "node_modules" || nombre === "__tests__" || nombre.startsWith(".")) continue;
       const ruta = join(dir, nombre);
-      if (statSync(ruta).isDirectory()) archivos(ruta, out);
+      // Mantiene el seguimiento previo de enlaces; evita stat para entradas ordinarias.
+      const directorio = entrada.isDirectory() || (entrada.isSymbolicLink() && statSync(ruta).isDirectory());
+      if (directorio) archivos(ruta, out);
       else if (/\.(ts|tsx)$/.test(nombre) && !/\.test\.tsx?$/.test(nombre)) out.push(ruta);
     }
     return out;

@@ -11,7 +11,7 @@
  *   mensaje que la nombra.
  */
 import { readFileSync, readdirSync } from "node:fs";
-import { dirname, resolve } from "node:path";
+import { dirname, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { pgliteLimpio } from "@/vitest/pglite-limpio";
@@ -175,11 +175,15 @@ describe("SDD-0636 · las copias del contrato siguen siendo la última definici�
   });
 
   it("la app invita solo por audit_d1_execute", () => {
-    const fuentes = ["lib", "app", "components"].flatMap((dir) =>
-      (readdirSync(resolve(ROOT, dir), { recursive: true }) as string[])
-        .filter((f) => /\.(ts|tsx)$/.test(f) && !/__tests__|\.test\./.test(f))
-        .map((f) => resolve(ROOT, dir, f)),
-    );
+    const fuentes = ["lib", "app", "components"].flatMap((dir) => {
+      const base = resolve(ROOT, dir);
+      // Conserva el recorrido recursivo nativo y filtra sobre la ruta relativa,
+      // no sobre ROOT. No descarta directorios con sufijo .ts: leerlos debe fallar
+      // como antes, en lugar de esconder un error de lectura con isFile().
+      return readdirSync(base, { recursive: true, withFileTypes: true })
+        .map((entrada) => resolve(entrada.parentPath, entrada.name))
+        .filter((ruta) => /\.(ts|tsx)$/.test(ruta) && !/__tests__|\.test\./.test(relative(base, ruta)));
+    });
     const llamadas = fuentes.filter((f) => /rpc\(\s*["']studio_invite_user["']/.test(read(f)));
     expect(llamadas).toEqual([]);
   });
