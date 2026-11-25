@@ -27,7 +27,7 @@ export default async function BackDashboard() {
   ];
 
   return (
-    <div>
+    <div className="back-dashboard">
       <span style={eyebrowStyle}>Dashboard</span>
       <h1 style={h1Style}>Bienvenido al back.</h1>
 
@@ -129,7 +129,7 @@ const eyebrowStyle: React.CSSProperties = {
   font: "700 11px/1.4 Archivo, sans-serif",
   letterSpacing: "0.14em",
   textTransform: "uppercase",
-  color: "#7F0F1A",
+  color: "#0F1E3D",
 };
 
 const h1Style: React.CSSProperties = {

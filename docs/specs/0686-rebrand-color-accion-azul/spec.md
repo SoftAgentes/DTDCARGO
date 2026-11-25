@@ -1526,3 +1526,15 @@ ShippingBoxLabel ya cumple en claro; impresión desde tema oscuro restablece
 tinta y blanco solo en la etiqueta. Allowlist, rutas y evidencia comparativa
 en `.agents/handoffs/task_90995d03730d.md`. Sin flujo de guardar, cambios de
 datos/cálculos, documentos productivos, credenciales, impresora ni envíos.
+
+
+## Back: clasificación de acentos BD-076 (task_4f83cb63020c)
+
+Corte local desde 60d2a7a14: acciones de login/ayuda/mostrar clave en azul,
+selección activa neutra en tinta, lectura y cifras en tinta. Wordmark DTD
+conserva identidad mediante wine-on-dark legible; peligro conserva su token.
+CSS scoped cargado desde BackRootLayout con tokens globales, sin tokens Studio.
+Allowlist exacta y ventana de verificación en `.agents/handoffs/task_4f83cb63020c.md`.
+Sin cambios de auth, permisos, consultas, links o loginAction; sin cuentas ni
+credenciales, envíos, verify/build o publicación. Prueba de navegador pendiente
+de coordinación después de ventanas reservadas.
