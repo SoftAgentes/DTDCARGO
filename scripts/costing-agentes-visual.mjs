@@ -29,6 +29,8 @@ if(process.argv.includes("--prepare")){
 }else if(process.argv.includes("--serve")){
  // Iniciar únicamente después de la señal del Director. Solo loopback.
  const {createServer}=await import(pathToFileURL(createRequire(createRequire(import.meta.url).resolve("vitest/package.json")).resolve("vite")).href);const {default:react}=await import("@vitejs/plugin-react");
+ const sharedTheme=(await readFile(resolve(root,"app/globals.css"),"utf8")).match(/@theme\s*\{([\s\S]*?)\n\}/)?.[1];
+ if(!sharedTheme) throw new Error("No se encontró el bloque @theme de producto");
  const actionNames=["saveShipmentCosts","createTemplate","updateTemplate","deleteTemplate","softDeleteTemplate","restoreTemplate"];
  const server=await createServer({root,configFile:false,plugins:[react(),{name:"limites-fixture",enforce:"pre",resolveId(id,importer){
   if(id==="server-only")return "\0fixture-server-only";
@@ -40,6 +42,6 @@ if(process.argv.includes("--prepare")){
   if(id==="\0fixture-navigation")return `export const useRouter=()=>({push:()=>{},refresh:()=>{},replace:()=>{}});export const usePathname=()=>'/fixture';export const useSearchParams=()=>new URLSearchParams(location.search);`;
   if(id==="\0fixture-link")return `import {createElement} from 'react';export default function Link({children,href,...props}){return createElement('a',{...props,href,onClick:e=>e.preventDefault()},children)}`;
   if(id==="\0fixture-actions")return actionNames.map(n=>`export async function ${n}(){throw new Error('Fixture: acción real bloqueada')}`).join(';');
- },configureServer(s){s.middlewares.use(async(req,res,next)=>{if(!req.url?.startsWith('/_fixture'))return next();res.setHeader('Content-Type','text/html;charset=utf-8');res.end(await s.transformIndexHtml('/_fixture',`<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Banco Costing / Agentes</title></head><body><div id="root"></div><script type="module" src="/scripts/fixtures/costing-agentes-visual.tsx"></script></body></html>`));});}}],resolve:{alias:{"@":root}},server:{host:"127.0.0.1",port:3091,strictPort:true},css:{postcss:{plugins:[]}}});
+ },configureServer(s){s.middlewares.use(async(req,res,next)=>{if(!req.url?.startsWith('/_fixture'))return next();res.setHeader('Content-Type','text/html;charset=utf-8');res.end(await s.transformIndexHtml('/_fixture',`<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>:root{${sharedTheme}}</style><title>Banco Costing / Agentes</title></head><body><div id="root"></div><script type="module" src="/scripts/fixtures/costing-agentes-visual.tsx"></script></body></html>`));});}}],resolve:{alias:{"@":root}},server:{host:"127.0.0.1",port:3091,strictPort:true},css:{postcss:{plugins:[]}}});
  await server.listen();console.log('Preparado para señal de navegador: http://127.0.0.1:3091/_fixture?scenario=costing-negative&theme=light');
 }else throw new Error("Usa --prepare o --serve (este último solo tras señal del Director)");

@@ -13,7 +13,10 @@ function mount(){return render(<CostingClient rows={rows} totals={costingTotals(
 it.each(["header","ranking"])("retorna al disparador real del editor: %s",async source=>{
  mount();if(source==="ranking")fireEvent.click(screen.getByRole("tab",{name:"Ranking de embarques"}));
  const trigger=screen.getByRole("button",{name:source==="header"?"Editar costos":"Editar costos de FOCO-SINT"});trigger.focus();fireEvent.click(trigger);
- expect(await screen.findByRole("dialog")).toBeTruthy();fireEvent.keyDown(document,{key:"Escape"});
+ expect(await screen.findByRole("dialog")).toBeTruthy();
+ // El disparador usa transición asíncrona; probar cierre cuando terminó su apertura.
+ await waitFor(()=>expect((trigger as HTMLButtonElement).disabled).toBe(false));
+ fireEvent.keyDown(document,{key:"Escape"});
  await waitFor(()=>expect(screen.queryByRole("dialog")).toBeNull());await waitFor(()=>expect(document.activeElement).toBe(trigger));
 });
 it.each([["Ranking de embarques","Ranking de embarques"],["Margen por ruta","Margen por ruta"]])("mantiene región enfocable y texto completo en %s",(tab,label)=>{

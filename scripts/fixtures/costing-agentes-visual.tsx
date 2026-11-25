@@ -36,7 +36,7 @@ function run(id:string,tokens:number|null,cost:number|null,ms:number|null):Agent
 }
 const runs=scenario==="agents-micro"?[run("MICRO",999,0.0001,999),run("UMBRAL",1000,0.01,1000),run("SEGUNDOS",999999,0,59999),run("MINUTOS",1000000,1.0001,60000)]:scenario==="agents-null"?[run("AUSENTE",null,null,null),run("CERO",0,0,0)]:[run("GRANDE",1234567890,123456.1234,60000000),run("FRACCION",1250000,1234.5678,1250)];
 function Fixture(){
- return scenario.startsWith("costing") ? <CostingClient rows={rows} totals={costingTotals(rows)} routes={marginByRoute(rows)} templates={[template]} forecast={forecast} vesRate={scenario==="costing-partial"?null:36.45} containers={containers} linksAvailable/> : <><AgentKpisRow kpis={{installed:2,active:1234,runsToday:1234567,approvalsPending:0,spendMtd:scenario==="agents-micro"?0.0001:123456.1234,errors24h:1234}}/><RunsTable runs={runs}/><SkillCard skill={skill}/></>;
+ return scenario.startsWith("costing") ? <CostingClient rows={rows} totals={costingTotals(rows)} routes={marginByRoute(rows)} templates={[template]} forecast={forecast} vesRate={scenario==="costing-partial"?null:Number(params.get("rate") ?? "36.45")} containers={containers} linksAvailable/> : <><AgentKpisRow kpis={{installed:2,active:1234,runsToday:1234567,approvalsPending:0,spendMtd:scenario==="agents-micro"?0.0001:123456.1234,errors24h:1234}}/><RunsTable runs={runs}/><SkillCard skill={skill}/></>;
 }
 // Instrumentación de lectura: no modifica layout ni interpone overflow.
 function measure(){
