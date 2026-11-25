@@ -36,7 +36,7 @@ const PERMITIDO: Record<string, { cuenta: number; motivo: string }> = {
 const HEX_VINO = /#(?:7F0F1A|5E0A12|5A0910|9E1522|A8323E|AE1A28|C2747F|D89AA4|D59FA7)\b/i;
 
 type Inventario = Map<string, { texto: string; cuenta: number }>;
-function fuentesEn(bases: string[], aceptar = (_ruta: string) => true): Inventario {
+function fuentesEn(bases: string[], aceptar: (ruta: string) => boolean = () => true): Inventario {
   const out: Inventario = new Map();
   for (const base of bases) {
     if (!inventarios.has(base)) inventarios.set(base, fuentesDe(join(RAIZ, base), /\.(tsx?|css)$/).map(rel));

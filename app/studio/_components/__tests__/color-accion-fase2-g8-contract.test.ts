@@ -138,7 +138,7 @@ function fuentesDe(dir: string, extension: RegExp): string[] {
 
 type FuenteMedida = { texto: string; cuenta: number };
 type Inventario = Map<string, FuenteMedida>;
-function fuentesEn(bases: string[], aceptar = (_ruta: string) => true): Inventario {
+function fuentesEn(bases: string[], aceptar: (ruta: string) => boolean = () => true): Inventario {
   const out: Inventario = new Map();
   for (const ruta of bases.flatMap((b) => fuentesDe(join(RAIZ, b), /\.(tsx?|css)$/))) {
     const r = rel(ruta);
