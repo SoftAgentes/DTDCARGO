@@ -65,7 +65,7 @@ function cabecera(nombre: string): HTMLElement {
 describe("EmbarquesClient · por contenedor (SDD-0643)", () => {
   it("el primer nivel son los contenedores, con nombre, ISO, naviera, ETA, estado y conteos", () => {
     render(<EmbarquesClient pestanaInicial="all" shipments={ENVIOS} adjuntos={undefined} contenedores={DATOS} />);
-    const regiones = screen.getAllByRole("region").map((r) => r.getAttribute("aria-label"));
+    const regiones = screen.getAllByRole("region").filter((r) => r.tagName === "SECTION").map((r) => r.getAttribute("aria-label"));
     expect(regiones).toEqual(["DDP 64", "FCL 63", "Sin contenedor"]);
 
     const c64 = cabecera("DDP 64");
@@ -112,7 +112,7 @@ describe("EmbarquesClient · por contenedor (SDD-0643)", () => {
       />,
     );
     await user.selectOptions(screen.getByLabelText("Servicio"), "fcl_directo");
-    const regiones = screen.getAllByRole("region").map((r) => r.getAttribute("aria-label"));
+    const regiones = screen.getAllByRole("region").filter((r) => r.tagName === "SECTION").map((r) => r.getAttribute("aria-label"));
     expect(regiones).toEqual(["DDP 64", "FCL 63"]);
     // Con el filtro sólo queda el envío FCL del dueño dentro del 64.
     expect(cabecera("DDP 64").textContent).toContain("1 envío");
@@ -143,26 +143,26 @@ describe("EmbarquesClient · por contenedor (SDD-0643)", () => {
     const user = userEvent.setup();
     render(<EmbarquesClient pestanaInicial="all" shipments={ENVIOS} adjuntos={undefined} contenedores={DATOS} />);
     await user.type(screen.getByLabelText("Contenedor"), "63");
-    expect(screen.getAllByRole("region").map((r) => r.getAttribute("aria-label"))).toEqual(["FCL 63"]);
+    expect(screen.getAllByRole("region").filter((r) => r.tagName === "SECTION").map((r) => r.getAttribute("aria-label"))).toEqual(["FCL 63"]);
     // Con un filtro de texto se abre lo que queda.
     expect(screen.getByText("S-f1")).toBeTruthy();
 
     await user.clear(screen.getByLabelText("Contenedor"));
     await user.type(screen.getByLabelText("Contenedor"), "abcu7792");
-    expect(screen.getAllByRole("region").map((r) => r.getAttribute("aria-label"))).toEqual(["DDP 64"]);
+    expect(screen.getAllByRole("region").filter((r) => r.tagName === "SECTION").map((r) => r.getAttribute("aria-label"))).toEqual(["DDP 64"]);
   });
 
   it("filtro «Cliente» por nombre o por Shipping Mark", async () => {
     const user = userEvent.setup();
     render(<EmbarquesClient pestanaInicial="all" shipments={ENVIOS} adjuntos={undefined} contenedores={DATOS} />);
     await user.type(screen.getByLabelText("Cliente"), "dtd-1002");
-    expect(screen.getAllByRole("region").map((r) => r.getAttribute("aria-label"))).toEqual(["DDP 64"]);
+    expect(screen.getAllByRole("region").filter((r) => r.tagName === "SECTION").map((r) => r.getAttribute("aria-label"))).toEqual(["DDP 64"]);
     expect(screen.getByText("S-a2")).toBeTruthy();
     expect(screen.queryByText("S-a1")).toBeNull();
 
     await user.clear(screen.getByLabelText("Cliente"));
     await user.type(screen.getByLabelText("Cliente"), "tres");
-    expect(screen.getAllByRole("region").map((r) => r.getAttribute("aria-label"))).toEqual(["Sin contenedor"]);
+    expect(screen.getAllByRole("region").filter((r) => r.tagName === "SECTION").map((r) => r.getAttribute("aria-label"))).toEqual(["Sin contenedor"]);
   });
 
   it("los tabs siguen filtrando dentro de los contenedores", async () => {
@@ -170,7 +170,7 @@ describe("EmbarquesClient · por contenedor (SDD-0643)", () => {
     const conAlerta = ENVIOS.map((r) => (r.id === "a2" ? { ...r, status: "exception" as const } : r));
     render(<EmbarquesClient pestanaInicial="all" shipments={conAlerta} adjuntos={undefined} contenedores={DATOS} />);
     await user.click(screen.getByRole("button", { name: /Con alertas/ }));
-    expect(screen.getAllByRole("region").map((r) => r.getAttribute("aria-label"))).toEqual(["DDP 64"]);
+    expect(screen.getAllByRole("region").filter((r) => r.tagName === "SECTION").map((r) => r.getAttribute("aria-label"))).toEqual(["DDP 64"]);
     expect(cabecera("DDP 64").textContent).toContain("1 alerta");
   });
 

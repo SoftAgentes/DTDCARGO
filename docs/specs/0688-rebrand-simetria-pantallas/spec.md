@@ -842,3 +842,31 @@ Allowlist de esta revisión:
 - `.agents/handoffs/task_dc24b37f82fc.md`
 
 Pruebas adicionales: 2 y 3 posiciones, todas llenas, vacío intermedio/primero/último, una sola no vacía y espacios. Contrastan Guardar con validateRouteInput real, descripción del grupo y controles, borrador literal y stops_json canónico. Todas las nuevas instancias usan acciones en memoria y comprueban que no se invocan; sin escrituras. Se conserva proposed y se devuelve a revisión, sin promoción ni publicación. La suite focal se ejecuta después del commit final y su recibo conserva SHA nativo, exit y log para no confundir otra revisión con esta evidencia.
+### Fase 7 · tabla agrupada de Embarques (task_e11638f14044)
+Base 9d4a48a8c, hijo rebrand-0688-grupos-embarques. Allowlist previa:
+- app/studio/(app)/embarques/_components/EmbarquesClient.tsx
+- app/studio/(app)/embarques/_components/embarques-grupos.css
+- app/studio/(app)/embarques/_components/__tests__/EmbarquesClient.abrir.test.tsx
+- app/studio/(app)/embarques/_components/__tests__/EmbarquesClient.grupos-semantica.test.tsx
+- scripts/fixtures/embarques-grupos.tsx
+- scripts/embarques-grupos-fixture.mjs
+- esta spec y .agents/handoffs/task_e11638f14044.md.
+Inventario antes de producto y baseline antes de elegir solución. TBL-01/A11Y-01:
+asociación de encabezados/celdas, grupo expandido/contraído, selección fila/grupo,
+primer/último dato y acciones alcanzables con teclado/scroll en móvil.
+Conservar agrupación y prioridades reales, sin fingir orden universal por columna.
+Conservar Adjuntos, facturación de contenedor, enlaces, bloqueos y filtros. No
+modificar consultas, permisos, acciones ni compartidos. TableFrame si resuelve el
+problema observado; sin promover componente. Browser intensivo espera Director.
+
+F7 · ampliación de allowlist por regresiones observadas: los archivos
+EmbarquesClient.adjuntos.test.tsx, EmbarquesClient.contenedores.test.tsx y
+EmbarquesClient.facturar.test.tsx del mismo __tests__. Solo adaptar selectores
+para filas nativas y distinguir tablas/regiones de grupo de las del contenedor;
+conservar expectativas de datos, filtros y enlaces de factura. La prueba nueva
+se monta con ToastProvider; no cambia proveedor ni producto.
+
+F7 · recibo final 2026-11-25: 67 pruebas focales, lint y matriz de 18 escenarios
+aprobados; TS semántico focal con TypeScript 6.0.3 y declaraciones/dependencias
+reales: 765 archivos, cero diagnósticos y exit 0 sobre df6b2f93b. Producto y
+fixture no cambian después de la medición; no cierra aceptación global ni release.
