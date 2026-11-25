@@ -143,17 +143,18 @@ export function NewPurchaseForm({
             <FieldLabel htmlFor={`${uid}-est-value`}>Valor estimado USD (opcional)</FieldLabel>
             <input
               id={`${uid}-est-value`}
-              type="number"
+              type="text"
+              inputMode="decimal"
               name="estValueUsd"
-              min={0}
-              step="0.01"
+              aria-invalid={!!state.fieldErrors?.estValueUsd}
+              aria-describedby={state.fieldErrors?.estValueUsd ? `${uid}-est-value-error` : undefined}
               placeholder="—"
               disabled={pending}
               className="mt-1.5 w-full h-12 px-3.5 rounded-[10px] bg-grey-100 border-0 outline-none text-[14.5px] text-ink disabled:opacity-60 focus-visible:ring-2 focus-visible:ring-accion focus-visible:ring-offset-1"
               style={{ fontFamily: "var(--font-jetbrains-mono), ui-monospace, monospace" }}
             />
             {state.fieldErrors?.estValueUsd && (
-              <PortalFieldError>{state.fieldErrors.estValueUsd}</PortalFieldError>
+              <PortalFieldError id={`${uid}-est-value-error`}>{state.fieldErrors.estValueUsd}</PortalFieldError>
             )}
           </div>
         </div>

@@ -244,10 +244,11 @@ export function PurchaseStepDetalle({
               </FieldLabel>
               <input
                 id={`${uid}-est-value`}
-                type="number"
+                type="text"
+                inputMode="decimal"
                 name="estValueUsd"
-                min={0}
-                step="0.01"
+                aria-invalid={!!state.fieldErrors?.estValueUsd}
+                aria-describedby={state.fieldErrors?.estValueUsd ? `${uid}-est-value-error` : undefined}
                 defaultValue={guardado?.estValueUsd ?? ""}
                 onChange={() => mark("estValueUsd")}
                 placeholder="—"
@@ -259,7 +260,7 @@ export function PurchaseStepDetalle({
                 }}
               />
               {state.fieldErrors?.estValueUsd && (
-                <PortalFieldError>{state.fieldErrors.estValueUsd}</PortalFieldError>
+                <PortalFieldError id={`${uid}-est-value-error`}>{state.fieldErrors.estValueUsd}</PortalFieldError>
               )}
             </div>
           </div>

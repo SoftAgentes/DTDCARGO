@@ -1441,3 +1441,32 @@ portapapeles virtual y keyboard.insertText; no clipboard personal ni atajo OS.
 La base diverge por motor (Chromium pierde coma, WebKit la convierte a punto),
 por lo que no se extrapola el recibo jsdom a producción. Evidencia, técnica,
 límites y relevo físico ya entregado a Costing en handoff task_a15dcc39719a.
+
+### Compra: monto humano ? task_af8ba7b42068
+Base 0f8f5f1ec. Allowlist previa: `lib/shared/compra-importe-humano.ts`,
+`app/portal/(app)/compras/nueva/NewPurchaseForm.tsx`,
+`app/portal/(app)/compras/nueva/PurchaseStepDetalle.tsx`,
+`app/portal/(app)/proveedores/actions.ts`,
+`app/portal/(app)/compras/nueva/compra-importe-humano.test.tsx`,
+`app/portal/(app)/proveedores/__tests__/compra-importe-humano.test.ts`,
+esta spec y `.agents/handoffs/task_af8ba7b42068.md`.
+Precision anterior: HTML step=0.01; DB numeric(12,2), migracion 0105:92.
+Validador anterior acepta finitos >=0 sin maximo ni precision; Number acepta
+exponentes, y DB redondearia exceso de precision. Nuevo limite explicito de
+entrada: 0..9999999999.99 con dos decimales, respaldado por columna y campo;
+no se redondea ni normaliza el literal antes de validar con parseDinero.
+Punto/coma unicos equivalentes; agrupacion y exponentes rechazados. Ausente/vacio
+sigue null opcional; cero valido. Cajas, DTO numerico USD, resto de campos e
+idempotencia conservados. Sin cambiar Reportar pago ni movil; sin DB real/push.
+
+Allowlist adicional previa: `app/portal/(app)/compras/nueva/PurchaseStepDetalle.test.tsx`: expectativa DOM textual para el mismo monto precargado 820.5, DTO sin cambio.
+
+
+### Agregado de errores ? task_1f6c275977a9
+Base fd040d824. Allowlist previa: `app/portal/(app)/proveedores/actions.ts`,
+`lib/shared/compra-importe-humano.ts`,
+`app/portal/(app)/proveedores/__tests__/compra-importe-humano.test.ts`,
+`app/portal/(app)/compras/nueva/compra-importe-humano.test.tsx`, esta spec y
+`.agents/handoffs/task_1f6c275977a9.md`.
+Conservar agregado de validacion anterior y sustituir solo razon de estValueUsd
+por la del parser. Sin escribir DTO invalido ni mover tenant/estado o guardas.

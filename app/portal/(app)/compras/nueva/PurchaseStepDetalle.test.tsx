@@ -143,7 +143,7 @@ describe("PurchaseStepDetalle · SDD-0313 · suelto: se puede completar después
 
     expect(descripcion()).toHaveValue("6 cajas de lámparas LED");
     expect(screen.getByLabelText(/total de cajas/i)).toHaveValue(6);
-    expect(screen.getByLabelText(/valor estimado/i)).toHaveValue(820.5);
+    expect(screen.getByLabelText(/valor estimado/i)).toHaveValue("820.5");
     expect(screen.getByLabelText(/tracking china/i)).toHaveValue("SF1234567890");
   });
 
