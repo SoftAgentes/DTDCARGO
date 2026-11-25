@@ -1,5 +1,7 @@
 "use client";
 
+import "./ReportesClient.css";
+
 import { formatCbm } from "@/lib/shared/cbm";
 import { billingStatus, formatAnnualUsd } from "@/lib/shared/annual-billing";
 
@@ -262,7 +264,7 @@ export function ReportesClient({
   );
 
   return (
-    <div style={{ maxWidth: 1280, opacity: isPending ? 0.6 : 1, transition: "opacity var(--dur-fast) var(--ease)" }}>
+    <div className="reportes-client" style={{ maxWidth: 1280, opacity: isPending ? 0.6 : 1, transition: "opacity var(--dur-fast) var(--ease)" }}>
       {/* Header */}
       <div
         style={{
@@ -532,6 +534,7 @@ function Card({
       aria-label={scrollLabel}
       tabIndex={scrollLabel ? 0 : undefined}
       style={{
+        minWidth: 0,
         background: "var(--bg-surface)",
         border: "1px solid var(--border)",
         borderRadius: "var(--r-lg)",
@@ -654,13 +657,7 @@ function OverviewView({ overview }: { overview: OperationalOverview }) {
         </div>
       )}
 
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "minmax(360px, 2fr) minmax(260px, 1fr)",
-          gap: 16,
-        }}
-      >
+      <div className="reportes-overview-grid">
         <Card eyebrow="Volumen mensual" title="Embarques y CBM por mes">
           <VolumeBars points={overview.monthly} />
         </Card>
@@ -755,7 +752,8 @@ function RoutesView({ routes }: { routes: RouteRow[] }) {
   const max = Math.max(1, ...routes.map((r) => r.revenue));
 
   return (
-    <Card eyebrow="Detalle por ruta" style={{ padding: 0 }}>
+    <Card eyebrow="Detalle por ruta" scrollLabel="Detalle por ruta" style={{ padding: 0, overflowX: "auto" }}>
+      <div style={{ minWidth: "max-content" }}>
       <HeaderRow
         cols="1.5fr 70px 80px 70px 1fr 90px"
         labels={["Origen → Destino", "Envíos", "CBM", "Días", "Revenue", "Tarifa"]}
@@ -804,7 +802,8 @@ function RoutesView({ routes }: { routes: RouteRow[] }) {
           </span>
         </div>
       ))}
-    </Card>
+          </div>
+</Card>
   );
 }
 
@@ -822,7 +821,8 @@ function CarriersView({ carriers }: { carriers: CarrierRow[] }) {
   const maxBookings = Math.max(1, ...carriers.map((c) => c.bookings));
 
   return (
-    <Card eyebrow="Performance por naviera" style={{ padding: 0 }}>
+    <Card eyebrow="Performance por naviera" scrollLabel="Detalle por naviera" style={{ padding: 0, overflowX: "auto" }}>
+      <div style={{ minWidth: "max-content" }}>
       <HeaderRow
         cols="200px 1fr 90px 90px"
         labels={["Naviera", "Volumen", "Bookings", "Itinerarios"]}
@@ -853,7 +853,8 @@ function CarriersView({ carriers }: { carriers: CarrierRow[] }) {
           </span>
         </div>
       ))}
-    </Card>
+          </div>
+</Card>
   );
 }
 
@@ -879,7 +880,7 @@ function ServicesView({ services }: { services: ServiceRow[] }) {
   const maxRev = Math.max(1, ...services.map((s) => s.revenue));
 
   return (
-    <div style={{ display: "grid", gridTemplateColumns: "minmax(300px, 1fr) minmax(300px, 1fr)", gap: 16 }}>
+    <div className="reportes-services-grid">
       <Card eyebrow="Mix de servicios">
         <Donut data={donut} />
       </Card>
@@ -1320,7 +1321,8 @@ function PipelineView({ data }: { data: PipelineReport }) {
         </p>
       </Card>
 
-      <Card eyebrow="Por estado del estimado" style={{ padding: 0 }}>
+      <Card eyebrow="Por estado del estimado" scrollLabel="Estados del estimado" style={{ padding: 0, overflowX: "auto" }}>
+      <div style={{ minWidth: "max-content" }}>
         <HeaderRow
           cols="1fr 80px 90px 1fr"
           labels={["Estado", "Cantidad", "CBM", "USD"]}
@@ -1364,7 +1366,8 @@ function PipelineView({ data }: { data: PipelineReport }) {
             </div>
           </div>
         ))}
-      </Card>
+            </div>
+</Card>
     </div>
   );
 }

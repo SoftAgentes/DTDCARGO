@@ -1,0 +1,6 @@
+.reportes-client { min-width: 0; container-type: inline-size; }
+.reportes-overview-grid { display: grid; grid-template-columns: minmax(360px, 2fr) minmax(260px, 1fr); gap: var(--s-4); }
+.reportes-services-grid { display: grid; grid-template-columns: minmax(300px, 1fr) minmax(300px, 1fr); gap: var(--s-4); }
+@container (max-width: 635px) {
+  .reportes-overview-grid, .reportes-services-grid { grid-template-columns: minmax(0, 1fr); }
+}
