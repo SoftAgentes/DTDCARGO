@@ -1516,3 +1516,13 @@ vino solo en identidad y línea de encabezado de Label. Códigos, QR, medidas
 y estructura conservados. Allowlist exacta y vías de impresión inventariadas
 en `.agents/handoffs/task_e4b7fb387b52.md`. No extiende generadores alternos
 del Portal ni PDF confirmado, backend, impresora física ni producción.
+
+
+## Papel confirmado y Portal (task_90995d03730d, 2026-11-24)
+
+Corte local desde 70e8986ce. BD-076: separadores de totales del renderer
+confirmado en tinta, conservando identidad y línea de cabecera en vino.
+ShippingBoxLabel ya cumple en claro; impresión desde tema oscuro restablece
+tinta y blanco solo en la etiqueta. Allowlist, rutas y evidencia comparativa
+en `.agents/handoffs/task_90995d03730d.md`. Sin flujo de guardar, cambios de
+datos/cálculos, documentos productivos, credenciales, impresora ni envíos.
