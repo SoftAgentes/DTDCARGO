@@ -21,3 +21,11 @@ Invocacióncanónica node scripts/verify.mjs conHEAD/lock fijos. Mantener config
 ## PENDIENTES / HANDOFF
 
 DictamenQAcolor yventanafísica sonrequisitospendientes,no falla deimplementación914 ni permisoarrancarverifyahora. Antiguotimeoutambiental600s yE2Eintermitente continúansincausa confirmada;registrarpróximointentocompleto sinextrapolarverdesfocales. dtd-cerebro pull--ff-onlyfalló por divergencia;INDICEycomun/pruebas leídos,historiaajena conservada. Sin push,PR,main,despliegue,DBremota,seed,navegadorniimpresión.
+
+## Dictamen recibido e integración efectiva de QA color
+
+Dirección aprobó9bceb2aa93ccdb28d083d7770eca0c114f9060d1,msg_2c5a6f0de353:controlnormal/segundoAviso verdes y ruta omitida rechazada por motivoexacto;153canónicas delautor. Se integró por merge normal a1ac633917511b501fd12c5d758037402fc58b77 sobre f579d0b7f. Delta solo trescontratosQA ydos handoffs;5blobs exactos,fuente ancestral.98fd no se integró como cabeza aceptada:es ancestrohistórico del reemplazo y conservaatribución deobjeciones,no suverde. Detector/baseline/formato yrunner/package/lock permanecenintactos. F15/F16/F18/CN/comprobante excluidos.
+
+Esta adenda sustituye la condiciónpendiente anterior únicamente paraQAcolor:dictamenya recibido. Falta cierre físico deF17 ctx_cbf71d6b9431 yASTF15 ctx_6bf5891adde7 más preflight antesdel arranque. F17 confirmóventanaactiva enmsg_2d932eb73aab;no tocarla. Direcciónautorizóunpnpmverify canónico sin tercerOK tras amboscierres. AnunciarSHA/coord antes;mantenerHEADhastaresultadocompleto,logs porpaso/intento yJSONE2Ecopiaenlínea cuandoaparezca. Node_modulesactuales sonjunction depreparación;retirarSOLOvínculopropio trasverificar destino ypreparardependenciaspropias conlockcongelado/cachélocal enventanaexclusiva,conservando directorio REALcompartido. Si autoinstall solicita limpieza/reinstalacióndestinoajeno,detenerese intentoantesdeconsentiryguardar diagnóstico.
+
+Al cierre físico avisarF18 ctx_f8e178e521ed para navegador yCN/Despacho ctx_274efa223c36 parafocal ligero,conRAM/PID/puertos comprobados. No otrosgates duranteespera,ningunaRAM/browserapartados.
