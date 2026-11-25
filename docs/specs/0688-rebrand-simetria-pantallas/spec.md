@@ -953,3 +953,9 @@ medidas/cantidades, ausencia/cero y magnitud soportada; sin cambiar transporte.
 Banco combinado 29/29 y baseline 21 fallos/29; tipos/lint/gates canónicos 0.
 Cinco bajas exactas autorizadas, cero altas, resto idéntico; gate Node 8/8.
 Evidencia e integración posterior F16/F17 en handoff propio de Cotizador.
+
+Cierre grupo 2: IVA y FX localizados sin recortar precisión del DTO real;
+CSV y capa pura de comprobante cotejados en valor sin cambiar sus formatos.
+Cero/ausencia/invalidación por DTO conservados. Banco combinado 29/29,
+tipos/lint/gates 0; revisión e integración pendientes. El formato crudo
+del PDF queda explícitamente fuera de este delta de detalle Studio.

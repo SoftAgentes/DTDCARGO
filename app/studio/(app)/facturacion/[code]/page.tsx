@@ -9,6 +9,7 @@ import { formatoImportePantalla, saldoDisponiblePantalla } from "@/lib/shared/im
  */
 
 import Link from "next/link";
+import { fmtNumeroPantalla } from "@/lib/shared/cifras";
 import { notFound } from "next/navigation";
 import { KpiEstado } from "@/app/studio/_components/ui/KpiCard";
 import { createClient } from "@/lib/db/server";
@@ -308,7 +309,7 @@ export default async function InvoiceDetailPage({
               </strong>
             </span>
             <span>
-              IVA {Number(invoice.iva_rate).toFixed(0)}%:{" "}
+              IVA {fmtNumeroPantalla(Number(invoice.iva_rate), { maximumFractionDigits: 2 })}%:{" "}
               <strong style={{ font: "700 12.5px/1 var(--f-mono)" }}>
                 {formatoImportePantalla(invoice.validezImportesPantalla?.iva === false ? null : invoice.iva_amount, invoice.currency)}
               </strong>
@@ -396,7 +397,7 @@ export default async function InvoiceDetailPage({
         {invoice.fx_rate != null && (
           <Field
             label="Tasa FX (BCV)"
-            value={Number(invoice.fx_rate).toFixed(4)}
+            value={fmtNumeroPantalla(Number(invoice.fx_rate), { maximumFractionDigits: 8 })}
             mono
           />
         )}
