@@ -2,13 +2,16 @@
  * literales efectivos de las aserciones, sin navegador, red ni servicios.
  * CALCULADORA_TEST_DEPS apunta a un checkout con TypeScript instalado.
  */
-const fs = require('node:fs');
-const path = require('node:path');
-const vm = require('node:vm');
-const assert = require('node:assert/strict');
-const {execFileSync} = require('node:child_process');
-const {createHash} = require('node:crypto');
-const ts = require(require.resolve('typescript',{paths:[process.env.CALCULADORA_TEST_DEPS || process.cwd()]}));
+import fs from 'node:fs';
+import path from 'node:path';
+import vm from 'node:vm';
+import assert from 'node:assert/strict';
+import {execFileSync} from 'node:child_process';
+import {createHash} from 'node:crypto';
+import {createRequire} from 'node:module';
+// Guía vigente: docs/runbooks/qa-correo-calculadora-offline.md.
+const loadDependency = createRequire(import.meta.url);
+const ts = loadDependency(loadDependency.resolve('typescript',{paths:[process.env.CALCULADORA_TEST_DEPS || process.cwd()]}));
 const base='60d2a7a14925731f7df15b242b6d98fda4b8ceb1';
 const cache=new Map();
 function load(file) {

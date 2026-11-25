@@ -1,16 +1,21 @@
 /* SDD-0686: render offline; ninguna importación de servicios ni apertura de URL.
- * node scripts/check-correo-bd076.cjs: semántica y colores, admite comentarios.
+ * node scripts/check-correo-bd076.mjs: semántica y colores, admite comentarios.
  * --exact: añade auditoría histórica de fuente completa contra la base fija.
  * CORREO_TEST_DEPS: checkout con typescript/jsdom; CORREO_RECEIPT: JSON UTF-8
  * nuevo y muestras hermanas, nunca redirigir la salida de consola a evidencia.
  */
-const fs = require('node:fs');
-const path = require('node:path');
-const vm = require('node:vm');
-const assert = require('node:assert/strict');
-const {createHash} = require('node:crypto');
-const {execFileSync} = require('node:child_process');
-const dep = name => require(require.resolve(name, {paths: [process.env.CORREO_TEST_DEPS || process.cwd()]}));
+import fs from 'node:fs';
+import path from 'node:path';
+import vm from 'node:vm';
+import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import {execFileSync} from 'node:child_process';
+import {createRequire} from 'node:module';
+import {fileURLToPath} from 'node:url';
+// Guía vigente: docs/runbooks/qa-correo-calculadora-offline.md.
+const loadDependency = createRequire(import.meta.url);
+const runnerFile = fileURLToPath(import.meta.url);
+const dep = name => loadDependency(loadDependency.resolve(name, {paths: [process.env.CORREO_TEST_DEPS || process.cwd()]}));
 const ts = dep('typescript');
 const {JSDOM} = dep('jsdom');
 const base = '60d2a7a14925731f7df15b242b6d98fda4b8ceb1';
@@ -135,7 +140,7 @@ const ratio=(a,b)=>{const x=luminance(a),y=luminance(b);return (Math.max(x,y)+.0
 assert.ok(ratio('1F4FA8','FBFAF7')>=4.5);assert.ok(ratio('FFFFFF','1F4FA8')>=4.5);
 assert.throws(()=>check('<a href="https://example.invalid" style="color:#7F0F1A">Prueba</a>','<a href="https://example.invalid" style="color:#7F0F1A">Prueba</a>','negativo'),/acción azul/);
 const records=[...files,...additional].map(file=>({file,baseBlob:git('rev-parse',base+':'+file),productBlob:git('rev-parse',product+':'+file),worktreeBlob:git('hash-object','--',file),sha256:digest(source(file))}));
-const result={base,product,runnerHead:git('rev-parse','HEAD'),runnerSha256:digest(fs.readFileSync(__filename)),modo:exact?'auditoría histórica exacta + semántica y colores':'semántica y colores',files:[...files,...additional],records,renders:receipts,mutants,comentarioLegitimo:{semantica:'PASÓ',auditoriaExacta:'RECHAZADO según contrato'},contraste:{azulPapel:ratio('1F4FA8','FBFAF7'),blancoAzul:ratio('FFFFFF','1F4FA8')},negativo:'PASÓ: rechaza vino',limites:'Funciones de render extraídas con dependencias ficticias; dobles de transporte solo acceso/comprobación; sin DB, red, enlaces abiertos, seed ni cliente real de correo; semillas solo incluidas en auditoría exacta de fuente.'};
+const result={base,product,runnerHead:git('rev-parse','HEAD'),runnerSha256:digest(fs.readFileSync(runnerFile)),modo:exact?'auditoría histórica exacta + semántica y colores':'semántica y colores',files:[...files,...additional],records,renders:receipts,mutants,comentarioLegitimo:{semantica:'PASÓ',auditoriaExacta:'RECHAZADO según contrato'},contraste:{azulPapel:ratio('1F4FA8','FBFAF7'),blancoAzul:ratio('FFFFFF','1F4FA8')},negativo:'PASÓ: rechaza vino',limites:'Funciones de render extraídas con dependencias ficticias; dobles de transporte solo acceso/comprobación; sin DB, red, enlaces abiertos, seed ni cliente real de correo; semillas solo incluidas en auditoría exacta de fuente.'};
 async function transportChecks() {
  const transports=[];
  for(const [file,fn] of [['lib/studio/portal/magic-link-email.ts','sendPortalMagicLinkEmail'],['lib/studio/registro-link-aviso-email.ts','sendRegistroLinkAvisoEmail']]) {

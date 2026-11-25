@@ -30,6 +30,7 @@ No buscamos certificación — adoptamos la **disciplina**. Cada documento contr
 | Skills de ingeniería Codex | `.agents/skills/` (Director y Worker) |
 | Reglas técnicas de agentes | `docs/engineering/project-rules.md` |
 | Metodología de ingeniería | [Director y Workers](runbooks/codex-engineering.md) |
+| Reproducción QA offline de correo y calculadora | [Bancos ESM y recibos](runbooks/qa-correo-calculadora-offline.md) |
 
 ## Regla de adjuntos (memorizable)
 
