@@ -346,7 +346,6 @@ describe("/studio/tracking/[id] (detalle)", () => {
     const datos = h.props.ShipmentDataPanel as { shipment: Record<string, unknown> };
     expect(datos.shipment.client_name).toBe("María Pérez");
     expect(datos.shipment.destination_gps).toBe("10.1620, -68.0077");
-    expect(screen.getByText("María Pérez")).toBeInTheDocument();
     const identidad = document.querySelector('dl[aria-label="Identidad del cliente"]') as HTMLElement;
     expect(within(identidad).getByText("Cliente")).toBeInTheDocument();
     expect(within(identidad).getByText("María Pérez")).toBeInTheDocument();
