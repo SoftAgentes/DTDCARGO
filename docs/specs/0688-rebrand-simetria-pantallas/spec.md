@@ -842,3 +842,16 @@ Allowlist de esta revisión:
 - `.agents/handoffs/task_dc24b37f82fc.md`
 
 Pruebas adicionales: 2 y 3 posiciones, todas llenas, vacío intermedio/primero/último, una sola no vacía y espacios. Contrastan Guardar con validateRouteInput real, descripción del grupo y controles, borrador literal y stops_json canónico. Todas las nuevas instancias usan acciones en memoria y comprueban que no se invocan; sin escrituras. Se conserva proposed y se devuelve a revisión, sin promoción ni publicación. La suite focal se ejecuta después del commit final y su recibo conserva SHA nativo, exit y log para no confundir otra revisión con esta evidencia.
+
+### Adopción local de acciones por lote · Cola QR (task_9c61ded03132)
+
+Contrato de §6, SDD-0033 y TBL-01: la selección solo contiene IDs de filas visibles pendientes de la cola activa. Cambiar prioridad, almacén o pestaña limpia explícitamente la selección; un refresh conserva únicamente las filas aún visibles y elegibles. Contador, casillas, marcar todas y payload del panel comparten ese conjunto por ID. El panel abierto actualiza sus IDs al perder una parte; sin filas se cierra y el foco vuelve a un control disponible. Limpiar devuelve foco a marcar todas o al filtro de almacén. No se agregan acciones ni cambian permisos, filtros de servidor o servicios.
+
+Allowlist exacta:
+- `app/studio/(app)/cola-qr/_components/QrQueueClient.tsx`
+- `app/studio/(app)/cola-qr/_components/QrQueueTable.tsx`
+- `app/studio/(app)/cola-qr/_components/__tests__/seleccion-lote.test.tsx`
+- `docs/specs/0688-rebrand-simetria-pantallas/spec.md` (esta adenda)
+- `.agents/handoffs/task_9c61ded03132.md`
+
+Aceptación: tabla y panel reales con acciones sustituidas en memoria; A→B al cambiar filtro, cambios de pestaña/estado, marcar todas con conteos iguales e IDs diferentes, estado mixto y nombres accesibles, Limpiar y foco; panel abierto sin IDs obsoletos. Baseline externo fechado `qr-cambio-filtro-60d2.json` sustituía tabla y panel: es pista, no prueba de esta adopción. Se mide de nuevo con tabla real. Este corte no cierra la fase global ni adopta otras barras del Studio.
