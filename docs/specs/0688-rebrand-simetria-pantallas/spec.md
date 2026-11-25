@@ -1521,3 +1521,37 @@ Cierre focal: fuentes fijadas limpias en 7a2a45594, sin cambios de código duran
 Desde 26b5ed9fa: reparar únicamente inferencia de identidad ante referencias del símbolo no demostradas. Allowlist exacta: scripts/qa/encabezados.mts, scripts/qa/encabezados-casos.mts, encabezados-contrato.md de esta spec, esta spec y .agents/handoffs/task_f01a57b6a197.md y su recibo JSON. Sustituir destinos parciales por lista positiva de declaración/llamada directa, opacando patrones/bucles/updates/escapes sin ampliar intérprete. Focal exacto reutilizado con baseline rojo y matriz final pendiente sobre fuentes fijadas. Mantener producto, config, matriz/manifiesto90/certificado, Link/import, positivo Tracking y negativos anteriores. Sin verify/browser/servicios/DB/install/push.
 
 Cierre focal: fuentes limpias 666b2442c, sin ediciones de código durante o después de medir; baseline de dos falsos verdes reproducido y candidato con rechazo. Node 106/106, Dashboard 21/21, render Tracking 5/5, tipos dirigidos y lint canónico exit 0. Matriz/manifiesto90/certificado, consumidores, Link/import/config intactos. Recibo y límites en .agents/handoffs/task_f01a57b6a197; cierre posterior solo documental, para relectura independiente. Sin verify, servicios o publicación.
+
+### Censo RBAC de la relectura de Tracking · task_5d17ddf360a4
+
+Hijo aislado desde 322488230cd17e9a9c72e437b1a192ac2213c2df. Allowlist exacta:
+lib/studio/rbac-actions-guard.test.ts, esta spec y
+.agents/handoffs/task_5d17ddf360a4.md. Solo se actualiza el censo de archivos
+89/61/28 a 90/61/29 y de acciones 506 a 507, con procedencia escrita; no se
+modifican producto, permisos, consultas ni listas EXCEPCIONES/DEUDA.
+
+La única alta es tracking/[id]/datos-lectura-actions.ts::leerDatosEnvio,
+introducida por 570c76adf4f803283df4d68f9afcda4b05dbcac3. El reporte del
+analizador vigente reconoce moduleViewDenial (vista) y moduleEditGate (edición)
+antes del primer SELECT, sin escritura. El cotejo por identidad con el último
+corte del censo conserva las demás acciones y guardas: 64 diferencias de
+coordenadas, ninguna diferencia semántica de sus reportes. El banco existente
+del lector cubre denegación, tenant, membresía activa, privacidad regional,
+carga, selección mínima y errores con datos ficticios y un doble que filtra.
+Esto no certifica RLS ni acceso directo a PostgREST ni amplía permisos.
+
+Aceptación focal: reproducir los dos rojos de censo sobre la base, ejecutar
+RBAC y los 14 casos existentes del lector sobre el candidato y contrastar
+mutantes externos que retiren la guarda o el alta. Una sola matriz serial,
+sin retries manuales; tipos y lint focales con configuración vigente y caches
+propias, sin verify global, navegador ni DB remota. Evidencia, SHAs, resultados
+y límites quedan en el handoff propio y su recibo externo. Revisión
+independiente pendiente; no cierra SDD ni autoriza release.
+
+Resultado focal de task_5d17ddf360a4: baseline524/526 con solo los dos rojos
+esperados de censo; candidato526/526 (RBAC512/512 y lector14/14), sin omisiones.
+El mutante externo sin guarda de vista conserva512/512RBAC pero falla2/14del
+lector; el mutante sin alta falla los dos contadores sobre511casosRBAC. Tipos
+focales reales650archivos:0diagnósticos; lint focal:0errores/0advertencias.
+EXCEPCIONES y DEUDA idénticas por AST. Sin suites globales ni verify adicional;
+la revisión y aceptación de esta reparación siguen pendientes.
