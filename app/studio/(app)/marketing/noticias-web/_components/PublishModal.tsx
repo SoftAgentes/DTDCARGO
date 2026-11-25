@@ -19,6 +19,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { Icon } from "@/app/studio/_components/icons";
 import { NEWS_CATEGORIES_V4, type NewsCategoria, type NewsTipo } from "@/lib/news/categories";
 import { slugify } from "@/lib/news/slugify";
@@ -177,42 +178,49 @@ export function PublishModal({
 
   const handlePublish = async () => {
     if (!slug.trim()) {
-      setError("El slug no puede estar vacío");
-      return;
+      return { error: "El slug no puede estar vacío" };
     }
     setError(null);
-    setPublishing(true);
+    // La guarda del diálogo debe pintarse antes de esperar la transición async.
+    flushSync(() => setPublishing(true));
 
     const overrides =
       selectedWriterId !== "auto" && selectedWriter
         ? { name: selectedWriter.name, role: selectedWriter.role }
         : undefined;
 
-    const res = await publishPost({
-      tipo,
-      categoria,
-      headline,
-      article_markdown: articleMarkdown,
-      focus_keyword: focusKeyword || null,
-      secondary_keywords: secondaryKeywords,
-      pain_points: painPoints,
-      slug: slug.trim(),
-      author_override: overrides,
-      draft_id: draftId,
-    });
+    try {
+      const res = await publishPost({
+        tipo,
+        categoria,
+        headline,
+        article_markdown: articleMarkdown,
+        focus_keyword: focusKeyword || null,
+        secondary_keywords: secondaryKeywords,
+        pain_points: painPoints,
+        slug: slug.trim(),
+        author_override: overrides,
+        draft_id: draftId,
+      });
 
-    setPublishing(false);
+      if (!res.ok) {
+        return { error: res.error || "No se pudo publicar el artículo. Intenta de nuevo." };
+      }
 
-    if (!res.ok) {
-      setError(res.error);
-      return;
+      onPublished({
+        slug: res.slug,
+        postId: res.postId,
+        authorName: res.authorName,
+      });
+    } catch (cause) {
+      return {
+        error: cause instanceof Error && cause.message.trim()
+          ? cause.message
+          : "No se pudo publicar el artículo. Intenta de nuevo.",
+      };
+    } finally {
+      setPublishing(false);
     }
-
-    onPublished({
-      slug: res.slug,
-      postId: res.postId,
-      authorName: res.authorName,
-    });
   };
 
   return (
@@ -255,7 +263,7 @@ export function PublishModal({
             onClick={onClose}
             disabled={publishing}
             aria-label="Cerrar modal"
-            className="w-9 h-9 grid place-items-center rounded-md border border-grey-200 text-grey-500 hover:border-accion hover:text-accion-text transition-colors flex-shrink-0 disabled:opacity-50"
+            className="studio-btn studio-btn-ghost studio-btn-sm noticias-icono"
           >
             {Icon.close(14)}
           </button>
@@ -352,7 +360,7 @@ export function PublishModal({
                       type="button"
                       onClick={() => setWriterPopoverOpen((v) => !v)}
                       disabled={publishing}
-                      className="text-[12px] font-semibold text-grey-500 hover:text-accion-text underline-offset-2 hover:underline transition-colors disabled:opacity-50"
+                      className="studio-btn studio-btn-ghost studio-btn-sm"
                       aria-expanded={writerPopoverOpen}
                       aria-haspopup="true"
                     >
@@ -368,7 +376,7 @@ export function PublishModal({
                         background: "var(--bg-surface, #FFFFFF)",
                         border: "1px solid var(--border, rgba(15,30,61,0.14))",
                         boxShadow: "var(--shadow-pop)",
-                        minWidth: 320,
+                        width: "min(320px, calc(100vw - 6rem))",
                       }}
                     >
                       <div
@@ -490,7 +498,7 @@ export function PublishModal({
             type="button"
             onClick={onClose}
             disabled={publishing}
-            className="inline-flex items-center px-4 py-2 rounded-md border border-grey-200 text-grey-700 hover:border-accion hover:text-accion-text text-[13px] font-semibold transition-colors disabled:opacity-50"
+            className="studio-btn studio-btn-ghost studio-btn-sm"
           >
             Cancelar
           </button>
@@ -504,9 +512,7 @@ export function PublishModal({
             successIcon={Icon.check(14)}
             successMs={1200}
             disabled={preview.loading || !slug.trim() || publishing}
-            onAction={async () => {
-              await handlePublish();
-            }}
+            onAction={handlePublish}
             onError={setError}
           />
         </div>

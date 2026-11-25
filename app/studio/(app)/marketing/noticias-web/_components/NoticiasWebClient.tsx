@@ -949,7 +949,7 @@ export function NoticiasWebClient() {
   const isWizard = stage === "wizard";
 
   return (
-    <div className="max-w-[1100px] mx-auto">
+    <div className="studio-noticias-acciones max-w-[1100px] mx-auto">
       {/* Top: back + step indicator (solo wizard) + mode toggle */}
       <div className="flex items-center justify-between gap-4 mb-8 flex-wrap">
         <div className="flex items-center gap-3 flex-wrap">
@@ -959,7 +959,7 @@ export function NoticiasWebClient() {
                 type="button"
                 onClick={handleBack}
                 disabled={isPending}
-                className="inline-flex items-center gap-2 px-3 py-2 rounded-md border border-grey-200 text-grey-700 hover:border-accion hover:text-accion-text text-[13px] font-semibold transition-colors disabled:opacity-50"
+                className="studio-btn studio-btn-ghost studio-btn-sm"
               >
                 <span className="inline-flex" aria-hidden>
                   {Icon.arrowL(14)}

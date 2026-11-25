@@ -482,3 +482,24 @@ Los comandos actuales usan `.mjs`. Procedencia conserva los originales en la bas
 completa y exige los blobs nuevos de HEAD y ausencia de originales en disco;
 por ello debe correrse despu?s del commit, y una edici?n local falla.
 No cambia hashes ni mediciones anteriores, configuraci?n ESLint ni producto.
+### Fase 4 · controles editoriales restantes
+
+Base f31a4cbd2. Allowlist exacta previa a edición:
+- app/studio/(app)/marketing/noticias-web/_components/CategoryDetector.tsx
+- app/studio/(app)/marketing/noticias-web/_components/KeywordPanel.tsx
+- app/studio/(app)/marketing/noticias-web/_components/ManualPromptModal.tsx
+- app/studio/(app)/marketing/noticias-web/_components/NoticiasWebClient.tsx
+- app/studio/(app)/marketing/noticias-web/_components/PublishModal.tsx
+- app/studio/(app)/marketing/noticias-web/_components/RouteIdeaPanel.tsx
+- app/studio/(app)/marketing/noticias-web/publicadas/_components/EditarNoticiaForm.tsx
+- app/studio/(app)/marketing/noticias-web/_components/NoticiasActions.css
+- docs/specs/0688-rebrand-simetria-pantallas/spec.md
+- .agents/handoffs/0688-noticias-controles-editoriales.md
+
+Conserva selectores, expansores, fondos de modal, copy, callbacks y guardas. Sin componentes compartidos ni servicios. Verificación focal con dependencias existentes; verify general pendiente del turno del Director.
+
+Ampliación coordinada: `app/studio/(app)/marketing/noticias-web/_components/Step1Headlines.tsx`, únicamente clases de alcance de categoría/tono para piso táctil local bajo pointer coarse. No cambia medidas de escritorio ni otros consumidores de SegmentedControl.
+
+Corrección coordinada posterior a `49a5ce36e`: aviso de error ilegible sobre el marco claro de edición en tema oscuro. Allowlist exacta: `app/studio/(app)/marketing/noticias-web/publicadas/_components/EditarNoticiaForm.tsx` (clase en su Aviso de error), `app/studio/(app)/marketing/noticias-web/_components/NoticiasActions.css` (tinta local), esta spec y `.agents/handoffs/0688-noticias-controles-editoriales.md`. Conserva rol de alerta, mensaje, edición, foco y reintento. Sin cambios a Aviso compartido, ScorePill ni StepIndicator.
+
+Corrección de revisión desde `fcc5aa015`, task `task_2dfba3c0758e`: allowlist exacta `app/studio/(app)/marketing/noticias-web/_components/PublishModal.tsx`, esta spec y `.agents/handoffs/0688-noticias-controles-editoriales.md`. El consumidor debe devolver al ActionButton los errores retornados o rechazados y limpiar publishing en finally, sin alterar el componente compartido, confirmación, transporte, idempotencia ni éxito verdadero. Banco local de ambos fallos, reintento y cierre, sin acciones reales.

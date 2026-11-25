@@ -85,9 +85,6 @@ export function ManualPromptModal({
   return (
     <div
       className="fixed inset-0 z-[100] flex items-center justify-center p-4"
-      role="dialog"
-      aria-modal="true"
-      aria-label={title}
       data-theme="light"
     >
       {/* Backdrop · click cierra */}
@@ -103,6 +100,9 @@ export function ManualPromptModal({
       {/* Card */}
       <div
         ref={panelRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
         tabIndex={-1}
         className="relative bg-paper border border-grey-200 rounded-2xl shadow-2xl max-w-3xl w-full max-h-[88vh] flex flex-col overflow-hidden outline-none"
       >
@@ -124,7 +124,7 @@ export function ManualPromptModal({
             onClick={onClose}
             disabled={loading}
             aria-label="Cerrar modal"
-            className="w-9 h-9 grid place-items-center rounded-md border border-grey-200 text-grey-500 hover:border-accion hover:text-accion-text transition-colors flex-shrink-0 disabled:opacity-50"
+            className="studio-btn studio-btn-ghost studio-btn-sm noticias-icono"
           >
             {Icon.close(14)}
           </button>
@@ -140,11 +140,10 @@ export function ManualPromptModal({
                 <button
                   type="button"
                   onClick={handleCopy}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-grey-200 text-[12px] font-semibold text-grey-700 hover:border-accion hover:text-accion-text transition-colors"
+                  className="studio-btn studio-btn-ghost studio-btn-sm"
                   style={
                     copied
                       ? {
-                          color: "var(--color-status-success)",
                           borderColor: "var(--color-status-success)",
                         }
                       : undefined
@@ -159,7 +158,7 @@ export function ManualPromptModal({
                   href="https://claude.ai/new"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-grey-200 text-[12px] font-semibold text-grey-700 hover:border-accion hover:text-accion-text transition-colors"
+                  className="studio-btn studio-btn-ghost studio-btn-sm"
                 >
                   Abrir claude.ai
                   <span className="inline-flex" aria-hidden>
@@ -207,7 +206,7 @@ export function ManualPromptModal({
             type="button"
             onClick={onClose}
             disabled={loading}
-            className="inline-flex items-center px-4 py-2 rounded-md border border-grey-200 text-grey-700 hover:border-accion hover:text-accion-text text-[13px] font-semibold transition-colors disabled:opacity-50"
+            className="studio-btn studio-btn-ghost studio-btn-sm"
           >
             Cancelar
           </button>
@@ -215,7 +214,7 @@ export function ManualPromptModal({
             type="button"
             onClick={handleSubmit}
             disabled={loading || !text.trim()}
-            className="inline-flex items-center gap-2 bg-accion text-white px-5 py-2 rounded-md font-semibold text-[13.5px] hover:bg-accion-hover transition-colors disabled:bg-grey-100 disabled:text-grey-300 disabled:cursor-not-allowed"
+            className="studio-btn studio-btn-primary studio-btn-sm"
           >
             {loading && (
               <span className="inline-flex animate-spin" aria-hidden>
