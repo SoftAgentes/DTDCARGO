@@ -1375,3 +1375,37 @@ de descarga y selector/ligar accionados en memoria sin backend. Cinco blobs
 de exportadores/serializadores idénticos contra base. Inventario distingue
 cobertura real de controles, importes y cajones pendientes; no certifica tipos
 generales, verify ni cierre global. Turno ligero entregado a QA de migraciones.
+
+## Cobertura DOM de consumidores contables (task_fd3b74ecaf00)
+
+Desde 918cc096f aprobado, completar las siete superficies pendientes de su
+tabla mediante consumidores reales/DOM, fixtures inventados y controles
+nativos, sin navegador. Se preservan helpers y negocio; hallazgos se registran
+sin cambiar reglas. Allowlist exacta: contabilidad/__tests__/lectura-consumidores-ve.test.tsx
+bajo app/studio/(app), esta spec y .agents/handoffs/task_fd3b74ecaf00.md.
+Turno serial de un worker tras ctx_2ca885fa219c; sin DB, servicios o verify.
+
+Cierre QA: siete consumidores reales/7 casos nuevos; 37 posiciones de lectura
+por región, con guardas e inputs/JSON canónicos. Focal 24/24 en seis archivos,
+exit 0; tipos focales, lint sin warnings y docs/governance/components exit 0.
+Sin cambios de producto. Hallazgo preexistente: BalanceCell de Conciliación
+aplica valor absoluto al saldo final negativo; DTO -12323.5 se presenta
+$12.323,50 sin signo. Queda caracterizado y reportado, no aprobado ni corregido
+en este corte de pruebas. Denominadores, evidencia y límites en handoff propio.
+
+## Reparación de signo de saldos (task_5217f91c2e3d)
+
+Desde 743ea9206: saldo inicial/final negativo recupera el signo antes del
+símbolo USD en detalle, lista y vista previa. Créditos/débitos mantienen su
+signo explícito; Diferencia conserva magnitud absoluta. Cero/-0 conservan
+lectura positiva 0,00 del contrato contable. No se modifica input, balance,
+cálculo, tipo, DTO, CSV ni conciliación. Allowlist exacta previa y evidencia
+antes/después en .agents/handoffs/task_5217f91c2e3d.md. Un worker después del
+integrador ctx_d5652287a864, sin servicios ni publicación.
+
+Cierre focal de signo: baseline con cuatro rojos independientes en detalle,
+lista y vista previa (12/16 aprobadas); final 35/35 en tres archivos, exit 0.
+Tipos focales, lint sin warnings, docs/governance/components exit 0. Casos de
+ambos saldos negativos, positivos, cero/-0, signos vecinos y canónicos intactos.
+Cuatro líneas de presentación cambiadas; formatter, balances, tipos y CSV sin
+modificaciones. Reparación pendiente de revisión/integración, no publicada.
