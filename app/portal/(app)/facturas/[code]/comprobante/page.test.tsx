@@ -97,9 +97,9 @@ describe("/portal/facturas/[code]/comprobante de una anulada (SDD-0556)", () => 
     expect(screen.queryByText("Vencida")).toBeNull();
     expect(screen.getByText(NOTA_ANULADA)).toBeInTheDocument();
     expect(screen.queryByText("Saldo pendiente")).toBeNull();
-    expect(screen.queryByText("USD 700.00")).toBeNull();
+    expect(screen.queryByText("USD 700,00")).toBeNull();
     // Lo pagado se sigue viendo.
-    expect(screen.getByText("Pagado").parentElement).toHaveTextContent("USD 300.00");
+    expect(screen.getByText("Pagado").parentElement).toHaveTextContent("USD 300,00");
   });
 
   it("una anulada sin pagos no lleva la nota", async () => {
@@ -114,7 +114,7 @@ describe("/portal/facturas/[code]/comprobante de una anulada (SDD-0556)", () => 
     h.factura = detalle();
     await abrir();
     expect(screen.getByText("Pendiente")).toBeInTheDocument();
-    expect(screen.getByText("Saldo pendiente").parentElement).toHaveTextContent("USD 700.00");
+    expect(screen.getByText("Saldo pendiente").parentElement).toHaveTextContent("USD 700,00");
     expect(screen.queryByText(/lo que pagaste en ella/)).toBeNull();
     expect(screen.queryByText("Anulada")).toBeNull();
   });

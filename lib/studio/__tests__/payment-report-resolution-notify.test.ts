@@ -129,7 +129,7 @@ describe("buildPaymentResolutionEmail", () => {
       reason: "Nota interna que no va",
     });
     expect(subject).toBe("Confirmamos tu pago · F-SYNTH-1");
-    expect(html).toContain("Registramos tu pago de USD 45.50 en la factura F-SYNTH-1.");
+    expect(html).toContain("Registramos tu pago de USD 45,50 en la factura F-SYNTH-1.");
     expect(html).toContain("Transferencia");
     expect(html).toContain("01/09/2026");
     expect(html).toContain('href="https://dtdcargo.com/portal/facturas/F-SYNTH-1"');
@@ -175,7 +175,7 @@ describe("notifyPaymentReportResolutionToClient", () => {
         report_id: REPORT,
       },
     });
-    expect(input.html).toContain("USD 45.50");
+    expect(input.html).toContain("USD 45,50");
   });
 
   it("rechazo: el correo lleva el motivo del reporte, escapado", async () => {

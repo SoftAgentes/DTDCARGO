@@ -150,12 +150,12 @@ describe("/portal/facturas/[code] de una factura anulada (SDD-0556)", () => {
     h.factura = detalle({ status: "anulada" });
     await abrir("F-2026-0010");
     expect(screen.queryByText("Saldo pendiente")).toBeNull();
-    expect(screen.queryByText("USD 700.00")).toBeNull();
+    expect(screen.queryByText("USD 700,00")).toBeNull();
     expect(
       screen.getByText(/Esta factura está anulada: no tienes nada que pagar por ella\./),
     ).toBeInTheDocument();
     expect(
-      screen.getByText(/Recibimos USD 300\.00 en pagos de esta factura\. Escríbele a tu asesor para aplicarlos a otra factura o pedir su devolución\./),
+      screen.getByText(/Recibimos USD 300,00 en pagos de esta factura\. Escríbele a tu asesor para aplicarlos a otra factura o pedir su devolución\./),
     ).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Reportar pago" })).toBeNull();
   });
@@ -173,7 +173,7 @@ describe("/portal/facturas/[code] de una factura anulada (SDD-0556)", () => {
     h.factura = detalle();
     await abrir("F-2026-0010");
     expect(screen.getByText("Saldo pendiente")).toBeInTheDocument();
-    expect(screen.getByText("USD 700.00")).toBeInTheDocument();
+    expect(screen.getByText("USD 700,00")).toBeInTheDocument();
     expect(screen.queryByText(/Esta factura está anulada/)).toBeNull();
   });
 });

@@ -107,12 +107,21 @@ function stub(opts: {
 
 describe("formatInvoiceAmount", () => {
   it("formatea con código de moneda + miles + 2 decimales", () => {
-    expect(formatInvoiceAmount(1250, "USD")).toBe("USD 1,250.00");
-    expect(formatInvoiceAmount(1234567.5, "VES")).toBe("VES 1,234,567.50");
-    expect(formatInvoiceAmount(0, "USDT")).toBe("USDT 0.00");
+    expect(formatInvoiceAmount(1250, "USD")).toBe("USD 1.250,00");
+    expect(formatInvoiceAmount(1234567.5, "VES")).toBe("VES 1.234.567,50");
+    expect(formatInvoiceAmount(0, "USDT")).toBe("USDT 0,00");
   });
-  it("monto no finito → 0.00", () => {
-    expect(formatInvoiceAmount(Number.NaN, "CNY")).toBe("CNY 0.00");
+  it("monto no finito conserva su fallback histórico a cero, ahora con coma", () => {
+    expect(formatInvoiceAmount(Number.NaN, "CNY")).toBe("CNY 0,00");
+  });
+  it.each([NaN, Infinity, -Infinity, null, undefined, "", "1234.50"])("entrada runtime %s conserva el contrato anterior", (input) => {
+    expect(formatInvoiceAmount(input as number, "USD")).toBe("USD 0,00");
+  });
+  it.each(["USD", "VES", "CNY", "USDT"] as const)("%s conserva código, negativo, centavos y agrupación", (currency) => {
+    expect(formatInvoiceAmount(-1234.5, currency)).toBe(`${currency} -1.234,50`);
+    expect(formatInvoiceAmount(0.01, currency)).toBe(`${currency} 0,01`);
+    expect(formatInvoiceAmount(0, currency)).toBe(`${currency} 0,00`);
+    expect(formatInvoiceAmount(1234567890.12, currency)).toBe(`${currency} 1.234.567.890,12`);
   });
 });
 

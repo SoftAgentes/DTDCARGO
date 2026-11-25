@@ -963,3 +963,80 @@ Allowlist exacta antes de producto:
 Los adaptadores usan la firma opcional ya integrada de fmtNumeroPantalla; no se necesita ampliar API compartida. El bloque toFixed se redondea antes de localizar para conservar empates binarios anteriores.
 
 Dependencia focal descubierta por corrida: `app/studio/(app)/costing/_components/CostingClient.sin-tasa.test.tsx`, solo expectativas de porcentaje localizado (sin retirar guardas).
+## Lectura ISO compartida Portal/Studio (task_5d013498ec5f, 2026-11-24)
+
+Base fija `9d4a48a8ccac58f2d0b023bb7adacbe224c808c7`, hijo propio
+`SoftAgentes/rebrand-0687-portal-importes`. La salida humana compartida
+`formatInvoiceAmount` adopta `USD 1.234,50`, con el código recibido sin cambiar
+moneda, signo o dos decimales. Reutiliza `fmtAmountPantalla` de cifras; no crea
+formateadores de vista. Se conserva su fallback histórico no finito/ausente a
+cero, separado de las guardas propias (por ejemplo cotización sin precio,
+medida ausente o páginas sin factura). No se amplía la decisión de ausentes
+de Facturación/Cobranzas a otras rutas por accidente.
+
+Inventario previo AST en evidencia local `inventario.json`: 21 consumidores
+productivos directos, 58 llamadas, dos transferencias como argumento por defecto,
+sin reexportaciones. Portal: PendingAcceptanceCard, PortalDashboardNorte,
+InvoicePaymentReports, PendingInvoiceGate, aceptar, comprobante, detalle,
+reportar, StatementLedgerTable, lista Facturas, Finanzas, CotizacionRow,
+EstimateRow e InvoiceRow; Studio: ClientAccountHeader, SaldoPendienteContexto,
+FichaDtdView; lib: saldo-de-cuenta, simple/bloques y dos notificaciones de pagos.
+`simple/bloques` transfiere su monto al bloque de finanzas de la Vista simple.
+Los dos defaults de notas transfieren el formato a pagos anulados/sobrepagos,
+incluido texto descriptivo de saldos. PDF de estado de cuenta inyecta su
+formateador `montoConMoneda` ya aprobado; no se cambia su producto. Comprobante
+Portal es imprimible y sí hereda este formato ISO de lectura. Los avisos por
+correo/Telegram reciben texto humano localizado; no se modifica JSON, adjuntos,
+importe enviado a comandos, destinatarios, lectura RLS, acciones o aceptación.
+
+Medidas: PendingInvoiceGate usa CBM compartido en es-VE hasta cuatro decimales,
+sin ceros de relleno; peso conserva todos los dígitos que antes mostraba.
+Aceptar conserva peso entero como antes (solo cambia agrupación/separador);
+el CBM usa la misma convención. Se conserva medidaDeLaFactura, sus sumas,
+precisión canónica y las guardas null de cada pantalla.
+
+Allowlist exacta registrada antes de producto y pruebas:
+
+- `lib/portal/portal-types.ts`
+- `app/portal/(app)/facturas/[code]/_components/PendingInvoiceGate.tsx`
+- `app/portal/(app)/facturas/[code]/aceptar/page.tsx`
+- `lib/portal/__tests__/invoices.test.ts`
+- `lib/portal/__tests__/saldo-de-cuenta.test.ts`
+- `app/portal/_components/__tests__/InvoiceRow.test.tsx`
+- `app/portal/_components/__tests__/importes-transferidos.test.tsx`
+- `app/portal/(app)/_components/PortalDashboardNorte.test.tsx`
+- `app/portal/(app)/facturas/[code]/_components/PendingInvoiceGate.test.tsx`
+- `app/portal/(app)/facturas/[code]/aceptar/__tests__/page.test.tsx`
+- `app/portal/(app)/facturas/[code]/comprobante/page.test.tsx`
+- `app/portal/(app)/facturas/[code]/page.test.tsx`
+- `app/portal/(app)/facturas/_components/StatementLedgerTable.test.tsx`
+- `app/portal/(app)/facturas/page.test.tsx`
+- `app/portal/(app)/finanzas/page.test.tsx`
+- `app/studio/(app)/clientes/_components/ClientAccountHeader.test.tsx`
+- `app/studio/(app)/conversaciones/_components/SaldoPendienteContexto.test.tsx`
+- `app/studio/(panel)/ficha-chat/__tests__/FichaDtdView.test.tsx`
+- `lib/studio/__tests__/payment-report-resolution-notify.test.ts`
+- `lib/studio/__tests__/payment-report-notify-formato.test.ts`
+- `lib/studio/pdf/__tests__/moneda-impresos.test.ts`
+- `docs/specs/0687-rebrand-cifras-formato-ve/spec.md`
+- `.agents/handoffs/task_5d013498ec5f.md`
+
+Aceptación: aserciones independientes del formatter en filas renderizadas,
+códigos neutros, USD/VES/CNY/USDT, centavos, cuatro dígitos agrupados, negativos,
+cero y fallback histórico; notas por defecto y PDF previo, estado de cuenta,
+comprobante SSR y avisos construidos en memoria sin envío. Medidas cero/ausentes,
+CBM pequeño y grande, peso fraccionario/entero según pantalla; formulario y
+scope legal intactos. Focales seriales autorizadas por msg_bae536604ca9;
+navegador eventual queda después del build reservado, sin servicios reales.
+
+Cierre focal de task_5d013498ec5f: producto local `8a62f899f7fdbe624cc3e3484135d299af5239ce`.
+PASÓ 207/207 previo y 247/247 final en 21 suites, ambos exit 0; ESLint focal exit 0.
+Las dos suites nuevas también pasaron aisladas (18/18 y 4/4). Se conserva como
+NO CONCLUYENTE un intento intermedio que agotó 240 s sin resumen, sin subir el
+límite para el control final. HTML SSR del mismo SHA: filas, gate y comprobante
+reales con lectura/identidad/acciones simuladas, sin DB ni envío. No es evidencia
+de layout en navegador ni de un PDF binario. Handoff propio registra inventario,
+23 archivos permitidos (solo tres de producto), guardas/fallback y normalización
+previa de ausentes en Portal. Verify global y navegador no ejecutados por turno;
+no push, integración ni producción. Evidencia en
+`LOCALAPPDATA/DTD-rebrand-evidencia/task_5d013498ec5f/`.

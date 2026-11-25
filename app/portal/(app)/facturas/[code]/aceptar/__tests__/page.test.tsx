@@ -95,6 +95,29 @@ afterEach(() => {
 });
 
 describe("/portal/facturas/[code]/aceptar con el principal de sesión (SDD-0549)", () => {
+  it.each([
+    [0, 0, "0 m³", "0 kg"],
+    [0.0012, 1234.56, "0,0012 m³", "1.235 kg"],
+    [1234.5678, 1234.56789, "1.234,5678 m³", "1.235 kg"],
+  ])("lectura CBM %s y kg %s conserva el redondeo visual previo y la aceptación", async (cbm, weightKg, volumen, peso) => {
+    const input = Object.freeze({ ...ORDEN, cbm, weightKg, embarques: [] });
+    h.getOrder.mockResolvedValue(input);
+    await abrir();
+    expect(screen.getByText(volumen)).toBeInTheDocument();
+    expect(screen.getByText(peso)).toBeInTheDocument();
+    expect(screen.getAllByText("USD 876,78").length).toBeGreaterThan(0);
+    expect(screen.getByRole("form", { name: "Aceptación" })).toHaveTextContent(ORDEN.code);
+    expect(input.weightKg).toBe(weightKg);
+    expect(h.admin.operations).toEqual([]);
+  });
+
+  it("medidas ausentes no se inventan como cero ni cambian el formulario", async () => {
+    h.getOrder.mockResolvedValue({ ...ORDEN, cbm: null, weightKg: null, embarques: [] });
+    await abrir();
+    expect(screen.queryByText("Volumen")).toBeNull();
+    expect(screen.queryByText("Peso")).toBeNull();
+    expect(screen.getByRole("form", { name: "Aceptación" })).toHaveTextContent(ORDEN.code);
+  });
   it("lee orden, documentos vigentes y aceptación previa con el tenant del principal, sin releer clients", async () => {
     await abrir();
     expect(h.getOrder).toHaveBeenCalledTimes(1);
