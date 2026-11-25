@@ -438,11 +438,8 @@ describe("envío (Paso 3b, C)", () => {
     expect(await q(db, "select estado from public.office_tasks")).toEqual([{ estado: "terminada" }]);
   }, 60_000);
 
-  const enUnMinuto = () => Math.floor(Date.now() / 1000) + 60;
   it.each([
     ["otra_bandeja", { bandejas: { 41: 6 } }],
-    ["ya_contestada", { salidaPrevia: { 41: enUnMinuto() } }],
-    ["cliente_escribio", { entradaPrevia: { 41: enUnMinuto() } }],
     ["forma_desconocida", { forma: "desconocida" as const }],
   ] as const)("%s: no se envía, queda «bloqueado» y la tarea termina (no se reintenta)", async (codigo, o) => {
     const db = await unaAprobada();
@@ -453,6 +450,32 @@ describe("envío (Paso 3b, C)", () => {
     expect(salientes).toEqual([]);
     expect(await q(db, "select estado, codigo from public.office_envios")).toEqual([{ estado: "bloqueado", codigo }]);
     expect(await q(db, "select estado from public.office_tasks")).toEqual([{ estado: "terminada" }]);
+  }, 60_000);
+
+  it.each((["ya_contestada", "cliente_escribio"] as const).flatMap((codigo) => [-1, 1].map((diferencia) => ({ codigo, diferencia }))))("$codigo: diferencia $diferencia s con demora controlada", async ({ codigo, diferencia }) => {
+    const registradoEn = Date.now();
+    const db = await unaAprobada();
+    // Simula en la fixture un borrador creado 61 s después de registrar el caso.
+    // No espera un minuto ni sustituye los temporizadores nativos de PGlite.
+    await db.query("update public.office_borradores set creado_en = $1::timestamptz", [new Date(registradoEn + 61_000).toISOString()]);
+    const almacen = almacenEnvio(db);
+    const [borrador] = await almacen.porHacer(1);
+    const borradorS = Date.parse(borrador.borradorCreadoEn) / 1000;
+    expect(Number.isFinite(borradorS)).toBe(true);
+    expect(borradorS * 1000 - registradoEn).toBe(61_000);
+    expect(Math.floor(registradoEn / 1000) + 60).toBeLessThan(borradorS);
+    // Los mensajes anteriores permiten enviar; los posteriores bloquean.
+      const tiempo = borradorS + diferencia;
+      const { c, salientes } = chatwootDoble({ 41: 11 }, codigo === "ya_contestada"
+        ? { salidaPrevia: { 41: tiempo } } : { entradaPrevia: { 41: tiempo } });
+      const env = { config: configEnvio(ENV), almacen, chatwoot: c };
+      expect(await procesarEnvios(env)).toEqual({ estado: "hecho", resultados: [diferencia > 0 ? codigo : "enviado"] });
+      expect(await procesarEnvios(env)).toEqual({ estado: "hecho", resultados: [] });
+      expect(salientes).toHaveLength(diferencia > 0 ? 0 : 1);
+      expect(await q(db, "select estado, codigo from public.office_envios order by estado")).toEqual(diferencia > 0
+        ? [{ estado: "bloqueado", codigo }]
+        : [{ estado: "enviado", codigo: null }, { estado: "enviando", codigo: null }]);
+      expect(await q(db, "select estado from public.office_tasks")).toEqual([{ estado: "terminada" }]);
   }, 60_000);
 
   it("B3: si la tarea pasó a otra conversación, no se envía a ninguna (conversacion_cambio)", async () => {

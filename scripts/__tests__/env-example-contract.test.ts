@@ -43,6 +43,24 @@ const IGNORAR =
 
 const RAICES = ["lib", "app", "scripts", "components"];
 
+// Parámetros locales de fixtures: no son requisitos del despliegue.
+// La excepción exige tanto la ruta como el nombre completo.
+const PARAMETROS_FIXTURE: Record<string, readonly string[]> = {
+  "lib/studio/__tests__/invoice-mail-render-ve.test.ts": ["INVOICE_MAIL_EVIDENCE_DIR"],
+  "scripts/portal-calculadora-fixture.mjs": ["PORTAL_DEPS_ROOT", "PORTAL_FIXTURE_DIR", "NODE_PATH"],
+  "scripts/portal-calculadora-regression.mjs": ["PORTAL_DEPS_ROOT", "PORTAL_FIXTURE_DIR"],
+  "scripts/portal-foco-fixture.mjs": ["PORTAL_DEPS_ROOT", "PORTAL_FIXTURE_DIR", "NODE_PATH"],
+  "scripts/portal-foco-regression.mjs": ["PORTAL_DEPS_ROOT", "PORTAL_FIXTURE_DIR"],
+  "scripts/qa-noticias-articulo.mjs": ["QA_VERSION", "QA_COMPONENT", "QA_FIXTURES"],
+};
+
+function variablesSinDocumentar(ruta: string, src: string, ejemplo: string): string[] {
+  return [...src.matchAll(/process\.env\.([A-Z][A-Z_0-9]+)/g)]
+    .map((m) => m[1])
+    .filter((v) => !IGNORAR.test(v) && !PARAMETROS_FIXTURE[ruta]?.includes(v)
+      && !new RegExp(`\\b${v}\\b`).test(ejemplo));
+}
+
 function fuentes(dir: string, acc: string[] = []): string[] {
   let entradas;
   try {
@@ -86,19 +104,22 @@ async function leerTodos(rutas: string[], tope = 32): Promise<string[]> {
 describe(".env.example documenta lo que el código lee", () => {
   it("no hay variables de configuración sin documentar", async () => {
     const usadas = new Set<string>();
-    const rutas = RAICES.flatMap((r) => fuentes(r)).map((f) => join(process.cwd(), f));
-    for (const src of await leerTodos(rutas)) {
-      for (const m of src.matchAll(/process\.env\.([A-Z][A-Z_0-9]+)/g)) {
-        usadas.add(m[1]);
-      }
-    }
+    const rutas = RAICES.flatMap((r) => fuentes(r));
     const ejemplo = await readFile(join(process.cwd(), ".env.example"), "utf8");
-    // Límite de palabra, no `includes`: con subcadena, FOO se daría por
-    // documentada porque existe FOO_BAR. Lo cazó una prueba de mutación.
-    const documentada = (v: string) => new RegExp(`\\b${v}\\b`).test(ejemplo);
-    const faltantes = [...usadas]
-      .filter((v) => !IGNORAR.test(v) && !documentada(v))
-      .sort();
+    const textos = await leerTodos(rutas);
+    rutas.forEach((ruta, i) => variablesSinDocumentar(ruta, textos[i], ejemplo).forEach((v) => usadas.add(v)));
+    const faltantes = [...usadas].sort();
     expect(faltantes).toEqual([]);
   });
+
+  it.each(Object.entries(PARAMETROS_FIXTURE).flatMap(([ruta, nombres]) => nombres.map((nombre) => ({ ruta, nombre }))))(
+    "$ruta: limita $nombre al fixture exacto y detecta mutantes", ({ ruta, nombre }) => {
+      const consumo = `process.env.${nombre}`;
+      expect(variablesSinDocumentar(ruta, consumo, "")).toEqual([]);
+      expect(variablesSinDocumentar("app/api/control/route.ts", consumo, "")).toEqual([nombre]);
+      expect(variablesSinDocumentar("scripts/operacion.mjs", consumo, "")).toEqual([nombre]);
+      expect(variablesSinDocumentar(ruta, `${consumo}_OTRO`, "")).toEqual([`${nombre}_OTRO`]);
+      expect(variablesSinDocumentar(ruta, `${consumo}_OTRO`, `${nombre}_OTRO_MAS`)).toEqual([`${nombre}_OTRO`]);
+    },
+  );
 });
