@@ -14,3 +14,6 @@ Pruebas nuevas preparadas CostingClient.reflow.test.tsx: foco header/ranking al 
 Pendiente: repetir matriz real desde este hijo, viewport/ancestros/última columna/teclado, control modal Agentes y caso dark390 de retorno de foco faltante en evidencia anterior. Zoom nativo pendiente de método compatible, según msg_71102aa2b72a. Luego focales seriales y revisión independiente; no declarar aprobado por preparación.
 
 BCV debe quedar en commit posterior separado con fmtNumeroPantalla(rate), sin redondear la tasa ni alterar FX/exportes; su lectura literal previa conservaba la precisión del Number, así que se conserva la llamada sin opciones. Se agregará regresión de etiqueta, y las pruebas esperarán turno.
+
+
+CORTES LOCALES: evidencia 01b247e26; candidata de reflujo/foco 4bbfcb7d6; etiqueta BCV en commit posterior. El arreglo BCV usa fmtNumeroPantalla(rate) sin cambiar el valor que consume money/resolveDisplayRate. Regresión preparada 1234.56789 -> Moneda · BCV 1.234,56789; sin toFixed ni cambio de fuente. No se ejecuta aún por turno reservado. Diff --check y transpilación sintáctica sí se revisan; no sustituyen focales/tipos/browser.

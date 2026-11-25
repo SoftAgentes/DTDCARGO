@@ -970,3 +970,9 @@ Allowlist exacta de preparación (sin cambios de producto):
 - `scripts/costing-agentes-visual.mjs`
 - `docs/specs/0687-rebrand-cifras-formato-ve/spec.md`
 - `.agents/handoffs/task_e41d4336d018.md`
+
+### Etiqueta BCV de Costing tras banco visual (task_e41d4336d018)
+
+Director msg_18ee0d2f469a: localizar lectura del rate en el encabezado, sin cambiar tasa usada, cómputos ni exportación. fmtNumeroPantalla(rate) sin opciones conserva la precisión del Number que antes se interpolaba directamente; no aplicar el límite 2..4 de otra superficie. Commit distinguible del reflujo.
+
+Allowlist antes de editar: `app/studio/(app)/costing/_components/CostingClient.tsx` (solo etiqueta), `app/studio/(app)/costing/_components/CostingClient.reflow.test.tsx` (regresión de tasa), este spec y `.agents/handoffs/task_e41d4336d018-candidata.md`. Pruebas en cola tras ventanas del integrador.

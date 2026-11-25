@@ -339,7 +339,7 @@ function Header({
               textTransform: "uppercase",
             }}
           >
-            {rate === null ? "Moneda · Sin tasa de bolívares en Admin › Tasas" : `Moneda · BCV ${rate}`}
+            {rate === null ? "Moneda · Sin tasa de bolívares en Admin › Tasas" : `Moneda · BCV ${fmtNumeroPantalla(rate)}`}
           </span>
           <SegmentedControl<DisplayCurrency>
             variant="pills"

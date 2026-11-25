@@ -1,4 +1,4 @@
-﻿import { render, screen, cleanup, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, cleanup, fireEvent, waitFor } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { CostingClient } from "./CostingClient";
 import { costingTotals, marginByRoute, type CostingRow } from "@/lib/studio/costing/queries";
@@ -18,4 +18,10 @@ it.each(["header","ranking"])("retorna al disparador real del editor: %s",async 
 });
 it.each([["Ranking de embarques","Ranking de embarques"],["Margen por ruta","Margen por ruta"]])("mantiene región enfocable y texto completo en %s",(tab,label)=>{
  mount();fireEvent.click(screen.getByRole("tab",{name:tab}));expect(screen.getByRole("region",{name:label}).tabIndex).toBe(0);expect(screen.getAllByText("$123.456.790").length).toBeGreaterThan(0);
+});
+
+it("etiqueta BCV localiza la tasa sin redondearla ni alterar props",()=>{
+ const vesRate=1234.56789;
+ render(<CostingClient rows={rows} totals={costingTotals(rows)} routes={marginByRoute(rows)} templates={[]} forecast={buildForecast([],[])} vesRate={vesRate}/>);
+ expect(screen.getByText("Moneda · BCV 1.234,56789")).toBeTruthy();expect(vesRate).toBe(1234.56789);
 });
