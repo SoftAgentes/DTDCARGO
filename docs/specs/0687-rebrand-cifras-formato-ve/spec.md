@@ -1215,3 +1215,63 @@ Allowlist: `app/studio/_components/wiring/GlobalSearchModal.tsx`,
 `app/studio/_components/wiring/GlobalSearchModal.entrada.test.tsx`, esta spec y
 `.agents/handoffs/task_1f3d1a019566.md`. Pruebas de teclas, foco e invocaciones
 con server action/router/reporter simulados; sin backend ni publicación.
+
+## CRM anual exacto localizado (task_d1d330ee287d, 2026-11-25)
+
+Base fija `60d2a7a14925731f7df15b242b6d98fda4b8ceb1`, hijo
+`SoftAgentes/rebrand-0687-crm-anual`. Inventario previo: los lectores visuales
+anuales de CRM son KommoBoardView (cabecera de columna y tarjeta), KommoClient
+(fila worklist) y DireccionTab (KPI y contraste CRM/ERP). La página CRM prepara
+el DTO, no lo formatea. `formatAnnualUsd` tiene un default en-US y un argumento
+es-VE exacto; no se convierte subtotalUsd a Number ni se modifica BigInt/DTO.
+`billingStatus` permite formatear el conteo por callback; se adopta
+fmtNumeroPantalla solo en estas lecturas humanas de CRM, incluidos titles.
+El nominal ya usa fmtUsd venezolano; se conserva su valor y sus guardas propias,
+separado del anual. La columna debe leer ambos conceptos con la misma convención.
+
+Lectores externos inventariados antes de cambiar defaults (que NO se cambian):
+FidelizacionClient aún usa default; Referidos Portal ya pide es-VE directamente,
+sin relocalizar la cadena; Reportes y embarques-sin-facturar ya piden es-VE;
+CSV usa billingStatus default y subtotalUsd canónico. Los tests del helper
+conservan en-US por compatibilidad. No hay reexportación de esos dos helpers.
+No se amplía este corte a Fidelización, CSV ni Referidos ni se introduce doble
+conversión en ellos. El lector de CRM importa directamente el helper exacto.
+
+Allowlist exacta previa a producto/pruebas:
+
+- `app/studio/(app)/crm/_components/KommoBoardView.tsx`
+- `app/studio/(app)/crm/_components/KommoClient.tsx`
+- `app/studio/(app)/crm/_components/DireccionTab.tsx`
+- `app/studio/(app)/crm/_components/KommoBoardView.annual-billing.test.tsx`
+- `app/studio/(app)/crm/_components/KommoClient.annual-billing.test.tsx`
+- `app/studio/(app)/crm/_components/DireccionTab.annual-billing.test.tsx`
+- `app/studio/(app)/crm/_components/__tests__/annual-billing-fixtures.ts`
+- `docs/specs/0687-rebrand-cifras-formato-ve/spec.md`
+- `.agents/handoffs/task_d1d330ee287d.md`
+
+Aceptación: fixture nominal/anual 9876.50 en la misma columna; centavos, cero,
+negativo, sin tasa 1.200, DTO ausente/inválido, cruce parcial o ausente y cadena
+mayor que MAX_SAFE_INTEGER. Aserciones literales independientes en la región de
+cada monto; las ausencias deben excluir ambas convenciones nominales cuando
+corresponde, sin confundir un nominal legítimo de otra fila con un fallback.
+Conservar sumas exactas por documento, estados, deduplicación por cliente,
+separación nominal/facturado, filtros, navegación, permisos y acciones.
+Estática/SSR aislado mientras verify tiene turno; suites seriales coordinadas,
+sin servicios, DB, navegador, instalación, build, push ni publicación.
+
+Ampliación previa de allowlist: `app/studio/(app)/crm/__tests__/annual-billing-page.test.tsx`.
+Los tres fallos CRM del intento 1 del integrador son dos casos de esta página
+(tablero/dirección, nominal) y uno de KommoBoardView que buscan /9,876/; el
+recibo `task_14e9c0a5a154/vitest-intento1-causas.txt` los identifica. Se conserva
+la lectura real de página/analytics con datos ficticios y se corrigen únicamente
+aserciones de salida localizadas y negativas de ambas convenciones.
+
+Cierre focal de task_d1d330ee287d: seis suites seriales 100/100, exit 0
+(CRM tablero 13, worklist 14, Dirección 8, página/analytics 11, helper 29,
+Referidos 25). ESLint exit 0 con dos warnings preexistentes no modificados
+(Date.now de tablero, setState en efecto de worklist). Estática AST de doce
+llamadas y SSR real antes/después preservan decimal exacto y no cambian
+defaults/Referidos/CSV. Evidencia local
+`LOCALAPPDATA/DTD-rebrand-evidencia/task_d1d330ee287d/`.
+Turno cedido a Monetarios y F18, integrador avisado; sin navegador, servicios,
+build o verify propios, sin push ni publicación. SDD global no se declara cerrada.

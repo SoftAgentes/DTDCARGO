@@ -1,3 +1,4 @@
+import { fmtNumeroPantalla } from "@/lib/shared/cifras";
 import { BILLING_UNAVAILABLE, billingStatus, formatAnnualUsd, sumAnnualBilling, type AnnualBillingRead } from "@/lib/shared/annual-billing";
 /**
  * Tablero kanban del CRM Kommo (SDD-0078 · vista Tablero).
@@ -274,8 +275,8 @@ export function KommoBoardView({
                         : "Facturación ERP atribuida a las tarjetas; valor nominal CRM separado"
                     }
                   >
-                    <div>{truncated ? "Tarjetas cargadas · " : ""}ERP: {formatAnnualUsd(erp.subtotalUsd)}</div>
-                    <div style={{ font: "500 11px/1.4 var(--f-sans)" }}>{billingStatus(erp)}</div>
+                    <div>{truncated ? "Tarjetas cargadas · " : ""}ERP: {formatAnnualUsd(erp.subtotalUsd, "es-VE")}</div>
+                    <div style={{ font: "500 11px/1.4 var(--f-sans)" }}>{billingStatus(erp, fmtNumeroPantalla)}</div>
                     {convertedAvailable && <div>Valor nominal CRM: {fmtUsd(nominal)}</div>}
                   </div>
                 </div>
@@ -386,10 +387,10 @@ export function KommoBoardView({
                             {erpVal != null ? (
                               <span
                                 style={{ font: "700 12px/1 var(--f-mono)", color: erpVal.state === "completo" ? "var(--success)" : "var(--ink-soft)" }}
-                                title={billingStatus(erpVal)}
+                                title={billingStatus(erpVal, fmtNumeroPantalla)}
                               >
-                                {formatAnnualUsd(erpVal.subtotalUsd)}
-                      <small style={{ display: "block", lineHeight: 1.4, font: "500 11px/1.4 var(--f-sans)", marginTop: 5 }}>{billingStatus(erpVal)}</small>
+                                {formatAnnualUsd(erpVal.subtotalUsd, "es-VE")}
+                      <small style={{ display: "block", lineHeight: 1.4, font: "500 11px/1.4 var(--f-sans)", marginTop: 5 }}>{billingStatus(erpVal, fmtNumeroPantalla)}</small>
                               </span>
                             ) : kommoPrice > 0 ? (
                               <span

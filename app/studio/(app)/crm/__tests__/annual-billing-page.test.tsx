@@ -103,15 +103,17 @@ describe.each(["asesor", "tablero"])("0572-b · lector real → RSC → %s", (ta
     io.analytics.mockImplementation(() => actual.getKommoAnalytics(analyticsSession(converted, annualError), new Date("2026-10-20T12:00:00Z")));
     render(await Page({ searchParams: Promise.resolve({ tab }) }));
     expect(screen.getByText("Lead sintético")).toBeInTheDocument();
+    const fila = screen.getByText("Lead sintético").closest(tab === "tablero" ? "article" : '[role="row"]') as HTMLElement;
     if (nominal) {
-      expect(screen.getAllByText(/9,876/).length).toBeGreaterThan(0);
-      expect(screen.queryByText("Facturación anual no disponible")).not.toBeInTheDocument();
+      expect(within(fila).getByText("$9.876,00")).toBeInTheDocument();
+      expect(fila.textContent).not.toContain("$9,876.00");
+      expect(within(fila).queryByText("Facturación anual no disponible")).not.toBeInTheDocument();
       if (tab === "tablero") {
-        expect(within(screen.getByRole("region", { name: "Ganado" })).getByText(/Valor nominal CRM:.*9,876/)).toBeInTheDocument();
+        expect(within(screen.getByRole("region", { name: "Ganado" })).getByText(/Valor nominal CRM: \$9\.876,00/)).toBeInTheDocument();
       }
     } else {
-      expect(screen.queryByText(/9,876/)).not.toBeInTheDocument();
-      expect(screen.getAllByText("Facturación anual no disponible").length).toBeGreaterThan(0);
+      expect(fila.textContent).not.toMatch(/\$9(?:,876\.00|\.876,00)/);
+      expect(within(fila).getByText("Facturación anual no disponible")).toBeInTheDocument();
     }
     const data = await io.analytics.mock.results[0].value;
     expect(data.convertedAvailable).toBe(converted !== "error");
