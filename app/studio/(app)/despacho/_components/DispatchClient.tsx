@@ -8,7 +8,7 @@
  * Selección de packages via state local (Set<id>).
  */
 
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { DispatchKpis } from "./DispatchKpis";
 import { DispatchQueueTable } from "./DispatchQueueTable";
@@ -73,31 +73,43 @@ export function DispatchClient({
   const odId = params.get("od");
 
   // Selection state: packages elegidos para una OD nueva
-  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
-  // Carga fraccionada: cuántas cajas por package (default = boxes_total)
-  const [shippedMap, setShippedMap] = useState<Map<string, number>>(new Map());
+  const [selection, setSelection] = useState<Map<string, number>>(new Map());
+  // La cola ya aplica la elegibilidad de negocio en servidor. La selección y
+  // sus cantidades solo pueden referirse a paquetes que siguen en esa cola.
+  const selectedPackages = queue.filter((p) => selection.has(p.id) && p.boxes_total > 0);
+  const shippedMap = new Map(selectedPackages.map((p) => [
+    p.id, Math.min(p.boxes_total, Math.max(1, selection.get(p.id) ?? p.boxes_total)),
+  ]));
+  const selectedIds = new Set(shippedMap.keys());
+  if (selection.size !== shippedMap.size || [...shippedMap].some(([id, n]) => selection.get(id) !== n)) {
+    setSelection(shippedMap);
+  }
+
+  const search = params.toString();
+  useEffect(() => {
+    if (view !== "create-od" || selectedIds.size > 0) return;
+    const sp = new URLSearchParams(search);
+    sp.delete("view"); sp.delete("od");
+    const qs = sp.toString();
+    router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+  }, [view, selectedIds.size, search, pathname, router]);
 
   const toggleSelect = (pkg: EligiblePackage) => {
-    setSelectedIds((prev) => {
-      const next = new Set(prev);
+    const visible = queue.find((p) => p.id === pkg.id && p.boxes_total > 0);
+    if (!visible) return;
+    setSelection((prev) => {
+      const next = new Map(prev);
       if (next.has(pkg.id)) {
         next.delete(pkg.id);
-        setShippedMap((m) => {
-          const nm = new Map(m);
-          nm.delete(pkg.id);
-          return nm;
-        });
       } else {
-        next.add(pkg.id);
-        setShippedMap((m) => new Map(m).set(pkg.id, pkg.boxes_total));
+        next.set(pkg.id, visible.boxes_total);
       }
       return next;
     });
   };
 
   const clearSelection = () => {
-    setSelectedIds(new Set());
-    setShippedMap(new Map());
+    setSelection(new Map());
   };
 
   const openCreate = () => {
@@ -136,7 +148,6 @@ export function DispatchClient({
     });
   };
 
-  const selectedPackages = queue.filter((p) => selectedIds.has(p.id));
   const odToCancel = activeOds.find((o) => o.id === odId);
 
   // Worst status entre los 2 channels (si uno está error, mostrar error)
@@ -234,9 +245,12 @@ export function DispatchClient({
             selectedIds={selectedIds}
             shippedMap={shippedMap}
             onToggle={toggleSelect}
-            onChangeShipped={(id, n) =>
-              setShippedMap((m) => new Map(m).set(id, Math.max(1, n)))
-            }
+            onChangeShipped={(id, n) => {
+              const p = selectedPackages.find((p) => p.id === id);
+              if (!p) return;
+              const cantidad = Number.isFinite(n) ? Math.trunc(n) : 1;
+              setSelection((m) => new Map(m).set(id, Math.min(p.boxes_total, Math.max(1, cantidad))));
+            }}
           />
         </div>
 
@@ -245,7 +259,7 @@ export function DispatchClient({
       </div>
 
       {/* Drawers */}
-      {view === "create-od" && (
+      {view === "create-od" && selectedPackages.length > 0 && (
         <CreateOdDrawer
           selectedPackages={selectedPackages}
           shippedMap={shippedMap}

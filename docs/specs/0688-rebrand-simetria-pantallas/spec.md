@@ -908,3 +908,10 @@ Contrato local de §6 y TBL-01 sobre SDD-0016/0522: cada acción de la barra CN 
 
 Allowlist exacta CN: `app/studio/(app)/cn/_components/AlmacenCnClient.tsx`, `app/studio/(app)/cn/_components/__tests__/AlmacenCnClient.seleccion.test.tsx`, esta spec (esta adenda), `.agents/handoffs/task_0a2b5d643c66-cn.md`.
 Prueba con tabla y barra/ConfirmDialog reales, acciones en memoria, A→B, A+B→B, retorno de A, cambio de URL, confirmación abierta y permisos/pending. No cierra la fase global ni depende del cierre QR separado.
+### Acciones por lote · Despacho: IDs y carga fraccionada vigentes (task_0a2b5d643c66)
+
+Contrato local de §6/TBL-01 sobre SDD-0029: selección, contador, casillas, cantidades y creación de OD derivan de los paquetes que siguen en la cola elegible del servidor. En refresh o hub A+B→B se preserva B y su cantidad parcial válida; A no reaparece seleccionada ni con su cantidad anterior. Si baja la cantidad disponible se recorta el exceso sin expandir otras elecciones. Cambiar cantidades solo afecta paquetes seleccionados visibles. El panel abierto refleja el conjunto efectivo; sin paquetes se desmonta y retira view=create-od de la URL. Motivos parciales se conservan solo mientras su paquete siga elegido y parcial. No cambia política de pago, scoring, capacidad, motivo obligatorio, permisos ni controles servidor.
+
+Allowlist exacta Despacho: `app/studio/(app)/despacho/_components/DispatchClient.tsx`, `app/studio/(app)/despacho/_components/DispatchQueueTable.tsx` (nombres accesibles), `app/studio/(app)/despacho/_components/CreateOdDrawer.tsx` (depuración de motivos), `app/studio/(app)/despacho/_components/__tests__/DispatchClient.seleccion.test.tsx`, esta spec (esta adenda), `.agents/handoffs/task_0a2b5d643c66-despacho.md`.
+
+Aceptación focal: baseline real abre panel de cero paquetes por refresh/hub; corregido no ofrece acción/panel vacío. Tabla y panel reales, acciones de memoria: A→B, A+B→B con cantidad por ID, panel abierto, retorno A, cantidades disponibles reducidas, motivo de parcial que pasa a completo, pending/denegación simulada y Limpiar. React DOM basta para este delta; no se consume navegador ni se cierra la fase global.

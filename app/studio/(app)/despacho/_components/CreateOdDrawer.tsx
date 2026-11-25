@@ -56,7 +56,7 @@ export function CreateOdDrawer({
   const [routeId, setRouteId] = useState<string>("");
   const [truckId, setTruckId] = useState<string>("");
   const [driverId, setDriverId] = useState<string>("");
-  const [splitReasons, setSplitReasons] = useState<Map<string, DispatchSplitReason>>(
+  const [storedSplitReasons, setSplitReasons] = useState<Map<string, DispatchSplitReason>>(
     new Map(),
   );
 
@@ -99,6 +99,8 @@ export function CreateOdDrawer({
   const partials = selectedPackages.filter(
     (p) => (shippedMap.get(p.id) ?? p.boxes_total) < p.boxes_total,
   );
+  const splitReasons = new Map([...storedSplitReasons].filter(([id]) => partials.some((p) => p.id === id)));
+  if (splitReasons.size !== storedSplitReasons.size) setSplitReasons(splitReasons);
   const partialsMissingReason = partials.filter((p) => !splitReasons.has(p.id));
 
   const canSubmit =
