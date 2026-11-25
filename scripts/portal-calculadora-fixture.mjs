@@ -1,9 +1,10 @@
-const fs = require('node:fs');
-const path = require('node:path');
-const http = require('node:http');
-const {createRequire} = require('node:module');
+import fs from 'node:fs';
+import path from 'node:path';
+import http from 'node:http';
+import {createRequire, Module} from 'node:module';
+const require = createRequire(import.meta.url);
 const root = process.cwd();
-const deps=process.env.PORTAL_DEPS_ROOT || root; process.env.NODE_PATH=path.join(deps,'node_modules'); require('module').Module._initPaths(); const r = createRequire(path.join(deps, 'package.json'));
+const deps=process.env.PORTAL_DEPS_ROOT || root; process.env.NODE_PATH=path.join(deps,'node_modules'); Module._initPaths(); const r = createRequire(path.join(deps, 'package.json'));
 const esbuild = require(path.join(deps,'node_modules/.pnpm/esbuild@0.28.1/node_modules/esbuild'));
 const cr = createRequire(r.resolve('@tailwindcss/postcss'));
 const nr = createRequire(cr.resolve('@tailwindcss/node'));

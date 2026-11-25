@@ -373,6 +373,8 @@ export function PortalCalcFab() {
 function QuickCalc() {
   const [expr, setExpr] = useState("");
   const [copied, setCopied] = useState(false);
+  // Solo una copia confirmada de esta instancia acredita el origen de una salida agrupada.
+  const ownCopy = useRef<{ display: string; canonical: string } | null>(null);
 
   const result = calculate(expr);
   const res = result.display;
@@ -383,7 +385,7 @@ function QuickCalc() {
     if (k === "⌫") return setExpr((e) => e.slice(0, -1));
     if (k === "=") {
       setValidate(true);
-      if (result.canonical !== null) setExpr(result.canonical);
+      if (result.canonical !== null) setExpr(result.canonical.replace(".", ","));
       return;
     }
     setExpr((e) => e + k);
@@ -394,6 +396,7 @@ function QuickCalc() {
     try {
       if (!navigator.clipboard?.writeText) return;
       await navigator.clipboard.writeText(v);
+      if (result.canonical !== null) ownCopy.current = { display: v, canonical: result.canonical };
     } catch {
       return;
     }
@@ -408,6 +411,18 @@ function QuickCalc() {
       <input
         value={expr}
         onChange={(e) => { setExpr(e.target.value); setCopied(false); }}
+        onPaste={(event) => {
+          const text = event.clipboardData.getData("text/plain");
+          const own = ownCopy.current;
+          if (!own || text !== own.display) return;
+          event.preventDefault();
+          const input = event.currentTarget;
+          const start = input.selectionStart ?? 0, end = input.selectionEnd ?? start;
+          const inserted = own.canonical.replace(".", ",");
+          setExpr(expr.slice(0, start) + inserted + expr.slice(end));
+          setCopied(false);
+          requestAnimationFrame(() => input.setSelectionRange(start + inserted.length, start + inserted.length));
+        }}
         onBlur={() => setValidate(true)}
         aria-invalid={validate && !!expr && !!result.error}
         aria-describedby="quick-calc-result"

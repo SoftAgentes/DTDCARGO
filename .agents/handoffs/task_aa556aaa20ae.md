@@ -30,3 +30,21 @@ Reproducir con PORTAL_DEPS_ROOT apuntando al principal y PORTAL_FIXTURE_DIR a la
 Verify general y build Next NO EJECUTADOS según encargo. No se prueba ni modifica el cotizador FCL/tarifas. NUM-01 cumplimiento del corte; sin nueva primitiva compartida. La spec global no se declara terminada. Director conserva revisión/integración y publicación.
 
 FUERA DE ALCANCE DETECTADO: ninguno añadido.
+
+## Adenda de revisión · task_7fc4c5c1528c
+
+Esta adenda sustituye las decisiones de precisión/redondeo y reproducción anteriores; conserva el registro histórico del primer corte.
+
+- Reproducido ESLint real sobre ambos CJS: falla por react-hooks/set-state-in-effect sin plugin. Siguiendo el corte 03bef1b25 se migraron a scripts/portal-calculadora-fixture.mjs y scripts/portal-calculadora-regression.mjs con imports ESM y createRequire para dependencias resueltas. Ambos MJS y los tres archivos TS/TSX pasan ESLint real, sin config/ignore/override global.
+- Enter y botón igual confirman texto editable sin miles y con coma: 12324,5. La salida permanece 12.324,5; screenshot corregido en la evidencia nueva. El canónico interno conserva punto, nunca se presenta directamente como texto editable al confirmar.
+- Copia exitosa guarda el último par display/canónico en esta instancia. Pegado cuyo texto coincide exactamente con esa última copia inserta el canónico con coma y respeta selección. Prueba de ida/vuelta y encadenamiento pasa también con enteros agrupados de un único punto. Es una coincidencia de texto de la última copia confirmada, no una detección del origen del portapapeles del SO: después de recargar/cerrar la instancia o ante otro texto no existe ese reconocimiento. Para pegados externos o sin coincidencia rige NUM-01: un separador único es decimal, agrupaciones mixtas/repetidas son error. No se adivinan miles a partir de texto ambiguo.
+- Se retiraron límites nuevos de 200 caracteres y 8 decimales por operando. interpretarLiteral recibe precisión explícita del literal: valida separadores conservando alta precisión de entrada; el resultado final sigue hasta 8 decimales. Pruebas con 9 y más de 220 posiciones decimales. No se impone máximo nuevo de magnitud.
+- Redondeo final conserva la regla matemática de Math.round anterior: empate hacia +infinito. -0.000000005 resulta 0, -0.0000000051 resulta -0.00000001 y -1.000000005 resulta -1. Se retira el half-up simétrico del primer corte; no requiere aceptar un cambio en empates negativos.
+- comparacion.json ejecuta safeEval real extraído de 62787ff61 y evaluador nuevo sobre 14 entradas. Cambios aceptados explícitamente por aserciones de regresión: 2*-3 corrige el fallo unario anterior (-3) a -6; 9007199254740993+1 corrige el float anterior (9007199254740992) al entero exacto 9007199254740994. La notación -1e-8 se serializa sin exponente. Operaciones ordinarias, resto y casos negativos alrededor del medio paso conservan valor. La aritmética racional evita errores binarios, no promete reproducir sus errores para todos los operandos.
+
+Evidencia nueva: %LOCALAPPDATA%/DTD-rebrand-evidencia/0687-calculadora-portal-revision, con comparacion.json, comparar.cjs (runner externo, no producto), regression.json y calculadora-1280.png/calculadora-390.png.
+PASÓ: 36 pruebas unitarias (5.15 s); navegador con componente real en ambos anchos, Enter, botones, copia/pegado propio y operación posterior; lint real de ambos MJS y componentes/tests; diff --check.
+Tipos: tsc --noEmit --incremental false -p tsconfig.json FALLÓ por TS2352 preexistente en scripts/fixtures/listados-encabezados.tsx:5 (ClientListRow incompleto: updated_at, deleted_at, lat, contact_name y otros). No se modificó el archivo ajeno ni tsconfig. La repetición sobre los archivos finales terminó exit 1 con ese único diagnóstico; sin diagnósticos en los archivos del corte. No se declara tipos global en verde.
+Portapapeles/pegado siguen simulados; sin servicios, verify general, build Next ni push. Reproducir con mismos env vars anteriores y extensiones .mjs.
+
+Comprobación de procedencia del error ajeno: git hash-object y git rev-parse 62787ff61:scripts/fixtures/listados-encabezados.tsx coinciden en fbcb9be1c01410fbbb3d92bc2c84f91ec1450561.

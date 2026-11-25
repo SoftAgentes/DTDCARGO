@@ -3,11 +3,11 @@ import { interpretarLiteral } from "@/lib/shared/cifras";
 type Rational = { n: bigint; d: bigint };
 export type Calculation = { canonical: string; display: string; error: null } | { canonical: null; display: string; error: string };
 
-/** Operaciones exactas; solo el resultado final se redondea half-up a 8 decimales. */
+/** Operaciones exactas; resultado a 8 decimales, empates hacia +infinito como Math.round anterior. */
 export function calculate(input: string): Calculation {
   try {
     if (!input.trim()) return { canonical: null, display: "", error: "Escribe una operación." };
-    if (input.length > 200 || !/^[\d.,+\-*/×÷%()\s]+$/.test(input)) throw Error("Revisa la operación.");
+    if (!/^[\d.,+\-*/×÷%()\s]+$/.test(input)) throw Error("Revisa la operación.");
     const tokens = input.replaceAll("×", "*").replaceAll("÷", "/").match(/[\d.,]+|[^\s]/g) ?? [];
     let index = 0;
     function primary(): Rational {
@@ -23,7 +23,8 @@ export function calculate(input: string): Calculation {
         return value;
       }
       if (!token || !/^[\d.,]+$/.test(token)) throw Error("Completa la operación.");
-      const parsed = interpretarLiteral(token, "tasa", { decimales: 8 });
+      // La calculadora anterior limitaba la salida, no la precisión de cada operando.
+      const parsed = interpretarLiteral(token, "tasa", { decimales: token.length });
       if (!parsed.ok) throw Error(parsed.mensaje);
       const [whole, fraction = ""] = parsed.canonico.split(".");
       return { n: BigInt(whole + fraction), d: 10n ** BigInt(fraction.length) };
@@ -52,7 +53,8 @@ export function calculate(input: string): Calculation {
     const negative = (value.n < 0n) !== (value.d < 0n);
     const n = (value.n < 0n ? -value.n : value.n) * 100000000n;
     const d = value.d < 0n ? -value.d : value.d;
-    const rounded = n / d + (n % d * 2n >= d ? 1n : 0n);
+    const remainder = n % d * 2n;
+    const rounded = n / d + (remainder > d || (!negative && remainder === d) ? 1n : 0n);
     const digits = rounded.toString().padStart(9, "0");
     const whole = digits.slice(0, -8), fraction = digits.slice(-8).replace(/0+$/, "");
     const sign = negative && rounded !== 0n ? "-" : "";
