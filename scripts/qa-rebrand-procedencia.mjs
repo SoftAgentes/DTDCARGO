@@ -12,6 +12,7 @@ refs.push('9595175d21fe2b46bbe531d1f97dbf0b4661f2b4');
 refs.push('e0bc0be33b7738eeb3d95cb98e5e504370250703','b8304de9593055113e1eebceaa152b4bf5b4d4c0');
 // Cabezas revisadas posteriores al verify congelado, en orden de reunión.
 const posterior=['e1f2667161e20f75e5a0a2ad87adfb5ed031ce70','03bef1b25394eae2f75bf48c1c8a94813e3f8381','059a0570571876741113f4bdffe59227668b06eb','95cbef9041667958c833d568f1eaad438259ea33','4a2196c39a9a7a2a8530622a00b44d0cb69e538f','94420370e1ab1f4e63c7e712809ff7c74d08d8c6','8591c1dff7658a9fae3eba184d9be8193e44f9f9','08c4ed45c46529aec73fb274573e244e37ea4891'];
+posterior.push('3bc494564494a8b3e6659367696d9c81effc78b8','1b34d273f54e0fff74f74175df48a0e54eb0fc58','17387797139cb737ed83509881c9c13b6f080f89','46a146a83f179314179c171cee416524a7df4de4','a592f27891f582a9bca10628c51261834ead41f2');
 refs.push(...posterior);
 const specs=new Set(['docs/specs/0687-rebrand-cifras-formato-ve/spec.md','docs/specs/0688-rebrand-simetria-pantallas/spec.md','docs/specs/0686-rebrand-color-accion-azul/spec.md']);
 const latest=new Map();

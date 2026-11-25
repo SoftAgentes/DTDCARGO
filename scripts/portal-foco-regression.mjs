@@ -60,8 +60,14 @@ if (!folder) throw new Error('Falta PORTAL_FIXTURE_DIR');
       await page.waitForFunction(() => !document.querySelector('.portal-main').inert);
       assert.equal(await sidebar.isVisible(), true);
       await sidebar.locator('a').first().focus();
+      fs.writeFileSync(path.join(folder, `breakpoint-before-${collapsed}.json`), JSON.stringify(await page.evaluate(() => ({width:innerWidth,active:document.activeElement?.outerHTML,inSidebar:document.querySelector('aside')?.contains(document.activeElement)})), null, 2));
       await page.setViewportSize({ width: 390, height: 850 });
-      await page.waitForFunction(() => document.activeElement?.getAttribute('aria-controls') === 'portal-navigation');
+      try {
+        await page.waitForFunction(() => document.activeElement?.getAttribute('aria-controls') === 'portal-navigation');
+      } catch (error) {
+        fs.writeFileSync(path.join(folder, `breakpoint-failure-${collapsed}.json`), JSON.stringify(await page.evaluate(() => ({width:innerWidth,active:document.activeElement?.outerHTML,inSidebar:document.querySelector('aside')?.contains(document.activeElement),trigger:document.querySelector('[aria-controls="portal-navigation"]')?.outerHTML,mainInert:document.querySelector('.portal-main')?.inert})), null, 2));
+        throw error;
+      }
       assert.equal(await sidebar.isVisible(), false);
       await page.setViewportSize({ width: 1280, height: 850 });
       await sidebar.locator('a').first().focus();
