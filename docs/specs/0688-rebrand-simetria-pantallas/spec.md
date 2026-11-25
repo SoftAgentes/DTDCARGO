@@ -640,3 +640,11 @@ TableFrame existente es reutilización CMP-01; no editar compartidos. TBL-01 exi
 lectura semántica y columnas esenciales alcanzables. Orden servidor existente
 created_at descendente: comunicar dirección, sin ordenar página parcial.
 Sin cambios de consultas, permisos, alta, aviso, rastro ni datos de negocio.
+
+### Fase 5 · limitar servidor del arnés Clientes (task_f0eba2344a7b)
+Base 7a554ce9f, hijo rebrand-0688-fixture-allowlist. Allowlist previa:
+scripts/clientes-tabla-fixture.mjs, esta spec y .agents/handoffs/task_f0eba2344a7b.md.
+Sin cambios de producto. Servir únicamente bundle, tres CSS, dos fuentes y rutas
+sintéticas exactas del fixture, loopback y 404 por defecto. Prueba HTTP focal sin
+navegador: recursos cargan y recurso ficticio inocuo no permitido devuelve 404.
+No leer archivos privados ni ensayar rutas de ataque.

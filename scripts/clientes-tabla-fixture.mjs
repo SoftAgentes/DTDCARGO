@@ -47,7 +47,25 @@ return {contents:text,loader:args.path.endsWith('tsx')?'tsx':'ts'};
 }}]};const bundled=await build(buildOptions);
 console.log('Bundle listo');
 const {createServer: httpServer}=await import('node:http');
-const http=httpServer((req,res)=>{if(req.url==='/fixture-entry.tsx'){res.setHeader('Content-Type','text/javascript');return res.end(bundled.outputFiles[0].text)}const rel=req.url.split('?')[0];if(rel!=='/'&&!rel.startsWith('/studio/clientes')){const file=join(root,rel);if(existsSync(file)&&statSync(file).isFile()){res.setHeader('Content-Type',file.endsWith('.css')?'text/css':file.endsWith('.woff2')?'font/woff2':'text/plain');return res.end(readFileSync(file))}res.statusCode=404;return res.end()};res.setHeader('Content-Type','text/html');res.end(htmlPage)});
+// Solo recursos concretos usados por este HTML; ninguna ruta HTTP resuelve archivos arbitrarios.
+const publicResources = new Map([
+ ['/app/studio/tokens.css', {file:join(root,'app/studio/tokens.css'),type:'text/css'}],
+ ['/app/studio/studio.css', {file:join(root,'app/studio/studio.css'),type:'text/css'}],
+ ['/app/studio/(app)/clientes/_components/clientes-tabla.css', {file:join(root,'app/studio/(app)/clientes/_components/clientes-tabla.css'),type:'text/css'}],
+ ['/lib/font-files/nunito-sans-latin-wght.woff2', {file:join(root,'lib/font-files/nunito-sans-latin-wght.woff2'),type:'font/woff2'}],
+ ['/lib/font-files/sora-latin-wght.woff2', {file:join(root,'lib/font-files/sora-latin-wght.woff2'),type:'font/woff2'}],
+]);
+const syntheticRoutes = new Set(['/', '/studio/clientes', '/studio/clientes/ficha/DTD-0000', '/studio/clientes/ficha/DTD-8002']);
+const http=httpServer((req,res)=>{
+ const route=(req.url??'').split('?')[0];
+ if(req.method==='GET'){
+  if(route==='/fixture-entry.tsx'){res.setHeader('Content-Type','text/javascript; charset=utf-8');return res.end(bundled.outputFiles[0].text)}
+  const resource=publicResources.get(route);
+  if(resource){res.setHeader('Content-Type',resource.type);return res.end(readFileSync(resource.file))}
+  if(syntheticRoutes.has(route)){res.setHeader('Content-Type','text/html; charset=utf-8');return res.end(htmlPage)}
+ }
+ res.statusCode=404;res.end();
+});
 const ssr=await build({...buildOptions,stdin:{contents: `export {ListadosFixture} from ${JSON.stringify(join(root,source))}`,resolveDir:root,loader:'tsx'},platform:'node',packages:'external'});
 const {symlinkSync}=await import('node:fs');symlinkSync(join(root,'node_modules'),join(output,'node_modules'),'junction');writeFileSync(join(output,'ssr.mjs'),ssr.outputFiles[0].text);const {pathToFileURL}=await import('node:url');const {ListadosFixture}=await import(pathToFileURL(join(output,'ssr.mjs')));const {renderToString}=await import('react-dom/server');const React=await import('react');const html=renderToString(React.createElement(ListadosFixture));
 const htmlPage=`<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="/app/studio/tokens.css"><link rel="stylesheet" href="/app/studio/studio.css"><link rel="stylesheet" href="/app/studio/(app)/clientes/_components/clientes-tabla.css"><style>@font-face{font-family:FixtureNunito;src:url('/lib/font-files/nunito-sans-latin-wght.woff2');font-weight:200 1000}@font-face{font-family:FixtureSora;src:url('/lib/font-files/sora-latin-wght.woff2');font-weight:100 800}.studio-sys{--font-archivo:FixtureNunito;--font-archivo-black:FixtureSora;font-family:FixtureNunito}body{margin:0}</style></head><body class="studio-sys"><div id="root">${html}</div><div id="toast"></div><script type="module" src="/fixture-entry.tsx"></script></body></html>`;
@@ -55,6 +73,17 @@ await new Promise(r=>http.listen(0,'127.0.0.1',r));
 const server={resolvedUrls:{local:[`http://127.0.0.1:${http.address().port}/`]},close:()=>{http.closeAllConnections();return new Promise(r=>http.close(r))}};
 console.log(server.resolvedUrls.local[0]);
 try{
+ if(process.argv.includes('--http-check')){
+  const {strict:assert}=await import('node:assert');const results=[];
+  assert.equal(http.address().address,'127.0.0.1');
+  const origin=server.resolvedUrls.local[0];
+  for(const route of syntheticRoutes){const response=await fetch(new URL(route+'?q=ficticio',origin));assert.equal(response.status,200);assert.match(response.headers.get('content-type'),/^text\/html/);assert.ok((await response.text()).includes('id="root"'));results.push({route,status:200})}
+  for(const [route,resource] of publicResources){const response=await fetch(new URL(route,origin));assert.equal(response.status,200);assert.equal(response.headers.get('content-type'),resource.type);const bytes=Buffer.from(await response.arrayBuffer());assert.deepEqual(bytes,readFileSync(resource.file));assert.ok(bytes.length>0);if(resource.type==='font/woff2')assert.equal(bytes.subarray(0,4).toString(),'wOF2');results.push({route,status:200,bytes:bytes.length,sha256:sha256(bytes)})}
+  const bundle=await fetch(new URL('/fixture-entry.tsx',origin));assert.equal(bundle.status,200);assert.match(bundle.headers.get('content-type'),/^text\/javascript/);assert.equal(await bundle.text(),bundled.outputFiles[0].text);results.push({route:'/fixture-entry.tsx',status:200});
+  for(const route of ['/recurso-ficticio-inocuo.txt','/scripts/fixtures/clientes-tabla.tsx','/studio/clientes/fixture-inexistente']){const response=await fetch(new URL(route,origin));assert.equal(response.status,404);assert.equal(await response.text(),'');results.push({route,status:404})}
+  const report={base:'7a554ce9f',mode:'http-check',loopback:http.address().address,browserLaunched:false,results,runnerSha256:sha256(readFileSync(join(root,'scripts/clientes-tabla-fixture.mjs')))};
+  writeFileSync(join(output,'http-report.json'),JSON.stringify(report,null,2));console.log('REPORT '+join(output,'http-report.json'));
+ }else{
  const {chromium,expect}=await import('@playwright/test');const browser=await chromium.launch();
  const results=[],errors=[],blocked=[];const baseline=process.argv.includes('--base');
  const page=await browser.newPage();page.on('pageerror',e=>errors.push(e.message));
@@ -90,4 +119,5 @@ try{
  const files=[source,'scripts/clientes-tabla-fixture.mjs','app/studio/(app)/clientes/_components/ClientsClient.tsx','app/studio/_components/ui/DataTable.tsx','app/studio/studio.css','app/studio/(app)/clientes/_components/clientes-tabla.css'].filter(f=>existsSync(join(root,f)));
  writeFileSync(join(output,'report.json'),JSON.stringify({base:'dde7ed6a7',baseline,zoomMethod:'CSS zoom=2 a viewport 1280; emulación de reflow, no zoom nativo del navegador',results,errors,blocked,hashes:Object.fromEntries(files.map(f=>[f,sha256(baseline&&f.endsWith('/ClientsClient.tsx')?execFileSync('git',['show','dde7ed6a7:'+f]):readFileSync(join(root,f)))]))},null,2));console.log('REPORT '+join(output,'report.json'));
  }finally{await browser.close()}
+}
 }finally{await server.close()}
