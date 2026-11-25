@@ -42,7 +42,7 @@ import {
   notaPagosEnAnuladas,
   notaSobrepagos,
 } from "@/lib/portal/saldo-de-cuenta";
-import type { PortalInvoiceRow } from "@/lib/portal/portal-types";
+import { formatInvoiceAmount, type PortalInvoiceRow } from "@/lib/portal/portal-types";
 import type { Invoice } from "@/lib/studio/invoice-types";
 
 export const metadata: Metadata = { title: "Estado de cuenta" };
@@ -71,13 +71,6 @@ export function filasParaLedger(invoices: Invoice[]): PortalInvoiceRow[] {
       shipmentCode: i.shipment_code,
     }))
     .filter((inv) => !esAnuladaSinEmitir(inv));
-}
-
-function monto(n: number, currency: string): string {
-  return `${currency} ${n.toLocaleString("en-US", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  })}`;
 }
 
 export default async function EstadoDeCuentaPage({
@@ -163,11 +156,11 @@ export default async function EstadoDeCuentaPage({
           marginBottom: 24,
         }}
       >
-        <Total label="Facturado" value={monto(ledger.totalCargo, ledger.currency)} />
-        <Total label="Abonado" value={monto(ledger.totalAbono, ledger.currency)} />
+        <Total label="Facturado" value={formatInvoiceAmount(ledger.totalCargo, ledger.currency)} />
+        <Total label="Abonado" value={formatInvoiceAmount(ledger.totalAbono, ledger.currency)} />
         <Total
           label="Saldo"
-          value={monto(ledger.balance, ledger.currency)}
+          value={formatInvoiceAmount(ledger.balance, ledger.currency)}
           destacado
           tono={ledger.balance > 0 ? "danger" : "success"}
         />
@@ -240,13 +233,13 @@ export default async function EstadoDeCuentaPage({
                   <Td>{m.concept}</Td>
                   <Td mono>{m.reference ?? "—"}</Td>
                   <Td alineado="right" mono>
-                    {m.kind === "cargo" ? monto(m.amount, ledger.currency) : ""}
+                    {m.kind === "cargo" ? formatInvoiceAmount(m.amount, ledger.currency) : ""}
                   </Td>
                   <Td alineado="right" mono>
-                    {m.kind === "abono" ? monto(m.amount, ledger.currency) : ""}
+                    {m.kind === "abono" ? formatInvoiceAmount(m.amount, ledger.currency) : ""}
                   </Td>
                   <Td alineado="right" mono fuerte>
-                    {monto(m.balance, ledger.currency)}
+                    {formatInvoiceAmount(m.balance, ledger.currency)}
                   </Td>
                 </tr>
               ))}

@@ -1554,3 +1554,46 @@ fuera de escala permanece visible e inválida; literal nuevo por teclado/pegado
 se conserva. CSV mantiene identidad con Intl aprobado y el manifiesto no
 cambia. Evidencia y límites en .agents/handoffs/task_d5bfd118001d.md.
 Sin verify general, servicios, DB ni publicación; revisión pendiente.
+
+## Estado de cuenta Studio: seis importes ISO (task_4e2516973fec, 2026-11-25)
+
+Base fija `50cb322f76497291a8127ea0c0799c6e0e42be55`; hijo propio
+`SoftAgentes/rebrand-0687-estado-cuenta-studio`. Las seis lecturas de totales
+(Facturado, Abonado, Saldo) y movimientos (Cargo, Abono, Saldo corrido) dejan de
+usar monto local en-US y reutilizan formatInvoiceAmount compartido, conservando
+ledger.currency efectiva, signo y dos decimales. No cambia ledger, filtros,
+notas por defecto, acceso invoices, enlaces ni producto PDF.
+
+Allowlist exacta antes de editar producto/pruebas/baseline:
+
+- `app/studio/(app)/clientes/[markbox]/estado-de-cuenta/page.tsx`
+- `app/studio/(app)/clientes/__tests__/estado-de-cuenta-page.test.tsx`
+- `scripts/qa/fixtures/formato-salida-base.json`
+- `docs/specs/0687-rebrand-cifras-formato-ve/spec.md`
+- `.agents/handoffs/task_4e2516973fec.md`
+
+La única baja permitida del baseline es file de la página + owner monto + method
+toLocaleString + signature fc77d4ec324d412c9ea5d298 + count 1. El hash idéntico
+aparece en otras rutas: esas entradas permanecen byte/equivalencia de objetos
+intactas; no se regenera el inventario ni se edita detector/gate. Identidad AST
+antes/después y multiplicidad se guardan en recibo local, junto a hashes.
+
+Aceptación: página real con readers ficticios, totales por contenedor real y
+movimientos por tabla/fila/celdas, USD/VES/CNY/USDT, centavos, cero, saldo
+negativo, moneda dominante y mezcla excluida, notas intactas, filtros y permiso
+previo a cualquier lectura, cliente inexistente y enlaces preservados. Tipado
+focal incluyendo tests, lint, suites de página/ledger y gate original se ejecutan
+solo con cesión serial posterior al foco reservado de integración F15–F17.
+Durante verify solo lectura/edición/AST local ligero, sin cargas ni navegador.
+Sin servicios, datos reales, DB, envíos, instalación, build, push o publicación.
+
+Cierre task_4e2516973fec en ventana recibida de F15–F17: página/ledger/ruta PDF
+24/24 en tres suites, tipado focal incluyendo tests exit 0, lint exit 0 sin
+warnings y gate original 8/8 exit 0 sin SKIP. Se conserva el primer intento de
+tipos fallido por referencia local a next-env.d.ts inexistente; se retiró solo
+esa raíz generada, no tests ni validaciones, y pasó. Única baja baseline 71→70
+por identidad completa; las diez coincidencias de otras rutas y detector
+permanecen intactos. Recibos en
+`LOCALAPPDATA/DTD-rebrand-evidencia/task_4e2516973fec/`, límites en handoff.
+Turno ligero cedido a F18 navegación con copia a Dirección; sin más cargas,
+servicios, navegador, build, verify propios, push o publicación.
