@@ -52,7 +52,8 @@ const ESPERADO: Record<string, Cuenta> = {
   "embarques/_components/AsistenteBorrado.tsx": { aviso: 1, rol: 1, vivo: 0, contorno: 0, abrir: 0, fueraDeTab: 0 },
   // `tabIndex={-1}` es el panel del diálogo, que recibe el foco al abrir.
   "tracking/[id]/_components/ChangeDestinationModal.tsx": { aviso: 2, rol: 0, vivo: 0, contorno: 0, abrir: 0, fueraDeTab: 1 },
-  "tracking/[id]/_components/ShipmentPlanPanel.tsx": { aviso: 2, rol: 0, vivo: 0, contorno: 0, abrir: 0, fueraDeTab: 0 },
+  // SDD-0688: éxito en status de lectura; error canónico recibe foco, sin anuncio duplicado.
+  "tracking/[id]/_components/ShipmentPlanPanel.tsx": { aviso: 1, rol: 1, vivo: 0, contorno: 0, abrir: 0, fueraDeTab: 1 },
   // Excepción: «No se pudieron contar los adjuntos.» es texto en status, sin caja.
   "tracking/_components/ActiveShipmentList.tsx": { aviso: 0, rol: 1, vivo: 0, contorno: 0, abrir: 1, fueraDeTab: 1 },
   // Excepción: el contorno punteado agrupa el campo GPS del destino (sección de formulario).
@@ -122,7 +123,7 @@ const fuentes = new Map<string, string>(
   ARCHIVOS.map((ruta) => [ruta, readFileSync(join(process.cwd(), BASE, ruta), "utf8")]),
 );
 
-const TOTAL_AVISOS = 20;
+const TOTAL_AVISOS = 19;
 
 describe("SDD-0603 · tramo 5c · filas y avisos (BD-037)", () => {
   it("mira los 14 archivos de la allowlist", () => {

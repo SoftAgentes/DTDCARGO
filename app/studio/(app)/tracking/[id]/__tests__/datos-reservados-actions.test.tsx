@@ -13,7 +13,7 @@
  *  - el panel usa esta acción sólo con los nombres ocultos.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { dobleSupabase, type Doble } from "@/lib/studio/__tests__/privacidad-cn-double";
 
 const h = vi.hoisted(() => ({
@@ -158,10 +158,11 @@ const ENVIO: Shipment = {
 };
 
 async function guardarCambioDeNotas() {
+  fireEvent.click(screen.getByRole("button", {name: "Editar datos"}));
   fireEvent.change(screen.getByLabelText("Notas"), { target: { value: "Llamar antes" } });
   const form = screen.getByLabelText("Notas").closest("form") as HTMLFormElement;
   fireEvent.input(form);
-  fireEvent.submit(form);
+  await act(async () => { fireEvent.submit(form); });
   await vi.waitFor(() => expect(updateShipment).toHaveBeenCalled());
 }
 
