@@ -26,7 +26,7 @@ return <div className="fixture-shell"><aside id="shell">Shell ficticio estable <
 createRoot(document.getElementById('root')).render(<App/>);window.__F12__=true;`;
 await esbuild.build({stdin:{contents:entry,loader:'tsx',resolveDir:root},bundle:true,platform:'browser',outfile:path.join(folder,'bundle.js'),jsx:'automatic',plugins:[{name:'deps-locales',setup(build){
   build.onResolve({filter:/^react(?:-dom)?(?:\/.*)?$/},args=>({path:deps.resolve(args.path)}));
-  build.onResolve({filter:/^@\//},args=>({path:path.join(root,args.path.slice(2))}));
+  build.onResolve({filter:/^@\//},args=>{const base=path.join(root,args.path.slice(2));return {path:['','.tsx','.ts'].map(ext=>base+ext).find(file=>fs.existsSync(file))};});
 }}]});
 const css = fs.readFileSync(path.join(folder,'bundle.css'),'utf8');
 fs.writeFileSync(path.join(folder,'style.css'),fs.readFileSync('app/studio/tokens.css','utf8')+css+'\nbody{margin:0;background:var(--bg-base);color:var(--ink);font-family:system-ui}.fixture-shell{display:flex;min-height:100vh}.fixture-shell>aside{width:15%;padding:var(--s-4);border-right:1px solid var(--border)}main{flex:1;min-width:0;padding:var(--s-6)}');

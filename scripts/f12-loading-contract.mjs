@@ -51,3 +51,16 @@ test('mutantes: controles de foco y anuncios duplicados fallan', () => {
   }
 });
 test('mutante: retirar reduced motion falla', () => assert.throws(() => validate(inventory.entries, file => file === cssPath ? read(file).replace('prefers-reduced-motion','unsupported-motion') : read(file))));
+
+if(process.env.F12_NATIVE_RECEIPT){
+  const receipt=JSON.parse(read(process.env.F12_NATIVE_RECEIPT));
+  const fast=receipt.results.filter(result=>result.fastLoadSamples);
+  function validateDuration(samples){
+    const first=samples.find(sample=>sample.count>0);
+    const removed=first?samples.find(sample=>sample.at>first.at&&sample.count===0):null;
+    assert.ok(first&&removed,'Piso de aparición y retiro observados');
+    assert.ok(removed.at-first.at>=180,'Duración hasta retiro, no hasta última mutación visible');
+  }
+  test('recibo Next real: piso de dos anchos y duración visible',()=>{assert.equal(fast.length,2);for(const result of fast)validateDuration(result.fastLoadSamples);});
+  test('mutante: destello de 20ms falla',()=>assert.throws(()=>validateDuration([{at:10,count:1},{at:30,count:0}])));
+}
