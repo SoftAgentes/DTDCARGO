@@ -1,4 +1,9 @@
 /* SDD-0687: reflujo y scroll exclusivos de los modales de carga. */
+.razonAccion {
+  flex-basis: 100%;
+  margin: 0;
+}
+
 .fondo {
   min-width: 0;
 }
@@ -42,6 +47,10 @@
 }
 
 @media (max-width: 400px) {
+  .panel .razonAccion {
+    flex-basis: auto;
+  }
+
   .panel:global(.studio-ficha-embarque-modal) {
     padding: var(--s-3);
   }

@@ -21,6 +21,14 @@ async function dispararAccion() {
 }
 
 describe("ActionButton · temporizador del flash de éxito", () => {
+  it("asocia una explicación opcional al botón nativo sin agregar anuncios", () => {
+    render(<><p id="accion-ayuda">Completa el motivo.</p><ActionButton idleLabel="Guardar" disabled aria-describedby="accion-ayuda" onAction={vi.fn()} /></>);
+    expect(screen.getByRole("button")).toHaveAccessibleDescription("Completa el motivo.");
+    expect(screen.getByRole("button")).toBeDisabled();
+    expect(document.getElementById("accion-ayuda")).not.toHaveAttribute("aria-live");
+    expect(screen.getAllByRole("status")).toHaveLength(1);
+  });
+
   it("muestra el flash y vuelve a idle pasados successMs", async () => {
     render(
       <ActionButton

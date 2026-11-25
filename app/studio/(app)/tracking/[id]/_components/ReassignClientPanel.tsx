@@ -96,6 +96,16 @@ export function ReassignClientPanel({
   const motivoOk = motivo.trim().length >= 4 && motivo.trim().length <= MAX_MOTIVO;
   const listo = !!cliente && !!previa && previa.outcome === "preview" && motivoOk && !cargando;
 
+  const razonPasar = noDisponible && error ? null
+    : cargando ? "Espera a que termine la revisión del cliente."
+    : noDisponible ? "Esta acción todavía no está disponible."
+    : !cliente ? "Elige el cliente de la lista antes de continuar."
+    : !previa ? "Revisa el resultado para el cliente elegido antes de continuar."
+    : previa.outcome !== "preview" ? "Resuelve los bloqueos indicados antes de continuar."
+    : !motivoOk ? "Escribe un motivo de 4 a 1000 caracteres para continuar." : null;
+  const descripcionPasar = noDisponible && error ? "reasignar-error"
+    : razonPasar ? "reasignar-final-razon" : undefined;
+
   return (
     <>
       <div className="studio-ficha-embarque-cliente">
@@ -190,7 +200,7 @@ export function ReassignClientPanel({
             )}
 
             {error && (
-              <Aviso tono={noDisponible ? "info" : "error"} compacto>
+              <Aviso id="reasignar-error" tono={noDisponible ? "info" : "error"} compacto>
                 {error}
               </Aviso>
             )}
@@ -272,6 +282,7 @@ export function ReassignClientPanel({
                 loadingLabel="Pasando…"
                 successLabel={null}
                 disabled={!listo}
+                aria-describedby={descripcionPasar}
                 onAction={async () => {
                   if (!cliente) return { error: "Elige un cliente de la lista." };
                   const res = await reassignShipmentClient(shipmentId, cliente.id, motivo);
@@ -287,6 +298,7 @@ export function ReassignClientPanel({
                 onError={setError}
               />
             </div>
+            {razonPasar && <p id="reasignar-final-razon" className="studio-ficha-embarque-carga-nota">{razonPasar}</p>}
           </div>
         </div>
       )}

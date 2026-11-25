@@ -70,6 +70,8 @@ export function ShipmentDataPanel({
   // Dirty state — solo cuenta los campos editables.
   // client_name y client_markbox NO se chequean: son readonly (vienen de BD externa).
   const [dirty, setDirty] = useState(false);
+  const razonGuardar = isPending ? "Espera a que terminen de guardarse los cambios."
+    : !dirty ? "No hay cambios para guardar." : null;
   const checkDirty = (e: React.FormEvent<HTMLFormElement>) => {
     const form = e.currentTarget;
     const fd = new FormData(form);
@@ -434,10 +436,12 @@ export function ShipmentDataPanel({
         type="submit"
         className="studio-btn studio-btn-primary"
         disabled={!dirty || isPending}
+        aria-describedby={razonGuardar ? "datos-guardar-razon" : undefined}
         style={{ opacity: !dirty || isPending ? 0.6 : 1 }}
       >
         {isPending ? "Guardando…" : "Guardar cambios"}
       </button>
+      {razonGuardar && <p id="datos-guardar-razon" className="studio-ficha-embarque-carga-nota">{razonGuardar}</p>}
     </form>
     {showChangeDest && (
       <ChangeDestinationModal
