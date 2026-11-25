@@ -795,3 +795,50 @@ detalles internos. Conservar contacto seleccionado, habilitar reintento y manten
 el bloqueo pendiente, un único envío por doble clic, éxito único y foco al cancelar.
 Solo el consumidor cambia; no se modifica ActionButton ni servicios reales.
 Pruebas focales seriales con dobles locales; sin navegador intensivo ni build.
+### Fase 8 · Campo propuesto en TMS (Truck, Driver y Route)
+
+Encargo task_9cebe30a55d5; hijo aislado desde 9d4a48a8c. Ficha de 617a6bd54 y su estado proposed quedan intactos. Inventario: FieldText/FieldSelect/FieldError están en TruckDrawer y son usados por Truck, Driver y Route. Campo compartido no existe en el catálogo de esta base. Field locales de Academia/Club y PortalFormField pertenecen a otras superficies y no cubren ayuda/error/control visible; DateField resuelve fechas y NumericInput números, no son reemplazados.
+
+Campo entra proposed CMP-01, con dos módulos consumidores directos (helpers de TruckDrawer y selección de RouteDrawer) y Driver indirecto por los helpers existentes. API mínima: id/etiqueta, obligatorio boolean por defecto false, ayuda/error string opcionales y children(control) que entrega id, required, aria-invalid y aria-describedby. No clona elementos, no añade names/values, no valida ni administra foco. CampoError conserva el estilo anterior de FieldError, reexportado con su nombre previo. El consumidor pasa las props al control visible; NumericInput ya cumple y añade su preview al describedby. No se modifica NumericInput, parser, hooks globales ni DrawerShell.
+
+Reglas reales verificadas en validateTruckInput/validateDriverInput/validateRouteInput: patente y nombre del chofer obligatorios; demás fields helper opcionales; embarque y al menos dos paradas obligatorios en Route. Campo comunica * o (opcional) con label asociado, required en el control cuando corresponde y ayuda/error enlazados. Embarque mantiene select visible sin name y hidden shipment_id canónico; ayuda de precompletado conserva su ubicación/copy/estilo y se vincula por ID. Paradas mantienen composición/stops_json, reciben nombre accesible/IDs y vínculo al error grupal para foco. No se altera orden de campos, validación de negocio, opciones, serialización, selección ni marcas.
+
+Prueba detectó reset nativo tras retorno de acción que vaciaba select pese a estado controlado. Se reutiliza submitKeepingDraft en onSubmit de los tres formularios: borrador se conserva y state.ok sigue cerrando el drawer al éxito; no se cambia validación ni acción. Logs rojos y reparación quedan en handoff. No se introducen validadores locales ni ciclo de revalidación nuevo: Campo refleja el error que recibe y lo retira al desaparecer la prop. La adopción de FRM-01 se limita a asociación, obligatoriedad, ayuda/error y conservación; el ciclo completo de corrección y aceptación visual no se presume cumplido.
+
+Allowlist exacta:
+
+- `app/studio/_components/ui/Campo.tsx`
+- `app/studio/(app)/tms/_components/TruckDrawer.tsx`
+- `app/studio/(app)/tms/_components/DriverDrawer.tsx`
+- `app/studio/(app)/tms/_components/RouteDrawer.tsx`
+- `app/studio/(app)/tms/_components/__tests__/TruckDrawer.campos.test.tsx`
+- `app/studio/(app)/tms/_components/__tests__/Campo.tms.test.tsx`
+- `docs/governance/components/campo.json`
+- `docs/governance/generated/component-registry.json`
+- `.agents/plugins/plugins/erp-studio-governance/references/policy-registry.json`
+- `scripts/__tests__/component-registry.test.ts`
+- `.agents/plugins/plugins/erp-studio-governance/scripts/__tests__/policy-registry.test.mjs`
+- `docs/specs/0688-rebrand-simetria-pantallas/spec.md`
+- `.agents/handoffs/task_9cebe30a55d5.md`
+
+Aceptación focal con acciones en memoria y registros sintéticos: texto, número punto/coma, textarea y select; props en visible, preview NumericInput preservado, error/ayuda asociados; rechazo de agrupación vigente; nombres/FormData, selección y borrador conservados al retornar error en los tres drawers; foco al primer error con helper global real, cierre por state.ok. Visual, contraste medido, zoom, lector real y cierre canónico quedan fuera de pruebas ligeras y esperan turno después del build reservado; sin promoción canónica ni publicación.
+
+
+Resultado focal Campo: 51/51 en cinco suites, exit nativo 0, incluido retorno de error sin perder selección/borrador y control de éxito; ESLint focal exit 0, tipos de Campo sin diagnósticos y registros de catálogo válidos (10 piezas). Logs iniciales rojos por valor de opción sintética incorrecto y por reset de select se conservan. Sin navegador, build, typecheck global ni verify: visual espera turno después del build reservado. Campo y Ficha siguen proposed.
+
+
+Control final: se reutiliza el helper existente submitKeepingDraft en los tres onSubmit, conservando action; no queda un onReset local ni se modifica el helper global. Después del ajuste, los ocho casos de Campo.tms y ESLint de los tres drawers pasan con exit nativo 0; las otras cuatro suites ya aprobadas permanecen sin cambios. Total 51 casos únicos favorables, con corridas separadas explícitas en handoff.
+
+
+### Fase 8 · revisión de obligatoriedad del grupo de paradas
+
+Encargo task_dc24b37f82fc sobre 372b34c8b (CHANGES REQUESTED). Se retira aria-required por índice de los inputs: validateRouteInput solo exige dos valores no vacíos después de trim/filter, sin imponer posiciones. El constructor se anuncia como grupo «Paradas de la ruta», asociado a «Completa al menos dos paradas. Las posiciones vacías no se incluyen en la ruta.»; cada input conserva nombre accesible, ayuda y vínculo al error para foco. Ningún input declara posición obligatoria; no se cambia required, canSubmit, stops_json, estado de borrador, validador ni acciones.
+
+Allowlist de esta revisión:
+
+- `app/studio/(app)/tms/_components/RouteDrawer.tsx`
+- `app/studio/(app)/tms/_components/__tests__/Campo.tms.test.tsx`
+- `docs/specs/0688-rebrand-simetria-pantallas/spec.md`
+- `.agents/handoffs/task_dc24b37f82fc.md`
+
+Pruebas adicionales: 2 y 3 posiciones, todas llenas, vacío intermedio/primero/último, una sola no vacía y espacios. Contrastan Guardar con validateRouteInput real, descripción del grupo y controles, borrador literal y stops_json canónico. Todas las nuevas instancias usan acciones en memoria y comprueban que no se invocan; sin escrituras. Se conserva proposed y se devuelve a revisión, sin promoción ni publicación. La suite focal se ejecuta después del commit final y su recibo conserva SHA nativo, exit y log para no confundir otra revisión con esta evidencia.
