@@ -28,27 +28,28 @@ function mk(over: Partial<FacturaParaCorreo> = {}): FacturaParaCorreo {
 }
 
 describe("varsDeFacturaEmitida", () => {
-  it("🔴 `total_ves` y `bcv_rate` SOLO salen si la factura es en bolívares", () => {
+  it("las claves legacy sin dato muestran raya y nunca una conversión inventada", () => {
     // Si salieran siempre, una plantilla que los use imprimiría la cifra en
     // dólares rotulada como bolívares. El cliente pagaría lo que no es.
     const usd = varsDeFacturaEmitida(mk(), "2026-05-26", "2026-06-25");
-    expect(usd).not.toHaveProperty("total_ves");
-    expect(usd).not.toHaveProperty("bcv_rate");
+    expect(usd.total_ves).toBe("—");
+    expect(usd.bcv_rate).toBe("—");
 
     const ves = varsDeFacturaEmitida(
       mk({ currency: "VES", total_amount: 152000, fx_rate: 35.76 }),
       "2026-05-26",
       "2026-06-25",
     );
-    expect(ves.total_ves).toBe("152000.00");
-    expect(ves.bcv_rate).toBe("35.76");
+    expect(ves.total_ves).toBe("152.000,00");
+    expect(ves.bcv_rate).toBe("35,76");
+    expect(ves.total_usd).toBe("—");
   });
 
-  it("los montos van con dos decimales y sin separador de miles", () => {
-    expect(varsDeFacturaEmitida(mk(), "d", "v").total_usd).toBe("4250.00");
+  it("los montos van con dos decimales y separadores VE", () => {
+    expect(varsDeFacturaEmitida(mk(), "d", "v").total_usd).toBe("4.250,00");
     expect(
       varsDeFacturaEmitida(mk({ total_amount: 0 }), "d", "v").total_usd,
-    ).toBe("0.00");
+    ).toBe("0,00");
   });
 
   it("🔴 donde falta un dato va un guion, NUNCA un valor inventado", () => {
@@ -89,13 +90,17 @@ describe("varsDeFacturaEmitida", () => {
     // Si una clave se renombra acá y no en la plantilla, el correo sale con el
     // `{{placeholder}}` crudo a la vista del cliente.
     expect(Object.keys(varsDeFacturaEmitida(mk(), "d", "v")).sort()).toEqual([
+      "bcv_rate",
       "customer_name",
       "due_date",
       "invoice_code",
       "issue_date",
       "markbox",
+      "moneda_factura",
       "shipment_code",
+      "total_original",
       "total_usd",
+      "total_ves",
     ]);
   });
 });

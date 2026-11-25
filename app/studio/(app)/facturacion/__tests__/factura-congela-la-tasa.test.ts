@@ -332,7 +332,7 @@ describe("regresiones de revisión · intención y concurrencia", () => {
     expect(rpcs.map((call) => call.rpc)).toEqual(["next_invoice_code"]);
     expect(fireMailEvent).toHaveBeenCalledTimes(1);
     expect(fireMailEvent).toHaveBeenCalledWith(expect.anything(), "t1", expect.objectContaining({
-      event: "invoice_emitted", vars: expect.objectContaining({ bcv_rate: "36" }),
+      event: "invoice_emitted", vars: expect.objectContaining({ bcv_rate: "36", moneda_factura: "VES", total_original: expect.any(String) }),
     }));
   });
 

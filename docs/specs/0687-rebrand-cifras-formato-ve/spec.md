@@ -1147,3 +1147,20 @@ pasó. Conserva toFixed(2) antes de localizar Posición, y toFixed(0) antes de
 agrupar kg/IVA. Snapshot, URL, cálculos y códigos permanecen intactos. Recibos
 locales en `LOCALAPPDATA/DTD-rebrand-evidencia/task_78df9e9bc0a0/`; sin navegador,
 build ni nuevas cargas; turno ligero entregado directamente a Embarques.
+
+## Fase 5: variables humanas de factura (task_f7b761900194)
+
+Corte local desde 9d4a48a8c. Dinero en formato VE con dos decimales; tasa
+conserva todos los dígitos disponibles, sin aplicar la regla compacta de Admin
+a correo. `total_original` y `moneda_factura` presentan el nominal real en
+asunto, cuerpo y preview de invoice_emitted. Ampliación autorizada mediante
+msg_1f3635265f0b. Los productores Facturación y Embarques usan el helper común.
+
+Claves legacy `total_usd`, `total_ves`, `bcv_rate` permanecen resueltas con
+raya si no hay valor respaldado; no se calculan equivalentes ni se rotulan
+VES/CNY/USDT como USD. La plantilla nueva omite el equivalente sin respaldo.
+Esto atiende la presentación nominal; la conversión diferida de SDD-0572
+sigue pendiente y no se decide aquí. Allowlist y evidencia en
+`.agents/handoffs/task_f7b761900194.md`. No se ejecuta el seed ni se actualizan
+plantillas persistidas: ese paso requiere revisión y autorización separada.
+Sin envíos, credenciales, migraciones ni publicación.

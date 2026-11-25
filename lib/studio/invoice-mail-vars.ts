@@ -13,6 +13,8 @@
  * editor al previsualizar.
  */
 
+import { fmtAmountPantalla, fmtNumeroPantalla } from "@/lib/shared/cifras";
+
 /** Lo que la factura emitida sabe de sí misma, ya leído de la base. */
 export type FacturaParaCorreo = {
   invoice_code: string;
@@ -28,10 +30,11 @@ export type FacturaParaCorreo = {
 /** Guion largo: lo que se imprime donde no hay dato. Nunca un valor inventado. */
 const SIN_DATO = "—";
 
-/** Monto con dos decimales y sin separador de miles. */
+/** Salida humana VE; ausencia no equivale a un cero real. */
 function monto(v: number | null | undefined): string {
+  if (v == null) return SIN_DATO;
   const n = Number(v);
-  return (Number.isFinite(n) ? n : 0).toFixed(2);
+  return fmtAmountPantalla(n);
 }
 
 /**
@@ -40,9 +43,9 @@ function monto(v: number | null | undefined): string {
  * `issueDate` y `dueDate` se pasan resueltos por el llamador porque los decide
  * la emisión (hoy, y el vencimiento a 30 días si no había uno) — no la factura.
  *
- * 🔴 `total_ves` y `bcv_rate` **sólo salen si la factura es en bolívares**. Si
- * fueran siempre, una plantilla que los use imprimiría la cifra en dólares
- * rotulada como bolívares: el cliente pagaría lo que no es.
+ * Las claves heredadas se conservan y muestran — si no hay un importe en su
+ * moneda. No se calcula un equivalente: total_original y moneda_factura son
+ * el nominal que conoce la factura, para las plantillas nuevas.
  */
 export function varsDeFacturaEmitida(
   inv: FacturaParaCorreo,
@@ -56,12 +59,20 @@ export function varsDeFacturaEmitida(
     shipment_code: (inv.shipment_code ?? "").trim() || SIN_DATO,
     issue_date: issueDate,
     due_date: dueDate,
-    total_usd: monto(inv.total_amount),
+    total_original: monto(inv.total_amount),
+    moneda_factura: inv.currency,
+    // La plantilla ya rotula esta clave como USD; un total nativo de otra
+    // moneda no es un equivalente USD y no se puede presentar como tal.
+    total_usd: inv.currency === "USD" ? monto(inv.total_amount) : SIN_DATO,
+    total_ves: SIN_DATO,
+    bcv_rate: SIN_DATO,
   };
 
   if (inv.currency === "VES") {
     base.total_ves = monto(inv.total_amount);
-    base.bcv_rate = inv.fx_rate != null ? String(inv.fx_rate) : SIN_DATO;
+    base.bcv_rate = inv.fx_rate != null && Number.isFinite(inv.fx_rate)
+      ? fmtNumeroPantalla(inv.fx_rate)
+      : SIN_DATO;
   }
 
   return base;
