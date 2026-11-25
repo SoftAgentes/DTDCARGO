@@ -621,7 +621,7 @@ Base 6c68a0ca1. Allowlist previa, solo presentacion local de estas pantallas:
 
 Aceptacion: subtotal, moneda y ausencia completos y asociados a su linea en 320/390; escritorio conserva orden y encabezados. Panel, controles, texto largo y pie dentro del viewport, teclado contenido con recorrido y retorno, controles tactiles accesibles; sin ocultar desbordes de pagina. USD/CNY/VES/USDT, cero, valido largo, ausencia, ambos temas y control escritorio. CSS y fuentes reales, servicios en memoria; tipos/lint focales, sin cargas generales ni publicacion.
 
-## 18. Equivalente Bs de pantalla: extensión de lectura (2026-11-24)
+## 19. Equivalente Bs de pantalla: extensión de lectura (2026-11-24)
 
 Encargo `task_8c3912c970d4`, base de composición fija `958e89119b00b9bb1c8bed0eae86e67328a27c2a`.
 QA de `fcfe4c7d0` preservado por cherry-pick identificable `bba994d8d` antes de este corte.
@@ -637,7 +637,8 @@ Inventario antes de editar: `textoEquivalenteBs` tiene dos consumidores de produ
 los componentes Studio y Portal; no hay reexportación ni consumidores de archivo.
 `fmtTasa` solo alimenta el detalle de ese texto. Consumidores indirectos Studio:
 CobranzasClient, CobranzaDrawer, recibo/[code], facturacion/[code]; Portal:
-facturas y facturas/[code]. El recibo citado es una pantalla, no PDF.
+facturas y facturas/[code]. El recibo es imprimible, pero su equivalente está
+dentro de `data-print-hide` y se oculta al imprimir; ese papel/PDF no cambia.
 Ambos componentes conservan sus contratos y textos por audiencia; este corte
 no traduce copy ni cambia navegación, paneles, estilos o tasa de cobro.
 
@@ -662,3 +663,14 @@ Ampliación de allowlist previa a reparar QA de composición: `app/studio/_compo
 Control inicial 87/89: dos anclas literales obsoletas del saldo en page.tsx, por
 `formatoImportePantalla` y la guarda de disponibilidad; no es un traslado de archivo.
 Se conserva detección y mutante de una sola cifra real, sin editar esa pantalla.
+
+Recibo de cierre sobre producto `140a7c194e810119dc5847e8ffcdd3f059673311`:
+304/304 en once archivos, cuatro mutantes muertos por aserción propia y
+115/115 en siete suites después de los mutantes, exit 0; ESLint focal exit 0.
+Diez escenarios Chromium, 18 PNG: USD y Bs juntos, tasa actual/anterior/ausente,
+base parcial/ausente, cero, tasa diminuta y precisión completa conservada;
+390/1440 px, claro/oscuro y es/zh. Datos y transportes ficticios, sin servicios.
+Evidencia local en `LOCALAPPDATA/DTD-rebrand-evidencia/task_8c3912c970d4/`.
+El validador de plugin informó registro derivado desactualizado (no se corrigió
+fuera del alcance). Verify global y páginas autenticadas integradas no ejecutados.
+La spec global conserva su estado; no autoriza publicación.
