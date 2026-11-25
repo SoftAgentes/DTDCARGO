@@ -9,9 +9,9 @@
  * BRAND-CHECK (documentado): la hoja usa una PALETA DE DOCUMENTO en variables
  * locales `--doc-*` con valores LIGHT CANÓNICOS del repo (NO hex inventados):
  * estructura (wine #7F0F1A, ink #0F1E3D, border, surface, base) del factura-template
- * del Norte y del bloque print del recibo del Studio; estados (success #1F8A5B,
- * warning #B8893A, danger #C2353F) de los `--color-status-*` del portal
- * (STATUS_COLORS en lib/portal/portal-types). Va fija a claro a propósito: un
+ * del Norte y del bloque print del recibo del Studio. BD-076 regla 8: vino solo
+ * en identidad y línea de cabecera; cifras, datos y estados textuales en tinta.
+ * Va fija a claro a propósito: un
  * comprobante es una hoja blanca tanto en pantalla (aunque el portal esté en modo
  * oscuro) como en papel, igual que el template del Norte que define su propio
  * `:root`. El logo sale por `<BrandMark>` (capa branding, Archivo Black inmune).
@@ -19,7 +19,7 @@
  * El documento es un COMPROBANTE, NO una factura fiscal (la facturación fiscal
  * SENIAT es SDD-0073, write-path diferido) — se declara explícito en la nota al
  * pie, mismo criterio que el recibo del Studio ("NO constituye factura fiscal").
- * Sin razón social/RIF legal en texto visible (regla de marca: van sólo en schema).
+ * Conserva la identidad y los datos públicos del emisor resuelto para el Portal.
  */
 import type { Metadata } from "next";
 import type { CSSProperties, ReactNode } from "react";
