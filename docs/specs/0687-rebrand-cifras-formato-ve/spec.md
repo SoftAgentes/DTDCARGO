@@ -1483,3 +1483,23 @@ Cierre local task_3b8c78426968: 7/7 entradas del grupo1 y 21/21 del grupo2 migra
 Correccion de CHANGES REQUESTED sobre799e67626: recargos siguen permitiendo>100 pero numeric(5,2) de0162 impone capacidad999,99;1000 falla por campo antes de upsert/RPC/archivo. La frontera humana agrega errores de formato y dominio, conservando el mensaje preciso del parser y los demas campos invalidos. Allowlist previa, reproducciones y recibo en `.agents/handoffs/task_029ca4a50798.md`. Sin cambios fiscales, DB, navegador, verify ni push.
 
 Cierre focal task_029ca4a50798: baseline203/215 con12 regresiones esperadas; corregido215/215 en cinco suites seriales, tipos focales y ESLint exit0 sin avisos.3/3 recargos cubiertos por accion, combinaciones de errores y recuperacion DOM preservando literal. Turno cedido fisicamente a QA; mismo revisor pendiente sobre SHA final. Sin DB real, cambios fiscales, navegador, verify ni push.
+
+## CSV comercial: precisión de tasa (task_509eebda1c91)
+
+Base ab49993d8200c97b9eb706ae56526e9ca3ec7dfe. Allowlist exacta previa:
+- `lib/studio/export/comercial-csv.ts`: exclusivamente formato de celda tasa.
+- `lib/studio/export/__tests__/comercial-csv.test.ts`: contratos puros CSV.
+- Esta spec y `.agents/handoffs/task_509eebda1c91.md`.
+
+Formato máquina con punto, sin miles/exponente, mínimo dos y máximo ocho
+decimales, sin ceros adicionales innecesarios. Nulo vacío y cero 0.00 conservados.
+No cambia dinero, DTO, consultas, esquema, filtros, descarga ni otras columnas.
+Banco puro serial coordinado con ctx_7264c07027d2, sin DB ni navegador ni verify.
+
+Cierre: baseline 9 fallos/34 (exit 1), candidato 34/34 (exit 0), tipos y lint
+focales 0; docs/governance/components canónicos 0. CSV leído con csv.reader,
+comparación decimal exacta y control de las otras 17 columnas. El DTO number
+impone un límite IEEE-754 previo en valores grandes; queda documentado, no
+se altera. Consumidor Facturación y relación con F18 verificados en lectura.
+Evidencia y límites: .agents/handoffs/task_509eebda1c91.md. Sin verify general,
+DB ni publicación; revisión e integración pendientes.
