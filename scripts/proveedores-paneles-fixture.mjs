@@ -5,7 +5,7 @@ const measured=['scripts/fixtures/proveedores-paneles.tsx','scripts/proveedores-
 const hashes=Object.fromEntries(measured.map(f=>[f,createHash('sha256').update(readFileSync(join(root,f))).digest('hex')]));
 if(process.argv.includes('--types-only')){
  const ts=require('typescript');const config=ts.readConfigFile(join(root,'tsconfig.json'),ts.sys.readFile);const parsed=ts.parseJsonConfigFileContent(config.config,ts.sys,root);
- const files=measured.filter(f=>f.endsWith('.tsx'));const program=ts.createProgram([...files,"next-env.d.ts"],{...parsed.options,noEmit:true,incremental:false});
+ const files=measured.filter(f=>f.endsWith('.tsx'));const program=ts.createProgram([...files,require.resolve("next/types/global.d.ts")],{...parsed.options,noEmit:true,incremental:false});
  const diagnostics=files.flatMap(f=>{const sf=program.getSourceFile(join(root,f));return [...program.getSyntacticDiagnostics(sf),...program.getSemanticDiagnostics(sf)];});
  console.log(ts.formatDiagnosticsWithColorAndContext(diagnostics,{getCurrentDirectory:()=>root,getCanonicalFileName:f=>f,getNewLine:()=>"\n"}));
  writeFileSync(join(out,'typescript.json'),JSON.stringify({sha:execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim(),hashes,files,diagnostics:diagnostics.length},null,2));process.exit(diagnostics.length?1:0);
