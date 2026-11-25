@@ -1,3 +1,4 @@
+import { PresentacionCarga } from "@/app/studio/(app)/_components/PresentacionCarga";
 /**
  * Gate RBAC del módulo clientes (SDD-0085).
  * PII del cliente — cubre page + clientes/[markbox].
@@ -16,5 +17,5 @@ export default async function ModuleGateLayout({
   ficha: React.ReactNode;
 }) {
   await requireModuleView("clients");
-  return <>{children}{ficha}</>;
+  return <><PresentacionCarga>{children}</PresentacionCarga>{ficha}</>;
 }

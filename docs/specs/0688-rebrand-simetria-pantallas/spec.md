@@ -882,3 +882,27 @@ Aceptación: cada página de contenido tiene loading local con forma asignada. N
 Adenda F12 de alcance efectivo (mensaje del Director msg_1ebbcd7da441): SDD-0686:1366 también incluye dashboard. La URL de datos es /studio/dashboard (DashboardPage en dashboard/page.tsx:93); /studio (StudioIndex) redirige a /studio/resumen (ResumenRedirect), que redirige a dashboard. Se añaden esos dos alias al inventario y al contrato: piso 27, contenido 17, alias 4, páginas de slots 6. No se agrega loading global al raíz ni se modifican redirecciones. Las variantes por usuario/rol/widget son DashboardClient en la misma página, con fallback de dashboard sin datos ni permisos supuestos.
 
 Ampliación de QA F12 al tomar relevo autorizado de /entrar: scripts/f12-next-fixture.mjs y scripts/f12-next-regression.mjs. Generan aplicación Next aislada en evidencia externa, copian loading y composición productivos y sustituyen páginas, gates y shell por fixtures sin servicios. No modifican rutas, permisos ni consultas de producto; acreditan router y slots Next del banco, no autenticación ni datos reales.
+
+### F12 · reparación temporal autorizada (msg_95e59ac8b18e)
+
+LOD-01 conserva retención mínima si el skeleton llegó a pintarse; una carga
+inmediata puede entregar contenido directo. Se amplía allowlist antes de editar:
+- `app/studio/(app)/_components/PresentacionCarga.tsx`
+- `app/studio/(app)/_components/EsqueletoOperacion.tsx`
+- `app/studio/(app)/_components/PresentacionCarga.test.tsx`
+- `app/studio/(app)/dashboard/layout.tsx`
+- `app/studio/(app)/embarques/layout.tsx`
+- `app/studio/(app)/tracking/layout.tsx`
+- `app/studio/(app)/clientes/layout.tsx`
+- `app/studio/(app)/cn/layout.tsx`
+- `app/studio/(app)/cobranzas/layout.tsx`
+- `app/studio/(app)/facturacion/layout.tsx`
+- `app/studio/(app)/crm/layout.tsx`
+- `app/studio/(app)/clientes/@ficha/loading.tsx`
+- `app/studio/(app)/embarques/@ficha/loading.tsx`
+El resto conserva allowlist previa. Gates existentes se preservan literalmente;
+la envoltura solo rodea children, no el slot ficha ni el shell. Los slots no
+heredan skeleton de listado; conservan el Suspense interno del panel. No se
+modifican consultas ni se añade demora a los datos. QA intensiva espera nuevo
+turno después de F13. SSR oculto, primer frame pintado y retiro se medirán por
+separado; no basta con observar montajes DOM.

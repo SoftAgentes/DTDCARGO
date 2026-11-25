@@ -18,12 +18,12 @@ try {
     for(const selected of selection){
       const id=routes.indexOf(selected);
       await page.evaluate(id=>window.fixtureNavigate(id,900),id);
-      await page.locator(`[data-loading-shape="${routes[id].shape}"]`).waitFor();
+      await page.locator(`[data-loading-shape="${routes[id].shape}"]:visible`).waitFor();
       assert.equal(await page.getByRole('status').count(),1);
       assert.equal(await page.locator('[data-loading-shape] a,[data-loading-shape] button,[data-loading-shape] input,[data-loading-shape] [tabindex]').count(),0);
       assert.equal(await page.locator('#shell').isVisible(),true);
-      assert.equal(await page.locator('[data-loading-shape]').evaluate(el=>el.scrollWidth<=el.clientWidth),true);
-      assert.equal(await page.locator('[data-loading-shape]').evaluate(el=>[el,...el.querySelectorAll('*')].every(node=>getComputedStyle(node).animationName==='none'&&getComputedStyle(node).transitionDuration.split(',').every(value=>parseFloat(value)===0))),true);
+      assert.equal(await page.locator('[data-loading-shape]:visible').evaluate(el=>el.scrollWidth<=el.clientWidth),true);
+      assert.equal(await page.locator('[data-loading-shape]:visible').evaluate(el=>[el,...el.querySelectorAll('*')].every(node=>getComputedStyle(node).animationName==='none'&&getComputedStyle(node).transitionDuration.split(',').every(value=>parseFloat(value)===0))),true);
       if(probe){results.push({route:routes[id].segment,width,motion,computedMotion:'none'});continue;}
       await page.locator(`[data-content="${id}"]`).waitFor();
       assert.equal(await page.locator('[data-loading-shape]').count(),0);

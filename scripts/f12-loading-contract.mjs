@@ -5,7 +5,7 @@ import { test } from 'node:test';
 const root = 'app/studio/(app)';
 const inventory = JSON.parse(fs.readFileSync('scripts/fixtures/f12-rutas.json', 'utf8'));
 const read = file => fs.readFileSync(file, 'utf8');
-const componentPath = `${root}/_components/OperacionCargando.tsx`;
+const componentPath = `${root}/_components/EsqueletoOperacion.tsx`;
 const cssPath = `${root}/_components/OperacionCargando.module.css`;
 
 function validate(entries, reader = read) {
@@ -34,6 +34,11 @@ function validate(entries, reader = read) {
     assert.doesNotMatch(source, /role=|tabIndex|autoFocus|useEffect|setTimeout|fetch\(|createClient|key=/);
   }
   const component = reader(componentPath), css = reader(cssPath);
+  for(const moduleName of modules)assert.match(reader(`${root}/${moduleName}/layout.tsx`), /<PresentacionCarga>\{children\}<\/PresentacionCarga>/);
+  for(const moduleName of ['clientes','embarques']){
+    assert.match(reader(`${root}/${moduleName}/@ficha/loading.tsx`),/return null/);
+    assert.match(reader(`${root}/${moduleName}/layout.tsx`),/<\/PresentacionCarga>\{ficha\}/);
+  }
   assert.equal((component.match(/role="status"/g) ?? []).length, 1, 'Un anuncio local');
   assert.match(component, /aria-busy="true"/);
   assert.match(component, /aria-hidden="true"/);
@@ -51,6 +56,8 @@ test('mutantes: controles de foco y anuncios duplicados fallan', () => {
   }
 });
 test('mutante: retirar reduced motion falla', () => assert.throws(() => validate(inventory.entries, file => file === cssPath ? read(file).replace('prefers-reduced-motion','unsupported-motion') : read(file))));
+test('mutante: retirar el ámbito de presentación falla', () => assert.throws(() => validate(inventory.entries, file => file.endsWith('tracking/layout.tsx') ? read(file).replaceAll('PresentacionCarga','Fragment') : read(file))));
+test('mutante: skeleton de listado en el slot vacío falla', () => assert.throws(() => validate(inventory.entries, file => file.endsWith('clientes/@ficha/loading.tsx') ? 'return <OperacionCargando />;' : read(file))));
 
 if(process.env.F12_NATIVE_RECEIPT){
   const receipt=JSON.parse(read(process.env.F12_NATIVE_RECEIPT));

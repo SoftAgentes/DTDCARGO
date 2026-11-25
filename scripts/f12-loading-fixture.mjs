@@ -16,13 +16,14 @@ const routes = inventory.entries.filter(e => e.loading && e.shape !== 'redirect'
 const imports = routes.map((e,i) => `import Loading${i} from ${JSON.stringify('@/'+e.loading)};`).join('\n');
 const entry = `import React,{Suspense,startTransition,useState} from 'react';import {createRoot} from 'react-dom/client';
 ${imports}
+import {PresentacionCarga} from '@/app/studio/(app)/_components/PresentacionCarga';
 const routes=${JSON.stringify(routes)};const fallbacks=[${routes.map((_,i)=>`Loading${i}`).join(',')}];
 const cache=new Map();let serial=0;
 function prepare(id,delay){const key=++serial;const record={ready:false,id};cache.set(key,record);record.promise=new Promise(resolve=>setTimeout(()=>{record.ready=true;resolve()},delay));return key;}
 function Data({request}){const record=cache.get(request);if(!record.ready)throw record.promise;return <article data-content={record.id}><h1>Contenido ficticio</h1><p>{routes[record.id].segment}</p><a href="#dato">Dato de prueba</a></article>}
 function App(){const [request,setRequest]=useState(()=>prepare(0,900));const record=cache.get(request);const Loading=fallbacks[record.id];
 window.fixtureNavigate=(id,delay=900,refresh=false)=>{const next=prepare(id,delay);if(refresh)startTransition(()=>setRequest(next));else setRequest(next)};
-return <div className="fixture-shell"><aside id="shell">Shell ficticio estable <a href="#inicio">Inicio</a></aside><main><Suspense fallback={<Loading/>}><Data request={request}/></Suspense></main></div>}
+return <div className="fixture-shell"><aside id="shell">Shell ficticio estable <a href="#inicio">Inicio</a></aside><main><PresentacionCarga><Suspense fallback={<Loading/>}><Data request={request}/></Suspense></PresentacionCarga></main></div>}
 createRoot(document.getElementById('root')).render(<App/>);window.__F12__=true;`;
 await esbuild.build({stdin:{contents:entry,loader:'tsx',resolveDir:root},bundle:true,platform:'browser',outfile:path.join(folder,'bundle.js'),jsx:'automatic',plugins:[{name:'deps-locales',setup(build){
   build.onResolve({filter:/^react(?:-dom)?(?:\/.*)?$/},args=>({path:deps.resolve(args.path)}));
