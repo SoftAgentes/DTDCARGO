@@ -13,6 +13,15 @@ confidencialidad: interno
 
 # SDD-0686 — Color de acción azul en web, Portal y ERP
 
+## Correos inline BD-076 (task_fe68445b447f, 2026-11-25)
+
+Corte desde `60d2a7a14`: acciones inline en azul, datos en tinta e identidad
+conservada; incluye fuente de semillas y mailto de firmas. Allowlist, comparación
+offline, límites de plantillas persistidas y entrega en
+`.agents/handoffs/task_fe68445b447f.md`. Sin envío, apertura de enlaces, cambios
+de autenticación, permisos, colas, tokens, migraciones ni Chatwoot. El verify
+canónico corresponde al integrador sobre la composición.
+
 > El botón principal y el botón de borrar se ven del mismo rojo. Quien opera no debe dudar entre «haz esto» y «cuidado».
 > Sin migraciones, sin datos de producción y sin PII. Etiquetas: **C** código leído · **M** medido · **I** inferencia · **NV** sin verificar.
 
