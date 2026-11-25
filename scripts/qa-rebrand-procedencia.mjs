@@ -4,6 +4,13 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 const git = (...args) => cp.execFileSync('git', args, {encoding:'utf8'}).trim();
+const snapshot=git('rev-parse','HEAD');
+const comparisons=new Map();
+function changed(a,b){
+ const key=JSON.stringify([a,b]);
+ if(!comparisons.has(key))comparisons.set(key,new Set(git('diff','--no-renames','--name-only','-z',a,b).split('\0').filter(Boolean)));
+ return comparisons.get(key);
+}
 const base='fc36b40c58c2094f47f3d22f6b11c84ee67c6c23';
 const refs=['732f56368639f8cc10879edc335b64b7a809c926','8a4a0ae0a','a17f4a04b','7243f2054','ab067f4d6','ab0b4a4bc','4821a9a72','08d897efb08ffd63bcf63050f9337237a282e459','b7c3912b40393da150f7b9dedb9d2326a58ed6e4'];
 refs.push('2ae72bac38f52618924abda1145e29fe0135fd8f');
@@ -18,33 +25,35 @@ posterior.push('7c7a613f0a02269e0345e1a8f460259924929cf4');
 posterior.push('b87538adc1565370ba5f2267ad1719bd7dd422e7');
 posterior.push('32fe54d4db3625a9b484d5e347339751439ce87f');
 posterior.push('2ebc1096a4c986a6f5fede5b5bdf69ed9f766bba');
+posterior.push('a5e4765b71260319a07e8631a2f2eda556826a41');
+posterior.push('3f5612aca31c7a9c675111625e99683484a78b51');
 refs.push(...posterior);
 const specs=new Set(['docs/specs/0687-rebrand-cifras-formato-ve/spec.md','docs/specs/0688-rebrand-simetria-pantallas/spec.md','docs/specs/0686-rebrand-color-accion-azul/spec.md']);
 const latest=new Map();
-const ownInstrumentation=new Set(['scripts/qa-rebrand-procedencia.mjs','scripts/portal-foco-fixture.cjs','scripts/portal-foco-regression.cjs','scripts/portal-foco-fixture.mjs','scripts/portal-foco-regression.mjs','.agents/handoffs/0687-tarifas/antes.cjs','.agents/handoffs/0687-tarifas/observar.cjs']);
+const ownInstrumentation=new Set(['scripts/qa-rebrand-procedencia.mjs','scripts/portal-foco-fixture.cjs','scripts/portal-foco-regression.cjs','scripts/portal-foco-fixture.mjs','scripts/portal-foco-regression.mjs','.agents/handoffs/0687-tarifas/antes.cjs','.agents/handoffs/0687-tarifas/observar.cjs','.agents/handoffs/task_12c382a96843-postverify.md']);
 for(const ref of posterior){
  const parent=git('merge-base','62787ff61',ref);
  for(const p of git('diff','--name-only','--diff-filter=ACMR',parent,ref).split('\n').filter(Boolean))if(!specs.has(p)){
   const previous=latest.get(p);
   if(p==='lib/shared/cifras.ts'){latest.set(p,'2ebc1096a4c986a6f5fede5b5bdf69ed9f766bba');continue;} // Solapamiento resuelto por firma optativa aprobada.
   if(!previous||ownInstrumentation.has(p)){latest.set(p,ref);continue;}
-  if(!git('diff',previous,ref,'--',p))continue;
+  if(!changed(previous,ref).has(p))continue;
   const common=git('merge-base',previous,ref);
-  if(!git('diff',common,ref,'--',p))continue; // El candidato solo hereda una versión anterior.
-  if(!git('diff',common,previous,'--',p)){latest.set(p,ref);continue;}
+  if(!changed(common,ref).has(p))continue; // El candidato solo hereda una versión anterior.
+  if(!changed(common,previous).has(p)){latest.set(p,ref);continue;}
   throw Error('Solapamiento de aportes requiere procedencia explícita: '+p+' '+previous+' '+ref);
  }
 }
 for(const [p,ref] of latest){
  if(ownInstrumentation.has(p))continue; // Deltas instrumentales propios documentados.
- if(git('diff',ref,'HEAD','--',p))throw Error('Aporte posterior alterado: '+p+' de '+ref);
+ if(changed(ref,snapshot).has(p))throw Error('Aporte posterior alterado: '+p+' de '+ref);
 }
 const union=new Set(); const result=[];
 for(const ref of refs){
  const sha=git('rev-parse',ref); git('merge-base','--is-ancestor',sha,'HEAD');
  const paths=git('diff','--name-only',base,sha).split('\n').filter(Boolean);
  const differences=[];
- for(const p of paths){union.add(p); if(git('diff',sha,'HEAD','--',p))differences.push(p);}
+ for(const p of paths){union.add(p); if(changed(sha,snapshot).has(p))differences.push(p);}
  result.push({sha,files:paths.length,differences});
 }
 const extra=git('diff','--name-only',base,'HEAD').split('\n').filter(p=>p&&!union.has(p));
@@ -90,3 +99,4 @@ for(const stem of renamed){
 const qaMutable=new Set([...renamed.map(p=>p+'.cjs'),'.agents/handoffs/task_12c382a96843.md','.agents/handoffs/0686-fichas.md','.agents/handoffs/0686-contraste-noticias.md']);
 const unexpected=result.filter(r=>r.sha!==git('rev-parse','a17f4a04b')&&r.sha!==git('rev-parse','4821a9a72')).flatMap(r=>r.differences.filter(p=>!latest.has(p)&&!specs.has(p)&&!shared.has(p)&&!noticias.has(p)&&!tipos.has(p)&&!qaMutable.has(p)&&p!=='app/globals.css'&&p!==saldo&&!(r.sha===clientesSha&&academiaPosterior.has(p))));
 if(unexpected.length)throw Error('Diferencias inesperadas: '+unexpected.join(', '));
+if(git('rev-parse','HEAD')!==snapshot)throw Error('HEAD cambió durante la comparación');

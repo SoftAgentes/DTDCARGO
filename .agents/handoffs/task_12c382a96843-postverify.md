@@ -74,3 +74,16 @@ Controles nuevos terminados:
 Ventana: al terminar PID32568 y confirmar ausencia se cedió a Cobranzas y luego Tracking mediante msg_ef7048169685. No iniciar build ni navegador nuevo hasta relevo de ese bloque. La corrida dirigida Reportes/Cotizadores se limita a unidad maxWorkers1 y queda separada de cargas generales. Resultado y SHA del build dirigido se añadirán al cerrar, sin presentar un nuevo verify general.
 
 Pendiente real actualizado: default humano lib/money en hijo del autor ctx_cd11cc113e71 (no integrado), equivalente Bs con autor propio (no deduplicar sin equivalencia), lista de empaque en revisión separada. La cabeza histórica 0582d9fec de Reportes queda sustituida por b875 vigente. Otras fases/módulos de las specs y lector humano no se declaran completos. Sin push, PR, main ni publicación.
+
+## Último lote reunido y control de precisión compartida
+
+| Fuente | Merge | Alcance real |
+|---|---|---|
+| a5e4765b71260319a07e8631a2f2eda556826a41 | 8662cc901 | Recepción/tarifa Almacén CN, tamaños y pie; recibo es-VE con datos chinos y zoom de Recepción, no UI zh-CN ni todas las salidas del split |
+| 3f5612aca31c7a9c675111625e99683484a78b51 | c8f8f6f61 | Etiquetas impresas: datos en tinta; recibo independiente16 pares PDF/36QR a180ppp, sin impresora ni difusión física |
+
+PASÓ banco posterior de helper compartido: 13 archivos/187 pruebas, 47,98s, desde la misma cifras.ts de Cotizadores. Incluye Reportes conteos/VE/tarjetas/anual, Cotizadores cifras/mensaje y motor, Referidos y papel BD-076. Se preservan default21 cifras significativas, cantidades diminutas, fracciones explícitas, formatos/ausencia/signo/centavos. Las cifras de bancos76/98/64/373/187 se informan separadas: tienen solapamientos y NO se suman como cobertura única.
+
+El inventario Git agrupa comparaciones por par de cabezas sin renames y comprueba el mismo conjunto por archivo; ancla HEAD antes/después. Se detuvo una ejecución anterior todavía sin resultado, que multiplicaba consultas por archivo. No se presenta esa ejecución incompleta como PASÓ. La optimización y el mapa de supersesión son delta intencional propio frente a03bef; las otras tres MJS siguen exactas. Los originales CJS de los nuevos capturadores de tarifas y foco quedan históricos en Git; no se borran evidencias ni atribuciones.
+
+Pendiente de Almacén CN: cierre aparentemente habilitado al guardar, heredado, en ctx_7e474a72e843; no se afirma ausencia de pérdida ni se corrige aquí. Carga de Tracking tiene turno focal, por lo que build sigue a la espera. El nuevo default monetario y equivalente Bs siguen fuera hasta recibo; no se tocaron sus ramas.
