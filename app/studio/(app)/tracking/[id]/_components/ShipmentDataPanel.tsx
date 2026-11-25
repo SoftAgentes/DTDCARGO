@@ -47,6 +47,35 @@ const formatoPeso = new Intl.NumberFormat("es-VE", {
 });
 
 const TERMINAL_STATUSES: ShipmentStatus[] = ["delivered", "cancelled"];
+const TEXT_FIELDS = ["origin", "destination", "destination_gps", "vehicle_category", "vehicle_model", "notes"] as const;
+const MEASURE_FIELDS = ["weight_kg", "volume_m3"] as const;
+const DATA_FIELDS = [...TEXT_FIELDS, ...MEASURE_FIELDS] as const;
+type DataPatch = Partial<Pick<Shipment, typeof DATA_FIELDS[number]>>;
+type DataConfirmation = { values: DataPatch; after: number };
+
+function afterRevalidation(confirmation: DataConfirmation | null, server: Shipment) {
+  if (confirmation && Date.parse(server.updated_at) > confirmation.after &&
+      DATA_FIELDS.every(field => !(field in confirmation.values) || server[field] === confirmation.values[field])) {
+    return null;
+  }
+  return confirmation;
+}
+
+function confirmedChanges(fd: FormData, before: Shipment): DataPatch {
+  const values: DataPatch = {};
+  for (const field of TEXT_FIELDS) {
+    if (!fd.has(field)) continue;
+    const value = String(fd.get(field)).trim() || null;
+    if (before[field] !== value) values[field] = value;
+  }
+  for (const field of MEASURE_FIELDS) {
+    if (!fd.has(field)) continue;
+    const raw = String(fd.get(field)).trim();
+    const value = raw && Number.isFinite(Number(raw)) ? Number(raw) : null;
+    if (before[field] !== value) values[field] = value;
+  }
+  return values;
+}
 
 type DataProps = {
   shipment: Shipment;
@@ -64,33 +93,55 @@ export function ShipmentDataPanel(props: DataProps) {
 
 function DataSection(props: DataProps) {
   const [draft, setDraft] = useState<Shipment | null>(null);
-  const [saved, setSaved] = useState<{ base: Shipment; value: Shipment } | null>(null);
+  const [receipt, setReceipt] = useState<{
+    received: Shipment;
+    server: Shipment;
+    confirmation: DataConfirmation | null;
+  }>(() => ({ received: props.shipment, server: props.shipment, confirmation: null }));
   const [message, setMessage] = useState("");
   const trigger = useRef<HTMLButtonElement>(null);
   const editor = useRef<HTMLDivElement>(null);
   const returnFocus = useRef(false);
-  const shipment = saved?.base === props.shipment ? saved.value : props.shipment;
+  if (receipt.received !== props.shipment) {
+    const server = Date.parse(props.shipment.updated_at) < Date.parse(receipt.server.updated_at)
+      ? receipt.server : props.shipment;
+    setReceipt({ received: props.shipment, server, confirmation: afterRevalidation(receipt.confirmation, server) });
+  }
+  const shipment = receipt.confirmation
+    ? { ...receipt.server, ...receipt.confirmation.values }
+    : receipt.server;
   useLayoutEffect(() => {
     if (draft) editor.current?.querySelector<HTMLElement>("input:not([type=hidden]),textarea,select")?.focus();
     else if (returnFocus.current) { returnFocus.current = false; trigger.current?.focus(); }
   }, [draft]);
   const close = () => { returnFocus.current = true; setDraft(null); };
   const savedData = (fd: FormData) => {
-    // Solo refleja el dato confirmado en lectura hasta recibir props revalidadas;
-    // los campos normalizados de NumericInput y la acción mantienen su contrato.
-    const value = { ...shipment };
-    for (const key of ["origin", "destination", "destination_gps", "vehicle_category", "vehicle_model", "notes"] as const) {
-      if (fd.has(key)) Object.assign(value, { [key]: String(fd.get(key) ?? "").trim() || null });
-    }
-    for (const key of ["weight_kg", "volume_m3"] as const) {
-      if (!props.enContenedor && fd.has(key)) value[key] = String(fd.get(key)).trim() === "" ? null : Number(fd.get(key));
-    }
-    setSaved({ base: props.shipment, value }); setMessage("Datos guardados."); close();
+    const changes = confirmedChanges(fd, shipment);
+    // El ok confirma el payload. La relectura acredita su incorporación al
+    // mostrar esos campos con updated_at posterior a la fila vista al enviar.
+    setReceipt(current => ({
+      ...current,
+      confirmation: afterRevalidation({
+        values: { ...current.confirmation?.values, ...changes },
+        after: Date.parse(receipt.server.updated_at),
+      }, current.server),
+    }));
+    setMessage("Datos guardados.");
+    close();
   };
   return <section className={editing.section} aria-label="Sección de datos">
     {!draft && props.canEdit && <button ref={trigger} type="button" className="studio-btn studio-btn-primary studio-btn-sm" onClick={() => { setMessage(""); setDraft(shipment); }}>Editar datos</button>}
     <div ref={editor}>
-      <DataContent key={draft ? "editor" : "lectura"} {...props} shipment={draft ? {...draft, status: props.shipment.status, client_name: props.shipment.client_name, client_markbox: props.shipment.client_markbox} : shipment} canEdit={!!draft && props.canEdit} onCancel={close} onSaved={savedData} />
+      <DataContent
+        key={draft ? "editor" : "lectura"}
+        {...props}
+        shipment={draft ?? shipment}
+        currentShipment={shipment}
+        serverShipment={receipt.server}
+        canEdit={!!draft && props.canEdit}
+        onCancel={close}
+        onSaved={savedData}
+      />
     </div>
     <p role="status" className={editing.status}>{message}</p>
   </section>;
@@ -98,29 +149,48 @@ function DataSection(props: DataProps) {
 
 function DataContent({
   shipment,
+  currentShipment,
+  serverShipment,
   canEdit = false,
   nombresOcultos = false,
   enContenedor = false,
   puedeCorregir = false,
   onCancel,
   onSaved,
-}: DataProps & { onCancel: () => void; onSaved: (fd: FormData) => void }) {
+}: DataProps & {
+  currentShipment: Shipment;
+  serverShipment: Shipment;
+  onCancel: () => void;
+  onSaved: (fd: FormData) => void;
+}) {
   const action = (
     nombresOcultos ? updateShipmentSinUbicacion : updateShipment
   ).bind(null, shipment.id);
   const sending = useRef(false);
+  const formRef = useRef<HTMLFormElement>(null);
+  const openingValues = useRef<FormData | null>(null);
+  const [categoryCorrected, setCategoryCorrected] = useState(false);
+  useLayoutEffect(() => {
+    if (formRef.current) openingValues.current = new FormData(formRef.current);
+  }, []);
   const [state, formAction, isPending] = useActionState(async (previous: ActionState, fd: FormData) => {
     try {
       const result = await action(previous, fd);
       if (result.ok) onSaved(fd);
       return result;
     } catch { return { error: "No pudimos guardar. Intenta de nuevo." }; }
-    finally { sending.current = false; }
+    finally {
+      setCategoryCorrected(false);
+      sending.current = false;
+    }
   }, initialState);
   const [showChangeDest, setShowChangeDest] = useState(false);
   const errorRef = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => { if (state.error) errorRef.current?.focus(); }, [state]);
-  const canChangeDest = !TERMINAL_STATUSES.includes(shipment.status);
+  const canChangeDest = !TERMINAL_STATUSES.includes(serverShipment.status);
+  const categoryError = categoryCorrected ? undefined : state.fieldErrors?.vehicle_category;
+  const categoryOnlyError = state.fieldErrors?.vehicle_category && Object.keys(state.fieldErrors).length === 1;
+  const formError = categoryCorrected && categoryOnlyError ? undefined : state.error;
 
   // Dirty state — solo cuenta los campos editables.
   // client_name y client_markbox NO se chequean: son readonly (vienen de BD externa).
@@ -163,11 +233,11 @@ function DataContent({
       <Ficha nombre="Identidad del cliente" pares={[
         ...(!nombresOcultos ? [{
           etiqueta: "Cliente",
-          valor: esSinCliente(shipment.client_markbox)
+          valor: esSinCliente(serverShipment.client_markbox)
             ? "Sin cliente asignado"
-            : shipment.client_name?.trim() ? shipment.client_name : "Nombre no registrado",
+            : serverShipment.client_name?.trim() ? serverShipment.client_name : "Nombre no registrado",
         }] : []),
-        { etiqueta: "Shipping Mark", valor: shipment.client_markbox?.trim() ? shipment.client_markbox : "Sin Shipping Mark", monoespaciado: true },
+        { etiqueta: "Shipping Mark", valor: serverShipment.client_markbox?.trim() ? serverShipment.client_markbox : "Sin Shipping Mark", monoespaciado: true },
       ]} />
       {nombresOcultos && (
         <p className="studio-label">
@@ -213,11 +283,21 @@ function DataContent({
     {/* Sin `noValidate` (SDD-0687): un peso o CBM rechazado por NumericInput (por
         ejemplo «1,234.5») marca el campo inválido y el navegador bloquea el
         envío; con `noValidate` el oculto viajaba vacío y la acción guardaba null. */}
-    <form onSubmit={(event) => {
+    <form ref={formRef} onSubmit={(event) => {
       event.preventDefault();
-      if (!canEdit || isPending || sending.current || !event.currentTarget.reportValidity()) return;
-      sending.current = true;
+      const initial = openingValues.current;
+      if (!canEdit || isPending || sending.current || !initial || !event.currentTarget.reportValidity()) return;
       const fd = new FormData(event.currentTarget);
+      // La acción escribe la fila editable completa. Solo se actualiza el
+      // payload intacto cuando llegó un valor vigente distinto del de apertura.
+      for (const field of DATA_FIELDS) {
+        if ((nombresOcultos && field === "destination_gps") ||
+            (enContenedor && (field === "weight_kg" || field === "volume_m3"))) continue;
+        if (currentShipment[field] !== shipment[field] && fd.get(field) === initial.get(field)) {
+          fd.set(field, String(currentShipment[field] ?? ""));
+        }
+      }
+      sending.current = true;
       startTransition(() => formAction(fd));
     }} onChange={checkDirty}>
       <fieldset className={editing.fields} disabled={isPending}>
@@ -368,7 +448,7 @@ function DataContent({
         <h3 className={editing.heading}>Vehículo</h3>
         <div className={editing.grid}>
           <div>
-            <fieldset className={editing.categories} aria-invalid={!!state.fieldErrors?.vehicle_category} aria-describedby={state.fieldErrors?.vehicle_category ? "vehicle-category-error" : undefined}>
+            <fieldset className={editing.categories} aria-invalid={!!categoryError} aria-describedby={categoryError ? "vehicle-category-error" : undefined}>
             <legend className="studio-label">
               Categoría vehículo
               {shipment.shipment_service === "transporte_terrestre" && (
@@ -377,12 +457,12 @@ function DataContent({
             </legend>
               {[{ value: "", label: "— Sin especificar —" }, ...VEHICLE_CATEGORY_OPTIONS].map((opt) => (
                 <label key={opt.value}>
-                  <input type="radio" name="vehicle_category" value={opt.value} defaultChecked={(vehicleCategory?.value ?? "") === opt.value} />
+                  <input type="radio" name="vehicle_category" value={opt.value} defaultChecked={(vehicleCategory?.value ?? "") === opt.value} onChange={() => setCategoryCorrected(opt.value !== "")} />
                   <span>{opt.label}</span>
                 </label>
               ))}
             </fieldset>
-            {state.fieldErrors?.vehicle_category && (
+            {categoryError && (
               <p
                 id="vehicle-category-error"
                 style={{
@@ -391,7 +471,7 @@ function DataContent({
                   marginTop: 4,
                 }}
               >
-                {state.fieldErrors.vehicle_category}
+                {categoryError}
               </p>
             )}
           </div>
@@ -426,8 +506,8 @@ function DataContent({
         />
       </div>
 
-      {state.error && (
-        <Aviso tono="error" compacto ref={errorRef} tabIndex={-1}>{state.error}</Aviso>
+      {formError && (
+        <Aviso tono="error" compacto ref={errorRef} tabIndex={-1}>{formError}</Aviso>
       )}
       <footer className={editing.footer}>
       <p className={editing.help}>Guarda los datos editables de este envío. No cambia su código, servicio, estado ni cliente.</p>
@@ -449,7 +529,7 @@ function DataContent({
     </form>
     {showChangeDest && (
       <ChangeDestinationModal
-        shipment={shipment}
+        shipment={serverShipment}
         onClose={() => setShowChangeDest(false)}
       />
     )}

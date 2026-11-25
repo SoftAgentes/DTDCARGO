@@ -47,6 +47,18 @@ function localInZoneToIso(value: string, timeZone: string): string {
 }
 
 type PlanProps = { shipment: Shipment; canEdit: boolean };
+const PLAN_DATES = ["planned_departure_at", "planned_arrival_at", "planned_delivery_at"] as const;
+type PlanValues = Pick<Shipment, typeof PLAN_DATES[number] | "planning_timezone" | "planning_version">;
+
+function planFromShipment(shipment: Shipment): PlanValues {
+  return {
+    planning_version: shipment.planning_version,
+    planning_timezone: shipment.planning_timezone,
+    planned_departure_at: shipment.planned_departure_at,
+    planned_arrival_at: shipment.planned_arrival_at,
+    planned_delivery_at: shipment.planned_delivery_at,
+  };
+}
 
 export function ShipmentPlanPanel(props: PlanProps) {
   return <PlanSection key={`${props.shipment.id}:${props.canEdit}`} {...props} />;
@@ -54,21 +66,39 @@ export function ShipmentPlanPanel(props: PlanProps) {
 
 function PlanSection(props: PlanProps) {
   const [draft, setDraft] = useState<Shipment | null>(null);
-  const [saved, setSaved] = useState<{base: Shipment; value: Shipment} | null>(null);
+  const [plan, setPlan] = useState(() => ({
+    received: props.shipment,
+    values: planFromShipment(props.shipment),
+  }));
   const [message, setMessage] = useState("");
   const trigger = useRef<HTMLButtonElement>(null);
   const editor = useRef<HTMLDivElement>(null);
   const returnFocus = useRef(false);
-  const shipment = saved?.base === props.shipment ? saved.value : props.shipment;
+  if (props.shipment !== plan.received) {
+    setPlan({
+      received: props.shipment,
+      values: props.shipment.planning_version >= plan.values.planning_version
+        ? planFromShipment(props.shipment) : plan.values,
+    });
+  }
+  const shipment = { ...props.shipment, ...plan.values };
   useLayoutEffect(() => {
     if (draft) editor.current?.querySelector<HTMLSelectElement>("select")?.focus();
     else if (returnFocus.current) { returnFocus.current = false; trigger.current?.focus(); }
   }, [draft]);
   const close = () => { returnFocus.current = true; setDraft(null); };
   const savedPlan = (fd: FormData) => {
-    const value = {...shipment, planning_timezone: String(fd.get("planning_timezone")), planning_version: (draft?.planning_version ?? shipment.planning_version) + 1};
-    for (const key of ["planned_departure_at", "planned_arrival_at", "planned_delivery_at"] as const) value[key] = String(fd.get(key) ?? "") || null;
-    setSaved({base: props.shipment, value}); setMessage("Plan guardado."); close();
+    // update_shipment_plan incrementa exactamente una vez la versión enviada.
+    const values: PlanValues = {
+      ...planFromShipment(shipment),
+      planning_version: Number(fd.get("planning_version")) + 1,
+      planning_timezone: String(fd.get("planning_timezone")),
+    };
+    for (const field of PLAN_DATES) values[field] = String(fd.get(field) ?? "") || null;
+    setPlan(current => current.values.planning_version >= values.planning_version
+      ? current : { ...current, values });
+    setMessage("Plan guardado.");
+    close();
   };
   return <section className={editing.section} aria-label="Sección del plan">
     {!draft && props.canEdit && <button ref={trigger} type="button" className="studio-btn studio-btn-primary studio-btn-sm" onClick={() => { setMessage(""); setDraft(shipment); }}>Editar plan</button>}

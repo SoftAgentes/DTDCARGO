@@ -8,7 +8,14 @@ import {ShipmentPlanPanel} from '../_components/ShipmentPlanPanel';
 const calls=vi.hoisted(()=>({datos:vi.fn(),plan:vi.fn(),reservado:vi.fn()}));
 vi.mock('../actions',()=>({updateShipment:calls.datos,updateShipmentPlan:calls.plan}));
 vi.mock('../datos-reservados-actions',()=>({updateShipmentSinUbicacion:calls.reservado}));
-vi.mock('../_components/ChangeDestinationModal',()=>({ChangeDestinationModal:()=> <div role="dialog">Cambio de destino ficticio</div>}));
+vi.mock('../_components/ChangeDestinationModal',()=>({
+  ChangeDestinationModal: ({ shipment, onClose }: { shipment: typeof fixture; onClose: () => void }) => (
+    <div role="dialog">
+      <p>Destino vigente: {shipment.destination}</p>
+      <button onClick={onClose}>Cerrar modal de prueba</button>
+    </div>
+  ),
+}));
 const fixture={...registroFicha,shipment_service:'transporte_terrestre' as const,vehicle_category:'camion_chico' as const,vehicle_model:'Modelo ficticio',destination_gps:'10.5, -66.9'};
 const tipos=['datos','plan'] as const;
 function montar(tipo:typeof tipos[number],props={}) {return render(tipo==='datos'?<ShipmentDataPanel shipment={fixture} canEdit {...props}/>:<ShipmentPlanPanel shipment={fixture} canEdit {...props}/>);}
@@ -79,5 +86,178 @@ describe('Tracking · edición explícita',()=>{
   });
   it('Sin especificar conserva la validación del servidor y el error del grupo accesible',async()=>{
     calls.datos.mockResolvedValue({error:'Para transporte terrestre el tipo de vehículo es obligatorio.',fieldErrors:{vehicle_category:'Obligatorio.'}});montar('datos');const {user}=await abrir('datos');await user.click(screen.getByRole('radio',{name:'— Sin especificar —'}));await user.click(screen.getByRole('button',{name:'Guardar'}));await screen.findByText('Obligatorio.');expect(calls.datos.mock.calls[0][2].getAll('vehicle_category')).toEqual(['']);expect(screen.getByRole('group',{name:'Categoría vehículo*'})).toHaveAccessibleDescription('Obligatorio.');expect(screen.getByRole('radio',{name:'— Sin especificar —'})).toBeChecked();
+  });
+});
+
+function guardarEnVuelo(tipo: typeof tipos[number]) {
+  let resolver!: (result: { ok: true }) => void;
+  calls[tipo].mockImplementationOnce(() => new Promise(resolve => { resolver = resolve; }));
+  return () => act(async () => resolver({ ok: true }));
+}
+
+describe('Tracking · reconciliación', () => {
+  const inicial = {
+    ...fixture,
+    destination: 'Destino A ficticio',
+    updated_at: '2026-11-25T12:00:00Z',
+  };
+  const destinoVigente = {
+    ...inicial,
+    destination: 'Destino B ficticio',
+    destination_gps: '11.1, -66.8',
+    weight_kg: 7.25,
+    updated_at: '2026-11-25T12:01:00Z',
+  };
+
+  it('reconcilia destino, GPS y medida intactos al guardar solo Notas, y el modal usa el destino vigente', async () => {
+    const view = render(<ShipmentDataPanel shipment={inicial} canEdit />);
+    const { user } = await abrir('datos');
+    cambiar('datos', 'Nota editada ficticia');
+    view.rerender(<ShipmentDataPanel shipment={destinoVigente} canEdit />);
+    await user.click(screen.getByRole('button', { name: 'Cambiar destino →' }));
+    expect(screen.getByRole('dialog')).toHaveTextContent('Destino vigente: Destino B ficticio');
+    await user.click(screen.getByRole('button', { name: 'Cerrar modal de prueba' }));
+    expect(screen.getByLabelText('Notas')).toHaveValue('Nota editada ficticia');
+    await user.click(screen.getByRole('button', { name: 'Guardar' }));
+    await screen.findByRole('alert');
+    const [id, , payload] = calls.datos.mock.calls[0];
+    expect(id).toBe(inicial.id);
+    expect(Object.fromEntries(payload)).toEqual({
+      origin: inicial.origin,
+      destination: destinoVigente.destination,
+      destination_gps: destinoVigente.destination_gps,
+      weight_kg: '7.25',
+      volume_m3: '',
+      vehicle_category: inicial.vehicle_category,
+      vehicle_model: inicial.vehicle_model,
+      notes: 'Nota editada ficticia',
+    });
+  });
+
+  it('conserva un campo editado aunque cambie en props y repone una ubicación nueva que aún no tiene control', async () => {
+    const anterior = { ...inicial, shipment_service: 'consolidado_lcl' as const, vehicle_category: null, vehicle_model: null, destination_gps: null };
+    const view = render(<ShipmentDataPanel shipment={anterior} canEdit />);
+    const { user } = await abrir('datos');
+    fireEvent.change(screen.getByLabelText('Destino'), { target: { value: 'Destino editado ficticio' } });
+    const vigente = { ...anterior, destination: destinoVigente.destination, destination_gps: destinoVigente.destination_gps, updated_at: destinoVigente.updated_at };
+    view.rerender(<ShipmentDataPanel shipment={vigente} canEdit />);
+    await user.click(screen.getByRole('button', { name: 'Guardar' }));
+    await screen.findByRole('alert');
+    const payload = calls.datos.mock.calls[0][2] as FormData;
+    expect(payload.getAll('destination')).toEqual(['Destino editado ficticio']);
+    expect(payload.getAll('destination_gps')).toEqual([destinoVigente.destination_gps]);
+    expect(payload.has('vehicle_category')).toBe(false);
+  });
+
+  it.each(['antes', 'después'])('Datos sostiene la confirmación si la ficha llega %s de ok', async (momento) => {
+    const resolver = guardarEnVuelo('datos');
+    const view = render(<ShipmentDataPanel shipment={inicial} canEdit />);
+    const { user } = await abrir('datos');
+    cambiar('datos', '  Nota confirmada ficticia  ');
+    await user.click(screen.getByRole('button', { name: 'Guardar' }));
+    await screen.findByRole('button', { name: 'Guardando…' });
+    view.rerender(<ShipmentDataPanel shipment={destinoVigente} canEdit />);
+    const confirmada = { ...destinoVigente, notes: 'Nota confirmada ficticia', updated_at: '2026-11-25T12:02:00Z' };
+    if (momento === 'antes') view.rerender(<ShipmentDataPanel shipment={confirmada} canEdit />);
+    await resolver();
+    expect(screen.getByRole('status')).toHaveTextContent('Datos guardados.');
+    expect(screen.getByText('Nota confirmada ficticia')).toBeInTheDocument();
+    expect(screen.getByText('Destino B ficticio')).toBeInTheDocument();
+    if (momento === 'después') {
+      view.rerender(<ShipmentDataPanel shipment={{ ...destinoVigente }} canEdit />);
+      expect(screen.getByText('Nota confirmada ficticia')).toBeInTheDocument();
+      view.rerender(<ShipmentDataPanel shipment={confirmada} canEdit />);
+    }
+    view.rerender(<ShipmentDataPanel shipment={{ ...inicial }} canEdit />);
+    await abrir('datos');
+    expect(screen.getByLabelText('Notas')).toHaveValue('Nota confirmada ficticia');
+    expect(screen.getByLabelText('Destino')).toHaveValue('Destino B ficticio');
+    await user.click(screen.getByRole('button', { name: 'Cancelar' }));
+    view.rerender(<ShipmentDataPanel shipment={{ ...confirmada, notes: 'Nota posterior ficticia', updated_at: '2026-11-25T12:03:00Z' }} canEdit />);
+    expect(screen.getByText('Nota posterior ficticia')).toBeInTheDocument();
+  });
+
+  it.each(['antes', 'después'])('Plan conserva la revisión y zona correctas con revalidación %s de ok', async (momento) => {
+    const resolver = guardarEnVuelo('plan');
+    const view = render(<ShipmentPlanPanel shipment={inicial} canEdit />);
+    const { user } = await abrir('plan');
+    await user.selectOptions(screen.getByLabelText('Zona horaria'), 'Asia/Shanghai');
+    cambiar('plan', 'Motivo de cambio ficticio');
+    await user.click(screen.getByRole('button', { name: 'Guardar' }));
+    const sent = calls.plan.mock.calls[0][2] as FormData;
+    expect(Object.fromEntries(sent)).toEqual({
+      planning_version: '1',
+      planned_departure_at: '2026-11-24T00:00:00.000Z',
+      planned_arrival_at: '',
+      planned_delivery_at: '',
+      planning_timezone: 'Asia/Shanghai',
+      planning_reason: 'Motivo de cambio ficticio',
+    });
+    view.rerender(<ShipmentPlanPanel shipment={{ ...inicial }} canEdit />);
+    const siguiente = {
+      ...inicial,
+      planning_version: 3,
+      planning_timezone: 'UTC',
+      planned_departure_at: '2026-11-26T11:15:00Z',
+    };
+    if (momento === 'antes') view.rerender(<ShipmentPlanPanel shipment={siguiente} canEdit />);
+    await resolver();
+    expect(screen.getByRole('status')).toHaveTextContent('Plan guardado.');
+    if (momento === 'después') {
+      await abrir('plan');
+      expect(screen.getByLabelText('Zona horaria')).toHaveValue('Asia/Shanghai');
+      expect(screen.getByLabelText('Salida planificada')).toHaveValue('2026-11-24T08:00');
+      expect(new FormData(document.querySelector('form')!).get('planning_version')).toBe('2');
+      await user.click(screen.getByRole('button', { name: 'Cancelar' }));
+      view.rerender(<ShipmentPlanPanel shipment={siguiente} canEdit />);
+    }
+    view.rerender(<ShipmentPlanPanel shipment={{ ...inicial }} canEdit />);
+    await abrir('plan');
+    expect(screen.getByLabelText('Zona horaria')).toHaveValue('UTC');
+    expect(screen.getByLabelText('Salida planificada')).toHaveValue('2026-11-26T11:15');
+    expect(new FormData(document.querySelector('form')!).get('planning_version')).toBe('3');
+  });
+
+  it.each([
+    ['datos', 'envío'], ['datos', 'permiso'], ['plan', 'envío'], ['plan', 'permiso'],
+  ] as const)('una confirmación en vuelo de %s no llega a la ficha tras cambiar %s', async (tipo, cambio) => {
+    const resolver = guardarEnVuelo(tipo);
+    const Panel = tipo === 'datos' ? ShipmentDataPanel : ShipmentPlanPanel;
+    const view = render(<Panel shipment={inicial} canEdit />);
+    const { user } = await abrir(tipo);
+    cambiar(tipo, 'Borrador del contexto anterior');
+    await user.click(screen.getByRole('button', { name: 'Guardar' }));
+    await screen.findByRole('button', { name: 'Guardando…' });
+    const siguiente = cambio === 'envío' ? { ...inicial, id: 'otro-envio-ficticio' } : inicial;
+    view.rerender(<Panel shipment={siguiente} canEdit={cambio === 'envío'} />);
+    await resolver();
+    expect(document.querySelector('form')).toBeNull();
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
+    expect(screen.queryByText('Borrador del contexto anterior')).toBeNull();
+    expect(calls[tipo]).toHaveBeenCalledTimes(1);
+    expect(calls[tipo].mock.calls[0][0]).toBe(inicial.id);
+  });
+
+  it('asocia el error de categoría y lo retira al escoger un valor canónico', async () => {
+    calls.datos.mockResolvedValue({
+      error: 'Para transporte terrestre el tipo de vehículo es obligatorio.',
+      fieldErrors: { vehicle_category: 'Obligatorio.' },
+    });
+    montar('datos');
+    const { user } = await abrir('datos');
+    await user.click(screen.getByRole('radio', { name: '— Sin especificar —' }));
+    await user.click(screen.getByRole('button', { name: 'Guardar' }));
+    const aviso = await screen.findByRole('alert');
+    const group = screen.getByRole('group', { name: 'Categoría vehículo*' });
+    expect(aviso).toHaveFocus();
+    expect(group).toHaveAccessibleDescription('Obligatorio.');
+    expect(group).toHaveAttribute('aria-invalid', 'true');
+    const corregido = screen.getByRole('radio', { name: 'Gandola' });
+    await user.click(corregido);
+    expect(corregido).toHaveFocus();
+    expect(group).not.toHaveAccessibleDescription();
+    expect(group).not.toHaveAttribute('aria-invalid', 'true');
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(calls.datos).toHaveBeenCalledTimes(1);
   });
 });
