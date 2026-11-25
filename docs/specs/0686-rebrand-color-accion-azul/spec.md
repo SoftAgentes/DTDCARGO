@@ -1536,5 +1536,7 @@ conserva identidad mediante wine-on-dark legible; peligro conserva su token.
 CSS scoped cargado desde BackRootLayout con tokens globales, sin tokens Studio.
 Allowlist exacta y ventana de verificación en `.agents/handoffs/task_4f83cb63020c.md`.
 Sin cambios de auth, permisos, consultas, links o loginAction; sin cuentas ni
-credenciales, envíos, verify/build o publicación. Prueba de navegador pendiente
-de coordinación después de ventanas reservadas.
+credenciales, envíos, verify/build o publicación. Prueba de navegador ejecutada
+al relevo de Costing: 24 estados comparativos, texto/rutas/roles conservados,
+foco visible y lectura con contraste mínimo medido 5,07:1. Producto 7ad23cd0d;
+evidencia y límites del fixture en el handoff.
