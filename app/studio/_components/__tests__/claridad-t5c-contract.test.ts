@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import ts from "typescript";
 
 /**
  * Contrato del tramo 5c de SDD-0603 (Tracking, Almacén CN, Documentos,
@@ -39,7 +40,8 @@ const ESPERADO: Record<string, Cuenta> = {
   // Excepciones: error de campo (alert), «Cargando…» y la nota de solo elevados (status, texto).
   "cn/_components/RateSnapshotDrawer.tsx": { aviso: 3, rol: 3, vivo: 0, contorno: 0, abrir: 0, fueraDeTab: 0 },
   "cobranzas/_components/CobranzaDrawer.tsx": { aviso: 1, rol: 0, vivo: 0, contorno: 0, abrir: 0, fueraDeTab: 0 },
-  "cobranzas/_components/CobranzasClient.tsx": { aviso: 1, rol: 0, vivo: 0, contorno: 0, abrir: 1, fueraDeTab: 1 },
+  // SDD-0687: <tr> semántico no enfocable por defecto; TableFrame sí tiene tabIndex=0.
+  "cobranzas/_components/CobranzasClient.tsx": { aviso: 1, rol: 0, vivo: 0, contorno: 0, abrir: 1, fueraDeTab: 0 },
   "cobranzas/_components/IdentifyPaymentDrawer.tsx": { aviso: 3, rol: 0, vivo: 0, contorno: 0, abrir: 0, fueraDeTab: 0 },
   "cobranzas/_components/RecordatoriosDrawer.tsx": { aviso: 1, rol: 0, vivo: 0, contorno: 0, abrir: 0, fueraDeTab: 0 },
   "cobranzas/_components/UnidentifiedPaymentDrawer.tsx": { aviso: 2, rol: 0, vivo: 0, contorno: 0, abrir: 0, fueraDeTab: 0 },
@@ -84,6 +86,17 @@ function contar(texto: string): Cuenta {
   return out;
 }
 
+function filasCobranzas(texto: string) {
+  const fuente=ts.createSourceFile("CobranzasClient.tsx",texto,ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);
+  const filas:ts.JsxOpeningElement[]=[];
+  const recorrer=(n:ts.Node)=>{
+    if(ts.isJsxOpeningElement(n)&&n.tagName.getText(fuente)==="tr"&&n.attributes.properties.some(a=>ts.isJsxAttribute(a)&&a.name.getText(fuente)==="data-row-id"))filas.push(n);
+    ts.forEachChild(n,recorrer);
+  };
+  recorrer(fuente);
+  return {fuente,filas};
+}
+
 /** Diferencias contra lo esperado, más el import canónico si hay `<Aviso>`. */
 function violaciones(ruta: string, texto: string): string[] {
   const fallas: string[] = [];
@@ -93,6 +106,14 @@ function violaciones(ruta: string, texto: string): string[] {
   }
   if (real.aviso > 0 && !IMPORT_AVISO.test(sinComentarios(texto))) {
     fallas.push(`${ruta}: usa <Aviso> sin importarlo del componente canónico`);
+  }
+  if(ruta==="cobranzas/_components/CobranzasClient.tsx"){
+    const {fuente,filas}=filasCobranzas(texto);
+    if(filas.length!==1)fallas.push(`${ruta}: se esperaba una fila semántica identificada`);
+    for(const fila of filas){
+      const indice=fila.attributes.properties.find(a=>ts.isJsxAttribute(a)&&a.name.getText(fuente)==="tabIndex");
+      if(indice&&ts.isJsxAttribute(indice)&&indice.initializer?.getText(fuente)!=="{-1}")fallas.push(`${ruta}: fila de datos vuelve al orden de Tab`);
+    }
   }
   return fallas;
 }
@@ -172,9 +193,12 @@ describe("SDD-0603 · tramo 5c · filas y avisos (BD-037)", () => {
     it("la fila de Cobranzas vuelve a ser parada de Tab → rompe", () => {
       const r = "cobranzas/_components/CobranzasClient.tsx";
       const o = fuentes.get(r)!;
-      const mutado = o.replace("tabIndex={-1}", "tabIndex={0}");
+      const {filas}=filasCobranzas(o);
+      expect(filas).toHaveLength(1);
+      const posicion=filas[0].attributes.end;
+      const mutado=o.slice(0,posicion)+" tabIndex={0}"+o.slice(posicion);
       expect(mutado).not.toBe(o);
-      expect(violaciones(r, mutado)).toEqual([expect.stringContaining("fueraDeTab = 0")]);
+      expect(violaciones(r, mutado)).toEqual([expect.stringContaining("fila de datos vuelve al orden de Tab")]);
     });
 
     it("la vista previa de tarifa vuelve a ser región viva → rompe", () => {

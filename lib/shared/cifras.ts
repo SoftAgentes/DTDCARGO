@@ -14,6 +14,11 @@ const USD_PANTALLA = new Intl.NumberFormat("es-VE", {
   maximumFractionDigits: 2,
 });
 
+/** Importe de pantalla sin símbolo, para rótulos que ya identifican la moneda. */
+export function fmtAmountPantalla(n: number): string {
+  return Number.isFinite(n) ? USD_PANTALLA.format(n) : "—";
+}
+
 export function fmtUsdPantalla(n: number): string {
   const numero = Number(n);
   const valor = Number.isFinite(numero) ? numero : 0;

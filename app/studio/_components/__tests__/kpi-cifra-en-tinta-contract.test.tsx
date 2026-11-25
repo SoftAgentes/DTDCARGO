@@ -16,21 +16,38 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { KpiCard, KpiEstado } from "../ui/KpiCard";
 import { fuentesDe, RAIZ, rel } from "./vino-detector";
+import ts from "typescript";
 
 afterEach(cleanup);
 
 const leer = (ruta: string) => readFileSync(join(RAIZ, ruta), "utf8");
 
-/** Archivos que le pasan `valueColor` a un `KpiCard` (en cualquier línea del elemento). */
+// Una misma fotografía para control y mutantes. Se carga en la primera prueba,
+// dentro de su tiempo medido, y evita repetir stat/read de todo el árbol.
+let inventario: Map<string,string> | undefined;
+function fuentesInventariadas() {
+  if(!inventario){
+    const rutas=["app/studio","app/portal","app/m"].flatMap(base=>fuentesDe(join(RAIZ,base),/\.tsx$/));
+    inventario=new Map(rutas.map(ruta=>[ruta,readFileSync(ruta,"utf8")]));
+  }
+  return inventario;
+}
+const fuenteInventariada=(ruta:string)=>fuentesInventariadas().get(ruta)!;
+
+function tarjetasDe(fuente:string){
+  const ast=ts.createSourceFile("CobranzasClient.tsx",fuente,ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);
+  const tarjetas:(ts.JsxSelfClosingElement|ts.JsxOpeningElement)[]=[];
+  const visitar=(n:ts.Node)=>{
+    if((ts.isJsxSelfClosingElement(n)||ts.isJsxOpeningElement(n))&&["KpiCard","KpiMonetario"].includes(n.tagName.getText(ast)))tarjetas.push(n);
+    ts.forEachChild(n,visitar);
+  };
+  visitar(ast);
+  return {ast,tarjetas};
+}
+
+/** Archivos que pasan `valueColor` al KPI o su adaptador (en cualquier línea). */
 function conValueColor(fuente: (ruta: string) => string): string[] {
-  return ["app/studio", "app/portal", "app/m"]
-    .flatMap((b) => {
-      try {
-        return fuentesDe(join(RAIZ, b), /\.tsx$/);
-      } catch {
-        return [];
-      }
-    })
+  return [...fuentesInventariadas().keys()]
     .filter((ruta) => {
       // El atributo mismo (`valueColor="…"` o `valueColor={…}`): no depende de dónde
       // quede dentro del elemento. `const valueColor =` (Step3Article) no es atributo.
@@ -90,14 +107,7 @@ function cifrasGrandesConEstado(fuente: (ruta: string) => string): string[] {
 }
 
 function cifrasGrandesConEstadoSinExcepciones(fuente: (ruta: string) => string): string[] {
-  return ["app/studio", "app/portal", "app/m"]
-    .flatMap((b) => {
-      try {
-        return fuentesDe(join(RAIZ, b), /\.tsx$/);
-      } catch {
-        return [];
-      }
-    })
+  return [...fuentesInventariadas().keys()]
     .filter((ruta) => !/\.test\.tsx$/.test(ruta))
     .flatMap((ruta) =>
       bloquesDeEstilo(fuente(ruta))
@@ -113,7 +123,7 @@ function cifrasGrandesConEstadoSinExcepciones(fuente: (ruta: string) => string):
 
 describe("SDD-0686 · cifras KPI en tinta (Sam, opción A)", () => {
   it("ninguna cifra destacada fuera de KpiCard lleva color de estado", () => {
-    expect(cifrasGrandesConEstado((ruta) => readFileSync(ruta, "utf8"))).toEqual([]);
+    expect(cifrasGrandesConEstado(fuenteInventariada)).toEqual([]);
   });
 
   // SDD-0680 (adenda del 2026-11-23): el estado del chat del portal dejó de tener cifras grandes
@@ -121,14 +131,14 @@ describe("SDD-0686 · cifras KPI en tinta (Sam, opción A)", () => {
   it.each([
     [
       "app/studio/(app)/facturacion/[code]/page.tsx",
-      'font: "900 42px/1 var(--f-display)",\n                color: "var(--ink-side-strong)",\n                letterSpacing: "-0.02em",\n                marginTop: 8,\n              }}\n            >\n              ${fmt(balance)}',
-      'font: "900 42px/1 var(--f-display)",\n                color: balance > 0 ? "var(--ink-side-strong)" : "var(--success)",\n                letterSpacing: "-0.02em",\n                marginTop: 8,\n              }}\n            >\n              ${fmt(balance)}',
+      'font: "900 42px/1 var(--f-display)",\n                color: "var(--ink-side-strong)",\n                letterSpacing: "-0.02em",\n                marginTop: 8,\n              }}\n            >\n              {formatoImportePantalla(saldoDisponiblePantalla(invoice) ? balance : null, invoice.currency)}',
+      'font: "900 42px/1 var(--f-display)",\n                color: balance > 0 ? "var(--ink-side-strong)" : "var(--success)",\n                letterSpacing: "-0.02em",\n                marginTop: 8,\n              }}\n            >\n              {formatoImportePantalla(saldoDisponiblePantalla(invoice) ? balance : null, invoice.currency)}',
     ],
   ])("mutante: una cifra destacada en color de estado se detecta (%s)", (objetivo, de, a) => {
     const original = leer(objetivo);
     expect(original.split(de).length - 1).toBe(1);
     const mutado = original.replace(de, a);
-    const encontrados = cifrasGrandesConEstado((ruta) => (rel(ruta) === objetivo ? mutado : readFileSync(ruta, "utf8")));
+    const encontrados = cifrasGrandesConEstado((ruta) => (rel(ruta) === objetivo ? mutado : fuenteInventariada(ruta)));
     expect(encontrados).toHaveLength(1);
     expect(encontrados[0]).toMatch(new RegExp(`^${objetivo.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}:\\d+$`));
   });
@@ -139,7 +149,7 @@ describe("SDD-0686 · cifras KPI en tinta (Sam, opción A)", () => {
     const original = leer(objetivo);
     expect(original.split(de).length - 1).toBe(1);
     const mutado = original.replace(de, 'font: "800 18px/1 var(--f-mono)",\n                  color: side.overdue > 0 ? "var(--danger)" : "var(--ink-soft)",');
-    const encontrados = cifrasGrandesConEstado((ruta) => (rel(ruta) === objetivo ? mutado : readFileSync(ruta, "utf8")));
+    const encontrados = cifrasGrandesConEstado((ruta) => (rel(ruta) === objetivo ? mutado : fuenteInventariada(ruta)));
     expect(encontrados).toHaveLength(1);
     expect(encontrados[0].startsWith(`${objetivo}:`)).toBe(true);
   });
@@ -148,12 +158,12 @@ describe("SDD-0686 · cifras KPI en tinta (Sam, opción A)", () => {
     const objetivo = "app/studio/_components/wiring/OAuthFlowModal.tsx";
     const original = leer(objetivo);
     // Las excepciones son exactamente las de la lista: el check de cada archivo.
-    expect(cifrasGrandesConEstadoSinExcepciones((ruta) => readFileSync(ruta, "utf8")).map((h) => h.replace(/:\d+$/, "")).sort()).toEqual(
+    expect(cifrasGrandesConEstadoSinExcepciones(fuenteInventariada).map((h) => h.replace(/:\d+$/, "")).sort()).toEqual(
       Object.keys(CIRCULOS_CON_ICONO).sort(),
     );
     const cifra = '\n<div style={{\n  borderRadius: "50%",\n  font: "900 24px/1 var(--f-display)",\n  color: "var(--danger)",\n}}>3</div>\n';
     const mutado = original + cifra;
-    const encontrados = cifrasGrandesConEstado((ruta) => (rel(ruta) === objetivo ? mutado : readFileSync(ruta, "utf8")));
+    const encontrados = cifrasGrandesConEstado((ruta) => (rel(ruta) === objetivo ? mutado : fuenteInventariada(ruta)));
     expect(encontrados.every((h) => h.startsWith(`${objetivo}:`))).toBe(true);
     expect(encontrados).toHaveLength(2);
   });
@@ -161,7 +171,7 @@ describe("SDD-0686 · cifras KPI en tinta (Sam, opción A)", () => {
   it("el saldo de la factura dice «Saldo a favor» si es negativo y «Pagada» si es cero", () => {
     const pagina = leer("app/studio/(app)/facturacion/[code]/page.tsx");
     expect(pagina).toContain('texto: balance < 0 ? "Saldo a favor" : "Pagada"');
-    expect(pagina).toContain("{balance <= 0 && (");
+    expect(pagina).toContain("{saldoDisponiblePantalla(invoice) && balance <= 0 && (");
   });
 
   it("KpiEstado sobre el navy usa --ink-side y el rojo para fondo oscuro", () => {
@@ -182,17 +192,24 @@ describe("SDD-0686 · cifras KPI en tinta (Sam, opción A)", () => {
   });
 
   it("ninguna pantalla le pasa valueColor a un KpiCard", () => {
-    expect(conValueColor((ruta) => readFileSync(ruta, "utf8"))).toEqual([]);
+    expect(conValueColor(fuenteInventariada)).toEqual([]);
   });
 
-  it("mutante: volver a pasar valueColor semántico se detecta", () => {
+  it("mutante: valueColor en una sola tarjeta Vencido real se detecta", () => {
     const objetivo = "app/studio/(app)/cobranzas/_components/CobranzasClient.tsx";
     const original = leer(objetivo);
-    expect(original).toContain("<KpiCard");
-    // Después de una condición con «>», donde una búsqueda por elemento se cortaría.
-    const mutado = original.replace(/(status=\{kpis\.vencido > 0 \?[^\n]*\n)/, '$1          valueColor={kpis.vencido > 0 ? "var(--danger)" : "var(--ink)"}\n');
+    const {ast,tarjetas}=tarjetasDe(original);
+    const vencidas=tarjetas.filter(t=>t.attributes.properties.some(a=>ts.isJsxAttribute(a)&&a.name.getText(ast)==="label"&&a.initializer&&ts.isStringLiteral(a.initializer)&&a.initializer.text==="Vencido"));
+    expect(vencidas).toHaveLength(1);
+    const posicion=vencidas[0].attributes.end;
+    const mutado=original.slice(0,posicion)+' valueColor={kpis.vencido > 0 ? "var(--danger)" : "var(--ink)"}'+original.slice(posicion);
     expect(mutado).not.toBe(original);
-    const encontrados = conValueColor((ruta) => (rel(ruta) === objetivo ? mutado : readFileSync(ruta, "utf8")));
+    const transformadas=tarjetasDe(mutado).tarjetas;
+    expect(transformadas).toHaveLength(tarjetas.length);
+    const coloreadas=transformadas.filter(t=>t.attributes.properties.some(a=>ts.isJsxAttribute(a)&&a.name.getText()==="valueColor"));
+    expect(coloreadas).toHaveLength(1);
+    expect(coloreadas[0].attributes.properties.some(a=>ts.isJsxAttribute(a)&&a.name.getText()==="label"&&a.initializer&&ts.isStringLiteral(a.initializer)&&a.initializer.text==="Vencido")).toBe(true);
+    const encontrados = conValueColor((ruta) => (rel(ruta) === objetivo ? mutado : fuenteInventariada(ruta)));
     expect(encontrados).toEqual([objetivo]);
   });
 

@@ -64,6 +64,24 @@ Entrada decimal de tarifa/CBM/peso/medidas ya acepta ambos separadores mediante
 DecimalInput; contenedores FCL conserva su contrato entero >=1.
 Validación con datos ficticios, SSR/hidratación/teclado local, sin servicios ni envíos.
 El texto de WhatsApp solo se inspecciona localmente; su destino se conserva.
+Reparación focal de contratos, task_acdbffb2f30d: base propia `4821a9a72`;
+los cinco archivos de pruebas y CobranzasClient coinciden con el corte
+`62787ff61` reportado. Allowlist fijada antes de editar:
+
+- `app/studio/(app)/cobranzas/_components/CobranzasClient.abrir.test.tsx`
+- `app/studio/(app)/cobranzas/_components/CobranzasClient.bs.test.tsx`
+- `app/studio/(app)/cobranzas/_components/CobranzasClient.sin-tasa.test.tsx`
+- `app/studio/_components/__tests__/claridad-t5c-contract.test.ts`
+- `app/studio/_components/__tests__/kpi-cifra-en-tinta-contract.test.tsx`
+- `docs/specs/0603-claridad-controles/tramo-5c.md` (adenda de tabla semántica)
+- `docs/specs/0687-rebrand-cifras-formato-ve/spec.md`
+- `.agents/handoffs/task_acdbffb2f30d.md`
+
+Sin cambios de producto previstos: pruebas de apertura/foco, DTO reales de
+presentación para tasas y fondos, aserciones semánticas y mutantes que afectan
+la fila o tarjeta real. Mutaciones de comportamiento se inyectan en el
+transformador de un corredor local de prueba, sin editar fuentes productivas.
+Inventario de color medido en serie, sin elevar límites de tiempo.
 
 Sam eligió literalmente «$1.234,50 · Más compacto (recomendado)» para importes
 USD en pantalla en español el 2026-11-24. Primera adopción local parcial:
@@ -756,3 +774,57 @@ Allowlist exacta previa a producto:
 - `.agents/handoffs/task_14f57b3d5995.md`
 
 Validación focal serial, sin verify global, push ni producción.
+
+## 19. Equivalente Bs de pantalla: extensión de lectura (2026-11-24)
+
+Encargo `task_8c3912c970d4`, base de composición fija `958e89119b00b9bb1c8bed0eae86e67328a27c2a`.
+QA de `fcfe4c7d0` preservado por cherry-pick identificable `bba994d8d` antes de este corte.
+La decisión universal de Sam de separadores venezolanos alcanza el equivalente Bs
+compartido de Studio y Portal, con independencia del idioma. USD conserva `$1.000,00`;
+el equivalente cambia de `≈ Bs 36,500.00` a `≈ Bs 36.500,00` y el cero a `≈ Bs 0,00`.
+Confirmación del Director `msg_02396b4cf8d1`: tasa de lectura mínimo dos y máximo
+cuatro decimales (`36,50`, `7,2451`), umbral positivo diminuto `<0,0001` como §14.
+Se conserva la tasa completa para calcular, su origen, fecha, aviso de anterioridad
+y estado sin tasa. No cambia conversión, ingreso, persistencia ni documentos.
+
+Inventario antes de editar: `textoEquivalenteBs` tiene dos consumidores de producto,
+los componentes Studio y Portal; no hay reexportación ni consumidores de archivo.
+`fmtTasa` solo alimenta el detalle de ese texto. Consumidores indirectos Studio:
+CobranzasClient, CobranzaDrawer, recibo/[code], facturacion/[code]; Portal:
+facturas y facturas/[code]. El recibo es imprimible, pero su equivalente está
+dentro de `data-print-hide` y se oculta al imprimir; ese papel/PDF no cambia.
+Ambos componentes conservan sus contratos y textos por audiencia; este corte
+no traduce copy ni cambia navegación, paneles, estilos o tasa de cobro.
+
+Allowlist exacta registrada antes de editar producto:
+
+- `lib/shared/cifras.ts` (reusar el punto de formato monetario de pantalla sin símbolo)
+- `lib/shared/equivalente-bs.ts` (texto Bs y tasa de lectura)
+- `lib/shared/__tests__/equivalente-bs.test.ts`
+- `app/studio/_components/EquivalenteBs.tsx` (actualizar ejemplo documental)
+- `app/studio/_components/EquivalenteBs.test.tsx` (ambos consumidores reales)
+- `app/studio/(app)/cobranzas/_components/CobranzasClient.bs.test.tsx`
+- `docs/specs/0687-rebrand-cifras-formato-ve/spec.md`
+- `.agents/handoffs/task_8c3912c970d4.md`
+
+Aceptación focal: tasa actual/anterior/ausente, base parcial o ausente, cero real,
+negativo, centavos, agrupación de cuatro cifras, monto grande y tasa con ocho
+cifras de cálculo. Ambas apariencias e idiomas es/zh donde aplique; prueba USD y Bs
+en la misma tarjeta real. Conservar cinco contratos previos y cuatro mutantes.
+Evidencia local ficticia; no servicios reales, instalación, verify ni publicación.
+
+Ampliación de allowlist previa a reparar QA de composición: `app/studio/_components/__tests__/kpi-cifra-en-tinta-contract.test.tsx`.
+Control inicial 87/89: dos anclas literales obsoletas del saldo en page.tsx, por
+`formatoImportePantalla` y la guarda de disponibilidad; no es un traslado de archivo.
+Se conserva detección y mutante de una sola cifra real, sin editar esa pantalla.
+
+Recibo de cierre sobre producto `140a7c194e810119dc5847e8ffcdd3f059673311`:
+304/304 en once archivos, cuatro mutantes muertos por aserción propia y
+115/115 en siete suites después de los mutantes, exit 0; ESLint focal exit 0.
+Diez escenarios Chromium, 18 PNG: USD y Bs juntos, tasa actual/anterior/ausente,
+base parcial/ausente, cero, tasa diminuta y precisión completa conservada;
+390/1440 px, claro/oscuro y es/zh. Datos y transportes ficticios, sin servicios.
+Evidencia local en `LOCALAPPDATA/DTD-rebrand-evidencia/task_8c3912c970d4/`.
+El validador de plugin informó registro derivado desactualizado (no se corrigió
+fuera del alcance). Verify global y páginas autenticadas integradas no ejecutados.
+La spec global conserva su estado; no autoriza publicación.
