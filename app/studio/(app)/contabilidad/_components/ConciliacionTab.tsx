@@ -162,7 +162,7 @@ export function ConciliacionTab({
                     textAlign: "right",
                   }}
                 >
-                  ${fmtAmount(s.closing_balance)}
+                  {s.closing_balance < 0 ? "-" : ""}${fmtAmount(Math.abs(s.closing_balance))}
                 </span>
                 <span style={{ textAlign: "right" }}>
                   <Badge tone={statementStatusBadgeTone(s.status)} size="sm">
@@ -301,7 +301,7 @@ function StatementDetail({
         <BalanceCell label="Saldo final" value={statement.closing_balance} />
         <BalanceCell
           label="Diferencia"
-          value={balance.difference}
+          value={Math.abs(balance.difference)}
           color={balance.balanced ? "var(--success)" : "var(--warning)"}
         />
       </div>
@@ -505,7 +505,7 @@ function BalanceCell({
         {label}
       </div>
       <div style={{ font: "900 18px/1 var(--f-mono)", color }}>
-        {sign ?? ""}${fmtAmount(Math.abs(value))}
+        {sign ?? (value < 0 ? "-" : "")}${fmtAmount(Math.abs(value))}
       </div>
     </div>
   );

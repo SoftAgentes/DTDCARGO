@@ -129,7 +129,7 @@ describe("SDD-0687 · siete consumidores reales, lectura por región", () => {
     expect(within(dialog).getByRole("button", { name: /Registrar activo/ })).toBeDisabled();
   });
 
-  it("ConciliacionTab: tira y movimientos conservan +/−; caracteriza saldo negativo sin signo", () => {
+  it("ConciliacionTab: tira y movimientos conservan +/− y saldo negativo con signo", () => {
     const antes = JSON.stringify(EXTRACTO);
     const props = { statements: [EXTRACTO], activeStatement: EXTRACTO, bankAccounts: [], candidates: [], showCreate: false, onCloseCreate: () => {} };
     const { container, rerender } = render(<ConciliacionTab {...props} />);
@@ -147,9 +147,71 @@ describe("SDD-0687 · siete consumidores reales, lectura por región", () => {
     expect(JSON.stringify(EXTRACTO)).toBe(antes);
     const negativo = { ...EXTRACTO, closing_balance: -12323.5, lines: [] };
     rerender(<ConciliacionTab {...props} statements={[negativo]} activeStatement={negativo} />);
-    // Hallazgo preexistente: BalanceCell hace Math.abs incluso en saldo final.
-    const saldo = lectura(container, "Saldo final", "$12.323,50");
-    expect(saldo).not.toHaveTextContent("-$12.323,50");
+    const saldo = lectura(container, "Saldo final", "-$12.323,50");
+    expect(saldo).not.toHaveTextContent("$-12.323,50");
+    expect(negativo.closing_balance).toBe(-12323.5);
+  });
+
+  it.each<[number, number, string, string, string]>([
+    [-12323.5, -12.5, "-$12.323,50", "-$12,50", "$87,50"],
+    [12323.5, 12.5, "$12.323,50", "$12,50", "$24.534,50"],
+    [0, 0, "$0,00", "$0,00", "$12.223,50"],
+    [-0, -0, "$0,00", "$0,00", "$12.223,50"],
+  ])("saldos inicial=%s y final=%s: detalle/lista, signos vecinos y DTO intactos", (opening, closing, inicial, final, diferencia) => {
+    const statement = { ...EXTRACTO, opening_balance: opening, closing_balance: closing };
+    const antes = JSON.stringify(statement);
+    const { container } = render(<ConciliacionTab statements={[statement]} activeStatement={statement} bankAccounts={[]} candidates={[]} showCreate={false} onCloseCreate={() => {}} />);
+    lectura(container, "Saldo inicial", inicial);
+    lectura(container, "Saldo final", final);
+    lectura(container, "Diferencia", diferencia);
+    lectura(container, "Créditos", "+$12.323,50");
+    lectura(container, "Débitos", "−$100,00");
+    const filaLista = screen.getByText("2026-11").closest("a")!;
+    expect(within(filaLista).getByText(final, { exact: true })).toBeInTheDocument();
+    expect(container).not.toHaveTextContent(/\$-|--\$|\+[-−]\$/);
+    expect(JSON.stringify(statement)).toBe(antes);
+    expect(Object.is(statement.opening_balance, opening)).toBe(true);
+    expect(Object.is(statement.closing_balance, closing)).toBe(true);
+  });
+
+  it.each<[string, string, string]>([
+    ["-12323,50", "-$12.323,50", "$12.323,50"],
+    ["12323,50", "$12.323,50", "$12.323,50"],
+    ["-0", "$0,00", "OK"],
+    ["0", "$0,00", "OK"],
+  ])("vista previa de saldo %s: signo y canónicos de los campos", (entrada, esperado, diferencia) => {
+    render(<StatementDrawer bankAccounts={[CAJA]} onClose={() => {}} />);
+    const dialog = screen.getByRole("dialog");
+    const resumen = within(dialog).getByText("Saldo final esperado").parentElement!.parentElement!;
+    cambiar(dialog, /^Saldo inicial/, entrada);
+    cambiar(dialog, /^Saldo final/, entrada);
+    lectura(resumen, "Saldo inicial", esperado);
+    lectura(resumen, "Saldo final esperado", esperado);
+    lectura(resumen, "+ Créditos", "$0,00");
+    lectura(resumen, "− Débitos", "$0,00");
+    // Sin movimientos, ambos saldos iguales cuadran; la magnitud se comprueba
+    // al volver el saldo final a cero, sin tocar reglas ni el DTO de líneas.
+    expect(within(resumen).getByText("OK", { exact: true })).toBeInTheDocument();
+    cambiar(dialog, /^Saldo final/, "0");
+    lectura(resumen, diferencia === "OK" ? "Cuadra" : "Diferencia", diferencia);
+    expect(resumen).not.toHaveTextContent(/\$-|--\$|\+[-−]\$/);
+    const form = dialog.querySelector("form")!;
+    const fd = new FormData(form);
+    expect(fd.get("opening_balance")).toBe(String(Number(entrada.replace(",", "."))));
+    expect(fd.get("closing_balance")).toBe("0");
+    expect(fd.get("lines")).toBe("[]");
+    expect(acciones.createStatement).not.toHaveBeenCalled();
+  });
+
+  it("lista: el mismo saldo negativo lleva signo antes de USD y conserva el control vecino", () => {
+    const negativo = { ...EXTRACTO, closing_balance: -12323.5 };
+    render(<ConciliacionTab statements={[negativo]} activeStatement={negativo} bankAccounts={[]} candidates={[]} showCreate={false} onCloseCreate={() => {}} />);
+    const fila = screen.getByText("2026-11").closest("a")!;
+    expect(within(fila).getByText("-$12.323,50", { exact: true })).toBeInTheDocument();
+    expect(fila).not.toHaveTextContent("$-12.323,50");
+    const cerrar = screen.getByRole("link", { name: "Cerrar extracto 2026-11 · 1.1.1" });
+    expect(cerrar).toHaveAttribute("href", "/studio/contabilidad?tab=conciliacion");
+    expect(cerrar).toHaveAttribute("aria-expanded", "true");
     expect(negativo.closing_balance).toBe(-12323.5);
   });
 

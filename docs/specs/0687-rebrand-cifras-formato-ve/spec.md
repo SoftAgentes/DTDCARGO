@@ -1222,3 +1222,20 @@ Sin cambios de producto. Hallazgo preexistente: BalanceCell de Conciliación
 aplica valor absoluto al saldo final negativo; DTO -12323.5 se presenta
 $12.323,50 sin signo. Queda caracterizado y reportado, no aprobado ni corregido
 en este corte de pruebas. Denominadores, evidencia y límites en handoff propio.
+
+## Reparación de signo de saldos (task_5217f91c2e3d)
+
+Desde 743ea9206: saldo inicial/final negativo recupera el signo antes del
+símbolo USD en detalle, lista y vista previa. Créditos/débitos mantienen su
+signo explícito; Diferencia conserva magnitud absoluta. Cero/-0 conservan
+lectura positiva 0,00 del contrato contable. No se modifica input, balance,
+cálculo, tipo, DTO, CSV ni conciliación. Allowlist exacta previa y evidencia
+antes/después en .agents/handoffs/task_5217f91c2e3d.md. Un worker después del
+integrador ctx_d5652287a864, sin servicios ni publicación.
+
+Cierre focal de signo: baseline con cuatro rojos independientes en detalle,
+lista y vista previa (12/16 aprobadas); final 35/35 en tres archivos, exit 0.
+Tipos focales, lint sin warnings, docs/governance/components exit 0. Casos de
+ambos saldos negativos, positivos, cero/-0, signos vecinos y canónicos intactos.
+Cuatro líneas de presentación cambiadas; formatter, balances, tipos y CSV sin
+modificaciones. Reparación pendiente de revisión/integración, no publicada.

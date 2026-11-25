@@ -537,7 +537,7 @@ function SaldoRow({
     >
       <span>{label}</span>
       <span style={{ font: "700 13px/1 var(--f-mono)", color }}>
-        ${fmtAmount(value)}
+        {value < 0 ? "-" : ""}${fmtAmount(Math.abs(value))}
       </span>
     </div>
   );
