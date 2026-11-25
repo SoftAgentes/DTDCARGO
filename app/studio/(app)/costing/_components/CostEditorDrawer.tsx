@@ -1,5 +1,7 @@
 "use client";
 
+import { fmtNumeroPantalla } from "@/lib/shared/cifras";
+
 /**
  * CostEditorDrawer — editor de los 7 costos de un embarque (SDD-0053 · Slice B).
  *
@@ -118,7 +120,7 @@ export function CostEditorDrawer({
             label="Margen"
             value={fmtUsd(eco.margin)}
             color={eco.margin < 0 ? "var(--color-status-danger-on-dark)" : "var(--success)"}
-            extra={`${eco.marginPct.toFixed(1)}%`}
+            extra={`${fmtNumeroPantalla(Number(eco.marginPct.toFixed(1)), { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`}
           />
         </div>
 

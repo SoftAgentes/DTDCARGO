@@ -1,0 +1,20 @@
+import { render, screen, cleanup, fireEvent } from "@testing-library/react";
+import { afterEach, expect, it, vi } from "vitest";
+import { costingTotals, marginByRoute, type CostingRow } from "@/lib/studio/costing/queries";
+import { writeFileSync, mkdirSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { buildCostingCsv } from "@/lib/studio/costing/ui";
+import { buildForecast } from "@/lib/studio/costing/ui";
+import { shipmentEconomics } from "@/lib/studio/costing/types";
+import type { Shipment } from "@/lib/studio/shipment-types";
+vi.mock("./CostEditorDrawer",()=>({CostEditorDrawer:()=>null}));vi.mock("./TemplateDrawer",()=>({TemplateDrawer:()=>null}));
+import { CostingClient } from "./CostingClient";
+afterEach(cleanup);
+it("Costing real conserva negativo, unidades y porcentaje decimal",()=>{
+ const rows:CostingRow[]=[{shipment:{id:"S",code:"SINTETICO",client_name:"Prueba",origin:"CN",destination:"VE",shipment_service:"consolidado_lcl"} as Shipment,costs:null,facturasSinTasa:0,eco:shipmentEconomics({revenueUsd:1000,costs:{freight:1234567.5,customs:0,transport:0,handling:0,insurance:0,commission:0,other:0}})}];const before=structuredClone(rows);const csv=buildCostingCsv(rows);
+ render(<CostingClient rows={rows} totals={costingTotals(rows)} routes={marginByRoute(rows)} templates={[]} forecast={buildForecast([],[])} vesRate={null}/>);
+ expect(screen.getAllByText("$1.000").length).toBeGreaterThan(0);expect(screen.getAllByText("$1.234.568").length).toBeGreaterThan(0);expect(screen.getByText(/-123\.356,8% promedio/)).toBeTruthy();
+ fireEvent.click(screen.getByRole("tab",{name:"Ranking de embarques"}));expect(screen.getByText("-123.356,8%")).toBeTruthy();expect(rows).toEqual(before);expect(buildCostingCsv(rows)).toBe(csv);
+ const out=join(tmpdir(),"dtd-task_4cdd52523d3e");mkdirSync(out,{recursive:true});writeFileSync(join(out,"costing-lectura.json"),JSON.stringify({text:document.body.textContent,canonical:rows,csv},null,2));
+});

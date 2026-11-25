@@ -5,6 +5,7 @@
  * mantener el patrón visual del dashboard.
  */
 
+import { fmtNumeroPantalla } from "@/lib/shared/cifras";
 import { KpiCard } from "@/app/studio/_components/ui/KpiCard";
 import { formatCostUsd, type AgentKpis } from "@/lib/studio/agent-types";
 
@@ -18,17 +19,17 @@ export function AgentKpisRow({ kpis }: { kpis: AgentKpis }) {
       }}
     >
       <KpiCard
-        value={kpis.active}
+        value={fmtNumeroPantalla(kpis.active)}
         label="Activos"
         sub="agentes corriendo"
       />
       <KpiCard
-        value={kpis.runsToday}
+        value={fmtNumeroPantalla(kpis.runsToday)}
         label="Runs hoy"
         sub="ejecuciones desde las 00:00 VE"
       />
       <KpiCard
-        value={kpis.approvalsPending}
+        value={fmtNumeroPantalla(kpis.approvalsPending)}
         label="Aprobaciones"
         sub={
           kpis.approvalsPending > 0
@@ -41,7 +42,7 @@ export function AgentKpisRow({ kpis }: { kpis: AgentKpis }) {
         label="Gasto MTD"
         sub={
           kpis.errors24h > 0
-            ? `${kpis.errors24h} errores últimas 24h`
+            ? `${fmtNumeroPantalla(kpis.errors24h)} errores últimas 24h`
             : "sin errores recientes"
         }
       />

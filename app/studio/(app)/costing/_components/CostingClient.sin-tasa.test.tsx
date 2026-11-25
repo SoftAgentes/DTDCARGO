@@ -61,7 +61,7 @@ describe("0572 · Costing real con facturas sin tasa", () => {
     expect(within(route).getByText(/subtotal/i)).toBeInTheDocument();
     expect(within(route).getByText(/1 embarque sin tasa/)).toBeInTheDocument();
     expect(within(route).getByText("—")).toHaveStyle({ color: "var(--ink)" });
-    expect(within(route).queryByText("90.0%")).not.toBeInTheDocument();
+    expect(within(route).queryByText("90,0%")).not.toBeInTheDocument();
     expect(within(route).queryByText("$90")).not.toBeInTheDocument();
   });
 
@@ -72,7 +72,7 @@ describe("0572 · Costing real con facturas sin tasa", () => {
     fireEvent.click(screen.getByRole("tab", { name: "Ranking de embarques" }));
     const zero = screen.getByText("DTDU-Z").parentElement!;
     expect(within(zero).getAllByText("$0")).toHaveLength(3);
-    expect(within(zero).getByText("0.0%")).toBeInTheDocument();
+    expect(within(zero).getByText("0,0%")).toBeInTheDocument();
     expect(within(zero).queryByText(/sin tasa/i)).not.toBeInTheDocument();
   });
 });

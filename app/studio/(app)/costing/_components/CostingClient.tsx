@@ -1,5 +1,7 @@
 "use client";
 
+import { fmtNumeroPantalla } from "@/lib/shared/cifras";
+
 /**
  * Orquestador client del módulo Costing & Margen (SDD-0053 · Slice B).
  *
@@ -170,7 +172,7 @@ export function CostingClient({
           <KpiCard
             value={totals.sinTasa > 0 ? "—" : money(totals.margin)}
             label="Margen bruto"
-            sub={totals.sinTasa > 0 ? "Pendiente · conversión incompleta" : `${totals.avgMarginPct.toFixed(1)}% promedio`}
+            sub={totals.sinTasa > 0 ? "Pendiente · conversión incompleta" : `${fmtNumeroPantalla(Number(totals.avgMarginPct.toFixed(1)), { minimumFractionDigits: 1, maximumFractionDigits: 1 })}% promedio`}
             status={totals.sinTasa > 0 ? undefined : totals.margin < 0 ? { tono: "danger", texto: "Con pérdida" } : { tono: "success", texto: "Con margen" }}
           />
           <KpiCard
@@ -565,7 +567,7 @@ function RankList({
             <div style={{ textAlign: "right" }}>
               <div style={{ font: "800 13px/1 var(--f-mono)", color: c }}>{money(r.eco.margin)}</div>
               <div style={{ font: "600 10px/1 var(--f-mono)", color: "var(--ink-soft)", marginTop: 3 }}>
-                {r.eco.marginPct.toFixed(0)}%
+                {fmtNumeroPantalla(Number(r.eco.marginPct.toFixed(0)), { minimumFractionDigits: 0, maximumFractionDigits: 0 })}%
               </div>
             </div>
           </div>
@@ -723,7 +725,7 @@ function RankingView({
                 </>
               ) : (
                 <Badge tone={tone} size="md">
-                  {r.eco.marginPct.toFixed(1)}%
+                  {fmtNumeroPantalla(Number(r.eco.marginPct.toFixed(1)), { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%
                 </Badge>
               )}
             </div>
@@ -792,7 +794,7 @@ function BreakdownView({ totals, money }: { totals: CostingTotals; money: Money 
                 <div style={{ textAlign: "right" }}>
                   <div style={{ font: "800 14px/1 var(--f-mono)", color: "var(--ink)" }}>{money(r.amount)}</div>
                   <div style={{ font: "700 11px/1 var(--f-mono)", color: "var(--ink-soft)", marginTop: 3 }}>
-                    {r.pct.toFixed(1)}% del total
+                    {fmtNumeroPantalla(Number(r.pct.toFixed(1)), { minimumFractionDigits: 1, maximumFractionDigits: 1 })}% del total
                   </div>
                 </div>
               </div>
@@ -900,7 +902,7 @@ function RoutesView({ routes, money }: { routes: RouteMarginRow[]; money: Money 
           </span>
           <div style={{ textAlign: "right" }}>
             <Badge tone={r.sinTasa > 0 ? "neutral" : r.tone} size="md">
-              {r.sinTasa > 0 ? "Sin tasa" : `${r.marginPct.toFixed(1)}%`}
+              {r.sinTasa > 0 ? "Sin tasa" : `${fmtNumeroPantalla(Number(r.marginPct.toFixed(1)), { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`}
             </Badge>
             {r.sinTasa > 0 && <div style={{ font: "500 11px/1.4 var(--f-sans)", color: "var(--ink-soft)", marginTop: "var(--s-1)" }}>{r.sinTasa} {r.sinTasa === 1 ? "embarque sin tasa" : "embarques sin tasa"}</div>}
           </div>
@@ -1007,7 +1009,7 @@ function ContainersView({
           </span>
           <div style={{ textAlign: "right" }}>
             <Badge tone={c.sinTasa > 0 ? "neutral" : c.tone} size="md">
-              {c.sinTasa > 0 ? "Sin tasa" : c.revenue > 0 ? `${c.marginPct.toFixed(1)}%` : "Sin revenue"}
+              {c.sinTasa > 0 ? "Sin tasa" : c.revenue > 0 ? `${fmtNumeroPantalla(Number(c.marginPct.toFixed(1)), { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%` : "Sin revenue"}
             </Badge>
           </div>
         </div>
@@ -1257,7 +1259,7 @@ function ForecastView({ forecast, money }: { forecast: Forecast; money: Money })
           />
           <ForecastMetric
             label="Margen % estimado"
-            value={`${totals.marginPct.toFixed(1)}%`}
+            value={`${fmtNumeroPantalla(Number(totals.marginPct.toFixed(1)), { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`}
             color="var(--ink-side)"
           />
         </div>

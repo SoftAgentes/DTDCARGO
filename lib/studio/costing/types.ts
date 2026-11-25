@@ -11,6 +11,7 @@
  * costos en USD canónico (el toggle VES es solo display).
  */
 
+import { fmtNumeroPantalla } from "@/lib/shared/cifras";
 import { SERVICE_LABELS } from "@/lib/shared/shipment-public";
 import type { ShipmentService } from "@/lib/studio/shipment-types";
 import { invoiceUsdAmount } from "@/lib/studio/fidelizacion/types";
@@ -253,7 +254,7 @@ export function fmtMoney(
 ): string {
   const value = convertUsd(usd, currency, rate);
   const symbol = currency === "VES" ? "Bs." : "$";
-  const formatted = value.toLocaleString("en-US", {
+  const formatted = fmtNumeroPantalla(value, {
     minimumFractionDigits: 0,
     maximumFractionDigits: 0,
   });
