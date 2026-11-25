@@ -95,3 +95,23 @@ SHA antes/después `024a368fb9a69974bf0f2999b5c06240f160b99a`; árbol limpio. Fo
 Build FALLÓ exit1 por tipos, no por resolución: compilación PASÓ35,6s y el error anterior de Next fuera del root por junction NO se reprodujo. TS2352 en __tests__/movil-referidos-cifras.test.tsx:35: fixture TierProgress.tier sin id/tone/min; TS2769 en línea51: exact no pertenece a ByRoleOptions de getByRole. No hubo corrección durante el control, ni segunda corrida. Los focales unitarios verdes anteriores no se presentan como cobertura de tipos de ese fixture nuevo. No se completó generación de páginas ni postbuild.
 
 Un warning de optimización CSS por cadenas dinámicas de QA y cuatro warnings de trazado filesystem en chatwoot/analisis-superficie quedan conservados, sin absorber cambios ajenos. check-build restauró tsconfig.json; no quedaron check-build ni next build activos. Turno liberado al Director para Clientes por mensaje posterior, antes de seguir Git. Pendientes aprobados al descongelar: e0394c150 (USD/Bs/tasa, no duplicar fcfe4c7d0) y f23e5ce6a (conteos Tracking; recorte de modal Partir aparte, sin partición real).
+
+## Reunión posterior al control 024a y reparación de su bloqueo
+
+| Fuente aprobada | Merge | Evidencia/estado |
+|---|---|---|
+| e0394c1505cf56379affc5d5e7ea332aba74b707 | 7f319e58e | USD/Bs/tasa y reparaciones de QA; fcfe4c7d0 es ancestro y NO se aplicó dos veces |
+| f23e5ce6a52cbb398f0dac3dd9747cc728066287 | c9067214c | Cajas/kg con helper optativo, CBM intacto; recibo31/0, recorte Partir pendiente, sin partición real |
+| 9ae2752c56e76790d009af26aab3d261544e9760 | b3ea1d711 | Packing clásico/guiado, DTO y recibo12 PDF; delta desde195ce1887 solo documental según revisión |
+| d439b0c3b9f4a0fedc41a1f50905023fbac7f04a | 70e8986ce | Ficha extracted proposed, solo dos consumidores, sin aceptación manual |
+| e3b75e48cf0b85707a590ddbcde80ec7901784f0 | 00f18b303 | Default humano money; conserva fmtUsdCard/compacto y anual exacto |
+| 69ea3eff851116fe0a803a7091e80244fa8b7d37 | 0f300c8e2 | Bloqueo efectivo cierre durante registro CN |
+| 76ad7dba43579b0021c6c52a4a7caade18f6d042 | 96fa1d067 | Reparación tipada TierProgress y locator Recibo del build024a |
+
+Compatibilidad por Git: equivalente-bs.ts y EquivalenteBs.tsx iguales a e039; lib/money.ts y página Referidos iguales a e3. Se conservó fmtAmountPantalla finito con raya por inválido, separado de fmtAmount histórico con coerción/fallback cero; no deduplicación. Cifras.ts se comprueba reconstruyendo la unión de e3 (incluye firma optativa) y e039 sobre62787ff61. El test Referidos es unión de las adiciones e3 y la reparación76ad sobre024a; sus nuevas aserciones no fueron retiradas. Este delta de composición se declara en vez de exigir igualdad imposible con uno solo de los padres.
+
+Controles propios posteriores: Bs/QA124/124 en8 archivos (31,60s); Packing/Ficha/privacidad/lectura/registro59/59 en8 archivos (94,06s); plugin policy-registry7/7 con Vitest (1,72s); money/Bs/anual/Referidos/CN/split202/202 en11 archivos (88,47s). Conteos separados y solapados, no total único. Un intento de ejecutar policy-registry.test.mjs con node --test falló por usar runner equivocado (importa Vitest); se corrigió la invocación, sin cambiar pruebas. Node --test sí corresponde a los contratos auth.users/auth.uid previos.
+
+Governance-check aplicado read-only a Ficha: CMP-01v1.1 cumplimiento proposed con dos consumidores; VIS-02v1.0 usa roles studio-label/t-dato y tokens existentes; A11Y-01v1.1 semántica dl/dt/dd y nombres comprobados automáticamente, teclado propio no aplica al texto no interactivo. No lector humano ni aceptación mobile/dark manual ni promoción canonical. El registro usa screenReader=verified referido a evidencia automática: no se presenta como verificación manual. RiesgoR2 por extracción compartida; gate siguiente diseño/lector y revisión para promoción. Sin excepciones ni reglas nuevas. Catálogo normativo PASÓ9 fuentes y cápsula29 políticas. Plugin del repo PASÓ PLG-01 read-only; caché instalada0.1.2 FALLÓ por registro derivado viejo, conservado sin editar.
+
+Nuevo build autorizado por msg_dba4995adbcd solo después de integrar76ad y liberar turno; aún no ejecutado en este corte. Se mantendrá HEAD limpio fijo, dependencias propias y logs separados de62787ff61/024a. Otros generadores, impresión física, lector manual y toda la adopción universal no se dan por completados. Sin push/PR/main/publicación.

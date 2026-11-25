@@ -27,6 +27,9 @@ posterior.push('32fe54d4db3625a9b484d5e347339751439ce87f');
 posterior.push('2ebc1096a4c986a6f5fede5b5bdf69ed9f766bba');
 posterior.push('a5e4765b71260319a07e8631a2f2eda556826a41');
 posterior.push('3f5612aca31c7a9c675111625e99683484a78b51');
+posterior.push('e0394c1505cf56379affc5d5e7ea332aba74b707','f23e5ce6a52cbb398f0dac3dd9747cc728066287');
+posterior.push('9ae2752c56e76790d009af26aab3d261544e9760','d439b0c3b9f4a0fedc41a1f50905023fbac7f04a');
+posterior.push('e3b75e48cf0b85707a590ddbcde80ec7901784f0','69ea3eff851116fe0a803a7091e80244fa8b7d37','76ad7dba43579b0021c6c52a4a7caade18f6d042');
 refs.push(...posterior);
 const specs=new Set(['docs/specs/0687-rebrand-cifras-formato-ve/spec.md','docs/specs/0688-rebrand-simetria-pantallas/spec.md','docs/specs/0686-rebrand-color-accion-azul/spec.md']);
 const latest=new Map();
@@ -36,6 +39,7 @@ for(const ref of posterior){
  for(const p of git('diff','--name-only','--diff-filter=ACMR',parent,ref).split('\n').filter(Boolean))if(!specs.has(p)){
   const previous=latest.get(p);
   if(p==='lib/shared/cifras.ts'){latest.set(p,'2ebc1096a4c986a6f5fede5b5bdf69ed9f766bba');continue;} // Solapamiento resuelto por firma optativa aprobada.
+  if(p==='__tests__/movil-referidos-cifras.test.tsx'){latest.set(p,ref);continue;} // Dos deltas independientes; unión comprobada abajo.
   if(!previous||ownInstrumentation.has(p)){latest.set(p,ref);continue;}
   if(!changed(previous,ref).has(p))continue;
   const common=git('merge-base',previous,ref);
@@ -45,7 +49,7 @@ for(const ref of posterior){
  }
 }
 for(const [p,ref] of latest){
- if(ownInstrumentation.has(p))continue; // Deltas instrumentales propios documentados.
+ if(ownInstrumentation.has(p)||p==='lib/shared/cifras.ts'||p==='__tests__/movil-referidos-cifras.test.tsx')continue; // Composiciones explícitas comprobadas abajo.
  if(changed(ref,snapshot).has(p))throw Error('Aporte posterior alterado: '+p+' de '+ref);
 }
 const union=new Set(); const result=[];
@@ -83,6 +87,14 @@ const cssRefs=['ab067f4d6',base,'9595175d'];
 const files=cssRefs.map((r,i)=>{const f=path.join(temp,i+'.css');fs.writeFileSync(f,git('show',r+':app/globals.css')+'\n');return f});
 const cssExpected=cp.execFileSync('git',['merge-file','-p',...files],{encoding:'utf8'}).trim();
 if(cssExpected!==git('show','HEAD:app/globals.css'))throw Error('Hunks CSS compartidos no conservados');
+// Dos adiciones disjuntas aprobadas: firma optativa numérica y lectura Bs finita.
+const cifrasFiles=['e3b75e48c','62787ff61','e0394c150'].map((r,i)=>{const f=path.join(temp,'cifras-'+i+'.ts');fs.writeFileSync(f,git('show',r+':lib/shared/cifras.ts')+'\n');return f});
+const cifrasExpected=cp.execFileSync('git',['merge-file','-p',...cifrasFiles],{encoding:'utf8'}).trim();
+if(cifrasExpected!==git('show','HEAD:lib/shared/cifras.ts'))throw Error('Hunks compartidos de cifras no conservados');
+const referidosPath='__tests__/movil-referidos-cifras.test.tsx';
+const referidosFiles=['e3b75e48c','024a368fb','76ad7dba'].map((r,i)=>{const f=path.join(temp,'referidos-'+i+'.tsx');fs.writeFileSync(f,git('show',r+':'+referidosPath)+'\n');return f});
+const referidosExpected=cp.execFileSync('git',['merge-file','-p',...referidosFiles],{encoding:'utf8'}).trim();
+if(referidosExpected!==git('show','HEAD:'+referidosPath))throw Error('Fixture Referidos perdió adiciones o corrección de tipos');
 const tipos=new Set(['app/studio/(app)/tracking/[id]/__tests__/shipment-data-panel-cifras.test.tsx','app/studio/_components/ui/drawer/__tests__/qa-conjunto-escape.test.tsx']);
 for(const p of tipos)if(git('diff','e0bc0be33','HEAD','--',p))throw Error('Corrección de tipos alterada: '+p);
 // Los originales siguen anclados a la base previa al rename; el ejecutable
