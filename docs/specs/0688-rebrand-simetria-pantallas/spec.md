@@ -842,3 +842,12 @@ Allowlist de esta revisión:
 - `.agents/handoffs/task_dc24b37f82fc.md`
 
 Pruebas adicionales: 2 y 3 posiciones, todas llenas, vacío intermedio/primero/último, una sola no vacía y espacios. Contrastan Guardar con validateRouteInput real, descripción del grupo y controles, borrador literal y stops_json canónico. Todas las nuevas instancias usan acciones en memoria y comprueban que no se invocan; sin escrituras. Se conserva proposed y se devuelve a revisión, sin promoción ni publicación. La suite focal se ejecuta después del commit final y su recibo conserva SHA nativo, exit y log para no confundir otra revisión con esta evidencia.
+
+### F15 ? errores y p?ginas no disponibles (task_0597051b548b)
+Base 60d2a7a14. Allowlist previa de preparaci?n ligera:
+- `app/studio/_components/EstadoNoDisponible.tsx` (pieza local sin datos ni props de registro).
+- `scripts/studio-errores-fixture.mjs` (Next sint?tico aislado, sin negocio).
+- `scripts/tests/studio-errores-contract.node.mjs` (contrato y mutante).
+- `docs/specs/0688-rebrand-simetria-pantallas/f15-matriz.md`.
+- `.agents/handoffs/task_0597051b548b.md` y esta spec.
+Candidatos de routing reservados, todav?a NO implementados ni elegidos: `app/studio/not-found.tsx`, `app/studio/(app)/not-found.tsx`, `app/studio/[...rutaNoDisponible]/page.tsx`. La elecci?n depende de observaci?n Next con turno posterior a Cola QR. No tocar loading ni @ficha (F12), l?mites p?blicos, error.tsx vigente, permisos ni consultas de negocio. La entrega queda abierta hasta medir Next; DOM/SSR no acredita selecci?n de l?mites, precedencia ni status HTTP.
