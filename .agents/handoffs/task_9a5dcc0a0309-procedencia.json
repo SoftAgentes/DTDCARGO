@@ -1,0 +1,168 @@
+{
+    "task":  "task_9a5dcc0a0309",
+    "base":  "27b503950730493ac80a4b1fb7e6f304ed97e94f",
+    "productHead":  "52503f61efbfe180a52fbbdd6eaabc324f63edd3",
+    "merges":  [
+                   "52503f61efbfe180a52fbbdd6eaabc324f63edd3 398b2d052bfeae2bf8771ae402449864a924eada 9a360af03a28785b7414acf9018ebc3c5610f40c",
+                   "398b2d052bfeae2bf8771ae402449864a924eada 27b503950730493ac80a4b1fb7e6f304ed97e94f 5ac39c09960e98a7153ed328748055129c6d3ad5"
+               ],
+    "sources":  [
+                    {
+                        "files":  [
+                                      {
+                                          "identical":  true,
+                                          "sourceBlob":  "6d65e5b4804aed5625968f74939452b04b2ce479",
+                                          "composedBlob":  "6d65e5b4804aed5625968f74939452b04b2ce479",
+                                          "file":  ".agents/handoffs/task_2abb422d68e0.md"
+                                      },
+                                      {
+                                          "identical":  true,
+                                          "sourceBlob":  "3a79c45c3bbe8f402fbbfbe436dae4ce93462b1b",
+                                          "composedBlob":  "3a79c45c3bbe8f402fbbfbe436dae4ce93462b1b",
+                                          "file":  ".agents/handoffs/task_a55b89ef2c67.md"
+                                      },
+                                      {
+                                          "identical":  true,
+                                          "sourceBlob":  "9bdf9c3f0a28f83a744a6a5c8b6c8d2ec7acd3c8",
+                                          "composedBlob":  "9bdf9c3f0a28f83a744a6a5c8b6c8d2ec7acd3c8",
+                                          "file":  ".agents/plugins/plugins/erp-studio-governance/scripts/__tests__/policy-registry.test.mjs"
+                                      },
+                                      {
+                                          "identical":  true,
+                                          "sourceBlob":  "a57f7ec3eb726c7c4c0bc558d29809d8030257a5",
+                                          "composedBlob":  "a57f7ec3eb726c7c4c0bc558d29809d8030257a5",
+                                          "file":  "app/studio/(app)/cn/_components/AlmacenCnClient.test.ts"
+                                      },
+                                      {
+                                          "identical":  true,
+                                          "sourceBlob":  "4b8e0809ff9fdd2e7b3c9497901d076c6f004fb1",
+                                          "composedBlob":  "4b8e0809ff9fdd2e7b3c9497901d076c6f004fb1",
+                                          "file":  "app/studio/_components/__tests__/url-filter-state-contract.test.ts"
+                                      },
+                                      {
+                                          "identical":  true,
+                                          "sourceBlob":  "0eaf122f1bddd684dee751ea7c93a0a5aaebf739",
+                                          "composedBlob":  "0eaf122f1bddd684dee751ea7c93a0a5aaebf739",
+                                          "file":  "docs/runbooks/qa-contratos-filtros-y-fixtures.md"
+                                      },
+                                      {
+                                          "identical":  true,
+                                          "sourceBlob":  "1c289593c3d1722d36959393bb48dd25a7516ba7",
+                                          "composedBlob":  "1c289593c3d1722d36959393bb48dd25a7516ba7",
+                                          "file":  "docs/runbooks/qa-correo-calculadora-offline.md"
+                                      },
+                                      {
+                                          "identical":  true,
+                                          "sourceBlob":  "a98548c09b9771c782dc42fcc1eaf2660edfd49c",
+                                          "composedBlob":  "a98548c09b9771c782dc42fcc1eaf2660edfd49c",
+                                          "file":  "scripts/__tests__/component-registry.test.ts"
+                                      },
+                                      {
+                                          "identical":  true,
+                                          "sourceBlob":  "6d01676c3e830bc77c0dd21438378e854be40c7d",
+                                          "composedBlob":  "6d01676c3e830bc77c0dd21438378e854be40c7d",
+                                          "file":  "scripts/__tests__/env-example-contract.test.ts"
+                                      }
+                                  ],
+                        "commonAncestor":  "27b503950730493ac80a4b1fb7e6f304ed97e94f",
+                        "head":  "5ac39c09960e98a7153ed328748055129c6d3ad5"
+                    },
+                    {
+                        "files":  [
+                                      {
+                                          "identical":  true,
+                                          "sourceBlob":  "0568d3c5c36315aa7b08491a566196b77aa056f1",
+                                          "composedBlob":  "0568d3c5c36315aa7b08491a566196b77aa056f1",
+                                          "file":  ".agents/handoffs/task_b8f67d07bda3.md"
+                                      },
+                                      {
+                                          "identical":  true,
+                                          "sourceBlob":  "14f1bd85782435190e4fb35e840f70a1f3694b84",
+                                          "composedBlob":  "14f1bd85782435190e4fb35e840f70a1f3694b84",
+                                          "file":  "app/studio/(app)/despacho/_components/__tests__/DispatchClient.seleccion.test.tsx"
+                                      },
+                                      {
+                                          "identical":  true,
+                                          "sourceBlob":  "be05ee9495f45f03e26b92311f7c1c37a68ca8e6",
+                                          "composedBlob":  "be05ee9495f45f03e26b92311f7c1c37a68ca8e6",
+                                          "file":  "docs/specs/0688-rebrand-simetria-pantallas/spec.md"
+                                      }
+                                  ],
+                        "commonAncestor":  "27b503950730493ac80a4b1fb7e6f304ed97e94f",
+                        "head":  "9a360af03a28785b7414acf9018ebc3c5610f40c"
+                    }
+                ],
+    "specPreservation":  [
+                             {
+                                 "preservedInOrder":  true,
+                                 "lines":  1486,
+                                 "head":  "27b503950730493ac80a4b1fb7e6f304ed97e94f"
+                             },
+                             {
+                                 "preservedInOrder":  true,
+                                 "lines":  1486,
+                                 "head":  "5ac39c09960e98a7153ed328748055129c6d3ad5"
+                             },
+                             {
+                                 "preservedInOrder":  true,
+                                 "lines":  1494,
+                                 "head":  "9a360af03a28785b7414acf9018ebc3c5610f40c"
+                             }
+                         ],
+    "manifests":  [
+                      {
+                          "identical":  true,
+                          "composedBlob":  "de12083ad4f7aa8d9a803a747d8fa999365ca81d",
+                          "file":  "scripts/qa/fixtures/formato-salida-base.json",
+                          "baseBlob":  "de12083ad4f7aa8d9a803a747d8fa999365ca81d"
+                      },
+                      {
+                          "identical":  true,
+                          "composedBlob":  "27eb8d803de1b949be012ab8d1974089478566f7",
+                          "file":  "scripts/qa/fixtures/formato-icu-referencia.json",
+                          "baseBlob":  "27eb8d803de1b949be012ab8d1974089478566f7"
+                      },
+                      {
+                          "identical":  true,
+                          "composedBlob":  "e9849199b8a38e500e1b963de01bcdc7e47318b3",
+                          "file":  "scripts/qa/fixtures/higiene-estilos-base.json",
+                          "baseBlob":  "e9849199b8a38e500e1b963de01bcdc7e47318b3"
+                      },
+                      {
+                          "identical":  true,
+                          "composedBlob":  "e9b4bea1afd94e409f695c46f036f7ff8528d604",
+                          "file":  "scripts/qa/fixtures/higiene-migracion-firmas.json",
+                          "baseBlob":  "e9b4bea1afd94e409f695c46f036f7ff8528d604"
+                      },
+                      {
+                          "identical":  true,
+                          "composedBlob":  "749e3ddd31edd7af48e32235cf39dee3e3497a58",
+                          "file":  "docs/specs/0688-rebrand-simetria-pantallas/encabezados-pendientes.json",
+                          "baseBlob":  "749e3ddd31edd7af48e32235cf39dee3e3497a58"
+                      },
+                      {
+                          "identical":  true,
+                          "composedBlob":  "1905a3037b860eebe4c3d1f6d34324882d3b0fb6",
+                          "file":  "docs/specs/0688-rebrand-simetria-pantallas/encabezados-matriz.md",
+                          "baseBlob":  "1905a3037b860eebe4c3d1f6d34324882d3b0fb6"
+                      },
+                      {
+                          "identical":  true,
+                          "composedBlob":  "b769491c45eb1a9c66bc30075f07fb73a95bd74e",
+                          "file":  "docs/specs/0688-rebrand-simetria-pantallas/encabezados-analisis-props.json",
+                          "baseBlob":  "b769491c45eb1a9c66bc30075f07fb73a95bd74e"
+                      },
+                      {
+                          "identical":  true,
+                          "composedBlob":  "6676812121bf7a794734330e45dcfb4a9348247a",
+                          "file":  "scripts/fixtures/f12-rutas.json",
+                          "baseBlob":  "6676812121bf7a794734330e45dcfb4a9348247a"
+                      }
+                  ],
+    "tracking1075ac6e1Excluded":  true,
+    "checks":  "Identidad Git y lectura; sin suites, tipos, verify o servicios",
+    "conflicts":  [
+
+                  ],
+    "rangeDiffCheck":  "PASÓ 27b503950..52503f61e; advertencia Admin anterior preservada en base"
+}
