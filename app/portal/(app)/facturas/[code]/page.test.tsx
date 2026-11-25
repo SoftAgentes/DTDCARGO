@@ -144,11 +144,11 @@ function detalle(over: Record<string, unknown> = {}) {
 }
 
 describe("/portal/facturas/[code] de una factura anulada (SDD-0556)", () => {
-  it("SDD-0687 · IVA conserva redondeo entero y el importe declarado", async () => {
+  it.each([[16.5, "17"], [0.5, "1"], [16.49, "16"]])("SDD-0687 · IVA %s conserva redondeo entero y el importe declarado", async (ivaRate, visible) => {
     h.cliente = CLIENTE;
-    h.factura = detalle({ ivaRate: 16.5, ivaAmount: 165 });
+    h.factura = detalle({ ivaRate, ivaAmount: 165 });
     await abrir();
-    expect(screen.getByText("IVA (17%)").parentElement).toHaveTextContent("USD 165,00");
+    expect(screen.getByText(`IVA (${visible}%)`).parentElement).toHaveTextContent("USD 165,00");
   });
   it.each([
     [36.5, "36,50"], [7.24512345, "7,2451"], [0.00000001, "<0,0001"],

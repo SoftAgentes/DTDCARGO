@@ -229,7 +229,7 @@ export function PortalShipmentDetailNorte({
             {shipment.weightKg != null ? (
               <Field
                 label="Peso"
-                value={`${fmtNumeroPantalla(shipment.weightKg, { minimumFractionDigits: 0, maximumFractionDigits: 0 })} kg`}
+                value={`${fmtNumeroPantalla(Number(shipment.weightKg.toFixed(0)), { minimumFractionDigits: 0, maximumFractionDigits: 0 })} kg`}
                 mono
               />
             ) : null}
@@ -495,8 +495,10 @@ function liveLastMovement(live: TrackingSnapshotRow): string {
     return `${last.description}${where}`;
   }
   if (live.lastLat != null && live.lastLng != null) {
-    const precision = { minimumFractionDigits: 2, maximumFractionDigits: 2 };
-    return `Posición ${fmtNumeroPantalla(live.lastLat, precision)}; ${fmtNumeroPantalla(live.lastLng, precision)}`;
+    // Conservar el redondeo de lectura anterior; solo localizar su texto.
+    const latitud = live.lastLat.toFixed(2).replace(".", ",");
+    const longitud = live.lastLng.toFixed(2).replace(".", ",");
+    return `Posición ${latitud}; ${longitud}`;
   }
   return "—";
 }

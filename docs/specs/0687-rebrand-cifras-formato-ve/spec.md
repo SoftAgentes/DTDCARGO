@@ -1067,3 +1067,26 @@ códigos literales sin normalización. Datos ficticios, sin navegador, build,
 rutas reales ni acciones. Recibos locales en
 `LOCALAPPDATA/DTD-rebrand-evidencia/task_74a0fa8da383/`; límites y evidencia en
 handoff propio. No declara cerrada la SDD global ni autoriza publicación.
+
+## Reparación de redondeo de lectura (task_78df9e9bc0a0)
+
+CHANGES REQUESTED sobre b26853a85: el recibo independiente
+`0687-portal-cantidades-director/redondeo-b26853a85.json` demuestra que Intl
+redondea empates binarios distinto de toFixed y conserva -0 literal que antes
+se leía positivo. El formato visible debe conservar el redondeo anterior.
+Allowlist exacta antes de editar: los tres TSX de producto y sus tres pruebas
+registrados en task_74a0fa8da383, esta spec y
+`.agents/handoffs/task_78df9e9bc0a0.md` (ocho archivos, sin helpers globales).
+Posición conserva toFixed(2) por eje, localiza el punto decimal de ese texto y
+mantiene punto y coma entre ejes; no parsea ni modifica el snapshot de transporte.
+Kg/IVA deben conservar toFixed(0) antes de agrupar la lectura, incluido -0 de
+entrada frente a un negativo pequeño que históricamente se lee -0. No cambia
+precisión de negocio, URL, mapas, portapapeles ni consultas. Nuevos casos SSR
+reales de ambos signos, empates y ceros, más focal serial sin navegador/build.
+
+Cierre task_78df9e9bc0a0: SSR/DOM previo 59/63, cuatro regresiones reproducidas;
+control corregido 63/63 en tres suites, exit 0, ESLint focal exit 0 y diff --check
+pasó. Conserva toFixed(2) antes de localizar Posición, y toFixed(0) antes de
+agrupar kg/IVA. Snapshot, URL, cálculos y códigos permanecen intactos. Recibos
+locales en `LOCALAPPDATA/DTD-rebrand-evidencia/task_78df9e9bc0a0/`; sin navegador,
+build ni nuevas cargas; turno ligero entregado directamente a Embarques.

@@ -95,12 +95,12 @@ afterEach(() => {
 });
 
 describe("/portal/facturas/[code]/aceptar con el principal de sesión (SDD-0549)", () => {
-  it("SDD-0687 · IVA entero y conteo agrupado conservan documentos y totales", async () => {
+  it.each([[16.5, "17"], [0.5, "1"], [16.49, "16"]])("SDD-0687 · IVA %s entero y conteo agrupado conservan documentos y totales", async (ivaRate, visible) => {
     const embarques = Array.from({ length: 1000 }, (_, i) => ({ code: `ENV-${i}.literal`, cbm: null, weightKg: null }));
-    const input = { ...ORDEN, ivaRate: 16.5, ivaAmount: 165, embarques };
+    const input = { ...ORDEN, ivaRate, ivaAmount: 165, embarques };
     h.getOrder.mockResolvedValue(input);
     await abrir();
-    expect(screen.getByText("IVA (17%)").parentElement).toHaveTextContent("USD 165,00");
+    expect(screen.getByText(`IVA (${visible}%)`).parentElement).toHaveTextContent("USD 165,00");
     expect(screen.getByText("Embarques (1.000)").parentElement).toHaveTextContent("ENV-999.literal");
     expect(input.embarques).toHaveLength(1000);
     expect(input.totalAmount).toBe(876.78);

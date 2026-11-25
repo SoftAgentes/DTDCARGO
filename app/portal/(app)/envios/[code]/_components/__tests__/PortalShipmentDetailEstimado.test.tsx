@@ -5,6 +5,7 @@
  */
 import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
+import { renderToStaticMarkup } from "react-dom/server";
 import type { PortalShipmentDetail } from "@/lib/portal/portal-types";
 import type { TrackingSnapshotRow } from "@/lib/studio/naviera-tracking/snapshot-queries";
 import type { NavieraSnapshot } from "@/lib/studio/naviera-tracking/types";
@@ -59,6 +60,11 @@ function montar(conEstimado: boolean, ahoraIso?: string, shipment = envio) {
 describe("SDD-0627 · stepper con fechas estimadas", () => {
   it.each([
     [-12.3456, -67.891, "Posición -12,35; -67,89"],
+    [1.005, -1.005, "Posición 1,00; -1,00"],
+    [2.675, -2.675, "Posición 2,67; -2,67"],
+    [10.125, -10.125, "Posición 10,13; -10,13"],
+    [0, -0, "Posición 0,00; 0,00"],
+    [-0.001, 0.001, "Posición -0,00; 0,00"],
     [0, 0, "Posición 0,00; 0,00"],
     [null, 10, null],
   ])("SDD-0687 · posición visible %s y %s no altera coordenadas ni códigos", (lastLat, lastLng, texto) => {
@@ -69,7 +75,11 @@ describe("SDD-0627 · stepper con fechas estimadas", () => {
     const naviera: NavieraSnapshot = { consolidationRef: null, navieraStatus: null, containerNo: "CONT-1.234-X",
       containerType: null, blNumber: "BL-1.234-X", carrierName: null, carrierScac: null, vessel: null,
       voyage: null, pol: null, pod: null, etd: null, eta: null };
-    render(<PortalShipmentDetailNorte shipment={envio} documents={[]} signedUrls={{}} naviera={naviera} live={live} />);
+    const vista = <PortalShipmentDetailNorte shipment={envio} documents={[]} signedUrls={{}} naviera={naviera} live={live} />;
+    const html = renderToStaticMarkup(vista);
+    if (texto) expect(html).toContain(texto);
+    else expect(html).not.toContain("Posición ");
+    render(vista);
     if (texto) expect(screen.getByText(texto)).toBeInTheDocument();
     else expect(screen.queryByText(/^Posición /)).toBeNull();
     expect(screen.getByText("CONT-1.234-X")).toBeInTheDocument();
@@ -82,8 +92,14 @@ describe("SDD-0627 · stepper con fechas estimadas", () => {
     [0.0012, 1234.49, "0,0012 m³", "1.234 kg"],
     [0, 0, "0 m³", "0 kg"],
     [-1.25, -1234.5, "-1,25 m³", "-1.235 kg"],
+    [0, -0, "0 m³", "0 kg"],
+    [0, -0.49, "0 m³", "-0 kg"],
+    [0, 0.5, "0 m³", "1 kg"],
+    [0, -0.5, "0 m³", "-1 kg"],
   ])("SDD-0687 · medidas originales %s y %s solo cambian su lectura", (volumeM3, weightKg, volumen, peso) => {
     const shipment = Object.freeze({ ...envio, code: "ENV-1.234-X", volumeM3, weightKg });
+    const html = renderToStaticMarkup(<PortalShipmentDetailNorte shipment={shipment} documents={[]} signedUrls={{}} />);
+    expect(html).toContain(peso);
     montar(false, undefined, shipment);
     expect(screen.getByText(volumen)).toBeInTheDocument();
     expect(screen.getByText(peso)).toBeInTheDocument();

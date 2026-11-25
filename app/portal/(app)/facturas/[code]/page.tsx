@@ -152,7 +152,7 @@ export default async function PortalInvoiceDetailPage({ params }: Props) {
             <TotalRow label="Subtotal" value={formatInvoiceAmount(inv.base, inv.currency)} />
             {ivaOn ? (
               <TotalRow
-                label={`IVA (${fmtNumeroPantalla(inv.ivaRate, { minimumFractionDigits: 0, maximumFractionDigits: 0 })}%)`}
+                label={`IVA (${fmtNumeroPantalla(Number(inv.ivaRate.toFixed(0)), { minimumFractionDigits: 0, maximumFractionDigits: 0 })}%)`}
                 value={formatInvoiceAmount(inv.ivaAmount, inv.currency)}
               />
             ) : null}
