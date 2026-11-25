@@ -195,7 +195,7 @@ create or replace function pg_temp.mover(p_bug uuid, p_estado bug_state, p_uid u
 returns text language plpgsql as $m$
 declare v_estado text;
 begin
-  perform set_config('test.uid', p_uid::text, true);
+  perform set_config('request.jwt.claim.sub', p_uid::text, true);
   begin
     perform public.bug_advance_state(p_bug, p_estado, 'nota de prueba');
   exception when others then
@@ -362,7 +362,7 @@ begin
   end if;
 
   -- (c) y lo mismo con la RPC de duplicados, que también escribe
-  perform set_config('test.uid', 'aa111111-1111-1111-1111-111111111111', true);
+  perform set_config('request.jwt.claim.sub', 'aa111111-1111-1111-1111-111111111111', true);
   begin
     perform public.bug_increment_duplicate('b0000009-0000-0000-0000-000000000009');
   exception when others then null;
@@ -373,7 +373,7 @@ begin
       'CONTRATO 4 ROTO: se incremento el contador de duplicados de OTRA empresa';
   end if;
 
-  perform set_config('test.uid', 'aa444444-1111-1111-1111-111111111111', true);
+  perform set_config('request.jwt.claim.sub', 'aa444444-1111-1111-1111-111111111111', true);
   begin
     perform public.bug_increment_duplicate('b0000001-0000-0000-0000-000000000001');
   exception when others then null;
@@ -480,13 +480,13 @@ $$;
 do $$
 declare v_f1 text; v_f2 text; v_ajeno text;
 begin
-  perform set_config('test.uid', 'aa111111-1111-1111-1111-111111111111', true);
+  perform set_config('request.jwt.claim.sub', 'aa111111-1111-1111-1111-111111111111', true);
   v_f1 := public.next_bug_folio('11111111-1111-1111-1111-111111111111');
   if v_f1 <> 'BUG-00007' then
     raise exception 'CONTRATO 7 ROTO: el proximo folio del tenant 1 es % (esperado BUG-00007)', v_f1;
   end if;
 
-  perform set_config('test.uid', 'aa555555-2222-2222-2222-222222222222', true);
+  perform set_config('request.jwt.claim.sub', 'aa555555-2222-2222-2222-222222222222', true);
   v_f2 := public.next_bug_folio('22222222-2222-2222-2222-222222222222');
   if v_f2 <> 'BUG-00002' then
     raise exception
@@ -499,7 +499,7 @@ begin
   -- plpgsql sale con sqlstate P0001 — el mismo que levanta la RPC —, así que
   -- una versión anterior de este contrato atrapaba su PROPIO fallo en su propio
   -- `exception when` y salía verde con el guard arrancado.
-  perform set_config('test.uid', 'aa111111-1111-1111-1111-111111111111', true);
+  perform set_config('request.jwt.claim.sub', 'aa111111-1111-1111-1111-111111111111', true);
   begin
     v_ajeno := public.next_bug_folio('22222222-2222-2222-2222-222222222222');
   exception when others then
@@ -604,7 +604,7 @@ begin
   set local role authenticated;
 
   -- (a) el admin de la otra empresa no ve nada de la primera
-  perform set_config('test.uid', 'aa555555-2222-2222-2222-222222222222', true);
+  perform set_config('request.jwt.claim.sub', 'aa555555-2222-2222-2222-222222222222', true);
   select count(*) into v_n from public.bug_reports
    where tenant_id = '11111111-1111-1111-1111-111111111111';
   if v_n > 0 then
@@ -613,14 +613,14 @@ begin
   end if;
 
   -- (b) el admin de la casa ve los suyos
-  perform set_config('test.uid', 'aa111111-1111-1111-1111-111111111111', true);
+  perform set_config('request.jwt.claim.sub', 'aa111111-1111-1111-1111-111111111111', true);
   select count(*) into v_n from public.bug_reports;
   if v_n <> 6 then
     raise exception 'CONTRATO 11 ROTO: el admin de la casa ve % de sus 6 bugs', v_n;
   end if;
 
   -- (c) el tercero, que no es admin ni reportador, no ve ninguno
-  perform set_config('test.uid', 'aa333333-1111-1111-1111-111111111111', true);
+  perform set_config('request.jwt.claim.sub', 'aa333333-1111-1111-1111-111111111111', true);
   select count(*) into v_n from public.bug_reports;
   if v_n > 0 then
     raise exception
@@ -628,7 +628,7 @@ begin
   end if;
 
   -- (d) el reportador ve los suyos
-  perform set_config('test.uid', 'aa222222-1111-1111-1111-111111111111', true);
+  perform set_config('request.jwt.claim.sub', 'aa222222-1111-1111-1111-111111111111', true);
   select count(*) into v_n from public.bug_reports;
   if v_n <> 6 then
     raise exception 'CONTRATO 11 ROTO: el reportador ve % de sus 6 bugs', v_n;
@@ -714,7 +714,7 @@ declare
   v_dup_ajeno   text;
   v_voseo       text;
 begin
-  perform set_config('test.uid', '', true);   -- auth.uid() → null
+  perform set_config('request.jwt.claim.sub', '', true);   -- auth.uid() → null
 
   begin
     perform public.bug_advance_state(
@@ -736,7 +736,7 @@ begin
   -- un voseo con otra acentuación se le escapa. Lo único que no depende de
   -- adivinar la forma es comparar el mensaje exacto, así que cada texto que el
   -- usuario puede leer se ejercita acá.
-  perform set_config('test.uid', 'aa555555-2222-2222-2222-222222222222', true);
+  perform set_config('request.jwt.claim.sub', 'aa555555-2222-2222-2222-222222222222', true);
   begin
     perform public.bug_advance_state(
       'b0000001-0000-0000-0000-000000000001', 'triaje', null);
@@ -752,7 +752,7 @@ begin
     v_dup_ajeno := sqlerrm;
   end;
 
-  perform set_config('test.uid', '', true);
+  perform set_config('request.jwt.claim.sub', '', true);
 
   -- (b) el barrido del fuente, para los mensajes que nadie ejercita.
   select string_agg(p.proname, ', ' order by p.proname) into v_voseo
@@ -795,7 +795,7 @@ do $$
 declare v_estado text; v_res timestamptz; v_tl int;
 begin
   set local role authenticated;
-  perform set_config('test.uid', 'aa111111-1111-1111-1111-111111111111', true);
+  perform set_config('request.jwt.claim.sub', 'aa111111-1111-1111-1111-111111111111', true);
 
   -- (a) el salto que la whitelist prohíbe, por la puerta de al lado
   begin
@@ -846,7 +846,7 @@ do $$
 declare v_res timestamptz; v_taken uuid;
 begin
   set local role authenticated;
-  perform set_config('test.uid', 'aa111111-1111-1111-1111-111111111111', true);
+  perform set_config('request.jwt.claim.sub', 'aa111111-1111-1111-1111-111111111111', true);
 
   begin
     update public.bug_reports set resolved_at = now()
@@ -892,7 +892,7 @@ do $$
 declare v_estado text;
 begin
   set local role authenticated;
-  perform set_config('test.uid', 'aa111111-1111-1111-1111-111111111111', true);
+  perform set_config('request.jwt.claim.sub', 'aa111111-1111-1111-1111-111111111111', true);
 
   begin
     update public.bug_reports set state = 'resuelto'
@@ -935,7 +935,7 @@ do $$
 declare v_estado text;
 begin
   set local role authenticated;
-  perform set_config('test.uid', 'aa111111-1111-1111-1111-111111111111', true);
+  perform set_config('request.jwt.claim.sub', 'aa111111-1111-1111-1111-111111111111', true);
 
   begin
     perform set_config('dtd.bug_state_via_rpc', 'on', true);

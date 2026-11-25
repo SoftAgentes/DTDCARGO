@@ -80,7 +80,7 @@ const SEED = `\\set tenant '${TENANT}'\n\\set user '${USER}'\n\\set cash '${CASH
 // ── SQL de cada operación ────────────────────────────────────
 // Cada «request» de la app vieja es una transacción con el rol y el usuario de
 // la sesión, igual que PostgREST.
-const AS_USER = `select set_config('test.uid', '${USER}', true) \\g /dev/null
+const AS_USER = `select set_config('request.jwt.claim.sub', '${USER}', true) \\g /dev/null
 set local role authenticated;`;
 const request = (sql) => `begin;\n${AS_USER}\n${sql}\ncommit;\n`;
 const PAUSE = (key) => `select pg_advisory_lock(${key}) \\g /dev/null\n`;

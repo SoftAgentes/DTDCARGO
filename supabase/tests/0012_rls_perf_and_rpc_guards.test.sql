@@ -116,12 +116,12 @@ insert into public.user_tenants (user_id, tenant_id, role) values
   (:'u2', :'t2', 'admin');
 
 /*
- * Se hace pasar por un usuario. `auth.uid()` de los stubs lee el GUC `test.uid`,
+ * Se hace pasar por un usuario. `auth.uid()` de los stubs lee el GUC `request.jwt.claim.sub`,
  * así que esto es lo más cerca de una sesión real que se puede montar en un
  * Postgres desechable.
  */
 create or replace function pg_temp.como(p_uid text) returns void
-language sql as $c$ select set_config('test.uid', coalesce(p_uid, ''), true)::void $c$;
+language sql as $c$ select set_config('request.jwt.claim.sub', coalesce(p_uid, ''), true)::void $c$;
 
 /*
  * ¿El guard dejó pasar? Devuelve true si NO lanzó. Se afirma sobre eso y no

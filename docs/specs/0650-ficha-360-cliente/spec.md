@@ -207,3 +207,24 @@ Chatwoot y Studio corren en el servidor propio (`docs/runbooks/servidor-contabo.
 - [ ] Borrar la ficha borra sus uniones con una fila de auditoría; restaurarla no las restaura.
 - [ ] Contrato SQL en Postgres 17 y PGlite, con control rojo y mutantes; smoke contra Chatwoot 4.19.1 con la medida.
 - [ ] Puertas de producción sin ejecutar (handoff): aplicar la 0554, relleno en el VPS, cuenta de servicio y variables, miembros del Archivo Kommo y acceso de Contabilidad.
+
+
+## Contrato local auth.uid para 0554 (task_8e657d1693c6)
+
+Base a592f27891f582a9bca10628c51261834ead41f2. Solo arnes local:
+auth.uid sigue Supabase Auth 20220224000811_update_auth_functions.up.sql:
+prioridad request.jwt.claim.sub no vacio, despues request.jwt.claims.sub,
+cast UUID y NULL sin identidad. No se modifica 0554, guards, RLS ni producto.
+Fuente: https://github.com/supabase/auth/blob/master/migrations/20220224000811_update_auth_functions.up.sql.
+Allowlist: supabase/tests/_supabase-platform-stubs.sql;
+scripts/tests/supabase-platform-auth-uid.node.mjs;
+scripts/qa/cobro-factura-race.mjs (solo GUC de identidad ficticia);
+supabase/tests/0012_rls_perf_and_rpc_guards.test.sql,
+0022_receipt_photos.test.sql, 0028_bug_reporter.test.sql,
+0097_documentos_hub.test.sql, 0179_nomina_settlements.test.sql,
+0236_supplier_scorecard.test.sql (solo test.uid por request.jwt.claim.sub);
+este apartado y .agents/handoffs/task_8e657d1693c6.md.
+Las pruebas con stubs propios no cambian. Banco sintetico: ausencia, vacios,
+sub directo, fallback JSON, prioridad y UUID invalido; incluir postcondicion
+real de 0554. Rebuild completo en turno unico reservado por composicion;
+conservar su ultimo punto alcanzado y limites, sin atribuir verde a un fallo.
