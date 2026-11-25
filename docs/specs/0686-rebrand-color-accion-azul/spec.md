@@ -1600,3 +1600,24 @@ gates docs/governance/components en verde. Comparacion de cinco HTML confirma cu
 identico y solo cuatro valores CSS de color cambiados; reglas print y layout intactos.
 Dos CSV (185 y 94 bytes) identicos base/candidato. Evidencia reproducible y recibo del
 SHA exacto en handoff task_32f85da4bad2, sin navegador ni impresion real.
+
+## Back: clasificación de acentos BD-076 (task_4f83cb63020c)
+
+Corte local desde 60d2a7a14: acciones de login/ayuda/mostrar clave en azul,
+selección activa neutra en tinta, lectura y cifras en tinta. Wordmark DTD
+conserva identidad mediante wine-on-dark legible; peligro conserva su token.
+CSS scoped cargado desde BackRootLayout con tokens globales, sin tokens Studio.
+Allowlist exacta y ventana de verificación en `.agents/handoffs/task_4f83cb63020c.md`.
+Sin cambios de auth, permisos, consultas, links o loginAction; sin cuentas ni
+credenciales, envíos, verify/build o publicación. Prueba de navegador ejecutada
+al relevo de Costing: 24 estados comparativos, texto/rutas/roles conservados,
+foco visible y lectura con contraste mínimo medido 5,07:1. Producto 7ad23cd0d;
+evidencia y límites del fixture en el handoff.
+
+
+Ajuste de relectura task_fdf9087defcd: los backgrounds inline de back-signout
+y back-reveal anulaban el hover scoped. Se retiran y se fija reposo transparente
+en CSS. El delta de los controles exactos y el reveal disabled se midió tras
+Costing zoom en 16 estados mediante pseudoestado CSS forzado sobre el nodo exacto;
+puntero nativo NO VERIFICADO por limitación del instrumento. Producto 9b1f76b4b;
+recibo y límites en `.agents/handoffs/task_fdf9087defcd.md`.
