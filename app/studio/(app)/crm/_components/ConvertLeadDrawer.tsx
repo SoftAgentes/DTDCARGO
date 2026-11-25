@@ -93,6 +93,11 @@ export function ConvertLeadDrawer({
         // El padre actualiza el map + dispara el toast + cierra el drawer.
         onConverted(lead.id, res.markbox, res.created ?? false);
       }
+    } catch {
+      // Un rechazo no confirma si el servidor llegó a convertir el lead.
+      const message = "No pudimos confirmar la conversión. Revisa si el lead ya quedó como cliente antes de reintentar.";
+      setError(message);
+      return { error: message };
     } finally {
       setConverting(false);
     }
@@ -205,7 +210,7 @@ export function ConvertLeadDrawer({
         </div>
 
         {error && (
-          <p style={{ font: "600 12.5px/1.4 var(--f-sans)", color: "var(--danger)", margin: 0 }}>
+          <p role="alert" style={{ font: "600 12.5px/1.4 var(--f-sans)", color: "var(--danger)", margin: 0 }}>
             {error}
           </p>
         )}
