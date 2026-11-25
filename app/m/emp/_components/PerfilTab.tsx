@@ -13,7 +13,7 @@ import { useActionState, useEffect } from "react";
 import type { MyEmployee, MyBankChange } from "@/lib/studio/nomina/employee-self-queries";
 import { updateMyProfileAction, type EmpActionState } from "../actions";
 import { useToast } from "@/app/studio/_components/ui/ToastProvider";
-import { fmtUsd } from "@/lib/money";
+import { fmtUsdPantalla } from "@/lib/money";
 
 const INITIAL: EmpActionState = {};
 
@@ -50,7 +50,7 @@ export function PerfilTab({ me, pendingBank }: { me: MyEmployee; pendingBank: My
         <ReadRow label="Cédula" value={me.national_id ?? "—"} />
         <ReadRow label="Cargo" value={me.position_label ?? "—"} />
         <ReadRow label="Departamento" value={me.department ?? "—"} />
-        <ReadRow label="Sueldo (USD)" value={me.salary_usd != null ? fmtUsd(Number(me.salary_usd)) : "—"} />
+        <ReadRow label="Sueldo (USD)" value={me.salary_usd != null ? fmtUsdPantalla(Number(me.salary_usd)) : "—"} />
         <ReadRow label="Fecha de ingreso" value={me.hire_date ?? "—"} />
         <p style={{ font: "400 10.5px/1.4 var(--f-sans)", color: "var(--ink-soft)", marginTop: 8 }}>
           Para corregir estos datos, contacta a Recursos Humanos.
