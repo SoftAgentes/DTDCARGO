@@ -1,0 +1,43 @@
+node : (!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become
+
+the default in a future major version of Vite:
+
+En línea: 7 Carácter: 1
+
++ node node_modules/vitest/vitest.mjs run ExpenseDrawer.lectura lectura ...
+
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+    + CategoryInfo          : NotSpecified: ((!) Your Vite c...ersion of Vite::String) [], RemoteException
+
+    + FullyQualifiedErrorId : NativeCommandError
+
+
+
+  - ESM syntax in a file loaded as CommonJS (vitest.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"`
+
+in the closest package.json
+
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
+
+
+ RUN  v5.1.0 C:/Users/AKX generator/Desktop/Developer/Orca/DTDCARGO/rebrand-0687-lectura-studio-chino
+
+
+
+
+
+ Test Files  3 passed (3)
+
+      Tests  14 passed (14)
+
+   Start at  20:48:25
+
+   Duration  34.87s (environment 44%, tests 37%, import 11%, setup 5%, transform 2%)
+
+
+
+    Isolate  3 workers spawned · ~5.37s startup each (spawn + environment, per file)
+
+             at least ~10.73s faster with isolate: false — reuses workers across files instead of one per file

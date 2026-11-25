@@ -1,0 +1,123 @@
+node : (!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become
+
+the default in a future major version of Vite:
+
+En línea: 10 Carácter: 1
+
++ node node_modules/vitest/vitest.mjs run ExpenseDrawer.lectura lectura ...
+
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+    + CategoryInfo          : NotSpecified: ((!) Your Vite c...ersion of Vite::String) [], RemoteException
+
+    + FullyQualifiedErrorId : NativeCommandError
+
+
+
+  - ESM syntax in a file loaded as CommonJS (vitest.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"`
+
+in the closest package.json
+
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
+
+
+ RUN  v5.1.0 C:/Users/AKX generator/Desktop/Developer/Orca/DTDCARGO/rebrand-0687-lectura-studio-chino
+
+
+
+ ❯ lib/studio/__tests__/ExpenseDrawer.lectura.test.tsx (6 tests | 6 failed) 3446ms
+
+   ❯ Drawer real en es-VE (3)
+
+     × punto y coma conservan importe y transporte VES 1151ms
+
+     × punto y coma conservan importe y transporte CNY 410ms
+
+     × punto y coma conservan importe y transporte USD 372ms
+
+   ❯ Drawer real en zh-CN (3)
+
+     × punto y coma conservan importe y transporte VES 531ms
+
+     × punto y coma conservan importe y transporte CNY 520ms
+
+     × punto y coma conservan importe y transporte USD 449ms
+
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 6 ⎯⎯⎯⎯⎯⎯⎯
+
+
+
+ FAIL  lib/studio/__tests__/ExpenseDrawer.lectura.test.tsx > Drawer real en es-VE > punto y coma conservan importe y
+
+transporte VES
+
+ FAIL  lib/studio/__tests__/ExpenseDrawer.lectura.test.tsx > Drawer real en es-VE > punto y coma conservan importe y
+
+transporte CNY
+
+ FAIL  lib/studio/__tests__/ExpenseDrawer.lectura.test.tsx > Drawer real en es-VE > punto y coma conservan importe y
+
+transporte USD
+
+ FAIL  lib/studio/__tests__/ExpenseDrawer.lectura.test.tsx > Drawer real en zh-CN > punto y coma conservan importe y
+
+transporte VES
+
+ FAIL  lib/studio/__tests__/ExpenseDrawer.lectura.test.tsx > Drawer real en zh-CN > punto y coma conservan importe y
+
+transporte CNY
+
+ FAIL  lib/studio/__tests__/ExpenseDrawer.lectura.test.tsx > Drawer real en zh-CN > punto y coma conservan importe y
+
+transporte USD
+
+Error: expect(element).toHaveValue(12323,50)
+
+
+
+Expected the element to have value:
+
+  12323,50
+
+Received:
+
+  12323,5
+
+ ❯ lib/studio/__tests__/ExpenseDrawer.lectura.test.tsx:37:22
+
+     35|       await user.type(amount, literal);
+
+     36|       await user.click(container.querySelector("#ex-currency")!);
+
+     37|       expect(amount).toHaveValue("12323,50");
+
+       |                      ^
+
+     38|       expect(container.textContent).toContain("12.323,50");
+
+     39|       if (currency !== "USD") {
+
+
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/6]⎯
+
+
+
+
+
+ Test Files  1 failed | 2 passed (3)
+
+      Tests  6 failed | 8 passed (14)
+
+   Start at  20:47:40
+
+   Duration  31.01s (environment 58%, import 16%, tests 13%, setup 6%, transform 6%, worker 1%)
+
+
+
+    Isolate  3 workers spawned · ~6.20s startup each (spawn + environment, per file)
+
+             at least ~12.40s faster with isolate: false — reuses workers across files instead of one per file

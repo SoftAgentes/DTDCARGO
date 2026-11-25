@@ -1,0 +1,221 @@
+node : (!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become
+
+the default in a future major version of Vite:
+
+En línea: 2 Carácter: 1
+
++ node node_modules/vitest/vitest.mjs run ExpenseDrawer.lectura lectura ...
+
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+    + CategoryInfo          : NotSpecified: ((!) Your Vite c...ersion of Vite::String) [], RemoteException
+
+    + FullyQualifiedErrorId : NativeCommandError
+
+
+
+  - ESM syntax in a file loaded as CommonJS (vitest.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"`
+
+in the closest package.json
+
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
+
+
+ RUN  v5.1.0 C:/Users/AKX generator/Desktop/Developer/Orca/DTDCARGO/rebrand-0687-lectura-studio-chino
+
+
+
+ ❯ lib/studio/__tests__/lectura-numero.test.tsx (0 test)
+
+ ❯ lib/studio/__tests__/ExpenseDrawer.lectura.test.tsx (6 tests | 6 failed) 4319ms
+
+   ❯ Drawer real en es-VE (3)
+
+     × punto y coma conservan importe y transporte VES 967ms
+
+     × punto y coma conservan importe y transporte CNY 529ms
+
+     × punto y coma conservan importe y transporte USD 812ms
+
+   ❯ Drawer real en zh-CN (3)
+
+     × punto y coma conservan importe y transporte VES 642ms
+
+     × punto y coma conservan importe y transporte CNY 779ms
+
+     × punto y coma conservan importe y transporte USD 580ms
+
+
+
+⎯⎯⎯⎯⎯⎯ Failed Suites 1 ⎯⎯⎯⎯⎯⎯⎯
+
+
+
+ FAIL  lib/studio/__tests__/lectura-numero.test.tsx [ lib/studio/__tests__/lectura-numero.test.tsx ]
+
+Error: Transform failed with 1 error:
+
+
+
+[PARSE_ERROR] Invalid Character `«`
+
+    ╭─[ lib/studio/__tests__/lectura-numero.test.tsx:24:99
+
+]
+
+    │
+
+ 24 │
+
+useT:
+
+() =>
+
+(key: s[3
+
+8;5;249mtring, [38;5;249
+
+mparams?:
+
+[38;5;249m Record[38;5;2
+
+49m<string,[0
+
+m unknow[38;5
+
+;249mn>) =>
+
+key +
+
+" " + O[3
+
+8;5;249mbject.v[38;5;249
+
+malues(pa
+
+[38;5;249mrams « {[38;5;
+
+249m}).join([
+
+0m" "),
+
+    │
+
+┬
+
+    │
+
+╰──
+
+────╯
+
+
+
+  Plugin: vite:oxc
+
+  File: C:/Users/AKX generator/Desktop/Developer/Orca/DTDCARGO/rebrand-0687-lectura-studio-chino/lib/studio/__tests__/l
+
+ectura-numero.test.tsx
+
+ ❯ transformWithOxc ../rebrand-0686-menu-portal/node_modules/.pnpm/vite@8.3.8_@types+node@24.1_6ae077ce3b8911a90466c9ea
+
+098a0e73/node_modules/vite/dist/node/chunks/node.js:7673:19
+
+ ❯ TransformPluginContext.transform ../rebrand-0686-menu-portal/node_modules/.pnpm/vite@8.3.8_@types+node@24.1_6ae077ce
+
+3b8911a90466c9ea098a0e73/node_modules/vite/dist/node/chunks/node.js:7747:26
+
+ ❯ EnvironmentPluginContainer.transform ../rebrand-0686-menu-portal/node_modules/.pnpm/vite@8.3.8_@types+node@24.1_6ae0
+
+77ce3b8911a90466c9ea098a0e73/node_modules/vite/dist/node/chunks/node.js:8636:51
+
+ ❯ loadAndTransform ../rebrand-0686-menu-portal/node_modules/.pnpm/vite@8.3.8_@types+node@24.1_6ae077ce3b8911a90466c9ea
+
+098a0e73/node_modules/vite/dist/node/chunks/node.js:20112:26
+
+
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/7]⎯
+
+
+
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 6 ⎯⎯⎯⎯⎯⎯⎯
+
+
+
+ FAIL  lib/studio/__tests__/ExpenseDrawer.lectura.test.tsx > Drawer real en es-VE > punto y coma conservan importe y
+
+transporte VES
+
+ FAIL  lib/studio/__tests__/ExpenseDrawer.lectura.test.tsx > Drawer real en es-VE > punto y coma conservan importe y
+
+transporte CNY
+
+ FAIL  lib/studio/__tests__/ExpenseDrawer.lectura.test.tsx > Drawer real en es-VE > punto y coma conservan importe y
+
+transporte USD
+
+ FAIL  lib/studio/__tests__/ExpenseDrawer.lectura.test.tsx > Drawer real en zh-CN > punto y coma conservan importe y
+
+transporte VES
+
+ FAIL  lib/studio/__tests__/ExpenseDrawer.lectura.test.tsx > Drawer real en zh-CN > punto y coma conservan importe y
+
+transporte CNY
+
+ FAIL  lib/studio/__tests__/ExpenseDrawer.lectura.test.tsx > Drawer real en zh-CN > punto y coma conservan importe y
+
+transporte USD
+
+Error: expect(element).toHaveValue(12323,5)
+
+
+
+Expected the element to have value:
+
+  12323,5
+
+Received:
+
+  12323.50
+
+ ❯ lib/studio/__tests__/ExpenseDrawer.lectura.test.tsx:37:22
+
+     35|       await user.type(amount, literal);
+
+     36|       await user.tab();
+
+     37|       expect(amount).toHaveValue("12323,5");
+
+       |                      ^
+
+     38|       expect(container.textContent).toContain("12.323,50");
+
+     39|       if (currency !== "USD") {
+
+
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/7]⎯
+
+
+
+
+
+ Test Files  2 failed | 1 passed (3)
+
+      Tests  6 failed | 2 passed (8)
+
+   Start at  20:46:21
+
+   Duration  40.19s (environment 43%, import 27%, tests 11%, transform 10%, setup 8%)
+
+
+
+     Import  82 modules were evaluated 125 times · 10.56s total, 27% of tracked time
+
+             ~3.63s faster with isolate: false — shared modules are evaluated once per worker instead of once per file
+
+             learn more: https://vitest.dev/guide/improving-performance#test-isolation

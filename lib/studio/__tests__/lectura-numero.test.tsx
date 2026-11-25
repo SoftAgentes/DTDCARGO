@@ -1,8 +1,8 @@
 let idioma: "es-VE" | "zh-CN" = "es-VE";
 /**
- * SDD-0660 (revisiÃ³n de #668, I2 y N2): el filtro de mes de Gastos no vive en un
- * <form>. A medio escribir no navega (el filtro no se vacÃ­a al reescribir el mes)
- * y Â«ExportarÂ» espera, para no bajar un mes distinto al que se ve en el campo.
+ * SDD-0660 (revisión de #668, I2 y N2): el filtro de mes de Gastos no vive en un
+ * <form>. A medio escribir no navega (el filtro no se vacía al reescribir el mes)
+ * y «Exportar» espera, para no bajar un mes distinto al que se ve en el campo.
  */
 import { cleanup, render } from "@testing-library/react";
 
@@ -38,7 +38,7 @@ afterEach(() => {
 
 const GASTO: Expense = {
   id: "g1", tenant_id: "t1", user_id: "u1", expense_code: "G-1", amount: 10, currency: "USD", amount_usd: 10, fx_rate: 1,
-  category: "otro", scope: "external", method: "cash", shipment_id: null, note: "SintÃ©tico", location: null, billable: false,
+  category: "otro", scope: "external", method: "cash", shipment_id: null, note: "Sintético", location: null, billable: false,
   receipt_path: null, receipt_document_id: null, account_id: "c1", occurred_at: "2026-10-05T12:00:00Z",
   created_at: "2026-10-05T12:00:00Z", updated_at: "2026-10-05T12:00:00Z", deleted_at: null,
 };
@@ -93,4 +93,3 @@ describe.each(["es-VE", "zh-CN"] as const)("Lectura Studio %s", locale => {
     expect(costo.total).toBe(Math.round(costo.enviados*costo.tarifa*10000)/10000);
   });
 });
-

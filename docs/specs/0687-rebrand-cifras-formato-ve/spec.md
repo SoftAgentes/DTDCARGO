@@ -504,14 +504,14 @@ Base ab0b4a4bc. Validación focal serial, sin instalar ni carga pesada reservada
 al Portal; verify global no ejecutado por esta restricción explícita.
 La spec global permanece approved; este corte no completa sus otras fases.
 
-## Decisi?n 3 ? lectura en Studio, 2026-11-24
+## Decisión 3 — lectura en Studio, 2026-11-24
 
-Sam eligi? literalmente ?12.323,50 tanto en chino como en espa?ol?.
-Adopci?n optativa: separadores venezolanos en lectores de Gastos, costo de
-conversaci?n y CBM de Almac?n CN. Conserva identidad monetaria, signo, escala
-y precisi?n de cada campo; fila monetaria con dos decimales. Fechas y etiquetas
-conservan idioma. Sin entrada, parser, c?lculo, Portal, enlace del proveedor,
-PDF/CSV ni servicios. Reportes conserva su decisi?n espec?fica $1,200 y
+Sam eligió literalmente «12.323,50 tanto en chino como en español».
+Adopción optativa: separadores venezolanos en lectores de Gastos, costo de
+conversación y CBM de Almacén CN. Conserva identidad monetaria, signo, escala
+y precisión de cada campo; fila monetaria con dos decimales. Fechas y etiquetas
+conservan idioma. Sin entrada, parser, cálculo, Portal, enlace del proveedor,
+PDF/CSV ni servicios. Reportes conserva su decisión específica $1,200 y
 $1,250,000. Inventario y pendientes en el handoff; no declara migrado todo Studio.
 
 Allowlist exacta, fijada antes de editar producto:
@@ -526,17 +526,31 @@ Allowlist exacta, fijada antes de editar producto:
 - `.agents/handoffs/task_0a814775824d.md`
 - `docs/specs/0687-rebrand-cifras-formato-ve/spec.md`
 
-### Precisi?n posterior vigente de Sam (msg_c8456c14ee66)
+### Precisión posterior vigente de Sam (msg_c8456c14ee66)
 
-La visualizaci?n venezolana aplica a todo el sistema, pantalla y papel: importe
-completo, punto de miles y coma decimal, precisi?n seg?n el dato, moneda e idioma
-intactos. Sustituye expresamente la excepci?n anterior de tarjetas USD de Reportes
-con comas de miles. Esa sustituci?n es decisi?n vigente, no cobertura implementada
+La visualización venezolana aplica a todo el sistema, pantalla y papel: importe
+completo, punto de miles y coma decimal, precisión según el dato, moneda e idioma
+intactos. Sustituye expresamente la excepción anterior de tarjetas USD de Reportes
+con comas de miles. Esa sustitución es decisión vigente, no cobertura implementada
 en este corte: Reportes, otros consumidores y entradas se coordinan aparte.
-La edici?n humana acepta coma o punto conforme al contrato existente de opci?n A
-y ajusta la presentaci?n al formato venezolano; no cambia aqu? el parser ni se
-aceptan miles en literales humanos. El transporte de m?quina conserva n?meros y
-serializaci?n can?nica, sin separadores de presentaci?n. PDF/papel tambi?n queda
-bajo la regla general, con implementaci?n pendiente fuera de esta allowlist.
+La edición humana acepta coma o punto conforme al contrato existente de opción A
+y ajusta la presentación al formato venezolano; no cambia aquí el parser ni se
+aceptan miles en literales humanos. El transporte de máquina conserva números y
+serialización canónica, sin separadores de presentación. PDF/papel también queda
+bajo la regla general, con implementación pendiente fuera de esta allowlist.
 
 Allowlist documental de evidencia: `.agents/handoffs/evidencia-lectura-0687/focal-0687.log` y `.agents/handoffs/evidencia-lectura-0687/focal-0687-final.log`.
+
+### Cierre focal task_b8a09812ec4f
+
+Allowlist adicional: `lib/studio/__tests__/ExpenseDrawer.lectura.test.tsx`, `.agents/handoffs/task_b8a09812ec4f.md` y `.agents/handoffs/evidencia-lectura-0687/cierre-exacto.log`. Se permite corregir codificacion y EOF de los artefactos del corte anterior y normalizar logs existentes a UTF-8 conservando hashes previos.
+
+Allowlist exacta de logs adicionales de cierre:
+
+- `.agents/handoffs/evidencia-lectura-0687/cierre-exacto-inicial.log`
+- `.agents/handoffs/evidencia-lectura-0687/cierre-exacto-segundo.log`
+- `.agents/handoffs/evidencia-lectura-0687/cierre-exacto-tercero.log`
+- `.agents/handoffs/evidencia-lectura-0687/cierre-exacto.log`
+- `.agents/handoffs/evidencia-lectura-0687/lint-exacto.log`
+- `.agents/handoffs/evidencia-lectura-0687/tipos-exacto.log`
+- `.agents/handoffs/evidencia-lectura-0687/tipos-inicial.log`
