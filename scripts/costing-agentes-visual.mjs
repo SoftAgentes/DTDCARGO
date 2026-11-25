@@ -1,6 +1,8 @@
 /** Banco local, sin servicios reales. --prepare no levanta servidor ni navegador. */
 import { readFile, writeFile, mkdir, access } from "node:fs/promises";
 import { resolve, dirname } from "node:path";
+import { createRequire } from "node:module";
+import { pathToFileURL } from "node:url";
 import { fileURLToPath } from "node:url";
 import { tmpdir } from "node:os";
 import { createHash } from "node:crypto";
@@ -26,7 +28,7 @@ if(process.argv.includes("--prepare")){
  console.log(JSON.stringify({output,matrix,checkedFiles:inputs.length,tsxDiagnostics:diagnostics,serverStarted:false,browserStarted:false},null,2));
 }else if(process.argv.includes("--serve")){
  // Iniciar únicamente después de la señal del Director. Solo loopback.
- const {createServer}=await import("vite");const {default:react}=await import("@vitejs/plugin-react");
+ const {createServer}=await import(pathToFileURL(createRequire(createRequire(import.meta.url).resolve("vitest/package.json")).resolve("vite")).href);const {default:react}=await import("@vitejs/plugin-react");
  const actionNames=["saveShipmentCosts","createTemplate","updateTemplate","deleteTemplate","softDeleteTemplate","restoreTemplate"];
  const server=await createServer({root,configFile:false,plugins:[react(),{name:"limites-fixture",enforce:"pre",resolveId(id,importer){
   if(id==="server-only")return "\0fixture-server-only";

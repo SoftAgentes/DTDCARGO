@@ -21,7 +21,8 @@ const scenario = params.get("scenario") ?? "costing-negative";
 const stamp = "2026-11-24T00:00:00Z";
 document.documentElement.dataset.theme = params.get("theme") ?? "light";
 function row(id: string, revenue: number, cost: number, missing=0): CostingRow {
- const amounts={...emptyCosts(), freight:cost*0.8, customs:cost*0.1,transport:cost*0.1};
+ const freight=Number((cost*0.8).toFixed(2)); const customs=Number((cost*0.1).toFixed(2));
+ const amounts={...emptyCosts(), freight, customs,transport:Number((cost-freight-customs).toFixed(2))};
  return {shipment:{id,code:`SINT-${id}`,client_name:`Cliente sintético ${id}`,origin:"CN",destination:"VE",volume_m3:1234.5,shipment_service:"consolidado_lcl"} as Shipment,
  costs:{...amounts,id:`C-${id}`,tenant_id:"TEST",shipment_id:id,notes:"Sintético",created_at:stamp,updated_at:stamp,deleted_at:null},facturasSinTasa:missing,eco:shipmentEconomics({revenueUsd:revenue,costs:amounts})};
 }
