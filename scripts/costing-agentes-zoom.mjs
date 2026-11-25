@@ -30,9 +30,9 @@ const geometry=async page=>page.evaluate(()=>{
  const dialog=document.querySelector('[role=dialog]');
  return {innerWidth,innerHeight,dpr:devicePixelRatio,documentWidth:document.documentElement.scrollWidth,visualViewport:{width:visualViewport.width,height:visualViewport.height,scale:visualViewport.scale},dialog:dialog?r(dialog):null,active:{tag:active.tagName,label:active.getAttribute('aria-label'),text:active.textContent?.slice(0,90)},measurement:window.fixtureMeasure()};
 });
-const scrollTables=async page=>page.evaluate(()=>[...document.querySelectorAll('main *')].filter(e=>e.querySelector('table')&&/auto|scroll/.test(getComputedStyle(e).overflowX)).map(e=>{
+const scrollTables=async page=>page.evaluate(()=>[...document.querySelectorAll('main *')].filter(e=>(e.matches('[role=region]')||e.querySelector('table'))&&/auto|scroll/.test(getComputedStyle(e).overflowX)).map(e=>{
  e.focus();const before=e.scrollLeft;e.scrollLeft=e.scrollWidth;
- const last=e.querySelector('tbody tr:last-child td:last-child')??e.querySelector('tr:last-child > :last-child');const a=e.getBoundingClientRect(),b=last?.getBoundingClientRect();
+ const last=e.querySelector('tbody tr:last-child td:last-child')??e.querySelector('tr:last-child > :last-child')??e.firstElementChild?.lastElementChild?.lastElementChild;const a=e.getBoundingClientRect(),b=last?.getBoundingClientRect();
  return {role:e.getAttribute('role'),label:e.getAttribute('aria-label'),tab:e.tabIndex,focused:document.activeElement===e,before,left:e.scrollLeft,client:e.clientWidth,scroll:e.scrollWidth,last:last?.textContent,reachable:!!b&&b.right<=a.right+2&&b.left>=a.left-2};
 }));
 try{
@@ -44,7 +44,7 @@ try{
  const page=context.pages()[0]??await context.newPage();page.on('pageerror',e=>errors.push(e.message));
  await page.route('**/*',r=>new URL(r.request().url()).origin==='http://127.0.0.1:3091'?r.continue():r.abort());
  const sw=context.serviceWorkers()[0]??await context.waitForEvent('serviceworker',{timeout:15000});
- for(const theme of ['light','dark'])for(const width of [640,780,2880])for(const [scenario,view] of cases){
+ for(const theme of ['light','dark'])for(const width of [640,780,2880])for(const [scenario,view] of cases.filter(([,v])=>!process.argv.includes('--regions-only')||!['editor','fila-modal'].includes(v))){
   const url=`http://127.0.0.1:3091/_fixture?scenario=${scenario}&theme=${theme}&rate=36.45123456`;
   await page.setViewportSize({width,height:1600});await page.goto(url);await page.waitForFunction(()=>window.fixtureReady===true);await page.evaluate(()=>document.fonts.ready);
   const zoom=async z=>{const result=await sw.evaluate(async({url,z})=>{const tab=(await chrome.tabs.query({})).find(t=>t.url===url);if(!tab)throw Error('URL exacta ausente');await chrome.tabs.setZoom(tab.id,z);return {url:tab.url,zoom:await chrome.tabs.getZoom(tab.id)}},{url,z});assert.equal(result.zoom,z);await page.waitForTimeout(80);return result;};
@@ -71,7 +71,7 @@ try{
   if(['editor','fila-modal','Ranking de embarques'].includes(view)){if(view==='editor'||view==='fila-modal'){await opener.focus();await page.keyboard.press('Enter');await expect(page.getByRole('dialog')).toBeVisible();}await page.screenshot({path:path.join(out,`${theme}-${width}-${view==='editor'?'editor':view==='fila-modal'?'agentes':'ranking'}-zoom2.png`),fullPage:false});}
   console.log(JSON.stringify({theme,width,view,cssWidth:after.innerWidth,documentWidth:after.documentWidth,zoom:native.zoom}));
  }
- assert.equal(rows.length,42);assert.deepEqual(errors,[]);
+ assert.equal(rows.length,process.argv.includes('--regions-only')?30:42);if(process.argv.includes('--regions-only'))assert.equal(rows.reduce((n,x)=>n+x.tables.length,0),30);assert.deepEqual(errors,[]);
 } catch(e){errors.push(e.stack??String(e));process.exitCode=1;throw e;}
 finally{
  if(context){await context.close();cleanup.browserClosed=true;}
