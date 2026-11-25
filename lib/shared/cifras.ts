@@ -5,8 +5,10 @@
  * `parseMaquina` conserva su contrato separado para valores serializados.
  */
 /** Presentación USD de pantalla en español; SDD-0687, decisión 1 (2026-11-24).
- * No usar en PDF, archivos, mensajes ni KPI compactos. Se conserva el fallback
- * histórico a cero para no resolver implícitamente la decisión pendiente de NaN.
+ * Adopción inicial optativa de pantalla. En fase 3, fmtUsd de lib/money
+ * delega aquí su salida humana predeterminada, incluidos mensajes e impresos
+ * de sus consumidores inventariados. No serializa DTO/CSV ni KPI compactos.
+ * Conserva el fallback histórico a cero; las guardas de ausencia son del caller.
  */
 const USD_PANTALLA = new Intl.NumberFormat("es-VE", {
   useGrouping: "always",

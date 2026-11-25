@@ -35,7 +35,7 @@ it("dato crudo → lectura real → fila con moneda, cero y ausencia discernible
   }} counts={{ all: 8, pending: 8, overdue: 0, paid: 0 }} ivaOn={false} />);
   const row = (i: number) => screen.getByText(`F-DEMO-${i}`).closest("tr")!;
   expect(within(row(0)).getAllByText("$1.234,50")).toHaveLength(2);
-  for (const [i, expected] of [[1,"1,234.50 CNY"],[2,"-1,234.50 VES"],[3,"1,234.50 USDT"]] as const) {
+  for (const [i, expected] of [[1,"1.234,50 CNY"],[2,"-1.234,50 VES"],[3,"1.234,50 USDT"]] as const) {
     expect(row(i).textContent).toContain(expected);
     expect(row(i).textContent).not.toContain("$");
   }
@@ -83,5 +83,5 @@ it("query → tarjeta → detalle muestra USD 30 y originales USD 20 / CNY 100",
   expect(detail.getByText("USD")).toBeTruthy();
   expect(detail.getByText("$20,00")).toBeTruthy();
   expect(detail.getByText("CNY")).toBeTruthy();
-  expect(detail.getByText("100.00")).toBeTruthy();
+  expect(detail.getByText("100,00")).toBeTruthy();
 });

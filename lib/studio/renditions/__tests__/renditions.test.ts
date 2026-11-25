@@ -467,6 +467,22 @@ const SAMPLE_LINES: RenditionLine[] = [
 // ── CSV ───────────────────────────────────────────────────────
 
 describe("buildRenditionCsv", () => {
+  it("separa el texto humano de números exportados, incluidos centavos, negativo y cero", () => {
+    const amounts = [12323.5, -12.25, 0];
+    const lines = amounts.map((amount, index) => ({ ...SAMPLE_LINES[0], receiptId: `demo-${index}`, receiptCode: `DEMO-${index}`, clientName: "Ficticio", amount, amountUsd: amount }));
+    const rendition = sampleRendition({ third_party_usd: 12323.5, local_revenue_usd: 12.25, net_to_operadora_usd: 12311.25 });
+    const before = JSON.stringify({ rendition, lines });
+    const doc = buildRenditionPrintable({ rendition, lines });
+    expect(doc.totals[0].formatted).toBe("12.323,50");
+    expect(doc.totals[2].formatted).toBe("12.311,25");
+    const { content } = buildRenditionCsv(rendition, lines);
+    const rows = content.split("\r\n").map(row => row.split(","));
+    expect(rows.every(row => row.length === 8)).toBe(true);
+    expect(rows.slice(1, 4).map(row => row[7])).toEqual(["12323.5", "-12.25", "0"]);
+    expect(rows.slice(1, 4).map(row => Number(row[7]))).toEqual(amounts);
+    expect(content).not.toContain("12.323,50");
+    expect(JSON.stringify({ rendition, lines })).toBe(before);
+  });
   it("filename usa el rango del período", () => {
     expect(renditionCsvFilename("2026-06-16", "2026-06-30")).toBe(
       "rendicion-2026-06-16-2026-06-30.csv",

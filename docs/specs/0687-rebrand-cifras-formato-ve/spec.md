@@ -780,3 +780,28 @@ Allowlist exacta previa a producto:
 - `.agents/handoffs/task_14f57b3d5995.md`
 
 Validación focal serial, sin verify global, push ni producción.
+
+Ampliación autorizada tras merge normal de d26527ee91fc67831b6dafcc11ccfe4014e98ea4:
+`app/portal/(app)/referidos/page.tsx` usa API anual es-VE real sin permutar dos
+veces; `app/studio/(app)/reportes/_components/ReportesClient.ve.test.tsx`
+actualiza únicamente el contrato de default y agrega render de anual exacto.
+Referidos y Reportes conservan sus decisiones anteriores y helpers de tarjetas.
+
+Dependencia de prueba real adicional: `app/portal/(app)/referidos/__tests__/page.test.tsx`
+apuntaba al default anual histórico en lugar del locale de la vista; se actualiza
+la expectativa al contrato explícito es-VE ya usado por la pantalla.
+
+Dependencias reales descubiertas por la corrida focal (solo expectativas de
+presentación, antes de editarlas):
+- `app/studio/(app)/cn/_components/ReceiptRateCell.test.tsx`
+- `app/studio/(app)/cn/_components/RateSnapshotDrawer.test.tsx`
+- `app/studio/(app)/cobranzas/_components/CobranzasClient.cifras.test.tsx`
+- `app/studio/(app)/facturacion/_components/FacturacionClient.cifras.test.tsx`
+- `app/studio/(app)/embarques/_components/__tests__/EmbarquesClient.cajas-monto.test.tsx`
+- `app/studio/(app)/embarques/_components/__tests__/EmbarquesClient.encabezado-cliente.test.tsx`
+- `app/studio/(app)/embarques/_components/__tests__/EmbarquesClient.facturar.test.tsx`
+
+Cierre documental de dependencia real: `lib/shared/cifras.ts`, solo cabecera
+del helper de salida USD, para distinguir el uso optativo inicial de la
+delegación actual de fmtUsd en mensajes/impresos humanos. Sin cambio de función,
+parser ni API y sin tocar el helper de ausencia del autor de equivalente Bs.

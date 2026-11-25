@@ -41,6 +41,19 @@ function program(): PortalReferralProgram {
 afterEach(() => { cleanup(); vi.clearAllMocks(); });
 
 describe("SDD-0687 · importes visibles móvil y referidos", () => {
+  it.each([
+    ["900719925474099312345.67", "$900.719.925.474.099.312.345,67"],
+    ["-12323.50", "−$12.323,50"], ["0.00", "$0,00"],
+  ])("lector anual de Referidos conserva %s con la API real", async (subtotalUsd, literal) => {
+    const data = program();
+    data.billing.subtotalUsd = subtotalUsd;
+    data.tier = null;
+    const before = JSON.stringify(data);
+    dobles.program.mockResolvedValue(data);
+    render(await ReferralsPage());
+    expect(screen.getByText(`Facturado: ${literal}`, { exact: true })).toBeTruthy();
+    expect(JSON.stringify(data)).toBe(before);
+  });
   it.each(["es", "zh-CN"])("inicio, perfil y recibo conservan USD y centavos en %s", (idioma) => {
     document.documentElement.lang = idioma;
     render(<EmpClient me={me} payslip={payslip} periods={[]} comms={[]} pendingBank={null} />);

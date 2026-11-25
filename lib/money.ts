@@ -44,7 +44,8 @@ export function fmtAmount(n: number): string {
 
 /**
  * `$1K` · `$1.25M` · `$850` — para KPIs donde el ancho manda y el centavo es
- * ruido. Sólo lo usan las tarjetas de Reportes; no lo repliques por comodidad.
+ * ruido. Compatibilidad histórica explícita; las tarjetas actuales de Reportes
+ * usan fmtUsdCard. No es el formato humano predeterminado.
  */
 export function fmtUsdCompact(n: number): string {
   const v = Number(n);
