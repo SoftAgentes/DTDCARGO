@@ -1016,3 +1016,24 @@ Hijo desde f0c662802. Allowlist previa: `app/studio/_components/EstadoNoDisponib
 
 ### Conciliación QA F15 · encabezados (task_13b3ed8d5596)
 Hijo propio desde bff988492, con merge normal de F15 y su cierre documental eea2b6e2c. Ediciones limitadas al analizador/contratos Node, manifiesto/matriz/documentación y handoff: producto F15 y pieza canónica solo por merge. El catch-all puro con notFound importado de Next se clasifica como auxiliar sin UI mediante AST estricto, con positivos y negativos SSR/AST; homónimos y caminos hacia UI no quedan exentos. Se incorporan tres superficies adoptadas, conservando los 92 pendientes exactos de bff: las dos bajas pertenecían a f0c y no generan créditos. Evidencia por identidad/hash y límites en [encabezados-contrato.md](encabezados-contrato.md). Tanda Node serial tras QA color, sin navegador ni verify general; no cierra aceptación global ni publicación.
+
+### Fase 7 · nombres accesibles tipados en prueba de grupos (task_729dd976f419)
+Base 50cb322f76497291a8127ea0c0799c6e0e42be55, hijo independiente
+rebrand-0688-grupos-tipos-prueba. Allowlist previa: la prueba
+app/studio/(app)/embarques/_components/__tests__/EmbarquesClient.grupos-semantica.test.tsx,
+scripts/embarques-grupos-typecheck.mjs, esta spec y
+.agents/handoffs/task_729dd976f419.md. Solo cuatro opciones exact:true no admitidas
+por ByRoleOptions; conservar rol y nombre accesible completo con anclajes y control
+negativo de sufijo. No modificar producto, tipos de biblioteca ni tsconfig.
+El método focal debe incluir explícitamente prueba y componente y reportar todos
+los diagnósticos del grafo. Durante verify solo preparación; tipos y Vitest esperan
+relevo directo de ESLint ctx_836dde0b9541. Sin navegador, verify propio ni push.
+
+Alcance adicional de task_729dd976f419, autorizado por msg_bb950d937a1f:
+segundo commit QA separado, solo EmbarquesClient.cajas-monto.test.tsx y
+EmbarquesClient.peso.test.tsx en el mismo __tests__. Consultas de tabla por rol
+más nombre accesible completo Detalle por cliente, dentro de DDP 64/65; no por
+orden ni primer resultado. Mantener valores, permisos, columnas y negaciones.
+Baseline de ambas antes de editar, controles de coexistencia y de resumen
+inexistente/mal nombrado; final de tres suites y tipos con tres raíces de prueba.
+Método --resumen incluye esas tres raíces y verifica componente importado.
