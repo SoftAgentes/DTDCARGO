@@ -842,3 +842,21 @@ Allowlist de esta revisión:
 - `.agents/handoffs/task_dc24b37f82fc.md`
 
 Pruebas adicionales: 2 y 3 posiciones, todas llenas, vacío intermedio/primero/último, una sola no vacía y espacios. Contrastan Guardar con validateRouteInput real, descripción del grupo y controles, borrador literal y stops_json canónico. Todas las nuevas instancias usan acciones en memoria y comprueban que no se invocan; sin escrituras. Se conserva proposed y se devuelve a revisión, sin promoción ni publicación. La suite focal se ejecuta después del commit final y su recibo conserva SHA nativo, exit y log para no confundir otra revisión con esta evidencia.
+
+
+### Fase 9 ? contrato progresivo y calendario ? task_a326792ba152
+
+Hijo propio con claim codex-f9-40041309, base 60d2a7a149. Alcance y evidencia en [higiene-f9.md](higiene-f9.md). Siete radios exactamente equivalentes; sin cambios funcionales. Revisi?n independiente y DOM pendientes; no se declara F9 terminada. Allowlist exacta:
+
+- `app/studio/(app)/calendario/_components/AgendaView.tsx`
+- `app/studio/(app)/calendario/_components/CalendarClient.tsx`
+- `app/studio/(app)/calendario/_components/CalendarLegend.tsx`
+- `app/studio/(app)/calendario/_components/EventChip.tsx`
+- `app/studio/(app)/calendario/_components/MonthView.tsx`
+- `app/studio/(app)/calendario/_components/UpcomingHolidaysCard.tsx`
+- `scripts/qa/higiene-estilos.mjs`
+- `scripts/qa/fixtures/higiene-estilos-base.json`
+- `scripts/tests/higiene-estilos.node.mjs`
+- `docs/specs/0688-rebrand-simetria-pantallas/higiene-f9.md`
+- `docs/specs/0688-rebrand-simetria-pantallas/spec.md`
+- `.agents/handoffs/task_a326792ba152.md`
