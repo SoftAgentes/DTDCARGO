@@ -22,13 +22,14 @@ describe("CMP-01 component registry", () => {
     // `date-field` entra con SDD-0660 en estado `proposed` (consumidores:
     // Conversaciones y Nómina). `encabezado-pagina` entra con SDD-0688 fase 2 en
     // estado `proposed` (consumidores: calendario, tracking y dashboard).
-    expect(sources).toHaveLength(8);
+    expect(sources).toHaveLength(9);
     expect(sources.map(({ record }) => record.id)).toEqual([
       "action-menu",
       "aviso",
       "confirm-dialog",
       "date-field",
       "encabezado-pagina",
+      "ficha",
       "llm-mode-toggle",
       "numeric-input",
       "segmented-control",

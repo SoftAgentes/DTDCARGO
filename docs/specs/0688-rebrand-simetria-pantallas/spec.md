@@ -612,3 +612,36 @@ Base 62787ff61. Allowlist exacta:
 Sin cambios de negocio, servidores, payloads ni permisos. Verify general en el conjunto; sin publicación. El asistente conserva acciones por paso junto a su consecuencia, sin trasladarlas a una primaria global. Pie de salida sin formulario; la ficha de lectura usa DrawerFooter con enlace de navegación real.
 Medición: ambos pasan de 560 a `sm` 520; la composición de lectura y los pasos caben sin desbordamiento a 1400/390/320. Se conserva el límite móvil de DrawerShell (96vw). Detalle usa DrawerFooter con navegación real a Tracking y Cerrar; asistente conserva pie de salida sin formulario y acciones por paso junto al riesgo. No hay pie Siguiente/Anterior ni ejecución global del plan. Clasificación: cumplimiento BTN-01/A11Y-01 en el alcance medido; no aplica submit de formulario; composición de salida documentada, sin promoción CMP. Verify general y aceptación integrada siguen pendientes del conjunto.
 - Evidencia durable de este corte (allowlist): `docs/specs/0688-rebrand-simetria-pantallas/assets/embarques-paneles-evidencia.json`.
+
+
+### Fase 8 · Ficha compartida propuesta: Datos y Plan de Tracking
+
+Encargo `task_f9c1653d14c9`, base hija exacta `76e1566cd`; no modifica entregas anteriores. Inventario: tres `dl` distintos en ShipmentDataPanel (identidad, medidas, datos) y uno en ShipmentPlanPanel (plan). Búsqueda por propósito y nombre en UI y catálogo: sin Ficha ni DescriptionList equivalente; los ocho registros existentes tienen otros propósitos. CMP-01 v1.1 permite pieza `proposed` en uno o dos consumidores; no se promueve aquí.
+
+**Contrato mínimo:** `Ficha({ nombre, pares })`; nombre es el nombre accesible de `dl`; cada par tiene `etiqueta` y `valor` string, con `multilinea` y `monoespaciado` opcionales. Renderiza `dl/div/dt/dd`, `studio-label` y `t-dato`, con el mismo CSS de lectura aprobado (grid de dos columnas minmax(0,1fr), separación/margen --s-4, overflow-wrap:anywhere y user-select:text). No introduce color, tamaños, contornos, estado, roles ARIA artificiales ni controles. No recibe registro Shipment ni ReactNode/HTML: consumidor filtra privacidad y permisos antes de construir pares, conserva texto literal y decide vacío, unidad, precisión y timezone. No se mueve formato al componente.
+
+**Allowlist exacta:**
+
+- `app/studio/_components/ui/Ficha.tsx`
+- `app/studio/_components/ui/Ficha.module.css`
+- `app/studio/_components/ui/Ficha.test.tsx`
+- `app/studio/(app)/tracking/[id]/_components/ShipmentDataPanel.tsx`
+- `app/studio/(app)/tracking/[id]/_components/ShipmentPlanPanel.tsx`
+- `app/studio/(app)/tracking/[id]/_components/ShipmentExamples.module.css` (solo retirar lecturas sin consumidor)
+- `app/studio/(app)/tracking/[id]/__tests__/ficha-consumidores.test.tsx`
+- `docs/governance/components/ficha.json`
+- `docs/governance/generated/component-registry.json` (derivado del catálogo)
+- `.agents/plugins/plugins/erp-studio-governance/references/policy-registry.json` (derivado)
+- `scripts/__tests__/component-registry.test.ts` (alta explícita: nueve piezas)
+- `.agents/plugins/plugins/erp-studio-governance/scripts/__tests__/policy-registry.test.mjs` (nueve piezas)
+- `docs/specs/0688-rebrand-simetria-pantallas/spec.md`
+- `.agents/handoffs/task_f9c1653d14c9.md`
+
+Coordenadas, CargaDelEmbarque, acciones, consultas, formularios editables, permisos, marca y estilos globales quedan fuera del cambio. La nueva pieza copia exactamente las reglas de lectura; por revisión del coordinador se retiran solo las reglas .lecturas obsoletas de ShipmentExamples.module.css, conservando ::placeholder. Se comprobó el piloto-formularios y los arneses tracking-destino-ejemplos-check y tracking-acciones-ejemplos-fixture: usan ejemplos, sin consumidores de lecturas.
+
+**Aceptación y pruebas:** componentes reales con fixtures ficticios; privacidad (no pasar nombre restringido), contenedor y permiso de corrección, cero/ausencia, lectura sin controles ni FormData, edición posterior con payload, Shipping Mark literal y saltos de línea, plan formateado en timezone original. Controles negativos sobre DOM real eliminan nombre de lista o etiqueta y deben romper el mismo contrato que pasa antes de la mutación. No se sustituye Ficha por un doble. Catálogo registra los dos consumidores con evidencia focal DOM/payload; `screenReader:verified` se limita al contrato DOM automatizado y no equivale a prueba manual con lector. Evidencia visual y revisión independiente exigidas antes de canonical.
+
+**Gobernanza:** cumplimiento de SDD-0603 regla 3, VIS-02 (roles existentes) y CMP-01 (propuesta acotada); A11Y-01 semántica cubierta por pruebas y reflujo/contraste/densidad conservados por CSS y tokens idénticos, sin atribuir verificación visual nueva. Acciones, permisos nuevos y migraciones no aplican. Riesgo R1 de extracción local; promoción, mobile/dark/zoom y lector manual pendientes. Instalación congelada autorizada por coordinador; corrida focal espera relevo tras Cobranzas y Carga de Tracking, sin verify general ni servicios.
+
+
+**Resultado del turno focal:** primera corrida, 49/50 (se detectó expectativa nueva de fecha ISO sin milisegundos; producto conserva `.000Z`). Corregida solo la expectativa al ISO canónico del mismo instante; consumidores y registro de plugin 14/14 en segunda corrida. Seis suites restantes ya pasaron (43 pruebas); total 57 casos únicos con evidencia final favorable. Ambos controles negativos pasaron tras hacer fallar el contrato sobre DOM sin nombre o sin etiqueta. ESLint focal exit 0; docs/governance/components y registro derivado válidos. Sin navegador ni servidor: evidencia visual, contraste medido y lector manual NO EJECUTADOS. Sigue proposed; no se cierra fase global ni promoción CMP.

@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0",
-  "sourceCommit": "0daf1f5fae699183c76dcd04b26d3701b65e713e",
+  "sourceCommit": "76e1566cdbf4eb888d2a1e35f90b26b26890b38c",
   "normativeSource": "docs/governance/README.md",
   "readOnly": true,
   "policies": [
@@ -27,7 +27,7 @@
     },
     {
       "code": "BTN-01",
-      "version": "1.1",
+      "version": "1.3",
       "state": "aprobada",
       "approvedAt": "2026-07-29",
       "path": "docs/governance/policies/btn-01.md"
@@ -139,9 +139,9 @@
     },
     {
       "code": "NUM-01",
-      "version": "1.1",
-      "state": "aprobada — componente canónico; adopción gradual",
-      "approvedAt": "2026-07-30",
+      "version": "1.2",
+      "state": "aprobada v1.2 — opción A; componente canónico, adopción gradual",
+      "approvedAt": "2026-11-24",
       "path": "docs/governance/policies/num-01.md"
     },
     {
@@ -188,7 +188,7 @@
     },
     {
       "code": "VIS-01",
-      "version": "1.0",
+      "version": "1.1",
       "state": "aprobada",
       "approvedAt": "2026-07-21",
       "path": "docs/governance/policies/vis-01.md"
@@ -225,7 +225,7 @@
         },
         {
           "code": "BTN-01",
-          "version": "1.1",
+          "version": "1.3",
           "path": "docs/governance/policies/btn-01.md"
         },
         {
@@ -267,7 +267,7 @@
         },
         {
           "code": "VIS-01",
-          "version": "1.0",
+          "version": "1.1",
           "path": "docs/governance/policies/vis-01.md"
         }
       ],
@@ -289,12 +289,12 @@
         },
         {
           "code": "BTN-01",
-          "version": "1.1",
+          "version": "1.3",
           "path": "docs/governance/policies/btn-01.md"
         },
         {
           "code": "VIS-01",
-          "version": "1.0",
+          "version": "1.1",
           "path": "docs/governance/policies/vis-01.md"
         },
         {
@@ -333,6 +333,65 @@
           "code": "FRM-01",
           "version": "1.1",
           "path": "docs/governance/policies/frm-01.md"
+        },
+        {
+          "code": "A11Y-01",
+          "version": "1.1",
+          "path": "docs/governance/policies/a11y-01.md"
+        }
+      ],
+      "replacement": null
+    },
+    {
+      "id": "encabezado-pagina",
+      "name": "EncabezadoPagina",
+      "status": "proposed",
+      "implementation": {
+        "path": "app/studio/_components/ui/EncabezadoPagina.tsx",
+        "exportName": "EncabezadoPagina"
+      },
+      "policyRefs": [
+        {
+          "code": "SGE-00",
+          "version": "1.0",
+          "path": "docs/governance/policies/sge-00.md"
+        },
+        {
+          "code": "VIS-02",
+          "version": "1.0",
+          "path": "docs/governance/policies/vis-02.md"
+        },
+        {
+          "code": "A11Y-01",
+          "version": "1.1",
+          "path": "docs/governance/policies/a11y-01.md"
+        },
+        {
+          "code": "VIS-01",
+          "version": "1.1",
+          "path": "docs/governance/policies/vis-01.md"
+        }
+      ],
+      "replacement": null
+    },
+    {
+      "id": "ficha",
+      "name": "Ficha",
+      "status": "proposed",
+      "implementation": {
+        "path": "app/studio/_components/ui/Ficha.tsx",
+        "exportName": "Ficha"
+      },
+      "policyRefs": [
+        {
+          "code": "CMP-01",
+          "version": "1.1",
+          "path": "docs/governance/policies/cmp-01.md"
+        },
+        {
+          "code": "VIS-02",
+          "version": "1.0",
+          "path": "docs/governance/policies/vis-02.md"
         },
         {
           "code": "A11Y-01",
@@ -383,7 +442,7 @@
         },
         {
           "code": "NUM-01",
-          "version": "1.1",
+          "version": "1.2",
           "path": "docs/governance/policies/num-01.md"
         },
         {
@@ -415,7 +474,7 @@
         },
         {
           "code": "BTN-01",
-          "version": "1.1",
+          "version": "1.3",
           "path": "docs/governance/policies/btn-01.md"
         },
         {

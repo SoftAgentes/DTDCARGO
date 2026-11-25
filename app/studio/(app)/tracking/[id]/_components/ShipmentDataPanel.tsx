@@ -21,6 +21,7 @@
  */
 
 import { useActionState, useState } from "react";
+import { Ficha } from "@/app/studio/_components/ui/Ficha";
 import styles from "./ShipmentExamples.module.css";
 import { updateShipment, type ActionState } from "../actions";
 import { updateShipmentSinUbicacion } from "../datos-reservados-actions";
@@ -100,24 +101,15 @@ export function ShipmentDataPanel({
       : null;
 
   const identidad = (<>
-      <dl aria-label="Identidad del cliente" className={styles.lecturas}>
-        {!nombresOcultos && (
-          <div>
-            <dt className="studio-label">Cliente</dt>
-            <dd className="t-dato" style={{ margin: 0 }}>
-              {esSinCliente(shipment.client_markbox)
-                ? "Sin cliente asignado"
-                : shipment.client_name?.trim() ? shipment.client_name : "Nombre no registrado"}
-            </dd>
-          </div>
-        )}
-        <div>
-          <dt className="studio-label">Shipping Mark</dt>
-          <dd className="t-dato" style={{ margin: 0, fontFamily: "var(--f-mono)" }}>
-            {shipment.client_markbox?.trim() ? shipment.client_markbox : "Sin Shipping Mark"}
-          </dd>
-        </div>
-      </dl>
+      <Ficha nombre="Identidad del cliente" pares={[
+        ...(!nombresOcultos ? [{
+          etiqueta: "Cliente",
+          valor: esSinCliente(shipment.client_markbox)
+            ? "Sin cliente asignado"
+            : shipment.client_name?.trim() ? shipment.client_name : "Nombre no registrado",
+        }] : []),
+        { etiqueta: "Shipping Mark", valor: shipment.client_markbox?.trim() ? shipment.client_markbox : "Sin Shipping Mark", monoespaciado: true },
+      ]} />
       {nombresOcultos && (
         <p className="studio-label">
           Por privacidad, el nombre del cliente no se muestra en tu región.
@@ -127,45 +119,30 @@ export function ShipmentDataPanel({
   </>);
 
   const medidas = (
-        <dl aria-label="Medidas del embarque" className={styles.lecturas}>
-          <div>
-            <dt className="studio-label">Peso</dt>
-            <dd className="t-dato" style={{ margin: 0 }}>
-              {shipment.weight_kg == null ? "Sin dato" : `${formatoPeso.format(shipment.weight_kg === 0 ? 0 : shipment.weight_kg)} kg`}
-            </dd>
-          </div>
-          <div>
-            <dt className="studio-label">Volumen</dt>
-            <dd className="t-dato" style={{ margin: 0 }}>
-              {shipment.volume_m3 == null ? "Sin dato" : formatCbm(shipment.volume_m3, { unit: true })}
-            </dd>
-          </div>
-        </dl>
+    <Ficha nombre="Medidas del embarque" pares={[
+      { etiqueta: "Peso", valor: shipment.weight_kg == null ? "Sin dato" : `${formatoPeso.format(shipment.weight_kg === 0 ? 0 : shipment.weight_kg)} kg` },
+      { etiqueta: "Volumen", valor: shipment.volume_m3 == null ? "Sin dato" : formatCbm(shipment.volume_m3, { unit: true }) },
+    ]} />
   );
 
   if (!canEdit) {
-    const datos = [
+    const datos: Array<[etiqueta: string, valor?: string | null]> = [
       ["Origen", shipment.origin],
       ["Destino", shipment.destination],
-      ...(showGps ? [["GPS destino", shipment.destination_gps]] : []),
-      ...(showVehicle ? [
-        ["Categoría vehículo", VEHICLE_CATEGORY_OPTIONS.find((o) => o.value === shipment.vehicle_category)?.label ?? shipment.vehicle_category],
-        ["Modelo vehículo", shipment.vehicle_model],
-      ] : []),
-      ["Notas", shipment.notes],
     ];
+    if (showGps) datos.push(["GPS destino", shipment.destination_gps]);
+    if (showVehicle) datos.push(
+      ["Categoría vehículo", VEHICLE_CATEGORY_OPTIONS.find((o) => o.value === shipment.vehicle_category)?.label ?? shipment.vehicle_category],
+      ["Modelo vehículo", shipment.vehicle_model],
+    );
+    datos.push(["Notas", shipment.notes]);
     return (
       <section aria-label="Datos del envío">
         <div className="studio-eyebrow">Datos del envío</div>
         {identidad}
-        <dl aria-label="Datos del embarque" className={styles.lecturas}>
-          {datos.map(([etiqueta, valor]) => (
-            <div key={etiqueta}>
-              <dt className="studio-label">{etiqueta}</dt>
-              <dd className="t-dato" style={{ margin: 0, whiteSpace: "pre-wrap" }}>{valor?.trim() ? valor : "Sin dato"}</dd>
-            </div>
-          ))}
-        </dl>
+        <Ficha nombre="Datos del embarque" pares={datos.map(([etiqueta, valor]) => ({
+          etiqueta, valor: valor?.trim() ? valor : "Sin dato", multilinea: true,
+        }))} />
         {medidas}
         {showGpsReservado && <p className="studio-label">La ubicación de entrega no se muestra en tu región.</p>}
       </section>

@@ -1,0 +1,91 @@
+{
+  "schemaVersion": "1.1",
+  "id": "ficha",
+  "name": "Ficha",
+  "purpose": "Pares etiqueta y valor de texto solo de lectura, ya filtrados y formateados por el consumidor; conserva las cuatro listas existentes de Datos y Plan de Tracking.",
+  "owner": "Studio UI",
+  "status": "proposed",
+  "implementation": {
+    "path": "app/studio/_components/ui/Ficha.tsx",
+    "exportName": "Ficha"
+  },
+  "policyRefs": [
+    {
+      "code": "CMP-01",
+      "version": "1.1",
+      "path": "docs/governance/policies/cmp-01.md"
+    },
+    {
+      "code": "VIS-02",
+      "version": "1.0",
+      "path": "docs/governance/policies/vis-02.md"
+    },
+    {
+      "code": "A11Y-01",
+      "version": "1.1",
+      "path": "docs/governance/policies/a11y-01.md"
+    }
+  ],
+  "api": {
+    "contractPath": "docs/specs/0688-rebrand-simetria-pantallas/spec.md",
+    "summary": "Props nombre:string y pares:readonly ParFicha[]; etiqueta/valor string, multilinea/monoespaciado opcionales. dl/div/dt/dd con studio-label y t-dato. Sin registros, permisos, ReactNode, HTML ni controles. Consumidor decide privacidad, formato, unidades y vacíos. Ficha.module.css conserva --s-4. Evidencia DOM/payload en Vitest; visual y lector manual pendientes. Proposed hasta revisión CMP-01."
+  },
+  "tokens": [
+    "--f-mono"
+  ],
+  "accessibility": {
+    "keyboard": "not-applicable",
+    "focus": "not-applicable",
+    "screenReader": "verified",
+    "contrast": "not-applicable",
+    "reducedMotion": "not-applicable",
+    "evidence": [
+      "app/studio/_components/ui/Ficha.test.tsx",
+      ".agents/handoffs/task_f9c1653d14c9.md"
+    ]
+  },
+  "breakpoints": [
+    "mobile",
+    "tablet",
+    "desktop",
+    "print"
+  ],
+  "examples": {
+    "correct": [
+      "app/studio/(app)/tracking/[id]/_components/ShipmentDataPanel.tsx",
+      "app/studio/(app)/tracking/[id]/_components/ShipmentPlanPanel.tsx"
+    ],
+    "incorrect": [
+      "app/studio/_components/ui/Ficha.test.tsx"
+    ]
+  },
+  "tests": [
+    {
+      "type": "unit",
+      "path": "app/studio/_components/ui/Ficha.test.tsx",
+      "case": "Nombre de lista, términos y valores literales sin controles ni interpretación de HTML; saltos de línea y tipografía."
+    },
+    {
+      "type": "integration",
+      "path": "app/studio/(app)/tracking/[id]/__tests__/ficha-consumidores.test.tsx",
+      "case": "Consumidores reales ficticios: permisos, privacidad, contenedor, cero, ausencia, payload y timezone; controles negativos eliminan nombre/etiqueta."
+    }
+  ],
+  "consumers": [
+    {
+      "path": "app/studio/(app)/tracking/[id]/_components/ShipmentDataPanel.tsx",
+      "verifiedAt": "2026-11-24"
+    },
+    {
+      "path": "app/studio/(app)/tracking/[id]/_components/ShipmentPlanPanel.tsx",
+      "verifiedAt": "2026-11-24"
+    }
+  ],
+  "review": {
+    "reviewPath": ".agents/handoffs/task_f9c1653d14c9.md",
+    "reviewer": "Codex Worker (preparación; revisión independiente pendiente)",
+    "approvedBy": "Pendiente de revisión y evidencia CMP-01; sin promoción canónica",
+    "lastReviewedAt": "2026-11-24",
+    "nextReviewAt": "2026-12-24"
+  }
+}
