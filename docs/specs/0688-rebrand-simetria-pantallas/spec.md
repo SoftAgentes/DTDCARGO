@@ -624,3 +624,21 @@ Allowlist exacta previa al producto:
 - `.agents/handoffs/task_a8b832bb76b1.md`
 
 Banco focal serial y evidencia antes/después por vista a 320/390/1440. Sin push ni verify global. No cierra la spec general.
+### Fase 3 · Recepción y tarifa CN (task_4d5df4625941)
+Base 2d7a2bdf32d83ef9ed0fd75d80501ae4d3371ca1. Allowlist mínima: `app/studio/(app)/cn/_components/NewReceiptDrawer.tsx`, `RateSnapshotDrawer.tsx`, `NewReceiptDrawer.test.tsx` y `cn-paneles.css` en la misma carpeta; `scripts/cn-paneles-fixture.mjs`, `scripts/fixtures/cn-paneles.tsx`, `scripts/fixtures/cn-tarifa-datos.ts`, esta spec, `assets/cn-paneles-evidencia.json` y `.agents/handoffs/task_4d5df4625941.md`. Sin WarehouseKpis ni acciones, permisos, servidores o datos reales. Formularios y split conservan su contrato de envío; sin push ni cierre general.
+
+Allowlist exacta completa de CN:
+- `app/studio/(app)/cn/_components/NewReceiptDrawer.tsx`
+- `app/studio/(app)/cn/_components/RateSnapshotDrawer.tsx`
+- `app/studio/(app)/cn/_components/NewReceiptDrawer.test.tsx`
+- `app/studio/(app)/cn/_components/cn-paneles.css`
+- `scripts/cn-paneles-fixture.mjs`
+- `scripts/fixtures/cn-paneles.tsx`
+- `scripts/fixtures/cn-tarifa-datos.ts`
+- `docs/specs/0688-rebrand-simetria-pantallas/assets/cn-paneles-evidencia.json`
+- `docs/specs/0688-rebrand-simetria-pantallas/assets/cn-recepcion-antes-320.png`
+- `docs/specs/0688-rebrand-simetria-pantallas/assets/cn-recepcion-despues-320.png`
+- `docs/specs/0688-rebrand-simetria-pantallas/assets/cn-recepcion-zoom-200.png`
+- Esta spec y `.agents/handoffs/task_4d5df4625941.md`.
+
+Medición CN: Recepción `md` 640 conserva cuatro campos de totales y tres de ítem en escritorio, sin desbordar; Tarifa `sm` 520 conserva propuesta/manual e historial sin ampliar innecesariamente. Reflujo local de Recepción para contenido estrecho: columnas apiladas y etiqueta larga de caja huérfana visible. El pie compartido conserva el split y sus tres acciones; no agrega formulario ni submit ficticio. Tarifa conserva su formId y DrawerFooter. Antes/después móvil 320/390, escritorio 1400, texto chino/español y largo, agregación hasta diez filas, error/éxito en memoria y zoom nativo 200 con viewport efectivo 323; evidencia en JSON. El cierre habilitado de Recepción durante transición existe ya en base: se registra fuera del alcance, no se modifica loading ni se presenta como bloqueo comprobado. Este corte no cierra la fase general.

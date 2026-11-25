@@ -317,7 +317,7 @@ export function RateSnapshotDrawer({
       subtitle={t("warehouse_cn.rate.drawer.subtitle")}
       onClose={() => onClose(changed)}
       pending={saving}
-      width={560}
+      tamano="sm"
     >
       <form
         id={formId}

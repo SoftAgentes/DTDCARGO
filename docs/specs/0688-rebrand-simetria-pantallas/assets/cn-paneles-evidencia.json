@@ -1,0 +1,834 @@
+﻿{
+    "base":  "2d7a2bdf32d83ef9ed0fd75d80501ae4d3371ca1",
+    "manualDespues":  {
+                          "base":  false,
+                          "results":  [
+                                          {
+                                              "kind":  "tarifa",
+                                              "viewport":  1400,
+                                              "width":  520,
+                                              "overflow":  false,
+                                              "formOverflow":  false,
+                                              "formWidths":  [
+                                                                 519,
+                                                                 519
+                                                             ],
+                                              "wide":  [
+
+                                                       ],
+                                              "footer":  900,
+                                              "clipped":  [
+
+                                                          ]
+                                          },
+                                          {
+                                              "kind":  "tarifa",
+                                              "viewport":  1400,
+                                              "pendingCloseDisabled":  true
+                                          },
+                                          {
+                                              "kind":  "tarifa",
+                                              "viewport":  390,
+                                              "width":  374.390625,
+                                              "overflow":  false,
+                                              "formOverflow":  false,
+                                              "formWidths":  [
+                                                                 373,
+                                                                 373
+                                                             ],
+                                              "wide":  [
+
+                                                       ],
+                                              "footer":  900,
+                                              "clipped":  [
+
+                                                          ]
+                                          },
+                                          {
+                                              "kind":  "tarifa",
+                                              "viewport":  390,
+                                              "pendingCloseDisabled":  true
+                                          },
+                                          {
+                                              "kind":  "tarifa",
+                                              "viewport":  320,
+                                              "width":  307.1875,
+                                              "overflow":  false,
+                                              "formOverflow":  false,
+                                              "formWidths":  [
+                                                                 306,
+                                                                 306
+                                                             ],
+                                              "wide":  [
+
+                                                       ],
+                                              "footer":  900,
+                                              "clipped":  [
+
+                                                          ]
+                                          },
+                                          {
+                                              "kind":  "tarifa",
+                                              "viewport":  320,
+                                              "pendingCloseDisabled":  true
+                                          },
+                                          {
+                                              "scenario":  "capability-denegada",
+                                              "passed":  true
+                                          }
+                                      ],
+                          "errors":  [
+
+                                     ],
+                          "hashes":  {
+                                         "app/studio/(app)/cn/_components/NewReceiptDrawer.tsx":  "6ca8283d8f4c66a8f21151ee9627a9dfff85e0c1220ed3e67077968b4fe34701",
+                                         "app/studio/(app)/cn/_components/RateSnapshotDrawer.tsx":  "5183bbce2a3da2d579f5efa4cd4252318b2fda1269c106ca82bce8b175652cbd",
+                                         "app/studio/(app)/cn/_components/cn-paneles.css":  "d9e362baafcbb25bc75e5dc1f52692dd76233e11b9883caf92a02139e0be6290",
+                                         "scripts/fixtures/cn-paneles.tsx":  "356a7bc80a5ba7639a3956dce112972e1968d091e805401a2d09988bc1a73df3",
+                                         "scripts/fixtures/cn-tarifa-datos.ts":  "2f0048c34dff770314288c4cf46a11a729b5e433f97f0552b97377932a6644e3"
+                                     }
+                      },
+    "manualAntes":  {
+                        "base":  true,
+                        "results":  [
+                                        {
+                                            "kind":  "tarifa",
+                                            "viewport":  1400,
+                                            "width":  560,
+                                            "overflow":  false,
+                                            "formOverflow":  false,
+                                            "formWidths":  [
+                                                               559,
+                                                               559
+                                                           ],
+                                            "wide":  [
+
+                                                     ],
+                                            "footer":  900,
+                                            "clipped":  [
+
+                                                        ]
+                                        },
+                                        {
+                                            "kind":  "tarifa",
+                                            "viewport":  1400,
+                                            "pendingCloseDisabled":  true
+                                        },
+                                        {
+                                            "kind":  "tarifa",
+                                            "viewport":  390,
+                                            "width":  374.390625,
+                                            "overflow":  false,
+                                            "formOverflow":  false,
+                                            "formWidths":  [
+                                                               373,
+                                                               373
+                                                           ],
+                                            "wide":  [
+
+                                                     ],
+                                            "footer":  900,
+                                            "clipped":  [
+
+                                                        ]
+                                        },
+                                        {
+                                            "kind":  "tarifa",
+                                            "viewport":  390,
+                                            "pendingCloseDisabled":  true
+                                        },
+                                        {
+                                            "kind":  "tarifa",
+                                            "viewport":  320,
+                                            "width":  307.1875,
+                                            "overflow":  false,
+                                            "formOverflow":  false,
+                                            "formWidths":  [
+                                                               306,
+                                                               306
+                                                           ],
+                                            "wide":  [
+
+                                                     ],
+                                            "footer":  900,
+                                            "clipped":  [
+
+                                                        ]
+                                        },
+                                        {
+                                            "kind":  "tarifa",
+                                            "viewport":  320,
+                                            "pendingCloseDisabled":  true
+                                        },
+                                        {
+                                            "scenario":  "capability-denegada",
+                                            "passed":  true
+                                        }
+                                    ],
+                        "errors":  [
+
+                                   ],
+                        "hashes":  {
+                                       "app/studio/(app)/cn/_components/NewReceiptDrawer.tsx":  "1e1c2074ad08fe3442877b1bca01c0a0f30051f72ef65530ce4db3730d01a5c2",
+                                       "app/studio/(app)/cn/_components/RateSnapshotDrawer.tsx":  "59cf9d34c3e05365a06982e2e6e9f3ef052845dc3a07cce23e5bfdcae29868c8",
+                                       "app/studio/(app)/cn/_components/cn-paneles.css":  "d9e362baafcbb25bc75e5dc1f52692dd76233e11b9883caf92a02139e0be6290",
+                                       "scripts/fixtures/cn-paneles.tsx":  "356a7bc80a5ba7639a3956dce112972e1968d091e805401a2d09988bc1a73df3",
+                                       "scripts/fixtures/cn-tarifa-datos.ts":  "2f0048c34dff770314288c4cf46a11a729b5e433f97f0552b97377932a6644e3"
+                                   }
+                    },
+    "limites":  [
+                    "Sin Next/Auth/RLS ni cálculo de servidor",
+                    "Recepción conserva pendiente heredado de cierre habilitado durante transición",
+                    "Chino usa fallback del equipo; no acredita distribución Noto Sans SC"
+                ],
+    "antes":  {
+                  "base":  true,
+                  "results":  [
+                                  {
+                                      "kind":  "recepciÃ³n",
+                                      "viewport":  1400,
+                                      "width":  680,
+                                      "overflow":  false,
+                                      "formOverflow":  false,
+                                      "formWidths":  [
+                                                         679,
+                                                         679
+                                                     ],
+                                      "wide":  [
+
+                                               ],
+                                      "footer":  900,
+                                      "clipped":  [
+
+                                                  ]
+                                  },
+                                  {
+                                      "kind":  "recepciÃ³n",
+                                      "viewport":  1400,
+                                      "pendingCloseDisabled":  false
+                                  },
+                                  {
+                                      "kind":  "tarifa",
+                                      "viewport":  1400,
+                                      "width":  560,
+                                      "overflow":  false,
+                                      "formOverflow":  false,
+                                      "formWidths":  [
+                                                         559,
+                                                         559
+                                                     ],
+                                      "wide":  [
+
+                                               ],
+                                      "footer":  900,
+                                      "clipped":  [
+
+                                                  ]
+                                  },
+                                  {
+                                      "kind":  "tarifa",
+                                      "viewport":  1400,
+                                      "pendingCloseDisabled":  true
+                                  },
+                                  {
+                                      "kind":  "recepciÃ³n",
+                                      "viewport":  390,
+                                      "width":  374.390625,
+                                      "overflow":  false,
+                                      "formOverflow":  true,
+                                      "formWidths":  [
+                                                         394,
+                                                         373
+                                                     ],
+                                      "wide":  [
+                                                   {
+                                                       "tag":  "BUTTON",
+                                                       "id":  "",
+                                                       "cls":  "studio-btn studio-btn-ghost studio-btn-xs",
+                                                       "text":  " Â¿Sin cÃ³digo Shipping Mark? Â· marcar como caj"
+                                                   },
+                                                   {
+                                                       "tag":  "DIV",
+                                                       "id":  "",
+                                                       "cls":  "",
+                                                       "text":  "Recibido *"
+                                                   },
+                                                   {
+                                                       "tag":  "LABEL",
+                                                       "id":  "",
+                                                       "cls":  "studio-label",
+                                                       "text":  "Recibido *"
+                                                   },
+                                                   {
+                                                       "tag":  "INPUT",
+                                                       "id":  "rd-received",
+                                                       "cls":  "studio-input",
+                                                       "text":  ""
+                                                   }
+                                               ],
+                                      "footer":  900,
+                                      "clipped":  [
+                                                      "rd-received"
+                                                  ]
+                                  },
+                                  {
+                                      "kind":  "recepciÃ³n",
+                                      "viewport":  390,
+                                      "pendingCloseDisabled":  false
+                                  },
+                                  {
+                                      "kind":  "tarifa",
+                                      "viewport":  390,
+                                      "width":  374.390625,
+                                      "overflow":  false,
+                                      "formOverflow":  false,
+                                      "formWidths":  [
+                                                         373,
+                                                         373
+                                                     ],
+                                      "wide":  [
+
+                                               ],
+                                      "footer":  900,
+                                      "clipped":  [
+
+                                                  ]
+                                  },
+                                  {
+                                      "kind":  "tarifa",
+                                      "viewport":  390,
+                                      "pendingCloseDisabled":  true
+                                  },
+                                  {
+                                      "kind":  "recepciÃ³n",
+                                      "viewport":  320,
+                                      "width":  307.1875,
+                                      "overflow":  false,
+                                      "formOverflow":  true,
+                                      "formWidths":  [
+                                                         394,
+                                                         306
+                                                     ],
+                                      "wide":  [
+                                                   {
+                                                       "tag":  "BUTTON",
+                                                       "id":  "",
+                                                       "cls":  "studio-btn studio-btn-ghost studio-btn-xs",
+                                                       "text":  " Â¿Sin cÃ³digo Shipping Mark? Â· marcar como caj"
+                                                   },
+                                                   {
+                                                       "tag":  "DIV",
+                                                       "id":  "",
+                                                       "cls":  "",
+                                                       "text":  "Valor unit. USD$Â "
+                                                   },
+                                                   {
+                                                       "tag":  "LABEL",
+                                                       "id":  "",
+                                                       "cls":  "studio-label",
+                                                       "text":  "Valor unit. USD"
+                                                   },
+                                                   {
+                                                       "tag":  "DIV",
+                                                       "id":  "",
+                                                       "cls":  "",
+                                                       "text":  "$Â "
+                                                   },
+                                                   {
+                                                       "tag":  "DIV",
+                                                       "id":  "",
+                                                       "cls":  "",
+                                                       "text":  "$"
+                                                   },
+                                                   {
+                                                       "tag":  "INPUT",
+                                                       "id":  "item-val-24b9xif5",
+                                                       "cls":  "studio-input",
+                                                       "text":  ""
+                                                   },
+                                                   {
+                                                       "tag":  "DIV",
+                                                       "id":  "item-val-24b9xif5-preview",
+                                                       "cls":  "",
+                                                       "text":  "Â "
+                                                   },
+                                                   {
+                                                       "tag":  "DIV",
+                                                       "id":  "",
+                                                       "cls":  "",
+                                                       "text":  "Valor unit. USD$Â "
+                                                   },
+                                                   {
+                                                       "tag":  "LABEL",
+                                                       "id":  "",
+                                                       "cls":  "studio-label",
+                                                       "text":  "Valor unit. USD"
+                                                   },
+                                                   {
+                                                       "tag":  "DIV",
+                                                       "id":  "",
+                                                       "cls":  "",
+                                                       "text":  "$Â "
+                                                   },
+                                                   {
+                                                       "tag":  "DIV",
+                                                       "id":  "",
+                                                       "cls":  "",
+                                                       "text":  "$"
+                                                   },
+                                                   {
+                                                       "tag":  "INPUT",
+                                                       "id":  "item-val-4kk7rqzw",
+                                                       "cls":  "studio-input",
+                                                       "text":  ""
+                                                   },
+                                                   {
+                                                       "tag":  "DIV",
+                                                       "id":  "item-val-4kk7rqzw-preview",
+                                                       "cls":  "",
+                                                       "text":  "Â "
+                                                   },
+                                                   {
+                                                       "tag":  "DIV",
+                                                       "id":  "",
+                                                       "cls":  "",
+                                                       "text":  "Valor unit. USD$Â "
+                                                   },
+                                                   {
+                                                       "tag":  "LABEL",
+                                                       "id":  "",
+                                                       "cls":  "studio-label",
+                                                       "text":  "Valor unit. USD"
+                                                   },
+                                                   {
+                                                       "tag":  "DIV",
+                                                       "id":  "",
+                                                       "cls":  "",
+                                                       "text":  "$Â "
+                                                   },
+                                                   {
+                                                       "tag":  "DIV",
+                                                       "id":  "",
+                                                       "cls":  "",
+                                                       "text":  "$"
+                                                   },
+                                                   {
+                                                       "tag":  "INPUT",
+                                                       "id":  "item-val-wlveta6z",
+                                                       "cls":  "studio-input",
+                                                       "text":  ""
+                                                   },
+                                                   {
+                                                       "tag":  "DIV",
+                                                       "id":  "item-val-wlveta6z-preview",
+                                                       "cls":  "",
+                                                       "text":  "Â "
+                                                   },
+                                                   {
+                                                       "tag":  "DIV",
+                                                       "id":  "",
+                                                       "cls":  "",
+                                                       "text":  "Recibido *"
+                                                   },
+                                                   {
+                                                       "tag":  "LABEL",
+                                                       "id":  "",
+                                                       "cls":  "studio-label",
+                                                       "text":  "Recibido *"
+                                                   },
+                                                   {
+                                                       "tag":  "INPUT",
+                                                       "id":  "rd-received",
+                                                       "cls":  "studio-input",
+                                                       "text":  ""
+                                                   }
+                                               ],
+                                      "footer":  900,
+                                      "clipped":  [
+                                                      "item-val-24b9xif5",
+                                                      "item-val-4kk7rqzw",
+                                                      "item-val-wlveta6z",
+                                                      "rd-received"
+                                                  ]
+                                  },
+                                  {
+                                      "kind":  "recepciÃ³n",
+                                      "viewport":  320,
+                                      "pendingCloseDisabled":  false
+                                  },
+                                  {
+                                      "kind":  "tarifa",
+                                      "viewport":  320,
+                                      "width":  307.1875,
+                                      "overflow":  false,
+                                      "formOverflow":  false,
+                                      "formWidths":  [
+                                                         306,
+                                                         306
+                                                     ],
+                                      "wide":  [
+
+                                               ],
+                                      "footer":  900,
+                                      "clipped":  [
+
+                                                  ]
+                                  },
+                                  {
+                                      "kind":  "tarifa",
+                                      "viewport":  320,
+                                      "pendingCloseDisabled":  true
+                                  },
+                                  {
+                                      "scenario":  "capability-denegada",
+                                      "passed":  true
+                                  },
+                                  {
+                                      "scenario":  "zoom-nativo-200-10-filas",
+                                      "zoom":  2,
+                                      "geometry":  {
+                                                       "viewport":  323,
+                                                       "height":  411,
+                                                       "width":  310.55859375,
+                                                       "formOverflow":  true,
+                                                       "footerBottom":  411
+                                                   }
+                                  }
+                              ],
+                  "errors":  [
+
+                             ],
+                  "hashes":  {
+                                 "app/studio/(app)/cn/_components/NewReceiptDrawer.tsx":  "1e1c2074ad08fe3442877b1bca01c0a0f30051f72ef65530ce4db3730d01a5c2",
+                                 "app/studio/(app)/cn/_components/RateSnapshotDrawer.tsx":  "59cf9d34c3e05365a06982e2e6e9f3ef052845dc3a07cce23e5bfdcae29868c8",
+                                 "app/studio/(app)/cn/_components/cn-paneles.css":  "d9e362baafcbb25bc75e5dc1f52692dd76233e11b9883caf92a02139e0be6290",
+                                 "scripts/fixtures/cn-paneles.tsx":  "356a7bc80a5ba7639a3956dce112972e1968d091e805401a2d09988bc1a73df3",
+                                 "scripts/fixtures/cn-tarifa-datos.ts":  "2f0048c34dff770314288c4cf46a11a729b5e433f97f0552b97377932a6644e3"
+                             }
+              },
+    "despuesZoom":  {
+                        "base":  false,
+                        "results":  [
+                                        {
+                                            "kind":  "recepciÃ³n",
+                                            "viewport":  1400,
+                                            "width":  640,
+                                            "overflow":  false,
+                                            "formOverflow":  false,
+                                            "formWidths":  [
+                                                               639,
+                                                               639
+                                                           ],
+                                            "wide":  [
+
+                                                     ],
+                                            "footer":  900,
+                                            "clipped":  [
+
+                                                        ]
+                                        },
+                                        {
+                                            "kind":  "recepciÃ³n",
+                                            "viewport":  1400,
+                                            "pendingCloseDisabled":  false
+                                        },
+                                        {
+                                            "kind":  "tarifa",
+                                            "viewport":  1400,
+                                            "width":  520,
+                                            "overflow":  false,
+                                            "formOverflow":  false,
+                                            "formWidths":  [
+                                                               519,
+                                                               519
+                                                           ],
+                                            "wide":  [
+
+                                                     ],
+                                            "footer":  900,
+                                            "clipped":  [
+
+                                                        ]
+                                        },
+                                        {
+                                            "kind":  "tarifa",
+                                            "viewport":  1400,
+                                            "pendingCloseDisabled":  true
+                                        },
+                                        {
+                                            "kind":  "recepciÃ³n",
+                                            "viewport":  390,
+                                            "width":  374.390625,
+                                            "overflow":  false,
+                                            "formOverflow":  false,
+                                            "formWidths":  [
+                                                               373,
+                                                               373
+                                                           ],
+                                            "wide":  [
+
+                                                     ],
+                                            "footer":  900,
+                                            "clipped":  [
+
+                                                        ]
+                                        },
+                                        {
+                                            "kind":  "recepciÃ³n",
+                                            "viewport":  390,
+                                            "pendingCloseDisabled":  false
+                                        },
+                                        {
+                                            "kind":  "tarifa",
+                                            "viewport":  390,
+                                            "width":  374.390625,
+                                            "overflow":  false,
+                                            "formOverflow":  false,
+                                            "formWidths":  [
+                                                               373,
+                                                               373
+                                                           ],
+                                            "wide":  [
+
+                                                     ],
+                                            "footer":  900,
+                                            "clipped":  [
+
+                                                        ]
+                                        },
+                                        {
+                                            "kind":  "tarifa",
+                                            "viewport":  390,
+                                            "pendingCloseDisabled":  true
+                                        },
+                                        {
+                                            "kind":  "recepciÃ³n",
+                                            "viewport":  320,
+                                            "width":  307.1875,
+                                            "overflow":  false,
+                                            "formOverflow":  false,
+                                            "formWidths":  [
+                                                               306,
+                                                               306
+                                                           ],
+                                            "wide":  [
+
+                                                     ],
+                                            "footer":  900,
+                                            "clipped":  [
+
+                                                        ]
+                                        },
+                                        {
+                                            "kind":  "recepciÃ³n",
+                                            "viewport":  320,
+                                            "pendingCloseDisabled":  false
+                                        },
+                                        {
+                                            "kind":  "tarifa",
+                                            "viewport":  320,
+                                            "width":  307.1875,
+                                            "overflow":  false,
+                                            "formOverflow":  false,
+                                            "formWidths":  [
+                                                               306,
+                                                               306
+                                                           ],
+                                            "wide":  [
+
+                                                     ],
+                                            "footer":  900,
+                                            "clipped":  [
+
+                                                        ]
+                                        },
+                                        {
+                                            "kind":  "tarifa",
+                                            "viewport":  320,
+                                            "pendingCloseDisabled":  true
+                                        },
+                                        {
+                                            "scenario":  "capability-denegada",
+                                            "passed":  true
+                                        },
+                                        {
+                                            "scenario":  "zoom-nativo-200-10-filas",
+                                            "zoom":  2,
+                                            "geometry":  {
+                                                             "viewport":  323,
+                                                             "height":  411,
+                                                             "width":  310.55859375,
+                                                             "formOverflow":  false,
+                                                             "footerBottom":  411
+                                                         }
+                                        }
+                                    ],
+                        "errors":  [
+
+                                   ],
+                        "hashes":  {
+                                       "app/studio/(app)/cn/_components/NewReceiptDrawer.tsx":  "86570603006e9b68ff990a1b5e8a4f9d653d01e6e5af892ed97c42ed0607049d",
+                                       "app/studio/(app)/cn/_components/RateSnapshotDrawer.tsx":  "5183bbce2a3da2d579f5efa4cd4252318b2fda1269c106ca82bce8b175652cbd",
+                                       "app/studio/(app)/cn/_components/cn-paneles.css":  "d9e362baafcbb25bc75e5dc1f52692dd76233e11b9883caf92a02139e0be6290",
+                                       "scripts/fixtures/cn-paneles.tsx":  "b849976f51d8f6f8b1549a596c52e76210d1fed1517a75b6c18c46660b5ac4de",
+                                       "scripts/fixtures/cn-tarifa-datos.ts":  "2f0048c34dff770314288c4cf46a11a729b5e433f97f0552b97377932a6644e3"
+                                   }
+                    },
+    "despuesEnterPrecision":  {
+                                  "base":  false,
+                                  "results":  [
+                                                  {
+                                                      "kind":  "recepciÃ³n",
+                                                      "viewport":  1400,
+                                                      "width":  640,
+                                                      "overflow":  false,
+                                                      "formOverflow":  false,
+                                                      "formWidths":  [
+                                                                         639,
+                                                                         639
+                                                                     ],
+                                                      "wide":  [
+
+                                                               ],
+                                                      "footer":  900,
+                                                      "clipped":  [
+
+                                                                  ]
+                                                  },
+                                                  {
+                                                      "kind":  "recepciÃ³n",
+                                                      "viewport":  1400,
+                                                      "pendingCloseDisabled":  false
+                                                  },
+                                                  {
+                                                      "kind":  "tarifa",
+                                                      "viewport":  1400,
+                                                      "width":  520,
+                                                      "overflow":  false,
+                                                      "formOverflow":  false,
+                                                      "formWidths":  [
+                                                                         519,
+                                                                         519
+                                                                     ],
+                                                      "wide":  [
+
+                                                               ],
+                                                      "footer":  900,
+                                                      "clipped":  [
+
+                                                                  ]
+                                                  },
+                                                  {
+                                                      "kind":  "tarifa",
+                                                      "viewport":  1400,
+                                                      "pendingCloseDisabled":  true
+                                                  },
+                                                  {
+                                                      "kind":  "recepciÃ³n",
+                                                      "viewport":  390,
+                                                      "width":  374.390625,
+                                                      "overflow":  false,
+                                                      "formOverflow":  false,
+                                                      "formWidths":  [
+                                                                         373,
+                                                                         373
+                                                                     ],
+                                                      "wide":  [
+
+                                                               ],
+                                                      "footer":  900,
+                                                      "clipped":  [
+
+                                                                  ]
+                                                  },
+                                                  {
+                                                      "kind":  "recepciÃ³n",
+                                                      "viewport":  390,
+                                                      "pendingCloseDisabled":  false
+                                                  },
+                                                  {
+                                                      "kind":  "tarifa",
+                                                      "viewport":  390,
+                                                      "width":  374.390625,
+                                                      "overflow":  false,
+                                                      "formOverflow":  false,
+                                                      "formWidths":  [
+                                                                         373,
+                                                                         373
+                                                                     ],
+                                                      "wide":  [
+
+                                                               ],
+                                                      "footer":  900,
+                                                      "clipped":  [
+
+                                                                  ]
+                                                  },
+                                                  {
+                                                      "kind":  "tarifa",
+                                                      "viewport":  390,
+                                                      "pendingCloseDisabled":  true
+                                                  },
+                                                  {
+                                                      "kind":  "recepciÃ³n",
+                                                      "viewport":  320,
+                                                      "width":  307.1875,
+                                                      "overflow":  false,
+                                                      "formOverflow":  false,
+                                                      "formWidths":  [
+                                                                         306,
+                                                                         306
+                                                                     ],
+                                                      "wide":  [
+
+                                                               ],
+                                                      "footer":  900,
+                                                      "clipped":  [
+
+                                                                  ]
+                                                  },
+                                                  {
+                                                      "kind":  "recepciÃ³n",
+                                                      "viewport":  320,
+                                                      "pendingCloseDisabled":  false
+                                                  },
+                                                  {
+                                                      "kind":  "tarifa",
+                                                      "viewport":  320,
+                                                      "width":  307.1875,
+                                                      "overflow":  false,
+                                                      "formOverflow":  false,
+                                                      "formWidths":  [
+                                                                         306,
+                                                                         306
+                                                                     ],
+                                                      "wide":  [
+
+                                                               ],
+                                                      "footer":  900,
+                                                      "clipped":  [
+
+                                                                  ]
+                                                  },
+                                                  {
+                                                      "kind":  "tarifa",
+                                                      "viewport":  320,
+                                                      "pendingCloseDisabled":  true
+                                                  },
+                                                  {
+                                                      "scenario":  "capability-denegada",
+                                                      "passed":  true
+                                                  }
+                                              ],
+                                  "errors":  [
+
+                                             ],
+                                  "hashes":  {
+                                                 "app/studio/(app)/cn/_components/NewReceiptDrawer.tsx":  "86570603006e9b68ff990a1b5e8a4f9d653d01e6e5af892ed97c42ed0607049d",
+                                                 "app/studio/(app)/cn/_components/RateSnapshotDrawer.tsx":  "5183bbce2a3da2d579f5efa4cd4252318b2fda1269c106ca82bce8b175652cbd",
+                                                 "app/studio/(app)/cn/_components/cn-paneles.css":  "d9e362baafcbb25bc75e5dc1f52692dd76233e11b9883caf92a02139e0be6290",
+                                                 "scripts/fixtures/cn-paneles.tsx":  "b849976f51d8f6f8b1549a596c52e76210d1fed1517a75b6c18c46660b5ac4de",
+                                                 "scripts/fixtures/cn-tarifa-datos.ts":  "2f0048c34dff770314288c4cf46a11a729b5e433f97f0552b97377932a6644e3"
+                                             }
+                              }
+}

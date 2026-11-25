@@ -1,0 +1,16 @@
+/* SDD-0688: reflujo local del formulario, sin alterar controles ni payload. */
+.studio-cn-recepcion-form {
+  container-type: inline-size;
+  min-height: 0;
+}
+.studio-cn-recepcion-form :is(input, select, textarea) { min-width: 0; }
+@container (max-width: 450px) {
+  .studio-cn-recepcion-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}
+.studio-cn-recepcion-pie { flex-wrap: wrap; }.studio-cn-recepcion-form .studio-btn {
+  max-width: 100%;
+  white-space: normal;
+  height: auto;
+}
