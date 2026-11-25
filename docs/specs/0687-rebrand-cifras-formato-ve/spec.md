@@ -18,6 +18,10 @@ confidencialidad: interno
 
 ## Estado (2026-11-24)
 
+### Tipo específico de preflight del banco · task_edfbb01b6754
+
+Base 776ba57c2. Allowlist previa: `scripts/fixtures/carga-modales-virtual.d.ts` (solo declaración exacta del módulo virtual `fixture:preflight`; nombre distinto del TSX para que TypeScript lo incluya), esta spec y `.agents/handoffs/task_edfbb01b6754.md`. No modificar import, resolver, CSS real, tsconfig ni checks; validar resolución/esbuild contra preflight de Tailwind y tipos nativos focal/completo, sin repetir navegador ni alterar recibos previos.
+
 ### Reflujo de modales de carga · task_4a6c5e1086d7
 
 Hijo aislado de 024a368fb y merge normal de f23e5ce6a, baseline compuesto 5955007a0. Allowlist previa: `app/studio/(app)/tracking/[id]/_components/CargaDelEmbarque.tsx` (solo clases locales y tabIndex del diálogo), `app/studio/(app)/tracking/[id]/_components/CargaDelEmbarque.module.css`, `scripts/carga-modales-fixture.mjs`, `scripts/fixtures/carga-modales.tsx`, esta spec y `.agents/handoffs/task_4a6c5e1086d7.md`. Reflujo y scroll del panel para Corregir/Partir, código largo literal y motivo, 320 y móvil bajo/200% equivalente de layout, foco hasta primer/último control, Cancelar y retorno. Conservar guardas, payload y acciones. Baseline estático durante build, navegador después de cesión por Director/Clientes, servicios en memoria, sin acciones de negocio ni push.
