@@ -241,6 +241,8 @@ export function GlobalSearchModal({ onClose }: { onClose: () => void }) {
       onClose();
       return;
     }
+    // Los botones conservan Enter/espacio nativos; solo el combobox navega hits.
+    if (e.target !== inputRef.current) return;
     if (navLen === 0) return;
     if (e.key === "ArrowDown") {
       e.preventDefault();
@@ -399,7 +401,10 @@ export function GlobalSearchModal({ onClose }: { onClose: () => void }) {
               {searchError.message}
             </p>
             {searchError.kind === "service" && (
-              <button type="button" className="studio-btn studio-btn-ghost studio-btn-sm" onClick={() => void runSearch(value, scope)}>
+              <button type="button" className="studio-btn studio-btn-ghost studio-btn-sm" onClick={() => {
+                inputRef.current?.focus();
+                void runSearch(value, scope);
+              }}>
                 Reintentar búsqueda
               </button>
             )}

@@ -973,3 +973,16 @@ Allowlist: `lib/studio/global-search/{classify,types,search-action}.ts`,
 `app/studio/_components/wiring/GlobalSearchModal.entrada.test.tsx`, esta spec y
 `.agents/handoffs/task_33486c7bae3b.md`. Sin parser/importadores, permisos,
 queries canónicas ni servicios reales. Evidencia focal y límites en el handoff.
+
+## Buscador: controles nativos y teclado (task_1f3d1a019566)
+
+Base 00a17c803. Enter y flechas del panel solo navegan comandos/resultados
+cuando el evento viene del combobox. Reintentar y chips conservan activación
+nativa con Enter/espacio; Escape conserva el contrato de cierre del modal.
+Al reintentar se enfoca la entrada antes de retirar el botón, conservando
+consulta/faceta y evitando activar Reportar un problema por burbujeo.
+
+Allowlist: `app/studio/_components/wiring/GlobalSearchModal.tsx`,
+`app/studio/_components/wiring/GlobalSearchModal.entrada.test.tsx`, esta spec y
+`.agents/handoffs/task_1f3d1a019566.md`. Pruebas de teclas, foco e invocaciones
+con server action/router/reporter simulados; sin backend ni publicación.
