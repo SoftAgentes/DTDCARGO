@@ -9,6 +9,7 @@
  * Submit con HTML5 form id + DrawerFooter.
  */
 
+import Link from "next/link";
 import { formatCbm } from "@/lib/shared/cbm";
 import { useState } from "react";
 import { DrawerShell, DrawerFooter } from "@/app/studio/_components/ui/drawer/DrawerShell";
@@ -211,9 +212,9 @@ export function CreateOdDrawer({
               }}
             >
               No hay rutas activas en {hub}. Crea una en{" "}
-              <a href="/studio/admin/rutas" style={{ color: "var(--accion-text)" }}>
+              <Link prefetch={false} href="/studio/admin/rutas" style={{ color: "var(--accion-text)" }}>
                 Rutas y ciudades
-              </a>
+              </Link>
               .
             </p>
           )}

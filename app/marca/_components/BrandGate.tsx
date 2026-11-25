@@ -11,6 +11,7 @@
  * que se espere. El contador es cosmético — quien manda es la RPC.
  */
 
+import Link from "next/link";
 import { useActionState, useEffect, useState } from "react";
 import { BrandMark } from "@/components/BrandMark";
 import { unlockBrandAction, type GateState } from "../actions";
@@ -110,12 +111,12 @@ export function BrandGate() {
 
         <p className="mt-6 text-center text-[12.5px] text-grey-500 leading-[1.55]">
           ¿Eres del equipo de DTD Cargo?{" "}
-          <a
+          <Link prefetch={false}
             href="/studio/login?next=/marca"
             className="font-semibold text-accion-text underline underline-offset-2"
           >
             Entra con tu cuenta
-          </a>
+          </Link>
           .
         </p>
       </div>

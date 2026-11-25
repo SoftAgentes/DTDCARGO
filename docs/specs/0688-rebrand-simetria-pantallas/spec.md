@@ -296,6 +296,12 @@ Color (SDD-0686), formato de cifras (SDD-0687), las **medidas** en el Portal (an
 
 Con esto, todos los pendientes de decisión de esta spec quedan cerrados.
 
+### Reparación focal de ocho enlaces · task_2f41c05ec62b
+
+Allowlist previa: `app/marca/_components/BrandGate.tsx`, `app/marca/page.tsx`, `app/studio/(app)/despacho/_components/CreateOdDrawer.tsx`, `app/studio/(app)/despacho/page.tsx`, `app/studio/(app)/error.tsx`, `app/studio/(app)/legal/evidencia/[code]/page.tsx`, `app/studio/(app)/ordenes-compra/_components/OrdenesCompraClient.tsx`, `app/studio/(app)/reportes/_components/ReportesClient.tsx`, `scripts/qa/ocho-enlaces-casos.json`, `scripts/qa/ocho-enlaces-lint.mjs`, `app/studio/_components/__tests__/ocho-enlaces-navegacion.test.tsx`, esta adenda y `.agents/handoffs/task_2f41c05ec62b.md`.
+
+Conservar href literal, query de login, nombres, clases/estilos, permisos y descarga JSON separada. Navegación ordinaria con Next Link sin prefetch; sin interceptar foco o clic modificado. La salida de error al dashboard conserva anchor nativo y reset, incluso al mismo pathname fallido: excepción documentada solo de esa línea, nunca desactivar regla por archivo o global. SSR debe conservar un enlace operable sin JavaScript. Positivos/negativos y contraste de lint contra dc2bacf5; foco ligero espera cesión efectiva Despacho, sin verify/browser/servicios propios.
+
 ### F11 · piloto de cambios sin guardar en Feriado y Puesto
 
 Task `task_4432c875d054`, base `d31753859`. Allowlist antes de producto:

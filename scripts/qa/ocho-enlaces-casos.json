@@ -1,0 +1,10 @@
+[
+  { "file": "app/marca/_components/BrandGate.tsx", "href": "/studio/login?next=/marca", "name": "Entra con tu cuenta", "mode": "link" },
+  { "file": "app/marca/page.tsx", "href": "/studio/marketing/hub", "name": "Administrar acceso", "mode": "link" },
+  { "file": "app/studio/(app)/despacho/_components/CreateOdDrawer.tsx", "href": "/studio/admin/rutas", "name": "Rutas y ciudades", "mode": "link" },
+  { "file": "app/studio/(app)/despacho/page.tsx", "href": "/studio/despacho/reglas", "name": "reglas", "mode": "link" },
+  { "file": "app/studio/(app)/error.tsx", "href": "/studio/dashboard", "name": "Ir al dashboard", "mode": "document" },
+  { "file": "app/studio/(app)/legal/evidencia/[code]/page.tsx", "href": "/studio/legal", "name": "← Volver a Legal", "mode": "link" },
+  { "file": "app/studio/(app)/ordenes-compra/_components/OrdenesCompraClient.tsx", "href": "/studio/proveedores", "name": "PreAlertas de servicios", "mode": "link" },
+  { "file": "app/studio/(app)/reportes/_components/ReportesClient.tsx", "href": "/studio/fiscal", "name": "Ver libros fiscales completos", "mode": "link" }
+]

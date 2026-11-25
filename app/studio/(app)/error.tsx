@@ -87,6 +87,7 @@ export default function StudioModuleError({
         <button type="button" className="studio-btn studio-btn-primary" onClick={reset}>
           Reintentar
         </button>
+        {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- Recarga de documento para salir incluso del mismo dashboard fallido. */}
         <a href="/studio/dashboard" className="studio-btn studio-btn-ghost">
           Ir al dashboard
         </a>
