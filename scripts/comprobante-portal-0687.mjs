@@ -1,7 +1,15 @@
-const path=require('node:path'),fs=require('node:fs'),cp=require('node:child_process'),vm=require('node:vm'),assert=require('node:assert/strict');
-const [repo,ref,deps]=process.argv.slice(2),dep=n=>require(path.join(deps,n));
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import { createRequire } from 'node:module';
+import path from 'node:path';
+import vm from 'node:vm';
+
+const [repo, ref, deps] = process.argv.slice(2);
+const loadDependency = createRequire(import.meta.url);
+const dep = name => loadDependency(path.join(deps, name));
 const ts=dep('typescript'),jsx=dep('react/jsx-runtime'),R=dep('react'),{renderToStaticMarkup}=dep('react-dom/server'),{JSDOM}=dep('jsdom');
-const git=(...a)=>cp.execFileSync('git',['-C',repo,...a],{encoding:'utf8'}).trimEnd();
+const git=(...a)=>execFileSync('git',['-C',repo,...a],{encoding:'utf8'}).trimEnd();
 const sha=git('rev-parse',ref),files=new Set(git('ls-tree','-r','--name-only',sha,'app/portal','lib').split('\n'));
 const pagina='app/portal/(app)/facturas/[code]/comprobante/page.tsx';
 const sourceBlobs={},cache={};
@@ -62,5 +70,10 @@ function load(p){
  }
  const out={sha,sourceBlobs,casos,metodo:'SSR real de fuente Git y helpers con fixtures sinteticos, consultas y marca simuladas; cero servicios. HTML local, no PDF hermano ni gate real.'};
  fs.writeFileSync(path.join(outdir,'comprobante-'+sha.slice(0,9)+'.json'),JSON.stringify(out,null,2));
- console.log(JSON.stringify(casos.map(({texto,...row})=>row)));
+ const resumen = casos.map(caso => {
+  const copia = { ...caso };
+  delete copia.texto;
+  return copia;
+ });
+ console.log(JSON.stringify(resumen));
 })().catch(e=>{console.error(e);process.exitCode=1});
