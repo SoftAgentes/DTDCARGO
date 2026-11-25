@@ -1373,3 +1373,13 @@ sigue null opcional; cero valido. Cajas, DTO numerico USD, resto de campos e
 idempotencia conservados. Sin cambiar Reportar pago ni movil; sin DB real/push.
 
 Allowlist adicional previa: `app/portal/(app)/compras/nueva/PurchaseStepDetalle.test.tsx`: expectativa DOM textual para el mismo monto precargado 820.5, DTO sin cambio.
+
+
+### Agregado de errores ? task_1f6c275977a9
+Base fd040d824. Allowlist previa: `app/portal/(app)/proveedores/actions.ts`,
+`lib/shared/compra-importe-humano.ts`,
+`app/portal/(app)/proveedores/__tests__/compra-importe-humano.test.ts`,
+`app/portal/(app)/compras/nueva/compra-importe-humano.test.tsx`, esta spec y
+`.agents/handoffs/task_1f6c275977a9.md`.
+Conservar agregado de validacion anterior y sustituir solo razon de estValueUsd
+por la del parser. Sin escribir DTO invalido ni mover tenant/estado o guardas.

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, fireEvent } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { SupplierView, PrealertaActionState } from "@/lib/studio/prealertas/types";
 import { parseCompraImporteHumano } from "@/lib/shared/compra-importe-humano";
@@ -48,3 +48,21 @@ for (const route of ["largo", "detalle"] as const) {
     });
   }
 }
+
+it.each(["largo", "detalle"] as const)("lee agregado asociado y conserva literal en %s", async route => {
+  const precise = parseCompraImporteHumano("12e2");
+  if (precise.ok) throw new Error("El literal debe ser invalido");
+  h.action.mockResolvedValue({ fieldErrors: { ...(route === "largo" ? { description: "Describe que viene en la compra." } : {}), boxes: "Indica la cantidad de cajas (mínimo 1).", estValueUsd: precise.error } });
+  if (route === "largo") render(<NewPurchaseForm suppliers={[supplier]} addons={[]} preselected={supplier} />);
+  else render(<PurchaseStepDetalle code="DTD-DEMO-1-1" modo="suelto" />);
+  const amount = screen.getByLabelText(/Valor estimado USD/);
+  fireEvent.change(amount, { target: { value: "12e2" } });
+  fireEvent.change(screen.getByLabelText(route === "largo" ? /^Cajas$/ : /Total de cajas/), { target: { value: "0" } });
+  // El DTO invalido puede llegar directo a la action; se verifica la lectura de su respuesta completa.
+  fireEvent.submit(amount.closest("form")!);
+  await waitFor(() => expect(amount).toHaveAccessibleDescription(precise.error));
+  expect(amount).toHaveValue("12e2"); expect(amount).toHaveAttribute("aria-invalid", "true");
+  expect(screen.getByText("Indica la cantidad de cajas (mínimo 1).")).toBeVisible();
+  if (route === "largo") expect(screen.getByText("Describe que viene en la compra.")).toBeVisible();
+  expect(h.writes).toEqual([]);
+});

@@ -9,6 +9,6 @@ export function parseCompraImporteHumano(raw: unknown):
   const parsed = parseDinero(raw);
   if (!parsed.ok) return { ok: false, error: parsed.mensaje };
   if (parsed.valor < 0) return { ok: false, error: "El valor estimado no puede ser negativo." };
-  if (parsed.valor > COMPRA_IMPORTE_MAXIMO) return { ok: false, error: "El valor estimado supera el limite de 9.999.999.999,99 USD." };
+  if (parsed.valor > COMPRA_IMPORTE_MAXIMO) return { ok: false, error: "El valor estimado supera el límite de 9.999.999.999,99 USD." };
   return { ok: true, value: parsed.valor };
 }

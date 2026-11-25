@@ -579,7 +579,6 @@ export async function createPrealertaAction(
   formData: FormData,
 ): Promise<PrealertaActionState> {
   const estValue = parseCompraImporteHumano(formData.get("estValueUsd"));
-  if (!estValue.ok) return { fieldErrors: { estValueUsd: estValue.error } };
   const boxesRaw = String(formData.get("boxes") ?? "").trim();
   // El asistente de 3 pasos (SDD-0173) registra la compra al terminar el paso 1:
   // descripción, cajas, valor y tracking llegan después, en el paso 2. El
@@ -591,13 +590,14 @@ export async function createPrealertaAction(
       description: (formData.get("description") as string | null) ?? undefined,
       trackingCn: (formData.get("trackingCn") as string | null) ?? undefined,
       boxes: boxesRaw === "" ? undefined : Number(boxesRaw),
-      estValueUsd: estValue.value,
+      estValueUsd: estValue.ok ? estValue.value : null,
       // El cliente siempre crea en 'anunciada' (el avance de estado lo hace el operador).
       status: "anunciada",
     },
     { requireDetalle: !fromWizard },
   );
-  if (fieldErrors) return { fieldErrors };
+  const errors = { ...fieldErrors, ...(!estValue.ok ? { estValueUsd: estValue.error } : {}) };
+  if (Object.keys(errors).length > 0) return { fieldErrors: errors };
   if (!input) return { error: "Datos inválidos." };
 
   // Una compra DEBE tener proveedor (el código depende de su supplier_seq).
@@ -833,7 +833,6 @@ export async function updatePrealertaDetalleAction(
   }
 
   const estValue = parseCompraImporteHumano(formData.get("estValueUsd"));
-  if (!estValue.ok) return { fieldErrors: { estValueUsd: estValue.error } };
   const boxesRaw = String(formData.get("boxes") ?? "").trim();
   const { input, fieldErrors } = validatePrealertaInput(
     {
@@ -841,12 +840,13 @@ export async function updatePrealertaDetalleAction(
       description: (formData.get("description") as string | null) ?? undefined,
       trackingCn: (formData.get("trackingCn") as string | null) ?? undefined,
       boxes: boxesRaw === "" ? undefined : Number(boxesRaw),
-      estValueUsd: estValue.value,
+      estValueUsd: estValue.ok ? estValue.value : null,
       status: pre.status,
     },
     { requireDetalle: false },
   );
-  if (fieldErrors) return { fieldErrors };
+  const errors = { ...fieldErrors, ...(!estValue.ok ? { estValueUsd: estValue.error } : {}) };
+  if (Object.keys(errors).length > 0) return { fieldErrors: errors };
   if (!input) return { error: "Datos inválidos." };
 
   const { error: updErr } = await supabase

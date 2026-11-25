@@ -149,3 +149,40 @@ it("reintento idempotente conserva monto y compra inicial sin duplicar", async (
   expect(h.double.store.prealertas).toHaveLength(count);
   expect(h.double.store.prealertas.at(-1)?.est_value_usd).toBe(12.5);
 });
+
+describe("agregado de errores sin DTO invalido", () => {
+  it.each(["-1", "12e2", "12,500", "10000000000"])("crear conserva descripcion y cajas junto a razon precisa de %s", async raw => {
+    const result = await createPrealertaAction({}, form({ description: "", boxes: "0", estValueUsd: raw }));
+    expect(Object.keys(result.fieldErrors ?? {}).sort()).toEqual(["boxes", "description", "estValueUsd"]);
+    expect(result.fieldErrors?.description).toContain("Describe");
+    expect(result.fieldErrors?.boxes).toContain("mínimo 1");
+    const { parseCompraImporteHumano } = await import("@/lib/shared/compra-importe-humano");
+    const parsed = parseCompraImporteHumano(raw);
+    expect(parsed.ok).toBe(false);
+    if (!parsed.ok) expect(result.fieldErrors?.estValueUsd).toBe(parsed.error);
+    if (raw === "10000000000") expect(result.fieldErrors?.estValueUsd).toContain("límite");
+    expect(h.double.operations).toEqual([]); expect(h.double.rpcCalls).toEqual([]);
+  });
+  it("update agrega cajas y monto, con descripcion opcional y cero escrituras", async () => {
+    const before = JSON.stringify(h.double.store);
+    const result = await updatePrealertaDetalleAction({}, form({ prealertaCode: "DTD-0001-1-1", description: "", boxes: "0", estValueUsd: "12e2" }));
+    expect(Object.keys(result.fieldErrors ?? {}).sort()).toEqual(["boxes", "estValueUsd"]);
+    expect(result.fieldErrors?.estValueUsd).toContain("un solo punto");
+    expect(writes()).toEqual([]); expect(JSON.stringify(h.double.store)).toBe(before);
+  });
+  it("update mantiene precedencia de tenant y estado ante monto invalido", async () => {
+    const foreign = await updatePrealertaDetalleAction({}, form({ prealertaCode: "DTD-0001-1-9", boxes: "0", estValueUsd: "12e2" }));
+    expect(foreign.error).toBeTruthy(); expect(foreign.fieldErrors).toBeUndefined();
+    const purchase = h.double.store.prealertas.find(r => r.id === "pre-a")!;
+    purchase.status = "recibida";
+    const locked = await updatePrealertaDetalleAction({}, form({ prealertaCode: purchase.code as string, boxes: "0", estValueUsd: "12e2" }));
+    expect(locked.error).toContain("ya está en proceso"); expect(locked.fieldErrors).toBeUndefined();
+    expect(writes()).toEqual([]);
+  });
+  it("la correccion valida vuelve a entregar DTO numerico", async () => {
+    const bad = await createPrealertaAction({}, form({ supplierId: "sup-a", description: "", boxes: "0", estValueUsd: "12e2" }));
+    expect(Object.keys(bad.fieldErrors ?? {})).toHaveLength(3); expect(writes()).toEqual([]);
+    const good = await createPrealertaAction({}, form({ supplierId: "sup-a", description: "Compra corregida", boxes: "2", estValueUsd: "12,50" }));
+    expect(good.ok).toBe(true); expect(h.double.store.prealertas.at(-1)).toMatchObject({ description: "Compra corregida", boxes: 2, est_value_usd: 12.5 });
+  });
+});
