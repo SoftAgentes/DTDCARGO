@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { listInvoicePage, invoiceKpis } from '../invoice-queries';
 import { computeBalance, isOverdue } from '../invoice-types';
-import { parseInvoiceListState, invoiceListHref } from '../invoice-list-page';
+import { parseInvoiceListState, parseInvoiceListSearchParams, invoiceListHref, invoiceListExportHref } from '../invoice-list-page';
 import { invoicePageSynthetic, INVOICE_FIXTURE_DAY } from '../fixtures/invoice-page-synthetic';
 
 describe('F18: contrato paginado de lectura', () => {
@@ -13,6 +13,19 @@ describe('F18: contrato paginado de lectura', () => {
     expect(url).toContain('client=DTD-FICTICIO'); expect(url).toContain('origen=prueba'); expect(url).not.toContain('page=');
     for (const page of ['0', '-1', '3x', 'NaN', '1.2']) expect(parseInvoiceListState({ page }).page).toBe(1);
     expect(parseInvoiceListState({ sort: 'total;drop', dir: 'otro', tab: 'otro' })).toMatchObject({ sort: 'created_at', direction: 'desc', tab: 'all' });
+  });
+  it('q pendiente no puede saltar a página 2 al pulsar antes del debounce', () => {
+    const url = invoiceListHref('q=Anterior&page=1&client=DTD-FICTICIO', { q: 'Nuevo', page: 2 });
+    const params = new URL(url, 'http://ficticio.invalid').searchParams;
+    expect(parseInvoiceListSearchParams(params)).toMatchObject({ q: 'Nuevo', page: 1, clientMarkbox: 'DTD-FICTICIO' });
+    const unchanged = invoiceListHref('q=Nuevo&page=1', { q: 'Nuevo', page: 2 });
+    expect(parseInvoiceListSearchParams(new URL(unchanged, 'http://ficticio.invalid').searchParams).page).toBe(2);
+  });
+  it('el enlace opt-in exporta la misma página y parser de la vista, incluso con parámetros repetidos', () => {
+    const url = invoiceListExportHref('q=Primero&q=Segundo&page=3&sort=invoice_code&dir=asc&tab=paid&client=DTD-FICTICIO');
+    const params = new URL(url, 'http://ficticio.invalid').searchParams;
+    expect(params.get('vista')).toBe('pagina');
+    expect(parseInvoiceListSearchParams(params)).toMatchObject({ q: 'Primero', page: 3, sort: 'invoice_code', direction: 'asc', tab: 'paid' });
   });
   it('recibe una sola página y conserva conteos completos aunque pagada esté fuera de ella', async () => {
     const rows = invoicePageSynthetic();

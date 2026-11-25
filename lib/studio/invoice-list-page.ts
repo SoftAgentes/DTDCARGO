@@ -23,9 +23,17 @@ export function parseInvoiceListState(raw: Record<string, string | string[] | un
   };
 }
 
+/** Next toma el primer valor de parámetros repetidos; el CSV nuevo hace igual. */
+export function parseInvoiceListSearchParams(params: URLSearchParams): InvoiceListState {
+  const raw: Record<string, string> = {};
+  for (const key of params.keys()) raw[key] = params.get(key) ?? '';
+  return parseInvoiceListState(raw);
+}
+
 /** Conserva contexto ajeno (rastro, origen) y todos los filtros no modificados. */
 export function invoiceListHref(current: string, patch: Partial<InvoiceListState>, resetPage = false): string {
   const params = new URLSearchParams(current);
+  const before = parseInvoiceListSearchParams(params);
   const fields = { q: 'q', clientMarkbox: 'client', tab: 'tab', sort: 'sort', direction: 'dir', page: 'page' } as const;
   for (const [field, key] of Object.entries(fields)) {
     if (!(field in patch)) continue;
@@ -33,8 +41,18 @@ export function invoiceListHref(current: string, patch: Partial<InvoiceListState
     if (value == null || value === '' || (field === 'page' && value === 1) || (field === 'tab' && value === 'all')) params.delete(key);
     else params.set(key, String(value).trim());
   }
-  if (resetPage) params.delete('page');
+  const after = parseInvoiceListSearchParams(params);
+  const changed = (['q', 'clientMarkbox', 'tab', 'sort', 'direction'] as const).some(key => before[key] !== after[key]);
+  // También cubre escribir q y pulsar Siguiente antes de que venza el debounce.
+  if (resetPage || changed) params.delete('page');
   return params.size ? `/studio/facturacion?${params}` : '/studio/facturacion';
+}
+
+export function invoiceListExportHref(current: string): string {
+  const params = new URLSearchParams(current);
+  params.set('tipo', 'facturas');
+  params.set('vista', 'pagina');
+  return `/api/studio/comercial/export?${params}`;
 }
 
 export const invoiceTabTotal = (counts: Record<InvoiceTab, number>, tab?: InvoiceTab) => counts[tab ?? 'all'];

@@ -879,3 +879,13 @@ SQL preparado prueba 201/1201 filas ficticias, aislamiento, eliminadas, limites,
 empate, precision y equivalencia; transporte local no acredita SQL ejecutado.
 Suite, navegador y verify NO EJECUTADOS mientras se espera relevo F17.
 Despues de la tanda F18, cesion directa a QA ctx_fcc7660971a0.
+
+Ampliación F18 solicitada en msg_5b3637a290db: exportar la página confirmada
+mediante opt-in `vista=pagina`, conservando la API histórica sin ese modo.
+Se amplía la allowlist con app/api/studio/comercial/export/route.ts y su
+route.paginacion.test.ts, lib/studio/export/comercial-csv.ts y su prueba existente,
+scripts/qa/facturacion-paginacion-contraste.mjs y la adenda en SDD-0281.
+El contraste SQL/CSV comparte el mismo contenedor ficticio preparado; no inicia
+otra ventana. Al cambiar q/cliente/tab/orden, page vuelve a 1 incluso si se pulsa
+Siguiente antes del debounce. El enlace de exportar usa el query confirmado de
+las filas recibidas, no el borrador de búsqueda. Pendiente ejecución tras F17.

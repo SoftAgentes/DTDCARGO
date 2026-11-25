@@ -206,6 +206,13 @@ describe("buildEstimadosCsv", () => {
 });
 
 describe("buildFacturasCsv", () => {
+  it('acepta el día de la página sin cambiar el default de llamados históricos', () => {
+    const invoice = mkInvoice({ status: 'emitida', due_date: '2026-11-24' });
+    const index = FACTURAS_CSV_HEADERS.indexOf('vencida');
+    expect(filas(buildFacturasCsv([invoice], '2026-11-24'))[1][index]).toBe('No');
+    expect(filas(buildFacturasCsv([invoice], '2026-11-25'))[1][index]).toBe('Sí');
+    expect(buildFacturasCsv([invoice], undefined)).toBe(buildFacturasCsv([invoice]));
+  });
   it("respeta las cabeceras del contrato", () => {
     const f = filas(buildFacturasCsv([mkInvoice()]));
     expect(f[0].join(",")).toBe(FACTURAS_CSV_HEADERS.join(","));

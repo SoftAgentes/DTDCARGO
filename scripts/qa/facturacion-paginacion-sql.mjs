@@ -3,13 +3,18 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
+import { contrastarFacturacion } from './facturacion-paginacion-contraste.mjs';
 const root = process.cwd();
 const task = 'task_f63dd934dd99';
 const output = path.resolve(process.argv[2] ?? path.join(process.env.LOCALAPPDATA ?? '.', 'DTD-rebrand-evidencia', task, 'sql'));
 const name = `dtd_f18_${createHash('sha256').update(root).digest('hex').slice(0, 8)}_${process.pid}`;
-const docker = args => spawnSync('docker', args, { encoding: 'utf8', windowsHide: true, maxBuffer: 64 * 1024 * 1024 });
+const docker = (args, options = {}) => spawnSync('docker', args, { encoding: 'utf8', windowsHide: true, maxBuffer: 64 * 1024 * 1024, ...options });
 const receipt = { task, container: name, mode: 'PostgreSQL nuevo sin red ni puertos', appliedToExistingDatabase: false };
-const files = ['supabase/migrations/0573_facturacion_pagina_y_conteos.sql', 'supabase/tests/0573_facturacion_pagina_y_conteos.test.sql'];
+const files = ['supabase/migrations/0573_facturacion_pagina_y_conteos.sql', 'supabase/tests/0573_facturacion_pagina_y_conteos.test.sql',
+  'scripts/qa/facturacion-paginacion-contraste.mjs', 'lib/studio/invoice-queries.ts', 'lib/studio/invoice-list-page.ts',
+  'lib/studio/export/comercial-csv.ts', 'app/api/studio/comercial/export/route.ts'];
+receipt.sourceHead = spawnSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8', windowsHide: true }).stdout.trim();
+receipt.node = process.version;
 fs.mkdirSync(output, { recursive: true });
 let created = false;
 try {
@@ -34,10 +39,27 @@ try {
   }
   if (!ready) throw new Error('El PostgreSQL nuevo no aceptó consultas.');
   receipt.postgres = docker(['exec', name, 'psql', '-U', 'postgres', '-Atc', 'select version()']).stdout.trim();
-  const result = docker(['exec', name, 'psql', '-X', '-U', 'postgres', '-v', 'ON_ERROR_STOP=1', '-f', '/sb/tests/0573_facturacion_pagina_y_conteos.test.sql']);
+  const result = docker(['exec', name, 'psql', '-X', '-U', 'postgres', '-v', 'ON_ERROR_STOP=1', '-v', 'F18_PERSIST_FIXTURE=1', '-f', '/sb/tests/0573_facturacion_pagina_y_conteos.test.sql']);
   fs.writeFileSync(path.join(output, 'psql.log'), result.stdout + result.stderr);
   receipt.exit = result.status;
   if (result.status !== 0) throw new Error('El contrato SQL falló; consulta psql.log.');
+  const psql = input => {
+    const query = docker(['exec', '-i', name, 'psql', '-X', '-q', '-A', '-t', '-U', 'postgres', '-v', 'ON_ERROR_STOP=1'], { input });
+    if (query.status !== 0) { fs.appendFileSync(path.join(output, 'contraste-error.log'), query.stdout + query.stderr); throw new Error('Falló el contraste CSV; consulta contraste-error.log.'); }
+    return query.stdout;
+  };
+  receipt.contrast = await contrastarFacturacion({ output,
+    runRoot: text => psql(text),
+    runAsUser: query => {
+      const text = psql(`begin; set local role authenticated;
+        select set_config('request.jwt.claim.sub','aaaaaaaa-0000-4000-8000-000000000002',true);
+        select set_config('test.tenant','aaaaaaaa-0000-4000-8000-000000000001',true);
+        ${query}; rollback;`);
+      const json = text.split(/\r?\n/).find(line => line.startsWith('[') || line.startsWith('{'));
+      if (!json) throw new Error('El transporte local no devolvió JSON.');
+      return JSON.parse(json);
+    },
+  });
   receipt.passed = true;
 } catch (error) {
   receipt.passed = false;

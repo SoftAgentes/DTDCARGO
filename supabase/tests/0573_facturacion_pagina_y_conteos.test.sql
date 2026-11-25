@@ -132,4 +132,11 @@ do $$ begin
     raise exception 'F18: grants demasiado amplios';
   end if;
 end $$;
+-- Solo el runner dedicado, en un contenedor NUEVO propio, conserva el fixture
+-- para contrastar los lectores TS y el builder CSV reales. El harness normal
+-- conserva el rollback y no deja datos entre contratos.
+\if :{?F18_PERSIST_FIXTURE}
+commit;
+\else
 rollback;
+\endif

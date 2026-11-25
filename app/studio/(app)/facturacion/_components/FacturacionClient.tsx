@@ -32,7 +32,7 @@ import { Badge } from "@/app/studio/_components/ui/Badge";
 import { EmptyState } from "@/app/studio/_components/ui/EmptyState";
 import { useRowHighlight } from "@/app/studio/_components/ui/useRowHighlight";
 import { InvoiceDrawer } from "./InvoiceDrawer";
-import { invoiceListHref, type InvoiceListState, type InvoicePageMeta, type InvoiceSort } from '@/lib/studio/invoice-list-page';
+import { invoiceListHref, invoiceListExportHref, type InvoiceListState, type InvoicePageMeta, type InvoiceSort } from '@/lib/studio/invoice-list-page';
 import { fmtNumeroPantalla } from '@/lib/shared/cifras';
 
 const TABS: { value: InvoiceTab; label: string; }[] = [
@@ -131,16 +131,16 @@ export function FacturacionClient({
             {ivaOn ? " IVA 16% discriminado." : ""}
           </p>
         </div>
-        <div style={{ display: "flex", gap: 10 }}>
-          {/* El exportador legado conserva búsqueda/pestaña y su cap de 200.
-              No se presenta como exportación de la página ni del orden nuevo. */}
+        <div style={{ display: "flex", gap: 10, flexWrap: 'wrap' }}>
+          {/* F18 opta por página/orden/filtros reales; otros llamadores conservan
+              el exportador histórico. Solo se exporta el query confirmado. */}
           <a
-            href={`/api/studio/comercial/export?tipo=facturas${paramsKey ? `&${paramsKey}` : ""}`}
+            href={pagination ? invoiceListExportHref(paramsKey) : `/api/studio/comercial/export?tipo=facturas${paramsKey ? `&${paramsKey}` : ""}`}
             className="studio-btn studio-btn-ghost"
-            title="CSV de la búsqueda y pestaña, con el límite actual de 200 facturas"
-            aria-label="Exportar CSV, límite actual de 200 facturas"
+            title={pagination ? 'CSV de esta página, con su búsqueda, pestaña y orden' : 'CSV de la búsqueda y pestaña, con el límite histórico de 200 facturas'}
+            aria-label={pagination ? 'Exportar página de facturas en CSV' : 'Exportar CSV, límite histórico de 200 facturas'}
           >
-            Exportar
+            {pagination ? 'Exportar página' : 'Exportar'}
           </a>
           <button
             type="button"

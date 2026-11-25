@@ -123,9 +123,32 @@ prohibida en cualquier base existente y requiere autorizacion separada de
 release. Se revalidaran colisiones antes de integracion. Se amplia allowlist
 con esa migracion y supabase/tests/0573_facturacion_pagina_y_conteos.test.sql,
 lib/studio/fixtures/invoice-page-synthetic.ts y
-scripts/qa/facturacion-paginacion-control.mjs. No se a?ade excepcion al gate
+scripts/qa/facturacion-paginacion-control.mjs. No se añade excepcion al gate
 de migraciones pendientes para presentar esta dependencia como desplegada.
 
 Se prepara tambien scripts/qa/facturacion-paginacion-sql.mjs como runner focal
 para UN Postgres nuevo con red deshabilitada y sin puertos, cerrado en finally;
 NO se ejecuta hasta el relevo F17. Se incluye en la allowlist antes de crearlo.
+
+
+## Contraste CSV y debounce solicitado por Direccion
+
+SDD-0281 exige exportar la vista, no una muestra distinta. Se elige modo
+explicito vista=pagina solo para el enlace de Facturacion F18, con texto
+Exportar pagina. El route conserva la API historica cuando no se opta por ese
+modo; para el nuevo modo reutiliza parseInvoiceListState/listInvoicePage y
+buildFacturasCsv reales, con mismo orden/pagina/filtro. El builder admite dia
+opcional sin cambiar el default de sus llamados anteriores. No se presenta
+el cap de 200 como exportacion de la nueva pantalla.
+
+Ampliacion de allowlist antes de editar: app/api/studio/comercial/export/route.ts,
+app/api/studio/comercial/export/route.paginacion.test.ts,
+lib/studio/export/comercial-csv.ts, su prueba existente en export/__tests__,
+scripts/qa/facturacion-paginacion-contraste.mjs y adenda en SDD-0281.
+El runner SQL focal reutilizara UN contenedor nuevo, persistiendo solo el
+fixture ficticio dentro de el para contrastar lector legado, RPC, pagina y
+builder reales. Se cerrara al finalizar. No se ejecuta hasta relevo F17.
+
+Debounce: invoiceListHref reinicia page si cambia q/client/tab/sort/dir, incluso
+si el click propone page=2 antes de los 350 ms. El CSV toma el query confirmado
+de las filas visibles, no el texto aun pendiente del input.

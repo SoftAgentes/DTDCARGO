@@ -116,3 +116,38 @@ pendiente de sincronizar fuera de scope. No se tocan reglas aprobadas.
 Trabajo preparado, NO aceptacion final: el SQL no se ejecuto ni hay prueba de
 runtime de UI todavia. Recibos y scripts reproducibles listos. Sin servicios,
 puertos, contenedores ni carga general propia iniciados durante la preparacion.
+
+## Adenda de CSV y búsqueda pendiente (msg_5b3637a290db)
+
+La afirmación anterior de exportador fuera de alcance se acota por el nuevo
+encargo: sus consumidores históricos permanecen intactos, pero F18 añade el
+modo explícito `vista=pagina` con el parser y lector paginado de su pantalla.
+Se corrige el enlace a «Exportar página». La API anterior sigue usando el
+lector de 200, incluidos page/sort/dir ignorados. SDD-0281 recibe una adenda
+sin cambiar su resultado histórico. El builder real recibe un día opcional
+conservando su default para otros consumidores; no cambia formato ni columnas.
+
+`invoiceListHref` compara filtros normalizados antes/después: cambiar q, cliente,
+pestaña u orden reinicia page aunque el evento pida página 2. Se preparan pruebas
+del helper, del click real antes de 350 ms y del route con sesión/permisos y
+builder reales. El export usa el query confirmado, no el input pendiente.
+
+El banco `facturacion-paginacion-contraste.mjs` se incorpora al mismo runner SQL:
+lectores TS y builder reales sobre las mismas 201 facturas ficticias, paid en
+posición 201, fila ajena y eliminada, búsqueda por código, página 2 descendente y
+filtro nuevo con 100 coincidencias (para que un clamp no oculte la regresión).
+El fixture SQL mantiene rollback por defecto; solo el runner dedicado sobre
+contenedor NUEVO solicita conservarlo para ese contraste y elimina el contenedor
+en finally. Ninguna ejecución ni aplicación a base existente en esta preparación.
+No se inicia otra ventana: se conserva la dependencia del relevo de F17.
+
+Control ligero de esta adenda PASÓ (exit nativo 0): once TS/TSX parseados,
+helpers y builder CSV reales ejecutados con transporte en memoria. El helper
+del commit 62b01c266 reproduce q=Nuevo&page=2; el actual devuelve q=Nuevo sin
+page (página 1). Legado AST/KPI/proyección explícita conservados. Recibo nuevo
+contrato-transporte-csv-debounce.json y log control-ligero-csv-debounce.log en
+LOCALAPPDATA/DTD-rebrand-evidencia/task_f63dd934dd99, sin sustituir el original.
+Node v24.22.1, TypeScript 5.9.3, Vitest 4.1.12, ESLint 9.39.4 y tsx 4.23.15
+ya disponibles mediante node_modules del checkout principal; sin instalación.
+node --check de ambos runners y git diff --check PASÓ. No equivale a lint,
+tipos, suite, SQL ni navegador: todos continúan NO EJECUTADOS en esta adenda.

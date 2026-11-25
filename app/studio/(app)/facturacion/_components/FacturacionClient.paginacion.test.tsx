@@ -1,4 +1,4 @@
-import { render, screen, fireEvent, cleanup } from '@testing-library/react';
+import { render, screen, fireEvent, cleanup, act } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { invoicePageSynthetic } from '@/lib/studio/fixtures/invoice-page-synthetic';
 import { parseInvoiceListState } from '@/lib/studio/invoice-list-page';
@@ -7,7 +7,7 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ push: navigation.push })
 vi.mock('./InvoiceDrawer', () => ({ InvoiceDrawer: () => null }));
 vi.mock('@/app/studio/_components/ui/useRowHighlight', () => ({ useRowHighlight: () => () => '' }));
 import { FacturacionClient } from './FacturacionClient';
-afterEach(() => { cleanup(); navigation.push.mockReset(); navigation.query = ''; });
+afterEach(() => { cleanup(); navigation.push.mockReset(); navigation.query = ''; vi.useRealTimers(); });
 describe('F18: controles de página real', () => {
   it('muestra conteo completo, una página y navegación restaurable con cliente/sort', () => {
     navigation.query = 'q=Cliente&client=DTD-FICTICIO&sort=invoice_code&dir=asc&page=2&origen=prueba';
@@ -17,6 +17,8 @@ describe('F18: controles de página real', () => {
     expect(screen.getAllByRole('row')).toHaveLength(51);
     expect(screen.getByRole('status').textContent).toContain('201 facturas');
     expect(screen.getByRole('button', { name: /Pagadas 1/ })).toBeTruthy();
+    const csvUrl = screen.getByRole('link', { name: 'Exportar página de facturas en CSV' }).getAttribute('href');
+    expect(csvUrl).toContain('vista=pagina'); expect(csvUrl).toContain('page=2'); expect(csvUrl).toContain('sort=invoice_code');
     fireEvent.click(screen.getByRole('button', { name: 'Página siguiente' }));
     expect(navigation.push).toHaveBeenLastCalledWith(expect.stringContaining('page=3'));
     expect(navigation.push).toHaveBeenLastCalledWith(expect.stringContaining('client=DTD-FICTICIO'));
@@ -45,5 +47,21 @@ describe('F18: controles de página real', () => {
     expect(screen.getByRole('searchbox')).toHaveProperty('value', 'Cliente');
     expect(screen.getByRole('button', { name: 'Página siguiente' })).not.toBeDisabled();
     expect(screen.getByRole('button', { name: /Todas 201/ }).getAttribute('aria-pressed')).toBe('true');
+  });
+  it('escribir y pulsar Siguiente antes de 350 ms siempre abre el filtro nuevo en página 1', () => {
+    vi.useFakeTimers();
+    navigation.query = 'q=Anterior&page=1';
+    render(<FacturacionClient invoices={invoicePageSynthetic().slice(0, 50)} filters={parseInvoiceListState({ q: 'Anterior' })}
+      counts={{ all: 201, pending: 200, overdue: 0, paid: 1 }} pagination={{ page: 1, pageSize: 50, total: 201 }}
+      kpis={{ billedYtd: 20100, outstanding: 20000, overdue: 0 }} ivaOn={false} />);
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'Nuevo' } });
+    expect(navigation.push).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Página siguiente' }));
+    expect(navigation.push).toHaveBeenCalledOnce();
+    act(() => vi.advanceTimersByTime(350));
+    for (const [url] of navigation.push.mock.calls) {
+      const params = new URL(url, 'http://ficticio.invalid').searchParams;
+      expect(params.get('q')).toBe('Nuevo'); expect(params.get('page')).toBeNull();
+    }
   });
 });
