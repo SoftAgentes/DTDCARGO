@@ -982,3 +982,59 @@ Revisión desde c6da60c02: éxito solo con ok verdadero de StudioSupplierActionS
 ### F11 Proveedores · transporte interno PostgREST (task_ff06b2b441e9)
 
 Revisión desde 9b213a5e4: la incertidumbre debe conservarse cuando PostgREST convierte rechazo de fetch en error devuelto. Señal explícita en StudioSupplierActionState y clasificación de alta/edición antes del cajón; negativo inequívoco y fieldErrors siguen diferenciados. Alta positiva sin id esperado no confirma éxito. Allowlist exacta: app/studio/(app)/proveedores/actions.ts (solo tipo y clasificación), _components/SupplierDrawer.tsx, SupplierDrawer.borrador.test.tsx y SupplierDrawer.transporte.test.tsx en ese módulo, esta spec y .agents/handoffs/task_ff06b2b441e9.md. Operaciones SQL, filtros, RLS, validación, escrituras, payload y permisos se conservan. Pruebas con SDK real y fetch en memoria; recuperación deliberada existente, sin DB/servicios reales, navegador ni verify duplicado; único banco tras Despacho.
+
+
+
+### Fase 6 ? Rastro de Eventos e inscripciones del Club
+
+Encargo task_9a466fff6d57, base 60d2a7a14925731f7df15b242b6d98fda4b8ceb1.
+Alta de inscripci?n usa registrationId retornado y tono warm; edici?n usa su ID y success;
+asistencia usa reg.id y success; edici?n de evento usa event.id y success.
+Conservar todos los par?metros y filtros al agregar tab=eventos y rastro. Sin ID no hay
+fallback a miembro o evento. Selecci?n compartida reconoce inscripciones de eventos visibles
+y reacciona a navegaci?n, manteniendo participantes y las otras pesta?as.
+Se reutiliza useRowHighlight sin alterar expiraci?n, scroll ni reduced-motion.
+Errores no publican rastro; cancelaci?n y contrato de manejadores permanecen.
+
+Allowlist exacta de este encargo:
+- app/studio/(app)/club/_components/ClubClient.tsx
+- app/studio/(app)/club/_components/ClubEventDrawer.tsx
+- app/studio/(app)/club/_components/EventRegistrationDrawer.tsx
+- app/studio/(app)/club/_components/EventsView.tsx
+- app/studio/(app)/club/_components/ClubClient.rastro.test.tsx
+- app/studio/(app)/club/_components/Eventos.rastro.test.tsx
+- docs/specs/0688-rebrand-simetria-pantallas/spec.md
+- .agents/handoffs/task_9a466fff6d57.md
+
+Validaci?n pendiente de turno serial; verify general ocupado, no se ejecuta aqu?.
+
+Resultado focal Club: 25/25 casos en dos suites, Vitest serial un worker, exit 0;
+ESLint de seis TSX exit 0. Reproduccion SSR antes/despues en memoria y sin datos
+reales confirma inscripcion -> Eventos y error sin rastro. Navegador sintetico
+pendiente de relevo Pila; no se declara verify/build ni cierre visual completo.
+
+Cierre navegador Club: recibos DOM de alta, edicion, asistencia y edicion del evento
+marcan solo el ID correcto con su tono; parametros conservados. Error sin rastro,
+cancelacion con foco restaurado, expiracion sin cambiar filtro/tab, participantes,
+otras tabs y ausencia verificados en fixture estatico con consumidores reales y
+acciones/router/vistas ajenas sustituidos. Servidor/pestana cerrados y ventana cedida
+a Calendario. Sin Next/RSC real, autenticacion, backend ni fuentes Next; reduced-motion
+y pendientes cubiertos por suite focal, no por emulacion de navegador. Verify canonico
+pendiente del Director por restriccion explicita. Evidencia detallada en handoff propio.
+
+
+### Correccion Club por CHANGES REQUESTED en a7d96219e
+
+Task task_7a216871eae1: incluir miembros visibles en precedencia del dueno del
+rastro frente a tab; volver a resolver al llegar el ID mediante nuevas props con
+URL estable. Expirar mantiene la vista resuelta; ausencia conserva fallback,
+manual por teclado conserva parametros ajenos y retira el rastro.
+Allowlist exacta: app/studio/(app)/club/_components/ClubClient.tsx,
+app/studio/(app)/club/_components/ClubClient.rastro.test.tsx, esta spec y
+.agents/handoffs/task_7a216871eae1.md. Sin modificar flujos de vistas, backend ni hook.
+Matriz 24 combinaciones y regresiones focales seriales esperan cesion Proveedores.
+
+Correccion focal Club verificada: 60/60 en dos suites seriales, matriz SSR 24/24,
+ESLint cero advertencias, tipos focales 714 archivos/cero diagnosticos incluyendo
+setup Vitest y gates docs/governance/components en verde. No se abre navegador;
+evidencia exacta del SHA y logs en recibo externo indicado por handoff task_7a216871eae1.
