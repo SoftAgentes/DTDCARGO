@@ -1,0 +1,287 @@
+{
+    "task":  "task_9d55c35b3885",
+    "dispatch":  "ctx_cd3ab1a780d9",
+    "base":  "d68f97c26a4a4eb424d0e2540b36165aee700a29",
+    "sources":  [
+                    {
+                        "gitBlob":  "4b5a1902590ebef84f1faadaeda45bea0891cfd4",
+                        "sha256":  "6FBAA0F21F10A5364D959CCDDF899D1710FB0284A752493419EB88025D6D8CFD",
+                        "file":  "scripts/qa/encabezados.mts"
+                    },
+                    {
+                        "gitBlob":  "9089a7c2e28567d896cabf1af8cee82a917d33c5",
+                        "sha256":  "5BA2744AD291E3C21B29B4905B257A9EFFA3A4BB331703615435490B99B4DA73",
+                        "file":  "scripts/qa/encabezados-casos.mts"
+                    },
+                    {
+                        "gitBlob":  "bede0dab5f670e67de7ca2724b203ebe27b5c188",
+                        "sha256":  "D8DFF4DCA59BEE06FA2BD9FBEC9296ADDA5ABB2CA3CFF7402BAD38B4180013FF",
+                        "file":  "scripts/qa/despacho-encabezados-casos.mts"
+                    },
+                    {
+                        "gitBlob":  "a88f365543362b0d16a9a6b52b5e384ab7cfdfb7",
+                        "sha256":  "A59E168818111AF1ECAD176BEAC3321FF20CF7BB41E351FDC8A3669C31E6A6BF",
+                        "file":  "app/studio/(app)/dashboard/__tests__/dashboard-enlaces-existen.test.ts"
+                    },
+                    {
+                        "gitBlob":  "25106b565593f8973cd928b7337d0aece00467fb",
+                        "sha256":  "F9EC7B069589B5FA733F757F865ADE1FEE456C5086ACA56FDF985CA73BE0F881",
+                        "file":  "app/studio/(app)/tracking/[id]/__tests__/tracking-encabezados-render.test.tsx"
+                    }
+                ],
+    "manifests":  [
+                      {
+                          "identical":  true,
+                          "file":  "docs/specs/0688-rebrand-simetria-pantallas/encabezados-pendientes.json",
+                          "baseBlob":  "749e3ddd31edd7af48e32235cf39dee3e3497a58",
+                          "currentBlob":  "749e3ddd31edd7af48e32235cf39dee3e3497a58"
+                      },
+                      {
+                          "identical":  true,
+                          "file":  "docs/specs/0688-rebrand-simetria-pantallas/encabezados-matriz.md",
+                          "baseBlob":  "1905a3037b860eebe4c3d1f6d34324882d3b0fb6",
+                          "currentBlob":  "1905a3037b860eebe4c3d1f6d34324882d3b0fb6"
+                      },
+                      {
+                          "identical":  true,
+                          "file":  "docs/specs/0688-rebrand-simetria-pantallas/encabezados-analisis-props.json",
+                          "baseBlob":  "b769491c45eb1a9c66bc30075f07fb73a95bd74e",
+                          "currentBlob":  "b769491c45eb1a9c66bc30075f07fb73a95bd74e"
+                      }
+                  ],
+    "pendingIdentities":  90,
+    "sourceProductUnchanged":  true,
+    "turn":  "msg_0363c8a600af",
+    "dependencies":  "rebrand-qa-gate-reparado/node_modules",
+    "lockSha256":  "FAA9DF387BD3C3AF6F7FDE015EDEECD5927D32927B53448B286676AF120B174D",
+    "node":  {
+                 "execution":  {
+                                   "start":  "2026-11-25T12:08:42.7901063-04:00",
+                                   "end":  "2026-11-25T12:11:02.7904843-04:00",
+                                   "seconds":  140.00439699999998,
+                                   "exit":  0
+                               },
+                 "skipped":  0,
+                 "total":  81,
+                 "passed":  81
+             },
+    "vitest":  {
+                   "passed":  26,
+                   "execution":  {
+                                     "exit":  0,
+                                     "seconds":  11.5380691
+                                 },
+                   "files":  2,
+                   "trackingRender":  5,
+                   "total":  26,
+                   "dashboard":  21
+               },
+    "ssrFinalSelection":  {
+                              "notAdditionalToNode81":  true,
+                              "selected":  4,
+                              "execution":  {
+                                                "exit":  0,
+                                                "seconds":  2.3198385
+                                            },
+                              "passed":  4
+                          },
+    "typesNode":  {
+                      "exit":  0,
+                      "seconds":  1.2792786
+                  },
+    "typesApp":  {
+                     "exit":  0,
+                     "seconds":  9.8083472
+                 },
+    "resolution":  {
+                       "moduleSpecifier":  "../../../../../scripts/qa/encabezados.mjs",
+                       "resolvedFile":  "scripts/qa/encabezados.mts",
+                       "allowImportingTsExtensions":  false,
+                       "cacheAssertionErased":  true,
+                       "emittedSha256":  "dc458bb3c6673abbc972e669fbe0215a3c399a98a334f723c01a6a14e7077f48"
+                   },
+    "lint":  {
+                 "exit":  0,
+                 "seconds":  19.117310099999997
+             },
+    "evidenceDirectory":  "LOCALAPPDATA/DTD-rebrand-evidencia/task_9d55c35b3885",
+    "files":  [
+                  {
+                      "sha256":  "523A609C5425744E535D7D49762D4ACC1CABD7DC0FD7702173F2C568FF237CCA",
+                      "file":  "analyzer-debug.mts",
+                      "bytes":  34697
+                  },
+                  {
+                      "sha256":  "20CE0191130D3A00AEEC470A16925021B499B9014988E125F2F0AE7DF2CACB05",
+                      "file":  "debug-rest-arranque.log",
+                      "bytes":  3082
+                  },
+                  {
+                      "sha256":  "8E858E921E0A4477E2F13C34B92C8152783C51B96E38D7BCA319C76940EC3360",
+                      "file":  "debug-rest.log",
+                      "bytes":  1710
+                  },
+                  {
+                      "sha256":  "561FC34967A71300A606C695FAD519FAC8DAE5B0639B74868D93C5FBFCB7A82E",
+                      "file":  "debug-rest.mjs",
+                      "bytes":  556
+                  },
+                  {
+                      "sha256":  "CDB59B20E6C96713B408318282A1B3F6CB669509263152DC777CCEA4834F4694",
+                      "file":  "identidad-resolucion.cjs",
+                      "bytes":  1616
+                  },
+                  {
+                      "sha256":  "C467C03EF05C64AF5798782BABD4C88BA4BC9239CD6038755AF931EC45ECB0D8",
+                      "file":  "identidad-resolucion.json",
+                      "bytes":  275
+                  },
+                  {
+                      "sha256":  "324E8288CDBA3359919205AA37E4194038BE28BD97E5C07A65AEF915C9635A09",
+                      "file":  "lint-exit.json",
+                      "bytes":  57
+                  },
+                  {
+                      "sha256":  "0606A37CFB039DE871B7572FC36462EFB7EF99772E22A2F8E650B20F9A4E2583",
+                      "file":  "lint-intento1-exit.json",
+                      "bytes":  49
+                  },
+                  {
+                      "sha256":  "DD8ADF300CD8F542D47E2E76346B6841D2AB2F12C098C2104A5D4F71E24FF919",
+                      "file":  "lint-intento1.log",
+                      "bytes":  674
+                  },
+                  {
+                      "sha256":  "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+                      "file":  "lint.log",
+                      "bytes":  0
+                  },
+                  {
+                      "sha256":  "F9729069749490A02E2402149050202CFB42A0DC3067A7286124A88F73CAE446",
+                      "file":  "node-exit.json",
+                      "bytes":  159
+                  },
+                  {
+                      "sha256":  "F371A2EA3A85E8B3DD7A5C025D05830B2871ECAA15FAEA3402EBDC2FE62D6553",
+                      "file":  "node-intento1-exit.json",
+                      "bytes":  159
+                  },
+                  {
+                      "sha256":  "B80D68AF446B9A3296C7C6BC670BBD5054AF26B7420C09B2C9E5DCE8BFBC8736",
+                      "file":  "node-intento1.log",
+                      "bytes":  36160
+                  },
+                  {
+                      "sha256":  "530C0BE02B38B7A4811ACD6B96F8EB4301EE7F404002614E5D177FB30AD99037",
+                      "file":  "node-previo-restriccion-exit.json",
+                      "bytes":  159
+                  },
+                  {
+                      "sha256":  "5B9F357680F9FDDDEBB1263B37466871415FBBFBCF2A4A102C067D71698C25F5",
+                      "file":  "node-previo-restriccion.log",
+                      "bytes":  15502
+                  },
+                  {
+                      "sha256":  "693026DA294FCE6E79A41F40294DF27BDB5A48E8E655E0C93792AB817874F6C8",
+                      "file":  "node.log",
+                      "bytes":  15656
+                  },
+                  {
+                      "sha256":  "7538310B2EC07487514474784384147575A57DC95F49AE5343BD85C4120C1660",
+                      "file":  "ssr-final-exit.json",
+                      "bytes":  48
+                  },
+                  {
+                      "sha256":  "CF0DC35C13B98FF59709FB4E0F237E6EFD27F3D26B51171FC299DBE48873BC7A",
+                      "file":  "ssr-final.log",
+                      "bytes":  916
+                  },
+                  {
+                      "sha256":  "C17A14526302076F5D8E39A90DEF8709FC6D0B6B410914C1C058C65AE23AC10F",
+                      "file":  "tipos-app-exit.json",
+                      "bytes":  48
+                  },
+                  {
+                      "sha256":  "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+                      "file":  "tipos-app.log",
+                      "bytes":  0
+                  },
+                  {
+                      "sha256":  "F91B5338C330B47E11F3C861D433FE433B0CCD108CFCC3326F84DA9E342B791D",
+                      "file":  "tipos-node-exit.json",
+                      "bytes":  48
+                  },
+                  {
+                      "sha256":  "32AD4CA0FC1A30DA929D452EAB258BA553990B8F5E98D47AA68D7BE7058349D8",
+                      "file":  "tipos-node-intento1-exit.json",
+                      "bytes":  48
+                  },
+                  {
+                      "sha256":  "299CC0B279E851E428BC5C93FB98E77A97741D7D2CC32E01DEB31715D3757B9F",
+                      "file":  "tipos-node-intento1.log",
+                      "bytes":  470
+                  },
+                  {
+                      "sha256":  "0334EF4FF91B0E0CF5046FD03A56D99816E78ED918A8951E89005B52876CBF63",
+                      "file":  "tipos-node-previo-renombre-exit.json",
+                      "bytes":  48
+                  },
+                  {
+                      "sha256":  "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+                      "file":  "tipos-node-previo-renombre.log",
+                      "bytes":  0
+                  },
+                  {
+                      "sha256":  "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+                      "file":  "tipos-node.log",
+                      "bytes":  0
+                  },
+                  {
+                      "sha256":  "F0AFE52D805EA78C104FA964C9FF3031A0EACAB3503BED2C28857296FE1611C1",
+                      "file":  "tsconfig-app.json",
+                      "bytes":  1271
+                  },
+                  {
+                      "sha256":  "2DAE5D3906F33FFA3957848A239A831B1DC51CCAFDC63873E08C0E1DB725312A",
+                      "file":  "tsconfig-node.json",
+                      "bytes":  941
+                  },
+                  {
+                      "sha256":  "C2AF83C9D9CD6FD5981F5C4FE191CA0F1E2211B8E2EB16AE74D41AB72A84A357",
+                      "file":  "vitest-exit.json",
+                      "bytes":  49
+                  },
+                  {
+                      "sha256":  "34A87D8EB39EAC9E51ABD7059CBF6FD288714A17E3CFD438AF494059E7AB6EDB",
+                      "file":  "vitest.config.mts",
+                      "bytes":  2951
+                  },
+                  {
+                      "sha256":  "8D96C1765CE6F7010103CE2DC42E6B3DD78D2779D7412CAA0A4C46FE7983414E",
+                      "file":  "vitest.json",
+                      "bytes":  11039
+                  },
+                  {
+                      "sha256":  "8CF52E66FEBB5F83F0D5CEC4B15E19E583622BFC7737DEF30524D531E0001D32",
+                      "file":  "vitest.log",
+                      "bytes":  1900
+                  },
+                  {
+                      "sha256":  "80049B2B7EC18FB94ADDAEE1D4F0621FD233F8813236249A2B04A685284A9E40",
+                      "file":  "cierre.json",
+                      "bytes":  217
+                  }
+              ],
+    "verify":  "NO EJECUTADO",
+    "browser":  "NO EJECUTADO",
+    "note":  "Fuentes finales del loader SSR incluyen aserciÃ³n de tipos sin efecto JS y renombre local posterior al banco completo; SSR final 4/4 y tipos/lint finales cubren ese archivo",
+    "closure":  {
+                    "junctionRemoved":  true,
+                    "utc":  "2026-11-25T16:17:24.3876064Z",
+                    "providerStillPresent":  true,
+                    "freeMemoryKiB":  6474476,
+                    "remainingOwnProcesses":  [
+
+                                              ]
+                }
+}

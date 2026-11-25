@@ -27,7 +27,7 @@ function ssr(source:string):number {
     return context.exports;
   };
   const head=compile(good[canonical]);
-  const view=compile(source,{'@/app/studio/_components/ui/EncabezadoPagina':head,'next/navigation':require('next/navigation')}).default as React.ComponentType;
+  const view=compile(source,{'@/app/studio/_components/ui/EncabezadoPagina':head,'next/navigation':require('next/navigation'),react:React}).default as React.ComponentType;
   return (renderToStaticMarkup(React.createElement(view)).match(/<h1(?:\s|>)/g)??[]).length;
 }
 for(const [label,wrapper,call,count,opaque] of [
@@ -47,6 +47,39 @@ for(const [label,wrapper,call,count,opaque] of [
   else {assert.equal(state.titles.length,count);assert.equal(state.unknown.length,0);if(count===1)assert.deepEqual(issues,[]);else assert.ok(issues.some(e=>e.startsWith('SEGUNDO_H1')));}
   t.diagnostic(JSON.stringify({label,ssr:count,detected:state.titles.length,unknown:state.unknown,issues}));
 });
+for(const [label,setup,body,call,count,opaque] of [
+  ['reenvía solo claves restantes','','return <Interior {...rest}/>','<Cabecera quitado={<Titulo/>} titulo={<Titulo/>}/>',2,false],
+  ['no resucita clave retirada','','return <Interior {...rest}/>','<Cabecera titulo={<Titulo/>}/>',1,false],
+  ['lectura local desestructurada','function leer({habilitado}){if(habilitado)return true;return false}','leer(rest);return <Interior {...rest}/>','<Cabecera quitado={false} habilitado titulo={<Titulo/>}/>',2,false],
+  ['retorno de JSX no obtiene exención','function leer({titulo}){return titulo}','leer(rest);return <Interior {...rest}/>','<Cabecera titulo={<Titulo/>}/>',2,true],
+  ['negación lógica no escribe','','const flag=!!rest.habilitado;return <Interior {...rest} habilitado={flag}/>','<Cabecera titulo={<Titulo/>}/>',2,false],
+  ['prop reenviada descartada','','return <Descarta {...rest}/>','<Cabecera quitado={false} titulo={<Titulo/>}/>',1,false],
+  ['mutación sigue opaca','','rest.titulo=<Titulo/>;return <Interior {...rest}/>','<Cabecera/>',2,true],
+  ['alias sigue opaco','','const alias=rest;alias.titulo=<Titulo/>;return <Interior {...rest}/>','<Cabecera/>',2,true],
+  ['escape a llamada sigue opaco','function alterar(obj){obj.titulo=<Titulo/>}','alterar(rest);return <Interior {...rest}/>','<Cabecera/>',2,true],
+  ['alias anidado sigue opaco','','const alias={rest};alias.rest.titulo=<Titulo/>;return <Interior {...rest}/>','<Cabecera/>',2,true],
+  ['dependencias React solo comparan identidad','import {useLayoutEffect} from "react";','useLayoutEffect(()=>{},[rest]);return <Interior {...rest}/>','<Cabecera titulo={<Titulo/>}/>',2,false],
+  ['callback React no oculta escritura','import {useLayoutEffect} from "react";','useLayoutEffect(()=>{rest.titulo=<Titulo/>},[rest]);return <Interior {...rest}/>','<Cabecera/>',1,true],
+  ['hook homónimo no tiene exención','function useLayoutEffect(_fn,deps){deps[0].titulo=<Titulo/>}','useLayoutEffect(()=>{},[rest]);return <Interior {...rest}/>','<Cabecera/>',2,true],
+] as const)test(`SSR rest por spread: ${label}`,()=>{
+  const removed=label==='no resucita clave retirada'?'titulo':'quitado';
+  const source=`${imp} ${setup} function Interior({titulo}){return <header>{titulo}</header>} function Descarta(){return <header/>} function Cabecera({${removed},...rest}){${body}} export default function Pantalla(){return <><Titulo/>${call}</>}`;
+  assert.equal(ssr(source),count);
+  const states=scan(fixture(source)).routes.find(r=>r.file===page)!.states;
+  if(opaque)assert.ok(states.some(s=>s.unknown.some(u=>u.includes('spread no resuelto'))));
+  else {assert.ok(states.every(s=>s.titles.length===count));assert.ok(states.every(s=>s.unknown.length===0));}
+});
+
+test('SSR rest: perder o duplicar la contribución reenviada no obtiene crédito',()=>{
+  const source=`${imp} function Interior({titulo}){return <header>{titulo}</header>} function Cabecera({quitado,...rest}){return <Interior {...rest}/>} export default function Pantalla(){return <Cabecera titulo={<Titulo/>}/>}`;
+  const frozen=snapshot(scan(fixture(source)));
+  const lost=source.replace('<Interior {...rest}/>','<header/>');
+  const doubled=source.replace('<Interior {...rest}/>','<><Interior {...rest}/><Interior {...rest}/></>');
+  assert.equal(ssr(source),1);assert.equal(ssr(lost),0);assert.equal(ssr(doubled),2);
+  assert.ok(check(scan(fixture(lost)),frozen).some(e=>e.startsWith('TITULO_PERDIDO')));
+  assert.ok(check(scan(fixture(doubled)),frozen).some(e=>e.startsWith('SEGUNDO_H1')));
+});
+
 test('SSR negativo: perder prop al delegar elimina el único título',()=>{
   const wrapper='function Cabecera({titulo}){return <header>{titulo}</header>}';
   const before=`${imp} ${wrapper} export default function Pantalla(){return <Cabecera titulo={<Titulo/>}/>}`;

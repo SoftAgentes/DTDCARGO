@@ -147,11 +147,69 @@ export function inventory(root: string, supplied?: Record<string,string>) {
     const propBindings=new Map<string,State[]>();
     const propObjects=new Set<string>();
     const opaquePropObjects=new Set<string>();
+    const restSpreads=new Map<string,Map<string,State[]>>();
     const bindsProps=props.size>0||/^[A-Z]/.test(n)||n==='default';
     if(!props.has('children')) props.set('children',children);
+    // Solo el objeto rest usado en un spread. Su acceso computado/directo sigue opaco.
+    // Una llamada local con parámetro desestructurado no recibe la identidad del
+    // objeto; cualquier otro escape, alias o escritura impide certificar el spread.
+    function restSpreadSafe(name:string):boolean {
+      let safe=true;
+      const same=(x:ts.Node):boolean=>ts.isIdentifier(x)&&x.text===name;
+      const rooted=(x:ts.Node):boolean=>same(x)||((ts.isPropertyAccessExpression(x)||ts.isElementAccessExpression(x))&&rooted(x.expression));
+      const carriesIdentity=(x:ts.Node):boolean=>{
+        if(same(x))return true;
+        if(ts.isArrowFunction(x)||ts.isFunctionExpression(x))return false; // El recorrido visita su cuerpo.
+        if(ts.isPropertyAccessExpression(x)||ts.isElementAccessExpression(x))return false;
+        return x.getChildren(u.ast).some(carriesIdentity);
+      };
+      const visit=(node:ts.Node)=>{
+        if(ts.isVariableDeclaration(node)&&node.initializer&&carriesIdentity(node.initializer))safe=false;
+        if(ts.isBinaryExpression(node)&&node.operatorToken.kind>=ts.SyntaxKind.FirstAssignment&&node.operatorToken.kind<=ts.SyntaxKind.LastAssignment&&(rooted(node.left)||carriesIdentity(node.right)))safe=false;
+        if(ts.isDeleteExpression(node)&&rooted(node.expression))safe=false;
+        if((ts.isPostfixUnaryExpression(node)||ts.isPrefixUnaryExpression(node))&&[ts.SyntaxKind.PlusPlusToken,ts.SyntaxKind.MinusMinusToken].includes(node.operator)&&rooted(node.operand))safe=false;
+        if(ts.isReturnStatement(node)&&node.expression&&same(node.expression))safe=false;
+        if(ts.isCallExpression(node)&&ts.isPropertyAccessExpression(node.expression)&&rooted(node.expression.expression))safe=false;
+        if(ts.isCallExpression(node))node.arguments.forEach((arg,i)=>{
+          if(!carriesIdentity(arg))return;
+          const ref=ts.isIdentifier(node.expression)?u.refs.get(node.expression.text):undefined;
+          // React solo compara identidades en la lista de dependencias; el cuerpo
+          // del callback también se inspecciona y no queda exento de escrituras.
+          if(i===1&&ts.isArrayLiteralExpression(arg)&&ref?.[0]==='externo:react'&&['useEffect','useLayoutEffect'].includes(ref[1]))return;
+          if(!same(arg)){safe=false;return;}
+          const callee=ts.isIdentifier(node.expression)?u.defs.get(node.expression.text):undefined;
+          const param=callee&&ts.isFunctionDeclaration(callee)?callee.parameters[i]?.name:undefined;
+          if(!param||!ts.isObjectBindingPattern(param)||param.elements.some(e=>e.dotDotDotToken||!ts.isIdentifier(e.name)||!!e.propertyName&&ts.isComputedPropertyName(e.propertyName))){safe=false;return;}
+          const names=new Set(param.elements.map(e=>e.name.getText(u.ast)));
+          // Solo flags leídos como condiciones: no retorno/reenvío/transformación
+          // de una contribución JSX escondida en una propiedad desestructurada.
+          const flagsOnly=(x:ts.Node)=>{
+            if(ts.isIdentifier(x)&&names.has(x.text)) {
+              let cursor:ts.Node=x,condition=false;
+              while(cursor.parent&&cursor.parent!==callee) {
+                const parent=cursor.parent;
+                if(ts.isIfStatement(parent)&&parent.expression===cursor){condition=true;break;}
+                if(!ts.isParenthesizedExpression(parent)&&!ts.isBinaryExpression(parent)&&!(ts.isPrefixUnaryExpression(parent)&&parent.operator===ts.SyntaxKind.ExclamationToken))break;
+                cursor=parent;
+              }
+              if(!condition)safe=false;
+            }
+            ts.forEachChild(x,flagsOnly);
+          };
+          if(callee&&ts.isFunctionDeclaration(callee)&&callee.body)flagsOnly(callee.body);else safe=false;
+        });
+        ts.forEachChild(node,visit);
+      };
+      visit(d);return safe;
+    }
     function destructure(pattern:ts.ObjectBindingPattern) {
+      const staticKey=(e:ts.BindingElement)=>e.propertyName?(ts.isIdentifier(e.propertyName)||ts.isStringLiteral(e.propertyName)?e.propertyName.text:undefined):ts.isIdentifier(e.name)?e.name.text:undefined;
+      const removed=pattern.elements.filter(e=>!e.dotDotDotToken).map(staticKey);
       for(const e of pattern.elements) if(ts.isIdentifier(e.name)) {
-        if(e.dotDotDotToken) opaquePropObjects.add(e.name.text);
+        if(e.dotDotDotToken) {
+          opaquePropObjects.add(e.name.text);
+          if(removed.every(k=>k!==undefined)&&restSpreadSafe(e.name.text))restSpreads.set(e.name.text,new Map([...props].filter(([key])=>!removed.includes(key))));
+        }
         else propBindings.set(e.name.text,props.get(e.propertyName?.getText(u.ast)??e.name.text)??(e.initializer?expr(e.initializer):[zero()]));
       }
     }
@@ -185,6 +243,7 @@ export function inventory(root: string, supplied?: Record<string,string>) {
       if(ts.isParenthesizedExpression(e)||ts.isAsExpression(e)) return objectProps(e.expression,seen);
       if(ts.isIdentifier(e)) {
         if(propObjects.has(e.text)) return new Map(props);
+        if(restSpreads.has(e.text)) return new Map(restSpreads.get(e.text)!);
         if(propBindings.has(e.text))return objectShapes.get(propBindings.get(e.text)!);
         if(!constants.has(e.text)||seen.has(e.text)) return;
         const name=e.text,initial=locals.get(name);if(!initial)return;
