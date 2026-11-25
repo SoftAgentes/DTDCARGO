@@ -204,7 +204,7 @@ export default function BackLoginPage() {
           paddingTop: 20,
           borderTop: "1px solid rgba(255,255,255,0.08)",
           font: "500 11.5px/1.5 Archivo, sans-serif",
-          color: "rgba(255,255,255,0.45)",
+          color: "rgba(255,255,255,0.65)",
           textAlign: "center",
         }}
       >

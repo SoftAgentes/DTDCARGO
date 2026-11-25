@@ -23,6 +23,10 @@
 .back-login .back-help:hover {
   color: var(--color-on-accent);
 }
+.back-login input::placeholder {
+  color: var(--color-on-accent);
+  opacity: 0.65;
+}
 .back-login :is(input, button, a):focus-visible,
 .back-sidebar :is(button, a):focus-visible {
   outline: 2px solid var(--color-accion-on-dark);

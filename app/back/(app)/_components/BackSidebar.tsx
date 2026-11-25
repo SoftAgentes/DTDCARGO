@@ -81,7 +81,7 @@ export function BackSidebar({
             font: "700 9.5px/1.4 Archivo, sans-serif",
             letterSpacing: "0.16em",
             textTransform: "uppercase",
-            color: "rgba(255,255,255,0.45)",
+            color: "rgba(255,255,255,0.65)",
             marginTop: 6,
           }}
         >
@@ -121,7 +121,7 @@ export function BackSidebar({
                 transition: "background 0.12s",
               }}
             >
-              <span style={{ width: 18, textAlign: "center", opacity: 0.65, fontFamily: "Archivo, sans-serif" }}>
+              <span style={{ width: 18, textAlign: "center", fontFamily: "Archivo, sans-serif" }}>
                 {n.icon}
               </span>
               {n.label}
