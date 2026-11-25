@@ -59,15 +59,21 @@ export function inventory(root: string, supplied?: Record<string,string>) {
     if(!expected||actual!==expected||expected.declarations?.length!==1)return false;
     if(!stableSymbols.has(expected)) {
       let stable=true;
-      const unwrap=(x:ts.Node):ts.Node=>ts.isParenthesizedExpression(x)||ts.isAsExpression(x)||ts.isTypeAssertionExpression(x)||ts.isNonNullExpression(x)||ts.isSatisfiesExpression(x)?unwrap(x.expression):x;
-      const writes=(node:ts.Node)=>{
-        let target:ts.Node|undefined;
-        if(ts.isBinaryExpression(node)&&node.operatorToken.kind>=ts.SyntaxKind.FirstAssignment&&node.operatorToken.kind<=ts.SyntaxKind.LastAssignment)target=unwrap(node.left);
-        if((ts.isPrefixUnaryExpression(node)||ts.isPostfixUnaryExpression(node))&&[ts.SyntaxKind.PlusPlusToken,ts.SyntaxKind.MinusMinusToken].includes(node.operator))target=unwrap(node.operand);
-        if(target&&ts.isIdentifier(target)&&checker!.getSymbolAtLocation(target)===expected)stable=false;
-        ts.forEachChild(node,writes);
+      // Lista positiva de usos del símbolo, no catálogo parcial de escrituras.
+      // Patrones, bucles, updates, aliases y escapes quedan fuera sin interpretar
+      // sus destinos: solo declaración y llamadas directas demuestran identidad.
+      const references=(node:ts.Node)=>{
+        if(ts.isIdentifier(node)) {
+          const parent=node.parent;
+          const symbol=ts.isShorthandPropertyAssignment(parent)&&parent.name===node
+            ?checker!.getShorthandAssignmentValueSymbol(parent)
+            :ts.isExportSpecifier(parent)?checker!.getExportSpecifierLocalTargetSymbol(parent)
+              :checker!.getSymbolAtLocation(node);
+          if(symbol===expected&&node!==declaration&&!(ts.isCallExpression(parent)&&parent.expression===node&&!parent.questionDotToken))stable=false;
+        }
+        ts.forEachChild(node,references);
       };
-      writes(u.ast);stableSymbols.set(expected,stable);
+      references(u.ast);stableSymbols.set(expected,stable);
     }
     return stableSymbols.get(expected)===true;
   }

@@ -103,6 +103,36 @@ for(const [label,extra,before,after,own,prop,count] of [
   assert.ok(errors.length>0,'No se admite el verde falso frente al render mutado');
 });
 
+for(const [label,assignment,count] of [
+  ['control directo','leer=cambiar;',2],
+  ['revisor: array','[leer]=[cambiar];',2],
+  ['revisor: for-of','for(leer of [cambiar]){}',2],
+  ['objeto con clave','({lector:leer}={lector:cambiar});',2],
+  ['objeto abreviado','({leer}={leer:cambiar});',2],
+  ['patrón anidado con default','({a:[leer=cambiar]}={a:[]});',2],
+  ['default abreviado','({leer=cambiar}={});',2],
+  ['rest anidado array','[...[leer]]=[cambiar];',2],
+  ['rest objeto','({...leer}={k:cambiar});','throws'],
+  ['for-in','for(leer in {k:0}){}','throws'],
+  ['patrón parentizado','([leer]=[cambiar]);',2],
+  ['for-of parentizado','for((leer) of [cambiar]){}',2],
+  ['asignación compuesta efectiva','leer&&=cambiar;',2],
+  ['asignación compuesta conservadora','leer||=cambiar;',1],
+  ['update postfijo','leer++;','throws'],
+  ['update prefijo parentizado','++(leer);','throws'],
+  ['escape abreviado','const referencias={leer};',1],
+] as const)test(`SSR identidad helper: ${label}`,()=>{
+  const build=(effect:string)=>`${imp}${flagReader}function cambiar(obj){obj.titulo=<Titulo/>}function Interior({titulo}){return <header>{titulo}</header>}function Cabecera({quitado,...rest}){${effect}leer(rest);return <Interior {...rest}/>}export default function Pantalla(){return <><Titulo/><Cabecera/></>}`;
+  const healthy=build(''),mutated=build(assignment);
+  assert.equal(ssr(healthy),1);
+  if(count==='throws')assert.throws(()=>ssr(mutated),/not a function/);
+  else assert.equal(ssr(mutated),count);
+  const frozen=snapshot(scan(fixture(healthy))),data=scan(fixture(mutated));
+  const states=data.routes.find(r=>r.file===page)!.states;
+  assert.ok(states.some(s=>s.unknown.some(u=>u.includes('spread no resuelto'))));
+  assert.ok(check(data,frozen).some(e=>e.startsWith('RENDER_REQUERIDO')));
+});
+
 test('SSR negativo: perder prop al delegar elimina el único título',()=>{
   const wrapper='function Cabecera({titulo}){return <header>{titulo}</header>}';
   const before=`${imp} ${wrapper} export default function Pantalla(){return <Cabecera titulo={<Titulo/>}/>}`;
