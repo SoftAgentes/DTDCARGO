@@ -120,6 +120,11 @@ const leer = (ruta: string): string => {
   return textos.get(ruta)!;
 };
 
+function medir(ruta: string): number {
+  if (!conteos.has(ruta)) conteos.set(ruta, cuentaVino(leer(ruta)));
+  return conteos.get(ruta)!;
+}
+
 // Dirent evita un stat por archivo; conserva las exclusiones del detector compartido.
 function fuentesDe(dir: string, extension: RegExp): string[] {
   if (!inventarios.has(dir)) {
@@ -197,7 +202,7 @@ describe("SDD-0686 fase 2 · grupo 8: conversaciones, menciones y el panel sin v
 
   it("Avatar no tiene vino y su valor por defecto es neutral, en tinta (decisión de Sam)", () => {
     const fuente = leer(join(RAIZ, "app/studio/_components/ui/Avatar.tsx"));
-    expect(cuentaVino(fuente)).toBe(0);
+    expect(medir(join(RAIZ, "app/studio/_components/ui/Avatar.tsx"))).toBe(0);
     expect(fuente).toContain('color = "neutral",');
     expect(fuente).toContain('neutral: { bg: "var(--neutral-bg)", fg: "var(--ink)" },');
   });
@@ -265,7 +270,7 @@ describe("SDD-0686 · cierre de la fase 2: todo app/studio", () => {
 
   it("EmptyState usa el patrón de eyebrow: guión de identidad y texto neutro", () => {
     const fuente = leer(join(RAIZ, "app/studio/_components/ui/EmptyState.tsx"));
-    expect(cuentaVino(fuente)).toBe(0);
+    expect(medir(join(RAIZ, "app/studio/_components/ui/EmptyState.tsx"))).toBe(0);
     expect(fuente).toContain('<span className="studio-eyebrow">{eyebrow}</span>');
   });
 
