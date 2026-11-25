@@ -142,7 +142,7 @@ export function EntrarForm({
           <div
             className="p-7 sm:p-11 flex flex-col"
             style={{
-              background: "var(--glass-bg)",
+              background: "var(--glass-bg-strong)",
               backdropFilter: "var(--glass-blur)",
               WebkitBackdropFilter: "var(--glass-blur)",
             }}
@@ -162,7 +162,7 @@ export function EntrarForm({
               <>
                 <span
                   className="text-[10px] font-bold tracking-[0.18em] uppercase"
-                  style={{ color: "var(--color-wine)" }}
+                  style={{ color: "var(--color-ink)" }}
                 >
                   Acceso de cliente
                 </span>
@@ -179,7 +179,7 @@ export function EntrarForm({
                 {notice && (
                   <p
                     className="mt-5 rounded-[10px] bg-white/70 border-l-[3px] px-4 py-3 text-[13px] text-grey-700 leading-[1.5]"
-                    style={{ borderColor: "var(--color-wine)" }}
+                    style={{ borderColor: "var(--color-status-warning)" }}
                   >
                     {notice}
                   </p>
@@ -188,7 +188,7 @@ export function EntrarForm({
                 {/* ── FILA 1 · ya soy cliente ── */}
                 <section className="mt-6 rounded-[10px] border border-grey-300 bg-white/60 p-4 sm:p-5">
                   <h2 className="flex items-center gap-2 text-[15px] font-bold text-ink leading-[1.25]">
-                    <UserIcon size={18} className="text-wine flex-shrink-0" />
+                    <UserIcon size={18} className="text-ink flex-shrink-0" />
                     Ingresar a mi portal
                   </h2>
                   <p className="mt-1 text-[12.5px] text-grey-500 leading-[1.45]">
@@ -210,7 +210,7 @@ export function EntrarForm({
                         inputMode="email"
                         placeholder="tucorreo@ejemplo.com"
                         disabled={magicPending}
-                        className="h-[46px] px-3.5 rounded-[8px] border border-grey-200 bg-white outline-none text-[14px] text-ink transition-colors disabled:opacity-60 focus:border-wine focus-visible:border-wine focus-visible:ring-[3px] focus-visible:ring-[color-mix(in_srgb,var(--color-wine)_28%,transparent)]"
+                        className="h-[46px] px-3.5 rounded-[8px] border border-grey-200 bg-white outline-none text-[14px] text-ink transition-colors focus:border-accion focus-visible:border-accion focus-visible:ring-[3px] focus-visible:ring-[color-mix(in_srgb,var(--color-accion)_28%,transparent)]"
                       />
                     </label>
 
@@ -228,7 +228,7 @@ export function EntrarForm({
                     <button
                       type="submit"
                       disabled={magicPending}
-                      className="btn btn-primary w-full justify-center gap-2 mt-1 disabled:opacity-60 disabled:cursor-wait"
+                      className="btn btn-primary w-full justify-center gap-2 mt-1 disabled:cursor-wait"
                     >
                       <MailIcon size={16} />
                       {magicPending ? "Enviando…" : "Envíame el enlace"}
@@ -244,7 +244,7 @@ export function EntrarForm({
                 {/* ── FILA 2 · primera vez ── */}
                 <section className="mt-3 rounded-[10px] border border-grey-300 bg-white/60 p-4 sm:p-5">
                   <h2 className="flex items-center gap-2 text-[15px] font-bold text-ink leading-[1.25]">
-                    <StampIcon size={18} className="text-wine flex-shrink-0" />
+                    <StampIcon size={18} className="text-ink flex-shrink-0" />
                     Crear mi cuenta y Shipping Mark
                   </h2>
                   <p className="mt-1 text-[12.5px] text-grey-500 leading-[1.45]">
@@ -259,7 +259,7 @@ export function EntrarForm({
                       >
                         <CheckIcon
                           size={14}
-                          className="text-wine flex-shrink-0 mt-[3px]"
+                          className="text-ink flex-shrink-0 mt-[3px]"
                         />
                         {b}
                       </li>
@@ -299,13 +299,13 @@ export function EntrarForm({
               className="pointer-events-none absolute -right-[70px] -bottom-[90px] w-[320px] h-[320px] rounded-full"
               style={{
                 background:
-                  "radial-gradient(circle, color-mix(in srgb, var(--color-wine) 42%, transparent), transparent 68%)",
+                  "radial-gradient(circle, color-mix(in srgb, var(--on-warning) 42%, transparent), transparent 68%)",
                 opacity: 0.5,
               }}
             />
             <span
               className="relative text-[10px] font-bold tracking-[0.18em] uppercase"
-              style={{ color: "var(--color-wine-soft)" }}
+              style={{ color: "var(--hero-ink)" }}
             >
               De China a tu puerta
             </span>
@@ -328,7 +328,7 @@ export function EntrarForm({
                     className="w-[22px] h-[22px] flex-shrink-0 rounded-full grid place-items-center"
                     style={{
                       background: "rgba(255,255,255,0.10)",
-                      color: "var(--color-wine-soft)",
+                      color: "var(--hero-ink)",
                     }}
                   >
                     <CheckIcon size={13} />
@@ -391,6 +391,8 @@ function CrearCuentaBoton({
       // se remapea a navy bajo `[data-portal-theme="dark"]`. `btn-ghost-solid`
       // usa `--color-on-accent`, que no se remapea nunca.
       className={`btn btn-ghost btn-ghost-solid w-full justify-center gap-2 ${className}`}
+      // El relleno es blanco fijo también en oscuro: su tinta debe ser navy fijo.
+      style={{ color: "var(--on-warning)" }}
     >
       Crear mi cuenta <ArrowIcon size={14} />
     </Link>
@@ -464,7 +466,7 @@ export function ResultadoEntrar({
       href={buildWhatsAppLink(ENTRAR_WHATSAPP[resultado])}
       target="_blank"
       rel="noopener noreferrer"
-      className="font-semibold text-wine-text underline underline-offset-2 hover:text-wine-deep"
+      className="font-semibold text-accion-text underline underline-offset-2 hover:text-accion-hover"
     >
       escríbenos por WhatsApp
     </a>
@@ -488,7 +490,7 @@ export function ResultadoEntrar({
       type="button"
       onClick={onOtroCorreo}
       // A11Y-01: se usa sobre todo desde el teléfono.
-      className="inline-flex items-center min-h-[44px] sm:min-h-[32px] text-[13px] font-semibold text-wine-text hover:text-wine-deep"
+      className="inline-flex items-center min-h-[44px] sm:min-h-[32px] text-[13px] font-semibold text-accion-text hover:text-accion-hover"
     >
       Probar con otro correo
     </button>
@@ -498,7 +500,7 @@ export function ResultadoEntrar({
     <div className="flex flex-col justify-center flex-1 gap-3">
       <span
         className="w-14 h-14 rounded-[12px] grid place-items-center"
-        style={{ background: "var(--color-wine-soft)", color: "#fff" }}
+        style={{ background: "var(--color-ink)", color: "var(--color-paper)" }}
       >
         {resultado === "enlace" || resultado === "crear_portal" ? (
           <MailIcon size={26} />
@@ -537,7 +539,7 @@ export function ResultadoEntrar({
                 if (pending) event.preventDefault();
               }}
               // A11Y-01: es el camino de reintento, y se usa sobre todo desde el teléfono.
-              className="inline-flex items-center min-h-[44px] sm:min-h-[32px] text-[13px] font-semibold text-wine-text hover:text-wine-deep aria-disabled:opacity-60"
+              className="inline-flex items-center min-h-[44px] sm:min-h-[32px] text-[13px] font-semibold text-accion-text hover:text-accion-hover aria-disabled:cursor-wait"
             >
               {pending ? "Pidiendo…" : "Pedir otro enlace"}
             </button>

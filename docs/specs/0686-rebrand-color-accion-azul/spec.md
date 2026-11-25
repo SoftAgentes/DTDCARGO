@@ -1350,6 +1350,22 @@ Slice independiente sobre `fc36b40c5`, rama local `SoftAgentes/rebrand-0686-menu
 
 **Límites:** el arnés hidrata `PortalSidebar` y `PortalShell` reales con adaptadores explícitos de Next Link/navigation/image y topbar/footer de fixture; no prueba el router completo de Next, el gate de registro del servidor, lector de pantalla ni un cliente real. Las capturas/recibos están fuera del código versionado. No cambian rutas, permisos, lógica de bloqueo, avisos, reglas responsive ni Próximo arribo (otro hijo). Entrega local, sin push, merge ni despliegue. No se extiende el resultado a otros consumidores o a toda la fase 4.
 
+### Fase 4 · acceso público: allowlist del grupo (2026-11-24)
+
+Base d31753859, hijo local rebrand-0686-entrar. Antes de editar: /entrar renderiza EntrarForm; /entrar/[code] dibuja tras una lectura y consume solo por POST; app/portal/(auth)/registro solo redirige y callback es handler sin UI. Se conservan esas rutas, privacidad, copy, IDs, destinos y acciones; no se envían enlaces, correo ni WhatsApp.
+
+Allowlist exacta:
+
+- `app/entrar/EntrarForm.tsx`: acción/foco azul, lectura tinta, avisos semánticos, ilustración neutral y vidrio existente con contraste sobre navy.
+- `app/entrar/[code]/_components/EntrarButton.tsx`: solo comentario visual obsoleto, sin lógica.
+- `app/entrar/__tests__/rebrand-acceso-0686.test.tsx`: contrato focal del grupo.
+- `docs/design/entrar-0686/crear.cjs`, `docs/design/entrar-0686/verificar.cjs`, `docs/design/entrar-0686/README.md`: banco aislado y evidencia sintética.
+- `.agents/handoffs/task_62bba84d9552.md` y esta spec: inventario, medición y cierre.
+
+Identidad conservada: logo/wordmark y rótulo DTD Cargo del marco de /entrar/[code]. btn-primary de ese botón ya resuelve a azul. No se cambia app/portal/(auth), autenticación/backend ni se amplía al Portal autenticado, Studio o móvil. Navegador se programa en serie tras verify/Nómina; el banco sustituye las acciones por callbacks de memoria.
+
+**Corte local 2026-11-25:** 84/84 pruebas focales y banco hidratado con CSS real: seis recorridos (320/390/1280, claro/oscuro), ocho resultados adicionales y cuatro superficies de código/no disponible. Menor contraste muestreado: error 5,42:1; foco 6,32:1; primaria 7,00:1. Fuentes Archivo/Archivo Black reales y contrato no visual conservados. Recibos, inventario y límites en `docs/design/entrar-0686/README.md` y handoff propio; no se ejecutaron verify, tipos globales ni build Next. Sin servicios, envíos, push ni despliegue; recurso liberado a F12, sin declarar completa toda la fase 4.
+
 ### Fases 2 a 5
 
 Sus allowlists se fijan al abrir cada una. Inventario de partida (**M**):
