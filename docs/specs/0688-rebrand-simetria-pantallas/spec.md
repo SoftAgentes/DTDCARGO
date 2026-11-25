@@ -298,6 +298,8 @@ Coordinar tamaños/pies de `ctx_f97693bd322f` y validar composición por SHA.
 
 ### F17 · primer grupo de copia · task_69e69da0bd49
 
+Preparación conjunta posterior `task_7ea5e3f7d772`: allowlist propia limitada a esta adenda, su handoff y `app/studio/(app)/embarques/_components/__tests__/EmbarquesClient.copia-contenedor.test.tsx`. Caso preparado con EmbarquesClient/ListaDeContenedores reales, datos ficticios y clipboard de memoria: número visible literal, expansión/selección invariantes, ausencia de acción sin número, foco, pending/reintento y selección manual ante error/API ausente. Sin ejecutarlo hasta el único foco que asigne Dirección sobre la cabeza compuesta después de la reparación de tipos de las pruebas existentes.
+
 Ampliación documental previa a generar el catálogo: `scripts/__tests__/component-registry.test.ts`, `.agents/plugins/plugins/erp-studio-governance/references/policy-registry.json` y `.agents/plugins/plugins/erp-studio-governance/scripts/__tests__/policy-registry.test.mjs`. Solo se añade la pieza F17 al agregado y a las listas exactas de registro; no cambia políticas ni controles de F16.
 
 Allowlist previa: `app/studio/_components/ui/CopiarCodigo.tsx`, su prueba
