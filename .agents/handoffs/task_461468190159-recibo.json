@@ -1,0 +1,646 @@
+{
+    "task":  "task_461468190159",
+    "dispatch":  "ctx_f144189338b2",
+    "measuredHead":  "c9749c78ae4d911c9be84abf7aca4f2486d19717",
+    "identity":  {
+                     "base":  "d4c69826e629de6fdd57ad886a002d07ba2884a4",
+                     "freeMemoryKiB":  4309272,
+                     "lockSha256":  "FAA9DF387BD3C3AF6F7FDE015EDEECD5927D32927B53448B286676AF120B174D",
+                     "dependencies":  "C:\\Users\\AKX generator\\Desktop\\Developer\\Orca\\DTDCARGO\\rebrand-qa-gate-reparado\\node_modules",
+                     "source":  "de7785c7d579dbc0fc8bb7c2751bbc52f2a9b401",
+                     "measuredHead":  "c9749c78ae4d911c9be84abf7aca4f2486d19717",
+                     "sources":  [
+                                     {
+                                         "identical":  true,
+                                         "sourceBlob":  "f915d7a0a5374b65775fc4d03ab242a1556a2b75",
+                                         "composedBlob":  "f915d7a0a5374b65775fc4d03ab242a1556a2b75",
+                                         "file":  ".agents/handoffs/task_1154a8901407.md"
+                                     },
+                                     {
+                                         "identical":  true,
+                                         "sourceBlob":  "4fcdb6813058911ba1e0e5014bc624029fde974f",
+                                         "composedBlob":  "4fcdb6813058911ba1e0e5014bc624029fde974f",
+                                         "file":  ".agents/handoffs/task_466008229af1.md"
+                                     },
+                                     {
+                                         "identical":  true,
+                                         "sourceBlob":  "1ab46f0d551d796156db30b2ffafd99a839c9c1b",
+                                         "composedBlob":  "1ab46f0d551d796156db30b2ffafd99a839c9c1b",
+                                         "file":  ".agents/handoffs/task_74a3cc48ac8f.md"
+                                     },
+                                     {
+                                         "identical":  true,
+                                         "sourceBlob":  "c647ea25a2a551af530888198a326d7b9f9698c5",
+                                         "composedBlob":  "c647ea25a2a551af530888198a326d7b9f9698c5",
+                                         "file":  ".agents/handoffs/task_abcce04f96b4.md"
+                                     },
+                                     {
+                                         "identical":  true,
+                                         "sourceBlob":  "013d83566a8109bd5316843033adce2794bed88b",
+                                         "composedBlob":  "013d83566a8109bd5316843033adce2794bed88b",
+                                         "file":  ".agents/handoffs/task_e843ff700456.md"
+                                     },
+                                     {
+                                         "identical":  true,
+                                         "sourceBlob":  "0bd533a590ee2aaabf99be3c29caf27b9b313733",
+                                         "composedBlob":  "0bd533a590ee2aaabf99be3c29caf27b9b313733",
+                                         "file":  "app/studio/(app)/tracking/[id]/__tests__/datos-lectura-actions.test.ts"
+                                     },
+                                     {
+                                         "identical":  true,
+                                         "sourceBlob":  "51d92421e87d46aabdd977821875c287c4226659",
+                                         "composedBlob":  "51d92421e87d46aabdd977821875c287c4226659",
+                                         "file":  "app/studio/(app)/tracking/[id]/__tests__/datos-reservados-actions.test.tsx"
+                                     },
+                                     {
+                                         "identical":  true,
+                                         "sourceBlob":  "7de3fe314c07f57d5e365683542c629d73680358",
+                                         "composedBlob":  "7de3fe314c07f57d5e365683542c629d73680358",
+                                         "file":  "app/studio/(app)/tracking/[id]/__tests__/ficha-consumidores.test.tsx"
+                                     },
+                                     {
+                                         "identical":  true,
+                                         "sourceBlob":  "aef8648398ef0794673501a5b5f281927744630c",
+                                         "composedBlob":  "aef8648398ef0794673501a5b5f281927744630c",
+                                         "file":  "app/studio/(app)/tracking/[id]/__tests__/shipment-data-panel-cifras.test.tsx"
+                                     },
+                                     {
+                                         "identical":  true,
+                                         "sourceBlob":  "185b10a3d8eb15f22e4e65d7b9639aefc1b92263",
+                                         "composedBlob":  "185b10a3d8eb15f22e4e65d7b9639aefc1b92263",
+                                         "file":  "app/studio/(app)/tracking/[id]/__tests__/shipment-edicion-explicita.test.tsx"
+                                     },
+                                     {
+                                         "identical":  true,
+                                         "sourceBlob":  "e9c05e33d4629b18e8fcdce0c0729cc3cf836bc5",
+                                         "composedBlob":  "e9c05e33d4629b18e8fcdce0c0729cc3cf836bc5",
+                                         "file":  "app/studio/(app)/tracking/[id]/__tests__/shipment-form-states.test.tsx"
+                                     },
+                                     {
+                                         "identical":  true,
+                                         "sourceBlob":  "2a75ae55cb4736db0b6d04948a1afb9a93bac07f",
+                                         "composedBlob":  "2a75ae55cb4736db0b6d04948a1afb9a93bac07f",
+                                         "file":  "app/studio/(app)/tracking/[id]/__tests__/tracking-labels.test.tsx"
+                                     },
+                                     {
+                                         "identical":  true,
+                                         "sourceBlob":  "ad72bfe0e5a79e038c18b41237b4fc431824bc38",
+                                         "composedBlob":  "ad72bfe0e5a79e038c18b41237b4fc431824bc38",
+                                         "file":  "app/studio/(app)/tracking/[id]/__tests__/tracking-permiso-efectivo.test.tsx"
+                                     },
+                                     {
+                                         "identical":  true,
+                                         "sourceBlob":  "7fcaf5399dde37318a1fb3a79180dd21c477b175",
+                                         "composedBlob":  "7fcaf5399dde37318a1fb3a79180dd21c477b175",
+                                         "file":  "app/studio/(app)/tracking/[id]/__tests__/tracking-razones-resto.test.tsx"
+                                     },
+                                     {
+                                         "identical":  true,
+                                         "sourceBlob":  "76dfaebbde6721fc36a7a1c0caa29c9a63691645",
+                                         "composedBlob":  "76dfaebbde6721fc36a7a1c0caa29c9a63691645",
+                                         "file":  "app/studio/(app)/tracking/[id]/_components/ShipmentDataPanel.tsx"
+                                     },
+                                     {
+                                         "identical":  true,
+                                         "sourceBlob":  "5b2f3bd31250e8d7d64dfc2bc107353732a4d791",
+                                         "composedBlob":  "5b2f3bd31250e8d7d64dfc2bc107353732a4d791",
+                                         "file":  "app/studio/(app)/tracking/[id]/_components/ShipmentEditing.module.css"
+                                     },
+                                     {
+                                         "identical":  true,
+                                         "sourceBlob":  "e732a9a9247a0abb0779001afd919a9f412ee745",
+                                         "composedBlob":  "e732a9a9247a0abb0779001afd919a9f412ee745",
+                                         "file":  "app/studio/(app)/tracking/[id]/_components/ShipmentPlanPanel.tsx"
+                                     },
+                                     {
+                                         "identical":  true,
+                                         "sourceBlob":  "d858bc0de1f0a4d05247e363c65332182fc27f6e",
+                                         "composedBlob":  "d858bc0de1f0a4d05247e363c65332182fc27f6e",
+                                         "file":  "app/studio/(app)/tracking/[id]/datos-lectura-actions.ts"
+                                     },
+                                     {
+                                         "identical":  true,
+                                         "sourceBlob":  "cb09a0b6d1fc2c7128b9162b646608c0092cc67b",
+                                         "composedBlob":  "cb09a0b6d1fc2c7128b9162b646608c0092cc67b",
+                                         "file":  "app/studio/(app)/tracking/__tests__/ocultar-nombres-cn.test.tsx"
+                                     },
+                                     {
+                                         "identical":  true,
+                                         "sourceBlob":  "069b2ac38afbd8744554e1c413ca378d65854c5b",
+                                         "composedBlob":  "069b2ac38afbd8744554e1c413ca378d65854c5b",
+                                         "file":  "app/studio/_components/__tests__/claridad-t5c-contract.test.ts"
+                                     },
+                                     {
+                                         "identical":  false,
+                                         "sourceBlob":  "905527da91f1e0b495050bd2475f9192ed3e57a9",
+                                         "composedBlob":  "e7f9065739b0067b79cb05745bffba4679920cc1",
+                                         "file":  "docs/specs/0688-rebrand-simetria-pantallas/spec.md"
+                                     },
+                                     {
+                                         "identical":  true,
+                                         "sourceBlob":  "ec1fe273aaf45fce1ebecf9adec617e52580e103",
+                                         "composedBlob":  "ec1fe273aaf45fce1ebecf9adec617e52580e103",
+                                         "file":  "scripts/fixtures/tracking-edicion-producto-build.mjs"
+                                     },
+                                     {
+                                         "identical":  true,
+                                         "sourceBlob":  "0908b079870c79f8f4b5083672ef05671eea5ac2",
+                                         "composedBlob":  "0908b079870c79f8f4b5083672ef05671eea5ac2",
+                                         "file":  "scripts/fixtures/tracking-edicion-producto.tsx"
+                                     }
+                                 ],
+                     "mergeParents":  "d4c69826e629de6fdd57ad886a002d07ba2884a4 de7785c7d579dbc0fc8bb7c2751bbc52f2a9b401",
+                     "docs":  [
+                                  {
+                                      "source":  "d4c69826e629de6fdd57ad886a002d07ba2884a4",
+                                      "count":  1494,
+                                      "preservedLinesInOrder":  true
+                                  },
+                                  {
+                                      "source":  "de7785c7d579dbc0fc8bb7c2751bbc52f2a9b401",
+                                      "count":  1465,
+                                      "preservedLinesInOrder":  true
+                                  }
+                              ],
+                     "manifests":  [
+                                       {
+                                           "identical":  true,
+                                           "composedBlob":  "de12083ad4f7aa8d9a803a747d8fa999365ca81d",
+                                           "file":  "scripts/qa/fixtures/formato-salida-base.json",
+                                           "baseBlob":  "de12083ad4f7aa8d9a803a747d8fa999365ca81d"
+                                       },
+                                       {
+                                           "identical":  true,
+                                           "composedBlob":  "e9849199b8a38e500e1b963de01bcdc7e47318b3",
+                                           "file":  "scripts/qa/fixtures/higiene-estilos-base.json",
+                                           "baseBlob":  "e9849199b8a38e500e1b963de01bcdc7e47318b3"
+                                       },
+                                       {
+                                           "identical":  true,
+                                           "composedBlob":  "749e3ddd31edd7af48e32235cf39dee3e3497a58",
+                                           "file":  "docs/specs/0688-rebrand-simetria-pantallas/encabezados-pendientes.json",
+                                           "baseBlob":  "749e3ddd31edd7af48e32235cf39dee3e3497a58"
+                                       },
+                                       {
+                                           "identical":  true,
+                                           "composedBlob":  "1905a3037b860eebe4c3d1f6d34324882d3b0fb6",
+                                           "file":  "docs/specs/0688-rebrand-simetria-pantallas/encabezados-matriz.md",
+                                           "baseBlob":  "1905a3037b860eebe4c3d1f6d34324882d3b0fb6"
+                                       },
+                                       {
+                                           "identical":  true,
+                                           "composedBlob":  "b769491c45eb1a9c66bc30075f07fb73a95bd74e",
+                                           "file":  "docs/specs/0688-rebrand-simetria-pantallas/encabezados-analisis-props.json",
+                                           "baseBlob":  "b769491c45eb1a9c66bc30075f07fb73a95bd74e"
+                                       },
+                                       {
+                                           "identical":  true,
+                                           "composedBlob":  "6676812121bf7a794734330e45dcfb4a9348247a",
+                                           "file":  "scripts/fixtures/f12-rutas.json",
+                                           "baseBlob":  "6676812121bf7a794734330e45dcfb4a9348247a"
+                                       },
+                                       {
+                                           "identical":  true,
+                                           "composedBlob":  "27eb8d803de1b949be012ab8d1974089478566f7",
+                                           "file":  "scripts/qa/fixtures/formato-icu-referencia.json",
+                                           "baseBlob":  "27eb8d803de1b949be012ab8d1974089478566f7"
+                                       },
+                                       {
+                                           "identical":  true,
+                                           "composedBlob":  "e9b4bea1afd94e409f695c46f036f7ff8528d604",
+                                           "file":  "scripts/qa/fixtures/higiene-migracion-firmas.json",
+                                           "baseBlob":  "e9b4bea1afd94e409f695c46f036f7ff8528d604"
+                                       }
+                                   ],
+                     "dependencyLocks":  [
+                                             {
+                                                 "Hash":  "FAA9DF387BD3C3AF6F7FDE015EDEECD5927D32927B53448B286676AF120B174D",
+                                                 "Path":  "C:\\Users\\AKX generator\\Desktop\\Developer\\Orca\\DTDCARGO\\rebrand-candidato-tracking-conjunto\\pnpm-lock.yaml"
+                                             },
+                                             {
+                                                 "Hash":  "FAA9DF387BD3C3AF6F7FDE015EDEECD5927D32927B53448B286676AF120B174D",
+                                                 "Path":  "C:\\Users\\AKX generator\\Desktop\\Developer\\Orca\\DTDCARGO\\rebrand-qa-gate-reparado\\pnpm-lock.yaml"
+                                             },
+                                             {
+                                                 "Hash":  "FAA9DF387BD3C3AF6F7FDE015EDEECD5927D32927B53448B286676AF120B174D",
+                                                 "Path":  "C:\\Users\\AKX generator\\Desktop\\Developer\\Orca\\DTDCARGO\\rebrand-qa-gate-reparado\\node_modules\\.pnpm\\lock.yaml"
+                                             }
+                                         ],
+                     "visualIdentity":  "Fuentes y CSS del banco idÃƒÂ©nticos a de7785c7d; navegador no ejecutado",
+                     "actionsIdentity":  "actions.ts y datos-reservados-actions.ts idÃƒÂ©nticos a d4c69826e; lector explÃƒÂ­cito idÃƒÂ©ntico a de7785c7d"
+                 },
+    "vitest":  {
+                   "exit":  1,
+                   "startupAttemptPreserved":  "matriz-arranque1.log / ERR_UNSUPPORTED_ESM_URL_SCHEME; solo configuraciÃ³n externa corregida",
+                   "execution":  {
+                                     "start":  "2026-11-25T11:37:17.8366428-04:00",
+                                     "end":  "2026-11-25T11:39:55.0658929-04:00",
+                                     "seconds":  157.2317632,
+                                     "exit":  1
+                                 },
+                   "passed":  277,
+                   "perFile":  {
+                                   "value":  [
+                                                 {
+                                                     "passed":  4,
+                                                     "failed":  0,
+                                                     "total":  4,
+                                                     "pending":  0,
+                                                     "status":  "passed",
+                                                     "file":  "scripts/__tests__/component-registry.test.ts"
+                                                 },
+                                                 {
+                                                     "passed":  41,
+                                                     "failed":  1,
+                                                     "total":  42,
+                                                     "pending":  0,
+                                                     "status":  "failed",
+                                                     "file":  "scripts/__tests__/env-example-contract.test.ts"
+                                                 },
+                                                 {
+                                                     "passed":  24,
+                                                     "failed":  0,
+                                                     "total":  24,
+                                                     "pending":  0,
+                                                     "status":  "passed",
+                                                     "file":  "app/studio/_components/__tests__/claridad-t5c-contract.test.ts"
+                                                 },
+                                                 {
+                                                     "passed":  14,
+                                                     "failed":  0,
+                                                     "total":  14,
+                                                     "pending":  0,
+                                                     "status":  "passed",
+                                                     "file":  "app/studio/_components/__tests__/url-filter-state-contract.test.ts"
+                                                 },
+                                                 {
+                                                     "passed":  6,
+                                                     "failed":  0,
+                                                     "total":  6,
+                                                     "pending":  0,
+                                                     "status":  "passed",
+                                                     "file":  "lib/studio/naviera/__tests__/capacity-guard.test.ts"
+                                                 },
+                                                 {
+                                                     "passed":  3,
+                                                     "failed":  0,
+                                                     "total":  3,
+                                                     "pending":  0,
+                                                     "status":  "passed",
+                                                     "file":  "app/studio/(app)/cn/_components/AlmacenCnClient.test.ts"
+                                                 },
+                                                 {
+                                                     "passed":  21,
+                                                     "failed":  0,
+                                                     "total":  21,
+                                                     "pending":  0,
+                                                     "status":  "passed",
+                                                     "file":  "app/studio/(app)/dashboard/__tests__/dashboard-enlaces-existen.test.ts"
+                                                 },
+                                                 {
+                                                     "passed":  10,
+                                                     "failed":  0,
+                                                     "total":  10,
+                                                     "pending":  0,
+                                                     "status":  "passed",
+                                                     "file":  "app/studio/(app)/facturacion/_components/FacturacionClient.intencion.test.tsx"
+                                                 },
+                                                 {
+                                                     "passed":  3,
+                                                     "failed":  0,
+                                                     "total":  3,
+                                                     "pending":  0,
+                                                     "status":  "passed",
+                                                     "file":  "app/studio/(app)/facturacion/_components/FacturacionClient.paginacion.test.tsx"
+                                                 },
+                                                 {
+                                                     "passed":  7,
+                                                     "failed":  0,
+                                                     "total":  7,
+                                                     "pending":  0,
+                                                     "status":  "passed",
+                                                     "file":  ".agents/plugins/plugins/erp-studio-governance/scripts/__tests__/policy-registry.test.mjs"
+                                                 },
+                                                 {
+                                                     "passed":  28,
+                                                     "failed":  0,
+                                                     "total":  28,
+                                                     "pending":  0,
+                                                     "status":  "passed",
+                                                     "file":  "app/studio/(app)/cn/_components/__tests__/AlmacenCnClient.seleccion.test.tsx"
+                                                 },
+                                                 {
+                                                     "passed":  16,
+                                                     "failed":  0,
+                                                     "total":  16,
+                                                     "pending":  0,
+                                                     "status":  "passed",
+                                                     "file":  "app/studio/(app)/despacho/_components/__tests__/DispatchClient.seleccion.test.tsx"
+                                                 },
+                                                 {
+                                                     "passed":  14,
+                                                     "failed":  0,
+                                                     "total":  14,
+                                                     "pending":  0,
+                                                     "status":  "passed",
+                                                     "file":  "app/studio/(app)/tracking/[id]/__tests__/datos-lectura-actions.test.ts"
+                                                 },
+                                                 {
+                                                     "passed":  7,
+                                                     "failed":  0,
+                                                     "total":  7,
+                                                     "pending":  0,
+                                                     "status":  "passed",
+                                                     "file":  "app/studio/(app)/tracking/[id]/__tests__/datos-reservados-actions.test.tsx"
+                                                 },
+                                                 {
+                                                     "passed":  7,
+                                                     "failed":  0,
+                                                     "total":  7,
+                                                     "pending":  0,
+                                                     "status":  "passed",
+                                                     "file":  "app/studio/(app)/tracking/[id]/__tests__/ficha-consumidores.test.tsx"
+                                                 },
+                                                 {
+                                                     "passed":  17,
+                                                     "failed":  0,
+                                                     "total":  17,
+                                                     "pending":  0,
+                                                     "status":  "passed",
+                                                     "file":  "app/studio/(app)/tracking/[id]/__tests__/shipment-data-panel-cifras.test.tsx"
+                                                 },
+                                                 {
+                                                     "passed":  41,
+                                                     "failed":  0,
+                                                     "total":  41,
+                                                     "pending":  0,
+                                                     "status":  "passed",
+                                                     "file":  "app/studio/(app)/tracking/[id]/__tests__/shipment-edicion-explicita.test.tsx"
+                                                 },
+                                                 {
+                                                     "passed":  5,
+                                                     "failed":  0,
+                                                     "total":  5,
+                                                     "pending":  0,
+                                                     "status":  "passed",
+                                                     "file":  "app/studio/(app)/tracking/[id]/__tests__/shipment-form-states.test.tsx"
+                                                 },
+                                                 {
+                                                     "passed":  9,
+                                                     "failed":  0,
+                                                     "total":  9,
+                                                     "pending":  0,
+                                                     "status":  "passed",
+                                                     "file":  "app/studio/(app)/tracking/[id]/__tests__/tracking-permiso-efectivo.test.tsx"
+                                                 }
+                                             ],
+                                   "Count":  19
+                               },
+                   "tests":  278,
+                   "files":  19,
+                   "failed":  1,
+                   "passedFiles":  18
+               },
+    "trackingSubset":  {
+                           "overlapsMatrix":  true,
+                           "files":  8,
+                           "total":  124,
+                           "passed":  124
+                       },
+    "nodeHeaders":  {
+                        "passed":  61,
+                        "execution":  {
+                                          "start":  "2026-11-25T11:40:24.9780588-04:00",
+                                          "end":  "2026-11-25T11:41:41.5507283-04:00",
+                                          "seconds":  76.5746637,
+                                          "exit":  1
+                                      },
+                        "failed":  5,
+                        "total":  66,
+                        "exit":  1,
+                        "skipped":  0,
+                        "diagnostic":  {
+                                           "sourceDigest":  "9e8ec59ab7ad6b7d3a2348e078817f0fcafab9da0b44f9981cc4995a2fc80b52",
+                                           "route":  {
+                                                         "file":  "app/studio/(app)/tracking/[id]/page.tsx",
+                                                         "route":  "/studio/tracking/[id]",
+                                                         "classification":  "mÃƒÂ³dulo",
+                                                         "layouts":  [
+                                                                         "app/studio/layout.tsx",
+                                                                         "app/studio/(app)/layout.tsx",
+                                                                         "app/studio/(app)/tracking/layout.tsx"
+                                                                     ],
+                                                         "states":  [
+                                                                        {
+                                                                            "titles":  [
+
+                                                                                       ],
+                                                                            "canonical":  0,
+                                                                            "guards":  [
+
+                                                                                       ],
+                                                                            "unknown":  [
+                                                                                            "prop o JSX transformado por llamada:app/studio/(app)/tracking/[id]/_components/ShipmentHeader.tsx#ShipmentHeader",
+                                                                                            "spread no resuelto:app/studio/(app)/tracking/[id]/_components/ShipmentDataPanel.tsx#DataSection-\u003eDataContent"
+                                                                                        ]
+                                                                        }
+                                                                    ]
+                                                     }
+                                       }
+                    },
+    "dailyCI":  {
+                    "passed":  85,
+                    "execution":  {
+                                      "start":  "2026-11-25T11:42:09.8617499-04:00",
+                                      "end":  "2026-11-25T11:42:12.8271199-04:00",
+                                      "seconds":  2.9663835,
+                                      "exit":  0
+                                  },
+                    "files":  1,
+                    "total":  85,
+                    "exit":  0,
+                    "skipped":  0
+                },
+    "dailySynthetic":  {
+                           "passed":  4,
+                           "execution":  {
+                                             "start":  "2026-11-25T11:42:09.3105528-04:00",
+                                             "end":  "2026-11-25T11:42:09.8149164-04:00",
+                                             "seconds":  0.50549919999999993,
+                                             "exit":  0
+                                         },
+                           "total":  4,
+                           "exit":  0
+                       },
+    "globalLint":  {
+                       "start":  "2026-11-25T11:42:21.4982401-04:00",
+                       "end":  "2026-11-25T11:42:41.2776174-04:00",
+                       "command":  "node node_modules/eslint/bin/eslint.js",
+                       "seconds":  19.781386599999998,
+                       "exit":  2
+                   },
+    "globalTypes":  {
+                        "pruneExit":  0,
+                        "start":  "2026-11-25T11:43:03.8138381-04:00",
+                        "command":  "node scripts/prune-next-types.mjs \u0026\u0026 tsc --noEmit (tsconfig.json real)",
+                        "exit":  2,
+                        "end":  "2026-11-25T11:45:40.0666560-04:00",
+                        "seconds":  156.2568168
+                    },
+    "browser":  "NO EJECUTADO: CSS y fuentes visuales idÃ©nticos al SHA aprobado",
+    "verify":  "NO EJECUTADO: requiere asignaciÃ³n posterior con observador externo task_3b3f78a73984",
+    "evidenceDirectory":  "LOCALAPPDATA/DTD-rebrand-evidencia/task_461468190159",
+    "externalFiles":  [
+                          {
+                              "sha256":  "FD535144946D0DBE261746579AB38FFF1C771AB8BDE6091A38050152B35F68E4",
+                              "file":  "diagnostico-ast-exit.json",
+                              "bytes":  151
+                          },
+                          {
+                              "sha256":  "E68900441A9CAED832EE0D862C258611E71D87B67DBE17A54D030410174D1A9C",
+                              "file":  "diagnostico-ast.json",
+                              "bytes":  754
+                          },
+                          {
+                              "sha256":  "D0C742DC3D3ACE99D2E5DABC8AC981A24B04B1789ED991AFC8D98B700787E478",
+                              "file":  "diagnostico-ast.log",
+                              "bytes":  1268
+                          },
+                          {
+                              "sha256":  "7AA49176517730E0B7A1179BEFFFD23F544C48B836CE46CA2B18A1845C773A50",
+                              "file":  "diagnostico-ast.mjs",
+                              "bytes":  496
+                          },
+                          {
+                              "sha256":  "C915D9196290DCF5D662A3B3126DDA2BDAB53A277571EC06C93E1E1791670120",
+                              "file":  "diario-ci-exit.json",
+                              "bytes":  150
+                          },
+                          {
+                              "sha256":  "3BF72FEEB894BD63C664C2AEC7A81E307FF55A89EC1BDDD131F1DEC17D63C519",
+                              "file":  "diario-ci.json",
+                              "bytes":  32062
+                          },
+                          {
+                              "sha256":  "9809972FC6FB0B844DD4C23D6B18E8CC3340187429FA74148F9455C65C15AF3D",
+                              "file":  "diario-ci.log",
+                              "bytes":  916
+                          },
+                          {
+                              "sha256":  "CA9C10838761F52A5A135F7AC553AE3E30CF6EA17703540D5D5EDABAE41B15B8",
+                              "file":  "diario-sinteticos-exit.json",
+                              "bytes":  160
+                          },
+                          {
+                              "sha256":  "9740B6F243E208EADE1B2A3A40CBCB28460311EC74C1B3B98D5538482B170E03",
+                              "file":  "diario-sinteticos.log",
+                              "bytes":  11136
+                          },
+                          {
+                              "sha256":  "D004EA440A5429C5CE5CE821F7D9251EB715DA5D4A7453C851E83AD6BDE4E269",
+                              "file":  "encabezados-exit.json",
+                              "bytes":  151
+                          },
+                          {
+                              "sha256":  "AE8066C071C2D4CA34D4785F4DBC9CAD4B25CA712DD55C094D9EBECB3E3A592A",
+                              "file":  "encabezados.log",
+                              "bytes":  27282
+                          },
+                          {
+                              "sha256":  "6FD2728CAA9B9612413716CC87BE21E3099534DAB0F0101CB6DCA493485ABB6B",
+                              "file":  "lint-config-cjs.log",
+                              "bytes":  1516
+                          },
+                          {
+                              "sha256":  "1A4D2532CB873368DBD29415C161EE9AAA54C4E36633A37923E59CFBDF324D77",
+                              "file":  "lint-config-mts.json",
+                              "bytes":  94280
+                          },
+                          {
+                              "sha256":  "E60718872716F80EEFC0D76EDBF74B79F6E9DD1F55F3AA7A662A6F95BCC86096",
+                              "file":  "lint-global-exit.json",
+                              "bytes":  218
+                          },
+                          {
+                              "sha256":  "0AF2CE98032D68F1F2B2203C2355BB7C526F2740C61A905A60E0C12CD8FFEC7B",
+                              "file":  "lint-global.log",
+                              "bytes":  1516
+                          },
+                          {
+                              "sha256":  "54BE3C025692507DB2EF18C7F3AD355B33917F204BB4010A85549899EBDF1B27",
+                              "file":  "matriz-archivos.json",
+                              "bytes":  1477
+                          },
+                          {
+                              "sha256":  "5EC1DF10672793E0A740DCAF0CA1DE8F8E88F137A3AF2EE70861BCF997CF08D6",
+                              "file":  "matriz-arranque1-exit.json",
+                              "bytes":  150
+                          },
+                          {
+                              "sha256":  "2D06D5B5F6ECCE67C6DCDE725A3D597626A11EFD6E0CD0DEF9E5806C892732BC",
+                              "file":  "matriz-arranque1.log",
+                              "bytes":  3032
+                          },
+                          {
+                              "sha256":  "7DD33F9C1985FE1C0840FD8D30C8FBE28F943B7E0C46B68C4CF57D041F2CC14F",
+                              "file":  "matriz-exit.json",
+                              "bytes":  152
+                          },
+                          {
+                              "sha256":  "BA412C08BFB1B96E307DAB3D507CA422AC65109EE47A0D9FB0E81B30C0CDBE49",
+                              "file":  "matriz.json",
+                              "bytes":  112898
+                          },
+                          {
+                              "sha256":  "3D30EA44EB08CC36395111398C33414A6F3ACEB505738174874EC0F0B07B182F",
+                              "file":  "matriz.log",
+                              "bytes":  41994
+                          },
+                          {
+                              "sha256":  "EA099B91D82865CB625079B8B994231DE6A44047818D23DD5DBF322478BD7B30",
+                              "file":  "por-archivo.json",
+                              "bytes":  4333
+                          },
+                          {
+                              "sha256":  "C218151B1038235105F2DE52346D2C101948F331972482A0B4BF0C1739538B8E",
+                              "file":  "preflight.json",
+                              "bytes":  13473
+                          },
+                          {
+                              "sha256":  "B0C1303AB61BDB4A96624F3F0508AAF27CB8E8D42D9AE64FF17B5CB00C5F0B82",
+                              "file":  "tipos-global-exit.json",
+                              "bytes":  275
+                          },
+                          {
+                              "sha256":  "BB9B6D3B0C88567501114D97A75C09E54BDDFF9A6941E4C7B632C2B2AFCCDE56",
+                              "file":  "tipos-global.log",
+                              "bytes":  386
+                          },
+                          {
+                              "sha256":  "94B0F40E24A1B6A9FCFA8820414F76923C70E4AEB237747E703F7D34E57F5471",
+                              "file":  "tipos-prune.log",
+                              "bytes":  82
+                          },
+                          {
+                              "sha256":  "C496AB00552EB317BA8A52F0176FFB7D0A4090E8FF3CCAA69B9BB6624A1FE05C",
+                              "file":  "vitest.config.mts",
+                              "bytes":  2944
+                          },
+                          {
+                              "sha256":  "5897CCD04BF8B315002914D7C62DCDFD4892FB25E499B5685A019909381610B9",
+                              "file":  "cierre.json",
+                              "bytes":  315
+                          }
+                      ],
+    "closure":  {
+                    "remainingOwnProcesses":  [
+
+                                              ],
+                    "freeMemoryKiB":  5252836,
+                    "junctionRemoved":  true,
+                    "measuredProductUnchanged":  true,
+                    "head":  "c9749c78ae4d911c9be84abf7aca4f2486d19717",
+                    "providerStillPresent":  true,
+                    "utc":  "2026-11-25T15:49:36.9211102Z"
+                }
+}
