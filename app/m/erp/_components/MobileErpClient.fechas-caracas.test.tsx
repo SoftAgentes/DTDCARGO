@@ -477,6 +477,8 @@ describe.each(["create", "edit"] as const)("SDD-0687 ayuda accesible %s", mode =
     expect(tasa).toHaveAccessibleName("Tasa (1 USD = ? VES)");
     const id = mode === "create" ? "exp-fx-rate" : "exp-edit-fx-rate";
     expect(tasa.getAttribute("aria-describedby")?.split(" ")).toEqual([`${id}-numero`, `${id}-ayuda`]);
-    expect(tasa).toHaveAccessibleDescription(prefill ? `= 40,00 ${ayuda}` : ayuda);
+    // El nodo de preview vacio aporta solo espacio a la descripcion calculada.
+    const descripcion = prefill ? `= 40,00 ${ayuda}` : ayuda;
+    expect(tasa).toHaveAccessibleDescription(new RegExp(`^\\s*${descripcion.replaceAll(".", "\\.")}\\s*$`));
   });
 });
