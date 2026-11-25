@@ -1,5 +1,6 @@
 // Contrato SDD-0688 descubierto por harness:test y por el paso harness de verify.
 import '../qa/encabezados-casos.mts';
+import '../qa/despacho-encabezados-casos.mts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
