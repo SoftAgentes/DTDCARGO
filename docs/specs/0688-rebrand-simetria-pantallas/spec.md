@@ -874,3 +874,17 @@ Encargo task_9674cb1a9d3a. Producto intacto: siete sustituciones preservadas. Fi
 - `docs/specs/0688-rebrand-simetria-pantallas/higiene-f9.md`
 - `docs/specs/0688-rebrand-simetria-pantallas/spec.md`
 - `.agents/handoffs/task_9674cb1a9d3a.md`
+
+
+### Fase 9: recibo visual focal de siete radios de Calendario
+
+Encargo task_c338c21f4b39; producto e33da082b contra 60d2a7a149. Tras cierre fisico de Club: 12 pares DOM/PNG iguales en tres densidades y ambos temas, Mes/Agenda a 1280x1000. Dictamen focal aprobado y limites en higiene-f9.md; no cierra F9 global. Navegador/servidor propios cerrados y relevo fisico cedido a Nomina/TMS. Allowlist exacta:
+
+- `scripts/qa/calendario-radios-fixture.cjs`
+- `scripts/qa/calendario-radios-dom.js`
+- `scripts/qa/calendario-radios-medir.ps1`
+- `scripts/qa/calendario-radios-comparar.cjs`
+- `docs/specs/0688-rebrand-simetria-pantallas/calendario-radios-recibo.json`
+- `docs/specs/0688-rebrand-simetria-pantallas/higiene-f9.md`
+- `docs/specs/0688-rebrand-simetria-pantallas/spec.md`
+- `.agents/handoffs/task_c338c21f4b39.md`

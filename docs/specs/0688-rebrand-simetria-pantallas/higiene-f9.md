@@ -34,4 +34,24 @@ Pendiente fuera del piloto: otros módulos y radios sin equivalente exacto; Agen
 
 Ocho controles Node sin skips: inventario real; altas compensadas/cambio de valor/duplicado; exclusiones y objetos compartidos; usos focales del piloto con copy modificado; CSS real; tokenización parcial/color/copy sin altas falsas; movimiento A/B y multiplicidad; decimales CSS/comentarios y bindings con shadowing/aliases/spreads/ciclos. Mutantes solo en memoria. Recibo puntual íntegro por separado: 1/1 PASÓ. No se corrió segundo verify, build ni servidor.
 
-DOM base/candidata NO EJECUTADO. Director reserva turno después de Club: fixtures sintéticos, mismos eventos/fechas/viewport, normal/compact/ultra × claro/oscuro. Capturar getComputedStyle de los siete nodos (cuatro esquinas), rectángulos y estilos heredados; exigir mismos radios 3/10, medidas/posición/scroll y estados de Agenda/Mes, leyenda y festivos. Adjuntar recibo DOM y capturas antes de aceptación visual. No usar cuentas ni servicios reales. El contrato CSS no sustituye esa evidencia ni /ui-check.
+DOM base/candidata PASÓ en el encargo task_c338c21f4b39, después del cierre físico de Club. Recibo durable: [calendario-radios-recibo.json](calendario-radios-recibo.json); evidencia completa en LOCALAPPDATA/DTD-rebrand-evidencia/0688-f9-visual-e33da082b, con índice SHA-256. Candidata e33da082be3ab119274c1d1a3609720085bc46dd contra base 60d2a7a14925731f7df15b242b6d98fda4b8ceb1.
+
+24 estados: dos versiones × tres densidades × dos temas × Mes/Agenda, viewport 1280×1000 y DPR 1. Los siete sitios de código se expanden a 11 nodos en Mes y 9 en Agenda (incluidas seis muestras de leyenda). Se registraron 240 observaciones de nodos, 960 valores de esquina y cobertura de 84 combinaciones sitio/tema/densidad/versión. Las 12 parejas tienen DOM registrado idéntico y cero píxeles diferentes: mismas identidades estructurales/textos, cuatro radios, rectángulos, fuentes, colores, padding, bordes, overflow y scroll. El layout de 240 descendientes de Mes y 130 de Agenda también coincide. Se inspeccionaron capturas claras y oscuras; no se observó diferencia visible atribuible al cambio.
+
+Dimensiones de muestra, ancho×alto CSS px; idénticas entre base/candidata y ambos temas:
+
+| Sitio | Normal | Compacta | Súper compacta | Radio |
+|---|---|---|---|---|
+| AgendaView:1 | 896×228.172 | 896×228.172 | 896×228.172 | 10px |
+| CalendarClient:1 (FilterCard) | 320×274.5 | 320×258.5 | 320×252.5 | 10px |
+| CalendarLegend:1 (cada muestra) | 14×14 | 14×14 | 14×14 | 3px |
+| EventChip:1 | 110.703×17 | 110.703×17 | 110.703×17 | 3px |
+| MonthView:1 | 896×728.5 | 896×728.5 | 896×728.5 | 10px |
+| MonthView:2 (feria) | 110.703×16.344 | 110.703×16.344 | 110.703×16.344 | 3px |
+| UpcomingHolidaysCard:1 | 320×108.5 | 320×96.5 | 320×92.5 | 10px |
+
+Reproducción: genera con `node scripts/qa/calendario-radios-fixture.cjs <salida>` (F9_NODE_MODULES puede apuntar a dependencias existentes); sirve salida en 127.0.0.1:4897; abre una pestaña Orca y ejecuta `scripts/qa/calendario-radios-medir.ps1 -Page <id> -Out <salida>`; compara con `node scripts/qa/calendario-radios-comparar.cjs <salida>`. No iniciar sin relevo del Director. El generador agrega solo marcadores data-f9-site; no cambia estilos/handlers del producto. Se usan tokens.css y studio.css reales, puente tipográfico de globals.css y archivos locales Nunito Sans/Sora/JetBrains Mono. Fecha fija y datos ficticios; next/link y next/navigation son dobles locales.
+
+Una pasada diagnóstica inicial sin puente tipográfico mostró fuente de respaldo: se conserva en diagnostico-sin-fuentes-no-aceptacion y no se usa como aceptación. El recibo final exige fuentes cargadas y familia Studio. Consola final: seis mensajes informativos React y cero errores; red capturada completa: 24 entradas, todas locales. El servidor registró peticiones favicon 404 sin impacto en esta comparación.
+
+Dictamen: **APROBADO focal para la equivalencia visual de los siete radios en esta matriz**. No acredita toda F9, otros anchos, zoom, accesibilidad completa ni flujos/backend/autenticación. El fixture monta CalendarClient real con sus consumidores y estilos, no toda la aplicación Next/layout autenticado ni todos los resets globales. No se alteró producto ni se ejecutó verify general. Pestaña propia 77bf8b1f-8498-4188-a212-de77a1569d5a cerrada con closed=true, servidor Python PID 36892 terminado y puerto 4897 sin listener; relevo físico a Nómina/TMS confirmado por mensaje msg_d1b3b4428493.
