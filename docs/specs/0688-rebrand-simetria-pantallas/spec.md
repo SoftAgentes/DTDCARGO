@@ -459,3 +459,14 @@ VIS-01/VIS-02/A11Y-01: medir h1 único, escala efectiva, reflujo y teclado en
 claro/oscuro, 1280/390/320 y tres densidades, antes/después con fixtures locales.
 Reutilizar dependencias existentes, una corrida focal a la vez; verify general,
 publicación e integración pendientes del Director. Sin datos reales.
+
+### Fase 3 · Embarques (task_f187249e914a)
+Base 62787ff61. Allowlist exacta:
+- `app/studio/(app)/embarques/_components/ShipmentDetailDrawer.tsx`
+- `app/studio/(app)/embarques/_components/AsistenteBorrado.tsx`
+- `scripts/fixtures/embarques-paneles.tsx`
+- `scripts/embarques-paneles-fixture.mjs`
+- Esta spec y `.agents/handoffs/task_f187249e914a.md`.
+Sin cambios de negocio, servidores, payloads ni permisos. Verify general en el conjunto; sin publicación. El asistente conserva acciones por paso junto a su consecuencia, sin trasladarlas a una primaria global. Pie de salida sin formulario; la ficha de lectura usa DrawerFooter con enlace de navegación real.
+Medición: ambos pasan de 560 a `sm` 520; la composición de lectura y los pasos caben sin desbordamiento a 1400/390/320. Se conserva el límite móvil de DrawerShell (96vw). Detalle usa DrawerFooter con navegación real a Tracking y Cerrar; asistente conserva pie de salida sin formulario y acciones por paso junto al riesgo. No hay pie Siguiente/Anterior ni ejecución global del plan. Clasificación: cumplimiento BTN-01/A11Y-01 en el alcance medido; no aplica submit de formulario; composición de salida documentada, sin promoción CMP. Verify general y aceptación integrada siguen pendientes del conjunto.
+- Evidencia durable de este corte (allowlist): `docs/specs/0688-rebrand-simetria-pantallas/assets/embarques-paneles-evidencia.json`.
