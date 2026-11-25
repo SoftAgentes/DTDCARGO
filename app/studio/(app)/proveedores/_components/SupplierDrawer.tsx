@@ -13,10 +13,11 @@ import styles from "./PanelesProveedor.module.css";
  * Edición: el cliente queda fijo (no se reasigna un proveedor de dueño).
  */
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/app/studio/_components/ui/ToastProvider";
 import { Aviso } from "@/app/studio/_components/ui/Aviso";
+import { ConfirmDialog } from "@/app/studio/_components/ui/ConfirmDialog";
 import {
   DrawerShell,
   DrawerFooter,
@@ -57,6 +58,31 @@ export function SupplierDrawer({
   const [notes, setNotes] = useState(supplier?.notes ?? "");
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+  const closed = useRef(false);
+  const submitting = useRef(false);
+  const lastField = useRef<HTMLElement | null>(null);
+  // Los controles son de estado, sin name: comparar lo que se guardaría,
+  // no FormData ni el texto transitorio de búsqueda del cliente.
+  const draft = JSON.stringify([clientMarkbox, name.trim(), city.trim(), wechat.trim(), contact.trim(), notes.trim()]);
+  const [initialDraft] = useState(draft);
+  const finish = () => {
+    if (closed.current) return;
+    closed.current = true;
+    onClose();
+  };
+  const requestClose = () => {
+    if (submitting.current || closed.current) return;
+    if (draft !== initialDraft) setConfirming(true);
+    else finish();
+  };
+  const keepEditing = () => {
+    setConfirming(false);
+    // Tras desmontar ConfirmDialog y su restauración de foco, volver al campo.
+    requestAnimationFrame(() => {
+      if (lastField.current?.isConnected) lastField.current.focus();
+    });
+  };
 
   // Proveedores que YA tiene este cliente (dedup mientras se escribe el nombre).
   const similar = useMemo(() => {
@@ -75,7 +101,8 @@ export function SupplierDrawer({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!canSubmit || pending) return;
+    if (!canSubmit || submitting.current || closed.current) return;
+    submitting.current = true;
     setError(null);
     setPending(true);
 
@@ -87,18 +114,24 @@ export function SupplierDrawer({
       notes: notes.trim() || null,
     };
 
-    const r = editing
-      ? await updateStudioSupplierAction(supplier!.id, payload)
-      : await createStudioSupplierAction({ clientMarkbox, ...payload });
+    try {
+      const r = editing
+        ? await updateStudioSupplierAction(supplier!.id, payload)
+        : await createStudioSupplierAction({ clientMarkbox, ...payload });
 
-    setPending(false);
-    if (r.error) {
-      setError(r.error);
-      return;
+      if (r.error) {
+        setError(r.error);
+        return;
+      }
+      toast.success(editing ? "Proveedor actualizado" : "Proveedor creado");
+      finish();
+      router.refresh();
+    } catch {
+      setError("No se pudo guardar el proveedor. Tus cambios se conservaron; intenta de nuevo.");
+    } finally {
+      submitting.current = false;
+      setPending(false);
     }
-    toast.success(editing ? "Proveedor actualizado" : "Proveedor creado");
-    onClose();
-    router.refresh();
   };
 
   return (
@@ -109,13 +142,16 @@ export function SupplierDrawer({
           ? `Cliente ${supplier!.client_markbox}`
           : "A nombre de un cliente — igual que si lo registrara desde su portal"
       }
-      onClose={onClose}
+      onClose={requestClose}
       pending={pending}
       tamano="sm"
     >
       <form className={styles.formulario}
         id="studio-supplier-form"
         onSubmit={handleSubmit}
+        onFocusCapture={(e) => {
+          if (e.target instanceof HTMLElement && e.target.matches("input, textarea")) lastField.current = e.target;
+        }}
         style={{
           flex: 1,
           overflow: "auto",
@@ -243,11 +279,23 @@ export function SupplierDrawer({
 
       <DrawerFooter
         formId="studio-supplier-form"
-        onClose={onClose}
+        onClose={requestClose}
         isPending={pending}
         canSubmit={canSubmit}
         submitLabel={editing ? "Guardar cambios" : "Crear proveedor"}
         pendingLabel="Guardando…"
+      />
+      <ConfirmDialog
+        open={confirming}
+        danger
+        initialFocus="safe"
+        title="Descartar cambios sin guardar"
+        message="Tienes cambios sin guardar. Si descartas, se perderán."
+        confirmLabel="Descartar cambios"
+        cancelLabel="Seguir editando"
+        pending={pending}
+        onCancel={keepEditing}
+        onConfirm={() => { setConfirming(false); finish(); }}
       />
     </DrawerShell>
   );
