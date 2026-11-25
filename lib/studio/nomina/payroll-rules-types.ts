@@ -331,7 +331,7 @@ export const PAYROLL_RULES_DEFAULTS: PayrollRulesInput = {
 /** Días de utilidades nunca por debajo del mínimo legal (LOTTT Art. 131). */
 export const UTILIDADES_MIN_DAYS = 30;
 
-// Campos % (deducciones, recargos y aportes del patrono) que deben quedar entre 0 y 100.
+// Deducciones 0 a 100 y recargos no negativos (pueden superar 100).
 const PCT_FIELDS = [
   "sso_pct",
   "rpe_pct",
@@ -455,12 +455,13 @@ export function validatePayrollRulesInput(
   const dayMethod = String(raw.day_method ?? "30").trim();
   if (!isDayMethod(dayMethod)) errors.day_method = "Método de días inválido.";
 
-  // Porcentajes 0–100.
+  // Deducciones 0–100.
   const pct: Record<PctField, number> = {} as Record<PctField, number>;
   for (const f of PCT_FIELDS) {
     const n = Number(raw[f] ?? PAYROLL_RULES_DEFAULTS[f]);
-    if (!Number.isFinite(n) || n < 0 || n > 100) {
-      errors[f] = `${PCT_LABEL[f]} debe estar entre 0 y 100.`;
+    const recargo = f === "overtime_pct" || f === "night_pct" || f === "holiday_pct";
+    if (!Number.isFinite(n) || n < 0 || (!recargo && n > 100)) {
+      errors[f] = recargo ? `${PCT_LABEL[f]} no puede ser negativo.` : `${PCT_LABEL[f]} debe estar entre 0 y 100.`;
     }
     pct[f] = round2(n);
   }

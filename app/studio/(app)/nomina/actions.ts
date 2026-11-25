@@ -28,7 +28,7 @@
 
 "use server";
 
-import { validarEntradaNomina } from "@/lib/studio/nomina/entrada-humana";
+import { DECIMALES_REGLAS, validarEntradaNomina } from "@/lib/studio/nomina/entrada-humana";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/db/server";
 import {
@@ -584,8 +584,8 @@ export async function savePayrollRulesAction(
   const denial = await moduleEditDenial(supabase, MODULE_ID);
   if (denial) return { error: denial };
 
-  const { input, fieldErrors } = validatePayrollRulesInput(
-    payrollRulesRawFromForm(formData),
+  const { input, fieldErrors } = validarEntradaNomina(
+    payrollRulesRawFromForm(formData), DECIMALES_REGLAS, validatePayrollRulesInput,
   );
   if (fieldErrors) return { fieldErrors };
 
@@ -629,7 +629,7 @@ export async function createAttendanceAction(
   const denial = await moduleEditDenial(supabase, MODULE_ID);
   if (denial) return { error: denial };
 
-  const { input, fieldErrors } = validateAttendanceInput(attendanceRawFromForm(formData));
+  const { input, fieldErrors } = validarEntradaNomina(attendanceRawFromForm(formData), ["overtime_hours", "night_hours"], validateAttendanceInput, { overtime_hours: 0.5, night_hours: 0.5 });
   if (fieldErrors) return { fieldErrors };
 
   const tenantId = await resolveTenantId(supabase);
@@ -673,7 +673,7 @@ export async function updateAttendanceAction(
   const denial = await moduleEditDenial(supabase, MODULE_ID);
   if (denial) return { error: denial };
 
-  const { input, fieldErrors } = validateAttendanceInput(attendanceRawFromForm(formData));
+  const { input, fieldErrors } = validarEntradaNomina(attendanceRawFromForm(formData), ["overtime_hours", "night_hours"], validateAttendanceInput, { overtime_hours: 0.5, night_hours: 0.5 });
   if (fieldErrors) return { fieldErrors };
 
   const { error } = await supabase

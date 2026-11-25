@@ -9,7 +9,8 @@ vi.mock("@/lib/db/server", () => ({createClient:async()=>({
   auth:{getUser:async()=>({data:{user:{id:"u"}}})},
   from:(table:string)=>({select:()=>({maybeSingle:async()=>({data:{tenant_id:"t"}})}),insert:async(payload:Record<string,unknown>)=>{m.writes.push({table,payload});return {error:null};}}),
 })}));
-import {createLoanAction,createContractorPaymentAction,createEmployeeAction,createContractorAction} from "../actions";
+vi.mock("@/lib/studio/nomina/payroll-rules-queries",()=>({upsertPayrollRules:async(_client:unknown,_tenant:string,payload:Record<string,unknown>)=>{m.writes.push({table:"reglas",payload});return {error:null};}}));
+import {savePayrollRulesAction,createAttendanceAction,createLoanAction,createContractorPaymentAction,createEmployeeAction,createContractorAction} from "../actions";
 const fd=(r:Record<string,string>)=>{const f=new FormData();for(const [k,v]of Object.entries(r))f.set(k,v);return f;};
 beforeEach(()=>{m.writes=[];m.denial=null;});
 describe("acciones reales con DB en memoria",()=>{
@@ -26,4 +27,17 @@ describe("acciones reales con DB en memoria",()=>{
     expect(m.writes).toEqual([]);
   });
   it("permiso denegado no escribe",async()=>{m.denial="Sin permiso";expect(await createLoanAction({},fd({principal_usd:"12,50"}))).toEqual({error:"Sin permiso"});expect(m.writes).toEqual([]);});
+});
+
+it("reglas y horas reales conservan coma sin escrituras remotas",async()=>{
+ expect(await savePayrollRulesAction({},fd({overtime_pct:"150,50",pension_contrib_pct:"15,00",sso_pct:"12,50",vigente_desde:"2026-11-25"}))).toEqual({ok:true});
+ expect(m.writes[0]).toMatchObject({table:"reglas",payload:{overtime_pct:150.5,pension_contrib_pct:15,sso_pct:12.5,sso_patronal_pct:null}});
+ expect(await createAttendanceAction({},fd({employee_id:"e",work_date:"2026-11-25",overtime_hours:"0,5",night_hours:"24"}))).toEqual({ok:true});
+ expect(m.writes[1]).toMatchObject({table:"nomina_attendance",payload:{overtime_hours:0.5,night_hours:24}});
+});
+it.each(["0,25","24,5","-0,5","1e1","1.234,5"])("horas %s no escribe",async v=>{
+ expect((await createAttendanceAction({},fd({employee_id:"e",work_date:"2026-11-25",overtime_hours:v}))).fieldErrors?.overtime_hours).toBeTruthy();expect(m.writes).toEqual([]);
+});
+it.each([["sso_pct","100,01"],["pension_contrib_pct","15,01"],["overtime_pct","150,501"]])("regla %s invalida no escribe",async(campo,v)=>{
+ expect((await savePayrollRulesAction({},fd({[campo]:v}))).fieldErrors?.[campo]).toBeTruthy();expect(m.writes).toEqual([]);
 });

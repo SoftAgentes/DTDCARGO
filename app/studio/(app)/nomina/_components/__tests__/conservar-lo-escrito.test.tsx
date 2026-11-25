@@ -120,7 +120,7 @@ function llenar(form: HTMLFormElement) {
       const opciones = Array.from((el as HTMLSelectElement).options).filter((o) => !o.disabled && o.value !== el.value);
       if (opciones.length) fireEvent.change(el, { target: { value: opciones[opciones.length - 1].value } });
     } else if (esFecha(el)) fireEvent.change(el, { target: { value: "15/03/2026" } });
-    else if (el.type === "number") fireEvent.change(el, { target: { value: "123" } });
+    else if (el.type === "number" || (el instanceof HTMLInputElement && el.inputMode === "decimal")) fireEvent.change(el, { target: { value: "123" } });
     else if (el.type === "date") fireEvent.change(el, { target: { value: "2026-03-15" } });
     else if (el.type === "time") fireEvent.change(el, { target: { value: "08:30" } });
     else if (el.type === "email") fireEvent.change(el, { target: { value: "ana@example.test" } });

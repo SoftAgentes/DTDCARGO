@@ -32,7 +32,7 @@ export function Field({
   // el foco al primer campo con error.
   const control = isValidElement<ControlProps>(children) && CONTROLES.includes(children.type) ? children : null;
   const ayudaDecimal = control?.props.inputMode === "decimal" ? `Usa coma o punto decimal, sin miles. Hasta 2 decimales.${String(control.props.step) === "0.5" ? " Incrementos de 0,5 horas." : ""}` : null;
-  const ayudaVisible = ayudaDecimal ? <>{ayuda}{ayuda ? " " : ""}{ayudaDecimal}</> : ayuda;
+  const decimalId = `${baseId}-decimal`;
   const controlId = control?.props.id ?? baseId;
   const errorId = `${baseId}-error`;
   const ayudaId = `${baseId}-ayuda`;
@@ -46,18 +46,19 @@ export function Field({
         ? cloneElement(control, {
             id: controlId,
             ...(error && { "aria-invalid": true }),
-            ...((error || ayudaVisible) && {
-              "aria-describedby": [control.props["aria-describedby"], ayudaVisible ? ayudaId : null, error ? errorId : null]
+            ...((error || ayuda || ayudaDecimal) && {
+              "aria-describedby": [control.props["aria-describedby"], ayuda ? ayudaId : null, ayudaDecimal ? decimalId : null, error ? errorId : null]
                 .filter(Boolean)
                 .join(" "),
             }),
           })
         : children}
-      {ayudaVisible && (
+      {ayuda && (
         <p id={ayudaId} style={{ font: "500 11px/1.3 var(--f-sans)", color: "var(--ink-soft)", margin: "var(--s-1) 0 0" }}>
-          {ayudaVisible}
+          {ayuda}
         </p>
       )}
+      {ayudaDecimal && <p id={decimalId} style={{ font: "500 11px/1.3 var(--f-sans)", color: "var(--ink-soft)", margin: "var(--s-1) 0 0" }}>{ayudaDecimal}</p>}
       {error && (
         <p id={errorId} style={{ font: "500 11px/1.3 var(--f-sans)", color: "var(--danger)", margin: "var(--s-1) 0 0" }}>
           {error}
