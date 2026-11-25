@@ -6,6 +6,7 @@ type SourceRecord = {
   file: string;
   record: {
     id: string;
+    status: string;
     policyRefs: Array<{ code: string }>;
     implementation: { path: string };
     replacement: { componentId: string };
@@ -22,7 +23,8 @@ describe("CMP-01 component registry", () => {
     // `date-field` entra con SDD-0660 en estado `proposed` (consumidores:
     // Conversaciones y Nómina). `encabezado-pagina` entra con SDD-0688 fase 2 en
     // estado `proposed` (consumidores: calendario, tracking y dashboard).
-    expect(sources).toHaveLength(12);
+    // Pila entra proposed con SDD-0688; su alta no implica promoción.
+    expect(sources).toHaveLength(13);
     expect(sources.map(({ record }) => record.id)).toEqual([
       "action-menu",
       "aviso",
@@ -35,8 +37,17 @@ describe("CMP-01 component registry", () => {
       "llm-mode-toggle",
       "migas",
       "numeric-input",
+      "pila",
       "segmented-control",
     ]);
+    expect(sources.find(({ record }) => record.id === "pila")?.record).toMatchObject({
+      status: "proposed",
+      implementation: { path: "app/studio/_components/ui/Pila.tsx", exportName: "Pila" },
+      consumers: [
+        { path: "app/studio/(app)/academia/_components/AcademiaClient.tsx" },
+        { path: "app/studio/(app)/academia/diplomas/_components/DiplomasClient.tsx" },
+      ],
+    });
     expect(
       sources
         .find(({ record }) => record.id === "confirm-dialog")

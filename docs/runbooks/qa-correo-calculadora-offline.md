@@ -12,6 +12,8 @@ node scripts/check-calculadora-e2e-cifras.mjs
 
 Los ejecutables son ESM. Los imports de Node son nativos; createRequire se limita a resolver TypeScript/JSDOM con la misma selección de dependencias de los bancos anteriores. Se conservan CORREO_TEST_DEPS y CALCULADORA_TEST_DEPS, opcionales: apuntan a la raíz de un checkout con esas dependencias. Sin esas variables se resuelve desde process.cwd(). Las rutas con espacios se pasan como valores completos de las variables, sin construir comandos de shell.
 
+El contrato de entorno reconoce los cuatro parámetros de estos bancos por ruta y nombre completos. Si otro archivo usa el mismo nombre o el banco añade un sufijo, se evalúa la lectura con las reglas de configuración del proyecto. Consulta el [catálogo de parámetros QA y contratos de filtros](qa-contratos-filtros-y-fixtures.md).
+
 ## Recibos nuevos y UTF-8
 
 Ejemplo PowerShell con un directorio único:

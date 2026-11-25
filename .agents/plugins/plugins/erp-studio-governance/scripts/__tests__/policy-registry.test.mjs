@@ -25,7 +25,7 @@ describe("PLG-01 policy registry", () => {
     ).toBe(true);
   });
 
-  it("representa A11Y-01, NumericInput y el ciclo deprecated", async () => {
+  it("representa A11Y-01, Pila, NumericInput y el ciclo deprecated", async () => {
     const registry = await buildPolicyRegistry();
     expect(
       registry.policies.some(
@@ -37,7 +37,28 @@ describe("PLG-01 policy registry", () => {
     // 6 desde SDD-0628: `aviso` entra `proposed`.
     // 7 desde SDD-0660 (`date-field` entra `proposed`); 8 con SDD-0688 fase 2
     // (`encabezado-pagina` entra `proposed`).
-    expect(registry.components).toHaveLength(12);
+    // Pila es la decimotercera pieza propuesta, sin cambiar las políticas.
+    expect(registry.components).toHaveLength(13);
+    expect(registry.components.map(({ id }) => id)).toEqual([
+      "action-menu",
+      "aviso",
+      "campo",
+      "confirm-dialog",
+      "copiar-codigo",
+      "date-field",
+      "encabezado-pagina",
+      "ficha",
+      "llm-mode-toggle",
+      "migas",
+      "numeric-input",
+      "pila",
+      "segmented-control",
+    ]);
+    expect(registry.components.find(({ id }) => id === "pila")).toMatchObject({
+      status: "proposed",
+      implementation: { path: "app/studio/_components/ui/Pila.tsx", exportName: "Pila" },
+      policyRefs: [expect.objectContaining({ code: "CMP-01", version: "1.1" })],
+    });
     expect(registry.components.find(({ id }) => id === "copiar-codigo")?.status).toBe("proposed");
     expect(registry.components.find(({ id }) => id === "migas")?.status).toBe("proposed");
     expect(registry.components.find(({ id }) => id === "date-field")?.status).toBe("proposed");
