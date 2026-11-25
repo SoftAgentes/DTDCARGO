@@ -34,7 +34,7 @@ export function FeriadoDrawer({ onClose }: { onClose: () => void }) {
       subtitle="Nacional VE o propio de la empresa"
       onClose={onClose}
       pending={isPending}
-      width={520}
+      tamano="sm"
     >
       <form
         id={FORM_ID}
