@@ -9,6 +9,7 @@ import { formatoImportePantalla, saldoDisponiblePantalla } from "@/lib/shared/im
  */
 
 import Link from "next/link";
+import { Migas } from "@/app/studio/_components/ui/Migas";
 import { notFound } from "next/navigation";
 import { KpiEstado } from "@/app/studio/_components/ui/KpiCard";
 import { createClient } from "@/lib/db/server";
@@ -152,14 +153,7 @@ export default async function InvoiceDetailPage({
 
   return (
     <div className={presentation.detailPage} style={{ maxWidth: 1100 }}>
-      {/* SDD-0603 · tramo 5e: lo que se oprime lleva contorno y no baja de 32 px. */}
-      <Link
-        href="/studio/facturacion"
-        className="studio-btn studio-btn-ghost studio-btn-sm"
-        style={{ marginBottom: 12 }}
-      >
-        <span>←</span> Volver al listado
-      </Link>
+      <Migas padre={{ etiqueta: "Facturación", href: "/studio/facturacion" }} actual={invoice.invoice_code} />
 
       <InvoiceDetailClient
         invoice={invoice}

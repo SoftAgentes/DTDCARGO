@@ -7,6 +7,7 @@
 
 import { formatCbm } from "@/lib/shared/cbm";
 import Link from "next/link";
+import { Migas } from "@/app/studio/_components/ui/Migas";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/db/server";
 import { getQuoteByCode } from "@/lib/studio/quote-queries";
@@ -67,20 +68,7 @@ export default async function QuoteDetailPage({
 
   return (
     <div style={{ maxWidth: 1100 }}>
-      <Link
-        href="/studio/cotizador"
-        style={{
-          font: "500 12px/1 var(--f-sans)",
-          color: "var(--ink-soft)",
-          textDecoration: "none",
-          display: "inline-flex",
-          alignItems: "center",
-          gap: 6,
-          marginBottom: 14,
-        }}
-      >
-        <span style={{ fontSize: 14 }}>←</span> Volver al listado
-      </Link>
+      <Migas padre={{ etiqueta: "Cotizador", href: "/studio/cotizador" }} actual={quote.quote_code} />
 
       <QuoteDetailClient quote={quote} contactPhone={contactPhone} />
 

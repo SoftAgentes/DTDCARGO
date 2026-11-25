@@ -842,3 +842,57 @@ Allowlist de esta revisión:
 - `.agents/handoffs/task_dc24b37f82fc.md`
 
 Pruebas adicionales: 2 y 3 posiciones, todas llenas, vacío intermedio/primero/último, una sola no vacía y espacios. Contrastan Guardar con validateRouteInput real, descripción del grupo y controles, borrador literal y stops_json canónico. Todas las nuevas instancias usan acciones en memoria y comprueban que no se invocan; sin escrituras. Se conserva proposed y se devuelve a revisión, sin promoción ni publicación. La suite focal se ejecuta después del commit final y su recibo conserva SHA nativo, exit y log para no confundir otra revisión con esta evidencia.
+### Fase 16 · migas de detalle (task_058609d9a771)
+
+Base fija 60d2a7a14925731f7df15b242b6d98fda4b8ceb1; hijo rebrand-0688-f16-migas.
+Allowlist previa a producto:
+- app/studio/_components/ui/Migas.tsx
+- app/studio/_components/ui/Migas.module.css
+- app/studio/_components/ui/Migas.test.tsx
+- app/studio/_components/ui/Migas.consumidores.test.tsx
+- app/studio/_components/__tests__/claridad-t5e-contract.test.ts
+- app/studio/(app)/facturacion/[code]/page.tsx
+- app/studio/(app)/cotizador/[code]/page.tsx
+- app/studio/(app)/tracking/[id]/_components/ShipmentHeader.tsx
+- app/studio/(app)/admin/agentes/[skillSlug]/page.tsx
+- scripts/fixtures/migas.tsx
+- scripts/migas-fixture.mjs
+- docs/governance/components/migas.json
+- docs/governance/generated/component-registry.json
+- .agents/plugins/plugins/erp-studio-governance/references/policy-registry.json
+- scripts/__tests__/component-registry.test.ts
+- .agents/plugins/plugins/erp-studio-governance/scripts/__tests__/policy-registry.test.mjs
+- Esta spec y .agents/handoffs/task_058609d9a771.md.
+
+Contrato propuesto CMP-01/A11Y-01: Migas recibe únicamente padre {etiqueta, href}
+y actual string ya autorizado, no registros, IDs privados, nombres de cliente ni
+permisos. nav «Ruta de navegación», ol/li y separador oculto; padre Link nativo,
+actual sin enlace con aria-current=page. Sin historial, efectos de foco, copia ni
+reconstrucción de query. Enlace subrayado, foco visible y texto sin elipsis que
+refluye. No sustituye el título de página ni las acciones del detalle.
+
+Adopción explícita del encargo en cuatro detalles, sin promoción canónica:
+Facturación → /studio/facturacion + invoice.invoice_code; Cotizador →
+/studio/cotizador + quote.quote_code; Tracking → /studio/tracking + shipment.code;
+Agentes → /studio/admin/agentes?tab=catalog + skill.name. Gates/layouts y lecturas
+existentes intactos. El tab catalog está resuelto por isTab y enlazado en el padre.
+Los cuatro retornos actuales ya apuntan a esos padres; no hay returnTo que perder.
+Tracking no transporta filtros al detalle: no inventarlos. No enlazar relaciones
+(cliente, envío convertido, UUID) como padres nuevos. Inventario anterior:
+task_759f8508f9e1, commit 8d32f0479; las demás superficies se deciden en handoff.
+
+F17 coordinada por Director msg_c05db184a978: partirá del SHA F16 y conserva
+sus spans/controles de código/copia; esta fase reemplaza solo bloques Volver.
+Preparar fixture ficticio sin servicios/clipboard, medir nombres accesibles,
+semántica, destinos exactos, teclado/foco nativos, Ctrl/clic modificado, entrada
+directa, texto largo, móvil 320/390 y temas. Comparar composición real de los
+consumidores y comprobar negativamente nombres restringidos. Pruebas seriales y
+navegador esperan relevo de F15 ctx_a04a4acceadf; sin build/verify concurrente.
+DOM no acredita apariencia, lector ni navegación Next autenticada. Estado proposed
+hasta revisión de diseño, lector, móvil/oscuro y aceptación; no declarar F16 global
+ni SDD completa, ni publicación.
+
+Contrato de regresión SDD-0603 adaptado antes de editar su prueba: Facturación
+sustituye su secundario Volver por el enlace padre de Migas con mínimo táctil 44px;
+Reportes conserva el secundario existente. Mantener verificación del destino,
+asociación de actual y control operable, sin eliminar cobertura de Reportes.
