@@ -93,58 +93,58 @@ FormData recibido por las acciones en memoria y conservará los errores y textos
 La evidencia de pruebas debe nombrar el SHA probado; si exige corrección de código,
 se registrará el nuevo SHA y se repetirá únicamente la validación afectada.
 
-## Cierre ejecutado tras relevo efectivo ? 2026-11-25
+## Cierre ejecutado tras relevo efectivo - 2026-11-25
 
-Cesi?n recibida en msg_9ccd073cd6f7: Back cerrado e1450908a, navegador liberado.
-Se verific? rama y HEAD 4cde1ff08818fd48452c47b2daf2272e274c9c5a antes de ejecutar.
-Producto intacto respecto de a620cd477; ?nico ajuste de prueba: expect del texto
-Monto durante pending pasa de n?mero 30 a cadena "30" por type=text.
+Cesion recibida en msg_9ccd073cd6f7: Back cerrado e1450908a, navegador liberado.
+Se verifico rama y HEAD 4cde1ff08818fd48452c47b2daf2272e274c9c5a antes de ejecutar.
+Producto intacto respecto de a620cd477; unico ajuste de prueba: expect del texto
+Monto durante pending pasa de numero 30 a cadena "30" por type=text.
 Manifest de fuentes y evidencia con SHA256 en task_ba957e8aaf5b-evidencia.json.
 
-PAS? focal serial completo: 202/202, tres archivos, Vitest 5.1.0, pool=forks,
+PASO focal serial completo: 202/202, tres archivos, Vitest 5.1.0, pool=forks,
 maxWorkers=1, exit 0. Primer intento threads 193/202 con 9 fallos conservados:
 siete comprobaciones TZ no cambiaban zona en hilo de Windows y dos expectativas
 de tipo del input. Se corrigieron esas dos expectativas; las siete comprobaciones
-TZ se mantuvieron intactas y pasaron en forks. No se debilit? ninguna guarda.
+TZ se mantuvieron intactas y pasaron en forks. No se debilito ninguna guarda.
 Los tres archivos incluyen las pruebas del helper/validator, el flujo completo
-MobileErpClient -> FormData -> acci?n real con dobles y las guardas contables.
+MobileErpClient -> FormData -> accion real con dobles y las guardas contables.
 No hubo solicitudes ni persistencia reales. Conserva adjuntos y pending.
 
-PAS? tipos focales TypeScript 6.0.3 (config exacta conservada fuera de Git),
+PASO tipos focales TypeScript 6.0.3 (config exacta conservada fuera de Git),
 ESLint 9.39.5 sin warnings, docs:check, governance:check, components:check,
 diff --check. Config de tipos incluye siete archivos de producto/pruebas,
 next-env y vitest.setup, incremental false, alias server-only al stub de Vitest;
 se comprobaron dependencias transitivas. Next 16.4.6, React 19.3.1, esbuild 0.28.1.
 
-Banco est?tico generado con componentes y parser/validator reales desde el mismo
-c?digo de producto, sin Next ni servicios. Acci?n de prueba captura el FormData
+Banco estatico generado con componentes y parser/validator reales desde el mismo
+codigo de producto, sin Next ni servicios. Accion de prueba captura el FormData
 real en memoria. Siete capturas (una inicial y matriz 3 monedas x 2 separadores):
-nuevo amount "12.50" con valor 12.5 siempre; USD no env?a fx_rate y validator fija
+nuevo amount "12.50" con valor 12.5 siempre; USD no envia fx_rate y validator fija
 1; VES/CNY conservan 36.50000001 y el conversor real produce 0.34 USD para el fixture.
-La tasa se midi? como precarga en navegador; su edici?n con punto/coma se midi?
-por userEvent en el flujo completo DOM, sin afirmar teclado m?vil f?sico.
+La tasa se midio como precarga en navegador; su edicion con punto/coma se midio
+por userEvent en el flujo completo DOM, sin afirmar teclado movil fisico.
 
 Navegador observado: Chromium 150.0.7871.250 / Electron 43.8.10, Windows x64,
-navigator.language es-419, documento lang es-VE. M?todo: orca focus + orca type,
+navigator.language es-419, documento lang es-VE. Metodo: orca focus + orca type,
 entrada secuencial de teclas de escritorio, no fill para insertar la cifra.
-El control anterior type=number recibi? "12.50" como "12.50" pero "12,50" como
+El control anterior type=number recibio "12.50" como "12.50" pero "12,50" como
 "1250" (coma omitida); no se presupone que todo teclado normaliza coma a punto.
 El nuevo type=text conserva literal y muestra el decimal entendido. El test DOM
-que asigna program?ticamente coma al type=number obtiene vac?o: son m?todos
+que asigna programaticamente coma al type=number obtiene vacio: son metodos
 DISTINTOS, ambos documentados, no se mezclan sus conclusiones.
 
-L?mites: no teclado m?vil nativo ni distribuci?n regional f?sica, no servidor
-Next, autenticaci?n, API o persistencia real. El banco no reproduce MobileErpClient
+Limites: no teclado movil nativo ni distribucion regional fisica, no servidor
+Next, autenticacion, API o persistencia real. El banco no reproduce MobileErpClient
 entero; el recorrido del componente entero lo cubre el focal DOM. No hay captura
-de dispositivo f?sico ni se confunde el banco con producci?n.
+de dispositivo fisico ni se confunde el banco con produccion.
 
-Revisi?n React conforme a la skill react-best-practices: estado de texto controlado,
+Revision React conforme a la skill react-best-practices: estado de texto controlado,
 sin estado derivado adicional, useEffect solo sincroniza validez del DOM, labels
-asociados, error descrito, reglas servidor despu?s de permisos; sin fetch nuevo.
+asociados, error descrito, reglas servidor despues de permisos; sin fetch nuevo.
 
-Procesos del focal, tipos, lint y generaci?n terminados; pesta?a propia del banco
+Procesos del focal, tipos, lint y generacion terminados; pestana propia del banco
 4cf3b1da-f906-4e7a-9750-240b6f3a47a3 cerrada con recibo closed=true.
-NO EJECUTADO verify general, instalaci?n, push, merge, DB o servicios.
-Pendiente exclusivamente revisi?n/integraci?n del Director y pruebas de teclado
-m?vil f?sico si se exige esa aceptaci?n. El corte local est? comprobado con los
-l?mites anteriores. Cesi?n siguiente: Cola QR ctx_09dea9a78995, con copia a Direcci?n.
+NO EJECUTADO verify general, instalacion, push, merge, DB o servicios.
+Pendiente exclusivamente revision/integracion del Director y pruebas de teclado
+movil fisico si se exige esa aceptacion. El corte local esta comprobado con los
+limites anteriores. Cesion siguiente: Cola QR ctx_09dea9a78995, con copia a Direccion.
