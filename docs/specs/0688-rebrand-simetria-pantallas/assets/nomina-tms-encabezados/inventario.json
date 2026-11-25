@@ -1,0 +1,268 @@
+{
+  "baselineSummary": {
+    "sha": "13f4609161a26886b906058b885028f445072037",
+    "tsxInspected": 700,
+    "literal": 93,
+    "filesWithLiteral": 87,
+    "canonicalInstances": 7,
+    "canonicalFiles": [
+      "app/studio/(app)/calendario/page.tsx",
+      "app/studio/(app)/clientes/_components/ClientsClient.tsx",
+      "app/studio/(app)/cn/_components/EncabezadoCn.tsx",
+      "app/studio/(app)/crm/_components/CrmPestanas.tsx",
+      "app/studio/(app)/dashboard/page.tsx",
+      "app/studio/(app)/embarques/_components/EmbarquesClient.tsx",
+      "app/studio/(app)/tracking/page.tsx"
+    ],
+    "areas": [
+      [
+        "admin",
+        13
+      ],
+      [
+        "marketing",
+        7
+      ],
+      [
+        "academia",
+        6
+      ],
+      [
+        "clientes",
+        5
+      ],
+      [
+        "despacho",
+        3
+      ],
+      [
+        "inspecciones",
+        3
+      ],
+      [
+        "(auth)",
+        3
+      ],
+      [
+        "bitacora",
+        2
+      ],
+      [
+        "cola-qr",
+        2
+      ],
+      [
+        "cotizador",
+        2
+      ],
+      [
+        "facturacion",
+        2
+      ],
+      [
+        "nomina",
+        2
+      ],
+      [
+        "reportes",
+        2
+      ],
+      [
+        "(panel)",
+        2
+      ],
+      [
+        "ajustes",
+        1
+      ],
+      [
+        "bandeja",
+        1
+      ],
+      [
+        "bugs",
+        1
+      ],
+      [
+        "club",
+        1
+      ],
+      [
+        "cobranzas",
+        1
+      ],
+      [
+        "contabilidad",
+        1
+      ],
+      [
+        "conversaciones",
+        1
+      ],
+      [
+        "costing",
+        1
+      ],
+      [
+        "debug",
+        1
+      ],
+      [
+        "direccion",
+        1
+      ],
+      [
+        "documentos",
+        1
+      ],
+      [
+        "embarques",
+        1
+      ],
+      [
+        "error.tsx",
+        1
+      ],
+      [
+        "etiquetas",
+        1
+      ],
+      [
+        "fidelizacion",
+        1
+      ],
+      [
+        "financiero-china",
+        1
+      ],
+      [
+        "fiscal",
+        1
+      ],
+      [
+        "gastos",
+        1
+      ],
+      [
+        "inventario",
+        1
+      ],
+      [
+        "mailing",
+        1
+      ],
+      [
+        "menciones",
+        1
+      ],
+      [
+        "mis-bugs",
+        1
+      ],
+      [
+        "naviera",
+        1
+      ],
+      [
+        "operarios",
+        1
+      ],
+      [
+        "ordenes-compra",
+        1
+      ],
+      [
+        "ordenes-venta",
+        1
+      ],
+      [
+        "proveedores",
+        1
+      ],
+      [
+        "reclamos",
+        1
+      ],
+      [
+        "rendiciones",
+        1
+      ],
+      [
+        "seniat",
+        1
+      ],
+      [
+        "servicios",
+        1
+      ],
+      [
+        "tarifas",
+        1
+      ],
+      [
+        "tesoreria",
+        1
+      ],
+      [
+        "tms",
+        1
+      ],
+      [
+        "tracking",
+        1
+      ],
+      [
+        "usuarios",
+        1
+      ],
+      [
+        "ve",
+        1
+      ],
+      [
+        "_components",
+        1
+      ],
+      [
+        "practica",
+        1
+      ]
+    ]
+  },
+  "baselineTargets": [
+    {
+      "file": "app/studio/(app)/nomina/page.tsx",
+      "line": 130,
+      "group": "nomina",
+      "kind": "literal"
+    },
+    {
+      "file": "app/studio/(app)/tms/page.tsx",
+      "line": 78,
+      "group": "tms",
+      "kind": "literal"
+    }
+  ],
+  "after": {
+    "tsxInspected": 700,
+    "literal": 91,
+    "canonicalInstances": 9
+  },
+  "delta": {
+    "literal": -2,
+    "canonicalInstances": 2
+  },
+  "candidateTargets": [
+    {
+      "file": "app/studio/(app)/nomina/page.tsx",
+      "line": 129,
+      "kind": "canonico"
+    },
+    {
+      "file": "app/studio/(app)/tms/page.tsx",
+      "line": 67,
+      "kind": "canonico"
+    }
+  ],
+  "directorInventorySha256": "fc2bdfbe8035470531e3cdb6e6c93105a31332144d6fbebff3ddb4c6b9c488c7"
+}

@@ -1,0 +1,331 @@
+{
+  "base": "b050648f3405cf58ad1f1dc97c3b9e2c2e6553c3",
+  "f5": "e2c895e1aa6accb55309e44f071e9da4b7098e2c",
+  "merge": "a06de18eee738333d8fdaa266ae135eec7473f59",
+  "beforeManifestSha256": "f621d27d1c94d6ef25daf7c51501f9d70411f46a606fae78857716cdc1d0386f",
+  "afterManifestSha256": "fa856de8f8862ff711f533f016ed58948521a8e42dd91b59ceac7694d0ebcc75",
+  "pendingBefore": 92,
+  "pendingAfter": 90,
+  "removed": [
+    "app/studio/(app)/nomina/page.tsx#NominaPage#literal#cd7922c7a77643ae#1",
+    "app/studio/(app)/tms/page.tsx#TmsPage#literal#b100f8fdced36d4f#1"
+  ],
+  "added": [],
+  "changedScreens": [
+    "app/studio/(app)/nomina/page.tsx",
+    "app/studio/(app)/tms/page.tsx"
+  ],
+  "scenarios": {
+    "app/studio/(app)/nomina/page.tsx": {
+      "before": {
+        "classification": "módulo",
+        "scenarios": {
+          "principal": {
+            "titles": 1,
+            "origins": [
+              "app/studio/(app)/nomina/page.tsx#NominaPage#literal#cd7922c7a77643ae#1"
+            ],
+            "canonical": 0,
+            "unknown": []
+          }
+        }
+      },
+      "after": {
+        "classification": "módulo",
+        "scenarios": {
+          "principal": {
+            "titles": 1,
+            "origins": [
+              "canonical:app/studio/_components/ui/EncabezadoPagina.tsx#EncabezadoPagina"
+            ],
+            "canonical": 1,
+            "unknown": []
+          }
+        }
+      }
+    },
+    "app/studio/(app)/tms/page.tsx": {
+      "before": {
+        "classification": "módulo",
+        "scenarios": {
+          "principal": {
+            "titles": 1,
+            "origins": [
+              "app/studio/(app)/tms/page.tsx#TmsPage#literal#b100f8fdced36d4f#1"
+            ],
+            "canonical": 0,
+            "unknown": []
+          }
+        }
+      },
+      "after": {
+        "classification": "módulo",
+        "scenarios": {
+          "principal": {
+            "titles": 1,
+            "origins": [
+              "canonical:app/studio/_components/ui/EncabezadoPagina.tsx#EncabezadoPagina"
+            ],
+            "canonical": 1,
+            "unknown": []
+          }
+        }
+      }
+    }
+  },
+  "otherScreensIdentical": true,
+  "otherPendingIdentical": true,
+  "metadataUnchanged": true,
+  "registryComponents": 13,
+  "preserved": [
+    {
+      "file": "scripts/qa/encabezados.mts",
+      "baseBlob": "90c8b63b251c55873b2e47275d7bc4f9f280e32b",
+      "mergeBlob": "90c8b63b251c55873b2e47275d7bc4f9f280e32b"
+    },
+    {
+      "file": "scripts/qa/encabezados-casos.mts",
+      "baseBlob": "79a7f03a61c22b97af9758403604dbd55d52be7d",
+      "mergeBlob": "79a7f03a61c22b97af9758403604dbd55d52be7d"
+    },
+    {
+      "file": "scripts/tests/encabezados.node.mjs",
+      "baseBlob": "8a2ba5fda97e9e95611a3a10106cf194f79385bc",
+      "mergeBlob": "8a2ba5fda97e9e95611a3a10106cf194f79385bc"
+    },
+    {
+      "file": "docs/specs/0688-rebrand-simetria-pantallas/encabezados-analisis-props.json",
+      "baseBlob": "b769491c45eb1a9c66bc30075f07fb73a95bd74e",
+      "mergeBlob": "b769491c45eb1a9c66bc30075f07fb73a95bd74e"
+    },
+    {
+      "file": "docs/governance/generated/component-registry.json",
+      "baseBlob": "c212581606c42dfbc0071f66250a17550c8b9290",
+      "mergeBlob": "c212581606c42dfbc0071f66250a17550c8b9290"
+    },
+    {
+      "file": "app/studio/_components/ui/EncabezadoPagina.tsx",
+      "baseBlob": "f0060a63ae1ab3123098b7cff51ba08be2969c61",
+      "mergeBlob": "f0060a63ae1ab3123098b7cff51ba08be2969c61"
+    },
+    {
+      "file": "app/studio/(app)/tms/_components/TmsHeaderActions.tsx",
+      "baseBlob": "aecc652d28acc7bd8cf2db16d4e114d9c791324a",
+      "mergeBlob": "aecc652d28acc7bd8cf2db16d4e114d9c791324a"
+    },
+    {
+      "file": "pnpm-lock.yaml",
+      "baseBlob": "d7945840c869d46d4755c63c72603d1cedf59629",
+      "mergeBlob": "d7945840c869d46d4755c63c72603d1cedf59629"
+    }
+  ],
+  "cli": {
+    "tsxInspected": 709,
+    "literalSites": 91,
+    "canonicalSites": 11,
+    "matrixEntries": 165,
+    "note": "Los literales incluyen el h1 de EncabezadoPagina; pending lo excluye, no son títulos renderizados"
+  },
+  "independentF5ReviewSha256": "38896e1a9f04e79605fe740ce75d2447266781cf12fc5c5a6ae66ac9b5581456",
+  "checkAgainstBase": [],
+  "registrySources": [
+    {
+      "file": "app/studio/_components/ui/ActionMenu.tsx",
+      "baseBlob": "a47e9a4fcf494123acba8d12f0a4ea98998048d7",
+      "compositionBlob": "a47e9a4fcf494123acba8d12f0a4ea98998048d7"
+    },
+    {
+      "file": "app/studio/_components/ui/Aviso.tsx",
+      "baseBlob": "7c91cc93cb6bb1db582c4b85ece7fc59ba0d8645",
+      "compositionBlob": "7c91cc93cb6bb1db582c4b85ece7fc59ba0d8645"
+    },
+    {
+      "file": "app/studio/_components/ui/Campo.tsx",
+      "baseBlob": "2b26c0961e53622effd09f8a7874618cbb09e954",
+      "compositionBlob": "2b26c0961e53622effd09f8a7874618cbb09e954"
+    },
+    {
+      "file": "app/studio/_components/ui/ConfirmDialog.tsx",
+      "baseBlob": "073368221172799287ea2a9e2a6c1bf4096b8ef1",
+      "compositionBlob": "073368221172799287ea2a9e2a6c1bf4096b8ef1"
+    },
+    {
+      "file": "app/studio/_components/ui/CopiarCodigo.tsx",
+      "baseBlob": "1a3adcb0ac86cfe0fc221119b9eacc0a9c9d4dc9",
+      "compositionBlob": "1a3adcb0ac86cfe0fc221119b9eacc0a9c9d4dc9"
+    },
+    {
+      "file": "app/studio/_components/ui/DateField.tsx",
+      "baseBlob": "6816b7c9490ffbe9c67ab17243c13880bcc9c8e4",
+      "compositionBlob": "6816b7c9490ffbe9c67ab17243c13880bcc9c8e4"
+    },
+    {
+      "file": "app/studio/_components/ui/EncabezadoPagina.tsx",
+      "baseBlob": "f0060a63ae1ab3123098b7cff51ba08be2969c61",
+      "compositionBlob": "f0060a63ae1ab3123098b7cff51ba08be2969c61"
+    },
+    {
+      "file": "app/studio/_components/ui/Ficha.tsx",
+      "baseBlob": "b37743f254f584399adecc07e68d0e951c7fb6cb",
+      "compositionBlob": "b37743f254f584399adecc07e68d0e951c7fb6cb"
+    },
+    {
+      "file": "app/studio/(app)/marketing/noticias-web/_components/LLMModeToggle.tsx",
+      "baseBlob": "9dbe24b4f313180e17f00f6c6c0ae4de490a5708",
+      "compositionBlob": "9dbe24b4f313180e17f00f6c6c0ae4de490a5708"
+    },
+    {
+      "file": "app/studio/_components/ui/Migas.tsx",
+      "baseBlob": "b80f92ece3995372e06ee1f86e9785adc1820061",
+      "compositionBlob": "b80f92ece3995372e06ee1f86e9785adc1820061"
+    },
+    {
+      "file": "app/studio/_components/ui/NumericInput.tsx",
+      "baseBlob": "81bb24c4ab275464617aa49b35c60e491cc06aff",
+      "compositionBlob": "81bb24c4ab275464617aa49b35c60e491cc06aff"
+    },
+    {
+      "file": "app/studio/_components/ui/Pila.tsx",
+      "baseBlob": "6bf2628a727bf42591ebe5d0e3f9f83398a85220",
+      "compositionBlob": "6bf2628a727bf42591ebe5d0e3f9f83398a85220"
+    },
+    {
+      "file": "app/studio/_components/ui/SegmentedControl.tsx",
+      "baseBlob": "3914724fcc0d45b9d65e36c731e08ed3b4a03f54",
+      "compositionBlob": "3914724fcc0d45b9d65e36c731e08ed3b4a03f54"
+    },
+    {
+      "file": "docs/governance/components/action-menu.json",
+      "baseBlob": "c4c2427a831fe5fe9e5174b6f53ad5381932648e",
+      "compositionBlob": "c4c2427a831fe5fe9e5174b6f53ad5381932648e"
+    },
+    {
+      "file": "docs/governance/components/aviso.json",
+      "baseBlob": "aa287495d79d1aa1f47014ca1f68b5e0915f5c0a",
+      "compositionBlob": "aa287495d79d1aa1f47014ca1f68b5e0915f5c0a"
+    },
+    {
+      "file": "docs/governance/components/campo.json",
+      "baseBlob": "a98be7b8cd5bfd31fdd1a587e54809ae0682a8ea",
+      "compositionBlob": "a98be7b8cd5bfd31fdd1a587e54809ae0682a8ea"
+    },
+    {
+      "file": "docs/governance/components/confirm-dialog.json",
+      "baseBlob": "37e5530cc2262b037d2cb851305b74dd0748d381",
+      "compositionBlob": "37e5530cc2262b037d2cb851305b74dd0748d381"
+    },
+    {
+      "file": "docs/governance/components/copiar-codigo.json",
+      "baseBlob": "7001e7d58b48a41c73d9abda30e00793f8adead2",
+      "compositionBlob": "7001e7d58b48a41c73d9abda30e00793f8adead2"
+    },
+    {
+      "file": "docs/governance/components/date-field.json",
+      "baseBlob": "f057f12d774bb16c72a3387fdf505624d16a355c",
+      "compositionBlob": "f057f12d774bb16c72a3387fdf505624d16a355c"
+    },
+    {
+      "file": "docs/governance/components/encabezado-pagina.json",
+      "baseBlob": "020f568eb5a555a63f8d06eb068c0ab35d5176eb",
+      "compositionBlob": "020f568eb5a555a63f8d06eb068c0ab35d5176eb"
+    },
+    {
+      "file": "docs/governance/components/ficha.json",
+      "baseBlob": "e7c56090f8f046ffb58313e7744c012d5e5feb17",
+      "compositionBlob": "e7c56090f8f046ffb58313e7744c012d5e5feb17"
+    },
+    {
+      "file": "docs/governance/components/llm-mode-toggle.json",
+      "baseBlob": "3244f7a69ba5cb6d68ad42f63b69dba123218845",
+      "compositionBlob": "3244f7a69ba5cb6d68ad42f63b69dba123218845"
+    },
+    {
+      "file": "docs/governance/components/migas.json",
+      "baseBlob": "00d15265ec127a483ca65c9efe4126e48630d52f",
+      "compositionBlob": "00d15265ec127a483ca65c9efe4126e48630d52f"
+    },
+    {
+      "file": "docs/governance/components/numeric-input.json",
+      "baseBlob": "abc9897581b28cef18267754eb8d0872fc0bc818",
+      "compositionBlob": "abc9897581b28cef18267754eb8d0872fc0bc818"
+    },
+    {
+      "file": "docs/governance/components/pila.json",
+      "baseBlob": "734495adfe4b3f89ec9c6a92a5a3f0889f78b586",
+      "compositionBlob": "734495adfe4b3f89ec9c6a92a5a3f0889f78b586"
+    },
+    {
+      "file": "docs/governance/components/segmented-control.json",
+      "baseBlob": "d0e643aee2289cf9e70037d65927474cbaf797a1",
+      "compositionBlob": "d0e643aee2289cf9e70037d65927474cbaf797a1"
+    }
+  ],
+  "analyzerVersion": {
+    "lastSourceCommit": "36ee9779ca11f5e22f63e8f497e7858ed5a46661",
+    "analysisRevision": "props-local-v1",
+    "f15PureNotFoundClassifierUnchanged": true
+  },
+  "productDiffFromBase": [
+    "app/studio/(app)/nomina/page.tsx",
+    "app/studio/(app)/tms/page.tsx",
+    "app/studio/_components/ui/nomina-tms-encabezados.test.tsx"
+  ],
+  "importedPagesEqualApprovedF5": true,
+  "appendices": [
+    {
+      "ref": "b050648f3",
+      "headings": 63,
+      "absent": []
+    },
+    {
+      "ref": "e2c895e1a",
+      "headings": 52,
+      "absent": []
+    }
+  ],
+  "staticChecks": {
+    "tsc": {
+      "exit": 0,
+      "command": "node node_modules/typescript/bin/tsc -p scripts/qa/tsconfig.encabezados.json"
+    },
+    "registry": {
+      "exit": 0,
+      "sources": 13
+    },
+    "governance": {
+      "exit": 0
+    },
+    "docs": {
+      "exit": 0
+    }
+  },
+  "runtime": {
+    "testedHead": "4481bd09ec1e19397099913fac8b6371d829ac18",
+    "nodeSSR": {
+      "command": "node --test --test-reporter=tap scripts/tests/encabezados.node.mjs",
+      "exit": 0,
+      "tests": 51,
+      "pass": 51,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "durationMs": 33234.8801,
+      "automaticHistoryCLIIncluded": true
+    },
+    "explicitBaseCLI": {
+      "base": "b050648f3405cf58ad1f1dc97c3b9e2c2e6553c3",
+      "exit": 0,
+      "stdout": "AST: 709 TSX; 91 h1; 11 canónicos; 165 entradas de matriz",
+      "log": "cli-base.txt"
+    },
+    "resource": {
+      "clubRelease": "msg_ad7895c74370",
+      "calendarHandoff": "msg_2ef93e92ec86",
+      "directorCopy": "msg_99df697d7723",
+      "ownProcessesFinished": true
+    },
+    "browser": "NO EJECUTADO, por alcance",
+    "generalVerify": "NO EJECUTADO, por alcance"
+  }
+}

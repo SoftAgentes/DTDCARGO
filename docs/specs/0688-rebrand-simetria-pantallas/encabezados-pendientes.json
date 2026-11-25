@@ -71,7 +71,6 @@
     "app/studio/(app)/mis-bugs/page.tsx#MisBugsPage#literal#58d638c4bd7b7e6f#1",
     "app/studio/(app)/naviera/_components/NavieraClient.tsx#NavieraClient#literal#aede56183d546a53#1",
     "app/studio/(app)/nomina/empleados/[codigo]/_components/FichaEmpleadoVista.tsx#FichaEmpleadoVista#literal#6e9e9e2f6c5c52a8#1",
-    "app/studio/(app)/nomina/page.tsx#NominaPage#literal#cd7922c7a77643ae#1",
     "app/studio/(app)/operarios/page.tsx#OperariosPage#literal#8ebe715ef9ded483#1",
     "app/studio/(app)/ordenes-compra/_components/OrdenesCompraClient.tsx#OrdenesCompraClient#literal#d5daf3f446516254#1",
     "app/studio/(app)/ordenes-venta/_components/OrdenesVentaClient.tsx#OrdenesVentaClient#literal#2f08f72a859407d1#1",
@@ -84,7 +83,6 @@
     "app/studio/(app)/servicios/_components/ServiciosClient.tsx#ServiciosClient#literal#52744fa422de3621#1",
     "app/studio/(app)/tarifas/_components/TarifasClient.tsx#TarifasClient#literal#f8e9adda064dfc40#1",
     "app/studio/(app)/tesoreria/_components/TesoreriaClient.tsx#TesoreriaClient#literal#39812de682f211fa#1",
-    "app/studio/(app)/tms/page.tsx#TmsPage#literal#b100f8fdced36d4f#1",
     "app/studio/(app)/tracking/nuevo/_components/CreateShipmentForm.tsx#CreateShipmentForm#literal#3c3f2a59f2558d45#1",
     "app/studio/(app)/usuarios/page.tsx#UsuariosPage#literal#d788db0a1c1ddbf4#1",
     "app/studio/(app)/ve/page.tsx#VePage#literal#9827d5e52ba63cc4#1",
@@ -1896,9 +1894,9 @@
         "principal": {
           "titles": 1,
           "origins": [
-            "app/studio/(app)/nomina/page.tsx#NominaPage#literal#cd7922c7a77643ae#1"
+            "canonical:app/studio/_components/ui/EncabezadoPagina.tsx#EncabezadoPagina"
           ],
-          "canonical": 0,
+          "canonical": 1,
           "unknown": []
         }
       }
@@ -2121,9 +2119,9 @@
         "principal": {
           "titles": 1,
           "origins": [
-            "app/studio/(app)/tms/page.tsx#TmsPage#literal#b100f8fdced36d4f#1"
+            "canonical:app/studio/_components/ui/EncabezadoPagina.tsx#EncabezadoPagina"
           ],
-          "canonical": 0,
+          "canonical": 1,
           "unknown": []
         }
       }

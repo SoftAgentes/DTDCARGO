@@ -13,6 +13,14 @@ confidencialidad: interno
 
 # SDD-0688 — Simetría de pantallas
 
+## Fase 8 · Pila propuesta (2026-11-25)
+
+Slice sobre `60d2a7a14925731f7df15b242b6d98fda4b8ceb1`. Allowlist exacta y recibo en `.agents/handoffs/task_700ca595cee6.md`, fijados antes de implementar. Inventario reproducible local: 700 fuentes, 769 coincidencias en 310 archivos, `LOCALAPPDATA/DTD-rebrand-evidencia/0688-f8-pila-60d2/inventario.json`; no autoriza reemplazo masivo.
+
+`Pila` permanece **proposed** (CMP-01). Props: `children`, `separacion` obligatoria limitada a `1|2|3|4|5|6|8|10|12|16`, correspondientes exclusivamente a `--s-*` existentes. Un único div neutro, sin `as`, estilos libres, roles ni controles; no sustituye form/lista/botón. Valores externos inválidos producen error. Conserva orden, flex column y gap inline.
+
+Solo dos consumidores: raíz de CatalogTab (`4`) y raíz de DiplomaStage sobre su barra (`3`). Normal/Compacta/Súper compacta heredan los tokens sin fijar píxeles; separaciones esperadas: Catálogo 16/12/10 px y Diplomas 12/8/6 px. Sin cambios en paneles, datos ni reglas de impresión. Pruebas sintéticas y negativo de separación rígida; medición frontend tras relevo efectivo y revisión independiente pendientes. No se declara terminada la fase 8 completa.
+
 > Cada módulo arma a mano su encabezado, su panel lateral, su tabla y sus espacios. Por eso el ERP no se ve igual de una sección a otra.
 > Sin migraciones, sin datos de producción y sin PII. Etiquetas: **C** código leído · **M** medido · **I** inferencia · **NV** sin verificar.
 
@@ -1157,3 +1165,15 @@ confirmación intermedia, cliente/origen, resetpágina1, historial y CSV confirm
 Logs y límites en handoff task_67ad4158344a. Procesos cerrados y cesión directa a
 Despacho; sin repetir SQL/navegador ni modificar negocio. Revisión/integración
 pendientes; no se promueve el estado general ni se publica.
+
+### Fase 5 · listados Nómina y TMS (task_eebf618c2d7d)
+
+Base 13f460916. Allowlist previa exacta en .agents/handoffs/task_eebf618c2d7d.md: nomina/page.tsx y tms/page.tsx, fixture propio con extracción AST, prueba de componentes, recibo/capturas propios, esta spec y handoff. Migrar dos literales a EncabezadoPagina proposed sin cambiar API ni promoverlo, preservando eyebrow, título, bajada completa y TmsHeaderActions en cuatro estados con todos los parámetros. Sin ficha, consultas, permisos ni datos reales. Banco solo tras cierre físico de Calendario; revisión independiente pendiente.
+
+Recibo F5 Nómina/TMS: producto 17884a303; 15/15 pruebas, tipos/lint focales y gates documentales exit 0. Inventario de los mismos 700 archivos: 93→91 literales, 7→9 adopciones; 90+90 observaciones con CSS y fuentes reales en 1280/390/320, dos temas y tres densidades. Copy idéntico, sin recortes/desbordamientos, acción disabled y parámetros/teclado conservados. Banco cerrado y cedido a F12 tras Calendario. Límites: extracción de encabezados sin páginas servidor/clientes de datos; capturas durante transición de tema no acreditan fondo estabilizado o contraste; zoom/lector/verify general no ejecutados. Revisión independiente pendiente; sin promoción CMP. Evidencia en assets/nomina-tms-encabezados y handoff task_eebf618c2d7d.
+
+### Composición F5 Nómina/TMS y Pila · task_964f5576b134
+
+Base b050648f3; merge normal a06de18ee con e2c895e1a aprobado. Se conservan los apéndices de ambos padres. Allowlist posterior al merge: encabezados-pendientes.json solo dos bajas asignadas y escenarios de sus dos rutas, encabezados-matriz.md solo dos filas, encabezados-contrato.md y esta spec como apéndices, recibo propio assets/nomina-tms-composicion y handoff task_964f5576b134. Gate/contratos F15, certificado de props, registro y sus 13 fuentes intactos; sin cambios manuales de producto. 92→90 por identidad, cada principal con un título canónico único; demás escenarios/pendientes exactos. Banco Node/SSR serial reservado tras cierre ligero de Club, sin navegador ni verify.
+
+Recibo de conciliación task_964f5576b134: 4481bd09e probado, Node/SSR 51/51 sin skips y CLI con historial automático exit 0; CLI adicional contra b050648f3 exit 0. Analizador F15 y todos sus casos intactos, pendientes 90 por identidad, sin altas; 709 TSX, 91 sitios h1 literales (incluye la pieza canónica), 11 sitios canónicos y 165 filas de matriz son medidas distintas. Cierre físico cedido a Calendario, recibo en assets/nomina-tms-composicion; sin navegador, verify ni publicación.

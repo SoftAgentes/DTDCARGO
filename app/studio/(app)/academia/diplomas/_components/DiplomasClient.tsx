@@ -11,6 +11,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { EmptyState } from "@/app/studio/_components/ui/EmptyState";
+import { Pila } from "@/app/studio/_components/ui/Pila";
 import {
   DIPLOMA_VARIANTS,
   pickDiplomaVariant,
@@ -219,7 +220,7 @@ function DiplomaStage({
   }, []);
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: "var(--s-3)" }}>
+    <Pila separacion="3">
       {/* Toolbar */}
       <div
         data-print-hide
@@ -340,7 +341,7 @@ function DiplomaStage({
           }
         }
       `}</style>
-    </div>
+    </Pila>
   );
 }
 

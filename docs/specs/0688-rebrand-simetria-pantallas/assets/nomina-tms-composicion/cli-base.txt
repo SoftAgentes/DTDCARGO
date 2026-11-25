@@ -1,0 +1,2 @@
+AST: 709 TSX; 91 h1; 11 canónicos; 165 entradas de matriz
+exit=0

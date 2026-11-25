@@ -1,0 +1,19 @@
+{
+  "product": "17884a303",
+  "checks": [
+    {
+      "file": "app/studio/(app)/nomina/page.tsx",
+      "outsideHeaderAndImportIdentical": true,
+      "beforeSha256": "ba4291617d1ea6311414ec8ba4e5c9d2cb1eece3de88cd20896a310bbceaa65c",
+      "afterSha256": "eb1f8bc18a3a5b535db274973ba9d9019136f03a41e85a34725fc580aded9fa0"
+    },
+    {
+      "file": "app/studio/(app)/tms/page.tsx",
+      "outsideHeaderAndImportIdentical": true,
+      "beforeSha256": "cf3a4937e9aa2e063d4eb539c1e46cee28ff416132acf3cd9e5954dd022506cd",
+      "afterSha256": "72e1772c9ba8e239a7309794317b175749ad63778f4f085fcef8c0247151dbdc"
+    }
+  ],
+  "tmsActionsBlobIdentical": true,
+  "independentReview": "PENDIENTE, este cotejo es autorrevisión"
+}
