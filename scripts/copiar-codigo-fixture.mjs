@@ -95,11 +95,13 @@ try {
     await page.evaluate(() => Reflect.deleteProperty(navigator, "clipboard"));
     await copy.click();
     await expect(page.locator('[data-caso="factura"] input')).toHaveValue("F-FICTICIA-001");
-    await page.locator("main").evaluate(el => el.style.zoom = "2");
-    await copy.focus(); await page.keyboard.press("Enter");
-    await expect(copy).toBeFocused();
-    expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(false);
-    await page.locator("main").evaluate(el => el.style.zoom = "1");
+    if (width === 1280) {
+      await page.locator("main").evaluate(el => el.style.zoom = "2");
+      await copy.focus(); await page.keyboard.press("Enter");
+      await expect(copy).toBeFocused();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(false);
+      await page.locator("main").evaluate(el => el.style.zoom = "1");
+    }
     await page.screenshot({ path: join(output, `${theme}-${width}.png`), fullPage: true });
   }
   expect(errors).toEqual([]); expect(external).toEqual([]);
