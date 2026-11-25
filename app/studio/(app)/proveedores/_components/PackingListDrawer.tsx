@@ -7,6 +7,8 @@
  * mercancía y los totales autoritativos. Sin acciones que muten.
  */
 
+import styles from "./PanelesProveedor.module.css";
+
 import { DrawerShell } from "@/app/studio/_components/ui/drawer/DrawerShell";
 import { Badge } from "@/app/studio/_components/ui/Badge";
 import type {
@@ -68,9 +70,9 @@ export function PackingListDrawer({
       subtitle={`Enviado por el proveedor · cliente ${submission.client_markbox}`}
       onClose={onClose}
       pending={false}
-      width={720}
+      tamano="lg"
     >
-      <div style={{ flex: 1, overflowY: "auto", padding: "20px 22px" }}>
+      <div style={{ minHeight: 0, overflowWrap: "anywhere", flex: 1, overflowY: "auto", padding: "20px 22px" }}>
         {/* Cabecera */}
         <div
           style={{
@@ -170,10 +172,14 @@ export function PackingListDrawer({
         {/* Tabla de mercancía */}
         <span style={label}>Mercancía ({submission.rows.length})</span>
         <div
+          className={styles.mercancia}
+          role="region"
+          aria-label="Mercancía y totales; desplaza horizontalmente para consultar todas las columnas"
+          tabIndex={0}
           style={{
             border: "1px solid var(--border)",
             borderRadius: "var(--r-sm)",
-            overflow: "hidden",
+            overflowX: "auto",
             marginTop: 6,
           }}
         >
@@ -283,8 +289,7 @@ function PackingRow({ r, i, sym }: { r: PackingListRow; i: number; sym: string }
             font: "600 12px/1.3 var(--f-sans)",
             color: "var(--ink)",
             overflow: "hidden",
-            textOverflow: "ellipsis",
-            whiteSpace: "nowrap",
+            overflowWrap: "anywhere",
           }}
         >
           {title}

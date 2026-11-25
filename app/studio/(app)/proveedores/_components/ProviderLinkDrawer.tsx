@@ -11,7 +11,8 @@
  */
 
 import { useActionState, useState, useSyncExternalStore } from "react";
-import { DrawerShell } from "@/app/studio/_components/ui/drawer/DrawerShell";
+import { EtiquetaEstable } from "@/app/studio/_components/ui/EtiquetaEstable";
+import { DrawerShell, DrawerFooter } from "@/app/studio/_components/ui/drawer/DrawerShell";
 import { Badge } from "@/app/studio/_components/ui/Badge";
 import { Aviso } from "@/app/studio/_components/ui/Aviso";
 import { Icon } from "@/app/studio/_components/icons";
@@ -85,7 +86,7 @@ export function ProviderLinkDrawer({
       subtitle={`Compra ${code} · cliente ${clientMarkbox}`}
       onClose={onClose}
       pending={pending}
-      width={520}
+      tamano="sm"
     >
       <div style={{ flex: 1, overflowY: "auto", padding: "20px 22px" }}>
         {supplierName && (
@@ -185,27 +186,10 @@ export function ProviderLinkDrawer({
         {/* Toggle activar/desactivar */}
         {shareToken && (
           <div style={{ borderTop: "1px solid var(--border)", paddingTop: 18 }}>
-            <form action={formAction}>
+            <form id="provider-link-form" action={formAction}>
               <input type="hidden" name="prealerta_id" value={prealertaId} />
               <input type="hidden" name="active" value={active ? "false" : "true"} />
-              <button
-                type="submit"
-                disabled={pending}
-                className={`studio-btn ${
-                  active ? "studio-btn-ghost" : "studio-btn-primary"
-                }`}
-                style={
-                  active
-                    ? { color: "var(--danger)", borderColor: "var(--danger)" }
-                    : undefined
-                }
-              >
-                {pending
-                  ? "Guardando…"
-                  : active
-                    ? "Desactivar link"
-                    : "Reactivar link"}
-              </button>
+
               <p
                 style={{
                   font: "500 11px/1.5 var(--f-sans)",
@@ -228,6 +212,24 @@ export function ProviderLinkDrawer({
           </div>
         )}
       </div>
+      {shareToken && <DrawerFooter onClose={onClose} isPending={pending} cancelLabel="Cerrar" primaryAction={
+              <button
+                type="submit"
+                form="provider-link-form"
+                aria-busy={pending}
+                disabled={pending}
+                className={`studio-btn ${
+                  active ? "studio-btn-ghost" : "studio-btn-primary"
+                }`}
+                style={
+                  active
+                    ? { color: "var(--danger)", borderColor: "var(--danger)" }
+                    : undefined
+                }
+              >
+                <EtiquetaEstable enCurso={pending} reposo={active ? "Desactivar link" : "Reactivar link"} textoEnCurso="Guardando…" />
+              </button>
+      } />}
     </DrawerShell>
   );
 }

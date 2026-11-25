@@ -433,3 +433,21 @@ Base `7243f20546e651807cd12c74457fe615c5a1bf82`. Allowlist exacta de este grupo:
 Inventario inicial: 28 botones HTML, todos con type; incluye selectores y fondos de modal. Este grupo conserva SegmentedControl y selector de estructura; migra las nueve acciones HTML del recorrido y mide también ActionButton del Brief. Resto del módulo pendiente, sin cierre global de fase. Sin cambios de mutaciones, callbacks ni guardas editoriales.
 
 La revalidación del grupo incluye opciones inactivas y seleccionadas de tipo y arquitectura en ambos temas, además de acciones en carga y deshabilitadas con orígenes simulados; las paletas locales no se propagan desde el contenedor a todos los selectores. La guarda VERIFICAR se aísla con artículo suficiente antes de agregar el marcador. Evidencia y delta en el handoff del grupo.
+
+### Fase 3 · Proveedores (task_0bab95bcfd76)
+
+Allowlist previa exacta; base c69217d38, sin cambios compartidos:
+
+- `app/studio/(app)/proveedores/_components/OrderSignalDrawer.tsx`
+- `app/studio/(app)/proveedores/_components/PackingListDrawer.tsx`
+- `app/studio/(app)/proveedores/_components/ProviderLinkDrawer.tsx`
+- `app/studio/(app)/proveedores/_components/ScorecardTab.tsx`
+- `app/studio/(app)/proveedores/_components/ServiceRequestDrawer.tsx`
+- `app/studio/(app)/proveedores/_components/SupplierClaimDrawer.tsx`
+- `app/studio/(app)/proveedores/_components/SupplierDrawer.tsx`
+- `app/studio/(app)/proveedores/_components/PanelesProveedor.module.css`
+- `scripts/proveedores-paneles-fixture.mjs`
+- `scripts/fixtures/proveedores-paneles.tsx`
+- `.agents/handoffs/task_0bab95bcfd76.md`
+
+Tamaños iniciales: 520/560 a sm, 600 a md, 720 a lg. Paneles de escritura conservan submit, confirmación y estados. Lectura sin guardado artificial; Scorecard conserva acceso a captura en pie contextual. Packing List requiere acceso a siete columnas y totales en móvil. Banco focal local ficticio en serie; verify global reservado al conjunto.
