@@ -710,3 +710,20 @@ Sin cambios de producto. Servir únicamente bundle, tres CSS, dos fuentes y ruta
 sintéticas exactas del fixture, loopback y 404 por defecto. Prueba HTTP focal sin
 navegador: recursos cargan y recurso ficticio inocuo no permitido devuelve 404.
 No leer archivos privados ni ensayar rutas de ataque.
+
+### Fase 7 · tabla agrupada de Embarques (task_e11638f14044)
+Base 9d4a48a8c, hijo rebrand-0688-grupos-embarques. Allowlist previa:
+- app/studio/(app)/embarques/_components/EmbarquesClient.tsx
+- app/studio/(app)/embarques/_components/embarques-grupos.css
+- app/studio/(app)/embarques/_components/__tests__/EmbarquesClient.abrir.test.tsx
+- app/studio/(app)/embarques/_components/__tests__/EmbarquesClient.grupos-semantica.test.tsx
+- scripts/fixtures/embarques-grupos.tsx
+- scripts/embarques-grupos-fixture.mjs
+- esta spec y .agents/handoffs/task_e11638f14044.md.
+Inventario antes de producto y baseline antes de elegir solución. TBL-01/A11Y-01:
+asociación de encabezados/celdas, grupo expandido/contraído, selección fila/grupo,
+primer/último dato y acciones alcanzables con teclado/scroll en móvil.
+Conservar agrupación y prioridades reales, sin fingir orden universal por columna.
+Conservar Adjuntos, facturación de contenedor, enlaces, bloqueos y filtros. No
+modificar consultas, permisos, acciones ni compartidos. TableFrame si resuelve el
+problema observado; sin promover componente. Browser intensivo espera Director.
