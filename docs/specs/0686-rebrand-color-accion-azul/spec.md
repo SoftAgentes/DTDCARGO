@@ -1423,6 +1423,16 @@ Lo vigila `color-accion-contract.test.ts`, leyendo los valores reales de `tokens
 
 ## 11. Límites
 
+### Noticias · ScorePill y progreso · task_016d37ec8b50
+
+Base exacta `059a0570571876741113f4bdffe59227668b06eb`, rama hija propia. Allowlist previa a producto:
+- `app/studio/(app)/marketing/noticias-web/_components/RouteIdeaPanel.tsx` (solo ScorePill)
+- `app/studio/(app)/marketing/noticias-web/_components/StepIndicator.tsx`
+- `docs/specs/0686-rebrand-color-accion-azul/spec.md`
+- `.agents/handoffs/0686-noticias-indicadores.md`
+
+Corrige contraste sobre papel claro en ambos temas con tokens existentes. Conserva score, umbral >=3, current y orden editorial, callbacks y controles; los estados conservan etiquetas de texto y aria-current, y el paso completado anuncia su estado además del icono. Matriz hidratada antes/después: scores 0/2/3/5, pasos 0/1/2/3, claro/oscuro y 320/390/1100, CSS/fuentes reales y fondos compuestos. Sin componentes globales ni servicios, acciones reales o publicación de rama.
+
 Los valores de §3 son calculados; nadie los ha visto en pantalla. Los conteos de §5 son por texto en el código. No se midió accesibilidad en vivo ni se probó con personas con daltonismo.
 
 
