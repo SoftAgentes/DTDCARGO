@@ -481,15 +481,16 @@ export default async function PortalComprobantePage({ params }: Props) {
           body * { visibility: hidden !important; }
           #portal-comprobante, #portal-comprobante * { visibility: visible !important; }
           #portal-comprobante {
+            box-sizing: border-box;
             position: absolute;
             left: 0;
             top: 0;
-            width: 100%;
-            max-width: none;
-            margin: 0;
-            border: none;
-            border-radius: 0;
-            box-shadow: none;
+            width: 100% !important;
+            max-width: none !important;
+            margin: 0 !important;
+            border: none !important;
+            border-radius: 0 !important;
+            box-shadow: none !important;
           }
           * {
             -webkit-print-color-adjust: exact;
