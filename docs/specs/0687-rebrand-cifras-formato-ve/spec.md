@@ -1004,3 +1004,15 @@ comprobante SSR y avisos construidos en memoria sin envío. Medidas cero/ausente
 CBM pequeño y grande, peso fraccionario/entero según pantalla; formulario y
 scope legal intactos. Focales seriales autorizadas por msg_bae536604ca9;
 navegador eventual queda después del build reservado, sin servicios reales.
+
+Cierre focal de task_5d013498ec5f: producto local `8a62f899f7fdbe624cc3e3484135d299af5239ce`.
+PASÓ 207/207 previo y 247/247 final en 21 suites, ambos exit 0; ESLint focal exit 0.
+Las dos suites nuevas también pasaron aisladas (18/18 y 4/4). Se conserva como
+NO CONCLUYENTE un intento intermedio que agotó 240 s sin resumen, sin subir el
+límite para el control final. HTML SSR del mismo SHA: filas, gate y comprobante
+reales con lectura/identidad/acciones simuladas, sin DB ni envío. No es evidencia
+de layout en navegador ni de un PDF binario. Handoff propio registra inventario,
+23 archivos permitidos (solo tres de producto), guardas/fallback y normalización
+previa de ausentes en Portal. Verify global y navegador no ejecutados por turno;
+no push, integración ni producción. Evidencia en
+`LOCALAPPDATA/DTD-rebrand-evidencia/task_5d013498ec5f/`.
