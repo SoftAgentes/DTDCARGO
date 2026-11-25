@@ -1,0 +1,611 @@
+{
+    "task":  "task_f8b705ac26bf",
+    "base":  "341d77a996916c6eb9f9074339f2810ea4a914c1",
+    "productHead":  "ac5396514c6797e4e849f2d7b58b82d5ccb988af",
+    "checks":  "Solo identidad Git y lectura estÃ¡tica; sin suites ni runtime",
+    "sources":  [
+                    {
+                        "name":  "Admin",
+                        "head":  "3b4d71cfaa75ee3b3cee1cda0cb6163c44cc469e",
+                        "commonAncestor":  "ab49993d8200c97b9eb706ae56526e9ca3ec7dfe",
+                        "files":  [
+                                      {
+                                          "file":  ".agents/handoffs/task_0d5cb534cc79.md",
+                                          "sourceBlob":  "ee73707df01a2a75c89354290681aed30cb83e22",
+                                          "composedBlob":  "ee73707df01a2a75c89354290681aed30cb83e22",
+                                          "identical":  true
+                                      },
+                                      {
+                                          "file":  "app/studio/(app)/admin/_components/BankAccountDrawer.tsx",
+                                          "sourceBlob":  "e702b03546345f6dfc80c207c3a2e39baf9205b7",
+                                          "composedBlob":  "e702b03546345f6dfc80c207c3a2e39baf9205b7",
+                                          "identical":  true
+                                      },
+                                      {
+                                          "file":  "app/studio/(app)/admin/_components/CalendarEventDrawer.module.css",
+                                          "sourceBlob":  "38859ddf4da61d9b4e8ac52f532715eb111856ba",
+                                          "composedBlob":  "38859ddf4da61d9b4e8ac52f532715eb111856ba",
+                                          "identical":  true
+                                      },
+                                      {
+                                          "file":  "app/studio/(app)/admin/_components/CalendarEventDrawer.tsx",
+                                          "sourceBlob":  "ba2955d81bb9e32a0a437cded78169caf8db8a52",
+                                          "composedBlob":  "ba2955d81bb9e32a0a437cded78169caf8db8a52",
+                                          "identical":  true
+                                      },
+                                      {
+                                          "file":  "app/studio/(app)/admin/_components/OfficeDrawer.tsx",
+                                          "sourceBlob":  "df4890a5dd182c726965e09e625e5d2d09ceedd1",
+                                          "composedBlob":  "df4890a5dd182c726965e09e625e5d2d09ceedd1",
+                                          "identical":  true
+                                      },
+                                      {
+                                          "file":  "app/studio/(app)/admin/_components/WebhookDrawer.tsx",
+                                          "sourceBlob":  "5c886f3459c7bb41ffa1b018f835bf2644ebf097",
+                                          "composedBlob":  "5c886f3459c7bb41ffa1b018f835bf2644ebf097",
+                                          "identical":  true
+                                      },
+                                      {
+                                          "file":  "app/studio/(app)/admin/_components/__tests__/paneles-f3.test.tsx",
+                                          "sourceBlob":  "61eec1d77ae429ca46d834278951d4837ac324bf",
+                                          "composedBlob":  "61eec1d77ae429ca46d834278951d4837ac324bf",
+                                          "identical":  true
+                                      },
+                                      {
+                                          "file":  "app/studio/(app)/admin/_components/calculator/BulkPriceDrawer.tsx",
+                                          "sourceBlob":  "af4ade83aab43406b3a22cfefdc58ef3724b9a74",
+                                          "composedBlob":  "af4ade83aab43406b3a22cfefdc58ef3724b9a74",
+                                          "identical":  true
+                                      },
+                                      {
+                                          "file":  "app/studio/(app)/admin/_components/calculator/CityDrawer.tsx",
+                                          "sourceBlob":  "eaa0b0f72fa8836a2c1c6587de7ead1faeca0db1",
+                                          "composedBlob":  "eaa0b0f72fa8836a2c1c6587de7ead1faeca0db1",
+                                          "identical":  true
+                                      },
+                                      {
+                                          "file":  "app/studio/(app)/admin/_components/calculator/TariffDrawer.tsx",
+                                          "sourceBlob":  "302d40b256240cf1e70c947c75c0bfde99d1ba97",
+                                          "composedBlob":  "302d40b256240cf1e70c947c75c0bfde99d1ba97",
+                                          "identical":  true
+                                      },
+                                      {
+                                          "file":  "app/studio/(app)/admin/agentes/_components/InstallSkillDrawer.tsx",
+                                          "sourceBlob":  "e74e5ebc9deb46bb2c88682df54481f3c4680420",
+                                          "composedBlob":  "e74e5ebc9deb46bb2c88682df54481f3c4680420",
+                                          "identical":  true
+                                      },
+                                      {
+                                          "file":  "app/studio/(app)/admin/rutas/_components/CityDrawer.tsx",
+                                          "sourceBlob":  "394a66ee73f9efc891d847a8af62d35c3de90970",
+                                          "composedBlob":  "394a66ee73f9efc891d847a8af62d35c3de90970",
+                                          "identical":  true
+                                      },
+                                      {
+                                          "file":  "app/studio/(app)/admin/rutas/_components/RouteDrawer.module.css",
+                                          "sourceBlob":  "f4a57e9d80f28958b14d946e2e0f3a08aabceb51",
+                                          "composedBlob":  "f4a57e9d80f28958b14d946e2e0f3a08aabceb51",
+                                          "identical":  true
+                                      },
+                                      {
+                                          "file":  "app/studio/(app)/admin/rutas/_components/RouteDrawer.tsx",
+                                          "sourceBlob":  "c040edd4b9b279d3802601fb3e602e4db5cfda5d",
+                                          "composedBlob":  "c040edd4b9b279d3802601fb3e602e4db5cfda5d",
+                                          "identical":  true
+                                      },
+                                      {
+                                          "file":  "docs/specs/0688-rebrand-simetria-pantallas/spec.md",
+                                          "sourceBlob":  "7b2ddc7c2f908e2adcc9fd34a166aaa2325b4f67",
+                                          "composedBlob":  "7254a2becda66411febe1ee47715c09ea506f8bf",
+                                          "identical":  false
+                                      },
+                                      {
+                                          "file":  "scripts/admin-paneles-fixture.mjs",
+                                          "sourceBlob":  "0745cba8040079270bf354a10d447b6bfccf8df6",
+                                          "composedBlob":  "0745cba8040079270bf354a10d447b6bfccf8df6",
+                                          "identical":  true
+                                      },
+                                      {
+                                          "file":  "scripts/fixtures/admin-paneles-datos.ts",
+                                          "sourceBlob":  "b28c704e5bf0f57c872a81ebe446ab4fdadde1e3",
+                                          "composedBlob":  "b28c704e5bf0f57c872a81ebe446ab4fdadde1e3",
+                                          "identical":  true
+                                      },
+                                      {
+                                          "file":  "scripts/fixtures/admin-paneles.tsx",
+                                          "sourceBlob":  "66410b788b7340bbf0a857b4c2277f407a3107ce",
+                                          "composedBlob":  "66410b788b7340bbf0a857b4c2277f407a3107ce",
+                                          "identical":  true
+                                      }
+                                  ]
+                    },
+                    {
+                        "name":  "Shell",
+                        "head":  "f5b62776073741cde6c1eee232ac0f8378358033",
+                        "commonAncestor":  "ab49993d8200c97b9eb706ae56526e9ca3ec7dfe",
+                        "files":  [
+                                      {
+                                          "file":  ".agents/handoffs/task_1f2bfda58216.md",
+                                          "sourceBlob":  "9e2a4ea72805f488d372c352286d652bbd84e4be",
+                                          "composedBlob":  "9e2a4ea72805f488d372c352286d652bbd84e4be",
+                                          "identical":  true
+                                      },
+                                      {
+                                          "file":  "app/studio/(app)/_components/NotificationBell.tsx",
+                                          "sourceBlob":  "cea9a0bde92022d0a0715d0d4dc6d94f6f58250d",
+                                          "composedBlob":  "cea9a0bde92022d0a0715d0d4dc6d94f6f58250d",
+                                          "identical":  true
+                                      },
+                                      {
+                                          "file":  "app/studio/(app)/_components/StudioSidebar.module.css",
+                                          "sourceBlob":  "108c1674a0bcf3eb840156972787f4debcfac769",
+                                          "composedBlob":  "108c1674a0bcf3eb840156972787f4debcfac769",
+                                          "identical":  true
+                                      },
+                                      {
+                                          "file":  "app/studio/(app)/_components/StudioSidebar.tsx",
+                                          "sourceBlob":  "0ef6a1fed965634a0b14ab5119d40744a9b70529",
+                                          "composedBlob":  "0ef6a1fed965634a0b14ab5119d40744a9b70529",
+                                          "identical":  true
+                                      },
+                                      {
+                                          "file":  "app/studio/(app)/_components/StudioTopbar.tsx",
+                                          "sourceBlob":  "5fc1b218d6c3e9e467ae53c89ca7d75032731865",
+                                          "composedBlob":  "5fc1b218d6c3e9e467ae53c89ca7d75032731865",
+                                          "identical":  true
+                                      },
+                                      {
+                                          "file":  "app/studio/(app)/_components/__tests__/chrome-botones-type.test.tsx",
+                                          "sourceBlob":  "749989aaf99f98949e00f51be62494f3da238bfe",
+                                          "composedBlob":  "749989aaf99f98949e00f51be62494f3da238bfe",
+                                          "identical":  true
+                                      },
+                                      {
+                                          "file":  "app/studio/_components/wiring/GlobalSearchModal.tsx",
+                                          "sourceBlob":  "3c781d17f55affef01e0354fec7c89ada4dd0a5b",
+                                          "composedBlob":  "3c781d17f55affef01e0354fec7c89ada4dd0a5b",
+                                          "identical":  true
+                                      },
+                                      {
+                                          "file":  "docs/specs/0688-rebrand-simetria-pantallas/spec.md",
+                                          "sourceBlob":  "017b606c147e1005d28cca25d8ae5c847aa1ba9c",
+                                          "composedBlob":  "7254a2becda66411febe1ee47715c09ea506f8bf",
+                                          "identical":  false
+                                      },
+                                      {
+                                          "file":  "scripts/chrome-botones-fixture.mjs",
+                                          "sourceBlob":  "ac4076808fd6ad9514ac2fa162c7d75ea43da138",
+                                          "composedBlob":  "ac4076808fd6ad9514ac2fa162c7d75ea43da138",
+                                          "identical":  true
+                                      },
+                                      {
+                                          "file":  "scripts/fixtures/chrome-botones.tsx",
+                                          "sourceBlob":  "e7cab02adb5bda08a339e512dbe776b0490eaa49",
+                                          "composedBlob":  "e7cab02adb5bda08a339e512dbe776b0490eaa49",
+                                          "identical":  true
+                                      }
+                                  ]
+                    },
+                    {
+                        "name":  "Comprobante",
+                        "head":  "b66c212fa94c0e4f62d39269bf0f4e16fca6e856",
+                        "commonAncestor":  "bff988492ea70fc541f924f739258e023ee240a2",
+                        "files":  [
+                                      {
+                                          "file":  ".agents/handoffs/task_4be1259a5556-evidencia.json",
+                                          "sourceBlob":  "5fbf25e08fb8d5b1d85a6663c2856b0e088fd457",
+                                          "composedBlob":  "5fbf25e08fb8d5b1d85a6663c2856b0e088fd457",
+                                          "identical":  true
+                                      },
+                                      {
+                                          "file":  ".agents/handoffs/task_4be1259a5556.md",
+                                          "sourceBlob":  "ffca5e1ef075acd5b40ab95b2f6d8b95ec99e815",
+                                          "composedBlob":  "ffca5e1ef075acd5b40ab95b2f6d8b95ec99e815",
+                                          "identical":  true
+                                      },
+                                      {
+                                          "file":  "app/portal/(app)/facturas/[code]/comprobante/page.lectura.test.tsx",
+                                          "sourceBlob":  "fa1a15fedf4c5bf20f1589c0e1fe7e1ab32d753a",
+                                          "composedBlob":  "fa1a15fedf4c5bf20f1589c0e1fe7e1ab32d753a",
+                                          "identical":  true
+                                      },
+                                      {
+                                          "file":  "app/portal/(app)/facturas/[code]/comprobante/page.tsx",
+                                          "sourceBlob":  "a88c9f8675fbc6070c376542d9669ce49fc17773",
+                                          "composedBlob":  "a88c9f8675fbc6070c376542d9669ce49fc17773",
+                                          "identical":  true
+                                      },
+                                      {
+                                          "file":  "docs/specs/0686-rebrand-color-accion-azul/spec.md",
+                                          "sourceBlob":  "b2b9ac0205886bdceac136d0e65818c3ef244aca",
+                                          "composedBlob":  "1693a3045b530e6c32abad8504177c168cc3514c",
+                                          "identical":  false
+                                      },
+                                      {
+                                          "file":  "docs/specs/0687-rebrand-cifras-formato-ve/spec.md",
+                                          "sourceBlob":  "cd6fa509705d5f762ae6d7ff917a08d2e9209cd9",
+                                          "composedBlob":  "8e0fe8855068909f2017ec4fe3ba8b3ae6c9d2d6",
+                                          "identical":  false
+                                      },
+                                      {
+                                          "file":  "scripts/comprobante-portal-0687.cjs",
+                                          "sourceBlob":  "b3e947640a92322ea73743a7caebd633ae092b4a",
+                                          "composedBlob":  "b3e947640a92322ea73743a7caebd633ae092b4a",
+                                          "identical":  true
+                                      }
+                                  ]
+                    },
+                    {
+                        "name":  "Bodeguero",
+                        "head":  "41333673f97e3085e00a3a4240cf4079c087ca33",
+                        "commonAncestor":  "45adfed740ee875b1326e1f914137ef19e2321f2",
+                        "files":  [
+                                      {
+                                          "file":  ".agents/handoffs/task_a067c838401c.md",
+                                          "sourceBlob":  "c0cb681fe0a32b709c1d3ba4d4606e179c733f5a",
+                                          "composedBlob":  "c0cb681fe0a32b709c1d3ba4d4606e179c733f5a",
+                                          "identical":  true
+                                      },
+                                      {
+                                          "file":  "app/m/ve/bodeguero/_components/BodegueroClient.pesos.test.tsx",
+                                          "sourceBlob":  "4a1fe5690c71490cd3a96583c6aab19e98d52820",
+                                          "composedBlob":  "4a1fe5690c71490cd3a96583c6aab19e98d52820",
+                                          "identical":  true
+                                      },
+                                      {
+                                          "file":  "app/m/ve/bodeguero/_components/BodegueroClient.tsx",
+                                          "sourceBlob":  "94e01612eaf3d8e5e80e75b822c25246a03b24bc",
+                                          "composedBlob":  "94e01612eaf3d8e5e80e75b822c25246a03b24bc",
+                                          "identical":  true
+                                      },
+                                      {
+                                          "file":  "docs/specs/0687-rebrand-cifras-formato-ve/spec.md",
+                                          "sourceBlob":  "d9ef9031e2a6d8029bfa10b470abaa218d868ca7",
+                                          "composedBlob":  "8e0fe8855068909f2017ec4fe3ba8b3ae6c9d2d6",
+                                          "identical":  false
+                                      }
+                                  ]
+                    },
+                    {
+                        "name":  "DespachoQA",
+                        "head":  "03403cd82750533de47162ff3d76ab396e31aa91",
+                        "commonAncestor":  "dc2bacf5724fe75bffaa3732eb7d085a61d06f36",
+                        "files":  [
+                                      {
+                                          "file":  ".agents/handoffs/task_76ccff96804a.md",
+                                          "sourceBlob":  "a0eedc7342972bfb326b370de40136348564b2fd",
+                                          "composedBlob":  "a0eedc7342972bfb326b370de40136348564b2fd",
+                                          "identical":  true
+                                      },
+                                      {
+                                          "file":  "docs/specs/0688-rebrand-simetria-pantallas/encabezados-contrato.md",
+                                          "sourceBlob":  "7c7438f40ba456b832c5e76593d5a5332f79d432",
+                                          "composedBlob":  "7c7438f40ba456b832c5e76593d5a5332f79d432",
+                                          "identical":  true
+                                      },
+                                      {
+                                          "file":  "scripts/qa/despacho-encabezados-casos.mts",
+                                          "sourceBlob":  "7e61f5069f127b2510a3e04eef9942e9580319b2",
+                                          "composedBlob":  "7e61f5069f127b2510a3e04eef9942e9580319b2",
+                                          "identical":  true
+                                      },
+                                      {
+                                          "file":  "scripts/qa/encabezados-casos.mts",
+                                          "sourceBlob":  "20d08c531122156b19ffc7b126409fc92112bcb7",
+                                          "composedBlob":  "20d08c531122156b19ffc7b126409fc92112bcb7",
+                                          "identical":  true
+                                      },
+                                      {
+                                          "file":  "scripts/qa/encabezados.mts",
+                                          "sourceBlob":  "4e9ea37b208d9b9194bf8ff0dff93e37d39cd32a",
+                                          "composedBlob":  "bb22f9ad1151ef75494150a3d0e105612eb91b95",
+                                          "identical":  false
+                                      },
+                                      {
+                                          "file":  "scripts/tests/encabezados.node.mjs",
+                                          "sourceBlob":  "28237c22e301e1f86ef40fa5798e06f32a5375b6",
+                                          "composedBlob":  "28237c22e301e1f86ef40fa5798e06f32a5375b6",
+                                          "identical":  true
+                                      }
+                                  ]
+                    },
+                    {
+                        "name":  "Enlaces",
+                        "head":  "c9fd6ce1cd32941b6e3ffff109b723d58c38a5d8",
+                        "commonAncestor":  "dc2bacf5724fe75bffaa3732eb7d085a61d06f36",
+                        "files":  [
+                                      {
+                                          "file":  ".agents/handoffs/task_2f41c05ec62b.md",
+                                          "sourceBlob":  "56471796c58872b7fafa1386730638bdfab36bc0",
+                                          "composedBlob":  "56471796c58872b7fafa1386730638bdfab36bc0",
+                                          "identical":  true
+                                      },
+                                      {
+                                          "file":  "app/marca/_components/BrandGate.tsx",
+                                          "sourceBlob":  "26a5147e14de55e679feb4fdf171e97bd4399231",
+                                          "composedBlob":  "26a5147e14de55e679feb4fdf171e97bd4399231",
+                                          "identical":  true
+                                      },
+                                      {
+                                          "file":  "app/marca/page.tsx",
+                                          "sourceBlob":  "4d232cf1a69c66517394b167baf66ee9ad8a4f5b",
+                                          "composedBlob":  "4d232cf1a69c66517394b167baf66ee9ad8a4f5b",
+                                          "identical":  true
+                                      },
+                                      {
+                                          "file":  "app/studio/(app)/despacho/_components/CreateOdDrawer.tsx",
+                                          "sourceBlob":  "a1725adedbc08186d0560e9c4e6fb55901023f7b",
+                                          "composedBlob":  "a1725adedbc08186d0560e9c4e6fb55901023f7b",
+                                          "identical":  true
+                                      },
+                                      {
+                                          "file":  "app/studio/(app)/despacho/page.tsx",
+                                          "sourceBlob":  "2e44eb58713664e00a9d2dac0f14fba49d6314ee",
+                                          "composedBlob":  "2e44eb58713664e00a9d2dac0f14fba49d6314ee",
+                                          "identical":  true
+                                      },
+                                      {
+                                          "file":  "app/studio/(app)/error.tsx",
+                                          "sourceBlob":  "36565a3af0a560704d7da1b90feddbf1eb8a9cdc",
+                                          "composedBlob":  "36565a3af0a560704d7da1b90feddbf1eb8a9cdc",
+                                          "identical":  true
+                                      },
+                                      {
+                                          "file":  "app/studio/(app)/legal/evidencia/[code]/page.tsx",
+                                          "sourceBlob":  "fd668b48c7545ed1c6175a6c73e1220802e29763",
+                                          "composedBlob":  "fd668b48c7545ed1c6175a6c73e1220802e29763",
+                                          "identical":  true
+                                      },
+                                      {
+                                          "file":  "app/studio/(app)/ordenes-compra/_components/OrdenesCompraClient.tsx",
+                                          "sourceBlob":  "dc52e1789dd338427477b47eeaab7c840b26db05",
+                                          "composedBlob":  "dc52e1789dd338427477b47eeaab7c840b26db05",
+                                          "identical":  true
+                                      },
+                                      {
+                                          "file":  "app/studio/(app)/reportes/_components/ReportesClient.tsx",
+                                          "sourceBlob":  "4f2044cf95e2742e44bf75f36189e66c30201fc8",
+                                          "composedBlob":  "4f2044cf95e2742e44bf75f36189e66c30201fc8",
+                                          "identical":  true
+                                      },
+                                      {
+                                          "file":  "app/studio/_components/__tests__/ocho-enlaces-navegacion.test.tsx",
+                                          "sourceBlob":  "1f6fd5f931cf257c9ae42e8c1499e831ae6becca",
+                                          "composedBlob":  "1f6fd5f931cf257c9ae42e8c1499e831ae6becca",
+                                          "identical":  true
+                                      },
+                                      {
+                                          "file":  "docs/specs/0688-rebrand-simetria-pantallas/spec.md",
+                                          "sourceBlob":  "1107c7ae33282a9b54515a9fa9415e33a6c7e600",
+                                          "composedBlob":  "7254a2becda66411febe1ee47715c09ea506f8bf",
+                                          "identical":  false
+                                      },
+                                      {
+                                          "file":  "scripts/qa/ocho-enlaces-casos.json",
+                                          "sourceBlob":  "b7d50b91944548316611561c8fa022343dbf0f27",
+                                          "composedBlob":  "b7d50b91944548316611561c8fa022343dbf0f27",
+                                          "identical":  true
+                                      },
+                                      {
+                                          "file":  "scripts/qa/ocho-enlaces-lint.mjs",
+                                          "sourceBlob":  "251aea0b1ecdc0440c25a94e9445601901c2bbd2",
+                                          "composedBlob":  "251aea0b1ecdc0440c25a94e9445601901c2bbd2",
+                                          "identical":  true
+                                      }
+                                  ]
+                    },
+                    {
+                        "name":  "Dashboard",
+                        "head":  "973e827fd0325cb4f8b7cc1a0a79948c9dec90a8",
+                        "commonAncestor":  "dc2bacf5724fe75bffaa3732eb7d085a61d06f36",
+                        "files":  [
+                                      {
+                                          "file":  ".agents/handoffs/task_045d6416471f.md",
+                                          "sourceBlob":  "8134b7db89016fe88f76139568de45b5cd8faa44",
+                                          "composedBlob":  "8134b7db89016fe88f76139568de45b5cd8faa44",
+                                          "identical":  true
+                                      },
+                                      {
+                                          "file":  "app/studio/(app)/dashboard/__tests__/dashboard-enlaces-existen.test.ts",
+                                          "sourceBlob":  "b63c2df273aad06d8c55b2a9da43300f569df38d",
+                                          "composedBlob":  "b63c2df273aad06d8c55b2a9da43300f569df38d",
+                                          "identical":  true
+                                      },
+                                      {
+                                          "file":  "docs/specs/0542-dashboard-enlace-cobranza/spec.md",
+                                          "sourceBlob":  "8152b820fd52b2121c1359bf8e8e68d055926d06",
+                                          "composedBlob":  "8152b820fd52b2121c1359bf8e8e68d055926d06",
+                                          "identical":  true
+                                      },
+                                      {
+                                          "file":  "scripts/qa/encabezados.mts",
+                                          "sourceBlob":  "e5218d4637a7f3fa6c7f983c31235bebbef3e3ba",
+                                          "composedBlob":  "bb22f9ad1151ef75494150a3d0e105612eb91b95",
+                                          "identical":  false
+                                      }
+                                  ]
+                    },
+                    {
+                        "name":  "Diario",
+                        "head":  "78e85bbcc3fbd28956e6fc7773e1c1ef0e71d527",
+                        "commonAncestor":  "dc2bacf5724fe75bffaa3732eb7d085a61d06f36",
+                        "files":  [
+                                      {
+                                          "file":  ".agents/handoffs/task_7494036d9a45.md",
+                                          "sourceBlob":  "8dd2f040baa5af92057da8e25649714ef1b125f8",
+                                          "composedBlob":  "8dd2f040baa5af92057da8e25649714ef1b125f8",
+                                          "identical":  true
+                                      },
+                                      {
+                                          "file":  "scripts/__tests__/entorno-prueba-scripts.test.mjs",
+                                          "sourceBlob":  "48de2049746274fa1a0805a4fa857dc8e16238f7",
+                                          "composedBlob":  "48de2049746274fa1a0805a4fa857dc8e16238f7",
+                                          "identical":  true
+                                      },
+                                      {
+                                          "file":  "scripts/tests/entorno-hijos.node.mjs",
+                                          "sourceBlob":  "a1261bc08d82aef28bbe76301b1781a179d87762",
+                                          "composedBlob":  "a1261bc08d82aef28bbe76301b1781a179d87762",
+                                          "identical":  true
+                                      }
+                                  ]
+                    }
+                ],
+    "merges":  [
+                   "ac5396514c6797e4e849f2d7b58b82d5ccb988af 1f8754a77a7f2da663838403b6682f3851c105de 78e85bbcc3fbd28956e6fc7773e1c1ef0e71d527",
+                   "1f8754a77a7f2da663838403b6682f3851c105de 6089902f473cc9c8141d700d187c6d20b1c74047 973e827fd0325cb4f8b7cc1a0a79948c9dec90a8",
+                   "6089902f473cc9c8141d700d187c6d20b1c74047 03260f5b9233090cb23bfb68f19475db694d0fc7 c9fd6ce1cd32941b6e3ffff109b723d58c38a5d8",
+                   "03260f5b9233090cb23bfb68f19475db694d0fc7 4fd1e9e55b61e7ecc92ebe27da60eb315c22fbdd 03403cd82750533de47162ff3d76ab396e31aa91",
+                   "4fd1e9e55b61e7ecc92ebe27da60eb315c22fbdd a792a0baa9402a0589506698903f459f320b4bec 41333673f97e3085e00a3a4240cf4079c087ca33",
+                   "a792a0baa9402a0589506698903f459f320b4bec dbce17ff4a177d22314c2d6bf22741a796ab279f b66c212fa94c0e4f62d39269bf0f4e16fca6e856",
+                   "dbce17ff4a177d22314c2d6bf22741a796ab279f abb53ee21bcf16ef57ed5958163aa419663f377b f5b62776073741cde6c1eee232ac0f8378358033",
+                   "abb53ee21bcf16ef57ed5958163aa419663f377b 341d77a996916c6eb9f9074339f2810ea4a914c1 3b4d71cfaa75ee3b3cee1cda0cb6163c44cc469e"
+               ],
+    "manifests":  [
+                      {
+                          "identical":  true,
+                          "composedBlob":  "de12083ad4f7aa8d9a803a747d8fa999365ca81d",
+                          "file":  "scripts/qa/fixtures/formato-salida-base.json",
+                          "baseBlob":  "de12083ad4f7aa8d9a803a747d8fa999365ca81d"
+                      },
+                      {
+                          "identical":  true,
+                          "composedBlob":  "27eb8d803de1b949be012ab8d1974089478566f7",
+                          "file":  "scripts/qa/fixtures/formato-icu-referencia.json",
+                          "baseBlob":  "27eb8d803de1b949be012ab8d1974089478566f7"
+                      },
+                      {
+                          "identical":  true,
+                          "composedBlob":  "e9849199b8a38e500e1b963de01bcdc7e47318b3",
+                          "file":  "scripts/qa/fixtures/higiene-estilos-base.json",
+                          "baseBlob":  "e9849199b8a38e500e1b963de01bcdc7e47318b3"
+                      },
+                      {
+                          "identical":  true,
+                          "composedBlob":  "e9b4bea1afd94e409f695c46f036f7ff8528d604",
+                          "file":  "scripts/qa/fixtures/higiene-migracion-firmas.json",
+                          "baseBlob":  "e9b4bea1afd94e409f695c46f036f7ff8528d604"
+                      },
+                      {
+                          "identical":  true,
+                          "composedBlob":  "749e3ddd31edd7af48e32235cf39dee3e3497a58",
+                          "file":  "docs/specs/0688-rebrand-simetria-pantallas/encabezados-pendientes.json",
+                          "baseBlob":  "749e3ddd31edd7af48e32235cf39dee3e3497a58"
+                      },
+                      {
+                          "identical":  true,
+                          "composedBlob":  "1905a3037b860eebe4c3d1f6d34324882d3b0fb6",
+                          "file":  "docs/specs/0688-rebrand-simetria-pantallas/encabezados-matriz.md",
+                          "baseBlob":  "1905a3037b860eebe4c3d1f6d34324882d3b0fb6"
+                      },
+                      {
+                          "identical":  true,
+                          "composedBlob":  "b769491c45eb1a9c66bc30075f07fb73a95bd74e",
+                          "file":  "docs/specs/0688-rebrand-simetria-pantallas/encabezados-analisis-props.json",
+                          "baseBlob":  "b769491c45eb1a9c66bc30075f07fb73a95bd74e"
+                      },
+                      {
+                          "identical":  true,
+                          "composedBlob":  "6676812121bf7a794734330e45dcfb4a9348247a",
+                          "file":  "scripts/fixtures/f12-rutas.json",
+                          "baseBlob":  "6676812121bf7a794734330e45dcfb4a9348247a"
+                      }
+                  ],
+    "comprobanteDeclaredBlobs":  [
+                                     {
+                                         "identical":  true,
+                                         "composedBlob":  "a88c9f8675fbc6070c376542d9669ce49fc17773",
+                                         "file":  "app/portal/(app)/facturas/[code]/comprobante/page.tsx",
+                                         "declaredBlob":  "a88c9f8675fbc6070c376542d9669ce49fc17773"
+                                     },
+                                     {
+                                         "identical":  true,
+                                         "composedBlob":  "ca56875bbd2cf01fcaad1886dbb2092517e41f3d",
+                                         "file":  "lib/portal/portal-types.ts",
+                                         "declaredBlob":  "ca56875bbd2cf01fcaad1886dbb2092517e41f3d"
+                                     },
+                                     {
+                                         "identical":  true,
+                                         "composedBlob":  "4965bf213bfdbaaeb8396c220a0f3ddb1889353c",
+                                         "file":  "lib/shared/cifras.ts",
+                                         "declaredBlob":  "4965bf213bfdbaaeb8396c220a0f3ddb1889353c"
+                                     },
+                                     {
+                                         "identical":  true,
+                                         "composedBlob":  "8e2a5960b599581cf73094a9b1a97b16cf15fc6b",
+                                         "file":  "lib/studio/invoice-types.ts",
+                                         "declaredBlob":  "8e2a5960b599581cf73094a9b1a97b16cf15fc6b"
+                                     },
+                                     {
+                                         "identical":  true,
+                                         "composedBlob":  "00af1518045806694794defd7b4154d3ba5b0913",
+                                         "file":  "lib/shared/fechas-caracas.ts",
+                                         "declaredBlob":  "00af1518045806694794defd7b4154d3ba5b0913"
+                                     },
+                                     {
+                                         "identical":  true,
+                                         "composedBlob":  "5553a42d4ada0ccc77e14ff0ad910f18ff9d7fd3",
+                                         "file":  "lib/shared/fx.ts",
+                                         "declaredBlob":  "5553a42d4ada0ccc77e14ff0ad910f18ff9d7fd3"
+                                     },
+                                     {
+                                         "identical":  true,
+                                         "composedBlob":  "f4bad22c4d7ef17a02b7d3c23bcf3d874b5174b8",
+                                         "file":  "lib/shared/shipment-public.ts",
+                                         "declaredBlob":  "f4bad22c4d7ef17a02b7d3c23bcf3d874b5174b8"
+                                     },
+                                     {
+                                         "identical":  true,
+                                         "composedBlob":  "0a36a0a12b641646e99b8778f052e6f951a1fb96",
+                                         "file":  "lib/studio/tracking-progress.ts",
+                                         "declaredBlob":  "0a36a0a12b641646e99b8778f052e6f951a1fb96"
+                                     },
+                                     {
+                                         "identical":  true,
+                                         "composedBlob":  "129352d5e530b343edf3d22f6d718ae279ce4112",
+                                         "file":  "lib/portal/comprobante.ts",
+                                         "declaredBlob":  "129352d5e530b343edf3d22f6d718ae279ce4112"
+                                     },
+                                     {
+                                         "identical":  true,
+                                         "composedBlob":  "0a279ac932d64e81f26098dd58186b4c4ab74dca",
+                                         "file":  "lib/portal/saldo-de-cuenta.ts",
+                                         "declaredBlob":  "0a279ac932d64e81f26098dd58186b4c4ab74dca"
+                                     },
+                                     {
+                                         "identical":  true,
+                                         "composedBlob":  "7775beab911e50555d5c2cbdd2b406c2d14a6dd5",
+                                         "file":  "lib/shared/markbox-chain.ts",
+                                         "declaredBlob":  "7775beab911e50555d5c2cbdd2b406c2d14a6dd5"
+                                     }
+                                 ],
+    "combinedAnalyzer":  {
+                             "blob":  "bb22f9ad1151ef75494150a3d0e105612eb91b95",
+                             "file":  "scripts/qa/encabezados.mts",
+                             "resolution":  "Auto-merge conserva nextNotFoundOnly exportado y objectShapes/const/spreads/guards de Despacho; pendiente banco conjunto"
+                         },
+    "documentPreservation":  {
+                                 "specs":  [
+                                               "0686",
+                                               "0687",
+                                               "0688"
+                                           ],
+                                 "allLinesPreservedInOrder":  true,
+                                 "sources":  9,
+                                 "comparisons":  27,
+                                 "method":  "Comparación secuencial de líneas de git show; base y ocho cabezas"
+                             },
+    "whitespace":  {
+                       "reproducedAgainstAdminHead":  true,
+                       "line":  21,
+                       "changedHere":  false,
+                       "diagnostic":  "new blank line at EOF",
+                       "status":  "FALLÓ en rango completo por advertencia heredada",
+                       "file":  "scripts/admin-paneles-fixture.mjs"
+                   },
+    "pending":  [
+                    "Auditoría ctx_895287e9b215 de seis contratos y tiempos/pool",
+                    "Chequeos conjuntos en ventana coordinada; sin verify ahora",
+                    "Adopción nueva de Tracking excluida"
+                ]
+}
