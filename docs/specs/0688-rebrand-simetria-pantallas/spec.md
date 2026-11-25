@@ -727,3 +727,10 @@ Conservar agrupación y prioridades reales, sin fingir orden universal por colum
 Conservar Adjuntos, facturación de contenedor, enlaces, bloqueos y filtros. No
 modificar consultas, permisos, acciones ni compartidos. TableFrame si resuelve el
 problema observado; sin promover componente. Browser intensivo espera Director.
+
+F7 · ampliación de allowlist por regresiones observadas: los archivos
+EmbarquesClient.adjuntos.test.tsx, EmbarquesClient.contenedores.test.tsx y
+EmbarquesClient.facturar.test.tsx del mismo __tests__. Solo adaptar selectores
+para filas nativas y distinguir tablas/regiones de grupo de las del contenedor;
+conservar expectativas de datos, filtros y enlaces de factura. La prueba nueva
+se monta con ToastProvider; no cambia proveedor ni producto.

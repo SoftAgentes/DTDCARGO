@@ -1,14 +1,15 @@
-﻿import {cleanup,render,screen,within} from '@testing-library/react';
+import {cleanup,render,screen,within} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {afterEach,describe,expect,it,vi} from 'vitest';
 import {EmbarquesClient} from '../EmbarquesClient';
+import {ToastProvider} from '@/app/studio/_components/ui/ToastProvider';
 import type {ShipmentListRow} from '@/lib/studio/shipment-queries';
 vi.mock('../ShipmentDetailDrawer',()=>({ShipmentDetailDrawer:({shipment}:{shipment:ShipmentListRow})=><div role="dialog" aria-label={shipment.code}/> }));
 afterEach(cleanup);
 const envio=(id:string):ShipmentListRow=>({id,code:'FICTICIO-'+id,client_name:'Cliente Alfa',client_markbox:'DTD-8001',origin:'Origen ficticio',destination:'Destino ficticio',shipment_service:'puerta_a_puerta_DDP',status:'draft',weight_kg:null,volume_m3:1,created_at:'2026-11-24T12:00:00Z'});
 const shipments=[envio('A1'),envio('A2'),envio('A3')];
 const eliminacion={estado:'lista' as const,info:{A1:{bloqueos:{},avisos:{}},A2:{bloqueos:{invoices:1},avisos:{}},A3:{bloqueos:{},avisos:{}}}};
-function montar(adjuntos=true){return render(<EmbarquesClient shipments={shipments} pestanaInicial="all" contenedores={null} eliminacion={eliminacion} adjuntos={adjuntos?{}:null}/>)}
+function montar(adjuntos=true){return render(<ToastProvider><EmbarquesClient shipments={shipments} pestanaInicial="all" contenedores={null} eliminacion={eliminacion} adjuntos={adjuntos?{}:null}/></ToastProvider>)}
 describe('F7: semantica y seleccion de grupos',()=>{
  it('asocia encabezados y celdas nativos sin inventar orden por columna',()=>{
   montar();const table=screen.getByRole('table',{name:'Embarques de Cliente Alfa'});
