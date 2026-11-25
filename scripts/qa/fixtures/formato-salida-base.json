@@ -1,0 +1,1071 @@
+{
+  "base": "9d4a48a8ccac58f2d0b023bb7adacbe224c808c7",
+  "roots": [
+    "app",
+    "components",
+    "lib"
+  ],
+  "sites": [
+    {
+      "file": "app/studio/(app)/clientes/[markbox]/estado-de-cuenta/page.tsx",
+      "owner": "monto",
+      "method": "toLocaleString",
+      "locale": [
+        "en-US"
+      ],
+      "signature": "fc77d4ec324d412c9ea5d298",
+      "expression": "n.toLocaleString(\"en-US\", { minimumFractionDigits: 2, maximumFractionDigits: 2, })",
+      "automatic": "revisar",
+      "count": 1,
+      "classification": "numero-humano-pendiente",
+      "reason": "Importe, tasa, conteo o resumen presentado por esta pantalla/helper real. Incluye interfaz proveedor en ingles; clasificado, no reparado en este encargo."
+    },
+    {
+      "file": "app/studio/(app)/contabilidad/_components/format.ts",
+      "owner": "fmtAmount",
+      "method": "toLocaleString",
+      "locale": [
+        "en-US"
+      ],
+      "signature": "33fbd6f95362324f79b46134",
+      "expression": "(Number(n) || 0).toLocaleString(\"en-US\", { minimumFractionDigits: 2, maximumFractionDigits: 2, })",
+      "automatic": "revisar",
+      "count": 1,
+      "classification": "numero-humano-pendiente",
+      "reason": "Importe, tasa, conteo o resumen presentado por esta pantalla/helper real. Incluye interfaz proveedor en ingles; clasificado, no reparado en este encargo."
+    },
+    {
+      "file": "app/studio/(app)/contabilidad/_components/format.ts",
+      "owner": "fmtMoney",
+      "method": "toLocaleString",
+      "locale": [
+        "en-US"
+      ],
+      "signature": "b8b97cb074a40636f52c9ff3",
+      "expression": "(Number(n) || 0).toLocaleString(\"en-US\", { minimumFractionDigits: 0, maximumFractionDigits: 0, })",
+      "automatic": "revisar",
+      "count": 1,
+      "classification": "numero-humano-pendiente",
+      "reason": "Importe, tasa, conteo o resumen presentado por esta pantalla/helper real. Incluye interfaz proveedor en ingles; clasificado, no reparado en este encargo."
+    },
+    {
+      "file": "app/studio/(app)/cotizador/[code]/page.tsx",
+      "owner": "QuoteDetailPage",
+      "method": "toLocaleString",
+      "locale": [
+        "en-US"
+      ],
+      "signature": "66bb487566bb21575828c711",
+      "expression": "Number(quote.total_usd).toLocaleString(\"en-US\", { minimumFractionDigits: 2, maximumFractionDigits: 2, })",
+      "automatic": "revisar",
+      "count": 1,
+      "classification": "numero-humano-pendiente",
+      "reason": "Importe, tasa, conteo o resumen presentado por esta pantalla/helper real. Incluye interfaz proveedor en ingles; clasificado, no reparado en este encargo."
+    },
+    {
+      "file": "app/studio/(app)/cotizador/[code]/page.tsx",
+      "owner": "QuoteDetailPage",
+      "method": "toLocaleString",
+      "locale": [
+        "en-US"
+      ],
+      "signature": "86e5d76ff2fd2944ae1113f7",
+      "expression": "Number(quote.flat_rate).toLocaleString(\"en-US\")",
+      "automatic": "revisar",
+      "count": 1,
+      "classification": "numero-humano-pendiente",
+      "reason": "Importe, tasa, conteo o resumen presentado por esta pantalla/helper real. Incluye interfaz proveedor en ingles; clasificado, no reparado en este encargo."
+    },
+    {
+      "file": "app/studio/(app)/cotizador/_components/CotizadorClient.tsx",
+      "owner": "QuotesTable",
+      "method": "toLocaleString",
+      "locale": [
+        "en-US"
+      ],
+      "signature": "66bb487566bb21575828c711",
+      "expression": "Number(quote.total_usd).toLocaleString(\"en-US\", { minimumFractionDigits: 2, maximumFractionDigits: 2, })",
+      "automatic": "revisar",
+      "count": 1,
+      "classification": "numero-humano-pendiente",
+      "reason": "Importe, tasa, conteo o resumen presentado por esta pantalla/helper real. Incluye interfaz proveedor en ingles; clasificado, no reparado en este encargo."
+    },
+    {
+      "file": "app/studio/(app)/cotizador/_components/QuoteDrawer.tsx",
+      "owner": "QuoteDrawer",
+      "method": "toLocaleString",
+      "locale": [
+        "en-US"
+      ],
+      "signature": "29571b9deb66eb7faf894f52",
+      "expression": "totals.subtotal.toLocaleString(\"en-US\", { minimumFractionDigits: 2, maximumFractionDigits: 2 })",
+      "automatic": "revisar",
+      "count": 1,
+      "classification": "numero-humano-pendiente",
+      "reason": "Importe, tasa, conteo o resumen presentado por esta pantalla/helper real. Incluye interfaz proveedor en ingles; clasificado, no reparado en este encargo."
+    },
+    {
+      "file": "app/studio/(app)/cotizador/_components/QuoteDrawer.tsx",
+      "owner": "QuoteDrawer",
+      "method": "toLocaleString",
+      "locale": [
+        "en-US"
+      ],
+      "signature": "5ef0a3d392b35cfe12fd0609",
+      "expression": "totals.total.toLocaleString(\"en-US\", { minimumFractionDigits: 2, maximumFractionDigits: 2 })",
+      "automatic": "revisar",
+      "count": 1,
+      "classification": "numero-humano-pendiente",
+      "reason": "Importe, tasa, conteo o resumen presentado por esta pantalla/helper real. Incluye interfaz proveedor en ingles; clasificado, no reparado en este encargo."
+    },
+    {
+      "file": "app/studio/(app)/dashboard/_components/RecentQuotesCard.tsx",
+      "owner": "RecentQuotesCard",
+      "method": "toLocaleString",
+      "locale": [
+        "en-US"
+      ],
+      "signature": "b87cfbf900bdaafca497b39a",
+      "expression": "Number(q.total_usd).toLocaleString(\"en-US\", { minimumFractionDigits: 0, maximumFractionDigits: 0, })",
+      "automatic": "revisar",
+      "count": 1,
+      "classification": "numero-humano-pendiente",
+      "reason": "Importe, tasa, conteo o resumen presentado por esta pantalla/helper real. Incluye interfaz proveedor en ingles; clasificado, no reparado en este encargo."
+    },
+    {
+      "file": "app/studio/(app)/debug/_components/SeaRatesTab.tsx",
+      "owner": "SeaRatesTab",
+      "method": "toLocaleString",
+      "locale": [
+        "en-US"
+      ],
+      "signature": "d8284442b8afc7513b85065e",
+      "expression": "result.rateUsd.toLocaleString(\"en-US\")",
+      "automatic": "revisar",
+      "count": 1,
+      "classification": "numero-humano-pendiente",
+      "reason": "Importe, tasa, conteo o resumen presentado por esta pantalla/helper real. Incluye interfaz proveedor en ingles; clasificado, no reparado en este encargo."
+    },
+    {
+      "file": "app/studio/(app)/financiero-china/_components/ChargesTab.tsx",
+      "owner": "fmtAmount",
+      "method": "toLocaleString",
+      "locale": [
+        "en-US"
+      ],
+      "signature": "fc77d4ec324d412c9ea5d298",
+      "expression": "n.toLocaleString(\"en-US\", { minimumFractionDigits: 2, maximumFractionDigits: 2, })",
+      "automatic": "revisar",
+      "count": 1,
+      "classification": "numero-humano-pendiente",
+      "reason": "Importe, tasa, conteo o resumen presentado por esta pantalla/helper real. Incluye interfaz proveedor en ingles; clasificado, no reparado en este encargo."
+    },
+    {
+      "file": "app/studio/(app)/financiero-china/_components/ClaimOffsetsTab.tsx",
+      "owner": "usd",
+      "method": "toLocaleString",
+      "locale": [
+        "en-US"
+      ],
+      "signature": "640ae79d8e795e8c90fcf814",
+      "expression": "n.toLocaleString(\"en-US\", { minimumFractionDigits: 2, maximumFractionDigits: 2 })",
+      "automatic": "revisar",
+      "count": 1,
+      "classification": "numero-humano-pendiente",
+      "reason": "Importe, tasa, conteo o resumen presentado por esta pantalla/helper real. Incluye interfaz proveedor en ingles; clasificado, no reparado en este encargo."
+    },
+    {
+      "file": "app/studio/(app)/financiero-china/_components/ConversionsTab.tsx",
+      "owner": "usd",
+      "method": "toLocaleString",
+      "locale": [
+        "en-US"
+      ],
+      "signature": "640ae79d8e795e8c90fcf814",
+      "expression": "n.toLocaleString(\"en-US\", { minimumFractionDigits: 2, maximumFractionDigits: 2 })",
+      "automatic": "revisar",
+      "count": 1,
+      "classification": "numero-humano-pendiente",
+      "reason": "Importe, tasa, conteo o resumen presentado por esta pantalla/helper real. Incluye interfaz proveedor en ingles; clasificado, no reparado en este encargo."
+    },
+    {
+      "file": "app/studio/(app)/financiero-china/_components/ConversionsTab.tsx",
+      "owner": "ConversionsTab",
+      "method": "toLocaleString",
+      "locale": [
+        "en-US"
+      ],
+      "signature": "d8ee71d57bef0792b9c066e0",
+      "expression": "c.from_amount.toLocaleString(\"en-US\", { minimumFractionDigits: 2, maximumFractionDigits: 2 })",
+      "automatic": "revisar",
+      "count": 1,
+      "classification": "numero-humano-pendiente",
+      "reason": "Importe, tasa, conteo o resumen presentado por esta pantalla/helper real. Incluye interfaz proveedor en ingles; clasificado, no reparado en este encargo."
+    },
+    {
+      "file": "app/studio/(app)/financiero-china/_components/ConversionsTab.tsx",
+      "owner": "ConversionsTab",
+      "method": "toLocaleString",
+      "locale": [
+        "en-US"
+      ],
+      "signature": "2154b1270dd2b86b067404e5",
+      "expression": "c.to_amount.toLocaleString(\"en-US\", { minimumFractionDigits: 2, maximumFractionDigits: 2 })",
+      "automatic": "revisar",
+      "count": 1,
+      "classification": "numero-humano-pendiente",
+      "reason": "Importe, tasa, conteo o resumen presentado por esta pantalla/helper real. Incluye interfaz proveedor en ingles; clasificado, no reparado en este encargo."
+    },
+    {
+      "file": "app/studio/(app)/financiero-china/_components/CreditNoteDrawer.tsx",
+      "owner": "fmtAmount",
+      "method": "toLocaleString",
+      "locale": [
+        "en-US"
+      ],
+      "signature": "fc77d4ec324d412c9ea5d298",
+      "expression": "n.toLocaleString(\"en-US\", { minimumFractionDigits: 2, maximumFractionDigits: 2, })",
+      "automatic": "revisar",
+      "count": 1,
+      "classification": "numero-humano-pendiente",
+      "reason": "Importe, tasa, conteo o resumen presentado por esta pantalla/helper real. Incluye interfaz proveedor en ingles; clasificado, no reparado en este encargo."
+    },
+    {
+      "file": "app/studio/(app)/financiero-china/_components/ImportStatementDrawer.tsx",
+      "owner": "ImportStatementDrawer",
+      "method": "toLocaleString",
+      "locale": [
+        "en-US"
+      ],
+      "signature": "71a4d269280199cab664f79d",
+      "expression": "totalUsd.toLocaleString(\"en-US\", { minimumFractionDigits: 2 })",
+      "automatic": "revisar",
+      "count": 1,
+      "classification": "numero-humano-pendiente",
+      "reason": "Importe, tasa, conteo o resumen presentado por esta pantalla/helper real. Incluye interfaz proveedor en ingles; clasificado, no reparado en este encargo."
+    },
+    {
+      "file": "app/studio/(app)/financiero-china/_components/ImportStatementDrawer.tsx",
+      "owner": "ImportStatementDrawer",
+      "method": "toLocaleString",
+      "locale": [
+        "en-US"
+      ],
+      "signature": "30bc8254bdcccba2ab97741d",
+      "expression": "totalRmb.toLocaleString(\"en-US\", { minimumFractionDigits: 2 })",
+      "automatic": "revisar",
+      "count": 1,
+      "classification": "numero-humano-pendiente",
+      "reason": "Importe, tasa, conteo o resumen presentado por esta pantalla/helper real. Incluye interfaz proveedor en ingles; clasificado, no reparado en este encargo."
+    },
+    {
+      "file": "app/studio/(app)/financiero-china/_components/LedgerTab.tsx",
+      "owner": "fmtRmb",
+      "method": "toLocaleString",
+      "locale": [
+        "en-US"
+      ],
+      "signature": "c0a64e4495ee596858b4616d",
+      "expression": "Math.abs(n).toLocaleString(\"en-US\", { minimumFractionDigits: 2, maximumFractionDigits: 2, })",
+      "automatic": "revisar",
+      "count": 1,
+      "classification": "numero-humano-pendiente",
+      "reason": "Importe, tasa, conteo o resumen presentado por esta pantalla/helper real. Incluye interfaz proveedor en ingles; clasificado, no reparado en este encargo."
+    },
+    {
+      "file": "app/studio/(app)/financiero-china/_components/PartnerAlertsBanner.tsx",
+      "owner": "fmtMoney",
+      "method": "toLocaleString",
+      "locale": [
+        "en-US"
+      ],
+      "signature": "640ae79d8e795e8c90fcf814",
+      "expression": "n.toLocaleString(\"en-US\", { minimumFractionDigits: 2, maximumFractionDigits: 2 })",
+      "automatic": "revisar",
+      "count": 1,
+      "classification": "numero-humano-pendiente",
+      "reason": "Importe, tasa, conteo o resumen presentado por esta pantalla/helper real. Incluye interfaz proveedor en ingles; clasificado, no reparado en este encargo."
+    },
+    {
+      "file": "app/studio/(app)/financiero-china/_components/ReconciliationTab.tsx",
+      "owner": "ReconciliationTab",
+      "method": "toLocaleString",
+      "locale": [
+        "en-US"
+      ],
+      "signature": "0f88e56eb22f124a944b6430",
+      "expression": "st.total_usd.toLocaleString(\"en-US\", { minimumFractionDigits: 2 })",
+      "automatic": "revisar",
+      "count": 1,
+      "classification": "numero-humano-pendiente",
+      "reason": "Importe, tasa, conteo o resumen presentado por esta pantalla/helper real. Incluye interfaz proveedor en ingles; clasificado, no reparado en este encargo."
+    },
+    {
+      "file": "app/studio/(app)/financiero-china/_components/ReconciliationTab.tsx",
+      "owner": "ReconciliationTab",
+      "method": "toLocaleString",
+      "locale": [
+        "en-US"
+      ],
+      "signature": "8a2ccae517a20b763d08e9a8",
+      "expression": "st.total_rmb.toLocaleString(\"en-US\", { minimumFractionDigits: 2 })",
+      "automatic": "revisar",
+      "count": 1,
+      "classification": "numero-humano-pendiente",
+      "reason": "Importe, tasa, conteo o resumen presentado por esta pantalla/helper real. Incluye interfaz proveedor en ingles; clasificado, no reparado en este encargo."
+    },
+    {
+      "file": "app/studio/(app)/financiero-china/_components/StatementDetail.tsx",
+      "owner": "fmtLine",
+      "method": "toLocaleString",
+      "locale": [
+        "en-US"
+      ],
+      "signature": "4151ae8f28487fa78dde5d2c",
+      "expression": "amount.toLocaleString(\"en-US\", { minimumFractionDigits: 2, maximumFractionDigits: 2, })",
+      "automatic": "revisar",
+      "count": 1,
+      "classification": "numero-humano-pendiente",
+      "reason": "Importe, tasa, conteo o resumen presentado por esta pantalla/helper real. Incluye interfaz proveedor en ingles; clasificado, no reparado en este encargo."
+    },
+    {
+      "file": "app/studio/(app)/fiscal/_components/FiscalClient.tsx",
+      "owner": "fmtMoney",
+      "method": "toLocaleString",
+      "locale": [
+        "en-US"
+      ],
+      "signature": "640ae79d8e795e8c90fcf814",
+      "expression": "n.toLocaleString(\"en-US\", { minimumFractionDigits: 2, maximumFractionDigits: 2 })",
+      "automatic": "revisar",
+      "count": 1,
+      "classification": "numero-humano-pendiente",
+      "reason": "Importe, tasa, conteo o resumen presentado por esta pantalla/helper real. Incluye interfaz proveedor en ingles; clasificado, no reparado en este encargo."
+    },
+    {
+      "file": "app/studio/(app)/fiscal/_components/WithholdingDrawer.tsx",
+      "owner": "fmtMoney",
+      "method": "toLocaleString",
+      "locale": [
+        "en-US"
+      ],
+      "signature": "fc77d4ec324d412c9ea5d298",
+      "expression": "n.toLocaleString(\"en-US\", { minimumFractionDigits: 2, maximumFractionDigits: 2, })",
+      "automatic": "revisar",
+      "count": 1,
+      "classification": "numero-humano-pendiente",
+      "reason": "Importe, tasa, conteo o resumen presentado por esta pantalla/helper real. Incluye interfaz proveedor en ingles; clasificado, no reparado en este encargo."
+    },
+    {
+      "file": "app/studio/(app)/fiscal/_components/WithholdingsView.tsx",
+      "owner": "fmtMoney",
+      "method": "toLocaleString",
+      "locale": [
+        "en-US"
+      ],
+      "signature": "fc77d4ec324d412c9ea5d298",
+      "expression": "n.toLocaleString(\"en-US\", { minimumFractionDigits: 2, maximumFractionDigits: 2, })",
+      "automatic": "revisar",
+      "count": 1,
+      "classification": "numero-humano-pendiente",
+      "reason": "Importe, tasa, conteo o resumen presentado por esta pantalla/helper real. Incluye interfaz proveedor en ingles; clasificado, no reparado en este encargo."
+    },
+    {
+      "file": "app/studio/(app)/ordenes-compra/_components/OrdenesCompraClient.tsx",
+      "owner": "fmt",
+      "method": "toLocaleString",
+      "locale": [
+        "en-US"
+      ],
+      "signature": "fc77d4ec324d412c9ea5d298",
+      "expression": "n.toLocaleString(\"en-US\", { minimumFractionDigits: 2, maximumFractionDigits: 2, })",
+      "automatic": "revisar",
+      "count": 1,
+      "classification": "numero-humano-pendiente",
+      "reason": "Importe, tasa, conteo o resumen presentado por esta pantalla/helper real. Incluye interfaz proveedor en ingles; clasificado, no reparado en este encargo."
+    },
+    {
+      "file": "app/studio/(app)/ordenes-compra/_components/OrdenesCompraClient.tsx",
+      "owner": "fmtMoney",
+      "method": "toLocaleString",
+      "locale": [
+        "en-US"
+      ],
+      "signature": "4bcf931af0d7d4e3f476d6a4",
+      "expression": "n.toLocaleString(\"en-US\", { minimumFractionDigits: 0, maximumFractionDigits: 0, })",
+      "automatic": "revisar",
+      "count": 1,
+      "classification": "numero-humano-pendiente",
+      "reason": "Importe, tasa, conteo o resumen presentado por esta pantalla/helper real. Incluye interfaz proveedor en ingles; clasificado, no reparado en este encargo."
+    },
+    {
+      "file": "app/studio/(app)/ordenes-compra/_components/PoDrawer.tsx",
+      "owner": "fmt",
+      "method": "toLocaleString",
+      "locale": [
+        "en-US"
+      ],
+      "signature": "fc77d4ec324d412c9ea5d298",
+      "expression": "n.toLocaleString(\"en-US\", { minimumFractionDigits: 2, maximumFractionDigits: 2, })",
+      "automatic": "revisar",
+      "count": 1,
+      "classification": "numero-humano-pendiente",
+      "reason": "Importe, tasa, conteo o resumen presentado por esta pantalla/helper real. Incluye interfaz proveedor en ingles; clasificado, no reparado en este encargo."
+    },
+    {
+      "file": "app/studio/(app)/ordenes-venta/_components/OrdenesVentaClient.tsx",
+      "owner": "fmt",
+      "method": "toLocaleString",
+      "locale": [
+        "en-US"
+      ],
+      "signature": "fc77d4ec324d412c9ea5d298",
+      "expression": "n.toLocaleString(\"en-US\", { minimumFractionDigits: 2, maximumFractionDigits: 2, })",
+      "automatic": "revisar",
+      "count": 1,
+      "classification": "numero-humano-pendiente",
+      "reason": "Importe, tasa, conteo o resumen presentado por esta pantalla/helper real. Incluye interfaz proveedor en ingles; clasificado, no reparado en este encargo."
+    },
+    {
+      "file": "app/studio/(app)/ordenes-venta/_components/OrdenesVentaClient.tsx",
+      "owner": "fmtMoney",
+      "method": "toLocaleString",
+      "locale": [
+        "en-US"
+      ],
+      "signature": "4bcf931af0d7d4e3f476d6a4",
+      "expression": "n.toLocaleString(\"en-US\", { minimumFractionDigits: 0, maximumFractionDigits: 0, })",
+      "automatic": "revisar",
+      "count": 1,
+      "classification": "numero-humano-pendiente",
+      "reason": "Importe, tasa, conteo o resumen presentado por esta pantalla/helper real. Incluye interfaz proveedor en ingles; clasificado, no reparado en este encargo."
+    },
+    {
+      "file": "app/studio/(app)/ordenes-venta/_components/OvDrawer.tsx",
+      "owner": "fmt",
+      "method": "toLocaleString",
+      "locale": [
+        "en-US"
+      ],
+      "signature": "fc77d4ec324d412c9ea5d298",
+      "expression": "n.toLocaleString(\"en-US\", { minimumFractionDigits: 2, maximumFractionDigits: 2, })",
+      "automatic": "revisar",
+      "count": 1,
+      "classification": "numero-humano-pendiente",
+      "reason": "Importe, tasa, conteo o resumen presentado por esta pantalla/helper real. Incluye interfaz proveedor en ingles; clasificado, no reparado en este encargo."
+    },
+    {
+      "file": "app/studio/(app)/proveedores/_components/ProveedoresClient.tsx",
+      "owner": "columns",
+      "method": "toLocaleString",
+      "locale": [
+        "en-US"
+      ],
+      "signature": "41dd40596f78dc8e4c2ae9af",
+      "expression": "p.est_value_usd.toLocaleString(\"en-US\", { minimumFractionDigits: 2, maximumFractionDigits: 2, })",
+      "automatic": "revisar",
+      "count": 1,
+      "classification": "numero-humano-pendiente",
+      "reason": "Importe, tasa, conteo o resumen presentado por esta pantalla/helper real. Incluye interfaz proveedor en ingles; clasificado, no reparado en este encargo."
+    },
+    {
+      "file": "app/studio/(app)/proveedores/_components/ReclamosTab.tsx",
+      "owner": "ReclamosTab",
+      "method": "toLocaleString",
+      "locale": [
+        "en-US"
+      ],
+      "signature": "d6cc79eb1b660203a36338c2",
+      "expression": "c.amount_usd.toLocaleString(\"en-US\")",
+      "automatic": "revisar",
+      "count": 1,
+      "classification": "numero-humano-pendiente",
+      "reason": "Importe, tasa, conteo o resumen presentado por esta pantalla/helper real. Incluye interfaz proveedor en ingles; clasificado, no reparado en este encargo."
+    },
+    {
+      "file": "app/studio/(app)/proveedores/_components/ScorecardTab.tsx",
+      "owner": "ScorecardDetailDrawer",
+      "method": "toLocaleString",
+      "locale": [
+        "en-US"
+      ],
+      "signature": "d6cc79eb1b660203a36338c2",
+      "expression": "c.amount_usd.toLocaleString(\"en-US\")",
+      "automatic": "revisar",
+      "count": 1,
+      "classification": "numero-humano-pendiente",
+      "reason": "Importe, tasa, conteo o resumen presentado por esta pantalla/helper real. Incluye interfaz proveedor en ingles; clasificado, no reparado en este encargo."
+    },
+    {
+      "file": "app/studio/(app)/reclamos/_components/ReclamosClient.tsx",
+      "owner": "USD",
+      "method": "toLocaleString",
+      "locale": [
+        "en-US"
+      ],
+      "signature": "0ad6e9b538b6dcdaa420414d",
+      "expression": "n.toLocaleString(\"en-US\", { maximumFractionDigits: 0 })",
+      "automatic": "revisar",
+      "count": 1,
+      "classification": "numero-humano-pendiente",
+      "reason": "Importe, tasa, conteo o resumen presentado por esta pantalla/helper real. Incluye interfaz proveedor en ingles; clasificado, no reparado en este encargo."
+    },
+    {
+      "file": "app/studio/(app)/reportes/_components/BuilderView.tsx",
+      "owner": "fmtV",
+      "method": "toLocaleString",
+      "locale": [
+        "en-US",
+        "es-VE"
+      ],
+      "signature": "b3be8e68d22c046bc8a0ef41",
+      "expression": "Math.round(v).toLocaleString(impresion ? \"en-US\" : \"es-VE\", { useGrouping: \"always\" })",
+      "automatic": "revisar",
+      "count": 1,
+      "classification": "exporte-humano",
+      "reason": "Texto de PDF/recibo o impresion para una persona; no es celda numerica ni serializacion. Pendiente congelado, no exencion."
+    },
+    {
+      "file": "app/studio/(app)/seniat/_components/CreateFilingDrawer.tsx",
+      "owner": "CreateFilingDrawer",
+      "method": "toLocaleString",
+      "locale": [
+        "en-US"
+      ],
+      "signature": "62604aa8beef919e8eeb9b3c",
+      "expression": "totalComputed.toLocaleString(\"en-US\", { minimumFractionDigits: 2, maximumFractionDigits: 2 })",
+      "automatic": "revisar",
+      "count": 1,
+      "classification": "numero-humano-pendiente",
+      "reason": "Importe, tasa, conteo o resumen presentado por esta pantalla/helper real. Incluye interfaz proveedor en ingles; clasificado, no reparado en este encargo."
+    },
+    {
+      "file": "app/studio/(app)/seniat/_components/CustomsFilingsList.tsx",
+      "owner": "totalDisplay",
+      "method": "toLocaleString",
+      "locale": [
+        "en-US"
+      ],
+      "signature": "c9db7d705057640ed9523d5b",
+      "expression": "(row.total / 1000).toLocaleString(\"en-US\", { maximumFractionDigits: 1 })",
+      "automatic": "revisar",
+      "count": 1,
+      "classification": "numero-humano-pendiente",
+      "reason": "Importe, tasa, conteo o resumen presentado por esta pantalla/helper real. Incluye interfaz proveedor en ingles; clasificado, no reparado en este encargo."
+    },
+    {
+      "file": "app/studio/(app)/seniat/_components/CustomsFilingsList.tsx",
+      "owner": "totalDisplay",
+      "method": "toLocaleString",
+      "locale": [
+        "en-US"
+      ],
+      "signature": "eda0dabf1516fc7f2f95f6c7",
+      "expression": "row.total.toLocaleString(\"en-US\", { maximumFractionDigits: 0 })",
+      "automatic": "revisar",
+      "count": 1,
+      "classification": "numero-humano-pendiente",
+      "reason": "Importe, tasa, conteo o resumen presentado por esta pantalla/helper real. Incluye interfaz proveedor en ingles; clasificado, no reparado en este encargo."
+    },
+    {
+      "file": "app/studio/(app)/seniat/_components/CustomsKpis.tsx",
+      "owner": "totalPaidDisplay",
+      "method": "toLocaleString",
+      "locale": [
+        "en-US"
+      ],
+      "signature": "b9766c0d4f583173b5d94851",
+      "expression": "(kpis.totalPaidUsd / 1000).toLocaleString(\"en-US\", { maximumFractionDigits: 1 })",
+      "automatic": "revisar",
+      "count": 1,
+      "classification": "numero-humano-pendiente",
+      "reason": "Importe, tasa, conteo o resumen presentado por esta pantalla/helper real. Incluye interfaz proveedor en ingles; clasificado, no reparado en este encargo."
+    },
+    {
+      "file": "app/studio/(app)/seniat/_components/CustomsKpis.tsx",
+      "owner": "totalPaidDisplay",
+      "method": "toLocaleString",
+      "locale": [
+        "en-US"
+      ],
+      "signature": "a68fb76b5472e278af3d6fd6",
+      "expression": "kpis.totalPaidUsd.toLocaleString(\"en-US\", { maximumFractionDigits: 0 })",
+      "automatic": "revisar",
+      "count": 1,
+      "classification": "numero-humano-pendiente",
+      "reason": "Importe, tasa, conteo o resumen presentado por esta pantalla/helper real. Incluye interfaz proveedor en ingles; clasificado, no reparado en este encargo."
+    },
+    {
+      "file": "app/studio/(app)/seniat/_components/CustomsTaxTab.tsx",
+      "owner": "CustomsTaxTab",
+      "method": "toLocaleString",
+      "locale": [
+        "en-US"
+      ],
+      "signature": "1c5967f64c450f4a80879c40",
+      "expression": "item.value.toLocaleString(\"en-US\", { minimumFractionDigits: 2, maximumFractionDigits: 2 })",
+      "automatic": "revisar",
+      "count": 1,
+      "classification": "numero-humano-pendiente",
+      "reason": "Importe, tasa, conteo o resumen presentado por esta pantalla/helper real. Incluye interfaz proveedor en ingles; clasificado, no reparado en este encargo."
+    },
+    {
+      "file": "app/studio/(app)/seniat/_components/CustomsTaxTab.tsx",
+      "owner": "CustomsTaxTab",
+      "method": "toLocaleString",
+      "locale": [
+        "en-US"
+      ],
+      "signature": "7990a32f8d7a9792553ca5e6",
+      "expression": "total.toLocaleString(\"en-US\", { minimumFractionDigits: 2, maximumFractionDigits: 2 })",
+      "automatic": "revisar",
+      "count": 1,
+      "classification": "numero-humano-pendiente",
+      "reason": "Importe, tasa, conteo o resumen presentado por esta pantalla/helper real. Incluye interfaz proveedor en ingles; clasificado, no reparado en este encargo."
+    },
+    {
+      "file": "app/studio/(app)/seniat/_components/FilingDetailDrawer.tsx",
+      "owner": "timeline",
+      "method": "toLocaleString",
+      "locale": [
+        "en-US"
+      ],
+      "signature": "7990a32f8d7a9792553ca5e6",
+      "expression": "total.toLocaleString(\"en-US\", { minimumFractionDigits: 2, maximumFractionDigits: 2 })",
+      "automatic": "revisar",
+      "count": 1,
+      "classification": "numero-humano-pendiente",
+      "reason": "Importe, tasa, conteo o resumen presentado por esta pantalla/helper real. Incluye interfaz proveedor en ingles; clasificado, no reparado en este encargo."
+    },
+    {
+      "file": "app/studio/(app)/seniat/_components/FilingDetailDrawer.tsx",
+      "owner": "FilingDetailDrawer",
+      "method": "toLocaleString",
+      "locale": [
+        "en-US"
+      ],
+      "signature": "7990a32f8d7a9792553ca5e6",
+      "expression": "total.toLocaleString(\"en-US\", { minimumFractionDigits: 2, maximumFractionDigits: 2 })",
+      "automatic": "revisar",
+      "count": 1,
+      "classification": "numero-humano-pendiente",
+      "reason": "Importe, tasa, conteo o resumen presentado por esta pantalla/helper real. Incluye interfaz proveedor en ingles; clasificado, no reparado en este encargo."
+    },
+    {
+      "file": "app/studio/(app)/seniat/_components/FilingDetailDrawer.tsx",
+      "owner": "CostMini",
+      "method": "toLocaleString",
+      "locale": [
+        "en-US"
+      ],
+      "signature": "ccecdc2f16b33d4e864ca1ac",
+      "expression": "value.toLocaleString(\"en-US\", { minimumFractionDigits: 2, maximumFractionDigits: 2 })",
+      "automatic": "revisar",
+      "count": 1,
+      "classification": "numero-humano-pendiente",
+      "reason": "Importe, tasa, conteo o resumen presentado por esta pantalla/helper real. Incluye interfaz proveedor en ingles; clasificado, no reparado en este encargo."
+    },
+    {
+      "file": "app/studio/(app)/tesoreria/_components/BillDrawer.tsx",
+      "owner": "fmt",
+      "method": "toLocaleString",
+      "locale": [
+        "en-US"
+      ],
+      "signature": "fc77d4ec324d412c9ea5d298",
+      "expression": "n.toLocaleString(\"en-US\", { minimumFractionDigits: 2, maximumFractionDigits: 2, })",
+      "automatic": "revisar",
+      "count": 1,
+      "classification": "numero-humano-pendiente",
+      "reason": "Importe, tasa, conteo o resumen presentado por esta pantalla/helper real. Incluye interfaz proveedor en ingles; clasificado, no reparado en este encargo."
+    },
+    {
+      "file": "app/studio/(app)/tesoreria/_components/TesoreriaClient.tsx",
+      "owner": "fmtMoney",
+      "method": "toLocaleString",
+      "locale": [
+        "en-US"
+      ],
+      "signature": "4bcf931af0d7d4e3f476d6a4",
+      "expression": "n.toLocaleString(\"en-US\", { minimumFractionDigits: 0, maximumFractionDigits: 0, })",
+      "automatic": "revisar",
+      "count": 1,
+      "classification": "numero-humano-pendiente",
+      "reason": "Importe, tasa, conteo o resumen presentado por esta pantalla/helper real. Incluye interfaz proveedor en ingles; clasificado, no reparado en este encargo."
+    },
+    {
+      "file": "app/studio/(app)/tesoreria/_components/TesoreriaClient.tsx",
+      "owner": "fmtAmount",
+      "method": "toLocaleString",
+      "locale": [
+        "en-US"
+      ],
+      "signature": "fc77d4ec324d412c9ea5d298",
+      "expression": "n.toLocaleString(\"en-US\", { minimumFractionDigits: 2, maximumFractionDigits: 2, })",
+      "automatic": "revisar",
+      "count": 1,
+      "classification": "numero-humano-pendiente",
+      "reason": "Importe, tasa, conteo o resumen presentado por esta pantalla/helper real. Incluye interfaz proveedor en ingles; clasificado, no reparado en este encargo."
+    },
+    {
+      "file": "app/studio/(app)/tms/_components/IncidentsTab.tsx",
+      "owner": "IncidentsTab",
+      "method": "toLocaleString",
+      "locale": [
+        "en-US"
+      ],
+      "signature": "95ec8afe9314507ad96e8be3",
+      "expression": "kpis.totalCost.toLocaleString(\"en-US\", { maximumFractionDigits: 0 })",
+      "automatic": "revisar",
+      "count": 1,
+      "classification": "numero-humano-pendiente",
+      "reason": "Importe, tasa, conteo o resumen presentado por esta pantalla/helper real. Incluye interfaz proveedor en ingles; clasificado, no reparado en este encargo."
+    },
+    {
+      "file": "app/studio/(app)/tms/_components/IncidentsTab.tsx",
+      "owner": "IncidentsTab",
+      "method": "toLocaleString",
+      "locale": [
+        "en-US"
+      ],
+      "signature": "182bb57d4ca255633f5efbea",
+      "expression": "kpis.fuelCost.toLocaleString(\"en-US\", { maximumFractionDigits: 0 })",
+      "automatic": "revisar",
+      "count": 1,
+      "classification": "numero-humano-pendiente",
+      "reason": "Importe, tasa, conteo o resumen presentado por esta pantalla/helper real. Incluye interfaz proveedor en ingles; clasificado, no reparado en este encargo."
+    },
+    {
+      "file": "app/studio/(app)/tms/_components/IncidentsTab.tsx",
+      "owner": "IncidentsTab",
+      "method": "toLocaleString",
+      "locale": [
+        "en-US"
+      ],
+      "signature": "1278e0863358de7252dbf640",
+      "expression": "kpis.finesCost.toLocaleString(\"en-US\", { maximumFractionDigits: 0 })",
+      "automatic": "revisar",
+      "count": 1,
+      "classification": "numero-humano-pendiente",
+      "reason": "Importe, tasa, conteo o resumen presentado por esta pantalla/helper real. Incluye interfaz proveedor en ingles; clasificado, no reparado en este encargo."
+    },
+    {
+      "file": "app/studio/(app)/tms/_components/IncidentsTab.tsx",
+      "owner": "IncidentsTab",
+      "method": "toLocaleString",
+      "locale": [
+        "en-US"
+      ],
+      "signature": "23531e5b69bffcf259e9ec64",
+      "expression": "Number(inc.cost_usd).toLocaleString(\"en-US\", { maximumFractionDigits: 0 })",
+      "automatic": "revisar",
+      "count": 1,
+      "classification": "numero-humano-pendiente",
+      "reason": "Importe, tasa, conteo o resumen presentado por esta pantalla/helper real. Incluye interfaz proveedor en ingles; clasificado, no reparado en este encargo."
+    },
+    {
+      "file": "components/document-import/DocumentCalculator.tsx",
+      "owner": "number",
+      "method": "NumberFormat",
+      "locale": [
+        "en-US",
+        "es-VE",
+        "zh-CN"
+      ],
+      "signature": "8572a08e8bd1ed81e06b27c5",
+      "expression": "new Intl.NumberFormat(intl, { maximumFractionDigits: decimals })",
+      "automatic": "revisar",
+      "count": 1,
+      "classification": "numero-humano-pendiente",
+      "reason": "Importe, tasa, conteo o resumen presentado por esta pantalla/helper real. Incluye interfaz proveedor en ingles; clasificado, no reparado en este encargo."
+    },
+    {
+      "file": "components/document-import/DocumentCalculator.tsx",
+      "owner": "usd",
+      "method": "NumberFormat",
+      "locale": [
+        "en-US",
+        "es-VE"
+      ],
+      "signature": "ebcbb5c0a0ef93a2f95cda1e",
+      "expression": "new Intl.NumberFormat(locale === \"es\" ? \"es-VE\" : \"en-US\", { minimumFractionDigits: 2, maximumFractionDigits: 2, })",
+      "automatic": "revisar",
+      "count": 1,
+      "classification": "numero-humano-pendiente",
+      "reason": "Importe, tasa, conteo o resumen presentado por esta pantalla/helper real. Incluye interfaz proveedor en ingles; clasificado, no reparado en este encargo."
+    },
+    {
+      "file": "components/document-import/DocumentCalculator.tsx",
+      "owner": "DocumentCalculator",
+      "method": "NumberFormat",
+      "locale": [
+        "en-US",
+        "es-VE"
+      ],
+      "signature": "ebcbb5c0a0ef93a2f95cda1e",
+      "expression": "new Intl.NumberFormat(locale === \"es\" ? \"es-VE\" : \"en-US\", { minimumFractionDigits: 2, maximumFractionDigits: 2, })",
+      "automatic": "revisar",
+      "count": 1,
+      "classification": "numero-humano-pendiente",
+      "reason": "Importe, tasa, conteo o resumen presentado por esta pantalla/helper real. Incluye interfaz proveedor en ingles; clasificado, no reparado en este encargo."
+    },
+    {
+      "file": "components/document-import/DocumentEditor.tsx",
+      "owner": "format",
+      "method": "NumberFormat",
+      "locale": [
+        "en-US",
+        "es-VE",
+        "zh-CN"
+      ],
+      "signature": "cd1761e23ec78de4b502fabb",
+      "expression": "new Intl.NumberFormat(locale===\"es\"?\"es-VE\":locale===\"zh\"?\"zh-CN\":\"en-US\",{maximumFractionDigits:4})",
+      "automatic": "revisar",
+      "count": 1,
+      "classification": "numero-humano-pendiente",
+      "reason": "Importe, tasa, conteo o resumen presentado por esta pantalla/helper real. Incluye interfaz proveedor en ingles; clasificado, no reparado en este encargo."
+    },
+    {
+      "file": "components/document-import/DocumentEditor.tsx",
+      "owner": "DocumentSummary",
+      "method": "NumberFormat",
+      "locale": [
+        "en-US",
+        "es-VE"
+      ],
+      "signature": "49324d39d40b3df7c8b2bd66",
+      "expression": "new Intl.NumberFormat(locale===\"es\"?\"es-VE\":\"en-US\",{minimumFractionDigits:2,maximumFractionDigits:2})",
+      "automatic": "revisar",
+      "count": 1,
+      "classification": "numero-humano-pendiente",
+      "reason": "Importe, tasa, conteo o resumen presentado por esta pantalla/helper real. Incluye interfaz proveedor en ingles; clasificado, no reparado en este encargo."
+    },
+    {
+      "file": "components/document-import/DocumentEditor.tsx",
+      "owner": "format",
+      "method": "NumberFormat",
+      "locale": [
+        "en-US",
+        "es-VE",
+        "zh-CN"
+      ],
+      "signature": "19178f03d842f30d2a618133",
+      "expression": "new Intl.NumberFormat(locale === \"zh\" ? \"zh-CN\" : locale === \"es\" ? \"es-VE\" : \"en-US\", { maximumFractionDigits: decimals })",
+      "automatic": "revisar",
+      "count": 1,
+      "classification": "numero-humano-pendiente",
+      "reason": "Importe, tasa, conteo o resumen presentado por esta pantalla/helper real. Incluye interfaz proveedor en ingles; clasificado, no reparado en este encargo."
+    },
+    {
+      "file": "components/document-import/DocumentEditor.tsx",
+      "owner": "money",
+      "method": "NumberFormat",
+      "locale": [
+        "en-US",
+        "es-VE"
+      ],
+      "signature": "49324d39d40b3df7c8b2bd66",
+      "expression": "new Intl.NumberFormat(locale === \"es\" ? \"es-VE\" : \"en-US\", { minimumFractionDigits:2, maximumFractionDigits:2 })",
+      "automatic": "revisar",
+      "count": 1,
+      "classification": "numero-humano-pendiente",
+      "reason": "Importe, tasa, conteo o resumen presentado por esta pantalla/helper real. Incluye interfaz proveedor en ingles; clasificado, no reparado en este encargo."
+    },
+    {
+      "file": "lib/i18n/format.ts",
+      "owner": "formatNumber",
+      "method": "NumberFormat",
+      "locale": [
+        "dinamico"
+      ],
+      "signature": "2aba59b6740bc83b3e45816c",
+      "expression": "new Intl.NumberFormat(locale, options)",
+      "automatic": "revisar",
+      "count": 1,
+      "classification": "locale-dinamico",
+      "reason": "Locale calculado o parametro publico del helper; congelado conservadoramente para revisar cualquier nuevo sitio, no inferir en-US ni fecha."
+    },
+    {
+      "file": "lib/i18n/format.ts",
+      "owner": "formatCurrency",
+      "method": "NumberFormat",
+      "locale": [
+        "dinamico"
+      ],
+      "signature": "4219f4b206dce728c9be9bf2",
+      "expression": "new Intl.NumberFormat(locale, { style: \"currency\", currency, minimumFractionDigits: 2, maximumFractionDigits: 2, })",
+      "automatic": "revisar",
+      "count": 1,
+      "classification": "locale-dinamico",
+      "reason": "Locale calculado o parametro publico del helper; congelado conservadoramente para revisar cualquier nuevo sitio, no inferir en-US ni fecha."
+    },
+    {
+      "file": "lib/money.ts",
+      "owner": "fmtUsdCompact",
+      "method": "toLocaleString",
+      "locale": [
+        "en-US"
+      ],
+      "signature": "794aba9a60bc822e208a5d7e",
+      "expression": "Math.round(abs).toLocaleString(\"en-US\")",
+      "automatic": "revisar",
+      "count": 1,
+      "classification": "formateador-compatible",
+      "reason": "API real con contrato historico conservado en esta base; no se cambia producto desde QA. Sitio congelado individualmente."
+    },
+    {
+      "file": "lib/portal/portal-types.ts",
+      "owner": "formatted",
+      "method": "NumberFormat",
+      "locale": [
+        "en-US"
+      ],
+      "signature": "e4d4e5474c3174c03dc4e1e7",
+      "expression": "new Intl.NumberFormat(\"en-US\", { minimumFractionDigits: 2, maximumFractionDigits: 2, })",
+      "automatic": "revisar",
+      "count": 1,
+      "classification": "numero-humano-pendiente",
+      "reason": "Importe, tasa, conteo o resumen presentado por esta pantalla/helper real. Incluye interfaz proveedor en ingles; clasificado, no reparado en este encargo."
+    },
+    {
+      "file": "lib/shared/cbm.ts",
+      "owner": "text",
+      "method": "toLocaleString",
+      "locale": [
+        "dinamico"
+      ],
+      "signature": "92ad653228b72d2fbc484065",
+      "expression": "(r === 0 ? 0 : r).toLocaleString(opts.locale ?? \"es-VE\", { minimumFractionDigits: 0, maximumFractionDigits: CBM_MAX_DECIMALS, })",
+      "automatic": "revisar",
+      "count": 1,
+      "classification": "locale-dinamico",
+      "reason": "Locale calculado o parametro publico del helper; congelado conservadoramente para revisar cualquier nuevo sitio, no inferir en-US ni fecha."
+    },
+    {
+      "file": "lib/shared/importe-pantalla.ts",
+      "owner": "formatoImportePantalla",
+      "method": "toLocaleString",
+      "locale": [
+        "en-US"
+      ],
+      "signature": "a277b44b604253cbca57ab86",
+      "expression": "numero.toLocaleString(\"en-US\", { minimumFractionDigits: 0, maximumFractionDigits: 0 })",
+      "automatic": "revisar",
+      "count": 1,
+      "classification": "formateador-compatible",
+      "reason": "API real con contrato historico conservado en esta base; no se cambia producto desde QA. Sitio congelado individualmente."
+    },
+    {
+      "file": "lib/studio/agent-types.ts",
+      "owner": "USD_FMT",
+      "method": "NumberFormat",
+      "locale": [
+        "en-US"
+      ],
+      "signature": "7a3da5263ae056243141cd31",
+      "expression": "new Intl.NumberFormat(\"en-US\", { style: \"currency\", currency: \"USD\", minimumFractionDigits: 2, maximumFractionDigits: 4, })",
+      "automatic": "revisar",
+      "count": 1,
+      "classification": "numero-humano-pendiente",
+      "reason": "Importe, tasa, conteo o resumen presentado por esta pantalla/helper real. Incluye interfaz proveedor en ingles; clasificado, no reparado en este encargo."
+    },
+    {
+      "file": "lib/studio/costing/types.ts",
+      "owner": "formatted",
+      "method": "toLocaleString",
+      "locale": [
+        "en-US"
+      ],
+      "signature": "080f0784344f860f8ffdd234",
+      "expression": "value.toLocaleString(\"en-US\", { minimumFractionDigits: 0, maximumFractionDigits: 0, })",
+      "automatic": "revisar",
+      "count": 1,
+      "classification": "numero-humano-pendiente",
+      "reason": "Importe, tasa, conteo o resumen presentado por esta pantalla/helper real. Incluye interfaz proveedor en ingles; clasificado, no reparado en este encargo."
+    },
+    {
+      "file": "lib/studio/direccion/queries.ts",
+      "owner": "fmt",
+      "method": "toLocaleString",
+      "locale": [
+        "en-US"
+      ],
+      "signature": "f4a607eef3f2951b69301e35",
+      "expression": "Math.round(n).toLocaleString(\"en-US\")",
+      "automatic": "revisar",
+      "count": 1,
+      "classification": "numero-humano-pendiente",
+      "reason": "Importe, tasa, conteo o resumen presentado por esta pantalla/helper real. Incluye interfaz proveedor en ingles; clasificado, no reparado en este encargo."
+    },
+    {
+      "file": "lib/studio/lectura-numero.ts",
+      "owner": "formatCurrency",
+      "method": "NumberFormat",
+      "locale": [
+        "dinamico"
+      ],
+      "signature": "2aba59b6740bc83b3e45816c",
+      "expression": "new Intl.NumberFormat(locale, options)",
+      "automatic": "revisar",
+      "count": 1,
+      "classification": "locale-dinamico",
+      "reason": "Locale calculado o parametro publico del helper; congelado conservadoramente para revisar cualquier nuevo sitio, no inferir en-US ni fecha."
+    },
+    {
+      "file": "lib/studio/pdf/pdf-doc.tsx",
+      "owner": "usd",
+      "method": "toLocaleString",
+      "locale": [
+        "en-US"
+      ],
+      "signature": "64dd86245f1ade0af3c53d9f",
+      "expression": "Math.abs(n).toLocaleString(\"en-US\", { minimumFractionDigits: 2, maximumFractionDigits: 2 })",
+      "automatic": "revisar",
+      "count": 1,
+      "classification": "exporte-humano",
+      "reason": "Texto de PDF/recibo o impresion para una persona; no es celda numerica ni serializacion. Pendiente congelado, no exencion."
+    },
+    {
+      "file": "lib/studio/pdf/recibo-pdf.tsx",
+      "owner": "usd",
+      "method": "toLocaleString",
+      "locale": [
+        "en-US"
+      ],
+      "signature": "64dd86245f1ade0af3c53d9f",
+      "expression": "Math.abs(n).toLocaleString(\"en-US\", { minimumFractionDigits: 2, maximumFractionDigits: 2 })",
+      "automatic": "revisar",
+      "count": 1,
+      "classification": "exporte-humano",
+      "reason": "Texto de PDF/recibo o impresion para una persona; no es celda numerica ni serializacion. Pendiente congelado, no exencion."
+    },
+    {
+      "file": "lib/studio/rate-types.ts",
+      "owner": "formatRate",
+      "method": "toLocaleString",
+      "locale": [
+        "en-US"
+      ],
+      "signature": "19a3a3068f61033bd1692845",
+      "expression": "rate.flat_rate.toLocaleString(\"en-US\")",
+      "automatic": "revisar",
+      "count": 1,
+      "classification": "numero-humano-pendiente",
+      "reason": "Importe, tasa, conteo o resumen presentado por esta pantalla/helper real. Incluye interfaz proveedor en ingles; clasificado, no reparado en este encargo."
+    },
+    {
+      "file": "lib/studio/receipts/receipt-template.ts",
+      "owner": "fmtAmount",
+      "method": "toLocaleString",
+      "locale": [
+        "en-US"
+      ],
+      "signature": "5ef3c437a00d66e1806c68cd",
+      "expression": "Number(n).toLocaleString(\"en-US\", { minimumFractionDigits: 2, maximumFractionDigits: 2, })",
+      "automatic": "revisar",
+      "count": 1,
+      "classification": "exporte-humano",
+      "reason": "Texto de PDF/recibo o impresion para una persona; no es celda numerica ni serializacion. Pendiente congelado, no exencion."
+    }
+  ]
+}
