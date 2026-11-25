@@ -8,7 +8,7 @@
  * Selección de packages via state local (Set<id>).
  */
 
-import { useEffect, useState, useTransition } from "react";
+import { useActionState, useEffect, useOptimistic, useState, useTransition } from "react";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { DispatchKpis } from "./DispatchKpis";
 import { DispatchQueueTable } from "./DispatchQueueTable";
@@ -16,12 +16,15 @@ import { ActiveOdsPanel } from "./ActiveOdsPanel";
 import { CreateOdDrawer } from "./CreateOdDrawer";
 import { CancelOdDrawer } from "./CancelOdDrawer";
 import { RealtimeIndicator } from "@/app/studio/_components/ui/RealtimeIndicator";
+import { Aviso } from "@/app/studio/_components/ui/Aviso";
+import { createDispatchOrderAction } from "../actions";
 import { useRealtimeRefresh } from "@/lib/studio/hooks/use-realtime-refresh";
 import type {
   DispatchFilters,
   DispatchHub,
   DispatchOrderRow,
   EligiblePackage,
+  DispatchActionState,
 } from "@/lib/studio/dispatch-types";
 import { DISPATCH_HUB_OPTIONS } from "@/lib/studio/dispatch-types";
 import type { DispatchRoute } from "@/lib/studio/dispatch-routes-types";
@@ -40,6 +43,8 @@ interface Props {
   filters: DispatchFilters;
   tenantId: string | null;
 }
+
+type DispatchSubmission = { packages: EligiblePackage[]; shipped: Map<string, number> };
 
 export function DispatchClient({
   queue,
@@ -85,14 +90,43 @@ export function DispatchClient({
     setSelection(shippedMap);
   }
 
+  // El dueño de la petición no se desmonta al perder filas o cerrar la ruta.
+  const [submitted, setSubmitted] = useState<DispatchSubmission | null>(null);
+  // El snapshot debe verse mientras la transición espera, no solo al completar.
+  const [visibleSubmission, showSubmission] = useOptimistic(submitted);
+  const [createState, createAction, createPending] = useActionState(async (
+    prev: DispatchActionState, fd: FormData,
+  ): Promise<DispatchActionState> => {
+    const currentSelection = selection;
+    try {
+      const payload = JSON.parse(String(fd.get("packages") ?? "[]")) as { package_id: string; boxes_shipped: number }[];
+      if (!selectedPackages.length || !Array.isArray(payload) ||
+        JSON.stringify(payload.map((p) => [p.package_id, p.boxes_shipped])) !==
+        JSON.stringify(selectedPackages.map((p) => [p.id, shippedMap.get(p.id)]))) {
+        return { error: "La selección cambió. Revisa los paquetes antes de crear la OD." };
+      }
+      const snapshot = { packages: selectedPackages.map((p) => ({ ...p })), shipped: new Map(shippedMap) };
+      showSubmission(snapshot);
+      setSubmitted(snapshot);
+      const result = await createDispatchOrderAction(prev, fd);
+      if (result.ok) {
+        setSelection((current) => current === currentSelection ? new Map() : current);
+        router.refresh();
+      }
+      return result;
+    } catch {
+      return { error: "No se pudo confirmar la creación de la OD. Revisa el resultado antes de reintentar." };
+    }
+  }, {});
+
   const search = params.toString();
   useEffect(() => {
-    if (view !== "create-od" || selectedIds.size > 0) return;
+    if (view !== "create-od" || selectedIds.size > 0 || createPending) return;
     const sp = new URLSearchParams(search);
     sp.delete("view"); sp.delete("od");
     const qs = sp.toString();
     router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
-  }, [view, selectedIds.size, search, pathname, router]);
+  }, [view, selectedIds.size, createPending, search, pathname, router]);
 
   const toggleSelect = (pkg: EligiblePackage) => {
     const visible = queue.find((p) => p.id === pkg.id && p.boxes_total > 0);
@@ -113,7 +147,7 @@ export function DispatchClient({
   };
 
   const openCreate = () => {
-    if (selectedIds.size === 0) return;
+    if (selectedIds.size === 0 || createPending) return;
     const sp = new URLSearchParams(params.toString());
     sp.set("view", "create-od");
     startTransition(() => {
@@ -149,6 +183,14 @@ export function DispatchClient({
   };
 
   const odToCancel = activeOds.find((o) => o.id === odId);
+  const createDrawerVisible = view === "create-od" && (selectedPackages.length > 0 || createPending);
+  const createError = createState.error ?? (createState.fieldErrors ? Object.values(createState.fieldErrors).join(" ") : null);
+  const createFeedback = createPending || createError || createState.ok ? (
+    <Aviso tono={createPending ? "info" : createError ? "error" : "exito"} compacto>
+      {createPending ? "Creando orden de despacho…" : createError ?? "Orden de despacho creada."}
+      {" "}{visibleSubmission?.packages.map((p) => `${p.markbox}: ${visibleSubmission.shipped.get(p.id)} cajas`).join(" · ")}
+    </Aviso>
+  ) : null;
 
   // Worst status entre los 2 channels (si uno está error, mostrar error)
   const worstStatus =
@@ -226,6 +268,7 @@ export function DispatchClient({
                 <button
                   type="button"
                   className="studio-btn studio-btn-primary studio-btn-sm"
+                  disabled={createPending}
                   onClick={openCreate}
                 >
                   Crear OD
@@ -259,18 +302,18 @@ export function DispatchClient({
       </div>
 
       {/* Drawers */}
-      {view === "create-od" && selectedPackages.length > 0 && (
+      {!createDrawerVisible && createFeedback}
+      {createDrawerVisible && (
         <CreateOdDrawer
-          selectedPackages={selectedPackages}
-          shippedMap={shippedMap}
+          selectedPackages={createPending && visibleSubmission ? visibleSubmission.packages : selectedPackages}
+          shippedMap={createPending && visibleSubmission ? visibleSubmission.shipped : shippedMap}
           routes={routes}
           availableTrucks={availableTrucks}
           availableDrivers={availableDrivers}
           onClose={closeDrawer}
-          onSuccess={() => {
-            clearSelection();
-            closeDrawer();
-          }}
+          formAction={createAction}
+          isPending={createPending}
+          feedback={createFeedback}
         />
       )}
 

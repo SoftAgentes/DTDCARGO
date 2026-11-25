@@ -56,6 +56,88 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("SDD-0688 · Despacho con tabla y panel reales", () => {
+  it("un payload retirado se rechaza antes de la acción y deja un aviso accesible", async () => {
+    const user = userEvent.setup(); const { rerender } = render(vista([paquete("B")]));
+    await user.click(casilla("B")); await user.click(screen.getByRole("button", { name: "Crear OD" }));
+    rerender(vista([paquete("B")])); await configurar(user);
+    const input = document.querySelector<HTMLInputElement>('input[name="packages"]')!;
+    input.value = JSON.stringify([{ package_id: "A", boxes_shipped: 5 }]);
+    fireEvent.submit(document.querySelector<HTMLFormElement>("#create-od-form")!);
+    await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("La selección cambió"));
+    expect(h.create).not.toHaveBeenCalled();
+  });
+  for (const parcial of [false, true]) {
+    it.each(["error", "éxito"] as const)(`resultado %s conserva envío original durante pérdida ${parcial ? "parcial" : "total"} y no limpia B posterior`, async (resultado) => {
+      const user = userEvent.setup();
+      const inicial = parcial ? [paquete("A"), paquete("B")] : [paquete("A")];
+      const { rerender } = render(vista(inicial));
+      await user.click(casilla("A"));
+      if (parcial) { await user.click(casilla("B")); fireEvent.change(cantidad("B"), { target: { value: "2" } }); }
+      await user.click(screen.getByRole("button", { name: "Crear OD" })); rerender(vista(inicial));
+      await configurar(user);
+      if (parcial) await user.selectOptions(within(screen.getByRole("dialog")).getAllByRole("combobox").at(-1)!, "cliente_pidio_esperar");
+      let resolver!: (valor: { error?: string; ok?: boolean }) => void;
+      h.create.mockImplementationOnce(() => new Promise(resolve => { resolver = resolve; }));
+      const original = payload();
+      await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Crear OD" }));
+      expect(h.create).toHaveBeenCalledTimes(1);
+      const actuales = parcial ? [paquete("B"), paquete("C")] : [paquete("B")];
+      // Navegar fuera del panel también debe conservar al dueño de la acción.
+      if (!parcial) h.url = "hub=maracaibo";
+      rerender(vista(actuales));
+      if (parcial) {
+        expect(payload()).toEqual(original);
+        expect(document.querySelector('button[form="create-od-form"][type="submit"]')).toBeDisabled();
+      } else {
+        expect(screen.queryByRole("dialog")).toBeNull();
+        expect(screen.getAllByRole("status").find(el => el.textContent?.includes("Creando orden de despacho"))).toHaveTextContent("FICT-A: 5 cajas");
+        await user.click(casilla("B"));
+        expect(screen.getByRole("button", { name: "Crear OD" })).toBeDisabled();
+      }
+      await act(async () => resolver(resultado === "error" ? { error: "RECHAZO_ORIGINAL" } : { ok: true }));
+      expect(casilla("B")).toBeChecked();
+      if (parcial) expect(cantidad("B")).toHaveValue(2);
+      const recibo = resultado === "error" ? screen.getByRole("alert") : screen.getAllByRole("status").find(el => el.textContent?.includes("Orden de despacho creada."))!;
+      expect(recibo).toHaveTextContent("FICT-A: 5 cajas");
+      if (parcial) expect(recibo).toHaveTextContent("FICT-B: 2 cajas");
+      expect(h.router.refresh).toHaveBeenCalledTimes(resultado === "éxito" ? 1 : 0);
+      rerender(vista(actuales)); rerender(vista(actuales));
+      expect(h.router.refresh).toHaveBeenCalledTimes(resultado === "éxito" ? 1 : 0);
+      expect(h.create).toHaveBeenCalledTimes(1);
+      if (resultado === "error") {
+        if (!parcial) {
+          await user.click(screen.getByRole("button", { name: "Crear OD" })); rerender(vista(actuales));
+          await configurar(user);
+        }
+        expect(payload().map((p: { package_id: string }) => p.package_id)).toEqual(["B"]);
+        await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Crear OD" }));
+        await waitFor(() => expect(h.create).toHaveBeenCalledTimes(2));
+        expect(JSON.parse(String(h.create.mock.calls[1][1].get("packages"))).map((p: { package_id: string }) => p.package_id)).toEqual(["B"]);
+      }
+    });
+  }
+
+  it.each(["error", "éxito"] as const)("pérdida total con la misma URL conserva %s sin rehabilitar A", async (resultado) => {
+    const user = userEvent.setup(); const { rerender } = render(vista([paquete("A")]));
+    await user.click(casilla("A")); await user.click(screen.getByRole("button", { name: "Crear OD" }));
+    rerender(vista([paquete("A")])); await configurar(user);
+    let resolver!: (valor: { error?: string; ok?: boolean }) => void;
+    h.create.mockImplementationOnce(() => new Promise(resolve => { resolver = resolve; }));
+    await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Crear OD" }));
+    rerender(vista([paquete("B")]));
+    expect(screen.getByRole("dialog")).toHaveTextContent("FICT-A");
+    expect(payload().map((p: { package_id: string }) => p.package_id)).toEqual(["A"]);
+    await act(async () => resolver(resultado === "error" ? { error: "RECHAZO_ORIGINAL" } : { ok: true }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(document.querySelector("#create-od-form")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Crear OD" })).toBeNull();
+    const recibo = screen.getAllByRole(resultado === "error" ? "alert" : "status").find(el => el.textContent?.includes("FICT-A: 5 cajas"));
+    expect(recibo).toBeDefined();
+    expect(h.router.refresh).toHaveBeenCalledTimes(resultado === "éxito" ? 1 : 0);
+    rerender(vista([paquete("A"), paquete("B")]));
+    expect(casilla("A")).not.toBeChecked(); expect(h.create).toHaveBeenCalledTimes(1);
+  });
+
   it.each(["refresh", "hub"])("A→B por %s: no abre un panel de cero paquetes", async (cambio) => {
     const user = userEvent.setup(); const { rerender } = render(vista([paquete("A")]));
     await user.click(casilla("A"));

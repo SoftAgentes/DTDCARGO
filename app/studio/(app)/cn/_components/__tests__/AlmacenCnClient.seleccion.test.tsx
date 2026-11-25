@@ -51,6 +51,74 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("SDD-0688 · CN selección efectiva, tabla y barra reales", () => {
+  for (const accion of ["pay", "status", "freeze", "remove"] as const) {
+    for (const parcial of [false, true]) {
+      it.each(["error", "éxito"] as const)(`${accion}: resultado %s de lote original sobrevive a pérdida ${parcial ? "parcial" : "total"} sin limpiar la nueva selección`, async (resultado) => {
+        const user = userEvent.setup();
+        const enviados = parcial ? ["A", "B"] : ["A"];
+        const { rerender } = render(vista(enviados, true, true));
+        for (const id of enviados) await user.click(marcar(id));
+        let resolver!: (valor: Record<string, unknown>) => void;
+        h[accion].mockImplementationOnce(() => new Promise(resolve => { resolver = resolve; }));
+        const nombre = { pay: "Marcar pagados", status: "Marcar incidencia", freeze: "Congelar tarifas pendientes", remove: "Eliminar…" }[accion];
+        await user.click(within(barra()).getByRole("button", { name: nombre }));
+        if (accion === "remove") {
+          const dialogo = screen.getByRole("dialog");
+          await user.type(within(dialogo).getByRole("textbox"), "Motivo ficticio de control");
+          await user.click(within(dialogo).getByRole("button", { name: parcial ? "Eliminar recepciones" : "Eliminar recepción" }));
+        }
+        expect(h[accion]).toHaveBeenCalledTimes(1);
+        expect(h[accion].mock.calls[0][0]).toEqual(enviados);
+        rerender(vista(parcial ? ["B", "C"] : ["B"], true, true));
+        const nueva = parcial ? "C" : "B";
+        await user.click(marcar(nueva));
+        expect(within(barra()).getByRole("button", { name: nombre })).toBeDisabled();
+        await user.click(within(barra()).getByRole("button", { name: nombre }));
+        expect(h[accion]).toHaveBeenCalledTimes(1);
+        const retorno = resultado === "error" ? { ok: false, error: "RECHAZO_FICTICIO" }
+          : accion === "freeze" ? { ok: true, frozen: enviados.length, alreadyFrozen: 0, skipped: [] }
+          : accion === "remove" ? { ok: true, deleted: enviados.length, codes: enviados.map(id => `WR-${id}`) }
+          : { ok: true, updated: enviados.length };
+        await act(async () => resolver(retorno));
+        expect(marcar(nueva)).toBeChecked();
+        if (parcial) expect(marcar("B")).toBeChecked();
+        const recibo = resultado === "error" ? screen.getByRole("alert") : within(barra()).getAllByRole("status").find(el => el.textContent?.includes("WR-A"))!;
+        expect(recibo).toHaveTextContent("WR-A");
+        if (parcial) expect(recibo).toHaveTextContent("WR-B");
+        expect(h.router.refresh).toHaveBeenCalledTimes(resultado === "éxito" ? 1 : 0);
+        rerender(vista(parcial ? ["B", "C"] : ["B"], true, true));
+        expect(h.router.refresh).toHaveBeenCalledTimes(resultado === "éxito" ? 1 : 0);
+        if (resultado === "error") {
+          await user.click(within(barra()).getByRole("button", { name: nombre }));
+          if (accion === "remove") {
+            const dialogo = screen.getByRole("dialog");
+            await user.type(within(dialogo).getByRole("textbox"), "Reintento ficticio");
+            await user.click(within(dialogo).getByRole("button", { name: parcial ? "Eliminar recepciones" : "Eliminar recepción" }));
+          }
+          await waitFor(() => expect(h[accion]).toHaveBeenCalledTimes(2));
+          expect(h[accion].mock.calls[1][0]).toEqual(parcial ? ["B", "C"] : ["B"]);
+        }
+      });
+    }
+  }
+
+  it("pago iniciado conserva rechazo al cambiar hub; sin selección no ofrece reenvío de A", async () => {
+    const user = userEvent.setup(); const { rerender } = render(vista(["A"]));
+    await user.click(marcar("A"));
+    let resolver!: (valor: { error: string }) => void;
+    h.pay.mockImplementationOnce(() => new Promise(resolve => { resolver = resolve; }));
+    await user.click(within(barra()).getByRole("button", { name: "Marcar pagados" }));
+    h.url = "hub=CAN"; rerender(vista(["B"]));
+    expect(screen.getByRole("status")).toHaveTextContent("WR-A");
+    await act(async () => resolver({ error: "RECHAZO_DE_A" }));
+    expect(screen.getByRole("alert")).toHaveTextContent("RECHAZO_DE_A WR-A");
+    expect(screen.queryByRole("button", { name: "Marcar pagados" })).toBeNull();
+    rerender(vista(["A", "B"])); expect(marcar("A")).not.toBeChecked();
+    await user.click(marcar("B")); await user.click(within(barra()).getByRole("button", { name: "Marcar pagados" }));
+    await waitFor(() => expect(h.pay).toHaveBeenCalledTimes(2));
+    expect(h.pay.mock.calls[1][0]).toEqual(["B"]);
+  });
+
   it("A→B por refresh no ofrece marcar pagado a A oculta", async () => {
     const user = userEvent.setup(); const { rerender } = render(vista(["A"]));
     await user.click(marcar("A")); rerender(vista(["B"]));

@@ -10,15 +10,13 @@
  */
 
 import { formatCbm } from "@/lib/shared/cbm";
-import { useActionState, useState } from "react";
+import { useState, type ReactNode } from "react";
 import { DrawerShell, DrawerFooter } from "@/app/studio/_components/ui/drawer/DrawerShell";
 import { Aviso } from "@/app/studio/_components/ui/Aviso";
-import { createDispatchOrderAction } from "../actions";
 import {
   DISPATCH_HUB_OPTIONS,
   DISPATCH_SPLIT_REASON_LABELS,
   computeCapacity,
-  type DispatchActionState,
   type DispatchHub,
   type DispatchSplitReason,
   type EligiblePackage,
@@ -27,7 +25,6 @@ import type { DispatchRoute } from "@/lib/studio/dispatch-routes-types";
 import type { TmsDriver, TmsTruck } from "@/lib/studio/tms-types";
 
 const FORM_ID = "create-od-form";
-const INITIAL_STATE: DispatchActionState = {};
 
 interface Props {
   selectedPackages: EligiblePackage[];
@@ -36,7 +33,9 @@ interface Props {
   availableTrucks: TmsTruck[];
   availableDrivers: TmsDriver[];
   onClose: () => void;
-  onSuccess: () => void;
+  formAction: (fd: FormData) => void;
+  isPending: boolean;
+  feedback: ReactNode;
 }
 
 const SPLIT_OPTIONS: { value: DispatchSplitReason; label: string }[] = (
@@ -50,7 +49,9 @@ export function CreateOdDrawer({
   availableTrucks,
   availableDrivers,
   onClose,
-  onSuccess,
+  formAction,
+  isPending,
+  feedback,
 }: Props) {
   const [hub, setHub] = useState<DispatchHub>("valencia");
   const [routeId, setRouteId] = useState<string>("");
@@ -59,16 +60,6 @@ export function CreateOdDrawer({
   const [storedSplitReasons, setSplitReasons] = useState<Map<string, DispatchSplitReason>>(
     new Map(),
   );
-
-  const [state, formAction, isPending] = useActionState(
-    createDispatchOrderAction,
-    INITIAL_STATE,
-  );
-
-  // Si ya terminó OK, cerrar
-  if (state?.ok) {
-    setTimeout(onSuccess, 100);
-  }
 
   const truckFilteredByHub = availableTrucks.filter(
     (t) => !t.hub_code || matchHubCode(t.hub_code, hub),
@@ -361,11 +352,7 @@ export function CreateOdDrawer({
         )}
 
         {/* Server feedback */}
-        {state?.error && (
-          <Aviso tono="error" compacto>
-            {state.error}
-          </Aviso>
-        )}
+        {feedback}
       </form>
 
       <DrawerFooter
