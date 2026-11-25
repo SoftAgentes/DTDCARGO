@@ -27,22 +27,47 @@ function member(expression) {
 }
 export function analizar(file, text) {
   const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true);
-  const declarations = new Map();
+  const aliasNames = new Set();
   function collect(node) {
-    if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.initializer) declarations.set(node.name.text, [...(declarations.get(node.name.text) ?? []), node.initializer]);
+    if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.initializer && (ts.isIdentifier(node.initializer) || member(node.initializer) === 'NumberFormat')) aliasNames.add(node.name.text);
     ts.forEachChild(node, collect);
   }
   collect(source);
+  // Binder de TypeScript sobre este unico SourceFile en memoria: no carga libs,
+  // imports ni archivos del producto. Resuelve parametros, bloques y hoisting.
+  // Solo se crea si un locale/alias necesita resolver un identificador.
+  let checker;
+  function binding(identifier) {
+    if (!checker) {
+      const options = { noLib: true, noResolve: true, types: [], allowJs: true, target: ts.ScriptTarget.Latest };
+      const host = ts.createCompilerHost(options);
+      host.getSourceFile = name => name.replaceAll('\\', '/').endsWith(file) ? source : undefined;
+      host.fileExists = name => name.replaceAll('\\', '/').endsWith(file);
+      host.readFile = () => undefined;
+      checker = ts.createProgram([file], options, host).getTypeChecker();
+    }
+    const declarations = checker.getSymbolAtLocation(identifier)?.declarations ?? [];
+    if (declarations.length !== 1) return null;
+    const declaration = declarations[0];
+    // Parametros (incluso con default), imports y bindings mutables son dinamicos.
+    if (!ts.isVariableDeclaration(declaration) || !ts.isIdentifier(declaration.name) || !declaration.initializer || !(declaration.parent.flags & ts.NodeFlags.Const)) return null;
+    return declaration;
+  }
   function numberFormat(expression, seen = new Set()) {
     if ((ts.isPropertyAccessExpression(expression) || ts.isElementAccessExpression(expression)) && member(expression) === 'NumberFormat') return ['Intl', 'globalThis.Intl'].includes(expression.expression.getText(source));
-    if (ts.isIdentifier(expression) && declarations.has(expression.text) && !seen.has(expression.text)) return declarations.get(expression.text).some(n => numberFormat(n, new Set([...seen, expression.text])));
+    if (ts.isIdentifier(expression) && aliasNames.has(expression.text)) {
+      const declaration = binding(expression);
+      if (declaration && !seen.has(declaration)) return numberFormat(declaration.initializer, new Set([...seen, declaration]));
+    }
     return false;
   }
   function locales(node, seen = new Set()) {
     if (!node) return ['implicito'];
     if (ts.isStringLiteralLike(node)) return [node.text];
-    // Ante nombres repetidos se toma la union conservadora, sin fingir tipado.
-    if (ts.isIdentifier(node) && declarations.has(node.text) && !seen.has(node.text)) return declarations.get(node.text).flatMap(n => locales(n, new Set([...seen, node.text])));
+    if (ts.isIdentifier(node)) {
+      const declaration = binding(node);
+      if (declaration && !seen.has(declaration)) return locales(declaration.initializer, new Set([...seen, declaration]));
+    }
     if (ts.isConditionalExpression(node)) return [...locales(node.whenTrue, seen), ...locales(node.whenFalse, seen)];
     if (ts.isArrayLiteralExpression(node)) return node.elements.flatMap(n => locales(n, seen));
     return ['dinamico'];

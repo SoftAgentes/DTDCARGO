@@ -59,3 +59,37 @@ test('helpers reales y referencia ICU: texto por API, sin unificar NaN', () => {
   assert.equal(nan.fmtAmountPantalla, '\u2014');
   assert.equal(nan.fmtNumeroPantalla, 'NaN');
 });
+test('regresion P2: parametro homonimo no hereda el locale constante exterior', () => {
+  const source = "const l='es-VE'; function f(l){return n.toLocaleString(l)}; f('en-US');";
+  const found = analizar('app/ejemplo.ts', source);
+  assert.equal(found.length, 1);
+  assert.deepEqual(found[0].locale, ['dinamico']);
+  assert.equal(Function("const n=1234.5; const l='es-VE'; function f(l){return n.toLocaleString(l)}; return f('en-US');")(), '1,234.5');
+  assert.equal(diferencias(found, []).nuevos.length, 1);
+  assert.throws(() => assert.deepEqual(diferencias(found, []), { nuevos: [], retirados: [] }), assert.AssertionError);
+});
+test('bindings de funcion, bloque, catch y var mantienen el sombreado conservador', () => {
+  for (const source of [
+    "const l='es-VE'; const f=(l)=>n.toLocaleString(l); f('en-US');",
+    "const l='es-VE'; function f(l='es-VE'){return n.toLocaleString(l)}; f('en-US');",
+    "const l='es-VE'; function f({l}){return n.toLocaleString(l)}; f({l:'en-US'});",
+    "const l='es-VE'; function f(){return n.toLocaleString(l); var l;}",
+    "const l='es-VE'; try{}catch(l){n.toLocaleString(l)}",
+    "const l='es-VE'; {let l=externo; n.toLocaleString(l)}",
+    "const l='es-VE'; function f(l){const local=l; return n.toLocaleString(local)}",
+  ]) {
+    assert.deepEqual(analizar('app/ejemplo.ts', source)[0]?.locale, ['dinamico'], source);
+  }
+});
+test('constantes locales reales y bloques hermanos no se mezclan', () => {
+  for (const source of [
+    "const l='en-US'; function f(){const l='es-VE';return n.toLocaleString(l)}",
+    "const l='en-US'; {const l='es-VE'; n.toLocaleString(l)}",
+    "{const l='en-US';} {const l='es-VE';n.toLocaleString(l)}",
+    "function g(){const l='en-US';} function f(){const l='es-VE';return n.toLocaleString(l)}",
+  ]) assert.deepEqual(analizar('app/ejemplo.ts', source), [], source);
+  const source = "const l='es-VE'; {const l='en-US';n.toLocaleString(l)} n.toLocaleString(l);";
+  const found = analizar('app/ejemplo.ts', source);
+  assert.equal(found.length, 1);
+  assert.deepEqual(found[0].locale, ['en-US']);
+});

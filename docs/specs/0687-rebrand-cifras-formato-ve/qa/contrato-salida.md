@@ -10,12 +10,36 @@ de repeticiones. Una retirada no paga una introducción distinta. Cambiar línea
 espacios o comentarios no cambia la firma; modificar la expresión sí exige
 revisión. Dos llamadas idénticas bajo el mismo dueño tienen multiplicidad.
 
-`scripts/qa/fixtures/formato-salida-base.json` contiene 75 firmas, cada una con
+`scripts/qa/fixtures/formato-salida-base.json` partió de 75 firmas, cada una con
 expresión real y justificación: 65 lecturas humanas pendientes, 4 exportes
 humanos, 2 APIs compatibles y 4 locales dinámicos revisados conservadoramente.
 Son pendientes de esta base, no autorizaciones para añadir usos ni declaración
 de cumplimiento global. Para una migración, retirar su entrada; no regenerar
 la lista para aceptar una introducción. No se exime una carpeta de producto.
+
+### Integración y binding visible · task_45e0bc121835
+
+En la composición `d31753859` se retiran selectivamente tres firmas ya migradas:
+`lib/portal/portal-types.ts`, `lib/studio/agent-types.ts` y
+`lib/studio/costing/types.ts`. La lista activa queda en 72 firmas, cero altas.
+`reductions` conserva los tres registros originales completos y los SHAs de
+composición y arnés; no se regeneró la lista ni se alteró la matriz de ICU.
+
+El P2 del revisor mostró que una constante exterior `l='es-VE'` podía ocultar
+el parámetro homónimo de `function f(l)` llamado con `en-US`. El analizador
+ahora consulta el binding visible mediante el binder de TypeScript sobre un
+solo SourceFile en memoria, sin librerías, imports ni diagnósticos de tipos.
+Parámetros (incluido default), imports, destructuring y bindings mutables se
+tratan como dinámicos; solo se sigue el inicializador de una const simple
+resuelta en su ámbito. La protección de ciclos usa identidad de declaración.
+Constantes reales de función/bloque se conservan; bloques y funciones hermanas
+no se mezclan. No se infiere el locale de un parámetro a partir de un caller.
+
+Los controles cubren el parámetro sombreado con llamada inglesa real,
+parámetros de flecha/default/desestructurados, catch, var y bloque mutable,
+alias local del parámetro, constantes locales y ámbitos hermanos. El gate
+registra la introducción dinámica. Matriz anterior de 72 textos conservada:
+los blobs y SHA-256 de money.ts, cifras.ts y cbm.ts coinciden con ba6a092fe.
 
 | Caso | Clasificación y alcance |
 |---|---|
