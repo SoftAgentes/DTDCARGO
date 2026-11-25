@@ -22,9 +22,19 @@ export function fmtUsdPantalla(n: number): string {
   return `${signo}$${USD_PANTALLA.format(Math.abs(valor))}`;
 }
 
-/** Presentación de cifras humanas; conserva la precisión significativa del Number. */
-export function fmtNumeroPantalla(n: number): string {
-  return n.toLocaleString("es-VE", { useGrouping: "always", maximumSignificantDigits: 21 });
+export type OpcionesNumeroPantalla = Pick<Intl.NumberFormatOptions,
+  "minimumFractionDigits" | "maximumFractionDigits">;
+
+/** Sin opciones conserva el Number (hasta 21 cifras significativas).
+ * Con fracciones explícitas rigen estas y los defaults de Intl; no se mezcla
+ * maximumSignificantDigits, que haría que Intl ignorara las fracciones.
+ */
+export function fmtNumeroPantalla(n: number, opciones: OpcionesNumeroPantalla = {}): string {
+  const fracciones = opciones.minimumFractionDigits !== undefined || opciones.maximumFractionDigits !== undefined;
+  return n.toLocaleString("es-VE", {
+    useGrouping: "always",
+    ...(fracciones ? opciones : { maximumSignificantDigits: 21 }),
+  });
 }
 
 export type ModoNumero = "dinero" | "tasa" | "porcentaje" | "medida";

@@ -4,9 +4,10 @@ import { useMemo, useState } from "react";
 import { calcFclEstimate, fclRouteLabel } from "@/lib/calc/fcl";
 import type { PublicFclRoute } from "@/lib/public/rates-queries";
 import { buildWhatsAppLink } from "@/lib/design-tokens";
+import { fmtNumeroPantalla } from "@/lib/shared/cifras";
 
 function usd(n: number): string {
-  return `$${Math.round(n).toLocaleString("en-US")}`;
+  return `$${fmtNumeroPantalla(Math.round(n), { maximumFractionDigits: 0 })}`;
 }
 
 /**
@@ -57,9 +58,9 @@ export function FclCalculator({ routes }: { routes: PublicFclRoute[] }) {
   const waLink = buildWhatsAppLink(
     `Hola DTD Cargo, quiero coordinar un FCL.\n` +
       `Ruta: ${label}\n` +
-      `Contenedores: ${estimate.containers}\n` +
+      `Contenedores: ${fmtNumeroPantalla(estimate.containers)}\n` +
       `Estimado: ${usd(estimate.total)} USD` +
-      (route.transitDays ? `\nTránsito aprox: ${route.transitDays} días` : ""),
+      (route.transitDays ? `\nTránsito aprox: ${fmtNumeroPantalla(route.transitDays)} días` : ""),
   );
 
   return (
@@ -126,9 +127,9 @@ export function FclCalculator({ routes }: { routes: PublicFclRoute[] }) {
 
         <dl className="mt-6 flex flex-col gap-2.5 border-t border-grey-200 pt-5">
           <Row k="Tarifa por contenedor" v={`${usd(estimate.flatRate)} USD`} />
-          <Row k="Contenedores" v={String(estimate.containers)} />
+          <Row k="Contenedores" v={fmtNumeroPantalla(estimate.containers)} />
           {route.transitDays ? (
-            <Row k="Tránsito estimado" v={`${route.transitDays} días`} />
+            <Row k="Tránsito estimado" v={`${fmtNumeroPantalla(route.transitDays)} días`} />
           ) : null}
         </dl>
 

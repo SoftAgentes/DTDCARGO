@@ -44,6 +44,8 @@ export type { TramoTerrestre };
 //    👉 Edita estos números para ajustar precios y reglas.
 // ────────────────────────────────────────────────────────────────────
 
+import { fmtNumeroPantalla } from "./shared/cifras";
+
 export const CONFIG = {
   /**
    * Tarifa base por metro cúbico en USD (precio limpio sin excedente).
@@ -650,7 +652,7 @@ export function mensajeDestinoSinCobertura(
   }
   return (
     `Todavía no llegamos hasta ${label}. Lo más cerca que entregamos es ` +
-    `${vecina.label}, y ese tramo sale en $${vecina.ventaCbm.toFixed(2)} por ` +
+    `${vecina.label}, y ese tramo sale en $${fmtNumeroPantalla(vecina.ventaCbm, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} por ` +
     `m³ — es un estimado, el último trecho hasta ${label} no está incluido. ` +
     `Un asesor te ayuda a resolverlo.`
   );
@@ -1328,6 +1330,9 @@ export function whatsappTextFromCotizacion(
   cot: EnvioCotizacion,
   input: EnvioInput,
 ): string {
+  // Borrador humano: cantidades localizadas sin alterar el Number de origen.
+  // El total lleva dos decimales; códigos/identificadores y payload API no se
+  // formatean aquí. Los consumidores externos no medidos son un límite de evidencia.
   const ciudad = cot.ciudad?.label ?? "destino";
   const embalaje =
     EMBALAJES.find((e) => e.id === cot.embalaje)?.label ?? "Caja estándar";
@@ -1339,8 +1344,8 @@ export function whatsappTextFromCotizacion(
   // que le MIENTE al asesor: "0" se lee como un dato, no como un dato ausente.
   const pesoKg = normalizarPeso(input.pesoKg);
   const datos = [
-    `• CBM total: ${input.cbmTotal} m³`,
-    pesoKg > 0 ? `• Peso total: ${pesoKg} kg` : `• Peso total: sin indicar`,
+    `• CBM total: ${fmtNumeroPantalla(input.cbmTotal)} m³`,
+    pesoKg > 0 ? `• Peso total: ${fmtNumeroPantalla(pesoKg)} kg` : `• Peso total: sin indicar`,
     `• Embalaje: ${embalaje}`,
     `• Baterías: ${input.bateria ? "Sí" : "No"}`,
     `• Destino: ${ciudad}`,
@@ -1368,7 +1373,7 @@ export function whatsappTextFromCotizacion(
       "Acabo de cotizar en tu calculadora. Esto es lo que estoy calculando:",
       "",
       ...datos,
-      `• Estimado web: desde US$${cot.total.toFixed(2)}`,
+      `• Estimado web: desde US$${fmtNumeroPantalla(cot.total, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
       "",
       `Todavía no sé el peso de mi carga. ${mensajeEstimadoSinPeso(cot.pesoMaxSinRecargoKg)}`,
       "",
@@ -1380,7 +1385,7 @@ export function whatsappTextFromCotizacion(
     "Acabo de cotizar en tu calculadora. Esto es lo que estoy calculando:",
     "",
     ...datos,
-    `• Estimado web: US$${cot.total.toFixed(2)}`,
+    `• Estimado web: US$${fmtNumeroPantalla(cot.total, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
     "",
     "¿Me confirman la tarifa final y los tiempos? (pagas al llegar)",
   ].join("\n");

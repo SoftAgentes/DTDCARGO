@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { fmtNumeroPantalla } from "@/lib/shared/cifras";
 import { CalculadoraForm } from "@/components/CalculadoraForm";
 import { ConGlosario } from "@/components/TerminoGlosario";
 import { CONFIG, CONSOLIDADO_CBM_RATE, type CalcParams, type Ciudad } from "@/lib/calculadora";
@@ -213,7 +214,7 @@ function CalcOpt({
       </span>
       <span className="calc-opt-side">
         <span className="calc-opt-price">
-          ${Math.round(price).toLocaleString("en-US")}
+          ${fmtNumeroPantalla(Math.round(price), { maximumFractionDigits: 0 })}
           <span className="u">/ CBM</span>
         </span>
         <span className="calc-opt-flag">✓ Estás aquí</span>
