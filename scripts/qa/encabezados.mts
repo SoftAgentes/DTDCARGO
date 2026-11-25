@@ -23,6 +23,7 @@ export function inventory(root: string, supplied?: Record<string,string>) {
   }
   if(supplied) Object.entries(supplied).forEach(([f,s])=>sources.set(f,s)); else walk('app/studio');
   const units = new Map<string,Unit>();
+  const objectShapes=new WeakMap<State[],Map<string,State[]>>();
   const sites: {id:string; file:string; owner:string; kind:string; line:number}[] = [];
   let routeContext:string|undefined;
   function target(file:string, name:string) {
@@ -91,6 +92,8 @@ export function inventory(root: string, supplied?: Record<string,string>) {
   }
   function combine(a:State[],b:State[]):State[] {
     function compatible(guards:string[]) {
+      // Normalizar solo para comparar: las identidades históricas de escenarios no cambian.
+      guards=guards.map(g=>g.replace(/\?!([A-Za-z_$][\w$]*):(sí|no)$/u,(_,name,answer)=>`?${name}:${answer==='sí'?'no':'sí'}`));
       const values=new Map<string,string>();
       for(const g of guards) {
         const m=g.match(/^(.*\?)([\w.]+)\s*===\s*(["'][^"']+["']):(sí|no)$/);
@@ -122,6 +125,7 @@ export function inventory(root: string, supplied?: Record<string,string>) {
     while(ts.isCallExpression(d)&&ts.isIdentifier(d.expression)&&['memo','forwardRef'].includes(u.refs.get(d.expression.text)?.[1]??'')&&u.refs.get(d.expression.text)?.[0]==='externo:react'&&d.arguments[0]) d=d.arguments[0];
     const next=new Set([...stack,key]);
     const locals=new Map<string,ts.Expression>();
+    const constants=new Set<string>();
     const propBindings=new Map<string,State[]>();
     const propObjects=new Set<string>();
     const opaquePropObjects=new Set<string>();
@@ -159,13 +163,48 @@ export function inventory(root: string, supplied?: Record<string,string>) {
       }
       return undefined;
     }
+    function objectProps(e:ts.Expression,seen=new Set<string>()):Map<string,State[]>|undefined {
+      if(ts.isParenthesizedExpression(e)||ts.isAsExpression(e)) return objectProps(e.expression,seen);
+      if(ts.isIdentifier(e)) {
+        if(propObjects.has(e.text)) return new Map(props);
+        if(propBindings.has(e.text))return objectShapes.get(propBindings.get(e.text)!);
+        if(!constants.has(e.text)||seen.has(e.text)) return;
+        const name=e.text,initial=locals.get(name);if(!initial)return;
+        // No se demuestra inmutabilidad si el objeto escapa o tiene escrituras locales.
+        let unsafe=false;
+        const inspect=(node:ts.Node)=>{
+          if(ts.isVariableDeclaration(node)&&node.initializer&&ts.isIdentifier(node.initializer)&&node.initializer.text===name)unsafe=true;
+          if(ts.isCallExpression(node)&&node.arguments.some(a=>ts.isIdentifier(a)&&a.text===name))unsafe=true;
+          if(ts.isBinaryExpression(node)&&node.operatorToken.kind>=ts.SyntaxKind.FirstAssignment&&node.operatorToken.kind<=ts.SyntaxKind.LastAssignment&&node.left.getText(u.ast).match(new RegExp(`^${name.replace(/[$]/g,'\\$&')}(?:\\.|\\[|$)`)))unsafe=true;
+          if((ts.isDeleteExpression(node)||ts.isPostfixUnaryExpression(node)||ts.isPrefixUnaryExpression(node))&&node.getText(u.ast).includes(name))unsafe=true;
+          ts.forEachChild(node,inspect);
+        };
+        inspect(d);if(unsafe)return;
+        return objectProps(initial,new Set([...seen,name]));
+      }
+      if(!ts.isObjectLiteralExpression(e))return;
+      const result=new Map<string,State[]>();
+      for(const p of e.properties) {
+        if(ts.isSpreadAssignment(p)) {const inner=objectProps(p.expression,seen);if(!inner)return;for(const [k,v] of inner)result.set(k,v);}
+        else if(ts.isPropertyAssignment(p)&&!ts.isComputedPropertyName(p.name))result.set(ts.isStringLiteral(p.name)?p.name.text:p.name.getText(u.ast),spreadValue(p.initializer));
+        else if(ts.isShorthandPropertyAssignment(p))result.set(p.name.text,expr(p.name));
+        else return; // getters, métodos y claves computadas requieren render.
+      }
+      return result;
+    }
+    function spreadValue(e:ts.Expression):State[] {return expr(e);}
     function expr(e:ts.Node|undefined):State[] {
       if(!e) return [zero()];
       if(ts.isParenthesizedExpression(e)||ts.isAsExpression(e)||ts.isNonNullExpression(e)||ts.isAwaitExpression(e)) return expr(e.expression);
       if(ts.isJsxFragment(e)) return many(e.children);
       if(ts.isJsxExpression(e)) return expr(e.expression);
+      if(ts.isObjectLiteralExpression(e)) {const state=[zero()],shape=objectProps(e);if(shape)objectShapes.set(state,shape);return state;}
       if((ts.isPropertyAccessExpression(e)||ts.isElementAccessExpression(e))&&ts.isIdentifier(e.expression)&&opaquePropObjects.has(e.expression.text)) return [{...zero(),unknown:[`rest de props no resuelto:${key}`]}];
       if(ts.isPropertyAccessExpression(e)&&ts.isIdentifier(e.expression)&&propObjects.has(e.expression.text)) return props.get(e.name.text)??[zero()];
+      if(ts.isPropertyAccessExpression(e)&&ts.isIdentifier(e.expression)&&propBindings.has(e.expression.text)) {
+        const shape=objectShapes.get(propBindings.get(e.expression.text)!);
+        if(shape)return shape.get(e.name.text)??[zero()];
+      }
       if(ts.isElementAccessExpression(e)&&ts.isIdentifier(e.expression)&&propObjects.has(e.expression.text)) {
         if(ts.isStringLiteral(e.argumentExpression)) return props.get(e.argumentExpression.text)??[zero()];
         return [{...zero(),unknown:[`prop computada:${key}`]}];
@@ -173,7 +212,12 @@ export function inventory(root: string, supplied?: Record<string,string>) {
       if(ts.isIdentifier(e)) {
         if(propBindings.has(e.text)) return propBindings.get(e.text)!;
         if(e.text==='children') return children;
-        const v=locals.get(e.text); if(v&&v!==e) {locals.delete(e.text);const r=expr(v);locals.set(e.text,v);return r;}
+        const v=locals.get(e.text);
+        if(v&&ts.isObjectLiteralExpression(v)) {
+          const shape=objectProps(e);if(!shape)return [{...zero(),unknown:[`objeto local no resuelto:${key}:${e.text}`]}];
+          const state=[zero()];objectShapes.set(state,shape);return state;
+        }
+        if(v&&v!==e) {locals.delete(e.text);const r=expr(v);locals.set(e.text,v);return r;}
         return [zero()];
       }
       if(ts.isConditionalExpression(e)) {const known=value(e.condition);return typeof known==='boolean'?expr(known?e.whenTrue:e.whenFalse):branch(expr(e.whenTrue),expr(e.whenFalse),`${key}?${compact(e.condition.getText(u.ast))}`);}
@@ -187,10 +231,9 @@ export function inventory(root: string, supplied?: Record<string,string>) {
         for(const a of open.attributes.properties) {
           if(ts.isJsxAttribute(a)) {
             const values=a.initializer&&ts.isJsxExpression(a.initializer)?expr(a.initializer):[zero()];
-            passed.set(a.name.getText(u.ast),values.some(s=>s.titles.length||s.unknown.length)?values:[zero()]);
+            passed.set(a.name.getText(u.ast),objectShapes.has(values)||values.some(s=>s.titles.length||s.unknown.length)?values:[zero()]);
           }
-          else if(ts.isIdentifier(a.expression)&&propObjects.has(a.expression.text)) for(const [k,v] of props) passed.set(k,v);
-          else opaque=true;
+          else {const spread=objectProps(a.expression);if(spread)for(const [k,v] of spread)passed.set(k,v);else opaque=true;}
         }
         if(ts.isJsxElement(e)&&e.children.some(c=>!ts.isJsxText(c)||c.text.trim())) passed.set('children',kids);
         const r=component(f,tag,next,kids,false,passed);
@@ -217,7 +260,7 @@ export function inventory(root: string, supplied?: Record<string,string>) {
       const [s,...tail]=ss;
       if(ts.isReturnStatement(s)) return expr(s.expression);
       if(ts.isVariableStatement(s)) for(const v of s.declarationList.declarations) {
-        if(ts.isIdentifier(v.name)&&v.initializer) {locals.set(v.name.text,v.initializer);if(ts.isIdentifier(v.initializer)&&propObjects.has(v.initializer.text)) propObjects.add(v.name.text);}
+        if(ts.isIdentifier(v.name)&&v.initializer) {locals.set(v.name.text,v.initializer);if(s.declarationList.flags&ts.NodeFlags.Const)constants.add(v.name.text);if(ts.isIdentifier(v.initializer)&&propObjects.has(v.initializer.text)) propObjects.add(v.name.text);}
         if(ts.isObjectBindingPattern(v.name)&&v.initializer&&ts.isIdentifier(v.initializer)&&propObjects.has(v.initializer.text)) destructure(v.name);
       }
       if(ts.isIfStatement(s)) {

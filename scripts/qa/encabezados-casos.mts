@@ -54,6 +54,38 @@ test('SSR negativo: perder prop al delegar elimina el único título',()=>{
   assert.equal(ssr(before),1);assert.equal(ssr(after),0);
   assert.ok(check(scan(fixture(after)),snapshot(scan(fixture(before)))).some(e=>e.startsWith('TITULO_PERDIDO')));
 });
+
+for(const [label,setup,render,count,opaque] of [
+  ['prop renderizada','const p={titulo:<Titulo/>};','<Cabecera {...p}/>',2,false],
+  ['prop descartada','const p={titulo:<Titulo/>};','<Descarta {...p}/>',1,false],
+  ['objeto plano sin JSX','const p={mensaje:"Resultado"};','<Cabecera {...p}/>',1,false],
+  ['spread literal directo','','<Cabecera {...{titulo:<Titulo/>}}/>',2,false],
+  ['spread con reenvío','const p={titulo:<Titulo/>};const q={...p};','<Cabecera {...q}/>',2,false],
+  ['objeto reenviado como prop','const p={titulo:<Titulo/>};','<Reenvio datos={p}/>',2,false],
+  ['objeto mutado reenviado como prop','const p={titulo:null};p.titulo=<Titulo/>;','<Reenvio datos={p}/>',2,true],
+  ['objeto mutable','let p={titulo:<Titulo/>};','<Cabecera {...p}/>',2,true],
+  ['mutación local','const p={titulo:null};p.titulo=<Titulo/>;','<Cabecera {...p}/>',2,true],
+  ['alias que escapa','const p={titulo:null};const alias=p;alias.titulo=<Titulo/>;','<Cabecera {...p}/>',2,true],
+  ['getter','const p={get titulo(){return <Titulo/>}};','<Cabecera {...p}/>',2,true],
+] as const)test(`SSR spread local: ${label}`,()=>{
+  const source=`${imp} function Cabecera({titulo}){return <header>{titulo}</header>} function Reenvio({datos}){return <Cabecera {...datos}/>} function Descarta(){return <header>Sin prop</header>} export default function Pantalla(){${setup}return <><Titulo/>${render}</>}`;
+  const data=scan(fixture(source)),states=data.routes.find(r=>r.file===page)!.states;
+  assert.equal(ssr(source),count);
+  if(opaque)assert.ok(states.some(s=>s.unknown.length>0));
+  else {assert.ok(states.every(s=>s.titles.length===count));assert.ok(states.every(s=>s.unknown.length===0));}
+  if(count===2)assert.ok(check(data,baseline).some(e=>/^(SEGUNDO_H1|RENDER_REQUERIDO)/.test(e)));
+});
+
+test('SSR negación simple: variantes exclusivas conservan título; duplicado sigue bloqueado',()=>{
+  for(const open of [false,true]){
+    const source=`${imp} export default function Pantalla(){const abierto=${open};return <>{!abierto&&<Titulo/>}{abierto&&<Titulo/>}</>}`;
+    assert.equal(ssr(source),1);
+    const data=scan(fixture(source)),states=data.routes.find(r=>r.file===page)!.states;
+    assert.equal(states.length,2);assert.ok(states.every(s=>s.titles.length===1));
+    const duplicate=scan(fixture(source.replace('return <>','return <><Titulo/>')));
+    assert.ok(check(duplicate,baseline).some(e=>e.startsWith('SEGUNDO_H1')));
+  }
+});
 test('transición de análisis: solo aplica a hashes y rutas exactos',()=>{
   const before=snapshot(scan(fixture('export default function Pantalla(){return null}'))),after=snapshot(scan(good));
   const migration={previousSha256:baselineDigest(before),currentSha256:baselineDigest(after),changedRoutes:[page]};
