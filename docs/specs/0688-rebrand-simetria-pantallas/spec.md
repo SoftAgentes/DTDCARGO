@@ -669,3 +669,16 @@ Escape/Cancelar mientras ActionButton espera. Correccion local en Convert: retir
 autoFocus y flushSync del inicio de converting para sacar el bloqueo de la transicion;
 no cambia ActionButton ni shell. Matriz estrecha CSS 700x450 equivale al espacio de
 1400x900 al 200% de zoom; no se afirma cambio de zoom nativo del navegador.
+
+### Fase 3 · rechazo de conversión CRM · task_4c42e3e36205
+
+Hijo propio desde `305a59c08`. Allowlist fijada antes de editar producto:
+- `app/studio/(app)/crm/_components/ConvertLeadDrawer.tsx`
+- `app/studio/(app)/crm/_components/ConvertLeadDrawer.test.tsx`
+- Esta spec y `.agents/handoffs/task_4c42e3e36205.md`.
+
+Reproducir rechazo de la acción y mostrar un mensaje comprensible sin exponer
+detalles internos. Conservar contacto seleccionado, habilitar reintento y mantener
+el bloqueo pendiente, un único envío por doble clic, éxito único y foco al cancelar.
+Solo el consumidor cambia; no se modifica ActionButton ni servicios reales.
+Pruebas focales seriales con dobles locales; sin navegador intensivo ni build.
