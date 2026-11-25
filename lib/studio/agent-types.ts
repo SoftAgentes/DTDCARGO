@@ -1,3 +1,5 @@
+import { fmtNumeroPantalla } from "@/lib/shared/cifras";
+
 /**
  * Types, enums, validators y helpers de label/badge para el módulo
  * Agentes y Skills (SDD-0020). Match con migración 0015_agents.sql.
@@ -423,32 +425,25 @@ export function modelBadgeTone(m: AgentModel): BadgeTone {
 
 // ─── Formatters ──────────────────────────────────────────────
 
-const USD_FMT = new Intl.NumberFormat("en-US", {
-  style: "currency",
-  currency: "USD",
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 4,
-});
-
 export function formatCostUsd(n: number | null | undefined): string {
   if (n == null) return "—";
-  if (n === 0) return "$0.00";
-  if (n < 0.01) return `<$0.01`;
-  return USD_FMT.format(n);
+  if (n === 0) return "$0,00";
+  if (n < 0.01) return `<$0,01`;
+  return `$${fmtNumeroPantalla(n, { minimumFractionDigits: 2, maximumFractionDigits: 4 })}`;
 }
 
 export function formatTokens(n: number | null | undefined): string {
   if (n == null) return "—";
-  if (n < 1000) return String(n);
-  if (n < 1_000_000) return `${(n / 1000).toFixed(1)}K`;
-  return `${(n / 1_000_000).toFixed(2)}M`;
+  if (n < 1000) return fmtNumeroPantalla(n);
+  if (n < 1_000_000) return `${fmtNumeroPantalla(Number((n / 1000).toFixed(1)), { minimumFractionDigits: 1, maximumFractionDigits: 1 })}K`;
+  return `${fmtNumeroPantalla(Number((n / 1_000_000).toFixed(2)), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}M`;
 }
 
 export function formatLatency(ms: number | null | undefined): string {
   if (ms == null) return "—";
-  if (ms < 1000) return `${ms}ms`;
-  if (ms < 60_000) return `${(ms / 1000).toFixed(1)}s`;
-  return `${Math.floor(ms / 60_000)}m ${Math.floor((ms % 60_000) / 1000)}s`;
+  if (ms < 1000) return `${fmtNumeroPantalla(ms)}ms`;
+  if (ms < 60_000) return `${fmtNumeroPantalla(Number((ms / 1000).toFixed(1)), { minimumFractionDigits: 1, maximumFractionDigits: 1 })}s`;
+  return `${fmtNumeroPantalla(Math.floor(ms / 60_000))}m ${fmtNumeroPantalla(Math.floor((ms % 60_000) / 1000))}s`;
 }
 
 /** Porcentaje del budget consumido (0–100, redondeado entero). */

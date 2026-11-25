@@ -938,3 +938,24 @@ Cierre documental de dependencia real: `lib/shared/cifras.ts`, solo cabecera
 del helper de salida USD, para distinguir el uso optativo inicial de la
 delegación actual de fmtUsd en mensajes/impresos humanos. Sin cambio de función,
 parser ni API y sin tocar el helper de ausencia del autor de equivalente Bs.
+
+## Adaptadores de lectura Costing y Agentes (task_4cdd52523d3e)
+
+Base 9d4a48a8c. Adoptar primitivas es-VE existentes en fmtMoney y porcentajes de Costing, y formatCostUsd/formatTokens/formatLatency de Agentes. Conservar unidades, umbrales, decimales y redondeo previos, abreviaturas ya existentes K/M y ms/s/m, cero/ausencia, sin tasa y cálculos. No agregar abreviaturas ni cambiar fuentes de métricas/Reportes/exportadores. Trabajo local con sintéticos, pruebas focales seriales; navegador intensivo en cola tras build del conjunto.
+
+Allowlist exacta antes de producto:
+- `lib/studio/costing/types.ts`
+- `lib/studio/costing/__tests__/types.test.ts`
+- `lib/studio/agent-types.ts`
+- `lib/studio/__tests__/agent-types.cifras.test.ts`
+- `app/studio/(app)/costing/_components/CostingClient.tsx`
+- `app/studio/(app)/costing/_components/CostEditorDrawer.tsx`
+- `app/studio/(app)/costing/_components/CostingClient.cifras.test.tsx`
+- `app/studio/(app)/admin/agentes/_components/AgentKpisRow.tsx`
+- `app/studio/(app)/admin/agentes/_components/Agentes.cifras.test.tsx`
+- `docs/specs/0687-rebrand-cifras-formato-ve/spec.md`
+- `.agents/handoffs/task_4cdd52523d3e.md`
+
+Los adaptadores usan la firma opcional ya integrada de fmtNumeroPantalla; no se necesita ampliar API compartida. El bloque toFixed se redondea antes de localizar para conservar empates binarios anteriores.
+
+Dependencia focal descubierta por corrida: `app/studio/(app)/costing/_components/CostingClient.sin-tasa.test.tsx`, solo expectativas de porcentaje localizado (sin retirar guardas).
