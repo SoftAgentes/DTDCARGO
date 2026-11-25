@@ -734,3 +734,8 @@ EmbarquesClient.facturar.test.tsx del mismo __tests__. Solo adaptar selectores
 para filas nativas y distinguir tablas/regiones de grupo de las del contenedor;
 conservar expectativas de datos, filtros y enlaces de factura. La prueba nueva
 se monta con ToastProvider; no cambia proveedor ni producto.
+
+F7 · recibo final 2026-11-25: 67 pruebas focales, lint y matriz de 18 escenarios
+aprobados; TS semántico focal con TypeScript 6.0.3 y declaraciones/dependencias
+reales: 765 archivos, cero diagnósticos y exit 0 sobre df6b2f93b. Producto y
+fixture no cambian después de la medición; no cierra aceptación global ni release.
