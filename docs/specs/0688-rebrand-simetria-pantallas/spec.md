@@ -1451,3 +1451,9 @@ Allowlist exacta:
 - `docs/specs/0688-rebrand-simetria-pantallas/spec.md` (solo apendice)
 - `docs/specs/0688-rebrand-simetria-pantallas/calendario-qa-portable-recibo.json`
 - `.agents/handoffs/task_ef82bc19cdc6.md`
+
+### F3 Admin - task_0d5cb534cc79
+
+Hijo desde ab49993d8: diez paneles/formularios propios; nueve pies propios y un DrawerFooter existente. Allowlist exacta por panel y criterio de tamano en `.agents/handoffs/task_0d5cb534cc79.md`. Sin APIs compartidas, acciones, validadores o logica de datos/credenciales; tres capturas manuales de submit conservan tambien submitter. Focal y navegador en turnos separados, con componentes reales y dobles en memoria.
+
+Cierre local Admin F3 task_0d5cb534cc79:10/10 instancias y formularios (2sm/6md/2lg),41/41 DOM y tipos/lint focal exit0;20/20 observaciones finales en1440/320 sin controles recortados, con cuatro suplementos de Calendario/Ruta y teclado real de diez paneles. Lote conserva Enter de NumericInput como confirmacion local y Enter en Aplicar como submit; payload, borrador y foco verificados. Dos reflujos locales y reset React19 de Calendario corregidos sin cambios de acciones, APIs compartidas o credenciales. Handoff/recibo detallan baseline, fuentes, incidencias, cesiones y limites; revision independiente pendiente, sin push ni publicacion.

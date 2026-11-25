@@ -5,8 +5,8 @@
  * Banco + tipo + moneda + número. Estas cuentas aparecen en las facturas.
  */
 
-import { useActionState, useEffect, useRef, useState } from "react";
-import { DrawerShell } from "@/app/studio/_components/ui/drawer/DrawerShell";
+import { startTransition, useActionState, useEffect, useRef, useState } from "react";
+import { DrawerShell, DrawerFooter } from "@/app/studio/_components/ui/drawer/DrawerShell";
 import { ConfirmDialog } from "@/app/studio/_components/ui/ConfirmDialog";
 import { deleteBankAccountAction, saveBankAccountAction } from "../company-actions";
 import {
@@ -73,11 +73,17 @@ export function BankAccountDrawer({
       subtitle="Aparece en las facturas de la empresa"
       onClose={onClose}
       pending={busy}
-      width={560}
+      tamano="sm"
     >
       <form
         id={FORM_ID}
         action={formAction}
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (busy) return;
+          const formData = new FormData(event.currentTarget, (event.nativeEvent as SubmitEvent).submitter);
+          startTransition(() => formAction(formData));
+        }}
         style={{ flex: 1, overflow: "auto", padding: "20px 22px", display: "flex", flexDirection: "column", gap: 14 }}
       >
         {mode === "edit" && account && <input type="hidden" name="id" value={account.id} />}
@@ -148,18 +154,19 @@ export function BankAccountDrawer({
         {delState?.error && <FormError msg={delState.error} />}
       </form>
 
-      <footer
-        style={{
-          padding: "14px 22px",
-          borderTop: "1px solid var(--border)",
-          display: "flex",
-          justifyContent: "space-between",
-          gap: 10,
-          background: "var(--bg-surface)",
-          flexShrink: 0,
-        }}
-      >
-        {mode === "edit" && account ? (
+      <DrawerFooter
+        onClose={onClose}
+        isPending={busy}
+        cancelLabel="Cancelar"
+        primaryAction={<button
+            type="submit"
+            form={FORM_ID}
+            className="studio-btn studio-btn-primary"
+            disabled={busy || !canSubmit}
+          >
+            {isPending ? "Guardando…" : mode === "create" ? "Agregar cuenta" : "Guardar"}
+          </button>}
+        destructiveAction={mode === "edit" && account ? (
           <button
             type="button"
             className="studio-btn studio-btn-ghost"
@@ -172,20 +179,7 @@ export function BankAccountDrawer({
         ) : (
           <div />
         )}
-        <div style={{ display: "flex", gap: 10 }}>
-          <button type="button" className="studio-btn studio-btn-ghost" onClick={onClose} disabled={busy}>
-            Cancelar
-          </button>
-          <button
-            type="submit"
-            form={FORM_ID}
-            className="studio-btn studio-btn-primary"
-            disabled={busy || !canSubmit}
-          >
-            {isPending ? "Guardando…" : mode === "create" ? "Agregar cuenta" : "Guardar"}
-          </button>
-        </div>
-      </footer>
+      />
 
       <ConfirmDialog
         open={confirmDelete && !!account}

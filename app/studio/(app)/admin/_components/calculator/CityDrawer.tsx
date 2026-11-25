@@ -24,7 +24,7 @@ import {
 } from "../../calculator-actions";
 import { useToast } from "@/app/studio/_components/ui/ToastProvider";
 import { NumericInput } from "@/app/studio/_components/ui/NumericInput";
-import { DrawerShell } from "@/app/studio/_components/ui/drawer/DrawerShell";
+import { DrawerShell, DrawerFooter } from "@/app/studio/_components/ui/drawer/DrawerShell";
 import { Aviso } from "@/app/studio/_components/ui/Aviso";
 
 interface Props {
@@ -83,7 +83,7 @@ export function CityDrawer({ mode, city, onClose }: Props) {
       title={title}
       onClose={onClose}
       pending={isPending}
-      width={480}
+      tamano="md"
     >
         <form
           id="city-drawer-form"
@@ -92,7 +92,7 @@ export function CityDrawer({ mode, city, onClose }: Props) {
             event.preventDefault();
             if (isPending) return;
             // El dispatch manual evita que React borre el borrador ante un error.
-            const formData = new FormData(event.currentTarget);
+            const formData = new FormData(event.currentTarget, (event.nativeEvent as SubmitEvent).submitter);
             startTransition(() => formAction(formData));
           }}
           style={{
@@ -263,19 +263,23 @@ export function CityDrawer({ mode, city, onClose }: Props) {
           <div style={{ flex: 1, minHeight: 12 }} />
         </form>
 
-        <footer
-          style={{
-            padding: "14px 22px",
-            borderTop: "1px solid var(--border)",
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            gap: 10,
-            background: "var(--bg-surface)",
-            flexShrink: 0,
-          }}
-        >
-          <div>
+        <DrawerFooter
+        onClose={onClose}
+        isPending={isPending}
+        cancelLabel="Cancelar"
+        primaryAction={<button
+              type="submit"
+              form="city-drawer-form"
+              className="studio-btn studio-btn-primary"
+              disabled={isPending}
+            >
+              {isPending
+                ? "Guardando…"
+                : mode === "create"
+                  ? "Crear ciudad"
+                  : "Guardar cambios"}
+            </button>}
+        destructiveAction={<div>
             {mode === "edit" && city && (
               confirmDelete ? (
                 <div style={{ display: "inline-flex", gap: 6, alignItems: "center" }}>
@@ -327,31 +331,8 @@ export function CityDrawer({ mode, city, onClose }: Props) {
                 </button>
               )
             )}
-          </div>
-
-          <div style={{ display: "flex", gap: 10 }}>
-            <button
-              type="button"
-              className="studio-btn studio-btn-ghost"
-              onClick={onClose}
-              disabled={isPending}
-            >
-              Cancelar
-            </button>
-            <button
-              type="submit"
-              form="city-drawer-form"
-              className="studio-btn studio-btn-primary"
-              disabled={isPending}
-            >
-              {isPending
-                ? "Guardando…"
-                : mode === "create"
-                  ? "Crear ciudad"
-                  : "Guardar cambios"}
-            </button>
-          </div>
-        </footer>
+          </div>}
+      />
     </DrawerShell>
   );
 }
