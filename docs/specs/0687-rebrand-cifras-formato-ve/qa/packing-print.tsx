@@ -2,11 +2,11 @@ import React from "react";
 import { createRoot } from "react-dom/client";
 import { ProviderShareClient } from "@/app/p/[token]/ProviderShareClient";
 import { DTD_BRAND } from "@/lib/shared/brand-context";
-import { fields, rows, sharedRows } from "./packing-fixture";
+import { fields, rows, sharedRows, roundingRows } from "./packing-fixture";
 import "@/app/globals.css";
 const query = new URLSearchParams(location.search);
 if (query.has("fresh")) localStorage.clear();
-const fixtureRows = query.has("long") ? sharedRows.map((row, index) => index === 0 ? { ...row, unit: "1234567.125" } : row) : query.has("shared") ? sharedRows : rows;
+const fixtureRows = query.has("rounding") ? roundingRows(query.get("rounding")!, query.has("same")) : query.has("long") ? sharedRows.map((row, index) => index === 0 ? { ...row, unit: "1234567.125" } : row) : query.has("shared") ? sharedRows : rows;
 const request: typeof fetch = async () => { throw new Error("Sin servicios en este fixture"); };
 window.fetch = request;
 // Ejecuta el selector real; Orca bloquea el dialogo nativo y luego guarda su PDF.

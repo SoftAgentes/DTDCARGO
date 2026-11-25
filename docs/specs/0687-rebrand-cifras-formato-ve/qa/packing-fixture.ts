@@ -17,3 +17,11 @@ export function cotejoFixture(input: PackingListRowInput[] = rows) {
   const total = computeTotals(input).totals.ctns;
   return { anunciadas: total, enPackingList: total, diferencia: 0, estado: "cuadra" } satisfies CotejoDeCajas;
 }
+
+/** Empate binario y controles vecinos: dos filas, tambien con caja compartida. */
+export function roundingRows(unit: string, same: boolean) {
+  return [
+    { zh: "杯子", es: "Vasos", ctns: "1", perctn: "1", unit, wkg: "0", cbm: "0" },
+    { zh: "盖子", es: "Tapas", ...(same ? { same: true, qtyDirect: "1" } : { ctns: "1", perctn: "1" }), unit, wkg: "0", cbm: "0" },
+  ] satisfies PackingListRowInput[];
+}

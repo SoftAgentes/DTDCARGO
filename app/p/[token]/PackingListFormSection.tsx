@@ -847,6 +847,8 @@ export function PackingListFormSection({
                   const hidden = isChild && !expanded.has(lead);
                   const kids = isChild ? 0 : childCountOf(rows, i);
                   const c = calcRow(r); // computados de ESTA fila (display)
+                  // El importe visible proviene del DTO ya redondeado; no del producto crudo.
+                  const dtoAmount = computeTotals([r]).rows[0]?.amount ?? 0;
                   // Each invoice line shows only its product; the footer sums the full group.
                   const blank = rowIsBlank(r);
                   const dash = "—";
@@ -967,10 +969,10 @@ export function PackingListFormSection({
                         label={`Total ${currency}`}
                         value={
                           isChild
-                            ? fmtMoney(c.amount)
+                            ? fmtMoney(dtoAmount)
                             : blank
                               ? dash
-                              : fmtMoney(c.amount)
+                              : fmtMoney(dtoAmount)
                         }
                       />
                       <Td>

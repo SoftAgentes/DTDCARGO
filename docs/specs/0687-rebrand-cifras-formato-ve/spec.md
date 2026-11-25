@@ -544,3 +544,18 @@ Evidencia de cierre: allowlist adicional de `docs/specs/0687-rebrand-cifras-form
 Allowlist adicional: `docs/specs/0687-rebrand-cifras-formato-ve/qa/tsconfig.json` para reproducir tipos focales sin build.
 
 Allowlist adicional antes de editar: `docs/specs/0687-rebrand-cifras-formato-ve/qa/generar-pdf.ps1`, runner local por CLI Orca con comprobacion de selector y recibos, sin red externa. Correccion P2: padding de impresion entre cifras; PDF anteriores conservados para comparar spans y glifos.
+
+
+### Delta de empate task_2193868c7498
+Allowlist antes de editar: `app/p/[token]/PackingListFormSection.tsx`,
+`app/p/[token]/packing-cifras.test.tsx`,
+`docs/specs/0687-rebrand-cifras-formato-ve/qa/packing-fixture.ts`,
+`docs/specs/0687-rebrand-cifras-formato-ve/qa/packing-print.tsx`,
+`docs/specs/0687-rebrand-cifras-formato-ve/qa/generar-empate.ps1`,
+`docs/specs/0687-rebrand-cifras-formato-ve/qa/verificar-empate.py`,
+esta spec y `.agents/handoffs/task_2193868c7498.md`.
+La superficie impresa presenta el importe de fila que ya devuelve computeTotals,
+con alineacion al indice original incluso si hay filas vacias. Sin editar reglas,
+redondeo, calculos, tasas, totales, payloads o formateo de precios unitarios.
+Controles 10.074, 10.075 y 10.076; filas independientes y subfilas; modos guiado y
+clasico, texto digital de filas/pie/previa. PDF anteriores conservados.
