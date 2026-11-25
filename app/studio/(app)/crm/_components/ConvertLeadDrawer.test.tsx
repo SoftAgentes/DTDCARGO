@@ -124,8 +124,16 @@ describe("ConvertLeadDrawer: errores, reintento y cierre", () => {
     expect(converted).toHaveBeenCalledExactlyOnceWith(42,"DTD-PRUEBA",true);
     expect(trigger).toHaveFocus();
     } finally {
-      await act(async () => liberarCierre());
-      transicion.cierre = undefined;
+      try {
+        await act(async () => {
+          // Resolver otra vez es inocuo si ya terminó. Si la acción no arrancó,
+          // queda cumplida y no se crea un rechazo sin consumidor.
+          resolver({error:"Limpieza ficticia del control"});
+          liberarCierre();
+        });
+      } finally {
+        transicion.cierre = undefined;
+      }
     }
   });
   it("doble clic produce un solo envío; pendiente bloquea cierres y éxito es único", async () => {

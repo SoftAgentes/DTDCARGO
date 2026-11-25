@@ -1578,3 +1578,23 @@ handoff el control preparatorio inválido y el primer chequeo de tipos sin
 contexto, junto con sus correcciones externas; no se ocultan esos intentos.
 Sin verify ni suites globales, navegador o DB. Revisión independiente pendiente,
 sin cierre SDD ni release.
+
+### CRM · liquidación de promesas del control · task_9b0ea7475122
+
+Hijo desdeeaab4a49a585a82f7857e0df09e5136845cbd593 tras CHANGES_REQUESTED
+task_12d5150af75e. Allowlist: test ConvertLeadDrawer.test.tsx de CRM, esta spec
+y .agents/handoffs/task_9b0ea7475122.md. Solo se modifica el finally de los
+dos controles: resolver acción con error ficticio idempotente y barrera dentro
+de act; reset de transicion.cierre en finally anidado aunque act falle.
+Espera y aserciones intactas; producto/ActionButton/config/lock no cambian.
+
+El focal exacto del revisor reproduce la contaminación del segundo montaje.
+El focal candidato ejecuta el finally extraído del test: ocho recorridos con
+segundo montaje y dos controles adicionales de reset antes del callback de
+act, ambos modos, estados pendiente/resuelta/rechazada/no arrancada y ausencia
+de rechazo sin manejar. Los dos últimos acreditan solo reset, no liquidación
+si act no ejecuta el callback. Suite completa7/7; negativos existentes fallan
+4/7 y6/7 por sus aserciones pertinentes; tipos focales766archivos0diagnósticos
+y lint focal0errores/0advertencias. Es evidencia React/jsdom sintética y de
+componentes con dobles; no navegador/DB ni cierre global. Relectura pendiente;
+recibo porSHA, hashes y límites en el handoff y evidencia propia.
