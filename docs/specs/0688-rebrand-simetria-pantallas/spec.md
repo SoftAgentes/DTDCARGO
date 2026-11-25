@@ -503,3 +503,33 @@ Ampliación coordinada: `app/studio/(app)/marketing/noticias-web/_components/Ste
 Corrección coordinada posterior a `49a5ce36e`: aviso de error ilegible sobre el marco claro de edición en tema oscuro. Allowlist exacta: `app/studio/(app)/marketing/noticias-web/publicadas/_components/EditarNoticiaForm.tsx` (clase en su Aviso de error), `app/studio/(app)/marketing/noticias-web/_components/NoticiasActions.css` (tinta local), esta spec y `.agents/handoffs/0688-noticias-controles-editoriales.md`. Conserva rol de alerta, mensaje, edición, foco y reintento. Sin cambios a Aviso compartido, ScorePill ni StepIndicator.
 
 Corrección de revisión desde `fcc5aa015`, task `task_2dfba3c0758e`: allowlist exacta `app/studio/(app)/marketing/noticias-web/_components/PublishModal.tsx`, esta spec y `.agents/handoffs/0688-noticias-controles-editoriales.md`. El consumidor debe devolver al ActionButton los errores retornados o rechazados y limpiar publishing en finally, sin alterar el componente compartido, confirmación, transporte, idempotencia ni éxito verdadero. Banco local de ambos fallos, reintento y cierre, sin acciones reales.
+### Fase 6 · rastro de Clientes (task_068ea6851044)
+Base b8304de95. Allowlist previa: ClientsClient.tsx y ClientDrawer.tsx en
+app/studio/(app)/clientes/_components/; su __tests__/ClientsClient.test.tsx;
+scripts/clientes-rastro-fixture.mjs y scripts/fixtures/clientes-rastro.tsx;
+esta spec y .agents/handoffs/task_068ea6851044.md.
+Consumir useRowHighlight canónico con markbox existente, sin cambiar el hook.
+Conservar destinos split, filtros, orden y límite; ausente nunca señala otra fila.
+Editar conserva onClose y solo emite rastro tras éxito sin error ni aviso.
+Crear con warning queda abierto y devuelve error al split, sin éxito visual.
+CMP-01 cumplimiento: reutilización; A11Y-01/MOT-01: foco sin robo, expiración,
+volver y movimiento reducido bajo prueba focal. Datos, permisos y DB no aplican.
+Verify general delegado por el encargo a otro hijo; sin push ni producción.
+
+Ampliaci?n de regresiones: ClientsClient.contador.test.tsx y ClientsClient.adjuntos.test.tsx en el mismo directorio, solo adaptadores de navegaci?n del hook can?nico.
+
+La adopción monta el hook en ClientsClient (padre), no condicionalmente en la
+ tabla: cero resultados también deben limpiar el rastro. Aceptación local:
+expiración con cero filas, sin resaltar ni buscar sustituto.
+
+### Fase 6 · corrección creación confirmada con aviso (task_5f2f56ed627a)
+Base d8f807b2f. Allowlist previa: app/studio/(app)/clientes/_components/ClientDrawer.tsx;
+scripts/clientes-rastro-fixture.mjs; scripts/fixtures/clientes-rastro.tsx;
+esta spec y .agents/handoffs/task_5f2f56ed627a.md.
+No cambiar acciones servidor. ok+createdMarkbox+warning confirma alta: aviso
+exacto, marca creada y salidas sin nuevo create. Error real/fieldErrors reintentan.
+Conservar q/tier/pending/limite y demás query del listado. Separar DTO completo
+para edición y proyección sin notes para listado, sin casts. Pruebas focales,
+sin verify general; revisión independiente antes del cierre.
+Ampliación focal de regresión: app/studio/(app)/clientes/_components/ClientDrawer.confirm-delete.test.tsx,
+solo adaptador useSearchParams requerido por conservación de filtros; no cambia borrado.

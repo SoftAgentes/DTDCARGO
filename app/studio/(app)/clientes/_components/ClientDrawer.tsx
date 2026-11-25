@@ -11,8 +11,8 @@
  * En mode edit: MARKBOX visible read-only.
  */
 
-import { useActionState, useEffect, useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
+import { useActionState, useEffect, useRef, useState, useTransition } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { flushSync } from "react-dom";
 import {
   CLIENT_TIER_OPTIONS,
@@ -47,6 +47,7 @@ interface Props {
 }
 
 const initialState: ClientActionState = {};
+type CreatedNotice = { markbox: string; warning: string; destination: "close" | "open" | "reset"; listadoHref: string };
 
 /**
  * Confirmación R2 del borrado (MP-01 · SDD-0469): nombra al cliente y su
@@ -165,11 +166,25 @@ export function ClientDrawer({ mode, client, onClose, aliados = [] }: Props) {
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleteError, setDeleteError] = useState<string | undefined>(undefined);
   const router = useRouter();
+  const searchParams = useSearchParams();
   const toast = useToast();
   // Error local del SplitActionButton (modo create) · el useActionState
   // legacy seguía manejando errores via state.error.
   const [isCreating, setIsCreating] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
+  const [createdNotice, setCreatedNotice] = useState<CreatedNotice | null>(null);
+  const confirmedCreation = useRef<CreatedNotice | null>(null);
+  const creating = useRef(false);
+  const noticeElement = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (createdNotice) noticeElement.current?.focus();
+  }, [createdNotice]);
+  const listadoConRastro = (markbox: string) => {
+    const next = new URLSearchParams(searchParams.toString());
+    next.set("highlight", markbox);
+    next.set("hl-tone", "warm");
+    return `/studio/clientes?${next}`;
+  };
 
   /** Reset de campos para "Crear y empezar otra". */
   const resetFormFields = () => {
@@ -226,6 +241,12 @@ export function ClientDrawer({ mode, client, onClose, aliados = [] }: Props) {
       return { error: m };
     }
     const markbox = result.createdMarkbox;
+    if (result.warning) {
+      const notice = { markbox, warning: result.warning, destination: postAction, listadoHref: listadoConRastro(markbox) };
+      confirmedCreation.current = notice;
+      setCreatedNotice(notice);
+      return;
+    }
 
     // SDD-0131: "qué falta para completar" al crear. Se calcula del propio form
     // (foto y verificación siempre faltan al alta → se completan luego en la
@@ -258,7 +279,7 @@ export function ClientDrawer({ mode, client, onClose, aliados = [] }: Props) {
         },
       });
       router.push(
-        `/studio/clientes?highlight=${encodeURIComponent(markbox)}&hl-tone=warm`,
+        listadoConRastro(markbox),
       );
       onClose();
     } else if (postAction === "open") {
@@ -268,7 +289,7 @@ export function ClientDrawer({ mode, client, onClose, aliados = [] }: Props) {
     } else if (postAction === "reset") {
       toast.success(`Cliente ${markbox} creado · empieza el siguiente`, {
         link: {
-          href: `/studio/clientes?highlight=${encodeURIComponent(markbox)}&hl-tone=warm`,
+          href: listadoConRastro(markbox),
           label: "Ver en listado",
         },
       });
@@ -277,12 +298,28 @@ export function ClientDrawer({ mode, client, onClose, aliados = [] }: Props) {
     return undefined;
   };
   const createWithPending = async (postAction: "close" | "open" | "reset") => {
+    if (creating.current) return { error: "La creación está en curso." };
+    if (confirmedCreation.current) return;
+    creating.current = true;
     // El split ejecuta dentro de una transición; el candado del panel debe pintarse antes de esperar.
     flushSync(() => setIsCreating(true));
     try {
       return await createWithPostAction(postAction);
     } finally {
+      creating.current = false;
       setIsCreating(false);
+    }
+  };
+  const continueCreated = (notice: CreatedNotice, destination: CreatedNotice["destination"]) => {
+    if (confirmedCreation.current !== notice) return;
+    confirmedCreation.current = null;
+    setCreatedNotice(null);
+    if (destination === "reset") {
+      resetFormFields();
+      requestAnimationFrame(() => document.getElementById("cl-name")?.focus());
+    } else {
+      router.push(destination === "close" ? notice.listadoHref : `/studio/clientes/${encodeURIComponent(notice.markbox)}`);
+      onClose();
     }
   };
   const [isDeleting, startDelete] = useTransition();
@@ -290,8 +327,10 @@ export function ClientDrawer({ mode, client, onClose, aliados = [] }: Props) {
   // Cerrar drawer en success — SDD-0032: si hay warning, NO cerrar
   // automáticamente para que el founder vea el aviso (email no encolado).
   useEffect(() => {
-    if (state.ok && !state.warning) onClose();
-  }, [state.ok, state.warning, onClose]);
+    if (state.ok && !state.warning && !state.error && !state.fieldErrors) {
+      onClose();
+    }
+  }, [state, onClose]);
 
   const title = mode === "create" ? "Nuevo cliente" : "Editar cliente";
 
@@ -331,6 +370,7 @@ export function ClientDrawer({ mode, client, onClose, aliados = [] }: Props) {
             gap: 14,
           }}
         >
+          <fieldset disabled={!!createdNotice} style={{ display: "contents" }}>
           {mode === "create" && (
             <>
               {/* SDD-0255 · a quién pertenece el cliente. Si cuelga de un aliado,
@@ -764,6 +804,14 @@ export function ClientDrawer({ mode, client, onClose, aliados = [] }: Props) {
             />
           </div>
 
+          </fieldset>
+          {createdNotice && (
+            <div ref={noticeElement} tabIndex={-1}>
+              <Aviso tono="atencion" titulo={`Cliente ${createdNotice.markbox} creado`}>
+                {createdNotice.warning}
+              </Aviso>
+            </div>
+          )}
           {state.ok && state.warning && (
             <div style={{ marginTop: 12 }}>
               <Aviso
@@ -787,6 +835,7 @@ export function ClientDrawer({ mode, client, onClose, aliados = [] }: Props) {
 
         <DrawerFooter
           className="studio-client-footer"
+          cancelLabel={createdNotice ? "Cerrar" : undefined}
           onClose={onClose}
           isPending={isPending || isDeleting || isCreating}
           destructiveAction={mode === "edit" && client ? (
@@ -804,7 +853,17 @@ export function ClientDrawer({ mode, client, onClose, aliados = [] }: Props) {
               </button>
           ) : undefined}
           primaryAction={
-            mode === "create" ? (
+            mode === "create" && createdNotice ? (
+              <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--s-2)" }}>
+                {(["close", "open", "reset"] as const).map((destination) => (
+                  <button key={destination} type="button"
+                    className={`studio-btn ${destination === createdNotice.destination ? "studio-btn-primary" : "studio-btn-ghost"}`}
+                    onClick={() => continueCreated(createdNotice, destination)}>
+                    {destination === "close" ? "Volver al listado" : destination === "open" ? "Abrir perfil" : "Empezar otro borrador"}
+                  </button>
+                ))}
+              </div>
+            ) : mode === "create" ? (
               <SplitActionButton
                 memoryKey="client-drawer-create"
                 variant="primary"

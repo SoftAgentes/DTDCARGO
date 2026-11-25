@@ -10,6 +10,7 @@
  */
 
 import Link from "next/link";
+import { useRowHighlight } from "@/app/studio/_components/ui/useRowHighlight";
 import { EncabezadoPagina } from "@/app/studio/_components/ui/EncabezadoPagina";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useEffectEvent, useState, useTransition } from "react";
@@ -65,6 +66,7 @@ export function ClientsClient({
 }) {
   const router = useRouter();
   const params = useSearchParams();
+  const flashClassFor = useRowHighlight();
   const [isPending, startTransition] = useTransition();
   const [drawer, setDrawer] = useState<DrawerState>(null);
 
@@ -282,7 +284,7 @@ export function ClientsClient({
         )
       ) : (
         <>
-          <ClientsTable clients={clients} aliados={aliados} adjuntos={adjuntos} panelQuery={params.toString()} puedeAsignar={puedeAsignar} />
+          <ClientsTable clients={clients} aliados={aliados} adjuntos={adjuntos} panelQuery={params.toString()} puedeAsignar={puedeAsignar} flashClassFor={flashClassFor} />
 
           {/* SDD-0265 · SGE-00.07: el estado tiene que ser visible Y verdadero.
               Antes se mostraban 200 de 451 sin decirlo en ninguna parte. */}
@@ -365,6 +367,7 @@ export function ClientsClient({
 }
 
 function ClientsTable({
+  flashClassFor,
   clients,
   aliados,
   adjuntos,
@@ -372,6 +375,7 @@ function ClientsTable({
   puedeAsignar,
 }: {
   clients: ClientListRow[];
+  flashClassFor: (id: string | null | undefined) => string;
   aliados: AliadoOption[];
   adjuntos: ConteosPorId<ConteoCliente>;
   panelQuery: string;
@@ -435,7 +439,8 @@ function ClientsTable({
       {clients.map((c, i) => (
         <div
           key={c.id}
-          className="studio-tracking-row"
+          data-row-id={c.markbox}
+          className={`studio-tracking-row ${flashClassFor(c.markbox)}`}
           role="row"
           aria-label={`${c.name} · Shipping Mark ${c.markbox}`}
           style={{

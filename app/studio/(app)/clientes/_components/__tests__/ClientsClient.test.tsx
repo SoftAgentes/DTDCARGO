@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { ClientsClient, type ClientListRow } from "../ClientsClient";
 
 const mocks = vi.hoisted(() => ({ params: new URLSearchParams("q=ficticio&tier=vip&pending=1&limite=100"), push: vi.fn() }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: mocks.push }), useSearchParams: () => mocks.params }));
+vi.mock("next/navigation", () => ({ usePathname: () => "/studio/clientes", useRouter: () => ({ push: mocks.push }), useSearchParams: () => mocks.params }));
 vi.mock("../ClientDrawer", () => ({ ClientDrawer: () => null }));
 vi.mock("@/app/studio/_components/ui/ActionMenu", () => ({ ActionMenu: () => null }));
 afterEach(cleanup);
