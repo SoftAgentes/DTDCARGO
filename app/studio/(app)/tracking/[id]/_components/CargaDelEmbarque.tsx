@@ -12,6 +12,8 @@
  * SDD-0531: sin `puedeVerNombres` no se monta el buscador de clientes.
  */
 
+import ejemplos from "./ShipmentExamples.module.css";
+
 import { useRef, useState, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { ClientCombobox } from "@/app/studio/_components/ui/ClientCombobox";
@@ -154,7 +156,7 @@ function GrupoWeChat({ shipmentId, grupo, puedeEditar }: { shipmentId: string; g
       </label>
       <input
         id="grupo-wechat"
-        className="studio-input"
+        className={`studio-input ${ejemplos.ejemplo}`}
         value={valor}
         maxLength={MAX_GRUPO}
         onChange={(e) => setValor(e.target.value)}

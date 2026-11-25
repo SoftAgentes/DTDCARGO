@@ -16,6 +16,8 @@
  * Para estados terminales (delivered/cancelled), "Cancelar" no aparece.
  */
 
+import ejemplos from "./ShipmentExamples.module.css";
+
 import { useState, useTransition, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { cancelShipment, deleteShipment } from "../actions";
@@ -214,11 +216,11 @@ export function FooterActions({
             </label>
             <textarea
               id="cancel-reason"
-              className="studio-input"
+              className={`studio-input ${ejemplos.ejemplo}`}
               rows={3}
               value={reason}
               onChange={(e) => setReason(e.target.value)}
-              placeholder="p. ej. ‘Cliente no respondió al cobro de aduana en 30 días’"
+              placeholder="Ej.: solicitud de cancelación"
               autoFocus
               style={{ resize: "vertical", marginBottom: 12 }}
             />
@@ -330,14 +332,14 @@ export function FooterActions({
             </label>
             <textarea
               id="delete-reason"
-              className="studio-input"
+              className={`studio-input ${ejemplos.ejemplo}`}
               rows={2}
               value={deleteReason}
               onChange={(e) => {
                 setDeleteReason(e.target.value);
                 if (error) setError(null);
               }}
-              placeholder="p. ej. Embarque de prueba"
+              placeholder="Ej.: embarque de prueba"
               maxLength={1000}
               autoFocus
               style={{ resize: "vertical", marginBottom: 12 }}

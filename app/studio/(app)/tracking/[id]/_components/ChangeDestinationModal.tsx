@@ -11,6 +11,8 @@
  * - Cierre con Esc o backdrop
  */
 
+import ejemplos from "./ShipmentExamples.module.css";
+
 import { useEffect, useState, useTransition, useRef } from "react";
 import {
   changeDestination,
@@ -444,10 +446,10 @@ function FormPhase({
         <textarea
           id="cd-reason"
           rows={3}
-          className="studio-input"
+          className={`studio-input ${ejemplos.ejemplo}`}
           value={reason}
           onChange={(e) => setReason(e.target.value)}
-          placeholder="p. ej. ‘Cliente movió oficina a otra zona industrial’"
+          placeholder="Ej.: cambio de zona"
           style={{ resize: "vertical" }}
         />
         {fieldErrors.reason && <FieldError msg={fieldErrors.reason} />}

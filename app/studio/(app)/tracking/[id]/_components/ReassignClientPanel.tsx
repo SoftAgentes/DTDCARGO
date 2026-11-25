@@ -16,6 +16,8 @@
  * el mismo.
  */
 
+import ejemplos from "./ShipmentExamples.module.css";
+
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { ClientCombobox } from "@/app/studio/_components/ui/ClientCombobox";
@@ -236,12 +238,12 @@ export function ReassignClientPanel({
                 </label>
                 <textarea
                   id="reasignar-motivo"
-                  className="studio-input"
+                  className={`studio-input ${ejemplos.ejemplo}`}
                   rows={3}
                   maxLength={MAX_MOTIVO}
                   value={motivo}
                   onChange={(e) => setMotivo(e.target.value)}
-                  placeholder="Ej.: el dueño real confirmó por WhatsApp que estas cajas son suyas."
+                  placeholder="Ej.: ajuste de asignación"
                   aria-describedby="reasignar-motivo-ayuda"
                   style={{ width: "100%", resize: "vertical" }}
                 />

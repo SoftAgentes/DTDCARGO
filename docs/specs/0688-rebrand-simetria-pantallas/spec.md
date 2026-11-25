@@ -459,3 +459,8 @@ VIS-01/VIS-02/A11Y-01: medir h1 único, escala efectiva, reflujo y teclado en
 claro/oscuro, 1280/390/320 y tres densidades, antes/después con fixtures locales.
 Reutilizar dependencias existentes, una corrida focal a la vez; verify general,
 publicación e integración pendientes del Director. Sin datos reales.
+### Fase 8 · acciones de Tracking (task_eff371cc29e5)
+
+Allowlist previa: los cinco archivos en `app/studio/(app)/tracking/[id]/_components/`: `CargaDelEmbarque.tsx`, `ChangeDestinationModal.tsx`, `FooterActions.tsx`, `ReassignClientPanel.tsx`, `StateActionsPanel.tsx`; esta spec; `.agents/handoffs/task_eff371cc29e5.md`; `scripts/tracking-acciones-ejemplos-fixture.mjs` y `scripts/fixtures/tracking-acciones-ejemplos.tsx`.
+
+Solo seis placeholders explícitos del inventario 62787ff61: aplicar `.ejemplo` de ShipmentExamples.module.css y abreviar los ejemplos de motivos. Reasignación usa «Ej.: ajuste de asignación» para no afirmar una confirmación del dueño de DTD-0000. Se conservan etiquetas, ayudas persistentes, campos, validaciones, payload y gates. Sin servicios reales, verify general, push ni PR. Validación focal con fixtures reales y adaptadores en memoria; esta muestra no cierra la fase global.
