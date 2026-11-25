@@ -39,6 +39,7 @@ function CopiaActual({ codigo, tipo }: { codigo: string; tipo: TipoCodigo }) {
       {state === "copied" ? "Copiado" : state === "pending" ? "Copiando…" : state === "manual" ? "No se pudo copiar. Selecciona el código para copiarlo manualmente." : ""}
     </span>
     {state === "manual" && <input readOnly value={codigo} aria-label={`Código de ${tipo} para copiar manualmente`}
-      onFocus={e => e.currentTarget.select()} style={{ minWidth: 0, width: "100%", font: "500 12px var(--f-mono)", userSelect: "text" }} />}
+      onFocus={e => e.currentTarget.select()} style={{ minWidth: 0, width: "100%", font: "500 12px var(--f-mono)", userSelect: "text",
+        color: "var(--ink)", background: "var(--bg-surface)", border: "1px solid var(--ctl-border)", borderRadius: "var(--r-sm)", padding: "var(--s-2)" }} />}
   </span>;
 }
