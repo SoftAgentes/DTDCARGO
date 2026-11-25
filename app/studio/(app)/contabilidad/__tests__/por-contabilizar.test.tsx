@@ -45,7 +45,8 @@ describe("PorContabilizarTab", () => {
     render(<PorContabilizarTab cuadre={cuadre(true)} />);
     const filaClientes = screen.getByRole("rowheader", { name: /Clientes/ }).closest("tr")!;
     expect(within(filaClientes).getByText("No cuadra")).toBeInTheDocument();
-    expect(within(filaClientes).getAllByText("1,160.00")).toHaveLength(2); // saldo y diferencia
+    expect(within(filaClientes).getAllByText("1.160,00")).toHaveLength(2); // saldo y diferencia
+    expect(filaClientes).not.toHaveTextContent("1,160.00");
     expect(screen.getByText("Cuenta no encontrada")).toBeInTheDocument();
 
     expect(screen.getByRole("link", { name: "F-2025-0001" })).toHaveAttribute("href", "/studio/facturacion/F-2025-0001");
@@ -98,7 +99,8 @@ describe("PorContabilizarTab", () => {
     expect(within(filaClientes).getByText("Sin movimiento en el mayor")).toBeInTheDocument();
     expect(within(filaClientes).queryByText("No comparable")).toBeNull();
     // La VES no suma (SDD-0563): saldo de documentos 0.00 y mayor 0.00; diferencia «—».
-    expect(within(filaClientes).getAllByText("0.00")).toHaveLength(2);
+    expect(within(filaClientes).getAllByText("0,00")).toHaveLength(2);
+    expect(within(filaClientes).queryByText("1.000,00")).toBeNull();
     expect(within(filaClientes).queryByText("1,000.00")).toBeNull();
     expect(within(filaClientes).getByText("—")).toBeInTheDocument();
     // Es un aviso: el ícono que se pinta es el triángulo de aviso, no el check.

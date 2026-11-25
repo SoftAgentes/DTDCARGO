@@ -1183,3 +1183,25 @@ positivos y negativos por lectura; oficial cero y ajuste negativo separados,
 sin relajar estados, enlaces ni ausencia/no comparable. Packing cedió el turno;
 focal terminado y liberado a Packing, /entrar e integrador. Sin tipos/build
 general ni publicación; pendiente revisión e integración del corte.
+
+## Lectura contable compartida (task_0eab33a11046)
+
+Hijo nuevo de c4616cade: los doce lectores de contabilidad/_components/format
+adoptan es-VE mediante fmtNumeroPantalla compartido. fmtAmount conserva
+normalización y dos decimales; fmtSigned conserva paréntesis. fmtMoney sin
+lector confirmado permanece histórico. Los CSV y DTO no importan este helper:
+se conservan números, moneda nominal y serialización sin localización.
+Guardas de ceros/ausencia/no comparable permanecen por dominio. Inventario,
+allowlist exacta previa y cobertura en .agents/handoffs/task_0eab33a11046.md.
+Pruebas nativas seriales tras el focal integrado f842ce2fb, sin segundo verify,
+navegador pesado, consultas reales ni publicación. No es cierre global.
+
+Cierre focal task_0eab33a11046: baseline 19 fallos/16 aprobadas en cuatro
+archivos con helper base; candidato final 325/325 en 20 archivos, un worker,
+exit 0. ESLint, docs/governance/components exit 0. Tarjeta y libro comparten
+12.323,50; saldo signed conserva paréntesis, cero/raya y guardas de nominal.
+Comprobación y diario comparados con bytes literales independientes; botón
+de descarga y selector/ligar accionados en memoria sin backend. Cinco blobs
+de exportadores/serializadores idénticos contra base. Inventario distingue
+cobertura real de controles, importes y cajones pendientes; no certifica tipos
+generales, verify ni cierre global. Turno ligero entregado a QA de migraciones.

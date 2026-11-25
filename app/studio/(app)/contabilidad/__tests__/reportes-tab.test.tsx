@@ -13,7 +13,7 @@
  *    Con «no comparable», el saldo de 4.5 no se pinta como dólares. Con 4.5
  *    vacía y facturas en VES, el mayor tiene menos y sí hay enlace (B3).
  */
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { computeBalances } from "@/lib/studio/account-queries";
 import type { Account } from "@/lib/studio/account-types";
@@ -29,6 +29,9 @@ import {
   datosReversoGo1, lectorReversoGo1, controlReversoGo1, RANGOS_REVERSO_GO1,
 } from "@/lib/studio/accounting/__tests__/ingreso-fixture";
 import { ingresoDelPeriodo } from "@/lib/studio/accounting/libro-control-queries";
+
+const descargar = vi.hoisted(() => vi.fn());
+vi.mock("@/app/studio/_components/ui/download", () => ({ downloadTextFile: descargar }));
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
@@ -117,7 +120,7 @@ describe("ReportesTab", () => {
     expect(screen.getByTestId("ingreso-facturado")).not.toHaveTextContent("$1,000.00");
     expect(screen.getByText(/menos que lo facturado/)).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: `Balance de comprobación al ${RANGO_MES.to}` })).toBeInTheDocument();
-    expect(screen.getByTestId("comprobacion-total-debe")).toHaveTextContent("600.00");
+    expect(screen.getByTestId("comprobacion-total-debe")).toHaveTextContent("600,00");
     const diario = screen.getByRole("link", { name: /Diario hasta el corte \(CSV\)/ });
     expect(diario).toHaveAttribute("href", `/api/studio/contabilidad/export?tipo=diario&hasta=${RANGO_MES.to}`);
     expect(diario.getAttribute("href")).not.toContain("desde");
@@ -244,5 +247,34 @@ describe("I2 · tarjeta del puente documental", () => {
     expect(screen.getByTestId("ingreso-mayor-ventas")).toHaveTextContent("nominal mixto (no USD)");
     expect(screen.getByTestId("ingreso-puente")).toHaveTextContent(/líneas|par de anulación/i);
     expect(screen.getByTestId("ingreso-control").querySelector(CHECK_DE_EXITO)).toBeNull();
+  });
+});
+
+describe("SDD-0687 · tarjeta y libro con la misma magnitud", () => {
+  it("pinta 12.323,50 en tarjeta, balance y débito/crédito, pero descarga números canónicos", async () => {
+    const plan = [acc("cxc", "1.1.2", "A", "Caja ficticia"), acc("v", "4.5", "I", "Ventas ficticias")];
+    const saldos = computeBalances(plan, [
+      { account_id: "cxc", debit: 12323.5, credit: 0 },
+      { account_id: "v", debit: 0, credit: 12323.5 },
+    ]);
+    const ingreso = resumirIngreso([
+      { id: "u1", status: "emitida", issued_at: "2025-03-04", currency: "USD", fx_rate: null, base_amount: 12323.5 },
+    ], RANGO_MES, control(12323.5));
+    const datos: ReportesDelLibro = {
+      rango: RANGO_MES, ingreso, pnl: profitAndLoss(plan, saldos),
+      balance: balanceSheet(plan, saldos), comprobacion: balanceDeComprobacion(plan, saldos, RANGO_MES.to),
+    };
+    const antes = JSON.stringify(datos);
+    const { container } = render(<ReportesTab reportes={datos} filtro={{ desde: RANGO_MES.from, hasta: RANGO_MES.to, error: null }} />);
+    expect(screen.getByTestId("ingreso-facturado")).toHaveTextContent(/^\$12\.323,50$/);
+    expect(screen.getByTestId("comprobacion-total-debe")).toHaveTextContent(/^12\.323,50$/);
+    expect(screen.getAllByText("$12.323,50").length).toBeGreaterThanOrEqual(3);
+    expect(container).not.toHaveTextContent("12,323.50");
+    fireEvent.click(screen.getByRole("button", { name: "Exportar CSV" }));
+    await waitFor(() => expect(descargar).toHaveBeenCalledTimes(1));
+    expect(descargar.mock.calls[0][1]).toBe("Cuenta,Nombre,Tipo,Debe,Haber,Saldo deudor,Saldo acreedor\r\n1.1.2,Caja ficticia,A,12323.5,0,12323.5,0\r\n4.5,Ventas ficticias,I,0,12323.5,0,12323.5");
+    expect(JSON.stringify(datos)).toBe(antes);
+    expect(datos.comprobacion.totalDebe - datos.comprobacion.totalHaber).toBe(0);
+    expect(datos.comprobacion.totalDebe).toBe(12323.5);
   });
 });
