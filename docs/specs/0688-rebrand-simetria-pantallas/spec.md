@@ -192,6 +192,7 @@ Aprobada por el Director el 2026-11-23. Sin paneles, tablas, botones, Portal ni 
 Cada regla se vigila con un contrato que mide comportamiento o estructura, con piso y con mutante (`docs/engineering/project-rules.md`, «Contratos que miden el comportamiento»).
 
 - **Encabezado:** toda `page.tsx` de módulo usa `EncabezadoPagina`; lista congelada de pendientes que solo baja. Un solo `<h1>` por pantalla.
+  Contrato QA progresivo desde `13f460916`: [alcance, comandos y límites de render](encabezados-contrato.md), [matriz por ruta](encabezados-matriz.md) y [pendientes por identidad y escenario](encabezados-pendientes.json). Este contrato no declara terminada la adopción visual.
 - **Paneles:** ningún `DrawerShell` recibe `width` numérico; todo panel con formulario usa `DrawerFooter`. En el pie, el principal es el último en el orden del documento y el destructivo no es adyacente al principal.
 - **Texto:** lista congelada de archivos con `fontSize` numérico en línea, que solo baja.
 - **Botones:** ningún `<button>` declara alto menor a 32 px; todo `<button>` declara `type`; ningún archivo del Studio usa clases de la web pública para pintar un botón.
