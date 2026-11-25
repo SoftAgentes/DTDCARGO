@@ -10,6 +10,8 @@
  */
 
 import Link from "next/link";
+import { TableFrame } from "@/app/studio/_components/ui/DataTable";
+import "./clientes-tabla.css";
 import { useRowHighlight } from "@/app/studio/_components/ui/useRowHighlight";
 import { EncabezadoPagina } from "@/app/studio/_components/ui/EncabezadoPagina";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -381,13 +383,6 @@ function ClientsTable({
   panelQuery: string;
   puedeAsignar: boolean;
 }) {
-  // SDD-0507: la columna «Adjuntos» va entre Tier y Contacto, y sólo si se
-  // pudo contar.
-  const columnas =
-    adjuntos === null
-      ? "120px 120px minmax(0, 1.5fr) 100px minmax(0, 1.2fr) 140px"
-      : "120px 120px minmax(0, 1.5fr) 100px 96px minmax(0, 1.2fr) 140px";
-
   // SDD-0255 · índices por cliente-padre y por id. El aliado ES un cliente, así
   // que en el listado hay que poder distinguirlo de un vistazo: hoy se ven los
   // tier (VIP, Premium) pero nada decía que una ficha es un aliado.
@@ -395,67 +390,39 @@ function ClientsTable({
   const aliadoPorId = new Map(aliados.map((a) => [a.id, a]));
 
   return (
-    /* SDD-0267 · Esto se ve como una tabla y no lo era: `<div>` en grid, y los
-       seis encabezados eran `<span>` sueltos SIN asociar a sus celdas. Un lector
-       de pantalla anunciaba seis cadenas por fila sin decir cuál es la cédula y
-       cuál el Shipping Mark — dos códigos alfanuméricos seguidos, indescifrables
-       de oído. Los roles ARIA de tabla arreglan la relación (WCAG 1.3.1) SIN
-       tocar un píxel: el layout sigue siendo el mismo grid. */
-    <div
-      role="table"
-      aria-label="Clientes"
-      style={{
-        background: "var(--bg-surface)",
-        border: "1px solid var(--border)",
-        borderRadius: "var(--r-lg)",
-        overflow: "hidden",
-      }}
-    >
-      {/* Header */}
-      <div
-        role="row"
-        style={{
-          display: "grid",
-          gridTemplateColumns: columnas,
-          gap: 12,
-          padding: "var(--s-3) var(--s-5)",
-          background: "var(--bg-elevated)",
-          borderBottom: "1px solid var(--border)",
-          font: "700 10px/1 var(--f-sans)",
-          letterSpacing: "0.08em",
-          textTransform: "uppercase",
-          color: "var(--ink-soft)",
-        }}
-      >
-        <span role="columnheader">Shipping Mark</span>
-        <span role="columnheader">Cédula/RIF</span>
-        <span role="columnheader">Nombre</span>
-        <span role="columnheader">Tier</span>
-        {adjuntos !== null && <span role="columnheader">Adjuntos</span>}
-        <span role="columnheader">Contacto</span>
-        <span role="columnheader">Creado</span>
-      </div>
+    <TableFrame data-clientes-table-frame role="region" aria-label="Tabla de clientes con desplazamiento horizontal" tabIndex={0}>
+    <table className="studio-clientes-tabla" aria-label="Clientes" style={{ minWidth: adjuntos === null ? 1012 : 1120 }}>
+      <caption>Más recientes primero · Creado de mayor a menor. Desplaza la tabla para ver todas las columnas.</caption>
+      <colgroup>
+        <col style={{ width: 140 }} /><col style={{ width: 150 }} /><col style={{ width: 250 }} />
+        <col style={{ width: 100 }} />{adjuntos !== null && <col style={{ width: 108 }} />}
+        <col style={{ width: 232 }} /><col style={{ width: 140 }} />
+      </colgroup>
+      <thead><tr>
+        <th scope="col">Shipping Mark</th>
+        <th scope="col">Cédula/RIF</th>
+        <th scope="col">Nombre</th>
+        <th scope="col">Tier</th>
+        {adjuntos !== null && <th scope="col">Adjuntos</th>}
+        <th scope="col">Contacto</th>
+        <th scope="col" aria-sort="descending">Creado ↓</th>
+      </tr></thead>
+      <tbody>
 
       {clients.map((c, i) => (
-        <div
+        <tr
           key={c.id}
           data-row-id={c.markbox}
           className={`studio-tracking-row ${flashClassFor(c.markbox)}`}
-          role="row"
           aria-label={`${c.name} · Shipping Mark ${c.markbox}`}
           style={{
-            display: "grid",
-            gridTemplateColumns: columnas,
-            gap: 12,
-            padding: "14px 20px",
             borderTop: i > 0 ? "1px solid var(--border)" : 0,
             alignItems: "center",
             textDecoration: "none",
             color: "inherit",
           }}
         >
-          <span
-            role="cell"
+          <td
             style={{
               font: "700 12.5px/1 var(--f-mono)",
               color: "var(--ink)",
@@ -472,29 +439,26 @@ function ClientsTable({
               {c.markbox}
               {puedeAsignar && c.markbox === "DTD-0000" && <span>Asignar cliente</span>}
             </Link>
-          </span>
-          <span
-            role="cell"
+          </td>
+          <td
             style={{
               font: "600 12px/1 var(--f-mono)",
               color: c.rif ? "var(--ink)" : "var(--ink-soft)",
               letterSpacing: "0.02em",
-              overflow: "hidden",
-              textOverflow: "ellipsis",
-              whiteSpace: "nowrap",
+              overflowWrap: "anywhere",
+              whiteSpace: "normal",
             }}
           >
             {c.rif ?? "—"}
-          </span>
-          <div
-            role="cell"
+          </td>
+          <td
             style={{
               font: "600 13px/1.3 var(--f-sans)",
               color: "var(--ink)",
             }}
           >
             <span
-              style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
+              style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6 }}
             >
               {c.name}
               {/* SDD-0255 · esta ficha ES un aliado. Tono `success` a propósito:
@@ -514,7 +478,7 @@ function ClientsTable({
                     font: "600 10px/1 var(--f-mono)",
                     color: "var(--ink-soft)",
                     letterSpacing: "0.06em",
-                    whiteSpace: "nowrap",
+                    whiteSpace: "normal",
                   }}
                 >
                   de {prefixChain(aliados, c.aliado_id)}
@@ -533,39 +497,36 @@ function ClientsTable({
                   font: "500 11px/1.3 var(--f-sans)",
                   color: "var(--ink-soft)",
                   marginTop: 3,
-                  overflow: "hidden",
-                  textOverflow: "ellipsis",
-                  whiteSpace: "nowrap",
+                  overflowWrap: "anywhere",
+                      whiteSpace: "normal",
                 }}
               >
                 Nota disponible en la ficha
               </div>
             )}
-          </div>
-          <span role="cell">
+          </td>
+          <td >
             <Badge tone={tierBadgeTone(c.tier)} size="sm">
               {tierLabel(c.tier)}
             </Badge>
-          </span>
+          </td>
           {adjuntos !== null && (
-            <span role="cell">
+            <td >
               <AdjuntosDeCliente conteo={adjuntos[c.id]} />
-            </span>
+            </td>
           )}
-          <div
-            role="cell"
+          <td
             style={{
               font: "500 12px/1.3 var(--f-sans)",
               color: "var(--ink-soft)",
-              overflow: "hidden",
+              overflowWrap: "anywhere",
             }}
           >
             {c.email && (
               <div
                 style={{
-                  overflow: "hidden",
-                  textOverflow: "ellipsis",
-                  whiteSpace: "nowrap",
+                  overflowWrap: "anywhere",
+                      whiteSpace: "normal",
                 }}
               >
                 {c.email}
@@ -583,9 +544,8 @@ function ClientsTable({
               </div>
             )}
             {!c.email && !c.phone && <span style={{ color: "var(--ink-soft)" }}>—</span>}
-          </div>
-          <span
-            role="cell"
+          </td>
+          <td
             style={{
               font: "500 11.5px/1 var(--f-sans)",
               color: "var(--ink-soft)",
@@ -596,10 +556,12 @@ function ClientsTable({
               month: "short",
               year: "numeric",
             })}
-          </span>
-        </div>
+          </td>
+        </tr>
       ))}
-    </div>
+      </tbody>
+    </table>
+    </TableFrame>
   );
 }
 

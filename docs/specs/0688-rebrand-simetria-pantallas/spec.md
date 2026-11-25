@@ -624,3 +624,19 @@ Allowlist exacta previa al producto:
 - `.agents/handoffs/task_a8b832bb76b1.md`
 
 Banco focal serial y evidencia antes/después por vista a 320/390/1440. Sin push ni verify global. No cierra la spec general.
+
+### Fase 5 · TBL-01 en catálogo Clientes (task_b60ff1b67b92)
+Base dde7ed6a7, hijo rebrand-0688-tabla-clientes. Allowlist previa:
+- app/studio/(app)/clientes/_components/ClientsClient.tsx
+- app/studio/(app)/clientes/_components/clientes-tabla.css
+- app/studio/(app)/clientes/_components/__tests__/ClientsClient.test.tsx
+- scripts/fixtures/clientes-tabla.tsx
+- scripts/clientes-tabla-fixture.mjs
+- esta spec y .agents/handoffs/task_b60ff1b67b92.md.
+Inventariar entrada completa, estilos responsivos, permiso efectivo de DTD-0000,
+última columna con/sin Adjuntos, teclado, scroll, escritorio/320/390 y zoom 200%.
+Medir baseline antes del producto; browser intensivo espera turno del Director.
+TableFrame existente es reutilización CMP-01; no editar compartidos. TBL-01 exige
+lectura semántica y columnas esenciales alcanzables. Orden servidor existente
+created_at descendente: comunicar dirección, sin ordenar página parcial.
+Sin cambios de consultas, permisos, alta, aviso, rastro ni datos de negocio.
