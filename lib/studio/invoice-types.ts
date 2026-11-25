@@ -27,6 +27,7 @@ export type InvoiceCurrency = "USD" | "VES" | "USDT" | "CNY";
 
 /** Una línea de la factura. `desc` + cantidad × precio unitario. */
 export type InvoiceLine = {
+  validezImportesPantalla?: { precio: boolean; cantidad: boolean };
   desc: string;
   qty: number;
   unitPrice: number;
@@ -63,7 +64,7 @@ export type Invoice = {
   iva_amount: number;
   total_amount: number;
   /** Señal de lectura para presentación; nunca reemplaza importes canónicos. */
-  validezImportesPantalla?: { total: boolean; pagado: boolean };
+  validezImportesPantalla?: { total: boolean; pagado: boolean; base?: boolean; iva?: boolean };
   status: InvoiceStatus;
   issued_at: string | null; // YYYY-MM-DD
   due_date: string | null; // YYYY-MM-DD

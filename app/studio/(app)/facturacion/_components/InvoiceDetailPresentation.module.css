@@ -1,0 +1,140 @@
+.detailPage {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.lines {
+  min-width: 0;
+}
+
+.lineHeader,
+.lineRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 80px 120px 120px;
+  gap: var(--s-3);
+}
+
+.lineRow {
+  align-items: center;
+}
+
+.lineHeader {
+  border-radius: var(--r-lg) var(--r-lg) 0 0;
+}
+
+.cell,
+.cellValue {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.cellValue {
+  display: block;
+}
+
+.mobileLabel,
+.lineNumber {
+  display: none;
+}
+
+.paymentOverlay {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  place-items: center;
+  padding: var(--s-5);
+}
+
+.paymentPanel {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 460px;
+  min-width: 0;
+  min-height: 0;
+  max-height: 100%;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  overscroll-behavior: contain;
+}
+
+.paymentPanel > * {
+  flex-shrink: 0;
+  min-width: 0;
+}
+
+.paymentPanel input,
+.paymentPanel select {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.paymentPair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s-3);
+}
+
+.paymentFooter {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+@media (max-width: 640px) {
+  .lineHeader {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    clip-path: inset(50%);
+    overflow: hidden;
+    white-space: nowrap;
+  }
+
+  .lineRow {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--s-2);
+  }
+
+  .cell {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    gap: var(--s-3);
+    align-items: baseline;
+  }
+
+  .mobileLabel {
+    display: block;
+    margin: 0;
+    text-align: left;
+  }
+
+  .lineNumber {
+    display: block;
+    margin-bottom: var(--s-1);
+  }
+}
+
+@media (max-width: 480px) {
+  .paymentPair,
+  .paymentFooter {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .paymentPanel input,
+  .paymentPanel select,
+  .paymentFooter button {
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 480px) {
+  .paymentFooter button {
+    width: 100%;
+  }
+}

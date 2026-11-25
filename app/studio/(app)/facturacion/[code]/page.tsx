@@ -1,3 +1,5 @@
+import presentation from "../_components/InvoiceDetailPresentation.module.css";
+import { formatoImportePantalla, saldoDisponiblePantalla } from "@/lib/shared/importe-pantalla";
 /**
  * Detalle de factura — card total navy + desglose IVA + datos + acciones +
  * recibos de cobranza con link al imprimible (SDD-0068).
@@ -41,7 +43,7 @@ import {
 } from "@/lib/studio/payment-types";
 import { Aviso } from "@/app/studio/_components/ui/Aviso";
 import { Badge } from "@/app/studio/_components/ui/Badge";
-import { fmtUsd } from "@/lib/money";
+
 import { InvoiceDetailClient } from "../_components/InvoiceDetailClient";
 import { requireModuleView } from "@/lib/studio/rbac-guard";
 import { EquivalenteBs } from "@/app/studio/_components/EquivalenteBs";
@@ -51,12 +53,7 @@ import { todayCaracasISO } from "@/lib/studio/bitacora/dates";
 
 export const metadata = { title: "Detalle factura" };
 
-function fmt(n: number): string {
-  return n.toLocaleString("en-US", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
-}
+
 
 export default async function InvoiceDetailPage({
   params,
@@ -130,7 +127,7 @@ export default async function InvoiceDetailPage({
   }
 
   const ivaOn = (ivaRow.data as { iva_enabled?: boolean } | null)?.iva_enabled ?? false;
-  const ds = displayStatus(invoice);
+  const ds = saldoDisponiblePantalla(invoice) ? displayStatus(invoice) : invoice.status;
   const overdue = isOverdue(invoice);
   const balance = computeBalance(invoice);
   const hasIvaBreakdown = Number(invoice.iva_rate) > 0;
@@ -154,7 +151,7 @@ export default async function InvoiceDetailPage({
   });
 
   return (
-    <div style={{ maxWidth: 1100 }}>
+    <div className={presentation.detailPage} style={{ maxWidth: 1100 }}>
       {/* SDD-0603 · tramo 5e: lo que se oprime lleva contorno y no baja de 32 px. */}
       <Link
         href="/studio/facturacion"
@@ -257,9 +254,9 @@ export default async function InvoiceDetailPage({
                 marginTop: 8,
               }}
             >
-              ${fmt(invoice.total_amount)}
+              {formatoImportePantalla(invoice.validezImportesPantalla?.total === false ? null : invoice.total_amount, invoice.currency)}
             </div>
-            <EquivalenteBs eq={bsTotal} tono="oscuro" />
+            {invoice.validezImportesPantalla?.total !== false && <EquivalenteBs eq={bsTotal} tono="oscuro" />}
           </div>
           <div style={{ textAlign: "right" }}>
             <div
@@ -280,14 +277,14 @@ export default async function InvoiceDetailPage({
                 marginTop: 8,
               }}
             >
-              ${fmt(balance)}
+              {formatoImportePantalla(saldoDisponiblePantalla(invoice) ? balance : null, invoice.currency)}
             </div>
-            {balance <= 0 && (
+            {saldoDisponiblePantalla(invoice) && balance <= 0 && (
               <div style={{ marginTop: 6, display: "flex", justifyContent: "flex-end" }}>
                 <KpiEstado status={{ tono: "success", texto: balance < 0 ? "Saldo a favor" : "Pagada" }} sobreOscuro />
               </div>
             )}
-            {balance > 0 && <EquivalenteBs eq={bsSaldo} tono="oscuro" align="right" />}
+            {saldoDisponiblePantalla(invoice) && balance > 0 && <EquivalenteBs eq={bsSaldo} tono="oscuro" align="right" />}
           </div>
         </div>
 
@@ -307,13 +304,13 @@ export default async function InvoiceDetailPage({
             <span>
               Base imponible:{" "}
               <strong style={{ font: "700 12.5px/1 var(--f-mono)" }}>
-                ${fmt(invoice.base_amount)}
+                {formatoImportePantalla(invoice.validezImportesPantalla?.base === false ? null : invoice.base_amount, invoice.currency)}
               </strong>
             </span>
             <span>
               IVA {Number(invoice.iva_rate).toFixed(0)}%:{" "}
               <strong style={{ font: "700 12.5px/1 var(--f-mono)" }}>
-                ${fmt(invoice.iva_amount)}
+                {formatoImportePantalla(invoice.validezImportesPantalla?.iva === false ? null : invoice.iva_amount, invoice.currency)}
               </strong>
             </span>
           </div>
@@ -332,7 +329,7 @@ export default async function InvoiceDetailPage({
           <span>
             Pagado:{" "}
             <strong style={{ font: "700 12px/1 var(--f-mono)" }}>
-              ${fmt(invoice.paid_amount)}
+              {formatoImportePantalla(invoice.validezImportesPantalla?.pagado === false ? null : invoice.paid_amount, invoice.currency)}
             </strong>
           </span>
           {invoice.due_date && (
@@ -349,7 +346,7 @@ export default async function InvoiceDetailPage({
             </span>
           )}
         </div>
-        {bsTotal.estado !== "no-aplica" && (
+        {((invoice.validezImportesPantalla?.total !== false && bsTotal.estado !== "no-aplica") || (saldoDisponiblePantalla(invoice) && balance > 0 && bsSaldo.estado !== "no-aplica")) && (
           <p
             style={{
               margin: "12px 0 0",
@@ -405,25 +402,26 @@ export default async function InvoiceDetailPage({
         )}
         <Field label="Emitida" value={invoice.issued_at ?? "—"} mono />
         <Field label="Vence" value={invoice.due_date ?? "—"} mono />
-        <Field label={`Saldo (${invoice.currency})`} value={`$${fmt(balance)}`} mono />
+        <Field label={`Saldo (${invoice.currency})`} value={`${formatoImportePantalla(saldoDisponiblePantalla(invoice) ? balance : null, invoice.currency)}`} mono />
       </section>
 
-      {/* Tabla de líneas */}
+      {/* Los encabezados conservan la asociacion semantica tambien en movil. */}
       {invoice.lines.length > 0 && (
         <section
+          role="table"
+          aria-label="Líneas de la factura"
+          className={presentation.lines}
           style={{
             marginTop: 20,
             background: "var(--bg-surface)",
             border: "1px solid var(--border)",
             borderRadius: "var(--r-lg)",
-            overflow: "hidden",
           }}
         >
           <div
+            role="row"
+            className={presentation.lineHeader}
             style={{
-              display: "grid",
-              gridTemplateColumns: "1fr 80px 120px 120px",
-              gap: 12,
               padding: "var(--s-3) var(--s-5)",
               background: "var(--bg-elevated)",
               borderBottom: "1px solid var(--border)",
@@ -433,54 +431,38 @@ export default async function InvoiceDetailPage({
               color: "var(--ink-soft)",
             }}
           >
-            <span>Descripción</span>
-            <span style={{ textAlign: "right" }}>Cant.</span>
-            <span style={{ textAlign: "right" }}>Precio</span>
-            <span style={{ textAlign: "right" }}>Subtotal</span>
+            <span role="columnheader">Descripción</span>
+            <span role="columnheader" style={{ textAlign: "right" }}>Cant.</span>
+            <span role="columnheader" style={{ textAlign: "right" }}>Precio</span>
+            <span role="columnheader" style={{ textAlign: "right" }}>Subtotal</span>
           </div>
           {invoice.lines.map((l, i) => (
             <div
               key={i}
+              role="row"
+              aria-label={`Línea ${i + 1}`}
+              className={presentation.lineRow}
               style={{
-                display: "grid",
-                gridTemplateColumns: "1fr 80px 120px 120px",
-                gap: 12,
                 padding: "var(--s-3) var(--s-5)",
                 borderTop: i > 0 ? "1px solid var(--border)" : 0,
-                alignItems: "center",
               }}
             >
-              <span
-                style={{ font: "500 13px/1.3 var(--f-sans)", color: "var(--ink)" }}
-              >
-                {l.desc}
+              <span aria-hidden="true" className={`${presentation.lineNumber} studio-eyebrow`}>Línea {i + 1}</span>
+              <span role="cell" className={presentation.cell} style={{ font: "500 13px/1.3 var(--f-sans)", color: "var(--ink)" }}>
+                <span aria-hidden="true" className={`${presentation.mobileLabel} studio-label`}>Descripción</span>
+                <span className={presentation.cellValue}>{l.desc || "—"}</span>
               </span>
-              <span
-                style={{
-                  font: "600 12px/1 var(--f-mono)",
-                  color: "var(--ink-soft)",
-                  textAlign: "right",
-                }}
-              >
-                {l.qty}
+              <span role="cell" className={presentation.cell} style={{ font: "600 12px/1 var(--f-mono)", color: "var(--ink-soft)", textAlign: "right" }}>
+                <span aria-hidden="true" className={`${presentation.mobileLabel} studio-label`}>Cant.</span>
+                <span className={presentation.cellValue}>{l.qty}</span>
               </span>
-              <span
-                style={{
-                  font: "600 12px/1 var(--f-mono)",
-                  color: "var(--ink-soft)",
-                  textAlign: "right",
-                }}
-              >
-                ${fmt(l.unitPrice)}
+              <span role="cell" className={presentation.cell} style={{ font: "600 12px/1 var(--f-mono)", color: "var(--ink-soft)", textAlign: "right" }}>
+                <span aria-hidden="true" className={`${presentation.mobileLabel} studio-label`}>Precio</span>
+                <span className={presentation.cellValue}>{formatoImportePantalla(l.validezImportesPantalla?.precio === false ? null : l.unitPrice, invoice.currency)}</span>
               </span>
-              <span
-                style={{
-                  font: "700 12.5px/1 var(--f-mono)",
-                  color: "var(--ink)",
-                  textAlign: "right",
-                }}
-              >
-                ${fmt(l.qty * l.unitPrice)}
+              <span role="cell" className={presentation.cell} style={{ font: "700 12.5px/1 var(--f-mono)", color: "var(--ink)", textAlign: "right" }}>
+                <span aria-hidden="true" className={`${presentation.mobileLabel} studio-label`}>Subtotal</span>
+                <span className={presentation.cellValue}>{formatoImportePantalla(l.validezImportesPantalla?.precio === false || l.validezImportesPantalla?.cantidad === false ? null : l.qty * l.unitPrice, invoice.currency)}</span>
               </span>
             </div>
           ))}
@@ -547,7 +529,7 @@ export default async function InvoiceDetailPage({
                     color: "var(--ink)",
                   }}
                 >
-                  ${fmt(r.amount)}
+                  {formatoImportePantalla(r.importeDisponiblePantalla === false ? null : r.amount, r.currency)}
                 </span>
                 <Link
                   href={`/studio/cobranzas/recibo/${encodeURIComponent(r.receipt_code)}`}
@@ -656,12 +638,12 @@ function StrandedCreditsNotice({
                 whiteSpace: "nowrap",
               }}
             >
-              {c.referralCode} · {fmtUsd(c.rewardUsd)}
+              {c.referralCode} · {formatoImportePantalla(c.rewardUsd, "USD")}
             </span>
           ))}
           {!uno && (
             <span style={{ font: "600 12px/1.4 var(--f-sans)" }}>
-              Total sin liberar: {fmtUsd(total)}
+              Total sin liberar: {formatoImportePantalla(total, "USD")}
             </span>
           )}
         </div>

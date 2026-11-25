@@ -1,5 +1,7 @@
 "use client";
 
+import { formatoImportePantalla, saldoDisponiblePantalla } from "@/lib/shared/importe-pantalla";
+
 import { fechaCaracas } from "@/lib/shared/fechas-caracas";
 
 /**
@@ -52,13 +54,6 @@ import {
 
 /** Cuenta de caja/banco (subset para el select del cobro). */
 export type CashAccountOption = { id: string; code: string; name: string };
-
-function fmt(n: number): string {
-  return n.toLocaleString("en-US", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
-}
 
 export function CobranzaDrawer({
   receivable,
@@ -123,7 +118,7 @@ export function CobranzaDrawer({
     <>
     <DrawerShell
       title={inv.invoice_code}
-      subtitle={`${inv.client_name} · saldo $${fmt(receivable.balance)}`}
+      subtitle={`${inv.client_name} · saldo ${formatoImportePantalla(saldoDisponiblePantalla(inv) ? receivable.balance : null, inv.currency)}`}
       onClose={onClose}
       pending={false}
       width={640}
@@ -206,9 +201,9 @@ export function CobranzaDrawer({
                 color: "var(--ink)",
               }}
             >
-              ${fmt(receivable.balance)}
+              {formatoImportePantalla(saldoDisponiblePantalla(inv) ? receivable.balance : null, inv.currency)}
             </div>
-            {hoy && receivable.balance > 0 && (
+            {saldoDisponiblePantalla(inv) && hoy && receivable.balance > 0 && (
               <EquivalenteBs
                 eq={equivalenteEnBs({
                   amount: receivable.balance,
@@ -353,6 +348,7 @@ export function CobranzaDrawer({
 
           {showPromise && (
             <PromiseForm
+              currency={inv.currency}
               balance={receivable.balance}
               onCancel={() => setShowPromise(false)}
               onError={setError}
@@ -393,7 +389,7 @@ export function CobranzaDrawer({
           />
           <Field
             label="Total / pagado"
-            value={`$${fmt(inv.total_amount)} / $${fmt(inv.paid_amount)}`}
+            value={`${formatoImportePantalla(inv.validezImportesPantalla?.total === false ? null : inv.total_amount, inv.currency)} / ${formatoImportePantalla(inv.validezImportesPantalla?.pagado === false ? null : inv.paid_amount, inv.currency)}`}
             mono
           />
           <Field label="Embarque" value={inv.shipment_code ?? "—"} mono />
@@ -521,7 +517,7 @@ function CobroForm({
         <NumericInput
           id="cob-amount"
           type="currency"
-          currency="USD"
+          currency={receivable.invoice.currency}
           min={0}
           max={balance}
           placeholder="0.00"
@@ -538,7 +534,7 @@ function CobroForm({
           >
             {amt >= balance - 1e-6
               ? "Cobro total · salda la factura."
-              : `Abono parcial · quedan $${fmt(balance - amt)} pendientes.`}
+              : `Abono parcial · quedan ${formatoImportePantalla(saldoDisponiblePantalla(receivable.invoice) ? balance - amt : null, receivable.invoice.currency)} pendientes.`}
           </p>
         )}
       </div>
@@ -858,11 +854,13 @@ function NoteForm({
 
 function PromiseForm({
   balance,
+  currency,
   onCancel,
   onError,
   onSubmit,
 }: {
   balance: number;
+  currency: Receivable["invoice"]["currency"];
   onCancel: () => void;
   onError: (m: string) => void;
   onSubmit: (
@@ -906,10 +904,10 @@ function PromiseForm({
           <NumericInput
             id="promise-amount"
             type="currency"
-            currency="USD"
+            currency={currency}
             min={0}
             max={balance}
-            placeholder={fmt(balance)}
+            placeholder={formatoImportePantalla(balance, currency)}
             value={amount === "" ? null : Number(amount)}
             onChange={(v) => setAmount(v != null ? String(v) : "")}
           />
@@ -1040,7 +1038,7 @@ function HistorySection({
                     color: "var(--ink)",
                   }}
                 >
-                  ${fmt(r.amount)}
+                  {formatoImportePantalla(r.importeDisponiblePantalla === false ? null : r.amount, r.currency)}
                 </div>
                 <Link
                   href={`/studio/cobranzas/recibo/${encodeURIComponent(r.receipt_code)}`}

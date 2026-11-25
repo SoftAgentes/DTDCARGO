@@ -76,6 +76,7 @@ function coerceReceipt(row: Record<string, unknown>): PaymentReceipt {
     client_markbox: row.client_markbox == null ? null : String(row.client_markbox),
     client_name: row.client_name == null ? null : String(row.client_name),
     amount: num(row.amount),
+    importeDisponiblePantalla: leerImportePantalla(row.amount) !== null,
     currency: (row.currency as PaymentReceipt["currency"]) ?? "USD",
     fx_rate: numOrNull(row.fx_rate),
     method: String(row.method ?? "transferencia"),
@@ -384,6 +385,7 @@ export async function fundsSeparationSummary(
   const receipts = data.map(
     (r) => ({
       amount: num(r.amount),
+      importeDisponiblePantalla: leerImportePantalla(r.amount) !== null,
       currency: (r.currency as PaymentReceipt["currency"]) ?? "USD",
       fx_rate: numOrNull(r.fx_rate),
       fund_class: (r.fund_class === "local_revenue"
@@ -814,7 +816,7 @@ export async function receiptCodesByReport(
 }
 
 /** Reportes del portal sin revisar de una factura: cuántos y por cuánto. */
-export type PendingReportsSummary = { count: number; amount: number };
+export type PendingReportsSummary = { count: number; amount: number; importeDisponiblePantalla?: boolean };
 
 /**
  * Reportes de pago del portal que siguen `reportado` (sin cancelar ni borrar)
@@ -840,6 +842,7 @@ export async function pendingReportsForInvoice(
     const rows = data as { amount: number | string }[];
     return {
       count: rows.length,
+      importeDisponiblePantalla: rows.every((r) => leerImportePantalla(r.amount) !== null),
       amount: Math.round(rows.reduce((sum, r) => sum + Number(r.amount), 0) * 100) / 100,
     };
   } catch {

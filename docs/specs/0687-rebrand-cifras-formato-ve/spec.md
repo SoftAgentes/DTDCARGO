@@ -554,3 +554,50 @@ Allowlist exacta de logs adicionales de cierre:
 - `.agents/handoffs/evidencia-lectura-0687/lint-exacto.log`
 - `.agents/handoffs/evidencia-lectura-0687/tipos-exacto.log`
 - `.agents/handoffs/evidencia-lectura-0687/tipos-inicial.log`
+## 16. Detalles y acciones en pantalla (task_b88d0967edcb)
+
+Allowlist previa: solo presentaci?n, sin c?lculo, persistencia, PDF ni recibo.
+
+- `app/studio/(app)/facturacion/_components/InvoiceDrawer.tsx`
+- `app/studio/(app)/facturacion/_components/InvoiceDetailClient.tsx`
+- `app/studio/(app)/facturacion/_components/StudioInvoicePaymentReports.tsx`
+- `app/studio/(app)/cobranzas/_components/CobranzaDrawer.tsx`
+- `app/studio/(app)/cobranzas/_components/IdentifyPaymentDrawer.tsx`
+- `app/studio/(app)/cobranzas/_components/PendingReportsNotice.tsx`
+- `app/studio/(app)/facturacion/[code]/page.tsx`
+- `app/studio/_components/ui/NumericInput.tsx`
+- `app/studio/_components/ui/NumericInput.test.tsx`
+- `.agents/handoffs/task_b88d0967edcb.md`
+
+Ampliacion del coordinador msg_e47bf227555a: senales de presentacion, sin cambiar numeros:
+- `lib/shared/importe-pantalla.ts`
+- `lib/shared/__tests__/importe-pantalla.test.ts`
+- `lib/studio/invoice-types.ts`
+- `lib/studio/invoice-queries.ts`
+- `lib/studio/payment-types.ts`
+- `lib/studio/payment-queries.ts`
+
+- `app/studio/(app)/cobranzas/_components/PendingReportsNotice.test.tsx` (expectativa del formato vigente)
+
+## 17. QA hidratada y senales de renglones/reportes Studio (task_679cc4f7d6c9)
+Ampliacion previa msg_ca7e2af7a99c: metadatos opcionales, sin cambiar numeros canonicos ni contrato Portal.
+- `lib/studio/invoice-types.ts`
+- `lib/studio/invoice-queries.ts`
+- `lib/portal/payment-report-queries.ts` (solo lector Studio)
+- `lib/studio/payment-report-pantalla.ts`
+- `app/studio/(app)/facturacion/[code]/page.tsx`
+- `app/studio/(app)/facturacion/_components/StudioInvoicePaymentReports.tsx`
+- `app/studio/(app)/cobranzas/_components/IdentifyPaymentDrawer.tsx`
+- `app/studio/(app)/cobranzas/_components/IdentifyPaymentDrawer.moneda.test.tsx`
+- `lib/studio/__tests__/senales-detalle-pantalla.test.ts`
+- `.agents/handoffs/task_679cc4f7d6c9.md`
+
+## 18. Lectura movil de renglones y modal de cobro (task_1a9d3ab65956)
+Base 6c68a0ca1. Allowlist previa, solo presentacion local de estas pantallas:
+- `app/studio/(app)/facturacion/[code]/page.tsx`
+- `app/studio/(app)/facturacion/_components/InvoiceDetailClient.tsx`
+- `app/studio/(app)/facturacion/_components/InvoiceDetailPresentation.module.css`
+- `.agents/handoffs/task_1a9d3ab65956.md`
+- `docs/specs/0687-rebrand-cifras-formato-ve/spec.md`
+
+Aceptacion: subtotal, moneda y ausencia completos y asociados a su linea en 320/390; escritorio conserva orden y encabezados. Panel, controles, texto largo y pie dentro del viewport, teclado contenido con recorrido y retorno, controles tactiles accesibles; sin ocultar desbordes de pagina. USD/CNY/VES/USDT, cero, valido largo, ausencia, ambos temas y control escritorio. CSS y fuentes reales, servicios en memoria; tipos/lint focales, sin cargas generales ni publicacion.

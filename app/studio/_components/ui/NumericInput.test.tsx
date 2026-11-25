@@ -356,3 +356,18 @@ describe("NumericInput · SDD-0687 opción A, entrada sin miles y salida 1.234,5
     expect(elemento).toBeTruthy();
   });
 });
+
+
+describe("prefijos monetarios y transporte canonico", () => {
+  it.each([['USD', '$'], ['EUR', '\u20ac'], ['VES', 'Bs.'], ['CNY', 'CNY'], ['USDT', 'USDT']] as const)("%s conserva raw, hidden y FormData", (currency, prefix) => {
+    const onChange = vi.fn();
+    const { container } = render(<form><NumericInput name="amount" aria-label="Monto" type="currency" currency={currency} onChange={onChange} /></form>);
+    expect(screen.getByText(prefix, { exact: true })).toBeTruthy();
+    const input = screen.getByRole('textbox', { name: 'Monto' });
+    fireEvent.change(input, { target: { value: '1234,50' } });
+    expect(input).toHaveValue('1234,50');
+    expect(onChange).toHaveBeenLastCalledWith(1234.5);
+    expect(container.querySelector('input[type="hidden"]')).toHaveValue('1234.5');
+    expect(new FormData(container.querySelector('form')!).get('amount')).toBe('1234.5');
+  });
+});

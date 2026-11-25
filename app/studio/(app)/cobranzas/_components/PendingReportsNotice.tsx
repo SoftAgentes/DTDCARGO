@@ -1,5 +1,7 @@
 "use client";
 
+import { formatoImportePantalla } from "@/lib/shared/importe-pantalla";
+
 /**
  * SDD-0630 · Aviso en el cobro de una factura: el cliente reportó pagos en el
  * portal que siguen sin revisar. Esos pagos se confirman desde la factura, y al
@@ -11,10 +13,6 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { PendingReportsSummary } from "@/lib/studio/payment-queries";
 import { getPendingPaymentReports } from "../actions";
-
-function fmt(n: number): string {
-  return n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-}
 
 export function PendingReportsNotice({
   invoiceId,
@@ -60,7 +58,7 @@ export function PendingReportsNotice({
       }}
     >
       {pending.count === 1 ? "El cliente reportó un pago" : `El cliente reportó ${pending.count} pagos`}{" "}
-      por {currency} ${fmt(pending.amount)} que siguen sin revisar. Confírmalos desde la factura: al
+      por {formatoImportePantalla(pending.importeDisponiblePantalla === false ? null : pending.amount, currency)} que siguen sin revisar. Confírmalos desde la factura: al
       confirmar se crea el recibo. Si registras aquí ese mismo pago, se contará dos veces.{" "}
       <Link href={href}>Ir a la factura {invoiceCode}</Link>
     </div>

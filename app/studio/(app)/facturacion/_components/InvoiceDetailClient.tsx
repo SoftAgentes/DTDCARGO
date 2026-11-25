@@ -1,5 +1,9 @@
 "use client";
 
+import presentation from "./InvoiceDetailPresentation.module.css";
+
+import { formatoImportePantalla, saldoDisponiblePantalla } from "@/lib/shared/importe-pantalla";
+
 import { fechaCaracas } from "@/lib/shared/fechas-caracas";
 
 /**
@@ -46,13 +50,6 @@ import { useDialogA11y } from "@/app/studio/_components/ui/drawer/useDialogA11y"
 
 /** Cuenta de caja/banco (subset para el select del cobro). */
 export type CashAccountOption = { id: string; code: string; name: string };
-
-function fmt(n: number): string {
-  return n.toLocaleString("en-US", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
-}
 
 export function InvoiceDetailClient({
   invoice,
@@ -362,7 +359,7 @@ export function InvoiceDetailClient({
           onError={setError}
           onPaid={(amount, fullyPaid, receiptCode) => {
             toast.success(
-              `Cobro de $${fmt(amount)} registrado en ${invoice.invoice_code}${receiptCode ? ` · recibo ${receiptCode}` : ""}`,
+              `Cobro de ${formatoImportePantalla(amount, invoice.currency)} registrado en ${invoice.invoice_code}${receiptCode ? ` · recibo ${receiptCode}` : ""}`,
               fullyPaid
                 ? {
                     link: {
@@ -416,27 +413,23 @@ function PaymentModal({
   return (
     <div
       onClick={onClose}
+      className={presentation.paymentOverlay}
       style={{
         position: "fixed",
         inset: 0,
         background: "var(--scrim)",
         zIndex: 110,
-        display: "grid",
-        placeItems: "center",
-        padding: 20,
       }}
     >
       <div
         ref={panelRef}
+        className={presentation.paymentPanel}
         role="dialog"
         aria-modal="true"
         aria-labelledby="pay-modal-title"
         tabIndex={-1}
         onClick={(e) => e.stopPropagation()}
         style={{
-          width: "min(460px, 96vw)",
-          maxHeight: "90vh",
-          overflow: "auto",
           background: "var(--bg-surface)",
           border: "1px solid var(--border)",
           borderRadius: "var(--r-lg)",
@@ -464,7 +457,7 @@ function PaymentModal({
           >
             {invoice.invoice_code} · saldo actual{" "}
             <strong style={{ font: "700 12px/1 var(--f-mono)", color: "var(--ink)" }}>
-              ${fmt(balance)}
+              {formatoImportePantalla(saldoDisponiblePantalla(invoice) ? balance : null, invoice.currency)}
             </strong>
           </p>
         </div>
@@ -476,7 +469,7 @@ function PaymentModal({
           <NumericInput
             id="pay-amount"
             type="currency"
-            currency="USD"
+            currency={invoice.currency}
             min={0}
             max={balance}
             placeholder="0.00"
@@ -493,7 +486,7 @@ function PaymentModal({
             >
               {amt >= balance - 1e-6
                 ? "Cobro total · salda la factura."
-                : `Abono parcial · quedan $${fmt(balance - amt)} pendientes.`}
+                : `Abono parcial · quedan ${formatoImportePantalla(saldoDisponiblePantalla(invoice) ? balance - amt : null, invoice.currency)} pendientes.`}
             </p>
           )}
           {amt > balance + 1e-6 && amount !== "" && (
@@ -504,7 +497,7 @@ function PaymentModal({
                 margin: "var(--s-1) 0 0",
               }}
             >
-              El monto no puede superar el saldo (${fmt(balance)}).
+              El monto no puede superar el saldo ({formatoImportePantalla(saldoDisponiblePantalla(invoice) ? balance : null, invoice.currency)}).
             </p>
           )}
         </div>
@@ -540,7 +533,7 @@ function PaymentModal({
           )}
         </div>
 
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+        <div className={presentation.paymentPair}>
           <div>
             <label className="studio-label" htmlFor="pay-method">
               Método
@@ -592,7 +585,7 @@ function PaymentModal({
           </Aviso>
         )}
 
-        <div style={{ display: "flex", justifyContent: "flex-end", gap: 10 }}>
+        <div className={presentation.paymentFooter}>
           <button
             type="button"
             className="studio-btn studio-btn-ghost"
