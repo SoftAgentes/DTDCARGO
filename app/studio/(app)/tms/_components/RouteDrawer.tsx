@@ -1,7 +1,9 @@
 "use client";
 
 import { useActionState, useEffect, useMemo, useState } from "react";
+import { submitKeepingDraft } from "@/lib/shared/submit-keeping-draft";
 import { Icon } from "@/app/studio/_components/icons";
+import { Campo } from "@/app/studio/_components/ui/Campo";
 import { Aviso } from "@/app/studio/_components/ui/Aviso";
 import { createRouteAction } from "../actions";
 import type { EligibleShipmentForRoute } from "@/lib/studio/tms-queries";
@@ -114,6 +116,7 @@ export function RouteDrawer({
       <form
         id="tms-route-form"
         action={formAction}
+        onSubmit={submitKeepingDraft(formAction, isPending)}
         style={{
           flex: 1,
           overflow: "auto",
@@ -130,38 +133,39 @@ export function RouteDrawer({
 
         {/* Shipment select */}
         <div>
-          <label htmlFor="tms-route-shipment" className="studio-label">
-            Embarque a entregar <span style={{ color: "var(--ink-soft)" }}>*</span>
-          </label>
           {eligibleShipments.length === 0 ? (
-            <Aviso tono="atencion" compacto>
-              No hay embarques liberados de aduana esperando reparto. Crear
-              ruta requiere shipment con status{" "}
-              <strong>arrived_destination</strong>.
-            </Aviso>
+            <>
+              <div className="studio-label">Embarque a entregar *</div>
+              <Aviso tono="atencion" compacto>
+                No hay embarques liberados de aduana esperando reparto. Crear
+                ruta requiere shipment con status{" "}
+                <strong>arrived_destination</strong>.
+              </Aviso>
+              {state.fieldErrors?.shipment_id && <FieldError msg={state.fieldErrors.shipment_id} />}
+            </>
           ) : (
-            <select
-              id="tms-route-shipment"
-              className="studio-input"
-              value={shipmentId}
-              onChange={(e) => setShipmentId(e.target.value)}
-              required
-            >
-              <option value="">Selecciona shipment liberado…</option>
-              {eligibleShipments.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.code} · {s.client_name ?? "—"}
-                  {s.destination ? ` · ${s.destination}` : ""}
-                </option>
-              ))}
-            </select>
-          )}
-          {state.fieldErrors?.shipment_id && (
-            <FieldError msg={state.fieldErrors.shipment_id} />
+            <Campo id="tms-route-shipment" etiqueta="Embarque a entregar" obligatorio error={state.fieldErrors?.shipment_id}>
+              {(control) => <select
+                {...control}
+                aria-describedby={[control["aria-describedby"], selectedShipment && (selectedShipment.destination || selectedShipment.delivery_address) ? "tms-route-shipment-ayuda" : undefined].filter(Boolean).join(" ") || undefined}
+                className="studio-input"
+                value={shipmentId}
+                onChange={(e) => setShipmentId(e.target.value)}
+              >
+                <option value="">Selecciona shipment liberado…</option>
+                {eligibleShipments.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.code} · {s.client_name ?? "—"}
+                    {s.destination ? ` · ${s.destination}` : ""}
+                  </option>
+                ))}
+              </select>}
+            </Campo>
           )}
           {selectedShipment &&
             (selectedShipment.destination || selectedShipment.delivery_address) && (
               <p
+                id="tms-route-shipment-ayuda"
                 style={{
                   font: "500 11px/1.3 var(--f-sans)",
                   color: "var(--success)",
@@ -282,6 +286,11 @@ export function RouteDrawer({
                   {i + 1}
                 </div>
                 <input
+                  id={`tms-stop-${i}`}
+                  aria-label={`Parada ${i + 1}`}
+                  aria-required={i < 2}
+                  aria-invalid={state.fieldErrors?.stops ? true : undefined}
+                  aria-describedby={state.fieldErrors?.stops ? "tms-stops-error" : undefined}
                   type="text"
                   className="studio-input"
                   value={s}
@@ -340,7 +349,7 @@ export function RouteDrawer({
             {Icon.plus(11)} Agregar parada intermedia
           </button>
           {state.fieldErrors?.stops && (
-            <FieldError msg={state.fieldErrors.stops} />
+            <FieldError id="tms-stops-error" msg={state.fieldErrors.stops} />
           )}
         </div>
 

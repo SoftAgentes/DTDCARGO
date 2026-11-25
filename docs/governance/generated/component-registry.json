@@ -1,7 +1,7 @@
 {
   "schemaVersion": "1.1",
   "generatedAt": "2026-11-24T00:00:00.000Z",
-  "sourceCommit": "76e1566cdbf4eb888d2a1e35f90b26b26890b38c",
+  "sourceCommit": "9d4a48a8ccac58f2d0b023bb7adacbe224c808c7",
   "components": [
     {
       "schemaVersion": "1.1",
@@ -197,6 +197,106 @@
         "approvedBy": "Pendiente: Sam (founder) al promover a canonical",
         "lastReviewedAt": "2026-11-13",
         "nextReviewAt": "2027-05-13"
+      }
+    },
+    {
+      "schemaVersion": "1.1",
+      "id": "campo",
+      "name": "Campo",
+      "purpose": "Etiqueta persistente asociada, marca obligatorio/opcional, ayuda y error vinculados al control visible de TMS; no gestiona valores, serialización ni validación.",
+      "owner": "Studio UI",
+      "status": "proposed",
+      "implementation": {
+        "path": "app/studio/_components/ui/Campo.tsx",
+        "exportName": "Campo"
+      },
+      "policyRefs": [
+        {
+          "code": "CMP-01",
+          "version": "1.1",
+          "path": "docs/governance/policies/cmp-01.md"
+        },
+        {
+          "code": "FRM-01",
+          "version": "1.1",
+          "path": "docs/governance/policies/frm-01.md"
+        },
+        {
+          "code": "ERR-01",
+          "version": "1.0",
+          "path": "docs/governance/policies/err-01.md"
+        },
+        {
+          "code": "A11Y-01",
+          "version": "1.1",
+          "path": "docs/governance/policies/a11y-01.md"
+        }
+      ],
+      "api": {
+        "contractPath": "docs/specs/0688-rebrand-simetria-pantallas/spec.md",
+        "summary": "Props id y etiqueta obligatorias, obligatorio boolean (false por defecto), ayuda/error string opcionales; children(control) entrega id/required/aria-invalid/aria-describedby al control visible. No clona hijos ni recibe name/value. NumericInput conserva su preview. CampoError mantiene el estilo previo TMS. Truck/Driver usan helpers y Route Campo directo. Proposed; sin revisión visual ni promoción."
+      },
+      "tokens": [
+        "--ink-soft",
+        "--f-sans",
+        "--s-1",
+        "--danger"
+      ],
+      "accessibility": {
+        "keyboard": "verified",
+        "focus": "verified",
+        "screenReader": "verified",
+        "contrast": "not-applicable",
+        "reducedMotion": "not-applicable",
+        "evidence": [
+          "app/studio/(app)/tms/_components/__tests__/Campo.tms.test.tsx",
+          "app/studio/(app)/tms/_components/__tests__/TruckDrawer.campos.test.tsx",
+          ".agents/handoffs/task_9cebe30a55d5.md"
+        ]
+      },
+      "breakpoints": [
+        "mobile",
+        "tablet",
+        "desktop",
+        "print"
+      ],
+      "examples": {
+        "correct": [
+          "app/studio/(app)/tms/_components/TruckDrawer.tsx",
+          "app/studio/(app)/tms/_components/RouteDrawer.tsx"
+        ],
+        "incorrect": [
+          "app/studio/(app)/tms/_components/__tests__/Campo.tms.test.tsx"
+        ]
+      },
+      "tests": [
+        {
+          "type": "integration",
+          "path": "app/studio/(app)/tms/_components/__tests__/Campo.tms.test.tsx",
+          "case": "Texto, NumericInput punto/coma, textarea/select con ayuda/error; drawers reales con acciones sintéticas: selección, payload, borrador y foco al primer error."
+        },
+        {
+          "type": "accessibility",
+          "path": "app/studio/(app)/tms/_components/__tests__/TruckDrawer.campos.test.tsx",
+          "case": "El aria-invalid y la descripción llegan al control visible; sin error no se atribuye invalidación."
+        }
+      ],
+      "consumers": [
+        {
+          "path": "app/studio/(app)/tms/_components/TruckDrawer.tsx",
+          "verifiedAt": "2026-11-24"
+        },
+        {
+          "path": "app/studio/(app)/tms/_components/RouteDrawer.tsx",
+          "verifiedAt": "2026-11-24"
+        }
+      ],
+      "review": {
+        "reviewPath": ".agents/handoffs/task_9cebe30a55d5.md",
+        "reviewer": "Codex Worker; revisión independiente pendiente",
+        "approvedBy": "Pendiente; mantener proposed hasta evidencia y revisión CMP-01",
+        "lastReviewedAt": "2026-11-24",
+        "nextReviewAt": "2026-12-24"
       }
     },
     {

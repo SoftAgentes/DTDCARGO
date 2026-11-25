@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0",
-  "sourceCommit": "76e1566cdbf4eb888d2a1e35f90b26b26890b38c",
+  "sourceCommit": "9d4a48a8ccac58f2d0b023bb7adacbe224c808c7",
   "normativeSource": "docs/governance/README.md",
   "readOnly": true,
   "policies": [
@@ -269,6 +269,38 @@
           "code": "VIS-01",
           "version": "1.1",
           "path": "docs/governance/policies/vis-01.md"
+        }
+      ],
+      "replacement": null
+    },
+    {
+      "id": "campo",
+      "name": "Campo",
+      "status": "proposed",
+      "implementation": {
+        "path": "app/studio/_components/ui/Campo.tsx",
+        "exportName": "Campo"
+      },
+      "policyRefs": [
+        {
+          "code": "CMP-01",
+          "version": "1.1",
+          "path": "docs/governance/policies/cmp-01.md"
+        },
+        {
+          "code": "FRM-01",
+          "version": "1.1",
+          "path": "docs/governance/policies/frm-01.md"
+        },
+        {
+          "code": "ERR-01",
+          "version": "1.0",
+          "path": "docs/governance/policies/err-01.md"
+        },
+        {
+          "code": "A11Y-01",
+          "version": "1.1",
+          "path": "docs/governance/policies/a11y-01.md"
         }
       ],
       "replacement": null
