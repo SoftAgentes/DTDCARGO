@@ -3,6 +3,18 @@ import { afterEach, vi } from "vitest";
 import { ReportesClient } from "./ReportesClient";
 vi.mock("next/navigation", () => ({useRouter: () => ({push:vi.fn()}), useSearchParams: () => new URLSearchParams()}));
 afterEach(cleanup);
+
+it.each([
+ ["900719925474099312345.67", "$900.719.925.474.099.312.345,67"],
+ ["-12323.50", "−$12.323,50"], ["0.00", "$0,00"],
+])("lector anual de Reportes conserva %s sin doble localización", (subtotalUsd, literal) => {
+ const billing = {state: "completo" as const, subtotalUsd, sinTasaCount: 0};
+ const data = {ranking: [], tierDist: [], totalClients: 1, totalBilledUsd: null, billing};
+ const before = JSON.stringify(data);
+ render(<ReportesClient category="com" period="1A" rep="by-client" byClient={data} />);
+ expect(screen.getByText(literal, {exact:true})).toBeTruthy();
+ expect(JSON.stringify(data)).toBe(before);
+});
 import { describe, expect, it } from "vitest";
 import { fmtNumeroPantalla } from "@/lib/shared/cifras";
 import { formatAnnualUsd, billingStatus } from "@/lib/shared/annual-billing";
@@ -18,8 +30,8 @@ describe("Reportes: decisión definitiva de separadores", () => {
   expect(formatAnnualUsd(null, "es-VE")).toBe("—");
   expect(formatAnnualUsd("0.00", "es-VE")).toBe("$0,00");
  });
- it("preserva callers anteriores y precisión humana de medidas/porcentajes", () => {
-  expect(fmtUsd(1234.5)).toBe("$1,234.50");
+ it("adopta default humano y conserva contratos explícitos de anual y compactos", () => {
+  expect(fmtUsd(1234.5)).toBe("$1.234,50");
   expect(fmtUsdCompact(1250000)).toBe("$1.25M");
   expect(formatAnnualUsd("1234.50")).toBe("$1,234.50");
   expect(fmtNumeroPantalla(1234.5678)).toBe("1.234,5678");

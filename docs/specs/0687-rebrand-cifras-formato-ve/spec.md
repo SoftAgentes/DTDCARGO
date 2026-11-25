@@ -731,6 +731,30 @@ independientes; render de escritorio y móvil antes/después. Sin modificar
 reglas de nómina, beneficios, permisos, APIs, datos personales ni lecturas
 reales. No autoriza push ni verify general y no completa la spec global.
 
+
+## Fase 3 compartida: money (task_43cb4919f95f)
+
+Base 76e1566cd. El default humano fmtUsd/fmtAmount adopta puntos de miles y
+coma decimal, dos decimales y agrupación siempre. Conserva coerción/fallback
+histórico a cero y -0; las guardas de ausencia de cada consumidor siguen
+mandando. fmtUsdCompact no cambia su contrato en este corte. No cambia DTO,
+JSON, agregaciones ni números exportados. Inventario y cobertura real por
+consumidor en `.agents/handoffs/task_43cb4919f95f.md`; no es cierre global.
+
+Allowlist inicial: `lib/money.ts`, `lib/money.test.ts`, prueba focal nueva
+`__tests__/money-fase3-consumidores.test.tsx`, expectativas afectadas de
+`lib/studio/__tests__/quote-whatsapp.test.ts`,
+`lib/studio/accounting/__tests__/ingreso-periodo.test.ts`,
+`lib/studio/direccion/__tests__/queries.test.ts`,
+`lib/studio/renditions/__tests__/renditions.test.ts`, esta spec y handoff propio.
+Las dependencias reales adicionales se documentan antes de editar.
+
+Dependencias de prueba adicionales verificadas por lectura (antes de editarlas):
+`lib/shared/__tests__/importe-pantalla.test.ts` (adaptador no-USD usa fmtAmount),
+`app/studio/(app)/crm/_components/KommoClient.annual-billing.test.tsx`
+(nominal CRM usa fmtUsd), `__tests__/movil-referidos-cifras.test.tsx`
+(WhatsApp móvil usa fmtUsd). Se ajustan solo literales afectados, sin reglas.
+
 ## 16. Sección 9.7: tarjetas USD completas (task_1a90374c911b)
 
 Decisión literal de Sam: `$1,200` para mil doscientos y `$1,250,000` para un millón doscientos cincuenta mil, con dólar, coma de miles y cifra completa, sin K ni M. Esta elección sustituye las alternativas previas para tarjetas USD. Los nueve KPI antes compactos conservan unidades y redondeo único del absoluto con signo. Las tarjetas que ya mostraban centavos los conservan (precisión aclarada por el Director). No cambia negocio ni FX. VES pendiente; tablas, rankings, pies, PDF, Facturación y Cobranzas fuera del slice.
@@ -886,3 +910,27 @@ con alineacion al indice original incluso si hay filas vacias. Sin editar reglas
 redondeo, calculos, tasas, totales, payloads o formateo de precios unitarios.
 Controles 10.074, 10.075 y 10.076; filas independientes y subfilas; modos guiado y
 clasico, texto digital de filas/pie/previa. PDF anteriores conservados.
+Ampliación autorizada tras merge normal de d26527ee91fc67831b6dafcc11ccfe4014e98ea4:
+`app/portal/(app)/referidos/page.tsx` usa API anual es-VE real sin permutar dos
+veces; `app/studio/(app)/reportes/_components/ReportesClient.ve.test.tsx`
+actualiza únicamente el contrato de default y agrega render de anual exacto.
+Referidos y Reportes conservan sus decisiones anteriores y helpers de tarjetas.
+
+Dependencia de prueba real adicional: `app/portal/(app)/referidos/__tests__/page.test.tsx`
+apuntaba al default anual histórico en lugar del locale de la vista; se actualiza
+la expectativa al contrato explícito es-VE ya usado por la pantalla.
+
+Dependencias reales descubiertas por la corrida focal (solo expectativas de
+presentación, antes de editarlas):
+- `app/studio/(app)/cn/_components/ReceiptRateCell.test.tsx`
+- `app/studio/(app)/cn/_components/RateSnapshotDrawer.test.tsx`
+- `app/studio/(app)/cobranzas/_components/CobranzasClient.cifras.test.tsx`
+- `app/studio/(app)/facturacion/_components/FacturacionClient.cifras.test.tsx`
+- `app/studio/(app)/embarques/_components/__tests__/EmbarquesClient.cajas-monto.test.tsx`
+- `app/studio/(app)/embarques/_components/__tests__/EmbarquesClient.encabezado-cliente.test.tsx`
+- `app/studio/(app)/embarques/_components/__tests__/EmbarquesClient.facturar.test.tsx`
+
+Cierre documental de dependencia real: `lib/shared/cifras.ts`, solo cabecera
+del helper de salida USD, para distinguir el uso optativo inicial de la
+delegación actual de fmtUsd en mensajes/impresos humanos. Sin cambio de función,
+parser ni API y sin tocar el helper de ausencia del autor de equivalente Bs.

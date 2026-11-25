@@ -268,7 +268,7 @@ function HowItWorks({ program }: { program: PortalReferralProgram }) {
 /** Nivel actual + barra de progreso al siguiente (derivado de la facturación). */
 function TierCard({ program }: { program: PortalReferralProgram }) {
   // Solo separadores de salida: conserva la cadena anual exacta, sin Number.
-  const facturado = formatAnnualUsd(program.billing.subtotalUsd).replace(/[.,]/g, (separador) => separador === "," ? "." : ",");
+  const facturado = formatAnnualUsd(program.billing.subtotalUsd, "es-VE");
   if (!program.tier) return (
     <div className="mt-5 card-shadow bg-white border border-grey-200 rounded-[18px] p-6 sm:p-7" role="status">
       <h2>Tu nivel · Por revisar</h2>

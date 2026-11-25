@@ -9,8 +9,8 @@ describe("presentación de importes sin coerción de ausencias", () => {
   });
   it.each([[0,"$0,00"],[-19.75,"-$19,75"],[1234.5,"$1.234,50"],[1234567890.12,"$1.234.567.890,12"],["1234.50","$1.234,50"]])("mantiene USD %s", (valor,texto) => expect(formatoImportePantalla(valor)).toBe(texto));
   it.each(["VES","CNY","USDT"])("declara %s sin dólar ni conversión", moneda => {
-    expect(formatoImportePantalla(-1234.5,moneda)).toBe(`-1,234.50 ${moneda}`);
-    expect(formatoImportePantalla(0,moneda)).toBe(`0.00 ${moneda}`);
+    expect(formatoImportePantalla(-1234.5,moneda)).toBe(`-1.234,50 ${moneda}`);
+    expect(formatoImportePantalla(0,moneda)).toBe(`0,00 ${moneda}`);
   });
   it("conserva KPI válidos enteros y separa cero real de ausente", () => {
     expect(formatoImportePantalla(1234.5,"USD",true)).toBe("$1,235");

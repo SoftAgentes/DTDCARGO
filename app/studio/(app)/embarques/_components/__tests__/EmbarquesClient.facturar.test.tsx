@@ -124,14 +124,14 @@ describe("EmbarquesClient · Facturar (EXC-0674)", () => {
 
     let dialogo = screen.getByRole("dialog");
     expect(within(dialogo).getByRole("heading").textContent).toBe("¿Estás seguro de los datos?");
-    expect(within(dialogo).getByTestId("monto-grande").textContent).toBe("$1,234.56");
+    expect(within(dialogo).getByTestId("monto-grande").textContent).toBe("$1.234,56");
     expect(dialogo.textContent).toContain("2 envíos · 15 cajas · 3.00 m³");
     expect(within(dialogo).queryByRole("button", { name: "Confirmado" })).toBeNull();
 
     await userEvent.click(within(dialogo).getByRole("button", { name: "Sí, los datos están bien" }));
     dialogo = screen.getByRole("dialog");
     expect(within(dialogo).getByRole("heading").textContent).toBe("Confirma la factura");
-    expect(within(dialogo).getByTestId("monto-grande").textContent).toBe("$1,234.56");
+    expect(within(dialogo).getByTestId("monto-grande").textContent).toBe("$1.234,56");
     expect(dialogo.textContent).toContain("2 envíos · 15 cajas · 3.00 m³");
     expect(dialogo.textContent).toContain("Va al portal del cliente y a la contabilidad");
     expect(mocks.accion).not.toHaveBeenCalled();
@@ -177,7 +177,7 @@ describe("EmbarquesClient · Facturar (EXC-0674)", () => {
 
     let dialogo = screen.getByRole("dialog");
     expect(within(dialogo).getByRole("heading").textContent).toBe("¿Estás seguro de los datos?");
-    expect(dialogo.textContent).toContain("$150.50");
+    expect(dialogo.textContent).toContain("$150,50");
     expect(dialogo.textContent).not.toContain("Va al portal del cliente");
     expect(within(dialogo).queryByRole("button", { name: "Confirmado" })).toBeNull();
 
@@ -223,7 +223,7 @@ describe("EmbarquesClient · Facturar (EXC-0674)", () => {
       />,
     );
     await abrir("DDP 64");
-    expect(region("DDP 64").textContent).toMatch(/Facturada F-TEST-9 · \$406\.00 · a AR/);
+    expect(region("DDP 64").textContent).toMatch(/Facturada F-TEST-9 · \$406,00 · a AR/);
     // SDD-0690: el código de la factura lleva a Facturación.
     const enlace = within(region("DDP 64")).getByRole("link", { name: "F-TEST-9" });
     expect(enlace.getAttribute("href")).toBe("/studio/facturacion/F-TEST-9");
@@ -273,7 +273,7 @@ describe("EmbarquesClient · Facturar emite la pre-orden (SDD-0690)", () => {
     expect(screen.queryByLabelText(/Total con IVA de Cliente Uno/)).toBeNull();
     expect(screen.getByLabelText(/Total con IVA de Cliente Dos/)).toBeTruthy();
     const seccion = within(region("DDP 64")).getByRole("region", { name: "Facturar DDP 64" });
-    const enlace = within(seccion).getByRole("link", { name: "$150.25" });
+    const enlace = within(seccion).getByRole("link", { name: "$150,25" });
     expect(enlace.getAttribute("href")).toBe("/studio/facturacion/F-PO-1");
     expect(seccion.textContent).toContain("Pre-orden F-PO-1");
     expect(within(seccion).getByRole("button", { name: "Facturar todo (1 pre-orden)" })).toBeTruthy();
@@ -297,7 +297,7 @@ describe("EmbarquesClient · Facturar emite la pre-orden (SDD-0690)", () => {
     const seccion = within(region("DDP 64")).getByRole("region", { name: "Facturar DDP 64" });
     await userEvent.click(within(seccion).getAllByRole("button", { name: "Facturar" })[0]);
     let dialogo = screen.getByRole("dialog");
-    expect(within(dialogo).getByTestId("monto-grande").textContent).toBe("$150.25");
+    expect(within(dialogo).getByTestId("monto-grande").textContent).toBe("$150,25");
     expect(dialogo.textContent).toContain("Se emite la pre-orden tal como está");
     await userEvent.click(within(dialogo).getByRole("button", { name: "Sí, los datos están bien" }));
     dialogo = screen.getByRole("dialog");
@@ -336,7 +336,7 @@ describe("EmbarquesClient · Facturar emite la pre-orden (SDD-0690)", () => {
     await abrir("DDP 64");
     await userEvent.click(screen.getByRole("button", { name: "Facturar todo (2 pre-órdenes)" }));
     let dialogo = screen.getByRole("dialog");
-    expect(dialogo.textContent).toContain("$170.25");
+    expect(dialogo.textContent).toContain("$170,25");
     await userEvent.click(within(dialogo).getByRole("button", { name: "Sí, los datos están bien" }));
     dialogo = screen.getByRole("dialog");
     expect(dialogo.textContent).toContain("Las 2 pre-órdenes pasan a factura");
@@ -386,7 +386,7 @@ describe("EmbarquesClient · Facturar emite la pre-orden (SDD-0690)", () => {
     await abrir("DDP 64");
     const seccion = within(region("DDP 64")).getByRole("region", { name: "Facturar DDP 64" });
     expect(within(seccion).queryByLabelText(/Total con IVA de Cliente Uno/)).toBeNull();
-    expect(within(seccion).getByRole("link", { name: "$150.25" }).getAttribute("href")).toBe("/studio/facturacion/F-PO-1");
+    expect(within(seccion).getByRole("link", { name: "$150,25" }).getAttribute("href")).toBe("/studio/facturacion/F-PO-1");
     // Cliente Dos quedó fuera del filtro, pero es del contenedor: sigue en «Facturar».
     expect(within(seccion).getByLabelText(/Total con IVA de Cliente Dos/)).toBeTruthy();
     await userEvent.click(within(seccion).getByRole("button", { name: "Facturar todo (1 pre-orden)" }));
@@ -495,10 +495,10 @@ describe("EmbarquesClient · Facturar emite la pre-orden (SDD-0690)", () => {
     );
     await abrir("DDP 64");
     const tabla = within(region("DDP 64")).getByRole("table");
-    const uno = within(tabla).getByRole("link", { name: "$150.25" });
+    const uno = within(tabla).getByRole("link", { name: "$150,25" });
     expect(uno.getAttribute("href")).toBe("/studio/facturacion/F-PO-1");
     expect(uno.getAttribute("title")).toBe("Abrir la pre-orden F-PO-1 en Facturación");
-    const dos = within(tabla).getByRole("link", { name: "$80.00" });
+    const dos = within(tabla).getByRole("link", { name: "$80,00" });
     expect(dos.getAttribute("href")).toBe("/studio/facturacion/F-EM-9");
     expect(dos.getAttribute("title")).toBe("Abrir la factura F-EM-9 en Facturación");
   });

@@ -89,7 +89,7 @@ describe("PortalReferralsPage · RPC 0404 por principal", () => {
     }, error: null });
     const html = renderToStaticMarkup(await PortalReferralsPage());
     expect(html).toContain(billingStatus(billing));
-    expect(html).toContain(formatAnnualUsd(billing.subtotalUsd));
+    expect(html).toContain(formatAnnualUsd(billing.subtotalUsd, "es-VE"));
     expect(html).toContain("Referido sintético");
     expect(html).toContain("REF-1004");
     expect(html).toContain(fmtUsd(80));

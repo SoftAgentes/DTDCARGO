@@ -37,8 +37,8 @@ describe("ReceiptRateCell", () => {
 
   it("con tarifa: $/m³, a facturar y la fuente; sin aviso si el CBM no cambió", () => {
     render(<ReceiptRateCell snapshot={snapshot} disponible currentCbm={2} receiptCode="WR-1" onOpen={() => {}} />);
-    expect(screen.getByText(/warehouse_cn\.rate\.cell\.per_cbm .*765\.00/)).toBeTruthy();
-    expect(screen.getByText("$1,530.00")).toBeTruthy();
+    expect(screen.getByText(/warehouse_cn\.rate\.cell\.per_cbm .*765,00/)).toBeTruthy();
+    expect(screen.getByText("$1.530,00")).toBeTruthy();
     expect(screen.getByText("warehouse_cn.rate.source.lista")).toBeTruthy();
     expect(screen.queryByText("warehouse_cn.rate.cell.cbm_changed")).toBeNull();
     expect(screen.getByRole("button", { name: /warehouse_cn\.rate\.cell\.open_aria/ })).toBeTruthy();

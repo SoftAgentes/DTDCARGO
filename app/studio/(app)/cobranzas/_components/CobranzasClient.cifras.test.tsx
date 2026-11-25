@@ -42,10 +42,10 @@ it("muestra moneda e inválidos y conserva selección por teclado y vista previa
   const row=(i:number)=>screen.getByText(`F-DEMO-${i}`).closest("tr")!;
   expect(row(0).textContent).toContain("-$19,75");
   for(const [i,currency] of [[1,"CNY"],[2,"VES"],[3,"USDT"]] as const){
-    expect(row(i).textContent).toContain(`-19.75 ${currency}`);
+    expect(row(i).textContent).toContain(`-19,75 ${currency}`);
     expect(row(i).textContent).not.toContain("$");
   }
-  expect(screen.getByText("1,234.50 CNY")).toBeTruthy();
+  expect(screen.getByText("1.234,50 CNY")).toBeTruthy();
   expect(screen.getAllByText("$0,00").length).toBeGreaterThan(0);
   const region=screen.getByRole("region",{name:/Cuentas por cobrar: tabla/});
   region.scrollBy=vi.fn();
@@ -61,7 +61,7 @@ it("muestra moneda e inválidos y conserva selección por teclado y vista previa
   const drawer=await screen.findByRole("dialog");
   expect(within(drawer).getByText("$0,00")).toBeTruthy();
   expect(within(drawer).getByText("— · Importe no disponible")).toBeTruthy();
-  expect(within(drawer).getByText("-19.75 CNY")).toBeTruthy();
+  expect(within(drawer).getByText("-19,75 CNY")).toBeTruthy();
 });
 
 it("query → tarjeta → detalle convierte por documento sin cambiar el agregado canónico", async () => {
@@ -85,5 +85,5 @@ it("query → tarjeta → detalle convierte por documento sin cambiar el agregad
   await userEvent.click(summary);
   const detail=within(summary.closest("details")!);
   expect(detail.getByText("USD")).toBeTruthy();expect(detail.getByText("$20,00")).toBeTruthy();
-  expect(detail.getByText("CNY")).toBeTruthy();expect(detail.getByText("100.00")).toBeTruthy();
+  expect(detail.getByText("CNY")).toBeTruthy();expect(detail.getByText("100,00")).toBeTruthy();
 });

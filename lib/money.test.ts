@@ -12,9 +12,9 @@ describe("USD de pantalla optativo · SDD-0687", () => {
     expect(fmtUsdPantalla(input).match(/\$/g)).toHaveLength(1);
   });
 
-  it("conserva las salidas históricas y los KPI pendientes", () => {
-    expect(fmtUsd(1234.5)).toBe("$1,234.50");
-    expect(fmtAmount(1234.5)).toBe("1,234.50");
+  it("alinea el default humano y conserva los KPI compactos", () => {
+    expect(fmtUsd(1234.5)).toBe("$1.234,50");
+    expect(fmtAmount(1234.5)).toBe("1.234,50");
     expect(fmtUsdCompact(1250000)).toBe("$1.25M");
   });
 });
@@ -27,38 +27,52 @@ describe("USD de pantalla optativo · SDD-0687", () => {
  */
 describe("fmtUsd · el formato por defecto", () => {
   it("muestra siempre dos decimales", () => {
-    expect(fmtUsd(1234.5)).toBe("$1,234.50");
-    expect(fmtUsd(1234)).toBe("$1,234.00");
+    expect(fmtUsd(1234.5)).toBe("$1.234,50");
+    expect(fmtUsd(1234)).toBe("$1.234,00");
   });
 
   it("no se come los centavos", () => {
-    expect(fmtUsd(0.01)).toBe("$0.01");
-    expect(fmtUsd(1234.56)).toBe("$1,234.56");
+    expect(fmtUsd(0.01)).toBe("$0,01");
+    expect(fmtUsd(1234.56)).toBe("$1.234,56");
   });
 
   it("pone el signo antes del símbolo y usa el guion normal", () => {
-    expect(fmtUsd(-80.25)).toBe("-$80.25");
+    expect(fmtUsd(-80.25)).toBe("-$80,25");
     expect(fmtUsd(-80.25)).not.toContain("−"); // U+2212, el que usaban 3 módulos
   });
 
-  it("el cero es $0.00, no vacío ni raya", () => {
-    expect(fmtUsd(0)).toBe("$0.00");
+  it("el cero es $0,00, no vacío ni raya", () => {
+    expect(fmtUsd(0)).toBe("$0,00");
   });
 
   it("aguanta basura sin romper la pantalla", () => {
-    expect(fmtUsd(NaN)).toBe("$0.00");
-    expect(fmtUsd(Infinity)).toBe("$0.00");
-    expect(fmtUsd(undefined as unknown as number)).toBe("$0.00");
+    expect(fmtUsd(NaN)).toBe("$0,00");
+    expect(fmtUsd(Infinity)).toBe("$0,00");
+    expect(fmtUsd(undefined as unknown as number)).toBe("$0,00");
   });
 });
 
 describe("fmtAmount · sin símbolo", () => {
-  it("da el número pelado para los sitios que escriben USD o $ al lado", () => {
-    expect(fmtAmount(1234.5)).toBe("1,234.50");
-    expect(fmtAmount(0)).toBe("0.00");
+  it.each([
+    [-0, "-$0,00", "-0,00"], [-12323.5, "-$12.323,50", "-12.323,50"],
+    [1234567890.12, "$1.234.567.890,12", "1.234.567.890,12"],
+    [1.235, "$1,24", "1,24"], [NaN, "$0,00", "0,00"],
+  ])("preserva signo, precisión y fallback para %s", (input, usd, amount) => {
+    expect(fmtUsd(input)).toBe(usd);
+    expect(fmtAmount(input)).toBe(amount);
   });
 
-  it("no trae el símbolo (si no, saldría $$1,234.50 en cobranzas)", () => {
+  it("preserva el contrato legado de null tipado sin modificar guardas del consumidor", () => {
+    expect(fmtUsd(null as unknown as number)).toBe("$0,00");
+    expect(fmtAmount(null as unknown as number)).toBe("0,00");
+    expect(fmtAmount(undefined as unknown as number)).toBe("0,00");
+  });
+  it("da el número pelado para los sitios que escriben USD o $ al lado", () => {
+    expect(fmtAmount(1234.5)).toBe("1.234,50");
+    expect(fmtAmount(0)).toBe("0,00");
+  });
+
+  it("no trae el símbolo (si no, saldría $$1.234,50 en cobranzas)", () => {
     expect(fmtAmount(1234.5)).not.toContain("$");
   });
 });
