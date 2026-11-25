@@ -53,3 +53,8 @@ La tabla de lista Scorecard conserva su patrón anterior; este encargo cubre el 
 
 ## HANDOFF AL DIRECTOR
 Revisar commit y evidencia; integrar solo mediante el carril aplicable y verificación del conjunto. Impacto documental: allowlist de la SDD y este handoff. Sin reglas nuevas de gobernanza. No hay autorización de producción. Liberar claim al completar commit.
+
+## Revisión P2 · task_49043aaf80f5
+Se corrige la fixture anterior: duplicaba filas pero reutilizaba un único total y created_at era null; los casts ocultaban contratos incompletos. Submission, fila/totales, Scorecard, Supplier y Service quedan completos con satisfies; el oráculo independiente exige $30,00, 2,50 kg y 0,642 m³ en dos filas y todos los totales cero al vacío. El layout local conserva columnas y etiquetas, con roles de tabla, fila, cabeceras y celdas.
+
+Nueva evidencia separada en %LOCALAPPDATA%/DTD-rebrand-evidencia/task_49043aaf80f5; no se sobreescriben JSON ni capturas del corte anterior. Runner comprueba primera/última columna, valores por posición y etiquetas, teclado, rueda y eventos táctiles CDP touchStart/touchMove/touchEnd sin programar scroll durante el gesto. Se añaden SHA y hashes de fuentes/fuentes tipográficas/CSS; TS focal revisa sintaxis y semántica de archivos propios, sin suite global. El runner termina con un único salto EOF.

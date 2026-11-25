@@ -183,7 +183,8 @@ export function PackingListDrawer({
             marginTop: 6,
           }}
         >
-          <div
+          <div role="table" aria-label="Mercanc&#237;a y totales">
+          <div role="row"
             style={{
               display: "grid",
               gridTemplateColumns: ROW_GRID,
@@ -197,16 +198,16 @@ export function PackingListDrawer({
               color: "var(--ink-soft)",
             }}
           >
-            <span>Artículo</span>
-            <span style={{ textAlign: "right" }}>Cajas</span>
-            <span style={{ textAlign: "right" }}>Uds</span>
-            <span style={{ textAlign: "right" }}>Precio</span>
-            <span style={{ textAlign: "right" }}>Monto</span>
-            <span style={{ textAlign: "right" }}>Kg</span>
-            <span style={{ textAlign: "right" }}>CBM</span>
+            <span role="columnheader">Artículo</span>
+            <span role="columnheader" style={{ textAlign: "right" }}>Cajas</span>
+            <span role="columnheader" style={{ textAlign: "right" }}>Uds</span>
+            <span role="columnheader" style={{ textAlign: "right" }}>Precio</span>
+            <span role="columnheader" style={{ textAlign: "right" }}>Monto</span>
+            <span role="columnheader" style={{ textAlign: "right" }}>Kg</span>
+            <span role="columnheader" style={{ textAlign: "right" }}>CBM</span>
           </div>
           {submission.rows.length === 0 ? (
-            <div
+            <div role="row"><div role="cell" aria-colspan={7}
               style={{
                 padding: "16px 14px",
                 font: "500 12px/1.4 var(--f-sans)",
@@ -214,13 +215,13 @@ export function PackingListDrawer({
               }}
             >
               El proveedor no cargó filas de mercancía en este envío.
-            </div>
+            </div></div>
           ) : (
             submission.rows.map((r, i) => <PackingRow key={i} r={r} i={i} sym={sym} />)
           )}
 
           {/* Totales */}
-          <div
+          <div role="row"
             style={{
               display: "grid",
               gridTemplateColumns: ROW_GRID,
@@ -231,7 +232,7 @@ export function PackingListDrawer({
               alignItems: "baseline",
             }}
           >
-            <span
+            <span role="rowheader"
               style={{
                 font: "800 10px/1 var(--f-mono)",
                 color: "var(--ink-soft)",
@@ -245,10 +246,11 @@ export function PackingListDrawer({
             <TotalCell
               v={formatPackingQuantity(submission.totals, (value) => n(value, 0))}
             />
-            <span />
+            <span role="cell" />
             <TotalCell v={money(submission.totals.amount)} strong />
             <TotalCell v={n(submission.totals.weight)} />
             <TotalCell v={n(submission.totals.cbm, 3)} />
+          </div>
           </div>
         </div>
 
@@ -273,7 +275,7 @@ function PackingRow({ r, i, sym }: { r: PackingListRow; i: number; sym: string }
     .filter(Boolean)
     .join(" · ");
   return (
-    <div
+    <div role="row"
       style={{
         display: "grid",
         gridTemplateColumns: ROW_GRID,
@@ -283,7 +285,7 @@ function PackingRow({ r, i, sym }: { r: PackingListRow; i: number; sym: string }
         alignItems: "center",
       }}
     >
-      <div style={{ overflow: "hidden" }}>
+      <div role="cell" style={{ overflow: "hidden" }}>
         <div
           style={{
             font: "600 12px/1.3 var(--f-sans)",
@@ -331,7 +333,7 @@ function Num({
   strong?: boolean;
 }) {
   return (
-    <span
+    <span role="cell"
       style={{
         font: `${strong ? 700 : 500} 11.5px/1 var(--f-mono)`,
         color: strong ? "var(--ink)" : "var(--ink-soft)",
@@ -349,7 +351,7 @@ function Num({
 
 function TotalCell({ v, strong = false }: { v: string; strong?: boolean }) {
   return (
-    <span
+    <span role="cell"
       style={{
         font: `${strong ? 800 : 700} 11.5px/1 var(--f-mono)`,
         color: "var(--ink)",

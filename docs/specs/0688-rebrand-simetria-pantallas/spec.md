@@ -451,3 +451,6 @@ Allowlist previa exacta; base c69217d38, sin cambios compartidos:
 - `.agents/handoffs/task_0bab95bcfd76.md`
 
 Tamaños iniciales: 520/560 a sm, 600 a md, 720 a lg. Paneles de escritura conservan submit, confirmación y estados. Lectura sin guardado artificial; Scorecard conserva acceso a captura en pie contextual. Packing List requiere acceso a siete columnas y totales en móvil. Banco focal local ficticio en serie; verify global reservado al conjunto.
+
+### Revisión P2 · task_49043aaf80f5
+Se mantiene la allowlist de Proveedores; PackingListDrawer recibe roles table/row/columnheader/cell/rowheader para relacionar cabeceras con datos sin cambiar layout ni cálculos. Fixtures completas mediante satisfies, totales independientes para dos filas y vacío, gesto táctil CDP real, TS focal y hashes sobre SHA exacto. Evidencia anterior conservada; nueva evidencia en task_49043aaf80f5. Sin verify global.
