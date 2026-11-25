@@ -1499,3 +1499,12 @@ Allowlist específica:
 Aceptación focal: render SSR real con CSS compilado, texto directo junto a iconos, siete fixtures (corto, listo, verificar, cargando, vacío, publicado y error), 1200/390 px y ambos temas; texto activo ≥4,5:1 (criterio conservador incluso para titulares grandes), sin desbordamiento, foco visible de 2 px y gates preservados. Los escenarios bloqueados deben mostrar exactamente un botón Publicar deshabilitado; listo conserva exactamente uno habilitado y publicado no muestra ese botón. Una copia temporal del arnés debe fallar por el gate si se retira el botón bloqueado del DOM real renderizado. No se ejecutan servicios ni acciones reales. Verify/build generales quedan para turno fuerte del Director; esta fase no declara la SDD completa.
 
 Revalidación focal del enlace Publicado: el fondo de reposo proviene del CSS con alcance propio, sin fondo inline que anule hover. El arnés comprueba fondo hover distinto del reposo e igual al token real `--color-accion-hover`, contraste AA en ambos estados y llegada al enlace por Tab con `:focus-visible`. `QA_FIXTURES=publicado,preview` limita la corrida a esos estados. El fixture preview renderiza el MarkdownLite real dentro del estilo de artículo extraído de EditarNoticiaForm, con CSS real compilado y sin los alias de Step3Article; comprueba presencia y contraste del marcador compartido en la vista previa blanca. No monta el formulario completo ni ejecuta guardar, publicar o navegación de enlaces.
+
+
+## Etiquetas de papel BD-076 (task_e4b7fb387b52, 2026-11-24)
+
+Corte local desde 76e1566cd: Shipping Mark e insignia de almacén en tinta;
+vino solo en identidad y línea de encabezado de Label. Códigos, QR, medidas
+y estructura conservados. Allowlist exacta y vías de impresión inventariadas
+en `.agents/handoffs/task_e4b7fb387b52.md`. No extiende generadores alternos
+del Portal ni PDF confirmado, backend, impresora física ni producción.
