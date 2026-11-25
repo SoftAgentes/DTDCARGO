@@ -1,0 +1,36 @@
+{
+  "base": "60d2a7a14925731f7df15b242b6d98fda4b8ceb1",
+  "product_sha": "a620cd47707fad9a086ac00641f28ecb2e86a62b",
+  "head_at_tests": "4cde1ff08818fd48452c47b2daf2272e274c9c5a",
+  "test_adjustment": "toHaveValue(30) -> toHaveValue(\"30\") in pending assertion; product unchanged",
+  "source_sha256": {
+    "app/m/erp/entrada-gasto.ts": "20986a882ed8f8efbbfd853ba53ea1e402e402c0dd6c9e3d20ab3beeb7c1fff9",
+    "app/m/erp/_components/CampoNumeroGasto.tsx": "d024defbda615a8e92ac2b97374ec844c31f641180325784e2a29917b2b921ac",
+    "app/m/erp/_components/MobileErpClient.tsx": "9348467435b2ce538fd3b9df525f5aed2e4b26ddf7189c86ec8129cd81445ad2",
+    "app/m/erp/actions.ts": "c0e911f9f1de25f07993606a609c850e1219843df1ba2f707a97a1dece1a780c",
+    "app/m/erp/__tests__/entrada-gasto.test.tsx": "2f5c91b9f10162f5f3ad9ed3144db9b25bbf0a3fc3b50235f803cf32d32e4cd1",
+    "app/m/erp/__tests__/fechas-caracas.test.ts": "f93e9f5fb19cb7cfc9b25ab34ad25a882c03c347239c10c5745481ec38795773",
+    "app/m/erp/_components/MobileErpClient.fechas-caracas.test.tsx": "9628e0ca2805ae1269a06633082b49905054c487077c54e048b091815b10ea8f",
+    "scripts/banco-gasto-movil-0687.mjs": "389e76e18db2c90d5829835b7104ae1bcacc2dbac266fa5a79b87e91232ac47f"
+  },
+  "evidence_root": "LOCALAPPDATA/DTD-rebrand-evidencia/0687-entrada-gasto-movil",
+  "artifacts": {
+    "banco.html": "eff29ddbdee5f00d4775afcd28a53444818485f931640adbf1b45e63b0ed579f",
+    "baseline-preparado.json": "e566f1cc64487f9975a133e6a0d6081f31624afbc6b985115b7ac658945750df",
+    "comparar.cjs": "482d6a1970698cb3a814ab4988519bc0e2efd3b73b8a951ed7e633b41fd8fd42",
+    "focal-4cde.log": "123b8177b99a6ff2056d27bafa7009fe4d02a078d54172db6d144136e804b72d",
+    "focal-forks.log": "d7a60b4670de7d85ca297d5e519e7e49e1ab1af5ac293fc28978cd0eee330717",
+    "lint.log": "0e606818852cc6d4e60902e87575d34ac32240a5d6906a692c9213d2c43e035c",
+    "navegador-resultado.json": "4ea5ea0622d58e65a1c9a39f54c528f7018c164fa488b598d4b0bf2957f2b7d9",
+    "navegador-traza.json": "e286ab6b29a92b3c9dca0a9db7932867b53f273c273e41cf3cd7ada4212824f7",
+    "resultado-60d2.json": "e3c8aa21cf2e3b8907094f75f68db2ef42edff450062700cdb6aefae8ad25904",
+    "tipos.log": "0e606818852cc6d4e60902e87575d34ac32240a5d6906a692c9213d2c43e035c",
+    "tsconfig-focal.json": "3b70774a1f01c2548bb5afe4aeccd6c9ad65117b0327b6ee36c2594ee7174eef"
+  },
+  "results": {
+    "vitest_forks": "202/202; EXIT=0",
+    "vitest_threads": "193/202; EXIT=1; TZ thread limitation + text assertion",
+    "types": "EXIT=0",
+    "lint": "EXIT=0"
+  }
+}

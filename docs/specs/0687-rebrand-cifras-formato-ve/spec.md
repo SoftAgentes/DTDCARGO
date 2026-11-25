@@ -1503,3 +1503,32 @@ impone un límite IEEE-754 previo en valores grandes; queda documentado, no
 se altera. Consumidor Facturación y relación con F18 verificados en lectura.
 Evidencia y límites: .agents/handoffs/task_509eebda1c91.md. Sin verify general,
 DB ni publicación; revisión e integración pendientes.
+
+## Entrada humana de gasto movil - task_ba957e8aaf5b
+
+Base 60d2a7a14925731f7df15b242b6d98fda4b8ceb1. Alcance alta/edicion en app/m/erp, monto dinero (2) y tasa (8), usando contrato humano existente; payload canonico, sin cambios a API de maquina, contabilidad o permisos. Allowlist exacta antes de editar consumidores:
+
+- `app/m/erp/entrada-gasto.ts`
+- `app/m/erp/_components/CampoNumeroGasto.tsx`
+- `app/m/erp/_components/MobileErpClient.tsx`
+- `app/m/erp/actions.ts`
+- `app/m/erp/__tests__/entrada-gasto.test.tsx`
+- `scripts/baseline-gasto-movil-0687.mjs`
+- `.agents/handoffs/task_ba957e8aaf5b.md`
+- `docs/specs/0687-rebrand-cifras-formato-ve/spec.md`
+
+Allowlist ampliada antes de editar pruebas de regresion existentes: `app/m/erp/_components/MobileErpClient.fechas-caracas.test.tsx` y `app/m/erp/__tests__/fechas-caracas.test.ts`.
+
+Cierre de task_ba957e8aaf5b: allowlist documental adicional `.agents/handoffs/task_ba957e8aaf5b-evidencia.json` y banco reproducible `scripts/banco-gasto-movil-0687.mjs`. Banco sin servicios y artefactos fuera de Git referenciados por SHA256.
+
+## Correccion de revision task_97836331cf82
+
+Base e1ee8681316f2bc9e75a8a30edb7ab19e1c0fee4, sin promover. Acumular errores del parser y del validator, preservando razones especificas, permisos antes del parseo y cero escrituras al fallar. Restaurar ayuda accesible de tasa junto con preview. Allowlist exacta:
+
+- `app/m/erp/actions.ts`
+- `app/m/erp/_components/CampoNumeroGasto.tsx`
+- `app/m/erp/_components/MobileErpClient.tsx`
+- `app/m/erp/__tests__/fechas-caracas.test.ts`
+- `app/m/erp/_components/MobileErpClient.fechas-caracas.test.tsx`
+- `docs/specs/0687-rebrand-cifras-formato-ve/spec.md`
+- `.agents/handoffs/task_97836331cf82.md`
