@@ -298,5 +298,34 @@
     "docs": {
       "exit": 0
     }
+  },
+  "runtime": {
+    "testedHead": "4481bd09ec1e19397099913fac8b6371d829ac18",
+    "nodeSSR": {
+      "command": "node --test --test-reporter=tap scripts/tests/encabezados.node.mjs",
+      "exit": 0,
+      "tests": 51,
+      "pass": 51,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "durationMs": 33234.8801,
+      "automaticHistoryCLIIncluded": true
+    },
+    "explicitBaseCLI": {
+      "base": "b050648f3405cf58ad1f1dc97c3b9e2c2e6553c3",
+      "exit": 0,
+      "stdout": "AST: 709 TSX; 91 h1; 11 canónicos; 165 entradas de matriz",
+      "log": "cli-base.txt"
+    },
+    "resource": {
+      "clubRelease": "msg_ad7895c74370",
+      "calendarHandoff": "msg_2ef93e92ec86",
+      "directorCopy": "msg_99df697d7723",
+      "ownProcessesFinished": true
+    },
+    "browser": "NO EJECUTADO, por alcance",
+    "generalVerify": "NO EJECUTADO, por alcance"
   }
 }
