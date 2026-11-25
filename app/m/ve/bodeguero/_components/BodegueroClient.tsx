@@ -16,6 +16,7 @@
  * ciudad (cada ciudad es una "parada").
  */
 
+import { fmtNumeroPantalla } from "@/lib/shared/cifras";
 import { formatCbm } from "@/lib/shared/cbm";
 import { useMemo, useState } from "react";
 import Link from "next/link";
@@ -409,7 +410,7 @@ function OdList({
               }}
             >
               <span>{od.package_count} pkg</span>
-              <span>{od.total_kg.toFixed(0)} kg</span>
+              <span>{fmtNumeroPantalla(od.total_kg)} kg</span>
               <span>{formatCbm(od.total_cbm)} cbm</span>
             </div>
           </button>
@@ -538,7 +539,7 @@ function OdDetail({
           }}
         >
           <span>{od.package_count} pkg</span>
-          <span>{od.total_kg.toFixed(0)} kg</span>
+          <span>{fmtNumeroPantalla(od.total_kg)} kg</span>
           <span>{formatCbm(od.total_cbm)} cbm</span>
         </div>
 
@@ -1237,6 +1238,13 @@ function LoadModeToggle({
 // Sprint 2 · CapacityBar
 // ─────────────────────────────────────────────────────────────
 
+/** Dos decimales legibles sin confundir un exceso/defecto real con igualdad. */
+function porcentajeCapacidad(pct: number): string {
+  const texto = fmtNumeroPantalla(pct, { maximumFractionDigits: 2 });
+  if (texto === "100" && pct !== 100) return `${pct > 100 ? ">" : "<"}100`;
+  return texto;
+}
+
 function CapacityBar({
   label,
   used,
@@ -1271,7 +1279,7 @@ function CapacityBar({
       >
         <span>{label}</span>
         <span>
-          {used.toFixed(0)}/{total.toFixed(0)} {unit} · {pct.toFixed(0)}%
+          {fmtNumeroPantalla(used)}/{fmtNumeroPantalla(total)} {unit} · {porcentajeCapacidad(pct)}%
         </span>
       </div>
       <div
@@ -1333,7 +1341,7 @@ function ReassignModal({
     if (cap.capacity_kg > 0 && cap.capacity_cbm > 0) {
       const u = computeCapacity(od.packages, cap);
       if (u.overflow) {
-        capacityWarning = `Capacidad insuficiente · ${u.kg_pct.toFixed(0)}% peso · ${u.cbm_pct.toFixed(0)}% volumen.`;
+        capacityWarning = `Capacidad insuficiente · ${porcentajeCapacidad(u.kg_pct)}% peso · ${porcentajeCapacidad(u.cbm_pct)}% volumen.`;
       }
     }
   }

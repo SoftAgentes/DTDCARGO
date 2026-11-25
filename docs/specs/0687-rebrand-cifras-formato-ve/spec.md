@@ -1610,3 +1610,26 @@ Base bff988492ea70fc541f924f739258e023ee240a2. Alcance solo /portal/facturas/[co
 - `scripts/comprobante-portal-0687.cjs`
 - `.agents/handoffs/task_4be1259a5556.md`
 - `docs/specs/0687-rebrand-cifras-formato-ve/spec.md`
+
+
+## Bodeguero: pesos y capacidad (task_a067c838401c)
+Base 45adfed740ee875b1326e1f914137ef19e2321f2, hijo propio. Allowlist previa:
+- app/m/ve/bodeguero/_components/BodegueroClient.tsx
+- app/m/ve/bodeguero/_components/BodegueroClient.pesos.test.tsx
+- esta spec y .agents/handoffs/task_a067c838401c.md
+
+Solo lectura humana de kg, capacidad usada/total y porcentaje de barra/aviso.
+fmtNumeroPantalla conserva fracciones de pesos recibidos sin agrupar como
+máquina; porcentaje con dos decimales como máximo y desigualdad explícita
+si redondear ocultaría el lado real de 100. Misma función para barra y aviso.
+computeCapacity, umbrales >90/>100, clamped de ancho, formularios, camión/chofer,
+acciones y permisos intactos. Sin cambios a opciones de conductor o rating.
+El manifiesto/gate original se coteja por identidad, sin regenerar o excluir.
+Tanda serial después de ctx_4c95b267aad2 y verify exclusivo; sin servicios.
+
+Cierre Bodeguero: baseline válido 10 fallos/12; candidato 12/12 exit 0, tipos
+con pruebas y lint sin avisos exit 0, gate original Node 8/8 sin skips.
+Inventarios por identidad sin altas/bajas; computeCapacity, useMemo, umbrales,
+opciones conductor y geometría intactos. Dos fallos de doble realtime y sus
+correcciones documentados en handoff propio. Sin servicios/verify general;
+revisión e integración pendientes. Recurso cedido a Dashboard.
