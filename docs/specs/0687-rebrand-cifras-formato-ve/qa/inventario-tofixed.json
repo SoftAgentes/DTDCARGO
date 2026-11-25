@@ -1,0 +1,1833 @@
+{
+  "base": "9d4a48a8c",
+  "nota": "Inventario separado, NO lista de infracciones visuales. Cada uso puede ser calculo, serializacion o texto; no prohibir ni localizar automaticamente.",
+  "sites": [
+    {
+      "file": "app/m/ve/bodeguero/_components/BodegueroClient.tsx",
+      "owner": "OdList",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "3c820ca554c061eb321cb9ff",
+      "expression": "od.total_kg.toFixed(0)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/m/ve/bodeguero/_components/BodegueroClient.tsx",
+      "owner": "OdDetail",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "3c820ca554c061eb321cb9ff",
+      "expression": "od.total_kg.toFixed(0)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/m/ve/bodeguero/_components/BodegueroClient.tsx",
+      "owner": "CapacityBar",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "171d48473bf7a66fa2236259",
+      "expression": "used.toFixed(0)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/m/ve/bodeguero/_components/BodegueroClient.tsx",
+      "owner": "CapacityBar",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "5f87eab2ae145286190cbab0",
+      "expression": "total.toFixed(0)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/m/ve/bodeguero/_components/BodegueroClient.tsx",
+      "owner": "CapacityBar",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "d6a9f20c5b2df8da58e40f67",
+      "expression": "pct.toFixed(0)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/m/ve/bodeguero/_components/BodegueroClient.tsx",
+      "owner": "ReassignModal",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "22d20e0807c05003e1194c55",
+      "expression": "u.kg_pct.toFixed(0)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/m/ve/bodeguero/_components/BodegueroClient.tsx",
+      "owner": "ReassignModal",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "4180a0562c2417aa85317f20",
+      "expression": "u.cbm_pct.toFixed(0)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/m/ve/bodeguero/_components/BodegueroClient.tsx",
+      "owner": "ReassignModal",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "9a7f9297fff95aabd15426c8",
+      "expression": "d.rating.toFixed(1)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/m/ve/camionero/_components/CamioneroClient.tsx",
+      "owner": "OdView",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "3c820ca554c061eb321cb9ff",
+      "expression": "od.total_kg.toFixed(0)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/m/ve/camionero/_components/CurrentDelivery.tsx",
+      "owner": "CurrentDelivery",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "2f8f56c204b455d01c7ad59a",
+      "expression": "pkg.weight_kg.toFixed(0)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/p/[token]/SupplierUploadSection.tsx",
+      "owner": "fmtSize",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "097662f157a48d7b1db96cad",
+      "expression": "(bytes / (1024 * 1024)).toFixed(1)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/portal/(app)/_components/PortalDashboardNorte.tsx",
+      "owner": "NextArrivalHero",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "ce77501e7fafe6ab639007c9",
+      "expression": "px.toFixed(1)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/portal/(app)/_components/PortalDashboardNorte.tsx",
+      "owner": "NextArrivalHero",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "051adb62650ec67a17802400",
+      "expression": "py.toFixed(1)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/portal/(app)/_components/PortalDashboardNorte.tsx",
+      "owner": "NextArrivalHero",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "ce77501e7fafe6ab639007c9",
+      "expression": "px.toFixed(1)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/portal/(app)/_components/PortalDashboardNorte.tsx",
+      "owner": "NextArrivalHero",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "051adb62650ec67a17802400",
+      "expression": "py.toFixed(1)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/portal/(app)/compras/[code]/documento/DocumentReviewClient.tsx",
+      "owner": "VersionResumen",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "440c3a1f675426659994f8aa",
+      "expression": "amount.toFixed(2)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/portal/(app)/envios/[code]/_components/PortalShipmentDetailNorte.tsx",
+      "owner": "PortalShipmentDetailNorte",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "ae7194cde4e5b04f8b1266ad",
+      "expression": "shipment.weightKg.toFixed(0)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/portal/(app)/envios/[code]/_components/PortalShipmentDetailNorte.tsx",
+      "owner": "liveLastMovement",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "1fb8ebc511e4daa1b3d3558a",
+      "expression": "live.lastLat.toFixed(2)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/portal/(app)/envios/[code]/_components/PortalShipmentDetailNorte.tsx",
+      "owner": "liveLastMovement",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "b02c7dec0326643cf6920e57",
+      "expression": "live.lastLng.toFixed(2)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/portal/(app)/facturas/[code]/aceptar/page.tsx",
+      "owner": "AcceptTermsPage",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "f141403385c072a7e966e4cb",
+      "expression": "order.ivaRate.toFixed(0)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/portal/(app)/facturas/[code]/aceptar/page.tsx",
+      "owner": "AcceptTermsPage",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "51e774b5eddb798371d4b1da",
+      "expression": "medida.weightKg.toFixed(0)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/portal/(app)/facturas/[code]/comprobante/page.tsx",
+      "owner": "PortalComprobantePage",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "14acb0277e6dac8bab65fcaa",
+      "expression": "inv.fxRate.toFixed(2)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/portal/(app)/facturas/[code]/comprobante/page.tsx",
+      "owner": "PortalComprobantePage",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "dcf5c818e6e5ad82977d4f4a",
+      "expression": "c.ivaRate.toFixed(0)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/portal/(app)/facturas/[code]/page.tsx",
+      "owner": "PortalInvoiceDetailPage",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "5dede22535f13ac908fa204f",
+      "expression": "inv.ivaRate.toFixed(0)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/portal/(app)/facturas/[code]/page.tsx",
+      "owner": "PortalInvoiceDetailPage",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "14acb0277e6dac8bab65fcaa",
+      "expression": "inv.fxRate.toFixed(2)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/portal/(app)/perfil/PortalAddresses.tsx",
+      "owner": "AddressRow",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "f4501a45795303c2b2770f94",
+      "expression": "estimate.usdPorCbm.toFixed(2)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/portal/__tests__/avisos-portal-contract.test.ts",
+      "owner": "fallasDeHoja",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "c13e5f10e5fecbae44c51a5e",
+      "expression": "c.toFixed(2)",
+      "automatic": "prueba"
+    },
+    {
+      "file": "app/portal/__tests__/avisos-portal-contract.test.ts",
+      "owner": "fallasSinFranja",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "c13e5f10e5fecbae44c51a5e",
+      "expression": "c.toFixed(2)",
+      "automatic": "prueba"
+    },
+    {
+      "file": "app/portal/__tests__/claridad-portal-contract.test.ts",
+      "owner": "fallas",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "c13e5f10e5fecbae44c51a5e",
+      "expression": "c.toFixed(2)",
+      "automatic": "prueba"
+    },
+    {
+      "file": "app/studio/(app)/admin/_components/ContainerTypesCatalog.tsx",
+      "owner": "FilaTipo",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "6263bb0b64e0aeced636207e",
+      "expression": "(tipo.kg_capacity / 1000).toFixed(1)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/studio/(app)/admin/_components/ContainerTypesCatalog.tsx",
+      "owner": "fmt",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "447a9d2e9c14a6ed2fc5dbbc",
+      "expression": "n.toFixed(1)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/studio/(app)/admin/agentes/_components/RunAgentModal.tsx",
+      "owner": "RunResultView",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "b12a41d8e9e0e928197fb603",
+      "expression": "result.cost_usd.toFixed(4)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/studio/(app)/admin/oficina-virtual/vista/page.tsx",
+      "owner": "usd",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "ed110c7f9d4c3c710552b35a",
+      "expression": "n.toFixed(4)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/studio/(app)/bitacora/_components/TaskCollabSection.tsx",
+      "owner": "formatSize",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "f936e7c39e1bbacc1b87b84f",
+      "expression": "mb.toFixed(mb < 10 ? 1 : 0)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/studio/(app)/bugs/_components/BugDrawer.tsx",
+      "owner": "TechTab",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "50b0449cb270127d6c542208",
+      "expression": "(a.size_bytes / 1024).toFixed(1)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/studio/(app)/bugs/_components/BugStats.tsx",
+      "owner": "BugStats",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "b53e413426971026d78a8245",
+      "expression": "avgFixHours.toFixed(1)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/studio/(app)/bugs/_components/BugStats.tsx",
+      "owner": "CategoryBar",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "d6a9f20c5b2df8da58e40f67",
+      "expression": "pct.toFixed(0)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/studio/(app)/clientes/_components/ClientDrawer.tsx",
+      "owner": "captureGps",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "e8edd618d8ef7ce49418cc7b",
+      "expression": "pos.coords.latitude.toFixed(6)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/studio/(app)/clientes/_components/ClientDrawer.tsx",
+      "owner": "captureGps",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "69e91fced5c94c6e21da517e",
+      "expression": "pos.coords.longitude.toFixed(6)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/studio/(app)/clientes/_components/ClientDrawer.tsx",
+      "owner": "geocodeFromAddress",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "47c874b8ee7587a860e51996",
+      "expression": "result.result.lat.toFixed(6)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/studio/(app)/clientes/_components/ClientDrawer.tsx",
+      "owner": "geocodeFromAddress",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "7bd5eec8bf2f9b243d7f2159",
+      "expression": "result.result.lng.toFixed(6)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/studio/(app)/clientes/_components/DeliveryAddressesCard.tsx",
+      "owner": "AddressEstimate",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "d1849e2b6a1a1534d991fcc6",
+      "expression": "est.usdPorCbm.toFixed(2)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/studio/(app)/cn/actions.ts",
+      "owner": "changeReceiptStatusAction",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "5f26c24855ddb94f3882d397",
+      "expression": "inv.amountUsd.toFixed(2)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/studio/(app)/cobranzas/actions.ts",
+      "owner": "enviarRecordatorios",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "3b60af98bd40524a2b68fb80",
+      "expression": "Number(r.balance).toFixed(2)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/studio/(app)/contabilidad/actions.ts",
+      "owner": "postEntry",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "4738105ce67df4c6f36588b6",
+      "expression": "totals.debit.toFixed(2)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/studio/(app)/contabilidad/actions.ts",
+      "owner": "postEntry",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "3770e527526748fdb75b39d1",
+      "expression": "totals.credit.toFixed(2)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/studio/(app)/costing/_components/CostEditorDrawer.tsx",
+      "owner": "CostEditorDrawer",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "ce293a4a87f433ee06b8324b",
+      "expression": "eco.marginPct.toFixed(1)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/studio/(app)/costing/_components/CostingClient.tsx",
+      "owner": "CostingClient",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "933ba46cfd14abcca0bb5313",
+      "expression": "totals.avgMarginPct.toFixed(1)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/studio/(app)/costing/_components/CostingClient.tsx",
+      "owner": "RankList",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "6076a5db53c915c9d957d192",
+      "expression": "r.eco.marginPct.toFixed(0)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/studio/(app)/costing/_components/CostingClient.tsx",
+      "owner": "RankingView",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "b089ac88e5f0f9e354597990",
+      "expression": "r.eco.marginPct.toFixed(1)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/studio/(app)/costing/_components/CostingClient.tsx",
+      "owner": "BreakdownView",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "b3c695514698d0c853fb4fe2",
+      "expression": "r.pct.toFixed(1)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/studio/(app)/costing/_components/CostingClient.tsx",
+      "owner": "RoutesView",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "1fbacb4a255b19e4012c6b25",
+      "expression": "r.marginPct.toFixed(1)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/studio/(app)/costing/_components/CostingClient.tsx",
+      "owner": "ContainersView",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "fcfe777c7bd9b0351c825bb9",
+      "expression": "c.marginPct.toFixed(1)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/studio/(app)/costing/_components/CostingClient.tsx",
+      "owner": "ForecastView",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "939533befc4076fedb5751f0",
+      "expression": "totals.marginPct.toFixed(1)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/studio/(app)/cotizador/[code]/page.tsx",
+      "owner": "QuoteDetailPage",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "d3b6aac1b0deec671ceeb188",
+      "expression": "Number(quote.subtotal_usd).toFixed(2)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/studio/(app)/cotizador/[code]/page.tsx",
+      "owner": "QuoteDetailPage",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "1178b029cb3b79f386ceed41",
+      "expression": "Number(quote.packaging_cost).toFixed(2)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/studio/(app)/cotizador/[code]/page.tsx",
+      "owner": "QuoteDetailPage",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "21280b3d6b8b4e131de233a3",
+      "expression": "Number(quote.rate_per_cbm).toFixed(2)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/studio/(app)/cotizador/[code]/page.tsx",
+      "owner": "QuoteDetailPage",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "163b9999891933d6ba563361",
+      "expression": "Number(quote.weight_kg).toFixed(2)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/studio/(app)/cotizador/actions.ts",
+      "owner": "transitionStatus",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "776113c64aa76cc3cf42e892",
+      "expression": "Number(current.total_usd).toFixed(2)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/studio/(app)/cotizador/actions.ts",
+      "owner": "{ data: shipment, error: insertErr }",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "4962714daefb1f95cc3d23b6",
+      "expression": "Number(quote.total_usd).toFixed(2)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/studio/(app)/crm/_components/DireccionTab.tsx",
+      "owner": "pct1",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "f326d8177dcb8e1af104d20b",
+      "expression": "n.toFixed(n < 10 ? 1 : 0)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/studio/(app)/despacho/_components/ActiveOdsPanel.tsx",
+      "owner": "ActiveOdsPanel",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "3c820ca554c061eb321cb9ff",
+      "expression": "od.total_kg.toFixed(0)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/studio/(app)/despacho/_components/CreateOdDrawer.tsx",
+      "owner": "CreateOdDrawer",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "99577ba9413ed7901a7b4bde",
+      "expression": "usage.kg_pct.toFixed(0)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/studio/(app)/despacho/_components/CreateOdDrawer.tsx",
+      "owner": "CreateOdDrawer",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "7432eff4db9c1cf84dcd84a4",
+      "expression": "usage.cbm_pct.toFixed(0)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/studio/(app)/despacho/_components/CreateOdDrawer.tsx",
+      "owner": "CreateOdDrawer",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "2fb15ccb74ff21f55a19a350",
+      "expression": "usage.kg_used.toFixed(0)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/studio/(app)/despacho/_components/DispatchQueueTable.tsx",
+      "owner": "DispatchQueueTable",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "e1dfa6d952dd6d89a3acf169",
+      "expression": "p.weight_kg.toFixed(0)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/studio/(app)/despacho/actions.ts",
+      "owner": "createDispatchOrderAction",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "7143c8868012d395d1d6f8cb",
+      "expression": "kgPct.toFixed(0)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/studio/(app)/despacho/actions.ts",
+      "owner": "createDispatchOrderAction",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "7d55916c0d78ef80d7ca68af",
+      "expression": "cbmPct.toFixed(0)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/studio/(app)/despacho/dashboard/_components/DispatchDashboardClient.tsx",
+      "owner": "avgRouteLabel",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "47768791037f07f0cc784f6c",
+      "expression": "avgRoute.toFixed(1)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/studio/(app)/despacho/dashboard/_components/DispatchDashboardClient.tsx",
+      "owner": "DispatchDashboardClient",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "0220010657025806fc20db64",
+      "expression": "(c.kg / 1000).toFixed(1)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/studio/(app)/direccion/_components/FinanceHealthCard.tsx",
+      "owner": "FinanceHealthCard",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "a1b6b6bbae8228c03c13582e",
+      "expression": "coverage.toFixed(0)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/studio/(app)/embarques/_components/FacturarContenedor.tsx",
+      "owner": "cbm",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "0d641b3b74736c1e05ad6e26",
+      "expression": "c.stats.totalCbm.toFixed(2)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/studio/(app)/embarques/_components/FacturarContenedor.tsx",
+      "owner": "enviados",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "b8009120143f34192cc31d9f",
+      "expression": "(f.centavos / 100).toFixed(2)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/studio/(app)/embarques/_components/ShipmentDetailDrawer.tsx",
+      "owner": "ShipmentDetailDrawer",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "eb22701301f7db54ccfbddd3",
+      "expression": "Number(shipment.weight_kg).toFixed(2)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/studio/(app)/facturacion/[code]/page.tsx",
+      "owner": "InvoiceDetailPage",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "9813e0ef69b8c7f6b53ce17c",
+      "expression": "Number(invoice.iva_rate).toFixed(0)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/studio/(app)/facturacion/[code]/page.tsx",
+      "owner": "InvoiceDetailPage",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "2d601a74ecf11c9bf4151336",
+      "expression": "Number(invoice.fx_rate).toFixed(4)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/studio/(app)/fidelizacion/_components/FidelizacionClient.tsx",
+      "owner": "DashboardTab",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "de8a7ecafbe33539866b7804",
+      "expression": "stats.convRate.toFixed(0)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/studio/(app)/fidelizacion/actions.ts",
+      "owner": "applyReferralCreditError",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "440c3a1f675426659994f8aa",
+      "expression": "amount.toFixed(2)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/studio/(app)/fidelizacion/actions.ts",
+      "owner": "applyReferralCredit",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "3e057ba889d870022e727a9c",
+      "expression": "balance.toFixed(2)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/studio/(app)/fidelizacion/actions.ts",
+      "owner": "applyReferralCredit",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "440c3a1f675426659994f8aa",
+      "expression": "amount.toFixed(2)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/studio/(app)/financiero-china/_components/ConversionsTab.tsx",
+      "owner": "pct",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "daf6979ec865fe6e4786ceea",
+      "expression": "(n * 100).toFixed(2)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/studio/(app)/fiscal/_components/FiscalClient.tsx",
+      "owner": "fmtRate",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "3ed0a33780bf5aae588a5ddd",
+      "expression": "r.toFixed(2)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/studio/(app)/fiscal/_components/FiscalClient.tsx",
+      "owner": "PurchaseBookView",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "232d6d59f7dd4082fdd89d76",
+      "expression": "r.rate.toFixed(2)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/studio/(app)/fiscal/_components/FiscalClient.tsx",
+      "owner": "PurchaseBookView",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "232d6d59f7dd4082fdd89d76",
+      "expression": "r.rate.toFixed(2)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/studio/(app)/fiscal/_components/FiscalClient.tsx",
+      "owner": "RateBreakdown",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "366ca2b0ba984613da2f6277",
+      "expression": "b.rate.toFixed(2)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/studio/(app)/fiscal/_components/WithholdingsView.tsx",
+      "owner": "WithholdingsView",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "196804470a53d5811fafc88d",
+      "expression": "r.pct.toFixed(2)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/studio/(app)/fiscal/_components/WithholdingsView.tsx",
+      "owner": "WithholdingsView",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "196804470a53d5811fafc88d",
+      "expression": "r.pct.toFixed(2)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/studio/(app)/marketing/noticias-web/_components/Step3Article.tsx",
+      "owner": "Step3Article",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "831dd316686811eea476e322",
+      "expression": "score.focusKeywordDensity.toFixed(2)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/studio/(app)/naviera/_components/AssignCargoDrawer.tsx",
+      "owner": "AssignCargoDrawer",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "d64577fa508fd851f0bf92b1",
+      "expression": "projected.cbmPct.toFixed(0)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/studio/(app)/naviera/_components/AssignCargoDrawer.tsx",
+      "owner": "AssignCargoDrawer",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "e2d875fc5c94fd9fe46d0c72",
+      "expression": "projected.usedCbm.toFixed(1)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/studio/(app)/naviera/_components/AssignCargoDrawer.tsx",
+      "owner": "AssignCargoDrawer",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "6773de86536a2d41ca1d3302",
+      "expression": "(projected.usedKg / 1000).toFixed(1)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/studio/(app)/naviera/_components/AssignCargoDrawer.tsx",
+      "owner": "AssignCargoDrawer",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "2df7f887dc4361e6bccd300b",
+      "expression": "(projected.cap.kg / 1000).toFixed(1)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/studio/(app)/naviera/_components/AssignCargoDrawer.tsx",
+      "owner": "AssignCargoDrawer",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "c42294547ca7cc67c3bd6ea8",
+      "expression": "projected.kgPct.toFixed(0)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/studio/(app)/naviera/_components/ConsolidationDrawer.tsx",
+      "owner": "ConsolidationDrawer",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "f9bf048bcfb2706ff0684cd7",
+      "expression": "(t.kg_capacity / 1000).toFixed(1)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/studio/(app)/naviera/_components/ContainerIsoView.tsx",
+      "owner": "ContainerIsoView",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "128859d2f94c7f2969a2a44a",
+      "expression": "vb.minX.toFixed(1)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/studio/(app)/naviera/_components/ContainerIsoView.tsx",
+      "owner": "ContainerIsoView",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "7733bc6a30f5ec5e598cf3e8",
+      "expression": "vb.minY.toFixed(1)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/studio/(app)/naviera/_components/ContainerIsoView.tsx",
+      "owner": "ContainerIsoView",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "503f59af75426701f96b522f",
+      "expression": "vb.width.toFixed(1)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/studio/(app)/naviera/_components/ContainerIsoView.tsx",
+      "owner": "ContainerIsoView",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "10d84660575bfa188fa7890a",
+      "expression": "vb.height.toFixed(1)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/studio/(app)/naviera/_components/NavieraClient.tsx",
+      "owner": "NavieraClient",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "06988cfa8d245c7d322875ff",
+      "expression": "kpis.looseCbm.toFixed(1)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/studio/(app)/naviera/_components/NavieraClient.tsx",
+      "owner": "ConsolidationTab",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "760155b8eb2b662bc62daae3",
+      "expression": "d.stats.cbmPct.toFixed(0)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/studio/(app)/naviera/_components/NavieraClient.tsx",
+      "owner": "ConsolidationTab",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "d87afd745658ec9a432fc3c6",
+      "expression": "d.stats.usedCbm.toFixed(1)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/studio/(app)/naviera/_components/NavieraClient.tsx",
+      "owner": "ContainerDetail",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "61a4472ab1ebc81a9c223928",
+      "expression": "st.usedCbm.toFixed(1)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/studio/(app)/naviera/_components/NavieraClient.tsx",
+      "owner": "ContainerDetail",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "fe095148f0ec95cd7ecd76a6",
+      "expression": "st.freeCbm.toFixed(1)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/studio/(app)/naviera/_components/NavieraClient.tsx",
+      "owner": "ContainerDetail",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "dbcb1517b1e7f9371d3ed11a",
+      "expression": "(st.usedKg / 1000).toFixed(1)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/studio/(app)/naviera/_components/NavieraClient.tsx",
+      "owner": "ContainerDetail",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "bfc686aa3315e14fe2dae619",
+      "expression": "(st.cap.kg / 1000).toFixed(1)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/studio/(app)/naviera/_components/NavieraClient.tsx",
+      "owner": "ContainerDetail",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "db25b0cf0c511b4bd419f0b2",
+      "expression": "(st.freeKg / 1000).toFixed(1)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/studio/(app)/naviera/_components/NavieraClient.tsx",
+      "owner": "ContainerDetail",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "fe095148f0ec95cd7ecd76a6",
+      "expression": "st.freeCbm.toFixed(1)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/studio/(app)/naviera/_components/NavieraClient.tsx",
+      "owner": "ContainerDetail",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "6cdf62370e5c519b2706a315",
+      "expression": "it.cbm.toFixed(1)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/studio/(app)/naviera/_components/NavieraClient.tsx",
+      "owner": "ContainerDetail",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "3afbb2202cde585572d356e6",
+      "expression": "(it.weight_kg / 1000).toFixed(1)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/studio/(app)/naviera/_components/NavieraClient.tsx",
+      "owner": "ContainerDetail",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "61a4472ab1ebc81a9c223928",
+      "expression": "st.usedCbm.toFixed(1)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/studio/(app)/naviera/_components/NavieraClient.tsx",
+      "owner": "ContainerDetail",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "dbcb1517b1e7f9371d3ed11a",
+      "expression": "(st.usedKg / 1000).toFixed(1)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/studio/(app)/naviera/_components/NavieraClient.tsx",
+      "owner": "LiveTrackingCard",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "ffc58794e34c877f4c46f124",
+      "expression": "snapshot.lastLat.toFixed(2)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/studio/(app)/naviera/_components/NavieraClient.tsx",
+      "owner": "LiveTrackingCard",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "1667f1cf834183f7bbb6a5a1",
+      "expression": "snapshot.lastLng.toFixed(2)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/studio/(app)/naviera/_components/NavieraClient.tsx",
+      "owner": "UtilMetric",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "d6a9f20c5b2df8da58e40f67",
+      "expression": "pct.toFixed(0)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/studio/(app)/naviera/_components/NavieraClient.tsx",
+      "owner": "LooseCargoTab",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "1e20339bce6f2548fe4c2f5c",
+      "expression": "(l.cbm ?? 0).toFixed(1)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/studio/(app)/naviera/_components/NavieraClient.tsx",
+      "owner": "LooseCargoTab",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "484b56f7a22056add7abf50e",
+      "expression": "(l.weight_kg / 1000).toFixed(1)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/studio/(app)/proveedores/_components/ScorecardTab.tsx",
+      "owner": "fmtPct",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "447a9d2e9c14a6ed2fc5dbbc",
+      "expression": "n.toFixed(1)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/studio/(app)/reportes/_components/BuilderView.tsx",
+      "owner": "fmtV",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "2910426f2f7268169f2be0d7",
+      "expression": "v.toFixed(1)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/studio/(app)/reportes/_components/BuilderView.tsx",
+      "owner": "fmtV",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "2910426f2f7268169f2be0d7",
+      "expression": "v.toFixed(1)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/studio/(app)/reportes/_components/charts.tsx",
+      "owner": "cbmPath",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "3f7a78e92e68fd76c3fcb594",
+      "expression": "x.toFixed(1)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/studio/(app)/reportes/_components/charts.tsx",
+      "owner": "cbmPath",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "4738e213afc2675f30289b9e",
+      "expression": "y.toFixed(1)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/studio/(app)/seniat/_components/CostHelpers.tsx",
+      "owner": "CostHelpers",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "6b99b181a4f65d58f4541a46",
+      "expression": "igtfPreview.toFixed(0)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/studio/(app)/seniat/_components/CostHelpers.tsx",
+      "owner": "CostHelpers",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "f50b24235fe2dd7d68c2e078",
+      "expression": "ivaPreview.toFixed(0)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/studio/(app)/seniat/_components/CreateFilingDrawer.tsx",
+      "owner": "CreateFilingDrawer",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "02d877662d8f9a9829879666",
+      "expression": "v.toFixed(2)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/studio/(app)/seniat/_components/CreateFilingDrawer.tsx",
+      "owner": "CreateFilingDrawer",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "02d877662d8f9a9829879666",
+      "expression": "v.toFixed(2)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/studio/(app)/seniat/_components/CustomsAgentsTab.tsx",
+      "owner": "AgentCard",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "8655357e953d1f63e9fb4c87",
+      "expression": "agent.rating.toFixed(1)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/studio/(app)/seniat/_components/CustomsTaxTab.tsx",
+      "owner": "CustomsTaxTab",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "ec2dbd6cf6d3f0e6b899511b",
+      "expression": "pct.toFixed(1)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/studio/(app)/seniat/_components/FilingDetailDrawer.tsx",
+      "owner": "FilingDetailDrawer",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "8655357e953d1f63e9fb4c87",
+      "expression": "agent.rating.toFixed(1)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/studio/(app)/tarifas/_components/TarifasClient.tsx",
+      "owner": "RatesTable",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "a1afe809e363a4ee8906b232",
+      "expression": "rate.min_charge.toFixed(2)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/studio/(app)/tms/_components/DriversTab.tsx",
+      "owner": "DriverCard",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "9a7f9297fff95aabd15426c8",
+      "expression": "d.rating.toFixed(1)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/studio/(app)/tms/_components/FleetTab.tsx",
+      "owner": "FleetTab",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "7172e90612dc82846e6a538e",
+      "expression": "(Number(r.capacity_kg) / 1000).toFixed(0)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/studio/(app)/tms/_components/FleetTab.tsx",
+      "owner": "FleetTab",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "65295c177c8ce2b3977f339a",
+      "expression": "(r.km / 1000).toFixed(0)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/studio/(app)/tms/_components/GpsLiveTab.tsx",
+      "owner": "GpsLiveTab",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "c129b3f76573662557896652",
+      "expression": "(t.km / 1000).toFixed(0)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/studio/(app)/tms/_components/RouteDrawer.tsx",
+      "owner": "RouteDrawer",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "9a7f9297fff95aabd15426c8",
+      "expression": "d.rating.toFixed(1)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/studio/(app)/tracking/[id]/_components/ChangeDestinationModal.tsx",
+      "owner": "feeLabel",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "1ebe472c7e968d712f74d043",
+      "expression": "feeN.toFixed(2)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/studio/(app)/tracking/_components/MapaPacifico.tsx",
+      "owner": "cuerpo",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "7925503da6f9ea27327f10ee",
+      "expression": "m.punto[0].toFixed(1)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/studio/(app)/tracking/_components/MapaPacifico.tsx",
+      "owner": "cuerpo",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "382a856dc9d5bd0929a127ef",
+      "expression": "m.punto[1].toFixed(1)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/studio/_components/ui/NumericInput.tsx",
+      "owner": "canonicalOf",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "03a9016da0394d8831a6bbad",
+      "expression": "n.toFixed(20)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/studio/_components/wiring/ProfileModal.tsx",
+      "owner": "captureGps",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "e8edd618d8ef7ce49418cc7b",
+      "expression": "pos.coords.latitude.toFixed(6)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "app/studio/_components/wiring/ProfileModal.tsx",
+      "owner": "captureGps",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "69e91fced5c94c6e21da517e",
+      "expression": "pos.coords.longitude.toFixed(6)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "components/CbmExplicador.tsx",
+      "owner": "s",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "fb54841d935f6edca27fc9ef",
+      "expression": "n.toFixed(max)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "components/UltimoKmCalculator.tsx",
+      "owner": "UltimoKmCalculator",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "12bce242c764b323a01ddca1",
+      "expression": "resultado.pesoFacturableKg.toFixed(2)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "components/UltimoKmCalculator.tsx",
+      "owner": "UltimoKmCalculator",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "1391ff638c869fd477fe1c73",
+      "expression": "resultado.pesoVolumetricoKg.toFixed(2)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "components/UltimoKmCalculator.tsx",
+      "owner": "UltimoKmCalculator",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "54c8caf72ffa5f4113654245",
+      "expression": "resultado.tarifaDtdUsdKg.toFixed(3)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "components/UltimoKmCalculator.tsx",
+      "owner": "UltimoKmCalculator",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "ee850da0468e7bc7c9f2ba83",
+      "expression": "resultado.fleteBaseUsd.toFixed(2)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "components/UltimoKmCalculator.tsx",
+      "owner": "UltimoKmCalculator",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "95f346323fef06e2043e873e",
+      "expression": "resultado.descuentoCascoUsd.toFixed(2)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "components/UltimoKmCalculator.tsx",
+      "owner": "UltimoKmCalculator",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "46d74fbc410878277b5595f5",
+      "expression": "resultado.fpoUsd.toFixed(2)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "components/UltimoKmCalculator.tsx",
+      "owner": "UltimoKmCalculator",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "4d02bc213326be8225e52d19",
+      "expression": "resultado.seguroUsd.toFixed(2)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "components/UltimoKmCalculator.tsx",
+      "owner": "UltimoKmCalculator",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "024a9d5bd275400bff1a8cfa",
+      "expression": "resultado.subtotalUsd.toFixed(2)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "components/UltimoKmCalculator.tsx",
+      "owner": "UltimoKmCalculator",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "94386381bbdb773ffe500f3a",
+      "expression": "resultado.ivaUsd.toFixed(2)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "lib/marca/catalog-types.ts",
+      "owner": "formatBytes",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "638fe5c8d74785e828bb7d8c",
+      "expression": "kb.toFixed(0)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "lib/marca/catalog-types.ts",
+      "owner": "formatBytes",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "f936e7c39e1bbacc1b87b84f",
+      "expression": "mb.toFixed(mb < 10 ? 1 : 0)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "lib/money.ts",
+      "owner": "fmtUsdCompact",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "f93309c0b957fbd28e8e0f1a",
+      "expression": "(abs / 1_000_000).toFixed(2)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "lib/news/ceo-brief.ts",
+      "owner": "buildBriefPrompt",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "14fb33aa25867d2461aa8cf1",
+      "expression": "kpis.expenses_total_usd.toFixed(0)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "lib/news/ceo-brief.ts",
+      "owner": "buildFallbackBrief",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "14fb33aa25867d2461aa8cf1",
+      "expression": "kpis.expenses_total_usd.toFixed(0)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "lib/portal/payment-report-commands.ts",
+      "owner": "validCreate",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "7e0fdf61faf9d769515f6393",
+      "expression": "input.amount.toFixed(2)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "lib/shared/__tests__/cifras.test.ts",
+      "owner": "v",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "e55fc30f2cb6ccc42007ab0b",
+      "expression": "(azar() * 10000).toFixed(Math.floor(azar() * 5))",
+      "automatic": "prueba"
+    },
+    {
+      "file": "lib/shared/fx.ts",
+      "owner": "representaciones",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "e547ffde6be8a8c3ad3caf3a",
+      "expression": "usd.toFixed(2)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "lib/studio/agent-types.ts",
+      "owner": "formatTokens",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "9ed77d167f7409efeca0eff1",
+      "expression": "(n / 1000).toFixed(1)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "lib/studio/agent-types.ts",
+      "owner": "formatTokens",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "71a9c4796f6790e3575e532e",
+      "expression": "(n / 1_000_000).toFixed(2)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "lib/studio/agent-types.ts",
+      "owner": "formatLatency",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "63a46785dae49dd35da09f1e",
+      "expression": "(ms / 1000).toFixed(1)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "lib/studio/agents/runtime/errors.ts",
+      "owner": "<modulo>",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "e1951067603885b74f8126f3",
+      "expression": "spendMtd.toFixed(4)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "lib/studio/agents/runtime/errors.ts",
+      "owner": "<modulo>",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "af80ae236619bfca4e1b2385",
+      "expression": "budget.toFixed(2)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "lib/studio/collections-actions.ts",
+      "owner": "identifyPaymentFor",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "440c3a1f675426659994f8aa",
+      "expression": "amount.toFixed(2)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "lib/studio/collections-actions.ts",
+      "owner": "identifyPaymentFor",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "3e057ba889d870022e727a9c",
+      "expression": "balance.toFixed(2)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "lib/studio/dashboard/dashboard-kpi-queries.ts",
+      "owner": "money",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "9ed77d167f7409efeca0eff1",
+      "expression": "(n / 1000).toFixed(1)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "lib/studio/dashboard/dashboard-kpi-queries.ts",
+      "owner": "marginKpi",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "933ba46cfd14abcca0bb5313",
+      "expression": "totals.avgMarginPct.toFixed(1)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "lib/studio/destination-change.ts",
+      "owner": "feeStr",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "249c73f16c45dcd890d763bd",
+      "expression": "input.fee.toFixed(2)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "lib/studio/direccion/queries.ts",
+      "owner": "textosFinancieros",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "d4d93ca660a502b474a555a1",
+      "expression": "f.margenPct.toFixed(1)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "lib/studio/document-import/estimate.ts",
+      "owner": "combinedLogistics",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "87e24210d2fad0d81d82b9b1",
+      "expression": "cbm.toFixed(6)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "lib/studio/document-import/estimate.ts",
+      "owner": "combinedLogistics",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "249630c6311c192cb0368513",
+      "expression": "weight.toFixed(3)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "lib/studio/document-import/export.test.ts",
+      "owner": "addUp",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "ea17e6a34afa8b32e00eba36",
+      "expression": "column(rows, index).reduce<number>((a, v) => a + (typeof v === \"number\" ? v : 0), 0).toFixed(4)",
+      "automatic": "prueba"
+    },
+    {
+      "file": "lib/studio/document-import/export.ts",
+      "owner": "money",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "7369c5b9e9a1c2bd422dc872",
+      "expression": "value.toFixed(2)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "lib/studio/document-import/export.ts",
+      "owner": "exportDocument",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "85f371b2f710e21f0cd4d17a",
+      "expression": "shown.toFixed(4)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "lib/studio/document-import/pdf.tsx",
+      "owner": "cents",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "7369c5b9e9a1c2bd422dc872",
+      "expression": "value.toFixed(2)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "lib/studio/documents/types.ts",
+      "owner": "formatDocSize",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "f936e7c39e1bbacc1b87b84f",
+      "expression": "mb.toFixed(mb < 10 ? 1 : 0)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "lib/studio/export/comercial-csv.ts",
+      "owner": "monto",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "d2e5791fa3dfe86f9d355775",
+      "expression": "(Number.isFinite(n) ? n : 0).toFixed(2)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "lib/studio/export/comercial-csv.ts",
+      "owner": "rows",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "f197ddd22bcbcae8077abdec",
+      "expression": "Number(q.cbm).toFixed(3)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "lib/studio/export/operativo-csv.ts",
+      "owner": "monto",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "d2e5791fa3dfe86f9d355775",
+      "expression": "(Number.isFinite(n) ? n : 0).toFixed(2)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "lib/studio/export/operativo-csv.ts",
+      "owner": "rows",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "0e9800e7d70dec2a46a67eb5",
+      "expression": "Number(s.volume_m3).toFixed(3)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "lib/studio/fiscal/types.ts",
+      "owner": "key",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "232d6d59f7dd4082fdd89d76",
+      "expression": "r.rate.toFixed(2)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "lib/studio/fiscal/types.ts",
+      "owner": "key",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "232d6d59f7dd4082fdd89d76",
+      "expression": "r.rate.toFixed(2)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "lib/studio/hooks/use-geolocation.ts",
+      "owner": "formatDistance",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "7436e88fd13a4475bff14806",
+      "expression": "km.toFixed(1)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "lib/studio/invoice-mail-vars.ts",
+      "owner": "monto",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "d2e5791fa3dfe86f9d355775",
+      "expression": "(Number.isFinite(n) ? n : 0).toFixed(2)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "lib/studio/journal-types.ts",
+      "owner": "validateEntryInput",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "4738105ce67df4c6f36588b6",
+      "expression": "totals.debit.toFixed(2)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "lib/studio/journal-types.ts",
+      "owner": "validateEntryInput",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "3770e527526748fdb75b39d1",
+      "expression": "totals.credit.toFixed(2)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "lib/studio/naviera/types.ts",
+      "owner": "evaluateCapacity",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "b3b14d2d03179514b48c14df",
+      "expression": "stats.cbmPct.toFixed(0)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "lib/studio/naviera/types.ts",
+      "owner": "evaluateCapacity",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "21800311de13238fada22673",
+      "expression": "stats.kgPct.toFixed(0)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "lib/studio/naviera/zones.ts",
+      "owner": "svgPoints",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "1fc2117a8f7234d1d99e59fe",
+      "expression": "x.toFixed(2)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "lib/studio/naviera/zones.ts",
+      "owner": "svgPoints",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "0299cd8552080788079514e9",
+      "expression": "y.toFixed(2)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "lib/studio/packing-list-notify.ts",
+      "owner": "rows",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "f2756644a1ffa001669481c7",
+      "expression": "p.totalAmount.toFixed(2)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "lib/studio/packing-list-notify.ts",
+      "owner": "buildTelegram",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "f2756644a1ffa001669481c7",
+      "expression": "p.totalAmount.toFixed(2)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "lib/studio/payment-types.ts",
+      "owner": "validatePaymentInput",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "c3d21fbc189ddc7a1a091511",
+      "expression": "round2(balance).toFixed(2)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "lib/studio/price-books/price-book-types.ts",
+      "owner": "txt",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "e7f2679a56372735d5c241b2",
+      "expression": "n.toFixed(2)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "lib/studio/quote-types.ts",
+      "owner": "buildQuoteBreakdown",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "62d9bbfd3fd241752c1863fd",
+      "expression": "Number(quote.cbm).toFixed(3)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "lib/studio/rate-snapshots/__tests__/sin-facturar.test.ts",
+      "owner": "<modulo>",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "b53ebd7ccddb755adad7d2ca",
+      "expression": "rate.amount_to_invoice.toFixed(2)",
+      "automatic": "prueba"
+    },
+    {
+      "file": "lib/studio/rate-snapshots/__tests__/sin-facturar.test.ts",
+      "owner": "<modulo>",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "998a87473f4d3719d48b5d83",
+      "expression": "rate.per_cbm.toFixed(2)",
+      "automatic": "prueba"
+    },
+    {
+      "file": "lib/studio/rate-snapshots/__tests__/sin-facturar.test.ts",
+      "owner": "<modulo>",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "d97d7879772a6c5f07dd33d7",
+      "expression": "rate.cbm.toFixed(3)",
+      "automatic": "prueba"
+    },
+    {
+      "file": "lib/studio/rate-snapshots/sin-facturar.ts",
+      "owner": "decimal",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "f22b1e785531f0bfc117ee6b",
+      "expression": "importe.toFixed(2)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "lib/studio/rate-types.ts",
+      "owner": "formatRate",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "998a87473f4d3719d48b5d83",
+      "expression": "rate.per_cbm.toFixed(2)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "lib/studio/reports/builder-types.ts",
+      "owner": "value",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "5c8929981812fe67a9a37f69",
+      "expression": "r.value.toFixed(2)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "lib/studio/shipment-document-types.ts",
+      "owner": "formatDocSize",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "f936e7c39e1bbacc1b87b84f",
+      "expression": "mb.toFixed(mb < 10 ? 1 : 0)",
+      "automatic": "toFixed-revisar"
+    },
+    {
+      "file": "lib/studio/treasury/types.ts",
+      "owner": "validatePaymentInput",
+      "method": "toFixed",
+      "locale": [],
+      "signature": "c3d21fbc189ddc7a1a091511",
+      "expression": "round2(balance).toFixed(2)",
+      "automatic": "toFixed-revisar"
+    }
+  ]
+}
