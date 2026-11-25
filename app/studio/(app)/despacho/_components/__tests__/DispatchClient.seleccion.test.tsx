@@ -193,11 +193,26 @@ describe("SDD-0688 · Despacho con tabla y panel reales", () => {
     expect(within(screen.getByRole("dialog")).getByRole("button", { name: "Crear OD" })).toBeDisabled();
     await configurar(user);
     await user.selectOptions(within(screen.getByRole("dialog")).getAllByRole("combobox").at(-1)!, "cliente_pidio_esperar");
+    let resolver!: (valor: { error: string }) => void;
+    h.create.mockImplementationOnce(() => new Promise(resolve => { resolver = resolve; }));
     await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Crear OD" }));
     await waitFor(() => expect(h.create).toHaveBeenCalledTimes(1));
     expect(JSON.parse(String(h.create.mock.calls[0][1].get("packages")))).toEqual(payload());
     expect(payload()[0]).toMatchObject({ package_id: "B", boxes_shipped: 2, split_reason: "cliente_pidio_esperar" });
-    expect(screen.getByRole("alert")).toHaveTextContent("Denegación simulada en memoria");
+    const panel = within(screen.getByRole("dialog"));
+    await waitFor(() => {
+      const pendiente = panel.getAllByRole("status").find(aviso => aviso.textContent?.includes("Creando orden de despacho…"));
+      expect(pendiente).toHaveTextContent("FICT-B: 2 cajas");
+    });
+    expect(panel.getByRole("button", { name: "chrome.drawer.submitting" })).toBeDisabled();
+    expect(panel.queryByRole("alert")).toBeNull();
+    await act(async () => resolver({ error: "Denegación simulada en memoria" }));
+    await waitFor(() => expect(panel.getByRole("alert")).toHaveTextContent("Denegación simulada en memoria"));
+    expect(panel.getByRole("alert")).toHaveTextContent("FICT-B: 2 cajas");
+    expect(casilla("B")).toBeChecked(); expect(cantidad("B")).toHaveValue(2);
+    expect(payload()[0]).toMatchObject({ package_id: "B", boxes_shipped: 2, split_reason: "cliente_pidio_esperar" });
+    expect(h.create).toHaveBeenCalledTimes(1);
+    expect(h.router.refresh).not.toHaveBeenCalled();
   });
 
   it("panel abierto A+B→B actualiza resumen, cantidades y motivos; A no resucita al volver", async () => {

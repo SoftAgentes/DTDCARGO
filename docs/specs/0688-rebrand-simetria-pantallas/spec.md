@@ -1484,3 +1484,11 @@ exit 0. Foco real confirmado con hasFocus=true en Chromium instalado tras
 limitar la evidencia de Orca de fondo; no se repitió el banco después.
 Retorno a BODY al desmontar superior y roce de wordmark a 200px son heredados,
 fuera de este ajuste de semántica/área. Evidencia, matriz y límites en handoff.
+
+### Corrección QA · espera controlada del error final OD (task_b8f67d07bda3)
+
+Desde 27b503950730493ac80a4b1fb7e6f304ed97e94f: el caso A+B→B debe observar el envío único B/cantidad 2/motivo con componentes reales y Promise diferida. Pending se acredita dentro del panel por el texto de creación, lote y botón bloqueado, nunca por realtime. Resolver con act y esperar alert final con su texto, preservando selección/cantidad/motivo. Negativos de omisión del error y degradación a status deben fallar. No cambiar producto; si la resolución controlada falla, informar reproducción y propuesta antes de ampliar.
+
+Allowlist exacta local: `app/studio/(app)/despacho/_components/__tests__/DispatchClient.seleccion.test.tsx`, esta spec (esta adenda) y `.agents/handoffs/task_b8f67d07bda3.md`. Mantener los demás casos. Solo acciones de memoria. Fuera de alcance: DB, servicios, navegador, verify y push.
+
+Resultado 2026-11-25: con la acción pendiente se observó el aviso de creación de B con dos cajas y el envío bloqueado. Tras resolver la promesa, se renderizó la alerta de rechazo con su texto y lote, y se conservó la selección, la cantidad y el motivo. La espera original por la llamada a la acción no garantizaba ese resultado. La base pasó aislada. Ambos negativos fallaron al esperar la alerta tras la resolución. Lote sin mutantes 21/21, tipos y lint focales en verde. Evidencia y custodia en el handoff. Este ajuste de QA deja pendiente el cierre global de la fase.
