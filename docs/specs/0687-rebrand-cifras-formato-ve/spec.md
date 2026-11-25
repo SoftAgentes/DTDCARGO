@@ -1409,3 +1409,35 @@ Tipos focales, lint sin warnings, docs/governance/components exit 0. Casos de
 ambos saldos negativos, positivos, cero/-0, signos vecinos y canónicos intactos.
 Cuatro líneas de presentación cambiadas; formatter, balances, tipos y CSV sin
 modificaciones. Reparación pendiente de revisión/integración, no publicada.
+## Reportar pago: conservar el literal visible (task_a15dcc39719a)
+
+Base `0f8f5f1ec`, hijo `reporte-pago-0687-literal`. Inventario antes de editar:
+input number transforma o descarta coma/exponente antes de FormData; cliente y
+acción ya usan validatePaymentReportInput/parseDinero. Según §4.2 este campo
+conserva dinero con dos decimales, >0 y hasta 9.999.999,99; no cambia el parser.
+Se cambia solo a texto con teclado decimal, ejemplo es-VE e instrucciones
+accesibles. No se cambia submit, archivo, IDs, reintento, acción ni backend.
+
+Allowlist exacta:
+
+- `app/portal/(app)/facturas/[code]/reportar/PaymentReportForm.tsx`.
+- `lib/portal/__tests__/payment-report-ui.test.tsx` (literal conservado).
+- `lib/portal/__tests__/payment-report-literal-0687.test.tsx` (SSR/hidratación).
+- `docs/specs/0687-rebrand-cifras-formato-ve/qa/reporte-pago-literal.cjs` (banco).
+- Esta spec y `.agents/handoffs/task_a15dcc39719a.md`.
+
+Preparación local sin auth/DB/envíos; focal coordinado con integrador y relevo
+breve Chromium/WebKit. Antes/después por teclas y pegado, comprobante sintético,
+error local y reintento incierto; registrar plataforma/locale sin extrapolar
+incidencia productiva. Sin verify duplicado, push ni despliegue.
+
+Cierre local del grupo: 60/60 focal (36 SSR/hidratación literal + 24 UI previa),
+ESLint exit0 y banco80 recorridos (16 base/64 candidato) +2 recuperaciones en
+Chromium159.0.8154.6/WebKit27.2, Windows10.0.26300, es-VE observado.
+Candidato conserva 12.50/12,50/0,50 y valida a12.5/12.5/0.5; entradas inválidas
+fallan localmente y el intento incierto conserva FormData/proof/IDs. Sin cambio
+de parser/acción/backend ni verify duplicado. Inserción de pegado simulada con
+portapapeles virtual y keyboard.insertText; no clipboard personal ni atajo OS.
+La base diverge por motor (Chromium pierde coma, WebKit la convierte a punto),
+por lo que no se extrapola el recibo jsdom a producción. Evidencia, técnica,
+límites y relevo físico ya entregado a Costing en handoff task_a15dcc39719a.

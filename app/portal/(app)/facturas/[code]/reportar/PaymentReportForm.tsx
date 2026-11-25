@@ -188,18 +188,19 @@ export function PaymentReportForm({
           <input
             id="amount"
             name="amount"
-            type="number"
+            type="text"
             inputMode="decimal"
-            step="0.01"
-            min="0"
             required
             disabled={pending || state.uncertain}
             aria-invalid={state.fieldErrors?.amount ? true : undefined}
-          aria-describedby={state.fieldErrors?.amount ? "amount-error" : undefined}
+            aria-describedby={state.fieldErrors?.amount ? "amount-hint amount-error" : "amount-hint"}
             className="flex-1 min-w-0 rounded-r-[10px] border border-grey-700 px-3 py-2.5 text-[15px] text-ink placeholder:text-grey-700 focus:outline-2 focus:outline-offset-2 focus:outline-ink focus:border-ink"
-            placeholder="0.00"
+            placeholder="0,00"
           />
         </div>
+        <p id="amount-hint" className="text-[12px] text-grey-500">
+          Sin separadores de miles. Usa coma o punto decimal, con hasta 2 decimales.
+        </p>
         {state.fieldErrors?.amount ? (
           <PortalFieldError id="amount-error">{state.fieldErrors.amount}</PortalFieldError>
         ) : null}
