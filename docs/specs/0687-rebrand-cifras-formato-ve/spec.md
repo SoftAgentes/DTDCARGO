@@ -503,3 +503,54 @@ Allowlist exacta antes de editar producto:
 Base ab0b4a4bc. Validación focal serial, sin instalar ni carga pesada reservada
 al Portal; verify global no ejecutado por esta restricción explícita.
 La spec global permanece approved; este corte no completa sus otras fases.
+
+## Decisión 3 — lectura en Studio, 2026-11-24
+
+Sam eligió literalmente «12.323,50 tanto en chino como en español».
+Adopción optativa: separadores venezolanos en lectores de Gastos, costo de
+conversación y CBM de Almacén CN. Conserva identidad monetaria, signo, escala
+y precisión de cada campo; fila monetaria con dos decimales. Fechas y etiquetas
+conservan idioma. Sin entrada, parser, cálculo, Portal, enlace del proveedor,
+PDF/CSV ni servicios. Reportes conserva su decisión específica $1,200 y
+$1,250,000. Inventario y pendientes en el handoff; no declara migrado todo Studio.
+
+Allowlist exacta, fijada antes de editar producto:
+
+- `lib/studio/lectura-numero.ts`
+- `app/studio/(app)/gastos/_components/GastosKpis.tsx`
+- `app/studio/(app)/gastos/_components/GastosClient.tsx`
+- `app/studio/(app)/gastos/_components/ExpenseDrawer.tsx`
+- `app/studio/(panel)/ficha-chat/_components/CostoChatCard.tsx`
+- `app/studio/(app)/cn/_components/WarehouseKpis.tsx`
+- `lib/studio/__tests__/lectura-numero.test.tsx`
+- `.agents/handoffs/task_0a814775824d.md`
+- `docs/specs/0687-rebrand-cifras-formato-ve/spec.md`
+
+### Precisión posterior vigente de Sam (msg_c8456c14ee66)
+
+La visualización venezolana aplica a todo el sistema, pantalla y papel: importe
+completo, punto de miles y coma decimal, precisión según el dato, moneda e idioma
+intactos. Sustituye expresamente la excepción anterior de tarjetas USD de Reportes
+con comas de miles. Esa sustitución es decisión vigente, no cobertura implementada
+en este corte: Reportes, otros consumidores y entradas se coordinan aparte.
+La edición humana acepta coma o punto conforme al contrato existente de opción A
+y ajusta la presentación al formato venezolano; no cambia aquí el parser ni se
+aceptan miles en literales humanos. El transporte de máquina conserva números y
+serialización canónica, sin separadores de presentación. PDF/papel también queda
+bajo la regla general, con implementación pendiente fuera de esta allowlist.
+
+Allowlist documental de evidencia: `.agents/handoffs/evidencia-lectura-0687/focal-0687.log` y `.agents/handoffs/evidencia-lectura-0687/focal-0687-final.log`.
+
+### Cierre focal task_b8a09812ec4f
+
+Allowlist adicional: `lib/studio/__tests__/ExpenseDrawer.lectura.test.tsx`, `.agents/handoffs/task_b8a09812ec4f.md` y `.agents/handoffs/evidencia-lectura-0687/cierre-exacto.log`. Se permite corregir codificacion y EOF de los artefactos del corte anterior y normalizar logs existentes a UTF-8 conservando hashes previos.
+
+Allowlist exacta de logs adicionales de cierre:
+
+- `.agents/handoffs/evidencia-lectura-0687/cierre-exacto-inicial.log`
+- `.agents/handoffs/evidencia-lectura-0687/cierre-exacto-segundo.log`
+- `.agents/handoffs/evidencia-lectura-0687/cierre-exacto-tercero.log`
+- `.agents/handoffs/evidencia-lectura-0687/cierre-exacto.log`
+- `.agents/handoffs/evidencia-lectura-0687/lint-exacto.log`
+- `.agents/handoffs/evidencia-lectura-0687/tipos-exacto.log`
+- `.agents/handoffs/evidencia-lectura-0687/tipos-inicial.log`

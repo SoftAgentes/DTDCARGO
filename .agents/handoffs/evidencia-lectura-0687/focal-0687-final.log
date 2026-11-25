@@ -1,0 +1,37 @@
+node : (!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become
+
+the default in a future major version of Vite:
+
+En línea: 3 Carácter: 1
+
++ node node_modules/vitest/vitest.mjs run lectura-numero.test.tsx Expen ...
+
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+    + CategoryInfo          : NotSpecified: ((!) Your Vite c...ersion of Vite::String) [], RemoteException
+
+    + FullyQualifiedErrorId : NativeCommandError
+
+
+
+  - ESM syntax in a file loaded as CommonJS (vitest.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"`
+
+in the closest package.json
+
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
+
+
+ RUN  v4.1.12 C:/Users/AKX generator/Desktop/Developer/Orca/DTDCARGO/rebrand-0687-lectura-studio-chino
+
+
+
+
+
+ Test Files  2 passed (2)
+
+      Tests  8 passed (8)
+
+   Start at  20:41:58
+
+   Duration  17.64s (transform 1.93s, setup 1.08s, import 6.25s, tests 441ms, environment 8.77s)

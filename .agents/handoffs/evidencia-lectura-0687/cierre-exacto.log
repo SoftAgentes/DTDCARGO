@@ -1,0 +1,17 @@
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - ESM syntax in a file loaded as CommonJS (vitest.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
+ RUN  v5.1.0 C:/Users/AKX generator/Desktop/Developer/Orca/DTDCARGO/rebrand-0687-lectura-studio-chino
+
+
+ Test Files  3 passed (3)
+      Tests  14 passed (14)
+   Start at  20:50:48
+   Duration  36.04s (tests 42%, environment 38%, import 12%, setup 6%, transform 3%)
+
+    Isolate  3 workers spawned · ~4.78s startup each (spawn + environment, per file)
+             at least ~9.56s faster with isolate: false — reuses workers across files instead of one per file
+
+
+EXIT=0

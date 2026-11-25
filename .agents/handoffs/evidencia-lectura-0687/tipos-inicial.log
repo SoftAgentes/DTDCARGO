@@ -1,0 +1,5 @@
+lib/i18n/resolve-server.ts(1,8): error TS2882: Cannot find module or type declarations for side-effect import of 'server-only'.
+
+lib/studio/__tests__/ExpenseDrawer.lectura.test.tsx(29,42): error TS2339: Property 'toHaveAccessibleName' does not exist on type 'Assertion<void, HTMLElement>'.
+
+lib/studio/__tests__/ExpenseDrawer.lectura.test.tsx(37,22): error TS2339: Property 'toHaveValue' does not exist on type 'Assertion<void, HTMLInputElement>'.

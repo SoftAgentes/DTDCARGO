@@ -1,0 +1,93 @@
+node : (!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become
+
+the default in a future major version of Vite:
+
+En línea: 82 Carácter: 1
+
++ node node_modules/vitest/vitest.mjs run lectura-numero.test.tsx --max ...
+
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+    + CategoryInfo          : NotSpecified: ((!) Your Vite c...ersion of Vite::String) [], RemoteException
+
+    + FullyQualifiedErrorId : NativeCommandError
+
+
+
+  - ESM syntax in a file loaded as CommonJS (vitest.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"`
+
+in the closest package.json
+
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
+
+
+ RUN  v4.1.12 C:/Users/AKX generator/Desktop/Developer/Orca/DTDCARGO/rebrand-0687-lectura-studio-chino
+
+
+
+ ❯ lib/studio/__tests__/lectura-numero.test.tsx (6 tests | 2 failed) 475ms
+
+     × costo de conversaci?n conserva tarifa de cuatro decimales y total de dos 34ms
+
+     × costo de conversaci?n conserva tarifa de cuatro decimales y total de dos 14ms
+
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+
+
+ FAIL  lib/studio/__tests__/lectura-numero.test.tsx > Lectura Studio es-VE > costo de conversaci?n conserva tarifa de
+
+cuatro decimales y total de dos
+
+ FAIL  lib/studio/__tests__/lectura-numero.test.tsx > Lectura Studio zh-CN > costo de conversaci?n conserva tarifa de
+
+cuatro decimales y total de dos
+
+AssertionError: expected 123.4 to be 123.39999999999999 // Object.is equality
+
+
+
+- Expected
+
++ Received
+
+
+
+- 123.39999999999999
+
++ 123.4
+
+
+
+ ❯ lib/studio/__tests__/lectura-numero.test.tsx:93:25
+
+     91|     expect(container.textContent).toContain("bandeja.ficha.costo");
+
+     92|     expect(formatNumber(costo.tarifa,locale,{minimumFractionDigits:4,m…
+
+     93|     expect(costo.total).toBe(costo.enviados*costo.tarifa);
+
+       |                         ^
+
+     94|   });
+
+     95| });
+
+
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+
+
+
+
+ Test Files  1 failed (1)
+
+      Tests  2 failed | 4 passed (6)
+
+   Start at  20:41:32
+
+   Duration  12.01s (transform 1.15s, setup 1.25s, import 2.34s, tests 475ms, environment 6.91s)

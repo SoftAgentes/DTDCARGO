@@ -22,7 +22,7 @@ export function WarehouseKpis({
 }) {
   const cbmDisplay =
     kpis.cbmInWarehouse > 0
-      ? formatCbm(kpis.cbmInWarehouse, { locale: locale === "zh-CN" ? "zh-CN" : "es-VE" })
+      ? formatCbm(kpis.cbmInWarehouse, { locale: "es-VE" })
       : "0";
 
   return (
