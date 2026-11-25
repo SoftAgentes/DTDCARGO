@@ -41,6 +41,42 @@ export function inventory(root: string, supplied?: Record<string,string>) {
   }
   if(supplied) Object.entries(supplied).forEach(([f,s])=>sources.set(f,s)); else walk('app/studio');
   const units = new Map<string,Unit>();
+  const binders=new WeakMap<ts.SourceFile,ts.TypeChecker>();
+  const stableSymbols=new Map<ts.Symbol,boolean>();
+  function sameStableSymbol(u:Unit,call:ts.Identifier,declaration:ts.Identifier):boolean {
+    let checker=binders.get(u.ast);
+    if(!checker) {
+      // Solo vinculación léxica del mismo AST: no libs, resolución de imports,
+      // evaluación de código ni certificación de una función por su nombre.
+      const options:ts.CompilerOptions={noLib:true,noResolve:true,target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext,jsx:ts.JsxEmit.Preserve};
+      const host=ts.createCompilerHost(options,true);
+      host.getCurrentDirectory=()=>root;
+      host.getSourceFile=file=>resolve(root,file)===resolve(root,u.ast.fileName)?u.ast:undefined;
+      checker=ts.createProgram([u.ast.fileName],options,host).getTypeChecker();
+      binders.set(u.ast,checker);
+    }
+    const expected=checker.getSymbolAtLocation(declaration),actual=checker.getSymbolAtLocation(call);
+    if(!expected||actual!==expected||expected.declarations?.length!==1)return false;
+    if(!stableSymbols.has(expected)) {
+      let stable=true;
+      // Lista positiva de usos del símbolo, no catálogo parcial de escrituras.
+      // Patrones, bucles, updates, aliases y escapes quedan fuera sin interpretar
+      // sus destinos: solo declaración y llamadas directas demuestran identidad.
+      const references=(node:ts.Node)=>{
+        if(ts.isIdentifier(node)) {
+          const parent=node.parent;
+          const symbol=ts.isShorthandPropertyAssignment(parent)&&parent.name===node
+            ?checker!.getShorthandAssignmentValueSymbol(parent)
+            :ts.isExportSpecifier(parent)?checker!.getExportSpecifierLocalTargetSymbol(parent)
+              :checker!.getSymbolAtLocation(node);
+          if(symbol===expected&&node!==declaration&&!(ts.isCallExpression(parent)&&parent.expression===node&&!parent.questionDotToken))stable=false;
+        }
+        ts.forEachChild(node,references);
+      };
+      references(u.ast);stableSymbols.set(expected,stable);
+    }
+    return stableSymbols.get(expected)===true;
+  }
   const objectShapes=new WeakMap<State[],Map<string,State[]>>();
   const sites: {id:string; file:string; owner:string; kind:string; line:number}[] = [];
   let routeContext:string|undefined;
@@ -147,11 +183,83 @@ export function inventory(root: string, supplied?: Record<string,string>) {
     const propBindings=new Map<string,State[]>();
     const propObjects=new Set<string>();
     const opaquePropObjects=new Set<string>();
+    const restSpreads=new Map<string,Map<string,State[]>>();
     const bindsProps=props.size>0||/^[A-Z]/.test(n)||n==='default';
     if(!props.has('children')) props.set('children',children);
+    // Solo el objeto rest usado en un spread. Su acceso computado/directo sigue opaco.
+    // Una llamada local con parámetro desestructurado no recibe la identidad del
+    // objeto; cualquier otro escape, alias o escritura impide certificar el spread.
+    function restSpreadSafe(name:string):boolean {
+      let safe=true;
+      const unwrap=(x:ts.Node):ts.Node=>ts.isParenthesizedExpression(x)||ts.isAsExpression(x)||ts.isTypeAssertionExpression(x)||ts.isNonNullExpression(x)||ts.isSatisfiesExpression(x)?unwrap(x.expression):x;
+      const same=(x:ts.Node):boolean=>{x=unwrap(x);return ts.isIdentifier(x)&&x.text===name;};
+      const containsRest=(x:ts.Node):boolean=>{
+        x=unwrap(x);
+        if(same(x))return true;
+        if(ts.isPropertyAccessExpression(x))return containsRest(x.expression);
+        return x.getChildren(u.ast).some(containsRest);
+      };
+      // Si el receptor no se puede modelar (coma, condicional, llamada…), su
+      // referencia a rest basta para conservar opacidad frente a una escritura.
+      const rooted=(x:ts.Node):boolean=>containsRest(unwrap(x));
+      const carriesIdentity=(x:ts.Node):boolean=>{
+        if(same(x))return true;
+        if(ts.isArrowFunction(x)||ts.isFunctionExpression(x))return false; // El recorrido visita su cuerpo.
+        if(ts.isPropertyAccessExpression(x)||ts.isElementAccessExpression(x))return false;
+        return x.getChildren(u.ast).some(carriesIdentity);
+      };
+      const visit=(node:ts.Node)=>{
+        if(ts.isVariableDeclaration(node)&&node.initializer&&carriesIdentity(node.initializer))safe=false;
+        if(ts.isBinaryExpression(node)&&node.operatorToken.kind>=ts.SyntaxKind.FirstAssignment&&node.operatorToken.kind<=ts.SyntaxKind.LastAssignment&&(rooted(node.left)||carriesIdentity(node.right)))safe=false;
+        if(ts.isDeleteExpression(node)&&rooted(node.expression))safe=false;
+        if((ts.isPostfixUnaryExpression(node)||ts.isPrefixUnaryExpression(node))&&[ts.SyntaxKind.PlusPlusToken,ts.SyntaxKind.MinusMinusToken].includes(node.operator)&&rooted(node.operand))safe=false;
+        if(ts.isReturnStatement(node)&&node.expression&&same(node.expression))safe=false;
+        if(ts.isCallExpression(node)&&ts.isPropertyAccessExpression(node.expression)&&rooted(node.expression.expression))safe=false;
+        if(ts.isCallExpression(node))node.arguments.forEach((arg,i)=>{
+          if(!carriesIdentity(arg))return;
+          const ref=ts.isIdentifier(node.expression)?u.refs.get(node.expression.text):undefined;
+          // React solo compara identidades en la lista de dependencias; el cuerpo
+          // del callback también se inspecciona y no queda exento de escrituras.
+          if(i===1&&ts.isArrayLiteralExpression(arg)&&ref?.[0]==='externo:react'&&['useEffect','useLayoutEffect'].includes(ref[1])&&ts.isIdentifier(node.expression)) {
+            const local=node.expression;
+            const imported=u.ast.statements.flatMap(s=>ts.isImportDeclaration(s)&&ts.isStringLiteral(s.moduleSpecifier)&&s.moduleSpecifier.text==='react'&&s.importClause&&!s.importClause.isTypeOnly&&s.importClause.namedBindings&&ts.isNamedImports(s.importClause.namedBindings)?[...s.importClause.namedBindings.elements]:[]).find(e=>!e.isTypeOnly&&e.name.text===local.text);
+            if(imported&&sameStableSymbol(u,local,imported.name))return;
+          }
+          if(!same(arg)){safe=false;return;}
+          const callee=ts.isIdentifier(node.expression)?u.defs.get(node.expression.text):undefined;
+          if(!callee||!ts.isFunctionDeclaration(callee)||!callee.name||!ts.isIdentifier(node.expression)||!sameStableSymbol(u,node.expression,callee.name)){safe=false;return;}
+          const param=callee&&ts.isFunctionDeclaration(callee)?callee.parameters[i]?.name:undefined;
+          if(!param||!ts.isObjectBindingPattern(param)||param.elements.some(e=>e.dotDotDotToken||!ts.isIdentifier(e.name)||!!e.propertyName&&ts.isComputedPropertyName(e.propertyName))){safe=false;return;}
+          const names=new Set(param.elements.map(e=>e.name.getText(u.ast)));
+          // Solo flags leídos como condiciones: no retorno/reenvío/transformación
+          // de una contribución JSX escondida en una propiedad desestructurada.
+          const flagsOnly=(x:ts.Node)=>{
+            if(ts.isIdentifier(x)&&names.has(x.text)) {
+              let cursor:ts.Node=x,condition=false;
+              while(cursor.parent&&cursor.parent!==callee) {
+                const parent=cursor.parent;
+                if(ts.isIfStatement(parent)&&parent.expression===cursor){condition=true;break;}
+                if(!ts.isParenthesizedExpression(parent)&&!ts.isBinaryExpression(parent)&&!(ts.isPrefixUnaryExpression(parent)&&parent.operator===ts.SyntaxKind.ExclamationToken))break;
+                cursor=parent;
+              }
+              if(!condition)safe=false;
+            }
+            ts.forEachChild(x,flagsOnly);
+          };
+          if(callee&&ts.isFunctionDeclaration(callee)&&callee.body)flagsOnly(callee.body);else safe=false;
+        });
+        ts.forEachChild(node,visit);
+      };
+      visit(d);return safe;
+    }
     function destructure(pattern:ts.ObjectBindingPattern) {
+      const staticKey=(e:ts.BindingElement)=>e.propertyName?(ts.isIdentifier(e.propertyName)||ts.isStringLiteral(e.propertyName)?e.propertyName.text:undefined):ts.isIdentifier(e.name)?e.name.text:undefined;
+      const removed=pattern.elements.filter(e=>!e.dotDotDotToken).map(staticKey);
       for(const e of pattern.elements) if(ts.isIdentifier(e.name)) {
-        if(e.dotDotDotToken) opaquePropObjects.add(e.name.text);
+        if(e.dotDotDotToken) {
+          opaquePropObjects.add(e.name.text);
+          if(removed.every(k=>k!==undefined)&&restSpreadSafe(e.name.text))restSpreads.set(e.name.text,new Map([...props].filter(([key])=>!removed.includes(key))));
+        }
         else propBindings.set(e.name.text,props.get(e.propertyName?.getText(u.ast)??e.name.text)??(e.initializer?expr(e.initializer):[zero()]));
       }
     }
@@ -185,6 +293,7 @@ export function inventory(root: string, supplied?: Record<string,string>) {
       if(ts.isParenthesizedExpression(e)||ts.isAsExpression(e)) return objectProps(e.expression,seen);
       if(ts.isIdentifier(e)) {
         if(propObjects.has(e.text)) return new Map(props);
+        if(restSpreads.has(e.text)) return new Map(restSpreads.get(e.text)!);
         if(propBindings.has(e.text))return objectShapes.get(propBindings.get(e.text)!);
         if(!constants.has(e.text)||seen.has(e.text)) return;
         const name=e.text,initial=locals.get(name);if(!initial)return;

@@ -29,7 +29,7 @@ import { tmpdir } from "node:os";
 import { relative, resolve, sep } from "node:path";
 import { describe, expect, it } from "vitest";
 import ts from "typescript";
-import { nextNotFoundOnly } from "../../../../../scripts/qa/encabezados.mts";
+import { nextNotFoundOnly } from "../../../../../scripts/qa/encabezados.mjs";
 
 const ROOT = resolve(__dirname, "..", "..", "..", "..", "..");
 const APP_STUDIO = resolve(ROOT, "app", "studio");

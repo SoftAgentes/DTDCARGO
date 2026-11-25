@@ -1,0 +1,256 @@
+{
+    "task":  "task_e56f4de0d998",
+    "dispatch":  "ctx_7d13bca92a42",
+    "base":  "077a17d657da412d4f79c8cd11357619a1eebaa9",
+    "measuredSourceCommit":  "7a2a45594f0387fcca6751d11e305e3bc752de15",
+    "sources":  [
+                    {
+                        "blob":  "f3d759a739dad93b01077981b7333d0cd3716a7c",
+                        "file":  "scripts/qa/encabezados.mts",
+                        "sha256":  "E74ED1529B2532895DAFB8EC771A6884EE97FE120B26CC349ED846CE7B33584B"
+                    },
+                    {
+                        "blob":  "4d2f6ad91ffa515a629e005ed160adde022c2228",
+                        "file":  "scripts/qa/encabezados-casos.mts",
+                        "sha256":  "928FA1F73825A730CA803BFFFD30320A065F8928363FF576CB7A1C73722EC563"
+                    }
+                ],
+    "preserved":  [
+                      {
+                          "identical":  true,
+                          "measuredBlob":  "749e3ddd31edd7af48e32235cf39dee3e3497a58",
+                          "file":  "docs/specs/0688-rebrand-simetria-pantallas/encabezados-pendientes.json",
+                          "beforeBlob":  "749e3ddd31edd7af48e32235cf39dee3e3497a58"
+                      },
+                      {
+                          "identical":  true,
+                          "measuredBlob":  "1905a3037b860eebe4c3d1f6d34324882d3b0fb6",
+                          "file":  "docs/specs/0688-rebrand-simetria-pantallas/encabezados-matriz.md",
+                          "beforeBlob":  "1905a3037b860eebe4c3d1f6d34324882d3b0fb6"
+                      },
+                      {
+                          "identical":  true,
+                          "measuredBlob":  "b769491c45eb1a9c66bc30075f07fb73a95bd74e",
+                          "file":  "docs/specs/0688-rebrand-simetria-pantallas/encabezados-analisis-props.json",
+                          "beforeBlob":  "b769491c45eb1a9c66bc30075f07fb73a95bd74e"
+                      },
+                      {
+                          "identical":  true,
+                          "measuredBlob":  "bede0dab5f670e67de7ca2724b203ebe27b5c188",
+                          "file":  "scripts/qa/despacho-encabezados-casos.mts",
+                          "beforeBlob":  "bede0dab5f670e67de7ca2724b203ebe27b5c188"
+                      },
+                      {
+                          "identical":  true,
+                          "measuredBlob":  "a88f365543362b0d16a9a6b52b5e384ab7cfdfb7",
+                          "file":  "app/studio/(app)/dashboard/__tests__/dashboard-enlaces-existen.test.ts",
+                          "beforeBlob":  "a88f365543362b0d16a9a6b52b5e384ab7cfdfb7"
+                      },
+                      {
+                          "identical":  true,
+                          "measuredBlob":  "25106b565593f8973cd928b7337d0aece00467fb",
+                          "file":  "app/studio/(app)/tracking/[id]/__tests__/tracking-encabezados-render.test.tsx",
+                          "beforeBlob":  "25106b565593f8973cd928b7337d0aece00467fb"
+                      },
+                      {
+                          "identical":  true,
+                          "measuredBlob":  "7709c36c76bd611e12784081cb59bdf710371306",
+                          "file":  "tsconfig.json",
+                          "beforeBlob":  "7709c36c76bd611e12784081cb59bdf710371306"
+                      },
+                      {
+                          "identical":  true,
+                          "measuredBlob":  "20e9d4f8a58963dc8832733351d4b7542a0dc390",
+                          "file":  "eslint.config.mjs",
+                          "beforeBlob":  "20e9d4f8a58963dc8832733351d4b7542a0dc390"
+                      },
+                      {
+                          "identical":  true,
+                          "measuredBlob":  "d7945840c869d46d4755c63c72603d1cedf59629",
+                          "file":  "pnpm-lock.yaml",
+                          "beforeBlob":  "d7945840c869d46d4755c63c72603d1cedf59629"
+                      }
+                  ],
+    "pendingIdentities":  90,
+    "baseline":  {
+                     "regressionExit":  1,
+                     "originalCharacterizationExit":  0,
+                     "originalFocalSha256":  "65AF4EDD4FC122AEA10E57424196F0F9C2A5B4250669F9FBD81A39C0BE801B0C"
+                 },
+    "focalCandidate":  {
+                           "sha":  "7a2a45594f0387fcca6751d11e305e3bc752de15",
+                           "exit":  0
+                       },
+    "node":  {
+                 "execution":  {
+                                   "start":  "2026-11-25T12:29:27.4504846-04:00",
+                                   "exit":  0,
+                                   "seconds":  96.567344999999989,
+                                   "sha":  "7a2a45594f0387fcca6751d11e305e3bc752de15"
+                               },
+                 "skipped":  0,
+                 "total":  89,
+                 "passed":  89
+             },
+    "vitest":  {
+                   "passed":  26,
+                   "execution":  {
+                                     "exit":  0,
+                                     "seconds":  12.9484876,
+                                     "sha":  "7a2a45594f0387fcca6751d11e305e3bc752de15"
+                                 },
+                   "files":  2,
+                   "trackingRender":  5,
+                   "total":  26,
+                   "dashboard":  21
+               },
+    "typesNode":  {
+                      "exit":  0,
+                      "seconds":  1.3180598,
+                      "sha":  "7a2a45594f0387fcca6751d11e305e3bc752de15"
+                  },
+    "typesApp":  {
+                     "exit":  0,
+                     "seconds":  6.4369722,
+                     "sha":  "7a2a45594f0387fcca6751d11e305e3bc752de15"
+                 },
+    "lint":  {
+                 "exit":  0,
+                 "seconds":  10.6807983,
+                 "sha":  "7a2a45594f0387fcca6751d11e305e3bc752de15"
+             },
+    "lockSha256":  "FAA9DF387BD3C3AF6F7FDE015EDEECD5927D32927B53448B286676AF120B174D",
+    "initialFreeMemoryKiB":  10027980,
+    "evidenceDirectory":  "LOCALAPPDATA/DTD-rebrand-evidencia/task_e56f4de0d998",
+    "artifacts":  [
+                      {
+                          "sha256":  "3B069B541C07E9D81CE70A3D2FB15BF25A51CC83EBDC19E221C69E0527C96C43",
+                          "file":  "baseline-exit.json",
+                          "bytes":  168
+                      },
+                      {
+                          "sha256":  "9F9DD16B50F37B2CB5B542AB968565087F66F3CDBE7661B5159CAFFF51A7C8CF",
+                          "file":  "baseline-falsos-verdes.log",
+                          "bytes":  1280
+                      },
+                      {
+                          "sha256":  "6E98D28FBF3084FB549EB2BFE61DFA328AE040B531922C18CF5BA3E1E8E5F5D4",
+                          "file":  "baseline-regresion-roja.log",
+                          "bytes":  2674
+                      },
+                      {
+                          "sha256":  "9BBBD8103236F2501CB7EC07EB7F02FC80D48AF7D84CD0D7BEE6DA0289837218",
+                          "file":  "candidato-focal-exit.json",
+                          "bytes":  77
+                      },
+                      {
+                          "sha256":  "423645B024CFB3B93F7D757C21E14C588A64E687189E90FAA93A7C20DEB0FDA6",
+                          "file":  "candidato-focal.log",
+                          "bytes":  2894
+                      },
+                      {
+                          "sha256":  "65AF4EDD4FC122AEA10E57424196F0F9C2A5B4250669F9FBD81A39C0BE801B0C",
+                          "file":  "focal-rest-original.cjs",
+                          "bytes":  4881
+                      },
+                      {
+                          "sha256":  "621F3E53D32B31A7E3C170F48C2F3A746BDC53A95D300FD34A7166E80AA43CA1",
+                          "file":  "focal-rest-regresion.cjs",
+                          "bytes":  5143
+                      },
+                      {
+                          "sha256":  "90B9A0EE62AD194F293C1B9C16225B0E40E1A1853E67D936B9F4C11F1A25D1DB",
+                          "file":  "lint-exit.json",
+                          "bytes":  106
+                      },
+                      {
+                          "sha256":  "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+                          "file":  "lint.log",
+                          "bytes":  0
+                      },
+                      {
+                          "sha256":  "D6DA8F9DAADCE8E8BC73241C662F96AE908FE2E85809B2DD4E04FC68BD4D70FB",
+                          "file":  "node-final-exit.json",
+                          "bytes":  166
+                      },
+                      {
+                          "sha256":  "9E1D4DEA4118CFEDB0EF761E47878373AD12C2A0151F3B78FD1D8E12B887588D",
+                          "file":  "node-final.log",
+                          "bytes":  16860
+                      },
+                      {
+                          "sha256":  "8144B01531D97299C122F45331BECDAEEFD1815227B33CC117FF7C066573CE87",
+                          "file":  "tipos-app-exit.json",
+                          "bytes":  105
+                      },
+                      {
+                          "sha256":  "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+                          "file":  "tipos-app.log",
+                          "bytes":  0
+                      },
+                      {
+                          "sha256":  "023E2BFF3C995789783112BD6A9CB4502E09519F76E50E43126128B808013BB8",
+                          "file":  "tipos-node-exit.json",
+                          "bytes":  105
+                      },
+                      {
+                          "sha256":  "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+                          "file":  "tipos-node.log",
+                          "bytes":  0
+                      },
+                      {
+                          "sha256":  "A5C85BC4B818B669D7924600BC45790EDCF9C08C081E2EC0BB78FFF83DC1EC84",
+                          "file":  "tsconfig-app.json",
+                          "bytes":  1235
+                      },
+                      {
+                          "sha256":  "9308C2ADBD50C30EF8F89E3CB8A5286886EBDD0B0892DEB1CB3D0C0EE9DF4B1E",
+                          "file":  "tsconfig-node.json",
+                          "bytes":  911
+                      },
+                      {
+                          "sha256":  "512F4F1E7720BC6CD1DDE043073BF193A480CE90964E92AADE6F7B00D5A584C0",
+                          "file":  "vitest-final-exit.json",
+                          "bytes":  106
+                      },
+                      {
+                          "sha256":  "9C4AD42E99393D1BAF58C9510BD1433FBA771F9243C9EEEEF119145AA12AE0A7",
+                          "file":  "vitest-final.json",
+                          "bytes":  11023
+                      },
+                      {
+                          "sha256":  "69BC7F504817DFBA3A4A205BE261AB42E7F226B21DDD4DC81E1101679D3759F2",
+                          "file":  "vitest-final.log",
+                          "bytes":  1924
+                      },
+                      {
+                          "sha256":  "B4F80AE9FE0F72EC66E3C86F76E161AE0262F0760B39E42E4F834704B886DEED",
+                          "file":  "vitest.config.mts",
+                          "bytes":  2921
+                      },
+                      {
+                          "sha256":  "AA0A634E09C7B5356386C5042F0E03609B15AFA6813F4C4097072ABAC5D136CB",
+                          "file":  "cierre.json",
+                          "bytes":  217
+                      }
+                  ],
+    "verify":  "NO EJECUTADO",
+    "browser":  "NO EJECUTADO",
+    "sourceEditsDuringMatrix":  false,
+    "versions":  {
+                     "typescript":  "6.0.3",
+                     "node":  "v24.22.1",
+                     "react":  "19.3.1",
+                     "vitest":  "5.1.0",
+                     "eslint":  "9.39.5"
+                 },
+    "closure":  {
+                    "junctionRemoved":  true,
+                    "utc":  "2026-11-25T16:35:50.2821909Z",
+                    "providerStillPresent":  true,
+                    "freeMemoryKiB":  8841712,
+                    "remainingOwnProcesses":  [
+
+                                              ]
+                }
+}

@@ -31,7 +31,7 @@ type ObservedProps={
   selectedIds:Set<string>;shippedMap:Map<string,number>;
   formAction:(fd:FormData)=>Promise<void>;
 };
-function banco(headerMutation?:'duplicar'|'retirar') {
+function banco(headerMutation?:'duplicar'|'retirar',extraImport?:string) {
   let query='hub=valencia&status=pendiente',refresh=0,actionCalls=0;
   let finish:((result:ActionResult)=>void)|undefined;
   let frame:HookFrame|undefined;
@@ -52,6 +52,12 @@ function banco(headerMutation?:'duplicar'|'retirar') {
   };
   const mocks:Record<string,unknown>={
     react:hooks,'react/jsx-runtime':require('react/jsx-runtime'),
+    // Solo semántica SSR: no simula navegación, prefetch ni efectos de Next.
+    'next/link':{__esModule:true,default:({href,children,prefetch,...props}:{href:string;children:React.ReactNode;prefetch?:boolean})=>{
+      assert.equal(typeof href,'string');
+      assert.equal(prefetch,false);
+      return React.createElement('a',{...props,href},children);
+    }},
     'next/navigation':{useRouter:()=>({replace:(url:string)=>{query=url.split('?')[1]??'';},refresh:()=>{refresh++;}}),usePathname:()=>'/studio/despacho',useSearchParams:()=>new URLSearchParams(query)},
     '@/lib/db/server':{createClient:async()=>({from:(table:string)=>{assert.equal(table,'user_tenants');return {select:()=>({maybeSingle:async()=>({data:null})})};}})},
     '@/lib/studio/rbac-guard':{requireModuleView:async(module:string)=>assert.equal(module,'despacho')},
@@ -70,10 +76,10 @@ function banco(headerMutation?:'duplicar'|'retirar') {
   };
   const cache=new Map<string,Record<string,unknown>>();
   function load(file:string):Record<string,unknown> {
-    if(cache.has(file))return cache.get(file);
+    if(cache.has(file))return cache.get(file)!;
     assert.ok(permitidos.has(file),`Importación fuera de allowlist SSR: ${file}`);
     const context={exports:{} as Record<string,unknown>,require:(id:string)=>{
-      if(id in mocks)return mocks[id];
+      if(Object.hasOwn(mocks,id))return mocks[id];
       const target=id.startsWith('@/')?id.slice(2):id.startsWith('.')?relative(root,resolve(root,dirname(file),id)).replaceAll('\\','/'):undefined;
       assert.ok(target,`Dependencia externa bloqueada: ${id}`);
       const mock=mocks[`@/${target}`];if(mock)return mock;
@@ -83,6 +89,7 @@ function banco(headerMutation?:'duplicar'|'retirar') {
     },URLSearchParams,Map,Set,FormData,console};
     cache.set(file,context.exports);
     let source=readFileSync(resolve(root,file),'utf8');
+    if(file===`${base}page.tsx`&&extraImport)source=`import ${JSON.stringify(extraImport)};\n${source}`;
     if(file===`${base}page.tsx`&&headerMutation)source=source.replace(/<h1\b[\s\S]*?<\/h1>/,heading=>headerMutation==='duplicar'?heading+heading:'');
     runInNewContext(ts.transpileModule(source,{compilerOptions:{jsx:ts.JsxEmit.ReactJSX,module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,context,{filename:file,timeout:1000});
     return context.exports;
@@ -116,6 +123,7 @@ for(const result of ['error','éxito'] as const)test(`Despacho SSR real: encabez
   const b=banco();await b.init();
   const encabezado=(html:string,drawer:boolean)=>{
     assert.equal((html.match(/<h1(?:\s|>)/g)??[]).length,1);assert.match(html,/Cola de despacho/);
+    assert.match(html,/<a\b[^>]*href="\/studio\/despacho\/reglas"[^>]*>reglas<\/a>/);
     assert.equal(html.includes('role="dialog"'),drawer);
     if(drawer)assert.match(html,/<h2[^>]*>Crear orden de despacho<\/h2>/);
   };
@@ -144,6 +152,12 @@ for(const result of ['error','éxito'] as const)test(`Despacho SSR real: encabez
   const refresh=b.refresh;b.render();assert.equal(b.refresh,refresh);
   b.button('Crear OD').onClick();encabezado(b.render(),true);
   assert.equal(b.component('CreateOdDrawer').props.shippedMap.get('B'),5);
+});
+
+test('Despacho SSR: imports ajenos siguen cerrados tras admitir Link',async()=>{
+  for(const importado of ['node:http','next/image','@/lib/db/otro','./fuente-no-autorizada','toString','constructor']) {
+    await assert.rejects(banco(undefined,importado).init(),/Dependencia externa bloqueada|Fuente no autorizada/);
+  }
 });
 
 test('Despacho SSR controles: duplicar o retirar el encabezado cambia el conteo real',async()=>{
