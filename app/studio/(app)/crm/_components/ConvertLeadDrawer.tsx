@@ -14,6 +14,8 @@
  */
 
 import { useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
+import styles from "./PanelesFase3.module.css";
 import { DrawerShell } from "@/app/studio/_components/ui/drawer/DrawerShell";
 import { ActionButton } from "@/app/studio/_components/ui/ActionButton";
 import { Badge } from "@/app/studio/_components/ui/Badge";
@@ -71,7 +73,8 @@ export function ConvertLeadDrawer({
 
   const doConvert = async (withContact: boolean) => {
     setError(null);
-    setConverting(true);
+    // ActionButton inicia una transición: el bloqueo del panel debe ser inmediato.
+    flushSync(() => setConverting(true));
     try {
       const prefill =
         withContact && selected
@@ -101,11 +104,13 @@ export function ConvertLeadDrawer({
       subtitle={`Lead: ${lead.name}`}
       onClose={onClose}
       pending={converting}
-      width={560}
+      tamano="sm"
     >
       <div
+        className={styles.conversion}
         style={{
           flex: 1,
+          minHeight: 0,
           overflow: "auto",
           padding: "18px 22px",
           display: "flex",
@@ -124,7 +129,6 @@ export function ConvertLeadDrawer({
             placeholder="Buscar contacto por nombre…"
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            autoFocus
           />
           <p
             style={{

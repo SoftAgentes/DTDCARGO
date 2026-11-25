@@ -24,6 +24,7 @@
  */
 
 import { useState, useTransition } from "react";
+import styles from "./PanelesFase3.module.css";
 import { DrawerFooter, DrawerShell } from "@/app/studio/_components/ui/drawer/DrawerShell";
 import { Aviso } from "@/app/studio/_components/ui/Aviso";
 import { Badge } from "@/app/studio/_components/ui/Badge";
@@ -145,9 +146,9 @@ export function LeadDrawer({
       subtitle={`Lead #${lead.id} · las órdenes viajan al CRM y vuelven por el webhook`}
       onClose={onClose}
       pending={isPending}
-      width={560}
+      tamano="sm"
     >
-      <div style={{ padding: "18px 22px", overflowY: "auto", flex: 1 }}>
+      <div className={styles.lead} style={{ padding: "18px 22px", overflowY: "auto", flex: 1, minHeight: 0 }}>
         {staleOps.length > 0 && (
           <AvisoFrenado ops={staleOps} isPending={isPending} onDone={onDone} />
         )}
