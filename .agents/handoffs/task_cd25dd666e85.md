@@ -1,3 +1,38 @@
+# F12 · entrega final local (2026-11-25)
+
+**Estado:** implementación y validación focal terminadas; sin push/PR/merge/deploy. Base 60d2a7a14925731f7df15b242b6d98fda4b8ceb1, rama SoftAgentes/rebrand-0688-f12-loading; el SHA de cierre queda en git log y en la entrega al Director. Esta sección sustituye los estados provisionales del registro conservado debajo.
+
+**Alcance efectivo:** 27 páginas clasificadas (17 con contenido, 4 alias, 6 páginas de slots) y 2 defaults vacíos preservados. Dashboard está en /studio/dashboard (DashboardPage); /studio y /studio/resumen son redirecciones. Fuentes 0686:215 y :1366, 0688 §5:145. El contrato contrasta el inventario con el árbol real y detecta rutas omitidas.
+
+**Código final:** 17 loading de estructura y 2 alias nulos; EsqueletoOperacion conserva la composición estática por forma. PresentacionCarga tiene un único host en children del layout Studio, con shell fuera. Los layouts de módulos vuelven literalmente a la base; se retiraron los tres layouts vacíos que añadió el intento anterior. Slots @ficha tienen loading nulo para no heredar el listado; páginas, paneles y Suspense internos permanecen intactos.
+
+El host controla solo marcadores privados. Respeta hidden/display de React y usa visibilidad propia, nunca reactiva un árbol oculto de Activity. SSR queda invisible hasta hidratar el host. Si el marcador sigue activo en un rAF, empieza una retención de presentación; se conceden dos oportunidades de pintura y luego --dur (180ms). Suspense conserva la instancia del contenido y un contenedor primario evita que el streaming lo pinte simultáneamente con el esqueleto retenido. Se limpia el estado al terminar; un ámbito desmontado cancela sus frames. No modifica ni retrasa consultas, acciones, permisos o datos, ni genera progreso ficticio. No contiene .focus, autofocus o un manejador alternativo de teclado.
+
+**Gates finales:**
+- PASÓ 5 unitarias: SSR oculto, contenido inmediato, marcador oculto por React no reactivado, mínimo con foco/montaje único y limpieza de frames.
+- PASÓ ESLint real de todos los archivos focales y tipos con tsconfig real: tsc --noEmit --incremental false -p tsconfig.json, exit 0 en la versión final.
+- PASÓ 9 contratos con pisos y mutantes, incluidos ámbito retirado, slot con skeleton heredado y destello pintado de 20ms rechazado.
+- PASÓ 32 comprobaciones React de las 8 formas × 2 anchos × 2 preferencias de movimiento; estilo calculado sin animación ni transición. Este banco no acredita Next.
+- PASÓ matriz Next de pintura: 20 casos, 0/80/240/900ms SSR más navegación hidratada de 900ms, 390/1280 y reduce/no-preference. 14 casos entregaron contenido sin skeleton pintado; 6 tuvieron pintura. Mínimo observado 183.326ms y máximo 899.964ms. Las 4 navegaciones hidratadas por ancho/movimiento tuvieron aparición positiva y retiro. Cadencia rAF mediana 16.7ms, máximo observado 16.8ms en el recibo; PNG/timestamps CDP verifican pintura, no mero montaje DOM.
+- PASÓ refresh nativo de 150ms y 900ms en lista, detalle y tablero, ambos anchos: contenido anterior conservado, status cero, shell conservado; en la repetición breve se verificó cada mutación y foco del botón. No se insertó un skeleton sobre datos anteriores.
+- PASÓ Link Next entre módulos (shell por identidad de nodo), interceptación de Clientes/Embarques y recarga directa que sale del panel al detalle, ambos anchos. La prueba de slots usa panel ficticio: no certifica todo ClientDetailPanel real.
+- PASÓ error ficticio que sustituye espera y permite volver por Link al inicio; mensajes del error intencional/cambio a client rendering quedan registrados, sin error de hidratación inesperado. Errores de producto y not-found/catch-all siguen a cargo de F15.
+- PASÓ procedencia: 30 fuentes copiadas al banco coinciden byte a byte y restaurar solo import/envoltura del layout Studio produce exactamente la base. Auth/queries de ese archivo están intactos. diff --check pasó.
+
+**Evidencia vigente:** %LOCALAPPDATA%/DTD-rebrand-evidencia/0688-f12-next-reparacion-v5: paint-matrix.json/log, PNG paint-*, refresh-long.json, refresh-brief.json/log, slots.json/log, navigation.json/log, recovery.json/log, source-hashes.json y procedencia.json. React actual: .../0688-f12-reparacion-react/motion.json. Los directorios anteriores conservan fallos diagnósticos y no se presentan como cierre. El banco Next usa router real, pero shell, lecturas, gates y panel son ficticios; telemetría deshabilitada y cero solicitudes externas de navegador. No hay autenticación ni servicios reales ni env copiados.
+
+**Correcciones demostradas durante el turno:** el efecto dentro del fallback no bastaba para SSR; el control pasó al host externo. No se modifica hidden de React. Se retiraron marcas DOM de identidad del shell que el propio banco añadía antes de hidratar. El selector del error se acotó al panel, sin suprimir el anunciador de rutas de Next. El primer rAF precedía a la pintura y produjo un caso de 166.7ms: la versión final añade dos oportunidades de pintura, sin debilitar el gate. Los 21.7ms iniciales eran un recibo DOM, no un frame físico.
+
+**Límites técnicos explícitos:** antes de hidratar el controlador, la estructura SSR es invisible; si datos llegan primero, se entrega contenido directamente, incluso en algún control SSR de 900ms. La retención no bloquea el fetch ni agrega espera a toda carga: solo retiene la presentación de un marcador que se activa. La captura CDP toma frames disponibles del compositor y mide el primero capturado visible frente al primero sin marker; no garantiza registrar cada vsync de cualquier dispositivo. Pruebas en primer plano y Chromium headless, sin lector humano, offline/reconexión ni servicios de negocio. La pintura temporal CDP usa listados Tracking/Clientes; las otras formas tienen contrato y DOM/estilos React, no todas una medición CDP propia. No se modifica la política de abandono de ruta ni se promete retener un skeleton sobre una salida del ámbito Studio.
+
+**No ejecutado:** verify/build general o producción; no se declara cierre global de SDD-0688 ni aceptación humana/integración. Revisión e integración siguen al Director. No se tocaron candidato congelado ni entregas anteriores.
+
+**Relevo físico:** Chromium/Next propios cerrados en finally; último typecheck terminó exit 0. Puerto 8793 sin listener y sin runners Node focales propios; cesión directa a CBM confirmada por msg_8f407015eae3. No se iniciarán más navegador, servidor ni pruebas después de la cesión. Solo cierre documental y Git local.
+
+---
+
+## Registro de preparación y hallazgos anteriores (conservado)
+
 # SDD-0688 F12 · cargas de operación diaria
 
 Owner/sesión: b56d38bb-b014-407d-9e63-d3922830fd68. Task task_cd25dd666e85, dispatch ctx_9c2756024169.

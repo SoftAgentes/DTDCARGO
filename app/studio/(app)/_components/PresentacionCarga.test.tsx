@@ -34,6 +34,14 @@ it("contenido inmediato no dispara mínimo ni monta skeleton", () => {
   expect(screen.queryByRole("status")).toBeNull();
   expect(frames.size).toBe(0);
 });
+it("un marcador oculto por React no se reactiva sobre contenido ya disponible", async () => {
+  const rendered = render(<PresentacionCarga><p>Datos disponibles</p><CargaVisible forma="list" /></PresentacionCarga>);
+  const marker = rendered.container.querySelector<HTMLElement>("[data-loading-mounted]")!;
+  marker.hidden = true;
+  await frame(16);
+  expect(screen.getByText("Datos disponibles")).toBeVisible();
+  expect(screen.queryByRole("status")).toBeNull();
+});
 it("conserva el skeleton pintado hasta --dur, sin remontar contenido ni mover foco", async () => {
   let ready = false, resolve!: () => void, mounts = 0;
   const pending = new Promise<void>(done => { resolve = done; });
@@ -44,12 +52,14 @@ it("conserva el skeleton pintado hasta --dur, sin remontar contenido ni mover fo
   expect(screen.queryByRole("status")).toBeNull();
   await frame(16);
   expect(screen.getAllByRole("status")).toHaveLength(1);
+  await frame(32);
+  await frame(48);
   await act(async () => { ready = true; resolve(); });
   await frame(100);
   const contenidoOculto = screen.queryByText("Datos listos");
   if (contenidoOculto) expect(contenidoOculto).not.toBeVisible();
   expect(screen.getAllByRole("status")).toHaveLength(1);
-  await frame(196);
+  await frame(228);
   expect(screen.getByText("Datos listos")).toBeVisible();
   expect(screen.queryByRole("status")).toBeNull();
   expect(mounts).toBe(1);

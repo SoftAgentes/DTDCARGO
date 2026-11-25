@@ -1,4 +1,3 @@
-import { PresentacionCarga } from "@/app/studio/(app)/_components/PresentacionCarga";
 /**
  * Gate RBAC del módulo tracking (SDD-0085).
  * embarques — cubre page + tracking/[id] + tracking/nuevo (alta).
@@ -15,5 +14,5 @@ export default async function ModuleGateLayout({
   children: React.ReactNode;
 }) {
   await requireModuleView("tracking");
-  return <PresentacionCarga>{children}</PresentacionCarga>;
+  return <>{children}</>;
 }

@@ -34,10 +34,10 @@ function validate(entries, reader = read) {
     assert.doesNotMatch(source, /role=|tabIndex|autoFocus|useEffect|setTimeout|fetch\(|createClient|key=/);
   }
   const component = reader(componentPath), css = reader(cssPath);
-  for(const moduleName of modules)assert.match(reader(`${root}/${moduleName}/layout.tsx`), /<PresentacionCarga>\{children\}<\/PresentacionCarga>/);
+  assert.match(reader(`${root}/layout.tsx`), /<PresentacionCarga>\{children\}<\/PresentacionCarga>/);
   for(const moduleName of ['clientes','embarques']){
     assert.match(reader(`${root}/${moduleName}/@ficha/loading.tsx`),/return null/);
-    assert.match(reader(`${root}/${moduleName}/layout.tsx`),/<\/PresentacionCarga>\{ficha\}/);
+    assert.match(reader(`${root}/${moduleName}/layout.tsx`),/\{children\}\{ficha\}/);
   }
   assert.equal((component.match(/role="status"/g) ?? []).length, 1, 'Un anuncio local');
   assert.match(component, /aria-busy="true"/);
@@ -56,18 +56,26 @@ test('mutantes: controles de foco y anuncios duplicados fallan', () => {
   }
 });
 test('mutante: retirar reduced motion falla', () => assert.throws(() => validate(inventory.entries, file => file === cssPath ? read(file).replace('prefers-reduced-motion','unsupported-motion') : read(file))));
-test('mutante: retirar el ámbito de presentación falla', () => assert.throws(() => validate(inventory.entries, file => file.endsWith('tracking/layout.tsx') ? read(file).replaceAll('PresentacionCarga','Fragment') : read(file))));
+test('mutante: retirar el ámbito de presentación falla', () => assert.throws(() => validate(inventory.entries, file => file === `${root}/layout.tsx` ? read(file).replaceAll('PresentacionCarga','Fragment') : read(file))));
 test('mutante: skeleton de listado en el slot vacío falla', () => assert.throws(() => validate(inventory.entries, file => file.endsWith('clientes/@ficha/loading.tsx') ? 'return <OperacionCargando />;' : read(file))));
 
 if(process.env.F12_NATIVE_RECEIPT){
   const receipt=JSON.parse(read(process.env.F12_NATIVE_RECEIPT));
-  const fast=receipt.results.filter(result=>result.fastLoadSamples);
+  const fast=receipt.results.filter(result=>result.painted);
   function validateDuration(samples){
-    const first=samples.find(sample=>sample.count>0);
-    const removed=first?samples.find(sample=>sample.at>first.at&&sample.count===0):null;
+    const first=samples.find(sample=>sample.visible);
+    const removed=first?samples.find(sample=>sample.at>first.at&&!sample.visible):null;
     assert.ok(first&&removed,'Piso de aparición y retiro observados');
     assert.ok(removed.at-first.at>=180,'Duración hasta retiro, no hasta última mutación visible');
   }
-  test('recibo Next real: piso de dos anchos y duración visible',()=>{assert.equal(fast.length,2);for(const result of fast)validateDuration(result.fastLoadSamples);});
-  test('mutante: destello de 20ms falla',()=>assert.throws(()=>validateDuration([{at:10,count:1},{at:30,count:0}])));
+  test('recibo Next pintado: matriz y positivos por ancho/movimiento',()=>{
+    assert.ok(fast.length>=16,'Matriz de carga y navegación');
+    for(const width of [390,1280])for(const motion of ['reduce','no-preference']){
+      for(const delay of [0,80,240])assert.ok(fast.some(result=>result.width===width&&result.motion===motion&&result.delay===delay&&result.phase==='ssr'));
+      const positive=fast.find(result=>result.width===width&&result.motion===motion&&result.phase==='navigation');
+      assert.ok(positive,'Piso de navegación hidratada');validateDuration(positive.painted);
+    }
+    for(const result of fast)if(result.painted.some(sample=>sample.visible))validateDuration(result.painted);
+  });
+  test('mutante: destello pintado de 20ms falla',()=>assert.throws(()=>validateDuration([{at:10,visible:true},{at:30,visible:false}])));
 }
