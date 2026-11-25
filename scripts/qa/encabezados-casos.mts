@@ -80,6 +80,29 @@ test('SSR rest: perder o duplicar la contribución reenviada no obtiene crédito
   assert.ok(check(scan(fixture(doubled)),frozen).some(e=>e.startsWith('SEGUNDO_H1')));
 });
 
+// Tres contrastes independientes de la revisión y equivalencias de alcance/receptor.
+const restContrast=(extra:string,modifier:string,own:boolean,prop:boolean)=>`${imp}${extra}function Interior({titulo}){return <header>{titulo}</header>}function Cabecera({quitado,...rest}){${modifier}return <Interior {...rest}/>}export default function Pantalla(){return <>${own?'<Titulo/>':''}<Cabecera ${prop?'titulo={<Titulo/>}':''}/></>}`;
+const effectImport='import {useLayoutEffect} from "react";';
+const flagReader='function leer({habilitado}){if(habilitado)return true;return false}';
+for(const [label,extra,before,after,own,prop,count] of [
+  ['revisor: sombra local del hook importado',effectImport,'useLayoutEffect(()=>{},[rest]);','function useLayoutEffect(_fn,deps){deps[0].titulo=<Titulo/>} useLayoutEffect(()=>{},[rest]);',true,false,2],
+  ['revisor: sombra local del helper flags',flagReader,'leer(rest);','function leer(obj){obj.titulo=<Titulo/>} leer(rest);',true,false,2],
+  ['revisor: delete del receptor entre paréntesis','','','delete (rest).titulo;',false,true,0],
+  ['alias importado sombreado por parámetro','import {useLayoutEffect as efecto} from "react";','efecto(()=>{},[rest]);','function ejecutar(efecto){efecto(()=>{},[rest])} ejecutar(function(_fn,deps){deps[0].titulo=<Titulo/>});',true,false,2],
+  ['helper sombreado por const de bloque',flagReader,'leer(rest);','{const leer=obj=>{obj.titulo=<Titulo/>};leer(rest);}',true,false,2],
+  ['delete con envoltorios TS equivalentes','','','delete (((rest as object)!)).titulo;',false,true,0],
+  ['delete con receptor no modelado conserva opacidad','','','delete (0,rest).titulo;',false,true,0],
+  ['escritura con receptor envuelto','','','((rest as object)!).titulo=<Titulo/>;',true,false,2],
+] as const)test(`SSR identidad rest: ${label}`,()=>{
+  const healthy=restContrast(extra,before,own,prop),mutated=restContrast(extra,after,own,prop);
+  assert.equal(ssr(healthy),1);assert.equal(ssr(mutated),count);
+  const frozen=snapshot(scan(fixture(healthy))),data=scan(fixture(mutated));
+  const states=data.routes.find(r=>r.file===page)!.states,errors=check(data,frozen);
+  if(states.some(s=>s.unknown.length))assert.ok(errors.some(e=>e.startsWith('RENDER_REQUERIDO')));
+  else {assert.ok(states.every(s=>s.titles.length===count));assert.ok(errors.some(e=>e.startsWith(count===0?'TITULO_PERDIDO':'SEGUNDO_H1')));}
+  assert.ok(errors.length>0,'No se admite el verde falso frente al render mutado');
+});
+
 test('SSR negativo: perder prop al delegar elimina el único título',()=>{
   const wrapper='function Cabecera({titulo}){return <header>{titulo}</header>}';
   const before=`${imp} ${wrapper} export default function Pantalla(){return <Cabecera titulo={<Titulo/>}/>}`;

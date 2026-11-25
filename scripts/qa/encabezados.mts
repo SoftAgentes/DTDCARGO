@@ -41,6 +41,36 @@ export function inventory(root: string, supplied?: Record<string,string>) {
   }
   if(supplied) Object.entries(supplied).forEach(([f,s])=>sources.set(f,s)); else walk('app/studio');
   const units = new Map<string,Unit>();
+  const binders=new WeakMap<ts.SourceFile,ts.TypeChecker>();
+  const stableSymbols=new Map<ts.Symbol,boolean>();
+  function sameStableSymbol(u:Unit,call:ts.Identifier,declaration:ts.Identifier):boolean {
+    let checker=binders.get(u.ast);
+    if(!checker) {
+      // Solo vinculación léxica del mismo AST: no libs, resolución de imports,
+      // evaluación de código ni certificación de una función por su nombre.
+      const options:ts.CompilerOptions={noLib:true,noResolve:true,target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext,jsx:ts.JsxEmit.Preserve};
+      const host=ts.createCompilerHost(options,true);
+      host.getCurrentDirectory=()=>root;
+      host.getSourceFile=file=>resolve(root,file)===resolve(root,u.ast.fileName)?u.ast:undefined;
+      checker=ts.createProgram([u.ast.fileName],options,host).getTypeChecker();
+      binders.set(u.ast,checker);
+    }
+    const expected=checker.getSymbolAtLocation(declaration),actual=checker.getSymbolAtLocation(call);
+    if(!expected||actual!==expected||expected.declarations?.length!==1)return false;
+    if(!stableSymbols.has(expected)) {
+      let stable=true;
+      const unwrap=(x:ts.Node):ts.Node=>ts.isParenthesizedExpression(x)||ts.isAsExpression(x)||ts.isTypeAssertionExpression(x)||ts.isNonNullExpression(x)||ts.isSatisfiesExpression(x)?unwrap(x.expression):x;
+      const writes=(node:ts.Node)=>{
+        let target:ts.Node|undefined;
+        if(ts.isBinaryExpression(node)&&node.operatorToken.kind>=ts.SyntaxKind.FirstAssignment&&node.operatorToken.kind<=ts.SyntaxKind.LastAssignment)target=unwrap(node.left);
+        if((ts.isPrefixUnaryExpression(node)||ts.isPostfixUnaryExpression(node))&&[ts.SyntaxKind.PlusPlusToken,ts.SyntaxKind.MinusMinusToken].includes(node.operator))target=unwrap(node.operand);
+        if(target&&ts.isIdentifier(target)&&checker!.getSymbolAtLocation(target)===expected)stable=false;
+        ts.forEachChild(node,writes);
+      };
+      writes(u.ast);stableSymbols.set(expected,stable);
+    }
+    return stableSymbols.get(expected)===true;
+  }
   const objectShapes=new WeakMap<State[],Map<string,State[]>>();
   const sites: {id:string; file:string; owner:string; kind:string; line:number}[] = [];
   let routeContext:string|undefined;
@@ -155,8 +185,17 @@ export function inventory(root: string, supplied?: Record<string,string>) {
     // objeto; cualquier otro escape, alias o escritura impide certificar el spread.
     function restSpreadSafe(name:string):boolean {
       let safe=true;
-      const same=(x:ts.Node):boolean=>ts.isIdentifier(x)&&x.text===name;
-      const rooted=(x:ts.Node):boolean=>same(x)||((ts.isPropertyAccessExpression(x)||ts.isElementAccessExpression(x))&&rooted(x.expression));
+      const unwrap=(x:ts.Node):ts.Node=>ts.isParenthesizedExpression(x)||ts.isAsExpression(x)||ts.isTypeAssertionExpression(x)||ts.isNonNullExpression(x)||ts.isSatisfiesExpression(x)?unwrap(x.expression):x;
+      const same=(x:ts.Node):boolean=>{x=unwrap(x);return ts.isIdentifier(x)&&x.text===name;};
+      const containsRest=(x:ts.Node):boolean=>{
+        x=unwrap(x);
+        if(same(x))return true;
+        if(ts.isPropertyAccessExpression(x))return containsRest(x.expression);
+        return x.getChildren(u.ast).some(containsRest);
+      };
+      // Si el receptor no se puede modelar (coma, condicional, llamada…), su
+      // referencia a rest basta para conservar opacidad frente a una escritura.
+      const rooted=(x:ts.Node):boolean=>containsRest(unwrap(x));
       const carriesIdentity=(x:ts.Node):boolean=>{
         if(same(x))return true;
         if(ts.isArrowFunction(x)||ts.isFunctionExpression(x))return false; // El recorrido visita su cuerpo.
@@ -175,9 +214,14 @@ export function inventory(root: string, supplied?: Record<string,string>) {
           const ref=ts.isIdentifier(node.expression)?u.refs.get(node.expression.text):undefined;
           // React solo compara identidades en la lista de dependencias; el cuerpo
           // del callback también se inspecciona y no queda exento de escrituras.
-          if(i===1&&ts.isArrayLiteralExpression(arg)&&ref?.[0]==='externo:react'&&['useEffect','useLayoutEffect'].includes(ref[1]))return;
+          if(i===1&&ts.isArrayLiteralExpression(arg)&&ref?.[0]==='externo:react'&&['useEffect','useLayoutEffect'].includes(ref[1])&&ts.isIdentifier(node.expression)) {
+            const local=node.expression;
+            const imported=u.ast.statements.flatMap(s=>ts.isImportDeclaration(s)&&ts.isStringLiteral(s.moduleSpecifier)&&s.moduleSpecifier.text==='react'&&s.importClause&&!s.importClause.isTypeOnly&&s.importClause.namedBindings&&ts.isNamedImports(s.importClause.namedBindings)?[...s.importClause.namedBindings.elements]:[]).find(e=>!e.isTypeOnly&&e.name.text===local.text);
+            if(imported&&sameStableSymbol(u,local,imported.name))return;
+          }
           if(!same(arg)){safe=false;return;}
           const callee=ts.isIdentifier(node.expression)?u.defs.get(node.expression.text):undefined;
+          if(!callee||!ts.isFunctionDeclaration(callee)||!callee.name||!ts.isIdentifier(node.expression)||!sameStableSymbol(u,node.expression,callee.name)){safe=false;return;}
           const param=callee&&ts.isFunctionDeclaration(callee)?callee.parameters[i]?.name:undefined;
           if(!param||!ts.isObjectBindingPattern(param)||param.elements.some(e=>e.dotDotDotToken||!ts.isIdentifier(e.name)||!!e.propertyName&&ts.isComputedPropertyName(e.propertyName))){safe=false;return;}
           const names=new Set(param.elements.map(e=>e.name.getText(u.ast)));
