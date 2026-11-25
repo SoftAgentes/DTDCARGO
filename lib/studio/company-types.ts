@@ -1,3 +1,5 @@
+import { parsePorcentaje } from "@/lib/shared/cifras";
+
 /**
  * Datos de la empresa (SDD-0120) — types, enums, validators.
  *
@@ -103,10 +105,8 @@ function normalizeRif(raw: string): string | null {
 }
 
 function parseRate(raw: string): number | null {
-  if (raw === "") return null;
-  const n = Number(raw.replace(",", "."));
-  if (!Number.isFinite(n) || n < 0 || n > 100) return null;
-  return n;
+  const r = parsePorcentaje(raw, { decimales: 2 });
+  return r.ok ? r.valor : null;
 }
 
 export function validateCompanyIdentityInput(fd: FormData): {
@@ -144,9 +144,9 @@ export function validateCompanyIdentityInput(fd: FormData): {
   const ivaRate = parseRate(s(fd.get("iva_rate")));
   const islrRate = parseRate(s(fd.get("islr_rate")));
   const igtfRate = parseRate(s(fd.get("igtf_rate")));
-  if (ivaRate === null) fieldErrors.iva_rate = "Tasa entre 0 y 100.";
-  if (islrRate === null) fieldErrors.islr_rate = "Tasa entre 0 y 100.";
-  if (igtfRate === null) fieldErrors.igtf_rate = "Tasa entre 0 y 100.";
+  if (ivaRate === null) fieldErrors.iva_rate = "Escribe una tasa entre 0 y 100, con hasta 2 decimales, coma o punto y sin miles.";
+  if (islrRate === null) fieldErrors.islr_rate = "Escribe una tasa entre 0 y 100, con hasta 2 decimales, coma o punto y sin miles.";
+  if (igtfRate === null) fieldErrors.igtf_rate = "Escribe una tasa entre 0 y 100, con hasta 2 decimales, coma o punto y sin miles.";
 
   if (Object.keys(fieldErrors).length > 0) return { fieldErrors };
 

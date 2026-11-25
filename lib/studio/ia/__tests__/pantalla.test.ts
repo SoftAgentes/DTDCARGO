@@ -4,24 +4,12 @@ import { describe, expect, it } from "vitest";
 
 import { AVISOS_IA, cifra, codigoDeError, costoEfectivoOficina, leerNumero, tonoDelAviso, type PantallaIa } from "../pantalla";
 
-describe("leerNumero", () => {
-  it("acepta la coma decimal, el punto de miles y el punto decimal", () => {
-    expect(leerNumero("2,5")).toBe(2.5);
-    expect(leerNumero("1.234,50")).toBe(1234.5);
-    expect(leerNumero("2.5")).toBe(2.5);
-    expect(leerNumero(" 15 ")).toBe(15);
-    expect(leerNumero("0.125")).toBe(0.125);
-    expect(leerNumero("1.000,00")).toBe(1000);
+describe("leerNumero: entrada humana", () => {
+  it.each([["2,5",2.5],["2.5",2.5],["1.234",1.234],["1.000",1],["0,000001",0.000001],["999999.999999",999999.999999],["0",0]])("acepta %s sin redondear", (texto, n) => {
+    expect(leerNumero(texto)).toBe(n);
   });
-  it("sin coma, un punto de miles es ambiguo y se rechaza (nunca «1.000» → 1)", () => {
-    for (const ambiguo of ["1.000", "12.500", "1.234.567"]) {
-      expect(leerNumero(ambiguo), ambiguo).toBeNull();
-    }
-  });
-  it("rechaza lo que no es un número", () => {
-    for (const malo of ["", "dos", "-1", "1e3", "1,2,3", "Infinity", null, undefined]) {
-      expect(leerNumero(malo), String(malo)).toBeNull();
-    }
+  it.each(["1.234,50","1,234.50","1.234.567","1 2,50","1e3","0x10","0.0000001","1.0000000","Infinity","-1","",null,undefined])("rechaza %s", texto => {
+    expect(leerNumero(texto)).toBeNull();
   });
 });
 

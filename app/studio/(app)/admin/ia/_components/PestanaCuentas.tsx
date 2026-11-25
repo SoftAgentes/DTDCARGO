@@ -73,7 +73,7 @@ function FormularioCuenta({ cuenta, hayOficina }: { cuenta: CuentaIa | null; hay
         aria-describedby={`${pre}-tope-ayuda`}
       />
       <p id={`${pre}-tope-ayuda`} style={{ ...suave, margin: 0 }}>
-        Obligatorio en un plan fijo. Al llegar al 80 % de las llamadas, la Oficina se pausa sola.
+        Escribe un entero de 1 a 1000000, sin decimales ni miles. Obligatorio en un plan fijo. Al llegar al 80 % de las llamadas, la Oficina se pausa sola.
       </p>
       <CampoMotivo id={`${pre}-motivo`} />
       <CampoContrasena id={`${pre}-contrasena`} />
@@ -176,14 +176,15 @@ export function PestanaCuentas({ datos }: { datos: PantallaIa }) {
                 </select>
                 {planFijo ? null : (
                   <>
+                    <p id={`${c.id}-tarifa-ayuda`}>Mayor que cero y hasta 1000 USD/M. Hasta 6 decimales, coma o punto, sin miles.</p>
                     <label className="studio-label" htmlFor={`${c.id}-entrada`}>
                       Tarifa de entrada (USD por millón de tokens)
                     </label>
-                    <input id={`${c.id}-entrada`} name="entrada" className="studio-input" inputMode="decimal" required autoComplete="off" />
+                    <input id={`${c.id}-entrada`} name="entrada" aria-describedby={`${c.id}-tarifa-ayuda`} className="studio-input" inputMode="decimal" required autoComplete="off" />
                     <label className="studio-label" htmlFor={`${c.id}-salida`}>
                       Tarifa de salida (USD por millón de tokens)
                     </label>
-                    <input id={`${c.id}-salida`} name="salida" className="studio-input" inputMode="decimal" required autoComplete="off" />
+                    <input id={`${c.id}-salida`} name="salida" aria-describedby={`${c.id}-tarifa-ayuda`} className="studio-input" inputMode="decimal" required autoComplete="off" />
                     <p style={{ ...suave, margin: 0 }}>
                       Subir una tarifa lo puedes hacer ya. Bajarla, poner la primera de la cuenta o sumar un modelo más
                       barato que el más caro que ya está piden tu contraseña.

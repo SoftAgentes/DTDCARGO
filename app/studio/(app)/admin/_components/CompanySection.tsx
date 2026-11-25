@@ -98,9 +98,9 @@ export function CompanySection({ data }: { data: CompanyData }) {
             <span>IVA activo en facturación</span>
           </label>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "var(--s-3)" }}>
-            <Field label="IVA (%)" name="iva_rate" defaultValue={String(identity.ivaRate)} mono error={fe.iva_rate} />
-            <Field label="ISLR retención (%)" name="islr_rate" defaultValue={String(identity.islrRate)} mono error={fe.islr_rate} />
-            <Field label="IGTF (%)" name="igtf_rate" defaultValue={String(identity.igtfRate)} mono error={fe.igtf_rate} />
+            <Field label="IVA (%)" name="iva_rate" defaultValue={String(identity.ivaRate).replace(".", ",")} mono error={fe.iva_rate} />
+            <Field label="ISLR retención (%)" name="islr_rate" defaultValue={String(identity.islrRate).replace(".", ",")} mono error={fe.islr_rate} />
+            <Field label="IGTF (%)" name="igtf_rate" defaultValue={String(identity.igtfRate).replace(".", ",")} mono error={fe.igtf_rate} />
           </div>
         </Card>
 
@@ -273,13 +273,17 @@ function Field({
       <input
         id={`co-${name}`}
         name={name}
+        inputMode={name.endsWith("_rate") ? "decimal" : undefined}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={[name.endsWith("_rate") ? `co-${name}-ayuda` : "", error ? `co-${name}-error` : ""].filter(Boolean).join(" ") || undefined}
         defaultValue={defaultValue}
         placeholder={placeholder}
         className={`studio-input${mono ? " studio-input-mono" : ""}`}
         style={{ marginTop: 6 }}
       />
+      {name.endsWith("_rate") && <p id={`co-${name}-ayuda`}>De 0 a 100, hasta 2 decimales. Usa coma o punto, sin miles.</p>}
       {error && (
-        <p style={{ font: "600 11px/1.3 var(--f-sans)", color: "var(--danger)", margin: "6px 0 0" }}>{error}</p>
+        <p id={`co-${name}-error`} style={{ font: "600 11px/1.3 var(--f-sans)", color: "var(--danger)", margin: "6px 0 0" }}>{error}</p>
       )}
     </div>
   );
