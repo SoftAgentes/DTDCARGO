@@ -27,6 +27,7 @@ import type { ClientSearchHit } from "@/lib/studio/client-search-action";
 import {
   createStudioSupplierAction,
   updateStudioSupplierAction,
+  type StudioSupplierActionState,
 } from "../actions";
 import type { SupplierRow } from "./ProveedoresClient";
 
@@ -59,6 +60,13 @@ export function SupplierDrawer({
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [confirming, setConfirming] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<StudioSupplierActionState["fieldErrors"]>({});
+  const [uncertain, setUncertain] = useState(false);
+  const uncertainRef = useRef(false);
+  const [attemptClient, setAttemptClient] = useState(clientMarkbox);
+  const [reviewSource, setReviewSource] = useState<SupplierRow[] | null>(null);
+  const [confirmRetry, setConfirmRetry] = useState(false);
+  const refreshedList = reviewSource !== null && allSuppliers !== reviewSource;
   const closed = useRef(false);
   const submitting = useRef(false);
   const lastField = useRef<HTMLElement | null>(null);
@@ -98,12 +106,20 @@ export function SupplierDrawer({
   }, [allSuppliers, clientMarkbox, name, editing]);
 
   const canSubmit = name.trim().length > 0 && (editing || clientMarkbox !== "");
+  const markUncertain = () => {
+    uncertainRef.current = true;
+    setUncertain(true);
+    setReviewSource(null);
+    setError("No recibimos una confirmación del guardado. Puede haberse aplicado. Tus cambios se conservaron; revisa la lista actualizada antes de decidir otro intento.");
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!canSubmit || submitting.current || closed.current) return;
+    if (!canSubmit || submitting.current || closed.current || uncertainRef.current) return;
     submitting.current = true;
+    setAttemptClient(clientMarkbox);
     setError(null);
+    setFieldErrors({});
     setPending(true);
 
     const payload = {
@@ -114,24 +130,31 @@ export function SupplierDrawer({
       notes: notes.trim() || null,
     };
 
+    let r: StudioSupplierActionState;
     try {
-      const r = editing
+      r = editing
         ? await updateStudioSupplierAction(supplier!.id, payload)
         : await createStudioSupplierAction({ clientMarkbox, ...payload });
 
-      if (r.error) {
-        setError(r.error);
-        return;
-      }
-      toast.success(editing ? "Proveedor actualizado" : "Proveedor creado");
-      finish();
-      router.refresh();
     } catch {
-      setError("No se pudo guardar el proveedor. Tus cambios se conservaron; intenta de nuevo.");
+      markUncertain();
+      return;
     } finally {
       submitting.current = false;
       setPending(false);
     }
+    if (r.error || Object.values(r.fieldErrors ?? {}).some(Boolean)) {
+      setError(r.error ?? "Revisa los campos indicados. Tus cambios se conservaron.");
+      setFieldErrors(r.fieldErrors ?? {});
+      return;
+    }
+    if (r.ok !== true) {
+      markUncertain();
+      return;
+    }
+    toast.success(editing ? "Proveedor actualizado" : "Proveedor creado");
+    finish();
+    router.refresh();
   };
 
   return (
@@ -165,6 +188,36 @@ export function SupplierDrawer({
           <Aviso tono="error" compacto>
             {error}
           </Aviso>
+        )}
+        {Object.values(fieldErrors ?? {}).some(Boolean) && (
+          <ul aria-label="Campos por corregir" style={{ margin: 0 }}>
+            {Object.entries(fieldErrors ?? {}).map(([field, message]) => message && (
+              <li key={field} id={`ssd-${field}-error`}>{message}</li>
+            ))}
+          </ul>
+        )}
+        {uncertain && (
+          <section aria-label="Revisar resultado del guardado">
+            <button type="button" className="studio-btn studio-btn-ghost" onClick={() => {
+              setReviewSource(allSuppliers);
+              router.refresh();
+            }}>Actualizar lista de proveedores</button>
+            {reviewSource !== null && <>
+              <p role="status">{refreshedList
+                ? `Lista actualizada recibida para el cliente ${attemptClient}. Compara los datos; un nombre igual no confirma el resultado de este intento.`
+                : "Se solicitó actualizar la lista. Otro intento sigue bloqueado hasta recibirla."}</p>
+              {refreshedList && <>
+                <ul aria-label="Proveedores del cliente del intento">
+                  {allSuppliers.filter(s => s.client_markbox === attemptClient).map(s => (
+                    <li key={s.id}>#{s.supplier_seq} · {s.name}{s.city ? ` · ${s.city}` : ""}{s.wechat ? ` · ${s.wechat}` : ""}{s.contact ? ` · ${s.contact}` : ""}{s.notes ? ` · ${s.notes}` : ""}</li>
+                  ))}
+                </ul>
+                {allSuppliers.every(s => s.client_markbox !== attemptClient) && <p>No hay proveedores en esta lista para ese cliente.</p>}
+                <button type="button" className="studio-btn studio-btn-ghost" onClick={() => setConfirmRetry(true)}>Revisé la lista; decidir otro intento</button>
+              </>}
+            </>}
+            <p>Puedes seguir editando o cerrar este borrador sin repetir el guardado.</p>
+          </section>
         )}
 
         {!editing && (
@@ -210,6 +263,8 @@ export function SupplierDrawer({
             className="studio-input"
             placeholder="Ej. Guangzhou Textile Co"
             value={name}
+            aria-invalid={!!fieldErrors?.name}
+            aria-describedby={fieldErrors?.name ? "ssd-name-error" : undefined}
             onChange={(e) => setName(e.target.value)}
           />
         </div>
@@ -227,6 +282,8 @@ export function SupplierDrawer({
               className="studio-input"
               placeholder="Ej. Yiwu"
               value={city}
+              aria-invalid={!!fieldErrors?.city}
+              aria-describedby={fieldErrors?.city ? "ssd-city-error" : undefined}
               onChange={(e) => setCity(e.target.value)}
             />
           </div>
@@ -240,6 +297,8 @@ export function SupplierDrawer({
               className="studio-input"
               placeholder="WeChat ID o número"
               value={wechat}
+              aria-invalid={!!fieldErrors?.wechat}
+              aria-describedby={fieldErrors?.wechat ? "ssd-wechat-error" : undefined}
               onChange={(e) => setWechat(e.target.value)}
             />
           </div>
@@ -257,6 +316,8 @@ export function SupplierDrawer({
             type="text"
             className="studio-input"
             value={contact}
+            aria-invalid={!!fieldErrors?.contact}
+            aria-describedby={fieldErrors?.contact ? "ssd-contact-error" : undefined}
             onChange={(e) => setContact(e.target.value)}
           />
         </div>
@@ -272,6 +333,8 @@ export function SupplierDrawer({
             rows={2}
             style={{ resize: "vertical", height: "auto", paddingTop: 8 }}
             value={notes}
+            aria-invalid={!!fieldErrors?.notes}
+            aria-describedby={fieldErrors?.notes ? "ssd-notes-error" : undefined}
             onChange={(e) => setNotes(e.target.value)}
           />
         </div>
@@ -281,9 +344,28 @@ export function SupplierDrawer({
         formId="studio-supplier-form"
         onClose={requestClose}
         isPending={pending}
-        canSubmit={canSubmit}
+        canSubmit={canSubmit && !uncertain}
         submitLabel={editing ? "Guardar cambios" : "Crear proveedor"}
         pendingLabel="Guardando…"
+      />
+      <ConfirmDialog
+        open={confirmRetry}
+        danger
+        initialFocus="safe"
+        title="Decidir otro intento"
+        message={editing
+          ? "El guardado anterior puede haberse aplicado. Revisa los datos antes de repetir. Habilita otro intento solo si comprobaste que hace falta; no se enviará automáticamente."
+          : "El guardado anterior puede haberse aplicado. Aunque hayas revisado la lista, repetir puede crear un duplicado. Habilita otro intento solo si comprobaste que hace falta; no se enviará automáticamente."}
+        confirmLabel="Habilitar otro intento"
+        cancelLabel="Mantener bloqueado"
+        onCancel={() => setConfirmRetry(false)}
+        onConfirm={() => {
+          uncertainRef.current = false;
+          setUncertain(false);
+          setReviewSource(null);
+          setConfirmRetry(false);
+          setError(null);
+        }}
       />
       <ConfirmDialog
         open={confirming}
