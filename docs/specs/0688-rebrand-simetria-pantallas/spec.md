@@ -13,6 +13,14 @@ confidencialidad: interno
 
 # SDD-0688 — Simetría de pantallas
 
+## Fase 8 · Pila propuesta (2026-11-25)
+
+Slice sobre `60d2a7a14925731f7df15b242b6d98fda4b8ceb1`. Allowlist exacta y recibo en `.agents/handoffs/task_700ca595cee6.md`, fijados antes de implementar. Inventario reproducible local: 700 fuentes, 769 coincidencias en 310 archivos, `LOCALAPPDATA/DTD-rebrand-evidencia/0688-f8-pila-60d2/inventario.json`; no autoriza reemplazo masivo.
+
+`Pila` permanece **proposed** (CMP-01). Props: `children`, `separacion` obligatoria limitada a `1|2|3|4|5|6|8|10|12|16`, correspondientes exclusivamente a `--s-*` existentes. Un único div neutro, sin `as`, estilos libres, roles ni controles; no sustituye form/lista/botón. Valores externos inválidos producen error. Conserva orden, flex column y gap inline.
+
+Solo dos consumidores: raíz de CatalogTab (`4`) y raíz de DiplomaStage sobre su barra (`3`). Normal/Compacta/Súper compacta heredan los tokens sin fijar píxeles; separaciones esperadas: Catálogo 16/12/10 px y Diplomas 12/8/6 px. Sin cambios en paneles, datos ni reglas de impresión. Pruebas sintéticas y negativo de separación rígida; medición frontend tras relevo efectivo y revisión independiente pendientes. No se declara terminada la fase 8 completa.
+
 > Cada módulo arma a mano su encabezado, su panel lateral, su tabla y sus espacios. Por eso el ERP no se ve igual de una sección a otra.
 > Sin migraciones, sin datos de producción y sin PII. Etiquetas: **C** código leído · **M** medido · **I** inferencia · **NV** sin verificar.
 
