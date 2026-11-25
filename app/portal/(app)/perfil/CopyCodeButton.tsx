@@ -1,41 +1,54 @@
-"use client";
+﻿"use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CheckIcon } from "@/components/Icon";
 
-/**
- * "Copiar código" del card TU CÓDIGO (Norte PortalProfile · SDD-0145). Copia el
- * Shipping Mark al portapapeles con feedback transitorio "Copiado" (1.8s, como
- * el Norte). Si el clipboard está bloqueado no rompemos — el código queda
- * visible arriba para copiarlo a mano.
- */
 export function CopyCodeButton({ markbox }: { markbox: string }) {
-  const [copied, setCopied] = useState(false);
+  return <CopyCode key={markbox} markbox={markbox} />;
+}
+
+function CopyCode({ markbox }: { markbox: string }) {
+  const [state, setState] = useState<"idle" | "pending" | "copied" | "manual">("idle");
+  const waiting = useRef(false);
+  const manual = useRef<HTMLInputElement>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
+  useEffect(() => {
+    if (state === "manual") { manual.current?.focus(); manual.current?.select(); }
+  }, [state]);
+
+  async function copy() {
+    if (waiting.current) return;
+    waiting.current = true;
+    if (timer.current) clearTimeout(timer.current);
+    setState("pending");
+    try {
+      await navigator.clipboard.writeText(markbox);
+      setState("copied");
+      timer.current = setTimeout(() => setState("idle"), 1800);
+    } catch {
+      setState("manual");
+    } finally {
+      waiting.current = false;
+    }
+  }
 
   return (
-    <button
-      type="button"
-      onClick={async () => {
-        try {
-          await navigator.clipboard.writeText(markbox);
-          setCopied(true);
-          setTimeout(() => setCopied(false), 1800);
-        } catch {
-          /* clipboard bloqueado: el código sigue visible arriba */
-        }
-      }}
-      className="btn btn-ghost mt-4 w-full inline-flex items-center justify-center gap-2"
-    >
-      {/* role="status": el lector de pantalla anuncia el "Copiado" */}
-      <span role="status" className="inline-flex items-center gap-2">
-        {copied ? (
-          <>
-            <CheckIcon size={16} /> Copiado
-          </>
-        ) : (
-          "Copiar código"
-        )}
-      </span>
-    </button>
+    <div>
+      {state === "manual" ? (
+        <div>
+          <p role="alert">No pudimos copiar el código. Selecciona el código y usa Ctrl+C o la opción Copiar de tu dispositivo.</p>
+          <label>Código para copiar manualmente
+            <input ref={manual} readOnly value={markbox} onFocus={(event) => event.currentTarget.select()} />
+          </label>
+        </div>
+      ) : null}
+      <button type="button" onClick={copy} disabled={state === "pending"} aria-busy={state === "pending"}
+        className="btn btn-ghost mt-4 w-full inline-flex items-center justify-center gap-2">
+        <span role="status" className="inline-flex items-center gap-2">
+          {state === "copied" ? <><CheckIcon size={16} /> Copiado</> : state === "pending" ? "Copiando…" : "Copiar código"}
+        </span>
+      </button>
+    </div>
   );
 }
