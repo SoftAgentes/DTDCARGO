@@ -28,6 +28,18 @@ const pendiente = {
 };
 
 describe("PendingInvoiceGate", () => {
+  it.each([
+    [0, 0, "0 m³ · 0 kg"],
+    [0.0012, 1234.56, "0,0012 m³ · 1.234,56 kg"],
+    [1234.5678, 1234.56789, "1.234,5678 m³ · 1.234,56789 kg"],
+  ])("lectura CBM %s y kg %s conserva su precisión", (cbm, weightKg, visible) => {
+    const input = Object.freeze({ ...pendiente, code: "F-DEMO-001", cbm, weightKg });
+    render(<PendingInvoiceGate pendiente={input} />);
+    expect(screen.getByText(visible)).toBeInTheDocument();
+    expect(screen.getByText("USD 876,78")).toBeInTheDocument();
+    expect(input.cbm).toBe(cbm);
+    expect(input.weightKg).toBe(weightKg);
+  });
   it("pide aceptar los T&C y lleva al flujo de aceptación", () => {
     render(<PendingInvoiceGate pendiente={pendiente} />);
     expect(screen.getByText("F-2026-0007")).toBeInTheDocument();
@@ -39,7 +51,7 @@ describe("PendingInvoiceGate", () => {
       "/portal/facturas/F-2026-0007/aceptar",
     );
     expect(screen.getByText("DTD-A116-06")).toBeInTheDocument();
-    expect(screen.getByText("1.022 m³ · 408.55 kg")).toBeInTheDocument();
+    expect(screen.getByText("1,022 m³ · 408,55 kg")).toBeInTheDocument();
   });
   it("muestra el monto pero ningún concepto de la factura", () => {
     render(<PendingInvoiceGate pendiente={pendiente} />);
@@ -69,16 +81,16 @@ describe("PendingInvoiceGate", () => {
     expect(screen.getByText("Embarques (3)")).toBeInTheDocument();
     expect(screen.getByText("DTD-A116-06 · DTD-A116-08 · DTD-A116-09")).toBeInTheDocument();
     expect(screen.getByText("Medida total")).toBeInTheDocument();
-    expect(screen.getByText("1.522 m³ · 528.55 kg")).toBeInTheDocument();
+    expect(screen.getByText("1,522 m³ · 528,55 kg")).toBeInTheDocument();
     expect(screen.getByText(/Suma de los 3 embarques; el monto también los cubre a todos/)).toBeInTheDocument();
-    expect(screen.queryByText("1.022 m³ · 408.55 kg")).toBeNull();
+    expect(screen.queryByText("1,022 m³ · 408,55 kg")).toBeNull();
     expect(screen.queryByText("Embarque")).toBeNull();
   });
   it("con un solo embarque en las líneas se ve como siempre", () => {
     render(<PendingInvoiceGate pendiente={{ ...pendiente, embarques: [{ code: "DTD-A116-06", cbm: 1.022, weightKg: 408.55 }] }} />);
     expect(screen.getByText("Embarque")).toBeInTheDocument();
     expect(screen.getByText("DTD-A116-06")).toBeInTheDocument();
-    expect(screen.getByText("1.022 m³ · 408.55 kg")).toBeInTheDocument();
+    expect(screen.getByText("1,022 m³ · 408,55 kg")).toBeInTheDocument();
     expect(screen.queryByText(/Suma de los/)).toBeNull();
   });
 });

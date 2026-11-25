@@ -1,4 +1,5 @@
 import { formatCbm } from "@/lib/shared/cbm";
+import { fmtNumeroPantalla } from "@/lib/shared/cifras";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -280,10 +281,10 @@ export default async function AcceptTermsPage({ params }: Props) {
                 <Field label="Envío asociado" value={order.shipmentCode} mono />
               ) : null}
               {medida.cbm != null ? (
-                <Field label={medida.varios ? "Volumen total" : "Volumen"} value={`${formatCbm(medida.cbm, { locale: "en-US" })} m³`} mono />
+                <Field label={medida.varios ? "Volumen total" : "Volumen"} value={formatCbm(medida.cbm, { unit: true })} mono />
               ) : null}
               {medida.weightKg != null ? (
-                <Field label={medida.varios ? "Peso total" : "Peso"} value={`${medida.weightKg.toFixed(0)} kg`} mono />
+                <Field label={medida.varios ? "Peso total" : "Peso"} value={`${fmtNumeroPantalla(medida.weightKg, { minimumFractionDigits: 0, maximumFractionDigits: 0 })} kg`} mono />
               ) : null}
             </dl>
           </div>

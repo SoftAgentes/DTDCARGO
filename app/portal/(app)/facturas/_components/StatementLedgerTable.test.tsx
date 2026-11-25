@@ -41,11 +41,11 @@ describe("StatementLedgerTable · anuladas (SDD-0556)", () => {
     expect(screen.getByText("Factura F-ANULADA · anulada")).toBeInTheDocument();
     expect(screen.queryByText("Abono · F-ANULADA")).toBeNull();
     // Total de cargos: sólo la viva.
-    expect(screen.getByText("Totales").parentElement).toHaveTextContent("USD 1,000.00");
-    expect(screen.getByText("Totales").parentElement).not.toHaveTextContent("USD 1,500.00");
+    expect(screen.getByText("Totales").parentElement).toHaveTextContent("USD 1.000,00");
+    expect(screen.getByText("Totales").parentElement).not.toHaveTextContent("USD 1.500,00");
     expect(
       screen.getByText(
-        "Recibimos USD 200.00 en pagos de facturas que después se anularon (F-ANULADA). " +
+        "Recibimos USD 200,00 en pagos de facturas que después se anularon (F-ANULADA). " +
           "No se descuentan de tu saldo pendiente: escríbele a tu asesor para aplicarlos a otra factura o pedir su devolución.",
       ),
     ).toBeInTheDocument();
@@ -76,10 +76,10 @@ describe("StatementLedgerTable · sobrepagos (SDD-0556)", () => {
         ]}
       />,
     );
-    expect(screen.getByText("Totales").parentElement).toHaveTextContent("USD 180.00");
+    expect(screen.getByText("Totales").parentElement).toHaveTextContent("USD 180,00");
     expect(
       screen.getByText(
-        "Este saldo ya descuenta USD 20.00 pagados de más en facturas ya pagadas. Mientras no se apliquen, lo que falta pagar es USD 200.00: escríbele a tu asesor para aplicarlos a otra factura o pedir su devolución.",
+        "Este saldo ya descuenta USD 20,00 pagados de más en facturas ya pagadas. Mientras no se apliquen, lo que falta pagar es USD 200,00: escríbele a tu asesor para aplicarlos a otra factura o pedir su devolución.",
       ),
     ).toBeInTheDocument();
   });

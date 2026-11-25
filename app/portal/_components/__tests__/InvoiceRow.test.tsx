@@ -29,17 +29,17 @@ describe("InvoiceRow", () => {
   it("una viva con saldo muestra su «Saldo» y el total sin tachar", () => {
     render(<InvoiceRow invoice={inv()} />);
     expect(screen.getByText("Saldo")).toBeInTheDocument();
-    expect(screen.getByText("USD 700.00")).toBeInTheDocument();
-    expect(screen.getByText("USD 1,000.00")).not.toHaveClass("line-through");
+    expect(screen.getByText("USD 700,00")).toBeInTheDocument();
+    expect(screen.getByText("USD 1.000,00")).not.toHaveClass("line-through");
   });
 
   it("una anulada con abono no muestra «Saldo»: total tachado y lo recibido a la vista", () => {
     render(<InvoiceRow invoice={inv({ status: "anulada" })} />);
     expect(screen.queryByText("Saldo")).toBeNull();
-    expect(screen.queryByText("USD 700.00")).toBeNull();
-    expect(screen.getByText("USD 1,000.00")).toHaveClass("line-through");
+    expect(screen.queryByText("USD 700,00")).toBeNull();
+    expect(screen.getByText("USD 1.000,00")).toHaveClass("line-through");
     expect(screen.getByText("Recibido")).toBeInTheDocument();
-    expect(screen.getByText("USD 300.00")).toBeInTheDocument();
+    expect(screen.getByText("USD 300,00")).toBeInTheDocument();
   });
 
   it("una anulada sin pagos no dice «Recibido»", () => {
