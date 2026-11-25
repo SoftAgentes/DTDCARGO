@@ -95,7 +95,7 @@ describe("SDD-0686 fase 3 · app móvil y Noticias web sin vino de acción", () 
     if (!fuente) throw new Error(`Ruta no inventariada: ${objetivo}`);
     const original = fuente.texto;
     const ancla = "focus:border-accion ";
-    expect(cuentaVino(original)).toBe(0);
+    expect(fuente.cuenta).toBe(0);
     expect(original.split(ancla)).toHaveLength(2);
     const control = original.replace(ancla, "focus:border-ink ");
     const mutado = original.replace(ancla, "focus:border-wine ");
