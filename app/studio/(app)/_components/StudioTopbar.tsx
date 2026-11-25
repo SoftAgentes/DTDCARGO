@@ -153,6 +153,7 @@ export function StudioTopbar({
         {/* Search button */}
         <div className="studio-topbar__search">
           <button
+            type="button"
             onClick={() => setSearchOpen(true)}
             aria-label={t("chrome.topbar.search_aria", { key: modKey })}
             style={{

@@ -888,3 +888,23 @@ reales: 765 archivos, cero diagnósticos y exit 0 sobre df6b2f93b. Producto y
 fixture no cambian después de la medición; no cierra aceptación global ni release.
 ### Fase 3 · Nómina (task_068acc7963b9)
 Base d31753859. Denominador asignado: 18 instancias DrawerShell en 16 consumidores de app/studio/(app)/nomina/_components; EnviarComunicacionDrawer y RevisarSolicitudDrawer tienen dos instancias cada uno. Allowlist exacta en .agents/handoffs/task_068acc7963b9.md: esos dieciséis consumidores, banco scripts/nomina-paneles-fixture.mjs, fixtures scripts/fixtures/nomina-paneles.tsx y nomina-paneles-datos.ts, prueba y evidencia propias, esta spec y handoff. Sin acciones, permisos, avisos de borrador F11 ni componentes compartidos. Criterio de selección: propósito y medición; si contenido/pie no cabe se escala sm→md→lg, sin cuarto ancho. Amonestación conserva pie de navegación por pasos y submit HTML final. Estados sin formulario no reciben submit ficticio. Completado: 18/18 instancias (13 sm, 4 md, 1 lg), 108 observaciones por versión en 1400/390/320, 16 contratos diferidos y 86/86 casos. Recibo tipado AsistenciaEditar sustituye ese caso inicial, vinculado a SHA y blob. Producto 23f451a76 y recibo ec1d71460. Composición posterior con F11 8c26d5266 mediante merge 01c453399: 109/109 contratos solapados, sin navegador de la combinación ni verify general. Evidencia y límites en evidencia-nomina y handoffs propios; sin publicación.
+## Fase 4: tipos y área de botones del chrome (task_1f2bfda58216)
+
+Hijo de ab49993d8: siete sitios sin type en NotificationBell, StudioSidebar,
+StudioTopbar y GlobalSearchModal declaran button por su intención de acción
+sin envío de formulario. No cambia copy, handlers, navegación ni permisos.
+Antes de modificar Contraer se mide su caja real; después se verifica mínimo
+BTN-01 de 32×32 escritorio y 44×44 touch, foco/teclado, abierto/cerrado y
+solape. Icono, densidad, Datos/Plan y diseño del menú pendiente de Sam se
+preservan. Allowlist exacta, turnos separados de focal/navegador y evidencia
+en .agents/handoffs/task_1f2bfda58216.md. Sin verify global ni servicios reales.
+
+Cierre focal: AST 7 sitios sin type en base y 0 en candidato; pruebas de los
+consumidores reales/teclado y relacionados 92/92 antes del CSS de objetivos.
+CSS final contrastado en navegador real con 15 registros base/candidato:
+26×26 y alto 30 previos; mínimos efectivos 32×32 escritorio y 44×44 touch,
+sin solape efectivo ni cambio de iconos. Tipos/lint finales y gates locales
+exit 0. Foco real confirmado con hasFocus=true en Chromium instalado tras
+limitar la evidencia de Orca de fondo; no se repitió el banco después.
+Retorno a BODY al desmontar superior y roce de wordmark a 200px son heredados,
+fuera de este ajuste de semántica/área. Evidencia, matriz y límites en handoff.

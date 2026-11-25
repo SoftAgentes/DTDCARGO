@@ -14,6 +14,7 @@
  */
 
 import Link from "next/link";
+import styles from "./StudioSidebar.module.css";
 import { usePathname } from "next/navigation";
 import {
   useCallback,
@@ -645,6 +646,7 @@ export function StudioSidebar({
 
       {/* Logo + collapse trigger */}
       <div
+        className={styles.brandRow}
         style={{
           height: "var(--topbar-h)",
           padding: collapsed ? "0" : "0 12px 0 16px",
@@ -662,12 +664,14 @@ export function StudioSidebar({
         <Logo collapsed={collapsed} />
         {!collapsed && (
           <button
+            type="button"
+            className={`${styles.collapseControl} ${styles.headerCollapse}`}
             onClick={toggleCollapsed}
             title={t("chrome.sidebar.collapse")}
             aria-label={t("chrome.sidebar.collapse")}
             style={{
-              width: 26,
-              height: 26,
+              width: 32,
+              height: 32,
               flexShrink: 0,
               display: "inline-flex",
               alignItems: "center",
@@ -839,6 +843,8 @@ export function StudioSidebar({
         }}
       >
         <button
+          type="button"
+          className={`${styles.collapseControl} ${styles.footerCollapse}`}
           onClick={toggleCollapsed}
           aria-label={collapsed ? t("chrome.sidebar.expand") : t("chrome.sidebar.collapse")}
           style={{
