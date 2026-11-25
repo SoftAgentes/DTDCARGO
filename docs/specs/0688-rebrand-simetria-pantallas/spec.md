@@ -871,3 +871,12 @@ Resultado focal Club: 25/25 casos en dos suites, Vitest serial un worker, exit 0
 ESLint de seis TSX exit 0. Reproduccion SSR antes/despues en memoria y sin datos
 reales confirma inscripcion -> Eventos y error sin rastro. Navegador sintetico
 pendiente de relevo Pila; no se declara verify/build ni cierre visual completo.
+
+Cierre navegador Club: recibos DOM de alta, edicion, asistencia y edicion del evento
+marcan solo el ID correcto con su tono; parametros conservados. Error sin rastro,
+cancelacion con foco restaurado, expiracion sin cambiar filtro/tab, participantes,
+otras tabs y ausencia verificados en fixture estatico con consumidores reales y
+acciones/router/vistas ajenas sustituidos. Servidor/pestana cerrados y ventana cedida
+a Calendario. Sin Next/RSC real, autenticacion, backend ni fuentes Next; reduced-motion
+y pendientes cubiertos por suite focal, no por emulacion de navegador. Verify canonico
+pendiente del Director por restriccion explicita. Evidencia detallada en handoff propio.
