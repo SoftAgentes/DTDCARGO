@@ -905,3 +905,16 @@ reales: 765 archivos, cero diagnósticos y exit 0 sobre df6b2f93b. Producto y
 fixture no cambian después de la medición; no cierra aceptación global ni release.
 ### Fase 3 · Nómina (task_068acc7963b9)
 Base d31753859. Denominador asignado: 18 instancias DrawerShell en 16 consumidores de app/studio/(app)/nomina/_components; EnviarComunicacionDrawer y RevisarSolicitudDrawer tienen dos instancias cada uno. Allowlist exacta en .agents/handoffs/task_068acc7963b9.md: esos dieciséis consumidores, banco scripts/nomina-paneles-fixture.mjs, fixtures scripts/fixtures/nomina-paneles.tsx y nomina-paneles-datos.ts, prueba y evidencia propias, esta spec y handoff. Sin acciones, permisos, avisos de borrador F11 ni componentes compartidos. Criterio de selección: propósito y medición; si contenido/pie no cabe se escala sm→md→lg, sin cuarto ancho. Amonestación conserva pie de navegación por pasos y submit HTML final. Estados sin formulario no reciben submit ficticio. Completado: 18/18 instancias (13 sm, 4 md, 1 lg), 108 observaciones por versión en 1400/390/320, 16 contratos diferidos y 86/86 casos. Recibo tipado AsistenciaEditar sustituye ese caso inicial, vinculado a SHA y blob. Producto 23f451a76 y recibo ec1d71460. Composición posterior con F11 8c26d5266 mediante merge 01c453399: 109/109 contratos solapados, sin navegador de la combinación ni verify general. Evidencia y límites en evidencia-nomina y handoffs propios; sin publicación.
+
+### Adopción local de acciones por lote · Cola QR (task_9c61ded03132)
+
+Contrato de §6, SDD-0033 y TBL-01: la selección solo contiene IDs de filas visibles pendientes de la cola activa. Cambiar prioridad, almacén o pestaña limpia explícitamente la selección; un refresh conserva únicamente las filas aún visibles y elegibles. Contador, casillas, marcar todas y payload del panel comparten ese conjunto por ID. El panel abierto actualiza sus IDs al perder una parte; sin filas se cierra y el foco vuelve a un control disponible. Limpiar devuelve foco a marcar todas o al filtro de almacén. No se agregan acciones ni cambian permisos, filtros de servidor o servicios.
+
+Allowlist exacta:
+- `app/studio/(app)/cola-qr/_components/QrQueueClient.tsx`
+- `app/studio/(app)/cola-qr/_components/QrQueueTable.tsx`
+- `app/studio/(app)/cola-qr/_components/__tests__/seleccion-lote.test.tsx`
+- `docs/specs/0688-rebrand-simetria-pantallas/spec.md` (esta adenda)
+- `.agents/handoffs/task_9c61ded03132.md`
+
+Aceptación: tabla y panel reales con acciones sustituidas en memoria; A→B al cambiar filtro, cambios de pestaña/estado, marcar todas con conteos iguales e IDs diferentes, estado mixto y nombres accesibles, Limpiar y foco; panel abierto sin IDs obsoletos. Baseline externo fechado `qr-cambio-filtro-60d2.json` sustituía tabla y panel: es pista, no prueba de esta adopción. Se mide de nuevo con tabla real. Este corte no cierra la fase global ni adopta otras barras del Studio.
