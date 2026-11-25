@@ -128,7 +128,7 @@ export default async function PortalComprobantePage({ params }: Props) {
               gap: 24,
               flexWrap: "wrap",
               paddingBottom: 24,
-              borderBottom: "2px solid var(--doc-ink)",
+              borderBottom: "2px solid var(--doc-wine)",
             }}
           >
             <div>
@@ -156,7 +156,7 @@ export default async function PortalComprobantePage({ params }: Props) {
               >
                 {brand.kind === "dtd" ? (
                   <>
-                    Con <span style={{ color: "var(--doc-wine)" }}>Confianza</span>,
+                    Con <span style={{ color: "var(--doc-ink)" }}>Confianza</span>,
                     de China a tu puerta.
                   </>
                 ) : null}
@@ -179,7 +179,7 @@ export default async function PortalComprobantePage({ params }: Props) {
                   fontFamily: "var(--font-jetbrains-mono), ui-monospace, monospace",
                   fontWeight: 700,
                   fontSize: 15,
-                  color: "var(--doc-wine)",
+                  color: "var(--doc-ink)",
                   marginTop: 3,
                 }}
               >
@@ -194,8 +194,9 @@ export default async function PortalComprobantePage({ params }: Props) {
                   textTransform: "uppercase",
                   padding: "5px 10px",
                   borderRadius: 999,
-                  color: pill.color,
-                  background: `color-mix(in srgb, ${pill.color} 14%, var(--doc-surface))`,
+                  color: "var(--doc-ink)",
+                  background: "var(--doc-base)",
+                  border: "1px solid var(--doc-border)",
                 }}
               >
                 {pill.label}
@@ -228,7 +229,7 @@ export default async function PortalComprobantePage({ params }: Props) {
               <PartyName>{inv.clientName}</PartyName>
               <PartyLine mono>
                 Shipping Mark ·{" "}
-                <b style={{ color: "var(--doc-wine)" }}>{printMarkbox(client.markbox)}</b>
+                <b style={{ color: "var(--doc-ink)" }}>{printMarkbox(client.markbox)}</b>
               </PartyLine>
               {client.address ? <PartyLine>{client.address}</PartyLine> : null}
             </Party>
@@ -342,7 +343,7 @@ export default async function PortalComprobantePage({ params }: Props) {
                     fontFamily: "var(--font-jetbrains-mono), ui-monospace, monospace",
                     fontWeight: 700,
                     fontSize: 21,
-                    color: "var(--doc-wine)",
+                    color: "var(--doc-ink)",
                   }}
                 >
                   {formatInvoiceAmount(c.total, inv.currency)}
@@ -385,7 +386,7 @@ export default async function PortalComprobantePage({ params }: Props) {
                         "var(--font-jetbrains-mono), ui-monospace, monospace",
                       fontWeight: 800,
                       fontSize: 15,
-                      color: "var(--doc-warning)",
+                      color: "var(--doc-ink)",
                     }}
                   >
                     {formatInvoiceAmount(c.balance, inv.currency)}
@@ -437,11 +438,12 @@ export default async function PortalComprobantePage({ params }: Props) {
           </div>
         </div>
 
-        {/* ── Footer navy ── */}
+        {/* ── Footer en tinta (BD-076) ── */}
         <footer
           style={{
-            background: "var(--doc-ink)",
-            color: "var(--doc-cream)",
+            background: "var(--doc-surface)",
+            color: "var(--doc-ink)",
+            borderTop: "1px solid var(--doc-border)",
             padding: "18px clamp(24px, 5vw, 52px)",
             display: "flex",
             justifyContent: "space-between",
@@ -450,8 +452,8 @@ export default async function PortalComprobantePage({ params }: Props) {
             flexWrap: "wrap",
           }}
         >
-          <div style={{ fontSize: 11, color: "rgba(251,250,247,.72)" }}>
-            <b style={{ color: "var(--doc-cream)" }}>
+          <div style={{ fontSize: 11, color: "var(--doc-ink-soft)" }}>
+            <b style={{ color: "var(--doc-ink)" }}>
               {brand.legalName ?? brand.name}
             </b>{" "}
             · {brand.supportEmail}
@@ -462,7 +464,7 @@ export default async function PortalComprobantePage({ params }: Props) {
               fontFamily: "var(--font-archivo-black)",
               fontWeight: 600,
               fontSize: 11,
-              color: "var(--doc-wine)",
+              color: "var(--doc-ink)",
             }}
           >
             {brand.kind === "dtd" ? "Con Confianza, de China a tu puerta." : ""}
@@ -598,7 +600,7 @@ function Th({ children, right = false }: { children: ReactNode; right?: boolean 
         color: "var(--doc-ink-mute)",
         textAlign: right ? "right" : "left",
         padding: "10px 12px",
-        borderBottom: "2px solid var(--doc-ink)",
+        borderBottom: "2px solid var(--doc-wine)",
       }}
     >
       {children}

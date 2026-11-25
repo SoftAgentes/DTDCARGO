@@ -11,7 +11,7 @@ vi.mock("@/lib/portal/portal-queries", () => ({
   getPortalClient: async () => h.client ? { markbox: "XX-YY-1234", address: "Dirección ficticia" } : null,
 }));
 vi.mock("@/lib/studio/aliados/brand-resolve", () => ({ resolveBrandForPortal: async () => ({
-  kind: h.ally ? "ally" : "dtd", name: h.ally ? "Aliado ficticio" : "DTD Cargo",
+  kind: h.ally ? "aliado" : "dtd", name: h.ally ? "Aliado ficticio" : "DTD Cargo",
   legalName: "Entidad ficticia", supportEmail: "ayuda@example.invalid", supportWebsite: "https://example.invalid",
 }) }));
 vi.mock("@/components/BrandMark", () => ({ BrandMark: () => <span data-logo>Logo ficticio</span> }));
@@ -57,5 +57,38 @@ describe("Comprobante HTML: cifras SSR reales", () => {
   it.each(["invoice","client"])("sin %s mantiene gate 404", async missing=>{
     h.invoice=missing==="invoice"?null:invoice();h.client=missing!=="client";
     await expect(ssr()).rejects.toThrow("NEXT_NOT_FOUND");
+  });
+});
+
+describe("Comprobante HTML: hoja y controles separados BD-076", () => {
+  it.each([false,true])("marca aliada=%s conserva identidad pública y privacidad del markbox",async ally=>{
+    h.ally=ally;h.invoice=invoice();
+    const {article,doc,html}=await ssr();
+    const vino=[...article.querySelectorAll<HTMLElement>("[style]")].filter(e=>e.style.color==="var(--doc-wine)");
+    expect(vino.map(e=>e.textContent)).toEqual(ally?["Aliado ficticio"]:[]);
+    expect(article.querySelector("header")?.style.borderBottom).toBe("2px solid var(--doc-wine)");
+    expect(article.textContent).toContain("YY-1234");expect(article.textContent).not.toContain("XX-YY-1234");
+    expect(article.textContent).toContain("ayuda@example.invalid");expect(article.textContent).toContain("https://example.invalid");
+    expect(article.textContent).toContain("Entidad ficticia");expect(article.textContent).toContain("Nota pública ficticia");
+    expect(article.textContent).toContain(ally?"Aliado ficticio":"DTD Cargo");
+    if(ally)expect(article.textContent).not.toContain("Con Confianza");
+    const estado=[...article.querySelectorAll("span")].find(e=>e.textContent==="Pendiente");
+    expect(estado?.style.color).toBe("var(--doc-ink)");
+    expect(article.querySelector("button")).toBeNull();
+    expect(doc.querySelector("[data-print-hide] button")?.textContent).toContain("Imprimir");
+    expect(html).toContain("[data-print-hide] { display: none !important; }");
+    expect(html).toContain("#portal-comprobante, #portal-comprobante * { visibility: visible !important; }");
+  });
+  it.each([
+    {status:"anulada" as const,paid:300,total:1000,label:"Anulada"},
+    {status:"emitida" as const,paid:1500,total:1000,label:"Pagada"},
+    {status:"emitida" as const,paid:0,total:1000,label:"Pendiente"},
+  ])("estado $label se entiende sin color",async caso=>{
+    h.invoice=invoice(caso);const {article}=await ssr();
+    expect(article.textContent).toContain(caso.label);
+    if(caso.status==="anulada")expect(article.textContent).toContain("lo que pagaste en ella no se descuenta");
+    if(caso.paid>=caso.total || caso.status==="anulada")expect(article.textContent).not.toContain("Saldo pendiente");
+    expect(article.textContent).toContain("Total");
+    if(caso.paid>0)expect(article.textContent).toContain("Pagado");
   });
 });

@@ -1553,3 +1553,7 @@ ShippingBoxLabel ya cumple en claro; impresión desde tema oscuro restablece
 tinta y blanco solo en la etiqueta. Allowlist, rutas y evidencia comparativa
 en `.agents/handoffs/task_90995d03730d.md`. Sin flujo de guardar, cambios de
 datos/cálculos, documentos productivos, credenciales, impresora ni envíos.
+
+## Comprobante HTML Portal - task_4be1259a5556
+
+BD-076 regla 8: hoja en tinta, vino solo identidad y linea de cabecera; acciones de pantalla fuera del articulo se ocultan al imprimir. Aliado mantiene identidad y datos publicos. Allowlist exacta: `app/portal/(app)/facturas/[code]/comprobante/page.tsx`, `app/portal/(app)/facturas/[code]/comprobante/page.lectura.test.tsx`, `scripts/comprobante-portal-0687.cjs`, `.agents/handoffs/task_4be1259a5556.md` y este spec. Sin PDF hermano, DTO ni gates.
