@@ -710,3 +710,30 @@ Sin cambios de producto. Servir únicamente bundle, tres CSS, dos fuentes y ruta
 sintéticas exactas del fixture, loopback y 404 por defecto. Prueba HTTP focal sin
 navegador: recursos cargan y recurso ficticio inocuo no permitido devuelve 404.
 No leer archivos privados ni ensayar rutas de ataque.
+
+
+### Fase 8 · evidencia comparativa local de Ficha propuesta
+
+Encargo task_141fa7fa949d, hijo aislado desde d439b0c3b. La revisión aprobó la extracción como propuesta; no autoriza promoción ni publicación. Antes toma de git 76e1566cd los dos paneles y CSS sin Ficha; después importa los componentes actuales. Siete registros ficticios cubren lectura completa/larga, privacidad, cero/China, ausentes, contenedor con/sin corrección y edición fuera. Registro completo `satisfies Shipment`, compartido con la prueba real consumidora; sin `as unknown as Shipment` en ese fixture.
+
+Allowlist exacta:
+
+- `scripts/fixtures/ficha-registros.ts`
+- `scripts/fixtures/ficha-comparacion.tsx`
+- `scripts/fixtures/ficha-comparacion.css`
+- `scripts/ficha-comparacion-build.mjs`
+- `scripts/ficha-comparacion-check.mjs`
+- `scripts/ficha-focal.mjs`
+- `app/studio/(app)/tracking/[id]/__tests__/ficha-consumidores.test.tsx` (solo importar fixture completo tipado)
+- `docs/specs/0688-rebrand-simetria-pantallas/spec.md`
+- `.agents/handoffs/task_141fa7fa949d.md`
+- `docs/design/rebrand-erp/ficha-comparacion/README.md` (índice y límites de la muestra local)
+
+Artefactos generados locales bajo `.harness/progress/task_141fa7fa949d/`: muestra HTML autocontenida navegable con fuentes Nunito Sans/Sora/JetBrains Mono locales, manifiesto SHA256, inventario de listas/pares/FormData por escenario, mediciones y PNG. No se versionan bundles ni datos reales. El marco de prueba aísla IDs/formularios con iframes srcdoc y sustituye solo acciones/modal; no simula la presentación de Datos/Plan ni Ficha. CLI: `node scripts/ficha-comparacion-build.mjs`; `node scripts/ficha-focal.mjs`; navegador intensivo espera turno, con `node scripts/ficha-comparacion-check.mjs`.
+
+Zoom nativo: reutiliza método documentado por el arnés local del Director en task_ba3f2a392edf, Chromium headless y extensión/perfil temporales propios, tabs.setZoom/getZoom=2; se distingue de ampliación CSS del selector de muestra. No se inicia lector global de Sam: semántica DOM no es lector manual. Para no tocar el portapapeles global, Ctrl+C se intercepta con preventDefault y se verifica selección/recibo en memoria; Ctrl+V usa adaptador local. Esa evidencia no certifica portapapeles del sistema.
+
+Producto, catálogo y estado proposed permanecen intactos; promoción espera veredicto y aceptación. Matriz prevista: 320/390/1280, claro/oscuro, Normal/Compacta/Súper compacta y zoom 100/200 nativo. Contraste calculado sobre términos/valores reales y fondo efectivo, CSS/fuentes y geometría por lado; diferencias/herencias se documentan sin inventar cumplimiento visual. Sin shell autenticado ni acciones/servicios reales.
+
+
+Resultado: suite focal 57/57 con exit nativo 0; tipos del fixture sin diagnósticos. Banco de 378 combinaciones antes/después: inventario, payload, controles y geometría iguales, contraste mínimo 6,0279:1. Las 126 combinaciones a zoom nativo 200% con paneles efectivos 320/390/632 CSS px no presentan desborde; el estrés a ventanas físicas 320/390 con paneles efectivos 128/163 deja 60 combinaciones con desborde heredado igual en ambos lados, sin corrección de producto. Teclado/selección y copia interceptada en memoria verificados; lector manual y clipboard global no ejecutados. HTML normal autocontenido en `%LOCALAPPDATA%/DTD-rebrand-evidencia/task_141fa7fa949d/index.html`; capturas 100% revisadas, PNG fullPage nativos 200% recortados y excluidos como prueba visual completa. Proposed se conserva hasta veredicto y aceptación.
