@@ -16,6 +16,7 @@
  * conserva quién la ve.
  */
 
+import { CopiarCodigo } from "@/app/studio/_components/ui/CopiarCodigo";
 import Link from "next/link";
 import { Suspense } from "react";
 import { notFound, redirect } from "next/navigation";
@@ -374,6 +375,7 @@ export async function ClientDetailContent({ markbox, enPanel = false }: { markbo
         historial={codigosAnteriores}
         canEdit={puedeEditarClientes}
       />
+      <CopiarCodigo codigo={client.markbox} tipo="Shipping Mark" />
       <h1
         className="studio-display"
         style={{

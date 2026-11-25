@@ -1,3 +1,4 @@
+import { CopiarCodigo } from "@/app/studio/_components/ui/CopiarCodigo";
 import presentation from "../_components/InvoiceDetailPresentation.module.css";
 import { formatoImportePantalla, saldoDisponiblePantalla } from "@/lib/shared/importe-pantalla";
 /**
@@ -184,6 +185,8 @@ export default async function InvoiceDetailPage({
         <span
           style={{
             font: "800 18px/1 var(--f-mono)",
+            overflowWrap: "anywhere",
+            minWidth: 0,
             color: "var(--ink)",
             letterSpacing: "0.02em",
             padding: "8px 14px",
@@ -194,6 +197,7 @@ export default async function InvoiceDetailPage({
         >
           {invoice.invoice_code}
         </span>
+        <CopiarCodigo codigo={invoice.invoice_code} tipo="factura" />
         <h1
           className="studio-display"
           style={{

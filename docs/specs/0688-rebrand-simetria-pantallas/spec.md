@@ -263,6 +263,26 @@ Color (SDD-0686), formato de cifras (SDD-0687), las **medidas** en el Portal (an
 
 Con esto, todos los pendientes de decisión de esta spec quedan cerrados.
 
+### F17 · primer grupo de copia · task_69e69da0bd49
+
+Allowlist previa: `app/studio/_components/ui/CopiarCodigo.tsx`, su prueba
+`CopiarCodigo.test.tsx`, `docs/governance/components/copiar-codigo.json`,
+`docs/governance/generated/component-registry.json` (solo índice derivado),
+`app/studio/(app)/facturacion/[code]/page.tsx`,
+`app/studio/(app)/tracking/[id]/_components/ShipmentHeader.tsx`,
+`app/studio/(app)/clientes/_components/ClientDetailContent.tsx`,
+`app/studio/(app)/embarques/_components/EmbarquesClient.tsx`,
+`scripts/fixtures/copiar-codigo.tsx`, `scripts/copiar-codigo-fixture.mjs`,
+esta spec y `.agents/handoffs/task_69e69da0bd49.md`.
+
+Primitiva Studio proposed, inspirada en CopyCodeButton del Portal sin importarlo.
+Recibe solo código ya visible/autorizado y tipo; nunca entidad completa o nombre.
+Copia literal sin normalizar. Ausente/vacío no ofrece acción; DTD-0000 no se
+interpreta globalmente: cada consumidor respeta su rama visible y significado.
+Copiado solo al resolver; rechazo/API ausente ofrece selección manual del literal.
+Control hermano del chip de historial y del botón de contenedor, sin anidación.
+Sin editar Migas ni ampliar permisos. Superficies restantes y promoción pendientes.
+
 ## 12. Límites
 
 Las cifras son conteos de código; no se abrió ninguna pantalla. Un número suelto puede coincidir con el token y verse bien. El orden por «operación diaria» es inferencia: no se midió el uso real de cada módulo.

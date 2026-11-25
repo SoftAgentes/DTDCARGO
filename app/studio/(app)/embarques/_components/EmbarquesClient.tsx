@@ -29,6 +29,7 @@
  *   total en color lleva a la factura o a la pre-orden en Facturación.
  */
 
+import { CopiarCodigo } from "@/app/studio/_components/ui/CopiarCodigo";
 import { formatCbm } from "@/lib/shared/cbm";
 import Link from "next/link";
 import { EncabezadoPagina } from "@/app/studio/_components/ui/EncabezadoPagina";
@@ -1104,6 +1105,8 @@ function ListaDeContenedores({
                     <span
                       style={{
                         font: "700 12px/1 var(--f-mono)",
+                        overflowWrap: "anywhere",
+                        minWidth: 0,
                         color: "var(--ink)",
                         letterSpacing: "0.02em",
                       }}
@@ -1188,6 +1191,7 @@ function ListaDeContenedores({
                 </span>
               </span>
             </button>
+            <CopiarCodigo codigo={c?.containerNo} tipo="contenedor" />
             {c && dinero && (
               <MontoOculto
                 texto={dinero.sinFacturarUsd > 0 ? fmtUsd(dinero.sinFacturarUsd) : null}
