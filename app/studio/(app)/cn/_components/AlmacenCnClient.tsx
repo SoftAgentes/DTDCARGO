@@ -169,9 +169,14 @@ function AlmacenCnView({
   const [status, setStatus] = useState(statusDelSelector(params.get("status")));
 
   // Bulk selection (set de receipt IDs)
-  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [storedSelected, setSelected] = useState<Set<string>>(new Set());
+  const selected = new Set(receipts.filter((r) => storedSelected.has(r.id)).map((r) => r.id));
+  // La URL ya limpia por key; un refresh de esa misma URL también debe
+  // retirar los IDs ausentes antes de entregar selección a tabla y callbacks.
+  if (selected.size !== storedSelected.size) setSelected(selected);
   const toggleOne = (id: string) =>
     setSelected((prev) => {
+      if (!receipts.some((r) => r.id === id)) return prev;
       const next = new Set(prev);
       if (next.has(id)) next.delete(id);
       else next.add(id);
@@ -1422,6 +1427,7 @@ function BulkBar({
               action: t(BULK_LABEL_KEYS[confirmAction]),
               count,
             })}
+            {" "}{codigosElegidos}
           </span>
           <button
             type="button"
