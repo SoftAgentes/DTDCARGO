@@ -47,10 +47,10 @@ function inline(file: string, replace: Record<string, string> = {}): string {
   return out.join("\n");
 }
 
-async function correr(migracion: string = FILE_0559): Promise<string> {
+async function correr(migracion: string = FILE_0559, fixture: (sql: string) => string = (sql) => sql): Promise<string> {
   const db = await pgliteLimpio();
   try {
-    const res = await db.exec(inline(CONTRACT, { [M0559]: migracion }));
+    const res = await db.exec(fixture(inline(CONTRACT, { [M0559]: migracion })));
     const ultima = res.filter((r) => r.rows.length > 0).at(-1);
     return String((ultima?.rows[0] as { resultado?: string } | undefined)?.resultado ?? "");
   } finally {
@@ -58,12 +58,47 @@ async function correr(migracion: string = FILE_0559): Promise<string> {
   }
 }
 
+/** UUIDs v4 fijados y distintos; todos contienen 8001 por construcción, sin leer fichas. */
+function uuidFijados(sql: string): string {
+  const origen = "v_uuid uuid := pg_catalog.gen_random_uuid();";
+  expect(sql.split(origen)).toHaveLength(2);
+  return sql.replace("create schema extensions;", "create schema extensions; create sequence extensions.uuid_secuencia;")
+    .replace(origen, "v_uuid uuid := ('80018001-0000-4000-8000-' || lpad(nextval('extensions.uuid_secuencia')::text, 12, '0'))::uuid;");
+}
+
+const PROCEDENCIA = `assert exists (select 1 from extensions.uuid_emitidos u
+    where ch.internal_email = 'c-' || replace(u.valor::text, '-', '') || '@sin-comprobar.invalid')`;
+const CONTROL_ANTERIOR = "assert position('8001' in ch.internal_email) = 0 and position('ana' in ch.internal_email) = 0";
+
 function mutar(desde: string, hacia: string): string {
   expect(FILE_0559.includes(desde), `el mutante no encontró: ${desde.slice(0, 60)}`).toBe(true);
   return FILE_0559.replace(desde, hacia);
 }
 
 describe("SDD-0646 · migración 0559 (correo comprobado del registro por link)", () => {
+  it("reproduce el falso positivo anterior con UUID fijado que contiene 8001", async () => {
+    await expect(correr(FILE_0559, (sql) => {
+      expect(sql.split(PROCEDENCIA)).toHaveLength(2);
+      return uuidFijados(sql).replace(PROCEDENCIA, CONTROL_ANTERIOR);
+    })).rejects.toThrow("la dirección interna sale de un dato del cliente");
+  }, SLOW);
+
+  it.each(["DTD-8001", "OTRO-9922"])("la procedencia y el formato aceptan coincidencia 8001 con ficha %s", async (markbox) => {
+    await expect(correr(FILE_0559, (sql) => uuidFijados(sql).replaceAll("DTD-8001", markbox)))
+      .resolves.toBe("TEST 0559 GREEN");
+  }, SLOW);
+
+  it("rechaza dependencia real del id del cliente aunque conserve el formato", async () => {
+    const origen = "public.portal_email_interno_nuevo()";
+    // Se sustituye únicamente la dirección del backfill por el UUID de la ficha.
+    const inicio = FILE_0559.lastIndexOf("insert into public.client_email_checks");
+    expect(inicio).toBeGreaterThan(0);
+    const cola = FILE_0559.slice(inicio);
+    expect(cola).toContain(origen);
+    const m = FILE_0559.slice(0, inicio) + cola.replace(origen, "'c-' || replace(c.id::text, '-', '') || '@sin-comprobar.invalid'");
+    await expect(correr(m, uuidFijados)).rejects.toThrow("la dirección interna sale de un dato del cliente");
+  }, SLOW);
+
   it("el contrato pasa con la migración real", async () => {
     await expect(correr()).resolves.toBe("TEST 0559 GREEN");
   }, SLOW);
@@ -323,7 +358,7 @@ rollback;`);
 
   it("mutante: revocar y volver a invitar borra la señal de «nunca comprobado»", async () => {
     const m = mutar("           ) then 'nunca_comprobado'", "           ) then 'sin_comprobar'");
-    await expect(correr(m)).rejects.toThrow(/el equipo dejó de ver que el correo nunca se comprobó/);
+    await expect(correr(m, uuidFijados)).rejects.toThrow(/el equipo dejó de ver que el correo nunca se comprobó/);
   }, SLOW);
 
   it("mutante: las cuentas por link que ya existían nacen comprobadas", async () => {
