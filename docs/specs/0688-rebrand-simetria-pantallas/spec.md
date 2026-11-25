@@ -870,3 +870,9 @@ F7 · recibo final 2026-11-25: 67 pruebas focales, lint y matriz de 18 escenario
 aprobados; TS semántico focal con TypeScript 6.0.3 y declaraciones/dependencias
 reales: 765 archivos, cero diagnósticos y exit 0 sobre df6b2f93b. Producto y
 fixture no cambian después de la medición; no cierra aceptación global ni release.
+
+### Fase 5 · listados Nómina y TMS (task_eebf618c2d7d)
+
+Base 13f460916. Allowlist previa exacta en .agents/handoffs/task_eebf618c2d7d.md: nomina/page.tsx y tms/page.tsx, fixture propio con extracción AST, prueba de componentes, recibo/capturas propios, esta spec y handoff. Migrar dos literales a EncabezadoPagina proposed sin cambiar API ni promoverlo, preservando eyebrow, título, bajada completa y TmsHeaderActions en cuatro estados con todos los parámetros. Sin ficha, consultas, permisos ni datos reales. Banco solo tras cierre físico de Calendario; revisión independiente pendiente.
+
+Recibo F5 Nómina/TMS: producto 17884a303; 15/15 pruebas, tipos/lint focales y gates documentales exit 0. Inventario de los mismos 700 archivos: 93→91 literales, 7→9 adopciones; 90+90 observaciones con CSS y fuentes reales en 1280/390/320, dos temas y tres densidades. Copy idéntico, sin recortes/desbordamientos, acción disabled y parámetros/teclado conservados. Banco cerrado y cedido a F12 tras Calendario. Límites: extracción de encabezados sin páginas servidor/clientes de datos; capturas durante transición de tema no acreditan fondo estabilizado o contraste; zoom/lector/verify general no ejecutados. Revisión independiente pendiente; sin promoción CMP. Evidencia en assets/nomina-tms-encabezados y handoff task_eebf618c2d7d.

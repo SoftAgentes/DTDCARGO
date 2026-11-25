@@ -1,0 +1,72 @@
+{
+  "product": "17884a3039422da42b9c8f8fd44ec85575771b28",
+  "observationsEach": 90,
+  "matchingTitleAndFullSubtitle": 90,
+  "sourceAndCSSHashes": {
+    "app/studio/(app)/nomina/page.tsx": "eb1f8bc18a3a5b535db274973ba9d9019136f03a41e85a34725fc580aded9fa0",
+    "app/studio/(app)/tms/page.tsx": "72e1772c9ba8e239a7309794317b175749ad63778f4f085fcef8c0247151dbdc",
+    "app/studio/_components/ui/EncabezadoPagina.tsx": "bce9df81f4cef05e70f0ef14ca250ce42dc0f613303ce3329892fb69b86efbd9",
+    "app/studio/(app)/tms/_components/TmsHeaderActions.tsx": "36fbcc31e92c5e6562160b1366a7718f738e167fff0825a69032dc37b7c8ddc0",
+    "app/studio/studio.css": "a8db7fda53bdfcdac996fac63ac5de6055d5b26498c0cc5efb73217377106507",
+    "app/studio/tokens.css": "14089d89f75fd72aa9b78e3e7caab904c04b0d0f1d13da65ee0ae088662131ad"
+  },
+  "differences": [],
+  "candidateOverflow": [],
+  "baselineOverflow": [],
+  "typography": [
+    {
+      "density": "comfortable",
+      "heading": "30px",
+      "subtitle": "13px",
+      "font": "FixtureSora, FixtureNunito, sans-serif"
+    },
+    {
+      "density": "compact",
+      "heading": "26px",
+      "subtitle": "12px",
+      "font": "FixtureSora, FixtureNunito, sans-serif"
+    },
+    {
+      "density": "ultra",
+      "heading": "24px",
+      "subtitle": "12px",
+      "font": "FixtureSora, FixtureNunito, sans-serif"
+    }
+  ],
+  "runtime": {
+    "exit": 0,
+    "pageErrors": [],
+    "externalRequests": [],
+    "physicalClose": true
+  },
+  "checks": {
+    "componentTests": {
+      "exit": 0,
+      "cases": 15,
+      "files": 1
+    },
+    "focusedTypes": {
+      "exit": 0
+    },
+    "eslint": {
+      "exit": 0
+    },
+    "governance": {
+      "exit": 0
+    },
+    "componentRegistry": {
+      "exit": 0
+    },
+    "docs": {
+      "exit": 0
+    }
+  },
+  "limits": [
+    "Extracción AST de JSX real; no se montan clientes/listas ni se ejecutan páginas servidor",
+    "Un h1 en el encabezado montado y cero adicionales en cada page; no es un inventario DOM del listado completo",
+    "Zoom nativo, lector de pantalla y verify/build general NO EJECUTADOS",
+    "Revisión independiente PENDIENTE; no promoción de proposed",
+    "Acciones reales con adaptador de router en memoria; ningún dato o servicio de producción",
+    "Capturas tras data-theme sin esperar explícitamente transición de body; no acreditan fondo estabilizado ni contraste"
+  ]
+}
