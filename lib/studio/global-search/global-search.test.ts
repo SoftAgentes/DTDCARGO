@@ -43,6 +43,8 @@ describe("classifyTerm", () => {
     expect(classifyTerm("V-12345678")).toBe("cedula");
     expect(classifyTerm("J-50648869-8")).toBe("cedula");
     expect(classifyTerm("12345678")).toBe("cedula"); // 8 dígitos, sin separador
+    expect(classifyTerm("12 345 678")).toBe("amount");
+    expect(parseAmount("12 345 678")).toBeNull();
   });
 
   it("monto ($ o separadores o número corto) → amount", () => {

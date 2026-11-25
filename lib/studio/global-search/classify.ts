@@ -59,7 +59,7 @@ export function classifyTerm(raw: string): SearchTermKind {
     const digitsOnly = term.replace(/[^0-9]/g, "");
     const hasSeparator = /[$.,+-]/.test(term);
     // "12345678" (largo, sin separador ni $) es más probablemente una cédula.
-    if (!hasSeparator && looksLikeCedulaDigits(digitsOnly)) return "cedula";
+    if (!hasSeparator && /^\d+$/.test(term) && looksLikeCedulaDigits(digitsOnly)) return "cedula";
     return "amount";
   }
 

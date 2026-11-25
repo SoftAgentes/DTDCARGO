@@ -274,7 +274,7 @@ export async function searchGlobalAction(
 
   if (kind === "amount") {
     const lectura = leerMontoBusqueda(term);
-    if (!lectura.ok) return { term, kind, groups: [], locked, error: lectura.mensaje };
+    if (!lectura.ok) return { term, kind, groups: [], locked, error: { kind: "validation", message: lectura.mensaje } };
   }
 
   try {
@@ -292,7 +292,7 @@ export async function searchGlobalAction(
       .sort((a, b) => (order.get(a.facet)! - order.get(b.facet)!));
     return { term, kind, groups, locked };
   } catch {
-    return { term, kind, groups: [], locked, error: "No se pudo completar la búsqueda." };
+    return { term, kind, groups: [], locked, error: { kind: "service", message: "No se pudo completar la búsqueda. Tu consulta se conserva; vuelve a intentarlo." } };
   }
 }
 

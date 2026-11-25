@@ -246,19 +246,19 @@ describe("SDD-0687 · dinero humano y consultas sintéticas", () => {
 
   it.each([undefined, "invoices", "payments"] as const)("inválidos no llaman ningún listado, scope %s", async scope => {
     getStudioRoleMock.mockResolvedValue("accounting");
-    for (const term of ["1..5", "$1.500,50", "1.000", "12.345", "12 50", "--12"]) {
+    for (const term of ["1..5", "$1.500,50", "1.000", "12.345", "12 50", "12 345 678", "--12"]) {
       const result = await searchGlobalAction(term, scope);
       expect(result.kind).toBe("amount");
       expect(result.error).toBeTruthy();
       expect(result.groups).toEqual([]);
     }
-    for (const query of [listClientsMock, listShipmentsMock, listQuotesMock, listInvoicesMock, searchReceiptsMock]) expect(query).not.toHaveBeenCalled();
+    for (const query of [getClientByCedulaMock, listClientsMock, listShipmentsMock, listQuotesMock, listInvoicesMock, searchReceiptsMock]) expect(query).not.toHaveBeenCalled();
   });
 
   it("conserva la ayuda del parser y los candados sin consultar dinero", async () => {
     getStudioRoleMock.mockResolvedValue("commercial");
     const result = await searchGlobalAction("1..5");
-    expect(result.error).toBe("Escribe el número sin puntos de miles");
+    expect(result.error).toEqual({ kind: "validation", message: "Escribe el número sin puntos de miles" });
     expect(result.locked.map(l => l.facet)).toEqual(["invoices", "payments"]);
     expect(listInvoicesMock).not.toHaveBeenCalled();
     expect(searchReceiptsMock).not.toHaveBeenCalled();
@@ -270,5 +270,19 @@ describe("SDD-0687 · dinero humano y consultas sintéticas", () => {
     expect(listShipmentsMock).toHaveBeenCalledWith(expect.anything(), { createdFrom: "2026-03-15", createdTo: "2026-03-15" });
     await searchGlobalAction("V-12345678");
     expect(getClientByCedulaMock).toHaveBeenCalledWith(expect.anything(), "V-12345678");
+    await searchGlobalAction("12345678");
+    expect(getClientByCedulaMock).toHaveBeenLastCalledWith(expect.anything(), "12345678");
+  });
+
+  it.each(["invoices", "payments"] as const)("fallo operativo con monto válido es servicio en %s", async scope => {
+    getStudioRoleMock.mockResolvedValue("accounting");
+    if (scope === "invoices") listInvoicesMock.mockRejectedValueOnce(new Error("privado"));
+    else searchReceiptsMock.mockRejectedValueOnce(new Error("privado"));
+    const result = await searchGlobalAction("12.50", scope);
+    expect(result.term).toBe("12.50");
+    expect(result.kind).toBe("amount");
+    expect(result.groups).toEqual([]);
+    expect(result.error).toEqual({ kind: "service", message: "No se pudo completar la búsqueda. Tu consulta se conserva; vuelve a intentarlo." });
+    expect(JSON.stringify(result)).not.toContain("privado");
   });
 });
