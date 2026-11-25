@@ -1441,3 +1441,24 @@ portapapeles virtual y keyboard.insertText; no clipboard personal ni atajo OS.
 La base diverge por motor (Chromium pierde coma, WebKit la convierte a punto),
 por lo que no se extrapola el recibo jsdom a producción. Evidencia, técnica,
 límites y relevo físico ya entregado a Costing en handoff task_a15dcc39719a.
+
+
+## CSV comercial: precisión de tasa (task_509eebda1c91)
+
+Base ab49993d8200c97b9eb706ae56526e9ca3ec7dfe. Allowlist exacta previa:
+- `lib/studio/export/comercial-csv.ts`: exclusivamente formato de celda tasa.
+- `lib/studio/export/__tests__/comercial-csv.test.ts`: contratos puros CSV.
+- Esta spec y `.agents/handoffs/task_509eebda1c91.md`.
+
+Formato máquina con punto, sin miles/exponente, mínimo dos y máximo ocho
+decimales, sin ceros adicionales innecesarios. Nulo vacío y cero 0.00 conservados.
+No cambia dinero, DTO, consultas, esquema, filtros, descarga ni otras columnas.
+Banco puro serial coordinado con ctx_7264c07027d2, sin DB ni navegador ni verify.
+
+Cierre: baseline 9 fallos/34 (exit 1), candidato 34/34 (exit 0), tipos y lint
+focales 0; docs/governance/components canónicos 0. CSV leído con csv.reader,
+comparación decimal exacta y control de las otras 17 columnas. El DTO number
+impone un límite IEEE-754 previo en valores grandes; queda documentado, no
+se altera. Consumidor Facturación y relación con F18 verificados en lectura.
+Evidencia y límites: .agents/handoffs/task_509eebda1c91.md. Sin verify general,
+DB ni publicación; revisión e integración pendientes.

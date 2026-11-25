@@ -9,6 +9,10 @@
  */
 
 import { describe, it, expect } from "vitest";
+import { execFileSync } from "node:child_process";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { tasaPersistible } from "@/lib/shared/fx";
+import { listInvoices } from "@/lib/studio/invoice-queries";
 import { buildCsv, csvCell } from "../csv";
 import {
   ESTIMADOS_CSV_HEADERS,
@@ -259,5 +263,105 @@ describe("nombres de archivo", () => {
   it("llevan la fecha para que dos descargas no se pisen", () => {
     expect(estimadosCsvFilename("2026-08-23")).toBe("estimados-2026-08-23.csv");
     expect(facturasCsvFilename("2026-08-23")).toBe("facturas-2026-08-23.csv");
+  });
+});
+
+
+/** Lector independiente: CSV real, incluidos comas, comillas y saltos en campos. */
+function leerCsv(csv: string): string[][] {
+  return JSON.parse(execFileSync("python", ["-c",
+    "import csv,io,json,sys; print(json.dumps(list(csv.reader(io.StringIO(sys.stdin.read().lstrip('\\ufeff'))))))",
+  ], { input: csv, encoding: "utf8", env: { ...process.env, PYTHONUTF8: "1" } }));
+}
+
+/** Comparación decimal exacta; no convierte el CSV a double para ocultar pérdida. */
+function unidades8(literal: string): bigint {
+  const [entero, fraccion = ""] = literal.split(".");
+  expect(fraccion.length).toBeLessThanOrEqual(8);
+  return BigInt(entero) * 100_000_000n + BigInt(fraccion.padEnd(8, "0"));
+}
+
+describe("SDD-0687 · tasa de factura en archivo máquina", () => {
+  it.each([
+    [0.00000001, "0.00000001"], [0.004, "0.004"],
+    [12.34567891, "12.34567891"], [1.2345678, "1.2345678"],
+    [0.0000001, "0.0000001"], [0.01, "0.01"], [12.5, "12.50"],
+    [1234.5, "1234.50"], [1, "1.00"], [999999999999, "999999999999.00"],
+    [999999999999.99, "999999999999.99"],
+    [123456789.12345678, "123456789.12345678"],
+    [0, "0.00"], [-0, "0.00"], [null, ""],
+  ] as const)("exporta %s como %s sin cambiar otras columnas", (rate, literal) => {
+    const original = mkInvoice({ fx_rate: rate, currency: "VES", status: "borrador", due_date: null,
+      client_name: 'Cliente ficticio, "prueba"\nsegunda línea', client_markbox: "00123",
+      base_amount: 1234.56, iva_amount: 197.53, total_amount: 1432.09, paid_amount: 12.34 });
+    const copia = structuredClone(original);
+    const csv = buildFacturasCsv([original, mkInvoice({ invoice_code: "F-2", fx_rate: null })]);
+    const rows = leerCsv(csv);
+    const referencia = leerCsv(buildFacturasCsv([{ ...original, fx_rate: null },
+      mkInvoice({ invoice_code: "F-2", fx_rate: null })]));
+    expect(rows).toHaveLength(3);
+    expect(rows.every(row => row.length === 18)).toBe(true);
+    expect(rows[0]).toEqual([...FACTURAS_CSV_HEADERS]);
+    expect(rows[1][7]).toBe(literal);
+    expect(rows[1]).toEqual(["F-2026-0001", "Borrador", "No", original.client_name,
+      "00123", "SHP-2026-0007", "VES", literal, "1234.56", "0", "197.53",
+      "1432.09", "12.34", "1419.75", "2026-08-01", "", "", "2026-08-01"]);
+    referencia[1][7] = literal;
+    expect(rows).toEqual(referencia);
+    expect(rows[1][3]).toBe(original.client_name);
+    expect(rows[1][4]).toBe("00123");
+    expect(rows[1].slice(8, 14)).toEqual(["1234.56", "0", "197.53", "1432.09", "12.34", "1419.75"]);
+    expect(original).toEqual(copia);
+    if (rate !== null) {
+      expect(literal).toMatch(/^\d+\.\d{2,8}$/);
+      expect(literal).not.toMatch(/[,eE\s]/);
+      expect(Number(literal)).toBe(rate === 0 ? 0 : rate);
+      const decimalRecibido = rate < 0.000001 ? rate.toFixed(8) : String(rate);
+      expect(unidades8(literal)).toBe(unidades8(decimalRecibido));
+
+    }
+  });
+
+  it("detecta los dos regresores: dinero a dos decimales y localización humana", () => {
+    const rates = [0.00000001, 0.004, 12.34567891, 1234.5];
+    const rows = leerCsv(buildFacturasCsv(rates.map(fx_rate => mkInvoice({ fx_rate }))));
+    rates.forEach((rate, index) => {
+      const celda = rows[index + 1][7];
+      expect(Number(celda)).toBe(rate);
+      expect(celda).not.toBe(rate.toLocaleString("es-VE"));
+      if (rate !== 1234.5) expect(Number(rate.toFixed(2))).not.toBe(rate);
+    });
+  });
+
+  it("expone el límite number anterior al export, sin inventar dígitos perdidos", () => {
+    const enDb = "999999999999.12345678";
+    const recibido = Number(enDb);
+    expect(String(recibido)).toBe("999999999999.1234");
+    const celda = leerCsv(buildFacturasCsv([mkInvoice({ fx_rate: recibido })]))[1][7];
+    expect(celda).toBe("999999999999.1234");
+    expect(Number(celda)).toBe(recibido);
+    expect(celda).not.toBe(enDb);
+  });
+});
+
+
+describe("Facturación: consulta compartida por F18 y export", () => {
+  it("conserva en el CSV la tasa persistible recibida por listInvoices", async () => {
+    const tasas = ["0.00000001", "0.004", "12.34567891", "1234.50"];
+    const data = tasas.map((fx_rate, n) => ({ ...mkInvoice({ invoice_code: `F-${n}` }), fx_rate }));
+    const query = {
+      select: () => query, is: () => query, order: () => query, limit: () => query,
+      then: (resolve: (r: { data: typeof data; error: null }) => unknown) => resolve({ data, error: null }),
+    };
+    // Doble limitado a lectura; no contiene insert/update/rpc ni credenciales.
+    const cliente = { from: () => query } as unknown as SupabaseClient;
+    const dto = await listInvoices(cliente);
+    const rows = leerCsv(buildFacturasCsv(dto));
+    expect(dto).toHaveLength(4);
+    dto.forEach((invoice, n) => {
+      expect(invoice.fx_rate).toBe(tasaPersistible(tasas[n]));
+      expect(Number(rows[n + 1][7])).toBe(invoice.fx_rate);
+      expect(rows[n + 1][7]).toBe(["0.00000001", "0.004", "12.34567891", "1234.50"][n]);
+    });
   });
 });

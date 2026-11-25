@@ -133,6 +133,22 @@ export const FACTURAS_CSV_HEADERS = [
   "creada",
 ] as const;
 
+/** Tasa de numeric(20,8): archivo máquina, no importe ni formato humano.
+ * Dos decimales conservan el contrato anterior; los restantes preservan la tasa.
+ * Locale fijo y sin agrupación: nunca depende del idioma del equipo.
+ */
+const tasaCsv = new Intl.NumberFormat("en-US", {
+  useGrouping: false,
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 8,
+});
+
+function tasaOVacio(v: number | null | undefined): string {
+  if (v == null) return "";
+  const n = Number(v);
+  return tasaCsv.format(Number.isFinite(n) && n !== 0 ? n : 0);
+}
+
 export function buildFacturasCsv(invoices: readonly Invoice[]): string {
   const rows: CsvRow[] = invoices.map((i) => [
     i.invoice_code,
@@ -145,7 +161,7 @@ export function buildFacturasCsv(invoices: readonly Invoice[]): string {
     i.client_markbox,
     i.shipment_code ?? "",
     i.currency,
-    montoOVacio(i.fx_rate),
+    tasaOVacio(i.fx_rate),
     monto(i.base_amount),
     i.iva_rate,
     monto(i.iva_amount),
