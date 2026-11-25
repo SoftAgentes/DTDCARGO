@@ -7,7 +7,8 @@
  * Server component — solo despliega.
  */
 
-import Link from "next/link";
+import { CopiarCodigo } from "@/app/studio/_components/ui/CopiarCodigo";
+import { Migas } from "@/app/studio/_components/ui/Migas";
 import { ServiceBadge } from "../../_components/ServiceBadge";
 import { StatusBadge } from "../../_components/StatusBadge";
 import type { Shipment } from "@/lib/studio/shipment-types";
@@ -48,21 +49,7 @@ export function ShipmentHeader({
 }) {
   return (
     <div style={{ marginBottom: 32 }}>
-      <Link
-        href="/studio/tracking"
-        style={{
-          font: "500 12px/1 var(--f-sans)",
-          color: "var(--ink-soft)",
-          textDecoration: "none",
-          display: "inline-flex",
-          alignItems: "center",
-          gap: 6,
-          marginBottom: 14,
-          transition: "color var(--dur-fast) var(--ease)",
-        }}
-      >
-        <span style={{ fontSize: 14 }}>←</span> Volver al listado
-      </Link>
+      <Migas padre={{ etiqueta: "Tracking", href: "/studio/tracking" }} actual={shipment.code} />
 
       <div
         style={{
@@ -78,6 +65,8 @@ export function ShipmentHeader({
           <span
             style={{
               font: "800 18px/1 var(--f-mono)",
+              overflowWrap: "anywhere",
+              minWidth: 0,
               color: "var(--ink)",
               letterSpacing: "0.02em",
               padding: "8px 14px",
@@ -88,6 +77,7 @@ export function ShipmentHeader({
           >
             {shipment.code}
           </span>
+          <CopiarCodigo codigo={shipment.code} tipo="envío" />
           <span
             className="studio-display"
             style={{ fontSize: 22, color: "var(--ink)" }}

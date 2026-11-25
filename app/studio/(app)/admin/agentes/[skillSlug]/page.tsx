@@ -10,7 +10,7 @@
  * Si la skill no existe → notFound() (404).
  */
 
-import Link from "next/link";
+import { Migas } from "@/app/studio/_components/ui/Migas";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/db/server";
 import { getSkillBySlug } from "@/lib/studio/agent-queries";
@@ -78,22 +78,7 @@ export default async function SkillDetailPage({
 
   return (
     <div style={{ maxWidth: 880 }}>
-      {/* Back link */}
-      <Link
-        href="/studio/admin/agentes?tab=catalog"
-        style={{
-          display: "inline-flex",
-          alignItems: "center",
-          gap: 6,
-          font: "600 12px/1 var(--f-sans)",
-          color: "var(--ink-soft)",
-          textDecoration: "none",
-          marginBottom: 18,
-        }}
-      >
-        <span style={{ display: "inline-flex" }}>{Icon.arrowL(14)}</span>
-        Volver al catálogo
-      </Link>
+      <Migas padre={{ etiqueta: "Catálogo de Agentes", href: "/studio/admin/agentes?tab=catalog" }} actual={skill.name} />
 
       {/* Hero */}
       <header

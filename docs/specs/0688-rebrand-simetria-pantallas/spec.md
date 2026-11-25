@@ -296,6 +296,28 @@ Seguir editando y Descartar cambios. Pendiente no se cierra; éxito sale sin avi
 Sin persistencia de borradores. La navegación fuera de los drawers queda fuera.
 Coordinar tamaños/pies de `ctx_f97693bd322f` y validar composición por SHA.
 
+### F17 · primer grupo de copia · task_69e69da0bd49
+
+Ampliación documental previa a generar el catálogo: `scripts/__tests__/component-registry.test.ts`, `.agents/plugins/plugins/erp-studio-governance/references/policy-registry.json` y `.agents/plugins/plugins/erp-studio-governance/scripts/__tests__/policy-registry.test.mjs`. Solo se añade la pieza F17 al agregado y a las listas exactas de registro; no cambia políticas ni controles de F16.
+
+Allowlist previa: `app/studio/_components/ui/CopiarCodigo.tsx`, su prueba
+`CopiarCodigo.test.tsx`, `docs/governance/components/copiar-codigo.json`,
+`docs/governance/generated/component-registry.json` (solo índice derivado),
+`app/studio/(app)/facturacion/[code]/page.tsx`,
+`app/studio/(app)/tracking/[id]/_components/ShipmentHeader.tsx`,
+`app/studio/(app)/clientes/_components/ClientDetailContent.tsx`,
+`app/studio/(app)/embarques/_components/EmbarquesClient.tsx`,
+`scripts/fixtures/copiar-codigo.tsx`, `scripts/copiar-codigo-fixture.mjs`,
+esta spec y `.agents/handoffs/task_69e69da0bd49.md`.
+
+Primitiva Studio proposed, inspirada en CopyCodeButton del Portal sin importarlo.
+Recibe solo código ya visible/autorizado y tipo; nunca entidad completa o nombre.
+Copia literal sin normalizar. Ausente/vacío no ofrece acción; DTD-0000 no se
+interpreta globalmente: cada consumidor respeta su rama visible y significado.
+Copiado solo al resolver; rechazo/API ausente ofrece selección manual del literal.
+Control hermano del chip de historial y del botón de contenedor, sin anidación.
+Sin editar Migas ni ampliar permisos. Superficies restantes y promoción pendientes.
+
 ## 12. Límites
 
 Las cifras son conteos de código; no se abrió ninguna pantalla. Un número suelto puede coincidir con el token y verse bien. El orden por «operación diaria» es inferencia: no se midió el uso real de cada módulo.
@@ -918,3 +940,58 @@ Allowlist exacta:
 - `.agents/handoffs/task_9c61ded03132.md`
 
 Aceptación: tabla y panel reales con acciones sustituidas en memoria; A→B al cambiar filtro, cambios de pestaña/estado, marcar todas con conteos iguales e IDs diferentes, estado mixto y nombres accesibles, Limpiar y foco; panel abierto sin IDs obsoletos. Baseline externo fechado `qr-cambio-filtro-60d2.json` sustituía tabla y panel: es pista, no prueba de esta adopción. Se mide de nuevo con tabla real. Este corte no cierra la fase global ni adopta otras barras del Studio.
+
+### Fase 16 · migas de detalle (task_058609d9a771)
+
+Base fija 60d2a7a14925731f7df15b242b6d98fda4b8ceb1; hijo rebrand-0688-f16-migas.
+Allowlist previa a producto:
+- app/studio/_components/ui/Migas.tsx
+- app/studio/_components/ui/Migas.module.css
+- app/studio/_components/ui/Migas.test.tsx
+- app/studio/_components/ui/Migas.consumidores.test.tsx
+- app/studio/_components/__tests__/claridad-t5e-contract.test.ts
+- app/studio/(app)/facturacion/[code]/page.tsx
+- app/studio/(app)/cotizador/[code]/page.tsx
+- app/studio/(app)/tracking/[id]/_components/ShipmentHeader.tsx
+- app/studio/(app)/admin/agentes/[skillSlug]/page.tsx
+- scripts/fixtures/migas.tsx
+- scripts/migas-fixture.mjs
+- docs/governance/components/migas.json
+- docs/governance/generated/component-registry.json
+- .agents/plugins/plugins/erp-studio-governance/references/policy-registry.json
+- scripts/__tests__/component-registry.test.ts
+- .agents/plugins/plugins/erp-studio-governance/scripts/__tests__/policy-registry.test.mjs
+- Esta spec y .agents/handoffs/task_058609d9a771.md.
+
+Contrato propuesto CMP-01/A11Y-01: Migas recibe únicamente padre {etiqueta, href}
+y actual string ya autorizado, no registros, IDs privados, nombres de cliente ni
+permisos. nav «Ruta de navegación», ol/li y separador oculto; padre Link nativo,
+actual sin enlace con aria-current=page. Sin historial, efectos de foco, copia ni
+reconstrucción de query. Enlace subrayado, foco visible y texto sin elipsis que
+refluye. No sustituye el título de página ni las acciones del detalle.
+
+Adopción explícita del encargo en cuatro detalles, sin promoción canónica:
+Facturación → /studio/facturacion + invoice.invoice_code; Cotizador →
+/studio/cotizador + quote.quote_code; Tracking → /studio/tracking + shipment.code;
+Agentes → /studio/admin/agentes?tab=catalog + skill.name. Gates/layouts y lecturas
+existentes intactos. El tab catalog está resuelto por isTab y enlazado en el padre.
+Los cuatro retornos actuales ya apuntan a esos padres; no hay returnTo que perder.
+Tracking no transporta filtros al detalle: no inventarlos. No enlazar relaciones
+(cliente, envío convertido, UUID) como padres nuevos. Inventario anterior:
+task_759f8508f9e1, commit 8d32f0479; las demás superficies se deciden en handoff.
+
+F17 coordinada por Director msg_c05db184a978: partirá del SHA F16 y conserva
+sus spans/controles de código/copia; esta fase reemplaza solo bloques Volver.
+Preparar fixture ficticio sin servicios/clipboard, medir nombres accesibles,
+semántica, destinos exactos, teclado/foco nativos, Ctrl/clic modificado, entrada
+directa, texto largo, móvil 320/390 y temas. Comparar composición real de los
+consumidores y comprobar negativamente nombres restringidos. Pruebas seriales y
+navegador esperan relevo de F15 ctx_a04a4acceadf; sin build/verify concurrente.
+DOM no acredita apariencia, lector ni navegación Next autenticada. Estado proposed
+hasta revisión de diseño, lector, móvil/oscuro y aceptación; no declarar F16 global
+ni SDD completa, ni publicación.
+
+Contrato de regresión SDD-0603 adaptado antes de editar su prueba: Facturación
+sustituye su secundario Volver por el enlace padre de Migas con mínimo táctil 44px;
+Reportes conserva el secundario existente. Mantener verificación del destino,
+asociación de actual y control operable, sin eliminar cobertura de Reportes.
