@@ -44,6 +44,18 @@ afterEach(() => {
 });
 
 describe("LineMatchDrawer · «Ligar» en el candidato (SDD-0603, tramo 5b)", () => {
+  it("lee magnitudes agrupadas sin cambiar el DTO ni el importe ligado", async () => {
+    const line = { ...LINEA, amount: 12323.5 };
+    const candidates = [{ ...candidato(1), amount: 12323.5 }];
+    const antes = JSON.stringify({ line, candidates });
+    const { container } = render(<LineMatchDrawer line={line} candidates={candidates} onClose={() => {}} />);
+    expect(screen.getAllByText("$12.323,50")).toHaveLength(2);
+    expect(container).not.toHaveTextContent("12,323.50");
+    fireEvent.click(screen.getByRole("button", { name: "Ligar con A-2026-0001" }));
+    await waitFor(() => expect(matchLine).toHaveBeenCalledTimes(1));
+    expect(matchLine.mock.calls[0]).toEqual(["l-1", "e-1", "high"]);
+    expect(JSON.stringify({ line, candidates })).toBe(antes);
+  });
   it("cada candidato trae «Ligar» como secundario, con nombre que dice con qué liga", () => {
     pintar();
     const botones = screen.getAllByRole("button", { name: /^Ligar con / });

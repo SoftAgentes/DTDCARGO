@@ -196,9 +196,10 @@ describe("SDD-0566 · el reporte «Excepciones al cierre»", () => {
   it("muestra cada excepción con quién, cómo, cuándo, motivo y montos", () => {
     render(<ExcepcionesCierreTab excepciones={[excepcion]} historial={[evento]} />);
     const filaExcepcion = screen.getByRole("rowheader", { name: /A-2026-0001/ }).closest("tr")!;
-    for (const texto of ["03/02/2026 10:05", "Anulación", "Contadora", "Con superclave", "Corrección de enero", "100.00", "0.00"]) {
+    for (const texto of ["03/02/2026 10:05", "Anulación", "Contadora", "Con superclave", "Corrección de enero", "100,00", "0,00"]) {
       expect(within(filaExcepcion).getByText(texto)).toBeInTheDocument();
     }
+    expect(filaExcepcion).not.toHaveTextContent(/100\.00|0\.00/);
     expect(screen.getByText("Cerró el período al 31/01/2026")).toBeInTheDocument();
   });
 
