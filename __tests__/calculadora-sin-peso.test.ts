@@ -275,14 +275,14 @@ describe("lo que le llega al asesor por WhatsApp", () => {
     expect(texto).toContain("9.000 kg");
   });
 
-  it("con peso, el mensaje no cambia respecto de antes", () => {
+  it("con peso conserva etiquetas y localiza la cantidad humana", () => {
     const conPeso: EnvioInput = { ...input, pesoKg: 4800 };
     const texto = whatsappTextFromCotizacion(
       calcularEnvioLCL(conPeso),
       conPeso,
     );
 
-    expect(texto).toContain("Peso total: 4800 kg");
+    expect(texto).toContain("Peso total: 4.800 kg");
     expect(texto).not.toContain("desde US$");
     expect(texto).not.toContain("sin indicar");
   });

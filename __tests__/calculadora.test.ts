@@ -792,7 +792,7 @@ describe("whatsappTextFromCotizacion", () => {
     expect(text).toContain("2 m³");
     expect(text).toContain("100 kg");
     expect(text).toContain("Caracas");
-    expect(text).toContain(`US$${cot.total.toFixed(2)}`);
+    expect(text).toContain("US$1.700,00");
   });
 
   it("para una carga que deriva al asesor, el mensaje pide cotización a medida (sin precio)", () => {

@@ -27,6 +27,9 @@ describe("SDD-0687 cotizadores públicos", () => {
     expect(screen.getByText("1.234,5 días")).toBeInTheDocument();
     const link = screen.getByRole("link", { name: "Coordinar este FCL" }) as HTMLAnchorElement;
     expect(new URL(link.href).searchParams.get("text")).toContain("Tránsito aprox: 1.234,5 días");
+    fireEvent.change(screen.getByLabelText("Contenedores"), { target: { value: "1234" } });
+    expect(screen.getByText("1.234")).toBeInTheDocument();
+    expect(new URL(link.href).searchParams.get("text")).toContain("Contenedores: 1.234");
   });
   it("el aviso previo a la carga y la alerta del motor usan el mismo copy de ciudad", () => {
     const ciudades: Ciudad[] = [
@@ -45,13 +48,13 @@ describe("SDD-0687 cotizadores públicos", () => {
     expect(screen.getAllByText(esperado).length).toBeGreaterThanOrEqual(2);
     expect(whatsappTextFromCotizacion(cot, input)).toContain(esperado);
   });
-  it("conserva las líneas numéricas históricas DDP en la frontera outbound", () => {
+  it("localiza líneas humanas DDP sin modificar las cantidades del motor", () => {
     const input = { cbmTotal: 2.5, pesoKg: 200.5, ciudadId: "valencia", embalaje: "estandar" as const };
     const cot = calcularEnvioLCL(input);
     const text = whatsappTextFromCotizacion(cot, input);
-    expect(text).toContain("CBM total: 2.5 m³");
-    expect(text).toContain("Peso total: 200.5 kg");
-    expect(text).toContain(`Estimado web: US$${cot.total.toFixed(2)}`);
+    expect(text).toContain("CBM total: 2,5 m³");
+    expect(text).toContain("Peso total: 200,5 kg");
+    expect(text).toContain("Estimado web: US$2.125,00");
   });
   it("páginas y embeds reales comparten presentación SSR con fuentes ficticias", async () => {
     const fcl = (await import("@/app/fcl/page")).default;

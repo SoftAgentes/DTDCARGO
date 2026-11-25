@@ -58,7 +58,7 @@ export function FclCalculator({ routes }: { routes: PublicFclRoute[] }) {
   const waLink = buildWhatsAppLink(
     `Hola DTD Cargo, quiero coordinar un FCL.\n` +
       `Ruta: ${label}\n` +
-      `Contenedores: ${estimate.containers}\n` +
+      `Contenedores: ${fmtNumeroPantalla(estimate.containers)}\n` +
       `Estimado: ${usd(estimate.total)} USD` +
       (route.transitDays ? `\nTránsito aprox: ${fmtNumeroPantalla(route.transitDays)} días` : ""),
   );

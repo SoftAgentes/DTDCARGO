@@ -18,6 +18,21 @@ confidencialidad: interno
 
 ## Estado (2026-11-24)
 
+### Borrador humano WhatsApp · task_c206e384bd86
+
+Clasificación aceptada por el Director: CBM total, Peso total y Estimado web son
+lecturas humanas incluidas en la decisión de formato; código de estimado es identificador.
+Se elimina la espera autoimpuesta por consumidores externos no medidos.
+Allowlist: `lib/calculadora.ts`, `components/FclCalculator.tsx`,
+`lib/public/cotizador-flete.ts`, `lib/public/__tests__/cotizador-flete.test.ts`,
+`components/Cotizadores.cifras.test.tsx`, `components/Cotizadores.mensaje.test.tsx`,
+`__tests__/calculadora.test.ts`, `__tests__/calculadora-sin-peso.test.ts`, esta spec,
+`.agents/handoffs/task_8c7f8065a33f.md` y `.agents/handoffs/task_c206e384bd86.md`.
+DDP/consolidado comparten constructor: cantidad/peso conservan precisión del Number,
+total muestra exactamente dos decimales. Etiquetas, notas, códigos y firma permanecen.
+FCL y el análogo de fletes conservan sus redondeos contractuales ya existentes;
+solo se localizan cantidades humanas. API estructurada y motor no cambian.
+
 ### Inspección complementaria · task_8c7f8065a33f
 
 Sobre `7866d4014`, allowlist: `lib/shared/cifras.ts`, `lib/calculadora.ts`,
@@ -29,9 +44,9 @@ días FCL. Firma compartida acordada con Worker Reportes: `fmtNumeroPantalla(n,
 opciones?: OpcionesNumeroPantalla)`; opciones solo mínimo/máximo de fracciones.
 Sin opciones conserva `maximumSignificantDigits: 21` de `95ed5db10`; con fracciones
 se omiten cifras significativas y rigen las opciones y defaults de Intl.
-Las líneas numéricas DDP outbound conservan formato histórico por compatibilidad:
-no se encontró parser local del mensaje y los consumidores externos no se verificaron.
-No se declara protocolo mecánico; alertas de ciudad son copy humano compartido.
+La clasificación outbound se completó en task_c206e384bd86: las líneas numéricas
+DDP son lectura humana y se localizan. No se encontró parser local y los externos
+no medidos son límite de evidencia, sin condicionar la localización autorizada.
 
 ### Corte local de cotizadores públicos · task_f6d48f1306fd
 

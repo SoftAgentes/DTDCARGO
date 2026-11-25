@@ -13,6 +13,7 @@
  */
 
 import type { PublicOceanRate } from "@/lib/shared/ocean-rate";
+import { fmtNumeroPantalla } from "@/lib/shared/cifras";
 
 /**
  * Markup % sobre el flete cacheado para la presentación pública.
@@ -50,7 +51,7 @@ export function buildFleteWhatsAppMessage(args: {
     `• Ruta: ${args.originName} → ${args.destName}`,
     `• Modo: ${args.modeLabel}`,
     ...(args.priceUsd != null && args.priceUsd > 0
-      ? [`• Estimado web: desde US$${args.priceUsd.toLocaleString("en-US")}`]
+      ? [`• Estimado web: desde US$${fmtNumeroPantalla(args.priceUsd)}`]
       : []),
     "",
     "¿Me confirman tarifa, cupo y fecha de salida?",
