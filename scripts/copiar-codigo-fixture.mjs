@@ -38,7 +38,7 @@ const server = await createServer({ root, configFile: false, envFile: false, cac
 server.middlewares.use(async (req, res, next) => {
   if (req.url?.split("?")[0] !== "/") return next();
   res.setHeader("Content-Type", "text/html; charset=utf-8");
-  res.end(await server.transformIndexHtml("/", `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/app/globals.css"><link rel="stylesheet" href="/app/studio/studio.css"><style>body{margin:0}*{box-sizing:border-box}section{margin-bottom:24px}</style></head><body class="studio-sys"><div id="root"></div><script type="module">import React from 'react';import{createRoot}from'react-dom/client';import{CopiarCodigoFixture}from'/scripts/fixtures/copiar-codigo.tsx';createRoot(document.getElementById('root')).render(React.createElement(CopiarCodigoFixture));</script></body></html>`));
+  res.end(await server.transformIndexHtml("/", `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/app/globals.css"><link rel="stylesheet" href="/app/studio/studio.css"><style>@font-face{font-family:Archivo;src:url('/lib/font-files/archivo-latin-wght.woff2');font-weight:100 900}@font-face{font-family:'Archivo Black';src:url('/lib/font-files/archivo-black-latin-400.woff2')}@font-face{font-family:'JetBrains Mono';src:url('/lib/font-files/jetbrains-mono-latin-wght.woff2');font-weight:100 800}.studio-sys{--font-archivo:Archivo;--font-archivo-black:'Archivo Black';font-family:var(--f-sans);background:var(--bg);color:var(--ink)}body{margin:0}*{box-sizing:border-box}section{margin-bottom:24px}</style></head><body class="studio-sys"><div id="root"></div><script type="module">import React from 'react';import{createRoot}from'react-dom/client';import{CopiarCodigoFixture}from'/scripts/fixtures/copiar-codigo.tsx';createRoot(document.getElementById('root')).render(React.createElement(CopiarCodigoFixture));</script></body></html>`));
 });
 await server.listen();
 const { chromium, expect } = await import("@playwright/test");
@@ -66,6 +66,7 @@ try {
   for (const theme of ["light", "dark"]) for (const width of [320, 390, 1280]) {
     await page.setViewportSize({ width, height: 900 }); await page.goto(origin);
     await page.locator("body").evaluate((el, t) => el.dataset.theme = t, theme);
+    await page.evaluate(() => document.fonts.ready);
     for (const [name, literal] of [["envio", "S-2026-FICTICIO-001"], ["factura", "F-FICTICIA-001"], ["mark", "DTD-8001"], ["contenedor", "CONT-FICTICIO-001"], ["largo", "CODIGO-FICTICIO".repeat(24)]]) {
       const section = page.locator(`[data-caso="${name}"]`), button = section.getByRole("button", { name: /^Copiar / });
       await button.focus(); await page.keyboard.press("Enter");
@@ -90,6 +91,15 @@ try {
     await page.locator('[data-caso="mark"] button[aria-haspopup="dialog"]').click();
     await expect(page.getByRole("dialog")).toBeVisible(); await page.keyboard.press("Escape");
     await expect(page.getByRole("dialog")).toHaveCount(0);
+    const copy = page.locator('[data-caso="factura"]').getByRole("button");
+    await page.evaluate(() => Reflect.deleteProperty(navigator, "clipboard"));
+    await copy.click();
+    await expect(page.locator('[data-caso="factura"] input')).toHaveValue("F-FICTICIA-001");
+    await page.locator("main").evaluate(el => el.style.zoom = "2");
+    await copy.focus(); await page.keyboard.press("Enter");
+    await expect(copy).toBeFocused();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(false);
+    await page.locator("main").evaluate(el => el.style.zoom = "1");
     await page.screenshot({ path: join(output, `${theme}-${width}.png`), fullPage: true });
   }
   expect(errors).toEqual([]); expect(external).toEqual([]);
@@ -97,7 +107,7 @@ try {
   completed = true;
 } finally {
   await browser?.close(); await server.close();
-  const files = ["app/studio/_components/ui/CopiarCodigo.tsx", "scripts/fixtures/copiar-codigo.tsx", "scripts/copiar-codigo-fixture.mjs", "app/studio/studio.css", "app/globals.css"];
+  const files = ["app/studio/_components/ui/CopiarCodigo.tsx", "scripts/fixtures/copiar-codigo.tsx", "scripts/copiar-codigo-fixture.mjs", "app/studio/studio.css", "app/globals.css", "app/studio/tokens.css", "lib/font-files/archivo-latin-wght.woff2", "lib/font-files/archivo-black-latin-400.woff2", "lib/font-files/jetbrains-mono-latin-wght.woff2"];
   const hashes = Object.fromEntries(files.map(f => [f, createHash("sha256").update(readFileSync(join(root, f))).digest("hex")]));
   const receipt = { sha, completed, records, errors, external, hashes, output, limits: "Tracking y chip reales; factura y contenedor composición focal. Sin sesión, consultas ni mutaciones reales. Clipboard en memoria." };
   writeFileSync(join(output, "recibo.json"), JSON.stringify(receipt, null, 2) + "\n");
