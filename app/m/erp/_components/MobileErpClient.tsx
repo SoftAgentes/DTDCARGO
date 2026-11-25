@@ -1703,7 +1703,7 @@ function CampoTasaGasto({
       <label className="studio-label" htmlFor={id} style={{ marginBottom: 6, display: "block" }}>
         Tasa (1 USD = ? {currency})
       </label>
-      <CampoNumeroGasto id={id} name="fx_rate" value={value} onChange={onChange} />
+      <CampoNumeroGasto id={id} name="fx_rate" value={value} onChange={onChange} ariaDescribedBy={`${id}-ayuda`} />
       <span id={`${id}-ayuda`} style={{ display: "block", marginTop: 4, font: "500 11px/1.3 var(--f-sans)", color: "var(--ink-soft)" }}>
         {value ? "Precargada con la última tasa del Studio. Puedes cambiarla." : "No hay tasa cargada en el Studio: escríbela."}
       </span>

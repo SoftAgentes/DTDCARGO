@@ -179,7 +179,7 @@ function setupDb() {
   return context;
 }
 
-function renderMobile(expense = EXPENSE, role = "warehouse") {
+function renderMobile(expense = EXPENSE, role = "warehouse", fxPrefill = { VES: 40, CNY: 7 } as Partial<Record<"VES" | "CNY", number>>) {
   return render(
     <div className="m-root" data-theme="light">
       <ToastProvider>
@@ -187,7 +187,7 @@ function renderMobile(expense = EXPENSE, role = "warehouse") {
           user={{ id: U, firstName: "Prueba", fullName: "Persona ficticia", initials: "PF", role, email: "fixture@example.invalid" }}
           shipments={[]} clients={[]} expenses={[expense]} receiptUrls={{}}
           expensesTodayUsd={25} operatingLat={null} operatingLng={null} initialTab="expenses"
-          fxPrefill={{ VES: 40, CNY: 7 }}
+          fxPrefill={fxPrefill}
         />
       </ToastProvider>
     </div>,
@@ -462,5 +462,21 @@ describe("C3 · pending real diferido y recuperación", () => {
     await waitFor(() => expect(io.captured).toHaveLength(2));
     expect(io.captured[1]).toEqual(io.captured[0]);
     await waitFor(() => expect(io.post).toHaveBeenCalledTimes(1));
+  });
+});
+
+describe.each(["create", "edit"] as const)("SDD-0687 ayuda accesible %s", mode => {
+  it.each([true, false])("tasa con precarga=%s conserva etiqueta y ambas descripciones", async prefill => {
+    setupDb();
+    const user = userEvent.setup();
+    renderMobile(EXPENSE, "warehouse", prefill ? {VES:40,CNY:7} : {});
+    await openForm(mode, user);
+    await user.selectOptions(screen.getByLabelText("Moneda"), "VES");
+    const ayuda = prefill ? "Precargada con la \u00faltima tasa del Studio. Puedes cambiarla." : "No hay tasa cargada en el Studio: escr\u00edbela.";
+    const tasa = screen.getByRole("textbox", { name: "Tasa (1 USD = ? VES)", description: new RegExp(ayuda) });
+    expect(tasa).toHaveAccessibleName("Tasa (1 USD = ? VES)");
+    const id = mode === "create" ? "exp-fx-rate" : "exp-edit-fx-rate";
+    expect(tasa.getAttribute("aria-describedby")?.split(" ")).toEqual([`${id}-numero`, `${id}-ayuda`]);
+    expect(tasa).toHaveAccessibleDescription(prefill ? `= 40,00 ${ayuda}` : ayuda);
   });
 });

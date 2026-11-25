@@ -1,3 +1,4 @@
+import { leerNumeroGasto } from "../entrada-gasto";
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -498,6 +499,27 @@ describe("SDD-0687 gasto humano", () => {
       const context=setup();
       const result=mode === "create" ? await createExpenseAction({},form({amount})) : await updateExpenseAction(G,{},form({amount}));
       expect(result).toMatchObject({fieldErrors:{amount:expect.any(String)}});
+      noEffects(context);
+    }
+  });
+});
+
+describe("SDD-0687 revision: errores acumulados", () => {
+  it.each(["create", "edit"] as const)("%s conserva campos y correccion parcial sin escrituras", async mode => {
+    for (const [amount, fx_rate, keys] of [
+      ["12,", "2", ["amount", "note"]],
+      ["12.50", "3,", ["fx_rate", "note"]],
+      ["12,", "3,", ["amount", "fx_rate", "note"]],
+      ["12,50", "3,", ["fx_rate", "note"]],
+      ["12,50", "3,50", ["note"]],
+    ] as const) {
+      const context = setup();
+      const payload = form({ amount, fx_rate, currency: "VES", note: "x".repeat(501) });
+      const result = mode === "create" ? await createExpenseAction({}, payload) : await updateExpenseAction(G, {}, payload);
+      expect(Object.keys(result.fieldErrors ?? {}).sort()).toEqual([...keys].sort());
+      if (keys.some(key => key === "amount")) expect(result.fieldErrors?.amount).toBe(leerNumeroGasto(amount, "amount").ok ? "" : (leerNumeroGasto(amount, "amount") as {mensaje:string}).mensaje);
+      if (keys.some(key => key === "fx_rate")) expect(result.fieldErrors?.fx_rate).toBe(leerNumeroGasto(fx_rate, "fx_rate").ok ? "" : (leerNumeroGasto(fx_rate, "fx_rate") as {mensaje:string}).mensaje);
+      expect(result.fieldErrors?.note).toMatch(/500/);
       noEffects(context);
     }
   });

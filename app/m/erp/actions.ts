@@ -186,7 +186,6 @@ export async function createExpenseAction(
   if (soloLectura) return { error: soloLectura };
 
   const numeros = extraerNumerosGasto(formData);
-  if (Object.keys(numeros.fieldErrors).length) return { fieldErrors: numeros.fieldErrors };
 
   const partial: Partial<CreateExpenseInput> = {
     amount: numeros.amount,
@@ -202,7 +201,9 @@ export async function createExpenseAction(
   };
 
   const { input, fieldErrors } = validateExpenseInput(partial);
-  if (fieldErrors) return { fieldErrors };
+  // Acumular todos los campos; el parser conserva la razon precisa del literal.
+  const errores = { ...fieldErrors, ...numeros.fieldErrors };
+  if (Object.keys(errores).length) return { fieldErrors: errores };
 
   const tenantId = await expenseTenant(supabase);
   if (!tenantId) return { error: "No se pudo resolver el tenant." };
@@ -336,7 +337,6 @@ export async function updateExpenseAction(
   if (soloLectura) return { error: soloLectura };
 
   const numeros = extraerNumerosGasto(formData);
-  if (Object.keys(numeros.fieldErrors).length) return { fieldErrors: numeros.fieldErrors };
 
   const partial: Partial<CreateExpenseInput> = {
     amount: numeros.amount,
@@ -352,7 +352,9 @@ export async function updateExpenseAction(
   };
 
   const { input, fieldErrors } = validateExpenseInput(partial);
-  if (fieldErrors) return { fieldErrors };
+  // Acumular todos los campos; el parser conserva la razon precisa del literal.
+  const errores = { ...fieldErrors, ...numeros.fieldErrors };
+  if (Object.keys(errores).length) return { fieldErrors: errores };
 
   const tenantId = await expenseTenant(supabase);
   if (!tenantId) return { error: "No se pudo resolver el tenant." };
