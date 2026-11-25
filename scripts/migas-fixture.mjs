@@ -23,7 +23,7 @@ const bundled = await build({
   platform: "node", packages: "external", jsx: "automatic",
   plugins: [{ name: "fixture-local", setup(b) {
     b.onResolve({ filter: /^next\/link$/ }, () => ({ path: "link", namespace: "fixture" }));
-    b.onLoad({ filter: /.*/, namespace: "fixture" }, () => ({ contents: "const React=require('react');exports.default=({prefetch,scroll,...props})=>React.createElement('a',props);", loader: "js" }));
+    b.onLoad({ filter: /.*/, namespace: "fixture" }, () => ({ contents: "import React from 'react';export default function Link({prefetch,scroll,...props}){return React.createElement('a',props)}", loader: "js" }));
     b.onResolve({ filter: /^@\// }, args => {
       const absolute = join(root, args.path.slice(2));
       const file = [absolute, `${absolute}.ts`, `${absolute}.tsx`].find(candidate => existsSync(candidate));
