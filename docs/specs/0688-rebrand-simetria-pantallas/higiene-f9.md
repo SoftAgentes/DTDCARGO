@@ -1,29 +1,37 @@
 # F9: contrato progresivo y piloto de radios
 
-Base: `60d2a7a14925731f7df15b242b6d98fda4b8ceb1`. Adopción parcial; revisión independiente y DOM pendientes.
+Base de producto: `60d2a7a14925731f7df15b242b6d98fda4b8ceb1`. Primera entrega: `c4db5c22ec75e91963bced46493cbc84c5708c52`. Adopción parcial; revisión independiente y DOM pendientes después de Club.
 
-Reproduce con `node --test scripts/tests/higiene-estilos.node.mjs`, con dependencias instaladas. En esta ventana Node usó NODE_PATH al node_modules del checkout principal, sin copiar dependencias ni secretos. El inventario anterior de LOCALAPPDATA sirve de referencia fechada, no de conteo de infracciones.
+## Gate permanente y alcance
 
-## Alcance comprobable
+Ejecuta `node --test scripts/tests/higiene-estilos.node.mjs` con dependencias instaladas. Esta ventana usa NODE_PATH al node_modules del checkout principal para TypeScript/PostCSS, sin copiar dependencias ni secretos.
 
-`scripts/qa/higiene-estilos.mjs` recorre TSX y CSS versionados en app/studio. Excluye __tests__, fixtures y sufijos test/spec/stories TSX. AST TypeScript cubre propiedades literales de objetos (incluidos estilos compartidos y JSX); PostCSS cubre declaraciones en todas las reglas y at-rules. Los objetos TS se incluyen conservadoramente aunque no se pueda demostrar su consumo como estilo: son candidatos, no infracciones automáticas.
+El analizador recorre TSX/CSS versionados en app/studio. Excluye __tests__, fixtures y sufijos test/spec/stories TSX. AST TypeScript recorre atributos JSX style y resuelve objetos const locales por símbolo, aliases, propiedades, spreads y shadowing. Cuenta declaraciones por uso y contenedor, no objetos de datos sin vínculo a style. Recorre ramas condicionales directas de style y de valores. PostCSS recorre declaraciones y at-rules. Son candidatos estáticos, no infracciones automáticas.
 
-Familias: border*Radius; padding/margin físicos y lógicos; gap/rowGap/columnGap; fontSize; width/height y min/max, inlineSize/blockSize y min/max. Acepta números, negativos y listas de longitudes explícitas px/rem/em/%/vh/vw/vmin/vmax/ch/ex, cero y slash. No cubre utilidades className, shorthand font, CSS-in-JS en strings, SVG, TS sin TSX, aliases de propiedades, expresiones calculadas, var/calc, spreads ni ramas condicionales. No pretende demostrar cumplimiento completo de VIS-01/VIS-02.
+Familias: border*Radius; padding/margin físicos y lógicos; gap/rowGap/columnGap; fontSize; width/height y min/max, inlineSize/blockSize y min/max. Acepta números, negativos y listas explícitas px/rem/em/%/vh/vw/vmin/vmax/ch/ex, cero, slash y decimales como .5rem y -.5em.
 
-Clasificaciones: cero y porcentaje son excepciones mecánicas identificadas; dimensiones son geometría funcional **por revisar**, nunca permiso para migrarlas; radio/espacio/texto restantes son pendientes. No cambia tipografía ni dimensiones funcionales. El porcentaje y cero condicionales de MonthView quedan intactos y fuera del inventario literal directo.
+Excluye utilidades className, shorthand font, CSS-in-JS en strings, SVG, TS sin TSX, propiedades computadas, imports de estilos, bindings mutables, factorías/retornos de funciones y expresiones dinámicas. No atraviesa componentes que reciben style por props. Spreads const locales y condicionales directos sí entran; los ciclos terminan. No demuestra cumplimiento completo de VIS-01/VIS-02.
 
-El baseline contiene 7.596 firmas agrupadas tras la adopción. Firma por archivo + objeto AST sin comentarios/líneas + propiedad/valor; CSS usa cadena de selectores/at-rules + propiedad/valor. Mantiene multiplicidad. Cualquier alta falla, incluso con una baja compensatoria; las bajas se permiten. Mover líneas/comentarios no altera firma. Cambiar otro atributo del objeto exige revisión conservadora del baseline. Dos sitios indistinguibles dentro del mismo archivo/contexto se cuentan juntos: no detecta sustitución por otro sitio de firma idéntica y multiplicidad idéntica. No hay renovación automática del baseline: actualizarlo requiere revisión del diff por sitio. No está conectado al verify global en este slice; el comando Node es el gate reproducible.
+Clasificaciones: cero y porcentaje son excepciones mecánicas identificadas; dimensiones son geometría funcional **por revisar**, sin permiso automático para cambiarlas; otros radios/espacios/texto quedan pendientes. Los condicionales cero/porcentaje de MonthView siguen intactos y ahora se identifican por rama. No cambia tipografía ni medidas funcionales.
 
-## Piloto y CSS real
+Firma por archivo + cadena de funciones/componentes + tags del contenedor JSX + propiedad/valor normalizado. CSS usa selectores/at-rules + propiedad/valor. No depende de líneas, comentarios, copy ni propiedades vecinas. Multiplicidad por contexto: una alta falla aunque haya una baja compensatoria; las bajas se permiten. Dos sitios con la misma firma/cantidad dentro del mismo contexto son indistinguibles. Callbacks anónimos se etiquetan dentro de su cadena; no se identifican instancias runtime. Renombrar componentes o cambiar la estructura JSX sí exige revisar el delta.
 
-Siete sustituciones: AgendaView y CalendarClient (una de 10 cada uno), CalendarLegend y EventChip (una de 3 cada uno), MonthView (10 y 3), UpcomingHolidaysCard (10). Las seis fuentes son idénticas a base salvo esas siete sustituciones, comprobado con git show y comparación íntegra. No se encontraron variables compartidas del módulo con otras equivalencias exactas pendientes.
+## Baseline y trazabilidad
 
-tokens.css define --r-xs=3px y --r-lg=10px. El control examina las declaraciones de esos tokens en todos los CSS Studio y ausencia de redefinición en calendario. No hay override de esos radios en temas ni densidades; las densidades sí cambian espacios/texto, que no se tocan. La equivalencia es estática y requiere DOM para confirmar cascada runtime.
+Schema 2 guarda archivo, contexto legible, familia, propiedad, valor, clasificación, hash y multiplicidad con una firma por línea, reduciendo las aproximadamente 68 mil líneas anteriores a unas 7.650. No se actualiza automáticamente. Antes de regenerarlo se inventariaron las bajas en `scripts/qa/fixtures/higiene-migracion-firmas.json`: procedencia c4db5c22e y cantidades antes/después por archivo/propiedad/valor, con 54 grupos con bajas y 210 con altas. Son cambios de cobertura: datos excluidos, consumidores compartidos, ramas y decimales; no representan deuda solventada ni cambios adicionales de producto. El gate Node es manual en este slice, sin conexión a verify global.
 
-Pendiente fuera del piloto: todos los demás módulos y radios sin equivalente exacto, incluidos 8/6/4/2 en estas fuentes. Conservarlos no los declara aprobados. AgendaView conserva tres de 8; CalendarClient conserva 6/2; CalendarLegend conserva 8; UpcomingHolidaysCard conserva 6/4. DayDrawer, FairsPanel y WeekView quedan intactos.
+## Piloto y recibo puntual
+
+Siete sustituciones: AgendaView y CalendarClient (una de 10 cada uno), CalendarLegend y EventChip (una de 3 cada uno), MonthView (10 y 3), UpcomingHolidaysCard (10). No se encontraron estilos compartidos del módulo con equivalencias exactas adicionales. Producto preservado respecto a c4db5c22e.
+
+`node scripts/qa/higiene-adopcion-recibo.mjs` compara íntegramente los seis archivos con la base histórica y confirma exactamente esas siete sustituciones. Requiere historia completa; queda fuera del gate permanente. El gate permanente verifica por AST usos/valores de tokens esperados y ausencia de reintroducción de 3/10, sin congelar copy ni exigir commits históricos; incluye una muestra con texto modificado.
+
+CSS real: tokens.css define --r-xs=3px y --r-lg=10px. El control examina todas sus declaraciones en CSS Studio y ausencia de overrides en calendario. No hay redefiniciones de esos radios por temas/densidades. La equivalencia estática requiere confirmar cascada runtime por DOM.
+
+Pendiente fuera del piloto: otros módulos y radios sin equivalente exacto; AgendaView conserva tres de 8, CalendarClient conserva 6/2, CalendarLegend conserva 8 y UpcomingHolidaysCard conserva 6/4. DayDrawer, FairsPanel y WeekView quedan intactos. Conservarlos no los declara aprobados.
 
 ## Validación y revisión pendiente
 
-Cinco controles Node PASÓ, sin skips: inventario real, mutantes en memoria (cambio de valor, duplicado y alta compensada), muestra CSS/objetos compartidos/exclusiones, comparación completa base/candidata y declaraciones CSS reales. Ningún mutante escribe producto. No se corrió segundo verify, build ni servidor.
+Ocho controles Node sin skips: inventario real; altas compensadas/cambio de valor/duplicado; exclusiones y objetos compartidos; usos focales del piloto con copy modificado; CSS real; tokenización parcial/color/copy sin altas falsas; movimiento A/B y multiplicidad; decimales CSS/comentarios y bindings con shadowing/aliases/spreads/ciclos. Mutantes solo en memoria. Recibo puntual íntegro por separado: 1/1 PASÓ. No se corrió segundo verify, build ni servidor.
 
-La evidencia DOM base/candidata queda NO EJECUTADA en esta ventana estática. Director debe reservar navegador después de turnos ya asignados: fixtures sintéticos, mismos eventos/fechas/viewport, normal/compact/ultra × claro/oscuro, capturar getComputedStyle de los siete nodos (cuatro esquinas), rectángulos y estilos heredados, comparando base y candidata. No usar cuentas ni servicios reales. Exigir mismos radios 3/10, medidas/posición/scroll y estados de vistas Agenda/Mes, leyenda y festivos; adjuntar recibo DOM y capturas antes de aceptación visual. El contrato CSS no sustituye esa evidencia ni /ui-check.
+DOM base/candidata NO EJECUTADO. Director reserva turno después de Club: fixtures sintéticos, mismos eventos/fechas/viewport, normal/compact/ultra × claro/oscuro. Capturar getComputedStyle de los siete nodos (cuatro esquinas), rectángulos y estilos heredados; exigir mismos radios 3/10, medidas/posición/scroll y estados de Agenda/Mes, leyenda y festivos. Adjuntar recibo DOM y capturas antes de aceptación visual. No usar cuentas ni servicios reales. El contrato CSS no sustituye esa evidencia ni /ui-check.

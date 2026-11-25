@@ -860,3 +860,17 @@ Hijo propio con claim codex-f9-40041309, base 60d2a7a149. Alcance y evidencia en
 - `docs/specs/0688-rebrand-simetria-pantallas/higiene-f9.md`
 - `docs/specs/0688-rebrand-simetria-pantallas/spec.md`
 - `.agents/handoffs/task_a326792ba152.md`
+
+
+### Fase 9: reparacion del gate tras revision de c4db5c22e
+
+Encargo task_9674cb1a9d3a. Producto intacto: siete sustituciones preservadas. Firma por declaracion y contenedor real; baseline schema 2 con inventario de bajas previo. Recibo integro separado del gate permanente; detalle en higiene-f9.md. DOM pendiente despues de Club. Allowlist exacta:
+
+- `scripts/qa/higiene-estilos.mjs`
+- `scripts/qa/fixtures/higiene-estilos-base.json`
+- `scripts/qa/fixtures/higiene-migracion-firmas.json`
+- `scripts/qa/higiene-adopcion-recibo.mjs`
+- `scripts/tests/higiene-estilos.node.mjs`
+- `docs/specs/0688-rebrand-simetria-pantallas/higiene-f9.md`
+- `docs/specs/0688-rebrand-simetria-pantallas/spec.md`
+- `.agents/handoffs/task_9674cb1a9d3a.md`
