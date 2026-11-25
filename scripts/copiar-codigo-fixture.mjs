@@ -69,7 +69,9 @@ try {
     await page.evaluate(() => document.fonts.ready);
     for (const [name, literal] of [["envio", "S-2026-FICTICIO-001"], ["factura", "F-FICTICIA-001"], ["mark", "DTD-8001"], ["contenedor", "CONT-FICTICIO-001"], ["largo", "CODIGO-FICTICIO".repeat(24)]]) {
       const section = page.locator(`[data-caso="${name}"]`), button = section.getByRole("button", { name: /^Copiar / });
+      await page.mouse.move(0, 0);
       await button.focus();
+      await page.waitForTimeout(250); // Medir reposo, después de las transiciones CSS de tema/hover.
       const visual = await button.evaluate(el => {
         const css = getComputedStyle(el), body = getComputedStyle(document.body), status = getComputedStyle(document.getElementById(el.getAttribute("aria-describedby")));
         const luminance = color => color.match(/[\d.]+/g).slice(0, 3).map(Number).map(v => v / 255).map(v => v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4).reduce((sum, v, i) => sum + v * [.2126, .7152, .0722][i], 0);
