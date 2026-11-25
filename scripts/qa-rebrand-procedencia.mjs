@@ -30,6 +30,8 @@ posterior.push('3f5612aca31c7a9c675111625e99683484a78b51');
 posterior.push('e0394c1505cf56379affc5d5e7ea332aba74b707','f23e5ce6a52cbb398f0dac3dd9747cc728066287');
 posterior.push('9ae2752c56e76790d009af26aab3d261544e9760','d439b0c3b9f4a0fedc41a1f50905023fbac7f04a');
 posterior.push('e3b75e48cf0b85707a590ddbcde80ec7901784f0','69ea3eff851116fe0a803a7091e80244fa8b7d37','76ad7dba43579b0021c6c52a4a7caade18f6d042');
+posterior.push('c9b3c82c73daab5b42ebf40a52d4325d4f060c8b');
+posterior.push('b06760c6ecf562e76809b029d78695e3ec0a2e0c');
 refs.push(...posterior);
 const specs=new Set(['docs/specs/0687-rebrand-cifras-formato-ve/spec.md','docs/specs/0688-rebrand-simetria-pantallas/spec.md','docs/specs/0686-rebrand-color-accion-azul/spec.md']);
 const latest=new Map();
