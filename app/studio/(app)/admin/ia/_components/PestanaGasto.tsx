@@ -5,7 +5,7 @@
  * Oficina; siempre con texto, nunca solo color (BRAND §Estados). Las cifras van en tinta y con coma decimal.
  */
 import type { CostoAplicado } from "@/lib/studio/ia/costo";
-import { type PantallaIa, cifra, entero } from "@/lib/studio/ia/pantalla";
+import { type PantallaIa, cifra, entero, numeroEditable } from "@/lib/studio/ia/pantalla";
 
 import { quitarTopeAction, guardarTopeAction } from "../actions";
 import { CampoMotivo } from "./CampoMotivo";
@@ -134,12 +134,12 @@ export function PestanaGasto({ datos, costo, techoUsd }: { datos: PantallaIa; co
           inputMode="decimal"
           autoComplete="off"
           required
-          defaultValue={costo.origenTope === "pantalla" ? cifra(costo.topeMensualUsd) : ""}
+          defaultValue={costo.origenTope === "pantalla" ? numeroEditable(costo.topeMensualUsd) : ""}
           placeholder={cifra(costo.topeMensualUsd)}
           aria-describedby="ia-tope-ayuda"
         />
         <p id="ia-tope-ayuda" style={{ ...suave, margin: 0 }}>
-          Usa la coma para los decimales. Bajarlo lo puedes hacer ya. Subirlo (o ponerlo por primera vez) pide tu
+          Usa coma o punto, sin miles, hasta 6 decimales. Mayor que cero y hasta 999999,999999. Bajarlo lo puedes hacer ya. Subirlo (o ponerlo por primera vez) pide tu
           contraseña.
         </p>
         <CampoMotivo id="ia-tope-motivo" />

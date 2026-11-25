@@ -1164,3 +1164,9 @@ sigue pendiente y no se decide aquí. Allowlist y evidencia en
 `.agents/handoffs/task_f7b761900194.md`. No se ejecuta el seed ni se actualizan
 plantillas persistidas: ese paso requiere revisión y autorización separada.
 Sin envíos, credenciales, migraciones ni publicación.
+
+### Entrada Admin Empresa e IA - task_95126397b980
+
+Allowlist exacta, inventario previo, precisiones de producto/esquema y aceptaci?n en `.agents/handoffs/task_95126397b980.md`, fijados antes de editar. Parser humano compartido; sin cambios a formatos m?quina, DB ni importadores.
+
+Cierre focal task_95126397b980: 113/113 en cuatro suites seriales, ESLint diez archivos exit 0 y diff --check paso. Reproduccion de 20 casos originales coincide con base 60d2. Impuestos dos decimales, tarifas/tope seis, llamadas enteras; tope editable conserva fracciones. Revision independiente y validacion global pendientes; sin verify propio, navegador, push ni DB. Recibo local y limites en handoff de tarea.

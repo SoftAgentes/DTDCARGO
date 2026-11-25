@@ -78,7 +78,7 @@ function motivoDe(formData: FormData, pestana: Pestana): string {
 export async function guardarTopeAction(formData: FormData): Promise<void> {
   const supabase = await candados("gasto", formData);
   const tope = leerNumero(formData.get("tope"));
-  if (tope === null || tope <= 0) volver("gasto", "invalido");
+  if (tope === null || tope <= 0 || tope > 999999.999999) volver("gasto", "invalido");
   const motivo = motivoDe(formData, "gasto");
   const { error } = await supabase.rpc("ia_guardar_tope", { p_funcion: "oficina", p_tope_usd: tope, p_motivo: motivo });
   volver("gasto", error ? codigoDeError(error) : "ok_tope");
@@ -100,7 +100,7 @@ export async function guardarCuentaAction(formData: FormData): Promise<void> {
   const uso = String(formData.get("uso") ?? "");
   const tipoCobro = String(formData.get("tipo_cobro") ?? "");
   const topeCrudo = String(formData.get("tope_llamadas") ?? "").trim();
-  const topeLlamadas = topeCrudo ? leerNumero(topeCrudo) : null;
+  const topeLlamadas = topeCrudo ? leerNumero(topeCrudo, 0) : null;
   if (
     alias.length < 2 ||
     alias.length > 60 ||

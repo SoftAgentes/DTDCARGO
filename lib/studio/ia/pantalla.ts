@@ -5,6 +5,7 @@
  * errores de la base solo llevan su código; el mensaje para Sam sale de `AVISOS_IA`, no del texto de la base.
  */
 import type { createClient } from "@/lib/db/server";
+import { parseNumero } from "@/lib/shared/cifras";
 
 import { type CostoAplicado, aplicarCosto, interpretarCostoOficina } from "./costo";
 
@@ -120,19 +121,16 @@ export function costoEfectivoOficina(
   return aplicarCosto(base, entorno, true);
 }
 
-/**
- * Un número escrito por Sam: acepta la coma decimal («2,5», «1.234,50») y el punto («2.5», «0.125»). Con coma, el
- * punto es de miles. Sin coma, algo que parece miles («1.000», «12.500») es ambiguo y se rechaza: nunca se lee
- * «1.000» como 1 (revisión de la #763, M4). Devuelve null si no es un número finito.
- */
-export function leerNumero(texto: unknown): number | null {
-  const t = String(texto ?? "").trim().replace(/\s/g, "");
-  if (!t) return null;
-  if (!t.includes(",") && /^[1-9]\d{0,2}(\.\d{3})+$/.test(t)) return null;
-  const normal = t.includes(",") ? t.replace(/\./g, "").replace(",", ".") : t;
-  if (!/^\d+(\.\d+)?$/.test(normal)) return null;
-  const n = Number(normal);
-  return Number.isFinite(n) ? n : null;
+/** Entrada humana sin miles; cada campo conserva su precision y rango. */
+export function leerNumero(texto: unknown, decimales = 6): number | null {
+  if (typeof texto !== "string") return null;
+  const r = parseNumero(texto, "medida", { decimales });
+  return r.ok && r.valor >= 0 ? r.valor : null;
+}
+
+/** Texto editable sin agrupación ni redondeo. */
+export function numeroEditable(n: number): string {
+  return String(n).replace(".", ",");
 }
 
 /** Las cifras de la pantalla, con coma decimal y punto de miles (decisión de Sam del 2026-11-20). */
@@ -184,7 +182,7 @@ export const AVISOS_IA: Readonly<Record<string, string>> = {
   sin_sesion: "Tu sesión venció. Vuelve a entrar.",
   motivo: "Falta el motivo (de 4 a 200 caracteres, sin espacios al principio ni al final).",
   motivo_con_datos: "El motivo parece llevar datos personales (correo, teléfono, cédula…). Escríbelo sin ellos.",
-  invalido: "Faltan datos o un número no se entiende. Usa la coma para los decimales, por ejemplo 2,50.",
+  invalido: "Revisa los datos: usa coma o punto decimal, sin miles. Tarifas y tope admiten hasta 6 decimales; llamadas solo enteros. Respeta el rango indicado en cada campo.",
   cuenta_inexistente: "Esa cuenta ya no existe. Recarga la página.",
   por_token_sin_tarifa: "Una cuenta por token necesita la tarifa de entrada y de salida de cada modelo.",
   plan_fijo_con_tarifa: "Un plan fijo no lleva tarifa: no suma dólares, cuenta llamadas.",

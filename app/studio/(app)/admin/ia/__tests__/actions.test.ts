@@ -289,3 +289,22 @@ describe("guardarCadenaAction (SDD-0704 F1-B)", () => {
     expect(destinos.join(" ")).not.toContain("texto interno");
   });
 });
+
+describe("SDD-0687 precision humana y frontera de escritura", () => {
+  it.each(["1.234,50", "1,234.50", "1 2,50", "1e3", "0x10", "0.0000001", "1.0000000", "1000000", "0", "-1"]) ("tope invalido %s no escribe", async tope => {
+    expect((await resultado(guardarTopeAction(form({tope, motivo: "ajuste de prueba"})))).r).toBe("invalido");
+    expect(m.llamadas).toEqual([]);
+  });
+  it.each(["0,000001", "0.000001", "999999,999999", "999999.999999", "1.234"]) ("tope valido %s conserva payload", async tope => {
+    expect((await resultado(guardarTopeAction(form({tope, motivo: "ajuste de prueba"})))).r).toBe("ok_tope");
+    expect(m.llamadas).toEqual([{fn: "ia_guardar_tope", args: {p_funcion: "oficina", p_tope_usd: Number(tope.replace(",", ".")), p_motivo: "ajuste de prueba"}}]);
+  });
+  it.each(["0.0000001", "1e1", "0x10", "1.234,5", "1 2", "1000.000001", "0", "-1"]) ("tarifa invalida %s no escribe", async entrada => {
+    expect((await resultado(guardarModeloAction(form({cuenta: CUENTA, modelo: "modelo-prueba", entrada, salida: "1", motivo: "ajuste de prueba"})))).r).toBe("invalido");
+    expect(m.llamadas).toEqual([]);
+  });
+  it.each(["1,2", "1.0", "1e3", "0x10", "1.000", "1,000", "1 000"]) ("llamadas %s requieren entero literal", async tope => {
+    expect((await resultado(guardarCuentaAction(form({alias: "Prueba", proveedor: "anthropic", uso: "erp", tipo_cobro: "plan_fijo", tope_llamadas: tope, motivo: "ajuste de prueba"})))).r).toBe("invalido");
+    expect(m.llamadas).toEqual([]);
+  });
+});
