@@ -74,7 +74,7 @@ Invoke-Eval -Code '[...document.querySelectorAll(''button'')].find(b=>[''Ver doc
 Invoke-Eval -Code 'document.querySelector(''dialog header button'').click()'
 Invoke-Eval -Code 'if(document.documentElement.dataset.printSurface!==''packing-list'')throw Error(''Selector incorrecto'');''selector packing-list confirmado'''
 Save-Pdf -Name 'revision-clasico-zh'
-Invoke-Orca -ToolArgs @('goto','--page',$Page,'--url','http://127.0.0.1:4687/?fresh=1&shared=1&lang=en&case=revision-guiado-en-vacio&empty=1','--json') | Out-Null
+Invoke-Orca -ToolArgs @('goto','--page',$Page,'--url','http://127.0.0.1:4687/?fresh=1&shared=1&lang=en&case=revision-guiado-en-vacio&empty-contact=1','--json') | Out-Null
 Invoke-Orca -ToolArgs @('wait','--page',$Page,'--selector','.provider-capture','--json') | Out-Null
 Invoke-Eval -Code 'const select=document.querySelector(''select[aria-label]'');select.value=''en'';select.dispatchEvent(new Event(''change'',{bubbles:true}))'
 Invoke-Eval -Code 'JSON.stringify({locale:document.querySelector(''select[aria-label]'').value,mode:document.querySelector(''.provider-capture button[aria-pressed=true]'').textContent})'
