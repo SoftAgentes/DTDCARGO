@@ -1,0 +1,118 @@
+# F18 Facturacion paginada ? task_f63dd934dd99
+
+## OBJETIVO ORIGINAL
+
+Preparar lista acotada en servidor con conteos completos, estado restaurable y
+KPI conservados desde 60d2a7a14925731f7df15b242b6d98fda4b8ceb1, sin DB real.
+Owner/sesion 5a89e19b-fed0-44b3-bc5e-66d42d00ae11.
+Worktree C:/Users/AKX generator/Desktop/Developer/Orca/DTDCARGO/facturacion-paginacion-servidor.
+Rama SoftAgentes/facturacion-paginacion-servidor. SDD-0688, fase 18.
+
+## COMPLETADO EN PREPARACION
+
+Clasificacion focal de Facturacion, Clientes, Auditoria, runs de Agentes,
+Cobros y lectores de agregados/opciones en qa/f18-facturacion-paginacion.md.
+Recibo original externo 0688-f18-paginacion-60d2/resultado.json leido: 201 filas,
+pagada en posicion 201 -> conteo 0; dentro de prefijo -> 1. No se sube el cap.
+Propuesta previa a tocar esquema: RPC vs vista vs scan de metadatos Next;
+Direccion autorizo RPC LOCAL y asigno 0573, msg_2bb12d818159.
+Reserva por commit selectivo 3c1c44bdd97d14ce4577cc196cb99b15e3837415.
+Se revalidaran colisiones antes de integrar, sin asumir disponibilidad remota.
+
+Preparada RPC studio_invoice_page SECURITY INVOKER/STABLE/search_path vacio,
+solo EXECUTE a authenticated; sin grants de tablas ni cambio de RLS. Consulta
+poblacion permitida y excluye deleted_at. Proyeccion explicita igual a lector
+legado; columnas completas solo para IDs de pagina, nunca filas fuera de ella.
+Clasificacion/counts/pagina comparten sentencia y snapshot. Sort validado con
+CASE estatico, columna e id de desempate, NULLS LAST. Maximo 50 filas; pagina
+fuera de rango se ajusta a ultima existente (vacio -> 1). No recibe tenant.
+
+Nuevo listInvoicePage valida respuesta y no cae al cap legado si falta RPC.
+URL conserva q/client/tab/sort/dir/page y contexto ajeno; cambiar filtro/orden
+reinicia pagina. Tabla no vuelve a filtrar la muestra paginada; indicadores de
+cantidad, pagina y orden, nav accesible y aria-busy. Otros consumidores directos
+del componente pueden conservar el modo previo sin pagination.
+Captura un dia de Caracas por carga, tambien para displayStatus/isOverdue.
+Exportador legado sin cambios; tooltip y nombre accesible aclaran su limite 200.
+
+Semantica: vencida no requiere saldo ni excluye borrador; depende de fecha y
+estado no pagada/anulada. Pendiente requiere computeBalance > 0, no pagada ni
+anulada, no vencida por fecha; borrador positivo no vencido si entra. Numeric
+real es (14,2); diferencia de centavos permite equivalencia de signo con el
+round2 JS. NaN/Infinity se normalizan como coerce para la clasificacion, sin
+alterar montos crudos ni senales de validez de la salida. No se suman monedas
+desde la pagina ni cambian FY, conversiones, poblacion o precision del KPI.
+
+## VALIDACION HASTA AHORA
+
+Evidencia externa LOCALAPPDATA/DTD-rebrand-evidencia/task_f63dd934dd99.
+- PASO control ligero manual con transporte ficticio, control-ligero.log y
+  contrato-transporte.json: listInvoicePage real entrega 50, conserva conteo
+  remoto 1 aunque la pagada no esta en la pagina, URL mantiene filtros/contexto,
+  error RPC no degrada al legado y KPI real calcula 20100/20000/0 con 201 filas.
+  El transporte entrega conteos prefijados: NO demuestra ejecucion ni correccion
+  del SQL. El recibo dice sqlExecuted=false y typecheckExecuted=false.
+- PASO comparacion de cuerpos AST: coerce, listInvoices, filterByTab, tabCounts,
+  invoiceKpis y resumenesFacturacion identicos a base. Proyeccion explicita del
+  SQL coincide en nombres con INVOICE_COLUMNS del lector real.
+- PASO parseo sintactico de siete TS/TSX y node --check de runners, no typecheck.
+- PASO UTF-8 de propuesta por codepoint (pestana con n tilde), sin reemplazos
+  corruptos. Primer control ad hoc perdio el literal por la tuberia PowerShell;
+  se verifico luego usando escape Unicode y en runner persistido, sin esa
+  ambiguedad. Archivo corregido antes del cierre de preparacion.
+- PASO git diff --check, SQL conservado LF.
+- Inventario next-number --no-fetch: 1774 refs + worktrees, siguiente 0574
+  despues de reserva propia; advisory sin garantia remota. Direccion reviso
+  maximo visible 0572 antes de asignar 0573.
+- NO EJECUTADO aun: suite Vitest preparada (query/estado/KPI + UI), SQL preparado,
+  lint, typecheck, navegador y verify, por orden de carga F17. No declarar verde.
+- Gobernanza read-only: TBL-01/BUS-01/LOD-01/A11Y-01 aplicables, runtime pendiente;
+  TableFrame/Cell y clases existentes reutilizados, sin promocion CMP. Plugin
+  validate-governance informa policy-registry derivado desactualizado; se
+  conserva como hallazgo de derivado, no se modifica ni se presenta como paso.
+
+## CONTROLES PREPARADOS, NO LANZADOS
+
+- lib/studio/__tests__/invoice-list-page.test.ts: normalizacion/restauracion,
+  una pagina/conteos, errores, semantica de fechas/estado/saldo y KPI completo.
+- FacturacionClient.paginacion.test.tsx: filas acotadas, tab/count completo,
+  URL cliente/orden/contexto, ida/vuelta de query, ultima pagina y aria-sort.
+- supabase/tests/0573_facturacion_pagina_y_conteos.test.sql: PostgreSQL NUEVO,
+  dos tenants, soft deleted, 201/1201, pagada fuera del prefijo, empate por id,
+  search/client, pagina fuera de rango/vacia, borrador, sin saldo, hoy, NaN,
+  centavo a escala grande, sin sesion/scope y grants. Rollback al terminar.
+- scripts/qa/facturacion-paginacion-sql.mjs: runner focal, image existente,
+  nombre propio no ocupado, network none, cero puertos, source mount read-only,
+  sin credenciales reales, cleanup de contenedor propio en finally y recibo.
+  No aplicar a ninguna base existente; no usar runner general para este focal.
+
+## COMMITS / PR / BRANCH
+
+Reserva 0573: 3c1c44bdd97d14ce4577cc196cb99b15e3837415.
+Commit de preparacion se comunica por canal de coordinacion. Sin push/PR/main.
+No modificar candidato congelado ni otra rama. Despliegue depende de aplicar
+0573 con autorizacion separada y revisar el SHA; no se agrega excepcion al gate
+para esconder la dependencia de schema del codigo nuevo.
+
+## PENDIENTES DE ESTA TAREA
+
+Recibir relevo efectivo F17 ctx_cbf71d6b9431 antes de SQL/suite/navegador.
+Ejecutar controles, revisar fallos y tipos/lint focales, registrar resultados
+por gate sin confundir transporte con SQL real; verificar carga con integrador.
+Al cerrar la tanda F18, avisar directamente a QA ctx_fcc7660971a0 como indico
+Direccion msg_6150aac36451. Verify general permanece con el integrador.
+Review independiente de SQL/RLS, numeros/indices y UI antes de integracion;
+revalidar 0573. Ninguna aplicacion ni publicacion dentro de esta autorizacion.
+
+## FUERA DE ALCANCE DETECTADO
+
+Exportador/estado de cuenta/busqueda global siguen usando listInvoices legado
+con cap historico. No se amplian silenciosamente. Otros listados largos y
+ranking heredado del buscador no se corrigen en este corte. Plugin derivado
+pendiente de sincronizar fuera de scope. No se tocan reglas aprobadas.
+
+## HANDOFF AL DIRECTOR
+
+Trabajo preparado, NO aceptacion final: el SQL no se ejecuto ni hay prueba de
+runtime de UI todavia. Recibos y scripts reproducibles listos. Sin servicios,
+puertos, contenedores ni carga general propia iniciados durante la preparacion.

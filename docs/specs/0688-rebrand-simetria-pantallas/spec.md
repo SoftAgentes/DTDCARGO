@@ -842,3 +842,40 @@ Allowlist de esta revisión:
 - `.agents/handoffs/task_dc24b37f82fc.md`
 
 Pruebas adicionales: 2 y 3 posiciones, todas llenas, vacío intermedio/primero/último, una sola no vacía y espacios. Contrastan Guardar con validateRouteInput real, descripción del grupo y controles, borrador literal y stops_json canónico. Todas las nuevas instancias usan acciones en memoria y comprueban que no se invocan; sin escrituras. Se conserva proposed y se devuelve a revisión, sin promoción ni publicación. La suite focal se ejecuta después del commit final y su recibo conserva SHA nativo, exit y log para no confundir otra revisión con esta evidencia.
+
+
+### Fase 18: Facturacion, pagina y conteos (task_f63dd934dd99)
+
+Base local 60d2a7a14925731f7df15b242b6d98fda4b8ceb1. Preparacion sin despliegue.
+Recibo previo con 201 facturas: una pagada fuera del cap de 200 no se contaba.
+Se mantiene listInvoices para llamadores legados y se prepara listInvoicePage,
+con una RPC SECURITY INVOKER sobre poblacion RLS, sin nuevas politicas.
+0573_facturacion_pagina_y_conteos.sql reservada por Direccion en commit local
+3c1c44bdd97d14ce4577cc196cb99b15e3837415. No aplicar a base existente ni publicar;
+revisar colisiones, SQL, grants y autorizacion de release por separado.
+
+Allowlist exacta:
+- lib/studio/invoice-list-page.ts
+- lib/studio/invoice-queries.ts (API nueva; legado y KPI sin cambios de cuerpo)
+- lib/studio/fixtures/invoice-page-synthetic.ts
+- lib/studio/__tests__/invoice-list-page.test.ts
+- app/studio/(app)/facturacion/page.tsx
+- app/studio/(app)/facturacion/_components/FacturacionClient.tsx
+- app/studio/(app)/facturacion/_components/FacturacionClient.paginacion.test.tsx
+- supabase/migrations/0573_facturacion_pagina_y_conteos.sql
+- supabase/tests/0573_facturacion_pagina_y_conteos.test.sql
+- scripts/qa/facturacion-paginacion-control.mjs
+- scripts/qa/facturacion-paginacion-sql.mjs
+- qa/f18-facturacion-paginacion.md en esta spec, este apartado y
+  .agents/handoffs/task_f63dd934dd99.md.
+
+Conteos completos de q/cliente antes de tab/pagina, misma instantanea que filas;
+maximo 50 facturas completas, orden por columna permitida e id de desempate,
+NULLS LAST; estado restaurable por URL. Un dia de Caracas capturado en servidor
+rige conteos y estado visual. Vencida conserva fecha/estado sin exigir saldo;
+pendiente conserva saldo redondeado y excluye pagada/anulada/vencida derivada,
+incluido borrador positivo no vencido. KPI financiero global y FX conservados.
+SQL preparado prueba 201/1201 filas ficticias, aislamiento, eliminadas, limites,
+empate, precision y equivalencia; transporte local no acredita SQL ejecutado.
+Suite, navegador y verify NO EJECUTADOS mientras se espera relevo F17.
+Despues de la tanda F18, cesion directa a QA ctx_fcc7660971a0.

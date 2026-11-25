@@ -15,6 +15,8 @@ import { validezImportesPantalla, leerImportePantalla } from "@/lib/shared/impor
 import { saldoDisponiblePantalla } from "@/lib/shared/importe-pantalla";
 import { resumenMonetarioPantalla, type DocumentoMonetarioPantalla, type ResumenMonetarioPantalla } from "@/lib/shared/resumen-monetario-pantalla";
 import { fetchAllPaged } from "@/lib/db/paginate";
+import { fechaCaracas } from "@/lib/shared/fechas-caracas";
+import { INVOICE_PAGE_SIZE, invoiceTabTotal, type InvoiceListState, type InvoicePageMeta } from './invoice-list-page';
 import {
   computeBalance,
   isInvoiceIvaMode,
@@ -82,7 +84,8 @@ function coerce(row: Record<string, unknown>): Invoice {
  *
  * `tab` se resuelve client-side porque `pending`/`overdue` dependen de
  * `due_date < today` y de `balance > 0`, que no son columnas directas.
- * El tenant casi nunca tiene > 200 facturas vivas a la vez (cap del query).
+ * Conserva su cap histórico de 200 para otros llamadores. La pantalla paginada
+ * usa listInvoicePage; no usar esta muestra para sus conteos completos.
  */
 export async function listInvoices(
   supabase: SupabaseClient,
@@ -141,6 +144,30 @@ export function tabCounts(rows: Invoice[]): Record<InvoiceTab, number> {
     overdue: filterByTab(rows, "overdue").length,
     paid: filterByTab(rows, "paid").length,
   };
+}
+
+export type InvoiceListPage = InvoicePageMeta & { invoices: Invoice[]; counts: Record<InvoiceTab, number> };
+
+/** Lectura separada del legado: una página y conteos completos en la misma instantánea SQL. */
+export async function listInvoicePage(supabase: SupabaseClient, filters: InvoiceListState, today = fechaCaracas()): Promise<InvoiceListPage> {
+  const { data, error } = await supabase.rpc('studio_invoice_page', {
+    p_q: filters.q ?? null, p_client: filters.clientMarkbox ?? null,
+    p_tab: filters.tab ?? 'all', p_sort: filters.sort, p_direction: filters.direction,
+    p_page: filters.page, p_page_size: INVOICE_PAGE_SIZE, p_today: today,
+  });
+  // No degradar a las primeras 200 facturas si falta la migración o falla RLS.
+  if (error) throw error;
+  const result = data as { rows?: unknown; counts?: Partial<Record<InvoiceTab, unknown>>; total?: unknown; page?: unknown; pageSize?: unknown } | null;
+  const integer = (n: unknown): n is number => typeof n === 'number' && Number.isSafeInteger(n) && n >= 0;
+  if (!result || !Array.isArray(result.rows) || !result.counts || !integer(result.page) || result.page < 1 || result.pageSize !== INVOICE_PAGE_SIZE || !integer(result.total)) throw new Error('La página de facturas no tiene un resultado válido.');
+  const counts = result.counts;
+  if (!(['all', 'pending', 'overdue', 'paid'] as const).every(tab => integer(counts[tab]))) throw new Error('Los conteos de facturas no están disponibles.');
+  const validatedCounts = counts as Record<InvoiceTab, number>;
+  if (Object.values(validatedCounts).some(count => count > validatedCounts.all)) throw new Error('Los conteos de facturas superan la población del filtro.');
+  const lastPage = Math.max(1, Math.ceil(result.total / INVOICE_PAGE_SIZE));
+  if (result.total !== invoiceTabTotal(validatedCounts, filters.tab) || result.page > lastPage || result.rows.length !== Math.min(INVOICE_PAGE_SIZE, Math.max(0, result.total - (result.page - 1) * INVOICE_PAGE_SIZE))) throw new Error('La página y los conteos de facturas no coinciden.');
+  if (result.rows.some(row => !row || typeof row !== 'object' || typeof row.id !== 'string' || row.deleted_at !== null)) throw new Error('La página contiene una factura no válida.');
+  return { invoices: result.rows.map(row => coerce(row as Record<string, unknown>)), counts: validatedCounts, total: result.total, page: result.page, pageSize: INVOICE_PAGE_SIZE, today };
 }
 
 export async function getInvoiceByCode(
