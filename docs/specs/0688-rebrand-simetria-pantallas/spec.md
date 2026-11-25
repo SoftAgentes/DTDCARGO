@@ -903,3 +903,18 @@ Allowlist exacta:
 - `docs/specs/0688-rebrand-simetria-pantallas/spec.md` (solo apendice)
 - `docs/specs/0688-rebrand-simetria-pantallas/calendario-radios-esm-recibo.json`
 - `.agents/handoffs/task_c702259d2053.md`
+
+
+### Fase 9: banco QA automatico portable y cotejo historico opt-in
+
+Encargo task_ef82bc19cdc6, hijo calendario-qa-portable-0688 desde 0f5f3a617. Se separa el cotejo aceptado de migracion ESM en scripts/qa/calendario-radios-historico.mjs con --evidencia explicita y atribucion conservada. La entrada descubierta scripts/tests/calendario-radios-esm.node.mjs construye DOM/PNG temporales, invoca ejecutables reales y limpia incluso al fallar. El generador anade --synthetic-base sin Git, identificado como base hipotetica, sin sustituir la aceptacion visual. Tras cesion de Bitacora, 6/6 sin variables de perfil/F9 y 6/6 con LOCALAPPDATA vacio, exit 0 sin skips y cero temporales restantes; lint focal canonico 9.39.5 cero errores/warnings. Recibo nuevo calendario-qa-portable-recibo.json usa rutas relativas; originales externos y hashes preservados. Sin replay historico, navegador, servidor, verify general ni cambios de fuente visual/configuracion/exclusiones globales. Turno cedido fisicamente al verify reservado.
+
+Allowlist exacta:
+
+- `scripts/tests/calendario-radios-esm.node.mjs`
+- `scripts/qa/calendario-radios-historico.mjs`
+- `scripts/qa/calendario-radios-fixture.mjs`
+- `docs/specs/0688-rebrand-simetria-pantallas/higiene-f9.md`
+- `docs/specs/0688-rebrand-simetria-pantallas/spec.md` (solo apendice)
+- `docs/specs/0688-rebrand-simetria-pantallas/calendario-qa-portable-recibo.json`
+- `.agents/handoffs/task_ef82bc19cdc6.md`

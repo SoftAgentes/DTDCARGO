@@ -1,0 +1,112 @@
+{
+  "task": "task_ef82bc19cdc6",
+  "base": "0f5f3a6176b787ee0d474db889fbe6c217fc5f6d",
+  "verdict": "PASO",
+  "bank": [
+    "scripts\\tests\\calendario-radios-esm.node.mjs"
+  ],
+  "scenarios": [
+    {
+      "scenario": "sin-variables",
+      "status": 0,
+      "tests": 6,
+      "passed": 6,
+      "failed": 0,
+      "skipped": 0,
+      "remainingTempEntries": [],
+      "log": "sin-variables.log"
+    },
+    {
+      "scenario": "perfil-vacio",
+      "status": 0,
+      "tests": 6,
+      "passed": 6,
+      "failed": 0,
+      "skipped": 0,
+      "remainingTempEntries": [],
+      "log": "perfil-vacio.log"
+    }
+  ],
+  "driverRemoved": true,
+  "lint": {
+    "version": "9.39.5",
+    "config": "eslint.config.mjs",
+    "configSha256": "1a712292e9979e8f7d816982692b536543fa0ccb0dca77ee41b7cb8c69e98cf5",
+    "configs": [
+      {
+        "file": "scripts/tests/calendario-radios-esm.node.mjs",
+        "sourceType": "module",
+        "reactHooks": true
+      },
+      {
+        "file": "scripts/qa/calendario-radios-historico.mjs",
+        "sourceType": "module",
+        "reactHooks": true
+      },
+      {
+        "file": "scripts/qa/calendario-radios-fixture.mjs",
+        "sourceType": "module",
+        "reactHooks": true
+      }
+    ],
+    "results": [
+      {
+        "file": "scripts/tests/calendario-radios-esm.node.mjs",
+        "errorCount": 0,
+        "warningCount": 0,
+        "messages": []
+      },
+      {
+        "file": "scripts/qa/calendario-radios-historico.mjs",
+        "errorCount": 0,
+        "warningCount": 0,
+        "messages": []
+      },
+      {
+        "file": "scripts/qa/calendario-radios-fixture.mjs",
+        "errorCount": 0,
+        "warningCount": 0,
+        "messages": []
+      }
+    ]
+  },
+  "sourceSha256": {
+    "scripts/tests/calendario-radios-esm.node.mjs": "e855e18ae58bb14dd86ab6e6f0892c39a20b68f6f19143f7f7c3cdd4a8e0df9f",
+    "scripts/qa/calendario-radios-historico.mjs": "30e4c0aaefd2748d1a6b88eaf83a50b8fcf7509dec7203da04cf9ed35e9392dc",
+    "scripts/qa/calendario-radios-fixture.mjs": "c1566702bf75601b94d4e4c9831d5e731097454be91118376fb9500f17ec8561"
+  },
+  "externalEvidenceDirectory": "0688-calendario-portable-0f5f3a617",
+  "externalReceiptSha256": {
+    "recibo-automatico.json": "53c29cd56e5e5c91db628d50a60482b588c386bbddb0254086c8fc09de5985f2",
+    "sin-variables.log": "1d8400d2f97ddd9395c6268ae0ccb8d301415f836c0c503601c024f109b08d30",
+    "perfil-vacio.log": "7c99a82905444b8acdbf32f26561f47f22b3b3a9dd0a66f3f8f8b1860d957e54",
+    "lint.json": "8ea6c5f8587d8081e8869b29ca1274ebedf114f3d2a178d9c9e2fb7db4e05744"
+  },
+  "historicalReplay": {
+    "performed": false,
+    "optInTool": "scripts/qa/calendario-radios-historico.mjs",
+    "requiredArgument": "--evidencia",
+    "attribution": "task_c702259d2053 / 0f5f3a617; recibos visuales e33da082b y 14c921b9d preservados"
+  },
+  "coverage": [
+    "generador real --synthetic-base sin PATH de Git",
+    "CLI comparador real con 12 pares sinteticos y 960 esquinas",
+    "negativo DOM con PNG identico",
+    "negativo de un pixel PNG con DOM identico",
+    "radios incorrectos en ambas versiones rechazados",
+    "temporales eliminados tambien ante fallo deliberado"
+  ],
+  "limits": [
+    "Solo instrumental; no acredita nuevos pixeles ni DOM del producto",
+    "Sin verify general ni replay historico",
+    "Dependencias instaladas del repo; esta maquina uso junction local de node_modules sin cambios en Git"
+  ],
+  "turno": {
+    "Bitacora": "msg_b99092ee016e",
+    "cesionVerify": "msg_8f80bc7a00b0",
+    "copiaDireccion": "msg_b800773dee3d",
+    "ownProcessesClosed": true,
+    "browserStarted": false,
+    "serverStarted": false
+  }
+}

@@ -7,14 +7,17 @@ import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 const root = process.cwd(), out = process.argv[2];
 if (!out) throw Error('Indica directorio local de evidencia');
+// Banco automático independiente: base hipotética construida desde el código actual.
+// No es un nuevo recibo visual ni se atribuye a un commit histórico.
+const syntheticBase = process.argv.includes('--synthetic-base');
 const deps = process.env.F9_NODE_MODULES || path.join(root, 'node_modules');
 const resolve = createRequire(import.meta.url).resolve;
 const ts = (await import(pathToFileURL(resolve('typescript', { paths: [deps] })).href)).default;
 const esbuildDir = fs.readdirSync(path.join(deps, '.pnpm')).find(n => /^esbuild@/.test(n));
 const esbuild = (await import(pathToFileURL(resolve('esbuild', { paths: [path.join(deps, '.pnpm', esbuildDir, 'node_modules')] })).href)).default;
-const base = '60d2a7a14925731f7df15b242b6d98fda4b8ceb1';
+const base = syntheticBase ? 'synthetic-literal-radii' : '60d2a7a14925731f7df15b242b6d98fda4b8ceb1';
 const names = ['AgendaView','CalendarClient','CalendarLegend','EventChip','MonthView','UpcomingHolidaysCard'];
-const manifest = { base, candidate: execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim(), sources: {}, instrumentation: 'Solo data-f9-site en los siete JSX reales; sin cambios de estilo ni handlers', synthetic: true };
+const manifest = { base, candidate: syntheticBase ? 'current-working-tree' : execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim(), sources: {}, instrumentation: 'Solo data-f9-site en los siete JSX reales; sin cambios de estilo ni handlers', synthetic: true };
 const digest = s => createHash('sha256').update(s).digest('hex');
 function instrument(file, source, variant) {
   const ast = ts.createSourceFile(file,source,ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX), inserts=[];
@@ -48,7 +51,8 @@ fs.mkdirSync(out,{recursive:true});
       b.onLoad({filter:/calendario[\\/]_components[\\/].*\.tsx$/},a=>{
         const file=path.relative(root,a.path).replaceAll('\\','/');
         if(!names.includes(path.basename(file,'.tsx')))return;
-        const source=variant==='base'?execFileSync('git',['show',base+':'+file],{encoding:'utf8'}):fs.readFileSync(a.path,'utf8');
+        const current=fs.readFileSync(a.path,'utf8');
+        const source=variant==='base' ? syntheticBase ? current.replace(/borderRadius: "var\(--r-(xs|lg)\)"/g,(_,token)=>'borderRadius: '+(token==='xs'?3:10)) : execFileSync('git',['show',base+':'+file],{encoding:'utf8'}) : current;
         return{contents:instrument(file,source,variant),loader:'tsx',resolveDir:path.dirname(a.path)};
       });
     }}]});
