@@ -74,6 +74,13 @@ export function FooterActions({
   const deleteReady =
     deleteTypedCode.trim() === shipmentCode && deleteReason.trim().length >= 4;
 
+  const razonCancelar = isPending ? "Espera a que termine la cancelación."
+    : reason.trim().length < 10 ? "Para cancelar el envío, escribe una razón de al menos 10 caracteres."
+    : !cancelConfirmed ? "Confirma que quieres cancelar el envío marcando la casilla." : null;
+  const razonEliminar = isPending ? "Espera a que termine la eliminación."
+    : deleteReason.trim().length < 4 ? "Para eliminar el envío, escribe un motivo de al menos 4 caracteres."
+    : deleteTypedCode.trim() !== shipmentCode ? "Escribe el código del envío tal como aparece para confirmar la eliminación." : null;
+
   // Resetea estados al cerrar el modal
   const closeModal = () => {
     setModal(null);
@@ -277,6 +284,7 @@ export function FooterActions({
                 type="button"
                 className="studio-btn studio-btn-danger studio-btn-sm"
                 onClick={handleCancel}
+                aria-describedby={razonCancelar ? "cancelar-final-razon" : undefined}
                 disabled={
                   isPending || reason.trim().length < 10 || !cancelConfirmed
                 }
@@ -290,6 +298,7 @@ export function FooterActions({
                 {isPending ? "Cancelando…" : "Confirmar cancelación"}
               </button>
             </div>
+            {razonCancelar && <p id="cancelar-final-razon" className="studio-ficha-embarque-carga-nota">{razonCancelar}</p>}
           </div>
         </div>
       )}
@@ -416,12 +425,14 @@ export function FooterActions({
                 type="button"
                 className="studio-btn studio-btn-danger studio-btn-sm"
                 onClick={handleDelete}
+                aria-describedby={razonEliminar ? "eliminar-final-razon" : undefined}
                 disabled={isPending || !deleteReady}
                 style={{ opacity: isPending || !deleteReady ? 0.6 : 1 }}
               >
                 {isPending ? "Eliminando…" : "Confirmar eliminación"}
               </button>
             </div>
+            {razonEliminar && <p id="eliminar-final-razon" className="studio-ficha-embarque-carga-nota">{razonEliminar}</p>}
           </div>
         </div>
       )}

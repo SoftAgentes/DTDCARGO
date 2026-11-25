@@ -70,6 +70,8 @@ export function ShipmentDataPanel({
   // Dirty state — solo cuenta los campos editables.
   // client_name y client_markbox NO se chequean: son readonly (vienen de BD externa).
   const [dirty, setDirty] = useState(false);
+  const razonGuardar = isPending ? "Espera a que terminen de guardarse los cambios."
+    : !dirty ? "No hay cambios para guardar." : null;
   const checkDirty = (e: React.FormEvent<HTMLFormElement>) => {
     const form = e.currentTarget;
     const fd = new FormData(form);
@@ -181,16 +183,16 @@ export function ShipmentDataPanel({
           />
         </div>
         <div>
-          <label
-            className="studio-label"
-            htmlFor="destination"
+          <div
             style={{
               display: "flex",
               justifyContent: "space-between",
               alignItems: "center",
+              flexWrap: "wrap",
+              gap: "var(--s-2)",
             }}
           >
-            <span>Destino</span>
+            <label className="studio-label" htmlFor="destination">Destino</label>
             {canChangeDest && (
               <button
                 type="button"
@@ -210,7 +212,7 @@ export function ShipmentDataPanel({
                 Cambiar destino →
               </button>
             )}
-          </label>
+          </div>
           <input
             id="destination"
             name="destination"
@@ -249,16 +251,16 @@ export function ShipmentDataPanel({
             marginBottom: 14,
           }}
         >
-          <label
-            className="studio-label"
-            htmlFor="destination_gps"
+          <div
             style={{
               display: "flex",
               justifyContent: "space-between",
               alignItems: "center",
+              flexWrap: "wrap",
+              gap: "var(--s-2)",
             }}
           >
-            <span>📍 GPS destino {isTerrestre && <span style={{ color: "var(--ink-soft)", fontWeight: 500 }}>(recomendado)</span>}</span>
+            <label className="studio-label" htmlFor="destination_gps"><span>📍 GPS destino {isTerrestre && <span style={{ color: "var(--ink-soft)", fontWeight: 500 }}>(recomendado)</span>}</span></label>
             {gpsMapsUrl && (
               <a
                 href={gpsMapsUrl}
@@ -275,7 +277,7 @@ export function ShipmentDataPanel({
                 Abrir en Google Maps ↗
               </a>
             )}
-          </label>
+          </div>
           <input
             id="destination_gps"
             name="destination_gps"
@@ -434,10 +436,12 @@ export function ShipmentDataPanel({
         type="submit"
         className="studio-btn studio-btn-primary"
         disabled={!dirty || isPending}
+        aria-describedby={razonGuardar ? "datos-guardar-razon" : undefined}
         style={{ opacity: !dirty || isPending ? 0.6 : 1 }}
       >
         {isPending ? "Guardando…" : "Guardar cambios"}
       </button>
+      {razonGuardar && <p id="datos-guardar-razon" className="studio-ficha-embarque-carga-nota">{razonGuardar}</p>}
     </form>
     {showChangeDest && (
       <ChangeDestinationModal
