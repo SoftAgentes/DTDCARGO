@@ -178,8 +178,7 @@ export function PublishModal({
 
   const handlePublish = async () => {
     if (!slug.trim()) {
-      setError("El slug no puede estar vacío");
-      return;
+      return { error: "El slug no puede estar vacío" };
     }
     setError(null);
     // La guarda del diálogo debe pintarse antes de esperar la transición async.
@@ -190,31 +189,38 @@ export function PublishModal({
         ? { name: selectedWriter.name, role: selectedWriter.role }
         : undefined;
 
-    const res = await publishPost({
-      tipo,
-      categoria,
-      headline,
-      article_markdown: articleMarkdown,
-      focus_keyword: focusKeyword || null,
-      secondary_keywords: secondaryKeywords,
-      pain_points: painPoints,
-      slug: slug.trim(),
-      author_override: overrides,
-      draft_id: draftId,
-    });
+    try {
+      const res = await publishPost({
+        tipo,
+        categoria,
+        headline,
+        article_markdown: articleMarkdown,
+        focus_keyword: focusKeyword || null,
+        secondary_keywords: secondaryKeywords,
+        pain_points: painPoints,
+        slug: slug.trim(),
+        author_override: overrides,
+        draft_id: draftId,
+      });
 
-    setPublishing(false);
+      if (!res.ok) {
+        return { error: res.error || "No se pudo publicar el artículo. Intenta de nuevo." };
+      }
 
-    if (!res.ok) {
-      setError(res.error);
-      return;
+      onPublished({
+        slug: res.slug,
+        postId: res.postId,
+        authorName: res.authorName,
+      });
+    } catch (cause) {
+      return {
+        error: cause instanceof Error && cause.message.trim()
+          ? cause.message
+          : "No se pudo publicar el artículo. Intenta de nuevo.",
+      };
+    } finally {
+      setPublishing(false);
     }
-
-    onPublished({
-      slug: res.slug,
-      postId: res.postId,
-      authorName: res.authorName,
-    });
   };
 
   return (
@@ -506,9 +512,7 @@ export function PublishModal({
             successIcon={Icon.check(14)}
             successMs={1200}
             disabled={preview.loading || !slug.trim() || publishing}
-            onAction={async () => {
-              await handlePublish();
-            }}
+            onAction={handlePublish}
             onError={setError}
           />
         </div>

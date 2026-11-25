@@ -87,3 +87,26 @@ El coordinador autorizó corregir únicamente el Aviso de error de edición y co
 | StepIndicator, número pendiente, ambos temas | 11 px/700 | rgb(107,107,107) / blanco | 5,33:1 |
 
 Estos dos hallazgos no se corrigen ni se convierten en aceptación del módulo. La corrección del aviso queda completada para revisión independiente del acumulado; la revisión, verify/build/CI generales y los restantes módulos de fase 4 continúan separados, con los límites de turno y publicación originales. UI-check focal: usa tokens existentes, no agrega componentes ni copy y el mensaje conserva lectura de alerta; sin nuevas observaciones sobre esta corrección.
+
+## Corrección de revisión · errores de PublishModal · task_2dfba3c0758e
+
+Dispatch `ctx_4df2d2f4f861`, misma sesión y rama, base `fcc5aa015cc033237cf6f63e89d3562d6a2ed5de`. Guard y claim renovados antes de editar. Allowlist previa en SDD: exclusivamente PublishModal.tsx, spec y este handoff. Se conservan los commits parciales anteriores.
+
+La revisión reprodujo dos fallos reales de la entrega anterior: el wrapper async descartaba el resultado y el handler retornaba void con `{ok:false}`, que ActionButton interpreta como éxito; un rechazo saltaba la limpieza de publishing y bloqueaba el diálogo. Las corridas anteriores no observaban la ventana de éxito de 1200 ms ni cubrían promesas rechazadas; no prueban estos dos contratos y quedan sustituidas por el banco siguiente.
+
+**Corrección:** onAction recibe handlePublish directamente. El handler devuelve `{error}` al recibir un fallo, también para slug vacío; captura excepciones con su mensaje útil o uno genérico y limpia publishing en finally. Conserva el inicio urgente de la guarda, payload del transporte, disabled, confirmación, callback onPublished solo para ok:true y flash/anuncio de éxito verdadero. ActionButton compartido y los servicios no cambian.
+
+**PASÓ banco hidratado focal:** `publish-review.cjs` y `publish-review.json`, en el directorio externo de evidencia ya citado. Ocho casos: retorno `{ok:false}` / rechazo Error × claro/oscuro × 390/1100. CSS/fuentes reales, SSR + hydrateRoot y ActionButton real, promesas ficticias diferidas y red abortada. Por caso:
+
+- Doble clic inicial: exactamente una invocación; durante la espera Cancelar está deshabilitado y Escape no cierra.
+- Tras el fallo: mensaje específico visible, Cancelar habilitado, ningún callback de publicación y ningún «Publicado» en botón ni región viva. MutationObserver registra toda la transición y una espera de 1300 ms, superior al flash de éxito de 1200 ms.
+- Reintento con doble clic en el mismo montaje: una sola invocación adicional; resolución ok:true ficticia produce exactamente un onPublished y «Publicado» tanto en botón como en región viva; Escape cierra después.
+- Montaje independiente del mismo fallo: Cancelar cierra sin invocar de nuevo; otro montaje verifica Escape inmediatamente después del fallo, sin necesitar primero un éxito.
+
+Contador total: **32 invocaciones ficticias** = 8 × (2 del escenario fallo/reintento + 1 del escenario Cancelar + 1 del escenario Escape). Ocho callbacks ficticios de éxito verdadero y cero en los montajes fallidos/cancelados. Sin publicación, conexiones ni mutaciones reales.
+
+Recibo de fuente probada: `publish-review-source.json`, completo, ocho casos; SHA-256 de PublishModal.tsx `46affdcfd0714bdc2f3fd817b1f602e252387dc96de4c4751d0f2217afdceaf6`, cotejado con el archivo que se commitea. El recibo final vincula esa fuente y los JSON a la cabeza nueva. El primer intento de ampliar el corredor tuvo un error de sintaxis por un separador omitido; se corrigió antes de la corrida final, sin modificar producto.
+
+PASÓ diff --check, governance:check y docs:check (697 specs). La compilación del consumidor y dependencias reales mediante esbuild pasó como parte del banco. NO EJECUTADO: verify/build/CI y lint/tsc generales; conserva el turno de Portal y las restricciones del encargo. No se invoca el comparador AST anterior de callbacks porque este cambio corrige deliberadamente el contrato onAction.
+
+Pendiente de esta tarea: revisión independiente del nuevo SHA. ScorePill/StepIndicator y otros consumidores/módulos conservan sus seguimientos separados; esta corrección no los toca ni cierra la fase completa. Nota de aprendizaje nueva en buzón privado, sin commit/push conforme al límite del encargo. Sin push, PR, main ni producción; al cerrar se libera el claim.
