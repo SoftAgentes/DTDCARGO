@@ -291,7 +291,8 @@ describe("SDD-0582 6.5 · cargador de Kommo al CRM (PGlite)", () => {
   });
 
   it("el lanzador aborta antes de conectarse sin --entorno, o con produccion y sin --sistema", () => {
-    const correr = resolve(ROOT, "supabase/cargas/crm-kommo/correr.sh");
+    // Bash de PATH en Windows necesita una ruta relativa; cwd fija su raíz también fuera del repo.
+    const correr = "supabase/cargas/crm-kommo/correr.sh";
     const base = ["--servicio", "/no/existe", "--tenant", "10000000-0000-0000-0000-000000000001", "--corte", "2026-01-01T00:00:00Z"];
     const casos: Array<{ args: string[]; dice: RegExp }> = [
       { args: ["seco", ...base], dice: /--entorno tiene que ser copia o produccion/ },
@@ -301,7 +302,7 @@ describe("SDD-0582 6.5 · cargador de Kommo al CRM (PGlite)", () => {
       { args: ["seco", "--entorno", "copia", "--sistema", "123", ...base], dice: /--sistema solo va con --entorno produccion/ },
     ];
     for (const caso of casos) {
-      const r = spawnSync("bash", [correr, ...caso.args], { encoding: "utf8" });
+      const r = spawnSync("bash", [correr, ...caso.args], { cwd: ROOT, encoding: "utf8" });
       expect(r.status, caso.args.join(" ")).toBe(2);
       expect(r.stderr).toMatch(caso.dice);
       expect(r.stdout).not.toMatch(/INICIO/);
