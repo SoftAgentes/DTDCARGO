@@ -76,7 +76,7 @@ const REQUIEREN_SUPABASE = {
   // SDD-0585 (2.6): la Ficha DTD vive en /studio, que pasa por el matcher de proxy.ts.
   "ficha-chat.spec.ts": [
     "sin sesión: no redirige, avisa y ofrece abrir Studio en otra pestaña",
-    "cabeceras: solo el chat la enmarca, sin X-Frame-Options",
+    "cabeceras: Studio y el chat la enmarcan, sin X-Frame-Options",
     "enmarcada desde otro origen: el navegador no la muestra",
   ],
 };
@@ -722,4 +722,26 @@ test("los specs que necesitan Supabase lo declaran en su primera línea, y sólo
     alias: [],
     sinImport: [],
   });
+});
+
+test("el inventario independiente detecta el caso de cabeceras renombrado o suprimido", (t) => {
+  const raiz = raizTemporal(t);
+  const archivo = "ficha-chat.spec.ts";
+  const fuente = readFileSync(new URL(archivo, E2E_DIR), "utf8");
+  const esperado = { [archivo]: REQUIEREN_SUPABASE[archivo] };
+  const titulo = JSON.stringify(REQUIEREN_SUPABASE[archivo][1]);
+  const declaracion = `test(${titulo},`;
+  assert.ok(fuente.includes(declaracion), "el control debe alcanzar el caso real");
+  const destino = path.join(raiz, archivo);
+  writeFileSync(destino, fuente);
+  assert.deepEqual(inventarioRequiereSupabase(raiz).declaradas, esperado);
+  for (const mutante of [
+    fuente.replace(declaracion, `test(${JSON.stringify("cabeceras: título distinto de control")},`),
+    fuente.replace(declaracion, `test.skip(${titulo},`),
+  ]) {
+    assert.notEqual(mutante, fuente, "el control debe cambiar el caso");
+    writeFileSync(destino, mutante);
+    assert.throws(() => assert.deepEqual(inventarioRequiereSupabase(raiz).declaradas, esperado),
+      { code: "ERR_ASSERTION" });
+  }
 });
