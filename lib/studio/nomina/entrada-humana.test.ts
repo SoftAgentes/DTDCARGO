@@ -59,3 +59,26 @@ it("reglas opcionales conservan ausencias",()=>{
  const r=validarEntradaNomina({sso_patronal_pct:null,ingreso_minimo_integral_usd:null},DECIMALES_REGLAS,validatePayrollRulesInput);
  expect(r.input?.sso_patronal_pct).toBeNull();expect(r.input?.ingreso_minimo_integral_usd).toBeNull();
 });
+
+it.each(["overtime_pct","night_pct","holiday_pct"])("capacidad numeric(5,2) de %s",campo=>{
+ for(const literal of ["150,50","999,99","999.99"]){
+  expect(validarEntradaNomina({[campo]:literal},DECIMALES_REGLAS,validatePayrollRulesInput).input).toMatchObject({[campo]:Number(literal.replace(",","."))});
+ }
+ const r=validarEntradaNomina({[campo]:"1000"},DECIMALES_REGLAS,validatePayrollRulesInput);
+ expect(r.input).toBeNull();expect(r.fieldErrors?.[campo]).toContain("999,99");
+});
+it("formato no oculta dominio y conserva la razon precisa de cada campo",()=>{
+ const r=validarEntradaNomina({sso_pct:"100.01",night_pct:"12,"},DECIMALES_REGLAS,validatePayrollRulesInput);
+ expect(Object.keys(r.fieldErrors!).sort()).toEqual(["night_pct","sso_pct"]);
+ expect(r.fieldErrors?.sso_pct).toContain("entre 0 y 100");
+ expect(r.fieldErrors?.night_pct).toBe("Completa los decimales.");
+});
+it("formato no oculta obligatorio",()=>{
+ const r=validarEntradaNomina({full_name:"",salary_usd:"12,"},["salary_usd"],validateEmployeeInput);
+ expect(r.fieldErrors?.full_name).toBe("Indica el nombre del empleado.");expect(r.fieldErrors?.salary_usd).toBe("Completa los decimales.");expect(r.input).toBeNull();
+});
+it("un fuera de rango prevalece sobre paso y un paso invalido conserva su razon",()=>{
+ const raw={employee_id:"e",work_date:"2026-11-25"};
+ expect(validarEntradaNomina({...raw,overtime_hours:"24,25"},["overtime_hours"],validateAttendanceInput,{overtime_hours:0.5}).fieldErrors?.overtime_hours).toContain("24");
+ expect(validarEntradaNomina({...raw,overtime_hours:"0,25"},["overtime_hours"],validateAttendanceInput,{overtime_hours:0.5}).fieldErrors?.overtime_hours).toContain("0,5");
+});

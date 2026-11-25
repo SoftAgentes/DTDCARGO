@@ -41,3 +41,32 @@ it.each(["0,25","24,5","-0,5","1e1","1.234,5"])("horas %s no escribe",async v=>{
 it.each([["sso_pct","100,01"],["pension_contrib_pct","15,01"],["overtime_pct","150,501"]])("regla %s invalida no escribe",async(campo,v)=>{
  expect((await savePayrollRulesAction({},fd({[campo]:v}))).fieldErrors?.[campo]).toBeTruthy();expect(m.writes).toEqual([]);
 });
+
+it.each(["overtime_pct","night_pct","holiday_pct"])("accion valida las tres fronteras de %s antes de upsert",async campo=>{
+ for(const literal of ["0","150,50","999,99","999.99"]){
+  m.writes=[];
+  expect(await savePayrollRulesAction({},fd({[campo]:literal}))).toEqual({ok:true});
+  expect(m.writes).toHaveLength(1);expect(m.writes[0]).toMatchObject({table:"reglas",payload:{[campo]:Number(literal.replace(",","."))}});
+ }
+ for(const literal of ["1000","1000,00","999,999"]){
+  m.writes=[];
+  const r=await savePayrollRulesAction({},fd({[campo]:literal}));
+  expect(r.fieldErrors?.[campo]).toBeTruthy();expect(m.writes).toEqual([]);
+ }
+});
+it("accion combina dominio y formato sin escribir",async()=>{
+ const r=await savePayrollRulesAction({},fd({sso_pct:"100.01",night_pct:"12,"}));
+ expect(Object.keys(r.fieldErrors!).sort()).toEqual(["night_pct","sso_pct"]);
+ expect(r.fieldErrors?.sso_pct).toContain("entre 0 y 100");
+ expect(r.fieldErrors?.night_pct).not.toContain("negativo");expect(m.writes).toEqual([]);
+});
+it("accion combina formato y obligatorio sin escribir",async()=>{
+ const r=await createEmployeeAction({},fd({full_name:"",salary_usd:"12,"}));
+ expect(r.fieldErrors?.full_name).toBe("Indica el nombre del empleado.");expect(r.fieldErrors?.salary_usd).toBe("Completa los decimales.");expect(m.writes).toEqual([]);
+});
+it("accion conserva ausencia, cero y guard de permiso",async()=>{
+ expect(await savePayrollRulesAction({},fd({night_pct:"0"}))).toEqual({ok:true});
+ expect(m.writes[0].payload).toMatchObject({night_pct:0,sso_pct:0,sso_patronal_pct:null});
+ m.writes=[];m.denial="Sin permiso";
+ expect(await savePayrollRulesAction({},fd({night_pct:"1000"}))).toEqual({error:"Sin permiso"});expect(m.writes).toEqual([]);
+});

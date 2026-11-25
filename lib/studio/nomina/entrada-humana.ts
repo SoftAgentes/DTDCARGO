@@ -9,16 +9,23 @@ export function validarEntradaNomina<T>(
 ): Resultado<T> {
   const canonico = { ...raw };
   const errores: Record<string, string> = {};
+  const erroresPaso: Record<string, string> = {};
   for (const campo of campos) {
     const literal = raw[campo];
     // Ausencias ya resueltas por el adaptador conservan defaults y null historicos.
     if (literal == null || literal === "" || typeof literal === "number") continue;
     const r = parseNumero(typeof literal === "string" ? literal : "", "medida", { decimales: 2 });
-    if (!r.ok) errores[campo] = r.mensaje;
-    else if (pasos[campo] && !Number.isInteger(r.valor / pasos[campo])) errores[campo] = "Usa incrementos de 0,5 horas.";
-    else canonico[campo] = r.valor;
+    if (!r.ok) {
+      errores[campo] = r.mensaje;
+      canonico[campo] = NaN;
+    } else {
+      canonico[campo] = r.valor;
+      if (pasos[campo] && !Number.isInteger(r.valor / pasos[campo])) erroresPaso[campo] = "Usa incrementos de 0,5 horas.";
+    }
   }
-  return Object.keys(errores).length ? { input: null, fieldErrors: errores } : validar(canonico);
+  const validado = validar(canonico);
+  const fieldErrors = { ...erroresPaso, ...validado.fieldErrors, ...errores };
+  return Object.keys(fieldErrors).length ? { input: null, fieldErrors } : validado;
 }
 
 /** Decimales de reglas; dias/escalas y JSON de bonos conservan contrato separado. */

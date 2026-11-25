@@ -462,6 +462,9 @@ export function validatePayrollRulesInput(
     const recargo = f === "overtime_pct" || f === "night_pct" || f === "holiday_pct";
     if (!Number.isFinite(n) || n < 0 || (!recargo && n > 100)) {
       errors[f] = recargo ? `${PCT_LABEL[f]} no puede ser negativo.` : `${PCT_LABEL[f]} debe estar entre 0 y 100.`;
+    } else if (recargo && n > 999.99) {
+      // Capacidad de numeric(5,2), migración 0162; no es un techo fiscal de 100 %.
+      errors[f] = `${PCT_LABEL[f]} no puede pasar de 999,99 (capacidad del campo).`;
     }
     pct[f] = round2(n);
   }
