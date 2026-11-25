@@ -1,5 +1,8 @@
 // SSR + hidratación real de componentes locales. Sin servidor ni envíos.
-const fs=require('fs'),p=require('path'),M=require('module'),assert=require('node:assert/strict');
+import fs from 'node:fs';
+import p from 'node:path';
+import M from 'node:module';
+import assert from 'node:assert/strict';
 const root=process.cwd(),dep=M.createRequire(p.join(root,'package.json'));dep('tsx/cjs');
 const React=dep('react');global.React=React;
 const {renderToString}=dep('react-dom/server'),{JSDOM}=dep('jsdom'),{chromium}=dep('@playwright/test');

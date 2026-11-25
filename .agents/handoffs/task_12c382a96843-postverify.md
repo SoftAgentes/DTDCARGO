@@ -45,3 +45,32 @@ Director liberó ficha-chat y cedió reconstrucción. Se cedió explícitamente 
 
 ## Pendiente al corte documental
 Incorporar cabezas nuevas expresamente aprobadas 52fbed08c (calculadora Portal), b6296ab83 (móvil/Referidos) y 29bfaebe7 (indicadores Noticias). Contrastar anual exacto Referidos (signo, ausencia, centavos), validar interacciones y procedencia del conjunto final. Reportes y Cotizadores NO integrados: separadores/precisión en armonización; 0582d9fec histórico no vigente, no cierre de decisión. Lista de empaque fuera por revisión de PDF blanco. No nueva suite general autorizada ni release; build dirigido y ventanas coordinadas siguen pendientes.
+
+## Continuación: cortes ya reunidos después de ese corte
+
+| Fuente | Merge | Estado efectivo |
+|---|---|---|
+| 52fbed08c640736918f042e7d35e508bbc1be024 | d3beb5741 | Calculadora Portal: confirmación/pegado y casos negativos |
+| b6296ab8313dbe82cc2d9ed4af34b55156f140b7 | b32d4c99a | Móvil/Referidos, conserva anual de cadena exacta |
+| 29bfaebe7150fe1d0d113b481a2f7c2fb5dcabc5 | 4000e64f8 | Indicadores Noticias, recibo 48 contextos; dos componentes exactos por Git |
+| 7c7a613f0a02269e0345e1a8f460259924929cf4 | 76e1566cd | Stub local auth.uid y consumidores, sin migraciones/RLS |
+| b87538adc1565370ba5f2267ad1719bd7dd422e7 | bd626bcfe | Reportes armonizado, reflujo y separadores actuales |
+| 32fe54d4db3625a9b484d5e347339751439ce87f | bc872c832 | Opt-in BD-076 solo factura/estado PDF |
+| 2ebc1096a4c986a6f5fede5b5bdf69ed9f766bba | d26527ee9 | Cotizadores y firma compatible del helper |
+
+Único solapamiento funcional manual: lib/shared/cifras.ts, dos definiciones fmtNumeroPantalla. Se conservó exactamente la firma de Cotizadores aprobada: opciones de fracciones optativas, default maximumSignificantDigits21; la rama sin opciones conserva el comportamiento de Reportes. Lib/money.ts (incluido fmtUsdCard), annual-billing.ts y ReportesClient idénticos a b875 por Git; cifras.ts idéntico a 2ebc. No se mezclaron cuerpos ni se descartó la precisión de un consumidor. Las specs se conservaron como apéndices completos.
+
+QA local adicional: dos capturadores CJS de tarifas añadidos por Cotizadores se renombraron a MJS con imports nativos, createRequire existente y fileURLToPath para directorio del capturador histórico. El capturador `antes` NO se ejecutó porque sustituye temporalmente tres fuentes por la base; su código y atribución histórica se conservan en Git. No config/ignore ESLint nuevos. Se documentan estos dos deltas instrumentales propios junto a los de Portal; tres MJS originales de 03bef siguen idénticas. El runner de procedencia distingue aportes reales de herencia de versiones anteriores por merge-base por archivo y detecta solapamientos no declarados; no acepta una versión antigua solo por llegar en un descendiente documental más reciente.
+
+Controles nuevos terminados:
+- PASÓ 3 archivos/64 pruebas: calculadora, móvil/Referidos y helper de importes, 18,54s.
+- PASÓ 25 archivos/373 pruebas, 268,22s: Reportes/Referidos y consumidores anuales (CRM/fidelización incluidos), lib/money e importe-pantalla. Conserva importes de cadena mayores a Number.MAX_SAFE_INTEGER, signo, ausencia y centavos; sin llamadas reales.
+- PASÓ banco propio Clientes `--warnings`: tres escenarios cerrar/abrir/reiniciar, calls=1 por cada alta con aviso; se conservan reporte/hashes y cero servicios. No son las altas de producción.
+- PASÓ cotejo propio de 17 fuentes Proveedores contra sha-cotejo.json, aceptando equivalencia textual LF/CRLF y binarios exactos. Primer cotejo solo raw/LF falló por hash de texto CRLF; al comprobar esa representación coincidió, sin editar fuente ni recibo. El runtime de 47 observaciones y su inspección visual siguen atribuidos al autor/revisor; no se repitió ese navegador completo.
+- Embarques: tres archivos de producto/runner idénticos al SHA aprobado por Git. Recibo de Asistente con EOL mixto preservado, sin normalización adicional.
+- PDF BD-076: cuatro blobs de producto/test idénticos a 32fe, formatter monetario preservado. Se recibe revisión independiente de seis pares PDF: texto/posición/vectores/páginas y vino de marca, sin span rojo; 45/45 es del autor, no se atribuye aquí.
+- auth.users/auth.uid: contratos locales 3/3 PASARON; la carrera real del script NO se ejecutó. Rebuild completo sigue evidencia independiente recibida, no nuevo verify propio.
+
+Ventana: al terminar PID32568 y confirmar ausencia se cedió a Cobranzas y luego Tracking mediante msg_ef7048169685. No iniciar build ni navegador nuevo hasta relevo de ese bloque. La corrida dirigida Reportes/Cotizadores se limita a unidad maxWorkers1 y queda separada de cargas generales. Resultado y SHA del build dirigido se añadirán al cerrar, sin presentar un nuevo verify general.
+
+Pendiente real actualizado: default humano lib/money en hijo del autor ctx_cd11cc113e71 (no integrado), equivalente Bs con autor propio (no deduplicar sin equivalencia), lista de empaque en revisión separada. La cabeza histórica 0582d9fec de Reportes queda sustituida por b875 vigente. Otras fases/módulos de las specs y lector humano no se declaran completos. Sin push, PR, main ni publicación.

@@ -13,15 +13,30 @@ refs.push('e0bc0be33b7738eeb3d95cb98e5e504370250703','b8304de9593055113e1eebceaa
 // Cabezas revisadas posteriores al verify congelado, en orden de reunión.
 const posterior=['e1f2667161e20f75e5a0a2ad87adfb5ed031ce70','03bef1b25394eae2f75bf48c1c8a94813e3f8381','059a0570571876741113f4bdffe59227668b06eb','95cbef9041667958c833d568f1eaad438259ea33','4a2196c39a9a7a2a8530622a00b44d0cb69e538f','94420370e1ab1f4e63c7e712809ff7c74d08d8c6','8591c1dff7658a9fae3eba184d9be8193e44f9f9','08c4ed45c46529aec73fb274573e244e37ea4891'];
 posterior.push('3bc494564494a8b3e6659367696d9c81effc78b8','1b34d273f54e0fff74f74175df48a0e54eb0fc58','17387797139cb737ed83509881c9c13b6f080f89','46a146a83f179314179c171cee416524a7df4de4','a592f27891f582a9bca10628c51261834ead41f2');
+posterior.push('52fbed08c640736918f042e7d35e508bbc1be024','b6296ab8313dbe82cc2d9ed4af34b55156f140b7','29bfaebe7150fe1d0d113b481a2f7c2fb5dcabc5');
+posterior.push('7c7a613f0a02269e0345e1a8f460259924929cf4');
+posterior.push('b87538adc1565370ba5f2267ad1719bd7dd422e7');
+posterior.push('32fe54d4db3625a9b484d5e347339751439ce87f');
+posterior.push('2ebc1096a4c986a6f5fede5b5bdf69ed9f766bba');
 refs.push(...posterior);
 const specs=new Set(['docs/specs/0687-rebrand-cifras-formato-ve/spec.md','docs/specs/0688-rebrand-simetria-pantallas/spec.md','docs/specs/0686-rebrand-color-accion-azul/spec.md']);
 const latest=new Map();
+const ownInstrumentation=new Set(['scripts/qa-rebrand-procedencia.mjs','scripts/portal-foco-fixture.cjs','scripts/portal-foco-regression.cjs','scripts/portal-foco-fixture.mjs','scripts/portal-foco-regression.mjs','.agents/handoffs/0687-tarifas/antes.cjs','.agents/handoffs/0687-tarifas/observar.cjs']);
 for(const ref of posterior){
  const parent=git('merge-base','62787ff61',ref);
- for(const p of git('diff','--name-only','--diff-filter=ACMR',parent,ref).split('\n').filter(Boolean))if(!specs.has(p))latest.set(p,ref);
+ for(const p of git('diff','--name-only','--diff-filter=ACMR',parent,ref).split('\n').filter(Boolean))if(!specs.has(p)){
+  const previous=latest.get(p);
+  if(p==='lib/shared/cifras.ts'){latest.set(p,'2ebc1096a4c986a6f5fede5b5bdf69ed9f766bba');continue;} // Solapamiento resuelto por firma optativa aprobada.
+  if(!previous||ownInstrumentation.has(p)){latest.set(p,ref);continue;}
+  if(!git('diff',previous,ref,'--',p))continue;
+  const common=git('merge-base',previous,ref);
+  if(!git('diff',common,ref,'--',p))continue; // El candidato solo hereda una versión anterior.
+  if(!git('diff',common,previous,'--',p)){latest.set(p,ref);continue;}
+  throw Error('Solapamiento de aportes requiere procedencia explícita: '+p+' '+previous+' '+ref);
+ }
 }
 for(const [p,ref] of latest){
- if(['scripts/qa-rebrand-procedencia.mjs','scripts/portal-foco-fixture.cjs','scripts/portal-foco-regression.cjs'].includes(p))continue; // Deltas instrumentales propios documentados.
+ if(ownInstrumentation.has(p))continue; // Deltas instrumentales propios documentados.
  if(git('diff',ref,'HEAD','--',p))throw Error('Aporte posterior alterado: '+p+' de '+ref);
 }
 const union=new Set(); const result=[];
