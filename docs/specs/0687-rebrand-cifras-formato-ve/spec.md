@@ -934,3 +934,26 @@ Cierre documental de dependencia real: `lib/shared/cifras.ts`, solo cabecera
 del helper de salida USD, para distinguir el uso optativo inicial de la
 delegación actual de fmtUsd en mensajes/impresos humanos. Sin cambio de función,
 parser ni API y sin tocar el helper de ausencia del autor de equivalente Bs.
+
+## Buscador: entrada humana de dinero (task_f63cee54684f)
+
+Base 96fa1d067. La entrada monetaria del buscador reutiliza parseDinero, dos
+decimales, signo y un punto o coma decimal; no elimina puntos ni agrupaciones.
+Inválidos no ejecutan listados de facturas/pagos y el modal muestra la ayuda de
+formato cerca del campo. Prioridad de código, fecha e identidad y gates de
+permisos conservados; importadores de estados de cuenta fuera de alcance.
+
+Allowlist exacta:
+- `lib/studio/global-search/classify.ts`
+- `lib/studio/global-search/search-action.ts`
+- `lib/studio/global-search/global-search.test.ts`
+- `lib/studio/global-search/search-action.test.ts`
+- `app/studio/_components/wiring/GlobalSearchModal.tsx`
+- `app/studio/_components/wiring/GlobalSearchModal.entrada.test.tsx`
+- `docs/specs/0687-rebrand-cifras-formato-ve/spec.md`
+- `.agents/handoffs/task_f63cee54684f.md`
+
+Expectativas históricas agrupadas se sustituyen con control negativo explícito:
+`$1.500,50` ya no significa 1500.5 y `1.000` no significa 1000 (tres decimales
+exceden dinero); escribir `1500,50` o `1000` conserva esos valores. Evidencia de
+lectura humana, registros sintéticos y consultas sin DB real en el handoff.

@@ -94,6 +94,7 @@ export function GlobalSearchModal({ onClose }: { onClose: () => void }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const reqRef = useRef(0);
   const listboxId = useId();
+  const searchError = result?.term === value.trim() ? result.error : undefined;
 
   // Acciones (command-palette): entradas que NO son entidades. Le dan
   // discoverability al reporter oculto vía ⌘K (SDD-0036). Se filtran por el
@@ -303,6 +304,8 @@ export function GlobalSearchModal({ onClose }: { onClose: () => void }) {
             aria-expanded={navLen > 0}
             aria-controls={listboxId}
             aria-autocomplete="list"
+            aria-invalid={searchError ? true : undefined}
+            aria-describedby={searchError ? `${listboxId}-error` : undefined}
             aria-activedescendant={
               navLen > 0 ? `${listboxId}-opt-${active}` : undefined
             }
@@ -361,6 +364,12 @@ export function GlobalSearchModal({ onClose }: { onClose: () => void }) {
             />
           ))}
         </div>
+
+        {searchError && (
+          <p id={`${listboxId}-error`} style={{ margin: 0, padding: "8px 18px", font: "600 12.5px/1.4 var(--f-sans)", color: "var(--ink)" }}>
+            {searchError}
+          </p>
+        )}
 
         {/* Cuerpo */}
         <div
@@ -426,7 +435,7 @@ export function GlobalSearchModal({ onClose }: { onClose: () => void }) {
                 </FacetBlock>
               ))}
 
-              {noResults && (
+              {noResults && !searchError && (
                 <div
                   style={{
                     padding: "18px",

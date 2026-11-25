@@ -60,10 +60,21 @@ describe("classifyTerm", () => {
 });
 
 describe("parseAmount", () => {
-  it("parsea formato venezolano (punto=miles, coma=decimal)", () => {
-    expect(parseAmount("$1.500,50")).toBeCloseTo(1500.5);
+  it("usa un punto o coma decimal y dos decimales de dinero, sin miles", () => {
+    expect(parseAmount("$1500,50")).toBe(1500.5);
     expect(parseAmount("250")).toBe(250);
-    expect(parseAmount("1.000")).toBe(1000);
+    expect(parseAmount("1000")).toBe(1000);
+    // Negativos de las expectativas históricas: nunca reinterpretar agrupación.
+    expect(parseAmount("$1.500,50")).toBeNull();
+    expect(parseAmount("1.000")).toBeNull();
+  });
+  it.each([["1.5", 1.5], ["1,5", 1.5], ["12.50", 12.5], ["12,50", 12.5], ["-12.50", -12.5], ["-$12,50", -12.5], ["$-12.50", -12.5], ["0,00", 0], [".50", 0.5]])("lee %s como %s sin escalarlo", (text, amount) => {
+    expect(classifyTerm(text)).toBe("amount");
+    expect(parseAmount(text)).toBe(amount);
+  });
+  it.each(["1..5", "1,234.50", "1.234,50", "12.345", "12,345", "12 50", "--12", "1.2.3"])("rechaza %s como dinero sin volverlo texto libre", text => {
+    expect(classifyTerm(text)).toBe("amount");
+    expect(parseAmount(text)).toBeNull();
   });
   it("null si no parsea", () => {
     expect(parseAmount("abc")).toBeNull();
