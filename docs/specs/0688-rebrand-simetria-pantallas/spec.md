@@ -459,6 +459,10 @@ VIS-01/VIS-02/A11Y-01: medir h1 único, escala efectiva, reflujo y teclado en
 claro/oscuro, 1280/390/320 y tres densidades, antes/después con fixtures locales.
 Reutilizar dependencias existentes, una corrida focal a la vez; verify general,
 publicación e integración pendientes del Director. Sin datos reales.
+### Fase 8 · destino y GPS de Cambiar destino (task_fa10ebfc4ae0)
+
+Entrega separada sobre d4988a207. Allowlist previa: `app/studio/(app)/tracking/[id]/_components/ChangeDestinationModal.tsx` (solo clases y placeholders de cd-new-dest y cd-gps), `scripts/tracking-acciones-ejemplos-fixture.mjs` (opción focal), `scripts/tracking-destino-ejemplos-check.mjs`, esta spec y `.agents/handoffs/task_fa10ebfc4ae0.md`. GPS reutiliza «Coordenadas o enlace de Maps» del panel hermano; destino usa una ciudad explícita y breve. No cambia etiquetas, formatos admitidos, tasas, valores iniciales, acciones ni permisos. Medir ancho útil real del placeholder, no solo el rectángulo del campo; huellas y contraste en recibo local, sin efectos externos ni push.
+
 ### Fase 8 · acciones de Tracking (task_eff371cc29e5)
 
 Allowlist previa: los cinco archivos en `app/studio/(app)/tracking/[id]/_components/`: `CargaDelEmbarque.tsx`, `ChangeDestinationModal.tsx`, `FooterActions.tsx`, `ReassignClientPanel.tsx`, `StateActionsPanel.tsx`; esta spec; `.agents/handoffs/task_eff371cc29e5.md`; `scripts/tracking-acciones-ejemplos-fixture.mjs` y `scripts/fixtures/tracking-acciones-ejemplos.tsx`.
