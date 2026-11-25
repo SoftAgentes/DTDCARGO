@@ -292,6 +292,7 @@ describe("/studio/tracking/[id] (detalle)", () => {
   async function pintar(membresia: typeof YIWU, puedeEditar = true) {
     sembrar(membresia, puedeEditar);
     render(await ShipmentDetailPage({ params: Promise.resolve({ id: "s1" }) }));
+    if (puedeEditar) fireEvent.click(screen.getByRole("button", {name: "Editar datos"}));
   }
 
   it("China: el envío cruza a los paneles sin nombre ni ubicación", async () => {

@@ -28,19 +28,19 @@ function contrato(container: HTMLElement) {
 
 describe("Ficha propuesta en Tracking", () => {
   it.each([false, true])("lectura sin edición; contenedor=%s y privacidad antes de pasar los pares", (enContenedor) => {
-    const { container, rerender } = render(<ShipmentDataPanel shipment={ficticio} enContenedor={enContenedor} nombresOcultos />);
+    const { container, rerender } = render(<ShipmentDataPanel shipment={ficticio} enContenedor={enContenedor} nombresOcultos />);editarSiDisponible();
     contrato(container);
     expect(pares(lista(container, "Identidad del cliente"))).toEqual([["Shipping Mark", " DTD-0123 "]]);
     expect(container.textContent).not.toContain(ficticio.client_name);
     expect(container.querySelector("form,input,select,textarea,button")).toBeNull();
     expect(lista(container, "Datos del embarque")).toHaveTextContent("Nota con salto");
-    rerender(<ShipmentDataPanel shipment={{ ...ficticio, weight_kg: 1234.5678, volume_m3: 0 }} />);
+    rerender(<ShipmentDataPanel shipment={{ ...ficticio, weight_kg: 1234.5678, volume_m3: 0 }} />);editarSiDisponible();
     expect(pares(lista(container, "Medidas del embarque"))).toEqual([["Peso", "1.234,5678 kg"], ["Volumen", "0 m³"]]);
     expect(pares(lista(container, "Identidad del cliente"))[0]).toEqual(["Cliente", ficticio.client_name]);
   });
 
   it.each([false, true])("edición en contenedor y permiso de corrección=%s", (puedeCorregir) => {
-    const { container, rerender } = render(<ShipmentDataPanel shipment={ficticio} canEdit enContenedor puedeCorregir={puedeCorregir} />);
+    const { container, rerender } = render(<ShipmentDataPanel shipment={ficticio} canEdit enContenedor puedeCorregir={puedeCorregir} />);editarSiDisponible();
     contrato(container);
     expect(Boolean(within(container).queryByText(/se cambian con «Corregir medidas»/))).toBe(puedeCorregir);
     const form = container.querySelector("form")!;
@@ -48,8 +48,8 @@ describe("Ficha propuesta en Tracking", () => {
     expect(new FormData(form).has("volume_m3")).toBe(false);
     expect(new FormData(form).has("client_markbox")).toBe(false);
     fireEvent.change(within(container).getByLabelText("Notas"), { target: { value: "Nota nueva" } });
-    expect(within(container).getByRole("button", { name: "Guardar cambios" })).toBeEnabled();
-    rerender(<ShipmentDataPanel shipment={ficticio} canEdit />);
+    expect(within(container).getByRole("button", { name: "Guardar" })).toBeEnabled();
+    rerender(<ShipmentDataPanel shipment={ficticio} canEdit />);editarSiDisponible();
     expect(within(container).getByLabelText("Peso")).toBeEnabled();
     fireEvent.change(within(container).getByLabelText("Peso"), { target: { value: "12,3456" } });
     fireEvent.change(within(container).getByLabelText("Volumen"), { target: { value: "0,0012" } });
@@ -59,7 +59,7 @@ describe("Ficha propuesta en Tracking", () => {
   });
 
   it("Plan conserva timezone, fecha y ausente; al editar conserva payload", () => {
-    const { container, rerender } = render(<ShipmentPlanPanel shipment={ficticio} canEdit={false} />);
+    const { container, rerender } = render(<ShipmentPlanPanel shipment={ficticio} canEdit={false} />);editarSiDisponible();
     const plan = lista(container, "Plan operativo");
     expect(pares(plan)).toEqual([
       ["Zona horaria", "Venezuela · America/Caracas"],
@@ -67,9 +67,9 @@ describe("Ficha propuesta en Tracking", () => {
       ["Llegada planificada", "Sin dato"], ["Entrega planificada", "Sin dato"],
     ]);
     expect(container.querySelector("form,input,select,textarea,button")).toBeNull();
-    rerender(<ShipmentPlanPanel shipment={{ ...ficticio, planning_timezone: "Asia/Shanghai" }} canEdit={false} />);
+    rerender(<ShipmentPlanPanel shipment={{ ...ficticio, planning_timezone: "Asia/Shanghai" }} canEdit={false} />);editarSiDisponible();
     expect(pares(lista(container, "Plan operativo"))[0]).toEqual(["Zona horaria", "China · Asia/Shanghai"]);
-    rerender(<ShipmentPlanPanel shipment={ficticio} canEdit />);
+    rerender(<ShipmentPlanPanel shipment={ficticio} canEdit />);editarSiDisponible();
     const fd = new FormData(container.querySelector("form")!);
     expect(fd.get("planning_timezone")).toBe("America/Caracas");
     expect(fd.get("planned_departure_at")).toBe(new Date(ficticio.planned_departure_at!).toISOString());
@@ -77,7 +77,7 @@ describe("Ficha propuesta en Tracking", () => {
   });
 
   it.each(["nombre", "etiqueta"])("control negativo detecta pérdida de %s en el consumidor real", (perdida) => {
-    const { container } = render(<ShipmentDataPanel shipment={ficticio} />);
+    const { container } = render(<ShipmentDataPanel shipment={ficticio} />);editarSiDisponible();
     contrato(container);
     const ficha = lista(container, "Medidas del embarque");
     if (perdida === "nombre") ficha.removeAttribute("aria-label");
@@ -85,3 +85,5 @@ describe("Ficha propuesta en Tracking", () => {
     expect(() => contrato(container)).toThrow();
   });
 });
+
+function editarSiDisponible() { const button = Array.from(document.querySelectorAll('button')).find(el => el.textContent === 'Editar datos' || el.textContent === 'Editar plan'); if (button) fireEvent.click(button); }

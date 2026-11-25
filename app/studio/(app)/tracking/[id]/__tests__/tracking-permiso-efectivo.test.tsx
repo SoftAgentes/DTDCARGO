@@ -1,6 +1,6 @@
 /** Fixtures ficticios; matriz y gates reales, solo fronteras de DB sustituidas. */
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render } from "@testing-library/react";
+import { cleanup, fireEvent, render } from "@testing-library/react";
 import { supabaseDouble } from "@/lib/studio/__tests__/user-tenants-double";
 import type { RoleModuleOverrides, UserModuleGrants } from "@/lib/studio/rbac";
 import { canEditModule } from "@/lib/studio/rbac";
@@ -56,13 +56,13 @@ describe("Tracking: permiso efectivo y presentación", () => {
   it("operations permitido conserva inputs/names y Plan editable", async () => {
     const gate = await moduleEditGate(cliente("operations"), "tracking");
     expect(gate.ok).toBe(true);
-    const { container, rerender } = render(<ShipmentDataPanel shipment={fixture} canEdit={gate.ok} />);
+    const { container, rerender } = render(<ShipmentDataPanel shipment={fixture} canEdit={gate.ok} />);editarSiDisponible();
     const data = new FormData(container.querySelector("form")!);
     for (const name of ["origin", "destination", "destination_gps", "weight_kg", "volume_m3", "vehicle_category", "vehicle_model", "notes"]) expect(data.has(name)).toBe(true);
-    rerender(<ShipmentDataPanel shipment={fixture} canEdit={gate.ok} enContenedor puedeCorregir />);
+    rerender(<ShipmentDataPanel shipment={fixture} canEdit={gate.ok} enContenedor puedeCorregir />);editarSiDisponible();
     expect(container.querySelector('[name="weight_kg"], [name="volume_m3"]')).toBeNull();
     expect(container.textContent).toContain("Corregir medidas");
-    rerender(<ShipmentPlanPanel shipment={fixture} canEdit={gate.ok} />);
+    rerender(<ShipmentPlanPanel shipment={fixture} canEdit={gate.ok} />);editarSiDisponible();
     expect(container.querySelector('button[type="submit"]')).not.toBeNull();
   });
 
@@ -93,10 +93,12 @@ describe("Tracking: permiso efectivo y presentación", () => {
   });
 
   it("lectura oculta nombre y GPS en HTML completo, incluso con datos residuales", () => {
-    const { container } = render(<ShipmentDataPanel shipment={fixture} canEdit={false} nombresOcultos />);
+    const { container } = render(<ShipmentDataPanel shipment={fixture} canEdit={false} nombresOcultos />);editarSiDisponible();
     expect(container.innerHTML).not.toContain(fixture.client_name!);
     expect(container.innerHTML).not.toContain(fixture.destination_gps!);
     expect(container.innerHTML).toContain("DTD-1234");
     expect(container.querySelector("form, input, select, textarea, button")).toBeNull();
   });
 });
+
+function editarSiDisponible() { const button = Array.from(document.querySelectorAll('button')).find(el => el.textContent === 'Editar datos' || el.textContent === 'Editar plan'); if (button) fireEvent.click(button); }

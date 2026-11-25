@@ -1,8 +1,9 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { startTransition, useActionState, useLayoutEffect, useRef, useState } from "react";
 import { Ficha } from "@/app/studio/_components/ui/Ficha";
 import styles from "./ShipmentExamples.module.css";
+import editing from "./ShipmentEditing.module.css";
 import type { Shipment } from "@/lib/studio/shipment-types";
 import { updateShipmentPlan, type ActionState } from "../actions";
 import { Aviso } from "@/app/studio/_components/ui/Aviso";
@@ -45,15 +46,55 @@ function localInZoneToIso(value: string, timeZone: string): string {
   return new Date(guess).toISOString();
 }
 
-export function ShipmentPlanPanel({
+type PlanProps = { shipment: Shipment; canEdit: boolean };
+
+export function ShipmentPlanPanel(props: PlanProps) {
+  return <PlanSection key={`${props.shipment.id}:${props.canEdit}`} {...props} />;
+}
+
+function PlanSection(props: PlanProps) {
+  const [draft, setDraft] = useState<Shipment | null>(null);
+  const [saved, setSaved] = useState<{base: Shipment; value: Shipment} | null>(null);
+  const [message, setMessage] = useState("");
+  const trigger = useRef<HTMLButtonElement>(null);
+  const editor = useRef<HTMLDivElement>(null);
+  const returnFocus = useRef(false);
+  const shipment = saved?.base === props.shipment ? saved.value : props.shipment;
+  useLayoutEffect(() => {
+    if (draft) editor.current?.querySelector<HTMLSelectElement>("select")?.focus();
+    else if (returnFocus.current) { returnFocus.current = false; trigger.current?.focus(); }
+  }, [draft]);
+  const close = () => { returnFocus.current = true; setDraft(null); };
+  const savedPlan = (fd: FormData) => {
+    const value = {...shipment, planning_timezone: String(fd.get("planning_timezone")), planning_version: (draft?.planning_version ?? shipment.planning_version) + 1};
+    for (const key of ["planned_departure_at", "planned_arrival_at", "planned_delivery_at"] as const) value[key] = String(fd.get(key) ?? "") || null;
+    setSaved({base: props.shipment, value}); setMessage("Plan guardado."); close();
+  };
+  return <section className={editing.section} aria-label="Sección del plan">
+    {!draft && props.canEdit && <button ref={trigger} type="button" className="studio-btn studio-btn-primary studio-btn-sm" onClick={() => { setMessage(""); setDraft(shipment); }}>Editar plan</button>}
+    <div ref={editor}><PlanContent key={draft ? "editor" : "lectura"} shipment={draft ?? shipment} canEdit={!!draft && props.canEdit} onCancel={close} onSaved={savedPlan} /></div>
+    <p role="status" className={editing.status}>{message}</p>
+  </section>;
+}
+
+function PlanContent({
   shipment,
   canEdit,
-}: {
-  shipment: Shipment;
-  canEdit: boolean;
-}) {
+  onCancel,
+  onSaved,
+}: PlanProps & {onCancel: () => void; onSaved: (fd: FormData) => void}) {
   const action = updateShipmentPlan.bind(null, shipment.id);
-  const [state, formAction, pending] = useActionState<ActionState, FormData>(action, {});
+  const sending = useRef(false);
+  const [state, formAction, pending] = useActionState<ActionState, FormData>(async (previous, fd) => {
+    try {
+      const result = await action(previous, fd);
+      if (result.ok) onSaved(fd);
+      return result;
+    } catch { return {error: "No pudimos guardar la planificación."}; }
+    finally { sending.current = false; }
+  }, {});
+  const errorRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => { if (state.error) errorRef.current?.focus(); }, [state]);
   const [timezone, setTimezone] = useState(shipment.planning_timezone);
   const [departure, setDeparture] = useState(
     shipment.planned_departure_at ? partsInZone(new Date(shipment.planned_departure_at), timezone) : "",
@@ -87,7 +128,14 @@ export function ShipmentPlanPanel({
   }
 
   return (
-    <form action={formAction}>
+    <form onSubmit={(event) => {
+      event.preventDefault();
+      if (!canEdit || pending || sending.current || !event.currentTarget.reportValidity()) return;
+      sending.current = true;
+      const fd = new FormData(event.currentTarget);
+      startTransition(() => formAction(fd));
+    }}>
+      <fieldset className={editing.fields} disabled={pending}>
       <div className="studio-eyebrow" style={{ marginBottom: 6 }}>Plan operativo</div>
       <p style={{ color: "var(--ink-soft)", font: "500 12px/1.5 var(--f-sans)", margin: "0 0 14px" }}>
         Fechas previstas; los hitos reales del timeline no se modifican.
@@ -96,6 +144,7 @@ export function ShipmentPlanPanel({
       <input type="hidden" name="planned_departure_at" value={localInZoneToIso(departure, timezone)} />
       <input type="hidden" name="planned_arrival_at" value={localInZoneToIso(arrival, timezone)} />
       <input type="hidden" name="planned_delivery_at" value={localInZoneToIso(delivery, timezone)} />
+      <h3 className={editing.heading}>Fechas previstas</h3>
       <label className="studio-label" htmlFor="planning_timezone">Zona horaria</label>
       <select
         id="planning_timezone"
@@ -127,23 +176,27 @@ export function ShipmentPlanPanel({
       ))}
       {canEdit && (
         <>
+          <h3 className={editing.heading}>Por qué cambia el plan</h3>
           <label className="studio-label" htmlFor="planning_reason">Motivo de planificación o cambio</label>
           <input id="planning_reason" name="planning_reason" className={`studio-input ${styles.ejemplo}`} minLength={4} required placeholder="Ej. cambio de itinerario" style={{ marginBottom: 12 }} />
+          <p className={editing.help}>Mínimo 4 caracteres. No incluyas datos personales.</p>
           {state.error && (
             <div style={{ marginBottom: 12 }}>
-              <Aviso tono="error" compacto>{state.error}</Aviso>
+              <Aviso tono="error" compacto ref={errorRef} tabIndex={-1}>{state.error}</Aviso>
             </div>
           )}
-          {state.ok && (
-            <div style={{ marginBottom: 12 }}>
-              <Aviso tono="exito" compacto>Plan guardado.</Aviso>
-            </div>
-          )}
+          <footer className={editing.footer}>
+          <p className={editing.help}>Guarda las fechas previstas y el motivo del cambio. Los hitos reales del timeline no se modifican.</p>
+          <div className={editing.actions}>
           <button type="submit" className="studio-btn studio-btn-primary studio-btn-sm" disabled={pending}>
-            {pending ? "Guardando…" : "Guardar planificación"}
+            {pending ? "Guardando…" : "Guardar"}
           </button>
+          <button type="button" className="studio-btn studio-btn-ghost studio-btn-sm" disabled={pending} onClick={onCancel}>Cancelar</button>
+          </div>
+          </footer>
         </>
       )}
+      </fieldset>
     </form>
   );
 }

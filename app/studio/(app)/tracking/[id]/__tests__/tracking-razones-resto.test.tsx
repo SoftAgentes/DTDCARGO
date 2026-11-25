@@ -62,7 +62,7 @@ describe('Tracking · otros cuatro requisitos corregibles',()=>{
     const button=screen.getByRole('button',{name:'Pasar'});expect(button).toBeDisabled();expect(button).toHaveAccessibleDescription('Esta acción todavía no está disponible.');expect(document.getElementById('reasignar-error')).toContainElement(aviso);
   });
   it('guardar distingue sin cambios de edición real, sin enviar el formulario',()=>{
-    render(<ShipmentDataPanel shipment={shipment as never} canEdit/>);const button=screen.getByRole('button',{name:'Guardar cambios'});
+    render(<ShipmentDataPanel shipment={shipment as never} canEdit/>);editarSiDisponible();const button=screen.getByRole('button',{name:'Guardar'});
     expect(button).toBeDisabled();expect(desc(button)).toHaveTextContent('No hay cambios para guardar.');
     edit('notes','Nota ficticia');expect(button).toBeEnabled();expect(button).not.toHaveAttribute('aria-describedby');
     edit('notes','');expect(button).toBeDisabled();
@@ -70,6 +70,8 @@ describe('Tracking · otros cuatro requisitos corregibles',()=>{
   it('conserva ocultación de eliminar y modo de datos sin edición',()=>{
     const view=render(<FooterActions shipmentId="fixture" shipmentCode="ENV-001234" status="delivered" canDelete={false}/>);
     expect(screen.queryByRole('button',{name:'Eliminar envío'})).toBeNull();expect(screen.queryByRole('button',{name:'Cancelar envío'})).toBeNull();view.unmount();
-    render(<ShipmentDataPanel shipment={shipment as never} canEdit={false}/>);expect(screen.queryByRole('button',{name:'Guardar cambios'})).toBeNull();expect(document.getElementById('datos-guardar-razon')).toBeNull();
+    render(<ShipmentDataPanel shipment={shipment as never} canEdit={false}/>);editarSiDisponible();expect(screen.queryByRole('button',{name:'Guardar'})).toBeNull();expect(document.getElementById('datos-guardar-razon')).toBeNull();
   });
 });
+
+function editarSiDisponible() { const button = Array.from(document.querySelectorAll('button')).find(el => el.textContent === 'Editar datos' || el.textContent === 'Editar plan'); if (button) fireEvent.click(button); }
