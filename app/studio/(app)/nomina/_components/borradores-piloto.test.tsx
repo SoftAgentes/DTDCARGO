@@ -4,7 +4,7 @@ import { useState } from "react";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Position } from "@/lib/studio/nomina/position-types";
 import type { NominaActionState } from "@/lib/studio/nomina/employee-types";
-import { createHolidayAction, createPositionAction, updatePositionAction, softDeletePositionAction } from "../actions";
+import { createHolidayAction, createPositionAction, updatePositionAction } from "../actions";
 import { FeriadoDrawer } from "./FeriadoDrawer";
 import { PuestoDrawer } from "./PuestoDrawer";
 vi.mock("../actions", () => ({ createHolidayAction: vi.fn(), createPositionAction: vi.fn(), updatePositionAction: vi.fn(), softDeletePositionAction: vi.fn() }));

@@ -58,22 +58,22 @@ export function PuestoDrawer({
     ? updatePositionAction.bind(null, position!.id)
     : createPositionAction;
   const [state, formAction, isPending] = useActionState(action, initial);
-  const draft = useNominaDraftGuard(onClose, isPending);
+  const { formRef, requestClose, finish, dialog } = useNominaDraftGuard(onClose, isPending);
 
   useEffect(() => {
-    if (state.ok) draft.finish();
-  }, [state.ok, draft.finish]);
+    if (state.ok) finish();
+  }, [state.ok, finish]);
 
   return (
     <DrawerShell
       title={isEdit ? "Editar puesto" : "Nuevo puesto"}
       subtitle={isEdit ? position!.title : "Perfil del cargo, aparte de la persona"}
-      onClose={draft.requestClose}
+      onClose={requestClose}
       pending={isPending}
       width={640}
     >
       <form
-        ref={draft.formRef}
+        ref={formRef}
         id={FORM_ID}
         onSubmit={submitKeepingDraft(formAction, isPending)}
         style={{
@@ -230,7 +230,7 @@ export function PuestoDrawer({
               successLabel="Eliminado"
               idleIcon={Icon.trash(13)}
               onAction={() => softDeletePositionAction(position!.id)}
-              onSuccess={draft.finish}
+              onSuccess={finish}
             />
           </div>
         )}
@@ -238,12 +238,12 @@ export function PuestoDrawer({
 
       <DrawerFooter
         formId={FORM_ID}
-        onClose={draft.requestClose}
+        onClose={requestClose}
         isPending={isPending}
         canSubmit
         submitLabel={isEdit ? "Guardar cambios" : "Crear puesto"}
       />
-      {draft.dialog}
+      {dialog}
     </DrawerShell>
   );
 }
