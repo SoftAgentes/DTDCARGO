@@ -155,3 +155,19 @@ encontraría hoy los puntos 1 y 2.
 ## Validación
 
 Ver el handoff `.agents/handoffs/0542-dashboard-enlace-cobranza.md`.
+
+
+### Reparación QA: destino con contenido frente a salida 404 (task_045d6416471f)
+
+Desde dc2bacf57, sin cambios de producto. Una page.* que únicamente invoca
+notFound de next/navigation no acredita destino de contenido para un href del
+Dashboard. El recolector reutiliza el reconocimiento AST conservador de
+SDD-0688; no excluye una carpeta por su nombre. Conserva catch-all con contenido,
+notFound condicional o capturado, dinámicas leg?timas, query/hash, grupos/slots
+y exclusión de privadas/interceptores. Errores sintácticos no se silencian.
+Todos los negativos originales permanecen y se cubren variantes mediante el
+recolector real sobre árboles desechables. Alcance exacto y evidencia en
+.agents/handoffs/task_045d6416471f.md; revisión independiente pendiente.
+No afirma disponibilidad HTTP, permisos ni resoluci?n de rutas construidas fuera
+de los literales observados. Focal serial reservado tras Bodeguero; sin verify,
+navegador, publicación ni cambios del estado global de esta SDD.
