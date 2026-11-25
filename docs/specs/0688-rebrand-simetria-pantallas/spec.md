@@ -1,4 +1,4 @@
----
+﻿---
 sdd: "0688"
 title: "Simetría de pantallas: un encabezado, tres anchos de panel, una escala de texto y botones con las mismas reglas"
 status: proposed
@@ -843,11 +843,14 @@ Allowlist de esta revisión:
 
 Pruebas adicionales: 2 y 3 posiciones, todas llenas, vacío intermedio/primero/último, una sola no vacía y espacios. Contrastan Guardar con validateRouteInput real, descripción del grupo y controles, borrador literal y stops_json canónico. Todas las nuevas instancias usan acciones en memoria y comprueban que no se invocan; sin escrituras. Se conserva proposed y se devuelve a revisión, sin promoción ni publicación. La suite focal se ejecuta después del commit final y su recibo conserva SHA nativo, exit y log para no confundir otra revisión con esta evidencia.
 
-### F15 ? errores y p?ginas no disponibles (task_0597051b548b)
-Base 60d2a7a14. Allowlist previa de preparaci?n ligera:
-- `app/studio/_components/EstadoNoDisponible.tsx` (pieza local sin datos ni props de registro).
-- `scripts/studio-errores-fixture.mjs` (Next sint?tico aislado, sin negocio).
-- `scripts/tests/studio-errores-contract.node.mjs` (contrato y mutante).
+### F15 · errores y páginas no disponibles (task_0597051b548b)
+Base 60d2a7a14. Allowlist previa del corte, con ampliaciones de routing decididas tras comparar Next:
+- `app/studio/_components/EstadoNoDisponible.tsx` (pieza local sin registro ni props de error).
+- `app/studio/not-found.tsx`, `app/studio/(app)/not-found.tsx`.
+- `app/studio/(app)/[...rutaNoDisponible]/page.tsx` (solo notFound, conserva los guards del grupo).
+- `app/studio/error.tsx` (padre que cubre fallos del layout (app); no cubre su propio layout Studio).
+- `scripts/studio-errores-fixture.mjs`, `scripts/studio-errores-next-matriz.mjs`.
+- `scripts/tests/studio-errores-contract.node.mjs`.
 - `docs/specs/0688-rebrand-simetria-pantallas/f15-matriz.md`.
 - `.agents/handoffs/task_0597051b548b.md` y esta spec.
-Candidatos de routing reservados, todav?a NO implementados ni elegidos: `app/studio/not-found.tsx`, `app/studio/(app)/not-found.tsx`, `app/studio/[...rutaNoDisponible]/page.tsx`. La elecci?n depende de observaci?n Next con turno posterior a Cola QR. No tocar loading ni @ficha (F12), l?mites p?blicos, error.tsx vigente, permisos ni consultas de negocio. La entrega queda abierta hasta medir Next; DOM/SSR no acredita selecci?n de l?mites, precedencia ni status HTTP.
+No tocar loading ni @ficha (F12), límites públicos, error.tsx vigente del grupo, permisos ni consultas de negocio. Comparación sintética Next: sin límites, solo Studio, solo (app), ambos; la URL desconocida necesita catch-all. El catch-all exterior se descarta a favor del grupo autenticado; ninguno recibe parámetros de registro ni convierte excepciones en resultados normales. La selección de límite se contrasta con snapshot completo; Flight serializado no prueba qué se ve. Los slots conservan regreso por historial y filtros. El acceso directo usa Link a /studio sin necesitar historial ni JS, con prefetch desactivado. El índice real pasa por /studio/resumen y /studio/dashboard, con guards sin cambios. La evidencia y sus límites quedan en f15-matriz.md y handoff; no se declara completa la SDD acumulada ni se autoriza publicar.
