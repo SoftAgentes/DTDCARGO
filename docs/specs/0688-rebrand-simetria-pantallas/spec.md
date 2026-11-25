@@ -553,3 +553,26 @@ Tamaños iniciales: 520/560 a sm, 600 a md, 720 a lg. Paneles de escritura conse
 
 ### Revisión P2 · task_49043aaf80f5
 Se mantiene la allowlist de Proveedores; PackingListDrawer recibe roles table/row/columnheader/cell/rowheader para relacionar cabeceras con datos sin cambiar layout ni cálculos. Fixtures completas mediante satisfies, totales independientes para dos filas y vacío, gesto táctil CDP real, TS focal y hashes sobre SHA exacto. Evidencia anterior conservada; nueva evidencia en task_49043aaf80f5. Sin verify global.
+### Fase 10 · foco del cajón móvil (task_e740d24c05a5)
+
+Corte asignado por el Director sobre 62787ff61: PortalShell, PortalSidebar,
+PortalTopbar y sus pruebas; scripts/portal-foco-regression.cjs; esta spec y
+.agents/handoffs/task_e740d24c05a5.md. Sin medidas nuevas del Portal, rutas,
+permisos, servicios o autenticación. A11Y-01: ocultación responsiva del cajón
+cerrado también para teclado y árbol accesible; foco inicial, ciclo Tab/Shift+Tab,
+retorno al disparador real al cancelar, cierre derivado de ruta y foco en main.
+Los enlaces conservan su evento nativo; Ctrl/Meta/Shift/Alt no cierran el contexto.
+CMP-01: componentes existentes, sin nueva primitiva. VIS: medidas no aplican.
+La regresión con CSS productivo usa navegación y acciones adaptadas, no acredita
+el router Next real ni una sesión de lector humano. Verify/build general reservado
+al Director; no ejecutado en este corte.
+
+Allowlist exacta del corte:
+- `app/portal/_components/PortalShell.tsx`
+- `app/portal/_components/PortalSidebar.tsx`
+- `app/portal/_components/PortalTopbar.tsx`
+- `app/portal/_components/PortalShell.test.tsx`
+- `scripts/portal-foco-fixture.cjs`
+- `scripts/portal-foco-regression.cjs`
+- `docs/specs/0688-rebrand-simetria-pantallas/spec.md`
+- `.agents/handoffs/task_e740d24c05a5.md`

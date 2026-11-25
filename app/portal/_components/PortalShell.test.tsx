@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/portal",
@@ -16,7 +16,14 @@ vi.mock("../actions", () => ({
 
 const { hasUnreadSupportReply, PortalShell } = await import("./PortalShell");
 
-afterEach(cleanup);
+beforeEach(() => {
+  vi.stubGlobal("matchMedia", vi.fn(() => ({
+    matches: false,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+  })));
+});
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
 const base = {
   name: "Cliente Demo",

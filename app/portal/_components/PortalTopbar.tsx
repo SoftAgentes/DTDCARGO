@@ -82,6 +82,7 @@ export function PortalTopbar({
   avisos,
   vista = null,
   onOpenMenu,
+  menuOpen = false,
 }: {
   name: string;
   markbox: string;
@@ -95,7 +96,8 @@ export function PortalTopbar({
   avisos: readonly PortalAviso[];
   /** Vista elegida (SDD-0654). null = interruptor apagado: no hay selector. */
   vista?: PortalVista | null;
-  onOpenMenu: () => void;
+  onOpenMenu: (event: React.MouseEvent<HTMLButtonElement>) => void;
+  menuOpen?: boolean;
 }) {
   const pathname = usePathname() ?? "";
 
@@ -112,6 +114,8 @@ export function PortalTopbar({
       <button
         type="button"
         onClick={onOpenMenu}
+        aria-controls="portal-navigation"
+        aria-expanded={menuOpen}
         aria-label="Abrir el menú del portal"
         className="lg:hidden grid h-9 w-9 flex-shrink-0 place-items-center rounded-md text-ink transition-colors hover:bg-grey-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
       >
