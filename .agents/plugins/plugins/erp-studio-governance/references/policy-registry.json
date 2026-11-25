@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0",
-  "sourceCommit": "9d4a48a8ccac58f2d0b023bb7adacbe224c808c7",
+  "sourceCommit": "bd0260641d7d6164a2af0b2e577cdc7c10e5b9db",
   "normativeSource": "docs/governance/README.md",
   "readOnly": true,
   "policies": [
@@ -457,6 +457,28 @@
         "componentId": "segmented-control",
         "planPath": "docs/governance/reviews/cmp-01-v1-1-deprecated.md"
       }
+    },
+    {
+      "id": "migas",
+      "name": "Migas",
+      "status": "proposed",
+      "implementation": {
+        "path": "app/studio/_components/ui/Migas.tsx",
+        "exportName": "Migas"
+      },
+      "policyRefs": [
+        {
+          "code": "CMP-01",
+          "version": "1.1",
+          "path": "docs/governance/policies/cmp-01.md"
+        },
+        {
+          "code": "A11Y-01",
+          "version": "1.1",
+          "path": "docs/governance/policies/a11y-01.md"
+        }
+      ],
+      "replacement": null
     },
     {
       "id": "numeric-input",

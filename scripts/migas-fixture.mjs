@@ -1,5 +1,5 @@
 import { createRequire } from "node:module";
-import { readFileSync, writeFileSync, mkdirSync, mkdtempSync, existsSync } from "node:fs";
+import { readFileSync, writeFileSync, mkdirSync, mkdtempSync, existsSync, statSync } from "node:fs";
 import { dirname, resolve, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createHash } from "node:crypto";
@@ -26,7 +26,8 @@ const bundled = await build({
     b.onLoad({ filter: /.*/, namespace: "fixture" }, () => ({ contents: "import React from 'react';export default function Link({prefetch,scroll,...props}){return React.createElement('a',props)}", loader: "js" }));
     b.onResolve({ filter: /^@\// }, args => {
       const absolute = join(root, args.path.slice(2));
-      const file = [absolute, `${absolute}.ts`, `${absolute}.tsx`].find(candidate => existsSync(candidate));
+      const file = [absolute, `${absolute}.ts`, `${absolute}.tsx`, join(absolute, "index.ts"), join(absolute, "index.tsx")]
+        .find(candidate => existsSync(candidate) && statSync(candidate).isFile());
       if (!file) throw Error(`Fuente ausente: ${args.path}`);
       return { path: file };
     });
@@ -61,6 +62,16 @@ await new Promise(r => server.listen(0, "127.0.0.1", r));
 const origin = `http://127.0.0.1:${server.address().port}`;
 const browser = await chromium.launch();
 const errors = [], external = [], records = [];
+function contraste(a, b) {
+  const luminancia = color => {
+    const rgb = color.match(/[\d.]+/g).slice(0, 3).map(Number).map(value => {
+      const c = value / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    });
+    return rgb[0] * 0.2126 + rgb[1] * 0.7152 + rgb[2] * 0.0722;
+  };
+  const x = luminancia(a), y = luminancia(b);
+  return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+}
 try {
   const page = await browser.newPage();
   page.on("pageerror", error => errors.push(error.message));
@@ -87,10 +98,12 @@ try {
       });
       expect(metrics.rootOverflow).toBe(false); expect(metrics.navOverflow).toBe(false);
       expect(metrics.linkHeight).toBeGreaterThanOrEqual(44); expect(metrics.linkWidth).toBeGreaterThanOrEqual(44);
+      const contrast = contraste(metrics.ink, metrics.background); expect(contrast).toBeGreaterThanOrEqual(4.5);
       await nav.getByRole("link").focus(); await expect(nav.getByRole("link")).toBeFocused();
-      const focus = await nav.getByRole("link").evaluate(el => ({ style: getComputedStyle(el).outlineStyle, width: getComputedStyle(el).outlineWidth }));
+      const focus = await nav.getByRole("link").evaluate(el => ({ style: getComputedStyle(el).outlineStyle, width: getComputedStyle(el).outlineWidth, color: getComputedStyle(el).outlineColor }));
       expect(focus.style).not.toBe("none");
-      records.push({ theme, width, index, ...metrics, focus });
+      const focusContrast = contraste(focus.color, metrics.background); expect(focusContrast).toBeGreaterThanOrEqual(3);
+      records.push({ theme, width, index, ...metrics, contrast, focus, focusContrast });
     }
     const protectedHeader = page.locator('[data-caso="tracking-real"]');
     await expect(protectedHeader).not.toContainText("Nombre reservado ficticio");
@@ -98,8 +111,13 @@ try {
     await page.screenshot({ path: join(output, `${theme}-${width}.png`), fullPage: true });
   }
   // Enter prueba el ancla HTTP nativa del adaptador; no acredita foco del router Next.
-  await page.goto(origin); const first = page.locator('[data-caso="0"]').getByRole("link");
-  await first.focus(); await page.keyboard.press("Enter"); await expect(page).toHaveURL(`${origin}/studio/facturacion`);
+  await page.goto(origin);
+  for (const index of [0, 1, 2, 3]) {
+    await page.keyboard.press("Tab"); await expect(page.locator(`[data-caso="${index}"]`).getByRole("link")).toBeFocused();
+    await page.keyboard.press("Tab"); await expect(page.locator(`[data-caso="${index}"]`).getByRole("button")).toBeFocused();
+  }
+  await page.goto(origin); await page.keyboard.press("Tab");
+  await page.keyboard.press("Enter"); await expect(page).toHaveURL(`${origin}/studio/facturacion`);
   expect(errors).toEqual([]); expect(external).toEqual([]);
   const files = [source, "scripts/migas-fixture.mjs", "app/studio/_components/ui/Migas.tsx", "app/studio/_components/ui/Migas.module.css", "app/studio/(app)/tracking/[id]/_components/ShipmentHeader.tsx"];
   const hashes = Object.fromEntries(files.map(f => [f, createHash("sha256").update(readFileSync(join(root, f))).digest("hex")]));
