@@ -13,6 +13,7 @@
  */
 
 import ejemplos from "./ShipmentExamples.module.css";
+import modales from "./CargaDelEmbarque.module.css";
 
 import { useRef, useState, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
@@ -222,12 +223,12 @@ function Modal({
   useDialogA11y(panelRef, { onClose, pending, enabled: true });
   return (
     <div
-      className="studio-ficha-embarque-modal-fondo"
+      className={`studio-ficha-embarque-modal-fondo ${modales.fondo}`}
       onClick={(e) => {
         if (e.target === e.currentTarget && !pending) onClose();
       }}
     >
-      <div ref={panelRef} role="dialog" aria-modal="true" aria-labelledby={id} className="studio-ficha-embarque-modal">
+      <div ref={panelRef} role="dialog" aria-modal="true" aria-labelledby={id} tabIndex={-1} className={`studio-ficha-embarque-modal ${modales.panel}`}>
         <h2 id={id} className="studio-display" style={{ fontSize: 18, margin: 0 }}>
           {titulo}
         </h2>

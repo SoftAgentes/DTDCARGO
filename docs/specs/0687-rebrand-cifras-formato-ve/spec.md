@@ -18,6 +18,10 @@ confidencialidad: interno
 
 ## Estado (2026-11-24)
 
+### Reflujo de modales de carga · task_4a6c5e1086d7
+
+Hijo aislado de 024a368fb y merge normal de f23e5ce6a, baseline compuesto 5955007a0. Allowlist previa: `app/studio/(app)/tracking/[id]/_components/CargaDelEmbarque.tsx` (solo clases locales y tabIndex del diálogo), `app/studio/(app)/tracking/[id]/_components/CargaDelEmbarque.module.css`, `scripts/carga-modales-fixture.mjs`, `scripts/fixtures/carga-modales.tsx`, esta spec y `.agents/handoffs/task_4a6c5e1086d7.md`. Reflujo y scroll del panel para Corregir/Partir, código largo literal y motivo, 320 y móvil bajo/200% equivalente de layout, foco hasta primer/último control, Cancelar y retorno. Conservar guardas, payload y acciones. Baseline estático durante build, navegador después de cesión por Director/Clientes, servicios en memoria, sin acciones de negocio ni push.
+
 ### Borrador humano WhatsApp · task_c206e384bd86
 
 Clasificación aceptada por el Director: CBM total, Peso total y Estimado web son
