@@ -880,3 +880,20 @@ acciones/router/vistas ajenas sustituidos. Servidor/pestana cerrados y ventana c
 a Calendario. Sin Next/RSC real, autenticacion, backend ni fuentes Next; reduced-motion
 y pendientes cubiertos por suite focal, no por emulacion de navegador. Verify canonico
 pendiente del Director por restriccion explicita. Evidencia detallada en handoff propio.
+
+
+### Correccion Club por CHANGES REQUESTED en a7d96219e
+
+Task task_7a216871eae1: incluir miembros visibles en precedencia del dueno del
+rastro frente a tab; volver a resolver al llegar el ID mediante nuevas props con
+URL estable. Expirar mantiene la vista resuelta; ausencia conserva fallback,
+manual por teclado conserva parametros ajenos y retira el rastro.
+Allowlist exacta: app/studio/(app)/club/_components/ClubClient.tsx,
+app/studio/(app)/club/_components/ClubClient.rastro.test.tsx, esta spec y
+.agents/handoffs/task_7a216871eae1.md. Sin modificar flujos de vistas, backend ni hook.
+Matriz 24 combinaciones y regresiones focales seriales esperan cesion Proveedores.
+
+Correccion focal Club verificada: 60/60 en dos suites seriales, matriz SSR 24/24,
+ESLint cero advertencias, tipos focales 714 archivos/cero diagnosticos incluyendo
+setup Vitest y gates docs/governance/components en verde. No se abre navegador;
+evidencia exacta del SHA y logs en recibo externo indicado por handoff task_7a216871eae1.

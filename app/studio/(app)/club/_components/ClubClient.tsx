@@ -64,6 +64,7 @@ export function ClubClient({
 
   // Los ids que viven en la tab Compras (rondas + participantes), para que un
   // ?highlight= que apunte a cualquiera de ellos abra esa tab (trazabilidad).
+  const memberIds = useMemo(() => new Set(members.map((m) => m.id)), [members]);
   const comprasIds = useMemo(() => {
     const s = new Set<string>();
     for (const g of groupBuys) {
@@ -78,22 +79,25 @@ export function ClubClient({
   ])), [events, registrationsByEvent]);
   const supplierIds = useMemo(() => new Set(suppliers.map((s) => s.id)), [suppliers]);
 
-  const resolveTab = (): Tab => {
-    const hl = searchParams.get("highlight");
-    if (hl && comprasIds.has(hl)) return "compras";
-    if (hl && eventIds.has(hl)) return "eventos";
-    if (hl && supplierIds.has(hl)) return "proveedores";
-    const requested = searchParams.get("tab");
-    return TABS.some((t) => t.value === requested) ? requested as Tab : "miembros";
-  };
-  // Responder al historial sin imponer la vista en cada render.
-  const navigationKey = `${searchParams.get("tab") ?? ""}:${searchParams.get("highlight") ?? ""}`;
-  const [selection, setSelection] = useState(() => ({ key: navigationKey, tab: resolveTab() }));
-  const tab = selection.key === navigationKey || (!searchParams.get("highlight") && !searchParams.get("tab"))
-    ? selection.tab : resolveTab();
-  if (selection.key !== navigationKey) setSelection({ key: navigationKey, tab });
+  const highlight = searchParams.get("highlight");
+  const requested = searchParams.get("tab");
+  const ownerTab: Tab | null = highlight && memberIds.has(highlight) ? "miembros"
+    : highlight && comprasIds.has(highlight) ? "compras"
+    : highlight && eventIds.has(highlight) ? "eventos"
+    : highlight && supplierIds.has(highlight) ? "proveedores" : null;
+  const resolvedTab = ownerTab ?? (TABS.some((t) => t.value === requested) ? requested as Tab : "miembros");
+  // La identidad visible puede llegar con datos nuevos sin cambiar la URL.
+  const navigationKey = JSON.stringify([requested, highlight, ownerTab]);
+  const [selection, setSelection] = useState(() => ({
+    key: navigationKey, tab: resolvedTab, requested, highlight,
+  }));
+  // Limpiar el rastro al expirar conserva la vista que contenia la fila.
+  const clearingHighlight = !highlight && !!selection.highlight && requested === selection.requested;
+  const tab = selection.key === navigationKey || clearingHighlight || (!highlight && !requested)
+    ? selection.tab : resolvedTab;
+  if (selection.key !== navigationKey) setSelection({ key: navigationKey, tab, requested, highlight });
   const setTab = (next: Tab) => {
-    setSelection({ key: navigationKey, tab: next });
+    setSelection({ key: navigationKey, tab: next, requested, highlight });
     const params = new URLSearchParams(searchParams.toString());
     params.set("tab", next);
     params.delete("highlight");
