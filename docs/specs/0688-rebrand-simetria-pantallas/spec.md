@@ -1190,3 +1190,13 @@ Cotejos Git/AST de45blobs,90pendientes/65identidades/13fichas; inventario0573 so
 1342refs/325worktrees sin reserva diferente visible. Focal espera entrega física
 de cifras; no se repiten SQL/navegador ni se aplican migraciones. Tras cierre,
 cesión a Bitácora con precedencia de verify reservado si corresponde.
+
+Recibo del compuesto c80cde253, tras relevo físico cifras:81/81 Vitest en seis
+archivos y gate original de encabezados51/51 sin skips, lint0. CSV201/50 comparte
+18columnas/tasa precisa/día explícito; cuatro controles mantienen un push y el
+CSV de la URL confirmada antes/después de confirmar tarde. Analizador/90pendientes,
+65identidades y13fichas intactos. Procesos cerrados, cesión física a Bitácora.
+SQL/navegador no repetidos: el SQL anterior tenía tabla mínima y FXnumeric14,4,
+no acredita escala real20,8 de0495 ni reconstrucción/políticas reales. Alcance y
+revalidación pendiente en handoff task_98fe01026c99; sin aplicar migración,
+verify general ni publicación, sin promover el estado global de la SDD.
