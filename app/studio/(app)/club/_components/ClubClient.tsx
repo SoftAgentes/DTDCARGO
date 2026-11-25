@@ -8,7 +8,7 @@
  */
 
 import { useMemo, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { MembersView } from "./MembersView";
 import { GroupBuysView } from "./GroupBuysView";
 import { EventsView } from "./EventsView";
@@ -59,6 +59,8 @@ export function ClubClient({
   eligibleInspections: EligibleInspection[];
 }) {
   const searchParams = useSearchParams();
+  const router = useRouter();
+  const pathname = usePathname();
 
   // Los ids que viven en la tab Compras (rondas + participantes), para que un
   // ?highlight= que apunte a cualquiera de ellos abra esa tab (trazabilidad).
@@ -71,16 +73,33 @@ export function ClubClient({
     return s;
   }, [groupBuys]);
 
-  const eventIds = useMemo(() => new Set(events.map((e) => e.id)), [events]);
+  const eventIds = useMemo(() => new Set(events.flatMap((e) => [
+    e.id, ...(registrationsByEvent[e.id] ?? []).map((r) => r.id),
+  ])), [events, registrationsByEvent]);
   const supplierIds = useMemo(() => new Set(suppliers.map((s) => s.id)), [suppliers]);
 
-  const [tab, setTab] = useState<Tab>(() => {
+  const resolveTab = (): Tab => {
     const hl = searchParams.get("highlight");
     if (hl && comprasIds.has(hl)) return "compras";
     if (hl && eventIds.has(hl)) return "eventos";
     if (hl && supplierIds.has(hl)) return "proveedores";
-    return "miembros";
-  });
+    const requested = searchParams.get("tab");
+    return TABS.some((t) => t.value === requested) ? requested as Tab : "miembros";
+  };
+  // Responder al historial sin imponer la vista en cada render.
+  const navigationKey = `${searchParams.get("tab") ?? ""}:${searchParams.get("highlight") ?? ""}`;
+  const [selection, setSelection] = useState(() => ({ key: navigationKey, tab: resolveTab() }));
+  const tab = selection.key === navigationKey || (!searchParams.get("highlight") && !searchParams.get("tab"))
+    ? selection.tab : resolveTab();
+  if (selection.key !== navigationKey) setSelection({ key: navigationKey, tab });
+  const setTab = (next: Tab) => {
+    setSelection({ key: navigationKey, tab: next });
+    const params = new URLSearchParams(searchParams.toString());
+    params.set("tab", next);
+    params.delete("highlight");
+    params.delete("hl-tone");
+    router.replace(`${pathname}?${params}`, { scroll: false });
+  };
 
   // Navegación por flechas del patrón ARIA tablist (complemento del roving
   // tabindex: sin esto la tab inactiva queda inalcanzable por teclado).

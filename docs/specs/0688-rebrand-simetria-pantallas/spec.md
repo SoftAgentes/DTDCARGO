@@ -842,3 +842,32 @@ Allowlist de esta revisión:
 - `.agents/handoffs/task_dc24b37f82fc.md`
 
 Pruebas adicionales: 2 y 3 posiciones, todas llenas, vacío intermedio/primero/último, una sola no vacía y espacios. Contrastan Guardar con validateRouteInput real, descripción del grupo y controles, borrador literal y stops_json canónico. Todas las nuevas instancias usan acciones en memoria y comprueban que no se invocan; sin escrituras. Se conserva proposed y se devuelve a revisión, sin promoción ni publicación. La suite focal se ejecuta después del commit final y su recibo conserva SHA nativo, exit y log para no confundir otra revisión con esta evidencia.
+
+
+### Fase 6 ? Rastro de Eventos e inscripciones del Club
+
+Encargo task_9a466fff6d57, base 60d2a7a14925731f7df15b242b6d98fda4b8ceb1.
+Alta de inscripci?n usa registrationId retornado y tono warm; edici?n usa su ID y success;
+asistencia usa reg.id y success; edici?n de evento usa event.id y success.
+Conservar todos los par?metros y filtros al agregar tab=eventos y rastro. Sin ID no hay
+fallback a miembro o evento. Selecci?n compartida reconoce inscripciones de eventos visibles
+y reacciona a navegaci?n, manteniendo participantes y las otras pesta?as.
+Se reutiliza useRowHighlight sin alterar expiraci?n, scroll ni reduced-motion.
+Errores no publican rastro; cancelaci?n y contrato de manejadores permanecen.
+
+Allowlist exacta de este encargo:
+- app/studio/(app)/club/_components/ClubClient.tsx
+- app/studio/(app)/club/_components/ClubEventDrawer.tsx
+- app/studio/(app)/club/_components/EventRegistrationDrawer.tsx
+- app/studio/(app)/club/_components/EventsView.tsx
+- app/studio/(app)/club/_components/ClubClient.rastro.test.tsx
+- app/studio/(app)/club/_components/Eventos.rastro.test.tsx
+- docs/specs/0688-rebrand-simetria-pantallas/spec.md
+- .agents/handoffs/task_9a466fff6d57.md
+
+Validaci?n pendiente de turno serial; verify general ocupado, no se ejecuta aqu?.
+
+Resultado focal Club: 25/25 casos en dos suites, Vitest serial un worker, exit 0;
+ESLint de seis TSX exit 0. Reproduccion SSR antes/despues en memoria y sin datos
+reales confirma inscripcion -> Eventos y error sin rastro. Navegador sintetico
+pendiente de relevo Pila; no se declara verify/build ni cierre visual completo.
