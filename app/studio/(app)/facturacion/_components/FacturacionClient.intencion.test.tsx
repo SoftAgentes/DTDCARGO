@@ -42,7 +42,7 @@ const controls = {
 };
 describe('F18: última intención con router diferido y parámetros estables', () => {
   it.each(Object.keys(controls) as (keyof typeof controls)[])('%s no se pierde ni duplica al vencer350 sin confirmar navegación', control => {
-    mount(); const confirmed = navigation.params;
+    const view = mount(); const confirmed = navigation.params;
     write('LUNA'); advance(100); controls[control](); advance(250);
     expect(navigation.params).toBe(confirmed);
     const result = query(lastUrl());
@@ -54,6 +54,11 @@ describe('F18: última intención con router diferido y parámetros estables', (
     expect(navigation.router.push).toHaveBeenCalledTimes(1);
     expect(exportParams().get('tab')).toBe('pending'); expect(exportParams().get('page')).toBe('2');
     expect(exportParams().has('q')).toBe(false);
+    const requested = lastUrl();
+    view.confirm(requested); advance(350);
+    expect(navigation.router.push).toHaveBeenCalledTimes(1);
+    const csv = exportParams(); csv.delete('tipo'); csv.delete('vista');
+    expect(Object.fromEntries(csv)).toEqual(Object.fromEntries(query(requested)));
   });
   it('compone controles consecutivos y reconoce confirmación intermedia sin perder la última intención', () => {
     const view = mount(); write('LUNA'); advance(100); controls.orden();

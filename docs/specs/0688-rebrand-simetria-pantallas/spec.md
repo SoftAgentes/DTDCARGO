@@ -1177,3 +1177,16 @@ Recibo F5 Nómina/TMS: producto 17884a303; 15/15 pruebas, tipos/lint focales y g
 Base b050648f3; merge normal a06de18ee con e2c895e1a aprobado. Se conservan los apéndices de ambos padres. Allowlist posterior al merge: encabezados-pendientes.json solo dos bajas asignadas y escenarios de sus dos rutas, encabezados-matriz.md solo dos filas, encabezados-contrato.md y esta spec como apéndices, recibo propio assets/nomina-tms-composicion y handoff task_964f5576b134. Gate/contratos F15, certificado de props, registro y sus 13 fuentes intactos; sin cambios manuales de producto. 92→90 por identidad, cada principal con un título canónico único; demás escenarios/pendientes exactos. Banco Node/SSR serial reservado tras cierre ligero de Club, sin navegador ni verify.
 
 Recibo de conciliación task_964f5576b134: 4481bd09e probado, Node/SSR 51/51 sin skips y CLI con historial automático exit 0; CLI adicional contra b050648f3 exit 0. Analizador F15 y todos sus casos intactos, pendientes 90 por identidad, sin altas; 709 TSX, 91 sitios h1 literales (incluye la pieza canónica), 11 sitios canónicos y 165 filas de matriz son medidas distintas. Cierre físico cedido a Calendario, recibo en assets/nomina-tms-composicion; sin navegador, verify ni publicación.
+
+### Composición local F18/F5/Pila (task_98fe01026c99)
+
+Desde1054ac6da: merge normal339173e62 de4289e6efe y merge normal23cc64da0 de
+a8475a977, separados. CSV combina tasaOVacio/numeroDecimalPlano con today
+opcional hasta isOverdue,18 headers intactos; apéndices de ambos cruces conservados.
+Allowlist propia: handoff de tarea, este apéndice, scripts/qa/compuesto-f18-pila-
+cotejo.mjs y compuesto-f18-pila.vitest.config.mts, ampliación de confirmación
+tardía en FacturacionClient.intencion.test.tsx y nueva comercial-csv.compuesto.test.ts.
+Cotejos Git/AST de45blobs,90pendientes/65identidades/13fichas; inventario0573 sobre
+1342refs/325worktrees sin reserva diferente visible. Focal espera entrega física
+de cifras; no se repiten SQL/navegador ni se aplican migraciones. Tras cierre,
+cesión a Bitácora con precedencia de verify reservado si corresponde.
