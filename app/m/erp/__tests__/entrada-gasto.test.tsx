@@ -69,3 +69,50 @@ describe("Gasto móvil: frontera humana y transporte", () => {
     expect(form.get("despues")).toBe("12,50");
   });
 });
+
+
+describe("precarga decimal sin redondeo", () => {
+  it.each([
+    [null, ""], [undefined, ""], [0, "0"], [-0, "-0"],
+    [NaN, "NaN"], [Infinity, "∞"], [-Infinity, "-∞"],
+    [1e-8, "0.00000001"], [1.234567891, "1.234567891"],
+    [1.005, "1.005"], [999999999999.99, "999999999999.99"],
+    [123456789.12345678, "123456789.12345678"],
+  ] as const)("%s se precarga como %s", (n, literal) => {
+    expect(textoNumeroPrecargado(n)).toBe(literal);
+    if (n != null && Number.isFinite(n)) expect(Number(literal)).toBe(n);
+  });
+  it.each([
+    ["amount", 1.005, "1.005"],
+    ["fx_rate", 1.234567891, "1.234567891"],
+  ] as const)("heredado fuera de escala en %s queda visible e inválido", (campo, n, literal) => {
+    const { container } = render(<CampoNumeroGasto id="heredado" name={campo}
+      value={textoNumeroPrecargado(n)} onChange={vi.fn()}/>);
+    const visible = container.querySelector<HTMLInputElement>("#heredado")!;
+    expect(visible.value).toBe(literal);
+    expect(visible.getAttribute("aria-invalid")).toBe("true");
+    expect(visible.validationMessage).not.toBe("");
+    expect(container.querySelector<HTMLInputElement>(`[name="${campo}"]`)!.value).toBe("");
+    expect(leerNumeroGasto(literal, campo)).toMatchObject({ ok: false, motivo: "decimales" });
+  });
+  it("al corregir una precarga conserva el literal nuevo por teclas y pegado", async () => {
+    function Formulario() {
+      const [value, setValue] = useState(textoNumeroPrecargado(1.234567891));
+      return <form><CampoNumeroGasto id="editar-tasa" name="fx_rate" value={value} onChange={setValue}/></form>;
+    }
+    const { container } = render(<Formulario/>);
+    const user = userEvent.setup();
+    const visible = container.querySelector<HTMLInputElement>("#editar-tasa")!;
+    await user.clear(visible);
+    await user.type(visible, "12,50000000");
+    expect(visible.value).toBe("12,50000000");
+    expect(Number(container.querySelector<HTMLInputElement>('[name="fx_rate"]')!.value)).toBe(12.5);
+    await user.clear(visible);
+    await user.paste("12.50000001");
+    expect(visible.value).toBe("12.50000001");
+    expect(container.querySelector<HTMLInputElement>('[name="fx_rate"]')!.value).toBe("12.50000001");
+    const form = new FormData(container.querySelector("form")!);
+    form.set("amount", "12.50"); form.set("currency", "VES");
+    expect(extraerNumerosGasto(form)).toMatchObject({ amount: 12.5, fx_rate: 12.50000001, fieldErrors: {} });
+  });
+});

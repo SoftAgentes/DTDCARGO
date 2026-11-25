@@ -365,3 +365,25 @@ describe("Facturación: consulta compartida por F18 y export", () => {
     });
   });
 });
+
+
+describe("serialización CSV: identidad con contrato aprobado", () => {
+  it.each([
+    undefined, null, 0, -0, NaN, Infinity, -Infinity,
+    1e-8, 0.004, 12.34567891, 123456789.12345678, 999999999999.99,
+    0.000000005, -0.000000005, 0.000000001, -0.000000001,
+    9.999999995, -9.999999995, 1.234567894, 1.234567895, 1.234567896, -1.234567895,
+  ])("%s conserva la celda y las otras 17 columnas", rate => {
+    const aprobado = new Intl.NumberFormat("en-US", {
+      useGrouping: false, minimumFractionDigits: 2, maximumFractionDigits: 8,
+    });
+    const esperado = rate == null ? "" : aprobado.format(Number.isFinite(rate) && rate !== 0 ? rate : 0);
+    const invoice = mkInvoice({ fx_rate: rate, due_date: null });
+    const row = leerCsv(buildFacturasCsv([invoice]))[1];
+    expect(row[7]).toBe(esperado);
+    expect(row[7]).not.toMatch(/[,eE]/);
+    const resto = leerCsv(buildFacturasCsv([{ ...invoice, fx_rate: null }]))[1];
+    resto[7] = esperado;
+    expect(row).toEqual(resto);
+  });
+});

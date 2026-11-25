@@ -1532,3 +1532,25 @@ Base e1ee8681316f2bc9e75a8a30edb7ab19e1c0fee4, sin promover. Acumular errores de
 - `app/m/erp/_components/MobileErpClient.fechas-caracas.test.tsx`
 - `docs/specs/0687-rebrand-cifras-formato-ve/spec.md`
 - `.agents/handoffs/task_97836331cf82.md`
+
+
+## Serialización decimal sin locale (task_d5bfd118001d)
+
+Base bff988492ea70fc541f924f739258e023ee240a2. Allowlist exacta previa:
+- `lib/shared/numero-decimal-plano.ts` y su test en `lib/shared/__tests__/numero-decimal-plano.test.ts`.
+- `lib/studio/export/comercial-csv.ts` y `lib/studio/export/__tests__/comercial-csv.test.ts`.
+- `app/m/erp/entrada-gasto.ts` y `app/m/erp/__tests__/entrada-gasto.test.tsx`.
+- Esta spec y `.agents/handoffs/task_d5bfd118001d.md`.
+
+Compartir solamente expansión decimal del String(number) finito más corto,
+sin redondeo ni agrupación/exponente. CSV conserva escala 2..8 y sus fallbacks;
+precarga conserva toda la precisión recibida y deja que valide el campo.
+Sin cambios a gate, manifiesto, datos, cálculo ni literales editados.
+
+Cierre del delta: baseline conserva 86/86 de salida pero reproduce dos altas
+por firma; candidato 100/100, gate final sin altas/bajas y contrato Node 8/8.
+Tipos/lint y docs/governance/components canónicos exit 0. Precarga heredada
+fuera de escala permanece visible e inválida; literal nuevo por teclado/pegado
+se conserva. CSV mantiene identidad con Intl aprobado y el manifiesto no
+cambia. Evidencia y límites en .agents/handoffs/task_d5bfd118001d.md.
+Sin verify general, servicios, DB ni publicación; revisión pendiente.

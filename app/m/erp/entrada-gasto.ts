@@ -1,8 +1,12 @@
 import { parseNumero } from "@/lib/shared/cifras";
+import { numeroDecimalPlano } from "@/lib/shared/numero-decimal-plano";
 
 /** Precargas numéricas: sin agrupación ni exponente y sin redondear a dinero. */
 export function textoNumeroPrecargado(value: number | null | undefined): string {
-  return value == null ? "" : value.toLocaleString("en-US", { useGrouping: false, maximumSignificantDigits: 21 });
+  if (value == null) return "";
+  if (Number.isNaN(value)) return "NaN";
+  if (!Number.isFinite(value)) return value < 0 ? "-∞" : "∞";
+  return Object.is(value, -0) ? "-0" : numeroDecimalPlano(value);
 }
 
 /** Frontera humana exclusiva del formulario móvil; no modifica DTO ni API. */
