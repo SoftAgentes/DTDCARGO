@@ -121,7 +121,7 @@ function buildHtml(p: EstimadoLeadPayload): string {
     .join("");
   const waLink = buildProspectWaLink(p.prospectWhatsapp);
   const cta = waLink
-    ? `<p style="margin:0 0 12px"><a href="${waLink}" style="color:#7F0F1A;text-decoration:underline;font-weight:600">Escribirle por WhatsApp &rarr;</a></p>`
+    ? `<p style="margin:0 0 12px"><a href="${waLink}" style="color:#1F4FA8;text-decoration:underline;font-weight:600">Escribirle por WhatsApp &rarr;</a></p>`
     : "";
   const notaBlock = p.nota
     ? `<p style="margin:0 0 6px;color:#6B6B6B;font-size:13px">Nota del prospecto:</p>
