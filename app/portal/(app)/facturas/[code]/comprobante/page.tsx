@@ -600,7 +600,7 @@ function Th({ children, right = false }: { children: ReactNode; right?: boolean 
         color: "var(--doc-ink-mute)",
         textAlign: right ? "right" : "left",
         padding: "10px 12px",
-        borderBottom: "2px solid var(--doc-wine)",
+        borderBottom: "2px solid var(--doc-ink)",
       }}
     >
       {children}
