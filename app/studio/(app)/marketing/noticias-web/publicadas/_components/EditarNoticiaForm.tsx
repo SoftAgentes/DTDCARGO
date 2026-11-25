@@ -173,7 +173,7 @@ export function EditarNoticiaForm({ noticia }: { noticia: NoticiaParaEditar }) {
         </Aviso>
       ) : null}
       {error ? (
-        <Aviso tono="error">{error}</Aviso>
+        <Aviso tono="error" className="noticias-edicion-error">{error}</Aviso>
       ) : null}
 
       <div style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap", alignItems: "center" }}>

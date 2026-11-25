@@ -300,3 +300,5 @@ Base f31a4cbd2. Allowlist exacta previa a edición:
 Conserva selectores, expansores, fondos de modal, copy, callbacks y guardas. Sin componentes compartidos ni servicios. Verificación focal con dependencias existentes; verify general pendiente del turno del Director.
 
 Ampliación coordinada: `app/studio/(app)/marketing/noticias-web/_components/Step1Headlines.tsx`, únicamente clases de alcance de categoría/tono para piso táctil local bajo pointer coarse. No cambia medidas de escritorio ni otros consumidores de SegmentedControl.
+
+Corrección coordinada posterior a `49a5ce36e`: aviso de error ilegible sobre el marco claro de edición en tema oscuro. Allowlist exacta: `app/studio/(app)/marketing/noticias-web/publicadas/_components/EditarNoticiaForm.tsx` (clase en su Aviso de error), `app/studio/(app)/marketing/noticias-web/_components/NoticiasActions.css` (tinta local), esta spec y `.agents/handoffs/0688-noticias-controles-editoriales.md`. Conserva rol de alerta, mensaje, edición, foco y reintento. Sin cambios a Aviso compartido, ScorePill ni StepIndicator.

@@ -1,4 +1,4 @@
-# SDD-0688 · controles editoriales · avance pendiente
+# SDD-0688 · controles editoriales · entrega local para revisión
 
 **Estado actual:** ver continuación final al pie; el avance inicial siguiente se conserva como evidencia histórica y sus pendientes ya resueltos no describen la cabeza actual.
 
@@ -63,3 +63,27 @@ Banco externo en el directorio ya citado: controls-bank.cjs/measurements-final.j
 **Otros hallazgos previos del módulo, fuera de la migración de acciones:** ScorePill de RouteIdeaPanel muestra 3,68:1; StepIndicator del wizard 4,33:1. Se reportan para priorizar, sin alterar semántica editorial ni absorber componentes adicionales. Los encabezados existentes conservan h1; no se afirma adopción nueva de EncabezadoPagina. Ninguna evidencia de este banco cierra los demás módulos ni toda la fase 4.
 
 Revisión independiente de la cabeza local pendiente. Nota de aprendizaje creada en buzón privado, sin commit/push por el límite del encargo y la divergencia preexistente; Director puede publicarla en su rutina. No hay push, PR, main, producción ni datos reales. Los fallos/correcciones del arnés anteriores (origen sin localStorage, opener incluido en hover, viewport ausente y transición sin esperar) quedan distinguidos de defectos del producto.
+
+## Cierre de la corrección coordinada del aviso
+
+El coordinador autorizó corregir únicamente el Aviso de error de edición y conservar el acumulado `49a5ce36e521f6cf42a162891c5b23a9751e0d84`. Ese commit no se modifica. Se añadió `className="noticias-edicion-error"` al Aviso de EditarNoticiaForm y una regla de tinta `var(--color-ink)` bajo `.studio-noticias-acciones`. Allowlist exacta documentada en la SDD antes de editar. No cambia Aviso compartido, fondo, rol, mensaje, callbacks, foco, guardas ni transporte del producto.
+
+**PASÓ regresión antes/después:** `recovery.cjs` carga el CSS consumidor del SHA 49a5ce36e para el baseline y el CSS actual para la corrección, con el mismo consumidor hidratado; la clase agregada es inerte en el baseline. Doce contextos: antes/después × claro/oscuro × 320/390/1100 reales. Aviso a 14 px, peso 500, Nunito Sans; rol `alert` y snapshot accesible `- alert: Error simulado` en todos. En claro, tinta rgb(15,30,61), fondo compuesto rgb(242.7,230,228.5), 13,54:1 antes y después. En oscuro, fondo compuesto rgb(247.22,231.66,231.04); tinta previa rgb(242,240,236), 1,05:1, y tinta corregida rgb(15,30,61), 13,84:1. Se mide en reposo tras 300 ms con CSS y fuentes reales, sin red. Captura `alert-after-dark-390.png` inspeccionada visualmente: mensaje legible sobre fondo real.
+
+**PASÓ recuperación:** en los doce contextos, un primer error ficticio, un reintento fallido y un tercero exitoso producen exactamente tres llamadas al doble de guardar. El formulario permanece editable, conserva titular y bajada modificados entre intentos, mantiene el foco del campo al alternar la tinta y conserva el mismo mensaje y rol de alerta. Tras el éxito desaparece la alerta y se registran toast/navegación simulados; no se sigue el enlace ni se escribe en servicios. `recovery.json` incluye estilos/ancestros calculados, alertas accesibles, `focusPreserved`, valores del formulario y eventos. Evidencia PNG antes/después y runner en el directorio externo ya citado.
+
+### Hallazgos de texto para seguimiento separado (sin cambios de código)
+
+`text-findings.cjs` monta RouteIdeaPanel con scores 2, 3 y 5 y StepIndicator con current 0, 1, 2 y 3 en ambos temas, a 1100 px. Registra fuentes, tamaño/peso, estado, tinta, fondo efectivo y contraste por hoja de texto. Usa composición de transparencias y conversión de color(srgb) para el círculo blanco/20; no se trata esa serialización como RGB de 0 a 255. Resultado: `text-findings.json` (14 contextos).
+
+| Consumidor / estado | Texto y estilo efectivo | Tinta / fondo efectivo | Resultado |
+|---|---|---|---|
+| ScorePill, score < 3, ambos temas | número 22 px/700; «de 5» 10 px/600 | rgb(51,51,51) / rgb(242,240,236) | 11,10:1 |
+| ScorePill, score >= 3, claro | número 22 px/700; «de 5» 10 px/600 | rgb(31,138,91) / rgb(229,238.8,231.4) | 3,68:1; número grande en negrita supera 3:1, caption pequeño no supera 4,5:1 |
+| ScorePill, score >= 3, oscuro | mismos tamaños/pesos | rgb(91,207,160) / rgb(228.6,243.98,234.82) | 1,70:1; fallan número y caption |
+| StepIndicator, etiqueta activa/completada, ambos temas | 12 px/600 | blanco / rgb(31,138,91) | 4,33:1; texto pequeño pendiente |
+| StepIndicator, número activo, ambos temas | 11 px/700 | blanco / rgb(75.8,161.4,123.8), mezcla blanco/20 sobre verde | 3,12:1; texto pequeño pendiente; completados llevan icono, no número |
+| StepIndicator, etiqueta pendiente, ambos temas | 12 px/600 | rgb(107,107,107) / rgb(242,240,236) | 4,68:1 |
+| StepIndicator, número pendiente, ambos temas | 11 px/700 | rgb(107,107,107) / blanco | 5,33:1 |
+
+Estos dos hallazgos no se corrigen ni se convierten en aceptación del módulo. La corrección del aviso queda completada para revisión independiente del acumulado; la revisión, verify/build/CI generales y los restantes módulos de fase 4 continúan separados, con los límites de turno y publicación originales. UI-check focal: usa tokens existentes, no agrega componentes ni copy y el mensaje conserva lectura de alerta; sin nuevas observaciones sobre esta corrección.

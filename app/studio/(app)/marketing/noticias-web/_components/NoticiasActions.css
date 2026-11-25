@@ -37,6 +37,8 @@
 .studio-noticias-acciones button[aria-expanded] { min-width: 32px; min-height: 32px; }
 /* Etiquetas y campos editoriales sobre papel dentro del chrome oscuro. */
 .studio-noticias-acciones .eyebrow { color: var(--color-grey-500); }
+/* Este aviso vive sobre el papel claro de NoticiasShell en ambos temas. */
+.studio-noticias-acciones .noticias-edicion-error { color: var(--color-ink); }
 .studio-noticias-acciones input:not(.studio-input),
 .studio-noticias-acciones textarea:not(.studio-input) { color: var(--color-ink); }
 @media (pointer: coarse) {
