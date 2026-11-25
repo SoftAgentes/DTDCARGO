@@ -21,6 +21,7 @@ import { ActionButton } from "@/app/studio/_components/ui/ActionButton";
 import { Aviso } from "@/app/studio/_components/ui/Aviso";
 import { NumericInput } from "@/app/studio/_components/ui/NumericInput";
 import { formatCbm } from "@/lib/shared/cbm";
+import { fmtNumeroPantalla } from "@/lib/shared/cifras";
 import { useDialogA11y } from "@/app/studio/_components/ui/drawer/useDialogA11y";
 import { useToast } from "@/app/studio/_components/ui/ToastProvider";
 import type { ClientSearchHit } from "@/lib/studio/client-search-action";
@@ -45,8 +46,9 @@ const MAX_MOTIVO = 1000;
 // SDD-0667: el CBM se muestra con los decimales que tiene (hasta 4), sin ceros de relleno.
 const fmtCbm = (n: number | null | undefined) => formatCbm(n, { unit: true });
 const fmtKg = (n: number | null | undefined) =>
-  n == null ? "—" : `${n.toLocaleString("es-VE", { maximumFractionDigits: 2 })} kg`;
-const fmtCajas = (n: number | null | undefined) => (n == null ? "—" : `${n} ${n === 1 ? "caja" : "cajas"}`);
+  n == null ? "—" : `${fmtNumeroPantalla(n, { maximumFractionDigits: 2 })} kg`;
+const fmtCajas = (n: number | null | undefined) =>
+  n == null ? "—" : `${fmtNumeroPantalla(n, { maximumFractionDigits: 0 })} ${n === 1 ? "caja" : "cajas"}`;
 
 export function CargaDelEmbarque({
   shipmentId,
