@@ -7,7 +7,7 @@
  * recalcula el progreso.
  */
 
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import { setLessonComplete } from "../actions";
 import { IconCheck } from "./icons";
 
@@ -23,22 +23,30 @@ export function MarkLessonButton({
   const [done, setDone] = useState(initialDone);
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
+  const waiting = useRef(false);
 
   function toggle() {
+    if (waiting.current) return;
+    waiting.current = true;
     const next = !done;
     setError(null);
     setDone(next); // optimista
     startTransition(async () => {
-      const res = await setLessonComplete(courseId, lessonId, next);
-      if (!res.ok) {
-        setDone(!next); // revertir
-        setError(res.error);
+      try {
+        const res = await setLessonComplete(courseId, lessonId, next);
+        if (!res.ok) throw new Error("guardado fallido");
+      } catch {
+        setDone(!next);
+        setError("No pudimos guardar el cambio de esta lección. Intenta de nuevo.");
+      } finally {
+        waiting.current = false;
       }
     });
   }
 
   return (
     <div className="flex flex-col gap-2">
+      {error ? <p role="alert" className="text-status-danger">{error}</p> : null}
       <button
         type="button"
         onClick={toggle}
@@ -57,11 +65,6 @@ export function MarkLessonButton({
           "Marcar como completada"
         )}
       </button>
-      {error ? (
-        <p role="alert" className="text-[13px] text-status-danger">
-          {error}
-        </p>
-      ) : null}
     </div>
   );
 }
