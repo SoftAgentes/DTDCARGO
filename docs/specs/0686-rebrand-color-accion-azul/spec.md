@@ -1377,6 +1377,32 @@ Identidad conservada: logo/wordmark y rótulo DTD Cargo del marco de /entrar/[co
 
 **Ajuste QA posterior sobre 55422cb6c aprobado:** resolución propia con lock/versiones comprobados, alternativa --deps-root explícita, salida aislada y resolución del verificador sin Chromium. Build-only produce bundle/CSS/index idénticos al recibo previo; fuentes y ocho inputs iguales a los blobs aprobados. Solo cambian QA/docs, sin repetir prueba de producto ni ocupar navegador; límites y huellas en README y handoff task_0c46206acd23.
 
+### Grupo local CBM (task_f00c43711a76)
+
+Base `2dc010e08683de31a78f9cd2cecef619cf7b5dde`, hijo `cbm-0686-color`.
+Inventario: enlaces y foco → azul aprobado; menú/pestañas/estrella → tinta;
+totales, cifra de control y cifra insertada por JS → tinta; lectura/estructura
+no identitaria → tinta, aviso .red → danger independiente. Identidad heredada
+del wordmark y sello DTD de denied se conserva. Plantilla denied sobre navy usa
+azul claro de acción, sin depender de tokens del Portal. Impresión conserva su
+layout y enlaces pasan a tinta. No se cambia contenido, entradas, funciones,
+cálculos, anclas, estado, descarga, auth, CSP, headers ni códigos HTTP.
+
+Allowlist exacta: `app/admin/cbm-estudio/content.html` (CSS y literales visuales),
+`app/admin/cbm-estudio/route.ts` (CSS de ACCESS_DENIED_HTML solamente),
+`docs/design/cbm-0686-color/qa.cjs`, `docs/design/cbm-0686-color/README.md`,
+esta spec y `.agents/handoffs/task_f00c43711a76.md`. Fixture sintético con CSS
+real; nunca se abre endpoint ni se ejecuta JS de negocio en capturas/recibos.
+Navegador tras cesión física F12 ctx_9c2756024169; sin verify paralelo ni push.
+
+Cierre local: cinco contratos IGUAL y banco final PASÓ en seis superficies/anchos
+320/390/1280 con CSS real y datos sintéticos, Tab/Enter/hover, total JS y media
+print. Contraste mínimo de enlaces7,00:1, total/selección16,49:1 y peligro5,68:1;
+sin overflow de página del fixture. No endpoint/credenciales/JS de negocio ni
+certificación del estudio entero. Primer fallo del arnés preservado; límites
+de pintura/transiciones y evidencia en README/handoff. Recursos cerrados y
+cedidos a zoom Costing ctx_86f80d64d984; pendientes revisión y gates conjuntos.
+
 ### Fases 2 a 5
 
 Sus allowlists se fijan al abrir cada una. Inventario de partida (**M**):
