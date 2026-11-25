@@ -9,9 +9,9 @@
  * BRAND-CHECK (documentado): la hoja usa una PALETA DE DOCUMENTO en variables
  * locales `--doc-*` con valores LIGHT CANÓNICOS del repo (NO hex inventados):
  * estructura (wine #7F0F1A, ink #0F1E3D, border, surface, base) del factura-template
- * del Norte y del bloque print del recibo del Studio; estados (success #1F8A5B,
- * warning #B8893A, danger #C2353F) de los `--color-status-*` del portal
- * (STATUS_COLORS en lib/portal/portal-types). Va fija a claro a propósito: un
+ * del Norte y del bloque print del recibo del Studio. BD-076 regla 8: vino solo
+ * en identidad y línea de cabecera; cifras, datos y estados textuales en tinta.
+ * Va fija a claro a propósito: un
  * comprobante es una hoja blanca tanto en pantalla (aunque el portal esté en modo
  * oscuro) como en papel, igual que el template del Norte que define su propio
  * `:root`. El logo sale por `<BrandMark>` (capa branding, Archivo Black inmune).
@@ -19,7 +19,7 @@
  * El documento es un COMPROBANTE, NO una factura fiscal (la facturación fiscal
  * SENIAT es SDD-0073, write-path diferido) — se declara explícito en la nota al
  * pie, mismo criterio que el recibo del Studio ("NO constituye factura fiscal").
- * Sin razón social/RIF legal en texto visible (regla de marca: van sólo en schema).
+ * Conserva la identidad y los datos públicos del emisor resuelto para el Portal.
  */
 import type { Metadata } from "next";
 import type { CSSProperties, ReactNode } from "react";
@@ -33,6 +33,7 @@ import { indicacionPagosEnAnuladas } from "@/lib/portal/saldo-de-cuenta";
 import { CONTACT } from "@/lib/design-tokens";
 import { BrandMark } from "@/components/BrandMark";
 import { resolveBrandForPortal } from "@/lib/studio/aliados/brand-resolve";
+import { fmtNumeroPantalla } from "@/lib/shared/cifras";
 import { printMarkbox } from "@/lib/shared/markbox-chain";
 import { ArrowIcon } from "@/components/Icon";
 import { PrintButton } from "./PrintButton";
@@ -127,7 +128,7 @@ export default async function PortalComprobantePage({ params }: Props) {
               gap: 24,
               flexWrap: "wrap",
               paddingBottom: 24,
-              borderBottom: "2px solid var(--doc-ink)",
+              borderBottom: "2px solid var(--doc-wine)",
             }}
           >
             <div>
@@ -155,7 +156,7 @@ export default async function PortalComprobantePage({ params }: Props) {
               >
                 {brand.kind === "dtd" ? (
                   <>
-                    Con <span style={{ color: "var(--doc-wine)" }}>Confianza</span>,
+                    Con <span style={{ color: "var(--doc-ink)" }}>Confianza</span>,
                     de China a tu puerta.
                   </>
                 ) : null}
@@ -178,7 +179,7 @@ export default async function PortalComprobantePage({ params }: Props) {
                   fontFamily: "var(--font-jetbrains-mono), ui-monospace, monospace",
                   fontWeight: 700,
                   fontSize: 15,
-                  color: "var(--doc-wine)",
+                  color: "var(--doc-ink)",
                   marginTop: 3,
                 }}
               >
@@ -193,8 +194,9 @@ export default async function PortalComprobantePage({ params }: Props) {
                   textTransform: "uppercase",
                   padding: "5px 10px",
                   borderRadius: 999,
-                  color: pill.color,
-                  background: `color-mix(in srgb, ${pill.color} 14%, var(--doc-surface))`,
+                  color: "var(--doc-ink)",
+                  background: "var(--doc-base)",
+                  border: "1px solid var(--doc-border)",
                 }}
               >
                 {pill.label}
@@ -227,7 +229,7 @@ export default async function PortalComprobantePage({ params }: Props) {
               <PartyName>{inv.clientName}</PartyName>
               <PartyLine mono>
                 Shipping Mark ·{" "}
-                <b style={{ color: "var(--doc-wine)" }}>{printMarkbox(client.markbox)}</b>
+                <b style={{ color: "var(--doc-ink)" }}>{printMarkbox(client.markbox)}</b>
               </PartyLine>
               {client.address ? <PartyLine>{client.address}</PartyLine> : null}
             </Party>
@@ -253,7 +255,7 @@ export default async function PortalComprobantePage({ params }: Props) {
               k="Moneda"
               v={
                 inv.currency === "VES" && inv.fxRate
-                  ? `${inv.currency} · BCV ${inv.fxRate.toFixed(2)}`
+                  ? `${inv.currency} · BCV ${fmtNumeroPantalla(inv.fxRate)}`
                   : inv.currency
               }
             />
@@ -292,7 +294,7 @@ export default async function PortalComprobantePage({ params }: Props) {
                       </div>
                     </Td>
                     <Td right mono>
-                      {l.qty}
+                      {fmtNumeroPantalla(l.qty)}
                     </Td>
                     <Td right mono>
                       {formatInvoiceAmount(l.unitPrice, inv.currency)}
@@ -312,7 +314,7 @@ export default async function PortalComprobantePage({ params }: Props) {
               <TotalRow k="Subtotal" v={formatInvoiceAmount(c.subtotal, inv.currency)} />
               {c.ivaOn ? (
                 <TotalRow
-                  k={`IVA (${c.ivaRate.toFixed(0)}%)`}
+                  k={`IVA (${fmtNumeroPantalla(c.ivaRate)}%)`}
                   v={formatInvoiceAmount(c.ivaAmount, inv.currency)}
                 />
               ) : null}
@@ -341,7 +343,7 @@ export default async function PortalComprobantePage({ params }: Props) {
                     fontFamily: "var(--font-jetbrains-mono), ui-monospace, monospace",
                     fontWeight: 700,
                     fontSize: 21,
-                    color: "var(--doc-wine)",
+                    color: "var(--doc-ink)",
                   }}
                 >
                   {formatInvoiceAmount(c.total, inv.currency)}
@@ -384,7 +386,7 @@ export default async function PortalComprobantePage({ params }: Props) {
                         "var(--font-jetbrains-mono), ui-monospace, monospace",
                       fontWeight: 800,
                       fontSize: 15,
-                      color: "var(--doc-warning)",
+                      color: "var(--doc-ink)",
                     }}
                   >
                     {formatInvoiceAmount(c.balance, inv.currency)}
@@ -436,11 +438,12 @@ export default async function PortalComprobantePage({ params }: Props) {
           </div>
         </div>
 
-        {/* ── Footer navy ── */}
+        {/* ── Footer en tinta (BD-076) ── */}
         <footer
           style={{
-            background: "var(--doc-ink)",
-            color: "var(--doc-cream)",
+            background: "var(--doc-surface)",
+            color: "var(--doc-ink)",
+            borderTop: "1px solid var(--doc-border)",
             padding: "18px clamp(24px, 5vw, 52px)",
             display: "flex",
             justifyContent: "space-between",
@@ -449,8 +452,8 @@ export default async function PortalComprobantePage({ params }: Props) {
             flexWrap: "wrap",
           }}
         >
-          <div style={{ fontSize: 11, color: "rgba(251,250,247,.72)" }}>
-            <b style={{ color: "var(--doc-cream)" }}>
+          <div style={{ fontSize: 11, color: "var(--doc-ink-soft)" }}>
+            <b style={{ color: "var(--doc-ink)" }}>
               {brand.legalName ?? brand.name}
             </b>{" "}
             · {brand.supportEmail}
@@ -461,7 +464,7 @@ export default async function PortalComprobantePage({ params }: Props) {
               fontFamily: "var(--font-archivo-black)",
               fontWeight: 600,
               fontSize: 11,
-              color: "var(--doc-wine)",
+              color: "var(--doc-ink)",
             }}
           >
             {brand.kind === "dtd" ? "Con Confianza, de China a tu puerta." : ""}
@@ -478,15 +481,16 @@ export default async function PortalComprobantePage({ params }: Props) {
           body * { visibility: hidden !important; }
           #portal-comprobante, #portal-comprobante * { visibility: visible !important; }
           #portal-comprobante {
+            box-sizing: border-box;
             position: absolute;
             left: 0;
             top: 0;
-            width: 100%;
-            max-width: none;
-            margin: 0;
-            border: none;
-            border-radius: 0;
-            box-shadow: none;
+            width: 100% !important;
+            max-width: none !important;
+            margin: 0 !important;
+            border: none !important;
+            border-radius: 0 !important;
+            box-shadow: none !important;
           }
           * {
             -webkit-print-color-adjust: exact;

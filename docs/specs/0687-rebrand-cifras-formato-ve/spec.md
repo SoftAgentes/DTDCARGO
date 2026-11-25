@@ -1597,3 +1597,16 @@ permanecen intactos. Recibos en
 `LOCALAPPDATA/DTD-rebrand-evidencia/task_4e2516973fec/`, límites en handoff.
 Turno ligero cedido a F18 navegación con copia a Dirección; sin más cargas,
 servicios, navegador, build, verify propios, push o publicación.
+
+## Comprobante HTML Portal - task_4be1259a5556
+
+Evidencia final adicional permitida: `.agents/handoffs/task_4be1259a5556-evidencia.json`.
+Los HTML/PDF/PNG y trazas sintéticas permanecen fuera de Git, con hashes SHA256.
+
+Base bff988492ea70fc541f924f739258e023ee240a2. Alcance solo /portal/facturas/[code]/comprobante HTML enlazado aparte del PDF. Tasa, cantidad y porcentaje conservan precision del Number soportado y usan lectura es-VE; dinero conserva el helper monetario existente. Sin DTO, parser, calculos, consultas, gates o PDF hermano. Allowlist exacta de cifras y evidencia:
+
+- `app/portal/(app)/facturas/[code]/comprobante/page.tsx`
+- `app/portal/(app)/facturas/[code]/comprobante/page.lectura.test.tsx`
+- `scripts/comprobante-portal-0687.cjs`
+- `.agents/handoffs/task_4be1259a5556.md`
+- `docs/specs/0687-rebrand-cifras-formato-ve/spec.md`
