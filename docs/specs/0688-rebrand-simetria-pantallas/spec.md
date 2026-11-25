@@ -470,3 +470,15 @@ sin editar JSON compartido, tipos ni componentes de producto. Reproducir TS2352
 antes de corregir, comprobar tipos del fixture con opciones/declaraciones del
 proyecto y ejecutar el encabezado focal después, en serie con dependencias
 existentes. Sin verify global, conjunto integrado ni push.
+### QA focal CommonJS a ESM (task_247ff4900090)
+
+Base `62787ff61`. Allowlist: rename de `.agents/handoffs/0686-fichas/observar.cjs`,
+`scripts/qa-noticias-articulo.cjs`, `scripts/qa-noticias-f4-recibo.cjs` y
+`scripts/qa-rebrand-procedencia.cjs` a las mismas rutas con extensi?n `.mjs`;
+los handoffs activos `0686-fichas.md` y `0686-contraste-noticias.md`, este spec
+(solo esta adici?n) y `.agents/handoffs/task_247ff4900090.md`.
+Las referencias de comandos en resultados hist?ricos conservan su extensi?n original.
+Los comandos actuales usan `.mjs`. Procedencia conserva los originales en la base
+completa y exige los blobs nuevos de HEAD y ausencia de originales en disco;
+por ello debe correrse despu?s del commit, y una edici?n local falla.
+No cambia hashes ni mediciones anteriores, configuraci?n ESLint ni producto.

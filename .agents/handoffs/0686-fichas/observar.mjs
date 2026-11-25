@@ -1,4 +1,8 @@
-const fs=require('fs'), p=require('path'), M=require('module'), assert=require('node:assert/strict'), cp=require('child_process');
+import fs from 'node:fs';
+import p from 'node:path';
+import M from 'node:module';
+import assert from 'node:assert/strict';
+import cp from 'node:child_process';
 const root=process.cwd(), dep=M.createRequire(p.join(root,'package.json'));
 const output=p.join(process.env.LOCALAPPDATA,'DTD-rebrand-evidencia','0686-web-paneles','corregido');
 fs.mkdirSync(output,{recursive:true});
@@ -17,7 +21,7 @@ const c=await compile(actual('app/globals.css'),{base:p.join(root,'app'),onDepen
 const pages={fcl:['app/servicios/fcl/page.tsx','.f2'],lcl:['app/servicios/lcl/page.tsx','.f2'],inspeccion:['app/servicios/inspeccion/page.tsx','.f2']};
 const fontNames=['archivo-latin-wght','archivo-black-latin-400'];
 const fonts=fontNames.map((name,i)=>'@font-face{font-family:DTD'+i+';font-weight:'+(i?'400':'100 900')+';src:url(data:font/woff2;base64,'+fs.readFileSync(p.join(root,'lib/font-files',name+'.woff2')).toString('base64')+')}').join('')+':root{--font-archivo:DTD0;--font-archivo-black:DTD1;--font-brand-display:DTD1}';
-const browser=await chromium.launch({channel:'chromium'});let result=[];
+const browser=await chromium.launch({channel:'chromium'});const result=[];
 try{for(const [key,[file,target]] of Object.entries(pages)){
 const el=main(await dep('./'+file).default());assert.ok(el,'main');
 const html=renderToStaticMarkup(el),doc=new JSDOM(html).window.document;
@@ -34,7 +38,7 @@ return route.abort();});
 await page.goto('http://ficticio.invalid/');await page.evaluate(()=>document.fonts.ready); const section=page.locator(target).first();await section.scrollIntoViewIfNeeded();
 const selectors=key==='contacto'?['.cx-panel-eyebrow','.cx-panel-head h2','.cx-field label','.cx-field input','.cx-submit']:['.f2-hero','.f2seal','.f2seal b','.f2seal span','.f2cta','.f2-contact'];
 const evidence=await page.evaluate(ss=>({viewport:innerWidth,scroll:document.documentElement.scrollWidth,samples:ss.map(s=>{const el=document.querySelector(s);if(!el)return {s,missing:true};const st=getComputedStyle(el),r=el.getBoundingClientRect();return {s,w:r.width,h:r.height,left:r.x,right:r.right,color:st.color,bg:st.backgroundColor,img:st.backgroundImage,font:st.fontSize,opacity:st.opacity,display:st.display};})}),selectors);
-evidence.obstruido=await page.evaluate(()=>{const seal=document.querySelector('.f2seal'),sub=document.querySelector('.f2-hero .sub');sub.scrollIntoView({block:'center'});const walker=document.createTreeWalker(sub,NodeFilter.SHOW_TEXT),chars=[];let n;while(n=walker.nextNode()){for(let i=0;i<n.length;i++){const rg=document.createRange();rg.setStart(n,i);rg.setEnd(n,i+1);const a=rg.getBoundingClientRect(), x=a.x+a.width/2,y=a.y+a.height/2;const top=document.elementFromPoint(x,y);if(top && seal?.contains(top))chars.push(n.data[i]);}}const chip=document.querySelector('.f2chip.accion')||document.querySelector('.f2chip');return {tinta:getComputedStyle(chip).color,letras:chars.join(''),chipFondo:getComputedStyle(chip).backgroundColor};});
+evidence.obstruido=await page.evaluate(()=>{const seal=document.querySelector('.f2seal'),sub=document.querySelector('.f2-hero .sub');sub.scrollIntoView({block:'center'});const walker=document.createTreeWalker(sub,NodeFilter.SHOW_TEXT),chars=[];let n;while((n=walker.nextNode())){for(let i=0;i<n.length;i++){const rg=document.createRange();rg.setStart(n,i);rg.setEnd(n,i+1);const a=rg.getBoundingClientRect(), x=a.x+a.width/2,y=a.y+a.height/2;const top=document.elementFromPoint(x,y);if(top && seal?.contains(top))chars.push(n.data[i]);}}const chip=document.querySelector('.f2chip.accion')||document.querySelector('.f2chip');return {tinta:getComputedStyle(chip).color,letras:chars.join(''),chipFondo:getComputedStyle(chip).backgroundColor};});
 const shot=key==='contacto'?section:page.locator('.f2-hero').first();
 await shot.screenshot({path:p.join(output,key+'-'+width+'.png')});if(key==='fcl')await page.locator('.f2-contact').first().screenshot({path:p.join(output,'pie-fcl-'+width+'.png')});
 assert.equal(evidence.obstruido.letras,'','sello sobre texto '+key+width);assert.ok(evidence.scroll<=width,'desborde '+key+width);

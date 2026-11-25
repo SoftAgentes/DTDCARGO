@@ -1,5 +1,8 @@
 // QA local: compara cada archivo aportado con su cabeza revisada.
-const cp = require('node:child_process');
+import cp from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+import os from 'node:os';
 const git = (...args) => cp.execFileSync('git', args, {encoding:'utf8'}).trim();
 const base='fc36b40c58c2094f47f3d22f6b11c84ee67c6c23';
 const refs=['732f56368639f8cc10879edc335b64b7a809c926','8a4a0ae0a','a17f4a04b','7243f2054','ab067f4d6','ab0b4a4bc','4821a9a72','08d897efb08ffd63bcf63050f9337237a282e459','b7c3912b40393da150f7b9dedb9d2326a58ed6e4'];
@@ -37,7 +40,7 @@ if(git('diff','2ae72bac3','HEAD','--',saldo))throw Error('Saldo PDF alterado');
 const noticias=new Set(['NoticiasActions.css','Step0Brief.tsx','Step1Headlines.tsx','Step2Outlines.tsx','Step3Article.css','Step3Article.tsx'].map(n=>'app/studio/(app)/marketing/noticias-web/_components/'+n));
 for(const p of noticias)if(git('diff','f31a4cbd2','HEAD','--',p))throw Error('Noticias F4 alterada: '+p);
 // Reconstruye la unión textual de los hunks disjuntos de fichas y Portal.
-const fs=require('node:fs'),path=require('node:path'),os=require('node:os');
+
 const temp=fs.mkdtempSync(path.join(os.tmpdir(),'qa-css-union-'));
 const cssRefs=['ab067f4d6',base,'9595175d'];
 const files=cssRefs.map((r,i)=>{const f=path.join(temp,i+'.css');fs.writeFileSync(f,git('show',r+':app/globals.css')+'\n');return f});
@@ -45,6 +48,17 @@ const cssExpected=cp.execFileSync('git',['merge-file','-p',...files],{encoding:'
 if(cssExpected!==git('show','HEAD:app/globals.css'))throw Error('Hunks CSS compartidos no conservados');
 const tipos=new Set(['app/studio/(app)/tracking/[id]/__tests__/shipment-data-panel-cifras.test.tsx','app/studio/_components/ui/drawer/__tests__/qa-conjunto-escape.test.tsx']);
 for(const p of tipos)if(git('diff','e0bc0be33','HEAD','--',p))throw Error('Corrección de tipos alterada: '+p);
-const qaMutable=new Set(['scripts/qa-rebrand-procedencia.cjs','.agents/handoffs/task_12c382a96843.md']);
+// Los originales siguen anclados a la base previa al rename; el ejecutable
+// nuevo se compara con su blob comprometido en HEAD (incluido este archivo).
+const qaBase='62787ff619a287f8609988749a48109651535087';
+const renamed=['.agents/handoffs/0686-fichas/observar','scripts/qa-noticias-articulo','scripts/qa-noticias-f4-recibo','scripts/qa-rebrand-procedencia'];
+for(const stem of renamed){
+ const old=stem+'.cjs', next=stem+'.mjs';
+ // Exige evidencia hist?rica disponible y ausencia de un segundo ejecutable.
+ git('show',qaBase+':'+old);
+ if(fs.existsSync(old))throw Error('Ejecutable antiguo presente: '+old);
+ if(git('hash-object','--',next)!==git('rev-parse','HEAD:'+next))throw Error('QA alterado: '+next);
+}
+const qaMutable=new Set([...renamed.map(p=>p+'.cjs'),'.agents/handoffs/task_12c382a96843.md','.agents/handoffs/0686-fichas.md','.agents/handoffs/0686-contraste-noticias.md']);
 const unexpected=result.filter(r=>r.sha!==git('rev-parse','a17f4a04b')&&r.sha!==git('rev-parse','4821a9a72')).flatMap(r=>r.differences.filter(p=>!specs.has(p)&&!shared.has(p)&&!noticias.has(p)&&!tipos.has(p)&&!qaMutable.has(p)&&p!=='app/globals.css'&&p!==saldo&&!(r.sha===clientesSha&&academiaPosterior.has(p))));
 if(unexpected.length)throw Error('Diferencias inesperadas: '+unexpected.join(', '));
