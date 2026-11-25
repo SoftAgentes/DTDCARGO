@@ -46,6 +46,13 @@ const RAICES = ["lib", "app", "scripts", "components"];
 // Parámetros locales de fixtures: no son requisitos del despliegue.
 // La excepción exige tanto la ruta como el nombre completo.
 const PARAMETROS_FIXTURE: Record<string, readonly string[]> = {
+  "scripts/check-calculadora-e2e-cifras.mjs": ["CALCULADORA_TEST_DEPS", "CALCULADORA_RECEIPT"],
+  "scripts/check-correo-bd076.mjs": ["CORREO_TEST_DEPS", "CORREO_RECEIPT"],
+  "scripts/migas-fixture.mjs": ["DTD_F16_DEPENDENCIES"],
+  "scripts/copiar-codigo-fixture.mjs": ["DTD_F17_EVIDENCE"],
+  "scripts/studio-errores-fixture.mjs": ["F15_PORT"],
+  "scripts/tests/studio-errores-contract.node.mjs": ["F15_EVIDENCIA"],
+  "scripts/qa/facturacion-paginacion-browser.mjs": ["F18_EVIDENCE"],
   "lib/studio/__tests__/invoice-mail-render-ve.test.ts": ["INVOICE_MAIL_EVIDENCE_DIR"],
   "scripts/portal-calculadora-fixture.mjs": ["PORTAL_DEPS_ROOT", "PORTAL_FIXTURE_DIR", "NODE_PATH"],
   "scripts/portal-calculadora-regression.mjs": ["PORTAL_DEPS_ROOT", "PORTAL_FIXTURE_DIR"],
