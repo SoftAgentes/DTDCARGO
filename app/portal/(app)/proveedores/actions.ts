@@ -21,6 +21,7 @@
  */
 
 import { revalidatePath } from "next/cache";
+import { parseCompraImporteHumano } from "@/lib/shared/compra-importe-humano";
 import { randomUUID } from "node:crypto";
 import { createClient } from "@/lib/db/server";
 import { createAdminClient } from "@/lib/db/admin";
@@ -577,7 +578,8 @@ export async function createPrealertaAction(
   _prev: PrealertaActionState,
   formData: FormData,
 ): Promise<PrealertaActionState> {
-  const estValueRaw = String(formData.get("estValueUsd") ?? "").trim();
+  const estValue = parseCompraImporteHumano(formData.get("estValueUsd"));
+  if (!estValue.ok) return { fieldErrors: { estValueUsd: estValue.error } };
   const boxesRaw = String(formData.get("boxes") ?? "").trim();
   // El asistente de 3 pasos (SDD-0173) registra la compra al terminar el paso 1:
   // descripción, cajas, valor y tracking llegan después, en el paso 2. El
@@ -589,7 +591,7 @@ export async function createPrealertaAction(
       description: (formData.get("description") as string | null) ?? undefined,
       trackingCn: (formData.get("trackingCn") as string | null) ?? undefined,
       boxes: boxesRaw === "" ? undefined : Number(boxesRaw),
-      estValueUsd: estValueRaw === "" ? null : Number(estValueRaw),
+      estValueUsd: estValue.value,
       // El cliente siempre crea en 'anunciada' (el avance de estado lo hace el operador).
       status: "anunciada",
     },
@@ -830,7 +832,8 @@ export async function updatePrealertaDetalleAction(
     };
   }
 
-  const estValueRaw = String(formData.get("estValueUsd") ?? "").trim();
+  const estValue = parseCompraImporteHumano(formData.get("estValueUsd"));
+  if (!estValue.ok) return { fieldErrors: { estValueUsd: estValue.error } };
   const boxesRaw = String(formData.get("boxes") ?? "").trim();
   const { input, fieldErrors } = validatePrealertaInput(
     {
@@ -838,7 +841,7 @@ export async function updatePrealertaDetalleAction(
       description: (formData.get("description") as string | null) ?? undefined,
       trackingCn: (formData.get("trackingCn") as string | null) ?? undefined,
       boxes: boxesRaw === "" ? undefined : Number(boxesRaw),
-      estValueUsd: estValueRaw === "" ? null : Number(estValueRaw),
+      estValueUsd: estValue.value,
       status: pre.status,
     },
     { requireDetalle: false },

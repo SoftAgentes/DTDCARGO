@@ -1353,3 +1353,23 @@ positivos y negativos por lectura; oficial cero y ajuste negativo separados,
 sin relajar estados, enlaces ni ausencia/no comparable. Packing cedió el turno;
 focal terminado y liberado a Packing, /entrar e integrador. Sin tipos/build
 general ni publicación; pendiente revisión e integración del corte.
+
+
+### Compra: monto humano ? task_af8ba7b42068
+Base 0f8f5f1ec. Allowlist previa: `lib/shared/compra-importe-humano.ts`,
+`app/portal/(app)/compras/nueva/NewPurchaseForm.tsx`,
+`app/portal/(app)/compras/nueva/PurchaseStepDetalle.tsx`,
+`app/portal/(app)/proveedores/actions.ts`,
+`app/portal/(app)/compras/nueva/compra-importe-humano.test.tsx`,
+`app/portal/(app)/proveedores/__tests__/compra-importe-humano.test.ts`,
+esta spec y `.agents/handoffs/task_af8ba7b42068.md`.
+Precision anterior: HTML step=0.01; DB numeric(12,2), migracion 0105:92.
+Validador anterior acepta finitos >=0 sin maximo ni precision; Number acepta
+exponentes, y DB redondearia exceso de precision. Nuevo limite explicito de
+entrada: 0..9999999999.99 con dos decimales, respaldado por columna y campo;
+no se redondea ni normaliza el literal antes de validar con parseDinero.
+Punto/coma unicos equivalentes; agrupacion y exponentes rechazados. Ausente/vacio
+sigue null opcional; cero valido. Cajas, DTO numerico USD, resto de campos e
+idempotencia conservados. Sin cambiar Reportar pago ni movil; sin DB real/push.
+
+Allowlist adicional previa: `app/portal/(app)/compras/nueva/PurchaseStepDetalle.test.tsx`: expectativa DOM textual para el mismo monto precargado 820.5, DTO sin cambio.
