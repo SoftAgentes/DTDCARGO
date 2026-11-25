@@ -18,6 +18,10 @@ confidencialidad: interno
 
 ## Objetivos de Sam (2026-11-20)
 
+### Tracking · etiquetas y controles hermanos (task_9699034a1fbe-labels)
+
+Encargo separado msg_9e88ce44f183 sobre 60d2a7a14, en la misma sesión escritora que F13. Allowlist: `app/studio/(app)/tracking/[id]/_components/ShipmentDataPanel.tsx` (solo dos wrappers para separar label Destino/GPS de botón/enlace), `app/studio/(app)/tracking/[id]/__tests__/tracking-labels.test.tsx`, esta spec y `.agents/handoffs/task_9699034a1fbe-labels.md`; extensión del banco `scripts/carga-razones-fixture.mjs` y su fixture `scripts/fixtures/tracking-razones.tsx` para QA reutilizada, sin segundo navegador. Preservar textos, htmlFor/id, acciones, href, permisos, lectura y patrón pending. Commit separado del resto de F13 mediante staging selectivo, sin promover Ficha.
+
 Estos tres objetivos dicen qué se considera terminado. Cada decisión de esta spec se mide contra ellos. Sam los pidió en el chat de la sesión «Rebrand Design» y cerró con «Ok, avanzamos»:
 
 1. **Homogéneo.** «Que el sistema se vea homogéneo, que todo lo que cargamos y lo que estamos construyendo salga igual.» Lo que ya existe y lo que se construya después usan el mismo encabezado, los mismos paneles, las mismas tablas y los mismos espacios.

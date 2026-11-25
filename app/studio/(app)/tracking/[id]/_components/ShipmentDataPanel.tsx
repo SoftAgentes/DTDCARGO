@@ -181,16 +181,16 @@ export function ShipmentDataPanel({
           />
         </div>
         <div>
-          <label
-            className="studio-label"
-            htmlFor="destination"
+          <div
             style={{
               display: "flex",
               justifyContent: "space-between",
               alignItems: "center",
+              flexWrap: "wrap",
+              gap: "var(--s-2)",
             }}
           >
-            <span>Destino</span>
+            <label className="studio-label" htmlFor="destination">Destino</label>
             {canChangeDest && (
               <button
                 type="button"
@@ -210,7 +210,7 @@ export function ShipmentDataPanel({
                 Cambiar destino →
               </button>
             )}
-          </label>
+          </div>
           <input
             id="destination"
             name="destination"
@@ -249,16 +249,16 @@ export function ShipmentDataPanel({
             marginBottom: 14,
           }}
         >
-          <label
-            className="studio-label"
-            htmlFor="destination_gps"
+          <div
             style={{
               display: "flex",
               justifyContent: "space-between",
               alignItems: "center",
+              flexWrap: "wrap",
+              gap: "var(--s-2)",
             }}
           >
-            <span>📍 GPS destino {isTerrestre && <span style={{ color: "var(--ink-soft)", fontWeight: 500 }}>(recomendado)</span>}</span>
+            <label className="studio-label" htmlFor="destination_gps"><span>📍 GPS destino {isTerrestre && <span style={{ color: "var(--ink-soft)", fontWeight: 500 }}>(recomendado)</span>}</span></label>
             {gpsMapsUrl && (
               <a
                 href={gpsMapsUrl}
@@ -275,7 +275,7 @@ export function ShipmentDataPanel({
                 Abrir en Google Maps ↗
               </a>
             )}
-          </label>
+          </div>
           <input
             id="destination_gps"
             name="destination_gps"
