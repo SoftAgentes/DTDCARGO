@@ -1544,5 +1544,7 @@ evidencia y límites del fixture en el handoff.
 
 Ajuste de relectura task_fdf9087defcd: los backgrounds inline de back-signout
 y back-reveal anulaban el hover scoped. Se retiran y se fija reposo transparente
-en CSS. El delta de los controles exactos y el reveal disabled requiere nueva
-medición en ventana coordinada; recibo en `.agents/handoffs/task_fdf9087defcd.md`.
+en CSS. El delta de los controles exactos y el reveal disabled se midió tras
+Costing zoom en 16 estados mediante pseudoestado CSS forzado sobre el nodo exacto;
+puntero nativo NO VERIFICADO por limitación del instrumento. Producto 9b1f76b4b;
+recibo y límites en `.agents/handoffs/task_fdf9087defcd.md`.
