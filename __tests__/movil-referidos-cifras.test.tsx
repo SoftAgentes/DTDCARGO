@@ -32,7 +32,11 @@ const payslip: MyPayslip = {
 };
 function program(): PortalReferralProgram {
   return {
-    shareCode: "REF-DEMO", tier: { tier: { label: "Demo", benefits: [] }, next: { label: "Siguiente" }, pct: 20, toNext: 12323.5 } as PortalReferralProgram["tier"],
+    shareCode: "REF-DEMO", tier: {
+      tier: { id: "bronze", label: "Demo", tone: "neutral", min: 0, benefits: [] },
+      next: { id: "silver", label: "Siguiente", tone: "neutral", min: 20000, benefits: [] },
+      pct: 20, toNext: 12323.5,
+    },
     billing: { state: "completo", subtotalUsd: "12323.50", sinTasaCount: 0 }, billedUsd: 12323.5,
     referredReward: 12.25, referrerReward: 0, creditsEarnedUsd: 0, pendingCreditsUsd: 0,
     referrals: [{ id: "demo", referredName: "Compra ficticia", referredCompany: null, status: "acreditado", rewardUsd: 12323.5, createdAt: "2026-11-24" }],
@@ -48,7 +52,7 @@ describe("SDD-0687 · importes visibles móvil y referidos", () => {
     fireEvent.click(screen.getByRole("button", { name: "Perfil" }));
     expect(screen.getByText("$12.323,50")).toBeTruthy();
     expect(screen.getByText("Sueldo (USD)")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Recibo", exact: true }));
+    fireEvent.click(screen.getByRole("button", { name: /^Recibo$/ }));
     expect(screen.getByText("$12.323,50")).toBeTruthy();
     expect(screen.getByText("-$12,25")).toBeTruthy();
     expect(screen.getByText("$12.311,25")).toBeTruthy();
