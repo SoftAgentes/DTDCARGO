@@ -166,3 +166,14 @@ abre página1. Recibo sql-90f6b0109/recibo.json en evidencia de esta tarea,
 cleanupExit0/containerAbsenttrue. Se liberó SQL al integrador y Dirección.
 Suite/lint/tipos/navegador/verify continúan pendientes; ninguna base existente
 ni servicios ajenos tocados. Este banco no sustituye revisión de integración.
+
+## Arnés de cierre focal y navegador
+
+Tras cesión física msg_f756de9eb9a7 se amplía la allowlist antes de crear
+scripts/qa/facturacion-paginacion-tipos.mjs y
+scripts/qa/facturacion-paginacion-browser.mjs. El primero compila raíces focales
+con las opciones reales del proyecto, sin emitir archivos ni limpiar tipos Next.
+El segundo sirve FacturacionClient y helpers reales con esbuild en loopback y
+transporte HTTP ficticio; no inicia Next, Supabase ni SQL. Shims limitados a
+navegación Next, Link y drawer de escritura no ejercitado. La RPC SQL ya medida
+no se repite; el banco DOM no se presenta como backend productivo completo.

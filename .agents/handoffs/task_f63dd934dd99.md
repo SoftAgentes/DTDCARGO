@@ -191,3 +191,97 @@ el navegador y focales esperan relevo físico F17, luego QA → Pila → Club se
 msg_e3103959a1df. Este resultado no acredita route HTTP, DOM ni aplicación de
 la migración a un esquema real completo; revisión independiente y autorización
 de release permanecen pendientes.
+
+## Cierre focal y navegador después del verify del integrador
+
+Cesión física msg_f756de9eb9a7 recibida con verify ajeno ya terminado. Preflight
+propio RAM9,55GiB/disco35,65GiB. Se preservó la cabeza del producto: ningún
+archivo de producto cambió después de 90f6b0109; 42f86f177 añade solo el recibo
+SQL. Controles ejecutados en serie, sin repetir SQL ni iniciar Next o verify:
+
+- PASÓ Vitest4.1.12: 30/30 en cuatro archivos (invoice-list-page,
+  FacturacionClient.paginacion, route.paginacion y comercial-csv), maxWorkers1
+  y no-file-parallelism. Incluye API histórica y opt-in, guards401/403, CSV,
+  q antes de350ms, filtros/volver, KPI completo y errores del transporte.
+- PASÓ ESLint9.39.4 focal sobre once TS/TSX y tres runners, exit0. Los dos
+  runners de cierre añadidos también pasaron lint nativo, exit0.
+- PASÓ TypeScript5.9.3 focal con opciones reales de tsconfig, 867 archivos
+  transitivos y cero diagnósticos, sin emitir ni modificar cachés. Primer intento
+  del runner encontró TS6053 por next-env.d.ts ausente (hijo sin build); se
+  corrigió el arnés para usar los mismos tipos instalados de Next/index e
+  image-types cuando ese archivo generado no existe. Log inicial conservado;
+  no se copia un next-env de otro árbol ni se suprime un diagnóstico de código.
+
+Recibos: LOCALAPPDATA/DTD-rebrand-evidencia/task_f63dd934dd99/focal-42f86f177/
+vitest.log, lint.log, tipos-inicial.log y tipos.log. Vitest advierte del futuro
+configLoader native de Vite en la config canónica; no impidió los30 casos y no
+se modifica la config para ocultarlo.
+
+Banco DOM servido por scripts/qa/facturacion-paginacion-browser.mjs, con
+esbuild0.28.1 ya disponible como dependencia de tsx. Componente FacturacionClient,
+KpiMonetario, tablas, helpers y CSS reales; shims solo de navegación Next/Link
+y drawer no ejercitado. Transporte HTTP ficticio de una página, sin credenciales,
+Supabase ni backend productivo. Guarda su recibo y cierre en la carpeta browser.
+Orca Chromium150.0.7871.250/Electron43.8.10, UA completo en recibo.
+
+PASÓ en DOM real: click de Siguiente muestra filas51..100 y su CSV tiene idéntica
+secuencia; pestaña Pagadas muestra factura201 y CSV1fila, paginadores inactivos;
+orden descendente y aria-sort, Volver restaura ascendente; input nuevo con
+click real DOM a43,9ms abre q=F-FICTICIO-0001 en página1 de2 con100 coincidencias;
+recarga restaura query y primera fila100; vacío con page99 muestra0/página1 y
+ambos botones deshabilitados. A390px el documento/body miden390px; captura
+movil390.png inspeccionada. KPI global conserva su población cuando el listado
+está filtrado o vacío. Este banco no acredita el shell Next completo ni promueve
+una aceptación visual de todo Studio; el artefacto permanece propuesto.
+
+Diagnósticos del propio banco conservados: CLI rechazó un ref sin comillas y
+una expresión con comillas que PowerShell dividió; se corrigió la invocación.
+El primer timer con requestAnimationFrame tardó más de350ms por pestaña de
+fondo y se rechazó como control inválido. Un intento posterior esperaba100
+pero q=0001 también encuentra1/10..19; se conservó el timeout y se precisó el
+fixture a prefijo F-FICTICIO-0001. El control final de43,9ms pasó, con URL
+inmediata y resultado asentado; no se cambiaron helpers ni producto por ello.
+
+Recibos browser/pagina2-csv.json, debounce-final.json (cinco casos),
+reload-movil.json, vacio.json, console.json, servidor.json y cierre.json;
+expresiones ejecutadas conservadas junto a ellos. Consola sin errores, solo
+aviso informativo React DevTools. Servidor reporta15 RPC ficticias y máximo50
+filas por respuesta. Cierre comprobado: pestaña4aff1e8d-d67e-4a19-bb63-c31dcb71a489
+cerrada, PID74068 ausente,3348 sin listeners, serverClosed=true y proceso exit0.
+Entrega física a Pila ctx_c5fc4159a344 en msg_41794d107e65; CN/Despacho recibió
+estabilidad del bundle/RAM8,62GiB y luego cierre en msg_b552f976d397. No se
+interrumpieron servicios o contenedores ajenos. No quedan procesos propios.
+
+Reproducción local, con dependencias existentes y turno concedido:
+
+    node scripts/qa/facturacion-paginacion-control.mjs <recibo.json>
+    node scripts/qa/facturacion-paginacion-tipos.mjs
+    node node_modules/vitest/vitest.mjs run --maxWorkers 1 --no-file-parallelism lib/studio/__tests__/invoice-list-page.test.ts "app/studio/(app)/facturacion/_components/FacturacionClient.paginacion.test.tsx" app/api/studio/comercial/export/route.paginacion.test.ts lib/studio/export/__tests__/comercial-csv.test.ts
+    node scripts/qa/facturacion-paginacion-browser.mjs --turn <id-del-relevo>
+
+Abrir URL de ready en Orca, ejecutar casos guardados, cerrar pestaña y enviar
+POST http://127.0.0.1:3348/__f18_close; comprobar PID/puerto y recibo final.
+El SQL usa su runner separado SOLO con turno y contenedor NUEVO; ya medido,
+no debe repetirse como parte de este cierre ni aplicarse a una base existente.
+
+## Integración posterior y alcance de aceptación
+
+Dirección detectó conflicto de merge-tree con0198c2b8a en comercial-csv.ts y
+apéndice0688 (msg_1b014c42e06c). El integrador debe conservar tasaOVacio y
+numeroDecimalPlano del otro cambio, JUNTO al día opcional de buildFacturasCsv
+que se propaga a isOverdue de F18. Conservar ambos apéndices/allowlists y sus
+recibos sin reescribir resultados históricos. No se hizo merge ni se cambió
+la cabeza para anticipar ese conflicto; revalidar el resultado integrado.
+
+Trabajo local implementado y controles focales/SQL/DOM cumplidos dentro de la
+ventana. NO EJECUTADO verify/build completo propio; corresponde al integrador
+sobre composición revisada. Pendiente revisión independiente de migración/RLS,
+precisión/índices y revalidación de colisión0573 antes de integración; release,
+aplicación a base real y publicación requieren autorización separada. Sin
+push/PR/main; no cambiar estado general de SDD-0688 a done por este corte.
+
+Impacto documental: adendas SDD-0281/0688 y propuesta/recibo F18 actualizados.
+Nota técnica nueva en dtd-cerebro/buzon/2026-11-25-codex-facturacion-limit-tab.md,
+sin commit ni publicación por el límite explícito sin push del encargo y el
+pull --ff-only inicial rechazado por divergencia. No se altera historia ajena;
+la rutina del Director puede revisar/publicar esa nota por separado.

@@ -889,3 +889,16 @@ El contraste SQL/CSV comparte el mismo contenedor ficticio preparado; no inicia
 otra ventana. Al cambiar q/cliente/tab/orden, page vuelve a 1 incluso si se pulsa
 Siguiente antes del debounce. El enlace de exportar usa el query confirmado de
 las filas recibidas, no el borrador de búsqueda. Pendiente ejecución tras F17.
+
+Recibo de cierre F18 tras cesión física del verify msg_f756de9eb9a7: 30/30
+Vitest en cuatro archivos, lint focal y tipos focales0diagnósticos. Banco
+Chromium con componente/CSS/helpers reales y transporte HTTP ficticio: página2
+y CSV en idéntico orden, pagada201, sort/aria-sort/volver, búsqueda a43,9ms con
+reset a1, recarga, vacío y390px sin overflow de documento. SQL previo201/1201
+ya pasó y no se repitió. ServidorPID74068/3348 y pestaña propios cerrados; turno
+entregado a Pila. Evidencia y límites en handoff task_f63dd934dd99, sin build/
+verify propio ni aplicación real/publicación. Se añaden a allowlist los runners
+scripts/qa/facturacion-paginacion-tipos.mjs y facturacion-paginacion-browser.mjs.
+Al integrar con0198c2b8a conservar tasaOVacio/numeroDecimalPlano y el día opcional
+de buildFacturasCsv hacia isOverdue; revisión de ambos cambios sobre resultado
+integrado pendiente. No se promueve el estado general de esta SDD.
