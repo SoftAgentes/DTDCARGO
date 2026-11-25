@@ -28,7 +28,7 @@ describe("Listado Clientes · SDD-0715", () => {
     montar(false, { ...CLIENTE, notes: "TEXTO_FICTICIO_NO_DEBE_APARECER" } as ClientListRow);
     const link = screen.getByRole("link", { name: /Ver ficha de Cliente ficticio/ });
     expect(link).toHaveAttribute("href", "/studio/clientes/ficha/DTD-0000?q=ficticio&tier=vip&pending=1&limite=100");
-    expect(link.closest('[role="cell"]')).not.toBeNull();
+    expect(link.closest('td')).not.toBeNull();
     expect(screen.getByText("Nota disponible en la ficha")).toBeInTheDocument();
     expect(screen.queryByText("TEXTO_FICTICIO_NO_DEBE_APARECER")).not.toBeInTheDocument();
     expect(screen.getByRole("searchbox")).toHaveValue("ficticio");
@@ -46,5 +46,18 @@ describe("Listado Clientes · SDD-0715", () => {
   it("sin nota no inventa el indicador", () => {
     montar(false, { ...CLIENTE, hasNote: false });
     expect(screen.queryByText("Nota disponible en la ficha")).not.toBeInTheDocument();
+  });
+});
+
+
+describe("Clientes TBL-01", () => {
+  it("usa tabla de lectura con scroll enfocable y orden servidor anunciado", () => {
+    montar();
+    expect(screen.getByRole("table", { name: "Clientes" }).tagName).toBe("TABLE");
+    expect(screen.getByRole("columnheader", { name: /Creado/ })).toHaveAttribute("aria-sort", "descending");
+    expect(screen.getByRole("region", { name: /desplazamiento horizontal/ })).toHaveAttribute("tabindex", "0");
+    expect(screen.getByRole("columnheader", { name: "Contacto" })).toBeInTheDocument();
+    expect(screen.getByRole("columnheader", { name: "Adjuntos" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /ordenar/i })).not.toBeInTheDocument();
   });
 });

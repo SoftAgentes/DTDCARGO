@@ -686,3 +686,27 @@ Allowlist exacta del seguimiento de cierre:
 - `docs/specs/0688-rebrand-simetria-pantallas/assets/cn-recepcion-cierre-error-zh.png`
 - Esta spec y `.agents/handoffs/task_f77d62cee865.md`.
 Reproducción: 24 casos de base (dos locales × tres modos × cuatro salidas) desmontan el formulario durante la promesa, con una llamada. Candidata: 18 combinaciones de idioma/modo/resultado bloquean las cuatro salidas; error y rechazo conservan borrador y habilitan reintento, éxito conserva destinos/reset y foco. Guarda inmediata del consumidor y commit síncrono de pending antes de esperar la acción, porque el split inicia una transición. Sin modificar componentes compartidos, mutación o permisos. Corrige el pendiente heredado del corte de tamaños; no lo mezcla con sus anchos ni cierra la SDD general.
+
+### Fase 5 · TBL-01 en catálogo Clientes (task_b60ff1b67b92)
+Base dde7ed6a7, hijo rebrand-0688-tabla-clientes. Allowlist previa:
+- app/studio/(app)/clientes/_components/ClientsClient.tsx
+- app/studio/(app)/clientes/_components/clientes-tabla.css
+- app/studio/(app)/clientes/_components/__tests__/ClientsClient.test.tsx
+- scripts/fixtures/clientes-tabla.tsx
+- scripts/clientes-tabla-fixture.mjs
+- esta spec y .agents/handoffs/task_b60ff1b67b92.md.
+Inventariar entrada completa, estilos responsivos, permiso efectivo de DTD-0000,
+última columna con/sin Adjuntos, teclado, scroll, escritorio/320/390 y zoom 200%.
+Medir baseline antes del producto; browser intensivo espera turno del Director.
+TableFrame existente es reutilización CMP-01; no editar compartidos. TBL-01 exige
+lectura semántica y columnas esenciales alcanzables. Orden servidor existente
+created_at descendente: comunicar dirección, sin ordenar página parcial.
+Sin cambios de consultas, permisos, alta, aviso, rastro ni datos de negocio.
+
+### Fase 5 · limitar servidor del arnés Clientes (task_f0eba2344a7b)
+Base 7a554ce9f, hijo rebrand-0688-fixture-allowlist. Allowlist previa:
+scripts/clientes-tabla-fixture.mjs, esta spec y .agents/handoffs/task_f0eba2344a7b.md.
+Sin cambios de producto. Servir únicamente bundle, tres CSS, dos fuentes y rutas
+sintéticas exactas del fixture, loopback y 404 por defecto. Prueba HTTP focal sin
+navegador: recursos cargan y recurso ficticio inocuo no permitido devuelve 404.
+No leer archivos privados ni ensayar rutas de ataque.
