@@ -87,7 +87,7 @@ export function ShipmentDataPanel(props: DataProps) {
 
 function DataSection({ shipment: recibido, ...props }: DataProps) {
   const [draft, setDraft] = useState<Shipment | null>(null);
-  const [observado, setObservado] = useState(recibido);
+  const [filas, setFilas] = useState(() => ({ observada: recibido, baseInicial: recibido }));
   const [relectura, setRelectura] = useState<Relectura>({ fase: "inicial" });
   const intentoActivo = useRef<{ inicio: Shipment; invalidado: boolean } | null>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -97,14 +97,22 @@ function DataSection({ shipment: recibido, ...props }: DataProps) {
   const returnFocus = useRef(false);
   const focusAfterRead = useRef(false);
 
-  if (observado !== recibido) {
-    setObservado(recibido);
+  if (filas.observada !== recibido) {
+    // La fecha solo ordena las props antes del primer guardado.
+    const aceptarBaseInicial = relectura.fase === "inicial" &&
+      !(Date.parse(recibido.updated_at) < Date.parse(filas.baseInicial.updated_at));
+    setFilas({
+      observada: recibido,
+      baseInicial: aceptarBaseInicial ? recibido : filas.baseInicial,
+    });
     // Una prop discrepante puede invalidar la base, pero ninguna prop la acredita.
     if (relectura.fase === "lista" && cambiaronDatos(relectura.datos, recibido, props)) {
       setRelectura({ fase: "pendiente" });
     }
   }
-  const shipment = relectura.fase === "lista" ? { ...recibido, ...relectura.datos } : recibido;
+  const shipment = relectura.fase === "inicial" ? filas.baseInicial
+    : relectura.fase === "lista" ? { ...recibido, ...relectura.datos }
+      : recibido;
   const awaitingRow = relectura.fase !== "inicial" && relectura.fase !== "lista";
   const reading = relectura.fase === "leyendo";
   const message = reading ? "Actualizando datos…"

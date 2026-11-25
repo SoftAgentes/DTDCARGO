@@ -507,3 +507,29 @@ it("revisión independiente: una lectura previa a la escritura no autoriza reenv
   await screen.findByRole("alert");
   expect(calls.datos.mock.calls[1][2].get("destination")).toBe("Destino B ficticio de revisión");
 });
+
+
+it("revisión independiente: prop anterior fuera de orden no regresa el destino en el primer guardado", async () => {
+  const anterior = { ...fixture, destination: "Destino A antiguo de revisión", updated_at: "2026-11-25T12:00:00Z" };
+  const vigente = { ...anterior, destination: "Destino C vigente de revisión", updated_at: "2026-11-25T12:02:00Z" };
+  const view = render(<ShipmentDataPanel shipment={anterior} canEdit />);
+  const { user } = await abrir("datos");
+  cambiar("datos", "Solo se cambian Notas");
+  view.rerender(<ShipmentDataPanel shipment={vigente} canEdit />);
+  await user.click(screen.getByRole("button", { name: "Cambiar destino →" }));
+  expect(screen.getByRole("dialog")).toHaveTextContent("Destino C vigente de revisión");
+  // Esta fila ya era anterior a C. Llega tardíamente al mismo montaje.
+  view.rerender(<ShipmentDataPanel shipment={{ ...anterior }} canEdit />);
+  const modalVigente = screen.getByRole("dialog").textContent?.includes("Destino C vigente de revisión");
+  await user.click(screen.getByRole("button", { name: "Cerrar modal de prueba" }));
+  expect(screen.getByLabelText("Notas")).toHaveValue("Solo se cambian Notas");
+  await user.click(screen.getByRole("button", { name: "Guardar" }));
+  await screen.findByRole("alert");
+  expect(calls.datos).toHaveBeenCalledTimes(1);
+  const payload = calls.datos.mock.calls[0][2] as FormData;
+  expect({ modalVigente, destinoEnviado: payload.get("destination"), notas: payload.get("notes") }).toEqual({
+    modalVigente: true,
+    destinoEnviado: "Destino C vigente de revisión",
+    notas: "Solo se cambian Notas",
+  });
+});
