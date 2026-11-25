@@ -263,6 +263,22 @@ Color (SDD-0686), formato de cifras (SDD-0687), las **medidas** en el Portal (an
 
 Con esto, todos los pendientes de decisión de esta spec quedan cerrados.
 
+### F11 · piloto de cambios sin guardar en Feriado y Puesto
+
+Task `task_4432c875d054`, base `d31753859`. Allowlist antes de producto:
+- `app/studio/(app)/nomina/_components/FeriadoDrawer.tsx`
+- `app/studio/(app)/nomina/_components/PuestoDrawer.tsx`
+- `app/studio/(app)/nomina/_components/useNominaDraftGuard.tsx`
+- `app/studio/(app)/nomina/_components/borradores-piloto.test.tsx`
+- Esta spec y `.agents/handoffs/task_4432c875d054.md`.
+
+Guarda local del piloto FRM-01: comparar valores efectivos con los iniciales,
+incluido el texto visible incompleto de DateField; confirmar solo si difieren.
+Reutilizar ConfirmDialog como UserDetailDrawer, con foco inicial seguro,
+Seguir editando y Descartar cambios. Pendiente no se cierra; éxito sale sin aviso.
+Sin persistencia de borradores. La navegación fuera de los drawers queda fuera.
+Coordinar tamaños/pies de `ctx_f97693bd322f` y validar composición por SHA.
+
 ## 12. Límites
 
 Las cifras son conteos de código; no se abrió ninguna pantalla. Un número suelto puede coincidir con el token y verse bien. El orden por «operación diaria» es inferencia: no se midió el uso real de cada módulo.
