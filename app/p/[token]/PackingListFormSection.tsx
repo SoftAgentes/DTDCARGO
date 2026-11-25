@@ -1,6 +1,7 @@
 "use client";
 
-import { formatCbm } from "@/lib/shared/cbm";
+import { parseNumero } from "@/lib/shared/cifras";
+import { packingNumber } from "@/lib/shared/packing-cifras";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { CheckIcon, CloseIcon, DownloadIcon } from "@/components/Icon";
 import { useRouter } from "next/navigation";
@@ -112,13 +113,10 @@ function emptyRow(): PackingListRowInput {
 }
 
 // Formateadores (solo display de los computados + totales en vivo).
-const fmtInt = (n: number) =>
-  n.toLocaleString("en-US", { maximumFractionDigits: 3 });
-const fmtMoney = (n: number) =>
-  n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const fmtW = (n: number) =>
-  n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 3 });
-const fmtCbm = (n: number) => formatCbm(n, { locale: "en-US" });
+const fmtInt = (n: number) => packingNumber(n, 3);
+const fmtMoney = (n: number) => packingNumber(n, 2, 2);
+const fmtW = (n: number) => packingNumber(n, 3, 2);
+const fmtCbm = (n: number) => packingNumber(n, 4);
 
 /** Marca de tiempo corta para el estado de autoguardado / historial. */
 function fmtTs(ts: number): string {
@@ -134,7 +132,7 @@ type SubmitState =
   | { kind: "idle" }
   | { kind: "sending" }
   | { kind: "ok"; folio: string | null; versionNo: number; labelsNeedReview?: boolean }
-  | { kind: "error"; message: string; reason?: "validation" | "throttled" | "unconfirmed" | "network" };
+  | { kind: "error"; message: string; reason?: "numeric" | "validation" | "throttled" | "unconfirmed" | "network" };
 
 type FieldErrors = Partial<Record<"contacto" | "rows" | "tooMany", string>>;
 
@@ -549,6 +547,17 @@ export function PackingListFormSection({
 
   async function handleSubmit() {
     setFieldErrors({});
+    const invalidNumber = rows.some(row => (["ctns", "perctn", "qtyDirect", "unit", "wkg", "cbm"] as const).some(key => {
+      const value = row[key];
+      if (value == null || value === "") return false;
+      return typeof value === "number" ? !Number.isFinite(value) : !parseNumero(value, "medida", { decimales: 20 }).ok;
+    }));
+    if (invalidNumber) {
+      const message = uiText("\u8bf7\u68c0\u67e5\u6570\u5b57\uff1a\u53ea\u4f7f\u7528\u4e00\u4e2a\u5c0f\u6570\u70b9\u6216\u9017\u53f7\u3002", "Revisa las cifras: usa un solo punto o una sola coma decimal.", "Check numbers: use a single decimal point or comma.");
+      setFieldErrors({ rows: message });
+      setSubmit({ kind: "error", message, reason: "numeric" });
+      return;
+    }
     setSubmit({ kind: "sending" });
     try {
       const res = await request(`/p/${token}/packlist`, {
@@ -629,10 +638,11 @@ export function PackingListFormSection({
 
   const displayErrors = useMemo<FieldErrors>(() => ({
     ...(fieldErrors.contacto ? { contacto: uiText("请填写微信、电话或邮箱。", "Deja un contacto: WeChat, teléfono o email.", "Leave a contact: WeChat, phone or email.") } : {}),
-    ...(fieldErrors.rows ? { rows: uiText("请至少填写一个产品名称。", "Agrega al menos un producto con su nombre.", "Add at least one product with its name.") } : {}),
+    ...(fieldErrors.rows ? { rows: submit.kind === "error" && submit.reason === "numeric" ? submit.message : uiText("请至少填写一个产品名称。", "Agrega al menos un producto con su nombre.", "Add at least one product with its name.") } : {}),
     ...(fieldErrors.tooMany ? { tooMany: uiText("最多可以填写 500 个产品。", "Puedes incluir hasta 500 productos.", "You can include up to 500 products.") } : {}),
-  }), [fieldErrors, uiText]);
+  }), [fieldErrors, uiText, submit]);
   const displaySubmit = submit.kind !== "error" ? submit : { ...submit, message:
+    submit.reason === "numeric" ? submit.message :
     submit.reason === "validation" ? uiText("请检查标出的资料，再次提交。", "Revisa los datos señalados y vuelve a enviar.", "Review the highlighted details and send again.") :
     submit.reason === "throttled" ? uiText("提交次数过多，请稍后重试。", "Se hicieron demasiados envíos. Intenta más tarde.", "Too many submissions. Try again later.") :
     submit.reason === "network" ? uiText("连接中断，无法确认文件是否收到。资料仍在此处，请先与 DTD 确认再提交。", "Se interrumpió la conexión y no pudimos confirmar la recepción. Conservamos tus datos; confirma con DTD antes de reenviar.", "The connection was interrupted and receipt could not be confirmed. Your entries are preserved; check with DTD before resending.") :
@@ -837,6 +847,8 @@ export function PackingListFormSection({
                   const hidden = isChild && !expanded.has(lead);
                   const kids = isChild ? 0 : childCountOf(rows, i);
                   const c = calcRow(r); // computados de ESTA fila (display)
+                  // El importe visible proviene del DTO ya redondeado; no del producto crudo.
+                  const dtoAmount = computeTotals([r]).rows[0]?.amount ?? 0;
                   // Each invoice line shows only its product; the footer sums the full group.
                   const blank = rowIsBlank(r);
                   const dash = "—";
@@ -945,6 +957,8 @@ export function PackingListFormSection({
                       <Td>
                         <CellInput
                           num
+                          decimals={20}
+                          minimumDecimals={2}
                           ariaLabel={`P. unit, fila ${i + 1}`}
                           value={asStr(r.unit)}
                           onChange={(v) => setRow(i, "unit", v)}
@@ -955,10 +969,10 @@ export function PackingListFormSection({
                         label={`Total ${currency}`}
                         value={
                           isChild
-                            ? fmtMoney(c.amount)
+                            ? fmtMoney(dtoAmount)
                             : blank
                               ? dash
-                              : fmtMoney(c.amount)
+                              : fmtMoney(dtoAmount)
                         }
                       />
                       <Td>
@@ -980,10 +994,12 @@ export function PackingListFormSection({
                       />
                       <Td>
                         {isChild ? (
-                          <CellOff ariaLabel={`CBM/caja, fila ${i + 1}`} value={asStr(r.cbm)} title={offTitle} />
+                          <CellOff decimals={4}
+                            ariaLabel={`CBM/caja, fila ${i + 1}`} value={asStr(r.cbm)} title={offTitle} />
                         ) : (
                           <CellInput
                             num
+                            decimals={4}
                             ariaLabel={`CBM/caja, fila ${i + 1}`}
                             value={asStr(r.cbm)}
                             onChange={(v) => setRow(i, "cbm", v)}
@@ -1531,6 +1547,7 @@ export function PackingListFormSection({
 
         /* ── Impresión: 1 página A4 horizontal, sin chrome ni columna borrar. ── */
         @media print {
+          .pl-doc input::placeholder, .pl-doc textarea::placeholder { color: transparent !important; opacity: 0 !important; }
           .no-print { display: none !important; }
           /* VIS-02 V3: documento formal chino. La UI conserva Noto Sans SC. */
           .pl-doc [lang="zh-CN"] {
@@ -1560,7 +1577,8 @@ export function PackingListFormSection({
           .pl-doc thead { display: table-header-group; }
           .pl-doc tr { page-break-inside: avoid; }
           .pl-doc td.calc { background: var(--color-accion-tint) !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-          .pl-doc .pl-cell, .pl-doc td.calc, .pl-doc tfoot td { font-size: 10px; }
+          .pl-doc .pl-cell, .pl-doc td.calc, .pl-doc tfoot td, .pl-doc .pl-print-number { font-size: 10px; }
+          .pl-doc .pl-print-number { padding-inline: 7px; white-space: nowrap; text-align: right; font-family: var(--font-jetbrains-mono), ui-monospace, monospace; }
           .pl-date-hidden { display: none !important; }
           .pl-datebtn { display: none !important; }
           .pl-wh { page-break-inside: avoid; }
@@ -1841,6 +1859,7 @@ function CalcTd({ label, value }: { label: string; value: string }) {
  * tab) con un title bilingüe explicando que se editan en la fila líder.
  */
 function CellOff({
+  decimals = 3,
   value,
   ariaLabel,
   title,
@@ -1848,11 +1867,12 @@ function CellOff({
   value: string;
   ariaLabel?: string;
   title?: string;
+  decimals?: number;
 }) {
   return (
     <input
       className="pl-cell num off"
-      value={value}
+      value={value.trim() === "" ? "" : packingNumber(Number(value.replace(",", ".")), decimals)}
       readOnly
       tabIndex={-1}
       aria-label={ariaLabel}
@@ -1868,6 +1888,8 @@ function CellInput({
   ariaLabel,
   mono = false,
   num = false,
+  decimals = 3,
+  minimumDecimals = 0,
   zh = false,
 }: {
   value: string;
@@ -1875,19 +1897,24 @@ function CellInput({
   ariaLabel?: string;
   mono?: boolean;
   num?: boolean;
+  decimals?: number;
+  minimumDecimals?: number;
   zh?: boolean;
 }) {
   const cls = ["pl-cell", mono && "mono", num && "num", zh && "zh"]
     .filter(Boolean)
     .join(" ");
   return (
+    <>
+    {num && <span className="pl-print-product-name pl-print-number">{value.trim() === "" ? "" : packingNumber(Number(value.replace(",", ".")), decimals, minimumDecimals)}</span>}
     <input
-      className={cls}
+      className={num ? `${cls} no-print` : cls}
       value={value}
       onChange={(e) => onChange(e.target.value)}
       aria-label={ariaLabel}
       inputMode={num ? "decimal" : undefined}
       lang={zh ? "zh-CN" : undefined}
     />
+    </>
   );
 }

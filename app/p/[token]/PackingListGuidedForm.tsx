@@ -134,7 +134,7 @@ export function PackingListGuidedForm(p: Props) {
       </div>
       {!standard && mode === "online" && <nav className="mb-3 sm:mb-4" aria-label={t("填写步骤", "Pasos del documento", "Document steps")}><ol className="grid grid-cols-4 gap-2">{steps.map((label, index) => <li key={index}><button className={`flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border p-1.5 text-left text-sm font-semibold sm:min-h-12 sm:justify-start sm:px-3 ${step === index ? "border-ink bg-white text-ink" : "border-grey-200 bg-paper text-grey-700 hover:bg-grey-100"}`} type="button" aria-label={`${index + 1} ${label}`} aria-current={step === index ? "step" : undefined} onClick={() => go(index)} disabled={sending}><span className={`grid h-8 w-8 shrink-0 place-items-center rounded-full ${step === index ? "bg-ink text-on-accent" : "border border-grey-300"}`}>{index + 1}</span><span className="hidden sm:inline">{label}</span></button></li>)}</ol></nav>}
     </>}
-    <div hidden={!standard || sent || mode !== "online"} className="pl-print-only min-w-0">
+    <div className={"pl-print-only min-w-0 " + (!standard || sent || mode !== "online" ? "pl-capture-hidden" : "")}>
       <div className="no-print mb-3">
         <h2 ref={standardTitle} tabIndex={-1} className="text-2xl font-bold outline-none">{t("标准表格", "Formato estándar", "Standard format")}</h2>
         <p className="mt-2 text-sm text-grey-700">{t("直接填写表格，合计自动计算。手机可左右滑动产品表；也可以使用分步填写。", "Llena la hoja directamente; los totales se calculan solos. En el teléfono puedes desplazar la tabla o usar el llenado guiado.", "Fill the sheet directly; totals calculate automatically. On a phone, scroll the table or use guided entry.")}</p>
@@ -188,6 +188,6 @@ export function PackingListGuidedForm(p: Props) {
       </aside>
     </div>
     <div hidden={standard && !sent && mode === "online"} className="mt-5">{p.delivery}</div>
-    <style>{"@media print { .provider-capture > :not(.pl-print-only) { display:none !important; } .provider-capture > .pl-print-only { display:block !important; } }"}</style>
+    <style>{"@media screen { .pl-capture-hidden { display:none !important; } } @media print { .provider-capture > :not(.pl-print-only) { display:none !important; } .provider-capture > .pl-print-only { display:block !important; } }"}</style>
   </section>;
 }

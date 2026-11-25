@@ -831,3 +831,58 @@ Evidencia local en `LOCALAPPDATA/DTD-rebrand-evidencia/task_8c3912c970d4/`.
 El validador de plugin informó registro derivado desactualizado (no se corrigió
 fuera del alcance). Verify global y páginas autenticadas integradas no ejecutados.
 La spec global conserva su estado; no autoriza publicación.
+
+### Corte proveedor y Portal (task_f035747b83c5)
+Allowlist puntual fijada antes de editar: `lib/shared/packing-cifras.ts`,
+`app/p/[token]/provider-format.ts`, `app/p/[token]/PackingListFormSection.tsx`,
+`app/p/[token]/PackingListDocumentPreview.tsx`,
+`app/portal/(app)/compras/[code]/_components/PackingListDelProveedor.tsx`,
+`app/portal/(app)/compras/[code]/page.tsx`,
+`app/p/[token]/packing-cifras.test.tsx`, esta spec y
+`.agents/handoffs/task_f035747b83c5.md`.
+Presentaci?n humana es-VE independiente del idioma; cantidades y peso hasta tres
+ decimales, CBM cuatro, precio unitario conserva decimales, importes dos.
+Entrada y c?lculos existentes conservados: punto/coma ya equivalentes.
+Sin payloads, m?quina, servicios, push ni build general.
+
+
+### Correccion de evidencia task_8ba0cb41f2b3
+Allowlist previa: `app/p/[token]/packing-cifras.test.tsx`,
+`docs/specs/0687-rebrand-cifras-formato-ve/qa/packing-fixture.ts`,
+`docs/specs/0687-rebrand-cifras-formato-ve/qa/packing-print.tsx`,
+`docs/specs/0687-rebrand-cifras-formato-ve/qa/serve-print.mjs`, esta spec y
+`.agents/handoffs/task_8ba0cb41f2b3.md`. Artefactos locales bajo `output/pdf/`.
+Se sustituyen fixtures incompletos por contratos reales y se verifica PDF desde
+ProviderShareClient/PackingListFormSection y printDocument, sin datos reales.
+
+
+### Correccion de revision task_8ba0cb41f2b3
+Allowlist antes de esta ampliacion: `app/p/[token]/packing-cifras.test.tsx`,
+`app/p/[token]/PackingListFormSection.tsx`, `app/p/[token]/PackingListGuidedForm.tsx`,
+`docs/specs/0687-rebrand-cifras-formato-ve/qa/packing-fixture.ts`,
+`docs/specs/0687-rebrand-cifras-formato-ve/qa/packing-print.tsx`,
+`docs/specs/0687-rebrand-cifras-formato-ve/qa/serve-print.mjs`,
+esta spec y `.agents/handoffs/task_8ba0cb41f2b3.md`.
+PDF y extraccion locales bajo output/pdf, configuracion focal temporal sin commit.
+Corregir superficie guiada oculta solo al imprimir packing-list; conservar etiquetas.
+Precision por campo y rechazo de texto no numerico antes del envio, sin cambiar calculos.
+
+Evidencia de cierre: allowlist adicional de `docs/specs/0687-rebrand-cifras-formato-ve/qa/verificar-pdf.py` para extraccion, asserts y hashes de PDF locales.
+Allowlist adicional: `docs/specs/0687-rebrand-cifras-formato-ve/qa/tsconfig.json` para reproducir tipos focales sin build.
+
+Allowlist adicional antes de editar: `docs/specs/0687-rebrand-cifras-formato-ve/qa/generar-pdf.ps1`, runner local por CLI Orca con comprobacion de selector y recibos, sin red externa. Correccion P2: padding de impresion entre cifras; PDF anteriores conservados para comparar spans y glifos.
+
+
+### Delta de empate task_2193868c7498
+Allowlist antes de editar: `app/p/[token]/PackingListFormSection.tsx`,
+`app/p/[token]/packing-cifras.test.tsx`,
+`docs/specs/0687-rebrand-cifras-formato-ve/qa/packing-fixture.ts`,
+`docs/specs/0687-rebrand-cifras-formato-ve/qa/packing-print.tsx`,
+`docs/specs/0687-rebrand-cifras-formato-ve/qa/generar-empate.ps1`,
+`docs/specs/0687-rebrand-cifras-formato-ve/qa/verificar-empate.py`,
+esta spec y `.agents/handoffs/task_2193868c7498.md`.
+La superficie impresa presenta el importe de fila que ya devuelve computeTotals,
+con alineacion al indice original incluso si hay filas vacias. Sin editar reglas,
+redondeo, calculos, tasas, totales, payloads o formateo de precios unitarios.
+Controles 10.074, 10.075 y 10.076; filas independientes y subfilas; modos guiado y
+clasico, texto digital de filas/pie/previa. PDF anteriores conservados.

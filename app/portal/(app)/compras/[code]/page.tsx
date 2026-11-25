@@ -1,3 +1,4 @@
+import { packingNumber, packingMoney } from "@/lib/shared/packing-cifras";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -365,10 +366,7 @@ export default async function PortalPurchaseDetailPage({ params }: Props) {
             {prealerta.est_value_usd != null ? (
               <Campo
                 label="Valor declarado"
-                value={`USD ${prealerta.est_value_usd.toLocaleString("en-US", {
-                  minimumFractionDigits: 2,
-                  maximumFractionDigits: 2,
-                })}`}
+                value={packingMoney(prealerta.est_value_usd, "USD")}
               />
             ) : null}
             <Campo
@@ -569,10 +567,7 @@ function EstadoDeLlegada({
 /** `null` = todavía no lo midieron. No se imprime `0`: diría algo distinto. */
 function medida(v: number | null, unidad: string): string {
   if (v == null) return `— ${unidad}`;
-  return `${v.toLocaleString("en-US", {
-    minimumFractionDigits: unidad === "m³" ? 3 : 1,
-    maximumFractionDigits: unidad === "m³" ? 3 : 1,
-  })} ${unidad}`;
+  return `${packingNumber(v, unidad === "m\u00b3" ? 4 : 3)} ${unidad}`;
 }
 
 /** `2026-08-23` → `23 ago 2026`. */
