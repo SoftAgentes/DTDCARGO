@@ -8,6 +8,7 @@
 import { Text, View, StyleSheet } from "@react-pdf/renderer";
 
 export const PDF = {
+  WINE: "#7F0F1A",
   NAVY: "#0F1E3D",
   INK: "#1A2433",
   MUTE: "#6B7280",
@@ -44,14 +45,17 @@ export function Membrete({
   docTitle,
   metaLines,
   emisorLines,
+  papelBd076 = false,
 }: {
   docTitle: string;
   metaLines: string[];
   emisorLines?: string[];
+  /** BD-076: adopción explícita de factura y estado, sin migrar otros PDF. */
+  papelBd076?: boolean;
 }) {
   return (
-    <View style={styles.header}>
-      <Text style={styles.brand}>DTD CARGO</Text>
+    <View style={[styles.header, papelBd076 ? { borderBottomColor: PDF.WINE } : {}]}>
+      <Text style={[styles.brand, papelBd076 ? { color: PDF.WINE } : {}]}>DTD CARGO</Text>
       {emisorLines?.filter(Boolean).map((l, i) => (
         <Text key={`e${i}-${l}`} style={styles.emisor}>
           {l}

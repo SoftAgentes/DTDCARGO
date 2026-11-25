@@ -150,6 +150,7 @@ export function EstadoDeCuentaDocument({
     <Document title={`Estado de cuenta ${input.markbox}`} author="DTD Cargo">
       <Page size="A4" style={styles.page}>
         <Membrete
+          papelBd076
           docTitle="Estado de cuenta"
           metaLines={[
             input.clientName,
