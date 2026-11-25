@@ -15,6 +15,7 @@
  * recompute del gate) + lista de docs con versión + metadata de generación.
  */
 
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/db/server";
 import { EmptyState } from "@/app/studio/_components/ui/EmptyState";
@@ -129,12 +130,12 @@ export default async function EvidencePrintPage({
           marginBottom: "var(--s-4)",
         }}
       >
-        <a
+        <Link prefetch={false}
           className="studio-btn studio-btn-ghost studio-btn-sm"
           href="/studio/legal"
         >
           ← Volver a Legal
-        </a>
+        </Link>
         <div style={{ display: "flex", gap: "var(--s-2)" }}>
           <a
             className="studio-btn studio-btn-ghost studio-btn-sm"

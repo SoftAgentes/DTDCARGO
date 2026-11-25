@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import "./ReportesClient.css";
 
 import { fmtNumeroPantalla } from "@/lib/shared/cifras";
@@ -1682,13 +1683,13 @@ function IvaView({ iva }: { iva: IvaPosition }) {
           <MiniStat label="Compras" value={fmtNum(iva.purchaseRows)} />
         </div>
 
-        <a
+        <Link prefetch={false}
           href="/studio/fiscal"
           className="studio-btn studio-btn-ghost studio-btn-sm"
           style={{ marginTop: 14, display: "inline-flex" }}
         >
           Ver libros fiscales completos
-        </a>
+        </Link>
       </Card>
 
       {/* Notas honestas: nada se finge */}

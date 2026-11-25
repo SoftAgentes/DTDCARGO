@@ -19,6 +19,7 @@
  * cuando exista, Bill generado) + el flujo de recepción. Solo tokens var(--*).
  */
 
+import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { Icon } from "@/app/studio/_components/icons";
 import { Badge } from "@/app/studio/_components/ui/Badge";
@@ -858,13 +859,13 @@ function ClienteTab({
       >
         Prealertas que los clientes anuncian desde el portal. Solo lectura — se
         gestionan en{" "}
-        <a
+        <Link prefetch={false}
           href="/studio/proveedores"
           className="studio-link-quiet"
           style={{ color: "var(--accion-text)" }}
         >
           PreAlertas de servicios
-        </a>
+        </Link>
         .
       </div>
       <TableShell>

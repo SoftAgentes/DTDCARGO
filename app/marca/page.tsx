@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { jetbrainsMonoUi } from "@/lib/fonts";
 import { BrandMark } from "@/components/BrandMark";
@@ -155,13 +156,13 @@ export default async function MarcaPage() {
                 </button>
               </form>
             ) : (
-              <a
+              <Link prefetch={false}
                 href="/studio/marketing/hub"
                 className="text-[12.5px] font-semibold text-grey-500 hover:text-ink px-2 py-1 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink"
                 title="Entraste con tu sesión del ERP. El código de acceso se administra en el HUB de marca."
               >
                 Administrar acceso
-              </a>
+              </Link>
             )}
           </div>
         </div>
