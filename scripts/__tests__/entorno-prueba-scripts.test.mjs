@@ -23,9 +23,14 @@ const BASH = (() => {
   return "bash";
 })();
 
-function correr(banco, script) {
+function correr(script) {
+  const bancosPorRuta = Object.freeze({
+    "infra/ops/tests/prueba-scripts-entorno-prueba.sh": "scripts-entorno-prueba",
+    "infra/ops/tests/prueba-aplicar-migracion.sh": "aplicar-migracion",
+    "infra/ops/tests/prueba-smoke-web-credenciales.sh": "smoke-web-credenciales",
+  });
   return correrBanco({
-    banco, ejecutable: BASH, argumentos: [script],
+    banco: bancosPorRuta[script], ejecutable: BASH, argumentos: [script],
     opciones: { cwd: resolve("."), env: { ...process.env, LC_ALL: "C.UTF-8" } },
   });
 }
@@ -56,9 +61,9 @@ describe("SDD-0540 · scripts del entorno de prueba", () => {
       // El JSONL se escribe sincrónicamente por evento, antes de Promise.all.
       console.error(`[QA entorno] Registro por hijo: ${registroHijos()}`);
       const resultados = await Promise.all([
-        correr("scripts-entorno-prueba", "infra/ops/tests/prueba-scripts-entorno-prueba.sh"),
-        correr("aplicar-migracion", "infra/ops/tests/prueba-aplicar-migracion.sh"),
-        correr("smoke-web-credenciales", "infra/ops/tests/prueba-smoke-web-credenciales.sh"),
+        correr("infra/ops/tests/prueba-scripts-entorno-prueba.sh"),
+        correr("infra/ops/tests/prueba-aplicar-migracion.sh"),
+        correr("infra/ops/tests/prueba-smoke-web-credenciales.sh"),
       ]);
       for (const r of resultados) {
         const fallas = r.salida.split("\n").filter((l) => l.startsWith("FALLÓ"));
