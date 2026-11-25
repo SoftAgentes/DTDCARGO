@@ -1,0 +1,45 @@
+{
+  "composition": "01c453399a95bcb6a8e29ced7e92a7f17e2e874e",
+  "parents": [
+    "ec1d714600c00b3579db8806d0476c063689e80b",
+    "8c26d5266eba16d5034a555e668f1570786f07ab"
+  ],
+  "merge": "normal, sin conflictos",
+  "files": [
+    {
+      "file": "app/studio/(app)/nomina/_components/FeriadoDrawer.tsx",
+      "composition": "f010e5b5835852c8f6001100471d71d4944cf49d",
+      "f11": "f5839b965f58a70602d583282dad98d09ec1b53d"
+    },
+    {
+      "file": "app/studio/(app)/nomina/_components/PuestoDrawer.tsx",
+      "composition": "4a321786daa05a92f263a7435e55b0af023c0281",
+      "f11": "12efb8749ab85ab87fee7f7f7d899acf93217b4b"
+    },
+    {
+      "file": "app/studio/(app)/nomina/_components/useNominaDraftGuard.tsx",
+      "composition": "232b3672c071ec98e72186192476f497b86c6a18",
+      "f11": "232b3672c071ec98e72186192476f497b86c6a18"
+    },
+    {
+      "file": "app/studio/(app)/nomina/_components/borradores-piloto.test.tsx",
+      "composition": "ae2e3e345dffa969680a160d81f645d1045686d4",
+      "f11": "ae2e3e345dffa969680a160d81f645d1045686d4"
+    }
+  ],
+  "checks": {
+    "guardAndTestIdenticalToF11": true,
+    "onlyF11ConsumerDelta": "width 520/640 → tamano sm/md; resto idéntico"
+  },
+  "focal": {
+    "exit": 0,
+    "files": 5,
+    "cases": 109,
+    "durationSeconds": 42.95,
+    "maxWorkers": 1,
+    "vitest": "5.1.0",
+    "warnings": "Tres avisos act existentes en DateField",
+    "browser": "NO EJECUTADO",
+    "generalVerify": "NO EJECUTADO"
+  }
+}

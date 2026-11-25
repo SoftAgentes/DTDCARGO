@@ -54,9 +54,9 @@
     "nativeZoom": "NO EJECUTADO"
   },
   "limits": [
-    "Datos ficticios en memoria, sin producci?n ni PII",
+    "Datos ficticios en memoria, sin producción ni PII",
     "No recorrido de teclado exhaustivo de cada campo",
-    "Solo m?trica candidata verifica recortes a ambos lados; baseline inicial comprueba extremo derecho",
-    "No se midi? F11 compuesto en navegador en este recibo"
+    "Solo métrica candidata verifica recortes a ambos lados; baseline inicial comprueba extremo derecho",
+    "No se midió F11 compuesto en navegador en este recibo"
   ]
 }
