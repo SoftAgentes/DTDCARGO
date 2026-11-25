@@ -143,6 +143,10 @@ export function SupplierDrawer({
       submitting.current = false;
       setPending(false);
     }
+    if (r.resultado === "incierto") {
+      markUncertain();
+      return;
+    }
     if (r.error || Object.values(r.fieldErrors ?? {}).some(Boolean)) {
       setError(r.error ?? "Revisa los campos indicados. Tus cambios se conservaron.");
       setFieldErrors(r.fieldErrors ?? {});

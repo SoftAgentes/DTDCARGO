@@ -149,6 +149,7 @@ export async function setPrealertaShareActiveAction(
 // mensaje legible (no rompe la UI mientras tanto).
 
 export type StudioSupplierActionState = {
+  resultado?: "incierto";
   ok?: boolean;
   error?: string;
   fieldErrors?: Partial<Record<keyof SupplierInput, string>>;
@@ -172,6 +173,18 @@ function friendlySupplierWriteError(error: { code?: string; message?: string }):
     return "El alta de proveedores desde el Studio necesita una migración de base de datos que todavía no se aplicó a producción. Avísale al equipo técnico.";
   }
   return "No se pudo guardar el proveedor. Prueba de nuevo.";
+}
+
+/** Un error de fetch/parseo del SDK no confirma rechazo de la escritura. */
+function supplierWriteRejected(error: { code?: string } | null, status: number): boolean {
+  return status >= 400 && /^([0-9A-Z]{5}|PGRST\d+)$/.test(error?.code ?? "");
+}
+
+function supplierWriteUncertain(): StudioSupplierActionState {
+  return {
+    resultado: "incierto",
+    error: "No recibimos confirmación del guardado. Puede haberse aplicado; revisa la lista antes de decidir otro intento.",
+  };
 }
 
 /**
@@ -226,7 +239,7 @@ export async function createStudioSupplierAction(input: {
     return { error: "No pudimos generar el número del proveedor." };
   }
 
-  const { data: row, error: insErr } = await supabase
+  const { data: row, error: insErr, status: insStatus } = await supabase
     .from("suppliers_cn")
     .insert({
       tenant_id: tenantId,
@@ -241,9 +254,11 @@ export async function createStudioSupplierAction(input: {
     .select("id")
     .single<{ id: string }>();
 
-  if (insErr || !row) {
+  if (insErr || !row || typeof row.id !== "string" || !row.id.trim()) {
     console.error("[createStudioSupplierAction] insert error:", insErr);
-    return { error: friendlySupplierWriteError(insErr ?? {}) };
+    return supplierWriteRejected(insErr, insStatus)
+      ? { error: friendlySupplierWriteError(insErr ?? {}) }
+      : supplierWriteUncertain();
   }
 
   revalidatePath("/studio/proveedores");
@@ -280,7 +295,7 @@ export async function updateStudioSupplierAction(
   const tenantId = await resolveOperatorTenantId(supabase);
   if (!tenantId) return { error: "No se pudo resolver tu tenant." };
 
-  const { error: updErr } = await supabase
+  const { error: updErr, status: updStatus } = await supabase
     .from("suppliers_cn")
     .update({
       name: validated.name,
@@ -295,8 +310,11 @@ export async function updateStudioSupplierAction(
 
   if (updErr) {
     console.error("[updateStudioSupplierAction] update error:", updErr);
-    return { error: friendlySupplierWriteError(updErr) };
+    return supplierWriteRejected(updErr, updStatus)
+      ? { error: friendlySupplierWriteError(updErr) }
+      : supplierWriteUncertain();
   }
+  if (updStatus < 200 || updStatus >= 300) return supplierWriteUncertain();
 
   revalidatePath("/studio/proveedores");
   return { ok: true, supplierId: id };
