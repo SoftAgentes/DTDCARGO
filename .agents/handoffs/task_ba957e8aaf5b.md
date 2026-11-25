@@ -69,3 +69,26 @@ falló por divergencia; se leyó índice sin alterar su historia.
 Implementación preparada, no aprobada. Dependencias existentes mediante unión local
 a rebrand-0686-menu-portal/node_modules, sin instalación ni cambios en destino.
 No se ejecuta verify general ni servicios; requiere coordinación de carga tras ventanas.
+
+## Turno condicionado — msg_6d139b0b7b4e
+
+El coordinador autorizó la corrida serial únicamente después del relevo de Back
+ctx_5c6de83844c2. Hasta recibir confirmación de ese relevo no se ejecutan Vitest,
+lint, tipos ni medición de navegador de esta tarea. No se interfiere con verify,
+Nómina, /entrar, F12, F13, Costing o Back. Código preparado en
+a620cd47707fad9a086ac00641f28ecb2e86a62b; esta actualización es documental.
+
+La validación pendiente usará acciones en memoria y registrará por separado:
+
+- Interacción DOM mediante userEvent: eventos sintéticos, sin teclado físico.
+- Navegador estático: versión, idioma, tipo de input, método exacto de entrada,
+  texto visible, value y FormData realmente observados; sin afirmar recorrido
+  Next, API o persistencia a partir de un banco estático.
+- Teclado móvil físico y distribución regional: NO MEDIDO salvo observación
+  directa explícita. inputMode=decimal solo solicita un teclado apropiado y no
+  demuestra qué separador emite un dispositivo real.
+
+El banco local no reconstruirá un payload para ocultar fallos: comparará el
+FormData recibido por las acciones en memoria y conservará los errores y textos.
+La evidencia de pruebas debe nombrar el SHA probado; si exige corrección de código,
+se registrará el nuevo SHA y se repetirá únicamente la validación afectada.
