@@ -1334,3 +1334,22 @@ allowlist puntual de `app/p/[token]/standard-format.test.tsx` y
 originales. Baseline serial 60d2: dos rojos de expectativas; ProductsStep 9/9.
 Se conservan las expectativas independientes de grupo y se refuerza el cotejo
 por componente/fila, sin cambiar producto, calculos o payloads.
+
+## Expectativas focales de Contabilidad › Reportes (task_af0e4c194776)
+
+Corte desde 60d2a7a14: seis casos históricos de reportes-tab.test.tsx usan
+separadores en-US aunque IngresoDelPeriodoCard ya delega en fmtUsd compartido.
+Se ajustan literales a puntos de miles/coma decimal, manteniendo USD, signo,
+cero, oficial, ajuste y controles de no comparable/ausencia. Las tablas de
+ReportesTab aún usan el helper local format.ts en-US y no se migran aquí.
+Allowlist exacta: app/studio/(app)/contabilidad/__tests__/reportes-tab.test.tsx,
+esta spec y .agents/handoffs/task_af0e4c194776.md. Sin cambios de producto,
+datos/cálculos ni exportaciones; focal serial después del verify y con RAM
+libre coordinada. Inventario y resultados en el handoff propio; no es cierre global.
+
+Cierre focal: baseline 7/13 con los seis fallos históricos reproducidos (exit 1);
+candidato 13/13 (exit 0) y ESLint focal exit 0. Literales independientes,
+positivos y negativos por lectura; oficial cero y ajuste negativo separados,
+sin relajar estados, enlaces ni ausencia/no comparable. Packing cedió el turno;
+focal terminado y liberado a Packing, /entrar e integrador. Sin tipos/build
+general ni publicación; pendiente revisión e integración del corte.
