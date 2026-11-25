@@ -74,8 +74,9 @@ independiente pendiente. Verify global NO EJECUTADO por alcance; build prohibido
 
 # COMMITS
 
-Commit local de producto/pruebas y cierre documental posterior; SHAs exactos
-en recibo `audit.json` y mensaje de cierre. Sin push ni PR.
+`bccac337fd569c4634c81ce22789a3627912d073`: producto y pruebas verificadas
+50/50 en el mismo contenido de trabajo. El cierre documental posterior no
+modifica TS/TSX; cabeza final en `audit.json` y mensaje de cierre. Sin push ni PR.
 
 # PR / BRANCH
 
