@@ -21,6 +21,7 @@ import { codigoDeError, leerNumero } from "@/lib/studio/ia/pantalla";
 import { detectorDelCable } from "@/lib/studio/oficina/cable-textos";
 import { platformAdminDenial } from "@/lib/studio/platform-admin";
 import { moduleEditDenial } from "@/lib/studio/rbac-guard";
+import { TOPE_MENSUAL_MAXIMO_USD } from "@/lib/studio/oficina/despachador-config";
 
 import { cadenaDelFormulario, codigoDeErrorDeCadena, esFuncionEditable } from "./funciones";
 
@@ -78,7 +79,8 @@ function motivoDe(formData: FormData, pestana: Pestana): string {
 export async function guardarTopeAction(formData: FormData): Promise<void> {
   const supabase = await candados("gasto", formData);
   const tope = leerNumero(formData.get("tope"));
-  if (tope === null || tope <= 0 || tope > 999999.999999) volver("gasto", "invalido");
+  if (tope === null || tope <= 0) volver("gasto", "invalido");
+  if (tope > TOPE_MENSUAL_MAXIMO_USD) volver("gasto", "sobre_el_techo");
   const motivo = motivoDe(formData, "gasto");
   const { error } = await supabase.rpc("ia_guardar_tope", { p_funcion: "oficina", p_tope_usd: tope, p_motivo: motivo });
   volver("gasto", error ? codigoDeError(error) : "ok_tope");
@@ -107,7 +109,7 @@ export async function guardarCuentaAction(formData: FormData): Promise<void> {
     !esProveedor(proveedor) ||
     (uso !== "erp" && uso !== "oficina") ||
     (tipoCobro !== "por_token" && tipoCobro !== "plan_fijo") ||
-    (topeCrudo && (topeLlamadas === null || !Number.isInteger(topeLlamadas) || topeLlamadas < 1))
+    (topeCrudo && (topeLlamadas === null || !Number.isSafeInteger(topeLlamadas) || topeLlamadas < 1 || topeLlamadas > 1_000_000))
   ) {
     volver("cuentas", "invalido");
   }

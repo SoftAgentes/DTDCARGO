@@ -73,7 +73,7 @@ function FormularioCuenta({ cuenta, hayOficina }: { cuenta: CuentaIa | null; hay
         aria-describedby={`${pre}-tope-ayuda`}
       />
       <p id={`${pre}-tope-ayuda`} style={{ ...suave, margin: 0 }}>
-        Escribe un entero positivo, sin decimales ni miles. Obligatorio en un plan fijo. Al llegar al 80 % de las llamadas, la Oficina se pausa sola.
+        Escribe un entero de 1 a 1000000, sin decimales ni miles. Obligatorio en un plan fijo. Al llegar al 80 % de las llamadas, la Oficina se pausa sola.
       </p>
       <CampoMotivo id={`${pre}-motivo`} />
       <CampoContrasena id={`${pre}-contrasena`} />

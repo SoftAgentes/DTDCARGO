@@ -139,7 +139,7 @@ export function PestanaGasto({ datos, costo, techoUsd }: { datos: PantallaIa; co
           aria-describedby="ia-tope-ayuda"
         />
         <p id="ia-tope-ayuda" style={{ ...suave, margin: 0 }}>
-          Usa coma o punto, sin miles, hasta 6 decimales. Mayor que cero y hasta 999999,999999. Bajarlo lo puedes hacer ya. Subirlo (o ponerlo por primera vez) pide tu
+          Usa coma o punto, sin miles, hasta 6 decimales. Mayor que cero y hasta {cifra(techoUsd, 0)} USD. Bajarlo lo puedes hacer ya. Subirlo (o ponerlo por primera vez) pide tu
           contraseña.
         </p>
         <CampoMotivo id="ia-tope-motivo" />

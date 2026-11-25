@@ -17,7 +17,7 @@ describe("Empresa ingreso humano", () => {
     const r = validateCompanyIdentityInput(datos(texto));
     expect(r.input).toBeUndefined(); expect(Object.keys(r.fieldErrors!)).toEqual(["iva_rate", "islr_rate", "igtf_rate"]);
   });
-  it.each([0.000001, 1234.567891, 999999.999999, 1000, 1.234])("roundtrip IA %s", n => {
+  it.each([0.000001, 14.999999, 999999.999999, 1000, 1.234])("roundtrip IA %s", n => {
     expect(leerNumero(numeroEditable(n))).toBe(n);
   });
 });
@@ -28,9 +28,11 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { PestanaGasto } from "@/app/studio/(app)/admin/ia/_components/PestanaGasto";
 it("el formulario real abre el tope completo, sin miles ni redondeo", () => {
   const html = renderToStaticMarkup(createElement(PestanaGasto, {
-    datos: {cuentas: [], modelos: [], catalogo: [], topeOficinaUsd:1234.567891, gasto:[]},
-    costo: {conTokens: true, origenTope:"pantalla", topeMensualUsd:1234.567891, topeLlamadasMes:null, precioDe: () => ({entradaPorMTok:1,salidaPorMTok:1})}, techoUsd:999999,
+    datos: {cuentas: [], modelos: [], catalogo: [], topeOficinaUsd:14.999999, gasto:[]},
+    costo: {conTokens: true, origenTope:"pantalla", topeMensualUsd:14.999999, topeLlamadasMes:null, precioDe: () => ({entradaPorMTok:1,salidaPorMTok:1})}, techoUsd:15,
   }));
-  expect(html).toContain('value="1234,567891"');
+  expect(html).toContain('value="14,999999"');
   expect(html).toContain('aria-describedby="ia-tope-ayuda"');
+  expect(html).toContain('hasta 15 USD');
+  expect(html).not.toContain('999999,999999');
 });

@@ -1170,3 +1170,14 @@ Sin envíos, credenciales, migraciones ni publicación.
 Allowlist exacta, inventario previo, precisiones de producto/esquema y aceptaci?n en `.agents/handoffs/task_95126397b980.md`, fijados antes de editar. Parser humano compartido; sin cambios a formatos m?quina, DB ni importadores.
 
 Cierre focal task_95126397b980: 113/113 en cuatro suites seriales, ESLint diez archivos exit 0 y diff --check paso. Reproduccion de 20 casos originales coincide con base 60d2. Impuestos dos decimales, tarifas/tope seis, llamadas enteras; tope editable conserva fracciones. Revision independiente y validacion global pendientes; sin verify propio, navegador, push ni DB. Recibo local y limites en handoff de tarea.
+
+### Corrección del techo aprobado de IA · task_c8590b72da47
+
+La capacidad positiva de `numeric(12,6)` (999999,999999) no es el techo
+aprobado de Oficina: la restricción específica de 0570 y la constante existente
+`TOPE_MENSUAL_MAXIMO_USD` fijan 15 USD. La acción valida ese techo antes del
+RPC, conserva hasta seis decimales y los dos candados de acceso. La restricción
+de llamadas fija enteros de 1 a 1000000; tarifas conserva >0 y <=1000.
+Ayuda y pruebas se corrigen para usar valores dentro de esos dominios.
+Allowlist exacta previa e inventario: `.agents/handoffs/task_c8590b72da47.md`.
+Sin DB, navegador, verify ni push; revisión independiente pendiente.

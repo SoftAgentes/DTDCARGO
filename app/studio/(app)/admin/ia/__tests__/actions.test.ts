@@ -291,20 +291,42 @@ describe("guardarCadenaAction (SDD-0704 F1-B)", () => {
 });
 
 describe("SDD-0687 precision humana y frontera de escritura", () => {
-  it.each(["1.234,50", "1,234.50", "1 2,50", "1e3", "0x10", "0.0000001", "1.0000000", "1000000", "0", "-1"]) ("tope invalido %s no escribe", async tope => {
+  it.each(["1.234,50", "1,234.50", "1 2,50", "1e3", "0x10", "0.0000001", "1.0000000", "0", "-1"]) ("tope invalido %s no escribe", async tope => {
     expect((await resultado(guardarTopeAction(form({tope, motivo: "ajuste de prueba"})))).r).toBe("invalido");
     expect(m.llamadas).toEqual([]);
   });
-  it.each(["0,000001", "0.000001", "999999,999999", "999999.999999", "1.234"]) ("tope valido %s conserva payload", async tope => {
+  it.each(["0,000001", "0.000001", "15", "15,000000", "15.000000", "14,999999", "14.999999", "1.234"]) ("tope valido %s conserva payload", async tope => {
     expect((await resultado(guardarTopeAction(form({tope, motivo: "ajuste de prueba"})))).r).toBe("ok_tope");
     expect(m.llamadas).toEqual([{fn: "ia_guardar_tope", args: {p_funcion: "oficina", p_tope_usd: Number(tope.replace(",", ".")), p_motivo: "ajuste de prueba"}}]);
   });
-  it.each(["0.0000001", "1e1", "0x10", "1.234,5", "1 2", "1000.000001", "0", "-1"]) ("tarifa invalida %s no escribe", async entrada => {
+  it.each(["0.0000001", "1e1", "0x10", "1.234,5", "1 2", "1000.000001", "1000,000001", "0", "-1"]) ("tarifa invalida %s no escribe", async entrada => {
     expect((await resultado(guardarModeloAction(form({cuenta: CUENTA, modelo: "modelo-prueba", entrada, salida: "1", motivo: "ajuste de prueba"})))).r).toBe("invalido");
     expect(m.llamadas).toEqual([]);
   });
-  it.each(["1,2", "1.0", "1e3", "0x10", "1.000", "1,000", "1 000"]) ("llamadas %s requieren entero literal", async tope => {
+  it.each(["1,2", "1.0", "1e3", "0x10", "1.000", "1,000", "1 000", "1000001", "9007199254740993", "999999999999999999999999999999999999"]) ("llamadas %s requieren entero literal", async tope => {
     expect((await resultado(guardarCuentaAction(form({alias: "Prueba", proveedor: "anthropic", uso: "erp", tipo_cobro: "plan_fijo", tope_llamadas: tope, motivo: "ajuste de prueba"})))).r).toBe("invalido");
+    expect(m.llamadas).toEqual([]);
+  });
+});
+
+describe("SDD-0687 techo aprobado antes del RPC", () => {
+  it.each(["15,000001", "15.000001", "999999,999999", "999999.999999", "1000000", "999999999999999999999999999999999999"])("tope %s excede dominio aunque el doble RPC lo aceptaria", async tope => {
+    expect((await resultado(guardarTopeAction(form({tope, motivo:"ajuste de prueba"})))).r).toBe("sobre_el_techo");
+    expect(m.llamadas).toEqual([]);
+  });
+  it.each(["1", "1000000"])("llamadas %s conservan payload", async tope => {
+    expect((await resultado(guardarCuentaAction(form({alias:"Prueba", proveedor:"anthropic", uso:"erp", tipo_cobro:"plan_fijo", tope_llamadas:tope, motivo:"ajuste de prueba"})))).r).toBe("ok_cuenta");
+    expect(m.llamadas).toEqual([{fn:"ia_guardar_cuenta",args:{p_id:null,p_alias:"Prueba",p_proveedor:"anthropic",p_uso:"erp",p_tipo_cobro:"plan_fijo",p_tope_llamadas:Number(tope),p_motivo:"ajuste de prueba"}}]);
+  });
+  it.each(["1000", "999,999999", "999.999999"])("tarifa %s conserva seis decimales dentro de su dominio", async entrada => {
+    expect((await resultado(guardarModeloAction(form({cuenta:CUENTA,modelo:"modelo-prueba",entrada,salida:entrada,motivo:"ajuste de prueba"})))).r).toBe("ok_modelo");
+    expect(m.llamadas).toEqual([{fn:"ia_guardar_modelo",args:{p_cuenta_id:CUENTA,p_modelo:"modelo-prueba",p_tarifa_entrada:Number(entrada.replace(",",".")),p_tarifa_salida:Number(entrada.replace(",",".")),p_motivo:"ajuste de prueba"}}]);
+  });
+  it.each(["modulo", "superadmin"] as const)("el candado %s precede los nuevos limites", async candado => {
+    m[candado] = "Denegado";
+    const codigo = candado === "modulo" ? "sin_permiso" : "solo_superadmin";
+    expect((await resultado(guardarTopeAction(form({tope:"15,000001",motivo:"ajuste de prueba"})))).r).toBe(codigo);
+    expect((await resultado(guardarCuentaAction(form({alias:"Prueba",proveedor:"anthropic",uso:"erp",tipo_cobro:"plan_fijo",tope_llamadas:"1000001",motivo:"ajuste de prueba"})))).r).toBe(codigo);
     expect(m.llamadas).toEqual([]);
   });
 });
