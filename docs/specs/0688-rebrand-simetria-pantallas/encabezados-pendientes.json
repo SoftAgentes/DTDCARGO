@@ -1,0 +1,2010 @@
+{
+  "schemaVersion": 1,
+  "base": "13f4609161a26886b906058b885028f445072037",
+  "pending": [
+    "app/studio/(app)/academia/_components/AcademiaClient.tsx#AcademiaClient#literal#8e52e1167b57fe1d#1",
+    "app/studio/(app)/academia/diplomas/_components/DiplomaPrint.tsx#VariantA#literal#a59121e430317680#1",
+    "app/studio/(app)/academia/diplomas/_components/DiplomaPrint.tsx#VariantB#literal#a59121e430317680#1",
+    "app/studio/(app)/academia/diplomas/_components/DiplomaPrint.tsx#VariantC#literal#a59121e430317680#1",
+    "app/studio/(app)/academia/diplomas/_components/DiplomaPrint.tsx#VariantD#literal#a59121e430317680#1",
+    "app/studio/(app)/academia/diplomas/_components/DiplomasClient.tsx#Header#literal#83a4e7f00b9b0eeb#1",
+    "app/studio/(app)/admin/_components/AdminHeader.tsx#AdminHeader#literal#1a1b3e6ecc51b478#1",
+    "app/studio/(app)/admin/actualizaciones/page.tsx#ActualizacionesPage#literal#93ce524d5e751af0#1",
+    "app/studio/(app)/admin/agentes/[skillSlug]/page.tsx#SkillDetailPage#literal#55b460639c4cfdfc#1",
+    "app/studio/(app)/admin/agentes/page.tsx#AgentesPage#literal#479bc4d058f122e7#1",
+    "app/studio/(app)/admin/alertas-telegram/page.tsx#AlertasTelegramPage#literal#6d33a49a1c0c0235#1",
+    "app/studio/(app)/admin/etiquetas/page.tsx#LabelEditorPage#literal#fca6344b0dd058df#1",
+    "app/studio/(app)/admin/feature-flags/page.tsx#FeatureFlagsPage#literal#20a2e59ba129b084#1",
+    "app/studio/(app)/admin/ia/page.tsx#IaPage#literal#a75d067fa44bca81#1",
+    "app/studio/(app)/admin/notificaciones/_components/NotificationsClient.tsx#NotificationsClient#literal#f3c8e163f5f2b92b#1",
+    "app/studio/(app)/admin/notificaciones/estado/page.tsx#EstadoAvisosPage#literal#d0f6e172c11d8b18#1",
+    "app/studio/(app)/admin/oficina-virtual/page.tsx#OficinaRevisionPage#literal#cdfdf4659c92e3c6#1",
+    "app/studio/(app)/admin/oficina-virtual/vista/page.tsx#OficinaMiniVistaPage#literal#c69014cd6075109d#1",
+    "app/studio/(app)/admin/rutas/page.tsx#AdminRoutesPage#literal#f8f6ae1dea58f41d#1",
+    "app/studio/(app)/ajustes/page.tsx#AjustesPage#literal#ff02a37743c68875#1",
+    "app/studio/(app)/bandeja/_components/BandejaClient.tsx#fila#literal#b31293dffbeb99c8#1",
+    "app/studio/(app)/bitacora/_components/BitacoraClient.tsx#BitacoraClient#literal#d368b5ddfc8bd24f#1",
+    "app/studio/(app)/bitacora/nueva/_components/NuevaReunionClient.tsx#NuevaReunionClient#literal#3063510fd69960ba#1",
+    "app/studio/(app)/bugs/page.tsx#BugsAdminPage#literal#f3679e424b8f9d4b#1",
+    "app/studio/(app)/clientes/[markbox]/estado-de-cuenta/page.tsx#EstadoDeCuentaPage#literal#d92948609734d5b1#1",
+    "app/studio/(app)/clientes/_components/ClientDetailContent.tsx#encabezado#literal#562c943877a4e41c#1",
+    "app/studio/(app)/clientes/_components/DuplicadosClient.tsx#DuplicadosClient#literal#063b4cc21f78eac3#1",
+    "app/studio/(app)/clientes/_components/MigrarLegadoClient.tsx#MigrarLegadoClient#literal#47ffee9a4f300efd#1",
+    "app/studio/(app)/clientes/_components/RegistrosLinkClient.tsx#RegistrosLinkClient#literal#428844d1b82883ae#1",
+    "app/studio/(app)/club/_components/ClubClient.tsx#ClubClient#literal#6a906fbc7d13c7a1#1",
+    "app/studio/(app)/cobranzas/_components/CobranzasClient.tsx#CobranzasClient#literal#e0c8db057c9341e0#1",
+    "app/studio/(app)/cola-qr/[id]/imprimir/page.tsx#ImprimirOrdenPage#literal#17d6dd81d3f69d94#1",
+    "app/studio/(app)/cola-qr/page.tsx#ColaQrPage#literal#fe8146a7a9ae2a69#1",
+    "app/studio/(app)/contabilidad/_components/ContabilidadClient.tsx#ContabilidadClient#literal#1e8fcb04779fc00b#1",
+    "app/studio/(app)/conversaciones/page.tsx#ConversacionesPage#literal#abc7a1d8786469c1#1",
+    "app/studio/(app)/costing/_components/CostingClient.tsx#Header#literal#2e566361b49f39cd#1",
+    "app/studio/(app)/cotizador/[code]/page.tsx#QuoteDetailPage#literal#ea03fc0c15a9524c#1",
+    "app/studio/(app)/cotizador/_components/CotizadorClient.tsx#CotizadorClient#literal#8fd7fcb5aaf15da7#1",
+    "app/studio/(app)/debug/page.tsx#DebugPage#literal#26f324b59695a200#1",
+    "app/studio/(app)/despacho/dashboard/page.tsx#DispatchDashboardPage#literal#4de4e087a57a689d#1",
+    "app/studio/(app)/despacho/page.tsx#DispatchPage#literal#920b17449d6a3a20#1",
+    "app/studio/(app)/despacho/reglas/page.tsx#DispatchRulesPage#literal#30c836a009d51635#1",
+    "app/studio/(app)/direccion/page.tsx#DireccionPage#literal#41956a8c78927e6a#1",
+    "app/studio/(app)/documentos/_components/DocumentosHubClient.tsx#DocumentosHubClient#literal#22a3ce5a16598a27#1",
+    "app/studio/(app)/embarques/@ficha/(.)ficha-cliente/[markbox]/page.tsx#FichaInterceptada#literal#32cb20977557fcd5#1",
+    "app/studio/(app)/error.tsx#StudioModuleError#literal#435fb7d4a4477906#1",
+    "app/studio/(app)/etiquetas/page.tsx#EtiquetasPage#literal#44646341ab9da0ca#1",
+    "app/studio/(app)/facturacion/[code]/page.tsx#InvoiceDetailPage#literal#3599b4072abcbdb4#1",
+    "app/studio/(app)/facturacion/_components/FacturacionClient.tsx#FacturacionClient#literal#c26755e5c601e898#1",
+    "app/studio/(app)/fidelizacion/_components/FidelizacionClient.tsx#FidelizacionClient#literal#2846bf4efd5186e5#1",
+    "app/studio/(app)/financiero-china/_components/FinancieroChinaClient.tsx#FinancieroChinaClient#literal#345c45d3b8f77a72#1",
+    "app/studio/(app)/fiscal/_components/FiscalClient.tsx#FiscalClient#literal#fbed9d87b518b5db#1",
+    "app/studio/(app)/gastos/page.tsx#GastosPage#literal#2cad39dd350bcee6#1",
+    "app/studio/(app)/inspecciones/_components/InspeccionesClient.tsx#InspeccionesClient#literal#98fbcecf0148a00c#1",
+    "app/studio/(app)/inspecciones/_components/ReportPreview.tsx#FactorySheets#literal#49b7c42829bcd2e2#1",
+    "app/studio/(app)/inspecciones/_components/ReportPreview.tsx#PsiSheets#literal#49b7c42829bcd2e2#1",
+    "app/studio/(app)/inventario/_components/InventarioClient.tsx#InventarioClient#literal#228d7ddcb65bec55#1",
+    "app/studio/(app)/mailing/page.tsx#MailingAdminPage#literal#1177a248536fb9e2#1",
+    "app/studio/(app)/marketing/calendario/page.tsx#MarketingCalendarioPage#literal#8a963f21ac4374da#1",
+    "app/studio/(app)/marketing/hub/page.tsx#MarketingHubPage#literal#ad0e2a6b6707eb49#1",
+    "app/studio/(app)/marketing/newsletter/page.tsx#NewsletterCampaignsPage#literal#667f792fd2391b45#1",
+    "app/studio/(app)/marketing/noticias-web/_components/MarkdownLite.tsx#MarkdownLite#literal#3cafb581b6ab29a8#1",
+    "app/studio/(app)/marketing/noticias-web/_components/NoticiasShell.tsx#NoticiasShell#literal#d28b3e2debd82e4f#1",
+    "app/studio/(app)/marketing/noticias-web/page.tsx#NoticiasWebPage#literal#c267f6b5b350acef#1",
+    "app/studio/(app)/marketing/page.tsx#MarketingPage#literal#e48589f07a84f141#1",
+    "app/studio/(app)/menciones/page.tsx#MencionesPage#literal#a17937ef54ea44cf#1",
+    "app/studio/(app)/mis-bugs/page.tsx#MisBugsPage#literal#58d638c4bd7b7e6f#1",
+    "app/studio/(app)/naviera/_components/NavieraClient.tsx#NavieraClient#literal#aede56183d546a53#1",
+    "app/studio/(app)/nomina/empleados/[codigo]/_components/FichaEmpleadoVista.tsx#FichaEmpleadoVista#literal#6e9e9e2f6c5c52a8#1",
+    "app/studio/(app)/nomina/page.tsx#NominaPage#literal#cd7922c7a77643ae#1",
+    "app/studio/(app)/operarios/page.tsx#OperariosPage#literal#8ebe715ef9ded483#1",
+    "app/studio/(app)/ordenes-compra/_components/OrdenesCompraClient.tsx#OrdenesCompraClient#literal#d5daf3f446516254#1",
+    "app/studio/(app)/ordenes-venta/_components/OrdenesVentaClient.tsx#OrdenesVentaClient#literal#2f08f72a859407d1#1",
+    "app/studio/(app)/proveedores/_components/ProveedoresClient.tsx#ProveedoresClient#literal#593976babece06fb#1",
+    "app/studio/(app)/reclamos/_components/ReclamosClient.tsx#ReclamosClient#literal#a76b42dedc740137#1",
+    "app/studio/(app)/rendiciones/_components/RendicionesClient.tsx#RendicionesClient#literal#5f981133f2646b69#1",
+    "app/studio/(app)/reportes/_components/ReportesClient.tsx#ReportesClient#literal#d0eafe26fbda4b29#1",
+    "app/studio/(app)/reportes/embarques-sin-facturar/page.tsx#EmbarquesSinFacturarPage#literal#ae16462dad629a13#1",
+    "app/studio/(app)/seniat/page.tsx#SeniatPage#literal#f69d8a56f1129dbb#1",
+    "app/studio/(app)/servicios/_components/ServiciosClient.tsx#ServiciosClient#literal#52744fa422de3621#1",
+    "app/studio/(app)/tarifas/_components/TarifasClient.tsx#TarifasClient#literal#f8e9adda064dfc40#1",
+    "app/studio/(app)/tesoreria/_components/TesoreriaClient.tsx#TesoreriaClient#literal#39812de682f211fa#1",
+    "app/studio/(app)/tms/page.tsx#TmsPage#literal#b100f8fdced36d4f#1",
+    "app/studio/(app)/tracking/nuevo/_components/CreateShipmentForm.tsx#CreateShipmentForm#literal#3c3f2a59f2558d45#1",
+    "app/studio/(app)/usuarios/page.tsx#UsuariosPage#literal#d788db0a1c1ddbf4#1",
+    "app/studio/(app)/ve/page.tsx#VePage#literal#9827d5e52ba63cc4#1",
+    "app/studio/(auth)/login/LoginForm.tsx#LoginForm#literal#ee7cff360a8bac0c#1",
+    "app/studio/(auth)/login/recuperar/RecoveryForm.tsx#RecoveryForm#literal#38f34f3d741f931a#1",
+    "app/studio/(auth)/login/recuperar/RecoveryForm.tsx#RecoveryForm#literal#ec36c55b502c666a#1",
+    "app/studio/(panel)/ficha-chat/_components/FichaDtdView.tsx#Ficha#literal#bc5f1181ede430d6#1",
+    "app/studio/(panel)/ficha-chat/_components/FichaDtdView.tsx#Mensaje#literal#d28b3e2debd82e4f#1",
+    "app/studio/practica/PracticaPersonal.tsx#PracticaPersonal#literal#23e09c5510b94403#1"
+  ],
+  "screens": {
+    "app/studio/(app)/academia/diplomas/_components/DiplomaPrint.tsx": {
+      "classification": "impresión: cuatro variantes alternativas",
+      "scenarios": {
+        "diploma:VariantA": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/academia/diplomas/_components/DiplomaPrint.tsx#VariantA#literal#a59121e430317680#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        },
+        "diploma:VariantB": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/academia/diplomas/_components/DiplomaPrint.tsx#VariantB#literal#a59121e430317680#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        },
+        "diploma:VariantC": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/academia/diplomas/_components/DiplomaPrint.tsx#VariantC#literal#a59121e430317680#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        },
+        "diploma:VariantD": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/academia/diplomas/_components/DiplomaPrint.tsx#VariantD#literal#a59121e430317680#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        }
+      }
+    },
+    "app/studio/(app)/academia/diplomas/page.tsx": {
+      "classification": "módulo",
+      "scenarios": {
+        "app/studio/(app)/academia/diplomas/_components/DiplomasClient.tsx#DiplomasClient?diplomas.length === 0:sí": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/academia/diplomas/_components/DiplomasClient.tsx#Header#literal#83a4e7f00b9b0eeb#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        },
+        "app/studio/(app)/academia/diplomas/_components/DiplomaPrint.tsx#DiplomaPrint?variant === \"A\":sí|app/studio/(app)/academia/diplomas/_components/DiplomaPrint.tsx#DiplomaPrint?variant === \"A\":sí|app/studio/(app)/academia/diplomas/_components/DiplomaPrint.tsx#DiplomaPrint?variant === \"B\":no|app/studio/(app)/academia/diplomas/_components/DiplomaPrint.tsx#DiplomaPrint?variant === \"B\":no|app/studio/(app)/academia/diplomas/_components/DiplomaPrint.tsx#DiplomaPrint?variant === \"C\":no|app/studio/(app)/academia/diplomas/_components/DiplomaPrint.tsx#DiplomaPrint?variant === \"C\":no|app/studio/(app)/academia/diplomas/_components/DiplomaPrint.tsx#DiplomaPrint?variant === \"D\":no|app/studio/(app)/academia/diplomas/_components/DiplomaPrint.tsx#DiplomaPrint?variant === \"D\":no|app/studio/(app)/academia/diplomas/_components/DiplomasClient.tsx#DiplomasClient?diplomas.length === 0:no|app/studio/(app)/academia/diplomas/_components/DiplomasClient.tsx#DiplomasClient?selected:sí": {
+          "titles": 3,
+          "origins": [
+            "app/studio/(app)/academia/diplomas/_components/DiplomasClient.tsx#Header#literal#83a4e7f00b9b0eeb#1",
+            "app/studio/(app)/academia/diplomas/_components/DiplomaPrint.tsx#VariantA#literal#a59121e430317680#1",
+            "app/studio/(app)/academia/diplomas/_components/DiplomaPrint.tsx#VariantA#literal#a59121e430317680#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        },
+        "app/studio/(app)/academia/diplomas/_components/DiplomaPrint.tsx#DiplomaPrint?variant === \"A\":no|app/studio/(app)/academia/diplomas/_components/DiplomaPrint.tsx#DiplomaPrint?variant === \"A\":no|app/studio/(app)/academia/diplomas/_components/DiplomaPrint.tsx#DiplomaPrint?variant === \"B\":sí|app/studio/(app)/academia/diplomas/_components/DiplomaPrint.tsx#DiplomaPrint?variant === \"B\":sí|app/studio/(app)/academia/diplomas/_components/DiplomaPrint.tsx#DiplomaPrint?variant === \"C\":no|app/studio/(app)/academia/diplomas/_components/DiplomaPrint.tsx#DiplomaPrint?variant === \"C\":no|app/studio/(app)/academia/diplomas/_components/DiplomaPrint.tsx#DiplomaPrint?variant === \"D\":no|app/studio/(app)/academia/diplomas/_components/DiplomaPrint.tsx#DiplomaPrint?variant === \"D\":no|app/studio/(app)/academia/diplomas/_components/DiplomasClient.tsx#DiplomasClient?diplomas.length === 0:no|app/studio/(app)/academia/diplomas/_components/DiplomasClient.tsx#DiplomasClient?selected:sí": {
+          "titles": 3,
+          "origins": [
+            "app/studio/(app)/academia/diplomas/_components/DiplomasClient.tsx#Header#literal#83a4e7f00b9b0eeb#1",
+            "app/studio/(app)/academia/diplomas/_components/DiplomaPrint.tsx#VariantB#literal#a59121e430317680#1",
+            "app/studio/(app)/academia/diplomas/_components/DiplomaPrint.tsx#VariantB#literal#a59121e430317680#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        },
+        "app/studio/(app)/academia/diplomas/_components/DiplomaPrint.tsx#DiplomaPrint?variant === \"A\":no|app/studio/(app)/academia/diplomas/_components/DiplomaPrint.tsx#DiplomaPrint?variant === \"A\":no|app/studio/(app)/academia/diplomas/_components/DiplomaPrint.tsx#DiplomaPrint?variant === \"B\":no|app/studio/(app)/academia/diplomas/_components/DiplomaPrint.tsx#DiplomaPrint?variant === \"B\":no|app/studio/(app)/academia/diplomas/_components/DiplomaPrint.tsx#DiplomaPrint?variant === \"C\":sí|app/studio/(app)/academia/diplomas/_components/DiplomaPrint.tsx#DiplomaPrint?variant === \"C\":sí|app/studio/(app)/academia/diplomas/_components/DiplomaPrint.tsx#DiplomaPrint?variant === \"D\":no|app/studio/(app)/academia/diplomas/_components/DiplomaPrint.tsx#DiplomaPrint?variant === \"D\":no|app/studio/(app)/academia/diplomas/_components/DiplomasClient.tsx#DiplomasClient?diplomas.length === 0:no|app/studio/(app)/academia/diplomas/_components/DiplomasClient.tsx#DiplomasClient?selected:sí": {
+          "titles": 3,
+          "origins": [
+            "app/studio/(app)/academia/diplomas/_components/DiplomasClient.tsx#Header#literal#83a4e7f00b9b0eeb#1",
+            "app/studio/(app)/academia/diplomas/_components/DiplomaPrint.tsx#VariantC#literal#a59121e430317680#1",
+            "app/studio/(app)/academia/diplomas/_components/DiplomaPrint.tsx#VariantC#literal#a59121e430317680#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        },
+        "app/studio/(app)/academia/diplomas/_components/DiplomaPrint.tsx#DiplomaPrint?variant === \"A\":no|app/studio/(app)/academia/diplomas/_components/DiplomaPrint.tsx#DiplomaPrint?variant === \"A\":no|app/studio/(app)/academia/diplomas/_components/DiplomaPrint.tsx#DiplomaPrint?variant === \"B\":no|app/studio/(app)/academia/diplomas/_components/DiplomaPrint.tsx#DiplomaPrint?variant === \"B\":no|app/studio/(app)/academia/diplomas/_components/DiplomaPrint.tsx#DiplomaPrint?variant === \"C\":no|app/studio/(app)/academia/diplomas/_components/DiplomaPrint.tsx#DiplomaPrint?variant === \"C\":no|app/studio/(app)/academia/diplomas/_components/DiplomaPrint.tsx#DiplomaPrint?variant === \"D\":sí|app/studio/(app)/academia/diplomas/_components/DiplomaPrint.tsx#DiplomaPrint?variant === \"D\":sí|app/studio/(app)/academia/diplomas/_components/DiplomasClient.tsx#DiplomasClient?diplomas.length === 0:no|app/studio/(app)/academia/diplomas/_components/DiplomasClient.tsx#DiplomasClient?selected:sí": {
+          "titles": 3,
+          "origins": [
+            "app/studio/(app)/academia/diplomas/_components/DiplomasClient.tsx#Header#literal#83a4e7f00b9b0eeb#1",
+            "app/studio/(app)/academia/diplomas/_components/DiplomaPrint.tsx#VariantD#literal#a59121e430317680#1",
+            "app/studio/(app)/academia/diplomas/_components/DiplomaPrint.tsx#VariantD#literal#a59121e430317680#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        },
+        "app/studio/(app)/academia/diplomas/_components/DiplomaPrint.tsx#DiplomaPrint?variant === \"A\":no|app/studio/(app)/academia/diplomas/_components/DiplomaPrint.tsx#DiplomaPrint?variant === \"A\":no|app/studio/(app)/academia/diplomas/_components/DiplomaPrint.tsx#DiplomaPrint?variant === \"B\":no|app/studio/(app)/academia/diplomas/_components/DiplomaPrint.tsx#DiplomaPrint?variant === \"B\":no|app/studio/(app)/academia/diplomas/_components/DiplomaPrint.tsx#DiplomaPrint?variant === \"C\":no|app/studio/(app)/academia/diplomas/_components/DiplomaPrint.tsx#DiplomaPrint?variant === \"C\":no|app/studio/(app)/academia/diplomas/_components/DiplomaPrint.tsx#DiplomaPrint?variant === \"D\":no|app/studio/(app)/academia/diplomas/_components/DiplomaPrint.tsx#DiplomaPrint?variant === \"D\":no|app/studio/(app)/academia/diplomas/_components/DiplomasClient.tsx#DiplomasClient?diplomas.length === 0:no|app/studio/(app)/academia/diplomas/_components/DiplomasClient.tsx#DiplomasClient?selected:sí": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/academia/diplomas/_components/DiplomasClient.tsx#Header#literal#83a4e7f00b9b0eeb#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        },
+        "app/studio/(app)/academia/diplomas/_components/DiplomasClient.tsx#DiplomasClient?diplomas.length === 0:no|app/studio/(app)/academia/diplomas/_components/DiplomasClient.tsx#DiplomasClient?selected:no": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/academia/diplomas/_components/DiplomasClient.tsx#Header#literal#83a4e7f00b9b0eeb#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        }
+      }
+    },
+    "app/studio/(app)/academia/page.tsx": {
+      "classification": "módulo",
+      "scenarios": {
+        "principal": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/academia/_components/AcademiaClient.tsx#AcademiaClient#literal#8e52e1167b57fe1d#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        }
+      }
+    },
+    "app/studio/(app)/admin/actualizaciones/page.tsx": {
+      "classification": "módulo",
+      "scenarios": {
+        "principal": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/admin/actualizaciones/page.tsx#ActualizacionesPage#literal#93ce524d5e751af0#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        }
+      }
+    },
+    "app/studio/(app)/admin/agentes/[skillSlug]/page.tsx": {
+      "classification": "módulo",
+      "scenarios": {
+        "principal": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/admin/agentes/[skillSlug]/page.tsx#SkillDetailPage#literal#55b460639c4cfdfc#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        }
+      }
+    },
+    "app/studio/(app)/admin/agentes/page.tsx": {
+      "classification": "módulo",
+      "scenarios": {
+        "principal": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/admin/agentes/page.tsx#AgentesPage#literal#479bc4d058f122e7#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        }
+      }
+    },
+    "app/studio/(app)/admin/alertas-telegram/page.tsx": {
+      "classification": "módulo",
+      "scenarios": {
+        "principal": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/admin/alertas-telegram/page.tsx#AlertasTelegramPage#literal#6d33a49a1c0c0235#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        }
+      }
+    },
+    "app/studio/(app)/admin/etiquetas/page.tsx": {
+      "classification": "módulo",
+      "scenarios": {
+        "principal": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/admin/etiquetas/page.tsx#LabelEditorPage#literal#fca6344b0dd058df#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        }
+      }
+    },
+    "app/studio/(app)/admin/feature-flags/page.tsx": {
+      "classification": "módulo",
+      "scenarios": {
+        "principal": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/admin/feature-flags/page.tsx#FeatureFlagsPage#literal#20a2e59ba129b084#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        }
+      }
+    },
+    "app/studio/(app)/admin/ia/page.tsx": {
+      "classification": "módulo",
+      "scenarios": {
+        "principal": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/admin/ia/page.tsx#IaPage#literal#a75d067fa44bca81#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        }
+      }
+    },
+    "app/studio/(app)/admin/notificaciones/estado/page.tsx": {
+      "classification": "módulo",
+      "scenarios": {
+        "principal": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/admin/notificaciones/estado/page.tsx#EstadoAvisosPage#literal#d0f6e172c11d8b18#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        }
+      }
+    },
+    "app/studio/(app)/admin/notificaciones/page.tsx": {
+      "classification": "módulo",
+      "scenarios": {
+        "principal": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/admin/notificaciones/_components/NotificationsClient.tsx#NotificationsClient#literal#f3c8e163f5f2b92b#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        }
+      }
+    },
+    "app/studio/(app)/admin/oficina-virtual/page.tsx": {
+      "classification": "módulo",
+      "scenarios": {
+        "principal": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/admin/oficina-virtual/page.tsx#OficinaRevisionPage#literal#cdfdf4659c92e3c6#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        }
+      }
+    },
+    "app/studio/(app)/admin/oficina-virtual/vista/page.tsx": {
+      "classification": "módulo",
+      "scenarios": {
+        "principal": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/admin/oficina-virtual/vista/page.tsx#OficinaMiniVistaPage#literal#c69014cd6075109d#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        }
+      }
+    },
+    "app/studio/(app)/admin/page.tsx": {
+      "classification": "módulo",
+      "scenarios": {
+        "app/studio/(app)/admin/layout.tsx#AdminLayout?!canAccessModule(role, \"admin\", overrides, grants):sí": {
+          "titles": 0,
+          "origins": [],
+          "canonical": 0,
+          "unknown": []
+        },
+        "app/studio/(app)/admin/layout.tsx#AdminLayout?!canAccessModule(role, \"admin\", overrides, grants):no": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/admin/_components/AdminHeader.tsx#AdminHeader#literal#1a1b3e6ecc51b478#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        }
+      }
+    },
+    "app/studio/(app)/admin/rutas/page.tsx": {
+      "classification": "módulo",
+      "scenarios": {
+        "principal": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/admin/rutas/page.tsx#AdminRoutesPage#literal#f8f6ae1dea58f41d#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        }
+      }
+    },
+    "app/studio/(app)/ajustes/page.tsx": {
+      "classification": "módulo",
+      "scenarios": {
+        "principal": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/ajustes/page.tsx#AjustesPage#literal#ff02a37743c68875#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        }
+      }
+    },
+    "app/studio/(app)/bandeja/page.tsx": {
+      "classification": "módulo",
+      "scenarios": {
+        "principal": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/bandeja/_components/BandejaClient.tsx#fila#literal#b31293dffbeb99c8#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        }
+      }
+    },
+    "app/studio/(app)/bitacora/nueva/page.tsx": {
+      "classification": "módulo",
+      "scenarios": {
+        "app/studio/(app)/bitacora/nueva/_components/NuevaReunionClient.tsx#NuevaReunionClient?review:sí": {
+          "titles": 0,
+          "origins": [],
+          "canonical": 0,
+          "unknown": []
+        },
+        "app/studio/(app)/bitacora/nueva/_components/NuevaReunionClient.tsx#NuevaReunionClient?review:no": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/bitacora/nueva/_components/NuevaReunionClient.tsx#NuevaReunionClient#literal#3063510fd69960ba#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        }
+      }
+    },
+    "app/studio/(app)/bitacora/page.tsx": {
+      "classification": "módulo",
+      "scenarios": {
+        "principal": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/bitacora/_components/BitacoraClient.tsx#BitacoraClient#literal#d368b5ddfc8bd24f#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        }
+      }
+    },
+    "app/studio/(app)/bugs/page.tsx": {
+      "classification": "módulo",
+      "scenarios": {
+        "app/studio/(app)/bugs/page.tsx#BugsAdminPage?!link?.tenant_id:sí": {
+          "titles": 0,
+          "origins": [],
+          "canonical": 0,
+          "unknown": []
+        },
+        "app/studio/(app)/bugs/page.tsx#BugsAdminPage?!link?.tenant_id:no": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/bugs/page.tsx#BugsAdminPage#literal#f3679e424b8f9d4b#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        }
+      }
+    },
+    "app/studio/(app)/calendario/page.tsx": {
+      "classification": "módulo",
+      "scenarios": {
+        "principal": {
+          "titles": 1,
+          "origins": [
+            "canonical:app/studio/_components/ui/EncabezadoPagina.tsx#EncabezadoPagina"
+          ],
+          "canonical": 1,
+          "unknown": []
+        }
+      }
+    },
+    "app/studio/(app)/clientes/@ficha/(.)ficha/[markbox]/page.tsx": {
+      "classification": "slot",
+      "scenarios": {
+        "principal": {
+          "titles": 0,
+          "origins": [],
+          "canonical": 0,
+          "unknown": []
+        }
+      }
+    },
+    "app/studio/(app)/clientes/@ficha/[...rest]/page.tsx": {
+      "classification": "slot",
+      "scenarios": {
+        "principal": {
+          "titles": 0,
+          "origins": [],
+          "canonical": 0,
+          "unknown": []
+        }
+      }
+    },
+    "app/studio/(app)/clientes/@ficha/default.tsx": {
+      "classification": "slot",
+      "scenarios": {
+        "principal": {
+          "titles": 0,
+          "origins": [],
+          "canonical": 0,
+          "unknown": []
+        }
+      }
+    },
+    "app/studio/(app)/clientes/@ficha/error.tsx": {
+      "classification": "estado de error",
+      "scenarios": {
+        "principal": {
+          "titles": 0,
+          "origins": [],
+          "canonical": 0,
+          "unknown": []
+        }
+      }
+    },
+    "app/studio/(app)/clientes/@ficha/not-found.tsx": {
+      "classification": "estado de error",
+      "scenarios": {
+        "principal": {
+          "titles": 0,
+          "origins": [],
+          "canonical": 0,
+          "unknown": []
+        }
+      }
+    },
+    "app/studio/(app)/clientes/@ficha/page.tsx": {
+      "classification": "slot",
+      "scenarios": {
+        "principal": {
+          "titles": 0,
+          "origins": [],
+          "canonical": 0,
+          "unknown": []
+        }
+      }
+    },
+    "app/studio/(app)/clientes/[markbox]/estado-de-cuenta/page.tsx": {
+      "classification": "módulo",
+      "scenarios": {
+        "principal": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/clientes/[markbox]/estado-de-cuenta/page.tsx#EstadoDeCuentaPage#literal#d92948609734d5b1#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        }
+      }
+    },
+    "app/studio/(app)/clientes/[markbox]/page.tsx": {
+      "classification": "módulo",
+      "scenarios": {
+        "principal": {
+          "titles": 0,
+          "origins": [],
+          "canonical": 0,
+          "unknown": []
+        }
+      }
+    },
+    "app/studio/(app)/clientes/duplicados/page.tsx": {
+      "classification": "módulo",
+      "scenarios": {
+        "principal": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/clientes/_components/DuplicadosClient.tsx#DuplicadosClient#literal#063b4cc21f78eac3#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        }
+      }
+    },
+    "app/studio/(app)/clientes/migrar-legado/page.tsx": {
+      "classification": "módulo",
+      "scenarios": {
+        "principal": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/clientes/_components/MigrarLegadoClient.tsx#MigrarLegadoClient#literal#47ffee9a4f300efd#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        }
+      }
+    },
+    "app/studio/(app)/clientes/page.tsx": {
+      "classification": "módulo",
+      "scenarios": {
+        "principal": {
+          "titles": 1,
+          "origins": [
+            "canonical:app/studio/_components/ui/EncabezadoPagina.tsx#EncabezadoPagina"
+          ],
+          "canonical": 1,
+          "unknown": []
+        }
+      }
+    },
+    "app/studio/(app)/clientes/registros-link/page.tsx": {
+      "classification": "módulo",
+      "scenarios": {
+        "principal": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/clientes/_components/RegistrosLinkClient.tsx#RegistrosLinkClient#literal#428844d1b82883ae#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        }
+      }
+    },
+    "app/studio/(app)/club/page.tsx": {
+      "classification": "módulo",
+      "scenarios": {
+        "principal": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/club/_components/ClubClient.tsx#ClubClient#literal#6a906fbc7d13c7a1#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        }
+      }
+    },
+    "app/studio/(app)/cn/page.tsx": {
+      "classification": "módulo",
+      "scenarios": {
+        "principal": {
+          "titles": 1,
+          "origins": [
+            "canonical:app/studio/_components/ui/EncabezadoPagina.tsx#EncabezadoPagina"
+          ],
+          "canonical": 1,
+          "unknown": []
+        }
+      }
+    },
+    "app/studio/(app)/cobranzas/page.tsx": {
+      "classification": "módulo",
+      "scenarios": {
+        "principal": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/cobranzas/_components/CobranzasClient.tsx#CobranzasClient#literal#e0c8db057c9341e0#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        }
+      }
+    },
+    "app/studio/(app)/cobranzas/recibo/[code]/page.tsx": {
+      "classification": "módulo",
+      "scenarios": {
+        "principal": {
+          "titles": 0,
+          "origins": [],
+          "canonical": 0,
+          "unknown": []
+        }
+      }
+    },
+    "app/studio/(app)/cola-qr/[id]/imprimir/page.tsx": {
+      "classification": "módulo",
+      "scenarios": {
+        "principal": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/cola-qr/[id]/imprimir/page.tsx#ImprimirOrdenPage#literal#17d6dd81d3f69d94#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        }
+      }
+    },
+    "app/studio/(app)/cola-qr/page.tsx": {
+      "classification": "módulo",
+      "scenarios": {
+        "principal": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/cola-qr/page.tsx#ColaQrPage#literal#fe8146a7a9ae2a69#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        }
+      }
+    },
+    "app/studio/(app)/contabilidad/page.tsx": {
+      "classification": "módulo",
+      "scenarios": {
+        "principal": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/contabilidad/_components/ContabilidadClient.tsx#ContabilidadClient#literal#1e8fcb04779fc00b#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        }
+      }
+    },
+    "app/studio/(app)/conversaciones/page.tsx": {
+      "classification": "módulo",
+      "scenarios": {
+        "principal": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/conversaciones/page.tsx#ConversacionesPage#literal#abc7a1d8786469c1#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        }
+      }
+    },
+    "app/studio/(app)/costing/page.tsx": {
+      "classification": "módulo",
+      "scenarios": {
+        "principal": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/costing/_components/CostingClient.tsx#Header#literal#2e566361b49f39cd#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        }
+      }
+    },
+    "app/studio/(app)/cotizador/[code]/page.tsx": {
+      "classification": "módulo",
+      "scenarios": {
+        "lib/studio/quote-types.ts#statusLabel?switch:\"draft\"": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/cotizador/[code]/page.tsx#QuoteDetailPage#literal#ea03fc0c15a9524c#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        },
+        "lib/studio/quote-types.ts#statusLabel?switch:\"sent\"": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/cotizador/[code]/page.tsx#QuoteDetailPage#literal#ea03fc0c15a9524c#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        },
+        "lib/studio/quote-types.ts#statusLabel?switch:\"accepted\"": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/cotizador/[code]/page.tsx#QuoteDetailPage#literal#ea03fc0c15a9524c#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        },
+        "lib/studio/quote-types.ts#statusLabel?switch:\"rejected\"": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/cotizador/[code]/page.tsx#QuoteDetailPage#literal#ea03fc0c15a9524c#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        },
+        "lib/studio/quote-types.ts#statusLabel?switch:\"expired\"": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/cotizador/[code]/page.tsx#QuoteDetailPage#literal#ea03fc0c15a9524c#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        }
+      }
+    },
+    "app/studio/(app)/cotizador/page.tsx": {
+      "classification": "módulo",
+      "scenarios": {
+        "principal": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/cotizador/_components/CotizadorClient.tsx#CotizadorClient#literal#8fd7fcb5aaf15da7#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        }
+      }
+    },
+    "app/studio/(app)/crm/page.tsx": {
+      "classification": "módulo",
+      "scenarios": {
+        "principal": {
+          "titles": 1,
+          "origins": [
+            "canonical:app/studio/_components/ui/EncabezadoPagina.tsx#EncabezadoPagina"
+          ],
+          "canonical": 1,
+          "unknown": []
+        }
+      }
+    },
+    "app/studio/(app)/dashboard/page.tsx": {
+      "classification": "módulo",
+      "scenarios": {
+        "principal": {
+          "titles": 1,
+          "origins": [
+            "canonical:app/studio/_components/ui/EncabezadoPagina.tsx#EncabezadoPagina"
+          ],
+          "canonical": 1,
+          "unknown": []
+        }
+      }
+    },
+    "app/studio/(app)/debug/page.tsx": {
+      "classification": "módulo",
+      "scenarios": {
+        "principal": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/debug/page.tsx#DebugPage#literal#26f324b59695a200#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        }
+      }
+    },
+    "app/studio/(app)/despacho/dashboard/page.tsx": {
+      "classification": "módulo",
+      "scenarios": {
+        "principal": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/despacho/dashboard/page.tsx#DispatchDashboardPage#literal#4de4e087a57a689d#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        }
+      }
+    },
+    "app/studio/(app)/despacho/page.tsx": {
+      "classification": "módulo",
+      "scenarios": {
+        "principal": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/despacho/page.tsx#DispatchPage#literal#920b17449d6a3a20#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        }
+      }
+    },
+    "app/studio/(app)/despacho/reglas/page.tsx": {
+      "classification": "módulo",
+      "scenarios": {
+        "principal": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/despacho/reglas/page.tsx#DispatchRulesPage#literal#30c836a009d51635#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        }
+      }
+    },
+    "app/studio/(app)/direccion/page.tsx": {
+      "classification": "módulo",
+      "scenarios": {
+        "app/studio/(app)/direccion/page.tsx#DireccionPage?!link?.tenant_id:sí": {
+          "titles": 0,
+          "origins": [],
+          "canonical": 0,
+          "unknown": []
+        },
+        "app/studio/(app)/direccion/page.tsx#DireccionPage?!link?.tenant_id:no": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/direccion/page.tsx#DireccionPage#literal#41956a8c78927e6a#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        }
+      }
+    },
+    "app/studio/(app)/documentos/page.tsx": {
+      "classification": "módulo",
+      "scenarios": {
+        "principal": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/documentos/_components/DocumentosHubClient.tsx#DocumentosHubClient#literal#22a3ce5a16598a27#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        }
+      }
+    },
+    "app/studio/(app)/embarques/@ficha/(.)ficha-cliente/[markbox]/page.tsx": {
+      "classification": "slot",
+      "scenarios": {
+        "app/studio/(app)/embarques/@ficha/(.)ficha-cliente/[markbox]/page.tsx#FichaInterceptada?!shipment || shipment.id !== id || shipment.tenant_id !== acceso.tenantId || shipment.deleted_at:sí|app/studio/(app)/embarques/@ficha/(.)ficha-cliente/[markbox]/page.tsx#FichaInterceptada?query?.embarque !== undefined:sí": {
+          "titles": 0,
+          "origins": [],
+          "canonical": 0,
+          "unknown": []
+        },
+        "app/studio/(app)/embarques/@ficha/(.)ficha-cliente/[markbox]/page.tsx#FichaInterceptada?!shipment || shipment.id !== id || shipment.tenant_id !== acceso.tenantId || shipment.deleted_at:no|app/studio/(app)/embarques/@ficha/(.)ficha-cliente/[markbox]/page.tsx#FichaInterceptada?query?.embarque !== undefined:sí": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/embarques/@ficha/(.)ficha-cliente/[markbox]/page.tsx#FichaInterceptada#literal#32cb20977557fcd5#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        },
+        "app/studio/(app)/embarques/@ficha/(.)ficha-cliente/[markbox]/page.tsx#FichaInterceptada?query?.embarque !== undefined:no": {
+          "titles": 0,
+          "origins": [],
+          "canonical": 0,
+          "unknown": []
+        }
+      }
+    },
+    "app/studio/(app)/embarques/@ficha/[...rest]/page.tsx": {
+      "classification": "slot",
+      "scenarios": {
+        "principal": {
+          "titles": 0,
+          "origins": [],
+          "canonical": 0,
+          "unknown": []
+        }
+      }
+    },
+    "app/studio/(app)/embarques/@ficha/default.tsx": {
+      "classification": "slot",
+      "scenarios": {
+        "principal": {
+          "titles": 0,
+          "origins": [],
+          "canonical": 0,
+          "unknown": []
+        }
+      }
+    },
+    "app/studio/(app)/embarques/@ficha/error.tsx": {
+      "classification": "estado de error",
+      "scenarios": {
+        "principal": {
+          "titles": 0,
+          "origins": [],
+          "canonical": 0,
+          "unknown": []
+        }
+      }
+    },
+    "app/studio/(app)/embarques/@ficha/not-found.tsx": {
+      "classification": "estado de error",
+      "scenarios": {
+        "principal": {
+          "titles": 0,
+          "origins": [],
+          "canonical": 0,
+          "unknown": []
+        }
+      }
+    },
+    "app/studio/(app)/embarques/@ficha/page.tsx": {
+      "classification": "slot",
+      "scenarios": {
+        "principal": {
+          "titles": 0,
+          "origins": [],
+          "canonical": 0,
+          "unknown": []
+        }
+      }
+    },
+    "app/studio/(app)/embarques/ficha-cliente/[markbox]/page.tsx": {
+      "classification": "módulo",
+      "scenarios": {
+        "principal": {
+          "titles": 0,
+          "origins": [],
+          "canonical": 0,
+          "unknown": []
+        }
+      }
+    },
+    "app/studio/(app)/embarques/page.tsx": {
+      "classification": "módulo",
+      "scenarios": {
+        "principal": {
+          "titles": 1,
+          "origins": [
+            "canonical:app/studio/_components/ui/EncabezadoPagina.tsx#EncabezadoPagina"
+          ],
+          "canonical": 1,
+          "unknown": []
+        }
+      }
+    },
+    "app/studio/(app)/error.tsx": {
+      "classification": "estado de error",
+      "scenarios": {
+        "principal": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/error.tsx#StudioModuleError#literal#435fb7d4a4477906#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        }
+      }
+    },
+    "app/studio/(app)/etiquetas/page.tsx": {
+      "classification": "módulo",
+      "scenarios": {
+        "principal": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/etiquetas/page.tsx#EtiquetasPage#literal#44646341ab9da0ca#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        }
+      }
+    },
+    "app/studio/(app)/facturacion/[code]/page.tsx": {
+      "classification": "módulo",
+      "scenarios": {
+        "lib/studio/invoice-types.ts#statusLabel?switch:\"borrador\"": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/facturacion/[code]/page.tsx#InvoiceDetailPage#literal#3599b4072abcbdb4#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        },
+        "lib/studio/invoice-types.ts#statusLabel?switch:\"emitida\"": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/facturacion/[code]/page.tsx#InvoiceDetailPage#literal#3599b4072abcbdb4#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        },
+        "lib/studio/invoice-types.ts#statusLabel?switch:\"parcial\"": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/facturacion/[code]/page.tsx#InvoiceDetailPage#literal#3599b4072abcbdb4#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        },
+        "lib/studio/invoice-types.ts#statusLabel?switch:\"pagada\"": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/facturacion/[code]/page.tsx#InvoiceDetailPage#literal#3599b4072abcbdb4#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        },
+        "lib/studio/invoice-types.ts#statusLabel?switch:\"vencida\"": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/facturacion/[code]/page.tsx#InvoiceDetailPage#literal#3599b4072abcbdb4#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        },
+        "lib/studio/invoice-types.ts#statusLabel?switch:\"anulada\"": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/facturacion/[code]/page.tsx#InvoiceDetailPage#literal#3599b4072abcbdb4#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        }
+      }
+    },
+    "app/studio/(app)/facturacion/page.tsx": {
+      "classification": "módulo",
+      "scenarios": {
+        "principal": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/facturacion/_components/FacturacionClient.tsx#FacturacionClient#literal#c26755e5c601e898#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        }
+      }
+    },
+    "app/studio/(app)/fidelizacion/page.tsx": {
+      "classification": "módulo",
+      "scenarios": {
+        "principal": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/fidelizacion/_components/FidelizacionClient.tsx#FidelizacionClient#literal#2846bf4efd5186e5#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        }
+      }
+    },
+    "app/studio/(app)/financiero-china/page.tsx": {
+      "classification": "módulo",
+      "scenarios": {
+        "app/studio/(app)/financiero-china/page.tsx#FinancieroChinaPage?!link?.tenant_id:sí": {
+          "titles": 0,
+          "origins": [],
+          "canonical": 0,
+          "unknown": []
+        },
+        "app/studio/(app)/financiero-china/page.tsx#FinancieroChinaPage?!link?.tenant_id:no": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/financiero-china/_components/FinancieroChinaClient.tsx#FinancieroChinaClient#literal#345c45d3b8f77a72#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        }
+      }
+    },
+    "app/studio/(app)/fiscal/page.tsx": {
+      "classification": "módulo",
+      "scenarios": {
+        "app/studio/(app)/fiscal/_components/FiscalClient.tsx#FiscalClient?moduleOn:sí|app/studio/(app)/fiscal/_components/FiscalClient.tsx#FiscalClient?moduleOn:sí|app/studio/(app)/fiscal/_components/FiscalClient.tsx#FiscalClient?tab === \"ventas\":sí|app/studio/(app)/fiscal/_components/FiscalClient.tsx#SalesBookView?displayRows.length === 0:sí|lib/studio/fiscal/config-types.ts#invoiceIvaModeLabel?switch:\"sin_iva\"": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/fiscal/_components/FiscalClient.tsx#FiscalClient#literal#fbed9d87b518b5db#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        },
+        "app/studio/(app)/fiscal/_components/FiscalClient.tsx#FiscalClient?moduleOn:sí|app/studio/(app)/fiscal/_components/FiscalClient.tsx#FiscalClient?moduleOn:sí|app/studio/(app)/fiscal/_components/FiscalClient.tsx#FiscalClient?tab === \"ventas\":sí|app/studio/(app)/fiscal/_components/FiscalClient.tsx#SalesBookView?displayRows.length === 0:no|lib/studio/fiscal/config-types.ts#invoiceIvaModeLabel?switch:\"sin_iva\"|lib/studio/fiscal/config-types.ts#invoiceIvaModeLabel?switch:\"sin_iva\"": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/fiscal/_components/FiscalClient.tsx#FiscalClient#literal#fbed9d87b518b5db#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        },
+        "app/studio/(app)/fiscal/_components/FiscalClient.tsx#FiscalClient?moduleOn:sí|app/studio/(app)/fiscal/_components/FiscalClient.tsx#FiscalClient?moduleOn:sí|app/studio/(app)/fiscal/_components/FiscalClient.tsx#FiscalClient?tab === \"ventas\":sí|app/studio/(app)/fiscal/_components/FiscalClient.tsx#SalesBookView?displayRows.length === 0:no|lib/studio/fiscal/config-types.ts#invoiceIvaModeLabel?switch:\"con_iva\"|lib/studio/fiscal/config-types.ts#invoiceIvaModeLabel?switch:\"sin_iva\"": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/fiscal/_components/FiscalClient.tsx#FiscalClient#literal#fbed9d87b518b5db#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        },
+        "app/studio/(app)/fiscal/_components/FiscalClient.tsx#FiscalClient?moduleOn:sí|app/studio/(app)/fiscal/_components/FiscalClient.tsx#FiscalClient?moduleOn:sí|app/studio/(app)/fiscal/_components/FiscalClient.tsx#FiscalClient?tab === \"ventas\":sí|app/studio/(app)/fiscal/_components/FiscalClient.tsx#SalesBookView?displayRows.length === 0:no|lib/studio/fiscal/config-types.ts#invoiceIvaModeLabel?switch:\"exento\"|lib/studio/fiscal/config-types.ts#invoiceIvaModeLabel?switch:\"sin_iva\"": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/fiscal/_components/FiscalClient.tsx#FiscalClient#literal#fbed9d87b518b5db#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        },
+        "app/studio/(app)/fiscal/_components/FiscalClient.tsx#FiscalClient?moduleOn:sí|app/studio/(app)/fiscal/_components/FiscalClient.tsx#FiscalClient?moduleOn:sí|app/studio/(app)/fiscal/_components/FiscalClient.tsx#FiscalClient?tab === \"ventas\":sí|app/studio/(app)/fiscal/_components/FiscalClient.tsx#SalesBookView?displayRows.length === 0:no|lib/studio/fiscal/config-types.ts#invoiceIvaModeLabel?switch:\"sin_iva\"|lib/studio/fiscal/config-types.ts#invoiceIvaModeLabel?switch:\"tasa_cero\"": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/fiscal/_components/FiscalClient.tsx#FiscalClient#literal#fbed9d87b518b5db#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        },
+        "app/studio/(app)/fiscal/_components/FiscalClient.tsx#FiscalClient?moduleOn:sí|app/studio/(app)/fiscal/_components/FiscalClient.tsx#FiscalClient?tab === \"ventas\":no|lib/studio/fiscal/config-types.ts#invoiceIvaModeLabel?switch:\"sin_iva\"": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/fiscal/_components/FiscalClient.tsx#FiscalClient#literal#fbed9d87b518b5db#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        },
+        "app/studio/(app)/fiscal/_components/FiscalClient.tsx#FiscalClient?moduleOn:sí|app/studio/(app)/fiscal/_components/FiscalClient.tsx#FiscalClient?moduleOn:sí|app/studio/(app)/fiscal/_components/FiscalClient.tsx#FiscalClient?tab === \"ventas\":sí|app/studio/(app)/fiscal/_components/FiscalClient.tsx#SalesBookView?displayRows.length === 0:sí|lib/studio/fiscal/config-types.ts#invoiceIvaModeLabel?switch:\"con_iva\"": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/fiscal/_components/FiscalClient.tsx#FiscalClient#literal#fbed9d87b518b5db#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        },
+        "app/studio/(app)/fiscal/_components/FiscalClient.tsx#FiscalClient?moduleOn:sí|app/studio/(app)/fiscal/_components/FiscalClient.tsx#FiscalClient?moduleOn:sí|app/studio/(app)/fiscal/_components/FiscalClient.tsx#FiscalClient?tab === \"ventas\":sí|app/studio/(app)/fiscal/_components/FiscalClient.tsx#SalesBookView?displayRows.length === 0:no|lib/studio/fiscal/config-types.ts#invoiceIvaModeLabel?switch:\"con_iva\"|lib/studio/fiscal/config-types.ts#invoiceIvaModeLabel?switch:\"con_iva\"": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/fiscal/_components/FiscalClient.tsx#FiscalClient#literal#fbed9d87b518b5db#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        },
+        "app/studio/(app)/fiscal/_components/FiscalClient.tsx#FiscalClient?moduleOn:sí|app/studio/(app)/fiscal/_components/FiscalClient.tsx#FiscalClient?moduleOn:sí|app/studio/(app)/fiscal/_components/FiscalClient.tsx#FiscalClient?tab === \"ventas\":sí|app/studio/(app)/fiscal/_components/FiscalClient.tsx#SalesBookView?displayRows.length === 0:no|lib/studio/fiscal/config-types.ts#invoiceIvaModeLabel?switch:\"con_iva\"|lib/studio/fiscal/config-types.ts#invoiceIvaModeLabel?switch:\"exento\"": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/fiscal/_components/FiscalClient.tsx#FiscalClient#literal#fbed9d87b518b5db#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        },
+        "app/studio/(app)/fiscal/_components/FiscalClient.tsx#FiscalClient?moduleOn:sí|app/studio/(app)/fiscal/_components/FiscalClient.tsx#FiscalClient?moduleOn:sí|app/studio/(app)/fiscal/_components/FiscalClient.tsx#FiscalClient?tab === \"ventas\":sí|app/studio/(app)/fiscal/_components/FiscalClient.tsx#SalesBookView?displayRows.length === 0:no|lib/studio/fiscal/config-types.ts#invoiceIvaModeLabel?switch:\"con_iva\"|lib/studio/fiscal/config-types.ts#invoiceIvaModeLabel?switch:\"tasa_cero\"": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/fiscal/_components/FiscalClient.tsx#FiscalClient#literal#fbed9d87b518b5db#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        },
+        "app/studio/(app)/fiscal/_components/FiscalClient.tsx#FiscalClient?moduleOn:sí|app/studio/(app)/fiscal/_components/FiscalClient.tsx#FiscalClient?tab === \"ventas\":no|lib/studio/fiscal/config-types.ts#invoiceIvaModeLabel?switch:\"con_iva\"": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/fiscal/_components/FiscalClient.tsx#FiscalClient#literal#fbed9d87b518b5db#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        },
+        "app/studio/(app)/fiscal/_components/FiscalClient.tsx#FiscalClient?moduleOn:sí|app/studio/(app)/fiscal/_components/FiscalClient.tsx#FiscalClient?moduleOn:sí|app/studio/(app)/fiscal/_components/FiscalClient.tsx#FiscalClient?tab === \"ventas\":sí|app/studio/(app)/fiscal/_components/FiscalClient.tsx#SalesBookView?displayRows.length === 0:sí|lib/studio/fiscal/config-types.ts#invoiceIvaModeLabel?switch:\"exento\"": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/fiscal/_components/FiscalClient.tsx#FiscalClient#literal#fbed9d87b518b5db#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        },
+        "app/studio/(app)/fiscal/_components/FiscalClient.tsx#FiscalClient?moduleOn:sí|app/studio/(app)/fiscal/_components/FiscalClient.tsx#FiscalClient?moduleOn:sí|app/studio/(app)/fiscal/_components/FiscalClient.tsx#FiscalClient?tab === \"ventas\":sí|app/studio/(app)/fiscal/_components/FiscalClient.tsx#SalesBookView?displayRows.length === 0:no|lib/studio/fiscal/config-types.ts#invoiceIvaModeLabel?switch:\"exento\"|lib/studio/fiscal/config-types.ts#invoiceIvaModeLabel?switch:\"exento\"": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/fiscal/_components/FiscalClient.tsx#FiscalClient#literal#fbed9d87b518b5db#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        },
+        "app/studio/(app)/fiscal/_components/FiscalClient.tsx#FiscalClient?moduleOn:sí|app/studio/(app)/fiscal/_components/FiscalClient.tsx#FiscalClient?moduleOn:sí|app/studio/(app)/fiscal/_components/FiscalClient.tsx#FiscalClient?tab === \"ventas\":sí|app/studio/(app)/fiscal/_components/FiscalClient.tsx#SalesBookView?displayRows.length === 0:no|lib/studio/fiscal/config-types.ts#invoiceIvaModeLabel?switch:\"exento\"|lib/studio/fiscal/config-types.ts#invoiceIvaModeLabel?switch:\"tasa_cero\"": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/fiscal/_components/FiscalClient.tsx#FiscalClient#literal#fbed9d87b518b5db#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        },
+        "app/studio/(app)/fiscal/_components/FiscalClient.tsx#FiscalClient?moduleOn:sí|app/studio/(app)/fiscal/_components/FiscalClient.tsx#FiscalClient?tab === \"ventas\":no|lib/studio/fiscal/config-types.ts#invoiceIvaModeLabel?switch:\"exento\"": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/fiscal/_components/FiscalClient.tsx#FiscalClient#literal#fbed9d87b518b5db#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        },
+        "app/studio/(app)/fiscal/_components/FiscalClient.tsx#FiscalClient?moduleOn:sí|app/studio/(app)/fiscal/_components/FiscalClient.tsx#FiscalClient?moduleOn:sí|app/studio/(app)/fiscal/_components/FiscalClient.tsx#FiscalClient?tab === \"ventas\":sí|app/studio/(app)/fiscal/_components/FiscalClient.tsx#SalesBookView?displayRows.length === 0:sí|lib/studio/fiscal/config-types.ts#invoiceIvaModeLabel?switch:\"tasa_cero\"": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/fiscal/_components/FiscalClient.tsx#FiscalClient#literal#fbed9d87b518b5db#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        },
+        "app/studio/(app)/fiscal/_components/FiscalClient.tsx#FiscalClient?moduleOn:sí|app/studio/(app)/fiscal/_components/FiscalClient.tsx#FiscalClient?moduleOn:sí|app/studio/(app)/fiscal/_components/FiscalClient.tsx#FiscalClient?tab === \"ventas\":sí|app/studio/(app)/fiscal/_components/FiscalClient.tsx#SalesBookView?displayRows.length === 0:no|lib/studio/fiscal/config-types.ts#invoiceIvaModeLabel?switch:\"tasa_cero\"|lib/studio/fiscal/config-types.ts#invoiceIvaModeLabel?switch:\"tasa_cero\"": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/fiscal/_components/FiscalClient.tsx#FiscalClient#literal#fbed9d87b518b5db#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        },
+        "app/studio/(app)/fiscal/_components/FiscalClient.tsx#FiscalClient?moduleOn:sí|app/studio/(app)/fiscal/_components/FiscalClient.tsx#FiscalClient?tab === \"ventas\":no|lib/studio/fiscal/config-types.ts#invoiceIvaModeLabel?switch:\"tasa_cero\"": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/fiscal/_components/FiscalClient.tsx#FiscalClient#literal#fbed9d87b518b5db#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        },
+        "app/studio/(app)/fiscal/_components/FiscalClient.tsx#FiscalClient?moduleOn:no|app/studio/(app)/fiscal/_components/FiscalClient.tsx#FiscalClient?moduleOn:no|app/studio/(app)/fiscal/_components/FiscalClient.tsx#FiscalClient?tab === \"ventas\":sí": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/fiscal/_components/FiscalClient.tsx#FiscalClient#literal#fbed9d87b518b5db#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        },
+        "app/studio/(app)/fiscal/_components/FiscalClient.tsx#FiscalClient?moduleOn:no|app/studio/(app)/fiscal/_components/FiscalClient.tsx#FiscalClient?tab === \"ventas\":no": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/fiscal/_components/FiscalClient.tsx#FiscalClient#literal#fbed9d87b518b5db#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        }
+      }
+    },
+    "app/studio/(app)/gastos/page.tsx": {
+      "classification": "módulo",
+      "scenarios": {
+        "principal": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/gastos/page.tsx#GastosPage#literal#2cad39dd350bcee6#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        }
+      }
+    },
+    "app/studio/(app)/inspecciones/page.tsx": {
+      "classification": "módulo",
+      "scenarios": {
+        "app/studio/(app)/inspecciones/_components/InspeccionesClient.tsx#InspeccionesClient?editing:sí|app/studio/(app)/inspecciones/_components/ReportEditor.tsx#ReportEditor?tab === \"vista\":sí|app/studio/(app)/inspecciones/_components/ReportPreview.tsx#ReportPreview?isFactory:sí": {
+          "titles": 2,
+          "origins": [
+            "app/studio/(app)/inspecciones/_components/InspeccionesClient.tsx#InspeccionesClient#literal#98fbcecf0148a00c#1",
+            "app/studio/(app)/inspecciones/_components/ReportPreview.tsx#FactorySheets#literal#49b7c42829bcd2e2#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        },
+        "app/studio/(app)/inspecciones/_components/InspeccionesClient.tsx#InspeccionesClient?editing:sí|app/studio/(app)/inspecciones/_components/ReportEditor.tsx#ReportEditor?tab === \"vista\":sí|app/studio/(app)/inspecciones/_components/ReportPreview.tsx#ReportPreview?isFactory:no": {
+          "titles": 2,
+          "origins": [
+            "app/studio/(app)/inspecciones/_components/InspeccionesClient.tsx#InspeccionesClient#literal#98fbcecf0148a00c#1",
+            "app/studio/(app)/inspecciones/_components/ReportPreview.tsx#PsiSheets#literal#49b7c42829bcd2e2#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        },
+        "app/studio/(app)/inspecciones/_components/InspeccionesClient.tsx#InspeccionesClient?editing:sí|app/studio/(app)/inspecciones/_components/ReportEditor.tsx#ReportEditor?tab === \"vista\":no": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/inspecciones/_components/InspeccionesClient.tsx#InspeccionesClient#literal#98fbcecf0148a00c#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        },
+        "app/studio/(app)/inspecciones/_components/InspeccionesClient.tsx#InspeccionesClient?editing:no": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/inspecciones/_components/InspeccionesClient.tsx#InspeccionesClient#literal#98fbcecf0148a00c#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        }
+      }
+    },
+    "app/studio/(app)/inventario/page.tsx": {
+      "classification": "módulo",
+      "scenarios": {
+        "principal": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/inventario/_components/InventarioClient.tsx#InventarioClient#literal#228d7ddcb65bec55#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        }
+      }
+    },
+    "app/studio/(app)/legal/evidencia/[code]/page.tsx": {
+      "classification": "módulo",
+      "scenarios": {
+        "principal": {
+          "titles": 0,
+          "origins": [],
+          "canonical": 0,
+          "unknown": []
+        }
+      }
+    },
+    "app/studio/(app)/legal/expediente/[code]/page.tsx": {
+      "classification": "módulo",
+      "scenarios": {
+        "principal": {
+          "titles": 0,
+          "origins": [],
+          "canonical": 0,
+          "unknown": []
+        }
+      }
+    },
+    "app/studio/(app)/mailing/page.tsx": {
+      "classification": "módulo",
+      "scenarios": {
+        "app/studio/(app)/mailing/page.tsx#MailingAdminPage?!link?.tenant_id:sí": {
+          "titles": 0,
+          "origins": [],
+          "canonical": 0,
+          "unknown": []
+        },
+        "app/studio/(app)/mailing/page.tsx#MailingAdminPage?!link?.tenant_id:no": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/mailing/page.tsx#MailingAdminPage#literal#1177a248536fb9e2#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        }
+      }
+    },
+    "app/studio/(app)/marketing/calendario/page.tsx": {
+      "classification": "módulo",
+      "scenarios": {
+        "principal": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/marketing/calendario/page.tsx#MarketingCalendarioPage#literal#8a963f21ac4374da#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        }
+      }
+    },
+    "app/studio/(app)/marketing/docs/page.tsx": {
+      "classification": "módulo",
+      "scenarios": {
+        "principal": {
+          "titles": 0,
+          "origins": [],
+          "canonical": 0,
+          "unknown": []
+        }
+      }
+    },
+    "app/studio/(app)/marketing/hub/page.tsx": {
+      "classification": "módulo",
+      "scenarios": {
+        "principal": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/marketing/hub/page.tsx#MarketingHubPage#literal#ad0e2a6b6707eb49#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        }
+      }
+    },
+    "app/studio/(app)/marketing/newsletter/page.tsx": {
+      "classification": "módulo",
+      "scenarios": {
+        "app/studio/(app)/marketing/newsletter/page.tsx#NewsletterCampaignsPage?!tenant?.tenant_id:sí": {
+          "titles": 0,
+          "origins": [],
+          "canonical": 0,
+          "unknown": []
+        },
+        "app/studio/(app)/marketing/newsletter/page.tsx#NewsletterCampaignsPage?!tenant?.tenant_id:no": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/marketing/newsletter/page.tsx#NewsletterCampaignsPage#literal#667f792fd2391b45#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        }
+      }
+    },
+    "app/studio/(app)/marketing/noticias-web/page.tsx": {
+      "classification": "módulo",
+      "scenarios": {
+        "app/studio/(app)/marketing/noticias-web/page.tsx#NoticiasWebPage?!link?.tenant_id:sí": {
+          "titles": 0,
+          "origins": [],
+          "canonical": 0,
+          "unknown": []
+        },
+        "app/studio/(app)/marketing/noticias-web/page.tsx#NoticiasWebPage?!link?.tenant_id:no": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/marketing/noticias-web/page.tsx#NoticiasWebPage#literal#c267f6b5b350acef#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        }
+      }
+    },
+    "app/studio/(app)/marketing/noticias-web/publicadas/[id]/page.tsx": {
+      "classification": "módulo",
+      "scenarios": {
+        "principal": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/marketing/noticias-web/_components/NoticiasShell.tsx#NoticiasShell#literal#d28b3e2debd82e4f#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        }
+      }
+    },
+    "app/studio/(app)/marketing/noticias-web/publicadas/page.tsx": {
+      "classification": "módulo",
+      "scenarios": {
+        "principal": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/marketing/noticias-web/_components/NoticiasShell.tsx#NoticiasShell#literal#d28b3e2debd82e4f#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        }
+      }
+    },
+    "app/studio/(app)/marketing/noticias-web/retirar/[id]/page.tsx": {
+      "classification": "módulo",
+      "scenarios": {
+        "principal": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/marketing/noticias-web/_components/NoticiasShell.tsx#NoticiasShell#literal#d28b3e2debd82e4f#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        }
+      }
+    },
+    "app/studio/(app)/marketing/page.tsx": {
+      "classification": "módulo",
+      "scenarios": {
+        "principal": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/marketing/page.tsx#MarketingPage#literal#e48589f07a84f141#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        }
+      }
+    },
+    "app/studio/(app)/menciones/page.tsx": {
+      "classification": "módulo",
+      "scenarios": {
+        "principal": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/menciones/page.tsx#MencionesPage#literal#a17937ef54ea44cf#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        }
+      }
+    },
+    "app/studio/(app)/mis-bugs/page.tsx": {
+      "classification": "módulo",
+      "scenarios": {
+        "principal": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/mis-bugs/page.tsx#MisBugsPage#literal#58d638c4bd7b7e6f#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        }
+      }
+    },
+    "app/studio/(app)/naviera/page.tsx": {
+      "classification": "módulo",
+      "scenarios": {
+        "principal": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/naviera/_components/NavieraClient.tsx#NavieraClient#literal#aede56183d546a53#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        }
+      }
+    },
+    "app/studio/(app)/no-olvidar/page.tsx": {
+      "classification": "módulo",
+      "scenarios": {
+        "principal": {
+          "titles": 0,
+          "origins": [],
+          "canonical": 0,
+          "unknown": []
+        }
+      }
+    },
+    "app/studio/(app)/nomina/empleados/[codigo]/page.tsx": {
+      "classification": "módulo",
+      "scenarios": {
+        "app/studio/(app)/nomina/empleados/[codigo]/page.tsx#FichaEmpleadoPage?lookup.kind === \"error\":sí": {
+          "titles": 0,
+          "origins": [],
+          "canonical": 0,
+          "unknown": []
+        },
+        "app/studio/(app)/nomina/empleados/[codigo]/page.tsx#FichaEmpleadoPage?lookup.kind === \"error\":no": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/nomina/empleados/[codigo]/_components/FichaEmpleadoVista.tsx#FichaEmpleadoVista#literal#6e9e9e2f6c5c52a8#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        }
+      }
+    },
+    "app/studio/(app)/nomina/page.tsx": {
+      "classification": "módulo",
+      "scenarios": {
+        "principal": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/nomina/page.tsx#NominaPage#literal#cd7922c7a77643ae#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        }
+      }
+    },
+    "app/studio/(app)/operarios/page.tsx": {
+      "classification": "módulo",
+      "scenarios": {
+        "principal": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/operarios/page.tsx#OperariosPage#literal#8ebe715ef9ded483#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        }
+      }
+    },
+    "app/studio/(app)/ordenes-compra/page.tsx": {
+      "classification": "módulo",
+      "scenarios": {
+        "principal": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/ordenes-compra/_components/OrdenesCompraClient.tsx#OrdenesCompraClient#literal#d5daf3f446516254#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        }
+      }
+    },
+    "app/studio/(app)/ordenes-venta/page.tsx": {
+      "classification": "módulo",
+      "scenarios": {
+        "principal": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/ordenes-venta/_components/OrdenesVentaClient.tsx#OrdenesVentaClient#literal#2f08f72a859407d1#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        }
+      }
+    },
+    "app/studio/(app)/proveedores/page.tsx": {
+      "classification": "módulo",
+      "scenarios": {
+        "principal": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/proveedores/_components/ProveedoresClient.tsx#ProveedoresClient#literal#593976babece06fb#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        }
+      }
+    },
+    "app/studio/(app)/reclamos/page.tsx": {
+      "classification": "módulo",
+      "scenarios": {
+        "principal": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/reclamos/_components/ReclamosClient.tsx#ReclamosClient#literal#a76b42dedc740137#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        }
+      }
+    },
+    "app/studio/(app)/rendiciones/[code]/page.tsx": {
+      "classification": "módulo",
+      "scenarios": {
+        "principal": {
+          "titles": 0,
+          "origins": [],
+          "canonical": 0,
+          "unknown": []
+        }
+      }
+    },
+    "app/studio/(app)/rendiciones/page.tsx": {
+      "classification": "módulo",
+      "scenarios": {
+        "app/studio/(app)/rendiciones/page.tsx#RendicionesPage?!link?.tenant_id:sí": {
+          "titles": 0,
+          "origins": [],
+          "canonical": 0,
+          "unknown": []
+        },
+        "app/studio/(app)/rendiciones/page.tsx#RendicionesPage?!link?.tenant_id:no": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/rendiciones/_components/RendicionesClient.tsx#RendicionesClient#literal#5f981133f2646b69#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        }
+      }
+    },
+    "app/studio/(app)/reportes/embarques-sin-facturar/page.tsx": {
+      "classification": "módulo",
+      "scenarios": {
+        "principal": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/reportes/embarques-sin-facturar/page.tsx#EmbarquesSinFacturarPage#literal#ae16462dad629a13#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        }
+      }
+    },
+    "app/studio/(app)/reportes/page.tsx": {
+      "classification": "módulo",
+      "scenarios": {
+        "principal": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/reportes/_components/ReportesClient.tsx#ReportesClient#literal#d0eafe26fbda4b29#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        }
+      }
+    },
+    "app/studio/(app)/seniat/page.tsx": {
+      "classification": "módulo",
+      "scenarios": {
+        "app/studio/(app)/seniat/_components/FilingDetailDrawer.tsx#FilingDetailDrawer?isCleared:sí|app/studio/(app)/seniat/_components/FilingDetailDrawer.tsx#formatDate?!iso:sí|app/studio/(app)/seniat/_components/SeniatClient.tsx#SeniatClient?filingDetail:sí": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/seniat/page.tsx#SeniatPage#literal#f69d8a56f1129dbb#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        },
+        "app/studio/(app)/seniat/_components/FilingDetailDrawer.tsx#FilingDetailDrawer?isCleared:sí|app/studio/(app)/seniat/_components/FilingDetailDrawer.tsx#formatDate?!iso:no|app/studio/(app)/seniat/_components/SeniatClient.tsx#SeniatClient?filingDetail:sí": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/seniat/page.tsx#SeniatPage#literal#f69d8a56f1129dbb#1"
+          ],
+          "canonical": 0,
+          "unknown": [
+            "try con retorno:app/studio/(app)/seniat/_components/FilingDetailDrawer.tsx#formatDate"
+          ]
+        },
+        "app/studio/(app)/seniat/_components/FilingDetailDrawer.tsx#FilingDetailDrawer?isCleared:no|app/studio/(app)/seniat/_components/SeniatClient.tsx#SeniatClient?filingDetail:sí": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/seniat/page.tsx#SeniatPage#literal#f69d8a56f1129dbb#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        },
+        "app/studio/(app)/seniat/_components/SeniatClient.tsx#SeniatClient?filingDetail:no": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/seniat/page.tsx#SeniatPage#literal#f69d8a56f1129dbb#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        }
+      }
+    },
+    "app/studio/(app)/servicios/page.tsx": {
+      "classification": "módulo",
+      "scenarios": {
+        "principal": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/servicios/_components/ServiciosClient.tsx#ServiciosClient#literal#52744fa422de3621#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        }
+      }
+    },
+    "app/studio/(app)/tarifas/page.tsx": {
+      "classification": "módulo",
+      "scenarios": {
+        "principal": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/tarifas/_components/TarifasClient.tsx#TarifasClient#literal#f8e9adda064dfc40#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        }
+      }
+    },
+    "app/studio/(app)/tesoreria/page.tsx": {
+      "classification": "módulo",
+      "scenarios": {
+        "principal": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/tesoreria/_components/TesoreriaClient.tsx#TesoreriaClient#literal#39812de682f211fa#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        }
+      }
+    },
+    "app/studio/(app)/tms/page.tsx": {
+      "classification": "módulo",
+      "scenarios": {
+        "principal": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/tms/page.tsx#TmsPage#literal#b100f8fdced36d4f#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        }
+      }
+    },
+    "app/studio/(app)/tracking/[id]/page.tsx": {
+      "classification": "módulo",
+      "scenarios": {
+        "principal": {
+          "titles": 0,
+          "origins": [],
+          "canonical": 0,
+          "unknown": []
+        }
+      }
+    },
+    "app/studio/(app)/tracking/nuevo/page.tsx": {
+      "classification": "módulo",
+      "scenarios": {
+        "principal": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/tracking/nuevo/_components/CreateShipmentForm.tsx#CreateShipmentForm#literal#3c3f2a59f2558d45#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        }
+      }
+    },
+    "app/studio/(app)/tracking/page.tsx": {
+      "classification": "módulo",
+      "scenarios": {
+        "principal": {
+          "titles": 1,
+          "origins": [
+            "canonical:app/studio/_components/ui/EncabezadoPagina.tsx#EncabezadoPagina"
+          ],
+          "canonical": 1,
+          "unknown": []
+        }
+      }
+    },
+    "app/studio/(app)/usuarios/page.tsx": {
+      "classification": "módulo",
+      "scenarios": {
+        "app/studio/(app)/usuarios/page.tsx#UsuariosPage?!link?.tenant_id:sí": {
+          "titles": 0,
+          "origins": [],
+          "canonical": 0,
+          "unknown": []
+        },
+        "app/studio/(app)/usuarios/page.tsx#UsuariosPage?!link?.tenant_id:no|app/studio/(app)/usuarios/page.tsx#UsuariosPage?supabaseAdminForListing:sí": {
+          "titles": 0,
+          "origins": [],
+          "canonical": 0,
+          "unknown": [
+            "try con retorno:app/studio/(app)/usuarios/page.tsx#UsuariosPage"
+          ]
+        },
+        "app/studio/(app)/usuarios/page.tsx#UsuariosPage?!link?.tenant_id:no|app/studio/(app)/usuarios/page.tsx#UsuariosPage?supabaseAdminForListing:no": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/usuarios/page.tsx#UsuariosPage#literal#d788db0a1c1ddbf4#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        }
+      }
+    },
+    "app/studio/(app)/ve/page.tsx": {
+      "classification": "módulo",
+      "scenarios": {
+        "principal": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/ve/page.tsx#VePage#literal#9827d5e52ba63cc4#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        }
+      }
+    },
+    "app/studio/(auth)/login/page.tsx": {
+      "classification": "autenticación",
+      "scenarios": {
+        "principal": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(auth)/login/LoginForm.tsx#LoginForm#literal#ee7cff360a8bac0c#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        }
+      }
+    },
+    "app/studio/(auth)/login/recuperar/page.tsx": {
+      "classification": "autenticación",
+      "scenarios": {
+        "app/studio/(auth)/login/recuperar/RecoveryForm.tsx#RecoveryForm?state.sent:sí": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(auth)/login/recuperar/RecoveryForm.tsx#RecoveryForm#literal#ec36c55b502c666a#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        },
+        "app/studio/(auth)/login/recuperar/RecoveryForm.tsx#RecoveryForm?state.sent:no": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(auth)/login/recuperar/RecoveryForm.tsx#RecoveryForm#literal#38f34f3d741f931a#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        }
+      }
+    },
+    "app/studio/(panel)/cerrar-chat/page.tsx": {
+      "classification": "panel embebido",
+      "scenarios": {
+        "principal": {
+          "titles": 0,
+          "origins": [],
+          "canonical": 0,
+          "unknown": []
+        }
+      }
+    },
+    "app/studio/(panel)/ficha-chat/page.tsx": {
+      "classification": "panel embebido",
+      "scenarios": {
+        "app/studio/(panel)/ficha-chat/_components/FichaDtdView.tsx#FichaDtdView?switch:\"esperando\"": {
+          "titles": 0,
+          "origins": [],
+          "canonical": 0,
+          "unknown": []
+        },
+        "app/studio/(panel)/ficha-chat/_components/FichaDtdView.tsx#FichaDtdView?switch:\"cargando\"": {
+          "titles": 0,
+          "origins": [],
+          "canonical": 0,
+          "unknown": []
+        },
+        "app/studio/(panel)/ficha-chat/_components/FichaDtdView.tsx#FichaDtdView?switch:\"sin_sesion\"": {
+          "titles": 0,
+          "origins": [],
+          "canonical": 0,
+          "unknown": []
+        },
+        "app/studio/(panel)/ficha-chat/_components/FichaDtdView.tsx#FichaDtdView?switch:\"error\"": {
+          "titles": 0,
+          "origins": [],
+          "canonical": 0,
+          "unknown": []
+        },
+        "app/studio/(panel)/ficha-chat/_components/FichaDtdView.tsx#FichaDtdView?switch:\"sin_ficha\"": {
+          "titles": 0,
+          "origins": [],
+          "canonical": 0,
+          "unknown": []
+        },
+        "app/studio/(panel)/ficha-chat/_components/FichaDtdView.tsx#FichaDtdView?switch:\"ficha\"": {
+          "titles": 0,
+          "origins": [],
+          "canonical": 0,
+          "unknown": []
+        }
+      }
+    },
+    "app/studio/practica/page.tsx": {
+      "classification": "módulo",
+      "scenarios": {
+        "principal": {
+          "titles": 1,
+          "origins": [
+            "app/studio/practica/PracticaPersonal.tsx#PracticaPersonal#literal#23e09c5510b94403#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        }
+      }
+    }
+  },
+  "referenceInventory": {
+    "tsxInspected": 700,
+    "literal": 93,
+    "canonicalInstances": 7
+  }
+}
