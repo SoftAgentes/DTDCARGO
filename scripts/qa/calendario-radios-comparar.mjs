@@ -1,8 +1,14 @@
 // Compara los recibos DOM y PNG; falla ante diferencia o cobertura incompleta.
-const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
+import fs from 'node:fs';
+import path from 'node:path';
+import assert from 'node:assert/strict';
+import { isDeepStrictEqual } from 'node:util';
+import { createRequire } from 'node:module';
+import { pathToFileURL } from 'node:url';
 const out=process.argv[2], deps=process.env.F9_NODE_MODULES || path.join(process.cwd(),'node_modules');
 const pngDir=fs.readdirSync(path.join(deps,'.pnpm')).find(n=>/^pngjs@/.test(n));
-const {PNG}=require(path.join(deps,'.pnpm',pngDir,'node_modules/pngjs'));
+const resolve = createRequire(import.meta.url).resolve;
+const {PNG}=(await import(pathToFileURL(resolve('pngjs', { paths: [path.join(deps,'.pnpm',pngDir,'node_modules')] })).href)).default;
 const expected={'AgendaView:1':'10px','CalendarClient:1':'10px','CalendarLegend:1':'3px','EventChip:1':'3px','MonthView:1':'10px','MonthView:2':'3px','UpcomingHolidaysCard:1':'10px'};
 const read=file=>JSON.parse(fs.readFileSync(path.join(out,file),'utf8').replace(/^\uFEFF/,''));
 const rows=[],coverage=new Set();let observations=0;
@@ -14,7 +20,7 @@ for(const theme of ['light','dark'])for(const density of ['normal','compact','ul
     assert.ok(value.fonts.every(f=>f.status==='loaded'));
     for(const e of value.elements){assert.ok(expected[e.site],e.site);assert.deepEqual(e.radii,Array(4).fill(expected[e.site]));coverage.add([variant,theme,density,e.site].join('|'));observations++;}
   }
-  const equal=require('node:util').isDeepStrictEqual(a,b);
+  const equal=isDeepStrictEqual(a,b);
   const pa=PNG.sync.read(fs.readFileSync(path.join(out,'base-'+state+'.png'))),pb=PNG.sync.read(fs.readFileSync(path.join(out,'candidata-'+state+'.png')));
   assert.equal(pa.width,pb.width);assert.equal(pa.height,pb.height);
   let pixels=0;

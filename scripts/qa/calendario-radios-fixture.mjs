@@ -1,16 +1,21 @@
 // SDD-0688 F9: fixture local con fuentes reales y datos ficticios; no inicia servidor.
-const fs = require('node:fs'), path = require('node:path'), { execFileSync } = require('node:child_process');
+import fs from 'node:fs';
+import path from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { createRequire } from 'node:module';
+import { pathToFileURL } from 'node:url';
 const root = process.cwd(), out = process.argv[2];
 if (!out) throw Error('Indica directorio local de evidencia');
 const deps = process.env.F9_NODE_MODULES || path.join(root, 'node_modules');
-const ts = require(path.join(deps, 'typescript'));
+const resolve = createRequire(import.meta.url).resolve;
+const ts = (await import(pathToFileURL(resolve('typescript', { paths: [deps] })).href)).default;
 const esbuildDir = fs.readdirSync(path.join(deps, '.pnpm')).find(n => /^esbuild@/.test(n));
-const esbuild = require(path.join(deps, '.pnpm', esbuildDir, 'node_modules/esbuild'));
+const esbuild = (await import(pathToFileURL(resolve('esbuild', { paths: [path.join(deps, '.pnpm', esbuildDir, 'node_modules')] })).href)).default;
 const base = '60d2a7a14925731f7df15b242b6d98fda4b8ceb1';
 const names = ['AgendaView','CalendarClient','CalendarLegend','EventChip','MonthView','UpcomingHolidaysCard'];
-const dir = 'app/studio/(app)/calendario/_components/';
 const manifest = { base, candidate: execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim(), sources: {}, instrumentation: 'Solo data-f9-site en los siete JSX reales; sin cambios de estilo ni handlers', synthetic: true };
-const digest = s => require('node:crypto').createHash('sha256').update(s).digest('hex');
+const digest = s => createHash('sha256').update(s).digest('hex');
 function instrument(file, source, variant) {
   const ast = ts.createSourceFile(file,source,ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX), inserts=[];
   let i=0;
@@ -39,7 +44,7 @@ fs.mkdirSync(out,{recursive:true});
     await esbuild.build({stdin:{contents:entry,resolveDir:root,loader:'tsx'},bundle:true,outfile:path.join(out,variant+'.js'),jsx:'automatic',nodePaths:[deps],plugins:[{name:'f9-local',setup(b){
       b.onResolve({filter:/^next\/(navigation|link)$/},a=>({path:a.path,namespace:'doble-local'}));
       b.onLoad({filter:/.*/,namespace:'doble-local'},a=>({contents:a.path.endsWith('navigation')?'export const useRouter=()=>({replace:()=>{}});export const useSearchParams=()=>new URLSearchParams(location.search);':"import React from 'react';export default function Link({children,...props}){return React.createElement('a',props,children)}",loader:'js',resolveDir:root}));
-      b.onResolve({filter:/^@\//},a=>{let p=path.join(root,a.path.slice(2));for(const suffix of ['','.tsx','.ts','/index.tsx','/index.ts'])if(fs.existsSync(p+suffix)&&fs.statSync(p+suffix).isFile())return{path:p+suffix};throw Error('Import sin resolver '+p)});
+      b.onResolve({filter:/^@\//},a=>{const p=path.join(root,a.path.slice(2));for(const suffix of ['','.tsx','.ts','/index.tsx','/index.ts'])if(fs.existsSync(p+suffix)&&fs.statSync(p+suffix).isFile())return{path:p+suffix};throw Error('Import sin resolver '+p)});
       b.onLoad({filter:/calendario[\\/]_components[\\/].*\.tsx$/},a=>{
         const file=path.relative(root,a.path).replaceAll('\\','/');
         if(!names.includes(path.basename(file,'.tsx')))return;

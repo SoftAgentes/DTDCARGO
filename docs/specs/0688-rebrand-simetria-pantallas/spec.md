@@ -888,3 +888,18 @@ Encargo task_c338c21f4b39; producto e33da082b contra 60d2a7a149. Tras cierre fis
 - `docs/specs/0688-rebrand-simetria-pantallas/higiene-f9.md`
 - `docs/specs/0688-rebrand-simetria-pantallas/spec.md`
 - `.agents/handoffs/task_c338c21f4b39.md`
+
+
+### Fase 9: compatibilidad ESM del instrumental de Calendario
+
+Encargo task_c702259d2053, hijo calendario-radios-esm-0688 desde 14c921b9d. Dos ejecutables migrados a .mjs, sin modificar producto, configuracion lint, capturas, inventarios ni recibos historicos. Invocaciones activas actualizadas en higiene-f9.md. API ESLint 9.39.5 canonica de 50cb sobre config y entradas reales: cero errores/warnings. Cuatro controles focales manuales aprobados tras relevo de F5: generacion equivalente, comparacion de entrada real y negativos independientes DOM/PNG en copias desechables. Recibo calendario-radios-esm-recibo.json. No amplia el gate gradual F9 ni ejecuta verify general; composicion futura aparte. Relevo fisico a Tracking completado.
+
+Allowlist exacta:
+
+- `scripts/qa/calendario-radios-fixture.cjs` -> `scripts/qa/calendario-radios-fixture.mjs`
+- `scripts/qa/calendario-radios-comparar.cjs` -> `scripts/qa/calendario-radios-comparar.mjs`
+- `scripts/tests/calendario-radios-esm.node.mjs`
+- `docs/specs/0688-rebrand-simetria-pantallas/higiene-f9.md`
+- `docs/specs/0688-rebrand-simetria-pantallas/spec.md` (solo apendice)
+- `docs/specs/0688-rebrand-simetria-pantallas/calendario-radios-esm-recibo.json`
+- `.agents/handoffs/task_c702259d2053.md`

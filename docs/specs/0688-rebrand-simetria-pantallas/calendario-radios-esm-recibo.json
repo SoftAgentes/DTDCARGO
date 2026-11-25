@@ -1,0 +1,387 @@
+{
+  "root": "C:\\Users\\AKX generator\\Desktop\\Developer\\Orca\\DTDCARGO\\calendario-radios-esm-0688",
+  "input": "C:\\Users\\AKX generator\\AppData\\Local\\DTD-rebrand-evidencia\\0688-f9-visual-e33da082b",
+  "work": "C:\\Users\\AKXGEN~1\\AppData\\Local\\Temp\\dtd-calendario-esm-LWuTKx",
+  "base": "14c921b9d2bcb7dcf5f67b6f4efa64b0fc9168a4",
+  "checks": {
+    "lint": {
+      "version": "9.39.5",
+      "configPath": "C:\\Users\\AKX generator\\Desktop\\Developer\\Orca\\DTDCARGO\\rebrand-qa-gate-reparado\\eslint.config.mjs",
+      "configSha256": "1a712292e9979e8f7d816982692b536543fa0ccb0dca77ee41b7cb8c69e98cf5",
+      "configs": [
+        {
+          "file": "scripts/qa/calendario-radios-fixture.mjs",
+          "sha256": "f9d2f76d1b1bb8431c2acf44c8858166dc0f16d4cfbd92853489df7cf5256685",
+          "sourceType": "module",
+          "reactHooks": true
+        },
+        {
+          "file": "scripts/qa/calendario-radios-comparar.mjs",
+          "sha256": "ba35191a113857f8f157b201890d4b6f44f1e602219c0ca0c8391acedc33707f",
+          "sourceType": "module",
+          "reactHooks": true
+        }
+      ],
+      "results": [
+        {
+          "file": "C:\\Users\\AKX generator\\Desktop\\Developer\\Orca\\DTDCARGO\\calendario-radios-esm-0688\\scripts\\qa\\calendario-radios-fixture.mjs",
+          "errorCount": 0,
+          "warningCount": 0,
+          "messages": []
+        },
+        {
+          "file": "C:\\Users\\AKX generator\\Desktop\\Developer\\Orca\\DTDCARGO\\calendario-radios-esm-0688\\scripts\\qa\\calendario-radios-comparar.mjs",
+          "errorCount": 0,
+          "warningCount": 0,
+          "messages": []
+        }
+      ]
+    },
+    "fixture": {
+      "status": 0,
+      "stdout": "Fixture preparado; sin servidor ni navegador",
+      "output": "C:\\Users\\AKXGEN~1\\AppData\\Local\\Temp\\dtd-calendario-esm-LWuTKx\\fixture",
+      "manifest": {
+        "base": "60d2a7a14925731f7df15b242b6d98fda4b8ceb1",
+        "candidate": "14c921b9d2bcb7dcf5f67b6f4efa64b0fc9168a4",
+        "sources": {
+          "base:app/studio/(app)/calendario/_components/CalendarClient.tsx": {
+            "sha256": "14ab935a6719b38b3cd4a1c5b431d04bb95048c8de1fa70e48a4c0a40cc96cdc",
+            "sites": 1
+          },
+          "base:app/studio/(app)/calendario/_components/MonthView.tsx": {
+            "sha256": "9decab0981817fdc961cbae9ef58b2c8cc2fffbbc3d132210634022b3ef96d99",
+            "sites": 2
+          },
+          "base:app/studio/(app)/calendario/_components/AgendaView.tsx": {
+            "sha256": "c5b0a02d30cd948ada7f1b5f2def2b7c4a66c8aab3a9f9f9eb960a9bed92a030",
+            "sites": 1
+          },
+          "base:app/studio/(app)/calendario/_components/CalendarLegend.tsx": {
+            "sha256": "677dbef2705aefa0d28781bbfe7e844ec43f73a58b6b6882128dcb0d5621900a",
+            "sites": 1
+          },
+          "base:app/studio/(app)/calendario/_components/UpcomingHolidaysCard.tsx": {
+            "sha256": "1e8b2c13a177a188b1e756e24e57a098c213a6329132e34272cf469b6377c04a",
+            "sites": 1
+          },
+          "base:app/studio/(app)/calendario/_components/EventChip.tsx": {
+            "sha256": "2a9bb59bfc96cb54830335ac025f630defd3d4e2eb417513e4a99ce4250934b2",
+            "sites": 1
+          },
+          "candidata:app/studio/(app)/calendario/_components/CalendarClient.tsx": {
+            "sha256": "9768f3ea4e28cd63fbd68e3c487b3bfc7572553f05b06bcb1a86ee609a3202e1",
+            "sites": 1
+          },
+          "candidata:app/studio/(app)/calendario/_components/AgendaView.tsx": {
+            "sha256": "c4345a67476afce3d728996800596a18700487240c5fb648b90a55b78ff0a5d7",
+            "sites": 1
+          },
+          "candidata:app/studio/(app)/calendario/_components/CalendarLegend.tsx": {
+            "sha256": "72e7adef99a9f29d447ba24f1dba67526dacd830ee2fdc7e9295ec12061f3792",
+            "sites": 1
+          },
+          "candidata:app/studio/(app)/calendario/_components/UpcomingHolidaysCard.tsx": {
+            "sha256": "dcf5b3850fc920537e3bc45b9133d6994242eb55428fd4e774037a7b6efe4ea7",
+            "sites": 1
+          },
+          "candidata:app/studio/(app)/calendario/_components/MonthView.tsx": {
+            "sha256": "e385f025e07708e18c2bf6a060964c981f5933a53edc27f0da895136a24a2649",
+            "sites": 2
+          },
+          "candidata:app/studio/(app)/calendario/_components/EventChip.tsx": {
+            "sha256": "07154a0089fc0d2175f1bcb879dbf84ff12d122f2cf1c269b8ca3787b7ece4fe",
+            "sites": 1
+          }
+        },
+        "instrumentation": "Solo data-f9-site en los siete JSX reales; sin cambios de estilo ni handlers",
+        "synthetic": true,
+        "cssSha256": "210bef32f439424a0a4283c0fe5e79f302541c6b42db4f319784d6fae5201e98"
+      },
+      "preserved": [
+        "base.html",
+        "candidata.html",
+        "fixture.css",
+        "nunito-sans-latin-wght.woff2",
+        "sora-latin-wght.woff2",
+        "jetbrains-mono-latin-wght.woff2"
+      ],
+      "referenceCodeSha256": "a1af180c0ceffecbfc4bae799e065279d7a88359f9339a010689c4c688a605d5",
+      "referenceOut": "C:\\Users\\AKXGEN~1\\AppData\\Local\\Temp\\dtd-calendario-esm-LWuTKx\\control-cjs",
+      "manifestContentEqual": true,
+      "otherOutputsByteEqual": true
+    },
+    "positive": {
+      "status": 0,
+      "output": "C:\\Users\\AKXGEN~1\\AppData\\Local\\Temp\\dtd-calendario-esm-LWuTKx\\positivo",
+      "summary": {
+        "base": "60d2a7a14925731f7df15b242b6d98fda4b8ceb1",
+        "candidate": "e33da082be3ab119274c1d1a3609720085bc46dd",
+        "cssSha256": "210bef32f439424a0a4283c0fe5e79f302541c6b42db4f319784d6fae5201e98",
+        "viewport": {
+          "width": 1280,
+          "height": 1000,
+          "dpr": 1
+        },
+        "rows": [
+          {
+            "state": "light-normal-Mes",
+            "nodesPerVersion": 11,
+            "layoutElements": 240,
+            "domEqual": true,
+            "differentPixels": 0,
+            "image": {
+              "width": 1280,
+              "height": 1000
+            }
+          },
+          {
+            "state": "light-normal-Agenda",
+            "nodesPerVersion": 9,
+            "layoutElements": 130,
+            "domEqual": true,
+            "differentPixels": 0,
+            "image": {
+              "width": 1280,
+              "height": 1000
+            }
+          },
+          {
+            "state": "light-compact-Mes",
+            "nodesPerVersion": 11,
+            "layoutElements": 240,
+            "domEqual": true,
+            "differentPixels": 0,
+            "image": {
+              "width": 1280,
+              "height": 1000
+            }
+          },
+          {
+            "state": "light-compact-Agenda",
+            "nodesPerVersion": 9,
+            "layoutElements": 130,
+            "domEqual": true,
+            "differentPixels": 0,
+            "image": {
+              "width": 1280,
+              "height": 1000
+            }
+          },
+          {
+            "state": "light-ultra-Mes",
+            "nodesPerVersion": 11,
+            "layoutElements": 240,
+            "domEqual": true,
+            "differentPixels": 0,
+            "image": {
+              "width": 1280,
+              "height": 1000
+            }
+          },
+          {
+            "state": "light-ultra-Agenda",
+            "nodesPerVersion": 9,
+            "layoutElements": 130,
+            "domEqual": true,
+            "differentPixels": 0,
+            "image": {
+              "width": 1280,
+              "height": 1000
+            }
+          },
+          {
+            "state": "dark-normal-Mes",
+            "nodesPerVersion": 11,
+            "layoutElements": 240,
+            "domEqual": true,
+            "differentPixels": 0,
+            "image": {
+              "width": 1280,
+              "height": 1000
+            }
+          },
+          {
+            "state": "dark-normal-Agenda",
+            "nodesPerVersion": 9,
+            "layoutElements": 130,
+            "domEqual": true,
+            "differentPixels": 0,
+            "image": {
+              "width": 1280,
+              "height": 1000
+            }
+          },
+          {
+            "state": "dark-compact-Mes",
+            "nodesPerVersion": 11,
+            "layoutElements": 240,
+            "domEqual": true,
+            "differentPixels": 0,
+            "image": {
+              "width": 1280,
+              "height": 1000
+            }
+          },
+          {
+            "state": "dark-compact-Agenda",
+            "nodesPerVersion": 9,
+            "layoutElements": 130,
+            "domEqual": true,
+            "differentPixels": 0,
+            "image": {
+              "width": 1280,
+              "height": 1000
+            }
+          },
+          {
+            "state": "dark-ultra-Mes",
+            "nodesPerVersion": 11,
+            "layoutElements": 240,
+            "domEqual": true,
+            "differentPixels": 0,
+            "image": {
+              "width": 1280,
+              "height": 1000
+            }
+          },
+          {
+            "state": "dark-ultra-Agenda",
+            "nodesPerVersion": 9,
+            "layoutElements": 130,
+            "domEqual": true,
+            "differentPixels": 0,
+            "image": {
+              "width": 1280,
+              "height": 1000
+            }
+          }
+        ],
+        "observations": 240,
+        "cornerValues": 960,
+        "coveredSiteConfigurations": 84,
+        "expectedSiteConfigurations": 84,
+        "verdict": "PASO"
+      }
+    },
+    "negative": {
+      "dom": {
+        "status": 1,
+        "output": "C:\\Users\\AKXGEN~1\\AppData\\Local\\Temp\\dtd-calendario-esm-LWuTKx\\negativo-dom",
+        "row": {
+          "state": "light-normal-Mes",
+          "nodesPerVersion": 11,
+          "layoutElements": 240,
+          "domEqual": false,
+          "differentPixels": 0,
+          "image": {
+            "width": 1280,
+            "height": 1000
+          }
+        }
+      },
+      "png": {
+        "status": 1,
+        "output": "C:\\Users\\AKXGEN~1\\AppData\\Local\\Temp\\dtd-calendario-esm-LWuTKx\\negativo-png",
+        "row": {
+          "state": "light-normal-Mes",
+          "nodesPerVersion": 11,
+          "layoutElements": 240,
+          "domEqual": true,
+          "differentPixels": 1,
+          "image": {
+            "width": 1280,
+            "height": 1000
+          }
+        }
+      }
+    }
+  },
+  "originalEvidenceHashes": {
+    "base-dark-compact-Agenda.json": "48dbf522e97917e86d43194580738128fc2fb21a34c49a81cd2c3f24b257b7a8",
+    "base-dark-compact-Agenda.png": "004bb1f257ce441d96eb5445c1ab204ea8f06df859d8c93d9695176de3b65a6e",
+    "base-dark-compact-Mes.json": "8068c763c2bf6b0b67df30220aaa4ff6b59281a0f87e8d27b0ce9b1eab154263",
+    "base-dark-compact-Mes.png": "47d52ddae5a711257c9746dc7ba7e44eb0f01455c4f5b2230bed669c3bf86a20",
+    "base-dark-normal-Agenda.json": "cb59027bc66f23bf4f5b55c6258ca36320de2b1980e31e4b7be59f6c2841edc8",
+    "base-dark-normal-Agenda.png": "273eb2f8b0a894bed4acb7117316d0f4d5ea5ecd8b50c27599606c50c85d83cd",
+    "base-dark-normal-Mes.json": "6896c3ec31a4282c72e1b08cd5cc428ba4e8455fd4e1492081c666748eaa5b56",
+    "base-dark-normal-Mes.png": "c7888e7fac2730f097810a88a41ba11ace501cfabc859c639c07a2b677ce04de",
+    "base-dark-ultra-Agenda.json": "2d875a38a4950c58c412a406e74e26499fb049758406a44da54498e615c65008",
+    "base-dark-ultra-Agenda.png": "976e914a76a414fb843d7230654ba8b1a04891453e4830a2e082c79e7efcf2a7",
+    "base-dark-ultra-Mes.json": "0cd064b77d477d9ad99a7d6d74f7aafd52bc1108e86907f1b1f802dbb11e2995",
+    "base-dark-ultra-Mes.png": "967e319fb78f342ff078fe376797a5b6ce10e9edece1bbb891ae98d70d160157",
+    "base-light-compact-Agenda.json": "f8c7a46a31d453a7d2277a4598c18efb4500242792055f8bf2d947718dbaf141",
+    "base-light-compact-Agenda.png": "ebd1ee1c10a387b06eff7373b5cbaa9e787f5a70d97f46ad178b876040746715",
+    "base-light-compact-Mes.json": "660fa607babd1ce653540e308e323247c243b4dc826a7b504c864151d4fb45ed",
+    "base-light-compact-Mes.png": "4905a72ca666f3d6ef1f41750ac472f8bb393d77c68ff14e03ff7d9328605537",
+    "base-light-normal-Agenda.json": "42973778ad67f77508957e0980328beb6236808792e0c78d37d1817f9c215e32",
+    "base-light-normal-Agenda.png": "515daf3ca49b66aeb53192cf1123c8f6f9e978cb6f97fe2428bc9a7a80dbfcd6",
+    "base-light-normal-Mes.json": "83d19c170cfbbf0128299636bd0074c135a4a4776d1447ff7614d4753416dac1",
+    "base-light-normal-Mes.png": "62726b607c7b205d3d88ddbce3207b9888e6f260b6765ed1c8c2167f0a64e010",
+    "base-light-ultra-Agenda.json": "1ed82c7c1e506c0c5f4bcdf007a165938423db3e25e592f4eeec0b1eef2ac11d",
+    "base-light-ultra-Agenda.png": "e63ea252494bd44e061b676e0842f01510de8588ef97e961baaa3e1f9c683200",
+    "base-light-ultra-Mes.json": "efe4f0995203aefebc7707b676d85f558ba240e9b62f41329664f0f79dbfaade",
+    "base-light-ultra-Mes.png": "63ca2479645b91bdac95ca7d9063092f4f9f63b10f3c8f4aeef54de4720d8a04",
+    "base.html": "aacb47ba317813a3b78f4c9b45952e605af3b684c3c5742339133d37045e2390",
+    "base.js": "0ca5fd149aef90ae668bff8b4b4f657aac10e7b0c4beba2b0821c9077b71aceb",
+    "candidata-dark-compact-Agenda.json": "48dbf522e97917e86d43194580738128fc2fb21a34c49a81cd2c3f24b257b7a8",
+    "candidata-dark-compact-Agenda.png": "004bb1f257ce441d96eb5445c1ab204ea8f06df859d8c93d9695176de3b65a6e",
+    "candidata-dark-compact-Mes.json": "8068c763c2bf6b0b67df30220aaa4ff6b59281a0f87e8d27b0ce9b1eab154263",
+    "candidata-dark-compact-Mes.png": "47d52ddae5a711257c9746dc7ba7e44eb0f01455c4f5b2230bed669c3bf86a20",
+    "candidata-dark-normal-Agenda.json": "cb59027bc66f23bf4f5b55c6258ca36320de2b1980e31e4b7be59f6c2841edc8",
+    "candidata-dark-normal-Agenda.png": "273eb2f8b0a894bed4acb7117316d0f4d5ea5ecd8b50c27599606c50c85d83cd",
+    "candidata-dark-normal-Mes.json": "6896c3ec31a4282c72e1b08cd5cc428ba4e8455fd4e1492081c666748eaa5b56",
+    "candidata-dark-normal-Mes.png": "c7888e7fac2730f097810a88a41ba11ace501cfabc859c639c07a2b677ce04de",
+    "candidata-dark-ultra-Agenda.json": "2d875a38a4950c58c412a406e74e26499fb049758406a44da54498e615c65008",
+    "candidata-dark-ultra-Agenda.png": "976e914a76a414fb843d7230654ba8b1a04891453e4830a2e082c79e7efcf2a7",
+    "candidata-dark-ultra-Mes.json": "0cd064b77d477d9ad99a7d6d74f7aafd52bc1108e86907f1b1f802dbb11e2995",
+    "candidata-dark-ultra-Mes.png": "967e319fb78f342ff078fe376797a5b6ce10e9edece1bbb891ae98d70d160157",
+    "candidata-light-compact-Agenda.json": "f8c7a46a31d453a7d2277a4598c18efb4500242792055f8bf2d947718dbaf141",
+    "candidata-light-compact-Agenda.png": "ebd1ee1c10a387b06eff7373b5cbaa9e787f5a70d97f46ad178b876040746715",
+    "candidata-light-compact-Mes.json": "660fa607babd1ce653540e308e323247c243b4dc826a7b504c864151d4fb45ed",
+    "candidata-light-compact-Mes.png": "4905a72ca666f3d6ef1f41750ac472f8bb393d77c68ff14e03ff7d9328605537",
+    "candidata-light-normal-Agenda.json": "42973778ad67f77508957e0980328beb6236808792e0c78d37d1817f9c215e32",
+    "candidata-light-normal-Agenda.png": "515daf3ca49b66aeb53192cf1123c8f6f9e978cb6f97fe2428bc9a7a80dbfcd6",
+    "candidata-light-normal-Mes.json": "83d19c170cfbbf0128299636bd0074c135a4a4776d1447ff7614d4753416dac1",
+    "candidata-light-normal-Mes.png": "62726b607c7b205d3d88ddbce3207b9888e6f260b6765ed1c8c2167f0a64e010",
+    "candidata-light-ultra-Agenda.json": "1ed82c7c1e506c0c5f4bcdf007a165938423db3e25e592f4eeec0b1eef2ac11d",
+    "candidata-light-ultra-Agenda.png": "e63ea252494bd44e061b676e0842f01510de8588ef97e961baaa3e1f9c683200",
+    "candidata-light-ultra-Mes.json": "efe4f0995203aefebc7707b676d85f558ba240e9b62f41329664f0f79dbfaade",
+    "candidata-light-ultra-Mes.png": "63ca2479645b91bdac95ca7d9063092f4f9f63b10f3c8f4aeef54de4720d8a04",
+    "candidata.html": "2db135aa9371eb54c5545e3ebdd7ae0a85d771b10da770f6219cfea62ab4fc18",
+    "candidata.js": "36ced7134b52f80d34f45dc274317b0fd718d031eb098de9ac530afecba73c03",
+    "comparacion-final.json": "e089f85a2f5d686266f8004c750e557d5a79dc0219d7e61baedc986804da63a1",
+    "console-final.json": "9f97d6ac9ee618b2ce22a4c28771740efb727f5550b93e3c79c6cecbeef3eb5a",
+    "evidencia-sha256.json": "4a0ddd8e39658a159df634eefec15d9eeed0790958195757a6ca286a50b3d7e0",
+    "fixture.css": "210bef32f439424a0a4283c0fe5e79f302541c6b42db4f319784d6fae5201e98",
+    "jetbrains-mono-latin-wght.woff2": "18be452724bfdc236c074ca94a249a7f41a86752c7d04ab258ce9ed5651f6a7e",
+    "manifest.json": "16b59a780776444503705fb036fb36b8a7f5823bd612438fa036c30a14053d04",
+    "network-final.json": "e30acb9e05f39ce4d70063af0db2bfb45d1c3fd516d68ce244386c499a022a73",
+    "nunito-sans-latin-wght.woff2": "29e3890496844a9ea81975c52771c587c872b4eb317026422d1995b88d21b57d",
+    "sora-latin-wght.woff2": "fa26406eeda9a3c6ec3d9ea8813c3045d6dc755e30c716d5c094e8ef43be5a7f"
+  },
+  "originalEvidenceUnchanged": true,
+  "task": "task_c702259d2053",
+  "verdict": "PASO",
+  "tests": {
+    "passed": 4,
+    "failed": 0,
+    "skipped": 0,
+    "nativeExit": 0
+  },
+  "turno": {
+    "cesionF5": "msg_2ef93e92ec86",
+    "cierreNodePropioConfirmado": true,
+    "navegadorIniciado": false,
+    "servidorIniciado": false,
+    "cesionTracking": "msg_eb0c9aaa5887",
+    "copiaDirector": "msg_075089150fd6"
+  },
+  "initialAttempt": {
+    "passed": 3,
+    "failed": 1,
+    "reason": "El contenido completo del manifest era identico; solo diferia el orden de claves de sources por carga paralela de esbuild. Se corrigio la asercion de serializacion, manteniendo comparacion completa del JSON y byte a byte de todas las otras salidas.",
+    "log": "LOCALAPPDATA/DTD-rebrand-evidencia/0688-calendario-esm-14c921b9d/node-inicial.log"
+  },
+  "scope": "Solo dos ejecutables ESM y controles focales manuales; no gate general F9 ni inventarios ni regeneracion de capturas/historicos."
+}
