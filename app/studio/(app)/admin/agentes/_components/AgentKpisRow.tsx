@@ -14,21 +14,21 @@ export function AgentKpisRow({ kpis }: { kpis: AgentKpis }) {
     <div
       style={{
         display: "grid",
-        gridTemplateColumns: "repeat(4, minmax(0, 1fr))",
+        gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))",
         gap: 14,
       }}
     >
-      <KpiCard
+      <KpiCard style={{ minWidth: 0, overflowWrap: "anywhere" }}
         value={fmtNumeroPantalla(kpis.active)}
         label="Activos"
         sub="agentes corriendo"
       />
-      <KpiCard
+      <KpiCard style={{ minWidth: 0, overflowWrap: "anywhere" }}
         value={fmtNumeroPantalla(kpis.runsToday)}
         label="Runs hoy"
         sub="ejecuciones desde las 00:00 VE"
       />
-      <KpiCard
+      <KpiCard style={{ minWidth: 0, overflowWrap: "anywhere" }}
         value={fmtNumeroPantalla(kpis.approvalsPending)}
         label="Aprobaciones"
         sub={
@@ -37,7 +37,7 @@ export function AgentKpisRow({ kpis }: { kpis: AgentKpis }) {
             : "ninguna pendiente"
         }
       />
-      <KpiCard
+      <KpiCard style={{ minWidth: 0, overflowWrap: "anywhere" }}
         value={formatCostUsd(kpis.spendMtd)}
         label="Gasto MTD"
         sub={

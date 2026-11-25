@@ -1,0 +1,7 @@
+.costing-client { min-width: 0; }
+.costing-editor-form { container-type: inline-size; min-width: 0; }
+.costing-editor-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-4); }
+.costing-editor-field { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 150px); gap: var(--s-4); align-items: start; }
+@container (max-width: 480px) {
+  .costing-editor-summary, .costing-editor-field { grid-template-columns: minmax(0, 1fr); }
+}

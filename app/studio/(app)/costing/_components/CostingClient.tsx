@@ -1,5 +1,7 @@
 "use client";
 
+import "./CostingClient.css";
+
 import { fmtNumeroPantalla } from "@/lib/shared/cifras";
 
 /**
@@ -17,7 +19,7 @@ import { fmtNumeroPantalla } from "@/lib/shared/cifras";
  */
 
 import { formatCbm } from "@/lib/shared/cbm";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { KpiCard } from "@/app/studio/_components/ui/KpiCard";
 import { Badge } from "@/app/studio/_components/ui/Badge";
 import { EmptyState } from "@/app/studio/_components/ui/EmptyState";
@@ -108,6 +110,20 @@ export function CostingClient({
   const [tab, setTab] = useState<Tab>("overview");
   const [currency, setCurrency] = useState<DisplayCurrency>("USD");
   const [editor, setEditor] = useState<CostingRow | null>(null);
+  const editorTrigger = useRef<HTMLElement | null>(null);
+  const openEditor = (row: CostingRow) => {
+    // Capturar antes de que ActionButton se deshabilite durante onAction.
+    editorTrigger.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    setEditor(row);
+  };
+  useEffect(() => {
+    if (editor || !editorTrigger.current) return;
+    const trigger = editorTrigger.current;
+    editorTrigger.current = null;
+    // Despu?s del desmontaje del drawer y de su restauraci?n de foco gen?rica.
+    const timer = window.setTimeout(() => { if (trigger.isConnected) trigger.focus(); }, 0);
+    return () => window.clearTimeout(timer);
+  }, [editor]);
   const [tplEditor, setTplEditor] = useState<TemplateEditorState | null>(null);
 
   const rate = resolveDisplayRate(vesRate);
@@ -139,13 +155,13 @@ export function CostingClient({
     );
 
   return (
-    <div style={{ maxWidth: 1280 }}>
+    <div className="costing-client" style={{ maxWidth: 1280 }}>
       <Header
         currency={currency}
         onCurrency={setCurrency}
         rate={rate}
         hasRows={hasRows}
-        onEdit={hasRows ? () => setEditor(rows[0]) : undefined}
+        onEdit={hasRows ? () => openEditor(rows[0]) : undefined}
         onExport={hasRows ? exportCsv : undefined}
       />
 
@@ -159,23 +175,23 @@ export function CostingClient({
             marginBottom: 20,
           }}
         >
-          <KpiCard
+          <KpiCard style={{ minWidth: 0, overflowWrap: "anywhere" }}
             value={money(totals.revenue)}
             label={totals.sinTasa > 0 ? "Revenue · subtotal convertido" : "Revenue total"}
             sub={totals.sinTasa > 0 ? `${totals.sinTasa} embarque${totals.sinTasa === 1 ? "" : "s"} sin tasa · conversión incompleta` : currency === "USD" ? "facturado · USD canónico" : "facturado · en Bs."}
           />
-          <KpiCard
+          <KpiCard style={{ minWidth: 0, overflowWrap: "anywhere" }}
             value={money(totals.cost)}
             label="Costo total"
             sub={totals.sinTasa > 0 ? "costos conocidos · ingreso incompleto" : `${Math.round(costPctOfRevenue(totals))}% del revenue`}
           />
-          <KpiCard
+          <KpiCard style={{ minWidth: 0, overflowWrap: "anywhere" }}
             value={totals.sinTasa > 0 ? "—" : money(totals.margin)}
             label="Margen bruto"
             sub={totals.sinTasa > 0 ? "Pendiente · conversión incompleta" : `${fmtNumeroPantalla(Number(totals.avgMarginPct.toFixed(1)), { minimumFractionDigits: 1, maximumFractionDigits: 1 })}% promedio`}
             status={totals.sinTasa > 0 ? undefined : totals.margin < 0 ? { tono: "danger", texto: "Con pérdida" } : { tono: "success", texto: "Con margen" }}
           />
-          <KpiCard
+          <KpiCard style={{ minWidth: 0, overflowWrap: "anywhere" }}
             value={`${profitable}/${rows.length}`}
             label="Embarques OK"
             sub={
@@ -226,7 +242,7 @@ export function CostingClient({
         <OverviewView rows={rows} totals={totals} money={money} />
       )}
       {hasRows && tab === "ranking" && (
-        <RankingView rows={rows} money={money} onEdit={setEditor} />
+        <RankingView rows={rows} money={money} onEdit={openEditor} />
       )}
       {hasRows && tab === "breakdown" && <BreakdownView totals={totals} money={money} />}
       {hasRows && tab === "routes" && <RoutesView routes={routes} money={money} />}
@@ -313,7 +329,7 @@ function Header({
         </p>
       </div>
 
-      <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
         <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
           <span
             style={{
@@ -372,14 +388,17 @@ function Card({
   eyebrow,
   children,
   style,
+  scrollLabel,
 }: {
   eyebrow?: string;
+  scrollLabel?: string;
   children: React.ReactNode;
   style?: React.CSSProperties;
 }) {
   return (
     <div
       style={{
+        minWidth: 0,
         background: "var(--bg-surface)",
         border: "1px solid var(--border)",
         borderRadius: "var(--r-lg)",
@@ -399,7 +418,7 @@ function Card({
           {eyebrow}
         </div>
       )}
-      {children}
+      {scrollLabel ? <div role="region" aria-label={scrollLabel} tabIndex={0} style={{ overflowX: "auto", minWidth: 0 }}><div style={{ minWidth: "max-content" }}>{children}</div></div> : children}
     </div>
   );
 }
@@ -471,7 +490,7 @@ function OverviewView({
       <div
         style={{
           display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))",
+          gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 320px), 1fr))",
           gap: 16,
         }}
       >
@@ -592,7 +611,7 @@ function RankingView({
   const cols = "140px 1fr 110px 110px 110px 110px 80px";
 
   return (
-    <Card style={{ overflowX: "auto" }}>
+    <Card scrollLabel="Ranking de embarques">
       <div
         style={{
           padding: "14px 18px",
@@ -830,7 +849,7 @@ function RoutesView({ routes, money }: { routes: RouteMarginRow[]; money: Money 
   const cols = "1.4fr 70px 110px 110px 110px 110px";
 
   return (
-    <Card eyebrow={`${routes.length} rutas · completas por margen % · incompletas al final`} style={{ overflow: "hidden", padding: "18px 0 0" }}>
+    <Card scrollLabel="Margen por ruta" eyebrow={`${routes.length} rutas · completas por margen % · incompletas al final`} style={{ overflow: "hidden", padding: "18px 0 0" }}>
       <div
         style={{
           display: "grid",
@@ -936,7 +955,7 @@ function ContainersView({
   }
   const cols = "1.4fr 60px 110px 110px 110px 110px 100px";
   return (
-    <Card eyebrow={`${containers.length} contenedores · ${note}`} style={{ overflow: "hidden", padding: "18px 0 0" }}>
+    <Card scrollLabel="Margen por contenedor" eyebrow={`${containers.length} contenedores · ${note}`} style={{ overflow: "hidden", padding: "18px 0 0" }}>
       <div
         style={{
           display: "grid",
@@ -1081,7 +1100,7 @@ function TemplatesView({
           description="Crea un template de costos por ruta para prellenar el costeo de los embarques nuevos de esa combinación."
         />
       ) : (
-        <Card style={{ overflow: "hidden" }}>
+        <Card scrollLabel="Templates por ruta" style={{ overflow: "hidden" }}>
           <div
             style={{
               display: "grid",
@@ -1279,7 +1298,7 @@ function ForecastView({ forecast, money }: { forecast: Forecast; money: Money })
       </div>
 
       {/* Listado de estimados del pipeline */}
-      <Card style={{ overflow: "hidden" }}>
+      <Card scrollLabel="Forecast pipeline" style={{ overflow: "hidden" }}>
         <div
           style={{
             display: "grid",

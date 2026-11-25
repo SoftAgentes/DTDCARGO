@@ -710,3 +710,16 @@ Sin cambios de producto. Servir únicamente bundle, tres CSS, dos fuentes y ruta
 sintéticas exactas del fixture, loopback y 404 por defecto. Prueba HTTP focal sin
 navegador: recursos cargan y recurso ficticio inocuo no permitido devuelve 404.
 No leer archivos privados ni ensayar rutas de ataque.
+
+### Corrección tras banco Costing/Agentes (task_e41d4336d018)
+
+Autorización Director msg_71102aa2b72a, base de evidencia 01b247e26. Reflujo local de Costing y KPI Agentes, regiones de scroll para conservar todas las columnas, editor adaptable y foco al disparador al cerrar. Sin cambios de cifras, precisiones, acciones, fuentes o exportes. BCV separado. Navegador/verificación intensiva esperan turno tras ventanas actuales.
+
+Allowlist exacta previa a producto:
+- `app/studio/(app)/costing/_components/CostingClient.tsx`
+- `app/studio/(app)/costing/_components/CostingClient.css`
+- `app/studio/(app)/costing/_components/CostEditorDrawer.tsx`
+- `app/studio/(app)/admin/agentes/_components/AgentKpisRow.tsx`
+- `app/studio/(app)/costing/_components/CostingClient.reflow.test.tsx`
+- `docs/specs/0688-rebrand-simetria-pantallas/spec.md`
+- `.agents/handoffs/task_e41d4336d018-candidata.md`

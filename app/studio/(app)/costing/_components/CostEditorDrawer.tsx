@@ -1,5 +1,7 @@
 "use client";
 
+import "./CostingClient.css";
+
 import { fmtNumeroPantalla } from "@/lib/shared/cifras";
 
 /**
@@ -90,6 +92,7 @@ export function CostEditorDrawer({
       width={620}
     >
       <form
+        className="costing-editor-form"
         id={FORM_ID}
         action={formAction}
         style={{
@@ -104,13 +107,13 @@ export function CostEditorDrawer({
         <input type="hidden" name="shipment_id" value={ship.id} />
 
         {/* Header navy · revenue / costo / margen en vivo */}
-        <div
+        <div className="costing-editor-summary"
           style={{
             background: "var(--bg-sidebar)",
             borderRadius: "var(--r-lg)",
             padding: "18px 20px",
             display: "grid",
-            gridTemplateColumns: "repeat(3, 1fr)",
+
             gap: 14,
           }}
         >
@@ -126,11 +129,10 @@ export function CostEditorDrawer({
 
         {/* 7 inputs de costo */}
         {COST_CATEGORIES.map((c) => (
-          <div
+          <div className="costing-editor-field"
             key={c.key}
             style={{
               display: "grid",
-              gridTemplateColumns: "1fr 150px",
               gap: 14,
               alignItems: "start",
             }}
@@ -235,7 +237,7 @@ function HeaderMetric({
   extra?: string;
 }) {
   return (
-    <div>
+    <div style={{ minWidth: 0, overflowWrap: "anywhere" }}>
       <div
         style={{
           font: "700 10px/1 var(--f-sans)",
