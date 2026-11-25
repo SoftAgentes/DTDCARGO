@@ -539,3 +539,8 @@ esta spec y `.agents/handoffs/task_8ba0cb41f2b3.md`.
 PDF y extraccion locales bajo output/pdf, configuracion focal temporal sin commit.
 Corregir superficie guiada oculta solo al imprimir packing-list; conservar etiquetas.
 Precision por campo y rechazo de texto no numerico antes del envio, sin cambiar calculos.
+
+Evidencia de cierre: allowlist adicional de `docs/specs/0687-rebrand-cifras-formato-ve/qa/verificar-pdf.py` para extraccion, asserts y hashes de PDF locales.
+Allowlist adicional: `docs/specs/0687-rebrand-cifras-formato-ve/qa/tsconfig.json` para reproducir tipos focales sin build.
+
+Allowlist adicional antes de editar: `docs/specs/0687-rebrand-cifras-formato-ve/qa/generar-pdf.ps1`, runner local por CLI Orca con comprobacion de selector y recibos, sin red externa. Correccion P2: padding de impresion entre cifras; PDF anteriores conservados para comparar spans y glifos.

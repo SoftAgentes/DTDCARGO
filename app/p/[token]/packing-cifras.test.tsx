@@ -33,6 +33,16 @@ describe("Cifras humanas del mismo packing", () => {
     await waitFor(() => expect(request).toHaveBeenCalledTimes(1));
     cleanup();
   });
+  it("imprime la precision del campo y conserva vacio separado de cero", async () => {
+    localStorage.clear();
+    const { container } = render(<PackingListFormSection token="fixture-precision" locale="es" prefill={{ rows: [{ ...rows[0], wkg: "1,23456", cbm: "0,12345", unit: "1,23456789" }, { ...rows[1], wkg: "0", cbm: "" }] }} />);
+    await waitFor(() => expect([...container.querySelectorAll(".pl-print-number")].map(n => n.textContent)).toContain("1,235"));
+    const text = [...container.querySelectorAll(".pl-print-number")].map(n => n.textContent);
+    expect(text).toContain("0,1235"); expect(text).toContain("1,23456789");
+    expect(text).toContain("0"); expect(text).toContain("");
+    expect(text).not.toContain("1,23456");
+    cleanup();
+  });
   it.each(["es", "en", "zh"] as const)("conserva idioma %s y valores de proveedor y Portal", locale => {
     const calculated = computeTotals(rows);
     expect(computeTotals(rows.map(row => ({ ...row, unit: String(row.unit).replace(",", ".") })))).toEqual(calculated);

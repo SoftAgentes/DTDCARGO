@@ -1576,7 +1576,7 @@ export function PackingListFormSection({
           .pl-doc tr { page-break-inside: avoid; }
           .pl-doc td.calc { background: var(--color-accion-tint) !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
           .pl-doc .pl-cell, .pl-doc td.calc, .pl-doc tfoot td, .pl-doc .pl-print-number { font-size: 10px; }
-          .pl-doc .pl-print-number { text-align: right; font-family: var(--font-jetbrains-mono), ui-monospace, monospace; }
+          .pl-doc .pl-print-number { padding-inline: 7px; white-space: nowrap; text-align: right; font-family: var(--font-jetbrains-mono), ui-monospace, monospace; }
           .pl-date-hidden { display: none !important; }
           .pl-datebtn { display: none !important; }
           .pl-wh { page-break-inside: avoid; }
