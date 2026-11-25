@@ -762,3 +762,23 @@ Escape/Cancelar mientras ActionButton espera. Correccion local en Convert: retir
 autoFocus y flushSync del inicio de converting para sacar el bloqueo de la transicion;
 no cambia ActionButton ni shell. Matriz estrecha CSS 700x450 equivale al espacio de
 1400x900 al 200% de zoom; no se afirma cambio de zoom nativo del navegador.
+### Fase 5: CRM y Almacen China (task_073f37a3e6da)
+
+Base c9067214c. Allowlist previa exacta:
+- `app/studio/(app)/crm/_components/CrmPestanas.tsx`
+- `app/studio/(app)/cn/_components/EncabezadoCn.tsx`
+- `scripts/fixtures/crm-cn-encabezados.tsx`
+- `scripts/crm-cn-encabezados-fixture.mjs`
+- `scripts/crm-cn-encabezados-tipos.mjs`
+- `docs/specs/0688-rebrand-simetria-pantallas/spec.md`
+- `.agents/handoffs/task_073f37a3e6da.md`
+
+EncabezadoPagina admite ReactNode en titulo/subtitulo/acciones: conserva bajada,
+extra y sufijo chino sin extender API compartida ni modificar sus consumidores.
+KommoClient real y BandejaClient real se incluyen en fixture; Bandeja no consume
+CrmCabecera desde SDD-0680 y queda como control intacto, sin migracion adicional.
+CN conserva HeaderActions/LangToggle, callbacks, URL y sufijo con fuente/color.
+CMP-01/VIS-01/VIS-02/A11Y-01: reutilizacion proposed asignada, sin promocion;
+medir ambos idiomas, conAcciones true/false, temas, densidades y 320/390/1280.
+Preparacion/tipos ahora; navegador requiere turno coordinado despues de Tracking.
+Sin datos reales, mutaciones, permisos, servicios ni publicacion.
