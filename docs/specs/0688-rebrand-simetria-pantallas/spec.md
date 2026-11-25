@@ -1306,3 +1306,71 @@ SQL/navegador no repetidos: el SQL anterior tenía tabla mínima y FXnumeric14,4
 no acredita escala real20,8 de0495 ni reconstrucción/políticas reales. Alcance y
 revalidación pendiente en handoff task_98fe01026c99; sin aplicar migración,
 verify general ni publicación, sin promover el estado global de la SDD.
+
+
+
+### F12 · esqueleto de carga · task_cd25dd666e85
+
+Base 60d2a7a14. Inventario congelado en scripts/fixtures/f12-rutas.json: 25 page.tsx, 17 con contenido, 2 alias de redirección, 6 páginas de slots. Los dos default.tsx vacíos de @ficha permanecen intactos. 0686 grupo 2 enumera siete módulos; 0688 §5 añade dashboard: se incluyen los ocho. Los detalles y utilidades de esos módulos se incluyen, sin confundirlos con la ruta índice. Los alias renderizan fallback nulo; slots conservan sus Suspense y panel propios, sin duplicar anuncio/foco.
+
+Allowlist exacta antes de editar producto:
+- `app/studio/(app)/_components/OperacionCargando.tsx`
+- `app/studio/(app)/_components/OperacionCargando.module.css`
+- `scripts/fixtures/f12-rutas.json`
+- `scripts/f12-loading-contract.mjs`
+- `scripts/f12-loading-fixture.mjs`
+- `scripts/f12-loading-regression.mjs`
+- `app/studio/(app)/dashboard/loading.tsx`
+- `app/studio/(app)/embarques/loading.tsx`
+- `app/studio/(app)/tracking/loading.tsx`
+- `app/studio/(app)/tracking/nuevo/loading.tsx`
+- `app/studio/(app)/tracking/[id]/loading.tsx`
+- `app/studio/(app)/clientes/loading.tsx`
+- `app/studio/(app)/clientes/duplicados/loading.tsx`
+- `app/studio/(app)/clientes/migrar-legado/loading.tsx`
+- `app/studio/(app)/clientes/registros-link/loading.tsx`
+- `app/studio/(app)/clientes/[markbox]/loading.tsx`
+- `app/studio/(app)/clientes/[markbox]/estado-de-cuenta/loading.tsx`
+- `app/studio/(app)/cn/loading.tsx`
+- `app/studio/(app)/cobranzas/loading.tsx`
+- `app/studio/(app)/cobranzas/recibo/[code]/loading.tsx`
+- `app/studio/(app)/facturacion/loading.tsx`
+- `app/studio/(app)/facturacion/[code]/loading.tsx`
+- `app/studio/(app)/crm/loading.tsx`
+- `app/studio/(app)/clientes/ficha/[markbox]/loading.tsx`
+- `app/studio/(app)/embarques/ficha-cliente/[markbox]/loading.tsx`
+- `docs/specs/0688-rebrand-simetria-pantallas/spec.md`
+- `.agents/handoffs/task_cd25dd666e85.md`
+
+Aceptación: cada página de contenido tiene loading local con forma asignada. Ningún layout, consulta, acción, permiso, template o error se modifica. Recargas vía transiciones conservan contenido previo; ningún key de Suspense se añade. Composición privada local, sin promover primitiva CMP-01. CSS con tokens, sin progreso ficticio ni controles enfocables. Contrato con piso de 25 páginas, 17 fallbacks y mutantes de ruta/forma/foco/avisos. Navegación, demora, sustitución y reduced motion se preparan con datos ficticios; ejecución intensiva espera turno coordinado. La cobertura del router Next real se distinguirá de adaptadores React.
+
+Adenda F12 de alcance efectivo (mensaje del Director msg_1ebbcd7da441): SDD-0686:1366 también incluye dashboard. La URL de datos es /studio/dashboard (DashboardPage en dashboard/page.tsx:93); /studio (StudioIndex) redirige a /studio/resumen (ResumenRedirect), que redirige a dashboard. Se añaden esos dos alias al inventario y al contrato: piso 27, contenido 17, alias 4, páginas de slots 6. No se agrega loading global al raíz ni se modifican redirecciones. Las variantes por usuario/rol/widget son DashboardClient en la misma página, con fallback de dashboard sin datos ni permisos supuestos.
+
+Ampliación de QA F12 al tomar relevo autorizado de /entrar: scripts/f12-next-fixture.mjs y scripts/f12-next-regression.mjs. Generan aplicación Next aislada en evidencia externa, copian loading y composición productivos y sustituyen páginas, gates y shell por fixtures sin servicios. No modifican rutas, permisos ni consultas de producto; acreditan router y slots Next del banco, no autenticación ni datos reales.
+
+### F12 · reparación temporal autorizada (msg_95e59ac8b18e)
+
+LOD-01 conserva retención mínima si el skeleton llegó a pintarse; una carga
+inmediata puede entregar contenido directo. Se amplía allowlist antes de editar:
+- `app/studio/(app)/_components/PresentacionCarga.tsx`
+- `app/studio/(app)/_components/EsqueletoOperacion.tsx`
+- `app/studio/(app)/_components/PresentacionCarga.test.tsx`
+- `app/studio/(app)/dashboard/layout.tsx`
+- `app/studio/(app)/embarques/layout.tsx`
+- `app/studio/(app)/tracking/layout.tsx`
+- `app/studio/(app)/clientes/layout.tsx`
+- `app/studio/(app)/cn/layout.tsx`
+- `app/studio/(app)/cobranzas/layout.tsx`
+- `app/studio/(app)/facturacion/layout.tsx`
+- `app/studio/(app)/crm/layout.tsx`
+- `app/studio/(app)/clientes/@ficha/loading.tsx`
+- `app/studio/(app)/embarques/@ficha/loading.tsx`
+El resto conserva allowlist previa. Gates existentes se preservan literalmente;
+la envoltura solo rodea children, no el slot ficha ni el shell. Los slots no
+heredan skeleton de listado; conservan el Suspense interno del panel. No se
+modifican consultas ni se añade demora a los datos. QA intensiva espera nuevo
+turno después de F13. SSR oculto, primer frame pintado y retiro se medirán por
+separado; no basta con observar montajes DOM.
+Ajuste justificado del ámbito de presentación F12: se añade app/studio/(app)/layout.tsx a allowlist para envolver solo su contenido children, conservando shell, auth y consultas literalmente. La comprobación nativa mostró que el controlador colocado dentro del layout de módulo podía hidratarse después de la espera SSR. Se retiran las envolturas y los tres layouts vacíos añadidos a módulos; se vuelve a los layouts originales de módulo, sin modificar sus gates. @ficha/loading nulo y sus Suspense internos se conservan. El host único está antes de los límites de segmento y no actúa en rutas sin marcador F12.
+
+Cierre focal F12 (2026-11-25): host único final en children del layout Studio; módulos originales restaurados. Presentación condicionada a hidratación, dos oportunidades de pintura más --dur para espera activada; SSR invisible puede entregar contenido directo. Validado con 5 unitarias, lint/tipos reales, 9 contratos/mutantes, 32 comprobaciones de forma/movimiento y recibos Next pintados (20 casos, mínimo observado 183.326ms, cadencia aprox16.7ms). Refresh breve/largo, Link, slots y error ficticio diferenciados en handoff task_cd25dd666e85. No se extrapola a servicios/autenticación ni a todos los dispositivos; sin verify/build, integración ni cierre global de spec. La allowlist de los layouts de módulo refleja el intento previo revertido: no hay diff final contra base en ellos; el host final es app/studio/(app)/layout.tsx.

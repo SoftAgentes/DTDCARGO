@@ -1,3 +1,4 @@
+import { PresentacionCarga } from "./_components/PresentacionCarga";
 /**
  * Layout autenticado del Studio · Shell v1 (SDD-0007).
  *
@@ -241,7 +242,7 @@ export default async function StudioAppLayout({
                   margin: "0 auto",
                 }}
               >
-                {children}
+                <PresentacionCarga>{children}</PresentacionCarga>
               </div>
             </main>
           </div>
