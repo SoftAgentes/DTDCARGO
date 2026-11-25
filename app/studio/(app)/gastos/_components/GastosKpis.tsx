@@ -1,3 +1,4 @@
+import { formatCurrency } from "@/lib/studio/lectura-numero";
 /**
  * GastosKpis — fila de KPIs del mes para /studio/gastos.
  *
@@ -6,7 +7,7 @@
  */
 
 import { KpiCard } from "@/app/studio/_components/ui/KpiCard";
-import { t, formatCurrency, type Locale } from "@/lib/i18n";
+import { t, type Locale } from "@/lib/i18n";
 import type { ExpenseKpis } from "@/lib/studio/expense-queries";
 
 export function GastosKpis({

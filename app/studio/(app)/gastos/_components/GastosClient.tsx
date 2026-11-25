@@ -1,5 +1,7 @@
 "use client";
 
+import { formatNumber, formatCurrency } from "@/lib/studio/lectura-numero";
+
 import { CARACAS_TIME_ZONE } from "@/lib/shared/fechas-caracas";
 
 /**
@@ -22,8 +24,6 @@ import { useToast } from "@/app/studio/_components/ui/ToastProvider";
 import {
   useT,
   useLocale,
-  formatNumber,
-  formatCurrency,
   resolveErrorMessage,
 } from "@/lib/i18n";
 import {
@@ -556,7 +556,7 @@ function ExpenseRow({
   canVoidExpense: boolean;
 }) {
   const t = useT();
-  const amountDisplay = `${CURRENCY_SYMBOL[row.currency]} ${formatNumber(Number(row.amount), locale, { maximumFractionDigits: 2 })}`;
+  const amountDisplay = `${CURRENCY_SYMBOL[row.currency]} ${formatNumber(Number(row.amount), locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   const usdDisplay = formatCurrency(Number(row.amount_usd), "USD", locale);
 
   return (

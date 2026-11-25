@@ -1,5 +1,7 @@
 "use client";
 
+import { formatCurrency } from "@/lib/studio/lectura-numero";
+
 /**
  * ExpenseDrawer — alta/edición de un gasto (SDD-0039 · Parte B).
  *
@@ -23,7 +25,6 @@ import {
   useT,
   useLocale,
   useRegion,
-  formatCurrency,
   visibleCurrenciesFor,
   currencyDefaultForRegion,
 } from "@/lib/i18n";

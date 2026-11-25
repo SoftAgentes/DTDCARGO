@@ -1,5 +1,7 @@
 "use client";
 
+import { formatNumber } from "@/lib/studio/lectura-numero";
+
 /**
  * Costo de referencia del chat en la Ficha DTD (SDD-0585, paso 2.8).
  *
@@ -10,7 +12,7 @@
 
 import { useId } from "react";
 import { useLocale, useT } from "@/lib/i18n";
-import { formatNumber } from "@/lib/i18n/format";
+
 import { fechaCorta } from "@/lib/studio/client-account";
 import type { CostoChat } from "@/lib/studio/chatwoot/costo-chat";
 
