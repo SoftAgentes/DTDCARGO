@@ -503,3 +503,18 @@ Allowlist exacta antes de editar producto:
 Base ab0b4a4bc. Validación focal serial, sin instalar ni carga pesada reservada
 al Portal; verify global no ejecutado por esta restricción explícita.
 La spec global permanece approved; este corte no completa sus otras fases.
+
+
+## 16. Sección 9.7: tarjetas USD completas (task_1a90374c911b)
+
+Decisión literal de Sam: `$1,200` para mil doscientos y `$1,250,000` para un millón doscientos cincuenta mil, con dólar, coma de miles y cifra completa, sin K ni M. Esta elección sustituye las alternativas previas para tarjetas USD. Los nueve KPI antes compactos conservan unidades y redondeo único del absoluto con signo. Las tarjetas que ya mostraban centavos los conservan (precisión aclarada por el Director). No cambia negocio ni FX. VES pendiente; tablas, rankings, pies, PDF, Facturación y Cobranzas fuera del slice.
+
+Allowlist exacta previa al producto:
+- `lib/money.ts`
+- `lib/money.test.ts`
+- `app/studio/(app)/reportes/_components/ReportesClient.tsx`
+- `app/studio/(app)/reportes/_components/ReportesClient.usd-cards.test.tsx`
+- `docs/specs/0687-rebrand-cifras-formato-ve/spec.md`
+- `.agents/handoffs/task_1a90374c911b.md`
+
+Validación focal serial; sin verify global, push ni producción. La spec global conserva su estado. Evidencia e inventario por uso en el handoff.

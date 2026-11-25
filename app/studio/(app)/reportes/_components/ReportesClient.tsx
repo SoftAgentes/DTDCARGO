@@ -58,7 +58,7 @@ import {
 } from "@/lib/studio/reports/builder-types";
 import { VolumeBars, Donut, Progress, HeaderRow, gradoDeTinta, type DonutSlice } from "./charts";
 import { BuilderView } from "./BuilderView";
-import { fmtUsd, fmtUsdCompact } from "@/lib/money";
+import { fmtUsd, fmtUsdCompact, fmtUsdCard } from "@/lib/money";
 import { IngresoDelPeriodoCard } from "@/app/studio/(app)/contabilidad/_components/IngresoDelPeriodoCard";
 
 type Category = "op" | "com" | "con" | "build" | "mix";
@@ -588,7 +588,7 @@ function OverviewView({ overview }: { overview: OperationalOverview }) {
       >
         <KpiCard value={fmtNum(overview.shipments)} label="Embarques" sub="en el período" />
         <KpiCard value={fmtNum(overview.cbm)} label="CBM movido" sub="metros cúbicos" />
-        <KpiCard value={fmtUsdCompact(overview.revenueUsd)} label="Revenue" sub="facturado · USD"  />
+        <KpiCard style={{ minWidth: 0, overflowWrap: "anywhere" }} value={fmtUsdCard(overview.revenueUsd)} label="Revenue" sub="facturado · USD"  />
         <KpiCard value={fmtNum(overview.active)} label="Activos" sub="en curso ahora" />
       </div>
 
@@ -1301,14 +1301,14 @@ function PipelineView({ data }: { data: PipelineReport }) {
         }}
       >
         <KpiCard value={fmtNum(data.openCbm)} label="CBM en pipeline" sub={`${fmtNum(data.openCount)} estimados abiertos`} />
-        <KpiCard value={fmtUsdCompact(data.openUsd)} label="USD en pipeline" sub="borrador + enviadas" />
+        <KpiCard style={{ minWidth: 0, overflowWrap: "anywhere" }} value={fmtUsdCard(data.openUsd)} label="USD en pipeline" sub="borrador + enviadas" />
         <KpiCard
           value={`${data.pctOfTarget}%`}
           label="De la meta"
           sub={`${fmtNum(data.avgMonthlyOpenCbm)} vs ${data.monthlyTargetCbm} CBM/mes`}
           status={data.monthlyTargetCbm > 0 ? (data.pctOfTarget >= 100 ? { tono: "success", texto: "Meta cumplida" } : { tono: "warning", texto: "Bajo la meta" }) : undefined}
         />
-        <KpiCard value={fmtUsdCompact(data.wonUsd)} label="Aceptado" sub={`${fmtNum(data.wonCount)} en el período`}  />
+        <KpiCard style={{ minWidth: 0, overflowWrap: "anywhere" }} value={fmtUsdCard(data.wonUsd)} label="Aceptado" sub={`${fmtNum(data.wonCount)} en el período`}  />
       </div>
 
       <Card eyebrow="Avance vs meta" title={`${fmtNum(data.avgMonthlyOpenCbm)} de ${data.monthlyTargetCbm} CBM/mes`}>
@@ -1782,10 +1782,10 @@ export function CashflowView({ cashflow }: { cashflow: CashflowReport }) {
           gap: 14,
         }}
       >
-        <KpiCard value={fmtUsdCompact(cashflow.totalBilled)} label={ROTULO_FACTURADO_CON_IVA} sub={(cashflow.facturasSinTasa ?? 0) > 0 ? "subtotal conocido del período" : "en el período"} />
-        <KpiCard value={fmtUsdCompact(cashflow.totalCollected)} label="Cobrado" sub={(cashflow.recibosSinTasa ?? 0) > 0 ? "subtotal conocido del período" : "en el período"} />
-        <KpiCard value={fmtUsdCompact(cashflow.outstanding)} label="Por cobrar" sub="saldo vivo total" />
-        <KpiCard value={fmtUsdCompact(cashflow.overdue)} label="Vencido" sub="saldo vivo" status={cashflow.overdue > 0 ? { tono: "danger", texto: "Requiere cobro" } : undefined} />
+        <KpiCard style={{ minWidth: 0, overflowWrap: "anywhere" }} value={fmtUsdCard(cashflow.totalBilled)} label={ROTULO_FACTURADO_CON_IVA} sub={(cashflow.facturasSinTasa ?? 0) > 0 ? "subtotal conocido del período" : "en el período"} />
+        <KpiCard style={{ minWidth: 0, overflowWrap: "anywhere" }} value={fmtUsdCard(cashflow.totalCollected)} label="Cobrado" sub={(cashflow.recibosSinTasa ?? 0) > 0 ? "subtotal conocido del período" : "en el período"} />
+        <KpiCard style={{ minWidth: 0, overflowWrap: "anywhere" }} value={fmtUsdCard(cashflow.outstanding)} label="Por cobrar" sub="saldo vivo total" />
+        <KpiCard style={{ minWidth: 0, overflowWrap: "anywhere" }} value={fmtUsdCard(cashflow.overdue)} label="Vencido" sub="saldo vivo" status={cashflow.overdue > 0 ? { tono: "danger", texto: "Requiere cobro" } : undefined} />
       </div>
 
       <Card eyebrow="Facturado contra cobrado" title="Serie mensual · USD">
@@ -1936,8 +1936,8 @@ function CombinedKpis({ combined }: { combined: CombinedReport }) {
           gap: 14,
         }}
       >
-        <KpiCard value={fmtUsdCompact(t.revenue)} label={t.sinTasa > 0 ? "Ingreso · subtotal conocido" : "Ingreso"} sub="facturado · USD" />
-        <KpiCard value={fmtUsdCompact(t.cost)} label="Costo directo" sub={t.sinTasa > 0 ? "costo conocido · USD" : `${t.revenue > 0 ? Math.round((t.cost / t.revenue) * 100) : 0}% sobre ingreso`}  />
+        <KpiCard style={{ minWidth: 0, overflowWrap: "anywhere" }} value={fmtUsdCard(t.revenue)} label={t.sinTasa > 0 ? "Ingreso · subtotal conocido" : "Ingreso"} sub="facturado · USD" />
+        <KpiCard style={{ minWidth: 0, overflowWrap: "anywhere" }} value={fmtUsdCard(t.cost)} label="Costo directo" sub={t.sinTasa > 0 ? "costo conocido · USD" : `${t.revenue > 0 ? Math.round((t.cost / t.revenue) * 100) : 0}% sobre ingreso`}  />
         <KpiCard value={t.sinTasa > 0 ? "—" : fmtUsd(t.margin)} label="Margen bruto" sub={t.sinTasa > 0 ? "Conversión incompleta" : `${fmtPct(t.avgMarginPct)} margen`} />
         <KpiCard value={fmtNum(combined.withCosts)} label="Con costos" sub={`${coveragePct}% de ${fmtNum(combined.shipments)} embarques`} />
       </div>
