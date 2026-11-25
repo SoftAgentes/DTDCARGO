@@ -1624,4 +1624,4 @@ recibo y límites en `.agents/handoffs/task_fdf9087defcd.md`.
 
 ## Comprobante HTML Portal - task_4be1259a5556
 
-BD-076 regla 8: hoja en tinta, vino solo identidad y linea de cabecera; acciones de pantalla fuera del articulo se ocultan al imprimir. Aliado mantiene identidad y datos publicos. Allowlist exacta: `app/portal/(app)/facturas/[code]/comprobante/page.tsx`, `app/portal/(app)/facturas/[code]/comprobante/page.lectura.test.tsx`, `scripts/comprobante-portal-0687.cjs`, `.agents/handoffs/task_4be1259a5556.md` y este spec. Sin PDF hermano, DTO ni gates.
+BD-076 regla 8: hoja en tinta, vino solo identidad y linea de cabecera; acciones de pantalla fuera del articulo se ocultan al imprimir. Aliado mantiene identidad y datos publicos. Allowlist exacta: `app/portal/(app)/facturas/[code]/comprobante/page.tsx`, `app/portal/(app)/facturas/[code]/comprobante/page.lectura.test.tsx`, `scripts/comprobante-portal-0687.mjs`, `.agents/handoffs/task_4be1259a5556.md` y este spec. Sin PDF hermano, DTO ni gates.

@@ -1607,9 +1607,13 @@ Base bff988492ea70fc541f924f739258e023ee240a2. Alcance solo /portal/facturas/[co
 
 - `app/portal/(app)/facturas/[code]/comprobante/page.tsx`
 - `app/portal/(app)/facturas/[code]/comprobante/page.lectura.test.tsx`
-- `scripts/comprobante-portal-0687.cjs`
+- `scripts/comprobante-portal-0687.mjs`
 - `.agents/handoffs/task_4be1259a5556.md`
 - `docs/specs/0687-rebrand-cifras-formato-ve/spec.md`
+
+Invocación vigente del banco SSR: `node scripts/comprobante-portal-0687.mjs "<repo>" "<ref>" "<node_modules>"`.
+Escribe cinco HTML y un recibo JSON en `LOCALAPPDATA/DTD-rebrand-evidencia/0686-0687-comprobante-portal`.
+La extensión `.cjs` de los recibos históricos corresponde al ejecutable de ese momento.
 
 
 ## Bodeguero: pesos y capacidad (task_a067c838401c)
