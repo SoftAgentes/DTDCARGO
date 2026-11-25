@@ -33,6 +33,7 @@ posterior.push('e3b75e48cf0b85707a590ddbcde80ec7901784f0','69ea3eff851116fe0a803
 posterior.push('c9b3c82c73daab5b42ebf40a52d4325d4f060c8b');
 posterior.push('b06760c6ecf562e76809b029d78695e3ec0a2e0c');
 posterior.push('d32959e9191e795a131a4e6e6ccf0261e2e497e0','edd07630ec94e69cfeeb3712c2f6ee14084a13d6','617a6bd54b806f626155652e48de46d10e611f9f','f2f19787995a61c2c13666b870279b023141d8e6','305a59c08a680e66ada5672836cc78b42c0ccd2e','ef74e51c762c44eea326503ae0b85058c210dcca','3b4f989facad823a5404c671f9d04623985521ce');
+posterior.push('ec41ef6e0d9aeac2d6127701dd54bed21b72ac0c','b6fd7f1300b6aa150ec3ea9074f37045e246dd4c','681bd3741ed4b9f625331a97f659708d15995159','f5fd1b93e5be83ec3e45183f3fade1c8e02d69aa');
 refs.push(...posterior);
 const specs=new Set(['docs/specs/0687-rebrand-cifras-formato-ve/spec.md','docs/specs/0688-rebrand-simetria-pantallas/spec.md','docs/specs/0686-rebrand-color-accion-azul/spec.md']);
 const latest=new Map();
