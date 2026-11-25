@@ -14,13 +14,17 @@ Resolver TS2882 de scripts/fixtures/carga-modales.tsx:4 para el módulo virtual 
 
 - PASÓ tipos focales Windows: `node node_modules/typescript/bin/tsc --noEmit --project <TEMP>/carga-preflight-tipos-edfbb01b6754/tsconfig-focal.json --pretty false`, exit 0. Config temporal extiende tsconfig real e incluye fixture, declaración exacta y next-env; no cambia flags del proyecto ni excluye dependencias importadas.
 - El primer intento focal FALLÓ por dos detalles del bootstrap: el worktree nuevo carecía de next-env.d.ts y el nombre inicial de declaración compartía base con carga-modales.tsx. Se cambió a carga-modales-virtual.d.ts y se generó next-env.d.ts ignorado con referencias oficiales `next` y `next/image-types/global`. No se agrega una declaración general de CSS propia ni se cambia skipLibCheck/strict.
-- Tipos completos Windows en curso sobre el proyecto real con tsBuildInfoFile aislado en TEMP; no se usa transpile-only ni compilador remoto.
-- Resolver/esbuild y control negativo pendientes, sin navegador duplicado. Recibos anteriores se conservan; no se reescribe evidencia visual.
+- PASÓ tipos completos Windows: `node node_modules/typescript/bin/tsc --noEmit --pretty false --tsBuildInfoFile <TEMP>/carga-preflight-tipos-edfbb01b6754/completo.tsbuildinfo`, exit **0**, log sin diagnósticos. TypeScript 6.0.3 por Node Windows, opciones originales del proyecto; no transpile-only ni compilador remoto. Focal y completo ejecutados en serie, sin navegador ni build.
+- PASÓ resolver y esbuild, exit **0**: se extrajo por AST el método resolveId del runner real y se ejecutó contra `fixture:preflight`; resolvió exactamente el archivo de `tailwindcss/preflight.css` 4.3.5 del cache existente. El bundle CSS de esbuild contiene el reset `box-sizing: border-box` y su metafile acredita el preflight real como input. SHA-256 de ese input: `ace8310eed6dc5568a56fc16e1d695cf58da7528d81d66d81649e93cce644df6`. Un primer control no encontró esbuild en raíz; se usó la dependencia transitiva de tsx existente, sin instalar ni cambiar lockfile.
+- PASÓ control negativo de tipos: import conocido aceptado e import `fixture:preflight-no-declarado` produjo solo TS2882, exit **2 esperado**. Confirma que la declaración exacta no oculta módulos virtuales vecinos. No wildcard ni silenciamiento global.
+- PASÓ comparación byte a byte de runner e importador contra 776ba57c2: intactos; CSS y resolver no se alteran. PASÓ docs:check y diff --check. No se repitió navegador ni se tocó evidencia visual anterior, verify o build.
+
+Recibos nuevos: `%LOCALAPPDATA%/DTD-rebrand-evidencia/0687-preflight-tipos/task_edfbb01b6754/recibo.json`, logs de todos los intentos y exits, manifiesto resolver/esbuild, CSS empaquetado, script del control y configs temporales. Hashes de declaración, runner, importador y tsconfig. TEMP original `carga-preflight-tipos-edfbb01b6754`; caches tsc aisladas allí. No se debilitaron flags; next-env es bootstrap ignorado y no se commitea.
 
 ## COMMITS / PR / BRANCH
 
-Commit local separado sobre 776ba57c2; SHA al Director tras controles. Sin push, build ni publicación.
+Commit de código **d32959e9191e795a131a4e6e6ccf0261e2e497e0** sobre 776ba57c2, comunicado pronto al Director y confirmado tipado antes del único build. Commit posterior solo documental de este cierre. Sin push, build ni publicación.
 
 ## HANDOFF AL DIRECTOR
 
-Solo la declaración ambiental específica y documentación; fixture/resolver/preflight/producto permanecen intactos. Candidato tipado pendiente de cierre de comprobaciones.
+Solo la declaración ambiental específica y documentación; fixture/resolver/preflight/producto permanecen intactos. Candidato de código tipado listo; integración y único build son del Director. Árbol se entrega limpio y claim se libera; ningún pendiente de implementación local. Este corte no cierra SDD-0687 global ni revalida navegador/zoom nativo.
