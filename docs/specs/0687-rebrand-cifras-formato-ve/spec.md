@@ -18,6 +18,10 @@ confidencialidad: interno
 
 ## Estado (2026-11-24)
 
+### Carga del embarque: conteos y medidas (task_d46ed0bfff54)
+
+Base aislada 958e89119b00b9bb1c8bed0eae86e67328a27c2a. Allowlist previa: `app/studio/(app)/tracking/[id]/_components/CargaDelEmbarque.tsx` (solo import y formateadores de presentación), `scripts/carga-conteos-fixture.mjs`, `scripts/fixtures/carga-conteos.tsx`, esta spec y `.agents/handoffs/task_d46ed0bfff54.md`. Usar firma acordada con ctx_d5ff3093f859 de `fmtNumeroPantalla(n, {maximumFractionDigits})` en `lib/shared/cifras.ts`, dependencia inmutable 4f182686ef1487555988625fb7cdb2bda4b0ec55 que integra el Director; no copiar sus consumidores ni modificar helper aquí. Cajas máximo 0 y kg máximo 2, CBM conserva formatCbm (hasta 4, sin relleno). Ausencias conservan raya y códigos se mantienen literales. Validar encabezado, antes/después de corrección y ambas partes, unidades, cero/uno/miles/decimales/ausencia, permisos e inputs con fixture local sin corrección ni partición reales. Sin push ni verify general.
+
 Sam eligió literalmente «$1.234,50 · Más compacto (recomendado)» para importes
 USD en pantalla en español el 2026-11-24. Primera adopción local parcial:
 filas de Facturación, Cobranzas y vista de Recordatorios, mediante el helper
