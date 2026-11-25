@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { requiereSupabase } from "./_helpers/supabase";
+import { chatwootOriginFromEnv } from "../lib/runtime/chatwoot-origin";
 
 /**
  * SDD-0585 · paso 2.6 · QA de navegadores de la Ficha DTD (`/studio/ficha-chat`),
@@ -28,13 +29,19 @@ test.describe("SDD-0585 · Ficha DTD en el navegador", () => {
     await expect(abrir).toHaveAttribute("href", "/studio/login");
   });
 
-  test("cabeceras: solo el chat la enmarca, sin X-Frame-Options", async ({ request }) => {
+  test("cabeceras: Studio y el chat la enmarcan, sin X-Frame-Options", async ({ request }) => {
     requiereSupabase();
     const r = await request.get("/studio/ficha-chat", { maxRedirects: 0 });
     expect(r.status()).toBe(200);
     const csp = r.headers()["content-security-policy"] ?? "";
-    expect(csp).toMatch(/frame-ancestors https?:\/\/[^\s;']+/);
-    expect(csp).not.toContain("frame-ancestors 'none'");
+    // SDD-0680 amplía E2-D28: Studio › chat › ficha exige ambos ancestros.
+    // Una sola directiva, con el conjunto exacto, sin depender del orden.
+    const fuentes = csp.split(";")
+      .map((directiva) => directiva.trim().split(/\s+/))
+      .filter(([nombre]) => nombre === "frame-ancestors")
+      .map(([, ...origenes]) => origenes.sort());
+    expect.soft(fuentes).toEqual([["'self'", chatwootOriginFromEnv()].sort()]);
+    // Independiente: se comprueba aunque falle el contrato de la CSP.
     expect(r.headers()["x-frame-options"]).toBeUndefined();
   });
 

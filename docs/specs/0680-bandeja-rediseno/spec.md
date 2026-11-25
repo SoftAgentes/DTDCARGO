@@ -178,3 +178,12 @@ Maqueta con variantes (Artifact privado de Sam, 2026-11-19): para la Bandeja, A 
 **Gobernanza:** BTN-01 (máximo tres acciones visibles: estado, reintentar y las de siempre; verbo + sustantivo en «Reintentar los atascados»), cumplimiento. A11Y-01 (estado con texto, disparador con `aria-expanded` y `aria-controls`, Escape), cumplimiento. VIS-01 / BRAND (tokens del Studio, `StatusIcon`, sombra `--shadow-md`, sin colores nuevos), cumplimiento. Datos personales: no aplica, solo números.
 
 **Allowlist de la adenda (b):** `app/studio/(app)/bandeja/_components/PortalChatwoot.tsx`, `app/studio/(app)/bandeja/_components/BandejaClient.tsx` (solo dónde se monta), `app/studio/(app)/bandeja/__tests__/PortalChatwoot.test.tsx`, `app/studio/_components/__tests__/kpi-cifra-en-tinta-contract.test.tsx` (sale el caso de la cifra de 20 px que ya no existe), `lib/i18n/es-VE/bandeja.ts`, `lib/i18n/zh-CN/bandeja.ts`, esta spec y el handoff `.agents/handoffs/0680-adenda-estado-portal-en-fila.md`.
+
+## Adenda de QA focal · cabeceras de Ficha DTD (task_8ed23f9cae14)
+
+La ampliación de E2-D28 de SDD-0585 ya autorizada en «Segundo bug» de esta SDD exige exactamente `'self'` y el origen de Chatwoot: Studio › chat › ficha. La prueba E2E conservaba una expresión que esperaba el chat inmediatamente después del nombre de la directiva y rechazaba la cabecera correcta antes de comprobar X-Frame-Options.
+
+Alcance: corregir solo el caso de cabeceras de `e2e/ficha-chat.spec.ts`, con una única directiva `frame-ancestors`, comparación exacta de fuentes independiente del orden y origen obtenido por el mismo resolver de configuración que usa Next. La aserción de CSP es soft para que la ausencia de X-Frame-Options se compruebe también cuando la CSP falla. No se cambian cabeceras de producto ni los otros casos E2E. No representa aceptación global de SDD-0680.
+
+Allowlist exacta: `e2e/ficha-chat.spec.ts`, esta spec y `.agents/handoffs/task_8ed23f9cae14.md`.
+Aceptación: controles sintéticos aceptan el conjunto esperado y su orden inverso, rechazan origen distinto, fuente adicional, ausencia de self/directiva y directiva duplicada; detectan XFO por separado incluso con CSP incorrecta. Gate dirigido local al único caso en chromium, mobile-chrome y mobile-safari, con un worker y origen de ejemplo, sin sesión, credenciales ni tráfico al chat.
