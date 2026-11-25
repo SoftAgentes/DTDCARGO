@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import {tmpdir} from 'node:os';
 import {createRequire} from 'node:module';
 import {execFileSync} from 'node:child_process';
 const root=process.cwd(),require=createRequire(import.meta.url);
@@ -15,7 +16,7 @@ const fontCss=[['Nunito Sans','nunito-sans-latin-wght.woff2'],['Sora','sora-lati
 const fixtureCss=`*{box-sizing:border-box}body{margin:0;background:var(--bg-base);color:var(--ink)}.fixture{--font-archivo:'Nunito Sans';--font-archivo-black:'Sora';font:400 var(--t-cuerpo)/1.5 var(--f-sans);max-width:960px;margin:auto;padding:var(--s-6)}.fixture aside,.fixture summary{color:var(--ink-soft);font-size:var(--t-caption)}.fixture article{background:var(--bg-surface);border:1px solid var(--border-strong);border-radius:var(--r-lg);padding:var(--s-6)}.fixture h1{font:600 var(--t-pantalla)/1.3 var(--f-display)}.fixture h2{font:600 var(--t-seccion)/1.3 var(--f-display);margin:0 0 var(--s-4)}.fixture nav{display:flex;gap:var(--s-3);margin:var(--s-4) 0}.fixture nav button{font:inherit;padding:var(--s-2) var(--s-4);border:1px solid var(--border-strong);border-radius:var(--r-sm);color:var(--ink);background:var(--bg-surface)}.fixture-controls{display:flex;flex-wrap:wrap;gap:var(--s-4)}.fixture-controls label{display:grid}.fixture :is(button,input,select,textarea,a):focus-visible{outline:2px solid var(--accion-text);outline-offset:var(--s-1)}@media(max-width:600px){.fixture{padding:var(--s-3)}.fixture article{padding:var(--s-4)}}`;
 for(const baseline of [true,false]){
   const sources=Object.fromEntries(consumers.map(file=>[file,baseline?execFileSync('git',['show','341d77a9:'+file],{encoding:'utf8'}):fs.readFileSync(file,'utf8')]));
-  const result=await build({entryPoints:['scripts/fixtures/tracking-edicion-producto.tsx'],bundle:true,write:false,outdir:path.join(process.env.TEMP,'tracking-producto-bundle'),platform:'browser',format:'iife',jsx:'automatic',minify:true,metafile:true,define:{'process.env.NODE_ENV':'"production"'},plugins:[{name:'local-only',setup(b){
+  const result=await build({entryPoints:['scripts/fixtures/tracking-edicion-producto.tsx'],bundle:true,write:false,outdir:path.join(tmpdir(),'tracking-producto-bundle'),platform:'browser',format:'iife',jsx:'automatic',minify:true,metafile:true,define:{'process.env.NODE_ENV':'"production"'},plugins:[{name:'local-only',setup(b){
     b.onLoad({filter:/Shipment(Data|Plan)Panel\.tsx$/},args=>({contents:sources[path.relative(root,args.path).replaceAll('\\','/')],loader:'tsx',resolveDir:path.dirname(args.path)}));
     b.onResolve({filter:/fixture:preflight/},()=>({path:require.resolve('tailwindcss/preflight.css')}));
     b.onResolve({filter:/(^\.\.\/actions$|datos-reservados-actions$)/},()=>({path:'actions',namespace:'fixture'}));
