@@ -523,3 +523,30 @@ Registro fechado de la Fase 3 y del primer uso de prueba. No cambia las decision
 | 2026-10-16 20:43–21:15Z | **Aceptación de Sam en el navegador.** (1) La ventana de Chrome pidió la clave web (401 a las 20:43Z) y la aceptó (200 desde las 20:49Z). (2) Entró al Studio de prueba con el admin ficticio: `Login` con `grant_type password` en GoTrue, POST `/studio/login` 303 y Dashboard 200. (3) Recorrió el menú sin errores en el log del web. (4) Vio la franja de entorno de prueba | Logs de Traefik y GoTrue de prueba, contados por código y con la IP en hash. Texto literal de Sam: «sí, veo la franja de prueba arriba». En los mismos 40 minutos, otras 5 IP quedaron fuera: 37 respuestas 403 por la lista de IP y 33 respuestas 404 en el puerto 80, que no tiene router |
 | 2026-10-16 23:28Z → 2026-10-17 01:18Z | **Primer uso con datos reales (excepción D2 del §8), SDD-0543.** Contenedor 59 (DDP): la v5 se aplicó a las 23:28:41Z. Sam decidió no cobrar el exceso de peso: la v5 se purgó (borrado físico, conteo cero) a las 00:15:55Z y la v6 se aplicó y verificó a las 00:16:23Z con 50 envíos · 50 recepciones · 1288 cajas · 98 items · 33 facturas en borrador · 68,811 m³ · 20.373,45 kg · $47.241,79. Contenedores 61, 62 y 63 (FCL de un cliente, sin factura): aplicados entre las 01:18:07Z y las 01:18:33Z. Quedaron como `DTD-CONSOL-0001` a `0004` | Lo cargó la sesión de Contabo con `infra/ops/consolidados/aplicar-lote.sh`, que solo corre sobre `*-staging` y exige huellas, simulacro y la cadena BEGIN…COMMIT. Antes, cada lote se validó en un postgres:17 local efímero. El Director contó aparte, solo con totales: 50 envíos en tránsito, 33 facturas que suman $47.241,79 y 0 líneas de exceso. Evidencia sin nombres en `/srv/ops/evidencias/lote-carga_consolidado_*`. Textos literales de Sam: «sí, carguen también los contenedores 60 al 64 en prueba» y «ok, sigue tu recomendación para el 60 al 63» |
 | 2026-10-17 | **Cierre de la excepción D2: purga en orden inverso a la carga.** Un lote puede reutilizar una ficha creada por otro: el cliente del 62 quedó colgado del aliado `MG` que creó el 61. Purgar el 61 antes que el 62 aborta por FK. `purgar` lo detecta en el preflight desde `413d96e3` (PR #260). El borrado final incluye además los paquetes `/srv/ops/paquetes/lote-NN/`, que llevan los nombres reales, y deja `ls` vacío como evidencia | Condición (2) de la excepción D2 del §8. Sigue pendiente: Sam decide cuándo terminan las pruebas con esos datos |
+
+## QA local: observación inmediata por hijo (task_e1be34440577)
+
+La suite `scripts/__tests__/entorno-prueba-scripts.test.mjs` conserva sus tres
+bancos concurrentes, aserciones y timeout de600000ms. El helper QA
+`scripts/qa/entorno-hijos.mjs` añade un diario JSONL sincrónico por proceso en
+`tmpdir()/dtd-entorno-hijos-<PID>.jsonl`: identidad fija del banco, inicio,
+arranque con PID, cierre/código/señal, UTC y tiempo transcurrido; error de spawn
+solo por código seguro. No incluye ejecutable, argumentos, entorno ni stdout/
+stderr. La salida agregada sigue disponible para las aserciones existentes.
+
+El diario se puede leer antes de que resuelva Promise.all; no depende de que
+Vitest imprima su consola al agotar el timeout. Un inicio sin cierre significa
+cierre NO OBSERVADO, no demuestra que el proceso siga vivo ni su causa.
+
+Allowlist: esta adenda, el test existente, helper QA, contrato Node sintético
+`scripts/tests/entorno-hijos.node.mjs` y handoff propio. No cambian scripts
+operativos, guardas, límites, concurrencia ni servicios. Validación exclusiva
+con hijos Node cortos: verde, cierre no cero, ENOENT y un hijo retenido mientras
+los otros cierran; no se repiten los tres bancos auténticos ni verify. La causa
+del timeout histórico permanece abierta; resultados y SHA en el handoff.
+
+Recibo de esta instrumentación: cuatro contratos Node sintéticos,4/4,exit0,
+sin omitidos;lint focal0sin avisos. Se comprobó identidad del bloque de
+aserciones y600000ms contra la base;sin cambios a infra/ops. La corrida real y
+la causa del timeout no se revalidaron. Evidencia y límites completos en
+`.agents/handoffs/task_e1be34440577.md`.

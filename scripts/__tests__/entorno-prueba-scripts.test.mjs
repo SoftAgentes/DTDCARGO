@@ -1,8 +1,9 @@
 // @vitest-environment node
-import { spawn, spawnSync } from "node:child_process";
+import { spawnSync } from "node:child_process";
 import { existsSync, readdirSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import { correrBanco, registroHijos } from "../qa/entorno-hijos.mjs";
 
 /**
  * SDD-0540 · Fase 1 · los scripts del entorno de prueba, desde la suite.
@@ -22,13 +23,10 @@ const BASH = (() => {
   return "bash";
 })();
 
-function correr(script) {
-  return new Promise((done) => {
-    const hijo = spawn(BASH, [script], { cwd: resolve("."), env: { ...process.env, LC_ALL: "C.UTF-8" } });
-    let salida = "";
-    hijo.stdout.on("data", (d) => (salida += d));
-    hijo.stderr.on("data", (d) => (salida += d));
-    hijo.on("close", (codigo) => done({ codigo, salida }));
+function correr(banco, script) {
+  return correrBanco({
+    banco, ejecutable: BASH, argumentos: [script],
+    opciones: { cwd: resolve("."), env: { ...process.env, LC_ALL: "C.UTF-8" } },
   });
 }
 
@@ -55,10 +53,12 @@ describe("SDD-0540 · scripts del entorno de prueba", () => {
   it(
     "las pruebas con dobles salen con 0 FALLÓ",
     async () => {
+      // El JSONL se escribe sincrónicamente por evento, antes de Promise.all.
+      console.error(`[QA entorno] Registro por hijo: ${registroHijos()}`);
       const resultados = await Promise.all([
-        correr("infra/ops/tests/prueba-scripts-entorno-prueba.sh"),
-        correr("infra/ops/tests/prueba-aplicar-migracion.sh"),
-        correr("infra/ops/tests/prueba-smoke-web-credenciales.sh"),
+        correr("scripts-entorno-prueba", "infra/ops/tests/prueba-scripts-entorno-prueba.sh"),
+        correr("aplicar-migracion", "infra/ops/tests/prueba-aplicar-migracion.sh"),
+        correr("smoke-web-credenciales", "infra/ops/tests/prueba-smoke-web-credenciales.sh"),
       ]);
       for (const r of resultados) {
         const fallas = r.salida.split("\n").filter((l) => l.startsWith("FALLÓ"));
