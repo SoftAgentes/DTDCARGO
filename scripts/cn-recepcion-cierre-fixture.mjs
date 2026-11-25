@@ -1,0 +1,57 @@
+// Banco focal serial: composición real y adaptadores exclusivamente en memoria.
+import { createRequire } from 'node:module';
+import { readFileSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { tmpdir } from 'node:os';
+import { dirname, resolve, join } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
+const require=createRequire(import.meta.url);
+const {createServer}=await import(pathToFileURL(require.resolve('vite',{paths:[dirname(require.resolve('vitest/package.json'))]})));
+const files=['app/studio/(app)/cn/_components/NewReceiptDrawer.tsx','app/studio/(app)/cn/_components/RateSnapshotDrawer.tsx','app/studio/(app)/cn/_components/cn-paneles.css','scripts/fixtures/cn-paneles.tsx','scripts/fixtures/cn-tarifa-datos.ts'];const hashes=()=>Object.fromEntries(files.map(f=>[f,createHash('sha256').update(process.argv.includes('--base')&&f.endsWith('Drawer.tsx')?execFileSync('git',['show','a5e4765b71260319a07e8631a2f2eda556826a41:'+f]):readFileSync(join(root,f))).digest('hex')]));
+const output=mkdtempSync(join(tmpdir(),'cn-cierre-'));
+const actions=`import {snapshot,data} from '/scripts/fixtures/cn-tarifa-datos';
+export async function loadRateDrawerAction(){return {...data,canElevate:!location.search.includes('denied'),canFreeze:!location.search.includes('denied')}}
+export async function previewRateAction(){return {ok:true,snapshot}}
+async function submit(payload){window.__calls=(window.__calls??0)+1;window.__payload=payload;return new Promise((resolve,reject)=>{window.__resolve=resolve;window.__reject=reject})}
+export async function createReceiptAction(state,form){return submit(Object.fromEntries(form))}
+export const freezeRateAction=submit,freezeElevatedRateAction=submit;`;const mocks={'next/link':`import {createElement} from 'react';export default function Link({scroll,prefetch,...props}){return createElement('a',props)}`,'next/navigation':`export const useRouter=()=>({refresh(){},push(url){window.__destination=url},replace(){}});export const useSearchParams=()=>new URLSearchParams();export const usePathname=()=>'/studio/cn';`,'@/app/studio/_components/ui/ToastProvider':`export const useToast=()=>({show(){},success(){},error(){},info(){},dismiss(){}});`};
+const server=await createServer({root,configFile:false,envFile:false,css:{postcss:{plugins:[]}},cacheDir:join(output,'cache'),esbuild:{jsx:'automatic'},optimizeDeps:{noDiscovery:true,include:['react','react-dom','react-dom/client','react/jsx-runtime','react/jsx-dev-runtime']},resolve:{alias:{'@':root}},plugins:[{name:'memoria',enforce:'pre',resolveId(id){const matched=Object.keys(mocks).find(k=>k.startsWith('@/')&&id.replaceAll('\\','/').replace(/\.[tj]sx?$/,'').endsWith(k.slice(1)));if(matched)return '\0mock:'+matched;if(id.endsWith('/actions')||id==='../actions'||id.endsWith('rate-snapshot-actions'))return '\0acciones';if(id in mocks)return '\0mock:'+id},load(id){if(process.argv.includes('--base')&&/\/(NewReceiptDrawer|RateSnapshotDrawer)\.tsx$/.test(id))return execFileSync('git',['show','a5e4765b71260319a07e8631a2f2eda556826a41:'+id.replaceAll('\\','/').slice(root.replaceAll('\\','/').length+1)],{encoding:'utf8'});if(id==='\0acciones')return actions;if(id.startsWith('\0mock:'))return mocks[id.slice(6)];if(id.startsWith(root.replaceAll('\\','/'))&&/\.[tj]sx?$/.test(id)){const text=readFileSync(id,'utf8');if(/^['"]use server['"];?/m.test(text))return [...text.matchAll(/export\s+(?:async\s+)?function\s+(\w+)|export\s+const\s+(\w+)/g)].map(m=>'export async function '+(m[1]||m[2])+'(){throw Error("Acción bloqueada")}').join('\n')}}}],server:{host:'127.0.0.1',port:0},appType:'custom'});
+server.middlewares.use(async(req,res,next)=>{if(req.url?.split('?')[0]!=='/')return next();res.setHeader('Content-Type','text/html');res.end(await server.transformIndexHtml('/',`<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/app/globals.css"><link rel="stylesheet" href="/app/studio/studio.css"><style>@font-face{font-family:Nunito;src:url('/lib/font-files/nunito-sans-latin-wght.woff2')}@font-face{font-family:Sora;src:url('/lib/font-files/sora-latin-wght.woff2')}@font-face{font-family:'JetBrains Mono';src:url('/lib/font-files/jetbrains-mono-latin-wght.woff2')}.studio-sys{--font-archivo:Nunito;--font-archivo-black:Sora;font-family:Nunito}body{margin:0}*{box-sizing:border-box}</style></head><body class="studio-sys"><div id="root"></div><script type="module">import React from 'react';import{createRoot}from'react-dom/client';import{CnPanelFixture}from'/scripts/fixtures/cn-paneles.tsx';import{LocaleProvider}from'/lib/i18n/LocaleProvider.tsx';createRoot(document.getElementById('root')).render(React.createElement(LocaleProvider,{locale:location.search.includes('zh')?'zh-CN':'es-VE',region:'cn'},React.createElement(CnPanelFixture)));</script></body></html>`))});
+await server.listen();console.log(JSON.stringify({url:server.resolvedUrls.local[0],output}));
+const {chromium,expect}=await import('@playwright/test');const browser=await chromium.launch({headless:true});const page=await browser.newPage({viewport:{width:390,height:900}});page.setDefaultTimeout(10000);const results=[];const errors=[];page.on('pageerror',e=>errors.push(e.message));
+const zh=process.argv.includes('--zh');const cancel=zh?'取消':'Cancelar';const loading=zh?'登记中…':'Registrando…';const locale=zh?'zh-CN':'es-VE';
+const modes=[['create-and-close',zh?'登记并关闭':'Registrar y cerrar'],['create-and-open',zh?'登记并打开收货详情':'Registrar y abrir recibo'],['create-and-new',zh?'登记并继续下一件':'Registrar y siguiente paquete']];
+async function abrir(){
+ await page.goto(server.resolvedUrls.local[0]+(zh?'?zh=1':''));await page.evaluate(()=>localStorage.clear());
+ const opener=page.getByRole('button',{name:'Abrir recepción',exact:true});await opener.focus();await page.keyboard.press('Enter');const panel=page.getByRole('dialog');await expect(panel).toHaveAccessibleName(zh?'新建收货':'Nueva recepción');await expect(panel).toBeFocused();
+ await panel.locator('#rd-warehouse').selectOption('warehouse-1');await panel.locator('#rd-client').selectOption('DTD-0001');await panel.locator('input[placeholder]').first().fill('义乌 · Proveedor ficticio');await panel.locator('input[id^=item-desc]').fill('Borrador ficticio 中文');await panel.locator('#rd-boxes').fill('3');await panel.locator('#rd-notes').fill('Conservar este borrador');return {panel,opener};
+}
+async function ejecutar(panel,label){
+ const menu=panel.getByRole('button',{name:'Más opciones de la acción',exact:true});await menu.focus();await page.keyboard.press('ArrowDown');await expect(page.getByRole('menu')).toBeVisible();await page.keyboard.press('Escape');await expect(page.getByRole('menu')).toHaveCount(0);await expect(panel).toBeVisible();await expect(menu).toBeFocused();await menu.click();await page.getByRole('menuitem',{name:new RegExp('^'+label)}).click();
+}async function salida(panel,kind){
+ if(kind==='Escape')return page.keyboard.press('Escape');
+ if(kind==='velo')return page.mouse.click(2,450);
+ const button=kind==='Cancelar'?panel.getByRole('button',{name:cancel,exact:true}):panel.locator('header button');const r=await button.boundingBox();return page.mouse.click(r.x+r.width/2,r.y+r.height/2);
+}
+try{
+ await page.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
+ if(process.argv.includes('--base'))for(const [key,label]of modes)for(const exit of ['Escape','Cancelar','X','velo']){
+  const {panel,opener}=await abrir();await ejecutar(panel,label);await expect(panel.getByRole('button',{name:loading,exact:true})).toBeVisible();await page.waitForFunction(()=>window.__resolve);const enabled=await panel.locator('header button').isEnabled();await salida(panel,exit);const lost=await panel.count()===0;expect(lost).toBe(true);await expect(opener).toBeFocused();results.push({locale,mode:key,exit,headerEnabled:enabled,formLost:lost,calls:await page.evaluate(()=>window.__calls)});await page.evaluate(()=>window.__resolve({ok:false,error:'Error ficticio después de salir'}));
+ }
+ else for(const [key,label]of modes)for(const outcome of ['éxito','error','rechazo']){
+  const {panel,opener}=await abrir();const primary=panel.getByRole('button',{name:label,exact:true});await ejecutar(panel,label);await page.waitForFunction(()=>window.__resolve);await expect(panel.locator('header button')).toBeDisabled();await expect(panel.getByRole('button',{name:cancel,exact:true})).toBeDisabled();
+  for(const exit of ['Escape','Cancelar','X','velo']){await salida(panel,exit);await expect(panel).toBeVisible();await expect(panel.locator('#rd-notes')).toHaveValue('Conservar este borrador')}
+  await page.keyboard.press('Tab');expect(await panel.evaluate(e=>e.contains(document.activeElement))).toBe(true);expect(await page.evaluate(()=>window.__calls)).toBe(1);if(key==='create-and-close'&&outcome==='error')await page.screenshot({path:join(output,'pendiente-'+locale+'.png')});
+  if(outcome==='éxito')await page.evaluate(()=>window.__resolve({ok:true,createdReceiptCode:'WR-FICTICIO'}));else if(outcome==='error')await page.evaluate(()=>window.__resolve({ok:false,error:'Error ficticio recuperable'}));else await page.evaluate(()=>window.__reject(new Error('Rechazo ficticio recuperable')));
+  if(outcome!=='éxito'){
+   await expect(panel.getByText(outcome==='error'?'Error ficticio recuperable':'Rechazo ficticio recuperable',{exact:true})).toBeVisible();await expect(primary).toBeEnabled();if(key==='create-and-close')await page.screenshot({path:join(output,'error-'+locale+'.png')});await expect(panel.locator('header button')).toBeEnabled();await expect(panel.getByRole('button',{name:cancel,exact:true})).toBeEnabled();await expect(panel.locator('#rd-notes')).toHaveValue('Conservar este borrador');await primary.focus();await page.keyboard.press('Enter');await page.waitForFunction(()=>window.__calls===2);await page.evaluate(()=>window.__resolve({ok:true,createdReceiptCode:'WR-FICTICIO'}));
+  }
+  if(key==='create-and-new'){
+   await expect(panel.locator('#rd-notes')).toHaveValue('');await expect(panel.locator('#rd-warehouse')).toHaveValue('warehouse-1');await expect(panel.getByRole('button',{name:cancel,exact:true})).toBeEnabled();await panel.getByRole('button',{name:cancel,exact:true}).focus();await page.keyboard.press('Enter');
+  }
+  await expect(panel).toHaveCount(0);await expect(opener).toBeFocused();expect(await page.evaluate(()=>window.__destination??null)).toBe(key==='create-and-close'?'/studio/cn?highlight=WR-FICTICIO&hl-tone=warm':key==='create-and-open'?'/studio/cn/WR-FICTICIO':null);expect(await page.evaluate(()=>window.__calls)).toBe(outcome==='éxito'?1:2);results.push({locale,mode:key,outcome,allExitsBlocked:true,draftPreserved:outcome!=='éxito',calls:await page.evaluate(()=>window.__calls),destination:await page.evaluate(()=>window.__destination??null),focusRestored:true});
+ }
+ expect(errors).toEqual([]);
+}finally{writeFileSync(join(output,'report.json'),JSON.stringify({base:process.argv.includes('--base'),results,errors,hashes:hashes()},null,2));console.log(JSON.stringify({output,results,errors}));await browser.close();await server.close()}

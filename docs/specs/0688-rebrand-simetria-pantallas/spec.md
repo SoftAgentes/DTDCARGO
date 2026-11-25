@@ -617,3 +617,15 @@ Allowlist exacta completa de CN:
 - Esta spec y `.agents/handoffs/task_4d5df4625941.md`.
 
 Medición CN: Recepción `md` 640 conserva cuatro campos de totales y tres de ítem en escritorio, sin desbordar; Tarifa `sm` 520 conserva propuesta/manual e historial sin ampliar innecesariamente. Reflujo local de Recepción para contenido estrecho: columnas apiladas y etiqueta larga de caja huérfana visible. El pie compartido conserva el split y sus tres acciones; no agrega formulario ni submit ficticio. Tarifa conserva su formId y DrawerFooter. Antes/después móvil 320/390, escritorio 1400, texto chino/español y largo, agregación hasta diez filas, error/éxito en memoria y zoom nativo 200 con viewport efectivo 323; evidencia en JSON. El cierre habilitado de Recepción durante transición existe ya en base: se registra fuera del alcance, no se modifica loading ni se presenta como bloqueo comprobado. Este corte no cierra la fase general.
+
+### Corrección separada · Recepción durante registro (task_f77d62cee865)
+Base a5e4765b7, sin cambios de tamaños. Allowlist: `app/studio/(app)/cn/_components/NewReceiptDrawer.tsx`, prueba focal real del mismo consumidor, `scripts/cn-recepcion-cierre-fixture.mjs`, esta spec, evidencia propia del cierre y `.agents/handoffs/task_f77d62cee865.md`. Reproducción con SplitActionButton y LocaleProvider reales, promesas en memoria; antes de corregir se acredita pérdida efectiva por las cuatro vías de salida, no solo controles habilitados. Corrección limitada a estado/guardas del consumidor; sin mutación, permisos ni compartidos.
+Allowlist exacta del seguimiento de cierre:
+- `app/studio/(app)/cn/_components/NewReceiptDrawer.tsx`
+- `app/studio/(app)/cn/_components/NewReceiptDrawer.cierre.test.tsx`
+- `scripts/cn-recepcion-cierre-fixture.mjs`
+- `docs/specs/0688-rebrand-simetria-pantallas/assets/cn-recepcion-cierre-evidencia.json`
+- `docs/specs/0688-rebrand-simetria-pantallas/assets/cn-recepcion-cierre-pendiente-zh.png`
+- `docs/specs/0688-rebrand-simetria-pantallas/assets/cn-recepcion-cierre-error-zh.png`
+- Esta spec y `.agents/handoffs/task_f77d62cee865.md`.
+Reproducción: 24 casos de base (dos locales × tres modos × cuatro salidas) desmontan el formulario durante la promesa, con una llamada. Candidata: 18 combinaciones de idioma/modo/resultado bloquean las cuatro salidas; error y rechazo conservan borrador y habilitan reintento, éxito conserva destinos/reset y foco. Guarda inmediata del consumidor y commit síncrono de pending antes de esperar la acción, porque el split inicia una transición. Sin modificar componentes compartidos, mutación o permisos. Corrige el pendiente heredado del corte de tamaños; no lo mezcla con sus anchos ni cierra la SDD general.

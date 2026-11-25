@@ -1,0 +1,436 @@
+﻿{
+    "candidataZh":  {
+                        "base":  false,
+                        "results":  [
+                                        {
+                                            "locale":  "zh-CN",
+                                            "mode":  "create-and-close",
+                                            "outcome":  "Ã©xito",
+                                            "allExitsBlocked":  true,
+                                            "draftPreserved":  false,
+                                            "calls":  1,
+                                            "destination":  "/studio/cn?highlight=WR-FICTICIO\u0026hl-tone=warm",
+                                            "focusRestored":  true
+                                        },
+                                        {
+                                            "locale":  "zh-CN",
+                                            "mode":  "create-and-close",
+                                            "outcome":  "error",
+                                            "allExitsBlocked":  true,
+                                            "draftPreserved":  true,
+                                            "calls":  2,
+                                            "destination":  "/studio/cn?highlight=WR-FICTICIO\u0026hl-tone=warm",
+                                            "focusRestored":  true
+                                        },
+                                        {
+                                            "locale":  "zh-CN",
+                                            "mode":  "create-and-close",
+                                            "outcome":  "rechazo",
+                                            "allExitsBlocked":  true,
+                                            "draftPreserved":  true,
+                                            "calls":  2,
+                                            "destination":  "/studio/cn?highlight=WR-FICTICIO\u0026hl-tone=warm",
+                                            "focusRestored":  true
+                                        },
+                                        {
+                                            "locale":  "zh-CN",
+                                            "mode":  "create-and-open",
+                                            "outcome":  "Ã©xito",
+                                            "allExitsBlocked":  true,
+                                            "draftPreserved":  false,
+                                            "calls":  1,
+                                            "destination":  "/studio/cn/WR-FICTICIO",
+                                            "focusRestored":  true
+                                        },
+                                        {
+                                            "locale":  "zh-CN",
+                                            "mode":  "create-and-open",
+                                            "outcome":  "error",
+                                            "allExitsBlocked":  true,
+                                            "draftPreserved":  true,
+                                            "calls":  2,
+                                            "destination":  "/studio/cn/WR-FICTICIO",
+                                            "focusRestored":  true
+                                        },
+                                        {
+                                            "locale":  "zh-CN",
+                                            "mode":  "create-and-open",
+                                            "outcome":  "rechazo",
+                                            "allExitsBlocked":  true,
+                                            "draftPreserved":  true,
+                                            "calls":  2,
+                                            "destination":  "/studio/cn/WR-FICTICIO",
+                                            "focusRestored":  true
+                                        },
+                                        {
+                                            "locale":  "zh-CN",
+                                            "mode":  "create-and-new",
+                                            "outcome":  "Ã©xito",
+                                            "allExitsBlocked":  true,
+                                            "draftPreserved":  false,
+                                            "calls":  1,
+                                            "destination":  null,
+                                            "focusRestored":  true
+                                        },
+                                        {
+                                            "locale":  "zh-CN",
+                                            "mode":  "create-and-new",
+                                            "outcome":  "error",
+                                            "allExitsBlocked":  true,
+                                            "draftPreserved":  true,
+                                            "calls":  2,
+                                            "destination":  null,
+                                            "focusRestored":  true
+                                        },
+                                        {
+                                            "locale":  "zh-CN",
+                                            "mode":  "create-and-new",
+                                            "outcome":  "rechazo",
+                                            "allExitsBlocked":  true,
+                                            "draftPreserved":  true,
+                                            "calls":  2,
+                                            "destination":  null,
+                                            "focusRestored":  true
+                                        }
+                                    ],
+                        "errors":  [
+
+                                   ],
+                        "hashes":  {
+                                       "app/studio/(app)/cn/_components/NewReceiptDrawer.tsx":  "4f94fd52538f18be2c962c0db9397ebb8a0d241a0419bebc6daa83a9458be0f3",
+                                       "app/studio/(app)/cn/_components/RateSnapshotDrawer.tsx":  "5183bbce2a3da2d579f5efa4cd4252318b2fda1269c106ca82bce8b175652cbd",
+                                       "app/studio/(app)/cn/_components/cn-paneles.css":  "1dfc7a0133896f32675b225d0b2154e98856fedf7a65307a265914f4f124f005",
+                                       "scripts/fixtures/cn-paneles.tsx":  "688d72375d6c0d17754ae754660bd928c0dd38d238c415d8603697e0aae7a4e9",
+                                       "scripts/fixtures/cn-tarifa-datos.ts":  "2f0048c34dff770314288c4cf46a11a729b5e433f97f0552b97377932a6644e3"
+                                   }
+                    },
+    "candidataEs":  {
+                        "base":  false,
+                        "results":  [
+                                        {
+                                            "locale":  "es-VE",
+                                            "mode":  "create-and-close",
+                                            "outcome":  "Ã©xito",
+                                            "allExitsBlocked":  true,
+                                            "draftPreserved":  false,
+                                            "calls":  1,
+                                            "destination":  "/studio/cn?highlight=WR-FICTICIO\u0026hl-tone=warm",
+                                            "focusRestored":  true
+                                        },
+                                        {
+                                            "locale":  "es-VE",
+                                            "mode":  "create-and-close",
+                                            "outcome":  "error",
+                                            "allExitsBlocked":  true,
+                                            "draftPreserved":  true,
+                                            "calls":  2,
+                                            "destination":  "/studio/cn?highlight=WR-FICTICIO\u0026hl-tone=warm",
+                                            "focusRestored":  true
+                                        },
+                                        {
+                                            "locale":  "es-VE",
+                                            "mode":  "create-and-close",
+                                            "outcome":  "rechazo",
+                                            "allExitsBlocked":  true,
+                                            "draftPreserved":  true,
+                                            "calls":  2,
+                                            "destination":  "/studio/cn?highlight=WR-FICTICIO\u0026hl-tone=warm",
+                                            "focusRestored":  true
+                                        },
+                                        {
+                                            "locale":  "es-VE",
+                                            "mode":  "create-and-open",
+                                            "outcome":  "Ã©xito",
+                                            "allExitsBlocked":  true,
+                                            "draftPreserved":  false,
+                                            "calls":  1,
+                                            "destination":  "/studio/cn/WR-FICTICIO",
+                                            "focusRestored":  true
+                                        },
+                                        {
+                                            "locale":  "es-VE",
+                                            "mode":  "create-and-open",
+                                            "outcome":  "error",
+                                            "allExitsBlocked":  true,
+                                            "draftPreserved":  true,
+                                            "calls":  2,
+                                            "destination":  "/studio/cn/WR-FICTICIO",
+                                            "focusRestored":  true
+                                        },
+                                        {
+                                            "locale":  "es-VE",
+                                            "mode":  "create-and-open",
+                                            "outcome":  "rechazo",
+                                            "allExitsBlocked":  true,
+                                            "draftPreserved":  true,
+                                            "calls":  2,
+                                            "destination":  "/studio/cn/WR-FICTICIO",
+                                            "focusRestored":  true
+                                        },
+                                        {
+                                            "locale":  "es-VE",
+                                            "mode":  "create-and-new",
+                                            "outcome":  "Ã©xito",
+                                            "allExitsBlocked":  true,
+                                            "draftPreserved":  false,
+                                            "calls":  1,
+                                            "destination":  null,
+                                            "focusRestored":  true
+                                        },
+                                        {
+                                            "locale":  "es-VE",
+                                            "mode":  "create-and-new",
+                                            "outcome":  "error",
+                                            "allExitsBlocked":  true,
+                                            "draftPreserved":  true,
+                                            "calls":  2,
+                                            "destination":  null,
+                                            "focusRestored":  true
+                                        },
+                                        {
+                                            "locale":  "es-VE",
+                                            "mode":  "create-and-new",
+                                            "outcome":  "rechazo",
+                                            "allExitsBlocked":  true,
+                                            "draftPreserved":  true,
+                                            "calls":  2,
+                                            "destination":  null,
+                                            "focusRestored":  true
+                                        }
+                                    ],
+                        "errors":  [
+
+                                   ],
+                        "hashes":  {
+                                       "app/studio/(app)/cn/_components/NewReceiptDrawer.tsx":  "4f94fd52538f18be2c962c0db9397ebb8a0d241a0419bebc6daa83a9458be0f3",
+                                       "app/studio/(app)/cn/_components/RateSnapshotDrawer.tsx":  "5183bbce2a3da2d579f5efa4cd4252318b2fda1269c106ca82bce8b175652cbd",
+                                       "app/studio/(app)/cn/_components/cn-paneles.css":  "1dfc7a0133896f32675b225d0b2154e98856fedf7a65307a265914f4f124f005",
+                                       "scripts/fixtures/cn-paneles.tsx":  "688d72375d6c0d17754ae754660bd928c0dd38d238c415d8603697e0aae7a4e9",
+                                       "scripts/fixtures/cn-tarifa-datos.ts":  "2f0048c34dff770314288c4cf46a11a729b5e433f97f0552b97377932a6644e3"
+                                   }
+                    },
+    "base":  "a5e4765b71260319a07e8631a2f2eda556826a41",
+    "baseZh":  {
+                   "base":  true,
+                   "results":  [
+                                   {
+                                       "locale":  "zh-CN",
+                                       "mode":  "create-and-close",
+                                       "exit":  "Escape",
+                                       "headerEnabled":  true,
+                                       "formLost":  true,
+                                       "calls":  1
+                                   },
+                                   {
+                                       "locale":  "zh-CN",
+                                       "mode":  "create-and-close",
+                                       "exit":  "Cancelar",
+                                       "headerEnabled":  true,
+                                       "formLost":  true,
+                                       "calls":  1
+                                   },
+                                   {
+                                       "locale":  "zh-CN",
+                                       "mode":  "create-and-close",
+                                       "exit":  "X",
+                                       "headerEnabled":  true,
+                                       "formLost":  true,
+                                       "calls":  1
+                                   },
+                                   {
+                                       "locale":  "zh-CN",
+                                       "mode":  "create-and-close",
+                                       "exit":  "velo",
+                                       "headerEnabled":  true,
+                                       "formLost":  true,
+                                       "calls":  1
+                                   },
+                                   {
+                                       "locale":  "zh-CN",
+                                       "mode":  "create-and-open",
+                                       "exit":  "Escape",
+                                       "headerEnabled":  true,
+                                       "formLost":  true,
+                                       "calls":  1
+                                   },
+                                   {
+                                       "locale":  "zh-CN",
+                                       "mode":  "create-and-open",
+                                       "exit":  "Cancelar",
+                                       "headerEnabled":  true,
+                                       "formLost":  true,
+                                       "calls":  1
+                                   },
+                                   {
+                                       "locale":  "zh-CN",
+                                       "mode":  "create-and-open",
+                                       "exit":  "X",
+                                       "headerEnabled":  true,
+                                       "formLost":  true,
+                                       "calls":  1
+                                   },
+                                   {
+                                       "locale":  "zh-CN",
+                                       "mode":  "create-and-open",
+                                       "exit":  "velo",
+                                       "headerEnabled":  true,
+                                       "formLost":  true,
+                                       "calls":  1
+                                   },
+                                   {
+                                       "locale":  "zh-CN",
+                                       "mode":  "create-and-new",
+                                       "exit":  "Escape",
+                                       "headerEnabled":  true,
+                                       "formLost":  true,
+                                       "calls":  1
+                                   },
+                                   {
+                                       "locale":  "zh-CN",
+                                       "mode":  "create-and-new",
+                                       "exit":  "Cancelar",
+                                       "headerEnabled":  true,
+                                       "formLost":  true,
+                                       "calls":  1
+                                   },
+                                   {
+                                       "locale":  "zh-CN",
+                                       "mode":  "create-and-new",
+                                       "exit":  "X",
+                                       "headerEnabled":  true,
+                                       "formLost":  true,
+                                       "calls":  1
+                                   },
+                                   {
+                                       "locale":  "zh-CN",
+                                       "mode":  "create-and-new",
+                                       "exit":  "velo",
+                                       "headerEnabled":  true,
+                                       "formLost":  true,
+                                       "calls":  1
+                                   }
+                               ],
+                   "errors":  [
+
+                              ],
+                   "hashes":  {
+                                  "app/studio/(app)/cn/_components/NewReceiptDrawer.tsx":  "2eeaaf70ad2b067fc4620f86cb2cd95076895fc08ef11a2b2843d704bba02b8d",
+                                  "app/studio/(app)/cn/_components/RateSnapshotDrawer.tsx":  "5183bbce2a3da2d579f5efa4cd4252318b2fda1269c106ca82bce8b175652cbd",
+                                  "app/studio/(app)/cn/_components/cn-paneles.css":  "1dfc7a0133896f32675b225d0b2154e98856fedf7a65307a265914f4f124f005",
+                                  "scripts/fixtures/cn-paneles.tsx":  "688d72375d6c0d17754ae754660bd928c0dd38d238c415d8603697e0aae7a4e9",
+                                  "scripts/fixtures/cn-tarifa-datos.ts":  "2f0048c34dff770314288c4cf46a11a729b5e433f97f0552b97377932a6644e3"
+                              }
+               },
+    "baseEs":  {
+                   "base":  true,
+                   "results":  [
+                                   {
+                                       "locale":  "es-VE",
+                                       "mode":  "create-and-close",
+                                       "exit":  "Escape",
+                                       "headerEnabled":  true,
+                                       "formLost":  true,
+                                       "calls":  1
+                                   },
+                                   {
+                                       "locale":  "es-VE",
+                                       "mode":  "create-and-close",
+                                       "exit":  "Cancelar",
+                                       "headerEnabled":  true,
+                                       "formLost":  true,
+                                       "calls":  1
+                                   },
+                                   {
+                                       "locale":  "es-VE",
+                                       "mode":  "create-and-close",
+                                       "exit":  "X",
+                                       "headerEnabled":  true,
+                                       "formLost":  true,
+                                       "calls":  1
+                                   },
+                                   {
+                                       "locale":  "es-VE",
+                                       "mode":  "create-and-close",
+                                       "exit":  "velo",
+                                       "headerEnabled":  true,
+                                       "formLost":  true,
+                                       "calls":  1
+                                   },
+                                   {
+                                       "locale":  "es-VE",
+                                       "mode":  "create-and-open",
+                                       "exit":  "Escape",
+                                       "headerEnabled":  true,
+                                       "formLost":  true,
+                                       "calls":  1
+                                   },
+                                   {
+                                       "locale":  "es-VE",
+                                       "mode":  "create-and-open",
+                                       "exit":  "Cancelar",
+                                       "headerEnabled":  true,
+                                       "formLost":  true,
+                                       "calls":  1
+                                   },
+                                   {
+                                       "locale":  "es-VE",
+                                       "mode":  "create-and-open",
+                                       "exit":  "X",
+                                       "headerEnabled":  true,
+                                       "formLost":  true,
+                                       "calls":  1
+                                   },
+                                   {
+                                       "locale":  "es-VE",
+                                       "mode":  "create-and-open",
+                                       "exit":  "velo",
+                                       "headerEnabled":  true,
+                                       "formLost":  true,
+                                       "calls":  1
+                                   },
+                                   {
+                                       "locale":  "es-VE",
+                                       "mode":  "create-and-new",
+                                       "exit":  "Escape",
+                                       "headerEnabled":  true,
+                                       "formLost":  true,
+                                       "calls":  1
+                                   },
+                                   {
+                                       "locale":  "es-VE",
+                                       "mode":  "create-and-new",
+                                       "exit":  "Cancelar",
+                                       "headerEnabled":  true,
+                                       "formLost":  true,
+                                       "calls":  1
+                                   },
+                                   {
+                                       "locale":  "es-VE",
+                                       "mode":  "create-and-new",
+                                       "exit":  "X",
+                                       "headerEnabled":  true,
+                                       "formLost":  true,
+                                       "calls":  1
+                                   },
+                                   {
+                                       "locale":  "es-VE",
+                                       "mode":  "create-and-new",
+                                       "exit":  "velo",
+                                       "headerEnabled":  true,
+                                       "formLost":  true,
+                                       "calls":  1
+                                   }
+                               ],
+                   "errors":  [
+
+                              ],
+                   "hashes":  {
+                                  "app/studio/(app)/cn/_components/NewReceiptDrawer.tsx":  "2eeaaf70ad2b067fc4620f86cb2cd95076895fc08ef11a2b2843d704bba02b8d",
+                                  "app/studio/(app)/cn/_components/RateSnapshotDrawer.tsx":  "5183bbce2a3da2d579f5efa4cd4252318b2fda1269c106ca82bce8b175652cbd",
+                                  "app/studio/(app)/cn/_components/cn-paneles.css":  "1dfc7a0133896f32675b225d0b2154e98856fedf7a65307a265914f4f124f005",
+                                  "scripts/fixtures/cn-paneles.tsx":  "688d72375d6c0d17754ae754660bd928c0dd38d238c415d8603697e0aae7a4e9",
+                                  "scripts/fixtures/cn-tarifa-datos.ts":  "2f0048c34dff770314288c4cf46a11a729b5e433f97f0552b97377932a6644e3"
+                              }
+               },
+    "alcance":  "SplitActionButton, DrawerShell, DrawerFooter y LocaleProvider reales; acciones diferidas en memoria; navegador 390x900; no producción ni auth/RLS"
+}
