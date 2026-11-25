@@ -601,3 +601,31 @@ Base 6c68a0ca1. Allowlist previa, solo presentacion local de estas pantallas:
 - `docs/specs/0687-rebrand-cifras-formato-ve/spec.md`
 
 Aceptacion: subtotal, moneda y ausencia completos y asociados a su linea en 320/390; escritorio conserva orden y encabezados. Panel, controles, texto largo y pie dentro del viewport, teclado contenido con recorrido y retorno, controles tactiles accesibles; sin ocultar desbordes de pagina. USD/CNY/VES/USDT, cero, valido largo, ausencia, ambos temas y control escritorio. CSS y fuentes reales, servicios en memoria; tipos/lint focales, sin cargas generales ni publicacion.
+## Calculadora rápida Portal · task_aa556aaa20ae
+
+Allowlist exacta previa: app/portal/_components/PortalCalcFab.tsx,
+app/portal/_components/quick-calc.ts, app/portal/_components/quick-calc.test.ts,
+scripts/portal-calculadora-fixture.cjs, scripts/portal-calculadora-regression.cjs,
+docs/specs/0687-rebrand-cifras-formato-ve/spec.md,
+.agents/handoffs/task_aa556aaa20ae.md.
+Entrada por literal reutiliza interpretarLiteral en modo tasa, hasta 8 decimales;
+porcentaje conserva resto. Salida VE separada del canónico editable sin miles.
+Aritmética racional local exacta, redondeo half-up a 8 solo al resultado final.
+Sin cambios al parser compartido, otros consumidores ni tarifas.
+
+### Revisión de integración · task_7fc4c5c1528c
+
+Amplía la allowlist anterior para sustituir los dos scripts .cjs por sus mismos
+stems .mjs y actualizar .agents/handoffs/task_aa556aaa20ae.md. Sin config global.
+El límite de 8 corresponde al resultado final: los operandos conservan su
+precisión humana; se retira el límite nuevo de 200 caracteres. Se reutiliza
+interpretarLiteral con precisión explícita derivada del literal.
+El redondeo final conserva el empate hacia +infinito de Math.round anterior,
+también en negativos. Expresión confirmada con coma y sin miles; salida agrupada.
+Una copia exitosa de esta instancia conserva display/canónico; al pegar ese
+mismo texto se inserta el canónico con coma. Sin esa coincidencia de la última
+copia, se aplica NUM-01: agrupación mixta/repetida rechazada; separador único
+siempre decimal. No se puede deducir el origen de texto externo ambiguo.
+La comparación contra safeEval de 62787ff61 y los tests documentan correcciones
+matemáticas explícitas: 2*-3 produce -6 (antes -3), y enteros grandes exactos
+no conservan el error de float del evaluador anterior. No cambian tarifas.
