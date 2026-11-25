@@ -227,7 +227,7 @@ body{background:var(--bg-base);color:var(--ink);font-family:var(--f-sans);
 .w-cargo{color:var(--ink);}
 .doc-meta{text-align:right;}
 .eyebrow{font-weight:800;font-size:10.5px;letter-spacing:0.12em;text-transform:uppercase;
-  color:var(--wine);}
+  color:var(--ink);}
 .doc-date{font-size:11.5px;color:var(--ink-soft);margin-top:3px;}
 .kv-card{background:var(--bg-surface);border:1px solid var(--border);border-radius:var(--r-lg);
   padding:16px 18px;margin-bottom:20px;display:grid;grid-template-columns:auto 1fr;gap:6px 16px;}
@@ -237,7 +237,7 @@ body{background:var(--bg-base);color:var(--ink);font-family:var(--f-sans);
 .kv-v{font-size:13px;color:var(--ink);}
 .section{margin-bottom:22px;}
 .section h2{font-weight:800;font-size:12px;letter-spacing:0.08em;text-transform:uppercase;
-  color:var(--wine);margin:0 0 10px;}
+  color:var(--ink);margin:0 0 10px;}
 .prose{font-size:13px;line-height:1.6;color:var(--ink);margin:0;}
 .points{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:5px;}
 .points li{font-size:13px;line-height:1.5;color:var(--ink);}
@@ -264,7 +264,7 @@ body{background:var(--bg-base);color:var(--ink);font-family:var(--f-sans);
 .checklist li.done{color:var(--ink-soft);text-decoration:line-through;}
 .checklist li.done .chk{background:var(--success);border-color:var(--success);}
 .count{font-size:12px;color:var(--ink-soft);margin:0 0 12px;}
-.filter-note{display:inline-block;font-size:11.5px;color:var(--wine);background:var(--wine-tint);
+.filter-note{display:inline-block;font-size:11.5px;color:var(--bg-base);background:var(--ink);
   border-radius:var(--r-pill);padding:4px 12px;margin:0 0 12px;}
 .tasks-table{width:100%;border-collapse:collapse;font-size:12px;}
 .tasks-table th{text-align:left;font-weight:800;font-size:10px;letter-spacing:0.06em;

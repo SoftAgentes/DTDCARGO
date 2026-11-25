@@ -1553,3 +1553,24 @@ ShippingBoxLabel ya cumple en claro; impresión desde tema oscuro restablece
 tinta y blanco solo en la etiqueta. Allowlist, rutas y evidencia comparativa
 en `.agents/handoffs/task_90995d03730d.md`. Sin flujo de guardar, cambios de
 datos/cálculos, documentos productivos, credenciales, impresora ni envíos.
+
+
+## Bitacora: identidad impresa y datos (task_32f85da4bad2)
+
+Base 1054ac6dadd1b79111cc447863e835efa01b10ce. BD-076 regla 8 del Norte:
+logo/linea de marca se conservan; titulos operativos en tinta y filtro tinta/papel
+con tokens locales. No cambian texto, semantica de estados, escape, CSV, print o
+layout. tone-wine sin consumidor real de ESTADO_META/PRIORIDAD_META se conserva.
+Allowlist exacta: lib/studio/bitacora/reports.ts, lib/studio/bitacora/reports.test.ts,
+docs/specs/0686-rebrand-color-accion-azul/spec.md, .agents/handoffs/task_32f85da4bad2.md.
+Aceptacion: comparar 5 HTML (acta llena/vacia y lista con/sin filtro/vacia),
+2 CSV por bytes y mutantes de texto vino y perdida del wordmark. Sin endpoints,
+reuniones reales, servicios, impresion real ni publicacion; focal serial tras F18/F5
+con precedencia del verify si se reserva. Recibo final en handoff propio.
+
+Resultado focal Bitacora: suite 46/46 y mutaciones de texto vino/perdida del wordmark
+rechazadas, ESLint cero advertencias, tipos focales 174 archivos/cero diagnosticos y
+gates docs/governance/components en verde. Comparacion de cinco HTML confirma cuerpo
+identico y solo cuatro valores CSS de color cambiados; reglas print y layout intactos.
+Dos CSV (185 y 94 bytes) identicos base/candidato. Evidencia reproducible y recibo del
+SHA exacto en handoff task_32f85da4bad2, sin navegador ni impresion real.
