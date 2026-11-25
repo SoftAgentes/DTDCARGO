@@ -192,7 +192,7 @@ export function RevisarSolicitudDrawer({
                 </p>
                 <Row>
                   <Field label="Sueldo mensual (USD)" error={aState.fieldErrors?.salary_usd} required>
-                    <input name="salary_usd" type="number" min={0} step="0.01" className="studio-input studio-input-mono" placeholder="0.00" required />
+                    <input name="salary_usd" type="text" inputMode="decimal" min={0} step="0.01" className="studio-input studio-input-mono" placeholder="0.00" required />
                   </Field>
                   <Field label="Fecha de ingreso" error={aState.fieldErrors?.hire_date}>
                     <DateField name="hire_date" defaultValue={datos.start_date ?? undefined} />

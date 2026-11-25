@@ -1353,3 +1353,7 @@ positivos y negativos por lectura; oficial cero y ajuste negativo separados,
 sin relajar estados, enlaces ni ausencia/no comparable. Packing cedió el turno;
 focal terminado y liberado a Packing, /entrar e integrador. Sin tipos/build
 general ni publicación; pendiente revisión e integración del corte.
+
+### Nomina: entrada humana - task_3b8c78426968
+
+Hijo desde 0f8f5f1ec. Grupo 1: siete sitios en seis formularios (prestamo, cuota, pago, tarifa, sueldo y aprobacion), precision de dos decimales segun pasos y numeric(12,2). Conversion solo en frontera humana de acciones; calculos y validadores de maquina conservados. Allowlist e inventario por extremo en `.agents/handoffs/task_3b8c78426968-grupo1.md`. Sin encabezados, F11, tamanos, DB, navegador ni verify global.

@@ -88,7 +88,7 @@ export function PagoPrestadorDrawer({
         <Field label="Monto (USD)" error={state.fieldErrors?.amount_usd} required>
           <input
             name="amount_usd"
-            type="number"
+            type="text" inputMode="decimal"
             step="0.01"
             min="0"
             className="studio-input"

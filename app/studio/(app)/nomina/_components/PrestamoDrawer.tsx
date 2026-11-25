@@ -73,7 +73,7 @@ export function PrestamoDrawer({
           <Field label="Monto del préstamo (USD)" error={state.fieldErrors?.principal_usd} required>
             <input
               name="principal_usd"
-              type="number"
+              type="text" inputMode="decimal"
               step="0.01"
               min="0"
               className="studio-input studio-input-mono"
@@ -84,7 +84,7 @@ export function PrestamoDrawer({
           <Field label="Cuota por período (USD)" error={state.fieldErrors?.installment_usd} required>
             <input
               name="installment_usd"
-              type="number"
+              type="text" inputMode="decimal"
               step="0.01"
               min="0"
               className="studio-input studio-input-mono"

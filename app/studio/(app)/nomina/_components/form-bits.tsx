@@ -3,11 +3,11 @@
  * Presentacional puro (sin estado) → reusable desde los client drawers.
  */
 
-import { cloneElement, isValidElement, useId, type ReactNode } from "react";
+import { cloneElement, isValidElement, useId, type InputHTMLAttributes, type ReactNode } from "react";
 import { Aviso } from "@/app/studio/_components/ui/Aviso";
 import { DateField } from "@/app/studio/_components/ui/DateField";
 
-type ControlProps = { id?: string; "aria-invalid"?: boolean; "aria-describedby"?: string };
+type ControlProps = Pick<InputHTMLAttributes<HTMLInputElement>, "id" | "inputMode" | "step" | "aria-invalid" | "aria-describedby">;
 
 // SDD-0660: <DateField> acepta id, aria-invalid y aria-describedby como un control nativo.
 const CONTROLES: unknown[] = ["input", "select", "textarea", DateField];
@@ -31,6 +31,8 @@ export function Field({
   // conserva su marcado. `aria-invalid` es lo que `useDialogA11y` usa para llevarle
   // el foco al primer campo con error.
   const control = isValidElement<ControlProps>(children) && CONTROLES.includes(children.type) ? children : null;
+  const ayudaDecimal = control?.props.inputMode === "decimal" ? `Usa coma o punto decimal, sin miles. Hasta 2 decimales.${String(control.props.step) === "0.5" ? " Incrementos de 0,5 horas." : ""}` : null;
+  const ayudaVisible = ayudaDecimal ? <>{ayuda}{ayuda ? " " : ""}{ayudaDecimal}</> : ayuda;
   const controlId = control?.props.id ?? baseId;
   const errorId = `${baseId}-error`;
   const ayudaId = `${baseId}-ayuda`;
@@ -44,16 +46,16 @@ export function Field({
         ? cloneElement(control, {
             id: controlId,
             ...(error && { "aria-invalid": true }),
-            ...((error || ayuda) && {
-              "aria-describedby": [control.props["aria-describedby"], ayuda ? ayudaId : null, error ? errorId : null]
+            ...((error || ayudaVisible) && {
+              "aria-describedby": [control.props["aria-describedby"], ayudaVisible ? ayudaId : null, error ? errorId : null]
                 .filter(Boolean)
                 .join(" "),
             }),
           })
         : children}
-      {ayuda && (
+      {ayudaVisible && (
         <p id={ayudaId} style={{ font: "500 11px/1.3 var(--f-sans)", color: "var(--ink-soft)", margin: "var(--s-1) 0 0" }}>
-          {ayuda}
+          {ayudaVisible}
         </p>
       )}
       {error && (

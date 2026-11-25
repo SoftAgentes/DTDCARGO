@@ -210,7 +210,7 @@ export function EmpleadoDrawer({
             <Field label="Sueldo mensual (USD)" error={state.fieldErrors?.salary_usd} required>
               <input
                 name="salary_usd"
-                type="number"
+                type="text" inputMode="decimal"
                 step="0.01"
                 min="0"
                 className="studio-input"
