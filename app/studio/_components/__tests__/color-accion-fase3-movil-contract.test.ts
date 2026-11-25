@@ -69,17 +69,23 @@ describe("SDD-0686 fase 3 · app móvil y Noticias web sin vino de acción", () 
     const original = leer(objetivo);
     expect(original).toContain(de);
     const mutado = original.replace(de, a);
-    const c = cuentas(["app/m"], (ruta) => (rel(ruta) === objetivo ? mutado : readFileSync(ruta, "utf8")));
-    expect(c[objetivo]).toBe((esperado[objetivo] ?? 0) + 1);
+    expect(cuentaVino(original)).toBe(esperado[objetivo] ?? 0);
+    expect(mutado).not.toBe(original);
+    expect(cuentaVino(mutado)).toBe((esperado[objetivo] ?? 0) + 1);
   });
 
-  it("mutante: una clase bg-wine en Noticias web se detecta", () => {
+  it("mutante: una clase focus:border-wine en Noticias web se detecta", () => {
     const objetivo = "app/studio/(app)/marketing/noticias-web/_components/KeywordPanel.tsx";
     const original = leer(objetivo);
-    expect(original).toContain("bg-accion ");
-    const mutado = original.replace("bg-accion ", "bg-wine ");
-    const c = cuentas(["app/studio/(app)/marketing/noticias-web"], (ruta) => (rel(ruta) === objetivo ? mutado : readFileSync(ruta, "utf8")));
-    expect(c).toEqual({ [objetivo]: 1 });
+    const ancla = "focus:border-accion ";
+    expect(cuentaVino(original)).toBe(0);
+    expect(original.split(ancla)).toHaveLength(2);
+    const control = original.replace(ancla, "focus:border-ink ");
+    const mutado = original.replace(ancla, "focus:border-wine ");
+    expect(control).not.toBe(original);
+    expect(cuentaVino(control)).toBe(0);
+    expect(mutado).not.toBe(original);
+    expect(cuentaVino(mutado)).toBe(1);
   });
 
   it("la selección sobre navy (--surface-sel) es tinta, no vino", () => {

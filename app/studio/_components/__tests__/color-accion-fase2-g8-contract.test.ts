@@ -15,10 +15,10 @@
  *   Noticias web ya entra: la fase 3 le dio `--color-accion*` y no le queda vino.
  * Un vino nuevo en cualquier otra pantalla del Studio rompe este contrato.
  */
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { cuentaVino, fuentesDe, RAIZ, rel } from "./vino-detector";
+import { cuentaVino, RAIZ, rel } from "./vino-detector";
 
 const GRUPO_8 = [
   "app/studio/(app)/conversaciones",
@@ -111,22 +111,50 @@ const PERMITIDO: Record<string, { cuenta: number; motivo: string }> = {
   },
 };
 
-const leer = (ruta: string) => readFileSync(ruta, "utf8");
+// Una sola lectura por fuente durante este contrato; los mutantes son locales.
+const textos = new Map<string, string>();
+const conteos = new Map<string, number>();
+const inventarios = new Map<string, string[]>();
+const leer = (ruta: string): string => {
+  if (!textos.has(ruta)) textos.set(ruta, readFileSync(ruta, "utf8"));
+  return textos.get(ruta)!;
+};
 
-function cuentasEn(bases: string[], fuente: (ruta: string) => string): Record<string, number> {
+// Dirent evita un stat por archivo; conserva las exclusiones del detector compartido.
+function fuentesDe(dir: string, extension: RegExp): string[] {
+  if (!inventarios.has(dir)) {
+    const rutas: string[] = [];
+    for (const entrada of readdirSync(dir, { withFileTypes: true })) {
+      const ruta = join(dir, entrada.name);
+      const directorio = entrada.isDirectory() || (entrada.isSymbolicLink() && statSync(ruta).isDirectory());
+      if (directorio) {
+        if (entrada.name !== "__tests__") rutas.push(...fuentesDe(ruta, extension));
+      } else if (extension.test(entrada.name) && !/\.test\.tsx?$/.test(entrada.name)) rutas.push(ruta);
+    }
+    inventarios.set(dir, rutas);
+  }
+  return inventarios.get(dir)!;
+}
+
+function cuentasEn(bases: string[]): Record<string, number> {
   const out: Record<string, number> = {};
   for (const ruta of bases.flatMap((b) => fuentesDe(join(RAIZ, b), /\.(tsx?|css)$/))) {
     const r = rel(ruta);
     if (FUERA.some((f) => f.test(r))) continue;
-    const n = cuentaVino(fuente(ruta));
+    if (!conteos.has(ruta)) conteos.set(ruta, cuentaVino(leer(ruta)));
+    const n = conteos.get(ruta)!;
     if (n > 0) out[r] = n;
   }
   return out;
 }
 
-function mutar(objetivo: string, de: string, a: string): number | undefined {
-  expect(leer(join(RAIZ, objetivo))).toContain(de);
-  return cuentasEn(GRUPO_8, (ruta) => (rel(ruta) === objetivo ? leer(ruta).replace(de, a) : leer(ruta)))[objetivo];
+function mutar(objetivo: string, de: string, a: string): number {
+  const original = leer(join(RAIZ, objetivo));
+  expect(cuentaVino(original)).toBe(0);
+  expect(original.split(de)).toHaveLength(2);
+  const mutado = original.replace(de, a);
+  expect(mutado).not.toBe(original);
+  return cuentaVino(mutado);
 }
 
 describe("SDD-0686 fase 2 · grupo 8: conversaciones, menciones y el panel sin vino", () => {
@@ -136,7 +164,7 @@ describe("SDD-0686 fase 2 · grupo 8: conversaciones, menciones y el panel sin v
   });
 
   it("ningún archivo del grupo 8 tiene vino", () => {
-    expect(cuentasEn(GRUPO_8, leer)).toEqual({});
+    expect(cuentasEn(GRUPO_8)).toEqual({});
   });
 
   it("mutante: el mensaje saliente otra vez en vino se detecta", () => {
@@ -236,13 +264,21 @@ describe("SDD-0686 · cierre de la fase 2: todo app/studio", () => {
 
   it("cada archivo del Studio con vino está en la lista, con su cuenta exacta", () => {
     const esperado = Object.fromEntries(Object.entries(PERMITIDO).map(([f, v]) => [f, v.cuenta]));
-    expect(cuentasEn(["app/studio"], leer)).toEqual(esperado);
+    expect(cuentasEn(["app/studio"])).toEqual(esperado);
   });
 
   it("mutante: un vino nuevo fuera de los grupos se detecta", () => {
     const objetivo = "app/studio/(app)/clientes/_components/PortalAccessCard.tsx";
     const fuente = leer(join(RAIZ, objetivo));
-    const cuentas = cuentasEn(["app/studio"], (ruta) => (rel(ruta) === objetivo ? `${fuente}\nconst x = "var(--wine)";` : leer(ruta)));
-    expect(cuentas[objetivo]).toBe(1);
+    const base = cuentasEn(["app/studio"]);
+    const esperado = Object.fromEntries(Object.entries(PERMITIDO).map(([f, v]) => [f, v.cuenta]));
+    expect(base).toEqual(esperado);
+    expect(base[objetivo]).toBeUndefined();
+    expect(cuentaVino(fuente)).toBe(0);
+    const control = `${fuente}\nconst x = "var(--accion)";`;
+    const mutado = `${fuente}\nconst x = "var(--wine)";`;
+    expect(cuentaVino(control)).toBe(0);
+    expect(cuentaVino(mutado)).toBe(1);
+    expect({ ...base, [objetivo]: cuentaVino(mutado) }).toEqual({ ...esperado, [objetivo]: 1 });
   });
 });

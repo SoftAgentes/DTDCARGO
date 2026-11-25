@@ -15,8 +15,9 @@ import { describe, expect, it } from "vitest";
  * `docs/specs/0603-claridad-controles/tramo-4d.md`: errores de campo, un
  * error en línea junto a su botón y una sección de formulario.
  *
- * Piso: el tramo deja 78 `<Aviso` en estos archivos. Los mutantes del final
- * prueban que el contrato rompe si vuelve una caja o si se quita un Aviso.
+ * Piso historico: 78 `<Aviso`; la base 60d2a7a14 tiene 79. Los minimos por
+ * archivo impiden que un alta posterior oculte quitar el Aviso de otro objetivo.
+ * Los mutantes prueban cajas crudas y perdidas por objetivo, sin tocar producto.
  */
 
 const BASE = "app/studio/(app)/";
@@ -102,6 +103,62 @@ const ROL_PERMITIDO: Partial<Record<string, number>> = {
 
 const PISO_AVISOS = 78;
 
+// Minimos por archivo medidos en 60d2a7a14: una alta en otro archivo no oculta una baja.
+// ClientDrawer suma el aviso de alta confirmada desde 95cbef904 (3 -> 4).
+const MINIMOS_AVISOS = {
+  "bitacora/_components/BitacoraClient.tsx": 0,
+  "bitacora/_components/TaskCollabSection.tsx": 1,
+  "bitacora/_components/TaskDrawer.tsx": 1,
+  "bitacora/nueva/_components/ActaReview.tsx": 1,
+  "bitacora/nueva/_components/NuevaReunionClient.tsx": 2,
+  "clientes/[markbox]/estado-de-cuenta/page.tsx": 2,
+  "clientes/_components/ClientAccountHeader.tsx": 2,
+  "clientes/_components/ClientDrawer.tsx": 4,
+  "clientes/_components/TodosLosAdjuntos.tsx": 2,
+  "cola-qr/[id]/imprimir/page.tsx": 2,
+  "cola-qr/_components/BatchPrintDrawer.tsx": 1,
+  "despacho/_components/CancelOdDrawer.tsx": 2,
+  "despacho/_components/CreateOdDrawer.tsx": 2,
+  "despacho/dashboard/_components/DispatchDashboardClient.tsx": 0,
+  "despacho/reglas/_components/RulesClient.tsx": 2,
+  "etiquetas/_components/LabelGeneratorClient.tsx": 1,
+  "fidelizacion/_components/FidelizacionClient.tsx": 1,
+  "fidelizacion/_components/ReferralDrawer.tsx": 2,
+  "fidelizacion/_components/ReferralSettingsDrawer.tsx": 2,
+  "fidelizacion/_components/RegisterReferralDrawer.tsx": 2,
+  "inspecciones/_components/InspeccionDrawer.tsx": 1,
+  "inspecciones/_components/PhotoManager.tsx": 1,
+  "inspecciones/_components/ReportEditor.tsx": 1,
+  "mailing/_components/BlacklistView.tsx": 3,
+  "mailing/_components/ComposeView.tsx": 1,
+  "mailing/_components/ConfigView.tsx": 2,
+  "mailing/_components/MailingClient.tsx": 1,
+  "mailing/_components/RuleEditorDrawer.tsx": 2,
+  "mailing/_components/RulesView.tsx": 0,
+  "mailing/_components/ScheduledView.tsx": 1,
+  "mailing/_components/SignaturesView.tsx": 3,
+  "mailing/_components/TemplateEditorDrawer.tsx": 5,
+  "mailing/_components/TemplatesView.tsx": 0,
+  "marketing/newsletter/_components/CampaignActions.tsx": 2,
+  "marketing/newsletter/_components/CampaignComposer.tsx": 2,
+  "marketing/noticias-web/_components/MarkdownLite.tsx": 0,
+  "marketing/noticias-web/_components/RouteIdeaPanel.tsx": 2,
+  "marketing/noticias-web/_components/Step3Article.tsx": 2,
+  "marketing/noticias-web/publicadas/_components/EditarNoticiaForm.tsx": 2,
+  "marketing/noticias-web/publicadas/_components/PublicadasClient.tsx": 2,
+  "marketing/noticias-web/publicadas/_components/RetiroForm.tsx": 1,
+  "operarios/_components/EditOperarioDrawer.tsx": 2,
+  "operarios/_components/NewOperarioDrawer.tsx": 0,
+  "operarios/_components/PinViewDialog.tsx": 2,
+  "reclamos/_components/ClaimDrawer.tsx": 2,
+  "reclamos/_components/ReclamosClient.tsx": 2,
+  "servicios/_components/ServicioDrawer.tsx": 1,
+  "tms/_components/GpsLiveTab.tsx": 1,
+  "tms/_components/RouteDrawer.tsx": 2,
+  "tms/_components/TruckDrawer.tsx": 1
+} satisfies Record<(typeof ARCHIVOS)[number], number>;
+
+
 /**
  * Contorno de estado en línea, en cualquiera de sus escrituras:
  *   1. literal, con o sin fallback y con sufijo: `solid var(--danger)`,
@@ -136,6 +193,8 @@ function cuenta(texto: string, re: RegExp): number {
 /** Lo que el archivo viola; vacío si cumple. */
 function violaciones(ruta: string, texto: string): string[] {
   const fallas: string[] = [];
+  const minimo = MINIMOS_AVISOS[ruta as keyof typeof MINIMOS_AVISOS] ?? 0;
+  if (cuenta(texto, AVISO) < minimo) fallas.push(`${ruta}: faltan Avisos, se requieren al menos ${minimo}`);
   const contornos = cuenta(texto, CONTORNO);
   const permitidos = CONTORNO_PERMITIDO[ruta]?.n ?? 0;
   // Cuenta exacta: ni un contorno de más, ni una excepción que ya no existe.
@@ -214,24 +273,53 @@ describe("SDD-0603 · tramo 4d · avisos con <Aviso>", () => {
         '<p style={{ border: "1px solid var(--danger)" }}>',
       );
       expect(mutado).not.toBe(original);
-      expect(violaciones(ruta, mutado).length).toBeGreaterThan(0);
+      expect(violaciones(ruta, mutado)).toEqual([
+        expect.stringContaining("faltan Avisos"),
+        expect.stringContaining("contorno(s) de estado"),
+      ]);
     });
 
     it("vuelve un role=\"alert\" crudo → rompe", () => {
       const mutado = original.replace('<Aviso tono="error" compacto>', '<p role="alert">');
-      expect(violaciones(ruta, mutado).length).toBeGreaterThan(0);
+      expect(mutado).not.toBe(original);
+      expect(violaciones(ruta, mutado)).toEqual([
+        expect.stringContaining("faltan Avisos"),
+        expect.stringContaining("role alert/note en elemento crudo"),
+      ]);
     });
 
     it("se quita el import del componente canónico → rompe", () => {
       const mutado = original.replace(IMPORT_AVISO, 'from "./Aviso"');
-      expect(violaciones(ruta, mutado).length).toBeGreaterThan(0);
+      expect(mutado).not.toBe(original);
+      expect(violaciones(ruta, mutado)).toEqual([
+        expect.stringContaining("sin importarlo del componente"),
+      ]);
     });
 
-    it("se quita un <Aviso> del grupo → el piso rompe", () => {
+    it("quitar el Aviso de Truck rompe su minimo aunque el total siga en el piso", () => {
+      expect(cuenta(original, AVISO)).toBe(1);
+      expect(violaciones(ruta, original)).toEqual([]);
+      const mutado = original.replace(/<Aviso\b/, "<p");
+      expect(mutado).not.toBe(original);
       const mapa = new Map(fuentes);
-      mapa.set(ruta, original.replace(/<Aviso\b/, "<p"));
-      expect(totalAvisos(mapa)).toBeLessThan(PISO_AVISOS);
+      mapa.set(ruta, mutado);
+      expect(totalAvisos(fuentes)).toBeGreaterThanOrEqual(PISO_AVISOS + 1);
+      expect(totalAvisos(mapa)).toBe(totalAvisos(fuentes) - 1);
+      expect(totalAvisos(mapa)).toBeGreaterThanOrEqual(PISO_AVISOS);
+      expect(violaciones(ruta, mutado)).toEqual([expect.stringContaining("faltan Avisos")]);
     });
+
+    it.each(ARCHIVOS.filter((archivo) => MINIMOS_AVISOS[archivo] > 0))(
+      "quitar un Aviso de %s se detecta por objetivo, sin depender de otros archivos", (archivo) => {
+        const fuente = fuentes.get(archivo)!;
+        expect(violaciones(archivo, fuente)).toEqual([]);
+        const control = `${fuente}\n<Aviso tono="info">Control sintetico</Aviso>`;
+        expect(violaciones(archivo, control)).toEqual([]);
+        const mutado = fuente.replace(/<Aviso\b/, "<p");
+        expect(mutado).not.toBe(fuente);
+        expect(violaciones(archivo, mutado)).toEqual([expect.stringContaining("faltan Avisos")]);
+      },
+    );
 
     // Menores del Studio (SDD-0603): escrituras que el regex anterior no veía.
     it.each([
@@ -246,7 +334,7 @@ describe("SDD-0603 · tramo 4d · avisos con <Aviso>", () => {
     ])("vuelve un contorno escrito como %s → rompe", (_nombre, estilo) => {
       const mutado = original.replace('<Aviso tono="error" compacto>', `<p style={{ ${estilo} }}>`);
       expect(mutado).not.toBe(original);
-      expect(violaciones(ruta, mutado)).toEqual([expect.stringContaining("contorno(s) de estado")]);
+      expect(violaciones(ruta, mutado)).toEqual([expect.stringContaining("faltan Avisos"), expect.stringContaining("contorno(s) de estado")]);
     });
 
     it.each([
