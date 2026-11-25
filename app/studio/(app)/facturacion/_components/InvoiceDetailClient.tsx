@@ -1,5 +1,7 @@
 "use client";
 
+import presentation from "./InvoiceDetailPresentation.module.css";
+
 import { formatoImportePantalla, saldoDisponiblePantalla } from "@/lib/shared/importe-pantalla";
 
 import { fechaCaracas } from "@/lib/shared/fechas-caracas";
@@ -411,27 +413,23 @@ function PaymentModal({
   return (
     <div
       onClick={onClose}
+      className={presentation.paymentOverlay}
       style={{
         position: "fixed",
         inset: 0,
         background: "var(--scrim)",
         zIndex: 110,
-        display: "grid",
-        placeItems: "center",
-        padding: 20,
       }}
     >
       <div
         ref={panelRef}
+        className={presentation.paymentPanel}
         role="dialog"
         aria-modal="true"
         aria-labelledby="pay-modal-title"
         tabIndex={-1}
         onClick={(e) => e.stopPropagation()}
         style={{
-          width: "min(460px, 96vw)",
-          maxHeight: "90vh",
-          overflow: "auto",
           background: "var(--bg-surface)",
           border: "1px solid var(--border)",
           borderRadius: "var(--r-lg)",
@@ -535,7 +533,7 @@ function PaymentModal({
           )}
         </div>
 
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+        <div className={presentation.paymentPair}>
           <div>
             <label className="studio-label" htmlFor="pay-method">
               Método
@@ -587,7 +585,7 @@ function PaymentModal({
           </Aviso>
         )}
 
-        <div style={{ display: "flex", justifyContent: "flex-end", gap: 10 }}>
+        <div className={presentation.paymentFooter}>
           <button
             type="button"
             className="studio-btn studio-btn-ghost"

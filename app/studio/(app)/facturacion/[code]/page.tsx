@@ -1,3 +1,4 @@
+import presentation from "../_components/InvoiceDetailPresentation.module.css";
 import { formatoImportePantalla, saldoDisponiblePantalla } from "@/lib/shared/importe-pantalla";
 /**
  * Detalle de factura — card total navy + desglose IVA + datos + acciones +
@@ -150,7 +151,7 @@ export default async function InvoiceDetailPage({
   });
 
   return (
-    <div style={{ maxWidth: 1100 }}>
+    <div className={presentation.detailPage} style={{ maxWidth: 1100 }}>
       {/* SDD-0603 · tramo 5e: lo que se oprime lleva contorno y no baja de 32 px. */}
       <Link
         href="/studio/facturacion"
@@ -404,22 +405,23 @@ export default async function InvoiceDetailPage({
         <Field label={`Saldo (${invoice.currency})`} value={`${formatoImportePantalla(saldoDisponiblePantalla(invoice) ? balance : null, invoice.currency)}`} mono />
       </section>
 
-      {/* Tabla de líneas */}
+      {/* Los encabezados conservan la asociacion semantica tambien en movil. */}
       {invoice.lines.length > 0 && (
         <section
+          role="table"
+          aria-label="Líneas de la factura"
+          className={presentation.lines}
           style={{
             marginTop: 20,
             background: "var(--bg-surface)",
             border: "1px solid var(--border)",
             borderRadius: "var(--r-lg)",
-            overflow: "hidden",
           }}
         >
           <div
+            role="row"
+            className={presentation.lineHeader}
             style={{
-              display: "grid",
-              gridTemplateColumns: "1fr 80px 120px 120px",
-              gap: 12,
               padding: "var(--s-3) var(--s-5)",
               background: "var(--bg-elevated)",
               borderBottom: "1px solid var(--border)",
@@ -429,54 +431,38 @@ export default async function InvoiceDetailPage({
               color: "var(--ink-soft)",
             }}
           >
-            <span>Descripción</span>
-            <span style={{ textAlign: "right" }}>Cant.</span>
-            <span style={{ textAlign: "right" }}>Precio</span>
-            <span style={{ textAlign: "right" }}>Subtotal</span>
+            <span role="columnheader">Descripción</span>
+            <span role="columnheader" style={{ textAlign: "right" }}>Cant.</span>
+            <span role="columnheader" style={{ textAlign: "right" }}>Precio</span>
+            <span role="columnheader" style={{ textAlign: "right" }}>Subtotal</span>
           </div>
           {invoice.lines.map((l, i) => (
             <div
               key={i}
+              role="row"
+              aria-label={`Línea ${i + 1}`}
+              className={presentation.lineRow}
               style={{
-                display: "grid",
-                gridTemplateColumns: "1fr 80px 120px 120px",
-                gap: 12,
                 padding: "var(--s-3) var(--s-5)",
                 borderTop: i > 0 ? "1px solid var(--border)" : 0,
-                alignItems: "center",
               }}
             >
-              <span
-                style={{ font: "500 13px/1.3 var(--f-sans)", color: "var(--ink)" }}
-              >
-                {l.desc}
+              <span aria-hidden="true" className={`${presentation.lineNumber} studio-eyebrow`}>Línea {i + 1}</span>
+              <span role="cell" className={presentation.cell} style={{ font: "500 13px/1.3 var(--f-sans)", color: "var(--ink)" }}>
+                <span aria-hidden="true" className={`${presentation.mobileLabel} studio-label`}>Descripción</span>
+                <span className={presentation.cellValue}>{l.desc || "—"}</span>
               </span>
-              <span
-                style={{
-                  font: "600 12px/1 var(--f-mono)",
-                  color: "var(--ink-soft)",
-                  textAlign: "right",
-                }}
-              >
-                {l.qty}
+              <span role="cell" className={presentation.cell} style={{ font: "600 12px/1 var(--f-mono)", color: "var(--ink-soft)", textAlign: "right" }}>
+                <span aria-hidden="true" className={`${presentation.mobileLabel} studio-label`}>Cant.</span>
+                <span className={presentation.cellValue}>{l.qty}</span>
               </span>
-              <span
-                style={{
-                  font: "600 12px/1 var(--f-mono)",
-                  color: "var(--ink-soft)",
-                  textAlign: "right",
-                }}
-              >
-                {formatoImportePantalla(l.validezImportesPantalla?.precio === false ? null : l.unitPrice, invoice.currency)}
+              <span role="cell" className={presentation.cell} style={{ font: "600 12px/1 var(--f-mono)", color: "var(--ink-soft)", textAlign: "right" }}>
+                <span aria-hidden="true" className={`${presentation.mobileLabel} studio-label`}>Precio</span>
+                <span className={presentation.cellValue}>{formatoImportePantalla(l.validezImportesPantalla?.precio === false ? null : l.unitPrice, invoice.currency)}</span>
               </span>
-              <span
-                style={{
-                  font: "700 12.5px/1 var(--f-mono)",
-                  color: "var(--ink)",
-                  textAlign: "right",
-                }}
-              >
-                {formatoImportePantalla(l.validezImportesPantalla?.precio === false || l.validezImportesPantalla?.cantidad === false ? null : l.qty * l.unitPrice, invoice.currency)}
+              <span role="cell" className={presentation.cell} style={{ font: "700 12.5px/1 var(--f-mono)", color: "var(--ink)", textAlign: "right" }}>
+                <span aria-hidden="true" className={`${presentation.mobileLabel} studio-label`}>Subtotal</span>
+                <span className={presentation.cellValue}>{formatoImportePantalla(l.validezImportesPantalla?.precio === false || l.validezImportesPantalla?.cantidad === false ? null : l.qty * l.unitPrice, invoice.currency)}</span>
               </span>
             </div>
           ))}

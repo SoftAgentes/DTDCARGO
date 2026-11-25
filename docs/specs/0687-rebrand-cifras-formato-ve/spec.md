@@ -541,3 +541,13 @@ Ampliacion previa msg_ca7e2af7a99c: metadatos opcionales, sin cambiar numeros ca
 - `app/studio/(app)/cobranzas/_components/IdentifyPaymentDrawer.moneda.test.tsx`
 - `lib/studio/__tests__/senales-detalle-pantalla.test.ts`
 - `.agents/handoffs/task_679cc4f7d6c9.md`
+
+## 18. Lectura movil de renglones y modal de cobro (task_1a9d3ab65956)
+Base 6c68a0ca1. Allowlist previa, solo presentacion local de estas pantallas:
+- `app/studio/(app)/facturacion/[code]/page.tsx`
+- `app/studio/(app)/facturacion/_components/InvoiceDetailClient.tsx`
+- `app/studio/(app)/facturacion/_components/InvoiceDetailPresentation.module.css`
+- `.agents/handoffs/task_1a9d3ab65956.md`
+- `docs/specs/0687-rebrand-cifras-formato-ve/spec.md`
+
+Aceptacion: subtotal, moneda y ausencia completos y asociados a su linea en 320/390; escritorio conserva orden y encabezados. Panel, controles, texto largo y pie dentro del viewport, teclado contenido con recorrido y retorno, controles tactiles accesibles; sin ocultar desbordes de pagina. USD/CNY/VES/USDT, cero, valido largo, ausencia, ambos temas y control escritorio. CSS y fuentes reales, servicios en memoria; tipos/lint focales, sin cargas generales ni publicacion.
