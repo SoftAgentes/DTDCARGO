@@ -1,7 +1,7 @@
 /**
  * SDD-0629 · El equivalente en bolívares de un monto en USD, solo como vista.
  *
- * Debajo del monto: «≈ Bs 3,650.00» y la tasa con su fuente y su fecha. Si la
+ * Debajo del monto: «≈ Bs 3.650,00» y la tasa con su fuente y su fecha. Si la
  * tasa es de un día anterior, lo dice; si no hay, dice «tasa no disponible» y
  * nunca muestra un cero. Sin estado ni efectos: sirve en server y client
  * components. El texto sale de `lib/shared/equivalente-bs.ts` (el mismo del

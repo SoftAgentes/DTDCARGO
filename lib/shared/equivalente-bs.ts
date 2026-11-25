@@ -17,7 +17,7 @@
  * Es puro y sin dependencias del ERP: lo usan el Studio y el portal.
  */
 
-import { fmtAmount } from "@/lib/money";
+import { fmtAmountPantalla } from "./cifras";
 import { deUsdAMoneda, normalizarMoneda, tasaValida } from "./fx";
 
 export type FuenteTasaReferencial = "bcv" | "manual" | "operacion";
@@ -90,9 +90,17 @@ export function etiquetaFuente(source: FuenteTasaReferencial): string {
   return FUENTE[source] ?? source;
 }
 
-/** `36.5000` — la tasa con 4 decimales, en el formato del ERP. */
+const TASA_PANTALLA = new Intl.NumberFormat("es-VE", {
+  useGrouping: "always",
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 4,
+});
+
+/** Lectura de tasa; no redondea el valor utilizado por la conversión. */
 export function fmtTasa(rate: number): string {
-  return rate.toLocaleString("en-US", { minimumFractionDigits: 4, maximumFractionDigits: 4 });
+  if (!Number.isFinite(rate) || rate <= 0) return "—";
+  if (rate < 0.00005) return "<0,0001";
+  return TASA_PANTALLA.format(rate);
 }
 
 /** El texto fijo que dice que el monto en Bs es referencial. */
@@ -100,9 +108,9 @@ export const LEYENDA_BS_REFERENCIAL =
   "Equivalente referencial en bolívares. La cuenta se lleva en USD: este monto no es una factura ni un saldo en Bs.";
 
 export type TextoEquivalenteBs = {
-  /** «≈ Bs 3,650.00» o «Bs: tasa no disponible». */
+  /** «≈ Bs 3.650,00» o «Bs: tasa no disponible». */
   monto: string;
-  /** «Tasa BCV 36.5000 Bs/USD del 2026-11-13». */
+  /** «Tasa BCV 36,50 Bs/USD del 2026-11-13». */
   detalle: string;
   /** Solo si la tasa es de un día anterior al pedido, o si falta. */
   aviso: string | null;
@@ -128,7 +136,7 @@ export function textoEquivalenteBs(
     };
   }
   return {
-    monto: `≈ Bs ${fmtAmount(eq.bs)}`,
+    monto: `≈ Bs ${fmtAmountPantalla(eq.bs)}`,
     detalle: `Tasa ${etiquetaFuente(eq.source)} ${fmtTasa(eq.rate)} Bs/USD del ${eq.validOn}`,
     aviso: eq.anterior
       ? `No hay tasa del ${eq.fechaPedida}: es la última cargada, del ${eq.validOn}.`

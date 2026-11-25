@@ -131,8 +131,8 @@ describe("SDD-0686 · cifras KPI en tinta (Sam, opción A)", () => {
   it.each([
     [
       "app/studio/(app)/facturacion/[code]/page.tsx",
-      'font: "900 42px/1 var(--f-display)",\n                color: "var(--ink-side-strong)",\n                letterSpacing: "-0.02em",\n                marginTop: 8,\n              }}\n            >\n              ${fmt(balance)}',
-      'font: "900 42px/1 var(--f-display)",\n                color: balance > 0 ? "var(--ink-side-strong)" : "var(--success)",\n                letterSpacing: "-0.02em",\n                marginTop: 8,\n              }}\n            >\n              ${fmt(balance)}',
+      'font: "900 42px/1 var(--f-display)",\n                color: "var(--ink-side-strong)",\n                letterSpacing: "-0.02em",\n                marginTop: 8,\n              }}\n            >\n              {formatoImportePantalla(saldoDisponiblePantalla(invoice) ? balance : null, invoice.currency)}',
+      'font: "900 42px/1 var(--f-display)",\n                color: balance > 0 ? "var(--ink-side-strong)" : "var(--success)",\n                letterSpacing: "-0.02em",\n                marginTop: 8,\n              }}\n            >\n              {formatoImportePantalla(saldoDisponiblePantalla(invoice) ? balance : null, invoice.currency)}',
     ],
   ])("mutante: una cifra destacada en color de estado se detecta (%s)", (objetivo, de, a) => {
     const original = leer(objetivo);
@@ -171,7 +171,7 @@ describe("SDD-0686 · cifras KPI en tinta (Sam, opción A)", () => {
   it("el saldo de la factura dice «Saldo a favor» si es negativo y «Pagada» si es cero", () => {
     const pagina = leer("app/studio/(app)/facturacion/[code]/page.tsx");
     expect(pagina).toContain('texto: balance < 0 ? "Saldo a favor" : "Pagada"');
-    expect(pagina).toContain("{balance <= 0 && (");
+    expect(pagina).toContain("{saldoDisponiblePantalla(invoice) && balance <= 0 && (");
   });
 
   it("KpiEstado sobre el navy usa --ink-side y el rojo para fondo oscuro", () => {

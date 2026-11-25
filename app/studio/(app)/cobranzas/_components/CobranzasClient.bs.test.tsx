@@ -18,7 +18,11 @@ const separation = computeFundsSeparation([], { from: "2026-11-01", to: HOY });
 const kpis = { ...computeCollectionKpis([]), porCobrar: 1000, porCobrarUsd: 1000, casos: 3, casosSinTasa: 0,
   presentacionMonetaria:{porCobrar:resumen([400,300,300].map(amount=>({amount,currency:"USD"}))),vencido:resumen([]),enPromesa:resumen([])},
 };
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  document.documentElement.removeAttribute("lang");
+  document.documentElement.removeAttribute("data-theme");
+});
 
 function vista(tasaHoy: TasaReferencial | null, k = kpis) {
   render(
@@ -36,18 +40,22 @@ function vista(tasaHoy: TasaReferencial | null, k = kpis) {
 }
 
 describe("0629 · Cobranzas en Bs", () => {
-  it("con importe USD completo y tasa de hoy: conserva equivalente y detalle de tasa", () => {
+  it.each([
+    ["es", "light"], ["es", "dark"], ["zh", "light"], ["zh", "dark"],
+  ])("USD y Bs en la misma tarjeta: idioma %s, apariencia %s", (lang, theme) => {
+    document.documentElement.lang = lang;
+    document.documentElement.dataset.theme = theme;
     const card = within(vista({ rate: 36.5, source: "bcv", validOn: HOY })!);
     expect(card.getByText("$1.000,00")).toBeInTheDocument();
-    expect(card.getByText("≈ Bs 36,500.00")).toBeInTheDocument();
-    expect(card.getByText("Tasa BCV 36.5000 Bs/USD del 2026-11-13")).toBeInTheDocument();
+    expect(card.getByText("≈ Bs 36.500,00")).toBeInTheDocument();
+    expect(card.getByText("Tasa BCV 36,50 Bs/USD del 2026-11-13")).toBeInTheDocument();
     expect(card.queryByText(/sin tasa fuera de este total/)).toBeNull();
     expect(card.getByText(/Equivalente referencial/)).toBeInTheDocument();
   });
 
   it("con una tasa vieja: avisa la fecha", () => {
     const card = within(vista({ rate: 35, source: "manual", validOn: "2026-11-10" })!);
-    expect(card.getByText("≈ Bs 35,000.00")).toBeInTheDocument();
+    expect(card.getByText("≈ Bs 35.000,00")).toBeInTheDocument();
     expect(card.getByRole("note")).toHaveTextContent("No hay tasa del 2026-11-13");
   });
 
@@ -66,7 +74,7 @@ describe("0629 · Cobranzas en Bs", () => {
       presentacionMonetaria:{...kpis.presentacionMonetaria,porCobrar:resumen([{amount:0.01,currency:"CNY",rate:100}])}};
     const card=within(vista({rate:36.5,source:"bcv",validOn:HOY},zero)!);
     expect(card.getByText("$0,00")).toBeInTheDocument();
-    expect(card.getByText("≈ Bs 0.00")).toBeInTheDocument();
+    expect(card.getByText("≈ Bs 0,00")).toBeInTheDocument();
     expect(card.queryByText(/Importe no disponible/)).toBeNull();
   });
 
