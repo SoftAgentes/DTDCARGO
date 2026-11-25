@@ -1,5 +1,8 @@
 // Valida evidencia ya medida; no ejecuta navegador ni servicios.
-const fs=require('node:fs'),path=require('node:path'),cp=require('node:child_process'),crypto=require('node:crypto');
+import fs from 'node:fs';
+import path from 'node:path';
+import cp from 'node:child_process';
+import crypto from 'node:crypto';
 const e=path.join(process.env.LOCALAPPDATA,'DTD-rebrand-evidencia/0688-noticias-botones');
 const read=n=>JSON.parse(fs.readFileSync(path.join(e,n),'utf8'));
 const receipt=read('revalidacion-head.json');

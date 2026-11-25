@@ -1,9 +1,15 @@
-const fs = require("node:fs"), path = require("node:path"), { pathToFileURL } = require("node:url"), { createRequire } = require("node:module"), assert = require("node:assert/strict"), cp = require("node:child_process");
+import fs from "node:fs";
+import path from "node:path";
+import { pathToFileURL } from "node:url";
+import { createRequire } from "node:module";
+import assert from "node:assert/strict";
+import cp from "node:child_process";
+import { createHash } from "node:crypto";
 const out = path.join(process.env.LOCALAPPDATA, "DTD-rebrand-evidencia/0686-noticias", process.env.QA_VERSION || "despues");
 fs.mkdirSync(out, { recursive: true });
 const root = process.cwd(), load = createRequire(path.join(root, "package.json"));
 load("tsx/cjs");
-require.extensions[".css"] = () => { };
+load.extensions[".css"] = () => { };
 const React = load("react"), { renderToStaticMarkup } = load("react-dom/server"), { Step3Article } = load(process.env.QA_COMPONENT || "./app/studio/(app)/marketing/noticias-web/_components/Step3Article.tsx"), { JSDOM } = load("jsdom"), { chromium } = load("@playwright/test");
 const { compile } = createRequire(load.resolve("@tailwindcss/postcss"))("@tailwindcss/node");
 const sha = cp.execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim();
@@ -14,7 +20,7 @@ function L(rgb) { const nums = rgb.match(/[0-9.]+/g).slice(0, 3).map(Number).map
     for (const fixture of (process.env.QA_FIXTURES ? process.env.QA_FIXTURES.split(",") : ["corto", "listo", "verificar", "cargando", "vacio", "publicado", "error"])) {
         let body = renderToStaticMarkup(React.createElement(Step3Article, { selectedHeadline: "Una guía de ejemplo", markdown: fixture === "vacio" ? "" : fixture === "corto" ? "## Seccion\n\nEjemplo ficticio." : "## Seccion\n\n" + "Ejemplo ficticio para revisar. Otra frase editorial suficientemente larga. ".repeat(65) + (fixture === "verificar" ? " [VERIFICAR: fuente pendiente]" : ""), focusKeyword: "ejemplo", painPoints: ["ejemplo ficticio", "aduanas pendientes"], publishedSlug: fixture === "publicado" ? "ejemplo-ficticio" : null, onRegenerate() { }, onPublish() { }, loading: fixture === "cargando", error: fixture === "error" ? "Error ficticio al preparar el art?culo" : null }));
         if (fixture === "preview") {
-            const editorPath = load("node:fs").globSync("app/studio/(app)/marketing/noticias-web/**/EditarNoticiaForm.tsx")[0];
+            const editorPath = fs.globSync("app/studio/(app)/marketing/noticias-web/**/EditarNoticiaForm.tsx")[0];
             assert.ok(editorPath, "fuente EditarNoticiaForm");
             const editorSource = css(editorPath);
             const styleMatch = editorSource.match(/<article\s+aria-label="Vista previa"\s+style=\{\{([\s\S]*?)\}\}/);
@@ -82,7 +88,7 @@ function L(rgb) { const nums = rgb.match(/[0-9.]+/g).slice(0, 3).map(Number).map
             await b.close();
         }
     }
-    fs.writeFileSync(path.join(out, "resultados.json"), JSON.stringify({ sha, version: process.env.QA_VERSION || "despues", componentHash: require("node:crypto").createHash("sha256").update(css("app/studio/(app)/marketing/noticias-web/_components/Step3Article.tsx")).digest("hex"), diff: cp.execFileSync("git", ["diff", "--stat"], { encoding: "utf8" }), componente: "Step3Article", metodo: "SSR real con CSS compilado y tokens inline conservados; fondos alfa compuestos, texto directo de controles. Sin hidratacion ni acciones; disabled exento de AA.", results }, null, 2));
+    fs.writeFileSync(path.join(out, "resultados.json"), JSON.stringify({ sha, version: process.env.QA_VERSION || "despues", componentHash: createHash("sha256").update(css("app/studio/(app)/marketing/noticias-web/_components/Step3Article.tsx")).digest("hex"), diff: cp.execFileSync("git", ["diff", "--stat"], { encoding: "utf8" }), componente: "Step3Article", metodo: "SSR real con CSS compilado y tokens inline conservados; fondos alfa compuestos, texto directo de controles. Sin hidratacion ni acciones; disabled exento de AA.", results }, null, 2));
     for (const r of results)
         console.log(r.theme, r.width, r.scroll, r.labels.length, r.labels.filter(l => l.ratio < 4.5 && !l.disabled).map(x => [x.label, x.ratio]).slice(0, 9));
     if (process.env.QA_VERSION !== "antes-v2") {

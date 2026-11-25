@@ -31,7 +31,7 @@ El sello aumenta la altura del héroe también en escritorio: costo deliberado d
   Se usó Node con el Vitest preexistente y junction local al node_modules del checkout principal.
 
 ## EVIDENCIA REPRODUCIBLE
-Desde este worktree: `node .agents/handoffs/0686-fichas/observar.cjs`.
+Desde este worktree: `node .agents/handoffs/0686-fichas/observar.mjs`.
 Salida: LOCALAPPDATA/DTD-rebrand-evidencia/0686-web-paneles/corregido,
 con capturas y resultados.json. El arnés del Director original permanece en la carpeta padre.
 Carga páginas, CSS Tailwind y fuentes reales; sustituye Nav/Footer/Analytics y bloquea red.

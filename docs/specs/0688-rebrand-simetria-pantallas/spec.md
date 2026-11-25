@@ -459,3 +459,16 @@ VIS-01/VIS-02/A11Y-01: medir h1 único, escala efectiva, reflujo y teclado en
 claro/oscuro, 1280/390/320 y tres densidades, antes/después con fixtures locales.
 Reutilizar dependencias existentes, una corrida focal a la vez; verify general,
 publicación e integración pendientes del Director. Sin datos reales.
+
+### QA focal CommonJS a ESM (task_247ff4900090)
+
+Base `62787ff61`. Allowlist: rename de `.agents/handoffs/0686-fichas/observar.cjs`,
+`scripts/qa-noticias-articulo.cjs`, `scripts/qa-noticias-f4-recibo.cjs` y
+`scripts/qa-rebrand-procedencia.cjs` a las mismas rutas con extensi?n `.mjs`;
+los handoffs activos `0686-fichas.md` y `0686-contraste-noticias.md`, este spec
+(solo esta adici?n) y `.agents/handoffs/task_247ff4900090.md`.
+Las referencias de comandos en resultados hist?ricos conservan su extensi?n original.
+Los comandos actuales usan `.mjs`. Procedencia conserva los originales en la base
+completa y exige los blobs nuevos de HEAD y ausencia de originales en disco;
+por ello debe correrse despu?s del commit, y una edici?n local falla.
+No cambia hashes ni mediciones anteriores, configuraci?n ESLint ni producto.
