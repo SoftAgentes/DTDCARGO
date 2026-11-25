@@ -1,0 +1,3 @@
+-- SDD-0688 F18: reserva local autorizada por Direccion, task_f63dd934dd99.
+-- Funcion de lectura SECURITY INVOKER, pendiente de implementacion y revision.
+-- NO APLICADA. No ejecutar en base existente ni produccion desde este encargo.
