@@ -642,3 +642,24 @@ Allowlist exacta completa de CN:
 - Esta spec y `.agents/handoffs/task_4d5df4625941.md`.
 
 Medición CN: Recepción `md` 640 conserva cuatro campos de totales y tres de ítem en escritorio, sin desbordar; Tarifa `sm` 520 conserva propuesta/manual e historial sin ampliar innecesariamente. Reflujo local de Recepción para contenido estrecho: columnas apiladas y etiqueta larga de caja huérfana visible. El pie compartido conserva el split y sus tres acciones; no agrega formulario ni submit ficticio. Tarifa conserva su formId y DrawerFooter. Antes/después móvil 320/390, escritorio 1400, texto chino/español y largo, agregación hasta diez filas, error/éxito en memoria y zoom nativo 200 con viewport efectivo 323; evidencia en JSON. El cierre habilitado de Recepción durante transición existe ya en base: se registra fuera del alcance, no se modifica loading ni se presenta como bloqueo comprobado. Este corte no cierra la fase general.
+
+### Fase 5: CRM y Almacen China (task_073f37a3e6da)
+
+Base c9067214c. Allowlist previa exacta:
+- `app/studio/(app)/crm/_components/CrmPestanas.tsx`
+- `app/studio/(app)/cn/_components/EncabezadoCn.tsx`
+- `scripts/fixtures/crm-cn-encabezados.tsx`
+- `scripts/crm-cn-encabezados-fixture.mjs`
+- `scripts/crm-cn-encabezados-tipos.mjs`
+- `docs/specs/0688-rebrand-simetria-pantallas/spec.md`
+- `.agents/handoffs/task_073f37a3e6da.md`
+
+EncabezadoPagina admite ReactNode en titulo/subtitulo/acciones: conserva bajada,
+extra y sufijo chino sin extender API compartida ni modificar sus consumidores.
+KommoClient real y BandejaClient real se incluyen en fixture; Bandeja no consume
+CrmCabecera desde SDD-0680 y queda como control intacto, sin migracion adicional.
+CN conserva HeaderActions/LangToggle, callbacks, URL y sufijo con fuente/color.
+CMP-01/VIS-01/VIS-02/A11Y-01: reutilizacion proposed asignada, sin promocion;
+medir ambos idiomas, conAcciones true/false, temas, densidades y 320/390/1280.
+Preparacion/tipos ahora; navegador requiere turno coordinado despues de Tracking.
+Sin datos reales, mutaciones, permisos, servicios ni publicacion.
