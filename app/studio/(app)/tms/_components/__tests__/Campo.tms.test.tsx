@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { TmsActionState } from "@/lib/studio/tms-types";
+import { validateRouteInput, type TmsActionState } from "@/lib/studio/tms-types";
 import type { EligibleShipmentForRoute } from "@/lib/studio/tms-queries";
 const h = vi.hoisted(() => ({ truck: vi.fn(), driver: vi.fn(), route: vi.fn() }));
 vi.mock("../../actions", () => ({ createTruckAction: h.truck, createDriverAction: h.driver, createRouteAction: h.route }));
@@ -108,7 +108,7 @@ describe("Campo en los tres drawers reales", () => {
     await act(async()=>retorno.resolve({fieldErrors:{shipment_id:"Selección sintética rechazada",stops:"Error de paradas sintético"}}));
     await waitFor(()=>expect(shipment).toHaveFocus());expect(shipment).toHaveValue(envio.id);
     expect(shipment).toHaveAccessibleDescription(/Selección sintética rechazada/);
-    expect(screen.getByLabelText("Parada 1")).toHaveAttribute("aria-describedby","tms-stops-error");
+    expect(screen.getByLabelText("Parada 1")).toHaveAccessibleDescription(/Completa al menos dos paradas.*Error de paradas sintético/);
     const fd=new FormData(container.querySelector("form")!);expect(fd.getAll("truck_id")).toEqual(["", ""]);expect(fd.getAll("driver_id")).toEqual(["", ""]);expect(fd.get("shipment_id")).toBe(envio.id);expect(fd.get("stops_json")).toBe(JSON.stringify([envio.destination,envio.delivery_address]));expect(fd.get("notes")).toBe("Nota sintética");
   });
   it("éxito conserva la vía de cierre existente", async () => {
@@ -118,4 +118,42 @@ describe("Campo en los tres drawers reales", () => {
     await waitFor(()=>expect(close).toHaveBeenCalledOnce());
   });
 
+});
+
+
+describe("Route: mínimo de dos paradas a nivel de grupo", () => {
+  it.each([
+    { valores: ["Origen sintético", "Destino sintético"], habilitado: true },
+    { valores: ["Origen sintético", "Intermedia sintética", "Destino sintético"], habilitado: true },
+    { valores: ["Origen sintético", "", "Destino sintético"], habilitado: true },
+    { valores: ["", "Intermedia sintética", "Destino sintético"], habilitado: true },
+    { valores: ["Origen sintético", "Intermedia sintética", ""], habilitado: true },
+    { valores: ["Origen sintético", ""], habilitado: false },
+    { valores: ["Origen sintético", "", ""], habilitado: false },
+    { valores: ["", "   ", "Destino sintético"], habilitado: false },
+  ])("$valores conserva contrato, borrador y payload (Guardar=$habilitado)", async ({valores, habilitado}) => {
+    const {container}=render(<RouteDrawer onClose={vi.fn()} eligibleShipments={[{...envio,destination:null,delivery_address:null}]} availableTrucks={[]} availableDrivers={[]} />);
+    fireEvent.change(screen.getByLabelText("Embarque a entregar *"),{target:{value:envio.id}});
+    if(valores.length===3) fireEvent.click(screen.getByRole("button",{name:"Agregar parada intermedia"}));
+    valores.forEach((valor,i)=>fireEvent.change(screen.getByLabelText(`Parada ${i+1}`),{target:{value:valor}}));
+    const grupo=screen.getByRole("group",{name:"Paradas de la ruta"});
+    expect(grupo).toHaveAccessibleDescription("Completa al menos dos paradas. Las posiciones vacías no se incluyen en la ruta.");
+    expect(grupo).not.toHaveAttribute("aria-required");
+    valores.forEach((valor,i)=>{
+      const input=screen.getByLabelText(`Parada ${i+1}`);
+      expect(input).toHaveValue(valor);
+      expect(input).not.toBeRequired();
+      expect(input).not.toHaveAttribute("aria-required");
+      expect(input).toHaveAccessibleDescription("Completa al menos dos paradas. Las posiciones vacías no se incluyen en la ruta.");
+    });
+    expect(!validateRouteInput({shipment_id:envio.id,stops:valores}).fieldErrors).toBe(habilitado);
+    const guardar=screen.getByRole("button",{name:"Crear ruta"});
+    if(habilitado) expect(guardar).toBeEnabled();else expect(guardar).toBeDisabled();
+    const fd=new FormData(container.querySelector("form")!);
+    expect(fd.get("stops_json")).toBe(JSON.stringify(valores.map(v=>v.trim()).filter(Boolean)));
+    expect(fd.get("shipment_id")).toBe(envio.id);
+    expect(h.route).not.toHaveBeenCalled();
+    expect(h.truck).not.toHaveBeenCalled();
+    expect(h.driver).not.toHaveBeenCalled();
+  });
 });

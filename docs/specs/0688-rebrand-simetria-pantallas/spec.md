@@ -745,3 +745,17 @@ Resultado focal Campo: 51/51 en cinco suites, exit nativo 0, incluido retorno de
 
 
 Control final: se reutiliza el helper existente submitKeepingDraft en los tres onSubmit, conservando action; no queda un onReset local ni se modifica el helper global. Después del ajuste, los ocho casos de Campo.tms y ESLint de los tres drawers pasan con exit nativo 0; las otras cuatro suites ya aprobadas permanecen sin cambios. Total 51 casos únicos favorables, con corridas separadas explícitas en handoff.
+
+
+### Fase 8 · revisión de obligatoriedad del grupo de paradas
+
+Encargo task_dc24b37f82fc sobre 372b34c8b (CHANGES REQUESTED). Se retira aria-required por índice de los inputs: validateRouteInput solo exige dos valores no vacíos después de trim/filter, sin imponer posiciones. El constructor se anuncia como grupo «Paradas de la ruta», asociado a «Completa al menos dos paradas. Las posiciones vacías no se incluyen en la ruta.»; cada input conserva nombre accesible, ayuda y vínculo al error para foco. Ningún input declara posición obligatoria; no se cambia required, canSubmit, stops_json, estado de borrador, validador ni acciones.
+
+Allowlist de esta revisión:
+
+- `app/studio/(app)/tms/_components/RouteDrawer.tsx`
+- `app/studio/(app)/tms/_components/__tests__/Campo.tms.test.tsx`
+- `docs/specs/0688-rebrand-simetria-pantallas/spec.md`
+- `.agents/handoffs/task_dc24b37f82fc.md`
+
+Pruebas adicionales: 2 y 3 posiciones, todas llenas, vacío intermedio/primero/último, una sola no vacía y espacios. Contrastan Guardar con validateRouteInput real, descripción del grupo y controles, borrador literal y stops_json canónico. Todas las nuevas instancias usan acciones en memoria y comprueban que no se invocan; sin escrituras. Se conserva proposed y se devuelve a revisión, sin promoción ni publicación. La suite focal se ejecuta después del commit final y su recibo conserva SHA nativo, exit y log para no confundir otra revisión con esta evidencia.

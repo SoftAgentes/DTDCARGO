@@ -211,8 +211,8 @@ export function RouteDrawer({
           />
         </div>
 
-        {/* Stops builder */}
-        <div>
+        {/* El contrato exige dos valores no vacíos, no dos posiciones concretas. */}
+        <div role="group" aria-labelledby="tms-stops-title" aria-describedby={["tms-stops-ayuda", state.fieldErrors?.stops ? "tms-stops-error" : undefined].filter(Boolean).join(" ")}>
           <div
             style={{
               display: "flex",
@@ -222,6 +222,7 @@ export function RouteDrawer({
             }}
           >
             <span
+              id="tms-stops-title"
               style={{
                 font: "700 11px/1 var(--f-sans)",
                 color: "var(--ink-soft)",
@@ -229,7 +230,7 @@ export function RouteDrawer({
                 textTransform: "uppercase",
               }}
             >
-              Paradas de la ruta *
+              Paradas de la ruta
             </span>
             <span
               style={{
@@ -243,6 +244,9 @@ export function RouteDrawer({
               {stops.length} {stops.length === 1 ? "parada" : "paradas"}
             </span>
           </div>
+          <p id="tms-stops-ayuda" className="studio-label" style={{ margin: "0 0 var(--s-2)" }}>
+            Completa al menos dos paradas. Las posiciones vacías no se incluyen en la ruta.
+          </p>
           <div
             style={{
               display: "flex",
@@ -288,9 +292,8 @@ export function RouteDrawer({
                 <input
                   id={`tms-stop-${i}`}
                   aria-label={`Parada ${i + 1}`}
-                  aria-required={i < 2}
                   aria-invalid={state.fieldErrors?.stops ? true : undefined}
-                  aria-describedby={state.fieldErrors?.stops ? "tms-stops-error" : undefined}
+                  aria-describedby={["tms-stops-ayuda", state.fieldErrors?.stops ? "tms-stops-error" : undefined].filter(Boolean).join(" ")}
                   type="text"
                   className="studio-input"
                   value={s}
