@@ -18,6 +18,25 @@ confidencialidad: interno
 
 ## Estado (2026-11-24)
 
+Reparación focal de contratos, task_acdbffb2f30d: base propia `4821a9a72`;
+los cinco archivos de pruebas y CobranzasClient coinciden con el corte
+`62787ff61` reportado. Allowlist fijada antes de editar:
+
+- `app/studio/(app)/cobranzas/_components/CobranzasClient.abrir.test.tsx`
+- `app/studio/(app)/cobranzas/_components/CobranzasClient.bs.test.tsx`
+- `app/studio/(app)/cobranzas/_components/CobranzasClient.sin-tasa.test.tsx`
+- `app/studio/_components/__tests__/claridad-t5c-contract.test.ts`
+- `app/studio/_components/__tests__/kpi-cifra-en-tinta-contract.test.tsx`
+- `docs/specs/0603-claridad-controles/tramo-5c.md` (adenda de tabla semántica)
+- `docs/specs/0687-rebrand-cifras-formato-ve/spec.md`
+- `.agents/handoffs/task_acdbffb2f30d.md`
+
+Sin cambios de producto previstos: pruebas de apertura/foco, DTO reales de
+presentación para tasas y fondos, aserciones semánticas y mutantes que afectan
+la fila o tarjeta real. Mutaciones de comportamiento se inyectan en el
+transformador de un corredor local de prueba, sin editar fuentes productivas.
+Inventario de color medido en serie, sin elevar límites de tiempo.
+
 Sam eligió literalmente «$1.234,50 · Más compacto (recomendado)» para importes
 USD en pantalla en español el 2026-11-24. Primera adopción local parcial:
 filas de Facturación, Cobranzas y vista de Recordatorios, mediante el helper
