@@ -33,6 +33,7 @@ import { indicacionPagosEnAnuladas } from "@/lib/portal/saldo-de-cuenta";
 import { CONTACT } from "@/lib/design-tokens";
 import { BrandMark } from "@/components/BrandMark";
 import { resolveBrandForPortal } from "@/lib/studio/aliados/brand-resolve";
+import { fmtNumeroPantalla } from "@/lib/shared/cifras";
 import { printMarkbox } from "@/lib/shared/markbox-chain";
 import { ArrowIcon } from "@/components/Icon";
 import { PrintButton } from "./PrintButton";
@@ -253,7 +254,7 @@ export default async function PortalComprobantePage({ params }: Props) {
               k="Moneda"
               v={
                 inv.currency === "VES" && inv.fxRate
-                  ? `${inv.currency} · BCV ${inv.fxRate.toFixed(2)}`
+                  ? `${inv.currency} · BCV ${fmtNumeroPantalla(inv.fxRate)}`
                   : inv.currency
               }
             />
@@ -292,7 +293,7 @@ export default async function PortalComprobantePage({ params }: Props) {
                       </div>
                     </Td>
                     <Td right mono>
-                      {l.qty}
+                      {fmtNumeroPantalla(l.qty)}
                     </Td>
                     <Td right mono>
                       {formatInvoiceAmount(l.unitPrice, inv.currency)}
@@ -312,7 +313,7 @@ export default async function PortalComprobantePage({ params }: Props) {
               <TotalRow k="Subtotal" v={formatInvoiceAmount(c.subtotal, inv.currency)} />
               {c.ivaOn ? (
                 <TotalRow
-                  k={`IVA (${c.ivaRate.toFixed(0)}%)`}
+                  k={`IVA (${fmtNumeroPantalla(c.ivaRate)}%)`}
                   v={formatInvoiceAmount(c.ivaAmount, inv.currency)}
                 />
               ) : null}

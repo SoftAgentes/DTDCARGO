@@ -1532,3 +1532,13 @@ Base e1ee8681316f2bc9e75a8a30edb7ab19e1c0fee4, sin promover. Acumular errores de
 - `app/m/erp/_components/MobileErpClient.fechas-caracas.test.tsx`
 - `docs/specs/0687-rebrand-cifras-formato-ve/spec.md`
 - `.agents/handoffs/task_97836331cf82.md`
+
+## Comprobante HTML Portal - task_4be1259a5556
+
+Base bff988492ea70fc541f924f739258e023ee240a2. Alcance solo /portal/facturas/[code]/comprobante HTML enlazado aparte del PDF. Tasa, cantidad y porcentaje conservan precision del Number soportado y usan lectura es-VE; dinero conserva el helper monetario existente. Sin DTO, parser, calculos, consultas, gates o PDF hermano. Allowlist exacta de cifras y evidencia:
+
+- `app/portal/(app)/facturas/[code]/comprobante/page.tsx`
+- `app/portal/(app)/facturas/[code]/comprobante/page.lectura.test.tsx`
+- `scripts/comprobante-portal-0687.cjs`
+- `.agents/handoffs/task_4be1259a5556.md`
+- `docs/specs/0687-rebrand-cifras-formato-ve/spec.md`
