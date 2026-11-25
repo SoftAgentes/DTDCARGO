@@ -39,7 +39,7 @@ describe("Recepción · cierre durante transición real del split", () => {
           await user.click(opener);
           const panel = screen.getByRole("dialog");
           await user.selectOptions(panel.querySelector<HTMLSelectElement>("#rd-warehouse")!, "w1");
-          await user.click(within(panel).getByRole("button", { name: t(locale, "warehouse_cn.drawer.orphan_toggle"), exact: true }));
+          await user.click(within(panel).getByRole("button", { name: t(locale, "warehouse_cn.drawer.orphan_toggle") }));
           await user.type(panel.querySelector<HTMLInputElement>('input[id^="item-desc-"]')!, "货物 · Borrador ficticio");
           await user.type(panel.querySelector<HTMLInputElement>("#rd-boxes")!, "3");
           const notes = panel.querySelector<HTMLTextAreaElement>("#rd-notes")!;
@@ -53,8 +53,8 @@ describe("Recepción · cierre durante transición real del split", () => {
           await user.click(menu);
           await user.click(screen.getByRole("menuitem", { name: new RegExp(`^${label}`) }));
           await waitFor(() => expect(m.create).toHaveBeenCalledTimes(1));
-          const cancel = within(panel.querySelector("footer")!).getByRole("button", { name: t(locale, "chrome.action.cancel"), exact: true });
-          const close = within(panel).getByRole("button", { name: t(locale, "chrome.action.close"), exact: true });
+          const cancel = within(panel.querySelector("footer")!).getByRole("button", { name: t(locale, "chrome.action.cancel") });
+          const close = within(panel).getByRole("button", { name: t(locale, "chrome.action.close") });
           expect(cancel).toBeDisabled();
           expect(close).toBeDisabled();
           await user.keyboard("{Escape}");
@@ -63,7 +63,7 @@ describe("Recepción · cierre durante transición real del split", () => {
           await user.click(panel.parentElement!);
           expect(screen.getByRole("dialog")).toBe(panel);
           expect(notes).toHaveValue("No perder el borrador 中文");
-          await user.click(within(panel).getByRole("button", { name: t(locale, "warehouse_cn.drawer.submitting"), exact: true }));
+          await user.click(within(panel).getByRole("button", { name: t(locale, "warehouse_cn.drawer.submitting") }));
           expect(m.create).toHaveBeenCalledTimes(1);
           await act(async () => {
             if (outcome === "éxito") first.resolve({ ok: true, createdReceiptCode: "WR-FICTICIO" });
@@ -74,7 +74,7 @@ describe("Recepción · cierre durante transición real del split", () => {
             await waitFor(() => expect(cancel).toBeEnabled());
             expect(close).toBeEnabled();
             expect(notes).toHaveValue("No perder el borrador 中文");
-            const primary = within(panel).getByRole("button", { name: label, exact: true });
+            const primary = within(panel).getByRole("button", { name: label });
             expect(primary).toBeEnabled();
             primary.focus();
             await user.keyboard("{Enter}");
