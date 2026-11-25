@@ -589,3 +589,12 @@ Allowlist: `app/studio/(app)/tracking/__tests__/ocultar-nombres-cn.test.tsx`,
 esta spec y `.agents/handoffs/task_e893cc9857e0.md`. Pruebas focales seriales con
 datos ficticios, sin servicios, nuevas capacidades, mutaciones, instalación ni
 verify general. El estado global de las specs no cambia.
+### Fase 8 · destino y GPS de Cambiar destino (task_fa10ebfc4ae0)
+
+Entrega separada sobre d4988a207. Allowlist previa: `app/studio/(app)/tracking/[id]/_components/ChangeDestinationModal.tsx` (solo clases y placeholders de cd-new-dest y cd-gps), `scripts/tracking-acciones-ejemplos-fixture.mjs` (opción focal), `scripts/tracking-destino-ejemplos-check.mjs`, esta spec y `.agents/handoffs/task_fa10ebfc4ae0.md`. GPS reutiliza «Coordenadas o enlace de Maps» del panel hermano; destino usa una ciudad explícita y breve. No cambia etiquetas, formatos admitidos, tasas, valores iniciales, acciones ni permisos. Medir ancho útil real del placeholder, no solo el rectángulo del campo; huellas y contraste en recibo local, sin efectos externos ni push.
+
+### Fase 8 · acciones de Tracking (task_eff371cc29e5)
+
+Allowlist previa: los cinco archivos en `app/studio/(app)/tracking/[id]/_components/`: `CargaDelEmbarque.tsx`, `ChangeDestinationModal.tsx`, `FooterActions.tsx`, `ReassignClientPanel.tsx`, `StateActionsPanel.tsx`; esta spec; `.agents/handoffs/task_eff371cc29e5.md`; `scripts/tracking-acciones-ejemplos-fixture.mjs` y `scripts/fixtures/tracking-acciones-ejemplos.tsx`.
+
+Solo seis placeholders explícitos del inventario 62787ff61: aplicar `.ejemplo` de ShipmentExamples.module.css y abreviar los ejemplos de motivos. Reasignación usa «Ej.: ajuste de asignación» para no afirmar una confirmación del dueño de DTD-0000. Se conservan etiquetas, ayudas persistentes, campos, validaciones, payload y gates. Sin servicios reales, verify general, push ni PR. Validación focal con fixtures reales y adaptadores en memoria; esta muestra no cierra la fase global.
