@@ -45,7 +45,11 @@ create table auth.users (
 );
 
 create function auth.uid() returns uuid language sql stable as $$
-  select nullif(current_setting('test.uid', true), '')::uuid $$;
+  -- Supabase Auth: 20220224000811_update_auth_functions.up.sql.
+  select coalesce(
+    nullif(current_setting('request.jwt.claim.sub', true), ''),
+    (nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'sub')
+  )::uuid $$;
 
 create function auth.role() returns text language sql stable as $$
   select coalesce(nullif(current_setting('test.role', true), ''), 'authenticated') $$;
