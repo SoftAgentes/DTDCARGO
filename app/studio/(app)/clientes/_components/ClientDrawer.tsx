@@ -226,6 +226,10 @@ export function ClientDrawer({ mode, client, onClose, aliados = [] }: Props) {
       return { error: m };
     }
     const markbox = result.createdMarkbox;
+    if (result.warning) {
+      setCreateError(result.warning);
+      return { error: result.warning };
+    }
 
     // SDD-0131: "qué falta para completar" al crear. Se calcula del propio form
     // (foto y verificación siempre faltan al alta → se completan luego en la
@@ -290,8 +294,10 @@ export function ClientDrawer({ mode, client, onClose, aliados = [] }: Props) {
   // Cerrar drawer en success — SDD-0032: si hay warning, NO cerrar
   // automáticamente para que el founder vea el aviso (email no encolado).
   useEffect(() => {
-    if (state.ok && !state.warning) onClose();
-  }, [state.ok, state.warning, onClose]);
+    if (state.ok && !state.warning && !state.error && !state.fieldErrors) {
+      onClose();
+    }
+  }, [state, onClose]);
 
   const title = mode === "create" ? "Nuevo cliente" : "Editar cliente";
 

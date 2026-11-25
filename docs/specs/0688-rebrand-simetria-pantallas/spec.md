@@ -436,3 +436,22 @@ VIS-01/VIS-02/A11Y-01: medir h1 único, escala efectiva, reflujo y teclado en
 claro/oscuro, 1280/390/320 y tres densidades, antes/después con fixtures locales.
 Reutilizar dependencias existentes, una corrida focal a la vez; verify general,
 publicación e integración pendientes del Director. Sin datos reales.
+
+### Fase 6 · rastro de Clientes (task_068ea6851044)
+Base b8304de95. Allowlist previa: ClientsClient.tsx y ClientDrawer.tsx en
+app/studio/(app)/clientes/_components/; su __tests__/ClientsClient.test.tsx;
+scripts/clientes-rastro-fixture.mjs y scripts/fixtures/clientes-rastro.tsx;
+esta spec y .agents/handoffs/task_068ea6851044.md.
+Consumir useRowHighlight canónico con markbox existente, sin cambiar el hook.
+Conservar destinos split, filtros, orden y límite; ausente nunca señala otra fila.
+Editar conserva onClose y solo emite rastro tras éxito sin error ni aviso.
+Crear con warning queda abierto y devuelve error al split, sin éxito visual.
+CMP-01 cumplimiento: reutilización; A11Y-01/MOT-01: foco sin robo, expiración,
+volver y movimiento reducido bajo prueba focal. Datos, permisos y DB no aplican.
+Verify general delegado por el encargo a otro hijo; sin push ni producción.
+
+Ampliaci?n de regresiones: ClientsClient.contador.test.tsx y ClientsClient.adjuntos.test.tsx en el mismo directorio, solo adaptadores de navegaci?n del hook can?nico.
+
+La adopción monta el hook en ClientsClient (padre), no condicionalmente en la
+ tabla: cero resultados también deben limpiar el rastro. Aceptación local:
+expiración con cero filas, sin resaltar ni buscar sustituto.
