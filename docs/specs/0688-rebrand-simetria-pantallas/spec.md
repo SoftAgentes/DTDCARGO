@@ -602,3 +602,13 @@ Solo seis placeholders explícitos del inventario 62787ff61: aplicar `.ejemplo` 
 
 ### QA de composición posterior · task_12c382a96843
 Allowlist instrumental propia: scripts/qa-rebrand-procedencia.mjs, scripts/portal-foco-fixture.mjs y scripts/portal-foco-regression.mjs (sustituyen solo sus dos ejecutables .cjs), handoffs propios task_12c382a96843*.md. Sin producto ni reglas ESLint nuevas. Se conserva la sección y recibo original del corte Portal; los nombres previos son históricos. Conversión nativa de imports; carga CJS externa mediante createRequire existente. Inventario se amplía a cabezas aprobadas, tilde histórica corregida en comentario. Las otras tres MJS del corte 03bef1b25 se conservan idénticas por Git.
+### Fase 3 · Embarques (task_f187249e914a)
+Base 62787ff61. Allowlist exacta:
+- `app/studio/(app)/embarques/_components/ShipmentDetailDrawer.tsx`
+- `app/studio/(app)/embarques/_components/AsistenteBorrado.tsx`
+- `scripts/fixtures/embarques-paneles.tsx`
+- `scripts/embarques-paneles-fixture.mjs`
+- Esta spec y `.agents/handoffs/task_f187249e914a.md`.
+Sin cambios de negocio, servidores, payloads ni permisos. Verify general en el conjunto; sin publicación. El asistente conserva acciones por paso junto a su consecuencia, sin trasladarlas a una primaria global. Pie de salida sin formulario; la ficha de lectura usa DrawerFooter con enlace de navegación real.
+Medición: ambos pasan de 560 a `sm` 520; la composición de lectura y los pasos caben sin desbordamiento a 1400/390/320. Se conserva el límite móvil de DrawerShell (96vw). Detalle usa DrawerFooter con navegación real a Tracking y Cerrar; asistente conserva pie de salida sin formulario y acciones por paso junto al riesgo. No hay pie Siguiente/Anterior ni ejecución global del plan. Clasificación: cumplimiento BTN-01/A11Y-01 en el alcance medido; no aplica submit de formulario; composición de salida documentada, sin promoción CMP. Verify general y aceptación integrada siguen pendientes del conjunto.
+- Evidencia durable de este corte (allowlist): `docs/specs/0688-rebrand-simetria-pantallas/assets/embarques-paneles-evidencia.json`.

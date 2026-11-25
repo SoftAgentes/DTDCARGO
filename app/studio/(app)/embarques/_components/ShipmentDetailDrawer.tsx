@@ -19,7 +19,7 @@ import {
 } from "@/lib/studio/shipment-types";
 import type { ShipmentListRow } from "@/lib/studio/shipment-queries";
 import { Badge } from "@/app/studio/_components/ui/Badge";
-import { DrawerShell } from "@/app/studio/_components/ui/drawer/DrawerShell";
+import { DrawerShell, DrawerFooter } from "@/app/studio/_components/ui/drawer/DrawerShell";
 import { esSinCliente } from "../../tracking/[id]/_components/ClienteDelEmbarque";
 
 function statusBadgeTone(
@@ -65,7 +65,7 @@ export function ShipmentDetailDrawer({
       subtitle={shipment.code}
       onClose={onClose}
       pending={false}
-      width={560}
+      tamano="sm"
     >
         {/* Body */}
         <div
@@ -219,31 +219,16 @@ export function ShipmentDetailDrawer({
         </div>
 
         {/* Footer */}
-        <footer
-          style={{
-            padding: "14px 22px",
-            borderTop: "1px solid var(--border)",
-            display: "flex",
-            justifyContent: "flex-end",
-            gap: 10,
-            background: "var(--bg-surface)",
-            flexShrink: 0,
-          }}
-        >
-          <button
-            type="button"
-            className="studio-btn studio-btn-ghost"
-            onClick={onClose}
-          >
-            Cerrar
-          </button>
-          <Link
-            href={`/studio/tracking/${shipment.id}`}
-            className="studio-btn studio-btn-primary"
-          >
-            Ir al tracking →
-          </Link>
-        </footer>
+        <DrawerFooter
+          onClose={onClose}
+          isPending={false}
+          cancelLabel="Cerrar"
+          primaryAction={
+            <Link href={`/studio/tracking/${shipment.id}`} className="studio-btn studio-btn-primary">
+              Ir al tracking →
+            </Link>
+          }
+        />
     </DrawerShell>
   );
 }

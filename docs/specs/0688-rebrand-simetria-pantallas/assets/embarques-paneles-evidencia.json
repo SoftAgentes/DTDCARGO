@@ -1,0 +1,211 @@
+﻿{
+    "limites":  [
+                    "Fixtures locales; sin Next/auth/RLS ni consultas a producción",
+                    "Verify general reservado al conjunto",
+                    "Capturas locales en las rutas registradas en handoff"
+                ],
+    "despues":  {
+                    "base":  false,
+                    "results":  [
+                                    {
+                                        "kind":  "detalle",
+                                        "viewport":  1400,
+                                        "width":  520,
+                                        "overflow":  false,
+                                        "footerVisible":  true
+                                    },
+                                    {
+                                        "kind":  "asistente",
+                                        "viewport":  1400,
+                                        "width":  520,
+                                        "overflow":  false,
+                                        "footerVisible":  true
+                                    },
+                                    {
+                                        "kind":  "detalle",
+                                        "viewport":  390,
+                                        "width":  374.390625,
+                                        "overflow":  false,
+                                        "footerVisible":  true
+                                    },
+                                    {
+                                        "kind":  "asistente",
+                                        "viewport":  390,
+                                        "width":  374.390625,
+                                        "overflow":  false,
+                                        "footerVisible":  true
+                                    },
+                                    {
+                                        "kind":  "detalle",
+                                        "viewport":  320,
+                                        "width":  307.1875,
+                                        "overflow":  false,
+                                        "footerVisible":  true
+                                    },
+                                    {
+                                        "kind":  "asistente",
+                                        "viewport":  320,
+                                        "width":  307.1875,
+                                        "overflow":  false,
+                                        "footerVisible":  true
+                                    },
+                                    {
+                                        "scenario":  "24-bloqueados-mixta-cancelacion",
+                                        "width":  1400,
+                                        "passed":  true
+                                    },
+                                    {
+                                        "scenario":  "24-bloqueados-mixta-cancelacion",
+                                        "width":  390,
+                                        "passed":  true
+                                    },
+                                    {
+                                        "scenario":  "24-bloqueados-mixta-cancelacion",
+                                        "width":  320,
+                                        "passed":  true
+                                    },
+                                    {
+                                        "scenario":  "zoom-geometria",
+                                        "geometry":  {
+                                                         "width":  520,
+                                                         "viewport":  713,
+                                                         "overflow":  false,
+                                                         "footerBottom":  411,
+                                                         "height":  411
+                                                     }
+                                    },
+                                    {
+                                        "scenario":  "zoom-nativo",
+                                        "zoom":  2,
+                                        "metrics":  {
+                                                        "innerWidth":  713,
+                                                        "innerHeight":  411,
+                                                        "dpr":  4
+                                                    }
+                                    }
+                                ],
+                    "hashes":  {
+                                   "app/studio/(app)/embarques/_components/ShipmentDetailDrawer.tsx":  "3bd11514de53dfeaf45fa66e6489327a0715874722c61cda5c9813f9e28fe3b6",
+                                   "app/studio/(app)/embarques/_components/AsistenteBorrado.tsx":  "316b280878c0bcb8dd9818c361750615148e96f8f7787c9334f50fc2db12b3b1",
+                                   "scripts/fixtures/embarques-paneles.tsx":  "1cba7050e580e9ce4fdf48b857f963f07a71aad484baa4036e89ed29861e5949"
+                               }
+                },
+    "antes":  {
+                  "base":  true,
+                  "results":  [
+                                  {
+                                      "kind":  "detalle",
+                                      "viewport":  1400,
+                                      "width":  560,
+                                      "overflow":  false,
+                                      "footerVisible":  true
+                                  },
+                                  {
+                                      "kind":  "asistente",
+                                      "viewport":  1400,
+                                      "width":  560,
+                                      "overflow":  false,
+                                      "footerVisible":  true
+                                  },
+                                  {
+                                      "kind":  "detalle",
+                                      "viewport":  390,
+                                      "width":  374.390625,
+                                      "overflow":  false,
+                                      "footerVisible":  true
+                                  },
+                                  {
+                                      "kind":  "asistente",
+                                      "viewport":  390,
+                                      "width":  374.390625,
+                                      "overflow":  false,
+                                      "footerVisible":  true
+                                  },
+                                  {
+                                      "kind":  "detalle",
+                                      "viewport":  320,
+                                      "width":  307.1875,
+                                      "overflow":  false,
+                                      "footerVisible":  true
+                                  },
+                                  {
+                                      "kind":  "asistente",
+                                      "viewport":  320,
+                                      "width":  307.1875,
+                                      "overflow":  false,
+                                      "footerVisible":  true
+                                  },
+                                  {
+                                      "scenario":  "24-bloqueados-mixta-cancelacion",
+                                      "width":  1400,
+                                      "passed":  true
+                                  },
+                                  {
+                                      "scenario":  "24-bloqueados-mixta-cancelacion",
+                                      "width":  390,
+                                      "passed":  true
+                                  },
+                                  {
+                                      "scenario":  "24-bloqueados-mixta-cancelacion",
+                                      "width":  320,
+                                      "passed":  true
+                                  }
+                              ],
+                  "hashes":  {
+                                 "app/studio/(app)/embarques/_components/ShipmentDetailDrawer.tsx":  "0dcbaf1a93485e04cbecf41601fcc8b865b454f3a2afed9a43c0eae35a2dfd92",
+                                 "app/studio/(app)/embarques/_components/AsistenteBorrado.tsx":  "ed88c1fe8345fc82fa3db3297a3a547cb879372133aeb3a5a2d620aee0ca925d",
+                                 "scripts/fixtures/embarques-paneles.tsx":  "1cba7050e580e9ce4fdf48b857f963f07a71aad484baa4036e89ed29861e5949"
+                             }
+              },
+    "base":  "62787ff619a287f8609988749a48109651535087",
+    "ultimaFilaAntes":  {
+                            "base":  true,
+                            "results":  [
+                                            {
+                                                "scenario":  "24-bloqueados-mixta-cancelacion",
+                                                "width":  1400,
+                                                "passed":  true
+                                            },
+                                            {
+                                                "scenario":  "24-bloqueados-mixta-cancelacion",
+                                                "width":  390,
+                                                "passed":  true
+                                            },
+                                            {
+                                                "scenario":  "24-bloqueados-mixta-cancelacion",
+                                                "width":  320,
+                                                "passed":  true
+                                            }
+                                        ],
+                            "hashes":  {
+                                           "app/studio/(app)/embarques/_components/ShipmentDetailDrawer.tsx":  "0dcbaf1a93485e04cbecf41601fcc8b865b454f3a2afed9a43c0eae35a2dfd92",
+                                           "app/studio/(app)/embarques/_components/AsistenteBorrado.tsx":  "ed88c1fe8345fc82fa3db3297a3a547cb879372133aeb3a5a2d620aee0ca925d",
+                                           "scripts/fixtures/embarques-paneles.tsx":  "1cba7050e580e9ce4fdf48b857f963f07a71aad484baa4036e89ed29861e5949"
+                                       }
+                        },
+    "ultimaFilaDespues":  {
+                              "base":  false,
+                              "results":  [
+                                              {
+                                                  "scenario":  "24-bloqueados-mixta-cancelacion",
+                                                  "width":  1400,
+                                                  "passed":  true
+                                              },
+                                              {
+                                                  "scenario":  "24-bloqueados-mixta-cancelacion",
+                                                  "width":  390,
+                                                  "passed":  true
+                                              },
+                                              {
+                                                  "scenario":  "24-bloqueados-mixta-cancelacion",
+                                                  "width":  320,
+                                                  "passed":  true
+                                              }
+                                          ],
+                              "hashes":  {
+                                             "app/studio/(app)/embarques/_components/ShipmentDetailDrawer.tsx":  "3bd11514de53dfeaf45fa66e6489327a0715874722c61cda5c9813f9e28fe3b6",
+                                             "app/studio/(app)/embarques/_components/AsistenteBorrado.tsx":  "316b280878c0bcb8dd9818c361750615148e96f8f7787c9334f50fc2db12b3b1",
+                                             "scripts/fixtures/embarques-paneles.tsx":  "1cba7050e580e9ce4fdf48b857f963f07a71aad484baa4036e89ed29861e5949"
+                                         }
+                          }
+}
