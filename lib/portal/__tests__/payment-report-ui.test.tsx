@@ -107,7 +107,7 @@ async function submitForm() {
   await act(async () => { fireEvent.submit(form!); });
 }
 function expectFormValues(file: File) {
-  expect(screen.getByLabelText(/monto pagado/i)).toHaveValue(120.5);
+  expect(screen.getByLabelText(/monto pagado/i)).toHaveValue("120.50");
   expect(screen.getByLabelText(/cómo pagaste/i)).toHaveValue("transferencia");
   expect(screen.getByLabelText(/fecha del pago/i)).toHaveValue("2026-09-01");
   expect(screen.getByLabelText(/^nota/i)).toHaveValue(report.note);
