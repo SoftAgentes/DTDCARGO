@@ -535,6 +535,7 @@ function ScopeChip({
 }) {
   return (
     <button
+      type="button"
       onClick={onClick}
       aria-pressed={active}
       style={{
@@ -810,6 +811,7 @@ function RecentsBlock({
       </div>
       {recents.map((term) => (
         <button
+          type="button"
           key={term}
           onClick={() => onPick(term)}
           style={{

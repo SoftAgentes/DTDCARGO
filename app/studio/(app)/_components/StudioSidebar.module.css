@@ -1,0 +1,31 @@
+/* BTN-01: ampliar solo los dos objetivos de contraer/expandir. */
+.collapseControl {
+  --collapse-target: 32px;
+  min-width: var(--collapse-target);
+  min-height: var(--collapse-target);
+}
+
+/* El área crece hacia el espacio libre, sin desplazar el icono o la navegación. */
+.headerCollapse {
+  margin-inline: calc((26px - var(--collapse-target)) / 2);
+}
+
+.footerCollapse {
+  margin-block: calc((30px - var(--collapse-target)) / 2);
+}
+
+.collapseControl:focus {
+  outline: 2px solid var(--ink-side-strong);
+  outline-offset: -2px;
+}
+
+@media (pointer: coarse) {
+  .collapseControl {
+    --collapse-target: 44px;
+  }
+
+  /* La vista ultra deja 43px interiores por el borde; evita recortar el toque. */
+  .brandRow {
+    min-height: 45px;
+  }
+}

@@ -1457,3 +1457,24 @@ Allowlist exacta:
 Hijo desde ab49993d8: diez paneles/formularios propios; nueve pies propios y un DrawerFooter existente. Allowlist exacta por panel y criterio de tamano en `.agents/handoffs/task_0d5cb534cc79.md`. Sin APIs compartidas, acciones, validadores o logica de datos/credenciales; tres capturas manuales de submit conservan tambien submitter. Focal y navegador en turnos separados, con componentes reales y dobles en memoria.
 
 Cierre local Admin F3 task_0d5cb534cc79:10/10 instancias y formularios (2sm/6md/2lg),41/41 DOM y tipos/lint focal exit0;20/20 observaciones finales en1440/320 sin controles recortados, con cuatro suplementos de Calendario/Ruta y teclado real de diez paneles. Lote conserva Enter de NumericInput como confirmacion local y Enter en Aplicar como submit; payload, borrador y foco verificados. Dos reflujos locales y reset React19 de Calendario corregidos sin cambios de acciones, APIs compartidas o credenciales. Handoff/recibo detallan baseline, fuentes, incidencias, cesiones y limites; revision independiente pendiente, sin push ni publicacion.
+
+## Fase 4: tipos y área de botones del chrome (task_1f2bfda58216)
+
+Hijo de ab49993d8: siete sitios sin type en NotificationBell, StudioSidebar,
+StudioTopbar y GlobalSearchModal declaran button por su intención de acción
+sin envío de formulario. No cambia copy, handlers, navegación ni permisos.
+Antes de modificar Contraer se mide su caja real; después se verifica mínimo
+BTN-01 de 32×32 escritorio y 44×44 touch, foco/teclado, abierto/cerrado y
+solape. Icono, densidad, Datos/Plan y diseño del menú pendiente de Sam se
+preservan. Allowlist exacta, turnos separados de focal/navegador y evidencia
+en .agents/handoffs/task_1f2bfda58216.md. Sin verify global ni servicios reales.
+
+Cierre focal: AST 7 sitios sin type en base y 0 en candidato; pruebas de los
+consumidores reales/teclado y relacionados 92/92 antes del CSS de objetivos.
+CSS final contrastado en navegador real con 15 registros base/candidato:
+26×26 y alto 30 previos; mínimos efectivos 32×32 escritorio y 44×44 touch,
+sin solape efectivo ni cambio de iconos. Tipos/lint finales y gates locales
+exit 0. Foco real confirmado con hasFocus=true en Chromium instalado tras
+limitar la evidencia de Orca de fondo; no se repitió el banco después.
+Retorno a BODY al desmontar superior y roce de wordmark a 200px son heredados,
+fuera de este ajuste de semántica/área. Evidencia, matriz y límites en handoff.
