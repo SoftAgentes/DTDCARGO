@@ -53,9 +53,11 @@ test.describe("hidratación · tocar la calculadora antes de que React llegue", 
 
     const panel = page.locator("#panel-ddp");
     await escribir(panel.locator('input[placeholder="12"]'), "12");
+    await expect(panel.locator('input[placeholder="12"]')).toHaveValue("12");
+    await expect(panel.locator('input[placeholder="4800"]')).toHaveValue("");
 
     // 12 m³ × $850. Si el tecleo se perdió, acá sigue el estado vacío.
-    await expect(panel).toContainText("10,200");
+    await expect(panel).toContainText("$10.200");
   });
 
   test("el toggle tocado antes del JS igual abre el consolidado", async ({
@@ -80,6 +82,8 @@ test.describe("hidratación · tocar la calculadora antes de que React llegue", 
     await expect(panel).toBeVisible();
 
     await escribir(panel.locator('input[placeholder="12"]'), "4");
-    await expect(panel).toContainText("2,320");
+    await expect(panel.locator('input[placeholder="12"]')).toHaveValue("4");
+    await expect(panel.locator('input[placeholder="4800"]')).toHaveValue("");
+    await expect(panel).toContainText("$2.320");
   });
 });
