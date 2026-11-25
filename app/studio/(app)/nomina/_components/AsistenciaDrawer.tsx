@@ -125,7 +125,7 @@ export function AsistenciaDrawer({
           <Field label="Horas extra (diurnas)" error={state.fieldErrors?.overtime_hours}>
             <input
               name="overtime_hours"
-              type="number"
+              type="text" inputMode="decimal"
               step="0.5"
               min="0"
               max="24"
@@ -136,7 +136,7 @@ export function AsistenciaDrawer({
           <Field label="Horas nocturnas" error={state.fieldErrors?.night_hours}>
             <input
               name="night_hours"
-              type="number"
+              type="text" inputMode="decimal"
               step="0.5"
               min="0"
               max="24"

@@ -1470,3 +1470,16 @@ Base fd040d824. Allowlist previa: `app/portal/(app)/proveedores/actions.ts`,
 `.agents/handoffs/task_1f6c275977a9.md`.
 Conservar agregado de validacion anterior y sustituir solo razon de estValueUsd
 por la del parser. Sin escribir DTO invalido ni mover tenant/estado o guardas.
+### Nomina: entrada humana - task_3b8c78426968
+
+Hijo desde 0f8f5f1ec. Grupo 1: siete sitios en seis formularios (prestamo, cuota, pago, tarifa, sueldo y aprobacion), precision de dos decimales segun pasos y numeric(12,2). Conversion solo en frontera humana de acciones; calculos y validadores de maquina conservados. Allowlist e inventario por extremo en `.agents/handoffs/task_3b8c78426968-grupo1.md`. Sin encabezados, F11, tamanos, DB, navegador ni verify global.
+
+Grupo 2 task_3b8c78426968: 19 campos decimales de Reglas y dos horas; inventario y allowlist en `.agents/handoffs/task_3b8c78426968-grupo2.md`. Precision2 segun pasos y SQL; horas0..24 en incrementos0.5; deducciones0..100, pensiones0..15 y recargos pueden superar100. Dias/escalas siguen enteros, JSON de bonos y calculos intactos.
+
+Cierre local task_3b8c78426968: 7/7 entradas del grupo1 y 21/21 del grupo2 migradas; cinco dias/escalas siguen enteros. PASO311/311 en13 suites y adicional21/21 en3 (solapamiento declarado), ESLint sin avisos y tipos focales exit0. Dos handoffs registran fuentes SQL, antes/despues, SHA/recibo y limites. Turno liberado fisicamente al integrador; revision independiente pendiente, sin DB, navegador, verify global ni push.
+
+### Revision de Nomina - task_029ca4a50798
+
+Correccion de CHANGES REQUESTED sobre799e67626: recargos siguen permitiendo>100 pero numeric(5,2) de0162 impone capacidad999,99;1000 falla por campo antes de upsert/RPC/archivo. La frontera humana agrega errores de formato y dominio, conservando el mensaje preciso del parser y los demas campos invalidos. Allowlist previa, reproducciones y recibo en `.agents/handoffs/task_029ca4a50798.md`. Sin cambios fiscales, DB, navegador, verify ni push.
+
+Cierre focal task_029ca4a50798: baseline203/215 con12 regresiones esperadas; corregido215/215 en cinco suites seriales, tipos focales y ESLint exit0 sin avisos.3/3 recargos cubiertos por accion, combinaciones de errores y recuperacion DOM preservando literal. Turno cedido fisicamente a QA; mismo revisor pendiente sobre SHA final. Sin DB real, cambios fiscales, navegador, verify ni push.

@@ -133,7 +133,8 @@ function Numero0556({
     <Field label={label} error={error} ayuda={ayuda}>
       <input
         name={name}
-        type="number"
+        type={step === "1" ? "number" : "text"}
+        inputMode={step === "1" ? "numeric" : "decimal"}
         step={step ?? "0.01"}
         min={min ?? "0"}
         max={max}
@@ -313,7 +314,7 @@ export function ReglasDrawer({
           <Field label="Salario mínimo (Bs)" error={state.fieldErrors?.min_salary}>
             <input
               name="min_salary"
-              type="number"
+              type="text" inputMode="decimal"
               step="0.01"
               min="0"
               className="studio-input studio-input-mono"
@@ -323,7 +324,7 @@ export function ReglasDrawer({
           <Field label="Cestaticket" error={state.fieldErrors?.cestaticket}>
             <input
               name="cestaticket"
-              type="number"
+              type="text" inputMode="decimal"
               step="0.01"
               min="0"
               className="studio-input studio-input-mono"
@@ -333,7 +334,7 @@ export function ReglasDrawer({
           <Field label="Bono de guerra" error={state.fieldErrors?.bono_guerra}>
             <input
               name="bono_guerra"
-              type="number"
+              type="text" inputMode="decimal"
               step="0.01"
               min="0"
               className="studio-input studio-input-mono"
@@ -354,7 +355,7 @@ export function ReglasDrawer({
           <Field label="SSO / IVSS" error={state.fieldErrors?.sso_pct}>
             <input
               name="sso_pct"
-              type="number"
+              type="text" inputMode="decimal"
               step="0.01"
               min="0"
               max="100"
@@ -365,7 +366,7 @@ export function ReglasDrawer({
           <Field label="RPE" error={state.fieldErrors?.rpe_pct}>
             <input
               name="rpe_pct"
-              type="number"
+              type="text" inputMode="decimal"
               step="0.01"
               min="0"
               max="100"
@@ -376,7 +377,7 @@ export function ReglasDrawer({
           <Field label="FAOV" error={state.fieldErrors?.faov_pct}>
             <input
               name="faov_pct"
-              type="number"
+              type="text" inputMode="decimal"
               step="0.01"
               min="0"
               max="100"
@@ -399,7 +400,7 @@ export function ReglasDrawer({
           <Field label="Tope IVSS" error={state.fieldErrors?.sso_cap_sm}>
             <input
               name="sso_cap_sm"
-              type="number"
+              type="text" inputMode="decimal"
               step="0.01"
               min="0"
               className="studio-input studio-input-mono"
@@ -409,7 +410,7 @@ export function ReglasDrawer({
           <Field label="Tope RPE" error={state.fieldErrors?.rpe_cap_sm}>
             <input
               name="rpe_cap_sm"
-              type="number"
+              type="text" inputMode="decimal"
               step="0.01"
               min="0"
               className="studio-input studio-input-mono"
@@ -425,10 +426,9 @@ export function ReglasDrawer({
           <Field label="Hora extra diurna" error={state.fieldErrors?.overtime_pct}>
             <input
               name="overtime_pct"
-              type="number"
+              type="text" inputMode="decimal"
               step="0.01"
               min="0"
-              max="100"
               className="studio-input studio-input-mono"
               defaultValue={val(rules, "overtime_pct")}
             />
@@ -436,10 +436,9 @@ export function ReglasDrawer({
           <Field label="Bono nocturno" error={state.fieldErrors?.night_pct}>
             <input
               name="night_pct"
-              type="number"
+              type="text" inputMode="decimal"
               step="0.01"
               min="0"
-              max="100"
               className="studio-input studio-input-mono"
               defaultValue={val(rules, "night_pct")}
             />
@@ -447,10 +446,9 @@ export function ReglasDrawer({
           <Field label="Día feriado" error={state.fieldErrors?.holiday_pct}>
             <input
               name="holiday_pct"
-              type="number"
+              type="text" inputMode="decimal"
               step="0.01"
               min="0"
-              max="100"
               className="studio-input studio-input-mono"
               defaultValue={val(rules, "holiday_pct")}
             />
@@ -562,7 +560,7 @@ export function ReglasDrawer({
           <Field label="Interés sobre prestaciones (%)" error={state.fieldErrors?.prestaciones_interest_pct}>
             <input
               name="prestaciones_interest_pct"
-              type="number"
+              type="text" inputMode="decimal"
               step="0.01"
               min="0"
               max="100"

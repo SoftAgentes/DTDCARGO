@@ -44,7 +44,7 @@ describe("PrestamoDrawer", () => {
   it("los campos tienen nombre: la etiqueta, no el texto de ejemplo", () => {
     render(<PrestamoDrawer employees={EMPLEADOS} onClose={mocks.close} />);
     expect(screen.getByRole("combobox", { name: /^Empleado/ })).toBeInTheDocument();
-    expect(screen.getByRole("spinbutton", { name: /^Monto del préstamo/ })).toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: /^Monto del préstamo/ })).toBeInTheDocument();
     expect(screen.getByRole("textbox", { name: "Notas" })).toBeInTheDocument();
   });
 
@@ -55,7 +55,7 @@ describe("PrestamoDrawer", () => {
     const monto = within(panel).getByLabelText(/^Monto del préstamo/);
     await waitFor(() => expect(monto).toHaveFocus());
     expect(monto).toHaveAttribute("aria-invalid", "true");
-    expect(monto).toHaveAccessibleDescription("Debe ser mayor que cero.");
+    expect(monto).toHaveAccessibleDescription(/Debe ser mayor que cero\./);
     expect(within(panel).getByLabelText("Concepto")).toHaveAttribute("aria-invalid", "true");
     expect(within(panel).getByLabelText("Notas")).not.toHaveAttribute("aria-invalid");
   });

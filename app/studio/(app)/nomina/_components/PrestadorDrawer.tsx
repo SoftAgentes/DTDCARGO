@@ -98,7 +98,7 @@ export function PrestadorDrawer({
           <Field label="Tarifa de referencia (USD)" error={state.fieldErrors?.default_rate_usd}>
             <input
               name="default_rate_usd"
-              type="number"
+              type="text" inputMode="decimal"
               step="0.01"
               min="0"
               className="studio-input"

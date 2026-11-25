@@ -168,7 +168,7 @@ describe("ReglasDrawer · con la 0556 (ampliada = true)", () => {
     expect(ayudaDe("sso_patronal_pct")).toBe("Sin configurar · propuesta: 9");
     fireEvent.input(el, { target: { value: "10" } });
     expect(ayudaDe("sso_patronal_pct")).toBeNull();
-    expect(el.hasAttribute("aria-describedby")).toBe(false);
+    expect(el).toHaveAccessibleDescription(/Usa coma o punto decimal/);
     fireEvent.input(el, { target: { value: "" } });
     expect(ayudaDe("sso_patronal_pct")).toBe("Sin configurar · propuesta: 9");
   });
@@ -250,22 +250,22 @@ describe("ReglasDrawer · con la 0556 (ampliada = true)", () => {
 
   it("un valor ya configurado se muestra tal cual", () => {
     render(<ReglasDrawer rules={reglas({ sso_patronal_pct: 10, rpe_patronal_pct: 0 })} ampliada onClose={cerrar} />);
-    expect(screen.getByLabelText("IVSS del patrono")).toHaveValue(10);
+    expect(screen.getByLabelText("IVSS del patrono")).toHaveValue("10");
     // El cero es un valor, no «sin configurar».
-    expect(screen.getByLabelText("RPE del patrono")).toHaveValue(0);
+    expect(screen.getByLabelText("RPE del patrono")).toHaveValue("0");
   });
 
   it("el ingreso mínimo integral no tiene propuesta: queda vacío y sin texto de ayuda", () => {
     render(<ReglasDrawer rules={reglas({ ingreso_minimo_integral_usd: null })} ampliada onClose={cerrar} />);
     const el = screen.getByLabelText("Ingreso mínimo integral (USD)");
-    expect(el).toHaveValue(null);
+    expect(el).toHaveValue("");
     expect(el).not.toHaveAttribute("placeholder");
     expect(ayudaDe("ingreso_minimo_integral_usd")).toBeNull();
   });
 
   it("sin versión previa, los campos también nacen vacíos y las monedas de los bonos arrancan en USD", () => {
     render(<ReglasDrawer rules={null} ampliada onClose={cerrar} />);
-    expect(screen.getByLabelText("IVSS del patrono")).toHaveValue(null);
+    expect(screen.getByLabelText("IVSS del patrono")).toHaveValue("");
     expect(ayudaDe("sso_patronal_pct")).toBe("Sin configurar · propuesta: 9");
     expect(campo("cestaticket_moneda").value).toBe("USD");
     expect(campo("bono_guerra_moneda").value).toBe("USD");

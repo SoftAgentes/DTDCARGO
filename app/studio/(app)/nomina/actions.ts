@@ -28,6 +28,7 @@
 
 "use server";
 
+import { DECIMALES_REGLAS, validarEntradaNomina } from "@/lib/studio/nomina/entrada-humana";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/db/server";
 import {
@@ -177,7 +178,7 @@ export async function createEmployeeAction(
   const denial = await moduleEditDenial(supabase, MODULE_ID);
   if (denial) return { error: denial };
 
-  const { input, fieldErrors } = validateEmployeeInput(employeeRawFromForm(formData));
+  const { input, fieldErrors } = validarEntradaNomina(employeeRawFromForm(formData), ["salary_usd"], validateEmployeeInput);
   if (fieldErrors) return { fieldErrors };
 
   const tenantId = await resolveTenantId(supabase);
@@ -258,7 +259,7 @@ export async function updateEmployeeAction(
   const denial = await moduleEditDenial(supabase, MODULE_ID);
   if (denial) return { error: denial };
 
-  const { input, fieldErrors } = validateEmployeeInput(employeeRawFromForm(formData));
+  const { input, fieldErrors } = validarEntradaNomina(employeeRawFromForm(formData), ["salary_usd"], validateEmployeeInput);
   if (fieldErrors) return { fieldErrors };
 
   // SDD-0652 F1: el formulario ya no trae la cuenta bancaria. Un campo vacío
@@ -376,7 +377,7 @@ export async function createContractorAction(
   const denial = await moduleEditDenial(supabase, MODULE_ID);
   if (denial) return { error: denial };
 
-  const { input, fieldErrors } = validateContractorInput(contractorRawFromForm(formData));
+  const { input, fieldErrors } = validarEntradaNomina(contractorRawFromForm(formData), ["default_rate_usd"], validateContractorInput);
   if (fieldErrors) return { fieldErrors };
 
   const tenantId = await resolveTenantId(supabase);
@@ -406,7 +407,7 @@ export async function updateContractorAction(
   const denial = await moduleEditDenial(supabase, MODULE_ID);
   if (denial) return { error: denial };
 
-  const { input, fieldErrors } = validateContractorInput(contractorRawFromForm(formData));
+  const { input, fieldErrors } = validarEntradaNomina(contractorRawFromForm(formData), ["default_rate_usd"], validateContractorInput);
   if (fieldErrors) return { fieldErrors };
 
   const { error } = await supabase
@@ -476,7 +477,7 @@ export async function createContractorPaymentAction(
     concept: strOrNull(formData.get("concept")),
     amount_usd: strOrNull(formData.get("amount_usd")) ?? 0,
   };
-  const { input, fieldErrors } = validateContractorPaymentInput(raw);
+  const { input, fieldErrors } = validarEntradaNomina(raw, ["amount_usd"], validateContractorPaymentInput);
   if (fieldErrors) return { fieldErrors };
 
   const tenantId = await resolveTenantId(supabase);
@@ -583,8 +584,8 @@ export async function savePayrollRulesAction(
   const denial = await moduleEditDenial(supabase, MODULE_ID);
   if (denial) return { error: denial };
 
-  const { input, fieldErrors } = validatePayrollRulesInput(
-    payrollRulesRawFromForm(formData),
+  const { input, fieldErrors } = validarEntradaNomina(
+    payrollRulesRawFromForm(formData), DECIMALES_REGLAS, validatePayrollRulesInput,
   );
   if (fieldErrors) return { fieldErrors };
 
@@ -628,7 +629,7 @@ export async function createAttendanceAction(
   const denial = await moduleEditDenial(supabase, MODULE_ID);
   if (denial) return { error: denial };
 
-  const { input, fieldErrors } = validateAttendanceInput(attendanceRawFromForm(formData));
+  const { input, fieldErrors } = validarEntradaNomina(attendanceRawFromForm(formData), ["overtime_hours", "night_hours"], validateAttendanceInput, { overtime_hours: 0.5, night_hours: 0.5 });
   if (fieldErrors) return { fieldErrors };
 
   const tenantId = await resolveTenantId(supabase);
@@ -672,7 +673,7 @@ export async function updateAttendanceAction(
   const denial = await moduleEditDenial(supabase, MODULE_ID);
   if (denial) return { error: denial };
 
-  const { input, fieldErrors } = validateAttendanceInput(attendanceRawFromForm(formData));
+  const { input, fieldErrors } = validarEntradaNomina(attendanceRawFromForm(formData), ["overtime_hours", "night_hours"], validateAttendanceInput, { overtime_hours: 0.5, night_hours: 0.5 });
   if (fieldErrors) return { fieldErrors };
 
   const { error } = await supabase
@@ -798,7 +799,7 @@ export async function createLoanAction(
   const denial = await moduleEditDenial(supabase, MODULE_ID);
   if (denial) return { error: denial };
 
-  const { input, fieldErrors } = validateLoanInput(loanRawFromForm(formData));
+  const { input, fieldErrors } = validarEntradaNomina(loanRawFromForm(formData), ["principal_usd", "installment_usd"], validateLoanInput);
   if (fieldErrors) return { fieldErrors };
 
   const tenantId = await resolveTenantId(supabase);
@@ -850,7 +851,7 @@ export async function registerLoanInstallmentAction(
     paid_on: strOrNull(formData.get("paid_on")),
     amount_usd: strOrNull(formData.get("amount_usd")) ?? 0,
   };
-  const { input, fieldErrors } = validateLoanInstallmentInput(raw);
+  const { input, fieldErrors } = validarEntradaNomina(raw, ["amount_usd"], validateLoanInstallmentInput);
   if (fieldErrors) return { fieldErrors };
 
   const loan = await getLoan(supabase, loanId);
@@ -1890,10 +1891,10 @@ export async function approveRegistrationAction(
   const denial = await moduleEditDenial(supabase, MODULE_ID);
   if (denial) return { error: denial };
 
-  const { input, fieldErrors } = validateApproveRegistrationInput({
+  const { input, fieldErrors } = validarEntradaNomina({
     salary_usd: strOrNull(formData.get("salary_usd")) ?? 0,
     hire_date: strOrNull(formData.get("hire_date")),
-  });
+  }, ["salary_usd"], validateApproveRegistrationInput);
   if (fieldErrors) return { fieldErrors };
 
   const reg = await getRegistration(supabase, registrationId);
