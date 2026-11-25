@@ -782,3 +782,6 @@ CMP-01/VIS-01/VIS-02/A11Y-01: reutilizacion proposed asignada, sin promocion;
 medir ambos idiomas, conAcciones true/false, temas, densidades y 320/390/1280.
 Preparacion/tipos ahora; navegador requiere turno coordinado despues de Tracking.
 Sin datos reales, mutaciones, permisos, servicios ni publicacion.
+
+### Fase 3 · Nómina (task_068acc7963b9)
+Base d31753859. Denominador asignado: 18 instancias DrawerShell en 16 consumidores de app/studio/(app)/nomina/_components; EnviarComunicacionDrawer y RevisarSolicitudDrawer tienen dos instancias cada uno. Allowlist exacta en .agents/handoffs/task_068acc7963b9.md: esos dieciséis consumidores, banco scripts/nomina-paneles-fixture.mjs, fixtures scripts/fixtures/nomina-paneles.tsx y nomina-paneles-datos.ts, prueba y evidencia propias, esta spec y handoff. Sin acciones, permisos, avisos de borrador F11 ni componentes compartidos. Criterio de selección: propósito y medición; si contenido/pie no cabe se escala sm→md→lg, sin cuarto ancho. Amonestación conserva pie de navegación por pasos y submit HTML final. Estados sin formulario no reciben submit ficticio. Pendiente turno de navegador coordinado para antes/después.

@@ -1,0 +1,62 @@
+{
+  "productCommit": "23f451a7675a0be4899ee9dc2be26bc73ec2fd41",
+  "base": "d31753859d5a854435bf0c2c71ddf529d0227d68",
+  "fixture": {
+    "file": "scripts/fixtures/nomina-paneles-datos.ts",
+    "gitBlob": "a32eddd391ade53b6a8b3b2b65333d168db8a92e",
+    "sha256": "b40b1ba0dac253594695dbc2773cc44fb92348242f44b2632687dcb607528c2d"
+  },
+  "superseded": {
+    "case": "AsistenciaEditar",
+    "reports": [
+      "antes.json",
+      "despues.json"
+    ],
+    "reason": "presente no pertenece a AttendanceStatus; fixture final trabajado",
+    "replacedBy": [
+      "asistencia-tipado-antes.json",
+      "asistencia-tipado-despues.json"
+    ],
+    "originalsRetained": true
+  },
+  "effectiveObservations": {
+    "before": 108,
+    "after": 108,
+    "formContracts": 16
+  },
+  "checks": {
+    "componentTests": {
+      "files": 9,
+      "cases": 86,
+      "exit": 0
+    },
+    "eslint": {
+      "exit": 0
+    },
+    "focusedTypes": {
+      "exit": 0,
+      "environment": [
+        "vitest.setup.ts",
+        "ambient server-only"
+      ],
+      "fullTypecheck": false
+    },
+    "governance": {
+      "exit": 0
+    },
+    "registry": {
+      "exit": 0
+    },
+    "docs": {
+      "exit": 0
+    },
+    "generalVerify": "NO EJECUTADO, reservado al integrador",
+    "nativeZoom": "NO EJECUTADO"
+  },
+  "limits": [
+    "Datos ficticios en memoria, sin producci?n ni PII",
+    "No recorrido de teclado exhaustivo de cada campo",
+    "Solo m?trica candidata verifica recortes a ambos lados; baseline inicial comprueba extremo derecho",
+    "No se midi? F11 compuesto en navegador en este recibo"
+  ]
+}
