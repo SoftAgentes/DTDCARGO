@@ -136,25 +136,38 @@ function fuentesDe(dir: string, extension: RegExp): string[] {
   return inventarios.get(dir)!;
 }
 
-function cuentasEn(bases: string[]): Record<string, number> {
-  const out: Record<string, number> = {};
+type FuenteMedida = { texto: string; cuenta: number };
+type Inventario = Map<string, FuenteMedida>;
+function fuentesEn(bases: string[], aceptar = (_ruta: string) => true): Inventario {
+  const out: Inventario = new Map();
   for (const ruta of bases.flatMap((b) => fuentesDe(join(RAIZ, b), /\.(tsx?|css)$/))) {
     const r = rel(ruta);
-    if (FUERA.some((f) => f.test(r))) continue;
+    if (FUERA.some((f) => f.test(r)) || !aceptar(r)) continue;
     if (!conteos.has(ruta)) conteos.set(ruta, cuentaVino(leer(ruta)));
-    const n = conteos.get(ruta)!;
-    if (n > 0) out[r] = n;
+    out.set(r, { texto: leer(ruta), cuenta: conteos.get(ruta)! });
   }
   return out;
 }
-
-function mutar(objetivo: string, de: string, a: string): number {
-  const original = leer(join(RAIZ, objetivo));
-  expect(cuentaVino(original)).toBe(0);
-  expect(original.split(de)).toHaveLength(2);
-  const mutado = original.replace(de, a);
-  expect(mutado).not.toBe(original);
-  return cuentaVino(mutado);
+function cuentasDelMapa(mapa: Inventario): Record<string, number> {
+  return Object.fromEntries([...mapa].filter(([, fuente]) => fuente.cuenta > 0).map(([ruta, fuente]) => [ruta, fuente.cuenta]));
+}
+function cuentasEn(bases: string[]): Record<string, number> {
+  return cuentasDelMapa(fuentesEn(bases));
+}
+function inyectar(mapa: Inventario, objetivo: string, texto: string): Inventario {
+  if (!mapa.has(objetivo)) throw new Error(`Ruta no inventariada: ${objetivo}`);
+  return new Map([...mapa].map(([ruta, fuente]) => [ruta, ruta === objetivo ? { texto, cuenta: cuentaVino(texto) } : fuente]));
+}
+function mutar(objetivo: string, de: string, a: string): number | undefined {
+  const mapa = fuentesEn(GRUPO_8);
+  const fuente = mapa.get(objetivo);
+  if (!fuente) throw new Error(`Ruta no inventariada: ${objetivo}`);
+  expect(fuente.cuenta).toBe(0);
+  expect(fuente.texto.split(de)).toHaveLength(2);
+  const mutado = fuente.texto.replace(de, a);
+  expect(mutado).not.toBe(fuente.texto);
+  expect(cuentasDelMapa(inyectar(mapa, objetivo, fuente.texto))).toEqual(cuentasDelMapa(mapa));
+  return cuentasDelMapa(inyectar(mapa, objetivo, mutado))[objetivo];
 }
 
 describe("SDD-0686 fase 2 · grupo 8: conversaciones, menciones y el panel sin vino", () => {
@@ -269,16 +282,28 @@ describe("SDD-0686 · cierre de la fase 2: todo app/studio", () => {
 
   it("mutante: un vino nuevo fuera de los grupos se detecta", () => {
     const objetivo = "app/studio/(app)/clientes/_components/PortalAccessCard.tsx";
-    const fuente = leer(join(RAIZ, objetivo));
-    const base = cuentasEn(["app/studio"]);
+    const mapa = fuentesEn(["app/studio"]);
+    const fuente = mapa.get(objetivo);
+    if (!fuente) throw new Error(`Ruta no inventariada: ${objetivo}`);
+    const base = cuentasDelMapa(mapa);
     const esperado = Object.fromEntries(Object.entries(PERMITIDO).map(([f, v]) => [f, v.cuenta]));
     expect(base).toEqual(esperado);
-    expect(base[objetivo]).toBeUndefined();
-    expect(cuentaVino(fuente)).toBe(0);
-    const control = `${fuente}\nconst x = "var(--accion)";`;
-    const mutado = `${fuente}\nconst x = "var(--wine)";`;
-    expect(cuentaVino(control)).toBe(0);
-    expect(cuentaVino(mutado)).toBe(1);
-    expect({ ...base, [objetivo]: cuentaVino(mutado) }).toEqual({ ...esperado, [objetivo]: 1 });
+    expect(fuente.cuenta).toBe(0);
+    const control = `${fuente.texto}\nconst x = "var(--accion)";`;
+    const mutado = `${fuente.texto}\nconst x = "var(--wine)";`;
+    expect(cuentasDelMapa(inyectar(mapa, objetivo, control))).toEqual(esperado);
+    const cuentas = cuentasDelMapa(inyectar(mapa, objetivo, mutado));
+    expect(cuentas[objetivo]).toBe(1);
+    expect(cuentas).toEqual({ ...esperado, [objetivo]: 1 });
   });
+  it("una ruta omitida del recorrido no puede reintroducirse al inyectar vino", () => {
+    const objetivo = "app/studio/(app)/clientes/_components/PortalAccessCard.tsx";
+    const mapa = fuentesEn(["app/studio"], (ruta) => ruta !== objetivo);
+    expect(mapa.has(objetivo)).toBe(false);
+    expect(() => inyectar(mapa, objetivo, 'const x = "var(--wine)";')).toThrow("Ruta no inventariada");
+    const tokens = "app/studio/tokens.css";
+    expect(mapa.has(tokens)).toBe(false);
+    expect(() => inyectar(mapa, tokens, 'const x = "var(--wine)";')).toThrow("Ruta no inventariada");
+  });
+
 });

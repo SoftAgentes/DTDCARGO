@@ -273,8 +273,7 @@ describe("SDD-0603 · tramo 4d · avisos con <Aviso>", () => {
         '<p style={{ border: "1px solid var(--danger)" }}>',
       );
       expect(mutado).not.toBe(original);
-      expect(violaciones(ruta, mutado)).toEqual([
-        expect.stringContaining("faltan Avisos"),
+      expect(violaciones(ruta, mutado).filter((falla) => !falla.includes("faltan Avisos"))).toEqual([
         expect.stringContaining("contorno(s) de estado"),
       ]);
     });
@@ -282,8 +281,7 @@ describe("SDD-0603 · tramo 4d · avisos con <Aviso>", () => {
     it("vuelve un role=\"alert\" crudo → rompe", () => {
       const mutado = original.replace('<Aviso tono="error" compacto>', '<p role="alert">');
       expect(mutado).not.toBe(original);
-      expect(violaciones(ruta, mutado)).toEqual([
-        expect.stringContaining("faltan Avisos"),
+      expect(violaciones(ruta, mutado).filter((falla) => !falla.includes("faltan Avisos"))).toEqual([
         expect.stringContaining("role alert/note en elemento crudo"),
       ]);
     });
@@ -296,28 +294,56 @@ describe("SDD-0603 · tramo 4d · avisos con <Aviso>", () => {
       ]);
     });
 
+    function hastaMinimo(texto: string, minimo: number): string {
+      let quitar = cuenta(texto, AVISO) - minimo;
+      expect(quitar).toBeGreaterThanOrEqual(0);
+      return texto.replace(AVISO, (etiqueta) => quitar-- > 0 ? "<p" : etiqueta);
+    }
+
     it("quitar el Aviso de Truck rompe su minimo aunque el total siga en el piso", () => {
-      expect(cuenta(original, AVISO)).toBe(1);
+      const minimo = MINIMOS_AVISOS[ruta];
+      expect(cuenta(original, AVISO)).toBeGreaterThanOrEqual(minimo);
       expect(violaciones(ruta, original)).toEqual([]);
-      const mutado = original.replace(/<Aviso\b/, "<p");
-      expect(mutado).not.toBe(original);
+      const frontera = hastaMinimo(original, minimo);
+      const mutado = frontera.replace(/<Aviso\b/, "<p");
+      expect(cuenta(frontera, AVISO)).toBe(minimo);
+      expect(violaciones(ruta, frontera)).toEqual([]);
+      expect(mutado).not.toBe(frontera);
       const mapa = new Map(fuentes);
       mapa.set(ruta, mutado);
-      expect(totalAvisos(fuentes)).toBeGreaterThanOrEqual(PISO_AVISOS + 1);
-      expect(totalAvisos(mapa)).toBe(totalAvisos(fuentes) - 1);
+      expect(totalAvisos(mapa)).toBe(totalAvisos(fuentes) - cuenta(original, AVISO) + minimo - 1);
       expect(totalAvisos(mapa)).toBeGreaterThanOrEqual(PISO_AVISOS);
       expect(violaciones(ruta, mutado)).toEqual([expect.stringContaining("faltan Avisos")]);
     });
 
     it.each(ARCHIVOS.filter((archivo) => MINIMOS_AVISOS[archivo] > 0))(
-      "quitar un Aviso de %s se detecta por objetivo, sin depender de otros archivos", (archivo) => {
+      "atravesar el minimo de %s se detecta aunque haya Avisos nuevos", (archivo) => {
         const fuente = fuentes.get(archivo)!;
         expect(violaciones(archivo, fuente)).toEqual([]);
         const control = `${fuente}\n<Aviso tono="info">Control sintetico</Aviso>`;
         expect(violaciones(archivo, control)).toEqual([]);
-        const mutado = fuente.replace(/<Aviso\b/, "<p");
-        expect(mutado).not.toBe(fuente);
+        const frontera = hastaMinimo(control, MINIMOS_AVISOS[archivo]);
+        expect(violaciones(archivo, frontera)).toEqual([]);
+        const mutado = frontera.replace(/<Aviso\b/, "<p");
+        expect(mutado).not.toBe(frontera);
         expect(violaciones(archivo, mutado)).toEqual([expect.stringContaining("faltan Avisos")]);
+      },
+    );
+
+    it.each(["tms/_components/TruckDrawer.tsx", "clientes/_components/ClientDrawer.tsx"] as const)(
+      "%s admite un Aviso canonico adicional en el formulario y detecta cruzar su minimo", (archivo) => {
+        const fuente = fuentes.get(archivo)!;
+        expect(fuente.split("</form>")).toHaveLength(2);
+        const adicional = fuente.replace("</form>", '<Aviso tono="info">Ayuda sintetica</Aviso></form>');
+        expect(cuenta(adicional, AVISO)).toBe(cuenta(fuente, AVISO) + 1);
+        expect(violaciones(archivo, adicional)).toEqual([]);
+        const mapa = new Map(fuentes);
+        mapa.set(archivo, adicional);
+        expect(totalAvisos(mapa)).toBe(totalAvisos(fuentes) + 1);
+        const frontera = hastaMinimo(adicional, MINIMOS_AVISOS[archivo]);
+        expect(violaciones(archivo, frontera)).toEqual([]);
+        const perdido = frontera.replace(/<Aviso\b/, "<p");
+        expect(violaciones(archivo, perdido)).toEqual([expect.stringContaining("faltan Avisos")]);
       },
     );
 
@@ -334,7 +360,7 @@ describe("SDD-0603 · tramo 4d · avisos con <Aviso>", () => {
     ])("vuelve un contorno escrito como %s → rompe", (_nombre, estilo) => {
       const mutado = original.replace('<Aviso tono="error" compacto>', `<p style={{ ${estilo} }}>`);
       expect(mutado).not.toBe(original);
-      expect(violaciones(ruta, mutado)).toEqual([expect.stringContaining("faltan Avisos"), expect.stringContaining("contorno(s) de estado")]);
+      expect(violaciones(ruta, mutado).filter((falla) => !falla.includes("faltan Avisos"))).toEqual([expect.stringContaining("contorno(s) de estado")]);
     });
 
     it.each([
