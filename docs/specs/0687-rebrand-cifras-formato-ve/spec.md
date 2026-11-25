@@ -539,3 +539,15 @@ Allowlist exacta de la corrección local separada del reflujo:
 - `.agents/handoffs/task_a8b832bb76b1.md`
 
 Los callers anteriores de helpers compartidos conservan su salida por defecto; adopción explícita solo desde Reportes. Sin push, sin verify global.
+
+## 18. Regresión de lectura conjunta en Reportes (task_14f57b3d5995)
+
+Base exacta 95ed5db10, hijo local. Localizar los conteos de facturas/recibos sin tasa en filas, pie, Aging y tooltip mensual, y el porcentaje de costo sobre ingreso tras su redondeo previo. Conservar cero, cobertura, precisión, CSV/exportes y props numéricas canónicas. fmtNumeroPantalla mantiene firma y comportamiento; coordinación con Cotizadores documentada en handoff.
+
+Allowlist exacta previa a producto:
+- `app/studio/(app)/reportes/_components/ReportesClient.tsx`
+- `app/studio/(app)/reportes/_components/ReportesClient.conteos.test.tsx`
+- `docs/specs/0687-rebrand-cifras-formato-ve/spec.md`
+- `.agents/handoffs/task_14f57b3d5995.md`
+
+Validación focal serial, sin verify global, push ni producción.

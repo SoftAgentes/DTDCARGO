@@ -791,7 +791,7 @@ function RoutesView({ routes }: { routes: RouteRow[] }) {
             </span>
             {(r.facturasSinTasa ?? 0) > 0 && (
               <span style={{ display: "block", marginTop: 3, font: "500 10.5px/1.2 var(--f-sans)", color: "var(--ink-soft)" }}>
-                {`Subtotal conocido · ${r.facturasSinTasa} factura(s) sin tasa`}
+                {`Subtotal conocido · ${fmtNumeroPantalla(r.facturasSinTasa ?? 0)} factura(s) sin tasa`}
               </span>
             )}
             <div style={{ marginTop: 5 }}>
@@ -904,7 +904,7 @@ function ServicesView({ services }: { services: ServiceRow[] }) {
               <div style={{ marginTop: 5, font: "500 11px/1 var(--f-sans)", color: "var(--ink-soft)" }}>
                 {fmtNumeroPantalla(s.count)} {s.count === 1 ? "embarque" : "embarques"} · {fmtNum(s.cbm)} CBM
                 {s.avgTransit != null ? ` · ${fmtNumeroPantalla(s.avgTransit)} días prom.` : ""}
-                {(s.facturasSinTasa ?? 0) > 0 ? ` · Subtotal conocido · ${s.facturasSinTasa} factura(s) sin tasa` : ""}
+                {(s.facturasSinTasa ?? 0) > 0 ? ` · Subtotal conocido · ${fmtNumeroPantalla(s.facturasSinTasa ?? 0)} factura(s) sin tasa` : ""}
               </div>
             </div>
           ))}
@@ -1520,7 +1520,7 @@ function AgingView({ aging }: { aging: AgingReport }) {
         Saldos normalizados a USD (VES y CNY por la tasa del documento).{" "}
         {(aging.cxc.sinTasa ?? 0) + (aging.cxp.sinTasa ?? 0) > 0 && (
           <strong style={{ color: "var(--ink-soft)", fontWeight: 700 }}>
-            {`Sin tasa, fuera de los buckets: ${aging.cxc.sinTasa ?? 0} por cobrar y ${aging.cxp.sinTasa ?? 0} por pagar.`}
+            {`Sin tasa, fuera de los buckets: ${fmtNumeroPantalla(aging.cxc.sinTasa ?? 0)} por cobrar y ${fmtNumeroPantalla(aging.cxp.sinTasa ?? 0)} por pagar.`}
           </strong>
         )}{" "}
         Vencido por días (≥1 día desde el vencimiento); Cobranzas pondera además
@@ -1803,7 +1803,7 @@ export function CashflowView({ cashflow }: { cashflow: CashflowReport }) {
         con lo cobrado; el ingreso sin IVA está en el Estado de resultados.{" "}
         {(cashflow.facturasSinTasa ?? 0) + (cashflow.recibosSinTasa ?? 0) > 0 && (
           <strong style={{ color: "var(--ink-soft)", fontWeight: 700 }}>
-            {`Sin tasa, fuera de los totales: ${cashflow.facturasSinTasa ?? 0} factura(s) y ${cashflow.recibosSinTasa ?? 0} recibo(s).`}
+            {`Sin tasa, fuera de los totales: ${fmtNumeroPantalla(cashflow.facturasSinTasa ?? 0)} factura(s) y ${fmtNumeroPantalla(cashflow.recibosSinTasa ?? 0)} recibo(s).`}
           </strong>
         )}{" "}
         Por cobrar y vencido son saldos vivos totales (no del rango). Diferencia
@@ -1854,7 +1854,7 @@ function CashflowChart({ series }: { series: CashflowReport["series"] }) {
           const bw = gw * 0.32;
           return (
             <g key={p.month}>
-              <title>{`${p.label}: facturado ${fmtUsd(p.billed)}, cobrado ${fmtUsd(p.collected)}${(p.facturasSinTasa ?? 0) + (p.recibosSinTasa ?? 0) > 0 ? ` · subtotales conocidos · ${p.facturasSinTasa ?? 0} factura(s) y ${p.recibosSinTasa ?? 0} recibo(s) sin tasa` : ""}`}</title>
+              <title>{`${p.label}: facturado ${fmtUsd(p.billed)}, cobrado ${fmtUsd(p.collected)}${(p.facturasSinTasa ?? 0) + (p.recibosSinTasa ?? 0) > 0 ? ` · subtotales conocidos · ${fmtNumeroPantalla(p.facturasSinTasa ?? 0)} factura(s) y ${fmtNumeroPantalla(p.recibosSinTasa ?? 0)} recibo(s) sin tasa` : ""}`}</title>
               <rect x={x + gw * 0.14} y={H - 24 - bh} width={bw} height={Math.max(0, bh)} fill="var(--ink)" rx="2" />
               <rect x={x + gw * 0.14 + bw + 3} y={H - 24 - ch} width={bw} height={Math.max(0, ch)} fill="color-mix(in srgb, var(--ink) 50%, var(--bg-surface))" rx="2" />
               <text x={x + gw / 2} y={H - 8} fontFamily="var(--f-sans)" fontSize="9" fontWeight="600" fill="var(--ink-soft)" textAnchor="middle">
@@ -1941,9 +1941,9 @@ function CombinedKpis({ combined }: { combined: CombinedReport }) {
         }}
       >
         <KpiCard style={{ minWidth: 0, overflowWrap: "anywhere" }} value={fmtUsdCard(t.revenue)} label={t.sinTasa > 0 ? "Ingreso · subtotal conocido" : "Ingreso"} sub="facturado · USD" />
-        <KpiCard style={{ minWidth: 0, overflowWrap: "anywhere" }} value={fmtUsdCard(t.cost)} label="Costo directo" sub={t.sinTasa > 0 ? "costo conocido · USD" : `${t.revenue > 0 ? Math.round((t.cost / t.revenue) * 100) : 0}% sobre ingreso`}  />
+        <KpiCard style={{ minWidth: 0, overflowWrap: "anywhere" }} value={fmtUsdCard(t.cost)} label="Costo directo" sub={t.sinTasa > 0 ? "costo conocido · USD" : `${fmtNumeroPantalla(t.revenue > 0 ? Math.round((t.cost / t.revenue) * 100) : 0)}% sobre ingreso`}  />
         <KpiCard style={{ minWidth: 0, overflowWrap: "anywhere" }} value={t.sinTasa > 0 ? "—" : fmtUsd(t.margin)} label="Margen bruto" sub={t.sinTasa > 0 ? "Conversión incompleta" : `${fmtPct(t.avgMarginPct)} margen`} />
-        <KpiCard value={fmtNum(combined.withCosts)} label="Con costos" sub={`${coveragePct}% de ${fmtNum(combined.shipments)} embarques`} />
+        <KpiCard value={fmtNum(combined.withCosts)} label="Con costos" sub={`${fmtNumeroPantalla(coveragePct)}% de ${fmtNum(combined.shipments)} embarques`} />
       </div>
       <ConversionNote count={t.sinTasa} unit="embarque" />
       {combined.withCosts < combined.shipments && (
