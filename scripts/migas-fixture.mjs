@@ -57,7 +57,7 @@ const server = createServer((req, res) => {
   if (url.pathname !== "/" && !parents.has(url.pathname)) { res.writeHead(404); return res.end(); }
   const destination = parents.has(url.pathname);
   res.setHeader("Content-Type", "text/html; charset=utf-8");
-  res.end(`<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>${tokens}\n${css}\n@font-face{font-family:FixtureNunito;src:url('/nunito.woff2');font-weight:200 1000}@font-face{font-family:FixtureSora;src:url('/sora.woff2');font-weight:100 800}.studio-sys{--f-sans:FixtureNunito;--f-display:FixtureSora;background:var(--bg);color:var(--ink)}body{margin:0}section{margin-bottom:var(--s-6)}</style></head><body class="studio-sys" data-theme="${url.searchParams.get("tema") === "dark" ? "dark" : "light"}">${destination ? '<h1>Padre ficticio</h1>' : content}</body></html>`);
+  res.end(`<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>${tokens}\n${css}\n@font-face{font-family:FixtureNunito;src:url('/nunito.woff2');font-weight:200 1000}@font-face{font-family:FixtureSora;src:url('/sora.woff2');font-weight:100 800}.studio-sys{--f-sans:FixtureNunito;--f-display:FixtureSora;background:var(--bg-base);color:var(--ink)}body{margin:0}section{margin-bottom:var(--s-6)}</style></head><body class="studio-sys" data-theme="${url.searchParams.get("tema") === "dark" ? "dark" : "light"}">${destination ? '<h1>Padre ficticio</h1>' : content}</body></html>`);
 });
 await new Promise(r => server.listen(0, "127.0.0.1", r));
 const origin = `http://127.0.0.1:${server.address().port}`;
