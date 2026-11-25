@@ -130,3 +130,98 @@ No reemplaza los tipos reales ya aprobados ni verify general.
 
 Pendiente: matrices completas base/después en turno, tema oscuro, escritorio,
 390 y demás densidades, revisión visual y cierre con recibos finales.
+
+## Cierre tras relevo expreso: matrices completas
+
+El coordinador confirmó navegador/servidor Dashboard/CRM cerrados con exit 0 y
+otorgó el relevo. Se ejecutaron en serie, nunca simultáneas:
+
+```powershell
+node scripts/crm-cn-encabezados-fixture.mjs --remaining --base
+node scripts/crm-cn-encabezados-fixture.mjs --remaining
+```
+
+Ambas PASARON con exit 0; Chromium y servidor HTTP se cierran en finally y los
+procesos terminaron. No queda servidor/navegador de este Worker reteniendo el turno.
+No se inició build ni verify global. El Director puede liberar el build conjunto.
+
+--remaining omite 320/claro/compacta ya acreditado por los nueve focales y agrega
+zoom CSS separado: 153 casos normales pendientes + 18 ampliados = 171 casos nuevos
+por versión. Con los nueve focales conservados, cada versión acredita 180 casos:
+162 de la matriz original y 18 ensayos CSS zoom 2. No se repitió la matriz focal.
+
+| Evidencia | Ruta dentro de C:/Users/AKX generator/AppData/Local/Temp/ |
+|---|---|
+| Matriz base, 171 casos nuevos | `crm-cn-real-iEeZ5l/report.json` |
+| Matriz posterior, 171 casos nuevos | `crm-cn-real-9Lm3jf/report.json` |
+| Comparación reproducible, 171 pares | `crm-cn-real-mtla0m/comparison.json` |
+| Comparación de nueve focales previos | `crm-cn-real-II585L/comparison.json` |
+
+Las comparaciones guardan ruta y SHA256 de sus dos reportes de procedencia,
+diferencias y excedentes fullPage. Reproducción sin navegador:
+
+```powershell
+node scripts/crm-cn-encabezados-fixture.mjs --compare "$env:TEMP/crm-cn-real-iEeZ5l" "$env:TEMP/crm-cn-real-9Lm3jf"
+node scripts/crm-cn-encabezados-fixture.mjs --compare "$env:TEMP/crm-cn-real-4Kjvkp" "$env:TEMP/crm-cn-real-ibr1sr"
+```
+
+Resultado: **0 diferencias** en escenario, título, subtítulo, controles y hrefs,
+teclado, fuente/color/glifos chinos entre cada par. Sin recorte interno del título
+ni del subtítulo en los 180 posteriores. Los PNG posteriores se verificaron por
+SHA256. Cada registro conserva nombre de captura, dimensiones PNG, viewport
+solicitado, innerWidth real, DPR, viewport visual y medidas del h1 separadas.
+En modo base el mapa hashes ahora corresponde al contenido efectivo de git show.
+
+| Encabezado | Normal | Compacta | Súper compacta |
+|---|---|---|---|
+| CRM/CN base | 30 px | 30 px | 30 px |
+| CRM/CN posterior | 30 px | 26 px | 24 px |
+| Bandeja base y posterior, control intacto | 15 px | 15 px | 15 px |
+
+CRM: bajada literal y slot extra real de estado/sync conservados, extra ausente
+con overview=null, énfasis/callback sintéticos conservados. Pestañas del consumidor
+real conservan sus rutas y el gate bandeja=false elimina solo esa pestaña.
+El cuerpo completo de CrmPestanas, ambos consumidores reales, HeaderActions y
+LangToggle se compararon contra c9067214c: idénticos. Sin edición de permisos.
+
+CN: conAcciones=true conserva selector + creación; false conserva solo selector.
+Las cuatro combinaciones de locale/acciones mantienen callbacks reales, parámetros
+de URL, sufijo 中国 y estilo. CDP confirma Noto Sans SC para dos glifos en cada caso,
+incluidos ambos temas y ampliación. Color igual al probe ink-soft (claro
+rgb(107,107,107); el recibo conserva el valor oscuro efectivo, sin asumirlo).
+Teclado Tab alcanza los tres botones del selector y creación cuando corresponde.
+
+### Técnica de zoom y límites exactos
+
+Los 18 ensayos ampliados usan **CSS `document.body.style.zoom = 2`**, a 1280×900,
+densidad compacta y ambos temas. No se presentan como zoom nativo del navegador.
+innerWidth y visualViewport.width permanecen 1280, visualViewport.scale=1 y DPR=1;
+bodyLayoutWidth baja a 640. Los tamaños CSS computados siguen en 26 px posteriores
+(30 base), mientras las cajas renderizadas se amplían por dos; no se usa DPR=2
+como sustituto de zoom. El zoom nativo del navegador NO fue ejecutado.
+
+Revisión visual directa posterior: CN zh-CN a 1280/oscuro/ultra sin acciones,
+CN zh-CN a 320/oscuro/ultra con acciones, CRM con extra a 390/oscuro/Normal y
+CN zh-CN con acciones a 1280/oscuro/compacta CSS zoom 2. Textos completos,
+acciones bajan de línea, selector legible y foco visible en sus capturas.
+
+UI-CHECK inline: OK para el alcance; reutiliza slots/tokens existentes y fuente
+chino intacta; no nueva paleta, primitiva, API ni cambio de comportamiento.
+No se detectó defecto de EncabezadoPagina que exija extenderla o corregir consumidores.
+
+FUERA DE ALCANCE: Bandeja, que no se modificó, presenta excedente fullPage de
+2/8/16 px según densidad por su cabecera compacta dentro de este contenedor con
+padding; los 19 casos nuevos y el focal correspondiente tienen el mismo ancho
+PNG antes/después. La primera comparación adicional asumió ancho PNG=viewport
+y falló en ese control; se verificó igualdad con la base y se registró el
+excedente sin ocultarlo ni confundirlo con innerWidth. CRM/CN no presentan ese
+excedente en los casos medidos. No se corrige Bandeja dentro de este encargo.
+
+ESLint final del runner y diff check: PASÓ. No se repiten tipos ni 79 regresiones
+porque desde esos verdes solo se amplió instrumentación QA y este handoff;
+producto y fixture TSX permanecen idénticos a los contenidos ya comprobados.
+
+COMMITS locales: aa5d83883 (migración/preparación), 16055b23a (adelanto focal),
+y commit final de evidencia informado al coordinador. Claim liberado al terminar.
+PENDIENTES DE ESTA TAREA: ninguno local; revisión integrada y build conjunto
+corresponden al Director. Sin push, servicios reales ni publicación.

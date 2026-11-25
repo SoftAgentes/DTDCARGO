@@ -11,6 +11,25 @@ const require=createRequire(import.meta.url);
 const output=mkdtempSync(join(tmpdir(),'crm-cn-real-'));
 const source='scripts/fixtures/crm-cn-encabezados.tsx';
 const sha256=data=>createHash('sha256').update(data).digest('hex');
+if(process.argv.includes('--compare')){
+ const index=process.argv.indexOf('--compare');
+ const paths=process.argv.slice(index+1,index+3).map(p=>join(resolve(p),'report.json'));
+ const reports=paths.map(p=>JSON.parse(readFileSync(p,'utf8')));
+ if(reports[0].results.length!==reports[1].results.length)throw Error('Cantidad de casos diferente');
+ const differences=[],fullPageOverflow=[];
+ reports[0].results.forEach((before,i)=>{
+  const after=reports[1].results[i];
+  for(const key of ['scenario','locale','acciones','extra','bandeja','viewportWidth','theme','density','cssZoom','title','subtitle','controls','keyboard'])if(JSON.stringify(before[key])!==JSON.stringify(after[key]))differences.push({case:after.capture,key});
+  if(after.chinese)for(const key of ['font','color','platformFonts'])if(JSON.stringify(before.chinese[key])!==JSON.stringify(after.chinese[key]))differences.push({case:after.capture,key});
+  if(after.clipped||after.subtitleClipped)differences.push({case:after.capture,key:'clipping'});
+  const png=readFileSync(join(dirname(paths[1]),after.capture));
+  if(sha256(png)!==after.pngSha256)differences.push({case:after.capture,key:'pngSha256'});
+  if(png.readUInt32BE(16)!==after.viewportWidth)fullPageOverflow.push({case:after.capture,viewportWidth:after.viewportWidth,pngWidth:png.readUInt32BE(16),sameAsBase:before.pngWidth===after.pngWidth});
+ });
+ const comparison={sources:paths.map(path=>({path,sha256:sha256(readFileSync(path))})),casesEach:reports[0].results.length,differences,fullPageOverflow};
+ const destination=join(output,'comparison.json');writeFileSync(destination,JSON.stringify(comparison,null,2));console.log('COMPARISON '+destination);
+ if(differences.length)throw Error(JSON.stringify(differences));process.exit(0);
+}
 const mocks={
  'server-only':'export {};',
  'next/link':`import {createElement} from 'react'; export default function Link({prefetch,scroll,...props}){return createElement('a',props)}`,
@@ -60,12 +79,18 @@ try{
  const cdp=await page.context().newCDPSession(page);await cdp.send('DOM.enable');await cdp.send('CSS.enable');
  page.on('pageerror',e=>errors.push(e.message));
  const scenarios=[{scenario:'embudos'},{scenario:'embudos',extra:'true'},{scenario:'embudos',bandeja:'false'},{scenario:'bandeja'},{scenario:'slot'},...['es-VE','zh-CN'].flatMap(locale=>['true','false'].map(acciones=>({scenario:'cn',locale,acciones})))];
- for(const viewportWidth of (process.argv.includes('--focal')?[320]:[1280,390,320]))for(const theme of (process.argv.includes('--focal')?['light']:['light','dark']))for(const density of (process.argv.includes('--focal')?['compact']:['comfortable','compact','ultra']))for(const scenario of scenarios){
+ const cases=[];
+ for(const viewportWidth of (process.argv.includes('--focal')?[320]:[1280,390,320]))for(const theme of (process.argv.includes('--focal')?['light']:['light','dark']))for(const density of (process.argv.includes('--focal')?['compact']:['comfortable','compact','ultra'])){
+   if(process.argv.includes('--remaining')&&viewportWidth===320&&theme==='light'&&density==='compact')continue;
+   cases.push({viewportWidth,theme,density,cssZoom:1});
+ }
+ if(process.argv.includes('--remaining'))for(const theme of ['light','dark'])cases.push({viewportWidth:1280,theme,density:'compact',cssZoom:2});
+ for(const {viewportWidth,theme,density,cssZoom} of cases)for(const scenario of scenarios){
  const query=new URLSearchParams(scenario);query.set('fixture','preservado');
  await page.setViewportSize({width:viewportWidth,height:900});await page.goto(server.resolvedUrls.local[0]+'?'+query);
- await page.evaluate(({theme,density})=>{document.body.dataset.theme=theme;document.body.dataset.density=density}, {theme,density});
+ await page.evaluate(({theme,density,cssZoom})=>{document.body.dataset.theme=theme;document.body.dataset.density=density;document.body.style.zoom=String(cssZoom)}, {theme,density,cssZoom});
  await page.evaluate(()=>document.fonts.ready);
- const actualViewport=await page.evaluate(()=>({innerWidth,innerHeight,devicePixelRatio}));expect(actualViewport.innerWidth).toBe(viewportWidth);
+ const actualViewport=await page.evaluate(()=>({innerWidth,innerHeight,devicePixelRatio,visualViewportWidth:visualViewport.width,visualViewportScale:visualViewport.scale,bodyLayoutWidth:document.body.clientWidth}));expect(actualViewport.innerWidth).toBe(viewportWidth);
  const h=page.locator('h1');await expect(h).toHaveCount(1);
  await page.evaluate(()=>document.fonts.ready);
  const metrics=await h.evaluate(e=>{const s=getComputedStyle(e),r=e.getBoundingClientRect();return {title:e.textContent.trim(),size:s.fontSize,headingWidth:r.width,headingHeight:r.height,clipped:e.scrollWidth>e.clientWidth+1}});
@@ -95,9 +120,9 @@ try{
  for(let i=0;i<Math.max(12,expectedButtons*2+3);i++){await page.keyboard.press('Tab');const label=await page.evaluate(()=>document.activeElement?.matches('button,a[href]')?document.activeElement.textContent.trim():null);if(label&&!keyboard.includes(label))keyboard.push(label)}
  if(scenario.scenario==='cn')for(const control of controls)expect(keyboard).toContain(control.text);
  await page.evaluate(()=>scrollTo(0,0));
- const capture=`${scenario.scenario}-${scenario.extra??'sin-extra'}-${scenario.bandeja??'ambas'}-${scenario.locale??'es-VE'}-${scenario.acciones??'na'}-${viewportWidth}-${theme}-${density}.png`;
+ const capture=`${scenario.scenario}-${scenario.extra??'sin-extra'}-${scenario.bandeja??'ambas'}-${scenario.locale??'es-VE'}-${scenario.acciones??'na'}-${viewportWidth}-${theme}-${density}-csszoom${cssZoom}.png`;
  const bytes=await page.screenshot({path:join(output,capture),fullPage:true});
- results.push({viewportWidth,...actualViewport,theme,density,...scenario,...metrics,...layout,chinese,headerText,controls,keyboard,capture,pngWidth:bytes.readUInt32BE(16),pngHeight:bytes.readUInt32BE(20),pngSha256:sha256(bytes)});
+ results.push({viewportWidth,...actualViewport,theme,density,cssZoom,zoomTechnique:'CSS body.style.zoom; no es zoom nativo del navegador',...scenario,...metrics,...layout,chinese,headerText,controls,keyboard,capture,pngWidth:bytes.readUInt32BE(16),pngHeight:bytes.readUInt32BE(20),pngSha256:sha256(bytes)});
  }
  writeFileSync(join(output,'report.json'),JSON.stringify({head:execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim(),hashes:Object.fromEntries([source,'scripts/crm-cn-encabezados-fixture.mjs',...['crm/_components/CrmPestanas.tsx','cn/_components/EncabezadoCn.tsx','crm/_components/KommoClient.tsx','bandeja/_components/BandejaClient.tsx'].map(p=>'app/studio/(app)/'+p)].map(f=>[f,sha256(process.argv.includes('--base')&&/(CrmPestanas|EncabezadoCn)\.tsx$/.test(f)?execFileSync('git',['show','c9067214c:'+f],{cwd:root}):readFileSync(join(root,f)))])),base:process.argv.includes('--base'),results,errors},null,2));console.log('REPORT '+join(output,'report.json'));expect(errors).toEqual([]);expect(results.every(r=>!r.clipped)).toBe(true);
 
