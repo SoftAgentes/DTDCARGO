@@ -662,3 +662,50 @@ negativo, monto grande, deducciones/ingresos y recibo; pruebas con literales
 independientes; render de escritorio y móvil antes/después. Sin modificar
 reglas de nómina, beneficios, permisos, APIs, datos personales ni lecturas
 reales. No autoriza push ni verify general y no completa la spec global.
+
+## 16. Sección 9.7: tarjetas USD completas (task_1a90374c911b)
+
+Decisión literal de Sam: `$1,200` para mil doscientos y `$1,250,000` para un millón doscientos cincuenta mil, con dólar, coma de miles y cifra completa, sin K ni M. Esta elección sustituye las alternativas previas para tarjetas USD. Los nueve KPI antes compactos conservan unidades y redondeo único del absoluto con signo. Las tarjetas que ya mostraban centavos los conservan (precisión aclarada por el Director). No cambia negocio ni FX. VES pendiente; tablas, rankings, pies, PDF, Facturación y Cobranzas fuera del slice.
+
+Allowlist exacta previa al producto:
+- `lib/money.ts`
+- `lib/money.test.ts`
+- `app/studio/(app)/reportes/_components/ReportesClient.tsx`
+- `app/studio/(app)/reportes/_components/ReportesClient.usd-cards.test.tsx`
+- `docs/specs/0687-rebrand-cifras-formato-ve/spec.md`
+- `.agents/handoffs/task_1a90374c911b.md`
+
+Validación focal serial; sin verify global, push ni producción. La spec global conserva su estado. Evidencia e inventario por uso en el handoff.
+
+## 17. Corrección definitiva de Reportes: separadores venezolanos
+
+Sam: «La regla general: todo va a ser puntos, nada más los decimales coma». Sustituye la coma de miles de la sección 16: $1.200 y $1.250.000 en las nueve tarjetas a unidades; las tarjetas y filas con centavos conservan $1.234,50. Anuales exactos sin Number. Importe en fila/nota completo, sin convertirlo en escala abreviada; K/M solo permitido en etiquetas de escala gráfica con unidad. Conteos, medidas y porcentajes conservan precisión, cambian separadores de presentación. Datos, CSV, SVG geométrico, FX y cálculos permanecen canónicos.
+
+Allowlist exacta de la corrección local separada del reflujo:
+- `lib/shared/cifras.ts`
+- `lib/shared/annual-billing.ts`
+- `lib/money.ts`
+- `lib/money.test.ts`
+- `lib/studio/accounting/ingreso-periodo.ts` (solo formateador opcional de textos)
+- `app/studio/(app)/contabilidad/_components/IngresoDelPeriodoCard.tsx` (formateador opcional compatible)
+- `app/studio/(app)/reportes/_components/ReportesClient.tsx`
+- `app/studio/(app)/reportes/_components/BuilderView.tsx`
+- `app/studio/(app)/reportes/_components/charts.tsx`
+- `app/studio/(app)/reportes/embarques-sin-facturar/page.tsx`
+- Pruebas focales existentes de Reportes y `ReportesClient.ve.test.tsx`
+- `docs/specs/0687-rebrand-cifras-formato-ve/spec.md`
+- `.agents/handoffs/task_a8b832bb76b1.md`
+
+Los callers anteriores de helpers compartidos conservan su salida por defecto; adopción explícita solo desde Reportes. Sin push, sin verify global.
+
+## 18. Regresión de lectura conjunta en Reportes (task_14f57b3d5995)
+
+Base exacta 95ed5db10, hijo local. Localizar los conteos de facturas/recibos sin tasa en filas, pie, Aging y tooltip mensual, y el porcentaje de costo sobre ingreso tras su redondeo previo. Conservar cero, cobertura, precisión, CSV/exportes y props numéricas canónicas. fmtNumeroPantalla mantiene firma y comportamiento; coordinación con Cotizadores documentada en handoff.
+
+Allowlist exacta previa a producto:
+- `app/studio/(app)/reportes/_components/ReportesClient.tsx`
+- `app/studio/(app)/reportes/_components/ReportesClient.conteos.test.tsx`
+- `docs/specs/0687-rebrand-cifras-formato-ve/spec.md`
+- `.agents/handoffs/task_14f57b3d5995.md`
+
+Validación focal serial, sin verify global, push ni producción.

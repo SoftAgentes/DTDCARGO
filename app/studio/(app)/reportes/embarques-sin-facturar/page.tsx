@@ -10,6 +10,8 @@
  * congelada de la SDD-0571): el contenedor `C-` mezcla clientes.
  */
 
+import { fmtNumeroPantalla } from "@/lib/shared/cifras";
+import { formatAnnualUsd } from "@/lib/shared/annual-billing";
 import { formatCbm } from "@/lib/shared/cbm";
 import Link from "next/link";
 import { createClient } from "@/lib/db/server";
@@ -17,7 +19,7 @@ import { Aviso } from "@/app/studio/_components/ui/Aviso";
 import { Badge } from "@/app/studio/_components/ui/Badge";
 import { EmptyState } from "@/app/studio/_components/ui/EmptyState";
 import { KpiCard } from "@/app/studio/_components/ui/KpiCard";
-import { fmtUsd } from "@/lib/money";
+import { fmtUsdPantalla as fmtUsd } from "@/lib/money";
 import {
   ESTADOS_SIN_FACTURAR,
   ESTADO_SIN_FACTURAR_LABEL,
@@ -50,8 +52,7 @@ function fmtCbm(n: number | null): string {
 
 /** El agregado llega exacto: no atraviesa Number ni el formateador por fila. */
 function fmtTotalUsd(importe: ImporteUsdExacto): string {
-  const [entero, centavos] = importe.split(".");
-  return `$${entero.replace(/\B(?=(\d{3})+(?!\d))/g, ",")}.${centavos}`;
+  return formatAnnualUsd(importe, "es-VE");
 }
 
 function textoImporte(total: TotalesSinFacturar, completo: boolean): string {
@@ -109,7 +110,7 @@ export default async function EmbarquesSinFacturarPage() {
         {ESTADOS_SIN_FACTURAR.map((e) => (
           <KpiCard
             key={e}
-            value={String(r.resumen[e].cantidad)}
+            value={fmtNumeroPantalla(r.resumen[e].cantidad)}
             label={ESTADO_SIN_FACTURAR_LABEL[e]}
             sub={
               <>
@@ -181,7 +182,7 @@ export default async function EmbarquesSinFacturarPage() {
                       </span>
                     )}
                   </td>
-                  <td className="mono" style={{ padding: "10px 16px", fontFamily: "var(--f-mono)", textAlign: "right" }}>{f.dias}</td>
+                  <td className="mono" style={{ padding: "10px 16px", fontFamily: "var(--f-mono)", textAlign: "right" }}>{fmtNumeroPantalla(f.dias)}</td>
                   <td className="mono" style={{ padding: "10px 16px", fontFamily: "var(--f-mono)", whiteSpace: "nowrap" }}>{f.preFactura ?? "—"}</td>
                 </tr>
               ))}

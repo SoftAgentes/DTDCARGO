@@ -58,21 +58,25 @@ export const NOMINAL_MIXTO = "nominal mixto (no USD)";
  * comparable» ese saldo mezcla el nominal en bolívares o yuanes (B2): no se
  * pinta con signo de dólar.
  */
-function cifraDelMayor(unidad: IngresoPeriodo["controlI2"]["unidadMayor"], ventas: number | null): string {
+function cifraDelMayor(unidad: IngresoPeriodo["controlI2"]["unidadMayor"], ventas: number | null, formatoUsd: (n: number) => string): string {
   if (ventas == null) return "—";
   if (unidad === "nominal_mixto") return NOMINAL_MIXTO;
   if (unidad === "sin_verificar") return "unidad sin verificar";
-  return fmtUsd(ventas);
+  return formatoUsd(ventas);
 }
 
 export function IngresoDelPeriodoCard({
   ingreso,
   style,
+  formatoUsd = fmtUsd,
+  formatoNumero = String,
 }: {
   ingreso: IngresoPeriodo;
   style?: React.CSSProperties;
+  formatoUsd?: (n: number) => string;
+  formatoNumero?: (n: number) => string;
 }) {
-  const d = describirIngreso(ingreso);
+  const d = describirIngreso(ingreso, formatoUsd, formatoNumero);
   const revisar = d.estado === "mayor_menor" || d.estado === "mayor_mayor";
   const tono = TONO_DEL_CONTROL[d.estado];
   const linea = {
@@ -109,7 +113,7 @@ export function IngresoDelPeriodoCard({
             margin: "var(--s-2) 0 var(--s-1)",
           }}
         >
-          {fmtUsd(ingreso.facturado.total)}
+          {formatoUsd(ingreso.facturado.total)}
         </div>
         <p style={{ margin: 0, font: "500 12px/1.4 var(--f-sans)", color: "var(--ink-soft)" }}>
           {ingreso.sinConvertir > 0 ? "Subtotal convertido sin IVA" : "Facturado sin IVA"} · USD · por fecha de emisión · del {ingreso.rango.from} al{" "}
@@ -128,7 +132,7 @@ export function IngresoDelPeriodoCard({
           <span>
             En el mayor (cuenta {CUENTA_VENTAS}, asientos de factura):{" "}
             <strong data-testid="ingreso-mayor-ventas" style={{ fontVariantNumeric: "tabular-nums" }}>
-              {cifraDelMayor(ingreso.controlI2.unidadMayor, ingreso.mayor.ventas)}
+              {cifraDelMayor(ingreso.controlI2.unidadMayor, ingreso.mayor.ventas, formatoUsd)}
             </strong>
             . {d.diferenciaTexto}
           </span>
@@ -136,9 +140,9 @@ export function IngresoDelPeriodoCard({
       )}
       {ingreso.mayor && (
         <div style={{ ...linea, flexDirection: "column" }} data-testid="ingreso-puente">
-          <span>Ajuste documental por anulaciones (USD): <strong>{ingreso.ajusteAnulacionesUsd == null ? "No disponible" : fmtUsd(ingreso.ajusteAnulacionesUsd)}</strong></span>
-          <span>Base comparada · facturado + ajuste (USD): <strong>{ingreso.baseComparacionUsd == null ? "No disponible" : fmtUsd(ingreso.baseComparacionUsd)}</strong></span>
-          <span>Diferencia base − mayor (USD): <strong>{ingreso.diferenciaUsd == null ? "No disponible" : fmtUsd(ingreso.diferenciaUsd)}</strong></span>
+          <span>Ajuste documental por anulaciones (USD): <strong>{ingreso.ajusteAnulacionesUsd == null ? "No disponible" : formatoUsd(ingreso.ajusteAnulacionesUsd)}</strong></span>
+          <span>Base comparada · facturado + ajuste (USD): <strong>{ingreso.baseComparacionUsd == null ? "No disponible" : formatoUsd(ingreso.baseComparacionUsd)}</strong></span>
+          <span>Diferencia base − mayor (USD): <strong>{ingreso.diferenciaUsd == null ? "No disponible" : formatoUsd(ingreso.diferenciaUsd)}</strong></span>
           {causaDelControlI2(ingreso) && <span>{causaDelControlI2(ingreso)}</span>}
         </div>
       )}

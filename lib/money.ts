@@ -20,6 +20,8 @@
 
 // Adopción explícita por consumidores de pantalla; las salidas históricas de
 // abajo conservan su contrato hasta resolver PDF, exportaciones e idioma chino.
+import { fmtNumeroPantalla } from "./shared/cifras";
+
 export { fmtUsdPantalla } from "./shared/cifras";
 
 const USD = new Intl.NumberFormat("en-US", {
@@ -61,4 +63,12 @@ export function fmtUsdCompact(n: number): string {
   if (abs >= 1_000_000) return `${sign}$${(abs / 1_000_000).toFixed(2)}M`;
   if (abs >= 1_000) return `${sign}$${Math.round(abs / 1000)}K`;
   return `${sign}$${Math.round(abs).toLocaleString("en-US")}`;
+}
+
+/** SDD-0687 sección 9.7: tarjetas USD, unidades completas; no altera callers anteriores. */
+// fmtUsdCompact permanece para filas y notas; las tarjetas adoptan este helper.
+export function fmtUsdCard(value: number | null): string {
+  if (value === null) return "—";
+  if (!Number.isFinite(value)) return "$0";
+  return `${value < 0 ? "-" : ""}$${fmtNumeroPantalla(Math.round(Math.abs(value)))}`;
 }
