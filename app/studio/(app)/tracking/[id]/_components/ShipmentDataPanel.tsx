@@ -47,35 +47,10 @@ const formatoPeso = new Intl.NumberFormat("es-VE", {
 });
 
 const TERMINAL_STATUSES: ShipmentStatus[] = ["delivered", "cancelled"];
-const TEXT_FIELDS = ["origin", "destination", "destination_gps", "vehicle_category", "vehicle_model", "notes"] as const;
-const MEASURE_FIELDS = ["weight_kg", "volume_m3"] as const;
-const DATA_FIELDS = [...TEXT_FIELDS, ...MEASURE_FIELDS] as const;
-type DataPatch = Partial<Pick<Shipment, typeof DATA_FIELDS[number]>>;
-type DataConfirmation = { values: DataPatch; after: number };
-
-function afterRevalidation(confirmation: DataConfirmation | null, server: Shipment) {
-  if (confirmation && Date.parse(server.updated_at) > confirmation.after &&
-      DATA_FIELDS.every(field => !(field in confirmation.values) || server[field] === confirmation.values[field])) {
-    return null;
-  }
-  return confirmation;
-}
-
-function confirmedChanges(fd: FormData, before: Shipment): DataPatch {
-  const values: DataPatch = {};
-  for (const field of TEXT_FIELDS) {
-    if (!fd.has(field)) continue;
-    const value = String(fd.get(field)).trim() || null;
-    if (before[field] !== value) values[field] = value;
-  }
-  for (const field of MEASURE_FIELDS) {
-    if (!fd.has(field)) continue;
-    const raw = String(fd.get(field)).trim();
-    const value = raw && Number.isFinite(Number(raw)) ? Number(raw) : null;
-    if (before[field] !== value) values[field] = value;
-  }
-  return values;
-}
+const DATA_FIELDS = [
+  "origin", "destination", "destination_gps", "vehicle_category",
+  "vehicle_model", "notes", "weight_kg", "volume_m3",
+] as const;
 
 type DataProps = {
   shipment: Shipment;
@@ -93,64 +68,57 @@ export function ShipmentDataPanel(props: DataProps) {
 
 function DataSection(props: DataProps) {
   const [draft, setDraft] = useState<Shipment | null>(null);
-  const [receipt, setReceipt] = useState<{
-    received: Shipment;
-    server: Shipment;
-    confirmation: DataConfirmation | null;
-  }>(() => ({ received: props.shipment, server: props.shipment, confirmation: null }));
-  const [message, setMessage] = useState("");
+  const [rows, setRows] = useState(() => ({ received: props.shipment, server: props.shipment }));
+  const [savedAgainst, setSavedAgainst] = useState<number | null>(null);
+  const [showSaved, setShowSaved] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   const editor = useRef<HTMLDivElement>(null);
   const returnFocus = useRef(false);
-  if (receipt.received !== props.shipment) {
-    const server = Date.parse(props.shipment.updated_at) < Date.parse(receipt.server.updated_at)
-      ? receipt.server : props.shipment;
-    setReceipt({ received: props.shipment, server, confirmation: afterRevalidation(receipt.confirmation, server) });
+  if (rows.received !== props.shipment) {
+    const server = Date.parse(props.shipment.updated_at) < Date.parse(rows.server.updated_at)
+      ? rows.server : props.shipment;
+    setRows({ received: props.shipment, server });
   }
-  const shipment = receipt.confirmation
-    ? { ...receipt.server, ...receipt.confirmation.values }
-    : receipt.server;
+  const shipment = rows.server;
+  const revision = Date.parse(shipment.updated_at);
+  // Una fila posterior sirve de base para el próximo envío. El ok de la
+  // acción carece de revisión y no identifica qué escritura produjo esa fila.
+  const awaitingRow = savedAgainst !== null && !(revision > savedAgainst);
+  const message = awaitingRow
+    ? "Datos guardados. Actualización de la ficha pendiente. Si tarda, recarga la ficha antes de volver a editar."
+    : "Datos guardados. Se muestra la última lectura del servidor.";
   useLayoutEffect(() => {
     if (draft) editor.current?.querySelector<HTMLElement>("input:not([type=hidden]),textarea,select")?.focus();
     else if (returnFocus.current) { returnFocus.current = false; trigger.current?.focus(); }
   }, [draft]);
   const close = () => { returnFocus.current = true; setDraft(null); };
-  const savedData = (fd: FormData) => {
-    const changes = confirmedChanges(fd, shipment);
-    // El ok confirma el payload. La relectura acredita su incorporación al
-    // mostrar esos campos con updated_at posterior a la fila vista al enviar.
-    setReceipt(current => ({
-      ...current,
-      confirmation: afterRevalidation({
-        values: { ...current.confirmation?.values, ...changes },
-        after: Date.parse(receipt.server.updated_at),
-      }, current.server),
-    }));
-    setMessage("Datos guardados.");
+  const savedData = () => {
+    setSavedAgainst(revision);
+    setShowSaved(true);
     close();
   };
   return <section className={editing.section} aria-label="Sección de datos">
-    {!draft && props.canEdit && <button ref={trigger} type="button" className="studio-btn studio-btn-primary studio-btn-sm" onClick={() => { setMessage(""); setDraft(shipment); }}>Editar datos</button>}
+    {!draft && props.canEdit && <button ref={trigger} type="button" className="studio-btn studio-btn-primary studio-btn-sm" onClick={() => { setShowSaved(false); setDraft(shipment); }}>Editar datos</button>}
     <div ref={editor}>
       <DataContent
         key={draft ? "editor" : "lectura"}
         {...props}
         shipment={draft ?? shipment}
-        currentShipment={shipment}
-        serverShipment={receipt.server}
+        serverShipment={shipment}
+        awaitingRow={awaitingRow}
         canEdit={!!draft && props.canEdit}
         onCancel={close}
         onSaved={savedData}
       />
     </div>
-    <p role="status" className={editing.status}>{message}</p>
+    <p role="status" className={editing.status}>{showSaved ? message : ""}</p>
   </section>;
 }
 
 function DataContent({
   shipment,
-  currentShipment,
   serverShipment,
+  awaitingRow,
   canEdit = false,
   nombresOcultos = false,
   enContenedor = false,
@@ -158,10 +126,10 @@ function DataContent({
   onCancel,
   onSaved,
 }: DataProps & {
-  currentShipment: Shipment;
   serverShipment: Shipment;
+  awaitingRow: boolean;
   onCancel: () => void;
-  onSaved: (fd: FormData) => void;
+  onSaved: () => void;
 }) {
   const action = (
     nombresOcultos ? updateShipmentSinUbicacion : updateShipment
@@ -176,7 +144,7 @@ function DataContent({
   const [state, formAction, isPending] = useActionState(async (previous: ActionState, fd: FormData) => {
     try {
       const result = await action(previous, fd);
-      if (result.ok) onSaved(fd);
+      if (result.ok) onSaved();
       return result;
     } catch { return { error: "No pudimos guardar. Intenta de nuevo." }; }
     finally {
@@ -195,8 +163,10 @@ function DataContent({
   // Dirty state — solo cuenta los campos editables.
   // client_name y client_markbox NO se chequean: son readonly (vienen de BD externa).
   const [dirty, setDirty] = useState(false);
+  const guardarDisabled = !dirty || isPending || awaitingRow;
   const razonGuardar = isPending ? "Espera a que terminen de guardarse los cambios."
-    : !dirty ? "No hay cambios para guardar." : null;
+    : awaitingRow ? "Espera a que se actualice la ficha para guardar. Tu borrador se conserva aquí."
+      : !dirty ? "No hay cambios para guardar." : null;
   const checkDirty = (e: React.FormEvent<HTMLFormElement>) => {
     const form = e.currentTarget;
     const fd = new FormData(form);
@@ -286,15 +256,15 @@ function DataContent({
     <form ref={formRef} onSubmit={(event) => {
       event.preventDefault();
       const initial = openingValues.current;
-      if (!canEdit || isPending || sending.current || !initial || !event.currentTarget.reportValidity()) return;
+      if (!canEdit || awaitingRow || isPending || sending.current || !initial || !event.currentTarget.reportValidity()) return;
       const fd = new FormData(event.currentTarget);
       // La acción escribe la fila editable completa. Solo se actualiza el
       // payload intacto cuando llegó un valor vigente distinto del de apertura.
       for (const field of DATA_FIELDS) {
         if ((nombresOcultos && field === "destination_gps") ||
             (enContenedor && (field === "weight_kg" || field === "volume_m3"))) continue;
-        if (currentShipment[field] !== shipment[field] && fd.get(field) === initial.get(field)) {
-          fd.set(field, String(currentShipment[field] ?? ""));
+        if (serverShipment[field] !== shipment[field] && fd.get(field) === initial.get(field)) {
+          fd.set(field, String(serverShipment[field] ?? ""));
         }
       }
       sending.current = true;
@@ -515,9 +485,9 @@ function DataContent({
       <button
         type="submit"
         className="studio-btn studio-btn-primary"
-        disabled={!dirty || isPending}
+        disabled={guardarDisabled}
         aria-describedby={razonGuardar ? "datos-guardar-razon" : undefined}
-        style={{ opacity: !dirty || isPending ? 0.6 : 1 }}
+        style={{ opacity: guardarDisabled ? 0.6 : 1 }}
       >
         {isPending ? "Guardando…" : "Guardar"}
       </button>

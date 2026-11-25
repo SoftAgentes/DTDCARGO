@@ -149,7 +149,7 @@ describe('Tracking · reconciliación', () => {
     expect(payload.has('vehicle_category')).toBe(false);
   });
 
-  it.each(['antes', 'después'])('Datos sostiene la confirmación si la ficha llega %s de ok', async (momento) => {
+  it.each(['antes', 'después'])('Datos muestra solo la fila recibida cuando la relectura llega %s de ok', async (momento) => {
     const resolver = guardarEnVuelo('datos');
     const view = render(<ShipmentDataPanel shipment={inicial} canEdit />);
     const { user } = await abrir('datos');
@@ -161,13 +161,13 @@ describe('Tracking · reconciliación', () => {
     if (momento === 'antes') view.rerender(<ShipmentDataPanel shipment={confirmada} canEdit />);
     await resolver();
     expect(screen.getByRole('status')).toHaveTextContent('Datos guardados.');
-    expect(screen.getByText('Nota confirmada ficticia')).toBeInTheDocument();
     expect(screen.getByText('Destino B ficticio')).toBeInTheDocument();
     if (momento === 'después') {
       view.rerender(<ShipmentDataPanel shipment={{ ...destinoVigente }} canEdit />);
-      expect(screen.getByText('Nota confirmada ficticia')).toBeInTheDocument();
+      expect(screen.queryByText('Nota confirmada ficticia')).toBeNull();
       view.rerender(<ShipmentDataPanel shipment={confirmada} canEdit />);
     }
+    expect(screen.getByText('Nota confirmada ficticia')).toBeInTheDocument();
     view.rerender(<ShipmentDataPanel shipment={{ ...inicial }} canEdit />);
     await abrir('datos');
     expect(screen.getByLabelText('Notas')).toHaveValue('Nota confirmada ficticia');
@@ -175,6 +175,41 @@ describe('Tracking · reconciliación', () => {
     await user.click(screen.getByRole('button', { name: 'Cancelar' }));
     view.rerender(<ShipmentDataPanel shipment={{ ...confirmada, notes: 'Nota posterior ficticia', updated_at: '2026-11-25T12:03:00Z' }} canEdit />);
     expect(screen.getByText('Nota posterior ficticia')).toBeInTheDocument();
+  });
+
+  it('Datos espera una fila más reciente cuando C llega después de ok y conserva el borrador de reapertura', async () => {
+    const resolver = guardarEnVuelo('datos');
+    const view = render(<ShipmentDataPanel shipment={inicial} canEdit />);
+    const { user } = await abrir('datos');
+    fireEvent.change(screen.getByLabelText('Destino'), { target: { value: 'Destino B ficticio' } });
+    await user.click(screen.getByRole('button', { name: 'Guardar' }));
+    await screen.findByRole('button', { name: 'Guardando…' });
+    await resolver();
+    expect(screen.getByRole('status')).toHaveTextContent('Actualización de la ficha pendiente');
+    expect(screen.getByText('Destino A ficticio')).toBeInTheDocument();
+    expect(screen.queryByText('Destino B ficticio')).toBeNull();
+
+    await abrir('datos');
+    expect(screen.getByLabelText('Destino')).toHaveValue('Destino A ficticio');
+    cambiar('datos', 'Nota escrita mientras llega C');
+    // Una prop nueva con el valor enviado y la misma revisión tampoco permite escribir.
+    view.rerender(<ShipmentDataPanel shipment={{ ...inicial, destination: 'Destino B ficticio' }} canEdit />);
+    const guardar = screen.getByRole('button', { name: 'Guardar' });
+    expect(guardar).toBeDisabled();
+    expect(guardar).toHaveAccessibleDescription('Espera a que se actualice la ficha para guardar. Tu borrador se conserva aquí.');
+    fireEvent.submit(document.querySelector('form')!);
+    expect(calls.datos).toHaveBeenCalledTimes(1);
+
+    const vigente = { ...destinoVigente, destination: 'Destino C ficticio', updated_at: '2026-11-25T12:02:00Z' };
+    view.rerender(<ShipmentDataPanel shipment={vigente} canEdit />);
+    expect(screen.getByLabelText('Notas')).toHaveValue('Nota escrita mientras llega C');
+    expect(guardar).toBeEnabled();
+    await user.click(guardar);
+    await screen.findByRole('alert');
+    expect(calls.datos).toHaveBeenCalledTimes(2);
+    const payload = calls.datos.mock.calls[1][2] as FormData;
+    expect(payload.getAll('destination')).toEqual(['Destino C ficticio']);
+    expect(payload.get('notes')).toBe('Nota escrita mientras llega C');
   });
 
   it.each(['antes', 'después'])('Plan conserva la revisión y zona correctas con revalidación %s de ok', async (momento) => {
@@ -259,5 +294,45 @@ describe('Tracking · reconciliación', () => {
     expect(group).not.toHaveAttribute('aria-invalid', 'true');
     expect(screen.queryByRole('alert')).toBeNull();
     expect(calls.datos).toHaveBeenCalledTimes(1);
+  });
+});
+
+
+it("revisión independiente: una fila posterior discrepante gobierna lectura y el siguiente guardado", async () => {
+  const inicial = { ...fixture, destination: "Destino A prueba revisión", updated_at: "2026-11-25T12:00:00Z" };
+  let fila = inicial;
+  let responder!: (resultado: { ok: true }) => void;
+  calls.datos.mockImplementationOnce((_id, _prev, fd: FormData) => {
+    fila = { ...fila, destination: String(fd.get("destination")), updated_at: "2026-11-25T12:01:00Z" };
+    return new Promise(resolve => { responder = resolve; });
+  });
+  const view = render(<ShipmentDataPanel shipment={inicial} canEdit />);
+  const { user } = await abrir("datos");
+  fireEvent.change(screen.getByLabelText("Destino"), { target: { value: "Destino B prueba revisión" } });
+  await user.click(screen.getByRole("button", { name: "Guardar" }));
+  await screen.findByRole("button", { name: "Guardando…" });
+  expect(fila.destination).toBe("Destino B prueba revisión");
+  expect(calls.datos).toHaveBeenCalledTimes(1);
+
+  // La escritura B ya ocurrió en el doble, pero no ha llegado su respuesta.
+  // Otra escritura C sí produce la primera fila revalidada que ve el panel.
+  fila = { ...fila, destination: "Destino C prueba revisión", updated_at: "2026-11-25T12:02:00Z" };
+  view.rerender(<ShipmentDataPanel shipment={fila} canEdit />);
+  await act(async () => responder({ ok: true }));
+  expect(screen.getByRole("status")).toHaveTextContent("Datos guardados.");
+  const lectura = screen.queryByText("Destino C prueba revisión") ? "C" : screen.queryByText("Destino B prueba revisión") ? "B" : "otro";
+
+  await abrir("datos");
+  const destinoReabierto = (screen.getByLabelText("Destino") as HTMLInputElement).value;
+  cambiar("datos", "Cambio exclusivo de Notas");
+  await user.click(screen.getByRole("button", { name: "Guardar" }));
+  await screen.findByRole("alert");
+  expect(calls.datos).toHaveBeenCalledTimes(2);
+  const payload = calls.datos.mock.calls[1][2] as FormData;
+  expect(payload.get("notes")).toBe("Cambio exclusivo de Notas");
+  expect({ lectura, destinoReabierto, destinoEnSegundoEnvio: payload.get("destination") }).toEqual({
+    lectura: "C",
+    destinoReabierto: "Destino C prueba revisión",
+    destinoEnSegundoEnvio: "Destino C prueba revisión",
   });
 });
