@@ -111,17 +111,33 @@ export function inventory(root: string, supplied?: Record<string,string>) {
     if(shape(a)===shape(b)) return a;
     return [...a.map(s=>({...s,guards:[...s.guards,`${label}:sí`]})),...b.map(s=>({...s,guards:[...s.guards,`${label}:no`]}))];
   }
-  function component(file:string,name:string,stack:Set<string>,children:State[]=[zero()],inspectCanonical=false):State[] {
+  function component(file:string,name:string,stack:Set<string>,children:State[]=[zero()],inspectCanonical=false,props=new Map<string,State[]>()):State[] {
     const ref=binding(file,name);
     if(!ref) return [zero()]; // Importación opaca; queda explícita en límites del contrato.
     const [f,n]=ref,key=`${f}#${n}`;
-    if(f===canon&&!inspectCanonical) return [{...zero(),titles:[`canonical:${key}`],canonical:1}];
+    if(f===canon&&!inspectCanonical) return ['titulo','eyebrow','subtitulo','acciones'].reduce((acc,p)=>combine(acc,props.get(p)??[zero()]),[{...zero(),titles:[`canonical:${key}`],canonical:1}]);
     if(stack.has(key)) return [{...zero(),unknown:[`recursión:${key}`]}];
     const u=unit(f)!;let d=u.defs.get(n)!;
     // Solo envoltorios React conocidos; otros HOC siguen requiriendo render.
     while(ts.isCallExpression(d)&&ts.isIdentifier(d.expression)&&['memo','forwardRef'].includes(u.refs.get(d.expression.text)?.[1]??'')&&u.refs.get(d.expression.text)?.[0]==='externo:react'&&d.arguments[0]) d=d.arguments[0];
     const next=new Set([...stack,key]);
     const locals=new Map<string,ts.Expression>();
+    const propBindings=new Map<string,State[]>();
+    const propObjects=new Set<string>();
+    const opaquePropObjects=new Set<string>();
+    const bindsProps=props.size>0||/^[A-Z]/.test(n)||n==='default';
+    if(!props.has('children')) props.set('children',children);
+    function destructure(pattern:ts.ObjectBindingPattern) {
+      for(const e of pattern.elements) if(ts.isIdentifier(e.name)) {
+        if(e.dotDotDotToken) opaquePropObjects.add(e.name.text);
+        else propBindings.set(e.name.text,props.get(e.propertyName?.getText(u.ast)??e.name.text)??(e.initializer?expr(e.initializer):[zero()]));
+      }
+    }
+    if(bindsProps&&(ts.isFunctionDeclaration(d)||ts.isArrowFunction(d)||ts.isFunctionExpression(d))) {
+      const param=d.parameters[0]?.name;
+      if(param&&ts.isObjectBindingPattern(param)) destructure(param);
+      else if(param&&ts.isIdentifier(param)) propObjects.add(param.text);
+    }
     function value(e:ts.Expression,seen=new Set<string>()):string|boolean|undefined {
       if(ts.isParenthesizedExpression(e)) return value(e.expression,seen);
       if(ts.isStringLiteral(e)) return e.text;
@@ -148,22 +164,37 @@ export function inventory(root: string, supplied?: Record<string,string>) {
       if(ts.isParenthesizedExpression(e)||ts.isAsExpression(e)||ts.isNonNullExpression(e)||ts.isAwaitExpression(e)) return expr(e.expression);
       if(ts.isJsxFragment(e)) return many(e.children);
       if(ts.isJsxExpression(e)) return expr(e.expression);
+      if((ts.isPropertyAccessExpression(e)||ts.isElementAccessExpression(e))&&ts.isIdentifier(e.expression)&&opaquePropObjects.has(e.expression.text)) return [{...zero(),unknown:[`rest de props no resuelto:${key}`]}];
+      if(ts.isPropertyAccessExpression(e)&&ts.isIdentifier(e.expression)&&propObjects.has(e.expression.text)) return props.get(e.name.text)??[zero()];
+      if(ts.isElementAccessExpression(e)&&ts.isIdentifier(e.expression)&&propObjects.has(e.expression.text)) {
+        if(ts.isStringLiteral(e.argumentExpression)) return props.get(e.argumentExpression.text)??[zero()];
+        return [{...zero(),unknown:[`prop computada:${key}`]}];
+      }
       if(ts.isIdentifier(e)) {
+        if(propBindings.has(e.text)) return propBindings.get(e.text)!;
         if(e.text==='children') return children;
         const v=locals.get(e.text); if(v&&v!==e) {locals.delete(e.text);const r=expr(v);locals.set(e.text,v);return r;}
         return [zero()];
       }
       if(ts.isConditionalExpression(e)) {const known=value(e.condition);return typeof known==='boolean'?expr(known?e.whenTrue:e.whenFalse):branch(expr(e.whenTrue),expr(e.whenFalse),`${key}?${compact(e.condition.getText(u.ast))}`);}
-      if(ts.isBinaryExpression(e)&&[ts.SyntaxKind.AmpersandAmpersandToken,ts.SyntaxKind.BarBarToken,ts.SyntaxKind.QuestionQuestionToken].includes(e.operatorToken.kind)) return branch(expr(e.right),[zero()],`${key}?${compact(e.left.getText(u.ast))}`);
+      if(ts.isBinaryExpression(e)&&[ts.SyntaxKind.AmpersandAmpersandToken,ts.SyntaxKind.BarBarToken,ts.SyntaxKind.QuestionQuestionToken].includes(e.operatorToken.kind)) return e.operatorToken.kind===ts.SyntaxKind.AmpersandAmpersandToken?branch(expr(e.right),[zero()],`${key}?${compact(e.left.getText(u.ast))}`):branch(expr(e.left),expr(e.right),`${key}?${compact(e.left.getText(u.ast))}`);
       if(ts.isJsxElement(e)||ts.isJsxSelfClosingElement(e)) {
         const open=ts.isJsxElement(e)?e.openingElement:e,tag=open.tagName.getText(u.ast);
         const kids=ts.isJsxElement(e)?many(e.children):[zero()];
         if(tag==='h1') return combine([{...zero(),titles:[ids.get(e)??`${key}#h1`]}],kids);
         if(/^[a-z]/.test(tag)||['Fragment','Suspense','React.Fragment'].includes(tag)) return kids;
-        const r=component(f,tag,next,kids);
-        if(binding(f,tag)?.[0]===canon) {
-          return open.attributes.properties.filter(ts.isJsxAttribute).reduce((acc,a)=>combine(acc,a.initializer&&ts.isJsxExpression(a.initializer)?expr(a.initializer):[zero()]),r);
+        const passed=new Map<string,State[]>();let opaque=false;
+        for(const a of open.attributes.properties) {
+          if(ts.isJsxAttribute(a)) {
+            const values=a.initializer&&ts.isJsxExpression(a.initializer)?expr(a.initializer):[zero()];
+            passed.set(a.name.getText(u.ast),values.some(s=>s.titles.length||s.unknown.length)?values:[zero()]);
+          }
+          else if(ts.isIdentifier(a.expression)&&propObjects.has(a.expression.text)) for(const [k,v] of props) passed.set(k,v);
+          else opaque=true;
         }
+        if(ts.isJsxElement(e)&&e.children.some(c=>!ts.isJsxText(c)||c.text.trim())) passed.set('children',kids);
+        const r=component(f,tag,next,kids,false,passed);
+        if(opaque) return r.map(s=>({...s,unknown:[...s.unknown,`spread no resuelto:${key}->${tag}`]}));
         // Un componente opaco puede mostrar children: se conserva su contribución literal.
         return binding(f,tag)?r:kids;
       }
@@ -174,6 +205,8 @@ export function inventory(root: string, supplied?: Record<string,string>) {
             if(r.some(s=>s.titles.length)) return r.map(s=>({...s,unknown:[...s.unknown,`repetición:${key}`]}));
           }
         }
+        const rendered=e.arguments.flatMap(a=>expr(a));
+        if(rendered.some(s=>s.titles.length||s.unknown.length)) return [{...zero(),unknown:[`prop o JSX transformado por llamada:${key}`]}];
         if(ts.isIdentifier(e.expression)&&binding(f,e.expression.text)) return component(f,e.expression.text,next);
       }
       return [zero()];
@@ -183,7 +216,10 @@ export function inventory(root: string, supplied?: Record<string,string>) {
       if(!ss.length) return [zero()];
       const [s,...tail]=ss;
       if(ts.isReturnStatement(s)) return expr(s.expression);
-      if(ts.isVariableStatement(s)) for(const v of s.declarationList.declarations) if(ts.isIdentifier(v.name)&&v.initializer) locals.set(v.name.text,v.initializer);
+      if(ts.isVariableStatement(s)) for(const v of s.declarationList.declarations) {
+        if(ts.isIdentifier(v.name)&&v.initializer) {locals.set(v.name.text,v.initializer);if(ts.isIdentifier(v.initializer)&&propObjects.has(v.initializer.text)) propObjects.add(v.name.text);}
+        if(ts.isObjectBindingPattern(v.name)&&v.initializer&&ts.isIdentifier(v.initializer)&&propObjects.has(v.initializer.text)) destructure(v.name);
+      }
       if(ts.isIfStatement(s)) {
         const block=(x:ts.Statement)=>ts.isBlock(x)?[...x.statements]:[x];
         const known=value(s.expression);
@@ -218,7 +254,8 @@ export function inventory(root: string, supplied?: Record<string,string>) {
     return {file,route,classification,layouts,states:unique(states)};
   });
   const canonicalImplementation=unit(canon)?component(canon,'EncabezadoPagina',new Set(),[zero()],true):[];
-  return {tsxInspected:sources.size,sites,routes,canonicalImplementation};
+  const sourceDigest=createHash('sha256').update(JSON.stringify([...sources].sort(([a],[b])=>a.localeCompare(b)).map(([f,s])=>[f,s.replace(/\r\n/g,'\n')]))).digest('hex');
+  return {tsxInspected:sources.size,sites,routes,canonicalImplementation,sourceDigest};
 }
 export type Inventory=ReturnType<typeof inventory>;
 export function snapshot(data:Inventory) {
@@ -254,6 +291,15 @@ export function check(data:Inventory,baseline:ReturnType<typeof snapshot>,previo
   if(JSON.stringify(current.screens)!==JSON.stringify(baseline.screens)) errors.push('ESCENARIOS_POR_RECONCILIAR actualizar matriz y escenarios con evidencia; no ampliar deuda');
   return errors;
 }
+export const baselineDigest=(value:unknown)=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
+type AnalysisMigration={previousSha256:string;currentSha256:string;changedRoutes:string[]};
+export function applyAnalysisMigration(previous:ReturnType<typeof snapshot>,current:ReturnType<typeof snapshot>,migration:AnalysisMigration) {
+  if(baselineDigest(previous)!==migration.previousSha256||baselineDigest(current)!==migration.currentSha256) return previous;
+  const changed=Object.keys(current.screens).filter(k=>JSON.stringify(current.screens[k])!==JSON.stringify(previous.screens[k])).sort();
+  if(JSON.stringify(changed)!==JSON.stringify(migration.changedRoutes.slice().sort())) return previous;
+  // Solo la reinterpretación certificada de escenarios; pendientes conserva el ratchet anterior.
+  return {...previous,screens:{...previous.screens,...Object.fromEntries(changed.map(k=>[k,current.screens[k]]))}};
+}
 export function matrix(data:Inventory):string {
   return '# SDD-0688 · Matriz AST de encabezados\n\nGenerada con TypeScript; escenarios estáticos posibles, no renders observados. Las filas de layout, error e impresión son superficies auxiliares, no URLs adicionales. Ver [alcance y límites](encabezados-contrato.md).\n\n| Ruta o superficie | Archivo | Clase | h1 posibles | Canónicos posibles | Layouts | Revisión de render |\n|---|---|---|---|---|---|---|\n'+data.routes.map(r=>`| ${r.route} | ${r.file} | ${r.classification} | ${[...new Set(r.states.map(s=>s.titles.length))].sort().join(', ')} | ${[...new Set(r.states.map(s=>s.canonical))].sort().join(', ')} | ${r.layouts.join('<br>')} | ${[...new Set(r.states.flatMap(s=>s.unknown))].join('; ')||'Ver límites del contrato'} |`).join('\n')+'\n';
 }
@@ -276,6 +322,8 @@ if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)) {
           if(JSON.stringify(candidate.pending)!==JSON.stringify(baseline.pending)||JSON.stringify(candidate.screens)!==JSON.stringify(baseline.screens)) break;
         }
     }
+    const migration=JSON.parse(readFileSync(resolve(root,'docs/specs/0688-rebrand-simetria-pantallas/encabezados-analisis-props.json'),'utf8'));
+    previous=applyAnalysisMigration(previous,baseline,migration);
     const errors=check(data,baseline,previous);console.log(`AST: ${data.tsxInspected} TSX; ${data.sites.filter(s=>s.kind==='literal').length} h1; ${data.sites.filter(s=>s.kind==='canonical').length} canónicos; ${data.routes.length} entradas de matriz`);errors.forEach(e=>console.error(e));process.exitCode=errors.length?1:0;
   }
 }

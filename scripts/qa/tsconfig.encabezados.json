@@ -4,5 +4,5 @@
     "strict": true, "skipLibCheck": true, "noEmit": true,
     "allowImportingTsExtensions": true, "types": ["node"]
   },
-  "files": ["encabezados.mts", "encabezados.test.mts"]
+  "files": ["encabezados.mts", "encabezados-casos.mts"]
 }

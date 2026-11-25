@@ -483,7 +483,103 @@
     "app/studio/(app)/clientes/@ficha/(.)ficha/[markbox]/page.tsx": {
       "classification": "slot",
       "scenarios": {
-        "principal": {
+        "app/studio/(app)/clientes/_components/ClientDetailClient.tsx#ClientDetailClient?encabezado:sí|app/studio/(app)/clientes/_components/ClientDetailContent.tsx#ClientDetailContent?client.doc_kind:sí|lib/studio/client-types.ts#docKindLabel?switch:\"persona\"|lib/studio/client-types.ts#tierLabel?switch:\"regular\"": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/clientes/_components/ClientDetailContent.tsx#encabezado#literal#562c943877a4e41c#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        },
+        "app/studio/(app)/clientes/_components/ClientDetailClient.tsx#ClientDetailClient?encabezado:sí|app/studio/(app)/clientes/_components/ClientDetailContent.tsx#ClientDetailContent?client.doc_kind:sí|lib/studio/client-types.ts#docKindLabel?switch:\"persona\"|lib/studio/client-types.ts#tierLabel?switch:\"vip\"": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/clientes/_components/ClientDetailContent.tsx#encabezado#literal#562c943877a4e41c#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        },
+        "app/studio/(app)/clientes/_components/ClientDetailClient.tsx#ClientDetailClient?encabezado:sí|app/studio/(app)/clientes/_components/ClientDetailContent.tsx#ClientDetailContent?client.doc_kind:sí|lib/studio/client-types.ts#docKindLabel?switch:\"persona\"|lib/studio/client-types.ts#tierLabel?switch:\"premium\"": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/clientes/_components/ClientDetailContent.tsx#encabezado#literal#562c943877a4e41c#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        },
+        "app/studio/(app)/clientes/_components/ClientDetailClient.tsx#ClientDetailClient?encabezado:sí|app/studio/(app)/clientes/_components/ClientDetailContent.tsx#ClientDetailContent?client.doc_kind:sí|lib/studio/client-types.ts#docKindLabel?switch:\"empresa\"|lib/studio/client-types.ts#tierLabel?switch:\"regular\"": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/clientes/_components/ClientDetailContent.tsx#encabezado#literal#562c943877a4e41c#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        },
+        "app/studio/(app)/clientes/_components/ClientDetailClient.tsx#ClientDetailClient?encabezado:sí|app/studio/(app)/clientes/_components/ClientDetailContent.tsx#ClientDetailContent?client.doc_kind:sí|lib/studio/client-types.ts#docKindLabel?switch:\"empresa\"|lib/studio/client-types.ts#tierLabel?switch:\"vip\"": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/clientes/_components/ClientDetailContent.tsx#encabezado#literal#562c943877a4e41c#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        },
+        "app/studio/(app)/clientes/_components/ClientDetailClient.tsx#ClientDetailClient?encabezado:sí|app/studio/(app)/clientes/_components/ClientDetailContent.tsx#ClientDetailContent?client.doc_kind:sí|lib/studio/client-types.ts#docKindLabel?switch:\"empresa\"|lib/studio/client-types.ts#tierLabel?switch:\"premium\"": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/clientes/_components/ClientDetailContent.tsx#encabezado#literal#562c943877a4e41c#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        },
+        "app/studio/(app)/clientes/_components/ClientDetailClient.tsx#ClientDetailClient?encabezado:sí|app/studio/(app)/clientes/_components/ClientDetailContent.tsx#ClientDetailContent?client.doc_kind:sí|lib/studio/client-types.ts#docKindLabel?switch:default|lib/studio/client-types.ts#tierLabel?switch:\"regular\"": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/clientes/_components/ClientDetailContent.tsx#encabezado#literal#562c943877a4e41c#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        },
+        "app/studio/(app)/clientes/_components/ClientDetailClient.tsx#ClientDetailClient?encabezado:sí|app/studio/(app)/clientes/_components/ClientDetailContent.tsx#ClientDetailContent?client.doc_kind:sí|lib/studio/client-types.ts#docKindLabel?switch:default|lib/studio/client-types.ts#tierLabel?switch:\"vip\"": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/clientes/_components/ClientDetailContent.tsx#encabezado#literal#562c943877a4e41c#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        },
+        "app/studio/(app)/clientes/_components/ClientDetailClient.tsx#ClientDetailClient?encabezado:sí|app/studio/(app)/clientes/_components/ClientDetailContent.tsx#ClientDetailContent?client.doc_kind:sí|lib/studio/client-types.ts#docKindLabel?switch:default|lib/studio/client-types.ts#tierLabel?switch:\"premium\"": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/clientes/_components/ClientDetailContent.tsx#encabezado#literal#562c943877a4e41c#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        },
+        "app/studio/(app)/clientes/_components/ClientDetailClient.tsx#ClientDetailClient?encabezado:sí|app/studio/(app)/clientes/_components/ClientDetailContent.tsx#ClientDetailContent?client.doc_kind:no|lib/studio/client-types.ts#tierLabel?switch:\"regular\"": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/clientes/_components/ClientDetailContent.tsx#encabezado#literal#562c943877a4e41c#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        },
+        "app/studio/(app)/clientes/_components/ClientDetailClient.tsx#ClientDetailClient?encabezado:sí|app/studio/(app)/clientes/_components/ClientDetailContent.tsx#ClientDetailContent?client.doc_kind:no|lib/studio/client-types.ts#tierLabel?switch:\"vip\"": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/clientes/_components/ClientDetailContent.tsx#encabezado#literal#562c943877a4e41c#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        },
+        "app/studio/(app)/clientes/_components/ClientDetailClient.tsx#ClientDetailClient?encabezado:sí|app/studio/(app)/clientes/_components/ClientDetailContent.tsx#ClientDetailContent?client.doc_kind:no|lib/studio/client-types.ts#tierLabel?switch:\"premium\"": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/clientes/_components/ClientDetailContent.tsx#encabezado#literal#562c943877a4e41c#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        },
+        "app/studio/(app)/clientes/_components/ClientDetailClient.tsx#ClientDetailClient?encabezado:no": {
           "titles": 0,
           "origins": [],
           "canonical": 0,
@@ -562,7 +658,103 @@
     "app/studio/(app)/clientes/[markbox]/page.tsx": {
       "classification": "módulo",
       "scenarios": {
-        "principal": {
+        "app/studio/(app)/clientes/_components/ClientDetailClient.tsx#ClientDetailClient?encabezado:sí|app/studio/(app)/clientes/_components/ClientDetailContent.tsx#ClientDetailContent?client.doc_kind:sí|lib/studio/client-types.ts#docKindLabel?switch:\"persona\"|lib/studio/client-types.ts#tierLabel?switch:\"regular\"": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/clientes/_components/ClientDetailContent.tsx#encabezado#literal#562c943877a4e41c#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        },
+        "app/studio/(app)/clientes/_components/ClientDetailClient.tsx#ClientDetailClient?encabezado:sí|app/studio/(app)/clientes/_components/ClientDetailContent.tsx#ClientDetailContent?client.doc_kind:sí|lib/studio/client-types.ts#docKindLabel?switch:\"persona\"|lib/studio/client-types.ts#tierLabel?switch:\"vip\"": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/clientes/_components/ClientDetailContent.tsx#encabezado#literal#562c943877a4e41c#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        },
+        "app/studio/(app)/clientes/_components/ClientDetailClient.tsx#ClientDetailClient?encabezado:sí|app/studio/(app)/clientes/_components/ClientDetailContent.tsx#ClientDetailContent?client.doc_kind:sí|lib/studio/client-types.ts#docKindLabel?switch:\"persona\"|lib/studio/client-types.ts#tierLabel?switch:\"premium\"": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/clientes/_components/ClientDetailContent.tsx#encabezado#literal#562c943877a4e41c#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        },
+        "app/studio/(app)/clientes/_components/ClientDetailClient.tsx#ClientDetailClient?encabezado:sí|app/studio/(app)/clientes/_components/ClientDetailContent.tsx#ClientDetailContent?client.doc_kind:sí|lib/studio/client-types.ts#docKindLabel?switch:\"empresa\"|lib/studio/client-types.ts#tierLabel?switch:\"regular\"": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/clientes/_components/ClientDetailContent.tsx#encabezado#literal#562c943877a4e41c#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        },
+        "app/studio/(app)/clientes/_components/ClientDetailClient.tsx#ClientDetailClient?encabezado:sí|app/studio/(app)/clientes/_components/ClientDetailContent.tsx#ClientDetailContent?client.doc_kind:sí|lib/studio/client-types.ts#docKindLabel?switch:\"empresa\"|lib/studio/client-types.ts#tierLabel?switch:\"vip\"": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/clientes/_components/ClientDetailContent.tsx#encabezado#literal#562c943877a4e41c#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        },
+        "app/studio/(app)/clientes/_components/ClientDetailClient.tsx#ClientDetailClient?encabezado:sí|app/studio/(app)/clientes/_components/ClientDetailContent.tsx#ClientDetailContent?client.doc_kind:sí|lib/studio/client-types.ts#docKindLabel?switch:\"empresa\"|lib/studio/client-types.ts#tierLabel?switch:\"premium\"": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/clientes/_components/ClientDetailContent.tsx#encabezado#literal#562c943877a4e41c#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        },
+        "app/studio/(app)/clientes/_components/ClientDetailClient.tsx#ClientDetailClient?encabezado:sí|app/studio/(app)/clientes/_components/ClientDetailContent.tsx#ClientDetailContent?client.doc_kind:sí|lib/studio/client-types.ts#docKindLabel?switch:default|lib/studio/client-types.ts#tierLabel?switch:\"regular\"": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/clientes/_components/ClientDetailContent.tsx#encabezado#literal#562c943877a4e41c#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        },
+        "app/studio/(app)/clientes/_components/ClientDetailClient.tsx#ClientDetailClient?encabezado:sí|app/studio/(app)/clientes/_components/ClientDetailContent.tsx#ClientDetailContent?client.doc_kind:sí|lib/studio/client-types.ts#docKindLabel?switch:default|lib/studio/client-types.ts#tierLabel?switch:\"vip\"": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/clientes/_components/ClientDetailContent.tsx#encabezado#literal#562c943877a4e41c#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        },
+        "app/studio/(app)/clientes/_components/ClientDetailClient.tsx#ClientDetailClient?encabezado:sí|app/studio/(app)/clientes/_components/ClientDetailContent.tsx#ClientDetailContent?client.doc_kind:sí|lib/studio/client-types.ts#docKindLabel?switch:default|lib/studio/client-types.ts#tierLabel?switch:\"premium\"": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/clientes/_components/ClientDetailContent.tsx#encabezado#literal#562c943877a4e41c#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        },
+        "app/studio/(app)/clientes/_components/ClientDetailClient.tsx#ClientDetailClient?encabezado:sí|app/studio/(app)/clientes/_components/ClientDetailContent.tsx#ClientDetailContent?client.doc_kind:no|lib/studio/client-types.ts#tierLabel?switch:\"regular\"": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/clientes/_components/ClientDetailContent.tsx#encabezado#literal#562c943877a4e41c#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        },
+        "app/studio/(app)/clientes/_components/ClientDetailClient.tsx#ClientDetailClient?encabezado:sí|app/studio/(app)/clientes/_components/ClientDetailContent.tsx#ClientDetailContent?client.doc_kind:no|lib/studio/client-types.ts#tierLabel?switch:\"vip\"": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/clientes/_components/ClientDetailContent.tsx#encabezado#literal#562c943877a4e41c#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        },
+        "app/studio/(app)/clientes/_components/ClientDetailClient.tsx#ClientDetailClient?encabezado:sí|app/studio/(app)/clientes/_components/ClientDetailContent.tsx#ClientDetailContent?client.doc_kind:no|lib/studio/client-types.ts#tierLabel?switch:\"premium\"": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/clientes/_components/ClientDetailContent.tsx#encabezado#literal#562c943877a4e41c#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        },
+        "app/studio/(app)/clientes/_components/ClientDetailClient.tsx#ClientDetailClient?encabezado:no": {
           "titles": 0,
           "origins": [],
           "canonical": 0,
@@ -922,7 +1114,103 @@
           "canonical": 0,
           "unknown": []
         },
-        "app/studio/(app)/embarques/@ficha/(.)ficha-cliente/[markbox]/page.tsx#FichaInterceptada?query?.embarque !== undefined:no": {
+        "app/studio/(app)/clientes/_components/ClientDetailClient.tsx#ClientDetailClient?encabezado:sí|app/studio/(app)/clientes/_components/ClientDetailContent.tsx#ClientDetailContent?client.doc_kind:sí|app/studio/(app)/embarques/@ficha/(.)ficha-cliente/[markbox]/page.tsx#FichaInterceptada?query?.embarque !== undefined:no|lib/studio/client-types.ts#docKindLabel?switch:\"persona\"|lib/studio/client-types.ts#tierLabel?switch:\"regular\"": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/clientes/_components/ClientDetailContent.tsx#encabezado#literal#562c943877a4e41c#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        },
+        "app/studio/(app)/clientes/_components/ClientDetailClient.tsx#ClientDetailClient?encabezado:sí|app/studio/(app)/clientes/_components/ClientDetailContent.tsx#ClientDetailContent?client.doc_kind:sí|app/studio/(app)/embarques/@ficha/(.)ficha-cliente/[markbox]/page.tsx#FichaInterceptada?query?.embarque !== undefined:no|lib/studio/client-types.ts#docKindLabel?switch:\"persona\"|lib/studio/client-types.ts#tierLabel?switch:\"vip\"": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/clientes/_components/ClientDetailContent.tsx#encabezado#literal#562c943877a4e41c#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        },
+        "app/studio/(app)/clientes/_components/ClientDetailClient.tsx#ClientDetailClient?encabezado:sí|app/studio/(app)/clientes/_components/ClientDetailContent.tsx#ClientDetailContent?client.doc_kind:sí|app/studio/(app)/embarques/@ficha/(.)ficha-cliente/[markbox]/page.tsx#FichaInterceptada?query?.embarque !== undefined:no|lib/studio/client-types.ts#docKindLabel?switch:\"persona\"|lib/studio/client-types.ts#tierLabel?switch:\"premium\"": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/clientes/_components/ClientDetailContent.tsx#encabezado#literal#562c943877a4e41c#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        },
+        "app/studio/(app)/clientes/_components/ClientDetailClient.tsx#ClientDetailClient?encabezado:sí|app/studio/(app)/clientes/_components/ClientDetailContent.tsx#ClientDetailContent?client.doc_kind:sí|app/studio/(app)/embarques/@ficha/(.)ficha-cliente/[markbox]/page.tsx#FichaInterceptada?query?.embarque !== undefined:no|lib/studio/client-types.ts#docKindLabel?switch:\"empresa\"|lib/studio/client-types.ts#tierLabel?switch:\"regular\"": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/clientes/_components/ClientDetailContent.tsx#encabezado#literal#562c943877a4e41c#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        },
+        "app/studio/(app)/clientes/_components/ClientDetailClient.tsx#ClientDetailClient?encabezado:sí|app/studio/(app)/clientes/_components/ClientDetailContent.tsx#ClientDetailContent?client.doc_kind:sí|app/studio/(app)/embarques/@ficha/(.)ficha-cliente/[markbox]/page.tsx#FichaInterceptada?query?.embarque !== undefined:no|lib/studio/client-types.ts#docKindLabel?switch:\"empresa\"|lib/studio/client-types.ts#tierLabel?switch:\"vip\"": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/clientes/_components/ClientDetailContent.tsx#encabezado#literal#562c943877a4e41c#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        },
+        "app/studio/(app)/clientes/_components/ClientDetailClient.tsx#ClientDetailClient?encabezado:sí|app/studio/(app)/clientes/_components/ClientDetailContent.tsx#ClientDetailContent?client.doc_kind:sí|app/studio/(app)/embarques/@ficha/(.)ficha-cliente/[markbox]/page.tsx#FichaInterceptada?query?.embarque !== undefined:no|lib/studio/client-types.ts#docKindLabel?switch:\"empresa\"|lib/studio/client-types.ts#tierLabel?switch:\"premium\"": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/clientes/_components/ClientDetailContent.tsx#encabezado#literal#562c943877a4e41c#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        },
+        "app/studio/(app)/clientes/_components/ClientDetailClient.tsx#ClientDetailClient?encabezado:sí|app/studio/(app)/clientes/_components/ClientDetailContent.tsx#ClientDetailContent?client.doc_kind:sí|app/studio/(app)/embarques/@ficha/(.)ficha-cliente/[markbox]/page.tsx#FichaInterceptada?query?.embarque !== undefined:no|lib/studio/client-types.ts#docKindLabel?switch:default|lib/studio/client-types.ts#tierLabel?switch:\"regular\"": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/clientes/_components/ClientDetailContent.tsx#encabezado#literal#562c943877a4e41c#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        },
+        "app/studio/(app)/clientes/_components/ClientDetailClient.tsx#ClientDetailClient?encabezado:sí|app/studio/(app)/clientes/_components/ClientDetailContent.tsx#ClientDetailContent?client.doc_kind:sí|app/studio/(app)/embarques/@ficha/(.)ficha-cliente/[markbox]/page.tsx#FichaInterceptada?query?.embarque !== undefined:no|lib/studio/client-types.ts#docKindLabel?switch:default|lib/studio/client-types.ts#tierLabel?switch:\"vip\"": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/clientes/_components/ClientDetailContent.tsx#encabezado#literal#562c943877a4e41c#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        },
+        "app/studio/(app)/clientes/_components/ClientDetailClient.tsx#ClientDetailClient?encabezado:sí|app/studio/(app)/clientes/_components/ClientDetailContent.tsx#ClientDetailContent?client.doc_kind:sí|app/studio/(app)/embarques/@ficha/(.)ficha-cliente/[markbox]/page.tsx#FichaInterceptada?query?.embarque !== undefined:no|lib/studio/client-types.ts#docKindLabel?switch:default|lib/studio/client-types.ts#tierLabel?switch:\"premium\"": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/clientes/_components/ClientDetailContent.tsx#encabezado#literal#562c943877a4e41c#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        },
+        "app/studio/(app)/clientes/_components/ClientDetailClient.tsx#ClientDetailClient?encabezado:sí|app/studio/(app)/clientes/_components/ClientDetailContent.tsx#ClientDetailContent?client.doc_kind:no|app/studio/(app)/embarques/@ficha/(.)ficha-cliente/[markbox]/page.tsx#FichaInterceptada?query?.embarque !== undefined:no|lib/studio/client-types.ts#tierLabel?switch:\"regular\"": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/clientes/_components/ClientDetailContent.tsx#encabezado#literal#562c943877a4e41c#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        },
+        "app/studio/(app)/clientes/_components/ClientDetailClient.tsx#ClientDetailClient?encabezado:sí|app/studio/(app)/clientes/_components/ClientDetailContent.tsx#ClientDetailContent?client.doc_kind:no|app/studio/(app)/embarques/@ficha/(.)ficha-cliente/[markbox]/page.tsx#FichaInterceptada?query?.embarque !== undefined:no|lib/studio/client-types.ts#tierLabel?switch:\"vip\"": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/clientes/_components/ClientDetailContent.tsx#encabezado#literal#562c943877a4e41c#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        },
+        "app/studio/(app)/clientes/_components/ClientDetailClient.tsx#ClientDetailClient?encabezado:sí|app/studio/(app)/clientes/_components/ClientDetailContent.tsx#ClientDetailContent?client.doc_kind:no|app/studio/(app)/embarques/@ficha/(.)ficha-cliente/[markbox]/page.tsx#FichaInterceptada?query?.embarque !== undefined:no|lib/studio/client-types.ts#tierLabel?switch:\"premium\"": {
+          "titles": 1,
+          "origins": [
+            "app/studio/(app)/clientes/_components/ClientDetailContent.tsx#encabezado#literal#562c943877a4e41c#1"
+          ],
+          "canonical": 0,
+          "unknown": []
+        },
+        "app/studio/(app)/clientes/_components/ClientDetailClient.tsx#ClientDetailClient?encabezado:no|app/studio/(app)/embarques/@ficha/(.)ficha-cliente/[markbox]/page.tsx#FichaInterceptada?query?.embarque !== undefined:no": {
           "titles": 0,
           "origins": [],
           "canonical": 0,
@@ -1005,7 +1293,9 @@
             "canonical:app/studio/_components/ui/EncabezadoPagina.tsx#EncabezadoPagina"
           ],
           "canonical": 1,
-          "unknown": []
+          "unknown": [
+            "spread no resuelto:app/studio/(app)/embarques/page.tsx#EmbarquesPage->EmbarquesClient"
+          ]
         }
       }
     },
@@ -1832,7 +2122,9 @@
           "titles": 0,
           "origins": [],
           "canonical": 0,
-          "unknown": []
+          "unknown": [
+            "prop o JSX transformado por llamada:app/studio/(app)/tracking/[id]/_components/ShipmentHeader.tsx#ShipmentHeader"
+          ]
         }
       }
     },
@@ -2006,5 +2298,7 @@
     "tsxInspected": 700,
     "literal": 93,
     "canonicalInstances": 7
-  }
+  },
+  "analysisRevision": "props-local-v1",
+  "sourceDigest": "a5331ce69260335435ca45db8a1dde86211aad6b7b783e8f2c8e08431f277910"
 }

@@ -3,7 +3,12 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { inventory, snapshot, check, matrix } from './encabezados.mts';
+import { inventory, snapshot, check, matrix, baselineDigest, applyAnalysisMigration } from './encabezados.mts';
+import ts from 'typescript';
+import React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { runInNewContext } from 'node:vm';
+import { createRequire } from 'node:module';
 
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'../..');
 const canonical='app/studio/_components/ui/EncabezadoPagina.tsx';
@@ -14,6 +19,59 @@ const fixture=(body:string,extra:Record<string,string>={}):Record<string,string>
 const scan=(files:Record<string,string>)=>inventory(root,files);
 const good=fixture(`${imp} export default function Pantalla(){return <Titulo titulo="Ejemplo"/>}`);
 const baseline=snapshot(scan(good));
+const require=createRequire(import.meta.url);
+function ssr(source:string):number {
+  const compile=(src:string,modules:Record<string,unknown>={})=>{
+    const context={exports:{} as Record<string,unknown>,require:(id:string)=>id==='react/jsx-runtime'?require(id):modules[id]};
+    runInNewContext(ts.transpileModule(src,{compilerOptions:{jsx:ts.JsxEmit.ReactJSX,module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,context);
+    return context.exports;
+  };
+  const head=compile(good[canonical]);
+  const view=compile(source,{'@/app/studio/_components/ui/EncabezadoPagina':head}).default as React.ComponentType;
+  return (renderToStaticMarkup(React.createElement(view)).match(/<h1(?:\s|>)/g)??[]).length;
+}
+for(const [label,wrapper,call,count,opaque] of [
+  ['prop local renderizada','function Cabecera({titulo}){return <header>{titulo}</header>}','<Cabecera titulo={<Titulo/>}/>',2,false],
+  ['reenvío con alias','function Interior({titulo: visible}){return <header>{visible}</header>} function Cabecera({titulo}){return <Interior titulo={titulo}/>}','<Cabecera titulo={<Titulo/>}/>',2,false],
+  ['objeto props y spread','function Interior(props){return <header>{props.titulo}</header>} function Cabecera(props){return <Interior {...props}/>}','<Cabecera titulo={<Titulo/>}/>',2,false],
+  ['desestructuración local','function Cabecera(props){const {titulo: visible}=props;return <header>{visible}</header>}','<Cabecera titulo={<Titulo/>}/>',2,false],
+  ['prop descartada','function Cabecera({titulo}){return <header>Sin prop</header>}','<Cabecera titulo={<Titulo/>}/>',1,false],
+  ['prop transformada opaca','function identidad(x){return x} function Cabecera({titulo}){return <header>{identidad(titulo)}</header>}','<Cabecera titulo={<Titulo/>}/>',2,true],
+  ['rest opaco explícito','function Cabecera({...rest}){return <header>{rest.titulo}</header>}','<Cabecera titulo={<Titulo/>}/>',2,true],
+  ['prop con valor por defecto','function Cabecera({titulo=<Titulo/>}){return <header>{titulo}</header>}','<Cabecera/>',2,false],
+] as const) test(`SSR de referencia: ${label}`,t=>{
+  const source=`${imp} ${wrapper} export default function Pantalla(){return <><Titulo/>${call}</>}`;
+  const data=scan(fixture(source)),state=data.routes.find(r=>r.file===page)!.states[0],issues=check(data,baseline);
+  assert.equal(ssr(source),count);
+  if(opaque){assert.ok(state.unknown.length>0);assert.ok(issues.some(e=>e.startsWith('RENDER_REQUERIDO')));}
+  else {assert.equal(state.titles.length,count);assert.equal(state.unknown.length,0);if(count===1)assert.deepEqual(issues,[]);else assert.ok(issues.some(e=>e.startsWith('SEGUNDO_H1')));}
+  t.diagnostic(JSON.stringify({label,ssr:count,detected:state.titles.length,unknown:state.unknown,issues}));
+});
+test('SSR negativo: perder prop al delegar elimina el único título',()=>{
+  const wrapper='function Cabecera({titulo}){return <header>{titulo}</header>}';
+  const before=`${imp} ${wrapper} export default function Pantalla(){return <Cabecera titulo={<Titulo/>}/>}`;
+  const after=before.replace('{titulo}</header>','Sin título</header>');
+  assert.equal(ssr(before),1);assert.equal(ssr(after),0);
+  assert.ok(check(scan(fixture(after)),snapshot(scan(fixture(before)))).some(e=>e.startsWith('TITULO_PERDIDO')));
+});
+test('transición de análisis: solo aplica a hashes y rutas exactos',()=>{
+  const before=snapshot(scan(fixture('export default function Pantalla(){return null}'))),after=snapshot(scan(good));
+  const migration={previousSha256:baselineDigest(before),currentSha256:baselineDigest(after),changedRoutes:[page]};
+  assert.deepEqual(applyAnalysisMigration(before,after,migration).screens,after.screens);
+  assert.equal(applyAnalysisMigration(before,after,{...migration,changedRoutes:[]}),before);
+  assert.equal(applyAnalysisMigration(before,{...after,pending:['otro']},migration),before);
+});
+test('transición de análisis: no amplía identidades pendientes',()=>{
+  const before=snapshot(scan(good)),data=scan(fixture('export default function Pantalla(){return <h1>Nueva deuda</h1>}')),after=snapshot(data);
+  const migration={previousSha256:baselineDigest(before),currentSha256:baselineDigest(after),changedRoutes:[page]};
+  assert.ok(check(data,after,applyAnalysisMigration(before,after,migration)).some(e=>e.startsWith('BASELINE_AMPLIADA')));
+});
+test('transición de análisis: no permite regresión posterior con certificado original',()=>{
+  const before=snapshot(scan(fixture('export default function Pantalla(){return null}'))),after=snapshot(scan(good));
+  const migration={previousSha256:baselineDigest(before),currentSha256:baselineDigest(after),changedRoutes:[page]};
+  const mutant=scan(fixture(`${imp} export default function Pantalla(){return <><Titulo/><Titulo/></>}`));
+  assert.ok(check(mutant,after,applyAnalysisMigration(before,after,migration)).some(e=>e.startsWith('SEGUNDO_H1')));
+});
 
 test('positivo: alias importado y h1 canónico real',()=>assert.deepEqual(check(scan(good),baseline),[]));
 test('negativo: segundo canónico simultáneo',()=>{

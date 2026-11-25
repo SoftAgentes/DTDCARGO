@@ -28,13 +28,13 @@ Desde la raíz del worktree, con dependencias coincidentes:
 
 ```text
 node node_modules/typescript/bin/tsc -p scripts/qa/tsconfig.encabezados.json
-node --test --test-reporter=tap scripts/qa/encabezados.test.mts
+node --test --test-reporter=tap scripts/tests/encabezados.node.mjs
 node scripts/qa/encabezados.mts
 node scripts/qa/encabezados.mts --inventario
 node scripts/qa/encabezados.mts --escribir-matriz
 ```
 
-El primer comando usa TypeScript real con modo estricto; el segundo ejecuta positivos y negativos aislados más el contrato sobre el árbol real. El tercero es el gate ejecutable. El último solo actualiza la matriz, no los permisos del manifiesto. No están conectados al verify general ni al CI en este encargo: el Director debe incorporarlos a su cierre focal o a un slice autorizado del harness.
+El primer comando usa TypeScript real con modo estricto; el segundo ejecuta positivos y negativos aislados con SSR React de referencia, el contrato sobre el árbol real y un subprocess del CLI con entorno mínimo. `scripts/tests/encabezados.node.mjs` queda descubierto por `discoverHarnessTests`: entra en `harness:test` y en el paso `harness` del verify normal. Aquí solo se ejecuta ese archivo focal. Los casos importados se llaman `encabezados-casos.mts` para evitar que Vitest descubra por separado pruebas de `node:test`. El tercero es el gate ejecutable. El último solo actualiza la matriz, no los permisos del manifiesto. El CLI usa archivos y Git del checkout; no necesita variables privadas ni un archivo en LOCALAPPDATA.
 
 ## Impresión y estados alternativos
 
@@ -48,7 +48,7 @@ Los estados de error dentro de un componente son ramas, no páginas adicionales.
 
 - Slots paralelos e interceptados: la matriz inventaría sus ocho entradas, pero no modela el router de Next ni todas las combinaciones overlay/página/historial. Falta comprobar el árbol compuesto en navegación directa e interceptada.
 - CSS (`display`, visibilidad, portales y medios de impresión), Suspense real, hidratación, breakpoints y condiciones de permisos/datos: los escenarios son posibilidades estáticas, no observaciones del DOM.
-- No se propagan valores arbitrarios de props ni se evalúan todas las correlaciones entre estados. Se reconocen igualdades de variantes sobre la misma expresión y el caso simple de pathname. No es un intérprete completo de JavaScript ni una prueba de exhaustividad de los valores del dominio.
+- Se propagan contribuciones JSX de props locales cuando la función las renderiza: parámetros desestructurados y alias, acceso `props.titulo`, desestructuración local, reenvío por atributo y spread del objeto props conocido, children y defaults JSX simples. Una prop descartada no suma títulos. No se evalúan valores arbitrarios ni todas las correlaciones entre estados: las transformaciones de una prop con JSX mediante llamadas y los accesos por rest/computados se marcan como opacos cuando se detectan; necesitan render. Se reconocen igualdades de variantes sobre la misma expresión y el caso simple de pathname. No es un intérprete completo de JavaScript ni una prueba de exhaustividad de los valores del dominio.
 - Imports de librerías, namespaces, `export *`, componentes dinámicos, HOC distintos de los dos React reconocidos y componentes construidos por llamadas pueden requerir revisión. Un componente opaco no aporta títulos al conteo resuelto; sus children explícitos sí se conservan. Los casos construidos por llamada, recursión, repetición con títulos y try con retornos se marcan cuando se detectan. No se afirma que toda forma opaca sea detectable.
 - Los `.map` que producen encabezados se marcan como repetición: el AST no conoce la cantidad real de filas. Si se exceden 128 combinaciones, el escenario se marca incompleto. Una fila con conteo cero e incertidumbre no demuestra ausencia de título.
 - La presencia estructural de un h1 no demuestra que su texto dinámico sea no vacío, traducido correctamente o accesible. La verificación real debe contar títulos por pantalla/estado y validar su contenido, también en errores y overlays.
@@ -63,3 +63,21 @@ app/studio/(app)/tms/page.tsx#TmsPage#literal#b100f8fdced36d4f#1
 ```
 
 La lista pasaría de 92 a 90 si esas son las únicas bajas. Recalcular los escenarios de esas dos rutas y regenerar la matriz, exigiendo un título canónico sin duplicación en sus ramas resueltas. No retirar por asociación el título de la ficha de empleado ni cambiar estados de error u otros módulos. Conservar recibo antes/después en el hijo del integrador.
+
+## Revisión de props sobre def0f9802
+
+El control SSR reprodujo un falso negativo: `<Titulo/>` más `<Cabecera titulo={<Titulo/>}/>` con Cabecera local que devuelve `{titulo}` rendía dos h1, pero el escáner veía uno y no declaraba incertidumbre. Ahora ambas contribuciones se siguen hasta el punto donde se renderizan; dos h1 directos y dos mediante prop fallan de la misma manera. El control con Cabecera que descarta titulo sigue dando SSR=1, AST=1 e issues vacías. Reenvío, alias y acceso al objeto props tienen referencia SSR; una transformación no demostrada produce `RENDER_REQUERIDO`, sin inventar un conteo de títulos.
+
+La corrección reinterpreta cinco rutas históricas sobre los mismos 700 TSX, sin cambiar un archivo de producto ni una identidad pendiente:
+
+| Ruta de código | Escenarios anteriores → actuales | h1 resueltos antes → ahora | Motivo |
+|---|---:|---|---|
+| clientes/@ficha/(.)ficha/[markbox]/page.tsx | 1 → 13 | 0 → 0, 1 | Encabezado pasado por prop a ClientDetailClient; ramas conservadoras de encabezado/datos |
+| clientes/[markbox]/page.tsx | 1 → 13 | 0 → 0, 1 | Mismo encabezado delegado en acceso directo |
+| embarques/@ficha/(.)ficha-cliente/[markbox]/page.tsx | 3 → 15 | 0, 1 → 0, 1 | La rama cliente conserva la delegación de encabezado |
+| embarques/page.tsx | 1 → 1 | 1 → 1 | Spread de datos no resuelto: ahora explícito en incertidumbre |
+| tracking/[id]/page.tsx | 1 → 1 | 0 → 0 | JSX transformado por llamada en ShipmentHeader: ahora explícito en incertidumbre |
+
+Estos números son escenarios estáticos y no renders históricos observados. No se dan por tituladas las ramas conservadoras que siguen en cero. Las 92 identidades siguen iguales; no se reconcilian todavía las dos bajas de Nómina/TMS.
+
+La transición de análisis queda acotada en [encabezados-analisis-props.json](encabezados-analisis-props.json): hashes SHA256 completos de los manifiestos anterior y nuevo, digest de los TSX normalizados y las cinco rutas exactas. El CLI acepta únicamente esa pareja exacta para reinterpretar escenarios; conserva el conjunto anterior de pendientes para impedir altas. Cualquier otro manifiesto vuelve a la comparación normal. Los negativos prueban hash/ruta alterados, ampliación de pendientes y un segundo h1 posterior al certificado. Esto permite ejecutar el gate en un checkout limpio del nuevo commit, incluido su historial local, sin desactivar la comparación progresiva ni requerir una variable privada de base.
