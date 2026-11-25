@@ -1509,3 +1509,10 @@ Allowlist exacta y evidencia en `.agents/handoffs/task_d80e53464cc2.md`.
 La opción del membrete solo se activa en factura y estado de cuenta; no cambia
 otros PDF, correos ni chat. Se preservan datos, idioma, formato ISO de SDD-0687,
 precisión y geometría. Sin cambios fiscales, push ni producción.
+## Etiquetas de papel BD-076 (task_e4b7fb387b52, 2026-11-24)
+
+Corte local desde 76e1566cd: Shipping Mark e insignia de almacén en tinta;
+vino solo en identidad y línea de encabezado de Label. Códigos, QR, medidas
+y estructura conservados. Allowlist exacta y vías de impresión inventariadas
+en `.agents/handoffs/task_e4b7fb387b52.md`. No extiende generadores alternos
+del Portal ni PDF confirmado, backend, impresora física ni producción.

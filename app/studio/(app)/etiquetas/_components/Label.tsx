@@ -3,7 +3,7 @@
 /**
  * Etiqueta individual (SDD-0031).
  *
- * Header bilingüe ES/CN · MARKBOX en JetBrains Mono wine · QR real
+ * Header bilingüe ES/CN · MARKBOX en JetBrains Mono tinta · QR real
  * (qrcode.react → /verificar) · Box X/Y sobre fondo navy · footer con dirección
  * del warehouse CN destino.
  *
@@ -134,7 +134,7 @@ export function Label({
           alignItems: "flex-start",
           justifyContent: "space-between",
           gap: "var(--s-2)",
-          borderBottom: "1px dashed #0F1E3D",
+          borderBottom: "1px dashed #7F0F1A",
           paddingBottom: isCompact ? 4 : 6,
         }}
       >
@@ -143,6 +143,7 @@ export function Label({
             style={{
               font: `900 ${isCompact ? 11 : 13}px/1 'Archivo Black', Archivo, sans-serif`,
               letterSpacing: "0.02em",
+              color: "#7F0F1A",
             }}
           >
             {brand.name}
@@ -159,7 +160,7 @@ export function Label({
         </div>
         <div
           style={{
-            background: "#7F0F1A",
+            background: "#0F1E3D",
             color: "#FFFFFF",
             padding: isCompact ? "3px 6px" : "4px 8px",
             font: `900 ${isCompact ? 9 : 10.5}px/1 'Archivo Black', sans-serif`,
@@ -197,7 +198,7 @@ export function Label({
           <div
             style={{
               font: `900 ${codeFs}px/1 'JetBrains Mono', ui-monospace, monospace`,
-              color: "#7F0F1A",
+              color: "#0F1E3D",
               letterSpacing: "-0.01em",
               marginBottom: isCompact ? 4 : 7,
             }}
