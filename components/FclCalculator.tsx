@@ -60,7 +60,7 @@ export function FclCalculator({ routes }: { routes: PublicFclRoute[] }) {
       `Ruta: ${label}\n` +
       `Contenedores: ${estimate.containers}\n` +
       `Estimado: ${usd(estimate.total)} USD` +
-      (route.transitDays ? `\nTránsito aprox: ${route.transitDays} días` : ""),
+      (route.transitDays ? `\nTránsito aprox: ${fmtNumeroPantalla(route.transitDays)} días` : ""),
   );
 
   return (
@@ -129,7 +129,7 @@ export function FclCalculator({ routes }: { routes: PublicFclRoute[] }) {
           <Row k="Tarifa por contenedor" v={`${usd(estimate.flatRate)} USD`} />
           <Row k="Contenedores" v={fmtNumeroPantalla(estimate.containers)} />
           {route.transitDays ? (
-            <Row k="Tránsito estimado" v={`${route.transitDays} días`} />
+            <Row k="Tránsito estimado" v={`${fmtNumeroPantalla(route.transitDays)} días`} />
           ) : null}
         </dl>
 

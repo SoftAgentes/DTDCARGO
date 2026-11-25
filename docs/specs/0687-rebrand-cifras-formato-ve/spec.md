@@ -18,6 +18,21 @@ confidencialidad: interno
 
 ## Estado (2026-11-24)
 
+### Inspección complementaria · task_8c7f8065a33f
+
+Sobre `7866d4014`, allowlist: `lib/shared/cifras.ts`, `lib/calculadora.ts`,
+`components/FclCalculator.tsx`, `components/Cotizadores.cifras.test.tsx`,
+`__tests__/calculadora-cobertura.test.ts`, `lib/shared/__tests__/numero-pantalla.test.ts`,
+esta spec y `.agents/handoffs/task_8c7f8065a33f.md`.
+Se completa el precio humano de vecina sin cobertura (dos decimales) y los
+días FCL. Firma compartida acordada con Worker Reportes: `fmtNumeroPantalla(n,
+opciones?: OpcionesNumeroPantalla)`; opciones solo mínimo/máximo de fracciones.
+Sin opciones conserva `maximumSignificantDigits: 21` de `95ed5db10`; con fracciones
+se omiten cifras significativas y rigen las opciones y defaults de Intl.
+Las líneas numéricas DDP outbound conservan formato histórico por compatibilidad:
+no se encontró parser local del mensaje y los consumidores externos no se verificaron.
+No se declara protocolo mecánico; alertas de ciudad son copy humano compartido.
+
 ### Corte local de cotizadores públicos · task_f6d48f1306fd
 
 Base `62787ff61`, rama hija `SoftAgentes/cifras-0687-tarifas-local`.

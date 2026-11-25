@@ -44,6 +44,8 @@ export type { TramoTerrestre };
 //    👉 Edita estos números para ajustar precios y reglas.
 // ────────────────────────────────────────────────────────────────────
 
+import { fmtNumeroPantalla } from "./shared/cifras";
+
 export const CONFIG = {
   /**
    * Tarifa base por metro cúbico en USD (precio limpio sin excedente).
@@ -650,7 +652,7 @@ export function mensajeDestinoSinCobertura(
   }
   return (
     `Todavía no llegamos hasta ${label}. Lo más cerca que entregamos es ` +
-    `${vecina.label}, y ese tramo sale en $${vecina.ventaCbm.toFixed(2)} por ` +
+    `${vecina.label}, y ese tramo sale en $${fmtNumeroPantalla(vecina.ventaCbm, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} por ` +
     `m³ — es un estimado, el último trecho hasta ${label} no está incluido. ` +
     `Un asesor te ayuda a resolverlo.`
   );
@@ -1328,6 +1330,10 @@ export function whatsappTextFromCotizacion(
   cot: EnvioCotizacion,
   input: EnvioInput,
 ): string {
+  // Frontera de compatibilidad outbound: texto humano, sin parser local hallado.
+  // Conservamos las líneas numéricas históricas hasta verificar consumidores
+  // externos; esto no las convierte en un protocolo de máquina documentado.
+  // Las frases de cot.alerta sí son copy humano compartido con la pantalla.
   const ciudad = cot.ciudad?.label ?? "destino";
   const embalaje =
     EMBALAJES.find((e) => e.id === cot.embalaje)?.label ?? "Caja estándar";

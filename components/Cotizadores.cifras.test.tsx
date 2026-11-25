@@ -5,6 +5,7 @@ import { FclCalculator } from "./FclCalculator";
 import { CalculadoraForm } from "./CalculadoraForm";
 import { fmtNumeroPantalla } from "@/lib/shared/cifras";
 import { calcFclEstimate } from "@/lib/calc/fcl";
+import { calcularEnvioLCL, mensajeDestinoSinCobertura, whatsappTextFromCotizacion, type Ciudad } from "@/lib/calculadora";
 
 afterEach(cleanup);
 vi.mock("@/lib/fonts", () => ({ jetbrainsMono: { variable: "" } }));
@@ -21,6 +22,37 @@ vi.mock("@/lib/public/rates-queries", () => ({
 }));
 const routes = [{ origin: "Origen ficticio", destination: "Puerto ficticio", flatRate: 12345.67, minCharge: null, transitDays: 40, validUntil: null }];
 describe("SDD-0687 cotizadores públicos", () => {
+  it("localiza días FCL en pantalla y texto del enlace sin abrirlo", () => {
+    render(<FclCalculator routes={[{ ...routes[0], transitDays: 1234.5 }]} />);
+    expect(screen.getByText("1.234,5 días")).toBeInTheDocument();
+    const link = screen.getByRole("link", { name: "Coordinar este FCL" }) as HTMLAnchorElement;
+    expect(new URL(link.href).searchParams.get("text")).toContain("Tránsito aprox: 1.234,5 días");
+  });
+  it("el aviso previo a la carga y la alerta del motor usan el mismo copy de ciudad", () => {
+    const ciudades: Ciudad[] = [
+      { id: "fuera-ficticia", label: "Ciudad sin cobertura ficticia", km: 0, casco: false, ventaCbm: null, cubierta: false, cercana: "vecina-ficticia" },
+      { id: "vecina-ficticia", label: "Vecina ficticia", km: 0, casco: false, ventaCbm: 1234.5, cubierta: true },
+    ];
+    render(<CalculadoraForm directWhatsApp ciudades={ciudades} />);
+    const esperado = mensajeDestinoSinCobertura(ciudades[0].label, { label: ciudades[1].label, ventaCbm: 1234.5 });
+    expect(esperado).toContain("$1.234,50");
+    expect(screen.getAllByText(esperado)).toHaveLength(1);
+    fireEvent.change(screen.getByPlaceholderText("12"), { target: { value: "2,5" } });
+    fireEvent.change(screen.getByPlaceholderText("4800"), { target: { value: "200" } });
+    const input = { cbmTotal: 2.5, pesoKg: 200, ciudadId: ciudades[0].id, embalaje: "estandar" as const };
+    const cot = calcularEnvioLCL(input, undefined, ciudades);
+    expect(cot.alerta?.mensaje).toBe(esperado);
+    expect(screen.getAllByText(esperado).length).toBeGreaterThanOrEqual(2);
+    expect(whatsappTextFromCotizacion(cot, input)).toContain(esperado);
+  });
+  it("conserva las líneas numéricas históricas DDP en la frontera outbound", () => {
+    const input = { cbmTotal: 2.5, pesoKg: 200.5, ciudadId: "valencia", embalaje: "estandar" as const };
+    const cot = calcularEnvioLCL(input);
+    const text = whatsappTextFromCotizacion(cot, input);
+    expect(text).toContain("CBM total: 2.5 m³");
+    expect(text).toContain("Peso total: 200.5 kg");
+    expect(text).toContain(`Estimado web: US$${cot.total.toFixed(2)}`);
+  });
   it("páginas y embeds reales comparten presentación SSR con fuentes ficticias", async () => {
     const fcl = (await import("@/app/fcl/page")).default;
     const fclEmbed = (await import("@/app/fcl/embed/page")).default;
