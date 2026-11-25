@@ -155,3 +155,31 @@ encontraría hoy los puntos 1 y 2.
 ## Validación
 
 Ver el handoff `.agents/handoffs/0542-dashboard-enlace-cobranza.md`.
+
+
+### Reparación QA: destino con contenido frente a salida 404 (task_045d6416471f)
+
+Desde dc2bacf57, sin cambios de producto. Una page.* que únicamente invoca
+notFound de next/navigation no acredita destino de contenido para un href del
+Dashboard. El recolector reutiliza el reconocimiento AST conservador de
+SDD-0688; no excluye una carpeta por su nombre. Conserva catch-all con contenido,
+notFound condicional o capturado, dinámicas leg?timas, query/hash, grupos/slots
+y exclusión de privadas/interceptores. Errores sintácticos no se silencian.
+Todos los negativos originales permanecen y se cubren variantes mediante el
+recolector real sobre árboles desechables. Alcance exacto y evidencia en
+.agents/handoffs/task_045d6416471f.md; revisión independiente pendiente.
+No afirma disponibilidad HTTP, permisos ni resoluci?n de rutas construidas fuera
+de los literales observados. Focal serial reservado tras Bodeguero; sin verify,
+navegador, publicación ni cambios del estado global de esta SDD.
+
+Recibo task_045d6416471f sobre `3d3db077943e43ba9f0e4a22da03081ef0917b4c`,
+tras cesión física de Bodeguero: contrato original 6 rojos/3 verdes (exit 1),
+contrato final 21/21 (exit 0) conservando los seis negativos; controles AST
+notFound existentes seleccionados 11/11 y comparación de 165 clasificaciones,
+sitios y snapshot base/candidata idénticos. Tipos y lint focales, docs y SDD exit 0.
+El primer tsconfig externo no resolvía tipos Node; se preservó el exit 2 y se
+corrigió únicamente su resolución, sin repetir suites ni modificar producto.
+Fuentes probadas, logs por bloque, versiones y límites en el handoff propio y
+LOCALAPPDATA/DTD-rebrand-evidencia/task_045d6416471f/recibo.json. Procesos cerrados,
+turno devuelto a Dirección; revisión independiente pendiente antes de componer.
+No se ejecutaron verify global ni navegador ni se amplió la deuda de encabezados.
