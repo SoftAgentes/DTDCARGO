@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
-import type { SupabaseClient } from "@supabase/supabase-js";
+import { createClient } from "@supabase/supabase-js";
+import type { Receivable } from "@/lib/studio/payment-queries";
 import type { PaymentReceipt } from "@/lib/studio/payment-types";
 import { getInvoiceByCode } from "@/lib/studio/invoice-queries";
 import { IdentifyPaymentDrawer } from "./IdentifyPaymentDrawer";
@@ -12,9 +13,11 @@ it.each([["USD", "$1.234,50"], ["CNY", "1,234.50 CNY"]] as const)("%s sin opcion
  expect(screen.getByText(/No hay facturas/).textContent?.replace(/\s+/g," ").trim()).toBe(`No hay facturas en ${currency} con saldo \u2265 ${expected} para aplicar este pago. Emite o reliquida la factura primero.`);
 });
 it("seleccion y confirmacion conservan saldo desde query real", async () => {
- const db={from:()=>({select(){return this;},eq(){return this;},is(){return this;},maybeSingle:async()=>({data:{id:"A",invoice_code:"F-DEMO",client_markbox:"DEMO",client_name:"Cliente ficticio",currency:"CNY",total_amount:"2500",paid_amount:"0",lines:[]}})})} as unknown as SupabaseClient;
+ const original={id:"A",invoice_code:"F-DEMO",client_markbox:"DEMO",client_name:"Cliente ficticio",currency:"CNY",fx_rate:10,total_amount:"2500",paid_amount:"0",lines:[]};
+ const db=createClient("http://fixture.invalid", "clave-ficticia", {auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false},global:{fetch:async(_url, init)=>{expect(init?.method ?? "GET").toBe("GET");return new Response(JSON.stringify(original),{headers:{"Content-Type":"application/json"}});}}});
  const invoice=(await getInvoiceByCode(db,"F-DEMO"))!;
- render(<IdentifyPaymentDrawer receipt={receipt("CNY")} receivables={[{invoice,balance:2500,stage:"al_dia",daysOverdue:0}]} onClose={()=>{}} onDone={()=>{}}/>);
+ const receivable: Receivable = {invoice,balance:2500,balanceUsd:250,stage:"al-dia",daysOverdue:0,lastActivity:null,promiseDate:null};
+ render(<IdentifyPaymentDrawer receipt={receipt("CNY")} receivables={[receivable]} onClose={()=>{}} onDone={()=>{}}/>);
  fireEvent.change(screen.getByLabelText("Cliente"),{target:{value:"DEMO"}});
  expect(screen.getByRole("option",{name:/F-DEMO/})).toHaveTextContent("F-DEMO \u00b7 saldo 2,500.00 CNY");
  fireEvent.change(screen.getByLabelText(/Factura \(saldo/),{target:{value:"A"}});
