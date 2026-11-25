@@ -455,3 +455,15 @@ Ampliaci?n de regresiones: ClientsClient.contador.test.tsx y ClientsClient.adjun
 La adopción monta el hook en ClientsClient (padre), no condicionalmente en la
  tabla: cero resultados también deben limpiar el rastro. Aceptación local:
 expiración con cero filas, sin resaltar ni buscar sustituto.
+
+### Fase 6 · corrección creación confirmada con aviso (task_5f2f56ed627a)
+Base d8f807b2f. Allowlist previa: app/studio/(app)/clientes/_components/ClientDrawer.tsx;
+scripts/clientes-rastro-fixture.mjs; scripts/fixtures/clientes-rastro.tsx;
+esta spec y .agents/handoffs/task_5f2f56ed627a.md.
+No cambiar acciones servidor. ok+createdMarkbox+warning confirma alta: aviso
+exacto, marca creada y salidas sin nuevo create. Error real/fieldErrors reintentan.
+Conservar q/tier/pending/limite y demás query del listado. Separar DTO completo
+para edición y proyección sin notes para listado, sin casts. Pruebas focales,
+sin verify general; revisión independiente antes del cierre.
+Ampliación focal de regresión: app/studio/(app)/clientes/_components/ClientDrawer.confirm-delete.test.tsx,
+solo adaptador useSearchParams requerido por conservación de filtros; no cambia borrado.
