@@ -70,7 +70,8 @@ describe("0572 · tarjeta compartida de ingreso incompleto", () => {
     const cny = { ...usd, id: "c1", currency: "CNY", base_amount: 700 };
     const ingreso = resumirIngreso([usd, cny], RANGO_MES, control(1000, 1000, true, ["u1"]));
     const { container } = render(<IngresoDelPeriodoCard ingreso={ingreso} />);
-    expect(screen.getByTestId("ingreso-facturado")).toHaveTextContent("$1,000.00");
+    expect(screen.getByTestId("ingreso-facturado")).toHaveTextContent(/^\$1\.000,00$/);
+    expect(screen.getByTestId("ingreso-facturado")).not.toHaveTextContent("$1,000.00");
     expect(screen.getByText(/subtotal convertido/i)).toBeInTheDocument();
     expect(screen.getByTestId("ingreso-control")).toHaveAttribute("data-estado", "conversion_incompleta");
     expect(screen.getByTestId("ingreso-control")).toHaveAttribute("data-tono", "neutral");
@@ -112,7 +113,8 @@ describe("ReportesTab", () => {
 
   it("con reportes: la cifra oficial, la comprobación y el diario hasta el corte sin desde", () => {
     render(<ReportesTab reportes={reportes()} filtro={{ desde: RANGO_MES.from, hasta: RANGO_MES.to, error: null }} />);
-    expect(screen.getByTestId("ingreso-facturado")).toHaveTextContent("$1,000.00");
+    expect(screen.getByTestId("ingreso-facturado")).toHaveTextContent(/^\$1\.000,00$/);
+    expect(screen.getByTestId("ingreso-facturado")).not.toHaveTextContent("$1,000.00");
     expect(screen.getByText(/menos que lo facturado/)).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: `Balance de comprobación al ${RANGO_MES.to}` })).toBeInTheDocument();
     expect(screen.getByTestId("comprobacion-total-debe")).toHaveTextContent("600.00");
@@ -141,6 +143,7 @@ describe("ReportesTab", () => {
     expect(linea).not.toHaveTextContent(/más que lo facturado|menos que lo facturado/);
     // El saldo de 4.5 mezcla el nominal: no lleva signo de dólar.
     expect(screen.getByTestId("ingreso-mayor-ventas")).toHaveTextContent(/^nominal mixto \(no USD\)$/);
+    expect(linea).not.toHaveTextContent("$37.500,00");
     expect(linea).not.toHaveTextContent("$37,500.00");
     expect(linea.querySelector(CHECK_DE_EXITO)).toBeNull();
     expect(screen.queryByRole("link", { name: /Por contabilizar/ })).toBeNull();
@@ -152,8 +155,9 @@ describe("IngresoDelPeriodoCard (Contabilidad › Reportes y Reportes › Estado
     render(<IngresoDelPeriodoCard ingreso={resumirIngreso(FACTURAS_EN_USD, RANGO_MES, control(1000))} />);
     expect(screen.getByTestId("ingreso-control")).toHaveAttribute("data-tono", "success");
     expect(screen.getByTestId("ingreso-control")).toHaveTextContent(
-      "En el mayor (cuenta 4.5, asientos de factura): $1,000.00. Cuadra con el mayor (cuenta 4.5).",
+      "En el mayor (cuenta 4.5, asientos de factura): $1.000,00. Cuadra con el mayor (cuenta 4.5).",
     );
+    expect(screen.getByTestId("ingreso-control")).not.toHaveTextContent("$1,000.00");
     // El ícono que se pinta es el check de éxito, no solo el atributo espejo.
     expect(screen.getByTestId("ingreso-control").querySelector(CHECK_DE_EXITO)).not.toBeNull();
     expect(screen.queryByRole("link")).toBeNull();
@@ -188,8 +192,9 @@ describe("IngresoDelPeriodoCard (Contabilidad › Reportes y Reportes › Estado
     const linea = screen.getByTestId("ingreso-control");
     expect(linea).toHaveAttribute("data-estado", "mayor_menor");
     expect(linea).toHaveTextContent(
-      "En el mayor (cuenta 4.5, asientos de factura): $0.00. El mayor (cuenta 4.5) tiene $1,000.00 menos que lo facturado: no tiene ningún asiento de factura en el período.",
+      "En el mayor (cuenta 4.5, asientos de factura): $0,00. El mayor (cuenta 4.5) tiene $1.000,00 menos que lo facturado: no tiene ningún asiento de factura en el período.",
     );
+    expect(linea).not.toHaveTextContent(/\$0\.00|\$1,000\.00/);
     expect(linea).not.toHaveTextContent(/No comparable/);
     expect(screen.getByRole("link", { name: "Revisa qué falta en Por contabilizar" })).toHaveAttribute(
       "href",
@@ -200,8 +205,9 @@ describe("IngresoDelPeriodoCard (Contabilidad › Reportes y Reportes › Estado
   it("otros ingresos: el manual a 4.5 y el 4.6 se ven aparte", () => {
     render(<IngresoDelPeriodoCard ingreso={resumirIngreso(FACTURAS_EN_USD, RANGO_MES, control(1000, 1300))} />);
     expect(
-      screen.getByText(/Otros ingresos del mayor que no salen del asiento de una factura \(4\.6 y asientos manuales, también a 4\.5\): \$300\.00/),
+      screen.getByText(/Otros ingresos del mayor que no salen del asiento de una factura \(4\.6 y asientos manuales, también a 4\.5\): \$300,00/),
     ).toBeInTheDocument();
+    expect(screen.queryByText(/Otros ingresos.*\$300\.00/)).not.toBeInTheDocument();
   });
 });
 
@@ -210,10 +216,12 @@ describe("I2 · tarjeta del puente documental", () => {
     const datos = datosReversoGo1(); const rango = RANGOS_REVERSO_GO1.octubre;
     const i = await ingresoDelPeriodo(lectorReversoGo1(datos).client, rango, { mayor: controlReversoGo1(datos, rango) });
     render(<IngresoDelPeriodoCard ingreso={i} />);
-    expect(screen.getByTestId("ingreso-facturado")).toHaveTextContent("$0.00");
-    expect(screen.getByTestId("ingreso-puente")).toHaveTextContent(/Ajuste documental.*-\$100\.00/);
-    expect(screen.getByTestId("ingreso-puente")).toHaveTextContent(/Base comparada.*-\$100\.00/);
-    expect(screen.getByTestId("ingreso-puente")).toHaveTextContent(/Diferencia.*\$0\.00/);
+    expect(screen.getByTestId("ingreso-facturado")).toHaveTextContent(/^\$0,00$/);
+    expect(screen.getByText("Ajuste documental por anulaciones (USD):", { exact: false })).toHaveTextContent(/^Ajuste documental por anulaciones \(USD\): -\$100,00$/);
+    expect(screen.getByText("Base comparada · facturado + ajuste (USD):", { exact: false })).toHaveTextContent(/^Base comparada · facturado \+ ajuste \(USD\): -\$100,00$/);
+    expect(screen.getByText("Diferencia base − mayor (USD):", { exact: false })).toHaveTextContent(/^Diferencia base − mayor \(USD\): \$0,00$/);
+    expect(screen.getByTestId("ingreso-facturado")).not.toHaveTextContent("-$100,00");
+    expect(screen.getByTestId("ingreso-puente")).not.toHaveTextContent(/\$100\.00|\$0\.00/);
     expect(screen.getByTestId("ingreso-control")).toHaveAttribute("data-estado", "cuadra");
   });
   it("sin evidencia distingue null de cero, no muestra éxito ni cifra USD del mayor", () => {
@@ -221,6 +229,7 @@ describe("I2 · tarjeta del puente documental", () => {
     render(<IngresoDelPeriodoCard ingreso={i} />);
     const controlVisible = screen.getByTestId("ingreso-control");
     expect(controlVisible).toHaveAttribute("data-estado", "requiere_revision");
+    expect(controlVisible).not.toHaveTextContent(/\$0[,.]00/);
     expect(controlVisible.querySelector(CHECK_DE_EXITO)).toBeNull();
     expect(screen.getByTestId("ingreso-mayor-ventas")).toHaveTextContent(/^unidad sin verificar$/);
     expect(screen.getByTestId("ingreso-puente")).toHaveTextContent("No disponible");
