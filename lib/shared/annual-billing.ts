@@ -99,15 +99,15 @@ export function compareAnnualBilling(a: AnnualBillingRead, b: AnnualBillingRead)
   const delta = usdCents(b.subtotalUsd!) - usdCents(a.subtotalUsd!);
   return delta > 0n ? 1 : delta < 0n ? -1 : 0;
 }
-export function formatAnnualUsd(value: string | null): string {
+export function formatAnnualUsd(value: string | null, locale: "en-US" | "es-VE" = "en-US"): string {
   if (value === null) return "—";
   usdCents(value);
   const [whole, fraction] = value.split(".");
-  return `${whole.startsWith("-") ? "−" : ""}$${whole.replace("-", "").replace(/\B(?=(\d{3})+(?!\d))/g, ",")}.${fraction}`;
+  return `${whole.startsWith("-") ? "−" : ""}$${whole.replace("-", "").replace(/\B(?=(\d{3})+(?!\d))/g, locale === "es-VE" ? "." : ",")}${locale === "es-VE" ? "," : "."}${fraction}`;
 }
-export function billingStatus(value: AnnualBillingRead): string {
+export function billingStatus(value: AnnualBillingRead, formatoNumero: (n: number) => string = String): string {
   if (value.state === "no_disponible") return "Facturación anual no disponible";
-  if (value.state === "datos_invalidos") return `Datos de facturación inválidos${value.sinTasaCount ? ` · ${value.sinTasaCount} sin tasa` : ""}`;
-  if (value.state === "sin_tasa") return `Subtotal parcial · ${value.sinTasaCount} ${value.sinTasaCount === 1 ? "factura sin tasa" : "facturas sin tasa"}`;
+  if (value.state === "datos_invalidos") return `Datos de facturación inválidos${value.sinTasaCount ? ` · ${formatoNumero(value.sinTasaCount)} sin tasa` : ""}`;
+  if (value.state === "sin_tasa") return `Subtotal parcial · ${formatoNumero(value.sinTasaCount)} ${value.sinTasaCount === 1 ? "factura sin tasa" : "facturas sin tasa"}`;
   return "Facturación completa";
 }

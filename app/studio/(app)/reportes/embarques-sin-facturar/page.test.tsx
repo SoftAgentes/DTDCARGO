@@ -96,7 +96,7 @@ describe("Reporte real de embarques sin facturar · F1–F3", () => {
     await renderPage(f);
     expect(kpi("Llegó sin factura").getByText(/Importe no disponible/)).toBeInTheDocument();
     expect(kpi("Llegó sin factura").getByText(/1 sin tarifa disponible/)).toBeInTheDocument();
-    expect(kpi("Llegó sin factura").queryByText(/\$0\.00/)).toBeNull();
+    expect(kpi("Llegó sin factura").queryByText(/\$0,00/)).toBeNull();
     expect(screen.getByRole("row", { name: /WR-conocida/ })).toHaveTextContent("Sin tarifa");
   });
 
@@ -104,24 +104,24 @@ describe("Reporte real de embarques sin facturar · F1–F3", () => {
     const f = fixture();
     f.tables.warehouse_receipts_cn.push(receipt("faltante", "DTD-0002"));
     await renderPage(f);
-    expect(kpi("Llegó sin factura").getByText(/Subtotal conocido: \$1,700\.00/)).toBeInTheDocument();
+    expect(kpi("Llegó sin factura").getByText(/Subtotal conocido: \$1\.700,00/)).toBeInTheDocument();
     expect(kpi("Llegó sin factura").getByText(/1 sin tarifa disponible/)).toBeInTheDocument();
-    expect(kpi("Llegó sin factura").queryByText(/^\$1,700\.00 a facturar$/)).toBeNull();
+    expect(kpi("Llegó sin factura").queryByText(/^\$1\.700,00 a facturar$/)).toBeNull();
     expect(screen.getByRole("status", { name: "Resumen global por facturar" })).toHaveTextContent(/2 recepciones.*1 sin tarifa disponible/);
   });
 
-  it("F1: cero conocido sigue siendo $0.00 a facturar, no importe ausente", async () => {
+  it("F1: cero conocido sigue siendo $0,00 a facturar, no importe ausente", async () => {
     const f = fixture();
     f.tables.shipment_rate_snapshots = [snapshot("conocida", "0.00", "0.001", "1.00")];
     await renderPage(f);
-    expect(kpi("Llegó sin factura").getByText("$0.00 a facturar")).toBeInTheDocument();
+    expect(kpi("Llegó sin factura").getByText("$0,00 a facturar")).toBeInTheDocument();
     expect(kpi("Llegó sin factura").queryByText(/Importe no disponible/)).toBeNull();
   });
 
   it.each([
-    { ultimo: "1992547499.91", visible: "$90,071,992,547,409.91" },
-    { ultimo: "1992547499.92", visible: "$90,071,992,547,409.92" },
-    { ultimo: "1992547499.93", visible: "$90,071,992,547,409.93" },
+    { ultimo: "1992547499.91", visible: "$90.071.992.547.409,91" },
+    { ultimo: "1992547499.92", visible: "$90.071.992.547.409,92" },
+    { ultimo: "1992547499.93", visible: "$90.071.992.547.409,93" },
   ])("F1 precisión: la página real imprime $visible sin perder un centavo del agregado", async ({ ultimo, visible }) => {
     const f = fixture();
     const rates = [
@@ -166,9 +166,9 @@ describe("Reporte real de embarques sin facturar · F1–F3", () => {
     const cells = within(row).getAllByRole("cell");
     expect(cells[headings.indexOf("CBM congelado (m³)")]).toHaveTextContent(/^2$/);
     expect(cells[headings.indexOf("CBM actual (m³)")]).toHaveTextContent(actual == null ? "—" : actual.toLocaleString("es-VE", { maximumFractionDigits: 3 }));
-    expect(row).toHaveTextContent("$1,700.00");
-    expect(row).toHaveTextContent("$850.00/m³");
-    expect(row).not.toHaveTextContent("$2,550.00");
+    expect(row).toHaveTextContent("$1.700,00");
+    expect(row).toHaveTextContent("$850,00/m³");
+    expect(row).not.toHaveTextContent("$2.550,00");
     if (aviso) expect(within(row).getByText(aviso)).toBeInTheDocument();
     else expect(within(row).queryByText(/CBM actual (cambió|no disponible)/)).toBeNull();
   });
@@ -181,10 +181,10 @@ describe("Reporte real de embarques sin facturar · F1–F3", () => {
     ];
     await renderPage(f);
     const row = screen.getByRole("row", { name: /WR-conocida/ });
-    expect(row).toHaveTextContent("$100.00");
-    expect(row).toHaveTextContent("Mínimo $100.00");
-    expect(row).not.toHaveTextContent("$9,999.00");
-    expect(row).not.toHaveTextContent("$85.00");
+    expect(row).toHaveTextContent("$100,00");
+    expect(row).toHaveTextContent("Mínimo $100,00");
+    expect(row).not.toHaveTextContent("$9.999,00");
+    expect(row).not.toHaveTextContent("$85,00");
   });
 
   it("F3: vacío completo elegible admite Al día con alcance veraz", async () => {
@@ -211,8 +211,8 @@ describe("Reporte real de embarques sin facturar · F1–F3", () => {
     f.tables.shipment_rate_snapshots = Array.from({ length: 61 }, (_, i) => snapshot(`r${i}`, "1.00", "1", "1.00"));
     await renderPage(f);
     expect(screen.getAllByRole("row")).toHaveLength(61); // 60 observadas + encabezado
-    expect(kpi("Llegó sin factura").getByText(/Subtotal conocido: \$60\.00/)).toBeInTheDocument();
-    expect(kpi("Llegó sin factura").queryByText(/^\$60\.00 a facturar$/)).toBeNull();
+    expect(kpi("Llegó sin factura").getByText(/Subtotal conocido: \$60,00/)).toBeInTheDocument();
+    expect(kpi("Llegó sin factura").queryByText(/^\$60,00 a facturar$/)).toBeNull();
     expect(screen.getByRole("status", { name: "Resumen global por facturar" })).toHaveTextContent(/lectura parcial/i);
   });
 

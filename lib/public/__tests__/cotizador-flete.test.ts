@@ -35,7 +35,7 @@ describe("buildFleteWhatsAppMessage", () => {
     });
     expect(msg).toContain("Nansha → La Guaira");
     expect(msg).toContain("Marítimo LCL");
-    expect(msg).toContain("desde US$1,738");
+    expect(msg).toContain("desde US$1.738");
   });
 
   it("omite la línea de precio si es null o 0", () => {

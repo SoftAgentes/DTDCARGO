@@ -18,6 +18,53 @@ confidencialidad: interno
 
 ## Estado (2026-11-24)
 
+### Borrador humano WhatsApp · task_c206e384bd86
+
+Clasificación aceptada por el Director: CBM total, Peso total y Estimado web son
+lecturas humanas incluidas en la decisión de formato; código de estimado es identificador.
+Se elimina la espera autoimpuesta por consumidores externos no medidos.
+Allowlist: `lib/calculadora.ts`, `components/FclCalculator.tsx`,
+`lib/public/cotizador-flete.ts`, `lib/public/__tests__/cotizador-flete.test.ts`,
+`components/Cotizadores.cifras.test.tsx`, `components/Cotizadores.mensaje.test.tsx`,
+`__tests__/calculadora.test.ts`, `__tests__/calculadora-sin-peso.test.ts`, esta spec,
+`.agents/handoffs/task_8c7f8065a33f.md` y `.agents/handoffs/task_c206e384bd86.md`.
+DDP/consolidado comparten constructor: cantidad/peso conservan precisión del Number,
+total muestra exactamente dos decimales. Etiquetas, notas, códigos y firma permanecen.
+FCL y el análogo de fletes conservan sus redondeos contractuales ya existentes;
+solo se localizan cantidades humanas. API estructurada y motor no cambian.
+
+### Inspección complementaria · task_8c7f8065a33f
+
+Sobre `7866d4014`, allowlist: `lib/shared/cifras.ts`, `lib/calculadora.ts`,
+`components/FclCalculator.tsx`, `components/Cotizadores.cifras.test.tsx`,
+`__tests__/calculadora-cobertura.test.ts`, `lib/shared/__tests__/numero-pantalla.test.ts`,
+esta spec y `.agents/handoffs/task_8c7f8065a33f.md`.
+Se completa el precio humano de vecina sin cobertura (dos decimales) y los
+días FCL. Firma compartida acordada con Worker Reportes: `fmtNumeroPantalla(n,
+opciones?: OpcionesNumeroPantalla)`; opciones solo mínimo/máximo de fracciones.
+Sin opciones conserva `maximumSignificantDigits: 21` de `95ed5db10`; con fracciones
+se omiten cifras significativas y rigen las opciones y defaults de Intl.
+La clasificación outbound se completó en task_c206e384bd86: las líneas numéricas
+DDP son lectura humana y se localizan. No se encontró parser local y los externos
+no medidos son límite de evidencia, sin condicionar la localización autorizada.
+
+### Corte local de cotizadores públicos · task_f6d48f1306fd
+
+Base `62787ff61`, rama hija `SoftAgentes/cifras-0687-tarifas-local`.
+Allowlist propia: `components/FclCalculator.tsx`, `components/TarifasTabs.tsx`,
+`components/CalculadoraForm.tsx`, `components/CalculadoraForm.minimo-bateria.test.tsx`,
+`components/Cotizadores.cifras.test.tsx`, `lib/shared/cifras.ts`, esta spec,
+`.agents/handoffs/task_f6d48f1306fd.md`,
+`.agents/handoffs/0687-tarifas/observar.cjs` y `.agents/handoffs/0687-tarifas/antes.cjs`.
+Formato de pantalla: punto de miles y coma decimal mediante helper compartido;
+FCL y cabecera por CBM conservan redondeo entero, desglose conserva centavos
+solo cuando existen y CBM adopta el helper de hasta cuatro decimales.
+No se modifican tarifas, motor, multiplicación, conversiones, moneda ni destinos.
+Entrada decimal de tarifa/CBM/peso/medidas ya acepta ambos separadores mediante
+DecimalInput; contenedores FCL conserva su contrato entero >=1.
+Validación con datos ficticios, SSR/hidratación/teclado local, sin servicios ni envíos.
+El texto de WhatsApp solo se inspecciona localmente; su destino se conserva.
+
 Sam eligió literalmente «$1.234,50 · Más compacto (recomendado)» para importes
 USD en pantalla en español el 2026-11-24. Primera adopción local parcial:
 filas de Facturación, Cobranzas y vista de Recordatorios, mediante el helper
@@ -663,6 +710,7 @@ independientes; render de escritorio y móvil antes/después. Sin modificar
 reglas de nómina, beneficios, permisos, APIs, datos personales ni lecturas
 reales. No autoriza push ni verify general y no completa la spec global.
 
+
 ## Fase 3 compartida: money (task_43cb4919f95f)
 
 Base 76e1566cd. El default humano fmtUsd/fmtAmount adopta puntos de miles y
@@ -685,3 +733,50 @@ Dependencias de prueba adicionales verificadas por lectura (antes de editarlas):
 `app/studio/(app)/crm/_components/KommoClient.annual-billing.test.tsx`
 (nominal CRM usa fmtUsd), `__tests__/movil-referidos-cifras.test.tsx`
 (WhatsApp móvil usa fmtUsd). Se ajustan solo literales afectados, sin reglas.
+
+## 16. Sección 9.7: tarjetas USD completas (task_1a90374c911b)
+
+Decisión literal de Sam: `$1,200` para mil doscientos y `$1,250,000` para un millón doscientos cincuenta mil, con dólar, coma de miles y cifra completa, sin K ni M. Esta elección sustituye las alternativas previas para tarjetas USD. Los nueve KPI antes compactos conservan unidades y redondeo único del absoluto con signo. Las tarjetas que ya mostraban centavos los conservan (precisión aclarada por el Director). No cambia negocio ni FX. VES pendiente; tablas, rankings, pies, PDF, Facturación y Cobranzas fuera del slice.
+
+Allowlist exacta previa al producto:
+- `lib/money.ts`
+- `lib/money.test.ts`
+- `app/studio/(app)/reportes/_components/ReportesClient.tsx`
+- `app/studio/(app)/reportes/_components/ReportesClient.usd-cards.test.tsx`
+- `docs/specs/0687-rebrand-cifras-formato-ve/spec.md`
+- `.agents/handoffs/task_1a90374c911b.md`
+
+Validación focal serial; sin verify global, push ni producción. La spec global conserva su estado. Evidencia e inventario por uso en el handoff.
+
+## 17. Corrección definitiva de Reportes: separadores venezolanos
+
+Sam: «La regla general: todo va a ser puntos, nada más los decimales coma». Sustituye la coma de miles de la sección 16: $1.200 y $1.250.000 en las nueve tarjetas a unidades; las tarjetas y filas con centavos conservan $1.234,50. Anuales exactos sin Number. Importe en fila/nota completo, sin convertirlo en escala abreviada; K/M solo permitido en etiquetas de escala gráfica con unidad. Conteos, medidas y porcentajes conservan precisión, cambian separadores de presentación. Datos, CSV, SVG geométrico, FX y cálculos permanecen canónicos.
+
+Allowlist exacta de la corrección local separada del reflujo:
+- `lib/shared/cifras.ts`
+- `lib/shared/annual-billing.ts`
+- `lib/money.ts`
+- `lib/money.test.ts`
+- `lib/studio/accounting/ingreso-periodo.ts` (solo formateador opcional de textos)
+- `app/studio/(app)/contabilidad/_components/IngresoDelPeriodoCard.tsx` (formateador opcional compatible)
+- `app/studio/(app)/reportes/_components/ReportesClient.tsx`
+- `app/studio/(app)/reportes/_components/BuilderView.tsx`
+- `app/studio/(app)/reportes/_components/charts.tsx`
+- `app/studio/(app)/reportes/embarques-sin-facturar/page.tsx`
+- Pruebas focales existentes de Reportes y `ReportesClient.ve.test.tsx`
+- `docs/specs/0687-rebrand-cifras-formato-ve/spec.md`
+- `.agents/handoffs/task_a8b832bb76b1.md`
+
+Los callers anteriores de helpers compartidos conservan su salida por defecto; adopción explícita solo desde Reportes. Sin push, sin verify global.
+
+## 18. Regresión de lectura conjunta en Reportes (task_14f57b3d5995)
+
+Base exacta 95ed5db10, hijo local. Localizar los conteos de facturas/recibos sin tasa en filas, pie, Aging y tooltip mensual, y el porcentaje de costo sobre ingreso tras su redondeo previo. Conservar cero, cobertura, precisión, CSV/exportes y props numéricas canónicas. fmtNumeroPantalla mantiene firma y comportamiento; coordinación con Cotizadores documentada en handoff.
+
+Allowlist exacta previa a producto:
+- `app/studio/(app)/reportes/_components/ReportesClient.tsx`
+- `app/studio/(app)/reportes/_components/ReportesClient.conteos.test.tsx`
+- `docs/specs/0687-rebrand-cifras-formato-ve/spec.md`
+- `.agents/handoffs/task_14f57b3d5995.md`
+
+Validación focal serial, sin verify global, push ni producción.

@@ -25,7 +25,8 @@ describe("0572-b · Reportes anual visible", () => {
   render(<ReportesClient category="com" period="1A" rep="by-client" byClient={data} />);
   expect(screen.getByText("Cliente sintético")).toBeInTheDocument();
   expect(screen.getAllByText(billingStatus(billing)).length).toBeGreaterThan(0);
-  expect(screen.getAllByText(formatAnnualUsd(billing.subtotalUsd)).length).toBeGreaterThan(0);
+  expect(screen.getAllByText(formatAnnualUsd(billing.subtotalUsd, "es-VE")).length).toBeGreaterThan(0);
+  expect(screen.getByText(data.billing.state === "completo" ? "Facturado" : "Subtotal conocido").parentElement).toHaveTextContent(formatAnnualUsd(data.billing.subtotalUsd, "es-VE"));
   expect(screen.getByRole("button", { name: /exportar csv/i })).toBeEnabled();
   if (billingNumber(billing) === null) expect(screen.getAllByText("Por revisar").length).toBeGreaterThan(0);
   expect(screen.queryByText("SQL privado")).not.toBeInTheDocument();

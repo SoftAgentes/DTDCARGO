@@ -612,3 +612,15 @@ Base 62787ff61. Allowlist exacta:
 Sin cambios de negocio, servidores, payloads ni permisos. Verify general en el conjunto; sin publicación. El asistente conserva acciones por paso junto a su consecuencia, sin trasladarlas a una primaria global. Pie de salida sin formulario; la ficha de lectura usa DrawerFooter con enlace de navegación real.
 Medición: ambos pasan de 560 a `sm` 520; la composición de lectura y los pasos caben sin desbordamiento a 1400/390/320. Se conserva el límite móvil de DrawerShell (96vw). Detalle usa DrawerFooter con navegación real a Tracking y Cerrar; asistente conserva pie de salida sin formulario y acciones por paso junto al riesgo. No hay pie Siguiente/Anterior ni ejecución global del plan. Clasificación: cumplimiento BTN-01/A11Y-01 en el alcance medido; no aplica submit de formulario; composición de salida documentada, sin promoción CMP. Verify general y aceptación integrada siguen pendientes del conjunto.
 - Evidencia durable de este corte (allowlist): `docs/specs/0688-rebrand-simetria-pantallas/assets/embarques-paneles-evidencia.json`.
+### Grupo operativo: reflujo de Reportes (task_a8b832bb76b1)
+
+Base aprobada de cifras `0582d9fec`; rama hija independiente. Corregir ancestros que ensanchan el documento a 320/390, preservando texto, cifras, columnas, teclado y escritorio. El scroll interno de tablas completas es intencional y debe ser enfocable, sin ocultar overflow global. Sin consultas, FX ni cambios de formato.
+
+Allowlist exacta previa al producto:
+- `app/studio/(app)/reportes/_components/ReportesClient.tsx`
+- `app/studio/(app)/reportes/_components/ReportesClient.reflow.test.tsx`
+- `app/studio/(app)/reportes/_components/ReportesClient.css`
+- `docs/specs/0688-rebrand-simetria-pantallas/spec.md`
+- `.agents/handoffs/task_a8b832bb76b1.md`
+
+Banco focal serial y evidencia antes/después por vista a 320/390/1440. Sin push ni verify global. No cierra la spec general.
