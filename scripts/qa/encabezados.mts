@@ -239,6 +239,23 @@ export function inventory(root: string, supplied?: Record<string,string>) {
     if(ts.isCallExpression(d)) return [{...zero(),unknown:[`componente construido por llamada:${key}`]}];
     return expr(d);
   }
+  function nextNotFoundOnly(u:Unit):boolean {
+    const fn=u.defs.get(u.exports.get('default')??'default');
+    if(!fn||!ts.isFunctionDeclaration(fn)||fn.asteriskToken||!fn.body||!fn.modifiers?.some(m=>m.kind===ts.SyntaxKind.DefaultKeyword)) return false;
+    if(u.ast.statements.some(s=>s!==fn&&!ts.isImportDeclaration(s)&&!ts.isEmptyStatement(s))) return false;
+    let expression:ts.Expression|undefined;
+    if(ts.isBlock(fn.body)) {
+      const statements=fn.body.statements.filter(s=>!ts.isEmptyStatement(s));
+      if(statements.length!==1) return false;
+      const statement=statements[0];
+      if(ts.isExpressionStatement(statement)||ts.isReturnStatement(statement)) expression=statement.expression;
+    } else expression=fn.body;
+    if(!expression||!ts.isCallExpression(expression)||!ts.isIdentifier(expression.expression)||expression.arguments.length||expression.questionDotToken) return false;
+    const local=expression.expression.text;
+    const boundNames=(name:ts.BindingName):string[]=>ts.isIdentifier(name)?[name.text]:name.elements.flatMap(e=>ts.isBindingElement(e)?boundNames(e.name):[]);
+    if(u.defs.has(local)||fn.parameters.some(p=>boundNames(p.name).includes(local))) return false;
+    return u.ast.statements.some(s=>ts.isImportDeclaration(s)&&ts.isStringLiteral(s.moduleSpecifier)&&s.moduleSpecifier.text==='next/navigation'&&s.importClause&&!s.importClause.isTypeOnly&&s.importClause.namedBindings&&ts.isNamedImports(s.importClause.namedBindings)&&s.importClause.namedBindings.elements.some(e=>!e.isTypeOnly&&e.name.text===local&&(e.propertyName?.text??e.name.text)==='notFound'));
+  }
   const pages=[...sources.keys()].filter(f=>/\/(page|layout|error|not-found|default)\.tsx$/.test(f)||f.endsWith('/DiplomaPrint.tsx')).sort();
   const routes=pages.map(file=>{
     const route=file.replace(/^app/,'').replace(/\/\([^/]+\)/g,'').replace(/\/page\.tsx$/,'');
@@ -250,7 +267,7 @@ export function inventory(root: string, supplied?: Record<string,string>) {
     if(file.endsWith('/page.tsx')) for(const l of layouts.slice().reverse()) states=component(l,'default',new Set(),states);
     const u=unit(file)!;
     const redirectOnly=!/return\s*[(<]|return\s+\w/.test(u.ast.text)&&/\bredirect\s*\(/.test(u.ast.text);
-    const classification=special?'impresión: cuatro variantes alternativas':file.endsWith('/layout.tsx')?'layout':/\/(error|not-found)\.tsx$/.test(file)?'estado de error':file.includes('/@')?'slot':redirectOnly?'redirect sin UI':file.includes('/(auth)/')?'autenticación':file.includes('/(panel)/')?'panel embebido':'módulo';
+    const classification=special?'impresión: cuatro variantes alternativas':file.endsWith('/layout.tsx')?'layout':/\/(error|not-found)\.tsx$/.test(file)?'estado de error':file.includes('/@')?'slot':nextNotFoundOnly(u)?'notFound sin UI':redirectOnly?'redirect sin UI':file.includes('/(auth)/')?'autenticación':file.includes('/(panel)/')?'panel embebido':'módulo';
     return {file,route,classification,layouts,states:unique(states)};
   });
   const canonicalImplementation=unit(canon)?component(canon,'EncabezadoPagina',new Set(),[zero()],true):[];
@@ -260,7 +277,7 @@ export function inventory(root: string, supplied?: Record<string,string>) {
 export type Inventory=ReturnType<typeof inventory>;
 export function snapshot(data:Inventory) {
   const pending=data.sites.filter(s=>s.kind==='literal'&&s.file!==canon).map(s=>s.id).sort();
-  const screens=Object.fromEntries(data.routes.filter(r=>!['layout','redirect sin UI'].includes(r.classification)).map(r=>[r.file,{
+  const screens=Object.fromEntries(data.routes.filter(r=>!['layout','redirect sin UI','notFound sin UI'].includes(r.classification)).map(r=>[r.file,{
     classification:r.classification,
     scenarios:Object.fromEntries(r.states.map(s=>[s.guards.slice().sort().join('|')||'principal',{titles:s.titles.length,origins:s.titles,canonical:s.canonical,unknown:s.unknown}])),
   }]));

@@ -995,3 +995,22 @@ Contrato de regresión SDD-0603 adaptado antes de editar su prueba: Facturación
 sustituye su secundario Volver por el enlace padre de Migas con mínimo táctil 44px;
 Reportes conserva el secundario existente. Mantener verificación del destino,
 asociación de actual y control operable, sin eliminar cobertura de Reportes.
+
+
+### F15 · errores y páginas no disponibles (task_0597051b548b)
+Base 60d2a7a14. Allowlist previa del corte, con ampliaciones de routing decididas tras comparar Next:
+- `app/studio/_components/EstadoNoDisponible.tsx` (pieza local sin registro ni props de error).
+- `app/studio/not-found.tsx`, `app/studio/(app)/not-found.tsx`.
+- `app/studio/(app)/[...rutaNoDisponible]/page.tsx` (solo notFound, conserva los guards del grupo).
+- `app/studio/error.tsx` (padre que cubre fallos del layout (app); no cubre su propio layout Studio).
+- `scripts/studio-errores-fixture.mjs`, `scripts/studio-errores-next-matriz.mjs`.
+- `scripts/tests/studio-errores-contract.node.mjs`.
+- `docs/specs/0688-rebrand-simetria-pantallas/f15-matriz.md`.
+- `.agents/handoffs/task_0597051b548b.md` y esta spec.
+No tocar loading ni @ficha (F12), límites públicos, error.tsx vigente del grupo, permisos ni consultas de negocio. Comparación sintética Next: sin límites, solo Studio, solo (app), ambos; la URL desconocida necesita catch-all. El catch-all exterior se descarta a favor del grupo autenticado; ninguno recibe parámetros de registro ni convierte excepciones en resultados normales. La selección de límite se contrasta con snapshot completo; Flight serializado no prueba qué se ve. Los slots conservan regreso por historial y filtros. El acceso directo usa Link a /studio sin necesitar historial, con prefetch desactivado. El índice real pasa por /studio/resumen y /studio/dashboard, con guards sin cambios. La evidencia y sus límites quedan en f15-matriz.md y handoff; no se declara completa la SDD acumulada ni se autoriza publicar.
+
+### Revisión F15 · encabezados (task_24e4b1c445a4)
+Hijo desde f0c662802. Allowlist previa: `app/studio/_components/EstadoNoDisponible.tsx`, `app/studio/error.tsx`, `scripts/tests/studio-errores-contract.node.mjs`, esta spec y `.agents/handoffs/task_24e4b1c445a4.md`. Se delegan título y subtítulo al EncabezadoPagina existente, sin ampliar API ni autorizar deuda. El ID actual se conserva en span dentro de titulo ReactNode, de modo que section/alert mantienen nombre accesible y referencia única. Se comprobarán AST y SSR de ambos estados y reexports auxiliares; rutas, callbacks, links, copy y foco quedan conservados. Gate integrado bff988492 se consulta en lectura; escenarios nuevos se coordinan con su autor, sin whitelist de h1 ni regeneración ciega. No navegador ni matriz Next ni Vitest sin cesión de QA color.
+
+### Conciliación QA F15 · encabezados (task_13b3ed8d5596)
+Hijo propio desde bff988492, con merge normal de F15 y su cierre documental eea2b6e2c. Ediciones limitadas al analizador/contratos Node, manifiesto/matriz/documentación y handoff: producto F15 y pieza canónica solo por merge. El catch-all puro con notFound importado de Next se clasifica como auxiliar sin UI mediante AST estricto, con positivos y negativos SSR/AST; homónimos y caminos hacia UI no quedan exentos. Se incorporan tres superficies adoptadas, conservando los 92 pendientes exactos de bff: las dos bajas pertenecían a f0c y no generan créditos. Evidencia por identidad/hash y límites en [encabezados-contrato.md](encabezados-contrato.md). Tanda Node serial tras QA color, sin navegador ni verify general; no cierra aceptación global ni publicación.
