@@ -62,7 +62,11 @@ export function ReassignClientPanel({
   const [cargando, startPreview] = useTransition();
 
   const panelRef = useRef<HTMLDivElement>(null);
+  // La selección y la sesión del diálogo comparten identidad; no basta el id
+  // del cliente porque puede elegirse de nuevo tras editar o reabrir.
+  const solicitudRef = useRef(0);
   const cerrar = () => {
+    solicitudRef.current += 1;
     setOpen(false);
     setQuery("");
     setCliente(null);
@@ -73,13 +77,21 @@ export function ReassignClientPanel({
   };
   useDialogA11y(panelRef, { onClose: cerrar, pending: cargando, enabled: open });
 
-  const elegir = (hit: ClientSearchHit) => {
-    setCliente(hit);
-    setQuery(`${hit.markbox} · ${hit.name}`);
+  const revisar = (hit: ClientSearchHit) => {
+    const solicitud = ++solicitudRef.current;
     setPrevia(null);
     setError(null);
+    setNoDisponible(false);
     startPreview(async () => {
-      const res = await previewReassignShipmentClient(shipmentId, hit.id);
+      let res: Awaited<ReturnType<typeof previewReassignShipmentClient>>;
+      try {
+        res = await previewReassignShipmentClient(shipmentId, hit.id);
+      } catch {
+        if (solicitud !== solicitudRef.current) return;
+        setError("No pudimos revisar el cliente. Inténtalo de nuevo.");
+        return;
+      }
+      if (solicitud !== solicitudRef.current) return;
       if (res.ok) {
         setPrevia(res.resultado);
       } else {
@@ -87,6 +99,12 @@ export function ReassignClientPanel({
         setNoDisponible(res.noDisponible === true);
       }
     });
+  };
+  const elegir = (hit: ClientSearchHit) => {
+    setCliente(hit);
+    setQuery(`${hit.markbox} · ${hit.name}`);
+    setMotivo("");
+    revisar(hit);
   };
 
   const bloqueos = previa ? textosBloqueos(previa.blockers) : [];
@@ -183,15 +201,28 @@ export function ReassignClientPanel({
                 id="reasignar-cliente"
                 value={query}
                 onManualChange={(text) => {
+                  solicitudRef.current += 1;
                   setQuery(text);
                   setCliente(null);
                   setPrevia(null);
+                  setMotivo("");
                   setError(null);
+                  setNoDisponible(false);
                 }}
                 onSelect={elegir}
                 disabled={noDisponible}
               />
             </div>
+
+            {cliente && !previa && !cargando && !noDisponible && (
+              <button
+                type="button"
+                className="studio-btn studio-btn-ghost studio-btn-sm"
+                onClick={() => revisar(cliente)}
+              >
+                Revisar el cliente
+              </button>
+            )}
 
             {cargando && (
               <p role="status" style={{ font: "400 13px/1.4 var(--f-sans)", color: "var(--ink-soft)", margin: 0 }}>
@@ -285,15 +316,32 @@ export function ReassignClientPanel({
                 aria-describedby={descripcionPasar}
                 onAction={async () => {
                   if (!cliente) return { error: "Elige un cliente de la lista." };
-                  const res = await reassignShipmentClient(shipmentId, cliente.id, motivo);
+                  const solicitud = solicitudRef.current;
+                  let res: Awaited<ReturnType<typeof reassignShipmentClient>>;
+                  try {
+                    res = await reassignShipmentClient(shipmentId, cliente.id, motivo);
+                  } catch (err) {
+                    if (solicitud !== solicitudRef.current) return;
+                    throw err;
+                  }
+                  // Una escritura efectiva sigue siendo global aunque el
+                  // operador ya haya abierto otro borrador del mismo embarque.
+                  if (res.ok && res.resultado.outcome === "reassigned") {
+                    toast.success(`Embarque ${shipmentCode} pasado a ${res.resultado.newMarkbox}`);
+                    if (solicitud === solicitudRef.current) cerrar();
+                    else {
+                      solicitudRef.current += 1;
+                      setPrevia(null);
+                    }
+                    router.refresh();
+                    return;
+                  }
+                  if (solicitud !== solicitudRef.current) return;
                   if (!res.ok) return { error: res.error };
                   if (res.resultado.outcome !== "reassigned") {
                     setPrevia(res.resultado);
                     return { error: "Algo cambió y ahora no se puede. Revisa los motivos." };
                   }
-                  toast.success(`Embarque ${shipmentCode} pasado a ${res.resultado.newMarkbox}`);
-                  cerrar();
-                  router.refresh();
                 }}
                 onError={setError}
               />

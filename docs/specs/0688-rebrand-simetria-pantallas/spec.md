@@ -16,7 +16,15 @@ confidencialidad: interno
 > Cada módulo arma a mano su encabezado, su panel lateral, su tabla y sus espacios. Por eso el ERP no se ve igual de una sección a otra.
 > Sin migraciones, sin datos de producción y sin PII. Etiquetas: **C** código leído · **M** medido · **I** inferencia · **NV** sin verificar.
 
+### Tracking · correspondencia de reasignación (task_ae5f742f59b9)
+
+Hijo aislado desde `50cb322f7`: asegurar que selección, vista previa, motivo y confirmación pertenecen al mismo destino/sesión, descartando respuestas y errores anteriores tras solapamiento, edición manual o cierre. Allowlist: `ReassignClientPanel.tsx`, `tracking/[id]/__tests__/reasignar-orden.test.tsx`, esta subsección y `.agents/handoffs/task_ae5f742f59b9.md`; sin cambios de copy, permisos, acciones servidor ni writes reales. Banco React con promesas controladas y dobles locales; diagnóstico de los rojos previos separado de esta carrera. No cierra F13 global ni cambia otras ramas.
+
+Autorización posterior del Director `msg_57f778a5ca4c`: commit QA separado para `tracking/[id]/__tests__/tracking-razones-resto.test.tsx` y `tracking/[id]/__tests__/carga-razones.test.tsx`, observando transición pendiente y estado definitivo con promesas controladas, nombre y ayuda del botón; sin sleeps ni cambios de producto para acomodar pruebas. Los rojos de ambos casos de motivo y noDisponible ocurren al consultar antes de terminar useTransition; se cotejan los dos intentos del verify y se conservan sus recibos.
+
 ## Objetivos de Sam (2026-11-20)
+
+Corte correctivo `task_2e96687f8010` desde `e14fdc7fb`: contener rechazos de preview alrededor del await y recuperar la revisión vigente; respetar el éxito efectivo de confirmación global con toast/refresh únicos e invalidar cualquier preview posterior tomada antes de conocerlo, preservando borrador. Allowlist: `ReassignClientPanel.tsx`, `tracking/[id]/__tests__/reasignar-orden.test.tsx`, esta nota y `.agents/handoffs/task_2e96687f8010.md`. Nuevos textos solo para error recuperable de transporte y repetir revisión sin perder el motivo; acciones/DB, permisos y QA de otras suites intactos. Banco React con límite, rechazos controlados y dobles locales, sin navegador/verify/publicación; no cierra F13 global.
 
 ### Tracking · retorno de foco del pie (task_981fab9ae340)
 
