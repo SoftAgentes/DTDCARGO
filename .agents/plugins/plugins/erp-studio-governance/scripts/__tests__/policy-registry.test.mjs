@@ -37,7 +37,8 @@ describe("PLG-01 policy registry", () => {
     // 6 desde SDD-0628: `aviso` entra `proposed`.
     // 7 desde SDD-0660 (`date-field` entra `proposed`); 8 con SDD-0688 fase 2
     // (`encabezado-pagina` entra `proposed`).
-    expect(registry.components).toHaveLength(11);
+    expect(registry.components).toHaveLength(12);
+    expect(registry.components.find(({ id }) => id === "copiar-codigo")?.status).toBe("proposed");
     expect(registry.components.find(({ id }) => id === "migas")?.status).toBe("proposed");
     expect(registry.components.find(({ id }) => id === "date-field")?.status).toBe("proposed");
     const numericInput = registry.components.find(
