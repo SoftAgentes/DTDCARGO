@@ -1359,12 +1359,14 @@ Allowlist exacta:
 - `app/entrar/EntrarForm.tsx`: acción/foco azul, lectura tinta, avisos semánticos, ilustración neutral y vidrio existente con contraste sobre navy.
 - `app/entrar/[code]/_components/EntrarButton.tsx`: solo comentario visual obsoleto, sin lógica.
 - `app/entrar/__tests__/rebrand-acceso-0686.test.tsx`: contrato focal del grupo.
-- `docs/design/entrar-0686/crear.cjs`, `docs/design/entrar-0686/verificar.cjs`, `docs/design/entrar-0686/README.md`: banco aislado y evidencia sintética.
-- `.agents/handoffs/task_62bba84d9552.md` y esta spec: inventario, medición y cierre.
+- `docs/design/entrar-0686/banco.cjs`, `docs/design/entrar-0686/crear.cjs`, `docs/design/entrar-0686/verificar.cjs`, `docs/design/entrar-0686/README.md`: banco aislado, resolución congelada de dependencias y evidencia sintética.
+- `.agents/handoffs/task_62bba84d9552.md`, `.agents/handoffs/task_0c46206acd23.md` y esta spec: inventario, medición y cierre; el segundo handoff corresponde únicamente al ajuste posterior de QA/docs aprobado sobre 55422cb6c.
 
 Identidad conservada: logo/wordmark y rótulo DTD Cargo del marco de /entrar/[code]. btn-primary de ese botón ya resuelve a azul. No se cambia app/portal/(auth), autenticación/backend ni se amplía al Portal autenticado, Studio o móvil. Navegador se programa en serie tras verify/Nómina; el banco sustituye las acciones por callbacks de memoria.
 
 **Corte local 2026-11-25:** 84/84 pruebas focales y banco hidratado con CSS real: seis recorridos (320/390/1280, claro/oscuro), ocho resultados adicionales y cuatro superficies de código/no disponible. Menor contraste muestreado: error 5,42:1; foco 6,32:1; primaria 7,00:1. Fuentes Archivo/Archivo Black reales y contrato no visual conservados. Recibos, inventario y límites en `docs/design/entrar-0686/README.md` y handoff propio; no se ejecutaron verify, tipos globales ni build Next. Sin servicios, envíos, push ni despliegue; recurso liberado a F12, sin declarar completa toda la fase 4.
+
+**Ajuste QA posterior sobre 55422cb6c aprobado:** resolución propia con lock/versiones comprobados, alternativa --deps-root explícita, salida aislada y resolución del verificador sin Chromium. Build-only produce bundle/CSS/index idénticos al recibo previo; fuentes y ocho inputs iguales a los blobs aprobados. Solo cambian QA/docs, sin repetir prueba de producto ni ocupar navegador; límites y huellas en README y handoff task_0c46206acd23.
 
 ### Fases 2 a 5
 

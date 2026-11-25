@@ -1,8 +1,16 @@
 // Corre únicamente cuando el coordinador concede el turno de navegador.
-const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),{createRequire}=require('node:module');
-const root=path.resolve(__dirname,'../../..'),deps=path.resolve(root,'../rebrand-0686-menu-portal'),r=createRequire(path.join(deps,'package.json'));
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
+const {root,hash,options,dependencies}=require('./banco.cjs');
+const config=options(process.argv.slice(2),'verificar'),{r,report}=dependencies(config.deps);
 const {chromium,expect}=r('@playwright/test'),sharp=r('sharp');
-const out=path.join(process.env.LOCALAPPDATA,'DTD-rebrand-evidencia/task_62bba84d9552');
+if(config.resolveOnly){console.log(JSON.stringify({status:'RESUELTO',chromiumLaunched:false,dependencies:report},null,2));process.exit(0);}
+const out=config.out;
+if(!fs.existsSync(path.join(out,'manifest.json')))throw new Error('Falta manifest.json del banco en --out');
+if(fs.readdirSync(out).some(file=>file.endsWith('.png')||file==='runtime.json'))throw new Error('La salida ya contiene pruebas; no se sobrescriben');
+const manifest=JSON.parse(fs.readFileSync(path.join(out,'manifest.json'),'utf8'));
+assert.equal(manifest.dependencies.lockSha256,report.lockSha256,'Lock distinto del banco');
+for(const [file,value]of Object.entries(manifest.inputs))assert.equal(hash(path.join(root,file)),value,`Fuente distinta del banco: ${file}`);
+for(const [file,value]of Object.entries(manifest.artifacts))assert.equal(hash(path.join(out,file)),value,`Artefacto distinto del banco: ${file}`);
 function lum(rgb){return rgb.map(x=>x/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4).reduce((a,x,i)=>a+x*[.2126,.7152,.0722][i],0)}
 function ratio(a,b){const x=[lum(a),lum(b)].sort((a,b)=>a-b);return(x[1]+.05)/(x[0]+.05)}
 async function contrast(page,loc,property='color'){await loc.scrollIntoViewIfNeeded();const fg=await loc.evaluate((e,p)=>getComputedStyle(e)[p],property);const rgb=fg.match(/[\d.]+/g).map(Number).slice(0,3);await loc.evaluate(e=>e.classList.add('probe'));

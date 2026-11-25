@@ -2,7 +2,7 @@
 
 Base d31753859. Preparación local, sin autenticación, servicios ni envíos. Solo se migra la superficie pública de acceso; el Portal autenticado, Studio y móvil quedan fuera.
 
-`crear.cjs --build-only` compila un banco pequeño con los componentes reales y CSS/Tailwind de este checkout, usando dependencias ya instaladas del hermano rebrand-0686-menu-portal. No instala, no arranca Next y no copia .env. Sin el flag sirve exclusivamente en 127.0.0.1:8782; cualquier nueva ejecución requiere turno coordinado. `verificar.cjs` es la matriz focal de navegador; el resultado de la ejecución autorizada figura abajo.
+`crear.cjs --build-only` compila un banco pequeño con los componentes reales y CSS/Tailwind de este checkout. Las dependencias se resuelven desde el propio checkout; una alternativa requiere `--deps-root` explícito y el mismo lockfile. No instala, no arranca Next y no copia .env. Sin el flag sirve exclusivamente en 127.0.0.1:8782; cualquier nueva ejecución de servidor o navegador requiere turno coordinado. `verificar.cjs` es la matriz focal de navegador; el resultado de la ejecución autorizada figura abajo.
 
 Estado inicial normal en `/?state=normal`; cambia a `error`, `enlace`, `crear_portal`, `sin_portal`, `sin_comprobar` o `sin_cuenta` para que la acción de memoria devuelva ese resultado al enviar el formulario. `surface=code` monta el marco puro y el botón reales del código; `surface=unavailable` monta el fragmento no disponible. Los export adicionales de fragmentos solo existen en el bundle del arnés, nunca en el producto. Ninguna página servidor ni acción real se ejecuta.
 
@@ -73,3 +73,42 @@ Todo queda en `%LOCALAPPDATA%/DTD-rebrand-evidencia/task_62bba84d9552/`: `runtim
 El primer banco falló por `process.env` sin sustituir; se corrigió solo el arnés con entorno vacío. El foco inicialmente muestreaba la selección del input; se excluyó esa selección de la captura del fondo, sin cambiar producto. El recorrido de crear_portal se ajustó a su enlace existente, sin inventar una primaria; un error de codificación en el selector sintético se corrigió antes del recibo final. Esos intentos no cuentan como cobertura aprobada.
 
 No se ejecutó la página de servidor que consulta un código real ni el flujo de auth/backend: el marco y el fragmento no disponible se exportan solo en memoria al compilar el banco. El caso válido usa saludo Demo y código sintético con callback de memoria. No se probó un proveedor de correo, sesión, cuenta autenticada, lector de pantalla ni robots reales. `/portal/(auth)/registro`, callback, acciones y páginas de servidor conservan bytes de la base. No se amplió la tarea a Studio/móvil ni al Portal autenticado.
+
+## Ajuste posterior de QA sobre producto aprobado 55422cb6c
+
+El Director aprobó el delta de producto y pidió únicamente portabilidad y custodia del banco. `banco.cjs` centraliza opciones, resolución y validación; ningún archivo del runtime público cambió en este ajuste.
+
+Desde la raíz del checkout, con dependencias instaladas mediante `pnpm install --frozen-lockfile`:
+
+```powershell
+# Compilar sin servidor; imprime el directorio temporal único de la salida.
+node docs/design/entrar-0686/crear.cjs --build-only
+# O elegir una salida nueva y vacía; nunca usar el directorio del recibo anterior.
+node docs/design/entrar-0686/crear.cjs --build-only --out C:/evidencia/entrar-nueva
+# Solo resolver y cargar paquetes del verificador, sin lanzar Chromium ni escribir pruebas.
+node docs/design/entrar-0686/verificar.cjs --resolve-only
+# Alternativa explícita: checkout con package.json, lock y node_modules compatibles.
+node docs/design/entrar-0686/verificar.cjs --resolve-only --deps-root C:/checkouts/dependencias-compatibles
+```
+
+`--deps-root` también se admite en `crear.cjs`. No hay búsqueda de un hermano por nombre, ruta `.pnpm/esbuild@...` fija ni variable de entorno adicional. La resolución normal de Node parte del package.json elegido; cada paquete debe quedar dentro de su node_modules físico, impidiendo fallback a instalaciones superiores. En esta PC el node_modules propio sigue siendo la junction preexistente al hermano: se informa `dependencyRealRoot`, no se afirma una instalación física nueva ni se modifica esa junction.
+
+Se exige igualdad SHA256 entre el lock del producto, el lock de la raíz elegida y `node_modules/.pnpm/lock.yaml`; se contrasta la versión de cada dependencia directa contra el importer, cada paquete contra las entradas del lock y el enlace tsx→esbuild contra su snapshot. Se usa tsx para resolver su dependencia esbuild, sin fijar una versión en el código. El formato admitido es pnpm lock v9. El manifest registra versiones, rutas físicas, hashes de package.json, entradas de producto, CSS/fuentes y artefactos. Esto verifica correspondencia del lock y versiones, no audita la integridad de todos los archivos instalados.
+
+La salida por defecto usa un directorio único del temporal del sistema. `--out` de creación exige directorio inexistente o vacío. Para el futuro turno autorizado de navegador, ejecutar `crear.cjs --out <directorio-nuevo>` sin build-only y luego `verificar.cjs --out <ese-directorio>`; el segundo valida las huellas del manifest antes de lanzar Chromium, exige --out y rechaza una carpeta con capturas o runtime previos. El servidor conserva 127.0.0.1:8782 y el verificador conserva la regla deny de toda petición fuera de ese origen. `--resolve-only` no requiere servidor, salida ni binario Chromium disponible; no evalúa esa regla en una red real.
+
+### Comprobación liviana de este ajuste
+
+PASÓ build-only con resolución propia: 846 candidatos. PASARON 11 comprobaciones de opciones, dos salidas temporales distintas, rechazo de salida ocupada, lock incompatible, resolución normal y alternativa explícita con paquetes iguales; más sintaxis de los tres scripts y diff --check. Versiones efectivas: tsx 4.23.15; esbuild 0.28.1; Tailwind/postcss/node/oxide 4.3.5; React/React DOM 19.3.1; Playwright 1.65.1; sharp 0.35.5. Lock SHA256 `faa9df387bd3c3af6f7fde015edeecd5927d32927b53448b286676af120b174d`.
+
+Salida nueva de esta comprobación: `C:/Users/AKX generator/AppData/Local/Temp/dtd-entrar-0686-XbIDLi`, con `manifest.json`, `comparacion.json` y `resolucion-qa.json`. Se preservó el directorio original del recibo de producto.
+
+| Artefacto | SHA256 anterior y nuevo, idénticos |
+|---|---|
+| bundle.js | `d16e7555dd45ed5887af6c453c6939fdb11e708295e959e9d8b7b31458a0ca25` |
+| style.css | `629041be83a95020ffc7381c6c25c2d955a18fc9e37d364d58e275acaeb85abe` |
+| index.html | `1ff3d2831ee7df9aa04674d4e0427cf3cb3f726b50beb4163233d236a0fad42b` |
+
+Los ocho inputs del manifest, incluidas las dos fuentes servidas localmente, coinciden con los blobs de 55422cb6c. EntrarForm, EntrarButton y globals.css también coinciden con las huellas del recibo anterior; este no había registrado huellas separadas de fuentes, por eso estas se reconstruyen desde los blobs aprobados y las mismas rutas del banco. El CSS generado es idéntico, incluidas sus declaraciones @font-face y alias; el bundle tampoco presenta diferencia. Solo cambia el manifest del banco, ampliado con trazabilidad. Los nuevos scripts de QA no forman parte del bundle servido.
+
+NO EJECUTADO en este ajuste: Chromium, servidor HTTP, suite de 84, verify, tipos y build Next. Las 144 muestras y los seis/ocho/cuatro recorridos siguen atribuidos exclusivamente al recibo anterior; no se afirman como pruebas nuevas. No se tomó otro turno ni se tocaron runtime, autenticación, backend o envíos.
