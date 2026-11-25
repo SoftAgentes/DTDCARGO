@@ -922,3 +922,11 @@ Base 93096eda2: la selección previa al envío está corregida, pero al perder A
 
 Allowlist local exacta: `app/studio/(app)/cn/_components/AlmacenCnClient.tsx`, `app/studio/(app)/cn/_components/__tests__/AlmacenCnClient.seleccion.test.tsx`, `app/studio/(app)/despacho/_components/DispatchClient.tsx`, `app/studio/(app)/despacho/_components/CreateOdDrawer.tsx`, `app/studio/(app)/despacho/_components/__tests__/DispatchClient.seleccion.test.tsx`, esta spec (esta adenda) y `.agents/handoffs/task_3170603610f1.md`.
 Pruebas React DOM con componentes reales/acciones en memoria: controles base, pérdida parcial/total antes y durante, éxito/error, nueva B, filtros, resultado accesible, reintento válido y éxito una vez. Sin DB, navegador ni servicios. Este corte no cierra la fase global ni altera la rama integrada.
+
+### Corrección de revisión · presentador único de resultado OD (task_2d83d76f75fe)
+
+Base 2bde405e3: conservar petición y snapshot en DispatchClient; extraer únicamente la presentación a ResultadoCreacionOd, definido en CreateOdDrawer con Aviso canónico y usado de forma excluyente dentro o fuera del cajón. Se conserva el aviso de carga fraccionada y la indicación de capacidad. El resultado mantiene el lote enviado al cerrar, sin duplicarse ni rehabilitar filas retiradas.
+
+Allowlist local exacta: `app/studio/(app)/despacho/_components/DispatchClient.tsx`, `app/studio/(app)/despacho/_components/CreateOdDrawer.tsx`, `app/studio/(app)/despacho/_components/__tests__/DispatchClient.seleccion.test.tsx`, esta spec (esta adenda) y `.agents/handoffs/task_2d83d76f75fe.md`.
+
+Aceptación: funciones originales e inventario de los 50 archivos del contrato de 50cb322f7, sin alterar mínimos ni comentarios para conteo; reproducir 79→78 y verificar restauración a 79 con dos Avisos en CreateOdDrawer. React DOM con componentes reales y acciones de memoria: espera/éxito/error, cierre, callback único, atribución por ID/cantidad, pérdidas parciales/totales y reintento válido. Sin navegador, DB, servicios ni cierre de fase global.

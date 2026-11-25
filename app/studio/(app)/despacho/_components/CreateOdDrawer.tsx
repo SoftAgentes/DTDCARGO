@@ -10,7 +10,7 @@
  */
 
 import { formatCbm } from "@/lib/shared/cbm";
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { DrawerShell, DrawerFooter } from "@/app/studio/_components/ui/drawer/DrawerShell";
 import { Aviso } from "@/app/studio/_components/ui/Aviso";
 import {
@@ -26,6 +26,23 @@ import type { TmsDriver, TmsTruck } from "@/lib/studio/tms-types";
 
 const FORM_ID = "create-od-form";
 
+export interface ResultadoCreacionOdProps {
+  pending: boolean;
+  error: string | null;
+  ok?: boolean;
+  paquetes: { markbox: string; cajas: number | undefined }[];
+}
+
+export function ResultadoCreacionOd({ pending, error, ok, paquetes }: ResultadoCreacionOdProps) {
+  if (!pending && !error && !ok) return null;
+  return (
+    <Aviso tono={pending ? "info" : error ? "error" : "exito"} compacto>
+      {pending ? "Creando orden de despacho…" : error ?? "Orden de despacho creada."}
+      {" "}{paquetes.map((p) => `${p.markbox}: ${p.cajas} cajas`).join(" · ")}
+    </Aviso>
+  );
+}
+
 interface Props {
   selectedPackages: EligiblePackage[];
   shippedMap: Map<string, number>;
@@ -35,7 +52,7 @@ interface Props {
   onClose: () => void;
   formAction: (fd: FormData) => void;
   isPending: boolean;
-  feedback: ReactNode;
+  resultado: ResultadoCreacionOdProps;
 }
 
 const SPLIT_OPTIONS: { value: DispatchSplitReason; label: string }[] = (
@@ -51,7 +68,7 @@ export function CreateOdDrawer({
   onClose,
   formAction,
   isPending,
-  feedback,
+  resultado,
 }: Props) {
   const [hub, setHub] = useState<DispatchHub>("valencia");
   const [routeId, setRouteId] = useState<string>("");
@@ -352,7 +369,7 @@ export function CreateOdDrawer({
         )}
 
         {/* Server feedback */}
-        {feedback}
+        <ResultadoCreacionOd {...resultado} />
       </form>
 
       <DrawerFooter

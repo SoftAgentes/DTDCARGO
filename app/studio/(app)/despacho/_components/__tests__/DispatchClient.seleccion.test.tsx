@@ -56,6 +56,34 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("SDD-0688 · Despacho con tabla y panel reales", () => {
+  it.each(["error", "éxito"] as const)("un único aviso conserva el lote tras cerrar con resultado %s", async (resultado) => {
+    const user = userEvent.setup(); const { rerender } = render(vista([paquete("A")]));
+    await user.click(casilla("A")); await user.click(screen.getByRole("button", { name: "Crear OD" }));
+    rerender(vista([paquete("A")])); await configurar(user);
+    let resolver!: (valor: { error?: string; ok?: boolean }) => void;
+    h.create.mockImplementationOnce(() => new Promise(resolve => { resolver = resolve; }));
+    await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Crear OD" }));
+    const avisosDelEnvio = () => Array.from(document.querySelectorAll(".studio-aviso")).filter(el => el.textContent?.includes("FICT-A: 5 cajas"));
+    expect(avisosDelEnvio()).toHaveLength(1);
+    expect(avisosDelEnvio()[0]).toHaveAttribute("role", "status");
+    expect(within(screen.getByRole("dialog")).getByRole("button", { name: "chrome.action.close" })).toBeDisabled();
+    await act(async () => resolver(resultado === "error" ? { error: "RECHAZO_ORIGINAL" } : { ok: true }));
+    expect(avisosDelEnvio()).toHaveLength(1);
+    expect(avisosDelEnvio()[0]).toHaveAttribute("role", resultado === "error" ? "alert" : "status");
+    if (screen.queryByRole("dialog")) {
+      await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "chrome.action.close" }));
+      rerender(vista([paquete("A")]));
+    }
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(avisosDelEnvio()).toHaveLength(1);
+    const refreshAlCerrar = h.router.refresh.mock.calls.length;
+    rerender(vista([paquete("B")])); rerender(vista([paquete("B")]));
+    expect(avisosDelEnvio()).toHaveLength(1);
+    expect(avisosDelEnvio()[0]).not.toHaveTextContent("FICT-B");
+    expect(h.create).toHaveBeenCalledTimes(1);
+    expect(h.router.refresh).toHaveBeenCalledTimes(refreshAlCerrar);
+  });
+
   it("un payload retirado se rechaza antes de la acción y deja un aviso accesible", async () => {
     const user = userEvent.setup(); const { rerender } = render(vista([paquete("B")]));
     await user.click(casilla("B")); await user.click(screen.getByRole("button", { name: "Crear OD" }));

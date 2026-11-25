@@ -13,10 +13,9 @@ import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { DispatchKpis } from "./DispatchKpis";
 import { DispatchQueueTable } from "./DispatchQueueTable";
 import { ActiveOdsPanel } from "./ActiveOdsPanel";
-import { CreateOdDrawer } from "./CreateOdDrawer";
+import { CreateOdDrawer, ResultadoCreacionOd } from "./CreateOdDrawer";
 import { CancelOdDrawer } from "./CancelOdDrawer";
 import { RealtimeIndicator } from "@/app/studio/_components/ui/RealtimeIndicator";
-import { Aviso } from "@/app/studio/_components/ui/Aviso";
 import { createDispatchOrderAction } from "../actions";
 import { useRealtimeRefresh } from "@/lib/studio/hooks/use-realtime-refresh";
 import type {
@@ -185,12 +184,15 @@ export function DispatchClient({
   const odToCancel = activeOds.find((o) => o.id === odId);
   const createDrawerVisible = view === "create-od" && (selectedPackages.length > 0 || createPending);
   const createError = createState.error ?? (createState.fieldErrors ? Object.values(createState.fieldErrors).join(" ") : null);
-  const createFeedback = createPending || createError || createState.ok ? (
-    <Aviso tono={createPending ? "info" : createError ? "error" : "exito"} compacto>
-      {createPending ? "Creando orden de despacho…" : createError ?? "Orden de despacho creada."}
-      {" "}{visibleSubmission?.packages.map((p) => `${p.markbox}: ${visibleSubmission.shipped.get(p.id)} cajas`).join(" · ")}
-    </Aviso>
-  ) : null;
+  const createResultado = {
+    pending: createPending,
+    error: createError,
+    ok: createState.ok,
+    paquetes: visibleSubmission?.packages.map((p) => ({
+      markbox: p.markbox,
+      cajas: visibleSubmission.shipped.get(p.id),
+    })) ?? [],
+  };
 
   // Worst status entre los 2 channels (si uno está error, mostrar error)
   const worstStatus =
@@ -302,7 +304,7 @@ export function DispatchClient({
       </div>
 
       {/* Drawers */}
-      {!createDrawerVisible && createFeedback}
+      {!createDrawerVisible && <ResultadoCreacionOd {...createResultado} />}
       {createDrawerVisible && (
         <CreateOdDrawer
           selectedPackages={createPending && visibleSubmission ? visibleSubmission.packages : selectedPackages}
@@ -313,7 +315,7 @@ export function DispatchClient({
           onClose={closeDrawer}
           formAction={createAction}
           isPending={createPending}
-          feedback={createFeedback}
+          resultado={createResultado}
         />
       )}
 
