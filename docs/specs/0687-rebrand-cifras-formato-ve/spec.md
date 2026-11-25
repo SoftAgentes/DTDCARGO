@@ -959,3 +959,14 @@ Allowlist exacta antes de producto:
 Los adaptadores usan la firma opcional ya integrada de fmtNumeroPantalla; no se necesita ampliar API compartida. El bloque toFixed se redondea antes de localizar para conservar empates binarios anteriores.
 
 Dependencia focal descubierta por corrida: `app/studio/(app)/costing/_components/CostingClient.sin-tasa.test.tsx`, solo expectativas de porcentaje localizado (sin retirar guardas).
+
+## Preparación de banco visual Costing/Agentes (task_e41d4336d018)
+
+Base aprobada f2f197879 en hijo propio. Preparar fixtures interactivos con componentes, CSS y fuentes reales para resumen, ranking/desglose/ruta/contenedores/templates/forecast/editor y Agentes KPI/fila/modal/estimación. Datos sintéticos; Next routing y acciones sustituidos explícitamente, sin credenciales/servicios reales. Medir recorte por ancestros, última columna, teclado, zoom, ambas apariencias y 320/390/1440. La ejecución en navegador espera señal del Director tras build, paridad y Embarques.
+
+Allowlist exacta de preparación (sin cambios de producto):
+- `scripts/fixtures/costing-agentes-visual.tsx`
+- `scripts/fixtures/costing-agentes-visual.css`
+- `scripts/costing-agentes-visual.mjs`
+- `docs/specs/0687-rebrand-cifras-formato-ve/spec.md`
+- `.agents/handoffs/task_e41d4336d018.md`

@@ -1,0 +1,7 @@
+@import "../../app/studio/studio.css";
+@font-face { font-family: Sora; src: url("../../lib/font-files/sora-latin-wght.woff2"); font-weight: 100 900; }
+@font-face { font-family: "Nunito Sans"; src: url("../../lib/font-files/nunito-sans-latin-wght.woff2"); font-weight: 100 900; }
+@font-face { font-family: "JetBrains Mono"; src: url("../../lib/font-files/jetbrains-mono-latin-wght.woff2"); font-weight: 100 900; }
+:root { --f-display: Sora; --f-sans: "Nunito Sans"; --f-mono: "JetBrains Mono"; }
+* { box-sizing: border-box; }
+body { margin: 0; padding: var(--s-4); background: var(--bg-base); color: var(--ink); font-family: var(--f-sans); }
