@@ -918,3 +918,19 @@ Allowlist exacta:
 - `.agents/handoffs/task_9c61ded03132.md`
 
 Aceptación: tabla y panel reales con acciones sustituidas en memoria; A→B al cambiar filtro, cambios de pestaña/estado, marcar todas con conteos iguales e IDs diferentes, estado mixto y nombres accesibles, Limpiar y foco; panel abierto sin IDs obsoletos. Baseline externo fechado `qr-cambio-filtro-60d2.json` sustituía tabla y panel: es pista, no prueba de esta adopción. Se mide de nuevo con tabla real. Este corte no cierra la fase global ni adopta otras barras del Studio.
+
+
+### F15 · errores y páginas no disponibles (task_0597051b548b)
+Base 60d2a7a14. Allowlist previa del corte, con ampliaciones de routing decididas tras comparar Next:
+- `app/studio/_components/EstadoNoDisponible.tsx` (pieza local sin registro ni props de error).
+- `app/studio/not-found.tsx`, `app/studio/(app)/not-found.tsx`.
+- `app/studio/(app)/[...rutaNoDisponible]/page.tsx` (solo notFound, conserva los guards del grupo).
+- `app/studio/error.tsx` (padre que cubre fallos del layout (app); no cubre su propio layout Studio).
+- `scripts/studio-errores-fixture.mjs`, `scripts/studio-errores-next-matriz.mjs`.
+- `scripts/tests/studio-errores-contract.node.mjs`.
+- `docs/specs/0688-rebrand-simetria-pantallas/f15-matriz.md`.
+- `.agents/handoffs/task_0597051b548b.md` y esta spec.
+No tocar loading ni @ficha (F12), límites públicos, error.tsx vigente del grupo, permisos ni consultas de negocio. Comparación sintética Next: sin límites, solo Studio, solo (app), ambos; la URL desconocida necesita catch-all. El catch-all exterior se descarta a favor del grupo autenticado; ninguno recibe parámetros de registro ni convierte excepciones en resultados normales. La selección de límite se contrasta con snapshot completo; Flight serializado no prueba qué se ve. Los slots conservan regreso por historial y filtros. El acceso directo usa Link a /studio sin necesitar historial, con prefetch desactivado. El índice real pasa por /studio/resumen y /studio/dashboard, con guards sin cambios. La evidencia y sus límites quedan en f15-matriz.md y handoff; no se declara completa la SDD acumulada ni se autoriza publicar.
+
+### Revisión F15 · encabezados (task_24e4b1c445a4)
+Hijo desde f0c662802. Allowlist previa: `app/studio/_components/EstadoNoDisponible.tsx`, `app/studio/error.tsx`, `scripts/tests/studio-errores-contract.node.mjs`, esta spec y `.agents/handoffs/task_24e4b1c445a4.md`. Se delegan título y subtítulo al EncabezadoPagina existente, sin ampliar API ni autorizar deuda. El ID actual se conserva en span dentro de titulo ReactNode, de modo que section/alert mantienen nombre accesible y referencia única. Se comprobarán AST y SSR de ambos estados y reexports auxiliares; rutas, callbacks, links, copy y foco quedan conservados. Gate integrado bff988492 se consulta en lectura; escenarios nuevos se coordinan con su autor, sin whitelist de h1 ni regeneración ciega. No navegador ni matriz Next ni Vitest sin cesión de QA color.
