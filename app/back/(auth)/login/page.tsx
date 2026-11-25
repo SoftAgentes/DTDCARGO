@@ -114,7 +114,6 @@ export default function BackLoginPage() {
                 right: 8,
                 top: "50%",
                 transform: "translateY(-50%)",
-                background: "transparent",
                 border: 0,
                 padding: 6,
                 cursor: "pointer",

@@ -1540,3 +1540,9 @@ credenciales, envíos, verify/build o publicación. Prueba de navegador ejecutad
 al relevo de Costing: 24 estados comparativos, texto/rutas/roles conservados,
 foco visible y lectura con contraste mínimo medido 5,07:1. Producto 7ad23cd0d;
 evidencia y límites del fixture en el handoff.
+
+
+Ajuste de relectura task_fdf9087defcd: los backgrounds inline de back-signout
+y back-reveal anulaban el hover scoped. Se retiran y se fija reposo transparente
+en CSS. El delta de los controles exactos y el reveal disabled requiere nueva
+medición en ventana coordinada; recibo en `.agents/handoffs/task_fdf9087defcd.md`.

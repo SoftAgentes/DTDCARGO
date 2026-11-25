@@ -166,7 +166,6 @@ export function BackSidebar({
             className="back-signout"
             type="submit"
             style={{
-              background: "transparent",
               border: "1px solid var(--color-accion-on-dark)",
               borderRadius: 6,
               padding: "6px 10px",

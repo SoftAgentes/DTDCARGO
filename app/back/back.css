@@ -12,6 +12,10 @@
 .back-sidebar .back-signout {
   color: var(--color-accion-on-dark);
 }
+.back-login .back-reveal,
+.back-sidebar .back-signout {
+  background: transparent;
+}
 .back-login .back-reveal:hover:not(:disabled),
 .back-sidebar .back-signout:hover {
   background: rgba(255, 255, 255, 0.08);
