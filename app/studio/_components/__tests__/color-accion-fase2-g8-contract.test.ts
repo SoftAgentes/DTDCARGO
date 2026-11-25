@@ -15,10 +15,10 @@
  *   Noticias web ya entra: la fase 3 le dio `--color-accion*` y no le queda vino.
  * Un vino nuevo en cualquier otra pantalla del Studio rompe este contrato.
  */
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { cuentaVino, fuentesDe, RAIZ, rel } from "./vino-detector";
+import { cuentaVino, RAIZ, rel } from "./vino-detector";
 
 const GRUPO_8 = [
   "app/studio/(app)/conversaciones",
@@ -111,22 +111,68 @@ const PERMITIDO: Record<string, { cuenta: number; motivo: string }> = {
   },
 };
 
-const leer = (ruta: string) => readFileSync(ruta, "utf8");
+// Una sola lectura por fuente durante este contrato; los mutantes son locales.
+const textos = new Map<string, string>();
+const conteos = new Map<string, number>();
+const inventarios = new Map<string, string[]>();
+const leer = (ruta: string): string => {
+  if (!textos.has(ruta)) textos.set(ruta, readFileSync(ruta, "utf8"));
+  return textos.get(ruta)!;
+};
 
-function cuentasEn(bases: string[], fuente: (ruta: string) => string): Record<string, number> {
-  const out: Record<string, number> = {};
+function medir(ruta: string): number {
+  if (!conteos.has(ruta)) conteos.set(ruta, cuentaVino(leer(ruta)));
+  return conteos.get(ruta)!;
+}
+
+// Dirent evita un stat por archivo; conserva las exclusiones del detector compartido.
+function fuentesDe(dir: string, extension: RegExp): string[] {
+  if (!inventarios.has(dir)) {
+    const rutas: string[] = [];
+    for (const entrada of readdirSync(dir, { withFileTypes: true })) {
+      const ruta = join(dir, entrada.name);
+      const directorio = entrada.isDirectory() || (entrada.isSymbolicLink() && statSync(ruta).isDirectory());
+      if (directorio) {
+        if (entrada.name !== "__tests__") rutas.push(...fuentesDe(ruta, extension));
+      } else if (extension.test(entrada.name) && !/\.test\.tsx?$/.test(entrada.name)) rutas.push(ruta);
+    }
+    inventarios.set(dir, rutas);
+  }
+  return inventarios.get(dir)!;
+}
+
+type FuenteMedida = { texto: string; cuenta: number };
+type Inventario = Map<string, FuenteMedida>;
+function fuentesEn(bases: string[], aceptar: (ruta: string) => boolean = () => true): Inventario {
+  const out: Inventario = new Map();
   for (const ruta of bases.flatMap((b) => fuentesDe(join(RAIZ, b), /\.(tsx?|css)$/))) {
     const r = rel(ruta);
-    if (FUERA.some((f) => f.test(r))) continue;
-    const n = cuentaVino(fuente(ruta));
-    if (n > 0) out[r] = n;
+    if (FUERA.some((f) => f.test(r)) || !aceptar(r)) continue;
+    if (!conteos.has(ruta)) conteos.set(ruta, cuentaVino(leer(ruta)));
+    out.set(r, { texto: leer(ruta), cuenta: conteos.get(ruta)! });
   }
   return out;
 }
-
+function cuentasDelMapa(mapa: Inventario): Record<string, number> {
+  return Object.fromEntries([...mapa].filter(([, fuente]) => fuente.cuenta > 0).map(([ruta, fuente]) => [ruta, fuente.cuenta]));
+}
+function cuentasEn(bases: string[]): Record<string, number> {
+  return cuentasDelMapa(fuentesEn(bases));
+}
+function inyectar(mapa: Inventario, objetivo: string, texto: string): Inventario {
+  if (!mapa.has(objetivo)) throw new Error(`Ruta no inventariada: ${objetivo}`);
+  return new Map([...mapa].map(([ruta, fuente]) => [ruta, ruta === objetivo ? { texto, cuenta: cuentaVino(texto) } : fuente]));
+}
 function mutar(objetivo: string, de: string, a: string): number | undefined {
-  expect(leer(join(RAIZ, objetivo))).toContain(de);
-  return cuentasEn(GRUPO_8, (ruta) => (rel(ruta) === objetivo ? leer(ruta).replace(de, a) : leer(ruta)))[objetivo];
+  const mapa = fuentesEn(GRUPO_8);
+  const fuente = mapa.get(objetivo);
+  if (!fuente) throw new Error(`Ruta no inventariada: ${objetivo}`);
+  expect(fuente.cuenta).toBe(0);
+  expect(fuente.texto.split(de)).toHaveLength(2);
+  const mutado = fuente.texto.replace(de, a);
+  expect(mutado).not.toBe(fuente.texto);
+  expect(cuentasDelMapa(inyectar(mapa, objetivo, fuente.texto))).toEqual(cuentasDelMapa(mapa));
+  return cuentasDelMapa(inyectar(mapa, objetivo, mutado))[objetivo];
 }
 
 describe("SDD-0686 fase 2 · grupo 8: conversaciones, menciones y el panel sin vino", () => {
@@ -136,7 +182,7 @@ describe("SDD-0686 fase 2 · grupo 8: conversaciones, menciones y el panel sin v
   });
 
   it("ningún archivo del grupo 8 tiene vino", () => {
-    expect(cuentasEn(GRUPO_8, leer)).toEqual({});
+    expect(cuentasEn(GRUPO_8)).toEqual({});
   });
 
   it("mutante: el mensaje saliente otra vez en vino se detecta", () => {
@@ -156,7 +202,7 @@ describe("SDD-0686 fase 2 · grupo 8: conversaciones, menciones y el panel sin v
 
   it("Avatar no tiene vino y su valor por defecto es neutral, en tinta (decisión de Sam)", () => {
     const fuente = leer(join(RAIZ, "app/studio/_components/ui/Avatar.tsx"));
-    expect(cuentaVino(fuente)).toBe(0);
+    expect(medir(join(RAIZ, "app/studio/_components/ui/Avatar.tsx"))).toBe(0);
     expect(fuente).toContain('color = "neutral",');
     expect(fuente).toContain('neutral: { bg: "var(--neutral-bg)", fg: "var(--ink)" },');
   });
@@ -224,7 +270,7 @@ describe("SDD-0686 · cierre de la fase 2: todo app/studio", () => {
 
   it("EmptyState usa el patrón de eyebrow: guión de identidad y texto neutro", () => {
     const fuente = leer(join(RAIZ, "app/studio/_components/ui/EmptyState.tsx"));
-    expect(cuentaVino(fuente)).toBe(0);
+    expect(medir(join(RAIZ, "app/studio/_components/ui/EmptyState.tsx"))).toBe(0);
     expect(fuente).toContain('<span className="studio-eyebrow">{eyebrow}</span>');
   });
 
@@ -236,13 +282,33 @@ describe("SDD-0686 · cierre de la fase 2: todo app/studio", () => {
 
   it("cada archivo del Studio con vino está en la lista, con su cuenta exacta", () => {
     const esperado = Object.fromEntries(Object.entries(PERMITIDO).map(([f, v]) => [f, v.cuenta]));
-    expect(cuentasEn(["app/studio"], leer)).toEqual(esperado);
+    expect(cuentasEn(["app/studio"])).toEqual(esperado);
   });
 
   it("mutante: un vino nuevo fuera de los grupos se detecta", () => {
     const objetivo = "app/studio/(app)/clientes/_components/PortalAccessCard.tsx";
-    const fuente = leer(join(RAIZ, objetivo));
-    const cuentas = cuentasEn(["app/studio"], (ruta) => (rel(ruta) === objetivo ? `${fuente}\nconst x = "var(--wine)";` : leer(ruta)));
+    const mapa = fuentesEn(["app/studio"]);
+    const fuente = mapa.get(objetivo);
+    if (!fuente) throw new Error(`Ruta no inventariada: ${objetivo}`);
+    const base = cuentasDelMapa(mapa);
+    const esperado = Object.fromEntries(Object.entries(PERMITIDO).map(([f, v]) => [f, v.cuenta]));
+    expect(base).toEqual(esperado);
+    expect(fuente.cuenta).toBe(0);
+    const control = `${fuente.texto}\nconst x = "var(--accion)";`;
+    const mutado = `${fuente.texto}\nconst x = "var(--wine)";`;
+    expect(cuentasDelMapa(inyectar(mapa, objetivo, control))).toEqual(esperado);
+    const cuentas = cuentasDelMapa(inyectar(mapa, objetivo, mutado));
     expect(cuentas[objetivo]).toBe(1);
+    expect(cuentas).toEqual({ ...esperado, [objetivo]: 1 });
   });
+  it("una ruta omitida del recorrido no puede reintroducirse al inyectar vino", () => {
+    const objetivo = "app/studio/(app)/clientes/_components/PortalAccessCard.tsx";
+    const mapa = fuentesEn(["app/studio"], (ruta) => ruta !== objetivo);
+    expect(mapa.has(objetivo)).toBe(false);
+    expect(() => inyectar(mapa, objetivo, 'const x = "var(--wine)";')).toThrow("Ruta no inventariada");
+    const tokens = "app/studio/tokens.css";
+    expect(mapa.has(tokens)).toBe(false);
+    expect(() => inyectar(mapa, tokens, 'const x = "var(--wine)";')).toThrow("Ruta no inventariada");
+  });
+
 });

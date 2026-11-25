@@ -17,7 +17,13 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { cuentaVino, fuentesDe, RAIZ, rel } from "./vino-detector";
 
-const leer = (ruta: string) => readFileSync(join(RAIZ, ruta), "utf8");
+const textos = new Map<string, string>();
+const inventarios = new Map<string, string[]>();
+const medidas = new Map<string, number>();
+const leer = (ruta: string): string => {
+  if (!textos.has(ruta)) textos.set(ruta, readFileSync(join(RAIZ, ruta), "utf8"));
+  return textos.get(ruta)!;
+};
 
 const IDENTIDAD =
   "identidad: el rótulo junto a «DTD» en el vino claro del logo (Sam, «A en las dos», 2026-11-22)";
@@ -29,36 +35,39 @@ const PERMITIDO: Record<string, { cuenta: number; motivo: string }> = {
 
 const HEX_VINO = /#(?:7F0F1A|5E0A12|5A0910|9E1522|A8323E|AE1A28|C2747F|D89AA4|D59FA7)\b/i;
 
-function cuentas(bases: string[], fuente: (ruta: string) => string): Record<string, number> {
-  const out: Record<string, number> = {};
+type Inventario = Map<string, { texto: string; cuenta: number }>;
+function fuentesEn(bases: string[], aceptar: (ruta: string) => boolean = () => true): Inventario {
+  const out: Inventario = new Map();
   for (const base of bases) {
-    for (const ruta of fuentesDe(join(RAIZ, base), /\.(tsx?|css)$/)) {
-      const r = rel(ruta);
-      if (/\.test\.tsx?$/.test(r)) continue;
-      const n = cuentaVino(fuente(ruta));
-      if (n) out[r] = n;
+    if (!inventarios.has(base)) inventarios.set(base, fuentesDe(join(RAIZ, base), /\.(tsx?|css)$/).map(rel));
+    for (const ruta of inventarios.get(base)!) {
+      if (/\.test\.tsx?$/.test(ruta) || !aceptar(ruta)) continue;
+      if (!medidas.has(ruta)) medidas.set(ruta, cuentaVino(leer(ruta)));
+      out.set(ruta, { texto: leer(ruta), cuenta: medidas.get(ruta)! });
     }
   }
   return out;
 }
-
+function cuentasDelMapa(mapa: Inventario): Record<string, number> {
+  return Object.fromEntries([...mapa].filter(([, fuente]) => fuente.cuenta > 0).map(([ruta, fuente]) => [ruta, fuente.cuenta]));
+}
+function inyectar(mapa: Inventario, objetivo: string, texto: string): Inventario {
+  if (!mapa.has(objetivo)) throw new Error(`Ruta no inventariada: ${objetivo}`);
+  return new Map([...mapa].map(([ruta, fuente]) => [ruta, ruta === objetivo ? { texto, cuenta: cuentaVino(texto) } : fuente]));
+}
 const esperado = Object.fromEntries(Object.entries(PERMITIDO).map(([f, v]) => [f, v.cuenta]));
-const leerAbs = (ruta: string) => readFileSync(ruta, "utf8");
 
 describe("SDD-0686 fase 3 · app móvil y Noticias web sin vino de acción", () => {
   it("app/m: el vino que queda está en la lista cerrada, con su cuenta exacta", () => {
-    expect(cuentas(["app/m"], leerAbs)).toEqual(esperado);
+    expect(cuentasDelMapa(fuentesEn(["app/m"]))).toEqual(esperado);
   });
 
   it("Noticias web no tiene vino", () => {
-    expect(cuentas(["app/studio/(app)/marketing/noticias-web"], leerAbs)).toEqual({});
+    expect(cuentasDelMapa(fuentesEn(["app/studio/(app)/marketing/noticias-web"]))).toEqual({});
   });
 
   it("app/m no tiene hex de la familia vino escritos a mano", () => {
-    const conHex = fuentesDe(join(RAIZ, "app/m"), /\.(tsx?|css)$/)
-      .filter((r) => !/\.test\.tsx?$/.test(r))
-      .filter((r) => HEX_VINO.test(readFileSync(r, "utf8")))
-      .map(rel);
+    const conHex = [...fuentesEn(["app/m"])].filter(([, fuente]) => HEX_VINO.test(fuente.texto)).map(([ruta]) => ruta);
     expect(conHex).toEqual([]);
   });
 
@@ -66,20 +75,34 @@ describe("SDD-0686 fase 3 · app móvil y Noticias web sin vino de acción", () 
     ["un botón en vino", "app/m/_components/BigButton.tsx", 'primary: { bg: "var(--accion)"', 'primary: { bg: "var(--wine)"'],
     ["un tono \"wine\" de KPI", "app/m/cn/_components/OperarioHomeClient.tsx", 'value={today.receipts} tone="ink" />', 'value={today.receipts} tone="wine" />'],
   ])("mutante: %s en app/m se detecta", (_, objetivo, de, a) => {
-    const original = leer(objetivo);
+    const mapa = fuentesEn(["app/m"]);
+    const fuente = mapa.get(objetivo);
+    if (!fuente) throw new Error(`Ruta no inventariada: ${objetivo}`);
+    const original = fuente.texto;
+    expect(cuentasDelMapa(mapa)).toEqual(esperado);
     expect(original).toContain(de);
     const mutado = original.replace(de, a);
-    const c = cuentas(["app/m"], (ruta) => (rel(ruta) === objetivo ? mutado : readFileSync(ruta, "utf8")));
-    expect(c[objetivo]).toBe((esperado[objetivo] ?? 0) + 1);
+    expect(fuente.cuenta).toBe(esperado[objetivo] ?? 0);
+    expect(cuentasDelMapa(inyectar(mapa, objetivo, original))).toEqual(esperado);
+    expect(mutado).not.toBe(original);
+    expect(cuentasDelMapa(inyectar(mapa, objetivo, mutado))).toEqual({ ...esperado, [objetivo]: (esperado[objetivo] ?? 0) + 1 });
   });
 
-  it("mutante: una clase bg-wine en Noticias web se detecta", () => {
+  it("mutante: una clase focus:border-wine en Noticias web se detecta", () => {
     const objetivo = "app/studio/(app)/marketing/noticias-web/_components/KeywordPanel.tsx";
-    const original = leer(objetivo);
-    expect(original).toContain("bg-accion ");
-    const mutado = original.replace("bg-accion ", "bg-wine ");
-    const c = cuentas(["app/studio/(app)/marketing/noticias-web"], (ruta) => (rel(ruta) === objetivo ? mutado : readFileSync(ruta, "utf8")));
-    expect(c).toEqual({ [objetivo]: 1 });
+    const mapa = fuentesEn(["app/studio/(app)/marketing/noticias-web"]);
+    const fuente = mapa.get(objetivo);
+    if (!fuente) throw new Error(`Ruta no inventariada: ${objetivo}`);
+    const original = fuente.texto;
+    const ancla = "focus:border-accion ";
+    expect(fuente.cuenta).toBe(0);
+    expect(original.split(ancla)).toHaveLength(2);
+    const control = original.replace(ancla, "focus:border-ink ");
+    const mutado = original.replace(ancla, "focus:border-wine ");
+    expect(control).not.toBe(original);
+    expect(cuentasDelMapa(inyectar(mapa, objetivo, control))).toEqual({});
+    expect(mutado).not.toBe(original);
+    expect(cuentasDelMapa(inyectar(mapa, objetivo, mutado))).toEqual({ [objetivo]: 1 });
   });
 
   it("la selección sobre navy (--surface-sel) es tinta, no vino", () => {
@@ -115,4 +138,14 @@ describe("SDD-0686 fase 3 · app móvil y Noticias web sin vino de acción", () 
     expect(web).toContain("--color-accion-text: #1f4fa8;");
     expect(leer("app/studio/tokens.css")).toContain("--accion: #1F4FA8;");
   });
+  it.each([
+    ["app/m", "app/m/_components/BigButton.tsx"],
+    ["app/m", "app/m/cn/_components/OperarioHomeClient.tsx"],
+    ["app/studio/(app)/marketing/noticias-web", "app/studio/(app)/marketing/noticias-web/_components/KeywordPanel.tsx"],
+  ])("el objetivo omitido no se puede inyectar en %s", (base, objetivo) => {
+    const mapa = fuentesEn([base], (ruta) => ruta !== objetivo);
+    expect(mapa.has(objetivo)).toBe(false);
+    expect(() => inyectar(mapa, objetivo, 'const x = "var(--wine)";')).toThrow("Ruta no inventariada");
+  });
+
 });
