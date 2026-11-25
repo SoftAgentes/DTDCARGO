@@ -77,16 +77,20 @@ export function ReassignClientPanel({
   };
   useDialogA11y(panelRef, { onClose: cerrar, pending: cargando, enabled: open });
 
-  const elegir = (hit: ClientSearchHit) => {
+  const revisar = (hit: ClientSearchHit) => {
     const solicitud = ++solicitudRef.current;
-    setCliente(hit);
-    setQuery(`${hit.markbox} · ${hit.name}`);
     setPrevia(null);
-    setMotivo("");
     setError(null);
     setNoDisponible(false);
     startPreview(async () => {
-      const res = await previewReassignShipmentClient(shipmentId, hit.id);
+      let res: Awaited<ReturnType<typeof previewReassignShipmentClient>>;
+      try {
+        res = await previewReassignShipmentClient(shipmentId, hit.id);
+      } catch {
+        if (solicitud !== solicitudRef.current) return;
+        setError("No pudimos revisar el cliente. Inténtalo de nuevo.");
+        return;
+      }
       if (solicitud !== solicitudRef.current) return;
       if (res.ok) {
         setPrevia(res.resultado);
@@ -95,6 +99,12 @@ export function ReassignClientPanel({
         setNoDisponible(res.noDisponible === true);
       }
     });
+  };
+  const elegir = (hit: ClientSearchHit) => {
+    setCliente(hit);
+    setQuery(`${hit.markbox} · ${hit.name}`);
+    setMotivo("");
+    revisar(hit);
   };
 
   const bloqueos = previa ? textosBloqueos(previa.blockers) : [];
@@ -204,6 +214,16 @@ export function ReassignClientPanel({
               />
             </div>
 
+            {cliente && !previa && !cargando && !noDisponible && (
+              <button
+                type="button"
+                className="studio-btn studio-btn-ghost studio-btn-sm"
+                onClick={() => revisar(cliente)}
+              >
+                Revisar el cliente
+              </button>
+            )}
+
             {cargando && (
               <p role="status" style={{ font: "400 13px/1.4 var(--f-sans)", color: "var(--ink-soft)", margin: 0 }}>
                 Revisando qué se mueve…
@@ -304,15 +324,24 @@ export function ReassignClientPanel({
                     if (solicitud !== solicitudRef.current) return;
                     throw err;
                   }
+                  // Una escritura efectiva sigue siendo global aunque el
+                  // operador ya haya abierto otro borrador del mismo embarque.
+                  if (res.ok && res.resultado.outcome === "reassigned") {
+                    toast.success(`Embarque ${shipmentCode} pasado a ${res.resultado.newMarkbox}`);
+                    if (solicitud === solicitudRef.current) cerrar();
+                    else {
+                      solicitudRef.current += 1;
+                      setPrevia(null);
+                    }
+                    router.refresh();
+                    return;
+                  }
                   if (solicitud !== solicitudRef.current) return;
                   if (!res.ok) return { error: res.error };
                   if (res.resultado.outcome !== "reassigned") {
                     setPrevia(res.resultado);
                     return { error: "Algo cambió y ahora no se puede. Revisa los motivos." };
                   }
-                  toast.success(`Embarque ${shipmentCode} pasado a ${res.resultado.newMarkbox}`);
-                  cerrar();
-                  router.refresh();
                 }}
                 onError={setError}
               />

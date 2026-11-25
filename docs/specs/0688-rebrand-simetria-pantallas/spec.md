@@ -24,6 +24,8 @@ Autorización posterior del Director `msg_57f778a5ca4c`: commit QA separado para
 
 ## Objetivos de Sam (2026-11-20)
 
+Corte correctivo `task_2e96687f8010` desde `e14fdc7fb`: contener rechazos de preview alrededor del await y recuperar la revisión vigente; respetar el éxito efectivo de confirmación global con toast/refresh únicos e invalidar cualquier preview posterior tomada antes de conocerlo, preservando borrador. Allowlist: `ReassignClientPanel.tsx`, `tracking/[id]/__tests__/reasignar-orden.test.tsx`, esta nota y `.agents/handoffs/task_2e96687f8010.md`. Nuevos textos solo para error recuperable de transporte y repetir revisión sin perder el motivo; acciones/DB, permisos y QA de otras suites intactos. Banco React con límite, rechazos controlados y dobles locales, sin navegador/verify/publicación; no cierra F13 global.
+
 ### Tracking · retorno de foco del pie (task_981fab9ae340)
 
 Hijo aislado desde af4a650c2, sin mover la cabeza F13 medida. Allowlist previa: `app/studio/(app)/tracking/[id]/_components/FooterActions.tsx` (solo foco inicial y referencia del hook canónico), `app/studio/(app)/tracking/[id]/__tests__/footer-retorno-foco.test.tsx`, esta spec y `.agents/handoffs/task_981fab9ae340.md`. Reproducir Volver, Escape y fondo, preservando pending, permisos, ayudas, botones y callbacks; verificar selección/Tab y asistente real con confirmación anidada. Previews y respuestas de acciones solo simulados; no mutaciones ni navegación externa real. Antes/después sintético maxWorkers=1 tras integrador/Compras; browser solo si fuera necesario al final de la cola CBM.
