@@ -69,19 +69,19 @@ try {
     for (const [name, literal] of [["envio", "S-2026-FICTICIO-001"], ["factura", "F-FICTICIA-001"], ["mark", "DTD-8001"], ["contenedor", "CONT-FICTICIO-001"], ["largo", "CODIGO-FICTICIO".repeat(24)]]) {
       const section = page.locator(`[data-caso="${name}"]`), button = section.getByRole("button", { name: /^Copiar / });
       await button.focus(); await page.keyboard.press("Enter");
-      await expect(button).toBeFocused(); await expect(section.getByRole("status")).toHaveText("Copiando…");
+      await expect(button).toBeFocused(); await expect(section.locator('[role="status"]')).toHaveText("Copiando…");
       const attempts = await page.evaluate(() => window.__copies.length);
       await page.keyboard.press("Enter");
       expect(await page.evaluate(() => window.__copies.length)).toBe(attempts);
       expect(await page.evaluate(() => window.__copies.at(-1))).toBe(literal);
       await page.evaluate(() => window.__finish());
-      await expect(section.getByRole("status")).toHaveText("Copiado");
+      await expect(section.locator('[role="status"]')).toHaveText("Copiado");
       await page.evaluate(() => window.__mode = "reject"); await button.click(); await page.evaluate(() => window.__finish());
       await expect(section.getByRole("textbox")).toHaveValue(literal);
       await page.keyboard.press("Tab"); await expect(section.getByRole("textbox")).toBeFocused();
       expect(await section.getByRole("textbox").evaluate(el => el.selectionEnd - el.selectionStart)).toBe(literal.length);
       await page.evaluate(() => window.__mode = "success"); await button.click(); await page.evaluate(() => window.__finish());
-      await expect(section.getByRole("status")).toHaveText("Copiado");
+      await expect(section.locator('[role="status"]')).toHaveText("Copiado");
       expect(await section.locator("button button").count()).toBe(0);
       records.push({ theme, width, name, overflow: await section.evaluate(el => el.scrollWidth > el.clientWidth) });
     }
