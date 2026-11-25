@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
+import { Ficha } from "@/app/studio/_components/ui/Ficha";
 import styles from "./ShipmentExamples.module.css";
 import type { Shipment } from "@/lib/studio/shipment-types";
 import { updateShipmentPlan, type ActionState } from "../actions";
@@ -66,7 +67,7 @@ export function ShipmentPlanPanel({
 
   if (!canEdit) {
     const zona = shipment.planning_timezone;
-    const fechas = [
+    const fechas: Array<[string, string | null | undefined]> = [
       ["Salida planificada", shipment.planned_departure_at],
       ["Llegada planificada", shipment.planned_arrival_at],
       ["Entrega planificada", shipment.planned_delivery_at],
@@ -74,15 +75,13 @@ export function ShipmentPlanPanel({
     return (
       <section aria-label="Plan operativo">
         <div className="studio-eyebrow">Plan operativo</div>
-        <dl aria-label="Plan operativo" className={styles.lecturas}>
-          <div><dt className="studio-label">Zona horaria</dt><dd className="t-dato" style={{ margin: 0 }}>{ZONES.find(([value]) => value === zona)?.[1] ?? zona}</dd></div>
-          {fechas.map(([etiqueta, valor]) => (
-            <div key={etiqueta}>
-              <dt className="studio-label">{etiqueta}</dt>
-              <dd className="t-dato" style={{ margin: 0 }}>{valor ? new Intl.DateTimeFormat("es-VE", { timeZone: zona, dateStyle: "short", timeStyle: "short" }).format(new Date(valor)) : "Sin dato"}</dd>
-            </div>
-          ))}
-        </dl>
+        <Ficha nombre="Plan operativo" pares={[
+          { etiqueta: "Zona horaria", valor: ZONES.find(([value]) => value === zona)?.[1] ?? zona },
+          ...fechas.map(([etiqueta, valor]) => ({
+            etiqueta,
+            valor: valor ? new Intl.DateTimeFormat("es-VE", { timeZone: zona, dateStyle: "short", timeStyle: "short" }).format(new Date(valor)) : "Sin dato",
+          })),
+        ]} />
       </section>
     );
   }
