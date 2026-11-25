@@ -1,10 +1,10 @@
-const fs = require('node:fs');
-const path = require('node:path');
-const http = require('node:http');
-const {createRequire} = require('node:module');
+import fs from 'node:fs';
+import path from 'node:path';
+import http from 'node:http';
+import Module, {createRequire} from 'node:module';
 const root = process.cwd();
-const deps=process.env.PORTAL_DEPS_ROOT || root; process.env.NODE_PATH=path.join(deps,'node_modules'); require('module').Module._initPaths(); const r = createRequire(path.join(deps, 'package.json'));
-const esbuild = require(path.join(deps,'node_modules/.pnpm/esbuild@0.28.1/node_modules/esbuild'));
+const deps=process.env.PORTAL_DEPS_ROOT || root; process.env.NODE_PATH=path.join(deps,'node_modules'); Module._initPaths(); const r = createRequire(path.join(deps, 'package.json'));
+const esbuild = r(path.join(deps,'node_modules/.pnpm/esbuild@0.28.1/node_modules/esbuild'));
 const cr = createRequire(r.resolve('@tailwindcss/postcss'));
 const nr = createRequire(cr.resolve('@tailwindcss/node'));
 const folder = process.env.PORTAL_FIXTURE_DIR || path.join(process.env.LOCALAPPDATA,'DTD-rebrand-evidencia/0688-foco-movil');
@@ -48,7 +48,7 @@ const plugin = {name:'fixtures-explicitos',setup(build){
  const common={stdin:{contents:entry,loader:'tsx',resolveDir:root,sourcefile:'fixture.tsx'},bundle:true,plugins:[plugin],jsx:'automatic',logLevel:'warning'};
  await esbuild.build({...common,platform:'browser',outfile:path.join(folder,'bundle.js'),define:{'process.env.NODE_ENV':'"development"'}});
  await esbuild.build({...common,platform:'node',format:'cjs',packages:'external',outfile:path.join(folder,'server.cjs')});
- const {Fixture}=require(path.join(folder,'server.cjs'));
+ const {Fixture}=r(path.join(folder,'server.cjs'));
  const React=r('react');const {renderToString}=r('react-dom/server');
  const markup=renderToString(React.createElement(Fixture));
  const compiler=await cr('@tailwindcss/node').compile(fs.readFileSync('app/globals.css','utf8'),{base:root,onDependency(){}});

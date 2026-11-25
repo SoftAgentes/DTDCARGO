@@ -1,8 +1,8 @@
 // Fixture local hidratado: componentes reales, navegación adaptada; sin Next ni servicios.
-const fs = require('node:fs');
-const path = require('node:path');
-const { createRequire } = require('node:module');
-const assert = require('node:assert/strict');
+import fs from 'node:fs';
+import path from 'node:path';
+import { createRequire } from 'node:module';
+import assert from 'node:assert/strict';
 const deps = createRequire(path.resolve(process.env.PORTAL_DEPS_ROOT || '.', 'package.json'));
 const { chromium } = deps('@playwright/test');
 const folder = process.env.PORTAL_FIXTURE_DIR;

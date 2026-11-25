@@ -10,7 +10,19 @@ refs.push('2ae72bac38f52618924abda1145e29fe0135fd8f');
 refs.push('f31a4cbd28c3c5275856c9d42c8157e0acb40036');
 refs.push('9595175d21fe2b46bbe531d1f97dbf0b4661f2b4');
 refs.push('e0bc0be33b7738eeb3d95cb98e5e504370250703','b8304de9593055113e1eebceaa152b4bf5b4d4c0');
+// Cabezas revisadas posteriores al verify congelado, en orden de reunión.
+const posterior=['e1f2667161e20f75e5a0a2ad87adfb5ed031ce70','03bef1b25394eae2f75bf48c1c8a94813e3f8381','059a0570571876741113f4bdffe59227668b06eb','95cbef9041667958c833d568f1eaad438259ea33','4a2196c39a9a7a2a8530622a00b44d0cb69e538f','94420370e1ab1f4e63c7e712809ff7c74d08d8c6','8591c1dff7658a9fae3eba184d9be8193e44f9f9','08c4ed45c46529aec73fb274573e244e37ea4891'];
+refs.push(...posterior);
 const specs=new Set(['docs/specs/0687-rebrand-cifras-formato-ve/spec.md','docs/specs/0688-rebrand-simetria-pantallas/spec.md','docs/specs/0686-rebrand-color-accion-azul/spec.md']);
+const latest=new Map();
+for(const ref of posterior){
+ const parent=git('merge-base','62787ff61',ref);
+ for(const p of git('diff','--name-only','--diff-filter=ACMR',parent,ref).split('\n').filter(Boolean))if(!specs.has(p))latest.set(p,ref);
+}
+for(const [p,ref] of latest){
+ if(['scripts/qa-rebrand-procedencia.mjs','scripts/portal-foco-fixture.cjs','scripts/portal-foco-regression.cjs'].includes(p))continue; // Deltas instrumentales propios documentados.
+ if(git('diff',ref,'HEAD','--',p))throw Error('Aporte posterior alterado: '+p+' de '+ref);
+}
 const union=new Set(); const result=[];
 for(const ref of refs){
  const sha=git('rev-parse',ref); git('merge-base','--is-ancestor',sha,'HEAD');
@@ -38,7 +50,7 @@ const clientesSha=git('rev-parse','b7c3912b4');
 const saldo='lib/portal/saldo-de-cuenta.ts';
 if(git('diff','2ae72bac3','HEAD','--',saldo))throw Error('Saldo PDF alterado');
 const noticias=new Set(['NoticiasActions.css','Step0Brief.tsx','Step1Headlines.tsx','Step2Outlines.tsx','Step3Article.css','Step3Article.tsx'].map(n=>'app/studio/(app)/marketing/noticias-web/_components/'+n));
-for(const p of noticias)if(git('diff','f31a4cbd2','HEAD','--',p))throw Error('Noticias F4 alterada: '+p);
+for(const p of noticias)if(git('diff',latest.get(p)||'f31a4cbd2','HEAD','--',p))throw Error('Noticias alterada: '+p);
 // Reconstruye la unión textual de los hunks disjuntos de fichas y Portal.
 
 const temp=fs.mkdtempSync(path.join(os.tmpdir(),'qa-css-union-'));
@@ -54,11 +66,11 @@ const qaBase='62787ff619a287f8609988749a48109651535087';
 const renamed=['.agents/handoffs/0686-fichas/observar','scripts/qa-noticias-articulo','scripts/qa-noticias-f4-recibo','scripts/qa-rebrand-procedencia'];
 for(const stem of renamed){
  const old=stem+'.cjs', next=stem+'.mjs';
- // Exige evidencia hist?rica disponible y ausencia de un segundo ejecutable.
+ // Exige evidencia histórica disponible y ausencia de un segundo ejecutable.
  git('show',qaBase+':'+old);
  if(fs.existsSync(old))throw Error('Ejecutable antiguo presente: '+old);
  if(git('hash-object','--',next)!==git('rev-parse','HEAD:'+next))throw Error('QA alterado: '+next);
 }
 const qaMutable=new Set([...renamed.map(p=>p+'.cjs'),'.agents/handoffs/task_12c382a96843.md','.agents/handoffs/0686-fichas.md','.agents/handoffs/0686-contraste-noticias.md']);
-const unexpected=result.filter(r=>r.sha!==git('rev-parse','a17f4a04b')&&r.sha!==git('rev-parse','4821a9a72')).flatMap(r=>r.differences.filter(p=>!specs.has(p)&&!shared.has(p)&&!noticias.has(p)&&!tipos.has(p)&&!qaMutable.has(p)&&p!=='app/globals.css'&&p!==saldo&&!(r.sha===clientesSha&&academiaPosterior.has(p))));
+const unexpected=result.filter(r=>r.sha!==git('rev-parse','a17f4a04b')&&r.sha!==git('rev-parse','4821a9a72')).flatMap(r=>r.differences.filter(p=>!latest.has(p)&&!specs.has(p)&&!shared.has(p)&&!noticias.has(p)&&!tipos.has(p)&&!qaMutable.has(p)&&p!=='app/globals.css'&&p!==saldo&&!(r.sha===clientesSha&&academiaPosterior.has(p))));
 if(unexpected.length)throw Error('Diferencias inesperadas: '+unexpected.join(', '));
