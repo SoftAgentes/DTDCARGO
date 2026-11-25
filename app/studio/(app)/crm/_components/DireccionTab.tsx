@@ -1,3 +1,4 @@
+import { fmtNumeroPantalla } from "@/lib/shared/cifras";
 import { billingStatus, formatAnnualUsd } from "@/lib/shared/annual-billing";
 /**
  * Tablero CRM · pestaña Dirección (SDD-0078).
@@ -321,10 +322,10 @@ export function DireccionTab({
           sub={`${email.withEmail} de ${email.total} contactos`}
         />
         <KpiCard
-          value={formatAnnualUsd(value.billing.subtotalUsd)}
+          value={formatAnnualUsd(value.billing.subtotalUsd, "es-VE")}
           label="Facturación ERP atribuida"
           status={value.billing.state === "completo" ? { tono: "success", texto: "Completa" } : undefined}
-          sub={billingStatus(value.billing)}
+          sub={billingStatus(value.billing, fmtNumeroPantalla)}
           style={{ overflowWrap: "anywhere" }}
         />
       </div>
@@ -480,7 +481,7 @@ export function DireccionTab({
                     letterSpacing: "-0.02em",
                   }}
                 >
-                  {formatAnnualUsd(value.billing.subtotalUsd)}
+                  {formatAnnualUsd(value.billing.subtotalUsd, "es-VE")}
                 </div>
                 {value.billing.state === "completo" && (
                   <div style={{ marginTop: 6 }}>
@@ -496,7 +497,7 @@ export function DireccionTab({
                     marginTop: 6,
                   }}
                 >
-                  {billingStatus(value.billing)}
+                  {billingStatus(value.billing, fmtNumeroPantalla)}
                 </div>
                 <div style={{ font: "500 11px/1.4 var(--f-sans)", color: "var(--ink-soft)", marginTop: 4 }}>
                   {value.convertedWithBilling ?? "—"} de {value.convertedCount ?? "—"} leads convertidos tienen facturación positiva completa. Atribución por lead; no es facturación única del tenant.

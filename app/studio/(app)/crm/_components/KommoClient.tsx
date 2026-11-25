@@ -1,5 +1,7 @@
 "use client";
 
+import { fmtNumeroPantalla } from "@/lib/shared/cifras";
+
 import { BILLING_UNAVAILABLE, billingStatus, formatAnnualUsd, type AnnualBillingRead } from "@/lib/shared/annual-billing";
 
 /**
@@ -703,7 +705,7 @@ function LeadsTable({
                     style={{ textAlign: "right", minWidth: 0, overflowWrap: "anywhere" }}
                   title={
                     erpVal != null
-                      ? billingStatus(erpVal)
+                      ? billingStatus(erpVal, fmtNumeroPantalla)
                       : kommoPrice > 0
                         ? "Valor en el CRM"
                         : "Sin valor"
@@ -711,8 +713,8 @@ function LeadsTable({
                 >
                   {erpVal != null ? (
                     <span style={{ font: "700 12px/1 var(--f-mono)", color: erpVal.state === "completo" ? "var(--success)" : "var(--ink-soft)" }}>
-                      {formatAnnualUsd(erpVal.subtotalUsd)}
-                      <small style={{ display: "block", lineHeight: 1.4, font: "500 11px/1.4 var(--f-sans)", marginTop: 5 }}>{billingStatus(erpVal)}</small>
+                      {formatAnnualUsd(erpVal.subtotalUsd, "es-VE")}
+                      <small style={{ display: "block", lineHeight: 1.4, font: "500 11px/1.4 var(--f-sans)", marginTop: 5 }}>{billingStatus(erpVal, fmtNumeroPantalla)}</small>
                     </span>
                   ) : kommoPrice > 0 ? (
                     <span style={{ font: "600 12px/1 var(--f-mono)", color: "var(--ink-soft)" }}>
