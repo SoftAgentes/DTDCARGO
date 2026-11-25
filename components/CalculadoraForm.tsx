@@ -30,6 +30,8 @@ import { StatusIcon } from "@/components/StatusIcon";
 import { DecimalInput } from "@/components/DecimalInput";
 import { CbmAyuda } from "@/components/CbmAyuda";
 import { CONTACT } from "@/lib/design-tokens";
+import { fmtNumeroPantalla } from "@/lib/shared/cifras";
+import { formatCbm } from "@/lib/shared/cbm";
 import { ArrowIcon, WhatsAppIcon } from "@/components/Icon";
 import { EstimadoModal, type EstimadoContact } from "@/components/EstimadoModal";
 import { DestinoCombobox } from "@/components/DestinoCombobox";
@@ -259,7 +261,7 @@ export function CalculadoraForm({
               // El punto de cruce se sigue calculando igual (piso ÷ tarifa),
               // pero se DICE en cajas. "0.0625 m³" no le dice nada a nadie: el
               // cliente no sabe si es mucho o poco ni qué hacer con el dato.
-              text: `Nuestro mínimo son ${describirVolumenEnCajas(crossoverCbm)} — por debajo, el envío sale $${minCharge}.`,
+              text: `Nuestro mínimo son ${describirVolumenEnCajas(crossoverCbm)} — por debajo, el envío sale $${fmtNumeroPantalla(minCharge)}.`,
               tone: "info",
             }
           : null;
@@ -302,7 +304,7 @@ export function CalculadoraForm({
         text: "Por el peso de esta carga la cotizamos a medida — escríbele a tu asesor.",
         tone: "warning",
       };
-    const fmt = (n: number) => parseFloat(n.toFixed(2)).toString();
+    const fmt = (n: number) => fmtNumeroPantalla(n, { maximumFractionDigits: 2 });
     const maxSinRecargo = effectiveCbm * params.pesoIncluidoKg;
     // Excedente de densidad → NO es un problema, es información del recargo (neutro). El
     // MONTO ($) y el $/kg NO van acá (founder 2026-07-12): el $/kg se ajusta con
@@ -499,14 +501,14 @@ export function CalculadoraForm({
             <SwitchField
               label="Embalaje especial"
               hint="Madera o paleta"
-              badge={`+$${params.recargoEmbalajeEspecial}`}
+              badge={`+$${fmtNumeroPantalla(params.recargoEmbalajeEspecial)}`}
               checked={form.embalaje === "especial"}
               onChange={(v) => update("embalaje", v ? "especial" : "estandar")}
             />
             <SwitchField
               label="Lleva baterías"
               hint="Recargo por manejo de litio"
-              badge={`×${params.recargoBateriaMult}`}
+              badge={`×${fmtNumeroPantalla(params.recargoBateriaMult)}`}
               checked={!!form.bateria}
               onChange={(v) => update("bateria", v)}
             />
@@ -875,7 +877,7 @@ function BigInput({
       >
         {readOnly ? (
           <span className="num flex-1 min-w-0 text-[24px] font-bold text-[var(--color-on-accent)] truncate">
-            {value > 0 ? value : <span style={{ color: "var(--calc-ink-secondary)" }}>{placeholder}</span>}
+            {value > 0 ? formatCbm(value) : <span style={{ color: "var(--calc-ink-secondary)" }}>{placeholder}</span>}
           </span>
         ) : (
           <DecimalInput
@@ -980,10 +982,10 @@ function CbmPorMedidas({
           <p className="text-[11.5px] leading-[1.45]" style={{ color: "var(--calc-ink-secondary)" }}>
             {cbmTotal > 0 ? (
               <>
-                <span className="num font-semibold" style={{ color: "rgba(255,255,255,0.75)" }}>{cbmCaja} m³</span> por
+                <span className="num font-semibold" style={{ color: "rgba(255,255,255,0.75)" }}>{formatCbm(cbmCaja)} m³</span> por
                 caja ×{" "}
-                <span className="num font-semibold" style={{ color: "rgba(255,255,255,0.75)" }}>{dims.cajas}</span> ={" "}
-                <span className="num font-semibold text-[var(--color-on-accent)]">{cbmTotal} m³</span> — ya
+                <span className="num font-semibold" style={{ color: "rgba(255,255,255,0.75)" }}>{fmtNumeroPantalla(dims.cajas)}</span> ={" "}
+                <span className="num font-semibold text-[var(--color-on-accent)]">{formatCbm(cbmTotal)} m³</span> — ya
                 cargado arriba.
               </>
             ) : (
@@ -1098,7 +1100,7 @@ function ContainerFill({ cbm, max }: { cbm: number; max: number }) {
           En un contenedor 40&apos;HC
         </span>
         <span className="text-[11px] font-bold tracking-[0.12em] uppercase" style={{ color: "var(--calc-ink-secondary)" }}>
-          <span className="num">{max}</span> CBM
+          <span className="num">{formatCbm(max)}</span> CBM
         </span>
       </div>
       <div className="flex gap-2 items-stretch h-[140px]">
@@ -1205,7 +1207,7 @@ function ResultPanel({
     const cents = Math.round(Math.abs(n) * 100);
     const amount = cents / 100;
     const hasCents = cents % 100 !== 0;
-    return `$${amount.toLocaleString("en-US", {
+    return `$${fmtNumeroPantalla(amount, {
       minimumFractionDigits: hasCents ? 2 : 0,
       maximumFractionDigits: 2,
     })}`;
@@ -1235,7 +1237,7 @@ function ResultPanel({
   }[] = [
     {
       label: "Volumen base",
-      sub: `${cot.cbm} CBM × $${tarifaEff}`,
+      sub: `${formatCbm(cot.cbm)} CBM × $${fmtNumeroPantalla(tarifaEff)}`,
       value: cot.precioBase,
       kind: "base",
     },
@@ -1248,7 +1250,7 @@ function ResultPanel({
           label: `Entrega a ${cot.ciudad.label}`,
           sub:
             cot.recargoCiudad > 0 && cot.cbm > 0
-              ? `${cot.cbm} CBM × $${(cot.recargoCiudad / cot.cbm).toFixed(2)}`
+              ? `${formatCbm(cot.cbm)} CBM × $${fmtNumeroPantalla(cot.recargoCiudad / cot.cbm, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
               : null,
           value: cot.recargoCiudad,
           kind: "add" as const,
@@ -1258,7 +1260,7 @@ function ResultPanel({
     ...(cot.recargoExcedente > 0
       ? [{
           label: "Excedente de peso",
-          sub: `${excesoKg} kg sobre ${incluidoKg} kg incl.`,
+          sub: `${fmtNumeroPantalla(excesoKg)} kg sobre ${fmtNumeroPantalla(incluidoKg)} kg incl.`,
           value: cot.recargoExcedente,
           kind: "add" as const,
           accent: true,

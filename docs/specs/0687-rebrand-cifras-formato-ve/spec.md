@@ -18,6 +18,23 @@ confidencialidad: interno
 
 ## Estado (2026-11-24)
 
+### Corte local de cotizadores públicos · task_f6d48f1306fd
+
+Base `62787ff61`, rama hija `SoftAgentes/cifras-0687-tarifas-local`.
+Allowlist propia: `components/FclCalculator.tsx`, `components/TarifasTabs.tsx`,
+`components/CalculadoraForm.tsx`, `components/CalculadoraForm.minimo-bateria.test.tsx`,
+`components/Cotizadores.cifras.test.tsx`, `lib/shared/cifras.ts`, esta spec,
+`.agents/handoffs/task_f6d48f1306fd.md`,
+`.agents/handoffs/0687-tarifas/observar.cjs` y `.agents/handoffs/0687-tarifas/antes.cjs`.
+Formato de pantalla: punto de miles y coma decimal mediante helper compartido;
+FCL y cabecera por CBM conservan redondeo entero, desglose conserva centavos
+solo cuando existen y CBM adopta el helper de hasta cuatro decimales.
+No se modifican tarifas, motor, multiplicación, conversiones, moneda ni destinos.
+Entrada decimal de tarifa/CBM/peso/medidas ya acepta ambos separadores mediante
+DecimalInput; contenedores FCL conserva su contrato entero >=1.
+Validación con datos ficticios, SSR/hidratación/teclado local, sin servicios ni envíos.
+El texto de WhatsApp solo se inspecciona localmente; su destino se conserva.
+
 Sam eligió literalmente «$1.234,50 · Más compacto (recomendado)» para importes
 USD en pantalla en español el 2026-11-24. Primera adopción local parcial:
 filas de Facturación, Cobranzas y vista de Recordatorios, mediante el helper
