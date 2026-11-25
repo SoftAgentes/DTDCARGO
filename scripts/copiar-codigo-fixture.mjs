@@ -70,7 +70,9 @@ try {
       const section = page.locator(`[data-caso="${name}"]`), button = section.getByRole("button", { name: /^Copiar / });
       await button.focus(); await page.keyboard.press("Enter");
       await expect(button).toBeFocused(); await expect(section.getByRole("status")).toHaveText("Copiando…");
-      await button.click();
+      const attempts = await page.evaluate(() => window.__copies.length);
+      await page.keyboard.press("Enter");
+      expect(await page.evaluate(() => window.__copies.length)).toBe(attempts);
       expect(await page.evaluate(() => window.__copies.at(-1))).toBe(literal);
       await page.evaluate(() => window.__finish());
       await expect(section.getByRole("status")).toHaveText("Copiado");
