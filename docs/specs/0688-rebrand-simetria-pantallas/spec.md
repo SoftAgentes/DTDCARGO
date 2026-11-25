@@ -436,3 +436,14 @@ VIS-01/VIS-02/A11Y-01: medir h1 único, escala efectiva, reflujo y teclado en
 claro/oscuro, 1280/390/320 y tres densidades, antes/después con fixtures locales.
 Reutilizar dependencias existentes, una corrida focal a la vez; verify general,
 publicación e integración pendientes del Director. Sin datos reales.
+
+#### Fase 5 · reparación de tipos del fixture (task_25692678b1cc)
+
+Base b8304de95. Allowlist exacta: `scripts/fixtures/listados-encabezados.tsx`,
+`scripts/listados-encabezados-tipos.mjs`, esta spec y
+`.agents/handoffs/task_b44f61181b37.md`. Completar el dato sintético conforme a
+ClientListRow y ShipmentListRow reales, sin aserciones que oculten incompatibilidad,
+sin editar JSON compartido, tipos ni componentes de producto. Reproducir TS2352
+antes de corregir, comprobar tipos del fixture con opciones/declaraciones del
+proyecto y ejecutar el encabezado focal después, en serie con dependencias
+existentes. Sin verify global, conjunto integrado ni push.
