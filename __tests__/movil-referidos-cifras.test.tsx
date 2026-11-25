@@ -54,7 +54,7 @@ describe("SDD-0687 · importes visibles móvil y referidos", () => {
     expect(screen.getByText("$12.311,25")).toBeTruthy();
     expect(screen.getByText(/Montos en USD/)).toBeTruthy();
     const wa = screen.getByRole("link", { name: /WhatsApp/ }).getAttribute("href")!;
-    expect(decodeURIComponent(wa)).toContain("$12,311.25");
+    expect(decodeURIComponent(wa)).toContain("$12.311,25");
     expect(screen.getByRole("link", { name: /Descargar PDF/ }).getAttribute("href")).toBe("/m/emp/recibo/Demo/pdf");
     expect(dobles.action).not.toHaveBeenCalled();
   });

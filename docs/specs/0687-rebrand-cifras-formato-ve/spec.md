@@ -662,3 +662,26 @@ negativo, monto grande, deducciones/ingresos y recibo; pruebas con literales
 independientes; render de escritorio y móvil antes/después. Sin modificar
 reglas de nómina, beneficios, permisos, APIs, datos personales ni lecturas
 reales. No autoriza push ni verify general y no completa la spec global.
+
+## Fase 3 compartida: money (task_43cb4919f95f)
+
+Base 76e1566cd. El default humano fmtUsd/fmtAmount adopta puntos de miles y
+coma decimal, dos decimales y agrupación siempre. Conserva coerción/fallback
+histórico a cero y -0; las guardas de ausencia de cada consumidor siguen
+mandando. fmtUsdCompact no cambia su contrato en este corte. No cambia DTO,
+JSON, agregaciones ni números exportados. Inventario y cobertura real por
+consumidor en `.agents/handoffs/task_43cb4919f95f.md`; no es cierre global.
+
+Allowlist inicial: `lib/money.ts`, `lib/money.test.ts`, prueba focal nueva
+`__tests__/money-fase3-consumidores.test.tsx`, expectativas afectadas de
+`lib/studio/__tests__/quote-whatsapp.test.ts`,
+`lib/studio/accounting/__tests__/ingreso-periodo.test.ts`,
+`lib/studio/direccion/__tests__/queries.test.ts`,
+`lib/studio/renditions/__tests__/renditions.test.ts`, esta spec y handoff propio.
+Las dependencias reales adicionales se documentan antes de editar.
+
+Dependencias de prueba adicionales verificadas por lectura (antes de editarlas):
+`lib/shared/__tests__/importe-pantalla.test.ts` (adaptador no-USD usa fmtAmount),
+`app/studio/(app)/crm/_components/KommoClient.annual-billing.test.tsx`
+(nominal CRM usa fmtUsd), `__tests__/movil-referidos-cifras.test.tsx`
+(WhatsApp móvil usa fmtUsd). Se ajustan solo literales afectados, sin reglas.
