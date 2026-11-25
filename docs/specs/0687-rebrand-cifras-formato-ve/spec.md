@@ -13,6 +13,23 @@ confidencialidad: interno
 
 # SDD-0687 — Cifras en formato venezolano
 
+### Contrato local de salida y paridad · task_e819256e6e2f
+
+Base `9d4a48a8c`, sin producto. Allowlist: `scripts/qa/formato-salida-inventario.mjs`,
+`scripts/qa/formato-paridad.mjs`, `scripts/qa/formato-paridad.ts`,
+`scripts/qa/fixtures/formato-salida-base.json`,
+`scripts/qa/fixtures/formato-icu-referencia.json`,
+`scripts/tests/cifras-salida-contract.node.mjs`,
+`docs/specs/0687-rebrand-cifras-formato-ve/qa/contrato-salida.md`,
+`docs/specs/0687-rebrand-cifras-formato-ve/qa/inventario-tofixed.json`,
+esta adenda y `.agents/handoffs/task_e819256e6e2f.md`.
+Contrato de §6 por firmas de sitios AST y multiplicidad, no por saldo global.
+Clasificación y límites en `qa/contrato-salida.md`; lista congelada de 75 sitios
+revisados y `toFixed` separado. Paridad de ocho APIs reales con NaN por API,
+referencia ICU Node y versión web no observable registrada como tal.
+Navegador solo en ventana cedida por Director después del build; sin servicios,
+instalación, cambios de producto, push ni publicación.
+
 > El mismo monto se lee de dos maneras según la pantalla, y lo que se teclea no siempre se entiende como se ve.
 > Sin migraciones y sin datos de producción. Etiquetas: **C** código leído · **M** medido · **I** inferencia · **NV** sin verificar.
 
@@ -1040,3 +1057,20 @@ de layout en navegador ni de un PDF binario. Handoff propio registra inventario,
 previa de ausentes en Portal. Verify global y navegador no ejecutados por turno;
 no push, integración ni producción. Evidencia en
 `LOCALAPPDATA/DTD-rebrand-evidencia/task_5d013498ec5f/`.
+
+
+### Correccion P2 de binding visible e integracion (task_45e0bc121835)
+
+Hijo de d31753859 con merge normal de ba6a092fe para conservar el arnes y su
+matriz. Allowlist focal: scripts/qa/formato-salida-inventario.mjs,
+scripts/tests/cifras-salida-contract.node.mjs,
+scripts/qa/fixtures/formato-salida-base.json,
+este apartado, qa/contrato-salida.md y .agents/handoffs/task_45e0bc121835.md.
+El identificador locale se resuelve en su ambito con el binder de TypeScript
+sobre un unico SourceFile en memoria. Parametros y bindings mutables son
+dinamicos; constantes locales simples conservan su inicializador visible.
+Regresion del parametro sombreado llamado con en-US, y controles de funcion,
+bloque y catch. En d31753859 se verifican solo tres bajas: portal-types,
+agent-types y costing/types; cero altas, lista activa 72 y registros originales
+en reductions. Matriz ba6a092fe conservada por identidad de los tres helpers;
+sin nueva corrida de navegador ni cambios de producto.

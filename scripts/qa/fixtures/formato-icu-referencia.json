@@ -1,0 +1,141 @@
+{
+  "runtime": "Node",
+  "node": "v24.22.1",
+  "icu": "78.3",
+  "cldr": "48.0",
+  "unicode": "17.0",
+  "resolved": {
+    "locale": "es-VE",
+    "numberingSystem": "latn",
+    "style": "decimal",
+    "minimumIntegerDigits": 1,
+    "minimumFractionDigits": 0,
+    "maximumFractionDigits": 3,
+    "useGrouping": "always",
+    "notation": "standard",
+    "signDisplay": "auto",
+    "roundingIncrement": 1,
+    "roundingMode": "halfExpand",
+    "roundingPriority": "auto",
+    "trailingZeroDisplay": "auto"
+  },
+  "vector": [
+    {
+      "caso": "cero",
+      "textos": {
+        "fmtUsd": "$0,00",
+        "fmtAmount": "0,00",
+        "fmtUsdCompact": "$0",
+        "fmtUsdCard": "$0",
+        "fmtUsdPantalla": "$0,00",
+        "fmtAmountPantalla": "0,00",
+        "fmtNumeroPantalla": "0",
+        "formatCbm": "0"
+      }
+    },
+    {
+      "caso": "cero-negativo",
+      "textos": {
+        "fmtUsd": "-$0,00",
+        "fmtAmount": "-0,00",
+        "fmtUsdCompact": "$0",
+        "fmtUsdCard": "$0",
+        "fmtUsdPantalla": "-$0,00",
+        "fmtAmountPantalla": "-0,00",
+        "fmtNumeroPantalla": "-0",
+        "formatCbm": "0"
+      }
+    },
+    {
+      "caso": "negativo",
+      "textos": {
+        "fmtUsd": "-$1.234,50",
+        "fmtAmount": "-1.234,50",
+        "fmtUsdCompact": "-$1K",
+        "fmtUsdCard": "-$1.235",
+        "fmtUsdPantalla": "-$1.234,50",
+        "fmtAmountPantalla": "-1.234,50",
+        "fmtNumeroPantalla": "-1.234,5",
+        "formatCbm": "-1.234,5"
+      }
+    },
+    {
+      "caso": "miles",
+      "textos": {
+        "fmtUsd": "$1.234,50",
+        "fmtAmount": "1.234,50",
+        "fmtUsdCompact": "$1K",
+        "fmtUsdCard": "$1.235",
+        "fmtUsdPantalla": "$1.234,50",
+        "fmtAmountPantalla": "1.234,50",
+        "fmtNumeroPantalla": "1.234,5",
+        "formatCbm": "1.234,5"
+      }
+    },
+    {
+      "caso": "cuatro-cifras",
+      "textos": {
+        "fmtUsd": "$1.000,00",
+        "fmtAmount": "1.000,00",
+        "fmtUsdCompact": "$1K",
+        "fmtUsdCard": "$1.000",
+        "fmtUsdPantalla": "$1.000,00",
+        "fmtAmountPantalla": "1.000,00",
+        "fmtNumeroPantalla": "1.000",
+        "formatCbm": "1.000"
+      }
+    },
+    {
+      "caso": "millones",
+      "textos": {
+        "fmtUsd": "$1.234.567,89",
+        "fmtAmount": "1.234.567,89",
+        "fmtUsdCompact": "$1.23M",
+        "fmtUsdCard": "$1.234.568",
+        "fmtUsdPantalla": "$1.234.567,89",
+        "fmtAmountPantalla": "1.234.567,89",
+        "fmtNumeroPantalla": "1.234.567,89",
+        "formatCbm": "1.234.567,89"
+      }
+    },
+    {
+      "caso": "decimal-medida",
+      "textos": {
+        "fmtUsd": "$0,00",
+        "fmtAmount": "0,00",
+        "fmtUsdCompact": "$0",
+        "fmtUsdCard": "$0",
+        "fmtUsdPantalla": "$0,00",
+        "fmtAmountPantalla": "0,00",
+        "fmtNumeroPantalla": "0,0012",
+        "formatCbm": "0,0012"
+      }
+    },
+    {
+      "caso": "NaN",
+      "textos": {
+        "fmtUsd": "$0,00",
+        "fmtAmount": "0,00",
+        "fmtUsdCompact": "$0",
+        "fmtUsdCard": "$0",
+        "fmtUsdPantalla": "$0,00",
+        "fmtAmountPantalla": "—",
+        "fmtNumeroPantalla": "NaN",
+        "formatCbm": "—"
+      }
+    },
+    {
+      "caso": "infinito",
+      "textos": {
+        "fmtUsd": "$0,00",
+        "fmtAmount": "0,00",
+        "fmtUsdCompact": "$0",
+        "fmtUsdCard": "$0",
+        "fmtUsdPantalla": "$0,00",
+        "fmtAmountPantalla": "—",
+        "fmtNumeroPantalla": "∞",
+        "formatCbm": "—"
+      }
+    }
+  ]
+}
