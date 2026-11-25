@@ -419,3 +419,20 @@ intervenga. Por eso «comprobado» es un estado propio (`client_email_checks`, �
 - Aplicar la 0552 en producción y fusionar a `main`.
 - Enmienda D-1: aplicar la 0559, correr la corrida única de las cuentas ya creadas, cambiar la
   configuración del servicio de Auth, el aviso dentro del portal y la purga de las copias.
+
+## Contrato local de auth.users (task_fb256acca708)
+
+Base `62787ff61`. El stub gen?rico de reconstrucci?n carec?a de
+`last_sign_in_at`, consumido por 0552:615. Supabase Auth lo declara
+`timestamptz NULL`, sin default, en su fuente can?nica:
+https://github.com/supabase/auth/blob/master/migrations/00_init_auth_schema.up.sql.
+Se a?ade exclusivamente al stub local, sin modificar migraciones ni Auth real.
+Allowlist focal: `supabase/tests/_supabase-platform-stubs.sql`,
+`scripts/tests/supabase-platform-auth-users.node.mjs`, este apartado y
+`.agents/handoffs/task_fb256acca708.md`.
+La prueba nativa del contrato entra por discovery del harness y exige columna,
+tipo con zona, nulabilidad y ausencia de default inventado. Banco desechable:
+DDL auth.users extra?do del stub y funci?n real de 0552 sobre tablas sint?ticas;
+compilaci?n y fechas NULL, exacta de una hora y posterior a una hora. No prueba
+Auth, permisos ni RLS reales. Reconstrucci?n completa local solo en el turno
+reservado por el integrador; resultados y bloqueos posteriores en el handoff.
