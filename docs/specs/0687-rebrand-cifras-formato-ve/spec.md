@@ -503,3 +503,17 @@ Allowlist exacta antes de editar producto:
 Base ab0b4a4bc. Validación focal serial, sin instalar ni carga pesada reservada
 al Portal; verify global no ejecutado por esta restricción explícita.
 La spec global permanece approved; este corte no completa sus otras fases.
+
+
+### Corte proveedor y Portal (task_f035747b83c5)
+Allowlist puntual fijada antes de editar: `lib/shared/packing-cifras.ts`,
+`app/p/[token]/provider-format.ts`, `app/p/[token]/PackingListFormSection.tsx`,
+`app/p/[token]/PackingListDocumentPreview.tsx`,
+`app/portal/(app)/compras/[code]/_components/PackingListDelProveedor.tsx`,
+`app/portal/(app)/compras/[code]/page.tsx`,
+`app/p/[token]/packing-cifras.test.tsx`, esta spec y
+`.agents/handoffs/task_f035747b83c5.md`.
+Presentaci?n humana es-VE independiente del idioma; cantidades y peso hasta tres
+ decimales, CBM cuatro, precio unitario conserva decimales, importes dos.
+Entrada y c?lculos existentes conservados: punto/coma ya equivalentes.
+Sin payloads, m?quina, servicios, push ni build general.

@@ -1,3 +1,4 @@
+import { packingNumber, packingMoney } from "@/lib/shared/packing-cifras";
 import type { PackingListRow } from "@/lib/studio/prealertas/packlist-form";
 import { formatPackingQuantity } from "@/lib/studio/prealertas/packlist-form";
 import type {
@@ -46,34 +47,9 @@ import { CheckIcon, WarningIcon } from "@/components/Icon";
 const MONO = "var(--font-jetbrains-mono), ui-monospace, monospace";
 const CJK = "var(--font-noto-sc), 'Noto Sans SC', sans-serif";
 
-/**
- * `1234.5` → `1,234.5`, con los decimales FIJOS que pide cada magnitud.
- *
- * Va en `en-US` a propósito, igual que `medida()` y el valor declarado de la
- * misma página: con `es-VE` esta tabla diría `85,2 kg` tres centímetros debajo
- * de una tarjeta que dice `85.2 kg`. Dos separadores decimales en una pantalla
- * de cifras es peor que cualquiera de los dos.
- *
- * Los decimales son fijos y no "hasta N": las cajas son enteras, el peso lleva
- * uno y el volumen tres. Un `0.5` que a veces se imprime `0.500` y a veces
- * `0.5` desalinea la columna y sugiere precisiones distintas por fila.
- */
-function num(v: number, dec = 0): string {
-  if (!Number.isFinite(v)) return "—";
-  return v.toLocaleString("en-US", {
-    minimumFractionDigits: dec,
-    maximumFractionDigits: dec,
-  });
-}
-
-/** Importe con su moneda. El packing list puede venir en USD, RMB o EUR. */
-function money(v: number, moneda: string): string {
-  if (!Number.isFinite(v)) return "—";
-  return `${moneda} ${v.toLocaleString("en-US", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  })}`;
-}
+/** Cifras humanas con la precision del documento, iguales en todas sus vistas. */
+const num = (v: number, dec = 3) => packingNumber(v, dec);
+const money = packingMoney;
 
 /** `2026-08-26` → `26 ago 2026`. Sin `new Date(iso)` a secas: eso corre la fecha un día. */
 function fecha(iso: string | null): string | null {
@@ -168,8 +144,8 @@ export function PackingListDelProveedor({
       <dl className="mt-6 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
         <Total label="Cajas" value={num(t.ctns)} />
         <Total label="Unidades" value={formatPackingQuantity(t, (v) => num(v))} />
-        <Total label="Peso bruto" value={`${num(t.weight, 1)} kg`} />
-        <Total label="CBM" value={`${num(t.cbm, 3)} m³`} />
+        <Total label="Peso bruto" value={`${num(t.weight, 3)} kg`} />
+        <Total label="CBM" value={`${num(t.cbm, 4)} m³`} />
         <Total label="Valor" value={money(t.amount, packing.moneda)} destacado />
       </dl>
 
@@ -241,10 +217,10 @@ export function PackingListDelProveedor({
                     <TdNum>{r.same ? "—" : num(r.ctns)}</TdNum>
                     <TdNum>{r.same ? "—" : num(r.perctn)}</TdNum>
                     <TdNum>{num(r.qty)}</TdNum>
-                    <TdNum>{money(r.unit, packing.moneda)}</TdNum>
+                    <TdNum>{money(r.unit, packing.moneda, 20)}</TdNum>
                     <TdNum strong>{money(r.amount, packing.moneda)}</TdNum>
-                    <TdNum>{r.same ? "—" : num(r.weight, 1)}</TdNum>
-                    <TdNum>{r.same ? "—" : num(r.vol, 3)}</TdNum>
+                    <TdNum>{r.same ? "—" : num(r.weight, 3)}</TdNum>
+                    <TdNum>{r.same ? "—" : num(r.vol, 4)}</TdNum>
                   </tr>
                 ))}
               </tbody>
@@ -260,8 +236,8 @@ export function PackingListDelProveedor({
                   <TdNum strong>{formatPackingQuantity(t, (v) => num(v))}</TdNum>
                   <TdNum>—</TdNum>
                   <TdNum strong>{money(t.amount, packing.moneda)}</TdNum>
-                  <TdNum strong>{num(t.weight, 1)}</TdNum>
-                  <TdNum strong>{num(t.cbm, 3)}</TdNum>
+                  <TdNum strong>{num(t.weight, 3)}</TdNum>
+                  <TdNum strong>{num(t.cbm, 4)}</TdNum>
                 </tr>
               </tfoot>
             </table>
@@ -312,7 +288,7 @@ export function PackingListDelProveedor({
                   <DatoMovil label="Unidades" value={num(r.qty)} />
                   <DatoMovil
                     label="Precio"
-                    value={money(r.unit, packing.moneda)}
+                    value={money(r.unit, packing.moneda, 20)}
                   />
                   <DatoMovil
                     label="Monto"
@@ -321,8 +297,8 @@ export function PackingListDelProveedor({
                   />
                   {!r.same ? (
                     <>
-                      <DatoMovil label="Peso" value={`${num(r.weight, 1)} kg`} />
-                      <DatoMovil label="CBM" value={num(r.vol, 3)} />
+                      <DatoMovil label="Peso" value={`${num(r.weight, 3)} kg`} />
+                      <DatoMovil label="CBM" value={num(r.vol, 4)} />
                     </>
                   ) : null}
                 </dl>

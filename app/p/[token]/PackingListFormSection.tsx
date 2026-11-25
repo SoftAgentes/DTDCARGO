@@ -1,6 +1,6 @@
 "use client";
 
-import { formatCbm } from "@/lib/shared/cbm";
+import { packingNumber } from "@/lib/shared/packing-cifras";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { CheckIcon, CloseIcon, DownloadIcon } from "@/components/Icon";
 import { useRouter } from "next/navigation";
@@ -112,13 +112,10 @@ function emptyRow(): PackingListRowInput {
 }
 
 // Formateadores (solo display de los computados + totales en vivo).
-const fmtInt = (n: number) =>
-  n.toLocaleString("en-US", { maximumFractionDigits: 3 });
-const fmtMoney = (n: number) =>
-  n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const fmtW = (n: number) =>
-  n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 3 });
-const fmtCbm = (n: number) => formatCbm(n, { locale: "en-US" });
+const fmtInt = (n: number) => packingNumber(n, 3);
+const fmtMoney = (n: number) => packingNumber(n, 2, 2);
+const fmtW = (n: number) => packingNumber(n, 3, 2);
+const fmtCbm = (n: number) => packingNumber(n, 4);
 
 /** Marca de tiempo corta para el estado de autoguardado / historial. */
 function fmtTs(ts: number): string {
@@ -1881,13 +1878,16 @@ function CellInput({
     .filter(Boolean)
     .join(" ");
   return (
+    <>
+    {num && <span className="pl-print-product-name">{value.trim() === "" ? "" : packingNumber(Number(value.replace(",", ".")), 20)}</span>}
     <input
-      className={cls}
+      className={num ? `${cls} no-print` : cls}
       value={value}
       onChange={(e) => onChange(e.target.value)}
       aria-label={ariaLabel}
       inputMode={num ? "decimal" : undefined}
       lang={zh ? "zh-CN" : undefined}
     />
+    </>
   );
 }

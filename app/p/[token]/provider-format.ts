@@ -1,10 +1,11 @@
 import type { PackingListCurrency } from "@/lib/studio/prealertas/packlist-form";
 import type { ProviderLocale } from "./PackingListGuidedForm";
+import { packingNumber, packingMoney } from "@/lib/shared/packing-cifras";
 
-/** UI number formatting only; business calculations and the printed document keep their contracts. */
-export function formatProviderNumber(value: number, locale: ProviderLocale, maximumFractionDigits = 3, minimumFractionDigits = 0) {
-  return value.toLocaleString(locale === "zh" ? "zh-CN" : locale === "es" ? "es-ES" : "en-US", { minimumFractionDigits, maximumFractionDigits });
+/** El idioma traduce etiquetas; las cifras conservan punto de miles y coma decimal. */
+export function formatProviderNumber(value: number, _locale: ProviderLocale, maximumFractionDigits = 4, minimumFractionDigits = 0) {
+  return packingNumber(value, maximumFractionDigits, minimumFractionDigits);
 }
-export function formatProviderMoney(value: number, currency: PackingListCurrency, locale: ProviderLocale, maximumFractionDigits = 2) {
-  return `${currency} ${formatProviderNumber(value, locale, maximumFractionDigits, 2)}`;
+export function formatProviderMoney(value: number, currency: PackingListCurrency, _locale: ProviderLocale, maximumFractionDigits = 2) {
+  return packingMoney(value, currency, maximumFractionDigits);
 }
