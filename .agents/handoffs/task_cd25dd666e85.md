@@ -42,3 +42,13 @@ Memoria compartida: pull --ff-only rechazado por divergencia; no se resolvió hi
 FUERA DE ALCANCE DETECTADO: ninguno modificado.
 
 Adenda de alcance Dashboard: segunda fuente SDD-0686:1366 confirma los ocho módulos. app/studio/(app)/page.tsx exporta StudioIndex y redirige /studio a /studio/resumen; resumen/page.tsx exporta ResumenRedirect y redirige /studio/dashboard; dashboard/page.tsx:93 exporta DashboardPage real. Configuración por usuario y variantes de rol/widgets pasan por DashboardClient en el mismo segmento: no son páginas nuevas. Inventario extendido a esos dos alias (27 páginas, 17 contenido, 4 alias, 6 slots). No se agrega loading al raíz porque afectaría módulos ajenos ni se toca la cadena de redirects. La allowlist de producto no crece.
+
+## Lectura durante la ventana reservada (sin ejecutar carga)
+
+Candidata de producto conservada en a7b7d565c. No se ejecutaron lint, tipos, navegador ni servicios durante verify/Nómina/entrar.
+
+Lectura de la dependencia instalada del principal, next/dist/client/components/layout-router.js:280-289 y 325-342: loading.tsx aporta datos del fallback y Next monta Suspense para los slots hijos del layout. En 364 y siguientes, la identidad por segmento y su caché difieren de searchParams; conserva árboles por Activity. app-router-instance.js:67 despacha ACTION_REFRESH; la caché/RSC del router no existe en el banco.
+
+El banco f12 usa un solo Suspense, promesas de memoria y setState; la recarga breve se simula con startTransition, y la navegación inicial con setState normal. Puede medir DOM del esqueleto productivo, sustitución y conservación React del contenido/foco. NO acredita router.refresh, prefetch, navegación Link, redirects, claves de segmento, slots paralelos, streaming RSC ni arbitraje de errores de Next. Las demoras de 900/150ms son datos del fixture, no mediciones de red ni garantía de duración mínima en producción.
+
+RIESGO IDENTIFICADO POR LECTURA (inferencia, pendiente de runtime): el loading de un módulo con layout y @ficha podría actuar como fallback de más de un slot antes de que se resuelva el fallback interno existente; el banco React de un solo límite no lo detecta. La afirmación anterior de que no se duplican anuncios NO está demostrada. Verificar específicamente Clientes y Embarques con slots reales; si se reproduce, considerar loading nulo en @ficha para el slot vacío y conservar el Suspense dentro del panel, con ampliación exacta de allowlist coordinada. No se modifica producto durante la reserva. El mínimo de visibilidad de LOD-01 también sigue abierto; los bloques estáticos por sí solos no lo garantizan.
