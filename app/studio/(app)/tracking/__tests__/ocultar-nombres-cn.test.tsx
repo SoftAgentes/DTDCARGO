@@ -27,9 +27,14 @@ const h = vi.hoisted(() => ({
 }));
 
 vi.mock("@/lib/db/server", () => ({ createClient: async () => h.client }));
-vi.mock("@/lib/studio/rbac-guard", () => ({
-  requireModuleView: async () => "operations",
-}));
+vi.mock("@/lib/studio/rbac-guard", async (original) => {
+  const real = await original<typeof import("@/lib/studio/rbac-guard")>();
+  return {
+    requireModuleView: async () => "operations",
+    // Gate y matriz reales sobre el transporte ficticio que aplica filtros.
+    moduleEditGate: vi.fn(real.moduleEditGate),
+  };
+});
 vi.mock("next/navigation", () => ({
   notFound: () => {
     throw new Error("NEXT_NOT_FOUND");
@@ -149,6 +154,7 @@ vi.mock("../_components/TrackingDetailActions", async (original) => {
 
 import TrackingPage from "../page";
 import ShipmentDetailPage from "../[id]/page";
+import { moduleEditGate } from "@/lib/studio/rbac-guard";
 
 const YIWU = { user_id: "u1", tenant_id: "t1", region: "cn", role: "operations", disabled_at: null };
 const VALENCIA = { ...YIWU, region: "ve" };
@@ -202,10 +208,15 @@ const ENVIOS = [
   }),
 ];
 
-function sembrar(membresia: typeof YIWU) {
+function sembrar(membresia: typeof YIWU, puedeEditar = true) {
   h.client = dobleSupabase({
     userId: "u1",
-    tablas: { user_tenants: [membresia], shipments: ENVIOS, shipment_events: [] },
+    tablas: {
+      user_tenants: [membresia], shipments: ENVIOS, shipment_events: [],
+      studio_role_module_overrides: puedeEditar ? [] : [
+        { role: "operations", module_id: "tracking", can_view: true, can_edit: false },
+      ],
+    },
   }).client;
 }
 
@@ -215,6 +226,7 @@ function sinDatosDelCliente(valor: unknown) {
 
 beforeEach(() => {
   h.props = {};
+  vi.mocked(moduleEditGate).mockClear();
 });
 afterEach(cleanup);
 
@@ -277,8 +289,8 @@ describe("/studio/tracking (lista)", () => {
 });
 
 describe("/studio/tracking/[id] (detalle)", () => {
-  async function pintar(membresia: typeof YIWU) {
-    sembrar(membresia);
+  async function pintar(membresia: typeof YIWU, puedeEditar = true) {
+    sembrar(membresia, puedeEditar);
     render(await ShipmentDetailPage({ params: Promise.resolve({ id: "s1" }) }));
   }
 
@@ -298,6 +310,9 @@ describe("/studio/tracking/[id] (detalle)", () => {
       expect(serializado, panel).not.toContain("10.1620");
     }
     expect((h.props.ShipmentDataPanel as { nombresOcultos: boolean }).nombresOcultos).toBe(true);
+    expect(moduleEditGate).toHaveBeenCalledWith(h.client, "tracking");
+    expect(h.props.ShipmentDataPanel).toMatchObject({ canEdit: true });
+    expect(h.props.ShipmentPlanPanel).toMatchObject({ canEdit: true });
     // SDD-0645: operations de China tiene la acción, pero el buscador muestra nombres.
     expect(h.props.ReassignClientPanel).toBeUndefined();
   });
@@ -307,13 +322,19 @@ describe("/studio/tracking/[id] (detalle)", () => {
     const texto = document.body.textContent ?? "";
     expect(texto).not.toContain("María Pérez");
     expect(texto).not.toContain("10.1620");
+    expect(document.body.innerHTML).not.toContain("María Pérez");
+    expect(document.body.innerHTML).not.toContain("10.1620");
     expect(document.querySelector("#client_name")).toBeNull();
     expect(document.querySelector("#destination_gps")).toBeNull();
     expect(screen.getByText("La ubicación de entrega no se muestra en tu región.", { exact: false }))
       .toBeInTheDocument();
-    // El Shipping Mark sigue: en el encabezado y en su campo bloqueado.
+    // El Shipping Mark sigue: en el encabezado y en la lectura semántica.
     expect(screen.getByText("DTD-0042", { selector: "span" })).toBeInTheDocument();
-    expect(screen.getByLabelText("Shipping Mark", { exact: false })).toHaveValue("DTD-0042");
+    const identidad = document.querySelector('dl[aria-label="Identidad del cliente"]') as HTMLElement;
+    expect(identidad).toBeInTheDocument();
+    expect(within(identidad).getByText("Shipping Mark")).toBeInTheDocument();
+    expect(within(identidad).getByText("DTD-0042")).toBeInTheDocument();
+    expect(document.querySelector('[name="client_markbox"]')).toBeNull();
     // SDD-0645 (D1): el cambio de cliente se ve, sin nombres de clientes.
     expect(screen.getByText("Historial del cliente")).toBeInTheDocument();
     expect(texto).toContain("Alguien del equipo pasó el embarque de DTD-0000 a DTD-0042. Motivo registrado");
@@ -326,15 +347,32 @@ describe("/studio/tracking/[id] (detalle)", () => {
     expect(datos.shipment.client_name).toBe("María Pérez");
     expect(datos.shipment.destination_gps).toBe("10.1620, -68.0077");
     expect(screen.getByText("María Pérez")).toBeInTheDocument();
-    expect(document.querySelector("#client_name")).toHaveValue("María Pérez");
+    const identidad = document.querySelector('dl[aria-label="Identidad del cliente"]') as HTMLElement;
+    expect(within(identidad).getByText("Cliente")).toBeInTheDocument();
+    expect(within(identidad).getByText("María Pérez")).toBeInTheDocument();
+    expect(within(identidad).getByText("DTD-0042")).toBeInTheDocument();
+    expect(document.querySelector("#client_name")).toBeNull();
     expect(document.querySelector("#destination_gps")).toHaveValue("10.1620, -68.0077");
-    const ayuda = screen.getByText(
-      "Cliente y Shipping Mark vienen de la base de clientes — no se editan acá.",
-    );
-    expect(within(ayuda.parentElement as HTMLElement).queryByText(/tu región/)).toBeNull();
+    expect(screen.queryByText(/Por privacidad, el nombre del cliente/)).toBeNull();
+    expect(h.props.ShipmentDataPanel).toMatchObject({ canEdit: true, nombresOcultos: false });
+    expect(h.props.ShipmentPlanPanel).toMatchObject({ canEdit: true });
     // SDD-0645 (B-1): Venezuela sí lee el motivo.
     expect(document.body.textContent).toContain("Motivo: Lo confirmó María Pérez por teléfono");
     // SDD-0645: operations de Venezuela sí ve «Pasar a otro cliente».
     expect(h.props.ReassignClientPanel).toMatchObject({ shipmentCode: "S-2026-0042", currentMarkbox: "DTD-0042" });
+  });
+
+  it("China: el override efectivo quita edición y conserva privacidad en HTML y props", async () => {
+    await pintar(YIWU, false);
+    for (const panel of ["ShipmentDataPanel", "ShipmentPlanPanel"]) {
+      expect(h.props[panel]).toMatchObject({ canEdit: false });
+      expect(sinDatosDelCliente(h.props[panel])).toEqual([]);
+      expect(JSON.stringify(h.props[panel])).not.toContain("María Pérez");
+      expect(JSON.stringify(h.props[panel])).not.toContain("10.1620");
+    }
+    expect(document.body.innerHTML).not.toContain("María Pérez");
+    expect(document.body.innerHTML).not.toContain("10.1620");
+    expect(document.querySelector('[name="origin"], [name="destination_gps"]')).toBeNull();
+    expect(document.querySelector('dl[aria-label="Identidad del cliente"]')).toHaveTextContent("DTD-0042");
   });
 });

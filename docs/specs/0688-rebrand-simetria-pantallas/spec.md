@@ -459,3 +459,17 @@ VIS-01/VIS-02/A11Y-01: medir h1 único, escala efectiva, reflujo y teclado en
 claro/oscuro, 1280/390/320 y tres densidades, antes/después con fixtures locales.
 Reutilizar dependencias existentes, una corrida focal a la vez; verify general,
 publicación e integración pendientes del Director. Sin datos reales.
+
+### Regresión de privacidad Tracking · task_e893cc9857e0
+
+Base 62787ff61. Alcance de pruebas: actualizar el doble rbac-guard del contrato
+SDD-0531 con moduleEditGate efectivo, sin alterar privacidad ni runtime. Las
+lecturas semánticas de Cliente/Shipping Mark sustituyen aserciones de inputs
+disabled; se mantienen las aserciones por clave y valor de props serializables,
+HTML completo sin nombre/ubicación para China y acceso Venezuela. Un mutante
+temporal que entregue el nombre debe producir rojo; no se conserva en producto.
+
+Allowlist: `app/studio/(app)/tracking/__tests__/ocultar-nombres-cn.test.tsx`,
+esta spec y `.agents/handoffs/task_e893cc9857e0.md`. Pruebas focales seriales con
+datos ficticios, sin servicios, nuevas capacidades, mutaciones, instalación ni
+verify general. El estado global de las specs no cambia.
