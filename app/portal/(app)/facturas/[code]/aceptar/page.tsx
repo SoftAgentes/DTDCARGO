@@ -241,7 +241,7 @@ export default async function AcceptTermsPage({ params }: Props) {
                               "var(--font-jetbrains-mono), ui-monospace, monospace",
                           }}
                         >
-                          {line.qty} × {formatInvoiceAmount(line.unitPrice, currency)}
+                          {line.qty == null ? line.qty : fmtNumeroPantalla(line.qty)} × {formatInvoiceAmount(line.unitPrice, currency)}
                         </div>
                       </div>
                       <div
@@ -263,7 +263,7 @@ export default async function AcceptTermsPage({ params }: Props) {
               <Row label="Subtotal" value={formatInvoiceAmount(order.baseAmount, currency)} />
               {order.ivaRate > 0 ? (
                 <Row
-                  label={`IVA (${order.ivaRate.toFixed(0)}%)`}
+                  label={`IVA (${fmtNumeroPantalla(Number(order.ivaRate.toFixed(0)), { minimumFractionDigits: 0, maximumFractionDigits: 0 })}%)`}
                   value={formatInvoiceAmount(order.ivaAmount, currency)}
                 />
               ) : null}
@@ -276,7 +276,7 @@ export default async function AcceptTermsPage({ params }: Props) {
 
             <dl className="mt-5 pt-4 border-t border-grey-200 flex flex-col gap-3">
               {medida.varios ? (
-                <Field label={`Embarques (${medida.codigos.length})`} value={medida.codigos.join(" · ")} mono />
+                <Field label={`Embarques (${fmtNumeroPantalla(medida.codigos.length)})`} value={medida.codigos.join(" · ")} mono />
               ) : order.shipmentCode ? (
                 <Field label="Envío asociado" value={order.shipmentCode} mono />
               ) : null}

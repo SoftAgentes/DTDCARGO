@@ -95,6 +95,33 @@ afterEach(() => {
 });
 
 describe("/portal/facturas/[code]/aceptar con el principal de sesión (SDD-0549)", () => {
+  it.each([[16.5, "17"], [0.5, "1"], [16.49, "16"]])("SDD-0687 · IVA %s entero y conteo agrupado conservan documentos y totales", async (ivaRate, visible) => {
+    const embarques = Array.from({ length: 1000 }, (_, i) => ({ code: `ENV-${i}.literal`, cbm: null, weightKg: null }));
+    const input = { ...ORDEN, ivaRate, ivaAmount: 165, embarques };
+    h.getOrder.mockResolvedValue(input);
+    await abrir();
+    expect(screen.getByText(`IVA (${visible}%)`).parentElement).toHaveTextContent("USD 165,00");
+    expect(screen.getByText("Embarques (1.000)").parentElement).toHaveTextContent("ENV-999.literal");
+    expect(input.embarques).toHaveLength(1000);
+    expect(input.totalAmount).toBe(876.78);
+    expect(h.admin.operations).toEqual([]);
+  });
+  it.each([
+    [1234.56789, "1.234,56789", "USD 2.469,14"], [123456789.012345, "123.456.789,012345", "USD 246.913.578,02"],
+    [0.0012, "0,0012", "USD 0,00"], [-1234.5, "-1.234,5", "USD -2.469,00"], [0, "0", "USD 0,00"],
+    [null, "", "USD 0,00"], [undefined, "", "USD 0,00"],
+  ])("SDD-0687 · cantidad %s conserva dato y aceptación, solo cambia lectura", async (qty, visible, subtotal) => {
+    const input = Object.freeze({ ...ORDEN, code: "F-1.234-X", lines: [{ desc: "Concepto 1.234 literal", qty, unitPrice: 2 }] });
+    h.getOrder.mockResolvedValue(input);
+    await abrir("F-1.234-X");
+    const concepto = screen.getByText("Concepto 1.234 literal").parentElement!;
+    expect(concepto.textContent?.replace(/\s+/g, " ").trim()).toContain(`${visible} × USD 2,00`.trim());
+    expect(input.lines[0].qty).toBe(qty);
+    expect(concepto.parentElement).toHaveTextContent(subtotal);
+    expect(input.totalAmount).toBe(876.78);
+    expect(screen.getByRole("form", { name: "Aceptación" })).toHaveTextContent("F-1.234-X");
+    expect(h.admin.operations).toEqual([]);
+  });
   it.each([
     [0, 0, "0 m³", "0 kg"],
     [0.0012, 1234.56, "0,0012 m³", "1.235 kg"],

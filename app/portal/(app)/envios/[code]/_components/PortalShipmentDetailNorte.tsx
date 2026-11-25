@@ -1,4 +1,5 @@
 import { formatCbm } from "@/lib/shared/cbm";
+import { fmtNumeroPantalla } from "@/lib/shared/cifras";
 import type { ComponentProps } from "react";
 import Link from "next/link";
 import { buildWhatsAppLink } from "@/lib/design-tokens";
@@ -221,14 +222,14 @@ export function PortalShipmentDetailNorte({
             {shipment.volumeM3 != null ? (
               <Field
                 label="Volumen"
-                value={formatCbm(shipment.volumeM3, { unit: true, locale: "en-US" })}
+                value={formatCbm(shipment.volumeM3, { unit: true })}
                 mono
               />
             ) : null}
             {shipment.weightKg != null ? (
               <Field
                 label="Peso"
-                value={`${shipment.weightKg.toFixed(0)} kg`}
+                value={`${fmtNumeroPantalla(Number(shipment.weightKg.toFixed(0)), { minimumFractionDigits: 0, maximumFractionDigits: 0 })} kg`}
                 mono
               />
             ) : null}
@@ -494,7 +495,10 @@ function liveLastMovement(live: TrackingSnapshotRow): string {
     return `${last.description}${where}`;
   }
   if (live.lastLat != null && live.lastLng != null) {
-    return `Posición ${live.lastLat.toFixed(2)}, ${live.lastLng.toFixed(2)}`;
+    // Conservar el redondeo de lectura anterior; solo localizar su texto.
+    const latitud = live.lastLat.toFixed(2).replace(".", ",");
+    const longitud = live.lastLng.toFixed(2).replace(".", ",");
+    return `Posición ${latitud}; ${longitud}`;
   }
   return "—";
 }

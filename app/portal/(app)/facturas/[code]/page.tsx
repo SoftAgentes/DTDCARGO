@@ -6,6 +6,8 @@ import { getMyInvoice, getPortalClientPrincipal } from "@/lib/portal/portal-quer
 import { loadPendingAcceptanceDetailForClient } from "@/lib/portal/pending-acceptance";
 import { listMyInvoiceReports } from "@/lib/portal/payment-report-queries";
 import { formatInvoiceAmount } from "@/lib/portal/portal-types";
+import { fmtNumeroPantalla } from "@/lib/shared/cifras";
+import { fmtTasa } from "@/lib/shared/equivalente-bs";
 import {
   esAnulada,
   indicacionPagosEnAnuladas,
@@ -131,7 +133,7 @@ export default async function PortalInvoiceDetailPage({ params }: Props) {
                         className="text-[12.5px] text-grey-500"
                         style={{ fontFamily: "var(--font-jetbrains-mono), ui-monospace, monospace" }}
                       >
-                        {line.qty} × {formatInvoiceAmount(line.unitPrice, inv.currency)}
+                        {line.qty == null ? line.qty : fmtNumeroPantalla(line.qty)} × {formatInvoiceAmount(line.unitPrice, inv.currency)}
                       </div>
                     </div>
                     <div
@@ -150,7 +152,7 @@ export default async function PortalInvoiceDetailPage({ params }: Props) {
             <TotalRow label="Subtotal" value={formatInvoiceAmount(inv.base, inv.currency)} />
             {ivaOn ? (
               <TotalRow
-                label={`IVA (${inv.ivaRate.toFixed(0)}%)`}
+                label={`IVA (${fmtNumeroPantalla(Number(inv.ivaRate.toFixed(0)), { minimumFractionDigits: 0, maximumFractionDigits: 0 })}%)`}
                 value={formatInvoiceAmount(inv.ivaAmount, inv.currency)}
               />
             ) : null}
@@ -227,7 +229,7 @@ export default async function PortalInvoiceDetailPage({ params }: Props) {
             {inv.dueDate ? <Field label="Vence" value={formatDate(inv.dueDate)} /> : null}
             <Field label="Moneda" value={inv.currency} mono />
             {inv.currency === "VES" && inv.fxRate ? (
-              <Field label="Tasa (BCV)" value={inv.fxRate.toFixed(2)} mono />
+              <Field label="Tasa (BCV)" value={fmtTasa(inv.fxRate)} mono />
             ) : null}
             {inv.shipmentCode ? (
               <div className="flex flex-col gap-1">
