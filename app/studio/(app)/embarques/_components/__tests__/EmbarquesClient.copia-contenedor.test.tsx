@@ -56,7 +56,7 @@ describe("F17 compuesto con F7 · ListaDeContenedores real", () => {
     await act(async () => resolver());
     expect(within(region).getByText("Copiado", { exact: true })).toBeVisible();
     if (header.getAttribute("aria-expanded") !== "true") await user.click(header);
-    const selected = within(region).getByRole("checkbox", { name: "Seleccionar FICTICIO-A1", exact: true });
+    const selected = within(region).getByRole("checkbox", { name: /^Seleccionar FICTICIO-A1$/ });
     await user.click(selected); expect(selected).toBeChecked();
     await user.click(copy); await act(async () => resolver());
     expect(selected).toBeChecked(); expect(header).toHaveAttribute("aria-expanded", "true"); expect(copy).toHaveFocus();
@@ -74,7 +74,7 @@ describe("F17 compuesto con F7 · ListaDeContenedores real", () => {
     const region = screen.getByRole("region", { name: "DDP 64" });
     const header = region.querySelector<HTMLButtonElement>("button.emb-cont-header")!;
     if (header.getAttribute("aria-expanded") !== "true") await user.click(header);
-    const selected = within(region).getByRole("checkbox", { name: "Seleccionar FICTICIO-A1", exact: true });
+    const selected = within(region).getByRole("checkbox", { name: /^Seleccionar FICTICIO-A1$/ });
     await user.click(selected); expect(selected).toBeChecked();
     const before = header.getAttribute("aria-expanded") ?? "false";
     const copy = within(region).getByRole("button", { name: "Copiar contenedor" });
