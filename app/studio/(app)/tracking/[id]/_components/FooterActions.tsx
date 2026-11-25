@@ -103,10 +103,12 @@ export function FooterActions({
    * de este componente, que vive aunque no haya modal.
    */
   const panelRef = useRef<HTMLDivElement>(null);
+  const reasonRef = useRef<HTMLTextAreaElement>(null);
   useDialogA11y(panelRef, {
     onClose: closeModal,
     pending: isPending,
     enabled: modal !== null,
+    initialFocusRef: reasonRef,
   });
 
   const handleCancel = () => {
@@ -223,12 +225,12 @@ export function FooterActions({
             </label>
             <textarea
               id="cancel-reason"
+              ref={reasonRef}
               className={`studio-input ${ejemplos.ejemplo}`}
               rows={3}
               value={reason}
               onChange={(e) => setReason(e.target.value)}
               placeholder="Ej.: solicitud de cancelación"
-              autoFocus
               style={{ resize: "vertical", marginBottom: 12 }}
             />
 
@@ -341,6 +343,7 @@ export function FooterActions({
             </label>
             <textarea
               id="delete-reason"
+              ref={reasonRef}
               className={`studio-input ${ejemplos.ejemplo}`}
               rows={2}
               value={deleteReason}
@@ -350,7 +353,6 @@ export function FooterActions({
               }}
               placeholder="Ej.: embarque de prueba"
               maxLength={1000}
-              autoFocus
               style={{ resize: "vertical", marginBottom: 12 }}
             />
 

@@ -18,6 +18,10 @@ confidencialidad: interno
 
 ## Objetivos de Sam (2026-11-20)
 
+### Tracking · retorno de foco del pie (task_981fab9ae340)
+
+Hijo aislado desde af4a650c2, sin mover la cabeza F13 medida. Allowlist previa: `app/studio/(app)/tracking/[id]/_components/FooterActions.tsx` (solo foco inicial y referencia del hook canónico), `app/studio/(app)/tracking/[id]/__tests__/footer-retorno-foco.test.tsx`, esta spec y `.agents/handoffs/task_981fab9ae340.md`. Reproducir Volver, Escape y fondo, preservando pending, permisos, ayudas, botones y callbacks; verificar selección/Tab y asistente real con confirmación anidada. Previews y respuestas de acciones solo simulados; no mutaciones ni navegación externa real. Antes/después sintético maxWorkers=1 tras integrador/Compras; browser solo si fuera necesario al final de la cola CBM.
+
 ### Tracking · etiquetas y controles hermanos (task_9699034a1fbe-labels)
 
 Encargo separado msg_9e88ce44f183 sobre 60d2a7a14, en la misma sesión escritora que F13. Allowlist: `app/studio/(app)/tracking/[id]/_components/ShipmentDataPanel.tsx` (solo dos wrappers para separar label Destino/GPS de botón/enlace), `app/studio/(app)/tracking/[id]/__tests__/tracking-labels.test.tsx`, esta spec y `.agents/handoffs/task_9699034a1fbe-labels.md`; extensión del banco `scripts/carga-razones-fixture.mjs` y su fixture `scripts/fixtures/tracking-razones.tsx` para QA reutilizada, sin segundo navegador. Preservar textos, htmlFor/id, acciones, href, permisos, lectura y patrón pending. Commit separado del resto de F13 mediante staging selectivo, sin promover Ficha.
