@@ -90,3 +90,9 @@ También fuera de la allowlist: «Atención requerida» del Dashboard vive en `D
 - Cobranzas conserva `studio-tracking-row`, cuya flecha «›» de la derecha convive con «Abrir». Quitarla es CSS, fuera de este tramo.
 - El asistente de borrado ahora tiene una segunda región `status` cuando trae `aviso`: `Aviso` siempre declara su rol. Lo anoto por AVS-01 (un solo canal); las pruebas del asistente leen el primero, que sigue siendo el canal de anuncio.
 - «Sin tarifa registrada…» de `ChangeDestinationModal` sigue en `--warning` como texto pequeño; es nota de campo, no franja, y no se midió aquí.
+
+## Adenda SDD-0687 · contrato semántico de Cobranzas (2026-11-24)
+
+La cola de Cobranzas pasó a tabla semántica con TableFrame desplazable. La fila tr no es enfocable por defecto: no requiere escribir tabIndex=-1. El contenedor sí entra al orden de foco para desplazar con teclado; cada fila conserva únicamente su botón Abrir como parada de Tab. El contrato de comportamiento no cambia.
+
+claridad-t5c-contract conserva la cuenta de atributos explícitos (cero tabIndex negativos en Cobranzas) y comprueba por AST que la fila identificada no adquiere un tabIndex positivo. Su mutante inserta el atributo en esa única fila. CobranzasClient.abrir comprueba encabezados/celdas, acción en última columna, orden real de Tab y apertura por Enter/Espacio; la regresión ya no depende de gridTemplateColumns ni de un espacio de texto junto al icono. Las otras superficies del tramo conservan sus cuentas y reglas.

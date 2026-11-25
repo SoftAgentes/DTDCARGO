@@ -3,10 +3,11 @@
  * control real, «Abrir», que es su única parada de teclado y dice qué abre.
  * Mismo patrón que Embarques (tramo 5a).
  */
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { computeCollectionKpis, computeFundsSeparation, type Receivable } from "@/lib/studio/payment-queries";
+import { resumenMonetarioPantalla } from "@/lib/shared/resumen-monetario-pantalla";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }) }));
 vi.mock("@/app/studio/_components/ui/ToastProvider", () => ({ useToast: () => ({ success: vi.fn(), error: vi.fn() }) }));
@@ -28,6 +29,7 @@ function cxc(i: number): Receivable {
       client_name: "Cliente de prueba",
       client_markbox: "DTD-0001",
       due_date: "2026-10-01",
+      currency: "USD", total_amount: 100, paid_amount: 0, status: "emitida",
     } as Receivable["invoice"],
     balance: 100,
     balanceUsd: 100,
@@ -45,7 +47,11 @@ function pintar() {
   return render(
     <CobranzasClient
       receivables={CXC}
-      kpis={computeCollectionKpis([])}
+      kpis={{ ...computeCollectionKpis(CXC), presentacionMonetaria: {
+        porCobrar: resumenMonetarioPantalla(CXC.map(r => ({amount:r.balance,currency:r.invoice.currency}))),
+        vencido: resumenMonetarioPantalla(CXC.map(r => ({amount:r.balance,currency:r.invoice.currency}))),
+        enPromesa: resumenMonetarioPantalla([]),
+      } }}
       cashAccounts={[]}
       unidentified={[]}
       separation={computeFundsSeparation([], range)}
@@ -62,7 +68,7 @@ describe("CobranzasClient · «Abrir» en la fila (SDD-0603, tramo 5c)", () => {
     expect(botones).toHaveLength(CXC.length);
     for (const [i, b] of botones.entries()) {
       expect(b.getAttribute("aria-label")).toBe(`Abrir factura ${CXC[i].invoice.invoice_code}`);
-      expect(b.textContent).toBe("Abrir");
+      expect(b).toHaveTextContent(/^Abrir$/);
       expect(b.className.split(" ")).toEqual(
         expect.arrayContaining(["studio-btn", "studio-btn-ghost", "studio-btn-sm"]),
       );
@@ -78,13 +84,14 @@ describe("CobranzasClient · «Abrir» en la fila (SDD-0603, tramo 5c)", () => {
     expect(screen.queryAllByRole("button", { name: /F-2026-0001/ })).toHaveLength(1);
   });
 
-  it("«Abrir» abre el mismo detalle que la fila, también con teclado", async () => {
+  it.each(["{Enter}", " "])("«Abrir» abre el mismo detalle con %s", async (tecla) => {
     const user = userEvent.setup();
     pintar();
     const abrir = screen.getByRole("button", { name: "Abrir factura F-2026-0002" });
     abrir.focus();
-    await user.keyboard("{Enter}");
+    await user.keyboard(tecla);
     expect(screen.getByRole("dialog", { name: "Detalle F-2026-0002" })).toBeTruthy();
+    expect(abrir).toHaveAttribute("aria-pressed", "true");
   });
 
   it("clic en la fila abre lo mismo que antes", async () => {
@@ -94,12 +101,27 @@ describe("CobranzasClient · «Abrir» en la fila (SDD-0603, tramo 5c)", () => {
     expect(screen.getByRole("dialog", { name: "Detalle F-2026-0001" })).toBeTruthy();
   });
 
-  it("el encabezado y las filas tienen las mismas columnas", () => {
-    const { container } = pintar();
-    const fila = container.querySelector('[data-row-id="F-2026-0001"]') as HTMLElement;
-    const cabecera = screen.getByText("Factura").parentElement as HTMLElement;
-    expect(fila.style.gridTemplateColumns).toBe(cabecera.style.gridTemplateColumns);
-    expect(cabecera.style.gridTemplateColumns.endsWith(" 92px")).toBe(true);
-    expect(cabecera.children).toHaveLength(fila.children.length);
+  it("tabla semántica: encabezados asociados y acción en la última celda", () => {
+    pintar();
+    const tabla=screen.getByRole("table",{name:"Cuentas por cobrar"});
+    const encabezados=within(tabla).getAllByRole("columnheader");
+    expect(encabezados.map(h=>h.textContent)).toEqual(["Factura","Cliente","Saldo","Vencimiento","Última gestión","Estado","Acción"]);
+    for(const h of encabezados) expect(h).toHaveAttribute("scope","col");
+    for(const fila of within(tabla).getAllByRole("row").slice(1)){
+      const celdas=within(fila).getAllByRole("cell");
+      expect(celdas).toHaveLength(encabezados.length);
+      const abrir=within(fila).getByRole("button",{name:/^Abrir factura /});
+      expect(abrir.closest("td")).toBe(celdas.at(-1));
+    }
+  });
+
+  it("Tab desde la región atraviesa solo Abrir en orden, sin parar en las filas", async () => {
+    const user=userEvent.setup();
+    pintar();
+    screen.getByRole("region",{name:/Cuentas por cobrar: tabla/}).focus();
+    await user.tab();
+    expect(screen.getByRole("button",{name:"Abrir factura F-2026-0001"})).toHaveFocus();
+    await user.tab();
+    expect(screen.getByRole("button",{name:"Abrir factura F-2026-0002"})).toHaveFocus();
   });
 });
