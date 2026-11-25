@@ -1,0 +1,10 @@
+/* Solo marco de la muestra; fuentes y estilos de producto reales. */
+@font-face { font-family: "Nunito Sans"; src: url("../../lib/font-files/nunito-sans-latin-wght.woff2"); font-weight: 200 1000; }
+@font-face { font-family: "Sora"; src: url("../../lib/font-files/sora-latin-wght.woff2"); font-weight: 100 800; }
+@font-face { font-family: "JetBrains Mono"; src: url("../../lib/font-files/jetbrains-mono-latin-wght.woff2"); font-weight: 100 800; }
+:root { --font-archivo: "Nunito Sans"; --font-archivo-black: "Sora"; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg-base); color: var(--ink); }
+.studio-sys { --font-archivo: "Nunito Sans"; --font-archivo-black: "Sora"; font-family: "Nunito Sans", sans-serif; }
+.fixture-contenido { padding: var(--s-4); }
+.fixture-panel { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 10px; padding: 24px; margin-bottom: var(--s-4); }

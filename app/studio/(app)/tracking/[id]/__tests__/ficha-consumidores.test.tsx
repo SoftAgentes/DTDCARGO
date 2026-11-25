@@ -1,21 +1,14 @@
 /** Registros ficticios; Ficha y ambos consumidores reales, sin mock de presentación. */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, within } from "@testing-library/react";
-import type { Shipment } from "@/lib/studio/shipment-types";
+import { registroFicha } from "@/scripts/fixtures/ficha-registros";
 vi.mock("../actions", () => ({ updateShipment: vi.fn(), updateShipmentPlan: vi.fn() }));
 vi.mock("../datos-reservados-actions", () => ({ updateShipmentSinUbicacion: vi.fn() }));
 vi.mock("../_components/ChangeDestinationModal", () => ({ ChangeDestinationModal: () => null }));
 import { ShipmentDataPanel } from "../_components/ShipmentDataPanel";
 import { ShipmentPlanPanel } from "../_components/ShipmentPlanPanel";
 
-const ficticio = {
-  id: "ficha-ficticia", status: "in_transit", shipment_service: "consolidado_lcl",
-  client_name: "Nombre restringido ficticio", client_markbox: " DTD-0123 ",
-  origin: "Origen ficticio", destination: "Destino ficticio", destination_gps: null,
-  weight_kg: 0, volume_m3: null, vehicle_category: null, vehicle_model: null, notes: "Nota\ncon salto",
-  planning_timezone: "America/Caracas", planning_version: 1,
-  planned_departure_at: "2026-11-24T12:00:00Z", planned_arrival_at: null, planned_delivery_at: null,
-} as unknown as Shipment;
+const ficticio = registroFicha;
 afterEach(cleanup);
 
 function lista(container: HTMLElement, nombre: string) {
