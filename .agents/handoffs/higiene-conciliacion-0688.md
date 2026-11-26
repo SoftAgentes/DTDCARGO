@@ -157,3 +157,54 @@ El SHA de esta corrección, sus comprobaciones y los hashes están en
 LOCALAPPDATA/DTD-rebrand-evidencia/task_6bcaf2913012/recibo.md. Queda
 relectura independiente, incluyendo formas admitidas y negativos por
 causa, y posteriores cortes de adopción y sellado.
+
+## Admisibilidad tras la relectura de dacbf316 · task_2ad05f31006e
+
+Hijo qa-f9-conciliador-admisibilidad y despacho ctx_28b1ea2a9ac6.
+Base dacbf316bb3aac1fc0114ebb01ec07d7b934fb20. Instrumental validado
+37a524948e17c907d33d00b0111195a6394c036d. Dictamen de entrada
+task_8eb19d9ed46e/revision-f9-dacbf316.md.
+
+- Las guardas reales !canEdit en Plan y Datos conservan condición y brazo
+  after-else. El brazo opuesto admite preparación sin transferencias seguida
+  de un retorno garantizado. Plan error y Datos título y notas pasan bajo
+  autoridad ficticia. Cambiar la condición conservando inventario rompe la
+  identidad. Hacer que el brazo pueda continuar produce FLUJO_NO_MODELADO.
+- srOnly conserva el vínculo al import y exige que la sección sea el valor
+  devuelto directamente por EsqueletoOperacion. Las envolturas de expresión
+  admitidas conservan el retorno. Una sección declarada y descartada con
+  el mismo JSX y CSS falla por SR_ONLY_CONSUMIDOR. La sombra sigue rechazada.
+- Un array histórico de un elemento usado como clase de rama falla por
+  SELECTOR_RAMA antes del digest incorrecto o de los accesos vigilados.
+
+La base reprodujo 0/4 en las regresiones correspondientes. Plan y Datos dieron
+FLUJO_NO_MODELADO, la sección descartada no lanzó el error esperado y la clase
+de rama mal tipada llegó a AUTORIDAD_DIGEST. El candidato pasó 25/25 controles
+Node, incluido Calendar, y el lint e índices focales. El inventario completo
+reprodujo byte a byte 7.657 firmas y 8.838 ocurrencias, SHA-256
+7db1f958ee0d69115b47a529c777ad3399bff833f21e6b6c6779a0239e592c73.
+El gate real reprodujo 97 firmas, 100 ocurrencias, 99 incrementos en 25 rutas,
+dos obligaciones pendientes y cero créditos. El baseline congelado de 7.646
+claves y el tramo crudo del scanner conservaron sus bytes.
+
+Se cotejaron 31 movimientos y 32 instancias en 12 rutas, con 124 sets
+completos (69 sitios observados). Cada set histórico y actual pasó por el
+criterio efectivo del validador bajo sello ficticio. Los 122 sets admitidos
+respaldan 29 movimientos y 30 instancias que también pasaron como traslados
+ficticios con el baseline congelado. Las asociaciones multisitio de Plan y
+Datos se resolvieron por rama, texto o ID según el testigo. Los dos sets
+rechazados corresponden a destinos de estos movimientos:
+
+- CityDrawer.tsx:285, firma 3536972db087915fd0f5606d. El JSX nace dentro
+  del prop destructiveAction de DrawerFooter. La cadena incluye JsxAttribute,
+  JsxAttributes y JsxSelfClosingElement sin modelo.
+- AlmacenCnClient.tsx:1267, firma 1c67b9ec23c2ccb989cb6286. El
+  espaciador de BulkBar tiene IfStatement previo a la altura de 1258–1262.
+  Incluye guardas de preparación que pueden continuar antes de la guarda
+  de salida. Su combinación queda fuera del criterio de este corte.
+
+Quedan relectura independiente, resolución específica de esos dos destinos
+si corresponde y evidencia para cualquier sello futuro. El recibo y el
+cotejo por ruta, set y sitio están en
+LOCALAPPDATA/DTD-rebrand-evidencia/task_2ad05f31006e/recibo.md y
+admisibilidad.json. El manifiesto de producción sigue vacío.
