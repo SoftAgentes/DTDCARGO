@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import crypto from 'node:crypto';
+import ts from 'typescript';
 import { execFileSync } from 'node:child_process';
 import { analizar, introducciones, extraerSitios, reagrupar, fuenteCanonica, digestConciliacion, huellaScannerCrudo, verificarObligaciones, validarModeloConciliacion, conciliarRepositorio } from '../qa/higiene-estilos.mjs';
 const base = JSON.parse(fs.readFileSync(new URL('../qa/fixtures/higiene-estilos-base.json', import.meta.url)));
@@ -563,6 +564,49 @@ test('unidad F9: tipo de rama histórica se valida antes del digest y la lectura
   assert.throws(() => validarModeloConciliacion(JSON.stringify(manifest), unreadable), /SELECTOR_RAMA/);
 });
 
+function comprobarIntervaloFooter(source, useSpan) {
+  const ast = ts.createSourceFile(searchFile, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  const hints = ['chrome.search.kbd_navigate', 'chrome.search.kbd_select', 'chrome.search.kbd_toggle'];
+  const candidatos = [];
+
+  function visitar(node) {
+    if (ts.isJsxElement(node) && node.openingElement.tagName.getText(ast) === 'div') {
+      const attrs = node.openingElement.attributes.properties;
+      const style = attrs.find(attr => ts.isJsxAttribute(attr) && attr.name.getText(ast) === 'style')?.initializer;
+      const objeto = style && ts.isJsxExpression(style) && style.expression;
+      const borde = objeto && ts.isObjectLiteralExpression(objeto) && objeto.properties.some(prop =>
+        ts.isPropertyAssignment(prop) && prop.name.getText(ast) === 'borderTop'
+        && ts.isStringLiteral(prop.initializer) && prop.initializer.text === '1px solid var(--border)');
+      if (borde) {
+        const spans = node.children.filter(child => ts.isJsxElement(child) && child.openingElement.tagName.getText(ast) === 'span');
+        const clavesPorSpan = spans.map(span => span.children.filter(ts.isJsxExpression).map(child => child.expression)
+          .filter(expr => expr && ts.isCallExpression(expr) && ts.isIdentifier(expr.expression)
+            && expr.expression.text === 't' && expr.arguments.length === 1 && ts.isStringLiteral(expr.arguments[0]))
+          .map(call => call.arguments[0].text));
+        if (hints.every(hint => clavesPorSpan.some(claves => claves.length === 1 && claves[0] === hint))) {
+          candidatos.push(node);
+        }
+      }
+    }
+    ts.forEachChild(node, visitar);
+  }
+  visitar(ast);
+  assert.equal(candidatos.length, 1, 'Se esperaba un footer con borde superior y los tres hints directos');
+  const [footer] = candidatos;
+  const intervalo = node => [node.getStart(ast), node.getEnd()].map(pos => Buffer.byteLength(source.slice(0, pos), 'utf8'));
+  const esperado = intervalo(footer);
+  const comprobar = span => assert.deepEqual(span, esperado);
+  comprobar(useSpan);
+
+  const dialogo = ts.findAncestor(footer.parent, node => ts.isJsxElement(node)
+    && node.openingElement.attributes.properties.some(attr => ts.isJsxAttribute(attr)
+      && attr.name.getText(ast) === 'role' && attr.initializer && ts.isStringLiteral(attr.initializer)
+      && attr.initializer.text === 'dialog'));
+  assert.ok(dialogo);
+  assert.ok(hints.every(hint => dialogo.getText(ast).includes(hint)));
+  assert.throws(() => comprobar(intervalo(dialogo)), { code: 'ERR_ASSERTION' });
+}
+
 test('unidad F9: la extracción real reagrupa sin cambiar las firmas crudas', () => {
   const checks = [
     ['app/studio/(app)/embarques/_components/EmbarquesClient.tsx', '7355921183df8b94c237598a', 1],
@@ -581,11 +625,7 @@ test('unidad F9: la extracción real reagrupa sin cambiar las firmas crudas', ()
       const [footer] = matching;
       assert.equal(footer.prop, 'padding');
       assert.equal(footer.raw, '8px 18px');
-      const [inicio, fin] = footer.anchor.useSpan;
-      const jsx = Buffer.from(source, 'utf8').subarray(inicio, fin).toString('utf8');
-      for (const hint of ['kbd_navigate', 'kbd_select', 'kbd_toggle']) {
-        assert.ok(jsx.includes('"chrome.search.' + hint + '"'), 'Falta ' + hint + ' en el footer');
-      }
+      comprobarIntervaloFooter(source, footer.anchor.useSpan);
     }
     if (file.includes('EmbarquesClient')) {
       assert.equal(matching[0].owner.directText, 'Asignar cliente');
