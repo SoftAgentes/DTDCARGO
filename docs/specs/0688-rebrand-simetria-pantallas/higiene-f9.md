@@ -112,3 +112,29 @@ autoriza incorporar las 32 instancias de traslado propuestas ni conceder las
 cuotas residuales. Cada activación requiere revisar fuentes, sitios, evidencias
 y digest en el SHA a acreditar. El recibo y las rutas pendientes de cotejo están
 en [.agents/handoffs/higiene-conciliacion-0688.md](../../../.agents/handoffs/higiene-conciliacion-0688.md).
+
+### Corrección de identidad y autoridad tras la revisión independiente
+
+El protocolo de sitios pasa a «f9-sitios-v2». El selector compara la cadena
+completa de condiciones y brazos. Registra if/else, guardas previas de salida
+demostrable, el brazo derecho de &&, el ternario y callbacks directos de map
+o flatMap con callee identificado. Admite envolturas transparentes de expresión,
+TSX y tipos borrados por TypeScript. Los controles de flujo ajenos a esas
+formas impiden acreditar el sitio e indican su clave y el contexto rechazado.
+La visita del inventario crudo conserva sus reglas y salida.
+
+La obligación srOnly liga las clases del span y de su hermano decorativo al
+símbolo efectivo del import de OperacionCargando.module.css. Una sombra de
+styles, una segunda estructura o un consumidor fuera de la sección acreditada
+impiden el reconocimiento. La regla CSS completa y las cuatro cuotas
+indivisibles siguen sujetas a evidencia funcional y visual independiente.
+
+Para un manifiesto con autoridad, el validador verifica primero todas las
+formas internas y los sets en orden ordinal. Las rutas se ordenan por ruta,
+las claves por ruta y firma, los retenidos por referencia histórica y los
+demás sets por ID. Conserva el orden semántico de ramas y trazas. Luego compara
+el digest de autoridad y scannerSha256. Esta última huella corresponde a los
+bytes UTF-8/LF del tramo crudo desde el inicio del módulo hasta la marca F9,
+con la constante de autoridad fuera del tramo. Validado el sello, se leen las
+fuentes del repositorio y se resuelven sitios, obligaciones, débitos y cupos.
+El manifiesto de producción sigue vacío y el gate continúa pendiente.

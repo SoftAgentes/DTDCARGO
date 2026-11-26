@@ -8,6 +8,7 @@ const require = createRequire(import.meta.url);
 const ts = require('typescript');
 const css = require(require.resolve('postcss', { paths: [path.dirname(require.resolve('next/package.json'))] }));
 const hash = s => crypto.createHash('sha256').update(s).digest('hex').slice(0, 24);
+const clave = (file, signature) => file + '|' + signature;
 export function familia(p) {
   if (/^border.*Radius$/.test(p)) return 'radio';
   if (/^(padding|margin)(Top|Right|Bottom|Left|Inline|Block|InlineStart|InlineEnd|BlockStart|BlockEnd)?$/.test(p) || /^(gap|rowGap|columnGap)$/.test(p)) return 'espacio';
@@ -125,13 +126,14 @@ export function introducciones(actual, base) {
   return actual.filter(s => s.count > (frozen.get(s.file + '|' + s.signature) || 0));
 }
 
+// FIN DEL SCANNER CRUDO F9
+
 const sha256 = data => crypto.createHash('sha256').update(data).digest('hex');
-const clave = (file, signature) => file + '|' + signature;
 const expresion = ts.createPrinter({ removeComments: true });
 const archivoBase = 'scripts/qa/fixtures/higiene-estilos-base.json';
 const digestBase = 'a2460d2c0e1c2621504dbc7ffcf98c0c042e62475d5c09e605a704e66e96f567';
 const commitHistorico = '60d2a7a14925731f7df15b242b6d98fda4b8ceb1';
-const protocolo = 'f9-sitios-v1';
+const protocolo = 'f9-sitios-v2';
 const digestRevisado = null; // Solo se sustituye en un cambio revisado de autoridad, no desde datos de entrada.
 const globalSearch = 'app/studio/_components/wiring/GlobalSearchModal.tsx';
 const cssCarga = 'app/studio/(app)/_components/OperacionCargando.module.css';
@@ -174,26 +176,71 @@ function atributos(nodo) {
   return result;
 }
 
+const transparentes = new Set([
+  ts.SyntaxKind.ParenthesizedExpression, ts.SyntaxKind.AsExpression, ts.SyntaxKind.TypeAssertionExpression,
+  ts.SyntaxKind.SatisfiesExpression, ts.SyntaxKind.NonNullExpression, ts.SyntaxKind.JsxExpression,
+  ts.SyntaxKind.JsxElement, ts.SyntaxKind.JsxFragment, ts.SyntaxKind.ReturnStatement, ts.SyntaxKind.SourceFile,
+  ts.SyntaxKind.VariableDeclaration, ts.SyntaxKind.VariableDeclarationList, ts.SyntaxKind.VariableStatement,
+]);
+
+function rama(kind, expression, arm) {
+  return { kind, expression: imprimir(expression), arm };
+}
+
+function guardasPrevias(block, child, unsupported) {
+  const branches = [];
+  const termina = statement => !!statement && (ts.isReturnStatement(statement) || ts.isThrowStatement(statement)
+    || (ts.isBlock(statement) && statement.statements.length === 1 && termina(statement.statements[0])));
+  const simple = statement => ts.isVariableStatement(statement) || ts.isExpressionStatement(statement)
+    || ts.isFunctionDeclaration(statement) || ts.isEmptyStatement(statement);
+  for (const statement of block.statements) {
+    if (statement === child) break;
+    if (simple(statement)) continue;
+    if (ts.isIfStatement(statement)) {
+      const thenEnds = termina(statement.thenStatement);
+      const elseEnds = termina(statement.elseStatement);
+      const rest = thenEnds ? statement.elseStatement : statement.thenStatement;
+      if (thenEnds !== elseEnds && (!rest || simple(rest))) {
+        branches.push(rama('if', statement.expression, thenEnds ? 'after-else' : 'after-then'));
+        continue;
+      }
+    }
+    unsupported.add(ts.SyntaxKind[statement.kind] + ' previo');
+  }
+  return branches;
+}
+
 function descriptorJsx(nodo) {
   const branches = [];
   const namedScopes = [];
+  const unsupported = new Set();
   let containerTag = '';
   for (let child = nodo, parent = nodo.parent; parent; child = parent, parent = parent.parent) {
     if (!containerTag && abrirJsx(parent)) containerTag = abrirJsx(parent).tagName.getText();
     if (ts.isFunctionLike(parent)) {
       const name = parent.name ?? (ts.isVariableDeclaration(parent.parent) ? parent.parent.name : null);
       if (name) namedScopes.unshift(name.getText());
-    }
-    if (ts.isBinaryExpression(parent) && parent.right === child && parent.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken) {
-      branches.unshift({ kind: 'and', expression: imprimir(parent.left), arm: 'right' });
-    }
-    if (ts.isConditionalExpression(parent) && parent.condition !== child) {
-      branches.unshift({ kind: 'conditional', expression: imprimir(parent.condition), arm: child === parent.whenTrue ? 'true' : 'false' });
+      if (parent.body !== child) unsupported.add('FunctionLike fuera del cuerpo');
+    } else if (ts.isIfStatement(parent) && child !== parent.expression) {
+      branches.unshift(rama('if', parent.expression, child === parent.thenStatement ? 'then' : 'else'));
+    } else if (ts.isBinaryExpression(parent) && parent.right === child && parent.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken) {
+      branches.unshift(rama('and', parent.left, 'right'));
+    } else if (ts.isConditionalExpression(parent) && parent.condition !== child) {
+      branches.unshift(rama('conditional', parent.condition, child === parent.whenTrue ? 'true' : 'false'));
+    } else if (ts.isBlock(parent)) {
+      branches.unshift(...guardasPrevias(parent, child, unsupported));
+    } else if (ts.isCallExpression(parent) && parent.arguments[0] === child
+      && (ts.isArrowFunction(child) || ts.isFunctionExpression(child))
+      && !parent.questionDotToken && ts.isPropertyAccessExpression(parent.expression)
+      && !parent.expression.questionDotToken && ['map', 'flatMap'].includes(parent.expression.name.text)) {
+      branches.unshift(rama('collection', parent.expression, 'callback'));
+    } else if (!transparentes.has(parent.kind)) {
+      unsupported.add(ts.SyntaxKind[parent.kind]);
     }
   }
   const children = ts.isJsxElement(nodo) ? [...nodo.children] : [];
   return {
-    kind: 'jsx', tag: abrirJsx(nodo).tagName.getText(), namedScopes, containerTag, branches,
+    kind: 'jsx', tag: abrirJsx(nodo).tagName.getText(), namedScopes, containerTag, branches, unsupported: [...unsupported],
     attributes: atributos(nodo),
     directText: children.filter(ts.isJsxText).map(n => n.getText()).join(' ').replace(/\s+/g, ' ').trim(),
     children: children.filter(n => abrirJsx(n)),
@@ -264,9 +311,9 @@ function compararSelector(selector, owner) {
     && selector.descendantIds.every(value => owner.descendantIds.includes(parseExpression(value)))
     && selector.descendantAttributes.every(rule => owner.descendants.filter(child => child.tag === rule.tag
       && Object.entries(rule.attributeAstEquals).every(([name, value]) => child.attributes[name] === parseExpression(value))).length === 1)
-    && owner.branches.length >= selector.branches.length && selector.branches.every((branch, i) => {
-      // La rama sellada es un sufijo: permite guardas externas, sin omitir ramas entre ella y el uso.
-      const actual = owner.branches.at(i + owner.branches.length - selector.branches.length);
+    && owner.unsupported.length === 0
+    && owner.branches.length === selector.branches.length && selector.branches.every((branch, i) => {
+      const actual = owner.branches[i];
       return actual?.kind === branch.kind && actual.arm === branch.arm && actual.expression === parseExpression(branch.expression);
     })
     && Object.entries(selector.attributeAstEquals).every(([name, value]) => owner.attributes[name] === parseExpression(value));
@@ -331,8 +378,9 @@ function leerJson(text) {
 }
 
 function campos(value, names, label) {
+  const expected = names.split(' ');
   exigir(value && Object.getPrototypeOf(value) === Object.prototype
-    && Object.keys(value).sort().join(' ') === names.split(' ').sort().join(' '), 'ESQUEMA ' + label);
+    && Object.keys(value).length === expected.length && expected.every(key => Object.hasOwn(value, key)), 'ESQUEMA ' + label);
 }
 
 const esTexto = value => typeof value === 'string' && value.length > 0;
@@ -348,16 +396,23 @@ function ruta(value) {
   return value;
 }
 
-function indice(rows, key, label) {
+function indice(rows, key, label, ordered = false) {
   exigir(Array.isArray(rows), 'ESQUEMA array ' + label);
   const result = new Map();
+  let previous;
   for (const row of rows) {
     exigir(row && typeof row === 'object' && !Array.isArray(row), 'ESQUEMA fila ' + label);
     const k = key(row);
     exigir(!result.has(k), 'DUPLICADO ' + label + ' ' + k);
+    exigir(!ordered || previous === undefined || previous < k, 'ORDEN_CANONICO ' + label + ' ' + k);
     result.set(k, row);
+    previous = k;
   }
   return result;
+}
+
+function textosOrdenados(values) {
+  return values.every((value, i) => esTexto(value) && (i === 0 || values[i - 1] < value));
 }
 
 function validarSelector(selector) {
@@ -370,24 +425,30 @@ function validarSelector(selector) {
   campos(selector, 'kind tag namedScope containerTag branches attributeAstEquals directTextEquals descendantIds descendantAttributes', 'selector JSX');
   exigir(selector.kind === 'jsx' && esTexto(selector.tag) && esTexto(selector.namedScope)
     && typeof selector.containerTag === 'string' && (selector.directTextEquals === null || esTexto(selector.directTextEquals))
-    && Array.isArray(selector.branches) && Array.isArray(selector.descendantIds) && selector.descendantIds.every(esTexto)
-    && new Set(selector.descendantIds).size === selector.descendantIds.length
+    && Array.isArray(selector.branches) && Array.isArray(selector.descendantIds)
+    && textosOrdenados(selector.descendantIds)
     && selector.attributeAstEquals && Object.getPrototypeOf(selector.attributeAstEquals) === Object.prototype, 'SELECTOR_JSX');
-  const descendants = indice(selector.descendantAttributes, row => {
-    campos(row, 'tag attributeAstEquals', 'descendiente');
-    exigir(esTexto(row.tag) && row.attributeAstEquals && Object.getPrototypeOf(row.attributeAstEquals) === Object.prototype
-      && Object.keys(row.attributeAstEquals).length, 'SELECTOR_DESCENDIENTE');
-    return serializar(row);
-  }, 'descendientes');
-  const attributes = [selector, ...descendants.values()].flatMap(row => Object.entries(row.attributeAstEquals));
-  for (const [name, value] of attributes) {
-    exigir(/^[\w:-]+$/.test(name) && esTexto(value), 'SELECTOR_ATRIBUTO');
-    parseExpression(value);
+  function atributosSelector(row) {
+    exigir(row.attributeAstEquals && Object.getPrototypeOf(row.attributeAstEquals) === Object.prototype, 'SELECTOR_ATRIBUTO');
+    for (const [name, value] of Object.entries(row.attributeAstEquals)) {
+      exigir(/^[\w:-]+$/.test(name) && esTexto(value), 'SELECTOR_ATRIBUTO');
+      parseExpression(value);
+    }
   }
+  atributosSelector(selector);
+  for (const value of selector.descendantIds) parseExpression(value);
+  indice(selector.descendantAttributes, row => {
+    campos(row, 'tag attributeAstEquals', 'descendiente');
+    exigir(esTexto(row.tag), 'SELECTOR_DESCENDIENTE');
+    atributosSelector(row);
+    exigir(Object.keys(row.attributeAstEquals).length, 'SELECTOR_DESCENDIENTE');
+    return serializar(row);
+  }, 'descendientes', true);
+
+  const arms = { and: ['right'], conditional: ['true', 'false'], if: ['then', 'else', 'after-then', 'after-else'], collection: ['callback'] };
   for (const branch of selector.branches) {
     campos(branch, 'kind expression arm', 'rama');
-    exigir(esTexto(branch.expression) && (branch.kind === 'and' && branch.arm === 'right'
-      || branch.kind === 'conditional' && ['true', 'false'].includes(branch.arm)), 'SELECTOR_RAMA');
+    exigir(esTexto(branch.expression) && Object.hasOwn(arms, branch.kind) && arms[branch.kind].includes(branch.arm), 'SELECTOR_RAMA');
     parseExpression(branch.expression);
   }
 }
@@ -418,6 +479,12 @@ function uno(rows, label) {
   return rows[0];
 }
 
+export function huellaScannerCrudo(bytes = fs.readFileSync(new URL(import.meta.url))) {
+  const parts = fuenteCanonica(bytes).split('\n// FIN DEL SCANNER CRUDO F9\n');
+  exigir(parts.length === 2 && parts[0].length, 'SCANNER_TRAMO');
+  return sha256(parts[0]);
+}
+
 function validarCabecera(text, esperado) {
   exigir(typeof text === 'string' && !/[\r\uFEFF]/.test(text), 'MANIFIESTO_CODIFICACION');
   const manifest = leerJson(text);
@@ -427,11 +494,9 @@ function validarCabecera(text, esperado) {
     exigir(esperado === null, 'AUTORIDAD_AUSENTE');
     return null;
   }
+  const model = validarCuerpo(manifest.reviewed);
   exigir(digest(esperado) && digestConciliacion(manifest) === esperado, 'AUTORIDAD_DIGEST');
-  const model = manifest.reviewed;
-  campos(model, 'baselineDigest historicalCommit scannerProtocol historicalSources currentSources buckets retained movements functionalQuotas obligations evidence', 'autoridad');
-  exigir(model.baselineDigest === digestBase && model.historicalCommit === commitHistorico && model.scannerProtocol === protocolo,
-    'AUTORIDAD_PROCEDENCIA');
+  exigir(model.scannerSha256 === huellaScannerCrudo(), 'SCANNER_HUELLA ' + protocolo);
   return model;
 }
 
@@ -442,7 +507,7 @@ function fuentesSelladas(rows, historic) {
     exigir(digest(row.sourceUtf8LfNoBomSha256) && (!historic || objetoGit(row.gitBlob)
       && digest(row.gitPayloadSha256) && entero(row.byteLength)), 'HUELLA_FUENTE ' + row.path);
     return ruta(row.path);
-  }, historic ? 'fuentes históricas' : 'fuentes actuales');
+  }, historic ? 'fuentes históricas' : 'fuentes actuales', true);
 }
 
 function validarEvidencia(rows, sources) {
@@ -450,9 +515,9 @@ function validarEvidencia(rows, sources) {
     campos(row, 'id decisionId scenario assertion result evidenceSha256 paths', 'evidencia');
     exigir(idValido(row.id) && idValido(row.decisionId) && esTexto(row.scenario) && esTexto(row.assertion)
       && row.result === 'PASO' && digest(row.evidenceSha256) && Array.isArray(row.paths) && row.paths.length
-      && new Set(row.paths).size === row.paths.length && row.paths.every(p => sources.has(ruta(p))), 'EVIDENCIA_INCOMPLETA ' + row.id);
+      && textosOrdenados(row.paths) && row.paths.every(p => sources.has(ruta(p))), 'EVIDENCIA_INCOMPLETA ' + row.id);
     return row.id;
-  }, 'evidencia');
+  }, 'evidencia', true);
 }
 
 function vincularEvidencia(row, evidence, paths) {
@@ -462,9 +527,77 @@ function vincularEvidencia(row, evidence, paths) {
 }
 
 
-function prepararBuckets(model, baseline, read, raw) {
+const rutasObligacion = new Map([
+  ['globalsearch.dos-anclas', [globalSearch]],
+  ['carga.srOnly', [cssCarga, componenteCarga]],
+]);
+
+function validarCuerpo(model) {
+  campos(model, 'baselineDigest historicalCommit scannerProtocol scannerSha256 historicalSources currentSources buckets retained movements functionalQuotas obligations evidence', 'autoridad');
+  exigir(model.baselineDigest === digestBase && model.historicalCommit === commitHistorico && model.scannerProtocol === protocolo,
+    'AUTORIDAD_PROCEDENCIA');
+  exigir(digest(model.scannerSha256), 'SCANNER_HUELLA_FORMA');
+
   const historical = fuentesSelladas(model.historicalSources, true);
   const sources = fuentesSelladas(model.currentSources, false);
+  const sets = new Map();
+  indice(model.buckets, row => {
+    campos(row, 'path signature descriptor historicalCount expectedCurrentCount historicalSites expectedCurrentSites', 'conjunto');
+    campos(row.descriptor, 'context prop raw', 'descriptor');
+    const { context, prop, raw } = row.descriptor;
+    const file = ruta(row.path);
+    exigir(typeof context === 'string' && esTexto(prop) && esTexto(raw)
+      && row.signature === hash([context, prop, raw].join('|')), 'FIRMA_PREIMAGEN ' + file);
+    const key = clave(file, row.signature);
+    const historic = indice(row.historicalSites, validarSitio, 'sitios históricos ' + key, true);
+    const current = indice(row.expectedCurrentSites, validarSitio, 'sitios actuales ' + key, true);
+    exigir(entero(row.historicalCount) && entero(row.expectedCurrentCount)
+      && row.historicalCount === historic.size && row.expectedCurrentCount === current.size, 'CONJUNTO_FORMA ' + key);
+    exigir(sources.has(file) && (!historic.size || historical.has(file)), 'CONJUNTO_SIN_FUENTE ' + key);
+    sets.set(key, { row, historic, current });
+    return key;
+  }, 'conjuntos', true);
+  const retained = indice(model.retained, row => {
+    campos(row, 'from to', 'retenido');
+    validarReferencia(row.to);
+    return validarReferencia(row.from) + '|' + row.from.siteId;
+  }, 'retenidos', true);
+  const evidence = validarEvidencia(model.evidence, sources);
+  const idAprobado = row => {
+    exigir(idValido(row.id) && idValido(row.evidenceId) && idValido(row.decisionId), 'APROBACION_FORMA ' + row.id);
+    return row.id;
+  };
+  const movements = indice(model.movements, row => {
+    campos(row, 'id from to units evidenceId decisionId', 'traslado');
+    validarReferencia(row.from);
+    validarReferencia(row.to);
+    exigir(row.units === 1, 'CUPO_FORMA ' + row.id);
+    const id = idAprobado(row);
+    vincularEvidencia(row, evidence, [row.from.path, row.to.path]);
+    return id;
+  }, 'traslados', true);
+  const functionalQuotas = indice(model.functionalQuotas, row => {
+    campos(row, 'id to units purpose evidenceId decisionId groupId', 'cuota');
+    validarReferencia(row.to);
+    exigir(row.units === 1 && esTexto(row.purpose) && (row.groupId === null || row.groupId === 'carga.srOnly'), 'CUOTA_PROPOSITO ' + row.id);
+    exigir(!movements.has(row.id), 'CUPO_FORMA ' + row.id);
+    const id = idAprobado(row);
+    vincularEvidencia(row, evidence, row.groupId ? rutasObligacion.get(row.groupId) : [row.to.path]);
+    return id;
+  }, 'cuotas', true);
+  const obligations = indice(model.obligations, row => {
+    campos(row, 'id evidenceId decisionId', 'obligación');
+    const id = idAprobado(row);
+    const paths = rutasObligacion.get(id);
+    exigir(paths, 'OBLIGACION_DESCONOCIDA ' + row.id);
+    vincularEvidencia(row, evidence, paths);
+    return id;
+  }, 'obligaciones', true);
+  return { scannerSha256: model.scannerSha256, historical, sources, sets, retained, movements, functionalQuotas, obligations };
+}
+
+function prepararBuckets({ historical, sources, sets }, baseline, read, raw) {
+
   const baselineKeys = indice(baseline, b => clave(b.file, b.signature), 'baseline');
   const cache = new Map();
   function sitios(file) {
@@ -483,22 +616,16 @@ function prepararBuckets(model, baseline, read, raw) {
   const historicalPhysical = new Set();
   const currentPhysical = new Set();
   const buckets = new Map();
-  for (const [key, row] of indice(model.buckets, row => {
-    campos(row, 'path signature descriptor historicalCount expectedCurrentCount historicalSites expectedCurrentSites', 'conjunto');
-    campos(row.descriptor, 'context prop raw', 'descriptor');
-    const { context, prop, raw } = row.descriptor;
-    exigir(typeof context === 'string' && esTexto(prop) && esTexto(raw)
-      && row.signature === hash([context, prop, raw].join('|')), 'FIRMA_PREIMAGEN ' + row.path);
-    return clave(ruta(row.path), row.signature);
-  }, 'conjuntos')) {
+  for (const [key, { row, historic, current }] of sets) {
     const base = baselineKeys.get(key);
     const { path: file, signature } = row;
     const B = base?.count ?? 0;
-    const historic = indice(row.historicalSites, validarSitio, 'sitios históricos ' + key);
-    const current = indice(row.expectedCurrentSites, validarSitio, 'sitios actuales ' + key);
+
     exigir(row.historicalCount === B && historic.size === B, 'CONJUNTO_BASE_INCOMPLETO ' + key);
     if (base) exigir(['context', 'prop', 'raw'].every(k => base[k] === row.descriptor[k]), 'FIRMA_COLISION ' + key);
     const actual = sitios(file).filter(s => s.signature === signature);
+    for (const site of actual) exigir(!site.owner.unsupported?.length,
+      'FLUJO_NO_MODELADO ' + key + ' ' + site.owner.unsupported?.join(', '));
     exigir(actual.every(s => ['context', 'prop', 'raw'].every(k => s[k] === row.descriptor[k])), 'FIRMA_COLISION ' + key);
     exigir(row.expectedCurrentCount === actual.length && current.size === actual.length, 'CONJUNTO_ACTUAL_INCOMPLETO ' + key);
 
@@ -526,11 +653,11 @@ function prepararBuckets(model, baseline, read, raw) {
       out: 0, incoming: 0, quota: 0 });
   }
   for (const file of sources.keys()) sitios(file);
-  return { buckets, sources };
+  return buckets;
 }
 
 function extremo(buckets, ref, side) {
-  const key = validarReferencia(ref);
+  const key = clave(ref.path, ref.signature);
   const bucket = buckets.get(key);
   const site = bucket?.[side].get(ref.siteId);
   exigir(site, (side === 'historic' ? 'ORIGEN_NO_HISTORICO ' : 'DESTINO_NO_ACTUAL ') + key + ' ' + ref.siteId);
@@ -551,17 +678,14 @@ function validarGrafo(edges) {
   for (const key of edges.keys()) visit(key);
 }
 
-function aplicarContabilidad(model, buckets, evidence) {
+function aplicarContabilidad(model, buckets) {
   const usedOld = new Set();
   const usedNew = new Set();
   const edges = new Map();
-  const occupied = new Set();
   const movements = [];
   const quotas = [];
-  for (const row of indice(model.retained, row => {
-    campos(row, 'from to', 'retenido');
-    return validarReferencia(row.from) + '|' + row.from.siteId;
-  }, 'retenidos').values()) {
+  for (const row of model.retained.values()) {
+
     const old = extremo(buckets, row.from, 'historic');
     const current = extremo(buckets, row.to, 'current');
     exigir(old.key === current.key && compararSelector(old.site.selector, current.site.owner), 'RETENIDO_IDENTIDAD ' + old.key);
@@ -573,35 +697,28 @@ function aplicarContabilidad(model, buckets, evidence) {
   }
 
   function destino(row) {
-    exigir(row.units === 1 && idValido(row.id) && !occupied.has(row.id), 'CUPO_FORMA ' + row.id);
-    occupied.add(row.id);
     const end = extremo(buckets, row.to, 'current');
     exigir(!end.bucket.retainedNew.has(row.to.siteId) && !usedNew.has(end.physical), 'DESTINO_YA_CONSUMIDO ' + end.key + ' ' + row.to.siteId);
     usedNew.add(end.physical);
     return end;
   }
-  for (const row of indice(model.movements, row => row.id, 'traslados').values()) {
-    campos(row, 'id from to units evidenceId decisionId', 'traslado');
+  for (const row of model.movements.values()) {
     const old = extremo(buckets, row.from, 'historic');
     const current = destino(row);
     exigir(old.key !== current.key, 'AUTOARISTA ' + old.key);
     // El protocolo inicial admite traslados dentro de la misma ruta.
     exigir(row.from.path === row.to.path, 'TRASLADO_RUTA ' + old.key);
     exigir(!usedOld.has(old.physical) && !old.bucket.retainedOld.has(row.from.siteId), 'ORIGEN_YA_CONSUMIDO ' + old.key);
-    const origin = model.buckets.find(b => clave(b.path, b.signature) === old.key).descriptor;
+    const origin = model.sets.get(old.key).row.descriptor;
     exigir(origin.prop === current.site.prop && origin.raw === current.site.raw, 'TRASLADO_VALOR ' + old.key);
-    vincularEvidencia(row, evidence, [row.from.path, row.to.path]);
     usedOld.add(old.physical);
     const receivers = edges.get(old.key) ?? [];
     receivers.push(current.key);
     edges.set(old.key, receivers);
     movements.push({ old, current });
   }
-  for (const row of indice(model.functionalQuotas, row => row.id, 'cuotas').values()) {
-    campos(row, 'id to units purpose evidenceId decisionId groupId', 'cuota');
-    exigir(esTexto(row.purpose) && (row.groupId === null || row.groupId === 'carga.srOnly'), 'CUOTA_PROPOSITO ' + row.id);
+  for (const row of model.functionalQuotas.values()) {
     const current = destino(row);
-    vincularEvidencia(row, evidence, row.groupId ? [cssCarga, componenteCarga] : [row.to.path]);
     quotas.push({ current, group: row.groupId });
   }
   validarGrafo(edges);
@@ -643,7 +760,7 @@ function recorrerJsx(file, source) {
   exigir(!ast.parseDiagnostics.length, 'FUENTE_TSX ' + file);
   const rows = [];
   function visit(node) {
-    if (abrirJsx(node)) rows.push(descriptorJsx(node));
+    if (abrirJsx(node)) rows.push({ ...descriptorJsx(node), node });
     ts.forEachChild(node, visit);
   }
   visit(ast);
@@ -708,19 +825,44 @@ function verificarSrOnly(styles, consumer) {
 
   const { ast, rows } = recorrerJsx(componenteCarga, consumer);
   const imports = ast.statements.filter(n => ts.isImportDeclaration(n) && n.importClause?.name?.text === 'styles'
-    && n.moduleSpecifier.text === './OperacionCargando.module.css');
+    && !n.importClause.isTypeOnly && ts.isStringLiteral(n.moduleSpecifier) && n.moduleSpecifier.text === './OperacionCargando.module.css');
   exigir(imports.length === 1, 'SR_ONLY_IMPORT ' + componenteCarga);
+  const declaration = imports[0].importClause;
+  const options = { noLib: true, noResolve: true, types: [], target: ts.ScriptTarget.Latest };
+  const host = ts.createCompilerHost(options);
+  host.getSourceFile = file => file === componenteCarga ? ast : undefined;
+  host.fileExists = file => file === componenteCarga;
+  host.readFile = () => undefined;
+  const checker = ts.createProgram([componenteCarga], options, host).getTypeChecker();
+  const binding = checker.getSymbolAtLocation(declaration.name);
+  exigir(binding?.declarations?.length === 1 && binding.declarations[0] === declaration, 'SR_ONLY_IMPORT ' + componenteCarga);
+
+  function usaModulo(node, property) {
+    const attributes = abrirJsx(node).attributes.properties.filter(prop => ts.isJsxAttribute(prop) && prop.name.getText() === 'className');
+    const initializer = attributes[0]?.initializer;
+    if (attributes.length !== 1 || !initializer || !ts.isJsxExpression(initializer)) return false;
+    let expression = initializer.expression;
+    while (expression && ts.isParenthesizedExpression(expression)) expression = expression.expression;
+    return expression && ts.isPropertyAccessExpression(expression) && !expression.questionDotToken
+      && ts.isIdentifier(expression.expression) && expression.name.text === property
+      && checker.getSymbolAtLocation(expression.expression) === binding;
+  }
+
+  const component = uno(ast.statements.filter(n => ts.isFunctionDeclaration(n)
+    && n.name?.text === 'EsqueletoOperacion' && n.body), componenteCarga + ' EsqueletoOperacion');
   const owners = rows.filter(row => row.attributes.get('className') === 'styles.srOnly');
   const status = uno(owners, componenteCarga + ' styles.srOnly');
-  const section = uno(rows.filter(row => row.tag === 'section' && row.namedScopes.includes('EsqueletoOperacion')
+  const section = uno(rows.filter(row => row.tag === 'section' && row.namedScopes.length === 1
+    && ts.findAncestor(row.node.parent, ts.isFunctionLike) === component && !row.unsupported.length && !row.branches.length
     && row.attributes.get('aria-busy') === '"true"' && row.attributes.get('data-loading-shape') === 'forma'),
   componenteCarga + ' carga');
-  const children = section.children.map(descriptorJsx);
+  const children = section.children.map(node => ({ ...descriptorJsx(node), node }));
+  const structures = children.filter(row => row.tag === 'div' && row.attributes.get('className') === 'styles.structure'
+    && row.attributes.get('aria-hidden') === '"true"');
   exigir(status.tag === 'span' && status.attributes.get('role') === '"status"' && status.directText === 'Cargando contenido…'
     && children.filter(row => row.attributes.get('role') === '"status"').length === 1
-    && children.some(row => row.attributes.get('className') === 'styles.srOnly')
-    && children.some(row => row.tag === 'div' && row.attributes.get('className') === 'styles.structure'
-      && row.attributes.get('aria-hidden') === '"true"'), 'SR_ONLY_CONSUMIDOR ' + componenteCarga);
+    && section.children.includes(status.node) && usaModulo(status.node, 'srOnly')
+    && structures.length === 1 && usaModulo(structures[0].node, 'structure'), 'SR_ONLY_CONSUMIDOR ' + componenteCarga);
 }
 
 export function verificarObligaciones(read, evidenceIds = new Set()) {
@@ -743,8 +885,12 @@ export function verificarObligaciones(read, evidenceIds = new Set()) {
   return results;
 }
 
-export function validarModeloConciliacion(text, { expectedDigest, baseline, read, raw }) {
-  const model = validarCabecera(text, expectedDigest);
+export function validarModeloConciliacion(text, options) {
+  const model = validarCabecera(text, options.expectedDigest);
+  return conciliarModelo(model, options);
+}
+
+function conciliarModelo(model, { baseline, read, raw }) {
   const rawDelta = introducciones(raw, baseline);
   const baseCounts = new Map(baseline.map(b => [clave(b.file, b.signature), b.count]));
   const delta = rawDelta.map(row => {
@@ -753,18 +899,10 @@ export function validarModeloConciliacion(text, { expectedDigest, baseline, read
   });
   if (!model) return { rawDelta, residual: delta, activeCredits: 0, obligations: verificarObligaciones(read) };
 
-  const { buckets, sources } = prepararBuckets(model, baseline, read, raw);
-  const evidence = validarEvidencia(model.evidence, sources);
-  const approvalIds = new Set();
-  for (const row of indice(model.obligations, row => row.id, 'obligaciones').values()) {
-    campos(row, 'id evidenceId decisionId', 'obligación');
-    const paths = row.id === 'globalsearch.dos-anclas' ? [globalSearch]
-      : row.id === 'carga.srOnly' ? [cssCarga, componenteCarga] : null;
-    exigir(paths, 'OBLIGACION_DESCONOCIDA ' + row.id);
-    vincularEvidencia(row, evidence, paths);
-    approvalIds.add(row.id);
-  }
-  const accounting = aplicarContabilidad(model, buckets, evidence);
+  const buckets = prepararBuckets(model, baseline, read, raw);
+  const approvalIds = new Set(model.obligations.keys());
+  const accounting = aplicarContabilidad(model, buckets);
+
   const group = accounting.quotas.filter(q => q.group === 'carga.srOnly');
   const member = q => q.current.bucket.file === cssCarga && q.current.site.owner.selector === '.srOnly'
     && miembrosSrOnly.get(q.current.site.prop) === q.current.site.raw;
@@ -780,6 +918,9 @@ export function validarModeloConciliacion(text, { expectedDigest, baseline, read
 }
 
 export function conciliarRepositorio(root) {
+  const input = fs.readFileSync(new URL('./fixtures/higiene-conciliacion-0688.json', import.meta.url));
+  exigir(!/[\r\uFEFF]/.test(new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(input)), 'MANIFIESTO_CODIFICACION');
+  const model = validarCabecera(fuenteCanonica(input), digestRevisado);
   const baselineBytes = fs.readFileSync(path.join(root, archivoBase));
   exigir(sha256(baselineBytes) === digestBase, 'BASELINE_DIGEST ' + archivoBase);
   const base = JSON.parse(baselineBytes);
@@ -797,8 +938,6 @@ export function conciliarRepositorio(root) {
     }
     return cache.get(file);
   };
-  const input = fs.readFileSync(new URL('./fixtures/higiene-conciliacion-0688.json', import.meta.url));
-  exigir(!/[\r\uFEFF]/.test(new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(input)), 'MANIFIESTO_CODIFICACION');
   const raw = inventario(root);
-  return validarModeloConciliacion(fuenteCanonica(input), { expectedDigest: digestRevisado, baseline: base.sites, read, raw });
+  return conciliarModelo(model, { baseline: base.sites, read, raw });
 }

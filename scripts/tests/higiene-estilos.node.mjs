@@ -1,9 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import crypto from 'node:crypto';
 import { execFileSync } from 'node:child_process';
-import { analizar, introducciones, extraerSitios, reagrupar, fuenteCanonica, digestConciliacion, verificarObligaciones, validarModeloConciliacion, conciliarRepositorio } from '../qa/higiene-estilos.mjs';
+import { analizar, introducciones, extraerSitios, reagrupar, fuenteCanonica, digestConciliacion, huellaScannerCrudo, verificarObligaciones, validarModeloConciliacion, conciliarRepositorio } from '../qa/higiene-estilos.mjs';
 const base = JSON.parse(fs.readFileSync(new URL('../qa/fixtures/higiene-estilos-base.json', import.meta.url)));
 test('inventario real sin introducciones; las bajas no dan crédito', () => {
   const result = conciliarRepositorio(process.cwd());
@@ -87,6 +90,7 @@ test('revision: decimales CSS, datos excluidos y bindings reales con shadowing',
 });
 
 const virtual = 'app/studio/fixture.tsx';
+const byKey = key => (a, b) => key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0;
 const fixtureManifest = (before, current) => {
   const source = (path, text, historical = false) => ({
     path, sourceUtf8LfNoBomSha256: sha(text),
@@ -105,7 +109,7 @@ const fixtureManifest = (before, current) => {
         const selector = owner.kind === 'css' ? owner : {
           kind: 'jsx', tag: owner.tag, namedScope: owner.namedScopes.at(-1), containerTag: owner.containerTag,
           branches: owner.branches, attributeAstEquals: Object.fromEntries(Object.entries(owner.attributes).filter(([k]) => k !== 'style')),
-          directTextEquals: owner.directText || null, descendantIds: [...new Set(owner.descendantIds)],
+          directTextEquals: owner.directText || null, descendantIds: [...new Set(owner.descendantIds)].sort(),
           descendantAttributes: owner.descendants.filter(child => child.tag === 'Aviso' && child.attributes.tono)
             .map(child => ({ tag: child.tag, attributeAstEquals: { tono: child.attributes.tono } })),
         };
@@ -115,20 +119,35 @@ const fixtureManifest = (before, current) => {
   }
   const manifest = { schemaVersion: 1, reviewed: {
     baselineDigest: 'a2460d2c0e1c2621504dbc7ffcf98c0c042e62475d5c09e605a704e66e96f567',
-    historicalCommit: '60d2a7a14925731f7df15b242b6d98fda4b8ceb1', scannerProtocol: 'f9-sitios-v1',
+    historicalCommit: '60d2a7a14925731f7df15b242b6d98fda4b8ceb1', scannerProtocol: 'f9-sitios-v2', scannerSha256: huellaScannerCrudo(),
     historicalSources: Object.entries(before).map(([path, text]) => source(path, text, true)),
     currentSources: Object.entries(current).map(([path, text]) => source(path, text)),
     buckets: [...buckets.values()].map(b => ({ ...b, historicalCount: b.historicalSites.length, expectedCurrentCount: b.expectedCurrentSites.length })),
     retained: [], movements: [], functionalQuotas: [], obligations: [],
     evidence: [{ id: 'ficticio', decisionId: 'revision-ficticia', scenario: 'solo unidad', assertion: 'sitio exacto',
-      result: 'PASO', evidenceSha256: sha('recibo ficticio'), paths: Object.keys(current) }],
+      result: 'PASO', evidenceSha256: sha('recibo ficticio'), paths: Object.keys(current).sort() }],
   } };
   const baseline = Object.entries(before).flatMap(([file, text]) => analizar(file, text));
-  const evaluate = (fileMap = current, expectedDigest = digestConciliacion(manifest), text = JSON.stringify(manifest)) =>
+  const sealed = () => {
+    const copy = structuredClone(manifest);
+    const model = copy.reviewed;
+    for (const files of [model.historicalSources, model.currentSources]) files.sort(byKey(row => row.path));
+    model.buckets.sort(byKey(row => row.path + '|' + row.signature));
+    for (const bucket of model.buckets) {
+      bucket.historicalSites.sort(byKey(row => row.siteId));
+      bucket.expectedCurrentSites.sort(byKey(row => row.siteId));
+    }
+    model.retained.sort(byKey(row => [row.from.path, row.from.signature, row.from.siteId].join('|')));
+    for (const rows of [model.movements, model.functionalQuotas, model.obligations, model.evidence]) rows.sort(byKey(row => row.id));
+    return copy;
+  };
+  const fingerprint = () => digestConciliacion(sealed());
+  const evaluate = (fileMap = current, expectedDigest = fingerprint(), text = JSON.stringify(sealed())) =>
     validarModeloConciliacion(text, { expectedDigest, baseline, read: file => fileMap[file],
       raw: Object.entries(fileMap).flatMap(([file, text]) => analizar(file, text)) });
-  return { manifest, model: manifest.reviewed, baseline, evaluate, current };
+  return { model: manifest.reviewed, baseline, evaluate, current, sealed, fingerprint };
 };
+
 const sha = text => crypto.createHash('sha256').update(text).digest('hex');
 const approval = { evidenceId: 'ficticio', decisionId: 'revision-ficticia' };
 const ref = (bucket, site) => ({ path: bucket.path, signature: bucket.signature, siteId: site.siteId });
@@ -150,7 +169,8 @@ function sameCountNegative(fixture, file, mutation, error, refreshAnchors = fals
   const ordered = text => analizar(file, text).sort((a, b) => a.signature.localeCompare(b.signature));
   assert.deepEqual(ordered(changed[file]), ordered(fixture.current[file]));
   // Se conserva el selector revisado. El sello ficticio cubre el nuevo archivo, para llegar al fallo de identidad.
-  const { currentSources, buckets } = structuredClone(fixture.model);
+  const { currentSources, buckets } = fixture.model;
+  Object.assign(fixture.model, structuredClone({ currentSources, buckets }));
   resealSources(fixture, changed);
   if (refreshAnchors) {
     const altered = extraerSitios(file, changed[file]);
@@ -176,12 +196,134 @@ test('unidad F9: Plan error/éxito rechaza canje con B=2, A vieja=0, A nueva=1',
   assert.deepEqual([origin.historicalCount, origin.expectedCurrentCount, target.expectedCurrentCount], [2, 0, 1]);
   moveBetween(f, origin.historicalSites[0], target.expectedCurrentSites[0]);
   assert.equal(f.evaluate().activeCredits, 1);
-  const seal = digestConciliacion(f.manifest);
+  const seal = f.fingerprint();
   f.model.movements[0].from.siteId = origin.historicalSites[1].siteId;
   assert.throws(() => f.evaluate(f.current, seal), /AUTORIDAD_DIGEST/);
   f.model.movements[0].from.siteId = origin.historicalSites[0].siteId;
   sameCountNegative(f, virtual, x => x.replace('state.error', 'state.ok').replace('tono="error"', 'tono="exito"'), /ANCLA_HUERFANA/);
   sameCountNegative(f, virtual, x => x.replace('tono="error"', 'tono="exito"'), /ANCLA_HUERFANA/);
+});
+
+
+test('unidad F9: cambia if con firma, inventario y ancla idénticos', () => {
+  const old = 'function A(){return <div id="caso" style={{gap:8}}/>}';
+  const next = 'function B(){if(state.error)return <div id="caso" style={{gap:8}}/>;return null;}';
+  const f = fixtureManifest({ [virtual]: old }, { [virtual]: next });
+  const [origin, target] = f.model.buckets;
+  moveBetween(f, origin.historicalSites[0], target.expectedCurrentSites[0]);
+  assert.equal(f.evaluate().activeCredits, 1);
+  const swapped = next.replace('state.error', 'state.retry');
+  assert.deepEqual(extraerSitios(virtual, swapped)[0].anchor, extraerSitios(virtual, next)[0].anchor);
+  sameCountNegative(f, virtual, () => swapped, /ANCLA_HUERFANA/);
+});
+
+test('unidad F9: guarda externa cambiada conserva el sufijo y el ancla', () => {
+  const old = 'function A(){return <div id="caso" style={{gap:8}}/>}';
+  const next = 'function B(){return state.first && (state.error && <div id="caso" style={{gap:8}}/>)}';
+  const f = fixtureManifest({ [virtual]: old }, { [virtual]: next });
+  const [origin, target] = f.model.buckets;
+  moveBetween(f, origin.historicalSites[0], target.expectedCurrentSites[0]);
+  assert.equal(f.evaluate().activeCredits, 1);
+  const changed = next.replace('state.first', 'state.retry');
+  assert.deepEqual(extraerSitios(virtual, changed)[0].anchor, extraerSitios(virtual, next)[0].anchor);
+  sameCountNegative(f, virtual, () => changed, /ANCLA_HUERFANA/);
+  target.expectedCurrentSites[0].selector.branches = target.expectedCurrentSites[0].selector.branches.slice(-1);
+  assert.throws(() => f.evaluate(), /ANCLA_HUERFANA/);
+});
+
+test('unidad F9: modela else, guarda previa y envolturas explícitas, y cierra otros flujos', () => {
+  const style = '<div id="caso" style={{gap:8}}/>';
+  const old = 'function A(){return ' + style + '}';
+  const sameContext = 'function B(){if(state.error)return null;return (' + style + ' as JSX.Element)}';
+  const f = fixtureManifest({ [virtual]: old }, { [virtual]: sameContext });
+  const [origin, target] = f.model.buckets;
+  moveBetween(f, origin.historicalSites[0], target.expectedCurrentSites[0]);
+  assert.deepEqual(target.expectedCurrentSites[0].selector.branches, [{ kind: 'if', expression: 'state.error', arm: 'after-else' }]);
+  assert.equal(f.evaluate().activeCredits, 1);
+  sameCountNegative(f, virtual, x => x.replace('state.error', 'state.retry'), /ANCLA_HUERFANA/);
+
+  const elseArm = 'function B(){if(state.error){return null}else{return (' + style + ')}}';
+  const branch = fixtureManifest({ [virtual]: old }, { [virtual]: elseArm });
+  const [left, right] = branch.model.buckets;
+  moveBetween(branch, left.historicalSites[0], right.expectedCurrentSites[0]);
+  assert.equal(right.expectedCurrentSites[0].selector.branches[0].arm, 'else');
+  assert.equal(branch.evaluate().activeCredits, 1);
+
+  for (const unmodeled of [
+    'function B(){switch(state.error){case true:return ' + style + ';}}',
+    'function B(){try{return ' + style + '}finally{cleanup()}}',
+    'function B(){return flag || ' + style + '}',
+    'function B(){if(flag){maybe();return null}return ' + style + '}',
+  ]) {
+    sameCountNegative(f, virtual, () => unmodeled, /FLUJO_NO_MODELADO/);
+  }
+
+  const callback = 'function B(){return items.map(() => (' + style + '))}';
+  const collection = fixtureManifest({}, { [virtual]: callback });
+  assert.equal(collection.model.buckets[0].expectedCurrentSites[0].selector.branches.at(-1).kind, 'collection');
+  assert.equal(collection.evaluate().residual[0].excess, 1);
+  sameCountNegative(collection, virtual, x => x.replace('items.map', 'items.run'), /FLUJO_NO_MODELADO/);
+});
+
+test('unidad F9: esquema interno y orden preceden al digest y a los accesos de fuente', () => {
+  const f = fixtureManifest({ [virtual]: 'function A(){return <div style={{gap:8}}/>}' },
+    { [virtual]: 'function B(){return <div style={{gap:8}}/>}' });
+  const [origin, target] = f.model.buckets;
+  moveBetween(f, origin.historicalSites[0], target.expectedCurrentSites[0]);
+  const valid = f.sealed();
+  const unreadable = {
+    expectedDigest: '0'.repeat(64),
+    get raw() { assert.fail('inventario abierto antes de validar el sello'); },
+    get baseline() { assert.fail('baseline abierto antes de validar el sello'); },
+    read() { assert.fail('fuente abierta antes de validar el sello'); },
+  };
+  const reject = (edit, reason) => {
+    const candidate = structuredClone(valid);
+    edit(candidate.reviewed);
+    assert.throws(() => validarModeloConciliacion(JSON.stringify(candidate), unreadable), reason);
+  };
+  reject(model => { model.movements[0].to.alias = 'ficticio'; }, /ESQUEMA referencia al sitio/);
+  reject(model => { model.buckets[0].historicalCount = '1'; }, /CONJUNTO_FORMA/);
+  reject(model => { model.buckets.reverse(); }, /ORDEN_CANONICO conjuntos/);
+  reject(model => { model.evidence[0].paths.push(virtual); }, /EVIDENCIA_INCOMPLETA/);
+  const multiple = fixtureManifest({}, { [virtual]: 'function A(){return <main>'
+    + '<div id="uno" style={{gap:8}}/><div id="dos" style={{gap:8}}/></main>}' }).sealed();
+  multiple.reviewed.buckets[0].expectedCurrentSites.reverse();
+  assert.throws(() => validarModeloConciliacion(JSON.stringify(multiple), unreadable), /ORDEN_CANONICO sitios actuales/);
+  assert.throws(() => validarModeloConciliacion(JSON.stringify(valid), unreadable), /AUTORIDAD_DIGEST/);
+});
+
+test('unidad F9: scanner crudo alterado con misma etiqueta y sello previo válido', async () => {
+  const f = fixtureManifest({}, { [virtual]: 'function A(){return <div style={{gap:8}}/>}' });
+  const valid = f.sealed();
+  const bytes = fs.readFileSync(new URL('../qa/higiene-estilos.mjs', import.meta.url), 'utf8');
+  const scope = fs.mkdtempSync(path.join(os.tmpdir(), 'f9-huella-'));
+  const link = path.join(scope, 'node_modules');
+  const alteredPath = path.join(scope, 'scanner.mjs');
+  const altered = bytes.replace('return \'radio\'', 'return \'otra familia\'');
+  assert.notEqual(altered, bytes);
+  assert.strictEqual(huellaScannerCrudo(Buffer.from(bytes.replace('const digestRevisado = null;', 'const digestRevisado = "ficticio";'))),
+    valid.reviewed.scannerSha256);
+  assert.notEqual(huellaScannerCrudo(Buffer.from(altered)), valid.reviewed.scannerSha256);
+  fs.writeFileSync(alteredPath, altered);
+  try {
+    fs.symlinkSync(fs.realpathSync('node_modules'), link, process.platform === 'win32' ? 'junction' : 'dir');
+    const scanner = await import(pathToFileURL(alteredPath));
+    const options = {
+      expectedDigest: digestConciliacion(valid),
+      get raw() { assert.fail('inventario abierto con scanner incompatible'); },
+      read() { assert.fail('fuente abierta con scanner incompatible'); },
+    };
+    assert.throws(() => scanner.validarModeloConciliacion(JSON.stringify(valid), options), /SCANNER_HUELLA f9-sitios-v2/);
+  } finally {
+    if (fs.existsSync(link)) {
+      if (process.platform === 'win32') fs.rmdirSync(link);
+      else fs.unlinkSync(link);
+    }
+    fs.unlinkSync(alteredPath);
+    fs.rmdirSync(scope);
+  }
+  assert.equal(fs.existsSync(scope), false);
 });
 
 test('unidad F9: Datos conserva seis bajas históricas y solo acredita título y Notas', () => {
@@ -288,7 +430,7 @@ test('unidad F9: entradas estrictas, digest ajeno, caducidad y cuentas nuevas', 
   moveBetween(f, a.historicalSites[0], b.expectedCurrentSites[0]);
   assert.equal(f.evaluate().activeCredits, 1);
   assert.throws(() => f.evaluate(f.current, null), /AUTORIDAD_DIGEST/);
-  const seal = digestConciliacion(f.manifest);
+  const seal = f.fingerprint();
   a.historicalSites[0].anchor.fragmentSha256 = sha('huella autocertificada');
   assert.throws(() => f.evaluate(f.current, seal), /AUTORIDAD_DIGEST/);
   assert.throws(() => f.evaluate(f.current, seal, '{"schemaVersion":1,"\\u0073chemaVersion":1,"reviewed":null}'), /CLAVE_DUPLICADA/);
@@ -339,6 +481,11 @@ test('unidad F9: srOnly exige regla, consumidor y cuatro cuotas indivisibles', (
   f.model.obligations.push({ id: 'carga.srOnly', ...approval });
   assert.equal(f.evaluate().obligations[1].status, 'PASO');
   assert.equal(f.evaluate().activeCredits, 4);
+  sameCountNegative(f, skeletonFile, x => x.replace('  return (',
+    '  const styles = { root: "", srOnly: "", structure: "" };\n  return ('), /SR_ONLY_CONSUMIDOR/);
+  sameCountNegative(f, skeletonFile, x => x.replace('</section>',
+    '<div aria-hidden="true" className={styles.structure} /></section>'), /SR_ONLY_CONSUMIDOR/);
+  sameCountNegative(f, skeletonFile, x => x + '\nfunction EsqueletoOperacion() { return null; }', /ANCLA_AMBIGUA/);
   const last = f.model.functionalQuotas.pop();
   assert.throws(() => f.evaluate(), /SR_ONLY_GRUPO_INCOMPLETO/);
   f.model.functionalQuotas.push(last);

@@ -1613,3 +1613,13 @@ El cambio de padding de GlobalSearch, la evidencia de accesibilidad de srOnly y
 la activación de cualquier traslado o cuota requieren cortes posteriores.
 Revisión independiente pendiente. Ver [detalle F9](higiene-f9.md) y [handoff del
 conciliador](../../../.agents/handoffs/higiene-conciliacion-0688.md).
+
+### F9 · corrección posterior a revisión · task_6bcaf2913012
+
+Desde e1194b803, se liga srOnly al símbolo efectivo del import de CSS Module,
+se coteja la cadena de control completa y se rechazan los contextos
+no representados. La autoridad valida esquema, orden ordinal, digest externo
+y huella del tramo crudo del scanner antes de abrir fuentes. El producto,
+baseline, piloto y manifiesto de producción vacío siguen en el mismo corte.
+La relectura de la implementación y el sellado de futuros créditos quedan
+pendientes. Ver [contrato corregido](higiene-f9.md) y [handoff](../../../.agents/handoffs/higiene-conciliacion-0688.md).

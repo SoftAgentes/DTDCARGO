@@ -107,3 +107,53 @@ cotejo-sitios.json y el script externo reproducible cotejo-sitios.mjs.
 Los insumos son task_d9e57ce4cd42/adenda-conciliacion-f9.md, sus tablas
 corregidas y task_c9596945f5a9/relectura-diseno-f9-bd9948a9.md, todos bajo
 el mismo directorio de evidencia.
+
+## Corrección de CHANGES_REQUESTED · task_6bcaf2913012
+
+Hijo qa-f9-conciliador-correccion, rama SoftAgentes/qa-f9-conciliador-correccion,
+desde e1194b803354f5c3810e3f56c6f3d0aa8bc60a4b. Despacho ctx_eb6dcef73c67,
+claim f9-fix-0b379446. Dictamen de entrada
+task_fd08b0e77a77/revision-implementacion-f9-e1194b80.md.
+
+1. El span srOnly y el hermano decorativo deben resolver al único símbolo
+   de import del CSS Module, mediante el binder TS local. Se comparan los
+   nodos efectivos y se exige la sección directa de un único componente.
+   El control del revisor pasa por los cuatro buckets CSS y falla por
+   SR_ONLY_CONSUMIDOR. También se rechazan dos estructuras y dos funciones
+   dueñas. La evidencia visual sigue separada.
+2. El sello v2 compromete toda la cadena de condición y brazo. Los if/else,
+   guardas previas de salida representable, ternarios, && y callbacks
+   directos de map/flatMap tienen brazos explícitos. Paréntesis, contenedores
+   TSX y envolturas de tipo transparentes son admitidos. Los flujos
+   no modelados dan FLUJO_NO_MODELADO sin alterar la visita cruda. Los
+   canjes if(error)→if(retry) y de una guarda exterior fallan por identidad
+   con firma, conteos y ancla intactos. Un selector reducido a un sufijo
+   también falla. Un flujo no modelado en un sitio futuro requiere
+   ampliar el protocolo bajo revisión para poder acreditarlo.
+3. El esquema y el orden ordinal de todos los sets se validan antes del
+   digest revisado. Su comprobación y la de scannerSha256 preceden la
+   apertura del baseline, inventario y fuentes del repositorio. El hash
+   cubre el tramo UTF-8/LF crudo hasta la marca F9. La constante externa
+   queda fuera de ese tramo. Se importó una copia temporal con modificación
+   real en familia y la misma etiqueta para comprobar SCANNER_HUELLA con
+   el sello previo válido. Los negativos de forma y orden usan digest
+   incorrecto y accesos que fallan si el validador intenta leer antes.
+
+La línea base reprodujo tres falsos verdes (0/3 en la prueba de regresión)
+con sellos ficticios y conteos intactos. El intento de preparación del
+candidato dio 21/22 porque el helper de prueba restauraba una copia y el
+caso del sufijo mutaba la referencia anterior. La tanda final corrigió la
+custodia de esa referencia y pasó 22/22, incluyendo el piloto Calendar.
+El inventario completo coincidió por bytes en ambos cortes, con 7.657
+firmas, 8.838 ocurrencias y SHA-256
+7db1f958ee0d69115b47a529c777ad3399bff833f21e6b6c6779a0239e592c73.
+El gate focal real reportó 97 firmas, 100 ocurrencias y 99 incrementos
+en 25 rutas. GlobalSearch y srOnly siguen pendientes y los créditos
+activos en cero. No se tocaron el baseline de 7.646 claves ni el
+manifiesto vacío. La evidencia histórica de 72 claves conserva sus
+alcances previos y el protocolo v2 aún no acredita ninguna cuota real.
+
+El SHA de esta corrección, sus comprobaciones y los hashes están en
+LOCALAPPDATA/DTD-rebrand-evidencia/task_6bcaf2913012/recibo.md. Queda
+relectura independiente, incluyendo formas admitidas y negativos por
+causa, y posteriores cortes de adopción y sellado.
