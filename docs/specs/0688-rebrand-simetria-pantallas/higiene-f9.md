@@ -65,3 +65,50 @@ El cotejo de migración ESM aceptado de task_c702259d2053/0f5f3a617 permanece co
 Validación de portabilidad: [recibo nuevo](calendario-qa-portable-recibo.json). La entrada descubierta real pasó 6/6 sin LOCALAPPDATA/F9 y 6/6 con LOCALAPPDATA vacío, sin skips, sin git en PATH de los CLI y sin temporales restantes. Lint focal ESLint 9.39.5: cero errores/warnings en los tres archivos QA. No se repitió el cotejo histórico ni la medición visual; los fixtures sintéticos prueban el instrumental y no sustituyen su aceptación previa.
 
 Dictamen: **APROBADO focal para la equivalencia visual de los siete radios en esta matriz**. No acredita toda F9, otros anchos, zoom, accesibilidad completa ni flujos/backend/autenticación. El fixture monta CalendarClient real con sus consumidores y estilos, no toda la aplicación Next/layout autenticado ni todos los resets globales. No se alteró producto ni se ejecutó verify general. Pestaña propia 77bf8b1f-8498-4188-a212-de77a1569d5a cerrada con closed=true, servidor Python PID 36892 terminado y puerto 4897 sin listener; relevo físico a Nómina/TMS confirmado por mensaje msg_d1b3b4428493.
+
+## Conciliación F9 por sitio
+
+El corte inicial incorpora conciliación a la comprobación Node de F9. El manifiesto
+«scripts/qa/fixtures/higiene-conciliacion-0688.json» tiene versión 1 y autoridad
+vacía. Conserva cero traslados y cuotas activos. La salida distingue firmas y
+ocurrencias crudas, incrementos residuales por ruta y obligaciones pendientes.
+El piloto Calendar mantiene su comprobación independiente.
+
+La visita de TypeScript y PostCSS que emite el inventario también permite extraer
+el nodo de uso, su propietario, la rama y la traza de declaraciones. Al reagrupar
+los sitios se obtiene el inventario original. La identidad exige un selector
+único antes de comparar sus offsets de bytes y su digest de fragmento. Los
+conjuntos histórico y actual cubren todos los sitios de cada clave afectada.
+La ruta es la ruta versionada y exacta, con barras «/». Los offsets y el SHA-256
+de fuente se calculan en UTF-8 con LF y sin BOM inicial. La procedencia histórica
+registra por separado el objeto Git y el SHA-256 del payload crudo. La comparación
+de los datos históricos contra Git corresponde al sello revisado.
+
+El digest autorizado se fija en el módulo del conciliador mediante un cambio
+revisado de forma independiente. Cubre la versión, la procedencia, los sets
+completos, los enlaces, los débitos, las huellas y la evidencia funcional. Un
+manifiesto editado no puede renovar su propia autoridad. Con un sello válido, el
+conciliador vuelve a extraer los sitios actuales y exige su correspondencia
+exacta. Una modificación de contenido en una fuente sellada requiere relectura.
+Los cambios de LF a CRLF y el BOM inicial se normalizan al cotejar fuentes.
+
+Cada traslado consume una baja histórica y un alta actual distintos. Un sitio
+retenido, consumido por otro traslado o cubierto por una cuota no se vuelve a
+usar. La capacidad por clave exige que débitos ≤ base − retenidos y que el total
+actual ≤ base − débitos + traslados recibidos + cuotas. Todos los sitios nuevos
+requieren cobertura individual. Las autoaristas, ciclos, bajas aún presentes
+y el reencadenamiento de un alta se rechazan. Las altas ajenas al manifiesto
+siguen en el residual crudo.
+
+Las dos obligaciones se evalúan aunque el incremento crudo sea cero.
+
+| Obligación | Estructura y vigencia exigidas | Evidencia que sigue pendiente |
+|---|---|---|
+| GlobalSearch | Wrapper de la rama de error con «var(--s-2) var(--s-4)», su párrafo con margin 0 y reintento de servicio. Footer distinto con los tres hints, borde y literal «8px 18px». | Adopción del wrapper en su corte propio y prueba focal de error, reintento, texto largo y geometría en densidades y viewports del diseño. |
+| Carga srOnly | Una regla con las nueve declaraciones del patrón y un span hijo directo con role=status, clase del módulo CSS y texto «Cargando contenido…» en la sección aria-busy. La estructura decorativa permanece aria-hidden. Las cuatro cuotas se acreditan juntas. | Prueba funcional y visual del ciclo de carga y nodo accesible. Cualquier afirmación sobre el anuncio exige comprobarlo en la tecnología asistiva correspondiente. |
+
+El gate real debe seguir rojo en este corte. El objetivo de conciliación no
+autoriza incorporar las 32 instancias de traslado propuestas ni conceder las
+cuotas residuales. Cada activación requiere revisar fuentes, sitios, evidencias
+y digest en el SHA a acreditar. El recibo y las rutas pendientes de cotejo están
+en [.agents/handoffs/higiene-conciliacion-0688.md](../../../.agents/handoffs/higiene-conciliacion-0688.md).

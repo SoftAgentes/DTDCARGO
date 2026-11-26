@@ -1598,3 +1598,18 @@ si act no ejecuta el callback. Suite completa7/7; negativos existentes fallan
 y lint focal0errores/0advertencias. Es evidencia React/jsdom sintética y de
 componentes con dobles; no navegador/DB ni cierre global. Relectura pendiente;
 recibo porSHA, hashes y límites en el handoff y evidencia propia.
+
+### F9 · conciliador por sitio · task_732812fee499
+
+Primer corte autorizado desde bd9948a9a. Se implementa el conciliador y las
+obligaciones estructurales de GlobalSearch y srOnly. La extracción comparte la
+visita del inventario crudo y verifica correspondencia de sitios y capacidad por
+clave con autoridad revisada fuera del manifiesto. Los ensayos Node usan un
+sello sintético y conservan firmas y conteos al mutar dueños, ramas y anclas.
+
+El manifiesto de producción queda vacío. El gate real mantiene los 99 incrementos
+y las dos obligaciones pendientes, con el baseline de 7.646 claves congelado.
+El cambio de padding de GlobalSearch, la evidencia de accesibilidad de srOnly y
+la activación de cualquier traslado o cuota requieren cortes posteriores.
+Revisión independiente pendiente. Ver [detalle F9](higiene-f9.md) y [handoff del
+conciliador](../../../.agents/handoffs/higiene-conciliacion-0688.md).

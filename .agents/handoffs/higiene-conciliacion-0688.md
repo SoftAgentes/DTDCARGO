@@ -1,0 +1,109 @@
+# SDD-0688 · Conciliación F9 por sitio
+
+## OBJETIVO ORIGINAL
+
+Implementar el primer corte del diseño aprobado en task_c9596945f5a9 desde
+bd9948a9aec8a310a591d95dd96699229911fa34. Conservar el piloto Calendar,
+el baseline de 7.646 claves y el inventario crudo. Evaluar las obligaciones
+de GlobalSearch y srOnly con cero créditos o cuotas activos de producción.
+
+Custodia del hijo qa-f9-conciliador-inicial por task_732812fee499 y despacho
+ctx_68ca4fa80e00. Claim f9-inicial-0b379446 de la sesión
+orca_session_id:0b379446-c580-4c60-83c6-3937919672ef.
+
+## COMPLETADO
+
+- Extracción AST y CSS por una sola visita compartida con el inventario.
+  Registra nodo dueño, rama, selector, traza y offsets UTF-8 canónicos.
+  Se preservan las firmas, familias, cantidades y API crudas.
+- Entrada estricta con digest de autoridad ajeno a la entrada y fijado
+  por revisión del código. Los sets históricos cubren el baseline y los
+  actuales deben corresponder uno a uno con los usos extraídos. Los
+  traslados consumen bajas y altas por sitio, con débitos, exclusividad,
+  retenidos explícitos y control de caducidad. Las cuentas nuevas quedan
+  en el residual cuando carecen de cobertura.
+- GlobalSearch evalúa ambas anclas aun con delta cero. srOnly evalúa las
+  nueve declaraciones y su consumidor y exige las cuatro cuotas juntas
+  para activar el grupo. El manifiesto de producción queda en versión 1
+  con reviewed nulo y el digest autorizado nulo en el módulo.
+- Actualizados [el contrato F9](../../docs/specs/0688-rebrand-simetria-pantallas/higiene-f9.md)
+  y [la spec 0688](../../docs/specs/0688-rebrand-simetria-pantallas/spec.md).
+  El baseline conserva SHA-256
+  a2460d2c0e1c2621504dbc7ffcf98c0c042e62475d5c09e605a704e66e96f567.
+
+## VALIDACIÓN
+
+| Comprobación | Resultado observado |
+| --- | --- |
+| Node focal sin el gate | PASÓ 17/17, exit 0. Diez controles F9 nuevos y siete controles previos, incluido el piloto Calendar de siete usos. |
+| Canjes preservando firmas y conteos | PASÓ. Sello sintético válido antes de fallar por identidad en Plan error/éxito y tono, Datos, Asignar/Rastrear, wrapper/footer, regla CSS y consumidor srOnly. |
+| Cotejo externo por sitio | PASÓ. 34 filas candidatas, 31 traslados propuestos para 32 instancias, 72 claves en 15 rutas. Comprobadas multiplicidades en ambos cortes, adjuntos de los sitios y reagrupación. Tres filas rechazadas conservan su estado. |
+| Gate real F9 | FALLÓ según el estado esperado, 0/1, exit 1. 97 firmas, 100 ocurrencias, 99 incrementos residuales en 25 rutas, cero créditos activos. GlobalSearch PENDIENTE por adopción del wrapper y srOnly PENDIENTE por evidencia revisada ausente. |
+| ESLint focal 9.39.5 | PASÓ con máximo cero advertencias en los dos módulos JS modificados. |
+| Documentación y numeración | PASARON docs:check (697 specs) y sdd:check (697 specs y 557 migraciones). |
+| Verify, navegador, DB y publicación | NO EJECUTADOS ni necesarios para este corte instrumental. |
+
+Los controles de autoridad, doble cupo, duplicidad de sitio físico, ancla
+huérfana o ambigua, fuente caducada, retenido, autoarista, ciclo, baja que
+reaparece, reencadenamiento y cuenta nueva están en los diez controles nuevos.
+Los controles de identidad mantienen el digest de autoridad fijo para el
+negativo de autocertificación y recalculan un sello exclusivamente ficticio
+para atravesar la envoltura en los negativos de identidad.
+
+El cotejo usa blobs históricos de 60d2a7a14925731f7df15b242b6d98fda4b8ceb1 y
+confirma la identidad canónica de los actuales con
+4d98144b74b162bdbcd567c210d2bf0f2c235e30 en las rutas medidas. En los dos sets
+de Embarques se confirma Asignar cliente en esSinCliente, Plan separa
+state.error de state.ok y Datos separa el título del uso vinculado a notes.
+Se identifican dos dueños de padding en GlobalSearch y cuatro firmas en la
+regla srOnly. No se observaron colisiones del descriptor cotejado dentro de
+las 72 claves. Las demás correspondencias conservan su dictamen previo y
+requieren relectura por sitio al construir el manifiesto sellado. Las tres
+altas minWidth 0 de GroupedTable, TableFrame y ListaDeContenedores carecen de
+origen adjudicable y conservan su rechazo. El título de Datos se ancla al
+texto directo «Datos del envío», sin asumir un id inexistente.
+
+La primera selección del focal mediante cmd incluyó por error el gate.
+Se conserva su log de preparación y se corrigió el filtro en el focal exacto.
+El gate seleccionado por separado mantuvo el mismo resultado. El cotejo
+externo inicial asumió un id para el título de Datos. El cotejo final usa
+el dueño observado. Los intentos se conservan junto con los resultados finales.
+
+## COMMITS
+
+- 5d5dace5ec8a01457297acbbd45a61a97877d69e, conciliador, manifiesto vacío y controles.
+- Commit documental de este handoff, identificado con SHA completo en el recibo externo.
+
+## PR / BRANCH
+
+Rama local SoftAgentes/qa-f9-conciliador-inicial. Sin PR ni publicación. La
+tanda serial se cerró sin procesos propios y se cedió a GlobalSearch con
+msg_abb1aab2845e. GlobalSearch confirmó recepción con msg_614fe8867976.
+
+## PENDIENTES DE ESTA TAREA
+
+Revisión independiente del diff en el SHA candidato. Revisar la custodia
+del digest, la correspondencia con los blobs y los negativos con conteo
+fijo. No hay una solicitud de excepción activa ni un sello para aprobar.
+
+## FUERA DE ALCANCE DETECTADO
+
+- Corte de adopción GlobalSearch. Aplicar el token al wrapper, dejar el
+  padding literal del footer y acreditar los escenarios previstos, incluidos
+  densidades, viewports, error y reintento.
+- Corte de evidencia srOnly. Acreditar ciclo de carga, nodo accesible,
+  separación de la estructura decorativa y evidencia visual. Cualquier
+  afirmación sobre el anuncio requiere observar la tecnología asistiva.
+- Corte de sellado. Elaborar y revisar la correspondencia por sitio,
+  incorporar solo las cuotas con evidencia y fijar el digest en código
+  bajo revisión independiente. Las 67 altas residuales proyectadas tras
+  los 32 traslados siguen pendientes de dictámenes individuales.
+
+## HANDOFF AL DIRECTOR
+
+El recibo por SHA y sus huellas están en
+LOCALAPPDATA/DTD-rebrand-evidencia/task_732812fee499/recibo.md, con
+cotejo-sitios.json y el script externo reproducible cotejo-sitios.mjs.
+Los insumos son task_d9e57ce4cd42/adenda-conciliacion-f9.md, sus tablas
+corregidas y task_c9596945f5a9/relectura-diseno-f9-bd9948a9.md, todos bajo
+el mismo directorio de evidencia.
