@@ -451,21 +451,18 @@ test('unidad F9: entradas estrictas, digest ajeno, caducidad y cuentas nuevas', 
 const searchFile = 'app/studio/_components/wiring/GlobalSearchModal.tsx';
 const cssFile = 'app/studio/(app)/_components/OperacionCargando.module.css';
 const skeletonFile = 'app/studio/(app)/_components/EsqueletoOperacion.tsx';
-const searchReady = () => fuenteCanonica(fs.readFileSync(searchFile)).replace(
-  '{searchError && (\n          <div style={{ padding: "8px 18px" }}>',
-  '{searchError && (\n          <div style={{ padding: "var(--s-2) var(--s-4)" }}>',
-);
 
 test('unidad F9: GlobalSearch exige simultáneamente wrapper y footer con delta crudo cero', () => {
-  const text = searchReady();
-  assert.ok(text.includes('padding: "var(--s-2) var(--s-4)"'));
+  const text = fuenteCanonica(fs.readFileSync(searchFile));
+  const wrapperConToken = '{searchError && (\n          <div style={{ padding: "var(--s-2) var(--s-4)" }}>';
+  assert.ok(text.includes(wrapperConToken));
   const f = fixtureManifest({ [searchFile]: text }, { [searchFile]: text });
   // El sellado admisible cubre las fuentes de la obligación, no inventa cuotas para el literal.
   f.model.buckets = [];
   f.model.obligations.push({ id: 'globalsearch.dos-anclas', ...approval });
   assert.equal(f.evaluate().obligations[0].status, 'PASO');
   sameCountNegative(f, searchFile, x => x.replace('padding: "8px 18px"', 'padding: "var(--s-2) var(--s-4)"')
-    .replace('{searchError && (\n          <div style={{ padding: "var(--s-2) var(--s-4)" }}>',
+    .replace(wrapperConToken,
       '{searchError && (\n          <div style={{ padding: "8px 18px" }}>'), /GLOBAL_SEARCH_FOOTER/);
   assert.equal(verificarObligaciones(file => file === searchFile ? text : '')[0].status, 'PENDIENTE');
 });
@@ -571,7 +568,7 @@ test('unidad F9: la extracción real reagrupa sin cambiar las firmas crudas', ()
     ['app/studio/(app)/embarques/_components/EmbarquesClient.tsx', '7355921183df8b94c237598a', 1],
     ['app/studio/(app)/tracking/[id]/_components/ShipmentPlanPanel.tsx', 'd084e1a87cf262f73f12b755', 1],
     ['app/studio/(app)/tracking/[id]/_components/ShipmentDataPanel.tsx', '6cfdd6e99349c1b089e170e1', 2],
-    [searchFile, '3cf7ce54c9167bcbe84dd5d2', 2],
+    [searchFile, '3cf7ce54c9167bcbe84dd5d2', 1],
     [cssFile, 'ae69a1f6f633589563166104', 1],
   ];
   for (const [file, signature, count] of checks) {
@@ -580,6 +577,16 @@ test('unidad F9: la extracción real reagrupa sin cambiar las firmas crudas', ()
     assert.deepEqual(reagrupar(sites), analizar(file, source));
     const matching = sites.filter(s => s.signature === signature);
     assert.equal(matching.length, count);
+    if (file === searchFile) {
+      const [footer] = matching;
+      assert.equal(footer.prop, 'padding');
+      assert.equal(footer.raw, '8px 18px');
+      const [inicio, fin] = footer.anchor.useSpan;
+      const jsx = Buffer.from(source, 'utf8').subarray(inicio, fin).toString('utf8');
+      for (const hint of ['kbd_navigate', 'kbd_select', 'kbd_toggle']) {
+        assert.ok(jsx.includes('"chrome.search.' + hint + '"'), 'Falta ' + hint + ' en el footer');
+      }
+    }
     if (file.includes('EmbarquesClient')) {
       assert.equal(matching[0].owner.directText, 'Asignar cliente');
       assert.ok(matching[0].owner.branches.some(b => b.expression.includes('esSinCliente(s.client_markbox)')));
