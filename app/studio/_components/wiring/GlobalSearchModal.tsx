@@ -396,7 +396,7 @@ export function GlobalSearchModal({ onClose }: { onClose: () => void }) {
         </div>
 
         {searchError && (
-          <div style={{ padding: "8px 18px" }}>
+          <div style={{ padding: "var(--s-2) var(--s-4)" }}>
             <p id={`${listboxId}-error`} role={searchError.kind === "service" ? "status" : undefined} style={{ margin: 0, font: "600 12.5px/1.4 var(--f-sans)", color: "var(--ink)" }}>
               {searchError.message}
             </p>
