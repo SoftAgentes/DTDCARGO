@@ -1634,3 +1634,8 @@ El cotejo externo usa los sets completos de los 31 traslados propuestos y
 registra su admisibilidad con sellos ficticios. Continuidad del gate rojo
 con cero créditos de producción. Ver [contrato F9](higiene-f9.md) y
 [handoff](../../../.agents/handoffs/higiene-conciliacion-0688.md).
+
+
+### Embarques · copia manual en cabecera estrecha · task_443f122cd256
+
+El dictamen de task_bc0d3fb8e31b sobre 5690fdb00 registró que el encabezado de DDP se reducía de 200 a 40 px a 320 px de viewport cuando fallaba el portapapeles. El número se partía letra por letra y se superponía con la ayuda de copia. En ListaDeContenedores, el expansor y el bloque de copia ocupan filas separadas mientras se muestra el campo manual en el breakpoint estrecho existente. El espaciado usa el token del módulo. La aceptación requiere observar el número legible y seleccionable, la ayuda y el reintento por teclado, el foco y la expansión, y contrastar el escritorio con el mismo dato ficticio. El alcance se limita a la presentación de esa cabecera. La tabla agrupada conserva sus contratos F7 y la revisión F9 se realiza por sitio en la nueva fuente.

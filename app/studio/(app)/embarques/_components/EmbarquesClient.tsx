@@ -1059,6 +1059,7 @@ function ListaDeContenedores({
             }}
           >
             <div
+              className="emb-cont-heading-row"
               style={{
                 display: "flex",
                 alignItems: "center",
@@ -1246,6 +1247,13 @@ function ListaDeContenedores({
         /* La tarjeta recorta lo que sale (overflow hidden): el foco va adentro. */
         .emb-cont-header:focus-visible { outline-offset: -3px; }
         @media (max-width: 640px) {
+          .emb-cont-heading-row:has(input[readonly]) {
+            flex-direction: column;
+          }
+          .emb-cont-heading-row > span:has(input[readonly]) {
+            align-self: stretch;
+            margin: var(--s-2);
+          }
           .emb-cont-header {
             grid-template-columns: 24px minmax(0, 1fr) !important;
           }
