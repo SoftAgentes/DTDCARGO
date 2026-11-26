@@ -138,3 +138,24 @@ bytes UTF-8/LF del tramo crudo desde el inicio del módulo hasta la marca F9,
 con la constante de autoridad fuera del tramo. Validado el sello, se leen las
 fuentes del repositorio y se resuelven sitios, obligaciones, débitos y cupos.
 El manifiesto de producción sigue vacío y el gate continúa pendiente.
+
+### Admisibilidad de Plan, Datos y retorno efectivo de srOnly
+
+Una guarda previa puede sellar el brazo que continúa cuando el brazo opuesto
+termina en un retorno o lanzamiento directo. Antes de esa salida se admiten
+declaraciones, expresiones y bloques de preparación. Un if de preparación
+solo se admite si sus brazos carecen de transferencias. Las caídas alternativas
+y las transferencias sin modelo mantienen el diagnóstico de flujo no modelado.
+Esto conserva la guarda !canEdit de ShipmentPlanPanel y ShipmentDataPanel en
+el testigo del formulario y sus destinos.
+
+La sección de EsqueletoOperacion debe constituir el valor de un retorno directo
+de la función, con paréntesis o envolturas de tipo transparentes. Una declaración
+con el mismo JSX, seguida de un retorno null, falla como consumidor. El
+validador también comprueba que la clase de rama sea una cadena antes de
+consultar el esquema de brazos y cotejar el digest.
+
+El cotejo de las propuestas reúne los sets completos de origen y destino en
+ambos cortes y aplica el validador con sellos ficticios. Las entradas que no
+resuelven la identidad o contienen flujo sin modelo quedan registradas por
+ruta y sitio. Este cotejo no concede créditos ni cambia el manifiesto vacío.

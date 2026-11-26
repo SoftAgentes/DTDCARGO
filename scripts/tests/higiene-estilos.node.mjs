@@ -253,7 +253,8 @@ test('unidad F9: modela else, guarda previa y envolturas explícitas, y cierra o
     'function B(){switch(state.error){case true:return ' + style + ';}}',
     'function B(){try{return ' + style + '}finally{cleanup()}}',
     'function B(){return flag || ' + style + '}',
-    'function B(){if(flag){maybe();return null}return ' + style + '}',
+    'function B(){if(flag){if(maybe())return null}return ' + style + '}',
+    'function B(){if(flag){if(maybe())return null;return null}return ' + style + '}',
   ]) {
     sameCountNegative(f, virtual, () => unmodeled, /FLUJO_NO_MODELADO/);
   }
@@ -481,6 +482,16 @@ test('unidad F9: srOnly exige regla, consumidor y cuatro cuotas indivisibles', (
   f.model.obligations.push({ id: 'carga.srOnly', ...approval });
   assert.equal(f.evaluate().obligations[1].status, 'PASO');
   assert.equal(f.evaluate().activeCredits, 4);
+  const wrapped = { ...current, [skeletonFile]: current[skeletonFile]
+    .replace('    </section>\n  );\n}', '    </section> as React.JSX.Element\n  );\n}') };
+  assert.notEqual(wrapped[skeletonFile], current[skeletonFile]);
+  assert.deepEqual(analizar(skeletonFile, wrapped[skeletonFile]), analizar(skeletonFile, current[skeletonFile]));
+  const currentSources = structuredClone(f.model.currentSources);
+  resealSources(f, wrapped);
+  assert.equal(f.evaluate(wrapped).activeCredits, 4);
+  f.model.currentSources = currentSources;
+  sameCountNegative(f, skeletonFile, x => x.replace('  return (', '  const seccion = (')
+    .replace('    </section>\n  );\n}', '    </section>\n  );\n  return null;\n}'), /SR_ONLY_CONSUMIDOR/);
   sameCountNegative(f, skeletonFile, x => x.replace('  return (',
     '  const styles = { root: "", srOnly: "", structure: "" };\n  return ('), /SR_ONLY_CONSUMIDOR/);
   sameCountNegative(f, skeletonFile, x => x.replace('</section>',
@@ -495,6 +506,64 @@ test('unidad F9: srOnly exige regla, consumidor y cuatro cuotas indivisibles', (
     'aria-hidden="true" role="status" className={styles.structure}'), /SR_ONLY_CONSUMIDOR/);
   sameCountNegative(f, skeletonFile, x => x.replace('className={styles.srOnly} role="status"', 'role="status"')
     .replace('aria-hidden="true" className={styles.structure}', 'aria-hidden="true" className={styles.srOnly}'), /SR_ONLY_CONSUMIDOR/);
+});
+
+for (const [panel, signature, count] of [
+  ['ShipmentPlanPanel', 'd084e1a87cf262f73f12b755', 1],
+  ['ShipmentDataPanel', '6cfdd6e99349c1b089e170e1', 2],
+]) {
+  test('unidad F9: admite los destinos reales de ' + panel, () => {
+    const file = 'app/studio/(app)/tracking/[id]/_components/' + panel + '.tsx';
+    const source = fuenteCanonica(fs.readFileSync(file));
+    const f = fixtureManifest({}, { [file]: source });
+    f.model.buckets = f.model.buckets.filter(row => row.path === file && row.signature === signature);
+    const [bucket] = f.model.buckets;
+    assert.equal(bucket.expectedCurrentCount, count);
+    const owners = bucket.expectedCurrentSites.map(site => site.selector);
+    if (count === 1) {
+      assert.deepEqual(owners[0].descendantAttributes, [{ tag: 'Aviso', attributeAstEquals: { tono: '"error"' } }]);
+      assert.ok(owners[0].branches.some(branch => branch.expression === 'state.error'));
+    } else {
+      assert.equal(owners.filter(owner => owner.directTextEquals === 'Datos del envío').length, 1);
+      assert.equal(owners.filter(owner => owner.descendantIds.includes('"notes"')).length, 1);
+    }
+    for (const [i, site] of bucket.expectedCurrentSites.entries()) {
+      f.model.functionalQuotas.push({ id: 'admisibilidad.' + i, to: ref(bucket, site), units: 1,
+        purpose: 'prueba ficticia de identidad', groupId: null, ...approval });
+    }
+    assert.equal(f.evaluate().activeCredits, count);
+    for (const owner of owners) {
+      assert.ok(owner.branches.some(branch => branch.kind === 'if'
+        && branch.expression === '!canEdit' && branch.arm === 'after-else'));
+    }
+    sameCountNegative(f, file, x => x.replace('if (!canEdit) {', 'if (!canShip) {'), /ANCLA_HUERFANA/);
+    sameCountNegative(f, file, x => {
+      const guard = x.indexOf('if (!canEdit) {');
+      const end = x.indexOf('    return (', guard);
+      assert.ok(guard >= 0 && end > guard);
+      return x.slice(0, end) + x.slice(end).replace('    return (', '    if (canContinue) return (');
+    }, /FLUJO_NO_MODELADO.*IfStatement previo/);
+  });
+}
+
+test('unidad F9: tipo de rama histórica se valida antes del digest y la lectura', () => {
+  const historical = 'function A(){if(ok)return <div style={{gap:8}}/>;return null}';
+  const current = 'function B(){return <div style={{gap:8}}/>}';
+  const f = fixtureManifest({ [virtual]: historical }, { [virtual]: current });
+  const [origin, target] = f.model.buckets;
+  moveBetween(f, origin.historicalSites[0], target.expectedCurrentSites[0]);
+  assert.equal(f.evaluate().activeCredits, 1);
+  const manifest = f.sealed();
+  const branch = manifest.reviewed.buckets.find(bucket => bucket.historicalCount).historicalSites[0].selector.branches[0];
+  assert.deepEqual(branch, { kind: 'if', expression: 'ok', arm: 'then' });
+  branch.kind = ['if'];
+  const unreadable = {
+    expectedDigest: '0'.repeat(64),
+    get raw() { assert.fail('inventario abierto antes de validar el esquema'); },
+    get baseline() { assert.fail('baseline abierto antes de validar el esquema'); },
+    read() { assert.fail('fuente abierta antes de validar el esquema'); },
+  };
+  assert.throws(() => validarModeloConciliacion(JSON.stringify(manifest), unreadable), /SELECTOR_RAMA/);
 });
 
 test('unidad F9: la extracción real reagrupa sin cambiar las firmas crudas', () => {

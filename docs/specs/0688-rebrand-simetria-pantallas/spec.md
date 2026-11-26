@@ -1623,3 +1623,14 @@ y huella del tramo crudo del scanner antes de abrir fuentes. El producto,
 baseline, piloto y manifiesto de producción vacío siguen en el mismo corte.
 La relectura de la implementación y el sellado de futuros créditos quedan
 pendientes. Ver [contrato corregido](higiene-f9.md) y [handoff](../../../.agents/handoffs/higiene-conciliacion-0688.md).
+
+### F9 · admisibilidad de guardas y retorno efectivamente rendereado
+
+Desde dacbf316, los destinos reales de Plan error y de Datos título y notas
+deben resolver con la guarda completa aunque el brazo de lectura prepare
+datos antes de retornar. srOnly exige el retorno efectivo de EsqueletoOperacion.
+La forma de la rama histórica se valida antes de calcular el digest.
+El cotejo externo usa los sets completos de los 31 traslados propuestos y
+registra su admisibilidad con sellos ficticios. Continuidad del gate rojo
+con cero créditos de producción. Ver [contrato F9](higiene-f9.md) y
+[handoff](../../../.agents/handoffs/higiene-conciliacion-0688.md).

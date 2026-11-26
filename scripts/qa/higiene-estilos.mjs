@@ -176,29 +176,46 @@ function atributos(nodo) {
   return result;
 }
 
-const transparentes = new Set([
+const envolturasExpresion = new Set([
   ts.SyntaxKind.ParenthesizedExpression, ts.SyntaxKind.AsExpression, ts.SyntaxKind.TypeAssertionExpression,
-  ts.SyntaxKind.SatisfiesExpression, ts.SyntaxKind.NonNullExpression, ts.SyntaxKind.JsxExpression,
-  ts.SyntaxKind.JsxElement, ts.SyntaxKind.JsxFragment, ts.SyntaxKind.ReturnStatement, ts.SyntaxKind.SourceFile,
-  ts.SyntaxKind.VariableDeclaration, ts.SyntaxKind.VariableDeclarationList, ts.SyntaxKind.VariableStatement,
+  ts.SyntaxKind.SatisfiesExpression, ts.SyntaxKind.NonNullExpression,
+]);
+
+const transparentes = new Set([
+  ...envolturasExpresion, ts.SyntaxKind.JsxExpression, ts.SyntaxKind.JsxElement, ts.SyntaxKind.JsxFragment,
+  ts.SyntaxKind.ReturnStatement, ts.SyntaxKind.SourceFile, ts.SyntaxKind.VariableDeclaration,
+  ts.SyntaxKind.VariableDeclarationList, ts.SyntaxKind.VariableStatement,
 ]);
 
 function rama(kind, expression, arm) {
   return { kind, expression: imprimir(expression), arm };
 }
 
+function preparacion(statement) {
+  if (ts.isVariableStatement(statement) || ts.isExpressionStatement(statement) || ts.isEmptyStatement(statement)) return true;
+  if (ts.isBlock(statement)) return statement.statements.every(preparacion);
+  return ts.isIfStatement(statement) && preparacion(statement.thenStatement)
+    && (!statement.elseStatement || preparacion(statement.elseStatement));
+}
+
+function salidaGarantizada(statement) {
+  if (!statement) return false;
+  if (ts.isReturnStatement(statement) || ts.isThrowStatement(statement)) return true;
+  if (!ts.isBlock(statement) || !statement.statements.length) return false;
+  const body = [...statement.statements];
+  return body.slice(0, -1).every(preparacion) && salidaGarantizada(body.at(-1));
+}
+
 function guardasPrevias(block, child, unsupported) {
   const branches = [];
-  const termina = statement => !!statement && (ts.isReturnStatement(statement) || ts.isThrowStatement(statement)
-    || (ts.isBlock(statement) && statement.statements.length === 1 && termina(statement.statements[0])));
   const simple = statement => ts.isVariableStatement(statement) || ts.isExpressionStatement(statement)
     || ts.isFunctionDeclaration(statement) || ts.isEmptyStatement(statement);
   for (const statement of block.statements) {
     if (statement === child) break;
     if (simple(statement)) continue;
     if (ts.isIfStatement(statement)) {
-      const thenEnds = termina(statement.thenStatement);
-      const elseEnds = termina(statement.elseStatement);
+      const thenEnds = salidaGarantizada(statement.thenStatement);
+      const elseEnds = salidaGarantizada(statement.elseStatement);
       const rest = thenEnds ? statement.elseStatement : statement.thenStatement;
       if (thenEnds !== elseEnds && (!rest || simple(rest))) {
         branches.push(rama('if', statement.expression, thenEnds ? 'after-else' : 'after-then'));
@@ -448,7 +465,7 @@ function validarSelector(selector) {
   const arms = { and: ['right'], conditional: ['true', 'false'], if: ['then', 'else', 'after-then', 'after-else'], collection: ['callback'] };
   for (const branch of selector.branches) {
     campos(branch, 'kind expression arm', 'rama');
-    exigir(esTexto(branch.expression) && Object.hasOwn(arms, branch.kind) && arms[branch.kind].includes(branch.arm), 'SELECTOR_RAMA');
+    exigir(esTexto(branch.expression) && typeof branch.kind === 'string' && Object.hasOwn(arms, branch.kind) && arms[branch.kind].includes(branch.arm), 'SELECTOR_RAMA');
     parseExpression(branch.expression);
   }
 }
@@ -810,6 +827,13 @@ function verificarGlobalSearch(source) {
   return raw === 'var(--s-2) var(--s-4)';
 }
 
+function esRetornoDirecto(node, component) {
+  let value = node;
+  while (envolturasExpresion.has(value.parent.kind) && value.parent.expression === value) value = value.parent;
+  const ret = value.parent;
+  return ts.isReturnStatement(ret) && ret.expression === value && ret.parent === component.body;
+}
+
 function verificarSrOnly(styles, consumer) {
   const rules = [];
   css.parse(styles, { from: cssCarga }).walkRules(rule => {
@@ -859,7 +883,7 @@ function verificarSrOnly(styles, consumer) {
   const children = section.children.map(node => ({ ...descriptorJsx(node), node }));
   const structures = children.filter(row => row.tag === 'div' && row.attributes.get('className') === 'styles.structure'
     && row.attributes.get('aria-hidden') === '"true"');
-  exigir(status.tag === 'span' && status.attributes.get('role') === '"status"' && status.directText === 'Cargando contenido…'
+  exigir(esRetornoDirecto(section.node, component) && status.tag === 'span' && status.attributes.get('role') === '"status"' && status.directText === 'Cargando contenido…'
     && children.filter(row => row.attributes.get('role') === '"status"').length === 1
     && section.children.includes(status.node) && usaModulo(status.node, 'srOnly')
     && structures.length === 1 && usaModulo(structures[0].node, 'structure'), 'SR_ONLY_CONSUMIDOR ' + componenteCarga);
