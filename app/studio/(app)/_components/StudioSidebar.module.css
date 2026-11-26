@@ -5,11 +5,18 @@
   min-height: var(--collapse-target);
 }
 
-/* El área crece hacia el espacio libre, sin desplazar el icono o la navegación. */
-.headerCollapse {
-  margin-inline: calc((26px - var(--collapse-target)) / 2);
+/* La fila abierta reserva al final la misma tira que usa el tirador. */
+.brandRowOpen {
+  padding-inline: var(--s-4) var(--s-2);
+  gap: var(--s-1);
 }
 
+.brandLogoOpen {
+  flex: 1;
+  container-type: inline-size;
+}
+
+/* El objetivo del pie conserva su margen para usar el espacio libre. */
 .footerCollapse {
   margin-block: calc((30px - var(--collapse-target)) / 2);
 }

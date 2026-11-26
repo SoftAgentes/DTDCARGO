@@ -646,14 +646,12 @@ export function StudioSidebar({
 
       {/* Logo + collapse trigger */}
       <div
-        className={styles.brandRow}
+        className={collapsed ? styles.brandRow : `${styles.brandRow} ${styles.brandRowOpen}`}
         style={{
           height: "var(--topbar-h)",
-          padding: collapsed ? "0" : "0 12px 0 16px",
           display: "flex",
           alignItems: "center",
           justifyContent: collapsed ? "center" : "space-between",
-          gap: 8,
           borderBottom: "1px solid var(--border-side)",
           cursor: collapsed ? "pointer" : "default",
           flexShrink: 0,
@@ -665,7 +663,7 @@ export function StudioSidebar({
         {!collapsed && (
           <button
             type="button"
-            className={`${styles.collapseControl} ${styles.headerCollapse}`}
+            className={styles.collapseControl}
             onClick={toggleCollapsed}
             title={t("chrome.sidebar.collapse")}
             aria-label={t("chrome.sidebar.collapse")}
@@ -895,7 +893,7 @@ export function StudioSidebar({
             top: 0,
             right: 0,
             bottom: 0,
-            width: 8,
+            width: "var(--s-2)",
             cursor: "ew-resize",
             zIndex: 60,
             display: "flex",
@@ -930,9 +928,9 @@ export function StudioSidebar({
  * (hailuway.com) y el chrome navy distintivo del Studio.
  */
 function Logo({ collapsed }: { collapsed: boolean }) {
-  const size = collapsed ? 28 : 30;
   return (
     <div
+      className={collapsed ? undefined : styles.brandLogoOpen}
       style={{
         display: "flex",
         alignItems: "center",
@@ -941,7 +939,7 @@ function Logo({ collapsed }: { collapsed: boolean }) {
     >
       <BrandMark
         variant="reverse"
-        size={size}
+        size={collapsed ? 28 : "min(30px, calc(100cqi / 6))"}
         isologoOnly={collapsed}
       />
     </div>

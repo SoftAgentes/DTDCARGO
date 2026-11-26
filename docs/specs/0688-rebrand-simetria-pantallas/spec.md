@@ -1634,3 +1634,25 @@ El cotejo externo usa los sets completos de los 31 traslados propuestos y
 registra su admisibilidad con sellos ficticios. Continuidad del gate rojo
 con cero créditos de producción. Ver [contrato F9](higiene-f9.md) y
 [handoff](../../../.agents/handoffs/higiene-conciliacion-0688.md).
+
+### F9 · reserva de marca, toggle y tirador en Shell
+
+Encargo `task_222318f4ef17` desde `5690fdb007316f0a6a3bc93f00f6d8e5c1d48e7e`.
+El dictamen `task_6a7418e250fe` confirmó que el sidebar abierto a 200 px,
+en vista ultra con puntero coarse, dejaba parte del toggle debajo del
+tirador y el wordmark invadía por separado su espacio.
+
+La fila abierta reserva el extremo del tirador con el mismo `--s-2` que usa
+su ancho. El toggle ocupa una caja propia y la marca completa usa el tamaño
+fluido admitido por `BrandMark` dentro del espacio restante. El máximo de
+30 px conserva su tamaño habitual. Se conservan el tamaño de icono colapsado,
+las cajas de 32/44 px del toggle, la fila coarse de 45 px, el ancho colapsado
+de 64 px y el rango de 200–280 px con su persistencia y reset existentes.
+
+Allowlist de este corte: `StudioSidebar.tsx` y `StudioSidebar.module.css` en
+`app/studio/(app)/_components/`, esta adenda y el
+[handoff propio](../../../.agents/handoffs/task_222318f4ef17.md). La aceptación
+focal comprueba por separado marca, objetivo del toggle y tirador con fuentes
+idénticas de Shell salvo el parche, contra la base. La evidencia de puntero se
+identifica por el tipo real de evento observado. El delta F9 se registra por
+sitio con el scanner vigente y la activación de cuotas continúa en revisión.
