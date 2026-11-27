@@ -34,7 +34,7 @@ Rama local `SoftAgentes/f9-composicion-continuacion-0688`. Publicación de rama 
 ## PENDIENTES DE ESTA TAREA
 
 - Cerrar el catálogo y las dos obligaciones sobre el candidato revisado. El gate operativo actualizado registra 90 residuales y dos obligaciones pendientes. El contraste de prueba del mismo corte deja 55 residuales.
-- Implementar y comprobar la presentación móvil elegida para el menú Admin en una rama propia. Continuar el dictamen de los seis sitios de CopiarCodigo en sus consumidores ficticios. En el escenario de prueba quedan 15 sitios de Embarques, 9 de Carga, 9 del CSS de edición de Tracking, 6 de Migas, 6 de CopiarCodigo y 10 en otras rutas. La fila.50 de Tracking sigue parcial por la esquina del select y la consecuencia de Guardar Plan. La validación integral requiere cerrar los residuales y fijar la cabeza.
+- Validar la presentación móvil de Admin en su rama propia. El turno físico pasó a esa tarea mediante `msg_12a7a6253104`, con proveedor de solo lectura y lock triple cotejado. En el escenario de prueba quedan 15 sitios de Embarques, 9 de Carga, 9 del CSS de edición de Tracking, 6 de Migas, 6 de CopiarCodigo y 10 en otras rutas. La fila.50 de Tracking sigue parcial por la esquina del select y la consecuencia de Guardar Plan. La validación integral requiere cerrar los residuales y fijar la cabeza.
 - Delimitar las fases para integración con `origin/main` en `d26a2e787`. A la altura de `c69041fc` hay 72 commits exclusivos de main y 507 exclusivos de la composición, con 1028 archivos en el diff desde la base común. El alcance técnico de esta tanda parte de `5690fdb0`. La integración requiere cotejar dependencias y preparar las PR de cada fase.
 
 ## Entregas incorporadas el 27 de noviembre
@@ -131,6 +131,12 @@ Se incorporó `43d729e019b6f159fe38be488586ec5a3f69455d` en `ebb59515cd2ed57c788
 A 320 px el marco de Admin tiene 272 px útiles. El menú ocupa 240 px, la separación ocupa 16 px y el contenido recibe 16 px. El enlace de mínimo 44 px termina en x=324. Los dos controles atribuyen el desborde en el banco a la combinación del ancho disponible y el mínimo del enlace. A 390 y 1280 px el documento cabe. El mínimo del enlace queda acreditado en ese caso y los otros cinco sitios tienen evidencia parcial de causalidad. La corrección se propone sobre la presentación móvil del marco. Se conserva por identidad el gate operativo 90/0/2.
 
 **Decisión móvil de Sam, 27 de noviembre de 2026.** `Botón «Secciones» arriba (recomendado)`. El botón desplegará las secciones sobre el contenido en el marco angosto. Esta decisión desarrolla la opción B de SDD-0708 y abre una implementación local con validación focal. Los blobs de layout, AdminNav y SDD-0708 coinciden entre `37b5db1e` y el `origin/main` local `d26a2e787`. La hoja compartida de Studio difiere. El traslado a una fase sobre main requiere un cotejo y validación propios.
+
+### CopiarCodigo en sus cuatro consumidores
+
+Se incorporó `b5b6a876755bd1a78a892b10a10667a4e05562b6` por merge `b5d25d5c57b12a488e523e703424803b02a259b6`. La revisión cotejó 31 artefactos y la adenda externa del ledger, 24 muestras únicas, 144 contrastes restaurados y 120 recepciones del botón. Se aporta causalidad geométrica para el mínimo vertical del botón y el ancho de la entrada manual. Las otras cuatro declaraciones conservan evidencia parcial. El portapapeles se simuló y se comprobó la selección íntegra del valor ficticio. [Handoff de CopiarCodigo](task_56f28d8dad76.md)
+
+El chip de Shipping Mark provocó desborde bajo un literal sintético de 168 caracteres en el fixture equivalente. Los códigos cortos no reprodujeron el desborde. La ruta de renombrado versionada limita el código a 40 caracteres. Un seguimiento debe reproducir con el chip real, entradas admitidas o históricas justificadas y el marco de Clientes, antes de plantear una corrección. El gate operativo conserva 90/0/2 por identidad de producto y arnés.
 
 ## FUERA DE ALCANCE DETECTADO
 
