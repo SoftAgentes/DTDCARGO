@@ -1674,3 +1674,17 @@ del ratón y del teclado. El tirador conserva su lugar fuera del recorrido de Ta
 Allowlist de producto en `app/studio/(app)/_components/`: `StudioSidebar.tsx`
 y `StudioSidebar.module.css`. Documentación en esta adenda y el
 [handoff de la prueba](../../../.agents/handoffs/task_2c45ab97a6cb.md).
+
+### F9 · nombre completo de la ciudad en Ruta · sitio 17
+
+En origen, destino y paradas intermedias, la opción abierta de CityPicker debe
+mostrar la ciudad completa a 320 y 541 px. El texto puede ocupar varias líneas
+y partir un tramo sin espacios. El estado sigue en su línea y las intermedias
+conservan su radio. El disparador cerrado mantiene la elipsis y el nombre
+accesible íntegro de la ciudad seleccionada.
+
+La allowlist de producto de `task_60d86cd6aebf` comprende únicamente
+`app/studio/(app)/admin/rutas/_components/CityPicker.tsx`. La prueba focal
+cubre teclado, puntero y tacto, búsqueda, selección, foco y geometría en los
+tres usos de RouteDrawer. Evidencia y delta por sitio en el
+[handoff de Ruta](../../../.agents/handoffs/task_60d86cd6aebf.md).
