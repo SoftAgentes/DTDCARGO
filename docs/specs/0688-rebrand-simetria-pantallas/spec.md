@@ -13,6 +13,12 @@ confidencialidad: interno
 
 # SDD-0688 — Simetría de pantallas
 
+## Adenda focal task_3229702085b9 · marca completa en Clientes
+
+Base `8f2c6f7afc18339cf7b7365ebd6f9c85c5043e05`. Allowlist exacta: `app/studio/(app)/clientes/_components/ShippingMarkChip.tsx`, esta spec y `.agents/handoffs/task_3229702085b9.md`. Se permite contraer el chip, partir cadenas completas y envolver sus indicadores; el historial queda limitado al ancho disponible. Se conserva identidad, autorización, semántica, contenido e independencia de CopiarCodigo. Sin truncamiento, title como sustituto de lectura ni ocultación del desborde del documento.
+
+Comparación externa compilada con consumidor real y servicios sintéticos: 36 casos base/candidato, marcas válidas de 8/40 caracteres, 320/641/1280, normal/historial/deshabilitado. Candidato coincide con control sin chip: documento 328/641/1280; base larga normal 561/765/1280. Los 8 px a320 persisten sin chip y quedan fuera de alcance. Teclado Enter/Escape, clic de apertura/cierre y Copiar error/manual/reintento/éxito exacto comprobados. Evidencia, límites, cinco altas F9 sin créditos y catálogo externo caducado por fuente ajena en el handoff propio. No cierra SDD/F9 global ni autoriza publicación.
+
 ## Adenda focal task_d3ab3da8dae1 · mínimos de Carga
 
 Base exacta `808c8c584b087e6d4e66f95922b0096e63981b10`. Allowlist: solo `.root min-width:0` y `.block min-width:0` en `app/studio/(app)/_components/OperacionCargando.module.css`, esta adenda y el handoff propio. Se retiran ambos mínimos tras contraste reversible individual y conjunto, con EsqueletoOperacion real, PostCSS/Tailwind real y fuentes locales cargadas. Las ocho formas, tres densidades y CSS320/390/640/641/1280 conservan cajas y composición en 120/120 casos. El host equivalente se declara en el handoff; no acredita una ruta autenticada completa.
@@ -1878,3 +1884,9 @@ Fine641/900 y móvil320/640 conservan geometría, al igual que marca/Contraer/ti
 En origen, destino e intermedias, confirmar una opción existente aplica una sola selección, cierra la lista y devuelve el foco al botón que la abrió si sigue montado y habilitado. Tab continúa desde ese botón. Al salir por un control exterior, ese control conserva el foco. La búsqueda, la lectura completa de las opciones largas, el borrador de la ruta y el alta de ciudades conservan su comportamiento.
 
 La única ruta de producto autorizada es `app/studio/(app)/admin/rutas/_components/CityPicker.tsx`. La aceptación compara el mismo RouteDrawer con datos ficticios a 320 y 541 px por teclado, puntero y contacto. Se verifica la identidad del disparador en el DOM, el valor del formulario y el control siguiente. El mínimo de ancho de la fila 17 sigue pendiente de atribución.
+
+### Reparaci�n del editor Shipping Mark � task_8bc05effd9c7
+
+Base exacta 1f784329937187e48b9fdabc79daa7e85c9a697e. Allowlist exclusiva: app/studio/(app)/clientes/_components/ShippingMarkChip.tsx, esta spec y .agents/handoffs/task_8bc05effd9c7.md. El m�nimo del wrapper pasa a min(340px, 100%): el panel conserva 340px cuando caben y se limita a la ficha en m�vil, independientemente del bot�n corto. Sin cambios de negocio, permisos, backend ni CopiarCodigo.
+
+Cumplimiento focal VIS/A11Y: testigo rojo de 136,203px/client134/scroll163 en ambos viewports, candidato228px/client226/scroll226 a320 y340px/client338/scroll338 a1280. Campos y acciones dentro del panel y viewport antes de escribir y tras Tab; draft, Cancelar, Escape y reapertura pasan. Matriz36 pasa con lectura40 caracteres, historial y copia controlada exacta. Exceso global8px a320 preexistente conservado. F9 firmas92?91 y ocurrencias94?93, una baja minWidth0 sin altas, sin cuotas/cr�ditos/autoridad. Evidencia y l�mites en handoff propio; SDD general conserva estado.
