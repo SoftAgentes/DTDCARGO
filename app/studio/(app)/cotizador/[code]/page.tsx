@@ -215,7 +215,7 @@ export default async function QuoteDetailPage({
           gap: 14,
         }}
       >
-        <Field label="Cliente" value={quote.client_name} />
+        <Field label="Cliente" value={quote.client_name} wrap />
         <Field
           label="Shipping Mark"
           value={quote.client_markbox ?? "— sin vincular —"}
@@ -357,10 +357,12 @@ function Field({
   label,
   value,
   mono,
+  wrap,
 }: {
   label: string;
   value: string;
   mono?: boolean;
+  wrap?: boolean;
 }) {
   return (
     <div>
@@ -381,6 +383,7 @@ function Field({
             ? "600 13px/1.3 var(--f-mono)"
             : "500 13px/1.4 var(--f-sans)",
           color: "var(--ink)",
+          overflowWrap: wrap ? "anywhere" : undefined,
         }}
       >
         {value}
