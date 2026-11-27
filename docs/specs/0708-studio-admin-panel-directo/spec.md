@@ -263,3 +263,134 @@ un clic, grupo Inteligencia artificial y visible solo al superadministrador. Su 
 - Mover Apariencia al menú del usuario si Sam elige P-b: va como fase 2 o spec aparte.
 - La visibilidad de las secciones legales dentro de Administración frente al módulo `legal`: el Director lo recibe
   por separado.
+
+## 9. Marco estrecho — seguimiento F9 (27/11/2026)
+
+Decisión literal de Sam: Botón «Secciones» arriba (recomendado).
+La opción B y el orden temático aprobado se conservan. En marco estrecho el
+botón aparece sobre el contenido y despliega la lista existente, inicialmente
+cerrada, sin panel lateral ni segunda navegación. Es un disclosure nativo:
+`type=button`, `aria-expanded` y `aria-controls` hacia el nav. Cerrado, el nav
+sale de visualización, árbol accesible y orden de Tab mediante display:none.
+Cerrar con el botón conserva foco; elegir enlace conserva su destino y el
+comportamiento de navegación del navegador. No se agrega cierre automático
+que esconda el enlace enfocado durante una navegación simulada.
+
+Implementación local: `AdminFrame.module.css`, `layout.tsx` y
+`_components/AdminNav.tsx`. Allowlist documental: esta spec y
+`.agents/handoffs/task_6df56945b7b0.md`. No cambia catálogo, Migas ni permisos.
+ActionButton excluye explícitamente toggles de UI; se reutiliza el estilo
+studio-btn con botón nativo en lugar de su ciclo asíncrono.
+
+El reflujo propuesto usa container query del marco: ancho útil <576 px,
+calculado como menú240 + gap16 + contenido320. No depende solo del viewport:
+el shell puede reducir el espacio. Con 576 px o más conserva columna240,
+separación16 y presentación de escritorio. A CSS320 con padding24 por lado
+quedan272 útiles, que pasan completos al contenido. El umbral aún requiere
+medición en sus dos bordes y en shell simulado. No se reduce Migas44 ni se
+oculta overflow del documento. El estado abierto persiste al reflujo; si el
+botón enfocado desaparece en escritorio se lleva foco al enlace activo.
+
+Aceptación pendiente: banco offline con AdminNav y marco reales, consumidores
+Migas acreditados, base que reproduzca 272/240/16/16 y documento324/320,
+CSS320/390, escritorio, borde575/576, texto largo, Chrome getZoom=2 en URL
+exacta, teclado/puntero/toque y gates Admin/superadmin/operations. Banco offline
+no acredita shell autenticado ni lector real. Inventario F9 mantiene autoridad
+90/0/2; diferencias de offsets se cotejan por sitio, sin altas automáticas.
+No verify, CI, instalación, DB, datos reales, PR, push ni publicación.
+
+### Resultado focal preparado (pendiente de escalamiento F9)
+
+Banco externo: `%LOCALAPPDATA%/DTD-rebrand-evidencia/task_6df56945b7b0`.
+20 muestras base/candidata × CSS320/390/623/624/1280 × normal/largo;
+111 comprobaciones finales pasan, sin errores de página. Todas usan Chrome
+getZoom=2 comprobado en URL file exacta, viewport físico doble del ancho CSS.
+Los bordes623/624 dejan575/576 útiles por el padding24+24 del recorte Studio.
+Base reproduce enlace x280/ancho44/final324 y documento324/320; candidata
+320/320. No ocultación de overflow. Texto clave cabe también con nav abierto.
+Migas mantiene mínimo44. El botón mide al menos44 tras aumentar especificidad
+local frente al estilo global. Enter/Space, puntero/toque, foco al cerrar y
+al reflujo, AX cerrado, Tab hasta contenido y roles pasan en documento activo.
+RBAC y catálogo son reales; fronteras servidor devuelven identidades ficticias,
+Link actualiza ruta simulada y hooks Next mediante evento local. No se acredita
+router Next, navegación remota, shell autenticado ni lector de pantalla real.
+
+F9 exige decisión de Dirección antes de cerrar: catálogo operativo permanece
+sin cambios, pero candidato arroja100/0/2 frente a90/0/2. Cinco firmas de
+AdminNav se trasladan por el nuevo ancestro div (mismos valores), una es nueva
+(minWidth0 en etiqueta) y cuatro son nuevas en CSS (minWidth0 del menú,
+minWidth44/minHeight44/maxWidth100 del botón). Son10 firmas nuevas respecto al
+inventario, cinco traslados semánticos y cinco sitios adicionales; cero créditos
+aprobados. No se actualiza scanner, baseline ni catálogo para absorberlas.
+
+Direcci?n autoriz? el commit local selectivo del corte medido (msg_b647467ee669).
+La base90/0/2 y candidata100/0/2 quedan expl?citas para revisi?n independiente
+del comportamiento y F9; las diez firmas y sus or?genes est?n en el handoff
+de task_6df56945b7b0. No se modifica autoridad ni se aprueba integraci?n/release.
+
+## Adenda de revisión local — task_bb6ae9284f84 (2026-11-27)
+
+Base exacta 53f4538049a3c7697b3046fae8a021043ff7ec7c. Se conserva la decisión
+«Secciones» arriba y el reflujo por marco útil menor de 576 px.
+Allowlist de esta corrección: AdminNav.tsx, AdminFrame.module.css, esta adenda
+y .agents/handoffs/task_bb6ae9284f84.md. Sin cambios de navegación ni permisos.
+
+El retorno al marco ancho consulta primero aria-current="page" y solo en su
+ausencia el primer enlace. El oráculo compara identidad del elemento, href y
+aria-current; también comprueba fallback, enlace al estrechar, cierre con foco
+en botón y control de contenido a ambos anchos. Gap y top sticky quedan en
+16 px efectivos con columna 240 en compacta y ultra; no dependen de --s-4.
+La literal es una restauración geométrica exigida por revisión, pendiente F9.
+
+Banco serial offline: 51 comprobaciones, 12 muestras, CSS320/390 y anchos
+623/624/625/1280 en compacta/ultra. Registra ancho útil para resolver el
+breakpoint por container, sin inferirlo del viewport. Recibos externos:
+%LOCALAPPDATA%/DTD-rebrand-evidencia/task_bb6ae9284f84.
+No sustituye shell autenticado, router real, lector real ni aprobación F9.
+SDD continúa in-progress; revisión del SHA e integración pendientes.
+## Adenda task_c75c0342eb9e — contraste aislado de cinco declaraciones
+
+Base local `6e42cc20dd9e117c1c0d0b3aa60c682bca976480`, producto
+`533e93240f96de3a81f5f7839dd253a7fb71bde9`. Se retira exclusivamente
+`.menu .toggle { max-width: 100%; }`, firma `9b8061fb42dfe68b8f96555c`.
+El banco offline real conserva geometría, contención, objetivo44, disclosure,
+activación y foco con esa omisión individual: 24 pares contra restauración
+exacta, incluyendo texto normal/largo también del botón, compacta/ultra,
+CSS320/390, marco575/576, escritorio y contexto reducido180.
+No se sustituye por token ni otra declaración; el tamaño intrínseco y la
+contracción del botón con white-space normal bastan en la matriz medida.
+
+Se conservan min-height44 (omitirlo produce36), min-width44 y ambos mínimos0.
+Los últimos tres tuvieron paridad individual, pero su retirada conjunta cambió
+altura/envoltura de etiquetas largas; no se acredita esa combinación ni se
+atribuye causalidad definitiva a una declaración individual. Se restauraron.
+
+F9 canónico: una baja prevista, cero altas; operativo100/0/2, sin créditos.
+El positivo externo40/61 conserva su identidad de prueba y no da autoridad.
+Gap16/top16, grid, estructura, catálogo, permisos y foco permanecen intactos.
+Evidencia y límites en `.agents/handoffs/task_c75c0342eb9e.md` y paquete externo.
+Resultado local pendiente de revisión independiente; SDD continúa en curso.
+
+## Adenda task_b53c079249a2 — tres bajas conjuntas sobre a6ac1ea3
+
+Base exacta a6ac1ea39bbb9ad8ff449997605dfe0f5f722e34, que ya conserva la baja
+individual de max-width. Allowlist: AdminNav.tsx solo minWidth de etiqueta,
+AdminFrame.module.css solo min-width de menú y botón, esta adenda y handoff.
+Se retiran ba863cafbfcaa04b3252a2b2, 592f2cd693373ae68c263201 y
+4b2fa0b30915f6dd3509c1e7 sin sustituciones. min-height44 permanece.
+
+Banco offline único serial: 24 pares base/candidata, compacta/ultra, texto
+normal/largo, CSS320/390, marco575/576, escritorio y marco180 simulado.
+Espera explícita fonts.ready tras montar texto/abrir estado y status loaded
+registrado antes de medir. Igualdad de geometría, contención, reflujo,
+hit central, Enter/Space, cierre y foco en Catálogos activo al ensanchar.
+Los mínimos computados cambian: etiqueta0→auto, menú0→auto, botón44→0.
+El botón visible conserva al menos44x44. No es prueba de shell autenticado,
+router real, lector real ni zoom nativo; no se repiten checks históricos.
+
+F9 inventario(root) real:100/0/2→97/0/2, exactamente tres bajas y cero altas.
+Huellas de grupos restantes iguales; propietarios/anclas registrados aparte.
+La propuesta externa de cinco traslados requiere renovar identidad de fuente
+y anclas AdminNav: no se activa ni acredita autoridad. Gap pendiente intacto.
+Recibos y límites en .agents/handoffs/task_b53c079249a2.md. SDD sigue en curso;
+revisión independiente, integración y publicación son pasos pendientes.

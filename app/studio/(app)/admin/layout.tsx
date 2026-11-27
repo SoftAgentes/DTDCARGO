@@ -11,6 +11,7 @@
  * `admin-rutas` y la usa `operations`: a quien no pasa `admin` se le entrega la
  * página sola, igual que antes.
  */
+import styles from "./AdminFrame.module.css";
 import { Suspense } from "react";
 import { createClient } from "@/lib/db/server";
 import { canAccessModule } from "@/lib/studio/rbac";
@@ -26,19 +27,12 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const isSuperadmin = await isPlatformAdmin(supabase);
 
   return (
-    <div style={{ maxWidth: 1280 }}>
+    <div className={styles.frame} style={{ maxWidth: 1280 }}>
       <Suspense fallback={null}>
         <AdminHeader />
       </Suspense>
 
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "240px minmax(0, 1fr)",
-          gap: 16,
-          alignItems: "flex-start",
-        }}
-      >
+      <div className={styles.grid}>
         <Suspense fallback={<div />}>
           <AdminNav isSuperadmin={isSuperadmin} />
         </Suspense>
