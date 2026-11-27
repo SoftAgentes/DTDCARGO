@@ -1779,6 +1779,8 @@ Task `task_9fdc52879d26`, base `bb16b0c043b51ada2d75fbd4199a16b9875580a5`: baja 
 
 ## Adenda task_a8609a853a88 — navegación móvil superpuesta (2026-11-27)
 
+Seguimiento task_db60ae0d699d sobre d6fd51b758c448d505e4de728b47c509fd8bc9a4: corregir coexistencia Ctrl/Meta+K reproducida por revisión task_749886d8d86d. Sidebar registra cierre síncrono local; Topbar termina ese cierre antes de montar GlobalSearchModal. Dialog móvil se desmonta cerrado para no arbitrar foco de otros modales. Búsqueda conserva hook y atajo existentes, con retorno visible si el breakpoint ocultó el control previo. Allowlist adicional: StudioTopbar.tsx y mobile-navigation-dialog.ts (contrato usado por Sidebar/Topbar); handoff propio task_db60ae0d699d. GlobalSearchModal, WiringProvider y useDialogA11y permanecen intactos. Riesgo R2; A11Y-01/BTN-01/MOT-01, evidencia focal y delta F9 se registran en handoff, sin crédito ni aprobación global.
+
 Decisión recibida de Sam: menú superpuesto con nombres completos sobre la ficha, cierre recuperable y preferencias de escritorio conservadas. Corte autorizado: <=640 CSS px; 641 conserva escritorio. Motivación comprobada en task_8d2fdfdec463: 320 abierta248 deja interior0; 390 abierta280 deja24.
 
 Alcance R2: StudioSidebar y su CSS; copy es-VE/zh-CN si falta, prueba focal opcional y handoff propio. No cambia Tracking ni acredita filas41/45/47, catálogo ni autoridad. Allowlist exacta de producto: app/studio/(app)/_components/StudioSidebar.tsx y StudioSidebar.module.css, lib/i18n/es-VE/chrome.ts y lib/i18n/zh-CN/chrome.ts. Documentos: esta spec y .agents/handoffs/task_a8609a853a88.md. layout.tsx solo si necesita host; test autorizado StudioSidebar-menu-movil.test.tsx solo si procede.

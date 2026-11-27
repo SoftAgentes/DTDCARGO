@@ -14,6 +14,8 @@
  */
 
 import Link from "next/link";
+import { flushSync } from "react-dom";
+import { registrarCierreMenuMovil } from "./mobile-navigation-dialog";
 import { useDialogA11y } from "../../_components/ui/drawer/useDialogA11y";
 import styles from "./StudioSidebar.module.css";
 import { usePathname } from "next/navigation";
@@ -124,13 +126,23 @@ export function StudioSidebar({
   const [mobile, setMobile] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const desktopReturnRef = useRef<HTMLButtonElement>(null);
   const collapsed = !mobile && desktopCollapsed;
   const closeMenu = useCallback(() => setMenuOpen(false), []);
   useDialogA11y(dialogRef, { onClose: closeMenu, pending: false, enabled: mobile && menuOpen });
 
+  useEffect(() => registrarCierreMenuMovil(() => {
+    if (dialogRef.current?.open) flushSync(closeMenu);
+  }), [closeMenu]);
+
   useEffect(() => {
     const query = window.matchMedia("(max-width: 640px)");
-    const update = () => { setMobile(query.matches); setMenuOpen(false); };
+    const update = () => {
+      const devolverFocoDesktop = !query.matches && dialogRef.current?.open;
+      setMobile(query.matches);
+      setMenuOpen(false);
+      if (devolverFocoDesktop) requestAnimationFrame(() => desktopReturnRef.current?.focus());
+    };
     update();
     query.addEventListener("change", update);
     return () => query.removeEventListener("change", update);
@@ -885,6 +897,7 @@ export function StudioSidebar({
         <button
           type="button"
           className={`${styles.collapseControl} ${styles.footerCollapse}`}
+          ref={desktopReturnRef}
           onClick={toggleCollapsed}
           aria-label={mobile ? t("chrome.action.close") : collapsed ? t("chrome.sidebar.expand") : t("chrome.sidebar.collapse")}
           style={{
@@ -960,7 +973,7 @@ export function StudioSidebar({
   );
   return <>
     <button type="button" className={styles.mobileTrigger} aria-haspopup="dialog" aria-expanded={menuOpen} onClick={() => setMenuOpen(true)}>{t("chrome.sidebar.open_menu")}</button>
-    {mobile ? <dialog ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" className={styles.mobileDialog} aria-label={t("chrome.sidebar.open_menu")} onCancel={(event) => { event.preventDefault(); closeMenu(); }}>{sidebar}</dialog> : sidebar}
+    {mobile ? menuOpen && <dialog ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" className={styles.mobileDialog} aria-label={t("chrome.sidebar.open_menu")} onCancel={(event) => { event.preventDefault(); closeMenu(); }}>{sidebar}</dialog> : sidebar}
   </>;
 }
 
