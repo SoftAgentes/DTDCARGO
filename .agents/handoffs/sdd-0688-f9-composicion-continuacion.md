@@ -33,8 +33,8 @@ Rama local `SoftAgentes/f9-composicion-continuacion-0688`. Publicación de rama 
 
 ## PENDIENTES DE ESTA TAREA
 
-- Actualizar el borrador externo sobre la composición actual. El cotejo de las 18 fuentes del borrador anterior y las 12 dependencias externas encontró un único blob distinto, `EmbarquesClient.tsx`. Revisar las seis asociaciones de traslado y sus doce conjuntos de origen y destino con el producto medido y la evidencia de la copia manual. Cualquier cambio de contexto o de testigo se documenta por sitio antes de proponer una nueva identidad.
-- Cerrar el catálogo y las dos obligaciones sobre el candidato revisado. El recorte de 98 a 63 corresponde al contraste con autoridad ficticia del corte anterior. Resolver los residuales e iniciar la verificación completa de la composición cuando el candidato esté listo.
+- Cerrar el catálogo y las dos obligaciones sobre el candidato revisado. El contraste actualizado deja 63 residuales bajo autoridad ficticia. Los 98 residuales y las dos obligaciones siguen abiertos en el gate operativo.
+- Siguiente validación focal en 15 declaraciones de `ShipmentEditing.module.css` del panel de Tracking. Priorizar controles que acrediten reflujo, teclado y superficie táctil. Quedan además 15 instancias geométricas de Embarques, 9 sitios de Carga, 8 de Migas, 6 de CopiarCodigo y 10 sitios en otras rutas. La validación integral requiere cerrar los residuales y fijar la cabeza.
 - Delimitar las fases para integración con `origin/main` en `d26a2e787`. A la altura de `c69041fc` hay 72 commits exclusivos de main y 507 exclusivos de la composición, con 1028 archivos en el diff desde la base común. El alcance técnico de esta tanda parte de `5690fdb0`. La integración requiere cotejar dependencias y preparar las PR de cada fase.
 
 ## Entregas incorporadas el 27 de noviembre
@@ -55,6 +55,17 @@ Rama local `SoftAgentes/f9-composicion-continuacion-0688`. Publicación de rama 
 | `pnpm verify` integral y CI | NO EJECUTADO en esta composición. |
 
 El gate requiere evidencia revisada para `globalsearch.dos-anclas` y `carga.srOnly`. Los mayores grupos son edición de Datos y Plan de Tracking (30), Embarques (21) y la superficie de carga (13 en `OperacionCargando.module.css`). Los logs y su recibo por SHA se guardaron en `%LOCALAPPDATA%/DTD-rebrand-evidencia/f9-composicion-03e1d1d3`.
+
+### Revalidación del borrador F9 en la composición
+
+El handoff `fd01ada8376bd5f99d58f5c78801ba40b5cb53c9` se incorporó en `dbbc1529410b3efac2562257e0a01f676cc18222`. La revisión del Director cotejó 22 artefactos, las 18 fuentes, las 12 dependencias externas y la contabilidad de las 98 filas. El borrador actualiza una única huella de fuente y 36 coordenadas en seis conjuntos de destino de Embarques. Todas las coordenadas avanzan 289 bytes. El contraste aceptó los seis traslados y rechazó el sello anterior con `FUENTE_CADUCADA` al presentar el blob actual. Se conservan las 15 instancias geométricas residuales y las 20 discrepancias históricas de paridad. [Handoff de revalidación](task_391453d07f7e.md)
+
+| Escenario en `b0cf4a654` | Créditos | Residuales | Obligaciones |
+| --- | ---: | ---: | --- |
+| Borrador externo con identidad de prueba | 35 | 63 | Dos pasan en el contraste. |
+| Catálogo operativo y autoridad vigentes | 0 | 98 | Dos pendientes. |
+
+La incorporación añade solo documentación respecto a la cabeza medida. CityDrawer y BulkBar siguen fuera del borrador. La identidad operativa requiere revisión independiente en una cabeza que acredite las cuotas y obligaciones.
 
 ## FUERA DE ALCANCE DETECTADO
 
