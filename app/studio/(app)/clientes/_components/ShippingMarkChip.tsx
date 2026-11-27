@@ -71,7 +71,7 @@ export function ShippingMarkChip({
   const hayAlgoQueMostrar = historial.length > 0 || canEdit;
 
   return (
-    <div ref={caja} style={{ position: "relative", minWidth: "min(340px, 100%)", maxWidth: "100%" }}>
+    <div ref={caja} style={{ position: "relative", minWidth: "min(340px, 100%)" }}>
       <button
         type="button"
         onClick={() => hayAlgoQueMostrar && setAbierto((v) => !v)}
@@ -80,7 +80,6 @@ export function ShippingMarkChip({
         disabled={!hayAlgoQueMostrar}
         style={{
           display: "inline-flex",
-          maxWidth: "100%",
           flexWrap: "wrap",
           overflowWrap: "anywhere",
           textAlign: "left",
@@ -100,7 +99,7 @@ export function ShippingMarkChip({
         {historial.length > 0 && (
           <span
             data-testid="codigo-anterior"
-            style={{ minWidth: 0, font: "600 12px/1.4 var(--f-mono)", color: "var(--ink-soft)" }}
+            style={{ font: "600 12px/1.4 var(--f-mono)", color: "var(--ink-soft)" }}
           >
             antes {historial.slice(0, CODIGOS_A_LA_VISTA).map((h) => h.markbox).join(" · ")}
           </span>
