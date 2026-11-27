@@ -4,7 +4,7 @@
 Task task_bb6ae9284f84 / ctx_f879a2ae8fcf. Owner y sesión escritora
 orca_session_id:d097e9e8-3bc6-47ce-8d1c-37868cf170df.
 Worktree admin-secciones-revision-0708; rama SoftAgentes/admin-secciones-revision-0708.
-Base 53f4538049a3c7697b3046fae8a021043ff7ec7c; guard/claim confirmados.
+Base 53f4538049a3c7697b3046fae8a021043ff7ec7c; guard confirmado; ver desviación de claim abajo.
 Corregir exclusivamente priorización de foco y geometría efectiva de escritorio.
 
 ## COMPLETADO
@@ -70,3 +70,9 @@ aprendizaje sobre prioridad explícita de selectores y tokens por densidad.
 ## HANDOFF AL DIRECTOR
 Correcciones verificadas localmente; SDD no done. Cierre físico, retirada de
 junction, árbol limpio y claim liberado se comprueban en recibo externo final.
+
+Desviación de procedimiento: claim inicial rechazado por prefijo con dos puntos.
+Se detectó al liberar; la salida inicial quedó truncada. Se adquirió con UUID
+aceptado al cierre y se verificó guard con owner antes del commit documental
+correctivo. La exclusividad fue asignada por el encargo, pero el claim no cubrió
+la edición inicial. No se presenta ese intervalo como protegido por harness.
