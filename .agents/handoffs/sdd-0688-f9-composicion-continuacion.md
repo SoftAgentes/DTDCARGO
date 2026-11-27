@@ -34,7 +34,7 @@ Rama local `SoftAgentes/f9-composicion-continuacion-0688`. Publicación de rama 
 ## PENDIENTES DE ESTA TAREA
 
 - Cerrar el catálogo y las dos obligaciones sobre el candidato revisado. El gate operativo actualizado registra 90 residuales y dos obligaciones pendientes. El contraste de prueba del mismo corte deja 55 residuales.
-- Corregir los dos hallazgos de revisión de Admin móvil en su rama propia. En el escenario de prueba quedan 15 sitios de Embarques, 9 de Carga, 9 del CSS de edición de Tracking, 6 de Migas, 6 de CopiarCodigo y 10 en otras rutas. La fila.50 de Tracking sigue parcial por la esquina del select y la consecuencia de Guardar Plan. La validación integral requiere cerrar los residuales y fijar la cabeza.
+- Revisar la contabilidad F9 de Admin móvil en su rama propia. En el escenario de prueba quedan 15 sitios de Embarques, 9 de Carga, 9 del CSS de edición de Tracking, 6 de Migas, 6 de CopiarCodigo y 10 en otras rutas. La fila.50 de Tracking sigue parcial por la esquina del select y la consecuencia de Guardar Plan. La validación integral requiere cerrar los residuales y fijar la cabeza.
 - Delimitar las fases para integración con `origin/main` en `d26a2e787`. A la altura de `c69041fc` hay 72 commits exclusivos de main y 507 exclusivos de la composición, con 1028 archivos en el diff desde la base común. El alcance técnico de esta tanda parte de `5690fdb0`. La integración requiere cotejar dependencias y preparar las PR de cada fase.
 
 ## Entregas incorporadas el 27 de noviembre
@@ -146,6 +146,12 @@ El chip de Shipping Mark provocó desborde bajo un literal sintético de 168 car
 2. En escritorio, el corte anterior mantiene separación y anclaje sticky en 16 px. La candidata usa `--s-4` y mide 12 px en compacta y 10 px en ultra. El presupuesto documentado y la presentación de escritorio deben conservar 16 px.
 
 El candidato separado registra 100 residuales, cero créditos y dos obligaciones pendientes. Son cinco firmas con cambio de contexto por el wrapper y cinco sitios nuevos. Queda pendiente su revisión de F9 por sitio después de la corrección funcional. La composición actual mantiene 90/0/2 y el producto del corte anterior.
+
+### Relectura focal de la corrección de Admin móvil
+
+**APPROVED focal para los dos hallazgos en `533e93240f96de3a81f5f7839dd253a7fb71bde9`.** El contraste independiente confirmó foco en Catálogos con `aria-current=page` al ensanchar el marco a escritorio y columna de 240 px con separación y anclaje de 16 px en compacta y ultra. Se cotejaron 19 artefactos, tres fuentes Git normalizadas y las 51 comprobaciones reportadas. El cierre `8daa6721fae34918449bd4a82fa4bb1004682736` conserva los blobs de producto. Recibo en `%LOCALAPPDATA%/DTD-rebrand-evidencia/admin-relectura-director-533e93240`. El handoff de la entrega declara que el claim inicial no cubrió la edición y documenta la comprobación de ownership al cierre. La revisión se hizo por SHA y recursos cerrados.
+
+F9 de esa candidata pasa de 100 a 101 residuales con una alta exacta, `2226dbc3180c89ee024ba85c` para `.grid gap: 16px`. El baseline registra `dfc394c08a1d396a11431dbd` para `gap: 16` en el mismo marco antes de pasar a CSS. Es un sexto traslado candidato a cotejo por sitio. Las otras cinco declaraciones nuevas requieren dictamen propio. El corte de composición conserva 90/0/2 y la candidata de Admin sigue separada, pendiente de F9 e integración.
 
 ## FUERA DE ALCANCE DETECTADO
 
