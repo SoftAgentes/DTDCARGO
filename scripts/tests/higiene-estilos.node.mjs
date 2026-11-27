@@ -151,6 +151,76 @@ const fixtureManifest = (before, current) => {
 
 const sha = text => crypto.createHash('sha256').update(text).digest('hex');
 const approval = { evidenceId: 'ficticio', decisionId: 'revision-ficticia' };
+
+test('unidad F9: alias local directo válido se borra sin modelar valores', () => {
+  const alias = 'type Unit<T> = {type:"leaf"; value:T} | {type:"parent"; children:T[]};';
+  const source = 'function C(){\n' + alias + '\nreturn flag && <button style={{width:32}}/>\n}';
+  const [site] = extraerSitios(virtual, source);
+  assert.deepEqual(site.owner.unsupported, []);
+  assert.deepEqual(site.owner.branches, [{ kind: 'and', expression: 'flag', arm: 'right' }]);
+  const emit = text => ts.transpileModule(text, { compilerOptions: {
+    target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.Preserve, removeComments: true,
+  } }).outputText;
+  assert.equal(emit(source), emit(source.replace(alias, '')));
+  for (const statement of ['const alias=flag;', 'useEffect(()=>run(),[]);', 'state.value++;', 'const active=flag?left:right;']) {
+    for (const type of ['', alias]) {
+      const [probe] = extraerSitios(virtual, 'function C(){' + type + statement + 'return flag && <button style={{width:32}}/>}');
+      assert.deepEqual(probe.owner.unsupported, []);
+      assert.deepEqual(probe.owner.branches, site.owner.branches);
+    }
+  }
+  // Describe elegibilidad sintáctica, no equivalencia de efectos o de ramas React.
+});
+
+test('unidad F9: quitar la aplicación del alias cambia la huella sellada', () => {
+  const bytes = fs.readFileSync(new URL('../qa/higiene-estilos.mjs', import.meta.url), 'utf8');
+  const invocation = '    if (aliasTipoLocalPrevio(statement)) continue;\n';
+  assert.equal(bytes.split(invocation).length, 2);
+  const mutant = bytes.replace(invocation, '');
+  assert.notEqual(huellaScannerCrudo(Buffer.from(mutant)), huellaScannerCrudo(Buffer.from(bytes)));
+  // El contraste de ejecución y SCANNER_HUELLA usa una sola copia externa en el banco.
+});
+
+test('unidad F9: alias no amplía preparación, otros flujos ni callbacks', () => {
+  const alias = 'type Unit={x:number};';
+  for (const [statement, error] of [
+    ['if(flag){run()}', 'IfStatement previo'], ['for(const x of xs){run(x)}', 'ForOfStatement previo'],
+    ['try{run()}finally{cleanup()}', 'TryStatement previo'], ['enum Unit {X}', 'EnumDeclaration previo'],
+    ['namespace Unit {export const x=1}', 'ModuleDeclaration previo'], ['class Unit {}', 'ClassDeclaration previo'],
+  ]) {
+    const source = 'function C(){' + alias + statement + 'return <button style={{width:32}}/>}';
+    assert.ok(extraerSitios(virtual, source)[0].owner.unsupported.includes(error), statement);
+    const f = fixtureManifest({}, { [virtual]: source });
+    assert.throws(() => f.evaluate(), /FLUJO_NO_MODELADO/);
+  }
+  const inGuard = 'function C(){if(flag){' + alias + 'return null;}return <button style={{width:32}}/>}';
+  assert.ok(extraerSitios(virtual, inGuard)[0].owner.unsupported.includes('IfStatement previo'));
+  const callback = 'function C(){' + alias + 'return wrap(()=> <button style={{width:32}}/>)}';
+  assert.ok(extraerSitios(virtual, callback)[0].owner.unsupported.includes('CallExpression'));
+  assert.throws(() => fixtureManifest({}, { [virtual]: callback }).evaluate(), /FLUJO_NO_MODELADO/);
+});
+
+test('unidad F9: alias rechaza modificadores, decoradores y sintaxis inválida', () => {
+  for (const alias of ['export type Unit={x:number};', 'declare type Unit={x:number};',
+    '@dec type Unit={x:number};', 'type Unit = ;', 'type Unit={x:number}; const broken = ;']) {
+    const source = 'function C(){' + alias + 'return <button style={{width:32}}/>}';
+    const [site] = extraerSitios(virtual, source);
+    assert.ok(site.owner.unsupported.length, alias);
+    assert.throws(() => fixtureManifest({}, { [virtual]: source }).evaluate(), /FLUJO_NO_MODELADO/);
+  }
+});
+
+test('unidad F9: alias no permite cambiar guarda ni permutar anclas', () => {
+  const source = 'function C(){type Unit={x:number};return flag && <button id="uno" style={{width:32}}/>}';
+  const f = fixtureManifest({}, { [virtual]: source });
+  assert.equal(f.evaluate().activeCredits, 0);
+  sameCountNegative(f, virtual, text => text.replace('flag &&', 'other &&'), /ANCLA_HUERFANA/);
+  const two = 'function C(){type Unit={x:number};return <><button id="uno" style={{width:32}}/><button id="dos" style={{width:32}}/></>}';
+  const pair = fixtureManifest({}, { [virtual]: two });
+  const sites = pair.model.buckets[0].expectedCurrentSites;
+  [sites[0].anchor, sites[1].anchor] = [sites[1].anchor, sites[0].anchor];
+  assert.throws(() => pair.evaluate(), /ANCLA_CADUCADA/);
+});
 const ref = (bucket, site) => ({ path: bucket.path, signature: bucket.signature, siteId: site.siteId });
 
 function moveBetween(fixture, from, to) {

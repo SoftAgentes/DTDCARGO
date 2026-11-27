@@ -239,3 +239,62 @@ tras 35 créditos ficticios. En el mismo corte, el manifiesto productivo recibi�
 `globalsearch.dos-anclas` y `carga.srOnly` pendientes por
 `EVIDENCIA_REVISADA_AUSENTE`. El comando local opera fuera del gate productivo.
 Su prueba reproducible es `node --test scripts/tests/higiene-vigencia-f9.node.mjs`.
+
+### Candidato focal: alias de tipo local previo (task_5d0cc96b83b6)
+
+Este candidato de precisión no concede adopción, traslado, cuota ni autoridad.
+`guardasPrevias` puede omitir exclusivamente un hermano previo que cumpla
+`aliasTipoLocalPrevio`: `TypeAliasDeclaration` directo del bloque que es el
+cuerpo de una función, sin modificadores y con `parseDiagnostics` vacío en
+su SourceFile. No incluye tipos en SourceFile, namespaces o bloques locales
+anidados. Decoradores/modificadores en la declaración y errores sintácticos
+no entran en la excepción. La comprobación es sintáctica y conservadora para
+todo el archivo; no resuelve imports, nombres de tipos ni errores semánticos.
+Un tipo que referencia un nombre no resuelto puede seguir siendo borrable.
+
+El predicado se incluye antes del delimitador del tramo crudo para que su
+cambio invalide `reviewed.scannerSha256`. No cambia el inventario, las firmas,
+las ramas ni sus anclas. `preparacion`, `simple(rest)`, `salidaGarantizada`,
+el contexto, la resolución de valores y la contabilidad conservan su contrato.
+Un alias dentro de una guarda no vuelve garantizada su salida; alias seguido
+de if no terminal, for, try, enum, namespace, clase o callback arbitrario
+conserva el rechazo correspondiente.
+
+Las declaraciones de valores, hooks y mutaciones que el modelo ya admitía
+como preparación siguen con ese comportamiento, solas y junto al tipo local.
+Si su único rechazo anterior era el alias de tipo, obtienen nueva elegibilidad
+**sintáctica**. El scanner sigue sin modelar sus efectos. No se puede deducir
+equivalencia de ramas concretas de React de `unsupported:[]` ni del mismo
+JavaScript emitido al quitar un alias de tipo. Para sostener esa equivalencia
+faltaría cotejar dependencias, guardas y efectos de ambas ramas y, donde
+corresponda, un ensayo discriminante de estado/interacción; esta excepción
+no lo sustituye.
+
+Los negativos focales se encuentran en los tests `unidad F9: alias…` del
+archivo Node existente. Incluyen modificadores/decoradores/sintaxis inválida,
+otros flujos, guarda cambiada y anclas permutadas. El banco externo compara
+base/candidato en la fuente de Sidebar sin mover `Unit`, conserva todos los
+campos salvo el mensaje de opacidad y verifica inventario y saldos idénticos.
+El catálogo externo anterior debe fallar por `SCANNER_HUELLA` con su digest
+correcto; una copia externa que sólo cambia la huella usa una identidad de
+prueba nueva y debe conservar sitios/saldos. Usar el digest anterior en esa
+copia debe fallar por `AUTORIDAD_DIGEST`. Ningún archivo de catálogo,
+baseline o digest productivo se modifica mediante este contrato.
+
+#### Corrección del vínculo entre huella y aplicación (task_4eb45cbdf441)
+
+El contraste de revisión de844c3d49 demostró que sellar sólo el predicado no
+ligaba el catálogo a su aplicación: quitar la llamada de `guardasPrevias`
+restauraba el rechazo sin alterar la huella. Se mueve `guardasPrevias`
+**intacta** junto al predicado y antes del delimitador del tramo crudo.
+Quedan cubiertos tanto el predicado como esa llamada y el cuerpo existente
+de la función; no se amplía la huella al archivo completo ni se introduce
+un número manual de versión. Las funciones de preparación/salida, el
+descriptor y la validación posterior conservan sus límites de cobertura.
+
+El negativo versionado retira la llamada por su texto exacto único, sin
+depender de una línea, y exige una huella diferente. El contraste externo
+ejecuta esa única copia alterada: el alias válido vuelve a ser opaco y un
+catálogo ligado a la huella candidata se rechaza por `SCANNER_HUELLA`.
+Esto cubre la regresión concreta reproducida, no prueba que toda posible
+mutación fuera del tramo sellado quede detectada ni modela efectos de React.
