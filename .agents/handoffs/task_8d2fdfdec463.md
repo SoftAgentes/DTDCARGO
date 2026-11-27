@@ -82,4 +82,3 @@ Pull ff-only de dtd-cerebro no pudo avanzar por divergencia, como antecedentes; 
 ## HANDOFF AL DIRECTOR
 
 Impacto documental limitado a este handoff; no hay nuevas normas ni cambio de producto. audit.mjs verifica bytes/blobs y realpaths físicos, browser cerrado, PID propios ausentes, retira solo junction stage/node_modules y registra cierre.json. Se conserva staging reproducible sin junction y proveedor intacto. Evidencia sellada externamente. Claim liberado y árbol limpio se verifican tras commit; recibos finales y SHA por worker_done.
-

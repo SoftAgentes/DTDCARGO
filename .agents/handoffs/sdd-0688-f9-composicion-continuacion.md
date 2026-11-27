@@ -34,7 +34,7 @@ Rama local `SoftAgentes/f9-composicion-continuacion-0688`. Publicación de rama 
 ## PENDIENTES DE ESTA TAREA
 
 - Cerrar el catálogo y las dos obligaciones sobre el candidato revisado. El gate operativo registra 82 residuales, cero créditos y dos obligaciones pendientes. El contraste de prueba del mismo corte deja 26 residuales.
-- Resolver la contabilidad de gap y altura táctil de Admin móvil. En el contraste de la composición quedan 4 sitios del CSS de edición de Tracking, 6 de Migas, 6 de CopiarCodigo y 10 en otras rutas. Los 15 sitios del bloque de Embarques están resueltos en este corte focal, con 12 cuotas de prueba y tres bajas reales. En Tracking, las filas 39 y 48 se admiten en prueba y las filas 36, 40 y 42 se retiran. Las filas 41, 45 y 47 quedan pendientes por efecto observado solo en la simulación de una tarjeta sin ancho útil. Guardar Plan está acreditado en el banco ficticio y la fila 50 conserva cobertura parcial de superficie y brazos. La validación integral requiere cerrar los residuales y fijar la cabeza.
+- Resolver la contabilidad de gap y altura táctil de Admin móvil. En el contraste de la composición quedan 4 sitios del CSS de edición de Tracking, 6 de Migas, 6 de CopiarCodigo y 10 en otras rutas. Los 15 sitios del bloque de Embarques están resueltos en este corte focal, con 12 cuotas de prueba y tres bajas reales. En Tracking, las filas 39 y 48 se admiten en prueba y las filas 36, 40 y 42 se retiran. Las filas 41, 45 y 47 quedan pendientes de resolver el ancho útil de la ficha con la navegación móvil, confirmado con la sidebar real en banco offline. Falta la decisión de interacción móvil. Guardar Plan está acreditado en el banco ficticio y la fila 50 conserva cobertura parcial de superficie y brazos. La validación integral requiere cerrar los residuales y fijar la cabeza.
 - Delimitar las fases para integración con `origin/main` en `d26a2e787`. A la altura de `c69041fc` hay 72 commits exclusivos de main y 507 exclusivos de la composición, con 1028 archivos en el diff desde la base común. El alcance técnico de esta tanda parte de `5690fdb0`. La integración requiere cotejar dependencias y preparar las PR de cada fase.
 
 ## Entregas incorporadas el 27 de noviembre
@@ -256,6 +256,17 @@ El catálogo anterior se rechaza por `FUENTE_CADUCADA`. Tras reanclar la ayuda d
 La comparación por clave reproduce 56 estados iguales de geometría, scroll, foco, validez, espera, acciones y alertas. La muestra adicional de textarea a 320 del candidato carece de pareja base y queda fuera del conteo. El banco acredita expresiones y transiciones con transporte ficticio. El contenido emergente del picker sigue fuera del alcance. No hubo altas. El corte operativo pasa a **82 residuales, cero créditos y dos obligaciones pendientes**.
 
 Se actualizan la huella del CSS y el ancla de la ayuda. El contraste queda en **56 créditos de prueba, 26 residuales y dos obligaciones en PASO**. El manifiesto anterior rechaza por `FUENTE_CADUCADA`. Tras actualizar la fuente, el ancla anterior rechaza por `ANCLA_CADUCADA`. Se conservó el primer intento de revisión con la huella original mal transcrita y se cotejó su valor físico antes de la corrida final. Recibo y catálogo LF en `%LOCALAPPDATA%/DTD-rebrand-evidencia/f9-tracking-minimo-revision-director-210d6ec7`. Autoridad nula.
+
+### Ancho útil de la ficha con sidebar real
+
+El merge documental `fc934abb11308c2ea86ccd14319b5f750fcf0736` incorpora [la reproducción de ancho útil](task_8d2fdfdec463.md) de `706b022522aa499f9c9d83b03a8aeab25d77ed19`. Se cotejaron 25 artefactos, los cierres, las 70 fuentes del recibo de staging, dos fuentes Git adicionales del bundle, las 80 entradas del build y los tres locks. Se retiró una línea en blanco final del handoff para que pase `git diff --check`. La lectura por estado confirmó cuatro fuentes cargadas durante las mediciones principales y una pendiente en los dos estados de recarga. Las mediciones se hicieron offline con StudioSidebar y ShipmentDataPanel reales, la estructura de ficha reproducida y acceso ficticio.
+
+| Escenario ultra | Sidebar inicial | Caja útil al abrir | Caja útil tras arrastrar a 280 | Caja útil al cerrar |
+| --- | ---: | ---: | ---: | ---: |
+| 320 px | 248 px | 0 px | 0 px | 170 px |
+| 390 px | 248 px | 56 px | 24 px | 240 px |
+
+Con Enter se cierra y se recupera la selección de categoría por teclado. El banco comprueba persistencia de 280 px y del estado cerrado tras recargar. A 320 px, el estado abierto inicial alcanza zona de 36 px y tarjeta sin ancho interior útil. Este hallazgo permite tratar el caso como alcanzable sin extrapolar a SSR autenticado ni coordenadas verticales completas. Fila 41, 45 y 47 conservadas sin cuota. Dirección solicita decisión sobre navegación móvil superpuesta o barra compacta, con preferencias de escritorio independientes. El inventario y catálogo conservan sus blobs. Operativo **82/0/2**, prueba **56/26**. Recibo de revisión en `%LOCALAPPDATA%/DTD-rebrand-evidencia/f9-tracking-sidebar-revision-director-706b0225`.
 
 ## FUERA DE ALCANCE DETECTADO
 
