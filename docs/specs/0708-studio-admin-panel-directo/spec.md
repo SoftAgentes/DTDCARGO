@@ -263,3 +263,67 @@ un clic, grupo Inteligencia artificial y visible solo al superadministrador. Su 
 - Mover Apariencia al menú del usuario si Sam elige P-b: va como fase 2 o spec aparte.
 - La visibilidad de las secciones legales dentro de Administración frente al módulo `legal`: el Director lo recibe
   por separado.
+
+## 9. Marco estrecho — seguimiento F9 (27/11/2026)
+
+Decisión literal de Sam: Botón «Secciones» arriba (recomendado).
+La opción B y el orden temático aprobado se conservan. En marco estrecho el
+botón aparece sobre el contenido y despliega la lista existente, inicialmente
+cerrada, sin panel lateral ni segunda navegación. Es un disclosure nativo:
+`type=button`, `aria-expanded` y `aria-controls` hacia el nav. Cerrado, el nav
+sale de visualización, árbol accesible y orden de Tab mediante display:none.
+Cerrar con el botón conserva foco; elegir enlace conserva su destino y el
+comportamiento de navegación del navegador. No se agrega cierre automático
+que esconda el enlace enfocado durante una navegación simulada.
+
+Implementación local: `AdminFrame.module.css`, `layout.tsx` y
+`_components/AdminNav.tsx`. Allowlist documental: esta spec y
+`.agents/handoffs/task_6df56945b7b0.md`. No cambia catálogo, Migas ni permisos.
+ActionButton excluye explícitamente toggles de UI; se reutiliza el estilo
+studio-btn con botón nativo en lugar de su ciclo asíncrono.
+
+El reflujo propuesto usa container query del marco: ancho útil <576 px,
+calculado como menú240 + gap16 + contenido320. No depende solo del viewport:
+el shell puede reducir el espacio. Con 576 px o más conserva columna240,
+separación16 y presentación de escritorio. A CSS320 con padding24 por lado
+quedan272 útiles, que pasan completos al contenido. El umbral aún requiere
+medición en sus dos bordes y en shell simulado. No se reduce Migas44 ni se
+oculta overflow del documento. El estado abierto persiste al reflujo; si el
+botón enfocado desaparece en escritorio se lleva foco al enlace activo.
+
+Aceptación pendiente: banco offline con AdminNav y marco reales, consumidores
+Migas acreditados, base que reproduzca 272/240/16/16 y documento324/320,
+CSS320/390, escritorio, borde575/576, texto largo, Chrome getZoom=2 en URL
+exacta, teclado/puntero/toque y gates Admin/superadmin/operations. Banco offline
+no acredita shell autenticado ni lector real. Inventario F9 mantiene autoridad
+90/0/2; diferencias de offsets se cotejan por sitio, sin altas automáticas.
+No verify, CI, instalación, DB, datos reales, PR, push ni publicación.
+
+### Resultado focal preparado (pendiente de escalamiento F9)
+
+Banco externo: `%LOCALAPPDATA%/DTD-rebrand-evidencia/task_6df56945b7b0`.
+20 muestras base/candidata × CSS320/390/623/624/1280 × normal/largo;
+111 comprobaciones finales pasan, sin errores de página. Todas usan Chrome
+getZoom=2 comprobado en URL file exacta, viewport físico doble del ancho CSS.
+Los bordes623/624 dejan575/576 útiles por el padding24+24 del recorte Studio.
+Base reproduce enlace x280/ancho44/final324 y documento324/320; candidata
+320/320. No ocultación de overflow. Texto clave cabe también con nav abierto.
+Migas mantiene mínimo44. El botón mide al menos44 tras aumentar especificidad
+local frente al estilo global. Enter/Space, puntero/toque, foco al cerrar y
+al reflujo, AX cerrado, Tab hasta contenido y roles pasan en documento activo.
+RBAC y catálogo son reales; fronteras servidor devuelven identidades ficticias,
+Link actualiza ruta simulada y hooks Next mediante evento local. No se acredita
+router Next, navegación remota, shell autenticado ni lector de pantalla real.
+
+F9 exige decisión de Dirección antes de cerrar: catálogo operativo permanece
+sin cambios, pero candidato arroja100/0/2 frente a90/0/2. Cinco firmas de
+AdminNav se trasladan por el nuevo ancestro div (mismos valores), una es nueva
+(minWidth0 en etiqueta) y cuatro son nuevas en CSS (minWidth0 del menú,
+minWidth44/minHeight44/maxWidth100 del botón). Son10 firmas nuevas respecto al
+inventario, cinco traslados semánticos y cinco sitios adicionales; cero créditos
+aprobados. No se actualiza scanner, baseline ni catálogo para absorberlas.
+
+Direcci?n autoriz? el commit local selectivo del corte medido (msg_b647467ee669).
+La base90/0/2 y candidata100/0/2 quedan expl?citas para revisi?n independiente
+del comportamiento y F9; las diez firmas y sus or?genes est?n en el handoff
+de task_6df56945b7b0. No se modifica autoridad ni se aprueba integraci?n/release.
