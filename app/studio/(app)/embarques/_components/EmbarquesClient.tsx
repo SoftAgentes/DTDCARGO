@@ -1765,7 +1765,6 @@ function GroupedTable({
         borderRadius: "var(--r-lg)",
         overflow: "hidden",
         minWidth: 0,
-        maxWidth: "100%",
       }}
     >
       {groups.map((group, gi) => {
@@ -1909,7 +1908,7 @@ function GroupedTable({
             {isOpen && (
               <TableFrame id={tableId} data-embarques-group-frame role="region"
                 aria-label={`Embarques de ${group.clientName}`} tabIndex={0}
-                style={{ minWidth: 0, maxWidth: "100%", boxSizing: "border-box", position: "relative" }}>
+                style={{ minWidth: 0, boxSizing: "border-box", position: "relative" }}>
                 <table className="studio-embarques-grupo-tabla" aria-label={`Embarques de ${group.clientName}`}
                   style={{ minWidth: anchoMinimo }}>
                   <colgroup>

@@ -1744,3 +1744,24 @@ asociación col/th/td y geometría idénticas, con negativo de permuta de identi
 140 es ancho declarado: el layout de escritorio puede expandirlo, igual en A/B.
 No cambia el inventario ni la autoridad. Reanclaje integral del modelo externo
 pendiente de Dirección; recibos y límites en el handoff de la tarea.
+
+### F9 — dictamen de los máximos de Embarques (2026-11-27)
+
+En task_a2b1b7d0c5fd, sobre base 34d2fdecd667608ae029eabaeaf94f07e538c3d3,
+se retiran exclusivamente maxWidth 100% de los sitios 20
+(df8f88ca72ad863848267e98) y 22 (c476d89ff3ef9456c5189642).
+El contrato estático no encontró un width no automático ni un padre intrínseco
+que necesite esos máximos en los consumidores actuales. Se conservan mínimos,
+scroll, identificadores de Servicio/Estado y las demás propiedades.
+
+PASÓ contraste conjunto compilado en 16 estados, con host flex/sidebar
+simulado a 640/1600, DDP/fallback y Adjuntos sí/no. En estrecho, teclado hasta
+el máximo local deja Creado visible; sin desborde documental ni cruces de
+cabecera. El control artificial width 2000 conserva su divergencia y su
+restauración; no demuestra necesidad en producto. No se afirma cobertura del
+shell autenticado completo. Detalles, rutas/líneas, límites, anclas y recibos
+en [.agents/handoffs/task_a2b1b7d0c5fd.md](../../../.agents/handoffs/task_a2b1b7d0c5fd.md).
+
+Inventario: dos bajas, cero altas, operativo 85/0/2 antes 87/0/2. El catálogo
+externo de prueba 54/33 queda intacto y pendiente de reanclaje por Dirección.
+Lint/tipos focales, docs y diff pasan; sin verify integral, CI ni publicación.
