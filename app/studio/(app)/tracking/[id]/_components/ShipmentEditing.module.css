@@ -11,12 +11,12 @@
 .gps { margin-bottom: var(--s-4); }
 .gpsHead { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s-2); flex-wrap: wrap; }
 .gpsHead a { color: var(--accion-text); text-decoration: underline; font: 400 var(--t-caption)/1.5 var(--f-sans); min-height: var(--objetivo-min); display: inline-flex; align-items: center; }
-.categories { border: 0; min-width: 0; }
+.categories { border: 0; }
 .categories legend { margin-bottom: var(--s-2); }
 .categories label { display: flex; align-items: start; gap: var(--s-2); padding: var(--s-2); border: 1px solid var(--border-strong); border-radius: var(--r-sm); margin-bottom: var(--s-1); cursor: pointer; min-height: var(--s-10); font: 400 var(--t-cuerpo)/1.5 var(--f-sans); }
 .categories label:has(input:checked) { border-color: var(--ink); background: var(--neutral-bg); }
 .categories input { margin: var(--s-1) 0 0; flex-shrink: 0; accent-color: var(--ink); }
-.categories span { min-width: 0; overflow-wrap: anywhere; }
+.categories span { overflow-wrap: anywhere; }
 .footer { margin-top: var(--s-6); border-top: 1px solid var(--border-strong); padding-top: var(--s-4); }
 .actions { display: flex; gap: var(--s-3); flex-wrap: wrap; margin: var(--s-3) 0 var(--s-2); }
 .actions button { min-height: var(--s-10); white-space: normal; }
