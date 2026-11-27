@@ -76,3 +76,8 @@
     background: var(--accion-soft);
   }
 }
+
+/* Separa Contraer de la tira sin reducir sus superficies desktop. */
+.desktopPanel .brandRowOpen {
+  padding-inline-end: calc(var(--s-2) + var(--s-1));
+}
