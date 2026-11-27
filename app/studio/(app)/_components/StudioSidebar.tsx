@@ -801,7 +801,7 @@ export function StudioSidebar({
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "space-between",
-                  gap: 8,
+                  gap: "var(--s-2)",
                   padding: "10px 12px",
                   font: "800 12px/1 var(--f-sans)",
                   color: "var(--ink-side)",
