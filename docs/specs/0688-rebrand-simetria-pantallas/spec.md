@@ -1701,3 +1701,11 @@ Fuente conservada: 12px hasta 600 y 13,5px desde 601. Teclado con cambio de sali
 Scanner: baja exclusiva 401fa9dd6c633017127bc1eb, cero altas. Gate real 98→97, cero créditos y dos obligaciones pendientes; autoridad nula y baseline intactos.
 Los recibos previos conservan sus hashes y sus límites. Picker nativo NO DISPONIBLE; este corte no acredita fila.50 ni cierra F9.
 Evidencia externa y cotejo de offsets/huellas por sitio en el [handoff](../../../.agents/handoffs/task_d3eb49cddcd7.md).
+
+### F9 · resets duplicados de Tracking · task_692c80ed86fc
+
+Base exacta `9574c1770137e0d545fc72a58bfb859b892c9bd8`. Se retiran únicamente padding:0 y margin:0 de `.fields` y `.categories`, y padding:0 de `.categories legend` en ShipmentEditing.module.css. Se conservan border, min-width, margin-bottom de legend, selector compuesto y regla de fecha. Alcance de paridad: consumidores Datos y Plan de esta cabeza.
+
+La salida local de globals.css se compiló con PostCSS existente y Tailwind 4.3.5, con lock idéntico, y sustituyó la inyección directa de preflight del banco histórico. El reset efectivo pertenece a `@layer base`; su omisión reversible en CSSOM recuperó los márgenes/paddings UA y su restauración devolvió los ceros. La regla local de legend sigue ganando margin-bottom. A/B offline 320/390/600/601/1280 conserva computed por lado, cajas, scroll/client, categorías, leyenda, texto largo, teclado, espera deshabilitada y error alcanzable con acciones ficticias. Sin aprobación de otras rutas ni de fila.50.
+
+F9: bajas exclusivas 1011a9ee7968e811509d1e95, b0fca7fd8ca273eacae6f8e7, 59059de7099812bf1d41f4fc, b4e82caf2b6376eed333da9f y 77e25cf38510081eacee6e2a; cero altas y créditos. Operativo base 97/0/2 → candidato 92/0/2. Baseline, scanner, obligaciones y autoridad intactos. Recibos históricos verificados y preservados. Sin verify, CI, instalación, DB, PR, push ni publicación. Identificación de pipeline, fuentes, hashes, oráculos y límites en el [handoff propio](../../../.agents/handoffs/task_692c80ed86fc.md); no cierra SDD-0688 ni F9.
