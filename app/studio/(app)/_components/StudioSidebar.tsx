@@ -14,6 +14,7 @@
  */
 
 import Link from "next/link";
+import { useDialogA11y } from "../../_components/ui/drawer/useDialogA11y";
 import styles from "./StudioSidebar.module.css";
 import { usePathname } from "next/navigation";
 import {
@@ -119,7 +120,39 @@ export function StudioSidebar({
   const t = useT();
   // Fallback a defaults del handoff si el layout no pasó flags (SSR / tests).
   const flags = featureFlags ?? FEATURE_FLAG_DEFAULTS;
-  const [collapsed, setCollapsed] = useState(false);
+  const [desktopCollapsed, setCollapsed] = useState(false);
+  const [mobile, setMobile] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const collapsed = !mobile && desktopCollapsed;
+  const closeMenu = useCallback(() => setMenuOpen(false), []);
+  useDialogA11y(dialogRef, { onClose: closeMenu, pending: false, enabled: mobile && menuOpen });
+
+  useEffect(() => {
+    const query = window.matchMedia("(max-width: 640px)");
+    const update = () => { setMobile(query.matches); setMenuOpen(false); };
+    update();
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!mobile || !menuOpen || !dialog) return;
+    dialog.showModal();
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      dialog.close();
+      document.body.style.overflow = overflow;
+    };
+  }, [mobile, menuOpen]);
+
+  useEffect(() => {
+    let cancelled = false;
+    queueMicrotask(() => { if (!cancelled) closeMenu(); });
+    return () => { cancelled = true; };
+  }, [pathname, closeMenu]);
   const [hydrated, setHydrated] = useState(false);
 
   // Grupo del módulo activo (según la ruta) → sección que arranca abierta.
@@ -205,6 +238,7 @@ export function StudioSidebar({
   }, [pathname]);
 
   const toggleCollapsed = () => {
+    if (mobile) { closeMenu(); return; }
     setFlotante(null);
     const next = !collapsed;
     setCollapsed(next);
@@ -597,9 +631,14 @@ export function StudioSidebar({
     isOpen: openGroup === g, // acordeón: solo una sección abierta a la vez
   })).filter((g) => g.items.length > 0); // ocultar grupos vacíos
 
-  return (
+  const sidebar = (
     <aside
       ref={asideRef}
+      className={mobile ? styles.mobilePanel : styles.desktopPanel}
+      onClickCapture={(event) => {
+        const link = (event.target as Element).closest("a[href]");
+        if (mobile && link && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey && event.button === 0 && (!link.getAttribute("target") || link.getAttribute("target") === "_self") && !link.hasAttribute("download")) closeMenu();
+      }}
       style={{
         position: "sticky",
         top: 0,
@@ -646,6 +685,7 @@ export function StudioSidebar({
         />
       </div>
 
+      {mobile && <button type="button" className={styles.mobileControl} onClick={closeMenu} autoFocus>{t("chrome.action.close")}</button>}
       {/* Logo + collapse trigger */}
       <div
         className={collapsed ? styles.brandRow : `${styles.brandRow} ${styles.brandRowOpen}`}
@@ -662,7 +702,7 @@ export function StudioSidebar({
         title={collapsed ? t("chrome.sidebar.expand") : undefined}
       >
         <Logo collapsed={collapsed} />
-        {!collapsed && (
+        {!collapsed && !mobile && (
           <button
             type="button"
             className={styles.collapseControl}
@@ -846,7 +886,7 @@ export function StudioSidebar({
           type="button"
           className={`${styles.collapseControl} ${styles.footerCollapse}`}
           onClick={toggleCollapsed}
-          aria-label={collapsed ? t("chrome.sidebar.expand") : t("chrome.sidebar.collapse")}
+          aria-label={mobile ? t("chrome.action.close") : collapsed ? t("chrome.sidebar.expand") : t("chrome.sidebar.collapse")}
           style={{
             width: "100%",
             display: "flex",
@@ -875,12 +915,12 @@ export function StudioSidebar({
           >
             {Icon.chevR(14)}
           </span>
-          {!collapsed && <span>{t("chrome.sidebar.collapse_short")}</span>}
+          {!collapsed && <span>{mobile ? t("chrome.action.close") : t("chrome.sidebar.collapse_short")}</span>}
         </button>
       </div>
 
       {/* Tira de ajuste de ancho. El doble clic restaura el ancho inicial. */}
-      {!collapsed && (
+      {!collapsed && !mobile && (
         <div
           className={styles.resizeHandle}
           onPointerDown={startResize}
@@ -918,6 +958,10 @@ export function StudioSidebar({
       )}
     </aside>
   );
+  return <>
+    <button type="button" className={styles.mobileTrigger} aria-haspopup="dialog" aria-expanded={menuOpen} onClick={() => setMenuOpen(true)}>{t("chrome.sidebar.open_menu")}</button>
+    {mobile ? <dialog ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" className={styles.mobileDialog} aria-label={t("chrome.sidebar.open_menu")} onCancel={(event) => { event.preventDefault(); closeMenu(); }}>{sidebar}</dialog> : sidebar}
+  </>;
 }
 
 /**
