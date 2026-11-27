@@ -34,7 +34,7 @@ Rama local `SoftAgentes/f9-composicion-continuacion-0688`. Publicación de rama 
 ## PENDIENTES DE ESTA TAREA
 
 - Cerrar el catálogo y las dos obligaciones sobre el candidato revisado. El gate operativo actualizado registra 90 residuales y dos obligaciones pendientes. El contraste de prueba del mismo corte deja 55 residuales.
-- Definir la presentación móvil del menú Admin con Sam antes de corregir el presupuesto de ancho de Catálogo. Continuar el dictamen de los seis sitios de CopiarCodigo en sus consumidores ficticios. En el escenario de prueba quedan 15 sitios de Embarques, 9 de Carga, 9 del CSS de edición de Tracking, 6 de Migas, 6 de CopiarCodigo y 10 en otras rutas. La fila.50 de Tracking sigue parcial por la esquina del select y la consecuencia de Guardar Plan. La validación integral requiere cerrar los residuales y fijar la cabeza.
+- Implementar y comprobar la presentación móvil elegida para el menú Admin en una rama propia. Continuar el dictamen de los seis sitios de CopiarCodigo en sus consumidores ficticios. En el escenario de prueba quedan 15 sitios de Embarques, 9 de Carga, 9 del CSS de edición de Tracking, 6 de Migas, 6 de CopiarCodigo y 10 en otras rutas. La fila.50 de Tracking sigue parcial por la esquina del select y la consecuencia de Guardar Plan. La validación integral requiere cerrar los residuales y fijar la cabeza.
 - Delimitar las fases para integración con `origin/main` en `d26a2e787`. A la altura de `c69041fc` hay 72 commits exclusivos de main y 507 exclusivos de la composición, con 1028 archivos en el diff desde la base común. El alcance técnico de esta tanda parte de `5690fdb0`. La integración requiere cotejar dependencias y preparar las PR de cada fase.
 
 ## Entregas incorporadas el 27 de noviembre
@@ -129,6 +129,8 @@ El diagnóstico operativo terminó exit 1 con 88 firmas. Recibo en `%LOCALAPPDAT
 Se incorporó `43d729e019b6f159fe38be488586ec5a3f69455d` en `ebb59515cd2ed57c7882437c42fa49737407b881`. La revisión cotejó ocho artefactos, doce muestras con Chrome `getZoom=2` en la URL exacta, 48 llegadas por Tab con documento activo y siete controles restaurados. Se conservaron el nombre, el enlace padre y la ubicación actual en DOM y AX. El recibo acredita un banco con los cuatro casos, con shell autenticado y lector real fuera de la medición. [Handoff de zoom y atribución](task_96d0a15d46d2.md)
 
 A 320 px el marco de Admin tiene 272 px útiles. El menú ocupa 240 px, la separación ocupa 16 px y el contenido recibe 16 px. El enlace de mínimo 44 px termina en x=324. Los dos controles atribuyen el desborde en el banco a la combinación del ancho disponible y el mínimo del enlace. A 390 y 1280 px el documento cabe. El mínimo del enlace queda acreditado en ese caso y los otros cinco sitios tienen evidencia parcial de causalidad. La corrección se propone sobre la presentación móvil del marco. Se conserva por identidad el gate operativo 90/0/2.
+
+**Decisión móvil de Sam, 27 de noviembre de 2026.** `Botón «Secciones» arriba (recomendado)`. El botón desplegará las secciones sobre el contenido en el marco angosto. Esta decisión desarrolla la opción B de SDD-0708 y abre una implementación local con validación focal. Los blobs de layout, AdminNav y SDD-0708 coinciden entre `37b5db1e` y el `origin/main` local `d26a2e787`. La hoja compartida de Studio difiere. El traslado a una fase sobre main requiere un cotejo y validación propios.
 
 ## FUERA DE ALCANCE DETECTADO
 
