@@ -1936,3 +1936,7 @@ Base exacta 06ea9ff8ffa97b1c2ca349c389f35a67fa860ac4. Allowlist: app/studio/(app
 Candidata local task_1f507a67c40d: allowlist de presentación `app/studio/(app)/admin/agentes/[skillSlug]/page.tsx` y `SkillDetail.module.css`, más esta adenda y handoff propio. Preparación separada por merge normal de SDD-0708 hasta 92f9be00; no constituye aprobación de integración.
 
 Aceptación focal: lectura íntegra de nombre, resumen, herramientas e instalación, controles y foco disponibles a 320/390, transición del marco, escritorio y zoom nativo 200 %. Se conserva tipografía; CSS local responde al ancho útil de la ficha. Contratos de datos y permisos intactos. Evidencia y límites en `.agents/handoffs/task_1f507a67c40d.md`; estado general del SDD sin cambio.
+
+## Adenda 2026-11-27 — tres mínimos de Catálogo (task_c5a451a5f025)
+
+Allowlist: únicamente `app/studio/(app)/admin/agentes/[skillSlug]/SkillDetail.module.css`, esta adenda y handoff propio. Se retiran los tres `min-width:0` de `.detail`, `.installCopy` y `.tool code`: 42 pares de producto compilado offline con datos Tracking Concierge, herramienta larga y sin herramientas conservaron texto, cajas, rangos y scroll; controles reversibles detectaron el desborde conocido. Teclado, instalación simulada y zoom nativo conservados. Oficial: 97 ocurrencias/95 firmas, cero créditos y dos obligaciones pendientes; ensayo con digest conocido: 65/32, dos PASO. Evidencia, límites y renovación pendiente de vigencia en `.agents/handoffs/task_c5a451a5f025.md`. No cierra SDD general ni autoriza integración/publicación.
