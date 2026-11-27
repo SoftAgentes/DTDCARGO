@@ -33,9 +33,15 @@ Rama local `SoftAgentes/f9-composicion-continuacion-0688`. Publicación de rama 
 
 ## PENDIENTES DE ESTA TAREA
 
-- Shell táctil `task_2c45ab97a6cb`. Revisar la corrección y el resultado de persistencia. Recalcular las huellas F9 pertinentes sobre el conjunto.
-- Factura y Ruta `task_dcbadbc6701a`. Banco preparado. Medición en espera del cierre confirmado del turno de Shell.
+- Ruta, corrección de CityPicker `task_60d86cd6aebf`, despacho `ctx_c32c6335faf4`. Revisar el reflujo del nombre completo y recalcular las huellas F9 pertinentes sobre el conjunto.
 - Cerrar el catálogo y las dos obligaciones sobre el candidato revisado. Resolver los residuales e iniciar la verificación completa de la composición cuando el candidato esté listo.
+- Delimitar las fases para integración con `origin/main` en `d26a2e787`. A la altura de `c69041fc` hay 72 commits exclusivos de main y 507 exclusivos de la composición, con 1028 archivos en el diff desde la base común. El alcance técnico de esta tanda parte de `5690fdb0`. La integración requiere cotejar dependencias y preparar las PR de cada fase.
+
+## Entregas incorporadas el 27 de noviembre
+
+- Shell táctil aprobado por el Director para composición local en `ab21e41c771e3ec3d0fd376b959299f21023dcef`. Se cotejaron 76 huellas del banco y el blob de producto medido en `5245b8fe`. Reproducción A/B en Chromium a 390 px. El candidato capturó el gesto y guardó y recuperó 240 px. Pasaron los controles de botón, límites, cancelación, scroll, ratón y teclado. Las 32 firmas conservan sus multiplicidades. El registro del plugin derivado sigue desactualizado según el recibo. [Handoff Shell](task_2c45ab97a6cb.md)
+- Factura sitio 33 acreditado a 320 y 1280 px. Ruta sitio 17 conserva el nombre accesible y la geometría. El acceso visual al nombre completo falló en la opción abierta a 320 y 541 px. Las mediciones y su cierre físico se incorporaron desde `d6478c7d`. [Handoff Factura y Ruta](task_dcbadbc6701a.md)
+- `68c74e94` agrega Shell y conserva las adendas de Embarques y Shell en la spec. `c69041fc` agrega el handoff de Factura y Ruta. Pasaron el cotejo de blobs de Shell, la identidad del gate, fixtures y workflows respecto de la base, `git diff --check`, el índice de documentación y la cápsula de gobernanza. Verify integral y gate F9 de la composición, NO EJECUTADO en este corte.
 
 ## FUERA DE ALCANCE DETECTADO
 
