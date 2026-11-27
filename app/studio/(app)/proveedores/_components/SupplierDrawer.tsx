@@ -194,7 +194,7 @@ export function SupplierDrawer({
           </Aviso>
         )}
         {Object.values(fieldErrors ?? {}).some(Boolean) && (
-          <ul aria-label="Campos por corregir" style={{ margin: 0 }}>
+          <ul aria-label="Campos por corregir">
             {Object.entries(fieldErrors ?? {}).map(([field, message]) => message && (
               <li key={field} id={`ssd-${field}-error`}>{message}</li>
             ))}

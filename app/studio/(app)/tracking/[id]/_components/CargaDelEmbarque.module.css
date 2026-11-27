@@ -1,7 +1,6 @@
 /* SDD-0687: reflujo y scroll exclusivos de los modales de carga. */
 .razonAccion {
   flex-basis: 100%;
-  margin: 0;
 }
 
 .fondo {
