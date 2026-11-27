@@ -33,8 +33,8 @@ Rama local `SoftAgentes/f9-composicion-continuacion-0688`. Publicación de rama 
 
 ## PENDIENTES DE ESTA TAREA
 
-- Cerrar el catálogo y las dos obligaciones sobre el candidato revisado. El contraste actualizado deja 63 residuales bajo autoridad ficticia. Los 98 residuales y las dos obligaciones siguen abiertos en el gate operativo.
-- En Tracking, preparar y verificar la retirada de la declaración de ancho duplicada en fila.49. Para fila.50, usar el banco Chromium con CDP que ya acreditó toque en Shell y un fixture aislado que permita guardar, leer y reabrir Datos. Acreditar primero esas capacidades en el instrumento antes de medir. Los doce resets y límites conservan el diagnóstico por sitio del segundo dictamen. Quedan además 15 instancias geométricas de Embarques, 9 sitios de Carga, 8 de Migas, 6 de CopiarCodigo y 10 sitios en otras rutas. La validación integral requiere cerrar los residuales y fijar la cabeza.
+- Cerrar el catálogo y las dos obligaciones sobre el candidato revisado. El gate operativo actualizado registra 97 residuales y dos obligaciones pendientes. Los 63 del contraste bajo autoridad ficticia corresponden a la cabeza anterior.
+- En Tracking, comprobar fila.50 con el banco Chromium con CDP que ya acreditó toque en Shell y un fixture aislado que permita guardar, leer y reabrir Datos. Acreditar primero esas capacidades en el instrumento antes de medir. Los doce resets y límites conservan el diagnóstico por sitio del segundo dictamen. Quedan además 15 instancias geométricas de Embarques, 9 sitios de Carga, 8 de Migas, 6 de CopiarCodigo y 10 sitios en otras rutas. La validación integral requiere cerrar los residuales y fijar la cabeza.
 - Delimitar las fases para integración con `origin/main` en `d26a2e787`. A la altura de `c69041fc` hay 72 commits exclusivos de main y 507 exclusivos de la composición, con 1028 archivos en el diff desde la base común. El alcance técnico de esta tanda parte de `5690fdb0`. La integración requiere cotejar dependencias y preparar las PR de cada fase.
 
 ## Entregas incorporadas el 27 de noviembre
@@ -87,6 +87,12 @@ Se incorporó `be1d26322b21a8d6541f3170518f323788c9bcac` en `fa8760bf74d2cce01f6
 - Fila.49. La omisión de `width: 100%` del módulo conserva 576 y 577 px a 600 y 601 px porque `.studio-input` fija el mismo ancho. Los tres campos de fecha de Plan usan esa clase. La propuesta focal retira únicamente ese literal y conserva la tipografía compacta. La aceptación queda sujeta al contraste A/B en los tres campos reales.
 - Fila.50. Se acreditó que la altura de un control pasa de 44 a 36 px al retirar el mínimo, y vuelve a 44 px al restaurarlo. El sondeo de cinco puntos encontró un punto de esquina del select que recibió el fieldset. Quedan el gesto confiable, el estado posterior a guardar, la reapertura y el foco en documento activo. La causa del punto externo sigue abierta.
 - Filas.36–47. El dictamen distingue valores que cambian sin alterar caja, resets con valores iguales y causas aún abiertas. Se conservan como evidencia parcial.
+
+### Retiro verificado del ancho duplicado de fecha
+
+Se incorporó `af821c55e42111daf878c925d5728c34337aa4d1` por merge `f984860bd51be1386660b48ea7321ed2a031ba96`. La revisión cotejó 25 artefactos y 83 blobs de entrada en cada corte. Las 15 comparaciones de caja, estilo y estado de los tres campos de fecha a cinco anchos son iguales. El recorrido de teclado y Cancelar se acreditó para Salida planificada. El picker nativo y el anillo de foco activo quedan fuera de esa evidencia. [Handoff de la corrección](task_d3eb49cddcd7.md)
+
+El scanner retira únicamente `401fa9dd6c633017127bc1eb` y registra cero altas. La firma y huella del selector de fila.50 se conservan, con sus rangos desplazados 13 bytes. La lectura directa de la composición confirmó **95 firmas, 97 incrementos, 0 créditos y 2 obligaciones pendientes**, con exit 1 del diagnóstico. Recibo en `%LOCALAPPDATA%/DTD-rebrand-evidencia/f9-composicion-f984860b`. Pasaron `git diff --check`, docs y la cápsula versionada. Verify integral y CI siguen pendientes.
 
 ## FUERA DE ALCANCE DETECTADO
 
