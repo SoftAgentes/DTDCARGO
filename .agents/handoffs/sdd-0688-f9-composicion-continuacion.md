@@ -34,7 +34,7 @@ Rama local `SoftAgentes/f9-composicion-continuacion-0688`. Publicación de rama 
 ## PENDIENTES DE ESTA TAREA
 
 - Cerrar el catálogo y las dos obligaciones sobre el candidato revisado. El gate operativo actualizado registra 90 residuales y dos obligaciones pendientes. El contraste de prueba del mismo corte deja 55 residuales.
-- Atribuir el desborde de Catálogo en el marco Admin y comprobar los seis sitios restantes de Migas con zoom nativo. En el escenario de prueba quedan 15 sitios de Embarques, 9 de Carga, 9 del CSS de edición de Tracking, 6 de Migas, 6 de CopiarCodigo y 10 en otras rutas. La fila.50 de Tracking sigue parcial por la esquina del select y la consecuencia de Guardar Plan. La validación integral requiere cerrar los residuales y fijar la cabeza.
+- Definir la presentación móvil del menú Admin con Sam antes de corregir el presupuesto de ancho de Catálogo. Continuar el dictamen de los seis sitios de CopiarCodigo en sus consumidores ficticios. En el escenario de prueba quedan 15 sitios de Embarques, 9 de Carga, 9 del CSS de edición de Tracking, 6 de Migas, 6 de CopiarCodigo y 10 en otras rutas. La fila.50 de Tracking sigue parcial por la esquina del select y la consecuencia de Guardar Plan. La validación integral requiere cerrar los residuales y fijar la cabeza.
 - Delimitar las fases para integración con `origin/main` en `d26a2e787`. A la altura de `c69041fc` hay 72 commits exclusivos de main y 507 exclusivos de la composición, con 1028 archivos en el diff desde la base común. El alcance técnico de esta tanda parte de `5690fdb0`. La integración requiere cotejar dependencias y preparar las PR de cada fase.
 
 ## Entregas incorporadas el 27 de noviembre
@@ -123,6 +123,12 @@ El banco con el marco Admin reproduce un documento de 324 px a 320 px en ambos c
 | Borrador externo con identidad de prueba | 35 | 55 | Dos pasan en el contraste. |
 
 El diagnóstico operativo terminó exit 1 con 88 firmas. Recibo en `%LOCALAPPDATA%/DTD-rebrand-evidencia/f9-composicion-576dca5d`. Pasaron docs, cápsula y `git diff --check`. Verify integral y CI siguen pendientes.
+
+### Zoom nativo de Migas y atribución del desborde de Catálogo
+
+Se incorporó `43d729e019b6f159fe38be488586ec5a3f69455d` en `ebb59515cd2ed57c7882437c42fa49737407b881`. La revisión cotejó ocho artefactos, doce muestras con Chrome `getZoom=2` en la URL exacta, 48 llegadas por Tab con documento activo y siete controles restaurados. Se conservaron el nombre, el enlace padre y la ubicación actual en DOM y AX. El recibo acredita un banco con los cuatro casos, con shell autenticado y lector real fuera de la medición. [Handoff de zoom y atribución](task_96d0a15d46d2.md)
+
+A 320 px el marco de Admin tiene 272 px útiles. El menú ocupa 240 px, la separación ocupa 16 px y el contenido recibe 16 px. El enlace de mínimo 44 px termina en x=324. Los dos controles atribuyen el desborde en el banco a la combinación del ancho disponible y el mínimo del enlace. A 390 y 1280 px el documento cabe. El mínimo del enlace queda acreditado en ese caso y los otros cinco sitios tienen evidencia parcial de causalidad. La corrección se propone sobre la presentación móvil del marco. Se conserva por identidad el gate operativo 90/0/2.
 
 ## FUERA DE ALCANCE DETECTADO
 
