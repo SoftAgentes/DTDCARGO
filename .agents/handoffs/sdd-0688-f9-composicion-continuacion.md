@@ -34,7 +34,7 @@ Rama local `SoftAgentes/f9-composicion-continuacion-0688`. Publicación de rama 
 ## PENDIENTES DE ESTA TAREA
 
 - Cerrar el catálogo y las dos obligaciones sobre el candidato revisado. El gate operativo actualizado registra 90 residuales y dos obligaciones pendientes. El contraste de prueba del mismo corte deja 55 residuales.
-- Resolver la contabilidad de gap y altura táctil de Admin móvil. Preparar el dictamen por sitio de los nueve pendientes de Carga con sus recibos revisados. En el escenario de prueba de la composición quedan 15 sitios de Embarques, 9 de Carga, 9 del CSS de edición de Tracking, 6 de Migas, 6 de CopiarCodigo y 10 en otras rutas. La fila.50 de Tracking sigue parcial por la esquina del select y la consecuencia de Guardar Plan. La validación integral requiere cerrar los residuales y fijar la cabeza.
+- Resolver la contabilidad de gap y altura táctil de Admin móvil. Medir la omisión de los tres sitios de Carga que quedaron fuera del borrador. En el escenario de prueba de la composición quedan 15 sitios de Embarques, 3 de Carga, 9 del CSS de edición de Tracking, 6 de Migas, 6 de CopiarCodigo y 10 en otras rutas. La fila.50 de Tracking sigue parcial por la esquina del select y la consecuencia de Guardar Plan. La validación integral requiere cerrar los residuales y fijar la cabeza.
 - Delimitar las fases para integración con `origin/main` en `d26a2e787`. A la altura de `c69041fc` hay 72 commits exclusivos de main y 507 exclusivos de la composición, con 1028 archivos en el diff desde la base común. El alcance técnico de esta tanda parte de `5690fdb0`. La integración requiere cotejar dependencias y preparar las PR de cada fase.
 
 ## Entregas incorporadas el 27 de noviembre
@@ -172,6 +172,14 @@ El banco suplementario conservó las tres variantes archivadas y esperó `docume
 F9 registra 97 incrementos operativos, 0 créditos y 2 obligaciones pendientes. Se derivó una copia LF del borrador externo con fuente y anclas actuales de los cinco traslados de AdminNav. El borrador previo se rechaza por `FUENTE_CADUCADA` y la permuta de ancla por `ANCLA_CADUCADA`. El positivo actualizado da **40 créditos de prueba y 57 residuales**. Quedan dos sitios de Admin fuera del contraste, el gap fijo de 16 px y la altura mínima de 44 px. Recibos en `%LOCALAPPDATA%/DTD-rebrand-evidencia/admin-f9-relectura-director-92f9be00-intento2`. El primer intento de lectura se conserva, falló antes de medir el inventario por interpretar el índice de huellas como un array. La segunda preparación cotejó el objeto de huellas y preservó el BOM al comparar la hoja CSS con el archivo de fuentes de la entrega.
 
 La composición conserva 90/0/2 y Admin continúa en rama separada con gate operativo rojo. La aprobación corresponde al cambio y al alcance del banco. Quedan CI, verify integral, revisión de integración por fase y publicación.
+
+### Dictamen de nueve sitios de Carga y contraste corregido
+
+Se incorporó el handoff `7f68cc22019b9a6c332bf5869d300eba36516341` por merge `a2540ab9cfb0408f4e2ff9c96e5fa8205f2e12ba`. El primer proceso conserva exit 1 por `EVIDENCIA_INCOMPLETA`. La relectura comprobó que el único cambio en la copia es el orden ordinal de las rutas de seis evidencias. El inventario canónico conserva su hash y la guarda coteja las doce dependencias. [Dictamen anterior](task_0667d849c554.md)
+
+El contraste corregido admite **41 créditos de prueba, 49 residuales y las dos obligaciones en PASO**. Incluye seis propuestas por geometría focal, con los límites de las formas list, board y dashboard y de la media640. Desplazar un extremo del ancla en la firma `1f549252e06c7585205a19d2` rechaza el negativo por `ANCLA_CADUCADA`, aun con el mismo SHA e inventario. Salidas, manifiestos LF y recibo exit 0 en `%LOCALAPPDATA%/DTD-rebrand-evidencia/f9-carga-relectura-director-7f68cc22`.
+
+Las filas 2, 4 y 7 conservan 0 créditos en ambos escenarios. Corresponden al mínimo de ancho de la sección, el mínimo de los bloques decorativos y el mínimo de altura de las columnas. Requieren contraste de omisión en sus consumidores. El gate operativo registra **90 residuales, 0 créditos y 2 obligaciones pendientes**. Los archivos de producto, baseline, scanner y autoridad conservan sus blobs medidos.
 
 ## FUERA DE ALCANCE DETECTADO
 
