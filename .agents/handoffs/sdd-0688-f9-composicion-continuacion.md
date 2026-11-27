@@ -33,8 +33,8 @@ Rama local `SoftAgentes/f9-composicion-continuacion-0688`. Publicación de rama 
 
 ## PENDIENTES DE ESTA TAREA
 
-- Cerrar el catálogo y las dos obligaciones sobre el candidato revisado. El gate operativo actualizado registra 92 residuales y dos obligaciones pendientes. El contraste de prueba del mismo corte deja 57 residuales.
-- Contrastar los resets de margen y padding de la lista de Migas en sus cuatro consumidores. En el escenario de prueba quedan 15 sitios de Embarques, 9 de Carga, 9 del CSS de edición de Tracking, 8 de Migas, 6 de CopiarCodigo y 10 en otras rutas. La fila.50 de Tracking sigue parcial por la esquina del select y la consecuencia de Guardar Plan. La validación integral requiere cerrar los residuales y fijar la cabeza.
+- Cerrar el catálogo y las dos obligaciones sobre el candidato revisado. El gate operativo actualizado registra 90 residuales y dos obligaciones pendientes. El contraste de prueba del mismo corte deja 55 residuales.
+- Atribuir el desborde de Catálogo en el marco Admin y comprobar los seis sitios restantes de Migas con zoom nativo. En el escenario de prueba quedan 15 sitios de Embarques, 9 de Carga, 9 del CSS de edición de Tracking, 6 de Migas, 6 de CopiarCodigo y 10 en otras rutas. La fila.50 de Tracking sigue parcial por la esquina del select y la consecuencia de Guardar Plan. La validación integral requiere cerrar los residuales y fijar la cabeza.
 - Delimitar las fases para integración con `origin/main` en `d26a2e787`. A la altura de `c69041fc` hay 72 commits exclusivos de main y 507 exclusivos de la composición, con 1028 archivos en el diff desde la base común. El alcance técnico de esta tanda parte de `5690fdb0`. La integración requiere cotejar dependencias y preparar las PR de cada fase.
 
 ## Entregas incorporadas el 27 de noviembre
@@ -110,6 +110,19 @@ Se incorporó `dfd2f33f986ca7cb890378df219a73c328f871a2` en `f33578d0cef72d40d2d
 | Borrador externo con identidad de prueba | 35 | 57 | Dos pasan en el contraste. |
 
 La medición operativa terminó exit 1 con 90 firmas. Cotejadas por Git las 12 dependencias externas del borrador. Recibo en `%LOCALAPPDATA%/DTD-rebrand-evidencia/f9-composicion-f33578d0`. Pasaron docs, cápsula y `git diff --check`. Verify integral y CI siguen pendientes.
+
+### Retiro del margen y padding duplicados en Migas
+
+Se incorporó `f81f305474d0e3f6c21c33a9bd51ce3a2555f887` por merge `576dca5deba08c56869ac5cf97574a01b0aec1de`. La revisión cotejó 22 artefactos, 66 fuentes Git del pipeline, cinco hojas compiladas y el retiro exacto de las dos declaraciones. El banco original tenía dos etiquetas mal codificadas. Un contraste adicional con las etiquetas correctas de Facturación y Catálogo de Agentes conservó las 18 comparaciones y los 48 pasos de foco activo. El CSS de los bancos y los recibos originales se conservaron. La corrección de codificación en el handoff es documental. [Handoff de Migas](task_70e22b02f176.md)
+
+El banco con el marco Admin reproduce un documento de 324 px a 320 px en ambos cortes. Con la etiqueta real, el enlace de Catálogo ocupa de x=280 a x=324 y conserva un ancho de 44 px. La causa precisa en el marco completo y el zoom nativo 200 % quedan pendientes. Recibo de revisión en `%LOCALAPPDATA%/DTD-rebrand-evidencia/migas-relectura-director-f81f3054`.
+
+| Escenario medido en `576dca5d` | Créditos | Residuales | Obligaciones |
+| --- | ---: | ---: | --- |
+| Catálogo operativo | 0 | 90 | Dos pendientes. |
+| Borrador externo con identidad de prueba | 35 | 55 | Dos pasan en el contraste. |
+
+El diagnóstico operativo terminó exit 1 con 88 firmas. Recibo en `%LOCALAPPDATA%/DTD-rebrand-evidencia/f9-composicion-576dca5d`. Pasaron docs, cápsula y `git diff --check`. Verify integral y CI siguen pendientes.
 
 ## FUERA DE ALCANCE DETECTADO
 
