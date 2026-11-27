@@ -1688,3 +1688,16 @@ La allowlist de producto de `task_60d86cd6aebf` comprende únicamente
 cubre teclado, puntero y tacto, búsqueda, selección, foco y geometría en los
 tres usos de RouteDrawer. Evidencia y delta por sitio en el
 [handoff de Ruta](../../../.agents/handoffs/task_60d86cd6aebf.md).
+
+### F9 · retiro del ancho duplicado de fechas · fila.49
+
+Corrección local task_d3eb49cddcd7 sobre 5eb671f559262833d87101a1b7ca9b310bb9e9b1.
+Allowlist de producto: únicamente `app/studio/(app)/tracking/[id]/_components/ShipmentEditing.module.css`.
+Se retira solo `width: 100%` en `.section input[type=datetime-local]` bajo `(max-width: 600px)`.
+Se conservan font-size, breakpoint, fila.50 y consumidores. Documentación limitada a esta sección y handoff propio.
+Los tres inputs de Plan usan studio-input; Git solo encuentra Plan y Datos como importadores del módulo y Datos no contiene datetime-local.
+A/B offline con el banco de task_141005dc7e26: tres campos por cinco anchos, igualdad de cajas/computed, labels, valores y estados; sin overflow.
+Fuente conservada: 12px hasta 600 y 13,5px desde 601. Teclado con cambio de salida y cancelación ficticia en ambos SHA.
+Scanner: baja exclusiva 401fa9dd6c633017127bc1eb, cero altas. Gate real 98→97, cero créditos y dos obligaciones pendientes; autoridad nula y baseline intactos.
+Los recibos previos conservan sus hashes y sus límites. Picker nativo NO DISPONIBLE; este corte no acredita fila.50 ni cierra F9.
+Evidencia externa y cotejo de offsets/huellas por sitio en el [handoff](../../../.agents/handoffs/task_d3eb49cddcd7.md).
