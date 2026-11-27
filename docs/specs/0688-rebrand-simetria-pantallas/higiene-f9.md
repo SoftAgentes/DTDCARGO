@@ -159,3 +159,83 @@ El cotejo de las propuestas reúne los sets completos de origen y destino en
 ambos cortes y aplica el validador con sellos ficticios. Las entradas que no
 resuelven la identidad o contienen flujo sin modelo quedan registradas por
 ruta y sitio. Este cotejo no concede créditos ni cambia el manifiesto vacío.
+
+### Revisar las dependencias externas de una composición
+
+Desde la raíz del checkout del candidato, quien revisa proporciona el SHA completo
+del commit, la identidad previamente aprobada del catálogo y el cuerpo del catálogo
+por entrada estándar. La guarda devuelve JSON con el SHA, la identidad cotejada,
+los conteos 10 y 2, y cero créditos productivos. El código de salida es 0 si todo
+coincide o 1 si falta una entrada o falla alguna comprobación.
+
+En un intérprete POSIX, con `F9_GUARDA` apuntando a una copia revisada de
+`scripts/qa/higiene-vigencia-f9.mjs`:
+
+```sh
+node "$F9_GUARDA" "$F9_SHA" "$F9_IDENTIDAD_REVISADA" < "$F9_CATALOGO"
+```
+
+En Windows, la misma redirección en **cmd.exe** conserva los bytes del archivo:
+
+```bat
+node "%F9_GUARDA%" "%F9_SHA%" "%F9_IDENTIDAD_REVISADA%" < "%F9_CATALOGO%"
+```
+
+El catálogo v1 es un array JSON de doce pares `["ruta","sha256"]`, en el orden
+de la tabla. Las filas tienen exactamente dos campos. Para preparar el cuerpo
+que se somete a revisión, del recibo se toma `sourceUtf8LfNoBomSha256` para
+texto y `gitPayloadSha256` para WOFF2. El archivo de doce pares puede residir
+en cualquier ubicación que suministre quien revisa.
+
+| Grupo | Ruta literal | Comparación |
+| --- | --- | --- |
+| Runtime | `app/globals.css` | Texto |
+| Runtime | `lib/font-files/jetbrains-mono-latin-wght.woff2` | Bytes |
+| Runtime | `lib/font-files/nunito-sans-latin-wght.woff2` | Bytes |
+| Runtime | `lib/font-files/sora-latin-wght.woff2` | Bytes |
+| Runtime | `lib/i18n/es-VE/chrome.ts` | Texto |
+| Runtime | `lib/shared/cifras.ts` | Texto |
+| Runtime | `lib/studio/global-search/classify.ts` | Texto |
+| Runtime | `lib/studio/global-search/facets.ts` | Texto |
+| Runtime | `lib/studio/modules.ts` | Texto |
+| Runtime | `lib/studio/rbac.ts` | Texto |
+| Entorno | `package.json` | Texto |
+| Entorno | `pnpm-lock.yaml` | Texto |
+
+La identidad esperada es el SHA-256 del **texto completo del catálogo revisado**.
+Se conservan espacios, orden y salto final si lo hay. Tanto el catálogo como
+las dependencias de texto se decodifican en UTF-8 estricto, se retira un BOM
+inicial y se convierten CRLF a LF. Un CR suelto o un BOM interno invalida el
+texto. Las huellas se escriben en hexadecimal minúsculo.
+
+La fuente de cada comparación es el árbol del SHA de 40 dígitos. La guarda
+invoca Git por argumentos, desactiva los objetos de reemplazo y admite solo
+blobs de nombre literal y modo 100644 o 100755. También exige que HEAD señale
+ese commit, que el índice conserve cada entrada y que los doce archivos del
+checkout tengan las mismas huellas. Comprueba los componentes de la ruta
+antes de abrir cada archivo. Un enlace, submódulo, ruta ausente o cambio
+pertinente produce un fallo, aunque el inventario de Studio coincida.
+
+**Uso futuro en CI.** Cuando exista un catálogo operativo autorizado, el job
+obtendrá del proceso de revisión la guarda y la identidad aprobadas por fuera
+del candidato. Ejecutará el comando anterior en el checkout aislado del SHA
+que va a compilar, antes de `conciliarRepositorio`. Un fallo detendrá el uso
+del recibo para las cinco cuotas y las dos obligaciones. Calcular el argumento
+esperado a partir del catálogo recibido en ese mismo job permitiría que un
+cambio renovara su propio sello. La independencia se establece al suministrar
+el argumento desde la revisión. Su procedencia no se puede deducir de sus 64 dígitos.
+
+Esta comprobación cubre la identidad de los archivos. La reproducción del banco
+requiere además instalación con lock congelado y cotejo del entorno y del CSS
+generado. El sello de los tres WOFF2 identifica sus bytes. La selección efectiva
+de fuente, la cobertura del shell, el anuncio mediante tecnología asistiva y
+los permisos reales requieren sus propias mediciones. Los módulos de RBAC y
+facetas se conservan por su presencia en el grafo resuelto del banco de búsqueda.
+
+En el contraste técnico de `5690fdb007316f0a6a3bc93f00f6d8e5c1d48e7e`, las
+dos obligaciones pasaron con el catálogo ficticio y quedaron **63 residuales**
+tras 35 créditos ficticios. En el mismo corte, el manifiesto productivo recibió
+**0 créditos**, conservó los **98 incrementos crudos** y dejó
+`globalsearch.dos-anclas` y `carga.srOnly` pendientes por
+`EVIDENCIA_REVISADA_AUSENTE`. El comando local opera fuera del gate productivo.
+Su prueba reproducible es `node --test scripts/tests/higiene-vigencia-f9.node.mjs`.
