@@ -1109,7 +1109,6 @@ function ListaDeContenedores({
                       style={{
                         font: "700 12px/1 var(--f-mono)",
                         overflowWrap: "anywhere",
-                        minWidth: 0,
                         color: "var(--ink)",
                         letterSpacing: "0.02em",
                       }}
