@@ -33,8 +33,8 @@ Rama local `SoftAgentes/f9-composicion-continuacion-0688`. Publicación de rama 
 
 ## PENDIENTES DE ESTA TAREA
 
-- Cerrar el catálogo y las dos obligaciones sobre el candidato revisado. El gate operativo actualizado registra 90 residuales y dos obligaciones pendientes. El contraste de prueba del mismo corte deja 55 residuales.
-- Resolver la contabilidad de gap y altura táctil de Admin móvil. Medir la omisión de los tres sitios de Carga que quedaron fuera del borrador. En el escenario de prueba de la composición quedan 15 sitios de Embarques, 3 de Carga, 9 del CSS de edición de Tracking, 6 de Migas, 6 de CopiarCodigo y 10 en otras rutas. La fila.50 de Tracking sigue parcial por la esquina del select y la consecuencia de Guardar Plan. La validación integral requiere cerrar los residuales y fijar la cabeza.
+- Cerrar el catálogo y las dos obligaciones sobre el candidato revisado. El gate operativo actualizado registra 88 residuales y dos obligaciones pendientes. El contraste de prueba del mismo corte deja 46 residuales.
+- Resolver la contabilidad de gap y altura táctil de Admin móvil. Dictaminar las 15 instancias geométricas de Embarques sobre la cabeza actual. En el escenario de prueba de la composición quedan 15 sitios de Embarques, 9 del CSS de edición de Tracking, 6 de Migas, 6 de CopiarCodigo y 10 en otras rutas. La fila.50 de Tracking sigue parcial por la esquina del select y la consecuencia de Guardar Plan. La validación integral requiere cerrar los residuales y fijar la cabeza.
 - Delimitar las fases para integración con `origin/main` en `d26a2e787`. A la altura de `c69041fc` hay 72 commits exclusivos de main y 507 exclusivos de la composición, con 1028 archivos en el diff desde la base común. El alcance técnico de esta tanda parte de `5690fdb0`. La integración requiere cotejar dependencias y preparar las PR de cada fase.
 
 ## Entregas incorporadas el 27 de noviembre
@@ -180,6 +180,12 @@ Se incorporó el handoff `7f68cc22019b9a6c332bf5869d300eba36516341` por merge `a
 El contraste corregido admite **41 créditos de prueba, 49 residuales y las dos obligaciones en PASO**. Incluye seis propuestas por geometría focal, con los límites de las formas list, board y dashboard y de la media640. Desplazar un extremo del ancla en la firma `1f549252e06c7585205a19d2` rechaza el negativo por `ANCLA_CADUCADA`, aun con el mismo SHA e inventario. Salidas, manifiestos LF y recibo exit 0 en `%LOCALAPPDATA%/DTD-rebrand-evidencia/f9-carga-relectura-director-7f68cc22`.
 
 Las filas 2, 4 y 7 conservan 0 créditos en ambos escenarios. Corresponden al mínimo de ancho de la sección, el mínimo de los bloques decorativos y el mínimo de altura de las columnas. Requieren contraste de omisión en sus consumidores. El gate operativo registra **90 residuales, 0 créditos y 2 obligaciones pendientes**. Los archivos de producto, baseline, scanner y autoridad conservan sus blobs medidos.
+
+### Dos bajas de Carga y relectura de anclas
+
+Se incorporó `0ddb59055b027da1ec9c3edf9d39851ac65f6622` por merge `30dc10511d1593cf4f287a7b770a6ba7ab5ef964`. Se cotejaron 12 artefactos, los dos cambios CSS por bytes y 120 casos con fuentes cargadas y sustitución por contenido. Pasaron los 120 pares de la candidata conjunta para `.root` y `.block`, y se verificó la conservación de sección, aviso accesible, decoración y comportamiento sin animación en el banco. Al omitir `.column min-height: 18rem` cambian diez casos board compacta/ultra. La regla conserva su declaración. El banco usó el componente real en un host equivalente offline. [Handoff de los tres mínimos](task_d3ab3da8dae1.md)
+
+El gate operativo medido en `30dc1051` pasa de 90 a **88 residuales**, con exactamente dos bajas, cero altas, cero créditos y dos obligaciones pendientes. Se actualizaron la fuente y diez anclas del borrador externo, incluidas las cuatro de srOnly. Las doce dependencias conservan sus huellas. El borrador anterior rechaza por `FUENTE_CADUCADA`. Tras reanclar, el contraste conserva **41 créditos de prueba y 47 residuales**. Al agregar la propuesta focal para los 18 rem, con recibo de diez divergencias de geometría, pasa a **42 créditos de prueba y 46 residuales**, con las dos obligaciones en PASO en ese contraste. El negativo altera el ancla de esa firma y se rechaza por `ANCLA_CADUCADA`. Recibo exit 0, manifiesto LF y huellas en `%LOCALAPPDATA%/DTD-rebrand-evidencia/f9-carga-relectura-director-30dc1051`. La autoridad operativa conserva valor nulo.
 
 ## FUERA DE ALCANCE DETECTADO
 
