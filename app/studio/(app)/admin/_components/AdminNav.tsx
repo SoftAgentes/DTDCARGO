@@ -38,7 +38,9 @@ export function AdminNav({ isSuperadmin }: { isSuperadmin: boolean }) {
         requestAnimationFrame(() => (focused as HTMLElement).focus());
       }
       if (!compact && focused === button) {
-        root.querySelector<HTMLAnchorElement>('a[aria-current="page"], a')?.focus();
+        const destination = root.querySelector<HTMLAnchorElement>('a[aria-current="page"]')
+          ?? root.querySelector<HTMLAnchorElement>("a");
+        destination?.focus();
       }
     });
     observer.observe(root);

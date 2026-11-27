@@ -5,14 +5,14 @@
 .grid {
   display: grid;
   grid-template-columns: 240px minmax(0, 1fr);
-  gap: var(--s-4);
+  gap: 16px;
   align-items: start;
 }
 
 .menu {
   min-width: 0;
   position: sticky;
-  top: var(--s-4);
+  top: 16px;
 }
 
 .menu .toggle {

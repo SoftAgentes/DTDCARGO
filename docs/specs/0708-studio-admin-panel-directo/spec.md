@@ -327,3 +327,24 @@ Direcci?n autoriz? el commit local selectivo del corte medido (msg_b647467ee669)
 La base90/0/2 y candidata100/0/2 quedan expl?citas para revisi?n independiente
 del comportamiento y F9; las diez firmas y sus or?genes est?n en el handoff
 de task_6df56945b7b0. No se modifica autoridad ni se aprueba integraci?n/release.
+
+## Adenda de revisión local — task_bb6ae9284f84 (2026-11-27)
+
+Base exacta 53f4538049a3c7697b3046fae8a021043ff7ec7c. Se conserva la decisión
+«Secciones» arriba y el reflujo por marco útil menor de 576 px.
+Allowlist de esta corrección: AdminNav.tsx, AdminFrame.module.css, esta adenda
+y .agents/handoffs/task_bb6ae9284f84.md. Sin cambios de navegación ni permisos.
+
+El retorno al marco ancho consulta primero aria-current="page" y solo en su
+ausencia el primer enlace. El oráculo compara identidad del elemento, href y
+aria-current; también comprueba fallback, enlace al estrechar, cierre con foco
+en botón y control de contenido a ambos anchos. Gap y top sticky quedan en
+16 px efectivos con columna 240 en compacta y ultra; no dependen de --s-4.
+La literal es una restauración geométrica exigida por revisión, pendiente F9.
+
+Banco serial offline: 51 comprobaciones, 12 muestras, CSS320/390 y anchos
+623/624/625/1280 en compacta/ultra. Registra ancho útil para resolver el
+breakpoint por container, sin inferirlo del viewport. Recibos externos:
+%LOCALAPPDATA%/DTD-rebrand-evidencia/task_bb6ae9284f84.
+No sustituye shell autenticado, router real, lector real ni aprobación F9.
+SDD continúa in-progress; revisión del SHA e integración pendientes.
