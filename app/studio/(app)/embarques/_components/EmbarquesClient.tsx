@@ -1246,8 +1246,13 @@ function ListaDeContenedores({
         /* La tarjeta recorta lo que sale (overflow hidden): el foco va adentro. */
         .emb-cont-header:focus-visible { outline-offset: -3px; }
         @media (max-width: 640px) {
-          .emb-cont-heading-row:has(input[readonly]) {
+          .emb-cont-heading-row {
             flex-direction: column;
+          }
+          .emb-cont-heading-row > [data-testid="total-sin-facturar"] {
+            align-self: stretch;
+            flex-wrap: wrap;
+            padding: var(--s-2) var(--s-5);
           }
           .emb-cont-heading-row > span:has(input[readonly]) {
             align-self: stretch;
