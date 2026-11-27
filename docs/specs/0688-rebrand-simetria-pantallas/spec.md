@@ -13,6 +13,12 @@ confidencialidad: interno
 
 # SDD-0688 — Simetría de pantallas
 
+## Adenda focal task_3229702085b9 · marca completa en Clientes
+
+Base `8f2c6f7afc18339cf7b7365ebd6f9c85c5043e05`. Allowlist exacta: `app/studio/(app)/clientes/_components/ShippingMarkChip.tsx`, esta spec y `.agents/handoffs/task_3229702085b9.md`. Se permite contraer el chip, partir cadenas completas y envolver sus indicadores; el historial queda limitado al ancho disponible. Se conserva identidad, autorización, semántica, contenido e independencia de CopiarCodigo. Sin truncamiento, title como sustituto de lectura ni ocultación del desborde del documento.
+
+Comparación externa compilada con consumidor real y servicios sintéticos: 36 casos base/candidato, marcas válidas de 8/40 caracteres, 320/641/1280, normal/historial/deshabilitado. Candidato coincide con control sin chip: documento 328/641/1280; base larga normal 561/765/1280. Los 8 px a320 persisten sin chip y quedan fuera de alcance. Teclado Enter/Escape, clic de apertura/cierre y Copiar error/manual/reintento/éxito exacto comprobados. Evidencia, límites, cinco altas F9 sin créditos y catálogo externo caducado por fuente ajena en el handoff propio. No cierra SDD/F9 global ni autoriza publicación.
+
 ## Adenda focal task_d3ab3da8dae1 · mínimos de Carga
 
 Base exacta `808c8c584b087e6d4e66f95922b0096e63981b10`. Allowlist: solo `.root min-width:0` y `.block min-width:0` en `app/studio/(app)/_components/OperacionCargando.module.css`, esta adenda y el handoff propio. Se retiran ambos mínimos tras contraste reversible individual y conjunto, con EsqueletoOperacion real, PostCSS/Tailwind real y fuentes locales cargadas. Las ocho formas, tres densidades y CSS320/390/640/641/1280 conservan cajas y composición en 120/120 casos. El host equivalente se declara en el handoff; no acredita una ruta autenticada completa.
