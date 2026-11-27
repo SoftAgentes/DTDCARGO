@@ -296,6 +296,10 @@ El merge documental `f27de6888088cddea7be3425d14a6d90608f1d46` incorpora el [dic
 
 Sam eligió **menú superpuesto**. El menú muestra los nombres completos sobre la ficha, se puede cerrar y su apertura conserva el ancho disponible del formulario. El ancho y el estado elegidos en escritorio se conservan por separado. La implementación se asigna en un worktree aislado con validación a 320 y 390 px y en el límite de cambio a escritorio. Dirección propone comenzar con el corte de 640 px y una entrada compacta para móvil. Criterios de cierre, teclado, toque, scroll, transición y persistencia quedan en el encargo. Las tres declaraciones de Tracking ligadas al ancho se volverán a medir sobre el comportamiento resultante. Aplican A11Y-01, BTN-01 y MOT-01 a la revisión de interfaz. El validador del plugin vuelve a informar que su registro derivado está desactualizado. La fuente normativa es el registro versionado del repositorio.
 
+- [x] Implementación local entregada. La cabeza `d6fd51b758c448d505e4de728b47c509fd8bc9a4` contiene el producto de `8de09b4c5` y un ajuste documental del recibo. Dirección cotejó las seis rutas, las 40 huellas y los resultados archivados de 20 combinaciones y dos casos adicionales. El banco usa la sidebar y los paneles reales dentro de un marco local con dobles de Next. Recibos en `%LOCALAPPDATA%/DTD-rebrand-evidencia/task_a8609a853a88`.
+- [ ] Revisión independiente despachada en `task_749886d8d86d` / `ctx_ea7aee1a094c`. Incluye coexistencia con otros diálogos, ancho útil, teclado, foco y delta F9. El conteo operativo **82/0/2** corresponde a la composición anterior al menú.
+- [ ] Integrar la cabeza revisada y volver a medir las filas 41, 45 y 47. El zoom nativo, el lector de pantalla y el verify integral siguen pendientes.
+
 ## FUERA DE ALCANCE DETECTADO
 
 El foco cae en `BODY` tras seleccionar una opción de CityPicker, comportamiento observado tanto en la base como en el candidato. La activación del catálogo operativo, CI remoto, publicación y producción conservan sus propios pasos.
