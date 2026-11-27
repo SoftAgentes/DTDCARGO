@@ -34,7 +34,7 @@ Rama local `SoftAgentes/f9-composicion-continuacion-0688`. Publicación de rama 
 ## PENDIENTES DE ESTA TAREA
 
 - Cerrar el catálogo y las dos obligaciones sobre el candidato revisado. El gate operativo actualizado registra 90 residuales y dos obligaciones pendientes. El contraste de prueba del mismo corte deja 55 residuales.
-- Verificar juntas las cuatro posibles bajas de Admin móvil, conservar el mínimo de altura de 44 px y resolver el traslado de gap bloqueado por el contrato. En el escenario de prueba de la composición quedan 15 sitios de Embarques, 9 de Carga, 9 del CSS de edición de Tracking, 6 de Migas, 6 de CopiarCodigo y 10 en otras rutas. La fila.50 de Tracking sigue parcial por la esquina del select y la consecuencia de Guardar Plan. La validación integral requiere cerrar los residuales y fijar la cabeza.
+- Resolver la contabilidad de gap y altura táctil de Admin móvil. Preparar el dictamen por sitio de los nueve pendientes de Carga con sus recibos revisados. En el escenario de prueba de la composición quedan 15 sitios de Embarques, 9 de Carga, 9 del CSS de edición de Tracking, 6 de Migas, 6 de CopiarCodigo y 10 en otras rutas. La fila.50 de Tracking sigue parcial por la esquina del select y la consecuencia de Guardar Plan. La validación integral requiere cerrar los residuales y fijar la cabeza.
 - Delimitar las fases para integración con `origin/main` en `d26a2e787`. A la altura de `c69041fc` hay 72 commits exclusivos de main y 507 exclusivos de la composición, con 1028 archivos en el diff desde la base común. El alcance técnico de esta tanda parte de `5690fdb0`. La integración requiere cotejar dependencias y preparar las PR de cada fase.
 
 ## Entregas incorporadas el 27 de noviembre
@@ -164,6 +164,14 @@ El positivo externo admite 40 créditos y deja 61 residuales y dos obligaciones 
 **APPROVED focal de la única baja en `a6ac1ea39bbb9ad8ff449997605dfe0f5f722e34`.** Se cotejaron 44 artefactos, el diff por bytes y la baja de `9b8061fb42dfe68b8f96555c`, con cero altas. La candidata separada pasa de 101 a 100 incrementos operativos, 0 créditos y 2 obligaciones pendientes. La altura mínima de 44 px sigue acreditada como necesaria en el banco anterior: al omitirla, cayó a 36 px en 16 muestras móviles.
 
 El banco suplementario conservó las tres variantes archivadas y esperó `document.fonts.ready` antes de medir. Las 72 muestras conservan 24/24 pares para la baja de max-width y 24/24 para la variante que retira los mínimos de etiqueta, menú y ancho del botón, cada una contra su control restaurado. La variante de tres bajas conserva max-width y por eso queda pendiente el contraste de las cuatro juntas. El resultado no atribuye por sí mismo la diferencia inicial a la carga de la fuente. Recibos en `%LOCALAPPDATA%/DTD-rebrand-evidencia/admin-max-relectura-director-a6ac1ea3`, con recursos cerrados. La composición conserva 90/0/2.
+
+### Baja conjunta y zoom de la candidata Admin
+
+**APPROVED focal para `92f9be00b274896096449541182194f7fb097a87`.** Se cotejaron 24 artefactos y 24 pares con fuentes cargadas. El diff retira los mínimos de etiqueta, menú y ancho del botón sobre la baja de max-width ya acreditada. El suplemento independiente confirmó zoom nativo 200 % en siete muestras a CSS320, 390, 623, 624 y 1280 px, sin desborde, con caja mínima de 44 × 44 px y foco en el botón al cerrar por teclado en marco estrecho. Se usó banco offline con fronteras simuladas. Recibos `%LOCALAPPDATA%/DTD-rebrand-evidencia/admin-zoom-director-92f9be00-intento2`. La primera preparación se cerró antes de medir porque la sonda CDP de procesos se aplicó al target de página. La segunda registra cierre por perfil y extensión propios.
+
+F9 registra 97 incrementos operativos, 0 créditos y 2 obligaciones pendientes. Se derivó una copia LF del borrador externo con fuente y anclas actuales de los cinco traslados de AdminNav. El borrador previo se rechaza por `FUENTE_CADUCADA` y la permuta de ancla por `ANCLA_CADUCADA`. El positivo actualizado da **40 créditos de prueba y 57 residuales**. Quedan dos sitios de Admin fuera del contraste, el gap fijo de 16 px y la altura mínima de 44 px. Recibos en `%LOCALAPPDATA%/DTD-rebrand-evidencia/admin-f9-relectura-director-92f9be00-intento2`. El primer intento de lectura se conserva, falló antes de medir el inventario por interpretar el índice de huellas como un array. La segunda preparación cotejó el objeto de huellas y preservó el BOM al comparar la hoja CSS con el archivo de fuentes de la entrega.
+
+La composición conserva 90/0/2 y Admin continúa en rama separada con gate operativo rojo. La aprobación corresponde al cambio y al alcance del banco. Quedan CI, verify integral, revisión de integración por fase y publicación.
 
 ## FUERA DE ALCANCE DETECTADO
 
