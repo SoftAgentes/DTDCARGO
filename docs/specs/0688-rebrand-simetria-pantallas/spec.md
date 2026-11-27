@@ -13,6 +13,10 @@ confidencialidad: interno
 
 # SDD-0688 — Simetría de pantallas
 
+## Adenda focal task_70e22b02f176 · lista de Migas
+
+Base d58abe1b04cd8a7c245ceed8ff8295010d960a4a. Allowlist propia: únicamente `.lista margin:0` y `.lista padding:0` en `app/studio/_components/ui/Migas.module.css`, esta adenda y `.agents/handoffs/task_70e22b02f176.md`. Sin otros cambios de producto ni autoridad F9. Retiro respaldado por salida PostCSS/Tailwind real, componente real y banco A/B offline de cuatro consumidores a 320/390/1280, texto normal/largo, geometría, semántica y foco de teclado. F9 92/0/2 → 90/0/2; cero créditos y cero altas. Evidencia, hashes, seis sitios conservados y límites en el handoff propio. Zoom real 200 % no acreditado; no se declara aceptación global de accesibilidad ni cierre de SDD.
+
 ## Fase 8 · Pila propuesta (2026-11-25)
 
 Slice sobre `60d2a7a14925731f7df15b242b6d98fda4b8ceb1`. Allowlist exacta y recibo en `.agents/handoffs/task_700ca595cee6.md`, fijados antes de implementar. Inventario reproducible local: 700 fuentes, 769 coincidencias en 310 archivos, `LOCALAPPDATA/DTD-rebrand-evidencia/0688-f8-pila-60d2/inventario.json`; no autoriza reemplazo masivo.
