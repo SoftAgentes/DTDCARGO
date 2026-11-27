@@ -34,7 +34,7 @@ Rama local `SoftAgentes/f9-composicion-continuacion-0688`. Publicación de rama 
 ## PENDIENTES DE ESTA TAREA
 
 - Cerrar el catálogo y las dos obligaciones sobre el candidato revisado. El gate operativo actualizado registra 90 residuales y dos obligaciones pendientes. El contraste de prueba del mismo corte deja 55 residuales.
-- Validar la presentación móvil de Admin en su rama propia. El turno físico pasó a esa tarea mediante `msg_12a7a6253104`, con proveedor de solo lectura y lock triple cotejado. En el escenario de prueba quedan 15 sitios de Embarques, 9 de Carga, 9 del CSS de edición de Tracking, 6 de Migas, 6 de CopiarCodigo y 10 en otras rutas. La fila.50 de Tracking sigue parcial por la esquina del select y la consecuencia de Guardar Plan. La validación integral requiere cerrar los residuales y fijar la cabeza.
+- Corregir los dos hallazgos de revisión de Admin móvil en su rama propia. En el escenario de prueba quedan 15 sitios de Embarques, 9 de Carga, 9 del CSS de edición de Tracking, 6 de Migas, 6 de CopiarCodigo y 10 en otras rutas. La fila.50 de Tracking sigue parcial por la esquina del select y la consecuencia de Guardar Plan. La validación integral requiere cerrar los residuales y fijar la cabeza.
 - Delimitar las fases para integración con `origin/main` en `d26a2e787`. A la altura de `c69041fc` hay 72 commits exclusivos de main y 507 exclusivos de la composición, con 1028 archivos en el diff desde la base común. El alcance técnico de esta tanda parte de `5690fdb0`. La integración requiere cotejar dependencias y preparar las PR de cada fase.
 
 ## Entregas incorporadas el 27 de noviembre
@@ -137,6 +137,15 @@ A 320 px el marco de Admin tiene 272 px útiles. El menú ocupa 240 px, la separ
 Se incorporó `b5b6a876755bd1a78a892b10a10667a4e05562b6` por merge `b5d25d5c57b12a488e523e703424803b02a259b6`. La revisión cotejó 31 artefactos y la adenda externa del ledger, 24 muestras únicas, 144 contrastes restaurados y 120 recepciones del botón. Se aporta causalidad geométrica para el mínimo vertical del botón y el ancho de la entrada manual. Las otras cuatro declaraciones conservan evidencia parcial. El portapapeles se simuló y se comprobó la selección íntegra del valor ficticio. [Handoff de CopiarCodigo](task_56f28d8dad76.md)
 
 El chip de Shipping Mark provocó desborde bajo un literal sintético de 168 caracteres en el fixture equivalente. Los códigos cortos no reprodujeron el desborde. La ruta de renombrado versionada limita el código a 40 caracteres. Un seguimiento debe reproducir con el chip real, entradas admitidas o históricas justificadas y el marco de Clientes, antes de plantear una corrección. El gate operativo conserva 90/0/2 por identidad de producto y arnés.
+
+### Revisión de la candidata Admin móvil
+
+**CHANGES_REQUESTED en `53f4538049a3c7697b3046fae8a021043ff7ec7c`.** Se cotejaron los 29 artefactos, los tres hashes de producto con los CRLF del checkout medido y las 111 comprobaciones reportadas. El banco independiente leyó los HTML archivados con Chromium local, bloqueó tráfico externo y cerró todos los recursos. Resultado y recibo en `%LOCALAPPDATA%/DTD-rebrand-evidencia/admin-relectura-director-53f453804`.
+
+1. Al elegir Catálogos, enfocar Secciones y pasar al marco ancho, la sección activa permanece en `/studio/admin?section=masterdata` y el foco llega a `/studio/admin?section=company`. La consulta con ambos selectores devuelve el primer enlace que coincide por orden DOM. El banco de origen comprobaba la etiqueta del elemento enfocado. La spec exige priorizar el enlace activo.
+2. En escritorio, el corte anterior mantiene separación y anclaje sticky en 16 px. La candidata usa `--s-4` y mide 12 px en compacta y 10 px en ultra. El presupuesto documentado y la presentación de escritorio deben conservar 16 px.
+
+El candidato separado registra 100 residuales, cero créditos y dos obligaciones pendientes. Son cinco firmas con cambio de contexto por el wrapper y cinco sitios nuevos. Queda pendiente su revisión de F9 por sitio después de la corrección funcional. La composición actual mantiene 90/0/2 y el producto del corte anterior.
 
 ## FUERA DE ALCANCE DETECTADO
 
