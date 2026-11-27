@@ -33,8 +33,8 @@ Rama local `SoftAgentes/f9-composicion-continuacion-0688`. Publicación de rama 
 
 ## PENDIENTES DE ESTA TAREA
 
-- Cerrar el catálogo y las dos obligaciones sobre el candidato revisado. El gate operativo actualizado registra 97 residuales y dos obligaciones pendientes. Los 63 del contraste bajo autoridad ficticia corresponden a la cabeza anterior.
-- En Tracking, verificar si cinco declaraciones de `fieldset` y `legend` pueden retirarse bajo la cascada de producción en Datos y Plan. En el banco conservan el valor al retirarlas por separado. La fila.50 queda parcial por el rectángulo íntegro y la consecuencia de Guardar Plan. Los demás límites de caja conservan el diagnóstico por sitio del segundo dictamen. Quedan además 15 instancias geométricas de Embarques, 9 sitios de Carga, 8 de Migas, 6 de CopiarCodigo y 10 sitios en otras rutas. La validación integral requiere cerrar los residuales y fijar la cabeza.
+- Cerrar el catálogo y las dos obligaciones sobre el candidato revisado. El gate operativo actualizado registra 92 residuales y dos obligaciones pendientes. El contraste de prueba del mismo corte deja 57 residuales.
+- Contrastar los resets de margen y padding de la lista de Migas en sus cuatro consumidores. En el escenario de prueba quedan 15 sitios de Embarques, 9 de Carga, 9 del CSS de edición de Tracking, 8 de Migas, 6 de CopiarCodigo y 10 en otras rutas. La fila.50 de Tracking sigue parcial por la esquina del select y la consecuencia de Guardar Plan. La validación integral requiere cerrar los residuales y fijar la cabeza.
 - Delimitar las fases para integración con `origin/main` en `d26a2e787`. A la altura de `c69041fc` hay 72 commits exclusivos de main y 507 exclusivos de la composición, con 1028 archivos en el diff desde la base común. El alcance técnico de esta tanda parte de `5690fdb0`. La integración requiere cotejar dependencias y preparar las PR de cada fase.
 
 ## Entregas incorporadas el 27 de noviembre
@@ -99,6 +99,17 @@ El scanner retira únicamente `401fa9dd6c633017127bc1eb` y registra cero altas. 
 Se incorporó el handoff `c809c29de7f3f67b6ccd1e494e1b13bcd9fe769e` en `36e6fea8bc64b104d4c88b1632d1e72a6a72b798`. La revisión cotejó 16 huellas, 57 muestras de eventos táctiles confiables y el cierre sin navegador, servidor o puertos propios. El banco aislado en Chromium emuló toque con CDP y registró guardado, lectura, error, reintento, reapertura y foco visible de Datos con acciones ficticias. GPS se interceptó antes de navegar. [Handoff de toque y recuperación](task_1db7f822c639.md)
 
 La altura del select de Plan registró 44→36→44 en el contraste reversible. A 320 y 390 px diez de 64 puntos de la esquina inferior derecha recibieron el fieldset. El control reversible demuestra que el radio de 7 px causa ese resultado. Quedan parciales el rectángulo íntegro de fila.50, la consecuencia de Guardar Plan y la equivalencia de todas las fuentes transitivas históricas. Se conserva el gate de 97 residuales, cero créditos y dos obligaciones por identidad de blobs.
+
+### Cinco retiros de espaciado de Tracking
+
+Se incorporó `dfd2f33f986ca7cb890378df219a73c328f871a2` en `f33578d0cef72d40d2d787bfbdf7ccbfcec04483`. La revisión cotejó 24 artefactos, los siete insumos versionados de PostCSS/Tailwind, el cambio CSS por bytes, 25 comparaciones de estado y 10 pares de espera y error. La salida compilada de `globals.css` conserva margen y padding por su reset de base. Se retiran únicamente cinco firmas, con cero altas y la firma táctil preservada. El banco acredita Datos y Plan con sus estilos de esta cabeza, en densidad compacta, tema claro y puntero fine. [Handoff de los cinco retiros](task_692c80ed86fc.md)
+
+| Escenario medido en `f33578d0` | Créditos | Residuales | Obligaciones |
+| --- | ---: | ---: | --- |
+| Catálogo operativo | 0 | 92 | Dos pendientes. |
+| Borrador externo con identidad de prueba | 35 | 57 | Dos pasan en el contraste. |
+
+La medición operativa terminó exit 1 con 90 firmas. Cotejadas por Git las 12 dependencias externas del borrador. Recibo en `%LOCALAPPDATA%/DTD-rebrand-evidencia/f9-composicion-f33578d0`. Pasaron docs, cápsula y `git diff --check`. Verify integral y CI siguen pendientes.
 
 ## FUERA DE ALCANCE DETECTADO
 
