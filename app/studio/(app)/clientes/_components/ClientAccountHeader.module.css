@@ -1,0 +1,15 @@
+/* Adaptación local: ancho útil por tarjeta, cifra completa y tamaño de densidad como tope. */
+.cuenta > div > div:not(.aviso) {
+  min-width: 0;
+  container-type: inline-size;
+  overflow-wrap: anywhere;
+}
+
+.cuenta > div > div:not(.aviso) > div:first-child {
+  font-size: clamp(1rem, 13cqi, var(--kpi-fs)) !important;
+  line-height: 1.2 !important;
+}
+
+.aviso {
+  min-width: 0;
+}

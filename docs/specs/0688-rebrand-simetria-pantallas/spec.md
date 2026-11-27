@@ -13,6 +13,12 @@ confidencialidad: interno
 
 # SDD-0688 — Simetría de pantallas
 
+## Adenda focal task_79bbc08b840b · cuenta legible a ancho útil
+
+Base `4d02c4e107a997ff13343eac6a56a2d00f6cfb59`. Allowlist exacta: `app/studio/(app)/clientes/_components/ClientAccountHeader.tsx`, `app/studio/(app)/clientes/_components/ClientAccountHeader.module.css`, esta spec y `.agents/handoffs/task_79bbc08b840b.md`. La grilla limita su mínimo al ancho disponible; cada tarjeta conserva la fuente de su densidad hasta que el espacio útil requiere adaptarla, con piso legible y continuación de cadenas extraordinarias. Mantiene los montos completos del formateador real, moneda, precisión, etiquetas, permisos y estados de SDD-0558. El CSS se limita a esta cuenta; KpiCard y los avisos conservan su contrato. Sin cambios de cálculo, backend, catálogo F9 ni producción.
+
+Aceptación focal: comparación física base/candidato de la ruta importada con servicios ficticios en memoria, fuentes locales, tres densidades y CSS320/641/1280; saldo multimoneda ancho, al día, sin permiso y error, recuento de embarques, navegación y editor existente. Registrar DOM, rangos de texto, ancestros de recorte y scroll efectivo. El exceso normal de otra superficie se acredita por contraste reversible y queda separado; no cierra F9 ni esta SDD global. Evidencia, checks y saldo F9 por firma/ocurrencia en el handoff propio. Gobernanza VIS-01/VIS-02/A11Y-01/ERR-01: alcance local y cifras íntegras; CMP-01 no aplica a componente compartido nuevo; permisos y avisos sin cambios.
+
 ## Adenda focal task_3229702085b9 · marca completa en Clientes
 
 Base `8f2c6f7afc18339cf7b7365ebd6f9c85c5043e05`. Allowlist exacta: `app/studio/(app)/clientes/_components/ShippingMarkChip.tsx`, esta spec y `.agents/handoffs/task_3229702085b9.md`. Se permite contraer el chip, partir cadenas completas y envolver sus indicadores; el historial queda limitado al ancho disponible. Se conserva identidad, autorización, semántica, contenido e independencia de CopiarCodigo. Sin truncamiento, title como sustituto de lectura ni ocultación del desborde del documento.
