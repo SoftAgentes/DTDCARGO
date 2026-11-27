@@ -722,8 +722,6 @@ export function StudioSidebar({
             title={t("chrome.sidebar.collapse")}
             aria-label={t("chrome.sidebar.collapse")}
             style={{
-              width: 32,
-              height: 32,
               flexShrink: 0,
               display: "inline-flex",
               alignItems: "center",
