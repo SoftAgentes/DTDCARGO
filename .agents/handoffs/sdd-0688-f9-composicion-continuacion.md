@@ -34,7 +34,7 @@ Rama local `SoftAgentes/f9-composicion-continuacion-0688`. Publicación de rama 
 ## PENDIENTES DE ESTA TAREA
 
 - Cerrar el catálogo y las dos obligaciones sobre el candidato revisado. El contraste actualizado deja 63 residuales bajo autoridad ficticia. Los 98 residuales y las dos obligaciones siguen abiertos en el gate operativo.
-- Siguiente validación focal en 15 declaraciones de `ShipmentEditing.module.css` del panel de Tracking. Priorizar controles que acrediten reflujo, teclado y superficie táctil. Quedan además 15 instancias geométricas de Embarques, 9 sitios de Carga, 8 de Migas, 6 de CopiarCodigo y 10 sitios en otras rutas. La validación integral requiere cerrar los residuales y fijar la cabeza.
+- En Tracking, cerrar la evidencia de fecha nativa y superficie receptora de los controles compuestos. Para los doce resets y límites de caja, cotejar reglas ganadoras y cobertura antes de decidir si hace falta otro contraste o una propuesta de simplificación. Quedan además 15 instancias geométricas de Embarques, 9 sitios de Carga, 8 de Migas, 6 de CopiarCodigo y 10 sitios en otras rutas. La validación integral requiere cerrar los residuales y fijar la cabeza.
 - Delimitar las fases para integración con `origin/main` en `d26a2e787`. A la altura de `c69041fc` hay 72 commits exclusivos de main y 507 exclusivos de la composición, con 1028 archivos en el diff desde la base común. El alcance técnico de esta tanda parte de `5690fdb0`. La integración requiere cotejar dependencias y preparar las PR de cada fase.
 
 ## Entregas incorporadas el 27 de noviembre
@@ -66,6 +66,19 @@ El handoff `fd01ada8376bd5f99d58f5c78801ba40b5cb53c9` se incorporó en `dbbc1529
 | Catálogo operativo y autoridad vigentes | 0 | 98 | Dos pendientes. |
 
 La incorporación añade solo documentación respecto a la cabeza medida. CityDrawer y BulkBar siguen fuera del borrador. La identidad operativa requiere revisión independiente en una cabeza que acredite las cuotas y obligaciones.
+
+### Dictamen focal de edición de Tracking
+
+Se incorporó `ff576f2162c6fc30f911de84dbbc55d45211f785` por merge `329a53794a68879d29b3ec2b7b6dc45eaf6b1eca`. El Director cotejó las 25 huellas de evidencia, las 15 firmas con el mapa anterior y el cierre de navegador y servidor. El handoff se normalizó para que sus caracteres y columnas Markdown se lean correctamente. Los artefactos con sus hashes se conservaron. [Handoff del banco Tracking](task_5a82d2a51d73.md)
+
+| Resultado en el corte `b392213d3` | Sitios | Evidencia pendiente |
+| --- | --- | --- |
+| PASÓ focal | 1, límite `65ch` de la ayuda | El contraste de caja se acredita con el texto ficticio en los estados medidos. Sigue pendiente la decisión de cuota. |
+| NO DISPONIBLE | 12, resets y límites de caja | La omisión individual conservó la geometría en la matriz. Identificar cascada y un escenario que distinga cada declaración. |
+| NO DISPONIBLE | 1, ancho de fecha nativa | La media cambia al cruzar 600/601 px. La caja se mantiene al omitir el literal. Falta atribuir la medida a la declaración efectiva. |
+| NO DISPONIBLE | 1, objetivo de 44 px | Falta cubrir todas las ramas del selector, el estado posterior al guardado y la superficie que recibe el toque. |
+
+El banco observó geometría, DOM y árbol AX en doce combinaciones únicas. La ventana no tenía foco activo. Se acreditaron cero créditos nuevos y el gate conserva 98 residuales operativos por identidad de producto, scanner, baseline y catálogo.
 
 ## FUERA DE ALCANCE DETECTADO
 
