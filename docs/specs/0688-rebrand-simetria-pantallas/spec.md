@@ -1656,3 +1656,17 @@ focal comprueba por separado marca, objetivo del toggle y tirador con fuentes
 idénticas de Shell salvo el parche, contra la base. La evidencia de puntero se
 identifica por el tipo real de evento observado. El delta F9 se registra por
 sitio con el scanner vigente y la activación de cuotas continúa en revisión.
+
+### F9 · recepción táctil del arrastre de Shell
+
+Encargo `task_2c45ab97a6cb`, base `5d6d375fde1ff3d5dabeefbfff77e2c1a7d26102`.
+El tirador abierto debe recibir el gesto horizontal iniciado en su franja,
+capturarlo y guardar al soltar el ancho ajustado entre 200 y 280 px. El banco
+parte de 200 px en Chromium táctil a 390 × 844, densidad ultra. Comprueba el
+arrastre a 240 y la recarga de la preferencia guardada, la cancelación, el
+scroll fuera de la franja y la operación existente del botón de 44 × 44,
+del ratón y del teclado. El tirador conserva su lugar fuera del recorrido de Tab.
+
+Allowlist de producto en `app/studio/(app)/_components/`: `StudioSidebar.tsx`
+y `StudioSidebar.module.css`. Documentación en esta adenda y el
+[handoff de la prueba](../../../.agents/handoffs/task_2c45ab97a6cb.md).

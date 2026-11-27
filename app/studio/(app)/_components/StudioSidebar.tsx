@@ -248,8 +248,10 @@ export function StudioSidebar({
   const asideRef = useRef<HTMLElement | null>(null);
   const [resizeHover, setResizeHover] = useState(false);
   const startResize = (e: ReactPointerEvent<HTMLDivElement>) => {
-    e.preventDefault();
     const handle = e.currentTarget;
+    // El ajuste táctil puede entregar a la tira un toque del nav contiguo.
+    if (e.pointerType === "touch" && !handle.contains(document.elementFromPoint(e.clientX, e.clientY))) return;
+    e.preventDefault();
     const aside = asideRef.current;
     const startX = e.clientX;
     const startW = aside?.getBoundingClientRect().width ?? SB_MIN;
@@ -877,11 +879,10 @@ export function StudioSidebar({
         </button>
       </div>
 
-      {/* Slider de ancho: arrastrá el borde derecho para ajustar el menú.
-          Hit-area de 8px con un hairline visible en reposo (descubribilidad);
-          doble-click resetea al ancho default. */}
+      {/* Tira de ajuste de ancho. El doble clic restaura el ancho inicial. */}
       {!collapsed && (
         <div
+          className={styles.resizeHandle}
           onPointerDown={startResize}
           onDoubleClick={resetWidth}
           onMouseEnter={() => setResizeHover(true)}

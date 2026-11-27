@@ -36,3 +36,25 @@
     min-height: 45px;
   }
 }
+
+@media (any-pointer: coarse) {
+  .resizeHandle {
+    overflow: hidden;
+    touch-action: pan-y pinch-zoom;
+  }
+
+  /* Chromium considera la caja con estado activo al elegir el destino
+     táctil. Se extiende hacia afuera y se recorta a la tira de 8 px
+     para que el borde interior del botón siga recibiendo su toque. */
+  .resizeHandle::after {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    width: var(--s-10);
+  }
+
+  .resizeHandle:active::after {
+    background: var(--accion-soft);
+  }
+}
