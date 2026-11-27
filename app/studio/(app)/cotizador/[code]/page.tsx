@@ -99,7 +99,14 @@ export default async function QuoteDetailPage({
         </span>
         <h1
           className="studio-display"
-          style={{ fontSize: 24, margin: 0, color: "var(--ink)", flex: 1, minWidth: 0 }}
+          style={{
+            fontSize: 24,
+            margin: 0,
+            color: "var(--ink)",
+            flex: 1,
+            minWidth: "min(100%, 12rem)",
+            overflowWrap: "anywhere",
+          }}
         >
           {quote.client_name}
         </h1>
