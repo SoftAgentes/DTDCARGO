@@ -1732,3 +1732,15 @@ el tamano local, aunque su omision no discrimina en el layout ordinario.
 Evidencia y limites: `.agents/handoffs/task_29c5bb9b243a.md`.
 Las 20 discrepancias historicas siguen separadas. No se promueven creditos
 ni autoridad. Filas 26, 27, 28 y 31 fuera de alcance.
+
+### Adenda focal — identidad de Servicio y Estado (task_7e89847917f1)
+
+En GroupedTable, los dos col de Servicio y Estado incorporan únicamente
+`data-columna="servicio"` y `data-columna="estado"`. Conservan orden y width
+140; el atributo identifica evidencia, no estilos ni política compartida.
+El selector JSX vigente distingue los sitios de firma compartida sin ampliar
+el protocolo. Banco externo A/B: 320 y 1280, DDP/fallback, con/sin Adjuntos;
+asociación col/th/td y geometría idénticas, con negativo de permuta de identidad.
+140 es ancho declarado: el layout de escritorio puede expandirlo, igual en A/B.
+No cambia el inventario ni la autoridad. Reanclaje integral del modelo externo
+pendiente de Dirección; recibos y límites en el handoff de la tarea.
