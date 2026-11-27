@@ -187,7 +187,6 @@ export default async function InvoiceDetailPage({
           style={{
             font: "800 18px/1 var(--f-mono)",
             overflowWrap: "anywhere",
-            minWidth: 0,
             color: "var(--ink)",
             letterSpacing: "0.02em",
             padding: "8px 14px",
