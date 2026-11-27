@@ -5,10 +5,11 @@
 .mobileControl, .mobileTrigger { min-width: 44px; min-height: 44px; background: var(--bg-side-btn); color: var(--ink-side-strong); border: 0; font: inherit; }
 .mobileControl:focus-visible, .mobileTrigger:focus-visible { outline: 2px solid var(--ink-side-strong); outline-offset: -2px; }
 .mobileControl:focus-visible { border-radius: 0; }
+.mobileTrigger:focus-visible { outline-color: var(--accion); }
 /* Protege también el primer render anterior a recuperar preferencias. */
 @media (max-width: 640px) {
   .desktopPanel { display: none !important; }
-  .mobileTrigger { display: block; position: sticky; top: 0; align-self: flex-start; flex-shrink: 0; writing-mode: vertical-rl; padding: var(--s-2); }
+  .mobileTrigger { display: block; position: sticky; top: 0; align-self: flex-start; flex-shrink: 0; writing-mode: vertical-rl; padding: var(--s-2); color: var(--ink); }
   .mobilePanel { width: min(320px, 100vw) !important; height: 100dvh !important; transition: none !important; }
   .mobilePanel nav { overscroll-behavior: contain; }
   .mobilePanel nav a span { white-space: normal !important; overflow-wrap: anywhere; }
