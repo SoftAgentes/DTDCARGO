@@ -268,6 +268,12 @@ El merge documental `fc934abb11308c2ea86ccd14319b5f750fcf0736` incorpora [la rep
 
 Con Enter se cierra y se recupera la selección de categoría por teclado. El banco comprueba persistencia de 280 px y del estado cerrado tras recargar. A 320 px, el estado abierto inicial alcanza zona de 36 px y tarjeta sin ancho interior útil. Este hallazgo permite tratar el caso como alcanzable sin extrapolar a SSR autenticado ni coordenadas verticales completas. Fila 41, 45 y 47 conservadas sin cuota. Dirección solicita decisión sobre navegación móvil superpuesta o barra compacta, con preferencias de escritorio independientes. El inventario y catálogo conservan sus blobs. Operativo **82/0/2**, prueba **56/26**. Recibo de revisión en `%LOCALAPPDATA%/DTD-rebrand-evidencia/f9-tracking-sidebar-revision-director-706b0225`.
 
+### Seis sitios de Migas en anchos útiles
+
+El merge documental `063d334970e8328b26f2b795940d4ebdd7752762` incorpora el [dictamen de Migas](task_8d88afdc3545.md) de `c219ceda189558a11f814e4340a010ae9ee86e11`. Se cotejaron 27 artefactos, 3600 blobs del staging contra Git, 14 inputs físicos y tres locks. La primera lectura de inputs se corrigió para resolver sus rutas relativas desde el staging. Los 40 estados acreditan llegada por Tab, foco visible, centro receptor y anillo computado dentro del viewport. El conjunto registra 400 restauraciones comprobadas por el runner. El supuesto candidato HTML es idéntico a la base, coherente con la entrega documental.
+
+El mínimo de altura del enlace conserva **44 px** en 40/40 y omitirlo reduce su altura a **19,5 o 39 px**. Las otras cinco declaraciones conservan las cajas en el contraste; la redundancia general queda pendiente. La cobertura de toque confiable, activación local y clip por ancestros se mantiene abierta antes de proponer una cuota de objetivo táctil. Se conserva la medición previa de zoom nativo con su alcance. Producto intacto. Por identidad de blobs, operativo **82/0/2** y prueba **56/26**. Recibo en `%LOCALAPPDATA%/DTD-rebrand-evidencia/f9-migas-revision-director-c219ceda`. La elección de navegación móvil continúa pendiente.
+
 ## FUERA DE ALCANCE DETECTADO
 
 El foco cae en `BODY` tras seleccionar una opción de CityPicker, comportamiento observado tanto en la base como en el candidato. La activación del catálogo operativo, CI remoto, publicación y producción conservan sus propios pasos.
