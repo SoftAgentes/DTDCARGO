@@ -1765,3 +1765,9 @@ en [.agents/handoffs/task_a2b1b7d0c5fd.md](../../../.agents/handoffs/task_a2b1b7
 Inventario: dos bajas, cero altas, operativo 85/0/2 antes 87/0/2. El catálogo
 externo de prueba 54/33 queda intacto y pendiente de reanclaje por Dirección.
 Lint/tipos focales, docs y diff pasan; sin verify integral, CI ni publicación.
+
+### F9 · cajas de Tracking bajo el layout de ficha · task_df191295c89e
+
+Base ac21eaef18be81f184b35408a6b552af142fe8de. Se retiran únicamente `.section min-width:0` y `.grid > div min-width:0` de ShipmentEditing.module.css, firmas 417df478c14e429a9f7e9985 y d96f5a3f4a427ecdd7ca17ec. Contraste offline por sitio, control artificial sensible, restauración y candidato conjunto compilado con PostCSS/Tailwind real y fuentes locales: 44 comparaciones conservan geometría/scroll y foco registrado por teclado. El host reproduce ancestros de la ficha, tarjetas, sidebar sticky expandido/colapsado y grids a 600/601, 900/901 y 1599/1600, además de 320/390 y cortes ultra. No acredita shell autenticado completo.
+
+Se conservan filas 39/41/45/47 con testigos de cambio geométrico, y fila 40 por evidencia insuficiente sobre estados internos de controles; 48/50 quedan fuera. Operativo 85/0/2 → 83/0/2, dos bajas exclusivas y cero altas. Catálogo de prueba recibido 55/30 intacto, pendiente de revalidación por Dirección; autoridad nula y sin crédito productivo. Evidencia, límites y cierre en el [handoff](../../../.agents/handoffs/task_df191295c89e.md). Sin cierre global F9/SDD, verify integral, servicios reales ni publicación.
