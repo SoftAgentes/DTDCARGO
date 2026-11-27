@@ -13,6 +13,12 @@ confidencialidad: interno
 
 # SDD-0688 — Simetría de pantallas
 
+## Adenda focal task_bf0d575da187 · código y campo manual conservados
+
+Base exacta `65d31ed8941bcc2bb8787556d550a992028387c1`. Allowlist: únicamente el `minWidth:0` del span de shipment.code en ShipmentHeader.tsx, firma `fabef99cdd2b7d27181de407`, y el del input readOnly manual de CopiarCodigo.tsx, firma `5369e23dbeebd06f8559edad`, esta adenda y `.agents/handoffs/task_bf0d575da187.md`. Ambos se conservan: no cambia producto, JS, wrapper ni botón. La igualdad de cajas en 64 muestras de Tracking y 48 de los consumidores compartidos no alcanza para demostrar lectura y ausencia de recorte de todo el contrato. Quedan pendientes rangos de texto/recortes, calibración sensible del span y formato de contenedor validado contra dominio. El monto real intercepta el clic en Embarques320 con y sin omisión; se conserva el recibo fallido y el diagnóstico por teclado sin afirmar éxito de puntero.
+
+Banco offline serial con Page/Layout y hermanos reales de Tracking, Page de Factura y consumidores reales de Cliente/Embarques; servicios y adaptadores Next doblados, sin datos reales. Se corrigieron y preservaron recibos iniciales de formato ordinario incorrecto y ocultamiento CN con admin. Prueba focal14/14 y gates documentales; sin verify global, instalaciones, push, PR ni publicación. Delta F9 cero:92 ocurrencias/90 firmas, cero créditos y dos obligaciones pendientes; catálogo de ensayo sin modificar, digest `da55e4259a1a2925326363e16a07713962aff62a3452bd155f7eb8eebc2390d1`. Evidencia, límites y hashes en el handoff propio; esta adenda no cierra F9 ni la SDD global.
+
 ## Adenda focal task_79bbc08b840b · cuenta legible a ancho útil
 
 Base `4d02c4e107a997ff13343eac6a56a2d00f6cfb59`. Allowlist exacta: `app/studio/(app)/clientes/_components/ClientAccountHeader.tsx`, `app/studio/(app)/clientes/_components/ClientAccountHeader.module.css`, esta spec y `.agents/handoffs/task_79bbc08b840b.md`. La grilla limita su mínimo al ancho disponible; cada tarjeta conserva la fuente de su densidad hasta que el espacio útil requiere adaptarla, con piso legible y continuación de cadenas extraordinarias. Mantiene los montos completos del formateador real, moneda, precisión, etiquetas, permisos y estados de SDD-0558. El CSS se limita a esta cuenta; KpiCard y los avisos conservan su contrato. Sin cambios de cálculo, backend, catálogo F9 ni producción.
