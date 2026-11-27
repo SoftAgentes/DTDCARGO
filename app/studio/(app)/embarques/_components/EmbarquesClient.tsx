@@ -1914,7 +1914,7 @@ function GroupedTable({
                   style={{ minWidth: anchoMinimo }}>
                   <colgroup>
                     <col style={{ width: 48 }} /><col style={{ width: 180 }} /><col style={{ width: 200 }} />
-                    <col style={{ width: 140 }} /><col style={{ width: 140 }} /><col style={{ width: 190 }} />
+                    <col data-columna="servicio" style={{ width: 140 }} /><col data-columna="estado" style={{ width: 140 }} /><col style={{ width: 190 }} />
                     <col style={{ width: 90 }} />{adjuntos !== null && <col style={{ width: 108 }} />}
                     <col style={{ width: 110 }} />
                   </colgroup>
