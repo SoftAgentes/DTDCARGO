@@ -1,0 +1,9 @@
+/* Solo las acciones de Configuraci?n del resumen permiten varias l?neas. */
+.configurationLink.configurationLink {
+  max-width: 100%;
+  box-sizing: border-box;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: inherit;
+  padding-block: var(--s-2);
+}
