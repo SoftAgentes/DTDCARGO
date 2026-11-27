@@ -4,6 +4,7 @@
 .mobileDialog::backdrop { background: var(--scrim); }
 .mobileControl, .mobileTrigger { min-width: 44px; min-height: 44px; background: var(--bg-side-btn); color: var(--ink-side-strong); border: 0; font: inherit; }
 .mobileControl:focus-visible, .mobileTrigger:focus-visible { outline: 2px solid var(--ink-side-strong); outline-offset: -2px; }
+.mobileControl:focus-visible { border-radius: 0; }
 /* Protege también el primer render anterior a recuperar preferencias. */
 @media (max-width: 640px) {
   .desktopPanel { display: none !important; }
