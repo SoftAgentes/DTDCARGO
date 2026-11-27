@@ -1,6 +1,6 @@
 /* BTN-01: ampliar solo los dos objetivos de contraer/expandir. */
 .mobileTrigger { display: none; }
-.mobileDialog { border: 0; padding: 0; margin: 0; max-width: 100vw; max-height: 100dvh; background: var(--grad-navy); color: var(--ink-side); }
+.mobileDialog { border: 0; max-width: 100vw; max-height: 100dvh; background: var(--grad-navy); color: var(--ink-side); }
 .mobileDialog::backdrop { background: var(--scrim); }
 .mobileControl, .mobileTrigger { min-width: 44px; min-height: 44px; background: var(--bg-side-btn); color: var(--ink-side-strong); border: 0; font: inherit; }
 .mobileControl:focus-visible, .mobileTrigger:focus-visible { outline: 2px solid var(--ink-side-strong); outline-offset: -2px; }
