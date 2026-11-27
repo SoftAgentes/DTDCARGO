@@ -45,6 +45,11 @@
 }
 
 @media (pointer: coarse) {
+  /* BTN-01: objetivos touch para grupos desktop. */
+  .desktopPanel nav button[aria-controls] {
+    min-height: 44px;
+  }
+
   .collapseControl {
     --collapse-target: 44px;
   }
