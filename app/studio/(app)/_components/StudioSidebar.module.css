@@ -5,11 +5,18 @@
   min-height: var(--collapse-target);
 }
 
-/* El área crece hacia el espacio libre, sin desplazar el icono o la navegación. */
-.headerCollapse {
-  margin-inline: calc((26px - var(--collapse-target)) / 2);
+/* La fila abierta reserva al final la misma tira que usa el tirador. */
+.brandRowOpen {
+  padding-inline: var(--s-4) var(--s-2);
+  gap: var(--s-1);
 }
 
+.brandLogoOpen {
+  flex: 1;
+  container-type: inline-size;
+}
+
+/* El objetivo del pie conserva su margen para usar el espacio libre. */
 .footerCollapse {
   margin-block: calc((30px - var(--collapse-target)) / 2);
 }
@@ -27,5 +34,27 @@
   /* La vista ultra deja 43px interiores por el borde; evita recortar el toque. */
   .brandRow {
     min-height: 45px;
+  }
+}
+
+@media (any-pointer: coarse) {
+  .resizeHandle {
+    overflow: hidden;
+    touch-action: pan-y pinch-zoom;
+  }
+
+  /* Chromium considera la caja con estado activo al elegir el destino
+     táctil. Se extiende hacia afuera y se recorta a la tira de 8 px
+     para que el borde interior del botón siga recibiendo su toque. */
+  .resizeHandle::after {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    width: var(--s-10);
+  }
+
+  .resizeHandle:active::after {
+    background: var(--accion-soft);
   }
 }
