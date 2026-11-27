@@ -280,3 +280,21 @@ correcto; una copia externa que sólo cambia la huella usa una identidad de
 prueba nueva y debe conservar sitios/saldos. Usar el digest anterior en esa
 copia debe fallar por `AUTORIDAD_DIGEST`. Ningún archivo de catálogo,
 baseline o digest productivo se modifica mediante este contrato.
+
+#### Corrección del vínculo entre huella y aplicación (task_4eb45cbdf441)
+
+El contraste de revisión de844c3d49 demostró que sellar sólo el predicado no
+ligaba el catálogo a su aplicación: quitar la llamada de `guardasPrevias`
+restauraba el rechazo sin alterar la huella. Se mueve `guardasPrevias`
+**intacta** junto al predicado y antes del delimitador del tramo crudo.
+Quedan cubiertos tanto el predicado como esa llamada y el cuerpo existente
+de la función; no se amplía la huella al archivo completo ni se introduce
+un número manual de versión. Las funciones de preparación/salida, el
+descriptor y la validación posterior conservan sus límites de cobertura.
+
+El negativo versionado retira la llamada por su texto exacto único, sin
+depender de una línea, y exige una huella diferente. El contraste externo
+ejecuta esa única copia alterada: el alias válido vuelve a ser opaco y un
+catálogo ligado a la huella candidata se rechaza por `SCANNER_HUELLA`.
+Esto cubre la regresión concreta reproducida, no prueba que toda posible
+mutación fuera del tramo sellado quede detectada ni modela efectos de React.

@@ -172,6 +172,15 @@ test('unidad F9: alias local directo válido se borra sin modelar valores', () =
   // Describe elegibilidad sintáctica, no equivalencia de efectos o de ramas React.
 });
 
+test('unidad F9: quitar la aplicación del alias cambia la huella sellada', () => {
+  const bytes = fs.readFileSync(new URL('../qa/higiene-estilos.mjs', import.meta.url), 'utf8');
+  const invocation = '    if (aliasTipoLocalPrevio(statement)) continue;\n';
+  assert.equal(bytes.split(invocation).length, 2);
+  const mutant = bytes.replace(invocation, '');
+  assert.notEqual(huellaScannerCrudo(Buffer.from(mutant)), huellaScannerCrudo(Buffer.from(bytes)));
+  // El contraste de ejecución y SCANNER_HUELLA usa una sola copia externa en el banco.
+});
+
 test('unidad F9: alias no amplía preparación, otros flujos ni callbacks', () => {
   const alias = 'type Unit={x:number};';
   for (const [statement, error] of [

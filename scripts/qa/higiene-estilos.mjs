@@ -136,6 +136,28 @@ function aliasTipoLocalPrevio(statement) {
     && !statement.getSourceFile().parseDiagnostics.length;
 }
 
+function guardasPrevias(block, child, unsupported) {
+  const branches = [];
+  const simple = statement => ts.isVariableStatement(statement) || ts.isExpressionStatement(statement)
+    || ts.isFunctionDeclaration(statement) || ts.isEmptyStatement(statement);
+  for (const statement of block.statements) {
+    if (statement === child) break;
+    if (simple(statement)) continue;
+    if (aliasTipoLocalPrevio(statement)) continue;
+    if (ts.isIfStatement(statement)) {
+      const thenEnds = salidaGarantizada(statement.thenStatement);
+      const elseEnds = salidaGarantizada(statement.elseStatement);
+      const rest = thenEnds ? statement.elseStatement : statement.thenStatement;
+      if (thenEnds !== elseEnds && (!rest || simple(rest))) {
+        branches.push(rama('if', statement.expression, thenEnds ? 'after-else' : 'after-then'));
+        continue;
+      }
+    }
+    unsupported.add(ts.SyntaxKind[statement.kind] + ' previo');
+  }
+  return branches;
+}
+
 // FIN DEL SCANNER CRUDO F9
 
 const sha256 = data => crypto.createHash('sha256').update(data).digest('hex');
@@ -214,28 +236,6 @@ function salidaGarantizada(statement) {
   if (!ts.isBlock(statement) || !statement.statements.length) return false;
   const body = [...statement.statements];
   return body.slice(0, -1).every(preparacion) && salidaGarantizada(body.at(-1));
-}
-
-function guardasPrevias(block, child, unsupported) {
-  const branches = [];
-  const simple = statement => ts.isVariableStatement(statement) || ts.isExpressionStatement(statement)
-    || ts.isFunctionDeclaration(statement) || ts.isEmptyStatement(statement);
-  for (const statement of block.statements) {
-    if (statement === child) break;
-    if (simple(statement)) continue;
-    if (aliasTipoLocalPrevio(statement)) continue;
-    if (ts.isIfStatement(statement)) {
-      const thenEnds = salidaGarantizada(statement.thenStatement);
-      const elseEnds = salidaGarantizada(statement.elseStatement);
-      const rest = thenEnds ? statement.elseStatement : statement.thenStatement;
-      if (thenEnds !== elseEnds && (!rest || simple(rest))) {
-        branches.push(rama('if', statement.expression, thenEnds ? 'after-else' : 'after-then'));
-        continue;
-      }
-    }
-    unsupported.add(ts.SyntaxKind[statement.kind] + ' previo');
-  }
-  return branches;
 }
 
 function descriptorJsx(nodo) {
