@@ -71,7 +71,7 @@ export function ShippingMarkChip({
   const hayAlgoQueMostrar = historial.length > 0 || canEdit;
 
   return (
-    <div ref={caja} style={{ position: "relative", minWidth: 0, maxWidth: "100%" }}>
+    <div ref={caja} style={{ position: "relative", minWidth: "min(340px, 100%)", maxWidth: "100%" }}>
       <button
         type="button"
         onClick={() => hayAlgoQueMostrar && setAbierto((v) => !v)}

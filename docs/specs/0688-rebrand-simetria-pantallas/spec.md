@@ -1884,3 +1884,9 @@ Fine641/900 y móvil320/640 conservan geometría, al igual que marca/Contraer/ti
 En origen, destino e intermedias, confirmar una opción existente aplica una sola selección, cierra la lista y devuelve el foco al botón que la abrió si sigue montado y habilitado. Tab continúa desde ese botón. Al salir por un control exterior, ese control conserva el foco. La búsqueda, la lectura completa de las opciones largas, el borrador de la ruta y el alta de ciudades conservan su comportamiento.
 
 La única ruta de producto autorizada es `app/studio/(app)/admin/rutas/_components/CityPicker.tsx`. La aceptación compara el mismo RouteDrawer con datos ficticios a 320 y 541 px por teclado, puntero y contacto. Se verifica la identidad del disparador en el DOM, el valor del formulario y el control siguiente. El mínimo de ancho de la fila 17 sigue pendiente de atribución.
+
+### Reparaci�n del editor Shipping Mark � task_8bc05effd9c7
+
+Base exacta 1f784329937187e48b9fdabc79daa7e85c9a697e. Allowlist exclusiva: app/studio/(app)/clientes/_components/ShippingMarkChip.tsx, esta spec y .agents/handoffs/task_8bc05effd9c7.md. El m�nimo del wrapper pasa a min(340px, 100%): el panel conserva 340px cuando caben y se limita a la ficha en m�vil, independientemente del bot�n corto. Sin cambios de negocio, permisos, backend ni CopiarCodigo.
+
+Cumplimiento focal VIS/A11Y: testigo rojo de 136,203px/client134/scroll163 en ambos viewports, candidato228px/client226/scroll226 a320 y340px/client338/scroll338 a1280. Campos y acciones dentro del panel y viewport antes de escribir y tras Tab; draft, Cancelar, Escape y reapertura pasan. Matriz36 pasa con lectura40 caracteres, historial y copia controlada exacta. Exceso global8px a320 preexistente conservado. F9 firmas92?91 y ocurrencias94?93, una baja minWidth0 sin altas, sin cuotas/cr�ditos/autoridad. Evidencia y l�mites en handoff propio; SDD general conserva estado.
