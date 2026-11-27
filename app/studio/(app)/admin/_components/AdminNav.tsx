@@ -140,7 +140,7 @@ export function AdminNav({ isSuperadmin }: { isSuperadmin: boolean }) {
                 >
                   {Icon[s.icon]?.(15)}
                 </span>
-                <span style={{ flex: 1, minWidth: 0, overflowWrap: "anywhere" }}>{s.label}</span>
+                <span style={{ flex: 1, overflowWrap: "anywhere" }}>{s.label}</span>
                 {s.external && (
                   <span aria-hidden style={{ color: "var(--ink-soft)", display: "inline-flex", flexShrink: 0 }}>
                     {Icon.external?.(13)}

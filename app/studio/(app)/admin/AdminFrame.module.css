@@ -10,14 +10,12 @@
 }
 
 .menu {
-  min-width: 0;
   position: sticky;
   top: 16px;
 }
 
 .menu .toggle {
   display: none;
-  min-width: 44px;
   min-height: 44px;
   white-space: normal;
 }

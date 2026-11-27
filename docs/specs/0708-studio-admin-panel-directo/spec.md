@@ -370,3 +370,27 @@ El positivo externo40/61 conserva su identidad de prueba y no da autoridad.
 Gap16/top16, grid, estructura, catálogo, permisos y foco permanecen intactos.
 Evidencia y límites en `.agents/handoffs/task_c75c0342eb9e.md` y paquete externo.
 Resultado local pendiente de revisión independiente; SDD continúa en curso.
+
+## Adenda task_b53c079249a2 — tres bajas conjuntas sobre a6ac1ea3
+
+Base exacta a6ac1ea39bbb9ad8ff449997605dfe0f5f722e34, que ya conserva la baja
+individual de max-width. Allowlist: AdminNav.tsx solo minWidth de etiqueta,
+AdminFrame.module.css solo min-width de menú y botón, esta adenda y handoff.
+Se retiran ba863cafbfcaa04b3252a2b2, 592f2cd693373ae68c263201 y
+4b2fa0b30915f6dd3509c1e7 sin sustituciones. min-height44 permanece.
+
+Banco offline único serial: 24 pares base/candidata, compacta/ultra, texto
+normal/largo, CSS320/390, marco575/576, escritorio y marco180 simulado.
+Espera explícita fonts.ready tras montar texto/abrir estado y status loaded
+registrado antes de medir. Igualdad de geometría, contención, reflujo,
+hit central, Enter/Space, cierre y foco en Catálogos activo al ensanchar.
+Los mínimos computados cambian: etiqueta0→auto, menú0→auto, botón44→0.
+El botón visible conserva al menos44x44. No es prueba de shell autenticado,
+router real, lector real ni zoom nativo; no se repiten checks históricos.
+
+F9 inventario(root) real:100/0/2→97/0/2, exactamente tres bajas y cero altas.
+Huellas de grupos restantes iguales; propietarios/anclas registrados aparte.
+La propuesta externa de cinco traslados requiere renovar identidad de fuente
+y anclas AdminNav: no se activa ni acredita autoridad. Gap pendiente intacto.
+Recibos y límites en .agents/handoffs/task_b53c079249a2.md. SDD sigue en curso;
+revisión independiente, integración y publicación son pasos pendientes.
