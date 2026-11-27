@@ -34,7 +34,7 @@ Rama local `SoftAgentes/f9-composicion-continuacion-0688`. Publicación de rama 
 ## PENDIENTES DE ESTA TAREA
 
 - Cerrar el catálogo y las dos obligaciones sobre el candidato revisado. El gate operativo actualizado registra 90 residuales y dos obligaciones pendientes. El contraste de prueba del mismo corte deja 55 residuales.
-- Completar los contrastes de las cinco reglas nuevas de Admin móvil y decidir el tratamiento del traslado de gap bloqueado por el contrato. En el escenario de prueba de la composición quedan 15 sitios de Embarques, 9 de Carga, 9 del CSS de edición de Tracking, 6 de Migas, 6 de CopiarCodigo y 10 en otras rutas. La fila.50 de Tracking sigue parcial por la esquina del select y la consecuencia de Guardar Plan. La validación integral requiere cerrar los residuales y fijar la cabeza.
+- Verificar juntas las cuatro posibles bajas de Admin móvil, conservar el mínimo de altura de 44 px y resolver el traslado de gap bloqueado por el contrato. En el escenario de prueba de la composición quedan 15 sitios de Embarques, 9 de Carga, 9 del CSS de edición de Tracking, 6 de Migas, 6 de CopiarCodigo y 10 en otras rutas. La fila.50 de Tracking sigue parcial por la esquina del select y la consecuencia de Guardar Plan. La validación integral requiere cerrar los residuales y fijar la cabeza.
 - Delimitar las fases para integración con `origin/main` en `d26a2e787`. A la altura de `c69041fc` hay 72 commits exclusivos de main y 507 exclusivos de la composición, con 1028 archivos en el diff desde la base común. El alcance técnico de esta tanda parte de `5690fdb0`. La integración requiere cotejar dependencias y preparar las PR de cada fase.
 
 ## Entregas incorporadas el 27 de noviembre
@@ -158,6 +158,12 @@ F9 de esa candidata pasa de 100 a 101 residuales con una alta exacta, `2226dbc31
 Se revisó el handoff separado `6e42cc20dd9e117c1c0d0b3aa60c682bca976480` sobre producto `533e93240f96de3a81f5f7839dd253a7fb71bde9`. El primer proceso conserva `INVENTARIO_NO_RECONCILIA` en OperacionCargando. Su inventario armado por archivo y firma iguala al canónico en las 7650 claves y difiere en el orden interno que el extractor conserva para cada fuente. Se cotejaron 12 artefactos, 12 dependencias y el digest de borrador antes de repetir el contraste con `inventario(root)`. El cuerpo LF y su identidad de prueba se conservaron.
 
 El positivo externo admite 40 créditos y deja 61 residuales y dos obligaciones en PASO. Incluye los cinco traslados de AdminNav bajo identidad de prueba. Con el mismo inventario y multiplicidad, la permuta del ancla se rechazó por `ANCLA_CADUCADA` con firma `118396370a9111ac46dfd0ec`. El gap conserva la misma geometría medida y queda fuera por cambio de ruta y de valor crudo `16` a `16px`. Las cinco reglas nuevas permanecen fuera. El positivo, negativo y cierre operativo se registran en `%LOCALAPPDATA%/DTD-rebrand-evidencia/admin-f9-relectura-director-6e42cc20`. La candidata operativa sigue en 101/0/2, la composición sigue en 90/0/2 y la autoridad real conserva valor nulo.
+
+### Baja de ancho máximo y contraste conjunto de Admin
+
+**APPROVED focal de la única baja en `a6ac1ea39bbb9ad8ff449997605dfe0f5f722e34`.** Se cotejaron 44 artefactos, el diff por bytes y la baja de `9b8061fb42dfe68b8f96555c`, con cero altas. La candidata separada pasa de 101 a 100 incrementos operativos, 0 créditos y 2 obligaciones pendientes. La altura mínima de 44 px sigue acreditada como necesaria en el banco anterior: al omitirla, cayó a 36 px en 16 muestras móviles.
+
+El banco suplementario conservó las tres variantes archivadas y esperó `document.fonts.ready` antes de medir. Las 72 muestras conservan 24/24 pares para la baja de max-width y 24/24 para la variante que retira los mínimos de etiqueta, menú y ancho del botón, cada una contra su control restaurado. La variante de tres bajas conserva max-width y por eso queda pendiente el contraste de las cuatro juntas. El resultado no atribuye por sí mismo la diferencia inicial a la carga de la fuente. Recibos en `%LOCALAPPDATA%/DTD-rebrand-evidencia/admin-max-relectura-director-a6ac1ea3`, con recursos cerrados. La composición conserva 90/0/2.
 
 ## FUERA DE ALCANCE DETECTADO
 
