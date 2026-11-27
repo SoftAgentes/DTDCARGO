@@ -126,6 +126,16 @@ export function introducciones(actual, base) {
   return actual.filter(s => s.count > (frozen.get(s.file + '|' + s.signature) || 0));
 }
 
+// Predicado sintáctico acotado; no resuelve tipos ni efectos de sentencias de valor.
+// Se incluye en la huella cruda para invalidar conciliaciones del contrato anterior.
+function aliasTipoLocalPrevio(statement) {
+  const block = statement.parent;
+  return ts.isTypeAliasDeclaration(statement) && ts.isBlock(block)
+    && ts.isFunctionLike(block.parent) && block.parent.body === block
+    && !statement.modifiers?.length
+    && !statement.getSourceFile().parseDiagnostics.length;
+}
+
 // FIN DEL SCANNER CRUDO F9
 
 const sha256 = data => crypto.createHash('sha256').update(data).digest('hex');
@@ -213,6 +223,7 @@ function guardasPrevias(block, child, unsupported) {
   for (const statement of block.statements) {
     if (statement === child) break;
     if (simple(statement)) continue;
+    if (aliasTipoLocalPrevio(statement)) continue;
     if (ts.isIfStatement(statement)) {
       const thenEnds = salidaGarantizada(statement.thenStatement);
       const elseEnds = salidaGarantizada(statement.elseStatement);
