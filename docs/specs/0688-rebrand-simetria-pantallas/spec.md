@@ -1719,3 +1719,16 @@ Base exacta `9574c1770137e0d545fc72a58bfb859b892c9bd8`. Se retiran únicamente p
 La salida local de globals.css se compiló con PostCSS existente y Tailwind 4.3.5, con lock idéntico, y sustituyó la inyección directa de preflight del banco histórico. El reset efectivo pertenece a `@layer base`; su omisión reversible en CSSOM recuperó los márgenes/paddings UA y su restauración devolvió los ceros. La regla local de legend sigue ganando margin-bottom. A/B offline 320/390/600/601/1280 conserva computed por lado, cajas, scroll/client, categorías, leyenda, texto largo, teclado, espera deshabilitada y error alcanzable con acciones ficticias. Sin aprobación de otras rutas ni de fila.50.
 
 F9: bajas exclusivas 1011a9ee7968e811509d1e95, b0fca7fd8ca273eacae6f8e7, 59059de7099812bf1d41f4fc, b4e82caf2b6376eed333da9f y 77e25cf38510081eacee6e2a; cero altas y créditos. Operativo base 97/0/2 → candidato 92/0/2. Baseline, scanner, obligaciones y autoridad intactos. Recibos históricos verificados y preservados. Sin verify, CI, instalación, DB, PR, push ni publicación. Identificación de pipeline, fuentes, hashes, oráculos y límites en el [handoff propio](../../../.agents/handoffs/task_692c80ed86fc.md); no cierra SDD-0688 ni F9.
+
+
+### Adenda focal - Embarques sitio 18 (task_29c5bb9b243a)
+
+Se retira solo `minWidth: 0` del span de numero de contenedor de
+`ListaDeContenedores`; se conserva `overflowWrap: anywhere` y su envoltura.
+El banco offline serial mide 320, 390 y 1280 px con DDP, fallback cuando
+alcanza el sitio y copia manual. Los maximos de GroupedTable (20) y
+TableFrame (22) se conservan: con ancho de control de 2000 px contienen
+el tamano local, aunque su omision no discrimina en el layout ordinario.
+Evidencia y limites: `.agents/handoffs/task_29c5bb9b243a.md`.
+Las 20 discrepancias historicas siguen separadas. No se promueven creditos
+ni autoridad. Filas 26, 27, 28 y 31 fuera de alcance.
