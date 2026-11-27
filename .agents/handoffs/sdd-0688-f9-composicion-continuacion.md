@@ -34,7 +34,7 @@ Rama local `SoftAgentes/f9-composicion-continuacion-0688`. Publicación de rama 
 ## PENDIENTES DE ESTA TAREA
 
 - Cerrar el catálogo y las dos obligaciones sobre el candidato revisado. El contraste actualizado deja 63 residuales bajo autoridad ficticia. Los 98 residuales y las dos obligaciones siguen abiertos en el gate operativo.
-- En Tracking, cerrar la evidencia de fecha nativa y superficie receptora de los controles compuestos. Para los doce resets y límites de caja, cotejar reglas ganadoras y cobertura antes de decidir si hace falta otro contraste o una propuesta de simplificación. Quedan además 15 instancias geométricas de Embarques, 9 sitios de Carga, 8 de Migas, 6 de CopiarCodigo y 10 sitios en otras rutas. La validación integral requiere cerrar los residuales y fijar la cabeza.
+- En Tracking, preparar y verificar la retirada de la declaración de ancho duplicada en fila.49. Para fila.50, usar el banco Chromium con CDP que ya acreditó toque en Shell y un fixture aislado que permita guardar, leer y reabrir Datos. Acreditar primero esas capacidades en el instrumento antes de medir. Los doce resets y límites conservan el diagnóstico por sitio del segundo dictamen. Quedan además 15 instancias geométricas de Embarques, 9 sitios de Carga, 8 de Migas, 6 de CopiarCodigo y 10 sitios en otras rutas. La validación integral requiere cerrar los residuales y fijar la cabeza.
 - Delimitar las fases para integración con `origin/main` en `d26a2e787`. A la altura de `c69041fc` hay 72 commits exclusivos de main y 507 exclusivos de la composición, con 1028 archivos en el diff desde la base común. El alcance técnico de esta tanda parte de `5690fdb0`. La integración requiere cotejar dependencias y preparar las PR de cada fase.
 
 ## Entregas incorporadas el 27 de noviembre
@@ -79,6 +79,14 @@ Se incorporó `ff576f2162c6fc30f911de84dbbc55d45211f785` por merge `329a53794a68
 | NO DISPONIBLE | 1, objetivo de 44 px | Falta cubrir todas las ramas del selector, el estado posterior al guardado y la superficie que recibe el toque. |
 
 El banco observó geometría, DOM y árbol AX en doce combinaciones únicas. La ventana no tenía foco activo. Se acreditaron cero créditos nuevos y el gate conserva 98 residuales operativos por identidad de producto, scanner, baseline y catálogo.
+
+### Atribución del ancho y del objetivo de 44 px
+
+Se incorporó `be1d26322b21a8d6541f3170518f323788c9bcac` en `fa8760bf74d2cce01f6340f362212a673b1b41f6`. La revisión cotejó 15 huellas nuevas, 27 huellas históricas conservadas, 83 entradas idénticas del banco y el cierre de recursos. Producto y gate conservan los blobs del corte anterior. [Segundo dictamen](task_141005dc7e26.md)
+
+- Fila.49. La omisión de `width: 100%` del módulo conserva 576 y 577 px a 600 y 601 px porque `.studio-input` fija el mismo ancho. Los tres campos de fecha de Plan usan esa clase. La propuesta focal retira únicamente ese literal y conserva la tipografía compacta. La aceptación queda sujeta al contraste A/B en los tres campos reales.
+- Fila.50. Se acreditó que la altura de un control pasa de 44 a 36 px al retirar el mínimo, y vuelve a 44 px al restaurarlo. El sondeo de cinco puntos encontró un punto de esquina del select que recibió el fieldset. Quedan el gesto confiable, el estado posterior a guardar, la reapertura y el foco en documento activo. La causa del punto externo sigue abierta.
+- Filas.36–47. El dictamen distingue valores que cambian sin alterar caja, resets con valores iguales y causas aún abiertas. Se conservan como evidencia parcial.
 
 ## FUERA DE ALCANCE DETECTADO
 
