@@ -1,8 +1,8 @@
-.root { width: 100%; min-width: 0; }
+.root { width: 100%; }
 .structure { display: grid; gap: var(--s-6); }
 .heading { display: grid; gap: var(--s-3); max-width: 45%; }
 .heading .block:first-child { height: var(--s-8); }
-.block { min-width: 0; height: var(--s-4); border-radius: var(--r-sm); background: var(--border); }
+.block { height: var(--s-4); border-radius: var(--r-sm); background: var(--border); }
 .block:last-child { width: 70%; }
 .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: var(--s-4); }
 .card, .widget, .column { display: grid; align-content: start; gap: var(--s-4); padding: var(--s-4); border: 1px solid var(--border); border-radius: var(--r-lg); background: var(--bg-elevated); }

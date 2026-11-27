@@ -13,6 +13,12 @@ confidencialidad: interno
 
 # SDD-0688 — Simetría de pantallas
 
+## Adenda focal task_d3ab3da8dae1 · mínimos de Carga
+
+Base exacta `808c8c584b087e6d4e66f95922b0096e63981b10`. Allowlist: solo `.root min-width:0` y `.block min-width:0` en `app/studio/(app)/_components/OperacionCargando.module.css`, esta adenda y el handoff propio. Se retiran ambos mínimos tras contraste reversible individual y conjunto, con EsqueletoOperacion real, PostCSS/Tailwind real y fuentes locales cargadas. Las ocho formas, tres densidades y CSS320/390/640/641/1280 conservan cajas y composición en 120/120 casos. El host equivalente se declara en el handoff; no acredita una ruta autenticada completa.
+
+Se conserva `.column min-height:18rem`: retirarlo cambia las cuatro columnas y la composición de board en compacta y ultra (10 casos). F9 canónico: 90/0/2 → 88/0/2; bajas exclusivas `f9db93f03e661afac72090e3` y `e2cd42096244416a49b86d64`, cero altas o créditos. Las seis propuestas y el grupo srOnly permanecen; borrador externo 41/49 cotejado antes del cambio, sin regenerarlo ni activar autoridad. Offsets, huellas, límites DOM/AX y evidencia en [.agents/handoffs/task_d3ab3da8dae1.md](../../../.agents/handoffs/task_d3ab3da8dae1.md). Sin cierre global F9/SDD ni publicación.
+
 ## Adenda focal task_70e22b02f176 · lista de Migas
 
 Base d58abe1b04cd8a7c245ceed8ff8295010d960a4a. Allowlist propia: únicamente `.lista margin:0` y `.lista padding:0` en `app/studio/_components/ui/Migas.module.css`, esta adenda y `.agents/handoffs/task_70e22b02f176.md`. Sin otros cambios de producto ni autoridad F9. Retiro respaldado por salida PostCSS/Tailwind real, componente real y banco A/B offline de cuatro consumidores a 320/390/1280, texto normal/largo, geometría, semántica y foco de teclado. F9 92/0/2 → 90/0/2; cero créditos y cero altas. Evidencia, hashes, seis sitios conservados y límites en el handoff propio. Zoom real 200 % no acreditado; no se declara aceptación global de accesibilidad ni cierre de SDD.
