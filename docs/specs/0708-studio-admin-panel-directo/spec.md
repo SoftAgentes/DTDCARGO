@@ -348,3 +348,25 @@ breakpoint por container, sin inferirlo del viewport. Recibos externos:
 %LOCALAPPDATA%/DTD-rebrand-evidencia/task_bb6ae9284f84.
 No sustituye shell autenticado, router real, lector real ni aprobación F9.
 SDD continúa in-progress; revisión del SHA e integración pendientes.
+## Adenda task_c75c0342eb9e — contraste aislado de cinco declaraciones
+
+Base local `6e42cc20dd9e117c1c0d0b3aa60c682bca976480`, producto
+`533e93240f96de3a81f5f7839dd253a7fb71bde9`. Se retira exclusivamente
+`.menu .toggle { max-width: 100%; }`, firma `9b8061fb42dfe68b8f96555c`.
+El banco offline real conserva geometría, contención, objetivo44, disclosure,
+activación y foco con esa omisión individual: 24 pares contra restauración
+exacta, incluyendo texto normal/largo también del botón, compacta/ultra,
+CSS320/390, marco575/576, escritorio y contexto reducido180.
+No se sustituye por token ni otra declaración; el tamaño intrínseco y la
+contracción del botón con white-space normal bastan en la matriz medida.
+
+Se conservan min-height44 (omitirlo produce36), min-width44 y ambos mínimos0.
+Los últimos tres tuvieron paridad individual, pero su retirada conjunta cambió
+altura/envoltura de etiquetas largas; no se acredita esa combinación ni se
+atribuye causalidad definitiva a una declaración individual. Se restauraron.
+
+F9 canónico: una baja prevista, cero altas; operativo100/0/2, sin créditos.
+El positivo externo40/61 conserva su identidad de prueba y no da autoridad.
+Gap16/top16, grid, estructura, catálogo, permisos y foco permanecen intactos.
+Evidencia y límites en `.agents/handoffs/task_c75c0342eb9e.md` y paquete externo.
+Resultado local pendiente de revisión independiente; SDD continúa en curso.
