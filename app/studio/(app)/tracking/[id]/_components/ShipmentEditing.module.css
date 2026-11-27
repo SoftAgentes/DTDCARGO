@@ -27,7 +27,7 @@
 @media (max-width: 600px) {
   .grid { grid-template-columns: minmax(0, 1fr); }
   .section dl { grid-template-columns: minmax(0, 1fr); }
-  .section input[type=datetime-local] { width: 100%; font-size: var(--t-cuerpo-compacto); }
+  .section input[type=datetime-local] { font-size: var(--t-cuerpo-compacto); }
 }
 @media (max-width: 600px), (pointer: coarse) {
   /* Supera la altura de los controles en densidad compacta del Studio. */
