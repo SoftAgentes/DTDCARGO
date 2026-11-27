@@ -1,0 +1,29 @@
+.detail {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  container: skill-detail / inline-size;
+}
+
+.installCopy {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+
+.tool {
+  flex-wrap: wrap;
+}
+
+.tool code {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+@container skill-detail (width < 480px) {
+  .hero {
+    flex-direction: column;
+  }
+
+  .summary {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}

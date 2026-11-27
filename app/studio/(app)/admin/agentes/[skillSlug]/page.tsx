@@ -24,6 +24,7 @@ import {
 } from "@/lib/studio/agent-types";
 import { InstallSkillButton } from "../_components/InstallSkillButton";
 import { requireModuleView } from "@/lib/studio/rbac-guard";
+import styles from "./SkillDetail.module.css";
 
 export async function generateMetadata({
   params,
@@ -77,11 +78,12 @@ export default async function SkillDetailPage({
   const iconName = resolveIcon(skill.icon);
 
   return (
-    <div style={{ maxWidth: 880 }}>
+    <div className={styles.detail} style={{ maxWidth: 880 }}>
       <Migas padre={{ etiqueta: "Catálogo de Agentes", href: "/studio/admin/agentes?tab=catalog" }} actual={skill.name} />
 
       {/* Hero */}
       <header
+        className={styles.hero}
         style={{
           display: "flex",
           gap: 20,
@@ -137,6 +139,7 @@ export default async function SkillDetailPage({
 
       {/* Resumen: modelo / trigger / costo */}
       <section
+        className={styles.summary}
         style={{
           display: "grid",
           gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
@@ -199,6 +202,7 @@ export default async function SkillDetailPage({
           >
             {skill.tools_required.map((toolKey, idx) => (
               <li
+                className={styles.tool}
                 key={toolKey}
                 style={{
                   padding: "12px 16px",
@@ -256,7 +260,7 @@ export default async function SkillDetailPage({
           flexWrap: "wrap",
         }}
       >
-        <div style={{ flex: 1, minWidth: 260 }}>
+        <div className={styles.installCopy}>
           <div
             className="studio-display"
             style={{
