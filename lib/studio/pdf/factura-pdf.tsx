@@ -234,10 +234,10 @@ export function facturaAnulada(inv: Pick<FacturaPdfInput, "status">): boolean {
   return inv.status === "anulada";
 }
 
-/** `USD 1,234.50` — código de moneda delante, como en el resto del ERP. */
+/** `USD 1.234,50` — código de moneda delante, como en el resto del ERP. */
 export function montoConMoneda(n: number, currency: string): string {
   const v = Number.isFinite(Number(n)) ? Number(n) : 0;
-  const formateado = new Intl.NumberFormat("en-US", {
+  const formateado = new Intl.NumberFormat("es-VE", {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   }).format(v);
@@ -338,10 +338,10 @@ const styles = StyleSheet.create({
     textAlign: "right",
     fontSize: 11,
     fontFamily: "Helvetica-Bold",
-    color: PDF.DANGER,
+    color: PDF.INK,
   },
 
-  aviso: { fontSize: 8.5, color: PDF.DANGER, marginTop: 8 },
+  aviso: { fontSize: 8.5, color: PDF.INK, marginTop: 8 },
   nota: { fontSize: 9, color: PDF.INK, marginTop: 4, lineHeight: 1.4 },
   pie: { fontSize: 8.5, color: PDF.MUTE, marginTop: 22, lineHeight: 1.45 },
 });
@@ -372,6 +372,7 @@ export function FacturaDocument({
     <Document title={`Factura ${invoice.code}`} author="DTD Cargo">
       <Page size="A4" style={styles.page}>
         <Membrete
+          papelBd076
           docTitle={`Factura ${invoice.code}`}
           metaLines={metaLines}
           emisorLines={lineasDeEmisor(emisor)}

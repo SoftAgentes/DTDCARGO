@@ -380,3 +380,21 @@ Ampliación `msg_3a65db49fba6`, tras la anotación de Quality #45412543217:
 - `app/studio/(app)/fiscal/_components/WithholdingDrawer.test.tsx`: entrada humana
   sin miles, rechazo de agrupación por operando y conservación del total canónico
   y de la salida fiscal existente. No cambia código de producto ni cálculo fiscal.
+
+
+## Adenda local 2026-11-28: reconstrucción de impresos sobre Rutas #815
+
+Encargo task_024763179cbe, base 89f2694dcbdb6b3fdc7acec9a01ec06da1839a3e. Se recuperan únicamente los cortes 2ae72bac3 y 32fe54d4d: importe completo con dos decimales contables, punto de miles, coma decimal y código propio del consumidor; vino solo en logo y línea, cifras y avisos en tinta. No se adopta la reforma posterior del Portal 8a62f899f. Notas HTML sin callback y otros membretes conservan el predeterminado.
+
+Allowlist de producto de esta reconstrucción:
+
+- lib/portal/saldo-de-cuenta.ts
+- lib/studio/pdf/factura-pdf.tsx
+- lib/studio/pdf/estado-de-cuenta-pdf.tsx
+- lib/studio/pdf/pdf-doc.tsx
+- lib/studio/pdf/__tests__/estado-de-cuenta-pdf.test.ts
+- lib/studio/pdf/__tests__/factura-pdf.test.ts
+- lib/studio/pdf/__tests__/moneda-impresos.test.ts
+- lib/studio/pdf/__tests__/papel-bd076.test.ts
+
+Adendas propias en ambas specs y handoff .agents/handoffs/task_024763179cbe.md. No modifica consultas, saldos, rutas, orden, imágenes, notas ni numeración. Validación y pendientes en el handoff; no declara terminadas las SDD completas.
