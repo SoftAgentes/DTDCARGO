@@ -1424,3 +1424,14 @@ Lo vigila `color-accion-contract.test.ts`, leyendo los valores reales de `tokens
 ## 11. Límites
 
 Los valores de §3 son calculados; nadie los ha visto en pantalla. Los conteos de §5 son por texto en el código. No se midió accesibilidad en vivo ni se probó con personas con daltonismo.
+
+
+### Adenda local 2026-11-28 · correo desde main d26a2e7
+
+Candidato local BD-076 regla 8: 20 rutas TS del delta original, solo colores inline; identidad vino, acciones azules y cifras tinta. Base exacta d26a2e7879d155a87ab3fb0ba9c2d90ea256d02c. Se conserva el contrato actual del seed (factura USD/VES/BCV, variables y exportación), sin ejecutarlo. La firma conserva su decoración actual: solo cambia el color. Allowlist de producto: las 20 rutas TS del commit 9bc9cf9e62ff71e0b943dc672bfc6c29ab395760; QA propio scripts/check-correo-bd076-main.cjs, esta spec y .agents/handoffs/task_b117a5c35372.md.
+
+Evidencia y reproducción en el handoff: pasada semántica de 37 pares y auditoría exacta contra main separadas; literal de plantillas aislado y transporte sustituido. No se ejecutaron pruebas pesadas, navegador, envíos ni seed; sin push, PR, merge o producción. La SDD general sigue in-progress; candidato local no equivale a plantillas persistidas actualizadas.
+
+### Adenda local 2026-11-28: pie de baja y recibos reproducibles
+
+Base Rutas 89f2694dcbdb6b3fdc7acec9a01ec06da1839a3e; delta ca4dceff1 conservado. Solo cambia a azul el enlace Darme de baja. Alcance adicional: scripts/seed-mail-templates.ts, scripts/check-correo-bd076-main.cjs y .agents/handoffs/task_9da30c3984c9.md. El verificador mide el worktree contra la base documentada sin depender del objeto historico ajeno. No cambia plantillas persistidas. Evidencia y limites en el handoff propio; adendas anteriores conservadas.

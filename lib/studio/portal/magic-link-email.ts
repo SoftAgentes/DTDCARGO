@@ -39,9 +39,9 @@ function magicLinkHtml(url: string, name: string | null | undefined): string {
 <p style="font-size:16px;margin:0 0 12px"><b>Tu enlace de acceso</b></p>
 <p style="margin:0 0 16px">${saludo} pediste entrar a tu portal de DTD Cargo. Toca el botón y entras — sin contraseña.</p>
 <p style="margin:0 0 20px">
-  <a href="${url}" style="display:inline-block;background:#7F0F1A;color:#FFFFFF;text-decoration:none;padding:12px 28px;border-radius:7px;font-weight:700;font-size:15px">Entrar a mi portal</a>
+  <a href="${url}" style="display:inline-block;background:#1F4FA8;color:#FFFFFF;text-decoration:none;padding:12px 28px;border-radius:7px;font-weight:700;font-size:15px">Entrar a mi portal</a>
 </p>
-<p style="margin:0 0 16px;color:#6B6B6B;font-size:13px">¿El botón no funciona? <a href="${url}" style="color:#7F0F1A;text-decoration:underline">Ábrelo aquí</a>.</p>
+<p style="margin:0 0 16px;color:#6B6B6B;font-size:13px">¿El botón no funciona? <a href="${url}" style="color:#1F4FA8;text-decoration:underline">Ábrelo aquí</a>.</p>
 <p style="margin:0 0 12px;color:#6B6B6B;font-size:13px">El enlace vale por una hora y se usa una sola vez. Puedes abrirlo en el teléfono o en la computadora, da igual dónde lo hayas pedido.</p>
 <p style="margin:0 0 12px;color:#6B6B6B;font-size:13px">¿No pediste esto? Ignora este correo, tu cuenta sigue segura.</p>
 <hr style="border:0;border-top:1px solid #E8E6E2;margin:24px 0">

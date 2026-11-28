@@ -117,7 +117,7 @@ function buildHtml(p: PackingListNotifyPayload, isUpdate: boolean): string {
 <p style="font-size:16px;margin:0 0 4px"><b>${isUpdate ? "Corrección de packing list" : "Nuevo packing list del proveedor"}</b></p>
 <p style="margin:0 0 16px;color:#6B6B6B;font-size:13px">El proveedor envió su packing list online desde el link de su compra.${isUpdate ? " Es una corrección (versión más reciente)." : ""}</p>
 <table style="border-collapse:collapse;margin:0 0 16px">${trs}</table>
-<p style="margin:0 0 12px"><a href="${link}" style="color:#7F0F1A;text-decoration:underline;font-weight:600">Ver en el Studio &rarr;</a></p>
+<p style="margin:0 0 12px"><a href="${link}" style="color:#1F4FA8;text-decoration:underline;font-weight:600">Ver en el Studio &rarr;</a></p>
 <hr style="border:0;border-top:1px solid #E8E6E2;margin:24px 0">
 <p style="color:#6B6B6B;font-size:12px;margin:0">DTD Cargo · aviso interno automático</p>
 </div>`;
