@@ -118,6 +118,10 @@ export function useDialogA11y(
       const panel = panelRef.current;
       if (!panel || !isTopmostDialog(panel)) return;
       if (e.key === "Escape") {
+        // Shipping Mark es una vista no modal interior con cierre propio.
+        // Ceder solo dentro de este panel evita adelantarse a su burbujeo.
+        if (panel.querySelector('[data-escape-owner="shipping-mark"]') &&
+          e.target instanceof Node && panel.contains(e.target)) return;
         // El split declara manejo propio: solo cede el Escape de su menú enfocado.
         const active = document.activeElement;
         const menu = active instanceof Element
