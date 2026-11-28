@@ -1,3 +1,23 @@
+/** Presentación USD de pantalla en español; SDD-0687, decisión 1 (2026-11-24).
+ * Adopción inicial optativa de pantalla. En fase 3, fmtUsd de lib/money
+ * delega aquí su salida humana predeterminada, incluidos mensajes e impresos
+ * de sus consumidores inventariados. No serializa DTO/CSV ni KPI compactos.
+ * Conserva el fallback histórico a cero; las guardas de ausencia son del caller.
+ */
+const USD_PANTALLA = new Intl.NumberFormat("es-VE", {
+  useGrouping: "always",
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
+
+export function fmtUsdPantalla(n: number): string {
+  const numero = Number(n);
+  const valor = Number.isFinite(numero) ? numero : 0;
+  // El signo precede al símbolo, incluido -0, como en lib/money.ts.
+  const signo = valor < 0 || Object.is(valor, -0) ? "-" : "";
+  return `${signo}$${USD_PANTALLA.format(Math.abs(valor))}`;
+}
+
 /**
  * Entrada humana, SDD-0687 opción A (2026-11-24): un solo punto o una sola
  * coma es decimal; no se admite agrupación de miles. Cada campo conserva

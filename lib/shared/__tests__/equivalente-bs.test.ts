@@ -46,7 +46,7 @@ describe("equivalenteEnBs", () => {
       estado: "ok", bs: 3650, rate: 36.5, source: "bcv", validOn: HOY, fechaPedida: HOY, anterior: false,
     });
     const t = textoEquivalenteBs(eq)!;
-    expect(t.monto).toBe("≈ Bs 3,650.00");
+    expect(t.monto).toBe("≈ Bs 3.650,00");
     expect(t.detalle).toBe("Tasa BCV 36.5000 Bs/USD del 2026-11-13");
     expect(t.aviso).toBeNull();
   });
@@ -60,7 +60,7 @@ describe("equivalenteEnBs", () => {
     const eq = equivalenteEnBs({ amount: 100, currency: "USD", tasa: tasaVieja, fechaPedida: HOY });
     expect(eq.estado === "ok" && eq.anterior).toBe(true);
     const t = textoEquivalenteBs(eq)!;
-    expect(t.monto).toBe("≈ Bs 3,525.00");
+    expect(t.monto).toBe("≈ Bs 3.525,00");
     expect(t.detalle).toBe("Tasa manual 35.2500 Bs/USD del 2026-11-10");
     expect(t.aviso).toBe("No hay tasa del 2026-11-13: es la última cargada, del 2026-11-10.");
   });

@@ -7,37 +7,34 @@
  * `USD 1.234,50` en el móvil del empleado. El cero salía de cinco formas y el
  * negativo de tres (`-$80`, `$-80`, `−$80` con U+2212).
  *
- * Decisión del founder (2026-08-11):
- *   - Todo el ERP muestra la plata igual: `$1,234.50` (en-US, 2 decimales).
- *   - Kommo, Costing y Dirección recuperan los centavos que redondeaban.
- *   - El móvil del empleado deja de usar `es-VE` y se alinea con el resto.
- *   - **Única excepción:** los KPI de Reportes siguen compactos (`fmtUsdCompact`).
+ * SDD-0687 sustituye el formato histórico de 2026-08-11: la salida humana
+ * predeterminada usa `$1.234,50`, con centavos, signo y USD conservados.
+ * No usar para serializar números de DTO/JSON/CSV ni para analizar entrada.
+ * Los KPI compactos conservan su contrato explícito (`fmtUsdCompact`).
  *
  * ⚠️ NO confundir con `formatCurrency` de `lib/i18n/format.ts`: ése es
  * locale-aware para el IDIOMA de la UI (`es-VE` | `zh-CN`) y no admite `en-US`.
  * Son dos problemas distintos — el idioma del usuario y el formato contable.
  */
 
-const USD = new Intl.NumberFormat("en-US", {
-  style: "currency",
-  currency: "USD",
+import { fmtUsdPantalla } from "./shared/cifras";
+
+// Alias compatible con los consumidores que adoptaron primero la pantalla.
+export { fmtUsdPantalla } from "./shared/cifras";
+
+const PLAIN = new Intl.NumberFormat("es-VE", {
+  useGrouping: "always",
   minimumFractionDigits: 2,
   maximumFractionDigits: 2,
 });
 
-const PLAIN = new Intl.NumberFormat("en-US", {
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
-});
-
-/** `$1,234.50` · `-$80.25` · `$0.00`. El formato por defecto del ERP. */
+/** `$1.234,50` · `-$80,25` · `$0,00`. Salida humana predeterminada. */
 export function fmtUsd(n: number): string {
-  const v = Number(n);
-  return USD.format(Number.isFinite(v) ? v : 0);
+  return fmtUsdPantalla(n);
 }
 
 /**
- * `1,234.50` — sin símbolo. Para los sitios que ya escriben `USD` o `$` al
+ * `1.234,50` — sin símbolo. Para los sitios que ya escriben `USD` o `$` al
  * lado (rendiciones impresas, cobranzas, el texto de WhatsApp del cotizador).
  */
 export function fmtAmount(n: number): string {

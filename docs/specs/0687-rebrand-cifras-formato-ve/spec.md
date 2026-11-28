@@ -380,3 +380,9 @@ Ampliación `msg_3a65db49fba6`, tras la anotación de Quality #45412543217:
 - `app/studio/(app)/fiscal/_components/WithholdingDrawer.test.tsx`: entrada humana
   sin miles, rechazo de agrupación por operando y conservación del total canónico
   y de la salida fiscal existente. No cambia código de producto ni cálculo fiscal.
+
+## Adenda fase 3 desde main — task_0ad6aab9b2eb
+
+Base d26a2e7879d155a87ab3fb0ba9c2d90ea256d02c. fmtUsd/fmtAmount adoptan puntos de miles y coma decimal, dos decimales; se conservan coerción Number, fallback cero, signo y -0. Reutilización focal de fmtUsdPantalla de e3b75e48c, sin trasladar ramas completas ni modificar parsers. Allowlist exacta y evidencia en .agents/handoffs/task_0ad6aab9b2eb.md.
+
+La decisión final de Sam exige puntos de miles y coma decimal, conservando moneda y precisión. El compacto histórico queda contrastado, sin cambios aquí: la adecuación específica de Reportes (tarjetas completas, filas/notas completas y escalas gráficas) requiere su corte posterior; esta conservación no declara cumplida esa decisión en Reportes. ISO delante donde exista sigue delante. CSV conserva números canónicos. No cambia cálculos, permisos, persistencia ni entrada. Candidata local; cierre integral, navegador y verify pendientes; el estado global de esta spec se conserva.

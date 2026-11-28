@@ -71,14 +71,20 @@ describe("normalizeWhatsappPhone", () => {
 
 // ── buildQuoteWhatsappText ────────────────────────────────────
 describe("buildQuoteWhatsappText", () => {
+  it.each([[1234.5, "$1.234,50"], [-80.25, "$-80,25"], [0, "$0,00"], [0.01, "$0,01"]] as const)(
+    "total humano %s mantiene valor canónico", (total, texto) => {
+      const quote = mkQuote({ total_usd: total });
+      expect(buildQuoteWhatsappText(quote)).toContain(`*Total: ${texto} USD*`);
+      expect(quote.total_usd).toBe(total);
+    });
   it("LCL (per_cbm): muestra volumen, tarifa/CBM, total y vigencia", () => {
     const t = buildQuoteWhatsappText(mkQuote());
     expect(t).toContain("Q-2026-0001");
     expect(t).toContain("Cliente Uno");
     expect(t).toContain("Yiwu → Puerto Cabello");
     expect(t).toContain("3.400 m³");
-    expect(t).toContain("$800.00/CBM");
-    expect(t).toContain("*Total: $2,720.00 USD*");
+    expect(t).toContain("$800,00/CBM");
+    expect(t).toContain("*Total: $2.720,00 USD*");
     expect(t).toContain("Vigencia hasta: 2026-08-01");
     expect(t).not.toContain("Embalaje");
   });
@@ -94,7 +100,7 @@ describe("buildQuoteWhatsappText", () => {
         total_usd: 5000,
       }),
     );
-    expect(t).toContain("$5,000.00 (tarifa fija)");
+    expect(t).toContain("$5.000,00 (tarifa fija)");
     expect(t).not.toContain("/CBM");
     expect(t).not.toContain("m³");
   });
@@ -104,8 +110,8 @@ describe("buildQuoteWhatsappText", () => {
       mkQuote({ packaging: "paleta", packaging_cost: 60, total_usd: 2780 }),
     );
     expect(t).toContain("Embalaje");
-    expect(t).toContain("+$60.00");
-    expect(t).toContain("*Total: $2,780.00 USD*");
+    expect(t).toContain("+$60,00");
+    expect(t).toContain("*Total: $2.780,00 USD*");
   });
 });
 
