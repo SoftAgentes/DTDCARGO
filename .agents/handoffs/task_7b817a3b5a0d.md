@@ -4,7 +4,7 @@
 
 Control focal F9 del espaciador de Almacén CN, actual frente a consumidor histórico, sin equivalencia presupuesta ni edición de producto.
 
-Owner/sesión `orca_session_id:ac20e66f-47bc-442b-ad9f-8414579c6b46`; worktree `C:/Users/AKX generator/Desktop/Developer/Orca/DTDCARGO/f9-almacen-espacio-barra-0688`; rama `SoftAgentes/f9-almacen-espacio-barra-0688`; base exacta `8c6dcb88e068b88ebc4d0a416cca6c4e129237cc`. Claim propio y guard comprobados antes de editar. SDD-0688. Sin subagentes.
+Sesión `orca_session_id:ac20e66f-47bc-442b-ad9f-8414579c6b46`; owner válido del harness `ac20e66f-47bc-442b-ad9f-8414579c6b46`; worktree `C:/Users/AKX generator/Desktop/Developer/Orca/DTDCARGO/f9-almacen-espacio-barra-0688`; rama `SoftAgentes/f9-almacen-espacio-barra-0688`; base exacta `8c6dcb88e068b88ebc4d0a416cca6c4e129237cc`. Guard comprobado antes de editar. **Desviación de procedimiento:** el claim inicial se intentó con el prefijo `orca_session_id:` y fue rechazado por formato, sin advertirse al leer una salida truncada. No hubo claim adquirido antes de las primeras escrituras ni del primer commit documental. Se corrigió al cierre, adquiriendo el claim con UUID sin prefijo y comprobando guard con owner antes del commit correctivo y posterior liberación. No se afirma cumplimiento retroactivo. SDD-0688. Sin subagentes.
 
 ## COMPLETADO
 
@@ -12,7 +12,7 @@ Informe `docs/specs/0688-rebrand-simetria-pantallas/qa/almacen-cn-espacio-barra.
 
 ## VALIDACIÓN
 
-Banco serial offline, 18 muestras; CSS idéntico y restauración verificados por `seal.mjs`. Expediente `%LOCALAPPDATA%/DTD-rebrand-evidencia/task_7b817a3b5a0d/`, `manifest.json`, `results.json`, `assertions.json`, `propuesta-firma.json`. Historial físico del consumidor con shell actual: no prueba una reconstrucción completa de la interfaz histórica. No hay retorno automático a idle demostrado; recarga sí lo consigue. Ver informe para condiciones y límites.
+Banco serial offline, 18 muestras; CSS idéntico y restauración verificados por `seal.mjs`. Ampliación de puntero: 15 muestras completas y un intento fallido histórico-omit separado, sin declararlo cobertura completa. Expediente `%LOCALAPPDATA%/DTD-rebrand-evidencia/task_7b817a3b5a0d/`, `manifest.json` SHA256 `4d55e7118facb3ca4dcb6177e2466e89c3f9088034f8b32d1b5844f98368fd71`, `results.json`, `assertions.json`, `propuesta-firma.json` SHA256 `f4ce5d5873c3be5b0e32ca6a8757a588b239d6e1d5c45b1cc1192170ae1b946d`. Historial físico del consumidor con shell actual: no prueba una reconstrucción completa de la interfaz histórica. No hay retorno automático a idle demostrado; recarga sí lo consigue. Ver informe para condiciones y límites.
 
 Verify integral, DB y servicios: NO EJECUTADO, expresamente fuera de alcance. Git diff --check y guard al cierre. Navegador cerrado por finally y sin servidor/puerto propio; se comprueban PIDs del recibo tras la corrida. Sin instalaciones.
 
