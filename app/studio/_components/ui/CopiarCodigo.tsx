@@ -31,7 +31,7 @@ function CopiaActual({ codigo, tipo }: { codigo: string; tipo: TipoCodigo }) {
       busy.current = false;
     }
   };
-  return <span style={{ display: "inline-flex", alignItems: "center", flexWrap: "wrap", gap: "var(--s-2)", minWidth: 0, maxWidth: "100%" }}
+  return <span style={{ display: "inline-flex", alignItems: "center", flexWrap: "wrap", gap: "var(--s-2)", minWidth: 0 }}
     onClick={e => e.stopPropagation()} onKeyDown={e => { if (e.key === "Enter" || e.key === " ") e.stopPropagation(); }}>
     <button type="button" className="studio-btn studio-btn-ghost studio-btn-sm" style={{ minHeight: 44, minWidth: 44 }} aria-label={`Copiar ${tipo}`}
       aria-disabled={state === "pending"} aria-busy={state === "pending"} aria-describedby={helpId} onClick={copy}>Copiar</button>
