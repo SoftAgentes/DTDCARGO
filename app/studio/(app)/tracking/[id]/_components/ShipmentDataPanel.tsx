@@ -22,6 +22,7 @@
 
 import { startTransition, useActionState, useId, useLayoutEffect, useRef, useState } from "react";
 import { Aviso } from "@/app/studio/_components/ui/Aviso";
+import { AccessReadingBoundary } from "./AccessReadingBoundary";
 import editing from "./ShipmentEditing.module.css";
 import { updateShipment, type ActionState } from "../actions";
 import { updateShipmentSinUbicacion } from "../datos-reservados-actions";
@@ -78,7 +79,7 @@ function cambiaronDatos(
 export function ShipmentDataPanel(props: DataProps) {
   // Cambiar envío, permiso o frontera de privacidad invalida el borrador. Una
   // actualización ordinaria de props conserva lo escrito hasta Cancelar.
-  return <DataSection key={`${props.shipment.id}:${!!props.canEdit}:${!!props.nombresOcultos}:${!!props.enContenedor}`} {...props} />;
+  return <AccessReadingBoundary canEdit={!!props.canEdit}><DataSection key={`${props.shipment.id}:${!!props.canEdit}:${!!props.nombresOcultos}:${!!props.enContenedor}`} {...props} /></AccessReadingBoundary>;
 }
 
 function DataSection({ shipment: recibido, ...props }: DataProps) {
@@ -89,6 +90,8 @@ function DataSection({ shipment: recibido, ...props }: DataProps) {
   const trigger = useRef<HTMLButtonElement>(null);
   const actualizar = useRef<HTMLButtonElement>(null);
   const estadoId = useId();
+  const readError = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => { if (relectura.fase === "error") readError.current?.focus(); }, [relectura]);
   const editor = useRef<HTMLDivElement>(null);
   const returnFocus = useRef(false);
   const focusAfterRead = useRef(false);
@@ -197,7 +200,7 @@ function DataSection({ shipment: recibido, ...props }: DataProps) {
       </button>
     )}
     <p id={estadoId} role="status" className={editing.status}>{showSaved ? "Datos guardados. " : ""}{message}</p>
-    {relectura.fase === "error" && <Aviso tono="error" compacto>{relectura.error}</Aviso>}
+    {relectura.fase === "error" && <Aviso tono="error" compacto ref={readError} tabIndex={-1}>{relectura.error}</Aviso>}
   </section>;
 }
 

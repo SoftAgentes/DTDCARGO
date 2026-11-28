@@ -544,3 +544,31 @@ describe('Permiso por instancia', () => {
     expect(document.querySelector('form,input,textarea,select')).toBeNull();
   });
 });
+
+
+describe('regresiones de foco de relectura',()=>{
+  it.each(tipos)('revocar %s anuncia lectura y recupera foco interno sin restaurar borrador',async tipo=>{
+    const view=montar(tipo);await abrir(tipo);cambiar(tipo);
+    view.rerender(tipo==='datos'?<ShipmentDataPanel shipment={fixture} canEdit={false} nombresOcultos enContenedor/>:<ShipmentPlanPanel shipment={fixture} canEdit={false}/>);
+    expect(screen.getByRole('group',{name:'Contenido vigente en lectura'})).toHaveFocus();
+    expect(screen.getByText(/El acceso de.*modo lectura/)).toHaveAttribute('aria-live','polite');
+    expect(document.querySelector('form')).toBeNull();
+    if(tipo==='datos'){expect(document.body.innerHTML).not.toContain(fixture.client_name!);expect(document.body.innerHTML).not.toContain(fixture.destination_gps!);}
+    view.rerender(tipo==='datos'?<ShipmentDataPanel shipment={fixture} canEdit/>:<ShipmentPlanPanel shipment={fixture} canEdit/>);
+    await abrir(tipo);expect(screen.getByLabelText(tipo==='datos'?'Notas':/Motivo de planificaci.n o cambio/)).not.toHaveValue('Borrador ficticio');
+  });
+  it.each(tipos)('revocar %s conserva foco exterior',async tipo=>{
+    const view=montar(tipo);await abrir(tipo);
+    const outside=document.createElement('button');document.body.append(outside);outside.focus();
+    view.rerender(tipo==='datos'?<ShipmentDataPanel shipment={fixture} canEdit={false}/>:<ShipmentPlanPanel shipment={fixture} canEdit={false}/>);
+    expect(outside).toHaveFocus();outside.remove();
+  });
+  it('error bloqueante de relectura enfoca aviso y reintento conserva borrador',async()=>{
+    calls.datos.mockResolvedValue({ok:true});calls.lectura.mockResolvedValueOnce({ok:false,error:'Relectura bloqueada ficticia'}).mockResolvedValueOnce({ok:true,datos:fixture});
+    montar('datos');const {user}=await abrir('datos');cambiar('datos');await user.click(screen.getByRole('button',{name:'Guardar'}));
+    await waitFor(()=>expect(document.querySelector('form')).toBeNull());await abrir('datos');cambiar('datos','Borrador de reintento');
+    await user.click(screen.getByRole('button',{name:'Actualizar datos'}));await screen.findByText('Relectura bloqueada ficticia');expect(screen.getByRole('alert')).toHaveFocus();expect(screen.getByRole('button',{name:'Guardar'})).toBeDisabled();
+    expect(screen.getByLabelText('Notas')).toHaveValue('Borrador de reintento');
+    await user.click(screen.getByRole('button',{name:'Actualizar datos'}));await waitFor(()=>expect(screen.getByRole('button',{name:'Guardar'})).toBeEnabled());expect(screen.getByLabelText('Notas')).toHaveValue('Borrador de reintento');expect(calls.datos).toHaveBeenCalledTimes(1);
+  });
+});

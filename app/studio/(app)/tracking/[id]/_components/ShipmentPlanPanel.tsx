@@ -1,6 +1,7 @@
 "use client";
 
 import { startTransition, useActionState, useLayoutEffect, useRef, useState } from "react";
+import { AccessReadingBoundary } from "./AccessReadingBoundary";
 import editing from "./ShipmentEditing.module.css";
 import type { Shipment } from "@/lib/studio/shipment-types";
 import { updateShipmentPlan, type ActionState } from "../actions";
@@ -59,7 +60,7 @@ function planFromShipment(shipment: Shipment): PlanValues {
 }
 
 export function ShipmentPlanPanel(props: PlanProps) {
-  return <PlanSection key={`${props.shipment.id}:${props.canEdit}`} {...props} />;
+  return <AccessReadingBoundary canEdit={!!props.canEdit}><PlanSection key={`${props.shipment.id}:${props.canEdit}`} {...props} /></AccessReadingBoundary>;
 }
 
 function PlanSection(props: PlanProps) {

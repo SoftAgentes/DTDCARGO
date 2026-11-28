@@ -4,7 +4,7 @@ import {ShipmentDataPanel} from '@/app/studio/(app)/tracking/[id]/_components/Sh
 import {ShipmentPlanPanel} from '@/app/studio/(app)/tracking/[id]/_components/ShipmentPlanPanel';
 import {registroFicha} from './tracking-edicion-registro';
 import type {Shipment} from '@/lib/studio/shipment-types';
-import 'fixture:preflight';
+import 'tailwindcss/preflight.css';
 import '@/app/studio/tokens.css';
 import '@/app/studio/studio.css';
 

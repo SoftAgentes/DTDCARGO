@@ -8,7 +8,7 @@ const root=process.cwd(),require=createRequire(import.meta.url);
 const cached=fs.readdirSync('node_modules/.pnpm').filter(n=>n.startsWith('esbuild@'));
 if(cached.length!==1)throw Error('Esbuild local ambiguo o ausente; no instalar automáticamente.');
 const {build}=require(path.resolve('node_modules/.pnpm',cached[0],'node_modules/esbuild'));
-const dir=path.join(process.env.LOCALAPPDATA,'DTD-rebrand-evidencia/tracking-edicion-desde-main/task_82f031c3170c');fs.mkdirSync(dir,{recursive:true});
+const dir=process.env.TRACKING_EVIDENCE_DIR ?? path.join(process.env.LOCALAPPDATA,'DTD-rebrand-evidencia/tracking-edicion-desde-main/task_82f031c3170c');fs.mkdirSync(dir,{recursive:true});
 const consumerDir='app/studio/(app)/tracking/[id]/_components/';
 const consumers=['ShipmentDataPanel.tsx','ShipmentPlanPanel.tsx'].map(s=>consumerDir+s);
 const sha=data=>crypto.createHash('sha256').update(data).digest('hex');
