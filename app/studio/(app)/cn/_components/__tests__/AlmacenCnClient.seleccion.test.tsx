@@ -44,11 +44,13 @@ function vista(ids: string[], permisos = true, tarifasDisponibles = false) {
 const marcar = (id: string) => screen.getByRole("checkbox", { name: `Seleccionar WR-${id}` });
 const barra = () => screen.getByRole("region", { name: /Acciones masivas/ });
 beforeEach(() => {
+  // JSDOM no calcula geometría; el banco Chromium comprueba la reserva real.
+  vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
   vi.clearAllMocks(); h.url = "hub=YIW";
   h.pay.mockResolvedValue({ error: "Control en memoria" }); h.status.mockResolvedValue({ error: "Control en memoria" });
   h.remove.mockResolvedValue({ error: "Control en memoria" }); h.freeze.mockResolvedValue({ ok: false, error: "Control en memoria" });
 });
-afterEach(cleanup);
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
 describe("SDD-0688 · CN selección efectiva, tabla y barra reales", () => {
   for (const accion of ["pay", "status", "freeze", "remove"] as const) {

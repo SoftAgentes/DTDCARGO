@@ -1255,6 +1255,20 @@ function BulkBar({
     }
   };
 
+  // Reserva el tamaño real de la barra, también cuando envuelve o cambia el resultado.
+  const [bulkSpace, setBulkSpace] = useState(0);
+  const measureBulkBar = useCallback((node: HTMLDivElement | null) => {
+    if (!node) return;
+    const measure = () => {
+      const bottom = Number.parseFloat(getComputedStyle(node).bottom) || 0;
+      setBulkSpace(node.getBoundingClientRect().height + bottom);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+
   if (count === 0) {
     if (confirmAction) setConfirmAction(null);
     if (confirmarBorrado) setConfirmarBorrado(false);
@@ -1264,13 +1278,16 @@ function BulkBar({
 
   return (
     <>
-    <div aria-hidden style={{ height: 96 }} />
+    <div aria-hidden style={{ height: bulkSpace }} />
     <div
+      ref={measureBulkBar}
       role="region"
       aria-label={t("warehouse_cn.bulk.aria_region", { count })}
       style={{
         position: "fixed",
         bottom: 16,
+        maxHeight: "calc(50dvh - 16px)",
+        overflowY: "auto",
         left: "50%",
         transform: "translateX(-50%)",
         zIndex: 70,
