@@ -1964,3 +1964,34 @@ Allowlist exacta: app/studio/(app)/tracking/[id]/_components/ShipmentHeader.tsx 
 ### Adenda 2026-11-27 · task_25edd976bc3d · Envoltura de Copiar código
 
 Se conservan por evidencia parcial las firmas 78aa9e880584357f51234838 y 8aa301dc1c6ae69bace75271. Base d4057e58: 60 muestras con variantes físicas individuales y 12 controles adicionales de Embarques; no cambian anchos usados de wrapper/campo. Factura omite dos componentes de controles y Clientes usa cuenta sin permiso, por lo que no se reclama redundancia universal. Cinco diferencias geométricas completas en Embarques quedan sin causa aislada. Producto y catálogo intactos, sin créditos ni autoridad. Detalle y límites: [.agents/handoffs/task_25edd976bc3d.md](../../../.agents/handoffs/task_25edd976bc3d.md). SDD general continúa abierta.
+
+
+## Adenda 2026-11-27: acceso a la última fila de Almacén CN (task_ead90a65e906)
+
+Base exacta c1c32d602e63e7e17c62bd759f2dbc2c24c187e6. Rama SoftAgentes/f9-almacen-ultima-fila-0688, owner/sesión 389d3544-6693-4bac-81b0-635256ead81b. Claim y guard verificados por separado con exit 0 antes de editar. Alcance: presentación y recepción de entrada; selección, permisos, confirmaciones y acciones conservados.
+
+Allowlist exacta de esta adenda:
+- app/studio/(app)/cn/_components/AlmacenCnClient.tsx
+- app/studio/(app)/cn/_components/__tests__/AlmacenCnClient.seleccion.test.tsx (doble ResizeObserver necesario en JSDOM; sin atribuirle geometría)
+- docs/specs/0688-rebrand-simetria-pantallas/spec.md
+- .agents/handoffs/task_ead90a65e906.md
+
+Se reemplaza la reserva constante de 96 por altura de borde medida con ResizeObserver más bottom computado. El observer se desconecta al desmontar. La guarda original conserva reserva durante pendiente/resultado y la elimina en cero sin pendiente ni feedback. Para ventanas cortas la barra tiene maxHeight calc(50dvh - 16px) y overflowY auto: conserva una zona de trabajo sobre ella y permite recorrer sus controles. No se mueven ni fuerzan barras en pruebas. No hay abstracciones globales ni CSS nuevo.
+
+Banco serial offline externo propio: %LOCALAPPDATA%/DTD-rebrand-evidencia/task_ead90a65e906. Proveedor existente cn-despacho-resultados-en-curso, lock SHA256 faa9df387bd3c3af6f7fde015edeecd5927d32927b53448b286676af120b174d comprobado por builder, sin instalación. Fuentes físicas base/candidato/restauración, shell/CSS/fuentes reales; servidor, auth, DB, permisos, router y escrituras son dobles. Se corrigen en el montaje los dobles bulkChangeReceiptStatusAction y channel.unsubscribe. Fuentes compiladas con esbuild; sin servidor ni puertos. CSP y bloqueo de red, datos ficticios. No equivale a Next SSR, dispositivo físico ni aceptación humana.
+
+| Ancho × alto | Barra antes/después | Fin casilla antes/después | Inicio barra | Reserva después | Ratón/toque después |
+|---|---:|---:|---:|---:|---|
+|320 × 844|277 / 277|631.03125 / 434.03125|551|293|INPUT, checked=false|
+|390 × 844|277 / 277|631.03125 / 434.03125|551|293|INPUT, checked=false|
+|1280 × 844|87 / 87|630.65625 / 623.65625|741|103|INPUT, checked=false|
+
+results.json acredita diez muestras y cero errores de página/consola: base y restauración recuperan el bloqueo móvil, centro en DIV dentro de región y checked=true; escritorio funciona en las tres variantes. Cada receptor conserva isTrusted y closest(region), identidad WR-FICTICIO-34 y checked, cajas, foco/outline, documento y ancestros con scroll. Documento sin overflow horizontal (320/390/1280); la fila ancha requiere su desplazamiento horizontal local para Acciones. La casilla se alcanza también mediante Shift+Tab y Tab reales, distinguidos de la preparación programática inicial del fixture. Ratón por coordenada y CDP touchStart/touchEnd producen clic isTrusted=true.
+
+A 320 × 360, barra 164 px entre y180 y344, reserva180. En extremo absoluto, casilla y47.03125–63.03125 da HEADER: no se presenta como centro libre. Scroll ordinario de -120 deja centro y175.03125 accesible y clic/toque INPUT desmarcan. short-actions.json acredita recorrido adicional de teclado a Acciones y rueda ordinaria: botón x255 y120.03125, 32×32, casilla y128.03125–144.03125; cabecera acaba en103 y barra empieza180. El hit pertenece al botón de esa fila y clic confiable llega a circle dentro de «Acciones de la recepción». La casilla está fuera de vista horizontal cuando se muestra la columna Acciones: son posiciones locales distintas, no ambos controles visibles a la vez. La barra no se desplaza para este resultado.
+
+En ventana corta, Tab recorre seis controles desde el primero preparado por foco; cada centro pertenece a su botón y región. Clic confiable en último Cancelar elimina selección y barra (cero pendiente/cero feedback) mediante mecanismo real. También desmarcar la única fila devuelve reposo sin reserva. Pendiente con cero selección: barra 62.59375 móvil /42.296875 escritorio; resultado simulado: 63.875 móvil /48.9375 escritorio, reserva sigue su altura. Restaurar datos no borra feedback. No existe cierre espontáneo de ese resultado en cero y no se usa recarga para acreditarlo; queda como comportamiento previo fuera de alcance.
+
+Intentos conservados: attempt1 con ensamblaje CSS duplicado (medidas no finales); attempt2 con fuentes corregidas y fallo de puntero sobre cabecera en ventana corta; attempt3 documenta apertura de búsqueda por ese toque y recuperación por Escape. Corrida final usa scroll normal para casilla y recorrido focal para Acciones, sin errores de los dos dobles. Se sustituyó imagen de marca por recurso inerte para evitar ruido CSP. Builders, scripts, entradas y manifiesto quedan externos; recibos anteriores intactos.
+
+Validación focal: lint del componente y tsc --noEmit PASÓ; suite selección 28/28 PASÓ después de fallo inicial ResizeObserver no definido en JSDOM (doble añadido, no fallback de producto). docs:check, governance:check, components:check y sdd:check PASÓ, con colisiones históricas informativas. Compilación de tres variantes PASÓ. Verify integral, DB, push, PR y publicación DTD Cargo NO EJECUTADOS por alcance. Políticas A11Y-01/TBL-01: cumplimiento focal de entrada y scroll; no se declara cumplimiento global. Marca y componentes conservados; permisos, backend, confirmación y efectos de negocio no aplica al cambio. Scanner F9 y pin independiente se registran en scanner-final.json sobre SHA final, sin renovar catálogo ni autoridad y sin cerrar SDD-0688/F9 global.
