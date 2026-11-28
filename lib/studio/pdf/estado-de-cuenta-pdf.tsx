@@ -206,11 +206,11 @@ export function EstadoDeCuentaDocument({
                 <Text style={[styles.celda, styles.cMonto]}>
                   {m.kind === "cargo" ? montoConMoneda(m.amount, moneda) : ""}
                 </Text>
-                {/* El signo `−` distingue el abono, no el color: en papel en
+                {/* El guion ASCII `-` distingue el abono, no el color: en papel en
                     blanco y negro un verde no se ve (y en pantalla tampoco
                     llegaba al contraste de body — ver StatementLedgerTable). */}
                 <Text style={[styles.celda, styles.cMonto]}>
-                  {m.kind === "abono" ? `−${montoConMoneda(m.amount, moneda)}` : ""}
+                  {m.kind === "abono" ? `-${montoConMoneda(m.amount, moneda)}` : ""}
                 </Text>
                 <Text style={[styles.celdaFuerte, styles.cSaldo]}>
                   {montoConMoneda(m.balance, moneda)}

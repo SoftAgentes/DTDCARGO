@@ -398,3 +398,13 @@ Allowlist de producto de esta reconstrucción:
 - lib/studio/pdf/__tests__/papel-bd076.test.ts
 
 Adendas propias en ambas specs y handoff .agents/handoffs/task_024763179cbe.md. No modifica consultas, saldos, rutas, orden, imágenes, notas ni numeración. Validación y pendientes en el handoff; no declara terminadas las SDD completas.
+
+## Adenda local: prefijo de abono (task_1a77da66473a)
+
+Sobre 3f0099f24, sustituir únicamente U+2212 por guion ASCII en el movimiento Abono del estado de cuenta. El contrato exige signo visible en monocromo y comprensible al copiar. No cambia el estado global de esta SDD.
+
+Allowlist exacta: lib/studio/pdf/estado-de-cuenta-pdf.tsx; scripts/qa/estado-abono-generar.cjs; scripts/qa/estado-abono-comprobar.py; esta spec; .agents/handoffs/task_1a77da66473a.md. Evidencia externa original preservada; aceptación y resultados en el handoff propio. Pruebas físicas pendientes de cesión posterior a Academia.
+
+Ampliación de Dirección msg_10adf54242a1: lib/studio/pdf/__tests__/estado-de-cuenta-pdf.test.ts, aserción reutilizable del prefijo del movimiento y signo del saldo con fixtures existentes.
+
+Resultado local: 47/47 pruebas en tres suites focales; cotejo de seis PDF y cuatro contratos USD/VES/cero PASÓ; control rojo con los originales rechazado por U+0012. Estados conservan 1/1/6 páginas y facturas 1/1/4. Recortes monocromos de notas p1 y multipágina p6 inspeccionados: guion visible. Sin verify general, DB, servicios, PR, push ni despliegue. Detalle reproducible y límites en el handoff propio.
