@@ -55,3 +55,10 @@ export function fmtUsdCompact(n: number): string {
   if (abs >= 1_000) return `${sign}$${Math.round(abs / 1000)}K`;
   return `${sign}$${Math.round(abs).toLocaleString("en-US")}`;
 }
+
+/** Reportes: unidades completas; ausencia y fallback conservados de su caller. */
+export function fmtUsdCard(value: number | null): string {
+  if (value === null) return "—";
+  if (!Number.isFinite(value)) return "$0";
+  return `${value < 0 ? "-" : ""}$${Math.round(Math.abs(value)).toLocaleString("es-VE", { useGrouping: "always" })}`;
+}

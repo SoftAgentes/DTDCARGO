@@ -258,3 +258,8 @@ function esCero(canonico: string): boolean {
 function contar(valor: string, aguja: string): number {
   return valor.split(aguja).length - 1;
 }
+
+/** Cifras humanas de Reportes; conserva la precisión significativa del Number. */
+export function fmtNumeroPantalla(n: number): string {
+  return n.toLocaleString("es-VE", { useGrouping: "always", maximumSignificantDigits: 21 });
+}

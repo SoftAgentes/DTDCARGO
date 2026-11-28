@@ -78,3 +78,15 @@ describe("fmtUsdCompact · sólo KPIs de Reportes", () => {
     expect(fmtUsdCompact(-850)).toBe("-$850");
   });
 });
+
+
+describe("Reportes: unidades frente a centavos", () => {
+  it("conserva ausencia, ceros, negativos y no finitos del caller", async () => {
+    const { fmtUsdCard } = await import("./money");
+    expect(fmtUsdCard(null)).toBe("—");
+    expect(fmtUsdCard(NaN)).toBe("$0");
+    expect(fmtUsdCard(0)).toBe("$0");
+    expect(fmtUsdCard(-1234.5)).toBe("-$1.235");
+    expect(fmtUsd(1234.5)).toBe("$1.234,50");
+  });
+});

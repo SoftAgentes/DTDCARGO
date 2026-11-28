@@ -386,3 +386,10 @@ Ampliación `msg_3a65db49fba6`, tras la anotación de Quality #45412543217:
 Base d26a2e7879d155a87ab3fb0ba9c2d90ea256d02c. fmtUsd/fmtAmount adoptan puntos de miles y coma decimal, dos decimales; se conservan coerción Number, fallback cero, signo y -0. Reutilización focal de fmtUsdPantalla de e3b75e48c, sin trasladar ramas completas ni modificar parsers. Allowlist exacta y evidencia en .agents/handoffs/task_0ad6aab9b2eb.md.
 
 La decisión final de Sam exige puntos de miles y coma decimal, conservando moneda y precisión. El compacto histórico queda contrastado, sin cambios aquí: la adecuación específica de Reportes (tarjetas completas, filas/notas completas y escalas gráficas) requiere su corte posterior; esta conservación no declara cumplida esa decisión en Reportes. ISO delante donde exista sigue delante. CSV conserva números canónicos. No cambia cálculos, permisos, persistencia ni entrada. Candidata local; cierre integral, navegador y verify pendientes; el estado global de esta spec se conserva.
+
+
+## 17. Reportes reconstruido sobre main (task_9482a7a55449)
+
+Enmienda final de 95ed5db10 y corrección b87538adc: nueve KPI de unidades completos ($1.200, $1.250.000), filas y notas completas con sus centavos; puntos de miles y coma decimal en importes, porcentajes, conteos y promedios. K/M solo en etiquetas gráficas con unidad. Anuales exactos permanecen string, sin Number. Se preservan DTO, moneda, reservas, FX, agregados, CSV nativo, PDF/impresión y filtros de dfcab65c91bc51162dcf3fedf065dbf023b61233. No se incorpora reflujo SDD-0688 ni 3e6519a0 (handoff F9).
+
+Allowlist exacta previa, ejemplos por caller y contratos de ausencia: `.agents/handoffs/task_9482a7a55449.md`. Los callers compartidos conservan sus defaults; fmtUsd ya es venezolano en esta base por fase 3. NaN conserva fallback cero del caller, frente a la propuesta genérica de §9. Estado global de la spec sin cambio; validación integral y publicación tienen gates separados.
