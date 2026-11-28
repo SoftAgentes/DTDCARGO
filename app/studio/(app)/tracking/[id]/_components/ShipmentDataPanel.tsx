@@ -57,6 +57,7 @@ type DataProps = {
   canEdit?: boolean;
   nombresOcultos?: boolean;
   enContenedor?: boolean;
+  puedeCorregirMedidas?: boolean;
 };
 
 type Relectura =
@@ -211,6 +212,7 @@ function DataContent({
   canEdit = false,
   nombresOcultos = false,
   enContenedor = false,
+  puedeCorregirMedidas = false,
   onCancel,
   onSaved,
 }: DataProps & {
@@ -482,7 +484,7 @@ function DataContent({
           </div>
         </div>
       )}
-      {enContenedor && (
+      {enContenedor && puedeCorregirMedidas && (
         <p
           style={{
             font: "500 11px/1.4 var(--f-sans)",
