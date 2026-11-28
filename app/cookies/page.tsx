@@ -347,7 +347,7 @@ export default function CookiesPage() {
                   target="_blank"
                   rel="noopener noreferrer"
                   className="underline underline-offset-2"
-                  style={{ color: "var(--color-wine)" }}
+                  style={{ color: "var(--color-accion-text)" }}
                 >
                   la declaración de privacidad de Microsoft
                 </a>

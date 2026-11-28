@@ -308,7 +308,7 @@ export default function PrivacidadPage() {
                     target="_blank"
                     rel="noopener noreferrer"
                     className="underline underline-offset-2"
-                    style={{ color: "var(--color-wine)" }}
+                    style={{ color: "var(--color-accion-text)" }}
                   >
                     declaración de privacidad
                   </a>
