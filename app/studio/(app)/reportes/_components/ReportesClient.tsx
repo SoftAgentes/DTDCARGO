@@ -524,6 +524,7 @@ function Card({
   style,
   scrollLabel,
   className,
+  onKeyDown,
 }: {
   eyebrow?: string;
   title?: string;
@@ -531,12 +532,16 @@ function Card({
   style?: React.CSSProperties;
   scrollLabel?: string;
   className?: string;
+  onKeyDown?: React.KeyboardEventHandler<HTMLDivElement>;
 }) {
   return (
     <div
       role={scrollLabel ? "region" : undefined}
       aria-label={scrollLabel}
       className={className}
+      onKeyDown={onKeyDown}
+      onFocus={className === "reportes-pipeline-scroll" ? (event) => { event.currentTarget.dataset.focused = "true"; } : undefined}
+      onBlur={className === "reportes-pipeline-scroll" ? (event) => { delete event.currentTarget.dataset.focused; } : undefined}
       tabIndex={scrollLabel ? 0 : undefined}
       style={{
         background: "var(--bg-surface)",
@@ -664,6 +669,7 @@ function OverviewView({ overview }: { overview: OperationalOverview }) {
       <div className="reportes-overview-grid">
         <Card eyebrow="Volumen mensual" title="Embarques y CBM por mes">
           <VolumeBars points={overview.monthly} />
+
         </Card>
 
         <Card eyebrow="Split por destino">
@@ -1321,7 +1327,19 @@ function PipelineView({ data }: { data: PipelineReport }) {
         </p>
       </Card>
 
-      <Card eyebrow="Por estado del estimado" scrollLabel="Estados del estimado" className="reportes-pipeline-scroll" style={{ padding: 0 }}>
+      <Card eyebrow="Por estado del estimado" scrollLabel="Estados del estimado" className="reportes-pipeline-scroll" style={{ padding: 0 }}
+        onKeyDown={(event) => {
+          const region = event.currentTarget;
+          if (event.key === "Tab") delete region.dataset.focused;
+          else region.dataset.focused = "true";
+          if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
+            event.preventDefault();
+            region.scrollLeft += event.key === "ArrowRight" ? 40 : -40;
+          } else if (event.key === "Home" || event.key === "End") {
+            event.preventDefault();
+            region.scrollLeft = event.key === "Home" ? 0 : region.scrollWidth;
+          }
+        }}>
         <div className="reportes-pipeline-table">
         <HeaderRow
           cols="1fr 80px 90px 1fr"
