@@ -266,7 +266,7 @@ export function ReportesClient({
   );
 
   return (
-    <div style={{ maxWidth: 1280, opacity: isPending ? 0.6 : 1, transition: "opacity var(--dur-fast) var(--ease)" }}>
+    <div className="reportes-client" style={{ maxWidth: 1280, opacity: isPending ? 0.6 : 1, transition: "opacity var(--dur-fast) var(--ease)" }}>
       {/* Header */}
       <div
         style={{
@@ -661,13 +661,7 @@ function OverviewView({ overview }: { overview: OperationalOverview }) {
         </div>
       )}
 
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "minmax(360px, 2fr) minmax(260px, 1fr)",
-          gap: 16,
-        }}
-      >
+      <div className="reportes-overview-grid">
         <Card eyebrow="Volumen mensual" title="Embarques y CBM por mes">
           <VolumeBars points={overview.monthly} />
         </Card>

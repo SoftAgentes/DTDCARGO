@@ -266,3 +266,12 @@ Con esto, todos los pendientes de decisión de esta spec quedan cerrados.
 ## 12. Límites
 
 Las cifras son conteos de código; no se abrió ninguna pantalla. Un número suelto puede coincidir con el token y verse bien. El orden por «operación diaria» es inferencia: no se midió el uso real de cada módulo.
+
+## Adenda Reportes · task_0b5f970580f2 · 2026-11-28
+
+Base exacta c02f9487d. Recuperacion selectiva de be308fd5f, sin restaurar expectativas monetarias anteriores. Pipeline corrige el acceso local a encabezado, cantidad, CBM e importe completo mediante region nombrada, teclado y foco visible. Overview corrige por separado el defecto previo de sus paneles Volumen mensual y Split por destino mediante contenedor local y apilado a 635 px; mantiene las proporciones de escritorio. No se reutiliza la solucion en Rutas, Navieras ni Servicios.
+
+Allowlist: ReportesClient.tsx, ReportesClient.css, ReportesClient.pipeline-reflow.test.tsx, esta spec y handoff task_0b5f970580f2. Dependencia: Overview extiende la hoja local creada por Pipeline; no cambia primitivas globales. Helpers, nueve KPI, centavos, subtotal, consultas y exportaciones quedan conservados.
+
+Aceptacion pendiente: base/candidata con muestras del revisor primero, registros mensuales y destino despues; viewport 320, contenedor 635/636 y escritorio 1440, fuentes/componentes/graficos reales, anchos de documento/contenedor/region y monto alcanzable, salida Tab y dos columnas utiles. Suites focales, consumidores y tipos pendientes de ventana Impresos ctx_ff1ff630173e; verify general posterior coordinado. Preparado no equivale a validado ni SDD done.
+

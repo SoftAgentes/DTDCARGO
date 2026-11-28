@@ -4,7 +4,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }), useSea
 import { ReportesClient } from "./ReportesClient";
 afterEach(cleanup);
 describe("Pipeline · lectura completa", () => {
-  it("ofrece una región enfoc able y conserva cantidades y centavos", () => {
+  it("ofrece una región enfocable y conserva cantidades y centavos", () => {
     render(<ReportesClient category="com" period="3M" rep="pipeline" pipeline={{ byStatus: [{ status: "draft", label: "Borrador", tone: "neutral", count: 1234, cbm: 1234.56, usd: -1234.5, open: true }], openCount: 1234, openCbm: 1234.56, openUsd: 123456789.5, wonCount: 0, wonUsd: 0, monthlyTargetCbm: 133, months: 3, avgMonthlyOpenCbm: 1234.56, pctOfTarget: 2.5, range: { from: "2026-01-01", to: "2026-03-31" } }} />);
     const region = screen.getByRole("region", { name: "Estados del estimado" });
     expect(region.tabIndex).toBe(0);
