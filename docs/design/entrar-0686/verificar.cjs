@@ -9,7 +9,7 @@ if(!fs.existsSync(path.join(out,'manifest.json')))throw new Error('Falta manifes
 if(fs.readdirSync(out).some(file=>file.endsWith('.png')||file==='runtime.json'))throw new Error('La salida ya contiene pruebas; no se sobrescriben');
 const manifest=JSON.parse(fs.readFileSync(path.join(out,'manifest.json'),'utf8'));
 assert.equal(manifest.dependencies.lockSha256,report.lockSha256,'Lock distinto del banco');
-for(const [name,pkg]of Object.entries(manifest.dependencies.packages)){assert.equal(report.packages[name]?.version,pkg.version,`Versi?n distinta: ${name}`);assert.equal(report.packages[name]?.packageSha256,pkg.packageSha256,`Paquete distinto: ${name}`);}
+for(const [name,pkg]of Object.entries(manifest.dependencies.packages)){assert.equal(report.packages[name]?.version,pkg.version,`Version distinta: ${name}`);assert.equal(report.packages[name]?.packageSha256,pkg.packageSha256,`Paquete distinto: ${name}`);}
 for(const [file,value]of Object.entries(manifest.inputs))assert.equal(hash(path.join(root,file)),value,`Fuente distinta del banco: ${file}`);
 for(const [file,value]of Object.entries(manifest.artifacts))assert.equal(hash(path.join(out,file)),value,`Artefacto distinto del banco: ${file}`);
 function lum(rgb){return rgb.map(x=>x/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4).reduce((a,x,i)=>a+x*[.2126,.7152,.0722][i],0)}

@@ -34,8 +34,8 @@ const candidates=scanner.scanFiles(files.map(file=>({content:fs.readFileSync(pat
 const fonts='@font-face{font-family:ArchivoBank;src:url(/fonts/archivo-latin-wght.woff2);font-weight:100 900}@font-face{font-family:ArchivoBlackBank;src:url(/fonts/archivo-black-latin-400.woff2);font-weight:400}:root{--font-archivo:ArchivoBank;--font-archivo-black:ArchivoBlackBank;--font-brand-display:ArchivoBlackBank}';
 fs.writeFileSync(path.join(out,'style.css'),fonts+compiler.build(candidates));fs.writeFileSync(path.join(out,'index.html'),'<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Acceso público: banco sin servicios</title><link rel="stylesheet" href="/style.css"><div id="root"></div><script src="/bundle.js"></script>');
 const inputs=[...files,'app/globals.css','lib/font-files/archivo-latin-wght.woff2','lib/font-files/archivo-black-latin-400.woff2'];
-// Incluye m?dulos transitivos y entradas CSS f?sicas; los fixtures se conservan en el script.
-const transitive=Object.keys(bundled.metafile.inputs).filter(file=>!file.startsWith('fixture:')&&file!=='<stdin>').map(file=>path.resolve(root,file));
+// Incluye modulos transitivos y entradas CSS fisicas; los fixtures se conservan en el script.
+const transitive=Object.keys(bundled.metafile.inputs).filter(file=>!file.startsWith('fixture:')&&!file.startsWith('<')).map(file=>path.resolve(root,file));
 const physical=[...new Set([...inputs.map(file=>path.join(root,file)),...transitive,...cssDependencies])];
 const hashes=Object.fromEntries(physical.map(file=>[path.relative(root,file).replaceAll('\\','/'),hash(file)]));
 const artifacts=Object.fromEntries(['bundle.js','style.css','index.html'].map(file=>[file,hash(path.join(out,file))]));

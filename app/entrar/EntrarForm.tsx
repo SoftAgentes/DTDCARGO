@@ -310,7 +310,7 @@ export function EntrarForm({
               De China a tu puerta
             </span>
             <h2
-              className="relative mt-3.5 text-[28px] leading-[1.08] text-white"
+              className="relative mt-3.5 text-[28px] leading-[1.08] text-[var(--color-on-accent)]"
               style={{
                 fontFamily: "var(--font-archivo-black)",
                 letterSpacing: "-0.02em",
@@ -318,12 +318,12 @@ export function EntrarForm({
             >
               Con confianza, en cada contenedor.
             </h2>
-            <p className="relative mt-2.5 text-[13.5px] leading-[1.6] text-white/75 max-w-[32ch]">
+            <p className="relative mt-2.5 text-[13.5px] leading-[1.6] text-[var(--color-on-accent)]/75 max-w-[32ch]">
               Tu Shipping Mark identifica tu carga de punta a punta. {SIDE_RESUMEN}
             </p>
             <ul className="relative mt-6 flex flex-col gap-3 list-none p-0">
               {SIDE_BULLETS.map((b) => (
-                <li key={b} className="flex items-center gap-2.5 text-[12.5px] text-white/85">
+                <li key={b} className="flex items-center gap-2.5 text-[12.5px] text-[var(--color-on-accent)]/85">
                   <span
                     className="w-[22px] h-[22px] flex-shrink-0 rounded-full grid place-items-center"
                     style={{

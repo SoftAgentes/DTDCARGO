@@ -14,11 +14,16 @@
       "3e6519a0": "60023e1d9aaf1a3100b7ed20ae25d70efacf7b01"
     }
   },
-  "current": {
+  "serverDiff": "",
+  "historicalServerDiff": "",
+  "dependencyDiff": "app/globals.css\npackage.json\npnpm-lock.yaml",
+  "initialReconstruction": {
     "app/entrar/EntrarForm.tsx": "f885ba93057de39a167b71124cd880908d336f82",
     "app/entrar/[code]/_components/EntrarButton.tsx": "60023e1d9aaf1a3100b7ed20ae25d70efacf7b01"
   },
-  "serverDiff": "",
-  "historicalServerDiff": "",
-  "dependencyDiff": "app/globals.css\npackage.json\npnpm-lock.yaml"
+  "finalProduct": {
+    "app/entrar/EntrarForm.tsx": "58772282496d44e029a0ce6815e40818d5496d18",
+    "app/entrar/[code]/_components/EntrarButton.tsx": "60023e1d9aaf1a3100b7ed20ae25d70efacf7b01"
+  },
+  "finalDifference": "Solo tres clases del panel: h2, parrafo y beneficios. Autorizacion focal de Direccion 2026-11-28."
 }
