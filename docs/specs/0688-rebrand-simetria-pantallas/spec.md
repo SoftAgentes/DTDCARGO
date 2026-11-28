@@ -277,3 +277,7 @@ Allowlist exacta de este corte:
 - `.agents/handoffs/task_79d60e57ce56.md`
 
 Recuperar únicamente el foco del disparador de la instancia al escoger una ciudad existente, reutilizando el hunk de `df18bf5424`; conservar alta inline y cierres externos. No incluye el rebrand ni CityDrawer de calculadora. Aceptación: demostrar base roja y candidato verde con dos selectores controlados, Tab al siguiente control, clic externo sin robo de foco y una llamada por selección. A11Y-01: cumplimiento focal por comprobar; semántica BTN-01 y filtro BUS-01 conservados. No aplica cambio de permisos, persistencia, componentes nuevos ni catálogos. No equivale a cerrar la SDD completa.
+
+### Recuperación focal de edición de Tracking sobre main · 2026-11-28
+
+[Candidata local, contrato, diagnóstico y allowlist](tracking-edicion-desde-main.md). Base d26a2e787; sin cierre global del rebrand ni créditos F9.

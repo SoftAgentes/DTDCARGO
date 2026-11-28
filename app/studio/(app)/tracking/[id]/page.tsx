@@ -274,6 +274,7 @@ export default async function ShipmentDetailPage({
             }}
           >
             <ShipmentDataPanel
+              canEdit={canEditTracking}
               shipment={shipment}
               nombresOcultos={!puedeVerNombres}
               enContenedor={carga.enContenedor}
