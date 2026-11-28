@@ -27,7 +27,8 @@ const h = vi.hoisted(() => ({
 }));
 
 vi.mock("@/lib/db/server", () => ({ createClient: async () => h.client }));
-vi.mock("@/lib/studio/rbac-guard", () => ({
+vi.mock("@/lib/studio/rbac-guard", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/studio/rbac-guard")>()),
   requireModuleView: async () => "operations",
 }));
 vi.mock("next/navigation", () => ({
