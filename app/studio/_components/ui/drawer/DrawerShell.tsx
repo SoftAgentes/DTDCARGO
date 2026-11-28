@@ -27,6 +27,7 @@ export function DrawerShell({
   children,
   width = 620,
   tamano,
+  initialFocusRef,
   closeLabel,
   variant = "drawer",
   titleAccessory,
@@ -42,6 +43,8 @@ export function DrawerShell({
   tamano?: "sm" | "md" | "lg";
   /** aria-label del botón cerrar. Default: traducido `chrome.action.close`. */
   closeLabel?: string;
+  /** Campo inicial del formulario; se enfoca luego de guardar el disparador. */
+  initialFocusRef?: React.RefObject<HTMLElement | null>;
   /** `drawer` = panel lateral derecho (default). `centered` = modal centrado. */
   variant?: "drawer" | "centered";
   /** Nodo inline a la derecha del título (ej. un badge de estado). */
@@ -56,7 +59,7 @@ export function DrawerShell({
   const titleId = useId();
   const panelRef = useRef<HTMLElement>(null);
 
-  useDialogA11y(panelRef, { onClose, pending });
+  useDialogA11y(panelRef, { onClose, pending, initialFocusRef });
 
   const centered = variant === "centered";
 

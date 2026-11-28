@@ -10,7 +10,7 @@
  * HTML5; sin requestSubmit hack). Solo tokens var(--*).
  */
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/app/studio/_components/ui/ToastProvider";
 import {
@@ -38,6 +38,7 @@ export function CourseDrawer({
   course?: AcademyCourse;
   onClose: () => void;
 }) {
+  const initialFocusRef = useRef<HTMLInputElement>(null);
   const router = useRouter();
   const toast = useToast();
   const editing = !!course;
@@ -95,6 +96,7 @@ export function CourseDrawer({
           : "Catálogo on-demand · el precio se fija aparte (Administración)"
       }
       onClose={onClose}
+      initialFocusRef={initialFocusRef}
       pending={pending}
       tamano="md"
     >
@@ -119,7 +121,7 @@ export function CourseDrawer({
             placeholder="Domina Yiwu: De la Pantalla al Contenedor"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            autoFocus
+            ref={initialFocusRef}
           />
         </Field>
 

@@ -8,7 +8,7 @@
  * módulos del mismo curso. Patrón del Studio: <form id> + submit en el footer.
  */
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/app/studio/_components/ui/ToastProvider";
 import {
@@ -48,6 +48,7 @@ export function LessonDrawer({
   defaultSort?: number;
   onClose: () => void;
 }) {
+  const initialFocusRef = useRef<HTMLInputElement>(null);
   const router = useRouter();
   const toast = useToast();
   const editing = !!lesson;
@@ -108,6 +109,7 @@ export function LessonDrawer({
       title={editing ? lesson!.title : "Nueva lección"}
       subtitle={`${lessonKindLabel(kind)} · ${lessonStatusLabel(status)}`}
       onClose={onClose}
+      initialFocusRef={initialFocusRef}
       pending={pending}
       tamano="md"
     >
@@ -147,7 +149,7 @@ export function LessonDrawer({
             placeholder="Cómo leer una ficha de producto en 1688"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            autoFocus
+            ref={initialFocusRef}
           />
         </Field>
 

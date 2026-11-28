@@ -11,7 +11,7 @@
  * será un alta nueva — antes de confirmar. La cédula se normaliza visiblemente.
  */
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/app/studio/_components/ui/ToastProvider";
 import {
@@ -42,6 +42,7 @@ export function EnrollmentDrawer({
   cohortName: string;
   onClose: () => void;
 }) {
+  const initialFocusRef = useRef<HTMLInputElement>(null);
   const router = useRouter();
   const toast = useToast();
 
@@ -129,6 +130,7 @@ export function EnrollmentDrawer({
       title="Inscribir alumno"
       subtitle={cohortName}
       onClose={onClose}
+      initialFocusRef={initialFocusRef}
       pending={pending}
       tamano="sm"
     >
@@ -154,7 +156,7 @@ export function EnrollmentDrawer({
             placeholder="María Fernanda Rodríguez"
             value={studentName}
             onChange={(e) => setStudentName(e.target.value)}
-            autoFocus
+            ref={initialFocusRef}
           />
         </Field>
 
