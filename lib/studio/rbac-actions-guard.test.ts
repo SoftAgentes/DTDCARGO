@@ -100,6 +100,14 @@ type Lista = Record<string, string>;
  * analizador reconozca. No se espera que esta lista se vacíe.
  */
 const EXCEPCIONES: Lista = {
+  // SDD-0712 · Las dos LEEN: `moduleViewDenial(supabase, "clients")` va al tope y domina todo. Lo único que el
+  // analizador cuenta como escritura son las RPC `client_search_for_merge` y `client_merge_preview` (migr 0572),
+  // declaradas `stable`: PostgreSQL no les deja escribir. El contrato las ejercita y la prueba estática comprueba
+  // que la migración no trae INSERT, UPDATE ni DELETE fuera de la fusión. Las dos repiten rol y tenant.
+  "clientes/merge-actions.ts::searchClientsForMergeAction":
+    "SDD-0712: gate de vista `clients` al tope; la única «escritura» es una RPC `stable` de la 0572 que solo busca y repite rol y tenant.",
+  "clientes/merge-actions.ts::previewMergeAction":
+    "SDD-0712: gate de vista `clients` al tope; la única «escritura» es una RPC `stable` de la 0572 que solo arma la vista previa y repite rol y tenant.",
   // SDD-0571 · Las dos LEEN: `moduleViewDenial(supabase, "cn")` va al tope y
   // domina todo. Lo único que el analizador cuenta como escritura es
   // `rpc("congelar_tarifa_recepcion")` con `p_dry_run = true`, que NO escribe:
@@ -158,6 +166,11 @@ const EXCEPCIONES: Lista = {
   // Studio y cualquier usuario con acceso la ve.
   "_actions/guia-actions.ts::guardarEstadoGuiaAction":
     "SDD-0589: cada usuario guarda el estado de SU guía (fila `user_guide_prefs`, migr 0517). La RLS exige user_id = auth.uid() y un tenant del usuario con disabled_at null, y `validarEstadoGuia` descarta lo que no esté en el catálogo. No muta datos de negocio ni de otros usuarios.",
+
+  // SDD-0714 · Vista y tema de la propia persona. No es un módulo: cualquier usuario
+  // del Studio elige cómo ve la pantalla, así que un gate de módulo no aplica.
+  "_actions/apariencia-actions.ts::guardarAparienciaAction":
+    "SDD-0714: cada usuario guarda SU vista y SU tema en su propio `user_metadata.studio_apariencia`. El candado es la sesión: `auth.getUser()` válido antes de `auth.updateUser`, que solo escribe el usuario del JWT. `parseAparienciaGuardada` acepta solo valores del catálogo y descarta campos de más. No toca tablas, datos de negocio ni otros usuarios, y nada decide acceso con esa clave.",
 
   "bugs/actions.ts::markBugNotificationsReadAction":
     "Marca leídas las notificaciones PROPIAS: el update lleva `.eq(\"user_id\", userResp.user.id)` sobre la sesión, así que el alcance es el propio usuario.",
@@ -262,13 +275,14 @@ describe("RBAC anti-drift · por acción (SDD-0085 · SDD-0500)", () => {
   // chat desde la Ficha DTD.
   // SDD-0674 sumó `embarques/facturar-actions.ts` (86 → 87, con prefijo 26 → 27): «Facturar» del contenedor 64.
   // SDD-0704 F1-A sumó `admin/ia/actions.ts` (87 → 88, exactos 60 → 61): la pantalla «IA» del superadministrador.
-  it("la superficie escaneada es la esperada (88 archivos, no sólo los `actions.ts`)", () => {
+  // SDD-0714 sumó `_actions/apariencia-actions.ts` (88 → 89, con prefijo 27 → 28): la vista y el tema del usuario.
+  it("la superficie escaneada es la esperada (89 archivos, no sólo los `actions.ts`)", () => {
     const exactos = archivos.filter((f) => f.endsWith(`${"/"}actions.ts`) || f.endsWith("\\actions.ts"));
     const conPrefijo = archivos.length - exactos.length;
     expect({ total: archivos.length, exactos: exactos.length, conPrefijo }).toEqual({
-      total: 88,
+      total: 89,
       exactos: 61,
-      conPrefijo: 27,
+      conPrefijo: 28,
     });
   });
 
@@ -455,8 +469,14 @@ describe("RBAC anti-drift · por acción (SDD-0085 · SDD-0500)", () => {
   // SDD-0704 F1-B sumó `admin/ia/actions.ts::guardarCadenaAction` (502 → 503): los mismos candados al tope
   // (`moduleEditDenial(supabase, "admin")` y `platformAdminDenial`). Escribe SOLO por la RPC `ia_guardar_cadena`
   // (0571, security definer), que repite superadministrador, tenant y motivo, y deja el evento `ia_config`.
+  // SDD-0712 cambió `clientes/merge-actions.ts` (503 → 505): sale `mergeClientsAction` y entran tres.
+  // `searchClientsForMergeAction` y `previewMergeAction` solo leen: `moduleViewDenial(supabase, "clients")` al tope.
+  // `mergeClientsManualAction` escribe: `moduleEditDenial(supabase, "clients")` y además exige admin, operaciones o
+  // comercial (Sam, 2026-11-23). Las tres van por RPC de la 0572 (security definer) que repiten rol y tenant.
+  // SDD-0714 sumó `_actions/apariencia-actions.ts::guardarAparienciaAction` (505 → 506), en EXCEPCIONES:
+  // la sesión válida es su candado antes de `updateUser` (ver su entrada).
   it("el inventario de acciones exportadas no se mueve en silencio", () => {
-    expect(reportes.length).toBe(503);
+    expect(reportes.length).toBe(506);
   });
 
   it("el tamaño de las dos listas está congelado", () => {
@@ -470,7 +490,12 @@ describe("RBAC anti-drift · por acción (SDD-0085 · SDD-0500)", () => {
     // SDD-0622 sacó de DEUDA `cotizador::lookupSuggestedRate` (ver Cotizador),
     // `tracking/[id]::lookupRateForNewDestination` (editar Tracking + ver
     // Cotizador) y `tarifas::previewRatesImportAction` (editar Tarifas): 3 → 0.
-    }).toEqual({ excepciones: 24, deuda: 0 });
+    // SDD-0712: EXCEPCIONES 24 → 26. Las dos acciones nuevas de `clientes/merge-actions.ts` solo leen
+    // (búsqueda y vista previa) por RPC `stable` de la 0572, con `moduleViewDenial` al tope; el analizador
+    // cuenta toda RPC como escritura. Defendidas en la PR y en la entrada de cada una.
+    // SDD-0714: EXCEPCIONES 26 → 27. `guardarAparienciaAction` escribe solo el metadata propio con sesión
+    // válida; no hay módulo que gatear. Defendida en la PR #802 y en su entrada.
+    }).toEqual({ excepciones: 27, deuda: 0 });
   });
 
   for (const { rel, r } of reportes) {

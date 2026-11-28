@@ -57,6 +57,16 @@ describe("validateFreezeInput", () => {
     expect(input).toMatchObject({ perCbm: 812.5, minCharge: 0, reason: MOTIVO, rateId: null, quoteId: null });
   });
 
+  it("el monto humano del congelado rechaza miles y exceso de precisión (opción A)", () => {
+    expect(validateFreezeInput({ receiptId: RECEIPT, source: "manual", perCbm: "1250,50", reason: MOTIVO }).input)
+      .toMatchObject({ perCbm: 1250.5 });
+    const agrupado = validateFreezeInput({ receiptId: RECEIPT, source: "manual", perCbm: "1.250,50", reason: MOTIVO });
+    expect(agrupado.input).toBeUndefined();
+    expect(agrupado.fieldErrors).toEqual({ perCbm: "warehouse_cn.rate.err.amount_invalid" });
+    expect(validateFreezeInput({ receiptId: RECEIPT, source: "manual", perCbm: "1.250", reason: MOTIVO }).fieldErrors)
+      .toEqual({ perCbm: "warehouse_cn.rate.err.amount_invalid" });
+  });
+
   it("1.000 kg/m³ exige motivo; otro peso se rechaza", () => {
     expect(validateFreezeInput({ receiptId: RECEIPT, source: "tarifario", rateId: RATE, includedKgPerCbm: 1000 }).fieldErrors)
       .toEqual({ reason: "warehouse_cn.rate.err.reason_required" });
