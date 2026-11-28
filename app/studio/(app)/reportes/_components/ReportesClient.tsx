@@ -1,5 +1,7 @@
 "use client";
 
+import "./ReportesClient.css";
+
 import { fmtNumeroPantalla } from "@/lib/shared/cifras";
 
 import { formatCbm } from "@/lib/shared/cbm";
@@ -521,17 +523,20 @@ function Card({
   children,
   style,
   scrollLabel,
+  className,
 }: {
   eyebrow?: string;
   title?: string;
   children: React.ReactNode;
   style?: React.CSSProperties;
   scrollLabel?: string;
+  className?: string;
 }) {
   return (
     <div
       role={scrollLabel ? "region" : undefined}
       aria-label={scrollLabel}
+      className={className}
       tabIndex={scrollLabel ? 0 : undefined}
       style={{
         background: "var(--bg-surface)",
@@ -1322,7 +1327,8 @@ function PipelineView({ data }: { data: PipelineReport }) {
         </p>
       </Card>
 
-      <Card eyebrow="Por estado del estimado" style={{ padding: 0 }}>
+      <Card eyebrow="Por estado del estimado" scrollLabel="Estados del estimado" className="reportes-pipeline-scroll" style={{ padding: 0 }}>
+        <div className="reportes-pipeline-table">
         <HeaderRow
           cols="1fr 80px 90px 1fr"
           labels={["Estado", "Cantidad", "CBM", "USD"]}
@@ -1366,6 +1372,7 @@ function PipelineView({ data }: { data: PipelineReport }) {
             </div>
           </div>
         ))}
+        </div>
       </Card>
     </div>
   );
