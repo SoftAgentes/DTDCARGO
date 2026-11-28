@@ -1424,3 +1424,22 @@ Lo vigila `color-accion-contract.test.ts`, leyendo los valores reales de `tokens
 ## 11. Límites
 
 Los valores de §3 son calculados; nadie los ha visto en pantalla. Los conteos de §5 son por texto en el código. No se midió accesibilidad en vivo ni se probó con personas con daltonismo.
+
+
+### Adenda fase 4 ? reconstrucci?n p?blica desde main (2026-11-28)
+
+Base `89f2694dcbdb6b3fdc7acec9a01ec06da1839a3e`; tarea `task_44535bb1797d`. Solo presentaci?n de /entrar y comentario del bot?n /entrar/[code], con fuentes aprobadas f885ba930 y 60023e1d9. Azul para acci?n/foco, tinta para lectura, warning para aviso, identidad conservada. No cambia comportamiento, copy ni servidor.
+
+Allowlist exacta de este corte:
+- `app/entrar/EntrarForm.tsx`
+- `app/entrar/[code]/_components/EntrarButton.tsx`
+- `app/entrar/__tests__/rebrand-acceso-0686.test.tsx`
+- `docs/design/entrar-0686/README.md`
+- `docs/design/entrar-0686/banco.cjs`
+- `docs/design/entrar-0686/crear.cjs`
+- `docs/design/entrar-0686/verificar.cjs`
+- `docs/design/entrar-0686/identidad-main.json`
+- `docs/specs/0686-rebrand-color-accion-azul/spec.md`
+- `.agents/handoffs/task_44535bb1797d.md`
+
+Aceptaci?n pendiente: contratos focales, compilaci?n con lock actual, matriz nueva y gates con turno. La igualdad de blobs no traslada resultados hist?ricos: cambiaron CSS global y paquete/lock. Detalle y l?mites en docs/design/entrar-0686/README.md. No se declara done ni aprobaci?n visual del nuevo corte.

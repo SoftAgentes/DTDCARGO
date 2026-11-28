@@ -1,0 +1,24 @@
+{
+  "base": "89f2694dcbdb6b3fdc7acec9a01ec06da1839a3e",
+  "product": {
+    "app/entrar/EntrarForm.tsx": {
+      "89f2694dcbdb6b3fdc7acec9a01ec06da1839a3e": "594df055ab51d363c82c8f6bdf937b8b2aee1948",
+      "55422cb6c^": "594df055ab51d363c82c8f6bdf937b8b2aee1948",
+      "70fa36e25": "f885ba93057de39a167b71124cd880908d336f82",
+      "3e6519a0": "f885ba93057de39a167b71124cd880908d336f82"
+    },
+    "app/entrar/[code]/_components/EntrarButton.tsx": {
+      "89f2694dcbdb6b3fdc7acec9a01ec06da1839a3e": "875705c418ea7a220c31dcdd2cc9ad9b7feac97f",
+      "55422cb6c^": "875705c418ea7a220c31dcdd2cc9ad9b7feac97f",
+      "70fa36e25": "60023e1d9aaf1a3100b7ed20ae25d70efacf7b01",
+      "3e6519a0": "60023e1d9aaf1a3100b7ed20ae25d70efacf7b01"
+    }
+  },
+  "current": {
+    "app/entrar/EntrarForm.tsx": "f885ba93057de39a167b71124cd880908d336f82",
+    "app/entrar/[code]/_components/EntrarButton.tsx": "60023e1d9aaf1a3100b7ed20ae25d70efacf7b01"
+  },
+  "serverDiff": "",
+  "historicalServerDiff": "",
+  "dependencyDiff": "app/globals.css\npackage.json\npnpm-lock.yaml"
+}
