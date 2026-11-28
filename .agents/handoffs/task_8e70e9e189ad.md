@@ -26,7 +26,8 @@ Intento1 e intento2 del banco de Factura fallaron por dobles incompletos (channe
 PASÓ docs:check (697 specs), sdd:check con excepciones históricas, governance:check (29 políticas), diff --check. components:check NO DISPONIBLE: ERR_MODULE_NOT_FOUND ajv en este worktree; no se instala ni se crea junction. verify global y tests de producto NO EJECUTADOS por encargo y ausencia de delta. Sin cambio de producto no corresponde adenda de baja, delta F9, rechazo por catálogo obsoleto ni candidato combinado. Catálogo y autoridad intactos; saldo oficial recibido 90/88, cero créditos y dos obligaciones pendientes permanece sin recertificación.
 
 ## COMMITS
-Pendiente.
+
+`1b2b37ad53a1df7c41fb05420856f77bcba965f8` y `56fddbf20c0257febd3a9b4664502d4e470f3949`. Los commits contienen únicamente este handoff.
 
 ## PR / BRANCH
 Solo rama local; publicación excluida.
