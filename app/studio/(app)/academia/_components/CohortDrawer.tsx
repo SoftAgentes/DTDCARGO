@@ -100,13 +100,14 @@ export function CohortDrawer({
       }
       onClose={onClose}
       pending={pending}
-      width={620}
+      tamano="md"
     >
       <form
         id="cohort-form"
         onSubmit={handleSubmit}
         style={{
           flex: 1,
+          minHeight: 0,
           overflow: "auto",
           padding: "20px 22px",
           display: "flex",

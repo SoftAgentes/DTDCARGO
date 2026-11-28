@@ -26,6 +26,7 @@ export function DrawerShell({
   pending,
   children,
   width = 620,
+  tamano,
   closeLabel,
   variant = "drawer",
   titleAccessory,
@@ -37,6 +38,8 @@ export function DrawerShell({
   pending: boolean;
   children: React.ReactNode;
   width?: number;
+  /** SDD-0688: prevalece sobre width; omitir conserva el contrato anterior. */
+  tamano?: "sm" | "md" | "lg";
   /** aria-label del botón cerrar. Default: traducido `chrome.action.close`. */
   closeLabel?: string;
   /** `drawer` = panel lateral derecho (default). `centered` = modal centrado. */
@@ -78,13 +81,14 @@ export function DrawerShell({
     >
       <aside
         ref={panelRef}
+        className={tamano ? "studio-panel-medido" : undefined}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
         onClick={(e) => e.stopPropagation()}
         style={{
-          width: `min(${width}px, 96vw)`,
+          width: tamano ? `min(var(--panel-${tamano}), 96vw)` : `min(${width}px, 96vw)`,
           height: centered ? "auto" : "100vh",
           maxHeight: centered ? "90vh" : undefined,
           background: "var(--bg-surface)",
