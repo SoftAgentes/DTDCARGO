@@ -38,6 +38,8 @@ export function ShippingMarkChip({
   const [editando, setEditando] = useState(false);
   const [nuevo, setNuevo] = useState("");
   const caja = useRef<HTMLDivElement>(null);
+  const disparador = useRef<HTMLButtonElement>(null);
+  const cambiar = useRef<HTMLButtonElement>(null);
 
   const [state, formAction, pending] = useActionState<RenameMarkboxActionState, FormData>(
     (prev, fd) => renombrarMarkboxAction(clientId, markbox, prev, fd),
@@ -56,8 +58,13 @@ export function ShippingMarkChip({
     }
     function esc(e: KeyboardEvent) {
       if (e.key === "Escape") {
+        const modales = document.querySelectorAll('[role="dialog"][aria-modal="true"]');
+        const superior = modales.item(modales.length - 1);
+        if (superior && !superior.contains(caja.current)) return;
+        e.stopPropagation();
         setAbierto(false);
         setEditando(false);
+        disparador.current?.focus();
       }
     }
     document.addEventListener("mousedown", fuera);
@@ -71,8 +78,9 @@ export function ShippingMarkChip({
   const hayAlgoQueMostrar = historial.length > 0 || canEdit;
 
   return (
-    <div ref={caja} style={{ position: "relative", minWidth: "min(340px, 100%)" }}>
+    <div ref={caja} data-escape-owner={abierto ? "shipping-mark" : undefined} style={{ position: "relative", minWidth: "min(340px, 100%)" }}>
       <button
+        ref={disparador}
         type="button"
         onClick={() => hayAlgoQueMostrar && setAbierto((v) => !v)}
         aria-expanded={abierto}
@@ -188,6 +196,7 @@ export function ShippingMarkChip({
 
           {canEdit && !editando && (
             <button
+              ref={cambiar}
               type="button"
               className="studio-btn studio-btn-ghost studio-btn-sm"
               onClick={() => setEditando(true)}
@@ -237,7 +246,10 @@ export function ShippingMarkChip({
                 <button
                   type="button"
                   className="studio-btn studio-btn-ghost studio-btn-sm"
-                  onClick={() => setEditando(false)}
+                  onClick={() => {
+                    setEditando(false);
+                    requestAnimationFrame(() => cambiar.current?.focus());
+                  }}
                   disabled={pending}
                 >
                   Cancelar
