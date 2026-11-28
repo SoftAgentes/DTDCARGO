@@ -5,6 +5,9 @@
 .reportes-client { min-width: 0; container-type: inline-size; }
 .reportes-overview-grid { display: grid; grid-template-columns: minmax(360px, 2fr) minmax(260px, 1fr); gap: var(--s-4); }
 .reportes-overview-grid > * { min-width: 0; }
+.reportes-monthly-records { display: none; }
 @container (max-width: 635px) {
   .reportes-overview-grid { grid-template-columns: minmax(0, 1fr); }
+  .reportes-monthly-records { display: grid; gap: var(--s-3); margin: var(--s-3) 0 0; font: 600 12px/1.5 var(--f-sans); }
+  .reportes-monthly-records dd { margin: 0; overflow-wrap: anywhere; }
 }

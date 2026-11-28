@@ -275,3 +275,6 @@ Allowlist: ReportesClient.tsx, ReportesClient.css, ReportesClient.pipeline-reflo
 
 Aceptacion pendiente: base/candidata con muestras del revisor primero, registros mensuales y destino despues; viewport 320, contenedor 635/636 y escritorio 1440, fuentes/componentes/graficos reales, anchos de documento/contenedor/region y monto alcanzable, salida Tab y dos columnas utiles. Suites focales, consumidores y tipos pendientes de ventana Impresos ctx_ff1ff630173e; verify general posterior coordinado. Preparado no equivale a validado ni SDD done.
 
+### Comprobacion local de Reportes
+
+Allowlist adicional: ReportesClient.overview-reflow.test.tsx. Pipeline incorpora flechas, Inicio/Fin y foco local explicito tras fallar la acreditacion nativa; Tab conserva salida. Overview incorpora lectura mensual textual en tramo movil con formatCbm existente y mantiene el grafico. Banco propio en LOCALAPPDATA/DTD-rebrand-evidencia/task_0b5f970580f2/RECIBO.md. Control c02f9487d: Pipeline 446 y Overview 652 px de documento a viewport 320; candidata 310 en ambos. Overview cambia a una columna con contenedor 635 y conserva dos de 360/260 a 636, y 842,66/421,34 a 1280. Suites focales y consumidor: 65/65; tipos comprobados, cierre general verify posterior. Aceptacion local no equivale a integracion, publicacion ni SDD done.

@@ -669,7 +669,16 @@ function OverviewView({ overview }: { overview: OperationalOverview }) {
       <div className="reportes-overview-grid">
         <Card eyebrow="Volumen mensual" title="Embarques y CBM por mes">
           <VolumeBars points={overview.monthly} />
-
+          {overview.monthly.length > 0 && (
+            <dl className="reportes-monthly-records" aria-label="Registros de volumen mensual">
+              {overview.monthly.map((point) => (
+                <div key={point.month}>
+                  <dt>{point.label}</dt>
+                  <dd>{fmtNum(point.count)} embarques · {formatCbm(point.cbm)} CBM</dd>
+                </div>
+              ))}
+            </dl>
+          )}
         </Card>
 
         <Card eyebrow="Split por destino">
