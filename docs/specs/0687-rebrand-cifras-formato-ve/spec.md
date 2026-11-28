@@ -13,6 +13,36 @@ confidencialidad: interno
 
 # SDD-0687 — Cifras en formato venezolano
 
+## Adenda propia: fase 5, CSV comercial (2026-11-28)
+
+Recuperación local desde main `89f2694dcbdb6b3fdc7acec9a01ec06da1839a3e`,
+con antecedente `914ccc088`. Solo cambia la celda tasa de factura: escala
+decimal de 2 a 8 cifras, sin agrupación ni exponente, mitad lejos de cero
+cuando el dato recibido excede ocho decimales. Null/undefined siguen vacíos;
+cero y no finitos conservan el comportamiento anterior de cero. El helper
+decimal expande la representación corta de number; no recupera dígitos ya
+perdidos al convertir datos a IEEE-754. No cambia persistencia ni validación.
+
+Allowlist exacta de este corte:
+
+- `lib/studio/export/comercial-csv.ts`
+- `lib/studio/export/__tests__/comercial-csv.test.ts`
+- `lib/shared/numero-decimal-plano.ts`
+- `lib/shared/__tests__/numero-decimal-plano.test.ts`
+- `app/api/studio/comercial/export/__tests__/route.test.ts`
+- `docs/specs/0687-rebrand-cifras-formato-ve/spec.md`
+- `.agents/handoffs/task_247cb9044fde.md`
+
+Se conserva firma del constructor, estimados, las otras 17 columnas, montos,
+saldo, fechas, escapes, permisos y descarga. La ruta HTTP no se modifica;
+la nueva prueba usa sesión y consultas ficticias, constructor y Response
+reales y lector independiente Python csv. Móvil y paginación quedan fuera.
+Aceptación focal: exponentes, ocho decimales persistibles, ausencias, negativos
+de locale activos, redondeo, todas las columnas y salto dentro de una celda.
+Resultados y SHA candidato en el handoff propio. Verify integral pendiente
+para revisión de la candidata según instrucción de Dirección; no se marca
+la spec completa done ni se autoriza PR, push, integración o publicación.
+
 > El mismo monto se lee de dos maneras según la pantalla, y lo que se teclea no siempre se entiende como se ve.
 > Sin migraciones y sin datos de producción. Etiquetas: **C** código leído · **M** medido · **I** inferencia · **NV** sin verificar.
 
