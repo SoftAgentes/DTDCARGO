@@ -266,3 +266,8 @@ Con esto, todos los pendientes de decisión de esta spec quedan cerrados.
 ## 12. Límites
 
 Las cifras son conteos de código; no se abrió ninguna pantalla. Un número suelto puede coincidir con el token y verse bien. El orden por «operación diaria» es inferencia: no se midió el uso real de cada módulo.
+
+
+### Recuperación focal de edición de Tracking sobre main · 2026-11-28
+
+[Candidata local, contrato, diagnóstico y allowlist](tracking-edicion-desde-main.md). Base d26a2e787; sin cierre global del rebrand ni créditos F9.
