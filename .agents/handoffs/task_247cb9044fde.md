@@ -47,8 +47,22 @@ no aplican. Riesgo R2; siguiente gate: revisión independiente y verify.
 
 ## COMMITS
 
-Consultar HEAD y recibo final externo: commit de producto/documentación y
-eventual cierre documental descendiente, sin push.
+Producto y pruebas: `3c309d15bd8f6e8fa7193566f6c84e3e73531713`.
+Cierre documental descendiente sin cambio de blobs TypeScript; SHA final en
+recibo externo `cierre.json`. Sin push.
+
+Relectura desde objetos Git de ese SHA: `candidato.json`, 5/5 tasas conservadas,
+18 columnas, las otras 17 idénticas a main, CSV idéntico a `914ccc088`.
+Python csv strict y Decimal verifican valores y celda multilínea. Hashes de
+todos los originales cotejados con `comparacion.json`, intactos. El generador
+original también reabrió XLSX sintético: siete celdas numéricas preservadas
+y código de texto `00123`; artefactos nuevos llevan prefijo `3c309d15b`.
+PASÓ: docs:check, governance:check, components:check, sdd:check (excepciones
+históricas impresas, sin colisión nueva) y git diff --check. Intento previo
+de numbering usó nombre inexistente, corregido a scripts/check-numbering.mjs.
+Paridad Git comprobada con main: ruta HTTP, invoice-queries, csv.ts y app/m.
+Helper, prueba del helper y exportador idénticos al antecedente `914ccc088`;
+la prueba CSV solo añade import vi y control negativo de locale propio.
 
 ## PR / BRANCH
 
