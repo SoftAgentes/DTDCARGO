@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import type { BillingIdentity, BillingKind } from "@/lib/portal/billing-identity";
 import { PortalFieldError } from "@/app/portal/_components/PortalFieldError";
 import { removeBillingIdentityAction, type BillingActionState } from "./billing-actions";
@@ -23,6 +23,13 @@ export function BillingIdentityCard({
 }) {
   const [state, action, pending] = useActionState(removeBillingIdentityAction, initial);
   const [confirm, setConfirm] = useState(false);
+  // Candado del envío de «Sí, quitar»: se abre cuando la acción termina (cada
+  // resultado es un objeto nuevo, así que `state` lo abre aunque React junte
+  // el «en curso» y el «listo» en un solo render).
+  const sent = useRef(false);
+  useEffect(() => {
+    if (!pending) sent.current = false;
+  }, [pending, state]);
   const isCompany = principalKind === "persona";
   const title = isCompany ? "Mi empresa" : "Tus datos personales";
 
@@ -75,19 +82,29 @@ export function BillingIdentityCard({
               <p className="mt-1 text-[13.5px] leading-[1.5] text-grey-700">
                 Tus próximas facturas saldrán a nombre de tu cuenta. Las que ya emitimos no cambian.
               </p>
+              {/* AVS-01 v1.1, regla 9: el aviso del formulario, encima de sus botones. */}
+              {state.error ? <PortalFieldError>{state.error}</PortalFieldError> : null}
               <div className="mt-3 flex flex-wrap gap-2">
-                <form action={action}>
-                  <button type="submit" disabled={pending} className="btn btn-primary disabled:opacity-60">
+                {/* SDD-0688 fase 10 · candado con ref: un segundo envío no sale
+                    aunque llegue antes de que React pinte el `disabled`.
+                    Cancelar espera al resultado (BTN-01 §9). */}
+                <form
+                  action={action}
+                  onSubmit={(event) => {
+                    if (sent.current) event.preventDefault();
+                    else sent.current = true;
+                  }}
+                >
+                  <button type="submit" disabled={pending} aria-busy={pending} className="btn btn-primary disabled:opacity-60">
                     {pending ? "Quitando…" : "Sí, quitar"}
                   </button>
                 </form>
-                <button type="button" onClick={() => setConfirm(false)} className="btn btn-ghost">
+                <button type="button" onClick={() => setConfirm(false)} disabled={pending} className="btn btn-ghost disabled:opacity-60">
                   Cancelar
                 </button>
               </div>
             </div>
           )}
-          {state.error ? <PortalFieldError>{state.error}</PortalFieldError> : null}
         </>
       ) : (
         <>

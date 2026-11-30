@@ -24,19 +24,21 @@ export function AdvanceToCotizacionButton({ code }: { code: string }) {
       className="flex flex-col items-start sm:items-end gap-1"
     >
       <input type="hidden" name="code" value={code} />
+      {/* AVS-01 v1.1, regla 9 (SDD-0688 fase 10): el aviso, encima del botón. */}
+      {state.error ? (
+        <p role="alert" className="text-[12px] text-[color:var(--color-status-danger)] max-w-[220px] text-left sm:text-right">
+          {state.error}
+        </p>
+      ) : null}
+      {/* BTN-01 v1.3, regla 6: la etiqueta no se corta; si no cabe, baja de línea. */}
       <button
         type="submit"
         disabled={pending}
         aria-busy={pending}
-        className="btn btn-primary disabled:opacity-60 whitespace-nowrap"
+        className="btn btn-primary disabled:opacity-60"
       >
         {pending ? "Avanzando…" : "Avanzar a cotización"}
       </button>
-      {state.error ? (
-        <p className="text-[12px] text-[color:var(--color-status-danger)] max-w-[220px] text-left sm:text-right">
-          {state.error}
-        </p>
-      ) : null}
     </form>
   );
 }
