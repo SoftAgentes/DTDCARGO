@@ -9,7 +9,8 @@
     grid-template-columns: minmax(0, 1fr) !important;
   }
 }
-.studio-cn-recepcion-pie { flex-wrap: wrap; }.studio-cn-recepcion-form .studio-btn {
+.studio-cn-recepcion-pie { flex-wrap: wrap; }
+.studio-cn-recepcion-form .studio-btn {
   max-width: 100%;
   white-space: normal;
   height: auto;

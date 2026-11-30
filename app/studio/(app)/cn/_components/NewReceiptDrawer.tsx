@@ -146,7 +146,6 @@ export function NewReceiptDrawer({ warehouses, clients, onClose }: Props) {
   const createWithPostAction = async (
     postAction: "close" | "open" | "reset",
   ): Promise<void | { error?: string }> => {
-    if (registroEnCurso.current) return;
     setState(initialState);
     const formEl = document.getElementById(
       "receipt-drawer-form",
