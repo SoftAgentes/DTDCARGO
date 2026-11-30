@@ -14,8 +14,8 @@ Botones y mensajes del Portal con las reglas 1 a 9 (BTN-01 v1.3 y AVS-01 v1.1 en
 - Inventario medido (spec §25): 0 `<button>` sin `type`; 4 envíos deshabilitados sin `aria-busy`; 2 botones sin candado de doble clic o sin «trabajando»; 6 avisos fuera de su lugar; 0 «OK» o «Aceptar». Reportar pago y Cancelar reporte ya cumplían.
 - Perfil: candado con ref y `aria-busy` en Quitar foto, Quitar empresa y Cancelar solicitud. «Cancelar» espera mientras la acción trabaja. Los avisos quedan encima de sus botones. Copiar código sale de `49c5f6c19`: dice «Copiando…» y si el portapapeles falla deja el código para copiarlo a mano. «+ Agregar» pasa a «+ Agregar dirección» y el aviso de eliminar dirección queda encima.
 - En el formulario de empresa, el aviso pasa de la cabecera a encima del pie.
-- Inicio y Soporte: «Desactivar» pasa a «Desactivar notificaciones» y la etiqueta puede bajar de línea.
-- Cotización y Avanzar estimado: el aviso queda encima del pie. Avanzar estimado lleva además `role="alert"` y su etiqueta puede bajar de línea.
+- Inicio y Soporte: «Desactivar» pasa a «Desactivar notificaciones».
+- Cotización y Avanzar estimado: el aviso queda encima del pie. Avanzar estimado lleva además `role="alert"`.
 - Proveedores: `aria-busy` en «Sí, borrar».
 - Academia: Marcar lección sale de `49c5f6c19`. Tiene candado con ref; si hay un corte, revierte y avisa encima del botón. Conserva el error que devuelve la acción.
 - Pruebas: el contrato `app/portal/__tests__/botones-portal-contract.test.ts` y la prueba de comportamiento `app/portal/botones-doble-clic-0688.test.tsx`.
@@ -29,8 +29,16 @@ Botones y mensajes del Portal con las reglas 1 a 9 (BTN-01 v1.3 y AVS-01 v1.1 en
 ## Riesgos para el CI
 
 - `botones-doble-clic-0688.test.tsx` supone que `onSubmit` con `preventDefault` corta la acción de un `<form action>` en React 19.3, y que dos `fireEvent.click` dentro de un mismo `act` llegan antes de que se pinte `disabled`.
-- En Reportar pago, la prueba usa `userEvent.upload` con un PNG y espera que `request_id` y `report_id` viajen en el `FormData`.
+- En Reportar pago, la prueba completa el `FileList` nativo y envía con `fireEvent.submit` (patrón de `payment-report-ui.test.tsx`), y espera que `request_id` y `report_id` viajen en el `FormData`.
 - Lint de React Compiler: la ref que va como prop se llama `cancelSentRef` para que se trate como ref.
+
+## Correcciones de la revisión independiente
+
+- Merge de `origin/main` `04fb54a58`: el único conflicto fue la spec; la adenda de esta fase pasa de §22 a §25, después de las §22-§24 de `main`.
+- Bloqueante · `botones-doble-clic-0688.test.tsx`, Reportar pago: `user.upload` solo no llega al `FormData` real en jsdom 29. Se copia el arreglo de `lib/portal/__tests__/payment-report-ui.test.tsx` (`fillForm`: se completa el `FileList` nativo y se comprueba `FormData.get("proof")`) y el envío va con `fireEvent.submit`. El doble clic se expresa como dos `fireEvent.submit` dentro de un mismo `act`; el candado que se mide es `busyRef` del componente. Se comprueba aparte que el botón es `type="submit"`.
+- Menor · maquetación: `AdvanceToCotizacionButton` recupera `whitespace-nowrap` y `PortalPushOptIn` recupera `shrink-0` (y pierde el `text-right` agregado), como en `main`. La etiqueta no cambia en el primero; en el segundo, «Desactivar notificaciones» cabe sin cortarse, así que no hacía falta tocar medidas.
+- Menor · `BillingIdentityCard` y `DataChangeEditor`: el aviso de error sale del bloque de confirmación y queda justo encima de él (sigue encima de los botones, regla 9), así sigue a la vista al pulsar Cancelar o «No, seguir esperando», como en `main`. Sin cambios de lógica.
+- Validación: NO EJECUTADO por encargo (sin pruebas, build ni `pnpm`). Queda para el CI.
 
 ## Pendientes de esta tarea
 

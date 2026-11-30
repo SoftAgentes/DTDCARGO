@@ -30,12 +30,11 @@ export function AdvanceToCotizacionButton({ code }: { code: string }) {
           {state.error}
         </p>
       ) : null}
-      {/* BTN-01 v1.3, regla 6: la etiqueta no se corta; si no cabe, baja de línea. */}
       <button
         type="submit"
         disabled={pending}
         aria-busy={pending}
-        className="btn btn-primary disabled:opacity-60"
+        className="btn btn-primary disabled:opacity-60 whitespace-nowrap"
       >
         {pending ? "Avanzando…" : "Avanzar a cotización"}
       </button>

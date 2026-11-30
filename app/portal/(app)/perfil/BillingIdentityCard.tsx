@@ -66,6 +66,9 @@ export function BillingIdentityCard({
               <Row label="Domicilio fiscal" value={secondary.fiscalAddress} last />
             ) : null}
           </dl>
+          {/* AVS-01 v1.1, regla 9: el aviso, encima de los botones; fuera de la
+              confirmación para que siga a la vista al pulsar Cancelar, como antes. */}
+          {state.error ? <PortalFieldError>{state.error}</PortalFieldError> : null}
           {!confirm ? (
             <button
               type="button"
@@ -82,8 +85,6 @@ export function BillingIdentityCard({
               <p className="mt-1 text-[13.5px] leading-[1.5] text-grey-700">
                 Tus próximas facturas saldrán a nombre de tu cuenta. Las que ya emitimos no cambian.
               </p>
-              {/* AVS-01 v1.1, regla 9: el aviso del formulario, encima de sus botones. */}
-              {state.error ? <PortalFieldError>{state.error}</PortalFieldError> : null}
               <div className="mt-3 flex flex-wrap gap-2">
                 {/* SDD-0688 fase 10 · candado con ref: un segundo envío no sale
                     aunque llegue antes de que React pinte el `disabled`.

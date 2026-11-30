@@ -169,7 +169,7 @@ export function PortalPushOptIn({
         <button
           type="button"
           onClick={() => void disable()}
-          className="text-right text-[12px] font-semibold text-grey-500 hover:text-accion-text"
+          className="text-[12px] font-semibold text-grey-500 hover:text-accion-text shrink-0"
         >
           Desactivar notificaciones
         </button>

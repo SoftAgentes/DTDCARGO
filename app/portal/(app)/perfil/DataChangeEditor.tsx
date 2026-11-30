@@ -324,6 +324,9 @@ function PendingRequest({
 
       {/* Cancelar la solicitud (¿se equivocó?) — confirm de 2 pasos. */}
       <div className="mt-3">
+        {/* AVS-01 v1.1, regla 9: el aviso, encima de los botones; fuera de la
+            confirmación para que siga a la vista al pulsar «No», como antes. */}
+        {cancelError ? <PortalFieldError>{cancelError}</PortalFieldError> : null}
         {!confirmingCancel ? (
           <button
             type="button"
@@ -343,8 +346,6 @@ function PendingRequest({
             }}
             className="flex flex-wrap items-center gap-3"
           >
-            {/* AVS-01 v1.1, regla 9: el aviso del formulario, encima de sus botones. */}
-            {cancelError ? <PortalFieldError className="basis-full">{cancelError}</PortalFieldError> : null}
             <span className="text-[12.5px] text-grey-700">¿Cancelar la solicitud?</span>
             <button
               type="submit"

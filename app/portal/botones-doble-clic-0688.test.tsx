@@ -250,9 +250,31 @@ describe("Reportar pago · el envío no sale dos veces (sin cambios de producto)
     const metodo = screen.getByLabelText("¿Cómo pagaste?") as HTMLSelectElement;
     fireEvent.change(metodo, { target: { value: metodo.options[1].value } });
     fireEvent.change(screen.getByLabelText("Fecha del pago"), { target: { value: "2026-11-29" } });
-    await user.upload(screen.getByLabelText("Comprobante"), new File([new Uint8Array(16)], "comprobante.png", { type: "image/png" }));
+    const archivo = new File([new Uint8Array(16)], "comprobante.png", { type: "image/png" });
+    const input = screen.getByLabelText("Comprobante") as HTMLInputElement;
+    const nativeFiles = input.files!;
+    await user.upload(input, archivo);
+    // Mismo arreglo que `lib/portal/__tests__/payment-report-ui.test.tsx`
+    // (`fillForm`): jsdom29 carece de DataTransfer y el FileList de fachada de
+    // user-event no llega al FormData/validity nativo. Se completa el fixture
+    // nativo (no se sustituye FormData ni ningún método).
+    const implKey = (value: object) => Object.getOwnPropertySymbols(value).find((key) => key.description === "impl");
+    const listKey = implKey(nativeFiles);
+    const fileKey = implKey(archivo);
+    if (!listKey || !fileKey) throw new Error("El fixture FileList de jsdom cambió; revisar sin simular FormData.");
+    (Reflect.get(nativeFiles, listKey) as unknown[]).push(Reflect.get(archivo, fileKey));
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "files")!.set!.call(input, nativeFiles);
+    expect(new FormData(input.form!).get("proof")).toBe(archivo);
 
-    dobleClic(screen.getByRole("button", { name: "Reportar pago" }));
+    // Como en la prueba vecina, el envío va con `fireEvent.submit` (jsdom no
+    // sincroniza la validez nativa de file). Los dos envíos en un mismo `act`
+    // equivalen al doble clic: React aún no pintó el `disabled`.
+    const form = input.form!;
+    expect(screen.getByRole("button", { name: "Reportar pago" })).toHaveAttribute("type", "submit");
+    act(() => {
+      fireEvent.submit(form);
+      fireEvent.submit(form);
+    });
 
     expect(h.report).toHaveBeenCalledTimes(1);
     const enviado = h.report.mock.calls[0][2] as FormData;
