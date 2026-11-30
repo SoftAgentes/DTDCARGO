@@ -180,6 +180,37 @@ describe("SDD-0688 · CN selección efectiva, tabla y barra reales", () => {
     expect(marcar("A")).not.toBeChecked(); expect(screen.queryByRole("region", { name: /Acciones masivas/ })).toBeNull();
   });
 
+  it("el aviso del lote se cierra con su botón y no se borra solo", async () => {
+    const user = userEvent.setup(); render(vista(["A", "B"]));
+    await user.click(marcar("A"));
+    await user.click(within(barra()).getByRole("button", { name: "Marcar pagados" }));
+    await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("Control en memoria WR-A"));
+    const cerrar = within(barra()).getByRole("button", { name: "Cerrar aviso" });
+    expect(cerrar).toHaveAttribute("type", "button");
+    expect(cerrar.style.minWidth).toBe("32px"); expect(cerrar.style.minHeight).toBe("32px");
+    await user.click(cerrar);
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(marcar("A")).toBeChecked();
+    expect(h.pay).toHaveBeenCalledTimes(1);
+  });
+
+  it("empezar otra selección borra el aviso del lote anterior", async () => {
+    const user = userEvent.setup(); const { rerender } = render(vista(["A", "B"]));
+    await user.click(marcar("A"));
+    h.pay.mockResolvedValueOnce({ ok: true, updated: 1 });
+    await user.click(within(barra()).getByRole("button", { name: "Marcar pagados" }));
+    const exito = () => screen.queryAllByRole("status").find(el => el.textContent?.includes("WR-A"));
+    await waitFor(() => expect(exito()).toBeDefined());
+    rerender(vista(["B"]));
+    // Sin selección, el éxito sigue a la vista hasta que el usuario haga algo.
+    expect(marcar("B")).not.toBeChecked();
+    expect(exito()).toBeDefined();
+    await user.click(marcar("B"));
+    expect(exito()).toBeUndefined();
+    expect(within(barra()).queryByRole("button", { name: "Cerrar aviso" })).toBeNull();
+    expect(barra()).toHaveAccessibleName("Acciones masivas · 1 seleccionadas");
+  });
+
   it("sin permisos no ofrece borrar/congelar y pending impide repetir pago", async () => {
     const user = userEvent.setup(); const { rerender } = render(vista(["A", "B"], false, true));
     await user.click(marcar("A"));

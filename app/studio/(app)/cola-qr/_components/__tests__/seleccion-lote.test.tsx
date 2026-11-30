@@ -204,6 +204,42 @@ describe("SDD-0688 · selección por lote QR con tabla y panel reales", () => {
     expect(h.batch).toHaveBeenCalledTimes(1);
   });
 
+  it("con el envío en curso un refresco que vacía la selección no cierra el panel y el error se ve", async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(vista([orden("A")]));
+    await user.click(casilla("A"));
+    await user.click(screen.getByRole("button", { name: "Asignar impresora" }));
+    let resolver!: (valor: { error: string }) => void;
+    h.batch.mockImplementationOnce(() => new Promise<{ error: string }>((resolve) => { resolver = resolve; }));
+    await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Imprimir 1 orden" }));
+    await waitFor(() => expect(h.batch).toHaveBeenCalledTimes(1));
+    // El refresco periódico devuelve A ya en otro estado: no quedan elegibles.
+    rerender(vista([orden("A", "imprimiendo")]));
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    expect(idsDelPanel()).toEqual(["A"]);
+    await act(async () => resolver({ error: "RECHAZO_FICTICIO" }));
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    expect(within(screen.getByRole("dialog")).getByRole("alert")).toHaveTextContent("RECHAZO_FICTICIO");
+    // Al terminar se poda: el lote ya no tiene órdenes y no se puede reenviar A.
+    expect(idsDelPanel()).toEqual([]);
+    expect(within(screen.getByRole("dialog")).getByRole("button", { name: /^Imprimir 0 / })).toBeDisabled();
+    expect(h.batch).toHaveBeenCalledTimes(1);
+  });
+
+  it("el error de un envío anterior no aparece al abrir el panel para otro lote", async () => {
+    const user = userEvent.setup();
+    render(vista([orden("A"), orden("B")]));
+    await user.click(casilla("A"));
+    await user.click(screen.getByRole("button", { name: "Asignar impresora" }));
+    await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Imprimir 1 orden" }));
+    await waitFor(() => expect(within(screen.getByRole("dialog")).getByRole("alert")).toHaveTextContent("Control en memoria"));
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    await user.click(casilla("B"));
+    await user.click(screen.getByRole("button", { name: "Asignar impresora" }));
+    expect(within(screen.getByRole("dialog")).queryByRole("alert")).toBeNull();
+  });
+
   it("la acción real conserva la denegación de edición antes de cualquier escritura (dobles en memoria)", async () => {
     const { batchAssignPrinterAction } = await vi.importActual<typeof import("../../actions")>("../../actions");
     h.denial.mockReturnValueOnce("No tienes permiso para editar");

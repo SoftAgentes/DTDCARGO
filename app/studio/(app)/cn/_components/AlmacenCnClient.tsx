@@ -134,21 +134,28 @@ export function AlmacenCnClient(props: Props) {
   const [selection, setSelection] = useState({ scope, ids: new Set<string>() });
   const selected = new Set(props.receipts.filter((r) => selection.scope === scope && selection.ids.has(r.id)).map((r) => r.id));
   if (selection.scope !== scope || selected.size !== selection.ids.size) setSelection({ scope, ids: selected });
+  // Cuenta las veces que el usuario empieza una selección desde cero. La barra
+  // borra el aviso del lote anterior cuando cambia; los recortes del servidor no cuentan.
+  const [nuevaSeleccion, setNuevaSeleccion] = useState(0);
+  const marcarInicio = () => { if (selected.size === 0) setNuevaSeleccion((n) => n + 1); };
   const clearSelection = () => setSelection({ scope, ids: new Set() });
   const toggleOne = (id: string) => {
     if (!props.receipts.some((r) => r.id === id)) return;
+    marcarInicio();
     const next = new Set(selected);
     if (next.has(id)) next.delete(id); else next.add(id);
     setSelection({ scope, ids: next });
   };
   const toggleAll = () => {
     const ids = props.receipts.map((r) => r.id);
+    marcarInicio();
     setSelection({ scope, ids: ids.every((id) => selected.has(id)) ? new Set() : new Set(ids) });
   };
   return <>
     <AlmacenCnView key={scope} {...props} selected={selected} toggleOne={toggleOne} toggleAll={toggleAll} />
     {/* Fuera de la vista con key: el resultado de un envío vive aunque cambie el filtro. */}
     <BulkBar count={selected.size} ids={Array.from(selected)} onClear={clearSelection}
+      nuevaSeleccion={nuevaSeleccion}
       onAfter={() => {
         // La promesa captura esta selección, no la que exista al responder.
         setSelection((current) => current === selection ? { scope, ids: new Set() } : current);
@@ -1070,10 +1077,13 @@ function BulkBar({
   eliminacion,
   codigos,
   congelarTarifas = false,
+  nuevaSeleccion = 0,
 }: {
   count: number;
   ids: string[];
   onClear: () => void;
+  /** Cambia cuando el usuario empieza una selección desde cero: el aviso viejo se borra. */
+  nuevaSeleccion?: number;
   onAfter: () => void;
   /** SDD-0522: `undefined` = sin «Eliminar…» (quien mira no puede). */
   eliminacion?: EliminacionRecepciones;
@@ -1161,6 +1171,13 @@ function BulkBar({
     | { kind: "err"; msg: string }
     | null
   >(null);
+  // Una selección nueva borra el aviso del lote anterior. Durante un envío el
+  // aviso ya está vacío, así que el resultado que llegue después sí se muestra.
+  const [seleccionVista, setSeleccionVista] = useState(nuevaSeleccion);
+  if (seleccionVista !== nuevaSeleccion) {
+    setSeleccionVista(nuevaSeleccion);
+    if (feedback) setFeedback(null);
+  }
 
   const startBulk = (work: () => Promise<void>) => {
     if (busy || ids.length === 0) return;
@@ -1491,9 +1508,11 @@ function BulkBar({
 
       {feedback && !(confirmarBorrado && puedeEliminar && count > 0 && errorBorrado) && (
         <div
-          role={feedback.kind === "err" ? "alert" : "status"}
           style={{
-            padding: "6px 10px",
+            display: "flex",
+            alignItems: "flex-start",
+            gap: 8,
+            padding: "6px 6px 6px 10px",
             background:
               feedback.kind === "ok"
                 ? "var(--success-bg)"
@@ -1503,7 +1522,32 @@ function BulkBar({
             font: "600 11.5px/1.3 var(--f-sans)",
           }}
         >
-          {feedback.msg} {submitted}
+          <div role={feedback.kind === "err" ? "alert" : "status"} style={{ flex: 1, alignSelf: "center" }}>
+            {feedback.msg} {submitted}
+          </div>
+          {/* Sin cierre por tiempo: un error tiene que poder leerse. */}
+          <button
+            type="button"
+            onClick={() => setFeedback(null)}
+            aria-label={t("warehouse_cn.bulk.dismiss_feedback")}
+            title={t("warehouse_cn.bulk.dismiss_feedback")}
+            style={{
+              flex: "none",
+              minWidth: 32,
+              minHeight: 32,
+              display: "inline-flex",
+              alignItems: "center",
+              justifyContent: "center",
+              background: "transparent",
+              color: "inherit",
+              border: 0,
+              borderRadius: "var(--r-sm)",
+              font: "600 16px/1 var(--f-sans)",
+              cursor: "pointer",
+            }}
+          >
+            <span aria-hidden>×</span>
+          </button>
         </div>
       )}
     </div>

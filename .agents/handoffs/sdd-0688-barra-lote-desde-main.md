@@ -46,11 +46,29 @@ Ajustes a mano sobre la punta:
 - `setState` durante el render (patrón de la cadena para podar la selección): si ESLint de React 19 lo marca, se resuelve en la misma rama.
 - La barra de CN ya no la colchonea un `div` de 96 px fijo, sino el alto medido.
 
+## Correcciones de la revisión independiente
+
+Sobre `fa05f4799`. `actions.ts`, la validación del servidor y la regla de filas no cambian.
+
+- **MEDIA · Despacho, resultado viejo** (`DispatchClient.tsx`). El resultado de `useActionState` lleva la clave `envio` del envío que lo pidió. La clave sube al abrir el panel y cuando el usuario cambia la selección (marcar, limpiar, cantidad), salvo con un envío en curso, cuyo resultado tiene que verse al llegar. Solo se pinta el resultado con la clave vigente, así que el éxito o el error de un lote no aparece al abrir otro. Sin efectos: la clave cambia en manejadores. `CreateOdDrawer.tsx` no cambia: recibe el resultado ya filtrado.
+- **MEDIA · CN, aviso fijo** (`AlmacenCnClient.tsx`). Botón «Cerrar aviso» (`type="button"`, `aria-label`, 32×32 px mínimo) que hace `setFeedback(null)`. El padre cuenta las veces que el usuario empieza una selección desde cero (marcar con cero marcadas); la barra borra el aviso cuando cambia esa cuenta. Los recortes del servidor no cuentan, y durante un envío el aviso ya está vacío, así que el resultado que llega después se ve. No se borra por tiempo. Clave nueva `warehouse_cn.bulk.dismiss_feedback` en `lib/i18n/es-VE/warehouse.ts` («Cerrar aviso») y `zh-CN` («关闭提示», pendiente de revisión nativa como el resto del archivo).
+- **BAJA · Cola QR, panel que se cierra en pleno envío** (`QrQueueClient.tsx`, `BatchPrintDrawer.tsx`). La acción sube del panel a `QrQueueClient` para saber si hay envío en curso. Con `isPending` la selección no se poda ni el panel se cierra; al terminar se poda. Si hay un resultado de esta apertura (error u éxito), el panel sigue abierto aunque no queden órdenes, con el envío deshabilitado (0 órdenes), para que el error se lea. Cada apertura lleva su clave, como en Despacho.
+- **BAJA · Despacho, texto de `JSON.parse`**. Si no se puede leer la selección: «No se pudo leer la selección; no se envió nada. Vuelve a intentarlo.». El fallo del servidor conserva «No se pudo confirmar la creación…».
+
+Pruebas nuevas (escritas, NO EJECUTADAS):
+- Despacho: «tras un éxito, otra selección y su panel no muestran el resultado anterior»; «un error de lectura de la selección dice que no se envió nada».
+- CN: «el aviso del lote se cierra con su botón y no se borra solo»; «empezar otra selección borra el aviso del lote anterior».
+- Cola QR: «con el envío en curso un refresco que vacía la selección no cierra el panel y el error se ve»; «el error de un envío anterior no aparece al abrir el panel para otro lote».
+
+Riesgos: la acción de Cola QR ahora vive en el cliente padre (el panel recibe `state`, `formAction`, `isPending`); la clave usa el cierre del último render, que es la acción que `useActionState` toma al despachar en React 19. Allowlist añadida: `cola-qr/_components/BatchPrintDrawer.tsx`, `lib/i18n/{es-VE,zh-CN}/warehouse.ts`.
+
 ## Pendientes de esta tarea
 
 - Push y PR por el carril con revisión previa (decide el Director).
+- Correr las pruebas nuevas en CI.
 
 ## FUERA DE ALCANCE DETECTADO
 
 - La barra no dice explícitamente «N marcadas quedaron fuera»: lo dice con la cuenta y los códigos. Un aviso explícito pediría claves nuevas en `lib/i18n` es-VE y zh-CN.
 - `NewReceiptDrawer.tsx`: guarda de reentrada `if (registroEnCurso.current) return;` de la cadena, sin traer (es la recepción, no el lote).
+- `BatchPrintDrawer.tsx`: el plural arma «ordenes» sin tilde («Imprimir 2 ordenes», «2 ordenes a procesar»); también «Marcalas» con voseo en el párrafo del panel.

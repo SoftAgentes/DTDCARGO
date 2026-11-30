@@ -10,13 +10,14 @@
  * Auto-refresh cada 30s via router.refresh() (polling V1; Realtime V2).
  */
 
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useActionState, useEffect, useRef, useState, useTransition } from "react";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { Badge } from "@/app/studio/_components/ui/Badge";
 import { QrQueueKpis } from "./QrQueueKpis";
 import { QrQueueTable } from "./QrQueueTable";
 import { BatchPrintDrawer } from "./BatchPrintDrawer";
-import type { QrOrder, QrQueueFilters } from "@/lib/studio/qr-queue-types";
+import { batchAssignPrinterAction } from "../actions";
+import type { QrOrder, QrQueueActionState, QrQueueFilters } from "@/lib/studio/qr-queue-types";
 import type { QrQueueKpis as KpisData } from "@/lib/studio/qr-queue-queries";
 
 const POLL_INTERVAL_MS = 30_000;
@@ -27,6 +28,10 @@ interface Props {
   filters: QrQueueFilters;
   warehouses: Array<{ id: string; code: string; city: string }>;
 }
+
+/** Resultado de la impresión por lote, marcado con la apertura del panel que lo pidió. */
+type ResultadoLote = QrQueueActionState & { envio?: number };
+const SIN_RESULTADO: ResultadoLote = {};
 
 export function QrQueueClient({ orders, kpis, filters, warehouses }: Props) {
   const router = useRouter();
@@ -42,16 +47,33 @@ export function QrQueueClient({ orders, kpis, filters, warehouses }: Props) {
   const drawerWasOpen = useRef(false);
   const [lastRefresh, setLastRefresh] = useState(new Date());
 
+  // La impresión vive aquí y no en el panel: así se sabe si hay un envío en
+  // curso y el panel no se desmonta (ni pierde el error) si un refresco vacía la selección.
+  const [envio, setEnvio] = useState(0);
+  const [printState, printAction, printPending] = useActionState(
+    async (_prev: ResultadoLote, fd: FormData): Promise<ResultadoLote> => {
+      const deEsteEnvio = envio;
+      return { ...(await batchAssignPrinterAction({}, fd)), envio: deEsteEnvio };
+    },
+    SIN_RESULTADO,
+  );
+  // Solo se pinta el resultado de la apertura actual del panel.
+  const resultado = printState.envio === envio ? printState : SIN_RESULTADO;
+  const conResultado = Boolean(resultado.ok || resultado.error);
+
   const selectableIds = filters.tab === "cola"
     ? orders.filter((o) => o.status === "pendiente").map((o) => o.id)
     : [];
-  const selectedIds = new Set(selectableIds.filter((id) => selection.scope === scope && selection.ids.has(id)));
+  const vigentes = new Set(selectableIds.filter((id) => selection.scope === scope && selection.ids.has(id)));
+  // Con un envío en curso el lote queda congelado: se poda al terminar.
+  const selectedIds = printPending ? selection.ids : vigentes;
   // Ajustar antes del commit evita un render/payload con IDs retirados y que
   // reaparezcan seleccionados si un refresh posterior devuelve la misma fila.
-  if (selection.scope !== scope || selection.ids.size !== selectedIds.size) {
-    setSelection({ scope, ids: selectedIds });
+  if (!printPending && (selection.scope !== scope || selection.ids.size !== vigentes.size)) {
+    setSelection({ scope, ids: vigentes });
   }
-  if (drawerOpen && selectedIds.size === 0) setDrawerOpen(false);
+  // El panel se cierra solo si no hay envío en curso ni un resultado por leer.
+  if (drawerOpen && !printPending && !conResultado && selectedIds.size === 0) setDrawerOpen(false);
   const setSelectedIds = (ids: Set<string>) => setSelection({ scope, ids });
   const focusSelection = () => (selectAllRef.current ?? warehouseRef.current)?.focus();
 
@@ -255,7 +277,11 @@ export function QrQueueClient({ orders, kpis, filters, warehouses }: Props) {
           </button>
           <button
             type="button"
-            onClick={() => setDrawerOpen(true)}
+            onClick={() => {
+              // Cada apertura es un envío nuevo: el resultado anterior no se pinta.
+              setEnvio((n) => n + 1);
+              setDrawerOpen(true);
+            }}
             className="studio-btn studio-btn-primary studio-btn-sm"
           >
             Asignar impresora
@@ -276,11 +302,14 @@ export function QrQueueClient({ orders, kpis, filters, warehouses }: Props) {
       />
 
       {/* Drawer asignar impresora */}
-      {drawerOpen && selectedIds.size > 0 && (
+      {drawerOpen && (selectedIds.size > 0 || printPending || conResultado) && (
         <BatchPrintDrawer
           ids={Array.from(selectedIds)}
           onClose={() => setDrawerOpen(false)}
           onSuccess={onAfterAction}
+          state={resultado}
+          formAction={printAction}
+          isPending={printPending}
         />
       )}
     </>

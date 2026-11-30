@@ -261,6 +261,37 @@ describe("SDD-0688 · Despacho con tabla y panel reales", () => {
     await user.click(casilla("B")); expect(cantidad("B")).toHaveValue(4);
   });
 
+  it("tras un éxito, otra selección y su panel no muestran el resultado anterior", async () => {
+    const user = userEvent.setup(); const { rerender } = render(vista([paquete("A"), paquete("B")]));
+    await user.click(casilla("A")); await user.click(screen.getByRole("button", { name: "Crear OD" }));
+    rerender(vista([paquete("A"), paquete("B")])); await configurar(user);
+    h.create.mockResolvedValueOnce({ ok: true });
+    await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Crear OD" }));
+    await waitFor(() => expect(screen.getAllByRole("status").find(el => el.textContent?.includes("Orden de despacho creada."))).toHaveTextContent("FICT-A: 5 cajas"));
+    rerender(vista([paquete("B")]));
+    const avisoViejo = () => Array.from(document.querySelectorAll(".studio-aviso"))
+      .filter(el => el.textContent?.includes("Orden de despacho creada.") || el.textContent?.includes("FICT-A: 5 cajas"));
+    // Seguir viendo el éxito mientras nadie toca la selección.
+    expect(avisoViejo()).toHaveLength(1);
+    await user.click(casilla("B"));
+    expect(avisoViejo()).toHaveLength(0);
+    await user.click(screen.getByRole("button", { name: "Crear OD" })); rerender(vista([paquete("B")]));
+    expect(screen.getByRole("dialog")).not.toHaveTextContent("Orden de despacho creada.");
+    expect(screen.getByRole("dialog")).not.toHaveTextContent("FICT-A: 5 cajas");
+    expect(avisoViejo()).toHaveLength(0);
+    expect(h.create).toHaveBeenCalledTimes(1);
+  });
+
+  it("un error de lectura de la selección dice que no se envió nada", async () => {
+    const user = userEvent.setup(); const { rerender } = render(vista([paquete("A")]));
+    await user.click(casilla("A")); await user.click(screen.getByRole("button", { name: "Crear OD" }));
+    rerender(vista([paquete("A")])); await configurar(user);
+    document.querySelector<HTMLInputElement>('input[name="packages"]')!.value = "{no es JSON";
+    fireEvent.submit(document.querySelector<HTMLFormElement>("#create-od-form")!);
+    await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("No se pudo leer la selección; no se envió nada."));
+    expect(h.create).not.toHaveBeenCalled();
+  });
+
   it("pending del panel real bloquea repetir y el error de memoria conserva selección", async () => {
     const user = userEvent.setup(); const { rerender } = render(vista([paquete("A")]));
     await user.click(casilla("A")); await user.click(screen.getByRole("button", { name: "Crear OD" }));

@@ -44,6 +44,8 @@ interface Props {
 }
 
 type DispatchSubmission = { packages: EligiblePackage[]; shipped: Map<string, number> };
+/** Resultado de la acción, marcado con el envío al que pertenece. */
+type ResultadoEnvio = DispatchActionState & { envio?: number };
 
 export function DispatchClient({
   queue,
@@ -89,20 +91,30 @@ export function DispatchClient({
     setSelection(shippedMap);
   }
 
+  // Clave del envío actual: cambia al abrir el panel o al empezar a cambiar la
+  // selección. Un resultado con otra clave es de un lote anterior y no se pinta.
+  const [envio, setEnvio] = useState(0);
   // El dueño de la petición no se desmonta al perder filas o cerrar la ruta.
   const [submitted, setSubmitted] = useState<DispatchSubmission | null>(null);
   // El snapshot debe verse mientras la transición espera, no solo al completar.
   const [visibleSubmission, showSubmission] = useOptimistic(submitted);
   const [createState, createAction, createPending] = useActionState(async (
-    prev: DispatchActionState, fd: FormData,
-  ): Promise<DispatchActionState> => {
+    prev: ResultadoEnvio, fd: FormData,
+  ): Promise<ResultadoEnvio> => {
     const currentSelection = selection;
+    const deEsteEnvio = envio;
+    let payload: { package_id: string; boxes_shipped: number }[];
     try {
-      const payload = JSON.parse(String(fd.get("packages") ?? "[]")) as { package_id: string; boxes_shipped: number }[];
+      payload = JSON.parse(String(fd.get("packages") ?? "[]"));
+    } catch {
+      // Falló antes de llamar al servidor: no hay nada que confirmar.
+      return { error: "No se pudo leer la selección; no se envió nada. Vuelve a intentarlo.", envio: deEsteEnvio };
+    }
+    try {
       if (!selectedPackages.length || !Array.isArray(payload) ||
         JSON.stringify(payload.map((p) => [p.package_id, p.boxes_shipped])) !==
         JSON.stringify(selectedPackages.map((p) => [p.id, shippedMap.get(p.id)]))) {
-        return { error: "La selección cambió. Revisa los paquetes antes de crear la OD." };
+        return { error: "La selección cambió. Revisa los paquetes antes de crear la OD.", envio: deEsteEnvio };
       }
       const snapshot = { packages: selectedPackages.map((p) => ({ ...p })), shipped: new Map(shippedMap) };
       showSubmission(snapshot);
@@ -112,11 +124,16 @@ export function DispatchClient({
         setSelection((current) => current === currentSelection ? new Map() : current);
         router.refresh();
       }
-      return result;
+      return { ...result, envio: deEsteEnvio };
     } catch {
-      return { error: "No se pudo confirmar la creación de la OD. Revisa el resultado antes de reintentar." };
+      return { error: "No se pudo confirmar la creación de la OD. Revisa el resultado antes de reintentar.", envio: deEsteEnvio };
     }
   }, {});
+  // Solo el resultado del envío actual; uno viejo no reaparece al abrir otro lote.
+  const resultadoVigente: ResultadoEnvio = createState.envio === envio ? createState : {};
+  // Un cambio de selección hecho por el usuario empieza otro envío, salvo con
+  // uno en curso: ese resultado todavía tiene que verse cuando llegue.
+  const nuevoEnvio = () => { if (!createPending) setEnvio((n) => n + 1); };
 
   const search = params.toString();
   useEffect(() => {
@@ -130,6 +147,7 @@ export function DispatchClient({
   const toggleSelect = (pkg: EligiblePackage) => {
     const visible = queue.find((p) => p.id === pkg.id && p.boxes_total > 0);
     if (!visible) return;
+    nuevoEnvio();
     setSelection((prev) => {
       const next = new Map(prev);
       if (next.has(pkg.id)) {
@@ -142,11 +160,13 @@ export function DispatchClient({
   };
 
   const clearSelection = () => {
+    nuevoEnvio();
     setSelection(new Map());
   };
 
   const openCreate = () => {
     if (selectedIds.size === 0 || createPending) return;
+    nuevoEnvio();
     const sp = new URLSearchParams(params.toString());
     sp.set("view", "create-od");
     startTransition(() => {
@@ -183,11 +203,11 @@ export function DispatchClient({
 
   const odToCancel = activeOds.find((o) => o.id === odId);
   const createDrawerVisible = view === "create-od" && (selectedPackages.length > 0 || createPending);
-  const createError = createState.error ?? (createState.fieldErrors ? Object.values(createState.fieldErrors).join(" ") : null);
+  const createError = resultadoVigente.error ?? (resultadoVigente.fieldErrors ? Object.values(resultadoVigente.fieldErrors).join(" ") : null);
   const createResultado = {
     pending: createPending,
     error: createError,
-    ok: createState.ok,
+    ok: resultadoVigente.ok,
     paquetes: visibleSubmission?.packages.map((p) => ({
       markbox: p.markbox,
       cajas: visibleSubmission.shipped.get(p.id),
@@ -293,6 +313,7 @@ export function DispatchClient({
             onChangeShipped={(id, n) => {
               const p = selectedPackages.find((p) => p.id === id);
               if (!p) return;
+              nuevoEnvio();
               const cantidad = Number.isFinite(n) ? Math.trunc(n) : 1;
               setSelection((m) => new Map(m).set(id, Math.min(p.boxes_total, Math.max(1, cantidad))));
             }}
