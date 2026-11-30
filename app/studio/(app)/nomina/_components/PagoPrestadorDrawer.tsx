@@ -43,7 +43,7 @@ export function PagoPrestadorDrawer({
       subtitle="Pago por sesión a un prestador"
       onClose={onClose}
       pending={isPending}
-      width={520}
+      tamano="sm"
     >
       <form
         id={FORM_ID}
