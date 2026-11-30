@@ -110,6 +110,7 @@ describe("SplitActionButton menu", () => {
     });
 
     await user.click(trigger);
+    expect(await screen.findByRole("menu")).toHaveAttribute("data-escape-owner", "split-action");
     expect(await screen.findByRole("menu")).toHaveStyle({
       bottom: "calc(100% + 6px)",
     });
