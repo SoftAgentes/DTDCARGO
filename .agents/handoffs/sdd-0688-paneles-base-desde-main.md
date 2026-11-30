@@ -9,7 +9,7 @@ Encargo del Director (Dir_DTD), 2026-11-30: corte 11 «SDD-0688 fase 3 · base d
 - Método: por archivo, tres versiones (cadena, base, `fc36b40c5`); `git checkout 5227e7bb2 -- <archivo>` solo donde la base no cambió el archivo desde `fc36b40c5`; a mano donde sí.
 
 ## COMPLETADO
-Allowlist real (detalle en spec 0688 §15):
+Allowlist real (detalle en spec 0688 §17):
 
 - Conflicto del merge: `app/studio/tokens.css` → bloque de #817 (`--panel-sm/md/lg`), `--panel-md` una sola vez. La spec no chocó (#817 usa adendas en archivos aparte).
 - `DrawerShell.tsx`: base (#817: `tamano`, `initialFocusRef`) + `DrawerFooter` de la cadena (`primaryAction`, `destructiveAction`, `className` por unión discriminada). Los ~80 usos con `formId/canSubmit/submitLabel` no cambian de tipo ni de DOM (`git grep`: ningún consumidor fuera del corte usa las props nuevas). Se restauraron los JSDoc de `cancelLabel`/`pendingLabel` que la cadena perdió.
@@ -18,7 +18,7 @@ Allowlist real (detalle en spec 0688 §15):
 - Administración (igual a la cadena; solo los tocó `3b4d71cfa` y `5227e7bb2`): `BankAccountDrawer`, `CalendarEventDrawer` (+ `.module.css`), `OfficeDrawer`, `WebhookDrawer`, `calculator/{BulkPriceDrawer, CityDrawer, TariffDrawer}`, `agentes/_components/InstallSkillDrawer` (lo exige `paneles-f3`). Pruebas: `__tests__/paneles-f3.test.tsx`, `calculator/__tests__/CityDrawer.test.tsx`; fixtures que importa la prueba: `scripts/fixtures/admin-paneles.tsx`, `admin-paneles-datos.ts`.
 - Rutas: `CityDrawer`, `RouteDrawer` (+ `.module.css`) iguales a la cadena; `CityPicker` = base de #815 + `dd80dd07f` (ciudad completa). `city-picker-focus.test.tsx` intacta.
 - Academia: `CourseEditorDrawer.tsx` = base #817 + `019d9fdcb`/`57bfd3374` (contador de versión, refresco sin spinner, foco de respaldo con `isTopmostDialog`). Prueba nueva `__tests__/course-editor-vigencia.test.tsx` (3 casos), porque la cadena solo lo cubría con un banco Playwright que no corre en CI.
-- Spec 0688 §15 y este handoff.
+- Spec 0688 §17 y este handoff.
 
 ## VALIDACIÓN
 - `pnpm install`, `pnpm verify`, build, vitest, lint, typecheck, `docs:check`, `sdd:check`, `governance:check`: NO EJECUTADO (encargo: PC con poca memoria, sin turno). La validación es el CI.
@@ -32,7 +32,7 @@ Sobre `fe1ae15c1` (merge de #817, mensaje en español):
 1. `ad72fc937` — pie compuesto y Escape del split (piezas compartidas + pruebas).
 2. `e361625a2` — paneles de Administración y Rutas + `CityDrawer` de la punta + fixture.
 3. `6bb10c4a3` — vigencia de carga y foco en `CourseEditor` + prueba nueva.
-4. Cabeza — adenda §15 y este handoff.
+4. Cabeza — adenda §17 y este handoff.
 
 ## PR / BRANCH
 Solo local. Sin push ni PR (encargo). Base de la PR: depende de #822 y #817; si entran antes, el diff contra main queda en este corte.
@@ -53,4 +53,4 @@ Solo local. Sin push ni PR (encargo). Base de la PR: depende de #822 y #817; si 
 ## HANDOFF AL DIRECTOR
 Corte listo para CI y revisión. Riesgos para el CI: (1) las pruebas nuevas o traídas nunca corrieron sobre esta base (`course-editor-vigencia`, `paneles-f3`, `CityDrawer.test`, `qa-conjunto-escape`); (2) `paneles-f3` monta los diez paneles reales con `LocaleProvider` y depende de que `Cancelar`/`Eliminar`/`Desactivar` se traduzcan igual que en la cadena; (3) `course-editor-vigencia` asume que `getAllByRole("dialog")` ve las dos capas abiertas, igual que las pruebas de #817; (4) tipos de la unión de `DrawerFooter`: un consumidor que mezcle `formId` y `primaryAction` dejaría de compilar (hoy no hay ninguno).
 
-Impacto documental: spec 0688 §15. `app/studio/CLAUDE.md` (sección Drawers) no se tocó: la regla nueva del pie (`primaryAction`/`destructiveAction`) conviene documentarla cuando el Director lo autorice; propuesta, no hecha.
+Impacto documental: spec 0688 §17. `app/studio/CLAUDE.md` (sección Drawers) no se tocó: la regla nueva del pie (`primaryAction`/`destructiveAction`) conviene documentarla cuando el Director lo autorice; propuesta, no hecha.

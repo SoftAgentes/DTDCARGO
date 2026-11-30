@@ -316,7 +316,7 @@ Allowlist exacta:
 
 Quedan fuera: `DrawerShell`, `useDialogA11y` (ya en la base), `GlobalSearchModal`, `claridad-t5e-contract` (es de Migas), `scripts/chrome-botones-fixture.mjs` y `scripts/fixtures/chrome-botones.tsx` (banco manual que ninguna prueba usa), y `PortalSidebar`/`PortalTopbar`/`BackSidebar`. Aceptación: CI verde en la cabeza de la PR. A11Y-01: cumplimiento focal en las pruebas DOM; recorrido móvil real pendiente.
 
-## 15. Corte 16 desde main: Marketing (Noticias Web), Agentes y Cotizador (2026-11-30)
+## 16. Corte 16 desde main: Marketing (Noticias Web), Agentes y Cotizador (2026-11-30)
 
 Rescate de la cadena (punta `5227e7bb2`, base `fc36b40c5`) sobre `8d9e834f7`. Solo UI: botones del sistema (`studio-btn-*`), `aria-busy`, tamaños táctiles, `type`, migas y ajuste de línea. Agentes no tiene cambios de la 0688 en la cadena. Los colores de `MarkdownLite`, `RouteIdeaPanel`, `StepIndicator` y `Step3Article` son de la 0686 fase 4 (#821) y las cifras del Cotizador (`fmtUsd`, `fmtNumeroPantalla`, `cifras-humanas.test.tsx`) de la 0687; quedan como en main.
 
@@ -329,7 +329,7 @@ Allowlist exacta (bajo `app/studio/(app)/`):
 
 Aceptación: CI verde en la cabeza de la PR. A11Y-01: foco visible y piso táctil de 44 px en `NoticiasActions.css`; recorrido visual pendiente.
 
-## 15. Corte 11 desde main: base de paneles (2026-11-30)
+## 17. Corte 11 desde main: base de paneles (2026-11-30)
 
 Rescate de la cadena (punta `5227e7bb2`, base `fc36b40c5`) sobre el corte 9 (`8d9e834f7`) más #817 (`27d762aea`). Primer grupo de la fase 3: `tamano` y `DrawerFooter` en Administración y Rutas. Donde #817 o #815 ya reimplementaron algo, manda su versión.
 
@@ -342,7 +342,7 @@ Allowlist exacta:
 
 Quedan fuera: `AdminNav.tsx`, `admin/layout.tsx` y `AdminFrame.module.css` (SDD-0708); `CompanySection.tsx`, `ExchangeRatesSection.tsx`, `NumericInput.tsx`, `agent-types.ts` y `company-types.ts` (SDD-0687); la cesión de Escape a `shipping-mark` en `useDialogA11y` (su consumidor es Clientes, corte 12); los bancos de navegador `scripts/academia-paneles-*`, handoffs, evidencias y PNG de la cadena. Cambio de comportamiento a revisar: siete paneles pasan a despachar el envío a mano (`preventDefault` + `startTransition`, con el submitter) para que React no borre el borrador ante un error; los tres del calculador ya lo hacían y solo suman el submitter. Aceptación: CI verde en la cabeza de la PR. A11Y-01: cumplimiento focal en las pruebas DOM; recorrido visual en claro y oscuro pendiente.
 
-## 15. Corte 12 desde main: Clientes (2026-11-30)
+## 18. Corte 12 desde main: Clientes (2026-11-30)
 
 Rescate de la cadena del rebrand (punta `5227e7bb2`, base `fc36b40c5`), sobre la base de las piezas compartidas (corte 9) y de `DrawerShell` con `tamano` (#817). Solo presentación: no cambia consultas, acciones de servidor, permisos ni qué campos se muestran. Main no tocó `clientes/` después de `fc36b40c5`, así que 0669 (pestañas), 0712 (fusión manual) y 0715 (asignar cliente en el panel) se conservan intactas.
 
@@ -354,7 +354,7 @@ Allowlist exacta, bajo `app/studio/(app)/clientes/`:
 
 Quedan fuera: los `loading.tsx` de Clientes (necesitan `PresentacionCarga` en `(app)/layout.tsx`, otro corte); el pie de `ClientDrawer.tsx` (`DrawerFooter` con `destructiveAction`/`primaryAction`/`className`), el aviso de alta con advertencia, el foco de apertura y el rastro con filtros, que dependen de la base de paneles; `FusionPanel` sin `className` en el pie; y las cifras de la 0687 en el estado de cuenta (`page.tsx` y sus pruebas, `ClientAccountHeader.test.tsx`), que conservan el formato de main.
 
-## 15. Corte 13 desde main: Proveedores, CRM, Dashboard y Club (2026-11-30)
+## 19. Corte 13 desde main: Proveedores, CRM, Dashboard y Club (2026-11-30)
 
 Rescate de la cadena del rebrand (punta `5227e7bb2`, base `fc36b40c5`), sobre `8d9e834f7` (piezas compartidas, #822) más `27d762aea` (`DrawerShell` con `tamano`, #817). Solo UI de las fases 3, 5 y 6 (paneles, encabezados, rastro de fila). Sin cambios de consultas, acciones de servidor, permisos ni cálculos.
 

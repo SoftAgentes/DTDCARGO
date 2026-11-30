@@ -1,6 +1,6 @@
 # Handoff · SDD-0688 corte 13 · Proveedores, CRM, Dashboard y Club
 
-Rama `SoftAgentes/0688-proveedores-crm-club-desde-main`, desde `8d9e834f7` + merge de `27d762aea`. Origen: punta `5227e7bb2` (base `fc36b40c5`). Allowlist real: adenda §15 de la spec 0688.
+Rama `SoftAgentes/0688-proveedores-crm-club-desde-main`, desde `8d9e834f7` + merge de `27d762aea`. Origen: punta `5227e7bb2` (base `fc36b40c5`). Allowlist real: adenda §19 de la spec 0688.
 
 ## Hecho
 - Paneles con `tamano`, formularios y rejillas adaptables, tabla de packing con región desplazable, encabezado del CRM con `EncabezadoPagina`, rastro de fila del Club por URL.
@@ -20,4 +20,4 @@ NO EJECUTADO: install, verify, build ni vitest (PC con poca memoria, sin turno).
 - `dashboard-enlaces-existen.test.ts` y la ruta comodín: no se tocan.
 
 ## Impacto documental
-Adenda §15 de la spec 0688. Sin cambios en índice de specs.
+Adenda §19 de la spec 0688. Sin cambios en índice de specs.
