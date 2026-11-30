@@ -157,61 +157,77 @@ export function DrawerShell({
   );
 }
 
-export function DrawerFooter({
-  formId,
-  onClose,
-  isPending,
-  canSubmit,
-  submitLabel,
-  cancelLabel,
-  pendingLabel,
-}: {
-  formId: string;
+type DrawerFooterProps = {
   onClose: () => void;
   isPending: boolean;
-  canSubmit: boolean;
-  submitLabel: string;
   /** Texto del botón cancelar. Default: traducido `chrome.action.cancel`. */
   cancelLabel?: string;
-  /** Texto del submit mientras isPending. Default: traducido `chrome.drawer.submitting`. */
-  pendingLabel?: string;
-}) {
+  /** Separa la acción destructiva de Cancelar y de la acción principal. */
+  destructiveAction?: React.ReactNode;
+  /** Ajustes locales del consumidor, sin cambiar la geometría ordinaria. */
+  className?: string;
+} & (
+  | {
+      primaryAction: React.ReactElement;
+      formId?: never;
+      canSubmit?: never;
+      submitLabel?: never;
+      pendingLabel?: never;
+    }
+  | {
+      primaryAction?: never;
+      formId: string;
+      canSubmit: boolean;
+      submitLabel: string;
+      /** Texto del submit mientras isPending. Default: traducido `chrome.drawer.submitting`. */
+      pendingLabel?: string;
+    }
+);
+
+export function DrawerFooter(props: DrawerFooterProps) {
   const t = useT();
-  return (
-    <footer
-      style={{
-        padding: "14px 22px",
-        borderTop: "1px solid var(--border)",
-        display: "flex",
-        justifyContent: "flex-end",
-        gap: 10,
-        background: "var(--bg-surface)",
-        flexShrink: 0,
-      }}
+  const { onClose, isPending, cancelLabel, destructiveAction, className } = props;
+  const actions = <>
+    <button
+      type="button"
+      className="studio-btn studio-btn-ghost"
+      onClick={onClose}
+      disabled={isPending}
     >
-      <button
-        type="button"
-        className="studio-btn studio-btn-ghost"
-        onClick={onClose}
-        disabled={isPending}
-      >
-        {cancelLabel ?? t("chrome.action.cancel")}
-      </button>
-      {/* SDD-0678 · BTN-01 §5: mientras guarda, `aria-busy`, el verbo en progreso con spinner y el MISMO ancho. */}
+      {cancelLabel ?? t("chrome.action.cancel")}
+    </button>
+    {props.primaryAction !== undefined ? props.primaryAction : (
       <button
         type="submit"
-        form={formId}
+        form={props.formId}
         className="studio-btn studio-btn-primary"
-        disabled={isPending || !canSubmit}
+        disabled={isPending || !props.canSubmit}
         aria-busy={isPending}
         style={{ minWidth: "max-content" }}
       >
         <EtiquetaEstable
           enCurso={isPending}
-          reposo={submitLabel}
-          textoEnCurso={pendingLabel ?? t("chrome.drawer.submitting")}
+          reposo={props.submitLabel}
+          textoEnCurso={props.pendingLabel ?? t("chrome.drawer.submitting")}
         />
       </button>
+    )}
+  </>;
+  return (
+    <footer
+      className={className}
+      style={{
+        padding: "14px 22px",
+        borderTop: "1px solid var(--border)",
+        display: "flex",
+        justifyContent: destructiveAction ? "space-between" : "flex-end",
+        gap: 10,
+        background: "var(--bg-surface)",
+        flexShrink: 0,
+      }}
+    >
+      {destructiveAction && <div>{destructiveAction}</div>}
+      {destructiveAction ? <div className="studio-drawer-footer-acciones" style={{ display: "flex", gap: 10 }}>{actions}</div> : actions}
     </footer>
   );
 }
