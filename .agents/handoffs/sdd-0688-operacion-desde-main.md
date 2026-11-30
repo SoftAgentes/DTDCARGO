@@ -5,7 +5,7 @@ Fecha: 2026-11-30 · Worker (subagente) encargado por Dir_DTD · Estado: impleme
 - Worktree: `C:\Users\hailu\Desktop\Developer\DTDCARGO\.claude\worktrees\agent-a63a4705ee293d10b`
 - Rama: `SoftAgentes/0688-operacion-desde-main`, creada desde `095d65206` (PR #828, base de paneles; contiene #822, #817 y #811-#813; no contiene #816).
 - Fuente: cadena `5227e7bb2` (base `fc36b40c5`). Sin `fetch`.
-- Spec: `docs/specs/0688-rebrand-simetria-pantallas/spec.md` §16.
+- Spec: `docs/specs/0688-rebrand-simetria-pantallas/spec.md` §20.
 
 ## Hecho
 
@@ -15,7 +15,7 @@ Commits:
 1. `fd3043cfb` Embarques: encabezado, «Copiar contenedor», grupos en `<table>` nativa, paneles `tamano="sm"` y `DrawerFooter`.
 2. `ef88b3982` CN: `EncabezadoCn` con `EncabezadoPagina`; recepción `tamano="md"`, `DrawerFooter`, reflujo y cierre bloqueado durante el registro; tarifa `tamano="sm"`.
 3. `9d04f4d6e` Cola QR y Despacho: nombres accesibles, estado mixto, `role="status"`, foco al limpiar, `Link` en enlaces internos.
-4. (este commit) adenda §16 y handoff.
+4. (este commit) adenda §20 y handoff.
 
 Ajustes a mano sobre la versión de la punta:
 - Pruebas de Embarques `cajas-monto` y `facturar`: se trajo solo el cambio de estructura (`getByRole("table", { name: "Detalle por cliente" })` y casos nuevos); los montos vuelven a `$1,234.56` como en main.
@@ -31,7 +31,7 @@ Ajustes a mano sobre la versión de la punta:
 - `app/studio/(app)/cn/_components/{EncabezadoCn.tsx, NewReceiptDrawer.tsx, RateSnapshotDrawer.tsx, cn-paneles.css, NewReceiptDrawer.test.tsx, NewReceiptDrawer.cierre.test.tsx}`
 - `app/studio/(app)/cola-qr/_components/{QrQueueTable.tsx, QrQueueClient.tsx}`
 - `app/studio/(app)/despacho/page.tsx`, `app/studio/(app)/despacho/_components/{CreateOdDrawer.tsx, DispatchQueueTable.tsx}`
-- `docs/specs/0688-rebrand-simetria-pantallas/spec.md` (§16) y este handoff
+- `docs/specs/0688-rebrand-simetria-pantallas/spec.md` (§20) y este handoff
 
 ## Comprobaciones
 

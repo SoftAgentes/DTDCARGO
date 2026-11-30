@@ -366,7 +366,7 @@ Allowlist exacta (`app/studio/(app)/`):
 
 Quedan como en `main`: `proveedores/actions.ts` y el protocolo de guardado incierto de `SupplierDrawer` (con sus pruebas `borrador` y `transporte`, que dependen de `actions.ts`); `DrawerFooter` con `primaryAction` en `ProviderLinkDrawer` y `ScorecardTab` (esa prop no existe en esta base); las cifras de la 0687 en `DireccionTab`, `KommoBoardView`, `KommoClient` y sus pruebas `annual-billing`; `crm/loading.tsx` y `dashboard/loading.tsx` (el layout aún no envuelve `PresentacionCarga`); `dashboard-enlaces-existen.test.ts`. Aceptación: CI verde en la cabeza de la PR. A11Y-01: cumplimiento focal en pruebas DOM; recorrido visual pendiente.
 
-## 16. Corte de Operación desde main: Embarques, CN, Cola QR y Despacho (2026-11-30)
+## 20. Corte de Operación desde main: Embarques, CN, Cola QR y Despacho (2026-11-30)
 
 Rescate de la cadena (punta `5227e7bb2`, base `fc36b40c5`) sobre el corte 11 (`095d65206`). Entre `fc36b40c5` y la base, `main` no tocó ningún archivo de estos cuatro módulos (#811-#813 de la SDD-0713 viven en `app/studio/practica/` y `lib/studio/practica/`), así que no hay conciliación con el modo de práctica. Solo presentación: ni consultas, ni `actions.ts`, ni permisos, ni cifras.
 
@@ -379,7 +379,7 @@ Allowlist exacta:
 
 Quedan fuera, para un corte con revisión previa porque cambian sobre qué filas corre una acción o el envío: la selección por lote acotada a lo visible y el resultado que sobrevive al filtro en `AlmacenCnClient.tsx` (`BulkBar`), en `QrQueueClient.tsx` (alcance por filtros, cierre del panel) y en `DispatchClient.tsx`/`CreateOdDrawer.tsx` (la acción sube al cliente, valida el payload contra la selección y recorta las cajas a `boxes_total`), con sus pruebas `AlmacenCnClient.test.ts`, `__tests__/AlmacenCnClient.seleccion.test.tsx`, `__tests__/seleccion-lote.test.tsx` y `__tests__/DispatchClient.seleccion.test.tsx`; la guarda de reentrada de `createWithPostAction` en la recepción. Fuera por SDD-0687: `WarehouseKpis.tsx`, los montos `1.234,56` de `EmbarquesClient.encabezado-cliente`, `RateSnapshotDrawer.test`, `ReceiptRateCell.test` y `facturar-exc0674-action.test.ts`. Fuera por esperar a `PresentacionCarga`: los `loading.tsx` de Embarques y CN. Aceptación: CI verde en la cabeza de la PR. A11Y-01: cumplimiento focal en las pruebas DOM; recorrido visual en claro y oscuro pendiente.
 
-## 16. Corte de Nómina, TMS y Calendario (2026-11-30)
+## 21. Corte de Nómina, TMS y Calendario (2026-11-30)
 
 Rescate de la cadena (punta `5227e7bb2`, base `fc36b40c5`) sobre la base de paneles (`095d65206`, #828). Solo presentación de la 0688: encabezados con `EncabezadoPagina`, `Campo` en los formularios de TMS, `tamano` en los paneles de Nómina, pie compuesto del acta de amonestación y radios con token en Calendario. Ningún cambio en cálculos, parseo o formato de cifras, reglas de nómina, consultas, acciones de servidor, permisos ni en los campos que se muestran de un empleado.
 

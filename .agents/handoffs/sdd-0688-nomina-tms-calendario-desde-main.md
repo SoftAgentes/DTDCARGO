@@ -8,7 +8,7 @@ Encargo del Director (Dir_DTD), 2026-11-30: corte 15 «SDD-0688 · Nómina, TMS 
 - Método: parches por commit de la 0688 de la cadena (`17884a303`, `23f451a76`), el diff de la punta en `tms/_components` (`372b34c8b` y `681bd3741`) y en `calendario` (`c4db5c22e`); la base no cambió estos archivos desde `fc36b40c5`. Cada hunk restante contra la punta se clasificó a mano.
 
 ## COMPLETADO
-Allowlist real en spec 0688 §16: Nómina (page + 16 paneles + prueba de tamaños/pies + fixture ficticio), TMS (page + 3 paneles + 2 pruebas), Calendario (6 componentes), prueba de encabezados y su fuente.
+Allowlist real en spec 0688 §21: Nómina (page + 16 paneles + prueba de tamaños/pies + fixture ficticio), TMS (page + 3 paneles + 2 pruebas), Calendario (6 componentes), prueba de encabezados y su fuente.
 
 ## VALIDACIÓN
 - `pnpm install`, verify, build, vitest, lint, typecheck: NO EJECUTADO (PC con poca memoria, sin turno). La validación es el CI.
@@ -25,4 +25,4 @@ Allowlist real en spec 0688 §16: Nómina (page + 16 paneles + prueba de tamaño
 - `loading.tsx`, handoffs, evidencia, PNG y bancos `scripts/*-fixture.mjs`.
 
 ## HANDOFF AL DIRECTOR
-Riesgos para el CI: las pruebas `paneles-tamanos-pies`, `Campo.tms` y `nomina-tms-encabezados` nunca corrieron sobre esta base; `Campo.tms` asume el `Campo` de #822; `nomina-tms-encabezados` lee el JSX de `page.tsx` por texto. Impacto documental: spec 0688 §16.
+Riesgos para el CI: las pruebas `paneles-tamanos-pies`, `Campo.tms` y `nomina-tms-encabezados` nunca corrieron sobre esta base; `Campo.tms` asume el `Campo` de #822; `nomina-tms-encabezados` lee el JSX de `page.tsx` por texto. Impacto documental: spec 0688 §21.
