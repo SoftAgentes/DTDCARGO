@@ -277,3 +277,14 @@ Allowlist exacta de este corte:
 - `.agents/handoffs/task_79d60e57ce56.md`
 
 Recuperar únicamente el foco del disparador de la instancia al escoger una ciudad existente, reutilizando el hunk de `df18bf5424`; conservar alta inline y cierres externos. No incluye el rebrand ni CityDrawer de calculadora. Aceptación: demostrar base roja y candidato verde con dos selectores controlados, Tab al siguiente control, clic externo sin robo de foco y una llamada por selección. A11Y-01: cumplimiento focal por comprobar; semántica BTN-01 y filtro BUS-01 conservados. No aplica cambio de permisos, persistencia, componentes nuevos ni catálogos. No equivale a cerrar la SDD completa.
+
+### Recuperación focal de edición de Tracking sobre main · 2026-11-28
+
+[Candidata local, contrato, diagnóstico y allowlist](tracking-edicion-desde-main.md). Base d26a2e787; sin cierre global del rebrand ni créditos F9.
+
+Adendas del corte de Tracking:
+- [Foco tras la relectura](tracking-foco-relectura.md): el error bloqueante de relectura recibe foco, el reintento conserva el borrador y el foco se lleva al grupo de lectura vigente al cambiar la key del editor.
+- [Permiso efectivo](tracking-permiso-efectivo.md): la página usa una sola resolución de `moduleEditGate` para Datos, Plan y Grupo, y la capacidad `correct_shipment_measures` gobierna el botón de Carga y la ayuda del editor de Datos.
+- [Inventario RBAC recuperado](rbac-inventario-recuperado.md): recupera solo el blob `487cd426c` de `lib/studio/rbac-actions-guard.test.ts` (89 a 90 archivos, 506 a 507 acciones) por la acción añadida `leerDatosEnvio`.
+
+Entran también en este corte `.env.example` y `scripts/tests/tracking-evidence-dir.node.mjs`, según lo justifica el handoff `task_291efe3b7f37`.

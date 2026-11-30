@@ -46,7 +46,8 @@ const shipment = {
 } as unknown as Shipment;
 
 function abrir() {
-  const { container } = render(<ShipmentDataPanel shipment={shipment} />);
+  const { container } = render(<ShipmentDataPanel shipment={shipment} canEdit />);
+  fireEvent.click(screen.getByRole("button", { name: "Editar datos" }));
   const form = container.querySelector("form") as HTMLFormElement;
   const peso = container.querySelector("#weight_kg") as HTMLInputElement;
   const cbm = container.querySelector("#volume_m3") as HTMLInputElement;
