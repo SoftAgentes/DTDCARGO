@@ -189,6 +189,7 @@ export function PublishModal({
         ? { name: selectedWriter.name, role: selectedWriter.role }
         : undefined;
 
+    let publicado: { slug: string; postId: string; authorName: string } | null = null;
     try {
       const res = await publishPost({
         tipo,
@@ -207,11 +208,11 @@ export function PublishModal({
         return { error: res.error || "No se pudo publicar el artículo. Intenta de nuevo." };
       }
 
-      onPublished({
+      publicado = {
         slug: res.slug,
         postId: res.postId,
         authorName: res.authorName,
-      });
+      };
     } catch (cause) {
       return {
         error: cause instanceof Error && cause.message.trim()
@@ -220,6 +221,15 @@ export function PublishModal({
       };
     } finally {
       setPublishing(false);
+    }
+
+    // La noticia ya está publicada: un fallo del padre (toast, cierre, reset)
+    // no debe presentarse como «No se pudo publicar».
+    if (!publicado) return;
+    try {
+      onPublished(publicado);
+    } catch (cause) {
+      console.error("[PublishModal] onPublished falló tras publicar", cause);
     }
   };
 

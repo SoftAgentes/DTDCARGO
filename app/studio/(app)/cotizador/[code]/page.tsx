@@ -68,7 +68,7 @@ export default async function QuoteDetailPage({
 
   return (
     <div style={{ maxWidth: 1100 }}>
-      <Migas padre={{ etiqueta: "Cotizador", href: "/studio/cotizador" }} actual={quote.quote_code} />
+      <Migas padre={{ etiqueta: "Estimados", href: "/studio/cotizador" }} actual={quote.quote_code} />
 
       <QuoteDetailClient quote={quote} contactPhone={contactPhone} />
 

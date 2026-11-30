@@ -113,7 +113,6 @@ export function Step3Article({
         </div>
         <button
           type="button"
-          aria-busy={loading}
           onClick={handleCopy}
           disabled={loading || !markdown}
           className="studio-btn studio-btn-sm studio-btn-ghost"
@@ -361,7 +360,6 @@ export function Step3Article({
           ) : (
             <button
               type="button"
-              aria-busy={loading}
               data-accion="publicar"
               onClick={onPublish}
               disabled={loading || !markdown || !publishReady}
