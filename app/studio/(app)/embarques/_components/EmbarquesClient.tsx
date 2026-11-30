@@ -29,9 +29,13 @@
  *   total en color lleva a la factura o a la pre-orden en Facturación.
  */
 
+import { CopiarCodigo } from "@/app/studio/_components/ui/CopiarCodigo";
 import { formatCbm } from "@/lib/shared/cbm";
 import Link from "next/link";
-import { useEffect, useMemo, useState, useTransition, type ReactNode } from "react";
+import { TableFrame } from "@/app/studio/_components/ui/DataTable";
+import "./embarques-grupos.css";
+import { EncabezadoPagina } from "@/app/studio/_components/ui/EncabezadoPagina";
+import { useEffect, useId, useMemo, useState, useTransition, type ReactNode } from "react";
 import {
   contarPorPestana,
   filtrarPorPestana,
@@ -418,27 +422,13 @@ export function EmbarquesClient({
   return (
     <div style={{ maxWidth: 1280 }}>
       {/* Header */}
-      <div style={{ marginBottom: "var(--s-6)" }}>
-        <span className="studio-eyebrow">Operación comercial</span>
-        <h1
-          className="studio-display"
-          style={{ fontSize: 30, margin: "var(--s-2) 0 var(--s-2)", color: "var(--ink)" }}
-        >
-          Embarques.
-        </h1>
-        <p
-          style={{
-            font: "400 13px/1.4 var(--f-sans)",
-            color: "var(--ink-soft)",
-            margin: 0,
-            maxWidth: "62ch",
-          }}
-        >
-          Primero el contenedor, después el cliente y después sus embarques.
+      <EncabezadoPagina
+        eyebrow="Operación comercial"
+        titulo="Embarques."
+        subtitulo={<>Primero el contenedor, después el cliente y después sus embarques.
           Para cambiar estado, editar campos o cancelar, abre el detalle e
-          ingresa al Tracking.
-        </p>
-      </div>
+          ingresa al Tracking.</>}
+      />
 
       {/* Tabs */}
       <div
@@ -1069,6 +1059,7 @@ function ListaDeContenedores({
             }}
           >
             <div
+              className="emb-cont-heading-row"
               style={{
                 display: "flex",
                 alignItems: "center",
@@ -1117,6 +1108,7 @@ function ListaDeContenedores({
                     <span
                       style={{
                         font: "700 12px/1 var(--f-mono)",
+                        overflowWrap: "anywhere",
                         color: "var(--ink)",
                         letterSpacing: "0.02em",
                       }}
@@ -1201,6 +1193,7 @@ function ListaDeContenedores({
                 </span>
               </span>
             </button>
+            <CopiarCodigo codigo={c?.containerNo} tipo="contenedor" />
             {c && dinero && (
               <MontoOculto
                 texto={dinero.sinFacturarUsd > 0 ? fmtUsd(dinero.sinFacturarUsd) : null}
@@ -1253,6 +1246,18 @@ function ListaDeContenedores({
         /* La tarjeta recorta lo que sale (overflow hidden): el foco va adentro. */
         .emb-cont-header:focus-visible { outline-offset: -3px; }
         @media (max-width: 640px) {
+          .emb-cont-heading-row {
+            flex-direction: column;
+          }
+          .emb-cont-heading-row > [data-testid="total-sin-facturar"] {
+            align-self: stretch;
+            flex-wrap: wrap;
+            padding: var(--s-2) var(--s-5);
+          }
+          .emb-cont-heading-row > span:has(input[readonly]) {
+            align-self: stretch;
+            margin: var(--s-2);
+          }
           .emb-cont-header {
             grid-template-columns: 24px minmax(0, 1fr) !important;
           }
@@ -1755,17 +1760,8 @@ function GroupedTable({
   /** SDD-0522: `null` = sin casillas (quien mira no puede eliminar). */
   seleccionable: Seleccionable | null;
 }) {
-  // SDD-0507: «Adjuntos» va antes de «Creado», sólo si se pudo contar.
-  const columnas =
-    adjuntos === null
-      ? "24px 150px minmax(160px, 1fr) 130px 130px 190px 70px 90px"
-      : "24px 150px minmax(160px, 1fr) 130px 130px 190px 70px 96px 90px";
-  // SDD-0522 / SDD-0710: la fila es [casilla | datos]. Los datos usan las
-  // mismas columnas sin la primera, así el encabezado y las filas no se
-  // desalinean. Ya no hay columna de «Abrir»: el código abre el detalle y la
-  // insignia «Rastrear» vive junto a la barra de progreso.
-  const columnasDatos = columnas.replace(/^24px /, "");
-  const anchoMinimo = adjuntos === null ? 914 : 1020;
+  const groupPrefix = useId();
+  const anchoMinimo = adjuntos === null ? 1098 : 1206;
   return (
     <div
       style={{
@@ -1773,10 +1769,12 @@ function GroupedTable({
         border: "1px solid var(--border)",
         borderRadius: "var(--r-lg)",
         overflow: "hidden",
+        minWidth: 0,
       }}
     >
       {groups.map((group, gi) => {
         const isOpen = expanded.has(group.groupKey);
+        const tableId = `${groupPrefix}-${encodeURIComponent(group.groupKey)}`;
         return (
           <div
             key={group.groupKey}
@@ -1790,9 +1788,11 @@ function GroupedTable({
                 Desktop: grid horizontal 4 cols (chev / nombre / badges / m³).
                 Mobile (<640px): areas en 2 filas — nombre arriba, badges+m³
                 en la segunda. Nombre nunca colapsa a 0px gracias a min 0
-                + overflow del wrapper interno. */}
+                + reflujo del nombre y las insignias. */}
             <button
               type="button"
+              aria-expanded={isOpen}
+              aria-controls={isOpen ? tableId : undefined}
               onClick={() => toggleGroup(group.groupKey)}
               className="emb-group-header"
               style={{
@@ -1833,16 +1833,16 @@ function GroupedTable({
                   alignItems: "baseline",
                   gap: 10,
                   minWidth: 0,
-                  overflow: "hidden",
+                  flexWrap: "wrap",
                 }}
               >
                 <span
                   style={{
                     font: "700 14px/1.2 var(--f-sans)",
                     color: "var(--ink)",
-                    overflow: "hidden",
-                    textOverflow: "ellipsis",
-                    whiteSpace: "nowrap",
+                    overflowWrap: "anywhere",
+
+                    whiteSpace: "normal",
                     minWidth: 0,
                   }}
                 >
@@ -1863,6 +1863,7 @@ function GroupedTable({
               <div
                 style={{
                   display: "inline-flex",
+                  flexWrap: "wrap",
                   gap: "var(--s-2)",
                   alignItems: "center",
                 }}
@@ -1907,32 +1908,23 @@ function GroupedTable({
             )}
 
             {/* Children rows (cuando isOpen) */}
-            {/* Scroll horizontal aislado: el grid de 8 columnas necesita ~824px
-                mínimo. En mobile (< 824px) scrollea horizontal dentro del
-                contenedor, NO en el body. Body queda contenido. */}
+            {/* Tabla de lectura por cliente; el marco contiene el scroll y el
+                texto auxiliar absoluto. Los controles siguen siendo independientes. */}
             {isOpen && (
-              <div
-                style={{
-                  background: "var(--bg-surface)",
-                  overflowX: "auto",
-                }}
-              >
-                {/* Mini header de columnas */}
-                <div
-                  style={{
-                    display: "grid",
-                    gridTemplateColumns: columnas,
-                    gap: 10,
-                    padding: "var(--s-2) var(--s-5)",
-                    borderTop: "1px solid var(--border)",
-                    font: "700 10.5px/1 var(--f-sans)",
-                    letterSpacing: "0.08em",
-                    textTransform: "uppercase",
-                    color: "var(--ink-soft)",
-                    minWidth: anchoMinimo,
-                  }}
-                >
-                  <span style={{ display: "flex", alignItems: "center" }}>
+              <TableFrame id={tableId} data-embarques-group-frame role="region"
+                aria-label={`Embarques de ${group.clientName}`} tabIndex={0}
+                style={{ minWidth: 0, boxSizing: "border-box", position: "relative" }}>
+                <table className="studio-embarques-grupo-tabla" aria-label={`Embarques de ${group.clientName}`}
+                  style={{ minWidth: anchoMinimo }}>
+                  <colgroup>
+                    <col style={{ width: 48 }} /><col style={{ width: 180 }} /><col style={{ width: 200 }} />
+                    <col data-columna="servicio" style={{ width: 140 }} /><col data-columna="estado" style={{ width: 140 }} /><col style={{ width: 190 }} />
+                    <col style={{ width: 90 }} />{adjuntos !== null && <col style={{ width: 108 }} />}
+                    <col style={{ width: 110 }} />
+                  </colgroup>
+                <thead><tr>
+                  <th scope="col">
+                    <span className="studio-sr-only">Selección</span>
                     {seleccionable && (
                       <CasillaDeGrupo
                         clientName={group.clientName}
@@ -1942,16 +1934,17 @@ function GroupedTable({
                         seleccionable={seleccionable}
                       />
                     )}
-                  </span>
-                  <span>Código</span>
-                  <span>Ruta</span>
-                  <span>Servicio</span>
-                  <span>Estado</span>
-                  <span>Progreso</span>
-                  <span style={{ textAlign: "right" }}>CBM</span>
-                  {adjuntos !== null && <span>Adjuntos</span>}
-                  <span>Creado</span>
-                </div>
+                  </th>
+                  <th scope="col">Código</th>
+                  <th scope="col">Ruta</th>
+                  <th scope="col">Servicio</th>
+                  <th scope="col">Estado</th>
+                  <th scope="col">Progreso</th>
+                  <th scope="col" style={{ textAlign: "right" }}>CBM</th>
+                  {adjuntos !== null && <th scope="col">Adjuntos</th>}
+                  <th scope="col">Creado</th>
+                </tr></thead>
+                <tbody>
                 {group.shipments.map((s) => {
                   const pct = computeProgress(s.status);
                   const svc = SERVICE_LABELS[s.shipment_service];
@@ -1960,19 +1953,17 @@ function GroupedTable({
                   const fondo = elegido ? "color-mix(in srgb, var(--ink) 8%, transparent)" : "transparent";
                   const motivoId = `emb-motivo-${s.id}`;
                   return (
-                    <div
+                    <tr
                       key={s.id}
                       data-row-id={s.code}
+                      onClick={(event) => {
+                        if ((event.target as HTMLElement).closest("[data-fila-datos]")) onRowClick(s.id);
+                      }}
                       style={{
-                        display: "grid",
-                        gridTemplateColumns: "24px minmax(0, 1fr)",
-                        columnGap: 10,
-                        padding: "var(--s-3) var(--s-5)",
                         background: fondo,
                         borderTop: "1px solid var(--border)",
                         alignItems: "center",
                         transition: "background var(--dur-fast) var(--ease)",
-                        minWidth: anchoMinimo,
                       }}
                       onMouseEnter={(e) => {
                         if (!elegido) e.currentTarget.style.background = "var(--bg-elevated)";
@@ -1981,7 +1972,7 @@ function GroupedTable({
                         e.currentTarget.style.background = fondo;
                       }}
                     >
-                      <span style={{ display: "flex", alignItems: "center" }}>
+                      <td>
                         {seleccionable && (
                           <input
                             type="checkbox"
@@ -1998,28 +1989,12 @@ function GroupedTable({
                             }}
                           />
                         )}
-                      </span>
+                      </td>
                       {/* SDD-0710: la fila entera sigue abriendo con el ratón, pero
                           el control de teclado y de lector es el código, que es
                           un botón con aspecto de enlace. La fila no es parada de
                           Tab ni lleva rol: no anida controles dentro de otro. */}
-                      <div
-                        data-fila-datos
-                        onClick={() => onRowClick(s.id)}
-                        style={{
-                          width: "100%",
-                          display: "grid",
-                          gridTemplateColumns: columnasDatos,
-                          gap: 10,
-                          padding: 0,
-                          alignItems: "center",
-                          textAlign: "left",
-                          cursor: "pointer",
-                          color: "inherit",
-                          font: "inherit",
-                        }}
-                      >
-                      <span>
+                      <td data-fila-datos>
                         <button
                           type="button"
                           className="studio-emb-codigo"
@@ -2048,26 +2023,26 @@ function GroupedTable({
                           </Link>
                         )}
                         {!s.client_markbox?.trim() && <span>Sin ficha vinculada. Tracking abre en otra pestaña.</span>}
-                      </span>
-                      <span
+                      </td>
+                      <td data-fila-datos
                         style={{
                           font: "500 12px/1.3 var(--f-sans)",
                           color: "var(--ink-soft)",
-                          overflow: "hidden",
-                          textOverflow: "ellipsis",
-                          whiteSpace: "nowrap",
+                          overflowWrap: "anywhere",
+
+                          whiteSpace: "normal",
                         }}
                       >
                         {s.origin ?? "?"} → {s.destination ?? "?"}
-                      </span>
-                      <span style={{ minWidth: 0 }}>
+                      </td>
+                      <td data-fila-datos style={{ minWidth: 0 }}>
                         <div
                           style={{
                             font: "600 11.5px/1.1 var(--f-sans)",
                             color: "var(--ink)",
-                            overflow: "hidden",
-                            textOverflow: "ellipsis",
-                            whiteSpace: "nowrap",
+                            overflowWrap: "anywhere",
+
+                            whiteSpace: "normal",
                           }}
                         >
                           {svc.primary}
@@ -2078,21 +2053,21 @@ function GroupedTable({
                               font: "500 10px/1.1 var(--f-sans)",
                               color: "var(--ink-soft)",
                               marginTop: 2,
-                              overflow: "hidden",
-                              textOverflow: "ellipsis",
-                              whiteSpace: "nowrap",
+                              overflowWrap: "anywhere",
+
+                              whiteSpace: "normal",
                             }}
                           >
                             {svc.sub}
                           </div>
                         )}
-                      </span>
-                      <span>
+                      </td>
+                      <td data-fila-datos>
                         <Badge tone={statusBadgeTone(s.status)} size="sm">
                           {STATUS_LABELS[s.status]}
                         </Badge>
-                      </span>
-                      <span className="studio-emb-progreso">
+                      </td>
+                      <td data-fila-datos><div className="studio-emb-progreso">
                         <ProgressBar pct={pct} status={s.status} />
                         <Link
                           href={`/studio/tracking/${s.id}`}
@@ -2106,8 +2081,9 @@ function GroupedTable({
                         {motivo !== null && <span role="img" aria-label="No se puede eliminar"
                           aria-describedby={motivoId} title={motivo}
                           style={{ display: "inline-flex", color: "var(--ink-soft)" }}>{Icon.lock(12)}</span>}
-                      </span>
-                      <span
+                        {motivo !== null && <span id={motivoId} className="studio-sr-only">{motivo}</span>}
+                      </div></td>
+                      <td data-fila-datos
                         style={{
                           font: "600 12px/1 var(--f-mono)",
                           color: "var(--ink)",
@@ -2115,26 +2091,26 @@ function GroupedTable({
                         }}
                       >
                         {formatCbm(s.volume_m3)}
-                      </span>
+                      </td>
                       {adjuntos !== null && (
-                        <span>
+                        <td data-fila-datos>
                           <AdjuntosDeEmbarque conteo={adjuntos[s.id]} />
-                        </span>
+                        </td>
                       )}
-                      <span
+                      <td data-fila-datos
                         style={{
                           font: "500 11px/1 var(--f-sans)",
                           color: "var(--ink-soft)",
                         }}
                       >
                         {formatDate(s.created_at)}
-                      </span>
-                      </div>
-                      {motivo !== null && <span id={motivoId} className="studio-sr-only">{motivo}</span>}
-                    </div>
+                      </td>
+
+                    </tr>
                   );
                 })}
-              </div>
+                </tbody></table>
+              </TableFrame>
             )}
           </div>
         );

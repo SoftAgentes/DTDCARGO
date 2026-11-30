@@ -116,6 +116,7 @@ export function DispatchQueueTable({
                   <td style={{ padding: "10px 12px", width: 36 }}>
                     <input
                       type="checkbox"
+                      aria-label={`Seleccionar ${p.markbox}`}
                       checked={selected}
                       onChange={(e) => {
                         e.stopPropagation();
@@ -173,6 +174,7 @@ export function DispatchQueueTable({
                       >
                         <input
                           type="number"
+                          aria-label={`Cajas a despachar de ${p.markbox}`}
                           value={shipped}
                           min={1}
                           max={p.boxes_total}
