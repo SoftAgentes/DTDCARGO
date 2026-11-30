@@ -315,3 +315,16 @@ Allowlist exacta:
 - Esta adenda y `.agents/handoffs/sdd-0688-sidebar-topbar-desde-main.md`.
 
 Quedan fuera: `DrawerShell`, `useDialogA11y` (ya en la base), `GlobalSearchModal`, `claridad-t5e-contract` (es de Migas), `scripts/chrome-botones-fixture.mjs` y `scripts/fixtures/chrome-botones.tsx` (banco manual que ninguna prueba usa), y `PortalSidebar`/`PortalTopbar`/`BackSidebar`. Aceptación: CI verde en la cabeza de la PR. A11Y-01: cumplimiento focal en las pruebas DOM; recorrido móvil real pendiente.
+
+## 15. Corte 16 desde main: Marketing (Noticias Web), Agentes y Cotizador (2026-11-30)
+
+Rescate de la cadena (punta `5227e7bb2`, base `fc36b40c5`) sobre `8d9e834f7`. Solo UI: botones del sistema (`studio-btn-*`), `aria-busy`, tamaños táctiles, `type`, migas y ajuste de línea. Agentes no tiene cambios de la 0688 en la cadena. Los colores de `MarkdownLite`, `RouteIdeaPanel`, `StepIndicator` y `Step3Article` son de la 0686 fase 4 (#821) y las cifras del Cotizador (`fmtUsd`, `fmtNumeroPantalla`, `cifras-humanas.test.tsx`) de la 0687; quedan como en main.
+
+Allowlist exacta (bajo `app/studio/(app)/`):
+- `marketing/noticias-web/_components/{CategoryDetector, KeywordPanel, ManualPromptModal, NoticiasWebClient, PublishModal, Step0Brief, Step1Headlines, Step2Outlines, Step3Article, StepIndicator}.tsx`
+- `marketing/noticias-web/_components/{NoticiasActions, Step3Article}.css`
+- `marketing/noticias-web/publicadas/_components/EditarNoticiaForm.tsx`
+- `cotizador/[code]/page.tsx` (solo `Migas` y `overflowWrap`)
+- Esta adenda y `.agents/handoffs/sdd-0688-marketing-agentes-cotizador-desde-main.md`.
+
+Aceptación: CI verde en la cabeza de la PR. A11Y-01: foco visible y piso táctil de 44 px en `NoticiasActions.css`; recorrido visual pendiente.
