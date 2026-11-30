@@ -390,3 +390,34 @@ Allowlist exacta:
 - **Encabezados:** `app/studio/_components/ui/nomina-tms-encabezados.test.tsx` y `scripts/fixtures/nomina-tms-encabezados-source.ts`.
 
 Quedan fuera: de la 0687, `type="number"` a texto decimal, ayuda decimal y `max` en `form-bits.tsx`, `ReglasDrawer`, `AsistenciaDrawer`, `CuotaPrestamoDrawer`, `EmpleadoDrawer`, `PagoPrestadorDrawer`, `PrestadorDrawer`, `PrestamoDrawer` y `RevisarSolicitudDrawer`, `actions.ts` y las pruebas que solo cambian expectativas de cifras (`entrada-humana*`, `ReglasDrawer.test`, `PrestamoDrawer.foco`, `conservar-lo-escrito`); de la fase 11, `useNominaDraftGuard`, su uso en `FeriadoDrawer` y `PuestoDrawer` y `borradores-piloto.test.tsx` (cambian cuándo se descarta un formulario: corte propio); `loading.tsx`, handoffs, evidencia y bancos de navegador.
+
+## 22. Fase 10 · Portal, botones y mensajes (2026-11-30)
+
+Sobre `main` `c985dabc7`. Solo reglas 1 a 9 (§11.3, opción 2); las medidas del Portal no entran. De la cadena (`fc36b40c5..5227e7bb2`) se rescata `49c5f6c19` (Copiar código y Marcar lección), sin el BOM y sin cambiar los errores que ya devuelve la acción de la lección; `94420370e` (foco del cajón móvil) no es de botones ni mensajes y queda fuera. Ninguna acción de servidor, validación, monto, sesión, ruta ni permiso cambia; en Reportar pago solo se agrega una prueba.
+
+**Inventario medido** (125 TSX de producto, 132 `<button>` en 46 archivos): `<button>` sin `type`, 0 (el único hallazgo era un `<button` dentro de un comentario de `PrintButton.tsx`); envíos que se deshabilitan sin `aria-busy`, 4 (Quitar foto, Quitar empresa, Cancelar solicitud, Borrar proveedor); doble clic sin candado o sin aviso de espera, 2 (Copiar código, Marcar lección); aviso de formulario fuera de su lugar (regla 9), 6 (empresa, cotización, avanzar estimado, eliminar dirección, quitar empresa, cancelar solicitud); «OK» o «Aceptar», 0. Reportar pago y Cancelar reporte ya cumplían.
+
+Allowlist exacta:
+- **Perfil:** `app/portal/(app)/perfil/{AvatarEditor, BillingIdentityCard, CopyCodeButton, DataChangeEditor, PortalAddresses}.tsx` y `perfil/empresa/BillingIdentityForm.tsx`.
+- **Inicio y otras:** `app/portal/_components/{PortalPushOptIn, AdvanceToCotizacionButton, PortalFieldError}.tsx` (este último, solo el comentario), `app/portal/(app)/cotizaciones/CotizacionRequestForm.tsx`, `app/portal/(app)/proveedores/SuppliersClient.tsx` (`aria-busy`) y `app/portal/(app)/academia/_components/MarkLessonButton.tsx`.
+- **Pruebas:** `app/portal/__tests__/botones-portal-contract.test.ts` (todo `<button>` con `type`, envío deshabilitado con `aria-busy`, sin «OK» ni «Aceptar» y aviso encima del pie; piso de 40 archivos y 120 botones, nueve mutantes) y `app/portal/botones-doble-clic-0688.test.tsx` (doble clic en Perfil, Academia y Reportar pago).
+- Esta adenda y `.agents/handoffs/sdd-0688-fase10-portal-desde-main.md`.
+
+**Textos que cambian (para Sam):**
+
+| Pantalla | Antes | Después | Motivo |
+|---|---|---|---|
+| Perfil › Direcciones | «+ Agregar» | «+ Agregar dirección» | Regla 1 |
+| Inicio y Soporte › notificaciones activas | «Desactivar» | «Desactivar notificaciones» | Regla 1, par de «Activar notificaciones» |
+| Perfil › Quitar foto (mientras trabaja) | «Sí, quitar» | «Quitando…» | BTN-01 §5 |
+| Perfil › Copiar código (mientras copia; sin portapapeles) | — | «Copiando…»; «No pudimos copiar el código. Selecciona el código y usa Ctrl+C o la opción Copiar de tu dispositivo.» y el campo «Código para copiar manualmente» | Rescate de `49c5f6c19` |
+| Academia › lección (corte de red) | pantalla de error | «No pudimos guardar el cambio de esta lección. Intenta de nuevo.» | Rescate de `49c5f6c19` |
+
+**Pendiente (no entra en esta PR):**
+- Regla 1: «Borrar» y «Sí, borrar» de Proveedores no son del vocabulario (§3 dice «Eliminar»); «Nuevo caso» (Reclamos), «Reintentar» (`error.tsx`), «Comparar» (selector de vista), «Descargar / imprimir» (Etiquetas) y «Volver» (Perfil). Cambiar el verbo lo decide Sam.
+- Regla 2: Etiquetas de la compra muestra cuatro acciones en el encabezado y la fila de dirección tres (Editar, Predeterminar, Eliminar). El Portal no tiene menú de acciones; hace falta decidir la pieza.
+- Regla 5: unas doce acciones llevan la flecha o el visto después del texto (Registrar compra, Pedir cotización, Guardar dirección, etc.). Moverlas cambia la vista: va con el rediseño o con OK de Sam.
+- Regla 6: `truncate` o `whitespace-nowrap` en botones del menú lateral, la barra superior, el menú de cuenta, el selector de vista, `BloqueProveedor` y «Predeterminar». Son del cromo del Portal (medidas).
+- Reglas 7 y 8: los avisos de Copiado de Etiquetas, Referidos y la calculadora son toasts con la información a la vista; no se midió su duración.
+
+Aceptación: CI verde en la cabeza de la PR. A11Y-01: cumplimiento focal en pruebas DOM; recorrido visual en claro y oscuro pendiente.
