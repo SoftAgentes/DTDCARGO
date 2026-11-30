@@ -21,8 +21,10 @@
  */
 
 import { startTransition, useActionState, useId, useLayoutEffect, useRef, useState } from "react";
+import { Ficha } from "@/app/studio/_components/ui/Ficha";
 import { Aviso } from "@/app/studio/_components/ui/Aviso";
 import { AccessReadingBoundary } from "./AccessReadingBoundary";
+import styles from "./ShipmentExamples.module.css";
 import editing from "./ShipmentEditing.module.css";
 import { updateShipment, type ActionState } from "../actions";
 import { updateShipmentSinUbicacion } from "../datos-reservados-actions";
@@ -290,7 +292,7 @@ function DataContent({
       : null;
 
   const identidad = (<>
-      <LecturaSeccion nombre="Identidad del cliente" pares={[
+      <Ficha nombre="Identidad del cliente" pares={[
         ...(!nombresOcultos ? [{
           etiqueta: "Cliente",
           valor: serverShipment.client_name?.trim() ? serverShipment.client_name : "Sin dato",
@@ -302,7 +304,7 @@ function DataContent({
   </>);
 
   const medidas = (
-    <LecturaSeccion nombre="Medidas del embarque" pares={[
+    <Ficha nombre="Medidas del embarque" pares={[
       { etiqueta: "Peso", valor: shipment.weight_kg == null ? "Sin dato" : `${formatoPeso.format(shipment.weight_kg === 0 ? 0 : shipment.weight_kg)} kg` },
       { etiqueta: "Volumen", valor: shipment.volume_m3 == null ? "Sin dato" : formatCbm(shipment.volume_m3, { unit: true }) },
     ]} />
@@ -323,7 +325,7 @@ function DataContent({
       <section aria-label="Datos del envío">
         <div className="studio-eyebrow">Datos del envío</div>
         {identidad}
-        <LecturaSeccion nombre="Datos del embarque" pares={datos.map(([etiqueta, valor]) => ({
+        <Ficha nombre="Datos del embarque" pares={datos.map(([etiqueta, valor]) => ({
           etiqueta, valor: valor?.trim() ? valor : "Sin dato", multilinea: true,
         }))} />
         {medidas}
@@ -445,7 +447,7 @@ function DataContent({
           <input
             id="destination_gps"
             name="destination_gps"
-            className="studio-input"
+            className={`studio-input ${styles.ejemplo}`}
             defaultValue={shipment.destination_gps ?? ""}
             placeholder="Coordenadas o enlace de Maps"
             autoComplete="off"
@@ -536,7 +538,7 @@ function DataContent({
             <input
               id="vehicle_model"
               name="vehicle_model"
-              className="studio-input"
+              className={`studio-input ${styles.ejemplo}`}
               defaultValue={shipment.vehicle_model ?? ""}
               placeholder="Ej. Ford 350"
             />
@@ -577,7 +579,7 @@ function DataContent({
       </button>
       <button type="button" className="studio-btn studio-btn-ghost" disabled={isPending} onClick={onCancel}>Cancelar</button>
       </div>
-      {razonGuardar && <p id="datos-guardar-razon" className={editing.help}>{razonGuardar}</p>}
+      {razonGuardar && <p id="datos-guardar-razon" className="studio-ficha-embarque-carga-nota">{razonGuardar}</p>}
       </footer>
       </fieldset>
     </form>
@@ -589,9 +591,4 @@ function DataContent({
     )}
     </>
   );
-}
-
-// Lectura semántica local; no incorpora la pila visual del rebrand.
-function LecturaSeccion({ nombre, pares }: { nombre: string; pares: Array<{ etiqueta: string; valor: string; monoespaciado?: boolean; multilinea?: boolean }> }) {
-  return <dl aria-label={nombre} className={editing.reading}>{pares.map(({etiqueta,valor,monoespaciado}) => <div key={etiqueta}><dt>{etiqueta}</dt><dd className={monoespaciado ? "studio-input-mono" : undefined}>{valor}</dd></div>)}</dl>;
 }

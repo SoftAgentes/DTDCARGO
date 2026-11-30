@@ -1,7 +1,9 @@
 "use client";
 
 import { startTransition, useActionState, useLayoutEffect, useRef, useState } from "react";
+import { Ficha } from "@/app/studio/_components/ui/Ficha";
 import { AccessReadingBoundary } from "./AccessReadingBoundary";
+import styles from "./ShipmentExamples.module.css";
 import editing from "./ShipmentEditing.module.css";
 import type { Shipment } from "@/lib/studio/shipment-types";
 import { updateShipmentPlan, type ActionState } from "../actions";
@@ -145,7 +147,7 @@ function PlanContent({
     return (
       <section aria-label="Plan operativo">
         <div className="studio-eyebrow">Plan operativo</div>
-        <LecturaSeccion nombre="Plan operativo" pares={[
+        <Ficha nombre="Plan operativo" pares={[
           { etiqueta: "Zona horaria", valor: ZONES.find(([value]) => value === zona)?.[1] ?? zona },
           ...fechas.map(([etiqueta, valor]) => ({
             etiqueta,
@@ -207,7 +209,7 @@ function PlanContent({
         <>
           <h3 className={editing.heading}>Por qué cambia el plan</h3>
           <label className="studio-label" htmlFor="planning_reason">Motivo de planificación o cambio</label>
-          <input id="planning_reason" name="planning_reason" className="studio-input" minLength={4} required placeholder="Ej. cambio de itinerario" style={{ marginBottom: 12 }} />
+          <input id="planning_reason" name="planning_reason" className={`studio-input ${styles.ejemplo}`} minLength={4} required placeholder="Ej. cambio de itinerario" style={{ marginBottom: 12 }} />
           <p className={editing.help}>Mínimo 4 caracteres. No incluyas datos personales.</p>
           {state.error && (
             <div style={{ marginBottom: 12 }}>
@@ -228,9 +230,4 @@ function PlanContent({
       </fieldset>
     </form>
   );
-}
-
-// Lectura semántica local; no incorpora la pila visual del rebrand.
-function LecturaSeccion({ nombre, pares }: { nombre: string; pares: Array<{ etiqueta: string; valor: string; monoespaciado?: boolean; multilinea?: boolean }> }) {
-  return <dl aria-label={nombre} className={editing.reading}>{pares.map(({etiqueta,valor,monoespaciado}) => <div key={etiqueta}><dt>{etiqueta}</dt><dd className={monoespaciado ? "studio-input-mono" : undefined}>{valor}</dd></div>)}</dl>;
 }

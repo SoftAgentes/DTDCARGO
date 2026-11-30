@@ -46,7 +46,7 @@ import {
 import { CommentsThread } from "@/app/studio/(app)/_components/comments/CommentsThread";
 import type { CommentTenantUser } from "@/lib/studio/comments/types";
 import { canEditModule, canSpecial } from "@/lib/studio/rbac";
-import { moduleEditGate } from "@/lib/studio/rbac-guard";
+import { moduleEditGate, requireModuleView } from "@/lib/studio/rbac-guard";
 import type { StudioUserRole } from "@/lib/studio/user-types";
 import {
   readCanSeeClientNames,
@@ -62,6 +62,8 @@ export default async function ShipmentDetailPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  // Defensa en profundidad: la página comprueba la vista del módulo, además del layout.
+  await requireModuleView("tracking");
   const { id } = await params;
   const supabase = await createClient();
 
