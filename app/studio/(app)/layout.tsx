@@ -24,6 +24,7 @@ import { resolveLocale } from "@/lib/i18n/resolve-server";
 import { LocaleProvider } from "@/lib/i18n";
 import { StudioSidebar } from "./_components/StudioSidebar";
 import { StudioTopbar } from "./_components/StudioTopbar";
+import { PresentacionCarga } from "./_components/PresentacionCarga";
 import { ROLE_LABELS, type StudioUserRole, type WarehouseScope } from "@/lib/studio/user-types";
 import { AparienciaUsuario } from "../_components/AparienciaUsuario";
 import { aparienciaDeMetadata } from "../_components/apariencia-usuario";
@@ -241,7 +242,10 @@ export default async function StudioAppLayout({
                   margin: "0 auto",
                 }}
               >
-                {children}
+                {/* SDD-0688: sin este ámbito el esqueleto de los `loading.tsx`
+                    queda oculto. No usa Suspense: un redirect()/notFound() de
+                    un módulo sigue dando 307/404 (contrato esqueleto-carga). */}
+                <PresentacionCarga>{children}</PresentacionCarga>
               </div>
             </main>
           </div>

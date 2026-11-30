@@ -390,3 +390,23 @@ Allowlist exacta:
 - **Encabezados:** `app/studio/_components/ui/nomina-tms-encabezados.test.tsx` y `scripts/fixtures/nomina-tms-encabezados-source.ts`.
 
 Quedan fuera: de la 0687, `type="number"` a texto decimal, ayuda decimal y `max` en `form-bits.tsx`, `ReglasDrawer`, `AsistenciaDrawer`, `CuotaPrestamoDrawer`, `EmpleadoDrawer`, `PagoPrestadorDrawer`, `PrestadorDrawer`, `PrestamoDrawer` y `RevisarSolicitudDrawer`, `actions.ts` y las pruebas que solo cambian expectativas de cifras (`entrada-humana*`, `ReglasDrawer.test`, `PrestamoDrawer.foco`, `conservar-lo-escrito`); de la fase 11, `useNominaDraftGuard`, su uso en `FeriadoDrawer` y `PuestoDrawer` y `borradores-piloto.test.tsx` (cambian cuándo se descarta un formulario: corte propio); `loading.tsx`, handoffs, evidencia y bancos de navegador.
+
+## 22. Esqueleto de carga, v2 (2026-11-30)
+
+Fase 12 (§9). Sustituye al primer intento (`ec08f96ca`, sin fusionar, CHANGES REQUESTED): metía `children` del layout en el `Suspense` de `PresentacionCarga` y añadía 21 `loading.tsx`. En Next 16 un `redirect()`/`notFound()` solo da 307/404 si ocurre fuera de todo `Suspense`; dentro sale 200 con redirección en el cliente. Un `loading.tsx` mete en `Suspense` la página de su segmento y todos los segmentos de abajo (no su `layout.tsx`).
+
+**Regla (contrato `app/studio/(app)/__tests__/esqueleto-carga-contrato.test.tsx`, análisis en `esqueleto-carga-analisis.ts`):**
+- Ni el layout del Studio ni ningún componente que envuelva `children` usa `Suspense`. `PresentacionCarga` ya no lo usa: sostiene el mínimo visible del esqueleto ocultando el contenido con `display: none`, sin desmontarlo.
+- Un `loading.tsx` bajo `app/studio/(app)` solo entra si ninguna `page`, `layout` hijo, `default` o `template` por debajo (dinámicas, grupos y slots paralelos incluidos) llama a `redirect`, `permanentRedirect`, `notFound`, `forbidden` o `unauthorized`, ni lo hace un componente de `app/` que renderice (p. ej. `ClientDetailContent`) ni un helper de puerta de `lib/` (`requireModuleView`, `requireFeatureEnabled`, `requireAnyBackRole`, `requireBackRole`). Las acciones de servidor no cuentan. La lista de helpers se vigila completa. Mutantes: página con `notFound(`, hija dinámica, slot paralelo, helper, componente que redirige, `Suspense` en el layout o en `PresentacionCarga`.
+
+**Allowlist exacta:** `app/studio/(app)/layout.tsx` (import y `<PresentacionCarga>{children}</PresentacionCarga>` en `.studio-content`), `_components/PresentacionCarga.tsx` y su prueba, `dashboard/loading.tsx`, `tracking/nuevo/loading.tsx`, el contrato y su análisis, esta adenda y `.agents/handoffs/sdd-0688-esqueleto-carga-v2.md`.
+
+**Entran (2):** `dashboard` (la página no tiene puerta) y `tracking/nuevo` (la puerta está en `tracking/layout.tsx`, por encima del límite).
+
+**Quedan fuera (19):**
+- Página con `requireModuleView` propio: `clientes/duplicados`, `clientes/migrar-legado`, `clientes/registros-link` (redundante con `clientes/layout.tsx`), `cn` y `crm` (sin layout: la página es la única puerta).
+- `notFound()` o `redirect()` en la página: `clientes/[markbox]/estado-de-cuenta`, `facturacion/[code]`, `tracking/[id]`, `cobranzas/recibo/[code]`, los alias `clientes/ficha/[markbox]` y `embarques/ficha-cliente/[markbox]`.
+- `ClientDetailContent` (redirige y da 404) o helper en un hijo: `clientes/[markbox]`, `clientes/@ficha`, `embarques/@ficha`.
+- Por su página (`requireModuleView`) y por los hijos de arriba: `clientes`, `embarques`, `cobranzas`, `facturacion`, `tracking`.
+
+Para que entren más hace falta mover la puerta a un `layout.tsx` (o quitar la redundante de la página) y llevar `notFound()`/`redirect()` a un layout del segmento dinámico: corte aparte, con revisión previa (toca permisos). Aceptación: CI verde en la cabeza de la PR; no se ejecutó nada en local.

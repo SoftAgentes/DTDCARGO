@@ -1,24 +1,29 @@
 "use client";
 
-import { Suspense, use, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { EsqueletoOperacion, type FormaCarga } from "./EsqueletoOperacion";
 
-type Espera = { promise: Promise<void>; forma: FormaCarga };
+type Espera = { forma: FormaCarga };
 
 /** Control de presentación fuera del fallback: React puede no hidratar un
  * fallback SSR pendiente. El ámbito observa únicamente sus marcadores privados.
+ *
+ * SDD-0688 (esqueleto de carga, v2): el ámbito NO mete `children` en ningún
+ * `Suspense`. Va en el layout del Studio, por encima de todas las páginas, y un
+ * `redirect()`/`notFound()` dentro de un `Suspense` deja de dar 307/404: sale
+ * 200 con la redirección en el cliente. El mínimo visible del esqueleto se
+ * logra solo ocultando el contenido con `display: none` mientras dura; el
+ * contenido sigue montado (no se remonta ni pierde estado).
  */
 export function PresentacionCarga({ children }: { children: ReactNode }) {
   const [espera, setEspera] = useState<Espera | null>(null);
   const scope = useRef<HTMLDivElement>(null);
   const iniciadas = useRef(new WeakSet<HTMLElement>());
-  const activa = useRef<{ frame: number; resolver: () => void } | null>(null);
+  const activa = useRef<{ frame: number } | null>(null);
   const iniciar = useCallback((forma: FormaCarga, primerFrame: number, duracion: number) => {
     if (activa.current) return;
-    let resolver!: () => void;
-    const promise = new Promise<void>(resolve => { resolver = resolve; });
-    const control = { frame: 0, resolver };
+    const control = { frame: 0 };
     activa.current = control;
     // El rAF que modifica DOM aún precede a su pintura. Se conceden dos
     // oportunidades al compositor antes de empezar el mínimo visible.
@@ -36,10 +41,10 @@ export function PresentacionCarga({ children }: { children: ReactNode }) {
         return;
       }
       activa.current = null;
-      flushSync(() => { setEspera(null); resolver(); });
+      flushSync(() => { setEspera(null); });
     };
     control.frame = requestAnimationFrame(completar);
-    setEspera({ promise, forma });
+    setEspera({ forma });
   }, []);
   useEffect(() => {
     const scopeNode = scope.current;
@@ -96,7 +101,6 @@ export function PresentacionCarga({ children }: { children: ReactNode }) {
       iniciadas.current = new WeakSet();
       if (activa.current) {
         cancelAnimationFrame(activa.current.frame);
-        activa.current.resolver();
         activa.current = null;
       }
     };
@@ -104,18 +108,11 @@ export function PresentacionCarga({ children }: { children: ReactNode }) {
   return (
     <div ref={scope} style={{ display: "contents" }} data-loading-scope data-loading-controller="ssr">
       <div style={{ display: espera ? "none" : "contents" }} data-loading-primary>
-        <Suspense fallback={null}>
-          <Contenido espera={espera}>{children}</Contenido>
-        </Suspense>
+        {children}
       </div>
       {espera && <EsqueletoOperacion forma={espera.forma} />}
     </div>
   );
-}
-
-function Contenido({ espera, children }: { espera: Espera | null; children: ReactNode }) {
-  if (espera) use(espera.promise);
-  return children;
 }
 
 /** El atributo privado es controlado por el ámbito una vez hidratado. */

@@ -65,6 +65,14 @@ it("conserva el skeleton pintado hasta --dur, sin remontar contenido ni mover fo
   expect(mounts).toBe(1);
   expect(screen.getByRole("button")).toHaveFocus();
 });
+it("no mete children en un Suspense propio: lo que suspende llega al límite de afuera", () => {
+  // SDD-0688 v2: un Suspense del ámbito (aunque su fallback sea null) haría que
+  // un redirect()/notFound() de una página saliera 200 en vez de 307/404.
+  const pending = new Promise<void>(() => {});
+  function Suspende(): never { throw pending; }
+  render(<Suspense fallback={<p>Límite de afuera</p>}><PresentacionCarga><Suspende /></PresentacionCarga></Suspense>);
+  expect(screen.getByText("Límite de afuera")).toBeVisible();
+});
 it("desmontar el ámbito cancela el frame propio y no deja una espera pendiente", async () => {
   const rendered = render(<PresentacionCarga><CargaVisible forma="list" /></PresentacionCarga>);
   await frame(16);
