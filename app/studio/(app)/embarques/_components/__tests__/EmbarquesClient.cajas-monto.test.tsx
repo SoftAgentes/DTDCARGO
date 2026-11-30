@@ -114,7 +114,7 @@ describe("EmbarquesClient · franja y detalle por cliente (SDD-0661)", () => {
     expect(franja.textContent).toContain("CBM total3 m³");
     expect(screen.queryByText(/Total del embarque|Pagado|Saldo|Sin facturar|Por cobrar|Cobrado/)).toBeNull();
 
-    const tabla = within(region("DDP 64")).getByRole("table");
+    const tabla = within(region("DDP 64")).getByRole("table", { name: /^Detalle por cliente$/ });
     expect(fila(tabla, /Cliente Uno/)).toEqual(["2", "1.234", "1.200", "2", "Sin peso"]);
     expect(fila(tabla, /Cliente Dos/)).toEqual(["1", "1", "0", "1", "Sin peso"]);
     expect(fila(tabla, /Total del contenedor/)).toEqual(["3", "1.235", "1.200", "3", "Sin peso"]);
@@ -125,7 +125,7 @@ describe("EmbarquesClient · franja y detalle por cliente (SDD-0661)", () => {
     await userEvent.click(cabecera("DDP 65"));
     const franja = within(region("DDP 65")).getByLabelText("Totales de DDP 65");
     expect(franja.textContent).toContain("Cajas recibidasSin recepción");
-    const tabla = within(region("DDP 65")).getByRole("table");
+    const tabla = within(region("DDP 65")).getByRole("table", { name: /^Detalle por cliente$/ });
     expect(fila(tabla, /Total del contenedor/)).toEqual(["1", "8", "Sin recepción", "1", "Sin peso"]);
   });
 
@@ -141,7 +141,7 @@ describe("EmbarquesClient · franja y detalle por cliente (SDD-0661)", () => {
     expect(franja.textContent).not.toMatch(/Por cobrar|Cobrado/);
     expect(within(region("DDP 64")).getByText(/1 factura está en otra moneda/)).toBeTruthy();
 
-    const tabla = within(region("DDP 64")).getByRole("table");
+    const tabla = within(region("DDP 64")).getByRole("table", { name: /^Detalle por cliente$/ });
     expect(fila(tabla, /Cliente Uno/).slice(5)).toEqual(["$12,000.00", "$5,000.00", "$7,000.00"]);
     expect(fila(tabla, /Cliente Dos/).slice(5)).toEqual(["$345.50", "$0.00", "$345.50"]);
     expect(fila(tabla, /Total del contenedor/).slice(5)).toEqual(["$12,345.50", "$5,000.00", "$7,345.50"]);
@@ -155,7 +155,7 @@ describe("EmbarquesClient · franja y detalle por cliente (SDD-0661)", () => {
     const franja = within(region("DDP 65")).getByLabelText("Totales de DDP 65");
     expect(franja.textContent).toContain("Total del embarqueSin precio");
     expect(franja.textContent).not.toContain("$0.00");
-    const tabla = within(region("DDP 65")).getByRole("table");
+    const tabla = within(region("DDP 65")).getByRole("table", { name: /^Detalle por cliente$/ });
     expect(fila(tabla, /Total del contenedor/).slice(5)).toEqual(["Sin precio", "Sin precio", "Sin precio"]);
   });
 
@@ -182,5 +182,32 @@ describe("EmbarquesClient · franja y detalle por cliente (SDD-0661)", () => {
       .find((b) => b?.classList.contains("emb-group-header"))!;
     expect(botonUno.textContent).toContain("2 envíos");
     expect(botonUno.textContent).toContain("1.234 cajas");
+  });
+});
+
+describe("consulta exacta del resumen por cliente", () => {
+  it("distingue el resumen de las tablas de embarques coexistentes", async () => {
+    render(<EmbarquesClient pestanaInicial="all" shipments={ENVIOS} adjuntos={undefined} contenedores={DATOS} />);
+    await userEvent.click(cabecera("DDP 64"));
+    const contenedor = region("DDP 64");
+    const resumen = within(contenedor).getByRole("table", { name: /^Detalle por cliente$/ });
+    const grupos = within(contenedor).getAllByRole("table", { name: /^Embarques de / });
+    expect(grupos).toHaveLength(2);
+    expect(grupos).not.toContain(resumen);
+    expect(fila(resumen, /Total del contenedor/)).toEqual(["3", "1.235", "1.200", "3", "Sin peso"]);
+    for (const grupo of grupos) {
+      expect(within(grupo).queryByRole("rowheader", { name: /Total del contenedor/ })).toBeNull();
+    }
+  });
+
+  it.each(["ausente", "mal nombrado"])("rechaza el resumen %s sin elegir la tabla de grupo", (estado) => {
+    render(<section aria-label="DDP control">
+      <table aria-label="Embarques de Cliente Uno"><tbody><tr><td>Dato ficticio de grupo</td></tr></tbody></table>
+      {estado === "mal nombrado" && <table><caption>Detalle por cliente con sufijo</caption><tbody><tr><td>Resumen ficticio</td></tr></tbody></table>}
+    </section>);
+    const contenedor = region("DDP control");
+    expect(within(contenedor).getByRole("table", { name: /^Embarques de Cliente Uno$/ })).toBeInTheDocument();
+    expect(() => within(contenedor).getByRole("table", { name: /^Detalle por cliente$/ }))
+      .toThrow(/Unable to find an accessible element with the role "table"/);
   });
 });

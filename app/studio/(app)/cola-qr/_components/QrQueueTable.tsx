@@ -5,7 +5,7 @@
  * (Marcar impreso · Marcar entregado · Cancelar).
  */
 
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition, type RefObject } from "react";
 import { Badge } from "@/app/studio/_components/ui/Badge";
 import { DrawerShell } from "@/app/studio/_components/ui/drawer/DrawerShell";
 import { markPrintedAction, markDeliveredAction, cancelQrOrderAction } from "../actions";
@@ -23,6 +23,7 @@ interface Props {
   tab: QrQueueTab;
   selectedIds: Set<string>;
   selectableIds: string[];
+  selectAllRef: RefObject<HTMLInputElement | null>;
   onToggleSelect: (id: string) => void;
   onToggleSelectAll: () => void;
   onAfterAction: () => void;
@@ -33,6 +34,7 @@ export function QrQueueTable({
   tab,
   selectedIds,
   selectableIds,
+  selectAllRef,
   onToggleSelect,
   onToggleSelectAll,
   onAfterAction,
@@ -40,6 +42,12 @@ export function QrQueueTable({
   const [isPending, startTransition] = useTransition();
   const [cancelingId, setCancelingId] = useState<string | null>(null);
   const [cancelReason, setCancelReason] = useState("");
+  const selectedCount = selectableIds.filter((id) => selectedIds.has(id)).length;
+  const allSelected = selectableIds.length > 0 && selectableIds.every((id) => selectedIds.has(id));
+  const partiallySelected = selectedCount > 0 && !allSelected;
+  useEffect(() => {
+    if (selectAllRef.current) selectAllRef.current.indeterminate = partiallySelected;
+  }, [selectAllRef, partiallySelected, allSelected]);
 
   if (orders.length === 0) {
     return (
@@ -107,9 +115,6 @@ export function QrQueueTable({
     });
   };
 
-  const allSelected =
-    selectableIds.length > 0 && selectedIds.size === selectableIds.length;
-
   return (
     <div
       style={{
@@ -127,7 +132,10 @@ export function QrQueueTable({
                 <th style={{ ...thStyle, width: 36 }}>
                   {selectableIds.length > 0 && (
                     <input
+                      ref={selectAllRef}
                       type="checkbox"
+                      aria-label="Seleccionar todas las órdenes pendientes visibles"
+                      aria-checked={partiallySelected ? "mixed" : allSelected}
                       checked={allSelected}
                       onChange={onToggleSelectAll}
                       style={{ accentColor: "var(--accion)" }}
@@ -146,8 +154,8 @@ export function QrQueueTable({
           </thead>
           <tbody>
             {orders.map((o) => {
-              const checked = selectedIds.has(o.id);
-              const canSelect = o.status === "pendiente";
+              const canSelect = o.status === "pendiente" && selectableIds.includes(o.id);
+              const checked = canSelect && selectedIds.has(o.id);
               return (
                 <tr
                   key={o.id}
@@ -161,6 +169,7 @@ export function QrQueueTable({
                       {canSelect ? (
                         <input
                           type="checkbox"
+                          aria-label={`Seleccionar orden ${o.order_code}`}
                           checked={checked}
                           onChange={() => onToggleSelect(o.id)}
                           style={{ accentColor: "var(--accion)" }}
