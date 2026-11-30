@@ -1,5 +1,7 @@
 "use client";
 
+import styles from "./PanelesProveedor.module.css";
+
 /**
  * SDD-0111 · Drawer de captura de señal de recepción (supplier_order_signals,
  * camino A). Extraído de ScorecardTab para adelgazarlo. El proveedor viene
@@ -78,9 +80,9 @@ export function OrderSignalDrawer({
       subtitle={`${supplierName}${clientMarkbox ? ` · ${clientMarkbox}` : ""}`}
       onClose={onClose}
       pending={pending}
-      width={520}
+      tamano="sm"
     >
-      <form
+      <form className={styles.formulario}
         id={FORM_ID}
         onSubmit={submit}
         style={{
@@ -107,7 +109,7 @@ export function OrderSignalDrawer({
           />
         </div>
 
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 180px), 1fr))", gap: 10 }}>
           <div>
             <label className="studio-label" htmlFor="sig-expected">
               Fecha prometida{" "}

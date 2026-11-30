@@ -353,3 +353,15 @@ Allowlist exacta, bajo `app/studio/(app)/clientes/`:
 - **Pruebas:** `ClientsClient.test.tsx` (TBL-01), `ClientsClient.adjuntos.test.tsx` y `ClientsClient.contador.test.tsx` (mock de `usePathname`).
 
 Quedan fuera: los `loading.tsx` de Clientes (necesitan `PresentacionCarga` en `(app)/layout.tsx`, otro corte); el pie de `ClientDrawer.tsx` (`DrawerFooter` con `destructiveAction`/`primaryAction`/`className`), el aviso de alta con advertencia, el foco de apertura y el rastro con filtros, que dependen de la base de paneles; `FusionPanel` sin `className` en el pie; y las cifras de la 0687 en el estado de cuenta (`page.tsx` y sus pruebas, `ClientAccountHeader.test.tsx`), que conservan el formato de main.
+
+## 15. Corte 13 desde main: Proveedores, CRM, Dashboard y Club (2026-11-30)
+
+Rescate de la cadena del rebrand (punta `5227e7bb2`, base `fc36b40c5`), sobre `8d9e834f7` (piezas compartidas, #822) más `27d762aea` (`DrawerShell` con `tamano`, #817). Solo UI de las fases 3, 5 y 6 (paneles, encabezados, rastro de fila). Sin cambios de consultas, acciones de servidor, permisos ni cálculos.
+
+Allowlist exacta (`app/studio/(app)/`):
+- **proveedores/_components:** `OrderSignalDrawer`, `ServiceRequestDrawer`, `SupplierClaimDrawer` (`tamano="sm"`, formulario con `PanelesProveedor.module.css`, rejilla que baja de línea), `PackingListDrawer` (`tamano="lg"`, tabla con región desplazable y roles de tabla), `PanelesProveedor.module.css` (nuevo). Solo el `tamano` en `SupplierDrawer` (más clase y rejilla), `ProviderLinkDrawer` y `ScorecardTab`.
+- **crm/_components:** `CrmPestanas` (usa `EncabezadoPagina`), `LeadDrawer`, `TarjetaFichaDrawer`, `ConvertLeadDrawer` (bloqueo inmediato, error visible si la acción rechaza, sin `autoFocus`), `PanelesFase3.module.css` (nuevo), pruebas `ConvertLeadDrawer.test.tsx` y `paneles-fase3.test.tsx`.
+- **dashboard/_components:** `DashboardEditorDrawer`.
+- **club/_components:** `ClubClient`, `ClubEventDrawer`, `EventRegistrationDrawer`, `EventsView` (rastro de fila: `tab` y `highlight` en la URL) con `ClubClient.rastro.test.tsx` y `Eventos.rastro.test.tsx`.
+
+Quedan como en `main`: `proveedores/actions.ts` y el protocolo de guardado incierto de `SupplierDrawer` (con sus pruebas `borrador` y `transporte`, que dependen de `actions.ts`); `DrawerFooter` con `primaryAction` en `ProviderLinkDrawer` y `ScorecardTab` (esa prop no existe en esta base); las cifras de la 0687 en `DireccionTab`, `KommoBoardView`, `KommoClient` y sus pruebas `annual-billing`; `crm/loading.tsx` y `dashboard/loading.tsx` (el layout aún no envuelve `PresentacionCarga`); `dashboard-enlaces-existen.test.ts`. Aceptación: CI verde en la cabeza de la PR. A11Y-01: cumplimiento focal en pruebas DOM; recorrido visual pendiente.

@@ -7,7 +7,7 @@
  */
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useToast } from "@/app/studio/_components/ui/ToastProvider";
 import {
   DrawerShell,
@@ -34,6 +34,8 @@ export function ClubEventDrawer({
   onClose: () => void;
 }) {
   const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
   const toast = useToast();
   const isEdit = !!event;
 
@@ -74,11 +76,17 @@ export function ClubEventDrawer({
 
     toast.success(isEdit ? `Evento "${name.trim()}" actualizado` : `Evento "${name.trim()}" creado`);
     onClose();
-    if (!isEdit && r.createdId) {
-      router.push(`/studio/club?highlight=${r.createdId}&hl-tone=warm`);
-    } else {
-      router.refresh();
+    const id = isEdit ? event!.id : r.createdId;
+    const next = new URLSearchParams(searchParams.toString());
+    next.set("tab", "eventos");
+    next.delete("highlight");
+    next.delete("hl-tone");
+    if (id) {
+      next.set("highlight", id);
+      next.set("hl-tone", isEdit ? "success" : "warm");
     }
+    router.push(`${pathname}?${next}`, { scroll: false });
+    router.refresh();
   };
 
   return (

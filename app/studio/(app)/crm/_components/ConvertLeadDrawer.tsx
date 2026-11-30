@@ -14,6 +14,8 @@
  */
 
 import { useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
+import styles from "./PanelesFase3.module.css";
 import { DrawerShell } from "@/app/studio/_components/ui/drawer/DrawerShell";
 import { ActionButton } from "@/app/studio/_components/ui/ActionButton";
 import { Badge } from "@/app/studio/_components/ui/Badge";
@@ -71,7 +73,8 @@ export function ConvertLeadDrawer({
 
   const doConvert = async (withContact: boolean) => {
     setError(null);
-    setConverting(true);
+    // ActionButton inicia una transición: el bloqueo del panel debe ser inmediato.
+    flushSync(() => setConverting(true));
     try {
       const prefill =
         withContact && selected
@@ -90,6 +93,11 @@ export function ConvertLeadDrawer({
         // El padre actualiza el map + dispara el toast + cierra el drawer.
         onConverted(lead.id, res.markbox, res.created ?? false);
       }
+    } catch {
+      // Un rechazo no confirma si el servidor llegó a convertir el lead.
+      const message = "No pudimos confirmar la conversión. Revisa si el lead ya quedó como cliente antes de reintentar.";
+      setError(message);
+      return { error: message };
     } finally {
       setConverting(false);
     }
@@ -101,11 +109,13 @@ export function ConvertLeadDrawer({
       subtitle={`Lead: ${lead.name}`}
       onClose={onClose}
       pending={converting}
-      width={560}
+      tamano="sm"
     >
       <div
+        className={styles.conversion}
         style={{
           flex: 1,
+          minHeight: 0,
           overflow: "auto",
           padding: "18px 22px",
           display: "flex",
@@ -124,7 +134,6 @@ export function ConvertLeadDrawer({
             placeholder="Buscar contacto por nombre…"
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            autoFocus
           />
           <p
             style={{
@@ -201,7 +210,7 @@ export function ConvertLeadDrawer({
         </div>
 
         {error && (
-          <p style={{ font: "600 12.5px/1.4 var(--f-sans)", color: "var(--danger)", margin: 0 }}>
+          <p role="alert" style={{ font: "600 12.5px/1.4 var(--f-sans)", color: "var(--danger)", margin: 0 }}>
             {error}
           </p>
         )}
