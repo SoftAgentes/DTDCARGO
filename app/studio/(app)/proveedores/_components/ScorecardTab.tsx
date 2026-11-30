@@ -295,7 +295,7 @@ function ScorecardDetailDrawer({
       }
       onClose={onClose}
       pending={false}
-      width={600}
+      tamano="md"
     >
       <div
         style={{

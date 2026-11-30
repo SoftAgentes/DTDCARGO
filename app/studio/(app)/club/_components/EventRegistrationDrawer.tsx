@@ -7,7 +7,7 @@
  */
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useToast } from "@/app/studio/_components/ui/ToastProvider";
 import {
   DrawerShell,
@@ -43,6 +43,8 @@ export function EventRegistrationDrawer({
   onClose: () => void;
 }) {
   const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
   const toast = useToast();
   const isEdit = !!registration;
 
@@ -79,6 +81,16 @@ export function EventRegistrationDrawer({
 
     toast.success(isEdit ? "Inscripción actualizada" : "Miembro inscrito en el evento");
     onClose();
+    const id = isEdit ? registration!.id : r.registrationId;
+    const next = new URLSearchParams(searchParams.toString());
+    next.set("tab", "eventos");
+    next.delete("highlight");
+    next.delete("hl-tone");
+    if (id) {
+      next.set("highlight", id);
+      next.set("hl-tone", isEdit ? "success" : "warm");
+    }
+    router.push(`${pathname}?${next}`, { scroll: false });
     router.refresh();
   };
 
