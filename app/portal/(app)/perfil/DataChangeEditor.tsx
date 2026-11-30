@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useRef, useState, type RefObject } from "react";
 import { useActionKeepingDraft } from "@/lib/shared/use-action-keeping-draft";
 import { ChatIcon } from "@/components/Icon";
 import { StatusIcon } from "@/components/StatusIcon";
@@ -62,6 +62,13 @@ export function DataChangeEditor({
     cancelDataChangeRequestAction,
     initial,
   );
+  // Candado del envío de «Sí, cancelar»: se abre cuando la acción termina (cada
+  // resultado es un objeto nuevo, así que `cancelState` lo abre aunque React
+  // junte el «en curso» y el «listo» en un solo render).
+  const cancelSentRef = useRef(false);
+  useEffect(() => {
+    if (!cancelPending) cancelSentRef.current = false;
+  }, [cancelPending, cancelState]);
   // El resultado de la action cambia de identidad en cada envío: así la
   // confirmación y el aviso de éxito se derivan sin efectos.
   const [confirmedFor, setConfirmedFor] = useState<ChangeRequestActionState | null>(null);
@@ -96,6 +103,7 @@ export function DataChangeEditor({
           setConfirmingCancel={setConfirmingCancel}
           cancelAction={cancelAction}
           cancelPending={cancelPending}
+          cancelSentRef={cancelSentRef}
           cancelError={cancelState.error}
         />
       ) : null}
@@ -257,6 +265,7 @@ function PendingRequest({
   setConfirmingCancel,
   cancelAction,
   cancelPending,
+  cancelSentRef,
   cancelError,
 }: {
   request: ClientChangeRequest;
@@ -267,6 +276,7 @@ function PendingRequest({
   setConfirmingCancel: (value: boolean) => void;
   cancelAction: (formData: FormData) => void;
   cancelPending: boolean;
+  cancelSentRef: RefObject<boolean>;
   cancelError: string | undefined;
 }) {
   const diff = buildChangeRequestDiff(request, isEmpresa);
@@ -314,6 +324,9 @@ function PendingRequest({
 
       {/* Cancelar la solicitud (¿se equivocó?) — confirm de 2 pasos. */}
       <div className="mt-3">
+        {/* AVS-01 v1.1, regla 9: el aviso, encima de los botones; fuera de la
+            confirmación para que siga a la vista al pulsar «No», como antes. */}
+        {cancelError ? <PortalFieldError>{cancelError}</PortalFieldError> : null}
         {!confirmingCancel ? (
           <button
             type="button"
@@ -323,11 +336,21 @@ function PendingRequest({
             Cancelar esta solicitud
           </button>
         ) : (
-          <form action={cancelAction} className="flex flex-wrap items-center gap-3">
+          <form
+            action={cancelAction}
+            onSubmit={(event) => {
+              // SDD-0688 fase 10 · candado con ref: un segundo envío no sale
+              // aunque llegue antes de que React pinte el `disabled`.
+              if (cancelSentRef.current) event.preventDefault();
+              else cancelSentRef.current = true;
+            }}
+            className="flex flex-wrap items-center gap-3"
+          >
             <span className="text-[12.5px] text-grey-700">¿Cancelar la solicitud?</span>
             <button
               type="submit"
               disabled={cancelPending}
+              aria-busy={cancelPending}
               className="btn btn-ghost inline-flex items-center gap-2 disabled:opacity-60"
             >
               {cancelPending ? "Cancelando…" : "Sí, cancelar"}
@@ -342,7 +365,6 @@ function PendingRequest({
             </button>
           </form>
         )}
-        {cancelError ? <PortalFieldError>{cancelError}</PortalFieldError> : null}
       </div>
     </div>
   );
