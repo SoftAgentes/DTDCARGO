@@ -277,3 +277,18 @@ Allowlist exacta de este corte:
 - `.agents/handoffs/task_79d60e57ce56.md`
 
 Recuperar únicamente el foco del disparador de la instancia al escoger una ciudad existente, reutilizando el hunk de `df18bf5424`; conservar alta inline y cierres externos. No incluye el rebrand ni CityDrawer de calculadora. Aceptación: demostrar base roja y candidato verde con dos selectores controlados, Tab al siguiente control, clic externo sin robo de foco y una llamada por selección. A11Y-01: cumplimiento focal por comprobar; semántica BTN-01 y filtro BUS-01 conservados. No aplica cambio de permisos, persistencia, componentes nuevos ni catálogos. No equivale a cerrar la SDD completa.
+
+## 14. Corte 9 desde main: piezas compartidas (2026-11-30)
+
+Rescate de la cadena del rebrand (punta `5227e7bb2`, base `fc36b40c5`), traído sobre `main` `89f2694dc`. Las piezas entran por CMP-01 como `proposed` y **sin consumidores**: ninguna pantalla las adopta en este corte. Las adopciones (Tracking, Facturación, Clientes, Embarques, TMS, Academia, `loading.tsx` por módulo) van con el corte de cada módulo. No sustituye las adendas de la cadena; solo fija esta allowlist.
+
+Allowlist exacta:
+- **Piezas (§4, fases 8, 16 y 17):** `app/studio/_components/ui/{Ficha.tsx, Ficha.module.css, Campo.tsx, Pila.tsx, Migas.tsx, Migas.module.css, CopiarCodigo.tsx}` con sus pruebas `{Ficha, Campo, Pila, Migas, CopiarCodigo}.test.tsx`. `Campo.test.tsx` es nueva: la de la cadena vivía en TMS.
+- **Botón deshabilitado explicado (fase 13):** `ActionButton.tsx` acepta `aria-describedby` y lo pasa al botón nativo; `SplitActionButton.tsx` marca su menú con `data-escape-owner="split-action"` (inerte hasta que llegue `DrawerShell`). Cada uno con su prueba.
+- **Esqueleto de carga (fase 12):** `app/studio/(app)/_components/{EsqueletoOperacion.tsx, OperacionCargando.tsx, OperacionCargando.module.css, PresentacionCarga.tsx, PresentacionCarga.test.tsx}`. Sin montar en el layout ni en `loading.tsx`: `CargaVisible` queda oculto fuera de `PresentacionCarga`, así que el corte que lo adopte debe envolver `(app)/layout.tsx` en el mismo cambio.
+- **Error y «no encontrado» (fase 15):** `app/studio/_components/EstadoNoDisponible.tsx`, `app/studio/error.tsx`, `app/studio/not-found.tsx` y `app/studio/(app)/not-found.tsx`: un `notFound()` del Studio muestra un estado propio con salida, sin datos del recurso.
+- **Token:** `--panel-md: 640px` en `app/studio/tokens.css` (§3, regla 10); `--panel-sm` y `--panel-lg` llegan con los paneles.
+- **Gobernanza:** fichas `docs/governance/components/{campo, copiar-codigo, ficha, migas, pila}.json`, `docs/governance/generated/component-registry.json` y `scripts/__tests__/component-registry.test.ts` (8 → 13 componentes).
+- **Documentos:** esta adenda y `.agents/handoffs/sdd-0688-piezas-compartidas-desde-main.md`.
+
+Quedan fuera, aunque la cadena los tocaba junto a estas piezas: la ruta comodín `(app)/[...rutaNoDisponible]` (haría pasar cualquier enlace roto en el contrato `dashboard-enlaces-existen`, que es de Dashboard y la cadena adaptó con un script de `scripts/qa/`), el envoltorio de `(app)/layout.tsx`, `studio.css` (`.studio-panel-medido` y Academia son de los paneles y de Academia), la clave `chrome.sidebar.open_menu` de `lib/i18n` (es del menú lateral) y la línea de ESLint de `(app)/error.tsx`. Aceptación: CI verde en la cabeza de la PR. A11Y-01: cumplimiento focal en las pruebas DOM; contraste y recorrido visual pendientes hasta la primera adopción.
