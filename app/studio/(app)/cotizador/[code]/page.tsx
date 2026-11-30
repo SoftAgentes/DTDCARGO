@@ -10,6 +10,7 @@ import Link from "next/link";
 import { Migas } from "@/app/studio/_components/ui/Migas";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/db/server";
+import { requireModuleView } from "@/lib/studio/rbac-guard";
 import { getQuoteByCode } from "@/lib/studio/quote-queries";
 import {
   isExpired,
@@ -37,6 +38,8 @@ export default async function QuoteDetailPage({
 }: {
   params: Promise<{ code: string }>;
 }) {
+  // Defensa en profundidad: la página comprueba la vista del módulo, además del layout.
+  await requireModuleView("quotes");
   const { code } = await params;
   const supabase = await createClient();
 

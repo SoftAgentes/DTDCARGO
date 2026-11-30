@@ -124,6 +124,8 @@ vi.mock("@/lib/studio/aliados/aliado-queries", () => ({
 vi.mock("@/lib/studio/price-books/price-book-queries", () => ({ listPriceBooks: async () => [] }));
 vi.mock("@/lib/studio/markbox-history-queries", () => ({ listMarkboxHistory: async () => [] }));
 vi.mock("@/lib/studio/rbac-guard", () => ({
+  // La página comprueba la vista del módulo; aquí deja pasar (la negación tiene su prueba).
+  requireModuleView: async () => state.rol,
   getStudioAccess: async () => ({ role: state.rol, overrides: {}, grants: [], userId: "u1" }),
   moduleViewDenial: async () => state.trackingDenial,
 }));
