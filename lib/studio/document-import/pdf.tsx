@@ -122,7 +122,7 @@ const style = StyleSheet.create({
   group: { marginBottom: 12 }, groupHead: { backgroundColor: "#F2F0EC", padding: 7, lineHeight: 1.5 },
   row: { flexDirection: "row", borderBottom: "0.5 solid #E8E6E2", paddingVertical: 7, minHeight: 25 },
   product: { width: "48%", paddingRight: 8 }, qty: { width: "16%" }, price: { width: "18%" }, total: { width: "18%", textAlign: "right" },
-  small: { fontSize: 8, marginTop: 3 }, totals: { borderTop: "1 solid #7F0F1A", paddingTop: 8, lineHeight: 1.6 },
+  small: { fontSize: 8, marginTop: 3 }, totals: { borderTop: "1 solid #0F1E3D", paddingTop: 8, lineHeight: 1.6 },
   footer: { position: "absolute", bottom: 12, left: 26, right: 26, fontSize: 7, color: "#6B6B6B" },
   labelGrid: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
   label: { width: "48%", height: 226, border: "1 solid #0F1E3D", padding: 10, alignItems: "center", justifyContent: "center" },
@@ -143,7 +143,7 @@ const documentStyle = StyleSheet.create({
   groupName: { width: "38%", paddingRight: 8, fontSize: 9.5 }, groupMetrics: { width: "62%", fontSize: 8.5, textAlign: "right" },
   row: { flexDirection: "row", borderBottom: "0.5 solid #E8E6E2", paddingVertical: 4, minHeight: 29 },
   name: { fontSize: 9.5 }, rowMeta: { fontSize: 8, color: "#6B6B6B", marginTop: 2 },
-  totals: { borderTop: "1 solid #7F0F1A", paddingTop: 6, lineHeight: 1.35 },
+  totals: { borderTop: "1 solid #0F1E3D", paddingTop: 6, lineHeight: 1.35 },
 });
 /** Server-only renderer. The caller must gate the confirmed revision before AND after rendering. */
 export async function renderConfirmedDocumentPdf(input: ConfirmedPdfInput, surface: PdfSurface) {

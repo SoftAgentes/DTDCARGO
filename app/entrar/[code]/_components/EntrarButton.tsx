@@ -51,9 +51,9 @@ function Submit() {
       className="btn btn-primary"
       disabled={pending}
       aria-busy={pending}
-      // Sin `opacity` mientras carga: atenuar el botón entero aclara el wine a
-      // ~#9f5058 y el texto blanco encima cae a ≈4,4:1, debajo de AA. El estado
-      // ya se comunica con el label y `aria-busy`.
+      // Sin atenuar el botón mientras carga: se conserva el contraste del par
+      // azul de acción / texto aprobado. El estado ya se comunica con el label
+      // y `aria-busy`.
       style={{ width: "100%" }}
     >
       {pending ? "Abriendo tu portal…" : "Entrar a mi portal"}

@@ -99,7 +99,7 @@ export function Step3Article({
           style={
             copied
               ? {
-                  color: "var(--color-status-success)",
+                  color: "var(--color-ink)",
                   borderColor: "var(--color-status-success)",
                 }
               : undefined
@@ -243,7 +243,7 @@ export function Step3Article({
                       key={`covered-${p}`}
                       style={{
                         fontSize: 12,
-                        color: "var(--color-status-success, #1F8A5B)",
+                        color: "var(--color-ink)",
                         display: "flex",
                         alignItems: "flex-start",
                         gap: 6,
@@ -264,7 +264,6 @@ export function Step3Article({
                         display: "flex",
                         alignItems: "flex-start",
                         gap: 6,
-                        opacity: 0.75,
                       }}
                     >
                       <span style={{ flexShrink: 0, marginTop: 1 }} aria-hidden>
@@ -390,9 +389,9 @@ interface ScoreStatProps {
 function ScoreStat({ label, value, hint, tone }: ScoreStatProps) {
   const valueColor =
     tone === "ok"
-      ? "var(--color-status-success, #1F8A5B)"
+      ? "var(--color-ink)"
       : tone === "warn"
-        ? "var(--warning, #B8893A)"
+        ? "var(--color-ink)"
         : tone === "muted"
           ? "var(--color-grey-500, #6B6B6B)"
           : "var(--ink, #0F1E3D)";
