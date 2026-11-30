@@ -34,11 +34,33 @@ export function QrQueueClient({ orders, kpis, filters, warehouses }: Props) {
   const params = useSearchParams();
   const [, startTransition] = useTransition();
 
-  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const scope = JSON.stringify([filters.tab, filters.warehouse ?? "", filters.priority ?? "all", filters.search ?? ""]);
+  const [selection, setSelection] = useState({ scope, ids: new Set<string>() });
   const selectAllRef = useRef<HTMLInputElement>(null);
   const warehouseRef = useRef<HTMLSelectElement>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const drawerWasOpen = useRef(false);
   const [lastRefresh, setLastRefresh] = useState(new Date());
+
+  const selectableIds = filters.tab === "cola"
+    ? orders.filter((o) => o.status === "pendiente").map((o) => o.id)
+    : [];
+  const selectedIds = new Set(selectableIds.filter((id) => selection.scope === scope && selection.ids.has(id)));
+  // Ajustar antes del commit evita un render/payload con IDs retirados y que
+  // reaparezcan seleccionados si un refresh posterior devuelve la misma fila.
+  if (selection.scope !== scope || selection.ids.size !== selectedIds.size) {
+    setSelection({ scope, ids: selectedIds });
+  }
+  if (drawerOpen && selectedIds.size === 0) setDrawerOpen(false);
+  const setSelectedIds = (ids: Set<string>) => setSelection({ scope, ids });
+  const focusSelection = () => (selectAllRef.current ?? warehouseRef.current)?.focus();
+
+  useEffect(() => {
+    if (drawerWasOpen.current && !drawerOpen && selectedIds.size === 0 && document.activeElement === document.body) {
+      (selectAllRef.current ?? warehouseRef.current)?.focus();
+    }
+    drawerWasOpen.current = drawerOpen;
+  }, [drawerOpen, selectedIds.size]);
 
   // Auto-refresh polling
   useEffect(() => {
@@ -54,6 +76,7 @@ export function QrQueueClient({ orders, kpis, filters, warehouses }: Props) {
     if (tab === "cola") sp.delete("tab");
     else sp.set("tab", tab);
     setSelectedIds(new Set());
+    setDrawerOpen(false);
     startTransition(() => {
       router.replace(sp.toString() ? `${pathname}?${sp.toString()}` : pathname, {
         scroll: false,
@@ -65,6 +88,8 @@ export function QrQueueClient({ orders, kpis, filters, warehouses }: Props) {
     const sp = new URLSearchParams(params.toString());
     if (!value || value === "all") sp.delete(key);
     else sp.set(key, value);
+    setSelectedIds(new Set());
+    setDrawerOpen(false);
     startTransition(() => {
       router.replace(sp.toString() ? `${pathname}?${sp.toString()}` : pathname, {
         scroll: false,
@@ -73,17 +98,12 @@ export function QrQueueClient({ orders, kpis, filters, warehouses }: Props) {
   };
 
   const toggleSelect = (id: string) => {
-    setSelectedIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
+    if (!selectableIds.includes(id)) return;
+    const next = new Set(selectedIds);
+    if (next.has(id)) next.delete(id);
+    else next.add(id);
+    setSelectedIds(next);
   };
-
-  const selectableIds = orders
-    .filter((o) => o.status === "pendiente")
-    .map((o) => o.id);
 
   const toggleSelectAll = () => {
     if (selectableIds.length > 0 && selectableIds.every((id) => selectedIds.has(id))) {
@@ -93,14 +113,14 @@ export function QrQueueClient({ orders, kpis, filters, warehouses }: Props) {
     }
   };
 
-  // Limpiar devuelve el foco a la selección (o al filtro si ya no hay casillas).
   const clearSelection = () => {
     setSelectedIds(new Set());
-    (selectAllRef.current ?? warehouseRef.current)?.focus();
+    focusSelection();
   };
 
   const onAfterAction = () => {
     setSelectedIds(new Set());
+    setDrawerOpen(false);
     router.refresh();
     setLastRefresh(new Date());
   };
@@ -256,7 +276,7 @@ export function QrQueueClient({ orders, kpis, filters, warehouses }: Props) {
       />
 
       {/* Drawer asignar impresora */}
-      {drawerOpen && (
+      {drawerOpen && selectedIds.size > 0 && (
         <BatchPrintDrawer
           ids={Array.from(selectedIds)}
           onClose={() => setDrawerOpen(false)}

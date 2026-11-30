@@ -8,20 +8,22 @@
  * Selección de packages via state local (Set<id>).
  */
 
-import { useState, useTransition } from "react";
+import { useActionState, useEffect, useOptimistic, useState, useTransition } from "react";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { DispatchKpis } from "./DispatchKpis";
 import { DispatchQueueTable } from "./DispatchQueueTable";
 import { ActiveOdsPanel } from "./ActiveOdsPanel";
-import { CreateOdDrawer } from "./CreateOdDrawer";
+import { CreateOdDrawer, ResultadoCreacionOd } from "./CreateOdDrawer";
 import { CancelOdDrawer } from "./CancelOdDrawer";
 import { RealtimeIndicator } from "@/app/studio/_components/ui/RealtimeIndicator";
+import { createDispatchOrderAction } from "../actions";
 import { useRealtimeRefresh } from "@/lib/studio/hooks/use-realtime-refresh";
 import type {
   DispatchFilters,
   DispatchHub,
   DispatchOrderRow,
   EligiblePackage,
+  DispatchActionState,
 } from "@/lib/studio/dispatch-types";
 import { DISPATCH_HUB_OPTIONS } from "@/lib/studio/dispatch-types";
 import type { DispatchRoute } from "@/lib/studio/dispatch-routes-types";
@@ -40,6 +42,8 @@ interface Props {
   filters: DispatchFilters;
   tenantId: string | null;
 }
+
+type DispatchSubmission = { packages: EligiblePackage[]; shipped: Map<string, number> };
 
 export function DispatchClient({
   queue,
@@ -73,35 +77,76 @@ export function DispatchClient({
   const odId = params.get("od");
 
   // Selection state: packages elegidos para una OD nueva
-  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
-  // Carga fraccionada: cuántas cajas por package (default = boxes_total)
-  const [shippedMap, setShippedMap] = useState<Map<string, number>>(new Map());
+  const [selection, setSelection] = useState<Map<string, number>>(new Map());
+  // La cola ya aplica la elegibilidad de negocio en servidor. La selección y
+  // sus cantidades solo pueden referirse a paquetes que siguen en esa cola.
+  const selectedPackages = queue.filter((p) => selection.has(p.id) && p.boxes_total > 0);
+  const shippedMap = new Map(selectedPackages.map((p) => [
+    p.id, Math.min(p.boxes_total, Math.max(1, selection.get(p.id) ?? p.boxes_total)),
+  ]));
+  const selectedIds = new Set(shippedMap.keys());
+  if (selection.size !== shippedMap.size || [...shippedMap].some(([id, n]) => selection.get(id) !== n)) {
+    setSelection(shippedMap);
+  }
+
+  // El dueño de la petición no se desmonta al perder filas o cerrar la ruta.
+  const [submitted, setSubmitted] = useState<DispatchSubmission | null>(null);
+  // El snapshot debe verse mientras la transición espera, no solo al completar.
+  const [visibleSubmission, showSubmission] = useOptimistic(submitted);
+  const [createState, createAction, createPending] = useActionState(async (
+    prev: DispatchActionState, fd: FormData,
+  ): Promise<DispatchActionState> => {
+    const currentSelection = selection;
+    try {
+      const payload = JSON.parse(String(fd.get("packages") ?? "[]")) as { package_id: string; boxes_shipped: number }[];
+      if (!selectedPackages.length || !Array.isArray(payload) ||
+        JSON.stringify(payload.map((p) => [p.package_id, p.boxes_shipped])) !==
+        JSON.stringify(selectedPackages.map((p) => [p.id, shippedMap.get(p.id)]))) {
+        return { error: "La selección cambió. Revisa los paquetes antes de crear la OD." };
+      }
+      const snapshot = { packages: selectedPackages.map((p) => ({ ...p })), shipped: new Map(shippedMap) };
+      showSubmission(snapshot);
+      setSubmitted(snapshot);
+      const result = await createDispatchOrderAction(prev, fd);
+      if (result.ok) {
+        setSelection((current) => current === currentSelection ? new Map() : current);
+        router.refresh();
+      }
+      return result;
+    } catch {
+      return { error: "No se pudo confirmar la creación de la OD. Revisa el resultado antes de reintentar." };
+    }
+  }, {});
+
+  const search = params.toString();
+  useEffect(() => {
+    if (view !== "create-od" || selectedIds.size > 0 || createPending) return;
+    const sp = new URLSearchParams(search);
+    sp.delete("view"); sp.delete("od");
+    const qs = sp.toString();
+    router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+  }, [view, selectedIds.size, createPending, search, pathname, router]);
 
   const toggleSelect = (pkg: EligiblePackage) => {
-    setSelectedIds((prev) => {
-      const next = new Set(prev);
+    const visible = queue.find((p) => p.id === pkg.id && p.boxes_total > 0);
+    if (!visible) return;
+    setSelection((prev) => {
+      const next = new Map(prev);
       if (next.has(pkg.id)) {
         next.delete(pkg.id);
-        setShippedMap((m) => {
-          const nm = new Map(m);
-          nm.delete(pkg.id);
-          return nm;
-        });
       } else {
-        next.add(pkg.id);
-        setShippedMap((m) => new Map(m).set(pkg.id, pkg.boxes_total));
+        next.set(pkg.id, visible.boxes_total);
       }
       return next;
     });
   };
 
   const clearSelection = () => {
-    setSelectedIds(new Set());
-    setShippedMap(new Map());
+    setSelection(new Map());
   };
 
   const openCreate = () => {
-    if (selectedIds.size === 0) return;
+    if (selectedIds.size === 0 || createPending) return;
     const sp = new URLSearchParams(params.toString());
     sp.set("view", "create-od");
     startTransition(() => {
@@ -136,8 +181,18 @@ export function DispatchClient({
     });
   };
 
-  const selectedPackages = queue.filter((p) => selectedIds.has(p.id));
   const odToCancel = activeOds.find((o) => o.id === odId);
+  const createDrawerVisible = view === "create-od" && (selectedPackages.length > 0 || createPending);
+  const createError = createState.error ?? (createState.fieldErrors ? Object.values(createState.fieldErrors).join(" ") : null);
+  const createResultado = {
+    pending: createPending,
+    error: createError,
+    ok: createState.ok,
+    paquetes: visibleSubmission?.packages.map((p) => ({
+      markbox: p.markbox,
+      cajas: visibleSubmission.shipped.get(p.id),
+    })) ?? [],
+  };
 
   // Worst status entre los 2 channels (si uno está error, mostrar error)
   const worstStatus =
@@ -215,6 +270,7 @@ export function DispatchClient({
                 <button
                   type="button"
                   className="studio-btn studio-btn-primary studio-btn-sm"
+                  disabled={createPending}
                   onClick={openCreate}
                 >
                   Crear OD
@@ -234,9 +290,12 @@ export function DispatchClient({
             selectedIds={selectedIds}
             shippedMap={shippedMap}
             onToggle={toggleSelect}
-            onChangeShipped={(id, n) =>
-              setShippedMap((m) => new Map(m).set(id, Math.max(1, n)))
-            }
+            onChangeShipped={(id, n) => {
+              const p = selectedPackages.find((p) => p.id === id);
+              if (!p) return;
+              const cantidad = Number.isFinite(n) ? Math.trunc(n) : 1;
+              setSelection((m) => new Map(m).set(id, Math.min(p.boxes_total, Math.max(1, cantidad))));
+            }}
           />
         </div>
 
@@ -245,18 +304,18 @@ export function DispatchClient({
       </div>
 
       {/* Drawers */}
-      {view === "create-od" && (
+      {!createDrawerVisible && <ResultadoCreacionOd {...createResultado} />}
+      {createDrawerVisible && (
         <CreateOdDrawer
-          selectedPackages={selectedPackages}
-          shippedMap={shippedMap}
+          selectedPackages={createPending && visibleSubmission ? visibleSubmission.packages : selectedPackages}
+          shippedMap={createPending && visibleSubmission ? visibleSubmission.shipped : shippedMap}
           routes={routes}
           availableTrucks={availableTrucks}
           availableDrivers={availableDrivers}
           onClose={closeDrawer}
-          onSuccess={() => {
-            clearSelection();
-            closeDrawer();
-          }}
+          formAction={createAction}
+          isPending={createPending}
+          resultado={createResultado}
         />
       )}
 
