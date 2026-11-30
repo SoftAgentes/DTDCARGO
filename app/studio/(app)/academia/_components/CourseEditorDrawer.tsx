@@ -101,11 +101,12 @@ export function CourseEditorDrawer({
       }
       onClose={onClose}
       pending={false}
-      width={720}
+      tamano="lg"
     >
       <div
         style={{
           flex: 1,
+          minHeight: 0,
           overflow: "auto",
           padding: "20px 22px",
           display: "flex",
