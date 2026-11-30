@@ -7,7 +7,7 @@
  * footer (DrawerFooter, HTML5; sin requestSubmit hack).
  */
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/app/studio/_components/ui/ToastProvider";
 import {
@@ -37,6 +37,7 @@ export function CohortDrawer({
   courses: CourseWithCounts[];
   onClose: () => void;
 }) {
+  const initialFocusRef = useRef<HTMLInputElement>(null);
   const router = useRouter();
   const toast = useToast();
   const editing = !!cohort;
@@ -99,14 +100,16 @@ export function CohortDrawer({
           : "Cohorte en vivo · curso, facilitador y sesiones"
       }
       onClose={onClose}
+      initialFocusRef={initialFocusRef}
       pending={pending}
-      width={620}
+      tamano="md"
     >
       <form
         id="cohort-form"
         onSubmit={handleSubmit}
         style={{
           flex: 1,
+          minHeight: 0,
           overflow: "auto",
           padding: "20px 22px",
           display: "flex",
@@ -137,7 +140,7 @@ export function CohortDrawer({
             placeholder="Asesoría de Compras en China · Junio 2026"
             value={name}
             onChange={(e) => setName(e.target.value)}
-            autoFocus
+            ref={initialFocusRef}
           />
         </Field>
 

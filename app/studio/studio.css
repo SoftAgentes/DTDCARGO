@@ -3044,3 +3044,18 @@ a.studio-tab {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
+
+/* SDD-0688: solo paneles adoptados; los consumidores legacy conservan su CSS. */
+.studio-panel-medido { box-sizing: border-box; }
+.studio-panel-medido > header h2,
+.studio-panel-medido > header > div { overflow-wrap: anywhere; }
+.studio-panel-medido > footer { flex-wrap: wrap; }
+.academia-inscripcion-identidad {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s-3);
+}
+.academia-inscripcion input { min-width: 0; max-width: 100%; box-sizing: border-box; }
+@media (max-width: 540px) {
+  .academia-inscripcion-identidad { grid-template-columns: minmax(0, 1fr); }
+}

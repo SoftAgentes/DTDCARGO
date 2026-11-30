@@ -11,7 +11,7 @@
  * será un alta nueva — antes de confirmar. La cédula se normaliza visiblemente.
  */
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/app/studio/_components/ui/ToastProvider";
 import {
@@ -42,6 +42,7 @@ export function EnrollmentDrawer({
   cohortName: string;
   onClose: () => void;
 }) {
+  const initialFocusRef = useRef<HTMLInputElement>(null);
   const router = useRouter();
   const toast = useToast();
 
@@ -129,14 +130,17 @@ export function EnrollmentDrawer({
       title="Inscribir alumno"
       subtitle={cohortName}
       onClose={onClose}
+      initialFocusRef={initialFocusRef}
       pending={pending}
-      width={560}
+      tamano="sm"
     >
       <form
+        className="academia-inscripcion"
         id="enrollment-form"
         onSubmit={handleSubmit}
         style={{
           flex: 1,
+          minHeight: 0,
           overflow: "auto",
           padding: "20px 22px",
           display: "flex",
@@ -152,11 +156,11 @@ export function EnrollmentDrawer({
             placeholder="María Fernanda Rodríguez"
             value={studentName}
             onChange={(e) => setStudentName(e.target.value)}
-            autoFocus
+            ref={initialFocusRef}
           />
         </Field>
 
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+        <div className="academia-inscripcion-identidad">
           <Field label="Documento (cédula)" optional>
             <input
               className="studio-input studio-input-mono"
