@@ -106,7 +106,7 @@ describe("monedaDominante", () => {
 
   it("gana la moneda que tiene deuda, aunque otra tenga más facturado", () => {
     // USD 400/100 debe 300; VES 2000/2000 está pagada. Antes ganaba VES por su
-    // total nominal (2000 > 400) y la portada decía «VES 0.00 · al día» con
+    // total nominal (2000 > 400) y la portada decía «VES 0,00 · al día» con
     // una factura en USD por pagar.
     expect(
       monedaDominante([
@@ -325,7 +325,7 @@ describe("pagosEnAnuladas / notaPagosEnAnuladas", () => {
 
   it("una sola moneda: monto, códigos y que no se descuenta", () => {
     expect(notaPagosEnAnuladas(pagosEnAnuladas([VIVA, ANULADA_CON_PAGO]))).toBe(
-      "Recibimos USD 300.00 en pagos de facturas que después se anularon (F-ANULADA-2). " +
+      "Recibimos USD 300,00 en pagos de facturas que después se anularon (F-ANULADA-2). " +
         "No se descuentan de tu saldo pendiente: escríbele a tu asesor para aplicarlos a otra factura o pedir su devolución.",
     );
   });
@@ -336,7 +336,7 @@ describe("pagosEnAnuladas / notaPagosEnAnuladas", () => {
       { code: "F-2", reference: null, amount: 200, currency: "VES" },
       { code: "F-3", reference: null, amount: 50, currency: "USD" },
     ]);
-    expect(nota).toMatch(/^Recibimos USD 150\.00 y VES 200\.00 en pagos de facturas que después se anularon \(F-1, F-2, F-3\)\./);
+    expect(nota).toMatch(/^Recibimos USD 150,00 y VES 200,00 en pagos de facturas que después se anularon \(F-1, F-2, F-3\)\./);
     expect(nota).not.toMatch(/saldo a favor/i);
   });
 });
@@ -344,13 +344,13 @@ describe("pagosEnAnuladas / notaPagosEnAnuladas", () => {
 describe("notaSobrepagos", () => {
   it("en el libro dice cuánto descuenta el saldo y cuánto falta pagar de verdad", () => {
     expect(notaSobrepagos(20, "USD", { donde: "libro", porPagar: 200 })).toBe(
-      "Este saldo ya descuenta USD 20.00 pagados de más en facturas ya pagadas. Mientras no se apliquen, lo que falta pagar es USD 200.00: escríbele a tu asesor para aplicarlos a otra factura o pedir su devolución.",
+      "Este saldo ya descuenta USD 20,00 pagados de más en facturas ya pagadas. Mientras no se apliquen, lo que falta pagar es USD 200,00: escríbele a tu asesor para aplicarlos a otra factura o pedir su devolución.",
     );
   });
 
   it("bajo los KPIs explica por qué facturado − pagado no da el saldo pendiente", () => {
     expect(notaSobrepagos(20, "USD", { donde: "kpis" })).toBe(
-      "«Pagado» incluye USD 20.00 pagados de más en facturas ya pagadas, que no se descuentan de tu saldo pendiente: escríbele a tu asesor para aplicarlos a otra factura o pedir su devolución.",
+      "«Pagado» incluye USD 20,00 pagados de más en facturas ya pagadas, que no se descuentan de tu saldo pendiente: escríbele a tu asesor para aplicarlos a otra factura o pedir su devolución.",
     );
   });
 

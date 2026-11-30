@@ -166,9 +166,9 @@ describe("Reporte real de embarques sin facturar · F1–F3", () => {
     const cells = within(row).getAllByRole("cell");
     expect(cells[headings.indexOf("CBM congelado (m³)")]).toHaveTextContent(/^2$/);
     expect(cells[headings.indexOf("CBM actual (m³)")]).toHaveTextContent(actual == null ? "—" : actual.toLocaleString("es-VE", { maximumFractionDigits: 3 }));
-    expect(row).toHaveTextContent("$1,700.00");
-    expect(row).toHaveTextContent("$850.00/m³");
-    expect(row).not.toHaveTextContent("$2,550.00");
+    expect(row).toHaveTextContent("$1.700,00");
+    expect(row).toHaveTextContent("$850,00/m³");
+    expect(row).not.toHaveTextContent("$2.550,00");
     if (aviso) expect(within(row).getByText(aviso)).toBeInTheDocument();
     else expect(within(row).queryByText(/CBM actual (cambió|no disponible)/)).toBeNull();
   });
@@ -181,10 +181,10 @@ describe("Reporte real de embarques sin facturar · F1–F3", () => {
     ];
     await renderPage(f);
     const row = screen.getByRole("row", { name: /WR-conocida/ });
-    expect(row).toHaveTextContent("$100.00");
-    expect(row).toHaveTextContent("Mínimo $100.00");
-    expect(row).not.toHaveTextContent("$9,999.00");
-    expect(row).not.toHaveTextContent("$85.00");
+    expect(row).toHaveTextContent("$100,00");
+    expect(row).toHaveTextContent("Mínimo $100,00");
+    expect(row).not.toHaveTextContent("$9.999,00");
+    expect(row).not.toHaveTextContent("$85,00");
   });
 
   it("F3: vacío completo elegible admite Al día con alcance veraz", async () => {

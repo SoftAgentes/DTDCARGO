@@ -43,8 +43,8 @@ describe("FichaDtdView (SDD-0585, 2.4)", () => {
     expect(screen.getByText("DTD-0001")).toBeTruthy();
     expect(screen.getByText("También: VIEJO-01")).toBeTruthy();
     expect(screen.getByText("3")).toBeTruthy();
-    expect(screen.getByText("USD 1,250.00")).toBeTruthy();
-    expect(screen.getByText("USD 200.00")).toBeTruthy();
+    expect(screen.getByText("USD 1.250,00")).toBeTruthy();
+    expect(screen.getByText("USD 200,00")).toBeTruthy();
     const abrir = screen.getByRole("link", { name: "Abrir en Studio" });
     expect(abrir.getAttribute("href")).toBe("/studio/clientes/DTD-0001");
     expect(abrir.getAttribute("target")).toBe("_blank");
