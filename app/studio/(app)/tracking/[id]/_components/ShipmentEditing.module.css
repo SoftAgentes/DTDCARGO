@@ -34,9 +34,3 @@
   .categories label,
   .gpsHead a { min-height: 44px; }
 }
-
-.reading { margin: var(--s-4) 0; }
-.reading > div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: var(--s-3); padding: var(--s-2) 0; border-bottom: 1px solid var(--border); }
-.reading dt { color: var(--ink-soft); }
-.reading dd { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--ink); }
-@media (max-width:600px) { .reading > div { grid-template-columns: minmax(0,1fr); gap: var(--s-1); } }

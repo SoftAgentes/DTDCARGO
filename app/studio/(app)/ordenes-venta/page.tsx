@@ -11,6 +11,7 @@
  */
 
 import { createClient } from "@/lib/db/server";
+import { requireModuleView } from "@/lib/studio/rbac-guard";
 import {
   listSalesOrders,
   listPrealertasForSalesOrder,
@@ -25,6 +26,8 @@ import { OrdenesVentaClient } from "./_components/OrdenesVentaClient";
 export const metadata = { title: "Órdenes de venta" };
 
 export default async function OrdenesVentaPage() {
+  // Defensa en profundidad: la página comprueba la vista del módulo, además del layout.
+  await requireModuleView("sales-orders");
   const supabase = await createClient();
 
   const [orders, stats, quotes, prealertas] = await Promise.all([

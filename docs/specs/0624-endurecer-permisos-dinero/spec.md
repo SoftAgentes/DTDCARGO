@@ -4,7 +4,7 @@ title: "Endurecimiento de permisos: dinero, gastos y deuda RBAC"
 status: in-progress
 author: "Claude Code (sesión del Director) + Sam"
 created: 2026-11-11
-updated: 2026-11-14
+updated: 2026-11-30
 supersedes: null
 superseded_by: null
 related: ["0085", "0139", "0252", "0407", "0470", "0492", "0500", "0593", "0622"]
@@ -130,3 +130,28 @@ servicio y funciona con o sin la 0528.
   funcional previo, no de seguridad.
 - La lectura de `invoices` ya la cerró la 0414 (`invoices_accounting_select`); la
   0528 aplica el mismo molde a las cinco tablas que faltaban.
+
+## 5. Adenda (2026-11-30) · Gate de vista en cada página
+
+**Regla.** Toda `page.tsx` de módulo del Studio que lee datos llama a
+`requireModuleView` con el módulo de su layout, además del layout. Mismo
+módulo y misma redirección que el layout
+(`/studio/dashboard?denied=<módulo>`).
+
+**Allowlist.**
+
+- Páginas (módulo que se pasa al gate): `bandeja` (`bandeja`),
+  `clientes/[markbox]` (`clients`), `debug` (`admin`), `cotizador/[code]`
+  (`quotes`), `etiquetas` (`labels`), `ordenes-venta` (`sales-orders`),
+  `ordenes-compra` (`purchase-orders`), `tracking/[id]` y `tracking/nuevo`
+  (`tracking`), `ve` (`ve`) y `cola-qr/[id]/imprimir` (`qrqueue`).
+- Pruebas: `app/studio/(app)/__tests__/paginas-con-gate-de-vista.test.ts`,
+  `app/studio/(app)/clientes/__tests__/ficha-gate-de-vista.test.tsx` y los
+  dobles de `clientes/__tests__/ficha-cliente-page.test.tsx` y
+  `tracking/nuevo/__tests__/ocultar-nombres-cn.test.tsx`.
+
+**Contrato.** `paginas-con-gate-de-vista.test.ts` recorre las `page.tsx` de
+`app/studio/(app)/`, sigue sus imports estáticos de servidor y exige el gate
+del módulo del layout a las páginas que llegan a `createAdminClient(` y a las
+11 de la allowlist; lleva piso de cobertura, mutantes y control de excepciones
+muertas.

@@ -15,6 +15,7 @@
 
 import type { Metadata } from "next";
 import { createClient } from "@/lib/db/server";
+import { requireModuleView } from "@/lib/studio/rbac-guard";
 import { getEnvStatus } from "@/lib/studio/env-status";
 import { cargarEstadoPublicaciones } from "@/lib/studio/publicaciones-loader";
 import {
@@ -45,6 +46,8 @@ export default async function DebugPage({
 }: {
   searchParams: Promise<SearchParams>;
 }) {
+  // Defensa en profundidad: el mismo gate del layout, en la propia página.
+  await requireModuleView("admin");
   const params = await searchParams;
   const tabRaw = Array.isArray(params.tab) ? params.tab[0] : params.tab;
   const activeTab = resolveDebugTab(tabRaw);
