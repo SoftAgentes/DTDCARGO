@@ -234,10 +234,10 @@ export function facturaAnulada(inv: Pick<FacturaPdfInput, "status">): boolean {
   return inv.status === "anulada";
 }
 
-/** `USD 1.234,50` — código de moneda delante, como en el resto del ERP. */
+/** `USD 1,234.50` — código de moneda delante, como en el resto del ERP. */
 export function montoConMoneda(n: number, currency: string): string {
   const v = Number.isFinite(Number(n)) ? Number(n) : 0;
-  const formateado = new Intl.NumberFormat("es-VE", {
+  const formateado = new Intl.NumberFormat("en-US", {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   }).format(v);

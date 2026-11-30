@@ -457,3 +457,7 @@ Allowlist exacta de esta adenda:
 - `.agents/handoffs/task_fe0693fc6b24.md`
 
 Aceptación: distinguir códigos ficticios de 12.5 y 1250 por ambos consumidores; inválidos sin listado; permisos y scopes conservados; validación separada de servicio; reintento con el mismo término/faceta; éxito o error obsoleto descartado. La evidencia pura identifica filtros, nunca conteos de resultados reales. Pruebas y límites se registran en el handoff propio; pendiente turno físico de Dirección. No autoriza push, PR, integración ni despliegue.
+
+## Nota de PR: formato de cifras fuera de esta PR
+
+Esta PR conserva el prefijo visible del abono y los colores de impresos, pero no cambia el formato de las cifras: `montoConMoneda` sigue en `en-US` (`USD 1,234.50`). El punto de miles y la coma decimal en impresos descritos en la adenda del 2026-11-28 pertenecen a la fase de cifras y quedan pendientes de su propia PR.
