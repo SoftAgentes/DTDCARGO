@@ -2,6 +2,9 @@
 /* Tokens duales (light/dark) heredados del Brand Book v4.6 del Norte
    (docs/design/studio/_norte/erp/tokens.css).                   */
 :root {
+  /* SDD-0688: ancho de panel aprobado, independiente de la vista. Lo usan los
+     estados de error y de contenido no disponible del Studio. */
+  --panel-md: 640px;
   /* ── Color palette ─────────────────────────────────────── */
   --wine: #7F0F1A;
   --wine-deep: #5E0A12;
