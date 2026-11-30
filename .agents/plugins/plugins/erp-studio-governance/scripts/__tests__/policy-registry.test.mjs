@@ -25,7 +25,7 @@ describe("PLG-01 policy registry", () => {
     ).toBe(true);
   });
 
-  it("representa A11Y-01, NumericInput y el ciclo deprecated", async () => {
+  it("representa A11Y-01, Pila, NumericInput y el ciclo deprecated", async () => {
     const registry = await buildPolicyRegistry();
     expect(
       registry.policies.some(
@@ -36,8 +36,31 @@ describe("PLG-01 policy registry", () => {
     // es un derivado read-only del registro, así que refleja el alta.
     // 6 desde SDD-0628: `aviso` entra `proposed`.
     // 7 desde SDD-0660 (`date-field` entra `proposed`); 8 con SDD-0688 fase 2
-    // (`encabezado-pagina` entra `proposed`).
-    expect(registry.components).toHaveLength(8);
+    // (`encabezado-pagina` entra `proposed`); 13 con SDD-0688 piezas compartidas:
+    // campo, copiar-codigo, ficha, migas, pila (todas `proposed`).
+    expect(registry.components).toHaveLength(13);
+    expect(registry.components.map(({ id }) => id)).toEqual([
+      "action-menu",
+      "aviso",
+      "campo",
+      "confirm-dialog",
+      "copiar-codigo",
+      "date-field",
+      "encabezado-pagina",
+      "ficha",
+      "llm-mode-toggle",
+      "migas",
+      "numeric-input",
+      "pila",
+      "segmented-control",
+    ]);
+    expect(registry.components.find(({ id }) => id === "pila")).toMatchObject({
+      status: "proposed",
+      implementation: { path: "app/studio/_components/ui/Pila.tsx", exportName: "Pila" },
+      policyRefs: [expect.objectContaining({ code: "CMP-01", version: "1.1" })],
+    });
+    expect(registry.components.find(({ id }) => id === "copiar-codigo")?.status).toBe("proposed");
+    expect(registry.components.find(({ id }) => id === "migas")?.status).toBe("proposed");
     expect(registry.components.find(({ id }) => id === "date-field")?.status).toBe("proposed");
     const numericInput = registry.components.find(
       ({ id }) => id === "numeric-input",

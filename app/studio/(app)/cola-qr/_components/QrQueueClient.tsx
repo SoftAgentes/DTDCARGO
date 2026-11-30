@@ -10,7 +10,7 @@
  * Auto-refresh cada 30s via router.refresh() (polling V1; Realtime V2).
  */
 
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { Badge } from "@/app/studio/_components/ui/Badge";
 import { QrQueueKpis } from "./QrQueueKpis";
@@ -35,6 +35,8 @@ export function QrQueueClient({ orders, kpis, filters, warehouses }: Props) {
   const [, startTransition] = useTransition();
 
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const selectAllRef = useRef<HTMLInputElement>(null);
+  const warehouseRef = useRef<HTMLSelectElement>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [lastRefresh, setLastRefresh] = useState(new Date());
 
@@ -84,14 +86,18 @@ export function QrQueueClient({ orders, kpis, filters, warehouses }: Props) {
     .map((o) => o.id);
 
   const toggleSelectAll = () => {
-    if (selectedIds.size === selectableIds.length && selectableIds.length > 0) {
+    if (selectableIds.length > 0 && selectableIds.every((id) => selectedIds.has(id))) {
       setSelectedIds(new Set());
     } else {
       setSelectedIds(new Set(selectableIds));
     }
   };
 
-  const clearSelection = () => setSelectedIds(new Set());
+  // Limpiar devuelve el foco a la selección (o al filtro si ya no hay casillas).
+  const clearSelection = () => {
+    setSelectedIds(new Set());
+    (selectAllRef.current ?? warehouseRef.current)?.focus();
+  };
 
   const onAfterAction = () => {
     setSelectedIds(new Set());
@@ -148,6 +154,8 @@ export function QrQueueClient({ orders, kpis, filters, warehouses }: Props) {
         }}
       >
         <select
+          ref={warehouseRef}
+          aria-label="Almacén"
           className="studio-input"
           value={filters.warehouse ?? ""}
           onChange={(e) => changeFilter("warehouse", e.target.value)}
@@ -163,6 +171,7 @@ export function QrQueueClient({ orders, kpis, filters, warehouses }: Props) {
 
         {filters.tab === "cola" && (
           <select
+            aria-label="Prioridad"
             className="studio-input"
             value={filters.priority ?? "all"}
             onChange={(e) => changeFilter("priority", e.target.value)}
@@ -201,6 +210,7 @@ export function QrQueueClient({ orders, kpis, filters, warehouses }: Props) {
         <div
           style={{
             display: "flex",
+            flexWrap: "wrap",
             alignItems: "center",
             gap: "var(--s-3)",
             padding: "var(--s-3)",
@@ -210,9 +220,11 @@ export function QrQueueClient({ orders, kpis, filters, warehouses }: Props) {
             marginBottom: 14,
           }}
         >
-          <Badge tone="neutral" size="md">
-            {selectedIds.size} seleccionada{selectedIds.size === 1 ? "" : "s"}
-          </Badge>
+          <span role="status" aria-label="Selección de órdenes QR">
+            <Badge tone="neutral" size="md">
+              {selectedIds.size} seleccionada{selectedIds.size === 1 ? "" : "s"}
+            </Badge>
+          </span>
           <div style={{ flex: 1 }} />
           <button
             type="button"
@@ -239,6 +251,7 @@ export function QrQueueClient({ orders, kpis, filters, warehouses }: Props) {
         onToggleSelect={toggleSelect}
         onToggleSelectAll={toggleSelectAll}
         selectableIds={selectableIds}
+        selectAllRef={selectAllRef}
         onAfterAction={onAfterAction}
       />
 

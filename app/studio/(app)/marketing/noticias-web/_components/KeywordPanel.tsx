@@ -92,7 +92,7 @@ export function KeywordPanel({
               type="button"
               onClick={onRequestSuggest}
               disabled={suggesting || !topicReady}
-              className="inline-flex items-center gap-2 bg-accion text-white px-4 py-2 rounded-md text-[13px] font-semibold hover:bg-accion-hover transition-colors disabled:bg-grey-100 disabled:text-grey-300 disabled:cursor-not-allowed"
+              className="studio-btn studio-btn-primary studio-btn-sm"
             >
               <span
                 className={
@@ -164,7 +164,7 @@ export function KeywordPanel({
                         onChangePain(painPoints.filter((_, idx) => idx !== i))
                       }
                       aria-label={`Quitar pain point: ${p}`}
-                      className="text-grey-300 hover:text-accion-text transition-colors flex-shrink-0"
+                      className="studio-btn studio-btn-ghost studio-btn-sm noticias-icono"
                     >
                       {Icon.close(10)}
                     </button>
@@ -222,7 +222,7 @@ function KeywordChipInput({ values, onChange, placeholder }: ChipProps) {
             type="button"
             onClick={() => removeChip(i)}
             aria-label={`Eliminar ${v}`}
-            className="inline-flex w-4 h-4 items-center justify-center rounded-full text-grey-500 hover:text-accion-text"
+            className="studio-btn studio-btn-ghost studio-btn-sm noticias-icono"
           >
             {Icon.close(10)}
           </button>

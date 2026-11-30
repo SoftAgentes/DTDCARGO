@@ -76,8 +76,9 @@ describe("SDD-0686 fase 3 · app móvil y Noticias web sin vino de acción", () 
   it("mutante: una clase bg-wine en Noticias web se detecta", () => {
     const objetivo = "app/studio/(app)/marketing/noticias-web/_components/KeywordPanel.tsx";
     const original = leer(objetivo);
-    expect(original).toContain("bg-accion ");
-    const mutado = original.replace("bg-accion ", "bg-wine ");
+    // Ancla vigente tras la fase 4 de la 0688 (los botones pasaron a `studio-btn-*`).
+    expect(original).toContain("bg-white overflow-hidden");
+    const mutado = original.replace("bg-white overflow-hidden", "bg-wine overflow-hidden");
     const c = cuentas(["app/studio/(app)/marketing/noticias-web"], (ruta) => (rel(ruta) === objetivo ? mutado : readFileSync(ruta, "utf8")));
     expect(c).toEqual({ [objetivo]: 1 });
   });

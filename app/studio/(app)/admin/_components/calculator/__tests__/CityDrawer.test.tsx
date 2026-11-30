@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import userEvent from "@testing-library/user-event";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CalculatorCity } from "@/lib/studio/calculator-cities-types";
 import { CityDrawer } from "../CityDrawer";
 import { CiudadesPanel } from "../CiudadesPanel";
@@ -24,9 +25,14 @@ const save = () => fireEvent.click(screen.getByRole("button", { name: "Guardar c
 
 describe("CityDrawer original · única opción de entrega", () => {
   beforeEach(() => {
+    // jsdom no calcula layout: el trap real filtra controles por offsetParent.
+    vi.spyOn(HTMLElement.prototype, "offsetParent", "get").mockImplementation(function (this: HTMLElement) {
+      return this.parentElement;
+    });
     mocks.update.mockReset(); mocks.create.mockReset(); mocks.remove.mockReset(); mocks.close.mockReset();
     mocks.router.refresh.mockReset(); mocks.router.push.mockReset(); mocks.toast.success.mockReset();
   });
+  afterEach(() => vi.restoreAllMocks());
 
   it.each([true, false])("carga el estado persistido casco=%s en la única casilla", (included) => {
     render(<CityDrawer mode="edit" city={{ ...city, casco: included }} onClose={mocks.close} />);
@@ -127,6 +133,135 @@ describe("CityDrawer original · única opción de entrega", () => {
     expect(screen.queryByRole("button", { name: "Editar ciudad" })).toBeNull();
     expect(screen.queryByRole("button", { name: /Nueva ciudad/ })).toBeNull();
     expect(screen.queryByRole("checkbox")).toBeNull();
+    expect(mocks.update).not.toHaveBeenCalled();
+  });
+
+  it("abre en No y devuelve la decisión a Eliminar sin acciones, con Tab dentro del panel", async () => {
+    const usuario = userEvent.setup();
+    render(<CiudadesPanel cities={[city]} isAdmin />);
+    await usuario.click(screen.getByRole("button", { name: "Editar ciudad" }));
+    await usuario.click(screen.getByRole("button", { name: "Eliminar" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "No" })).toHaveFocus());
+    await usuario.keyboard("{Enter}");
+    await waitFor(() => expect(screen.getByRole("button", { name: "Eliminar" })).toHaveFocus());
+    expect(mocks.remove).not.toHaveBeenCalled();
+    expect(mocks.update).not.toHaveBeenCalled();
+    expect(mocks.create).not.toHaveBeenCalled();
+    await usuario.tab();
+    expect(screen.getByRole("button", { name: "Cancelar" })).toHaveFocus();
+    await usuario.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("anuncia y enfoca cada error de eliminación idéntico sin duplicar, y permite continuar con Tab", async () => {
+    const usuario = userEvent.setup();
+    let resolver!: (value: { error: string }) => void;
+    mocks.remove.mockImplementation(() => new Promise((r) => { resolver = r; }));
+    render(<CiudadesPanel cities={[city]} isAdmin />);
+    await usuario.click(screen.getByRole("button", { name: "Editar ciudad" }));
+    for (let intento = 1; intento <= 2; intento++) {
+      await usuario.click(screen.getByRole("button", { name: "Eliminar" }));
+      await usuario.tab({ shift: true });
+      expect(screen.getByRole("button", { name: "Sí, eliminar" })).toHaveFocus();
+      await usuario.keyboard("{Enter}");
+      await screen.findByRole("button", { name: "Eliminando…" });
+      await usuario.keyboard("{Enter}");
+      expect(mocks.remove).toHaveBeenCalledTimes(intento);
+      await act(async () => resolver({ error: "Error ficticio eliminar" }));
+      await waitFor(() => expect(screen.getByRole("alert")).toHaveFocus());
+      expect(screen.getByRole("alert")).toHaveTextContent("Error ficticio eliminar");
+      await usuario.tab();
+      expect(screen.getByRole("button", { name: "Eliminar" })).toHaveFocus();
+    }
+    expect(mocks.update).not.toHaveBeenCalled();
+    expect(mocks.create).not.toHaveBeenCalled();
+    expect(mocks.toast.success).not.toHaveBeenCalled();
+  });
+
+  it.each([{ error: "Error tardío" }, { ok: true }])("descarta una eliminación anterior tras cerrar y reabrir: %j", async (resultado) => {
+    const usuario = userEvent.setup();
+    let resolver!: (value: typeof resultado) => void;
+    mocks.remove.mockImplementationOnce(() => new Promise((r) => { resolver = r; }));
+    render(<CiudadesPanel cities={[city]} isAdmin />);
+    await usuario.click(screen.getByRole("button", { name: "Editar ciudad" }));
+    await usuario.click(screen.getByRole("button", { name: "Eliminar" }));
+    await usuario.tab({ shift: true });
+    await usuario.keyboard("{Enter}");
+    await screen.findByRole("button", { name: "Eliminando…" });
+    await usuario.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    await usuario.click(screen.getByRole("button", { name: "Editar ciudad" }));
+    const nombre = screen.getByLabelText(/^Nombre/);
+    await usuario.click(nombre);
+    await act(async () => resolver(resultado));
+    expect(nombre).toHaveFocus();
+    expect(screen.getByRole("dialog")).toBeVisible();
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(mocks.toast.success).not.toHaveBeenCalled();
+  });
+
+  it("el éxito de eliminación cierra la instancia vigente una sola vez", async () => {
+    const usuario = userEvent.setup();
+    mocks.remove.mockResolvedValueOnce({ ok: true });
+    render(<CiudadesPanel cities={[city]} isAdmin />);
+    await usuario.click(screen.getByRole("button", { name: "Editar ciudad" }));
+    await usuario.click(screen.getByRole("button", { name: "Eliminar" }));
+    await usuario.tab({ shift: true });
+    await usuario.keyboard("{Enter}");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(mocks.remove).toHaveBeenCalledExactlyOnceWith(city.id);
+    expect(mocks.toast.success).toHaveBeenCalledExactlyOnceWith("Ciudad eliminada");
+  });
+
+  it.each([true, false])("el aviso corresponde a la última operación al alternar errores; eliminar primero=%s", async (eliminarPrimero) => {
+    const usuario = userEvent.setup();
+    mocks.remove.mockResolvedValue({ error: "Error ficticio eliminar" });
+    mocks.update.mockResolvedValue({ error: "Error ficticio guardar" });
+    render(<CityDrawer mode="edit" city={city} onClose={mocks.close} />);
+    async function eliminar() {
+      await usuario.click(screen.getByRole("button", { name: "Eliminar" }));
+      await usuario.tab({ shift: true });
+      await usuario.keyboard("{Enter}");
+      await waitFor(() => {
+        expect(screen.getByRole("alert")).toHaveTextContent("Error ficticio eliminar");
+        expect(screen.getByRole("alert")).toHaveFocus();
+      });
+      expect(screen.getByRole("alert")).not.toHaveTextContent("Error ficticio guardar");
+    }
+    async function guardar() {
+      await usuario.click(screen.getByRole("button", { name: "Guardar cambios" }));
+      await waitFor(() => {
+        expect(screen.getByRole("alert")).toHaveTextContent("Error ficticio guardar");
+        expect(screen.getByRole("alert")).toHaveFocus();
+      });
+      expect(screen.getByRole("alert")).not.toHaveTextContent("Error ficticio eliminar");
+    }
+    if (eliminarPrimero) { await eliminar(); await guardar(); }
+    else { await guardar(); await eliminar(); }
+    expect(mocks.remove).toHaveBeenCalledExactlyOnceWith(city.id);
+    expect(mocks.update).toHaveBeenCalledOnce();
+    expect(mocks.create).not.toHaveBeenCalled();
+    expect(mocks.close).not.toHaveBeenCalled();
+    expect(mocks.toast.success).not.toHaveBeenCalled();
+  });
+
+  it("crear conserva el borrador ante error y confirma el éxito del reintento", async () => {
+    const usuario = userEvent.setup();
+    mocks.create.mockResolvedValueOnce({ error: "Error ficticio crear" });
+    render(<CityDrawer mode="create" onClose={mocks.close} />);
+    await usuario.type(screen.getByLabelText(/^Nombre/), "Ciudad ficticia");
+    await usuario.type(screen.getByLabelText(/^Km desde Valencia/), "10");
+    await usuario.click(screen.getByRole("button", { name: "Crear ciudad" }));
+    await waitFor(() => expect(screen.getByRole("alert")).toHaveFocus());
+    expect(screen.getByRole("alert")).toHaveTextContent("Error ficticio crear");
+    expect(screen.getByLabelText(/^Nombre/)).toHaveValue("Ciudad ficticia");
+    expect(screen.queryByRole("button", { name: "Eliminar" })).toBeNull();
+    mocks.create.mockResolvedValueOnce({ ok: true, createdId: "ciudad-ficticia" });
+    await usuario.click(screen.getByRole("button", { name: "Crear ciudad" }));
+    await waitFor(() => expect(mocks.close).toHaveBeenCalledOnce());
+    expect(mocks.toast.success).toHaveBeenCalledExactlyOnceWith("Ciudad creada");
+    expect(mocks.router.push).toHaveBeenCalledExactlyOnceWith("/studio/admin?section=calculadora&tab=ciudades&highlight=ciudad-ficticia&hl-tone=warm");
+    expect(mocks.remove).not.toHaveBeenCalled();
     expect(mocks.update).not.toHaveBeenCalled();
   });
 

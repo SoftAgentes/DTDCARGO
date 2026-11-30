@@ -1,0 +1,52 @@
+/* La isla editorial dibuja las acciones y estas selecciones sobre papel.
+   Las opciones inactivas conservan la superficie y la tinta de su tema. */
+.studio-noticias-acciones .studio-btn,
+.studio-noticias-acciones button[aria-pressed="true"],
+.studio-noticias-tipos [role="radio"][aria-checked="true"] {
+  --ink: var(--color-ink);
+  --ink-soft: var(--color-grey-500);
+  --ink-inv: var(--color-white);
+  --bg-surface: var(--color-white);
+  --bg-elevated: var(--color-grey-100);
+  --accion: var(--color-accion);
+  --accion-hover: var(--color-accion-hover);
+  --on-accion: var(--color-on-accion);
+  --ctl-border: var(--color-ink);
+  --studio-paper-2: var(--color-grey-100);
+}
+.studio-noticias-acciones button[aria-pressed="false"] .text-ink {
+  color: var(--ink);
+}
+/* SDD-0688: alcance del consumidor; no cambia botones de otros módulos. */
+.studio-noticias-acciones .studio-btn {
+  min-width: 32px;
+  min-height: 32px;
+  white-space: normal;
+  line-height: 1.3;
+}
+.studio-noticias-acciones .noticias-icono { flex-shrink: 0; padding: var(--s-2); }
+.studio-noticias-acciones .studio-btn:focus-visible {
+  outline: 2px solid var(--color-accion);
+  outline-offset: 3px;
+}
+@media (pointer: coarse) {
+  .studio-noticias-acciones .studio-btn { min-width: 44px; min-height: 44px; }
+}
+
+/* El expansor conserva su semántica y superficie; comparte el piso táctil. */
+.studio-noticias-acciones button[aria-expanded] { min-width: 32px; min-height: 32px; }
+/* Etiquetas y campos editoriales sobre papel dentro del chrome oscuro. */
+.studio-noticias-acciones .eyebrow { color: var(--color-grey-500); }
+/* Este aviso vive sobre el papel claro de NoticiasShell en ambos temas. */
+.studio-noticias-acciones .noticias-edicion-error { color: var(--color-ink); }
+.studio-noticias-acciones input:not(.studio-input),
+.studio-noticias-acciones textarea:not(.studio-input) { color: var(--color-ink); }
+@media (pointer: coarse) {
+  .studio-noticias-acciones button[aria-expanded] { min-width: 44px; min-height: 44px; }
+  /* El componente declara 32 px en línea; excepción acotada al consumidor. */
+  .studio-noticias-opciones [role="radio"],
+  .studio-noticias-acciones [aria-label="Modo de generación"] [role="radio"] {
+    min-width: 44px;
+    min-height: 44px !important;
+  }
+}

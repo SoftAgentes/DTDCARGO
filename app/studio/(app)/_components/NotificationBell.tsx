@@ -198,6 +198,7 @@ export function NotificationBell({ userId, initial }: NotificationBellProps) {
   return (
     <div ref={wrapRef} style={{ position: "relative" }}>
       <button
+        type="button"
         onClick={handleToggle}
         title={t("chrome.topbar.notifications")}
         aria-label={
@@ -262,6 +263,7 @@ export function NotificationBell({ userId, initial }: NotificationBellProps) {
             </span>
             {unreadCount > 0 && (
               <button
+                type="button"
                 onClick={markAllRead}
                 style={{
                   font: "600 11px/1 var(--f-sans)",

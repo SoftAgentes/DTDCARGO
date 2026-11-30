@@ -68,7 +68,7 @@ export function PuestoDrawer({
       subtitle={isEdit ? position!.title : "Perfil del cargo, aparte de la persona"}
       onClose={onClose}
       pending={isPending}
-      width={640}
+      tamano="md"
     >
       <form
         id={FORM_ID}

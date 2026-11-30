@@ -224,7 +224,7 @@ export function ReglasDrawer({
       }
       onClose={onClose}
       pending={isPending}
-      width={680}
+      tamano="lg"
     >
       <form
         id={FORM_ID}

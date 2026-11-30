@@ -2337,6 +2337,7 @@ a.svp-it:hover .nm {
   flex-wrap: wrap;
 }
 .f2-hero .top .chips {
+  max-width: 100%;
   margin-left: auto;
   display: flex;
   gap: 7px;
@@ -2346,16 +2347,16 @@ a.svp-it:hover .nm {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  height: 24px;
-  padding: 0 11px;
+  min-height: 24px;
+  padding: var(--s-1) var(--s-3);
   border-radius: var(--r-pill);
   border: 1px solid rgba(255, 255, 255, 0.28);
   background: rgba(255, 255, 255, 0.08);
-  font: 700 10.5px/1 var(--f-brand);
+  font: 700 10.5px/1.4 var(--f-brand);
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--ink-side);
-  white-space: nowrap;
+  white-space: normal;
 }
 .f2chip.on::before {
   content: "";
@@ -2365,8 +2366,9 @@ a.svp-it:hover .nm {
   background: var(--success);
 }
 .f2chip.accion {
-  border-color: var(--color-accion);
-  color: var(--color-accion-text);
+  border-color: var(--color-accion-on-dark);
+  color: var(--color-accion-on-dark);
+  background: var(--color-ink);
 }
 .f2-hero .hook {
   font-family: var(--f-brand-display);

@@ -333,15 +333,7 @@ export function CityPicker({
                       }}
                     >
                       <div style={{ minWidth: 0, flex: 1 }}>
-                        <div
-                          style={{
-                            overflow: "hidden",
-                            textOverflow: "ellipsis",
-                            whiteSpace: "nowrap",
-                          }}
-                        >
-                          {c.city}
-                        </div>
+                        <div style={{ overflowWrap: "anywhere" }}>{c.city}</div>
                         {c.state_name && (
                           <div
                             style={{

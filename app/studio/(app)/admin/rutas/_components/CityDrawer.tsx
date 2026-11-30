@@ -7,8 +7,8 @@
  * como autocomplete + auto-fill. Permite agregar ciudades custom no en el catálogo.
  */
 
-import { useActionState, useState, useMemo, useTransition } from "react";
-import { DrawerShell } from "@/app/studio/_components/ui/drawer/DrawerShell";
+import { startTransition, useActionState, useState, useMemo, useTransition } from "react";
+import { DrawerShell, DrawerFooter } from "@/app/studio/_components/ui/drawer/DrawerShell";
 import { ConfirmDialog } from "@/app/studio/_components/ui/ConfirmDialog";
 import {
   createCityAction,
@@ -104,11 +104,17 @@ export function CityDrawer({
       subtitle={mode === "create" ? "Cascade desde catálogo VE o ciudad custom" : `${city?.state_name} · ${city?.municipio}`}
       onClose={onClose}
       pending={isPending || deletePending}
-      width={600}
+      tamano="md"
     >
       <form
         id={FORM_ID}
         action={formAction}
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (isPending || deletePending) return;
+          const formData = new FormData(event.currentTarget, (event.nativeEvent as SubmitEvent).submitter);
+          startTransition(() => formAction(formData));
+        }}
         style={{
           flex: 1,
           overflow: "auto",
@@ -292,18 +298,19 @@ export function CityDrawer({
         )}
       </form>
 
-      <footer
-        style={{
-          padding: "14px 22px",
-          borderTop: "1px solid var(--border)",
-          display: "flex",
-          justifyContent: "space-between",
-          gap: 10,
-          background: "var(--bg-surface)",
-          flexShrink: 0,
-        }}
-      >
-        {mode === "edit" && city ? (
+      <DrawerFooter
+        onClose={onClose}
+        isPending={isPending || deletePending}
+        cancelLabel="Cancelar"
+        primaryAction={<button
+            type="submit"
+            form={FORM_ID}
+            className="studio-btn studio-btn-primary"
+            disabled={isPending || deletePending || !canSubmit}
+          >
+            {isPending ? "Guardando…" : mode === "create" ? "Crear ciudad" : "Guardar"}
+          </button>}
+        destructiveAction={mode === "edit" && city ? (
           <div>
             <button
               type="button"
@@ -318,25 +325,7 @@ export function CityDrawer({
         ) : (
           <div />
         )}
-        <div style={{ display: "flex", gap: 10 }}>
-          <button
-            type="button"
-            className="studio-btn studio-btn-ghost"
-            onClick={onClose}
-            disabled={isPending || deletePending}
-          >
-            Cancelar
-          </button>
-          <button
-            type="submit"
-            form={FORM_ID}
-            className="studio-btn studio-btn-primary"
-            disabled={isPending || deletePending || !canSubmit}
-          >
-            {isPending ? "Guardando…" : mode === "create" ? "Crear ciudad" : "Guardar"}
-          </button>
-        </div>
-      </footer>
+      />
       {mode === "edit" && city && (
         <ConfirmDialog
           open={deleteConfirmOpen}

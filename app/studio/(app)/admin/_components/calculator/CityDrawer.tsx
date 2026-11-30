@@ -24,7 +24,7 @@ import {
 } from "../../calculator-actions";
 import { useToast } from "@/app/studio/_components/ui/ToastProvider";
 import { NumericInput } from "@/app/studio/_components/ui/NumericInput";
-import { DrawerShell } from "@/app/studio/_components/ui/drawer/DrawerShell";
+import { DrawerShell, DrawerFooter } from "@/app/studio/_components/ui/drawer/DrawerShell";
 import { Aviso } from "@/app/studio/_components/ui/Aviso";
 
 interface Props {
@@ -52,6 +52,34 @@ export function CityDrawer({ mode, city, onClose }: Props) {
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [isDeleting, startDelete] = useTransition();
   const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [ultimaOperacion, setUltimaOperacion] = useState<"guardar" | "eliminar">("guardar");
+  const avisoError = ultimaOperacion === "eliminar" ? deleteError : state.error;
+  const deleteButtonRef = useRef<HTMLButtonElement>(null);
+  const noButtonRef = useRef<HTMLButtonElement>(null);
+  const destinoFoco = useRef<"eliminar" | "no" | null>(null);
+  const vigente = useRef(true);
+  const borrando = useRef(false);
+
+  useEffect(() => {
+    vigente.current = true;
+    return () => { vigente.current = false; };
+  }, []);
+
+  function cerrar() {
+    vigente.current = false;
+    onClose();
+  }
+
+  useEffect(() => {
+    if (!vigente.current) return;
+    if (destinoFoco.current === "no" && confirmDelete) noButtonRef.current?.focus();
+    if (destinoFoco.current === "eliminar" && !confirmDelete) deleteButtonRef.current?.focus();
+    destinoFoco.current = null;
+  }, [confirmDelete]);
+
+  useEffect(() => {
+    if (vigente.current && ultimaOperacion === "eliminar" && !isDeleting && deleteError) enfocarAviso(errorRef.current);
+  }, [deleteError, isDeleting, ultimaOperacion]);
 
   // En create, autocompletar el slug desde el label mientras no lo editen a mano.
   const derivedSlug = slugTouched ? slug : slugify(label);
@@ -73,17 +101,17 @@ export function CityDrawer({ mode, city, onClose }: Props) {
   // Depende de `isPending` y no de `state.error`: un segundo error con el mismo
   // texto no lo cambia, y el botón deshabilitado ya soltó el foco fuera del panel.
   useEffect(() => {
-    if (!isPending && state.error) enfocarAviso(errorRef.current);
-  }, [state, isPending]);
+    if (vigente.current && ultimaOperacion === "guardar" && !isPending && state.error) enfocarAviso(errorRef.current);
+  }, [state, isPending, ultimaOperacion]);
 
   const title = mode === "create" ? "Nueva ciudad" : "Editar ciudad";
 
   return (
     <DrawerShell
       title={title}
-      onClose={onClose}
+      onClose={cerrar}
       pending={isPending}
-      width={480}
+      tamano="md"
     >
         <form
           id="city-drawer-form"
@@ -91,8 +119,10 @@ export function CityDrawer({ mode, city, onClose }: Props) {
           onSubmit={(event) => {
             event.preventDefault();
             if (isPending) return;
+            setUltimaOperacion("guardar");
+            setDeleteError(null);
             // El dispatch manual evita que React borre el borrador ante un error.
-            const formData = new FormData(event.currentTarget);
+            const formData = new FormData(event.currentTarget, (event.nativeEvent as SubmitEvent).submitter);
             startTransition(() => formAction(formData));
           }}
           style={{
@@ -252,10 +282,10 @@ export function CityDrawer({ mode, city, onClose }: Props) {
             </span>
           </label>
 
-          {(state.error || deleteError) && (
+          {avisoError && (
             <div ref={errorRef}>
               <Aviso tono="error" compacto>
-                {state.error ?? deleteError}
+                {avisoError}
               </Aviso>
             </div>
           )}
@@ -263,19 +293,23 @@ export function CityDrawer({ mode, city, onClose }: Props) {
           <div style={{ flex: 1, minHeight: 12 }} />
         </form>
 
-        <footer
-          style={{
-            padding: "14px 22px",
-            borderTop: "1px solid var(--border)",
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            gap: 10,
-            background: "var(--bg-surface)",
-            flexShrink: 0,
-          }}
-        >
-          <div>
+        <DrawerFooter
+        onClose={cerrar}
+        isPending={isPending}
+        cancelLabel="Cancelar"
+        primaryAction={<button
+              type="submit"
+              form="city-drawer-form"
+              className="studio-btn studio-btn-primary"
+              disabled={isPending}
+            >
+              {isPending
+                ? "Guardando…"
+                : mode === "create"
+                  ? "Crear ciudad"
+                  : "Guardar cambios"}
+            </button>}
+        destructiveAction={<div>
             {mode === "edit" && city && (
               confirmDelete ? (
                 <div style={{ display: "inline-flex", gap: 6, alignItems: "center" }}>
@@ -292,12 +326,20 @@ export function CityDrawer({ mode, city, onClose }: Props) {
                     className="studio-btn studio-btn-danger studio-btn-sm"
                     disabled={isDeleting}
                     onClick={() => {
+                      if (borrando.current || !vigente.current) return;
+                      borrando.current = true;
+                      setUltimaOperacion("eliminar");
                       setDeleteError(null);
                       startDelete(async () => {
-                        const result = await deleteCityAction(city.id);
+                        const result = await deleteCityAction(city.id).catch(() => ({
+                          error: "No se pudo eliminar.",
+                          ok: false,
+                        }));
+                        borrando.current = false;
+                        if (!vigente.current) return;
                         if (result.ok) {
                           toast.success("Ciudad eliminada");
-                          onClose();
+                          cerrar();
                         } else {
                           setDeleteError(result.error ?? "No se pudo eliminar.");
                           setConfirmDelete(false);
@@ -308,9 +350,13 @@ export function CityDrawer({ mode, city, onClose }: Props) {
                     {isDeleting ? "Eliminando…" : "Sí, eliminar"}
                   </button>
                   <button
+                    ref={noButtonRef}
                     type="button"
                     className="studio-btn studio-btn-ghost studio-btn-sm"
-                    onClick={() => setConfirmDelete(false)}
+                    onClick={() => {
+                      destinoFoco.current = "eliminar";
+                      setConfirmDelete(false);
+                    }}
                     disabled={isDeleting}
                   >
                     No
@@ -318,40 +364,21 @@ export function CityDrawer({ mode, city, onClose }: Props) {
                 </div>
               ) : (
                 <button
+                  ref={deleteButtonRef}
                   type="button"
                   className="studio-btn studio-btn-ghost studio-btn-sm"
                   style={{ color: "var(--danger)" }}
-                  onClick={() => setConfirmDelete(true)}
+                  onClick={() => {
+                    destinoFoco.current = "no";
+                    setConfirmDelete(true);
+                  }}
                 >
                   Eliminar
                 </button>
               )
             )}
-          </div>
-
-          <div style={{ display: "flex", gap: 10 }}>
-            <button
-              type="button"
-              className="studio-btn studio-btn-ghost"
-              onClick={onClose}
-              disabled={isPending}
-            >
-              Cancelar
-            </button>
-            <button
-              type="submit"
-              form="city-drawer-form"
-              className="studio-btn studio-btn-primary"
-              disabled={isPending}
-            >
-              {isPending
-                ? "Guardando…"
-                : mode === "create"
-                  ? "Crear ciudad"
-                  : "Guardar cambios"}
-            </button>
-          </div>
-        </footer>
+          </div>}
+      />
     </DrawerShell>
   );
 }

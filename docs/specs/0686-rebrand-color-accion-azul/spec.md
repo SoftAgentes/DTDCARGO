@@ -1332,6 +1332,27 @@ Segundo tramo de la web que Dir_DTD aprobó («apruebo los tres tramos»). Cubre
 
 **Contrato nuevo:** `color-accion-fase3b2a-registro-contract.test.ts`: lista cerrada con cuenta exacta, siete mutantes (foco, botón, error, selección, Shipping Mark, acento editorial y un control de la planilla), texto `--color-on-accion` sobre rellenos de acción, errores en rojo, tarjeta navy con rótulo azul claro y la identidad del documento en vino.
 
+### Fase 4 · corte desde main: marca y acceso (2026-11-30)
+
+Rescate del rebrand (corte 8): se trae a un corte limpio desde `main` solo lo de color y estilo de la fase 4 que dejó la cadena `5227e7bb2`. Regla: azul `#1F4FA8` / `#7FAAF0` para la acción, rojo solo para peligro, vino solo para identidad (logo, wordmark y línea de encabezado). En acceso y login no cambia ningún comportamiento: no se tocó validación, redirección, sesión ni envío de formularios.
+
+**Allowlist real (23 archivos):**
+
+- `app/back/back.css` (nuevo), `app/back/layout.tsx`, `app/back/(app)/_components/BackSidebar.tsx`, `app/back/(app)/page.tsx`, `app/back/(auth)/login/page.tsx`
+- `app/entrar/EntrarForm.tsx`, `app/entrar/[code]/_components/EntrarButton.tsx`, `app/entrar/__tests__/rebrand-acceso-0686.test.tsx`
+- `app/admin/cbm-estudio/content.html`, `app/admin/cbm-estudio/route.ts`
+- `app/globals.css` (solo los bloques `.f2chip`, `.f2seal` y `.f2-hero .top .chips`; el menú del Portal queda para otro corte)
+- `app/studio/(app)/etiquetas/_components/Label.tsx` y `__tests__/papel-bd076.test.tsx`
+- `app/portal/_components/ShippingBoxLabel.tsx` y `__tests__/shipping-box-label-papel.test.tsx`
+- `lib/studio/bitacora/reports.ts` y `reports.test.ts`
+- `lib/studio/document-import/pdf.tsx`
+- `app/studio/(app)/marketing/noticias-web/_components/`: `MarkdownLite.tsx`, `RouteIdeaPanel.tsx`, `StepIndicator.tsx` y, solo en sus colores, `Step3Article.tsx`
+- `docs/specs/0686-rebrand-color-accion-azul/spec.md`
+
+**Vino que se queda a propósito (identidad):** wordmark `DTD` y línea de encabezado en etiquetas (`#7F0F1A`), `--wine` del wordmark impreso en bitácora, marco `--color-wine-text` de `app/entrar/[code]/page.tsx` y distintivo `rgba(127,15,26,0.5)` del acceso denegado de CBM.
+
+**Fuera de este corte:** correos y `*-notify`, `mail-signature-render`, `recuperar/actions`; menú del Portal (`PortalSidebar`, mezcla lógica de navegación) y sus variables en `globals.css`; PDF de factura y estado de cuenta (mezclados con las cifras de la 0687); `app/marca` (solo cambia `<a>` por `Link`, no es color); la capa `NoticiasActions.css`/`studio-btn` de Noticias y `Step3Article.css` (dependen de la 0688).
+
 ### Fases 2 a 5
 
 Sus allowlists se fijan al abrir cada una. Inventario de partida (**M**):

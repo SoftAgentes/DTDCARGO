@@ -49,6 +49,7 @@ export const chrome = {
   "chrome.sidebar.group.finance": "Finanzas",
   "chrome.sidebar.group.marketing": "Marketing",
   "chrome.sidebar.group.system": "Sistema",
+  "chrome.sidebar.open_menu": "Abrir menú",
   "chrome.sidebar.collapse": "Colapsar sidebar",
   "chrome.sidebar.expand": "Expandir sidebar",
   // Sub-grupos anidados (clusters dentro de un grupo · patrón Norte)

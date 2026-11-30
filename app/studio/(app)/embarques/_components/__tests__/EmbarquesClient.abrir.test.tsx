@@ -60,7 +60,8 @@ describe("EmbarquesClient · código e insignia en la fila (SDD-0710)", () => {
     }
     // Ninguna fila acaba en una columna de 92 px reservada al botón.
     const fila = container.querySelector('[data-row-id="S-2026-0001"]') as HTMLElement;
-    expect(fila.style.gridTemplateColumns).toBe("24px minmax(0, 1fr)");
+    expect(fila.tagName).toBe("TR");
+    expect(fila.querySelectorAll("td")).toHaveLength(8);
   });
 
   it("el código es el control de teclado: botón de acción con nombre que dice qué abre", () => {
@@ -88,7 +89,7 @@ describe("EmbarquesClient · código e insignia en la fila (SDD-0710)", () => {
   it("la fila sigue abriendo con el ratón, sin ser parada de Tab ni anidar controles", () => {
     render(<EmbarquesClient pestanaInicial="all" shipments={ENVIOS} adjuntos={undefined} />);
     const fila = screen.getByText("S-2026-0001").closest("[data-fila-datos]") as HTMLElement;
-    expect(fila.tagName).toBe("DIV");
+    expect(fila.tagName).toBe("TD");
     expect(fila.querySelectorAll("button button, button a, a button")).toHaveLength(0);
   });
 
@@ -113,10 +114,15 @@ describe("EmbarquesClient · código e insignia en la fila (SDD-0710)", () => {
   it("el encabezado y las filas tienen las mismas columnas", () => {
     const { container } = render(<EmbarquesClient pestanaInicial="all" shipments={ENVIOS} adjuntos={undefined} />);
     const fila = container.querySelector('[data-row-id="S-2026-0001"]') as HTMLElement;
-    const datos = within(fila).getByText("S-2026-0001").closest("[data-fila-datos]") as HTMLElement;
     const cabecera = within(container).getByText("Código").parentElement as HTMLElement;
-    const columnasCabecera = cabecera.style.gridTemplateColumns.match(/minmax\([^)]*\)|\S+/g)!.length;
-    expect(cabecera.style.gridTemplateColumns).toBe(datos.style.gridTemplateColumns.replace(/^/, "24px "));
-    expect(cabecera.children).toHaveLength(columnasCabecera);
+    expect(cabecera.tagName).toBe("TR");
+    expect(cabecera.children).toHaveLength(8);
+    expect(fila.querySelectorAll("td")).toHaveLength(cabecera.children.length);
+    for (const th of Array.from(cabecera.children)) {
+      expect(th.tagName).toBe("TH");
+      expect(th).toHaveAttribute("scope", "col");
+    }
+    expect(fila.firstElementChild).not.toHaveAttribute("data-fila-datos");
+
   });
 });

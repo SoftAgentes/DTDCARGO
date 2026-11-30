@@ -92,7 +92,7 @@ export function EmpleadoDrawer({
       subtitle={isEdit ? employee!.employee_code : "Sueldo indexado en USD"}
       onClose={onClose}
       pending={isPending}
-      width={640}
+      tamano="md"
     >
       {successPanel ? (
         <div style={{ flex: 1, overflow: "auto", padding: "20px 22px", display: "flex", flexDirection: "column", gap: "var(--s-4)" }}>
@@ -332,11 +332,11 @@ export function EmpleadoDrawer({
       )}
 
       {successPanel ? (
-        <div style={{ padding: "14px 22px", borderTop: "1px solid var(--border)", display: "flex", justifyContent: "flex-end" }}>
+        <footer style={{ padding: "14px 22px", borderTop: "1px solid var(--border)", display: "flex", justifyContent: "flex-end" }}>
           <button type="button" className="studio-btn studio-btn-ghost" onClick={onClose}>
             Cerrar
           </button>
-        </div>
+        </footer>
       ) : (
         <DrawerFooter
           formId={FORM_ID}
