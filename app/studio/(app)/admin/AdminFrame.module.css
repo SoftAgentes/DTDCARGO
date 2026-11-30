@@ -1,0 +1,44 @@
+.frame {
+  container: admin-frame / inline-size;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.menu {
+  position: sticky;
+  top: 16px;
+}
+
+.menu .toggle {
+  display: none;
+  min-height: 44px;
+  white-space: normal;
+}
+
+/* 240 de menú + 16 de separación + 320 de contenido útil. */
+@container admin-frame (width < 576px) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .menu {
+    position: static;
+  }
+
+  .menu .toggle {
+    display: inline-flex;
+  }
+
+  .navigation {
+    margin-top: var(--s-2);
+  }
+
+  .menu[data-open="false"] .navigation {
+    display: none;
+  }
+}

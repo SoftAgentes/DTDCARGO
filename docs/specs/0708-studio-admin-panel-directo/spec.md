@@ -263,3 +263,37 @@ un clic, grupo Inteligencia artificial y visible solo al superadministrador. Su 
 - Mover Apariencia al menú del usuario si Sam elige P-b: va como fase 2 o spec aparte.
 - La visibilidad de las secciones legales dentro de Administración frente al módulo `legal`: el Director lo recibe
   por separado.
+
+## 9. Corte desde main — secciones de Admin en marco estrecho
+
+Rescate de los commits de la cadena `fc36b40c5..5227e7bb2` que citan la 0708 (`53f453804`, `533e93240`, `a6ac1ea39`,
+`92f9be00b`), traído sobre `095d65206` (#828, base de paneles). Solo presentación y navegación del marco; no cambia qué
+secciones ve cada rol, ni rutas, ni acciones de servidor.
+
+**Allowlist real (3 archivos de producto):**
+
+- `app/studio/(app)/admin/layout.tsx`: la envoltura y la rejilla pasan de estilos en línea a `AdminFrame.module.css`
+  (el `maxWidth` de 1280 se conserva).
+- `app/studio/(app)/admin/AdminFrame.module.css` (nuevo): el marco es un contenedor por ancho (`container-type:
+  inline-size`). Con menos de 576 px (240 de menú + 16 de separación + 320 de contenido útil) la rejilla pasa a una
+  columna y el menú queda como botón «Secciones» que despliega la lista en el flujo, encima del contenido de la
+  sección, y lo desplaza hacia abajo (no flota sobre él: `position: static`). Sin esa condición, la geometría de
+  escritorio no cambia.
+- `app/studio/(app)/admin/_components/AdminNav.tsx`: botón «Secciones» con `aria-expanded`/`aria-controls`, estado
+  abierto/cerrado y conservación del foco activo al cambiar entre marco ancho y estrecho (`ResizeObserver`). El
+  catálogo, `activeAdminSectionId` y `groupedAdminSections(isSuperadmin)` no se tocan.
+  - La lista abierta se cierra sola al cambiar de sección o de ruta (el layout no se desmonta al navegar), con Escape
+    cuando el foco está en el botón o dentro del menú (el foco vuelve al botón) y con un clic fuera del menú. El
+    Escape se escucha en el propio menú y solo abierto; con un panel encima manda `useDialogA11y`.
+  - Restaurar el foco nunca abre el menú: si el enlace enfocado queda escondido en marco estrecho, el foco va al
+    botón. Solo actúa si el elemento sigue conectado y el foco está en `body` o dentro del menú.
+  - Sin `ResizeObserver` degrada al modo ancho, sin error.
+
+**Pruebas:** `admin/_components/__tests__/AdminNav.test.tsx` (jsdom) mide `aria-expanded`/`aria-controls`, el
+alternar con `data-open`, el cierre con Escape (foco de vuelta al botón), al cambiar de sección y con clic fuera, que
+sin `ResizeObserver` no lanza, y que el menú muestra exactamente `groupedAdminSections(true|false)`.
+`admin/__tests__/admin-sections.test.ts` sigue midiendo el catálogo, que este corte no modifica.
+
+**Fuera del corte:** los paneles (van en #828); `CompanySection` y `ExchangeRatesSection` (0687); las adendas de la
+cadena (§9 «Marco estrecho», adendas de revisión local), handoffs y evidencia; la medición con navegador de F9 queda
+pendiente de `/ui-check` con capturas en marco estrecho.
