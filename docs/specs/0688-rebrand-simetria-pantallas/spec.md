@@ -390,3 +390,15 @@ Allowlist exacta:
 - **Encabezados:** `app/studio/_components/ui/nomina-tms-encabezados.test.tsx` y `scripts/fixtures/nomina-tms-encabezados-source.ts`.
 
 Quedan fuera: de la 0687, `type="number"` a texto decimal, ayuda decimal y `max` en `form-bits.tsx`, `ReglasDrawer`, `AsistenciaDrawer`, `CuotaPrestamoDrawer`, `EmpleadoDrawer`, `PagoPrestadorDrawer`, `PrestadorDrawer`, `PrestamoDrawer` y `RevisarSolicitudDrawer`, `actions.ts` y las pruebas que solo cambian expectativas de cifras (`entrada-humana*`, `ReglasDrawer.test`, `PrestamoDrawer.foco`, `conservar-lo-escrito`); de la fase 11, `useNominaDraftGuard`, su uso en `FeriadoDrawer` y `PuestoDrawer` y `borradores-piloto.test.tsx` (cambian cuándo se descarta un formulario: corte propio); `loading.tsx`, handoffs, evidencia y bancos de navegador.
+
+## 22. Aviso de cambios sin guardar, piloto en Nómina (2026-11-30)
+
+Rescate del piloto de la fase 11 (cadena `5227e7bb2`, commit `59c16c0ba`) que el corte de Nómina (§21) dejó fuera. Es el primero de los extras aprobados por Sam el 2026-11-20 (§9 y §11.4). Si el panel de Feriado o de Puesto tiene cambios sin guardar y la persona intenta cerrarlo (X, Cancelar, Escape o clic en el fondo), aparece una confirmación con «Seguir editando» (foco inicial) y «Descartar cambios»; sin cambios, cierra como hoy. Un guardado con éxito cierra sin preguntar, y mientras se guarda el cierre sigue bloqueado como antes. Se reutiliza `ConfirmDialog`; `DrawerShell` y `useDialogA11y` no se tocan: la confirmación es la capa modal superior (`isTopmostDialog`), así que Escape la cierra a ella y no al panel, y el foco vuelve al control que pidió el cierre.
+
+Allowlist exacta:
+- `app/studio/(app)/nomina/_components/useNominaDraftGuard.tsx` (hook local de Nómina; no entra al registro CMP-01, así que no hay que correr `pnpm components:index`).
+- `app/studio/(app)/nomina/_components/FeriadoDrawer.tsx` y `PuestoDrawer.tsx` (solo el cableado del hook).
+- `app/studio/(app)/nomina/_components/borradores-piloto.test.tsx`.
+- Esta spec y `.agents/handoffs/sdd-0688-aviso-sin-guardar-desde-main.md`.
+
+No cambia qué se guarda, las acciones de servidor, la validación ni los campos. Límite: solo intercepta cierres que pasan por el `onClose` del panel; no cubre atrás del navegador, recarga ni cambio de ruta. Los demás paneles de Nómina y el de proveedor (`c6da60c02`) quedan fuera.
