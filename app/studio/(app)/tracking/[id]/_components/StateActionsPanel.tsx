@@ -13,6 +13,8 @@
  * Para estados terminales (delivered, cancelled) muestra mensaje de cierre.
  */
 
+import ejemplos from "./ShipmentExamples.module.css";
+
 import { useState, useTransition, useRef } from "react";
 import Link from "next/link";
 import { ActionButton } from "@/app/studio/_components/ui/ActionButton";
@@ -324,11 +326,11 @@ export function StateActionsPanel({
             </label>
             <textarea
               id="exc-note"
-              className="studio-input"
+              className={`studio-input ${ejemplos.ejemplo}`}
               rows={3}
               value={excNote}
               onChange={(e) => setExcNote(e.target.value)}
-              placeholder="p. ej. ‘Aduana pide factura comercial, contactando cliente para que la envíe’"
+              placeholder="Ej.: revisión de documentos"
               style={{ resize: "vertical", marginBottom: 12 }}
             />
 
