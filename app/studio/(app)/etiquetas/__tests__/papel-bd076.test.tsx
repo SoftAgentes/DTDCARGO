@@ -19,4 +19,15 @@ describe("BD-076: etiquetas de papel", () => {
     expect(doc.body.textContent).toContain("BOX · 箱号");
     expect(doc.querySelector(".dtd-label")?.getAttribute("style")).toContain(`width:${format.cell.w}mm`);
   });
+
+  it("con marca de aliado no usa el vino de DTD", () => {
+    const aliado = { ...DTD_BRAND, kind: "aliado" as const, name: "Aliado Demo" };
+    const html = renderToStaticMarkup(<Label format={FORMATS[0]}
+      client={{ markbox: "ALI-0001", name: "Ficticio", brand: aliado }}
+      warehouse={{ code: "YIWU", city: "Yiwu", city_cn: "义乌", address_cn: "测试", contact_cn: "测试", phone: "000", wechat: "DEMO" }}
+      boxIndex={1} totalBoxes={3} boxCode="DTD-B-000001" qr brand={aliado} />);
+    expect(html).toContain("Aliado Demo");
+    expect(html.toLowerCase()).not.toContain("#7f0f1a");
+    expect(html.toLowerCase()).not.toContain("rgb(127, 15, 26)");
+  });
 });

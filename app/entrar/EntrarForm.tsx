@@ -210,7 +210,7 @@ export function EntrarForm({
                         inputMode="email"
                         placeholder="tucorreo@ejemplo.com"
                         disabled={magicPending}
-                        className="h-[46px] px-3.5 rounded-[8px] border border-grey-200 bg-white outline-none text-[14px] text-ink transition-colors focus:border-accion focus-visible:border-accion focus-visible:ring-[3px] focus-visible:ring-[color-mix(in_srgb,var(--color-accion)_28%,transparent)]"
+                        className="h-[46px] px-3.5 rounded-[8px] border border-grey-200 bg-white outline-none text-[14px] text-ink disabled:bg-grey-100 disabled:text-grey-500 transition-colors focus:border-accion focus-visible:border-accion focus-visible:ring-[3px] focus-visible:ring-[color-mix(in_srgb,var(--color-accion)_28%,transparent)]"
                       />
                     </label>
 

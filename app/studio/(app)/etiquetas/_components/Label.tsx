@@ -134,7 +134,8 @@ export function Label({
           alignItems: "flex-start",
           justifyContent: "space-between",
           gap: "var(--s-2)",
-          borderBottom: "1px dashed #7F0F1A",
+          // Vino solo para la identidad de DTD; la marca de un aliado conserva su tinta.
+          borderBottom: `1px dashed ${brand.kind === "dtd" ? "#7F0F1A" : "#0F1E3D"}`,
           paddingBottom: isCompact ? 4 : 6,
         }}
       >
@@ -143,7 +144,7 @@ export function Label({
             style={{
               font: `900 ${isCompact ? 11 : 13}px/1 'Archivo Black', Archivo, sans-serif`,
               letterSpacing: "0.02em",
-              color: "#7F0F1A",
+              ...(brand.kind === "dtd" ? { color: "#7F0F1A" } : {}),
             }}
           >
             {brand.name}

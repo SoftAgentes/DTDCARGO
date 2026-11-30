@@ -44,3 +44,13 @@ Se trajeron de la cadena `5227e7bb2` (base `fc36b40c5`) solo cambios de color y 
 ## Impacto documental
 
 Spec 0686 actualizada con la sección del corte. Sin otros documentos.
+
+## Correcciones de la revisión independiente
+
+Revisión sobre `095e631ff`: CHANGES REQUESTED por el punto 1. Se corrige también lo de los puntos 2 y 3. No se ejecutó ninguna prueba.
+
+1. `app/entrar/EntrarForm.tsx`: el campo de correo había quedado sin señal de deshabilitado al quitar `disabled:opacity-60`. Se le añade `disabled:bg-grey-100 disabled:text-grey-500` (ambos tokens existen en `app/globals.css`, claro y oscuro). Sin cambios de lógica.
+2. `app/studio/(app)/etiquetas/_components/Label.tsx`: el vino `#7F0F1A` de la línea del encabezado y del nombre solo aplica con `brand.kind === "dtd"`; un aliado conserva `#0F1E3D` en la línea y el color heredado del nombre, como en `origin/main`. `papel-bd076.test.tsx` suma un caso con marca de aliado que comprueba que no sale el vino.
+3. `app/globals.css`: `.f2seal` recupera el posicionamiento de `origin/main` (`position: absolute`, `right`, `bottom`, y `right` en el media móvil). Queda solo el cambio de color. La spec 0686 no mencionaba el cambio de posición; no requirió corrección.
+
+Pendiente: NO EJECUTADO lint, tipos, tests, build ni `pnpm verify`; CI sobre la nueva cabeza.

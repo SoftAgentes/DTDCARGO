@@ -2397,10 +2397,9 @@ a.svp-it:hover .nm {
   }
 }
 .f2seal {
-  /* Reserva espacio para el sello real, incluso cuando el párrafo refluye. */
-  position: relative;
-  margin-top: var(--s-6);
-  margin-left: auto;
+  position: absolute;
+  right: var(--s-8);
+  bottom: calc(-1 * var(--s-6));
   width: 104px;
   height: 104px;
   border-radius: 50%;
@@ -2433,6 +2432,7 @@ a.svp-it:hover .nm {
   .f2seal {
     width: 88px;
     height: 88px;
+    right: var(--s-5);
   }
   .f2seal b {
     font-size: 13px;
