@@ -292,3 +292,16 @@ Allowlist exacta:
 - **Documentos:** esta adenda y `.agents/handoffs/sdd-0688-piezas-compartidas-desde-main.md`.
 
 Quedan fuera, aunque la cadena los tocaba junto a estas piezas: la ruta comodín `(app)/[...rutaNoDisponible]` (haría pasar cualquier enlace roto en el contrato `dashboard-enlaces-existen`, que es de Dashboard y la cadena adaptó con un script de `scripts/qa/`), el envoltorio de `(app)/layout.tsx`, `studio.css` (`.studio-panel-medido` y Academia son de los paneles y de Academia), la clave `chrome.sidebar.open_menu` de `lib/i18n` (es del menú lateral) y la línea de ESLint de `(app)/error.tsx`. Aceptación: CI verde en la cabeza de la PR. A11Y-01: cumplimiento focal en las pruebas DOM; contraste y recorrido visual pendientes hasta la primera adopción.
+
+## 15. Corte de esqueleto de carga (2026-11-30)
+
+Fase 12 (§9), traída de la cadena del rebrand (punta `5227e7bb2`, base `fc36b40c5`) sobre la cabeza `1ccc9079e` de la PR #822, que ya trae `EsqueletoOperacion`, `OperacionCargando` y `PresentacionCarga`. Adopta esas piezas: monta el ámbito en el layout y añade los `loading.tsx` de la operación diaria (grupo 2 de §5).
+
+Allowlist exacta:
+- **Layout:** `app/studio/(app)/layout.tsx`: solo el import y `<PresentacionCarga>{children}</PresentacionCarga>` dentro de `.studio-content`. Sesión, gates, preferencias (SDD-0714) y proveedores quedan como en `main`.
+- **Con esqueleto (17):** `loading.tsx` en `dashboard`, `embarques`, `tracking`, `tracking/[id]`, `tracking/nuevo`, `clientes`, `clientes/[markbox]`, `clientes/[markbox]/estado-de-cuenta`, `clientes/duplicados`, `clientes/migrar-legado`, `clientes/registros-link`, `cn`, `cobranzas`, `cobranzas/recibo/[code]`, `facturacion`, `facturacion/[code]` y `crm`. Solo importan `OperacionCargando`; no leen sesión, permisos ni datos.
+- **Sin esqueleto a propósito (4):** `clientes/@ficha` y `embarques/@ficha` (el panel no repite el esqueleto del listado) y los alias `clientes/ficha/[markbox]` y `embarques/ficha-cliente/[markbox]`.
+- **Contrato:** `app/studio/(app)/__tests__/esqueleto-carga-contrato.test.tsx`, con piso, techo y mutantes: el layout envuelve `children`, los `loading.tsx` en disco son exactamente los declarados, toda ruta del grupo 2 tiene el suyo y cada uno pinta solo «Cargando contenido…».
+- **Documentos:** esta adenda y `.agents/handoffs/sdd-0688-esqueleto-carga-desde-main.md`.
+
+Quedan fuera la ruta comodín `(app)/[...rutaNoDisponible]` y `dashboard-enlaces-existen`. Aceptación: CI verde en la cabeza de la PR. A11Y-01: el esqueleto anuncia `role="status"` y `aria-busy`; el recorrido visual queda pendiente.

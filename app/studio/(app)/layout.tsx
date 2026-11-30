@@ -24,6 +24,7 @@ import { resolveLocale } from "@/lib/i18n/resolve-server";
 import { LocaleProvider } from "@/lib/i18n";
 import { StudioSidebar } from "./_components/StudioSidebar";
 import { StudioTopbar } from "./_components/StudioTopbar";
+import { PresentacionCarga } from "./_components/PresentacionCarga";
 import { ROLE_LABELS, type StudioUserRole, type WarehouseScope } from "@/lib/studio/user-types";
 import { AparienciaUsuario } from "../_components/AparienciaUsuario";
 import { aparienciaDeMetadata } from "../_components/apariencia-usuario";
@@ -241,7 +242,9 @@ export default async function StudioAppLayout({
                   margin: "0 auto",
                 }}
               >
-                {children}
+                {/* SDD-0688 fase 12: los `loading.tsx` de cada módulo pintan su
+                    esqueleto solo dentro de este ámbito (fuera queda oculto). */}
+                <PresentacionCarga>{children}</PresentacionCarga>
               </div>
             </main>
           </div>
