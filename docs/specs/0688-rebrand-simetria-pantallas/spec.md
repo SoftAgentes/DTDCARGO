@@ -328,3 +328,16 @@ Allowlist exacta (bajo `app/studio/(app)/`):
 - Esta adenda y `.agents/handoffs/sdd-0688-marketing-agentes-cotizador-desde-main.md`.
 
 Aceptación: CI verde en la cabeza de la PR. A11Y-01: foco visible y piso táctil de 44 px en `NoticiasActions.css`; recorrido visual pendiente.
+
+## 15. Corte 11 desde main: base de paneles (2026-11-30)
+
+Rescate de la cadena (punta `5227e7bb2`, base `fc36b40c5`) sobre el corte 9 (`8d9e834f7`) más #817 (`27d762aea`). Primer grupo de la fase 3: `tamano` y `DrawerFooter` en Administración y Rutas. Donde #817 o #815 ya reimplementaron algo, manda su versión.
+
+Allowlist exacta:
+- **Piezas compartidas:** `app/studio/_components/ui/drawer/DrawerShell.tsx` (`DrawerFooter` acepta `primaryAction`, `destructiveAction` y `className`; el pie con `formId` no cambia; se conservan `tamano` e `initialFocusRef` de #817) y `useDialogA11y.ts` (exporta `isTopmostDialog`; cede Escape solo al menú `data-escape-owner="split-action"` enfocado). Pruebas: `useDialogA11y.test.tsx`, `__tests__/footer-composicion.test.tsx` y `__tests__/qa-conjunto-escape.test.tsx`.
+- **Administración:** `app/studio/(app)/admin/_components/{BankAccountDrawer.tsx, CalendarEventDrawer.tsx, CalendarEventDrawer.module.css, OfficeDrawer.tsx, WebhookDrawer.tsx}`, `calculator/{BulkPriceDrawer.tsx, CityDrawer.tsx, TariffDrawer.tsx}` y `admin/agentes/_components/InstallSkillDrawer.tsx`. Pruebas: `__tests__/paneles-f3.test.tsx` con su fixture `scripts/fixtures/{admin-paneles.tsx, admin-paneles-datos.ts}` y `calculator/__tests__/CityDrawer.test.tsx` (foco al confirmar la eliminación, de la punta).
+- **Rutas:** `app/studio/(app)/admin/rutas/_components/{CityDrawer.tsx, CityPicker.tsx, RouteDrawer.tsx, RouteDrawer.module.css}`. `CityPicker` conserva el foco de #815 y su prueba `city-picker-focus.test.tsx`; solo añade la ciudad completa en las opciones.
+- **Academia:** `app/studio/(app)/academia/_components/CourseEditorDrawer.tsx` (vigencia de carga y foco de respaldo, `019d9fdcb` y `57bfd3374`) con la prueba nueva `__tests__/course-editor-vigencia.test.tsx`.
+- **Documentos:** esta adenda y `.agents/handoffs/sdd-0688-paneles-base-desde-main.md`.
+
+Quedan fuera: `AdminNav.tsx`, `admin/layout.tsx` y `AdminFrame.module.css` (SDD-0708); `CompanySection.tsx`, `ExchangeRatesSection.tsx`, `NumericInput.tsx`, `agent-types.ts` y `company-types.ts` (SDD-0687); la cesión de Escape a `shipping-mark` en `useDialogA11y` (su consumidor es Clientes, corte 12); los bancos de navegador `scripts/academia-paneles-*`, handoffs, evidencias y PNG de la cadena. Cambio de comportamiento a revisar: siete paneles pasan a despachar el envío a mano (`preventDefault` + `startTransition`, con el submitter) para que React no borre el borrador ante un error; los tres del calculador ya lo hacían y solo suman el submitter. Aceptación: CI verde en la cabeza de la PR. A11Y-01: cumplimiento focal en las pruebas DOM; recorrido visual en claro y oscuro pendiente.
