@@ -57,6 +57,7 @@ export function StepIndicator({ current }: Props) {
                 {isDone ? Icon.check(12) : step + 1}
               </span>
               <span>{LABELS[step]}</span>
+              {isDone && <span className="sr-only">Completado</span>}
             </div>
             {i < steps.length - 1 && (
               <span className="text-grey-300 inline-flex">{Icon.chevR(14)}</span>

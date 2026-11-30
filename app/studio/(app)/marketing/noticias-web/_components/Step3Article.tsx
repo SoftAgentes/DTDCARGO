@@ -20,7 +20,9 @@
 
 "use client";
 
+import "./NoticiasActions.css";
 import React, { useMemo, useState } from "react";
+import "./Step3Article.css";
 import { Icon } from "@/app/studio/_components/icons";
 import { Aviso } from "@/app/studio/_components/ui/Aviso";
 import { copyToClipboard } from "./copy";
@@ -79,7 +81,25 @@ export function Step3Article({
   };
 
   return (
-    <div className="flex flex-col gap-6">
+    <div
+      className="studio-noticias-acciones studio-noticias-articulo flex flex-col gap-6"
+      style={{
+        // Noticias conserva una superficie clara incluso bajo Studio oscuro.
+        // data-theme="light" no restablece los tokens heredados de :root/dark.
+        "--ink": "var(--color-ink)",
+        "--ink-soft": "var(--color-grey-500)",
+        "--bg-surface": "var(--color-white)",
+        "--bg-elevated": "var(--color-grey-100)",
+        "--border": "var(--color-grey-200)",
+        "--accion": "var(--color-accion)",
+        "--accion-hover": "var(--color-accion-hover)",
+        "--accion-text": "var(--color-accion-text)",
+        "--on-accion": "var(--color-on-accion)",
+        "--warning": "var(--color-status-warning)",
+        "--warning-bg": "var(--color-grey-100)",
+        "--danger-text": "var(--color-status-danger)",
+      } as React.CSSProperties}
+    >
       {/* Header titular + copiar */}
       <div className="border-b border-grey-200 pb-5 flex items-start justify-between gap-4">
         <div className="flex-1 min-w-0">
@@ -93,9 +113,10 @@ export function Step3Article({
         </div>
         <button
           type="button"
+          aria-busy={loading}
           onClick={handleCopy}
           disabled={loading || !markdown}
-          className="inline-flex items-center gap-2 px-3 py-2 rounded-md border border-grey-200 text-grey-700 hover:border-accion hover:text-accion-text text-[13px] font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex-shrink-0"
+          className="studio-btn studio-btn-sm studio-btn-ghost"
           style={
             copied
               ? {
@@ -340,6 +361,8 @@ export function Step3Article({
           ) : (
             <button
               type="button"
+              aria-busy={loading}
+              data-accion="publicar"
               onClick={onPublish}
               disabled={loading || !markdown || !publishReady}
               title={
@@ -347,7 +370,7 @@ export function Step3Article({
                   ? `Resuelve los ${score.verifyMarkers.length} marcadores [VERIFICAR] antes de publicar`
                   : undefined
               }
-              className="inline-flex items-center gap-2 bg-accion text-white px-5 py-3 rounded-lg font-semibold text-[14.5px] hover:bg-accion-hover transition-colors disabled:bg-grey-100 disabled:text-grey-300 disabled:cursor-not-allowed"
+              className="studio-btn studio-btn-sm studio-btn-primary"
             >
               <span className="inline-flex" aria-hidden>
                 {Icon.upload(16)}
@@ -358,9 +381,10 @@ export function Step3Article({
           {!publishedSlug && (
             <button
               type="button"
+              aria-busy={loading}
               onClick={onRegenerate}
               disabled={loading}
-              className="inline-flex items-center gap-2 bg-white border border-grey-200 text-grey-700 px-5 py-3 rounded-lg font-semibold text-[14.5px] hover:border-accion hover:text-accion-text transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              className="studio-btn studio-btn-sm studio-btn-ghost"
             >
               <span
                 className={loading ? "inline-flex animate-spin" : "inline-flex"}

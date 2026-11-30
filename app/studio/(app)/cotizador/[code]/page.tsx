@@ -7,6 +7,7 @@
 
 import { formatCbm } from "@/lib/shared/cbm";
 import Link from "next/link";
+import { Migas } from "@/app/studio/_components/ui/Migas";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/db/server";
 import { getQuoteByCode } from "@/lib/studio/quote-queries";
@@ -67,20 +68,7 @@ export default async function QuoteDetailPage({
 
   return (
     <div style={{ maxWidth: 1100 }}>
-      <Link
-        href="/studio/cotizador"
-        style={{
-          font: "500 12px/1 var(--f-sans)",
-          color: "var(--ink-soft)",
-          textDecoration: "none",
-          display: "inline-flex",
-          alignItems: "center",
-          gap: 6,
-          marginBottom: 14,
-        }}
-      >
-        <span style={{ fontSize: 14 }}>←</span> Volver al listado
-      </Link>
+      <Migas padre={{ etiqueta: "Cotizador", href: "/studio/cotizador" }} actual={quote.quote_code} />
 
       <QuoteDetailClient quote={quote} contactPhone={contactPhone} />
 
@@ -109,7 +97,7 @@ export default async function QuoteDetailPage({
         </span>
         <h1
           className="studio-display"
-          style={{ fontSize: 24, margin: 0, color: "var(--ink)", flex: 1, minWidth: 0 }}
+          style={{ fontSize: 24, margin: 0, color: "var(--ink)", flex: 1, minWidth: "min(100%, 12rem)", overflowWrap: "anywhere" }}
         >
           {quote.client_name}
         </h1>
@@ -222,7 +210,7 @@ export default async function QuoteDetailPage({
           gap: 14,
         }}
       >
-        <Field label="Cliente" value={quote.client_name} />
+        <Field label="Cliente" value={quote.client_name} wrap />
         <Field
           label="Shipping Mark"
           value={quote.client_markbox ?? "— sin vincular —"}
@@ -364,10 +352,12 @@ function Field({
   label,
   value,
   mono,
+  wrap,
 }: {
   label: string;
   value: string;
   mono?: boolean;
+  wrap?: boolean;
 }) {
   return (
     <div>
@@ -388,6 +378,7 @@ function Field({
             ? "600 13px/1.3 var(--f-mono)"
             : "500 13px/1.4 var(--f-sans)",
           color: "var(--ink)",
+          overflowWrap: wrap ? "anywhere" : undefined,
         }}
       >
         {value}
