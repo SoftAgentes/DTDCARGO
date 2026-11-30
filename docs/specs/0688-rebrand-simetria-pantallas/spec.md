@@ -402,3 +402,18 @@ Allowlist exacta:
 - Esta spec y `.agents/handoffs/sdd-0688-aviso-sin-guardar-desde-main.md`.
 
 No cambia qué se guarda, las acciones de servidor, la validación ni los campos. Límite: solo intercepta cierres que pasan por el `onClose` del panel; no cubre atrás del navegador, recarga ni cambio de ruta. Los demás paneles de Nómina y el de proveedor (`c6da60c02`) quedan fuera.
+
+## 22. Tracking, presentación restante (2026-11-30)
+
+Rescate de la cadena (punta `5227e7bb2`, base `fc36b40c5`) sobre `main` `c985dabc7`, después de #816. Solo presentación de las fases 8, 13, 16 y 17: la lógica de Tracking (edición explícita, lector con permiso efectivo, foco de relectura, privacidad CN) queda como la dejó #816. Ningún campo que hoy se oculta pasa a verse, ni a `title`, `aria-*`, `data-*` o portapapeles: `Ficha` recibe los mismos pares ya filtrados y «Copiar» solo copia el código del envío, que ya se ve.
+
+Allowlist exacta, bajo `app/studio/(app)/tracking/[id]/`:
+- **Ficha (fase 8):** `_components/{ShipmentDataPanel, ShipmentPlanPanel}.tsx` cambian la lectura local por `Ficha`; `_components/ShipmentEditing.module.css` pierde `.reading`.
+- **Ejemplos dentro de campos (fase 8):** `_components/ShipmentExamples.module.css` (nuevo) y su clase en los campos de `ShipmentDataPanel`, `ShipmentPlanPanel`, `ChangeDestinationModal`, `FooterActions`, `ReassignClientPanel`, `StateActionsPanel` y `CargaDelEmbarque`. Cambian siete textos de ejemplo (`placeholder`) por otros cortos y genéricos; ninguno es etiqueta ni dato.
+- **Botón deshabilitado explicado (fase 13):** razones visibles con `aria-describedby` en `CargaDelEmbarque` (corregir y partir), `FooterActions` (cancelar y eliminar), `ReassignClientPanel` (pasar) y la clase de la razón de Guardar en `ShipmentDataPanel`; `Aviso` con `id` para asociarlo. `FooterActions` enfoca el motivo con `initialFocusRef` en vez de `autoFocus`.
+- **Reflujo:** `_components/CargaDelEmbarque.module.css` (nuevo) en los modales de carga.
+- **Migas y Copiar (fases 16 y 17):** `_components/ShipmentHeader.tsx` usa `Migas` y `CopiarCodigo`.
+- **Pruebas:** nuevas `__tests__/{ficha-consumidores, shipment-form-states, tracking-labels, tracking-encabezados-render, carga-razones, tracking-razones-resto, footer-retorno-foco}.test.tsx` (de la cadena; `puedeCorregir` del panel pasa a `puedeCorregirMedidas` y el registro ficticio sale de `scripts/fixtures/tracking-edicion-registro.ts`, ya en `main`) y el bloque de medidas en contenedor de `shipment-data-panel-cifras.test.tsx`.
+- **Documentos:** esta adenda y `.agents/handoffs/sdd-0688-tracking-residuo-desde-main.md`.
+
+Quedan fuera por ser lógica, y mandan los de `main`: el retiro de `AccessReadingBoundary` y del foco al error de relectura; el cambio de nombre `puedeCorregirMedidas` → `puedeCorregir` y el orden de imports de `page.tsx`; `cliente-identidad.ts` con «Sin cliente asignado» y «Nombre no registrado» y el nuevo texto de ayuda de identidad; en `ReassignClientPanel`, la guarda de solicitudes concurrentes, el reinicio del motivo, el botón «Revisar el cliente» y el manejo de la escritura que llega tarde. Con ellos, las pruebas `reasignar-orden`, `tracking-permiso-efectivo`, los cambios de `ocultar-nombres-cn`, `datos-reservados-actions`, `datos-lectura-actions`, `shipment-edicion-explicita`, `permiso-ficha-page` y el bloque de identidad de `shipment-data-panel-cifras`. Fuera por SDD-0687: `fmtNumeroPantalla` en `CargaDelEmbarque`. Fuera por esperar a `PresentacionCarga`: los tres `loading.tsx`. Aceptación: CI verde en la cabeza de la PR. A11Y-01: cumplimiento focal en pruebas DOM; recorrido visual en claro y oscuro pendiente.
