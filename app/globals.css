@@ -342,10 +342,21 @@ html.dtd-cjk-sistema {
   --portal-nav-hover: rgba(255, 255, 255, 0.07);
   --portal-nav-border: rgba(255, 255, 255, 0.08);
   --portal-nav-on-active: #ffffff;
-  --portal-nav-active: linear-gradient(135deg, #9e1522 0%, #7f0f1a 52%, #5a0910 100%);
+  /* SDD-0686 fase 4 (BD-037/076): el ítem activo del menú es una selección clara
+     con tinta navy fija, en los dos temas. Sale el degradado vino: la selección
+     no es acción ni identidad. */
+  --portal-nav-active: #ffffff;
   /* Navy PLANO del sidebar — para los bordes de los puntos de aviso, que tienen
      que "recortar" sobre la barra. `--color-ink` no sirve: en oscuro es crema. */
   --portal-nav-solid: #0f1e3d;
+  /* SDD-0686 fase 4 · tinta del ítem activo y foco del menú. Tinta sobre la
+     selección blanca: 16,49:1 (claro) y 19,41:1 (oscuro). Foco contra el extremo
+     más claro del navy del menú: 4,61:1 (#7faaf0 sobre #243c6b) y 5,37:1
+     (#9bbdf4 sobre #26406f). El tema vive en un descendiente de `.portal-sys`:
+     el bloque oscuro los vuelve a declarar para que `var()` se resuelva con los
+     valores oscuros y no herede los del claro. */
+  --portal-nav-active-ink: var(--portal-nav-solid);
+  --portal-nav-focus: var(--color-accion-on-dark);
   /* Métrica del shell (Norte: --topbar-h / --sb-collapsed). */
   --portal-topbar-h: 60px;
   --portal-sb-collapsed: 64px;
@@ -356,12 +367,13 @@ html.dtd-cjk-sistema {
   --portal-nav-ink: rgba(255, 255, 255, 0.88);
   --portal-nav-ink-soft: rgba(255, 255, 255, 0.5);
   --portal-nav-border: rgba(255, 255, 255, 0.06);
-  --portal-nav-active: linear-gradient(135deg, #c23c4a, #a8323e 52%, #7f0f1a);
   --portal-nav-solid: #060d1c;
+  --portal-nav-active-ink: var(--portal-nav-solid);
+  --portal-nav-focus: var(--color-accion-on-dark);
 }
 
 /* Hover de los ítems del sidebar: velo claro sobre navy (no cambia el activo,
-   que ya trae el degradado wine). */
+   que conserva su selección clara). */
 .portal-nav-leaf:not([aria-current="page"]):hover {
   background: var(--portal-nav-hover) !important;
 }

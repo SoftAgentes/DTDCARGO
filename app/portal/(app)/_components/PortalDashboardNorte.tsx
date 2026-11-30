@@ -259,6 +259,9 @@ export function PortalDashboardNorte({
  * Héroe "Próximo arribo" — card navy a sangre con el arco SVG del barco. NAVY en
  * ambos temas (tokens `--hero-*`, que sólo existen en el shell del demo). El
  * progreso del arco sale de `computeProgress(status)` (mapa canónico del repo).
+ * El anillo de foco va por fuera, sobre el papel, en `--color-accion` (SDD-0686
+ * fase 4): `--hero-accent` (#7faaf0) mide 2,26:1 sobre el papel claro y no
+ * llega a 3:1; el azul de acción mide 7,34:1 (claro) y 7,78:1 (oscuro).
  */
 function NextArrivalHero({
   arrival,
@@ -280,7 +283,7 @@ function NextArrivalHero({
   return (
     <Link
       href={`/portal/envios/${encodeURIComponent(arrival.code)}`}
-      className="group mt-7 block rounded-[18px] overflow-hidden border transition-transform hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[var(--hero-accent)] focus-visible:ring-offset-[var(--color-paper)]"
+      className="group mt-7 block rounded-[18px] overflow-hidden border transition-transform hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[var(--color-accion)] focus-visible:ring-offset-[var(--color-paper)]"
       style={{
         background:
           "linear-gradient(135deg, var(--hero-from) 0%, var(--hero-to) 100%)",
