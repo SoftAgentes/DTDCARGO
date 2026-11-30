@@ -54,3 +54,16 @@ Revisión sobre `095e631ff`: CHANGES REQUESTED por el punto 1. Se corrige tambi�
 3. `app/globals.css`: `.f2seal` recupera el posicionamiento de `origin/main` (`position: absolute`, `right`, `bottom`, y `right` en el media móvil). Queda solo el cambio de color. La spec 0686 no mencionaba el cambio de posición; no requirió corrección.
 
 Pendiente: NO EJECUTADO lint, tipos, tests, build ni `pnpm verify`; CI sobre la nueva cabeza.
+
+## CI rojo y corrección
+
+Run sobre la cabeza `a3292549f`: 1 fallo de 22.611 pruebas, `papel-bd076.test.tsx > con marca de aliado no usa el vino de DTD` (`expected '<div class="dtd-label" …' not to contain '#7f0f1a'`).
+
+- Causa: la prueba buscaba el vino en todo el HTML de la etiqueta, pero `Label.tsx` conserva la línea «寄至：…» en `#7F0F1A`, que ya era vino en `origin/main` y no depende de la marca.
+- Arreglo (solo la prueba, `Label.tsx` sin cambios): mide únicamente los dos elementos que este corte condicionó. Nombre de la marca (el `div` cuyo texto es exactamente `brand.name`) y encabezado (`.dtd-label > div`, borde inferior), leyendo el atributo `style` en minúsculas y comparando `#7f0f1a` y `rgb(127, 15, 26)`. Con aliado: ninguno lleva vino. Caso espejo con `DTD_BRAND`: ambos sí lo llevan, así la prueba mata el mutante de quitar la condición.
+- Usos de vino en `Label.tsx`: línea del encabezado (condicional a `kind === "dtd"`), color del nombre (condicional), «寄至» (fijo, igual que main).
+- NO EJECUTADO: la prueba no se corrió en este worktree; CI sobre la nueva cabeza.
+
+### Pendiente de decisión
+
+- La línea «寄至» sale en vino también con marca de aliado, igual que en `origin/main`. No se tocó en este corte; decidir si el vino de esa línea debe seguir a la marca.
