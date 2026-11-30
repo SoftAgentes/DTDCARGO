@@ -402,8 +402,15 @@ Comportamiento, antes → después:
 
 Allowlist exacta:
 - `app/studio/(app)/cn/_components/AlmacenCnClient.tsx` (con guarda si falta `ResizeObserver`), `AlmacenCnClient.test.ts`, `__tests__/AlmacenCnClient.seleccion.test.tsx` (nueva).
-- `app/studio/(app)/cola-qr/_components/QrQueueClient.tsx`, `__tests__/seleccion-lote.test.tsx` (nueva, con un caso añadido de doble envío).
+- `app/studio/(app)/cola-qr/_components/{QrQueueClient.tsx, BatchPrintDrawer.tsx}`, `__tests__/seleccion-lote.test.tsx` (nueva, con un caso añadido de doble envío).
 - `app/studio/(app)/despacho/_components/{DispatchClient.tsx, CreateOdDrawer.tsx}`, `__tests__/DispatchClient.seleccion.test.tsx` (nueva).
+- `lib/i18n/es-VE/warehouse.ts` y `lib/i18n/zh-CN/warehouse.ts` (textos de la barra por lote, corrección `b0fbc52bc`).
 - Esta adenda y `.agents/handoffs/sdd-0688-barra-lote-desde-main.md`.
+
+Correcciones de la revisión (`b0fbc52bc`):
+- Despacho muestra solo el resultado del envío actual (clave de envío).
+- CN tiene botón «Cerrar aviso» y el aviso se borra al empezar otra selección, nunca por tiempo.
+- Cola QR: la acción de imprimir se movió del panel a `QrQueueClient`; mientras imprime no se recorta la selección ni se cierra el panel.
+- Despacho: si falla la lectura de la selección, el aviso dice que no se envió nada.
 
 Quedan fuera: la guarda de reentrada de `createWithPostAction` en `NewReceiptDrawer.tsx` (es la recepción, no el lote); `WarehouseKpis.tsx`, `RateSnapshotDrawer.test.tsx` y `ReceiptRateCell.test.tsx` (SDD-0687); `cn/loading.tsx` (espera `PresentacionCarga`) y el cambio de `cn-paneles.css` (solo une dos líneas). Carril: revisión previa (cambia sobre qué filas corren escrituras de Operación). Aceptación: CI verde en la cabeza de la PR y revisión independiente.
