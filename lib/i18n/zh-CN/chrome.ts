@@ -54,6 +54,7 @@ export const chrome: ChromeDict = {
   "chrome.sidebar.group.finance": "财务",
   "chrome.sidebar.group.marketing": "营销",
   "chrome.sidebar.group.system": "系统",
+  "chrome.sidebar.open_menu": "打开菜单",
   "chrome.sidebar.collapse": "收起侧边栏",
   "chrome.sidebar.expand": "展开侧边栏",
   // 嵌套子分组（组内 cluster · Norte 模式）

@@ -303,3 +303,15 @@ Allowlist exacta:
 - **Documentos:** esta adenda y `.agents/handoffs/sdd-0688-piezas-compartidas-desde-main.md`.
 
 Quedan fuera, aunque la cadena los tocaba junto a estas piezas: la ruta comodín `(app)/[...rutaNoDisponible]` (haría pasar cualquier enlace roto en el contrato `dashboard-enlaces-existen`, que es de Dashboard y la cadena adaptó con un script de `scripts/qa/`), el envoltorio de `(app)/layout.tsx`, `studio.css` (`.studio-panel-medido` y Academia son de los paneles y de Academia), la clave `chrome.sidebar.open_menu` de `lib/i18n` (es del menú lateral) y la línea de ESLint de `(app)/error.tsx`. Aceptación: CI verde en la cabeza de la PR. A11Y-01: cumplimiento focal en las pruebas DOM; contraste y recorrido visual pendientes hasta la primera adopción.
+
+## 15. Corte 10 desde main: menú lateral y barra superior (2026-11-30)
+
+Rescate de la cadena del rebrand (punta `5227e7bb2`), traído sobre `8d9e834f7` (piezas compartidas). En estos archivos `main` no cambió desde `fc36b40c5`, así que se conserva todo lo de SDD-0709 (menú cerrado flotante) y SDD-0714 (Vista y Tema en el menú del usuario). Fase 2, «lo que se ve siempre».
+
+Allowlist exacta:
+- `app/studio/(app)/_components/{StudioSidebar.tsx, StudioSidebar.module.css, StudioTopbar.tsx, NotificationBell.tsx, mobile-navigation-dialog.ts}`: menú móvil como diálogo modal con foco recuperado (`useDialogA11y`), objetivos táctiles de 44 px (BTN-01), tira de ancho que no roba toques, traspaso síncrono menú → buscador, `type="button"` en la campana y en el buscador. `StudioSidebar` ignora el menú móvil si el entorno no tiene `matchMedia` (jsdom).
+- `lib/i18n/{es-VE,zh-CN}/chrome.ts`: clave `chrome.sidebar.open_menu`.
+- `app/studio/(app)/_components/__tests__/chrome-botones-type.test.tsx`: nueva; versión recortada al alcance (campana, controles del menú y botón del buscador). Los chips y recientes del buscador global dependen de `GlobalSearchModal`, que va con el corte del buscador.
+- Esta adenda y `.agents/handoffs/sdd-0688-sidebar-topbar-desde-main.md`.
+
+Quedan fuera: `DrawerShell`, `useDialogA11y` (ya en la base), `GlobalSearchModal`, `claridad-t5e-contract` (es de Migas), `scripts/chrome-botones-fixture.mjs` y `scripts/fixtures/chrome-botones.tsx` (banco manual que ninguna prueba usa), y `PortalSidebar`/`PortalTopbar`/`BackSidebar`. Aceptación: CI verde en la cabeza de la PR. A11Y-01: cumplimiento focal en las pruebas DOM; recorrido móvil real pendiente.
