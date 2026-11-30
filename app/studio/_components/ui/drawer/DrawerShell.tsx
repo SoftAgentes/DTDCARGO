@@ -26,6 +26,8 @@ export function DrawerShell({
   pending,
   children,
   width = 620,
+  tamano,
+  initialFocusRef,
   closeLabel,
   variant = "drawer",
   titleAccessory,
@@ -37,8 +39,12 @@ export function DrawerShell({
   pending: boolean;
   children: React.ReactNode;
   width?: number;
+  /** SDD-0688: prevalece sobre width; omitir conserva el contrato anterior. */
+  tamano?: "sm" | "md" | "lg";
   /** aria-label del botón cerrar. Default: traducido `chrome.action.close`. */
   closeLabel?: string;
+  /** Campo inicial del formulario; se enfoca luego de guardar el disparador. */
+  initialFocusRef?: React.RefObject<HTMLElement | null>;
   /** `drawer` = panel lateral derecho (default). `centered` = modal centrado. */
   variant?: "drawer" | "centered";
   /** Nodo inline a la derecha del título (ej. un badge de estado). */
@@ -53,7 +59,7 @@ export function DrawerShell({
   const titleId = useId();
   const panelRef = useRef<HTMLElement>(null);
 
-  useDialogA11y(panelRef, { onClose, pending });
+  useDialogA11y(panelRef, { onClose, pending, initialFocusRef });
 
   const centered = variant === "centered";
 
@@ -78,13 +84,14 @@ export function DrawerShell({
     >
       <aside
         ref={panelRef}
+        className={tamano ? "studio-panel-medido" : undefined}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
         onClick={(e) => e.stopPropagation()}
         style={{
-          width: `min(${width}px, 96vw)`,
+          width: tamano ? `min(var(--panel-${tamano}), 96vw)` : `min(${width}px, 96vw)`,
           height: centered ? "auto" : "100vh",
           maxHeight: centered ? "90vh" : undefined,
           background: "var(--bg-surface)",
