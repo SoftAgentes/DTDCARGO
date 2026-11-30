@@ -38,6 +38,8 @@ export function ShippingMarkChip({
   const [editando, setEditando] = useState(false);
   const [nuevo, setNuevo] = useState("");
   const caja = useRef<HTMLDivElement>(null);
+  const disparador = useRef<HTMLButtonElement>(null);
+  const cambiar = useRef<HTMLButtonElement>(null);
 
   const [state, formAction, pending] = useActionState<RenameMarkboxActionState, FormData>(
     (prev, fd) => renombrarMarkboxAction(clientId, markbox, prev, fd),
@@ -56,8 +58,13 @@ export function ShippingMarkChip({
     }
     function esc(e: KeyboardEvent) {
       if (e.key === "Escape") {
+        const modales = document.querySelectorAll('[role="dialog"][aria-modal="true"]');
+        const superior = modales.item(modales.length - 1);
+        if (superior && !superior.contains(caja.current)) return;
+        e.stopPropagation();
         setAbierto(false);
         setEditando(false);
+        disparador.current?.focus();
       }
     }
     document.addEventListener("mousedown", fuera);
@@ -71,8 +78,9 @@ export function ShippingMarkChip({
   const hayAlgoQueMostrar = historial.length > 0 || canEdit;
 
   return (
-    <div ref={caja} style={{ position: "relative", flexShrink: 0 }}>
+    <div ref={caja} data-escape-owner={abierto ? "shipping-mark" : undefined} style={{ position: "relative", minWidth: "min(340px, 100%)" }}>
       <button
+        ref={disparador}
         type="button"
         onClick={() => hayAlgoQueMostrar && setAbierto((v) => !v)}
         aria-expanded={abierto}
@@ -80,9 +88,12 @@ export function ShippingMarkChip({
         disabled={!hayAlgoQueMostrar}
         style={{
           display: "inline-flex",
+          flexWrap: "wrap",
+          overflowWrap: "anywhere",
+          textAlign: "left",
           alignItems: "center",
           gap: 8,
-          font: "800 18px/1 var(--f-mono)",
+          font: "800 18px/1.4 var(--f-mono)",
           color: "var(--ink)",
           letterSpacing: "0.02em",
           padding: "8px 14px",
@@ -96,7 +107,7 @@ export function ShippingMarkChip({
         {historial.length > 0 && (
           <span
             data-testid="codigo-anterior"
-            style={{ font: "600 12px/1 var(--f-mono)", color: "var(--ink-soft)" }}
+            style={{ font: "600 12px/1.4 var(--f-mono)", color: "var(--ink-soft)" }}
           >
             antes {historial.slice(0, CODIGOS_A_LA_VISTA).map((h) => h.markbox).join(" · ")}
           </span>
@@ -133,6 +144,8 @@ export function ShippingMarkChip({
             left: 0,
             zIndex: 40,
             width: 340,
+            maxWidth: "100%",
+            overflowWrap: "anywhere",
             background: "var(--bg-surface)",
             border: "1px solid var(--border)",
             borderRadius: "var(--r-lg)",
@@ -183,6 +196,7 @@ export function ShippingMarkChip({
 
           {canEdit && !editando && (
             <button
+              ref={cambiar}
               type="button"
               className="studio-btn studio-btn-ghost studio-btn-sm"
               onClick={() => setEditando(true)}
@@ -232,7 +246,10 @@ export function ShippingMarkChip({
                 <button
                   type="button"
                   className="studio-btn studio-btn-ghost studio-btn-sm"
-                  onClick={() => setEditando(false)}
+                  onClick={() => {
+                    setEditando(false);
+                    requestAnimationFrame(() => cambiar.current?.focus());
+                  }}
                   disabled={pending}
                 >
                   Cancelar
