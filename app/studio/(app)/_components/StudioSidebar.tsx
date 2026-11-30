@@ -14,6 +14,10 @@
  */
 
 import Link from "next/link";
+import { flushSync } from "react-dom";
+import { registrarCierreMenuMovil } from "./mobile-navigation-dialog";
+import { useDialogA11y } from "../../_components/ui/drawer/useDialogA11y";
+import styles from "./StudioSidebar.module.css";
 import { usePathname } from "next/navigation";
 import {
   useCallback,
@@ -118,7 +122,51 @@ export function StudioSidebar({
   const t = useT();
   // Fallback a defaults del handoff si el layout no pasó flags (SSR / tests).
   const flags = featureFlags ?? FEATURE_FLAG_DEFAULTS;
-  const [collapsed, setCollapsed] = useState(false);
+  const [desktopCollapsed, setCollapsed] = useState(false);
+  const [mobile, setMobile] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const desktopReturnRef = useRef<HTMLButtonElement>(null);
+  const collapsed = !mobile && desktopCollapsed;
+  const closeMenu = useCallback(() => setMenuOpen(false), []);
+  useDialogA11y(dialogRef, { onClose: closeMenu, pending: false, enabled: mobile && menuOpen });
+
+  useEffect(() => registrarCierreMenuMovil(() => {
+    if (dialogRef.current?.open) flushSync(closeMenu);
+  }), [closeMenu]);
+
+  useEffect(() => {
+    // jsdom y entornos sin `matchMedia` se quedan en el menú de escritorio.
+    if (typeof window.matchMedia !== "function") return;
+    const query = window.matchMedia("(max-width: 640px)");
+    const update = () => {
+      const devolverFocoDesktop = !query.matches && dialogRef.current?.open;
+      setMobile(query.matches);
+      setMenuOpen(false);
+      if (devolverFocoDesktop) requestAnimationFrame(() => desktopReturnRef.current?.focus());
+    };
+    update();
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!mobile || !menuOpen || !dialog) return;
+    dialog.showModal();
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      dialog.close();
+      document.body.style.overflow = overflow;
+    };
+  }, [mobile, menuOpen]);
+
+  useEffect(() => {
+    let cancelled = false;
+    queueMicrotask(() => { if (!cancelled) closeMenu(); });
+    return () => { cancelled = true; };
+  }, [pathname, closeMenu]);
   const [hydrated, setHydrated] = useState(false);
 
   // Grupo del módulo activo (según la ruta) → sección que arranca abierta.
@@ -204,6 +252,7 @@ export function StudioSidebar({
   }, [pathname]);
 
   const toggleCollapsed = () => {
+    if (mobile) { closeMenu(); return; }
     setFlotante(null);
     const next = !collapsed;
     setCollapsed(next);
@@ -247,8 +296,10 @@ export function StudioSidebar({
   const asideRef = useRef<HTMLElement | null>(null);
   const [resizeHover, setResizeHover] = useState(false);
   const startResize = (e: ReactPointerEvent<HTMLDivElement>) => {
-    e.preventDefault();
     const handle = e.currentTarget;
+    // El ajuste táctil puede entregar a la tira un toque del nav contiguo.
+    if (e.pointerType === "touch" && !handle.contains(document.elementFromPoint(e.clientX, e.clientY))) return;
+    e.preventDefault();
     const aside = asideRef.current;
     const startX = e.clientX;
     const startW = aside?.getBoundingClientRect().width ?? SB_MIN;
@@ -594,9 +645,14 @@ export function StudioSidebar({
     isOpen: openGroup === g, // acordeón: solo una sección abierta a la vez
   })).filter((g) => g.items.length > 0); // ocultar grupos vacíos
 
-  return (
+  const sidebar = (
     <aside
       ref={asideRef}
+      className={mobile ? styles.mobilePanel : styles.desktopPanel}
+      onClickCapture={(event) => {
+        const link = (event.target as Element).closest("a[href]");
+        if (mobile && link && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey && event.button === 0 && (!link.getAttribute("target") || link.getAttribute("target") === "_self") && !link.hasAttribute("download")) closeMenu();
+      }}
       style={{
         position: "sticky",
         top: 0,
@@ -643,15 +699,15 @@ export function StudioSidebar({
         />
       </div>
 
+      {mobile && <button type="button" className={styles.mobileControl} onClick={closeMenu} autoFocus>{t("chrome.action.close")}</button>}
       {/* Logo + collapse trigger */}
       <div
+        className={collapsed ? styles.brandRow : `${styles.brandRow} ${styles.brandRowOpen}`}
         style={{
           height: "var(--topbar-h)",
-          padding: collapsed ? "0" : "0 12px 0 16px",
           display: "flex",
           alignItems: "center",
           justifyContent: collapsed ? "center" : "space-between",
-          gap: 8,
           borderBottom: "1px solid var(--border-side)",
           cursor: collapsed ? "pointer" : "default",
           flexShrink: 0,
@@ -660,14 +716,14 @@ export function StudioSidebar({
         title={collapsed ? t("chrome.sidebar.expand") : undefined}
       >
         <Logo collapsed={collapsed} />
-        {!collapsed && (
+        {!collapsed && !mobile && (
           <button
+            type="button"
+            className={styles.collapseControl}
             onClick={toggleCollapsed}
             title={t("chrome.sidebar.collapse")}
             aria-label={t("chrome.sidebar.collapse")}
             style={{
-              width: 26,
-              height: 26,
               flexShrink: 0,
               display: "inline-flex",
               alignItems: "center",
@@ -747,7 +803,7 @@ export function StudioSidebar({
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "space-between",
-                  gap: 8,
+                  gap: "var(--s-2)",
                   padding: "10px 12px",
                   font: "800 12px/1 var(--f-sans)",
                   color: "var(--ink-side)",
@@ -839,8 +895,11 @@ export function StudioSidebar({
         }}
       >
         <button
+          type="button"
+          className={`${styles.collapseControl} ${styles.footerCollapse}`}
+          ref={desktopReturnRef}
           onClick={toggleCollapsed}
-          aria-label={collapsed ? t("chrome.sidebar.expand") : t("chrome.sidebar.collapse")}
+          aria-label={mobile ? t("chrome.action.close") : collapsed ? t("chrome.sidebar.expand") : t("chrome.sidebar.collapse")}
           style={{
             width: "100%",
             display: "flex",
@@ -869,15 +928,14 @@ export function StudioSidebar({
           >
             {Icon.chevR(14)}
           </span>
-          {!collapsed && <span>{t("chrome.sidebar.collapse_short")}</span>}
+          {!collapsed && <span>{mobile ? t("chrome.action.close") : t("chrome.sidebar.collapse_short")}</span>}
         </button>
       </div>
 
-      {/* Slider de ancho: arrastrá el borde derecho para ajustar el menú.
-          Hit-area de 8px con un hairline visible en reposo (descubribilidad);
-          doble-click resetea al ancho default. */}
-      {!collapsed && (
+      {/* Tira de ajuste de ancho. El doble clic restaura el ancho inicial. */}
+      {!collapsed && !mobile && (
         <div
+          className={styles.resizeHandle}
           onPointerDown={startResize}
           onDoubleClick={resetWidth}
           onMouseEnter={() => setResizeHover(true)}
@@ -889,7 +947,7 @@ export function StudioSidebar({
             top: 0,
             right: 0,
             bottom: 0,
-            width: 8,
+            width: "var(--s-2)",
             cursor: "ew-resize",
             zIndex: 60,
             display: "flex",
@@ -913,6 +971,10 @@ export function StudioSidebar({
       )}
     </aside>
   );
+  return <>
+    <button type="button" className={styles.mobileTrigger} aria-haspopup="dialog" aria-expanded={menuOpen} onClick={() => setMenuOpen(true)}>{t("chrome.sidebar.open_menu")}</button>
+    {mobile ? menuOpen && <dialog ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" className={styles.mobileDialog} aria-label={t("chrome.sidebar.open_menu")} onCancel={(event) => { event.preventDefault(); closeMenu(); }}>{sidebar}</dialog> : sidebar}
+  </>;
 }
 
 /**
@@ -924,9 +986,9 @@ export function StudioSidebar({
  * (hailuway.com) y el chrome navy distintivo del Studio.
  */
 function Logo({ collapsed }: { collapsed: boolean }) {
-  const size = collapsed ? 28 : 30;
   return (
     <div
+      className={collapsed ? undefined : styles.brandLogoOpen}
       style={{
         display: "flex",
         alignItems: "center",
@@ -935,7 +997,7 @@ function Logo({ collapsed }: { collapsed: boolean }) {
     >
       <BrandMark
         variant="reverse"
-        size={size}
+        size={collapsed ? 28 : "min(30px, calc(100cqi / 6))"}
         isologoOnly={collapsed}
       />
     </div>
