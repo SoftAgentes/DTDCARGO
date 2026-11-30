@@ -103,7 +103,7 @@ describe("peso del contenedor (SDD-0665)", () => {
     expect(franja.textContent).toContain("Peso total1.246,75 kg");
     expect(within(region("DDP 64")).getByText(/2 envíos sin peso cargado/)).toBeTruthy();
 
-    const tabla = within(region("DDP 64")).getByRole("table");
+    const tabla = within(region("DDP 64")).getByRole("table", { name: /^Detalle por cliente$/ });
     expect(fila(tabla, /Cliente Uno/)[4]).toBe("1.234,5 kg");
     expect(fila(tabla, /Cliente Dos/)[4]).toBe("12,25 kg");
     expect(fila(tabla, /Cliente Tres/)[4]).toBe("Sin peso");
@@ -117,7 +117,7 @@ describe("peso del contenedor (SDD-0665)", () => {
     expect(franja.textContent).toContain("Peso totalSin peso");
     expect(franja.textContent).not.toContain("0 kg");
     expect(within(region("DDP 65")).queryByText(/sin peso cargado/)).toBeNull();
-    const tabla = within(region("DDP 65")).getByRole("table");
+    const tabla = within(region("DDP 65")).getByRole("table", { name: /^Detalle por cliente$/ });
     expect(fila(tabla, /Total del contenedor/)[4]).toBe("Sin peso");
   });
 });

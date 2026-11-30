@@ -13,8 +13,8 @@
  *   - Auto-generate del nombre si está vacío
  */
 
-import { useActionState, useMemo, useState, useTransition } from "react";
-import { DrawerShell } from "@/app/studio/_components/ui/drawer/DrawerShell";
+import { startTransition, useActionState, useMemo, useState, useTransition } from "react";
+import { DrawerShell, DrawerFooter } from "@/app/studio/_components/ui/drawer/DrawerShell";
 import { ConfirmDialog } from "@/app/studio/_components/ui/ConfirmDialog";
 import { Icon } from "@/app/studio/_components/icons";
 import {
@@ -35,6 +35,7 @@ import type {
   RoutesActionState,
 } from "@/lib/studio/dispatch-routes-types";
 import type { VeLocalityEntry } from "@/lib/studio/ve-catalog-types";
+import panelStyles from "./RouteDrawer.module.css";
 import { CityPicker } from "./CityPicker";
 import { Aviso } from "@/app/studio/_components/ui/Aviso";
 
@@ -154,11 +155,17 @@ export function RouteDrawer({ mode, route, cities, veCatalog, onClose }: Props) 
       }
       onClose={onClose}
       pending={isPending || deletePending}
-      width={680}
+      tamano="lg"
     >
       <form
         id={FORM_ID}
         action={formAction}
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (isPending || deletePending) return;
+          const formData = new FormData(event.currentTarget, (event.nativeEvent as SubmitEvent).submitter);
+          startTransition(() => formAction(formData));
+        }}
         style={{
           flex: 1,
           overflow: "auto",
@@ -245,7 +252,7 @@ export function RouteDrawer({ mode, route, cities, veCatalog, onClose }: Props) 
         {/* ── ORIGEN Y DESTINO ────────────────────────── */}
         <Section eyebrow="Origen y destino">
           <div
-            style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}
+            className={panelStyles.origen}
           >
             <div>
               <label className="studio-label">Hub origen</label>
@@ -555,18 +562,23 @@ export function RouteDrawer({ mode, route, cities, veCatalog, onClose }: Props) 
         {deleteState?.error && <ErrorBanner msg={deleteState.error} />}
       </form>
 
-      <footer
-        style={{
-          padding: "14px 22px",
-          borderTop: "1px solid var(--border)",
-          display: "flex",
-          justifyContent: "space-between",
-          gap: 10,
-          background: "var(--bg-surface)",
-          flexShrink: 0,
-        }}
-      >
-        {mode === "edit" && route ? (
+      <DrawerFooter
+        onClose={onClose}
+        isPending={isPending || deletePending}
+        cancelLabel="Cancelar"
+        primaryAction={<button
+            type="submit"
+            form={FORM_ID}
+            className="studio-btn studio-btn-primary"
+            disabled={isPending || deletePending || !canSubmit}
+          >
+            {isPending
+              ? "Guardando…"
+              : mode === "create"
+                ? "Crear ruta"
+                : "Guardar cambios"}
+          </button>}
+        destructiveAction={mode === "edit" && route ? (
           <div>
             <button
               type="button"
@@ -581,29 +593,7 @@ export function RouteDrawer({ mode, route, cities, veCatalog, onClose }: Props) 
         ) : (
           <div />
         )}
-        <div style={{ display: "flex", gap: 10 }}>
-          <button
-            type="button"
-            className="studio-btn studio-btn-ghost"
-            onClick={onClose}
-            disabled={isPending || deletePending}
-          >
-            Cancelar
-          </button>
-          <button
-            type="submit"
-            form={FORM_ID}
-            className="studio-btn studio-btn-primary"
-            disabled={isPending || deletePending || !canSubmit}
-          >
-            {isPending
-              ? "Guardando…"
-              : mode === "create"
-                ? "Crear ruta"
-                : "Guardar cambios"}
-          </button>
-        </div>
-      </footer>
+      />
       {mode === "edit" && route && (
         <ConfirmDialog
           open={deleteConfirmOpen}

@@ -376,3 +376,90 @@ describe("filenames", () => {
     expect(tasksReportFilename("2026-07-04")).toBe("tareas-2026-07-04.html");
   });
 });
+
+
+// BD-076 regla 8: identidad impresa separada de datos y titulos operativos.
+function documentRule(html: string, selector: string): string {
+  const css = html.match(/<style>([\s\S]*?)<\/style>/)?.[1];
+  expect(css).toBeTruthy();
+  const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const rule = css!.match(new RegExp(escaped + "\\{([^}]+)\\}"))?.[1];
+  expect(rule).toBeTruthy();
+  return rule!;
+}
+function assertPrintedIdentity(html: string) {
+  expect(html).toContain('<span class="w-dtd">DTD</span>');
+  expect(html).toContain('<span class="w-cargo">Cargo</span>');
+  expect(documentRule(html, ".w-dtd")).toBe("color:var(--wine);");
+  expect(documentRule(html, ".w-cargo")).toBe("color:var(--ink);");
+  expect(documentRule(html, ".doc-head")).toContain("border-bottom:2px solid var(--ink)");
+}
+function assertOperationalInk(html: string) {
+  for (const selector of [".eyebrow", ".section h2", ".kv-v", ".task-title", ".tasks-table td"]) {
+    const rule = documentRule(html, selector);
+    expect(rule).toContain("color:var(--ink)");
+    expect(rule).not.toContain("var(--wine");
+  }
+  const filter = documentRule(html, ".filter-note");
+  expect(filter).toContain("color:var(--bg-base)");
+  expect(filter).toContain("background:var(--ink)");
+}
+describe("BD-076 datos impresos en tinta y marca preservada", () => {
+  const logo = "data:image/png;base64,RklDVElDSU8=";
+  const localMeta = { generatedAt: "2026-11-25", generatedBy: "Equipo ficticio", nameByUserId: {}, meetingTitleById: {}, clienteLabel: null, logoDataUri: logo };
+  const fixtureTask = task({ titulo: 'Fixture <dato> & "texto"', assignees: [], checklist: [] });
+  const fixtureActa = { ...acta, puntos: ["Punto ficticio <script>"], decisiones: ["Decision ficticia"], hablaron: [] };
+  const fixtureMeeting = { ...meeting, titulo: "Encuentro ficticio", resumen: null };
+  const documents = [
+    ["acta", buildActaHtml(fixtureActa, fixtureMeeting, [fixtureTask], localMeta)],
+    ["acta vacia", buildActaHtml(null, fixtureMeeting, [], localMeta)],
+    ["lista con filtro", buildTasksReportHtml([fixtureTask], { ...localMeta, filterLabel: 'Filtro <ficticio> & "dato"' })],
+    ["lista sin filtro", buildTasksReportHtml([fixtureTask], localMeta)],
+    ["lista vacia", buildTasksReportHtml([], localMeta)],
+  ];
+  it.each(documents)("%s mantiene identidad, formato impreso y tinta operativa", (_name, html) => {
+    assertPrintedIdentity(html); assertOperationalInk(html);
+    expect(html).toContain(`<img class="isologo" src="${logo}"`);
+    expect(html).toContain("@page{margin:16mm;}");
+    expect(html).toContain("page-break-inside:avoid");
+    expect(html).toContain("print-color-adjust:exact");
+    expect(html).not.toContain("http://"); expect(html).not.toContain("https://");
+  });
+  it("acta y filtro conservan texto escapado y cantidad", () => {
+    expect(documents[0][1]).toContain("Punto ficticio &lt;script&gt;");
+    expect(documents[0][1]).toContain("Tareas creadas (1)");
+    expect(documents[2][1]).toContain("Filtro &lt;ficticio&gt; &amp; &quot;dato&quot;");
+    expect(documents[3][1]).not.toContain('<p class="filter-note">');
+    expect(documents[4][1]).toContain("Sin tareas para exportar.");
+  });
+  it.each([".eyebrow", ".section h2", ".kv-v", ".task-title", ".tasks-table td"])("rechaza mutante de texto vino en %s", (selector) => {
+    const html = documents[0][1]; const rule = documentRule(html, selector);
+    const mutant = html.replace(rule, rule.replace("color:var(--ink)", "color:var(--wine)"));
+    expect(mutant).not.toBe(html);
+    expect(() => assertOperationalInk(mutant)).toThrow();
+  });
+  it("rechaza mutante de filtro vino y perdida del wordmark", () => {
+    const html = documents[2][1]; const rule = documentRule(html, ".filter-note");
+    const mutant = html.replace(rule, rule.replace("background:var(--ink)", "background:var(--wine)"));
+    expect(mutant).not.toBe(html); expect(() => assertOperationalInk(mutant)).toThrow();
+    const noWordmark = html.replace('<span class="w-dtd">DTD</span>', "");
+    expect(noWordmark).not.toBe(html); expect(() => assertPrintedIdentity(noWordmark)).toThrow();
+  });
+  it("todos los estados y prioridades reales conservan tono y no consumen tone-wine", () => {
+    for (const estado of ["pendiente", "en_curso", "en_revision", "hecho"] as const) {
+      for (const prioridad of ["alta", "media", "baja"] as const) {
+        const html = buildTasksReportHtml([task({ estado, prioridad })], localMeta);
+        const body = html.split("</style>")[1];
+        expect(body).toContain('class="badge tone-'); expect(body).not.toContain("tone-wine");
+        const tone = { pendiente: "neutral", en_curso: "info", en_revision: "info", hecho: "success" }[estado];
+        expect(body).toContain(`class="badge tone-${tone}"`);
+        expect(body).toContain(`class="badge tone-${{ alta: "danger", media: "warning", baja: "neutral" }[prioridad]}"`);
+      }
+    }
+  });
+  it("CSV fixture conserva bytes BOM, CRLF y escape", () => {
+    const csv = buildTasksCsv([task({ titulo: 'Fixture, "dato"', created_at: "2026-11-25T00:00:00Z" })], localMeta);
+    const expected = '\uFEFFtitulo,estado,prioridad,tipo,vence,asignados,checklist_hecho,checklist_total,reunion,creada\r\n"Fixture, ""dato""",Pendiente,Media,Interna,,,0,0,,2026-11-25';
+    expect(new TextEncoder().encode(csv)).toEqual(new TextEncoder().encode(expected));
+  });
+});

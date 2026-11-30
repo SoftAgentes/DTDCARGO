@@ -277,3 +277,214 @@ Allowlist exacta de este corte:
 - `.agents/handoffs/task_79d60e57ce56.md`
 
 Recuperar únicamente el foco del disparador de la instancia al escoger una ciudad existente, reutilizando el hunk de `df18bf5424`; conservar alta inline y cierres externos. No incluye el rebrand ni CityDrawer de calculadora. Aceptación: demostrar base roja y candidato verde con dos selectores controlados, Tab al siguiente control, clic externo sin robo de foco y una llamada por selección. A11Y-01: cumplimiento focal por comprobar; semántica BTN-01 y filtro BUS-01 conservados. No aplica cambio de permisos, persistencia, componentes nuevos ni catálogos. No equivale a cerrar la SDD completa.
+
+### Recuperación focal de edición de Tracking sobre main · 2026-11-28
+
+[Candidata local, contrato, diagnóstico y allowlist](tracking-edicion-desde-main.md). Base d26a2e787; sin cierre global del rebrand ni créditos F9.
+
+Adendas del corte de Tracking:
+- [Foco tras la relectura](tracking-foco-relectura.md): el error bloqueante de relectura recibe foco, el reintento conserva el borrador y el foco se lleva al grupo de lectura vigente al cambiar la key del editor.
+- [Permiso efectivo](tracking-permiso-efectivo.md): la página usa una sola resolución de `moduleEditGate` para Datos, Plan y Grupo, y la capacidad `correct_shipment_measures` gobierna el botón de Carga y la ayuda del editor de Datos.
+- [Inventario RBAC recuperado](rbac-inventario-recuperado.md): recupera solo el blob `487cd426c` de `lib/studio/rbac-actions-guard.test.ts` (89 a 90 archivos, 506 a 507 acciones) por la acción añadida `leerDatosEnvio`.
+
+Entran también en este corte `.env.example` y `scripts/tests/tracking-evidence-dir.node.mjs`, según lo justifica el handoff `task_291efe3b7f37`.
+
+## 14. Corte 9 desde main: piezas compartidas (2026-11-30)
+
+Rescate de la cadena del rebrand (punta `5227e7bb2`, base `fc36b40c5`), traído sobre `main` `89f2694dc`. Las piezas entran por CMP-01 como `proposed` y **sin consumidores**: ninguna pantalla las adopta en este corte. Las adopciones (Tracking, Facturación, Clientes, Embarques, TMS, Academia, `loading.tsx` por módulo) van con el corte de cada módulo. No sustituye las adendas de la cadena; solo fija esta allowlist.
+
+Allowlist exacta:
+- **Piezas (§4, fases 8, 16 y 17):** `app/studio/_components/ui/{Ficha.tsx, Ficha.module.css, Campo.tsx, Pila.tsx, Migas.tsx, Migas.module.css, CopiarCodigo.tsx}` con sus pruebas `{Ficha, Campo, Pila, Migas, CopiarCodigo}.test.tsx`. `Campo.test.tsx` es nueva: la de la cadena vivía en TMS.
+- **Botón deshabilitado explicado (fase 13):** `ActionButton.tsx` acepta `aria-describedby` y lo pasa al botón nativo; `SplitActionButton.tsx` marca su menú con `data-escape-owner="split-action"` (inerte hasta que llegue `DrawerShell`). Cada uno con su prueba.
+- **Esqueleto de carga (fase 12):** `app/studio/(app)/_components/{EsqueletoOperacion.tsx, OperacionCargando.tsx, OperacionCargando.module.css, PresentacionCarga.tsx, PresentacionCarga.test.tsx}`. Sin montar en el layout ni en `loading.tsx`: `CargaVisible` queda oculto fuera de `PresentacionCarga`, así que el corte que lo adopte debe envolver `(app)/layout.tsx` en el mismo cambio.
+- **Error y «no encontrado» (fase 15):** `app/studio/_components/EstadoNoDisponible.tsx`, `app/studio/error.tsx`, `app/studio/not-found.tsx` y `app/studio/(app)/not-found.tsx`: un `notFound()` del Studio muestra un estado propio con salida, sin datos del recurso.
+- **Token:** `--panel-md: 640px` en `app/studio/tokens.css` (§3, regla 10); `--panel-sm` y `--panel-lg` llegan con los paneles.
+- **Gobernanza:** fichas `docs/governance/components/{campo, copiar-codigo, ficha, migas, pila}.json`, `docs/governance/generated/component-registry.json` y `scripts/__tests__/component-registry.test.ts` (8 → 13 componentes).
+- **Documentos:** esta adenda y `.agents/handoffs/sdd-0688-piezas-compartidas-desde-main.md`.
+
+Quedan fuera, aunque la cadena los tocaba junto a estas piezas: la ruta comodín `(app)/[...rutaNoDisponible]` (haría pasar cualquier enlace roto en el contrato `dashboard-enlaces-existen`, que es de Dashboard y la cadena adaptó con un script de `scripts/qa/`), el envoltorio de `(app)/layout.tsx`, `studio.css` (`.studio-panel-medido` y Academia son de los paneles y de Academia), la clave `chrome.sidebar.open_menu` de `lib/i18n` (es del menú lateral) y la línea de ESLint de `(app)/error.tsx`. Aceptación: CI verde en la cabeza de la PR. A11Y-01: cumplimiento focal en las pruebas DOM; contraste y recorrido visual pendientes hasta la primera adopción.
+
+## 15. Corte 10 desde main: menú lateral y barra superior (2026-11-30)
+
+Rescate de la cadena del rebrand (punta `5227e7bb2`), traído sobre `8d9e834f7` (piezas compartidas). En estos archivos `main` no cambió desde `fc36b40c5`, así que se conserva todo lo de SDD-0709 (menú cerrado flotante) y SDD-0714 (Vista y Tema en el menú del usuario). Fase 2, «lo que se ve siempre».
+
+Allowlist exacta:
+- `app/studio/(app)/_components/{StudioSidebar.tsx, StudioSidebar.module.css, StudioTopbar.tsx, NotificationBell.tsx, mobile-navigation-dialog.ts}`: menú móvil como diálogo modal con foco recuperado (`useDialogA11y`), objetivos táctiles de 44 px (BTN-01), tira de ancho que no roba toques, traspaso síncrono menú → buscador, `type="button"` en la campana y en el buscador. `StudioSidebar` ignora el menú móvil si el entorno no tiene `matchMedia` (jsdom).
+- `lib/i18n/{es-VE,zh-CN}/chrome.ts`: clave `chrome.sidebar.open_menu`.
+- `app/studio/(app)/_components/__tests__/chrome-botones-type.test.tsx`: nueva; versión recortada al alcance (campana, controles del menú y botón del buscador). Los chips y recientes del buscador global dependen de `GlobalSearchModal`, que va con el corte del buscador.
+- Esta adenda y `.agents/handoffs/sdd-0688-sidebar-topbar-desde-main.md`.
+
+Quedan fuera: `DrawerShell`, `useDialogA11y` (ya en la base), `GlobalSearchModal`, `claridad-t5e-contract` (es de Migas), `scripts/chrome-botones-fixture.mjs` y `scripts/fixtures/chrome-botones.tsx` (banco manual que ninguna prueba usa), y `PortalSidebar`/`PortalTopbar`/`BackSidebar`. Aceptación: CI verde en la cabeza de la PR. A11Y-01: cumplimiento focal en las pruebas DOM; recorrido móvil real pendiente.
+
+## 16. Corte 16 desde main: Marketing (Noticias Web), Agentes y Cotizador (2026-11-30)
+
+Rescate de la cadena (punta `5227e7bb2`, base `fc36b40c5`) sobre `8d9e834f7`. Solo UI: botones del sistema (`studio-btn-*`), `aria-busy`, tamaños táctiles, `type`, migas y ajuste de línea. Agentes no tiene cambios de la 0688 en la cadena. Los colores de `MarkdownLite`, `RouteIdeaPanel`, `StepIndicator` y `Step3Article` son de la 0686 fase 4 (#821) y las cifras del Cotizador (`fmtUsd`, `fmtNumeroPantalla`, `cifras-humanas.test.tsx`) de la 0687; quedan como en main.
+
+Allowlist exacta (bajo `app/studio/(app)/`):
+- `marketing/noticias-web/_components/{CategoryDetector, KeywordPanel, ManualPromptModal, NoticiasWebClient, PublishModal, Step0Brief, Step1Headlines, Step2Outlines, Step3Article, StepIndicator}.tsx`
+- `marketing/noticias-web/_components/{NoticiasActions, Step3Article}.css`
+- `marketing/noticias-web/publicadas/_components/EditarNoticiaForm.tsx`
+- `cotizador/[code]/page.tsx` (solo `Migas` y `overflowWrap`)
+- Esta adenda y `.agents/handoffs/sdd-0688-marketing-agentes-cotizador-desde-main.md`.
+
+Aceptación: CI verde en la cabeza de la PR. A11Y-01: foco visible y piso táctil de 44 px en `NoticiasActions.css`; recorrido visual pendiente.
+
+## 17. Corte 11 desde main: base de paneles (2026-11-30)
+
+Rescate de la cadena (punta `5227e7bb2`, base `fc36b40c5`) sobre el corte 9 (`8d9e834f7`) más #817 (`27d762aea`). Primer grupo de la fase 3: `tamano` y `DrawerFooter` en Administración y Rutas. Donde #817 o #815 ya reimplementaron algo, manda su versión.
+
+Allowlist exacta:
+- **Piezas compartidas:** `app/studio/_components/ui/drawer/DrawerShell.tsx` (`DrawerFooter` acepta `primaryAction`, `destructiveAction` y `className`; el pie con `formId` no cambia; se conservan `tamano` e `initialFocusRef` de #817) y `useDialogA11y.ts` (exporta `isTopmostDialog`; cede Escape solo al menú `data-escape-owner="split-action"` enfocado). Pruebas: `useDialogA11y.test.tsx`, `__tests__/footer-composicion.test.tsx` y `__tests__/qa-conjunto-escape.test.tsx`.
+- **Administración:** `app/studio/(app)/admin/_components/{BankAccountDrawer.tsx, CalendarEventDrawer.tsx, CalendarEventDrawer.module.css, OfficeDrawer.tsx, WebhookDrawer.tsx}`, `calculator/{BulkPriceDrawer.tsx, CityDrawer.tsx, TariffDrawer.tsx}` y `admin/agentes/_components/InstallSkillDrawer.tsx`. Pruebas: `__tests__/paneles-f3.test.tsx` con su fixture `scripts/fixtures/{admin-paneles.tsx, admin-paneles-datos.ts}` y `calculator/__tests__/CityDrawer.test.tsx` (foco al confirmar la eliminación, de la punta).
+- **Rutas:** `app/studio/(app)/admin/rutas/_components/{CityDrawer.tsx, CityPicker.tsx, RouteDrawer.tsx, RouteDrawer.module.css}`. `CityPicker` conserva el foco de #815 y su prueba `city-picker-focus.test.tsx`; solo añade la ciudad completa en las opciones.
+- **Academia:** `app/studio/(app)/academia/_components/CourseEditorDrawer.tsx` (vigencia de carga y foco de respaldo, `019d9fdcb` y `57bfd3374`) con la prueba nueva `__tests__/course-editor-vigencia.test.tsx`.
+- **Documentos:** esta adenda y `.agents/handoffs/sdd-0688-paneles-base-desde-main.md`.
+
+Quedan fuera: `AdminNav.tsx`, `admin/layout.tsx` y `AdminFrame.module.css` (SDD-0708); `CompanySection.tsx`, `ExchangeRatesSection.tsx`, `NumericInput.tsx`, `agent-types.ts` y `company-types.ts` (SDD-0687); la cesión de Escape a `shipping-mark` en `useDialogA11y` (su consumidor es Clientes, corte 12); los bancos de navegador `scripts/academia-paneles-*`, handoffs, evidencias y PNG de la cadena. Cambio de comportamiento a revisar: siete paneles pasan a despachar el envío a mano (`preventDefault` + `startTransition`, con el submitter) para que React no borre el borrador ante un error; los tres del calculador ya lo hacían y solo suman el submitter. Aceptación: CI verde en la cabeza de la PR. A11Y-01: cumplimiento focal en las pruebas DOM; recorrido visual en claro y oscuro pendiente.
+
+## 18. Corte 12 desde main: Clientes (2026-11-30)
+
+Rescate de la cadena del rebrand (punta `5227e7bb2`, base `fc36b40c5`), sobre la base de las piezas compartidas (corte 9) y de `DrawerShell` con `tamano` (#817). Solo presentación: no cambia consultas, acciones de servidor, permisos ni qué campos se muestran. Main no tocó `clientes/` después de `fc36b40c5`, así que 0669 (pestañas), 0712 (fusión manual) y 0715 (asignar cliente en el panel) se conservan intactas.
+
+Allowlist exacta, bajo `app/studio/(app)/clientes/`:
+- **Listado (fases 5 y 6, TBL-01):** `_components/ClientsClient.tsx` usa `EncabezadoPagina`, `TableFrame` con tabla semántica, orden anunciado (`aria-sort`) y rastro de fila con `useRowHighlight`; `_components/clientes-tabla.css`.
+- **Paneles (fase 3):** `ClientDetailPanel.tsx` (`tamano="lg"`), `FusionPanel.tsx` (`tamano="md"`) y `ClientDrawer.tsx` (`tamano="sm"`) con reflujo en `_components/clientes-paneles.css`.
+- **Ficha (fase 8):** `ClientDetailContent.tsx` (+ `.module.css`) añade `CopiarCodigo` al Shipping Mark y deja que las acciones de Configuración continúen en varias líneas; `ClientAccountHeader.tsx` (+ `.module.css`) adapta las tarjetas al ancho; `ShippingMarkChip.tsx` devuelve el foco al cancelar la edición (el Escape del chip queda como en main hasta el corte de base de paneles, `useDialogA11y`).
+- **Pruebas:** `ClientsClient.test.tsx` (TBL-01), `ClientsClient.adjuntos.test.tsx` y `ClientsClient.contador.test.tsx` (mock de `usePathname`).
+
+Quedan fuera: los `loading.tsx` de Clientes (necesitan `PresentacionCarga` en `(app)/layout.tsx`, otro corte); el pie de `ClientDrawer.tsx` (`DrawerFooter` con `destructiveAction`/`primaryAction`/`className`), el aviso de alta con advertencia, el foco de apertura y el rastro con filtros, que dependen de la base de paneles; `FusionPanel` sin `className` en el pie; y las cifras de la 0687 en el estado de cuenta (`page.tsx` y sus pruebas, `ClientAccountHeader.test.tsx`), que conservan el formato de main.
+
+## 19. Corte 13 desde main: Proveedores, CRM, Dashboard y Club (2026-11-30)
+
+Rescate de la cadena del rebrand (punta `5227e7bb2`, base `fc36b40c5`), sobre `8d9e834f7` (piezas compartidas, #822) más `27d762aea` (`DrawerShell` con `tamano`, #817). Solo UI de las fases 3, 5 y 6 (paneles, encabezados, rastro de fila). Sin cambios de consultas, acciones de servidor, permisos ni cálculos.
+
+Allowlist exacta (`app/studio/(app)/`):
+- **proveedores/_components:** `OrderSignalDrawer`, `ServiceRequestDrawer`, `SupplierClaimDrawer` (`tamano="sm"`, formulario con `PanelesProveedor.module.css`, rejilla que baja de línea), `PackingListDrawer` (`tamano="lg"`, tabla con región desplazable y roles de tabla), `PanelesProveedor.module.css` (nuevo). Solo el `tamano` en `SupplierDrawer` (más clase y rejilla), `ProviderLinkDrawer` y `ScorecardTab`.
+- **crm/_components:** `CrmPestanas` (usa `EncabezadoPagina`), `LeadDrawer`, `TarjetaFichaDrawer`, `ConvertLeadDrawer` (bloqueo inmediato, error visible si la acción rechaza, sin `autoFocus`), `PanelesFase3.module.css` (nuevo), pruebas `ConvertLeadDrawer.test.tsx` y `paneles-fase3.test.tsx`.
+- **dashboard/_components:** `DashboardEditorDrawer`.
+- **club/_components:** `ClubClient`, `ClubEventDrawer`, `EventRegistrationDrawer`, `EventsView` (rastro de fila: `tab` y `highlight` en la URL) con `ClubClient.rastro.test.tsx` y `Eventos.rastro.test.tsx`.
+
+Quedan como en `main`: `proveedores/actions.ts` y el protocolo de guardado incierto de `SupplierDrawer` (con sus pruebas `borrador` y `transporte`, que dependen de `actions.ts`); `DrawerFooter` con `primaryAction` en `ProviderLinkDrawer` y `ScorecardTab` (esa prop no existe en esta base); las cifras de la 0687 en `DireccionTab`, `KommoBoardView`, `KommoClient` y sus pruebas `annual-billing`; `crm/loading.tsx` y `dashboard/loading.tsx` (el layout aún no envuelve `PresentacionCarga`); `dashboard-enlaces-existen.test.ts`. Aceptación: CI verde en la cabeza de la PR. A11Y-01: cumplimiento focal en pruebas DOM; recorrido visual pendiente.
+
+## 20. Corte de Operación desde main: Embarques, CN, Cola QR y Despacho (2026-11-30)
+
+Rescate de la cadena (punta `5227e7bb2`, base `fc36b40c5`) sobre el corte 11 (`095d65206`). Entre `fc36b40c5` y la base, `main` no tocó ningún archivo de estos cuatro módulos (#811-#813 de la SDD-0713 viven en `app/studio/practica/` y `lib/studio/practica/`), así que no hay conciliación con el modo de práctica. Solo presentación: ni consultas, ni `actions.ts`, ni permisos, ni cifras.
+
+Allowlist exacta:
+- **Embarques:** `app/studio/(app)/embarques/_components/{EmbarquesClient.tsx, ShipmentDetailDrawer.tsx, AsistenteBorrado.tsx, embarques-grupos.css}`: `EncabezadoPagina`, «Copiar contenedor» (`CopiarCodigo`), grupos por cliente como `<table>` nativa en `TableFrame` con `aria-expanded`/`aria-controls`, reflujo móvil de la cabecera del contenedor, paneles con `tamano="sm"` y pie con `DrawerFooter`. Pruebas: `__tests__/EmbarquesClient.{abrir, adjuntos, contenedores, peso, cajas-monto, facturar}.test.tsx` (solo la estructura de tabla; los montos siguen con el formato de `main`) y las nuevas `EmbarquesClient.{copia-contenedor, grupos-semantica}.test.tsx`.
+- **CN:** `app/studio/(app)/cn/_components/{EncabezadoCn.tsx, NewReceiptDrawer.tsx, RateSnapshotDrawer.tsx, cn-paneles.css}`: encabezado con `EncabezadoPagina`, recepción con `tamano="md"`, `DrawerFooter` y reflujo por contenedor, y el cierre bloqueado mientras el registro está en curso; tarifa con `tamano="sm"`. Pruebas: `NewReceiptDrawer.test.tsx` (mock de `DrawerFooter`) y la nueva `NewReceiptDrawer.cierre.test.tsx`.
+- **Cola QR:** `app/studio/(app)/cola-qr/_components/{QrQueueTable.tsx, QrQueueClient.tsx}`: nombres accesibles de casillas y filtros, casilla «todas» en estado mixto, estado de la selección en `role="status"`, barra que envuelve y foco al limpiar.
+- **Despacho:** `app/studio/(app)/despacho/page.tsx` y `_components/CreateOdDrawer.tsx` (enlaces internos con `Link`), `_components/DispatchQueueTable.tsx` (nombres accesibles de casilla y cantidad).
+- **Documentos:** esta adenda y `.agents/handoffs/sdd-0688-operacion-desde-main.md`.
+
+Quedan fuera, para un corte con revisión previa porque cambian sobre qué filas corre una acción o el envío: la selección por lote acotada a lo visible y el resultado que sobrevive al filtro en `AlmacenCnClient.tsx` (`BulkBar`), en `QrQueueClient.tsx` (alcance por filtros, cierre del panel) y en `DispatchClient.tsx`/`CreateOdDrawer.tsx` (la acción sube al cliente, valida el payload contra la selección y recorta las cajas a `boxes_total`), con sus pruebas `AlmacenCnClient.test.ts`, `__tests__/AlmacenCnClient.seleccion.test.tsx`, `__tests__/seleccion-lote.test.tsx` y `__tests__/DispatchClient.seleccion.test.tsx`; la guarda de reentrada de `createWithPostAction` en la recepción. Fuera por SDD-0687: `WarehouseKpis.tsx`, los montos `1.234,56` de `EmbarquesClient.encabezado-cliente`, `RateSnapshotDrawer.test`, `ReceiptRateCell.test` y `facturar-exc0674-action.test.ts`. Fuera por esperar a `PresentacionCarga`: los `loading.tsx` de Embarques y CN. Aceptación: CI verde en la cabeza de la PR. A11Y-01: cumplimiento focal en las pruebas DOM; recorrido visual en claro y oscuro pendiente.
+
+## 21. Corte de Nómina, TMS y Calendario (2026-11-30)
+
+Rescate de la cadena (punta `5227e7bb2`, base `fc36b40c5`) sobre la base de paneles (`095d65206`, #828). Solo presentación de la 0688: encabezados con `EncabezadoPagina`, `Campo` en los formularios de TMS, `tamano` en los paneles de Nómina, pie compuesto del acta de amonestación y radios con token en Calendario. Ningún cambio en cálculos, parseo o formato de cifras, reglas de nómina, consultas, acciones de servidor, permisos ni en los campos que se muestran de un empleado.
+
+Allowlist exacta:
+- **Nómina:** `app/studio/(app)/nomina/page.tsx` (encabezado) y `_components/{AmonestacionDrawer, AsistenciaDrawer, CuotaPrestamoDrawer, EditarEmpleadoDrawer, EmpleadoDrawer, EnviarComunicacionDrawer, FeriadoDrawer, GenerarCorteDrawer, GenerarFiniquitoDrawer, GenerarInvitacionDrawer, PagoPrestadorDrawer, PrestadorDrawer, PrestamoDrawer, PuestoDrawer, ReglasDrawer, RevisarSolicitudDrawer}.tsx` (`width` pasa a `tamano`; el pie del acta usa `DrawerFooter`; el pie de éxito de `EmpleadoDrawer` es `<footer>`), con la prueba `_components/__tests__/paneles-tamanos-pies.test.tsx` y el fixture ficticio `scripts/fixtures/nomina-paneles-datos.ts`.
+- **TMS:** `app/studio/(app)/tms/page.tsx` (encabezado) y `_components/{DriverDrawer, RouteDrawer, TruckDrawer}.tsx` (`Campo`, grupo accesible de paradas, `submitKeepingDraft`), con `__tests__/Campo.tms.test.tsx` y `__tests__/TruckDrawer.campos.test.tsx`.
+- **Calendario:** `_components/{AgendaView, CalendarClient, CalendarLegend, EventChip, MonthView, UpcomingHolidaysCard}.tsx` (radios con `--r-lg` y `--r-xs`).
+- **Encabezados:** `app/studio/_components/ui/nomina-tms-encabezados.test.tsx` y `scripts/fixtures/nomina-tms-encabezados-source.ts`.
+
+Quedan fuera: de la 0687, `type="number"` a texto decimal, ayuda decimal y `max` en `form-bits.tsx`, `ReglasDrawer`, `AsistenciaDrawer`, `CuotaPrestamoDrawer`, `EmpleadoDrawer`, `PagoPrestadorDrawer`, `PrestadorDrawer`, `PrestamoDrawer` y `RevisarSolicitudDrawer`, `actions.ts` y las pruebas que solo cambian expectativas de cifras (`entrada-humana*`, `ReglasDrawer.test`, `PrestamoDrawer.foco`, `conservar-lo-escrito`); de la fase 11, `useNominaDraftGuard`, su uso en `FeriadoDrawer` y `PuestoDrawer` y `borradores-piloto.test.tsx` (cambian cuándo se descarta un formulario: corte propio); `loading.tsx`, handoffs, evidencia y bancos de navegador.
+
+## 22. Aviso de cambios sin guardar, piloto en Nómina (2026-11-30)
+
+Rescate del piloto de la fase 11 (cadena `5227e7bb2`, commit `59c16c0ba`) que el corte de Nómina (§21) dejó fuera. Es el primero de los extras aprobados por Sam el 2026-11-20 (§9 y §11.4). Si el panel de Feriado o de Puesto tiene cambios sin guardar y la persona intenta cerrarlo (X, Cancelar, Escape o clic en el fondo), aparece una confirmación con «Seguir editando» (foco inicial) y «Descartar cambios»; sin cambios, cierra como hoy. Un guardado con éxito cierra sin preguntar, y mientras se guarda el cierre sigue bloqueado como antes. Se reutiliza `ConfirmDialog`; `DrawerShell` y `useDialogA11y` no se tocan: la confirmación es la capa modal superior (`isTopmostDialog`), así que Escape la cierra a ella y no al panel, y el foco vuelve al control que pidió el cierre.
+
+Allowlist exacta:
+- `app/studio/(app)/nomina/_components/useNominaDraftGuard.tsx` (hook local de Nómina; no entra al registro CMP-01, así que no hay que correr `pnpm components:index`).
+- `app/studio/(app)/nomina/_components/FeriadoDrawer.tsx` y `PuestoDrawer.tsx` (solo el cableado del hook).
+- `app/studio/(app)/nomina/_components/borradores-piloto.test.tsx`.
+- Esta spec y `.agents/handoffs/sdd-0688-aviso-sin-guardar-desde-main.md`.
+
+No cambia qué se guarda, las acciones de servidor, la validación ni los campos. Límite: solo intercepta cierres que pasan por el `onClose` del panel; no cubre atrás del navegador, recarga ni cambio de ruta. Los demás paneles de Nómina y el de proveedor (`c6da60c02`) quedan fuera.
+
+## 23. Tracking, presentación restante (2026-11-30)
+
+Rescate de la cadena (punta `5227e7bb2`, base `fc36b40c5`) sobre `main` `c985dabc7`, después de #816. Solo presentación de las fases 8, 13, 16 y 17: la lógica de Tracking (edición explícita, lector con permiso efectivo, foco de relectura, privacidad CN) queda como la dejó #816. Ningún campo que hoy se oculta pasa a verse, ni a `title`, `aria-*`, `data-*` o portapapeles: `Ficha` recibe los mismos pares ya filtrados y «Copiar» solo copia el código del envío, que ya se ve.
+
+Allowlist exacta, bajo `app/studio/(app)/tracking/[id]/`:
+- **Ficha (fase 8):** `_components/{ShipmentDataPanel, ShipmentPlanPanel}.tsx` cambian la lectura local por `Ficha`; `_components/ShipmentEditing.module.css` pierde `.reading`.
+- **Ejemplos dentro de campos (fase 8):** `_components/ShipmentExamples.module.css` (nuevo) y su clase en los campos de `ShipmentDataPanel`, `ShipmentPlanPanel`, `ChangeDestinationModal`, `FooterActions`, `ReassignClientPanel`, `StateActionsPanel` y `CargaDelEmbarque`. Cambian siete textos de ejemplo (`placeholder`) por otros cortos y genéricos; ninguno es etiqueta ni dato.
+- **Botón deshabilitado explicado (fase 13):** razones visibles con `aria-describedby` en `CargaDelEmbarque` (corregir y partir), `FooterActions` (cancelar y eliminar), `ReassignClientPanel` (pasar) y la clase de la razón de Guardar en `ShipmentDataPanel`; `Aviso` con `id` para asociarlo. `FooterActions` enfoca el motivo con `initialFocusRef` en vez de `autoFocus`.
+- **Reflujo:** `_components/CargaDelEmbarque.module.css` (nuevo) en los modales de carga.
+- **Migas y Copiar (fases 16 y 17):** `_components/ShipmentHeader.tsx` usa `Migas` y `CopiarCodigo`.
+- **Pruebas:** nuevas `__tests__/{ficha-consumidores, shipment-form-states, tracking-labels, tracking-encabezados-render, carga-razones, tracking-razones-resto, footer-retorno-foco}.test.tsx` (de la cadena; `puedeCorregir` del panel pasa a `puedeCorregirMedidas` y el registro ficticio sale de `scripts/fixtures/tracking-edicion-registro.ts`, ya en `main`) y el bloque de medidas en contenedor de `shipment-data-panel-cifras.test.tsx`.
+- **Documentos:** esta adenda y `.agents/handoffs/sdd-0688-tracking-residuo-desde-main.md`.
+
+Quedan fuera por ser lógica, y mandan los de `main`: el retiro de `AccessReadingBoundary` y del foco al error de relectura; el cambio de nombre `puedeCorregirMedidas` → `puedeCorregir` y el orden de imports de `page.tsx`; `cliente-identidad.ts` con «Sin cliente asignado» y «Nombre no registrado» y el nuevo texto de ayuda de identidad; en `ReassignClientPanel`, la guarda de solicitudes concurrentes, el reinicio del motivo, el botón «Revisar el cliente» y el manejo de la escritura que llega tarde. Con ellos, las pruebas `reasignar-orden`, `tracking-permiso-efectivo`, los cambios de `ocultar-nombres-cn`, `datos-reservados-actions`, `datos-lectura-actions`, `shipment-edicion-explicita`, `permiso-ficha-page` y el bloque de identidad de `shipment-data-panel-cifras`. Fuera por SDD-0687: `fmtNumeroPantalla` en `CargaDelEmbarque`. Fuera por esperar a `PresentacionCarga`: los tres `loading.tsx`. Aceptación: CI verde en la cabeza de la PR. A11Y-01: cumplimiento focal en pruebas DOM; recorrido visual en claro y oscuro pendiente.
+
+## 24. Barra de acciones por lote: CN, Cola QR y Despacho (2026-11-30)
+
+Fase 14 (§9, §11.4). Rescate de la cadena (punta `5227e7bb2`, base `fc36b40c5`) sobre `main` `c985dabc7`, con lo que el corte de Operación (§20) dejó fuera. Regla única: **la acción por lote corre solo sobre las filas marcadas que la tabla muestra ahora**, y la barra cuenta solo esas. La selección efectiva es siempre la intersección «marcadas ∩ filas recibidas del servidor»: nunca suma filas, solo puede quitarlas. Sin cambios en `actions.ts`, consultas, permisos, cifras ni migraciones.
+
+Comportamiento, antes → después:
+- **CN (`BulkBar`).** Antes, un refresco con los mismos filtros (por ejemplo, otra persona consolida WR-A y sale de «En almacén») dejaba WR-A marcada aunque ya no se viera: la barra decía «2 seleccionadas» y «Marcar pagados» enviaba `[A, B]`. Ahora la barra dice «1 seleccionadas», el aviso de confirmación nombra solo WR-B y la acción recibe `["B"]`. Cambiar un filtro sigue vaciando la selección (alcance = query). Un lote en curso conserva sus ids y muestra «Procesando… WR-A»; su resultado (éxito o error, con los códigos enviados) sobrevive al cambio de filtro y no borra una selección nueva. Las cinco acciones, «Congelar tarifas pendientes» y «Eliminar…» quedan deshabilitadas mientras hay un envío (`useTransition`, mismo patrón que `ActionButton`) y con guarda de reentrada.
+- **Cola QR.** Antes, marcar A y cambiar almacén o prioridad no limpiaba: con solo B a la vista, «Asignar impresora» abría el panel con A. Ahora cambiar pestaña, almacén o prioridad limpia y cierra el panel; un refresco que retira A o la saca de «pendiente» la quita también del panel abierto («1 orden a procesar»). El envío sigue con `useActionState` y el pie de `DrawerShell` deshabilitado en curso.
+- **Despacho.** Antes, el panel ya recibía solo los paquetes visibles, pero la barra contaba también los ocultos y la cantidad tecleada podía superar `boxes_total` (el servidor la recortaba). Ahora la cuenta es la visible, la cantidad se acota en pantalla a `1..boxes_total` (igual que ya hace el servidor; `createDispatchOrderAction` y `validateCreateDispatchOrderInput` no cambian) y los paquetes con `boxes_total = 0` no se pueden marcar. `useActionState` sube a `DispatchClient` para que el resultado sobreviva al cierre del panel; antes de llamar a la acción de servidor, el cliente compara el payload del formulario con la selección vigente y, si difiere, no la llama («La selección cambió…»). Es un control adicional, no reemplaza ninguno del servidor.
+
+Allowlist exacta:
+- `app/studio/(app)/cn/_components/AlmacenCnClient.tsx` (con guarda si falta `ResizeObserver`), `AlmacenCnClient.test.ts`, `__tests__/AlmacenCnClient.seleccion.test.tsx` (nueva).
+- `app/studio/(app)/cola-qr/_components/{QrQueueClient.tsx, BatchPrintDrawer.tsx}`, `__tests__/seleccion-lote.test.tsx` (nueva, con un caso añadido de doble envío).
+- `app/studio/(app)/despacho/_components/{DispatchClient.tsx, CreateOdDrawer.tsx}`, `__tests__/DispatchClient.seleccion.test.tsx` (nueva).
+- `lib/i18n/es-VE/warehouse.ts` y `lib/i18n/zh-CN/warehouse.ts` (textos de la barra por lote, corrección `b0fbc52bc`).
+- Esta adenda y `.agents/handoffs/sdd-0688-barra-lote-desde-main.md`.
+
+Correcciones de la revisión (`b0fbc52bc`):
+- Despacho muestra solo el resultado del envío actual (clave de envío).
+- CN tiene botón «Cerrar aviso» y el aviso se borra al empezar otra selección, nunca por tiempo.
+- Cola QR: la acción de imprimir se movió del panel a `QrQueueClient`; mientras imprime no se recorta la selección ni se cierra el panel.
+- Despacho: si falla la lectura de la selección, el aviso dice que no se envió nada.
+
+Quedan fuera: la guarda de reentrada de `createWithPostAction` en `NewReceiptDrawer.tsx` (es la recepción, no el lote); `WarehouseKpis.tsx`, `RateSnapshotDrawer.test.tsx` y `ReceiptRateCell.test.tsx` (SDD-0687); `cn/loading.tsx` (espera `PresentacionCarga`) y el cambio de `cn-paneles.css` (solo une dos líneas). Carril: revisión previa (cambia sobre qué filas corren escrituras de Operación). Aceptación: CI verde en la cabeza de la PR y revisión independiente.
+
+## 25. Fase 10 · Portal, botones y mensajes (2026-11-30)
+
+Sobre `main` `c985dabc7`. Solo reglas 1 a 9 (§11.3, opción 2); las medidas del Portal no entran. De la cadena (`fc36b40c5..5227e7bb2`) se rescata `49c5f6c19` (Copiar código y Marcar lección), sin el BOM y sin cambiar los errores que ya devuelve la acción de la lección; `94420370e` (foco del cajón móvil) no es de botones ni mensajes y queda fuera. Ninguna acción de servidor, validación, monto, sesión, ruta ni permiso cambia; en Reportar pago solo se agrega una prueba.
+
+**Inventario medido** (125 TSX de producto, 132 `<button>` en 46 archivos): `<button>` sin `type`, 0 (el único hallazgo era un `<button` dentro de un comentario de `PrintButton.tsx`); envíos que se deshabilitan sin `aria-busy`, 4 (Quitar foto, Quitar empresa, Cancelar solicitud, Borrar proveedor); doble clic sin candado o sin aviso de espera, 2 (Copiar código, Marcar lección); aviso de formulario fuera de su lugar (regla 9), 6 (empresa, cotización, avanzar estimado, eliminar dirección, quitar empresa, cancelar solicitud); «OK» o «Aceptar», 0. Reportar pago y Cancelar reporte ya cumplían.
+
+Allowlist exacta:
+- **Perfil:** `app/portal/(app)/perfil/{AvatarEditor, BillingIdentityCard, CopyCodeButton, DataChangeEditor, PortalAddresses}.tsx` y `perfil/empresa/BillingIdentityForm.tsx`.
+- **Inicio y otras:** `app/portal/_components/{PortalPushOptIn, AdvanceToCotizacionButton, PortalFieldError}.tsx` (este último, solo el comentario), `app/portal/(app)/cotizaciones/CotizacionRequestForm.tsx`, `app/portal/(app)/proveedores/SuppliersClient.tsx` (`aria-busy`) y `app/portal/(app)/academia/_components/MarkLessonButton.tsx`.
+- **Pruebas:** `app/portal/__tests__/botones-portal-contract.test.ts` (todo `<button>` con `type`, envío deshabilitado con `aria-busy`, sin «OK» ni «Aceptar» y aviso encima del pie; piso de 40 archivos y 120 botones, nueve mutantes) y `app/portal/botones-doble-clic-0688.test.tsx` (doble clic en Perfil, Academia y Reportar pago).
+- Esta adenda y `.agents/handoffs/sdd-0688-fase10-portal-desde-main.md`.
+
+**Textos que cambian (para Sam):**
+
+| Pantalla | Antes | Después | Motivo |
+|---|---|---|---|
+| Perfil › Direcciones | «+ Agregar» | «+ Agregar dirección» | Regla 1 |
+| Inicio y Soporte › notificaciones activas | «Desactivar» | «Desactivar notificaciones» | Regla 1, par de «Activar notificaciones» |
+| Perfil › Quitar foto (mientras trabaja) | «Sí, quitar» | «Quitando…» | BTN-01 §5 |
+| Perfil › Copiar código (mientras copia; sin portapapeles) | — | «Copiando…»; «No pudimos copiar el código. Selecciona el código y usa Ctrl+C o la opción Copiar de tu dispositivo.» y el campo «Código para copiar manualmente» | Rescate de `49c5f6c19` |
+| Academia › lección (corte de red) | pantalla de error | «No pudimos guardar el cambio de esta lección. Intenta de nuevo.» | Rescate de `49c5f6c19` |
+
+**Pendiente (no entra en esta PR):**
+- Regla 1: «Borrar» y «Sí, borrar» de Proveedores no son del vocabulario (§3 dice «Eliminar»); «Nuevo caso» (Reclamos), «Reintentar» (`error.tsx`), «Comparar» (selector de vista), «Descargar / imprimir» (Etiquetas) y «Volver» (Perfil). Cambiar el verbo lo decide Sam.
+- Regla 2: Etiquetas de la compra muestra cuatro acciones en el encabezado y la fila de dirección tres (Editar, Predeterminar, Eliminar). El Portal no tiene menú de acciones; hace falta decidir la pieza.
+- Regla 5: unas doce acciones llevan la flecha o el visto después del texto (Registrar compra, Pedir cotización, Guardar dirección, etc.). Moverlas cambia la vista: va con el rediseño o con OK de Sam.
+- Regla 6: `truncate` o `whitespace-nowrap` en botones del menú lateral, la barra superior, el menú de cuenta, el selector de vista, `BloqueProveedor` y «Predeterminar». Son del cromo del Portal (medidas).
+- Reglas 7 y 8: los avisos de Copiado de Etiquetas, Referidos y la calculadora son toasts con la información a la vista; no se midió su duración.
+
+Aceptación: CI verde en la cabeza de la PR. A11Y-01: cumplimiento focal en pruebas DOM; recorrido visual en claro y oscuro pendiente.
+
+## 26. Facturación, Cobranzas y Estimados (2026-11-30)
+
+Rescate de la cadena (punta `5227e7bb2`, base `fc36b40c5`) sobre `main` `04fb54a58`. Solo presentación de las fases 16 y 17 en el detalle de factura. `main` no cambió Facturación ni Cobranzas después de `fc36b40c5`; en Estimados ya trae la miga «Estimados» (#826) y el reflujo del nombre y del valor Cliente, así que no queda nada por traer allí.
+
+Allowlist exacta:
+- `app/studio/(app)/facturacion/[code]/page.tsx`: `Migas` («Facturación / código») en vez de «Volver al listado» (F16); `CopiarCodigo` del código de la factura, que ya se ve, y `overflowWrap: "anywhere"` en ese código (F17). No cambia qué datos se muestran ni ningún monto.
+- `app/studio/_components/__tests__/claridad-t5e-contract.test.ts`: el contrato de «volver» comprueba la miga de la factura y su objetivo de 44 px en `Migas.module.css`, como en la cadena; Reportes conserva su comprobación.
+- Esta adenda y `.agents/handoffs/sdd-0688-facturacion-cobranzas-estimados-desde-main.md`.
+
+Quedan fuera:
+- **SDD-0687 (cifras):** todo `CobranzasClient`, `CobranzaDrawer`, `IdentifyPaymentDrawer`, `PendingReportsNotice`, `RecordatoriosDrawer`, `cobranzas/actions.ts` y `page.tsx`; en Facturación `FacturacionClient` (filas y KPI), `InvoiceDetailClient`, `InvoiceDrawer`, `StudioInvoicePaymentReports`, `InvoiceDetailPresentation.module.css` y el resto de `[code]/page.tsx`; sus pruebas (`*.cifras`, `*.bs`, `*.sin-tasa`, `*.abrir`, `*.moneda`, `hoy-caracas`, `factura-congela-la-tasa`, `PendingReportsNotice`). También dos commits que la cadena rotuló 0688 pero son formato de cifras: `ee5141c83` (IVA y tasa FX con `fmtNumeroPantalla`, con `detalle-cifras.test.tsx`) y `ba222c747` (`fmtUsd` en Estimados, con `cifras-humanas.test.tsx`).
+- **Fase 18 (paginación en servidor):** `62b01c266`, `90f6b0109` y `6e10647eb` en `FacturacionClient.tsx` y `facturacion/page.tsx` (orden, páginas, exportar página, intención de búsqueda pendiente, `invoice-list-page`, `listInvoicePage`) con `FacturacionClient.{paginacion,intencion}.test.tsx`. Dependen de la migración `0573_facturacion_pagina_y_conteos` y piden el OK nominal de Sam.
+- **Carga:** los cuatro `loading.tsx` (esperan `PresentacionCarga`); los `layout.tsx` de Cobranzas y Facturación quedan iguales (la cadena los cambió y los devolvió).
+
+Cobranzas no recibe nada: sus tres commits de la 0688 eran `loading.tsx` y el ida y vuelta de `layout.tsx`. Carril: revisión previa (`scripts/carril.mjs` marca toda ruta `facturacion/`), aunque no cambian acciones, consultas, permisos, montos ni migraciones. Aceptación: CI verde en la cabeza de la PR y revisión independiente.

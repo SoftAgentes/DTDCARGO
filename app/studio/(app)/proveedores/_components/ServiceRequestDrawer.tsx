@@ -1,5 +1,7 @@
 "use client";
 
+import styles from "./PanelesProveedor.module.css";
+
 /**
  * ServiceRequestDrawer — el asesor ATIENDE una solicitud de servicio de
  * recepción (SDD-0098, PORT-1). Muestra el contexto (compra, cliente, notas,
@@ -85,14 +87,14 @@ export function ServiceRequestDrawer({
       subtitle={`Solicitud del cliente ${request.client_markbox}`}
       onClose={onClose}
       pending={pending}
-      width={560}
+      tamano="sm"
     >
-      <div style={{ flex: 1, overflowY: "auto", padding: "20px 22px" }}>
+      <div className={styles.formulario} style={{ flex: 1, overflowY: "auto", padding: "20px 22px" }}>
         {/* Contexto en solo-lectura */}
         <div
           style={{
             display: "grid",
-            gridTemplateColumns: "1fr 1fr",
+            gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 180px), 1fr))",
             gap: 16,
             marginBottom: 20,
           }}

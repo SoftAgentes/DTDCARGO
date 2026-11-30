@@ -11,9 +11,7 @@
  *  - shipment_service: cambia la matriz de estados aplicables.
  *  - status: se modifica via StateActionsPanel.
  *  - client_name + client_markbox: vienen de la base de clientes externa
- *    (Excel/sistema CRM futuro). Bloqueados en edicion. Solo se setean al
- *    momento de crear el envio (form /nuevo). Cuando llegue el modulo de
- *    Clientes, estos se sincronizan, no se editan aca.
+ *    y se leen como texto, sin cambios en su asignación.
  *  - deleted_at: solo via boton "Eliminar envio".
  *
  * SDD-0531 · con `nombresOcultos` (región China, no admin) el envío llega sin
@@ -22,10 +20,18 @@
  * en el servidor en vez de pisarla con el campo vacío.
  */
 
-import { useActionState, useState } from "react";
+import { startTransition, useActionState, useId, useLayoutEffect, useRef, useState } from "react";
+import { Ficha } from "@/app/studio/_components/ui/Ficha";
+import { Aviso } from "@/app/studio/_components/ui/Aviso";
+import { AccessReadingBoundary } from "./AccessReadingBoundary";
+import styles from "./ShipmentExamples.module.css";
+import editing from "./ShipmentEditing.module.css";
 import { updateShipment, type ActionState } from "../actions";
 import { updateShipmentSinUbicacion } from "../datos-reservados-actions";
+import { leerDatosEnvio, type LecturaDatosEnvio } from "../datos-lectura-actions";
 import { NumericInput } from "@/app/studio/_components/ui/NumericInput";
+import { formatCbm } from "@/lib/shared/cbm";
+import { DECIMALES_POR_MODO } from "@/lib/shared/cifras";
 import {
   VEHICLE_CATEGORY_OPTIONS,
   type Shipment,
@@ -34,29 +40,225 @@ import {
 import { ChangeDestinationModal } from "./ChangeDestinationModal";
 
 const initialState: ActionState = {};
+// Mismo formato de lectura que NumericInput para peso; no interpreta entradas.
+const formatoPeso = new Intl.NumberFormat("es-VE", {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: DECIMALES_POR_MODO.medida,
+  useGrouping: "always",
+});
 
 const TERMINAL_STATUSES: ShipmentStatus[] = ["delivered", "cancelled"];
+const DATA_FIELDS = [
+  "origin", "destination", "destination_gps", "vehicle_category",
+  "vehicle_model", "notes", "weight_kg", "volume_m3",
+] as const;
+const READ_FIELDS = [...DATA_FIELDS, "status", "shipment_service"] as const;
 
-export function ShipmentDataPanel({
+type DataProps = {
+  shipment: Shipment;
+  canEdit?: boolean;
+  nombresOcultos?: boolean;
+  enContenedor?: boolean;
+  puedeCorregirMedidas?: boolean;
+};
+
+type Relectura =
+  | { fase: "inicial" | "pendiente" | "leyendo" }
+  | { fase: "error"; error: string }
+  | { fase: "lista"; datos: LecturaDatosEnvio };
+
+function cambiaronDatos(
+  anterior: LecturaDatosEnvio,
+  posterior: Shipment,
+  { nombresOcultos, enContenedor }: Pick<DataProps, "nombresOcultos" | "enContenedor">,
+) {
+  return READ_FIELDS.some(campo => {
+    if (nombresOcultos && campo === "destination_gps") return false;
+    if (enContenedor && (campo === "weight_kg" || campo === "volume_m3")) return false;
+    return anterior[campo] !== posterior[campo];
+  });
+}
+
+export function ShipmentDataPanel(props: DataProps) {
+  // Cambiar envío, permiso o frontera de privacidad invalida el borrador. Una
+  // actualización ordinaria de props conserva lo escrito hasta Cancelar.
+  return <AccessReadingBoundary canEdit={!!props.canEdit}><DataSection key={`${props.shipment.id}:${!!props.canEdit}:${!!props.nombresOcultos}:${!!props.enContenedor}`} {...props} /></AccessReadingBoundary>;
+}
+
+function DataSection({ shipment: recibido, ...props }: DataProps) {
+  const [draft, setDraft] = useState<Shipment | null>(null);
+  const [filas, setFilas] = useState(() => ({ observada: recibido, baseInicial: recibido }));
+  const [relectura, setRelectura] = useState<Relectura>({ fase: "inicial" });
+  const intentoActivo = useRef<{ inicio: Shipment; invalidado: boolean } | null>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const actualizar = useRef<HTMLButtonElement>(null);
+  const estadoId = useId();
+  const readError = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => { if (relectura.fase === "error") readError.current?.focus(); }, [relectura]);
+  const editor = useRef<HTMLDivElement>(null);
+  const returnFocus = useRef(false);
+  const focusAfterRead = useRef(false);
+
+  if (filas.observada !== recibido) {
+    // La fecha solo ordena las props antes del primer guardado.
+    const aceptarBaseInicial = relectura.fase === "inicial" &&
+      !(Date.parse(recibido.updated_at) < Date.parse(filas.baseInicial.updated_at));
+    setFilas({
+      observada: recibido,
+      baseInicial: aceptarBaseInicial ? recibido : filas.baseInicial,
+    });
+    // Una prop discrepante puede invalidar la base, pero ninguna prop la acredita.
+    if (relectura.fase === "lista" && cambiaronDatos(relectura.datos, recibido, props)) {
+      setRelectura({ fase: "pendiente" });
+    }
+  }
+  const shipment = relectura.fase === "inicial" ? filas.baseInicial
+    : relectura.fase === "lista" ? { ...recibido, ...relectura.datos }
+      : recibido;
+  const awaitingRow = relectura.fase !== "inicial" && relectura.fase !== "lista";
+  const reading = relectura.fase === "leyendo";
+  const message = reading ? "Actualizando datos…"
+    : awaitingRow ? "Actualización de la ficha pendiente."
+      : relectura.fase === "lista" ? "Datos actualizados." : "";
+
+  useLayoutEffect(() => {
+    const intento = intentoActivo.current;
+    if (intento && cambiaronDatos(intento.inicio, recibido, props)) intento.invalidado = true;
+  }, [recibido, props]);
+  useLayoutEffect(() => () => { intentoActivo.current = null; }, []);
+
+  useLayoutEffect(() => {
+    if (draft) editor.current?.querySelector<HTMLElement>("input:not([type=hidden]),textarea,select")?.focus();
+    else if (returnFocus.current) { returnFocus.current = false; trigger.current?.focus(); }
+  }, [draft]);
+  useLayoutEffect(() => {
+    if (relectura.fase !== "lista" || !focusAfterRead.current) return;
+    focusAfterRead.current = false;
+    if (draft) editor.current?.querySelector<HTMLElement>("input:not([type=hidden]),textarea,select")?.focus();
+    else trigger.current?.focus();
+  }, [draft, relectura.fase]);
+
+  const [showSaved, setShowSaved] = useState(false);
+  const close = () => { returnFocus.current = true; setDraft(null); };
+  const savedData = () => {
+    setShowSaved(true);
+    setRelectura({ fase: "pendiente" });
+    close();
+  };
+
+  const actualizarDatos = async () => {
+    if (!props.canEdit || !awaitingRow || intentoActivo.current) return;
+    const intento = { inicio: recibido, invalidado: false };
+    intentoActivo.current = intento;
+    setRelectura({ fase: "leyendo" });
+    try {
+      const resultado = await leerDatosEnvio(recibido.id, {
+        nombresOcultos: !!props.nombresOcultos,
+        enContenedor: !!props.enContenedor,
+      });
+      if (intentoActivo.current !== intento) return;
+      if (intento.invalidado) {
+        setRelectura({ fase: "error", error: "Los datos cambiaron durante la lectura. Actualiza los datos de nuevo." });
+      } else if (!resultado.ok) {
+        setRelectura({ fase: "error", error: resultado.error });
+      } else {
+        focusAfterRead.current = document.activeElement === actualizar.current;
+        setShowSaved(false);
+        setRelectura({ fase: "lista", datos: resultado.datos });
+      }
+    } catch {
+      if (intentoActivo.current === intento) {
+        setRelectura({ fase: "error", error: "No pudimos actualizar los datos. Intenta de nuevo." });
+      }
+    } finally {
+      if (intentoActivo.current === intento) intentoActivo.current = null;
+    }
+  };
+
+  return <section className={editing.section} aria-label="Sección de datos">
+    {!draft && props.canEdit && <button ref={trigger} type="button" className="studio-btn studio-btn-primary studio-btn-sm" onClick={() => setDraft(shipment)}>Editar datos</button>}
+    <div ref={editor}>
+      <DataContent
+        key={draft ? "editor" : "lectura"}
+        {...props}
+        shipment={draft ?? shipment}
+        serverShipment={shipment}
+        awaitingRow={awaitingRow}
+        canEdit={!!draft && props.canEdit}
+        onCancel={close}
+        onSaved={savedData}
+      />
+    </div>
+    {awaitingRow && props.canEdit && (
+      <button
+        ref={actualizar}
+        type="button"
+        className="studio-btn studio-btn-ghost studio-btn-sm"
+        aria-disabled={reading}
+        aria-busy={reading}
+        aria-describedby={estadoId}
+        onClick={actualizarDatos}
+      >
+        Actualizar datos
+      </button>
+    )}
+    <p id={estadoId} role="status" className={editing.status}>{showSaved ? "Datos guardados. " : ""}{message}</p>
+    {relectura.fase === "error" && <Aviso tono="error" compacto ref={readError} tabIndex={-1}>{relectura.error}</Aviso>}
+  </section>;
+}
+
+function DataContent({
   shipment,
+  serverShipment,
+  awaitingRow,
+  canEdit = false,
   nombresOcultos = false,
   enContenedor = false,
-}: {
-  shipment: Shipment;
-  nombresOcultos?: boolean;
-  /** SDD-0673: en un contenedor, peso y CBM se cambian con «Corregir medidas». */
-  enContenedor?: boolean;
+  puedeCorregirMedidas = false,
+  onCancel,
+  onSaved,
+}: DataProps & {
+  serverShipment: Shipment;
+  awaitingRow: boolean;
+  onCancel: () => void;
+  onSaved: () => void;
 }) {
   const action = (
     nombresOcultos ? updateShipmentSinUbicacion : updateShipment
   ).bind(null, shipment.id);
-  const [state, formAction, isPending] = useActionState(action, initialState);
+  const sending = useRef(false);
+  const formRef = useRef<HTMLFormElement>(null);
+  const openingValues = useRef<FormData | null>(null);
+  const [categoryCorrected, setCategoryCorrected] = useState(false);
+  useLayoutEffect(() => {
+    if (formRef.current) openingValues.current = new FormData(formRef.current);
+  }, []);
+  const [state, formAction, isPending] = useActionState(async (previous: ActionState, fd: FormData) => {
+    try {
+      const result = await action(previous, fd);
+      if (result.ok) onSaved();
+      return result;
+    } catch { return { error: "No pudimos guardar. Intenta de nuevo." }; }
+    finally {
+      setCategoryCorrected(false);
+      sending.current = false;
+    }
+  }, initialState);
   const [showChangeDest, setShowChangeDest] = useState(false);
-  const canChangeDest = !TERMINAL_STATUSES.includes(shipment.status);
+  const errorRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => { if (state.error) errorRef.current?.focus(); }, [state]);
+  const canChangeDest = !TERMINAL_STATUSES.includes(serverShipment.status);
+  const categoryError = categoryCorrected ? undefined : state.fieldErrors?.vehicle_category;
+  const categoryOnlyError = state.fieldErrors?.vehicle_category && Object.keys(state.fieldErrors).length === 1;
+  const formError = categoryCorrected && categoryOnlyError ? undefined : state.error;
 
   // Dirty state — solo cuenta los campos editables.
   // client_name y client_markbox NO se chequean: son readonly (vienen de BD externa).
   const [dirty, setDirty] = useState(false);
+  const guardarDisabled = !dirty || isPending || awaitingRow;
+  const razonGuardar = isPending ? "Espera a que terminen de guardarse los cambios."
+    : awaitingRow ? "Usa Actualizar datos para volver a guardar. Tu borrador se conserva aquí."
+      : !dirty ? "No hay cambios para guardar." : null;
   const checkDirty = (e: React.FormEvent<HTMLFormElement>) => {
     const form = e.currentTarget;
     const fd = new FormData(form);
@@ -74,6 +276,8 @@ export function ShipmentDataPanel({
 
   const isTerrestre = shipment.shipment_service === "transporte_terrestre";
   const showVehicle = isTerrestre || shipment.vehicle_category;
+  // El selector anterior iniciaba en la opción vacía si el valor no era canónico.
+  const vehicleCategory = VEHICLE_CATEGORY_OPTIONS.find((option) => option.value === shipment.vehicle_category);
   const showGps = !nombresOcultos && (isTerrestre || shipment.destination_gps);
   const showGpsReservado = nombresOcultos && isTerrestre;
 
@@ -87,78 +291,80 @@ export function ShipmentDataPanel({
       ? `https://maps.google.com/?q=${encodeURIComponent(gpsValue.trim())}`
       : null;
 
+  const identidad = (<>
+      <Ficha nombre="Identidad del cliente" pares={[
+        ...(!nombresOcultos ? [{
+          etiqueta: "Cliente",
+          valor: serverShipment.client_name?.trim() ? serverShipment.client_name : "Sin dato",
+        }] : []),
+        { etiqueta: "Shipping Mark", valor: serverShipment.client_markbox?.trim() ? serverShipment.client_markbox : "Sin Shipping Mark", monoespaciado: true },
+      ]} />
+      <p className={editing.help}>{nombresOcultos ? "El Shipping Mark viene de la base de clientes — no se edita acá. Por privacidad, el nombre del cliente no se muestra en tu región." : "Cliente y Shipping Mark vienen de la base de clientes — no se editan acá."}</p>
+
+  </>);
+
+  const medidas = (
+    <Ficha nombre="Medidas del embarque" pares={[
+      { etiqueta: "Peso", valor: shipment.weight_kg == null ? "Sin dato" : `${formatoPeso.format(shipment.weight_kg === 0 ? 0 : shipment.weight_kg)} kg` },
+      { etiqueta: "Volumen", valor: shipment.volume_m3 == null ? "Sin dato" : formatCbm(shipment.volume_m3, { unit: true }) },
+    ]} />
+  );
+
+  if (!canEdit) {
+    const datos: Array<[etiqueta: string, valor?: string | null]> = [
+      ["Origen", shipment.origin],
+      ["Destino", shipment.destination],
+    ];
+    if (showGps) datos.push(["GPS destino", shipment.destination_gps]);
+    if (showVehicle) datos.push(
+      ["Categoría vehículo", vehicleCategory?.label ?? shipment.vehicle_category],
+      ["Modelo vehículo", shipment.vehicle_model],
+    );
+    datos.push(["Notas", shipment.notes]);
+    return (
+      <section aria-label="Datos del envío">
+        <div className="studio-eyebrow">Datos del envío</div>
+        {identidad}
+        <Ficha nombre="Datos del embarque" pares={datos.map(([etiqueta, valor]) => ({
+          etiqueta, valor: valor?.trim() ? valor : "Sin dato", multilinea: true,
+        }))} />
+        {medidas}
+        {showGpsReservado && <p className="studio-label">La ubicación de entrega no se muestra en tu región.</p>}
+      </section>
+    );
+  }
+
   return (
     <>
     {/* Sin `noValidate` (SDD-0687): un peso o CBM rechazado por NumericInput (por
         ejemplo «1,234.5») marca el campo inválido y el navegador bloquea el
         envío; con `noValidate` el oculto viajaba vacío y la acción guardaba null. */}
-    <form action={formAction} onChange={checkDirty}>
+    <form ref={formRef} onSubmit={(event) => {
+      event.preventDefault();
+      const initial = openingValues.current;
+      if (!canEdit || awaitingRow || isPending || sending.current || !initial || !event.currentTarget.reportValidity()) return;
+      const fd = new FormData(event.currentTarget);
+      // La acción escribe la fila editable completa. Solo se actualiza el
+      // payload intacto cuando llegó un valor vigente distinto del de apertura.
+      for (const field of DATA_FIELDS) {
+        if ((nombresOcultos && field === "destination_gps") ||
+            (enContenedor && (field === "weight_kg" || field === "volume_m3"))) continue;
+        if (serverShipment[field] !== shipment[field] && fd.get(field) === initial.get(field)) {
+          fd.set(field, String(serverShipment[field] ?? ""));
+        }
+      }
+      sending.current = true;
+      startTransition(() => formAction(fd));
+    }} onChange={checkDirty}>
+      <fieldset className={editing.fields} disabled={isPending}>
       <div className="studio-eyebrow" style={{ marginBottom: 14 }}>
         Datos del envío
       </div>
 
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "1fr 1fr",
-          gap: 14,
-          marginBottom: 6,
-        }}
-      >
-        {!nombresOcultos && (
-          <div>
-            <label className="studio-label" htmlFor="client_name">
-              <span style={{ marginRight: 6 }}>🔒</span> Cliente
-            </label>
-            <input
-              id="client_name"
-              name="client_name"
-              className="studio-input"
-              defaultValue={shipment.client_name ?? ""}
-              placeholder="—"
-              readOnly
-              disabled
-              title="El cliente se gestiona desde la base de clientes (futuro: sync con Excel)"
-            />
-          </div>
-        )}
-        <div>
-          <label className="studio-label" htmlFor="client_markbox">
-            <span style={{ marginRight: 6 }}>🔒</span> Shipping Mark
-          </label>
-          <input
-            id="client_markbox"
-            name="client_markbox"
-            className="studio-input studio-input-mono"
-            defaultValue={shipment.client_markbox ?? ""}
-            placeholder="—"
-            readOnly
-            disabled
-            title="El Shipping Mark viene de la base de clientes (futuro: sync con Excel)"
-          />
-        </div>
-      </div>
-      <p
-        style={{
-          font: "500 11px/1.4 var(--f-sans)",
-          color: "var(--ink-soft)",
-          margin: "0 0 14px",
-          letterSpacing: "0.02em",
-        }}
-      >
-        {nombresOcultos
-          ? "El Shipping Mark viene de la base de clientes — no se edita acá. Por privacidad, el nombre del cliente no se muestra en tu región."
-          : "Cliente y Shipping Mark vienen de la base de clientes — no se editan acá."}
-      </p>
+      {identidad}
 
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "1fr 1fr",
-          gap: 14,
-          marginBottom: showGps || showGpsReservado ? 8 : 14,
-        }}
-      >
+      <h3 className={editing.heading}>Recorrido</h3>
+      <div className={editing.grid}>
         <div>
           <label className="studio-label" htmlFor="origin">
             Origen
@@ -168,20 +374,21 @@ export function ShipmentDataPanel({
             name="origin"
             className="studio-input"
             defaultValue={shipment.origin ?? ""}
-            placeholder="Yiwu, Caracas, etc."
           />
         </div>
-        <div>
-          <label
-            className="studio-label"
-            htmlFor="destination"
+        <div className={editing.destination}>
+          <div
             style={{
               display: "flex",
               justifyContent: "space-between",
               alignItems: "center",
+              flexWrap: "wrap",
+              gap: "var(--s-2)",
             }}
           >
-            <span>Destino</span>
+            <label className="studio-label" htmlFor="destination">Destino</label>
+          </div>
+          <input id="destination" name="destination" className="studio-input" defaultValue={shipment.destination ?? ""} />
             {canChangeDest && (
               <button
                 type="button"
@@ -201,14 +408,6 @@ export function ShipmentDataPanel({
                 Cambiar destino →
               </button>
             )}
-          </label>
-          <input
-            id="destination"
-            name="destination"
-            className="studio-input"
-            defaultValue={shipment.destination ?? ""}
-            placeholder="Valencia, Maracaibo, etc."
-          />
         </div>
       </div>
 
@@ -232,89 +431,62 @@ export function ShipmentDataPanel({
 
       {/* GPS destino — solo terrestre o si ya tiene valor */}
       {showGps && (
-        <div
-          style={{
-            padding: "12px 14px",
-            background: "var(--success-bg)",
-            border: "1px dashed var(--success)",
-            borderRadius: 8,
-            marginBottom: 14,
-          }}
-        >
-          <label
-            className="studio-label"
-            htmlFor="destination_gps"
-            style={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-            }}
-          >
-            <span>📍 GPS destino {isTerrestre && <span style={{ color: "var(--ink-soft)", fontWeight: 500 }}>(recomendado)</span>}</span>
+        <div className={editing.gps}>
+          <div className={editing.gpsHead}>
+            <label className="studio-label" htmlFor="destination_gps"><span>GPS destino {isTerrestre && <span style={{ color: "var(--ink-soft)", fontWeight: 500 }}>(recomendado)</span>}</span></label>
             {gpsMapsUrl && (
               <a
                 href={gpsMapsUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                style={{
-                  font: "600 10.5px/1 var(--f-sans)",
-                  color: "var(--success)",
-                  textDecoration: "none",
-                  letterSpacing: "0.04em",
-                  textTransform: "none",
-                }}
               >
                 Abrir en Google Maps ↗
               </a>
             )}
-          </label>
+          </div>
           <input
             id="destination_gps"
             name="destination_gps"
-            className="studio-input"
+            className={`studio-input ${styles.ejemplo}`}
             defaultValue={shipment.destination_gps ?? ""}
-            placeholder="10.4806, -66.9036  o  https://maps.app.goo.gl/…"
+            placeholder="Coordenadas o enlace de Maps"
             autoComplete="off"
           />
         </div>
       )}
 
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "1fr 1fr",
-          gap: 14,
-          marginBottom: 14,
-        }}
-      >
-        <div>
-          <label className="studio-label" htmlFor="weight_kg">
-            Peso
-          </label>
-          <NumericInput
-            id="weight_kg"
-            name={enContenedor ? undefined : "weight_kg"}
-            type="weight"
-            min={0}
-            defaultValue={shipment.weight_kg ?? null}
-            disabled={enContenedor}
-          />
+      <h3 className={editing.heading}>Medidas</h3>
+      {enContenedor ? (
+        medidas
+      ) : (
+        <div className={editing.grid}>
+          <div>
+            <label className="studio-label" htmlFor="weight_kg">
+              Peso
+            </label>
+            <NumericInput
+              id="weight_kg"
+              name="weight_kg"
+              type="weight"
+              min={0}
+              defaultValue={shipment.weight_kg ?? null}
+            />
+          </div>
+          <div>
+            <label className="studio-label" htmlFor="volume_m3">
+              Volumen
+            </label>
+            <NumericInput
+              id="volume_m3"
+              name="volume_m3"
+              type="volume"
+              min={0}
+              defaultValue={shipment.volume_m3 ?? null}
+            />
+          </div>
         </div>
-        <div>
-          <label className="studio-label" htmlFor="volume_m3">
-            Volumen
-          </label>
-          <NumericInput
-            id="volume_m3"
-            name={enContenedor ? undefined : "volume_m3"}
-            type="volume"
-            min={0}
-            defaultValue={shipment.volume_m3 ?? null}
-            disabled={enContenedor}
-          />
-        </div>
-      </div>
-      {enContenedor && (
+      )}
+      {enContenedor && puedeCorregirMedidas && (
         <p
           style={{
             font: "500 11px/1.4 var(--f-sans)",
@@ -328,61 +500,54 @@ export function ShipmentDataPanel({
       )}
 
       {showVehicle && (
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "1fr 1fr",
-            gap: 14,
-            marginBottom: 14,
-          }}
-        >
+        <>
+        <h3 className={editing.heading}>Vehículo</h3>
+        <div className={editing.grid}>
           <div>
-            <label className="studio-label" htmlFor="vehicle_category">
+            <fieldset className={editing.categories} aria-invalid={!!categoryError} aria-describedby={categoryError ? "vehicle-category-error" : undefined}>
+            <legend className="studio-label">
               Categoría vehículo
               {shipment.shipment_service === "transporte_terrestre" && (
                 <span style={{ color: "var(--danger)", marginLeft: 6 }}>*</span>
               )}
-            </label>
-            <select
-              id="vehicle_category"
-              name="vehicle_category"
-              className="studio-input"
-              defaultValue={shipment.vehicle_category ?? ""}
-            >
-              <option value="">— Sin especificar —</option>
-              {VEHICLE_CATEGORY_OPTIONS.map((opt) => (
-                <option key={opt.value} value={opt.value}>
-                  {opt.label}
-                </option>
+            </legend>
+              {[{ value: "", label: "— Sin especificar —" }, ...VEHICLE_CATEGORY_OPTIONS].map((opt) => (
+                <label key={opt.value}>
+                  <input type="radio" name="vehicle_category" value={opt.value} defaultChecked={(vehicleCategory?.value ?? "") === opt.value} onChange={() => setCategoryCorrected(opt.value !== "")} />
+                  <span>{opt.label}</span>
+                </label>
               ))}
-            </select>
-            {state.fieldErrors?.vehicle_category && (
+            </fieldset>
+            {categoryError && (
               <p
+                id="vehicle-category-error"
                 style={{
                   color: "var(--danger)",
                   font: "500 11px/1.3 var(--f-sans)",
                   marginTop: 4,
                 }}
               >
-                {state.fieldErrors.vehicle_category}
+                {categoryError}
               </p>
             )}
           </div>
           <div>
             <label className="studio-label" htmlFor="vehicle_model">
-              Modelo vehículo
+              Modelo vehículo (opcional)
             </label>
             <input
               id="vehicle_model"
               name="vehicle_model"
-              className="studio-input"
+              className={`studio-input ${styles.ejemplo}`}
               defaultValue={shipment.vehicle_model ?? ""}
-              placeholder="Ford 350, 40HC Reefer, etc."
+              placeholder="Ej. Ford 350"
             />
           </div>
         </div>
+        </>
       )}
 
+      <h3 className={editing.heading}>Notas</h3>
       <div style={{ marginBottom: 14 }}>
         <label className="studio-label" htmlFor="notes">
           Notas
@@ -393,46 +558,34 @@ export function ShipmentDataPanel({
           className="studio-input"
           rows={3}
           defaultValue={shipment.notes ?? ""}
-          placeholder="Detalles operativos, observaciones, etc."
           style={{ resize: "vertical" }}
         />
       </div>
 
-      {state.error && (
-        <p
-          style={{
-            color: "var(--danger)",
-            font: "500 12px/1.4 var(--f-sans)",
-            marginBottom: 10,
-          }}
-        >
-          {state.error}
-        </p>
+      {formError && (
+        <Aviso tono="error" compacto ref={errorRef} tabIndex={-1}>{formError}</Aviso>
       )}
-      {state.ok && !dirty && (
-        <p
-          style={{
-            color: "var(--success)",
-            font: "500 12px/1.4 var(--f-sans)",
-            marginBottom: 10,
-          }}
-        >
-          Cambios guardados ✓
-        </p>
-      )}
-
+      <footer className={editing.footer}>
+      <p className={editing.help}>Guarda los datos editables de este envío. No cambia su código, servicio, estado ni cliente.</p>
+      <div className={editing.actions}>
       <button
         type="submit"
         className="studio-btn studio-btn-primary"
-        disabled={!dirty || isPending}
-        style={{ opacity: !dirty || isPending ? 0.6 : 1 }}
+        disabled={guardarDisabled}
+        aria-describedby={razonGuardar ? "datos-guardar-razon" : undefined}
+        style={{ opacity: guardarDisabled ? 0.6 : 1 }}
       >
-        {isPending ? "Guardando…" : "Guardar cambios"}
+        {isPending ? "Guardando…" : "Guardar"}
       </button>
+      <button type="button" className="studio-btn studio-btn-ghost" disabled={isPending} onClick={onCancel}>Cancelar</button>
+      </div>
+      {razonGuardar && <p id="datos-guardar-razon" className="studio-ficha-embarque-carga-nota">{razonGuardar}</p>}
+      </footer>
+      </fieldset>
     </form>
     {showChangeDest && (
       <ChangeDestinationModal
-        shipment={shipment}
+        shipment={serverShipment}
         onClose={() => setShowChangeDest(false)}
       />
     )}

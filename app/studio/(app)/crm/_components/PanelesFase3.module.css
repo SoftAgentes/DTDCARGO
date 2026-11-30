@@ -1,0 +1,13 @@
+.lead, .conversion, .ficha, .dashboard { min-width: 0; }
+.lead input, .lead select, .lead textarea,
+.conversion input, .ficha input, .ficha select, .ficha textarea {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.conversion { overflow-wrap: anywhere; }
+.pieDashboard { flex-wrap: wrap; }
+.pieDashboard > div { flex-wrap: wrap; }
+@media (max-width: 540px) {
+  .lead :global(.studio-tabs) { flex-wrap: wrap; }
+}

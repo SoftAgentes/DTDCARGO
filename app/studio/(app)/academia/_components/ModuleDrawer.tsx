@@ -6,7 +6,7 @@
  * curso). Patrón del Studio: <form id> + submit en el footer.
  */
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/app/studio/_components/ui/ToastProvider";
 import {
@@ -31,6 +31,7 @@ export function ModuleDrawer({
   defaultSort?: number;
   onClose: () => void;
 }) {
+  const initialFocusRef = useRef<HTMLInputElement>(null);
   const router = useRouter();
   const toast = useToast();
   const editing = !!module;
@@ -76,14 +77,16 @@ export function ModuleDrawer({
       title={editing ? module!.title : "Nuevo módulo"}
       subtitle={courseTitle}
       onClose={onClose}
+      initialFocusRef={initialFocusRef}
       pending={pending}
-      width={520}
+      tamano="sm"
     >
       <form
         id="module-form"
         onSubmit={handleSubmit}
         style={{
           flex: 1,
+          minHeight: 0,
           overflow: "auto",
           padding: "20px 22px",
           display: "flex",
@@ -99,7 +102,7 @@ export function ModuleDrawer({
             placeholder="Módulo 1 · Encuentra tu producto"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            autoFocus
+            ref={initialFocusRef}
           />
         </Field>
 

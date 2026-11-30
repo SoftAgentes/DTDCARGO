@@ -13,6 +13,36 @@ confidencialidad: interno
 
 # SDD-0687 — Cifras en formato venezolano
 
+## Adenda propia: fase 5, CSV comercial (2026-11-28)
+
+Recuperación local desde main `89f2694dcbdb6b3fdc7acec9a01ec06da1839a3e`,
+con antecedente `914ccc088`. Solo cambia la celda tasa de factura: escala
+decimal de 2 a 8 cifras, sin agrupación ni exponente, mitad lejos de cero
+cuando el dato recibido excede ocho decimales. Null/undefined siguen vacíos;
+cero y no finitos conservan el comportamiento anterior de cero. El helper
+decimal expande la representación corta de number; no recupera dígitos ya
+perdidos al convertir datos a IEEE-754. No cambia persistencia ni validación.
+
+Allowlist exacta de este corte:
+
+- `lib/studio/export/comercial-csv.ts`
+- `lib/studio/export/__tests__/comercial-csv.test.ts`
+- `lib/shared/numero-decimal-plano.ts`
+- `lib/shared/__tests__/numero-decimal-plano.test.ts`
+- `app/api/studio/comercial/export/__tests__/route.test.ts`
+- `docs/specs/0687-rebrand-cifras-formato-ve/spec.md`
+- `.agents/handoffs/task_247cb9044fde.md`
+
+Se conserva firma del constructor, estimados, las otras 17 columnas, montos,
+saldo, fechas, escapes, permisos y descarga. La ruta HTTP no se modifica;
+la nueva prueba usa sesión y consultas ficticias, constructor y Response
+reales y lector independiente Python csv. Móvil y paginación quedan fuera.
+Aceptación focal: exponentes, ocho decimales persistibles, ausencias, negativos
+de locale activos, redondeo, todas las columnas y salto dentro de una celda.
+Resultados y SHA candidato en el handoff propio. Verify integral pendiente
+para revisión de la candidata según instrucción de Dirección; no se marca
+la spec completa done ni se autoriza PR, push, integración o publicación.
+
 > El mismo monto se lee de dos maneras según la pantalla, y lo que se teclea no siempre se entiende como se ve.
 > Sin migraciones y sin datos de producción. Etiquetas: **C** código leído · **M** medido · **I** inferencia · **NV** sin verificar.
 
@@ -408,3 +438,22 @@ Allowlist exacta: lib/studio/pdf/estado-de-cuenta-pdf.tsx; scripts/qa/estado-abo
 Ampliación de Dirección msg_10adf54242a1: lib/studio/pdf/__tests__/estado-de-cuenta-pdf.test.ts, aserción reutilizable del prefijo del movimiento y signo del saldo con fixtures existentes.
 
 Resultado local: 47/47 pruebas en tres suites focales; cotejo de seis PDF y cuatro contratos USD/VES/cero PASÓ; control rojo con los originales rechazado por U+0012. Estados conservan 1/1/6 páginas y facturas 1/1/4. Recortes monocromos de notas p1 y multipágina p6 inspeccionados: guion visible. Sin verify general, DB, servicios, PR, push ni despliegue. Detalle reproducible y límites en el handoff propio.
+
+## 14. Adenda: buscador global, reconstrucción local (2026-11-28)
+
+Base 89f2694dcbdb6b3fdc7acec9a01ec06da1839a3e. Recuperación selectiva de eb37bafb5 y 00a17c803; no adopta sus handoffs históricos. El buscador lee entrada monetaria con parseDinero: punto o coma decimal, sin agrupación y con precisión de dinero. Conserva signos, códigos, fechas, identidad, permisos y scope. No cambia salida, BD ni política compartida.
+
+La entrada inválida devuelve error de validación antes de listados; el modal conserva el texto y liga la ayuda al campo. El error de servicio conserva término y faceta, ofrece reintento y no marca el formato como inválido. Cambiar término, faceta o limpiar invalida respuestas anteriores antes del debounce.
+
+Allowlist exacta de esta adenda:
+- `lib/studio/global-search/classify.ts`
+- `lib/studio/global-search/types.ts`
+- `lib/studio/global-search/search-action.ts`
+- `lib/studio/global-search/global-search.test.ts`
+- `lib/studio/global-search/search-action.test.ts`
+- `app/studio/_components/wiring/GlobalSearchModal.tsx`
+- `app/studio/_components/wiring/GlobalSearchModal.entrada.test.tsx`
+- `docs/specs/0687-rebrand-cifras-formato-ve/spec.md`
+- `.agents/handoffs/task_fe0693fc6b24.md`
+
+Aceptación: distinguir códigos ficticios de 12.5 y 1250 por ambos consumidores; inválidos sin listado; permisos y scopes conservados; validación separada de servicio; reintento con el mismo término/faceta; éxito o error obsoleto descartado. La evidencia pura identifica filtros, nunca conteos de resultados reales. Pruebas y límites se registran en el handoff propio; pendiente turno físico de Dirección. No autoriza push, PR, integración ni despliegue.

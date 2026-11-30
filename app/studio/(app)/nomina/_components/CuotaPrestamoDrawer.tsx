@@ -50,7 +50,7 @@ export function CuotaPrestamoDrawer({
       subtitle={`${loan.employee_name} · ${loan.employee_code}`}
       onClose={onClose}
       pending={isPending}
-      width={520}
+      tamano="sm"
     >
       <form
         id={FORM_ID}

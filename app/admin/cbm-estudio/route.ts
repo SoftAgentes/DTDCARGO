@@ -37,9 +37,11 @@ const ACCESS_DENIED_HTML = `<!doctype html>
     body{margin:0;font-family:'Archivo',system-ui,sans-serif;background:#0F1E3D;color:#fff;min-height:100vh;display:grid;place-items:center;padding:24px}
     .card{max-width:480px;text-align:center;padding:48px 36px}
     h1{font-family:'Archivo Black';font-size:28px;letter-spacing:-0.02em;margin:0 0 16px}
-    h1 span{color:#C2747F}
+    h1 span{color:inherit}
     p{font-size:15px;line-height:1.55;color:rgba(255,255,255,0.75);margin:0 0 12px}
-    a{color:#C2747F;text-decoration:underline}
+    a{color:#7FAAF0;text-decoration:underline;text-underline-offset:2px}
+    a:hover{color:#9BBDF4;text-decoration-thickness:2px}
+    a:focus-visible{outline:2px solid #7FAAF0;outline-offset:3px}
     .badge{display:inline-block;background:rgba(127,15,26,0.5);color:#fff;font-size:10px;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;padding:6px 14px;border-radius:20px;margin-bottom:24px}
     code{background:rgba(255,255,255,0.08);padding:2px 8px;border-radius:4px;font-size:12.5px}
   </style>
