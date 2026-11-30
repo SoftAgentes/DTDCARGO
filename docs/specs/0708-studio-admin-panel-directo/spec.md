@@ -263,3 +263,28 @@ un clic, grupo Inteligencia artificial y visible solo al superadministrador. Su 
 - Mover Apariencia al menú del usuario si Sam elige P-b: va como fase 2 o spec aparte.
 - La visibilidad de las secciones legales dentro de Administración frente al módulo `legal`: el Director lo recibe
   por separado.
+
+## 9. Corte desde main — secciones de Admin en marco estrecho
+
+Rescate de los commits de la cadena `fc36b40c5..5227e7bb2` que citan la 0708 (`53f453804`, `533e93240`, `a6ac1ea39`,
+`92f9be00b`), traído sobre `095d65206` (#828, base de paneles). Solo presentación y navegación del marco; no cambia qué
+secciones ve cada rol, ni rutas, ni acciones de servidor.
+
+**Allowlist real (3 archivos de producto):**
+
+- `app/studio/(app)/admin/layout.tsx`: la envoltura y la rejilla pasan de estilos en línea a `AdminFrame.module.css`
+  (el `maxWidth` de 1280 se conserva).
+- `app/studio/(app)/admin/AdminFrame.module.css` (nuevo): el marco es un contenedor por ancho (`container-type:
+  inline-size`). Con menos de 576 px (240 de menú + 16 de separación + 320 de contenido útil) la rejilla pasa a una
+  columna y el menú queda como botón «Secciones» que despliega la lista sobre el contenido. Sin esa condición, la
+  geometría de escritorio no cambia.
+- `app/studio/(app)/admin/_components/AdminNav.tsx`: botón «Secciones» con `aria-expanded`/`aria-controls`, estado
+  abierto/cerrado y conservación del foco activo al cambiar entre marco ancho y estrecho (`ResizeObserver`). El
+  catálogo, `activeAdminSectionId` y `groupedAdminSections(isSuperadmin)` no se tocan.
+
+**Pruebas:** la cadena no añadió pruebas propias de estos archivos. `admin/__tests__/admin-sections.test.ts` solo mide el
+catálogo (`admin-sections.ts`), que este corte no modifica. Ninguna otra prueba importa `AdminNav`, el layout ni el CSS.
+
+**Fuera del corte:** los paneles (van en #828); `CompanySection` y `ExchangeRatesSection` (0687); las adendas de la
+cadena (§9 «Marco estrecho», adendas de revisión local), handoffs y evidencia; la medición con navegador de F9 queda
+pendiente de `/ui-check` con capturas en marco estrecho.
