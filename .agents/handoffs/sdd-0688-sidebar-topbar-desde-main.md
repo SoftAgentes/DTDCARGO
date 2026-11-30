@@ -19,6 +19,14 @@ NO EJECUTADO en local (PC con poca memoria, sin turno). Validación: CI de la PR
 ## Impacto documental
 Adenda §15 de la spec 0688. Sin cambios en gobernanza de componentes.
 
+## Correcciones de la revisión independiente
+- `.mobileDialog` (CSS): se anulan `margin` y `padding` por defecto de `<dialog>`, se ancla a `inset-block-start/inset-inline-start: 0`, `height: 100dvh` y `box-sizing: border-box`; el panel queda pegado a la izquierda y sin segunda barra de desplazamiento.
+- `StudioSidebar.tsx`: se quita `autoFocus` del botón «Cerrar» del diálogo móvil; `useDialogA11y` ya enfoca el `<dialog>` (`tabIndex={-1}`) al abrir, así que el foco queda dentro.
+
+## Pendientes de esta tarea
+- Recorrido móvil real (375 px) sin hacer.
+- El botón «Abrir menú» no lleva `aria-controls` porque el diálogo no existe en el DOM mientras está cerrado.
+
 ## FUERA DE ALCANCE DETECTADO
 - `GlobalSearchModal`: `type="button"` y manejo de error (cadena) pendientes en su corte.
 - `claridad-t5e-contract`: cambio de Migas/Facturación, va con piezas o Facturación.

@@ -699,7 +699,7 @@ export function StudioSidebar({
         />
       </div>
 
-      {mobile && <button type="button" className={styles.mobileControl} onClick={closeMenu} autoFocus>{t("chrome.action.close")}</button>}
+      {mobile && <button type="button" className={styles.mobileControl} onClick={closeMenu}>{t("chrome.action.close")}</button>}
       {/* Logo + collapse trigger */}
       <div
         className={collapsed ? styles.brandRow : `${styles.brandRow} ${styles.brandRowOpen}`}
