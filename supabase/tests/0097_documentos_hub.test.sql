@@ -388,7 +388,7 @@ begin
           '11111111-1111-1111-1111-111111111111/shipment/x/borrado.pdf', now());
 
   set local role authenticated;
-  perform set_config('test.uid', 'aa111111-1111-1111-1111-111111111111', true);
+  perform set_config('request.jwt.claim.sub', 'aa111111-1111-1111-1111-111111111111', true);
 
   select count(*) into v_ajenos from public.documents
    where tenant_id <> '11111111-1111-1111-1111-111111111111';
@@ -464,7 +464,7 @@ begin
     ('documents', '22222222-2222-2222-2222-222222222222/shipment/x/ajeno.pdf');
 
   set local role authenticated;
-  perform set_config('test.uid', 'aa111111-1111-1111-1111-111111111111', true);
+  perform set_config('request.jwt.claim.sub', 'aa111111-1111-1111-1111-111111111111', true);
 
   -- (a) leer
   select count(*) into v_n from storage.objects
@@ -584,7 +584,7 @@ begin
           '11111111-1111-1111-1111-111111111111/shipment/x/candado.pdf');
 
   set local role authenticated;
-  perform set_config('test.uid', 'aa111111-1111-1111-1111-111111111111', true);
+  perform set_config('request.jwt.claim.sub', 'aa111111-1111-1111-1111-111111111111', true);
   begin
     delete from public.documents where id = 'd0000011-0000-0000-0000-000000000011';
   exception when others then
