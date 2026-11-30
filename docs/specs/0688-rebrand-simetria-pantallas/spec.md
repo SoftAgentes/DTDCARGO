@@ -441,3 +441,19 @@ Correcciones de la revisión (`b0fbc52bc`):
 - Despacho: si falla la lectura de la selección, el aviso dice que no se envió nada.
 
 Quedan fuera: la guarda de reentrada de `createWithPostAction` en `NewReceiptDrawer.tsx` (es la recepción, no el lote); `WarehouseKpis.tsx`, `RateSnapshotDrawer.test.tsx` y `ReceiptRateCell.test.tsx` (SDD-0687); `cn/loading.tsx` (espera `PresentacionCarga`) y el cambio de `cn-paneles.css` (solo une dos líneas). Carril: revisión previa (cambia sobre qué filas corren escrituras de Operación). Aceptación: CI verde en la cabeza de la PR y revisión independiente.
+
+## 26. Facturación, Cobranzas y Estimados (2026-11-30)
+
+Rescate de la cadena (punta `5227e7bb2`, base `fc36b40c5`) sobre `main` `04fb54a58`. Solo presentación de las fases 16 y 17 en el detalle de factura. `main` no cambió Facturación ni Cobranzas después de `fc36b40c5`; en Estimados ya trae la miga «Estimados» (#826) y el reflujo del nombre y del valor Cliente, así que no queda nada por traer allí.
+
+Allowlist exacta:
+- `app/studio/(app)/facturacion/[code]/page.tsx`: `Migas` («Facturación / código») en vez de «Volver al listado» (F16); `CopiarCodigo` del código de la factura, que ya se ve, y `overflowWrap: "anywhere"` en ese código (F17). No cambia qué datos se muestran ni ningún monto.
+- `app/studio/_components/__tests__/claridad-t5e-contract.test.ts`: el contrato de «volver» comprueba la miga de la factura y su objetivo de 44 px en `Migas.module.css`, como en la cadena; Reportes conserva su comprobación.
+- Esta adenda y `.agents/handoffs/sdd-0688-facturacion-cobranzas-estimados-desde-main.md`.
+
+Quedan fuera:
+- **SDD-0687 (cifras):** todo `CobranzasClient`, `CobranzaDrawer`, `IdentifyPaymentDrawer`, `PendingReportsNotice`, `RecordatoriosDrawer`, `cobranzas/actions.ts` y `page.tsx`; en Facturación `FacturacionClient` (filas y KPI), `InvoiceDetailClient`, `InvoiceDrawer`, `StudioInvoicePaymentReports`, `InvoiceDetailPresentation.module.css` y el resto de `[code]/page.tsx`; sus pruebas (`*.cifras`, `*.bs`, `*.sin-tasa`, `*.abrir`, `*.moneda`, `hoy-caracas`, `factura-congela-la-tasa`, `PendingReportsNotice`). También dos commits que la cadena rotuló 0688 pero son formato de cifras: `ee5141c83` (IVA y tasa FX con `fmtNumeroPantalla`, con `detalle-cifras.test.tsx`) y `ba222c747` (`fmtUsd` en Estimados, con `cifras-humanas.test.tsx`).
+- **Fase 18 (paginación en servidor):** `62b01c266`, `90f6b0109` y `6e10647eb` en `FacturacionClient.tsx` y `facturacion/page.tsx` (orden, páginas, exportar página, intención de búsqueda pendiente, `invoice-list-page`, `listInvoicePage`) con `FacturacionClient.{paginacion,intencion}.test.tsx`. Dependen de la migración `0573_facturacion_pagina_y_conteos` y piden el OK nominal de Sam.
+- **Carga:** los cuatro `loading.tsx` (esperan `PresentacionCarga`); los `layout.tsx` de Cobranzas y Facturación quedan iguales (la cadena los cambió y los devolvió).
+
+Cobranzas no recibe nada: sus tres commits de la 0688 eran `loading.tsx` y el ida y vuelta de `layout.tsx`. Carril: revisión previa (`scripts/carril.mjs` marca toda ruta `facturacion/`), aunque no cambian acciones, consultas, permisos, montos ni migraciones. Aceptación: CI verde en la cabeza de la PR y revisión independiente.
