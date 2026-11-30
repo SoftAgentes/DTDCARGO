@@ -52,3 +52,14 @@
 ## FUERA DE ALCANCE DETECTADO
 
 - Las adendas de F9 de la cadena sobre el marco estrecho no se trajeron (bitácora, no spec).
+
+## Segunda corrección (re-revisión)
+
+- Bloqueante: `openAt` nunca volvía a `null`, así que abrir en A, ir a B y regresar a A reabría el menú. Ahora `AdminNav`
+  guarda `prevLocation` y, si la ubicación cambia, llama en el render a `setPrevLocation(location)` y `setOpenAt(null)`
+  (patrón de valor previo, sin efecto). El primer render sigue cerrado en servidor y cliente.
+- Menor: los enlaces del menú cierran con `onClick={close}` (sin tocar `href` ni la navegación); cubre el clic en la sección
+  activa, donde la ubicación no cambia.
+- Pruebas añadidas en `AdminNav.test.tsx`: caso A→B→A (queda cerrado) y clic en la sección activa (cierra). Casos
+  existentes sin cambios. NO EJECUTADO (sin turno de PC); validación en CI.
+- Sin cambios en permisos, secciones, rutas, `layout.tsx` ni CSS.

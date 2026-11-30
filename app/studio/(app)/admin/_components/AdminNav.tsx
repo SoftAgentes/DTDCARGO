@@ -43,10 +43,17 @@ export function AdminNav({ isSuperadmin }: { isSuperadmin: boolean }) {
   const activeId = activeAdminSectionId(pathname, sectionParam);
   const grouped = groupedAdminSections(isSuperadmin);
 
-  // El menú abierto queda atado a la ubicación donde se abrió: al cambiar de
-  // sección o de ruta deja de coincidir y se cierra sin efecto ni desmontaje.
+  // El menú abierto queda atado a la ubicación donde se abrió. Cualquier cambio
+  // de ubicación (sección o ruta) olvida la apertura durante el render, sin
+  // efecto ni desmontaje: así volver a la ubicación anterior (atrás, un enlace
+  // del contenido) no lo reabre. El primer render es cerrado en servidor y cliente.
   const location = `${pathname}?${sectionParam ?? ""}`;
   const [openAt, setOpenAt] = useState<string | null>(null);
+  const [prevLocation, setPrevLocation] = useState(location);
+  if (location !== prevLocation) {
+    setPrevLocation(location);
+    setOpenAt(null);
+  }
   const open = openAt === location;
   const close = () => setOpenAt(null);
 
@@ -154,6 +161,7 @@ export function AdminNav({ isSuperadmin }: { isSuperadmin: boolean }) {
                 key={s.id}
                 href={adminSectionHref(s)}
                 aria-current={isActive ? "page" : undefined}
+                onClick={close}
                 className="studio-adminnav-item"
                 title={s.external ? `${s.label}: abre otro módulo del Studio` : undefined}
                 aria-label={s.external ? `${s.label} (abre otro módulo del Studio)` : undefined}

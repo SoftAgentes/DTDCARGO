@@ -115,6 +115,28 @@ describe("AdminNav · SDD-0708 §9", () => {
     expect(boton()).toHaveAttribute("aria-expanded", "false");
   });
 
+  it("abrir en A, ir a B y volver a A no reabre el menú", () => {
+    const { rerender } = render(<AdminNav isSuperadmin={false} />);
+    fireEvent.click(boton());
+    expect(boton()).toHaveAttribute("aria-expanded", "true");
+    search = "section=rates";
+    rerender(<AdminNav isSuperadmin={false} />);
+    expect(boton()).toHaveAttribute("aria-expanded", "false");
+    search = "";
+    rerender(<AdminNav isSuperadmin={false} />);
+    expect(boton()).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("un clic en el enlace de la sección activa cierra el menú", () => {
+    render(<AdminNav isSuperadmin={false} />);
+    fireEvent.click(boton());
+    expect(boton()).toHaveAttribute("aria-expanded", "true");
+    const activo = within(menu()).getAllByRole("link").find((a) => a.getAttribute("aria-current") === "page");
+    expect(activo).toBeDefined();
+    fireEvent.click(activo!);
+    expect(boton()).toHaveAttribute("aria-expanded", "false");
+  });
+
   it("un clic fuera del menú lo cierra; uno dentro no", () => {
     render(<AdminNav isSuperadmin={false} />);
     fireEvent.click(boton());
