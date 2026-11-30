@@ -12,6 +12,7 @@
  * encuentra sus KPIs/widget acá.
  */
 
+import styles from "../../crm/_components/PanelesFase3.module.css";
 import { useState } from "react";
 import { Aviso } from "@/app/studio/_components/ui/Aviso";
 import { DrawerShell } from "@/app/studio/_components/ui/drawer/DrawerShell";
@@ -66,9 +67,9 @@ export function DashboardEditorDrawer({
       subtitle={`${config.kpis.length} KPI(s) · ${config.widgets.length} widget(s)`}
       onClose={onClose}
       pending={false}
-      width={520}
+      tamano="sm"
     >
-      <div style={{ display: "flex", flexDirection: "column", flex: 1, minHeight: 0 }}>
+      <div className={styles.dashboard} style={{ display: "flex", flexDirection: "column", flex: 1, minHeight: 0 }}>
         {/* Tabs */}
         <div
           role="group"
@@ -114,6 +115,7 @@ export function DashboardEditorDrawer({
 
         {/* Footer */}
         <footer
+          className={styles.pieDashboard}
           style={{
             padding: "14px 22px",
             borderTop: "1px solid var(--border)",

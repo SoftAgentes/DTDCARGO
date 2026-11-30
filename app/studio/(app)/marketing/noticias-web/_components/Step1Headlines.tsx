@@ -19,6 +19,7 @@
 
 "use client";
 
+import "./NoticiasActions.css";
 import React, { useState } from "react";
 import { Icon } from "@/app/studio/_components/icons";
 import { SegmentedControl } from "@/app/studio/_components/ui/SegmentedControl";
@@ -119,7 +120,7 @@ export function Step1Headlines({
   };
 
   return (
-    <div className="flex flex-col gap-7">
+    <div className="studio-noticias-acciones flex flex-col gap-7">
       {/* Banner sugerencia IA · solo si vino del brief */}
       {aiSuggestionReason && (
         <div
@@ -158,6 +159,7 @@ export function Step1Headlines({
           <div className="flex flex-col gap-2">
             <label className="eyebrow">Tipo editorial</label>
             <SegmentedControl<NewsTipo>
+              className="studio-noticias-tipos"
               value={tipo}
               onChange={onTipoChange}
               options={tipoOptions}
@@ -171,6 +173,7 @@ export function Step1Headlines({
           <div className="flex flex-col gap-2">
             <label className="eyebrow">Categoría</label>
             <SegmentedControl<NewsCategoria>
+              className="studio-noticias-opciones"
               value={categoria}
               onChange={onCategoriaChange}
               options={catOptions}
@@ -206,6 +209,7 @@ export function Step1Headlines({
           <div className="flex flex-col gap-2">
             <label className="eyebrow">Tono</label>
             <SegmentedControl<Tone>
+              className="studio-noticias-opciones"
               value={tone}
               onChange={onToneChange}
               options={TONE_OPTIONS.map((t) => ({
@@ -225,9 +229,10 @@ export function Step1Headlines({
           <div>
             <button
               type="button"
+              aria-busy={loading}
               onClick={onGenerate}
               disabled={loading || !topic.trim()}
-              className="inline-flex items-center gap-2 bg-accion text-white px-5 py-3 rounded-lg font-semibold text-[14.5px] hover:bg-accion-hover transition-colors disabled:bg-grey-100 disabled:text-grey-300 disabled:cursor-not-allowed"
+              className="studio-btn studio-btn-sm studio-btn-primary"
             >
               <span
                 className={loading ? "inline-flex animate-spin" : "inline-flex"}
@@ -292,11 +297,7 @@ export function Step1Headlines({
                   onClick={() => handleCopy(idx, h)}
                   title="Copiar"
                   aria-label="Copiar titular"
-                  className={`w-9 h-9 grid place-items-center rounded-md border transition-colors ${
-                    copiedIdx === idx
-                      ? "border-ink text-ink"
-                      : "border-grey-200 text-grey-500 hover:border-accion hover:text-accion-text"
-                  }`}
+                  className="studio-btn studio-btn-sm studio-btn-ghost noticias-icono"
                   style={
                     copiedIdx === idx
                       ? {
@@ -313,7 +314,7 @@ export function Step1Headlines({
                   onClick={() => onSelect(h)}
                   title="Usar este titular"
                   aria-label="Usar este titular y avanzar"
-                  className="w-9 h-9 grid place-items-center rounded-md border border-grey-200 text-grey-500 hover:border-accion hover:text-accion-text transition-colors"
+                  className="studio-btn studio-btn-sm studio-btn-ghost noticias-icono"
                 >
                   {Icon.chevR(14)}
                 </button>

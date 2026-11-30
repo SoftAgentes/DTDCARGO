@@ -1,0 +1,33 @@
+/* SDD-0688 F3: reflujo limitado a los consumidores de Clientes. */
+.studio-client-footer,
+.studio-client-footer .studio-drawer-footer-acciones { flex-wrap: wrap; }
+.studio-client-footer .studio-drawer-footer-acciones { justify-content: flex-end; }
+.studio-client-form,
+.studio-client-fusion { min-width: 0; container-type: inline-size; }
+.studio-client-form .studio-client-gps { flex-wrap: wrap; }
+.studio-client-gps > div:last-child { max-width: 100%; flex-wrap: wrap; }
+.studio-client-form input,
+.studio-client-form select { min-width: 0; max-width: 100%; }
+.studio-client-fusion-par > div { min-width: 0; overflow-wrap: anywhere; }
+@container (max-width: 450px) {
+  .studio-client-fusion-par { grid-template-columns: minmax(0, 1fr) !important; }
+}
+.studio-client-detail { container-type: inline-size; }
+.studio-client-detail .studio-ficha-cuerpo { grid-template-columns: minmax(0, 1fr); }
+.studio-client-detail .studio-ficha-franja,
+.studio-client-detail .studio-ficha-conversaciones { position: static; }
+.studio-client-detail .studio-ficha-identidad > span { white-space: normal !important; overflow-wrap: anywhere; }
+.studio-client-detail .studio-ficha-embarque-cliente { flex-wrap: wrap; }
+.studio-client-detail .studio-ficha-resumen { grid-template-columns: minmax(0, 1fr); }
+@container (max-width: 450px) {
+  .studio-client-detail .studio-tracking-row { grid-template-columns: minmax(0, 1fr) !important; }
+}
+
+.studio-client-detail .studio-ficha-configuracion { overflow-wrap: anywhere; }
+.studio-client-detail .studio-ficha-configuracion select { max-width: 100%; min-width: 0; }
+@container (max-width: 450px) {
+  /* Las filas heredadas de cotejo usan columnas en línea: conservamos ambos textos. */
+  .studio-client-detail .studio-ficha-configuracion [style*="grid-template-columns"] {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}

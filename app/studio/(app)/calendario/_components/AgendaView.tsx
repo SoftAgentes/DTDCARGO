@@ -80,7 +80,7 @@ export function AgendaView({ cursor, events, holidays, fairs }: Props) {
       style={{
         background: "var(--bg-surface)",
         border: "1px solid var(--border)",
-        borderRadius: 10,
+        borderRadius: "var(--r-lg)",
         overflow: "hidden",
       }}
     >

@@ -1332,6 +1332,52 @@ Segundo tramo de la web que Dir_DTD aprobó («apruebo los tres tramos»). Cubre
 
 **Contrato nuevo:** `color-accion-fase3b2a-registro-contract.test.ts`: lista cerrada con cuenta exacta, siete mutantes (foco, botón, error, selección, Shipping Mark, acento editorial y un control de la planilla), texto `--color-on-accion` sobre rellenos de acción, errores en rojo, tarjeta navy con rótulo azul claro y la identidad del documento en vino.
 
+### Fase 4 · corte desde main: marca y acceso (2026-11-30)
+
+Rescate del rebrand (corte 8): se trae a un corte limpio desde `main` solo lo de color y estilo de la fase 4 que dejó la cadena `5227e7bb2`. Regla: azul `#1F4FA8` / `#7FAAF0` para la acción, rojo solo para peligro, vino solo para identidad (logo, wordmark y línea de encabezado). En acceso y login no cambia ningún comportamiento: no se tocó validación, redirección, sesión ni envío de formularios.
+
+**Allowlist real (23 archivos):**
+
+- `app/back/back.css` (nuevo), `app/back/layout.tsx`, `app/back/(app)/_components/BackSidebar.tsx`, `app/back/(app)/page.tsx`, `app/back/(auth)/login/page.tsx`
+- `app/entrar/EntrarForm.tsx`, `app/entrar/[code]/_components/EntrarButton.tsx`, `app/entrar/__tests__/rebrand-acceso-0686.test.tsx`
+- `app/admin/cbm-estudio/content.html`, `app/admin/cbm-estudio/route.ts`
+- `app/globals.css` (solo los bloques `.f2chip`, `.f2seal` y `.f2-hero .top .chips`; el menú del Portal queda para otro corte)
+- `app/studio/(app)/etiquetas/_components/Label.tsx` y `__tests__/papel-bd076.test.tsx`
+- `app/portal/_components/ShippingBoxLabel.tsx` y `__tests__/shipping-box-label-papel.test.tsx`
+- `lib/studio/bitacora/reports.ts` y `reports.test.ts`
+- `lib/studio/document-import/pdf.tsx`
+- `app/studio/(app)/marketing/noticias-web/_components/`: `MarkdownLite.tsx`, `RouteIdeaPanel.tsx`, `StepIndicator.tsx` y, solo en sus colores, `Step3Article.tsx`
+- `docs/specs/0686-rebrand-color-accion-azul/spec.md`
+
+**Vino que se queda a propósito (identidad):** wordmark `DTD` y línea de encabezado en etiquetas (`#7F0F1A`), `--wine` del wordmark impreso en bitácora, marco `--color-wine-text` de `app/entrar/[code]/page.tsx` y distintivo `rgba(127,15,26,0.5)` del acceso denegado de CBM.
+
+**Fuera de este corte:** correos y `*-notify`, `mail-signature-render`, `recuperar/actions`; menú del Portal (`PortalSidebar`, mezcla lógica de navegación) y sus variables en `globals.css`; PDF de factura y estado de cuenta (mezclados con las cifras de la 0687); `app/marca` (solo cambia `<a>` por `Link`, no es color); la capa `NoticiasActions.css`/`studio-btn` de Noticias y `Step3Article.css` (dependen de la 0688).
+
+### Fase 4 · Portal y web restante (2026-11-30)
+
+Segundo corte desde `main` (`c985dabc7`), rama `SoftAgentes/0686-portal-web-restante-desde-main`. Revisa las cuatro ramas locales que quedaban (`rebrand-0686-menu-portal` `9595175d2`, `rebrand-0686-foco-arribo` `08d897efb`, `rebrand-0686-fichas-web` `ab067f4d6`, `rebrand-0686-contraste-noticias` `7243f2054`) y trae solo el color que `main` no tiene.
+
+- **Menú del Portal (BD-037/076).** `--portal-nav-active` deja el degradado vino (claro `#9e1522 → #5a0910`, oscuro `#c23c4a → #7f0f1a`) por una selección clara `#ffffff` en los dos temas. Tokens nuevos: `--portal-nav-active-ink` (= `--portal-nav-solid`, tinta navy) y `--portal-nav-focus` (= `--color-accion-on-dark`), declarados en `.portal-sys` y otra vez en el bloque oscuro, porque el tema vive en un descendiente. En `SidebarLeaf` cambian solo colores: texto, icono, subrótulo y barra del activo en tinta; candado del activo en tinta opaca (el ámbar al 72 % daba 2,20:1 sobre blanco); el punto de aviso del activo lleva un aro de tinta (el rojo oscuro `#f6929a` da 2,21:1 sobre blanco); el foco pasa de la tinta blanca al azul. `--portal-nav-on-active` sigue blanco para el wordmark, «Crear» y el Shipping Mark.
+- **«Próximo arribo».** El anillo de foco exterior pasa de `--hero-accent` a `--color-accion`. El acento interior (decisión B) no cambia.
+
+| Par (WCAG, sRGB) | Claro | Oscuro | Mínimo |
+|---|---|---|---|
+| Tinta del activo sobre la selección blanca | 16,49 | 19,41 | 4,5 |
+| Foco del menú contra el extremo más claro del navy | 4,61 (`#7faaf0`/`#243c6b`) | 5,37 (`#9bbdf4`/`#26406f`) | 3 |
+| Anillo de «Próximo arribo» sobre el papel | 7,34 (antes 2,26) | 7,78 | 3 |
+
+**Allowlist real (6 archivos):**
+- `app/globals.css` (solo el bloque `portal-nav` y el comentario del hover)
+- `app/portal/_components/PortalSidebar.tsx` (solo colores de `SidebarLeaf`)
+- `app/portal/(app)/_components/PortalDashboardNorte.tsx` (una clase del anillo y su comentario)
+- `app/portal/(app)/_components/PortalDashboardNorte.test.tsx` (Tab llega al arribo con el anillo de acción; de `08d897efb`)
+- `app/studio/_components/__tests__/color-accion-fase4-portal-menu-contract.test.ts` (nuevo: selección sin vino en los dos temas, alias, contrastes calculados desde el CSS, colores de `SidebarLeaf` y anillo del arribo; seis mutantes)
+- `docs/specs/0686-rebrand-color-accion-azul/spec.md`
+
+**Ya estaba en `main`:** el color de las fichas web (`.f2chip`, `.f2chip.accion`, `.f2-hero .top .chips`, con la #821) y todo el contraste de Noticias de `7243f2054` (`MarkdownLite`, colores de `Step3Article`, `Step3Article.css`, con la #821 y el corte 16 de la 0688, que además conserva el fondo del hover).
+
+**Fuera de este corte:** el `aria-label` del enlace colapsado y su prueba (`PortalSidebar.test.tsx`), porque cambian el nombre accesible y no el color; la barra del activo en el menú colapsado (cambia qué se muestra; la selección blanca ya marca el activo); el reacomodo de `.f2seal` (de `absolute` a `relative`, es maquetación y pide verlo en pantalla); `scripts/qa-noticias-articulo.cjs` y las capturas de `assets/foco-arribo/` (evidencia local de las ramas viejas, no pruebas del CI).
+
 ### Fases 2 a 5
 
 Sus allowlists se fijan al abrir cada una. Inventario de partida (**M**):

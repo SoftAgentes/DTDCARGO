@@ -23,7 +23,11 @@ const h = vi.hoisted(() => ({
 
 vi.mock("@/lib/db/server", () => ({ createClient: async () => h.doble.client }));
 vi.mock("@/lib/db/admin", () => ({ createAdminClient: () => ({}) }));
-vi.mock("@/lib/studio/rbac-guard", () => ({ moduleEditDenial: async () => null }));
+// La página comprueba la vista del módulo; aquí el gate deja pasar (lo prueba su contrato).
+vi.mock("@/lib/studio/rbac-guard", () => ({
+  moduleEditDenial: async () => null,
+  requireModuleView: async () => "operations",
+}));
 vi.mock("@/lib/auth/session", () => ({ getUserTenantId: async () => "t1" }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("next/navigation", () => ({

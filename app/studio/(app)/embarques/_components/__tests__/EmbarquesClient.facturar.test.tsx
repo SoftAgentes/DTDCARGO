@@ -494,7 +494,7 @@ describe("EmbarquesClient · Facturar emite la pre-orden (SDD-0690)", () => {
       />,
     );
     await abrir("DDP 64");
-    const tabla = within(region("DDP 64")).getByRole("table");
+    const tabla = within(region("DDP 64")).getByRole("table", { name: "Detalle por cliente" });
     const uno = within(tabla).getByRole("link", { name: "$150.25" });
     expect(uno.getAttribute("href")).toBe("/studio/facturacion/F-PO-1");
     expect(uno.getAttribute("title")).toBe("Abrir la pre-orden F-PO-1 en Facturación");

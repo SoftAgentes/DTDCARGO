@@ -65,7 +65,7 @@ export function MonthView({
       style={{
         background: "var(--bg-surface)",
         border: "1px solid var(--border)",
-        borderRadius: 10,
+        borderRadius: "var(--r-lg)",
         overflow: "hidden",
       }}
     >
@@ -247,7 +247,7 @@ export function MonthView({
                     alignItems: "center",
                     gap: "var(--s-1)",
                     padding: "2px 6px",
-                    borderRadius: 3,
+                    borderRadius: "var(--r-xs)",
                     background: "var(--info-bg)",
                     color: "var(--info)",
                     font: "700 9.5px/1.3 var(--f-sans)",

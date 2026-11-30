@@ -15,6 +15,7 @@
  */
 
 import { createClient } from "@/lib/db/server";
+import { requireModuleView } from "@/lib/studio/rbac-guard";
 import {
   listPurchaseOrders,
   listPurchaseOrderItems,
@@ -27,6 +28,8 @@ import { OrdenesCompraClient } from "./_components/OrdenesCompraClient";
 export const metadata = { title: "Compras asistidas" };
 
 export default async function OrdenesCompraPage() {
+  // Defensa en profundidad: la página comprueba la vista del módulo, además del layout.
+  await requireModuleView("purchase-orders");
   const supabase = await createClient();
 
   const [orders, stats, prealertas, suppliersCn, expenseAccounts] =

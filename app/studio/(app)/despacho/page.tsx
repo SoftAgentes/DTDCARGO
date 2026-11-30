@@ -5,6 +5,7 @@
  * Filtros via ?hub=&status=&pay= en URL.
  */
 
+import Link from "next/link";
 import { createClient } from "@/lib/db/server";
 import { requireModuleView } from "@/lib/studio/rbac-guard";
 import {
@@ -87,12 +88,12 @@ export default async function DispatchPage({
             Paquetes listos para entrega ordenados por el motor de scoring. Arma
             órdenes de despacho asignando ruta, camión y chofer. La cola se ordena
             según las{" "}
-            <a
+            <Link prefetch={false}
               href="/studio/despacho/reglas"
               style={{ color: "var(--accion-text)", textDecoration: "underline" }}
             >
               reglas
-            </a>{" "}
+            </Link>{" "}
             que tengas configuradas.
           </p>
         </div>

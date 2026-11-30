@@ -9,7 +9,15 @@ import { DEFAULT_LABEL_PRESENTATION, type LabelPresentation } from "@/lib/shared
 export function ShippingBoxLabel({ label, markbox, brandName, presentation = DEFAULT_LABEL_PRESENTATION }: {
   label: BoxLabel; markbox: string; brandName: string; presentation?: LabelPresentation;
 }) {
-  return <div className="label-card bg-white border border-grey-300 rounded-[10px] p-4 text-center text-ink" style={{ fontFamily: "var(--font-jetbrains-mono), var(--font-noto-sc), monospace" }}>
+  return <div className="label-card shipping-box-label bg-white border border-grey-300 rounded-[10px] p-4 text-center text-ink" style={{ fontFamily: "var(--font-jetbrains-mono), var(--font-noto-sc), monospace" }}>
+    {/* BD-076: el papel conserva tinta y blanco aunque el Portal esté en oscuro. */}
+    <style>{`@media print {
+      body:has(.shipping-box-label) { background: #FFFFFF; }
+      .shipping-box-label {
+        --color-ink: #0F1E3D;
+        --color-white: #FFFFFF;
+      }
+    }`}</style>
     <div className="text-sm font-bold">Shipping Mark</div>
     <strong className="block text-lg">{printMarkbox(markbox)}</strong>
     <div className="mx-auto my-3 flex justify-center">

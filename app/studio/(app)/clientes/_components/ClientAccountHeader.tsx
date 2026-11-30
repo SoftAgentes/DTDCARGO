@@ -22,6 +22,7 @@
 import type { ReactNode } from "react";
 import { KpiCard } from "@/app/studio/_components/ui/KpiCard";
 import { Aviso } from "@/app/studio/_components/ui/Aviso";
+import styles from "./ClientAccountHeader.module.css";
 import { formatInvoiceAmount } from "@/lib/portal/portal-types";
 import { AGING_BUCKETS } from "@/lib/studio/reports/types";
 import {
@@ -31,17 +32,11 @@ import {
   type SaldoPorMoneda,
 } from "@/lib/studio/client-account";
 
-/**
- * 260 px de mínimo, MEDIDO con la Sora real (900 30px, tabular-nums, −0.02em):
- * «1,234,567.89» mide 201 px y «12,345,678.90», 220 px; con los 40 px de
- * relleno de KpiCard, 260 px es el ancho en que la cifra más larga de un saldo
- * en bolívares cabe sola en su renglón, con la moneda en el de arriba. Con
- * menos, KpiCard (overflow: hidden) la cortaría sin avisar. «USD 12,345.00»
- * (224 px) cabe en un renglón.
- */
+// El mínimo se limita al espacio real; la composición local de las tarjetas
+// adapta la cifra y permite continuar valores extraordinarios sin perder dígitos.
 const GRILLA = {
   display: "grid",
-  gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))",
+  gridTemplateColumns: "repeat(auto-fit, minmax(min(260px, 100%), 1fr))",
   gap: "var(--s-4)",
 } as const;
 
@@ -169,7 +164,7 @@ function TarjetaUltimoPago({ cuenta }: { cuenta: ClientAccountSummary }) {
 
 function Seccion({ children, notas }: { children: ReactNode; notas?: ReactNode }) {
   return (
-    <section aria-label="Cuenta del cliente" style={{ marginBottom: "var(--s-6)" }}>
+    <section className={styles.cuenta} aria-label="Cuenta del cliente" style={{ marginBottom: "var(--s-6)" }}>
       <div style={GRILLA}>{children}</div>
       {notas}
     </section>
@@ -195,7 +190,7 @@ export function ClientAccountHeader({
   if (estado.tipo === "eliminado") {
     return (
       <Seccion>
-        <div style={{ gridColumn: "1 / -1" }}>
+        <div className={styles.aviso} style={{ gridColumn: "1 / -1" }}>
           <Aviso tono="info" titulo="Cliente eliminado">
             {estado.eliminadoEl ? `Se eliminó el ${fechaCorta(estado.eliminadoEl)}, así que ` : "Como está eliminado, "}
             la ficha no calcula su saldo.
@@ -210,7 +205,7 @@ export function ClientAccountHeader({
   if (estado.tipo === "error") {
     return (
       <Seccion>
-        <div style={{ gridColumn: "1 / -1" }}>
+        <div className={styles.aviso} style={{ gridColumn: "1 / -1" }}>
           <Aviso tono="atencion" titulo="No se pudo calcular el saldo.">
             Recarga la página en unos minutos. Si sigue igual, avísale a soporte con la referencia{" "}
             <code style={{ font: "600 12px/1 var(--f-mono)" }}>{estado.referencia}</code>.

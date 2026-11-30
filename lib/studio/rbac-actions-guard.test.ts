@@ -276,13 +276,15 @@ describe("RBAC anti-drift · por acción (SDD-0085 · SDD-0500)", () => {
   // SDD-0674 sumó `embarques/facturar-actions.ts` (86 → 87, con prefijo 26 → 27): «Facturar» del contenedor 64.
   // SDD-0704 F1-A sumó `admin/ia/actions.ts` (87 → 88, exactos 60 → 61): la pantalla «IA» del superadministrador.
   // SDD-0714 sumó `_actions/apariencia-actions.ts` (88 → 89, con prefijo 27 → 28): la vista y el tema del usuario.
-  it("la superficie escaneada es la esperada (89 archivos, no sólo los `actions.ts`)", () => {
+  // SDD-0688 sumó `tracking/[id]/datos-lectura-actions.ts` (89 → 90, con prefijo 28 → 29):
+  // `leerDatosEnvio` relee Datos con vista y edición de Tracking antes de consultar.
+  it("la superficie escaneada es la esperada (90 archivos, no sólo los `actions.ts`)", () => {
     const exactos = archivos.filter((f) => f.endsWith(`${"/"}actions.ts`) || f.endsWith("\\actions.ts"));
     const conPrefijo = archivos.length - exactos.length;
     expect({ total: archivos.length, exactos: exactos.length, conPrefijo }).toEqual({
-      total: 89,
+      total: 90,
       exactos: 61,
-      conPrefijo: 28,
+      conPrefijo: 29,
     });
   });
 
@@ -475,8 +477,11 @@ describe("RBAC anti-drift · por acción (SDD-0085 · SDD-0500)", () => {
   // comercial (Sam, 2026-11-23). Las tres van por RPC de la 0572 (security definer) que repiten rol y tenant.
   // SDD-0714 sumó `_actions/apariencia-actions.ts::guardarAparienciaAction` (505 → 506), en EXCEPCIONES:
   // la sesión válida es su candado antes de `updateUser` (ver su entrada).
+  // SDD-0688: `tracking/[id]/datos-lectura-actions.ts::leerDatosEnvio` (506 → 507).
+  // El analizador reconoce moduleViewDenial/moduleEditGate antes del primer SELECT,
+  // sin escrituras; no requiere una entrada en EXCEPCIONES ni en DEUDA.
   it("el inventario de acciones exportadas no se mueve en silencio", () => {
-    expect(reportes.length).toBe(506);
+    expect(reportes.length).toBe(507);
   });
 
   it("el tamaño de las dos listas está congelado", () => {

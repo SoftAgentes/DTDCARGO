@@ -11,6 +11,8 @@
  * - Cierre con Esc o backdrop
  */
 
+import ejemplos from "./ShipmentExamples.module.css";
+
 import { useEffect, useState, useTransition, useRef } from "react";
 import {
   changeDestination,
@@ -370,10 +372,10 @@ function FormPhase({
         <input
           id="cd-new-dest"
           type="text"
-          className="studio-input"
+          className={`studio-input ${ejemplos.ejemplo}`}
           value={newDest}
           onChange={(e) => setNewDest(e.target.value)}
-          placeholder="Maracaibo, La Guaira…"
+          placeholder="Ej.: Valencia"
           autoFocus
         />
         {fieldErrors.newDestination && (
@@ -402,10 +404,10 @@ function FormPhase({
         <input
           id="cd-gps"
           type="text"
-          className="studio-input"
+          className={`studio-input ${ejemplos.ejemplo}`}
           value={newGps}
           onChange={(e) => setNewGps(e.target.value)}
-          placeholder="10.4806, -66.9036  o  https://maps.app.goo.gl/…"
+          placeholder="Coordenadas o enlace de Maps"
           autoComplete="off"
         />
       </div>
@@ -444,10 +446,10 @@ function FormPhase({
         <textarea
           id="cd-reason"
           rows={3}
-          className="studio-input"
+          className={`studio-input ${ejemplos.ejemplo}`}
           value={reason}
           onChange={(e) => setReason(e.target.value)}
-          placeholder="p. ej. ‘Cliente movió oficina a otra zona industrial’"
+          placeholder="Ej.: cambio de zona"
           style={{ resize: "vertical" }}
         />
         {fieldErrors.reason && <FieldError msg={fieldErrors.reason} />}

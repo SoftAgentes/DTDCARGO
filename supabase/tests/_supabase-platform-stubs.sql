@@ -37,13 +37,19 @@ create table auth.users (
   id uuid primary key default gen_random_uuid(),
   email text,
   encrypted_password text,
+  -- Supabase Auth: migrations/00_init_auth_schema.up.sql (plataforma, no producto).
+  last_sign_in_at timestamptz null,
   raw_user_meta_data jsonb not null default '{}'::jsonb,
   raw_app_meta_data jsonb not null default '{}'::jsonb,
   created_at timestamptz not null default now()
 );
 
 create function auth.uid() returns uuid language sql stable as $$
-  select nullif(current_setting('test.uid', true), '')::uuid $$;
+  -- Supabase Auth: 20220224000811_update_auth_functions.up.sql.
+  select coalesce(
+    nullif(current_setting('request.jwt.claim.sub', true), ''),
+    (nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'sub')
+  )::uuid $$;
 
 create function auth.role() returns text language sql stable as $$
   select coalesce(nullif(current_setting('test.role', true), ''), 'authenticated') $$;

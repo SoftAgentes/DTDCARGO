@@ -27,7 +27,8 @@ const h = vi.hoisted(() => ({
 }));
 
 vi.mock("@/lib/db/server", () => ({ createClient: async () => h.client }));
-vi.mock("@/lib/studio/rbac-guard", () => ({
+vi.mock("@/lib/studio/rbac-guard", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/studio/rbac-guard")>()),
   requireModuleView: async () => "operations",
 }));
 vi.mock("next/navigation", () => ({
@@ -311,9 +312,9 @@ describe("/studio/tracking/[id] (detalle)", () => {
     expect(document.querySelector("#destination_gps")).toBeNull();
     expect(screen.getByText("La ubicación de entrega no se muestra en tu región.", { exact: false }))
       .toBeInTheDocument();
-    // El Shipping Mark sigue: en el encabezado y en su campo bloqueado.
+    // El Shipping Mark sigue: en el encabezado y en la lectura como texto.
     expect(screen.getByText("DTD-0042", { selector: "span" })).toBeInTheDocument();
-    expect(screen.getByLabelText("Shipping Mark", { exact: false })).toHaveValue("DTD-0042");
+    expect(document.querySelector('dl[aria-label="Identidad del cliente"]')).toHaveTextContent("DTD-0042");
     // SDD-0645 (D1): el cambio de cliente se ve, sin nombres de clientes.
     expect(screen.getByText("Historial del cliente")).toBeInTheDocument();
     expect(texto).toContain("Alguien del equipo pasó el embarque de DTD-0000 a DTD-0042. Motivo registrado");
@@ -325,9 +326,8 @@ describe("/studio/tracking/[id] (detalle)", () => {
     const datos = h.props.ShipmentDataPanel as { shipment: Record<string, unknown> };
     expect(datos.shipment.client_name).toBe("María Pérez");
     expect(datos.shipment.destination_gps).toBe("10.1620, -68.0077");
-    expect(screen.getByText("María Pérez")).toBeInTheDocument();
-    expect(document.querySelector("#client_name")).toHaveValue("María Pérez");
-    expect(document.querySelector("#destination_gps")).toHaveValue("10.1620, -68.0077");
+    expect(document.querySelector('dl[aria-label="Identidad del cliente"]')).toHaveTextContent("María Pérez");
+    expect(document.querySelector('dl[aria-label="Datos del embarque"]')).toHaveTextContent("10.1620, -68.0077");
     const ayuda = screen.getByText(
       "Cliente y Shipping Mark vienen de la base de clientes — no se editan acá.",
     );

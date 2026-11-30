@@ -17,6 +17,7 @@
 
 "use client";
 
+import "./NoticiasActions.css";
 import React, { useState } from "react";
 import { Icon } from "@/app/studio/_components/icons";
 import { ActionButton } from "@/app/studio/_components/ui/ActionButton";
@@ -57,7 +58,7 @@ export function Step0Brief({ initialBrief, onSubmit, onError }: Props) {
   };
 
   return (
-    <div className="flex flex-col gap-7">
+    <div className="studio-noticias-acciones flex flex-col gap-7">
       {/* Header */}
       <div>
         <span className="eyebrow">Paso 0 · Brief editorial</span>
@@ -134,7 +135,7 @@ export function Step0Brief({ initialBrief, onSubmit, onError }: Props) {
                 <button
                   type="button"
                   onClick={() => removeRef(i)}
-                  className="text-grey-500 hover:text-accion-text p-1 rounded transition-colors flex-shrink-0"
+                  className="studio-btn studio-btn-sm studio-btn-ghost noticias-icono"
                   aria-label="Quitar este link"
                   title="Quitar este link"
                 >
@@ -147,7 +148,7 @@ export function Step0Brief({ initialBrief, onSubmit, onError }: Props) {
             <button
               type="button"
               onClick={addRef}
-              className="inline-flex items-center gap-1 self-start text-[12.5px] font-semibold text-grey-700 hover:text-accion-text transition-colors mt-1"
+              className="studio-btn studio-btn-sm studio-btn-ghost"
             >
               <span className="inline-flex" aria-hidden>
                 {Icon.plus(14)}
