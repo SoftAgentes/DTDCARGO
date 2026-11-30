@@ -1,0 +1,32 @@
+.studio-clientes-tabla {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  color: var(--ink);
+}
+.studio-clientes-tabla caption {
+  text-align: left;
+  padding: var(--s-3) var(--s-5);
+  font: 500 12px/1.5 var(--f-sans);
+  color: var(--ink-soft);
+}
+.studio-clientes-tabla th {
+  background: var(--bg-elevated);
+  font: 700 10px/1.4 var(--f-sans);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-align: left;
+  color: var(--ink-soft);
+}
+.studio-clientes-tabla th,
+.studio-clientes-tabla td {
+  padding: var(--s-3) var(--s-4);
+  border-top: 1px solid var(--border);
+  vertical-align: middle;
+  overflow-wrap: anywhere;
+}
+.studio-clientes-tabla .studio-tracking-row::after { content: none; }
+[data-clientes-table-frame]:focus-visible {
+  outline: 2px solid var(--accion);
+  outline-offset: -2px;
+}

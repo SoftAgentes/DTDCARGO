@@ -3,7 +3,7 @@
 /**
  * ClientDrawer — crear/editar cliente (SDD-0010).
  *
- * Drawer lateral derecho 560px. Mode "create" o "edit" según props.
+ * Panel lateral derecho de tamaño sm. Mode "create" o "edit" según props.
  * useActionState con createClientAction / updateClientAction.
  * Soft delete button en footer (solo mode edit) con ConfirmDialog R2 (SDD-0469).
  * En mode create: MARKBOX se autogenera al submit, salvo que el equipo escriba
@@ -32,6 +32,7 @@ import { Icon } from "@/app/studio/_components/icons";
 import { SplitActionButton } from "@/app/studio/_components/ui/SplitActionButton";
 import { ConfirmDialog } from "@/app/studio/_components/ui/ConfirmDialog";
 import { Aviso } from "@/app/studio/_components/ui/Aviso";
+import "./clientes-paneles.css";
 import { DrawerShell } from "@/app/studio/_components/ui/drawer/DrawerShell";
 import { useToast } from "@/app/studio/_components/ui/ToastProvider";
 import { prefixChain, type AliadoOption } from "@/lib/studio/aliados/aliado-types";
@@ -300,10 +301,11 @@ export function ClientDrawer({ mode, client, onClose, aliados = [] }: Props) {
       subtitle={mode === "edit" && client ? client.markbox : undefined}
       onClose={onClose}
       pending={isPending || isDeleting}
-      width={560}
+      tamano="sm"
       closeLabel="Cerrar"
     >
         <form
+          className="studio-client-form"
           id="client-drawer-form"
           action={mode === "edit" ? formAction : undefined}
           onSubmit={

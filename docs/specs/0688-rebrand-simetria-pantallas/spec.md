@@ -341,3 +341,15 @@ Allowlist exacta:
 - **Documentos:** esta adenda y `.agents/handoffs/sdd-0688-paneles-base-desde-main.md`.
 
 Quedan fuera: `AdminNav.tsx`, `admin/layout.tsx` y `AdminFrame.module.css` (SDD-0708); `CompanySection.tsx`, `ExchangeRatesSection.tsx`, `NumericInput.tsx`, `agent-types.ts` y `company-types.ts` (SDD-0687); la cesión de Escape a `shipping-mark` en `useDialogA11y` (su consumidor es Clientes, corte 12); los bancos de navegador `scripts/academia-paneles-*`, handoffs, evidencias y PNG de la cadena. Cambio de comportamiento a revisar: siete paneles pasan a despachar el envío a mano (`preventDefault` + `startTransition`, con el submitter) para que React no borre el borrador ante un error; los tres del calculador ya lo hacían y solo suman el submitter. Aceptación: CI verde en la cabeza de la PR. A11Y-01: cumplimiento focal en las pruebas DOM; recorrido visual en claro y oscuro pendiente.
+
+## 15. Corte 12 desde main: Clientes (2026-11-30)
+
+Rescate de la cadena del rebrand (punta `5227e7bb2`, base `fc36b40c5`), sobre la base de las piezas compartidas (corte 9) y de `DrawerShell` con `tamano` (#817). Solo presentación: no cambia consultas, acciones de servidor, permisos ni qué campos se muestran. Main no tocó `clientes/` después de `fc36b40c5`, así que 0669 (pestañas), 0712 (fusión manual) y 0715 (asignar cliente en el panel) se conservan intactas.
+
+Allowlist exacta, bajo `app/studio/(app)/clientes/`:
+- **Listado (fases 5 y 6, TBL-01):** `_components/ClientsClient.tsx` usa `EncabezadoPagina`, `TableFrame` con tabla semántica, orden anunciado (`aria-sort`) y rastro de fila con `useRowHighlight`; `_components/clientes-tabla.css`.
+- **Paneles (fase 3):** `ClientDetailPanel.tsx` (`tamano="lg"`), `FusionPanel.tsx` (`tamano="md"`) y `ClientDrawer.tsx` (`tamano="sm"`) con reflujo en `_components/clientes-paneles.css`.
+- **Ficha (fase 8):** `ClientDetailContent.tsx` (+ `.module.css`) añade `CopiarCodigo` al Shipping Mark y deja que las acciones de Configuración continúen en varias líneas; `ClientAccountHeader.tsx` (+ `.module.css`) adapta las tarjetas al ancho; `ShippingMarkChip.tsx` devuelve el foco al cancelar la edición (el Escape del chip queda como en main hasta el corte de base de paneles, `useDialogA11y`).
+- **Pruebas:** `ClientsClient.test.tsx` (TBL-01), `ClientsClient.adjuntos.test.tsx` y `ClientsClient.contador.test.tsx` (mock de `usePathname`).
+
+Quedan fuera: los `loading.tsx` de Clientes (necesitan `PresentacionCarga` en `(app)/layout.tsx`, otro corte); el pie de `ClientDrawer.tsx` (`DrawerFooter` con `destructiveAction`/`primaryAction`/`className`), el aviso de alta con advertencia, el foco de apertura y el rastro con filtros, que dependen de la base de paneles; `FusionPanel` sin `className` en el pie; y las cifras de la 0687 en el estado de cuenta (`page.tsx` y sus pruebas, `ClientAccountHeader.test.tsx`), que conservan el formato de main.
