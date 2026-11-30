@@ -276,14 +276,23 @@ secciones ve cada rol, ni rutas, ni acciones de servidor.
   (el `maxWidth` de 1280 se conserva).
 - `app/studio/(app)/admin/AdminFrame.module.css` (nuevo): el marco es un contenedor por ancho (`container-type:
   inline-size`). Con menos de 576 px (240 de menú + 16 de separación + 320 de contenido útil) la rejilla pasa a una
-  columna y el menú queda como botón «Secciones» que despliega la lista sobre el contenido. Sin esa condición, la
-  geometría de escritorio no cambia.
+  columna y el menú queda como botón «Secciones» que despliega la lista en el flujo, encima del contenido de la
+  sección, y lo desplaza hacia abajo (no flota sobre él: `position: static`). Sin esa condición, la geometría de
+  escritorio no cambia.
 - `app/studio/(app)/admin/_components/AdminNav.tsx`: botón «Secciones» con `aria-expanded`/`aria-controls`, estado
   abierto/cerrado y conservación del foco activo al cambiar entre marco ancho y estrecho (`ResizeObserver`). El
   catálogo, `activeAdminSectionId` y `groupedAdminSections(isSuperadmin)` no se tocan.
+  - La lista abierta se cierra sola al cambiar de sección o de ruta (el layout no se desmonta al navegar), con Escape
+    cuando el foco está en el botón o dentro del menú (el foco vuelve al botón) y con un clic fuera del menú. El
+    Escape se escucha en el propio menú y solo abierto; con un panel encima manda `useDialogA11y`.
+  - Restaurar el foco nunca abre el menú: si el enlace enfocado queda escondido en marco estrecho, el foco va al
+    botón. Solo actúa si el elemento sigue conectado y el foco está en `body` o dentro del menú.
+  - Sin `ResizeObserver` degrada al modo ancho, sin error.
 
-**Pruebas:** la cadena no añadió pruebas propias de estos archivos. `admin/__tests__/admin-sections.test.ts` solo mide el
-catálogo (`admin-sections.ts`), que este corte no modifica. Ninguna otra prueba importa `AdminNav`, el layout ni el CSS.
+**Pruebas:** `admin/_components/__tests__/AdminNav.test.tsx` (jsdom) mide `aria-expanded`/`aria-controls`, el
+alternar con `data-open`, el cierre con Escape (foco de vuelta al botón), al cambiar de sección y con clic fuera, que
+sin `ResizeObserver` no lanza, y que el menú muestra exactamente `groupedAdminSections(true|false)`.
+`admin/__tests__/admin-sections.test.ts` sigue midiendo el catálogo, que este corte no modifica.
 
 **Fuera del corte:** los paneles (van en #828); `CompanySection` y `ExchangeRatesSection` (0687); las adendas de la
 cadena (§9 «Marco estrecho», adendas de revisión local), handoffs y evidencia; la medición con navegador de F9 queda

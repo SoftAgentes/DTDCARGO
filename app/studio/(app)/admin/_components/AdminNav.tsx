@@ -6,6 +6,10 @@
  * Lo pinta el layout de `/studio/admin` alrededor de todas sus pantallas. Cada
  * ítem va directo a la pantalla real: sin tarjeta puente. Lo que vive fuera de
  * `/studio/admin` lleva la flecha ↗ para que salir del panel no sorprenda.
+ *
+ * En marco estrecho (§9 de la spec) el menú es un botón «Secciones». La lista
+ * abierta se cierra sola al cambiar de sección (el layout no se desmonta al
+ * navegar), con Escape y con un clic fuera del menú.
  */
 import { useEffect, useId, useRef, useState } from "react";
 import styles from "../AdminFrame.module.css";
@@ -18,38 +22,77 @@ import {
   groupedAdminSections,
 } from "./admin-sections";
 
+/** El botón «Secciones» solo se ve en marco estrecho (lo decide el CSS). */
+function isCompact(button: HTMLElement | null): boolean {
+  return !!button && getComputedStyle(button).display !== "none";
+}
+
+/** Conectado y pintado: `display: none` (propio o de un ancestro) no deja cajas. */
+function isVisible(element: HTMLElement | null): element is HTMLElement {
+  return !!element && element.isConnected && element.getClientRects().length > 0;
+}
+
 export function AdminNav({ isSuperadmin }: { isSuperadmin: boolean }) {
-  const [open, setOpen] = useState(false);
   const regionId = useId();
   const rootRef = useRef<HTMLDivElement>(null);
   const lastFocusRef = useRef<HTMLElement | null>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    const root = rootRef.current;
-    if (!root) return;
-    // La consulta CSS usa el ancho del marco, incluso dentro de un shell angosto.
-    const observer = new ResizeObserver(() => {
-      const button = buttonRef.current;
-      if (!button) return;
-      const compact = getComputedStyle(button).display !== "none";
-      const focused = document.activeElement === document.body ? lastFocusRef.current : document.activeElement;
-      if (compact && focused && root.querySelector("nav")?.contains(focused)) {
-        setOpen(true);
-        requestAnimationFrame(() => (focused as HTMLElement).focus());
-      }
-      if (!compact && focused === button) {
-        const destination = root.querySelector<HTMLAnchorElement>('a[aria-current="page"]')
-          ?? root.querySelector<HTMLAnchorElement>("a");
-        destination?.focus();
-      }
-    });
-    observer.observe(root);
-    return () => observer.disconnect();
-  }, []);
   const pathname = usePathname() ?? "/studio/admin";
   const searchParams = useSearchParams();
-  const activeId = activeAdminSectionId(pathname, searchParams?.get("section") ?? null);
+  const sectionParam = searchParams?.get("section") ?? null;
+  const activeId = activeAdminSectionId(pathname, sectionParam);
   const grouped = groupedAdminSections(isSuperadmin);
+
+  // El menú abierto queda atado a la ubicación donde se abrió: al cambiar de
+  // sección o de ruta deja de coincidir y se cierra sin efecto ni desmontaje.
+  const location = `${pathname}?${sectionParam ?? ""}`;
+  const [openAt, setOpenAt] = useState<string | null>(null);
+  const open = openAt === location;
+  const close = () => setOpenAt(null);
+
+  // Clic fuera del menú: lo cierra. Solo escucha mientras está abierto.
+  useEffect(() => {
+    if (!open) return;
+    const onMouseDown = (event: MouseEvent) => {
+      const root = rootRef.current;
+      if (root && event.target instanceof Node && !root.contains(event.target)) setOpenAt(null);
+    };
+    document.addEventListener("mousedown", onMouseDown);
+    return () => document.removeEventListener("mousedown", onMouseDown);
+  }, [open]);
+
+  // Conserva el foco al pasar entre marco ancho y estrecho. Nunca abre el menú:
+  // si el foco estaba en un enlace que se esconde, va al botón «Secciones».
+  useEffect(() => {
+    const root = rootRef.current;
+    // Sin ResizeObserver (navegador viejo, pruebas) degrada al modo ancho.
+    if (!root || typeof ResizeObserver === "undefined") return;
+    let frame = 0;
+    const focusIsOurs = () =>
+      document.activeElement === document.body || root.contains(document.activeElement);
+    const observer = new ResizeObserver(() => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const button = buttonRef.current;
+        if (!button || !focusIsOurs()) return;
+        const active = document.activeElement;
+        const focused = active === document.body ? lastFocusRef.current : (active as HTMLElement | null);
+        if (!focused || !focused.isConnected || !root.contains(focused) || isVisible(focused)) return;
+        if (isCompact(button)) {
+          button.focus();
+          return;
+        }
+        const destination = root.querySelector<HTMLAnchorElement>('a[aria-current="page"]')
+          ?? root.querySelector<HTMLAnchorElement>("a");
+        if (isVisible(destination)) destination.focus();
+      });
+    });
+    observer.observe(root);
+    return () => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+    };
+  }, []);
 
   return (
     <div
@@ -58,7 +101,16 @@ export function AdminNav({ isSuperadmin }: { isSuperadmin: boolean }) {
       data-open={open}
       onFocusCapture={(event) => { lastFocusRef.current = event.target as HTMLElement; }}
       onBlurCapture={(event) => {
-        if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget as Node)) lastFocusRef.current = null;
+        const next = event.relatedTarget as Node | null;
+        if (!next || !event.currentTarget.contains(next)) lastFocusRef.current = null;
+      }}
+      onKeyDown={(event) => {
+        // Escucha en el propio menú y solo abierto: con un panel encima, su
+        // `useDialogA11y` toma el Escape antes (captura en `document`).
+        if (!open || event.key !== "Escape") return;
+        event.preventDefault();
+        close();
+        if (isCompact(buttonRef.current)) buttonRef.current?.focus();
       }}
     >
       <button
@@ -67,7 +119,7 @@ export function AdminNav({ isSuperadmin }: { isSuperadmin: boolean }) {
         className={`studio-btn studio-btn-ghost ${styles.toggle}`}
         aria-expanded={open}
         aria-controls={regionId}
-        onClick={() => setOpen((value) => !value)}
+        onClick={() => setOpenAt(open ? null : location)}
       >
         Secciones
       </button>
