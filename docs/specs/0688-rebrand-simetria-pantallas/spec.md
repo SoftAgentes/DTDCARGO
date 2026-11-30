@@ -417,3 +417,27 @@ Allowlist exacta, bajo `app/studio/(app)/tracking/[id]/`:
 - **Documentos:** esta adenda y `.agents/handoffs/sdd-0688-tracking-residuo-desde-main.md`.
 
 Quedan fuera por ser lógica, y mandan los de `main`: el retiro de `AccessReadingBoundary` y del foco al error de relectura; el cambio de nombre `puedeCorregirMedidas` → `puedeCorregir` y el orden de imports de `page.tsx`; `cliente-identidad.ts` con «Sin cliente asignado» y «Nombre no registrado» y el nuevo texto de ayuda de identidad; en `ReassignClientPanel`, la guarda de solicitudes concurrentes, el reinicio del motivo, el botón «Revisar el cliente» y el manejo de la escritura que llega tarde. Con ellos, las pruebas `reasignar-orden`, `tracking-permiso-efectivo`, los cambios de `ocultar-nombres-cn`, `datos-reservados-actions`, `datos-lectura-actions`, `shipment-edicion-explicita`, `permiso-ficha-page` y el bloque de identidad de `shipment-data-panel-cifras`. Fuera por SDD-0687: `fmtNumeroPantalla` en `CargaDelEmbarque`. Fuera por esperar a `PresentacionCarga`: los tres `loading.tsx`. Aceptación: CI verde en la cabeza de la PR. A11Y-01: cumplimiento focal en pruebas DOM; recorrido visual en claro y oscuro pendiente.
+
+## 22. Barra de acciones por lote: CN, Cola QR y Despacho (2026-11-30)
+
+Fase 14 (§9, §11.4). Rescate de la cadena (punta `5227e7bb2`, base `fc36b40c5`) sobre `main` `c985dabc7`, con lo que el corte de Operación (§20) dejó fuera. Regla única: **la acción por lote corre solo sobre las filas marcadas que la tabla muestra ahora**, y la barra cuenta solo esas. La selección efectiva es siempre la intersección «marcadas ∩ filas recibidas del servidor»: nunca suma filas, solo puede quitarlas. Sin cambios en `actions.ts`, consultas, permisos, cifras ni migraciones.
+
+Comportamiento, antes → después:
+- **CN (`BulkBar`).** Antes, un refresco con los mismos filtros (por ejemplo, otra persona consolida WR-A y sale de «En almacén») dejaba WR-A marcada aunque ya no se viera: la barra decía «2 seleccionadas» y «Marcar pagados» enviaba `[A, B]`. Ahora la barra dice «1 seleccionadas», el aviso de confirmación nombra solo WR-B y la acción recibe `["B"]`. Cambiar un filtro sigue vaciando la selección (alcance = query). Un lote en curso conserva sus ids y muestra «Procesando… WR-A»; su resultado (éxito o error, con los códigos enviados) sobrevive al cambio de filtro y no borra una selección nueva. Las cinco acciones, «Congelar tarifas pendientes» y «Eliminar…» quedan deshabilitadas mientras hay un envío (`useTransition`, mismo patrón que `ActionButton`) y con guarda de reentrada.
+- **Cola QR.** Antes, marcar A y cambiar almacén o prioridad no limpiaba: con solo B a la vista, «Asignar impresora» abría el panel con A. Ahora cambiar pestaña, almacén o prioridad limpia y cierra el panel; un refresco que retira A o la saca de «pendiente» la quita también del panel abierto («1 orden a procesar»). El envío sigue con `useActionState` y el pie de `DrawerShell` deshabilitado en curso.
+- **Despacho.** Antes, el panel ya recibía solo los paquetes visibles, pero la barra contaba también los ocultos y la cantidad tecleada podía superar `boxes_total` (el servidor la recortaba). Ahora la cuenta es la visible, la cantidad se acota en pantalla a `1..boxes_total` (igual que ya hace el servidor; `createDispatchOrderAction` y `validateCreateDispatchOrderInput` no cambian) y los paquetes con `boxes_total = 0` no se pueden marcar. `useActionState` sube a `DispatchClient` para que el resultado sobreviva al cierre del panel; antes de llamar a la acción de servidor, el cliente compara el payload del formulario con la selección vigente y, si difiere, no la llama («La selección cambió…»). Es un control adicional, no reemplaza ninguno del servidor.
+
+Allowlist exacta:
+- `app/studio/(app)/cn/_components/AlmacenCnClient.tsx` (con guarda si falta `ResizeObserver`), `AlmacenCnClient.test.ts`, `__tests__/AlmacenCnClient.seleccion.test.tsx` (nueva).
+- `app/studio/(app)/cola-qr/_components/{QrQueueClient.tsx, BatchPrintDrawer.tsx}`, `__tests__/seleccion-lote.test.tsx` (nueva, con un caso añadido de doble envío).
+- `app/studio/(app)/despacho/_components/{DispatchClient.tsx, CreateOdDrawer.tsx}`, `__tests__/DispatchClient.seleccion.test.tsx` (nueva).
+- `lib/i18n/es-VE/warehouse.ts` y `lib/i18n/zh-CN/warehouse.ts` (textos de la barra por lote, corrección `b0fbc52bc`).
+- Esta adenda y `.agents/handoffs/sdd-0688-barra-lote-desde-main.md`.
+
+Correcciones de la revisión (`b0fbc52bc`):
+- Despacho muestra solo el resultado del envío actual (clave de envío).
+- CN tiene botón «Cerrar aviso» y el aviso se borra al empezar otra selección, nunca por tiempo.
+- Cola QR: la acción de imprimir se movió del panel a `QrQueueClient`; mientras imprime no se recorta la selección ni se cierra el panel.
+- Despacho: si falla la lectura de la selección, el aviso dice que no se envió nada.
+
+Quedan fuera: la guarda de reentrada de `createWithPostAction` en `NewReceiptDrawer.tsx` (es la recepción, no el lote); `WarehouseKpis.tsx`, `RateSnapshotDrawer.test.tsx` y `ReceiptRateCell.test.tsx` (SDD-0687); `cn/loading.tsx` (espera `PresentacionCarga`) y el cambio de `cn-paneles.css` (solo une dos líneas). Carril: revisión previa (cambia sobre qué filas corren escrituras de Operación). Aceptación: CI verde en la cabeza de la PR y revisión independiente.
