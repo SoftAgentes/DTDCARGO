@@ -403,7 +403,7 @@ Allowlist exacta:
 
 No cambia qué se guarda, las acciones de servidor, la validación ni los campos. Límite: solo intercepta cierres que pasan por el `onClose` del panel; no cubre atrás del navegador, recarga ni cambio de ruta. Los demás paneles de Nómina y el de proveedor (`c6da60c02`) quedan fuera.
 
-## 22. Tracking, presentación restante (2026-11-30)
+## 23. Tracking, presentación restante (2026-11-30)
 
 Rescate de la cadena (punta `5227e7bb2`, base `fc36b40c5`) sobre `main` `c985dabc7`, después de #816. Solo presentación de las fases 8, 13, 16 y 17: la lógica de Tracking (edición explícita, lector con permiso efectivo, foco de relectura, privacidad CN) queda como la dejó #816. Ningún campo que hoy se oculta pasa a verse, ni a `title`, `aria-*`, `data-*` o portapapeles: `Ficha` recibe los mismos pares ya filtrados y «Copiar» solo copia el código del envío, que ya se ve.
 
@@ -418,7 +418,7 @@ Allowlist exacta, bajo `app/studio/(app)/tracking/[id]/`:
 
 Quedan fuera por ser lógica, y mandan los de `main`: el retiro de `AccessReadingBoundary` y del foco al error de relectura; el cambio de nombre `puedeCorregirMedidas` → `puedeCorregir` y el orden de imports de `page.tsx`; `cliente-identidad.ts` con «Sin cliente asignado» y «Nombre no registrado» y el nuevo texto de ayuda de identidad; en `ReassignClientPanel`, la guarda de solicitudes concurrentes, el reinicio del motivo, el botón «Revisar el cliente» y el manejo de la escritura que llega tarde. Con ellos, las pruebas `reasignar-orden`, `tracking-permiso-efectivo`, los cambios de `ocultar-nombres-cn`, `datos-reservados-actions`, `datos-lectura-actions`, `shipment-edicion-explicita`, `permiso-ficha-page` y el bloque de identidad de `shipment-data-panel-cifras`. Fuera por SDD-0687: `fmtNumeroPantalla` en `CargaDelEmbarque`. Fuera por esperar a `PresentacionCarga`: los tres `loading.tsx`. Aceptación: CI verde en la cabeza de la PR. A11Y-01: cumplimiento focal en pruebas DOM; recorrido visual en claro y oscuro pendiente.
 
-## 22. Barra de acciones por lote: CN, Cola QR y Despacho (2026-11-30)
+## 24. Barra de acciones por lote: CN, Cola QR y Despacho (2026-11-30)
 
 Fase 14 (§9, §11.4). Rescate de la cadena (punta `5227e7bb2`, base `fc36b40c5`) sobre `main` `c985dabc7`, con lo que el corte de Operación (§20) dejó fuera. Regla única: **la acción por lote corre solo sobre las filas marcadas que la tabla muestra ahora**, y la barra cuenta solo esas. La selección efectiva es siempre la intersección «marcadas ∩ filas recibidas del servidor»: nunca suma filas, solo puede quitarlas. Sin cambios en `actions.ts`, consultas, permisos, cifras ni migraciones.
 

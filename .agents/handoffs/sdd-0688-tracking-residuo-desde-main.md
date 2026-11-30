@@ -3,7 +3,7 @@
 - **Owner:** Worker `worker-0688-tracking-residuo` (encargo de Dir_DTD, 2026-11-30)
 - **Ruta:** `C:\Users\hailu\Desktop\Developer\DTDCARGO\.claude\worktrees\agent-a78ebeb39ccb3ad3b`
 - **Rama:** `SoftAgentes/0688-tracking-residuo-desde-main`, desde `origin/main` `c985dabc7` (sin fetch)
-- **SDD:** 0688, adenda §22 de `docs/specs/0688-rebrand-simetria-pantallas/spec.md`
+- **SDD:** 0688, adenda §23 de `docs/specs/0688-rebrand-simetria-pantallas/spec.md`
 - **Permisos:** commits locales; sin push, sin PR, sin `pnpm`/vitest/build (PC sin turno). Validación: CI.
 
 ## Objetivo
@@ -60,7 +60,7 @@ Nuevas (de la cadena): `ficha-consumidores`, `shipment-form-states` (ambas con `
 
 ## Impacto documental
 
-Adenda §22 en la spec 0688. Sin cambios en documentos canónicos ni en el registro de componentes.
+Adenda §23 en la spec 0688. Sin cambios en documentos canónicos ni en el registro de componentes.
 
 ## PENDIENTES DE ESTA TAREA
 

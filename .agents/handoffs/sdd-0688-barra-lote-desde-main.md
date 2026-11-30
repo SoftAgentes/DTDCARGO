@@ -5,7 +5,7 @@ Fecha: 2026-11-30 · Worker (subagente) encargado por Dir_DTD · Estado: impleme
 - Worktree: `C:\Users\hailu\Desktop\Developer\DTDCARGO\.claude\worktrees\agent-a448043435f402790`
 - Rama: `SoftAgentes/0688-barra-lote-desde-main`, creada desde `origin/main` `c985dabc7` (incluye #830, corte de Operación). Sin `fetch`.
 - Fuente: cadena `5227e7bb2` (base `fc36b40c5`).
-- Spec: `docs/specs/0688-rebrand-simetria-pantallas/spec.md` §22.
+- Spec: `docs/specs/0688-rebrand-simetria-pantallas/spec.md` §24.
 
 ## Hecho
 
@@ -27,7 +27,7 @@ Ajustes a mano sobre la punta:
 - `app/studio/(app)/cn/_components/{AlmacenCnClient.tsx, AlmacenCnClient.test.ts}`, `app/studio/(app)/cn/_components/__tests__/AlmacenCnClient.seleccion.test.tsx`
 - `app/studio/(app)/cola-qr/_components/QrQueueClient.tsx`, `app/studio/(app)/cola-qr/_components/__tests__/seleccion-lote.test.tsx`
 - `app/studio/(app)/despacho/_components/{DispatchClient.tsx, CreateOdDrawer.tsx}`, `app/studio/(app)/despacho/_components/__tests__/DispatchClient.seleccion.test.tsx`
-- `docs/specs/0688-rebrand-simetria-pantallas/spec.md` (§22) y este handoff
+- `docs/specs/0688-rebrand-simetria-pantallas/spec.md` (§24) y este handoff
 
 ## Comprobaciones
 
