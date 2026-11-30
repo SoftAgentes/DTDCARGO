@@ -49,7 +49,6 @@ export function BillingIdentityForm({
   return (
     <form {...formProps} noValidate className="mt-6 flex flex-col gap-5">
       <input type="hidden" name="mode" value={mode} />
-      {state.error ? <PortalFieldError nivel="formulario">{state.error}</PortalFieldError> : null}
 
       <Field
         id="legal_name"
@@ -152,6 +151,10 @@ export function BillingIdentityForm({
           no cambia. Las facturas ya emitidas tampoco. Esto no gasta tus cambios de perfil.
         </p>
       </div>
+
+      {/* AVS-01 v1.1, regla 9 (SDD-0688 fase 10): el aviso del formulario va
+          encima de la fila de botones del pie, no en la cabecera. */}
+      {state.error ? <PortalFieldError nivel="formulario">{state.error}</PortalFieldError> : null}
 
       <div className="flex flex-col gap-2 sm:flex-row-reverse sm:justify-end">
         <button type="submit" disabled={pending} aria-busy={pending} className="btn btn-primary w-full sm:w-auto disabled:opacity-60">
