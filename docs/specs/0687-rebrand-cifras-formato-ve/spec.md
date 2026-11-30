@@ -410,3 +410,22 @@ Ampliación `msg_3a65db49fba6`, tras la anotación de Quality #45412543217:
 - `app/studio/(app)/fiscal/_components/WithholdingDrawer.test.tsx`: entrada humana
   sin miles, rechazo de agrupación por operando y conservación del total canónico
   y de la salida fiscal existente. No cambia código de producto ni cálculo fiscal.
+
+## 14. Adenda: buscador global, reconstrucción local (2026-11-28)
+
+Base 89f2694dcbdb6b3fdc7acec9a01ec06da1839a3e. Recuperación selectiva de eb37bafb5 y 00a17c803; no adopta sus handoffs históricos. El buscador lee entrada monetaria con parseDinero: punto o coma decimal, sin agrupación y con precisión de dinero. Conserva signos, códigos, fechas, identidad, permisos y scope. No cambia salida, BD ni política compartida.
+
+La entrada inválida devuelve error de validación antes de listados; el modal conserva el texto y liga la ayuda al campo. El error de servicio conserva término y faceta, ofrece reintento y no marca el formato como inválido. Cambiar término, faceta o limpiar invalida respuestas anteriores antes del debounce.
+
+Allowlist exacta de esta adenda:
+- `lib/studio/global-search/classify.ts`
+- `lib/studio/global-search/types.ts`
+- `lib/studio/global-search/search-action.ts`
+- `lib/studio/global-search/global-search.test.ts`
+- `lib/studio/global-search/search-action.test.ts`
+- `app/studio/_components/wiring/GlobalSearchModal.tsx`
+- `app/studio/_components/wiring/GlobalSearchModal.entrada.test.tsx`
+- `docs/specs/0687-rebrand-cifras-formato-ve/spec.md`
+- `.agents/handoffs/task_fe0693fc6b24.md`
+
+Aceptación: distinguir códigos ficticios de 12.5 y 1250 por ambos consumidores; inválidos sin listado; permisos y scopes conservados; validación separada de servicio; reintento con el mismo término/faceta; éxito o error obsoleto descartado. La evidencia pura identifica filtros, nunca conteos de resultados reales. Pruebas y límites se registran en el handoff propio; pendiente turno físico de Dirección. No autoriza push, PR, integración ni despliegue.
