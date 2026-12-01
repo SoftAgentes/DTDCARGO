@@ -17,6 +17,8 @@
  * manuales (no Zod, patrón del repo).
  */
 
+import { fmtNumero } from "@/lib/shared/cifras";
+
 // ── Tonos de badge (set del sistema) ──────────────────────────
 export type BadgeTone =
   | "success"
@@ -818,5 +820,5 @@ export function validateConsolidationItemInput(
       pieces: Math.round(piecesNum),
     },
   };
-}import { fmtNumero } from "@/lib/shared/cifras";
+}
 

@@ -48,7 +48,7 @@ function fmtCbm(n: number | null): string {
   return formatCbm(n);
 }
 
-/** El agregado llega exacto: no atraviesa Number ni el formateador por fila. */
+/** El agregado llega exacto: `fmtUsd` lo formatea desde el texto decimal, sin pasar por Number. */
 function fmtTotalUsd(importe: ImporteUsdExacto): string {
   return fmtUsd(importe);
 }
