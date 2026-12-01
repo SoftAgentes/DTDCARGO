@@ -65,32 +65,33 @@ CNY y USDT pasan por el mismo conversor (USDT 1:1, CNY con su tasa guardada).
 
 Archivos: `lib/studio/treasury/bill-queries.ts`,
 `app/studio/(app)/tesoreria/{page.tsx,actions.ts}`,
-`app/studio/(app)/tesoreria/_components/{TesoreriaClient.tsx,BillDrawer.tsx,monto-en-usd.ts}`.
+`app/studio/(app)/tesoreria/_components/{TesoreriaClient.tsx,BillDrawer.tsx,monto-en-usd.ts,EtiquetaSinTasa.tsx}`.
 
-## Casos que esperan a Sam (no se cambiaron)
+## Casos que eran para Sam: decididos el 2026-12-01 (vía Dir_DTD)
 
 1. **Órdenes de venta, facturas generadas por la OV** —
    `app/studio/(app)/ordenes-venta/_components/OvDrawer.tsx:436`. La RPC
-   `sales_order_invoice_refs` (`supabase/migrations/0413_sales_order_invoice_facade.sql`)
-   solo devuelve `total_amount`, sin moneda ni tasa. Propuesta: migración nueva
-   que agregue `currency` y `fx_rate` (o `total_usd` ya convertido con
-   `annual_billing_private.convertir_factura_anual_usd`) a la RPC, y mostrar el
-   USD con «sin tasa» si falta. Requiere migración + OK nominal.
-2. **Tesorería, documentos en VES/CNY sin tasa guardada** (CxP o órdenes viejas,
-   anteriores a la SDD-0569). Ya no suman a los KPI (se cuentan «sin tasa, fuera
-   del total»), pero su fila/drawer siguen mostrando el monto original con `$`
-   (`monto-en-usd.ts:16`, fallback de `montoEnUsd`). Propuesta: mostrar «Sin
-   tasa» en lugar de la cifra, o cargarles la tasa del día de emisión desde
-   `fx_rates` con una corrección de datos autorizada.
-3. **Tesorería, formularios que escriben montos en la moneda del documento** —
-   `BillDrawer.tsx:416-438` (Registrar pago: «Monto a pagar (VES)» con el campo
-   `NumericInput currency="USD"` y «quedan $X pendientes» en bolívares) y
-   `BillDrawer.tsx:836` (Nueva CxP: total con prefijo USD aunque la moneda
-   elegida sea VES/CNY). El pago se registra en la moneda de la CxP; pasar el
-   formulario a dólares cambia lo que se escribe (pagos/montos). Propuesta:
-   decidir si en VES se captura en bolívares sin `$` (prefijo de la moneda
-   elegida) mostrando el equivalente USD debajo, o si la captura pasa a USD.
-   Carril con revisión previa.
+   `sales_order_invoice_refs` (0413) solo devuelve `total_amount`, sin moneda ni
+   tasa. **Lo hace otro Worker con migración; no se toca aquí.**
+2. **Tesorería, documentos en VES/CNY sin tasa guardada.** Sam: «Mostrar "Sin
+   tasa"». **Hecho en esta PR:** el monto va en su moneda original con su
+   símbolo (`Bs. 5.000,00`, `¥700,00`, vía `formatCurrency` de `lib/i18n/format`)
+   y la etiqueta «Sin tasa», nunca con `$`. No se cambian datos.
+3. **Tesorería, formularios que escriben montos** (`BillDrawer.tsx`, Registrar
+   pago y Nueva CxP). Sam: «Solo dólares» (se escribe en USD y el sistema
+   convierte). Cambia lo que se guarda: **va en otra PR después de que entre
+   esta**; no se mete aquí.
+
+## Revisión independiente de 77bdcaf78: CHANGES_REQUESTED, atendida
+
+| Hallazgo | Corrección |
+|---|---|
+| M1 «Vencido» deja fuera las vencidas sin tasa sin avisar; la alerta salía de `kpis.vencido` (mezclado) | Nuevo `TreasuryKpis.vencidasSinTasa` (servidor). Sub-texto «Requiere pago · N sin tasa, fuera del total»; alerta = `vencidoUsd > 0 \|\| vencidasSinTasa > 0` |
+| M2 sin tasa devolvía `fmtUsd(original)` (Bs con `$`) | `cifraTesoreria` / `montoEnUsd(usd, original, currency)` en `monto-en-usd.ts` + `EtiquetaSinTasa.tsx`; aplicado en la cola, el tab Pagos, subtítulo, «Saldo a pagar», «Total / pagado» e historial del drawer |
+| B1 la etiqueta de moneda bajo un monto ya convertido confundía | Dice «orig. VES»; si no hay tasa, «Sin tasa» |
+| B2 `Partial` / `currency ?? "USD"` en `computeTreasuryKpis` | Quitado: los pagos exigen `currency` y `fx_rate`; sin ellos no convierten y van a «sin tasa» |
+
+Merge normal de `origin/main` (`90a69ec60`) en la rama, sin conflictos.
 
 ## Validación
 
@@ -98,10 +99,13 @@ Archivos: `lib/studio/treasury/bill-queries.ts`,
 |---|---|
 | `tsc --noEmit -p .` | PASÓ (exit 0) |
 | `eslint` sobre los archivos tocados y `app/studio/(app)/tesoreria` | PASÓ (exit 0) |
-| `vitest` `lib/studio/treasury` + `app/studio/(app)/tesoreria` + `fechas-caracas-formularios` | PASÓ (9 archivos, 147 pruebas) |
-| `vitest` ampliado: `lib/shared`, `lib/studio/{treasury,direccion,costing}`, `app/studio/(app)/{tesoreria,__tests__}`, `documentos-anulados-cobros-pagos`, `fechas-caracas-actions` | PASÓ (46 archivos, 1007 pruebas) |
+| `vitest` `lib/studio/treasury` + `app/studio/(app)/tesoreria` + `fechas-caracas-formularios` | PASÓ (9 archivos, 152 pruebas; tras la revisión y el merge de main) |
+| `vitest` ampliado: `lib/shared`, `lib/studio/{treasury,direccion,costing}`, `app/studio/(app)/{tesoreria,__tests__}`, `documentos-anulados-cobros-pagos`, `fechas-caracas-actions` | PASÓ (46 archivos, 1012 pruebas) |
 | Mutante 1: `montoEnUsd` vuelve a mostrar el original (VES con `$`) | Las 3 pruebas de `TesoreriaClient.solo-dolares.test.tsx` FALLAN, como debe |
 | Mutante 2: KPI «Pagado en el mes» y «Pagado (histórico)» vuelven a sumar la moneda de operación | 2 de 3 pruebas FALLAN, como debe |
+| Mutante 3: sin tasa vuelve a `fmtUsd(original)` | Las 3 pruebas de pantalla «sin tasa» (cola, Pagos, drawer) FALLAN |
+| Mutante 4: el servidor deja de contar `vencidasSinTasa` | «Vencido avisa la vencida sin tasa» FALLA |
+| Mutante 5: la alerta ignora `vencidasSinTasa` | «Vencido avisa la vencida sin tasa» FALLA |
 | `pnpm verify` completo (build y gates) | NO EJECUTADO: el portón es el CI de la PR |
 | `docs:check` / `sdd:check` | NO APLICA: no se tocaron docs ni specs |
 
@@ -114,12 +118,12 @@ Pruebas nuevas: `lib/studio/treasury/__tests__/solo-dolares.test.ts` (servidor:
 
 No se actualizó ningún documento canónico. Propuesta: anotar en la SDD-0687 un
 apartado «Tesorería solo dólares» con la decisión de Sam del 2026-12-01 y los
-tres casos pendientes, cuando Sam decida.
+decisiones de los tres casos.
 
 ## Pendientes de esta tarea
 
-- Decisiones de Sam sobre los tres casos de arriba.
-- Revisión independiente (carril con revisión previa: toca montos y pagos).
+- Nueva revisión independiente sobre la cabeza nueva y CI verde.
+- Después de que entre esta PR: la PR aparte del caso 3 (formularios en USD).
 
 ## FUERA DE ALCANCE DETECTADO
 
