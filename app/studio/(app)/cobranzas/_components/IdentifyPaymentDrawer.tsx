@@ -13,6 +13,7 @@
  */
 
 import { useMemo, useState } from "react";
+import { fmtUsd } from "@/lib/money";
 import { Icon } from "@/app/studio/_components/icons";
 import { ActionButton } from "@/app/studio/_components/ui/ActionButton";
 import { Aviso } from "@/app/studio/_components/ui/Aviso";
@@ -24,13 +25,6 @@ import {
   type PaymentReceipt,
 } from "@/lib/studio/payment-types";
 import { identifyPayment } from "../actions";
-
-function fmt(n: number): string {
-  return n.toLocaleString("en-US", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
-}
 
 export function IdentifyPaymentDrawer({
   receipt,
@@ -79,7 +73,7 @@ export function IdentifyPaymentDrawer({
   return (
     <DrawerShell
       title={`Identificar ${receipt.receipt_code}`}
-      subtitle={`$${fmt(receipt.amount)} ${receipt.currency} · ${paymentMethodLabel(receipt.method)} · recibido el ${receipt.received_at}`}
+      subtitle={`${fmtUsd(receipt.amount)} ${receipt.currency} · ${paymentMethodLabel(receipt.method)} · recibido el ${receipt.received_at}`}
       onClose={onClose}
       pending={false}
       width={560}
@@ -116,8 +110,8 @@ export function IdentifyPaymentDrawer({
               color: "var(--ink-soft)",
             }}
           >
-            No hay facturas en {receipt.currency} con saldo ≥ $
-            {fmt(receipt.amount)} para aplicar este pago. Emite o reliquida la
+            No hay facturas en {receipt.currency} con saldo ≥{" "}
+            {fmtUsd(receipt.amount)} para aplicar este pago. Emite o reliquida la
             factura primero.
           </div>
         ) : (
@@ -158,7 +152,7 @@ export function IdentifyPaymentDrawer({
                   <option value="">Elegir factura…</option>
                   {invoiceOptions.map((r) => (
                     <option key={r.invoice.id} value={r.invoice.id}>
-                      {r.invoice.invoice_code} · saldo ${fmt(r.balance)}
+                      {r.invoice.invoice_code} · saldo {fmtUsd(r.balance)}
                       {r.invoice.shipment_code
                         ? ` · ${r.invoice.shipment_code}`
                         : ""}
@@ -170,11 +164,11 @@ export function IdentifyPaymentDrawer({
 
             {selected && (
               <Aviso tono="info" compacto>
-                Se aplican <strong>${fmt(receipt.amount)}</strong> a{" "}
+                Se aplican <strong>{fmtUsd(receipt.amount)}</strong> a{" "}
                 <strong>{selected.invoice.invoice_code}</strong> con imputación
                 retroactiva al <strong>{receipt.received_at}</strong> (fecha de
-                recepción de fondos). Quedará un saldo de $
-                {fmt(Math.max(0, selected.balance - receipt.amount))}.
+                recepción de fondos). Quedará un saldo de{" "}
+                {fmtUsd(Math.max(0, selected.balance - receipt.amount))}.
               </Aviso>
             )}
           </>

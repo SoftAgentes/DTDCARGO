@@ -43,7 +43,7 @@ import {
 } from "@/lib/studio/payment-types";
 import { Aviso } from "@/app/studio/_components/ui/Aviso";
 import { Badge } from "@/app/studio/_components/ui/Badge";
-import { fmtUsd } from "@/lib/money";
+import { fmtNumero, fmtTasa, fmtUsd } from "@/lib/money";
 import { InvoiceDetailClient } from "../_components/InvoiceDetailClient";
 import { requireModuleView } from "@/lib/studio/rbac-guard";
 import { EquivalenteBs } from "@/app/studio/_components/EquivalenteBs";
@@ -52,13 +52,6 @@ import { equivalenteEnBs, LEYENDA_BS_REFERENCIAL } from "@/lib/shared/equivalent
 import { todayCaracasISO } from "@/lib/studio/bitacora/dates";
 
 export const metadata = { title: "Detalle factura" };
-
-function fmt(n: number): string {
-  return n.toLocaleString("en-US", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
-}
 
 export default async function InvoiceDetailPage({
   params,
@@ -255,7 +248,7 @@ export default async function InvoiceDetailPage({
                 marginTop: 8,
               }}
             >
-              ${fmt(invoice.total_amount)}
+              {fmtUsd(invoice.total_amount)}
             </div>
             <EquivalenteBs eq={bsTotal} tono="oscuro" />
           </div>
@@ -278,7 +271,7 @@ export default async function InvoiceDetailPage({
                 marginTop: 8,
               }}
             >
-              ${fmt(balance)}
+              {fmtUsd(balance)}
             </div>
             {balance <= 0 && (
               <div style={{ marginTop: 6, display: "flex", justifyContent: "flex-end" }}>
@@ -305,13 +298,13 @@ export default async function InvoiceDetailPage({
             <span>
               Base imponible:{" "}
               <strong style={{ font: "700 12.5px/1 var(--f-mono)" }}>
-                ${fmt(invoice.base_amount)}
+                {fmtUsd(invoice.base_amount)}
               </strong>
             </span>
             <span>
-              IVA {Number(invoice.iva_rate).toFixed(0)}%:{" "}
+              IVA {fmtNumero(invoice.iva_rate, { max: 0 })}%:{" "}
               <strong style={{ font: "700 12.5px/1 var(--f-mono)" }}>
-                ${fmt(invoice.iva_amount)}
+                {fmtUsd(invoice.iva_amount)}
               </strong>
             </span>
           </div>
@@ -330,7 +323,7 @@ export default async function InvoiceDetailPage({
           <span>
             Pagado:{" "}
             <strong style={{ font: "700 12px/1 var(--f-mono)" }}>
-              ${fmt(invoice.paid_amount)}
+              {fmtUsd(invoice.paid_amount)}
             </strong>
           </span>
           {invoice.due_date && (
@@ -397,13 +390,13 @@ export default async function InvoiceDetailPage({
         {invoice.fx_rate != null && (
           <Field
             label="Tasa FX (BCV)"
-            value={Number(invoice.fx_rate).toFixed(4)}
+            value={fmtTasa(invoice.fx_rate)}
             mono
           />
         )}
         <Field label="Emitida" value={invoice.issued_at ?? "—"} mono />
         <Field label="Vence" value={invoice.due_date ?? "—"} mono />
-        <Field label={`Saldo (${invoice.currency})`} value={`$${fmt(balance)}`} mono />
+        <Field label={`Saldo (${invoice.currency})`} value={fmtUsd(balance)} mono />
       </section>
 
       {/* Tabla de líneas */}
@@ -469,7 +462,7 @@ export default async function InvoiceDetailPage({
                   textAlign: "right",
                 }}
               >
-                ${fmt(l.unitPrice)}
+                {fmtUsd(l.unitPrice)}
               </span>
               <span
                 style={{
@@ -478,7 +471,7 @@ export default async function InvoiceDetailPage({
                   textAlign: "right",
                 }}
               >
-                ${fmt(l.qty * l.unitPrice)}
+                {fmtUsd(l.qty * l.unitPrice)}
               </span>
             </div>
           ))}
@@ -545,7 +538,7 @@ export default async function InvoiceDetailPage({
                     color: "var(--ink)",
                   }}
                 >
-                  ${fmt(r.amount)}
+                  {fmtUsd(r.amount)}
                 </span>
                 <Link
                   href={`/studio/cobranzas/recibo/${encodeURIComponent(r.receipt_code)}`}

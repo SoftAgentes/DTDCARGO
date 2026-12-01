@@ -39,19 +39,7 @@ import {
   type AccountOption,
 } from "./BillDrawer";
 import { SupplierDrawer } from "./SupplierDrawer";
-
-function fmtMoney(n: number): string {
-  return n.toLocaleString("en-US", {
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 0,
-  });
-}
-function fmtAmount(n: number): string {
-  return n.toLocaleString("en-US", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
-}
+import { fmtMonto, fmtUsd } from "@/lib/money";
 
 type Tab = "payables" | "payments" | "suppliers";
 
@@ -210,18 +198,18 @@ export function TesoreriaClient({
         }}
       >
         <KpiCard
-          value={`$${fmtMoney(kpis.porPagar)}`}
+          value={fmtMonto(kpis.porPagar, { max: 0 })}
           label="Por pagar"
           sub={`${kpis.proveedoresActivos} proveedor(es) con saldo`}
         />
         <KpiCard
-          value={`$${fmtMoney(kpis.vencido)}`}
+          value={fmtMonto(kpis.vencido, { max: 0 })}
           label="Vencido"
           status={kpis.vencido > 0 ? { tono: "danger", texto: "Requiere pago" } : undefined}
           sub={kpis.vencido > 0 ? "Requiere pago" : "Sin vencidos"}
         />
         <KpiCard
-          value={`$${fmtMoney(kpis.pagadoMes)}`}
+          value={fmtMonto(kpis.pagadoMes, { max: 0 })}
           label="Pagado en el mes"
           sub="Órdenes de pago del mes en curso"
         />
@@ -508,7 +496,7 @@ function PayablesTab({
                     textAlign: "right",
                   }}
                 >
-                  ${fmtAmount(p.balance)}
+                  {fmtUsd(p.balance)}
                 </span>
                 <div>
                   <div
@@ -580,12 +568,12 @@ function PaymentsTab({
         }}
       >
         <KpiCard
-          value={`$${fmtMoney(payments.reduce((s, p) => s + Number(p.amount), 0))}`}
+          value={fmtMonto(payments.reduce((s, p) => s + Number(p.amount), 0), { max: 0 })}
           label="Pagado (histórico)"
           sub={`${payments.length} orden(es) de pago`}
         />
         <KpiCard
-          value={`$${fmtMoney(remesasTotal)}`}
+          value={fmtMonto(remesasTotal, { max: 0 })}
           label="Remesas a China"
           sub={`${remesas.length} orden(es) USDT / CNY / Alipay`}
         />
@@ -708,7 +696,7 @@ function PaymentsTab({
                   textAlign: "right",
                 }}
               >
-                ${fmtAmount(p.amount)}
+                {fmtUsd(p.amount)}
                 {p.currency !== "USD" && (
                   <span
                     style={{

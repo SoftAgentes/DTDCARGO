@@ -1,6 +1,7 @@
 "use client";
 
 import { fechaCaracas } from "@/lib/shared/fechas-caracas";
+import { fmtAmount, fmtUsd } from "@/lib/money";
 
 /**
  * Drawer del receivable (SDD-0041): datos de la factura + acciones de gestión
@@ -52,13 +53,6 @@ import {
 
 /** Cuenta de caja/banco (subset para el select del cobro). */
 export type CashAccountOption = { id: string; code: string; name: string };
-
-function fmt(n: number): string {
-  return n.toLocaleString("en-US", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
-}
 
 export function CobranzaDrawer({
   receivable,
@@ -123,7 +117,7 @@ export function CobranzaDrawer({
     <>
     <DrawerShell
       title={inv.invoice_code}
-      subtitle={`${inv.client_name} · saldo $${fmt(receivable.balance)}`}
+      subtitle={`${inv.client_name} · saldo ${fmtUsd(receivable.balance)}`}
       onClose={onClose}
       pending={false}
       width={640}
@@ -206,7 +200,7 @@ export function CobranzaDrawer({
                 color: "var(--ink)",
               }}
             >
-              ${fmt(receivable.balance)}
+              {fmtUsd(receivable.balance)}
             </div>
             {hoy && receivable.balance > 0 && (
               <EquivalenteBs
@@ -393,7 +387,7 @@ export function CobranzaDrawer({
           />
           <Field
             label="Total / pagado"
-            value={`$${fmt(inv.total_amount)} / $${fmt(inv.paid_amount)}`}
+            value={`${fmtUsd(inv.total_amount)} / ${fmtUsd(inv.paid_amount)}`}
             mono
           />
           <Field label="Embarque" value={inv.shipment_code ?? "—"} mono />
@@ -538,7 +532,7 @@ function CobroForm({
           >
             {amt >= balance - 1e-6
               ? "Cobro total · salda la factura."
-              : `Abono parcial · quedan $${fmt(balance - amt)} pendientes.`}
+              : `Abono parcial · quedan ${fmtUsd(balance - amt)} pendientes.`}
           </p>
         )}
       </div>
@@ -909,7 +903,7 @@ function PromiseForm({
             currency="USD"
             min={0}
             max={balance}
-            placeholder={fmt(balance)}
+            placeholder={fmtAmount(balance)}
             value={amount === "" ? null : Number(amount)}
             onChange={(v) => setAmount(v != null ? String(v) : "")}
           />
@@ -1040,7 +1034,7 @@ function HistorySection({
                     color: "var(--ink)",
                   }}
                 >
-                  ${fmt(r.amount)}
+                  {fmtUsd(r.amount)}
                 </div>
                 <Link
                   href={`/studio/cobranzas/recibo/${encodeURIComponent(r.receipt_code)}`}

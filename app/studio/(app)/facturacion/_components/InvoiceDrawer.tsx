@@ -16,6 +16,7 @@
  */
 
 import { useActionState, useEffect, useState, useTransition, useRef } from "react";
+import { fmtUsd } from "@/lib/money";
 import { useRouter } from "next/navigation";
 import {
   INVOICE_CURRENCY_OPTIONS,
@@ -59,13 +60,6 @@ interface Props {
 }
 
 const initialState: InvoiceActionState = {};
-
-function fmt(n: number): string {
-  return n.toLocaleString("en-US", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
-}
 
 export function InvoiceDrawer({
   mode,
@@ -574,7 +568,7 @@ export function InvoiceDrawer({
                           marginTop: -2,
                         }}
                       >
-                        subtotal ${fmt(subtotal)}
+                        subtotal {fmtUsd(subtotal)}
                       </div>
                     )}
                   </div>
@@ -674,7 +668,7 @@ export function InvoiceDrawer({
                 >
                   <span>Base imponible</span>
                   <span style={{ font: "600 13px/1 var(--f-mono)" }}>
-                    ${fmt(totals.base)}
+                    {fmtUsd(totals.base)}
                   </span>
                 </div>
                 <div
@@ -687,7 +681,7 @@ export function InvoiceDrawer({
                 >
                   <span>IVA {effectiveRate}%</span>
                   <span style={{ font: "600 13px/1 var(--f-mono)" }}>
-                    ${fmt(totals.iva)}
+                    {fmtUsd(totals.iva)}
                   </span>
                 </div>
                 <div
@@ -721,7 +715,7 @@ export function InvoiceDrawer({
                     marginTop: 4,
                   }}
                 >
-                  ${fmt(totals.total)}
+                  {fmtUsd(totals.total)}
                 </div>
               </div>
               <div
