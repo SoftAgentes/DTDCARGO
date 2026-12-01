@@ -10,7 +10,7 @@
  * completo (solo lectura). Solo tokens var(--*).
  */
 
-import { fmtAmount, fmtNumero } from "@/lib/money";
+import { fmtMonto, fmtNumero } from "@/lib/money";
 import { useMemo, useState } from "react";
 import { Icon } from "@/app/studio/_components/icons";
 import { EmptyState } from "@/app/studio/_components/ui/EmptyState";
@@ -242,8 +242,7 @@ export function PackingListsTab({
                     textAlign: "right",
                   }}
                 >
-                  {sym}
-                  {fmtAmount(s.totals.amount)}
+                  {fmtMonto(s.totals.amount, { simbolo: sym })}
                 </span>
                 <span
                   style={{

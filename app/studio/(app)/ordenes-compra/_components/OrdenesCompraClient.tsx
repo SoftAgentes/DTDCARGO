@@ -19,7 +19,7 @@
  * cuando exista, Bill generado) + el flujo de recepción. Solo tokens var(--*).
  */
 
-import { fmtAmount, fmtNumero } from "@/lib/money";
+import { fmtMonto, fmtUsd } from "@/lib/money";
 import { useEffect, useMemo, useState } from "react";
 import { Icon } from "@/app/studio/_components/icons";
 import { Badge } from "@/app/studio/_components/ui/Badge";
@@ -53,12 +53,6 @@ export type SupplierCnOption = {
   supplier_seq: number;
 };
 
-function fmt(n: number): string {
-  return fmtAmount(n);
-}
-function fmtMoney(n: number): string {
-  return fmtNumero(n, { min: 0, max: 0 });
-}
 function shortDate(iso: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "—";
@@ -182,7 +176,7 @@ export function OrdenesCompraClient({
           sub="cuenta por pagar generada"
         />
         <KpiCard
-          value={`$${fmtMoney(stats.totalCostUsd)}`}
+          value={fmtMonto(stats.totalCostUsd, { min: 0, max: 0 })}
           label="Costo total"
           sub="USD · compras vivas no canceladas"
         />
@@ -544,7 +538,7 @@ function DtdTab({
             display: "block",
           }}
         >
-          ${fmt(po.total_cost_usd)}
+          {fmtUsd(po.total_cost_usd)}
         </span>
       ),
     },
@@ -725,7 +719,7 @@ function DtdTab({
           >
             {[
               { label: "Σ compras", value: String(rows.length) },
-              { label: "Σ costo USD", value: `$${fmt(totCost)}` },
+              { label: "Σ costo USD", value: fmtUsd(totCost) },
             ].map((t) => (
               <span
                 key={t.label}

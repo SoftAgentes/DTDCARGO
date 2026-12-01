@@ -14,7 +14,7 @@
  * agregados llegan ya calculados desde el server (page.tsx).
  */
 
-import { fmtNumero } from "@/lib/money";
+import { fmtMonto, fmtNumero } from "@/lib/money";
 import { formatCbm } from "@/lib/shared/cbm";
 import { useMemo, useState } from "react";
 import { KpiCard } from "@/app/studio/_components/ui/KpiCard";
@@ -459,9 +459,9 @@ function OverviewView({
           {totals.sinTasa > 0 ? "Faltan tasas de facturas para conocer el revenue y el margen completos. Los importes convertidos y los costos se conservan." : <>
           Por cada <strong style={{ color: "var(--ink)" }}>$100</strong>{" "}
           facturados,{" "}
-          <strong style={{ color: "var(--warning)" }}>${costPct}</strong> se van
+          <strong style={{ color: "var(--warning)" }}>{fmtMonto(costPct, { min: 0, max: 0 })}</strong> se van
           en costos y{" "}
-          <strong style={{ color: "var(--success)" }}>${marginPctRound}</strong>{" "}
+          <strong style={{ color: "var(--success)" }}>{fmtMonto(marginPctRound, { min: 0, max: 0 })}</strong>{" "}
           quedan de margen bruto.
           </>}
         </p>

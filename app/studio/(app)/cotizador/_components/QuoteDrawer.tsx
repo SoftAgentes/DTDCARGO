@@ -711,7 +711,7 @@ export function QuoteDrawer({ mode, quote, onClose }: Props) {
                           color: active ? "var(--ink)" : "var(--ink-soft)",
                         }}
                       >
-                        +${p.extra}
+                        +{fmtUsd(p.extra)}
                       </span>
                     )}
                   </label>
@@ -800,7 +800,7 @@ export function QuoteDrawer({ mode, quote, onClose }: Props) {
               >
                 <span>Embalaje</span>
                 <span style={{ font: "600 13px/1 var(--f-mono)" }}>
-                  +${totals.packagingCost}
+                  +{fmtUsd(totals.packagingCost)}
                 </span>
               </div>
             )}
@@ -978,7 +978,7 @@ export function QuoteDrawer({ mode, quote, onClose }: Props) {
   );
 }
 
-function RateSuggestionLine({
+export function RateSuggestionLine({
   rate,
   pending,
   onApply,
@@ -1021,7 +1021,7 @@ function RateSuggestionLine({
     );
   }
   const price =
-    rate.per_cbm != null ? `$${rate.per_cbm}/CBM` : `$${rate.flat_rate}/ctr`;
+    rate.per_cbm != null ? `${fmtUsd(rate.per_cbm)}/CBM` : `${fmtUsd(rate.flat_rate)}/ctr`;
 
   // Un precio que no es el de la casa tiene que decir por qué. Sin esta línea,
   // el vendedor ve un número distinto al del catálogo y no sabe si es un error.
@@ -1067,7 +1067,7 @@ function RateSuggestionLine({
           <span style={{ display: "block", color: "var(--ink-soft)", marginTop: 2 }}>
             {explicacion}
             {(origen === "descuento" || origen === "pactada") && rate.min_charge != null && (
-              <> · el piso de ${rate.min_charge} no lleva descuento</>
+              <> · el piso de {fmtUsd(rate.min_charge)} no lleva descuento</>
             )}
           </span>
         )}

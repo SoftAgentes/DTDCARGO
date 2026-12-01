@@ -13,7 +13,7 @@
  * módulo. Solo tokens var(--*).
  */
 
-import { fmtAmount } from "@/lib/money";
+import { fmtUsd } from "@/lib/money";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Icon } from "@/app/studio/_components/icons";
@@ -77,9 +77,6 @@ export type PrealertaOption = {
   sales_order_id: string | null;
 };
 
-function fmt(n: number): string {
-  return fmtAmount(n);
-}
 
 // ════════════════════════════════════════════════════════════════
 // Detalle de la OV
@@ -150,7 +147,7 @@ export function OvDrawer({
   return (
     <DrawerShell
       title={so.sales_order_code}
-      subtitle={`${so.client_name || "Sin nombre"} · total $${fmt(so.total_usd)}`}
+      subtitle={`${so.client_name || "Sin nombre"} · total ${fmtUsd(so.total_usd)}`}
       onClose={onClose}
       pending={false}
       width={660}
@@ -199,7 +196,7 @@ export function OvDrawer({
             <div
               style={{ font: "900 24px/1 var(--f-display)", color: "var(--ink)" }}
             >
-              ${fmt(so.total_usd)}
+              {fmtUsd(so.total_usd)}
             </div>
           </div>
         </div>
@@ -265,8 +262,8 @@ export function OvDrawer({
               label="Ruta"
               value={`${so.origin || "—"} → ${so.destination || "—"}`}
             />
-            <Field label="Subtotal" value={`$${fmt(so.subtotal_usd)}`} mono />
-            <Field label="Total" value={`$${fmt(so.total_usd)}`} mono />
+            <Field label="Subtotal" value={fmtUsd(so.subtotal_usd)} mono />
+            <Field label="Total" value={fmtUsd(so.total_usd)} mono />
           </div>
           {so.notes && (
             <div
@@ -436,7 +433,7 @@ export function OvDrawer({
                       textAlign: "right",
                     }}
                   >
-                    ${fmt(inv.total_amount)}
+                    {fmtUsd(inv.total_amount)}
                   </span>
                   <div style={{ display: "flex", justifyContent: "flex-end" }}>
                     <Badge tone={invoiceTone(inv.status as InvoiceStatus)} size="sm">
@@ -916,7 +913,7 @@ export function ConvertEstimateDrawer({
           >
             {quotes.map((q) => (
               <option key={q.id} value={q.id}>
-                {q.quote_code} · {q.client_name} · ${fmt(q.total_usd)}
+                {q.quote_code} · {q.client_name} · {fmtUsd(q.total_usd)}
               </option>
             ))}
           </select>
@@ -941,7 +938,7 @@ export function ConvertEstimateDrawer({
               value={selected.client_markbox ?? "—"}
               mono
             />
-            <Field label="Total" value={`$${fmt(selected.total_usd)}`} mono />
+            <Field label="Total" value={fmtUsd(selected.total_usd)} mono />
           </div>
         )}
       </div>
