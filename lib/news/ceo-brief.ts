@@ -244,15 +244,13 @@ function buildBriefPrompt(kpis: CeoBriefKpis): string {
   return `Eres un analista ejecutivo. Genera un brief de 3-5 líneas para el CEO de DTD·CARGO sobre operación del día ${kpis.date_iso}.
 
 Tono: directo, español venezolano (tú / acá, cero voseo), sin felicitaciones, sin metáforas.
-Formato: bullets cortos con cifras concretas. Cero emojis decorativos.
+Formato: bullets cortos con cifras concretas. Cero emojis decorativos. Escribe las cifras en formato venezolano: punto de miles y coma decimal ($1.234,50).
 Foco: lo que el CEO necesita saber para decidir hoy.
 
 KPIs del día ${kpis.date_iso}:
 - Almacén CN: ${kpis.receipts_cn_count} recepciones (${fmtMedida(kpis.receipts_cn_cbm)} CBM total) · ${kpis.receipts_cn_incidents} con incidencia
 - Despacho VE (snapshot ahora): ${kpis.od_creada} creadas · ${kpis.od_cargando} cargando · ${kpis.od_lista} listas · ${kpis.od_en_ruta} en ruta · ${kpis.od_entregada} entregadas hoy
 - Gastos del día: ${gastosDelDia(kpis)} USD (${kpis.expenses_count} cargados)
-
-Escribe las cifras en formato venezolano: punto de miles y coma decimal ($1.234,50).
 - Incidencias warehouse acumuladas no resueltas: ${kpis.incidents_open}
 
 Genera el brief ahora. Sin preámbulo. Empieza directo con el primer bullet.`;

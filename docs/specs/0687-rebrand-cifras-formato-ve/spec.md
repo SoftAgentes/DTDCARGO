@@ -982,6 +982,7 @@ los números de `rowsToCsv` con `es-VE` → 3 rojos.
 **Allowlist exacta de la fase 5b:**
 
 - `app/studio/(app)/cobranzas/actions.ts`
+- `app/studio/(app)/cobranzas/__tests__/recordatorio-cifras.test.ts` (fija `total_usd` del recordatorio sin base de datos; mutante `toFixed(2)` → rojo)
 - `app/studio/(app)/cotizador/actions.ts`
 - `lib/news/ceo-brief.ts`
 - `lib/portal/referral-invite.ts`
