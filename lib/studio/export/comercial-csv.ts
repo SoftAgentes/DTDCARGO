@@ -62,10 +62,12 @@ export const ESTIMADOS_CSV_HEADERS = [
 /**
  * Un monto para una celda de CSV: `2720.00`, **sin separador de miles**.
  *
- * 🔴 A propósito NO usa `fmtAmount` (que da `2,720.00`). Eso se ve bien en
- * pantalla, pero Excel lee una celda con coma como TEXTO —no como número— y la
- * columna deja de poderse sumar, que es literalmente para lo que alguien baja
- * un CSV de facturación. El formato bonito es de la app; el CSV lleva el dato.
+ * 🔴 A propósito NO usa `fmtAmount` (que da `2.720,00`, SDD-0687). Eso se ve
+ * bien en pantalla, pero en un CSV separado por comas esa celda va
+ * entrecomillada y Excel (o cualquier lector que espere `1234.50`) la toma como
+ * TEXTO —no como número— y la columna deja de poderse sumar, que es literalmente para lo que
+ * alguien baja un CSV de facturación. El formato bonito es de la app; el CSV
+ * lleva el dato (decisión 9 A de la SDD-0687: número puro, `2720.00`).
  */
 function monto(v: number): string {
   const n = Number(v);

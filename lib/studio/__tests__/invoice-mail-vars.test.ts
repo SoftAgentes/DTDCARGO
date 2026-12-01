@@ -40,15 +40,32 @@ describe("varsDeFacturaEmitida", () => {
       "2026-05-26",
       "2026-06-25",
     );
-    expect(ves.total_ves).toBe("152000.00");
-    expect(ves.bcv_rate).toBe("35.76");
+    expect(ves.total_ves).toBe("152.000,00");
+    expect(ves.bcv_rate).toBe("35,7600");
   });
 
-  it("los montos van con dos decimales y sin separador de miles", () => {
-    expect(varsDeFacturaEmitida(mk(), "d", "v").total_usd).toBe("4250.00");
+  it("SDD-0687 fase 5b: los montos salen como en pantalla, `4.250,00`, sin símbolo", () => {
+    expect(varsDeFacturaEmitida(mk(), "d", "v").total_usd).toBe("4.250,00");
+    expect(
+      varsDeFacturaEmitida(mk({ total_amount: 1234567.5 }), "d", "v").total_usd,
+    ).toBe("1.234.567,50");
     expect(
       varsDeFacturaEmitida(mk({ total_amount: 0 }), "d", "v").total_usd,
-    ).toBe("0.00");
+    ).toBe("0,00");
+  });
+
+  it("🔴 un monto que no es número sale «—», nunca `0,00` (decisión 8 A)", () => {
+    // Antes se convertía en 0: el cliente leía «Total: 0.00» y no un error.
+    expect(
+      varsDeFacturaEmitida(mk({ total_amount: Number.NaN }), "d", "v").total_usd,
+    ).toBe("—");
+    const ves = varsDeFacturaEmitida(
+      mk({ currency: "VES", total_amount: Number.NaN, fx_rate: null }),
+      "d",
+      "v",
+    );
+    expect(ves.total_ves).toBe("—");
+    expect(ves.bcv_rate).toBe("—");
   });
 
   it("🔴 donde falta un dato va un guion, NUNCA un valor inventado", () => {

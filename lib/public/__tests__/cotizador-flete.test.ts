@@ -35,7 +35,20 @@ describe("buildFleteWhatsAppMessage", () => {
     });
     expect(msg).toContain("Nansha → La Guaira");
     expect(msg).toContain("Marítimo LCL");
-    expect(msg).toContain("desde US$1,738");
+    // SDD-0687 fase 5b: punto de miles (antes `US$1,738`, en-US).
+    expect(msg).toContain("desde US$1.738");
+    expect(msg).not.toContain("1,738");
+  });
+
+  it("SDD-0687 fase 5b: el precio entero va sin decimales y con punto de miles", () => {
+    const msg = buildFleteWhatsAppMessage({
+      originName: "Nansha",
+      destName: "La Guaira",
+      modeLabel: "Marítimo FCL",
+      priceUsd: 1250000,
+    });
+    expect(msg).toContain("• Estimado web: desde US$1.250.000");
+    expect(msg).not.toContain("US$1.250.000,");
   });
 
   it("omite la línea de precio si es null o 0", () => {
