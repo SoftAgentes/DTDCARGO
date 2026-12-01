@@ -14,6 +14,7 @@ import {
   type AddressActionState,
 } from "./address-actions";
 import { ArrowIcon, CheckIcon } from "@/components/Icon";
+import { fmtUsd } from "@/lib/shared/cifras";
 import { PortalFieldError } from "@/app/portal/_components/PortalFieldError";
 import { useActionKeepingDraft } from "@/lib/shared/use-action-keeping-draft";
 
@@ -194,7 +195,7 @@ function AddressRow({
                       "var(--font-jetbrains-mono), ui-monospace, monospace",
                   }}
                 >
-                  ${estimate.usdPorCbm.toFixed(2)}
+                  {fmtUsd(estimate.usdPorCbm)}
                 </b>{" "}
                 por m³ · se suma según el volumen de tu carga
               </span>
