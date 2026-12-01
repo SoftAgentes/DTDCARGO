@@ -1490,3 +1490,11 @@ Allowlist de producto de esta reconstrucción:
 Adendas propias en ambas specs y handoff .agents/handoffs/task_024763179cbe.md. No modifica consultas, saldos, rutas, orden, imágenes, notas ni numeración. Validación y pendientes en el handoff; no declara terminadas las SDD completas.
 
 Nota de PR: en la PR #844 las cifras de los impresos siguen en en-US (`USD 1,234.50`); el formato `1.234,50` pertenece a la fase de cifras (spec 0687) y no se adopta aquí.
+
+### Adenda 2026-11-28 · correos transaccionales (regla 8 de BD-076)
+
+Qué cambió: en los correos que arma el código (contacto, cotización, estimado, packing list, reporte de pago, invitaciones y enlaces del portal, enlace mágico, aviso de salud del correo, firma, hitos de envío, recuperar contraseña y referidos) los botones y enlaces de acción pasaron del vino al azul de acción. La identidad (logo y línea del encabezado) sigue en vino y las cifras en tinta. La firma solo cambió de color y conserva su decoración. `scripts/seed-mail-templates.ts` cambió solo los colores de sus plantillas y mantiene su contrato (factura en USD y VES con tasa BCV, variables y exportación).
+
+Qué queda pendiente: las plantillas de correo guardadas en la base de datos conservan el vino y no se actualizan con este cambio; hacerlo exige una migración y una escritura en producción. La aplicación de la fase 5 tiene el OK de Sam del 2026-11-30: «Sí, fusiona las dos» (correos y PDF, a fusionar con revisión y CI en verde; publicar es un paso aparte). Las migraciones y la escritura en producción siguen su propio procedimiento y OK nominal. Tampoco se tocaron `lib/studio/identity/notify-mismatch.ts` ni `lib/studio/newsletter/render-email.ts`, que aún usan vino. El seed no se corre contra producción sin OK nominal, porque reescribe las plantillas.
+
+La spec general sigue in-progress.

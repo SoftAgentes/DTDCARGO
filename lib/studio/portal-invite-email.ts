@@ -104,7 +104,7 @@ function esc(s: string): string {
 
 /**
  * HTML branded (molde de docs/runbooks/setup-portal-auth.md · "Invite user"):
- * Archivo · navy #0F1E3D · papel #FBFAF7 · acento wine #7F0F1A · cierre
+ * Archivo · navy #0F1E3D · papel #FBFAF7 · acento azul de acción #1F4FA8 · cierre
  * "Con Confianza". `direct` = el botón lleva un enlace mágico de un clic (vence
  * pronto); si es false, es el fallback al login donde el cliente pide su enlace.
  */
@@ -120,9 +120,9 @@ function inviteHtml(url: string, name: string | null | undefined, direct: boolea
 <p style="font-size:16px;margin:0 0 12px"><b>Te damos acceso a tu portal</b></p>
 <p style="margin:0 0 16px">${intro}</p>
 <p style="margin:0 0 20px">
-  <a href="${url}" style="display:inline-block;background:#7F0F1A;color:#FFFFFF;text-decoration:none;padding:12px 28px;border-radius:7px;font-weight:700;font-size:15px">Entrar a mi portal</a>
+  <a href="${url}" style="display:inline-block;background:#1F4FA8;color:#FFFFFF;text-decoration:none;padding:12px 28px;border-radius:7px;font-weight:700;font-size:15px">Entrar a mi portal</a>
 </p>
-<p style="margin:0 0 16px;color:#6B6B6B;font-size:13px">¿El botón no funciona? <a href="${url}" style="color:#7F0F1A;text-decoration:underline">Ábrelo aquí</a>.</p>
+<p style="margin:0 0 16px;color:#6B6B6B;font-size:13px">¿El botón no funciona? <a href="${url}" style="color:#1F4FA8;text-decoration:underline">Ábrelo aquí</a>.</p>
 ${note}
 <p style="margin:0 0 12px;color:#6B6B6B;font-size:13px">¿No esperabas esto? Escríbenos antes de entrar.</p>
 <hr style="border:0;border-top:1px solid #E8E6E2;margin:24px 0">
