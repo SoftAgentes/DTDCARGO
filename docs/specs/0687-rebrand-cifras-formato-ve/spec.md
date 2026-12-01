@@ -912,3 +912,83 @@ Cierre (`SoftAgentes/0687-fase4-cierre`):
 
 No toca `lib/shared/cifras.ts` ni `lib/money.ts`. No autoriza fusionar,
 publicar ni tocar salidas de las fases 5 y 6.
+
+## 17. Enmienda: fases 5 y 6 (2026-12-01)
+
+Cada fase añade su subsección; esta es la de la fase 6a. Las demás las escriben
+sus propios Workers.
+
+### Fase 6a: Portal del cliente y móvil
+
+Decisión de Sam (2026-12-01): «Todo a 1.234,50 (Recomendado)» y «Sí, confirmo
+la A». Rama `SoftAgentes/0687-fase6a-portal-movil`, desde la rama de cierre de
+la fase 4 (PR #851); cuando entre a `main`, se trae `main` con merge. La rama
+`claude/sdd-0686-fase3-movil-noticias` de §5.2 ya no bloquea: sus cambios en los
+cinco archivos de `app/m` están en `main` (diff vacío contra `origin/main`).
+
+**Qué cambia (se ve en el Portal y en el móvil):**
+
+- Compras (`compras/[code]`): valor declarado `USD 1.234,50`; CBM y peso de las
+  recepciones con coma decimal y los mismos decimales fijos (3 y 1). Packing
+  list del proveedor: cajas, peso, CBM e importes con `fmtNumero`/`fmtAmount`.
+  Documento de compra: peso y CBM con `fmtMedida` e importes con `fmtAmount`.
+- Envíos (detalle): volumen sin `locale: "en-US"` (`1,022 m³`) y peso con miles.
+- Facturas (detalle, comprobante, aceptar, puerta de pendiente): IVA con
+  `fmtNumero`; la tasa BCV pasa de `36.50` a `fmtTasa` (`36,5000`, decisión 5
+  A); volumen y peso con coma (`1,022 m³ · 408,55 kg`).
+- Perfil (direcciones): la entrega por m³ con `fmtUsd` (`$12,50`).
+- Referidos: el texto de WhatsApp que comparte el cliente lleva el descuento con
+  `fmtUsd` (`$25,00`), igual que la tarjeta de la página.
+- Móvil: «Gastos hoy» del ERP móvil con `fmtUsd`; kilos, capacidad, porcentajes
+  y calificación del bodeguero y del camionero con `fmtNumero` (agrupan desde
+  1.000); CBM del día del operario de China con `formatCbm` (decisión 3 A).
+- Recibo del empleado: pantalla y texto de WhatsApp ya salían con `fmtUsd`
+  desde la fase 3; una prueba nueva los fija. Cierra la fila del recibo de
+  §15.3 y de §16.5 sin cambiar código.
+
+**Se queda a propósito:**
+
+- Placeholders `0.00` de campos `type="number"` (reporte de pago del Portal,
+  gasto del ERP móvil, recepción de China): el navegador decide el separador de
+  ese tipo de campo (R5); la entrada es de las fases 1 y 2.
+- El eco del monto tecleado en el aviso «Gasto … guardado» del ERP móvil y el
+  peso tecleado en el resumen de la recepción de China: repiten lo que la
+  persona escribió.
+- Coordenadas del tracking vivo (`Posición 10.50, -66.90`), geometría SVG y
+  `toFixed` de validación (`payment-report-commands.ts`, entrada de las fases 1-2).
+- `lib/portal/referral-invite.ts` (correo, fase 5) y
+  `lib/portal/cotizacion-request.ts` (texto que se guarda, fase 5).
+- `formatInvoiceAmount` conserva `USD 1.234,50` con código de moneda en todo el
+  Portal (fase 3); esta fase no lo cambia a `$`.
+
+**Contrato de salida:** salen 7 archivos de `PENDIENTES` (los seis del Portal y
+`MobileErpClient`): de 30 archivos, 29 `enUS` y 29 `dolar` a **23 archivos, 22
+`enUS` y 27 `dolar`** (antes de sumar lo que bajen las fases 5a, 5b y 6b).
+
+**Allowlist exacta:**
+
+- `app/portal/(app)/compras/[code]/page.tsx`
+- `app/portal/(app)/compras/[code]/_components/PackingListDelProveedor.tsx`
+- `app/portal/(app)/compras/[code]/_components/PackingListDelProveedor.cifras.test.tsx` (nueva)
+- `app/portal/(app)/compras/[code]/documento/DocumentReviewClient.tsx`
+- `app/portal/(app)/envios/[code]/_components/PortalShipmentDetailNorte.tsx`
+- `app/portal/(app)/facturas/[code]/page.tsx`
+- `app/portal/(app)/facturas/[code]/comprobante/page.tsx`
+- `app/portal/(app)/facturas/[code]/aceptar/page.tsx`
+- `app/portal/(app)/facturas/[code]/_components/PendingInvoiceGate.tsx`
+- `app/portal/(app)/facturas/[code]/_components/PendingInvoiceGate.test.tsx`
+- `app/portal/(app)/perfil/PortalAddresses.tsx`
+- `app/portal/_components/ReferralShareActions.tsx`
+- `app/portal/_components/ReferralShareActions.cifras.test.tsx` (nueva)
+- `app/m/emp/_components/ReciboTab.cifras.test.tsx` (nueva)
+- `app/m/erp/_components/MobileErpClient.tsx`
+- `app/m/cn/_components/OperarioHomeClient.tsx`
+- `app/m/ve/bodeguero/_components/BodegueroClient.tsx`
+- `app/m/ve/camionero/_components/CamioneroClient.tsx`
+- `app/m/ve/camionero/_components/CurrentDelivery.tsx`
+- `lib/shared/__tests__/cifras-salida-contract.test.ts`
+- `docs/specs/0687-rebrand-cifras-formato-ve/spec.md`
+- `.agents/handoffs/sdd-0687-fase6a-portal-movil-20261201.md`
+
+No toca `lib/shared/cifras.ts`, `lib/money.ts`, PDF, correos, CSV, `components/`
+ni `app/p`. No autoriza fusionar ni publicar.
