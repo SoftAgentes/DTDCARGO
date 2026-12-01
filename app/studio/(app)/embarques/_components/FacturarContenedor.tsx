@@ -97,7 +97,7 @@ type Flujo = {
 type FilaAEmitir = { cliente: ClienteDeContenedor; preorden: PreordenParaFacturar };
 
 const TH = {
-  font: "700 11px/1 var(--f-sans)",
+  font: "700 var(--t-piso)/1 var(--f-sans)",
   letterSpacing: "0.08em",
   textTransform: "uppercase" as const,
   color: "var(--ink-soft)",
@@ -106,7 +106,7 @@ const TH = {
   whiteSpace: "nowrap" as const,
 };
 const TD = {
-  font: "500 13px/1.3 var(--f-mono)",
+  font: "500 var(--t-cuerpo-compacto)/1.3 var(--f-mono)",
   color: "var(--ink)",
   textAlign: "right" as const,
   padding: "var(--s-2)",
@@ -174,9 +174,17 @@ export function FacturarContenedor({
   async function cargar(ids: { mb: string; invoiceId: string }[]) {
     setEnCurso((n) => n + 1);
     setErrorLectura(undefined);
-    const r = await acciones.leer(consolidationId, ids.map((x) => x.invoiceId)).finally(() =>
-      setEnCurso((n) => Math.max(0, n - 1)),
-    );
+    let r: Awaited<ReturnType<AccionesFacturar["leer"]>>;
+    try {
+      r = await acciones.leer(consolidationId, ids.map((x) => x.invoiceId));
+    } catch {
+      // Una acción que lanza (red caída, error del servidor) no debe dejar los botones apagados ni una
+      // promesa rechazada suelta: se avisa y se puede reintentar.
+      setErrorLectura("No se pudo leer. Revisa tu conexión e inténtalo de nuevo.");
+      return;
+    } finally {
+      setEnCurso((n) => Math.max(0, n - 1));
+    }
     if (!r.ok) {
       setErrorLectura(r.error);
       return;
@@ -230,9 +238,14 @@ export function FacturarContenedor({
 
   /** §5 · La lista de pendientes, con el total de cada uno leído de su pre-orden. */
   function pedirTodo() {
-    setErrorLectura(undefined);
     setErrorEmision(undefined);
     setFlujo({ modo: "todo", mb: null, editor: false, ultimoSi: false });
+    leerTodas();
+  }
+
+  /** Lee (o relee) todas las pre-órdenes de la lista, sin tocar qué ventanas están abiertas. */
+  function leerTodas() {
+    setErrorLectura(undefined);
     // Todas las pre-órdenes de la lista, también las creadas aquí, releídas: la lista emite lo que muestra.
     const todas = revisables
       .map((c) => {
@@ -374,6 +387,9 @@ export function FacturarContenedor({
   const enRevision = clienteDe(mbRevision);
   const detalleRevision = mbRevision ? detalles[mbRevision] ?? null : null;
   const ocupado = guardando || emitiendo;
+  // Solo la ventana de abajo pinta el velo: las de arriba van sin velo ni desenfoque.
+  const hayLista = flujo?.modo === "todo";
+  const hayPrevia = !!(flujo && enRevision && (detalleRevision || !flujo.editor));
 
   return (
     <section
@@ -388,10 +404,10 @@ export function FacturarContenedor({
       }}
     >
       <div style={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: "var(--s-2)" }}>
-        <h3 id={tituloId} style={{ margin: 0, font: "700 14px/1.2 var(--f-sans)", color: "var(--ink)" }}>
+        <h3 id={tituloId} style={{ margin: 0, font: "700 var(--t-cuerpo)/1.2 var(--f-sans)", color: "var(--ink)" }}>
           Facturar {grupo.nombre}
         </h3>
-        <span style={{ font: "500 12px/1.4 var(--f-sans)", color: "var(--ink-soft)" }}>
+        <span style={{ font: "500 var(--t-caption)/1.4 var(--f-sans)", color: "var(--ink-soft)" }}>
           {pendientes.length === 0
             ? "Todos los clientes tienen su factura."
             : "Regla transitoria. «Facturar» abre la previsualización; ahí corriges ítems y precios antes de emitir."}
@@ -427,9 +443,9 @@ export function FacturarContenedor({
               const codigo = visto?.invoiceCode ?? po?.invoiceCode;
               return (
                 <tr key={c.groupKey}>
-                  <th scope="row" style={{ ...TD, font: "600 13px/1.3 var(--f-sans)", textAlign: "left", whiteSpace: "normal" }}>
+                  <th scope="row" style={{ ...TD, font: "600 var(--t-cuerpo-compacto)/1.3 var(--f-sans)", textAlign: "left", whiteSpace: "normal" }}>
                     {c.clientName}
-                    <span style={{ marginLeft: "var(--s-2)", font: "700 11px/1 var(--f-mono)", color: "var(--ink)" }}>
+                    <span style={{ marginLeft: "var(--s-2)", font: "700 var(--t-piso)/1 var(--f-mono)", color: "var(--ink)" }}>
                       {c.clientMarkbox}
                     </span>
                   </th>
@@ -450,7 +466,7 @@ export function FacturarContenedor({
                     </td>
                   ) : po && !preordenValida(po) ? (
                     <td style={{ ...TD, whiteSpace: "normal" }} colSpan={2} data-testid={`preorden-invalida-${mb}`}>
-                      <span style={{ font: "600 12.5px/1.4 var(--f-sans)", color: "var(--ink)" }}>
+                      <span style={{ font: "600 var(--t-caption)/1.4 var(--f-sans)", color: "var(--ink)" }}>
                         Pre-orden sin monto válido: corrígela en Facturación.
                       </span>{" "}
                       <Link
@@ -473,14 +489,14 @@ export function FacturarContenedor({
                             >
                               {fmtUsd(visto ? visto.total : (po?.totalUsd ?? 0))}
                             </Link>
-                            <span style={{ display: "block", font: "500 11px/1.3 var(--f-sans)", color: "var(--ink-soft)" }}>
+                            <span style={{ display: "block", font: "500 var(--t-piso)/1.3 var(--f-sans)", color: "var(--ink-soft)" }}>
                               Pre-orden {codigo}
                             </span>
                           </>
                         ) : (
                           <span
                             data-testid={`sin-preorden-${mb}`}
-                            style={{ font: "500 12px/1.3 var(--f-sans)", color: "var(--ink-soft)" }}
+                            style={{ font: "500 var(--t-caption)/1.3 var(--f-sans)", color: "var(--ink-soft)" }}
                           >
                             Sin pre-orden
                           </span>
@@ -534,6 +550,7 @@ export function FacturarContenedor({
             setErrorEmision(undefined);
             setFlujo((f) => (f ? { ...f, ultimoSi: true } : f));
           }}
+          onReintentar={flujo.mb || flujo.ultimoSi || !errorLectura || errorEmision ? undefined : leerTodas}
         />
       )}
       {flujo && enRevision && (detalleRevision || !flujo.editor) && (
@@ -542,6 +559,7 @@ export function FacturarContenedor({
           contenedor={grupo.nombre}
           preorden={detalleRevision}
           cargando={cargando}
+          hayDebajo={hayLista}
           error={errorLectura}
           original={mbRevision ? (originales[mbRevision] ?? null) : null}
           nueva={!!mbRevision && mbRevision in originales && originales[mbRevision] === null}
@@ -567,6 +585,8 @@ export function FacturarContenedor({
           error={errorEditor ?? (!detalleRevision ? errorLectura : undefined)}
           onDescartar={descartarEditor}
           onGuardar={guardarEditor}
+          cargando={cargando}
+          hayDebajo={hayLista || hayPrevia}
         />
       )}
       {flujo?.ultimoSi && (
