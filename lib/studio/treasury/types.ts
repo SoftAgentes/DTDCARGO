@@ -1,4 +1,5 @@
 import { fechaCaracas, isCalendarDate } from "@/lib/shared/fechas-caracas";
+import { fmtUsd } from "@/lib/money";
 /**
  * Tipos TypeScript del módulo Tesorería (SDD-0044) — el espejo de Cobranzas.
  * Matchea schema de supabase/migrations/0088_tesoreria.sql
@@ -543,7 +544,7 @@ export function validatePaymentInput(
     // igual que la 0464), sin la tolerancia de 0,01 que había. La RPC 0468 la
     // vuelve a aplicar con la CxP bloqueada. Sam la ratificó para Tesorería al
     // autorizar la 0468: «usa la regla estricta» (ver la spec 0489).
-    errors.amount = `El pago no puede superar el saldo ($${round2(balance).toFixed(2)}).`;
+    errors.amount = `El pago no puede superar el saldo (${fmtUsd(balance)}).`;
   }
 
   const cashAccountId = (input.cashAccountId ?? "").trim();
