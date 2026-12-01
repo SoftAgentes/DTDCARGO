@@ -284,6 +284,45 @@ describe("computeCollectionKpis", () => {
     // La tasa de cobro va sobre saldos normalizados con la tasa de cada factura.
     expect(mixtas.tasaCobro).toBe(0);
   });
+
+  it("SDD-0687 §20 · tasa de cobro sobre saldos normalizados: USD vencida 1000 + VES al día 3650 a 36,5 → 9 %", () => {
+    // Suma mezclada (vieja): 1 − 1000/4650 → 78 %. Solo USD: 0 %. Normalizada: 1 − 1000/1100 → 9 %.
+    const k = computeCollectionKpis(
+      buildReceivablesQueue(
+        [
+          inv({ id: "i1", total_amount: 1000, paid_amount: 0, due_date: "2026-05-01" }),
+          inv({
+            id: "i2",
+            invoice_code: "F-2026-0002",
+            currency: "VES",
+            fx_rate: 36.5,
+            total_amount: 3650,
+            paid_amount: 0,
+            due_date: "2026-06-20",
+          }),
+        ],
+        new Map(),
+        TODAY,
+      ),
+    );
+    expect(k.porCobrarUsd).toBe(1100);
+    expect(k.tasaCobro).toBe(9);
+  });
+
+  it("SDD-0687 §20 · con casos abiertos y ninguno con tasa, la tasa de cobro no es 100 %: es null", () => {
+    const k = computeCollectionKpis(
+      buildReceivablesQueue(
+        [inv({ id: "i2", currency: "VES", fx_rate: null, total_amount: 3650, paid_amount: 0, due_date: "2026-06-20" })],
+        new Map(),
+        TODAY,
+      ),
+    );
+    expect(k.casos).toBe(1);
+    expect(k.casosSinTasa).toBe(1);
+    expect(k.tasaCobro).toBeNull();
+    // Sin casos no hay nada por cobrar: 100 %.
+    expect(computeCollectionKpis([]).tasaCobro).toBe(100);
+  });
 });
 
 // ── validatePaymentInput (criterio: ≤0, >saldo, cuenta faltante) ──

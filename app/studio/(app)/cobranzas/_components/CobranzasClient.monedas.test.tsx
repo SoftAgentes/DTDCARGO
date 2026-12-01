@@ -78,4 +78,21 @@ describe("SDD-0687 §20 · Cobranzas en dos monedas", () => {
     expect(screen.queryByText("$6.220")).toBeNull();
     expect(screen.getAllByText("Aparte: VES 5.220")).toHaveLength(2);
   });
+
+  it("con casos abiertos y ninguno con tasa, la tasa de cobro dice «—» y no «Meta cumplida»", () => {
+    const sinTasa = [{ ...cxc("F-2026-0003", "VES", 3650, 0), balanceUsd: null }];
+    render(
+      <CobranzasClient
+        receivables={[]}
+        kpis={computeCollectionKpis(sinTasa)}
+        cashAccounts={[]}
+        unidentified={[]}
+        separation={computeFundsSeparation([], range)}
+      />,
+    );
+    expect(screen.getByText("—")).toBeInTheDocument();
+    expect(screen.queryByText("100%")).toBeNull();
+    expect(screen.queryByText("Meta cumplida")).toBeNull();
+    expect(screen.getByText(/1 sin tasa/)).toBeInTheDocument();
+  });
 });

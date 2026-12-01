@@ -647,9 +647,10 @@ export type CollectionKpis = {
   /**
    * Tasa de cobro: % al día sobre el total por cobrar (0-100), sobre los saldos
    * normalizados a USD con la tasa de cada factura (SDD-0687 §20: antes mezclaba
-   * monedas). Los casos sin tasa no entran.
+   * monedas). Los casos sin tasa no entran. `null` si hay casos abiertos pero
+   * ninguno tiene tasa: no hay con qué medirla y no es un 100 %. Sin casos, 100.
    */
-  tasaCobro: number;
+  tasaCobro: number | null;
 };
 
 /** Computa KPIs a partir de la cola. PURA — testeable sin DB. */
@@ -678,7 +679,11 @@ export function computeCollectionKpis(queue: Receivable[]): CollectionKpis {
   porCobrarUsd = round2(porCobrarUsd);
   vencidoUsd = round2(vencidoUsd);
   const tasaCobro =
-    porCobrarUsd > 0 ? Math.round((1 - vencidoUsd / porCobrarUsd) * 100) : 100;
+    porCobrarUsd > 0
+      ? Math.round((1 - vencidoUsd / porCobrarUsd) * 100)
+      : queue.length > 0 && casosSinTasa > 0
+        ? null
+        : 100;
   const sinUsd = (m: MontosPorMoneda): MontosPorMoneda => {
     const resto = redondearMontos(m);
     delete resto.USD;

@@ -202,10 +202,18 @@ export function CobranzasClient({
           sub={kpiSubOtrasMonedas("Comprometido por el cliente", kpis.otrasMonedas?.enPromesa, { max: 0 })}
         />
         <KpiCard
-          value={`${kpis.tasaCobro}%`}
+          value={kpis.tasaCobro === null ? "—" : `${kpis.tasaCobro}%`}
           label="Tasa de cobro"
-          status={kpis.tasaCobro >= 80 ? { tono: "success", texto: "Meta cumplida" } : undefined}
-          sub="Al día sobre el total por cobrar"
+          status={
+            kpis.tasaCobro !== null && kpis.tasaCobro >= 80
+              ? { tono: "success", texto: "Meta cumplida" }
+              : undefined
+          }
+          sub={
+            kpis.casosSinTasa > 0
+              ? `${kpis.tasaCobro === null ? "Sin tasa para medirla" : "Al día sobre el total por cobrar"} · ${kpis.casosSinTasa} sin tasa`
+              : "Al día sobre el total por cobrar"
+          }
         />
       </div>
 
