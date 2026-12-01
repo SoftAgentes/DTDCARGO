@@ -38,6 +38,9 @@ export type FeatureFlagKey =
   // SDD-0586 (10.5): el chat del portal en Chatwoot. Sembrado apagado por el
   // catálogo de la 0519; encenderlo es un OK nominal de Sam (E10-D42).
   | "chatwoot_portal"
+  // SDD-0719: Soporte del portal por casos. Sembrado apagado por el catálogo de
+  // la 0574; encenderlo es un OK nominal de Sam y exige chatwoot_portal encendido.
+  | "soporte_casos"
   // Sembrado por 0066 y por el catálogo de 0337, y LEÍDO por la PWA de
   // bodeguero. Faltaba acá, así que el panel de admin nunca lo mostró: la
   // migración dice "para que el panel pueda tocarlo" y el panel no lo veía.
@@ -86,6 +89,7 @@ export const FEATURE_FLAG_DEFAULTS: FeatureFlags = {
   marketing_news: false,
   chatwoot_inbox: false,
   chatwoot_portal: false,
+  soporte_casos: false,
   "dispatch.show_warehouse_location": false,
 };
 
@@ -120,6 +124,7 @@ export const FEATURE_FLAG_LABELS: Record<FeatureFlagKey, string> = {
   marketing_news: "Marketing · Generador de Noticias Web",
   chatwoot_inbox: "Bandeja de Chatwoot dentro de Studio",
   chatwoot_portal: "Conversaciones del portal en Chatwoot",
+  soporte_casos: "Soporte del portal por casos",
   "dispatch.show_warehouse_location":
     "Bodeguero · mostrar pasillo/zona/estante del paquete",
 };
@@ -229,6 +234,12 @@ export const FEATURE_FLAG_EFFECT: Record<FeatureFlagKey, FeatureFlagEffect> = {
 
   // ── Los que hoy no hacen nada ──
   // Sembrados y visibles en el panel, sin un solo consumidor en el código.
+  /**
+   * SDD-0719: hoy lo leen solo las funciones SQL de la 0574 (`portal_caso_*` y
+   * `portal_post_message`); ninguna pantalla ni servidor de TypeScript lo consulta
+   * todavía. Pasa a "servidor" cuando el portal (PR C) lo lea.
+   */
+  soporte_casos: "ninguno",
   cargo_insurance: "ninguno",
   hs_autodetect: "ninguno",
   cn_translation: "ninguno",
