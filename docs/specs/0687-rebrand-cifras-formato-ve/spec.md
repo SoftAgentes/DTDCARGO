@@ -1229,3 +1229,79 @@ importador bajan a 1 `en-US` cada uno (el de zh/en).
 `lib/shared/__tests__/cifras-salida-contract.test.ts`, esta spec y
 `.agents/handoffs/sdd-0687-fase6b-web-proveedores-20261201.md`. No toca
 `lib/shared/cifras.ts` ni `lib/money.ts`.
+
+## 18. Residuos del recorrido visual (2026-12-01)
+
+El recorrido visual sobre `main` 7aa80a701 encontró cifras que se mostraban
+crudas: un número interpolado sin formateador (`36.5`, `3.4`, `×1.5`). El
+contrato de salida (§6) no las ve porque no usan `en-US` ni `$${`. Se aplica la
+decisión de Sam del 2026-12-01 («Todo a 1.234,50», opción A, tasa `36,5000`).
+
+**Corregido.** Cambia lo que se ve; inputs, payloads, CSV y las cifras guardadas
+no cambian. Una excepción de texto: los avisos del plan de carga
+(`lib/shared/estiba-plan.ts`) se guardan tal cual en `consolidation_plans.result`
+(`app/studio/(app)/naviera/plan-actions.ts`). Los planes nuevos guardan el
+mensaje con coma (`67,5 CBM`) y los ya guardados conservan el punto (`67.5 CBM`).
+Ninguna lógica lee las cifras de ese texto (`privacidad-cn.ts` solo oculta el
+nombre del cliente en el mensaje); cambia el texto del aviso, no las cifras
+guardadas (`cbmUbicado`, `cbm` de cada paso).
+
+| Archivo | Antes | Ahora |
+|---|---|---|
+| `lib/studio/pdf/factura-pdf.tsx` | `Tasa aplicada: 36.5`; cantidad `3.4` | `fmtTasa` → `36,5000`; `fmtMedida` → `3,4` |
+| `lib/studio/pdf/finiquito-pdf.tsx` | `7.5 días` | `fmtNumero` → `7,5 días` |
+| `components/CalculadoraForm.tsx` | insignia `×1.5` de «Lleva baterías» | `fmtNumero` → `×1,5` |
+| `components/LlenadoCalculator.tsx` | `Ocupas 12.5 de 68 CBM` | `fmtMedida` → `12,5` |
+| `app/portal/(app)/facturas/[code]/page.tsx` | `3.4 × USD …` | `fmtMedida` |
+| `app/portal/(app)/facturas/[code]/aceptar/page.tsx` | ídem | `fmtMedida` |
+| `app/portal/(app)/facturas/[code]/comprobante/page.tsx` | cantidad cruda | `fmtMedida` |
+| `app/portal/(app)/club/page.tsx` | `Meta: 12.5 m³` y «Tu volumen» | `fmtMedida(…, "m³")` |
+| `app/studio/(app)/facturacion/[code]/page.tsx` | cantidad cruda | `fmtMedida` |
+| `app/studio/(app)/facturacion/_components/InvoiceDrawer.tsx` | `· tasa 36.5`; `IVA 16%` sin formateador | `fmtTasa` → `36,5000`; `fmtNumero` |
+| `app/m/cn/nueva/_components/NuevaRecepcionClient.tsx` | resumen `12.5 kg` | `fmtMedida(…, "kg")` |
+
+Segunda tanda (pedida por el Director el mismo día, mismo defecto):
+
+| Archivo | Antes | Ahora |
+|---|---|---|
+| `lib/shared/estiba-plan.ts` | avisos `67.5 CBM supera el techo… de 66.4`, `(12.5 CBM) para el próximo contenedor` | `fmtMedida` → `67,5`, `66,4`, `12,5` |
+| `app/studio/(app)/tesoreria/_components/BillDrawer.tsx` | `VES @ 36.5` | `fmtTasa` → `@ 36,5000` |
+| `app/studio/(app)/naviera/_components/AssignCargoDrawer.tsx` | capacidad y CBM de la línea crudos | `fmtMedida` |
+| `app/studio/(app)/naviera/_components/ConsolidationDrawer.tsx` | `{t.cbm_capacity} CBM` | `fmtMedida` |
+| `app/studio/(app)/naviera/_components/ContainerPlanView.tsx` | CBM ubicado, título de la banda y cabecera accesible | `fmtMedida` |
+| `app/studio/(app)/naviera/_components/NavieraClient.tsx` | capacidad `/{cap.cbm} CBM` | `fmtMedida` |
+| `app/studio/(app)/naviera/_components/PlanCargaCard.tsx` | `{d.cbm} CBM` | `fmtMedida` |
+| `app/studio/(app)/despacho/reglas/_components/RulesClient.tsx` | `{weight_kg} kg` | `fmtNumero` |
+| `app/studio/(app)/despacho/_components/CreateOdDrawer.tsx` | capacidad del camión en kg y cbm (selector y barras de peso y volumen) | `fmtNumero` / `fmtMedida` |
+| Portal `facturas/[code]/{page,aceptar/page,comprobante/page}.tsx` y Studio `facturacion/[code]/page.tsx` | alícuota de IVA con `{ max: 0 }` (16,5 → 17) | `{ max: 2 }` → `16,5` |
+
+**Se dejó a propósito:**
+
+- Placeholders de inputs (`36.50`, `7.20` en la tasa del drawer): son de
+  edición y la opción A acepta punto o coma.
+- `{dims.cajas}` en la calculadora: eco del entero que tecleó la persona.
+- Coordenadas `Posición 10.50, -66.90` del Portal: formato geográfico; la coma
+  separa latitud y longitud.
+- Porcentajes, días de mora y tasa de cobro que ya llegan redondeados a entero
+  (`Math.round`): no llevan decimales.
+- Conteos de cajas (`boxes_total`, `cajas`): enteros.
+- `fmtNumero(stats.convRate, { max: 0 })` de Fidelización y
+  `fmtMonto(ivaPreview, { max: 0 })` del SENIAT: no son alícuotas de IVA.
+
+**Pruebas que lo fijan** (cada una falla con el formato viejo; 13 casos en la
+primera tanda y 14 en la segunda):
+`lib/shared/__tests__/estiba-plan.test.ts`,
+`lib/studio/pdf/__tests__/{factura-pdf,finiquito-pdf}.test.ts`,
+`components/CalculadoraForm.minimo-bateria.test.tsx`,
+`components/LlenadoCalculator.cifras.test.tsx`,
+`app/studio/(app)/facturacion/_components/InvoiceDrawer.tasa.test.tsx` y
+`lib/shared/__tests__/cifras-residuos-recorrido-contract.test.ts` (lee la fuente
+de las páginas de servidor, del paso del móvil y de las pantallas de Naviera,
+Despacho y Tesorería, que no se montan solas).
+
+**Contrato:** la lista congelada de §6 no cambia (ninguno de estos archivos
+estaba en ella). No toca `lib/shared/cifras.ts` ni `lib/money.ts`.
+
+**Allowlist exacta:** los 11 archivos de la primera tabla, los 9 primeros de la
+segunda (los de IVA ya están en la primera), las 7 pruebas de arriba, esta spec
+y `.agents/handoffs/sdd-0687-residuos-recorrido-20261201.md`.

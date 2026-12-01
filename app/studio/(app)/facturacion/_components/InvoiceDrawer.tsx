@@ -16,7 +16,7 @@
  */
 
 import { useActionState, useEffect, useState, useTransition, useRef } from "react";
-import { fmtUsd } from "@/lib/money";
+import { fmtNumero, fmtTasa, fmtUsd } from "@/lib/money";
 import { useRouter } from "next/navigation";
 import {
   INVOICE_CURRENCY_OPTIONS,
@@ -456,7 +456,7 @@ export function InvoiceDrawer({
                 {INVOICE_IVA_MODES.map((m) => (
                   <option key={m} value={m}>
                     {invoiceIvaModeLabel(m)}
-                    {m === "con_iva" ? ` (${effectiveRate}%)` : ""}
+                    {m === "con_iva" ? ` (${fmtNumero(effectiveRate)}%)` : ""}
                   </option>
                 ))}
               </select>
@@ -679,7 +679,7 @@ export function InvoiceDrawer({
                     color: "var(--ink-side)",
                   }}
                 >
-                  <span>IVA {effectiveRate}%</span>
+                  <span>IVA {fmtNumero(effectiveRate)}%</span>
                   <span style={{ font: "600 13px/1 var(--f-mono)" }}>
                     {fmtUsd(totals.iva)}
                   </span>
@@ -727,7 +727,7 @@ export function InvoiceDrawer({
               >
                 {currency}
                 {(currency === "VES" || currency === "CNY") && fxRate
-                  ? ` · tasa ${fxRate}`
+                  ? ` · tasa ${fmtTasa(fxRate)}`
                   : ""}
               </div>
             </div>

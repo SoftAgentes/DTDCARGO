@@ -15,7 +15,7 @@
  * del repo. Solo tokens var(--*).
  */
 
-import { fmtNumero } from "@/lib/shared/cifras";
+import { fmtMedida, fmtNumero } from "@/lib/shared/cifras";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/app/studio/_components/ui/ToastProvider";
@@ -613,7 +613,7 @@ function ConsolidationTab({
               >
                 {fmtNumero(d.stats.cbmPct, { max: 0 })}%
                 {d.stats.cap
-                  ? ` · ${fmtNumero(d.stats.usedCbm, { min: 1, max: 1 })}/${d.stats.cap.cbm} CBM`
+                  ? ` · ${fmtNumero(d.stats.usedCbm, { min: 1, max: 1 })}/${fmtMedida(d.stats.cap.cbm)} CBM`
                   : ""}
               </div>
             </button>
@@ -1119,7 +1119,7 @@ function ContainerDetail({
             pct={st.cbmPct}
             detail={
               st.cap
-                ? `${fmtNumero(st.usedCbm, { min: 1, max: 1 })} de ${st.cap.cbm} CBM · libre ${fmtNumero(st.freeCbm, { min: 1, max: 1 })}`
+                ? `${fmtNumero(st.usedCbm, { min: 1, max: 1 })} de ${fmtMedida(st.cap.cbm)} CBM · libre ${fmtNumero(st.freeCbm, { min: 1, max: 1 })}`
                 : "Sin tipo de contenedor"
             }
           />

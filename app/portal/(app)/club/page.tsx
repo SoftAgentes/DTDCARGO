@@ -20,6 +20,7 @@ import {
   type PortalFeaturedSupplier,
 } from "@/lib/portal/portal-club-queries";
 import { buildWhatsAppLink } from "@/lib/design-tokens";
+import { fmtMedida } from "@/lib/shared/cifras";
 
 export const metadata = { title: "Club DTD · DTD Cargo" };
 
@@ -172,7 +173,7 @@ function GroupBuyCard({ gb }: { gb: PortalClubGroupBuy }) {
       <div className="flex flex-wrap gap-x-5 gap-y-1 text-xs text-grey-500">
         {gb.targetCbm != null && (
           <span>
-            Meta: <strong className="text-ink">{gb.targetCbm} m³</strong>
+            Meta: <strong className="text-ink">{fmtMedida(gb.targetCbm, "m³")}</strong>
           </span>
         )}
         {closes && (
@@ -182,7 +183,7 @@ function GroupBuyCard({ gb }: { gb: PortalClubGroupBuy }) {
         )}
         {gb.myParticipation?.estimatedCbm != null && (
           <span>
-            Tu volumen: <strong className="text-ink">{gb.myParticipation.estimatedCbm} m³</strong>
+            Tu volumen: <strong className="text-ink">{fmtMedida(gb.myParticipation.estimatedCbm, "m³")}</strong>
           </span>
         )}
       </div>

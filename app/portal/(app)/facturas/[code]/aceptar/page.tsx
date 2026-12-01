@@ -1,5 +1,5 @@
 import { formatCbm } from "@/lib/shared/cbm";
-import { fmtNumero } from "@/lib/shared/cifras";
+import { fmtMedida, fmtNumero } from "@/lib/shared/cifras";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -241,7 +241,7 @@ export default async function AcceptTermsPage({ params }: Props) {
                               "var(--font-jetbrains-mono), ui-monospace, monospace",
                           }}
                         >
-                          {line.qty} × {formatInvoiceAmount(line.unitPrice, currency)}
+                          {fmtMedida(line.qty)} × {formatInvoiceAmount(line.unitPrice, currency)}
                         </div>
                       </div>
                       <div
@@ -263,7 +263,7 @@ export default async function AcceptTermsPage({ params }: Props) {
               <Row label="Subtotal" value={formatInvoiceAmount(order.baseAmount, currency)} />
               {order.ivaRate > 0 ? (
                 <Row
-                  label={`IVA (${fmtNumero(order.ivaRate, { max: 0 })}%)`}
+                  label={`IVA (${fmtNumero(order.ivaRate, { max: 2 })}%)`}
                   value={formatInvoiceAmount(order.ivaAmount, currency)}
                 />
               ) : null}

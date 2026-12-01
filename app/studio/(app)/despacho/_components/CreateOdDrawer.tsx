@@ -9,7 +9,7 @@
  * Submit con HTML5 form id + DrawerFooter.
  */
 
-import { fmtNumero } from "@/lib/shared/cifras";
+import { fmtMedida, fmtNumero } from "@/lib/shared/cifras";
 import Link from "next/link";
 import { formatCbm } from "@/lib/shared/cbm";
 import { useState } from "react";
@@ -236,7 +236,7 @@ export function CreateOdDrawer({
             <option value="">— Elige camión —</option>
             {truckFilteredByHub.map((t) => (
               <option key={t.id} value={t.id}>
-                {t.plate} · {t.brand ?? "—"} · cap {t.capacity_kg ?? "—"} kg / {t.capacity_cbm ?? "—"} cbm
+                {t.plate} · {t.brand ?? "—"} · cap {fmtNumero(t.capacity_kg)} kg / {fmtMedida(t.capacity_cbm)} cbm
               </option>
             ))}
           </select>
@@ -296,9 +296,9 @@ export function CreateOdDrawer({
                 {fmtNumero(usage.kg_pct, { max: 0 })}% kg · {fmtNumero(usage.cbm_pct, { max: 0 })}% cbm
               </span>
             </div>
-            <CapBar pct={usage.kg_pct} label="Peso" used={`${fmtNumero(usage.kg_used, { max: 0 })} kg`} total={`${capacity.capacity_kg} kg`} />
+            <CapBar pct={usage.kg_pct} label="Peso" used={`${fmtNumero(usage.kg_used, { max: 0 })} kg`} total={`${fmtNumero(capacity.capacity_kg)} kg`} />
             <div style={{ height: 8 }} />
-            <CapBar pct={usage.cbm_pct} label="Volumen" used={`${formatCbm(usage.cbm_used)} cbm`} total={`${capacity.capacity_cbm} cbm`} />
+            <CapBar pct={usage.cbm_pct} label="Volumen" used={`${formatCbm(usage.cbm_used)} cbm`} total={`${fmtMedida(capacity.capacity_cbm)} cbm`} />
             {usage.overflow && (
               <div
                 style={{

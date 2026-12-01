@@ -22,6 +22,7 @@ import {
   type EspacioCarga,
   type Lote,
 } from "@/lib/shared/estiba-plan";
+import { fmtMedida } from "@/lib/shared/cifras";
 
 /**
  * Los dos que DTD usa de verdad (SDD-0184 Fase 2). Capacidad ÚTIL, no el volumen
@@ -121,7 +122,7 @@ export function LlenadoCalculator() {
             >
               {e.label}
               <span style={{ display: "block", font: "500 12px/1.4 inherit", opacity: 0.8 }}>
-                {e.cbmCapacity} CBM útiles
+                {fmtMedida(e.cbmCapacity)} CBM útiles
               </span>
             </button>
           ))}
@@ -238,7 +239,7 @@ function Resultado({
           Así queda tu contenedor
         </span>
         <p style={{ margin: "0 0 10px", font: "700 17px/1.3 inherit" }}>
-          Ocupas <strong>{plan.stats.cbmUbicado} de {espacio.cbmCapacity} CBM</strong>{" "}
+          Ocupas <strong>{fmtMedida(plan.stats.cbmUbicado)} de {fmtMedida(espacio.cbmCapacity)} CBM</strong>{" "}
           ({Math.round(plan.stats.pctVolumen)}%)
           {plan.sinUbicar.length > 0 && " · y algo no te entra en uno solo"}
         </p>

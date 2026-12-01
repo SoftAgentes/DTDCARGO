@@ -17,6 +17,7 @@
  */
 
 import { formatCbm } from "@/lib/shared/cbm";
+import { fmtMedida } from "@/lib/shared/cifras";
 import {
   startTransition,
   useActionState,
@@ -1258,7 +1259,7 @@ function Step4Confirm({
           <SummaryRow label={t(lang, "pwa.receipt.boxes_short")} value={reception.boxes} mono />
           <SummaryRow label="CBM" value={formatCbm(reception.cbm, { unit: true })} mono />
           {reception.weight && (
-            <SummaryRow label={t(lang, "pwa.receipt.weight_label")} value={`${reception.weight} kg`} mono />
+            <SummaryRow label={t(lang, "pwa.receipt.weight_label")} value={fmtMedida(reception.weight, "kg")} mono />
           )}
           {reception.hs && <SummaryRow label="HS" value={reception.hs} mono />}
         </div>

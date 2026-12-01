@@ -43,7 +43,7 @@ import {
 } from "@/lib/studio/payment-types";
 import { Aviso } from "@/app/studio/_components/ui/Aviso";
 import { Badge } from "@/app/studio/_components/ui/Badge";
-import { fmtNumero, fmtTasa, fmtUsd } from "@/lib/money";
+import { fmtMedida, fmtNumero, fmtTasa, fmtUsd } from "@/lib/money";
 import { InvoiceDetailClient } from "../_components/InvoiceDetailClient";
 import { requireModuleView } from "@/lib/studio/rbac-guard";
 import { EquivalenteBs } from "@/app/studio/_components/EquivalenteBs";
@@ -302,7 +302,7 @@ export default async function InvoiceDetailPage({
               </strong>
             </span>
             <span>
-              IVA {fmtNumero(invoice.iva_rate, { max: 0 })}%:{" "}
+              IVA {fmtNumero(invoice.iva_rate, { max: 2 })}%:{" "}
               <strong style={{ font: "700 12.5px/1 var(--f-mono)" }}>
                 {fmtUsd(invoice.iva_amount)}
               </strong>
@@ -453,7 +453,7 @@ export default async function InvoiceDetailPage({
                   textAlign: "right",
                 }}
               >
-                {l.qty}
+                {fmtMedida(l.qty)}
               </span>
               <span
                 style={{

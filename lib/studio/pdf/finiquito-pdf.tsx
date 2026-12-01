@@ -11,6 +11,7 @@ import {
   terminationCauseLabel,
 } from "@/lib/studio/nomina/settlement-types";
 import { PDF, usd, Membrete } from "./pdf-doc";
+import { fmtNumero } from "@/lib/shared/cifras";
 
 const styles = StyleSheet.create({
   page: { paddingTop: 40, paddingBottom: 48, paddingHorizontal: 44, fontSize: 10, color: PDF.INK },
@@ -90,7 +91,7 @@ export function FiniquitoDocument({
             <View key={`${l.kind}-${i}`} style={styles.row}>
               <View>
                 <Text style={[styles.label, ...(isDed ? [styles.deduction] : [])]}>{l.label}</Text>
-                {l.days != null ? <Text style={styles.days}>{l.days} días</Text> : null}
+                {l.days != null ? <Text style={styles.days}>{fmtNumero(l.days)} días</Text> : null}
               </View>
               <Text style={[styles.amount, ...(isDed ? [styles.deduction] : [])]}>
                 {isDed ? "-" : ""}

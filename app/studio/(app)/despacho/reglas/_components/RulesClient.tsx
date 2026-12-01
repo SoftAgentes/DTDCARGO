@@ -36,6 +36,7 @@ import {
   SCORE_LEVEL_LABELS,
 } from "@/lib/studio/dispatch-scoring";
 import type { EligiblePackage } from "@/lib/studio/dispatch-types";
+import { fmtNumero } from "@/lib/money";
 
 // 4 sample packages para Preview Live · cubren casos típicos
 const PREVIEW_SAMPLES: EligiblePackage[] = [
@@ -772,7 +773,7 @@ function PreviewLive({
               marginTop: 3,
             }}
           >
-            {selected.city} · {selected.boxes_total} cajas · {selected.weight_kg} kg ·{" "}
+            {selected.city} · {selected.boxes_total} cajas · {fmtNumero(selected.weight_kg)} kg ·{" "}
             {selected.days_in_warehouse} días en bodega
             {selected.tier && ` · ${selected.tier}`}
           </div>
