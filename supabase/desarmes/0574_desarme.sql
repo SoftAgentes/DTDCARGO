@@ -6,12 +6,12 @@
 -- a lo de antes y lo repite sin que falle).
 --
 -- DEVUELVE a su cuerpo anterior portal_post_message(text) (0431), portal_post_message(text, uuid)
--- (0512), chatwoot_portal_estado_hilo (0521) y feature_flag_catalog (0519). Los cuerpos de abajo son
--- copia literal de esas migraciones.
+-- (0512) y feature_flag_catalog (0519). Los cuerpos de abajo son copia literal de esas migraciones.
 -- QUITA portal_caso_crear, portal_caso_responder, portal_casos_listar, soporte_casos_principal, las
--- dos guardas, la tabla conversation_message_attachments, las columnas client_claims.case_title,
--- conversations.case_claim_id y conversations.last_resolved_at, el interruptor soporte_casos y devuelve
--- conversations_client_channel_live_idx a un hilo vivo por cliente y canal.
+-- dos guardas, el sello del cierre, la tabla conversation_message_attachments, las columnas
+-- client_claims.case_title, conversations.case_claim_id y conversations.last_resolved_at, el
+-- interruptor soporte_casos y devuelve conversations_client_channel_live_idx a un hilo vivo por
+-- cliente y canal. chatwoot_portal_estado_hilo no se toca: la 0574 tampoco la tocó.
 -- NO BORRA el depósito soporte-adjuntos ni sus objetos: un depósito se vacía y se borra por la API de
 -- Storage, no por SQL. Mientras exista, la 0574 no se puede volver a aplicar (su preflight lo ve).
 -- NO BORRA reclamos ni mensajes: los casos quedan como reclamos sin título, y sus hilos, archivados.
@@ -22,10 +22,60 @@
 -- depósito quedan huérfanos y hay que borrarlos por la API). Para aceptarlo, en la MISMA transacción
 -- y antes de este archivo:
 --     set local dtd.desarme_0574_perder_casos = 'si';
+-- SE NIEGA TAMBIÉN, y esto no se puede aceptar con ningún ajuste:
+--   · si soporte_casos está ENCENDIDO en algún tenant: primero se apaga (y se publica una web que no
+--     llame a las funciones de casos); si no, el portal quedaría llamando funciones que ya no existen;
+--   · si portal_post_message (cualquiera de sus dos firmas) o feature_flag_catalog ya no son las que
+--     dejó la 0574: otra migración las cambió después, y devolverlas a la 0431, la 0512 y la 0519
+--     borraría ese cambio. Se compara el cuerpo sin espacios, como el preflight de la 0574. Hay que
+--     rehacer el desarme desde la definición vigente.
 -- ORDEN: primero apagar soporte_casos y publicar una web que no llame a las funciones de casos;
 -- después el desarme.
 set local lock_timeout = '5s';
 set local statement_timeout = '30s';
+
+do $previa$
+declare
+  v_encendidos bigint;
+  v_catalogo   text[];
+  v_cuerpo     record;
+begin
+  select pg_catalog.count(*) into v_encendidos
+  from public.feature_flags f where f.key = 'soporte_casos' and f.enabled;
+  if v_encendidos > 0 then
+    raise exception 'desarme 0574: soporte_casos está encendido en % tenant(s). Apágalo y publica una web que no llame a las funciones de casos antes del desarme', v_encendidos;
+  end if;
+
+  -- Cada función que se va a pisar tiene que ser la de la 0574 o, si el desarme ya corrió (es
+  -- repetible), la anterior. Cualquier otra cosa es un cambio posterior que no se pisa.
+  for v_cuerpo in
+    select * from (values
+      ('public.portal_post_message(text)',       'c06b142a5fbe549c32e637f9eb27a1f2', 'ea3f3a4c8c1c2edb338518babd194a6a'),
+      ('public.portal_post_message(text, uuid)', '975eca62774e87a60e872f8c935176f9', '6e8fc65fd60d05b6779e3a6cc3f47e10')
+    ) as t(firma, huella_0574, huella_anterior)
+  loop
+    if not exists (
+      select 1 from pg_catalog.pg_proc p
+      where p.oid = pg_catalog.to_regprocedure(v_cuerpo.firma)
+        and pg_catalog.md5(pg_catalog.regexp_replace(p.prosrc, '\s', '', 'g')) in (v_cuerpo.huella_0574, v_cuerpo.huella_anterior)
+    ) then
+      raise exception 'desarme 0574: % ya no es la de la 0574; otra migración la cambió. Rehacer el desarme desde la definición vigente', v_cuerpo.firma;
+    end if;
+  end loop;
+
+  -- El catálogo: las 24 claves de la 0519, con o sin soporte_casos. Una clave más es de otra migración.
+  select pg_catalog.array_agg(c.key) into v_catalogo from public.feature_flag_catalog() c where c.key <> 'soporte_casos';
+  if pg_catalog.cardinality(v_catalogo) is distinct from 24 or not v_catalogo @> array[
+    'customs_seniat', 'cargo_insurance', 'hs_autodetect', 'cn_translation', 'ai_copilot',
+    'whatsapp', 'email_sequences', 'branding_xcliente', 'multi_currency', 'vault', 'audit_log',
+    'api_public', 'webhooks', 'comments', 'consolidation_partial', 'portal_cliente',
+    'mobile_operator', 'sustainability', 'backup_auto', 'sso', 'marketing_news',
+    'dispatch.show_warehouse_location', 'chatwoot_inbox', 'chatwoot_portal'
+  ]::text[] then
+    raise exception 'desarme 0574: feature_flag_catalog() ya no es la de la 0574; otra migración la cambió. Rehacer el desarme desde la definición vigente';
+  end if;
+end;
+$previa$;
 
 do $guarda$
 declare
@@ -70,6 +120,8 @@ drop function if exists public.conversation_message_attachments_coherente();
 
 drop trigger if exists conversations_caso_guarda on public.conversations;
 drop function if exists public.conversations_caso_guarda();
+drop trigger if exists conversations_sello_cierre on public.conversations;
+drop function if exists public.conversations_sello_cierre();
 
 -- El índice de antes (0106), y las columnas fuera. Quitar case_claim_id se lleva su índice único, su
 -- clave foránea y el check del canal.
@@ -261,95 +313,6 @@ $function$;
 
 comment on function public.portal_post_message(text, uuid) is
   'SDD-0599: como portal_post_message(text) de 0431, pero un reintento con el mismo identificador no crea otro mensaje ni suma un no leído, y responde {conversation_id, replayed}.';
-
--- ─── chatwoot_portal_estado_hilo, como en la 0521 ─────────────────────────
-create or replace function public.chatwoot_portal_estado_hilo(
-  p_tenant_id                uuid,
-  p_chatwoot_conversation_id bigint
-)
-returns table (resultado text, estado text)
-language plpgsql
-volatile
-security definer
-set search_path = ''
-as $function$
-#variable_conflict use_column
-declare
-  v_hilo      uuid;
-  v_espejo    text;
-  v_nuevo     public.conversation_status;
-  v_actual    public.conversation_status;
-  v_archivado timestamptz;
-begin
-  if p_tenant_id is null then
-    raise exception 'chatwoot_portal_estado_hilo: falta el tenant' using errcode = '22023';
-  end if;
-  if p_chatwoot_conversation_id is null or p_chatwoot_conversation_id <= 0 or p_chatwoot_conversation_id > 2147483647 then
-    raise exception 'chatwoot_portal_estado_hilo: id de Chatwoot inválido' using errcode = '22023';
-  end if;
-  if not exists (
-    select 1 from public.feature_flags f
-    where f.tenant_id = p_tenant_id and f.key = 'chatwoot_portal' and f.enabled
-  ) then
-    resultado := 'apagado';
-    return next;
-    return;
-  end if;
-
-  select hl.conversation_id into v_hilo
-  from public.chatwoot_portal_hilos hl
-  where hl.tenant_id = p_tenant_id and hl.chatwoot_conversation_id = p_chatwoot_conversation_id;
-  if v_hilo is null then
-    resultado := 'sin_hilo';
-    return next;
-    return;
-  end if;
-
-  select cc.status into v_espejo
-  from public.chatwoot_conversations cc
-  where cc.tenant_id = p_tenant_id and cc.conversation_id = p_chatwoot_conversation_id;
-  if v_espejo is null then
-    resultado := 'sin_espejo';
-    return next;
-    return;
-  end if;
-  v_nuevo := case v_espejo
-    when 'open'     then 'abierto'
-    when 'resolved' then 'resuelto'
-    when 'pending'  then 'pendiente'
-    when 'snoozed'  then 'pendiente'
-  end::public.conversation_status;
-
-  select c.status, c.deleted_at into v_actual, v_archivado
-  from public.conversations c
-  where c.id = v_hilo and c.tenant_id = p_tenant_id and c.channel = 'portal'
-  for no key update;
-  if not found then
-    resultado := 'sin_hilo';
-    return next;
-    return;
-  end if;
-  if v_archivado is not null then
-    resultado := 'archivado';
-    return next;
-    return;
-  end if;
-  if v_actual = v_nuevo then
-    resultado := 'igual';
-    estado := v_actual::text;
-    return next;
-    return;
-  end if;
-
-  update public.conversations c set status = v_nuevo where c.id = v_hilo;
-  resultado := 'actualizado';
-  estado := v_nuevo::text;
-  return next;
-end;
-$function$;
-
-comment on function public.chatwoot_portal_estado_hilo(uuid, bigint) is
-  'SDD-0586 E10-D39: lleva el estado de la conversación de Chatwoot al hilo del portal, leído del espejo chatwoot_conversations (ordenado por source_updated_at), nunca del evento: open → abierto, resolved → resuelto, pending y snoozed → pendiente. Escribe solo si cambia. No toca un hilo archivado, otro canal ni otro tenant, ni nada con el flag apagado.';
 
 -- ─── feature_flag_catalog, como en la 0519 ────────────────────────────────
 create or replace function public.feature_flag_catalog()

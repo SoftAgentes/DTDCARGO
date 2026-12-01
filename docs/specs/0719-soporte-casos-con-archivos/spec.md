@@ -101,6 +101,14 @@ El puente de la 0586 trabaja por hilo (`conversations`, canal `portal`): la cola
 
 El número del caso es el `claim_code` que ya existe (`RC-AAAA-NNN`). No se crea otra numeración (S-6).
 
+**Nombres reales de las columnas (PR B).** En la base se llaman `client_claims.case_title`,
+`conversations.case_claim_id` y `conversations.last_resolved_at`. Con `title`, `claim_id` y `resolved_at` el
+gate de símbolos pendientes (`scripts/check-pending-migration-symbols.mjs`) exigía declarar más de mil
+sitios de código que nombran columnas homónimas de otras tablas. Las funciones devuelven `claim_id`.
+
+**Fusión de clientes.** `merge_clients` (vigente en la 0361) archivaría hilos de caso vivos al fusionar dos
+fichas. Se corrige con migración antes de encender el interruptor (PR D).
+
 ### 4.2 Estado del caso
 
 El estado que ve el cliente sale del hilo, que refleja a Chatwoot (E10-D39):
@@ -215,7 +223,8 @@ sigue, y una lista propia con número, título, estado y último movimiento.
    plazo en horas mientras Sam no fije uno (D-2).
 4. **Acuse dentro del caso.** El mismo texto queda como primer mensaje del equipo en el hilo, escrito por el
    sistema (autor «DTD Cargo»), para que el cliente lo encuentre al volver. No sale a Chatwoot como mensaje
-   del cliente ni cuenta como respuesta humana.
+   del cliente ni cuenta como respuesta humana. El texto es fijo dentro de la función de la base: quien
+   llama no lo puede cambiar, para que nadie deje palabras propias a nombre de DTD Cargo.
 5. **Seguimiento.** El detalle muestra una línea de avance (Recibido → En revisión → Cerrado) y el hilo.
 
 **Estado que ve el cliente** (derivado, sin columna nueva):

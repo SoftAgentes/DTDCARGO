@@ -4,7 +4,8 @@
 - **Ruta:** worktree `0719-b-base` (creado con `scripts/harness-worktree.mjs start`). **Rama:** `codex/0719-b-base`,
   nacida de `SoftAgentes/fix-chatwoot-envio-fotos` y con la spec v0.2 traída por avance rápido (`3e569ceac`).
 - **SDD:** 0719, PR B (§7): base de datos y contratos. **Carril:** con revisión previa (lleva migración).
-- **Permisos del encargo:** commits y handoff. **Sin push, sin PR, sin base remota.** Nada se aplicó a ninguna base.
+- **Permisos del encargo:** commits y handoff; desde la revisión de la PR #865, también `git push` de esta rama
+  a sí misma. **Sin base remota:** nada se aplicó a ninguna base.
 - **Estado:** escrito y probado en PGlite. La migración **NO está aplicada** en ninguna parte.
 
 ## OBJETIVO ORIGINAL
@@ -20,11 +21,13 @@ acuse del sistema dentro de `portal_caso_crear` y una lectura para derivar el es
 | Archivo | Qué es |
 |---|---|
 | `supabase/migrations/0574_soporte_casos.sql` | La migración |
-| `supabase/desarmes/0574_desarme.sql` | El desarme, con copia literal de los cuatro cuerpos anteriores |
-| `supabase/tests/0574_soporte_casos.test.sql` | El contrato: 199 aserciones, con rol y sesión reales |
-| `lib/portal/soporte-casos/__tests__/soporte-casos.migration.test.ts` | El contrato en PGlite: verde, control rojo, 70 mutantes, reaplicar, 6 de preflight, desarme |
+| `supabase/desarmes/0574_desarme.sql` | El desarme, con copia literal de los tres cuerpos anteriores |
+| `supabase/tests/0574_soporte_casos.test.sql` | El contrato: 218 aserciones, con rol y sesión reales |
+| `lib/portal/soporte-casos/__tests__/soporte-casos.migration.test.ts` | El contrato en PGlite: verde, control rojo, 79 mutantes, reaplicar, 6 de preflight, 5 del desarme |
 | `supabase/migrations-baseline.json` | La espera de la 0574 declarada |
-| `lib/studio/feature-flags-types.ts` | `soporte_casos` en el espejo del catálogo (lo exige `feature-flags-catalog.test.ts`) |
+| `lib/studio/feature-flags-types.ts` | `soporte_casos` en el espejo del catálogo, con la categoría de efecto nueva `"base"` y su aviso |
+| `lib/studio/__tests__/feature-flags-catalog.test.ts` | El detector de la categoría `"base"` (4 pruebas) |
+| `app/studio/(app)/admin/feature-flags/_components/FeatureFlagsClient.tsx` y `__tests__/efecto-base.test.tsx` | El panel pinta la categoría `"base"` (ampliación de allowlist) |
 
 ### Número de migración: 0574
 
@@ -53,7 +56,8 @@ locales y remotas. Se midió con `git for-each-ref` + `git ls-tree` sobre `refs/
 7. `portal_caso_crear(p_title, p_claim_type, p_description, p_shipment_id, p_request_id, p_acuse boolean default true)`.
 8. `portal_caso_responder(p_claim_id, p_body, p_request_id, p_con_archivos)`.
 9. `portal_casos_listar()`.
-10. `chatwoot_portal_estado_hilo` redefinida desde la 0521: sella `last_resolved_at` al pasar a `resuelto`.
+10. `conversations_sello_cierre`: un trigger `before update of status` sella `last_resolved_at` cuando el hilo de
+    un caso pasa a `resuelto` desde otro estado. `chatwoot_portal_estado_hilo` **no se toca** (sigue la de la 0521).
 11. `portal_post_message` (las dos firmas) redefinidas desde la 0431 y la 0512.
 12. Dos guardas: `conversations_caso_guarda` (el equipo no pone ni cambia `case_claim_id` por PostgREST; para el
     servidor, el caso tiene que ser del mismo tenant y cliente) y la de los archivos.
@@ -108,10 +112,11 @@ El `code` que ve PostgREST es el SQLSTATE; el `message` es la clave; el `detail`
    volvería un chat y chocaría con el índice.
 8. **El reintento se mira antes del plazo de 7 días**: un mensaje que ya entró responde «repetido» aunque el
    reintento llegue con el plazo vencido.
-9. **Un caso `resuelto` sin `last_resolved_at` se reabre.** Solo sella `chatwoot_portal_estado_hilo`, como dice la
-   spec. Si `chatwoot_portal` está apagado y alguien del equipo resuelve desde Studio, no queda sello y no hay
-   fecha que pruebe que el plazo venció. Es el caso de §4.8 («si este se apaga…»). Alternativa no tomada: sellar
-   con un trigger sobre `conversations.status`.
+9. **El sello del cierre lo pone un trigger, no `chatwoot_portal_estado_hilo`** (revisión de la PR #865). Así
+   sella también el cierre directo desde Studio con `chatwoot_portal` apagado. Solo en hilos de caso; reabrir no
+   lo borra; `resuelto` sobre `resuelto` no lo mueve; el segundo cierre lo actualiza. La 0574 ya no redefine
+   `chatwoot_portal_estado_hilo`: una función menos que pisar, una huella menos en el preflight y nada que
+   devolver en el desarme. Un caso `resuelto` sin sello ya no debería existir; si existiera, se reabre.
 10. **`portal_post_message(text, uuid)` mira el interruptor después del reintento**: un mensaje que ya había
     entrado sigue respondiendo «repetido» con el interruptor encendido. La firma vieja no tiene reintento.
 11. **Topes de archivos en la base** (5 por mensaje, 1 video, clase ↔ tipo ↔ peso): la spec los pone en el
@@ -120,10 +125,26 @@ El `code` que ve PostgREST es el SQLSTATE; el `message` es la clave; el `detail`
 12. **`portal_casos_listar` rechaza con el interruptor apagado** (`SC001`), como las otras dos. Devuelve datos
     crudos; la etiqueta (Recibido, En revisión, Te respondimos, Cerrado) la arma el portal.
 13. **Fuera de la allowlist literal de §9, por necesidad:** `supabase/migrations-baseline.json` (la espera; sin
-    ella `migrations-lock` marca la 0574 como «sin sello») y el envoltorio de Vitest en
-    `lib/portal/soporte-casos/__tests__/`. `lib/studio/feature-flags-types.ts` sí está en §9; el encargo pedía
-    no tocar TypeScript, pero `feature-flags-catalog.test.ts` exige que el catálogo de SQL y el de TypeScript
-    coincidan. Se marcó `"ninguno"` (hoy ningún TypeScript lo lee); pasa a `"servidor"` en la PR C.
+    ella `migrations-lock` marca la 0574 como «sin sello»), el envoltorio de Vitest en
+    `lib/portal/soporte-casos/__tests__/` y, desde la revisión de la PR #865,
+    `app/studio/(app)/admin/feature-flags/_components/FeatureFlagsClient.tsx` con su prueba
+    `__tests__/efecto-base.test.tsx` (un ramal más en la tarjeta) y `lib/studio/__tests__/feature-flags-catalog.test.ts`.
+14. **Categoría de efecto `"base"` para `soporte_casos`.** Marcado `"ninguno"`, el panel de Studio decía «Sin
+    efecto todavía» de un interruptor que, encendido, corta el chat del portal (`SC002`). No cabía en ninguna
+    categoría existente: no hay guard de ruta ni lectura en TypeScript. La nueva dice «Cambia lo que hace la base
+    de datos» y muestra el aviso de `FEATURE_FLAG_BASE_NOTE`: que Soporte del portal pasa a casos, que el chat
+    deja de recibir y que no se enciende antes de publicar la web con las pantallas de casos. El contrato del
+    catálogo comprueba que una migración lo lea de verdad (`key = '…' and … enabled`), que ningún flag que la
+    base lee esté marcado `"ninguno"` y que cada flag `"base"` tenga su aviso.
+15. **El correlativo después del 999.** `lpad(…, 3, '0')` recorta por la derecha: el caso 1000 salía
+    `RC-AAAA-100` y chocaba para siempre. Del 1000 en adelante el número va entero.
+16. **Una ficha sin Shipping Mark no crea, responde ni lista casos** (`42501`): el caso se guarda y se lista por
+    él, así que nacería invisible para su dueño.
+17. **Un caso con el hilo archivado sigue en la lista, sin hilo** (`conversation_id` nulo), igual que
+    `portal_caso_responder` lo trata: no tiene hilo vivo.
+18. **El desarme se niega** si `soporte_casos` está encendido en algún tenant, y si `portal_post_message` (las dos
+    firmas) o `feature_flag_catalog` ya no son las que dejó la 0574 (huella del cuerpo sin espacios, como el
+    preflight). Como es repetible, acepta también el cuerpo anterior (ya desarmado).
 
 ### Invariante que la PR C tiene que cerrar: un mensaje sin texto lleva archivos
 
@@ -149,11 +170,12 @@ Chatwoot.
 
 | Comprobación | Resultado | Comando y cifra |
 |---|---|---|
-| Contrato SQL en PGlite | **PASÓ** | `vitest run lib/portal/soporte-casos/__tests__/soporte-casos.migration.test.ts`: 81 de 81. El contrato da `TEST 0574 GREEN: 199 aserciones` |
+| Contrato SQL en PGlite | **PASÓ** | `vitest run lib/portal/soporte-casos/__tests__/soporte-casos.migration.test.ts`: 94 de 94. El contrato da `TEST 0574 GREEN: 218 aserciones` |
 | Control rojo | **PASÓ** | sin la 0574 cae en la primera aserción |
-| Mutantes | **PASÓ** | 67 simples + 3 dobles, todos caen en la aserción o el postflight que los nombra |
-| Reaplicar, preflight (6) y negativa del desarme | **PASÓ** | dentro de las 81 |
-| Catálogo de flags TS ↔ SQL | **PASÓ** | `vitest run lib/studio/__tests__/feature-flags-catalog.test.ts` |
+| Mutantes | **PASÓ** | 76 simples + 3 dobles, todos caen en la aserción o el postflight que los nombra |
+| Reaplicar, preflight (6) y desarme (5: sin aceptar la pérdida, con el interruptor encendido y 3 de deriva) | **PASÓ** | dentro de las 94 |
+| Panel de interruptores | **PASÓ** | `vitest run "app/studio/(app)/admin/feature-flags"`: 2 archivos, 13 pruebas (2 nuevas) |
+| Catálogo de flags TS ↔ SQL | **PASÓ** | `vitest run lib/studio/__tests__/feature-flags-catalog.test.ts`: 17 de 17 (4 nuevas) |
 | Vecinas (puente del portal, 0512, referencias de specs, gates) | **PASÓ** | 16 archivos: 447 pasan, 3 saltadas (las de `portal-estado.poc.test.ts`, que ya se saltaban) |
 | Tipos | **PASÓ** | `tsc --noEmit -p .`, salida 0 |
 | Lint de los dos `.ts` tocados | **PASÓ** | `eslint`, salida 0 |
@@ -179,12 +201,19 @@ Chatwoot.
 - Embarque de otro cliente, de otro tenant y propio pero borrado: ignorados.
 - Título de 2 y de 121 rechazado, en la función y en la tabla.
 - 6 días entra y reabre; 7 justos entra; 7 días y 1 segundo, y 8 días, `SC003` sin escribir.
-- `last_resolved_at` sellado por `chatwoot_portal_estado_hilo`, conservado al salir y sellado de nuevo.
+- `last_resolved_at`: sellado al cerrar desde Chatwoot y por update directo del equipo con `chatwoot_portal`
+  apagado; conservado al reabrir; intacto con `resuelto` sobre `resuelto`; actualizado en el segundo cierre; nulo
+  en el hilo sin caso. Un caso cerrado desde Studio hace 8 días tampoco se reabre.
+- Crear y responder con `soporte_casos` y `chatwoot_portal` encendidos a la vez (la configuración real).
+- El correlativo: después del 999 vienen el 1000 y el 1001; y la rama de reintento, con un trigger del contrato
+  que toma el código en el primer intento (una secuencia prueba que hubo dos intentos).
+- Una ficha sin Shipping Mark: `42501` al crear, al reintentar y al listar.
+- Un caso con el hilo archivado sale en la lista sin hilo.
 - Archivos: `anon` sin permiso; `authenticated` de otro tenant, sin el módulo, sin sesión y los clientes del
   portal leen 0; el equipo con el módulo lee; nadie más que el servidor escribe.
 - El acuse: lleva el texto fijo con el número de su caso, no admite un texto de quien llama, no baja el no leído, no mueve `last_message_at`, no entra a la cola de Chatwoot, no cuenta como último
   movimiento ni como respuesta del equipo.
-- El desarme deja las cuatro funciones con su cuerpo, acceso y comentario de antes, y se puede repetir.
+- El desarme deja las tres funciones con su cuerpo, acceso y comentario de antes, y se puede repetir.
 
 ### Lo que NO está probado (supuestos)
 
@@ -194,8 +223,8 @@ Chatwoot.
 - **El esquema completo.** El contrato monta 17 migraciones reales, no las 539. Las policies por módulo de la 0540
   sobre `conversations` no se montan. No se ejercitó ningún trigger de `client_claims` o `conversations` que no
   esté en esas 17 (por lectura de las migraciones no hay otros; no se comprobó en una base).
-- **Las huellas del preflight contra producción.** El preflight compara `md5` del cuerpo sin espacios de tres
-  funciones. Las tres figuran en `migrations.lock.json` con forma «exacta»; **no se leyó producción**. Si alguna
+- **Las huellas del preflight contra producción.** El preflight compara `md5` del cuerpo sin espacios de dos
+  funciones. Las dos figuran en `migrations.lock.json` con forma «exacta»; **no se leyó producción**. Si alguna
   difiere, la migración aborta sin tocar nada. Medirlo antes de aplicar está escrito en la espera del baseline.
 - **Storage real.** El depósito es una fila en un doble de `storage.buckets`.
 
@@ -246,18 +275,22 @@ Ver `git log origin/main..codex/0719-b-base`. Los de esta tarea llevan el prefij
 
 ## PR / BRANCH
 
-Rama `codex/0719-b-base`, **sin publicar**. Sin PR. Base prevista: `main`, después de la PR A.
+Rama `codex/0719-b-base`, publicada. **PR #865** (la abrió el Worker de la SDD-0719). Base: `main`.
 
 ## PENDIENTES DE ESTA TAREA
 
 1. **Decidir los nombres de las columnas** (decisión 1) y poner la línea en la spec.
 2. **Correr en el CI** los contratos con Postgres real y la reconstrucción del esquema: aquí no hay Docker.
-3. **Antes de aplicar:** leer en producción las tres huellas del preflight y las 24 claves del catálogo (catálogo,
+3. **Antes de aplicar:** leer en producción las dos huellas del preflight y las 24 claves del catálogo (catálogo,
    sin filas; pide autorización de lectura). Aplicar y encender piden cada uno el OK nominal de Sam.
 4. **Tipos generados:** el repo no versiona tipos de la base generados; no hay nada que regenerar.
 5. La PR C cierra el invariante del mensaje sin texto (arriba), y la PR D lo cierra en la cola.
 
 ## FUERA DE ALCANCE DETECTADO
+
+- **`next_claim_code` (0152) y `next_claim_code_service` (0153) recortan el correlativo igual:**
+  `lpad(v_max::text, 3, '0')`. Con 999 reclamos en un año el siguiente sale `RC-AAAA-100` y choca para siempre
+  (`23505`), en Studio y en la acción vieja del portal. No se tocaron. `portal_caso_crear` ya no lo tiene.
 
 - `merge_clients` (0361) archivaría hilos de caso vivos en una fusión (arriba, punto 12). No se arregló: no rompe
   nada con el interruptor apagado y la función se ha reescrito tres veces con tropiezos.
@@ -273,6 +306,9 @@ Rama `codex/0719-b-base`, **sin publicar**. Sin PR. Base prevista: `main`, despu
   PR E. Ningún documento canónico se tocó aquí.
 - La PR B se puede fusionar con el interruptor apagado sin que cambie nada visible. La migración se puede aplicar
   antes de publicar la web: la web de hoy no llama nada nuevo y `portal_post_message` apagado hace lo de siempre.
+- **Lo que quedó distinto de lo pedido en la revisión de la PR #865:** ver decisiones 9, 14 y 17, y «Lo que NO está
+  probado» (el reintento del correlativo se prueba con un trigger del contrato: con una sola conexión el robo del
+  código se deshace junto con el intento, así que el reintento vuelve a tomar el mismo número).
 - La espera queda declarada en `supabase/migrations-baseline.json`: mientras esté, la publicación de la web se
   frena según el runbook de migraciones.
 - El claim del worktree se libera al cerrar esta sesión. No se borró ningún worktree ni rama.

@@ -194,6 +194,15 @@ export type FeatureFlagEffect =
    * `lib/**` o `app/api/**` (SDD-0586, 10.5). Al apagarlo, esa integración se detiene.
    */
   | "servidor"
+  /**
+   * Lo leen funciones de la BASE DE DATOS, sin pasar por TypeScript (SDD-0719): la
+   * RPC consulta `feature_flags` y cambia lo que hace. No tiene guard de ruta ni
+   * lectura en el servidor, así que los otros detectores no lo ven; sin esta
+   * categoría habría que marcarlo "ninguno" y el panel diría «Sin efecto todavía»
+   * sobre un interruptor que sí cambia el sistema. Cada flag de esta categoría lleva
+   * su aviso en `FEATURE_FLAG_BASE_NOTE`.
+   */
+  | "base"
   /** Nada. El interruptor se mueve y el sistema no cambia. */
   | "ninguno";
 
@@ -232,14 +241,15 @@ export const FEATURE_FLAG_EFFECT: Record<FeatureFlagKey, FeatureFlagEffect> = {
   /** `lib/studio/chatwoot/portal.ts` lo lee antes de mandar nada a Chatwoot (SDD-0586). */
   chatwoot_portal: "servidor",
 
+  /**
+   * SDD-0719: lo leen las funciones SQL de la 0574. Encendido, `portal_post_message`
+   * rechaza los mensajes nuevos del chat del portal (SC002) y `portal_caso_*` empiezan
+   * a aceptar casos. Ningún TypeScript lo consulta todavía (lo hará el portal).
+   */
+  soporte_casos: "base",
+
   // ── Los que hoy no hacen nada ──
   // Sembrados y visibles en el panel, sin un solo consumidor en el código.
-  /**
-   * SDD-0719: hoy lo leen solo las funciones SQL de la 0574 (`portal_caso_*` y
-   * `portal_post_message`); ninguna pantalla ni servidor de TypeScript lo consulta
-   * todavía. Pasa a "servidor" cuando el portal (PR C) lo lea.
-   */
-  soporte_casos: "ninguno",
   cargo_insurance: "ninguno",
   hs_autodetect: "ninguno",
   cn_translation: "ninguno",
@@ -257,4 +267,15 @@ export const FEATURE_FLAG_EFFECT: Record<FeatureFlagKey, FeatureFlagEffect> = {
   sustainability: "ninguno",
   backup_auto: "ninguno",
   sso: "ninguno",
+};
+
+/**
+ * Qué cambia al ENCENDER cada interruptor de efecto "base" (SDD-0719). El panel lo
+ * muestra tal cual: es lo único que le dice al administrador qué va a pasar, porque
+ * estos interruptores no esconden un módulo ni bloquean una ruta. El contrato exige
+ * una entrada por cada flag "base", y ninguna de más.
+ */
+export const FEATURE_FLAG_BASE_NOTE: Partial<Record<FeatureFlagKey, string>> = {
+  soporte_casos:
+    "Al encender: Soporte del portal pasa a funcionar por casos y el chat abierto deja de recibir mensajes. No lo enciendas antes de publicar la web con las pantallas de casos: el cliente se quedaría sin forma de escribir.",
 };
