@@ -53,7 +53,8 @@ No se tocaron `lib/shared/cifras.ts`, `lib/money.ts`, PDF, correos, CSV,
 
 ## PENDIENTES DE ESTA TAREA
 
-- Traer `main` con merge cuando entre #851 y repetir el contrato.
+- Hecho: #851 entró a `main` (`db9294c96`); `main` traído con merge, sin
+  cambios de contenido, y el contrato repetido en verde.
 - El contrato y la cuenta total los tocan también 5a, 5b y 6b: al integrar, la
   cuenta final es la suma de las bajadas (el Director resuelve el choque).
 
