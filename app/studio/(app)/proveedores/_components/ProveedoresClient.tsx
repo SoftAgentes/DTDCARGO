@@ -19,6 +19,7 @@
  * Solo tokens var(--*).
  */
 
+import { fmtUsd } from "@/lib/money";
 import { formatCbm } from "@/lib/shared/cbm";
 import { useEffect, useMemo, useState } from "react";
 import { Icon } from "@/app/studio/_components/icons";
@@ -677,10 +678,7 @@ function IncomingTab({
           }}
         >
           {p.est_value_usd != null
-            ? `$${p.est_value_usd.toLocaleString("en-US", {
-                minimumFractionDigits: 2,
-                maximumFractionDigits: 2,
-              })}`
+            ? fmtUsd(p.est_value_usd)
             : "—"}
         </span>
       ),

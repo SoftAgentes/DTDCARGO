@@ -12,6 +12,7 @@
  * tokens var(--*) + primitivas del Studio.
  */
 
+import { fmtMonto, fmtUsd } from "@/lib/money";
 import { useMemo, useState } from "react";
 import { Badge } from "@/app/studio/_components/ui/Badge";
 import { EmptyState } from "@/app/studio/_components/ui/EmptyState";
@@ -33,18 +34,6 @@ import {
   type PrealertaOption,
 } from "./OvDrawer";
 
-function fmt(n: number): string {
-  return n.toLocaleString("en-US", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
-}
-function fmtMoney(n: number): string {
-  return n.toLocaleString("en-US", {
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 0,
-  });
-}
 
 export function OrdenesVentaClient({
   orders,
@@ -157,7 +146,7 @@ export function OrdenesVentaClient({
           sub="venta completa"
         />
         <KpiCard
-          value={`$${fmtMoney(stats.totalUsd)}`}
+          value={fmtMonto(stats.totalUsd, { min: 0, max: 0 })}
           label="Total vendido"
           sub="USD · OV vivas no canceladas"
         />
@@ -309,7 +298,7 @@ function OrdersTable({
                 textAlign: "right",
               }}
             >
-              ${fmt(so.total_usd)}
+              {fmtUsd(so.total_usd)}
             </span>
             <div style={{ display: "flex", justifyContent: "flex-end" }}>
               <Badge tone={salesOrderStatusTone(so.status)} size="sm">

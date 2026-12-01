@@ -8,6 +8,7 @@
  * Fiel al handoff del Norte (docs/design/studio/_norte/reclamos/reclamos.jsx).
  */
 
+import { fmtMonto } from "@/lib/money";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   Fragment,
@@ -70,7 +71,7 @@ import { ClaimDrawer } from "./ClaimDrawer";
 type DrawerState = null | { mode: "create" } | { mode: "edit"; claim: ClientClaim };
 
 const USD = (n: number) =>
-  "$" + n.toLocaleString("en-US", { maximumFractionDigits: 0 });
+  fmtMonto(n, { min: 0, max: 0 });
 
 function fmtDate(iso: string): string {
   return new Date(iso).toLocaleDateString("es-VE", {

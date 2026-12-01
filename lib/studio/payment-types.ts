@@ -1,3 +1,4 @@
+import { fmtUsd } from "@/lib/money";
 import { fechaCaracas, isCalendarDate } from "@/lib/shared/fechas-caracas";
 /**
  * Tipos TypeScript del módulo Cobranzas (SDD-0041 + SDD-0068).
@@ -418,7 +419,7 @@ export function validatePaymentInput(
     // Regla estricta de SDD-0488 (decisión de Sam, igual que la 0464): sin la
     // tolerancia de 0,01 que había. La RPC 0467 la vuelve a aplicar con la
     // factura bloqueada.
-    errors.amount = `El cobro no puede superar el saldo ($${round2(balance).toFixed(2)}).`;
+    errors.amount = `El cobro no puede superar el saldo (${fmtUsd(balance)}).`;
   }
 
   const cashAccountId = (input.cashAccountId ?? "").trim();
