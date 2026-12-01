@@ -263,7 +263,7 @@ function StatementDetail({
           value={
             balance.balanced
               ? "OK"
-              : fmtUsd(Math.abs(balance.difference))
+              : fmtUsd(balance.difference)
           }
           label="Tira de saldos"
           status={balance.balanced ? { tono: "success", texto: "Cuadrada" } : { tono: "warning", texto: "Descuadrada" }}
@@ -505,7 +505,10 @@ function BalanceCell({
         {label}
       </div>
       <div style={{ font: "900 18px/1 var(--f-mono)", color }}>
-        {sign ?? ""}{fmtUsd(Math.abs(value))}
+        {/* SDD-0687: los flujos (créditos, débitos) traen su signo fijo y se
+            muestran en valor absoluto; un saldo o la diferencia conservan el
+            suyo (`-$1.234,50`), para que un sobregiro no se vea positivo. */}
+        {sign ? `${sign}${fmtUsd(Math.abs(value))}` : fmtUsd(value)}
       </div>
     </div>
   );

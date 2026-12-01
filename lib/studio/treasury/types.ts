@@ -17,6 +17,7 @@ import { fechaCaracas, isCalendarDate } from "@/lib/shared/fechas-caracas";
  * fx_rate). El "stage" de la cola de CxP se deriva (ver bill-queries.ts).
  */
 
+import { fmtUsd } from "@/lib/money";
 import type { InvoiceCurrency } from "../invoice-types";
 import { tasaPersistible } from "@/lib/shared/fx";
 import {
@@ -543,7 +544,7 @@ export function validatePaymentInput(
     // igual que la 0464), sin la tolerancia de 0,01 que había. La RPC 0468 la
     // vuelve a aplicar con la CxP bloqueada. Sam la ratificó para Tesorería al
     // autorizar la 0468: «usa la regla estricta» (ver la spec 0489).
-    errors.amount = `El pago no puede superar el saldo ($${round2(balance).toFixed(2)}).`;
+    errors.amount = `El pago no puede superar el saldo (${fmtUsd(balance)}).`;
   }
 
   const cashAccountId = (input.cashAccountId ?? "").trim();

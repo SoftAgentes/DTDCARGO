@@ -327,6 +327,12 @@ describe("validatePaymentInput", () => {
   it("rechaza amount > saldo", () => {
     expect(validatePaymentInput({ ...valid, amount: 1500 }, 1000).fieldErrors?.amount).toBeDefined();
   });
+  // SDD-0687 fase 4: el saldo del mensaje sale con el formateador único.
+  it("el mensaje de saldo superado muestra el saldo en 1.234,50", () => {
+    expect(validatePaymentInput({ ...valid, amount: 5000 }, 1234.5).fieldErrors?.amount).toBe(
+      "El pago no puede superar el saldo ($1.234,50).",
+    );
+  });
   it("acepta amount == saldo (pago total)", () => {
     expect(validatePaymentInput({ ...valid, amount: 1000 }, 1000).fieldErrors).toBeUndefined();
   });

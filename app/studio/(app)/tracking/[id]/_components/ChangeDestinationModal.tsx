@@ -21,6 +21,7 @@ import {
 import { Aviso } from "@/app/studio/_components/ui/Aviso";
 import { NumericInput } from "@/app/studio/_components/ui/NumericInput";
 import { formatRate } from "@/lib/studio/rate-types";
+import { fmtUsd } from "@/lib/money";
 import type { Rate } from "@/lib/studio/rate-types";
 import type { Shipment } from "@/lib/studio/shipment-types";
 import { Icon } from "@/app/studio/_components/icons";
@@ -140,7 +141,7 @@ export function ChangeDestinationModal({ shipment, onClose }: Props) {
   };
 
   const feeN = Number(fee) || 0;
-  const feeLabel = feeN > 0 ? `$${feeN.toFixed(2)}` : "sin costo";
+  const feeLabel = feeN > 0 ? fmtUsd(feeN) : "sin costo";
 
   const panelRef = useRef<HTMLDivElement>(null);
   useDialogA11y(panelRef, { onClose, pending: isPending });
