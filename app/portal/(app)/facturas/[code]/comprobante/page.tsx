@@ -28,7 +28,7 @@ import { notFound } from "next/navigation";
 import { createClient } from "@/lib/db/server";
 import { getMyInvoice, getPortalClient } from "@/lib/portal/portal-queries";
 import { formatInvoiceAmount } from "@/lib/portal/portal-types";
-import { fmtNumero, fmtTasa } from "@/lib/shared/cifras";
+import { fmtMedida, fmtNumero, fmtTasa } from "@/lib/shared/cifras";
 import { buildComprobante, estadoDelComprobante } from "@/lib/portal/comprobante";
 import { indicacionPagosEnAnuladas } from "@/lib/portal/saldo-de-cuenta";
 import { CONTACT } from "@/lib/design-tokens";
@@ -293,7 +293,7 @@ export default async function PortalComprobantePage({ params }: Props) {
                       </div>
                     </Td>
                     <Td right mono>
-                      {l.qty}
+                      {fmtMedida(l.qty)}
                     </Td>
                     <Td right mono>
                       {formatInvoiceAmount(l.unitPrice, inv.currency)}

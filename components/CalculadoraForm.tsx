@@ -507,7 +507,7 @@ export function CalculadoraForm({
             <SwitchField
               label="Lleva baterías"
               hint="Recargo por manejo de litio"
-              badge={`×${params.recargoBateriaMult}`}
+              badge={`×${fmtNumero(params.recargoBateriaMult, { max: 4 })}`}
               checked={!!form.bateria}
               onChange={(v) => update("bateria", v)}
             />
