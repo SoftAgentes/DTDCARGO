@@ -606,7 +606,10 @@ export function EmbarquesClient({
           transition: background var(--dur-fast) var(--ease);
         }
         .emb-ficha-link > span { display: inline-flex; }
-        .emb-ficha-link:hover { background: var(--accion-tint); }
+        /* Tinte al 8 % de --accion, no --accion-tint: sobre --bg-elevated el
+           14 % del tema oscuro deja el texto en 4,29:1; al 8 % da 4,79:1 en
+           oscuro y 5,96:1 en claro (misma medida que .mention-chip). */
+        .emb-ficha-link:hover { background: color-mix(in srgb, var(--accion) 8%, transparent); }
         .emb-ficha-link:focus-visible { outline: 2px solid var(--accion); outline-offset: -2px; }
         .emb-cliente-celda {
           display: flex;
