@@ -4,7 +4,7 @@ title: "Cifras en formato venezolano: punto de miles y coma decimal, al mostrar 
 status: approved
 author: "Claude Worker (Sam)"
 created: 2026-11-20
-updated: 2026-11-23
+updated: 2026-11-30
 supersedes: null
 superseded_by: null
 related: ["0686", "0688", "0629", "0660", "0667", "0704"]
@@ -429,3 +429,131 @@ Allowlist exacta de esta adenda:
 - `.agents/handoffs/task_fe0693fc6b24.md`
 
 Aceptación: distinguir códigos ficticios de 12.5 y 1250 por ambos consumidores; inválidos sin listado; permisos y scopes conservados; validación separada de servicio; reintento con el mismo término/faceta; éxito o error obsoleto descartado. La evidencia pura identifica filtros, nunca conteos de resultados reales. Pruebas y límites se registran en el handoff propio; pendiente turno físico de Dirección. No autoriza push, PR, integración ni despliegue.
+
+## 15. Enmienda: fase 3, formateador único (2026-11-30)
+
+Base `d04ceab7b`. Rama `SoftAgentes/0687-fase3-formateador-desde-main`. Fija
+la allowlist exacta de la fila 3 de §5 y las decisiones de §9 con que se
+implementa. No cambia el estado de la spec.
+
+### 15.1 Decisiones aplicadas
+
+| # | Decisión | Aplicada | Origen |
+|---|---|---|---|
+| 1 | Símbolo de moneda | A: `$1.234,50` | Sam, 2026-11-20 |
+| 3 | ERP en chino | A: el mismo formato en todos los idiomas (`formatNumber` y `formatCurrency` de `lib/i18n/format.ts` ignoran el idioma para las cifras) | A por defecto, Sam puede cambiar antes de publicar |
+| 5 | Tasa al mostrar | A: 4 decimales fijos, `36,5000` | A por defecto, Sam puede cambiar antes de publicar |
+| 7 | KPI compactos | A: `$850` · `$1,2K` · `$1,25M` (K con hasta 1 decimal, M con hasta 2; el umbral se mide sobre lo que se ve: `999,6` → `$1K`, `999.960` → `$1M`) | A por defecto, Sam puede cambiar antes de publicar |
+| 8 | Número no válido | A: «—» (`NaN`, infinito, `null`, `undefined`, texto vacío o no numérico) | A por defecto, Sam puede cambiar antes de publicar |
+| §5.4 | ICU | A: ICU con `es-VE` fijo y `useGrouping: "always"` solo para dígitos y separadores; el helper pone el símbolo, el signo (`-$1.234,50`, guion ASCII, sin signo si redondea a cero) y el sufijo compacto | Propuesta A de la revisión |
+
+Las decisiones 4, 9 y 10 son de la fase 5 o 6 y no se aplican aquí. La 2 y la 6
+las resolvió la opción A de §2.
+
+### 15.2 Lo que entra
+
+- `lib/shared/cifras.ts` (§4.3) suma la salida: `fmtUsd`, `fmtAmount`,
+  `fmtUsdCompact`, `fmtMonto` (símbolo y decimales propios), `fmtNumero`,
+  `fmtNumeroCompacto`, `fmtTasa`, `fmtMedida` y `SIN_DATO`. Acepta `number` o
+  decimal de máquina en texto (`"1234.50"`), que se formatea exacto sin pasar
+  por `number`. `fmtParaArchivo` no se crea: los archivos ya tienen
+  `cbmPlano` y `numero-decimal-plano` y son de la fase 5.
+- `lib/money.ts` queda como fachada que reexporta, con la cabecera nueva.
+- Los formateadores propios de la fila 3 pasan a usar el helper. Cambios
+  visibles fuera de la regla general: `formatAnnualUsd` deja el signo U+2212
+  (`−$`) por el guion ASCII; `fmtUsdFicha` pasa de `USD 1.234,50` a
+  `$1.234,50`; `formatInvoiceAmount` con `NaN` da `USD —` en vez de `USD 0.00`;
+  `formatCbm` con `locale` distinto de `es-VE` conserva su formato a mano y
+  queda marcado `@deprecated` para las fases 4 y 6.
+- Prueba servidor vs navegador: tabla fija compartida
+  (`lib/shared/__tests__/cifras-salida.casos.ts`) que corre en Node (Vitest) y
+  en Chromium, Chrome móvil y WebKit (Playwright, página en blanco, sin
+  servidor de la app). Contrato de ICU: Vitest exige ICU mayor 78, medido con
+  ICU 78.3 en Node 24.22.3 (el del CI) y Node 26.13.1.
+
+### 15.3 Efectos en salidas de la fase 5 (sin tocar sus archivos)
+
+`fmtUsd`, `fmtAmount` y `formatInvoiceAmount` ya los usan textos que salen del
+sistema, así que cambian con esta fase sin editar sus archivos: el correo de
+resolución de reporte de pago (`USD 45,50`), el texto de WhatsApp del
+estimado (`$2.720,00`), la rendición imprimible (`1.000,00`) y las notas de
+anuladas y sobrepagos del PDF de estado de cuenta, cuyos totales siguen con
+el formateador propio del PDF (`USD 1,234.50`) hasta la fase 5. Ningún CSV
+cambia: `rendition-csv.ts` solo reexporta `fmtAmount` y escribe números.
+
+### 15.4 Allowlist exacta
+
+Producto:
+
+- `lib/money.ts`
+- `lib/shared/cifras.ts`
+- `lib/shared/equivalente-bs.ts`
+- `lib/shared/cbm.ts`
+- `lib/i18n/format.ts`
+- `lib/portal/portal-types.ts`
+- `lib/studio/costing/types.ts`
+- `lib/studio/agent-types.ts`
+- `lib/studio/nomina/ficha-empleado.ts`
+- `lib/shared/annual-billing.ts`
+- `lib/studio/rate-types.ts`
+- `lib/studio/expense-types.ts`
+
+Pruebas nuevas:
+
+- `lib/shared/__tests__/cifras-salida.casos.ts`
+- `lib/shared/__tests__/cifras-salida.test.ts`
+- `e2e/cifras-servidor-navegador.spec.ts`
+
+Pruebas cuya expectativa de salida pasa de `1,234.50` a `1.234,50` (o a «—» y
+al guion ASCII según 15.1), sin debilitar ninguna aserción; las negativas se
+convirtieron también para que sigan mirando algo:
+
+- `lib/money.test.ts`
+- `lib/portal/__tests__/invoices.test.ts`
+- `lib/portal/__tests__/saldo-de-cuenta.test.ts`
+- `lib/shared/__tests__/annual-billing.test.ts`
+- `lib/shared/__tests__/equivalente-bs.test.ts`
+- `lib/studio/__tests__/payment-report-resolution-notify.test.ts`
+- `lib/studio/__tests__/quote-whatsapp.test.ts`
+- `lib/studio/accounting/__tests__/ingreso-periodo.test.ts`
+- `lib/studio/costing/__tests__/types.test.ts`
+- `lib/studio/direccion/__tests__/queries.test.ts`
+- `lib/studio/pdf/__tests__/estado-de-cuenta-pdf.test.ts` (solo las dos notas compartidas con la pantalla)
+- `lib/studio/renditions/__tests__/renditions.test.ts`
+- `app/portal/(app)/_components/PortalDashboardNorte.test.tsx`
+- `app/portal/(app)/facturas/[code]/comprobante/page.test.tsx`
+- `app/portal/(app)/facturas/[code]/page.test.tsx`
+- `app/portal/(app)/facturas/_components/StatementLedgerTable.test.tsx`
+- `app/portal/(app)/facturas/page.test.tsx`
+- `app/portal/(app)/finanzas/page.test.tsx`
+- `app/portal/_components/__tests__/InvoiceRow.test.tsx`
+- `app/studio/_components/EquivalenteBs.test.tsx`
+- `app/studio/(app)/clientes/__tests__/estado-de-cuenta-page.test.tsx`
+- `app/studio/(app)/clientes/__tests__/estado-de-cuenta.test.ts`
+- `app/studio/(app)/clientes/_components/ClientAccountHeader.test.tsx`
+- `app/studio/(app)/cn/_components/RateSnapshotDrawer.test.tsx`
+- `app/studio/(app)/cn/_components/ReceiptRateCell.test.tsx`
+- `app/studio/(app)/cobranzas/_components/CobranzasClient.bs.test.tsx`
+- `app/studio/(app)/cobranzas/_components/CobranzasClient.sin-tasa.test.tsx`
+- `app/studio/(app)/contabilidad/__tests__/reportes-tab.test.tsx`
+- `app/studio/(app)/conversaciones/_components/SaldoPendienteContexto.test.tsx`
+- `app/studio/(app)/crm/__tests__/annual-billing-page.test.tsx`
+- `app/studio/(app)/crm/_components/KommoBoardView.annual-billing.test.tsx`
+- `app/studio/(app)/crm/_components/KommoClient.annual-billing.test.tsx`
+- `app/studio/(app)/embarques/_components/__tests__/EmbarquesClient.cajas-monto.test.tsx`
+- `app/studio/(app)/embarques/_components/__tests__/EmbarquesClient.encabezado-cliente.test.tsx`
+- `app/studio/(app)/embarques/_components/__tests__/EmbarquesClient.facturar.test.tsx`
+- `app/studio/(app)/reportes/__tests__/estado-gerencial-mezclado.test.tsx`
+- `app/studio/(app)/reportes/_components/BuilderView.sin-tasa.test.tsx`
+- `app/studio/(app)/reportes/_components/ReportesClient.sin-tasa.test.tsx`
+- `app/studio/(app)/reportes/embarques-sin-facturar/page.test.tsx` (solo las filas; el KPI usa el formateador propio de la página, fase 4)
+- `app/studio/(panel)/ficha-chat/__tests__/FichaDtdView.test.tsx`
+
+Documentos:
+
+- `docs/specs/0687-rebrand-cifras-formato-ve/spec.md`
+- `.agents/handoffs/sdd-0687-fase3-formateador-20261130.md`
+
+No autoriza fusionar, publicar, tocar pantallas de la fase 4 ni salidas de la
+fase 5. La lista de archivos que aún formatean a mano queda en el handoff
+como entrada del contrato de la fase 4.
