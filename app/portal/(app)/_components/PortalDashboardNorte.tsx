@@ -90,6 +90,9 @@ export function PortalDashboardNorte({
   // aunque el monto de la moneda dominante diera 0: el conteo cuenta todas las
   // monedas y es la otra mitad de la verdad.
   const debe = kpis.outstandingBalance > 0 || kpis.pendingInvoiceCount > 0;
+  // SDD-0687 §20 · las otras monedas, cada una en la suya (sin convertir).
+  const facturadoOtras = otrasMonedasTexto(kpis, "invoicedTotal");
+  const saldoOtras = otrasMonedasTexto(kpis, "outstandingBalance");
 
   return (
     <div>
@@ -144,18 +147,14 @@ export function PortalDashboardNorte({
               icon={<DocIcon size={18} />}
               label="Facturado"
               value={formatInvoiceAmount(kpis.invoicedTotal, kpis.currency)}
-              sub={
-                kpis.mixedCurrencies
-                  ? `solo ${kpis.currency} · hay otras monedas`
-                  : `${kpis.currency} acumulado`
-              }
+              sub={facturadoOtras ? `y ${facturadoOtras}` : `${kpis.currency} acumulado`}
             />
             <NorteKpi
               tone={debe ? "warning" : "success"}
               icon={<PaymentIcon size={18} />}
               label="Saldo pendiente"
               value={formatInvoiceAmount(kpis.outstandingBalance, kpis.currency)}
-              sub={debe ? "por pagar" : "al día"}
+              sub={debe ? (saldoOtras ? `por pagar · y ${saldoOtras}` : "por pagar") : "al día"}
               highlight={debe}
             />
           </>
@@ -502,6 +501,19 @@ function NorteKpi({
   );
 }
 
+/**
+ * SDD-0687 §20 · las cifras de las otras monedas en una línea, cada una en la
+ * suya: «USD 1.000,00 · CNY 300,00». `null` si no hay ninguna con monto.
+ */
+function otrasMonedasTexto(
+  kpis: PortalDashboardKpis,
+  campo: "invoicedTotal" | "outstandingBalance",
+): string | null {
+  const otras = (kpis.otherCurrencies ?? []).filter((o) => o[campo] > 0);
+  if (otras.length === 0) return null;
+  return otras.map((o) => formatInvoiceAmount(o[campo], o.currency)).join(" · ");
+}
+
 function SaldoCard({ kpis }: { kpis: PortalDashboardKpis }) {
   return (
     <div className="card-shadow bg-white border border-grey-200 rounded-[18px] p-6">
@@ -518,6 +530,14 @@ function SaldoCard({ kpis }: { kpis: PortalDashboardKpis }) {
       >
         {formatInvoiceAmount(kpis.outstandingBalance, kpis.currency)}
       </div>
+      {otrasMonedasTexto(kpis, "outstandingBalance") ? (
+        <div
+          className="mt-2 text-[16px] leading-none"
+          style={{ fontFamily: "var(--font-archivo-black)", color: "var(--color-status-warning)" }}
+        >
+          y {otrasMonedasTexto(kpis, "outstandingBalance")}
+        </div>
+      ) : null}
       <div className="mt-2 text-[12.5px] text-grey-700">
         {kpis.pendingInvoiceCount === 1
           ? "1 factura por pagar"

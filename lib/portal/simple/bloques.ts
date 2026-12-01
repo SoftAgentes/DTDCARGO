@@ -228,7 +228,13 @@ function armarSaldo(k: PortalDashboardKpis): BloqueSaldo {
   return {
     disponible: true,
     debe: k.outstandingBalance > 0,
-    monto: formatInvoiceAmount(k.outstandingBalance, k.currency),
+    // SDD-0687 §20 · cada moneda en la suya: «VES 5.220,00 y USD 1.000,00».
+    monto: [
+      formatInvoiceAmount(k.outstandingBalance, k.currency),
+      ...k.otherCurrencies
+        .filter((o) => o.outstandingBalance > 0)
+        .map((o) => formatInvoiceAmount(o.outstandingBalance, o.currency)),
+    ].join(" y "),
     facturasPorPagar: k.pendingInvoiceCount,
     variasMonedas: k.mixedCurrencies,
   };
