@@ -41,8 +41,8 @@ describe('Tracking · otros cuatro requisitos corregibles',()=>{
   });
   it('reasignar mantiene cliente, preview y motivo como requisitos separados',async()=>{
     const resolver=previewControlada();
-    render(<ReassignClientPanel shipmentId="fixture" shipmentCode="ENV-001234" currentMarkbox="DTD-0000" sinCliente/>);
-    fireEvent.click(screen.getByRole('button',{name:'Asignar cliente'}));const d=within(screen.getByRole('dialog'));let button=d.getByRole('button',{name:'Pasar'});
+    render(<ReassignClientPanel shipmentId="fixture" shipmentCode="ENV-001234" currentMarkbox="DTD-000999"/>);
+    fireEvent.click(screen.getByRole('button',{name:'Pasar a otro cliente'}));const d=within(screen.getByRole('dialog'));let button=d.getByRole('button',{name:'Pasar'});
     expect(button).toBeDisabled();expect(desc(button)).toHaveTextContent('Elige el cliente de la lista');
     fireEvent.click(d.getByRole('button',{name:'Elegir fixture'}));await esperaPrevia();expect(document.getElementById('reasignar-motivo')).toBeNull();
     await resolver({ok:true,resultado:preview});await waitFor(()=>expect(screen.queryByText('Revisando qué se mueve…')).toBeNull());
@@ -54,8 +54,8 @@ describe('Tracking · otros cuatro requisitos corregibles',()=>{
   });
   it('reasignar asocia un aviso único cuando no está disponible',async()=>{
     const resolver=previewControlada();
-    render(<ReassignClientPanel shipmentId="fixture" shipmentCode="ENV-001234" currentMarkbox="DTD-0000" sinCliente/>);
-    fireEvent.click(screen.getByRole('button',{name:'Asignar cliente'}));fireEvent.click(screen.getByRole('button',{name:'Elegir fixture'}));
+    render(<ReassignClientPanel shipmentId="fixture" shipmentCode="ENV-001234" currentMarkbox="DTD-000999"/>);
+    fireEvent.click(screen.getByRole('button',{name:'Pasar a otro cliente'}));fireEvent.click(screen.getByRole('button',{name:'Elegir fixture'}));
     await esperaPrevia();await resolver({ok:false,error:'Esta acción todavía no está disponible.',noDisponible:true});
     await waitFor(()=>expect(screen.queryByText('Revisando qué se mueve…')).toBeNull());
     const aviso=await screen.findByText('Esta acción todavía no está disponible.');expect(screen.getAllByText('Esta acción todavía no está disponible.')).toHaveLength(1);

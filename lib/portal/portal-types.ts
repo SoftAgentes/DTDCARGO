@@ -472,6 +472,8 @@ export type PortalInvoiceDetail = PortalInvoiceRow & {
   ivaRate: number;
   ivaAmount: number;
   fxRate: number | null;
+  /** SDD-0569: fuente de la tasa (bcv, manual, operacion); null si no se guardó. */
+  fxRateSource?: string | null;
   lines: InvoiceLine[];
   shipmentId: string | null;
   notes: string | null;

@@ -177,3 +177,18 @@ describe("/portal/facturas/[code] de una factura anulada (SDD-0556)", () => {
     expect(screen.queryByText(/Esta factura está anulada/)).toBeNull();
   });
 });
+
+describe("/portal/facturas/[code] · etiqueta de la tasa (SDD-0687 §19)", () => {
+  it.each([
+    ["bcv", "Tasa (BCV)"],
+    ["manual", "Tasa (manual)"],
+    [null, "Tasa aplicada"],
+  ])("una factura en VES con fuente %s rotula «%s»", async (fuente, etiqueta) => {
+    h.cliente = CLIENTE;
+    h.factura = detalle({ currency: "VES", fxRate: 36.5, fxRateSource: fuente });
+    await abrir("F-2026-0010");
+    expect(screen.getByText(etiqueta)).toBeInTheDocument();
+    expect(screen.getByText("36,5000")).toBeInTheDocument();
+    if (fuente !== "bcv") expect(screen.queryByText("Tasa (BCV)")).toBeNull();
+  });
+});
