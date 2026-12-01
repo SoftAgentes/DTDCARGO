@@ -10,6 +10,7 @@
  * vive en la pantalla, el editor trabaja en la moneda canónica).
  */
 
+import { fmtNumero } from "@/lib/money";
 import { useActionState, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { DrawerShell, DrawerFooter } from "@/app/studio/_components/ui/drawer/DrawerShell";
@@ -118,7 +119,7 @@ export function CostEditorDrawer({
             label="Margen"
             value={fmtUsd(eco.margin)}
             color={eco.margin < 0 ? "var(--color-status-danger-on-dark)" : "var(--success)"}
-            extra={`${eco.marginPct.toFixed(1)}%`}
+            extra={`${fmtNumero(eco.marginPct, { min: 1, max: 1 })}%`}
           />
         </div>
 

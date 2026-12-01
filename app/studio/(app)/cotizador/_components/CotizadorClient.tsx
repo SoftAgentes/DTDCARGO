@@ -4,6 +4,7 @@
  * Orquestador client del módulo Estimados (ex-Cotizador · SDD-0011, renombrado en SDD-0061).
  */
 
+import { fmtUsd } from "@/lib/money";
 import { formatCbm } from "@/lib/shared/cbm";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -449,10 +450,7 @@ function QuotesTable({
                   textAlign: "right",
                 }}
               >
-                ${Number(quote.total_usd).toLocaleString("en-US", {
-                  minimumFractionDigits: 2,
-                  maximumFractionDigits: 2,
-                })}
+                {fmtUsd(quote.total_usd)}
               </span>
               <span>
                 <Badge

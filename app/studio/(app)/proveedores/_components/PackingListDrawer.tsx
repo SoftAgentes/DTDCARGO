@@ -7,6 +7,7 @@
  * mercancía y los totales autoritativos. Sin acciones que muten.
  */
 
+import { fmtMonto, fmtNumero } from "@/lib/money";
 import styles from "./PanelesProveedor.module.css";
 
 import { DrawerShell } from "@/app/studio/_components/ui/drawer/DrawerShell";
@@ -24,10 +25,7 @@ const CURRENCY_SYMBOL: Record<string, string> = {
 };
 
 function n(v: number, frac = 2): string {
-  return v.toLocaleString("es-VE", {
-    minimumFractionDigits: frac,
-    maximumFractionDigits: frac,
-  });
+  return fmtNumero(v, { min: frac, max: frac });
 }
 
 function fmtDate(iso: string | null): string {
@@ -62,7 +60,7 @@ export function PackingListDrawer({
   onClose: () => void;
 }) {
   const sym = CURRENCY_SYMBOL[submission.currency] ?? "";
-  const money = (v: number) => `${sym}${n(v)}`;
+  const money = (v: number) => fmtMonto(v, { simbolo: sym });
 
   return (
     <DrawerShell
@@ -340,11 +338,7 @@ function Num({
         textAlign: "right",
       }}
     >
-      {prefix}
-      {v.toLocaleString("es-VE", {
-        minimumFractionDigits: frac,
-        maximumFractionDigits: frac,
-      })}
+      {fmtMonto(v, { min: frac, max: frac, simbolo: prefix })}
     </span>
   );
 }
