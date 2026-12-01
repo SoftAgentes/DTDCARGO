@@ -1,6 +1,6 @@
 "use client";
 
-import { fmtNumero } from "@/lib/shared/cifras";
+import { fmtMonto, fmtNumero } from "@/lib/shared/cifras";
 import { formatCbm } from "@/lib/shared/cbm";
 import { billingStatus, formatAnnualUsd } from "@/lib/shared/annual-billing";
 
@@ -801,7 +801,7 @@ function RoutesView({ routes }: { routes: RouteRow[] }) {
             </div>
           </div>
           <span style={{ font: "700 12px/1 var(--f-mono)", color: "var(--ink)", textAlign: "right" }}>
-            {(r.facturasSinTasa ?? 0) > 0 ? "—" : `$${r.rate}/CBM`}
+            {(r.facturasSinTasa ?? 0) > 0 ? "—" : `${fmtMonto(r.rate, { min: 0, max: 0 })}/CBM`}
           </span>
         </div>
       ))}

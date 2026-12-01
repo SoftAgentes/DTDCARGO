@@ -50,6 +50,7 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { fechaCaracas } from "@/lib/shared/fechas-caracas";
+import { fmtUsd } from "@/lib/money";
 import { validateAuditReason } from "@/lib/studio/audit/reason";
 import {
   postReceiptJournalEntry,
@@ -486,7 +487,7 @@ export async function identifyPaymentFor(
   });
   if (amount > balance) {
     return {
-      error: `El pago ($${amount.toFixed(2)}) supera el saldo de la factura ($${balance.toFixed(2)}).`,
+      error: `El pago (${fmtUsd(amount)}) supera el saldo de la factura (${fmtUsd(balance)}).`,
     };
   }
 

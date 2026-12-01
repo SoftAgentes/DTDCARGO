@@ -16,6 +16,7 @@
 
 import { useState } from "react";
 import { Aviso } from "@/app/studio/_components/ui/Aviso";
+import { fmtMonto } from "@/lib/shared/cifras";
 
 interface RunResponse {
   run_id: string;
@@ -282,7 +283,7 @@ function RunResultView({ result }: { result: RunResponse }) {
         />
         <Stat
           label="Costo"
-          value={`$${result.cost_usd.toFixed(4)}`}
+          value={fmtMonto(result.cost_usd, { min: 4, max: 4 })}
           mono
         />
         <Stat
