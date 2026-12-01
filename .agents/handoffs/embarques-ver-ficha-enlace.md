@@ -38,7 +38,19 @@ Queda a criterio del Director si pide SDD por tocar el Studio.
 
 - Mirar la pantalla real antes de publicar, sobre todo el encabezado de grupo
   en móvil (el enlace baja a una segunda línea).
-- Rama sin publicar ni PR: falta la autorización.
+- PR #858 abierta, con revisión previa (el carril la marca por datos
+  personales). Fusionar y publicar son del Director.
+
+## Revisión independiente (2026-12-01)
+
+CHANGES_REQUESTED sobre 0129ded14; atendido en el commit siguiente:
+
+- BD-076 regla 6: el enlace va en azul (`--accion-text`) con subrayado fino,
+  no en tinta con color solo al pasar el cursor.
+- Área táctil: 44 px de alto hasta 640 px de ancho; 32 px en escritorio.
+- Pruebas: el enlace en el detalle por cliente del contenedor y que el
+  Shipping Mark ya no está dentro del botón del acordeón; se prueba href,
+  nombre accesible y texto, no la clase.
 
 ## FUERA DE ALCANCE DETECTADO
 

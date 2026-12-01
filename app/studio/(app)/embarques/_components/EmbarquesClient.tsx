@@ -585,25 +585,28 @@ export function EmbarquesClient({
       {/* Responsive: mobile-first stack del toolbar + header del grupo */}
       <style>{`
         /* El Shipping Mark es el enlace a la ficha del cliente: va a la
-           derecha, siempre a la misma altura, y no baja de 32 px. */
+           derecha, siempre a la misma altura. Lleva a otra pantalla por sí
+           solo, así que va en azul con subrayado fino (BD-076, regla 6).
+           No baja de 32 px, ni de 44 px en pantallas táctiles angostas. */
         .emb-ficha-link {
           display: inline-flex;
           align-items: center;
-          gap: 4px;
+          gap: var(--s-1);
           flex-shrink: 0;
           min-height: 32px;
           padding: 0 var(--s-2);
           border-radius: var(--r-sm);
           font: 700 11px/1 var(--f-mono);
           letter-spacing: 0.02em;
-          color: var(--ink);
-          text-decoration: none;
+          color: var(--accion-text);
+          text-decoration: underline;
+          text-decoration-thickness: 1px;
+          text-underline-offset: 3px;
           white-space: nowrap;
-          transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+          transition: background var(--dur-fast) var(--ease);
         }
-        .emb-ficha-link > span { display: inline-flex; color: var(--ink-soft); }
-        .emb-ficha-link:hover { background: var(--accion-tint); color: var(--accion-text); }
-        .emb-ficha-link:hover > span { color: inherit; }
+        .emb-ficha-link > span { display: inline-flex; }
+        .emb-ficha-link:hover { background: var(--accion-tint); }
         .emb-ficha-link:focus-visible { outline: 2px solid var(--accion); outline-offset: -2px; }
         .emb-cliente-celda {
           display: flex;
@@ -619,6 +622,7 @@ export function EmbarquesClient({
         .emb-group-fila:hover, .emb-group-fila[data-abierto="true"] { background: var(--bg-elevated); }
         .emb-group-fila > .emb-ficha-link { margin-right: var(--s-3); }
         @media (max-width: 640px) {
+          .emb-ficha-link { min-height: 44px; }
           .emb-group-fila { flex-wrap: wrap; }
           .emb-group-fila > .emb-group-header { flex-basis: 100% !important; }
           .emb-group-fila > .emb-ficha-link { margin: 0 0 var(--s-2) 48px; }
