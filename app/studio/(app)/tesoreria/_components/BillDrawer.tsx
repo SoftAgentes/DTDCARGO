@@ -1,7 +1,7 @@
 "use client";
 
 import { fechaCaracas } from "@/lib/shared/fechas-caracas";
-import { fmtUsd } from "@/lib/money";
+import { fmtTasa, fmtUsd } from "@/lib/money";
 
 /**
  * Drawer de la CxP (SDD-0044): datos de la cuenta por pagar + proveedor +
@@ -252,7 +252,7 @@ export function BillDrawer({
             value={
               bill.currency === "USD"
                 ? "USD"
-                : `${bill.currency}${bill.fx_rate ? ` @ ${bill.fx_rate}` : ""}`
+                : `${bill.currency}${bill.fx_rate ? ` @ ${fmtTasa(bill.fx_rate)}` : ""}`
             }
             mono
           />
