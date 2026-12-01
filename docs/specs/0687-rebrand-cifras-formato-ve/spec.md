@@ -1305,3 +1305,14 @@ estaba en ella). No toca `lib/shared/cifras.ts` ni `lib/money.ts`.
 **Allowlist exacta:** los 11 archivos de la primera tabla, los 9 primeros de la
 segunda (los de IVA ya están en la primera), las 7 pruebas de arriba, esta spec
 y `.agents/handoffs/sdd-0687-residuos-recorrido-20261201.md`.
+
+## 19. Detalles menores del recorrido visual (2026-12-01)
+
+Sam dijo «sí» a una PR rápida con cuatro detalles. Sin cálculos, migraciones ni RLS; los montos en VES con `$` van en otra tarea.
+
+1. **Tasas de cambio (Administración):** la tasa vigente sale con `fmtTasa` (`36,5000`), no con `toLocaleString`. Archivo: `app/studio/(app)/admin/_components/ExchangeRatesSection.tsx`.
+2. **Etiqueta de la tasa en la factura:** «Tasa (BCV)» solo si `invoices.fx_rate_source` es `bcv`; «Tasa (manual)» o «Tasa (de la operación)» según la fuente, y «Tasa aplicada» si no hay fuente. La columna ya existe (SDD-0569): solo se agrega a los `select`. Archivos: `lib/shared/tasa-fuente.ts`, `app/studio/(app)/facturacion/[code]/page.tsx`, `app/portal/(app)/facturas/[code]/page.tsx`, `lib/studio/invoice-queries.ts`, `lib/studio/invoice-types.ts`, `lib/portal/portal-queries.ts`, `lib/portal/portal-types.ts`.
+3. **Dirección:** el texto del ingreso dice «cuenta 4.5 (facturas): …» para que el 4.5 se lea como código. Archivo: `lib/studio/direccion/queries.ts`.
+4. **Cinta «Entorno de prueba» a 390 px:** bajo 640 px queda como franja (el texto sigue para lectores de pantalla) y ya no tapa el título de la barra del Portal. Archivo: `app/globals.css`.
+
+Pruebas: `lib/shared/__tests__/tasa-fuente.test.ts`, `ExchangeRatesSection.test.tsx`, `app/portal/(app)/facturas/[code]/page.test.tsx`, `lib/studio/direccion/__tests__/queries.test.ts` y `app/studio/_components/__tests__/detalles-recorrido-0687-contract.test.ts`.
