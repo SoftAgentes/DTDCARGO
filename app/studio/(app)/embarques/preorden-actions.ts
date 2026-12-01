@@ -178,7 +178,14 @@ export async function leerPreordenesExc0674Action(
     return { ok: false, error: "La lista de pre-órdenes no es válida." };
   }
 
-  const ivaNueva = await ivaDe(supabase, a.tenantId, null);
+  // El IVA depende solo del `iva_mode`: se resuelve una vez por modo, no una vez por pre-orden.
+  const porModo = new Map<string, Promise<IvaDeEdicion>>();
+  const ivaDelModo = (modo: string | null) => {
+    const clave = isInvoiceIvaMode(modo) ? modo : "";
+    if (!porModo.has(clave)) porModo.set(clave, ivaDe(supabase, a.tenantId, clave || null));
+    return porModo.get(clave)!;
+  };
+  const ivaNueva = await ivaDelModo(null);
   if (ids.length === 0) return { ok: true, preordenes: [], ivaNueva };
 
   const filas = await leerFilas(supabase, ids);
@@ -193,7 +200,7 @@ export async function leerPreordenesExc0674Action(
     if (f.status !== "borrador") {
       return { ok: false, error: `La pre-orden ${f.invoice_code} ya no está pendiente. Recarga la página.` };
     }
-    preordenes.push(aPreorden(f, await ivaDe(supabase, a.tenantId, f.iva_mode)));
+    preordenes.push(aPreorden(f, await ivaDelModo(f.iva_mode)));
   }
   return { ok: true, preordenes, ivaNueva };
 }

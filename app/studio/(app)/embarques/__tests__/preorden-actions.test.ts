@@ -24,6 +24,7 @@ const estado = vi.hoisted(() => ({
   tablas: {} as Record<string, Record<string, unknown>[]>,
   update: vi.fn(),
   create: vi.fn(),
+  iva: vi.fn(async (..._a: unknown[]) => ({ ivaOn: true, ivaRate: 16, ivaMode: null as string | null })),
 }));
 
 /** Un doble de PostgREST que SÍ filtra por eq/in/is, para que las guardas se ejerzan de verdad. */
@@ -68,7 +69,7 @@ vi.mock("@/lib/studio/rbac-guard", () => ({
   moduleEditDenial: async (_s: unknown, mod: string) => (mod === "invoices" ? estado.denegado : "módulo equivocado"),
 }));
 vi.mock("@/lib/studio/invoice-iva-tenant", () => ({
-  resolverIvaDelTenant: async () => ({ ivaOn: true, ivaRate: 16, ivaMode: null }),
+  resolverIvaDelTenant: (...a: unknown[]) => estado.iva(...a),
 }));
 vi.mock("../../facturacion/actions", () => ({
   updateInvoice: (...a: unknown[]) => estado.update(...a),
@@ -111,6 +112,7 @@ beforeEach(() => {
   estado.denegado = null;
   estado.update.mockReset();
   estado.create.mockReset();
+  estado.iva.mockClear();
   estado.tablas = {
     invoices: [factura()],
     shipments: [{ id: ENV, code: "S-1", client_markbox: "dtd-1001 ", client_name: "Cliente Uno", deleted_at: null }],
@@ -132,6 +134,15 @@ describe("leerPreordenesExc0674Action", () => {
       total: 150.25,
       cuadra: true,
     });
+  });
+
+  it("resuelve el IVA una vez por modo, no una vez por pre-orden", async () => {
+    const otra = "00000000-0000-4000-8000-0000000000a2";
+    estado.tablas.invoices = [factura(), factura({ id: otra, invoice_code: "F-PO-2" })];
+    const r = await leerPreordenesExc0674Action(C64, [INV, otra]);
+    expect(r.ok && r.preordenes).toHaveLength(2);
+    // Las dos sin iva_mode: el mismo modo que una pre-orden nueva, una sola resolución.
+    expect(estado.iva).toHaveBeenCalledTimes(1);
   });
 
   it("marca la que no cuadra con sus líneas", async () => {
