@@ -17,8 +17,10 @@ import { fetchAllPaged } from "@/lib/db/paginate";
 import type { Account } from "../account-types";
 import { isCashAccount } from "../payment-queries";
 import { invoiceUsdAmount } from "../fidelizacion/types";
+import { sumarEnUsd, usdOrNull } from "@/lib/shared/fx";
 import {
   billBalance,
+  isChinaRemittance,
   type SupplierBill,
   type SupplierPayment,
 } from "./types";
@@ -69,8 +71,25 @@ function coerceBill(row: Record<string, unknown>): SupplierBill {
   };
 }
 
-function coercePayment(row: Record<string, unknown>): SupplierPayment {
+/**
+ * Una orden de pago con su monto en dólares (decisión de Sam del 2026-12-01:
+ * Tesorería muestra solo dólares). `amount_usd` sale del conversor canónico
+ * (`usdOrNull`, SDD-0572) con la tasa GUARDADA en la orden, que hereda la de
+ * su CxP: la misma con que se asentó en USD funcional. null si no hay tasa;
+ * nunca el monto en bolívares tal cual. Se calcula en el servidor.
+ */
+export type SupplierPaymentView = SupplierPayment & { amount_usd: number | null };
+
+/** Agrega `amount_usd` a una orden de pago. PURA. */
+export function paymentWithUsd(payment: SupplierPayment): SupplierPaymentView {
   return {
+    ...payment,
+    amount_usd: usdOrNull(payment.amount, payment.currency, payment.fx_rate),
+  };
+}
+
+function coercePayment(row: Record<string, unknown>): SupplierPaymentView {
+  return paymentWithUsd({
     id: String(row.id),
     tenant_id: String(row.tenant_id),
     payment_code: String(row.payment_code),
@@ -88,6 +107,39 @@ function coercePayment(row: Record<string, unknown>): SupplierPayment {
     notes: (row.notes as string | null) ?? null,
     created_at: String(row.created_at),
     deleted_at: (row.deleted_at as string | null) ?? null,
+  });
+}
+
+/** Totales en USD del tab «Pagos». Las órdenes sin tasa no suman: se cuentan aparte. */
+export type PaymentTotalsUsd = {
+  pagadoUsd: number;
+  pagadoSinTasa: number;
+  remesasUsd: number;
+  remesasSinTasa: number;
+};
+
+/**
+ * Suma en USD las órdenes de pago (histórico y remesas a China) con el conversor
+ * canónico y la tasa guardada en cada orden. Nunca suma bolívares como dólares.
+ * PURA — la llama el servidor.
+ */
+export function paymentTotalsUsd(
+  payments: Pick<SupplierPayment, "amount" | "currency" | "fx_rate" | "method">[],
+): PaymentTotalsUsd {
+  const item = (p: (typeof payments)[number]) => ({
+    amount: p.amount,
+    currency: p.currency,
+    rate: p.fx_rate,
+  });
+  const todas = sumarEnUsd(payments.map(item));
+  const remesas = sumarEnUsd(
+    payments.filter((p) => isChinaRemittance(p.method, p.currency)).map(item),
+  );
+  return {
+    pagadoUsd: todas.usd,
+    pagadoSinTasa: todas.sinConvertir,
+    remesasUsd: remesas.usd,
+    remesasSinTasa: remesas.sinConvertir,
   };
 }
 
@@ -154,7 +206,7 @@ export async function getBill(
 export async function listPayments(
   supabase: SupabaseClient,
   opts: { billId?: string } = {},
-): Promise<SupplierPayment[]> {
+): Promise<SupplierPaymentView[]> {
   let query = supabase
     .from("supplier_payments")
     .select(PAYMENT_COLUMNS)
@@ -186,6 +238,13 @@ export type Payable = {
    */
   /** SDD-0572: null sin tasa (no suma; los KPIs lo cuentan en `cxpSinTasa`). */
   balanceUsd: number | null;
+  /**
+   * Total y pagado de la CxP en USD, con el mismo conversor y la tasa guardada
+   * en la CxP (decisión de Sam del 2026-12-01: Tesorería muestra solo
+   * dólares). null sin tasa: la pantalla no pone `$` a un monto en bolívares.
+   */
+  totalUsd: number | null;
+  paidUsd: number | null;
   /** Días vencido (>0 = vencido, <0 = faltan, 0 = vence hoy). null sin due_date. */
   daysOverdue: number | null;
   /** Stage derivado para la cola. */
@@ -265,6 +324,8 @@ export function buildPayable(
       const usd = billBalanceToUsd(balance, bill);
       return usd === null ? null : round2(usd);
     })(),
+    totalUsd: usdOrNull(bill.total_amount, bill.currency, bill.fx_rate),
+    paidUsd: usdOrNull(bill.paid_amount, bill.currency, bill.fx_rate),
     daysOverdue: daysOverdue(bill.due_date, today),
     stage: derivedStage({
       totalAmount: bill.total_amount,
@@ -364,8 +425,16 @@ export type TreasuryKpis = {
   vencidoUsd: number;
   /** SDD-0572: CxP sin tasa, fuera de `porPagarUsd` y `vencidoUsd`. */
   cxpSinTasa: number;
-  /** Total pagado en el mes en curso (de las órdenes de pago vivas). */
+  /** Total pagado en el mes en curso (de las órdenes de pago vivas), en la moneda de cada orden sumada. */
   pagadoMes: number;
+  /**
+   * Pagado en el mes en USD real (decisión de Sam del 2026-12-01: Tesorería
+   * muestra solo dólares). Las órdenes sin tasa no suman: van a
+   * `pagosMesSinTasa`.
+   */
+  pagadoMesUsd: number;
+  /** Órdenes de pago del mes que no convierten a USD (sin tasa). */
+  pagosMesSinTasa: number;
   /** Cantidad de proveedores con CxP con saldo. */
   proveedoresActivos: number;
 };
@@ -376,7 +445,8 @@ export type TreasuryKpis = {
  */
 export function computeTreasuryKpis(
   queue: Payable[],
-  payments: Pick<SupplierPayment, "amount" | "paid_at">[] = [],
+  payments: (Pick<SupplierPayment, "amount" | "paid_at"> &
+    Partial<Pick<SupplierPayment, "currency" | "fx_rate">>)[] = [],
   today: string = fechaCaracas(),
 ): TreasuryKpis {
   let porPagar = 0;
@@ -398,11 +468,15 @@ export function computeTreasuryKpis(
 
   const month = today.slice(0, 7); // YYYY-MM
   let pagadoMes = 0;
+  const delMes: { amount: number; currency: string; rate: number | null }[] = [];
   for (const pay of payments) {
     if ((pay.paid_at ?? "").slice(0, 7) === month) {
       pagadoMes += Number(pay.amount) || 0;
+      // Sin moneda es USD: el mismo default que `coercePayment` y la columna.
+      delMes.push({ amount: pay.amount, currency: pay.currency ?? "USD", rate: pay.fx_rate ?? null });
     }
   }
+  const pagadoUsd = sumarEnUsd(delMes);
 
   return {
     porPagar: round2(porPagar),
@@ -410,6 +484,8 @@ export function computeTreasuryKpis(
     porPagarUsd: round2(porPagarUsd),
     vencidoUsd: round2(vencidoUsd),
     pagadoMes: round2(pagadoMes),
+    pagadoMesUsd: pagadoUsd.usd,
+    pagosMesSinTasa: pagadoUsd.sinConvertir,
     proveedoresActivos: suppliers.size,
     cxpSinTasa,
   };

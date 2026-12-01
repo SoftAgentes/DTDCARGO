@@ -15,8 +15,8 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TesoreriaClient } from "./TesoreriaClient";
-import type { Payable } from "@/lib/studio/treasury/bill-queries";
-import type { Supplier, SupplierPayment } from "@/lib/studio/treasury/types";
+import type { Payable, SupplierPaymentView } from "@/lib/studio/treasury/bill-queries";
+import type { Supplier } from "@/lib/studio/treasury/types";
 
 const mocks = vi.hoisted(() => ({
   refresh: vi.fn(),
@@ -85,6 +85,8 @@ function payable(over: {
     },
     balance,
     balanceUsd: balance,
+    totalUsd: over.total,
+    paidUsd: over.paid,
     daysOverdue: 24,
     stage: balance <= 0 ? "pagada" : "vencida",
   } as unknown as Payable;
@@ -114,7 +116,7 @@ const CXP_EN_COLA = payable({
   paid: 0,
 });
 
-const ORDEN: SupplierPayment = {
+const ORDEN: SupplierPaymentView = {
   id: "p-viva",
   tenant_id: "t1",
   payment_code: "OP-2026-0001",
@@ -122,6 +124,7 @@ const ORDEN: SupplierPayment = {
   supplier_id: "s1",
   supplier_name: "Proveedor Demo",
   amount: 400,
+  amount_usd: 400,
   currency: "USD",
   fx_rate: null,
   method: "transferencia",
@@ -132,7 +135,7 @@ const ORDEN: SupplierPayment = {
   notes: null,
   created_at: "2026-06-05T00:00:00Z",
   deleted_at: null,
-} as unknown as SupplierPayment;
+} as unknown as SupplierPaymentView;
 
 const PROVEEDOR = {
   id: "s1",
@@ -152,10 +155,13 @@ function renderTesoreria(payables: Payable[]) {
         porPagarUsd: 1000,
         vencidoUsd: 1000,
         pagadoMes: 400,
+        pagadoMesUsd: 400,
+        pagosMesSinTasa: 0,
         proveedoresActivos: 1,
         cxpSinTasa: 0,
       }}
       payments={[ORDEN]}
+      paymentTotals={{ pagadoUsd: 400, pagadoSinTasa: 0, remesasUsd: 0, remesasSinTasa: 0 }}
       suppliers={[PROVEEDOR]}
       expenseAccounts={[{ id: "e1", code: "5.1", name: "Flete" }]}
       cashAccounts={[{ id: "c1", code: "1.1.1", name: "Banco" }]}
@@ -335,10 +341,13 @@ describe("TesoreriaClient · la CxP saldada se abre desde «Pagos» (SDD-0494)",
           porPagarUsd: 1400,
           vencidoUsd: 1400,
           pagadoMes: 0,
+          pagadoMesUsd: 0,
+          pagosMesSinTasa: 0,
           proveedoresActivos: 1,
           cxpSinTasa: 0,
         }}
         payments={[]}
+        paymentTotals={{ pagadoUsd: 0, pagadoSinTasa: 0, remesasUsd: 0, remesasSinTasa: 0 }}
         suppliers={[PROVEEDOR]}
         expenseAccounts={[{ id: "e1", code: "5.1", name: "Flete" }]}
         cashAccounts={[{ id: "c1", code: "1.1.1", name: "Banco" }]}

@@ -28,14 +28,13 @@ import {
   voidPaymentFor,
 } from "@/lib/studio/treasury/treasury-actions";
 import { isExpenseAccount } from "@/lib/studio/treasury/bill-queries";
-import type { Payable } from "@/lib/studio/treasury/bill-queries";
+import type { Payable, SupplierPaymentView } from "@/lib/studio/treasury/bill-queries";
 import {
   validateSupplierInput,
   type BillInput,
   type SupplierInput,
   type SupplierPaymentInput,
 } from "@/lib/studio/treasury/types";
-import type { SupplierPayment } from "@/lib/studio/treasury/types";
 
 // ── Proveedores ────────────────────────────────────────────────
 
@@ -292,7 +291,7 @@ export async function voidPayment(
  */
 export async function getBillHistory(
   billId: string,
-): Promise<{ payments: SupplierPayment[]; error?: string }> {
+): Promise<{ payments: SupplierPaymentView[]; error?: string }> {
   const supabase = await createClient();
   const denial = await moduleViewDenial(supabase, "treasury");
   if (denial) return { payments: [], error: denial };
