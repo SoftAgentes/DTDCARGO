@@ -39,14 +39,15 @@ import {
   type BillCostLink,
   type PaymentMethod,
   type Supplier,
-  type SupplierPayment,
 } from "@/lib/studio/treasury/types";
 import {
   currencyLabel,
   INVOICE_CURRENCY_OPTIONS,
   type InvoiceCurrency,
 } from "@/lib/studio/invoice-types";
-import type { Payable } from "@/lib/studio/treasury/bill-queries";
+import type { Payable, SupplierPaymentView } from "@/lib/studio/treasury/bill-queries";
+import { cifraTesoreria, ETIQUETA_SIN_TASA, montoEnUsd } from "./monto-en-usd";
+import { EtiquetaSinTasa } from "./EtiquetaSinTasa";
 import type { CostLinkData } from "@/lib/studio/treasury/cost-link-queries";
 import type { CostCategoryKey } from "@/lib/studio/costing/types";
 import {
@@ -88,7 +89,7 @@ export function BillDrawer({
   const [showPay, setShowPay] = useState(false);
   const [voidIntent, setVoidIntent] = useState<VoidIntent | null>(null);
   const [voidPending, setVoidPending] = useState(false);
-  const [history, setHistory] = useState<{ payments: SupplierPayment[] } | null>(
+  const [history, setHistory] = useState<{ payments: SupplierPaymentView[] } | null>(
     null,
   );
 
@@ -114,7 +115,7 @@ export function BillDrawer({
     <>
     <DrawerShell
       title={bill.bill_code}
-      subtitle={`${bill.supplier_name} · saldo ${fmtUsd(payable.balance)}`}
+      subtitle={`${bill.supplier_name} · saldo ${montoEnUsd(payable.balanceUsd, payable.balance, bill.currency)}`}
       onClose={onClose}
       pending={false}
       width={640}
@@ -185,7 +186,8 @@ export function BillDrawer({
               Saldo a pagar
             </div>
             <div style={{ font: "900 24px/1 var(--f-display)", color: "var(--ink)" }}>
-              {fmtUsd(payable.balance)}
+              {cifraTesoreria(payable.balanceUsd, payable.balance, bill.currency).texto}
+              {payable.balanceUsd === null && <EtiquetaSinTasa />}
             </div>
           </div>
         </div>
@@ -244,7 +246,7 @@ export function BillDrawer({
           />
           <Field
             label="Total / pagado"
-            value={`${fmtUsd(bill.total_amount)} / ${fmtUsd(bill.paid_amount)}`}
+            value={`${cifraTesoreria(payable.totalUsd, bill.total_amount, bill.currency).texto} / ${cifraTesoreria(payable.paidUsd, bill.paid_amount, bill.currency).texto}${payable.totalUsd === null || payable.paidUsd === null ? ` · ${ETIQUETA_SIN_TASA}` : ""}`}
             mono
           />
           <Field
@@ -558,7 +560,7 @@ function PaymentHistory({
   history,
   onRequestVoid,
 }: {
-  history: { payments: SupplierPayment[] } | null;
+  history: { payments: SupplierPaymentView[] } | null;
   onRequestVoid: (paymentId: string, code: string) => void;
 }) {
   if (!history) {
@@ -627,7 +629,8 @@ function PaymentHistory({
                 </div>
               </div>
               <div style={{ font: "700 12.5px/1 var(--f-mono)", color: "var(--ink)" }}>
-                {fmtUsd(p.amount)}
+                {cifraTesoreria(p.amount_usd, p.amount, p.currency).texto}
+                {p.amount_usd === null && <EtiquetaSinTasa />}
               </div>
               <button
                 type="button"

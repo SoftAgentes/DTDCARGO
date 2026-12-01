@@ -14,10 +14,15 @@
  * les pone "—" (D-7).
  */
 
-import { fmtNumero, fmtUsdCompact } from "@/lib/shared/cifras";
+import { fmtNumero, fmtNumeroCompacto, fmtUsdCompact } from "@/lib/shared/cifras";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { fetchAllPaged } from "@/lib/db/paginate";
 import { isOverdue, type InvoiceStatus } from "@/lib/studio/invoice-types";
+import {
+  otrasMonedas,
+  sumarEnMoneda,
+  type MontosPorMoneda,
+} from "@/lib/studio/montos-por-moneda";
 import {
   mesEnCurso,
   resumirIngreso,
@@ -89,7 +94,9 @@ export async function financeInvoiceKpis(
   const monthRevenue = delMes.facturado.total;
 
   let dueCount = 0;
-  let pending = 0;
+  // SDD-0687 §20 · el saldo por cobrar se suma en la moneda de cada factura:
+  // la cifra es solo USD y las otras monedas van aparte, sin convertir.
+  const pendiente: MontosPorMoneda = {};
 
   for (const raw of data as Record<string, unknown>[]) {
     const status = raw.status as InvoiceStatus;
@@ -101,11 +108,16 @@ export async function financeInvoiceKpis(
 
     if (status !== "borrador") {
       if (balance > 0) {
-        pending += balance;
+        sumarEnMoneda(pendiente, raw.currency, balance);
         if (isOverdue({ due_date: due, status })) dueCount += 1;
       }
     }
   }
+
+  const pending = pendiente.USD ?? 0;
+  const aparte = otrasMonedas(pendiente)
+    .map((o) => `${o.currency} ${fmtNumeroCompacto(o.monto)}`)
+    .join(" · ");
 
   const ytdCount = delAnio.facturas;
   const avgTicket = ytdCount > 0 ? delAnio.facturado.total / ytdCount : 0;
@@ -136,8 +148,8 @@ export async function financeInvoiceKpis(
     },
     pendingCollect: {
       value: money(pending),
-      sub: "saldo por cobrar",
-      tone: pending > 0 ? "info" : "success",
+      sub: aparte ? `saldo por cobrar en USD · aparte ${aparte}` : "saldo por cobrar",
+      tone: pending > 0 || aparte ? "info" : "success",
     },
     avgTicket: {
       value: money(avgTicket),

@@ -32,18 +32,22 @@ enlazan a este documento. La spec es `docs/specs/0674-boton-facturar-embarques/s
 ## 2. SGE-00.09 · La misma necesidad reutiliza el mismo patrón
 
 - **Qué se aparta:** la confirmación no usa `ConfirmDialog`, que solo admite un mensaje de texto. Es un
-  diálogo propio en `FacturarContenedor.tsx`.
+  diálogo propio: desde la SDD-0718, `UltimoSi` en `FacturarFlotantes.tsx` (antes, `Confirmacion` en
+  `FacturarContenedor.tsx`).
 - **Motivo:** la confirmación tiene que mostrar la lista de clientes con el monto grande, las cajas y el
-  CBM de cada uno, y el total del contenedor (decisión de Sam).
+  CBM de cada uno, y el total del contenedor (decisión de Sam). El último sí de la SDD-0718 los conserva.
 - **Mitigación:** usa `useDialogA11y`, la misma base de foco, Esc y clic afuera que `ConfirmDialog`.
   Tiene `role=dialog`, `aria-modal`, foco inicial en «Volver», y repite los estilos del diálogo canónico.
   Si aparece una segunda necesidad igual, se propone una variante de `ConfirmDialog` por CMP-01.
 
 ## 3. BTN-01 §3 · Vocabulario oficial
 
-- **Qué se aparta:** «Facturar» y «Confirmado», en lugar de «Emitir factura» y «Confirmar factura».
+- **Qué se aparta:** «Facturar» y, en la última confirmación, «Confirmado» (SDD-0674/0690) y desde la
+  SDD-0718 «Sí, emitir», en lugar de «Emitir factura» y «Confirmar factura».
 - **Motivo:** decisión de Sam (§4, preguntas 1 y 6): quien oprime «tiene que saber que eso va a ir para el
-  cliente en su portal y en la contabilidad», y la palabra de la segunda confirmación es «Confirmado».
+  cliente en su portal y en la contabilidad», y la palabra de la segunda confirmación es «Confirmado». La
+  SDD-0718 la cambia a «Sí, emitir» (maqueta aprobada por Sam el 2026-12-01; ver §6 ter). La acción del
+  servidor sigue exigiendo el literal `Confirmado`.
 - **Mitigación:** se conserva el resto de BTN-01:
   - «Volver» a la izquierda y la primaria a la derecha;
   - `type="button"`;
@@ -59,7 +63,8 @@ enlazan a este documento. La spec es `docs/specs/0674-boton-facturar-embarques/s
 - **Mitigación:**
   - el evento de auditoría (`invoice_emitted_exc0674`) lleva un **motivo fijo** que nombra la excepción;
   - la pantalla muestra el monto grande, las cajas y el CBM;
-  - por cliente y por contenedor completo, dos confirmaciones seguidas con los datos a la vista;
+  - por cliente y por contenedor completo, dos confirmaciones seguidas con los datos a la vista (desde la
+    SDD-0718: la previsualización con «Facturar» y el último sí con «Sí, emitir»);
   - la factura se corrige por el camino normal: se anula en Facturación (P3).
 
 ## 5. Retirada · EXC-0674 de montos a `operations`
@@ -106,6 +111,35 @@ enlazan a este documento. La spec es `docs/specs/0674-boton-facturar-embarques/s
   del cliente. Cuando la 0693 cambie formalmente la AUT-04, esta ampliación y la excepción 6 se retiran.
 - **Estado de la evidencia:** la 0569 **no está aplicada en ningún entorno**. Aplicarla lleva su propio OK
   nominal de Sam.
+
+## 6 ter. Ampliación SDD-0718 · Pre-órdenes editadas y creadas desde Embarques
+
+- **Estado:** aprobada por Sam el **2026-12-01**, por el Director General (sesión de Dir_DTD herring-9a).
+  - Pregunta: «La PR #864 (SDD-0718) usa la excepción legal 0674 para emitir facturas desde Embarques.
+    Hasta ahora esa excepción solo cubría emitir la pre-orden tal como vino del Excel. ¿Apruebas que también
+    cubra pre-órdenes con precios editados en la previsualización y pre-órdenes creadas desde cero en el
+    editor?»
+  - Respuesta de Sam: «Sí, ampliar (Recomendado)». La opción decía: «La excepción cubre también precios
+    editados y pre-órdenes nuevas del editor. La auditoría seguirá marcándolas como «borrador»; separar el
+    origen pediría una migración aparte».
+- **Qué se amplía:** las excepciones 1 a 4, la 6 (AUT-04) y la 6 bis cubren también:
+  - **pre-órdenes editadas** desde la previsualización de Embarques: sus ítems y precios ya no son
+    necesariamente los del Excel; se guardan con `updateInvoice` (solo borrador, misma moneda, permisos de
+    Facturación) antes de emitir;
+  - **pre-órdenes nuevas** de un cliente que no tenía: se crean en borrador desde el editor con
+    `createInvoice`, ligadas a un embarque suyo vigente en el contenedor
+    (`app/studio/(app)/embarques/preorden-actions.ts`), y reemplazan en esta pantalla el monto tecleado de
+    la 0564.
+- **Vía:** la misma RPC `exc0674_emitir_borradores` (0569). No hay RPC ni migración nueva.
+- **Mismo alcance:** lista transitoria, solo `accounting` y `admin`, la misma marca `legal_ack = 'exc_0674'`.
+  La previsualización y el último sí con «Sí, emitir» son la doble confirmación; al emitir viaja la
+  `write_version` vista y, si la pre-orden cambió, no se emite nada.
+- **Auditoría, aceptada por Sam:** en `exc0674_facturas` estas facturas quedan con `origen_monto =
+  'borrador'`, que la 0569 define como «tal como vino del Excel». Distinguir «editada» o «creada en
+  Embarques» pediría una migración: es una **mejora futura opcional, no pedida**. El rastro de la edición
+  está en la auditoría de `invoices` (trigger d2 de la 0290) y en su `write_version`.
+- **Misma fecha de revisión y mismo reemplazo:** 2027-01-31; se retira junto con la 6 y la 6 bis cuando la
+  SDD-0693 cambie la AUT-04.
 
 ## 7. Responsable, revisión y retiro
 

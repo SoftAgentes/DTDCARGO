@@ -123,3 +123,16 @@ describe("/portal/facturas/[code]/comprobante de una anulada (SDD-0556)", () => 
     await expect(abrir("F-NO-EXISTE")).rejects.toThrow("NEXT_NOT_FOUND");
   });
 });
+
+describe("/portal/facturas/[code]/comprobante · rótulo de la tasa (SDD-0687 §19)", () => {
+  it.each([
+    ["bcv", "VES · Tasa (BCV) 36,5000"],
+    ["manual", "VES · Tasa (manual) 36,5000"],
+    [null, "VES · Tasa aplicada 36,5000"],
+  ])("con fuente %s la moneda dice «%s»", async (fuente, texto) => {
+    h.factura = detalle({ currency: "VES", fxRate: 36.5, fxRateSource: fuente });
+    await abrir();
+    expect(screen.getByText(texto)).toBeInTheDocument();
+    if (fuente !== "bcv") expect(screen.queryByText(/BCV/)).toBeNull();
+  });
+});

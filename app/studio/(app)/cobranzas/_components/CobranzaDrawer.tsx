@@ -1,7 +1,8 @@
 "use client";
 
 import { fechaCaracas } from "@/lib/shared/fechas-caracas";
-import { fmtAmount, fmtUsd } from "@/lib/money";
+import { fmtAmount } from "@/lib/money";
+import { fmtMontoEnMoneda } from "@/lib/studio/montos-por-moneda";
 
 /**
  * Drawer del receivable (SDD-0041): datos de la factura + acciones de gestión
@@ -127,7 +128,7 @@ export function CobranzaDrawer({
     <>
     <DrawerShell
       title={inv.invoice_code}
-      subtitle={`${inv.client_name} · saldo ${fmtUsd(receivable.balance)}`}
+      subtitle={`${inv.client_name} · saldo ${fmtMontoEnMoneda(receivable.balance, inv.currency)}`}
       onClose={onClose}
       pending={false}
       width={640}
@@ -210,7 +211,7 @@ export function CobranzaDrawer({
                 color: "var(--ink)",
               }}
             >
-              {fmtUsd(receivable.balance)}
+              {fmtMontoEnMoneda(receivable.balance, inv.currency)}
             </div>
             {hoy && receivable.balance > 0 && (
               <EquivalenteBs
@@ -358,6 +359,7 @@ export function CobranzaDrawer({
           {showPromise && (
             <PromiseForm
               balance={receivable.balance}
+              currency={inv.currency}
               onCancel={() => setShowPromise(false)}
               onError={setError}
               onSubmit={async (promisedDate, promisedAmount) => {
@@ -397,7 +399,7 @@ export function CobranzaDrawer({
           />
           <Field
             label="Total / pagado"
-            value={`${fmtUsd(inv.total_amount)} / ${fmtUsd(inv.paid_amount)}`}
+            value={`${fmtMontoEnMoneda(inv.total_amount, inv.currency)} / ${fmtMontoEnMoneda(inv.paid_amount, inv.currency)}`}
             mono
           />
           <Field label="Embarque" value={inv.shipment_code ?? "—"} mono />
@@ -525,7 +527,7 @@ function CobroForm({
         <NumericInput
           id="cob-amount"
           type="currency"
-          currency="USD"
+          currency={receivable.invoice.currency === "VES" ? "VES" : "USD"}
           min={0}
           max={balance}
           placeholder="0.00"
@@ -542,7 +544,7 @@ function CobroForm({
           >
             {amt >= balance - 1e-6
               ? "Cobro total · salda la factura."
-              : `Abono parcial · quedan ${fmtUsd(balance - amt)} pendientes.`}
+              : `Abono parcial · quedan ${fmtMontoEnMoneda(balance - amt, receivable.invoice.currency)} pendientes.`}
           </p>
         )}
       </div>
@@ -862,11 +864,14 @@ function NoteForm({
 
 function PromiseForm({
   balance,
+  currency,
   onCancel,
   onError,
   onSubmit,
 }: {
   balance: number;
+  /** Moneda de la factura: el adorno del campo no puede decir `$` en una VES. */
+  currency: Receivable["invoice"]["currency"];
   onCancel: () => void;
   onError: (m: string) => void;
   onSubmit: (
@@ -910,7 +915,7 @@ function PromiseForm({
           <NumericInput
             id="promise-amount"
             type="currency"
-            currency="USD"
+            currency={currency === "VES" ? "VES" : "USD"}
             min={0}
             max={balance}
             placeholder={pistaMonto(balance)}
@@ -1044,7 +1049,7 @@ function HistorySection({
                     color: "var(--ink)",
                   }}
                 >
-                  {fmtUsd(r.amount)}
+                  {fmtMontoEnMoneda(r.amount, r.currency)}
                 </div>
                 <Link
                   href={`/studio/cobranzas/recibo/${encodeURIComponent(r.receipt_code)}`}

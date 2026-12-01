@@ -1305,3 +1305,95 @@ estaba en ella). No toca `lib/shared/cifras.ts` ni `lib/money.ts`.
 **Allowlist exacta:** los 11 archivos de la primera tabla, los 9 primeros de la
 segunda (los de IVA ya están en la primera), las 7 pruebas de arriba, esta spec
 y `.agents/handoffs/sdd-0687-residuos-recorrido-20261201.md`.
+
+## 19. Detalles menores del recorrido visual (2026-12-01)
+
+Sam dijo «sí» a una PR rápida con cuatro detalles. Sin cálculos, migraciones ni RLS; los montos en VES con `$` van en otra tarea.
+
+1. **Tasas de cambio (Administración):** la tasa vigente sale con `fmtTasa` (`36,5000`), no con `toLocaleString`. Archivo: `app/studio/(app)/admin/_components/ExchangeRatesSection.tsx`.
+2. **Etiqueta de la tasa en la factura:** «Tasa (BCV)» solo si `invoices.fx_rate_source` es `bcv`; «Tasa (manual)» o «Tasa (de la operación)» según la fuente, y «Tasa aplicada» si no hay fuente. La columna ya existe (SDD-0569): solo se agrega a los `select`. Archivos: `lib/shared/tasa-fuente.ts`, `app/studio/(app)/facturacion/[code]/page.tsx`, `app/portal/(app)/facturas/[code]/page.tsx`, `lib/studio/invoice-queries.ts`, `lib/studio/invoice-types.ts`, `lib/portal/portal-queries.ts`, `lib/portal/portal-types.ts`.
+3. **Dirección:** el texto del ingreso dice «cuenta 4.5 (facturas): …» para que el 4.5 se lea como código. Archivo: `lib/studio/direccion/queries.ts`.
+4. **Cinta «Entorno de prueba» a 390 px:** bajo 640 px queda como franja (el texto sigue para lectores de pantalla) y ya no tapa el título de la barra del Portal. Archivo: `app/globals.css`.
+
+Pruebas: `lib/shared/__tests__/tasa-fuente.test.ts`, `ExchangeRatesSection.test.tsx`, `app/portal/(app)/facturas/[code]/page.test.tsx`, `lib/studio/direccion/__tests__/queries.test.ts` y `app/studio/_components/__tests__/detalles-recorrido-0687-contract.test.ts`.
+
+## 20. Enmienda: facturas en bolívares, sin `$` ni sumas mezcladas (2026-12-01)
+
+**Decisión de Sam (2026-12-01, textual):** «lo arreglas después, pero no puede
+ir con signo de dólar, tiene que ir en bolívares». Encontrado en el recorrido
+de prueba sobre `main` 21f9618f; ya estaba así antes del rebrand.
+
+**Defecto:** una factura con `currency = 'VES'` se veía `$5.220,00` en
+Facturación (lista, detalle, drawer y reportes de pago) y en Cobranzas (cola,
+drawer, «Identificar pago», aviso de reportes), y sus montos se sumaban como
+dólares a «Facturado YTD», «Por cobrar» y «Vencido» (Facturación), «Por
+cobrar», «Vencido» y «En promesa» (Cobranzas), «Saldo por cobrar» (Dashboard)
+y «Por cobrar»/«Vencido» de Reportes → Facturado contra cobrado. En el Portal,
+Inicio, Mis facturas y Finanzas mostraban solo la moneda dominante y dejaban
+fuera el saldo en la otra.
+
+**Regla (solo presentación y agregación en pantalla):**
+
+1. Una cifra de factura se muestra en SU moneda con el formateador único:
+   `$1.234,50` si es USD y el código delante en las demás (`VES 5.220,00`,
+   `CNY 300,00`). Es el prefijo que ya usaban el Portal y el estado de cuenta
+   del cliente en el Studio; así Studio y Portal coinciden. Nunca `$` para una
+   factura VES. Helper: `fmtMontoEnMoneda` en `lib/studio/montos-por-moneda.ts`.
+2. Los KPI en dólares suman solo facturas USD. Las demás monedas se suman
+   aparte, cada una en la suya y **sin convertir**, y se muestran como
+   sub-texto del KPI («Aparte: VES 5.220»). Un vencido solo en otra moneda
+   también marca «Requiere cobro».
+3. La tasa de cobro de Cobranzas (un porcentaje) pasa a calcularse sobre los
+   saldos ya normalizados a USD con la tasa de cada factura (`balanceUsd`,
+   SDD-0572), en vez de sobre la suma mezclada. No es una conversión nueva.
+   Con casos abiertos y ninguno con tasa no hay con qué medirla: la tasa es
+   `null`, la tarjeta muestra «—» (no «Meta cumplida») y avisa «N sin tasa».
+4. Portal: «Total facturado», «Pagado» y «Saldo pendiente» (Mis facturas,
+   Finanzas) y «Facturado»/«Saldo pendiente» de Inicio traen cada moneda en la
+   suya: la dominante grande y las demás debajo. El conteo «N facturas por
+   pagar» ya contaba todas las monedas. La nota «Montos en X…» pasa a decir
+   que cada monto va en su moneda y no se suman. Inicio simple: «VES 5.220,00 y
+   USD 1.000,00».
+
+**No aplica / sin cambio:** Dirección (CxC) ya usa `porCobrarUsd`, normalizado
+con la tasa de cada factura (SDD-0572). Reportes → aging y la serie de
+facturado contra cobrado ya están normalizados igual. El estado de cuenta del
+cliente (Studio y Portal) es un libro de una sola moneda con aviso de otras
+monedas, ya con prefijo de moneda. No se tocan cálculos guardados,
+migraciones, RLS ni payloads; `lib/shared/cifras.ts` y `lib/money.ts` no
+cambian.
+
+**Pruebas que lo fijan** (cada caso nuevo falla con el código anterior, medido
+cambiando los fuentes por los de `main` en el worktree: 17 casos en rojo):
+`lib/studio/__tests__/invoice-queries.test.ts`,
+`lib/studio/__tests__/payment.test.ts`,
+`lib/studio/dashboard/__tests__/dashboard-kpi-queries.test.ts`,
+`app/studio/(app)/facturacion/_components/FacturacionClient.cifras.test.tsx`,
+`app/studio/(app)/cobranzas/_components/CobranzasClient.monedas.test.tsx`,
+`app/studio/(app)/cobranzas/_components/PendingReportsNotice.test.tsx`,
+`app/studio/(app)/reportes/_components/ReportesClient.sin-tasa.test.tsx`,
+`app/portal/(app)/facturas/page.test.tsx`,
+`app/portal/(app)/_components/PortalDashboardNorte.test.tsx`,
+`lib/portal/simple/__tests__/bloques.test.ts`,
+`lib/portal/__tests__/saldo-de-cuenta.test.ts`.
+
+**Allowlist exacta:** `lib/studio/montos-por-moneda.ts`,
+`app/studio/_components/KpiSubOtrasMonedas.tsx`,
+`lib/studio/invoice-queries.ts`, `lib/studio/payment-queries.ts`,
+`lib/studio/dashboard/dashboard-kpi-queries.ts`,
+`lib/studio/reports/{queries,types}.ts`,
+`app/studio/(app)/facturacion/[code]/page.tsx`,
+`app/studio/(app)/facturacion/_components/{FacturacionClient,InvoiceDetailClient,InvoiceDrawer,StudioInvoicePaymentReports}.tsx`,
+`app/studio/(app)/cobranzas/_components/{CobranzasClient,CobranzaDrawer,IdentifyPaymentDrawer,PendingReportsNotice}.tsx`,
+`app/studio/(app)/reportes/_components/ReportesClient.tsx`,
+`lib/portal/{saldo-de-cuenta,portal-types,portal-queries}.ts`,
+`lib/portal/simple/{bloques,cargar}.ts`,
+`app/portal/(app)/facturas/page.tsx`, `app/portal/(app)/finanzas/page.tsx`,
+`app/portal/(app)/_components/PortalDashboardNorte.tsx`, las pruebas de arriba
+más los fixtures que solo suman `otherCurrencies: []`
+(`app/portal/(app)/__tests__/inicio-simple-desvio.test.tsx`,
+`app/portal/(app)/_simple/__tests__/InicioSimple.test.tsx`,
+`app/portal/_components/__tests__/PortalTrackingEnConstruccion.test.tsx`),
+el ancla de dos mutantes en
+`app/studio/_components/__tests__/kpi-cifra-en-tinta-contract.test.tsx` (la
+misma mutación sobre el texto nuevo), esta spec y `.agents/handoffs/sdd-0687-facturas-ves-en-bolivares-20261201.md`.

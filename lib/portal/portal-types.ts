@@ -295,6 +295,15 @@ export type PortalDashboardKpis = {
   mixedCurrencies: boolean;
   /** Cuántas facturas no anuladas tienen algo por pagar (> 0), en todas las monedas. */
   pendingInvoiceCount: number;
+  /**
+   * SDD-0687 §20 · lo facturado y lo por pagar en las OTRAS monedas, cada una
+   * en la suya y sin convertir. Vacío si todo está en `currency`.
+   */
+  otherCurrencies: {
+    currency: InvoiceCurrency;
+    invoicedTotal: number;
+    outstandingBalance: number;
+  }[];
 };
 
 /**
@@ -463,6 +472,8 @@ export type PortalInvoiceDetail = PortalInvoiceRow & {
   ivaRate: number;
   ivaAmount: number;
   fxRate: number | null;
+  /** SDD-0569: fuente de la tasa (bcv, manual, operacion); null si no se guardó. */
+  fxRateSource?: string | null;
   lines: InvoiceLine[];
   shipmentId: string | null;
   notes: string | null;
