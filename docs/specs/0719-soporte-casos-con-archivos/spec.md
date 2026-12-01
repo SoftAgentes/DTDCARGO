@@ -363,6 +363,9 @@ Solo estas rutas cambian. Cualquier otra se agrega aquí antes de tocarla.
 - `lib/studio/chatwoot/portal.ts`, `portal-manejadores.ts`, `portal-conciliar.ts`, `router-api.ts`, `purga.ts`, `adjuntos.ts` (nuevo)
 - `app/api/chatwoot/webhook/route.ts`, `app/api/cron/chatwoot-reintentos/route.ts`
 - `lib/studio/feature-flags*` (catálogo del interruptor)
+- `app/studio/(app)/admin/feature-flags/_components/FeatureFlagsClient.tsx` y sus pruebas (`efecto-base.test.tsx`,
+  `feature-flags-catalog.test.ts`): la tarjeta del interruptor dice qué cambia (PR B, revisión de la #865)
+- `supabase/migrations-baseline.json` (la espera de la migración)
 - `scripts/chatwoot/` (macro «Cerrar caso»)
 - Las pruebas vecinas de cada archivo y `.agents/handoffs/0719-soporte-casos-con-archivos.md`
 
