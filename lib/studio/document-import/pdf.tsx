@@ -8,6 +8,7 @@ import { computeDocumentTotals, confirmationIssues, parseDocumentDraft, type Doc
 import { labelVerifyUrl, isBoxCode } from "@/lib/studio/etiquetas-qr";
 import type { BoxLabel } from "@/lib/studio/prealertas/types";
 import { ImportHttpError } from "./access";
+import { fmtAmount, fmtNumero } from "@/lib/shared/cifras";
 
 export type PdfSurface = "packing-list" | "labels";
 export type ConfirmedPdfInput = {
@@ -21,9 +22,12 @@ export function parsePdfSurface(value: string | null): PdfSurface {
   return value;
 }
 const cents = (value: number) => Number(value.toFixed(2));
-const format = (value: number) => new Intl.NumberFormat("es-VE", { maximumFractionDigits: 6 }).format(value);
-const price = (value: number) => new Intl.NumberFormat("es-VE", { maximumFractionDigits: 12 }).format(value);
-const amount = (value: number, currency: string) => currency + " " + new Intl.NumberFormat("es-VE", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value);
+// Cifras con el formateador único (SDD-0687 fase 5): agrupa desde 4 cifras.
+const format = (value: number) => fmtNumero(value, { max: 6 });
+const price = (value: number) => fmtNumero(value, { max: 12 });
+const amount = (value: number, currency: string) => currency + " " + fmtAmount(value);
+/** Los tres formatos de cifra del papel, expuestos para sus pruebas. */
+export const cifrasDelPapel = { cantidad: format, precio: price, importe: amount } as const;
 const needsCjk = (value: string) => /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u.test(value);
 
 /** Closed printable projection: no sources, issue messages, client identity or warehouse writes. */

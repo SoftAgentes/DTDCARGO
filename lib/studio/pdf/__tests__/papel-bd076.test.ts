@@ -26,7 +26,7 @@ describe("BD-076: papel de factura y estado", () => {
       expect(nodos(doc).find(n => n.type === Membrete)?.props.papelBd076).toBe(true);
     }
     const textos = nodos(FacturaDocument({ invoice }));
-    const saldo = textos.find(n => n.props.children === "USD 984.25");
+    const saldo = textos.find(n => n.props.children === "USD 984,25");
     expect(saldo?.props.style).toMatchObject({ color: PDF.INK });
     expect(textos.some(n => n.props.children === "Saldo pendiente")).toBe(true);
   });

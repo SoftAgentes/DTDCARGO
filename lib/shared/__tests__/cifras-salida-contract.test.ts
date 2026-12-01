@@ -32,16 +32,10 @@ vi.setConfig({ testTimeout: 120_000 });
 
 type Cuenta = { enUS: number; dolar: number };
 
-/** Lista congelada al 2026-12-01 (cierre de la fase 4). Solo puede bajar. */
+/** Lista congelada al 2026-12-01 (cierre de la fase 4; fase 5a, §17). Solo puede bajar. */
 const PENDIENTES: Record<string, Cuenta> = {
   // ── Fase 5: lo que sale del sistema (impresos, PDF, correos, WhatsApp, avisos) ──
-  // Libros y comprobantes impresos para el contador: decisión 4 de §9.
-  "app/studio/(app)/fiscal/_components/FiscalClient.tsx": { enUS: 1, dolar: 0 },
-  "app/studio/(app)/fiscal/_components/WithholdingsView.tsx": { enUS: 1, dolar: 0 },
-  "lib/studio/pdf/factura-pdf.tsx": { enUS: 1, dolar: 0 },
-  "lib/studio/pdf/pdf-doc.tsx": { enUS: 1, dolar: 0 },
-  "lib/studio/pdf/recibo-pdf.tsx": { enUS: 1, dolar: 0 },
-  "lib/studio/receipts/receipt-template.ts": { enUS: 1, dolar: 0 },
+  // Libros y comprobantes impresos y PDF: salieron en la fase 5a (§17).
   // Texto de WhatsApp del estimado (ya usa `fmtAmount`; el `$` se pone a mano).
   "lib/studio/quote-types.ts": { enUS: 0, dolar: 5 },
   // Correos y avisos.
@@ -307,12 +301,12 @@ describe("contrato de salida de cifras · SDD-0687", () => {
     });
   });
 
-  it("la cuenta congelada es la que dice la spec (§16): 30 archivos, 29 en-US y 29 `$${`", () => {
+  it("la cuenta congelada es la que dice la spec (§17): 24 archivos, 23 en-US y 29 `$${`", () => {
     const valores = Object.values(PENDIENTES);
     expect({
       archivos: valores.length,
       enUS: valores.reduce((s, c) => s + c.enUS, 0),
       dolar: valores.reduce((s, c) => s + c.dolar, 0),
-    }).toEqual({ archivos: 30, enUS: 29, dolar: 29 });
+    }).toEqual({ archivos: 24, enUS: 23, dolar: 29 });
   });
 });

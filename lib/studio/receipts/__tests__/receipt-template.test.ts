@@ -71,7 +71,7 @@ describe("buildReceiptDoc · plantilla COPY §2 literal", () => {
         "Ref. envío: DTD-5452-3",
         "Cliente: Comercial Pérez, C.A.",
         "Pagador: María Pérez (tercero — relación: familiar)",
-        "Monto: 1,250.00 USD   ·   Canal: Transferencia",
+        "Monto: 1.250,00 USD   ·   Canal: Transferencia",
         "Fecha de recepción de fondos: 2026-06-01",
         "Recibido por: Inversiones DTD Services, C.A., agente de cobranza de la Operadora.",
         "",
