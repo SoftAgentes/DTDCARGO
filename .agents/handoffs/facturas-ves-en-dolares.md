@@ -11,7 +11,7 @@
 Decisión de Sam (2026-12-01, noche): las facturas en VES de Facturación
 (Studio) y del Portal se ven «En dólares, con su tasa», con el `fx_rate`
 guardado en cada factura. Revierte en lo visible la #861 (bolívares). Lo que no
-tiene tasa: monto en su moneda con su código y «Sin tasa», nunca con `$`, fuera
+tiene tasa: monto en su moneda con su símbolo y «Sin tasa», nunca con `$`, fuera
 de los totales con aviso (regla de Tesorería, #866). Además (mensaje del
 Director): registrar el principio de Sam en `project-rules.md`, citarlo en la
 enmienda y listar en FUERA DE ALCANCE los reportes que muestran Bs o CNY sin
@@ -21,7 +21,7 @@ que se pidieran.
 
 | Superficie | Antes (#861) | Ahora |
 |---|---|---|
-| Facturación · lista (total, saldo) | `VES 5.220,00` | `$143,01` con la tasa de la factura; sin tasa `VES 5.220,00 · Sin tasa` |
+| Facturación · lista (total, saldo) | `VES 5.220,00` | `$143,01` con la tasa de la factura; sin tasa `Bs. 5.220,00 · Sin tasa` (mismo formato que Tesorería) |
 | Facturación · detalle (total, saldo, base, IVA, pagado, campo Saldo, líneas, recibos) | VES | USD con la tasa de la factura (recibos, con la tasa del recibo) |
 | Facturación · KPI (YTD, por cobrar, vencido) | solo USD + «Aparte: VES …» | suma en USD con la tasa de cada factura; sin tasa aparte |
 | Facturación · modal «Registrar cobro», toast, abono | VES | **sin cambio** (formulario en la moneda de la factura) |
@@ -70,6 +70,7 @@ que se pidieran.
 | `vitest run lib/shared app/studio/__tests__` (incluye `cifras-salida-contract`) | PASÓ (25 archivos, 614) |
 | `vitest run app/studio/_components lib/studio app/studio` | 996 archivos verdes; 1 rojo: el mutante de `kpi-cifra-en-tinta-contract` anclado a `fmtMontoEnMoneda(balance, …)`; reanclado a la misma mutación sobre el texto nuevo → PASÓ (13/13) |
 | `vitest run lib/shared lib/portal app/portal app/studio/(app)/clientes lib/studio/pdf app/studio/_components` | PASÓ (298 archivos, 4094 pruebas) |
+| Tras traer `origin/main` 1da35936d (#866) y alinear «Sin tasa» al formato de Tesorería: `tsc`, `eslint` de lo tocado y `vitest run lib/shared lib/portal app/portal app/studio/(app)/{clientes,cobranzas,facturacion,reportes,tesoreria} app/studio/_components lib/studio/{pdf,dashboard,treasury}` + `invoice-queries` + `payment` | PASÓ (336 archivos, 4589 pruebas) |
 | Mutante: la cifra vuelve a su moneda original (como #861) | 6 casos en rojo |
 | Mutante: los KPI suman sin convertir | 12 casos en rojo |
 | Mutante: el Portal no convierte al leer | 11 casos en rojo |

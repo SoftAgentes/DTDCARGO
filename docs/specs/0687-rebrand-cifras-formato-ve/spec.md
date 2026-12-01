@@ -1432,11 +1432,12 @@ cambia):**
    USDT vale 1:1. Nunca la tasa del día. Helper de pantalla:
    `lib/shared/montos-en-dolares.ts` (`fmtDocEnDolares`, `sumarEnDolares`,
    `avisoSinTasa`); en el Portal, `lib/portal/facturas-en-dolares.ts`.
-2. **Sin tasa** (misma regla que Tesorería, PR #866): el monto va en su moneda
-   original con su código y la etiqueta «Sin tasa» (`VES 5.220,00 · Sin
-   tasa`), nunca con `$` ni `USD`, y queda fuera de los totales en dólares con
-   el aviso «Sin tasa, fuera del total: VES 5.220,00 (1 factura)». Un vencido
-   sin tasa sigue marcando «Requiere cobro».
+2. **Sin tasa** (misma regla y mismo formato que Tesorería, PR #866): el monto
+   va en su moneda original con su símbolo y la etiqueta «Sin tasa»
+   (`Bs. 5.220,00 · Sin tasa`, `¥300,00 · Sin tasa`; el símbolo sale de
+   `formatCurrency`), nunca con `$` ni `USD`, y queda fuera de los totales en
+   dólares con el aviso «Sin tasa, fuera del total: Bs. 5.220,00 (1
+   factura)». Un vencido sin tasa sigue marcando «Requiere cobro».
 3. KPI del Studio en USD con la tasa de cada factura: Facturación («Facturado
    YTD», «Por cobrar», «Vencido»), Cobranzas («Por cobrar», «Vencido», «En
    promesa»; la tasa de cobro no cambia), Dashboard («Saldo por cobrar») y
