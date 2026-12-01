@@ -46,7 +46,6 @@ import {
   isInvoiceIvaMode,
   isInvoiceStatus,
   normalizeLines,
-  resolveInvoiceIva,
   statusLabel,
   validateInvoiceInput,
   type InvoiceActionState,
@@ -66,7 +65,7 @@ import {
 import { necesitaTasa, normalizarMoneda, tasaPersistible } from "@/lib/shared/fx";
 import { fireMailEvent } from "@/lib/studio/mail/mail-rule-engine";
 import { varsDeFacturaEmitida } from "@/lib/studio/invoice-mail-vars";
-import { getFiscalSettingsSafe } from "@/lib/studio/fiscal/queries";
+import { resolverIvaDelTenant } from "@/lib/studio/invoice-iva-tenant";
 import {
   billToInsertPatch,
   billToUpdatePatch,
@@ -158,23 +157,15 @@ function inputFromFormData(formData: FormData): Partial<InvoiceInput> {
  * Resuelve IVA on/off + tasa + modo a persistir (SDD-0073 §8), leyendo la config
  * fiscal del tenant. Con el módulo OFF cae al toggle de tenant (comportamiento
  * actual); con ON usa el iva_mode de la factura (o el default del tenant).
+ * SDD-0718: la lógica vive en `lib/studio/invoice-iva-tenant.ts` para que la
+ * previsualización de Embarques use exactamente el mismo IVA.
  */
 async function resolveIva(
   supabase: Awaited<ReturnType<typeof createClient>>,
   tenantId: string,
   ivaMode: InvoiceInput["iva_mode"],
 ): Promise<{ ivaOn: boolean; ivaRate: number; ivaMode: string | null }> {
-  const [settings, tenantIva] = await Promise.all([
-    getFiscalSettingsSafe(supabase),
-    tenantIvaOn(supabase, tenantId),
-  ]);
-  return resolveInvoiceIva({
-    fiscalModuleEnabled: settings.fiscal_module_enabled,
-    ivaMode,
-    defaultMode: settings.default_invoice_iva_mode,
-    ivaRateGeneral: settings.iva_rate_general,
-    tenantIvaOn: tenantIva,
-  });
+  return resolverIvaDelTenant(supabase, tenantId, ivaMode);
 }
 
 /** Resuelve el tenant del usuario logueado (RLS). */
@@ -189,19 +180,6 @@ async function resolveTenant(
     return { error: "No se pudo resolver el tenant del usuario." };
   }
   return { tenantId: link.tenant_id };
-}
-
-/** Lee el flag iva_enabled del tenant (fuente de verdad del toggle fiscal). */
-async function tenantIvaOn(
-  supabase: Awaited<ReturnType<typeof createClient>>,
-  tenantId: string,
-): Promise<boolean> {
-  const { data } = await supabase
-    .from("tenants")
-    .select("iva_enabled")
-    .eq("id", tenantId)
-    .maybeSingle<{ iva_enabled: boolean }>();
-  return data?.iva_enabled ?? false;
 }
 
 /**
@@ -484,6 +462,12 @@ export async function updateInvoice(
   if (readErr || !current) return { error: "Factura no encontrada." };
   if (current.status !== "borrador") {
     return { error: "Solo las facturas en borrador pueden editarse." };
+  }
+  // SDD-0718: quien editó sobre una versión que ya leyó (la previsualización de Embarques) la manda;
+  // si alguien guardó antes, no se pisa. Sin el campo, como siempre: la versión recién leída.
+  const versionEsperada = String(formData.get("write_version_esperada") ?? "").trim();
+  if (versionEsperada !== "" && versionEsperada !== String(current.write_version)) {
+    return { error: CONFLICTO_FACTURA };
   }
 
   const partial = inputFromFormData(formData);
