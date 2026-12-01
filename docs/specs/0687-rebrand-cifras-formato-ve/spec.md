@@ -461,3 +461,4 @@ Aceptación: distinguir códigos ficticios de 12.5 y 1250 por ambos consumidores
 ## Nota de PR: formato de cifras fuera de esta PR
 
 Esta PR conserva el prefijo visible del abono y los colores de impresos, pero no cambia el formato de las cifras: `montoConMoneda` sigue en `en-US` (`USD 1,234.50`). El punto de miles y la coma decimal en impresos descritos en la adenda del 2026-11-28 pertenecen a la fase de cifras y quedan pendientes de su propia PR.
+Los scripts de QA `scripts/qa/estado-abono-*` mencionados en la allowlist del abono no van en esta PR (esperan el formato de cifras de la fase aparte); quedan en la rama original como respaldo.

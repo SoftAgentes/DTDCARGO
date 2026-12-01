@@ -1488,3 +1488,5 @@ Allowlist de producto de esta reconstrucción:
 - lib/studio/pdf/__tests__/papel-bd076.test.ts
 
 Adendas propias en ambas specs y handoff .agents/handoffs/task_024763179cbe.md. No modifica consultas, saldos, rutas, orden, imágenes, notas ni numeración. Validación y pendientes en el handoff; no declara terminadas las SDD completas.
+
+Nota de PR: en la PR #844 las cifras de los impresos siguen en en-US (`USD 1,234.50`); el formato `1.234,50` pertenece a la fase de cifras (spec 0687) y no se adopta aquí.
