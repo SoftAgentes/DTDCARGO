@@ -121,13 +121,13 @@ describe("RateSnapshotDrawer · vigencia de la vista previa", () => {
     await abrir();
     manual();
     await debounce();
-    expect(screen.getByText("$1,600.00")).toBeInTheDocument();
+    expect(screen.getByText("$1.600,00")).toBeInTheDocument();
     expect(submit()).toBeEnabled();
 
     const siguiente = deferred<PreviewResult>();
     actions.preview.mockReturnValueOnce(siguiente.promise);
     fireEvent.change(screen.getByLabelText(K + "per_cbm"), { target: { value: "900" } });
-    expect(screen.queryByText("$1,600.00")).not.toBeInTheDocument();
+    expect(screen.queryByText("$1.600,00")).not.toBeInTheDocument();
     expect(screen.getByText(K + "preview_loading")).toBeInTheDocument();
     intentarConPreviewInvalida();
     await debounce();
@@ -135,7 +135,7 @@ describe("RateSnapshotDrawer · vigencia de la vista previa", () => {
     intentarConPreviewInvalida();
 
     await act(async () => { siguiente.resolve({ ok: true, snapshot: snapshot(900) }); });
-    expect(screen.getByText("$1,800.00")).toBeInTheDocument();
+    expect(screen.getByText("$1.800,00")).toBeInTheDocument();
     expect(submit()).toBeEnabled();
     await act(async () => { fireEvent.click(submit()); });
     expect(actions.elevated).toHaveBeenCalledTimes(1);
@@ -152,10 +152,10 @@ describe("RateSnapshotDrawer · vigencia de la vista previa", () => {
     fireEvent.change(screen.getByLabelText(K + "per_cbm"), { target: { value: "900" } });
     await debounce();
     await act(async () => { actual.resolve({ ok: true, snapshot: snapshot(900) }); });
-    expect(screen.getByText("$1,800.00")).toBeInTheDocument();
+    expect(screen.getByText("$1.800,00")).toBeInTheDocument();
     await act(async () => { anterior.resolve({ ok: true, snapshot: snapshot(800) }); });
-    expect(screen.queryByText("$1,600.00")).not.toBeInTheDocument();
-    expect(screen.getByText("$1,800.00")).toBeInTheDocument();
+    expect(screen.queryByText("$1.600,00")).not.toBeInTheDocument();
+    expect(screen.getByText("$1.800,00")).toBeInTheDocument();
     expect(submit()).toBeEnabled();
   });
 
@@ -170,13 +170,13 @@ describe("RateSnapshotDrawer · vigencia de la vista previa", () => {
     fireEvent.change(screen.getByLabelText(K + "per_cbm"), { target: { value: "900" } });
     await debounce();
     fireEvent.change(screen.getByLabelText(K + "per_cbm"), { target: { value: "800" } });
-    expect(screen.queryByText("$1,600.00")).not.toBeInTheDocument();
+    expect(screen.queryByText("$1.600,00")).not.toBeInTheDocument();
     intentarConPreviewInvalida();
     await debounce();
     await act(async () => { intermedia.resolve({ ok: true, snapshot: snapshot(900) }); });
     intentarConPreviewInvalida();
     await act(async () => { actual.resolve({ ok: true, snapshot: snapshot(800) }); });
-    expect(screen.getByText("$1,600.00")).toBeInTheDocument();
+    expect(screen.getByText("$1.600,00")).toBeInTheDocument();
     expect(submit()).toBeEnabled();
     expect(actions.preview).toHaveBeenCalledTimes(3);
   });
@@ -198,7 +198,7 @@ describe("RateSnapshotDrawer · vigencia de la vista previa", () => {
     expect(screen.queryByText("warehouse_cn.rate.err.generic")).not.toBeInTheDocument();
     intentarConPreviewInvalida();
     await debounce();
-    expect(screen.getByText("$1,800.00")).toBeInTheDocument();
+    expect(screen.getByText("$1.800,00")).toBeInTheDocument();
     expect(submit()).toBeEnabled();
   });
 
@@ -214,11 +214,11 @@ describe("RateSnapshotDrawer · vigencia de la vista previa", () => {
     fireEvent.click(screen.getByRole("radio", { name: K + "mode_quote" }));
     fireEvent.change(screen.getByLabelText(K + "quote"), { target: { value: Q1 } });
     await debounce();
-    expect(screen.getByText("$1,600.00")).toBeInTheDocument();
+    expect(screen.getByText("$1.600,00")).toBeInTheDocument();
     const siguiente = deferred<PreviewResult>();
     actions.preview.mockReturnValueOnce(siguiente.promise);
     fireEvent.change(screen.getByLabelText(K + "quote"), { target: { value: Q2 } });
-    expect(screen.queryByText("$1,600.00")).not.toBeInTheDocument();
+    expect(screen.queryByText("$1.600,00")).not.toBeInTheDocument();
     intentarConPreviewInvalida();
     await debounce();
     await act(async () => { siguiente.resolve({ ok: true, snapshot: snapshot(900) }); });
@@ -234,7 +234,7 @@ describe("RateSnapshotDrawer · vigencia de la vista previa", () => {
     fireEvent.change(screen.getByLabelText(K + "reason"), { target: { value: "Otro motivo suficientemente largo" } });
     await debounce();
     expect(actions.preview).toHaveBeenCalledTimes(1);
-    expect(screen.getByText("$1,600.00")).toBeInTheDocument();
+    expect(screen.getByText("$1.600,00")).toBeInTheDocument();
     expect(submit()).toBeEnabled();
   });
 
@@ -260,8 +260,8 @@ describe("RateSnapshotDrawer · vigencia de la vista previa", () => {
     expect(actions.preview).toHaveBeenLastCalledWith(expect.objectContaining({ receiptId: nuevoReceipt, service: nuevoServicio }));
     await act(async () => { actual.resolve({ ok: true, snapshot: snapshot(900, nuevoServicio, nuevoReceipt) }); });
     await act(async () => { anterior.resolve({ ok: true, snapshot: snapshot(800) }); });
-    expect(screen.getByText("$1,800.00")).toBeInTheDocument();
-    expect(screen.queryByText("$1,600.00")).not.toBeInTheDocument();
+    expect(screen.getByText("$1.800,00")).toBeInTheDocument();
+    expect(screen.queryByText("$1.600,00")).not.toBeInTheDocument();
     await act(async () => { fireEvent.click(submit()); });
     expect(actions.elevated).toHaveBeenCalledWith(expect.objectContaining({ receiptId: nuevoReceipt, service: nuevoServicio }));
   });
@@ -319,7 +319,7 @@ describe("RateSnapshotDrawer · servicio durante el guardado", () => {
       });
       expect(selector).toHaveValue(LCL);
       expect(actions.load).toHaveBeenLastCalledWith(RID, LCL);
-      expect(screen.getByText("$1,160.00")).toBeInTheDocument();
+      expect(screen.getByText("$1.160,00")).toBeInTheDocument();
       expect(actions.freeze).toHaveBeenCalledTimes(1);
     },
   );
@@ -333,7 +333,7 @@ describe("RateSnapshotDrawer · vigencia de la carga", () => {
     await debounce();
     fireEvent.change(screen.getByLabelText(K + "reason"), { target: { value: "Otro motivo suficientemente largo" } });
     expect(actions.load).toHaveBeenCalledTimes(1);
-    expect(screen.getByText("$1,600.00")).toBeInTheDocument();
+    expect(screen.getByText("$1.600,00")).toBeInTheDocument();
   });
 
   it("DDP → LCL → DDP conserva la última selección si LCL responde al final", async () => {
@@ -349,8 +349,8 @@ describe("RateSnapshotDrawer · vigencia de la carga", () => {
     expect(actions.load).toHaveBeenNthCalledWith(2, RID, LCL);
     expect(actions.load).toHaveBeenNthCalledWith(3, RID, DDP);
     expect(screen.getByLabelText(K + "service")).toHaveValue(DDP);
-    expect(screen.getByText("$1,800.00")).toBeInTheDocument();
-    expect(screen.queryByText("$1,160.00")).not.toBeInTheDocument();
+    expect(screen.getByText("$1.800,00")).toBeInTheDocument();
+    expect(screen.queryByText("$1.160,00")).not.toBeInTheDocument();
     expect(submit()).toBeEnabled();
     await act(async () => { fireEvent.click(submit()); });
     expect(actions.freeze).toHaveBeenCalledWith(expect.objectContaining({ service: DDP, rateId: `rate-${DDP}` }));
@@ -366,8 +366,8 @@ describe("RateSnapshotDrawer · vigencia de la carga", () => {
     });
     await act(async () => { segunda.resolve(drawerData(900, DDP, RID2)); });
     await act(async () => { primera.resolve(drawerData(850)); });
-    expect(screen.getByText("$1,800.00")).toBeInTheDocument();
-    expect(screen.queryByText("$1,700.00")).not.toBeInTheDocument();
+    expect(screen.getByText("$1.800,00")).toBeInTheDocument();
+    expect(screen.queryByText("$1.700,00")).not.toBeInTheDocument();
     await act(async () => { fireEvent.click(submit()); });
     expect(actions.freeze).toHaveBeenCalledWith(expect.objectContaining({ receiptId: RID2 }));
   });
@@ -385,7 +385,7 @@ describe("RateSnapshotDrawer · vigencia de la carga", () => {
       fireEvent.change(screen.getByLabelText(K + "service"), { target: { value: DDP } });
     });
     expect(screen.queryByText("warehouse_cn.rate.err.generic")).not.toBeInTheDocument();
-    expect(screen.getByText("$1,800.00")).toBeInTheDocument();
+    expect(screen.getByText("$1.800,00")).toBeInTheDocument();
     expect(submit()).toBeEnabled();
   });
 });

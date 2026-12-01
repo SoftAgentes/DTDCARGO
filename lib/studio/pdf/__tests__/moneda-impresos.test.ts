@@ -16,14 +16,15 @@ describe("SDD-0687: moneda de impresos", () => {
     const nota = notaPagosEnAnuladas(pagos, montoConMoneda);
     expect(nota).toContain("USD 1,234.50 y VES 2,500.25");
     expect(nota).toContain("(F-A, F-B)");
-    expect(notaPagosEnAnuladas(pagos)).toContain("1,234.50");
+    // Sin formateador propio, la pantalla usa el formateador único (SDD-0687 fase 3).
+    expect(notaPagosEnAnuladas(pagos)).toContain("1.234,50");
     expect(notaPagosEnAnuladas([], montoConMoneda)).toBeNull();
   });
   it("formatea ambos importes de sobrepagos sin cambiar otros consumidores", () => {
     const lugar = { donde: "libro" as const, porPagar: 2345.75 };
     expect(notaSobrepagos(1234.5, "USD", lugar, montoConMoneda)).toContain("USD 1,234.50");
     expect(notaSobrepagos(1234.5, "USD", lugar, montoConMoneda)).toContain("USD 2,345.75");
-    expect(notaSobrepagos(1234.5, "USD", lugar)).toContain("1,234.50");
+    expect(notaSobrepagos(1234.5, "USD", lugar)).toContain("1.234,50");
     expect(notaSobrepagos(0, "USD", lugar, montoConMoneda)).toBeNull();
   });
 });

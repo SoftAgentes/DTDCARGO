@@ -5,6 +5,7 @@
  * (la fuente única público↔ERP) para que el portal muestre los mismos estados
  * y colores que el tracking público y el Studio.
  */
+import { fmtAmount } from "@/lib/shared/cifras";
 import type { ShipmentService, ShipmentStatus } from "@/lib/shared/shipment-public";
 import {
   type InvoiceStatus,
@@ -422,18 +423,14 @@ export const INVOICE_TONE_COLOR: Record<InvoiceBadgeTone, string> = {
 /**
  * Formatea un monto de factura de cara al cliente: separador de miles + 2
  * decimales y el CÓDIGO de moneda (no símbolo). USDT no es ISO 4217, así que por
- * coherencia mostramos el código para las cuatro monedas. Ej: "USD 1,250.00".
+ * coherencia mostramos el código para las cuatro monedas. Ej: "USD 1.250,00"
+ * (SDD-0687: el formateador único). Un monto no válido se ve "USD —".
  */
 export function formatInvoiceAmount(
   amount: number,
   currency: InvoiceCurrency,
 ): string {
-  const n = Number.isFinite(amount) ? amount : 0;
-  const formatted = new Intl.NumberFormat("en-US", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(n);
-  return `${currency} ${formatted}`;
+  return `${currency} ${fmtAmount(amount)}`;
 }
 
 /** Una fila de "Mis facturas" (read-only). */

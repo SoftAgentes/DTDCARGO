@@ -11,6 +11,7 @@
  * costos en USD canónico (el toggle VES es solo display).
  */
 
+import { fmtMonto } from "@/lib/shared/cifras";
 import { SERVICE_LABELS } from "@/lib/shared/shipment-public";
 import type { ShipmentService } from "@/lib/studio/shipment-types";
 import { invoiceUsdAmount } from "@/lib/studio/fidelizacion/types";
@@ -252,12 +253,8 @@ export function fmtMoney(
   rate: number,
 ): string {
   const value = convertUsd(usd, currency, rate);
-  const symbol = currency === "VES" ? "Bs." : "$";
-  const formatted = value.toLocaleString("en-US", {
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 0,
-  });
-  return `${symbol}${formatted}`;
+  // SDD-0687: el formateador único, sin decimales como antes (`$1.235`).
+  return fmtMonto(value, { simbolo: currency === "VES" ? "Bs." : "$", min: 0, max: 0 });
 }
 
 // ── Match de templates por ruta ───────────────────────────────

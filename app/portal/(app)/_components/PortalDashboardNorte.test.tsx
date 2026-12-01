@@ -2,7 +2,7 @@
  * SDD-0556 · La portada del portal cuando las facturas no se pudieron leer.
  *
  * Antes, un error al leer facturas devolvía una lista vacía y la portada decía
- * «Saldo pendiente USD 0.00 · al día»: un dato falso con cara de verdad. Ahora
+ * «Saldo pendiente USD 0,00 · al día»: un dato falso con cara de verdad. Ahora
  * `getDashboardKpis` marca `invoicesAvailable: false` y la portada dice «No
  * disponible», sin tumbar envíos ni el resto del tablero.
  *
@@ -118,8 +118,8 @@ describe("PortalDashboardNorte · foco de «Próximo arribo» (SDD-0686 fase 4)"
 describe("PortalDashboardNorte · facturas no disponibles (SDD-0556)", () => {
   it("con las facturas leídas: montos, «por pagar» y la tarjeta de saldo", () => {
     montar(kpis());
-    expect(tarjeta("Facturado")).toHaveTextContent("USD 1,000.00");
-    expect(tarjeta("Saldo pendiente")).toHaveTextContent("USD 600.00");
+    expect(tarjeta("Facturado")).toHaveTextContent("USD 1.000,00");
+    expect(tarjeta("Saldo pendiente")).toHaveTextContent("USD 600,00");
     expect(tarjeta("Saldo pendiente")).toHaveTextContent("por pagar");
     expect(screen.getByText(/2 envíos activos · 1 factura pendiente/)).toBeInTheDocument();
     expect(screen.getByText("1 factura por pagar")).toBeInTheDocument();
@@ -143,8 +143,8 @@ describe("PortalDashboardNorte · facturas no disponibles (SDD-0556)", () => {
     expect(tarjeta("Saldo pendiente")).toHaveTextContent("No disponible");
     expect(screen.queryByText("1 factura por pagar")).toBeNull();
     expect(screen.queryByText(/facturas? por pagar/)).toBeNull();
-    expect(screen.queryByText(/USD 600\.00/)).toBeNull();
-    expect(screen.queryByText(/USD 1,000\.00/)).toBeNull();
+    expect(screen.queryByText(/USD 600,00/)).toBeNull();
+    expect(screen.queryByText(/USD 1\.000,00/)).toBeNull();
     expect(screen.queryByText("al día")).toBeNull();
     expect(screen.queryByRole("link", { name: /Ver facturas/ })).toBeNull();
     expect(screen.getByText(/2 envíos activos · facturas no disponibles por ahora/)).toBeInTheDocument();
@@ -154,9 +154,9 @@ describe("PortalDashboardNorte · facturas no disponibles (SDD-0556)", () => {
 });
 
 describe("PortalDashboardNorte · nunca «al día» con algo por pagar (SDD-0556)", () => {
-  it("USD 400/100 más VES 2000/2000: «USD 300.00 · por pagar», sin «al día»", () => {
+  it("USD 400/100 más VES 2000/2000: «USD 300,00 · por pagar», sin «al día»", () => {
     // Las cifras salen de `resumenDeCuenta`, como en `getDashboardKpis`. Antes
-    // la moneda dominante era VES (2000 > 400) y la portada decía «VES 0.00 ·
+    // la moneda dominante era VES (2000 > 400) y la portada decía «VES 0,00 ·
     // al día» con una factura pendiente en USD.
     const r = resumenDeCuenta([
       fila({ code: "F-USD", currency: "USD", total: 400, paid: 100 }),
@@ -171,7 +171,7 @@ describe("PortalDashboardNorte · nunca «al día» con algo por pagar (SDD-0556
         pendingInvoiceCount: r.facturasPorPagar,
       }),
     );
-    expect(tarjeta("Saldo pendiente")).toHaveTextContent("USD 300.00");
+    expect(tarjeta("Saldo pendiente")).toHaveTextContent("USD 300,00");
     expect(tarjeta("Saldo pendiente")).toHaveTextContent("por pagar");
     expect(screen.queryByText("al día")).toBeNull();
     expect(screen.getByText("1 factura por pagar")).toBeInTheDocument();

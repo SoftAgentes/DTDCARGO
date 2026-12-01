@@ -4,7 +4,7 @@
  *  - al abrir: franja de totales y detalle por cliente con «Total del contenedor»;
  *  - SDD-0690 (versión B): «Total del embarque», «Pagado» y «Saldo» sólo si la página pasó
  *    `montos`, con «Sin facturar» (las pre-órdenes) como desglose; sin facturas, «Sin precio»,
- *    nunca $0.00. El total del detalle lleva a la factura o a la pre-orden.
+ *    nunca $0,00. El total del detalle lleva a la factura o a la pre-orden.
  * Datos inventados.
  */
 import { cleanup, render, screen, within } from "@testing-library/react";
@@ -135,26 +135,26 @@ describe("EmbarquesClient · franja y detalle por cliente (SDD-0661)", () => {
     );
     await userEvent.click(cabecera("DDP 64"));
     const franja = within(region("DDP 64")).getByLabelText("Totales de DDP 64");
-    expect(franja.textContent).toContain("Total del embarque$12,345.50Sin facturar $345.50");
-    expect(franja.textContent).toContain("Pagado$5,000.00");
-    expect(franja.textContent).toContain("Saldo$7,345.50");
+    expect(franja.textContent).toContain("Total del embarque$12.345,50Sin facturar $345,50");
+    expect(franja.textContent).toContain("Pagado$5.000,00");
+    expect(franja.textContent).toContain("Saldo$7.345,50");
     expect(franja.textContent).not.toMatch(/Por cobrar|Cobrado/);
     expect(within(region("DDP 64")).getByText(/1 factura está en otra moneda/)).toBeTruthy();
 
     const tabla = within(region("DDP 64")).getByRole("table", { name: /^Detalle por cliente$/ });
-    expect(fila(tabla, /Cliente Uno/).slice(5)).toEqual(["$12,000.00", "$5,000.00", "$7,000.00"]);
-    expect(fila(tabla, /Cliente Dos/).slice(5)).toEqual(["$345.50", "$0.00", "$345.50"]);
-    expect(fila(tabla, /Total del contenedor/).slice(5)).toEqual(["$12,345.50", "$5,000.00", "$7,345.50"]);
+    expect(fila(tabla, /Cliente Uno/).slice(5)).toEqual(["$12.000,00", "$5.000,00", "$7.000,00"]);
+    expect(fila(tabla, /Cliente Dos/).slice(5)).toEqual(["$345,50", "$0,00", "$345,50"]);
+    expect(fila(tabla, /Total del contenedor/).slice(5)).toEqual(["$12.345,50", "$5.000,00", "$7.345,50"]);
   });
 
-  it("sin facturas dice «Sin precio», nunca $0.00", async () => {
+  it("sin facturas dice «Sin precio», nunca $0,00", async () => {
     render(
       <EmbarquesClient pestanaInicial="all" shipments={ENVIOS} adjuntos={undefined} contenedores={DATOS} montos={MONTOS} />,
     );
     await userEvent.click(cabecera("DDP 65"));
     const franja = within(region("DDP 65")).getByLabelText("Totales de DDP 65");
     expect(franja.textContent).toContain("Total del embarqueSin precio");
-    expect(franja.textContent).not.toContain("$0.00");
+    expect(franja.textContent).not.toContain("$0,00");
     const tabla = within(region("DDP 65")).getByRole("table", { name: /^Detalle por cliente$/ });
     expect(fila(tabla, /Total del contenedor/).slice(5)).toEqual(["Sin precio", "Sin precio", "Sin precio"]);
   });

@@ -1,60 +1,42 @@
 /**
- * lib/money.ts · El formato de plata del ERP. Punto único.
+ * lib/money.ts · El formato de plata del sistema. Fachada del formateador único.
  *
- * Antes de esto había **21 definiciones propias de `fmtUsd`** repartidas por
- * `app/` y `lib/`, con **13 comportamientos distintos**: el mismo 1234.5 salía
- * `$1,234.50` en Nómina, `$1,235` en Kommo, `$1K` en Reportes y
- * `USD 1.234,50` en el móvil del empleado. El cero salía de cinco formas y el
- * negativo de tres (`-$80`, `$-80`, `−$80` con U+2212).
+ * Historia: antes de 2026-08-11 había 21 definiciones propias de `fmtUsd`
+ * repartidas por `app/` y `lib/`, con 13 comportamientos distintos. Ese día se
+ * unificaron aquí en `$1,234.50` (en-US).
  *
- * Decisión del founder (2026-08-11):
- *   - Todo el ERP muestra la plata igual: `$1,234.50` (en-US, 2 decimales).
- *   - Kommo, Costing y Dirección recuperan los centavos que redondeaban.
- *   - El móvil del empleado deja de usar `es-VE` y se alinea con el resto.
- *   - **Única excepción:** los KPI de Reportes siguen compactos (`fmtUsdCompact`).
+ * Decisión de Sam (2026-11-20, SDD-0687), que sustituye la de 2026-08-11:
+ *   - Todo el sistema muestra las cifras con punto de miles y coma decimal:
+ *     `$1.234,50` (decisión 1 A: símbolo `$` delante, no `USD`).
+ *   - El negativo lleva el signo delante del símbolo: `-$1.234,50`.
+ *   - Un número no válido (`NaN`, infinito, sin dato) se ve «—», no `$0,00`
+ *     (decisión 8 A).
+ *   - Los KPI compactos: `$1,2K` · `$1,25M` (decisión 7 A).
+ *   - La tasa de cambio, con 4 decimales fijos: `36,5000` (decisión 5 A).
+ *   - El mismo formato en todos los idiomas del ERP (decisión 3 A).
+ *   Las decisiones 3, 5, 7 y 8 van con la propuesta A por defecto; Sam puede
+ *   cambiarlas antes de publicar (enmienda §15 de la spec).
  *
- * ⚠️ NO confundir con `formatCurrency` de `lib/i18n/format.ts`: ése es
- * locale-aware para el IDIOMA de la UI (`es-VE` | `zh-CN`) y no admite `en-US`.
- * Son dos problemas distintos — el idioma del usuario y el formato contable.
+ * La implementación vive en `lib/shared/cifras.ts`, junto al analizador de lo
+ * que se teclea, porque la importan la web pública, el Portal, el Studio y el
+ * móvil. Este archivo la reexporta para no tocar de un golpe sus importadores.
+ *
+ * ⚠️ Lo que se guarda o viaja entre sistemas (base de datos, API, CSV) sigue
+ * siendo número de máquina (`1234.50`). Estos formateadores son solo para lo
+ * que lee una persona; nunca los uses para escribir un archivo.
  */
 
-const USD = new Intl.NumberFormat("en-US", {
-  style: "currency",
-  currency: "USD",
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
-});
-
-const PLAIN = new Intl.NumberFormat("en-US", {
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
-});
-
-/** `$1,234.50` · `-$80.25` · `$0.00`. El formato por defecto del ERP. */
-export function fmtUsd(n: number): string {
-  const v = Number(n);
-  return USD.format(Number.isFinite(v) ? v : 0);
-}
-
-/**
- * `1,234.50` — sin símbolo. Para los sitios que ya escriben `USD` o `$` al
- * lado (rendiciones impresas, cobranzas, el texto de WhatsApp del cotizador).
- */
-export function fmtAmount(n: number): string {
-  const v = Number(n);
-  return PLAIN.format(Number.isFinite(v) ? v : 0);
-}
-
-/**
- * `$1K` · `$1.25M` · `$850` — para KPIs donde el ancho manda y el centavo es
- * ruido. Sólo lo usan las tarjetas de Reportes; no lo repliques por comodidad.
- */
-export function fmtUsdCompact(n: number): string {
-  const v = Number(n);
-  if (!Number.isFinite(v)) return "$0";
-  const sign = v < 0 ? "-" : "";
-  const abs = Math.abs(v);
-  if (abs >= 1_000_000) return `${sign}$${(abs / 1_000_000).toFixed(2)}M`;
-  if (abs >= 1_000) return `${sign}$${Math.round(abs / 1000)}K`;
-  return `${sign}$${Math.round(abs).toLocaleString("en-US")}`;
-}
+export {
+  SIN_DATO,
+  fmtAmount,
+  fmtMedida,
+  fmtMonto,
+  fmtNumero,
+  fmtNumeroCompacto,
+  fmtTasa,
+  fmtUsd,
+  fmtUsdCompact,
+  type CifraEntrada,
+  type OpcionesFormato,
+  type OpcionesMonto,
+} from "@/lib/shared/cifras";

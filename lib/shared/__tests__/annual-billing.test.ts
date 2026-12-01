@@ -27,8 +27,8 @@ describe("annual billing · decodificación y precisión exacta", () => {
     const partial: AnnualBilling = { state: "sin_tasa", subtotalUsd: "900719925474099312345.67", sinTasaCount: 2 };
     const result = sumAnnualBilling([{ key: "A", billing: partial }, { key: "A", billing: partial }, { key: "B", billing: decodeAnnualBilling(wire("-0.01")) }]);
     expect(result).toEqual({ state: "sin_tasa", subtotalUsd: "1801439850948198624691.33", sinTasaCount: 2 });
-    expect(formatAnnualUsd(result.subtotalUsd)).toBe("$1,801,439,850,948,198,624,691.33");
-    expect(formatAnnualUsd("-0.01")).toBe("−$0.01");
+    expect(formatAnnualUsd(result.subtotalUsd)).toBe("$1.801.439.850.948.198.624.691,33");
+    expect(formatAnnualUsd("-0.01")).toBe("-$0,01");
     expect(formatAnnualUsd(null)).toBe("—");
   });
   it("inválido/null no pasa a cero y error no pasa a falta de tasa", () => {

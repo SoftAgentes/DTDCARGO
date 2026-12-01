@@ -34,16 +34,16 @@ function vista(tasaHoy: TasaReferencial | null, k = kpis) {
 describe("0629 · Cobranzas en Bs", () => {
   it("con la tasa de hoy: USD, equivalente, tasa y casos sin tasa", () => {
     const card = within(vista({ rate: 36.5, source: "bcv", validOn: HOY })!);
-    expect(card.getByText("$1,000.00")).toBeInTheDocument();
-    expect(card.getByText("≈ Bs 36,500.00")).toBeInTheDocument();
-    expect(card.getByText("Tasa BCV 36.5000 Bs/USD del 2026-11-13")).toBeInTheDocument();
+    expect(card.getByText("$1.000,00")).toBeInTheDocument();
+    expect(card.getByText("≈ Bs 36.500,00")).toBeInTheDocument();
+    expect(card.getByText("Tasa BCV 36,5000 Bs/USD del 2026-11-13")).toBeInTheDocument();
     expect(card.getByText(/1 caso sin tasa fuera de este total/)).toBeInTheDocument();
     expect(card.getByText(/Equivalente referencial/)).toBeInTheDocument();
   });
 
   it("con una tasa vieja: avisa la fecha", () => {
     const card = within(vista({ rate: 35, source: "manual", validOn: "2026-11-10" })!);
-    expect(card.getByText("≈ Bs 35,000.00")).toBeInTheDocument();
+    expect(card.getByText("≈ Bs 35.000,00")).toBeInTheDocument();
     expect(card.getByRole("note")).toHaveTextContent("No hay tasa del 2026-11-13");
   });
 

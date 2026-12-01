@@ -141,7 +141,7 @@ describe("el saldo del ERP = el saldo del portal", () => {
     expect(ledger.voidedPayments).toEqual([
       { code: "F-2", reference: "SHP-1", amount: 300, currency: "USD" },
     ]);
-    expect(notaPagosEnAnuladas(ledger.voidedPayments)).toContain("USD 300.00");
+    expect(notaPagosEnAnuladas(ledger.voidedPayments)).toContain("USD 300,00");
   });
 
   it("delega la moneda al ledger compartido, que sigue a la DEUDA, no al mayor facturado", () => {

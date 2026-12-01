@@ -64,18 +64,18 @@ afterEach(() => {
 
 describe("/portal/finanzas · KPIs sin anuladas (SDD-0556)", () => {
   it("lo facturado y el saldo pendiente no cuentan las anuladas; la nota informa lo pagado en ellas", async () => {
-    // Antes: facturado USD 11,499.00 y saldo USD 10,799.00.
+    // Antes: facturado USD 11.499,00 y saldo USD 10.799,00.
     h.facturas = [
       factura({ code: "F-VIVA", total: 1000, paid: 400 }),
       factura({ code: "F-ANULADA-1", status: "anulada", total: 9999 }),
       factura({ code: "F-ANULADA-2", status: "anulada", total: 500, paid: 300 }),
     ];
     await abrir();
-    expect(kpi("Total facturado")).toHaveTextContent("USD 1,000.00");
-    expect(kpi("Pagado")).toHaveTextContent("USD 400.00");
-    expect(kpi("Saldo pendiente")).toHaveTextContent("USD 600.00");
+    expect(kpi("Total facturado")).toHaveTextContent("USD 1.000,00");
+    expect(kpi("Pagado")).toHaveTextContent("USD 400,00");
+    expect(kpi("Saldo pendiente")).toHaveTextContent("USD 600,00");
     expect(
-      screen.getByText(/Recibimos USD 300\.00 en pagos de facturas que después se anularon \(F-ANULADA-2\)\. No se descuentan de tu saldo pendiente/),
+      screen.getByText(/Recibimos USD 300,00 en pagos de facturas que después se anularon \(F-ANULADA-2\)\. No se descuentan de tu saldo pendiente/),
     ).toBeInTheDocument();
   });
 
@@ -85,17 +85,17 @@ describe("/portal/finanzas · KPIs sin anuladas (SDD-0556)", () => {
       factura({ code: "F-VES", currency: "VES", status: "anulada", total: 999999, paid: 100 }),
     ];
     await abrir();
-    expect(kpi("Total facturado")).toHaveTextContent("USD 500.00");
+    expect(kpi("Total facturado")).toHaveTextContent("USD 500,00");
     expect(screen.queryByText(/Tienes facturas en otras monedas/)).toBeNull();
     // Su pago no desaparece por estar en otra moneda.
-    expect(screen.getByText(/Recibimos VES 100\.00 en pagos de facturas que después se anularon/)).toBeInTheDocument();
+    expect(screen.getByText(/Recibimos VES 100,00 en pagos de facturas que después se anularon/)).toBeInTheDocument();
   });
 
   it("la anulada sigue en la lista con el monto tachado y sin «Saldo»", async () => {
     h.facturas = [factura({ code: "F-ANULADA-2", status: "anulada", total: 500, paid: 300 })];
     await abrir();
     const fila = screen.getByRole("link", { name: "Ver detalle de la factura F-ANULADA-2" });
-    expect(within(fila).getByText("USD 500.00")).toHaveClass("line-through");
+    expect(within(fila).getByText("USD 500,00")).toHaveClass("line-through");
     expect(within(fila).queryByText("Saldo")).toBeNull();
   });
 
@@ -104,7 +104,7 @@ describe("/portal/finanzas · KPIs sin anuladas (SDD-0556)", () => {
     h.errorFacturas = error;
     await expect(PortalFinanzasPage()).rejects.toBe(error);
     expect(screen.queryByText("Todavía no tienes facturas.")).toBeNull();
-    expect(screen.queryByText(/USD 0\.00/)).toBeNull();
+    expect(screen.queryByText(/USD 0,00/)).toBeNull();
   });
 
   it("con un sobrepago, la nota explica por qué facturado − pagado no da el saldo pendiente", async () => {
@@ -113,10 +113,10 @@ describe("/portal/finanzas · KPIs sin anuladas (SDD-0556)", () => {
       factura({ code: "F-P2", total: 200, paid: 0 }),
     ];
     await abrir();
-    expect(kpi("Total facturado")).toHaveTextContent("USD 300.00");
-    expect(kpi("Pagado")).toHaveTextContent("USD 120.00");
-    expect(kpi("Saldo pendiente")).toHaveTextContent("USD 200.00");
-    expect(screen.getByText("«Pagado» incluye USD 20.00 pagados de más en facturas ya pagadas, que no se descuentan de tu saldo pendiente: escríbele a tu asesor para aplicarlos a otra factura o pedir su devolución.")).toBeInTheDocument();
+    expect(kpi("Total facturado")).toHaveTextContent("USD 300,00");
+    expect(kpi("Pagado")).toHaveTextContent("USD 120,00");
+    expect(kpi("Saldo pendiente")).toHaveTextContent("USD 200,00");
+    expect(screen.getByText("«Pagado» incluye USD 20,00 pagados de más en facturas ya pagadas, que no se descuentan de tu saldo pendiente: escríbele a tu asesor para aplicarlos a otra factura o pedir su devolución.")).toBeInTheDocument();
   });
 
   it("sin anuladas no hay nota", async () => {
@@ -124,6 +124,6 @@ describe("/portal/finanzas · KPIs sin anuladas (SDD-0556)", () => {
     await abrir();
     expect(screen.queryByText(/facturas que después se anularon/)).toBeNull();
     expect(screen.queryByText(/pagados de más/)).toBeNull();
-    expect(kpi("Saldo pendiente")).toHaveTextContent("USD 600.00");
+    expect(kpi("Saldo pendiente")).toHaveTextContent("USD 600,00");
   });
 });
