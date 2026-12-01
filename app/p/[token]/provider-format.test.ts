@@ -15,6 +15,8 @@ describe("formato del enlace de proveedores", () => {
     expect(formatProviderNumber(1234.5, "en", 2, 2)).toBe("1,234.50");
     expect(formatProviderNumber(1234.5, "zh", 2, 2)).toBe("1,234.50");
     expect(formatProviderNumber(12345.5, "es", 2, 2)).toBe("12.345,50");
+    // es-ES no agrupa 4 cifras: el proveedor en español ve 1234,50 (decisión 10 A).
+    expect(formatProviderNumber(1234.5, "es", 2, 2)).toBe("1234,50");
     expect(formatProviderNumber(0.5, "es", 3, 2)).toBe("0,50");
   });
 

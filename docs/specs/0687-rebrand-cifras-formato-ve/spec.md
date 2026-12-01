@@ -933,10 +933,13 @@ de cierre de la fase 4 (PR #851); cuando entre a `main`, se trae `main` con merg
   mensaje del mínimo usan el helper. Las props de `/tarifas` siguen viajando
   como número; solo cambia cómo se muestran.
 - `UltimoKmCalculator`, `CotizadorFletes` y `CbmExplicador`: el desglose y el
-  total pasan a `fmtAmount`/`fmtNumero`; `CbmExplicador` ya no arma el formato a
-  mano, usa el helper (ahora agrupa desde 1.000, igual que el resto).
+  total pasan a `fmtAmount`/`fmtNumero`; `CbmExplicador` ya agrupaba a mano en
+  formato venezolano y ahora usa el helper (mismo resultado, un solo formateador).
 - `lib/calculadora.ts`: el texto de «tramo más cercano» y el texto de WhatsApp
-  de la calculadora (`Estimado web: US$1.700,00`) usan `fmtUsd`. Es texto que
+  de la calculadora (`Estimado web: US$1.700,00`, `CBM total: 2,125 m³`, peso con
+  `fmtNumero`) usan el helper, para que el CBM no se lea como miles junto al
+  monto. En el formulario, los m³ y kg del desglose y de las dimensiones también
+  pasan por `fmtMedida`/`fmtNumero`. Es texto que
   lee una persona del equipo; no es dato máquina.
 - Importador de documentos (`DocumentCalculator`, `DocumentEditor`): en
   español usa el formateador único; **zh y en conservan el formato de su
@@ -950,8 +953,10 @@ idioma del proveedor (`zh-CN`, `es-ES`, `en-US`); solo se le añadió
 `en-US` fijo sin mirar el idioma: ahora cantidad, monto, peso y CBM de la tabla
 del packing list siguen el idioma del proveedor (vía `provider-format.ts`). Se
 eligió eso, y no el formateador único, porque la decisión 10 A dice que el
-enlace conserva el idioma del proveedor: uno en español ve `1.234,50` (`es-ES`
-no agrupa 4 cifras) y uno en inglés o chino, `1,234.50`. Si Sam elige la B
+enlace conserva el idioma del proveedor: uno en español ve `1234,50` (`es-ES`
+no agrupa 4 cifras) y `12.345,50`; uno en inglés o chino, `1,234.50`. Un proveedor
+en español ve entonces `1234,50` en el enlace mientras el importador muestra
+`1.234,50`; es coherente con la decisión 10 A y se unifica solo si Sam elige B. Si Sam elige la B
 después, basta cambiar `provider-format.ts` y el CBM de esa tabla.
 
 **Contrato:** la lista congelada baja de 30 a 25 archivos, de 29 a 17 `en-US` y

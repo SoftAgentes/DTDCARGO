@@ -1,4 +1,4 @@
-import { fmtUsd } from "@/lib/shared/cifras";
+import { fmtMedida, fmtNumero, fmtUsd } from "@/lib/shared/cifras";
 import {
   DESTINOS_NACIONALES,
   PRECIO_TRAMO,
@@ -1340,8 +1340,8 @@ export function whatsappTextFromCotizacion(
   // que le MIENTE al asesor: "0" se lee como un dato, no como un dato ausente.
   const pesoKg = normalizarPeso(input.pesoKg);
   const datos = [
-    `• CBM total: ${input.cbmTotal} m³`,
-    pesoKg > 0 ? `• Peso total: ${pesoKg} kg` : `• Peso total: sin indicar`,
+    `• CBM total: ${fmtMedida(input.cbmTotal)} m³`,
+    pesoKg > 0 ? `• Peso total: ${fmtNumero(pesoKg, { max: 2 })} kg` : `• Peso total: sin indicar`,
     `• Embalaje: ${embalaje}`,
     `• Baterías: ${input.bateria ? "Sí" : "No"}`,
     `• Destino: ${ciudad}`,

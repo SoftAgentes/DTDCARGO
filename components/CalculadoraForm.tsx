@@ -981,10 +981,10 @@ function CbmPorMedidas({
           <p className="text-[11.5px] leading-[1.45]" style={{ color: "var(--calc-ink-secondary)" }}>
             {cbmTotal > 0 ? (
               <>
-                <span className="num font-semibold" style={{ color: "rgba(255,255,255,0.75)" }}>{cbmCaja} m³</span> por
+                <span className="num font-semibold" style={{ color: "rgba(255,255,255,0.75)" }}>{fmtMedida(cbmCaja)} m³</span> por
                 caja ×{" "}
                 <span className="num font-semibold" style={{ color: "rgba(255,255,255,0.75)" }}>{dims.cajas}</span> ={" "}
-                <span className="num font-semibold text-[var(--color-on-accent)]">{cbmTotal} m³</span> — ya
+                <span className="num font-semibold text-[var(--color-on-accent)]">{fmtMedida(cbmTotal)} m³</span> — ya
                 cargado arriba.
               </>
             ) : (
@@ -1256,7 +1256,7 @@ function ResultPanel({
     ...(cot.recargoExcedente > 0
       ? [{
           label: "Excedente de peso",
-          sub: `${excesoKg} kg sobre ${incluidoKg} kg incl.`,
+          sub: `${fmtNumero(excesoKg)} kg sobre ${fmtNumero(incluidoKg)} kg incl.`,
           value: cot.recargoExcedente,
           kind: "add" as const,
           accent: true,
