@@ -230,3 +230,53 @@ describe("AsignarClienteDialog: la vista previa decide el modo rápido", () => {
     expect(dialogo.textContent).toContain("Guardado. Ahora: embarque S-2.");
   });
 });
+
+describe("AsignarClienteDialog: frenos del guardado", () => {
+  it("en DTD-0000, «Guardar» está deshabilitado hasta que llega la vista previa", async () => {
+    let soltar: (v: unknown) => void = () => {};
+    mocks.preview.mockReturnValue(new Promise((r) => { soltar = r; }));
+    const { AsignarClienteDialog } = await import("../AsignarClienteDialog");
+    const user = userEvent.setup();
+    render(<AsignarClienteDialog cola={[{ id: "shp-1", code: "S-1" }]} sinCliente onClose={vi.fn()} />);
+    const dialogo = screen.getByRole("dialog", { name: "Asignar cliente" });
+    const guardar = within(dialogo).getByRole("button", { name: "Guardar" });
+    expect(guardar).toBeDisabled();
+    await user.click(within(dialogo).getByRole("button", { name: "Elegir DTD-1001" }));
+    expect(within(dialogo).getByRole("button", { name: "Guardar" })).toBeDisabled();
+    soltar(resultado("preview"));
+    await within(dialogo).findByText(/Se pasa de DTD-0000 a DTD-1001/);
+    expect(within(dialogo).getByRole("button", { name: "Guardar" })).toBeEnabled();
+  });
+
+  it("dos clics seguidos guardan una sola vez; ni el fondo ni Escape cierran mientras guarda", async () => {
+    let soltar: (v: unknown) => void = () => {};
+    mocks.reassign.mockReturnValue(new Promise((r) => { soltar = r; }));
+    const { AsignarClienteDialog } = await import("../AsignarClienteDialog");
+    const onClose = vi.fn();
+    const user = userEvent.setup();
+    render(
+      <AsignarClienteDialog
+        cola={[{ id: "shp-1", code: "S-1" }, { id: "shp-2", code: "S-2" }]}
+        sinCliente
+        onClose={onClose}
+      />,
+    );
+    const dialogo = screen.getByRole("dialog", { name: "Asignar cliente" });
+    await user.click(within(dialogo).getByRole("button", { name: "Elegir DTD-1001" }));
+    await within(dialogo).findByText(/Se pasa de DTD-0000 a DTD-1001/);
+    const guardar = within(dialogo).getByRole("button", { name: "Guardar" });
+    const siguiente = within(dialogo).getByRole("button", { name: "Guardar y siguiente" });
+    // Mismo tick: el estado todavía no se pintó; el freno es el ref.
+    guardar.click();
+    siguiente.click();
+    await waitFor(() => expect(mocks.reassign).toHaveBeenCalledTimes(1));
+    expect(onClose).not.toHaveBeenCalled();
+    const fondo = dialogo.parentElement as HTMLElement;
+    await user.click(fondo);
+    await user.keyboard("{Escape}");
+    expect(onClose).not.toHaveBeenCalled();
+    soltar(resultado("reassigned"));
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+    expect(mocks.reassign).toHaveBeenCalledTimes(1);
+  });
+});

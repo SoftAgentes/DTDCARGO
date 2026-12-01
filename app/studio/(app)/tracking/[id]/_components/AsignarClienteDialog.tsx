@@ -80,11 +80,18 @@ export function AsignarClienteDialog({
   const [noDisponible, setNoDisponible] = useState(false);
   const [cargando, startPreview] = useTransition();
   const [guardando, setGuardando] = useState(false);
+  // Freno síncrono. `guardando` se fija dentro de la transición de ActionButton y
+  // React no lo pinta hasta que la acción termina: el ref es lo que frena el
+  // segundo guardado y el cierre (fondo, Escape, Cancelar) a mitad de guardar.
+  const guardandoRef = useRef(false);
+  const cerrar = () => {
+    if (!guardandoRef.current) onClose();
+  };
   const [anuncio, setAnuncio] = useState("");
 
   const embarque = cola[idx];
   const panelRef = useRef<HTMLDivElement>(null);
-  useDialogA11y(panelRef, { onClose, pending: cargando || guardando, enabled: true });
+  useDialogA11y(panelRef, { onClose: cerrar, pending: cargando || guardando, enabled: true });
 
   // Al pasar al siguiente, el foco vuelve al buscador (el combobox se remonta).
   const primerRender = useRef(true);
@@ -146,7 +153,8 @@ export function AsignarClienteDialog({
   const guardar = async (): Promise<{ error: string } | null> => {
     if (!cliente) return { error: "Elige un cliente de la lista." };
     // Un solo guardado a la vez entre los dos botones.
-    if (guardando) return { error: "Ya se está guardando." };
+    if (guardandoRef.current) return { error: "Ya se está guardando." };
+    guardandoRef.current = true;
     setGuardando(true);
     try {
       const res = await reassignShipmentClient(embarque.id, cliente.id, motivo);
@@ -163,6 +171,7 @@ export function AsignarClienteDialog({
       router.refresh();
       return null;
     } finally {
+      guardandoRef.current = false;
       setGuardando(false);
     }
   };
@@ -180,7 +189,7 @@ export function AsignarClienteDialog({
         padding: 16,
       }}
       onClick={(e) => {
-        if (e.target === e.currentTarget && !cargando) onClose();
+        if (e.target === e.currentTarget && !cargando) cerrar();
       }}
     >
       <div
@@ -346,7 +355,7 @@ export function AsignarClienteDialog({
         )}
 
         <div style={{ display: "flex", justifyContent: "space-between", gap: "var(--s-3)", flexWrap: "wrap", alignItems: "center" }}>
-          <button type="button" className="studio-btn studio-btn-ghost studio-btn-sm" onClick={onClose} disabled={guardando}>
+          <button type="button" className="studio-btn studio-btn-ghost studio-btn-sm" onClick={cerrar} disabled={guardando}>
             {sinCliente && idx > 0 ? "Cerrar" : "Cancelar"}
           </button>
           <div style={{ display: "flex", gap: "var(--s-2)", flexWrap: "wrap" }}>
