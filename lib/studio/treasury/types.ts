@@ -1,5 +1,4 @@
 import { fechaCaracas, isCalendarDate } from "@/lib/shared/fechas-caracas";
-import { fmtUsd } from "@/lib/money";
 /**
  * Tipos TypeScript del módulo Tesorería (SDD-0044) — el espejo de Cobranzas.
  * Matchea schema de supabase/migrations/0088_tesoreria.sql
@@ -18,6 +17,7 @@ import { fmtUsd } from "@/lib/money";
  * fx_rate). El "stage" de la cola de CxP se deriva (ver bill-queries.ts).
  */
 
+import { fmtUsd } from "@/lib/money";
 import type { InvoiceCurrency } from "../invoice-types";
 import { tasaPersistible } from "@/lib/shared/fx";
 import {

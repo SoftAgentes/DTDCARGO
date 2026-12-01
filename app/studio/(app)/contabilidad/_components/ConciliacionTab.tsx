@@ -263,7 +263,7 @@ function StatementDetail({
           value={
             balance.balanced
               ? "OK"
-              : fmtUsd(Math.abs(balance.difference))
+              : fmtUsd(balance.difference)
           }
           label="Tira de saldos"
           status={balance.balanced ? { tono: "success", texto: "Cuadrada" } : { tono: "warning", texto: "Descuadrada" }}

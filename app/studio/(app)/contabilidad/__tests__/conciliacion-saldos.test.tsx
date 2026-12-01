@@ -73,4 +73,14 @@ describe("SDD-0687 · tira de saldos con signo", () => {
     pintar(extracto(0, 100));
     expect(celda("Diferencia")).toHaveTextContent(/^Diferencia\$100,00$/);
   });
+
+  it("el KPI «Tira de saldos» muestra la diferencia con su signo", () => {
+    pintar(extracto(100, 0));
+    // La celda «Diferencia» de la tira y el valor del KPI (el saldo inicial es `$100,00`).
+    expect(screen.getAllByText("-$100,00")).toHaveLength(2);
+    cleanup();
+    pintar(extracto(50, 150));
+    expect(screen.getAllByText("$100,00")).toHaveLength(2);
+    expect(screen.queryByText("-$100,00")).toBeNull();
+  });
 });
