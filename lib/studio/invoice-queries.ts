@@ -20,6 +20,12 @@ import {
   type Invoice,
   type InvoiceStatus,
 } from "./invoice-types";
+import {
+  monedaDe,
+  redondearMontos,
+  sumarEnMoneda,
+  type MontosPorMoneda,
+} from "./montos-por-moneda";
 
 /** Tab del listado. Mapea a los filtros visuales del header. */
 export type InvoiceTab = "all" | "pending" | "overdue" | "paid";
@@ -31,7 +37,7 @@ export type InvoiceFilters = {
 };
 
 const INVOICE_COLUMNS =
-  "id, tenant_id, invoice_code, client_markbox, client_name, client_rif, client_doc_kind, shipment_id, shipment_code, currency, fx_rate, iva_rate, iva_mode, base_amount, iva_amount, total_amount, status, issued_at, due_date, paid_amount, last_payment_at, lines, notes, created_at, updated_at, deleted_at";
+  "id, tenant_id, invoice_code, client_markbox, client_name, client_rif, client_doc_kind, shipment_id, shipment_code, currency, fx_rate, fx_rate_source, iva_rate, iva_mode, base_amount, iva_amount, total_amount, status, issued_at, due_date, paid_amount, last_payment_at, lines, notes, created_at, updated_at, deleted_at";
 
 /** Coacciona los campos numéricos (Supabase devuelve numeric como string). */
 function coerce(row: Record<string, unknown>): Invoice {
@@ -158,9 +164,21 @@ export async function getInvoiceByCode(
 }
 
 export type InvoiceKpis = {
+  /** Solo facturas USD (SDD-0687 §20: los KPI en dólares no suman otras monedas). */
   billedYtd: number;
+  /** Solo facturas USD. */
   outstanding: number;
+  /** Solo facturas USD. */
   overdue: number;
+  /**
+   * Las mismas tres cifras de las facturas en otras monedas (VES, USDT, CNY),
+   * cada una en la suya y sin convertir. Una moneda sin monto no aparece.
+   */
+  otrasMonedas: {
+    billedYtd: MontosPorMoneda;
+    outstanding: MontosPorMoneda;
+    overdue: MontosPorMoneda;
+  };
 };
 
 /**
@@ -168,6 +186,10 @@ export type InvoiceKpis = {
  * - billedYtd: total facturado en el año (emitidas; excluye anuladas/borrador)
  * - outstanding: saldo por cobrar (balance > 0, excluye anuladas)
  * - overdue: saldo de facturas vencidas
+ *
+ * SDD-0687 §20 · cada factura suma en SU moneda: las tres cifras principales
+ * son solo USD y el resto va en `otrasMonedas`, sin convertir. Antes una
+ * factura VES de 5.220 sumaba 5.220 «dólares».
  *
  * Se calcula in-memory sobre las facturas vivas del tenant (RLS) porque
  * `overdue` depende de `due_date < today` y `outstanding` de `balance`.
@@ -183,7 +205,7 @@ export async function invoiceKpis(
       supabase
         .from("invoices")
         .select(
-          "status, due_date, issued_at, total_amount, paid_amount, created_at",
+          "status, currency, due_date, issued_at, total_amount, paid_amount, created_at",
         )
         .is("deleted_at", null)
         .order("id", { ascending: true })
@@ -196,6 +218,7 @@ export async function invoiceKpis(
 
   const rows = ((data as Record<string, unknown>[] | null) ?? []).map((r) => ({
     status: r.status as InvoiceStatus,
+    currency: monedaDe(r.currency),
     due_date: (r.due_date as string | null) ?? null,
     issued_at: (r.issued_at as string | null) ?? null,
     total_amount: Number(r.total_amount) || 0,
@@ -204,9 +227,9 @@ export async function invoiceKpis(
   }));
 
   const year = new Date().getFullYear();
-  let billedYtd = 0;
-  let outstanding = 0;
-  let overdue = 0;
+  const billed: MontosPorMoneda = {};
+  const outstanding: MontosPorMoneda = {};
+  const overdue: MontosPorMoneda = {};
 
   for (const r of rows) {
     if (r.status === "anulada") continue;
@@ -220,23 +243,33 @@ export async function invoiceKpis(
       refDate &&
       Number(refDate.slice(0, 4)) === year
     ) {
-      billedYtd += r.total_amount;
+      sumarEnMoneda(billed, r.currency, r.total_amount);
     }
 
     if (balance > 0 && r.status !== "borrador") {
-      outstanding += balance;
+      sumarEnMoneda(outstanding, r.currency, balance);
       if (isOverdue({ due_date: r.due_date, status: r.status })) {
-        overdue += balance;
+        sumarEnMoneda(overdue, r.currency, balance);
       }
     }
   }
 
   const round2 = (n: number) =>
     Math.round((n + Number.EPSILON) * 100) / 100;
+  const sinUsd = (m: MontosPorMoneda): MontosPorMoneda => {
+    const resto = redondearMontos(m);
+    delete resto.USD;
+    return resto;
+  };
   return {
-    billedYtd: round2(billedYtd),
-    outstanding: round2(outstanding),
-    overdue: round2(overdue),
+    billedYtd: round2(billed.USD ?? 0),
+    outstanding: round2(outstanding.USD ?? 0),
+    overdue: round2(overdue.USD ?? 0),
+    otrasMonedas: {
+      billedYtd: sinUsd(billed),
+      outstanding: sinUsd(outstanding),
+      overdue: sinUsd(overdue),
+    },
   };
 }
 

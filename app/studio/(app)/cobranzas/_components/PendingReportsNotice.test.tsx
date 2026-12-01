@@ -10,8 +10,8 @@ import { PendingReportsNotice } from "./PendingReportsNotice";
 const INVOICE_ID = "11111111-1111-4111-8111-111111111111";
 afterEach(() => { cleanup(); vi.resetAllMocks(); });
 
-function mount() {
-  return render(<PendingReportsNotice invoiceId={INVOICE_ID} invoiceCode="F-0630-UI" currency="USD" />);
+function mount(currency = "USD") {
+  return render(<PendingReportsNotice invoiceId={INVOICE_ID} invoiceCode="F-0630-UI" currency={currency} />);
 }
 
 describe("PendingReportsNotice", () => {
@@ -20,11 +20,19 @@ describe("PendingReportsNotice", () => {
     mount();
     const note = await screen.findByRole("note");
     expect(note).toHaveTextContent(/reportó 2 pagos/i);
-    expect(note).toHaveTextContent("USD $150,50");
+    expect(note).toHaveTextContent("por $150,50 que");
     expect(note).toHaveTextContent(/se contará dos veces/i);
     expect(screen.getByRole("link", { name: /ir a la factura F-0630-UI/i }))
       .toHaveAttribute("href", "/studio/facturacion/F-0630-UI");
     expect(mocks.get).toHaveBeenCalledWith(INVOICE_ID);
+  });
+
+  it("SDD-0687 §20 · en una factura VES el monto va en bolívares, sin $", async () => {
+    mocks.get.mockResolvedValue({ pending: { count: 1, amount: 5220 } });
+    mount("VES");
+    const note = await screen.findByRole("note");
+    expect(note).toHaveTextContent("VES 5.220,00");
+    expect(note).not.toHaveTextContent("$");
   });
 
   it("un solo reporte usa el singular", async () => {

@@ -29,6 +29,7 @@ import { createClient } from "@/lib/db/server";
 import { getMyInvoice, getPortalClient } from "@/lib/portal/portal-queries";
 import { formatInvoiceAmount } from "@/lib/portal/portal-types";
 import { fmtMedida, fmtNumero, fmtTasa } from "@/lib/shared/cifras";
+import { etiquetaTasaFactura } from "@/lib/shared/tasa-fuente";
 import { buildComprobante, estadoDelComprobante } from "@/lib/portal/comprobante";
 import { indicacionPagosEnAnuladas } from "@/lib/portal/saldo-de-cuenta";
 import { CONTACT } from "@/lib/design-tokens";
@@ -254,7 +255,7 @@ export default async function PortalComprobantePage({ params }: Props) {
               k="Moneda"
               v={
                 inv.currency === "VES" && inv.fxRate
-                  ? `${inv.currency} · BCV ${fmtTasa(inv.fxRate)}`
+                  ? `${inv.currency} · ${etiquetaTasaFactura(inv.fxRateSource)} ${fmtTasa(inv.fxRate)}`
                   : inv.currency
               }
             />

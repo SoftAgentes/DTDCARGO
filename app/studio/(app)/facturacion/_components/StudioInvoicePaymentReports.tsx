@@ -11,7 +11,8 @@ import {
   type PaymentReport,
 } from "@/lib/portal/payment-report-types";
 import { resolvePaymentReport, type ResolveReportResult } from "../payment-report-actions";
-import { fmtAmount, fmtUsd } from "@/lib/money";
+import { fmtAmount } from "@/lib/money";
+import { fmtMontoEnMoneda } from "@/lib/studio/montos-por-moneda";
 
 /** Un reporte + la URL firmada de su comprobante (generada server-side). */
 export type ReportWithProof = {
@@ -140,7 +141,7 @@ function ReportRow({ item, first, cashAccounts }: {
     >
       <div style={{ display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap" }}>
         <span style={{ font: "800 14px/1 var(--f-mono)", color: "var(--ink)" }}>
-          {report.currency} {fmtUsd(report.amount)}
+          {fmtMontoEnMoneda(report.amount, report.currency)}
         </span>
         <Badge tone={report.cancelledAt ? "neutral" : paymentStatusTone(status)} size="sm">
           {report.cancelledAt ? "Cancelado" : paymentStatusLabel(status)}

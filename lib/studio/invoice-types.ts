@@ -56,6 +56,8 @@ export type Invoice = {
   shipment_code: string | null;
   currency: InvoiceCurrency;
   fx_rate: number | null;
+  /** SDD-0569: fuente de la tasa (bcv, manual, operacion). null = factura anterior a la columna. */
+  fx_rate_source?: string | null;
   iva_rate: number;
   /** SDD-0073 §8: modo de IVA de la factura. null = hereda el default del tenant. */
   iva_mode: InvoiceIvaMode | null;

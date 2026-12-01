@@ -19,6 +19,7 @@ import {
   esAnuladaSinEmitir,
   indicacionPagosEnAnuladas,
   monedaDominante,
+  montosPorMoneda,
   notaPagosEnAnuladas,
   notaSobrepagos,
   pagosEnAnuladas,
@@ -159,6 +160,22 @@ describe("monedaDominante", () => {
 });
 
 describe("resumenDeCuenta", () => {
+  it("SDD-0687 §20 · con USD y VES por pagar, la otra moneda va aparte en la suya", () => {
+    const r = resumenDeCuenta([
+      inv({ id: "u", code: "F-USD", currency: "USD", total: 1000, paid: 0 }),
+      inv({ id: "v", code: "F-VES", currency: "VES", total: 5220, paid: 1000 }),
+      inv({ id: "a", code: "F-VES-ANULADA", currency: "VES", total: 999, paid: 0, status: "anulada" }),
+    ]);
+    expect(r.currency).toBe("VES");
+    expect(r.porPagar).toBe(4220);
+    expect(r.facturasPorPagar).toBe(2);
+    expect(r.otrasMonedas).toEqual([
+      { currency: "USD", facturado: 1000, pagado: 0, porPagar: 1000 },
+    ]);
+    expect(montosPorMoneda(r, "porPagar")).toEqual(["VES 4.220,00", "USD 1.000,00"]);
+    expect(montosPorMoneda(r, "pagado", { soloConMonto: true })).toEqual(["VES 1.000,00"]);
+  });
+
   it("con [viva 1000/400, anulada 9999/0, anulada 500/300] sólo la viva es deuda", () => {
     const r = resumenDeCuenta([VIVA, ANULADA_SIN_PAGO, ANULADA_CON_PAGO]);
     expect(r).toMatchObject({

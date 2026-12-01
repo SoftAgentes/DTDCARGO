@@ -34,7 +34,7 @@ feat(DTD-0001): scaffold inicial Next.js + branding
 ```
 
 <!-- AUTO-INDEX:START (generado por scripts/build-docs-index.mjs · no editar a mano) -->
-### Índice de specs (generado · 698 specs)
+### Índice de specs (generado · 699 specs)
 
 | # | Spec | Estado | Conf. |
 |---|---|---|---|
@@ -735,7 +735,8 @@ feat(DTD-0001): scaffold inicial Next.js + branding
 | 0714 | Vista y tema en el menú del usuario, guardados en su cuenta | in-progress | interno |
 | 0715 | Asignar cliente y consultar ficha en panel derecho | in-progress | interno |
 | 0716 | Calculadora y ayudas solo en m³ | in-progress | interno |
+| 0718 | Facturar desde el embarque con previsualización y edición flo… | approved | interno |
 | 0719 | Soporte del portal por casos, con archivos y Chatwoot | approved | interno |
 
-> **Huecos en el correlativo:** 0022, 0023, 0027, 0028, 0037, 0112, 0190, 0301, 0435, 0445, 0446, 0447, 0483, 0575, 0578, 0670, 0683, 0691, 0692, 0717, 0718 — código sin spec o renumerado, auditar caso por caso.
+> **Huecos en el correlativo:** 0022, 0023, 0027, 0028, 0037, 0112, 0190, 0301, 0435, 0445, 0446, 0447, 0483, 0575, 0578, 0670, 0683, 0691, 0692, 0717 — código sin spec o renumerado, auditar caso por caso.
 <!-- AUTO-INDEX:END -->

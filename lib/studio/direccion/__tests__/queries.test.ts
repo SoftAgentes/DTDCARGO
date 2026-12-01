@@ -11,7 +11,7 @@
  *    mayor queda como control contra la 4.5 de los asientos de factura;
  *    utilidad y margen, del libro. Los textos de los dos KPI salen de
  *    `textosFinancieros`, pura: «sin IVA», «libro», el lado que se compara
- *    con su nombre («4.5 de facturas: $X», «sin asientos de factura en
+ *    con su nombre («cuenta 4.5 (facturas): $X», «sin asientos de factura en
  *    4.5»), «otros ingresos del libro: $Y», «no comparable» y el mayor vacío
  *    (B3).
  */
@@ -556,7 +556,7 @@ describe("getDireccionData · ingreso oficial (SDD-0557)", () => {
     expect(finance.ingreso.enOtraMoneda).toBe(ESPERADO.enOtraMoneda);
     expect(finance.ingreso.diferenciaUsd).toBeNull();
     expect(textosFinancieros(finance).ingreso.detalle).toBe(
-      "4.5 de facturas: no comparable, hay facturas en bolívares o yuanes · otros ingresos del libro: $200,00 · incluye fondos de terceros · 2 sin convertir",
+      "cuenta 4.5 (facturas): no comparable, hay facturas en bolívares o yuanes · otros ingresos del libro: $200,00 · incluye fondos de terceros · 2 sin convertir",
     );
     // Utilidad y margen del libro: 1000 / 1700. Con el facturado daría 50 %.
     expect(finance.utilidad).toBe(1000);
@@ -592,7 +592,7 @@ describe("getDireccionData · ingreso oficial (SDD-0557)", () => {
     expect(finance.ingreso.mayor).toEqual({ ventas: 600, ventasConMovimiento: true, ingresos: 1100, otrosIngresos: 500 });
     // 1000 − 600. Contra toda la 4.5 daría 100; contra todas las cuentas 4, −100.
     expect(finance.ingreso.diferenciaUsd).toBe(400);
-    expect(textosFinancieros(finance).ingreso.detalle).toBe("4.5 de facturas: $600,00 · otros ingresos del libro: $500,00");
+    expect(textosFinancieros(finance).ingreso.detalle).toBe("cuenta 4.5 (facturas): $600,00 · otros ingresos del libro: $500,00");
   });
 });
 
@@ -619,7 +619,7 @@ describe("textosFinancieros · los KPI de ingreso y utilidad (SDD-0557)", () => 
       label: "Ingresos · mes",
       valor: "$1.000,00",
       periodo: "Facturado sin IVA · 2025-03-01 → 2025-03-18",
-      detalle: "cuadra con 4.5 de facturas: $1.000,00",
+      detalle: "cuadra con cuenta 4.5 (facturas): $1.000,00",
     });
     expect(t.utilidad).toEqual({
       label: "Utilidad neta · libro",
@@ -628,14 +628,14 @@ describe("textosFinancieros · los KPI de ingreso y utilidad (SDD-0557)", () => 
     });
   });
 
-  it("el mayor tiene menos o más: «4.5 de facturas: $X», el lado que se compara con su nombre", () => {
-    expect(textos(ingreso(FACTURAS_EN_USD, control(600))).ingreso.detalle).toBe("4.5 de facturas: $600,00");
-    expect(textos(ingreso(FACTURAS_EN_USD, control(1600))).ingreso.detalle).toBe("4.5 de facturas: $1.600,00");
+  it("el mayor tiene menos o más: «cuenta 4.5 (facturas): $X», el lado que se compara con su nombre", () => {
+    expect(textos(ingreso(FACTURAS_EN_USD, control(600))).ingreso.detalle).toBe("cuenta 4.5 (facturas): $600,00");
+    expect(textos(ingreso(FACTURAS_EN_USD, control(1600))).ingreso.detalle).toBe("cuenta 4.5 (facturas): $1.600,00");
   });
 
   it("no comparable (K1) y sin movimiento (K2): nunca «cuadra», y 4.5 sin cifra en dólares", () => {
     const nc = textos(ingreso(FACTURAS_DEL_MES, control(2000))).ingreso.detalle;
-    expect(nc).toMatch(/^4\.5 de facturas: no comparable, hay facturas en bolívares o yuanes/);
+    expect(nc).toMatch(/^cuenta 4\.5 \(facturas\): no comparable, hay facturas en bolívares o yuanes/);
     expect(nc).not.toMatch(/cuadra/);
     expect(nc).not.toContain("$2.000,00");
     const sm = textos(ingreso([], control(0, 0, false))).ingreso;
@@ -650,11 +650,11 @@ describe("textosFinancieros · los KPI de ingreso y utilidad (SDD-0557)", () => 
     expect(t.detalle).toBe("sin asientos de factura en 4.5");
   });
 
-  it("4.5 con asientos de factura que suman 0 no es «sin asientos»: dice «4.5 de facturas: $0,00»", () => {
+  it("4.5 con asientos de factura que suman 0 no es «sin asientos»: dice «cuenta 4.5 (facturas): $0,00»", () => {
     // El vacío se define por movimiento, no por saldo: un debe y un haber que
     // se anulan son asientos de factura que existen.
     const t = textos(ingreso(FACTURAS_EN_USD, control(0, 0, true))).ingreso;
-    expect(t.detalle).toBe("4.5 de facturas: $0,00");
+    expect(t.detalle).toBe("cuenta 4.5 (facturas): $0,00");
   });
 
   it("no comparable: la utilidad avisa que el libro mezcla el nominal en bolívares o yuanes", () => {
@@ -682,10 +682,10 @@ describe("textosFinancieros · los KPI de ingreso y utilidad (SDD-0557)", () => 
   it("avisos de terceros y sin convertir, unidos al control", () => {
     const f2 = FACTURAS_DEL_MES.filter((f) => f.id === "f1" || f.id === "f5");
     // F1 propia y F5 fuera del mes: sin terceros. Con una de terceros en el mes, el aviso.
-    expect(textos(ingreso(f2, control(1000))).ingreso.detalle).toBe("cuadra con 4.5 de facturas: $1.000,00");
+    expect(textos(ingreso(f2, control(1000))).ingreso.detalle).toBe("cuadra con cuenta 4.5 (facturas): $1.000,00");
     const conTerceros = [...f2, { ...FACTURAS_DEL_MES[0], id: "f9", fund_class: "third_party", base_amount: 50 }];
     expect(textos(ingreso(conTerceros, control(1050))).ingreso.detalle).toBe(
-      "cuadra con 4.5 de facturas: $1.050,00 · incluye fondos de terceros",
+      "cuadra con cuenta 4.5 (facturas): $1.050,00 · incluye fondos de terceros",
     );
   });
 });
