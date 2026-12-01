@@ -42,6 +42,7 @@ function kpis(over: Partial<PortalDashboardKpis> = {}): PortalDashboardKpis {
     currency: "USD",
     mixedCurrencies: false,
     pendingInvoiceCount: 1,
+    otherCurrencies: [],
     ...over,
   };
 }
@@ -169,15 +170,51 @@ describe("PortalDashboardNorte · nunca «al día» con algo por pagar (SDD-0556
         currency: r.currency,
         mixedCurrencies: r.mixedCurrencies,
         pendingInvoiceCount: r.facturasPorPagar,
+        otherCurrencies: r.otrasMonedas.map((o) => ({
+          currency: o.currency,
+          invoicedTotal: o.facturado,
+          outstandingBalance: o.porPagar,
+        })),
       }),
     );
     expect(tarjeta("Saldo pendiente")).toHaveTextContent("USD 300,00");
     expect(tarjeta("Saldo pendiente")).toHaveTextContent("por pagar");
     expect(screen.queryByText("al día")).toBeNull();
     expect(screen.getByText("1 factura por pagar")).toBeInTheDocument();
-    // Con varias monedas, «Facturado» no promete que USD sea la principal.
-    expect(tarjeta("Facturado")).toHaveTextContent("solo USD · hay otras monedas");
+    // SDD-0687 §20 · con varias monedas, «Facturado» trae cada una en la suya.
+    expect(tarjeta("Facturado")).toHaveTextContent("USD 400,00");
+    expect(tarjeta("Facturado")).toHaveTextContent("y VES 2.000,00");
+    // VES está pagada: el saldo no la nombra.
+    expect(tarjeta("Saldo pendiente")).not.toHaveTextContent("VES");
     expect(screen.queryByText("moneda dominante")).toBeNull();
+  });
+
+  it("SDD-0687 §20 · deuda en VES y en USD: el saldo muestra las dos, cada una en la suya", () => {
+    const r = resumenDeCuenta([
+      fila({ code: "F-USD", currency: "USD", total: 1000, paid: 0 }),
+      fila({ code: "F-VES", currency: "VES", total: 5220, paid: 0 }),
+    ]);
+    montar(
+      kpis({
+        invoicedTotal: r.facturado,
+        outstandingBalance: r.porPagar,
+        currency: r.currency,
+        mixedCurrencies: r.mixedCurrencies,
+        pendingInvoiceCount: r.facturasPorPagar,
+        otherCurrencies: r.otrasMonedas.map((o) => ({
+          currency: o.currency,
+          invoicedTotal: o.facturado,
+          outstandingBalance: o.porPagar,
+        })),
+      }),
+    );
+    const saldo = tarjeta("Saldo pendiente");
+    expect(saldo).toHaveTextContent("VES 5.220,00");
+    expect(saldo).toHaveTextContent("y USD 1.000,00");
+    expect(screen.getAllByText("2 facturas por pagar").length).toBeGreaterThan(0);
+    // «Facturado» y la tarjeta de saldo de la columna derecha también traen el USD.
+    expect(tarjeta("Facturado")).toHaveTextContent("y USD 1.000,00");
+    expect(screen.getAllByText("y USD 1.000,00")).toHaveLength(2);
   });
 
   it("con una factura pendiente y el monto dominante en 0: ni «al día» ni tono de éxito", () => {

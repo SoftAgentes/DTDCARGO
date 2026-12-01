@@ -232,3 +232,32 @@ describe("/portal/facturas · las anuladas no son deuda (SDD-0556)", () => {
     expect(screen.getByText("Factura F-ANULADA-2 · anulada")).toBeInTheDocument();
   });
 });
+
+describe("/portal/facturas · facturas en dólares y en bolívares (SDD-0687 §20)", () => {
+  it("los KPI traen las dos monedas, cada una en la suya, y no las suman", async () => {
+    // Antes: solo «VES 5.220,00» y el saldo en USD quedaba fuera.
+    h.facturas = [
+      factura({ code: "F-USD", currency: "USD", total: 1000, paid: 0 }),
+      factura({ code: "F-VES", currency: "VES", total: 5220, paid: 0 }),
+    ];
+    await abrir();
+    const saldo = kpi("Saldo pendiente");
+    expect(saldo).toHaveTextContent("VES 5.220,00");
+    expect(saldo).toHaveTextContent("USD 1.000,00");
+    expect(kpi("Total facturado")).toHaveTextContent("USD 1.000,00");
+    expect(kpi("Total facturado")).toHaveTextContent("VES 5.220,00");
+    expect(screen.queryByText(/6\.220/)).toBeNull();
+    expect(screen.getByText(/cada monto va en la suya/)).toBeInTheDocument();
+  });
+
+  it("el saldo deja fuera la moneda que ya está pagada", async () => {
+    h.facturas = [
+      factura({ code: "F-USD", currency: "USD", total: 1000, paid: 1000, status: "pagada" }),
+      factura({ code: "F-VES", currency: "VES", total: 5220, paid: 0 }),
+    ];
+    await abrir();
+    expect(kpi("Saldo pendiente")).toHaveTextContent("VES 5.220,00");
+    expect(kpi("Saldo pendiente")).not.toHaveTextContent("USD");
+    expect(kpi("Pagado")).toHaveTextContent("USD 1.000,00");
+  });
+});

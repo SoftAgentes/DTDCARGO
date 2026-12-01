@@ -44,6 +44,7 @@ import {
 import { Aviso } from "@/app/studio/_components/ui/Aviso";
 import { Badge } from "@/app/studio/_components/ui/Badge";
 import { fmtMedida, fmtNumero, fmtTasa, fmtUsd } from "@/lib/money";
+import { fmtMontoEnMoneda } from "@/lib/studio/montos-por-moneda";
 import { etiquetaTasaFactura } from "@/lib/shared/tasa-fuente";
 import { InvoiceDetailClient } from "../_components/InvoiceDetailClient";
 import { requireModuleView } from "@/lib/studio/rbac-guard";
@@ -249,7 +250,7 @@ export default async function InvoiceDetailPage({
                 marginTop: 8,
               }}
             >
-              {fmtUsd(invoice.total_amount)}
+              {fmtMontoEnMoneda(invoice.total_amount, invoice.currency)}
             </div>
             <EquivalenteBs eq={bsTotal} tono="oscuro" />
           </div>
@@ -272,7 +273,7 @@ export default async function InvoiceDetailPage({
                 marginTop: 8,
               }}
             >
-              {fmtUsd(balance)}
+              {fmtMontoEnMoneda(balance, invoice.currency)}
             </div>
             {balance <= 0 && (
               <div style={{ marginTop: 6, display: "flex", justifyContent: "flex-end" }}>
@@ -299,13 +300,13 @@ export default async function InvoiceDetailPage({
             <span>
               Base imponible:{" "}
               <strong style={{ font: "700 12.5px/1 var(--f-mono)" }}>
-                {fmtUsd(invoice.base_amount)}
+                {fmtMontoEnMoneda(invoice.base_amount, invoice.currency)}
               </strong>
             </span>
             <span>
               IVA {fmtNumero(invoice.iva_rate, { max: 2 })}%:{" "}
               <strong style={{ font: "700 12.5px/1 var(--f-mono)" }}>
-                {fmtUsd(invoice.iva_amount)}
+                {fmtMontoEnMoneda(invoice.iva_amount, invoice.currency)}
               </strong>
             </span>
           </div>
@@ -324,7 +325,7 @@ export default async function InvoiceDetailPage({
           <span>
             Pagado:{" "}
             <strong style={{ font: "700 12px/1 var(--f-mono)" }}>
-              {fmtUsd(invoice.paid_amount)}
+              {fmtMontoEnMoneda(invoice.paid_amount, invoice.currency)}
             </strong>
           </span>
           {invoice.due_date && (
@@ -397,7 +398,7 @@ export default async function InvoiceDetailPage({
         )}
         <Field label="Emitida" value={invoice.issued_at ?? "—"} mono />
         <Field label="Vence" value={invoice.due_date ?? "—"} mono />
-        <Field label={`Saldo (${invoice.currency})`} value={fmtUsd(balance)} mono />
+        <Field label="Saldo" value={fmtMontoEnMoneda(balance, invoice.currency)} mono />
       </section>
 
       {/* Tabla de líneas */}
@@ -463,7 +464,7 @@ export default async function InvoiceDetailPage({
                   textAlign: "right",
                 }}
               >
-                {fmtUsd(l.unitPrice)}
+                {fmtMontoEnMoneda(l.unitPrice, invoice.currency)}
               </span>
               <span
                 style={{
@@ -472,7 +473,7 @@ export default async function InvoiceDetailPage({
                   textAlign: "right",
                 }}
               >
-                {fmtUsd(l.qty * l.unitPrice)}
+                {fmtMontoEnMoneda(l.qty * l.unitPrice, invoice.currency)}
               </span>
             </div>
           ))}
@@ -539,7 +540,7 @@ export default async function InvoiceDetailPage({
                     color: "var(--ink)",
                   }}
                 >
-                  {fmtUsd(r.amount)}
+                  {fmtMontoEnMoneda(r.amount, r.currency)}
                 </span>
                 <Link
                   href={`/studio/cobranzas/recibo/${encodeURIComponent(r.receipt_code)}`}

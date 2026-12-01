@@ -6,6 +6,7 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Invoice } from "@/lib/studio/invoice-types";
+import type { InvoiceKpis } from "@/lib/studio/invoice-queries";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: vi.fn(), push: vi.fn(), replace: vi.fn() }),
@@ -48,12 +49,19 @@ function factura(parcial: Partial<Invoice>): Invoice {
   };
 }
 
-function vista(invoices: Invoice[]) {
+const SIN_OTRAS = { billedYtd: {}, outstanding: {}, overdue: {} };
+
+function vista(invoices: Invoice[], kpis: InvoiceKpis = {
+  billedYtd: 1234567.89,
+  outstanding: 1000.25,
+  overdue: 0,
+  otrasMonedas: SIN_OTRAS,
+}) {
   render(
     <FacturacionClient
       invoices={invoices}
       filters={{}}
-      kpis={{ billedYtd: 1234567.89, outstanding: 1000.25, overdue: 0 }}
+      kpis={kpis}
       counts={{ all: invoices.length, pending: 0, overdue: 0, paid: 0 }}
       ivaOn={false}
     />,
@@ -83,5 +91,27 @@ describe("SDD-0687 · cifras de Facturación", () => {
     const fila = screen.getByRole("link", { name: /F-2026-0687/ });
     expect(within(fila).getByText("-$80,50")).toBeInTheDocument();
     expect(within(fila).queryByText("$-80,50")).toBeNull();
+  });
+
+  it("SDD-0687 §20 · una factura VES se ve en bolívares, nunca con $", () => {
+    vista([factura({ currency: "VES", fx_rate: 36.5, total_amount: 5220, paid_amount: 0 })]);
+    const fila = screen.getByRole("link", { name: /F-2026-0687/ });
+    expect(within(fila).getAllByText("VES 5.220,00")).toHaveLength(2);
+    expect(within(fila).queryByText("$5.220,00")).toBeNull();
+  });
+
+  it("SDD-0687 §20 · los KPI en dólares no suman bolívares: van aparte", () => {
+    vista([], {
+      billedYtd: 1000,
+      outstanding: 1000,
+      overdue: 0,
+      otrasMonedas: { billedYtd: { VES: 5220 }, outstanding: { VES: 5220 }, overdue: { VES: 5220 } },
+    });
+    expect(screen.getAllByText("$1.000")).toHaveLength(2);
+    expect(screen.getByText("$0")).toBeInTheDocument();
+    expect(screen.queryByText("$6.220")).toBeNull();
+    expect(screen.getAllByText("Aparte: VES 5.220")).toHaveLength(3);
+    // Un vencido solo en bolívares también pide cobro.
+    expect(screen.getByText("Requiere cobro")).toBeInTheDocument();
   });
 });

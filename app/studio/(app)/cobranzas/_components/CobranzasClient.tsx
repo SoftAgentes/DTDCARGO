@@ -48,6 +48,8 @@ import { IdentifyPaymentDrawer } from "./IdentifyPaymentDrawer";
 import { UnidentifiedPaymentDrawer } from "./UnidentifiedPaymentDrawer";
 import { RecordatoriosDrawer } from "./RecordatoriosDrawer";
 import { fmtMonto, fmtUsd } from "@/lib/money";
+import { fmtMontoEnMoneda } from "@/lib/studio/montos-por-moneda";
+import { kpiSubOtrasMonedas } from "@/app/studio/_components/KpiSubOtrasMonedas";
 
 type StageFilter = "all" | "open" | ReceivableStage;
 
@@ -85,6 +87,9 @@ export function CobranzasClient({
   const router = useRouter();
   const toast = useToast();
   const [stageFilter, setStageFilter] = useState<StageFilter>("all");
+  // SDD-0687 §20 · un vencido solo en bolívares también requiere cobro.
+  const hayVencido =
+    kpis.vencido > 0 || Object.keys(kpis.otrasMonedas?.vencido ?? {}).length > 0;
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [showUnidentified, setShowUnidentified] = useState(false);
   const [showRecordatorios, setShowRecordatorios] = useState(false);
@@ -166,7 +171,8 @@ export function CobranzasClient({
         </div>
       </div>
 
-      {/* KPIs */}
+      {/* KPIs · SDD-0687 §20: la cifra grande es solo USD; las otras monedas
+          van aparte, en la suya y sin convertir. */}
       <div
         style={{
           display: "grid",
@@ -178,24 +184,36 @@ export function CobranzasClient({
         <KpiCard
           value={fmtMonto(kpis.porCobrar, { max: 0 })}
           label="Por cobrar"
-          sub={`${kpis.casos} caso(s) abierto(s)`}
+          sub={kpiSubOtrasMonedas(`${kpis.casos} caso(s) abierto(s)`, kpis.otrasMonedas?.porCobrar, { max: 0 })}
         />
         <KpiCard
           value={fmtMonto(kpis.vencido, { max: 0 })}
           label="Vencido"
-          status={kpis.vencido > 0 ? { tono: "danger", texto: "Requiere cobro" } : undefined}
-          sub={kpis.vencido > 0 ? "Requiere gestión" : "Sin vencidos"}
+          status={hayVencido ? { tono: "danger", texto: "Requiere cobro" } : undefined}
+          sub={kpiSubOtrasMonedas(
+            hayVencido ? "Requiere gestión" : "Sin vencidos",
+            kpis.otrasMonedas?.vencido,
+            { max: 0 },
+          )}
         />
         <KpiCard
           value={fmtMonto(kpis.enPromesa, { max: 0 })}
           label="En promesa de pago"
-          sub="Comprometido por el cliente"
+          sub={kpiSubOtrasMonedas("Comprometido por el cliente", kpis.otrasMonedas?.enPromesa, { max: 0 })}
         />
         <KpiCard
-          value={`${kpis.tasaCobro}%`}
+          value={kpis.tasaCobro === null ? "—" : `${kpis.tasaCobro}%`}
           label="Tasa de cobro"
-          status={kpis.tasaCobro >= 80 ? { tono: "success", texto: "Meta cumplida" } : undefined}
-          sub="Al día sobre el total por cobrar"
+          status={
+            kpis.tasaCobro !== null && kpis.tasaCobro >= 80
+              ? { tono: "success", texto: "Meta cumplida" }
+              : undefined
+          }
+          sub={
+            kpis.casosSinTasa > 0
+              ? `${kpis.tasaCobro === null ? "Sin tasa para medirla" : "Al día sobre el total por cobrar"} · ${kpis.casosSinTasa} sin tasa`
+              : "Al día sobre el total por cobrar"
+          }
         />
       </div>
 
@@ -569,7 +587,7 @@ function UnidentifiedSection({
               color: "var(--ink)",
             }}
           >
-            {fmtUsd(r.amount)} {r.currency}
+            {fmtMontoEnMoneda(r.amount, r.currency)}
           </span>
           <div style={{ display: "flex", gap: 8 }}>
             <Link
@@ -702,7 +720,7 @@ function ReceivablesTable({
                 textAlign: "right",
               }}
             >
-              {fmtUsd(r.balance)}
+              {fmtMontoEnMoneda(r.balance, inv.currency)}
             </span>
             <div>
               <div

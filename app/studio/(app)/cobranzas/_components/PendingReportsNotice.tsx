@@ -8,7 +8,7 @@
  */
 
 import Link from "next/link";
-import { fmtUsd } from "@/lib/money";
+import { fmtMontoEnMoneda } from "@/lib/studio/montos-por-moneda";
 import { useEffect, useState } from "react";
 import type { PendingReportsSummary } from "@/lib/studio/payment-queries";
 import { getPendingPaymentReports } from "../actions";
@@ -57,7 +57,7 @@ export function PendingReportsNotice({
       }}
     >
       {pending.count === 1 ? "El cliente reportó un pago" : `El cliente reportó ${pending.count} pagos`}{" "}
-      por {currency} {fmtUsd(pending.amount)} que siguen sin revisar. Confírmalos desde la factura: al
+      por {fmtMontoEnMoneda(pending.amount, currency)} que siguen sin revisar. Confírmalos desde la factura: al
       confirmar se crea el recibo. Si registras aquí ese mismo pago, se contará dos veces.{" "}
       <Link href={href}>Ir a la factura {invoiceCode}</Link>
     </div>

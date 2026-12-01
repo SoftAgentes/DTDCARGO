@@ -776,6 +776,7 @@ export async function getDashboardKpis(
       currency: "USD",
       mixedCurrencies: false,
       pendingInvoiceCount: 0,
+      otherCurrencies: [],
     };
   }
 
@@ -789,6 +790,11 @@ export async function getDashboardKpis(
     currency: r.currency,
     mixedCurrencies: r.mixedCurrencies,
     pendingInvoiceCount: r.facturasPorPagar,
+    otherCurrencies: r.otrasMonedas.map((o) => ({
+      currency: o.currency,
+      invoicedTotal: o.facturado,
+      outstandingBalance: o.porPagar,
+    })),
   };
 }
 

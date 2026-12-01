@@ -83,6 +83,15 @@ describe("0572 revisión · Facturado contra cobrado", () => {
     expect(screen.getAllByText(/subtotal/i).length).toBeGreaterThan(0);
     expect(screen.getByRole("button", { name: /exportar csv/i })).toBeEnabled();
   });
+
+  it("SDD-0687 §20 · por cobrar y vencido en dólares muestran los bolívares aparte, sin sumarlos", () => {
+    render(<ReportesClient category="con" period="3M" rep="cashflow" cashflow={{ series: [{ month: "2026-06", label: "JUN 26", billed: 0, collected: 0 }], totalBilled: 0, totalCollected: 0, outstanding: 0, overdue: 0, outstandingOtras: { VES: 5220 }, overdueOtras: { VES: 5220 } }} />);
+    // Solo bolívares: no es «sin facturación», la cifra USD queda en $0 y los VES van aparte.
+    expect(screen.queryByText(/Sin facturación ni cobros/)).toBeNull();
+    expect(screen.getAllByText("Aparte: VES 5.220")).toHaveLength(2);
+    expect(screen.queryByText("$5,2K")).toBeNull();
+    expect(screen.getByText("Requiere cobro")).toBeInTheDocument();
+  });
 });
 
 describe("0572 revisión · Operacional", () => {
