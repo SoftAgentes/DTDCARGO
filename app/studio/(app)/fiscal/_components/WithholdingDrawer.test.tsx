@@ -32,7 +32,7 @@ describe("WithholdingDrawer · slice R3 NUM-01", () => {
     expect(
       container.querySelector('input[type="hidden"][name="amount"]'),
     ).toHaveValue("2625.75");
-    expect(screen.getByText("2,625.75")).toBeInTheDocument();
+    expect(screen.getByText("2.625,75")).toBeInTheDocument();
   });
 
   it.each([

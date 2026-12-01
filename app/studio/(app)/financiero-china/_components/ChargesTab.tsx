@@ -27,13 +27,11 @@ import { SupplierPicker } from "./SupplierPicker";
 import { ChargeDrawer } from "./ChargeDrawer";
 import { CreditNoteDrawer } from "./CreditNoteDrawer";
 import { transitionCharge } from "../actions";
+import { fmtMonto } from "@/lib/money";
 
+/** `¥` para RMB y `$` para lo demás, con el formateador único (SDD-0687). */
 function fmtAmount(n: number, currency: string): string {
-  const sym = currency === "RMB" ? "¥" : "$";
-  return `${sym}${n.toLocaleString("en-US", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  })}`;
+  return fmtMonto(n, { simbolo: currency === "RMB" ? "¥" : "$" });
 }
 
 const GRID = "120px 1fr 120px 120px 110px 130px";

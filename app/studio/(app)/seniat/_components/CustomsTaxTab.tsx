@@ -3,6 +3,7 @@
  */
 
 import type { TaxBreakdown } from "@/lib/studio/customs-queries";
+import { fmtNumero, fmtUsd } from "@/lib/money";
 
 export function CustomsTaxTab({ breakdown }: { breakdown: TaxBreakdown }) {
   const items: { label: string; value: number; color: string }[] = [
@@ -98,7 +99,7 @@ export function CustomsTaxTab({ breakdown }: { breakdown: TaxBreakdown }) {
                     color: item.color,
                   }}
                 >
-                  ${item.value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  {fmtUsd(item.value)}
                 </code>
               </div>
               <div
@@ -127,7 +128,7 @@ export function CustomsTaxTab({ breakdown }: { breakdown: TaxBreakdown }) {
                   textAlign: "right",
                 }}
               >
-                {pct.toFixed(1)}% del total
+                {fmtNumero(pct, { min: 1, max: 1 })}% del total
               </div>
             </div>
           );
@@ -161,7 +162,7 @@ export function CustomsTaxTab({ breakdown }: { breakdown: TaxBreakdown }) {
               letterSpacing: "-0.01em",
             }}
           >
-            ${total.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+            {fmtUsd(total)}
           </code>
         </div>
       </div>

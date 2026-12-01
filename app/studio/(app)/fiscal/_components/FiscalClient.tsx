@@ -23,6 +23,7 @@ import {
   type KeyboardEvent,
 } from "react";
 import { rowsToCsv, type CsvValue } from "@/lib/studio/reports/export-csv";
+import { fmtAmount, fmtNumero } from "@/lib/money";
 import { downloadTextFile } from "@/app/studio/_components/ui/download";
 import { EmptyState } from "@/app/studio/_components/ui/EmptyState";
 import { Badge } from "@/app/studio/_components/ui/Badge";
@@ -83,13 +84,28 @@ const TABS: { id: FiscalTab; label: string }[] = [
 ];
 
 // ── Formato ────────────────────────────────────────────────────
-function fmtMoney(n: number): string {
-  return n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+// Pantalla: formateador único (SDD-0687), `1.234,50` y `16,00%`. Sin símbolo
+// porque el libro puede venir en más de una moneda (V1 no normaliza).
+function fmtMoney(n: number | null): string {
+  return fmtAmount(n);
 }
-function fmtMoneyOrDash(n: number | null): string {
-  return n == null ? "—" : fmtMoney(n);
+function fmtPct(r: number): string {
+  return `${fmtNumero(r, { min: 2, max: 2 })}%`;
 }
 function fmtRate(r: number | null): string {
+  return r == null ? "Exenta" : fmtPct(r);
+}
+
+// Libro impreso (window.print, «Guardar como PDF»): documento para el contador.
+// Conserva `1,234.50` hasta que la fase 5 de SDD-0687 decida el formato de lo
+// que sale del sistema (decisión 4 de §9). No lo uses en pantalla.
+function fmtMoneyImpreso(n: number): string {
+  return n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+function fmtMoneyOrDashImpreso(n: number | null): string {
+  return n == null ? "—" : fmtMoneyImpreso(n);
+}
+function fmtRateImpreso(r: number | null): string {
   return r == null ? "Exenta" : `${r.toFixed(2)}%`;
 }
 function ivaClassLabel(k: IvaClass): string {
@@ -809,9 +825,9 @@ function SalesBookView({
             columns={["Fecha", "Factura", "RIF", "Cliente", "Condición", "Base", "Alícuota", "IVA", "Total"]}
             rows={displayRows.map((r) => [
               r.date, r.invoiceCode, r.rif ?? "—", r.clientName, ivaClassLabel(r.ivaClass),
-              fmtMoney(r.base), fmtRate(r.rate), fmtMoney(r.iva), fmtMoney(r.total),
+              fmtMoneyImpreso(r.base), fmtRateImpreso(r.rate), fmtMoneyImpreso(r.iva), fmtMoneyImpreso(r.total),
             ])}
-            totalRow={["Totales", "", "", "", "", fmtMoney(totals.base), "", fmtMoney(totals.iva), fmtMoney(totals.total)]}
+            totalRow={["Totales", "", "", "", "", fmtMoneyImpreso(totals.base), "", fmtMoneyImpreso(totals.iva), fmtMoneyImpreso(totals.total)]}
           />
         </>
       )}
@@ -918,9 +934,9 @@ function PurchaseBookView({
                     <td style={tdStyle}>{r.controlNumber ?? "—"}</td>
                     <td style={{ ...tdStyle, fontFamily: "var(--f-mono)" }}>{r.rif ?? "—"}</td>
                     <td style={tdStyle}>{r.supplierName}</td>
-                    <td style={numTd}>{fmtMoneyOrDash(r.base)}</td>
-                    <td style={numTd}>{r.rate == null ? "—" : `${r.rate.toFixed(2)}%`}</td>
-                    <td style={numTd}>{fmtMoneyOrDash(r.iva)}</td>
+                    <td style={numTd}>{fmtMoney(r.base)}</td>
+                    <td style={numTd}>{r.rate == null ? "—" : fmtPct(r.rate)}</td>
+                    <td style={numTd}>{fmtMoney(r.iva)}</td>
                     <td style={numTd}>{fmtMoney(r.total)}</td>
                   </tr>
                 ))}
@@ -958,10 +974,10 @@ function PurchaseBookView({
             columns={["Fecha", "Documento", "RIF", "Proveedor", "Base", "Alícuota", "IVA", "Total"]}
             rows={displayRows.map((r) => [
               r.date, r.documentNumber, r.rif ?? "—", r.supplierName,
-              fmtMoneyOrDash(r.base), r.rate == null ? "—" : `${r.rate.toFixed(2)}%`,
-              fmtMoneyOrDash(r.iva), fmtMoney(r.total),
+              fmtMoneyOrDashImpreso(r.base), r.rate == null ? "—" : `${r.rate.toFixed(2)}%`,
+              fmtMoneyOrDashImpreso(r.iva), fmtMoneyImpreso(r.total),
             ])}
-            totalRow={["Totales", "", "", "", fmtMoney(totals.base), "", fmtMoney(totals.iva), fmtMoney(totals.total)]}
+            totalRow={["Totales", "", "", "", fmtMoneyImpreso(totals.base), "", fmtMoneyImpreso(totals.iva), fmtMoneyImpreso(totals.total)]}
             numFrom={4}
           />
         </>
@@ -990,7 +1006,7 @@ function RateBreakdown({ totals }: { totals: BookTotals }) {
         )}
         {totals.byRate.map((b) => (
           <span key={b.rate} style={{ font: "500 12.5px/1 var(--f-sans)", color: "var(--ink-soft)" }}>
-            {b.rate.toFixed(2)}%: base{" "}
+            {fmtPct(b.rate)}: base{" "}
             <strong style={{ color: "var(--ink)", fontFamily: "var(--f-mono)" }}>{fmtMoney(b.base)}</strong> · IVA{" "}
             <strong style={{ color: "var(--ink)", fontFamily: "var(--f-mono)" }}>{fmtMoney(b.iva)}</strong>
           </span>

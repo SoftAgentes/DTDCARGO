@@ -38,6 +38,7 @@ import {
   markFilingClearedAction,
 } from "../actions";
 import { CustomsStatusBadge } from "./CustomsStatusBadge";
+import { fmtNumero, fmtUsd } from "@/lib/money";
 
 interface Props {
   filing: CustomsFiling;
@@ -183,7 +184,7 @@ export function FilingDetailDrawer({
         : "—",
       label: "Pago de aranceles",
       meta: paymentDoc?.uploaded
-        ? `$${total.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+        ? fmtUsd(total)
         : "Pendiente",
       done: paymentDoc?.uploaded ?? false,
     },
@@ -303,7 +304,7 @@ export function FilingDetailDrawer({
                     color: "var(--ink-side-strong)",
                   }}
                 >
-                  ${total.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  {fmtUsd(total)}
                 </code>
               </div>
             </div>
@@ -477,7 +478,7 @@ export function FilingDetailDrawer({
                     }}
                   >
                     {agent.contact_name ?? "—"}
-                    {agent.rating != null && ` · ★ ${agent.rating.toFixed(1)}`}
+                    {agent.rating != null && ` · ★ ${fmtNumero(agent.rating, { min: 1, max: 1 })}`}
                   </div>
                   <code
                     style={{
@@ -722,7 +723,7 @@ function CostMini({ label, value }: { label: string; value: number }) {
           marginTop: 6,
         }}
       >
-        ${value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+        {fmtUsd(value)}
       </code>
     </div>
   );
