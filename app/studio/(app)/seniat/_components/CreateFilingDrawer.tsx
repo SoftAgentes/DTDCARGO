@@ -20,6 +20,7 @@ import { DrawerShell } from "@/app/studio/_components/ui/drawer/DrawerShell";
 import { Aviso } from "@/app/studio/_components/ui/Aviso";
 import { createFilingAction } from "../actions";
 import { CostHelpers } from "./CostHelpers";
+import { fmtUsd } from "@/lib/money";
 import type {
   CustomsAgent,
   CustomsFilingActionState,
@@ -393,7 +394,7 @@ export function CreateFilingDrawer({ agents, shipments, onClose }: Props) {
                     color: "var(--ink-side-strong)",
                   }}
                 >
-                  ${totalComputed.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  {fmtUsd(totalComputed)}
                 </code>
               </div>
             )}

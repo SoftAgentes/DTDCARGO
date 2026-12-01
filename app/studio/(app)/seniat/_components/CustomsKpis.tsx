@@ -4,12 +4,11 @@
 
 import { KpiCard } from "@/app/studio/_components/ui/KpiCard";
 import type { CustomsKpis as KpisType } from "@/lib/studio/customs-queries";
+import { fmtUsdCompact } from "@/lib/money";
 
 export function CustomsKpis({ kpis }: { kpis: KpisType }) {
-  const totalPaidDisplay =
-    kpis.totalPaidUsd >= 1000
-      ? `$${(kpis.totalPaidUsd / 1000).toLocaleString("en-US", { maximumFractionDigits: 1 })}K`
-      : `$${kpis.totalPaidUsd.toLocaleString("en-US", { maximumFractionDigits: 0 })}`;
+  // KPI compacto: `$850` · `$1,2K` · `$1,25M` (SDD-0687, decisión 7 A).
+  const totalPaidDisplay = fmtUsdCompact(kpis.totalPaidUsd);
 
   return (
     <div
