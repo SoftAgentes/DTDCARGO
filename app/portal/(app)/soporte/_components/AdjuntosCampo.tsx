@@ -38,7 +38,13 @@ export function AdjuntosCampo({
   const reglasId = `${id}-reglas`;
 
   return (
-    <div className="flex flex-col gap-2">
+    // Con etiqueta visible, el grupo la lleva como nombre: el lector de pantalla dice
+    // «Pruebas: fotos, PDF o video» antes de «Agregar archivos».
+    <div
+      className="flex flex-col gap-2"
+      role={etiqueta ? "group" : undefined}
+      aria-labelledby={etiqueta ? `${id}-etiqueta` : undefined}
+    >
       {etiqueta && (
         <span id={`${id}-etiqueta`} className="text-[11px] font-semibold tracking-[0.1em] uppercase text-grey-500">
           {etiqueta} <span className="text-grey-500 normal-case tracking-normal font-normal">{COPY.nuevo.opcional}</span>

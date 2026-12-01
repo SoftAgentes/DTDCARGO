@@ -47,7 +47,12 @@ export function ResponderCaso({
 
   const { marcarRechazados, limpiar } = archivos;
   const { renovar } = intento;
+  // Cada respuesta del servidor se atiende una sola vez: limpiar la caja cambia el estado
+  // local y vuelve a correr el efecto, y no debe repetir el reset ni el refresco.
+  const atendido = useRef<RespuestaState | null>(null);
   useEffect(() => {
+    if (atendido.current === state) return;
+    atendido.current = state;
     if (state.fieldErrors) formulario.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
     if (state.archivosRechazados) marcarRechazados(state.archivosRechazados);
     if (state.ok) {

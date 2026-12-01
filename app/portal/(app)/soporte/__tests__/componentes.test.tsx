@@ -17,9 +17,17 @@ const h = vi.hoisted(() => ({
   quitar: vi.fn(),
   subidas: [] as { url: string; tipo: string; avanzar: (p: number) => void; terminar: (ok: boolean) => void; cancelada: boolean }[],
   refrescar: vi.fn(),
+  router: { refresh: (...args: unknown[]) => h.refrescar(...args) },
 }));
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: h.refrescar }) }));
+// `useActionKeepingDraft` usa `unstable_rethrow` y `unstable_isUnrecognizedActionError`: aquí
+// ninguna acción lanza un redirect ni queda desactualizada, así que se dejan pasar.
+vi.mock("next/navigation", () => ({
+  // El router de Next es estable entre renders; el doble también.
+  useRouter: () => h.router,
+  unstable_rethrow: () => {},
+  unstable_isUnrecognizedActionError: () => false,
+}));
 vi.mock("../actions", () => ({
   crearCasoAction: (prev: unknown, datos: FormData) => h.crear(prev, datos),
   responderCasoAction: (prev: unknown, datos: FormData) => h.responder(prev, datos),
@@ -223,7 +231,7 @@ describe("2 · Nuevo caso", () => {
     const queEsto = screen.getByLabelText("¿Qué pasó?");
     expect(queEsto).toBeRequired();
     expect(queEsto).toHaveAttribute("maxlength", "2000");
-    expect(screen.getByText(/Pruebas: fotos, PDF o video/)).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: /Pruebas: fotos, PDF o video/ })).toBeInTheDocument();
     expect(screen.getByText(COPY.archivos.reglas)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Enviar caso" })).toHaveClass("btn-primary");
   });
@@ -336,7 +344,7 @@ describe("los archivos (PRG-01, UPL-01)", () => {
     expect(barra).toHaveAttribute("aria-valuenow", "40");
     expect(barra).toHaveAttribute("aria-valuemin", "0");
     expect(barra).toHaveAttribute("aria-valuemax", "100");
-    expect(screen.getByText("Subiendo, 40 %")).toBeInTheDocument();
+    expect(screen.getByText(/^Subiendo, 40 %/)).toBeInTheDocument();
 
     await act(async () => h.subidas[0].terminar(true));
     expect(screen.queryByRole("progressbar")).toBeNull();
@@ -523,7 +531,8 @@ describe("4 · Detalle: la caja de respuesta", () => {
 
   it("el siguiente mensaje es otro intento", async () => {
     const usuario = userEvent.setup();
-    h.responder.mockResolvedValue({ ok: true });
+    // Cada respuesta de una Server Action es un objeto nuevo.
+    h.responder.mockImplementation(async () => ({ ok: true }));
     render(<ResponderCaso casoId="c1" cerrado="abierto" />);
     for (const texto of ["Uno.", "Dos."]) {
       await usuario.type(screen.getByLabelText("Tu respuesta"), texto);

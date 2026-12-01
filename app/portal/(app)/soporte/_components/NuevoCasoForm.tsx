@@ -52,7 +52,11 @@ export function NuevoCasoForm({
   // El primer campo con error recibe el foco (FRM-01); los archivos que el servidor no
   // aceptó quedan marcados en la lista con su motivo.
   const { marcarRechazados } = archivos;
+  // Cada respuesta del servidor se atiende una sola vez (foco, marcas y refresco).
+  const atendido = useRef<CasoNuevoState | null>(null);
   useEffect(() => {
+    if (atendido.current === state) return;
+    atendido.current = state;
     if (state.fieldErrors) formulario.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
     if (state.archivosRechazados) marcarRechazados(state.archivosRechazados);
     if (state.ok) router.refresh();
