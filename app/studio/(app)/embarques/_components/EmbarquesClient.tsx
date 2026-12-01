@@ -58,6 +58,7 @@ import { EmptyState } from "@/app/studio/_components/ui/EmptyState";
 import { Icon } from "@/app/studio/_components/icons";
 import { ShipmentDetailDrawer } from "./ShipmentDetailDrawer";
 import { esSinCliente } from "../../tracking/[id]/_components/ClienteDelEmbarque";
+import { AsignarClienteDialog, type EmbarqueEnCola } from "../../tracking/[id]/_components/AsignarClienteDialog";
 import { estadoDeCajas, type CajasDeEnvio } from "@/lib/studio/cajas-por-proveedor";
 import { AdjuntosConteo } from "@/app/studio/_components/documents/AdjuntosConteo";
 import {
@@ -159,6 +160,7 @@ export function EmbarquesClient({
   tope,
   cajasPorEnvio,
   pestanaInicial = PESTANA_POR_DEFECTO,
+  asignarCliente = false,
 }: {
   shipments: ShipmentListRow[];
   /**
@@ -194,6 +196,12 @@ export function EmbarquesClient({
   cajasPorEnvio?: Record<string, CajasDeEnvio> | null;
   /** SDD-0682 §2.5: pestaña con la que abre. La pantalla real abre en «Activos». */
   pestanaInicial?: Tab;
+  /**
+   * Asignación rápida: quien mira tiene `reassign_shipment_owner` y ve nombres
+   * de clientes. «Asignar cliente» abre la ventana flotante en la misma lista.
+   * Si no, la fila sigue llevando al panel «Cliente del embarque».
+   */
+  asignarCliente?: boolean;
 }) {
   const [seleccion, setSeleccion] = useState<Set<string>>(() => new Set());
   // SDD-0560: el embarque cuyo asistente de borrado está abierto.
@@ -270,6 +278,18 @@ export function EmbarquesClient({
   const [serviceFilter, setServiceFilter] = useState<ServiceFilter>("all");
   const [filtroAdjuntos, setFiltroAdjuntos] = useState<FiltroAdjuntos>("todos");
   const [drawerShipmentId, setDrawerShipmentId] = useState<string | null>(null);
+  // Asignación rápida: el embarque elegido primero y después los demás en DTD-0000.
+  const [colaAsignar, setColaAsignar] = useState<EmbarqueEnCola[] | null>(null);
+  const abrirAsignar = asignarCliente
+    ? (id: string) => {
+        const sinDueno = shipments
+          .filter((x) => x.id && esSinCliente(x.client_markbox))
+          .map((x) => ({ id: x.id, code: x.code }));
+        const i = sinDueno.findIndex((x) => x.id === id);
+        if (i < 0) return;
+        setColaAsignar([...sinDueno.slice(i), ...sinDueno.slice(0, i)]);
+      }
+    : undefined;
 
   // Counts globales para los tabs (sin search aplicado)
   const tabCounts = useMemo(() => contarPorPestana(shipments), [shipments]);
@@ -724,6 +744,7 @@ export function EmbarquesClient({
               expanded={expanded}
               toggleGroup={toggleGroup}
               onRowClick={(id) => setDrawerShipmentId(id)}
+              onAsignarCliente={abrirAsignar}
               adjuntos={adjuntos ?? null}
               seleccionable={seleccionable}
             />
@@ -735,6 +756,7 @@ export function EmbarquesClient({
           expanded={expanded}
           toggleGroup={toggleGroup}
           onRowClick={(id) => setDrawerShipmentId(id)}
+          onAsignarCliente={abrirAsignar}
           adjuntos={adjuntos ?? null}
           seleccionable={seleccionable}
         />
@@ -746,6 +768,10 @@ export function EmbarquesClient({
           cajas={estadoDeCajas(cajasPorEnvio, selectedShipment.id)}
           onClose={() => setDrawerShipmentId(null)}
         />
+      )}
+
+      {colaAsignar && (
+        <AsignarClienteDialog cola={colaAsignar} sinCliente onClose={() => setColaAsignar(null)} />
       )}
 
       {seleccionable && (elegidos.length > 0 || consultados.length > 0) && (
@@ -1749,6 +1775,7 @@ function GroupedTable({
   expanded,
   toggleGroup,
   onRowClick,
+  onAsignarCliente,
   adjuntos,
   seleccionable,
 }: {
@@ -1757,6 +1784,8 @@ function GroupedTable({
   expanded: Set<string>;
   toggleGroup: (key: string) => void;
   onRowClick: (shipmentId: string) => void;
+  /** Asignación rápida: abre la ventana flotante. Sin ella, la fila enlaza al panel. */
+  onAsignarCliente?: (shipmentId: string) => void;
   adjuntos: ConteosPorId<ConteoEmbarque>;
   /** SDD-0522: `null` = sin casillas (quien mira no puede eliminar). */
   seleccionable: Seleccionable | null;
@@ -2007,7 +2036,18 @@ function GroupedTable({
                         >
                           {s.code}
                         </button>
-                        {s.id && esSinCliente(s.client_markbox) && (
+                        {s.id && esSinCliente(s.client_markbox) && onAsignarCliente && (
+                          <button type="button" className="studio-emb-rastrear"
+                            style={{ minHeight: 44, background: "transparent", cursor: "pointer" }}
+                            aria-label={`Asignar cliente del embarque ${s.code}`}
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              onAsignarCliente(s.id);
+                            }}>
+                            Asignar cliente
+                          </button>
+                        )}
+                        {s.id && esSinCliente(s.client_markbox) && !onAsignarCliente && (
                           <Link href={s.client_markbox?.trim()
                             ? `/studio/embarques/ficha-cliente/${encodeURIComponent(s.client_markbox.trim())}?embarque=${encodeURIComponent(s.id)}`
                             : `/studio/tracking/${encodeURIComponent(s.id)}`}
@@ -2023,7 +2063,7 @@ function GroupedTable({
                             Asignar cliente
                           </Link>
                         )}
-                        {!s.client_markbox?.trim() && <span>Sin ficha vinculada. Tracking abre en otra pestaña.</span>}
+                        {!s.client_markbox?.trim() && !onAsignarCliente && <span>Sin ficha vinculada. Tracking abre en otra pestaña.</span>}
                       </td>
                       <td data-fila-datos
                         style={{
