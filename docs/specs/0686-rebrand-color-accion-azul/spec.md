@@ -1472,8 +1472,10 @@ Lo vigila `color-accion-contract.test.ts`, leyendo los valores reales de `tokens
 Los valores de §3 son calculados; nadie los ha visto en pantalla. Los conteos de §5 son por texto en el código. No se midió accesibilidad en vivo ni se probó con personas con daltonismo.
 
 
-### Adenda local 2026-11-28 · correo desde main d26a2e7
+### Adenda 2026-11-28 · correos transaccionales (regla 8 de BD-076)
 
-Candidato local BD-076 regla 8: 20 rutas TS del delta original, solo colores inline; identidad vino, acciones azules y cifras tinta. Base exacta d26a2e7879d155a87ab3fb0ba9c2d90ea256d02c. Se conserva el contrato actual del seed (factura USD/VES/BCV, variables y exportación), sin ejecutarlo. La firma conserva su decoración actual: solo cambia el color. Allowlist de producto: las 20 rutas TS del commit 9bc9cf9e62ff71e0b943dc672bfc6c29ab395760; QA propio scripts/check-correo-bd076-main.cjs, esta spec y .agents/handoffs/task_b117a5c35372.md.
+Qué cambió: en los correos que arma el código (contacto, cotización, estimado, packing list, reporte de pago, invitaciones y enlaces del portal, enlace mágico, aviso de salud del correo, firma, hitos de envío, recuperar contraseña y referidos) los botones y enlaces de acción pasaron del vino al azul de acción. La identidad (logo y línea del encabezado) sigue en vino y las cifras en tinta. La firma solo cambió de color y conserva su decoración. `scripts/seed-mail-templates.ts` cambió solo los colores de sus plantillas y mantiene su contrato (factura en USD y VES con tasa BCV, variables y exportación).
 
-Evidencia y reproducción en el handoff: pasada semántica de 37 pares y auditoría exacta contra main separadas; literal de plantillas aislado y transporte sustituido. No se ejecutaron pruebas pesadas, navegador, envíos ni seed; sin push, PR, merge o producción. La SDD general sigue in-progress; candidato local no equivale a plantillas persistidas actualizadas.
+Qué queda pendiente: las plantillas de correo guardadas en la base de datos conservan el vino y no se actualizan con este cambio; hacerlo exige una migración y una escritura en producción, que esperan el OK de Sam en la fase 5. Tampoco se tocaron `lib/studio/identity/notify-mismatch.ts` ni `lib/studio/newsletter/render-email.ts`, que aún usan vino. El seed no se corre contra producción sin ese OK, porque reescribe las plantillas.
+
+La spec general sigue in-progress.

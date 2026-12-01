@@ -14,7 +14,7 @@
  *
  * Subject + HTML inline (no plantilla en `mail_templates`) → cero migración, igual
  * que la invitación al portal. Mismo molde de marca: Archivo · navy `#0F1E3D` ·
- * papel `#FBFAF7` · acento wine `#7F0F1A` · cierre "Con Confianza".
+ * papel `#FBFAF7` · acento azul de acción `#1F4FA8` · cierre "Con Confianza".
  *
  * Best-effort: NUNCA tira excepción; devuelve `ok:false` y el caller decide.
  */

@@ -104,7 +104,7 @@ function esc(s: string): string {
 
 /**
  * HTML branded (molde de docs/runbooks/setup-portal-auth.md · "Invite user"):
- * Archivo · navy #0F1E3D · papel #FBFAF7 · acento wine #7F0F1A · cierre
+ * Archivo · navy #0F1E3D · papel #FBFAF7 · acento azul de acción #1F4FA8 · cierre
  * "Con Confianza". `direct` = el botón lleva un enlace mágico de un clic (vence
  * pronto); si es false, es el fallback al login donde el cliente pide su enlace.
  */
