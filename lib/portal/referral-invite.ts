@@ -164,7 +164,7 @@ export function buildReferralInviteEmail(input: {
     <p style="margin:0 0 18px">Regístrate con este código y obtén <strong>$${discount} de descuento</strong> en tu primer embarque:</p>
     <div style="font-family:'JetBrains Mono',monospace;font-size:22px;font-weight:700;letter-spacing:0.02em;background:#F2F0EC;border-radius:10px;padding:14px 18px;text-align:center;color:#0F1E3D">${code}</div>
     <div style="margin:22px 0 8px">
-      <a href="${registerUrl}" style="display:inline-block;background:#7F0F1A;color:#fff;text-decoration:none;font-weight:700;font-size:14px;padding:12px 22px;border-radius:10px">Registrarme en DTD Cargo</a>
+      <a href="${registerUrl}" style="display:inline-block;background:#1F4FA8;color:#fff;text-decoration:none;font-weight:700;font-size:14px;padding:12px 22px;border-radius:10px">Registrarme en DTD Cargo</a>
     </div>
     <p style="margin:18px 0 0;font-size:12px;color:#6B6B6B">Con Confianza, de China a tu puerta.</p>
   </div>

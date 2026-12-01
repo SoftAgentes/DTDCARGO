@@ -411,6 +411,34 @@ Ampliación `msg_3a65db49fba6`, tras la anotación de Quality #45412543217:
   sin miles, rechazo de agrupación por operando y conservación del total canónico
   y de la salida fiscal existente. No cambia código de producto ni cálculo fiscal.
 
+
+## Adenda local 2026-11-28: reconstrucción de impresos sobre Rutas #815
+
+Encargo task_024763179cbe, base 89f2694dcbdb6b3fdc7acec9a01ec06da1839a3e. Se recuperan únicamente los cortes 2ae72bac3 y 32fe54d4d: importe completo con dos decimales contables, punto de miles, coma decimal y código propio del consumidor; vino solo en logo y línea, cifras y avisos en tinta. No se adopta la reforma posterior del Portal 8a62f899f. Notas HTML sin callback y otros membretes conservan el predeterminado.
+
+Allowlist de producto de esta reconstrucción:
+
+- lib/portal/saldo-de-cuenta.ts
+- lib/studio/pdf/factura-pdf.tsx
+- lib/studio/pdf/estado-de-cuenta-pdf.tsx
+- lib/studio/pdf/pdf-doc.tsx
+- lib/studio/pdf/__tests__/estado-de-cuenta-pdf.test.ts
+- lib/studio/pdf/__tests__/factura-pdf.test.ts
+- lib/studio/pdf/__tests__/moneda-impresos.test.ts
+- lib/studio/pdf/__tests__/papel-bd076.test.ts
+
+Adendas propias en ambas specs y handoff .agents/handoffs/task_024763179cbe.md. No modifica consultas, saldos, rutas, orden, imágenes, notas ni numeración. Validación y pendientes en el handoff; no declara terminadas las SDD completas.
+
+## Adenda local: prefijo de abono (task_1a77da66473a)
+
+Sobre 3f0099f24, sustituir únicamente U+2212 por guion ASCII en el movimiento Abono del estado de cuenta. El contrato exige signo visible en monocromo y comprensible al copiar. No cambia el estado global de esta SDD.
+
+Allowlist exacta: lib/studio/pdf/estado-de-cuenta-pdf.tsx; scripts/qa/estado-abono-generar.cjs; scripts/qa/estado-abono-comprobar.py; esta spec; .agents/handoffs/task_1a77da66473a.md. Evidencia externa original preservada; aceptación y resultados en el handoff propio. Pruebas físicas pendientes de cesión posterior a Academia.
+
+Ampliación de Dirección msg_10adf54242a1: lib/studio/pdf/__tests__/estado-de-cuenta-pdf.test.ts, aserción reutilizable del prefijo del movimiento y signo del saldo con fixtures existentes.
+
+Resultado local: 47/47 pruebas en tres suites focales; cotejo de seis PDF y cuatro contratos USD/VES/cero PASÓ; control rojo con los originales rechazado por U+0012. Estados conservan 1/1/6 páginas y facturas 1/1/4. Recortes monocromos de notas p1 y multipágina p6 inspeccionados: guion visible. Sin verify general, DB, servicios, PR, push ni despliegue. Detalle reproducible y límites en el handoff propio.
+
 ## 14. Adenda: buscador global, reconstrucción local (2026-11-28)
 
 Base 89f2694dcbdb6b3fdc7acec9a01ec06da1839a3e. Recuperación selectiva de eb37bafb5 y 00a17c803; no adopta sus handoffs históricos. El buscador lee entrada monetaria con parseDinero: punto o coma decimal, sin agrupación y con precisión de dinero. Conserva signos, códigos, fechas, identidad, permisos y scope. No cambia salida, BD ni política compartida.
@@ -430,9 +458,14 @@ Allowlist exacta de esta adenda:
 
 Aceptación: distinguir códigos ficticios de 12.5 y 1250 por ambos consumidores; inválidos sin listado; permisos y scopes conservados; validación separada de servicio; reintento con el mismo término/faceta; éxito o error obsoleto descartado. La evidencia pura identifica filtros, nunca conteos de resultados reales. Pruebas y límites se registran en el handoff propio; pendiente turno físico de Dirección. No autoriza push, PR, integración ni despliegue.
 
+## Nota de PR: formato de cifras fuera de esta PR
+
+Esta PR conserva el prefijo visible del abono y los colores de impresos, pero no cambia el formato de las cifras: `montoConMoneda` sigue en `en-US` (`USD 1,234.50`). El punto de miles y la coma decimal en impresos descritos en la adenda del 2026-11-28 pertenecen a la fase de cifras y quedan pendientes de su propia PR.
+Los scripts de QA `scripts/qa/estado-abono-*` mencionados en la allowlist del abono no van en esta PR (esperan el formato de cifras de la fase aparte); quedan en la rama original como respaldo.
+
 ## 15. Enmienda: fase 3, formateador único (2026-11-30)
 
-Base `d04ceab7b`. Rama `SoftAgentes/0687-fase3-formateador-desde-main`. Fija
+Base `d04ceab7b`, con `main` `8d79e4529` traído después (#843 y #844). Rama `SoftAgentes/0687-fase3-formateador-desde-main`. Fija
 la allowlist exacta de la fila 3 de §5 y las decisiones de §9 con que se
 implementa. No cambia el estado de la spec.
 
@@ -471,15 +504,51 @@ las resolvió la opción A de §2.
   servidor de la app). Contrato de ICU: Vitest exige ICU mayor 78, medido con
   ICU 78.3 en Node 24.22.3 (el del CI) y Node 26.13.1.
 
-### 15.3 Efectos en salidas de la fase 5 (sin tocar sus archivos)
+### 15.3 Salidas fuera de pantalla que cambian sin tocar sus archivos
 
 `fmtUsd`, `fmtAmount` y `formatInvoiceAmount` ya los usan textos que salen del
-sistema, así que cambian con esta fase sin editar sus archivos: el correo de
-resolución de reporte de pago (`USD 45,50`), el texto de WhatsApp del
-estimado (`$2.720,00`), la rendición imprimible (`1.000,00`) y las notas de
-anuladas y sobrepagos del PDF de estado de cuenta, cuyos totales siguen con
-el formateador propio del PDF (`USD 1,234.50`) hasta la fase 5. Ningún CSV
-cambia: `rendition-csv.ts` solo reexporta `fmtAmount` y escribe números.
+sistema. Inventario por búsqueda de los formateadores de esta fase en archivos
+de correo, aviso, WhatsApp, Telegram, PDF, recibo, CSV y rendición
+(sobre `8d79e4529` más esta rama):
+
+| Salida | Archivo | Ahora | Fase dueña |
+|---|---|---|---|
+| Correo de resolución de reporte de pago al cliente | `lib/studio/payment-report-resolution-notify.ts` | `USD 45,50` | 5 |
+| Asunto y cuerpo del correo y texto de Telegram a los admins por pago reportado | `lib/studio/payment-report-notify.ts:62` | `USD 45,50` | 5 |
+| Texto de WhatsApp del estimado | `lib/studio/quote-types.ts` | `$2.720,00` | 5 |
+| Rendición imprimible | `lib/studio/renditions/printable.ts` | `1.000,00` | 5 |
+| Texto de WhatsApp del recibo del empleado | `app/m/emp/_components/ReciboTab.tsx:270` | `$1.234,50` | 6 |
+
+No cambian: el PDF de estado de cuenta (desde #844 sus notas usan el
+formateador propio del PDF, `montoConMoneda`, así que todo el papel sigue en
+`USD 1,234.50` hasta la fase 5), el recibo de cobranza imprimible
+(`receipts/receipt-template.ts` tiene su propio `fmtAmount`) y los CSV
+(`rendition-csv.ts` solo reexporta `fmtAmount` y escribe números).
+
+### 15.3.1 Condición de publicación
+
+Aceptada por el Director el 2026-12-01: «`main` no se publica con esta fase
+hasta cerrar la fase 4 y las salidas de §15.3 (o devolverlas a su formato
+viejo); el PDF de estado de cuenta queda mezclado hasta la fase 5 y la
+decisión 4 de §9». Medido después de traer #844: el PDF ya no mezcla dentro
+de sí (todo en en-US), pero sí difiere de la pantalla hasta la fase 5.
+
+Pendientes de la fase 4 que dejan pantallas mezcladas, con formateador propio
+en en-US que la búsqueda por `"en-US"` no detecta:
+
+- `app/studio/(app)/reportes/embarques-sin-facturar/page.tsx:52-59` (KPI con
+  `fmtTotalUsd`; las filas ya usan `fmtUsd`). Basta `fmtUsd(importe)`, que
+  acepta el decimal exacto en texto.
+- `app/studio/(app)/direccion/_components/SinFacturarCard.tsx` (mismo `fmtTotalUsd`).
+- `app/studio/(app)/tesoreria/_components/TesoreriaClient.tsx`.
+
+### 15.3.2 Límites de la prueba servidor-navegador
+
+`e2e/cifras-servidor-navegador.spec.ts` es NO DISPONIBLE en CI: el job de
+calidad no corre Playwright. Corre en `pnpm verify` local (paso e2e) y a
+mano. Firefox no se probó: el proyecto Playwright solo trae Chromium, Chrome
+móvil y WebKit. La tabla sí corre en CI del lado de Node (Vitest), con el
+contrato de ICU.
 
 ### 15.4 Allowlist exacta
 
@@ -502,6 +571,9 @@ Pruebas nuevas:
 
 - `lib/shared/__tests__/cifras-salida.casos.ts`
 - `lib/shared/__tests__/cifras-salida.test.ts`
+- `lib/shared/__tests__/cifras-formateadores-propios.test.ts` (formateadores
+  reescritos de la fila 3: `formatCurrency`, `formatNumber`, `formatCostUsd`,
+  `formatTokens`, `formatRate`, `formatExpenseAmount`, `fmtUsdFicha`)
 - `e2e/cifras-servidor-navegador.spec.ts`
 
 Pruebas cuya expectativa de salida pasa de `1,234.50` a `1.234,50` (o a «—» y
@@ -518,7 +590,7 @@ convirtieron también para que sigan mirando algo:
 - `lib/studio/accounting/__tests__/ingreso-periodo.test.ts`
 - `lib/studio/costing/__tests__/types.test.ts`
 - `lib/studio/direccion/__tests__/queries.test.ts`
-- `lib/studio/pdf/__tests__/estado-de-cuenta-pdf.test.ts` (solo las dos notas compartidas con la pantalla)
+- `lib/studio/pdf/__tests__/moneda-impresos.test.ts` (solo las dos aserciones del formateador por defecto de las notas, el de pantalla; llegó con #844)
 - `lib/studio/renditions/__tests__/renditions.test.ts`
 - `app/portal/(app)/_components/PortalDashboardNorte.test.tsx`
 - `app/portal/(app)/facturas/[code]/comprobante/page.test.tsx`

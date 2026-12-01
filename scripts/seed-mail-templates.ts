@@ -55,7 +55,7 @@ const MAIL_TEMPLATE_SEED: MailTemplateSeed[] = [
         <tr><td style="padding:6px 12px;color:#6B6B6B;">Ruta</td><td style="padding:6px 12px;color:#0F1E3D;">{{origin}} → {{destination}}</td></tr>
         <tr><td style="padding:6px 12px;color:#6B6B6B;">Servicio</td><td style="padding:6px 12px;color:#0F1E3D;">{{service}}</td></tr>
         <tr><td style="padding:6px 12px;color:#6B6B6B;">Volumen</td><td style="padding:6px 12px;color:#0F1E3D;">{{cbm}} CBM</td></tr>
-        <tr><td style="padding:6px 12px;color:#6B6B6B;">Total</td><td style="padding:6px 12px;color:#7F0F1A;font-weight:bold;">USD {{total_usd}}</td></tr>
+        <tr><td style="padding:6px 12px;color:#6B6B6B;">Total</td><td style="padding:6px 12px;color:#0F1E3D;font-weight:bold;">USD {{total_usd}}</td></tr>
       </table>
       <p>El estimado es válido por <strong>{{validity_days}}</strong> días.</p>
       <p>Cualquier ajuste, contesta este correo y lo coordinamos.</p>
@@ -120,7 +120,7 @@ const MAIL_TEMPLATE_SEED: MailTemplateSeed[] = [
     body_html: htmlBlock(`
       <p>Hola {{customer_name}},</p>
       <p>Abrimos el embarque <strong>{{shipment_code}}</strong>. Puedes seguirlo en cualquier momento desde:</p>
-      <p style="margin:20px 0;"><a href="https://dtdcargo.com/portal/envios/{{shipment_code}}" style="display:inline-block;padding:10px 18px;background:#7F0F1A;color:#fff;text-decoration:none;font:600 14px Archivo,sans-serif;border-radius:6px;">Ver tracking → {{shipment_code}}</a></p>
+      <p style="margin:20px 0;"><a href="https://dtdcargo.com/portal/envios/{{shipment_code}}" style="display:inline-block;padding:10px 18px;background:#1F4FA8;color:#fff;text-decoration:none;font:600 14px Archivo,sans-serif;border-radius:6px;">Ver tracking → {{shipment_code}}</a></p>
       <table style="border-collapse:collapse;font:14px Archivo,sans-serif;margin:16px 0;">
         <tr><td style="padding:6px 12px;color:#6B6B6B;">Ruta</td><td style="padding:6px 12px;color:#0F1E3D;">{{origin}} → {{destination}}</td></tr>
         <tr><td style="padding:6px 12px;color:#6B6B6B;">Servicio</td><td style="padding:6px 12px;color:#0F1E3D;">{{service}}</td></tr>
@@ -182,7 +182,7 @@ const MAIL_TEMPLATE_SEED: MailTemplateSeed[] = [
         <tr><td style="padding:6px 12px;color:#6B6B6B;">Aprobaciones requeridas</td><td style="padding:6px 12px;color:#0F1E3D;">{{approvals_required}}</td></tr>
       </table>
       <p><strong>Aprueba solo si confirmaste por canal externo (WhatsApp, llamada) que el pedido es legítimo.</strong> Un recovery aprobado permite resetear la master password del No-Olvidar.</p>
-      <p style="margin:20px 0;"><a href="{{review_url}}" style="display:inline-block;padding:10px 18px;background:#7F0F1A;color:#fff;text-decoration:none;font:600 14px Archivo,sans-serif;border-radius:6px;">Revisar en el No-Olvidar →</a></p>
+      <p style="margin:20px 0;"><a href="{{review_url}}" style="display:inline-block;padding:10px 18px;background:#1F4FA8;color:#fff;text-decoration:none;font:600 14px Archivo,sans-serif;border-radius:6px;">Revisar en el No-Olvidar →</a></p>
     `),
   },
   {
@@ -195,10 +195,10 @@ const MAIL_TEMPLATE_SEED: MailTemplateSeed[] = [
       <p>Hola,</p>
       <p><strong>{{inviter_name}}</strong> te invitó a unirte al equipo de <strong>{{tenant_name}}</strong> en DTD Studio con el rol de <strong>{{role_label}}</strong>.</p>
       <p>Acepta tu invitación y crea tu cuenta:</p>
-      <p style="margin:20px 0;"><a href="{{invitation_link}}" style="display:inline-block;padding:10px 18px;background:#7F0F1A;color:#fff;text-decoration:none;font:600 14px Archivo,sans-serif;border-radius:6px;">Aceptar invitación →</a></p>
+      <p style="margin:20px 0;"><a href="{{invitation_link}}" style="display:inline-block;padding:10px 18px;background:#1F4FA8;color:#fff;text-decoration:none;font:600 14px Archivo,sans-serif;border-radius:6px;">Aceptar invitación →</a></p>
       <p style="color:#6B6B6B;font-size:13px;">El link expira en <strong>{{expires_in_days}}</strong> días. Si no esperabas esta invitación, ignórala — no se crea ninguna cuenta hasta que la aceptes.</p>
       <hr style="border:0;border-top:1px solid #E8E6E2;margin:24px 0;">
-      <p style="color:#6B6B6B;font-size:12px;margin:0;">¿Problemas con el link? Cópialo a tu navegador:<br><code style="font-family:'JetBrains Mono',monospace;font-size:11px;color:#7F0F1A;word-break:break-all;">{{invitation_link}}</code></p>
+      <p style="color:#6B6B6B;font-size:12px;margin:0;">¿Problemas con el link? Cópialo a tu navegador:<br><code style="font-family:'JetBrains Mono',monospace;font-size:11px;color:#0F1E3D;word-break:break-all;">{{invitation_link}}</code></p>
     `),
   },
   {
@@ -217,11 +217,11 @@ const MAIL_TEMPLATE_SEED: MailTemplateSeed[] = [
       <p>Hola {{user_name}},</p>
       <p><strong>{{sender_name}}</strong> te habilitó el acceso a <strong>{{tenant_name}}</strong> en DTD Studio.</p>
       <p>Entra por este enlace y crea tu contraseña:</p>
-      <p style="margin:20px 0;"><a href="{{access_link}}" style="display:inline-block;padding:10px 18px;background:#7F0F1A;color:#fff;text-decoration:none;font:600 14px Archivo,sans-serif;border-radius:6px;">Crear mi contraseña →</a></p>
+      <p style="margin:20px 0;"><a href="{{access_link}}" style="display:inline-block;padding:10px 18px;background:#1F4FA8;color:#fff;text-decoration:none;font:600 14px Archivo,sans-serif;border-radius:6px;">Crear mi contraseña →</a></p>
       <p style="color:#6B6B6B;font-size:13px;">El enlace es de un solo uso y caduca. Si no funciona, pídele a quien te lo envió que te genere uno nuevo.</p>
       <p style="color:#6B6B6B;font-size:13px;">Una vez adentro puedes cambiar tu contraseña cuando quieras desde el menú de tu usuario, arriba a la derecha.</p>
       <hr style="border:0;border-top:1px solid #E8E6E2;margin:24px 0;">
-      <p style="color:#6B6B6B;font-size:12px;margin:0;">¿Problemas con el enlace? Cópialo a tu navegador:<br><code style="font-family:'JetBrains Mono',monospace;font-size:11px;color:#7F0F1A;word-break:break-all;">{{access_link}}</code></p>
+      <p style="color:#6B6B6B;font-size:12px;margin:0;">¿Problemas con el enlace? Cópialo a tu navegador:<br><code style="font-family:'JetBrains Mono',monospace;font-size:11px;color:#0F1E3D;word-break:break-all;">{{access_link}}</code></p>
     `),
   },
   {

@@ -78,6 +78,18 @@ describe("formateo", () => {
 });
 
 describe("contrato: el papel sale del MISMO ledger que la pantalla", () => {
+  it.each(["USD", "VES"] as const)("el movimiento en %s lleva guion ASCII antes de la moneda y el saldo conserva el suyo", (currency) => {
+    const ledger = buildStatementLedger([inv({ currency, total: 1000, paid: 1250 })]);
+    const t = textos(EstadoDeCuentaDocument({ input: {
+      clientName: "Cliente Sintético", markbox: "DTD-0000", ledger, emitidoEl: "2026-11-28",
+    } }));
+    expect(t).toContain(`-${currency} 1,250.00`);
+    expect(t).toContain(`${currency} -250.00`);
+    expect(t).toContain(`${currency} 1,000.00`);
+    expect(t).toContain(`${currency} 1,250.00`);
+    expect(t.some((s) => s.includes("−") || s.includes("\u0012"))).toBe(false);
+  });
+
   it("los totales del documento son los que devuelve buildStatementLedger", () => {
     const facturas = [
       inv({ id: "a", code: "F-1", total: 1000, paid: 400 }),
@@ -159,9 +171,7 @@ describe("SDD-0556 · el papel con anuladas y la identidad del emisor", () => {
       ]),
     );
     expect(t).toContain(
-      // La nota sale de `saldo-de-cuenta` (formateador único, SDD-0687 fase 3);
-      // los totales del papel siguen con su formateador propio hasta la fase 5.
-      "Recibimos USD 200,00 en pagos de facturas que después se anularon (F-2). " +
+      "Recibimos USD 200.00 en pagos de facturas que después se anularon (F-2). " +
         "No se descuentan de tu saldo pendiente: escríbele a tu asesor para aplicarlos a otra factura o pedir su devolución.",
     );
     // La anulada sale en el libro, en 0.
@@ -183,8 +193,7 @@ describe("SDD-0556 · el papel con anuladas y la identidad del emisor", () => {
     // Saldo neto 180 y la nota de los 20.
     expect(t).toContain("USD 180.00");
     expect(t).toContain(
-      // Nota del formateador único (SDD-0687 fase 3); el total de arriba, del papel (fase 5).
-      "Este saldo ya descuenta USD 20,00 pagados de más en facturas ya pagadas. Mientras no se apliquen, lo que falta pagar es USD 200,00: escríbele a tu asesor para aplicarlos a otra factura o pedir su devolución.",
+      "Este saldo ya descuenta USD 20.00 pagados de más en facturas ya pagadas. Mientras no se apliquen, lo que falta pagar es USD 200.00: escríbele a tu asesor para aplicarlos a otra factura o pedir su devolución.",
     );
   });
 
