@@ -657,8 +657,9 @@ Además del cambio general a `1.234,50`, con «—» para lo no válido (decisi�
   utilidad bruta o neta negativa conserva su signo (`-$634,50`).
 - **Conciliación (cierre):** la tira de saldos mostraba `Math.abs`; un saldo
   bancario sobregirado se veía positivo. Ahora el saldo inicial, el final y la
-  diferencia conservan el signo (`-$1.234,50`); créditos y débitos siguen con
-  su signo fijo (`+$`, `-$`). Los `−` (U+2212) de Contabilidad pasan a guion ASCII.
+  diferencia conservan el signo (`-$1.234,50`), también en el KPI «Tira de
+  saldos»; créditos y débitos siguen con su signo fijo (`+$`, `-$`). Los `−`
+  (U+2212) de Contabilidad pasan a guion ASCII.
 - **Libro mayor:** el saldo negativo en paréntesis lleva el `$` dentro: `($1.234,50)`.
 - **Compactos del Dashboard:** `$2.0K` pasa a `$2K`; el negativo, de `$-2.0K` a `-$2K`.
 - **KPI de SENIAT:** `$1.2K` pasa a `$1,2K`; desde un millón, `$1,25M` (antes `$1,250K`).
@@ -706,10 +707,25 @@ Mutantes, medidos sobre la cabeza de esta rama: una ocurrencia `$${` nueva en
 `lib/studio/quote-types.ts` (listado) → rojo en `desactualizados`; sumar un
 `toLocaleString("en-US")` a `FiscalClient.tsx` → rojo en `crecieron`.
 
-Límites del contrato: no mira `toFixed` en pantalla (tiene usos internos
-legítimos: valores de campos, claves, geometría SVG), ni un `$` suelto en JSX
-delante de `{cifra}`, ni un `toLocaleString("es-VE")` sin agrupar. Esos casos
-los cubrieron las búsquedas de cada grupo (ver los handoffs de la fase 4).
+Recorre también los archivos de apoyo de `__tests__/` (casos y fixtures); solo
+salta `*.test.*` y `*.spec.*`. Incluirlos no cambió la cuenta. Para quitar
+comentarios recorre el código y salta cadenas, plantillas (con `${…}`
+anidados) y expresiones regulares, así un `//` dentro de una URL o un regex no
+corta la línea; la prueba lo fija con casos propios.
+
+Límites del contrato (no los detecta; los dos primeros quedan fijados como
+«no cuenta» en la prueba del patrón):
+
+- `"$" + n.toFixed(2)`: el `$` concatenado, no en plantilla.
+- `toLocaleString()` sin idioma (toma el del equipo) o con `"en"`.
+- `toFixed` en pantalla en general (tiene usos internos legítimos: valores de
+  campos, claves, geometría SVG).
+- Un `$` suelto en JSX delante de `{cifra}`.
+- `toLocaleString("es-VE")` sin agrupar (`1234`).
+- En el texto de JSX, un apóstrofo (`Don't`) o un `//` pueden ocultar el resto
+  de esa línea; solo puede bajar la cuenta.
+
+Esos casos los cubrieron las búsquedas de cada grupo (ver los handoffs de la fase 4).
 
 ### 16.4 Lo que queda para las fases 5 y 6
 

@@ -26,7 +26,8 @@ vi.setConfig({ testTimeout: 120_000 });
  *   - un archivo que bajó (cuenta menor) y sigue con la cuenta vieja → rojo:
  *     bájale la cuenta o bórralo de la lista, así la lista nunca miente.
  *
- * Las pruebas (`*.test.*`, `*.spec.*`, `__tests__/`) no se recorren.
+ * Las pruebas (`*.test.*`, `*.spec.*`) no se recorren; el resto de los
+ * archivos de `__tests__/` (casos y fixtures) sí.
  */
 
 type Cuenta = { enUS: number; dolar: number };
@@ -96,12 +97,110 @@ const FECHA_EN_US =
   /(?:Intl\.DateTimeFormat|toLocaleDateString|toLocaleTimeString)\(\s*["'`]en-US["'`]/g;
 const DOLAR = /\$\$\{/g;
 
+/** Tras estos caracteres, una `/` abre una expresión regular, no es división. */
+const ANTES_DE_REGEX = /[(,=:[!&|?{};+\-*%<>~^]/;
+
 /**
- * Quita comentarios. El de línea solo si `//` no va detrás de `:` (una URL
- * `https://` no es comentario).
+ * Quita comentarios `//` y `/* *\/` sin cortar cadenas: recorre el código y
+ * salta comillas simples y dobles, plantillas (con sus `${…}` anidados) y
+ * expresiones regulares, así un `//` dentro de una URL o de un regex no se toma
+ * por comentario.
+ *
+ * Límite: en el texto de JSX (`<p>Don't</p>`, `<a>https://…</a>`) un apóstrofo
+ * abre una «cadena» hasta el fin de la línea y un `//` se toma por comentario;
+ * el daño se queda en esa línea y solo puede bajar la cuenta.
  */
-function sinComentarios(texto: string): string {
-  return texto.replace(/(^|[^:\\])\/\/.*$/gm, "$1").replace(/\/\*[\s\S]*?\*\//g, "");
+function sinComentarios(src: string): string {
+  let out = "";
+  let i = 0;
+  let llaves = 0;
+  let prev = "";
+  const plantillas: number[] = []; // nivel de llaves al abrir cada `${`
+  let enPlantilla = false;
+
+  while (i < src.length) {
+    const c = src[i];
+    const d = src[i + 1];
+
+    if (enPlantilla) {
+      if (c === "\\") {
+        out += c + (d ?? "");
+        i += 2;
+      } else if (c === "`") {
+        out += c;
+        i++;
+        enPlantilla = false;
+        prev = "`";
+      } else if (c === "$" && d === "{") {
+        out += "${";
+        i += 2;
+        plantillas.push(llaves);
+        llaves++;
+        enPlantilla = false;
+        prev = "{";
+      } else {
+        out += c;
+        i++;
+      }
+      continue;
+    }
+
+    if (c === "/" && d === "/") {
+      const fin = src.indexOf("\n", i);
+      i = fin === -1 ? src.length : fin;
+      continue;
+    }
+    if (c === "/" && d === "*") {
+      const fin = src.indexOf("*/", i + 2);
+      i = fin === -1 ? src.length : fin + 2;
+      out += " ";
+      continue;
+    }
+    if (c === '"' || c === "'") {
+      let j = i + 1;
+      while (j < src.length && src[j] !== c && src[j] !== "\n") j += src[j] === "\\" ? 2 : 1;
+      out += src.slice(i, j + 1);
+      i = j + 1;
+      prev = c;
+      continue;
+    }
+    if (c === "`") {
+      out += c;
+      i++;
+      enPlantilla = true;
+      continue;
+    }
+    if (c === "/" && (prev === "" || ANTES_DE_REGEX.test(prev))) {
+      let j = i + 1;
+      let clase = false;
+      while (j < src.length && src[j] !== "\n") {
+        const r = src[j];
+        if (r === "/" && !clase) break;
+        if (r === "[") clase = true;
+        if (r === "]") clase = false;
+        j += r === "\\" ? 2 : 1;
+      }
+      out += src.slice(i, j + 1);
+      i = j + 1;
+      prev = "/";
+      continue;
+    }
+    if (c === "{") llaves++;
+    if (c === "}") {
+      llaves--;
+      if (plantillas.length && llaves === plantillas[plantillas.length - 1]) {
+        plantillas.pop();
+        out += c;
+        i++;
+        enPlantilla = true;
+        continue;
+      }
+    }
+    out += c;
+    if (!/\s/.test(c)) prev = c;
+    i++;
+  }
+  return out;
 }
 
 function contar(texto: string): Cuenta {
@@ -116,7 +215,7 @@ function fuentes(dir: string, acc: string[] = []): string[] {
   for (const e of readdirSync(join(process.cwd(), dir), { withFileTypes: true })) {
     const rel = `${dir}/${e.name}`;
     if (e.isDirectory()) {
-      if (e.name === "node_modules" || e.name === "__tests__") continue;
+      if (e.name === "node_modules") continue;
       fuentes(rel, acc);
     } else if (/\.(tsx?|jsx?|mjs|cjs)$/.test(e.name) && !/\.(test|spec)\./.test(e.name)) {
       acc.push(rel);
@@ -142,6 +241,17 @@ describe("contrato de salida de cifras · SDD-0687", () => {
     expect(contar('// n.toLocaleString("en-US")\n/* `$${n}` */')).toEqual({ enUS: 0, dolar: 0 });
     expect(contar("const s = fmtUsd(n); const t = `${fmtUsd(n)}/CBM`;")).toEqual({ enUS: 0, dolar: 0 });
     expect(contar('const u = "https://x.test"; const v = `$${n}`;')).toEqual({ enUS: 0, dolar: 1 });
+    // Un `//` dentro de una cadena, una plantilla o un regex no corta la línea.
+    expect(contar('const u = "a//b"; const v = n.toLocaleString("en-US");')).toEqual({ enUS: 1, dolar: 0 });
+    expect(contar("const u = 'x//y', v = `$${n}`;")).toEqual({ enUS: 0, dolar: 1 });
+    expect(contar('const u = `//${a}`; const v = "en-US";')).toEqual({ enUS: 1, dolar: 0 });
+    expect(contar('const r = /\\/\\//; const v = "en-US";')).toEqual({ enUS: 1, dolar: 0 });
+    expect(contar('const r = /["\'`]x/; const v = "en-US";')).toEqual({ enUS: 1, dolar: 0 });
+    expect(contar("const t = `a ${b ? `c` : \"\"} //d $${n}`;")).toEqual({ enUS: 0, dolar: 1 });
+    expect(contar('const t = `${n}`; // "en-US"\nconst v = "en-US";')).toEqual({ enUS: 1, dolar: 0 });
+    // Límites conocidos (§16.3): no se detectan.
+    expect(contar('const s = "$" + n.toFixed(2);')).toEqual({ enUS: 0, dolar: 0 });
+    expect(contar("n.toLocaleString(); n.toLocaleString('en');")).toEqual({ enUS: 0, dolar: 0 });
   });
 
   it("las excepciones fijas existen (la lista no se pudre)", () => {
