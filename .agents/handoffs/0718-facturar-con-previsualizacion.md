@@ -86,7 +86,7 @@ facturación, inventario RBAC y frontera SDD-0357) 30 archivos y 878 pruebas PAS
 1. ALTA · Registro EXC-0674: nuevo «6 ter · Ampliación SDD-0718», enlazado desde la spec; corregidas las
    líneas del componente (`UltimoSi` en `FacturarFlotantes.tsx`), de «Confirmado» → «Sí, emitir» y de las
    dos confirmaciones. El último sí vuelve a mostrar cajas y CBM, así el registro dice la verdad. La
-   aprobación de Sam queda marcada «PENDIENTE: cita textual de Sam».
+   aprobación de Sam quedó marcada como pendiente y luego se completó con su respuesta del 2026-12-01.
 2. MEDIA · Relectura: abrir la previsualización o «Facturar todo» relee siempre (sin mostrar la versión
    vieja mientras tanto); un conflicto en el editor o al emitir relee la pre-orden. Pruebas de conflicto →
    reabrir → emite con la versión nueva, y de conflicto en el editor → guarda con la versión nueva.
@@ -97,7 +97,8 @@ facturación, inventario RBAC y frontera SDD-0357) 30 archivos y 878 pruebas PAS
 
 ## PENDIENTES DE ESTA TAREA
 
-- **Aprobación de Sam de la ampliación 6 ter de EXC-0674** (cita textual en el registro). Sin ella no se integra.
+- Aprobación de Sam de la ampliación 6 ter de EXC-0674: **recibida el 2026-12-01** («Sí, ampliar
+  (Recomendado)»), citada en el registro y en la spec.
 
 - `/ui-check` sobre el diff (criterio 7), con capturas claro y oscuro de las cuatro ventanas.
 - Revisión independiente (la lanza el Director).
@@ -112,7 +113,8 @@ facturación, inventario RBAC y frontera SDD-0357) 30 archivos y 878 pruebas PAS
   retirarla es decisión aparte.
 - La RPC 0569 no recibe `write_version`: cerrar del todo la carrera previsualización→emisión pide una migración.
 - En `exc0674_facturas`, las pre-órdenes editadas o creadas en Embarques quedan con `origen_monto = 'borrador'`
-  («tal como vino del Excel»). Distinguirlas pide migración (anotado en el 6 ter).
+  («tal como vino del Excel»). Distinguirlas pediría migración: mejora futura opcional, no pedida (Sam la
+  aceptó así al aprobar el 6 ter).
 
 ## Impacto documental
 

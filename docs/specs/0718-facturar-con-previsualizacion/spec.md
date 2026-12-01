@@ -78,7 +78,10 @@ contenedor entero, la facturación al aliado raíz y «Facturado» sin botones.
 ### Excepción EXC-0674
 Esta spec amplía la excepción EXC-0674 a pre-órdenes editadas y creadas desde Embarques: ver
 [«6 ter · Ampliación SDD-0718»](../../governance/reviews/excepcion-0674-facturar-embarques-2026-11-18.md#6-ter-ampliación-sdd-0718--pre-órdenes-editadas-y-creadas-desde-embarques).
-Esa ampliación espera la aprobación de Sam antes de integrar.
+Sam la aprobó el 2026-12-01: a la pregunta de si la excepción cubre también pre-órdenes con precios editados
+en la previsualización y pre-órdenes creadas desde cero en el editor, respondió «Sí, ampliar (Recomendado)».
+La auditoría sigue marcándolas como «borrador»; separar el origen con una migración es una mejora futura
+opcional, no pedida.
 
 ### Fuera de alcance
 - Cambiar Facturación (`/studio/facturacion`), el PDF o los correos.

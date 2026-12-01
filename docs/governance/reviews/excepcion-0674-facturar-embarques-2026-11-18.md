@@ -114,9 +114,14 @@ enlazan a este documento. La spec es `docs/specs/0674-boton-facturar-embarques/s
 
 ## 6 ter. Ampliación SDD-0718 · Pre-órdenes editadas y creadas desde Embarques
 
-- **Estado:** **PENDIENTE de aprobación de Sam.** PENDIENTE: cita textual de Sam. La SDD-0718 la aprobó Sam
-  el 2026-12-01 como tarea («OK, conviértelo en tarea con su spec»), pero esa aprobación no nombra la
-  ampliación de esta excepción; hasta que Sam la apruebe aquí, la PR de la 0718 no se integra.
+- **Estado:** aprobada por Sam el **2026-12-01**, por el Director General (sesión de Dir_DTD herring-9a).
+  - Pregunta: «La PR #864 (SDD-0718) usa la excepción legal 0674 para emitir facturas desde Embarques.
+    Hasta ahora esa excepción solo cubría emitir la pre-orden tal como vino del Excel. ¿Apruebas que también
+    cubra pre-órdenes con precios editados en la previsualización y pre-órdenes creadas desde cero en el
+    editor?»
+  - Respuesta de Sam: «Sí, ampliar (Recomendado)». La opción decía: «La excepción cubre también precios
+    editados y pre-órdenes nuevas del editor. La auditoría seguirá marcándolas como «borrador»; separar el
+    origen pediría una migración aparte».
 - **Qué se amplía:** las excepciones 1 a 4, la 6 (AUT-04) y la 6 bis cubren también:
   - **pre-órdenes editadas** desde la previsualización de Embarques: sus ítems y precios ya no son
     necesariamente los del Excel; se guardan con `updateInvoice` (solo borrador, misma moneda, permisos de
@@ -129,10 +134,10 @@ enlazan a este documento. La spec es `docs/specs/0674-boton-facturar-embarques/s
 - **Mismo alcance:** lista transitoria, solo `accounting` y `admin`, la misma marca `legal_ack = 'exc_0674'`.
   La previsualización y el último sí con «Sí, emitir» son la doble confirmación; al emitir viaja la
   `write_version` vista y, si la pre-orden cambió, no se emite nada.
-- **Hueco conocido de auditoría:** en `exc0674_facturas` estas facturas quedan con `origen_monto =
+- **Auditoría, aceptada por Sam:** en `exc0674_facturas` estas facturas quedan con `origen_monto =
   'borrador'`, que la 0569 define como «tal como vino del Excel». Distinguir «editada» o «creada en
-  Embarques» pide una migración y queda **pendiente**, fuera de la PR de la 0718. Mientras tanto, el
-  rastro de la edición está en la auditoría de `invoices` (trigger d2 de la 0290) y en su `write_version`.
+  Embarques» pediría una migración: es una **mejora futura opcional, no pedida**. El rastro de la edición
+  está en la auditoría de `invoices` (trigger d2 de la 0290) y en su `write_version`.
 - **Misma fecha de revisión y mismo reemplazo:** 2027-01-31; se retira junto con la 6 y la 6 bis cuando la
   SDD-0693 cambie la AUT-04.
 
