@@ -51,12 +51,26 @@ Ver la PR de la rama `SoftAgentes/0687-residuos-recorrido`.
 
 - Revisión independiente (carril con revisión previa) y CI verde en la cabeza.
 
+## Segunda tanda (pedida por el Director, 2026-12-01)
+
+Los cuatro hallazgos que la primera tanda dejó fuera de alcance entraron en esta
+misma PR, con commits nuevos (detalle en §18 de la spec):
+
+- `lib/shared/estiba-plan.ts`: CBM de los avisos con `fmtMedida`.
+- `tesoreria/_components/BillDrawer.tsx`: `@ ${fmtTasa(bill.fx_rate)}`.
+- Naviera (`AssignCargoDrawer`, `ConsolidationDrawer`, `ContainerPlanView`, `NavieraClient`, `PlanCargaCard`) y Despacho (`RulesClient`, `CreateOdDrawer`): CBM con `fmtMedida`, kg con `fmtNumero`.
+- Alícuota de IVA a `{ max: 2 }` en las tres páginas de factura del Portal y en el detalle de factura del Studio.
+
+Validación de la segunda tanda: 14 casos nuevos; los 14 FALLARON con el código
+viejo y PASARON con el nuevo. Batería repetida:
+
+- `vitest run app/studio lib/studio lib/portal`: PASÓ (1074 archivos, 17 606 pruebas; 47 saltadas por su configuración).
+- `vitest run lib/studio/pdf __tests__/calculadora components lib/shared app/portal app/m` + `kpi-cifra-en-tinta-contract`: PASÓ (382 archivos, 4411 pruebas; incluye `cifras-salida-contract` y `cifras-residuos-recorrido-contract`).
+- `eslint` sobre los 15 archivos de la tanda, `tsc --noEmit`, `docs:check`, `sdd:check`: PASÓ.
+
 ## FUERA DE ALCANCE DETECTADO
 
-- `lib/shared/estiba-plan.ts`: mensajes con CBM crudo (`${cbmUbicado} CBM supera…`, `${cbmResto} CBM`), visibles en la calculadora de llenado y en Naviera.
-- `app/studio/(app)/tesoreria/_components/BillDrawer.tsx`: `@ ${bill.fx_rate}` sin `fmtTasa`.
-- Naviera y Despacho del Studio: `{d.cbm} CBM` (`PlanCargaCard`), `${b.cbm} CBM` (`ContainerPlanView`), `{projected.cap.cbm}`, `{selected.weight_kg} kg` (`RulesClient`).
-- `app/portal/(app)/facturas/[code]/aceptar/page.tsx` y otros: `fmtNumero(ivaRate, { max: 0 })` redondea una alícuota fraccionaria (16,5 → 17); hoy las alícuotas son enteras.
+- Ninguno pendiente de esta búsqueda: los cuatro anteriores entraron en la segunda tanda.
 
 ## Impacto documental
 
