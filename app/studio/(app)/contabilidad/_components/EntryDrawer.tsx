@@ -25,7 +25,7 @@ import { createJournalEntry } from "../actions";
 import { Icon } from "@/app/studio/_components/icons";
 import { useToast } from "@/app/studio/_components/ui/ToastProvider";
 import { NumericInput } from "@/app/studio/_components/ui/NumericInput";
-import { fmtAmount } from "./format";
+import { fmtUsd } from "@/lib/money";
 import { useDialogA11y } from "@/app/studio/_components/ui/drawer/useDialogA11y";
 import { textoAvisoCierre } from "@/lib/studio/accounting/cierre-excepciones";
 import { CamposExcepcionCierre, excepcionCompleta } from "./CamposExcepcionCierre";
@@ -416,7 +416,7 @@ export function EntryDrawer({ postableAccounts, onClose }: Props) {
             >
               <span>Total debe</span>
               <span style={{ font: "700 13px/1 var(--f-mono)" }}>
-                ${fmtAmount(totals.debit)}
+                {fmtUsd(totals.debit)}
               </span>
             </div>
             <div
@@ -429,7 +429,7 @@ export function EntryDrawer({ postableAccounts, onClose }: Props) {
             >
               <span>Total haber</span>
               <span style={{ font: "700 13px/1 var(--f-mono)" }}>
-                ${fmtAmount(totals.credit)}
+                {fmtUsd(totals.credit)}
               </span>
             </div>
             <div style={{ height: 1, background: "var(--ink-side-soft)" }} />
@@ -467,7 +467,7 @@ export function EntryDrawer({ postableAccounts, onClose }: Props) {
                     debe = haber
                   </>
                 ) : (
-                  `$${fmtAmount(Math.abs(totals.debit - totals.credit))}`
+                  fmtUsd(Math.abs(totals.debit - totals.credit))
                 )}
               </span>
             </div>

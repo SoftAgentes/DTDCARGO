@@ -20,7 +20,7 @@ describe("PendingReportsNotice", () => {
     mount();
     const note = await screen.findByRole("note");
     expect(note).toHaveTextContent(/reportó 2 pagos/i);
-    expect(note).toHaveTextContent("USD $150.50");
+    expect(note).toHaveTextContent("USD $150,50");
     expect(note).toHaveTextContent(/se contará dos veces/i);
     expect(screen.getByRole("link", { name: /ir a la factura F-0630-UI/i }))
       .toHaveAttribute("href", "/studio/facturacion/F-0630-UI");

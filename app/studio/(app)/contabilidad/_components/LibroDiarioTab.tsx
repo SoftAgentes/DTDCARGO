@@ -40,7 +40,7 @@ import {
   rangoDelDiario,
   ROTULO_DIARIO_CSV,
 } from "@/lib/studio/accounting/libro-control";
-import { fmtAmount } from "./format";
+import { fmtNumero, fmtUsd } from "@/lib/money";
 import { EntryDrawer } from "./EntryDrawer";
 import { ExcepcionCierreDialog } from "./ExcepcionCierreDialog";
 import { postEntry, voidEntry, softDeleteEntry } from "../actions";
@@ -177,11 +177,11 @@ export function LibroDiarioTab({
             }}
           >
             <span>
-              {totalEntries.toLocaleString("es-VE")} asiento{totalEntries === 1 ? "" : "s"}
+              {fmtNumero(totalEntries)} asiento{totalEntries === 1 ? "" : "s"}
             </span>
             <span aria-hidden="true">·</span>
             <span>
-              {asentadosCount.toLocaleString("es-VE")} asentado{asentadosCount === 1 ? "" : "s"}
+              {fmtNumero(asentadosCount)} asentado{asentadosCount === 1 ? "" : "s"}
             </span>
           </div>
           {aviso && (
@@ -305,7 +305,7 @@ export function LibroDiarioTab({
                   textAlign: "right",
                 }}
               >
-                ${fmtAmount(totals.debit)}
+                {fmtUsd(totals.debit)}
               </span>
               <span>
                 <Badge tone={entryStatusBadgeTone(entry.status)} size="sm">

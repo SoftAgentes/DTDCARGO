@@ -323,7 +323,7 @@ describe("TesoreriaClient · la CxP saldada se abre desde «Pagos» (SDD-0494)",
     const drawerViejo = await screen.findByRole("dialog");
     // «Total / pagado» discrimina mejor que el saldo suelto: el snapshot
     // consultado dice 400 pagados; la fila fresca dirá 0.
-    expect(within(drawerViejo).getByText("$400.00 / $400.00")).toBeTruthy();
+    expect(within(drawerViejo).getByText("$400,00 / $400,00")).toBeTruthy();
 
     // Lo que hace router.refresh(): el server component vuelve con la CxP en la cola.
     rerender(
@@ -346,8 +346,8 @@ describe("TesoreriaClient · la CxP saldada se abre desde «Pagos» (SDD-0494)",
     );
 
     const drawer = await screen.findByRole("dialog");
-    expect(within(drawer).getByText("$400.00 / $0.00")).toBeTruthy();
-    expect(within(drawer).queryByText("$400.00 / $400.00")).toBeNull();
+    expect(within(drawer).getByText("$400,00 / $0,00")).toBeTruthy();
+    expect(within(drawer).queryByText("$400,00 / $400,00")).toBeNull();
     // Y con saldo otra vez, la CxP vuelve a admitir un pago.
     expect(
       within(drawer).getByRole("button", { name: /Registrar pago/ }),
