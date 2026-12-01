@@ -256,6 +256,34 @@ describe("computeCollectionKpis", () => {
     // (1 - 1000/1500) * 100 = 33.33 → 33
     expect(kpis.tasaCobro).toBe(33);
   });
+
+  it("SDD-0687 §20 · una factura VES no suma a los KPI en dólares: va aparte, sin convertir", () => {
+    const mixtas = computeCollectionKpis(
+      buildReceivablesQueue(
+        [
+          inv({ id: "i1", total_amount: 1000, paid_amount: 0, due_date: "2026-05-01" }), // USD vencida
+          inv({
+            id: "i2",
+            invoice_code: "F-2026-0002",
+            currency: "VES",
+            fx_rate: 36.5,
+            total_amount: 5220,
+            paid_amount: 0,
+            due_date: "2026-05-01",
+          }), // VES vencida
+        ],
+        new Map(),
+        TODAY,
+      ),
+    );
+    expect(mixtas.porCobrar).toBe(1000);
+    expect(mixtas.vencido).toBe(1000);
+    expect(mixtas.otrasMonedas.porCobrar).toEqual({ VES: 5220 });
+    expect(mixtas.otrasMonedas.vencido).toEqual({ VES: 5220 });
+    expect(mixtas.otrasMonedas.enPromesa).toEqual({});
+    // La tasa de cobro va sobre saldos normalizados con la tasa de cada factura.
+    expect(mixtas.tasaCobro).toBe(0);
+  });
 });
 
 // ── validatePaymentInput (criterio: ≤0, >saldo, cuenta faltante) ──

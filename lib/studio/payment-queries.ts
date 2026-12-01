@@ -28,6 +28,11 @@ import { computeBalance, type Invoice } from "./invoice-types";
 import { invoiceUsdAmount } from "./fidelizacion/types";
 import { receiptAmountUsd } from "./accounting/receipt-posting";
 import {
+  redondearMontos,
+  sumarEnMoneda,
+  type MontosPorMoneda,
+} from "./montos-por-moneda";
+import {
   type ApplicationStatus,
   type CollectionActivity,
   type FundClass,
@@ -612,12 +617,22 @@ export async function receivablesQueue(
 // ── KPIs ───────────────────────────────────────────────────────
 
 export type CollectionKpis = {
-  /** Saldo total por cobrar, en MONEDA DE OPERACIÓN sumada (multi-moneda · vista Cobranzas). */
+  /**
+   * Saldo por cobrar de las facturas USD (SDD-0687 §20). Las de otras monedas
+   * van en `otrasMonedas.porCobrar`, cada una en la suya: antes se sumaban los
+   * bolívares como si fueran dólares.
+   */
   porCobrar: number;
-  /** Saldo de las vencidas (moneda de operación sumada). */
+  /** Saldo vencido de las facturas USD. */
   vencido: number;
-  /** Saldo comprometido en promesas vigentes (moneda de operación sumada). */
+  /** Saldo en promesas vigentes de las facturas USD. */
   enPromesa: number;
+  /** Las mismas tres cifras en otras monedas (VES, USDT, CNY), sin convertir. */
+  otrasMonedas: {
+    porCobrar: MontosPorMoneda;
+    vencido: MontosPorMoneda;
+    enPromesa: MontosPorMoneda;
+  };
   /**
    * Saldo total por cobrar normalizado a USD real (decisión SDD-0052 r2). Suma
    * `balanceUsd` por documento — apto para cruzar con CxP/Dirección/Reportes.
@@ -629,20 +644,25 @@ export type CollectionKpis = {
   casosSinTasa: number;
   /** Cantidad de casos abiertos (facturas con saldo). */
   casos: number;
-  /** Tasa de cobro: % al día sobre el total por cobrar (0-100). */
+  /**
+   * Tasa de cobro: % al día sobre el total por cobrar (0-100), sobre los saldos
+   * normalizados a USD con la tasa de cada factura (SDD-0687 §20: antes mezclaba
+   * monedas). Los casos sin tasa no entran.
+   */
   tasaCobro: number;
 };
 
 /** Computa KPIs a partir de la cola. PURA — testeable sin DB. */
 export function computeCollectionKpis(queue: Receivable[]): CollectionKpis {
-  let porCobrar = 0;
-  let vencido = 0;
-  let enPromesa = 0;
+  const porCobrar: MontosPorMoneda = {};
+  const vencido: MontosPorMoneda = {};
+  const enPromesa: MontosPorMoneda = {};
   let porCobrarUsd = 0;
   let vencidoUsd = 0;
   let casosSinTasa = 0;
   for (const r of queue) {
-    porCobrar += r.balance;
+    const moneda = r.invoice.currency;
+    sumarEnMoneda(porCobrar, moneda, r.balance);
     if (r.balanceUsd === null) casosSinTasa += 1;
     else porCobrarUsd += r.balanceUsd;
     const esVencido =
@@ -650,22 +670,29 @@ export function computeCollectionKpis(queue: Receivable[]): CollectionKpis {
       r.stage === "contactado" ||
       ((r.daysOverdue ?? 0) > 0 && r.stage !== "promesa");
     if (esVencido) {
-      vencido += r.balance;
+      sumarEnMoneda(vencido, moneda, r.balance);
       if (r.balanceUsd !== null) vencidoUsd += r.balanceUsd;
     }
-    if (r.stage === "promesa") enPromesa += r.balance;
+    if (r.stage === "promesa") sumarEnMoneda(enPromesa, moneda, r.balance);
   }
-  porCobrar = round2(porCobrar);
-  vencido = round2(vencido);
-  enPromesa = round2(enPromesa);
   porCobrarUsd = round2(porCobrarUsd);
   vencidoUsd = round2(vencidoUsd);
   const tasaCobro =
-    porCobrar > 0 ? Math.round((1 - vencido / porCobrar) * 100) : 100;
+    porCobrarUsd > 0 ? Math.round((1 - vencidoUsd / porCobrarUsd) * 100) : 100;
+  const sinUsd = (m: MontosPorMoneda): MontosPorMoneda => {
+    const resto = redondearMontos(m);
+    delete resto.USD;
+    return resto;
+  };
   return {
-    porCobrar,
-    vencido,
-    enPromesa,
+    porCobrar: round2(porCobrar.USD ?? 0),
+    vencido: round2(vencido.USD ?? 0),
+    enPromesa: round2(enPromesa.USD ?? 0),
+    otrasMonedas: {
+      porCobrar: sinUsd(porCobrar),
+      vencido: sinUsd(vencido),
+      enPromesa: sinUsd(enPromesa),
+    },
     casosSinTasa,
     porCobrarUsd,
     vencidoUsd,
