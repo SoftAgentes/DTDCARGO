@@ -32,7 +32,7 @@ vi.setConfig({ testTimeout: 120_000 });
 
 type Cuenta = { enUS: number; dolar: number };
 
-/** Lista congelada al 2026-12-01 (cierre de la fase 4; bajó con las fases 5a y 5b, §17). Solo puede bajar. */
+/** Lista congelada al 2026-12-01 (cierre de la fase 4; bajó con las fases 5a, 5b, 6a y 6b, §17). Solo puede bajar. */
 const PENDIENTES: Record<string, Cuenta> = {
   // ── Fase 5: lo que sale del sistema (impresos, PDF, correos, WhatsApp, avisos) ──
   // Libros y comprobantes impresos y PDF: salieron en la fase 5a (§17).
@@ -50,15 +50,10 @@ const PENDIENTES: Record<string, Cuenta> = {
   // ── Fase 6: Portal, móvil, enlace de proveedores y web pública ──
   // Decisión 10 de §9: el enlace de proveedores usa el idioma del proveedor a propósito.
   "app/p/[token]/provider-format.ts": { enUS: 1, dolar: 0 },
-  "app/p/[token]/PackingListFormSection.tsx": { enUS: 4, dolar: 0 },
   // Portal y móvil: cerrados en la fase 6a (§17).
-  "lib/calculadora.ts": { enUS: 0, dolar: 3 },
-  "components/CalculadoraForm.tsx": { enUS: 1, dolar: 5 },
-  "components/FclCalculator.tsx": { enUS: 1, dolar: 1 },
-  "components/TarifasTabs.tsx": { enUS: 1, dolar: 0 },
   // Importador de documentos: formatea según el idioma de la persona (es, zh, en).
-  "components/document-import/DocumentCalculator.tsx": { enUS: 3, dolar: 0 },
-  "components/document-import/DocumentEditor.tsx": { enUS: 4, dolar: 0 },
+  "components/document-import/DocumentCalculator.tsx": { enUS: 1, dolar: 0 },
+  "components/document-import/DocumentEditor.tsx": { enUS: 1, dolar: 0 },
 };
 
 /** El formateador único y su fachada: ahí vive el formato, no se recorren. */
@@ -292,13 +287,14 @@ describe("contrato de salida de cifras · SDD-0687", () => {
     });
   });
 
-  it("la cuenta congelada es la que dice la spec (§17, fases 5a, 5b y 6a): 10 archivos, 15 en-US y 11 `$${`", () => {
-    // §16 la fijó en 30 archivos, 29 y 29; la fase 5a quitó 6 archivos (6 y 0), la 5b 7 (1 y 16) y la 6a 7 (7 y 2).
+  it("la cuenta congelada es la que dice la spec (§17, fases 5 y 6): 5 archivos, 3 en-US y 2 `$${`", () => {
+    // §16 la fijó en 30 archivos, 29 y 29; la fase 5a quitó 6 archivos (6 y 0), la 5b 7 (1 y 16),
+    // la 6a 7 (7 y 2) y la 6b 5 archivos más dos cuentas bajadas (12 y 9).
     const valores = Object.values(PENDIENTES);
     expect({
       archivos: valores.length,
       enUS: valores.reduce((s, c) => s + c.enUS, 0),
       dolar: valores.reduce((s, c) => s + c.dolar, 0),
-    }).toEqual({ archivos: 10, enUS: 15, dolar: 11 });
+    }).toEqual({ archivos: 5, enUS: 3, dolar: 2 });
   });
 });

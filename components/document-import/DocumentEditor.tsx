@@ -3,7 +3,17 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { computeDocumentTotals, confirmationIssues, sameDocumentCargo, type DocumentDraft, type DocumentProduct, type CartonGroup, type DocumentIssue, type DocumentSource } from "@/lib/shared/document-import";
 import { documentText, type DocumentLocale } from "./document-client";
+import { fmtNumero } from "@/lib/shared/cifras";
 import s from "./document-import.module.css";
+
+/**
+ * Cifras del documento: en español, el formateador único (`1.234,5`); zh y en
+ * conservan el formato de su idioma (SDD-0687, decisión 10 A).
+ */
+function documentNumber(locale: DocumentLocale, n: number, min: number, max: number): string {
+  if (locale === "es") return fmtNumero(n, { min, max });
+  return new Intl.NumberFormat(locale === "zh" ? "zh-CN" : "en-US", { minimumFractionDigits: min, maximumFractionDigits: max }).format(n);
+}
 
 export function documentIssueLabel(issue: DocumentIssue, locale: DocumentLocale): string {
   const t = (zh: string, es: string, en: string) => documentText(locale, zh, es, en);
@@ -53,8 +63,8 @@ function SourceEvidence({source,draft,locale}:{source:DocumentSource;draft:Docum
 export function DocumentSummary({draft,locale="es",revision,confirmed,shippingMark}:{draft:DocumentDraft;locale?:DocumentLocale;revision?:number;confirmed?:boolean;shippingMark?:string}) {
   const t=(zh:string,es:string,en:string)=>documentText(locale,zh,es,en);
   const totals=computeDocumentTotals(draft);
-  const format=(value:number|null)=>value===null?t("待补充","Pendiente","Pending"):new Intl.NumberFormat(locale==="es"?"es-VE":locale==="zh"?"zh-CN":"en-US",{maximumFractionDigits:4}).format(value);
-  return <section className={[s.card,s.stack].join(" ")} aria-label={t("汇总","Resumen de mercancía","Goods summary")}><h2>{t("货物汇总","Resumen de mercancía","Goods summary")}</h2>{shippingMark&&<p><strong>Shipping Mark</strong><br/>{shippingMark}</p>}{revision!==undefined&&<p className={s.muted}>{t("修订版","Revisión","Revision")} {revision} · {confirmed?t("已确认","Confirmado","Confirmed"):t("草稿","Borrador","Draft")}</p>}<dl className={s.summaryList}><div><dt>{t("箱数","Cajas","Cartons")}</dt><dd>{format(totals.cartons)}</dd></div><div><dt>{t("数量","Cantidad","Quantity")}</dt><dd>{totals.quantitiesByUnit?Object.entries(totals.quantitiesByUnit).map(([unit,n])=>`${format(n)} ${unit}`).join(" · "):format(totals.quantity)}</dd></div><div><dt>{t("总毛重","Peso bruto total","Total gross weight")}</dt><dd>{format(totals.grossWeightKg)} kg</dd></div>{totals.netWeightKg!==undefined&&<div><dt>{t("总净重","Peso neto total","Total net weight")}</dt><dd>{format(totals.netWeightKg??null)} kg</dd></div>}<div><dt>{t("总体积","CBM total","Total CBM")}</dt><dd>{format(totals.cbm)} m³</dd></div><div><dt>{t("商品金额","Valor de mercancía","Goods value")}</dt><dd>{Object.entries(totals.amounts).map(([currency,n])=>currency+" "+new Intl.NumberFormat(locale==="es"?"es-VE":"en-US",{minimumFractionDigits:2,maximumFractionDigits:2}).format(n)).join(" · ")||t("待补充","Pendiente","Pending")}</dd></div></dl><p className={s.muted}>{t("运费不包含在商品金额内。","El transporte se calcula por separado.","Transport is calculated separately.")}</p></section>;
+  const format=(value:number|null)=>value===null?t("待补充","Pendiente","Pending"):documentNumber(locale,value,0,4);
+  return <section className={[s.card,s.stack].join(" ")} aria-label={t("汇总","Resumen de mercancía","Goods summary")}><h2>{t("货物汇总","Resumen de mercancía","Goods summary")}</h2>{shippingMark&&<p><strong>Shipping Mark</strong><br/>{shippingMark}</p>}{revision!==undefined&&<p className={s.muted}>{t("修订版","Revisión","Revision")} {revision} · {confirmed?t("已确认","Confirmado","Confirmed"):t("草稿","Borrador","Draft")}</p>}<dl className={s.summaryList}><div><dt>{t("箱数","Cajas","Cartons")}</dt><dd>{format(totals.cartons)}</dd></div><div><dt>{t("数量","Cantidad","Quantity")}</dt><dd>{totals.quantitiesByUnit?Object.entries(totals.quantitiesByUnit).map(([unit,n])=>`${format(n)} ${unit}`).join(" · "):format(totals.quantity)}</dd></div><div><dt>{t("总毛重","Peso bruto total","Total gross weight")}</dt><dd>{format(totals.grossWeightKg)} kg</dd></div>{totals.netWeightKg!==undefined&&<div><dt>{t("总净重","Peso neto total","Total net weight")}</dt><dd>{format(totals.netWeightKg??null)} kg</dd></div>}<div><dt>{t("总体积","CBM total","Total CBM")}</dt><dd>{format(totals.cbm)} m³</dd></div><div><dt>{t("商品金额","Valor de mercancía","Goods value")}</dt><dd>{Object.entries(totals.amounts).map(([currency,n])=>currency+" "+documentNumber(locale,n,2,2)).join(" · ")||t("待补充","Pendiente","Pending")}</dd></div></dl><p className={s.muted}>{t("运费不包含在商品金额内。","El transporte se calcula por separado.","Transport is calculated separately.")}</p></section>;
 }
 
 export function DocumentEditor({ draft, onChange, locale = "es", disabled = false, readOnly = false, shippingMark, revision, confirmed = false, section="all", hideSummary=false,hidePrint=false,onProductEditingChange }: {
@@ -77,8 +87,8 @@ export function DocumentEditor({ draft, onChange, locale = "es", disabled = fals
   const revisadas = draft.issues.filter(i => i.resolved);
   const resolver = (id: string, resolved: boolean) => update({ issues: draft.issues.map(i => i.id === id ? { ...i, resolved } : i) });
   const pending = t("待补充", "Pendiente", "Pending");
-  const format = (n: number | null, decimals = 4) => n === null ? pending : new Intl.NumberFormat(locale === "zh" ? "zh-CN" : locale === "es" ? "es-VE" : "en-US", { maximumFractionDigits: decimals }).format(n);
-  const money = (n: number | null, currency: string | null) => n === null || !currency ? pending : currency + " " + new Intl.NumberFormat(locale === "es" ? "es-VE" : "en-US", { minimumFractionDigits:2, maximumFractionDigits:2 }).format(n);
+  const format = (n: number | null, decimals = 4) => n === null ? pending : documentNumber(locale, n, 0, decimals);
+  const money = (n: number | null, currency: string | null) => n === null || !currency ? pending : currency + " " + documentNumber(locale, n, 2, 2);
   const update = (patch: Partial<DocumentDraft>) => {
     const next = { ...draft, ...patch };
     if (!sameDocumentCargo(draft, next)) next.transportDeclarations = { battery: null, specialCargo: null };

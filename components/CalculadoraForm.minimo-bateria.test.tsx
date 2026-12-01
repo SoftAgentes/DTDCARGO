@@ -25,8 +25,8 @@ describe("SDD-0502 · desglose del mínimo con batería", () => {
     fireEvent.change(screen.getByPlaceholderText("4800"), { target: { value: "2" } });
     fireEvent.click(screen.getByRole("checkbox", { name: /lleva baterías/i }));
 
-    expect(within(row("Volumen base")).getByText("$8.50")).toBeInTheDocument();
-    expect(within(row("Ajuste a mínimo")).getByText("+$41.50")).toBeInTheDocument();
+    expect(within(row("Volumen base")).getByText("$8,50")).toBeInTheDocument();
+    expect(within(row("Ajuste a mínimo")).getByText("+$41,50")).toBeInTheDocument();
     expect(within(row("Baterías")).getByText("+$25")).toBeInTheDocument();
     expect(screen.getAllByText("$75")).toHaveLength(2);
   });

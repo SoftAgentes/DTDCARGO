@@ -917,7 +917,15 @@ publicar ni tocar salidas de las fases 5 y 6.
 
 Integradas en el tren AP en este orden: 5a (#853), 5b (#855), 6a (#854) y
 6b (#852). Cada subsección conserva el texto de su PR; solo se renumeraron los
-encabezados.
+encabezados. Las cuentas del contrato que da cada subsección son las de su PR
+contra la lista de §16, no acumuladas.
+
+**Contrato de salida tras las cuatro fases:** `PENDIENTES` queda en **5
+archivos, 3 `enUS` y 2 `dolar`** (de 30, 29 y 29 en §16):
+`app/studio/(app)/cn/actions.ts` (0/1), `lib/studio/destination-change.ts`
+(0/1), `app/p/[token]/provider-format.ts` (1/0) y
+`components/document-import/{DocumentCalculator,DocumentEditor}.tsx` (1/0 cada
+uno).
 
 ### 17.1 Fase 5a: impresos y PDF
 
@@ -1162,3 +1170,61 @@ cinco archivos de `app/m` están en `main` (diff vacío contra `origin/main`).
 
 No toca `lib/shared/cifras.ts`, `lib/money.ts`, PDF, correos, CSV, `components/`
 ni `app/p`. No autoriza fusionar ni publicar.
+
+### 17.4 Fase 6b: web pública, calculadoras y enlace de proveedores
+
+Cada fase añade su subsección; esta es la de la fase 6b. Las demás las escriben
+sus propios Workers.
+
+Decisión de Sam (2026-12-01): «Todo a `1.234,50`» y confirmada la opción A de la
+decisión 10 de §9. Rama `SoftAgentes/0687-fase6b-web-proveedores`, desde la rama
+de cierre de la fase 4 (PR #851); cuando entre a `main`, se trae `main` con merge.
+
+**Qué cambia (se ve en la web pública):**
+
+- `/tarifas` (`TarifasTabs`), calculadora LCL (`CalculadoraForm`) y FCL
+  (`FclCalculator`): montos con `fmtMonto` (`$1.234,50`; sin decimales en las
+  filas enteras, como antes), CBM con `fmtMedida` y peso con `fmtNumero`. El
+  mensaje de peso máximo sin recargo, el badge del embalaje especial y el
+  mensaje del mínimo usan el helper. Las props de `/tarifas` siguen viajando
+  como número; solo cambia cómo se muestran.
+- `UltimoKmCalculator`, `CotizadorFletes` y `CbmExplicador`: el desglose y el
+  total pasan a `fmtAmount`/`fmtNumero`; `CbmExplicador` ya agrupaba a mano en
+  formato venezolano y ahora usa el helper (mismo resultado, un solo formateador).
+- `lib/calculadora.ts`: el texto de «tramo más cercano» y el texto de WhatsApp
+  de la calculadora (`Estimado web: US$1.700,00`, `CBM total: 2,125 m³`, peso con
+  `fmtNumero`) usan el helper, para que el CBM no se lea como miles junto al
+  monto. En el formulario, los m³ y kg del desglose y de las dimensiones también
+  pasan por `fmtMedida`/`fmtNumero`. Es texto que
+  lee una persona del equipo; no es dato máquina.
+- Importador de documentos (`DocumentCalculator`, `DocumentEditor`): en
+  español usa el formateador único; **zh y en conservan el formato de su
+  idioma** (`1,234.50`), igual que el enlace de proveedores (decisión 10 A).
+  Antes el español usaba `es-VE` de ICU, que no agrupa 4 cifras (`1234`).
+- Placeholders de inputs: sin miles (no se tocaron; ninguno los tenía).
+
+**Enlace de proveedores (decisión 10 A):** `provider-format.ts` conserva el
+idioma del proveedor (`zh-CN`, `es-ES`, `en-US`); solo se le añadió
+`providerIntlLocale` para no repetir el ternario. `PackingListFormSection` usaba
+`en-US` fijo sin mirar el idioma: ahora cantidad, monto, peso y CBM de la tabla
+del packing list siguen el idioma del proveedor (vía `provider-format.ts`). Se
+eligió eso, y no el formateador único, porque la decisión 10 A dice que el
+enlace conserva el idioma del proveedor: uno en español ve `1234,50` (`es-ES`
+no agrupa 4 cifras) y `12.345,50`; uno en inglés o chino, `1,234.50`. Un proveedor
+en español ve entonces `1234,50` en el enlace mientras el importador muestra
+`1.234,50`; es coherente con la decisión 10 A y se unifica solo si Sam elige B. Si Sam elige la B
+después, basta cambiar `provider-format.ts` y el CBM de esa tabla.
+
+**Contrato:** la lista congelada baja de 30 a 25 archivos, de 29 a 17 `en-US` y
+de 29 a 20 `$${`. Salen `PackingListFormSection.tsx`, `lib/calculadora.ts`,
+`CalculadoraForm.tsx`, `FclCalculator.tsx` y `TarifasTabs.tsx`; los dos del
+importador bajan a 1 `en-US` cada uno (el de zh/en).
+`lib/public/cotizador-flete.ts` queda en la lista: es de otro Worker.
+
+**Allowlist exacta:** `components/{TarifasTabs,CalculadoraForm,FclCalculator,CbmExplicador,CotizadorFletes,UltimoKmCalculator}.tsx`,
+`components/document-import/{DocumentCalculator,DocumentEditor}.tsx`,
+`components/CalculadoraForm.minimo-bateria.test.tsx`, `lib/calculadora.ts`,
+`__tests__/calculadora.test.ts`, `app/p/[token]/{PackingListFormSection.tsx,provider-format.ts,provider-format.test.ts}`,
+`lib/shared/__tests__/cifras-salida-contract.test.ts`, esta spec y
+`.agents/handoffs/sdd-0687-fase6b-web-proveedores-20261201.md`. No toca
+`lib/shared/cifras.ts` ni `lib/money.ts`.
