@@ -56,9 +56,11 @@ import {
   monedaDelCampo,
   montoEnUsd,
   quedanTexto,
+  TASA_LA_FIJA_EL_SERVIDOR,
+  tasaVigenteEn,
   textoTasaVigente,
   unidadDeTasa,
-  type TasasVigentes,
+  type TasasRecientes,
 } from "./monto-en-usd";
 import { EtiquetaSinTasa } from "./EtiquetaSinTasa";
 import type { CostLinkData } from "@/lib/studio/treasury/cost-link-queries";
@@ -712,14 +714,14 @@ export function NewBillDrawer({
   suppliers,
   expenseAccounts,
   costLinks,
-  tasasVigentes = {},
+  tasasRecientes = {},
   onClose,
 }: {
   suppliers: Supplier[];
   expenseAccounts: AccountOption[];
   costLinks?: CostLinkData;
-  /** Última tasa del catálogo por moneda: la que congela el servidor si la tasa queda vacía (0569). */
-  tasasVigentes?: TasasVigentes;
+  /** Filas recientes del catálogo por moneda: de ellas sale la que congela el servidor si la tasa queda vacía (0569). */
+  tasasRecientes?: TasasRecientes;
   onClose: () => void;
 }) {
   const router = useRouter();
@@ -754,7 +756,13 @@ export function NewBillDrawer({
   const total = Number(totalAmount) || 0;
   const needsFx = currency === "VES" || currency === "CNY";
   const tasaEscrita = fxRate.trim() ? Number(fxRate) : null;
-  const vigente = needsFx ? (tasasVigentes[currency as "VES" | "CNY"] ?? null) : null;
+  // La misma elección que `fx_rate_on(emisión)` en el servidor. Hay catálogo si
+  // llegó alguna fila; si ninguna es <= emisión (o no sirve), no se muestra
+  // cifra: la fija el servidor al guardar.
+  const filasDelCatalogo = needsFx ? (tasasRecientes[currency as "VES" | "CNY"] ?? []) : [];
+  const elegida = needsFx ? tasaVigenteEn(filasDelCatalogo, issueDate) : null;
+  const vigente = elegida && tasaPersistible(elegida.rate) !== null ? elegida : null;
+  const hayCatalogo = filasDelCatalogo.length > 0;
   const tasaParaVer = tasaEscrita ?? vigente?.rate ?? null;
   const equivalente = needsFx || currency === "USDT" ? equivalenteUsd(total, currency, tasaParaVer) : null;
 
@@ -799,7 +807,7 @@ export function NewBillDrawer({
         ? tasaPersistible(tasaEscrita) === null
           ? "La tasa escrita no sirve: debe ser mayor que 0."
           : null
-        : vigente
+        : hayCatalogo
           ? null
           : errorDeTasa(currency, null);
     setFxError(null);
@@ -1007,7 +1015,7 @@ export function NewBillDrawer({
                 {fxError}
               </p>
             )}
-            {!fxError && tasaEscrita === null && vigente && (
+            {!fxError && tasaEscrita === null && hayCatalogo && (
               <p
                 data-tasa-vigente
                 style={{
@@ -1016,7 +1024,7 @@ export function NewBillDrawer({
                   margin: "var(--s-1) 0 0",
                 }}
               >
-                {textoTasaVigente(vigente)}
+                {vigente ? textoTasaVigente(vigente) : TASA_LA_FIJA_EL_SERVIDOR}
               </p>
             )}
             <p

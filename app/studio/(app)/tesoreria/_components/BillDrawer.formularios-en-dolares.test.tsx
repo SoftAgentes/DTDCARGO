@@ -16,6 +16,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { BillDrawer, NewBillDrawer } from "./BillDrawer";
 import { buildPayable } from "@/lib/studio/treasury/bill-queries";
+import { tasaVigenteEn, type TasaDelCatalogo } from "./monto-en-usd";
 import type { Supplier, SupplierBill } from "@/lib/studio/treasury/types";
 
 const io = vi.hoisted(() => ({
@@ -69,8 +70,18 @@ function proveedor(moneda: Supplier["default_currency"]): Supplier {
 
 const CUENTAS = [{ id: "e1", code: "5.1", name: "Flete" }];
 
-/** La tasa vigente del catálogo, como la lee `ultimaTasa` en el servidor. */
-const VIGENTE_VES = { VES: { rate: 36.5, validOn: "2026-12-01", source: "bcv" as const } };
+/** Filas del catálogo como las lee `tasasRecientes` en el servidor. */
+const fila = (validOn: string, rate: number, source: TasaDelCatalogo["source"] = "bcv"): TasaDelCatalogo => ({
+  rate,
+  validOn,
+  source,
+});
+const VIGENTE_VES = { VES: [fila("2026-12-01", 36.5)] };
+
+/** Fija la fecha de emisión del formulario (la regla elige la tasa con ella). */
+function emision(fecha: string) {
+  fireEvent.change(document.getElementById("nb-issue") as HTMLInputElement, { target: { value: fecha } });
+}
 
 /** El símbolo que el campo pinta delante del monto (aria-hidden, junto al input). */
 function simboloDelCampo(id: string): string {
@@ -154,10 +165,11 @@ describe("Nueva CxP en otra moneda", () => {
       <NewBillDrawer
         suppliers={[proveedor("VES")]}
         expenseAccounts={CUENTAS}
-        tasasVigentes={VIGENTE_VES}
+        tasasRecientes={VIGENTE_VES}
         onClose={vi.fn()}
       />,
     );
+    emision("2026-12-01");
     escribir("nb-total", "36500");
     expect(document.querySelector("[data-tasa-vigente]")?.textContent).toBe(
       "Se usará la tasa vigente: 36,5000 (BCV, 01/12/2026)",
@@ -175,7 +187,7 @@ describe("Nueva CxP en otra moneda", () => {
       <NewBillDrawer
         suppliers={[proveedor("VES")]}
         expenseAccounts={CUENTAS}
-        tasasVigentes={VIGENTE_VES}
+        tasasRecientes={VIGENTE_VES}
         onClose={vi.fn()}
       />,
     );
@@ -287,9 +299,11 @@ describe("Registrar pago contra una CxP en bolívares", () => {
     const campo = document.getElementById("tes-pay-amount") as HTMLInputElement;
     expect(campo.getAttribute("aria-invalid")).toBe("true");
     expect(campo.getAttribute("aria-describedby")?.split(" ")).toContain("tes-pay-amount-error");
-    expect(document.getElementById("tes-pay-amount-error")?.textContent).toMatch(
-      /anúlala y regístrala de nuevo con su tasa/,
-    );
+    const texto = document.getElementById("tes-pay-amount-error")?.textContent ?? "";
+    expect(texto).toMatch(/anúlala y regístrala de nuevo con su tasa/);
+    // No promete un camino que no existe: no hay forma de cargarle la tasa a una CxP.
+    expect(texto).toMatch(/avisa a administración: hace falta corregir la tasa de la CxP y hoy no se puede desde el Studio/);
+    expect(texto).not.toMatch(/le cargue la tasa/);
   });
 
   it("si el servidor rechaza el monto: detalle en el campo con foco, sin repetirlo arriba", async () => {
@@ -304,5 +318,75 @@ describe("Registrar pago contra una CxP en bolívares", () => {
     await waitFor(() => expect(document.activeElement).toBe(campo));
     expect(screen.getAllByText(detalle)).toHaveLength(1);
     await waitFor(() => expect(screen.getByText(/No se registró el pago: revisa el monto/)).toBeTruthy());
+  });
+});
+
+// ── La tasa vigente con la regla de fx_rate_on (0495) ──────────
+
+describe("tasaVigenteEn · la misma elección que fx_rate_on", () => {
+  it("toma la fecha más reciente <= emisión e ignora las posteriores (Fecha Valor del BCV)", () => {
+    const filas = [fila("2026-12-02", 40), fila("2026-11-28", 36.5)];
+    expect(tasaVigenteEn(filas, "2026-12-01")).toEqual(fila("2026-11-28", 36.5));
+  });
+
+  it("ese día, bcv > manual > operacion, sin importar el orden de llegada", () => {
+    const filas = [fila("2026-11-30", 31, "operacion"), fila("2026-11-30", 30, "manual"), fila("2026-11-30", 29, "bcv")];
+    expect(tasaVigenteEn(filas, "2026-12-01")?.source).toBe("bcv");
+    expect(tasaVigenteEn(filas.slice(0, 2), "2026-12-01")?.source).toBe("manual");
+  });
+
+  it("fecha pasada: la de ese momento, no la última del catálogo", () => {
+    const filas = [fila("2026-12-01", 40), fila("2026-11-14", 30, "manual"), fila("2026-11-10", 29)];
+    expect(tasaVigenteEn(filas, "2026-11-15")).toEqual(fila("2026-11-14", 30, "manual"));
+  });
+
+  it("ninguna <= emisión: null", () => {
+    expect(tasaVigenteEn([fila("2026-12-02", 40)], "2026-12-01")).toBeNull();
+    expect(tasaVigenteEn(undefined, "2026-12-01")).toBeNull();
+  });
+});
+
+describe("Nueva CxP · la tasa que se anuncia es la que congelará el servidor", () => {
+  function abrir(filas: TasaDelCatalogo[]) {
+    render(
+      <NewBillDrawer
+        suppliers={[proveedor("VES")]}
+        expenseAccounts={CUENTAS}
+        tasasRecientes={{ VES: filas }}
+        onClose={vi.fn()}
+      />,
+    );
+  }
+
+  it("validOn anterior a la emisión: anuncia esa, con su fecha, y calcula con ella", () => {
+    abrir([fila("2026-12-02", 40), fila("2026-11-28", 36.5)]);
+    emision("2026-12-01");
+    escribir("nb-total", "36500");
+    expect(document.querySelector("[data-tasa-vigente]")?.textContent).toBe(
+      "Se usará la tasa vigente: 36,5000 (BCV, 28/11/2026)",
+    );
+    expect(document.querySelector("[data-equivalente-usd]")?.textContent).toBe("≈ $1.000,00");
+  });
+
+  it("fecha de emisión pasada: anuncia la de ese día, con la precedencia del día", () => {
+    abrir([fila("2026-12-01", 40), fila("2026-11-14", 31, "operacion"), fila("2026-11-14", 30, "manual")]);
+    emision("2026-11-15");
+    escribir("nb-total", "3000");
+    expect(document.querySelector("[data-tasa-vigente]")?.textContent).toBe(
+      "Se usará la tasa vigente: 30,0000 (manual, 14/11/2026)",
+    );
+    expect(document.querySelector("[data-equivalente-usd]")?.textContent).toBe("≈ $100,00");
+  });
+
+  it("solo hay tasas posteriores a la emisión: sin cifra, la fija el servidor, y deja guardar", async () => {
+    abrir([fila("2026-12-02", 40)]);
+    emision("2026-12-01");
+    escribir("nb-total", "36500");
+    expect(document.querySelector("[data-tasa-vigente]")?.textContent).toBe("La tasa la fija el servidor al guardar.");
+    expect(document.querySelector("[data-equivalente-usd]")).toBeNull();
+
+    enviarNuevaCxP();
+    await vi.waitFor(() => expect(io.createBill).toHaveBeenCalledTimes(1));
+    expect(io.createBill.mock.calls[0][0]).toMatchObject({ fxRate: null, issueDate: "2026-12-01" });
   });
 });

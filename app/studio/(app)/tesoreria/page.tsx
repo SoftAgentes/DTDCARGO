@@ -19,7 +19,7 @@ import { listSuppliers } from "@/lib/studio/treasury/supplier-queries";
 import { listCostLinkData } from "@/lib/studio/treasury/cost-link-queries";
 import { TesoreriaClient } from "./_components/TesoreriaClient";
 import { requireModuleView } from "@/lib/studio/rbac-guard";
-import { ultimaTasa } from "@/lib/studio/fx-rates";
+import { tasasRecientes } from "@/lib/studio/fx-rates";
 
 export const metadata = { title: "Tesorería" };
 
@@ -44,10 +44,11 @@ export default async function TesoreriaPage() {
         console.error("[tesoreria] vínculos de costo no disponibles:", e);
         return { available: false, containers: [], links: {} };
       }),
-      // SDD-0687 §22: la tasa vigente del catálogo, para decir en «Nueva CxP»
-      // cuál se usará si se deja la tasa vacía (la congela el servidor, 0569).
-      ultimaTasa(supabase, "VES").catch(() => null),
-      ultimaTasa(supabase, "CNY").catch(() => null),
+      // SDD-0687 §22: las filas recientes del catálogo, para decir en «Nueva
+      // CxP» qué tasa congelará el servidor si se deja vacía (0569). El cliente
+      // elige con la regla de fx_rate_on para la fecha de emisión.
+      tasasRecientes(supabase, "VES").catch(() => []),
+      tasasRecientes(supabase, "CNY").catch(() => []),
     ]);
 
   return (
@@ -58,7 +59,7 @@ export default async function TesoreriaPage() {
       paymentTotals={paymentTotalsUsd(payments)}
       suppliers={suppliers}
       costLinks={costLinks}
-      tasasVigentes={{ VES: tasaVes, CNY: tasaCny }}
+      tasasRecientes={{ VES: tasaVes, CNY: tasaCny }}
       expenseAccounts={expenseAccounts.map((a) => ({
         id: a.id,
         code: a.code,

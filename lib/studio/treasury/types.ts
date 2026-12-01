@@ -619,6 +619,6 @@ export function errorPagoSinTasa(bill: {
   const nombre = bill.currency === "VES" ? "bolívares" : "yuanes";
   return (
     `La CxP ${bill.bill_code} está en ${nombre} y no tiene tasa guardada: sin tasa no se registra el pago, porque no se puede pasar a dólares. ` +
-    "Si no tiene pagos, anúlala y regístrala de nuevo con su tasa; si ya tiene pagos, pide a administración que le cargue la tasa."
+    "Si no tiene pagos, anúlala y regístrala de nuevo con su tasa; si ya tiene pagos, avisa a administración: hace falta corregir la tasa de la CxP y hoy no se puede desde el Studio."
   );
 }

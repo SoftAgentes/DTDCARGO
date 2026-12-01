@@ -60,9 +60,43 @@ export function fueraPorSinTasa(n: number): string {
 // lado se ve, en vivo, el equivalente en USD con el conversor canónico
 // (`usdOrNull`). Lo que se guarda no cambia.
 
-/** La última tasa del catálogo por moneda (`ultimaTasa`), leída en el servidor. */
-export type TasaDelCatalogo = { rate: number; validOn: string; source: FuenteTasa };
-export type TasasVigentes = Partial<Record<"VES" | "CNY", TasaDelCatalogo | null>>;
+/** Una fila de `fx_rates` tal como la lee el servidor (`tasasRecientes`). */
+export type TasaDelCatalogo = { rate: number | string; validOn: string; source: FuenteTasa };
+/** Las filas recientes del catálogo por moneda, para elegir según la fecha de emisión. */
+export type TasasRecientes = Partial<Record<"VES" | "CNY", TasaDelCatalogo[]>>;
+
+/** Precedencia de un mismo día, copiada de `fx_rate_on` (0495): bcv 0, manual 1, el resto 2. */
+function rangoDeFuente(source: string): number {
+  return source === "bcv" ? 0 : source === "manual" ? 1 : 2;
+}
+
+/**
+ * La tasa que congelará el servidor para una CxP emitida el `emision`
+ * (AAAA-MM-DD), con la regla exacta de `fx_rate_on` (0495): la fila con la
+ * fecha más reciente <= emisión y, ese día, bcv > manual > operacion. null si
+ * no hay ninguna <= emisión entre las filas recibidas. PURA.
+ */
+export function tasaVigenteEn(
+  filas: readonly TasaDelCatalogo[] | undefined,
+  emision: string,
+): TasaDelCatalogo | null {
+  const dia = emision.slice(0, 10);
+  let elegida: TasaDelCatalogo | null = null;
+  for (const f of filas ?? []) {
+    if (f.validOn > dia) continue;
+    if (
+      !elegida ||
+      f.validOn > elegida.validOn ||
+      (f.validOn === elegida.validOn && rangoDeFuente(f.source) < rangoDeFuente(elegida.source))
+    ) {
+      elegida = f;
+    }
+  }
+  return elegida;
+}
+
+/** Sin una tasa vigente que mostrar: el servidor la resuelve (o la rechaza) al guardar. */
+export const TASA_LA_FIJA_EL_SERVIDOR = "La tasa la fija el servidor al guardar.";
 
 const FUENTE: Record<FuenteTasa, string> = { bcv: "BCV", manual: "manual", operacion: "de operación" };
 
