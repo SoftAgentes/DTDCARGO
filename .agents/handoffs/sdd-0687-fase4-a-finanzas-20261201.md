@@ -53,10 +53,11 @@ el texto que sale lo decide la fase 5).
 ## Decisiones de criterio del Worker (para revisar)
 
 - `CobranzaDrawer` · placeholder del monto de la promesa (`NumericInput`):
-  pasa de `1,234.50` a `fmtAmount` (`1.234,50`), igual que la vista previa
-  «= 1.234,50» del propio `NumericInput`. Es solo pista, no se interpreta ni
-  se guarda. Si se prefiere la forma editable sin miles, es un cambio de una
-  línea.
+  por decisión del Director (2026-12-01) va sin miles, en la forma que el
+  campo acepta: `1234,50` (`pistaMonto`, sale de `fmtAmount` y solo quita los
+  puntos de miles). Con miles invitaba al rechazo «sin puntos de miles». Es el
+  único placeholder de monto tocado en este grupo. Prueba:
+  `CobranzaDrawer.pista.test.ts` (forma y que `parseDinero` la acepta igual).
 - `StudioInvoicePaymentReports` · el mensaje del diálogo de confirmación
   escribe `USD 1.234,50` con `fmtAmount` (ya llevaba la moneda delante).
 - Las pantallas que escriben `{currency} $monto` (reportes de pago) conservan

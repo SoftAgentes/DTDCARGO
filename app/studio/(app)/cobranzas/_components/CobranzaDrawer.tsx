@@ -54,6 +54,16 @@ import {
 /** Cuenta de caja/banco (subset para el select del cobro). */
 export type CashAccountOption = { id: string; code: string; name: string };
 
+/**
+ * Pista de un campo de monto en la forma que el campo acepta: coma decimal y
+ * sin puntos de miles (`1234,50`). `NumericInput` rechaza la agrupación
+ * (SDD-0687 §2), así que la pista no debe invitar a escribirla. Sale del
+ * formateador único y solo quita los puntos de miles: el decimal es la coma.
+ */
+export function pistaMonto(n: number): string {
+  return fmtAmount(n).replaceAll(".", "");
+}
+
 export function CobranzaDrawer({
   receivable,
   cashAccounts,
@@ -903,7 +913,7 @@ function PromiseForm({
             currency="USD"
             min={0}
             max={balance}
-            placeholder={fmtAmount(balance)}
+            placeholder={pistaMonto(balance)}
             value={amount === "" ? null : Number(amount)}
             onChange={(v) => setAmount(v != null ? String(v) : "")}
           />
