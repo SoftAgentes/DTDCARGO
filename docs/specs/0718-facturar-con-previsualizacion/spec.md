@@ -75,6 +75,11 @@ contenedor entero, la facturación al aliado raíz y «Facturado» sin botones.
   Cada fila tiene «Revisar», que abre la previsualización de ese cliente (con su editor). Un último sí
   emite todas a la vez, como hoy.
 
+### Excepción EXC-0674
+Esta spec amplía la excepción EXC-0674 a pre-órdenes editadas y creadas desde Embarques: ver
+[«6 ter · Ampliación SDD-0718»](../../governance/reviews/excepcion-0674-facturar-embarques-2026-11-18.md#6-ter-ampliación-sdd-0718--pre-órdenes-editadas-y-creadas-desde-embarques).
+Esa ampliación espera la aprobación de Sam antes de integrar.
+
 ### Fuera de alcance
 - Cambiar Facturación (`/studio/facturacion`), el PDF o los correos.
 - Migraciones, RLS o permisos nuevos. Si hacen falta, se para y se reporta.

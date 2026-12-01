@@ -589,6 +589,9 @@ export function UltimoSi({
               <span style={{ display: "block", font: "500 12px/1.4 var(--f-sans)", color: "var(--ink-soft)" }}>
                 {contenedor} · Pre-orden {preorden.invoiceCode}
               </span>
+              <span style={{ display: "block", font: "500 12px/1.4 var(--f-sans)", color: "var(--ink-soft)" }}>
+                {datosDeCliente(c)}
+              </span>
             </span>
             <span
               data-testid="monto-grande"
