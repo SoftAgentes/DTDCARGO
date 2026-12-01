@@ -5,11 +5,14 @@
  *  - el campo de monto lleva el símbolo real de la moneda, nunca «$» sobre
  *    bolívares o yuanes;
  *  - al lado se ve en vivo el equivalente en USD (conversor canónico);
- *  - sin tasa no se guarda y el error se explica en el campo;
+ *  - tasa vacía con tasa vigente en el catálogo: se dice cuál se usará y va
+ *    `fxRate: null` (el servidor congela la vigente, regla de la 0569);
+ *  - sin tasa escrita ni vigente no se guarda: el error va en el campo, con el
+ *    foco, y un Aviso junto al botón lo anuncia;
  *  - «Registrar pago» hereda moneda y tasa de la CxP y dice «quedan $X» en USD
  *    con el monto original como referencia.
  */
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { BillDrawer, NewBillDrawer } from "./BillDrawer";
 import { buildPayable } from "@/lib/studio/treasury/bill-queries";
@@ -66,6 +69,9 @@ function proveedor(moneda: Supplier["default_currency"]): Supplier {
 
 const CUENTAS = [{ id: "e1", code: "5.1", name: "Flete" }];
 
+/** La tasa vigente del catálogo, como la lee `ultimaTasa` en el servidor. */
+const VIGENTE_VES = { VES: { rate: 36.5, validOn: "2026-12-01", source: "bcv" as const } };
+
 /** El símbolo que el campo pinta delante del monto (aria-hidden, junto al input). */
 function simboloDelCampo(id: string): string {
   const input = document.getElementById(id) as HTMLInputElement;
@@ -120,15 +126,66 @@ describe("Nueva CxP en otra moneda", () => {
     expect(document.getElementById("nb-fx")).toBeNull();
   });
 
-  it("sin tasa no se guarda: no llama al servidor y explica el error en el campo", () => {
+  it("placeholders con coma decimal", () => {
+    render(<NewBillDrawer suppliers={[proveedor("VES")]} expenseAccounts={CUENTAS} onClose={vi.fn()} />);
+    expect(document.getElementById("nb-total")?.getAttribute("placeholder")).toBe("0,00");
+    expect(document.getElementById("nb-fx")?.getAttribute("placeholder")).toBe("ej. 36,50");
+  });
+
+  it("sin tasa escrita ni vigente no se guarda: error en el campo, foco y aviso junto al botón", async () => {
     render(<NewBillDrawer suppliers={[proveedor("VES")]} expenseAccounts={CUENTAS} onClose={vi.fn()} />);
     escribir("nb-total", "36500");
     enviarNuevaCxP();
 
     expect(io.createBill).not.toHaveBeenCalled();
+    const campo = document.getElementById("nb-fx") as HTMLInputElement;
     const alerta = document.getElementById("nb-fx-error");
-    expect(alerta?.textContent).toMatch(/Sin tasa no se guarda/);
-    expect(document.getElementById("nb-fx")?.getAttribute("aria-invalid")).toBe("true");
+    expect(alerta?.textContent).toMatch(/Sin tasa no se guarda: no hay tasa vigente de bolívares/);
+    expect(campo.getAttribute("aria-invalid")).toBe("true");
+    expect(campo.getAttribute("aria-describedby")?.split(" ")).toContain("nb-fx-error");
+    await waitFor(() => expect(document.activeElement).toBe(campo));
+    // El Aviso de error (role alert) junto al botón lo anuncia.
+    const aviso = screen.getByRole("alert");
+    expect(aviso.textContent).toMatch(/No se guardó la CxP: revisa la tasa \(Bs\. por USD\)/);
+  });
+
+  it("tasa vacía con vigente en el catálogo: dice cuál se usará, calcula con ella y la deja al servidor", async () => {
+    render(
+      <NewBillDrawer
+        suppliers={[proveedor("VES")]}
+        expenseAccounts={CUENTAS}
+        tasasVigentes={VIGENTE_VES}
+        onClose={vi.fn()}
+      />,
+    );
+    escribir("nb-total", "36500");
+    expect(document.querySelector("[data-tasa-vigente]")?.textContent).toBe(
+      "Se usará la tasa vigente: 36,5000 (BCV, 01/12/2026)",
+    );
+    expect(document.querySelector("[data-equivalente-usd]")?.textContent).toBe("≈ $1.000,00");
+
+    enviarNuevaCxP();
+    await vi.waitFor(() => expect(io.createBill).toHaveBeenCalledTimes(1));
+    // No se envía como escrita: el servidor congela la vigente con su fuente (0569).
+    expect(io.createBill.mock.calls[0][0]).toMatchObject({ currency: "VES", fxRate: null, totalAmount: 36500 });
+  });
+
+  it("si se escribe la tasa, manda la escrita aunque haya vigente y ya no dice la vigente", async () => {
+    render(
+      <NewBillDrawer
+        suppliers={[proveedor("VES")]}
+        expenseAccounts={CUENTAS}
+        tasasVigentes={VIGENTE_VES}
+        onClose={vi.fn()}
+      />,
+    );
+    escribir("nb-total", "36500");
+    escribir("nb-fx", "40");
+    expect(document.querySelector("[data-tasa-vigente]")).toBeNull();
+    expect(document.querySelector("[data-equivalente-usd]")?.textContent).toBe("≈ $912,50");
+    enviarNuevaCxP();
+    await vi.waitFor(() => expect(io.createBill).toHaveBeenCalledTimes(1));
+    expect(io.createBill.mock.calls[0][0]).toMatchObject({ fxRate: 40 });
   });
 
   it("con tasa se guarda en su moneda y con la tasa escrita (lo que se guarda no cambia)", async () => {
@@ -158,6 +215,9 @@ describe("Nueva CxP en otra moneda", () => {
     await vi.waitFor(() =>
       expect(document.getElementById("nb-fx-error")?.textContent).toBe("La tasa debe ser mayor que 0."),
     );
+    // No se repite el mismo texto arriba: solo el aviso que apunta al campo.
+    expect(screen.getAllByText("La tasa debe ser mayor que 0.")).toHaveLength(1);
+    await waitFor(() => expect(document.activeElement).toBe(document.getElementById("nb-fx")));
   });
 });
 
@@ -220,5 +280,29 @@ describe("Registrar pago contra una CxP en bolívares", () => {
     expect(screen.getByRole("button", { name: /Confirmar pago/ })).toHaveProperty("disabled", true);
     expect(document.querySelector("[data-equivalente-usd]")).toBeNull();
     expect(io.registerPayment).not.toHaveBeenCalled();
+  });
+
+  it("sin tasa guardada: el campo apunta a su explicación, que dice qué hacer", () => {
+    abrirPago({ ...CXP_VES, id: "b-sin-tasa", bill_code: "CXP-2026-0008", fx_rate: null });
+    const campo = document.getElementById("tes-pay-amount") as HTMLInputElement;
+    expect(campo.getAttribute("aria-invalid")).toBe("true");
+    expect(campo.getAttribute("aria-describedby")?.split(" ")).toContain("tes-pay-amount-error");
+    expect(document.getElementById("tes-pay-amount-error")?.textContent).toMatch(
+      /anúlala y regístrala de nuevo con su tasa/,
+    );
+  });
+
+  it("si el servidor rechaza el monto: detalle en el campo con foco, sin repetirlo arriba", async () => {
+    const detalle = "La CxP CXP-2026-0007 está en bolívares y no tiene tasa guardada.";
+    io.registerPayment.mockResolvedValue({ error: detalle, fieldErrors: { amount: detalle } });
+    abrirPago(CXP_VES);
+    fireEvent.click(screen.getByRole("button", { name: /Confirmar pago/ }));
+
+    const campo = document.getElementById("tes-pay-amount") as HTMLInputElement;
+    await waitFor(() => expect(document.getElementById("tes-pay-amount-error")?.textContent).toBe(detalle));
+    expect(campo.getAttribute("aria-describedby")?.split(" ")).toContain("tes-pay-amount-error");
+    await waitFor(() => expect(document.activeElement).toBe(campo));
+    expect(screen.getAllByText(detalle)).toHaveLength(1);
+    await waitFor(() => expect(screen.getByText(/No se registró el pago: revisa el monto/)).toBeTruthy());
   });
 });

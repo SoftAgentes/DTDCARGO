@@ -11,7 +11,8 @@
  * va en su moneda original con su símbolo (`Bs. 5.000,00`, `¥700,00`) y la
  * etiqueta «Sin tasa», NUNCA con `$`. No se cambian datos.
  */
-import { fmtUsd } from "@/lib/money";
+import { fmtTasa, fmtUsd } from "@/lib/money";
+import type { FuenteTasa } from "@/lib/studio/fx-rates";
 import { formatCurrency } from "@/lib/i18n/format";
 import type { ExpenseCurrency } from "@/lib/i18n/region";
 import { necesitaTasa, tasaPersistible, usdOrNull } from "@/lib/shared/fx";
@@ -53,9 +54,28 @@ export function fueraPorSinTasa(n: number): string {
 // ── Formularios (decisión de Sam del 2026-12-01: «Solo dólares», modelo QuickBooks) ──
 //
 // El documento se registra en su moneda (USD, VES, CNY o USDT); fuera de USD y
-// USDT lleva tasa obligatoria (Bs. o ¥ por USD). El campo de monto lleva el
-// símbolo real de la moneda y al lado se ve, en vivo, el equivalente en USD con
-// el conversor canónico (`usdOrNull`). Lo que se guarda no cambia.
+// USDT lleva tasa obligatoria (Bs. o ¥ por USD): la escrita o, si se deja vacía,
+// la vigente del catálogo (`fx_rates`, regla de la SDD-0569, que la congela con
+// su fuente y fecha). El campo de monto lleva el símbolo real de la moneda y al
+// lado se ve, en vivo, el equivalente en USD con el conversor canónico
+// (`usdOrNull`). Lo que se guarda no cambia.
+
+/** La última tasa del catálogo por moneda (`ultimaTasa`), leída en el servidor. */
+export type TasaDelCatalogo = { rate: number; validOn: string; source: FuenteTasa };
+export type TasasVigentes = Partial<Record<"VES" | "CNY", TasaDelCatalogo | null>>;
+
+const FUENTE: Record<FuenteTasa, string> = { bcv: "BCV", manual: "manual", operacion: "de operación" };
+
+/** `2026-12-01` → `01/12/2026`, sin pasar por `Date` (que corre el día por la zona). */
+function fechaVe(iso: string): string {
+  const [a, m, d] = iso.slice(0, 10).split("-");
+  return a && m && d ? `${d}/${m}/${a}` : iso;
+}
+
+/** «Se usará la tasa vigente: 36,5000 (BCV, 01/12/2026)». */
+export function textoTasaVigente(t: TasaDelCatalogo): string {
+  return `Se usará la tasa vigente: ${fmtTasa(t.rate)} (${FUENTE[t.source] ?? t.source}, ${fechaVe(t.validOn)})`;
+}
 
 /** El símbolo del campo de monto para la moneda del documento. */
 export function monedaDelCampo(currency: string): NumericCurrency {
@@ -72,7 +92,7 @@ export function errorDeTasa(currency: string, rate: number | string | null | und
   if (!necesitaTasa(currency)) return null;
   if (tasaPersistible(rate) !== null) return null;
   const nombre = currency === "VES" ? "bolívares" : "yuanes";
-  return `Sin tasa no se guarda: escribe la tasa (${unidadDeTasa(currency)}) para registrar en ${nombre} y pasarlo a dólares.`;
+  return `Sin tasa no se guarda: no hay tasa vigente de ${nombre} en el catálogo. Escribe la tasa (${unidadDeTasa(currency)}) o cárgala en Admin › Tasas.`;
 }
 
 /**

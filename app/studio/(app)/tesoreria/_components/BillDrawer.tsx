@@ -2,6 +2,7 @@
 
 import { fechaCaracas } from "@/lib/shared/fechas-caracas";
 import { fmtTasa } from "@/lib/money";
+import { tasaPersistible } from "@/lib/shared/fx";
 
 /**
  * Drawer de la CxP (SDD-0044): datos de la cuenta por pagar + proveedor +
@@ -55,7 +56,9 @@ import {
   monedaDelCampo,
   montoEnUsd,
   quedanTexto,
+  textoTasaVigente,
   unidadDeTasa,
+  type TasasVigentes,
 } from "./monto-en-usd";
 import { EtiquetaSinTasa } from "./EtiquetaSinTasa";
 import type { CostLinkData } from "@/lib/studio/treasury/cost-link-queries";
@@ -440,7 +443,7 @@ function PayForm({
           currency={monedaDelCampo(bill.currency)}
           min={0}
           max={balance}
-          placeholder="0.00"
+          placeholder="0,00"
           value={amount === "" ? null : Number(amount)}
           onChange={(v) => {
             setAmountError(null);
@@ -592,8 +595,13 @@ function PayForm({
               reference: reference.trim() || null,
             });
             if (r.error) {
-              // El servidor explica en el campo por qué no se guardó (p. ej. sin tasa).
-              if (r.fieldErrors?.amount) setAmountError(r.fieldErrors.amount);
+              // El detalle va en el campo y el foco a él; el error general solo
+              // apunta al campo, para no repetir el mismo texto dos veces.
+              if (r.fieldErrors?.amount) {
+                setAmountError(r.fieldErrors.amount);
+                setTimeout(() => document.getElementById("tes-pay-amount")?.focus(), 0);
+                return { error: "No se registró el pago: revisa el monto." };
+              }
               return { error: r.error };
             }
             onDone(r.paymentCode, r.fullyPaid ?? amt >= balance - 1e-6);
@@ -704,11 +712,14 @@ export function NewBillDrawer({
   suppliers,
   expenseAccounts,
   costLinks,
+  tasasVigentes = {},
   onClose,
 }: {
   suppliers: Supplier[];
   expenseAccounts: AccountOption[];
   costLinks?: CostLinkData;
+  /** Última tasa del catálogo por moneda: la que congela el servidor si la tasa queda vacía (0569). */
+  tasasVigentes?: TasasVigentes;
   onClose: () => void;
 }) {
   const router = useRouter();
@@ -728,7 +739,9 @@ export function NewBillDrawer({
   );
   const [fxRate, setFxRate] = useState<string>("");
   // Sam, 2026-12-01 («Solo dólares», modelo QuickBooks): fuera de USD/USDT la
-  // tasa es obligatoria y la pone quien registra; el error va en el campo.
+  // CxP lleva tasa. Regla de la 0569, sin cambios: la escrita o, si queda vacía,
+  // la vigente del catálogo (el servidor la congela con su fuente y fecha). Solo
+  // se bloquea si no hay ninguna de las dos; el error va en el campo.
   const [fxError, setFxError] = useState<string | null>(null);
   const [totalAmount, setTotalAmount] = useState<string>("");
   const [issueDate, setIssueDate] = useState<string>(today);
@@ -741,7 +754,16 @@ export function NewBillDrawer({
   const total = Number(totalAmount) || 0;
   const needsFx = currency === "VES" || currency === "CNY";
   const tasaEscrita = fxRate.trim() ? Number(fxRate) : null;
-  const equivalente = needsFx || currency === "USDT" ? equivalenteUsd(total, currency, tasaEscrita) : null;
+  const vigente = needsFx ? (tasasVigentes[currency as "VES" | "CNY"] ?? null) : null;
+  const tasaParaVer = tasaEscrita ?? vigente?.rate ?? null;
+  const equivalente = needsFx || currency === "USDT" ? equivalenteUsd(total, currency, tasaParaVer) : null;
+
+  /** Marca el error de la tasa y lleva el foco al campo. */
+  const marcarErrorDeTasa = (mensaje: string) => {
+    setFxError(mensaje);
+    // Después del render: el campo ya tiene aria-invalid y su descripción.
+    setTimeout(() => document.getElementById("nb-fx")?.focus(), 0);
+  };
   const canSubmit =
     !!supplierId &&
     !!expenseAccountId &&
@@ -769,10 +791,22 @@ export function NewBillDrawer({
     e.preventDefault();
     if (!canSubmit || pending) return;
     setError(null);
-    // Sin tasa no se guarda: ni se llama al servidor.
-    const faltaTasa = needsFx ? errorDeTasa(currency, tasaEscrita) : null;
-    setFxError(faltaTasa);
-    if (faltaTasa) return;
+    // Sin tasa no se guarda: ni se llama al servidor. Vacía con tasa vigente
+    // sí se guarda (va `fxRate: null` y el servidor congela la vigente).
+    const faltaTasa = !needsFx
+      ? null
+      : tasaEscrita !== null
+        ? tasaPersistible(tasaEscrita) === null
+          ? "La tasa escrita no sirve: debe ser mayor que 0."
+          : null
+        : vigente
+          ? null
+          : errorDeTasa(currency, null);
+    setFxError(null);
+    if (faltaTasa) {
+      marcarErrorDeTasa(faltaTasa);
+      return;
+    }
     setPending(true);
     const r = await createBill({
       supplierId,
@@ -791,8 +825,9 @@ export function NewBillDrawer({
     });
     setPending(false);
     if (r.error) {
-      if (r.fieldErrors?.fxRate) setFxError(r.fieldErrors.fxRate);
-      setError(r.error);
+      // El error de la tasa va en su campo (y el aviso de abajo lo anuncia); no se repite arriba.
+      if (r.fieldErrors?.fxRate) marcarErrorDeTasa(r.fieldErrors.fxRate);
+      else setError(r.error);
       return;
     }
     toast.success(`CxP ${r.billCode ?? ""} creada · asiento de causación`);
@@ -899,7 +934,7 @@ export function NewBillDrawer({
               type="currency"
               currency={monedaDelCampo(currency)}
               min={0}
-              placeholder="0.00"
+              placeholder="0,00"
               value={totalAmount === "" ? null : Number(totalAmount)}
               onChange={(v) => setTotalAmount(v != null ? String(v) : "")}
             />
@@ -943,7 +978,7 @@ export function NewBillDrawer({
             <label className="studio-label" htmlFor="nb-fx">
               Tasa ({unidadDeTasa(currency)}){" "}
               <span style={{ color: "var(--ink-soft)" }}>
-                obligatoria · pasa el monto a dólares
+                pasa el monto a dólares · vacía, se usa la vigente
               </span>
             </label>
             <NumericInput
@@ -951,7 +986,7 @@ export function NewBillDrawer({
               type="decimal"
               modo="tasa"
               min={0}
-              placeholder="ej. 36.50"
+              placeholder="ej. 36,50"
               value={fxRate === "" ? null : Number(fxRate)}
               onChange={(v) => {
                 setFxError(null);
@@ -970,6 +1005,18 @@ export function NewBillDrawer({
                 }}
               >
                 {fxError}
+              </p>
+            )}
+            {!fxError && tasaEscrita === null && vigente && (
+              <p
+                data-tasa-vigente
+                style={{
+                  font: "600 11px/1.3 var(--f-sans)",
+                  color: "var(--ink)",
+                  margin: "var(--s-1) 0 0",
+                }}
+              >
+                {textoTasaVigente(vigente)}
               </p>
             )}
             <p
@@ -1056,6 +1103,13 @@ export function NewBillDrawer({
               onChange={setCostLink}
             />
           </fieldset>
+        )}
+
+        {/* Junto al botón: Aviso de error, que se anuncia al lector, dice que no se guardó y dónde mirar. */}
+        {fxError && (
+          <Aviso tono="error" compacto>
+            No se guardó la CxP: revisa la tasa ({unidadDeTasa(currency)}).
+          </Aviso>
         )}
       </form>
 
