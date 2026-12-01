@@ -7,7 +7,7 @@
   limpio al cambiar de rama; guard PASÓ).
 - Rama: `SoftAgentes/tesoreria-formularios-en-dolares`, desde `origin/main` =
   `1da35936d` (merge de la #866).
-- SDD: 0687, nueva §21 (addendum).
+- SDD: 0687, nueva §22 (addendum; la #868 trae su propia §21).
 - Permisos: publicar la rama y abrir la PR contra `main`. No fusionar ni publicar.
   Sin migraciones. No cambiar cómo se guardan los montos ni el asiento.
 
@@ -42,21 +42,44 @@ Dir_DTD le explicó a Sam (no lo objetó).
 - `monto-en-usd.ts`: `monedaDelCampo`, `unidadDeTasa`, `errorDeTasa`,
   `equivalenteUsd` (con `usdOrNull`) y `quedanTexto`.
 - **Nueva CxP** (`BillDrawer.tsx`, `NewBillDrawer`): símbolo real en el monto;
-  «Tasa (Bs. por USD)» obligatoria; equivalente `≈ $X` en vivo; sin tasa
-  escrita no llama al servidor y el error va debajo del campo
-  (`aria-invalid` + `aria-describedby`); si el servidor rechaza la tasa, su
-  mensaje va al mismo lugar.
+  «Tasa (Bs. por USD)»; equivalente `≈ $X` en vivo. Regla de la 0569 intacta:
+  con la tasa vacía y vigente en el catálogo dice «Se usará la tasa vigente:
+  36,5000 (BCV, 01/12/2026)» (`ultimaTasa`, leída en `page.tsx`), calcula con
+  ella y envía `fxRate: null` (el servidor congela la vigente con su fuente).
+  Solo se bloquea sin tasa escrita ni vigente: error en el campo
+  (`aria-invalid` + `aria-describedby`), foco al campo y `Aviso` de error junto
+  al botón. Si el servidor rechaza la tasa, su mensaje va al campo y no se
+  repite arriba. Placeholders `0,00` y `ej. 36,50`.
 - **Registrar pago** (`PayForm`): símbolo de la moneda de la CxP; equivalente
   en USD; «quedan $X (Bs. Y) pendientes»; CxP sin tasa → explicación en el
-  campo y «Confirmar pago» deshabilitado.
+  campo (con qué hacer) y «Confirmar pago» deshabilitado. Si el servidor
+  rechaza el monto, el detalle va al campo con el foco y el error general solo
+  dice «No se registró el pago: revisa el monto».
 - **Servidor:** `errorPagoSinTasa` (en `lib/studio/treasury/types.ts`, pura) y
   `registerPaymentFor` devuelve `fieldErrors.amount` sin llamar a la RPC.
   `createBill` y `registerPayment` (acciones de la página) devuelven además
   `fieldErrors`.
-- Spec 0687 §21 (pantallas de la #866 + formularios).
+- Spec 0687 §22 (pantallas de la #866 + formularios).
+- **Efecto visual declarado:** `NumericInput` calcula el margen izquierdo con el
+  largo del símbolo: los campos en `Bs.` pasan de 30 a 44 px también en
+  Cobranzas y Facturación (`CobranzaDrawer`, `InvoiceDetailClient`,
+  `InvoiceDrawer`); los de `$` no cambian.
+- `avisos-finanzas-contract.test.ts`: BillDrawer pasa de 2 a 3 avisos (total
+  del tramo 63 → 64).
 
 No cambia lo que se guarda (monto en la moneda del documento, tasa congelada),
 el asiento ni las RPC.
+
+## Revisión independiente de 43f8ec60f: CHANGES_REQUESTED, atendida
+
+| Hallazgo | Corrección |
+|---|---|
+| 1 ALTA: exigir tasa escrita cambiaba lo guardado (todo `manual`/override) | Opción (a): tasa vacía + vigente → texto «Se usará…», equivalente con `ultimaTasa`, envía `fxRate: null`; solo bloquea sin escrita ni vigente. Spec §22.2-1 y -5 corregidas |
+| 2 MEDIA a11y | Foco a `nb-fx` / `tes-pay-amount`; `Aviso` de error junto al botón; pruebas de `aria-describedby` y foco en los dos campos |
+| 3 BAJA mensaje sin salida y duplicado | `errorPagoSinTasa` dice qué hacer; el detalle va solo al campo |
+| 4 BAJA padding en Bs. fuera de Tesorería | Declarado en spec §22.2-7 y aquí |
+| 5 BAJA placeholders | `0,00` y `ej. 36,50` |
+| Renumerar §21 → §22 | Hecho (la #868 aún no estaba en `main` al traerlo: `origin/main` = `1da35936d`) |
 
 ## Validación
 
@@ -64,13 +87,19 @@ el asiento ni las RPC.
 |---|---|
 | `tsc --noEmit -p .` | PASÓ |
 | `eslint` de `app/studio/(app)/tesoreria`, `lib/studio/treasury` y `NumericInput.tsx` | PASÓ (sin avisos tras quitar un import) |
-| `vitest` ampliado: `lib/shared`, `lib/studio/{treasury,direccion,costing}`, `app/studio/(app)/{tesoreria,__tests__}`, `app/studio/_components`, dos de `lib/studio/__tests__` | PASÓ (130 archivos, 2043 pruebas) |
+| `vitest` ampliado: `lib/shared`, `lib/studio/{treasury,direccion,costing}`, `app/studio/(app)/{tesoreria,__tests__,cobranzas,facturacion}`, `app/studio/_components`, dos de `lib/studio/__tests__` | PASÓ (147 archivos, 2203 pruebas, tras la revisión) |
 | `docs:check` | PASÓ (698 specs) |
 | `sdd:check` | PASÓ (solo los choques históricos ya conocidos) |
 | Mutante: el formulario guarda sin tasa | FALLA «sin tasa no se guarda» |
 | Mutante: el servidor paga una CxP sin tasa | FALLAN 3 (2 de servidor, 1 de pantalla) |
 | Mutante: el campo pone «$» sobre VES/CNY | FALLAN 3 |
 | Mutante: equivalente mal convertido (monto × tasa) | FALLAN 3 |
+| Mutante: la vigente se manda como escrita | FALLA «tasa vacía con vigente…» |
+| Mutante: bloquea aunque haya vigente | FALLA «tasa vacía con vigente…» |
+| Mutante: sin foco en la tasa / sin `aria-describedby` | FALLA «sin tasa escrita ni vigente…» |
+| Mutante: el error de la tasa se repite arriba | FALLA «si el servidor rechaza la tasa…» |
+| Mutante: el pago sin foco / repite el detalle arriba | FALLA «si el servidor rechaza el monto…» |
+| Mutante: el mensaje sin la salida | FALLA «sin tasa guardada: … qué hacer» |
 | `pnpm verify` completo | NO EJECUTADO: lo cubre el CI de la PR |
 
 En el camino, `avisos-finanzas-contract` pidió no poner `role="alert"` a mano
@@ -87,9 +116,9 @@ En el camino, `avisos-finanzas-contract` pidió no poner `role="alert"` a mano
   (falla cerrado, como pidió Sam). No hay pantalla para cargarle la tasa a una
   CxP existente: haría falta una corrección de datos autorizada o una función
   nueva «poner tasa a la CxP». Decisión para Sam.
-- `createBillFor` sigue aceptando la tasa vigente de `fx_rates` cuando la tasa
-  llega vacía (SDD-0569). El formulario ahora siempre la exige escrita; si Sam
-  quiere que el servidor también la exija escrita, es un cambio de la regla de
-  la 0569.
+- La tasa que se muestra con el campo vacío es la última del catálogo
+  (`ultimaTasa`); el servidor congela la vigente para la fecha de emisión
+  (`tasaVigente`). Si la CxP se emite con fecha pasada, pueden diferir: el
+  texto dice la del último día. Afinarlo pediría leer la vigente por fecha.
 - Otros formularios con `NumericInput currency="USD"` fuera de Tesorería
   (gastos, facturación) no se revisaron aquí.
