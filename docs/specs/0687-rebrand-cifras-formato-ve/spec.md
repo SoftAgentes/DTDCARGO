@@ -1319,6 +1319,8 @@ Pruebas: `lib/shared/__tests__/tasa-fuente.test.ts`, `ExchangeRatesSection.test.
 
 ## 20. Enmienda: facturas en bolívares, sin `$` ni sumas mezcladas (2026-12-01)
 
+> Reemplazada en lo que se muestra por la §21 (facturas en dólares, con su tasa).
+
 **Decisión de Sam (2026-12-01, textual):** «lo arreglas después, pero no puede
 ir con signo de dólar, tiene que ir en bolívares». Encontrado en el recorrido
 de prueba sobre `main` 21f9618f; ya estaba así antes del rebrand.
@@ -1397,3 +1399,122 @@ más los fixtures que solo suman `otherCurrencies: []`
 el ancla de dos mutantes en
 `app/studio/_components/__tests__/kpi-cifra-en-tinta-contract.test.tsx` (la
 misma mutación sobre el texto nuevo), esta spec y `.agents/handoffs/sdd-0687-facturas-ves-en-bolivares-20261201.md`.
+
+## 21. Enmienda: facturas en dólares, con su tasa (2026-12-01, noche)
+
+**Reemplaza la §20 en lo que se muestra.** La §20 (PR #861) puso las facturas
+VES en bolívares; esta enmienda las pasa a dólares.
+
+**Decisión de Sam (2026-12-01, noche):** las facturas en VES de Facturación
+(Studio) y del Portal se ven «En dólares, con su tasa»: el equivalente en USD
+convertido con la tasa guardada en cada factura (`fx_rate`). Todo el sistema
+se muestra en dólares hacia los clientes; los bolívares solo existen en algunos
+reportes y en la facturación fiscal, que no se está implementando.
+
+**Principio, textual de Sam (2026-12-01, autorizado como regla y registrado en
+[project-rules.md](../../engineering/project-rules.md#dinero-todo-el-sistema-en-dólares)):**
+«Todo el sistema tiene que ser en dólares. Si nosotros metemos a un proveedor
+(como lo hace QuickBooks), por ejemplo en yuanes, automáticamente está el
+factor yuanes, pero se convierte a dólares con una tasa que pongamos. Igual
+pasa con los bolívares: solamente si se requiere alguna factura fiscal es que
+se va a transformar a bolívares. Mientras tanto, todo el sistema de
+visualización va a ser en dólares y los reportes en dólares. Va a haber
+algunos reportes que podamos pedir que sean en bolívares o que se reflejen en
+yuanes, pero son solo reportes; para eso hay que agregar la información.
+Solamente cuando se haga el informe se calcula el dólar, el bolívar o el yuan
+como esté.»
+
+**Regla (solo presentación y agregación en pantalla; lo que se guarda no
+cambia):**
+
+1. Cada cifra de una factura VES o CNY se muestra en USD con la tasa guardada
+   en ESA factura (conversor canónico `usdOrNull`/`sumarEnUsd`, SDD-0572).
+   USDT vale 1:1. Nunca la tasa del día. Helper de pantalla:
+   `lib/shared/montos-en-dolares.ts` (`fmtDocEnDolares`, `sumarEnDolares`,
+   `avisoSinTasa`); en el Portal, `lib/portal/facturas-en-dolares.ts`.
+2. **Sin tasa** (misma regla que Tesorería, PR #866): el monto va en su moneda
+   original con su código y la etiqueta «Sin tasa» (`VES 5.220,00 · Sin
+   tasa`), nunca con `$` ni `USD`, y queda fuera de los totales en dólares con
+   el aviso «Sin tasa, fuera del total: VES 5.220,00 (1 factura)». Un vencido
+   sin tasa sigue marcando «Requiere cobro».
+3. KPI del Studio en USD con la tasa de cada factura: Facturación («Facturado
+   YTD», «Por cobrar», «Vencido»), Cobranzas («Por cobrar», «Vencido», «En
+   promesa»; la tasa de cobro no cambia), Dashboard («Saldo por cobrar») y
+   Reportes → Facturado contra cobrado («Por cobrar», «Vencido»).
+   `InvoiceKpis.otrasMonedas` y `CollectionKpis.otrasMonedas` pasan a
+   `sinTasa`.
+4. Portal: las facturas se pasan a dólares UNA vez, al leerlas
+   (`listMyInvoicesForPrincipal` → `facturasEnDolares`), así Mis facturas,
+   Finanzas, Inicio (Norte y simple), el estado de cuenta y su PDF dicen lo
+   mismo. Una factura sin tasa nunca decide la moneda de las cifras (si todas
+   están sin tasa, las cifras van en USD en 0 y la deuda aparte). El detalle
+   de la factura muestra sus cifras en USD con la tasa de la factura y lo dice
+   («Los montos están en dólares, convertidos con la tasa de esta factura»).
+5. Estado de cuenta del cliente en el Studio: mismo paso (`filasParaLedger` →
+   `facturasEnDolares`); el aviso del libro dice cuántas facturas quedaron
+   fuera por no tener tasa (`avisoFueraDelLibro`).
+
+**Se conserva en la moneda de la factura (formularios que escriben o confirman
+un monto en esa moneda; cambiarlos altera lo que se guarda o lo que se
+compara):** el modal «Registrar cobro» y su aviso de abono
+(`InvoiceDetailClient`), el abono parcial del drawer de Cobranzas, el aviso de
+reportes pendientes (`PendingReportsNotice`), «Identificar pago», el drawer de
+creación de la factura (`InvoiceDrawer`), la revisión de pagos reportados por
+el cliente (`StudioInvoicePaymentReports`) y, en el Portal, «Reportar pago»,
+la aceptación de la pre-orden y su puerta. Usan `fmtMontoEnMoneda` (sigue en
+`lib/studio/montos-por-moneda.ts`, ahora solo para formularios).
+
+**No se cambia sin preguntar (documentos emitidos en la moneda de la
+factura):** el PDF de la factura (`/studio/facturacion/[code]/pdf` y
+`/portal/facturas/[code]/pdf`) y el comprobante imprimible del Portal
+(`/portal/facturas/[code]/comprobante`). Siguen en la moneda de emisión; queda
+a decisión de Sam.
+
+**Sin migraciones, RLS ni permisos.** La lista del Portal suma la columna
+`fx_rate` a su `select` sobre `invoices` (el detalle ya la leía con la misma
+política).
+
+**Pruebas que lo fijan** (mutantes medidos: mostrar la cifra en su moneda
+original → 6 casos en rojo; sumar sin convertir → 12; que el Portal no
+convierta al leer → 11):
+`lib/shared/__tests__/montos-en-dolares.test.ts`,
+`lib/portal/__tests__/facturas-en-dolares.test.ts`,
+`lib/portal/__tests__/dashboard.test.ts`,
+`lib/portal/__tests__/saldo-de-cuenta.test.ts`,
+`lib/portal/simple/__tests__/bloques.test.ts`,
+`lib/studio/__tests__/invoice-queries.test.ts`,
+`lib/studio/__tests__/payment.test.ts`,
+`lib/studio/dashboard/__tests__/dashboard-kpi-queries.test.ts`,
+`app/studio/(app)/facturacion/_components/FacturacionClient.cifras.test.tsx`,
+`app/studio/(app)/cobranzas/_components/CobranzasClient.dolares.test.tsx`
+(antes `CobranzasClient.monedas.test.tsx`),
+`app/studio/(app)/reportes/_components/ReportesClient.sin-tasa.test.tsx`,
+`app/studio/(app)/clientes/__tests__/estado-de-cuenta.test.ts`,
+`app/portal/(app)/facturas/page.test.tsx`,
+`app/portal/(app)/facturas/[code]/page.test.tsx`,
+`app/portal/(app)/_components/PortalDashboardNorte.test.tsx`, y el ancla de un
+mutante en `app/studio/_components/__tests__/kpi-cifra-en-tinta-contract.test.tsx`
+(la misma mutación sobre el texto nuevo).
+
+**Allowlist exacta:** `lib/shared/montos-en-dolares.ts`,
+`lib/portal/facturas-en-dolares.ts`, `lib/studio/montos-por-moneda.ts`,
+`app/studio/_components/KpiSubSinTasa.tsx` (antes `KpiSubOtrasMonedas.tsx`),
+`lib/studio/invoice-queries.ts`, `lib/studio/payment-queries.ts`,
+`lib/studio/dashboard/dashboard-kpi-queries.ts`,
+`lib/studio/reports/{queries,types}.ts`,
+`lib/studio/pdf/estado-de-cuenta-pdf.tsx`,
+`app/studio/(app)/facturacion/[code]/page.tsx`,
+`app/studio/(app)/facturacion/_components/FacturacionClient.tsx`,
+`app/studio/(app)/cobranzas/_components/{CobranzasClient,CobranzaDrawer}.tsx`,
+`app/studio/(app)/reportes/_components/ReportesClient.tsx`,
+`app/studio/(app)/clientes/[markbox]/estado-de-cuenta/page.tsx`,
+`lib/portal/{saldo-de-cuenta,portal-types,portal-queries,statement-ledger}.ts`,
+`lib/portal/simple/bloques.ts`,
+`app/portal/(app)/facturas/page.tsx`,
+`app/portal/(app)/facturas/[code]/page.tsx`,
+`app/portal/(app)/facturas/_components/StatementLedgerTable.tsx`,
+`app/portal/(app)/finanzas/page.tsx`,
+`app/portal/(app)/_components/PortalDashboardNorte.tsx`,
+`app/portal/_components/InvoiceRow.tsx`, las pruebas de arriba,
+`docs/engineering/project-rules.md`, esta spec y
+`.agents/handoffs/facturas-ves-en-dolares.md`.
