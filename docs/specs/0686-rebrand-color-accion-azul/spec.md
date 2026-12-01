@@ -1472,6 +1472,25 @@ Lo vigila `color-accion-contract.test.ts`, leyendo los valores reales de `tokens
 Los valores de §3 son calculados; nadie los ha visto en pantalla. Los conteos de §5 son por texto en el código. No se midió accesibilidad en vivo ni se probó con personas con daltonismo.
 
 
+## Adenda local 2026-11-28: reconstrucción de impresos sobre Rutas #815
+
+Encargo task_024763179cbe, base 89f2694dcbdb6b3fdc7acec9a01ec06da1839a3e. Se recuperan únicamente los cortes 2ae72bac3 y 32fe54d4d: importe completo con dos decimales contables, punto de miles, coma decimal y código propio del consumidor; vino solo en logo y línea, cifras y avisos en tinta. No se adopta la reforma posterior del Portal 8a62f899f. Notas HTML sin callback y otros membretes conservan el predeterminado.
+
+Allowlist de producto de esta reconstrucción:
+
+- lib/portal/saldo-de-cuenta.ts
+- lib/studio/pdf/factura-pdf.tsx
+- lib/studio/pdf/estado-de-cuenta-pdf.tsx
+- lib/studio/pdf/pdf-doc.tsx
+- lib/studio/pdf/__tests__/estado-de-cuenta-pdf.test.ts
+- lib/studio/pdf/__tests__/factura-pdf.test.ts
+- lib/studio/pdf/__tests__/moneda-impresos.test.ts
+- lib/studio/pdf/__tests__/papel-bd076.test.ts
+
+Adendas propias en ambas specs y handoff .agents/handoffs/task_024763179cbe.md. No modifica consultas, saldos, rutas, orden, imágenes, notas ni numeración. Validación y pendientes en el handoff; no declara terminadas las SDD completas.
+
+Nota de PR: en la PR #844 las cifras de los impresos siguen en en-US (`USD 1,234.50`); el formato `1.234,50` pertenece a la fase de cifras (spec 0687) y no se adopta aquí.
+
 ### Adenda 2026-11-28 · correos transaccionales (regla 8 de BD-076)
 
 Qué cambió: en los correos que arma el código (contacto, cotización, estimado, packing list, reporte de pago, invitaciones y enlaces del portal, enlace mágico, aviso de salud del correo, firma, hitos de envío, recuperar contraseña y referidos) los botones y enlaces de acción pasaron del vino al azul de acción. La identidad (logo y línea del encabezado) sigue en vino y las cifras en tinta. La firma solo cambió de color y conserva su decoración. `scripts/seed-mail-templates.ts` cambió solo los colores de sus plantillas y mantiene su contrato (factura en USD y VES con tasa BCV, variables y exportación).

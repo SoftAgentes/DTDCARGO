@@ -411,6 +411,34 @@ Ampliación `msg_3a65db49fba6`, tras la anotación de Quality #45412543217:
   sin miles, rechazo de agrupación por operando y conservación del total canónico
   y de la salida fiscal existente. No cambia código de producto ni cálculo fiscal.
 
+
+## Adenda local 2026-11-28: reconstrucción de impresos sobre Rutas #815
+
+Encargo task_024763179cbe, base 89f2694dcbdb6b3fdc7acec9a01ec06da1839a3e. Se recuperan únicamente los cortes 2ae72bac3 y 32fe54d4d: importe completo con dos decimales contables, punto de miles, coma decimal y código propio del consumidor; vino solo en logo y línea, cifras y avisos en tinta. No se adopta la reforma posterior del Portal 8a62f899f. Notas HTML sin callback y otros membretes conservan el predeterminado.
+
+Allowlist de producto de esta reconstrucción:
+
+- lib/portal/saldo-de-cuenta.ts
+- lib/studio/pdf/factura-pdf.tsx
+- lib/studio/pdf/estado-de-cuenta-pdf.tsx
+- lib/studio/pdf/pdf-doc.tsx
+- lib/studio/pdf/__tests__/estado-de-cuenta-pdf.test.ts
+- lib/studio/pdf/__tests__/factura-pdf.test.ts
+- lib/studio/pdf/__tests__/moneda-impresos.test.ts
+- lib/studio/pdf/__tests__/papel-bd076.test.ts
+
+Adendas propias en ambas specs y handoff .agents/handoffs/task_024763179cbe.md. No modifica consultas, saldos, rutas, orden, imágenes, notas ni numeración. Validación y pendientes en el handoff; no declara terminadas las SDD completas.
+
+## Adenda local: prefijo de abono (task_1a77da66473a)
+
+Sobre 3f0099f24, sustituir únicamente U+2212 por guion ASCII en el movimiento Abono del estado de cuenta. El contrato exige signo visible en monocromo y comprensible al copiar. No cambia el estado global de esta SDD.
+
+Allowlist exacta: lib/studio/pdf/estado-de-cuenta-pdf.tsx; scripts/qa/estado-abono-generar.cjs; scripts/qa/estado-abono-comprobar.py; esta spec; .agents/handoffs/task_1a77da66473a.md. Evidencia externa original preservada; aceptación y resultados en el handoff propio. Pruebas físicas pendientes de cesión posterior a Academia.
+
+Ampliación de Dirección msg_10adf54242a1: lib/studio/pdf/__tests__/estado-de-cuenta-pdf.test.ts, aserción reutilizable del prefijo del movimiento y signo del saldo con fixtures existentes.
+
+Resultado local: 47/47 pruebas en tres suites focales; cotejo de seis PDF y cuatro contratos USD/VES/cero PASÓ; control rojo con los originales rechazado por U+0012. Estados conservan 1/1/6 páginas y facturas 1/1/4. Recortes monocromos de notas p1 y multipágina p6 inspeccionados: guion visible. Sin verify general, DB, servicios, PR, push ni despliegue. Detalle reproducible y límites en el handoff propio.
+
 ## 14. Adenda: buscador global, reconstrucción local (2026-11-28)
 
 Base 89f2694dcbdb6b3fdc7acec9a01ec06da1839a3e. Recuperación selectiva de eb37bafb5 y 00a17c803; no adopta sus handoffs históricos. El buscador lee entrada monetaria con parseDinero: punto o coma decimal, sin agrupación y con precisión de dinero. Conserva signos, códigos, fechas, identidad, permisos y scope. No cambia salida, BD ni política compartida.
@@ -429,3 +457,8 @@ Allowlist exacta de esta adenda:
 - `.agents/handoffs/task_fe0693fc6b24.md`
 
 Aceptación: distinguir códigos ficticios de 12.5 y 1250 por ambos consumidores; inválidos sin listado; permisos y scopes conservados; validación separada de servicio; reintento con el mismo término/faceta; éxito o error obsoleto descartado. La evidencia pura identifica filtros, nunca conteos de resultados reales. Pruebas y límites se registran en el handoff propio; pendiente turno físico de Dirección. No autoriza push, PR, integración ni despliegue.
+
+## Nota de PR: formato de cifras fuera de esta PR
+
+Esta PR conserva el prefijo visible del abono y los colores de impresos, pero no cambia el formato de las cifras: `montoConMoneda` sigue en `en-US` (`USD 1,234.50`). El punto de miles y la coma decimal en impresos descritos en la adenda del 2026-11-28 pertenecen a la fase de cifras y quedan pendientes de su propia PR.
+Los scripts de QA `scripts/qa/estado-abono-*` mencionados en la allowlist del abono no van en esta PR (esperan el formato de cifras de la fase aparte); quedan en la rama original como respaldo.
