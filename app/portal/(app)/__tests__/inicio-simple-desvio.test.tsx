@@ -86,6 +86,7 @@ const DATOS = {
     currency: "USD",
     mixedCurrencies: false,
     pendingInvoiceCount: 0,
+    otherCurrencies: [],
   },
   profile: { hasPhoto: true, hasAddress: true, complete: true },
   pendingAcceptanceCodes: [],

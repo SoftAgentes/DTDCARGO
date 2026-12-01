@@ -1,7 +1,7 @@
 "use client";
 
 import { fechaCaracas } from "@/lib/shared/fechas-caracas";
-import { fmtUsd } from "@/lib/money";
+import { fmtMontoEnMoneda } from "@/lib/studio/montos-por-moneda";
 
 /**
  * Wrapper client del detalle de factura (SDD-0021).
@@ -356,7 +356,7 @@ export function InvoiceDetailClient({
           onError={setError}
           onPaid={(amount, fullyPaid, receiptCode) => {
             toast.success(
-              `Cobro de ${fmtUsd(amount)} registrado en ${invoice.invoice_code}${receiptCode ? ` · recibo ${receiptCode}` : ""}`,
+              `Cobro de ${fmtMontoEnMoneda(amount, invoice.currency)} registrado en ${invoice.invoice_code}${receiptCode ? ` · recibo ${receiptCode}` : ""}`,
               fullyPaid
                 ? {
                     link: {
@@ -458,7 +458,7 @@ function PaymentModal({
           >
             {invoice.invoice_code} · saldo actual{" "}
             <strong style={{ font: "700 12px/1 var(--f-mono)", color: "var(--ink)" }}>
-              {fmtUsd(balance)}
+              {fmtMontoEnMoneda(balance, invoice.currency)}
             </strong>
           </p>
         </div>
@@ -470,7 +470,7 @@ function PaymentModal({
           <NumericInput
             id="pay-amount"
             type="currency"
-            currency="USD"
+            currency={invoice.currency === "VES" ? "VES" : "USD"}
             min={0}
             max={balance}
             placeholder="0.00"
@@ -487,7 +487,7 @@ function PaymentModal({
             >
               {amt >= balance - 1e-6
                 ? "Cobro total · salda la factura."
-                : `Abono parcial · quedan ${fmtUsd(balance - amt)} pendientes.`}
+                : `Abono parcial · quedan ${fmtMontoEnMoneda(balance - amt, invoice.currency)} pendientes.`}
             </p>
           )}
           {amt > balance + 1e-6 && amount !== "" && (
@@ -498,7 +498,7 @@ function PaymentModal({
                 margin: "var(--s-1) 0 0",
               }}
             >
-              El monto no puede superar el saldo ({fmtUsd(balance)}).
+              El monto no puede superar el saldo ({fmtMontoEnMoneda(balance, invoice.currency)}).
             </p>
           )}
         </div>

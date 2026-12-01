@@ -295,6 +295,15 @@ export type PortalDashboardKpis = {
   mixedCurrencies: boolean;
   /** Cuántas facturas no anuladas tienen algo por pagar (> 0), en todas las monedas. */
   pendingInvoiceCount: number;
+  /**
+   * SDD-0687 §20 · lo facturado y lo por pagar en las OTRAS monedas, cada una
+   * en la suya y sin convertir. Vacío si todo está en `currency`.
+   */
+  otherCurrencies: {
+    currency: InvoiceCurrency;
+    invoicedTotal: number;
+    outstandingBalance: number;
+  }[];
 };
 
 /**

@@ -13,7 +13,7 @@
  */
 
 import { useMemo, useState } from "react";
-import { fmtUsd } from "@/lib/money";
+import { fmtMontoEnMoneda } from "@/lib/studio/montos-por-moneda";
 import { Icon } from "@/app/studio/_components/icons";
 import { ActionButton } from "@/app/studio/_components/ui/ActionButton";
 import { Aviso } from "@/app/studio/_components/ui/Aviso";
@@ -73,7 +73,7 @@ export function IdentifyPaymentDrawer({
   return (
     <DrawerShell
       title={`Identificar ${receipt.receipt_code}`}
-      subtitle={`${fmtUsd(receipt.amount)} ${receipt.currency} · ${paymentMethodLabel(receipt.method)} · recibido el ${receipt.received_at}`}
+      subtitle={`${fmtMontoEnMoneda(receipt.amount, receipt.currency)} · ${paymentMethodLabel(receipt.method)} · recibido el ${receipt.received_at}`}
       onClose={onClose}
       pending={false}
       width={560}
@@ -111,7 +111,7 @@ export function IdentifyPaymentDrawer({
             }}
           >
             No hay facturas en {receipt.currency} con saldo ≥{" "}
-            {fmtUsd(receipt.amount)} para aplicar este pago. Emite o reliquida la
+            {fmtMontoEnMoneda(receipt.amount, receipt.currency)} para aplicar este pago. Emite o reliquida la
             factura primero.
           </div>
         ) : (
@@ -152,7 +152,7 @@ export function IdentifyPaymentDrawer({
                   <option value="">Elegir factura…</option>
                   {invoiceOptions.map((r) => (
                     <option key={r.invoice.id} value={r.invoice.id}>
-                      {r.invoice.invoice_code} · saldo {fmtUsd(r.balance)}
+                      {r.invoice.invoice_code} · saldo {fmtMontoEnMoneda(r.balance, r.invoice.currency)}
                       {r.invoice.shipment_code
                         ? ` · ${r.invoice.shipment_code}`
                         : ""}
@@ -164,11 +164,11 @@ export function IdentifyPaymentDrawer({
 
             {selected && (
               <Aviso tono="info" compacto>
-                Se aplican <strong>{fmtUsd(receipt.amount)}</strong> a{" "}
+                Se aplican <strong>{fmtMontoEnMoneda(receipt.amount, receipt.currency)}</strong> a{" "}
                 <strong>{selected.invoice.invoice_code}</strong> con imputación
                 retroactiva al <strong>{receipt.received_at}</strong> (fecha de
                 recepción de fondos). Quedará un saldo de{" "}
-                {fmtUsd(Math.max(0, selected.balance - receipt.amount))}.
+                {fmtMontoEnMoneda(Math.max(0, selected.balance - receipt.amount), receipt.currency)}.
               </Aviso>
             )}
           </>

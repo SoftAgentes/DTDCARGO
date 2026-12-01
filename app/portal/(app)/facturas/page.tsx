@@ -17,6 +17,7 @@ import {
 } from "@/lib/portal/portal-types";
 import {
   esAnulada,
+  montosPorMoneda,
   notaPagosEnAnuladas,
   notaSobrepagos,
   resumenDeCuenta,
@@ -194,7 +195,7 @@ export default async function PortalInvoicesPage({
           estimatesCount={estimates.length}
           approvedCount={approvedCount}
           invoicesCount={invoices.length}
-          invoicedLabel={formatInvoiceAmount(r.facturado, r.currency)}
+          invoicedLabel={montosPorMoneda(r, "facturado").join(" y ")}
         />
       ) : null}
 
@@ -230,11 +231,11 @@ export default async function PortalInvoicesPage({
         <>
           {/* KPIs */}
           <div className="mt-8 grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <Kpi label="Total facturado" value={formatInvoiceAmount(r.facturado, r.currency)} />
-            <Kpi label="Pagado" value={formatInvoiceAmount(r.pagado, r.currency)} />
+            <Kpi label="Total facturado" montos={montosPorMoneda(r, "facturado")} />
+            <Kpi label="Pagado" montos={montosPorMoneda(r, "pagado")} />
             <Kpi
               label="Saldo pendiente"
-              value={formatInvoiceAmount(r.porPagar, r.currency)}
+              montos={montosPorMoneda(r, "porPagar", { soloConMonto: true })}
               highlight={r.porPagar > 0}
             />
           </div>
@@ -250,8 +251,8 @@ export default async function PortalInvoicesPage({
           ) : null}
           {r.mixedCurrencies && (
             <p className="mt-3 text-[12px] text-grey-500">
-              Montos en {r.currency}. Tienes facturas en otras monedas — abre cada una
-              para ver su detalle.
+              Tienes facturas en más de una moneda: cada monto va en la suya y no se
+              suman entre sí.
             </p>
           )}
           {/* En el estado de cuenta la misma nota va bajo el libro
@@ -363,13 +364,18 @@ export default async function PortalInvoicesPage({
 
 function Kpi({
   label,
-  value,
+  montos,
   highlight = false,
 }: {
   label: string;
-  value: string;
+  /**
+   * SDD-0687 §20 · un monto por moneda, cada uno en la suya: el primero es el
+   * de la moneda dominante y va grande; los demás, debajo. No se suman.
+   */
+  montos: string[];
   highlight?: boolean;
 }) {
+  const [value, ...otros] = montos;
   return (
     <div className="card-shadow bg-white border border-grey-200 rounded-[16px] p-5">
       <div className="text-[11px] font-bold tracking-[0.12em] uppercase text-grey-500">
@@ -387,6 +393,18 @@ function Kpi({
       >
         {value}
       </div>
+      {otros.map((m) => (
+        <div
+          key={m}
+          className="mt-1.5 text-[17px] leading-tight text-ink"
+          style={{
+            fontFamily: "var(--font-archivo-black)",
+            color: highlight ? "var(--color-status-warning)" : undefined,
+          }}
+        >
+          {m}
+        </div>
+      ))}
     </div>
   );
 }
