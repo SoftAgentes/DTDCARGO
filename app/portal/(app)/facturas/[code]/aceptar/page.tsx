@@ -1,4 +1,5 @@
 import { formatCbm } from "@/lib/shared/cbm";
+import { fmtNumero } from "@/lib/shared/cifras";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -262,7 +263,7 @@ export default async function AcceptTermsPage({ params }: Props) {
               <Row label="Subtotal" value={formatInvoiceAmount(order.baseAmount, currency)} />
               {order.ivaRate > 0 ? (
                 <Row
-                  label={`IVA (${order.ivaRate.toFixed(0)}%)`}
+                  label={`IVA (${fmtNumero(order.ivaRate, { max: 0 })}%)`}
                   value={formatInvoiceAmount(order.ivaAmount, currency)}
                 />
               ) : null}
@@ -280,10 +281,10 @@ export default async function AcceptTermsPage({ params }: Props) {
                 <Field label="Envío asociado" value={order.shipmentCode} mono />
               ) : null}
               {medida.cbm != null ? (
-                <Field label={medida.varios ? "Volumen total" : "Volumen"} value={`${formatCbm(medida.cbm, { locale: "en-US" })} m³`} mono />
+                <Field label={medida.varios ? "Volumen total" : "Volumen"} value={`${formatCbm(medida.cbm)} m³`} mono />
               ) : null}
               {medida.weightKg != null ? (
-                <Field label={medida.varios ? "Peso total" : "Peso"} value={`${medida.weightKg.toFixed(0)} kg`} mono />
+                <Field label={medida.varios ? "Peso total" : "Peso"} value={`${fmtNumero(medida.weightKg, { max: 0 })} kg`} mono />
               ) : null}
             </dl>
           </div>

@@ -779,8 +779,8 @@ describe("calcularEnvioLCL con params configurables", () => {
 describe("whatsappTextFromCotizacion", () => {
   it("genera un mensaje con todos los datos relevantes", () => {
     const input = {
-      cbmTotal: 2,
-      pesoKg: 100,
+      cbmTotal: 2.125,
+      pesoKg: 100.5,
       embalaje: "estandar" as const,
       ciudadId: "caracas",
     };
@@ -789,10 +789,10 @@ describe("whatsappTextFromCotizacion", () => {
 
     expect(text).toContain("calculadora");
     expect(text).toContain("Esto es lo que estoy calculando");
-    expect(text).toContain("2 m³");
-    expect(text).toContain("100 kg");
+    expect(text).toContain("2,125 m³");
+    expect(text).toContain("100,5 kg");
     expect(text).toContain("Caracas");
-    expect(text).toContain(`US$${cot.total.toFixed(2)}`);
+    expect(text).toContain("US$1.806,25");
   });
 
   it("para una carga que deriva al asesor, el mensaje pide cotización a medida (sin precio)", () => {

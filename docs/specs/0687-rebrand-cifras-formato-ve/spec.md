@@ -912,3 +912,320 @@ Cierre (`SoftAgentes/0687-fase4-cierre`):
 
 No toca `lib/shared/cifras.ts` ni `lib/money.ts`. No autoriza fusionar,
 publicar ni tocar salidas de las fases 5 y 6.
+
+## 17. Enmienda: fases 5 y 6 (2026-12-01)
+
+Integradas en el tren AP en este orden: 5a (#853), 5b (#855), 6a (#854) y
+6b (#852). Cada subsección conserva el texto de su PR; solo se renumeraron los
+encabezados. Las cuentas del contrato que da cada subsección son las de su PR
+contra la lista de §16, no acumuladas.
+
+**Contrato de salida tras las cuatro fases:** `PENDIENTES` queda en **5
+archivos, 3 `enUS` y 2 `dolar`** (de 30, 29 y 29 en §16):
+`app/studio/(app)/cn/actions.ts` (0/1), `lib/studio/destination-change.ts`
+(0/1), `app/p/[token]/provider-format.ts` (1/0) y
+`components/document-import/{DocumentCalculator,DocumentEditor}.tsx` (1/0 cada
+uno).
+
+### 17.1 Fase 5a: impresos y PDF
+
+Rama `SoftAgentes/0687-fase5a-impresos`, base `SoftAgentes/0687-fase4-cierre`
+(PR #851, aún sin fusionar). Fija la allowlist de la parte de la fila 5 de §5
+que es papel (§5.1, fila PDF) y registra las decisiones de §9 con que se
+implementa. No cambia el estado de la spec.
+
+#### 17.1.1 Decisiones de Sam (2026-12-01)
+
+Textual de Sam, 2026-12-01:
+
+- «Todo a 1.234,50 (Recomendado)»: los PDF de factura y estado de cuenta y los
+  libros fiscales impresos cambian con el resto. **Decisión 4: A.**
+- «Sí, confirmo la A»: decisiones **3, 5, 7 y 8 de §9: A** (formato único en
+  todos los idiomas, tasa con 4 decimales fijos, compactos `$1,2K` · `$1,25M`,
+  número no válido «—»). Confirma lo que §15.1 aplicaba «A por defecto».
+
+Las decisiones 9 (CSV y Excel) y 10 (enlace de proveedores) no se tocan aquí.
+
+#### 17.1.2 Qué cambia en el papel
+
+Todo con los formateadores de `lib/shared/cifras.ts`; cada impreso conserva
+cómo escribe la moneda.
+
+| Impreso | Antes | Ahora |
+|---|---|---|
+| PDF de factura y de estado de cuenta (`montoConMoneda`; también sus notas de pagos anulados y sobrepagos) | `USD 1,234.50` · `USD -250.00` · `NaN` → `USD 0.00` | `USD 1.234,50` · `USD -250,00` · `USD —` |
+| Abono del estado de cuenta | `-USD 1,250.00` | `-USD 1.250,00` (el guion ASCII delante, como quedó en #844) |
+| Recibo de pago del empleado y finiquito (`usd()` de `pdf-doc.tsx`; `recibo-pdf.tsx` deja su copia y usa la compartida) | `$1,234.50` | `$1.234,50` |
+| Recibo de cobranza imprimible (`fmtAmount` de `receipt-template.ts`) | `Monto: 1,250.00 USD` | `Monto: 1.250,00 USD` |
+| Packing list confirmado (`lib/studio/document-import/pdf.tsx`) | `es-VE` sin agrupar 4 cifras: `1234,5` | `1.234,5`; importes `USD 1.234,50` |
+| Libros de Ventas y Compras impresos (`FiscalClient.tsx`) | `12,345.50` · `16.00%` | `12.345,50` · `16,00%` (el mismo formateador de la pantalla) |
+| Comprobantes de retención impresos (`WithholdingsView.tsx`) | `1,234.50` · `75.00%` | `1.234,50` · `75,00%` |
+
+Las rutas que delegan en estos documentos (PDF de factura y estado de cuenta
+del Portal, recibo del empleado en el móvil) cambian sin tocar sus archivos.
+La rendición imprimible ya usaba `fmtAmount` desde la fase 3; solo se corrige
+un comentario que decía «en-US». `lib/portal/saldo-de-cuenta.ts` no cambia: ya
+recibe el formateador del papel como parámetro.
+
+Los CSV de Fiscal (libros y retenciones) no se tocan: son de la decisión 9.
+
+#### 17.1.3 Contrato de salida
+
+Salen de `PENDIENTES` los seis archivos de la fila «5 · impresos y PDF» de
+§16.3: `FiscalClient.tsx`, `WithholdingsView.tsx`, `factura-pdf.tsx`,
+`pdf-doc.tsx`, `recibo-pdf.tsx`, `receipt-template.ts`. **Lista congelada:
+de 30 archivos, 29 `enUS` y 29 `dolar` a 24 archivos, 23 `enUS` y 29 `dolar`.**
+
+#### 17.1.4 Allowlist exacta
+
+- `lib/studio/pdf/factura-pdf.tsx`
+- `lib/studio/pdf/pdf-doc.tsx`
+- `lib/studio/pdf/recibo-pdf.tsx`
+- `lib/studio/receipts/receipt-template.ts`
+- `lib/studio/document-import/pdf.tsx`
+- `lib/studio/renditions/printable.ts` (solo un comentario)
+- `app/studio/(app)/fiscal/_components/FiscalClient.tsx`
+- `app/studio/(app)/fiscal/_components/WithholdingsView.tsx`
+- `app/studio/(app)/fiscal/_components/cifras-en-pantalla.test.tsx`
+- `lib/studio/pdf/__tests__/estado-de-cuenta-pdf.test.ts`
+- `lib/studio/pdf/__tests__/factura-pdf.test.ts`
+- `lib/studio/pdf/__tests__/moneda-impresos.test.ts`
+- `lib/studio/pdf/__tests__/papel-bd076.test.ts`
+- `lib/studio/receipts/__tests__/receipt-template.test.ts`
+- `lib/shared/__tests__/cifras-salida-contract.test.ts`
+- `docs/specs/0687-rebrand-cifras-formato-ve/spec.md`
+- `.agents/handoffs/sdd-0687-fase5a-impresos-20261201.md`
+
+No toca `lib/shared/cifras.ts` ni `lib/money.ts`, ni correos, WhatsApp,
+recordatorios, Telegram, CSV o Excel, Portal, móvil, web pública ni el enlace
+de proveedores. No autoriza fusionar ni publicar.
+
+### 17.2 Fase 5b: mensajes que salen del sistema y auditoría de CSV/Excel
+
+**Decisión de Sam, 2026-12-01:** «Todo a 1.234,50 (Recomendado)», que incluye
+correos, WhatsApp y recordatorios, con los CSV en número puro (decisión 9 A de
+§9), y «Sí, confirmo la A». Rama `SoftAgentes/0687-fase5b-mensajes`, base la PR
+de cierre de la fase 4 (#851). No cambia el estado de la spec.
+
+**Mensajes que cambian** (solo el texto que arma el código; las plantillas de
+correo guardadas en la base y las migraciones no se tocan):
+
+| Salida | Archivo | Antes | Ahora |
+|---|---|---|---|
+| Variables del correo «Factura emitida» (`total_usd`, `total_ves`, `bcv_rate`) | `lib/studio/invoice-mail-vars.ts` | `4250.00` · `35.76`; `NaN` → `0.00` | `4.250,00` · `35,7600`; `NaN` → «—» (decisión 8 A) |
+| Variable `total_usd` del recordatorio de cobranza (`invoice_overdue`) | `app/studio/(app)/cobranzas/actions.ts` | `1234.50` | `1.234,50` |
+| Variables `cbm` y `total_usd` del correo del estimado | `app/studio/(app)/cotizador/actions.ts` | `3.4` · `2720.00` | `3,4` · `2.720,00` |
+| Vista previa de plantillas (datos de ejemplo) | `lib/studio/mail-sample-vars.ts` | `4,250.00` · `12.5` | `4.250,00` · `12,5` |
+| WhatsApp y PDF del estimado (`buildQuoteBreakdown`) | `lib/studio/quote-types.ts` | volumen `3.400 m³` (`toFixed(3)`) | `3,4 m³` (`fmtMedida`); montos igual (`$2.720,00`) |
+| WhatsApp del cotizador de fletes de la web | `lib/public/cotizador-flete.ts` | `US$1,738` | `US$1.738` |
+| Correo y Telegram del estimado web al equipo | `lib/studio/estimado-lead-notify.ts` | `$1234.5` · `12.5 m³` | `$1.234,50` · `12,5 m³` |
+| Correo y Telegram del packing list del proveedor | `lib/studio/packing-list-notify.ts` | `USD 12345.60` | `USD 12.345,60`; cajas `1.200` |
+| Correo de invitación de referidos | `lib/portal/referral-invite.ts` | `$60` · `$37.5` | `$60` · `$37,50` · `$1.000` |
+| Brief del CEO por Telegram (sin LLM; el prompt pide el mismo formato) | `lib/news/ceo-brief.ts` | `$1235` · `12.75 CBM` | `$1.235` · `12,75 CBM` |
+| Mensaje del presupuesto de agentes excedido | `lib/studio/agents/runtime/errors.ts` | `$1234.5679 / $1000.00` | `$1.234,5679 / $1.000,00` |
+| Nota del embarque creado desde un estimado (texto para personas, nadie lo interpreta) | `app/studio/(app)/cotizador/actions.ts` | `Total $2720.00` | `Total $2.720,00` |
+
+Ya coherentes sin cambio: el aviso de pago reportado y su resolución (fase 3,
+`formatInvoiceAmount`: `USD 45,50`) y `RecordatoriosDrawer` (fase 4,
+`fmtAmount`). Sin cifras: `app/api/cron/portal-cold-reminder/route.ts`,
+`app/api/cron/conversation-digests/route.ts` (solo fecha) y
+`lib/public/estimado-web.ts` (une el cuerpo que arma la calculadora, la nota y
+el código; las cifras del cuerpo las pone `components/CalculadoraForm.tsx`,
+fase 6).
+
+**No cambian a propósito:**
+
+- `lib/studio/destination-change.ts`: `parseChangeNote` vuelve a leer la nota
+  para sacar el cargo (`fee $80.00`); es formato de máquina.
+- `app/studio/(app)/cn/actions.ts`: nota de la recepción al facturar sola; fuera
+  del alcance de esta fase, queda en el contrato.
+- Los textos ya enviados o guardados conservan su formato (§3).
+
+**CSV y Excel (decisión 9 A).** Auditados `lib/studio/export/{csv,comercial-csv,operativo-csv}.ts`,
+`lib/studio/renditions/rendition-csv.ts`, `lib/studio/accounting/libro-control.ts`,
+`lib/studio/audit/export-service.ts`, `lib/studio/bitacora/reports.ts`,
+`lib/studio/reports/export-csv.ts` (y sus usos en `FiscalClient.tsx` y
+`WithholdingsView.tsx`), `app/studio/(app)/gastos/actions.ts`,
+`buildCostingCsv` (`lib/studio/costing/ui.ts`), `lib/studio/document-import/export.ts`,
+`lib/studio/prealertas/packlist.ts` y `lib/studio/reports/builder-types.ts`:
+ninguno escribe una cifra con separador de miles ni con coma decimal; los
+montos van como número de máquina (`toFixed`, `round2` o el número crudo). Se
+corrigió el comentario vencido de `comercial-csv.ts` (decía que `fmtAmount` da
+`2,720.00`). La prueba de §6 es
+`lib/studio/export/__tests__/csv-numero-de-maquina.test.ts`: arma once
+archivos con sus constructores reales y montos de más de un millón con
+centavos, los abre con un lector RFC 4180 propio y comprueba columnas iguales
+por fila y montos que se leen como el mismo número. Mutante medido: formatear
+los números de `rowsToCsv` con `es-VE` → 3 rojos.
+
+**Contrato de salida.** Bajan 7 archivos: `quote-types.ts` (0/5),
+`estimado-lead-notify.ts` (0/3), `referral-invite.ts` (0/2), `ceo-brief.ts`
+(0/2), `agents/runtime/errors.ts` (0/2), `cotizador/actions.ts` (0/1) y
+`lib/public/cotizador-flete.ts` (1/1). **Lista: 23 archivos, 28 `enUS` y 13
+`dolar`** (antes 30, 29 y 29).
+
+**Allowlist exacta de la fase 5b:**
+
+- `app/studio/(app)/cobranzas/actions.ts`
+- `app/studio/(app)/cobranzas/__tests__/recordatorio-cifras.test.ts` (fija `total_usd` del recordatorio sin base de datos; mutante `toFixed(2)` → rojo)
+- `app/studio/(app)/cotizador/actions.ts`
+- `lib/news/ceo-brief.ts`
+- `lib/portal/referral-invite.ts`
+- `lib/portal/__tests__/referral-invite.test.ts`
+- `lib/public/cotizador-flete.ts`
+- `lib/public/__tests__/cotizador-flete.test.ts`
+- `lib/shared/__tests__/cifras-salida-contract.test.ts`
+- `lib/studio/agents/runtime/errors.ts`
+- `lib/studio/estimado-lead-notify.ts`
+- `lib/studio/export/comercial-csv.ts` (solo el comentario)
+- `lib/studio/export/__tests__/csv-numero-de-maquina.test.ts`
+- `lib/studio/invoice-mail-vars.ts`
+- `lib/studio/__tests__/invoice-mail-vars.test.ts`
+- `lib/studio/mail-sample-vars.ts`
+- `lib/studio/packing-list-notify.ts`
+- `lib/studio/quote-types.ts`
+- `lib/studio/__tests__/quote-whatsapp.test.ts`
+- `lib/studio/__tests__/mensajes-cifras-fase5b.test.ts`
+- `docs/specs/0687-rebrand-cifras-formato-ve/spec.md`
+- `.agents/handoffs/sdd-0687-fase5b-mensajes-20261201.md`
+
+Ojo: el PDF del estimado (`lib/studio/pdf/estimado-pdf.tsx`) usa
+`buildQuoteBreakdown`, así que su volumen pasa a `3,4 m³` sin tocar el archivo.
+No toca `lib/shared/cifras.ts` ni `lib/money.ts`. No autoriza fusionar ni
+publicar.
+
+### 17.3 Fase 6a: Portal del cliente y móvil
+
+Cada fase añade su subsección; esta es la de la fase 6a. Las demás las escriben
+sus propios Workers.
+
+Decisión de Sam (2026-12-01): «Todo a 1.234,50 (Recomendado)» y «Sí, confirmo
+la A». Rama `SoftAgentes/0687-fase6a-portal-movil`, desde la rama de cierre de
+la fase 4 (PR #851); cuando entre a `main`, se trae `main` con merge. La rama
+`claude/sdd-0686-fase3-movil-noticias` de §5.2 ya no bloquea: sus cambios en los
+cinco archivos de `app/m` están en `main` (diff vacío contra `origin/main`).
+
+**Qué cambia (se ve en el Portal y en el móvil):**
+
+- Compras (`compras/[code]`): valor declarado `USD 1.234,50`; CBM y peso de las
+  recepciones con coma decimal y los mismos decimales fijos (3 y 1). Packing
+  list del proveedor: cajas, peso, CBM e importes con `fmtNumero`/`fmtAmount`.
+  Documento de compra: peso y CBM con `fmtMedida` e importes con `fmtAmount`.
+- Envíos (detalle): volumen sin `locale: "en-US"` (`1,022 m³`) y peso con miles.
+- Facturas (detalle, comprobante, aceptar, puerta de pendiente): IVA con
+  `fmtNumero`; la tasa BCV pasa de `36.50` a `fmtTasa` (`36,5000`, decisión 5
+  A); volumen y peso con coma (`1,022 m³ · 408,55 kg`).
+- Perfil (direcciones): la entrega por m³ con `fmtUsd` (`$12,50`).
+- Referidos: el texto de WhatsApp que comparte el cliente lleva el descuento con
+  `fmtUsd` (`$25,00`), igual que la tarjeta de la página.
+- Móvil: «Gastos hoy» del ERP móvil con `fmtUsd`; kilos, capacidad, porcentajes
+  y calificación del bodeguero y del camionero con `fmtNumero` (agrupan desde
+  1.000); CBM del día del operario de China con `formatCbm` (decisión 3 A).
+- Recibo del empleado: pantalla y texto de WhatsApp ya salían con `fmtUsd`
+  desde la fase 3; una prueba nueva los fija. Cierra la fila del recibo de
+  §15.3 y de §16.5 sin cambiar código.
+
+**Se queda a propósito:**
+
+- Placeholders `0.00` de campos `type="number"` (reporte de pago del Portal,
+  gasto del ERP móvil, recepción de China): el navegador decide el separador de
+  ese tipo de campo (R5); la entrada es de las fases 1 y 2.
+- El eco del monto tecleado en el aviso «Gasto … guardado» del ERP móvil y el
+  peso tecleado en el resumen de la recepción de China: repiten lo que la
+  persona escribió.
+- Coordenadas del tracking vivo (`Posición 10.50, -66.90`), geometría SVG y
+  `toFixed` de validación (`payment-report-commands.ts`, entrada de las fases 1-2).
+- `lib/portal/referral-invite.ts` (correo, fase 5) y
+  `lib/portal/cotizacion-request.ts` (texto que se guarda, fase 5).
+- `formatInvoiceAmount` conserva `USD 1.234,50` con código de moneda en todo el
+  Portal (fase 3); esta fase no lo cambia a `$`.
+
+**Contrato de salida:** salen 7 archivos de `PENDIENTES` (los seis del Portal y
+`MobileErpClient`): de 30 archivos, 29 `enUS` y 29 `dolar` a **23 archivos, 22
+`enUS` y 27 `dolar`** (antes de sumar lo que bajen las fases 5a, 5b y 6b).
+
+**Allowlist exacta:**
+
+- `app/portal/(app)/compras/[code]/page.tsx`
+- `app/portal/(app)/compras/[code]/_components/PackingListDelProveedor.tsx`
+- `app/portal/(app)/compras/[code]/_components/PackingListDelProveedor.cifras.test.tsx` (nueva)
+- `app/portal/(app)/compras/[code]/documento/DocumentReviewClient.tsx`
+- `app/portal/(app)/envios/[code]/_components/PortalShipmentDetailNorte.tsx`
+- `app/portal/(app)/facturas/[code]/page.tsx`
+- `app/portal/(app)/facturas/[code]/comprobante/page.tsx`
+- `app/portal/(app)/facturas/[code]/aceptar/page.tsx`
+- `app/portal/(app)/facturas/[code]/_components/PendingInvoiceGate.tsx`
+- `app/portal/(app)/facturas/[code]/_components/PendingInvoiceGate.test.tsx`
+- `app/portal/(app)/perfil/PortalAddresses.tsx`
+- `app/portal/_components/ReferralShareActions.tsx`
+- `app/portal/_components/ReferralShareActions.cifras.test.tsx` (nueva)
+- `app/m/emp/_components/ReciboTab.cifras.test.tsx` (nueva)
+- `app/m/erp/_components/MobileErpClient.tsx`
+- `app/m/cn/_components/OperarioHomeClient.tsx`
+- `app/m/ve/bodeguero/_components/BodegueroClient.tsx`
+- `app/m/ve/camionero/_components/CamioneroClient.tsx`
+- `app/m/ve/camionero/_components/CurrentDelivery.tsx`
+- `lib/shared/__tests__/cifras-salida-contract.test.ts`
+- `docs/specs/0687-rebrand-cifras-formato-ve/spec.md`
+- `.agents/handoffs/sdd-0687-fase6a-portal-movil-20261201.md`
+
+No toca `lib/shared/cifras.ts`, `lib/money.ts`, PDF, correos, CSV, `components/`
+ni `app/p`. No autoriza fusionar ni publicar.
+
+### 17.4 Fase 6b: web pública, calculadoras y enlace de proveedores
+
+Cada fase añade su subsección; esta es la de la fase 6b. Las demás las escriben
+sus propios Workers.
+
+Decisión de Sam (2026-12-01): «Todo a `1.234,50`» y confirmada la opción A de la
+decisión 10 de §9. Rama `SoftAgentes/0687-fase6b-web-proveedores`, desde la rama
+de cierre de la fase 4 (PR #851); cuando entre a `main`, se trae `main` con merge.
+
+**Qué cambia (se ve en la web pública):**
+
+- `/tarifas` (`TarifasTabs`), calculadora LCL (`CalculadoraForm`) y FCL
+  (`FclCalculator`): montos con `fmtMonto` (`$1.234,50`; sin decimales en las
+  filas enteras, como antes), CBM con `fmtMedida` y peso con `fmtNumero`. El
+  mensaje de peso máximo sin recargo, el badge del embalaje especial y el
+  mensaje del mínimo usan el helper. Las props de `/tarifas` siguen viajando
+  como número; solo cambia cómo se muestran.
+- `UltimoKmCalculator`, `CotizadorFletes` y `CbmExplicador`: el desglose y el
+  total pasan a `fmtAmount`/`fmtNumero`; `CbmExplicador` ya agrupaba a mano en
+  formato venezolano y ahora usa el helper (mismo resultado, un solo formateador).
+- `lib/calculadora.ts`: el texto de «tramo más cercano» y el texto de WhatsApp
+  de la calculadora (`Estimado web: US$1.700,00`, `CBM total: 2,125 m³`, peso con
+  `fmtNumero`) usan el helper, para que el CBM no se lea como miles junto al
+  monto. En el formulario, los m³ y kg del desglose y de las dimensiones también
+  pasan por `fmtMedida`/`fmtNumero`. Es texto que
+  lee una persona del equipo; no es dato máquina.
+- Importador de documentos (`DocumentCalculator`, `DocumentEditor`): en
+  español usa el formateador único; **zh y en conservan el formato de su
+  idioma** (`1,234.50`), igual que el enlace de proveedores (decisión 10 A).
+  Antes el español usaba `es-VE` de ICU, que no agrupa 4 cifras (`1234`).
+- Placeholders de inputs: sin miles (no se tocaron; ninguno los tenía).
+
+**Enlace de proveedores (decisión 10 A):** `provider-format.ts` conserva el
+idioma del proveedor (`zh-CN`, `es-ES`, `en-US`); solo se le añadió
+`providerIntlLocale` para no repetir el ternario. `PackingListFormSection` usaba
+`en-US` fijo sin mirar el idioma: ahora cantidad, monto, peso y CBM de la tabla
+del packing list siguen el idioma del proveedor (vía `provider-format.ts`). Se
+eligió eso, y no el formateador único, porque la decisión 10 A dice que el
+enlace conserva el idioma del proveedor: uno en español ve `1234,50` (`es-ES`
+no agrupa 4 cifras) y `12.345,50`; uno en inglés o chino, `1,234.50`. Un proveedor
+en español ve entonces `1234,50` en el enlace mientras el importador muestra
+`1.234,50`; es coherente con la decisión 10 A y se unifica solo si Sam elige B. Si Sam elige la B
+después, basta cambiar `provider-format.ts` y el CBM de esa tabla.
+
+**Contrato:** la lista congelada baja de 30 a 25 archivos, de 29 a 17 `en-US` y
+de 29 a 20 `$${`. Salen `PackingListFormSection.tsx`, `lib/calculadora.ts`,
+`CalculadoraForm.tsx`, `FclCalculator.tsx` y `TarifasTabs.tsx`; los dos del
+importador bajan a 1 `en-US` cada uno (el de zh/en).
+`lib/public/cotizador-flete.ts` queda en la lista: es de otro Worker.
+
+**Allowlist exacta:** `components/{TarifasTabs,CalculadoraForm,FclCalculator,CbmExplicador,CotizadorFletes,UltimoKmCalculator}.tsx`,
+`components/document-import/{DocumentCalculator,DocumentEditor}.tsx`,
+`components/CalculadoraForm.minimo-bateria.test.tsx`, `lib/calculadora.ts`,
+`__tests__/calculadora.test.ts`, `app/p/[token]/{PackingListFormSection.tsx,provider-format.ts,provider-format.test.ts}`,
+`lib/shared/__tests__/cifras-salida-contract.test.ts`, esta spec y
+`.agents/handoffs/sdd-0687-fase6b-web-proveedores-20261201.md`. No toca
+`lib/shared/cifras.ts` ni `lib/money.ts`.

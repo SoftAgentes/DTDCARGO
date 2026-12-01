@@ -11,7 +11,14 @@
  * `{{snake_case}}` que el equipo escribe en las plantillas de Studio › Mailing.
  * El vocabulario vive en `lib/studio/mail-sample-vars.ts`, que es lo que ve el
  * editor al previsualizar.
+ *
+ * Cifras (SDD-0687, fase 5b): el correo lo lee una persona, así que los montos
+ * salen como en la pantalla, `4.250,00`, sin símbolo (la plantilla pone `$`,
+ * `USD` o `Bs` al lado). La tasa, con 4 decimales: `35,7600`. Un monto que no
+ * es número sale «—», nunca `0.00` (decisión 8 A).
  */
+
+import { fmtAmount, fmtTasa, SIN_DATO } from "@/lib/shared/cifras";
 
 /** Lo que la factura emitida sabe de sí misma, ya leído de la base. */
 export type FacturaParaCorreo = {
@@ -25,13 +32,9 @@ export type FacturaParaCorreo = {
   due_date: string | null;
 };
 
-/** Guion largo: lo que se imprime donde no hay dato. Nunca un valor inventado. */
-const SIN_DATO = "—";
-
-/** Monto con dos decimales y sin separador de miles. */
+/** Monto para leer: `4.250,00`. Sin dato o no numérico → «—». */
 function monto(v: number | null | undefined): string {
-  const n = Number(v);
-  return (Number.isFinite(n) ? n : 0).toFixed(2);
+  return fmtAmount(v);
 }
 
 /**
@@ -61,7 +64,7 @@ export function varsDeFacturaEmitida(
 
   if (inv.currency === "VES") {
     base.total_ves = monto(inv.total_amount);
-    base.bcv_rate = inv.fx_rate != null ? String(inv.fx_rate) : SIN_DATO;
+    base.bcv_rate = inv.fx_rate != null ? fmtTasa(inv.fx_rate) : SIN_DATO;
   }
 
   return base;

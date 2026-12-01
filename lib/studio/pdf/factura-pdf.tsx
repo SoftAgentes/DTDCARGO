@@ -47,6 +47,7 @@ import { Document, Page, View, Text, StyleSheet } from "@react-pdf/renderer";
 import { isInvoiceStatus, statusLabel } from "@/lib/studio/invoice-types";
 import { lineaDocumentoCliente } from "@/lib/studio/invoice-client-doc";
 import { PDF, Membrete } from "./pdf-doc";
+import { fmtAmount } from "@/lib/shared/cifras";
 import { indicacionPagosEnAnuladas } from "@/lib/portal/saldo-de-cuenta";
 
 // ╔═══════════════════════════════════════════════════════════╗
@@ -234,14 +235,13 @@ export function facturaAnulada(inv: Pick<FacturaPdfInput, "status">): boolean {
   return inv.status === "anulada";
 }
 
-/** `USD 1,234.50` — código de moneda delante, como en el resto del ERP. */
+/**
+ * `USD 1.234,50` — código de moneda delante, como en el resto del ERP. Cifras
+ * con el formateador único (SDD-0687 fase 5, decisión 4 A de Sam): negativo
+ * `USD -1.234,50`, número no válido `USD —` (decisión 8 A).
+ */
 export function montoConMoneda(n: number, currency: string): string {
-  const v = Number.isFinite(Number(n)) ? Number(n) : 0;
-  const formateado = new Intl.NumberFormat("en-US", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(v);
-  return `${currency} ${formateado}`;
+  return `${currency} ${fmtAmount(n)}`;
 }
 
 /** `2026-08-23` → `23/08/2026`. Devuelve `—` si no hay fecha. */

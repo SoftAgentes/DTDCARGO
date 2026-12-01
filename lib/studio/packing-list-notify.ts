@@ -19,6 +19,8 @@ import {
   escapeHtml,
 } from "@/lib/studio/new-client-notify";
 import { dispatchAlert } from "@/lib/studio/alerts/dispatch-alert";
+// SDD-0687 fase 5b: el correo y el Telegram los lee el equipo, `1.234,50`.
+import { fmtAmount, fmtNumero } from "@/lib/money";
 
 export interface PackingListNotifyPayload {
   /** Folio del documento (DTD-PL-YYYY-NNNN). */
@@ -103,8 +105,8 @@ function buildHtml(p: PackingListNotifyPayload, isUpdate: boolean): string {
     ["Email", p.supplierEmail || "—"],
     ["WeChat", p.supplierWechat || "—"],
     ["Teléfono", p.supplierPhone || "—"],
-    ["Total declarado", `${p.currency} ${p.totalAmount.toFixed(2)}`],
-    ["Cajas", String(p.totalCtns)],
+    ["Total declarado", `${p.currency} ${fmtAmount(p.totalAmount)}`],
+    ["Cajas", fmtNumero(p.totalCtns)],
   ];
   const trs = rows
     .map(
@@ -131,7 +133,7 @@ function buildTelegram(p: PackingListNotifyPayload, isUpdate: boolean): string {
     `Shipping Mark: ${p.markbox}`,
     `Proveedor: ${p.supplierCompany || p.supplierContact || "—"}`,
     `Contacto: ${p.supplierWechat || p.supplierEmail || p.supplierPhone || "—"}`,
-    `Total: ${p.currency} ${p.totalAmount.toFixed(2)} · ${p.totalCtns} cajas`,
+    `Total: ${p.currency} ${fmtAmount(p.totalAmount)} · ${fmtNumero(p.totalCtns)} cajas`,
     ``,
     `${siteUrl()}/studio/proveedores`,
   ].join("\n");

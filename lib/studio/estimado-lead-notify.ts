@@ -23,6 +23,8 @@ import {
   escapeHtml,
 } from "@/lib/studio/new-client-notify";
 import { dispatchAlert } from "@/lib/studio/alerts/dispatch-alert";
+// SDD-0687 fase 5b: el correo y el Telegram los lee el equipo, `$1.234,50`.
+import { fmtMedida, fmtUsd } from "@/lib/money";
 
 export interface EstimadoLeadPayload {
   prospectName: string;
@@ -55,7 +57,7 @@ export async function notifyEstimadoLeadToAdmin(
   tenantId: string,
   payload: EstimadoLeadPayload,
 ): Promise<{ ok: boolean }> {
-  const subject = `Nuevo estimado web — ${payload.prospectName} ($${payload.totalUsd})`;
+  const subject = `Nuevo estimado web — ${payload.prospectName} (${fmtUsd(payload.totalUsd)})`;
   const html = buildHtml(payload);
   const telegramText = buildTelegram(payload);
 
@@ -96,8 +98,8 @@ export async function notifyEstimadoLeadToAdmin(
 
 function fmtCarga(p: EstimadoLeadPayload): string {
   const parts: string[] = [];
-  if (p.cbm != null) parts.push(`${p.cbm} m³`);
-  if (p.weightKg != null) parts.push(`${p.weightKg} kg`);
+  if (p.cbm != null) parts.push(fmtMedida(p.cbm, "m³"));
+  if (p.weightKg != null) parts.push(fmtMedida(p.weightKg, "kg"));
   return parts.join(" · ");
 }
 
@@ -111,7 +113,7 @@ function buildHtml(p: EstimadoLeadPayload): string {
     ["Origen", calcLabel],
     ["Ruta", `${p.origin} → ${p.destination}`],
     ...(carga ? ([["Carga", carga]] as Array<[string, string]>) : []),
-    ["Total estimado", `$${p.totalUsd}`],
+    ["Total estimado", fmtUsd(p.totalUsd)],
   ];
   const trs = rows
     .map(
@@ -141,7 +143,7 @@ function buildTelegram(p: EstimadoLeadPayload): string {
   const carga = fmtCarga(p);
   const waLink = buildProspectWaLink(p.prospectWhatsapp);
   return [
-    `Nuevo estimado web · $${p.totalUsd}`,
+    `Nuevo estimado web · ${fmtUsd(p.totalUsd)}`,
     ``,
     p.prospectName,
     `WhatsApp: ${p.prospectWhatsapp}`,

@@ -23,6 +23,7 @@ import {
   type ShipmentStatus,
 } from "@/lib/studio/shipment-types";
 import { computeProgress } from "@/lib/studio/tracking-progress";
+import { fmtUsd } from "@/lib/shared/cifras";
 import type { Client } from "@/lib/studio/client-types";
 import {
   CATEGORY_ICONS,
@@ -355,7 +356,7 @@ function HomeScreen({
         />
         <MobileMini
           label="Gastos hoy"
-          value={expensesTodayUsd > 0 ? `$${expensesTodayUsd}` : "$0"}
+          value={expensesTodayUsd > 0 ? fmtUsd(expensesTodayUsd) : "$0"}
           sub="USD equivalente"
           tone="info"
           onClick={() => setTab("expenses")}

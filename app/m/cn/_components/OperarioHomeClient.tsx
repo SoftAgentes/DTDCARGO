@@ -205,8 +205,8 @@ export function OperarioHomeClient({
                 )
               : t(
                   lang,
-                  `Hoy llevas ${today.receipts} ${today.receipts === 1 ? "recepción" : "recepciones"} · ${today.boxes} ${today.boxes === 1 ? "caja" : "cajas"} · ${today.cbm} CBM`,
-                  `今日已收 ${today.receipts} 件 · ${today.boxes} 箱 · ${today.cbm} CBM`,
+                  `Hoy llevas ${today.receipts} ${today.receipts === 1 ? "recepción" : "recepciones"} · ${today.boxes} ${today.boxes === 1 ? "caja" : "cajas"} · ${formatCbm(today.cbm)} CBM`,
+                  `今日已收 ${today.receipts} 件 · ${today.boxes} 箱 · ${formatCbm(today.cbm)} CBM`,
                 )}
           </p>
         </section>
@@ -221,7 +221,7 @@ export function OperarioHomeClient({
           }}
         >
           <KpiCard label={t(lang, "Recepciones", "接收")} value={today.receipts} tone="ink" />
-          <KpiCard label="CBM" value={today.cbm} tone="info" />
+          <KpiCard label="CBM" value={formatCbm(today.cbm)} tone="info" />
           <KpiCard label={t(lang, "Pendientes", "待处理")} value={today.pending} tone="warning" />
         </section>
 

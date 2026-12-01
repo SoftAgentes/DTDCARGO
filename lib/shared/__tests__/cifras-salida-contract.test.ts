@@ -32,48 +32,28 @@ vi.setConfig({ testTimeout: 120_000 });
 
 type Cuenta = { enUS: number; dolar: number };
 
-/** Lista congelada al 2026-12-01 (cierre de la fase 4). Solo puede bajar. */
+/** Lista congelada al 2026-12-01 (cierre de la fase 4; bajó con las fases 5a, 5b, 6a y 6b, §17). Solo puede bajar. */
 const PENDIENTES: Record<string, Cuenta> = {
   // ── Fase 5: lo que sale del sistema (impresos, PDF, correos, WhatsApp, avisos) ──
-  // Libros y comprobantes impresos para el contador: decisión 4 de §9.
-  "app/studio/(app)/fiscal/_components/FiscalClient.tsx": { enUS: 1, dolar: 0 },
-  "app/studio/(app)/fiscal/_components/WithholdingsView.tsx": { enUS: 1, dolar: 0 },
-  "lib/studio/pdf/factura-pdf.tsx": { enUS: 1, dolar: 0 },
-  "lib/studio/pdf/pdf-doc.tsx": { enUS: 1, dolar: 0 },
-  "lib/studio/pdf/recibo-pdf.tsx": { enUS: 1, dolar: 0 },
-  "lib/studio/receipts/receipt-template.ts": { enUS: 1, dolar: 0 },
-  // Texto de WhatsApp del estimado (ya usa `fmtAmount`; el `$` se pone a mano).
-  "lib/studio/quote-types.ts": { enUS: 0, dolar: 5 },
-  // Correos y avisos.
-  "lib/studio/estimado-lead-notify.ts": { enUS: 0, dolar: 3 },
-  "lib/portal/referral-invite.ts": { enUS: 0, dolar: 2 },
-  "lib/news/ceo-brief.ts": { enUS: 0, dolar: 2 },
-  "lib/studio/agents/runtime/errors.ts": { enUS: 0, dolar: 2 },
-  // Textos que se guardan en la base (notas y bitácora): cambiarlos no
-  // reescribe los ya guardados; se decide con el resto de la fase 5.
+  // Libros y comprobantes impresos y PDF: salieron en la fase 5a (§17).
+  // Fase 5b (2026-12-01): WhatsApp del estimado, correos, Telegram, el brief
+  // del CEO, el presupuesto de agentes y la nota del estimado convertido ya
+  // salen con el formateador.
+  // Textos que se guardan en la base:
+  //  - nota de la recepción al facturar sola (bitácora de Almacén China): fuera
+  //    del alcance de la fase 5b; se decide aparte.
   "app/studio/(app)/cn/actions.ts": { enUS: 0, dolar: 1 },
-  "app/studio/(app)/cotizador/actions.ts": { enUS: 0, dolar: 1 },
+  //  - nota del cambio de destino: NO cambia. `parseChangeNote` la vuelve a
+  //    leer para sacar el cargo; su formato es de máquina (`fee $80.00`).
   "lib/studio/destination-change.ts": { enUS: 0, dolar: 1 },
 
   // ── Fase 6: Portal, móvil, enlace de proveedores y web pública ──
   // Decisión 10 de §9: el enlace de proveedores usa el idioma del proveedor a propósito.
   "app/p/[token]/provider-format.ts": { enUS: 1, dolar: 0 },
-  "app/p/[token]/PackingListFormSection.tsx": { enUS: 4, dolar: 0 },
-  "app/portal/(app)/compras/[code]/page.tsx": { enUS: 2, dolar: 0 },
-  "app/portal/(app)/compras/[code]/_components/PackingListDelProveedor.tsx": { enUS: 2, dolar: 0 },
-  "app/portal/(app)/envios/[code]/_components/PortalShipmentDetailNorte.tsx": { enUS: 1, dolar: 0 },
-  "app/portal/(app)/facturas/[code]/aceptar/page.tsx": { enUS: 1, dolar: 0 },
-  "app/portal/(app)/facturas/[code]/_components/PendingInvoiceGate.tsx": { enUS: 1, dolar: 0 },
-  "app/portal/_components/ReferralShareActions.tsx": { enUS: 0, dolar: 1 },
-  "app/m/erp/_components/MobileErpClient.tsx": { enUS: 0, dolar: 1 },
-  "lib/calculadora.ts": { enUS: 0, dolar: 3 },
-  "lib/public/cotizador-flete.ts": { enUS: 1, dolar: 1 },
-  "components/CalculadoraForm.tsx": { enUS: 1, dolar: 5 },
-  "components/FclCalculator.tsx": { enUS: 1, dolar: 1 },
-  "components/TarifasTabs.tsx": { enUS: 1, dolar: 0 },
+  // Portal y móvil: cerrados en la fase 6a (§17).
   // Importador de documentos: formatea según el idioma de la persona (es, zh, en).
-  "components/document-import/DocumentCalculator.tsx": { enUS: 3, dolar: 0 },
-  "components/document-import/DocumentEditor.tsx": { enUS: 4, dolar: 0 },
+  "components/document-import/DocumentCalculator.tsx": { enUS: 1, dolar: 0 },
+  "components/document-import/DocumentEditor.tsx": { enUS: 1, dolar: 0 },
 };
 
 /** El formateador único y su fachada: ahí vive el formato, no se recorren. */
@@ -307,12 +287,14 @@ describe("contrato de salida de cifras · SDD-0687", () => {
     });
   });
 
-  it("la cuenta congelada es la que dice la spec (§16): 30 archivos, 29 en-US y 29 `$${`", () => {
+  it("la cuenta congelada es la que dice la spec (§17, fases 5 y 6): 5 archivos, 3 en-US y 2 `$${`", () => {
+    // §16 la fijó en 30 archivos, 29 y 29; la fase 5a quitó 6 archivos (6 y 0), la 5b 7 (1 y 16),
+    // la 6a 7 (7 y 2) y la 6b 5 archivos más dos cuentas bajadas (12 y 9).
     const valores = Object.values(PENDIENTES);
     expect({
       archivos: valores.length,
       enUS: valores.reduce((s, c) => s + c.enUS, 0),
       dolar: valores.reduce((s, c) => s + c.dolar, 0),
-    }).toEqual({ archivos: 30, enUS: 29, dolar: 29 });
+    }).toEqual({ archivos: 5, enUS: 3, dolar: 2 });
   });
 });

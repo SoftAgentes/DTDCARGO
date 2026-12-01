@@ -23,6 +23,7 @@ import {
   type ApplicationStatus,
   type PayerKind,
 } from "@/lib/studio/payment-types";
+import { fmtAmount as fmtCifra } from "@/lib/shared/cifras";
 
 // ── Literales COPY §2 (NO editar acá) ─────────────────────────
 
@@ -93,13 +94,11 @@ export type ReceiptDoc = {
 
 // ── Helpers puros ─────────────────────────────────────────────
 
-/** Formato del monto del recibo (en-US, 2 decimales). Exportado para que la
- *  página imprimible lo destaque visualmente sin re-derivar el formato. */
+/** Formato del monto del recibo, `1.234,50` (formateador único, SDD-0687
+ *  fase 5). Exportado para que la página imprimible lo destaque visualmente
+ *  sin re-derivar el formato. Número no válido: «—». */
 export function fmtAmount(n: number): string {
-  return Number(n).toLocaleString("en-US", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
+  return fmtCifra(n);
 }
 
 /**

@@ -7,6 +7,8 @@
  */
 
 import { Document, Page, View, Text, StyleSheet } from "@react-pdf/renderer";
+// `$1.234,50` sin signo, el mismo de los demás PDF (SDD-0687 fase 5).
+import { usd } from "./pdf-doc";
 import type { MyPayslip } from "@/lib/studio/nomina/employee-self-queries";
 
 type PayslipLine = {
@@ -38,13 +40,6 @@ export function buildPayslipLines(p: MyPayslip): PayslipLine[] {
   }
   lines.push({ label: "Neto a cobrar", amount: p.net_usd, kind: "total" });
   return lines;
-}
-
-function usd(n: number): string {
-  return (
-    "$" +
-    Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-  );
 }
 
 const NAVY = "#0F1E3D";

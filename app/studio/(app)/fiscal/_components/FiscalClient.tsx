@@ -96,18 +96,8 @@ function fmtRate(r: number | null): string {
   return r == null ? "Exenta" : fmtPct(r);
 }
 
-// Libro impreso (window.print, «Guardar como PDF»): documento para el contador.
-// Conserva `1,234.50` hasta que la fase 5 de SDD-0687 decida el formato de lo
-// que sale del sistema (decisión 4 de §9). No lo uses en pantalla.
-function fmtMoneyImpreso(n: number): string {
-  return n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-}
-function fmtMoneyOrDashImpreso(n: number | null): string {
-  return n == null ? "—" : fmtMoneyImpreso(n);
-}
-function fmtRateImpreso(r: number | null): string {
-  return r == null ? "Exenta" : `${r.toFixed(2)}%`;
-}
+// Libro impreso (window.print, «Guardar como PDF»): el mismo formato que la
+// pantalla, `1.234,50` y `16,00%` (SDD-0687 fase 5, decisión 4 A de Sam).
 function ivaClassLabel(k: IvaClass): string {
   return k === "exenta" ? "Exenta" : k === "tasa_cero" ? "Tasa 0%" : "Gravada";
 }
@@ -825,9 +815,9 @@ function SalesBookView({
             columns={["Fecha", "Factura", "RIF", "Cliente", "Condición", "Base", "Alícuota", "IVA", "Total"]}
             rows={displayRows.map((r) => [
               r.date, r.invoiceCode, r.rif ?? "—", r.clientName, ivaClassLabel(r.ivaClass),
-              fmtMoneyImpreso(r.base), fmtRateImpreso(r.rate), fmtMoneyImpreso(r.iva), fmtMoneyImpreso(r.total),
+              fmtMoney(r.base), fmtRate(r.rate), fmtMoney(r.iva), fmtMoney(r.total),
             ])}
-            totalRow={["Totales", "", "", "", "", fmtMoneyImpreso(totals.base), "", fmtMoneyImpreso(totals.iva), fmtMoneyImpreso(totals.total)]}
+            totalRow={["Totales", "", "", "", "", fmtMoney(totals.base), "", fmtMoney(totals.iva), fmtMoney(totals.total)]}
           />
         </>
       )}
@@ -974,10 +964,10 @@ function PurchaseBookView({
             columns={["Fecha", "Documento", "RIF", "Proveedor", "Base", "Alícuota", "IVA", "Total"]}
             rows={displayRows.map((r) => [
               r.date, r.documentNumber, r.rif ?? "—", r.supplierName,
-              fmtMoneyOrDashImpreso(r.base), r.rate == null ? "—" : `${r.rate.toFixed(2)}%`,
-              fmtMoneyOrDashImpreso(r.iva), fmtMoneyImpreso(r.total),
+              fmtMoney(r.base), r.rate == null ? "—" : fmtPct(r.rate),
+              fmtMoney(r.iva), fmtMoney(r.total),
             ])}
-            totalRow={["Totales", "", "", "", fmtMoneyImpreso(totals.base), "", fmtMoneyImpreso(totals.iva), fmtMoneyImpreso(totals.total)]}
+            totalRow={["Totales", "", "", "", fmtMoney(totals.base), "", fmtMoney(totals.iva), fmtMoney(totals.total)]}
             numFrom={4}
           />
         </>

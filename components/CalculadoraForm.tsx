@@ -30,6 +30,7 @@ import { StatusIcon } from "@/components/StatusIcon";
 import { DecimalInput } from "@/components/DecimalInput";
 import { CbmAyuda } from "@/components/CbmAyuda";
 import { CONTACT } from "@/lib/design-tokens";
+import { fmtMonto, fmtNumero, fmtMedida } from "@/lib/shared/cifras";
 import { ArrowIcon, WhatsAppIcon } from "@/components/Icon";
 import { EstimadoModal, type EstimadoContact } from "@/components/EstimadoModal";
 import { DestinoCombobox } from "@/components/DestinoCombobox";
@@ -259,7 +260,7 @@ export function CalculadoraForm({
               // El punto de cruce se sigue calculando igual (piso ÷ tarifa),
               // pero se DICE en cajas. "0.0625 m³" no le dice nada a nadie: el
               // cliente no sabe si es mucho o poco ni qué hacer con el dato.
-              text: `Nuestro mínimo son ${describirVolumenEnCajas(crossoverCbm)} — por debajo, el envío sale $${minCharge}.`,
+              text: `Nuestro mínimo son ${describirVolumenEnCajas(crossoverCbm)} — por debajo, el envío sale ${fmtMonto(minCharge, { min: 0, max: 2 })}.`,
               tone: "info",
             }
           : null;
@@ -302,7 +303,7 @@ export function CalculadoraForm({
         text: "Por el peso de esta carga la cotizamos a medida — escríbele a tu asesor.",
         tone: "warning",
       };
-    const fmt = (n: number) => parseFloat(n.toFixed(2)).toString();
+    const fmt = (n: number) => fmtNumero(n, { max: 2 });
     const maxSinRecargo = effectiveCbm * params.pesoIncluidoKg;
     // Excedente de densidad → NO es un problema, es información del recargo (neutro). El
     // MONTO ($) y el $/kg NO van acá (founder 2026-07-12): el $/kg se ajusta con
@@ -499,7 +500,7 @@ export function CalculadoraForm({
             <SwitchField
               label="Embalaje especial"
               hint="Madera o paleta"
-              badge={`+$${params.recargoEmbalajeEspecial}`}
+              badge={`+${fmtMonto(params.recargoEmbalajeEspecial, { min: 0, max: 2 })}`}
               checked={form.embalaje === "especial"}
               onChange={(v) => update("embalaje", v ? "especial" : "estandar")}
             />
@@ -980,10 +981,10 @@ function CbmPorMedidas({
           <p className="text-[11.5px] leading-[1.45]" style={{ color: "var(--calc-ink-secondary)" }}>
             {cbmTotal > 0 ? (
               <>
-                <span className="num font-semibold" style={{ color: "rgba(255,255,255,0.75)" }}>{cbmCaja} m³</span> por
+                <span className="num font-semibold" style={{ color: "rgba(255,255,255,0.75)" }}>{fmtMedida(cbmCaja)} m³</span> por
                 caja ×{" "}
                 <span className="num font-semibold" style={{ color: "rgba(255,255,255,0.75)" }}>{dims.cajas}</span> ={" "}
-                <span className="num font-semibold text-[var(--color-on-accent)]">{cbmTotal} m³</span> — ya
+                <span className="num font-semibold text-[var(--color-on-accent)]">{fmtMedida(cbmTotal)} m³</span> — ya
                 cargado arriba.
               </>
             ) : (
@@ -1205,10 +1206,7 @@ function ResultPanel({
     const cents = Math.round(Math.abs(n) * 100);
     const amount = cents / 100;
     const hasCents = cents % 100 !== 0;
-    return `$${amount.toLocaleString("en-US", {
-      minimumFractionDigits: hasCents ? 2 : 0,
-      maximumFractionDigits: 2,
-    })}`;
+    return fmtMonto(amount, { min: hasCents ? 2 : 0, max: 2 });
   };
 
   // Tarifa efectiva y datos del excedente para los subtextos del desglose.
@@ -1235,7 +1233,7 @@ function ResultPanel({
   }[] = [
     {
       label: "Volumen base",
-      sub: `${cot.cbm} CBM × $${tarifaEff}`,
+      sub: `${fmtMedida(cot.cbm)} CBM × ${fmtMonto(tarifaEff, { min: 0, max: 2 })}`,
       value: cot.precioBase,
       kind: "base",
     },
@@ -1248,7 +1246,7 @@ function ResultPanel({
           label: `Entrega a ${cot.ciudad.label}`,
           sub:
             cot.recargoCiudad > 0 && cot.cbm > 0
-              ? `${cot.cbm} CBM × $${(cot.recargoCiudad / cot.cbm).toFixed(2)}`
+              ? `${fmtMedida(cot.cbm)} CBM × ${fmtMonto(cot.recargoCiudad / cot.cbm)}`
               : null,
           value: cot.recargoCiudad,
           kind: "add" as const,
@@ -1258,7 +1256,7 @@ function ResultPanel({
     ...(cot.recargoExcedente > 0
       ? [{
           label: "Excedente de peso",
-          sub: `${excesoKg} kg sobre ${incluidoKg} kg incl.`,
+          sub: `${fmtNumero(excesoKg)} kg sobre ${fmtNumero(incluidoKg)} kg incl.`,
           value: cot.recargoExcedente,
           kind: "add" as const,
           accent: true,
