@@ -313,7 +313,7 @@ export default async function PortalComprobantePage({ params }: Props) {
               <TotalRow k="Subtotal" v={formatInvoiceAmount(c.subtotal, inv.currency)} />
               {c.ivaOn ? (
                 <TotalRow
-                  k={`IVA (${fmtNumero(c.ivaRate, { max: 0 })}%)`}
+                  k={`IVA (${fmtNumero(c.ivaRate, { max: 2 })}%)`}
                   v={formatInvoiceAmount(c.ivaAmount, inv.currency)}
                 />
               ) : null}

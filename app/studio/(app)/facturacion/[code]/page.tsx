@@ -302,7 +302,7 @@ export default async function InvoiceDetailPage({
               </strong>
             </span>
             <span>
-              IVA {fmtNumero(invoice.iva_rate, { max: 0 })}%:{" "}
+              IVA {fmtNumero(invoice.iva_rate, { max: 2 })}%:{" "}
               <strong style={{ font: "700 12.5px/1 var(--f-mono)" }}>
                 {fmtUsd(invoice.iva_amount)}
               </strong>

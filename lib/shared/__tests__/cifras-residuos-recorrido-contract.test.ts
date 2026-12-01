@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { fmtMedida } from "../cifras";
+import { fmtMedida, fmtNumero, fmtTasa } from "../cifras";
 
 /**
  * SDD-0687 §18 · Residuos del recorrido visual (2026-12-01).
@@ -44,6 +44,68 @@ const CASOS: { archivo: string; crudo: RegExp; formateado: string }[] = [
     crudo: /\$\{reception\.weight\} kg/,
     formateado: 'fmtMedida(reception.weight, "kg")',
   },
+  // ── Segunda tanda (Director, 2026-12-01): Tesorería, Naviera y Despacho ──
+  {
+    archivo: "app/studio/(app)/tesoreria/_components/BillDrawer.tsx",
+    crudo: /@ \$\{bill\.fx_rate\}/,
+    formateado: "` @ ${fmtTasa(bill.fx_rate)}`",
+  },
+  {
+    archivo: "app/studio/(app)/naviera/_components/AssignCargoDrawer.tsx",
+    crudo: /\{projected\.cap\.cbm\}|\{l\.cbm \?\? 0\}/,
+    formateado: "{fmtMedida(l.cbm ?? 0)} CBM",
+  },
+  {
+    archivo: "app/studio/(app)/naviera/_components/ConsolidationDrawer.tsx",
+    crudo: /\{t\.cbm_capacity\}/,
+    formateado: "{fmtMedida(t.cbm_capacity)} CBM",
+  },
+  {
+    archivo: "app/studio/(app)/naviera/_components/ContainerPlanView.tsx",
+    crudo: /\{p\.cbmUbicado\}|\$\{b\.cbm\}|\$\{stats\.cbmUbicado\}|\$\{espacio\.cbmCapacity\}/,
+    formateado: "${fmtMedida(stats.cbmUbicado)} de ${fmtMedida(espacio.cbmCapacity)} CBM",
+  },
+  {
+    archivo: "app/studio/(app)/naviera/_components/NavieraClient.tsx",
+    crudo: /\$\{(d\.stats|st)\.cap\.cbm\}/,
+    formateado: "${fmtMedida(st.cap.cbm)} CBM",
+  },
+  {
+    archivo: "app/studio/(app)/naviera/_components/PlanCargaCard.tsx",
+    crudo: /\{d\.cbm\} CBM/,
+    formateado: "{fmtMedida(d.cbm)} CBM",
+  },
+  {
+    archivo: "app/studio/(app)/despacho/reglas/_components/RulesClient.tsx",
+    crudo: /\{selected\.weight_kg\} kg/,
+    formateado: "{fmtNumero(selected.weight_kg)} kg",
+  },
+  {
+    archivo: "app/studio/(app)/despacho/_components/CreateOdDrawer.tsx",
+    crudo: /\{t\.capacity_kg \?\? "—"\}|\{t\.capacity_cbm \?\? "—"\}|\$\{capacity\.capacity_kg\} kg/,
+    formateado: "{fmtMedida(t.capacity_cbm)} cbm",
+  },
+  // La alícuota de IVA no se redondea a entero: 16,5 % no puede salir 17 %.
+  {
+    archivo: "app/portal/(app)/facturas/[code]/page.tsx",
+    crudo: /ivaRate, \{ max: 0 \}/,
+    formateado: "fmtNumero(inv.ivaRate, { max: 2 })",
+  },
+  {
+    archivo: "app/portal/(app)/facturas/[code]/aceptar/page.tsx",
+    crudo: /ivaRate, \{ max: 0 \}/,
+    formateado: "fmtNumero(order.ivaRate, { max: 2 })",
+  },
+  {
+    archivo: "app/portal/(app)/facturas/[code]/comprobante/page.tsx",
+    crudo: /ivaRate, \{ max: 0 \}/,
+    formateado: "fmtNumero(c.ivaRate, { max: 2 })",
+  },
+  {
+    archivo: "app/studio/(app)/facturacion/[code]/page.tsx",
+    crudo: /iva_rate, \{ max: 0 \}/,
+    formateado: "fmtNumero(invoice.iva_rate, { max: 2 })",
+  },
 ];
 
 describe("SDD-0687 §18 · residuos del recorrido visual", () => {
@@ -59,5 +121,9 @@ describe("SDD-0687 §18 · residuos del recorrido visual", () => {
     expect(fmtMedida(1250)).toBe("1.250");
     expect(fmtMedida("12.5", "kg")).toBe("12,5 kg");
     expect(fmtMedida(0.0125, "m³")).toBe("0,0125 m³");
+    expect(fmtNumero(16.5, { max: 2 })).toBe("16,5");
+    expect(fmtNumero(16, { max: 2 })).toBe("16");
+    expect(fmtNumero(3000)).toBe("3.000");
+    expect(fmtTasa(36.5)).toBe("36,5000");
   });
 });

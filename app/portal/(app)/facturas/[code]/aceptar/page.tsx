@@ -263,7 +263,7 @@ export default async function AcceptTermsPage({ params }: Props) {
               <Row label="Subtotal" value={formatInvoiceAmount(order.baseAmount, currency)} />
               {order.ivaRate > 0 ? (
                 <Row
-                  label={`IVA (${fmtNumero(order.ivaRate, { max: 0 })}%)`}
+                  label={`IVA (${fmtNumero(order.ivaRate, { max: 2 })}%)`}
                   value={formatInvoiceAmount(order.ivaAmount, currency)}
                 />
               ) : null}
