@@ -247,7 +247,7 @@ export function Previsualizacion({
         <>
           {huboCambios && (
             <p data-testid="nota-cambios" style={{ margin: 0, font: "600 12.5px/1.4 var(--f-sans)" }}>
-              <span aria-hidden="true" style={{ display: "inline-block", width: 10, height: 10, borderRadius: 2, background: "var(--accion-soft, var(--bg-elevated))", border: "1px solid var(--accion)", marginRight: 6 }} />
+              <span aria-hidden="true" style={{ display: "inline-block", width: 10, height: 10, borderRadius: 2, background: "var(--accion-tint)", border: "1px solid var(--border)", marginRight: 6 }} />
               Resaltado: lo que cambiaste respecto de la pre-orden
               {comparacion && comparacion.quitadas > 0
                 ? ` (quitaste ${comparacion.quitadas === 1 ? "1 línea" : `${comparacion.quitadas} líneas`})`
@@ -276,12 +276,28 @@ export function Previsualizacion({
               <tbody>
                 {preorden.lines.map((l, i) => {
                   const cambiada = !!comparacion?.cambiadas[i];
-                  const fondo = cambiada ? { background: "var(--accion-soft, var(--bg-elevated))" } : {};
+                  const fondo = cambiada ? { background: "var(--accion-tint)" } : {};
                   return (
                     <tr key={i} data-cambiada={cambiada ? "true" : undefined}>
                       <td style={{ ...TD, ...fondo, font: "500 13px/1.35 var(--f-sans)", textAlign: "left", whiteSpace: "normal" }}>
-                        {cambiada && <span className="studio-sr-only">Cambiada: </span>}
                         {l.desc}
+                        {cambiada && (
+                          <span
+                            data-testid="marca-cambiada"
+                            style={{
+                              display: "inline-block",
+                              marginLeft: 6,
+                              padding: "1px 6px",
+                              border: "1px solid var(--border)",
+                              borderRadius: "var(--r-sm)",
+                              font: "700 10.5px/1.4 var(--f-sans)",
+                              color: "var(--ink)",
+                              verticalAlign: "middle",
+                            }}
+                          >
+                            Cambiada
+                          </span>
+                        )}
                       </td>
                       <td style={{ ...TD, ...fondo }}>{fmtNumero(l.qty, { max: 4 })}</td>
                       <td style={{ ...TD, ...fondo }}>{fmtUsd(l.unitPrice)}</td>
@@ -429,14 +445,11 @@ export function EditorPreorden({
         {draft.map((l, idx) => {
           const subtotal = (Number(l.qty) || 0) * (Number(l.unitPrice) || 0);
           return (
-            <div
-              key={idx}
-              style={{ display: "grid", gridTemplateColumns: "1fr 90px 130px 28px", gap: 8, alignItems: "start" }}
-            >
+            <div key={idx} className="fact-linea">
               <input
                 ref={idx === 0 ? primerCampoRef : undefined}
                 type="text"
-                className="studio-input"
+                className="studio-input fact-concepto"
                 placeholder="Concepto (flete, despacho, seguro…)"
                 value={l.desc}
                 disabled={pending}
@@ -468,8 +481,8 @@ export function EditorPreorden({
                 disabled={pending || draft.length === 1}
                 aria-label={`Quitar línea ${idx + 1}`}
                 title="Quitar línea"
+                className="fact-quitar"
                 style={{
-                  height: 38,
                   display: "grid",
                   placeItems: "center",
                   borderRadius: "var(--r-sm)",
@@ -498,6 +511,17 @@ export function EditorPreorden({
           );
         })}
       </div>
+
+      <style>{`
+        .fact-linea { display: grid; grid-template-columns: 1fr 90px 130px 28px; gap: 8px; align-items: start; }
+        .fact-quitar { height: 38px; }
+        /* Por debajo de 480 px: el concepto en su fila; cantidad, precio y quitar en la siguiente. */
+        @media (max-width: 479.98px) {
+          .fact-linea { grid-template-columns: 1fr 1fr 44px; }
+          .fact-linea > .fact-concepto { grid-column: 1 / -1; }
+          .fact-quitar { height: 44px; width: 44px; }
+        }
+      `}</style>
 
       {totals && (
         <div style={{ display: "flex", flexDirection: "column", gap: 4, marginLeft: "auto", minWidth: 240 }}>
@@ -546,6 +570,7 @@ export function UltimoSi({
   filas,
   contenedor,
   pending,
+  cargando = false,
   error,
   onVolver,
   onEmitir,
@@ -553,6 +578,8 @@ export function UltimoSi({
   filas: { cliente: ClienteDeContenedor; preorden: PreordenParaFacturar }[];
   contenedor: string;
   pending: boolean;
+  /** Se relee la pre-orden (tras un conflicto): no se emite con la versión vieja. */
+  cargando?: boolean;
   error?: string;
   onVolver: () => void;
   onEmitir: () => void;
@@ -624,8 +651,8 @@ export function UltimoSi({
           type="button"
           className="studio-btn studio-btn-sm studio-btn-primary"
           onClick={onEmitir}
-          disabled={pending}
-          aria-busy={pending || undefined}
+          disabled={pending || cargando || filas.length === 0}
+          aria-busy={pending || cargando || undefined}
         >
           {pending ? "Emitiendo…" : "Sí, emitir"}
         </button>
@@ -733,7 +760,7 @@ export function ListaFacturarTodo({
           type="button"
           className="studio-btn studio-btn-sm studio-btn-primary"
           onClick={onFacturar}
-          disabled={emitibles.length === 0}
+          disabled={emitibles.length === 0 || cargando}
         >
           {emitibles.length === 1 ? "Facturar 1 pre-orden" : `Facturar ${emitibles.length} pre-órdenes`}
         </button>

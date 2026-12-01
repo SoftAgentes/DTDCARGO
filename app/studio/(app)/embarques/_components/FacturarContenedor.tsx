@@ -35,7 +35,7 @@
 
 import { fmtNumero } from "@/lib/shared/cifras";
 import Link from "next/link";
-import { useId, useState, useTransition } from "react";
+import { useId, useRef, useState } from "react";
 import { fmtUsd } from "@/lib/money";
 import { claveMarkbox, type FacturadoExc0674 } from "@/lib/studio/exc0674";
 import type { InvoiceLine } from "@/lib/studio/invoice-types";
@@ -142,12 +142,18 @@ export function FacturarContenedor({
   /** Líneas de cada pre-orden la primera vez que se abrió; `null` si se creó aquí. */
   const [originales, setOriginales] = useState<Record<string, InvoiceLine[] | null>>({});
   const [ivaNueva, setIvaNueva] = useState<IvaDeEdicion | null>(null);
-  const [cargando, setCargando] = useState(false);
+  // Relecturas en curso (contador: dos a la vez no se apagan entre sí).
+  const [enCurso, setEnCurso] = useState(0);
+  const cargando = enCurso > 0;
   const [errorLectura, setErrorLectura] = useState<string | undefined>();
   const [errorEditor, setErrorEditor] = useState<string | undefined>();
   const [errorEmision, setErrorEmision] = useState<string | undefined>();
-  const [guardando, startGuardar] = useTransition();
-  const [emitiendo, startEmitir] = useTransition();
+  // Estado propio, no `useTransition`: la relectura que se lanza tras un conflicto no debe quedar atada a
+  // la transición (el botón quedaría en «Emitiendo…» hasta que terminara).
+  const [guardando, setGuardando] = useState(false);
+  const [emitiendo, setEmitiendo] = useState(false);
+  /** Candado síncrono contra el doble clic, antes de que React pinte el botón desactivado. */
+  const ocupadoRef = useRef(false);
   const toast = useToast();
   const tituloId = useId();
 
@@ -166,10 +172,11 @@ export function FacturarContenedor({
 
   /** Lee las pre-órdenes y guarda la primera versión de sus líneas para resaltar los cambios. */
   async function cargar(ids: { mb: string; invoiceId: string }[]) {
-    setCargando(true);
+    setEnCurso((n) => n + 1);
     setErrorLectura(undefined);
-    const r = await acciones.leer(consolidationId, ids.map((x) => x.invoiceId));
-    setCargando(false);
+    const r = await acciones.leer(consolidationId, ids.map((x) => x.invoiceId)).finally(() =>
+      setEnCurso((n) => Math.max(0, n - 1)),
+    );
     if (!r.ok) {
       setErrorLectura(r.error);
       return;
@@ -258,31 +265,39 @@ export function FacturarContenedor({
     const c = clienteDe(mb);
     if (!mb || !c) return;
     const actual = detalles[mb];
+    if (ocupadoRef.current) return;
+    ocupadoRef.current = true;
     setErrorEditor(undefined);
-    startGuardar(async () => {
-      let r: ResultadoPreorden;
-      if (actual) {
-        r = await acciones.guardar(consolidationId, actual.invoiceId, actual.writeVersion, lineas);
-      } else {
-        const envio = c.shipments[0];
-        if (!envio) {
-          setErrorEditor("El cliente no tiene embarques en este contenedor.");
+    setGuardando(true);
+    void (async () => {
+      try {
+        let r: ResultadoPreorden;
+        if (actual) {
+          r = await acciones.guardar(consolidationId, actual.invoiceId, actual.writeVersion, lineas);
+        } else {
+          const envio = c.shipments[0];
+          if (!envio) {
+            setErrorEditor("El cliente no tiene embarques en este contenedor.");
+            return;
+          }
+          r = await acciones.crear(consolidationId, mb, envio.id, lineas);
+        }
+        if (!r.ok) {
+          setErrorEditor(r.error);
+          // Si fue un conflicto, lo que se tiene está viejo: se relee para que el próximo intento parta de
+          // la versión actual (el editor vuelve a abrir con las líneas nuevas).
+          if (actual) void cargar([{ mb, invoiceId: actual.invoiceId }]);
           return;
         }
-        r = await acciones.crear(consolidationId, mb, envio.id, lineas);
+        const preorden = r.preorden;
+        setDetalles((d) => ({ ...d, [mb]: preorden }));
+        setOriginales((o) => (mb in o ? o : { ...o, [mb]: null }));
+        setFlujo((f) => (f ? { ...f, editor: false } : f));
+      } finally {
+        ocupadoRef.current = false;
+        setGuardando(false);
       }
-      if (!r.ok) {
-        setErrorEditor(r.error);
-        // Si fue un conflicto, lo que se tiene está viejo: se relee para que el próximo intento parta de
-        // la versión actual (el editor vuelve a abrir con las líneas nuevas).
-        if (actual) void cargar([{ mb, invoiceId: actual.invoiceId }]);
-        return;
-      }
-      const preorden = r.preorden;
-      setDetalles((d) => ({ ...d, [mb]: preorden }));
-      setOriginales((o) => (mb in o ? o : { ...o, [mb]: null }));
-      setFlujo((f) => (f ? { ...f, editor: false } : f));
-    });
+    })();
   }
 
   /** Lo que emite «Sí, emitir»: el cliente en revisión, o todas las revisables de la lista. */
@@ -296,53 +311,61 @@ export function FacturarContenedor({
 
   function emitir() {
     const filas = filasAEmitir();
-    if (filas.length === 0) return;
+    if (filas.length === 0 || cargando) return;
     const ids = filas.map((f) => f.preorden.invoiceId);
     const versiones = Object.fromEntries(filas.map((f) => [f.preorden.invoiceId, f.preorden.writeVersion]));
+    if (ocupadoRef.current) return;
+    ocupadoRef.current = true;
     setErrorEmision(undefined);
-    startEmitir(async () => {
-      const r: ResultadoFacturarExc0674 = await acciones.emitir(consolidationId, ids, "Confirmado", versiones);
-      if (!r.ok) {
-        setErrorEmision(r.error);
-        // Se releen: si cambiaron, el último sí muestra el total nuevo y el próximo «Sí, emitir» lleva la
-        // versión nueva en vez de fallar otra vez.
-        void cargar(filas.map((f) => ({ mb: claveMarkbox(f.cliente.clientMarkbox), invoiceId: f.preorden.invoiceId })));
-        return;
-      }
-      // Lo emitido tiene que ser lo previsualizado; si la base devolvió otro total, se avisa.
-      const vistos = new Map(filas.map((f) => [claveMarkbox(f.cliente.clientMarkbox), f.preorden.total]));
-      const distintas = r.facturas.filter((f) => {
-        const visto = vistos.get(claveMarkbox(f.clientMarkbox));
-        return visto != null && Math.round(visto * 100) !== Math.round(f.totalUsd * 100);
-      });
-      setFlujo(null);
-      setDetalles((d) => {
-        const n = { ...d };
-        for (const f of filas) delete n[claveMarkbox(f.cliente.clientMarkbox)];
-        return n;
-      });
-      toast.show({
-        eventKey: "shipments:exc0674-invoiced",
-        tone: "success",
-        message:
-          r.facturas.length === 1
-            ? `Factura ${r.facturas[0].invoiceCode} emitida.`
-            : `${r.facturas.length} facturas emitidas.`,
-        priority: "normal",
-        scope: "module",
-        dedupeKey: `shipments:exc0674:${consolidationId}:${r.facturas.map((f) => f.invoiceCode).join(",")}`,
-      });
-      for (const f of distintas) {
-        toast.show({
-          eventKey: "shipments:exc0674-total-distinto",
-          tone: "warning",
-          message: `La factura ${f.invoiceCode} se emitió por ${fmtUsd(f.totalUsd)}, distinto de lo previsualizado (${fmtUsd(vistos.get(claveMarkbox(f.clientMarkbox)) ?? 0)}). Revísala en Facturación.`,
-          priority: "high",
-          scope: "module",
-          dedupeKey: `shipments:exc0674:distinto:${f.invoiceCode}`,
+    setEmitiendo(true);
+    void (async () => {
+      try {
+        const r: ResultadoFacturarExc0674 = await acciones.emitir(consolidationId, ids, "Confirmado", versiones);
+        if (!r.ok) {
+          setErrorEmision(r.error);
+          // Se releen: si cambiaron, el último sí muestra el total nuevo y el próximo «Sí, emitir» lleva la
+          // versión nueva en vez de fallar otra vez.
+          void cargar(filas.map((f) => ({ mb: claveMarkbox(f.cliente.clientMarkbox), invoiceId: f.preorden.invoiceId })));
+          return;
+        }
+        // Lo emitido tiene que ser lo previsualizado; si la base devolvió otro total, se avisa.
+        const vistos = new Map(filas.map((f) => [claveMarkbox(f.cliente.clientMarkbox), f.preorden.total]));
+        const distintas = r.facturas.filter((f) => {
+          const visto = vistos.get(claveMarkbox(f.clientMarkbox));
+          return visto != null && Math.round(visto * 100) !== Math.round(f.totalUsd * 100);
         });
+        setFlujo(null);
+        setDetalles((d) => {
+          const n = { ...d };
+          for (const f of filas) delete n[claveMarkbox(f.cliente.clientMarkbox)];
+          return n;
+        });
+        toast.show({
+          eventKey: "shipments:exc0674-invoiced",
+          tone: "success",
+          message:
+            r.facturas.length === 1
+              ? `Factura ${r.facturas[0].invoiceCode} emitida.`
+              : `${r.facturas.length} facturas emitidas.`,
+          priority: "normal",
+          scope: "module",
+          dedupeKey: `shipments:exc0674:${consolidationId}:${r.facturas.map((f) => f.invoiceCode).join(",")}`,
+        });
+        for (const f of distintas) {
+          toast.show({
+            eventKey: "shipments:exc0674-total-distinto",
+            tone: "warning",
+            message: `La factura ${f.invoiceCode} se emitió por ${fmtUsd(f.totalUsd)}, distinto de lo previsualizado (${fmtUsd(vistos.get(claveMarkbox(f.clientMarkbox)) ?? 0)}). Revísala en Facturación.`,
+            priority: "high",
+            scope: "module",
+            dedupeKey: `shipments:exc0674:distinto:${f.invoiceCode}`,
+          });
+        }
+      } finally {
+        ocupadoRef.current = false;
+        setEmitiendo(false);
       }
-    });
+    })();
   }
 
   if (!consolidationId || clientes.length === 0) return null;
@@ -467,7 +490,7 @@ export function FacturarContenedor({
                         <button
                           type="button"
                           className="studio-btn studio-btn-sm studio-btn-primary"
-                          disabled={ocupado}
+                          disabled={ocupado || cargando}
                           onClick={() => revisar(c, "cliente")}
                         >
                           Facturar
@@ -484,7 +507,7 @@ export function FacturarContenedor({
 
       {conPreorden.length > 0 && (
         <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "flex-end", gap: "var(--s-2)" }}>
-          <button type="button" className="studio-btn studio-btn-sm studio-btn-primary" disabled={ocupado} onClick={pedirTodo}>
+          <button type="button" className="studio-btn studio-btn-sm studio-btn-primary" disabled={ocupado || cargando} onClick={pedirTodo}>
             Facturar todo ({conPreorden.length === 1 ? "1 pre-orden" : `${conPreorden.length} pre-órdenes`})
           </button>
         </div>
@@ -551,6 +574,7 @@ export function FacturarContenedor({
           filas={filasAEmitir()}
           contenedor={grupo.nombre}
           pending={emitiendo}
+          cargando={cargando}
           error={errorEmision}
           onVolver={() => {
             if (emitiendo) return;

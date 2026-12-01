@@ -800,3 +800,105 @@ describe("EmbarquesClient · Facturar tras un conflicto (revisión de la SDD-071
     );
   });
 });
+
+describe("EmbarquesClient · no se emite mientras se relee (ui-check de la SDD-0718)", () => {
+  /** Una lectura que se resuelve a mano. */
+  function lecturaPendiente() {
+    let resolver: (v: unknown) => void = () => {};
+    mocks.leer.mockImplementationOnce(() => new Promise((r) => (resolver = r)));
+    return (preordenes: PreordenParaFacturar[]) => resolver({ ok: true, preordenes, ivaNueva: IVA });
+  }
+
+  it("«Revisar» → «Cancelar» antes de que termine la relectura: «Facturar N pre-órdenes» queda desactivado", async () => {
+    render(
+      <EmbarquesClient
+        pestanaInicial="all"
+        shipments={ENVIOS}
+        adjuntos={undefined}
+        contenedores={DATOS}
+        facturacion={FACTURACION}
+        montos={{
+          estado: "lista",
+          porEmbarque: {
+            a1: conDocumento("i1", "F-PO-1", 150.25, true),
+            b1: conDocumento("i2", "F-PO-2", 20, true),
+          },
+        }}
+      />,
+    );
+    await abrir("DDP 64");
+    await userEvent.click(screen.getByRole("button", { name: "Facturar todo (2 pre-órdenes)" }));
+    const lista = await screen.findByTestId("facturar-todo");
+    expect((within(lista).getByRole("button", { name: "Facturar 2 pre-órdenes" }) as HTMLButtonElement).disabled).toBe(false);
+
+    const terminar = lecturaPendiente();
+    await userEvent.click(within(lista).getByRole("button", { name: "Revisar Cliente Dos" }));
+    await userEvent.click(within(screen.getByTestId("previsualizacion")).getByRole("button", { name: "Cancelar" }));
+    // Mientras se relee, el botón no ofrece emitir con un conteo viejo.
+    const boton = within(screen.getByTestId("facturar-todo")).getByRole("button", { name: /^Facturar (1 pre-orden|\d+ pre-órdenes)$/ });
+    expect((boton as HTMLButtonElement).disabled).toBe(true);
+    await userEvent.click(boton);
+    expect(screen.queryByTestId("ultimo-si")).toBeNull();
+
+    terminar([PO_I2]);
+    const listo = await within(screen.getByTestId("facturar-todo")).findByRole("button", { name: "Facturar 2 pre-órdenes" });
+    expect((listo as HTMLButtonElement).disabled).toBe(false);
+    expect(mocks.accionPreordenes).not.toHaveBeenCalled();
+  });
+
+  it("tras un conflicto al emitir, «Sí, emitir» queda desactivado hasta tener la versión nueva", async () => {
+    const PO_I1_V4 = preorden("i1", "F-PO-1", "DTD-1001", [{ desc: "Flete DDP", qty: 1, unitPrice: 140 }], "4");
+    mocks.accionPreordenes.mockResolvedValueOnce({
+      ok: false,
+      error: "Una pre-orden cambió mientras la revisabas. No se emitió ninguna factura: vuelve a abrir la previsualización.",
+    });
+    render(
+      <EmbarquesClient pestanaInicial="all" shipments={ENVIOS} adjuntos={undefined} contenedores={DATOS} facturacion={FACTURACION} montos={MONTOS_PO} />,
+    );
+    await abrir("DDP 64");
+    await userEvent.click(within(region("DDP 64")).getAllByRole("button", { name: "Facturar" })[0]);
+    await userEvent.click(within(await screen.findByTestId("previsualizacion")).getByRole("button", { name: "Facturar" }));
+
+    const terminar = lecturaPendiente();
+    await userEvent.click(within(screen.getByTestId("ultimo-si")).getByRole("button", { name: "Sí, emitir" }));
+    expect(mocks.accionPreordenes).toHaveBeenCalledTimes(1);
+    // Mientras se relee, el botón de emitir sigue ocupado y desactivado.
+    const emitir = within(screen.getByTestId("ultimo-si")).getByRole("button", { name: /^(Sí, emitir|Emitiendo…)$/ }) as HTMLButtonElement;
+    expect(emitir.disabled).toBe(true);
+    // Un segundo clic no sale con la versión vieja.
+    await userEvent.click(emitir);
+    expect(mocks.accionPreordenes).toHaveBeenCalledTimes(1);
+
+    terminar([PO_I1_V4]);
+    await within(screen.getByTestId("ultimo-si")).findByText("$162,40");
+    const listo = await within(screen.getByTestId("ultimo-si")).findByRole("button", { name: "Sí, emitir" });
+    expect((listo as HTMLButtonElement).disabled).toBe(false);
+    await userEvent.click(listo);
+    expect(mocks.accionPreordenes).toHaveBeenLastCalledWith("c64", ["i1"], "Confirmado", { i1: "4" });
+  });
+
+  it("las líneas cambiadas llevan el marcador visible «Cambiada»", async () => {
+    const editada = preorden(
+      "i1",
+      "F-PO-1",
+      "DTD-1001",
+      [
+        { desc: "Flete DDP", qty: 1, unitPrice: 129.53 },
+        { desc: "Seguro", qty: 1, unitPrice: 10 },
+      ],
+      "4",
+    );
+    mocks.guardar.mockResolvedValue({ ok: true, preorden: editada });
+    render(
+      <EmbarquesClient pestanaInicial="all" shipments={ENVIOS} adjuntos={undefined} contenedores={DATOS} facturacion={FACTURACION} montos={MONTOS_PO} />,
+    );
+    await abrir("DDP 64");
+    await userEvent.click(within(region("DDP 64")).getAllByRole("button", { name: "Facturar" })[0]);
+    await userEvent.click(within(await screen.findByTestId("previsualizacion")).getByRole("button", { name: "Editar ítems y precios" }));
+    await userEvent.click(within(screen.getByTestId("editor-preorden")).getByRole("button", { name: "Guardar y volver a la previsualización" }));
+    const marcas = within(screen.getByTestId("previsualizacion")).getAllByTestId("marca-cambiada");
+    expect(marcas).toHaveLength(1);
+    expect(marcas[0].textContent).toBe("Cambiada");
+    expect(marcas[0].closest("tr")?.textContent).toContain("Seguro");
+  });
+});
