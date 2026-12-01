@@ -1,7 +1,7 @@
 # Handoff · SDD-0687 §19 · detalles del recorrido visual
 
 - Owner: Worker (subagente) · Rama: `SoftAgentes/0687-detalles-recorrido` · Base: `origin/main` 21f9618f4
-- Objetivo: cuatro detalles menores (tasa con 4 decimales, etiqueta de la tasa por fuente, texto «cuenta 4.5», cinta de prueba a 390 px). Carril rápido.
+- Objetivo: cuatro detalles menores (tasa con 4 decimales, etiqueta de la tasa por fuente, texto «cuenta 4.5», cinta de prueba a 390 px). Carril con revisión previa (el check «Carril (informativo)» la clasifica así).
 - Alcance y archivos: ver spec §19. Sin migraciones, RLS ni cálculos.
 
 ## Resultado
