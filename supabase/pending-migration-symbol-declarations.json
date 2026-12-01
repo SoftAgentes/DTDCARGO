@@ -7,5 +7,91 @@
     "degradar sin romper. Los sitios y fragmentos son verificados contra el árbol y no se infieren",
     "de try/catch. Elimina la declaración cuando la migración deje de estar pendiente."
   ],
-  "degradations": []
+  "degradations": [
+    {
+      "id": "0574-soporte-casos-portal",
+      "migration": "0574_soporte_casos",
+      "primarySymbol": "portal_caso_crear",
+      "symbols": [
+        {
+          "name": "portal_caso_crear",
+          "kind": "function",
+          "callSites": [
+            "lib/portal/soporte-casos/base.ts:41"
+          ]
+        },
+        {
+          "name": "portal_caso_responder",
+          "kind": "function",
+          "callSites": [
+            "lib/portal/soporte-casos/base.ts:76"
+          ]
+        },
+        {
+          "name": "portal_casos_listar",
+          "kind": "function",
+          "callSites": [
+            "lib/portal/soporte-casos/base.ts:117"
+          ]
+        },
+        {
+          "name": "conversation_message_attachments",
+          "kind": "table",
+          "callSites": [
+            "lib/portal/soporte-casos/base.ts:225"
+          ]
+        },
+        {
+          "name": "conversations.last_resolved_at",
+          "kind": "column",
+          "callSites": [
+            "lib/portal/soporte-casos/base.ts:140",
+            "lib/portal/soporte-casos/base.ts:151",
+            "lib/portal/soporte-casos/base.ts:159",
+            "lib/portal/soporte-casos/base.ts:335"
+          ]
+        },
+        {
+          "name": "conversations.case_claim_id",
+          "kind": "column",
+          "callSites": [
+            "lib/portal/portal-conversation-queries.ts:31",
+            "lib/portal/soporte-casos/base.ts:144"
+          ]
+        }
+      ],
+      "evidence": [
+        {
+          "site": "lib/portal/soporte-casos/interruptor.ts:19",
+          "contains": "return flags.soporte_casos === true;",
+          "degradation": "Sin la 0574 no existe la fila soporte_casos en feature_flags: el interruptor se lee apagado (y ante cualquier error, apagado). Las pantallas, acciones y lecturas de casos solo llaman a las tres funciones, a la tabla de archivos y a last_resolved_at con el interruptor encendido."
+        },
+        {
+          "site": "app/portal/(app)/soporte/actions.ts:83",
+          "contains": "return { fallo: COPY.errores.apagado } as const;",
+          "degradation": "Toda acción de casos (crear, responder, pedir permiso, quitar archivo) para aquí con el interruptor apagado: responde «no disponible» sin tocar la base ni el depósito."
+        },
+        {
+          "site": "app/portal/(app)/soporte/_lib/entrada.ts:22",
+          "contains": "if (!(await soporteCasosEncendido(admin, principal.tenantId))) notFound();",
+          "degradation": "«Nuevo caso» y el detalle de un caso responden 404 con el interruptor apagado, como hoy: no leen casos ni hilos."
+        },
+        {
+          "site": "app/portal/(app)/soporte/page.tsx:83",
+          "contains": "if (principal && (await soporteCasosEncendido(admin, principal.tenantId))) {",
+          "degradation": "Apagado, la entrada de Soporte es la de hoy y no llama a portal_casos_listar."
+        },
+        {
+          "site": "lib/portal/portal-conversation-queries.ts:56",
+          "contains": "if (sinCaso.error.code !== \"42703\") return null;",
+          "degradation": "Sin la 0574 la columna case_claim_id no existe y el filtro del chat responde 42703: el hilo del chat se busca como antes, sin el filtro. Así el chat, su id en vivo y el punto de no leídos responden lo de hoy."
+        },
+        {
+          "site": "lib/portal/portal-conversation-queries.ts:72",
+          "contains": "const deCaso = (error ? [] : ",
+          "degradation": "Sin la 0574 la búsqueda de hilos de caso falla y se toma como «sin casos»: el punto de no leídos mira solo el chat, como hoy."
+        }
+      ]
+    }
+  ]
 }
