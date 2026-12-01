@@ -303,6 +303,8 @@ export type PortalDashboardKpis = {
     currency: InvoiceCurrency;
     invoicedTotal: number;
     outstandingBalance: number;
+    /** SDD-0687 §21 · facturas sin tasa: fuera de los totales en dólares. */
+    sinTasa?: boolean;
   }[];
 };
 
@@ -455,6 +457,18 @@ export type PortalInvoiceRow = {
   issuedAt: string | null; // YYYY-MM-DD
   dueDate: string | null; // YYYY-MM-DD
   shipmentCode: string | null;
+  /**
+   * SDD-0687 §21 · la tasa guardada en la factura (unidades de su moneda por
+   * 1 USD). La usa `facturaEnDolares` para pasarla a dólares.
+   */
+  fxRate?: number | string | null;
+  /**
+   * SDD-0687 §21 · la factura necesita tasa y no la tiene: sigue en su moneda,
+   * se marca «Sin tasa» y no entra en los totales en dólares.
+   */
+  sinTasa?: boolean;
+  /** SDD-0687 §21 · la moneda en que se emitió, si se pasó a dólares. */
+  monedaOriginal?: InvoiceCurrency;
 };
 
 /** Detalle de UNA factura del cliente (read-only). */

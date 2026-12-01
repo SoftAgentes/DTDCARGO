@@ -5,7 +5,8 @@ import { createClient } from "@/lib/db/server";
 import { getMyInvoice, getPortalClientPrincipal } from "@/lib/portal/portal-queries";
 import { loadPendingAcceptanceDetailForClient } from "@/lib/portal/pending-acceptance";
 import { listMyInvoiceReports } from "@/lib/portal/payment-report-queries";
-import { formatInvoiceAmount } from "@/lib/portal/portal-types";
+import { formatoEnDolares } from "@/lib/portal/facturas-en-dolares";
+import { enDolares } from "@/lib/shared/montos-en-dolares";
 import { fmtMedida, fmtNumero, fmtTasa } from "@/lib/shared/cifras";
 import { etiquetaTasaFactura } from "@/lib/shared/tasa-fuente";
 import {
@@ -133,14 +134,14 @@ export default async function PortalInvoiceDetailPage({ params }: Props) {
                         className="text-[12.5px] text-grey-500"
                         style={{ fontFamily: "var(--font-jetbrains-mono), ui-monospace, monospace" }}
                       >
-                        {fmtMedida(line.qty)} × {formatInvoiceAmount(line.unitPrice, inv.currency)}
+                        {fmtMedida(line.qty)} × {formatoEnDolares(line.unitPrice, inv)}
                       </div>
                     </div>
                     <div
                       className="text-[14.5px] font-semibold text-ink whitespace-nowrap"
                       style={{ fontFamily: "var(--font-jetbrains-mono), ui-monospace, monospace" }}
                     >
-                      {formatInvoiceAmount(subtotal, inv.currency)}
+                      {formatoEnDolares(subtotal, inv)}
                     </div>
                   </div>
                 );
@@ -149,29 +150,38 @@ export default async function PortalInvoiceDetailPage({ params }: Props) {
           </div>
 
           <dl className="mt-6 pt-5 border-t border-grey-200 flex flex-col gap-2.5">
-            <TotalRow label="Subtotal" value={formatInvoiceAmount(inv.base, inv.currency)} />
+            <TotalRow label="Subtotal" value={formatoEnDolares(inv.base, inv)} />
             {ivaOn ? (
               <TotalRow
                 label={`IVA (${fmtNumero(inv.ivaRate, { max: 2 })}%)`}
-                value={formatInvoiceAmount(inv.ivaAmount, inv.currency)}
+                value={formatoEnDolares(inv.ivaAmount, inv)}
               />
             ) : null}
             <TotalRow
               label="Total"
-              value={formatInvoiceAmount(inv.total, inv.currency)}
+              value={formatoEnDolares(inv.total, inv)}
               strong
             />
             {inv.paid > 0 ? (
-              <TotalRow label="Pagado" value={formatInvoiceAmount(inv.paid, inv.currency)} />
+              <TotalRow label="Pagado" value={formatoEnDolares(inv.paid, inv)} />
             ) : null}
             {balance > 0 ? (
               <TotalRow
                 label="Saldo pendiente"
-                value={formatInvoiceAmount(balance, inv.currency)}
+                value={formatoEnDolares(balance, inv)}
                 highlight
               />
             ) : null}
           </dl>
+
+          {/* SDD-0687 §21 · todo en dólares, con la tasa de ESTA factura. */}
+          {inv.currency !== "USD" ? (
+            <p className="mt-3 text-[12px] text-grey-500 leading-[1.5]">
+              {enDolares({ amount: inv.total, currency: inv.currency, fxRate: inv.fxRate }) === null
+                ? `Factura emitida en ${inv.currency} sin tasa de cambio registrada: los montos se muestran en ${inv.currency}. Escríbele a tu asesor para completarla.`
+                : `Factura emitida en ${inv.currency}. Los montos están en dólares, convertidos con la tasa de esta factura (${fmtTasa(inv.fxRate)}).`}
+            </p>
+          ) : null}
 
           {bsTotal.estado !== "no-aplica" && !anulada ? (
             <section
@@ -202,7 +212,7 @@ export default async function PortalInvoiceDetailPage({ params }: Props) {
               Esta factura está anulada: no tienes nada que pagar por ella.
               {/* La indicación sale de `saldo-de-cuenta.ts`: la misma en todo el portal. */}
               {inv.paid > 0
-                ? ` Recibimos ${formatInvoiceAmount(inv.paid, inv.currency)} en pagos de esta factura. ${indicacionPagosEnAnuladas({ inicioDeFrase: true })}.`
+                ? ` Recibimos ${formatoEnDolares(inv.paid, inv)} en pagos de esta factura. ${indicacionPagosEnAnuladas({ inicioDeFrase: true })}.`
                 : ""}
             </p>
           ) : null}

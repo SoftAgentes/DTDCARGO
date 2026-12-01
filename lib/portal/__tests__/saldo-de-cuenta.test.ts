@@ -160,6 +160,36 @@ describe("monedaDominante", () => {
 });
 
 describe("resumenDeCuenta", () => {
+  it("SDD-0687 §21 · una VES sin tasa nunca decide la moneda: va aparte, marcada «Sin tasa»", () => {
+    const r = resumenDeCuenta([
+      inv({ id: "u", code: "F-USD", currency: "USD", total: 1000, paid: 0 }),
+      inv({ id: "v", code: "F-VES", currency: "VES", total: 5220, paid: 1000, sinTasa: true }),
+    ]);
+    // Por número 4220 > 1000, pero la sin tasa no entra en los totales en dólares.
+    expect(r.currency).toBe("USD");
+    expect(r.porPagar).toBe(1000);
+    expect(r.facturado).toBe(1000);
+    expect(r.facturasPorPagar).toBe(2);
+    expect(r.mixedCurrencies).toBe(true);
+    expect(r.otrasMonedas).toEqual([
+      { currency: "VES", facturado: 5220, pagado: 1000, porPagar: 4220, sinTasa: true },
+    ]);
+    expect(montosPorMoneda(r, "porPagar")).toEqual(["USD 1.000,00", "VES 4.220,00 · Sin tasa"]);
+  });
+
+  it("SDD-0687 §21 · si todas las vigentes están sin tasa, las cifras van en USD (en 0) y la deuda aparte", () => {
+    const r = resumenDeCuenta([
+      inv({ id: "v", code: "F-VES", currency: "VES", total: 5220, paid: 0, sinTasa: true }),
+    ]);
+    expect(r.currency).toBe("USD");
+    expect(r.porPagar).toBe(0);
+    expect(r.facturasPorPagar).toBe(1);
+    expect(montosPorMoneda(r, "porPagar", { soloConMonto: true })).toEqual([
+      "USD 0,00",
+      "VES 5.220,00 · Sin tasa",
+    ]);
+  });
+
   it("SDD-0687 §20 · con USD y VES por pagar, la otra moneda va aparte en la suya", () => {
     const r = resumenDeCuenta([
       inv({ id: "u", code: "F-USD", currency: "USD", total: 1000, paid: 0 }),

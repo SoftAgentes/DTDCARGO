@@ -192,3 +192,33 @@ describe("/portal/facturas/[code] · etiqueta de la tasa (SDD-0687 §19)", () =>
     if (fuente !== "bcv") expect(screen.queryByText("Tasa (BCV)")).toBeNull();
   });
 });
+
+describe("/portal/facturas/[code] · en dólares, con la tasa de la factura (SDD-0687 §21)", () => {
+  it("una factura VES muestra sus cifras en USD con SU tasa, sin bolívares", async () => {
+    h.cliente = CLIENTE;
+    // 3.650 Bs a 36,5 = USD 100; pagado 1.825 Bs = USD 50; saldo USD 50.
+    h.factura = detalle({
+      currency: "VES",
+      fxRate: 36.5,
+      base: 3650,
+      total: 3650,
+      paid: 1825,
+      lines: [{ desc: "Flete LCL", qty: 1, unitPrice: 3650 }],
+    });
+    await abrir("F-2026-0010");
+    expect(screen.getAllByText("USD 100,00").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("USD 50,00")).toHaveLength(2);
+    expect(screen.queryByText(/3\.650/)).toBeNull();
+    expect(
+      screen.getByText(/Los montos están en dólares, convertidos con la tasa de esta factura/),
+    ).toBeInTheDocument();
+  });
+
+  it("una factura VES sin tasa se ve en su moneda con «Sin tasa», nunca como USD", async () => {
+    h.cliente = CLIENTE;
+    h.factura = detalle({ currency: "VES", fxRate: null, base: 3650, total: 3650, paid: 0, lines: [] });
+    await abrir("F-2026-0010");
+    expect(screen.getAllByText("VES 3.650,00 · Sin tasa").length).toBeGreaterThan(0);
+    expect(screen.queryByText("USD 3.650,00")).toBeNull();
+  });
+});

@@ -23,6 +23,7 @@ import {
   resumenDeCuenta,
   saldoPorPagar,
 } from "@/lib/portal/saldo-de-cuenta";
+import { AVISO_SIN_TASA, formatoDeFila, haySinTasa } from "@/lib/portal/facturas-en-dolares";
 import { showNortePortal } from "@/lib/portal/demo";
 import { buildWhatsAppLink } from "@/lib/design-tokens";
 import { ArrowIcon } from "@/components/Icon";
@@ -251,8 +252,9 @@ export default async function PortalInvoicesPage({
           ) : null}
           {r.mixedCurrencies && (
             <p className="mt-3 text-[12px] text-grey-500">
-              Tienes facturas en más de una moneda: cada monto va en la suya y no se
-              suman entre sí.
+              {haySinTasa(todasLasFacturas)
+                ? AVISO_SIN_TASA
+                : "Tienes facturas en más de una moneda: cada monto va en la suya y no se suman entre sí."}
             </p>
           )}
           {/* En el estado de cuenta la misma nota va bajo el libro
@@ -448,7 +450,7 @@ function TableRow({ inv }: { inv: PortalInvoiceRow }) {
         }`}
         style={{ fontFamily: "var(--font-jetbrains-mono), ui-monospace, monospace" }}
       >
-        {formatInvoiceAmount(inv.total, inv.currency)}
+        {formatoDeFila(inv.total, inv)}
       </span>
       <div className="flex justify-start">
         <InvoiceStatusBadge status={inv.status} dueDate={inv.dueDate} />
