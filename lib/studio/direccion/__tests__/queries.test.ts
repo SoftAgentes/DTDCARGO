@@ -624,7 +624,7 @@ describe("textosFinancieros · los KPI de ingreso y utilidad (SDD-0557)", () => 
     expect(t.utilidad).toEqual({
       label: "Utilidad neta · libro",
       valor: "$400,00",
-      sub: "Margen 40.0% sobre los ingresos del libro",
+      sub: "Margen 40,0% sobre los ingresos del libro",
     });
   });
 
@@ -660,16 +660,16 @@ describe("textosFinancieros · los KPI de ingreso y utilidad (SDD-0557)", () => 
   it("no comparable: la utilidad avisa que el libro mezcla el nominal en bolívares o yuanes", () => {
     const t = textos(ingreso(FACTURAS_DEL_MES, control(2000)));
     expect(t.utilidad.sub).toBe(
-      "Margen 40.0% sobre los ingresos del libro · mezcla el nominal de facturas en bolívares o yuanes",
+      "Margen 40,0% sobre los ingresos del libro · mezcla el nominal de facturas en bolívares o yuanes",
     );
-    expect(textos(ingreso(FACTURAS_EN_USD, control(1000))).utilidad.sub).toBe("Margen 40.0% sobre los ingresos del libro");
+    expect(textos(ingreso(FACTURAS_EN_USD, control(1000))).utilidad.sub).toBe("Margen 40,0% sobre los ingresos del libro");
   });
 
   it("un manual a 4.5 sin facturas: el libro tiene ingresos y se dicen aparte, sin llamarlos «sin movimiento en el libro»", () => {
     const t = textos(ingreso([], control(0, 700, false)), 700, 100);
     expect(t.ingreso.detalle).toBe("sin asientos de factura en 4.5 · otros ingresos del libro: $700,00");
     expect(t.ingreso.detalle).not.toMatch(/sin movimiento en el libro/);
-    expect(t.utilidad.sub).toBe("Margen 100.0% sobre los ingresos del libro");
+    expect(t.utilidad.sub).toBe("Margen 100,0% sobre los ingresos del libro");
   });
 
   it("sin cuenta 4.5 y sin mayor", () => {
@@ -697,7 +697,7 @@ describe("I2 · Dirección conserva el oficial y explica el puente", () => {
     const t = textosFinancieros({ ingreso, utilidad: 400, margenPct: 40 });
     expect(t.ingreso.valor).toBe("$0,00");
     expect(t.ingreso.detalle).toContain("ajuste por anulaciones: -$100,00; base comparada: -$100,00; diferencia: $0,00");
-    expect(t.utilidad).toEqual({ label: "Utilidad neta · libro", valor: "$400,00", sub: "Margen 40.0% sobre los ingresos del libro" });
+    expect(t.utilidad).toEqual({ label: "Utilidad neta · libro", valor: "$400,00", sub: "Margen 40,0% sobre los ingresos del libro" });
   });
   it("el contexto ausente muestra unidad sin verificar y causa, sin inventar bolívares", () => {
     const ingreso = resumirIngresoSinContexto([], RANGO_MES, control(0, 0, true));

@@ -1,3 +1,4 @@
+import { fmtNumero } from "@/lib/shared/cifras";
 import { Avatar } from "@/app/studio/_components/ui/Avatar";
 import { EmptyState } from "@/app/studio/_components/ui/EmptyState";
 import type { TmsDriver } from "@/lib/studio/tms-types";
@@ -93,7 +94,7 @@ function DriverCard({ driver: d }: { driver: TmsDriver }) {
             className="studio-display"
             style={{ fontSize: 16, color: "var(--ink)" }}
           >
-            {d.rating != null ? `★ ${d.rating.toFixed(1)}` : "—"}
+            {d.rating != null ? `★ ${fmtNumero(d.rating, { min: 1, max: 1 })}` : "—"}
           </div>
           <div
             style={{

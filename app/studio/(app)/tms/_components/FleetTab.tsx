@@ -1,3 +1,4 @@
+import { fmtNumero } from "@/lib/shared/cifras";
 import { Badge } from "@/app/studio/_components/ui/Badge";
 import { Avatar } from "@/app/studio/_components/ui/Avatar";
 import { EmptyState } from "@/app/studio/_components/ui/EmptyState";
@@ -141,7 +142,7 @@ export function FleetTab({ rows }: { rows: TmsTruckRow[] }) {
               }}
             >
               {r.capacity_kg != null
-                ? `${(Number(r.capacity_kg) / 1000).toFixed(0)}t`
+                ? `${fmtNumero(Number(r.capacity_kg) / 1000, { max: 0 })}t`
                 : "—"}
             </div>
           </div>
@@ -191,7 +192,7 @@ export function FleetTab({ rows }: { rows: TmsTruckRow[] }) {
               textAlign: "right",
             }}
           >
-            {(r.km / 1000).toFixed(0)}K
+            {fmtNumero(r.km / 1000, { max: 0 })}K
           </span>
 
           <span>

@@ -203,7 +203,7 @@ describe("money", () => {
   it("compacta miles y redondea chico", () => {
     expect(money(0)).toBe("$0");
     expect(money(840)).toBe("$840");
-    expect(money(12345)).toBe("$12.3K");
-    expect(money(-2000)).toBe("$-2.0K");
+    expect(money(12345)).toBe("$12,3K");
+    expect(money(-2000)).toBe("-$2K");
   });
 });

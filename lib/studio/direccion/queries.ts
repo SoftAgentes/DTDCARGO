@@ -24,6 +24,7 @@
  * su href de deep-link al módulo de origen.
  */
 
+import { fmtNumero, fmtMonto } from "@/lib/shared/cifras";
 import { formatCbm } from "@/lib/shared/cbm";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
@@ -253,7 +254,7 @@ export function textosFinancieros(
       label: "Utilidad neta · libro",
       valor: fmtUsd(f.utilidad),
       sub:
-        `Margen ${f.margenPct.toFixed(1)}% sobre los ingresos del libro` +
+        `Margen ${fmtNumero(f.margenPct, { min: 1, max: 1 })}% sobre los ingresos del libro` +
         (i.controlI2.unidadMayor === "nominal_mixto" ? " · mezcla el nominal de facturas en bolívares o yuanes" : ""),
     },
   };
@@ -368,7 +369,7 @@ export type AlertInputs = {
  * módulos no existen aún, así que esas alertas se omiten (no placeholder muerto).
  */
 export function deriveAlerts(input: AlertInputs): DireccionAlert[] {
-  const fmt = (n: number) => "$" + Math.round(n).toLocaleString("en-US");
+  const fmt = (n: number) => fmtMonto(n, { min: 0, max: 0 });
   const alerts: DireccionAlert[] = [];
 
   if (input.vencido > 0) {

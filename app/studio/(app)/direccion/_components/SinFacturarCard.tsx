@@ -7,6 +7,7 @@
  * celda lleva al reporte. Solo tokens var(--*).
  */
 
+import { fmtUsd } from "@/lib/shared/cifras";
 import Link from "next/link";
 import { Icon } from "@/app/studio/_components/icons";
 import type { ImporteUsdExacto, ResumenSinFacturar, TotalesSinFacturar } from "@/lib/studio/rate-snapshots/sin-facturar";
@@ -16,8 +17,7 @@ const REPORTE = "/studio/reportes/embarques-sin-facturar";
 
 /** Solo presentación del decimal exacto; no importa consultas al cliente. */
 function fmtTotalUsd(importe: ImporteUsdExacto): string {
-  const [entero, centavos] = importe.split(".");
-  return `$${entero.replace(/\B(?=(\d{3})+(?!\d))/g, ",")}.${centavos}`;
+  return fmtUsd(importe);
 }
 
 function textoImporte(total: TotalesSinFacturar, completo: boolean): string {

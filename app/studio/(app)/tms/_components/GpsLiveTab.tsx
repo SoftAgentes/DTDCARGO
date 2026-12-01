@@ -1,3 +1,4 @@
+import { fmtNumero } from "@/lib/shared/cifras";
 import { Icon } from "@/app/studio/_components/icons";
 import { Aviso } from "@/app/studio/_components/ui/Aviso";
 import type { TmsRouteRow, TmsTruckRow } from "@/lib/studio/tms-types";
@@ -41,7 +42,7 @@ export function GpsLiveTab({
       alerts.push({
         icon: "warn",
         tone: "info",
-        title: `${t.plate} supera ${(t.km / 1000).toFixed(0)}K km`,
+        title: `${t.plate} supera ${fmtNumero(t.km / 1000, { max: 0 })}K km`,
         meta: "Programar service mayor",
       });
     }

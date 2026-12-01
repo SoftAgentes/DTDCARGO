@@ -130,7 +130,7 @@ describe("financeInvoiceKpis · cifra oficial (SDD-0557)", () => {
     expect(k.monthRevenue.value).toBe(money(3000));
     // F2 y F6 (1000 cada una; F6 en yuanes con tasa, SDD-0572) son de terceros:
     // la cifra las incluye y el subtítulo lo dice.
-    expect(k.monthRevenue.sub).toBe("facturado del mes sin IVA · 2 sin convertir · incluye $2.0K de terceros");
+    expect(k.monthRevenue.sub).toBe("facturado del mes sin IVA · 2 sin convertir · incluye $2K de terceros");
   });
 
   it("una factura con IVA aporta su base, no el total; si es propia, no hay aviso de terceros", async () => {

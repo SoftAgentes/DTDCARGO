@@ -15,6 +15,7 @@
  * del repo. Solo tokens var(--*).
  */
 
+import { fmtNumero } from "@/lib/shared/cifras";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/app/studio/_components/ui/ToastProvider";
@@ -200,7 +201,7 @@ export function NavieraClient({
           sub="LCL → FCL abiertos"
         />
         <KpiCard
-          value={`${kpis.looseCbm.toFixed(1)} CBM`}
+          value={`${fmtNumero(kpis.looseCbm, { min: 1, max: 1 })} CBM`}
           label="Carga suelta en CN"
           status={kpis.looseCbm > 0 ? { tono: "warning", texto: "Sin asignar" } : undefined}
           sub={`${kpis.looseCount} embarque(s) sin asignar`}
@@ -610,9 +611,9 @@ function ConsolidationTab({
                   marginTop: 6,
                 }}
               >
-                {d.stats.cbmPct.toFixed(0)}%
+                {fmtNumero(d.stats.cbmPct, { max: 0 })}%
                 {d.stats.cap
-                  ? ` · ${d.stats.usedCbm.toFixed(1)}/${d.stats.cap.cbm} CBM`
+                  ? ` · ${fmtNumero(d.stats.usedCbm, { min: 1, max: 1 })}/${d.stats.cap.cbm} CBM`
                   : ""}
               </div>
             </button>
@@ -1118,7 +1119,7 @@ function ContainerDetail({
             pct={st.cbmPct}
             detail={
               st.cap
-                ? `${st.usedCbm.toFixed(1)} de ${st.cap.cbm} CBM · libre ${st.freeCbm.toFixed(1)}`
+                ? `${fmtNumero(st.usedCbm, { min: 1, max: 1 })} de ${st.cap.cbm} CBM · libre ${fmtNumero(st.freeCbm, { min: 1, max: 1 })}`
                 : "Sin tipo de contenedor"
             }
           />
@@ -1127,7 +1128,7 @@ function ContainerDetail({
             pct={st.kgPct}
             detail={
               st.cap
-                ? `${(st.usedKg / 1000).toFixed(1)} de ${(st.cap.kg / 1000).toFixed(1)} t · libre ${(st.freeKg / 1000).toFixed(1)} t`
+                ? `${fmtNumero(st.usedKg / 1000, { min: 1, max: 1 })} de ${fmtNumero(st.cap.kg / 1000, { min: 1, max: 1 })} t · libre ${fmtNumero(st.freeKg / 1000, { min: 1, max: 1 })} t`
                 : "Sin tipo de contenedor"
             }
           />
@@ -1189,7 +1190,7 @@ function ContainerDetail({
               color: "var(--ink)",
             }}
           >
-            Quedan <strong>{st.freeCbm.toFixed(1)} CBM</strong> libres · puedes
+            Quedan <strong>{fmtNumero(st.freeCbm, { min: 1, max: 1 })} CBM</strong> libres · puedes
             sumar carga suelta de CN para optimizar el flete antes del cut-off.
           </div>
         )}
@@ -1289,7 +1290,7 @@ function ContainerDetail({
                     textAlign: "right",
                   }}
                 >
-                  {it.cbm.toFixed(1)}
+                  {fmtNumero(it.cbm, { min: 1, max: 1 })}
                 </span>
                 <span
                   style={{
@@ -1298,7 +1299,7 @@ function ContainerDetail({
                     textAlign: "right",
                   }}
                 >
-                  {(it.weight_kg / 1000).toFixed(1)}t
+                  {fmtNumero(it.weight_kg / 1000, { min: 1, max: 1 })}t
                 </span>
               </div>
             ))}
@@ -1331,7 +1332,7 @@ function ContainerDetail({
                   textAlign: "right",
                 }}
               >
-                {st.usedCbm.toFixed(1)}
+                {fmtNumero(st.usedCbm, { min: 1, max: 1 })}
               </span>
               <span
                 style={{
@@ -1340,7 +1341,7 @@ function ContainerDetail({
                   textAlign: "right",
                 }}
               >
-                {(st.usedKg / 1000).toFixed(1)}t
+                {fmtNumero(st.usedKg / 1000, { min: 1, max: 1 })}t
               </span>
             </div>
           </>
@@ -1573,7 +1574,7 @@ function UtilMetric({
             color: utilizationTone(pct),
           }}
         >
-          {pct.toFixed(0)}%
+          {fmtNumero(pct, { max: 0 })}%
         </span>
       </div>
       <UtilizationBar pct={pct} height={12} />
@@ -1663,7 +1664,7 @@ function LooseCargoTab({
                 textAlign: "right",
               }}
             >
-              {(l.cbm ?? 0).toFixed(1)}
+              {fmtNumero(l.cbm ?? 0, { min: 1, max: 1 })}
             </span>
             <span
               style={{
@@ -1672,7 +1673,7 @@ function LooseCargoTab({
                 textAlign: "right",
               }}
             >
-              {l.weight_kg != null ? `${(l.weight_kg / 1000).toFixed(1)}t` : "—"}
+              {l.weight_kg != null ? `${fmtNumero(l.weight_kg / 1000, { min: 1, max: 1 })}t` : "—"}
             </span>
           </div>
         ))}

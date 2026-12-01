@@ -9,6 +9,7 @@
  * Submit con HTML5 form id + DrawerFooter.
  */
 
+import { fmtNumero } from "@/lib/shared/cifras";
 import Link from "next/link";
 import { formatCbm } from "@/lib/shared/cbm";
 import { useState } from "react";
@@ -292,10 +293,10 @@ export function CreateOdDrawer({
                   color: usage.overflow ? "var(--danger)" : "var(--ink-side-strong)",
                 }}
               >
-                {usage.kg_pct.toFixed(0)}% kg · {usage.cbm_pct.toFixed(0)}% cbm
+                {fmtNumero(usage.kg_pct, { max: 0 })}% kg · {fmtNumero(usage.cbm_pct, { max: 0 })}% cbm
               </span>
             </div>
-            <CapBar pct={usage.kg_pct} label="Peso" used={`${usage.kg_used.toFixed(0)} kg`} total={`${capacity.capacity_kg} kg`} />
+            <CapBar pct={usage.kg_pct} label="Peso" used={`${fmtNumero(usage.kg_used, { max: 0 })} kg`} total={`${capacity.capacity_kg} kg`} />
             <div style={{ height: 8 }} />
             <CapBar pct={usage.cbm_pct} label="Volumen" used={`${formatCbm(usage.cbm_used)} cbm`} total={`${capacity.capacity_cbm} cbm`} />
             {usage.overflow && (
