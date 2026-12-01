@@ -179,9 +179,10 @@ insert into public.tenants values
 
 -- El equipo: AD admin de T1, CO comercial de T1 (ve Conversaciones), OP operaciones de T1 (no la
 -- ve), C2 comercial de T2. Los clientes del portal: uA (cliente A), uB (cliente B) y uR (revocado)
--- en T1, y uZ (cliente Z) en T2, con el MISMO Shipping Mark que A.
+-- en T1, y uZ (cliente Z) en T2, con el MISMO Shipping Mark que A. uM es de una ficha de T1 sin
+-- Shipping Mark (vacío).
 insert into auth.users (id)
-select pg_temp.id(u) from unnest(array['AD', 'CO', 'OP', 'C2', 'uA', 'uB', 'uR', 'uZ']) u;
+select pg_temp.id(u) from unnest(array['AD', 'CO', 'OP', 'C2', 'uA', 'uB', 'uR', 'uZ', 'uM']) u;
 insert into public.user_tenants values
   (pg_temp.id('AD'), pg_temp.id('T1'), 'admin', null),
   (pg_temp.id('CO'), pg_temp.id('T1'), 'commercial', null),
@@ -191,11 +192,13 @@ insert into public.clients (id, tenant_id, markbox, name) values
   (pg_temp.id('A'), pg_temp.id('T1'), 'DTD-SA', 'Cliente A'),
   (pg_temp.id('B'), pg_temp.id('T1'), 'DTD-SB', 'Cliente B'),
   (pg_temp.id('R'), pg_temp.id('T1'), 'DTD-SR', 'Cliente revocado'),
+  (pg_temp.id('M'), pg_temp.id('T1'), '  ', 'Cliente sin Shipping Mark'),
   (pg_temp.id('Z'), pg_temp.id('T2'), 'DTD-SA', 'Cliente Z, mismo Shipping Mark en otro tenant');
 insert into public.client_users (auth_user_id, tenant_id, client_id, email, status) values
   (pg_temp.id('uA'), pg_temp.id('T1'), pg_temp.id('A'), 'a@example.invalid', 'active'),
   (pg_temp.id('uB'), pg_temp.id('T1'), pg_temp.id('B'), 'b@example.invalid', 'active'),
   (pg_temp.id('uR'), pg_temp.id('T1'), pg_temp.id('R'), 'r@example.invalid', 'revoked'),
+  (pg_temp.id('uM'), pg_temp.id('T1'), pg_temp.id('M'), 'm@example.invalid', 'active'),
   (pg_temp.id('uZ'), pg_temp.id('T2'), pg_temp.id('Z'), 'z@example.invalid', 'active');
 -- Embarques: sA de A; sB de B (mismo tenant); sZ de Z (otro tenant, mismo Shipping Mark que A);
 -- sX de A, pero borrado.
@@ -633,6 +636,13 @@ begin
   perform pg_temp.assert_true(v like 'ERR 42501 No autorizado%', 'un vínculo revocado no crea casos (' || v || ')');
   v := pg_temp.portal('x', 'CO', pg_temp.sql_crear('Título válido', 'dano', 'Texto', null, 'r-10'));
   perform pg_temp.assert_true(v like 'ERR 42501 No autorizado%', 'alguien del equipo no es un cliente del portal (' || v || ')');
+  -- Una ficha sin Shipping Mark: el caso se guarda y se lista por él, así que nacería invisible.
+  v := pg_temp.portal('x', 'uM', pg_temp.sql_crear('Título válido', 'dano', 'Texto', null, 'r-m'));
+  perform pg_temp.assert_true(v like 'ERR 42501 No autorizado%', 'una ficha sin Shipping Mark no crea casos (' || v || ')');
+  v := pg_temp.portal('x', 'uM', pg_temp.sql_crear('Título válido', 'dano', 'Texto', null, 'r-m'));
+  perform pg_temp.assert_true(v like 'ERR 42501 No autorizado%', 'y su reintento responde lo mismo, sin chocar (' || v || ')');
+  v := pg_temp.portal('x', 'uM', '(select count(*) from public.portal_casos_listar())');
+  perform pg_temp.assert_true(v like 'ERR 42501 No autorizado%', 'ni lista (' || v || ')');
   v := pg_temp.portal('x', null, pg_temp.sql_crear('Título válido', 'dano', 'Texto', null, 'r-11'));
   perform pg_temp.assert_true(v like 'ERR 42501 No autorizado%', 'sin sesión no se crea nada (' || v || ')');
   v := pg_temp.como('anon', 'uA', pg_temp.sql_crear('Título válido', 'dano', 'Texto', null, 'r-12'));
@@ -815,7 +825,7 @@ begin
   perform pg_temp.assert_true(pg_temp.estado('T1', 500) = 'actualizado/resuelto', 'resolver en Chatwoot cierra el caso');
   perform pg_temp.assert_true((
     select c.status = 'resuelto' and c.last_resolved_at = now() from public.conversations c where c.id = v_hilo
-  ), 'al pasar a resuelto, chatwoot_portal_estado_hilo sella last_resolved_at');
+  ), 'al pasar a resuelto queda sellado last_resolved_at');
   perform pg_temp.assert_true(pg_temp.estado('T1', 500) = 'igual/resuelto', 'el mismo estado otra vez no escribe');
 
   -- Día 6: entra y reabre. La fecha del cierre no se borra.
@@ -841,7 +851,8 @@ begin
   update public.conversations set last_resolved_at = now() - interval '7 days' where id = v_hilo;
   v := pg_temp.portal('d7', 'uA', pg_temp.sql_responder(v_caso, 'Justo a tiempo.', 'p-d7'));
   perform pg_temp.assert_true((pg_temp.j('d7') ->> 'reabierto')::boolean, 'a los 7 días justos todavía entra (' || v || ')');
-  update public.conversations set status = 'resuelto', last_resolved_at = now() - interval '7 days 1 second' where id = v_hilo;
+  update public.conversations set status = 'resuelto' where id = v_hilo;
+  update public.conversations set last_resolved_at = now() - interval '7 days 1 second' where id = v_hilo;
   v := pg_temp.portal('x', 'uA', pg_temp.sql_responder(v_caso, 'Un segundo tarde.', 'p-d7s'));
   perform pg_temp.assert_true(v = 'ERR SC003 CASO_CERRADO_FUERA_DE_PLAZO', 'un segundo después de los 7 días ya no entra (' || v || ')');
 
@@ -868,12 +879,12 @@ begin
     and (select c.status = 'pendiente' from public.conversations c where c.id = v_hilo),
     'en un caso en seguimiento la respuesta entra sin cambiar el estado (' || v || ')');
 
-  -- El sello vale para cualquier hilo del portal, también el del chat de antes.
+  -- El sello es de los hilos de caso: el del chat de antes se resuelve sin sello.
   insert into public.chatwoot_portal_hilos (conversation_id, tenant_id, chatwoot_conversation_id) values (v_chat, pg_temp.id('T1'), 501);
   perform pg_temp.espejo('T1', 501, 'resolved');
   perform pg_temp.assert_true(pg_temp.estado('T1', 501) = 'actualizado/resuelto', 'el hilo sin caso también se resuelve desde Chatwoot');
-  perform pg_temp.assert_true((select c.last_resolved_at = now() from public.conversations c where c.id = v_chat),
-    'el hilo sin caso también guarda cuándo se resolvió');
+  perform pg_temp.assert_true((select c.status = 'resuelto' and c.last_resolved_at is null from public.conversations c where c.id = v_chat),
+    'el hilo sin caso no lleva sello de cierre');
   -- Con chatwoot_portal apagado, el estado sigue sin tocar nada.
   perform pg_temp.flag('T1', 'chatwoot_portal', false);
   perform pg_temp.espejo('T1', 500, 'resolved');
@@ -881,6 +892,29 @@ begin
   perform pg_temp.assert_true(pg_temp.estado('T1', 500) = 'apagado/-', 'con chatwoot_portal apagado el estado responde apagado');
   perform pg_temp.assert_true((select c.status = 'pendiente' and c.last_resolved_at is not distinct from v_sello from public.conversations c where c.id = v_hilo),
     'con chatwoot_portal apagado el estado no toca el hilo ni su fecha');
+
+  -- Con chatwoot_portal apagado el equipo cierra desde Studio, directo (PostgREST): también sella.
+  update public.conversations set last_resolved_at = now() - interval '30 days' where id = v_hilo;
+  v := pg_temp.directo('authenticated', 'AD', format('update public.conversations set status = %L where id = %L', 'resuelto', v_hilo));
+  perform pg_temp.assert_true(v = 'ok' and (select c.status = 'resuelto' and c.last_resolved_at = now() from public.conversations c where c.id = v_hilo),
+    'cerrar el caso por update directo sella last_resolved_at (' || v || ')');
+  -- Poner resuelto sobre resuelto no mueve el sello.
+  update public.conversations set last_resolved_at = now() - interval '2 days' where id = v_hilo;
+  v := pg_temp.directo('authenticated', 'AD', format('update public.conversations set status = %L where id = %L', 'resuelto', v_hilo));
+  perform pg_temp.assert_true(v = 'ok' and (select c.last_resolved_at = now() - interval '2 days' from public.conversations c where c.id = v_hilo),
+    'resuelto sobre resuelto no mueve el sello (' || v || ')');
+  -- Reabrir por update directo no lo borra; el segundo cierre lo actualiza.
+  v := pg_temp.directo('authenticated', 'AD', format('update public.conversations set status = %L where id = %L', 'abierto', v_hilo));
+  perform pg_temp.assert_true(v = 'ok' and (select c.status = 'abierto' and c.last_resolved_at = now() - interval '2 days' from public.conversations c where c.id = v_hilo),
+    'reabrir por update directo no borra el sello (' || v || ')');
+  v := pg_temp.directo('authenticated', 'AD', format('update public.conversations set status = %L where id = %L', 'resuelto', v_hilo));
+  perform pg_temp.assert_true(v = 'ok' and (select c.last_resolved_at = now() from public.conversations c where c.id = v_hilo),
+    'el segundo cierre actualiza el sello (' || v || ')');
+  -- Y la regla de los 7 días lee ese sello: cerrado desde Studio hace 8 días, no entra.
+  update public.conversations set last_resolved_at = now() - interval '8 days' where id = v_hilo;
+  v := pg_temp.portal('x', 'uA', pg_temp.sql_responder(v_caso, 'Tarde, cerrado desde Studio.', 'p-studio'));
+  perform pg_temp.assert_true(v = 'ERR SC003 CASO_CERRADO_FUERA_DE_PLAZO', 'un caso cerrado desde Studio hace 8 días tampoco se reabre (' || v || ')');
+  update public.conversations set status = 'pendiente' where id = v_hilo;
   perform pg_temp.flag('T1', 'chatwoot_portal', true);
 end;
 $plazo$;
@@ -899,6 +933,21 @@ declare
 begin
   select m.id into v_acuse from public.conversation_messages m
   where m.conversation_id = v_hilo and m.external_msg_id = 'acuse:' || (pg_temp.j('c5') ->> 'claim_id');
+
+  -- La configuración real: soporte_casos y chatwoot_portal encendidos a la vez. Con chatwoot_portal
+  -- encendido la guarda de la 0521 no deja que authenticated escriba salientes ni cree hilos del
+  -- portal; la función (security definer) tiene que pasar igual, con su acuse.
+  perform pg_temp.assert_true((
+    select count(*) = 2 and bool_and(ff.enabled) from public.feature_flags ff
+    where ff.tenant_id = pg_temp.id('T1') and ff.key in ('soporte_casos', 'chatwoot_portal')
+  ), 'los dos interruptores están encendidos');
+  perform pg_temp.portal('c6', 'uA', pg_temp.sql_crear('Con Chatwoot encendido', 'otro', 'Texto.', null, 'i-6'));
+  perform pg_temp.assert_true((pg_temp.j('c6') ->> 'replayed')::boolean = false and (
+    select count(*) = 2 and count(*) filter (where m.direction = 'out' and m.author_name = 'DTD Cargo') = 1
+    from public.conversation_messages m where m.conversation_id = (pg_temp.j('c6') ->> 'conversation_id')::uuid
+  ), 'con chatwoot_portal encendido se crea el caso, con su hilo, su mensaje y su acuse');
+  perform pg_temp.portal('r6', 'uA', pg_temp.sql_responder((pg_temp.j('c6') ->> 'claim_id')::uuid, 'Sigo aquí.', 'p-6'));
+  perform pg_temp.assert_true((pg_temp.j('r6') ->> 'replayed')::boolean = false, 'y el cliente responde en él');
   insert into public.chatwoot_portal_estado (tenant_id, corte) values (pg_temp.id('T1'), now() - interval '1 day')
   on conflict (tenant_id) do update set corte = excluded.corte;
 
@@ -998,7 +1047,7 @@ begin
   perform pg_temp.assert_true(pg_temp.choque(format(v_ins, pg_temp.id('T1'), v_msg, v_base || 'i.mp4', 'i.mp4', 'video/mp4', 52428801, 'video', 'portal', 'null'))
     = '23514 conversation_message_attachments_clase', 'un video de más de 50 MB no entra');
   perform pg_temp.assert_true(pg_temp.choque(format(v_ins, pg_temp.id('T1'), v_msg, v_base || 'j.jpg', 'j.jpg', 'image/jpeg', 10, 'foto', 'studio', 'null'))
-    like '23514 %', 'el origen es portal o chatwoot');
+    = '23514 conversation_message_attachments_origin_check', 'el origen es portal o chatwoot');
   perform pg_temp.assert_true(pg_temp.choque(format(v_ins, pg_temp.id('T2'), v_msg, pg_temp.id('T2')::text || '/x/y/k.jpg', 'k.jpg', 'image/jpeg', 10, 'foto', 'portal', 'null'))
     = '23514 El archivo no es del mismo tenant que su mensaje.', 'un archivo no se cuelga de un mensaje de otro tenant');
   perform pg_temp.assert_true(pg_temp.choque(format(v_ins, pg_temp.id('T1'), v_msgz, v_base || 'l.jpg', 'l.jpg', 'image/jpeg', 10, 'foto', 'portal', 'null'))
@@ -1094,6 +1143,80 @@ begin
 end;
 $nunca$;
 
+-- ── §12b · La lista con el hilo archivado ───────────────────────────────────
+do $archivado$
+declare
+  v      text;
+  v_fila jsonb;
+  v_hilo uuid := (pg_temp.j('c2') ->> 'conversation_id')::uuid;
+begin
+  update public.conversations set deleted_at = now() where id = v_hilo;
+  v := pg_temp.portal('lista-a', 'uA', '(select jsonb_agg(to_jsonb(l)) from public.portal_casos_listar() l)');
+  select e into v_fila from jsonb_array_elements(pg_temp.j('lista-a')) e where e ->> 'claim_id' = pg_temp.j('c2') ->> 'claim_id';
+  perform pg_temp.assert_true(v_fila is not null and v_fila ->> 'conversation_id' is null and v_fila ->> 'hilo_estado' is null
+    and v_fila ->> 'ultimo_mensaje_at' is null and (v_fila ->> 'equipo_respondio')::boolean = false,
+    'un caso con el hilo archivado sigue en la lista, sin hilo (como responde portal_caso_responder: no tiene hilo vivo)');
+  update public.conversations set deleted_at = null where id = v_hilo;
+end;
+$archivado$;
+
+-- ── §12c · El correlativo: después del 999 y con un choque ──────────────────
+-- En T2, para no mover los números de T1. Un reclamo con el 999 del año, puesto por otro camino.
+select pg_temp.flag('T2', 'soporte_casos', true);
+insert into public.client_claims (tenant_id, claim_code, client_markbox, claim_type, description)
+values (pg_temp.id('T2'), 'RC-' || to_char(now(), 'YYYY') || '-999', 'DTD-OTRO', 'otro', 'El 999 del año');
+
+do $mil$
+declare
+  v      text;
+  v_anio text := to_char(now(), 'YYYY');
+begin
+  v := pg_temp.portal('k1000', 'uZ', pg_temp.sql_crear('El caso mil', 'otro', 'Texto.', null, 'i-1000'));
+  perform pg_temp.assert_true(pg_temp.j('k1000') ->> 'claim_code' = 'RC-' || v_anio || '-1000',
+    'después del 999 viene el 1000, entero (' || v || ')');
+  v := pg_temp.portal('k1001', 'uZ', pg_temp.sql_crear('El caso mil uno', 'otro', 'Texto.', null, 'i-1001'));
+  perform pg_temp.assert_true(pg_temp.j('k1001') ->> 'claim_code' = 'RC-' || v_anio || '-1001',
+    'y después el 1001: el correlativo no se queda chocando (' || v || ')');
+end;
+$mil$;
+
+-- El choque: otro camino toma el mismo código justo cuando la función inserta. Con una sola conexión
+-- se arma con un trigger del contrato, que la primera vez inserta un reclamo con ese código. El
+-- insert de la función choca (23505 en la restricción del código), deshace el intento y vuelve a
+-- mirar. La secuencia no se deshace: cuenta cuántas veces se intentó.
+create temporary sequence choque_seq;
+create function pg_temp.roba_codigo() returns trigger language plpgsql as $$
+begin
+  if nextval('pg_temp.choque_seq') = 1 then
+    insert into public.client_claims (tenant_id, claim_code, client_markbox, claim_type, description)
+    values (new.tenant_id, new.claim_code, 'DTD-OTRO', 'otro', 'Tomado por otro camino');
+  end if;
+  return new;
+end;
+$$;
+create trigger zz_roba_codigo before insert on public.client_claims
+  for each row execute function pg_temp.roba_codigo();
+
+do $choque$
+declare
+  v      text;
+  v_anio text := to_char(now(), 'YYYY');
+begin
+  v := pg_temp.portal('kchoque', 'uZ', pg_temp.sql_crear('Con choque de código', 'otro', 'Texto.', null, 'i-choque'));
+  perform pg_temp.assert_true((pg_temp.j('kchoque') ->> 'replayed')::boolean = false
+    and pg_temp.j('kchoque') ->> 'claim_code' = 'RC-' || v_anio || '-1002',
+    'si otro camino toma el código, la función vuelve a intentar y crea el caso (' || v || ')');
+  perform pg_temp.assert_true(currval('pg_temp.choque_seq') = 3,
+    'el primer intento chocó de verdad: el robo, su propio insert y el reintento');
+  perform pg_temp.assert_true((
+    select count(*) = 1 from public.conversations c where c.case_claim_id = (pg_temp.j('kchoque') ->> 'claim_id')::uuid
+  ) and (select count(*) = 1 from public.client_claims k where k.client_request_id = pg_temp.id('i-choque')),
+    'el intento que chocó no dejó nada: un caso y un hilo');
+end;
+$choque$;
+drop trigger zz_roba_codigo on public.client_claims;
+select pg_temp.flag('T2', 'soporte_casos', false);
+
 -- ── §13 · Acceso ────────────────────────────────────────────────────────────
 do $acceso$
 declare v_firma text;
@@ -1115,6 +1238,7 @@ begin
   foreach v_firma in array array[
     'public.soporte_casos_principal()',
     'public.conversations_caso_guarda()',
+    'public.conversations_sello_cierre()',
     'public.conversation_message_attachments_coherente()'] loop
     perform pg_temp.assert_true(
       not has_function_privilege('anon', v_firma, 'EXECUTE') and not has_function_privilege('authenticated', v_firma, 'EXECUTE')
@@ -1137,6 +1261,10 @@ begin
     and not has_function_privilege('authenticated', 'public.chatwoot_portal_estado_hilo(uuid, bigint)', 'EXECUTE')
     and has_function_privilege('service_role', 'public.chatwoot_portal_estado_hilo(uuid, bigint)', 'EXECUTE'),
     'chatwoot_portal_estado_hilo sigue siendo solo de service_role');
+  perform pg_temp.assert_true((
+    select p.prosrc = a.prosrc and obj_description(p.oid, 'pg_proc') = a.comentario
+    from antes a join pg_proc p on p.oid::regprocedure::text = a.firma where a.firma like 'chatwoot_portal_estado_hilo%'
+  ), 'la 0574 no toca chatwoot_portal_estado_hilo');
   perform pg_temp.assert_true(
     not has_table_privilege('anon', 'public.conversation_message_attachments', 'SELECT')
     and has_table_privilege('authenticated', 'public.conversation_message_attachments', 'SELECT')
@@ -1156,6 +1284,8 @@ select (select count(*) from public.client_claims) as reclamos,
        (select count(*) from public.conversation_messages) as mensajes,
        (select count(*) from public.conversations) as hilos,
        (select count(*) from public.conversations where case_claim_id is not null) as de_caso;
+-- Con el interruptor encendido también se niega, y eso no se acepta con nada: se apaga primero.
+select pg_temp.flag('T1', 'soporte_casos', false);
 set local dtd.desarme_0574_perder_casos = 'si';
 \ir ../desarmes/0574_desarme.sql
 
@@ -1172,8 +1302,8 @@ begin
   perform pg_temp.assert_true(not exists (
     select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace
       and p.proname in ('portal_caso_crear', 'portal_caso_responder', 'portal_casos_listar', 'soporte_casos_principal',
-                        'conversations_caso_guarda', 'conversation_message_attachments_coherente')
-  ) and not exists (select 1 from pg_trigger t where t.tgname = 'conversations_caso_guarda'),
+                        'conversations_caso_guarda', 'conversations_sello_cierre', 'conversation_message_attachments_coherente')
+  ) and not exists (select 1 from pg_trigger t where t.tgname in ('conversations_caso_guarda', 'conversations_sello_cierre')),
     'desarme: no queda ninguna función ni guarda de la 0574');
   perform pg_temp.assert_true(
     pg_get_indexdef('public.conversations_client_channel_live_idx'::regclass) = (select def from antes_indice),
@@ -1182,7 +1312,7 @@ begin
     select count(*) = 4 from antes a join pg_proc p on p.oid::regprocedure::text = a.firma
     where p.prosrc = a.prosrc and p.proacl::text is not distinct from a.acl and p.proconfig::text is not distinct from a.config
       and obj_description(p.oid, 'pg_proc') = a.comentario
-  ), 'desarme: las cuatro funciones redefinidas vuelven a su cuerpo, acceso y comentario anteriores');
+  ), 'desarme: las tres funciones redefinidas vuelven a su cuerpo, acceso y comentario anteriores, y la del estado sigue igual');
   perform pg_temp.assert_true(not exists (select 1 from public.feature_flags where key = 'soporte_casos')
     and (select count(*) = 24 from public.feature_flag_catalog()),
     'desarme: el interruptor sale del catálogo y de los tenants');

@@ -20,7 +20,8 @@
 --  7. `portal_caso_crear`: reclamo + hilo + primer mensaje (+ acuse) en una transacción.
 --  8. `portal_caso_responder`: el seguimiento, con la regla de los 7 días (spec §4.2).
 --  9. `portal_casos_listar`: lo que el portal necesita para derivar el estado (spec §4.7).
--- 10. `chatwoot_portal_estado_hilo` sella `last_resolved_at` al pasar a `resuelto`.
+-- 10. `conversations_sello_cierre`: un trigger sella `last_resolved_at` cuando el hilo de un caso
+--     pasa a `resuelto`, lo cierre quien lo cierre (Chatwoot o Studio).
 -- 11. `portal_post_message` (las dos firmas): con el interruptor encendido rechaza los
 --     mensajes nuevos, y nunca escribe en un hilo de caso.
 --
@@ -101,10 +102,20 @@ begin
        select 1 from pg_catalog.pg_proc p
        where p.pronamespace = 'public'::pg_catalog.regnamespace
          and p.proname in ('portal_caso_crear', 'portal_caso_responder', 'portal_casos_listar',
-                           'soporte_casos_principal', 'conversations_caso_guarda',
+                           'soporte_casos_principal', 'conversations_caso_guarda', 'conversations_sello_cierre',
                            'conversation_message_attachments_coherente')
      ) then
     raise exception '0574: los objetos de soporte por casos ya existen; no se reaplica';
+  end if;
+
+  -- `portal_caso_crear` reintenta cuando el correlativo choca, y reconoce ese choque por el nombre
+  -- de la restricción única de (tenant_id, claim_code) de la 0152.
+  if not exists (
+    select 1 from pg_catalog.pg_constraint c
+    where c.conrelid = pg_catalog.to_regclass('public.client_claims')
+      and c.conname = 'client_claims_tenant_id_claim_code_key' and c.contype = 'u'
+  ) then
+    raise exception '0574 requiere la restricción única client_claims_tenant_id_claim_code_key (0152)';
   end if;
 
   -- Lo que la 0512 dejó en client_claims: la columna del intento y su índice.
@@ -159,14 +170,13 @@ begin
     raise exception '0574: feature_flag_catalog() no es la de 0519; rehacer la redefinición desde la vigente';
   end if;
 
-  -- Las tres funciones que se redefinen tienen que ser las que se copiaron: la 0431, la 0512
-  -- y la 0521. Se compara el cuerpo sin espacios (las tres figuran en el candado con forma
-  -- «exacta»). Si alguna difiere, otra migración la cambió: se rehace desde la vigente.
+  -- Las dos funciones que se redefinen tienen que ser las que se copiaron: la 0431 y la 0512. Se
+  -- compara el cuerpo sin espacios (las dos figuran en el candado con forma «exacta»). Si alguna
+  -- difiere, otra migración la cambió: se rehace desde la vigente.
   for v_cuerpo in
     select * from (values
       ('public.portal_post_message(text)',                 '0431', 'ea3f3a4c8c1c2edb338518babd194a6a'),
-      ('public.portal_post_message(text, uuid)',           '0512', '6e8fc65fd60d05b6779e3a6cc3f47e10'),
-      ('public.chatwoot_portal_estado_hilo(uuid, bigint)', '0521', 'ded6fa64c874ee2414518e87db8448a7')
+      ('public.portal_post_message(text, uuid)',           '0512', '6e8fc65fd60d05b6779e3a6cc3f47e10')
     ) as t(firma, origen, huella)
   loop
     if not exists (
@@ -202,7 +212,7 @@ alter table public.conversations
 comment on column public.conversations.case_claim_id is
   'SDD-0719: el caso (client_claims) de este hilo. Un hilo con case_claim_id es de un caso: uno por caso, siempre del portal. NULL: el hilo de siempre, uno vivo por cliente y canal.';
 comment on column public.conversations.last_resolved_at is
-  'SDD-0719: cuándo quedó resuelto por última vez. Lo sella chatwoot_portal_estado_hilo y lo lee la regla de los 7 días; al reabrir no se borra.';
+  'SDD-0719: cuándo quedó resuelto por última vez el hilo de un caso. Lo sella el trigger conversations_sello_cierre al pasar a resuelto, lo cierre quien lo cierre, y lo lee la regla de los 7 días; al reabrir no se borra. NULL en los hilos sin caso.';
 
 create unique index conversations_case_claim_uidx
   on public.conversations (case_claim_id)
@@ -252,6 +262,34 @@ comment on function public.conversations_caso_guarda() is
 create trigger conversations_caso_guarda
   before insert or update of case_claim_id on public.conversations
   for each row execute function public.conversations_caso_guarda();
+
+-- El sello del cierre. Cuando el hilo de un caso pasa a `resuelto` desde otro estado, guarda la
+-- hora en `last_resolved_at`; al salir de `resuelto` no la borra, y poner `resuelto` sobre
+-- `resuelto` no la mueve. En un trigger y no en `chatwoot_portal_estado_hilo`: con
+-- `chatwoot_portal` apagado el equipo cierra desde Studio y ese camino no pasa por la función.
+-- Solo escribe en la fila: no lee nada, así que corre igual para cualquier rol.
+create function public.conversations_sello_cierre()
+returns trigger
+language plpgsql
+security invoker
+set search_path = ''
+as $function$
+begin
+  if new.case_claim_id is not null
+     and new.status = 'resuelto'
+     and old.status is distinct from 'resuelto' then
+    new.last_resolved_at := pg_catalog.now();
+  end if;
+  return new;
+end;
+$function$;
+
+comment on function public.conversations_sello_cierre() is
+  'SDD-0719 §4.2: sella conversations.last_resolved_at cuando el hilo de un caso pasa a resuelto desde otro estado. No lo borra al reabrir ni lo mueve si ya estaba resuelto.';
+
+create trigger conversations_sello_cierre
+  before update of status on public.conversations
+  for each row execute function public.conversations_sello_cierre();
 
 -- ─── 4. Los archivos de un mensaje ───────────────────────────────────────────
 create table public.conversation_message_attachments (
@@ -451,7 +489,10 @@ begin
   ) principal
   limit 1;
 
-  if v_matches is distinct from 1 or o_client_id is null or o_tenant_id is null then
+  -- Sin Shipping Mark tampoco: el caso se guarda y se lista por él, así que nacería invisible
+  -- para su dueño y el reintento chocaría.
+  if v_matches is distinct from 1 or o_client_id is null or o_tenant_id is null
+     or pg_catalog.btrim(coalesce(o_markbox, '')) = '' then
     raise exception 'No autorizado: la sesión no es un cliente válido del portal'
       using errcode = '42501';
   end if;
@@ -459,7 +500,7 @@ end;
 $function$;
 
 comment on function public.soporte_casos_principal() is
-  'SDD-0719: el cliente del portal de la sesión (cliente, tenant, nombre y Shipping Mark), con la resolución de portal_post_message (0431). Falla 42501 si la sesión no es exactamente un cliente activo y vivo. Interna: sin EXECUTE para nadie.';
+  'SDD-0719: el cliente del portal de la sesión (cliente, tenant, nombre y Shipping Mark), con la resolución de portal_post_message (0431). Falla 42501 si la sesión no es exactamente un cliente activo y vivo, o si la ficha no tiene Shipping Mark. Interna: sin EXECUTE para nadie.';
 
 -- ─── 8. Crear un caso ────────────────────────────────────────────────────────
 --
@@ -571,7 +612,10 @@ begin
       into v_max
     from public.client_claims k
     where k.tenant_id = v_yo.o_tenant_id;
-    v_code := 'RC-' || v_anio || '-' || pg_catalog.lpad(v_max::text, 3, '0');
+    -- `lpad` recorta por la derecha lo que pasa del ancho: con 1000 daría «100». Del 1000 en
+    -- adelante el número va entero.
+    v_code := 'RC-' || v_anio || '-'
+      || case when v_max < 1000 then pg_catalog.lpad(v_max::text, 3, '0') else v_max::text end;
 
     -- El embarque, solo si es del propio cliente (tenant y Shipping Mark de la sesión).
     v_ship_id := null;
@@ -650,7 +694,7 @@ comment on function public.portal_caso_crear(text, text, text, uuid, uuid, boole
 --
 -- La regla de los 7 días (spec §4.2, S-9): a un caso `resuelto` el mensaje entra y lo reabre
 -- si pasaron hasta 7 días desde `last_resolved_at`; después, SC003, y el portal ofrece un caso
--- nuevo. Un resuelto sin sello (no pasó por chatwoot_portal_estado_hilo) se reabre: no hay
+-- nuevo. Un resuelto sin sello (cerrado antes de tener caso; no debería existir) se reabre: no hay
 -- fecha que pruebe que el plazo venció. El reintento se mira ANTES del plazo: un mensaje que
 -- ya entró no se vuelve un error porque el reintento llegó tarde.
 create function public.portal_caso_responder(
@@ -836,101 +880,7 @@ $function$;
 comment on function public.portal_casos_listar() is
   'SDD-0719 §4.7: los casos del cliente del portal de la sesión, con lo necesario para derivar el estado que ve: estado del hilo, last_resolved_at, fecha y dirección del último mensaje que no es el acuse, y si el equipo ya respondió (sin contar el acuse). Solo lee. Los reclamos sin hilo salen con el hilo en NULL. Hasta 200. Con soporte_casos apagado, SC001.';
 
--- ─── 11. El estado del hilo sella last_resolved_at ────────────────────────────────
--- La definición de la 0521 con un cambio: al pasar a `resuelto` guarda la hora en
--- `last_resolved_at`; al salir de `resuelto` no la borra.
-create or replace function public.chatwoot_portal_estado_hilo(
-  p_tenant_id                uuid,
-  p_chatwoot_conversation_id bigint
-)
-returns table (resultado text, estado text)
-language plpgsql
-volatile
-security definer
-set search_path = ''
-as $function$
-#variable_conflict use_column
-declare
-  v_hilo      uuid;
-  v_espejo    text;
-  v_nuevo     public.conversation_status;
-  v_actual    public.conversation_status;
-  v_archivado timestamptz;
-begin
-  if p_tenant_id is null then
-    raise exception 'chatwoot_portal_estado_hilo: falta el tenant' using errcode = '22023';
-  end if;
-  if p_chatwoot_conversation_id is null or p_chatwoot_conversation_id <= 0 or p_chatwoot_conversation_id > 2147483647 then
-    raise exception 'chatwoot_portal_estado_hilo: id de Chatwoot inválido' using errcode = '22023';
-  end if;
-  if not exists (
-    select 1 from public.feature_flags f
-    where f.tenant_id = p_tenant_id and f.key = 'chatwoot_portal' and f.enabled
-  ) then
-    resultado := 'apagado';
-    return next;
-    return;
-  end if;
-
-  select hl.conversation_id into v_hilo
-  from public.chatwoot_portal_hilos hl
-  where hl.tenant_id = p_tenant_id and hl.chatwoot_conversation_id = p_chatwoot_conversation_id;
-  if v_hilo is null then
-    resultado := 'sin_hilo';
-    return next;
-    return;
-  end if;
-
-  select cc.status into v_espejo
-  from public.chatwoot_conversations cc
-  where cc.tenant_id = p_tenant_id and cc.conversation_id = p_chatwoot_conversation_id;
-  if v_espejo is null then
-    resultado := 'sin_espejo';
-    return next;
-    return;
-  end if;
-  v_nuevo := case v_espejo
-    when 'open'     then 'abierto'
-    when 'resolved' then 'resuelto'
-    when 'pending'  then 'pendiente'
-    when 'snoozed'  then 'pendiente'
-  end::public.conversation_status;
-
-  select c.status, c.deleted_at into v_actual, v_archivado
-  from public.conversations c
-  where c.id = v_hilo and c.tenant_id = p_tenant_id and c.channel = 'portal'
-  for no key update;
-  if not found then
-    resultado := 'sin_hilo';
-    return next;
-    return;
-  end if;
-  if v_archivado is not null then
-    resultado := 'archivado';
-    return next;
-    return;
-  end if;
-  if v_actual = v_nuevo then
-    resultado := 'igual';
-    estado := v_actual::text;
-    return next;
-    return;
-  end if;
-
-  update public.conversations c
-  set status = v_nuevo,
-      last_resolved_at = case when v_nuevo = 'resuelto' then pg_catalog.now() else c.last_resolved_at end
-  where c.id = v_hilo;
-  resultado := 'actualizado';
-  estado := v_nuevo::text;
-  return next;
-end;
-$function$;
-
-comment on function public.chatwoot_portal_estado_hilo(uuid, bigint) is
-  'SDD-0586 E10-D39: lleva el estado de la conversación de Chatwoot al hilo del portal, leído del espejo chatwoot_conversations (ordenado por source_updated_at), nunca del evento: open → abierto, resolved → resuelto, pending y snoozed → pendiente. Escribe solo si cambia. No toca un hilo archivado, otro canal ni otro tenant, ni nada con el flag apagado. SDD-0719: al pasar a resuelto sella conversations.last_resolved_at; al salir no lo borra.';
-
--- ─── 12. El chat abierto, con el interruptor ─────────────────────────────────
+-- ─── 11. El chat abierto, con el interruptor ─────────────────────────────────
 -- Las dos firmas, desde su definición vigente (0431 y 0512), con dos cambios: con
 -- `soporte_casos` encendido rechazan el mensaje nuevo (SC002), y el hilo que buscan es el
 -- que NO es de un caso. Apagado, hacen lo de hoy.
@@ -1132,17 +1082,16 @@ comment on function public.portal_post_message(text, uuid) is
   'SDD-0599: como portal_post_message(text) de 0431, pero un reintento con el mismo identificador no crea otro mensaje ni suma un no leído, y responde {conversation_id, replayed}. SDD-0719: con soporte_casos encendido rechaza el mensaje nuevo (SC002) y nunca escribe en el hilo de un caso.';
 
 -- ─── Acceso ──────────────────────────────────────────────────────────────────
--- `create or replace` conserva el ACL de las tres redefinidas; se repite el de la 0512 y el
--- de la 0521 para que el archivo diga el estado final.
+-- `create or replace` conserva el ACL de las dos redefinidas; se repite el de la 0512 para que
+-- el archivo diga el estado final.
 revoke execute on function public.portal_post_message(text) from public, anon;
 grant execute on function public.portal_post_message(text) to authenticated, service_role;
 revoke execute on function public.portal_post_message(text, uuid) from public, anon;
 grant execute on function public.portal_post_message(text, uuid) to authenticated, service_role;
-revoke all on function public.chatwoot_portal_estado_hilo(uuid, bigint) from public, anon, authenticated;
-grant execute on function public.chatwoot_portal_estado_hilo(uuid, bigint) to service_role;
 
 revoke all on function public.soporte_casos_principal() from public, anon, authenticated, service_role;
 revoke all on function public.conversations_caso_guarda() from public, anon, authenticated, service_role;
+revoke all on function public.conversations_sello_cierre() from public, anon, authenticated, service_role;
 revoke all on function public.conversation_message_attachments_coherente() from public, anon, authenticated, service_role;
 
 -- Las tres del portal: solo la sesión del cliente. La credencial de servicio no tiene
@@ -1201,6 +1150,7 @@ begin
   foreach v_firma in array array[
     'public.soporte_casos_principal()',
     'public.conversations_caso_guarda()',
+    'public.conversations_sello_cierre()',
     'public.conversation_message_attachments_coherente()'
   ] loop
     if pg_catalog.has_function_privilege('anon', v_firma, 'EXECUTE')
@@ -1227,11 +1177,12 @@ begin
     select pg_catalog.count(*) from pg_catalog.pg_trigger t
     where not t.tgisinternal and t.tgenabled = 'O'
       and ((t.tgrelid = pg_catalog.to_regclass('public.conversations')
-            and t.tgfoid = pg_catalog.to_regprocedure('public.conversations_caso_guarda()'))
+            and t.tgfoid in (pg_catalog.to_regprocedure('public.conversations_caso_guarda()'),
+                             pg_catalog.to_regprocedure('public.conversations_sello_cierre()')))
         or (t.tgrelid = pg_catalog.to_regclass('public.conversation_message_attachments')
             and t.tgfoid = pg_catalog.to_regprocedure('public.conversation_message_attachments_coherente()')))
-  ) <> 2 then
-    raise exception '0574: faltan la guarda del caso o la de los archivos, activas';
+  ) <> 3 then
+    raise exception '0574: faltan la guarda del caso, el sello del cierre o la guarda de los archivos, activas';
   end if;
 
   -- Las redefinidas conservan su forma y su acceso.
@@ -1265,17 +1216,6 @@ begin
       raise exception '0574: el acceso de % no es el de la 0512', v_firma;
     end if;
   end loop;
-  if not exists (
-       select 1 from pg_catalog.pg_proc p
-       where p.oid = pg_catalog.to_regprocedure('public.chatwoot_portal_estado_hilo(uuid, bigint)')
-         and p.prosecdef and p.proconfig @> array['search_path=""']
-     )
-     or pg_catalog.has_function_privilege('anon', 'public.chatwoot_portal_estado_hilo(uuid, bigint)', 'EXECUTE')
-     or pg_catalog.has_function_privilege('authenticated', 'public.chatwoot_portal_estado_hilo(uuid, bigint)', 'EXECUTE')
-     or not pg_catalog.has_function_privilege('service_role', 'public.chatwoot_portal_estado_hilo(uuid, bigint)', 'EXECUTE') then
-    raise exception '0574: chatwoot_portal_estado_hilo tiene que seguir siendo solo de service_role';
-  end if;
-
   -- La tabla de archivos: RLS, lectura para el equipo y nada para anon.
   if not (select c.relrowsecurity from pg_catalog.pg_class c
           where c.oid = pg_catalog.to_regclass('public.conversation_message_attachments'))

@@ -44,7 +44,7 @@ const LOCK = JSON.parse(read(resolve(ROOT, "supabase/migrations.lock.json"))) as
 const SLOW = 180_000;
 /** Las aserciones del contrato. Si cambia, se cambia aquí a propósito: un contrato que pierde
  * aserciones sin que nadie lo note es un verde que ya no mira lo mismo. */
-const ASERCIONES = 199;
+const ASERCIONES = 218;
 
 /** psql → SQL plano: quita \set e inlinea \ir. `replace` sustituye un archivo por el final de su ruta. */
 function inline(file: string, replace: Record<string, string> = {}): string {
@@ -172,12 +172,22 @@ describe("SDD-0719 · 0574 Soporte del portal por casos, la base (PGlite)", () =
     ["responder abre también un caso en seguimiento", "      status = case when c.status = 'resuelto' then 'abierto' else c.status end\n  where c.id = v_conv_id;", "      status = 'abierto'\n  where c.id = v_conv_id;", 1, 1, /TEST 0574: en un caso en seguimiento la respuesta entra sin cambiar el estado/],
     ["responder en un hilo archivado", "    and c.channel = 'portal'\n    and c.deleted_at is null\n  for no key update of c;", "    and c.channel = 'portal'\n  for no key update of c;", 1, 1, /TEST 0574: un caso con el hilo archivado no recibe respuestas/],
     ["responder en un caso borrado", "    and k.client_id = v_yo.o_client_id\n    and k.deleted_at is null\n", "    and k.client_id = v_yo.o_client_id\n", 1, 1, /TEST 0574: un caso borrado no recibe respuestas/],
-    // ── El estado ──
-    ["el estado no sella el cierre", "      last_resolved_at = case when v_nuevo = 'resuelto' then pg_catalog.now() else c.last_resolved_at end", "      last_resolved_at = c.last_resolved_at", 1, 1, /TEST 0574: al pasar a resuelto, chatwoot_portal_estado_hilo sella last_resolved_at/],
-    ["el estado borra el cierre al salir", "      last_resolved_at = case when v_nuevo = 'resuelto' then pg_catalog.now() else c.last_resolved_at end", "      last_resolved_at = case when v_nuevo = 'resuelto' then pg_catalog.now() else null end", 1, 1, /TEST 0574: salir de resuelto no borra last_resolved_at/],
+    // ── El sello del cierre ──
+    ["el cierre no sella", "    new.last_resolved_at := pg_catalog.now();", "    null;", 1, 1, /TEST 0574: al pasar a resuelto queda sellado last_resolved_at/],
+    ["resuelto sobre resuelto mueve el sello", "     and new.status = 'resuelto'\n     and old.status is distinct from 'resuelto' then", "     and new.status = 'resuelto' then", 1, 1, /TEST 0574: resuelto sobre resuelto no mueve el sello/],
+    ["el sello también en los hilos sin caso", "  if new.case_claim_id is not null\n     and new.status = 'resuelto'", "  if new.status = 'resuelto'", 1, 1, /TEST 0574: el hilo sin caso no lleva sello de cierre/],
+    ["el sello al reabrir", "     and new.status = 'resuelto'\n     and old.status is distinct from 'resuelto' then", "     and new.status is distinct from old.status then", 1, 1, /TEST 0574: el caso queda abierto y conserva cuándo se cerró/],
+    ["sin el trigger del sello", "create trigger conversations_sello_cierre\n  before update of status on public.conversations\n  for each row execute function public.conversations_sello_cierre();\n", "", 1, 1, /0574: faltan la guarda del caso, el sello del cierre o la guarda de los archivos/],
+    // ── El correlativo ──
+    ["el correlativo recortado a tres cifras", "      || case when v_max < 1000 then pg_catalog.lpad(v_max::text, 3, '0') else v_max::text end;", "      || pg_catalog.lpad(v_max::text, 3, '0');", 1, 1, /TEST 0574: después del 999 viene el 1000, entero/],
+    ["el correlativo sin relleno", "      || case when v_max < 1000 then pg_catalog.lpad(v_max::text, 3, '0') else v_max::text end;", "      || v_max::text;", 1, 1, /TEST 0574: el caso recibe el número RC-AAAA-NNN del año/],
+    ["un choque de código no se reintenta", "v_choque not in ('client_claims_tenant_id_claim_code_key', 'client_claims_client_request_uidx') then", "v_choque not in ('client_claims_client_request_uidx') then", 1, 1, /TEST 0574: si otro camino toma el código, la función vuelve a intentar y crea el caso/],
+    ["un solo intento", "      if v_intento >= 3 or v_choque not in", "      if v_intento >= 1 or v_choque not in", 1, 1, /TEST 0574: si otro camino toma el código, la función vuelve a intentar y crea el caso/],
     // ── La lista ──
     ["la lista sin frontera de cliente", "    and k.client_markbox = v_yo.o_markbox\n    and (k.client_id is null or k.client_id = v_yo.o_client_id)\n    and k.deleted_at is null\n  order by", "    and k.deleted_at is null\n  order by", 1, 1, /TEST 0574: otro cliente del mismo tenant no ve ningún caso ajeno en su lista/],
+    ["la lista trae un hilo archivado", "   and c.client_id = v_yo.o_client_id\n   and c.deleted_at is null\n  left join lateral", "   and c.client_id = v_yo.o_client_id\n  left join lateral", 1, 1, /TEST 0574: un caso con el hilo archivado sigue en la lista, sin hilo/],
     // ── El principal ──
+    ["una ficha sin Shipping Mark vale", "\n     or pg_catalog.btrim(coalesce(o_markbox, '')) = '' then", " then", 1, 1, /TEST 0574: una ficha sin Shipping Mark no crea casos/],
     ["un vínculo revocado vale", "      and cu.status = 'active'\n  ) principal", "  ) principal", 1, 3, /TEST 0574: un vínculo revocado no crea casos/],
     // ── La guarda del vínculo ──
     ["el equipo pone el caso de un hilo", "  if current_user = 'authenticated' then\n    raise exception 'El hilo de un caso solo lo crea el portal.'", "  if false then\n    raise exception 'El hilo de un caso solo lo crea el portal.'", 1, 1, /TEST 0574: el equipo no convierte un hilo en el de un caso/],
@@ -264,9 +274,9 @@ describe("SDD-0719 · 0574 Soporte del portal por casos, la base (PGlite)", () =
       /0574: public\.portal_post_message\(text, uuid\) no es la de la 0512/,
     ],
     [
-      "chatwoot_portal_estado_hilo cambió después de la 0521",
-      "create or replace function public.chatwoot_portal_estado_hilo(p_tenant_id uuid, p_chatwoot_conversation_id bigint) returns table (resultado text, estado text) language plpgsql security definer set search_path = '' as $x$ begin return; end; $x$;",
-      /0574: public\.chatwoot_portal_estado_hilo\(uuid, bigint\) no es la de la 0521/,
+      "la restricción única del código del reclamo tiene otro nombre",
+      "alter table public.client_claims rename constraint client_claims_tenant_id_claim_code_key to client_claims_codigo_unico;",
+      /0574 requiere la restricción única client_claims_tenant_id_claim_code_key/,
     ],
     [
       "el catálogo de flags cambió después de la 0519",
@@ -300,6 +310,48 @@ describe("SDD-0719 · 0574 Soporte del portal por casos, la base (PGlite)", () =
     expect(run.green).toBeUndefined();
     expect(run.error).toMatch(/desarme 0574: hay \d+ hilo\(s\) de caso, \d+ título\(s\) y \d+ archivo\(s\)/);
   }, SLOW);
+
+  it("DESARME: con soporte_casos encendido en un tenant se niega, aunque se acepte la pérdida", async () => {
+    const run = await contract({
+      [`${NOMBRE}.test.sql`]: mutar(
+        read(CONTRACT),
+        "select pg_temp.flag('T1', 'soporte_casos', false);\nset local dtd.desarme_0574_perder_casos = 'si';\n",
+        "set local dtd.desarme_0574_perder_casos = 'si';\n",
+      ),
+    });
+    expect(run.green).toBeUndefined();
+    expect(run.error).toMatch(/desarme 0574: soporte_casos está encendido en 1 tenant\(s\)/);
+  }, SLOW);
+
+  /** Otra migración cambió, después de la 0574, algo que el desarme pisaría. */
+  const DESARME_DERIVA: [string, string, RegExp][] = [
+    [
+      "portal_post_message(text)",
+      "create or replace function public.portal_post_message(p_body text) returns uuid language plpgsql security definer set search_path = pg_catalog, public as $x$ begin return null; end; $x$;",
+      /desarme 0574: public\.portal_post_message\(text\) ya no es la de la 0574/,
+    ],
+    [
+      "portal_post_message(text, uuid)",
+      "create or replace function public.portal_post_message(p_body text, p_request_id uuid) returns jsonb language plpgsql security definer set search_path = pg_catalog, public as $x$ begin return null; end; $x$;",
+      /desarme 0574: public\.portal_post_message\(text, uuid\) ya no es la de la 0574/,
+    ],
+    [
+      "feature_flag_catalog()",
+      "create or replace function public.feature_flag_catalog() returns table (key text, enabled boolean, description text) language sql immutable set search_path = public, pg_catalog as $x$ select 'otro'::text, false, 'x'::text $x$;",
+      /desarme 0574: feature_flag_catalog\(\) ya no es la de la 0574/,
+    ],
+  ];
+
+  for (const [nombre, sql, espera] of DESARME_DERIVA) {
+    it(`DESARME: si ${nombre} ya no es la de la 0574, aborta sin pisarla`, async () => {
+      const marca = "\\ir ../desarmes/0574_desarme.sql";
+      const run = await contract({
+        [`${NOMBRE}.test.sql`]: mutar(read(CONTRACT), marca, `${sql}\n${marca}`, 1, 2),
+      });
+      expect(run.green).toBeUndefined();
+      expect(run.error).toMatch(espera);
+    }, SLOW);
+  }
 
   it("sin aplicar en producción: sigue declarada como espera y sin sellar", () => {
     expect(BASELINE.pendingBelowCutoff[NOMBRE]).toMatch(/^PENDIENTE DE APLICAR — SDD-0719/);
