@@ -349,6 +349,18 @@ describe("EmbarquesClient · clic en el cliente del detalle (SDD-0689)", () => {
     expect(document.activeElement).toBe(boton);
   });
 
+  it("el Shipping Mark es el enlace a la ficha del cliente y va fuera del botón del nombre", async () => {
+    render(<EmbarquesClient pestanaInicial="camino" shipments={ENVIOS} adjuntos={undefined} contenedores={DATOS} />);
+    await abrir();
+    const tabla = within(region()).getByRole("table");
+    const ficha = within(tabla).getByRole("link", { name: "Ver ficha de Cliente Dos · DTD-1002" });
+    expect(ficha).toHaveAttribute("href", "/studio/embarques/ficha-cliente/DTD-1002");
+    expect(ficha).toHaveTextContent(/^DTD-1002$/);
+    expect(ficha.closest("button")).toBeNull();
+    const nombre = within(tabla).getByRole("button", { name: /Cliente Dos/ });
+    expect(nombre.textContent).toBe("Cliente Dos");
+  });
+
   it("con un solo embarque abre su ficha", async () => {
     render(<EmbarquesClient pestanaInicial="camino" shipments={ENVIOS} adjuntos={undefined} contenedores={DATOS} />);
     await abrir();
