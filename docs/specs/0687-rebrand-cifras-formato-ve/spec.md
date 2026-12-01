@@ -1335,6 +1335,8 @@ fuera el saldo en la otra.
 3. La tasa de cobro de Cobranzas (un porcentaje) pasa a calcularse sobre los
    saldos ya normalizados a USD con la tasa de cada factura (`balanceUsd`,
    SDD-0572), en vez de sobre la suma mezclada. No es una conversión nueva.
+   Con casos abiertos y ninguno con tasa no hay con qué medirla: la tasa es
+   `null`, la tarjeta muestra «—» (no «Meta cumplida») y avisa «N sin tasa».
 4. Portal: «Total facturado», «Pagado» y «Saldo pendiente» (Mis facturas,
    Finanzas) y «Facturado»/«Saldo pendiente» de Inicio traen cada moneda en la
    suya: la dominante grande y las demás debajo. El conteo «N facturas por

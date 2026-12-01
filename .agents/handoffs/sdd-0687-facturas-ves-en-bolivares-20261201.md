@@ -77,6 +77,20 @@ Ver la rama; commits selectivos con co-autoría.
 
 Rama `SoftAgentes/facturas-ves-en-bolivares`; PR a `main` (carril con revisión previa).
 
+## Corrección tras la revisión del Director (#861 en 7896eb131)
+
+- Tasa de cobro: con casos abiertos y todos sin tasa salía 100 % y «Meta
+  cumplida». Ahora es `null`, la tarjeta dice «—» y avisa «N sin tasa» (también
+  cuando la tasa es parcial). Pruebas: USD vencida 1000 + VES al día 3650 a
+  36,5 → 9 % (la suma mezclada daba 78 %, solo USD 0 %), el caso `null` y la
+  tarjeta sin «Meta cumplida».
+- Se trajo `origin/main` 498f7db9a por merge (sin conflicto; #860 aún no
+  estaba en main).
+- Validación de la corrección: cobranzas + payment 94/94 PASÓ;
+  `vitest run app/studio lib/studio` 993 archivos verdes y 2 casos en rojo por
+  timeout bajo carga (`kpi-cifra-en-tinta-contract` y `comercial-csv`), que
+  solos pasan (13/13 y verde); eslint, tsc y docs:check PASÓ.
+
 ## PENDIENTES DE ESTA TAREA
 
 - Revisión independiente y CI verde en la cabeza exacta (los lanza el Director).
