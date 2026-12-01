@@ -5,6 +5,7 @@
  * Click en una OD abre el drawer de cancel (Fase 1) — en Fase 2 abre detalle.
  */
 
+import { fmtNumero } from "@/lib/shared/cifras";
 import { formatCbm } from "@/lib/shared/cbm";
 import { Badge } from "@/app/studio/_components/ui/Badge";
 import {
@@ -110,7 +111,7 @@ export function ActiveOdsPanel({
                   }}
                 >
                   <span>{od.package_count} pkg</span>
-                  <span>{od.total_kg.toFixed(0)} kg</span>
+                  <span>{fmtNumero(od.total_kg, { max: 0 })} kg</span>
                   <span>{formatCbm(od.total_cbm)} cbm</span>
                 </div>
                 {canCancel && (

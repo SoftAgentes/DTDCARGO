@@ -125,14 +125,14 @@ describe("EmbarquesClient · Facturar (EXC-0674)", () => {
     let dialogo = screen.getByRole("dialog");
     expect(within(dialogo).getByRole("heading").textContent).toBe("¿Estás seguro de los datos?");
     expect(within(dialogo).getByTestId("monto-grande").textContent).toBe("$1.234,56");
-    expect(dialogo.textContent).toContain("2 envíos · 15 cajas · 3.00 m³");
+    expect(dialogo.textContent).toContain("2 envíos · 15 cajas · 3,00 m³");
     expect(within(dialogo).queryByRole("button", { name: "Confirmado" })).toBeNull();
 
     await userEvent.click(within(dialogo).getByRole("button", { name: "Sí, los datos están bien" }));
     dialogo = screen.getByRole("dialog");
     expect(within(dialogo).getByRole("heading").textContent).toBe("Confirma la factura");
     expect(within(dialogo).getByTestId("monto-grande").textContent).toBe("$1.234,56");
-    expect(dialogo.textContent).toContain("2 envíos · 15 cajas · 3.00 m³");
+    expect(dialogo.textContent).toContain("2 envíos · 15 cajas · 3,00 m³");
     expect(dialogo.textContent).toContain("Va al portal del cliente y a la contabilidad");
     expect(mocks.accion).not.toHaveBeenCalled();
 

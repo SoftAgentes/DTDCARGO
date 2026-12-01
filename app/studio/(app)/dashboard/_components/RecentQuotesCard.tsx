@@ -6,6 +6,7 @@
  * de Next se hidratan solos).
  */
 
+import { fmtMonto } from "@/lib/shared/cifras";
 import Link from "next/link";
 import { statusBadgeTone, statusLabel } from "@/lib/studio/quote-types";
 import type { RecentQuoteRow } from "@/lib/studio/dashboard-queries";
@@ -133,10 +134,7 @@ export function RecentQuotesCard({ quotes }: { quotes: RecentQuoteRow[] }) {
                   minWidth: 70,
                 }}
               >
-                ${Number(q.total_usd).toLocaleString("en-US", {
-                  minimumFractionDigits: 0,
-                  maximumFractionDigits: 0,
-                })}
+                {fmtMonto(Number(q.total_usd), { min: 0, max: 0 })}
               </span>
             </Link>
           ))}

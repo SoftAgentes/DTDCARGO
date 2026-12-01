@@ -1,5 +1,6 @@
 "use client";
 
+import { fmtNumero } from "@/lib/shared/cifras";
 import { formatCbm } from "@/lib/shared/cbm";
 import { billingStatus, formatAnnualUsd } from "@/lib/shared/annual-billing";
 
@@ -109,7 +110,7 @@ const CATEGORIES: {
   { id: "mix", label: "Combinados", count: 3, slice: null },
 ];
 
-const fmtNum = (n: number) => Math.round(n).toLocaleString("en-US");
+const fmtNum = (n: number) => fmtNumero(n, { max: 0 });
 
 function ConversionNote({ count, unit = "documento" }: { count: number; unit?: "documento" | "factura" | "embarque" }) {
   if (count <= 0) return null;

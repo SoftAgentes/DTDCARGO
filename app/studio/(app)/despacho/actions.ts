@@ -12,6 +12,7 @@
 
 "use server";
 
+import { fmtNumero } from "@/lib/shared/cifras";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/db/server";
 import { moduleEditDenial } from "@/lib/studio/rbac-guard";
@@ -205,7 +206,7 @@ export async function createDispatchOrderAction(
   const cbmPct = (total_cbm / capacity.capacity_cbm) * 100;
   if (kgPct > 100 || cbmPct > 100) {
     return {
-      error: `Excede capacidad del camión: ${kgPct.toFixed(0)}% kg · ${cbmPct.toFixed(0)}% cbm.`,
+      error: `Excede capacidad del camión: ${fmtNumero(kgPct, { max: 0 })}% kg · ${fmtNumero(cbmPct, { max: 0 })}% cbm.`,
     };
   }
 
