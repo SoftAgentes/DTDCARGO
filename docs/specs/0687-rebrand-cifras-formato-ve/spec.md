@@ -1229,3 +1229,50 @@ importador bajan a 1 `en-US` cada uno (el de zh/en).
 `lib/shared/__tests__/cifras-salida-contract.test.ts`, esta spec y
 `.agents/handoffs/sdd-0687-fase6b-web-proveedores-20261201.md`. No toca
 `lib/shared/cifras.ts` ni `lib/money.ts`.
+
+## 18. Residuos del recorrido visual (2026-12-01)
+
+El recorrido visual sobre `main` 7aa80a701 encontró cifras que se mostraban
+crudas: un número interpolado sin formateador (`36.5`, `3.4`, `×1.5`). El
+contrato de salida (§6) no las ve porque no usan `en-US` ni `$${`. Se aplica la
+decisión de Sam del 2026-12-01 («Todo a 1.234,50», opción A, tasa `36,5000`).
+
+**Corregido** (solo lo que se ve; inputs, payloads, CSV y lo guardado no cambian):
+
+| Archivo | Antes | Ahora |
+|---|---|---|
+| `lib/studio/pdf/factura-pdf.tsx` | `Tasa aplicada: 36.5`; cantidad `3.4` | `fmtTasa` → `36,5000`; `fmtMedida` → `3,4` |
+| `lib/studio/pdf/finiquito-pdf.tsx` | `7.5 días` | `fmtNumero` → `7,5 días` |
+| `components/CalculadoraForm.tsx` | insignia `×1.5` de «Lleva baterías» | `fmtNumero` → `×1,5` |
+| `components/LlenadoCalculator.tsx` | `Ocupas 12.5 de 68 CBM` | `fmtMedida` → `12,5` |
+| `app/portal/(app)/facturas/[code]/page.tsx` | `3.4 × USD …` | `fmtMedida` |
+| `app/portal/(app)/facturas/[code]/aceptar/page.tsx` | ídem | `fmtMedida` |
+| `app/portal/(app)/facturas/[code]/comprobante/page.tsx` | cantidad cruda | `fmtMedida` |
+| `app/portal/(app)/club/page.tsx` | `Meta: 12.5 m³` y «Tu volumen» | `fmtMedida(…, "m³")` |
+| `app/studio/(app)/facturacion/[code]/page.tsx` | cantidad cruda | `fmtMedida` |
+| `app/studio/(app)/facturacion/_components/InvoiceDrawer.tsx` | `· tasa 36.5`; `IVA 16%` sin formateador | `fmtTasa` → `36,5000`; `fmtNumero` |
+| `app/m/cn/nueva/_components/NuevaRecepcionClient.tsx` | resumen `12.5 kg` | `fmtMedida(…, "kg")` |
+
+**Se dejó a propósito:**
+
+- Placeholders de inputs (`36.50`, `7.20` en la tasa del drawer): son de
+  edición y la opción A acepta punto o coma.
+- `{dims.cajas}` en la calculadora: eco del entero que tecleó la persona.
+- Coordenadas `Posición 10.50, -66.90` del Portal: formato geográfico; la coma
+  separa latitud y longitud.
+- Porcentajes, días de mora y tasa de cobro que ya llegan redondeados a entero
+  (`Math.round`): no llevan decimales.
+
+**Pruebas que lo fijan** (cada una falla con el formato viejo; 13 casos):
+`lib/studio/pdf/__tests__/{factura-pdf,finiquito-pdf}.test.ts`,
+`components/CalculadoraForm.minimo-bateria.test.tsx`,
+`components/LlenadoCalculator.cifras.test.tsx`,
+`app/studio/(app)/facturacion/_components/InvoiceDrawer.tasa.test.tsx` y
+`lib/shared/__tests__/cifras-residuos-recorrido-contract.test.ts` (lee la fuente
+de las páginas de servidor y del paso del móvil, que no se montan solas).
+
+**Contrato:** la lista congelada de §6 no cambia (ninguno de estos archivos
+estaba en ella). No toca `lib/shared/cifras.ts` ni `lib/money.ts`.
+
+**Allowlist exacta:** los 11 archivos de la tabla, las 6 pruebas de arriba,
+esta spec y `.agents/handoffs/sdd-0687-residuos-recorrido-20261201.md`.
