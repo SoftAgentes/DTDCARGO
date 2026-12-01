@@ -912,3 +912,76 @@ Cierre (`SoftAgentes/0687-fase4-cierre`):
 
 No toca `lib/shared/cifras.ts` ni `lib/money.ts`. No autoriza fusionar,
 publicar ni tocar salidas de las fases 5 y 6.
+
+## 17. Enmienda: fase 5a, impresos y PDF (2026-12-01)
+
+Rama `SoftAgentes/0687-fase5a-impresos`, base `SoftAgentes/0687-fase4-cierre`
+(PR #851, aún sin fusionar). Fija la allowlist de la parte de la fila 5 de §5
+que es papel (§5.1, fila PDF) y registra las decisiones de §9 con que se
+implementa. No cambia el estado de la spec.
+
+### 17.1 Decisiones de Sam (2026-12-01)
+
+Textual de Sam, 2026-12-01:
+
+- «Todo a 1.234,50 (Recomendado)»: los PDF de factura y estado de cuenta y los
+  libros fiscales impresos cambian con el resto. **Decisión 4: A.**
+- «Sí, confirmo la A»: decisiones **3, 5, 7 y 8 de §9: A** (formato único en
+  todos los idiomas, tasa con 4 decimales fijos, compactos `$1,2K` · `$1,25M`,
+  número no válido «—»). Confirma lo que §15.1 aplicaba «A por defecto».
+
+Las decisiones 9 (CSV y Excel) y 10 (enlace de proveedores) no se tocan aquí.
+
+### 17.2 Qué cambia en el papel
+
+Todo con los formateadores de `lib/shared/cifras.ts`; cada impreso conserva
+cómo escribe la moneda.
+
+| Impreso | Antes | Ahora |
+|---|---|---|
+| PDF de factura y de estado de cuenta (`montoConMoneda`; también sus notas de pagos anulados y sobrepagos) | `USD 1,234.50` · `USD -250.00` · `NaN` → `USD 0.00` | `USD 1.234,50` · `USD -250,00` · `USD —` |
+| Abono del estado de cuenta | `-USD 1,250.00` | `-USD 1.250,00` (el guion ASCII delante, como quedó en #844) |
+| Recibo de pago del empleado y finiquito (`usd()` de `pdf-doc.tsx`; `recibo-pdf.tsx` deja su copia y usa la compartida) | `$1,234.50` | `$1.234,50` |
+| Recibo de cobranza imprimible (`fmtAmount` de `receipt-template.ts`) | `Monto: 1,250.00 USD` | `Monto: 1.250,00 USD` |
+| Packing list confirmado (`lib/studio/document-import/pdf.tsx`) | `es-VE` sin agrupar 4 cifras: `1234,5` | `1.234,5`; importes `USD 1.234,50` |
+| Libros de Ventas y Compras impresos (`FiscalClient.tsx`) | `12,345.50` · `16.00%` | `12.345,50` · `16,00%` (el mismo formateador de la pantalla) |
+| Comprobantes de retención impresos (`WithholdingsView.tsx`) | `1,234.50` · `75.00%` | `1.234,50` · `75,00%` |
+
+Las rutas que delegan en estos documentos (PDF de factura y estado de cuenta
+del Portal, recibo del empleado en el móvil) cambian sin tocar sus archivos.
+La rendición imprimible ya usaba `fmtAmount` desde la fase 3; solo se corrige
+un comentario que decía «en-US». `lib/portal/saldo-de-cuenta.ts` no cambia: ya
+recibe el formateador del papel como parámetro.
+
+Los CSV de Fiscal (libros y retenciones) no se tocan: son de la decisión 9.
+
+### 17.3 Contrato de salida
+
+Salen de `PENDIENTES` los seis archivos de la fila «5 · impresos y PDF» de
+§16.3: `FiscalClient.tsx`, `WithholdingsView.tsx`, `factura-pdf.tsx`,
+`pdf-doc.tsx`, `recibo-pdf.tsx`, `receipt-template.ts`. **Lista congelada:
+de 30 archivos, 29 `enUS` y 29 `dolar` a 24 archivos, 23 `enUS` y 29 `dolar`.**
+
+### 17.4 Allowlist exacta
+
+- `lib/studio/pdf/factura-pdf.tsx`
+- `lib/studio/pdf/pdf-doc.tsx`
+- `lib/studio/pdf/recibo-pdf.tsx`
+- `lib/studio/receipts/receipt-template.ts`
+- `lib/studio/document-import/pdf.tsx`
+- `lib/studio/renditions/printable.ts` (solo un comentario)
+- `app/studio/(app)/fiscal/_components/FiscalClient.tsx`
+- `app/studio/(app)/fiscal/_components/WithholdingsView.tsx`
+- `app/studio/(app)/fiscal/_components/cifras-en-pantalla.test.tsx`
+- `lib/studio/pdf/__tests__/estado-de-cuenta-pdf.test.ts`
+- `lib/studio/pdf/__tests__/factura-pdf.test.ts`
+- `lib/studio/pdf/__tests__/moneda-impresos.test.ts`
+- `lib/studio/pdf/__tests__/papel-bd076.test.ts`
+- `lib/studio/receipts/__tests__/receipt-template.test.ts`
+- `lib/shared/__tests__/cifras-salida-contract.test.ts`
+- `docs/specs/0687-rebrand-cifras-formato-ve/spec.md`
+- `.agents/handoffs/sdd-0687-fase5a-impresos-20261201.md`
+
+No toca `lib/shared/cifras.ts` ni `lib/money.ts`, ni correos, WhatsApp,
+recordatorios, Telegram, CSV o Excel, Portal, móvil, web pública ni el enlace
+de proveedores. No autoriza fusionar ni publicar.
