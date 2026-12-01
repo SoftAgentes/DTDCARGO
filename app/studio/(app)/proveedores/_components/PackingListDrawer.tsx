@@ -7,6 +7,7 @@
  * mercancía y los totales autoritativos. Sin acciones que muten.
  */
 
+import { fmtNumero } from "@/lib/money";
 import styles from "./PanelesProveedor.module.css";
 
 import { DrawerShell } from "@/app/studio/_components/ui/drawer/DrawerShell";
@@ -24,10 +25,7 @@ const CURRENCY_SYMBOL: Record<string, string> = {
 };
 
 function n(v: number, frac = 2): string {
-  return v.toLocaleString("es-VE", {
-    minimumFractionDigits: frac,
-    maximumFractionDigits: frac,
-  });
+  return fmtNumero(v, { min: frac, max: frac });
 }
 
 function fmtDate(iso: string | null): string {
@@ -341,10 +339,7 @@ function Num({
       }}
     >
       {prefix}
-      {v.toLocaleString("es-VE", {
-        minimumFractionDigits: frac,
-        maximumFractionDigits: frac,
-      })}
+      {fmtNumero(v, { min: frac, max: frac })}
     </span>
   );
 }

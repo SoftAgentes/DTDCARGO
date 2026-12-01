@@ -13,6 +13,7 @@
  * - Soft delete en footer (mode edit con doble confirmación)
  */
 
+import { fmtUsd } from "@/lib/money";
 import { useActionState, useEffect, useState, useTransition, useRef } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -785,7 +786,7 @@ export function QuoteDrawer({ mode, quote, onClose }: Props) {
             >
               <span>Subtotal flete</span>
               <span style={{ font: "600 13px/1 var(--f-mono)" }}>
-                ${totals.subtotal.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                {fmtUsd(totals.subtotal)}
               </span>
             </div>
             {totals.packagingCost > 0 && (
@@ -830,7 +831,7 @@ export function QuoteDrawer({ mode, quote, onClose }: Props) {
                     marginTop: 4,
                   }}
                 >
-                  ${totals.total.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  {fmtUsd(totals.total)}
                 </div>
               </div>
               <div

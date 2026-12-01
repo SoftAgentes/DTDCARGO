@@ -19,6 +19,7 @@
  * cuando exista, Bill generado) + el flujo de recepción. Solo tokens var(--*).
  */
 
+import { fmtAmount, fmtNumero } from "@/lib/money";
 import { useEffect, useMemo, useState } from "react";
 import { Icon } from "@/app/studio/_components/icons";
 import { Badge } from "@/app/studio/_components/ui/Badge";
@@ -53,16 +54,10 @@ export type SupplierCnOption = {
 };
 
 function fmt(n: number): string {
-  return n.toLocaleString("en-US", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
+  return fmtAmount(n);
 }
 function fmtMoney(n: number): string {
-  return n.toLocaleString("en-US", {
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 0,
-  });
+  return fmtNumero(n, { min: 0, max: 0 });
 }
 function shortDate(iso: string): string {
   const d = new Date(iso);

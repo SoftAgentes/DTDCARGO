@@ -12,6 +12,7 @@
  * actions del módulo. Solo tokens var(--*).
  */
 
+import { fmtAmount } from "@/lib/money";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Icon } from "@/app/studio/_components/icons";
@@ -47,10 +48,7 @@ import type { SupplierCnOption } from "./OrdenesCompraClient";
 export type AccountOption = { id: string; code: string; name: string };
 
 function fmt(n: number): string {
-  return n.toLocaleString("en-US", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
+  return fmtAmount(n);
 }
 
 // ── Detalle de la OC ───────────────────────────────────────────
