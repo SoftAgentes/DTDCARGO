@@ -20,6 +20,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { fmtAmount } from "@/lib/money";
 import { createClient } from "@/lib/db/server";
 import { validateAuditReason } from "@/lib/studio/audit/reason";
 import { moduleEditDenial, moduleEditGate, tenantAdminGate } from "@/lib/studio/rbac-guard";
@@ -341,7 +342,7 @@ export async function postEntry(
     );
     if (!totals.balanced) {
       return {
-        error: `El asiento no balancea (debe ${totals.debit.toFixed(2)} ≠ haber ${totals.credit.toFixed(2)}).`,
+        error: `El asiento no balancea (debe ${fmtAmount(totals.debit)} ≠ haber ${fmtAmount(totals.credit)}).`,
       };
     }
 

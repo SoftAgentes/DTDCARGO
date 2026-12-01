@@ -23,7 +23,7 @@ import { createAsset } from "../assets-actions";
 import { Icon } from "@/app/studio/_components/icons";
 import { useToast } from "@/app/studio/_components/ui/ToastProvider";
 import { NumericInput } from "@/app/studio/_components/ui/NumericInput";
-import { fmtAmount } from "./format";
+import { fmtUsd } from "@/lib/money";
 import { useDialogA11y } from "@/app/studio/_components/ui/drawer/useDialogA11y";
 import { Aviso } from "@/app/studio/_components/ui/Aviso";
 
@@ -427,7 +427,7 @@ function PreviewRow({
     >
       <span>{label}</span>
       <span style={{ font: `${big ? "800 16px" : "700 13px"}/1 var(--f-mono)`, color }}>
-        ${fmtAmount(value)}
+        {fmtUsd(value)}
       </span>
     </div>
   );

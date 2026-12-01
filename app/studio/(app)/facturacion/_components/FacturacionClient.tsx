@@ -9,6 +9,7 @@
  */
 
 import Link from "next/link";
+import { fmtMonto, fmtUsd } from "@/lib/money";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useEffectEvent, useState, useTransition } from "react";
 import {
@@ -37,20 +38,6 @@ const TABS: { value: InvoiceTab; label: string }[] = [
   { value: "overdue", label: "Vencidas" },
   { value: "paid", label: "Pagadas" },
 ];
-
-function fmtMoney(n: number): string {
-  return n.toLocaleString("en-US", {
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 0,
-  });
-}
-
-function fmtAmount(n: number): string {
-  return n.toLocaleString("en-US", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
-}
 
 export function FacturacionClient({
   invoices,
@@ -169,17 +156,17 @@ export function FacturacionClient({
         }}
       >
         <KpiCard
-          value={`$${fmtMoney(kpis.billedYtd)}`}
+          value={fmtMonto(kpis.billedYtd, { max: 0 })}
           label="Facturado YTD"
           sub={`Año ${new Date().getFullYear()}`}
         />
         <KpiCard
-          value={`$${fmtMoney(kpis.outstanding)}`}
+          value={fmtMonto(kpis.outstanding, { max: 0 })}
           label="Por cobrar"
           sub={`${counts.pending + counts.overdue} factura(s) con saldo`}
         />
         <KpiCard
-          value={`$${fmtMoney(kpis.overdue)}`}
+          value={fmtMonto(kpis.overdue, { max: 0 })}
           label="Vencido"
           status={kpis.overdue > 0 ? { tono: "danger", texto: "Requiere cobro" } : undefined}
           sub={kpis.overdue > 0 ? "Acción requerida" : "Al día"}
@@ -427,7 +414,7 @@ function InvoicesTable({ invoices }: { invoices: Invoice[] }) {
                 textAlign: "right",
               }}
             >
-              ${fmtAmount(inv.total_amount)}
+              {fmtUsd(inv.total_amount)}
             </span>
             <span
               style={{
@@ -436,7 +423,7 @@ function InvoicesTable({ invoices }: { invoices: Invoice[] }) {
                 textAlign: "right",
               }}
             >
-              ${fmtAmount(balance)}
+              {fmtUsd(balance)}
             </span>
             <span>
               <Badge tone={statusBadgeTone(ds)} size="sm">

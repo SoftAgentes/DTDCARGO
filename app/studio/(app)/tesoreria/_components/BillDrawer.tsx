@@ -1,6 +1,7 @@
 "use client";
 
 import { fechaCaracas } from "@/lib/shared/fechas-caracas";
+import { fmtUsd } from "@/lib/money";
 
 /**
  * Drawer de la CxP (SDD-0044): datos de la cuenta por pagar + proveedor +
@@ -64,13 +65,6 @@ type VoidIntent =
   | { kind: "bill" }
   | { kind: "payment"; id: string; code: string };
 
-function fmt(n: number): string {
-  return n.toLocaleString("en-US", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
-}
-
 // ── Drawer de la CxP ───────────────────────────────────────────
 
 export function BillDrawer({
@@ -120,7 +114,7 @@ export function BillDrawer({
     <>
     <DrawerShell
       title={bill.bill_code}
-      subtitle={`${bill.supplier_name} · saldo $${fmt(payable.balance)}`}
+      subtitle={`${bill.supplier_name} · saldo ${fmtUsd(payable.balance)}`}
       onClose={onClose}
       pending={false}
       width={640}
@@ -191,7 +185,7 @@ export function BillDrawer({
               Saldo a pagar
             </div>
             <div style={{ font: "900 24px/1 var(--f-display)", color: "var(--ink)" }}>
-              ${fmt(payable.balance)}
+              {fmtUsd(payable.balance)}
             </div>
           </div>
         </div>
@@ -250,7 +244,7 @@ export function BillDrawer({
           />
           <Field
             label="Total / pagado"
-            value={`$${fmt(bill.total_amount)} / $${fmt(bill.paid_amount)}`}
+            value={`${fmtUsd(bill.total_amount)} / ${fmtUsd(bill.paid_amount)}`}
             mono
           />
           <Field
@@ -441,7 +435,7 @@ function PayForm({
           >
             {amt >= balance - 1e-6
               ? "Pago total · salda la CxP."
-              : `Abono parcial · quedan $${fmt(balance - amt)} pendientes.`}
+              : `Abono parcial · quedan ${fmtUsd(balance - amt)} pendientes.`}
           </p>
         )}
       </div>
@@ -633,7 +627,7 @@ function PaymentHistory({
                 </div>
               </div>
               <div style={{ font: "700 12.5px/1 var(--f-mono)", color: "var(--ink)" }}>
-                ${fmt(p.amount)}
+                {fmtUsd(p.amount)}
               </div>
               <button
                 type="button"
