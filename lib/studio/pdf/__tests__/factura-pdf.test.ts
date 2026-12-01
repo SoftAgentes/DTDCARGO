@@ -251,6 +251,41 @@ describe("FacturaDocument de una anulada (SDD-0556)", () => {
   });
 });
 
+/** Los renglones de cabecera que el documento le pasa al membrete. */
+function lineasDeMembrete(nodo: ReactNode): string[] {
+  if (Array.isArray(nodo)) return nodo.flatMap(lineasDeMembrete);
+  if (!isValidElement<{ children?: ReactNode; metaLines?: string[] }>(nodo)) return [];
+  return [...(nodo.props.metaLines ?? []), ...lineasDeMembrete(nodo.props.children)];
+}
+
+describe("SDD-0687 §18 · cifras del papel de la factura", () => {
+  it("la tasa aplicada sale con 4 decimales y coma: «36,5000», no «36.5»", () => {
+    const lineas = lineasDeMembrete(FacturaDocument({ invoice: mkFactura({ fxRate: 36.5 }) }));
+    expect(lineas).toContain("Tasa aplicada: 36,5000");
+    expect(lineas.join(" ")).not.toContain("36.5");
+  });
+
+  it("sin tasa no imprime el renglón", () => {
+    const lineas = lineasDeMembrete(FacturaDocument({ invoice: mkFactura({ fxRate: null }) }));
+    expect(lineas.join(" ")).not.toContain("Tasa aplicada");
+  });
+
+  it("la cantidad de la línea sale con coma decimal: «3,4», no «3.4»", () => {
+    const t = textos(FacturaDocument({ invoice: mkFactura() }));
+    expect(t).toContain("3,4");
+    expect(t).not.toContain("3.4");
+  });
+
+  it("una cantidad de miles agrupa con punto: «1.250»", () => {
+    const t = textos(
+      FacturaDocument({
+        invoice: mkFactura({ lines: [{ desc: "Bultos", qty: 1250, unitPrice: 1 }], base: 1250, total: 1250 }),
+      }),
+    );
+    expect(t).toContain("1.250");
+  });
+});
+
 describe("estadoLabel", () => {
   it("usa la MISMA etiqueta que el badge de la app", () => {
     expect(estadoLabel("parcial")).toBe("Parcial");

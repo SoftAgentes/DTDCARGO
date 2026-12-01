@@ -47,7 +47,7 @@ import { Document, Page, View, Text, StyleSheet } from "@react-pdf/renderer";
 import { isInvoiceStatus, statusLabel } from "@/lib/studio/invoice-types";
 import { lineaDocumentoCliente } from "@/lib/studio/invoice-client-doc";
 import { PDF, Membrete } from "./pdf-doc";
-import { fmtAmount } from "@/lib/shared/cifras";
+import { fmtAmount, fmtMedida, fmtTasa } from "@/lib/shared/cifras";
 import { indicacionPagosEnAnuladas } from "@/lib/portal/saldo-de-cuenta";
 
 // ╔═══════════════════════════════════════════════════════════╗
@@ -366,7 +366,7 @@ export function FacturaDocument({
     `Vence: ${fechaCorta(invoice.dueDate)}`,
     `Estado: ${estadoLabel(invoice.status)}`,
   ];
-  if (invoice.fxRate) metaLines.push(`Tasa aplicada: ${invoice.fxRate}`);
+  if (invoice.fxRate) metaLines.push(`Tasa aplicada: ${fmtTasa(invoice.fxRate)}`);
 
   return (
     <Document title={`Factura ${invoice.code}`} author="DTD Cargo">
@@ -412,7 +412,7 @@ export function FacturaDocument({
           filas.map((f, i) => (
             <View key={`${f.desc}-${i}`} style={styles.tr}>
               <Text style={[styles.dato, styles.cDesc]}>{f.desc}</Text>
-              <Text style={[styles.dato, styles.cQty]}>{f.qty}</Text>
+              <Text style={[styles.dato, styles.cQty]}>{fmtMedida(f.qty)}</Text>
               <Text style={[styles.dato, styles.cPrecio]}>
                 {montoConMoneda(f.unitPrice, invoice.currency)}
               </Text>
