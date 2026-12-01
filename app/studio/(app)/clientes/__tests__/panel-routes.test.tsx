@@ -89,6 +89,12 @@ describe("Enlaces de Embarques sobre #809 · SDD-0715", () => {
     const ficha = screen.getByRole("link", { name: "Ver ficha de Pendiente ficticio · DTD-8001" });
     expect(ficha).toHaveAttribute("href", "/studio/embarques/ficha-cliente/DTD-8001");
     expect(ficha.closest("button")).toBeNull();
+    // El enlace es el propio Shipping Mark, no un botón aparte.
+    expect(ficha).toHaveTextContent(/^DTD-8001$/);
+    // …y ya no se repite dentro del botón que abre y cierra el grupo.
+    const acordeon = screen.getByRole("button", { name: /Pendiente ficticio/ });
+    expect(acordeon).toHaveAttribute("aria-expanded");
+    expect(acordeon.textContent ?? "").not.toContain("DTD-8001");
     expect(screen.queryByRole("link", { name: /^Asignar cliente del embarque/ })).toBeNull();
   });
 
