@@ -282,7 +282,7 @@ describe("lo que le llega al asesor por WhatsApp", () => {
       conPeso,
     );
 
-    expect(texto).toContain("Peso total: 4800 kg");
+    expect(texto).toContain("Peso total: 4.800 kg");
     expect(texto).not.toContain("desde US$");
     expect(texto).not.toContain("sin indicar");
   });
