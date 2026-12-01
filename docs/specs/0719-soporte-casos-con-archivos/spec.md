@@ -5,7 +5,7 @@ status: approved
 author: "Claude (Worker)"
 created: 2026-12-01
 updated: 2026-12-01
-revision: "v0.1 (decisiones de Sam del 2026-12-01)"
+revision: "v0.2 (recorrido de ticket, acuse con número y decisiones D-1 a D-3; Sam, 2026-12-01)"
 supersedes: null
 superseded_by: null
 related: ["0056", "0101", "0147", "0224", "0586", "0599", "0707"]
@@ -199,6 +199,39 @@ cliente de la sesión. Las fotos se ven en el hilo; el PDF y el video se abren o
 
 ### 4.7 El portal
 
+**Recorrido de ticket (Sam, 2026-12-01, segunda indicación).** Textual: «al abrir les tiene que abrir como
+si estuvieran enviando un ticket […] automáticamente le asigna un número de ticket […] y le dice: "Este es
+tu número de ticket, vamos a estar atendiendo tu caso y te vamos a estar contestando pronto" […] que él
+pueda darle seguimiento a sus tickets». Lo que hacen las mesas de ayuda y se adopta aquí: formulario corto
+con pistas en cada campo, decir que lo lee una persona, confirmación inmediata con el número y con lo que
+sigue, y una lista propia con número, título, estado y último movimiento.
+
+1. **Mis casos.** La entrada de Soporte es la lista, con «Crear un caso» como acción principal.
+2. **Nuevo caso.** Pantalla propia, no una caja de chat: «¿Sobre qué es?» (tipo), título, envío opcional,
+   «¿Qué pasó?» y pruebas. Bajo el encabezado: «Lo lee una persona de nuestro equipo.»
+3. **Confirmación.** Pantalla de éxito con el número en grande: «Recibimos tu caso. Este es tu número de
+   caso: `RC-AAAA-NNN`», y «Qué sigue»: el equipo ya lo tiene, se responde en el mismo caso en horario de
+   oficina y se avisa cuando haya respuesta. Acciones: «Ver mi caso» y «Volver a mis casos». No promete un
+   plazo en horas mientras Sam no fije uno (D-2).
+4. **Acuse dentro del caso.** El mismo texto queda como primer mensaje del equipo en el hilo, escrito por el
+   sistema (autor «DTD Cargo»), para que el cliente lo encuentre al volver. No sale a Chatwoot como mensaje
+   del cliente ni cuenta como respuesta humana.
+5. **Seguimiento.** El detalle muestra una línea de avance (Recibido → En revisión → Cerrado) y el hilo.
+
+**Estado que ve el cliente** (derivado, sin columna nueva):
+
+| Etiqueta | Cuándo |
+|---|---|
+| Recibido | Hilo abierto y el equipo todavía no ha respondido |
+| En revisión | Hilo abierto o pendiente, y el último mensaje es del cliente después de una respuesta, o Chatwoot lo tiene en pendiente |
+| Te respondimos | El último mensaje es del equipo y el caso sigue abierto |
+| Cerrado | Hilo resuelto |
+
+**Nombres.** La palabra visible para el cliente y para el equipo queda pendiente de Sam (D-1): «Casos»,
+«Tickets» o «Casos (tickets)». Mientras tanto la interfaz usa «caso» y el aviso dice «casos (tickets)». El
+cambio de nombre en Chatwoot (bandeja «Conversaciones del portal», idioma propio) se coordina con la
+SDD-0707, que ya gobierna ese barrido.
+
 Una sola columna, con el orden: aviso, casos, crear.
 
 - **Aviso fijo arriba:** «Soporte funciona por casos: cuéntanos el problema, adjunta las pruebas y te
@@ -257,6 +290,21 @@ Pasa por `.claude/skills/revisar-datos-ve/SKILL.md` antes de pedir el encendido.
 | NV-6 | Si la app móvil pinta el chat del portal | Lectura de `app/m` |
 | NV-7 | Si la revisión de datos exige antivirus para este depósito | Skill `revisar-datos-ve` |
 | NV-8 | Que el atributo personalizado de conversación se pueda fijar al crearla por la API | Prueba contra el Chatwoot de prueba |
+
+### Decisiones abiertas de Sam
+
+| # | Qué | Recomendación |
+|---|---|---|
+| D-1 | La palabra: «Casos», «Tickets» o «Casos (tickets)» | «Casos» en títulos y botones, con «(tickets)» solo en el aviso de entrada |
+| D-2 | Si la confirmación promete un plazo de respuesta, y cuál | Prometer «en horario de oficina», sin horas, hasta medir cuánto se tarda |
+| D-3 | Si el acuse y las respuestas también avisan por correo, además del aviso del portal | Sí al acuse con el número; es un correo transaccional, no publicidad |
+
+### Medido
+
+- NV-6: la app móvil no usa este chat (ninguna referencia a los mensajes ni a los casos del portal fuera de
+  `app/portal`, `lib/portal`, `app/studio` y `lib/studio`).
+- Chatwoot corre `v4.20.1-ce` con almacenamiento local (`infra/chatwoot/compose.yml`); el tope de subida no
+  está fijado en el repo, así que NV-2 se mide en la instancia.
 
 ## 7. Partición
 
