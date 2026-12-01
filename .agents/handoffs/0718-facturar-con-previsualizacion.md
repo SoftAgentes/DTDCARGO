@@ -95,12 +95,23 @@ facturación, inventario RBAC y frontera SDD-0357) 30 archivos y 878 pruebas PAS
 - Opcionales hechos: aviso si la base emite un total distinto del previsualizado y prueba de doble clic.
   `/ui-check` sigue sin correr.
 
+## Ajustes del /ui-check (tras APPROVED)
+
+1. «Facturar N pre-órdenes» de la lista y «Facturar» / «Facturar todo» del contenedor se desactivan mientras
+   hay una relectura en curso (`cargando` pasa a contador). Prueba: «Revisar» → «Cancelar» antes de que termine.
+2. «Sí, emitir» se desactiva mientras se relee tras un conflicto. Emitir y guardar dejan `useTransition` por un
+   estado propio con candado síncrono contra el doble clic: la relectura lanzada desde la transición la
+   mantenía en «Emitiendo…». Prueba: conflicto → segundo clic no sale con la versión vieja → emite con la nueva.
+3. El editor, por debajo de 480 px, pone el concepto en una fila y cantidad, precio y quitar (44 px) en otra.
+4. El resaltado de líneas cambiadas usa `--accion-tint` (respeta el tema) y lleva el marcador visible
+   «Cambiada». Prueba.
+
 ## PENDIENTES DE ESTA TAREA
 
 - Aprobación de Sam de la ampliación 6 ter de EXC-0674: **recibida el 2026-12-01** («Sí, ampliar
   (Recomendado)»), citada en el registro y en la spec.
 
-- `/ui-check` sobre el diff (criterio 7), con capturas claro y oscuro de las cuatro ventanas.
+- `/ui-check`: corrido por el Director; sus cuatro ajustes, hechos (ver arriba).
 - Revisión independiente (la lanza el Director).
 - CI verde sobre la cabeza de la PR (incluye el e2e que aquí no pudo medirse).
 - `leer` y `guardar` validan el contenedor como UUID, pero no comprueban que la pre-orden cuelgue de ese
@@ -115,6 +126,11 @@ facturación, inventario RBAC y frontera SDD-0357) 30 archivos y 878 pruebas PAS
 - En `exc0674_facturas`, las pre-órdenes editadas o creadas en Embarques quedan con `origen_monto = 'borrador'`
   («tal como vino del Excel»). Distinguirlas pediría migración: mejora futura opcional, no pedida (Sam la
   aceptó así al aprobar el 6 ter).
+
+- Para una PR rápida aparte (hallazgos del /ui-check, no se corrigen aquí): barra de acciones fija en las
+  listas largas; «Leyendo IVA…» mientras el editor espera el IVA; «Reintentar» en los errores de lectura;
+  tokens crudos en estilos en línea; velos apilados al abrir una ventana sobre otra; 44 px en los botones del
+  sistema en móvil; e imports de `fmtNumero` repartidos entre `lib/money` y `lib/shared/cifras`.
 
 ## Impacto documental
 
