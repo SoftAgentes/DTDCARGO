@@ -7,6 +7,7 @@ import { loadPendingAcceptanceDetailForClient } from "@/lib/portal/pending-accep
 import { listMyInvoiceReports } from "@/lib/portal/payment-report-queries";
 import { formatInvoiceAmount } from "@/lib/portal/portal-types";
 import { fmtMedida, fmtNumero, fmtTasa } from "@/lib/shared/cifras";
+import { etiquetaTasaFactura } from "@/lib/shared/tasa-fuente";
 import {
   esAnulada,
   indicacionPagosEnAnuladas,
@@ -228,7 +229,7 @@ export default async function PortalInvoiceDetailPage({ params }: Props) {
             {inv.dueDate ? <Field label="Vence" value={formatDate(inv.dueDate)} /> : null}
             <Field label="Moneda" value={inv.currency} mono />
             {inv.currency === "VES" && inv.fxRate ? (
-              <Field label="Tasa (BCV)" value={fmtTasa(inv.fxRate)} mono />
+              <Field label={etiquetaTasaFactura(inv.fxRateSource)} value={fmtTasa(inv.fxRate)} mono />
             ) : null}
             {inv.shipmentCode ? (
               <div className="flex flex-col gap-1">
