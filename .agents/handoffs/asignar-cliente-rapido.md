@@ -27,3 +27,5 @@ Estado: implementado, PR abierta. No se fusiona sin el tren del Director.
 
 ## Seguimiento (necesita migración, con OK nominal de Sam)
 - Carrera residual entre la vista previa y el guardado: si otra persona asigna el embarque en ese intervalo, `reassign_shipment_client` (0551) lo pasa igual, con el motivo de la asignación rápida. Para cerrarla, la RPC tiene que recibir el Shipping Mark esperado (por ejemplo `p_expected_markbox`) y rechazar si ya no coincide. Es una migración nueva.
+- Revisión de #862: hay pruebas de que el freno se suelta («Guardar y siguiente» y después «Guardar» = 2 llamadas, la segunda con el embarque siguiente; tras un error o una excepción, Escape y Cancelar cierran). Mutante: sin `guardandoRef.current = false` en el `finally`, fallan las tres. Vitest del archivo PASÓ (14 pruebas).
+- Seguimiento opcional (carril rápido): mostrar «Guardando…» y deshabilitar Cancelar durante el guardado. Hoy `guardando` no se pinta hasta que termina la transición de ActionButton; haría falta fijarlo fuera de ella.

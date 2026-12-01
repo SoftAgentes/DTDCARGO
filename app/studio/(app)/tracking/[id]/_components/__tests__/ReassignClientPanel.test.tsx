@@ -243,6 +243,9 @@ describe("AsignarClienteDialog: frenos del guardado", () => {
     expect(guardar).toBeDisabled();
     await user.click(within(dialogo).getByRole("button", { name: "Elegir DTD-1001" }));
     expect(within(dialogo).getByRole("button", { name: "Guardar" })).toBeDisabled();
+    expect(within(dialogo).getByRole("button", { name: "Guardar" })).toHaveAccessibleDescription(
+      /Espera a que termine la revisión del cliente|Revisa el resultado para el cliente elegido/,
+    );
     soltar(resultado("preview"));
     await within(dialogo).findByText(/Se pasa de DTD-0000 a DTD-1001/);
     expect(within(dialogo).getByRole("button", { name: "Guardar" })).toBeEnabled();
@@ -278,5 +281,53 @@ describe("AsignarClienteDialog: frenos del guardado", () => {
     soltar(resultado("reassigned"));
     await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
     expect(mocks.reassign).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("AsignarClienteDialog: el freno del guardado se suelta", () => {
+  it("después de «Guardar y siguiente», el siguiente se guarda y la ventana cierra", async () => {
+    const { AsignarClienteDialog } = await import("../AsignarClienteDialog");
+    const onClose = vi.fn();
+    const user = userEvent.setup();
+    render(
+      <AsignarClienteDialog
+        cola={[{ id: "shp-1", code: "S-1" }, { id: "shp-2", code: "S-2" }]}
+        sinCliente
+        onClose={onClose}
+      />,
+    );
+    const dialogo = screen.getByRole("dialog", { name: "Asignar cliente" });
+    await user.click(within(dialogo).getByRole("button", { name: "Elegir DTD-1001" }));
+    await within(dialogo).findByText(/Se pasa de DTD-0000 a DTD-1001/);
+    await user.click(within(dialogo).getByRole("button", { name: "Guardar y siguiente" }));
+    await waitFor(() => expect(dialogo.textContent).toContain("Es el último sin cliente de la lista."));
+    await user.click(within(dialogo).getByRole("button", { name: "Elegir DTD-1001" }));
+    await within(dialogo).findByText(/Se pasa de DTD-0000 a DTD-1001/);
+    await user.click(within(dialogo).getByRole("button", { name: "Guardar" }));
+    await waitFor(() => expect(mocks.reassign).toHaveBeenCalledTimes(2));
+    expect(mocks.reassign).toHaveBeenLastCalledWith("shp-2", "cli-1", "Cliente identificado");
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+  });
+
+  it.each([
+    ["devuelve un error", () => mocks.reassign.mockResolvedValue({ ok: false, error: "No se pudo guardar." })],
+    ["lanza", () => mocks.reassign.mockRejectedValue(new Error("Red caída"))],
+  ])("si el guardado %s, la ventana se puede cerrar después", async (_caso, preparar) => {
+    preparar();
+    const { AsignarClienteDialog } = await import("../AsignarClienteDialog");
+    const onClose = vi.fn();
+    const user = userEvent.setup();
+    render(<AsignarClienteDialog cola={[{ id: "shp-1", code: "S-1" }]} sinCliente onClose={onClose} />);
+    const dialogo = screen.getByRole("dialog", { name: "Asignar cliente" });
+    await user.click(within(dialogo).getByRole("button", { name: "Elegir DTD-1001" }));
+    await within(dialogo).findByText(/Se pasa de DTD-0000 a DTD-1001/);
+    await user.click(within(dialogo).getByRole("button", { name: "Guardar" }));
+    await waitFor(() => expect(mocks.reassign).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(within(dialogo).getByRole("button", { name: "Cancelar" })).toBeEnabled());
+    expect(onClose).not.toHaveBeenCalled();
+    await user.keyboard("{Escape}");
+    expect(onClose).toHaveBeenCalledTimes(1);
+    await user.click(within(dialogo).getByRole("button", { name: "Cancelar" }));
+    expect(onClose).toHaveBeenCalledTimes(2);
   });
 });
