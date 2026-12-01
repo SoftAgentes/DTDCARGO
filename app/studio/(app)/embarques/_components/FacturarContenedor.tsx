@@ -14,37 +14,50 @@
  *     máximo. Se factura al aliado raíz si el cliente tiene uno (lo resuelve la base).
  *
  * SDD-0690 (Sam, 2026-11-20):
- *   · Un cliente con pre-orden (los precios del Excel) no teclea nada: «Facturar» emite la pre-orden tal
- *     como está. El precio se corrige en Facturación, no aquí. El código lleva a la pre-orden.
+ *   · Un cliente con pre-orden (los precios del Excel) no teclea nada. El código lleva a la pre-orden.
+ *     («El precio se corrige en Facturación, no aquí» quedó reemplazado por la SDD-0718.)
  *   · «Facturar todo» emite todas las pre-órdenes pendientes del contenedor en una sola llamada.
- *   · Un cliente sin pre-orden (sin precio en el Excel) sigue con el monto tecleado.
+ *   · Un cliente sin pre-orden (sin precio en el Excel) sigue con el monto tecleado. (Reemplazado por la
+ *     SDD-0718 §4: ahora carga sus ítems en el editor.)
  *   · Con todos los clientes facturados: «Facturado», sin botones.
  *   · En pantalla se dice «pre-orden», nunca «borrador».
  *   · Todo se calcula sobre el contenedor ENTERO (`grupo.completo.clientes`), no sobre lo que dejó el
  *     filtro: si no, un cliente con pre-orden cuyo envío quedó fuera de la búsqueda se ofrecería a
  *     teclear y la pre-orden seguiría viva (revisión de la 0690).
  *   · Una pre-orden en $0 o en otra moneda no se emite ni se teclea: se corrige en Facturación.
+ *
+ * SDD-0718 (Sam, 2026-12-01): «Facturar» ya no emite. Abre la previsualización flotante; desde ahí
+ * «Editar ítems y precios» abre una segunda ventana encima que guarda en la pre-orden, y «Facturar» abre
+ * el último sí («Sí, emitir»), que es lo único que emite. Un cliente sin pre-orden abre el editor
+ * directo y, al guardar, la crea (§4). «Facturar todo» abre la lista de pendientes con «Revisar» por
+ * cliente (§5). Al emitir viaja la `write_version` vista: si la pre-orden cambió, no se emite nada.
  */
 
 import { fmtNumero } from "@/lib/shared/cifras";
 import Link from "next/link";
-import { useId, useRef, useState, useTransition } from "react";
+import { useId, useState, useTransition } from "react";
 import { fmtUsd } from "@/lib/money";
-import {
-  claveMarkbox,
-  parsearMontoUsd,
-  type FacturadoExc0674,
-} from "@/lib/studio/exc0674";
+import { claveMarkbox, type FacturadoExc0674 } from "@/lib/studio/exc0674";
+import type { InvoiceLine } from "@/lib/studio/invoice-types";
 import type { GrupoContenedor, ClienteDeContenedor } from "@/lib/studio/embarques-contenedores";
-import { Aviso } from "@/app/studio/_components/ui/Aviso";
 import { Badge } from "@/app/studio/_components/ui/Badge";
-import { useDialogA11y } from "@/app/studio/_components/ui/drawer/useDialogA11y";
 import { useToast } from "@/app/studio/_components/ui/ToastProvider";
+import { emitirPreordenesExc0674Action, type ResultadoFacturarExc0674 } from "../facturar-actions";
 import {
-  emitirPreordenesExc0674Action,
-  facturarExc0674Action,
-  type ResultadoFacturarExc0674,
-} from "../facturar-actions";
+  crearPreordenExc0674Action,
+  guardarPreordenExc0674Action,
+  leerPreordenesExc0674Action,
+  type IvaDeEdicion,
+  type PreordenParaFacturar,
+  type ResultadoPreorden,
+} from "../preorden-actions";
+import {
+  EditorPreorden,
+  ListaFacturarTodo,
+  Previsualizacion,
+  UltimoSi,
+  preordenEmitible,
+} from "./FacturarFlotantes";
 
 /** SDD-0690: la pre-orden pendiente de un cliente. `totalUsd` null = no está en USD. */
 export type PreordenDeCliente = { invoiceId: string; invoiceCode: string; totalUsd: number | null };
@@ -58,13 +71,30 @@ function hrefFacturacion(codigo: string): string {
   return `/studio/facturacion/${encodeURIComponent(codigo)}`;
 }
 
-type Pedido = {
-  modo: "cliente" | "contenedor";
-  /** SDD-0690: `preorden` emite pre-órdenes existentes; `tecleado`, el monto escrito (0564). */
-  origen: "preorden" | "tecleado";
-  filas: { cliente: ClienteDeContenedor; centavos: number; invoiceId?: string }[];
-  paso: 1 | 2;
+/** Las acciones del servidor; inyectables para las pruebas. */
+export type AccionesFacturar = {
+  emitir: typeof emitirPreordenesExc0674Action;
+  leer: typeof leerPreordenesExc0674Action;
+  guardar: typeof guardarPreordenExc0674Action;
+  crear: typeof crearPreordenExc0674Action;
 };
+
+const ACCIONES_REALES: AccionesFacturar = {
+  emitir: emitirPreordenesExc0674Action,
+  leer: leerPreordenesExc0674Action,
+  guardar: guardarPreordenExc0674Action,
+  crear: crearPreordenExc0674Action,
+};
+
+/** Qué ventanas están abiertas. `mb` = el cliente en revisión (previsualización y editor). */
+type Flujo = {
+  modo: "cliente" | "todo";
+  mb: string | null;
+  editor: boolean;
+  ultimoSi: boolean;
+};
+
+type FilaAEmitir = { cliente: ClienteDeContenedor; preorden: PreordenParaFacturar };
 
 const TH = {
   font: "700 11px/1 var(--f-sans)",
@@ -93,8 +123,7 @@ export function FacturarContenedor({
   grupo,
   facturados,
   preordenes = {},
-  accion = facturarExc0674Action,
-  accionPreordenes = emitirPreordenesExc0674Action,
+  acciones = ACCIONES_REALES,
 }: {
   grupo: GrupoContenedor;
   /** Shipping Mark (MAYÚSCULAS) → lo ya facturado en este contenedor. */
@@ -102,17 +131,23 @@ export function FacturarContenedor({
   /** SDD-0690 · Shipping Mark (MAYÚSCULAS) → su pre-orden pendiente en USD. */
   preordenes?: Record<string, PreordenDeCliente>;
   /** Para pruebas. */
-  accion?: typeof facturarExc0674Action;
-  accionPreordenes?: typeof emitirPreordenesExc0674Action;
+  acciones?: AccionesFacturar;
 }) {
   const consolidationId = grupo.contenedor?.id ?? "";
   // El contenedor entero, sin la pestaña ni la búsqueda.
   const clientes = grupo.completo.clientes.filter((c) => !!c.clientMarkbox);
-  const [montos, setMontos] = useState<Record<string, string>>({});
-  const [errores, setErrores] = useState<Record<string, string>>({});
-  const [pedido, setPedido] = useState<Pedido | null>(null);
-  const [errorAccion, setErrorAccion] = useState<string | undefined>();
-  const [pending, startTransition] = useTransition();
+  const [flujo, setFlujo] = useState<Flujo | null>(null);
+  /** SDD-0718 · lo leído o guardado en esta sesión, por Shipping Mark. */
+  const [detalles, setDetalles] = useState<Record<string, PreordenParaFacturar>>({});
+  /** Líneas de cada pre-orden la primera vez que se abrió; `null` si se creó aquí. */
+  const [originales, setOriginales] = useState<Record<string, InvoiceLine[] | null>>({});
+  const [ivaNueva, setIvaNueva] = useState<IvaDeEdicion | null>(null);
+  const [cargando, setCargando] = useState(false);
+  const [errorLectura, setErrorLectura] = useState<string | undefined>();
+  const [errorEditor, setErrorEditor] = useState<string | undefined>();
+  const [errorEmision, setErrorEmision] = useState<string | undefined>();
+  const [guardando, startGuardar] = useTransition();
+  const [emitiendo, startEmitir] = useTransition();
   const toast = useToast();
   const tituloId = useId();
 
@@ -122,83 +157,139 @@ export function FacturarContenedor({
     const po = preordenDe(c);
     return !!po && preordenValida(po);
   });
-  // Un cliente con cualquier pre-orden viva (válida o no) NUNCA va al camino tecleado.
-  const tecleados = pendientes.filter((c) => !preordenDe(c));
-
-  function leerMonto(c: ClienteDeContenedor): number | null {
-    const mb = claveMarkbox(c.clientMarkbox);
-    const p = parsearMontoUsd(montos[mb] ?? "");
-    if (!p.ok) {
-      setErrores((e) => ({ ...e, [mb]: p.error }));
-      return null;
-    }
-    setErrores((e) => {
-      const { [mb]: _quitar, ...resto } = e;
-      void _quitar;
-      return resto;
-    });
-    return p.centavos;
-  }
-
-  function filaDePreorden(c: ClienteDeContenedor): Pedido["filas"][number] {
+  // Una pre-orden inválida (en $0 o en otra moneda) se corrige en Facturación (0690): no se revisa aquí.
+  const revisables = pendientes.filter((c) => {
     const po = preordenDe(c);
-    return { cliente: c, centavos: Math.round((po?.totalUsd ?? 0) * 100), invoiceId: po?.invoiceId };
-  }
+    return !po || preordenValida(po);
+  });
+  const clienteDe = (mb: string | null) => clientes.find((c) => claveMarkbox(c.clientMarkbox) === mb) ?? null;
 
-  function pedirCliente(c: ClienteDeContenedor) {
-    setErrorAccion(undefined);
-    const po = preordenDe(c);
-    if (po) {
-      if (!preordenValida(po)) return;
-      setPedido({ modo: "cliente", origen: "preorden", filas: [filaDePreorden(c)], paso: 1 });
+  /** Lee las pre-órdenes y guarda la primera versión de sus líneas para resaltar los cambios. */
+  async function cargar(ids: { mb: string; invoiceId: string }[]) {
+    setCargando(true);
+    setErrorLectura(undefined);
+    const r = await acciones.leer(consolidationId, ids.map((x) => x.invoiceId));
+    setCargando(false);
+    if (!r.ok) {
+      setErrorLectura(r.error);
       return;
     }
-    const centavos = leerMonto(c);
-    if (centavos === null) return;
-    setPedido({ modo: "cliente", origen: "tecleado", filas: [{ cliente: c, centavos }], paso: 1 });
+    setIvaNueva(r.ivaNueva);
+    const porId = new Map(r.preordenes.map((p) => [p.invoiceId, p]));
+    setDetalles((d) => {
+      const n = { ...d };
+      for (const x of ids) {
+        const p = porId.get(x.invoiceId);
+        if (p) n[x.mb] = p;
+      }
+      return n;
+    });
+    setOriginales((o) => {
+      const n = { ...o };
+      for (const x of ids) {
+        const p = porId.get(x.invoiceId);
+        if (p && !(x.mb in n)) n[x.mb] = p.lines;
+      }
+      return n;
+    });
   }
 
-  /** SDD-0690 · «Facturar todo»: todas las pre-órdenes pendientes, en una sola llamada. */
-  function pedirTodo() {
-    if (conPreorden.length === 0) return;
-    setErrorAccion(undefined);
-    setPedido({ modo: "contenedor", origen: "preorden", filas: conPreorden.map(filaDePreorden), paso: 1 });
-  }
-
-  function pedirContenedor() {
-    const filas: Pedido["filas"] = [];
-    let ok = true;
-    for (const c of tecleados) {
-      const centavos = leerMonto(c);
-      if (centavos === null) ok = false;
-      else filas.push({ cliente: c, centavos });
+  /** Abre la previsualización de un cliente, o el editor directo si no tiene pre-orden (§4). */
+  function revisar(c: ClienteDeContenedor, modo: Flujo["modo"]) {
+    const mb = claveMarkbox(c.clientMarkbox);
+    const po = preordenDe(c);
+    setErrorEditor(undefined);
+    setErrorEmision(undefined);
+    const sinPreorden = !po && !detalles[mb];
+    setFlujo((f) => ({ modo: f?.modo ?? modo, mb, editor: sinPreorden, ultimoSi: false }));
+    if (sinPreorden) {
+      if (!ivaNueva) void cargar([]);
+      return;
     }
-    if (!ok || filas.length === 0) return;
-    setErrorAccion(undefined);
-    setPedido({ modo: "contenedor", origen: "tecleado", filas, paso: 1 });
+    if (po && !detalles[mb]) void cargar([{ mb, invoiceId: po.invoiceId }]);
   }
 
-  function confirmar() {
-    if (!pedido) return;
-    const enviados = pedido.filas.map((f) => ({
-      clientMarkbox: claveMarkbox(f.cliente.clientMarkbox),
-      total: (f.centavos / 100).toFixed(2),
-    }));
-    const origen = pedido.origen;
-    const ids = pedido.filas.map((f) => f.invoiceId).filter((x): x is string => !!x);
-    startTransition(async () => {
-      const r: ResultadoFacturarExc0674 =
-        origen === "preorden"
-          ? await accionPreordenes(consolidationId, ids, "Confirmado")
-          : await accion(consolidationId, enviados, "Confirmado");
+  /** §5 · La lista de pendientes, con el total de cada uno leído de su pre-orden. */
+  function pedirTodo() {
+    setErrorLectura(undefined);
+    setErrorEmision(undefined);
+    setFlujo({ modo: "todo", mb: null, editor: false, ultimoSi: false });
+    const faltan = conPreorden
+      .map((c) => ({ mb: claveMarkbox(c.clientMarkbox), invoiceId: preordenDe(c)!.invoiceId }))
+      .filter((x) => !detalles[x.mb]);
+    if (faltan.length > 0 || !ivaNueva) void cargar(faltan);
+  }
+
+  /** Cierra la previsualización: en «Facturar todo» se vuelve a la lista. */
+  function cerrarPrevisualizacion() {
+    setErrorLectura(undefined);
+    setFlujo((f) => (!f || f.modo === "cliente" ? null : { ...f, mb: null, editor: false, ultimoSi: false }));
+  }
+
+  function descartarEditor() {
+    setErrorEditor(undefined);
+    setFlujo((f) => {
+      if (!f || !f.mb) return f;
+      // Sin pre-orden no hay previsualización a la que volver.
+      if (!detalles[f.mb]) return f.modo === "cliente" ? null : { ...f, mb: null, editor: false };
+      return { ...f, editor: false };
+    });
+  }
+
+  function guardarEditor(lineas: InvoiceLine[]) {
+    const mb = flujo?.mb ?? null;
+    const c = clienteDe(mb);
+    if (!mb || !c) return;
+    const actual = detalles[mb];
+    setErrorEditor(undefined);
+    startGuardar(async () => {
+      let r: ResultadoPreorden;
+      if (actual) {
+        r = await acciones.guardar(consolidationId, actual.invoiceId, actual.writeVersion, lineas);
+      } else {
+        const envio = c.shipments[0];
+        if (!envio) {
+          setErrorEditor("El cliente no tiene embarques en este contenedor.");
+          return;
+        }
+        r = await acciones.crear(consolidationId, mb, envio.id, lineas);
+      }
       if (!r.ok) {
-        setErrorAccion(r.error);
+        setErrorEditor(r.error);
         return;
       }
-      setPedido(null);
-      setMontos((m) => {
-        const n = { ...m };
-        for (const e of enviados) delete n[e.clientMarkbox];
+      const preorden = r.preorden;
+      setDetalles((d) => ({ ...d, [mb]: preorden }));
+      setOriginales((o) => (mb in o ? o : { ...o, [mb]: null }));
+      setFlujo((f) => (f ? { ...f, editor: false } : f));
+    });
+  }
+
+  /** Lo que emite «Sí, emitir»: el cliente en revisión, o todas las revisables de la lista. */
+  function filasAEmitir(): FilaAEmitir[] {
+    if (!flujo) return [];
+    const lista = flujo.mb ? [clienteDe(flujo.mb)].filter((c): c is ClienteDeContenedor => !!c) : revisables;
+    return lista
+      .map((c) => ({ cliente: c, preorden: detalles[claveMarkbox(c.clientMarkbox)] }))
+      .filter((f): f is FilaAEmitir => !!f.preorden && preordenEmitible(f.preorden));
+  }
+
+  function emitir() {
+    const filas = filasAEmitir();
+    if (filas.length === 0) return;
+    const ids = filas.map((f) => f.preorden.invoiceId);
+    const versiones = Object.fromEntries(filas.map((f) => [f.preorden.invoiceId, f.preorden.writeVersion]));
+    setErrorEmision(undefined);
+    startEmitir(async () => {
+      const r: ResultadoFacturarExc0674 = await acciones.emitir(consolidationId, ids, "Confirmado", versiones);
+      if (!r.ok) {
+        setErrorEmision(r.error);
+        return;
+      }
+      setFlujo(null);
+      setDetalles((d) => {
+        const n = { ...d };
+        for (const f of filas) delete n[claveMarkbox(f.cliente.clientMarkbox)];
         return n;
       });
       toast.show({
@@ -216,6 +307,11 @@ export function FacturarContenedor({
   }
 
   if (!consolidationId || clientes.length === 0) return null;
+
+  const mbRevision = flujo?.mb ?? null;
+  const enRevision = clienteDe(mbRevision);
+  const detalleRevision = mbRevision ? detalles[mbRevision] ?? null : null;
+  const ocupado = guardando || emitiendo;
 
   return (
     <section
@@ -236,9 +332,7 @@ export function FacturarContenedor({
         <span style={{ font: "500 12px/1.4 var(--f-sans)", color: "var(--ink-soft)" }}>
           {pendientes.length === 0
             ? "Todos los clientes tienen su factura."
-            : tecleados.length === 0
-              ? "Regla transitoria. Se emite la pre-orden de cada cliente; el precio se corrige en Facturación."
-              : "Regla transitoria. Con pre-orden se emite su precio; sin pre-orden, escribe el total con IVA en dólares."}
+            : "Regla transitoria. «Facturar» abre la previsualización; ahí corriges ítems y precios antes de emitir."}
         </span>
         {pendientes.length === 0 && (
           <span data-testid="contenedor-facturado">
@@ -267,8 +361,8 @@ export function FacturarContenedor({
               const mb = claveMarkbox(c.clientMarkbox);
               const hecho = facturados[mb];
               const po = preordenes[mb];
-              const inputId = `exc0674-${consolidationId}-${mb}`;
-              const errId = `${inputId}-error`;
+              const visto = detalles[mb];
+              const codigo = visto?.invoiceCode ?? po?.invoiceCode;
               return (
                 <tr key={c.groupKey}>
                   <th scope="row" style={{ ...TD, font: "600 13px/1.3 var(--f-sans)", textAlign: "left", whiteSpace: "normal" }}>
@@ -305,62 +399,37 @@ export function FacturarContenedor({
                         Pre-orden {po.invoiceCode}
                       </Link>
                     </td>
-                  ) : po ? (
-                    <>
-                      <td style={TD}>
-                        <Link
-                          href={hrefFacturacion(po.invoiceCode)}
-                          className="emb-doc-link"
-                          title={`Abrir la pre-orden ${po.invoiceCode} en Facturación`}
-                        >
-                          {fmtUsd(po.totalUsd ?? 0)}
-                        </Link>
-                        <span style={{ display: "block", font: "500 11px/1.3 var(--f-sans)", color: "var(--ink-soft)" }}>
-                          Pre-orden {po.invoiceCode}
-                        </span>
-                      </td>
-                      <td style={TD}>
-                        <button
-                          type="button"
-                          className="studio-btn studio-btn-sm studio-btn-primary"
-                          disabled={pending}
-                          onClick={() => pedirCliente(c)}
-                        >
-                          Facturar
-                        </button>
-                      </td>
-                    </>
                   ) : (
                     <>
                       <td style={TD}>
-                        <label htmlFor={inputId} className="studio-sr-only">
-                          Total con IVA de {c.clientName} ({c.clientMarkbox}), en dólares
-                        </label>
-                        <input
-                          id={inputId}
-                          className="studio-input"
-                          inputMode="decimal"
-                          autoComplete="off"
-                          placeholder="0.00"
-                          value={montos[mb] ?? ""}
-                          disabled={pending}
-                          aria-invalid={errores[mb] ? true : undefined}
-                          aria-describedby={errores[mb] ? errId : undefined}
-                          onChange={(e) => setMontos((m) => ({ ...m, [mb]: e.target.value }))}
-                          style={{ width: 140, textAlign: "right" }}
-                        />
-                        {errores[mb] && (
-                          <div id={errId} role="alert" style={{ font: "500 11.5px/1.3 var(--f-sans)", color: "var(--danger)", whiteSpace: "normal", marginTop: 4 }}>
-                            {errores[mb]}
-                          </div>
+                        {codigo ? (
+                          <>
+                            <Link
+                              href={hrefFacturacion(codigo)}
+                              className="emb-doc-link"
+                              title={`Abrir la pre-orden ${codigo} en Facturación`}
+                            >
+                              {fmtUsd(visto ? visto.total : (po?.totalUsd ?? 0))}
+                            </Link>
+                            <span style={{ display: "block", font: "500 11px/1.3 var(--f-sans)", color: "var(--ink-soft)" }}>
+                              Pre-orden {codigo}
+                            </span>
+                          </>
+                        ) : (
+                          <span
+                            data-testid={`sin-preorden-${mb}`}
+                            style={{ font: "500 12px/1.3 var(--f-sans)", color: "var(--ink-soft)" }}
+                          >
+                            Sin pre-orden
+                          </span>
                         )}
                       </td>
                       <td style={TD}>
                         <button
                           type="button"
                           className="studio-btn studio-btn-sm studio-btn-primary"
-                          disabled={pending}
-                          onClick={() => pedirCliente(c)}
+                          disabled={ocupado}
+                          onClick={() => revisar(c, "cliente")}
                         >
                           Facturar
                         </button>
@@ -374,30 +443,11 @@ export function FacturarContenedor({
         </table>
       </div>
 
-      {(conPreorden.length > 0 || tecleados.length > 1) && (
+      {conPreorden.length > 0 && (
         <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "flex-end", gap: "var(--s-2)" }}>
-          {/* Sin pre-órdenes queda el «contenedor completo» tecleado de la 0674. Con pre-órdenes,
-              «Facturar todo» las emite; los clientes sin precio se facturan uno por uno. */}
-          {conPreorden.length === 0 && tecleados.length > 1 && (
-            <button
-              type="button"
-              className="studio-btn studio-btn-sm studio-btn-primary"
-              disabled={pending}
-              onClick={pedirContenedor}
-            >
-              Facturar contenedor ({tecleados.length} clientes)
-            </button>
-          )}
-          {conPreorden.length > 0 && (
-            <button
-              type="button"
-              className="studio-btn studio-btn-sm studio-btn-primary"
-              disabled={pending}
-              onClick={pedirTodo}
-            >
-              Facturar todo ({conPreorden.length === 1 ? "1 pre-orden" : `${conPreorden.length} pre-órdenes`})
-            </button>
-          )}
+          <button type="button" className="studio-btn studio-btn-sm studio-btn-primary" disabled={ocupado} onClick={pedirTodo}>
+            Facturar todo ({conPreorden.length === 1 ? "1 pre-orden" : `${conPreorden.length} pre-órdenes`})
+          </button>
         </div>
       )}
       <style>{`
@@ -406,185 +456,71 @@ export function FacturarContenedor({
         .emb-doc-link:focus-visible { outline: 2px solid var(--accion); outline-offset: 2px; }
       `}</style>
 
-      {pedido && (
-        <Confirmacion
-          grupo={grupo}
-          pedido={pedido}
-          pending={pending}
-          error={errorAccion}
-          onCancelar={() => {
-            if (!pending) setPedido(null);
+      {/* SDD-0718 · Las ventanas flotantes, en el orden en que se apilan: la última es la de arriba. */}
+      {flujo?.modo === "todo" && (
+        <ListaFacturarTodo
+          contenedor={grupo.nombre}
+          filas={revisables.map((c) => {
+            const mb = claveMarkbox(c.clientMarkbox);
+            return { cliente: c, preorden: detalles[mb] ?? null, tienePreorden: !!preordenDe(c) || !!detalles[mb] };
+          })}
+          cargando={cargando}
+          error={flujo.mb || flujo.ultimoSi ? undefined : (errorLectura ?? errorEmision)}
+          onCerrar={() => setFlujo(null)}
+          onRevisar={(c) => revisar(c, "todo")}
+          onFacturar={() => {
+            setErrorEmision(undefined);
+            setFlujo((f) => (f ? { ...f, ultimoSi: true } : f));
           }}
-          onPaso2={() => setPedido((p) => (p ? { ...p, paso: 2 } : p))}
-          onConfirmar={confirmar}
+        />
+      )}
+      {flujo && enRevision && (detalleRevision || !flujo.editor) && (
+        <Previsualizacion
+          cliente={enRevision}
+          contenedor={grupo.nombre}
+          preorden={detalleRevision}
+          cargando={cargando}
+          error={errorLectura}
+          original={mbRevision ? (originales[mbRevision] ?? null) : null}
+          nueva={!!mbRevision && mbRevision in originales && originales[mbRevision] === null}
+          onCancelar={cerrarPrevisualizacion}
+          onEditar={() => {
+            setErrorEditor(undefined);
+            setFlujo((f) => (f ? { ...f, editor: true } : f));
+          }}
+          onFacturar={() => {
+            setErrorEmision(undefined);
+            setFlujo((f) => (f ? { ...f, ultimoSi: true } : f));
+          }}
+        />
+      )}
+      {flujo?.editor && enRevision && (
+        <EditorPreorden
+          key={`${mbRevision}:${detalleRevision?.writeVersion ?? "nueva"}`}
+          cliente={enRevision}
+          lineas={detalleRevision?.lines ?? []}
+          iva={detalleRevision?.ivaEdicion ?? ivaNueva}
+          nueva={!detalleRevision}
+          pending={guardando}
+          error={errorEditor ?? (!detalleRevision ? errorLectura : undefined)}
+          onDescartar={descartarEditor}
+          onGuardar={guardarEditor}
+        />
+      )}
+      {flujo?.ultimoSi && (
+        <UltimoSi
+          filas={filasAEmitir()}
+          contenedor={grupo.nombre}
+          pending={emitiendo}
+          error={errorEmision}
+          onVolver={() => {
+            if (emitiendo) return;
+            setErrorEmision(undefined);
+            setFlujo((f) => (f ? { ...f, ultimoSi: false } : f));
+          }}
+          onEmitir={emitir}
         />
       )}
     </section>
-  );
-}
-
-function Confirmacion({
-  grupo,
-  pedido,
-  pending,
-  error,
-  onCancelar,
-  onPaso2,
-  onConfirmar,
-}: {
-  grupo: GrupoContenedor;
-  pedido: Pedido;
-  pending: boolean;
-  error?: string;
-  onCancelar: () => void;
-  onPaso2: () => void;
-  onConfirmar: () => void;
-}) {
-  const panelRef = useRef<HTMLDivElement | null>(null);
-  const cancelarRef = useRef<HTMLButtonElement | null>(null);
-  const tituloId = useId();
-  useDialogA11y(panelRef, { onClose: onCancelar, pending, initialFocusRef: cancelarRef });
-
-  const totalCentavos = pedido.filas.reduce((s, f) => s + f.centavos, 0);
-  const n = pedido.filas.length;
-  const titulo =
-    pedido.paso === 1 ? "¿Estás seguro de los datos?" : n === 1 ? "Confirma la factura" : `Confirma las ${n} facturas`;
-
-  return (
-    <div
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onCancelar();
-      }}
-      style={{
-        position: "fixed",
-        inset: 0,
-        background: "var(--scrim, rgba(15, 30, 61, 0.45))",
-        backdropFilter: "var(--scrim-blur)",
-        WebkitBackdropFilter: "var(--scrim-blur)",
-        zIndex: 200,
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        padding: 16,
-      }}
-    >
-      <div
-        ref={panelRef}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={tituloId}
-        tabIndex={-1}
-        style={{
-          background: "var(--bg-surface)",
-          color: "var(--ink)",
-          width: "100%",
-          maxWidth: 560,
-          maxHeight: "calc(100dvh - 32px)",
-          overflowY: "auto",
-          borderRadius: "var(--r-lg)",
-          border: "1px solid var(--border)",
-          boxShadow: "0 24px 64px rgba(0,0,0,0.18)",
-          padding: 22,
-          display: "flex",
-          flexDirection: "column",
-          gap: 14,
-        }}
-      >
-        <h2 id={tituloId} className="studio-display" style={{ margin: 0, font: "800 18px/1.2 var(--f-display)" }}>
-          {titulo}
-        </h2>
-        <p style={{ margin: 0, font: "400 13.5px/1.5 var(--f-sans)", color: "var(--ink-soft)" }}>
-          {grupo.nombre} · {n === 1 ? "1 cliente" : `${n} clientes`}.{" "}
-          {pedido.origen === "preorden"
-            ? "Se emite la pre-orden tal como está, con los precios del Excel. Para cambiar un precio, corrígelo antes en Facturación."
-            : "El monto es el total con IVA, en dólares."}
-        </p>
-
-        <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: "var(--s-2)" }}>
-          {pedido.filas.map(({ cliente: c, centavos }) => (
-            <li
-              key={c.groupKey}
-              style={{
-                border: "1px solid var(--border)",
-                borderRadius: "var(--r-md)",
-                padding: "var(--s-2) var(--s-3)",
-                display: "flex",
-                flexWrap: "wrap",
-                alignItems: "baseline",
-                justifyContent: "space-between",
-                gap: "var(--s-2)",
-              }}
-            >
-              <span style={{ font: "600 13px/1.3 var(--f-sans)" }}>
-                {c.clientName}{" "}
-                <span style={{ font: "700 11px/1 var(--f-mono)", color: "var(--ink)" }}>{c.clientMarkbox}</span>
-                <span style={{ display: "block", font: "500 12px/1.4 var(--f-sans)", color: "var(--ink-soft)" }}>
-                  {fmtNumero(c.stats.count)} envíos · {fmtNumero(c.cajas ?? 0)} cajas · {cbm(c)} m³
-                </span>
-              </span>
-              <span
-                data-testid="monto-grande"
-                style={{ font: "800 24px/1.1 var(--f-mono)", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}
-              >
-                {fmtUsd(centavos / 100)}
-              </span>
-            </li>
-          ))}
-        </ul>
-
-        {n > 1 && (
-          <p style={{ margin: 0, font: "700 14px/1.3 var(--f-sans)", textAlign: "right" }}>
-            Total del contenedor: <span style={{ font: "800 20px/1.1 var(--f-mono)" }}>{fmtUsd(totalCentavos / 100)}</span>
-          </p>
-        )}
-
-        {pedido.paso === 2 && (
-          <Aviso tono="atencion" titulo="Va al portal del cliente y a la contabilidad">
-            {pedido.origen === "preorden"
-              ? n === 1
-                ? "La pre-orden pasa a factura"
-                : `Las ${n} pre-órdenes pasan a factura`
-              : n === 1
-                ? "Se emite la factura"
-                : `Se emiten ${n} facturas`}{" "}
-            en dólares, a nombre del cliente (o de su aliado raíz). El cliente la ve en su portal y queda asentada en contabilidad. Para corregirla después hay que anularla
-            en Facturación.
-          </Aviso>
-        )}
-
-        {error && (
-          <Aviso tono="error" compacto>
-            {error}
-          </Aviso>
-        )}
-
-        <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "flex-end", gap: 8 }}>
-          <button
-            ref={cancelarRef}
-            type="button"
-            className="studio-btn studio-btn-ghost studio-btn-sm"
-            onClick={onCancelar}
-            disabled={pending}
-          >
-            Volver
-          </button>
-          {pedido.paso === 1 ? (
-            <button type="button" className="studio-btn studio-btn-sm studio-btn-primary" onClick={onPaso2} disabled={pending}>
-              Sí, los datos están bien
-            </button>
-          ) : (
-            <button
-              type="button"
-              className="studio-btn studio-btn-sm studio-btn-primary"
-              onClick={onConfirmar}
-              disabled={pending}
-              aria-busy={pending || undefined}
-            >
-              {pending ? "Emitiendo…" : "Confirmado"}
-            </button>
-          )}
-        </div>
-      </div>
-    </div>
   );
 }
