@@ -1237,7 +1237,14 @@ crudas: un número interpolado sin formateador (`36.5`, `3.4`, `×1.5`). El
 contrato de salida (§6) no las ve porque no usan `en-US` ni `$${`. Se aplica la
 decisión de Sam del 2026-12-01 («Todo a 1.234,50», opción A, tasa `36,5000`).
 
-**Corregido** (solo lo que se ve; inputs, payloads, CSV y lo guardado no cambian):
+**Corregido.** Cambia lo que se ve; inputs, payloads, CSV y las cifras guardadas
+no cambian. Una excepción de texto: los avisos del plan de carga
+(`lib/shared/estiba-plan.ts`) se guardan tal cual en `consolidation_plans.result`
+(`app/studio/(app)/naviera/plan-actions.ts`). Los planes nuevos guardan el
+mensaje con coma (`67,5 CBM`) y los ya guardados conservan el punto (`67.5 CBM`).
+Ninguna lógica lee las cifras de ese texto (`privacidad-cn.ts` solo oculta el
+nombre del cliente en el mensaje); cambia el texto del aviso, no las cifras
+guardadas (`cbmUbicado`, `cbm` de cada paso).
 
 | Archivo | Antes | Ahora |
 |---|---|---|
@@ -1265,7 +1272,7 @@ Segunda tanda (pedida por el Director el mismo día, mismo defecto):
 | `app/studio/(app)/naviera/_components/NavieraClient.tsx` | capacidad `/{cap.cbm} CBM` | `fmtMedida` |
 | `app/studio/(app)/naviera/_components/PlanCargaCard.tsx` | `{d.cbm} CBM` | `fmtMedida` |
 | `app/studio/(app)/despacho/reglas/_components/RulesClient.tsx` | `{weight_kg} kg` | `fmtNumero` |
-| `app/studio/(app)/despacho/_components/CreateOdDrawer.tsx` | capacidad del camión en kg y cbm | `fmtNumero` / `fmtMedida` |
+| `app/studio/(app)/despacho/_components/CreateOdDrawer.tsx` | capacidad del camión en kg y cbm (selector y barras de peso y volumen) | `fmtNumero` / `fmtMedida` |
 | Portal `facturas/[code]/{page,aceptar/page,comprobante/page}.tsx` y Studio `facturacion/[code]/page.tsx` | alícuota de IVA con `{ max: 0 }` (16,5 → 17) | `{ max: 2 }` → `16,5` |
 
 **Se dejó a propósito:**

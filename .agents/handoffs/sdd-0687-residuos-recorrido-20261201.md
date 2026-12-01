@@ -16,7 +16,11 @@ Facturación/Cobranzas/Contabilidad del Studio. Decisión de Sam 2026-12-01:
 
 ## COMPLETADO
 
-Corregidos (solo lo que se ve; inputs, payloads, CSV y lo guardado no cambian):
+Corregidos. Cambia lo que se ve; inputs, payloads, CSV y las cifras guardadas no
+cambian. Excepción de texto: los avisos del plan de carga se guardan en
+`consolidation_plans.result` (`naviera/plan-actions.ts`); los planes nuevos
+guardan el mensaje con coma y los viejos conservan el punto. Ninguna lógica lee
+las cifras de ese texto; cambia el texto del aviso, no las cifras guardadas.
 
 - `lib/studio/pdf/factura-pdf.tsx`: tasa con `fmtTasa` (`36,5000`); cantidad con `fmtMedida` (`3,4`).
 - `lib/studio/pdf/finiquito-pdf.tsx`: días con `fmtNumero` (`7,5 días`).
@@ -68,9 +72,26 @@ viejo y PASARON con el nuevo. Batería repetida:
 - `vitest run lib/studio/pdf __tests__/calculadora components lib/shared app/portal app/m` + `kpi-cifra-en-tinta-contract`: PASÓ (382 archivos, 4411 pruebas; incluye `cifras-salida-contract` y `cifras-residuos-recorrido-contract`).
 - `eslint` sobre los 15 archivos de la tanda, `tsc --noEmit`, `docs:check`, `sdd:check`: PASÓ.
 
+## Tercera tanda (revisión del Director)
+
+- `despacho/_components/CreateOdDrawer.tsx`: barra de volumen `${capacity.capacity_cbm} cbm` → `fmtMedida`; el contrato de residuos la cubre (falla con lo viejo).
+- Búsqueda por ocurrencia (no por línea) de `capacity_*`, `*_cbm`, `*_kg`, `.cbm`, `.kg`, `.weight` crudos en Naviera y Despacho: no queda otra.
+- §18 y este handoff: corregido «lo guardado no cambia» (avisos del plan de carga).
+
 ## FUERA DE ALCANCE DETECTADO
 
-- Ninguno pendiente de esta búsqueda: los cuatro anteriores entraron en la segunda tanda.
+Los cuatro hallazgos de la primera tanda entraron en la segunda. Esto no prueba
+que no quede ninguno: la revisión del Director encontró después
+`${capacity.capacity_cbm} cbm` en `CreateOdDrawer`, que la segunda búsqueda no vio
+porque la línea ya tenía otro formateador (corregido en la tercera tanda). Lo que
+la búsqueda por patrón no cubre:
+
+- Cifras pasadas como prop a un componente que las pinta sin formato
+  (`value={valor.cbm}` en `tracking/[id]/_components/CargaDelEmbarque.tsx`,
+  `<V v={m.qty} />` en `inspecciones/_components/ReportPreview.tsx`): sin revisar
+  qué hace el componente.
+- Módulos del Studio fuera de las carpetas recorridas (Reportes, Fidelización,
+  Fiscal, Inventario, Inspecciones): sin recorrer con este patrón.
 
 ## Impacto documental
 

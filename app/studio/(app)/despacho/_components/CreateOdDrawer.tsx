@@ -298,7 +298,7 @@ export function CreateOdDrawer({
             </div>
             <CapBar pct={usage.kg_pct} label="Peso" used={`${fmtNumero(usage.kg_used, { max: 0 })} kg`} total={`${fmtNumero(capacity.capacity_kg)} kg`} />
             <div style={{ height: 8 }} />
-            <CapBar pct={usage.cbm_pct} label="Volumen" used={`${formatCbm(usage.cbm_used)} cbm`} total={`${capacity.capacity_cbm} cbm`} />
+            <CapBar pct={usage.cbm_pct} label="Volumen" used={`${formatCbm(usage.cbm_used)} cbm`} total={`${fmtMedida(capacity.capacity_cbm)} cbm`} />
             {usage.overflow && (
               <div
                 style={{

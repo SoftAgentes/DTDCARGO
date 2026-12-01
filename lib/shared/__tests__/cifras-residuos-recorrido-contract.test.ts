@@ -82,7 +82,7 @@ const CASOS: { archivo: string; crudo: RegExp; formateado: string }[] = [
   },
   {
     archivo: "app/studio/(app)/despacho/_components/CreateOdDrawer.tsx",
-    crudo: /\{t\.capacity_kg \?\? "—"\}|\{t\.capacity_cbm \?\? "—"\}|\$\{capacity\.capacity_kg\} kg/,
+    crudo: /\{t\.capacity_kg \?\? "—"\}|\{t\.capacity_cbm \?\? "—"\}|\$\{capacity\.capacity_(kg|cbm)\} (kg|cbm)/,
     formateado: "{fmtMedida(t.capacity_cbm)} cbm",
   },
   // La alícuota de IVA no se redondea a entero: 16,5 % no puede salir 17 %.
