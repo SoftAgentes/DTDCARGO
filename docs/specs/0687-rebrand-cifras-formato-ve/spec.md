@@ -465,7 +465,7 @@ Los scripts de QA `scripts/qa/estado-abono-*` mencionados en la allowlist del ab
 
 ## 15. Enmienda: fase 3, formateador único (2026-11-30)
 
-Base `d04ceab7b`. Rama `SoftAgentes/0687-fase3-formateador-desde-main`. Fija
+Base `d04ceab7b`, con `main` `8d79e4529` traído después (#843 y #844). Rama `SoftAgentes/0687-fase3-formateador-desde-main`. Fija
 la allowlist exacta de la fila 3 de §5 y las decisiones de §9 con que se
 implementa. No cambia el estado de la spec.
 
@@ -504,15 +504,51 @@ las resolvió la opción A de §2.
   servidor de la app). Contrato de ICU: Vitest exige ICU mayor 78, medido con
   ICU 78.3 en Node 24.22.3 (el del CI) y Node 26.13.1.
 
-### 15.3 Efectos en salidas de la fase 5 (sin tocar sus archivos)
+### 15.3 Salidas fuera de pantalla que cambian sin tocar sus archivos
 
 `fmtUsd`, `fmtAmount` y `formatInvoiceAmount` ya los usan textos que salen del
-sistema, así que cambian con esta fase sin editar sus archivos: el correo de
-resolución de reporte de pago (`USD 45,50`), el texto de WhatsApp del
-estimado (`$2.720,00`), la rendición imprimible (`1.000,00`) y las notas de
-anuladas y sobrepagos del PDF de estado de cuenta, cuyos totales siguen con
-el formateador propio del PDF (`USD 1,234.50`) hasta la fase 5. Ningún CSV
-cambia: `rendition-csv.ts` solo reexporta `fmtAmount` y escribe números.
+sistema. Inventario por búsqueda de los formateadores de esta fase en archivos
+de correo, aviso, WhatsApp, Telegram, PDF, recibo, CSV y rendición
+(sobre `8d79e4529` más esta rama):
+
+| Salida | Archivo | Ahora | Fase dueña |
+|---|---|---|---|
+| Correo de resolución de reporte de pago al cliente | `lib/studio/payment-report-resolution-notify.ts` | `USD 45,50` | 5 |
+| Asunto y cuerpo del correo y texto de Telegram a los admins por pago reportado | `lib/studio/payment-report-notify.ts:62` | `USD 45,50` | 5 |
+| Texto de WhatsApp del estimado | `lib/studio/quote-types.ts` | `$2.720,00` | 5 |
+| Rendición imprimible | `lib/studio/renditions/printable.ts` | `1.000,00` | 5 |
+| Texto de WhatsApp del recibo del empleado | `app/m/emp/_components/ReciboTab.tsx:270` | `$1.234,50` | 6 |
+
+No cambian: el PDF de estado de cuenta (desde #844 sus notas usan el
+formateador propio del PDF, `montoConMoneda`, así que todo el papel sigue en
+`USD 1,234.50` hasta la fase 5), el recibo de cobranza imprimible
+(`receipts/receipt-template.ts` tiene su propio `fmtAmount`) y los CSV
+(`rendition-csv.ts` solo reexporta `fmtAmount` y escribe números).
+
+### 15.3.1 Condición de publicación
+
+Aceptada por el Director el 2026-12-01: «`main` no se publica con esta fase
+hasta cerrar la fase 4 y las salidas de §15.3 (o devolverlas a su formato
+viejo); el PDF de estado de cuenta queda mezclado hasta la fase 5 y la
+decisión 4 de §9». Medido después de traer #844: el PDF ya no mezcla dentro
+de sí (todo en en-US), pero sí difiere de la pantalla hasta la fase 5.
+
+Pendientes de la fase 4 que dejan pantallas mezcladas, con formateador propio
+en en-US que la búsqueda por `"en-US"` no detecta:
+
+- `app/studio/(app)/reportes/embarques-sin-facturar/page.tsx:52-59` (KPI con
+  `fmtTotalUsd`; las filas ya usan `fmtUsd`). Basta `fmtUsd(importe)`, que
+  acepta el decimal exacto en texto.
+- `app/studio/(app)/direccion/_components/SinFacturarCard.tsx` (mismo `fmtTotalUsd`).
+- `app/studio/(app)/tesoreria/_components/TesoreriaClient.tsx`.
+
+### 15.3.2 Límites de la prueba servidor-navegador
+
+`e2e/cifras-servidor-navegador.spec.ts` es NO DISPONIBLE en CI: el job de
+calidad no corre Playwright. Corre en `pnpm verify` local (paso e2e) y a
+mano. Firefox no se probó: el proyecto Playwright solo trae Chromium, Chrome
+móvil y WebKit. La tabla sí corre en CI del lado de Node (Vitest), con el
+contrato de ICU.
 
 ### 15.4 Allowlist exacta
 
@@ -535,6 +571,9 @@ Pruebas nuevas:
 
 - `lib/shared/__tests__/cifras-salida.casos.ts`
 - `lib/shared/__tests__/cifras-salida.test.ts`
+- `lib/shared/__tests__/cifras-formateadores-propios.test.ts` (formateadores
+  reescritos de la fila 3: `formatCurrency`, `formatNumber`, `formatCostUsd`,
+  `formatTokens`, `formatRate`, `formatExpenseAmount`, `fmtUsdFicha`)
 - `e2e/cifras-servidor-navegador.spec.ts`
 
 Pruebas cuya expectativa de salida pasa de `1,234.50` a `1.234,50` (o a «—» y
@@ -551,7 +590,7 @@ convirtieron también para que sigan mirando algo:
 - `lib/studio/accounting/__tests__/ingreso-periodo.test.ts`
 - `lib/studio/costing/__tests__/types.test.ts`
 - `lib/studio/direccion/__tests__/queries.test.ts`
-- `lib/studio/pdf/__tests__/estado-de-cuenta-pdf.test.ts` (solo las dos notas compartidas con la pantalla)
+- `lib/studio/pdf/__tests__/moneda-impresos.test.ts` (solo las dos aserciones del formateador por defecto de las notas, el de pantalla; llegó con #844)
 - `lib/studio/renditions/__tests__/renditions.test.ts`
 - `app/portal/(app)/_components/PortalDashboardNorte.test.tsx`
 - `app/portal/(app)/facturas/[code]/comprobante/page.test.tsx`

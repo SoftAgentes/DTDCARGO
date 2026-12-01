@@ -1,8 +1,8 @@
 # SDD-0687 fase 3: formateador único
 
 - Owner: Worker `worker-0687-fase3` (subagente lanzado por el Director, Dir_DTD).
-- Ruta: `C:/Users/hailu/Desktop/Developer/DTDCARGO/.claude/worktrees/agent-adf39b63551947787`.
-- Rama: `SoftAgentes/0687-fase3-formateador-desde-main`, desde `origin/main` `d04ceab7b`.
+- Worktree: `agent-adf39b63551947787` (worktree del harness).
+- Rama: `SoftAgentes/0687-fase3-formateador-desde-main`, desde `origin/main` `d04ceab7b`; trae `main` `8d79e4529` (#843, #844) por merge.
 - SDD: 0687, §5 fila 3, §5.4, §6, §9; enmienda propia §15 (allowlist exacta).
 - Permisos del encargo: push de la rama propia y PR a `main`. Sin merge, sin
   publicar, sin producción, sin migraciones, sin datos reales.
@@ -75,6 +75,16 @@ Enfocadas (sobre la cabeza de la rama):
   que el equipo se suspendiera (hubo pruebas con duraciones de varias horas).
   Se descartó y se mataron sus procesos huérfanos.
 
+Ronda de la revisión (2026-12-01, después del merge de `8d79e4529`):
+
+- PASÓ `vitest` de `lib/shared`, `lib/money.test.ts`, `lib/studio/pdf`,
+  `lib/portal`, los avisos de pago reportado, WhatsApp del estimado,
+  rendiciones y `app/m`: 2.319 de 2.319 en 125 archivos. Incluye
+  `cifras-formateadores-propios.test.ts` (10 pruebas).
+- PASÓ `eslint` sobre los archivos tocados, `pnpm typecheck`, `pnpm docs:check`
+  y `pnpm sdd:check`.
+- NO EJECUTADO en esta ronda: `pnpm verify` completo (no lo pidió el Director).
+
 Mutante verificado: cambiar `LOCALE_SALIDA` a `en-US` rompe 26 de 44 pruebas de
 `cifras-salida.test.ts` y la prueba de navegador en Chromium; restaurado.
 
@@ -83,7 +93,10 @@ Mutante verificado: cambiar `LOCALE_SALIDA` a `en-US` rompe 26 de 44 pruebas de
 - `3fb884c22` feat(studio): formateador único (producto y pruebas nuevas).
 - `df1c92c13` test(studio): expectativas de salida en 1.234,50.
 - `cb06167ed` docs(sdd): enmienda §15 y handoff.
-- Commit de cierre de este handoff (resultados de verify).
+- `2068bd02d` docs(sdd): resultados de verify.
+- Ronda de la revisión (2026-12-01): merge de `main` `8d79e4529`, prueba
+  de las notas tras #844, pruebas directas de los formateadores reescritos,
+  §15.3 completa y condición de publicación.
 
 ## PR / BRANCH
 
@@ -106,20 +119,27 @@ puede cambiarlas.
 - Salidas de la fase 5 que cambian solas por usar `fmtUsd`/`fmtAmount`/
   `formatInvoiceAmount` (no se tocaron sus archivos): correo de resolución de
   reporte de pago, texto de WhatsApp del estimado (`lib/studio/quote-types.ts`),
-  rendición imprimible (`lib/studio/renditions/printable.ts`) y las notas de
-  anuladas y sobrepago dentro del PDF de estado de cuenta.
+  rendición imprimible (`lib/studio/renditions/printable.ts`), correo y
+  Telegram a admins por pago reportado (`lib/studio/payment-report-notify.ts:62`)
+  y WhatsApp del recibo del empleado (`app/m/emp/_components/ReciboTab.tsx:270`,
+  fase 6). Inventario completo en §15.3 de la spec. El PDF de estado de cuenta
+  ya no cambia: desde #844 sus notas usan el formateador del PDF.
 
 ## PENDIENTES DE ESTA TAREA
 
 - Revisión independiente (la lanza el Director) y CI verde en la cabeza exacta.
 - Sam puede cambiar las decisiones 3, 5, 7 y 8 antes de publicar.
+- Condición de publicación aceptada por el Director el 2026-12-01 (§15.3.1):
+  `main` no se publica con esta fase hasta cerrar la fase 4 y las salidas de
+  §15.3, o devolverlas a su formato viejo.
+- La prueba servidor-navegador es NO DISPONIBLE en CI y Firefox no se probó (§15.3.2).
 - **Pantallas mezcladas hasta la fase 4/5** (no se publica esta fase sola):
   - `app/studio/(app)/reportes/embarques-sin-facturar/page.tsx` y
     `app/studio/(app)/direccion/_components/SinFacturarCard.tsx`: KPI con
     `fmtTotalUsd` propio en en-US y filas con `fmtUsd` nuevo. Arreglo de una
     línea: `fmtUsd(importe)` acepta el decimal exacto en texto.
-  - PDF de estado de cuenta: totales en `USD 1,234.50` (formateador del PDF) y
-    notas en `USD 1.234,50`.
+  - PDF de estado de cuenta: todo en `USD 1,234.50` hasta la fase 5 y la
+    decisión 4 (difiere de la pantalla).
   - `TesoreriaClient.tsx`, `contabilidad/_components/format.ts` y
     `receipts/receipt-template.ts` (formateador propio `fmtAmount` en en-US).
 
