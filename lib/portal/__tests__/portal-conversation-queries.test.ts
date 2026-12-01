@@ -11,7 +11,12 @@
  * vacío, o muestra el hilo de un caso.
  */
 import { beforeEach, describe, expect, it } from "vitest";
-import { getPortalConversationId, getPortalLastReplyAt, getPortalThread } from "../portal-conversation-queries";
+import {
+  getPortalChatAnterior,
+  getPortalConversationId,
+  getPortalLastReplyAt,
+  getPortalThread,
+} from "../portal-conversation-queries";
 import {
   CLIENTE_A,
   CLIENTE_A2,
@@ -196,6 +201,40 @@ describe("lo de siempre no cambió", () => {
       author_name: "A", sent_at: new Date(Date.now() - 180 * 24 * 60 * 60 * 1000).toISOString(), external_msg_id: null,
     });
     expect((await getPortalThread(base.admin, CLIENTE_A)).some((m) => m.id === "viejo")).toBe(false);
+  });
+
+  it("«Conversaciones anteriores» no lleva la ventana de 90 días: el que escribió hace medio año la ve", async () => {
+    const chatId = await chatConRespuesta(base);
+    const viejo = new Date(Date.now() - 180 * 24 * 60 * 60 * 1000).toISOString();
+    // Un cliente que solo escribió hace medio año: el chat de hoy sale vacío…
+    base.filas("conversation_messages").splice(0);
+    base.filas("conversation_messages").push({
+      id: "viejo", tenant_id: TENANT_A, conversation_id: chatId, direction: "in", body: "De hace medio año.",
+      author_name: "A", sent_at: viejo, external_msg_id: null,
+    });
+    expect(await getPortalThread(base.admin, CLIENTE_A)).toEqual([]);
+    // …y «Conversaciones anteriores» sí lo trae.
+    expect((await getPortalChatAnterior(base.admin, CLIENTE_A)).map((m) => m.id)).toEqual(["viejo"]);
+  });
+
+  it("«Conversaciones anteriores» trae los 200 más recientes, en orden, y nunca un hilo de caso", async () => {
+    const chatId = await chatConRespuesta(base);
+    const inicio = Date.now() - 400 * 24 * 60 * 60 * 1000;
+    for (let i = 0; i < 205; i += 1) {
+      base.filas("conversation_messages").push({
+        id: `m${i}`, tenant_id: TENANT_A, conversation_id: chatId, direction: "in", body: `Mensaje ${i}`,
+        author_name: "A", sent_at: new Date(inicio + i * 60_000).toISOString(), external_msg_id: null,
+      });
+    }
+    base.encender(TENANT_A, "soporte_casos");
+    await crearCaso(base);
+    const anterior = await getPortalChatAnterior(base.admin, CLIENTE_A);
+    expect(anterior).toHaveLength(200);
+    expect(anterior.at(-1)?.id).toBe("respuesta-chat");
+    expect(anterior.some((m) => m.id === "m0")).toBe(false);
+    const fechas = anterior.map((m) => Date.parse(m.sentAt));
+    expect([...fechas].sort((x, y) => x - y)).toEqual(fechas);
+    expect(anterior.some((m) => m.body === "Llegó rota una caja.")).toBe(false);
   });
 
   it("un hilo archivado no cuenta", async () => {

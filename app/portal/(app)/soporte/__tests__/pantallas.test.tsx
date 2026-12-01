@@ -20,6 +20,7 @@ const h = vi.hoisted(() => ({
   principal: { userId: "u", tenantId: "t1", client: { id: "cli-a", markbox: "MB-A", name: "Cliente A" } } as unknown,
   casos: [] as unknown[] | null,
   chat: [] as unknown[],
+  chatViejo: [] as unknown[],
   bloqueado: false,
   leerHilo: vi.fn(),
   listarCasos: vi.fn(),
@@ -51,6 +52,8 @@ vi.mock("@/lib/portal/portal-claims", () => ({ listMyClaims: async () => [] }));
 vi.mock("@/lib/studio/reclamos/claim-evidence", () => ({ listClaimEvidence: async () => new Map() }));
 vi.mock("@/lib/portal/portal-conversation-queries", () => ({
   getPortalThread: async () => h.chat,
+  // «Conversaciones anteriores» lee toda la historia, sin la ventana de 90 días.
+  getPortalChatAnterior: async () => [...h.chat, ...h.chatViejo],
   getPortalConversationId: async () => (h.chat.length > 0 ? "hilo-chat" : null),
   listPortalConversationDigests: async () => [],
 }));
@@ -135,6 +138,7 @@ beforeEach(() => {
   h.bloqueado = false;
   h.casos = [];
   h.chat = [];
+  h.chatViejo = [];
   h.leerHilo.mockReset();
   h.listarCasos.mockReset();
   h.misCasos.mockReset();
@@ -201,6 +205,14 @@ describe("interruptor ENCENDIDO: el recorrido de ticket", () => {
     const props = h.misCasos.mock.calls[0][0] as { casos: unknown; chatAnterior: unknown[]; whatsapp: string };
     expect(props.casos).toEqual([caso()]);
     expect(props.chatAnterior).toEqual(chat);
+    // Encendido, la sección lee la historia completa: aparece aunque el cliente solo haya
+    // escrito hace más de 90 días.
+    cleanup();
+    h.misCasos.mockReset();
+    h.chat = [];
+    h.chatViejo = [{ ...chat[0], id: "viejo", sentAt: "2026-05-01T14:00:00.000Z" }];
+    await entrada();
+    expect((h.misCasos.mock.calls[0][0] as { chatAnterior: { id: string }[] }).chatAnterior.map((m) => m.id)).toEqual(["viejo"]);
     expect(props.whatsapp).toMatch(/^https:\/\/wa\.me\/\d+$/);
     // Solo el refresco lento: no hay un hilo de chat que escuchar.
     expect(screen.getByTestId("en-vivo")).toHaveAttribute("data-hilo", "");

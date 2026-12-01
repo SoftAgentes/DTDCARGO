@@ -11,6 +11,7 @@ import {
 } from "@/lib/portal/portal-types";
 import {
   getPortalThread,
+  getPortalChatAnterior,
   getPortalConversationId,
   listPortalConversationDigests,
   type PortalThreadMessage,
@@ -83,7 +84,7 @@ export default async function PortalSoportePage({
   if (principal && (await soporteCasosEncendido(admin, principal.tenantId))) {
     const [{ casos }, chatAnterior] = await Promise.all([
       listarMisCasos(supabase),
-      getPortalThread(admin, client.id).catch(() => [] as PortalThreadMessage[]),
+      getPortalChatAnterior(admin, client.id).catch(() => [] as PortalThreadMessage[]),
     ]);
     return (
       <div>

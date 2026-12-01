@@ -203,29 +203,49 @@ export async function getPortalThread(
     Date.now() - PORTAL_CLIENT_WINDOW_DAYS * 24 * 60 * 60 * 1000,
   ).toISOString();
 
-  const { data, error } = await admin
+  return mensajesDelChat(admin, chatId, { desde: cutoff });
+}
+
+type FilaDelChat = { id: string; direction: "in" | "out"; body: string; author_name: string | null; sent_at: string };
+
+/**
+ * Los mensajes del chat, en orden cronológico. Con `desde`, los primeros 200 desde esa fecha
+ * (lo de siempre); sin `desde`, los 200 más recientes de toda la historia.
+ */
+async function mensajesDelChat(
+  admin: SupabaseClient,
+  chatId: string,
+  de: { desde: string | null },
+): Promise<PortalThreadMessage[]> {
+  let consulta = admin
     .from("conversation_messages")
     .select("id, direction, body, author_name, sent_at")
-    .eq("conversation_id", chatId)
-    .gte("sent_at", cutoff)
-    .order("sent_at", { ascending: true })
-    .limit(200);
-
+    .eq("conversation_id", chatId);
+  if (de.desde) consulta = consulta.gte("sent_at", de.desde);
+  const { data, error } = await consulta.order("sent_at", { ascending: de.desde !== null }).limit(200);
   if (error || !data) return [];
-
-  return (
-    data as Array<{
-      id: string;
-      direction: "in" | "out";
-      body: string;
-      author_name: string | null;
-      sent_at: string;
-    }>
-  ).map((m) => ({
+  const filas = data as FilaDelChat[];
+  const cronologico = de.desde ? filas : [...filas].reverse();
+  return cronologico.map((m) => ({
     id: m.id,
     direction: m.direction,
     body: m.body,
     authorName: m.author_name,
     sentAt: m.sent_at,
   }));
+}
+
+/**
+ * «Conversaciones anteriores» (SDD-0719 §4.7, S-8): el chat de antes, de solo lectura, con
+ * `soporte_casos` encendido. La spec la muestra siempre que el cliente haya escrito alguna vez,
+ * así que NO lleva la ventana de 90 días del chat de hoy (revisión de la PR #871): trae los 200
+ * mensajes más recientes de toda la historia. Con el interruptor apagado no se usa.
+ */
+export async function getPortalChatAnterior(
+  admin: SupabaseClient,
+  clientId: string,
+): Promise<PortalThreadMessage[]> {
+  const chatId = await hiloDelChat(admin, clientId);
+  if (!chatId) return [];
+  return mensajesDelChat(admin, chatId, { desde: null });
 }

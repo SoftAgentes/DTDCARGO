@@ -48,7 +48,7 @@
             "lib/portal/soporte-casos/base.ts:140",
             "lib/portal/soporte-casos/base.ts:151",
             "lib/portal/soporte-casos/base.ts:159",
-            "lib/portal/soporte-casos/base.ts:335"
+            "lib/portal/soporte-casos/base.ts:386"
           ]
         },
         {
@@ -67,7 +67,7 @@
           "degradation": "Sin la 0574 no existe la fila soporte_casos en feature_flags: el interruptor se lee apagado (y ante cualquier error, apagado). Las pantallas, acciones y lecturas de casos solo llaman a las tres funciones, a la tabla de archivos y a last_resolved_at con el interruptor encendido."
         },
         {
-          "site": "app/portal/(app)/soporte/actions.ts:83",
+          "site": "app/portal/(app)/soporte/actions.ts:85",
           "contains": "return { fallo: COPY.errores.apagado } as const;",
           "degradation": "Toda acción de casos (crear, responder, pedir permiso, quitar archivo) para aquí con el interruptor apagado: responde «no disponible» sin tocar la base ni el depósito."
         },
@@ -77,7 +77,7 @@
           "degradation": "«Nuevo caso» y el detalle de un caso responden 404 con el interruptor apagado, como hoy: no leen casos ni hilos."
         },
         {
-          "site": "app/portal/(app)/soporte/page.tsx:83",
+          "site": "app/portal/(app)/soporte/page.tsx:84",
           "contains": "if (principal && (await soporteCasosEncendido(admin, principal.tenantId))) {",
           "degradation": "Apagado, la entrada de Soporte es la de hoy y no llama a portal_casos_listar."
         },
