@@ -244,10 +244,12 @@ describe("emitirPreordenesExc0674Action (SDD-0690)", () => {
     expect(estado.correos).toEqual([]);
   });
 
-  it("SDD-0718: versiones de ids que no se emiten, o sin número, se rechazan sin llamar a la RPC", async () => {
+  it("SDD-0718: versiones que no cubren exactamente los ids, o sin número, se rechazan sin llamar a la RPC", async () => {
     expect((await emitirPreordenesExc0674Action(C64, [P1], "Confirmado", { [P2]: "1" })).ok).toBe(false);
     expect((await emitirPreordenesExc0674Action(C64, [P1], "Confirmado", { [P1]: "x" })).ok).toBe(false);
     expect((await emitirPreordenesExc0674Action(C64, [P1], "Confirmado", {})).ok).toBe(false);
+    // Un id que se emite sin su versión tampoco pasa.
+    expect((await emitirPreordenesExc0674Action(C64, [P1, P2], "Confirmado", { [P1]: "4" })).ok).toBe(false);
     expect(estado.llamadas).toEqual([]);
   });
 });

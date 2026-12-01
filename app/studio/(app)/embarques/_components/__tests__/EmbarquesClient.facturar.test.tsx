@@ -707,3 +707,96 @@ describe("EmbarquesClient · editar ítems y precios antes de facturar (SDD-0718
     expect(mocks.accionPreordenes).not.toHaveBeenCalled();
   });
 });
+
+describe("EmbarquesClient · Facturar tras un conflicto (revisión de la SDD-0718)", () => {
+  const CAMBIO = "Una pre-orden cambió mientras la revisabas. No se emitió ninguna factura: vuelve a abrir la previsualización.";
+  // Otra persona guardó la pre-orden: versión 4 y otro total (140 + 16 % = 162,40).
+  const PO_I1_V4 = preorden("i1", "F-PO-1", "DTD-1001", [{ desc: "Flete DDP", qty: 1, unitPrice: 140 }], "4");
+
+  async function abrirYEmitir() {
+    render(
+      <EmbarquesClient pestanaInicial="all" shipments={ENVIOS} adjuntos={undefined} contenedores={DATOS} facturacion={FACTURACION} montos={MONTOS_PO} />,
+    );
+    await abrir("DDP 64");
+    await userEvent.click(within(region("DDP 64")).getAllByRole("button", { name: "Facturar" })[0]);
+    await userEvent.click(within(await screen.findByTestId("previsualizacion")).getByRole("button", { name: "Facturar" }));
+  }
+
+  it("el último sí muestra cajas y CBM del cliente", async () => {
+    await abrirYEmitir();
+    expect(screen.getByTestId("ultimo-si").textContent).toContain("2 envíos · 15 cajas · 3,00 m³");
+  });
+
+  it("si la emisión choca con un cambio, se relee: el último sí muestra el total nuevo y el siguiente intento lleva la versión nueva", async () => {
+    mocks.accionPreordenes.mockResolvedValueOnce({ ok: false, error: CAMBIO });
+    await abrirYEmitir();
+    mocks.leer.mockImplementation(async () => ({ ok: true, preordenes: [PO_I1_V4], ivaNueva: IVA }));
+    await userEvent.click(within(screen.getByTestId("ultimo-si")).getByRole("button", { name: "Sí, emitir" }));
+    expect(mocks.accionPreordenes).toHaveBeenLastCalledWith("c64", ["i1"], "Confirmado", { i1: "3" });
+    const ultimo = screen.getByTestId("ultimo-si");
+    expect(ultimo.textContent).toContain("cambió mientras la revisabas");
+    expect(await within(ultimo).findByText("$162,40")).toBeTruthy();
+    await userEvent.click(within(ultimo).getByRole("button", { name: "Sí, emitir" }));
+    expect(mocks.accionPreordenes).toHaveBeenLastCalledWith("c64", ["i1"], "Confirmado", { i1: "4" });
+  });
+
+  it("tras un conflicto, cerrar y volver a abrir relee la pre-orden y emite con la versión nueva", async () => {
+    mocks.accionPreordenes.mockResolvedValueOnce({ ok: false, error: CAMBIO });
+    await abrirYEmitir();
+    await userEvent.click(within(screen.getByTestId("ultimo-si")).getByRole("button", { name: "Sí, emitir" }));
+    await userEvent.click(within(screen.getByTestId("ultimo-si")).getByRole("button", { name: "Volver" }));
+    await userEvent.click(within(screen.getByTestId("previsualizacion")).getByRole("button", { name: "Cancelar" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+
+    mocks.leer.mockClear();
+    mocks.leer.mockImplementation(async () => ({ ok: true, preordenes: [PO_I1_V4], ivaNueva: IVA }));
+    await userEvent.click(within(region("DDP 64")).getAllByRole("button", { name: "Facturar" })[0]);
+    expect(mocks.leer).toHaveBeenCalledWith("c64", ["i1"]);
+    const previa = screen.getByTestId("previsualizacion");
+    expect((await within(previa).findByTestId("preview-total")).textContent).toBe("$162,40");
+    await userEvent.click(within(previa).getByRole("button", { name: "Facturar" }));
+    await userEvent.click(within(screen.getByTestId("ultimo-si")).getByRole("button", { name: "Sí, emitir" }));
+    expect(mocks.accionPreordenes).toHaveBeenLastCalledWith("c64", ["i1"], "Confirmado", { i1: "4" });
+  });
+
+  it("tras un conflicto en el editor, se relee y el siguiente guardado lleva la versión nueva", async () => {
+    mocks.guardar.mockResolvedValueOnce({
+      ok: false,
+      error: "La factura cambió mientras trabajabas. Recarga y revisa los datos antes de volver a intentar.",
+    });
+    render(
+      <EmbarquesClient pestanaInicial="all" shipments={ENVIOS} adjuntos={undefined} contenedores={DATOS} facturacion={FACTURACION} montos={MONTOS_PO} />,
+    );
+    await abrir("DDP 64");
+    await userEvent.click(within(region("DDP 64")).getAllByRole("button", { name: "Facturar" })[0]);
+    await userEvent.click(within(await screen.findByTestId("previsualizacion")).getByRole("button", { name: "Editar ítems y precios" }));
+    mocks.leer.mockImplementation(async () => ({ ok: true, preordenes: [PO_I1_V4], ivaNueva: IVA }));
+    await userEvent.click(within(screen.getByTestId("editor-preorden")).getByRole("button", { name: "Guardar y volver a la previsualización" }));
+    expect(mocks.guardar).toHaveBeenLastCalledWith("c64", "i1", "3", [{ desc: "Flete DDP", qty: 1, unitPrice: 129.53 }]);
+    // El editor sigue abierto con el aviso y ya con las líneas de la versión nueva.
+    expect(screen.getByTestId("editor-preorden").textContent).toContain("La factura cambió mientras trabajabas");
+    expect(within(screen.getByTestId("editor-preorden")).getByTestId("editor-total").textContent).toBe("$162,40");
+    mocks.guardar.mockResolvedValueOnce({ ok: true, preorden: PO_I1_V4 });
+    await userEvent.click(within(screen.getByTestId("editor-preorden")).getByRole("button", { name: "Guardar y volver a la previsualización" }));
+    expect(mocks.guardar).toHaveBeenLastCalledWith("c64", "i1", "4", [{ desc: "Flete DDP", qty: 1, unitPrice: 140 }]);
+  });
+
+  it("doble clic en «Sí, emitir» emite una sola vez", async () => {
+    mocks.accionPreordenes.mockImplementation(() => new Promise(() => {}));
+    await abrirYEmitir();
+    await userEvent.dblClick(within(screen.getByTestId("ultimo-si")).getByRole("button", { name: "Sí, emitir" }));
+    expect(mocks.accionPreordenes).toHaveBeenCalledTimes(1);
+  });
+
+  it("si la base emitió otro total que el previsualizado, se avisa", async () => {
+    mocks.accionPreordenes.mockResolvedValue({ ok: true, facturas: [{ clientMarkbox: "DTD-1001", invoiceCode: "F-PO-1", totalUsd: 151 }] });
+    await abrirYEmitir();
+    await userEvent.click(within(screen.getByTestId("ultimo-si")).getByRole("button", { name: "Sí, emitir" }));
+    expect(mocks.show).toHaveBeenCalledWith(
+      expect.objectContaining({
+        tone: "warning",
+        message: "La factura F-PO-1 se emitió por $151,00, distinto de lo previsualizado ($150,25). Revísala en Facturación.",
+      }),
+    );
+  });
+});

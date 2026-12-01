@@ -200,13 +200,25 @@ export function FacturarContenedor({
     const po = preordenDe(c);
     setErrorEditor(undefined);
     setErrorEmision(undefined);
-    const sinPreorden = !po && !detalles[mb];
-    setFlujo((f) => ({ modo: f?.modo ?? modo, mb, editor: sinPreorden, ultimoSi: false }));
-    if (sinPreorden) {
+    const invoiceId = detalles[mb]?.invoiceId ?? po?.invoiceId;
+    setFlujo((f) => ({ modo: f?.modo ?? modo, mb, editor: !invoiceId, ultimoSi: false }));
+    if (!invoiceId) {
       if (!ivaNueva) void cargar([]);
       return;
     }
-    if (po && !detalles[mb]) void cargar([{ mb, invoiceId: po.invoiceId }]);
+    // Siempre se relee al abrir: lo leído antes puede estar viejo (otra persona guardó o un conflicto).
+    // Mientras tanto no se muestra la versión vieja, para que nadie la emita.
+    olvidar([mb]);
+    void cargar([{ mb, invoiceId }]);
+  }
+
+  /** Quita lo leído de esos clientes (las líneas originales se conservan para resaltar los cambios). */
+  function olvidar(mbs: string[]) {
+    setDetalles((d) => {
+      const n = { ...d };
+      for (const mb of mbs) delete n[mb];
+      return n;
+    });
   }
 
   /** §5 · La lista de pendientes, con el total de cada uno leído de su pre-orden. */
@@ -214,10 +226,15 @@ export function FacturarContenedor({
     setErrorLectura(undefined);
     setErrorEmision(undefined);
     setFlujo({ modo: "todo", mb: null, editor: false, ultimoSi: false });
-    const faltan = conPreorden
-      .map((c) => ({ mb: claveMarkbox(c.clientMarkbox), invoiceId: preordenDe(c)!.invoiceId }))
-      .filter((x) => !detalles[x.mb]);
-    if (faltan.length > 0 || !ivaNueva) void cargar(faltan);
+    // Todas las pre-órdenes de la lista, también las creadas aquí, releídas: la lista emite lo que muestra.
+    const todas = revisables
+      .map((c) => {
+        const mb = claveMarkbox(c.clientMarkbox);
+        return { mb, invoiceId: detalles[mb]?.invoiceId ?? preordenDe(c)?.invoiceId };
+      })
+      .filter((x): x is { mb: string; invoiceId: string } => !!x.invoiceId);
+    olvidar(todas.map((x) => x.mb));
+    void cargar(todas);
   }
 
   /** Cierra la previsualización: en «Facturar todo» se vuelve a la lista. */
@@ -256,6 +273,9 @@ export function FacturarContenedor({
       }
       if (!r.ok) {
         setErrorEditor(r.error);
+        // Si fue un conflicto, lo que se tiene está viejo: se relee para que el próximo intento parta de
+        // la versión actual (el editor vuelve a abrir con las líneas nuevas).
+        if (actual) void cargar([{ mb, invoiceId: actual.invoiceId }]);
         return;
       }
       const preorden = r.preorden;
@@ -284,8 +304,17 @@ export function FacturarContenedor({
       const r: ResultadoFacturarExc0674 = await acciones.emitir(consolidationId, ids, "Confirmado", versiones);
       if (!r.ok) {
         setErrorEmision(r.error);
+        // Se releen: si cambiaron, el último sí muestra el total nuevo y el próximo «Sí, emitir» lleva la
+        // versión nueva en vez de fallar otra vez.
+        void cargar(filas.map((f) => ({ mb: claveMarkbox(f.cliente.clientMarkbox), invoiceId: f.preorden.invoiceId })));
         return;
       }
+      // Lo emitido tiene que ser lo previsualizado; si la base devolvió otro total, se avisa.
+      const vistos = new Map(filas.map((f) => [claveMarkbox(f.cliente.clientMarkbox), f.preorden.total]));
+      const distintas = r.facturas.filter((f) => {
+        const visto = vistos.get(claveMarkbox(f.clientMarkbox));
+        return visto != null && Math.round(visto * 100) !== Math.round(f.totalUsd * 100);
+      });
       setFlujo(null);
       setDetalles((d) => {
         const n = { ...d };
@@ -303,6 +332,16 @@ export function FacturarContenedor({
         scope: "module",
         dedupeKey: `shipments:exc0674:${consolidationId}:${r.facturas.map((f) => f.invoiceCode).join(",")}`,
       });
+      for (const f of distintas) {
+        toast.show({
+          eventKey: "shipments:exc0674-total-distinto",
+          tone: "warning",
+          message: `La factura ${f.invoiceCode} se emitió por ${fmtUsd(f.totalUsd)}, distinto de lo previsualizado (${fmtUsd(vistos.get(claveMarkbox(f.clientMarkbox)) ?? 0)}). Revísala en Facturación.`,
+          priority: "high",
+          scope: "module",
+          dedupeKey: `shipments:exc0674:distinto:${f.invoiceCode}`,
+        });
+      }
     });
   }
 

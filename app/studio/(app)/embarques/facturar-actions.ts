@@ -147,7 +147,11 @@ export async function emitirPreordenesExc0674Action(
 
   if (versiones !== undefined) {
     const vistos = Object.keys(versiones ?? {});
-    if (vistos.length === 0 || vistos.some((id) => !ids.has(id) || !/^\d+$/.test(String(versiones[id])))) {
+    // Exactamente los ids que se emiten, cada uno con su versión: ninguno pasa sin comprobar.
+    if (
+      vistos.length !== ids.size ||
+      vistos.some((id) => !ids.has(id) || !/^\d+$/.test(String(versiones[id])))
+    ) {
       return { ok: false, error: "La lista de pre-órdenes no es válida." };
     }
     const { data: filas, error: errLectura } = await supabase
