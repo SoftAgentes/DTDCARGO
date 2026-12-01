@@ -3,8 +3,8 @@
 - Owner: Worker (subagente de la sesión del Director), sin claim de harness.
 - Rama: `SoftAgentes/0718-ui-check-restos`, desde `origin/main` 90a69ec60.
 - SDD: 0718 (facturar con previsualización; sigue `approved`, sin cambios en la spec).
-- Carril: rápido en principio (solo UI Studio y pruebas). Sin migraciones, sin cambios de montos, versiones ni emisión.
-  Lo decide `node scripts/carril.mjs`; el Director lo confirma.
+- Carril: con revisión previa. `node scripts/carril.mjs` la manda ahí (regla facturacion-pagos-montos) porque los archivos
+  tocan la facturación, aunque no hay migraciones ni cambios de montos, versiones ni emisión. Lo confirma el Director.
 
 ## Objetivo
 

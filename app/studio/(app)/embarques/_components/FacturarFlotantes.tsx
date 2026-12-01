@@ -156,6 +156,10 @@ function Flotante({
         </h2>
         <div
           data-testid="flotante-cuerpo"
+          // Con teclado, Firefox solo desplaza un contenedor con scroll si es enfocable.
+          tabIndex={0}
+          role="region"
+          aria-labelledby={tituloId}
           style={{
             flex: "1 1 auto",
             minHeight: 0,
