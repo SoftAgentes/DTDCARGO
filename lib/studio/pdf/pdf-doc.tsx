@@ -6,6 +6,7 @@
  */
 
 import { Text, View, StyleSheet } from "@react-pdf/renderer";
+import { fmtUsd } from "@/lib/shared/cifras";
 
 export const PDF = {
   WINE: "#7F0F1A",
@@ -16,12 +17,12 @@ export const PDF = {
   BORDER: "#E5E7EB",
 } as const;
 
-/** Formato monetario USD con separador de miles (sin signo; el caller pone "-"). */
+/**
+ * Formato monetario USD, `$1.234,50`, con el formateador único (SDD-0687
+ * fase 5). Sin signo: el caller pone "-". Número no válido: «—».
+ */
 export function usd(n: number): string {
-  return (
-    "$" +
-    Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-  );
+  return fmtUsd(Math.abs(n));
 }
 
 const styles = StyleSheet.create({

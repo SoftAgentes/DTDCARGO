@@ -1,8 +1,8 @@
 /**
  * SDD-0687 fase 4 (grupo B): las cifras que se ven en Fiscal pasan por el
  * formateador único (`1.234,50`, `16,00%`). El libro y los comprobantes
- * impresos (window.print) conservan `1,234.50` hasta la fase 5: se comprueba
- * también, para que el cambio de pantalla no arrastre el documento del contador.
+ * impresos (window.print) cambian en la fase 5 (decisión 4 A de Sam,
+ * 2026-12-01) y se comprueban aparte: mismo formato, sin restos de `1,234.50`.
  * Datos inventados.
  */
 import { cleanup, render, screen, within } from "@testing-library/react";
@@ -84,16 +84,20 @@ describe("Fiscal · cifras en pantalla (SDD-0687)", () => {
     expect(screen.getByText(/^16,00%: base/)).toBeInTheDocument();
   });
 
-  it("el libro impreso conserva 1,234.50 hasta la fase 5", () => {
+  it("el libro impreso va en 1.234,50 como la pantalla (fase 5, decisión 4 A)", () => {
     render(
       <ToastProvider>
         <FiscalClient tab="ventas" period="2026-07" settings={SETTINGS} canEditConfig={false} sales={[VENTA]} />
       </ToastProvider>,
     );
     const papel = within(impreso());
-    expect(papel.getAllByText("12,345.50").length).toBeGreaterThan(0);
-    expect(papel.getAllByText("16.00%").length).toBeGreaterThan(0);
-    expect(papel.queryByText("12.345,50")).toBeNull();
+    // Fila y fila de totales: base, IVA y total.
+    expect(papel.getAllByText("12.345,50")).toHaveLength(2);
+    expect(papel.getAllByText("1.975,28")).toHaveLength(2);
+    expect(papel.getAllByText("14.320,78")).toHaveLength(2);
+    expect(papel.getByText("16,00%")).toBeInTheDocument();
+    expect(papel.queryByText("12,345.50")).toBeNull();
+    expect(papel.queryByText("16.00%")).toBeNull();
   });
 
   it("Retenciones muestra base, porcentaje, retenido y KPI en 1.234,50", () => {
@@ -111,8 +115,13 @@ describe("Fiscal · cifras en pantalla (SDD-0687)", () => {
     // KPI de Retención IVA (solo emitidos).
     expect(screen.getAllByText("925,88").length).toBeGreaterThanOrEqual(2);
 
+    // Comprobante impreso (fase 5, decisión 4 A): el mismo formato.
     const papel = within(impreso());
-    expect(papel.getByText("1,234.50")).toBeInTheDocument();
-    expect(papel.getByText("75.00%")).toBeInTheDocument();
+    expect(papel.getByText("1.234,50")).toBeInTheDocument();
+    expect(papel.getByText("75,00%")).toBeInTheDocument();
+    expect(papel.getByText("925,88")).toBeInTheDocument();
+    expect(papel.queryByText("1,234.50")).toBeNull();
+    expect(papel.queryByText("75.00%")).toBeNull();
+    expect(impreso().textContent).toContain("Retención de IVA: 925,88");
   });
 });

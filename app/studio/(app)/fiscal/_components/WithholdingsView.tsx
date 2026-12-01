@@ -41,15 +41,8 @@ function fmtPct(n: number): string {
   return `${fmtNumero(n, { min: 2, max: 2 })}%`;
 }
 
-// Comprobantes impresos (window.print, «Guardar como PDF»): documento para el
-// contador. Conserva `1,234.50` hasta que la fase 5 de SDD-0687 decida el
-// formato de lo que sale del sistema (decisión 4 de §9). No lo uses en pantalla.
-function fmtMoneyImpreso(n: number): string {
-  return n.toLocaleString("en-US", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
-}
+// Comprobantes impresos (window.print, «Guardar como PDF»): el mismo formato
+// que la pantalla, `1.234,50` y `75,00%` (SDD-0687 fase 5, decisión 4 A de Sam).
 
 const thStyle: React.CSSProperties = {
   textAlign: "left",
@@ -384,9 +377,9 @@ export function WithholdingsView({
             withholdingTypeShort(r.withholdingType),
             r.supplierName,
             r.rif ?? "—",
-            fmtMoneyImpreso(r.base),
-            `${r.pct.toFixed(2)}%`,
-            fmtMoneyImpreso(r.amount),
+            fmtAmount(r.base),
+            fmtPct(r.pct),
+            fmtAmount(r.amount),
             withholdingStatusLabel(r.status),
           ])}
           totals={totals}
@@ -469,8 +462,8 @@ function PrintLayout({
         </tbody>
       </table>
       <div className="fp-foot">
-        Retención de IVA: {fmtMoneyImpreso(totals.iva)} · Retención de ISLR:{" "}
-        {fmtMoneyImpreso(totals.islr)} (solo emitidos). Generado desde DTD Studio.
+        Retención de IVA: {fmtAmount(totals.iva)} · Retención de ISLR:{" "}
+        {fmtAmount(totals.islr)} (solo emitidos). Generado desde DTD Studio.
       </div>
       <style>{`
         #dtd-fiscal-print { display: none; }
