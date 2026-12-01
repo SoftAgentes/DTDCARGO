@@ -10,6 +10,7 @@
  */
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { soporteCasosEncendido } from "./soporte-casos/interruptor";
 
 /**
  * Ventana rodante del hilo del lado del CLIENTE (SDD-0148 · retención): el cliente
@@ -20,6 +21,75 @@ import type { SupabaseClient } from "@supabase/supabase-js";
  */
 export const PORTAL_CLIENT_WINDOW_DAYS = 90;
 
+/**
+ * SDD-0719: desde la 0574 un cliente puede tener, además de su chat, un hilo `portal` por
+ * cada caso. «El hilo del portal» de este archivo es SIEMPRE el chat: el que no tiene caso.
+ * El filtro va con el interruptor encendido o apagado: si se encendió, se crearon casos y se
+ * volvió a apagar, sin el filtro `.maybeSingle()` encontraría varios hilos y el chat saldría
+ * vacío, o mostraría el hilo de un caso.
+ */
+const COLUMNA_DEL_CASO = "case_claim_id";
+
+/** Marca del acuse que el sistema deja en cada caso: no es una respuesta del equipo. */
+const PREFIJO_ACUSE = "acuse:";
+
+function hilosVivosDelPortal(admin: SupabaseClient, clientId: string, columnas: string) {
+  return admin
+    .from("conversations")
+    .select(columnas)
+    .eq("client_id", clientId)
+    .eq("channel", "portal")
+    .is("deleted_at", null);
+}
+
+/**
+ * El hilo del chat del cliente (el `portal` vivo sin caso), o null.
+ *
+ * Una base sin la 0574 no tiene la columna del caso y responde 42703: ahí no puede haber
+ * hilos de caso, así que se consulta como siempre.
+ */
+async function hiloDelChat(admin: SupabaseClient, clientId: string): Promise<string | null> {
+  const sinCaso = await hilosVivosDelPortal(admin, clientId, "id")
+    .is(COLUMNA_DEL_CASO, null)
+    .maybeSingle<{ id: string }>();
+  if (!sinCaso.error) return sinCaso.data?.id ?? null;
+  if (sinCaso.error.code !== "42703") return null;
+  const { data } = await hilosVivosDelPortal(admin, clientId, "id").maybeSingle<{ id: string }>();
+  return data?.id ?? null;
+}
+
+/**
+ * La última respuesta del equipo en los casos del cliente, sin contar el acuse. Solo con
+ * `soporte_casos` encendido: apagado, los casos no se ven en el portal y no encienden el
+ * punto. Sin la 0574 la consulta falla y devuelve null.
+ */
+async function ultimaRespuestaEnCasos(admin: SupabaseClient, clientId: string): Promise<string | null> {
+  const { data: hilos, error } = await hilosVivosDelPortal(admin, clientId, "id, tenant_id").not(
+    COLUMNA_DEL_CASO,
+    "is",
+    null,
+  );
+  const deCaso = (error ? [] : ((hilos ?? []) as unknown as Array<{ id: string; tenant_id: string }>));
+  if (deCaso.length === 0) return null;
+  if (!(await soporteCasosEncendido(admin, deCaso[0].tenant_id))) return null;
+
+  const { data } = await admin
+    .from("conversation_messages")
+    .select("sent_at, external_msg_id")
+    .in(
+      "conversation_id",
+      deCaso.map((h) => h.id),
+    )
+    .eq("direction", "out")
+    .order("sent_at", { ascending: false })
+    .limit(50);
+  const respuestas = ((data ?? []) as Array<{ sent_at: string; external_msg_id: string | null }>)
+    .filter((m) => !(m.external_msg_id ?? "").startsWith(PREFIJO_ACUSE))
+    .map((m) => m.sent_at)
+    .sort((a, b) => (Date.parse(b) || 0) - (Date.parse(a) || 0));
+  return respuestas[0] ?? null;
+}
+
 export type PortalThreadMessage = {
   id: string;
   direction: "in" | "out";
@@ -29,8 +99,9 @@ export type PortalThreadMessage = {
 };
 
 /**
- * Timestamp del ÚLTIMO mensaje del equipo (direction='out') en el hilo `portal`
- * del cliente, o null si no hay respuestas. Sirve para el badge de no-leídos del
+ * Timestamp del ÚLTIMO mensaje del equipo (direction='out') en el chat `portal`
+ * del cliente y, con `soporte_casos` encendido, en sus casos (sin contar el acuse
+ * del sistema, SDD-0719), o null si no hay respuestas. Sirve para el badge de no-leídos del
  * nav del portal (SDD-0148 #4): el client compara este ISO con lo que guardó en
  * localStorage la última vez que abrió Soporte → punto si hay algo más nuevo.
  * Best-effort (admin, scope por client_id); null ante cualquier problema.
@@ -39,19 +110,22 @@ export async function getPortalLastReplyAt(
   admin: SupabaseClient,
   clientId: string,
 ): Promise<string | null> {
-  const { data: conv } = await admin
-    .from("conversations")
-    .select("id")
-    .eq("client_id", clientId)
-    .eq("channel", "portal")
-    .is("deleted_at", null)
-    .maybeSingle<{ id: string }>();
-  if (!conv) return null;
+  const [enChat, enCasos] = await Promise.all([
+    ultimaRespuestaEnChat(admin, clientId),
+    ultimaRespuestaEnCasos(admin, clientId).catch(() => null),
+  ]);
+  if (!enChat || !enCasos) return enChat ?? enCasos;
+  return Date.parse(enCasos) > Date.parse(enChat) ? enCasos : enChat;
+}
+
+async function ultimaRespuestaEnChat(admin: SupabaseClient, clientId: string): Promise<string | null> {
+  const chatId = await hiloDelChat(admin, clientId);
+  if (!chatId) return null;
 
   const { data } = await admin
     .from("conversation_messages")
     .select("sent_at")
-    .eq("conversation_id", conv.id)
+    .eq("conversation_id", chatId)
     .eq("direction", "out")
     .order("sent_at", { ascending: false })
     .limit(1)
@@ -60,7 +134,7 @@ export async function getPortalLastReplyAt(
 }
 
 /**
- * Id del hilo `portal` del cliente (o null si aún no escribió). Lo usa la pantalla
+ * Id del hilo `portal` del chat del cliente, el que no es de un caso (o null si aún no escribió). Lo usa la pantalla
  * de Soporte para el subscribe de realtime (SDD-0148 #3): el componente client se
  * suscribe a `conversation_messages` filtrando por este id. Best-effort.
  */
@@ -68,14 +142,7 @@ export async function getPortalConversationId(
   admin: SupabaseClient,
   clientId: string,
 ): Promise<string | null> {
-  const { data } = await admin
-    .from("conversations")
-    .select("id")
-    .eq("client_id", clientId)
-    .eq("channel", "portal")
-    .is("deleted_at", null)
-    .maybeSingle<{ id: string }>();
-  return data?.id ?? null;
+  return hiloDelChat(admin, clientId);
 }
 
 /**
@@ -119,7 +186,7 @@ export async function listPortalConversationDigests(
 }
 
 /**
- * El hilo del canal `portal` del cliente (mensajes cronológicos). Recibe el
+ * El hilo del chat del canal `portal` del cliente, nunca el de un caso (mensajes cronológicos). Recibe el
  * ADMIN client + el client_id resuelto por sesión. Devuelve [] si no hay hilo
  * todavía. Scope EXPLÍCITO por client_id + channel='portal'.
  */
@@ -127,15 +194,8 @@ export async function getPortalThread(
   admin: SupabaseClient,
   clientId: string,
 ): Promise<PortalThreadMessage[]> {
-  const { data: conv } = await admin
-    .from("conversations")
-    .select("id")
-    .eq("client_id", clientId)
-    .eq("channel", "portal")
-    .is("deleted_at", null)
-    .maybeSingle<{ id: string }>();
-
-  if (!conv) return [];
+  const chatId = await hiloDelChat(admin, clientId);
+  if (!chatId) return [];
 
   // Ventana rodante del cliente (retención · SDD-0148): solo los últimos N días.
   // Filtro de LECTURA, no borra — el registro completo sigue en la DB para el ERP.
@@ -146,7 +206,7 @@ export async function getPortalThread(
   const { data, error } = await admin
     .from("conversation_messages")
     .select("id, direction, body, author_name, sent_at")
-    .eq("conversation_id", conv.id)
+    .eq("conversation_id", chatId)
     .gte("sent_at", cutoff)
     .order("sent_at", { ascending: true })
     .limit(200);
