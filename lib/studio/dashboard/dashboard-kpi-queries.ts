@@ -14,15 +14,15 @@
  * les pone "—" (D-7).
  */
 
-import { fmtNumero, fmtNumeroCompacto, fmtUsdCompact } from "@/lib/shared/cifras";
+import { fmtNumero, fmtUsdCompact } from "@/lib/shared/cifras";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { fetchAllPaged } from "@/lib/db/paginate";
 import { isOverdue, type InvoiceStatus } from "@/lib/studio/invoice-types";
 import {
-  otrasMonedas,
-  sumarEnMoneda,
-  type MontosPorMoneda,
-} from "@/lib/studio/montos-por-moneda";
+  fmtEnMonedaOriginal,
+  sumarEnDolares,
+  type MontoConTasa,
+} from "@/lib/shared/montos-en-dolares";
 import {
   mesEnCurso,
   resumirIngreso,
@@ -94,9 +94,9 @@ export async function financeInvoiceKpis(
   const monthRevenue = delMes.facturado.total;
 
   let dueCount = 0;
-  // SDD-0687 §20 · el saldo por cobrar se suma en la moneda de cada factura:
-  // la cifra es solo USD y las otras monedas van aparte, sin convertir.
-  const pendiente: MontosPorMoneda = {};
+  // SDD-0687 §21 · todo en dólares: el saldo de cada factura pasa a USD con
+  // SU tasa guardada; el que no tiene tasa no suma y se avisa en su moneda.
+  const pendiente: MontoConTasa[] = [];
 
   for (const raw of data as Record<string, unknown>[]) {
     const status = raw.status as InvoiceStatus;
@@ -108,15 +108,20 @@ export async function financeInvoiceKpis(
 
     if (status !== "borrador") {
       if (balance > 0) {
-        sumarEnMoneda(pendiente, raw.currency, balance);
+        pendiente.push({
+          amount: Math.round(balance * 100) / 100,
+          currency: (raw.currency as string | null) || "USD",
+          fxRate: raw.fx_rate as number | string | null,
+        });
         if (isOverdue({ due_date: due, status })) dueCount += 1;
       }
     }
   }
 
-  const pending = pendiente.USD ?? 0;
-  const aparte = otrasMonedas(pendiente)
-    .map((o) => `${o.currency} ${fmtNumeroCompacto(o.monto)}`)
+  const porCobrar = sumarEnDolares(pendiente);
+  const pending = porCobrar.usd;
+  const sinTasa = porCobrar.sinTasaPorMoneda
+    .map((o) => fmtEnMonedaOriginal(o.amount, o.currency))
     .join(" · ");
 
   const ytdCount = delAnio.facturas;
@@ -148,8 +153,8 @@ export async function financeInvoiceKpis(
     },
     pendingCollect: {
       value: money(pending),
-      sub: aparte ? `saldo por cobrar en USD · aparte ${aparte}` : "saldo por cobrar",
-      tone: pending > 0 || aparte ? "info" : "success",
+      sub: sinTasa ? `saldo por cobrar · sin tasa, fuera del total: ${sinTasa}` : "saldo por cobrar",
+      tone: pending > 0 || sinTasa ? "info" : "success",
     },
     avgTicket: {
       value: money(avgTicket),

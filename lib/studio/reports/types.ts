@@ -1,5 +1,5 @@
 import type { AnnualBillingRead } from "@/lib/shared/annual-billing";
-import type { MontosPorMoneda } from "@/lib/studio/montos-por-moneda";
+import type { SinTasaPorMoneda } from "@/lib/shared/montos-en-dolares";
 /**
  * Tipos + helpers PUROS del módulo Reportes & Analytics (SDD-0052 · Slice A).
  *
@@ -608,14 +608,14 @@ export type CashflowReport = {
   series: CashflowPoint[];
   totalBilled: number; // facturado del período (USD)
   totalCollected: number; // cobrado del período (USD)
-  outstanding: number; // por cobrar (saldo vivo, invoiceKpis) · solo facturas USD
-  overdue: number; // vencido (saldo vivo, invoiceKpis) · solo facturas USD
+  outstanding: number; // por cobrar (saldo vivo, invoiceKpis) · USD con la tasa de cada factura
+  overdue: number; // vencido (saldo vivo, invoiceKpis) · USD con la tasa de cada factura
   /**
-   * SDD-0687 §20: el saldo vivo de las facturas en otras monedas, cada una en
-   * la suya y sin convertir. `outstanding`/`overdue` ya no las suman.
+   * SDD-0687 §21: el saldo vivo de las facturas SIN tasa, en su moneda
+   * original. No entra en `outstanding`/`overdue`; la pantalla lo avisa.
    */
-  outstandingOtras?: MontosPorMoneda;
-  overdueOtras?: MontosPorMoneda;
+  outstandingSinTasa?: SinTasaPorMoneda;
+  overdueSinTasa?: SinTasaPorMoneda;
   /** SDD-0572: facturas y recibos del período sin tasa, fuera de los totales. */
   facturasSinTasa?: number;
   recibosSinTasa?: number;
