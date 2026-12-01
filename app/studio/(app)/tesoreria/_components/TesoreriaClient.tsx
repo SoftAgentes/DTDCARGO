@@ -30,7 +30,8 @@ import type {
   SupplierPaymentView,
   TreasuryKpis,
 } from "@/lib/studio/treasury/bill-queries";
-import { fueraPorSinTasa, montoEnUsd } from "./monto-en-usd";
+import { cifraTesoreria, fueraPorSinTasa } from "./monto-en-usd";
+import { EtiquetaSinTasa } from "./EtiquetaSinTasa";
 import type { CostLinkData } from "@/lib/studio/treasury/cost-link-queries";
 
 /** SDD-0631: sin datos de vínculo (prueba o base sin la 0536) no hay selector. */
@@ -72,6 +73,9 @@ export function TesoreriaClient({
   costLinks?: CostLinkData;
 }) {
   const toast = useToast();
+  // La alerta de «Vencido» mira dólares más las vencidas sin tasa: nunca la
+  // suma mezclada de monedas (`kpis.vencido`).
+  const hayVencidas = kpis.vencidoUsd > 0 || kpis.vencidasSinTasa > 0;
   const [tab, setTab] = useState<Tab>("payables");
   const [selectedBillId, setSelectedBillId] = useState<string | null>(null);
   const [showNewBill, setShowNewBill] = useState(false);
@@ -210,8 +214,8 @@ export function TesoreriaClient({
         <KpiCard
           value={fmtMonto(kpis.vencidoUsd, { max: 0 })}
           label="Vencido"
-          status={kpis.vencido > 0 ? { tono: "danger", texto: "Requiere pago" } : undefined}
-          sub={kpis.vencido > 0 ? "Requiere pago" : "Sin vencidos"}
+          status={hayVencidas ? { tono: "danger", texto: "Requiere pago" } : undefined}
+          sub={hayVencidas ? `Requiere pago${fueraPorSinTasa(kpis.vencidasSinTasa)}` : "Sin vencidos"}
         />
         <KpiCard
           value={fmtMonto(kpis.pagadoMesUsd, { max: 0 })}
@@ -502,7 +506,8 @@ function PayablesTab({
                     textAlign: "right",
                   }}
                 >
-                  {montoEnUsd(p.balanceUsd, p.balance)}
+                  {cifraTesoreria(p.balanceUsd, p.balance, bill.currency).texto}
+                  {p.balanceUsd === null && <EtiquetaSinTasa />}
                 </span>
                 <div>
                   <div
@@ -703,8 +708,10 @@ function PaymentsTab({
                   textAlign: "right",
                 }}
               >
-                {montoEnUsd(p.amount_usd, p.amount)}
-                {p.currency !== "USD" && (
+                {cifraTesoreria(p.amount_usd, p.amount, p.currency).texto}
+                {p.amount_usd === null ? (
+                  <EtiquetaSinTasa />
+                ) : p.currency !== "USD" && (
                   <span
                     style={{
                       display: "block",
@@ -713,7 +720,7 @@ function PaymentsTab({
                       marginTop: 2,
                     }}
                   >
-                    {p.currency}
+                    orig. {p.currency}
                   </span>
                 )}
               </span>

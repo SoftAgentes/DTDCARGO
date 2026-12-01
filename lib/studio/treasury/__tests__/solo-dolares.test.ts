@@ -127,15 +127,16 @@ describe("computeTreasuryKpis · los KPI en USD no suman bolívares", () => {
     expect(kpis.cxpSinTasa).toBe(1);
   });
 
+  it("la CxP vencida sin tasa se cuenta aparte en `vencidasSinTasa`", () => {
+    expect(kpis.vencidasSinTasa).toBe(1);
+    const soloSinTasa = computeTreasuryKpis([buildPayable(CXP_VES_SIN_TASA, TODAY)], [], TODAY);
+    expect(soloSinTasa.vencidoUsd).toBe(0);
+    expect(soloSinTasa.vencidasSinTasa).toBe(1);
+  });
+
   it("pagado en el mes en USD: 100 + 40, sin los 730 Bs sin tasa", () => {
     expect(kpis.pagadoMesUsd).toBe(140);
     expect(kpis.pagosMesSinTasa).toBe(1);
-  });
-
-  it("un pago sin moneda (fixture viejo) se toma como USD, el default de la columna", () => {
-    const k = computeTreasuryKpis([], [{ amount: 25, paid_at: TODAY }], TODAY);
-    expect(k.pagadoMesUsd).toBe(25);
-    expect(k.pagosMesSinTasa).toBe(0);
   });
 });
 

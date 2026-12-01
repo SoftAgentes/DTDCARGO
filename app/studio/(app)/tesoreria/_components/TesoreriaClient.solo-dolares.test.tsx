@@ -169,4 +169,99 @@ describe("Tesorería · solo dólares (Sam, 2026-12-01)", () => {
     expect(await within(drawer).findByText("$100,00")).toBeTruthy();
     sinBolivaresConDolar(drawer);
   });
+
+  it("tab «Pagos»: bajo el monto ya convertido dice la moneda de origen", async () => {
+    const user = userEvent.setup();
+    renderTesoreria();
+    await user.click(screen.getByRole("button", { name: "Pagos" }));
+    expect(screen.getByText("orig. VES")).toBeTruthy();
+  });
+});
+
+/**
+ * Documentos sin tasa guardada (Sam, 2026-12-01: «Mostrar "Sin tasa"»): el
+ * monto va en su moneda original con su símbolo y la etiqueta «Sin tasa», NUNCA
+ * con `$`, y «Vencido» avisa que hay vencidas fuera del total.
+ */
+const CXP_SIN_TASA: SupplierBill = {
+  ...CXP_VES,
+  id: "b-sin-tasa",
+  bill_code: "CXP-2026-0008",
+  fx_rate: null,
+  total_amount: 5000,
+  paid_amount: 0,
+  status: "pendiente",
+};
+
+const ORDEN_SIN_TASA: SupplierPayment = {
+  ...ORDEN_VES,
+  id: "p-sin-tasa",
+  payment_code: "OP-2026-0010",
+  bill_id: "b-sin-tasa",
+  amount: 730,
+  fx_rate: null,
+};
+
+const PAYABLE_SIN_TASA = buildPayable(CXP_SIN_TASA, TODAY);
+const PAGOS_SIN_TASA = [paymentWithUsd(ORDEN_SIN_TASA)];
+
+function renderSinTasa() {
+  return render(
+    <TesoreriaClient
+      payables={[PAYABLE_SIN_TASA]}
+      kpis={computeTreasuryKpis([PAYABLE_SIN_TASA], PAGOS_SIN_TASA, TODAY)}
+      payments={PAGOS_SIN_TASA}
+      paymentTotals={paymentTotalsUsd(PAGOS_SIN_TASA)}
+      suppliers={[PROVEEDOR]}
+      expenseAccounts={[{ id: "e1", code: "5.1", name: "Flete" }]}
+      cashAccounts={[{ id: "c1", code: "1.1.1", name: "Banco" }]}
+    />,
+  );
+}
+
+/** Ningún monto sin tasa con `$` delante. */
+function sinDolarEnLoSinTasa(root: HTMLElement) {
+  const texto = root.textContent ?? "";
+  expect(texto).not.toMatch(/\$\s?5\.000/);
+  expect(texto).not.toMatch(/\$\s?730/);
+}
+
+describe("Tesorería · documentos sin tasa (Sam, 2026-12-01)", () => {
+  it("cola: la CxP sin tasa va en bolívares con «Sin tasa», nunca con $", () => {
+    const { container } = renderSinTasa();
+    expect(screen.getByText(/Bs\. 5\.000,00/)).toBeTruthy();
+    expect(container.querySelectorAll("[data-sin-tasa]").length).toBe(1);
+    sinDolarEnLoSinTasa(container);
+  });
+
+  it("«Vencido» avisa la vencida sin tasa y pide pago aunque el USD sea 0", () => {
+    renderSinTasa();
+    expect(screen.getByText("Requiere pago · 1 sin tasa, fuera del total")).toBeTruthy();
+    expect(screen.queryByText("Sin vencidos")).toBeNull();
+  });
+
+  it("tab «Pagos»: la orden sin tasa en bolívares con «Sin tasa»", async () => {
+    const user = userEvent.setup();
+    const { container } = renderSinTasa();
+    await user.click(screen.getByRole("button", { name: "Pagos" }));
+
+    expect(screen.getByText(/Bs\. 730,00/)).toBeTruthy();
+    expect(container.querySelectorAll("[data-sin-tasa]").length).toBe(1);
+    expect(screen.getByText(/1 orden\(es\) de pago · 1 sin tasa, fuera del total/)).toBeTruthy();
+    sinDolarEnLoSinTasa(container);
+  });
+
+  it("drawer: saldo, total / pagado e historial en bolívares con «Sin tasa»", async () => {
+    mocks.getBillHistory.mockResolvedValue({ payments: PAGOS_SIN_TASA });
+    const user = userEvent.setup();
+    renderSinTasa();
+    await user.click(screen.getByRole("button", { name: /CXP-2026-0008/ }));
+
+    const drawer = await screen.findByRole("dialog");
+    expect(within(drawer).getByText("Bs. 5.000,00 / Bs. 0,00 · Sin tasa")).toBeTruthy();
+    expect(await within(drawer).findByText(/Bs\. 730,00/)).toBeTruthy();
+    // Saldo a pagar e historial llevan la etiqueta.
+    expect(drawer.querySelectorAll("[data-sin-tasa]").length).toBe(2);
+    sinDolarEnLoSinTasa(drawer);
+  });
 });

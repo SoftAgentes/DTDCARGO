@@ -425,6 +425,11 @@ export type TreasuryKpis = {
   vencidoUsd: number;
   /** SDD-0572: CxP sin tasa, fuera de `porPagarUsd` y `vencidoUsd`. */
   cxpSinTasa: number;
+  /**
+   * CxP vencidas sin tasa, fuera de `vencidoUsd`. La alerta de «Vencido» se
+   * decide con `vencidoUsd > 0 || vencidasSinTasa > 0`, nunca con `vencido`.
+   */
+  vencidasSinTasa: number;
   /** Total pagado en el mes en curso (de las órdenes de pago vivas), en la moneda de cada orden sumada. */
   pagadoMes: number;
   /**
@@ -445,8 +450,7 @@ export type TreasuryKpis = {
  */
 export function computeTreasuryKpis(
   queue: Payable[],
-  payments: (Pick<SupplierPayment, "amount" | "paid_at"> &
-    Partial<Pick<SupplierPayment, "currency" | "fx_rate">>)[] = [],
+  payments: Pick<SupplierPayment, "amount" | "paid_at" | "currency" | "fx_rate">[] = [],
   today: string = fechaCaracas(),
 ): TreasuryKpis {
   let porPagar = 0;
@@ -454,6 +458,7 @@ export function computeTreasuryKpis(
   let porPagarUsd = 0;
   let vencidoUsd = 0;
   let cxpSinTasa = 0;
+  let vencidasSinTasa = 0;
   const suppliers = new Set<string>();
   for (const p of queue) {
     porPagar += p.balance;
@@ -461,7 +466,8 @@ export function computeTreasuryKpis(
     else porPagarUsd += p.balanceUsd;
     if (p.stage === "vencida") {
       vencido += p.balance;
-      if (p.balanceUsd !== null) vencidoUsd += p.balanceUsd;
+      if (p.balanceUsd === null) vencidasSinTasa += 1;
+      else vencidoUsd += p.balanceUsd;
     }
     suppliers.add(p.bill.supplier_id);
   }
@@ -472,8 +478,8 @@ export function computeTreasuryKpis(
   for (const pay of payments) {
     if ((pay.paid_at ?? "").slice(0, 7) === month) {
       pagadoMes += Number(pay.amount) || 0;
-      // Sin moneda es USD: el mismo default que `coercePayment` y la columna.
-      delMes.push({ amount: pay.amount, currency: pay.currency ?? "USD", rate: pay.fx_rate ?? null });
+      // Falla cerrado: sin moneda o sin tasa no convierte y va a «sin tasa».
+      delMes.push({ amount: pay.amount, currency: pay.currency, rate: pay.fx_rate });
     }
   }
   const pagadoUsd = sumarEnUsd(delMes);
@@ -488,6 +494,7 @@ export function computeTreasuryKpis(
     pagosMesSinTasa: pagadoUsd.sinConvertir,
     proveedoresActivos: suppliers.size,
     cxpSinTasa,
+    vencidasSinTasa,
   };
 }
 

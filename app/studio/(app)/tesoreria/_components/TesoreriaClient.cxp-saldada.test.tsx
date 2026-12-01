@@ -159,6 +159,7 @@ function renderTesoreria(payables: Payable[]) {
         pagosMesSinTasa: 0,
         proveedoresActivos: 1,
         cxpSinTasa: 0,
+        vencidasSinTasa: 0,
       }}
       payments={[ORDEN]}
       paymentTotals={{ pagadoUsd: 400, pagadoSinTasa: 0, remesasUsd: 0, remesasSinTasa: 0 }}
@@ -345,6 +346,7 @@ describe("TesoreriaClient · la CxP saldada se abre desde «Pagos» (SDD-0494)",
           pagosMesSinTasa: 0,
           proveedoresActivos: 1,
           cxpSinTasa: 0,
+          vencidasSinTasa: 0,
         }}
         payments={[]}
         paymentTotals={{ pagadoUsd: 0, pagadoSinTasa: 0, remesasUsd: 0, remesasSinTasa: 0 }}
