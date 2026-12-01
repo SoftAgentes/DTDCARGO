@@ -390,7 +390,7 @@ export async function getMyInvoiceForPrincipal(
   const { data, error } = await supabase
     .from("invoices")
     .select(
-      "id, tenant_id, invoice_code, client_name, client_rif, client_doc_kind, status, currency, fx_rate, iva_rate, base_amount, iva_amount, total_amount, paid_amount, issued_at, due_date, lines, notes, shipment_id, shipment_code, created_at",
+      "id, tenant_id, invoice_code, client_name, client_rif, client_doc_kind, status, currency, fx_rate, fx_rate_source, iva_rate, base_amount, iva_amount, total_amount, paid_amount, issued_at, due_date, lines, notes, shipment_id, shipment_code, created_at",
     )
     .eq("invoice_code", code)
     .eq("tenant_id", principal.tenantId)
@@ -424,6 +424,7 @@ export async function getMyInvoiceForPrincipal(
     status: data.status as PortalInvoiceDetail["status"],
     currency: data.currency as PortalInvoiceDetail["currency"],
     fxRate: (data.fx_rate as number | null) ?? null,
+    fxRateSource: (data.fx_rate_source as string | null) ?? null,
     ivaRate: Number(data.iva_rate ?? 0),
     base: Number(data.base_amount ?? 0),
     ivaAmount: Number(data.iva_amount ?? 0),

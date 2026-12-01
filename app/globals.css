@@ -876,10 +876,23 @@ html.dtd-cjk-sistema {
   white-space: nowrap;
 }
 
-/* En un teléfono la pestaña queda en «Entorno de prueba» para no tapar el
-   centro del encabezado; desde 640px suma la aclaración. */
+/* En un teléfono la cinta queda solo como franja (la pestaña con texto tapaba
+   el título de la barra superior del Portal a 390px, SDD-0687 §19); el texto
+   sigue para lectores de pantalla. Desde 640px vuelve la pestaña con la
+   aclaración. */
 .entorno-prueba__detalle {
   display: none;
+}
+
+@media (max-width: 639.98px) {
+  .entorno-prueba__etiqueta {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
 }
 
 @media (min-width: 640px) {
