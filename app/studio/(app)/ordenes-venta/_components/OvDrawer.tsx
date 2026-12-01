@@ -42,6 +42,7 @@ import {
   type SalesOrderStatus,
 } from "@/lib/studio/sales-orders/types";
 import type { SalesOrderInvoiceRef } from "@/lib/studio/sales-orders/queries";
+import { MontoFacturaOv } from "./MontoFacturaOv";
 import {
   statusBadgeTone as invoiceTone,
   statusLabel as invoiceStatusLabel,
@@ -411,7 +412,7 @@ export function OvDrawer({
                   key={inv.id}
                   style={{
                     display: "grid",
-                    gridTemplateColumns: "1fr 110px 90px",
+                    gridTemplateColumns: "1fr auto 90px",
                     gap: 10,
                     padding: "10px 14px",
                     borderTop: i > 0 ? "1px solid var(--border)" : 0,
@@ -426,15 +427,7 @@ export function OvDrawer({
                   >
                     {inv.invoice_code}
                   </code>
-                  <span
-                    style={{
-                      font: "700 12px/1 var(--f-mono)",
-                      color: "var(--ink)",
-                      textAlign: "right",
-                    }}
-                  >
-                    {fmtUsd(inv.total_amount)}
-                  </span>
+                  <MontoFacturaOv inv={inv} />
                   <div style={{ display: "flex", justifyContent: "flex-end" }}>
                     <Badge tone={invoiceTone(inv.status as InvoiceStatus)} size="sm">
                       {invoiceStatusLabel(inv.status as InvoiceStatus)}
