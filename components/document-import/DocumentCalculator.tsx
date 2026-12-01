@@ -42,6 +42,7 @@ import {
   type DocumentLocale,
   type DocumentWorkspace,
 } from "./document-client";
+import { fmtNumero } from "@/lib/shared/cifras";
 import s from "./document-import.module.css";
 
 /** Destino tal como lo publica la acción `destinations`: id y etiqueta, nada más. */
@@ -214,13 +215,15 @@ export function DocumentCalculator({
   const number = (n: number | null | undefined, decimals = 3) =>
     n === null || n === undefined || !Number.isFinite(n)
       ? pending
-      : new Intl.NumberFormat(intl, { maximumFractionDigits: decimals }).format(n);
-  const usd = (n: number) =>
-    "USD " +
-    new Intl.NumberFormat(locale === "es" ? "es-VE" : "en-US", {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    }).format(n);
+      : locale === "es"
+        ? fmtNumero(n, { max: decimals })
+        : new Intl.NumberFormat(intl, { maximumFractionDigits: decimals }).format(n);
+  // Formato único en español; zh y en conservan el de su idioma (SDD-0687, decisión 10 A).
+  const amount = (n: number) =>
+    locale === "es"
+      ? fmtNumero(n, { min: 2, max: 2 })
+      : new Intl.NumberFormat(intl, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n);
+  const usd = (n: number) => "USD " + amount(n);
 
   const quote = estimate?.result;
   /**
@@ -419,10 +422,7 @@ export function DocumentCalculator({
                   <span>
                     <strong>
                       {merchandise.currency}{" "}
-                      {new Intl.NumberFormat(locale === "es" ? "es-VE" : "en-US", {
-                        minimumFractionDigits: 2,
-                        maximumFractionDigits: 2,
-                      }).format(merchandise.amount)}
+                      {amount(merchandise.amount)}
                     </strong>
                     <small>{t("货值（不含运费）", "Mercancía (aparte)", "Merchandise (separate)")}</small>
                   </span>

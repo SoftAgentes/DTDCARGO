@@ -1,3 +1,4 @@
+import { fmtUsd } from "@/lib/shared/cifras";
 import {
   DESTINOS_NACIONALES,
   PRECIO_TRAMO,
@@ -650,7 +651,7 @@ export function mensajeDestinoSinCobertura(
   }
   return (
     `Todavía no llegamos hasta ${label}. Lo más cerca que entregamos es ` +
-    `${vecina.label}, y ese tramo sale en $${vecina.ventaCbm.toFixed(2)} por ` +
+    `${vecina.label}, y ese tramo sale en ${fmtUsd(vecina.ventaCbm)} por ` +
     `m³ — es un estimado, el último trecho hasta ${label} no está incluido. ` +
     `Un asesor te ayuda a resolverlo.`
   );
@@ -1368,7 +1369,7 @@ export function whatsappTextFromCotizacion(
       "Acabo de cotizar en tu calculadora. Esto es lo que estoy calculando:",
       "",
       ...datos,
-      `• Estimado web: desde US$${cot.total.toFixed(2)}`,
+      `• Estimado web: desde US${fmtUsd(cot.total)}`,
       "",
       `Todavía no sé el peso de mi carga. ${mensajeEstimadoSinPeso(cot.pesoMaxSinRecargoKg)}`,
       "",
@@ -1380,7 +1381,7 @@ export function whatsappTextFromCotizacion(
     "Acabo de cotizar en tu calculadora. Esto es lo que estoy calculando:",
     "",
     ...datos,
-    `• Estimado web: US$${cot.total.toFixed(2)}`,
+    `• Estimado web: US${fmtUsd(cot.total)}`,
     "",
     "¿Me confirman la tarifa final y los tiempos? (pagas al llegar)",
   ].join("\n");

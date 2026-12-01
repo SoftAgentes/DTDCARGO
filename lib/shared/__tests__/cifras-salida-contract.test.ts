@@ -58,7 +58,6 @@ const PENDIENTES: Record<string, Cuenta> = {
   // ── Fase 6: Portal, móvil, enlace de proveedores y web pública ──
   // Decisión 10 de §9: el enlace de proveedores usa el idioma del proveedor a propósito.
   "app/p/[token]/provider-format.ts": { enUS: 1, dolar: 0 },
-  "app/p/[token]/PackingListFormSection.tsx": { enUS: 4, dolar: 0 },
   "app/portal/(app)/compras/[code]/page.tsx": { enUS: 2, dolar: 0 },
   "app/portal/(app)/compras/[code]/_components/PackingListDelProveedor.tsx": { enUS: 2, dolar: 0 },
   "app/portal/(app)/envios/[code]/_components/PortalShipmentDetailNorte.tsx": { enUS: 1, dolar: 0 },
@@ -66,14 +65,10 @@ const PENDIENTES: Record<string, Cuenta> = {
   "app/portal/(app)/facturas/[code]/_components/PendingInvoiceGate.tsx": { enUS: 1, dolar: 0 },
   "app/portal/_components/ReferralShareActions.tsx": { enUS: 0, dolar: 1 },
   "app/m/erp/_components/MobileErpClient.tsx": { enUS: 0, dolar: 1 },
-  "lib/calculadora.ts": { enUS: 0, dolar: 3 },
   "lib/public/cotizador-flete.ts": { enUS: 1, dolar: 1 },
-  "components/CalculadoraForm.tsx": { enUS: 1, dolar: 5 },
-  "components/FclCalculator.tsx": { enUS: 1, dolar: 1 },
-  "components/TarifasTabs.tsx": { enUS: 1, dolar: 0 },
   // Importador de documentos: formatea según el idioma de la persona (es, zh, en).
-  "components/document-import/DocumentCalculator.tsx": { enUS: 3, dolar: 0 },
-  "components/document-import/DocumentEditor.tsx": { enUS: 4, dolar: 0 },
+  "components/document-import/DocumentCalculator.tsx": { enUS: 1, dolar: 0 },
+  "components/document-import/DocumentEditor.tsx": { enUS: 1, dolar: 0 },
 };
 
 /** El formateador único y su fachada: ahí vive el formato, no se recorren. */
@@ -307,12 +302,12 @@ describe("contrato de salida de cifras · SDD-0687", () => {
     });
   });
 
-  it("la cuenta congelada es la que dice la spec (§16): 30 archivos, 29 en-US y 29 `$${`", () => {
+  it("la cuenta congelada es la que dice la spec (§16 y §17): 25 archivos, 17 en-US y 20 `$${`", () => {
     const valores = Object.values(PENDIENTES);
     expect({
       archivos: valores.length,
       enUS: valores.reduce((s, c) => s + c.enUS, 0),
       dolar: valores.reduce((s, c) => s + c.dolar, 0),
-    }).toEqual({ archivos: 30, enUS: 29, dolar: 29 });
+    }).toEqual({ archivos: 25, enUS: 17, dolar: 20 });
   });
 });

@@ -912,3 +912,58 @@ Cierre (`SoftAgentes/0687-fase4-cierre`):
 
 No toca `lib/shared/cifras.ts` ni `lib/money.ts`. No autoriza fusionar,
 publicar ni tocar salidas de las fases 5 y 6.
+
+## 17. Enmienda: fases 5 y 6 (2026-12-01)
+
+Cada fase añade su subsección; esta es la de la fase 6b. Las demás las escriben
+sus propios Workers.
+
+### 17.1 Fase 6b: web pública, calculadoras y enlace de proveedores
+
+Decisión de Sam (2026-12-01): «Todo a `1.234,50`» y confirmada la opción A de la
+decisión 10 de §9. Rama `SoftAgentes/0687-fase6b-web-proveedores`, desde la rama
+de cierre de la fase 4 (PR #851); cuando entre a `main`, se trae `main` con merge.
+
+**Qué cambia (se ve en la web pública):**
+
+- `/tarifas` (`TarifasTabs`), calculadora LCL (`CalculadoraForm`) y FCL
+  (`FclCalculator`): montos con `fmtMonto` (`$1.234,50`; sin decimales en las
+  filas enteras, como antes), CBM con `fmtMedida` y peso con `fmtNumero`. El
+  mensaje de peso máximo sin recargo, el badge del embalaje especial y el
+  mensaje del mínimo usan el helper. Las props de `/tarifas` siguen viajando
+  como número; solo cambia cómo se muestran.
+- `UltimoKmCalculator`, `CotizadorFletes` y `CbmExplicador`: el desglose y el
+  total pasan a `fmtAmount`/`fmtNumero`; `CbmExplicador` ya no arma el formato a
+  mano, usa el helper (ahora agrupa desde 1.000, igual que el resto).
+- `lib/calculadora.ts`: el texto de «tramo más cercano» y el texto de WhatsApp
+  de la calculadora (`Estimado web: US$1.700,00`) usan `fmtUsd`. Es texto que
+  lee una persona del equipo; no es dato máquina.
+- Importador de documentos (`DocumentCalculator`, `DocumentEditor`): en
+  español usa el formateador único; **zh y en conservan el formato de su
+  idioma** (`1,234.50`), igual que el enlace de proveedores (decisión 10 A).
+  Antes el español usaba `es-VE` de ICU, que no agrupa 4 cifras (`1234`).
+- Placeholders de inputs: sin miles (no se tocaron; ninguno los tenía).
+
+**Enlace de proveedores (decisión 10 A):** `provider-format.ts` conserva el
+idioma del proveedor (`zh-CN`, `es-ES`, `en-US`); solo se le añadió
+`providerIntlLocale` para no repetir el ternario. `PackingListFormSection` usaba
+`en-US` fijo sin mirar el idioma: ahora cantidad, monto, peso y CBM de la tabla
+del packing list siguen el idioma del proveedor (vía `provider-format.ts`). Se
+eligió eso, y no el formateador único, porque la decisión 10 A dice que el
+enlace conserva el idioma del proveedor: uno en español ve `1.234,50` (`es-ES`
+no agrupa 4 cifras) y uno en inglés o chino, `1,234.50`. Si Sam elige la B
+después, basta cambiar `provider-format.ts` y el CBM de esa tabla.
+
+**Contrato:** la lista congelada baja de 30 a 25 archivos, de 29 a 17 `en-US` y
+de 29 a 20 `$${`. Salen `PackingListFormSection.tsx`, `lib/calculadora.ts`,
+`CalculadoraForm.tsx`, `FclCalculator.tsx` y `TarifasTabs.tsx`; los dos del
+importador bajan a 1 `en-US` cada uno (el de zh/en).
+`lib/public/cotizador-flete.ts` queda en la lista: es de otro Worker.
+
+**Allowlist exacta:** `components/{TarifasTabs,CalculadoraForm,FclCalculator,CbmExplicador,CotizadorFletes,UltimoKmCalculator}.tsx`,
+`components/document-import/{DocumentCalculator,DocumentEditor}.tsx`,
+`components/CalculadoraForm.minimo-bateria.test.tsx`, `lib/calculadora.ts`,
+`__tests__/calculadora.test.ts`, `app/p/[token]/{PackingListFormSection.tsx,provider-format.ts,provider-format.test.ts}`,
+`lib/shared/__tests__/cifras-salida-contract.test.ts`, esta spec y
+`.agents/handoffs/sdd-0687-fase6b-web-proveedores-20261201.md`. No toca
+`lib/shared/cifras.ts` ni `lib/money.ts`.
