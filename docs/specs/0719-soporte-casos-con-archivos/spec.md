@@ -310,6 +310,9 @@ Pasa por `.claude/skills/revisar-datos-ve/SKILL.md` antes de pedir el encendido.
 
 ### Medido
 
+- NV-4: el `sharp` de este build no lee HEIC ni HEIF (solo AVIF entre los formatos HEIF), así que esas
+  fotos se guardan con sus metadatos. Medido con lo que declara el build y una cabecera HEIC, no con una foto
+  real de iPhone (PR C). Queda como riesgo aceptado hasta que la revisión de datos (§5) diga otra cosa.
 - NV-6: la app móvil no usa este chat (ninguna referencia a los mensajes ni a los casos del portal fuera de
   `app/portal`, `lib/portal`, `app/studio` y `lib/studio`).
 - Chatwoot corre `v4.20.1-ce` con almacenamiento local (`infra/chatwoot/compose.yml`); el tope de subida no
@@ -366,6 +369,8 @@ Solo estas rutas cambian. Cualquier otra se agrega aquí antes de tocarla.
 - `app/studio/(app)/admin/feature-flags/_components/FeatureFlagsClient.tsx` y sus pruebas (`efecto-base.test.tsx`,
   `feature-flags-catalog.test.ts`): la tarjeta del interruptor dice qué cambia (PR B, revisión de la #865)
 - `supabase/migrations-baseline.json` (la espera de la migración)
+- `supabase/pending-migration-symbol-declarations.json` (el gate de símbolos lo exige, PR C)
+- Los handoffs de cada PR: `.agents/handoffs/0719-*.md`
 - `scripts/chatwoot/` (macro «Cerrar caso»)
 - Las pruebas vecinas de cada archivo y `.agents/handoffs/0719-soporte-casos-con-archivos.md`
 
