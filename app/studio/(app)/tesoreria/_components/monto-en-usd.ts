@@ -14,6 +14,8 @@
 import { fmtUsd } from "@/lib/money";
 import { formatCurrency } from "@/lib/i18n/format";
 import type { ExpenseCurrency } from "@/lib/i18n/region";
+import { necesitaTasa, tasaPersistible, usdOrNull } from "@/lib/shared/fx";
+import type { NumericCurrency } from "@/app/studio/_components/ui/NumericInput";
 
 /** La etiqueta que acompaña a un monto sin equivalente en USD. */
 export const ETIQUETA_SIN_TASA = "Sin tasa";
@@ -46,4 +48,58 @@ export function montoEnUsd(usd: number | null, original: number, currency: strin
 /** Aviso de los documentos que no entran al total en USD por no tener tasa. */
 export function fueraPorSinTasa(n: number): string {
   return n > 0 ? ` · ${n} sin tasa, fuera del total` : "";
+}
+
+// ── Formularios (decisión de Sam del 2026-12-01: «Solo dólares», modelo QuickBooks) ──
+//
+// El documento se registra en su moneda (USD, VES, CNY o USDT); fuera de USD y
+// USDT lleva tasa obligatoria (Bs. o ¥ por USD). El campo de monto lleva el
+// símbolo real de la moneda y al lado se ve, en vivo, el equivalente en USD con
+// el conversor canónico (`usdOrNull`). Lo que se guarda no cambia.
+
+/** El símbolo del campo de monto para la moneda del documento. */
+export function monedaDelCampo(currency: string): NumericCurrency {
+  return currency === "VES" || currency === "CNY" || currency === "USDT" ? currency : "USD";
+}
+
+/** «Bs. por USD» · «¥ por USD»: lo que se escribe en el campo de tasa. */
+export function unidadDeTasa(currency: string): string {
+  return currency === "VES" ? "Bs. por USD" : currency === "CNY" ? "¥ por USD" : `${currency} por USD`;
+}
+
+/** El error del campo de tasa cuando falta o no sirve. null si la tasa sirve o no hace falta. */
+export function errorDeTasa(currency: string, rate: number | string | null | undefined): string | null {
+  if (!necesitaTasa(currency)) return null;
+  if (tasaPersistible(rate) !== null) return null;
+  const nombre = currency === "VES" ? "bolívares" : "yuanes";
+  return `Sin tasa no se guarda: escribe la tasa (${unidadDeTasa(currency)}) para registrar en ${nombre} y pasarlo a dólares.`;
+}
+
+/**
+ * El equivalente en USD de un monto en otra moneda, para ver al lado del campo:
+ * `≈ $1.000,00`. null en USD (no hace falta) o si todavía no hay monto o tasa.
+ */
+export function equivalenteUsd(
+  amount: number | null | undefined,
+  currency: string,
+  rate: number | string | null | undefined,
+): string | null {
+  if (currency === "USD" || amount == null || !(amount > 0)) return null;
+  const usd = usdOrNull(amount, currency, rate);
+  return usd === null ? null : `≈ ${fmtUsd(usd)}`;
+}
+
+/**
+ * Lo que queda por pagar tras un abono, en USD y, si la CxP es de otra moneda,
+ * con el monto original como referencia: `$100,00 (Bs. 3.650,00)`.
+ */
+export function quedanTexto(
+  resto: number,
+  currency: string,
+  rate: number | string | null | undefined,
+): string {
+  if (currency === "USD") return fmtUsd(resto);
+  const usd = usdOrNull(resto, currency, rate);
+  const original = montoOriginal(resto, currency);
+  return usd === null ? `${original} · ${ETIQUETA_SIN_TASA}` : `${fmtUsd(usd)} (${original})`;
 }
