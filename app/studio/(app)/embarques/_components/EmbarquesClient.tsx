@@ -584,6 +584,45 @@ export function EmbarquesClient({
       </div>
       {/* Responsive: mobile-first stack del toolbar + header del grupo */}
       <style>{`
+        /* El Shipping Mark es el enlace a la ficha del cliente: va a la
+           derecha, siempre a la misma altura, y no baja de 32 px. */
+        .emb-ficha-link {
+          display: inline-flex;
+          align-items: center;
+          gap: 4px;
+          flex-shrink: 0;
+          min-height: 32px;
+          padding: 0 var(--s-2);
+          border-radius: var(--r-sm);
+          font: 700 11px/1 var(--f-mono);
+          letter-spacing: 0.02em;
+          color: var(--ink);
+          text-decoration: none;
+          white-space: nowrap;
+          transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+        }
+        .emb-ficha-link > span { display: inline-flex; color: var(--ink-soft); }
+        .emb-ficha-link:hover { background: var(--accion-tint); color: var(--accion-text); }
+        .emb-ficha-link:hover > span { color: inherit; }
+        .emb-ficha-link:focus-visible { outline: 2px solid var(--accion); outline-offset: -2px; }
+        .emb-cliente-celda {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: var(--s-3);
+        }
+        .emb-group-fila {
+          display: flex;
+          align-items: center;
+          transition: background var(--dur-fast) var(--ease);
+        }
+        .emb-group-fila:hover, .emb-group-fila[data-abierto="true"] { background: var(--bg-elevated); }
+        .emb-group-fila > .emb-ficha-link { margin-right: var(--s-3); }
+        @media (max-width: 640px) {
+          .emb-group-fila { flex-wrap: wrap; }
+          .emb-group-fila > .emb-group-header { flex-basis: 100% !important; }
+          .emb-group-fila > .emb-ficha-link { margin: 0 0 var(--s-2) 48px; }
+        }
         @media (max-width: 640px) {
           .emb-toolbar-cont,
           .emb-toolbar-cli,
@@ -1668,35 +1707,27 @@ function DetallePorCliente({
                   whiteSpace: "normal",
                 }}
               >
-                <button
-                  type="button"
-                  className="emb-cliente-link"
-                  onClick={() => onAbrirCliente(c)}
-                  title={c.shipments.length === 1 ? "Abrir la ficha del embarque" : "Ver sus embarques"}
-                >
-                  {c.clientName}
+                <span className="emb-cliente-celda">
+                  <button
+                    type="button"
+                    className="emb-cliente-link"
+                    onClick={() => onAbrirCliente(c)}
+                    title={c.shipments.length === 1 ? "Abrir la ficha del embarque" : "Ver sus embarques"}
+                  >
+                    {c.clientName}
+                  </button>
                   {c.clientMarkbox && (
-                    <span
-                      style={{
-                        marginLeft: "var(--s-2)",
-                        font: "700 11px/1 var(--f-mono)",
-                        color: "var(--ink)",
-                      }}
-                    >
+                    <Link href={`/studio/embarques/ficha-cliente/${encodeURIComponent(c.clientMarkbox)}`}
+                      scroll={false}
+                      onClick={(event) => event.currentTarget.focus({ preventScroll: true })}
+                      className="emb-ficha-link"
+                      title="Ver ficha del cliente"
+                      aria-label={`Ver ficha de ${c.clientName} · ${c.clientMarkbox}`}>
                       {c.clientMarkbox}
-                    </span>
+                      <span aria-hidden="true">{Icon.chevR(11)}</span>
+                    </Link>
                   )}
-                </button>
-                {c.clientMarkbox && (
-                  <Link href={`/studio/embarques/ficha-cliente/${encodeURIComponent(c.clientMarkbox)}`}
-                    scroll={false}
-                    onClick={(event) => event.currentTarget.focus({ preventScroll: true })}
-                    className="studio-btn studio-btn-ghost"
-                    style={{ minHeight: 44 }}
-                    aria-label={`Ver ficha de ${c.clientName} · ${c.clientMarkbox}`}>
-                    Ver ficha
-                  </Link>
-                )}
+                </span>
               </th>
               <td style={TD_DETALLE}>{fmtNumero(c.stats.count)}</td>
               <td style={TD_DETALLE}>{fmtNumero(c.cajas ?? 0)}</td>
@@ -1790,6 +1821,7 @@ function GroupedTable({
                 Mobile (<640px): areas en 2 filas — nombre arriba, badges+m³
                 en la segunda. Nombre nunca colapsa a 0px gracias a min 0
                 + reflujo del nombre y las insignias. */}
+            <div className="emb-group-fila" data-abierto={isOpen}>
             <button
               type="button"
               aria-expanded={isOpen}
@@ -1797,25 +1829,17 @@ function GroupedTable({
               onClick={() => toggleGroup(group.groupKey)}
               className="emb-group-header"
               style={{
-                width: "100%",
+                flex: "1 1 0",
+                minWidth: 0,
                 display: "grid",
                 gridTemplateColumns: "24px minmax(0, 1fr) auto auto",
                 gap: "var(--s-3)",
                 padding: "14px 20px",
-                background: isOpen ? "var(--bg-elevated)" : "transparent",
+                background: "transparent",
                 border: 0,
                 textAlign: "left",
                 cursor: "pointer",
                 alignItems: "center",
-                transition: "background var(--dur-fast) var(--ease)",
-              }}
-              onMouseEnter={(e) => {
-                if (!isOpen)
-                  e.currentTarget.style.background = "var(--bg-elevated)";
-              }}
-              onMouseLeave={(e) => {
-                if (!isOpen)
-                  e.currentTarget.style.background = "transparent";
               }}
             >
               <span
@@ -1849,17 +1873,6 @@ function GroupedTable({
                 >
                   {group.clientName}
                 </span>
-                {group.clientMarkbox && (
-                  <span
-                    style={{
-                      font: "700 11.5px/1 var(--f-mono)",
-                      color: "var(--ink)",
-                      letterSpacing: "0.02em",
-                    }}
-                  >
-                    {group.clientMarkbox}
-                  </span>
-                )}
               </div>
               <div
                 style={{
@@ -1901,12 +1914,14 @@ function GroupedTable({
               <Link href={`/studio/embarques/ficha-cliente/${encodeURIComponent(group.clientMarkbox)}`}
                 scroll={false}
                 onClick={(event) => event.currentTarget.focus({ preventScroll: true })}
-                className="studio-btn studio-btn-ghost"
-                style={{ minHeight: 44 }}
+                className="emb-ficha-link"
+                title="Ver ficha del cliente"
                 aria-label={`Ver ficha de ${group.clientName} · ${group.clientMarkbox}`}>
-                Ver ficha de cliente
+                {group.clientMarkbox}
+                <span aria-hidden="true">{Icon.chevR(11)}</span>
               </Link>
             )}
+            </div>
 
             {/* Children rows (cuando isOpen) */}
             {/* Tabla de lectura por cliente; el marco contiene el scroll y el
