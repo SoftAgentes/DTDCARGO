@@ -44,7 +44,7 @@ const LOCK = JSON.parse(read(resolve(ROOT, "supabase/migrations.lock.json"))) as
 const SLOW = 180_000;
 /** Las aserciones del contrato. Si cambia, se cambia aquí a propósito: un contrato que pierde
  * aserciones sin que nadie lo note es un verde que ya no mira lo mismo. */
-const ASERCIONES = 197;
+const ASERCIONES = 199;
 
 /** psql → SQL plano: quita \set e inlinea \ir. `replace` sustituye un archivo por el final de su ruta. */
 function inline(file: string, replace: Record<string, string> = {}): string {
@@ -153,10 +153,12 @@ describe("SDD-0719 · 0574 Soporte del portal por casos, la base (PGlite)", () =
     ["cualquier tipo", "  if v_tipo not in ('dano', 'faltante', 'retraso', 'otro') then", "  if false then", 1, 1, /TEST 0574: un tipo que no existe se rechaza/],
     ["la descripción sin tope", "  if v_descripcion = '' or pg_catalog.char_length(v_descripcion) > 2000 then", "  if v_descripcion = '' then", 1, 1, /TEST 0574: una descripción de 2001 caracteres se rechaza/],
     // ── El acuse ──
-    ["el acuse sin el número", "    v_acuse := pg_catalog.replace(v_acuse, '{codigo}', v_code);", "    v_acuse := v_acuse;", 1, 1, /TEST 0574: el acuse queda como mensaje del sistema/],
+    ["el acuse sin el número", "Este es tu número de caso: ' || v_code || '. Nuestro equipo", "Este es tu número de caso. Nuestro equipo", 1, 1, /TEST 0574: el acuse queda como mensaje del sistema/],
+    ["el acuse con el texto que mande quien llama", "  p_acuse       boolean default true\n", "  p_acuse       text default null\n", 1, 1, /portal_caso_crear\(text, text, text, uuid, uuid, boolean\) does not exist/],
+    ["el acuse va aunque se pida que no", "  if coalesce(p_acuse, true) then", "  if true then", 1, 1, /TEST 0574: con p_acuse falso, el hilo nace solo con el mensaje del cliente/],
+    ["sin decirlo, no hay acuse", "  if coalesce(p_acuse, true) then", "  if coalesce(p_acuse, false) then", 1, 1, /TEST 0574: con p_acuse nulo el acuse va/],
     ["el acuse a la misma hora que el mensaje", "      v_ahora + interval '1 millisecond', 'acuse:' || v_claim_id::text", "      v_ahora, 'acuse:' || v_claim_id::text", 1, 1, /TEST 0574: el acuse va un instante después del mensaje del cliente/],
     ["el acuse como mensaje del cliente", "      v_yo.o_tenant_id, v_conv_id, 'out', 'DTD Cargo', null, v_acuse,", "      v_yo.o_tenant_id, v_conv_id, 'in', 'DTD Cargo', null, v_acuse,", 1, 1, /TEST 0574: el primer mensaje es del cliente|more than one row returned by a subquery/],
-    ["el acuse sin tope", "    if pg_catalog.char_length(v_acuse) > 1000 then", "    if false then", 1, 1, /TEST 0574: un acuse de más de 1000 caracteres se rechaza/],
     ["el acuse cuenta como último movimiento", NO_ACUSE + "    order by m.sent_at desc, m.id desc", "    order by m.sent_at desc, m.id desc", 1, 1, /TEST 0574: con solo el acuse, el equipo no ha respondido/],
     ["el acuse cuenta como respuesta del equipo", "      and m.direction = 'out'\n" + NO_ACUSE, "      and m.direction = 'out'\n", 1, 1, /TEST 0574: con solo el acuse, el equipo no ha respondido/],
     // ── Responder y los 7 días ──
@@ -194,7 +196,7 @@ describe("SDD-0719 · 0574 Soporte del portal por casos, la base (PGlite)", () =
     ["la ruta de cualquier tenant", "    check (storage_path like tenant_id::text || '/%'),", "    check (true),", 1, 1, /TEST 0574: la ruta tiene que empezar por el tenant de la fila/],
     ["el depósito público", "values ('soporte-adjuntos', 'soporte-adjuntos', false, 52428800,", "values ('soporte-adjuntos', 'soporte-adjuntos', true, 52428800,", 1, 1, /0574: el depósito soporte-adjuntos no quedó privado/],
     // ── Acceso (el postflight) ──
-    ["crear para anon", "grant execute on function public.portal_caso_crear(text, text, text, uuid, uuid, text) to authenticated;", "grant execute on function public.portal_caso_crear(text, text, text, uuid, uuid, text) to authenticated, anon;", 1, 1, /0574: public\.portal_caso_crear\(text, text, text, uuid, uuid, text\) tiene que ser solo de authenticated/],
+    ["crear para anon", "grant execute on function public.portal_caso_crear(text, text, text, uuid, uuid, boolean) to authenticated;", "grant execute on function public.portal_caso_crear(text, text, text, uuid, uuid, boolean) to authenticated, anon;", 1, 1, /0574: public\.portal_caso_crear\(text, text, text, uuid, uuid, boolean\) tiene que ser solo de authenticated/],
     ["listar para todos", "grant execute on function public.portal_casos_listar() to authenticated;", "grant execute on function public.portal_casos_listar() to public;", 1, 1, /0574: public\.portal_casos_listar\(\) tiene que ser solo de authenticated/],
     ["el principal para authenticated", "revoke all on function public.soporte_casos_principal() from public, anon, authenticated, service_role;", "revoke all on function public.soporte_casos_principal() from public, anon;\ngrant execute on function public.soporte_casos_principal() to authenticated;", 1, 1, /0574: public\.soporte_casos_principal\(\) es interna y no la ejecuta nadie/],
   ];

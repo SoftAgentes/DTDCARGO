@@ -21,8 +21,8 @@ acuse del sistema dentro de `portal_caso_crear` y una lectura para derivar el es
 |---|---|
 | `supabase/migrations/0574_soporte_casos.sql` | La migración |
 | `supabase/desarmes/0574_desarme.sql` | El desarme, con copia literal de los cuatro cuerpos anteriores |
-| `supabase/tests/0574_soporte_casos.test.sql` | El contrato: 197 aserciones, con rol y sesión reales |
-| `lib/portal/soporte-casos/__tests__/soporte-casos.migration.test.ts` | El contrato en PGlite: verde, control rojo, 68 mutantes, reaplicar, 6 de preflight, desarme |
+| `supabase/tests/0574_soporte_casos.test.sql` | El contrato: 199 aserciones, con rol y sesión reales |
+| `lib/portal/soporte-casos/__tests__/soporte-casos.migration.test.ts` | El contrato en PGlite: verde, control rojo, 70 mutantes, reaplicar, 6 de preflight, desarme |
 | `supabase/migrations-baseline.json` | La espera de la 0574 declarada |
 | `lib/studio/feature-flags-types.ts` | `soporte_casos` en el espejo del catálogo (lo exige `feature-flags-catalog.test.ts`) |
 
@@ -50,7 +50,7 @@ locales y remotas. Se midió con `git for-each-ref` + `git ls-tree` sobre `refs/
    cliente ni el equipo tocan el depósito; el servidor firma con la credencial de servicio.
 6. `soporte_casos` en `feature_flag_catalog()` (redefinida desde la 0519, con preflight de las 24 claves) y sembrado
    apagado en cada tenant.
-7. `portal_caso_crear(p_title, p_claim_type, p_description, p_shipment_id, p_request_id, p_acuse)`.
+7. `portal_caso_crear(p_title, p_claim_type, p_description, p_shipment_id, p_request_id, p_acuse boolean default true)`.
 8. `portal_caso_responder(p_claim_id, p_body, p_request_id, p_con_archivos)`.
 9. `portal_casos_listar()`.
 10. `chatwoot_portal_estado_hilo` redefinida desde la 0521: sella `last_resolved_at` al pasar a `resuelto`.
@@ -68,7 +68,7 @@ El `code` que ve PostgREST es el SQLSTATE; el `message` es la clave; el `detail`
 | `SC002` | `SOPORTE_POR_CASOS` | `portal_post_message` (las dos firmas) con el interruptor encendido |
 | `SC003` | `CASO_CERRADO_FUERA_DE_PLAZO` | respuesta a un caso `resuelto` hace más de 7 días |
 | `SC004` | `CASO_NO_ENCONTRADO` | el caso no existe, no es del cliente, está borrado o no tiene hilo vivo (la misma respuesta para todos) |
-| `22023` | `CASO_SIN_INTENTO`, `CASO_TITULO_INVALIDO`, `CASO_TIPO_INVALIDO`, `CASO_DESCRIPCION_INVALIDA`, `CASO_ACUSE_LARGO`, `CASO_MENSAJE_VACIO`, `CASO_MENSAJE_LARGO` | validación |
+| `22023` | `CASO_SIN_INTENTO`, `CASO_TITULO_INVALIDO`, `CASO_TIPO_INVALIDO`, `CASO_DESCRIPCION_INVALIDA`, `CASO_MENSAJE_VACIO`, `CASO_MENSAJE_LARGO` | validación |
 | `42501` | «No autorizado: la sesión no es un cliente válido del portal» | igual que `portal_post_message` |
 
 ## Decisiones, y dónde me aparté del encargo o de la spec
@@ -83,15 +83,21 @@ El `code` que ve PostgREST es el SQLSTATE; el `message` es la clave; el `detail`
    0 amarillos. Lo que devuelven las funciones (`claim_id`, `title`, `resolved_at`) conserva los nombres de la
    spec. **Pide una línea en la spec** (su dueño es la PR A). Volver a los nombres de la spec es buscar y
    reemplazar en la migración, el contrato, el desarme y el envoltorio; nada está aplicado.
+   **Aceptado por el Worker de la SDD-0719 en su revisión del 2026-12-01**; la línea de la spec la pone él.
 2. **La RPC es mejor que la acción de hoy, y por eso.** `app/portal/(app)/reclamos/actions.ts` hace cuatro idas a
    la base con el cliente admin: busca el reintento, valida el embarque, pide el correlativo
    (`next_claim_code_service`) e inserta. Con hilo y primer mensaje serían seis, sin transacción: un fallo a
    mitad deja un reclamo sin hilo o un hilo sin mensaje, y el correlativo se pide fuera del insert (hoy un cruce da
-   «Hubo un cruce al registrar»). La RPC lo hace todo o nada (probado: un acuse demasiado largo, que falla
+   «Hubo un cruce al registrar»). La RPC lo hace todo o nada (probado: un identificador ya usado por un mensaje del chat, que falla
    después de crear el reclamo y el hilo, no deja nada), toma un candado por tenant para el correlativo y saca el
    tenant y el cliente de la sesión. La acción de TypeScript no se tocó.
-3. **`p_acuse` lleva `{codigo}`.** El texto lo pasa TypeScript, pero el número nace dentro de la función: la
-   función cambia `{codigo}` por el número (todas las apariciones). Nulo o en blanco = sin acuse. Tope: 1.000.
+3. **El texto del acuse es fijo y vive en la función** (revisión del Worker, 2026-12-01). `p_acuse` es un
+   booleano (`default true`; nulo = va): solo dice si el acuse va o no. El texto, con el número interpolado, es
+   «Recibimos tu caso. Este es tu número de caso: <código>. Nuestro equipo ya lo tiene y te respondemos aquí
+   mismo en horario de oficina. Te avisamos cuando haya respuesta.» La primera versión lo recibía por parámetro:
+   quien llamara la función con su sesión podía dejar cualquier texto como mensaje de «DTD Cargo». Ya no: un
+   texto en ese parámetro da `22P02` y no escribe nada (probado). **Cambiar el texto es otra migración**; si la
+   PR C necesita otro, o Sam fija un plazo (D-2), se redefine la función.
 4. **`p_request_id` es obligatorio** en crear y en responder (`CASO_SIN_INTENTO`). La acción de hoy tolera un
    envío sin identificador; para los casos no.
 5. **Tres funciones del portal solo para `authenticated`.** `service_role` no tiene sesión de portal y no las
@@ -119,22 +125,34 @@ El `code` que ve PostgREST es el SQLSTATE; el `message` es la clave; el `detail`
     no tocar TypeScript, pero `feature-flags-catalog.test.ts` exige que el catálogo de SQL y el de TypeScript
     coincidan. Se marcó `"ninguno"` (hoy ningún TypeScript lo lee); pasa a `"servidor"` en la PR C.
 
-### Por confirmar antes de encender (decisión de diseño, no un defecto de hoy)
+### Invariante que la PR C tiene que cerrar: un mensaje sin texto lleva archivos
 
-- **El acuse llega por parámetro.** Quien tiene sesión del portal puede llamar `portal_caso_crear` directo y poner
-  el texto que quiera como acuse de SU caso: queda como mensaje `out` de «DTD Cargo» en su propio hilo. No afecta
-  a otros clientes y el mensaje se reconoce (`external_msg_id = 'acuse:<caso>'`, sin `author_user_id`), pero es un
-  texto «del equipo» que escribió el cliente. Si importa, el acuse tiene que salir de un valor que el cliente no
-  controle (una plantilla por tenant leída por la función). Se dejó como lo pidió el encargo.
+`portal_caso_responder` con `p_con_archivos = true` y cuerpo vacío inserta un mensaje `in` con `body = ''`. Los
+archivos los registra el servidor DESPUÉS, en otra transacción, con el `message_id` que devuelve. Si el servidor
+no llega a registrarlos (un archivo que no pasa la validación, un corte), o si alguien llama la función directo
+con su sesión, queda un mensaje vacío en el hilo: suma un no leído, puede reabrir el caso y la cola lo toma para
+Chatwoot.
+
+- **PR C:** después de `portal_caso_responder`, o registra al menos un archivo o borra el mensaje (con la
+  credencial de servicio) y deshace lo que movió en el hilo. Las lecturas del portal no pintan un mensaje sin
+  texto y sin archivos.
+- **Forma barata de cerrarlo en SQL (no hecha; es de la PR D, que ya redefine `chatwoot_portal_tomar`):** que la
+  cola no tome un mensaje `in` con `body = ''` y sin filas en `conversation_message_attachments` (un
+  `not exists` en la cabecera del hilo), y que la purga del cron borre los que sigan así pasadas 24 h, el mismo
+  plazo de los objetos subidos y nunca confirmados (§4.3). Cubre también la llamada directa. Lo que NO es barato
+  es hacerlo atómico: los archivos se validan en el servidor (tipo real, tamaño, metadatos) antes de registrarse,
+  así que el mensaje y sus filas nacen en transacciones distintas; un trigger diferido no sirve.
+- **Ojo en la PR D:** hasta que eso exista, la cola puede tomar el mensaje vacío antes de que el servidor termine
+  de registrar sus archivos. Es la misma condición: sin texto y sin filas, no se toma.
 
 ## VALIDACIÓN
 
 | Comprobación | Resultado | Comando y cifra |
 |---|---|---|
-| Contrato SQL en PGlite | **PASÓ** | `vitest run lib/portal/soporte-casos/__tests__/soporte-casos.migration.test.ts`: 79 de 79. El contrato da `TEST 0574 GREEN: 197 aserciones` |
+| Contrato SQL en PGlite | **PASÓ** | `vitest run lib/portal/soporte-casos/__tests__/soporte-casos.migration.test.ts`: 81 de 81. El contrato da `TEST 0574 GREEN: 199 aserciones` |
 | Control rojo | **PASÓ** | sin la 0574 cae en la primera aserción |
-| Mutantes | **PASÓ** | 65 simples + 3 dobles, todos caen en la aserción o el postflight que los nombra |
-| Reaplicar, preflight (6) y negativa del desarme | **PASÓ** | dentro de las 79 |
+| Mutantes | **PASÓ** | 67 simples + 3 dobles, todos caen en la aserción o el postflight que los nombra |
+| Reaplicar, preflight (6) y negativa del desarme | **PASÓ** | dentro de las 81 |
 | Catálogo de flags TS ↔ SQL | **PASÓ** | `vitest run lib/studio/__tests__/feature-flags-catalog.test.ts` |
 | Vecinas (puente del portal, 0512, referencias de specs, gates) | **PASÓ** | 16 archivos: 447 pasan, 3 saltadas (las de `portal-estado.poc.test.ts`, que ya se saltaban) |
 | Tipos | **PASÓ** | `tsc --noEmit -p .`, salida 0 |
@@ -164,7 +182,7 @@ El `code` que ve PostgREST es el SQLSTATE; el `message` es la clave; el `detail`
 - `last_resolved_at` sellado por `chatwoot_portal_estado_hilo`, conservado al salir y sellado de nuevo.
 - Archivos: `anon` sin permiso; `authenticated` de otro tenant, sin el módulo, sin sesión y los clientes del
   portal leen 0; el equipo con el módulo lee; nadie más que el servidor escribe.
-- El acuse: no baja el no leído, no mueve `last_message_at`, no entra a la cola de Chatwoot, no cuenta como último
+- El acuse: lleva el texto fijo con el número de su caso, no admite un texto de quien llama, no baja el no leído, no mueve `last_message_at`, no entra a la cola de Chatwoot, no cuenta como último
   movimiento ni como respuesta del equipo.
 - El desarme deja las cuatro funciones con su cuerpo, acceso y comentario de antes, y se puede repetir.
 
@@ -223,8 +241,8 @@ No se tocaron, y siguen correctas: trabajan por hilo.
 
 ## COMMITS
 
-Ver `git log origin/main..codex/0719-b-base`. Los dos de esta tarea llevan el prefijo
-`feat(studio): SDD-0719 —` y `docs(handoff): SDD-0719 —`.
+Ver `git log origin/main..codex/0719-b-base`. Los de esta tarea llevan el prefijo
+`feat(studio): SDD-0719 —`, `fix(studio): SDD-0719 —` y `docs(handoff): SDD-0719 —`.
 
 ## PR / BRANCH
 
@@ -237,7 +255,7 @@ Rama `codex/0719-b-base`, **sin publicar**. Sin PR. Base prevista: `main`, despu
 3. **Antes de aplicar:** leer en producción las tres huellas del preflight y las 24 claves del catálogo (catálogo,
    sin filas; pide autorización de lectura). Aplicar y encender piden cada uno el OK nominal de Sam.
 4. **Tipos generados:** el repo no versiona tipos de la base generados; no hay nada que regenerar.
-5. Confirmar la decisión del acuse por parámetro antes de encender.
+5. La PR C cierra el invariante del mensaje sin texto (arriba), y la PR D lo cierra en la cola.
 
 ## FUERA DE ALCANCE DETECTADO
 

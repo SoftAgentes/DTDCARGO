@@ -62,7 +62,7 @@ $guarda$;
 
 drop function if exists public.portal_casos_listar();
 drop function if exists public.portal_caso_responder(uuid, text, uuid, boolean);
-drop function if exists public.portal_caso_crear(text, text, text, uuid, uuid, text);
+drop function if exists public.portal_caso_crear(text, text, text, uuid, uuid, boolean);
 drop function if exists public.soporte_casos_principal();
 
 drop table if exists public.conversation_message_attachments;

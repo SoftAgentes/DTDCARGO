@@ -297,7 +297,7 @@ exception when others then
 end;
 $$;
 
-create function pg_temp.sql_crear(p_titulo text, p_tipo text, p_desc text, p_embarque text, p_intento text, p_acuse text default null)
+create function pg_temp.sql_crear(p_titulo text, p_tipo text, p_desc text, p_embarque text, p_intento text, p_acuse boolean default true)
 returns text language sql as $$
   select format('public.portal_caso_crear(%L, %L, %L, %L, %L, %L)',
     p_titulo, p_tipo, p_desc,
@@ -467,8 +467,7 @@ declare
   v_hilo  uuid;
   v_anio  text := to_char(now(), 'YYYY');
 begin
-  v := pg_temp.portal('c1', 'uA', pg_temp.sql_crear('   Caja   rota en la   entrega ', 'dano', '  Llegó una caja rota.  ', 'sA', 'i-1',
-    'Recibimos tu caso. Este es tu número de caso: {codigo}.'));
+  v := pg_temp.portal('c1', 'uA', pg_temp.sql_crear('   Caja   rota en la   entrega ', 'dano', '  Llegó una caja rota.  ', 'sA', 'i-1'));
   perform pg_temp.assert_true(left(v, 3) <> 'ERR' and (pg_temp.j('c1') ->> 'replayed')::boolean = false, 'el cliente crea un caso (' || v || ')');
   v_caso := (pg_temp.j('c1') ->> 'claim_id')::uuid;
   v_hilo := (pg_temp.j('c1') ->> 'conversation_id')::uuid;
@@ -507,9 +506,9 @@ begin
   perform pg_temp.assert_true((
     select count(*) = 1 and bool_and(m.author_name = 'DTD Cargo' and m.author_user_id is null
       and m.external_msg_id = 'acuse:' || v_caso
-      and m.body = 'Recibimos tu caso. Este es tu número de caso: ' || (pg_temp.j('c1') ->> 'claim_code') || '.')
+      and m.body = 'Recibimos tu caso. Este es tu número de caso: ' || (pg_temp.j('c1') ->> 'claim_code') || '. Nuestro equipo ya lo tiene y te respondemos aquí mismo en horario de oficina. Te avisamos cuando haya respuesta.')
     from public.conversation_messages m where m.conversation_id = v_hilo and m.direction = 'out'
-  ), 'el acuse queda como mensaje del sistema: «DTD Cargo», sin usuario, acuse:<caso>, con el número puesto');
+  ), 'el acuse queda como mensaje del sistema: «DTD Cargo», sin usuario, acuse:<caso>, con el texto fijo y el número puesto');
   perform pg_temp.assert_true((
     select a.sent_at > e.sent_at and a.sent_at - e.sent_at <= interval '1 second'
     from public.conversation_messages a, public.conversation_messages e
@@ -529,7 +528,7 @@ begin
   ), 'crear un caso toma el candado del tenant');
 
   -- El reintento: el mismo caso, sin nada nuevo, aunque el formulario llegue distinto.
-  v := pg_temp.portal('c1r', 'uA', pg_temp.sql_crear('Otro título', 'otro', 'Otra descripción', null, 'i-1', 'Otro acuse {codigo}'));
+  v := pg_temp.portal('c1r', 'uA', pg_temp.sql_crear('Otro título', 'otro', 'Otra descripción', null, 'i-1', false));
   perform pg_temp.assert_true((pg_temp.j('c1r') ->> 'replayed')::boolean
     and pg_temp.j('c1r') - 'replayed' = pg_temp.j('c1') - 'replayed',
     'el reintento devuelve el mismo caso, hilo y mensaje, con replayed (' || v || ')');
@@ -539,7 +538,7 @@ begin
     'el reintento no crea otro caso, otro hilo ni otro mensaje, y no cambia el primero');
 
   -- Otro caso del mismo cliente: otro hilo. El embarque de otro cliente se ignora; sin acuse.
-  v := pg_temp.portal('c2', 'uA', pg_temp.sql_crear('Faltan dos cajas', 'faltante', 'No llegaron dos cajas.', 'sB', 'i-2'));
+  v := pg_temp.portal('c2', 'uA', pg_temp.sql_crear('Faltan dos cajas', 'faltante', 'No llegaron dos cajas.', 'sB', 'i-2', false));
   perform pg_temp.assert_true((pg_temp.j('c2') ->> 'replayed')::boolean = false
     and pg_temp.j('c2') ->> 'claim_code' = 'RC-' || v_anio || '-002'
     and pg_temp.j('c2') ->> 'conversation_id' <> pg_temp.j('c1') ->> 'conversation_id',
@@ -550,14 +549,15 @@ begin
   perform pg_temp.assert_true((
     select count(*) = 1 and bool_and(m.direction = 'in') from public.conversation_messages m
     where m.conversation_id = (pg_temp.j('c2') ->> 'conversation_id')::uuid
-  ), 'sin acuse, el hilo nace solo con el mensaje del cliente');
-  v := pg_temp.portal('c3', 'uA', pg_temp.sql_crear('Entrega tardía', 'retraso', 'Llegó tarde.', 'sZ', 'i-3', '   '));
+  ), 'con p_acuse falso, el hilo nace solo con el mensaje del cliente');
+  v := pg_temp.portal('c3', 'uA', pg_temp.sql_crear('Entrega tardía', 'retraso', 'Llegó tarde.', 'sZ', 'i-3', null));
   perform pg_temp.assert_true((
     select k.shipment_id is null from public.client_claims k where k.id = (pg_temp.j('c3') ->> 'claim_id')::uuid
   ), 'el embarque de otro tenant con el mismo Shipping Mark se ignora (' || v || ')');
   perform pg_temp.assert_true((
-    select count(*) = 1 from public.conversation_messages m where m.conversation_id = (pg_temp.j('c3') ->> 'conversation_id')::uuid
-  ), 'un acuse en blanco es sin acuse');
+    select count(*) = 2 and count(*) filter (where m.direction = 'out' and m.author_name = 'DTD Cargo') = 1
+    from public.conversation_messages m where m.conversation_id = (pg_temp.j('c3') ->> 'conversation_id')::uuid
+  ), 'con p_acuse nulo el acuse va');
   v := pg_temp.portal('c4', 'uA', pg_temp.sql_crear('Otro asunto', 'otro', 'Otra cosa.', 'sX', 'i-4'));
   perform pg_temp.assert_true((
     select k.shipment_id is null from public.client_claims k where k.id = (pg_temp.j('c4') ->> 'claim_id')::uuid
@@ -611,12 +611,20 @@ begin
   perform pg_temp.assert_true(v = 'ERR 22023 CASO_DESCRIPCION_INVALIDA', 'una descripción de 2001 caracteres se rechaza (' || v || ')');
   v := pg_temp.portal('x', 'uA', pg_temp.sql_crear('Título válido', 'dano', 'Texto', null, null));
   perform pg_temp.assert_true(v = 'ERR 22023 CASO_SIN_INTENTO', 'sin identificador del intento se rechaza (' || v || ')');
-  -- El acuse largo falla DESPUÉS de crear el reclamo y el hilo: tiene que deshacerlo todo.
-  v := pg_temp.portal('x', 'uA', pg_temp.sql_crear('Título válido', 'dano', 'Texto', null, 'r-8', repeat('x', 1001)));
-  perform pg_temp.assert_true(v = 'ERR 22023 CASO_ACUSE_LARGO', 'un acuse de más de 1000 caracteres se rechaza (' || v || ')');
+  -- Todo o nada: el identificador «m-1» ya lo usó un mensaje del chat de este cliente, así que el
+  -- primer mensaje choca DESPUÉS de crear el reclamo y el hilo. Tiene que deshacerlo todo.
+  v := pg_temp.portal('x', 'uA', pg_temp.sql_crear('Título válido', 'dano', 'Texto', null, 'm-1'));
+  perform pg_temp.assert_true(v like 'ERR 23505 %conversation_messages_external_idx%', 'un fallo después de crear el reclamo y el hilo sale como error (' || v || ')');
   perform pg_temp.assert_true((select count(*) from public.client_claims) = v_antes + 1
-    and (select count(*) from public.conversations) = v_hilos + 1 and pg_temp.mensajes() = v_msgs + 1,
-    'todo o nada: los rechazos no dejan reclamo, hilo ni mensaje (solo entró el título de 3 caracteres)');
+    and (select count(*) from public.conversations) = v_hilos + 1 and pg_temp.mensajes() = v_msgs + 2,
+    'todo o nada: los rechazos no dejan reclamo, hilo ni mensaje (solo entró el título de 3 caracteres, con su acuse)');
+  -- El texto del acuse no lo pone quien llama: el parámetro es un sí o un no.
+  v := pg_temp.portal('x', 'uA', format('public.portal_caso_crear(%L, %L, %L, null, %L, %L)',
+    'Título válido', 'dano', 'Texto', pg_temp.id('r-8'), 'Te devolvemos todo el dinero'));
+  perform pg_temp.assert_true(v like 'ERR 22P02 %', 'un texto en lugar del sí o no del acuse se rechaza (' || v || ')');
+  perform pg_temp.assert_true(not exists (select 1 from public.conversation_messages m where m.body like '%devolvemos%')
+    and (select count(*) from public.client_claims) = v_antes + 1,
+    'y no queda ningún mensaje con un texto puesto por quien llama');
   perform pg_temp.assert_true((select case_title = 'a b' from public.client_claims where client_request_id = pg_temp.id('r-1')),
     'el título guarda un solo espacio entre palabras');
 
@@ -751,11 +759,11 @@ begin
     'con solo el acuse, el equipo no ha respondido y el último mensaje es del cliente');
 
   -- Un caso recién creado CON acuse: el acuse es el mensaje más nuevo del hilo y aun así no cuenta.
-  v := pg_temp.portal('c5', 'uA', pg_temp.sql_crear('Con acuse', 'otro', 'Texto.', null, 'i-5', 'Acuse {codigo} {codigo}'));
+  v := pg_temp.portal('c5', 'uA', pg_temp.sql_crear('Con acuse', 'otro', 'Texto.', null, 'i-5'));
   perform pg_temp.assert_true((
-    select m.body = 'Acuse ' || (pg_temp.j('c5') ->> 'claim_code') || ' ' || (pg_temp.j('c5') ->> 'claim_code')
+    select m.body = 'Recibimos tu caso. Este es tu número de caso: ' || (pg_temp.j('c5') ->> 'claim_code') || '. Nuestro equipo ya lo tiene y te respondemos aquí mismo en horario de oficina. Te avisamos cuando haya respuesta.' and pg_temp.j('c5') ->> 'claim_code' <> pg_temp.j('c1') ->> 'claim_code'
     from public.conversation_messages m where m.external_msg_id = 'acuse:' || (pg_temp.j('c5') ->> 'claim_id')
-  ), 'el número se pone en todas las apariciones de {codigo}');
+  ), 'cada acuse lleva el número de su propio caso');
   v := pg_temp.portal('lista', 'uA', '(select jsonb_agg(to_jsonb(l)) from public.portal_casos_listar() l)');
   select e into v_fila from jsonb_array_elements(pg_temp.j('lista')) e where e ->> 'claim_id' = pg_temp.j('c5') ->> 'claim_id';
   perform pg_temp.assert_true(v_fila ->> 'ultimo_mensaje_dir' = 'in' and (v_fila ->> 'equipo_respondio')::boolean = false,
@@ -1091,7 +1099,7 @@ do $acceso$
 declare v_firma text;
 begin
   foreach v_firma in array array[
-    'public.portal_caso_crear(text, text, text, uuid, uuid, text)',
+    'public.portal_caso_crear(text, text, text, uuid, uuid, boolean)',
     'public.portal_caso_responder(uuid, text, uuid, boolean)',
     'public.portal_casos_listar()'] loop
     perform pg_temp.assert_true(

@@ -41,7 +41,7 @@
 --   SC003  CASO_CERRADO_FUERA_DE_PLAZO  respuesta a un caso cerrado hace más de 7 días
 --   SC004  CASO_NO_ENCONTRADO           el caso no existe, no es del cliente o no tiene hilo vivo
 --   22023  CASO_SIN_INTENTO · CASO_TITULO_INVALIDO · CASO_TIPO_INVALIDO ·
---          CASO_DESCRIPCION_INVALIDA · CASO_ACUSE_LARGO · CASO_MENSAJE_VACIO · CASO_MENSAJE_LARGO
+--          CASO_DESCRIPCION_INVALIDA · CASO_MENSAJE_VACIO · CASO_MENSAJE_LARGO
 --   42501  la sesión no es un cliente válido del portal (igual que `portal_post_message`)
 --
 -- Datos personales: el título y la descripción los escribe el cliente y quedan en tablas que
@@ -472,18 +472,19 @@ comment on function public.soporte_casos_principal() is
 -- `replayed`. El candado por tenant ordena el correlativo y los dos intentos simultáneos; la
 -- acción vieja y Studio no lo toman, así que un choque de código se reintenta.
 --
--- `p_acuse`: el texto del acuse, que escribe el servidor (nulo o vacío = sin acuse);
--- `{codigo}` se cambia por el número del caso. Queda como mensaje `out` del sistema
+-- El acuse: `p_acuse` solo dice si va (verdadero o nulo) o no (falso). El TEXTO es fijo y vive
+-- aquí, con el número del caso puesto: quien llama la función con su sesión del portal no puede
+-- dejar un texto suyo como mensaje de «DTD Cargo». Queda como mensaje `out` del sistema
 -- (`author_name = 'DTD Cargo'`, sin `author_user_id`, `external_msg_id = 'acuse:<caso>'`), un
 -- instante después del mensaje del cliente. No va a Chatwoot (la cola solo toma `in`), no
--- baja el `unread_count` ni mueve `last_message_at`.
+-- baja el `unread_count` ni mueve `last_message_at`. Cambiar el texto es otra migración.
 create function public.portal_caso_crear(
   p_title       text,
   p_claim_type  text,
   p_description text,
   p_shipment_id uuid,
   p_request_id  uuid,
-  p_acuse       text default null
+  p_acuse       boolean default true
 )
 returns jsonb
 language plpgsql
@@ -496,7 +497,7 @@ declare
   v_title       text := pg_catalog.regexp_replace(pg_catalog.btrim(coalesce(p_title, '')), '\s+', ' ', 'g');
   v_tipo        text := pg_catalog.btrim(coalesce(p_claim_type, ''));
   v_descripcion text := pg_catalog.btrim(coalesce(p_description, ''));
-  v_acuse       text := pg_catalog.btrim(coalesce(p_acuse, ''));
+  v_acuse       text;
   v_ahora       timestamptz := pg_catalog.now();
   v_anio        text := pg_catalog.to_char(pg_catalog.now(), 'YYYY');
   v_external    text;
@@ -622,11 +623,8 @@ begin
   )
   returning id into v_message_id;
 
-  if v_acuse <> '' then
-    v_acuse := pg_catalog.replace(v_acuse, '{codigo}', v_code);
-    if pg_catalog.char_length(v_acuse) > 1000 then
-      raise exception 'CASO_ACUSE_LARGO' using errcode = '22023', detail = 'El acuse lleva hasta 1000 caracteres.';
-    end if;
+  if coalesce(p_acuse, true) then
+    v_acuse := 'Recibimos tu caso. Este es tu número de caso: ' || v_code || '. Nuestro equipo ya lo tiene y te respondemos aquí mismo en horario de oficina. Te avisamos cuando haya respuesta.';
     insert into public.conversation_messages (
       tenant_id, conversation_id, direction, author_name, author_user_id, body, sent_at, external_msg_id
     ) values (
@@ -641,8 +639,8 @@ begin
 end;
 $function$;
 
-comment on function public.portal_caso_crear(text, text, text, uuid, uuid, text) is
-  'SDD-0719: el cliente del portal de la sesión crea un caso: reclamo (reportado, monto 0, sin seguro, origen portal), su hilo (portal, is_case, case_claim_id, «código · título») y el primer mensaje con la descripción, más el acuse del sistema si viene. Idempotente por p_request_id. Un embarque ajeno se ignora. Con soporte_casos apagado rechaza (SC001). Devuelve {case_claim_id, claim_code, conversation_id, message_id, replayed}.';
+comment on function public.portal_caso_crear(text, text, text, uuid, uuid, boolean) is
+  'SDD-0719: el cliente del portal de la sesión crea un caso: reclamo (reportado, monto 0, sin seguro, origen portal), su hilo (portal, is_case, case_claim_id, «código · título») y el primer mensaje con la descripción, más el acuse del sistema (texto fijo con el número del caso; p_acuse = false lo omite). Idempotente por p_request_id. Un embarque ajeno se ignora. Con soporte_casos apagado rechaza (SC001). Devuelve {claim_id, claim_code, conversation_id, message_id, replayed}.';
 
 -- ─── 9. Responder en un caso ─────────────────────────────────────────────────
 --
@@ -1149,8 +1147,8 @@ revoke all on function public.conversation_message_attachments_coherente() from 
 
 -- Las tres del portal: solo la sesión del cliente. La credencial de servicio no tiene
 -- sesión de portal, así que no le sirven y no las recibe.
-revoke all on function public.portal_caso_crear(text, text, text, uuid, uuid, text) from public, anon, authenticated, service_role;
-grant execute on function public.portal_caso_crear(text, text, text, uuid, uuid, text) to authenticated;
+revoke all on function public.portal_caso_crear(text, text, text, uuid, uuid, boolean) from public, anon, authenticated, service_role;
+grant execute on function public.portal_caso_crear(text, text, text, uuid, uuid, boolean) to authenticated;
 revoke all on function public.portal_caso_responder(uuid, text, uuid, boolean) from public, anon, authenticated, service_role;
 grant execute on function public.portal_caso_responder(uuid, text, uuid, boolean) to authenticated;
 revoke all on function public.portal_casos_listar() from public, anon, authenticated, service_role;
@@ -1174,7 +1172,7 @@ begin
 
   -- Las tres del portal: security definer, search_path vacío, solo de authenticated.
   foreach v_firma in array array[
-    'public.portal_caso_crear(text, text, text, uuid, uuid, text)',
+    'public.portal_caso_crear(text, text, text, uuid, uuid, boolean)',
     'public.portal_caso_responder(uuid, text, uuid, boolean)',
     'public.portal_casos_listar()'
   ] loop
