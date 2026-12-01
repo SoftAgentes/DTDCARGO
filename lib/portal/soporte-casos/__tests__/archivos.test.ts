@@ -47,9 +47,11 @@ describe("la tabla de la spec", () => {
     expect(MAX_VIDEOS).toBe(1);
   });
 
-  it("el selector ofrece los tipos y también las extensiones", () => {
-    expect(ACCEPT_ARCHIVOS).toContain("image/heic");
-    expect(ACCEPT_ARCHIVOS).toContain(".heic");
+  it("el selector ofrece los tipos y también las extensiones, sin nombrar HEIC ni HEIF", () => {
+    // Sin HEIC en `accept`, Safari de iOS entrega JPEG, y al JPEG se le quita el GPS.
+    expect(ACCEPT_ARCHIVOS.toLowerCase()).not.toMatch(/heic|heif/);
+    expect(ACCEPT_ARCHIVOS).toContain("image/jpeg");
+    expect(ACCEPT_ARCHIVOS).toContain(".jpg");
     expect(ACCEPT_ARCHIVOS).toContain("video/quicktime");
     expect(ACCEPT_ARCHIVOS).not.toContain("image/gif");
   });

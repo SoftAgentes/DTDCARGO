@@ -31,10 +31,18 @@ export const TIPOS_PERMITIDOS: Readonly<Record<string, { clase: ClaseArchivo; ex
   "video/webm": { clase: "video", ext: "webm" },
 };
 
-/** Para el `accept` del selector: tipos y extensiones (hay navegadores que no reconocen HEIC por tipo). */
+/**
+ * Para el `accept` del selector: tipos y extensiones, SIN HEIC ni HEIF (revisión de la PR #871).
+ *
+ * El `sharp` de este build no lee HEIC (NV-4), así que una foto HEIC se guardaría con su GPS. Si
+ * el selector no nombra HEIC, Safari de iOS entrega la foto de la galería o de la cámara
+ * convertida a JPEG, y a ese JPEG el servidor sí le quita los metadatos. El servidor sigue
+ * aceptando HEIC si llega por otro lado (un archivo elegido desde «Archivos», otro navegador):
+ * esos se guardan como llegaron.
+ */
 export const ACCEPT_ARCHIVOS = [
-  ...Object.keys(TIPOS_PERMITIDOS),
-  ".jpg", ".jpeg", ".png", ".webp", ".heic", ".heif", ".pdf", ".mp4", ".mov", ".webm",
+  ...Object.keys(TIPOS_PERMITIDOS).filter((tipo) => tipo !== "image/heic" && tipo !== "image/heif"),
+  ".jpg", ".jpeg", ".png", ".webp", ".pdf", ".mp4", ".mov", ".webm",
 ].join(",");
 
 /** Las fotos que `sharp` reescribe para quitarles los metadatos. HEIC y HEIF no: ver `contenido.ts`. */

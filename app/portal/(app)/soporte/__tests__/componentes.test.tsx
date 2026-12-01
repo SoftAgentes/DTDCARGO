@@ -325,7 +325,8 @@ describe("los archivos (PRG-01, UPL-01)", () => {
     render(<NuevoCasoForm envios={[]} />);
     const selector = document.querySelector<HTMLInputElement>('input[type="file"]')!;
     expect(selector.multiple).toBe(true);
-    expect(selector.accept).toContain("image/heic");
+    expect(selector.accept).toContain("image/jpeg");
+    expect(selector.accept.toLowerCase()).not.toMatch(/heic|heif/);
     expect(selector.accept).toContain("application/pdf");
     expect(selector.accept).toContain("video/mp4");
     expect(selector).toHaveAccessibleDescription(COPY.archivos.reglas);
