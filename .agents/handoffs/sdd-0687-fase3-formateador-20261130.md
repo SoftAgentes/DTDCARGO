@@ -44,10 +44,57 @@ cambiar antes de publicar»). §5.4 salida A. `NaN` → «—».
 
 ## VALIDACIÓN
 
-Ver la sección de cierre al final de este archivo (resultados por comprobación).
+Enfocadas (sobre la cabeza de la rama):
+
+- PASÓ `vitest` de `cifras-salida.test.ts`, `money.test.ts` y `cifras.test.ts`: 221 de 221.
+- PASÓ `vitest` de los 39 archivos que rompió el cambio de formato, ya
+  actualizados: 595 de 595.
+- PASÓ `playwright test e2e/cifras-servidor-navegador.spec.ts` (con `BASE_URL`
+  ficticio y sin servidor): Chromium, Chrome móvil y WebKit, 3 de 3.
+- PASÓ `pnpm typecheck`; PASÓ `eslint` sobre los archivos tocados (0 errores).
+- PASÓ `pnpm docs:check` (697 specs) y `pnpm sdd:check` (sin números repetidos).
+
+`pnpm verify` (2026-12-01, 00:00-00:40 de Caracas), exit 1:
+
+- PASÓ harness, lint, rsc-boundary, typecheck, edge-functions, docs:check,
+  numbering, feature-constants, components:check, governance:check,
+  pending-migration-symbols y build.
+- FALLÓ test: 1 de 23.321 en cada intento, distinto cada vez. Primero, el
+  mutante «el gasto del mes en UTC» de `chatwoot-bot.migration.test.ts`. En el
+  reintento, el mutante N1 de `kpi-cifra-en-tinta-contract.test.tsx`, que se
+  cortó por tiempo a los 22,9 s. Los dos pasan solos, 55 de 55, sin cambiar nada.
+  Ninguno toca archivos de esta rama: es ruido de carga o de reloj, no una regresión.
+- FALLÓ e2e: `ficha-chat.spec.ts` (la cabecera CSP `frame-ancestors` del chat
+  no estaba en el `next dev` del worktree, en los tres navegadores) y
+  `cbm-ayuda.spec.ts` (inestable en WebKit). Esta rama no toca cabeceras, la
+  configuración de Next ni la ayuda del CBM. `cifras-servidor-navegador.spec.ts`
+  pasó en los tres navegadores, también con el servidor de la app.
+- NO EJECUTADO: migrations-applied (el worktree no tiene `.env.local`),
+  sql-tests y schema-rebuild (Docker no está disponible). Esta rama no trae SQL.
+- Una corrida anterior de verify se cortó por el límite de tiempo después de
+  que el equipo se suspendiera (hubo pruebas con duraciones de varias horas).
+  Se descartó y se mataron sus procesos huérfanos.
 
 Mutante verificado: cambiar `LOCALE_SALIDA` a `en-US` rompe 26 de 44 pruebas de
 `cifras-salida.test.ts` y la prueba de navegador en Chromium; restaurado.
+
+## COMMITS
+
+- `3fb884c22` feat(studio): formateador único (producto y pruebas nuevas).
+- `df1c92c13` test(studio): expectativas de salida en 1.234,50.
+- `cb06167ed` docs(sdd): enmienda §15 y handoff.
+- Commit de cierre de este handoff (resultados de verify).
+
+## PR / BRANCH
+
+Rama `SoftAgentes/0687-fase3-formateador-desde-main`, PR #845 a `main`.
+
+## HANDOFF AL DIRECTOR
+
+Falta la revisión independiente y el CI verde en la cabeza exacta. No se
+fusiona ni se publica sola: deja pantallas mezcladas hasta la fase 4 (ver
+pendientes). Las decisiones 3, 5, 7 y 8 van con la opción A por defecto, y Sam
+puede cambiarlas.
 
 ## Cambios visibles a revisar (efecto de esta fase)
 
