@@ -26,6 +26,7 @@ import { notifyConversationInbound } from "@/lib/studio/conversation-inbound-not
 import { readClientRequestId } from "@/lib/shared/client-request";
 import {
   archivosDeMensajes,
+  completarMensajeVacio,
   crearCaso,
   hiloDelCaso,
   mensajeDelIntento,
@@ -39,6 +40,7 @@ import { esUuid, type Intento } from "@/lib/portal/soporte-casos/rutas";
 import {
   deshacerMensajeVacio,
   emitirPermiso,
+  intentoDelTexto,
   leerPedidos,
   prepararAdjuntos,
   quitarPendiente,
@@ -250,17 +252,54 @@ export async function responderCasoAction(_prev: RespuestaState, formData: FormD
   const registro = await registrarAdjuntos(deposito, admin, destino, preparacion.listos);
   for (const fallido of registro.fallidos) await quitarPendiente(deposito, intento, fallido.id);
 
-  if (cuerpo === "" && yaRegistrados + registro.registrados === 0) {
+  // En un reintento la base devuelve el mensaje que YA estaba, no el de este formulario: lo que
+  // cuenta es su cuerpo guardado, y el texto del formulario puede ser nuevo (revisión de la PR
+  // #871). Un intento anterior que se cortó pudo dejarlo sin texto y sin archivos.
+  const guardado = respuesta.repetido
+    ? ((await mensajeDelIntento(admin, intento))?.cuerpo ?? "")
+    : cuerpo;
+  const archivosDelMensaje = yaRegistrados + registro.registrados;
+  let textoNuevo = respuesta.repetido && cuerpo !== "" && cuerpo !== guardado;
+
+  // Un mensaje guardado sin texto termina de armarse con el texto del reintento: así deja de
+  // estar vacío y los reintentos siguientes lo encuentran completo («ya estaba»).
+  if (textoNuevo && guardado === "" && (await completarMensajeVacio(admin, { ...destino, cuerpo }))) {
+    textoNuevo = false;
+  } else if (guardado === "" && archivosDelMensaje === 0) {
+    // El invariante: un mensaje sin texto y sin archivos no se queda.
     await deshacerMensajeVacio(admin, {
       destino,
       antes: respuesta.repetido ? null : antes,
       reabierto: respuesta.reabierto,
     });
-    revalidatePath(`/portal/soporte/caso/${casoId}`);
-    return { error: COPY.archivos.noSeGuardaron, archivosRechazados: registro.fallidos };
+    if (!textoNuevo) {
+      revalidatePath(`/portal/soporte/caso/${casoId}`);
+      return { error: COPY.archivos.noSeGuardaron, archivosRechazados: registro.fallidos };
+    }
+  }
+  const completado = respuesta.repetido && guardado === "" && cuerpo !== "" && !textoNuevo;
+
+  // Si lo guardado ya tenía OTRO texto, el nuevo no se pierde: va como su propio mensaje, con un
+  // intento que sale del original y del texto (otro reintento con el mismo texto no lo duplica).
+  let conTexto = respuesta;
+  if (textoNuevo) {
+    const otro = await responderCaso(sesion, {
+      casoId,
+      cuerpo,
+      intento: intentoDelTexto(intentoId, cuerpo),
+      conArchivos: false,
+    });
+    if (!otro.respuesta) {
+      const codigo = codigoDeError(otro.error);
+      anotar(`responder_texto:${codigo}`);
+      revalidatePath(`/portal/soporte/caso/${casoId}`);
+      return { ...avisoAlResponder(codigo), ...(codigo === "fuera_de_plazo" ? { fueraDePlazo: true } : {}) };
+    }
+    conTexto = otro.respuesta;
   }
 
-  if (!respuesta.repetido) {
+  const huboAlgoNuevo = !respuesta.repetido || completado || (textoNuevo && !conTexto.repetido);
+  if (huboAlgoNuevo) {
     await notifyConversationInbound(admin, { conversationId: respuesta.hiloId, body: cuerpo || "Archivos adjuntos" });
   }
   try {
@@ -273,8 +312,8 @@ export async function responderCasoAction(_prev: RespuestaState, formData: FormD
   revalidatePath(`/portal/soporte/caso/${casoId}`);
   return {
     ok: true,
-    ...(respuesta.repetido ? { replayed: true } : {}),
-    ...(respuesta.reabierto ? { reabierto: true } : {}),
+    ...(huboAlgoNuevo ? {} : { replayed: true }),
+    ...(respuesta.reabierto || (textoNuevo && conTexto.reabierto) ? { reabierto: true } : {}),
     ...(registro.fallidos.length > 0 ? { archivosSinGuardar: registro.fallidos } : {}),
   };
 }

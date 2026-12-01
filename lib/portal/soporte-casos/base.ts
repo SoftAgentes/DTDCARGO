@@ -168,15 +168,15 @@ export async function hiloDelCaso(
 export async function mensajeDelIntento(
   admin: SupabaseClient,
   de: { tenantId: string; clienteId: string; intento: string },
-): Promise<{ mensajeId: string; hiloId: string } | null> {
+): Promise<{ mensajeId: string; hiloId: string; cuerpo: string } | null> {
   const { data, error } = await admin
     .from("conversation_messages")
-    .select("id, conversation_id")
+    .select("id, conversation_id, body")
     .eq("tenant_id", de.tenantId)
     .eq("external_msg_id", `portal:${de.clienteId}:${de.intento}`)
-    .maybeSingle<{ id: string; conversation_id: string }>();
+    .maybeSingle<{ id: string; conversation_id: string; body: string | null }>();
   if (error || !data) return null;
-  return { mensajeId: data.id, hiloId: data.conversation_id };
+  return { mensajeId: data.id, hiloId: data.conversation_id, cuerpo: (data.body ?? "").trim() };
 }
 
 export type MensajeDelHilo = {
@@ -289,16 +289,37 @@ export async function registrarArchivo(
 
 /**
  * Borra el mensaje del cliente SOLO si sigue sin texto: es el que dejó
- * `portal_caso_responder` esperando archivos que no llegaron a registrarse. Devuelve si lo
- * borró.
+ * `portal_caso_responder` esperando archivos que no llegaron a registrarse. Devuelve la hora
+ * del mensaje borrado (`sent_at`), o null si no borró nada.
  */
 export async function borrarMensajeVacio(
   admin: SupabaseClient,
   de: { tenantId: string; hiloId: string; mensajeId: string },
-): Promise<boolean> {
+): Promise<string | null> {
   const { data, error } = await admin
     .from("conversation_messages")
     .delete()
+    .eq("tenant_id", de.tenantId)
+    .eq("conversation_id", de.hiloId)
+    .eq("id", de.mensajeId)
+    .eq("direction", "in")
+    .eq("body", "")
+    .select("id, sent_at");
+  if (error || !Array.isArray(data) || data.length === 0) return null;
+  return String((data[0] as { sent_at: unknown }).sent_at);
+}
+
+/**
+ * Le pone texto a un mensaje del cliente que quedó vacío (un envío que se cortó y cuyo
+ * reintento trae el texto). Solo si sigue `in` y sin texto. Devuelve si lo completó.
+ */
+export async function completarMensajeVacio(
+  admin: SupabaseClient,
+  de: { tenantId: string; hiloId: string; mensajeId: string; cuerpo: string },
+): Promise<boolean> {
+  const { data, error } = await admin
+    .from("conversation_messages")
+    .update({ body: de.cuerpo })
     .eq("tenant_id", de.tenantId)
     .eq("conversation_id", de.hiloId)
     .eq("id", de.mensajeId)
@@ -308,39 +329,71 @@ export async function borrarMensajeVacio(
   return !error && Array.isArray(data) && data.length > 0;
 }
 
+/** El último mensaje que queda en el hilo, sin contar el acuse (que no mueve `last_message_at`). */
+async function ultimoMensajeQueQueda(
+  admin: SupabaseClient,
+  de: { tenantId: string; hiloId: string },
+): Promise<string | null> {
+  const { data, error } = await admin
+    .from("conversation_messages")
+    .select("sent_at, external_msg_id")
+    .eq("tenant_id", de.tenantId)
+    .eq("conversation_id", de.hiloId)
+    .order("sent_at", { ascending: false })
+    .limit(20);
+  if (error || !data) return null;
+  const fila = (data as Array<{ sent_at: string; external_msg_id: string | null }>).find(
+    (m) => !(m.external_msg_id ?? "").startsWith(PREFIJO_ACUSE),
+  );
+  return fila?.sent_at ?? null;
+}
+
 /**
- * Devuelve el hilo a como estaba antes del mensaje que se borró: la fecha del último
- * mensaje, el contador de no leídos (solo si nadie lo movió entretanto) y, si el mensaje lo
- * había reabierto, el cierre. Devuelve si todo quedó.
+ * Devuelve el hilo a como estaba antes del mensaje que se borró. Devuelve si todo quedó.
  *
- * Volver a `resuelto` dispara el sello de la 0574 (`conversations_sello_cierre`), que pone
- * `last_resolved_at` en la hora de ahora: el plazo de 7 días volvería a empezar por un mensaje
- * que nunca existió. Por eso la fecha del cierre se devuelve en un segundo update que no toca
- * `status` (el sello solo corre con `update of status`).
+ * - **Solo si nadie lo movió después.** Todo se condiciona a que `last_message_at` siga siendo
+ *   la hora del mensaje borrado: si el equipo respondió (o entró otro mensaje) en medio, el hilo
+ *   ya tiene un último mensaje posterior y no se retrocede nada (revisión de la PR #871).
+ * - La fecha nueva sale de los mensajes que quedan (sin el acuse); `antes` solo es respaldo.
+ * - Si el mensaje lo había reabierto, vuelve a `resuelto`. Eso dispara el sello de la 0574
+ *   (`conversations_sello_cierre`), que pondría `last_resolved_at` en la hora de ahora y
+ *   volvería a empezar el plazo de 7 días: la fecha del cierre se devuelve en un segundo update
+ *   que no toca `status` (el sello solo corre con `update of status`).
+ * - El contador de no leídos baja solo si nadie lo movió (`antes.noLeidos + 1`).
+ *
+ * Sin `antes` (un reintento: no se sabe cómo estaba) se corrige solo la fecha y devuelve false.
  */
 export async function restaurarHilo(
   admin: SupabaseClient,
-  de: { tenantId: string; hiloId: string; antes: HiloDelCaso; reabierto: boolean },
+  de: { tenantId: string; hiloId: string; borradoEn: string; antes: HiloDelCaso | null; reabierto: boolean },
 ): Promise<boolean> {
-  const cambios: Record<string, unknown> = { last_message_at: de.antes.ultimoMensajeAt };
-  if (de.reabierto) cambios.status = de.antes.estado;
+  const antes = de.antes;
+  const queda = (await ultimoMensajeQueQueda(admin, de)) ?? antes?.ultimoMensajeAt ?? null;
+  const cambios: Record<string, unknown> = { last_message_at: queda };
+  if (de.reabierto && antes) cambios.status = antes.estado;
   const fecha = await admin
     .from("conversations")
     .update(cambios)
     .eq("tenant_id", de.tenantId)
-    .eq("id", de.hiloId);
-  const cierre = de.reabierto
+    .eq("id", de.hiloId)
+    .eq("last_message_at", de.borradoEn)
+    .select("id");
+  const intacto = !fecha.error && Array.isArray(fecha.data) && fecha.data.length > 0;
+  const cierre =
+    de.reabierto && antes && intacto
+      ? await admin
+          .from("conversations")
+          .update({ last_resolved_at: antes.cerradoEn })
+          .eq("tenant_id", de.tenantId)
+          .eq("id", de.hiloId)
+      : { error: null };
+  const contador = antes
     ? await admin
         .from("conversations")
-        .update({ last_resolved_at: de.antes.cerradoEn })
+        .update({ unread_count: antes.noLeidos })
         .eq("tenant_id", de.tenantId)
         .eq("id", de.hiloId)
+        .eq("unread_count", antes.noLeidos + 1)
     : { error: null };
-  const contador = await admin
-    .from("conversations")
-    .update({ unread_count: de.antes.noLeidos })
-    .eq("tenant_id", de.tenantId)
-    .eq("id", de.hiloId)
-    .eq("unread_count", de.antes.noLeidos + 1);
-  return !fecha.error && !cierre.error && !contador.error;
+  return !fecha.error && !cierre.error && !contador.error && antes !== null;
 }

@@ -325,6 +325,73 @@ describe("reintento (SDD-0599): el mismo envío no duplica el caso, el mensaje n
   });
 });
 
+describe("revisión de la PR #871 · reintento con un mensaje que quedó vacío", () => {
+  /** Lo que deja un envío que se cortó entre la función de la base y el registro de sus archivos. */
+  async function envioCortado(casoId: string) {
+    const { data } = await base.sesion(SESION_A).rpc("portal_caso_responder", {
+      p_claim_id: casoId, p_body: "", p_request_id: INTENTO, p_con_archivos: true,
+    });
+    return (data as { message_id: string }).message_id;
+  }
+  const vacios = (hiloId: string) => mensajesDe(hiloId).filter((m) => m.direction === "in" && m.body === "");
+
+  it("el reintento trae texto nuevo y ningún archivo: el mensaje que quedó vacío recibe el texto (no «ya estaba»)", async () => {
+    const { casoId, hiloId } = await crearUno();
+    const cortado = await envioCortado(casoId);
+    const r = await responderCasoAction({}, form({ claim_id: casoId, body: "Ahora sí: faltan dos cajas.", request_id: INTENTO, adjuntos: "[]" }));
+    expect(r).toEqual({ ok: true });
+    expect(mensajesDe(hiloId).find((m) => m.id === cortado)?.body).toBe("Ahora sí: faltan dos cajas.");
+    expect(vacios(hiloId)).toEqual([]);
+    expect(mensajesDe(hiloId).filter((m) => m.body === "Ahora sí: faltan dos cajas.")).toHaveLength(1);
+    expect(h.aviso).toHaveBeenCalledTimes(1);
+  });
+
+  it("el reintento trae texto y un archivo: el mensaje que quedó termina con los dos", async () => {
+    const { casoId, hiloId } = await crearUno();
+    const cortado = await envioCortado(casoId);
+    const guia = await adjuntar(INTENTO, pdf(), "application/pdf", "guia.pdf");
+    const r = await responderCasoAction({}, form({ claim_id: casoId, body: "Va la guía.", request_id: INTENTO, adjuntos: JSON.stringify([guia]) }));
+    expect(r).toEqual({ ok: true });
+    expect(archivos().map((a) => a.message_id)).toEqual([cortado]);
+    expect(mensajesDe(hiloId).filter((m) => m.body === "Va la guía.").map((m) => m.id)).toEqual([cortado]);
+    expect(vacios(hiloId)).toEqual([]);
+  });
+
+  it("otro reintento con el mismo texto no lo duplica", async () => {
+    const { casoId, hiloId } = await crearUno();
+    await envioCortado(casoId);
+    const campos = { claim_id: casoId, body: "Ahora sí.", request_id: INTENTO, adjuntos: "[]" };
+    await responderCasoAction({}, form(campos));
+    const otra = await responderCasoAction({}, form(campos));
+    expect(otra).toEqual({ ok: true, replayed: true });
+    expect(mensajesDe(hiloId).filter((m) => m.body === "Ahora sí.")).toHaveLength(1);
+    expect(vacios(hiloId)).toEqual([]);
+  });
+
+  it("el reintento sin texto ni archivos no responde «ok» dejando el vacío", async () => {
+    const { casoId, hiloId } = await crearUno();
+    await envioCortado(casoId);
+    const guia = await adjuntar(INTENTO, pdf(), "application/pdf", "guia.pdf");
+    base.estado.fallarArchivos = 1;
+    const r = await responderCasoAction({}, form({ claim_id: casoId, body: "", request_id: INTENTO, adjuntos: JSON.stringify([guia]) }));
+    expect(r.ok).toBeUndefined();
+    expect(r.error).toBe(COPY.archivos.noSeGuardaron);
+    expect(vacios(hiloId)).toEqual([]);
+  });
+
+  it("si el texto ya estaba guardado, el reintento es «ya estaba» y no se repite", async () => {
+    const { casoId, hiloId } = await crearUno();
+    const campos = { claim_id: casoId, body: "Uno.", request_id: INTENTO, adjuntos: "[]" };
+    await responderCasoAction({}, form(campos));
+    expect(await responderCasoAction({}, form(campos))).toEqual({ ok: true, replayed: true });
+    // Y si el reintento trae otro texto, ese también entra.
+    expect(await responderCasoAction({}, form({ ...campos, body: "Uno, corregido." }))).toEqual({ ok: true });
+    expect(mensajesDe(hiloId).filter((m) => m.direction === "in").map((m) => m.body)).toEqual(
+      expect.arrayContaining(["Uno.", "Uno, corregido."]),
+    );
+  });
+});
+
 describe("responder en un caso (encendido)", () => {
   it("el mensaje entra en el hilo de SU caso, con sus archivos", async () => {
     const { casoId, hiloId } = await crearUno();

@@ -501,8 +501,10 @@ describe("el invariante: nunca un mensaje vacío sin archivos", () => {
   it("borra el mensaje sin texto y deja el hilo como estaba (fecha, no leídos y cierre)", async () => {
     const { casoId, hiloId } = await casoDeA();
     const hilo = base.filas("conversations").find((c) => c.id === hiloId)!;
-    Object.assign(hilo, { status: "resuelto", last_resolved_at: "2026-11-30T15:00:00.000Z", unread_count: 0, last_message_at: "2026-11-29T10:00:00.000Z" });
-    const antes = { hiloId, estado: "resuelto", noLeidos: 0, ultimoMensajeAt: "2026-11-29T10:00:00.000Z", cerradoEn: "2026-11-30T15:00:00.000Z" };
+    Object.assign(hilo, { status: "resuelto", last_resolved_at: "2026-11-30T15:00:00.000Z", unread_count: 0 });
+    const fechaAntes = String(hilo.last_message_at);
+    const antes = { hiloId, estado: "resuelto", noLeidos: 0, ultimoMensajeAt: fechaAntes, cerradoEn: "2026-11-30T15:00:00.000Z" };
+    base.estado.ahora = new Date(base.estado.ahora.getTime() + 60_000);
 
     const { data } = await base.sesion(SESION_A).rpc("portal_caso_responder", {
       p_claim_id: casoId, p_body: "", p_request_id: INTENTO, p_con_archivos: true,
@@ -523,7 +525,7 @@ describe("el invariante: nunca un mensaje vacío sin archivos", () => {
     expect(hilo).toMatchObject({
       status: "resuelto",
       unread_count: 0,
-      last_message_at: "2026-11-29T10:00:00.000Z",
+      last_message_at: fechaAntes,
       last_resolved_at: "2026-11-30T15:00:00.000Z",
     });
   });
@@ -534,6 +536,49 @@ describe("el invariante: nunca un mensaje vacío sin archivos", () => {
     expect(await deshacerMensajeVacio(base.admin, { destino: { tenantId: TENANT_A, hiloId, mensajeId }, antes, reabierto: false })).toBe(false);
     expect(await deshacerMensajeVacio(base.admin, { destino: { tenantId: TENANT_B, hiloId, mensajeId }, antes, reabierto: false })).toBe(false);
     expect(base.filas("conversation_messages").some((m) => m.id === mensajeId)).toBe(true);
+  });
+
+  it("si el equipo respondió en medio, last_message_at no retrocede ni el caso vuelve a cerrarse (revisión de la PR #871)", async () => {
+    const { casoId, hiloId } = await casoDeA();
+    const hilo = base.filas("conversations").find((c) => c.id === hiloId)!;
+    Object.assign(hilo, { status: "resuelto", last_resolved_at: "2026-11-30T15:00:00.000Z", unread_count: 0, last_message_at: "2026-11-29T10:00:00.000Z" });
+    const antes = { hiloId, estado: "resuelto", noLeidos: 0, ultimoMensajeAt: "2026-11-29T10:00:00.000Z", cerradoEn: "2026-11-30T15:00:00.000Z" };
+    const { data } = await base.sesion(SESION_A).rpc("portal_caso_responder", {
+      p_claim_id: casoId, p_body: "", p_request_id: INTENTO, p_con_archivos: true,
+    });
+    // El equipo responde antes de que el servidor deshaga.
+    const respuesta = "2026-12-01T15:05:00.000Z";
+    base.filas("conversation_messages").push({
+      id: "99999999-0000-4000-8000-000000000001", tenant_id: TENANT_A, conversation_id: hiloId,
+      direction: "out", body: "Revisamos tu caso.", sent_at: respuesta, external_msg_id: "chatwoot:1",
+    });
+    hilo.last_message_at = respuesta;
+
+    await deshacerMensajeVacio(base.admin, {
+      destino: { tenantId: TENANT_A, hiloId, mensajeId: (data as { message_id: string }).message_id },
+      antes,
+      reabierto: true,
+    });
+    expect(hilo.last_message_at).toBe(respuesta);
+    expect(hilo.status).toBe("abierto");
+  });
+
+  it("en un reintento (sin `antes`) la fecha vuelve a la del último mensaje que queda", async () => {
+    const { casoId, hiloId } = await casoDeA();
+    const hilo = base.filas("conversations").find((c) => c.id === hiloId)!;
+    const fechaDelCaso = String(hilo.last_message_at);
+    base.estado.ahora = new Date(base.estado.ahora.getTime() + 60_000);
+    const { data } = await base.sesion(SESION_A).rpc("portal_caso_responder", {
+      p_claim_id: casoId, p_body: "", p_request_id: INTENTO, p_con_archivos: true,
+    });
+    expect(hilo.last_message_at).not.toBe(fechaDelCaso);
+    const limpio = await deshacerMensajeVacio(base.admin, {
+      destino: { tenantId: TENANT_A, hiloId, mensajeId: (data as { message_id: string }).message_id },
+      antes: null,
+      reabierto: false,
+    });
+    expect(limpio).toBe(false); // el contador no se pudo devolver: no se sabe cómo estaba
+    expect(hilo.last_message_at).toBe(fechaDelCaso);
   });
 
   it("si el equipo ya leyó el hilo, el contador no se pisa", async () => {

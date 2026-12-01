@@ -30,6 +30,7 @@
  *
  * En los logs, solo códigos: ni nombres de archivo, ni rutas, ni texto.
  */
+import { createHash } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
   MAX_ARCHIVOS,
@@ -119,6 +120,17 @@ export async function quitarPendiente(deposito: DepositoAdjuntos, intento: Inten
   }
 }
 
+/**
+ * El intento del texto nuevo que trae un reintento (ver `responderCasoAction`): un uuid que
+ * sale del intento original y del texto. El mismo reintento con el mismo texto da el mismo
+ * intento, así que la base no lo duplica; otro texto, otro intento.
+ */
+export function intentoDelTexto(intento: string, texto: string): string {
+  const h = createHash("sha256").update(`${intento}\n${texto}`).digest("hex");
+  const variante = ((parseInt(h[16], 16) & 0x3) | 0x8).toString(16);
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-5${h.slice(13, 16)}-${variante}${h.slice(17, 20)}-${h.slice(20, 32)}`;
+}
+
 // ─── 3. La revisión ──────────────────────────────────────────────────────────
 
 /** Lo que manda el navegador de cada archivo: el identificador del permiso y el nombre para mostrar. */
@@ -206,7 +218,8 @@ export async function prepararAdjuntos(
     fallidos.push({ id: pedido.id, nombre: pedido.nombre, motivo });
     anotar(`archivo_rechazado:${motivo}`);
   };
-  const delPedido = (lista: { nombre: string }[], id: string) => lista.find((o) => archivoIdDe(o.nombre) === id);
+  const delPedido = <T extends { nombre: string }>(lista: T[], id: string): T | undefined =>
+    lista.find((o) => archivoIdDe(o.nombre) === id);
 
   // 1. Lo que está en la carpeta del navegador pasa a la de revisión ANTES de mirarlo. Lo que
   //    ya estaba en revisión o en la definitiva (un intento anterior que no terminó) se queda
@@ -375,23 +388,20 @@ export async function registrarAdjuntos(
 
 /**
  * Un mensaje sin texto que se quedó sin archivos se borra, y el hilo vuelve a como estaba
- * antes de él (`antes` se leyó justo antes de llamar a la base). Devuelve si quedó limpio.
+ * antes de él (`antes` se leyó justo antes de llamar a la base; null en un reintento, y ahí
+ * solo se corrige la fecha del último mensaje). Devuelve si quedó limpio.
  */
 export async function deshacerMensajeVacio(
   admin: SupabaseClient,
   de: { destino: Destino; antes: HiloDelCaso | null; reabierto: boolean },
 ): Promise<boolean> {
   const { tenantId, hiloId, mensajeId } = de.destino;
-  const borrado = await borrarMensajeVacio(admin, { tenantId, hiloId, mensajeId });
-  if (!borrado) {
+  const borradoEn = await borrarMensajeVacio(admin, { tenantId, hiloId, mensajeId });
+  if (!borradoEn) {
     anotar("mensaje_vacio_sin_borrar");
     return false;
   }
-  if (!de.antes) {
-    anotar("hilo_sin_restaurar");
-    return false;
-  }
-  const restaurado = await restaurarHilo(admin, { tenantId, hiloId, antes: de.antes, reabierto: de.reabierto });
+  const restaurado = await restaurarHilo(admin, { tenantId, hiloId, borradoEn, antes: de.antes, reabierto: de.reabierto });
   if (!restaurado) anotar("hilo_sin_restaurar");
   return restaurado;
 }
