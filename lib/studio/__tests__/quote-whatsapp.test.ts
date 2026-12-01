@@ -76,7 +76,10 @@ describe("buildQuoteWhatsappText", () => {
     expect(t).toContain("Q-2026-0001");
     expect(t).toContain("Cliente Uno");
     expect(t).toContain("Yiwu → Puerto Cabello");
-    expect(t).toContain("3.400 m³");
+    // SDD-0687 fase 5b: `3,4 m³` (con `toFixed(3)` salía `3.400 m³`, que en
+    // formato venezolano se lee «tres mil cuatrocientos»).
+    expect(t).toContain("Volumen: 3,4 m³");
+    expect(t).not.toContain("3.400");
     expect(t).toContain("$800,00/CBM");
     expect(t).toContain("*Total: $2.720,00 USD*");
     expect(t).toContain("Vigencia hasta: 2026-08-01");
@@ -106,6 +109,26 @@ describe("buildQuoteWhatsappText", () => {
     expect(t).toContain("Embalaje");
     expect(t).toContain("+$60,00");
     expect(t).toContain("*Total: $2.780,00 USD*");
+  });
+
+  it("SDD-0687 fase 5b: volumen hasta 4 decimales y montos con punto de miles", () => {
+    const t = buildQuoteWhatsappText(
+      mkQuote({
+        cbm: 1250.0625,
+        rate_per_cbm: 987.5,
+        subtotal_usd: 1234436.72,
+        packaging_cost: 130.78,
+        total_usd: 1234567.5,
+        packaging: "paleta",
+      }),
+    );
+    expect(t).toContain("Volumen: 1.250,0625 m³");
+    expect(t).toContain("Tarifa: $987,50/CBM");
+    expect(t).toContain("Subtotal: $1.234.436,72");
+    expect(t).toContain("+$130,78");
+    expect(t).toContain("*Total: $1.234.567,50 USD*");
+    // Ni una cifra en el formato viejo.
+    expect(t).not.toMatch(/\d,\d{3}\.\d/);
   });
 });
 

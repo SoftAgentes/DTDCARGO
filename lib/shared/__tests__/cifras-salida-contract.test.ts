@@ -32,7 +32,7 @@ vi.setConfig({ testTimeout: 120_000 });
 
 type Cuenta = { enUS: number; dolar: number };
 
-/** Lista congelada al 2026-12-01 (cierre de la fase 4). Solo puede bajar. */
+/** Lista congelada al 2026-12-01 (cierre de la fase 4; bajó con la fase 5b). Solo puede bajar. */
 const PENDIENTES: Record<string, Cuenta> = {
   // ── Fase 5: lo que sale del sistema (impresos, PDF, correos, WhatsApp, avisos) ──
   // Libros y comprobantes impresos para el contador: decisión 4 de §9.
@@ -42,17 +42,15 @@ const PENDIENTES: Record<string, Cuenta> = {
   "lib/studio/pdf/pdf-doc.tsx": { enUS: 1, dolar: 0 },
   "lib/studio/pdf/recibo-pdf.tsx": { enUS: 1, dolar: 0 },
   "lib/studio/receipts/receipt-template.ts": { enUS: 1, dolar: 0 },
-  // Texto de WhatsApp del estimado (ya usa `fmtAmount`; el `$` se pone a mano).
-  "lib/studio/quote-types.ts": { enUS: 0, dolar: 5 },
-  // Correos y avisos.
-  "lib/studio/estimado-lead-notify.ts": { enUS: 0, dolar: 3 },
-  "lib/portal/referral-invite.ts": { enUS: 0, dolar: 2 },
-  "lib/news/ceo-brief.ts": { enUS: 0, dolar: 2 },
-  "lib/studio/agents/runtime/errors.ts": { enUS: 0, dolar: 2 },
-  // Textos que se guardan en la base (notas y bitácora): cambiarlos no
-  // reescribe los ya guardados; se decide con el resto de la fase 5.
+  // Fase 5b (2026-12-01): WhatsApp del estimado, correos, Telegram, el brief
+  // del CEO, el presupuesto de agentes y la nota del estimado convertido ya
+  // salen con el formateador.
+  // Textos que se guardan en la base:
+  //  - nota de la recepción al facturar sola (bitácora de Almacén China): fuera
+  //    del alcance de la fase 5b; se decide aparte.
   "app/studio/(app)/cn/actions.ts": { enUS: 0, dolar: 1 },
-  "app/studio/(app)/cotizador/actions.ts": { enUS: 0, dolar: 1 },
+  //  - nota del cambio de destino: NO cambia. `parseChangeNote` la vuelve a
+  //    leer para sacar el cargo; su formato es de máquina (`fee $80.00`).
   "lib/studio/destination-change.ts": { enUS: 0, dolar: 1 },
 
   // ── Fase 6: Portal, móvil, enlace de proveedores y web pública ──
@@ -67,7 +65,6 @@ const PENDIENTES: Record<string, Cuenta> = {
   "app/portal/_components/ReferralShareActions.tsx": { enUS: 0, dolar: 1 },
   "app/m/erp/_components/MobileErpClient.tsx": { enUS: 0, dolar: 1 },
   "lib/calculadora.ts": { enUS: 0, dolar: 3 },
-  "lib/public/cotizador-flete.ts": { enUS: 1, dolar: 1 },
   "components/CalculadoraForm.tsx": { enUS: 1, dolar: 5 },
   "components/FclCalculator.tsx": { enUS: 1, dolar: 1 },
   "components/TarifasTabs.tsx": { enUS: 1, dolar: 0 },
@@ -307,12 +304,13 @@ describe("contrato de salida de cifras · SDD-0687", () => {
     });
   });
 
-  it("la cuenta congelada es la que dice la spec (§16): 30 archivos, 29 en-US y 29 `$${`", () => {
+  it("la cuenta congelada es la que dice la spec (§17, fase 5b): 23 archivos, 28 en-US y 13 `$${`", () => {
+    // §16 la fijó en 30 archivos, 29 y 29; la fase 5b quitó 7 archivos (1 y 16).
     const valores = Object.values(PENDIENTES);
     expect({
       archivos: valores.length,
       enUS: valores.reduce((s, c) => s + c.enUS, 0),
       dolar: valores.reduce((s, c) => s + c.dolar, 0),
-    }).toEqual({ archivos: 30, enUS: 29, dolar: 29 });
+    }).toEqual({ archivos: 23, enUS: 28, dolar: 13 });
   });
 });
