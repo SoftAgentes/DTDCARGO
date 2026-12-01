@@ -99,6 +99,9 @@ const DOLAR = /\$\$\{/g;
 
 /** Tras estos caracteres, una `/` abre una expresión regular, no es división. */
 const ANTES_DE_REGEX = /[(,=:[!&|?{};+\-*%<>~^]/;
+/** Palabras clave tras las que una `/` también abre una expresión regular. */
+const CLAVE_ANTES_DE_REGEX =
+  /[^\w$.](?:return|typeof|case|in|of|void|delete|throw|new|yield|await|instanceof|else|do)\s*$/;
 
 /**
  * Quita comentarios `//` y `/* *\/` sin cortar cadenas: recorre el código y
@@ -170,7 +173,10 @@ function sinComentarios(src: string): string {
       enPlantilla = true;
       continue;
     }
-    if (c === "/" && (prev === "" || ANTES_DE_REGEX.test(prev))) {
+    if (
+      c === "/" &&
+      (prev === "" || ANTES_DE_REGEX.test(prev) || CLAVE_ANTES_DE_REGEX.test(out.length > 40 ? out.slice(-40) : ` ${out}`))
+    ) {
       let j = i + 1;
       let clase = false;
       while (j < src.length && src[j] !== "\n") {
@@ -248,6 +254,11 @@ describe("contrato de salida de cifras · SDD-0687", () => {
     expect(contar('const r = /\\/\\//; const v = "en-US";')).toEqual({ enUS: 1, dolar: 0 });
     expect(contar('const r = /["\'`]x/; const v = "en-US";')).toEqual({ enUS: 1, dolar: 0 });
     expect(contar("const t = `a ${b ? `c` : \"\"} //d $${n}`;")).toEqual({ enUS: 0, dolar: 1 });
+    // Tras `return`, `typeof` o `case`, la `/` abre un regex, no es división.
+    expect(contar('function f() { return /a\\/\\/b/.test(x) ? "en-US" : ""; }')).toEqual({ enUS: 1, dolar: 0 });
+    expect(contar('switch (x) { case /\\/\\//.source: y = "en-US"; }')).toEqual({ enUS: 1, dolar: 0 });
+    // Una división tras un identificador que termina en «return» sigue siendo división.
+    expect(contar('const r = myreturn / 2; const v = "en-US"; // x')).toEqual({ enUS: 1, dolar: 0 });
     expect(contar('const t = `${n}`; // "en-US"\nconst v = "en-US";')).toEqual({ enUS: 1, dolar: 0 });
     // Límites conocidos (§16.3): no se detectan.
     expect(contar('const s = "$" + n.toFixed(2);')).toEqual({ enUS: 0, dolar: 0 });

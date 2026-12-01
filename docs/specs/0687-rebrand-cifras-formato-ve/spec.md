@@ -724,6 +724,12 @@ Límites del contrato (no los detecta; los dos primeros quedan fijados como
 - `toLocaleString("es-VE")` sin agrupar (`1234`).
 - En el texto de JSX, un apóstrofo (`Don't`) o un `//` pueden ocultar el resto
   de esa línea; solo puede bajar la cuenta.
+- Una `/` se toma como regex tras un signo de puntuación o tras las palabras
+  clave `return`, `typeof`, `case`, `in`, `of`, `void`, `delete`, `throw`,
+  `new`, `yield`, `await`, `instanceof`, `else` y `do` (con casos en la prueba:
+  `return /a\/\/b/`). Tras cualquier otra palabra o un `)` se toma como división;
+  un regex en ese contexto (raro, p. ej. tras `if (…)` sin llaves) puede ocultar
+  el resto de su línea y solo bajar la cuenta.
 
 Esos casos los cubrieron las búsquedas de cada grupo (ver los handoffs de la fase 4).
 
@@ -760,9 +766,10 @@ Esos casos los cubrieron las búsquedas de cada grupo (ver los handoffs de la fa
 
 ### 16.6 Allowlist exacta
 
-Grupo A, #848 (`SoftAgentes/0687-fase4-a-finanzas`):
+Grupo A, #848 (`SoftAgentes/0687-fase4-a-finanzas`), 33 archivos:
 
 - `.agents/handoffs/sdd-0687-fase4-a-finanzas-20261201.md`
+- `app/studio/_components/__tests__/kpi-cifra-en-tinta-contract.test.tsx` (ancla del mutante, commit del Director `54d9fa7e4`)
 - `app/studio/(app)/cobranzas/_components/CobranzaDrawer.pista.test.ts`
 - `app/studio/(app)/cobranzas/_components/CobranzaDrawer.tsx`
 - `app/studio/(app)/cobranzas/_components/CobranzasClient.tsx`
