@@ -7,8 +7,6 @@ const eslintConfig = defineConfig([
   ...nextTs,
   globalIgnores([
     ".next/**",
-    // Los .cjs son scripts de Node sueltos; el plugin react-hooks de Next no los cubre y ESLint se cae.
-    "**/*.cjs",
     // ⚠️ El dist dir del GATE, hermano de `.next/**` — y su ausencia acá ya
     // costó un rojo falso (2026-08-24). `verify.mjs` construye en
     // `.next-verify/` y lo limpia al terminar; si una corrida se corta antes
