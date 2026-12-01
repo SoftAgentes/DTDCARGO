@@ -44,7 +44,8 @@ Dir_DTD le explicó a Sam (no lo objetó).
 - **Nueva CxP** (`BillDrawer.tsx`, `NewBillDrawer`): símbolo real en el monto;
   «Tasa (Bs. por USD)»; equivalente `≈ $X` en vivo. Regla de la 0569 intacta:
   con la tasa vacía y vigente en el catálogo dice «Se usará la tasa vigente:
-  36,5000 (BCV, 01/12/2026)» (`ultimaTasa`, leída en `page.tsx`), calcula con
+  36,5000 (BCV, 28/11/2026)» (regla de `fx_rate_on` sobre las filas que pasa
+  `page.tsx`, ver abajo), calcula con
   ella y envía `fxRate: null` (el servidor congela la vigente con su fuente).
   Solo se bloquea sin tasa escrita ni vigente: error en el campo
   (`aria-invalid` + `aria-describedby`), foco al campo y `Aviso` de error junto
@@ -81,6 +82,21 @@ el asiento ni las RPC.
 | 5 BAJA placeholders | `0,00` y `ej. 36,50` |
 | Renumerar §21 → §22 | Hecho (la #868 aún no estaba en `main` al traerlo: `origin/main` = `1da35936d`) |
 
+## Re-revisión de afeb2264f: CHANGES_REQUESTED, atendida
+
+| Hallazgo | Corrección |
+|---|---|
+| A MEDIA: `ultimaTasa` anunciaba la última del catálogo, no la que congela `fx_rate_on(emisión)` | `tasasRecientes` (lib/studio/fx-rates.ts) pasa 30 filas por moneda; `tasaVigenteEn` aplica la regla exacta de la 0495 (fecha más reciente <= emisión; ese día bcv 0, manual 1, resto 2) con la fecha de emisión en pantalla. Sin ninguna <= emisión: «La tasa la fija el servidor al guardar.», sin cifra, y deja guardar |
+| B MEDIA: el mensaje prometía «que le cargue la tasa», camino inexistente | «si ya tiene pagos, avisa a administración: hace falta corregir la tasa de la CxP y hoy no se puede desde el Studio». Spec §22.2-5 corregida |
+
+Mutantes: sin filtro de fecha (6 fallan), sin precedencia del día (2), la
+última del catálogo como antes (3), bloquear si solo hay posteriores (1),
+mensaje viejo (1). Tras la re-revisión: `tsc` PASÓ, `eslint` PASÓ, `vitest`
+del conjunto ampliado PASÓ (147 archivos, 2210 pruebas) y
+`lib/studio/__tests__/fx-rates*.test.ts` PASÓ (incluye `tasasRecientes`).
+`main` no se trajo todavía: se trae cuando entre la #868 (su §21 va antes de
+esta §22).
+
 ## Validación
 
 | Comprobación | Resultado |
@@ -116,9 +132,10 @@ En el camino, `avisos-finanzas-contract` pidió no poner `role="alert"` a mano
   (falla cerrado, como pidió Sam). No hay pantalla para cargarle la tasa a una
   CxP existente: haría falta una corrección de datos autorizada o una función
   nueva «poner tasa a la CxP». Decisión para Sam.
-- La tasa que se muestra con el campo vacío es la última del catálogo
-  (`ultimaTasa`); el servidor congela la vigente para la fecha de emisión
-  (`tasaVigente`). Si la CxP se emite con fecha pasada, pueden diferir: el
-  texto dice la del último día. Afinarlo pediría leer la vigente por fecha.
+- `page.tsx` pasa 30 filas por moneda: si la emisión es anterior a todas, se
+  dice «La tasa la fija el servidor al guardar.» aunque el servidor pudiera
+  encontrar una más vieja; no se anuncia cifra falsa, solo se pierde el aviso.
+- Una CxP con pagos y sin tasa no tiene salida en el Studio (no hay edición de
+  la CxP; Admin › Tasas solo toca `fx_rates`): el mensaje lo dice tal cual.
 - Otros formularios con `NumericInput currency="USD"` fuera de Tesorería
   (gastos, facturación) no se revisaron aquí.

@@ -1427,9 +1427,18 @@ tasa → «Mostrar "Sin tasa"»; formularios «Nueva CxP» y «Registrar pago» 
    USDT lleva tasa (Bs. o ¥ por USD): la escrita o, si se deja vacía, la
    vigente del catálogo (regla de la SDD-0569, sin cambios). Con la tasa vacía
    el formulario dice cuál se usará («Se usará la tasa vigente: 36,5000 (BCV,
-   01/12/2026)», de `ultimaTasa`), calcula con ella el equivalente y la envía
-   como `fxRate: null`: el servidor congela la vigente con su fuente, fecha e
+   28/11/2026)»), calcula con ella el equivalente y la envía como
+   `fxRate: null`: el servidor congela la vigente con su fuente, fecha e
    `is_override = false`. La escrita va como hoy (`manual`, override).
+   La que se anuncia es la misma que congelará el servidor: `page.tsx` pasa
+   las 30 filas más recientes de `fx_rates` por moneda (`tasasRecientes`) y el
+   cliente aplica la regla exacta de `fx_rate_on` (0495) a la fecha de emisión
+   en pantalla (`tasaVigenteEn`): la fecha más reciente <= emisión y, ese día,
+   bcv > manual > operacion. Así no se anuncia una tasa con «Fecha Valor»
+   posterior (la del BCV de la tarde suele ser el día hábil siguiente) ni la
+   de hoy para una CxP con fecha pasada. Si ninguna fila es <= emisión, dice
+   «La tasa la fija el servidor al guardar.», sin cifra ni equivalente, y deja
+   guardar: el servidor la resuelve o la rechaza en el campo.
 2. El campo de monto lleva el símbolo real de la moneda (`$`, `Bs.`, `¥`,
    `USDT`), nunca `$` sobre bolívares o yuanes (`NumericInput` suma `CNY` y
    `USDT`).
@@ -1441,13 +1450,15 @@ tasa → «Mostrar "Sin tasa"»; formularios «Nueva CxP» y «Registrar pago» 
 5. Sin tasa no se guarda, y el motivo va debajo del campo. El servidor exige
    alguna tasa, no una escrita a mano (`tasaDelDocumento` + `validateBillInput`,
    SDD-0569, sin cambios): en «Nueva CxP» solo se bloquea si no hay ni tasa
-   escrita ni tasa vigente en el catálogo; el formulario no llama al servidor,
+   escrita ni ninguna fila del catálogo de esa moneda; el formulario no llama al servidor,
    lleva el foco al campo de la tasa (`aria-invalid` + `aria-describedby`) y un
    `Aviso` de error junto al botón lo anuncia. En «Registrar pago» la acción
    `registerPaymentFor` rechaza, antes de la RPC, una CxP en VES o CNY sin tasa
    guardada (`errorPagoSinTasa`, que dice también qué hacer: anularla y
-   registrarla de nuevo con su tasa si no tiene pagos, o pedir a administración
-   que se la cargue); el formulario lo dice en el campo, sin dejar confirmar. Si
+   registrarla de nuevo con su tasa si no tiene pagos; si ya tiene pagos, avisar
+   a administración, porque hace falta corregir la tasa de la CxP y hoy no se
+   puede desde el Studio: no hay edición de la CxP y Admin › Tasas solo toca
+   `fx_rates`); el formulario lo dice en el campo, sin dejar confirmar. Si
    el servidor rechaza el monto, el detalle va en el campo con el foco y el error
    general solo apunta a él. Las acciones devuelven además `fieldErrors`.
 6. Placeholders con coma decimal: `0,00` y `ej. 36,50`.
@@ -1470,7 +1481,8 @@ el mensaje sin salida.
 
 **Allowlist exacta (22.2):**
 `app/studio/(app)/tesoreria/_components/{BillDrawer.tsx,monto-en-usd.ts,BillDrawer.formularios-en-dolares.test.tsx}`,
-`app/studio/(app)/tesoreria/{actions.ts,page.tsx}`,
+`app/studio/(app)/tesoreria/{actions.ts,page.tsx}`, `lib/studio/fx-rates.ts`
+(`tasasRecientes`, solo lectura) y su prueba `lib/studio/__tests__/fx-rates.test.ts`,
 `app/studio/(app)/tesoreria/_components/TesoreriaClient.tsx`,
 `app/studio/_components/ui/NumericInput.tsx`,
 `app/studio/(app)/__tests__/avisos-finanzas-contract.test.ts` (BillDrawer pasa
