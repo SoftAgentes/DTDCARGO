@@ -38,9 +38,9 @@ describe("fmtEnDolares / fmtDocEnDolares", () => {
     expect(txt).not.toContain("5.220");
   });
 
-  it("sin tasa: su moneda original con el código y «Sin tasa», nunca con $", () => {
+  it("sin tasa: su moneda original con su símbolo y «Sin tasa», nunca con $", () => {
     const txt = fmtDocEnDolares(5220, { currency: "VES", fx_rate: null });
-    expect(txt).toBe("VES 5.220,00 · Sin tasa");
+    expect(txt).toBe("Bs. 5.220,00 · Sin tasa");
     expect(txt).not.toContain("$");
   });
 
@@ -53,8 +53,8 @@ describe("fmtEnDolares / fmtDocEnDolares", () => {
     ).toBe("USD 100");
   });
 
-  it("el monto original lleva el código en mayúsculas", () => {
-    expect(fmtEnMonedaOriginal(300, "cny")).toBe("CNY 300,00");
+  it("el monto original lleva el símbolo de su moneda (con el código en mayúsculas)", () => {
+    expect(fmtEnMonedaOriginal(300, "cny")).toBe("¥300,00");
   });
 });
 
@@ -93,7 +93,7 @@ describe("avisoSinTasa", () => {
         { currency: "VES", amount: 1000, documentos: 2 },
         { currency: "CNY", amount: 300, documentos: 1 },
       ]),
-    ).toBe("Sin tasa, fuera del total: VES 1.000,00 (2 facturas) · CNY 300,00 (1 factura)");
+    ).toBe("Sin tasa, fuera del total: Bs. 1.000,00 (2 facturas) · ¥300,00 (1 factura)");
   });
 
   it("null si todo convirtió", () => {

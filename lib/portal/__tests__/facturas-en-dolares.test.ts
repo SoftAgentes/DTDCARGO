@@ -59,14 +59,14 @@ describe("facturaEnDolares", () => {
 });
 
 describe("formatos", () => {
-  it("la fila sin tasa lleva su código y «Sin tasa»; la convertida, USD", () => {
-    expect(formatoDeFila(5220, { currency: "VES", sinTasa: true })).toBe("VES 5.220,00 · Sin tasa");
+  it("la fila sin tasa lleva su símbolo y «Sin tasa»; la convertida, USD", () => {
+    expect(formatoDeFila(5220, { currency: "VES", sinTasa: true })).toBe("Bs. 5.220,00 · Sin tasa");
     expect(formatoDeFila(143.01, { currency: "USD" })).toBe("USD 143,01");
   });
 
   it("el detalle convierte cada cifra con la tasa de la factura", () => {
     expect(formatoEnDolares(3650, { currency: "VES", fxRate: 36.5 })).toBe("USD 100,00");
-    expect(formatoEnDolares(3650, { currency: "VES", fxRate: null })).toBe("VES 3.650,00 · Sin tasa");
+    expect(formatoEnDolares(3650, { currency: "VES", fxRate: null })).toBe("Bs. 3.650,00 · Sin tasa");
   });
 });
 

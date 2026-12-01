@@ -218,7 +218,7 @@ describe("/portal/facturas/[code] · en dólares, con la tasa de la factura (SDD
     h.cliente = CLIENTE;
     h.factura = detalle({ currency: "VES", fxRate: null, base: 3650, total: 3650, paid: 0, lines: [] });
     await abrir("F-2026-0010");
-    expect(screen.getAllByText("VES 3.650,00 · Sin tasa").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Bs. 3.650,00 · Sin tasa").length).toBeGreaterThan(0);
     expect(screen.queryByText("USD 3.650,00")).toBeNull();
   });
 });

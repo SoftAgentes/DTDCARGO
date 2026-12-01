@@ -25,7 +25,7 @@
  *   factura a 0, y el libro, que da el neto, explica la diferencia con
  *   `notaSobrepagos`.
  */
-import { ETIQUETA_SIN_TASA } from "@/lib/shared/montos-en-dolares";
+import { ETIQUETA_SIN_TASA, fmtEnMonedaOriginal } from "@/lib/shared/montos-en-dolares";
 import {
   formatInvoiceAmount,
   invoiceBalance,
@@ -315,7 +315,7 @@ export function montosPorMoneda(
     formatear(r[campo], r.currency),
     ...otras.map((o) =>
       o.sinTasa
-        ? `${formatear(o[campo], o.currency)} · ${ETIQUETA_SIN_TASA}`
+        ? `${fmtEnMonedaOriginal(o[campo], o.currency)} · ${ETIQUETA_SIN_TASA}`
         : formatear(o[campo], o.currency),
     ),
   ];

@@ -119,7 +119,7 @@ describe("financeInvoiceKpis · SDD-0465", () => {
     const k = await financeInvoiceKpis(stub([VIVA, ves]));
 
     expect(k.pendingCollect.value).toBe(money(800));
-    expect(k.pendingCollect.sub).toBe("saldo por cobrar · sin tasa, fuera del total: VES 5.220,00");
+    expect(k.pendingCollect.sub).toBe("saldo por cobrar · sin tasa, fuera del total: Bs. 5.220,00");
   });
 
   it("si la única factura está borrada, el tablero dice 'sin facturas'", async () => {

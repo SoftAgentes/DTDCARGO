@@ -13,13 +13,16 @@
  *   cálculo es el del conversor canónico (`usdOrNull`/`sumarEnUsd` de
  *   `./fx`): aquí no se repite la aritmética.
  * - Sin tasa válida no hay equivalente: el monto se muestra en su moneda
- *   original con su código (`VES 5.220,00`), con la etiqueta «Sin tasa», nunca
- *   con `$`. Ese monto NO entra en los totales en dólares; se cuenta aparte
- *   para avisarlo (misma regla que Tesorería, PR #866).
+ *   original con su símbolo (`Bs. 5.220,00`, `¥300,00`), con la etiqueta «Sin
+ *   tasa», nunca con `$`. Ese monto NO entra en los totales en dólares; se
+ *   cuenta aparte para avisarlo. Mismo formato que Tesorería (PR #866): el
+ *   símbolo sale de `formatCurrency` (`lib/i18n/format.ts`).
  *
  * Solo presentación: lo que se guarda no cambia.
  */
-import { fmtAmount, fmtUsd } from "./cifras";
+import { formatCurrency } from "@/lib/i18n/format";
+import type { ExpenseCurrency } from "@/lib/i18n/region";
+import { fmtUsd } from "./cifras";
 import { normalizarMoneda, sumarEnUsd, usdOrNull } from "./fx";
 
 /** La etiqueta de un monto que no se puede pasar a dólares. */
@@ -42,12 +45,16 @@ function codigoDeMoneda(currency: string | null | undefined): string {
   return normalizarMoneda(currency) ?? ((currency ?? "").trim().toUpperCase() || "USD");
 }
 
-/** `VES 5.220,00`: el monto en su moneda original, con el código, nunca con `$`. */
+/**
+ * `Bs. 5.220,00` · `¥300,00`: el monto en su moneda original con su símbolo,
+ * nunca con `$` si no es USD (una moneda sin símbolo lleva su código).
+ */
 export function fmtEnMonedaOriginal(
   amount: number | string | null | undefined,
   currency: string | null | undefined,
 ): string {
-  return `${codigoDeMoneda(currency)} ${fmtAmount(amount)}`;
+  const n = amount == null || amount === "" ? Number.NaN : Number(amount);
+  return formatCurrency(n, codigoDeMoneda(currency) as ExpenseCurrency, "es-VE");
 }
 
 export type OpcionesEnDolares = {

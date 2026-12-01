@@ -260,7 +260,7 @@ describe("/portal/facturas · todo en dólares, con la tasa de cada factura (SDD
     await abrir();
     const saldo = kpi("Saldo pendiente");
     expect(saldo).toHaveTextContent("USD 1.000,00");
-    expect(saldo).toHaveTextContent("VES 5.220,00 · Sin tasa");
+    expect(saldo).toHaveTextContent("Bs. 5.220,00 · Sin tasa");
     expect(screen.queryByText(/6\.220/)).toBeNull();
     expect(screen.getByText(AVISO_SIN_TASA)).toBeInTheDocument();
   });

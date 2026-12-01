@@ -79,7 +79,7 @@ describe("SDD-0687 §21 · Cobranzas en dólares", () => {
 
   it("una factura VES sin tasa va en su moneda con «Sin tasa», nunca con $", () => {
     vista([cxc("F-2026-0003", "VES", 3650, null)], []);
-    expect(screen.getByText("VES 3.650,00 · Sin tasa")).toBeInTheDocument();
+    expect(screen.getByText("Bs. 3.650,00 · Sin tasa")).toBeInTheDocument();
     expect(screen.queryByText("$3.650,00")).toBeNull();
   });
 
@@ -96,7 +96,7 @@ describe("SDD-0687 §21 · Cobranzas en dólares", () => {
     expect(screen.getAllByText("$1.000")).toHaveLength(2);
     expect(screen.queryByText("$4.650")).toBeNull();
     expect(
-      screen.getAllByText("Sin tasa, fuera del total: VES 3.650,00 (1 factura)"),
+      screen.getAllByText("Sin tasa, fuera del total: Bs. 3.650,00 (1 factura)"),
     ).toHaveLength(2);
   });
 

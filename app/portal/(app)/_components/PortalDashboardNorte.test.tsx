@@ -216,7 +216,7 @@ describe("PortalDashboardNorte · nunca «al día» con algo por pagar (SDD-0556
     );
     const saldo = tarjeta("Saldo pendiente");
     expect(saldo).toHaveTextContent("USD 1.100,00");
-    expect(saldo).toHaveTextContent("y VES 730,00 · Sin tasa");
+    expect(saldo).toHaveTextContent("y Bs. 730,00 · Sin tasa");
     expect(saldo).not.toHaveTextContent("3.650");
     expect(screen.getAllByText("3 facturas por pagar").length).toBeGreaterThan(0);
   });

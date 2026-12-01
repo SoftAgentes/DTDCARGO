@@ -174,7 +174,7 @@ describe("resumenDeCuenta", () => {
     expect(r.otrasMonedas).toEqual([
       { currency: "VES", facturado: 5220, pagado: 1000, porPagar: 4220, sinTasa: true },
     ]);
-    expect(montosPorMoneda(r, "porPagar")).toEqual(["USD 1.000,00", "VES 4.220,00 · Sin tasa"]);
+    expect(montosPorMoneda(r, "porPagar")).toEqual(["USD 1.000,00", "Bs. 4.220,00 · Sin tasa"]);
   });
 
   it("SDD-0687 §21 · si todas las vigentes están sin tasa, las cifras van en USD (en 0) y la deuda aparte", () => {
@@ -186,7 +186,7 @@ describe("resumenDeCuenta", () => {
     expect(r.facturasPorPagar).toBe(1);
     expect(montosPorMoneda(r, "porPagar", { soloConMonto: true })).toEqual([
       "USD 0,00",
-      "VES 5.220,00 · Sin tasa",
+      "Bs. 5.220,00 · Sin tasa",
     ]);
   });
 

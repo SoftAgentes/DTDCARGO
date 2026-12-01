@@ -106,7 +106,7 @@ describe("SDD-0687 · cifras de Facturación", () => {
   it("SDD-0687 §21 · una factura VES sin tasa va en su moneda con «Sin tasa», nunca con $", () => {
     vista([factura({ currency: "VES", fx_rate: null, total_amount: 5220, paid_amount: 0 })]);
     const fila = screen.getByRole("link", { name: /F-2026-0687/ });
-    expect(within(fila).getAllByText("VES 5.220,00 · Sin tasa")).toHaveLength(2);
+    expect(within(fila).getAllByText("Bs. 5.220,00 · Sin tasa")).toHaveLength(2);
     expect(within(fila).queryByText("$5.220,00")).toBeNull();
   });
 
@@ -122,7 +122,7 @@ describe("SDD-0687 · cifras de Facturación", () => {
     expect(screen.getByText("$0")).toBeInTheDocument();
     expect(screen.queryByText("$6.220")).toBeNull();
     expect(
-      screen.getAllByText("Sin tasa, fuera del total: VES 5.220,00 (1 factura)"),
+      screen.getAllByText("Sin tasa, fuera del total: Bs. 5.220,00 (1 factura)"),
     ).toHaveLength(3);
     // Un vencido sin tasa también pide cobro.
     expect(screen.getByText("Requiere cobro")).toBeInTheDocument();

@@ -132,7 +132,7 @@ describe("bloques del inicio simple", () => {
     expect(r.saldo).toMatchObject({
       disponible: true,
       debe: true,
-      monto: "USD 0,00 y VES 5.220,00 · Sin tasa",
+      monto: "USD 0,00 y Bs. 5.220,00 · Sin tasa",
       facturasPorPagar: 1,
     });
   });

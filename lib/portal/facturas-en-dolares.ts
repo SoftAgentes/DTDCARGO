@@ -9,8 +9,8 @@
  *   (`fx_rate`), con el conversor canónico (`lib/shared/fx.ts`). Nunca la tasa
  *   del día. USDT vale 1:1.
  * - Una factura que necesita tasa y no la tiene queda en su moneda original,
- *   marcada `sinTasa`: se muestra con su código y la etiqueta «Sin tasa», nunca
- *   con `USD` ni `$`, y NO entra en los totales en dólares (`saldo-de-cuenta`
+ *   marcada `sinTasa`: se muestra con su símbolo (`Bs. 5.220,00`) y la
+ *   etiqueta «Sin tasa», nunca con `USD` ni `$`, y NO entra en los totales en dólares (`saldo-de-cuenta`
  *   y el libro la dejan aparte con un aviso).
  *
  * Se aplica UNA vez, al leer las facturas (`listMyInvoicesForPrincipal`, y el
@@ -19,7 +19,9 @@
  */
 import {
   enDolares,
+  ETIQUETA_SIN_TASA,
   fmtEnDolares,
+  fmtEnMonedaOriginal,
   type MontoConTasa,
 } from "@/lib/shared/montos-en-dolares";
 import { formatInvoiceAmount, type InvoiceCurrency, type PortalInvoiceRow } from "./portal-types";
@@ -44,19 +46,20 @@ export function facturasEnDolares<T extends PortalInvoiceRow>(invoices: T[]): T[
 
 /**
  * Un monto de una fila YA pasada por `facturaEnDolares`: `USD 142,93`, o
- * `VES 5.217,00 · Sin tasa` si la fila quedó sin tasa.
+ * `Bs. 5.217,00 · Sin tasa` si la fila quedó sin tasa.
  */
 export function formatoDeFila(
   amount: number,
   inv: Pick<PortalInvoiceRow, "currency" | "sinTasa">,
 ): string {
-  const texto = formatInvoiceAmount(amount, inv.currency);
-  return inv.sinTasa ? `${texto} · Sin tasa` : texto;
+  return inv.sinTasa
+    ? `${fmtEnMonedaOriginal(amount, inv.currency)} · ${ETIQUETA_SIN_TASA}`
+    : formatInvoiceAmount(amount, inv.currency);
 }
 
 /**
  * Un monto de una factura que todavía está en su moneda (el detalle):
- * `USD 142,93` con la tasa de la factura, o `VES 5.217,00 · Sin tasa`.
+ * `USD 142,93` con la tasa de la factura, o `Bs. 5.217,00 · Sin tasa`.
  */
 export function formatoEnDolares(
   amount: number,

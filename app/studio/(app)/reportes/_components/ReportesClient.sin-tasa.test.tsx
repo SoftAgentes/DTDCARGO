@@ -89,7 +89,7 @@ describe("0572 revisión · Facturado contra cobrado", () => {
     render(<ReportesClient category="con" period="3M" rep="cashflow" cashflow={{ series: [{ month: "2026-06", label: "JUN 26", billed: 0, collected: 0 }], totalBilled: 0, totalCollected: 0, outstanding: 0, overdue: 0, outstandingSinTasa: sinTasa, overdueSinTasa: sinTasa }} />);
     // Solo sin tasa: no es «sin facturación», la cifra USD queda en $0 y los VES van aparte.
     expect(screen.queryByText(/Sin facturación ni cobros/)).toBeNull();
-    expect(screen.getAllByText("Sin tasa, fuera del total: VES 5.220,00 (1 factura)")).toHaveLength(2);
+    expect(screen.getAllByText("Sin tasa, fuera del total: Bs. 5.220,00 (1 factura)")).toHaveLength(2);
     expect(screen.queryByText("$5,2K")).toBeNull();
     expect(screen.getByText("Requiere cobro")).toBeInTheDocument();
   });
