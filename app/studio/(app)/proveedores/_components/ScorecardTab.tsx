@@ -10,6 +10,7 @@
  * veces, una por cada cliente que le compra. Solo tokens var(--*).
  */
 
+import { fmtNumero, fmtUsd } from "@/lib/money";
 import { useMemo, useState } from "react";
 import { Icon } from "@/app/studio/_components/icons";
 import { Badge } from "@/app/studio/_components/ui/Badge";
@@ -252,7 +253,7 @@ export function ScorecardTab({
 }
 
 function fmtPct(n: number): string {
-  return Number.isInteger(n) ? String(n) : n.toFixed(1);
+  return fmtNumero(n, { max: 1 });
 }
 
 function NumCell({ value }: { value: string }) {
@@ -438,7 +439,7 @@ function ScorecardDetailDrawer({
                     >
                       {supplierClaimKindLabel(c.kind)}
                       {c.amount_usd > 0
-                        ? ` · $${c.amount_usd.toLocaleString("en-US")}`
+                        ? ` · ${fmtUsd(c.amount_usd)}`
                         : ""}
                     </div>
                   </div>

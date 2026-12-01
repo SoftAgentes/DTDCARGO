@@ -115,7 +115,7 @@ describe("ReportesTab", () => {
     expect(screen.getByTestId("ingreso-facturado")).toHaveTextContent("$1.000,00");
     expect(screen.getByText(/menos que lo facturado/)).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: `Balance de comprobación al ${RANGO_MES.to}` })).toBeInTheDocument();
-    expect(screen.getByTestId("comprobacion-total-debe")).toHaveTextContent("600.00");
+    expect(screen.getByTestId("comprobacion-total-debe")).toHaveTextContent("600,00");
     const diario = screen.getByRole("link", { name: /Diario hasta el corte \(CSV\)/ });
     expect(diario).toHaveAttribute("href", `/api/studio/contabilidad/export?tipo=diario&hasta=${RANGO_MES.to}`);
     expect(diario.getAttribute("href")).not.toContain("desde");

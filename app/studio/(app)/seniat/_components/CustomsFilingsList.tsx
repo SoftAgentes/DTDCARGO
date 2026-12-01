@@ -9,6 +9,7 @@ import { Badge } from "@/app/studio/_components/ui/Badge";
 import { Icon } from "@/app/studio/_components/icons";
 import type { CustomsFilingRow } from "@/lib/studio/customs-types";
 import { vePortLabel } from "@/lib/studio/customs-types";
+import { fmtUsdCompact } from "@/lib/money";
 import { CustomsStatusBadge } from "./CustomsStatusBadge";
 
 interface Props {
@@ -75,10 +76,8 @@ function FilingRow({
   const docsColor =
     docsPct === 100 ? "var(--success)" : "var(--warning)";
 
-  const totalDisplay =
-    row.total >= 1000
-      ? `$${(row.total / 1000).toLocaleString("en-US", { maximumFractionDigits: 1 })}K`
-      : `$${row.total.toLocaleString("en-US", { maximumFractionDigits: 0 })}`;
+  // KPI compacto de la fila: `$850` · `$1,2K` · `$1,25M` (SDD-0687, decisión 7 A).
+  const totalDisplay = fmtUsdCompact(row.total);
 
   const hasAlert = !!row.alert;
 

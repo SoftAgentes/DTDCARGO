@@ -9,6 +9,7 @@
  * Single Source of Truth para edición = el módulo Tracking.
  */
 
+import { fmtNumero } from "@/lib/shared/cifras";
 import { formatCbm } from "@/lib/shared/cbm";
 import type { EstadoCajas } from "@/lib/studio/cajas-por-proveedor";
 import Link from "next/link";
@@ -46,7 +47,7 @@ function textoTotalCajas(cajas: EstadoCajas): string {
   if (cajas.estado === "no_disponible") return "No se pudo leer";
   if (cajas.estado === "sin_recepcion") return "Sin recepción";
   const n = cajas.datos.totalCajas;
-  return `${n.toLocaleString("es-VE")} ${n === 1 ? "caja" : "cajas"}`;
+  return `${fmtNumero(n)} ${n === 1 ? "caja" : "cajas"}`;
 }
 
 export function ShipmentDetailDrawer({
@@ -142,7 +143,7 @@ export function ShipmentDetailDrawer({
               label="Peso"
               value={
                 shipment.weight_kg != null
-                  ? `${Number(shipment.weight_kg).toFixed(2)} kg`
+                  ? `${fmtNumero(Number(shipment.weight_kg), { min: 2, max: 2 })} kg`
                   : "—"
               }
               mono
@@ -190,7 +191,7 @@ export function ShipmentDetailDrawer({
                         {p.proveedor ?? "Sin proveedor"}
                       </td>
                       <td style={{ padding: "7px 0", textAlign: "right", font: "600 13px/1.3 var(--f-mono)", color: "var(--ink)", whiteSpace: "nowrap" }}>
-                        {p.cajas.toLocaleString("es-VE")}
+                        {fmtNumero(p.cajas)}
                       </td>
                       <td style={{ padding: "7px 0 7px 16px", textAlign: "right", font: "600 13px/1.3 var(--f-mono)", color: "var(--ink)", whiteSpace: "nowrap" }}>
                         {formatCbm(p.cbm, { unit: true })}

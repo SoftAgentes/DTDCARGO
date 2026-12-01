@@ -1,5 +1,6 @@
 "use client";
 
+import { fmtNumero } from "@/lib/shared/cifras";
 import { useActionState, useEffect, useMemo, useState } from "react";
 import { submitKeepingDraft } from "@/lib/shared/submit-keeping-draft";
 import { Icon } from "@/app/studio/_components/icons";
@@ -205,7 +206,7 @@ export function RouteDrawer({
               { value: "", label: "Sin asignar" },
               ...availableDrivers.map((d) => ({
                 value: d.id,
-                label: `${d.name}${d.rating != null ? ` · ★ ${d.rating.toFixed(1)}` : ""}`,
+                label: `${d.name}${d.rating != null ? ` · ★ ${fmtNumero(d.rating, { min: 1, max: 1 })}` : ""}`,
               })),
             ]}
           />

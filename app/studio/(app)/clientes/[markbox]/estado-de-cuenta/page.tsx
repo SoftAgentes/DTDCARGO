@@ -28,6 +28,7 @@
  * `notaPagosEnAnuladas`. Descartarlas acá hacía desaparecer un abono real.
  */
 
+import { fmtAmount } from "@/lib/money";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Aviso } from "@/app/studio/_components/ui/Aviso";
@@ -74,10 +75,7 @@ export function filasParaLedger(invoices: Invoice[]): PortalInvoiceRow[] {
 }
 
 function monto(n: number, currency: string): string {
-  return `${currency} ${n.toLocaleString("en-US", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  })}`;
+  return `${currency} ${fmtAmount(n)}`;
 }
 
 export default async function EstadoDeCuentaPage({

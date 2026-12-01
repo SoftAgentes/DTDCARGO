@@ -26,6 +26,7 @@
  *   · Una pre-orden en $0 o en otra moneda no se emite ni se teclea: se corrige en Facturación.
  */
 
+import { fmtNumero } from "@/lib/shared/cifras";
 import Link from "next/link";
 import { useId, useRef, useState, useTransition } from "react";
 import { fmtUsd } from "@/lib/money";
@@ -85,7 +86,7 @@ const TD = {
 };
 
 function cbm(c: ClienteDeContenedor): string {
-  return c.stats.totalCbm.toFixed(2);
+  return fmtNumero(c.stats.totalCbm, { min: 2, max: 2 });
 }
 
 export function FacturarContenedor({
@@ -276,7 +277,7 @@ export function FacturarContenedor({
                       {c.clientMarkbox}
                     </span>
                   </th>
-                  <td style={TD}>{(c.cajas ?? 0).toLocaleString("es-VE")}</td>
+                  <td style={TD}>{fmtNumero(c.cajas ?? 0)}</td>
                   <td style={TD}>{cbm(c)}</td>
                   {hecho ? (
                     <td style={TD} colSpan={2}>
@@ -518,7 +519,7 @@ function Confirmacion({
                 {c.clientName}{" "}
                 <span style={{ font: "700 11px/1 var(--f-mono)", color: "var(--ink)" }}>{c.clientMarkbox}</span>
                 <span style={{ display: "block", font: "500 12px/1.4 var(--f-sans)", color: "var(--ink-soft)" }}>
-                  {c.stats.count.toLocaleString("es-VE")} envíos · {(c.cajas ?? 0).toLocaleString("es-VE")} cajas · {cbm(c)} m³
+                  {fmtNumero(c.stats.count)} envíos · {fmtNumero(c.cajas ?? 0)} cajas · {cbm(c)} m³
                 </span>
               </span>
               <span

@@ -13,6 +13,7 @@
 
 import { useMemo, useState, useTransition } from "react";
 import { rowsToCsv, type CsvValue } from "@/lib/studio/reports/export-csv";
+import { fmtAmount, fmtNumero } from "@/lib/money";
 import { downloadTextFile } from "@/app/studio/_components/ui/download";
 import { EmptyState } from "@/app/studio/_components/ui/EmptyState";
 import { Badge } from "@/app/studio/_components/ui/Badge";
@@ -35,7 +36,15 @@ import { ConfirmDialog } from "@/app/studio/_components/ui/ConfirmDialog";
 import { useToast } from "@/app/studio/_components/ui/ToastProvider";
 import { DateField } from "@/app/studio/_components/ui/DateField";
 
-function fmtMoney(n: number): string {
+// Pantalla: formateador único (SDD-0687), `1.234,50` y `75,00%`.
+function fmtPct(n: number): string {
+  return `${fmtNumero(n, { min: 2, max: 2 })}%`;
+}
+
+// Comprobantes impresos (window.print, «Guardar como PDF»): documento para el
+// contador. Conserva `1,234.50` hasta que la fase 5 de SDD-0687 decida el
+// formato de lo que sale del sistema (decisión 4 de §9). No lo uses en pantalla.
+function fmtMoneyImpreso(n: number): string {
   return n.toLocaleString("en-US", {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
@@ -231,7 +240,7 @@ export function WithholdingsView({
               {c.k}
             </div>
             <div style={{ font: "800 22px/1 var(--f-mono)", color: "var(--ink)" }}>
-              {fmtMoney(c.v)}
+              {fmtAmount(c.v)}
             </div>
           </div>
         ))}
@@ -317,12 +326,12 @@ export function WithholdingsView({
                     >
                       {r.rif ?? "—"}
                     </td>
-                    <td style={{ ...numTd, ...strike }}>{fmtMoney(r.base)}</td>
-                    <td style={{ ...numTd, ...strike }}>{r.pct.toFixed(2)}%</td>
+                    <td style={{ ...numTd, ...strike }}>{fmtAmount(r.base)}</td>
+                    <td style={{ ...numTd, ...strike }}>{fmtPct(r.pct)}</td>
                     <td
                       style={{ ...numTd, fontWeight: 700, ...strike }}
                     >
-                      {fmtMoney(r.amount)}
+                      {fmtAmount(r.amount)}
                     </td>
                     <td style={tdStyle}>
                       <Badge tone={anulado ? "neutral" : "success"} size="sm">
@@ -375,9 +384,9 @@ export function WithholdingsView({
             withholdingTypeShort(r.withholdingType),
             r.supplierName,
             r.rif ?? "—",
-            fmtMoney(r.base),
+            fmtMoneyImpreso(r.base),
             `${r.pct.toFixed(2)}%`,
-            fmtMoney(r.amount),
+            fmtMoneyImpreso(r.amount),
             withholdingStatusLabel(r.status),
           ])}
           totals={totals}
@@ -460,8 +469,8 @@ function PrintLayout({
         </tbody>
       </table>
       <div className="fp-foot">
-        Retención de IVA: {fmtMoney(totals.iva)} · Retención de ISLR:{" "}
-        {fmtMoney(totals.islr)} (solo emitidos). Generado desde DTD Studio.
+        Retención de IVA: {fmtMoneyImpreso(totals.iva)} · Retención de ISLR:{" "}
+        {fmtMoneyImpreso(totals.islr)} (solo emitidos). Generado desde DTD Studio.
       </div>
       <style>{`
         #dtd-fiscal-print { display: none; }

@@ -5,6 +5,7 @@
  * al QuoteDetailClient.
  */
 
+import { fmtMedida, fmtUsd } from "@/lib/money";
 import { formatCbm } from "@/lib/shared/cbm";
 import Link from "next/link";
 import { Migas } from "@/app/studio/_components/ui/Migas";
@@ -162,11 +163,7 @@ export default async function QuoteDetailPage({
             marginTop: 8,
           }}
         >
-          $
-          {Number(quote.total_usd).toLocaleString("en-US", {
-            minimumFractionDigits: 2,
-            maximumFractionDigits: 2,
-          })}
+          {fmtUsd(quote.total_usd)}
         </div>
         <div
           style={{
@@ -181,14 +178,14 @@ export default async function QuoteDetailPage({
           <span>
             Subtotal:{" "}
             <strong style={{ font: "700 12.5px/1 var(--f-mono)", color: "#fff" }}>
-              ${Number(quote.subtotal_usd).toFixed(2)}
+              {fmtUsd(quote.subtotal_usd)}
             </strong>
           </span>
           {Number(quote.packaging_cost) > 0 && (
             <span>
               Embalaje:{" "}
               <strong style={{ font: "700 12.5px/1 var(--f-mono)", color: "#fff" }}>
-                +${Number(quote.packaging_cost).toFixed(2)}
+                +{fmtUsd(quote.packaging_cost)}
               </strong>
             </span>
           )}
@@ -224,9 +221,9 @@ export default async function QuoteDetailPage({
           label="Tarifa"
           value={
             quote.rate_per_cbm != null
-              ? `$${Number(quote.rate_per_cbm).toFixed(2)}/CBM`
+              ? `${fmtUsd(quote.rate_per_cbm)}/CBM`
               : quote.flat_rate != null
-                ? `$${Number(quote.flat_rate).toLocaleString("en-US")} flat`
+                ? `${fmtUsd(quote.flat_rate)} flat`
                 : "—"
           }
           mono
@@ -241,7 +238,7 @@ export default async function QuoteDetailPage({
         <Field
           label="Peso"
           value={
-            quote.weight_kg != null ? `${Number(quote.weight_kg).toFixed(2)} kg` : "—"
+            quote.weight_kg != null ? fmtMedida(quote.weight_kg, "kg") : "—"
           }
           mono
         />

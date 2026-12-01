@@ -29,6 +29,7 @@
  *   total en color lleva a la factura o a la pre-orden en Facturación.
  */
 
+import { fmtNumero } from "@/lib/shared/cifras";
 import { CopiarCodigo } from "@/app/studio/_components/ui/CopiarCodigo";
 import { formatCbm } from "@/lib/shared/cbm";
 import Link from "next/link";
@@ -1392,17 +1393,17 @@ function idDeCliente(groupKey: string): string {
 
 /** SDD-0661: «1 caja» · «1.234 cajas». */
 function textoCajas(n: number): string {
-  return `${n.toLocaleString("es-VE")} ${n === 1 ? "caja" : "cajas"}`;
+  return `${fmtNumero(n)} ${n === 1 ? "caja" : "cajas"}`;
 }
 
 /** SDD-0661: cajas recibidas; sin recepción, «Sin recepción» (decisión de Sam: nunca 0). */
 function textoRecibidas(n: number | null): string {
-  return n == null ? "Sin recepción" : n.toLocaleString("es-VE");
+  return n == null ? "Sin recepción" : fmtNumero(n);
 }
 
 /** SDD-0665: «1.234,5 kg». */
 function textoPeso(kg: number): string {
-  return `${kg.toLocaleString("es-VE", { maximumFractionDigits: 2 })} kg`;
+  return `${fmtNumero(kg)} kg`;
 }
 
 /** SDD-0665: el peso de un cliente; si ninguno de sus envíos lo tiene, «Sin peso» (no 0). */
@@ -1455,8 +1456,8 @@ function FranjaDeTotales({
   const total =
     montos?.estado === "lista" ? sumarMontos(grupo.completo.envios, montos.porEmbarque) : null;
   const fichas: { etiqueta: string; valor: string; dinero?: boolean; detalle?: string }[] = [
-    { etiqueta: "Clientes", valor: grupo.clientes.length.toLocaleString("es-VE") },
-    { etiqueta: "Cajas", valor: (grupo.cajas ?? 0).toLocaleString("es-VE") },
+    { etiqueta: "Clientes", valor: fmtNumero(grupo.clientes.length) },
+    { etiqueta: "Cajas", valor: fmtNumero(grupo.cajas ?? 0) },
     { etiqueta: "Cajas recibidas", valor: textoRecibidas(grupo.recibidas) },
     { etiqueta: "CBM total", valor: `${formatCbm(grupo.totalCbm)} m³` },
     {
@@ -1697,8 +1698,8 @@ function DetallePorCliente({
                   </Link>
                 )}
               </th>
-              <td style={TD_DETALLE}>{c.stats.count.toLocaleString("es-VE")}</td>
-              <td style={TD_DETALLE}>{(c.cajas ?? 0).toLocaleString("es-VE")}</td>
+              <td style={TD_DETALLE}>{fmtNumero(c.stats.count)}</td>
+              <td style={TD_DETALLE}>{fmtNumero(c.cajas ?? 0)}</td>
               <td style={TD_DETALLE}>{textoRecibidas(c.recibidas)}</td>
               <td style={TD_DETALLE}>{formatCbm(c.stats.totalCbm)}</td>
               <td style={TD_DETALLE}>{textoPesoCliente(c)}</td>
@@ -1720,8 +1721,8 @@ function DetallePorCliente({
             >
               Total del contenedor
             </th>
-            <td style={PIE_DETALLE}>{grupo.embarques.toLocaleString("es-VE")}</td>
-            <td style={PIE_DETALLE}>{(grupo.cajas ?? 0).toLocaleString("es-VE")}</td>
+            <td style={PIE_DETALLE}>{fmtNumero(grupo.embarques)}</td>
+            <td style={PIE_DETALLE}>{fmtNumero(grupo.cajas ?? 0)}</td>
             <td style={PIE_DETALLE}>{textoRecibidas(grupo.recibidas)}</td>
             <td style={PIE_DETALLE}>{formatCbm(grupo.totalCbm)}</td>
             <td style={PIE_DETALLE}>

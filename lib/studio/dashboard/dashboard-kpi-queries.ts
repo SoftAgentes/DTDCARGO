@@ -14,6 +14,7 @@
  * les pone "—" (D-7).
  */
 
+import { fmtNumero, fmtUsdCompact } from "@/lib/shared/cifras";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { fetchAllPaged } from "@/lib/db/paginate";
 import { isOverdue, type InvoiceStatus } from "@/lib/studio/invoice-types";
@@ -30,11 +31,9 @@ import type { KpiTone } from "./dashboard-catalog";
 
 export type KpiValue = { value: string; sub?: string; tone?: KpiTone };
 
-/** "$12.3K" para miles, "$840" para chico. Compacto para el KpiCard. */
+/** "$12,3K" para miles, "$840" para chico. Compacto para el KpiCard. */
 export function money(n: number): string {
-  const abs = Math.abs(n);
-  if (abs >= 1000) return `$${(n / 1000).toFixed(1)}K`;
-  return `$${Math.round(n)}`;
+  return fmtUsdCompact(n);
 }
 
 // ── Finanzas · invoices (monthRevenue / invoicesDue / pendingCollect / avgTicket) ──
@@ -154,7 +153,7 @@ export async function marginKpi(supabase: SupabaseClient): Promise<KpiValue> {
     const rows = await costingRows(supabase);
     const totals = costingTotals(rows);
     return {
-      value: `${totals.avgMarginPct.toFixed(1)}%`,
+      value: `${fmtNumero(totals.avgMarginPct, { min: 1, max: 1 })}%`,
       sub: `${totals.profitable} rentable(s) · ${totals.losing} en pérdida`,
       tone: totals.avgMarginPct >= 0 ? "neutral" : "danger",
     };

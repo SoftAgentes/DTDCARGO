@@ -22,7 +22,7 @@ import { createStatement } from "../reconcile-actions";
 import { Icon } from "@/app/studio/_components/icons";
 import { useToast } from "@/app/studio/_components/ui/ToastProvider";
 import { NumericInput } from "@/app/studio/_components/ui/NumericInput";
-import { fmtAmount } from "./format";
+import { fmtUsd } from "@/lib/money";
 import { useDialogA11y } from "@/app/studio/_components/ui/drawer/useDialogA11y";
 import { Aviso } from "@/app/studio/_components/ui/Aviso";
 import { DateField } from "@/app/studio/_components/ui/DateField";
@@ -469,7 +469,7 @@ export function StatementDrawer({ bankAccounts, onClose }: Props) {
                     OK
                   </>
                 ) : (
-                  `$${fmtAmount(Math.abs(balance.difference))}`
+                  fmtUsd(Math.abs(balance.difference))
                 )}
               </span>
             </div>
@@ -537,7 +537,7 @@ function SaldoRow({
     >
       <span>{label}</span>
       <span style={{ font: "700 13px/1 var(--f-mono)", color }}>
-        ${fmtAmount(value)}
+        {fmtUsd(value)}
       </span>
     </div>
   );

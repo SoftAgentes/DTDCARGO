@@ -31,6 +31,7 @@ import {
 } from "@/lib/studio/partner-finance/statement-parser";
 import type { SupplierOption } from "@/lib/studio/partner-finance/types";
 import { importStatement } from "../actions";
+import { fmtMonto, fmtUsd } from "@/lib/money";
 
 type DraftLine = {
   key: string;
@@ -409,11 +410,11 @@ export function ImportStatementDrawer({
           <Total label="Líneas válidas" value={String(validLines.length)} />
           <Total
             label="Total USD"
-            value={`$${totalUsd.toLocaleString("en-US", { minimumFractionDigits: 2 })}`}
+            value={fmtUsd(totalUsd)}
           />
           <Total
             label="Total RMB"
-            value={`¥${totalRmb.toLocaleString("en-US", { minimumFractionDigits: 2 })}`}
+            value={fmtMonto(totalRmb, { simbolo: "¥" })}
           />
         </div>
       </form>

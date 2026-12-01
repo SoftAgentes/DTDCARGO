@@ -1,6 +1,7 @@
 "use client";
 
 import { fechaCaracas } from "@/lib/shared/fechas-caracas";
+import { fmtUsd } from "@/lib/money";
 
 /**
  * Wrapper client del detalle de factura (SDD-0021).
@@ -46,13 +47,6 @@ import { useDialogA11y } from "@/app/studio/_components/ui/drawer/useDialogA11y"
 
 /** Cuenta de caja/banco (subset para el select del cobro). */
 export type CashAccountOption = { id: string; code: string; name: string };
-
-function fmt(n: number): string {
-  return n.toLocaleString("en-US", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
-}
 
 export function InvoiceDetailClient({
   invoice,
@@ -362,7 +356,7 @@ export function InvoiceDetailClient({
           onError={setError}
           onPaid={(amount, fullyPaid, receiptCode) => {
             toast.success(
-              `Cobro de $${fmt(amount)} registrado en ${invoice.invoice_code}${receiptCode ? ` · recibo ${receiptCode}` : ""}`,
+              `Cobro de ${fmtUsd(amount)} registrado en ${invoice.invoice_code}${receiptCode ? ` · recibo ${receiptCode}` : ""}`,
               fullyPaid
                 ? {
                     link: {
@@ -464,7 +458,7 @@ function PaymentModal({
           >
             {invoice.invoice_code} · saldo actual{" "}
             <strong style={{ font: "700 12px/1 var(--f-mono)", color: "var(--ink)" }}>
-              ${fmt(balance)}
+              {fmtUsd(balance)}
             </strong>
           </p>
         </div>
@@ -493,7 +487,7 @@ function PaymentModal({
             >
               {amt >= balance - 1e-6
                 ? "Cobro total · salda la factura."
-                : `Abono parcial · quedan $${fmt(balance - amt)} pendientes.`}
+                : `Abono parcial · quedan ${fmtUsd(balance - amt)} pendientes.`}
             </p>
           )}
           {amt > balance + 1e-6 && amount !== "" && (
@@ -504,7 +498,7 @@ function PaymentModal({
                 margin: "var(--s-1) 0 0",
               }}
             >
-              El monto no puede superar el saldo (${fmt(balance)}).
+              El monto no puede superar el saldo ({fmtUsd(balance)}).
             </p>
           )}
         </div>

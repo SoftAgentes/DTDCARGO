@@ -13,6 +13,7 @@
  * Sin Zod: validate*Input() a mano, patrón del proyecto.
  */
 
+import { fmtNumero } from "@/lib/money";
 import type { Rate } from "../rate-types";
 import { parseDinero, parsePorcentaje } from "@/lib/shared/cifras";
 
@@ -108,8 +109,7 @@ export function fmtDescuento(pct: number | null): string {
   if (pct == null) return "—";
   const n = Number(pct);
   if (!Number.isFinite(n)) return "—";
-  const txt = Number.isInteger(n) ? String(n) : n.toFixed(2).replace(/0$/, "");
-  return `${txt.replace(".", ",")} %`;
+  return `${fmtNumero(n, { max: 2 })} %`;
 }
 
 /** Cómo se le explica al usuario de dónde salió el precio. */

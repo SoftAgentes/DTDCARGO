@@ -22,7 +22,7 @@ import {
 import { Badge } from "@/app/studio/_components/ui/Badge";
 import { Icon } from "@/app/studio/_components/icons";
 import { useToast } from "@/app/studio/_components/ui/ToastProvider";
-import { fmtAmount } from "./format";
+import { fmtUsd } from "@/lib/money";
 import { matchLine, setLineStatus } from "../reconcile-actions";
 import { Aviso } from "@/app/studio/_components/ui/Aviso";
 import { useDialogA11y } from "@/app/studio/_components/ui/drawer/useDialogA11y";
@@ -207,7 +207,7 @@ export function LineMatchDrawer({ line, candidates, onClose }: Props) {
                 color: "var(--ink)",
               }}
             >
-              ${fmtAmount(line.amount)}
+              {fmtUsd(line.amount)}
             </div>
           </div>
 
@@ -324,7 +324,7 @@ export function LineMatchDrawer({ line, candidates, onClose }: Props) {
                       textAlign: "right",
                     }}
                   >
-                    ${fmtAmount(c.amount)}
+                    {fmtUsd(c.amount)}
                   </div>
                   <button
                     type="button"

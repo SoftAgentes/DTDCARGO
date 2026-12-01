@@ -9,6 +9,7 @@
  *  - Top ciudades muestra "N tarde" cuando hay paquetes que excedieron SLA
  */
 
+import { fmtNumero } from "@/lib/shared/cifras";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { useTransition } from "react";
 import { Badge } from "@/app/studio/_components/ui/Badge";
@@ -53,7 +54,7 @@ export function DispatchDashboardClient({
   };
 
   const avgRoute = stats.avgRouteHours;
-  const avgRouteLabel = avgRoute != null ? `${avgRoute.toFixed(1)} h` : "—";
+  const avgRouteLabel = avgRoute != null ? `${fmtNumero(avgRoute, { min: 1, max: 1 })} h` : "—";
 
   return (
     <>
@@ -246,7 +247,7 @@ export function DispatchDashboardClient({
                         color: "var(--ink-soft)",
                       }}
                     >
-                      <span>{(c.kg / 1000).toFixed(1)} t total</span>
+                      <span>{fmtNumero(c.kg / 1000, { min: 1, max: 1 })} t total</span>
                       {c.late > 0 && (
                         <span style={{ color: "var(--warning)", font: "700 10.5px/1 var(--f-sans)" }}>
                           {c.late} tarde

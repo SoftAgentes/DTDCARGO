@@ -23,10 +23,7 @@ import {
 import type { SupplierOption } from "@/lib/studio/partner-finance/types";
 import { ClaimOffsetDrawer } from "./ClaimOffsetDrawer";
 import { transitionClaimOffsetAction } from "../actions";
-
-function usd(n: number): string {
-  return "$" + n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-}
+import { fmtUsd as usd } from "@/lib/money";
 
 export function ClaimOffsetsTab({
   claimOffsets,

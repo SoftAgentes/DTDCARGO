@@ -48,10 +48,9 @@ function fmtCbm(n: number | null): string {
   return formatCbm(n);
 }
 
-/** El agregado llega exacto: no atraviesa Number ni el formateador por fila. */
+/** El agregado llega exacto: `fmtUsd` lo formatea desde el texto decimal, sin pasar por Number. */
 function fmtTotalUsd(importe: ImporteUsdExacto): string {
-  const [entero, centavos] = importe.split(".");
-  return `$${entero.replace(/\B(?=(\d{3})+(?!\d))/g, ",")}.${centavos}`;
+  return fmtUsd(importe);
 }
 
 function textoImporte(total: TotalesSinFacturar, completo: boolean): string {

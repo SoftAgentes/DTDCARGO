@@ -17,6 +17,7 @@
  * Solo primitivas del sistema + tokens var(--*). Mini-barras reusan <Progress>.
  */
 
+import { fmtNumero } from "@/lib/shared/cifras";
 import { useEffect, useMemo, useState } from "react";
 import { ActionButton } from "@/app/studio/_components/ui/ActionButton";
 import { Badge } from "@/app/studio/_components/ui/Badge";
@@ -185,8 +186,8 @@ export function BuilderView({
     v === null ? "—" : result.money
       ? fmtUsd(v)
       : result.agg === "avg"
-        ? v.toFixed(1)
-        : Math.round(v).toLocaleString("en-US");
+        ? fmtNumero(v, { min: 1, max: 1 })
+        : fmtNumero(v, { max: 0 });
 
   const aggLabel =
     metric.agg === "count" ? "Conteo" : metric.agg === "avg" ? "Promedio" : "Suma";
