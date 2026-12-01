@@ -1,7 +1,7 @@
 # Handoff · SDD-0718 — Facturar desde el embarque con previsualización y edición flotantes
 
 - **Owner:** Worker `worker-0718-facturar` (asignado por Dir_DTD, 2026-12-01; prioridad máxima de Sam)
-- **Ruta:** `C:\Users\hailu\Desktop\Developer\Orca\DTDCARGO\0718-facturar-previsualizacion`
+- **Ruta:** worktree propio de la tarea (`0718-facturar-previsualizacion`, junto al checkout principal)
 - **Rama:** `SoftAgentes/0718-facturar-con-previsualizacion`, desde origin/main 21f9618f4
 - **Spec:** `docs/specs/0718-facturar-con-previsualizacion/spec.md` (approved; no se cambió el estado)
 - **Carril:** con revisión previa (facturación y montos). Sin migraciones, RLS ni permisos nuevos.
@@ -81,7 +81,23 @@ facturación, inventario RBAC y frontera SDD-0357) 30 archivos y 878 pruebas PAS
 - 2639b2d23 IVA de la previsualización una vez por modo
 - 2d9374481 merge de origin/main
 
+## Ronda de revisión (CHANGES_REQUESTED sobre 727942e74)
+
+1. ALTA · Registro EXC-0674: nuevo «6 ter · Ampliación SDD-0718», enlazado desde la spec; corregidas las
+   líneas del componente (`UltimoSi` en `FacturarFlotantes.tsx`), de «Confirmado» → «Sí, emitir» y de las
+   dos confirmaciones. El último sí vuelve a mostrar cajas y CBM, así el registro dice la verdad. La
+   aprobación de Sam queda marcada «PENDIENTE: cita textual de Sam».
+2. MEDIA · Relectura: abrir la previsualización o «Facturar todo» relee siempre (sin mostrar la versión
+   vieja mientras tanto); un conflicto en el editor o al emitir relee la pre-orden. Pruebas de conflicto →
+   reabrir → emite con la versión nueva, y de conflicto en el editor → guarda con la versión nueva.
+3. BAJA · `emitirPreordenesExc0674Action` exige versión para exactamente los ids que emite.
+4. BAJA · Quitada la ruta local de este handoff.
+- Opcionales hechos: aviso si la base emite un total distinto del previsualizado y prueba de doble clic.
+  `/ui-check` sigue sin correr.
+
 ## PENDIENTES DE ESTA TAREA
+
+- **Aprobación de Sam de la ampliación 6 ter de EXC-0674** (cita textual en el registro). Sin ella no se integra.
 
 - `/ui-check` sobre el diff (criterio 7), con capturas claro y oscuro de las cuatro ventanas.
 - Revisión independiente (la lanza el Director).
@@ -95,6 +111,8 @@ facturación, inventario RBAC y frontera SDD-0357) 30 archivos y 878 pruebas PAS
 - `facturarExc0674Action` (monto tecleado, 0564) ya no tiene consumidor en la UI. Se dejó la acción y sus pruebas;
   retirarla es decisión aparte.
 - La RPC 0569 no recibe `write_version`: cerrar del todo la carrera previsualización→emisión pide una migración.
+- En `exc0674_facturas`, las pre-órdenes editadas o creadas en Embarques quedan con `origen_monto = 'borrador'`
+  («tal como vino del Excel»). Distinguirlas pide migración (anotado en el 6 ter).
 
 ## Impacto documental
 
