@@ -16,7 +16,8 @@
  */
 
 import { useActionState, useEffect, useState, useTransition, useRef } from "react";
-import { fmtNumero, fmtTasa, fmtUsd } from "@/lib/money";
+import { fmtNumero, fmtTasa } from "@/lib/money";
+import { fmtMontoEnMoneda } from "@/lib/studio/montos-por-moneda";
 import { useRouter } from "next/navigation";
 import {
   INVOICE_CURRENCY_OPTIONS,
@@ -525,7 +526,7 @@ export function InvoiceDrawer({
                     />
                     <NumericInput
                       type="currency"
-                      currency="USD"
+                      currency={currency === "VES" ? "VES" : "USD"}
                       min={0}
                       placeholder="0.00"
                       value={l.unitPrice === "" ? null : Number(l.unitPrice)}
@@ -568,7 +569,7 @@ export function InvoiceDrawer({
                           marginTop: -2,
                         }}
                       >
-                        subtotal {fmtUsd(subtotal)}
+                        subtotal {fmtMontoEnMoneda(subtotal, currency)}
                       </div>
                     )}
                   </div>
@@ -668,7 +669,7 @@ export function InvoiceDrawer({
                 >
                   <span>Base imponible</span>
                   <span style={{ font: "600 13px/1 var(--f-mono)" }}>
-                    {fmtUsd(totals.base)}
+                    {fmtMontoEnMoneda(totals.base, currency)}
                   </span>
                 </div>
                 <div
@@ -681,7 +682,7 @@ export function InvoiceDrawer({
                 >
                   <span>IVA {fmtNumero(effectiveRate)}%</span>
                   <span style={{ font: "600 13px/1 var(--f-mono)" }}>
-                    {fmtUsd(totals.iva)}
+                    {fmtMontoEnMoneda(totals.iva, currency)}
                   </span>
                 </div>
                 <div
@@ -715,7 +716,7 @@ export function InvoiceDrawer({
                     marginTop: 4,
                   }}
                 >
-                  {fmtUsd(totals.total)}
+                  {fmtMontoEnMoneda(totals.total, currency)}
                 </div>
               </div>
               <div
