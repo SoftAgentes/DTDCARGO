@@ -1,10 +1,12 @@
 /**
- * SDD-0674 · EXC-0674 — render de «Facturar» en Embarques.
+ * SDD-0674 · EXC-0674 → SDD-0690 → SDD-0718 — render de «Facturar» en Embarques.
  *  - Solo aparece en un contenedor de la lista y solo si la página pasó `facturacion`.
- *  - Por cliente y contenedor completo: dos confirmaciones seguidas. La primera, «¿Estás seguro de
- *    los datos?», con el monto grande, cajas y CBM; la segunda los vuelve a mostrar con el aviso de
- *    que va al portal del cliente y a contabilidad. Nada se emite hasta «Confirmado».
- *  - Un monto inválido no abre la confirmación. Un cliente ya facturado muestra su factura.
+ *  - SDD-0718: «Facturar» no emite. Abre la previsualización flotante (montos guardados de la
+ *    pre-orden, con IVA); «Editar ítems y precios» abre una segunda ventana encima que guarda en la
+ *    pre-orden; «Facturar» abre el último sí, y solo «Sí, emitir» emite, con la `write_version` vista.
+ *  - Un cliente sin pre-orden abre el editor directo y, al guardar, la crea (§4). Ya no se teclea el
+ *    total (0564). «Facturar todo» abre la lista de pendientes con «Revisar» (§5).
+ *  - Un cliente ya facturado muestra su factura.
  * Datos inventados.
  */
 import { cleanup, render, screen, within } from "@testing-library/react";
@@ -17,10 +19,15 @@ import type {
   MontosDeContenedores,
 } from "@/lib/studio/embarques-contenedores";
 import type { FacturacionExc0674 } from "@/lib/studio/exc0674";
+import { calcInvoiceTotals, type InvoiceLine } from "@/lib/studio/invoice-types";
+import type { PreordenParaFacturar } from "../../preorden-actions";
 
 const mocks = vi.hoisted(() => ({
   accion: vi.fn(),
   accionPreordenes: vi.fn(),
+  leer: vi.fn(),
+  guardar: vi.fn(),
+  crear: vi.fn(),
   show: vi.fn(),
 }));
 
@@ -29,11 +36,49 @@ vi.mock("../../facturar-actions", () => ({
   facturarExc0674Action: (...a: unknown[]) => mocks.accion(...a),
   emitirPreordenesExc0674Action: (...a: unknown[]) => mocks.accionPreordenes(...a),
 }));
+vi.mock("../../preorden-actions", () => ({
+  leerPreordenesExc0674Action: (...a: unknown[]) => mocks.leer(...a),
+  guardarPreordenExc0674Action: (...a: unknown[]) => mocks.guardar(...a),
+  crearPreordenExc0674Action: (...a: unknown[]) => mocks.crear(...a),
+}));
 vi.mock("@/app/studio/_components/ui/ToastProvider", () => ({
   useToast: () => ({ show: mocks.show, success: vi.fn(), info: vi.fn(), error: vi.fn(), warning: vi.fn(), dismiss: vi.fn() }),
 }));
 
 const { EmbarquesClient } = await import("../EmbarquesClient");
+
+const IVA = { ivaOn: true, ivaRate: 16 };
+
+/** Una pre-orden como la devuelve la lectura: los montos guardados salen de `calcInvoiceTotals`. */
+function preorden(
+  invoiceId: string,
+  invoiceCode: string,
+  clientMarkbox: string,
+  lines: InvoiceLine[],
+  writeVersion = "3",
+): PreordenParaFacturar {
+  const t = calcInvoiceTotals({ lines, ivaRate: IVA.ivaRate, ivaOn: IVA.ivaOn });
+  return {
+    invoiceId,
+    invoiceCode,
+    writeVersion,
+    clientMarkbox,
+    clientName: clientMarkbox,
+    currency: "USD",
+    lines,
+    base: t.base,
+    iva: t.iva,
+    total: t.total,
+    ivaRate: IVA.ivaRate,
+    ivaEdicion: IVA,
+    cuadra: true,
+  };
+}
+
+// 129,53 + 16 % = 150,25: el total de la pre-orden de los datos del 0690.
+const PO_I1 = preorden("i1", "F-PO-1", "DTD-1001", [{ desc: "Flete DDP", qty: 1, unitPrice: 129.53 }]);
+const PO_I2 = preorden("i2", "F-PO-2", "DTD-1002", [{ desc: "Flete DDP", qty: 2, unitPrice: 8.62 }]);
+const LEIDAS: Record<string, PreordenParaFacturar> = { i1: PO_I1, i2: PO_I2 };
 
 function envio(id: string, over: Partial<ShipmentListRow> = {}): ShipmentListRow {
   return {
@@ -74,13 +119,27 @@ afterEach(cleanup);
 beforeEach(() => {
   mocks.accion.mockReset();
   mocks.accionPreordenes.mockReset();
+  mocks.leer.mockReset();
+  mocks.guardar.mockReset();
+  mocks.crear.mockReset();
   mocks.show.mockReset();
   mocks.accionPreordenes.mockResolvedValue({
     ok: true,
     facturas: [{ clientMarkbox: "DTD-1001", invoiceCode: "F-PO-1", totalUsd: 150.25 }],
   });
   mocks.accion.mockResolvedValue({ ok: true, facturas: [{ clientMarkbox: "DTD-1001", invoiceCode: "F-TEST-1", totalUsd: 1234.56 }] });
+  mocks.leer.mockImplementation(async (_c: string, ids: string[]) => ({
+    ok: true,
+    preordenes: ids.map((id) => LEIDAS[id]),
+    ivaNueva: IVA,
+  }));
 });
+
+// Cliente Uno tiene pre-orden (precio del Excel); Cliente Dos no tiene precio.
+const MONTOS_PO: MontosDeContenedores = {
+  estado: "lista",
+  porEmbarque: { a1: conDocumento("i1", "F-PO-1", 150.25, true) },
+};
 
 function region(nombre: string): HTMLElement {
   return screen.getByRole("region", { name: nombre });
@@ -116,99 +175,86 @@ describe("EmbarquesClient · Facturar (EXC-0674)", () => {
     expect(screen.queryByRole("button", { name: "Facturar" })).toBeNull();
   });
 
-  it("por cliente: dos confirmaciones con los datos; nada se emite antes de «Confirmado»", async () => {
+  it("sin pre-orden (§4): el editor abre directo, guardar crea la pre-orden y nada se emite antes de «Sí, emitir»", async () => {
+    const nueva = preorden("n1", "F-NEW-1", "DTD-1001", [{ desc: "Flete DDP", qty: 3, unitPrice: 100 }], "1");
+    mocks.crear.mockResolvedValue({ ok: true, preorden: nueva });
+    mocks.accionPreordenes.mockResolvedValue({ ok: true, facturas: [{ clientMarkbox: "DTD-1001", invoiceCode: "F-NEW-1", totalUsd: 348 }] });
     render(<EmbarquesClient pestanaInicial="all" shipments={ENVIOS} adjuntos={undefined} contenedores={DATOS} facturacion={FACTURACION} />);
     await abrir("DDP 64");
-    await userEvent.type(screen.getByLabelText(/Total con IVA de Cliente Uno/), "1.234,56");
-    await userEvent.click(within(region("DDP 64")).getAllByRole("button", { name: "Facturar" })[0]);
+    const seccion = within(region("DDP 64")).getByRole("region", { name: "Facturar DDP 64" });
+    expect(within(seccion).getByTestId("sin-preorden-DTD-1001").textContent).toBe("Sin pre-orden");
+    // Ya no se teclea el total (0564).
+    expect(within(seccion).queryByLabelText(/Total con IVA de Cliente Uno/)).toBeNull();
+    await userEvent.click(within(seccion).getAllByRole("button", { name: "Facturar" })[0]);
 
-    let dialogo = screen.getByRole("dialog");
-    expect(within(dialogo).getByRole("heading").textContent).toBe("¿Estás seguro de los datos?");
-    expect(within(dialogo).getByTestId("monto-grande").textContent).toBe("$1.234,56");
-    expect(dialogo.textContent).toContain("2 envíos · 15 cajas · 3,00 m³");
-    expect(within(dialogo).queryByRole("button", { name: "Confirmado" })).toBeNull();
+    // El editor, sin previsualización debajo: no hay pre-orden que mostrar todavía.
+    const dialogos = screen.getAllByRole("dialog");
+    expect(dialogos).toHaveLength(1);
+    const editor = screen.getByTestId("editor-preorden");
+    expect(within(editor).getByRole("heading").textContent).toContain("pre-orden nueva");
+    expect(within(editor).getAllByLabelText(/^Concepto línea/)).toHaveLength(1);
+    await userEvent.type(within(editor).getByLabelText("Concepto línea 1"), "Flete DDP");
+    await userEvent.clear(within(editor).getByLabelText("Cantidad línea 1"));
+    await userEvent.type(within(editor).getByLabelText("Cantidad línea 1"), "3");
+    await userEvent.type(within(editor).getByLabelText("Precio línea 1"), "100");
+    // Total en vivo con el IVA del tenant: 300 + 16 % = 348.
+    expect(within(editor).getByTestId("editor-total").textContent).toBe("$348,00");
+    await userEvent.click(within(editor).getByRole("button", { name: "Guardar y volver a la previsualización" }));
+    expect(mocks.crear).toHaveBeenCalledWith("c64", "DTD-1001", "a1", [{ desc: "Flete DDP", qty: 3, unitPrice: 100 }]);
 
-    await userEvent.click(within(dialogo).getByRole("button", { name: "Sí, los datos están bien" }));
-    dialogo = screen.getByRole("dialog");
-    expect(within(dialogo).getByRole("heading").textContent).toBe("Confirma la factura");
-    expect(within(dialogo).getByTestId("monto-grande").textContent).toBe("$1.234,56");
-    expect(dialogo.textContent).toContain("2 envíos · 15 cajas · 3,00 m³");
-    expect(dialogo.textContent).toContain("Va al portal del cliente y a la contabilidad");
+    const previa = screen.getByTestId("previsualizacion");
+    expect(screen.queryByTestId("editor-preorden")).toBeNull();
+    expect(previa.textContent).toContain("Pre-orden nueva");
+    expect(within(previa).getByTestId("preview-total").textContent).toBe("$348,00");
+    expect(mocks.accionPreordenes).not.toHaveBeenCalled();
     expect(mocks.accion).not.toHaveBeenCalled();
 
-    await userEvent.click(within(dialogo).getByRole("button", { name: "Confirmado" }));
-    expect(mocks.accion).toHaveBeenCalledWith("c64", [{ clientMarkbox: "DTD-1001", total: "1234.56" }], "Confirmado");
-    expect(screen.queryByRole("dialog")).toBeNull();
-    expect(mocks.show).toHaveBeenCalledWith(expect.objectContaining({ tone: "success", message: "Factura F-TEST-1 emitida." }));
-  });
-
-  it("«Volver» cierra sin emitir", async () => {
-    render(<EmbarquesClient pestanaInicial="all" shipments={ENVIOS} adjuntos={undefined} contenedores={DATOS} facturacion={FACTURACION} />);
-    await abrir("DDP 64");
-    await userEvent.type(screen.getByLabelText(/Total con IVA de Cliente Uno/), "100");
-    await userEvent.click(within(region("DDP 64")).getAllByRole("button", { name: "Facturar" })[0]);
-    await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Volver" }));
-    expect(screen.queryByRole("dialog")).toBeNull();
+    await userEvent.click(within(previa).getByRole("button", { name: "Facturar" }));
+    const ultimo = screen.getByTestId("ultimo-si");
+    expect(within(ultimo).getByTestId("monto-grande").textContent).toBe("$348,00");
+    expect(mocks.accionPreordenes).not.toHaveBeenCalled();
+    await userEvent.click(within(ultimo).getByRole("button", { name: "Sí, emitir" }));
+    expect(mocks.accionPreordenes).toHaveBeenCalledWith("c64", ["n1"], "Confirmado", { n1: "1" });
     expect(mocks.accion).not.toHaveBeenCalled();
-  });
-
-  it("un monto inválido no abre la confirmación y dice por qué", async () => {
-    render(<EmbarquesClient pestanaInicial="all" shipments={ENVIOS} adjuntos={undefined} contenedores={DATOS} facturacion={FACTURACION} />);
-    await abrir("DDP 64");
-    await userEvent.type(screen.getByLabelText(/Total con IVA de Cliente Uno/), "0");
-    await userEvent.click(within(region("DDP 64")).getAllByRole("button", { name: "Facturar" })[0]);
     expect(screen.queryByRole("dialog")).toBeNull();
-    expect(screen.getByRole("alert").textContent).toContain("mayor que 0");
+    expect(mocks.show).toHaveBeenCalledWith(expect.objectContaining({ tone: "success", message: "Factura F-NEW-1 emitida." }));
   });
 
-  it("contenedor completo: dos confirmaciones seguidas y el total del contenedor", async () => {
-    mocks.accion.mockResolvedValue({
-      ok: true,
-      facturas: [
-        { clientMarkbox: "DTD-1001", invoiceCode: "F-TEST-1", totalUsd: 100 },
-        { clientMarkbox: "DTD-1002", invoiceCode: "F-TEST-2", totalUsd: 50.5 },
-      ],
-    });
+  it("«Descartar cambios» en el editor de un cliente sin pre-orden cierra sin crear nada", async () => {
     render(<EmbarquesClient pestanaInicial="all" shipments={ENVIOS} adjuntos={undefined} contenedores={DATOS} facturacion={FACTURACION} />);
     await abrir("DDP 64");
-    await userEvent.type(screen.getByLabelText(/Total con IVA de Cliente Uno/), "100");
-    await userEvent.type(screen.getByLabelText(/Total con IVA de Cliente Dos/), "50,5");
-    await userEvent.click(screen.getByRole("button", { name: "Facturar contenedor (2 clientes)" }));
+    await userEvent.click(within(region("DDP 64")).getAllByRole("button", { name: "Facturar" })[0]);
+    await userEvent.type(screen.getByLabelText("Concepto línea 1"), "Flete");
+    await userEvent.click(screen.getByRole("button", { name: "Descartar cambios" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(mocks.crear).not.toHaveBeenCalled();
+    expect(mocks.accionPreordenes).not.toHaveBeenCalled();
+  });
 
-    let dialogo = screen.getByRole("dialog");
-    expect(within(dialogo).getByRole("heading").textContent).toBe("¿Estás seguro de los datos?");
-    expect(dialogo.textContent).toContain("$150,50");
-    expect(dialogo.textContent).not.toContain("Va al portal del cliente");
-    expect(within(dialogo).queryByRole("button", { name: "Confirmado" })).toBeNull();
+  it("el editor no guarda sin una línea con precio y dice por qué", async () => {
+    render(<EmbarquesClient pestanaInicial="all" shipments={ENVIOS} adjuntos={undefined} contenedores={DATOS} facturacion={FACTURACION} />);
+    await abrir("DDP 64");
+    await userEvent.click(within(region("DDP 64")).getAllByRole("button", { name: "Facturar" })[0]);
+    const editor = screen.getByTestId("editor-preorden");
+    await userEvent.click(within(editor).getByRole("button", { name: "Guardar y volver a la previsualización" }));
+    expect(editor.textContent).toContain("Agrega al menos una línea con concepto y precio.");
+    await userEvent.type(within(editor).getByLabelText("Concepto línea 1"), "Flete");
+    await userEvent.click(within(editor).getByRole("button", { name: "Guardar y volver a la previsualización" }));
+    expect(editor.textContent).toContain("El total de las líneas debe ser mayor que 0.");
+    expect(mocks.crear).not.toHaveBeenCalled();
+  });
 
-    await userEvent.click(within(dialogo).getByRole("button", { name: "Sí, los datos están bien" }));
-    dialogo = screen.getByRole("dialog");
-    expect(within(dialogo).getByRole("heading").textContent).toBe("Confirma las 2 facturas");
-    expect(dialogo.textContent).toContain("Va al portal del cliente y a la contabilidad");
-    expect(mocks.accion).not.toHaveBeenCalled();
-
-    await userEvent.click(within(dialogo).getByRole("button", { name: "Confirmado" }));
-    expect(mocks.accion).toHaveBeenCalledWith(
-      "c64",
-      [
-        { clientMarkbox: "DTD-1001", total: "100.00" },
-        { clientMarkbox: "DTD-1002", total: "50.50" },
-      ],
-      "Confirmado",
+  it("si la base rechaza la emisión, el error queda en el último sí", async () => {
+    mocks.accionPreordenes.mockResolvedValue({ ok: false, error: "Ese cliente ya está facturado en este contenedor (DTD-1001)." });
+    render(
+      <EmbarquesClient pestanaInicial="all" shipments={ENVIOS} adjuntos={undefined} contenedores={DATOS} facturacion={FACTURACION} montos={MONTOS_PO} />,
     );
-  });
-
-  it("si la base rechaza, el error queda en la confirmación", async () => {
-    mocks.accion.mockResolvedValue({ ok: false, error: "Ese cliente ya está facturado en este contenedor (DTD-1001)." });
-    render(<EmbarquesClient pestanaInicial="all" shipments={ENVIOS} adjuntos={undefined} contenedores={DATOS} facturacion={FACTURACION} />);
     await abrir("DDP 64");
-    await userEvent.type(screen.getByLabelText(/Total con IVA de Cliente Uno/), "100");
     await userEvent.click(within(region("DDP 64")).getAllByRole("button", { name: "Facturar" })[0]);
-    await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Sí, los datos están bien" }));
-    await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Confirmado" }));
-    expect(screen.getByRole("dialog").textContent).toContain("ya está facturado");
+    await userEvent.click(within(await screen.findByTestId("previsualizacion")).getByRole("button", { name: "Facturar" }));
+    await userEvent.click(within(screen.getByTestId("ultimo-si")).getByRole("button", { name: "Sí, emitir" }));
+    expect(screen.getByTestId("ultimo-si").textContent).toContain("ya está facturado");
   });
-
   it("un cliente ya facturado muestra su factura y no ofrece «Facturar»", async () => {
     render(
       <EmbarquesClient pestanaInicial="all"
@@ -251,14 +297,8 @@ function conDocumento(
   };
 }
 
-describe("EmbarquesClient · Facturar emite la pre-orden (SDD-0690)", () => {
-  // Cliente Uno tiene pre-orden (precio del Excel); Cliente Dos no tiene precio: se teclea.
-  const MONTOS_PO: MontosDeContenedores = {
-    estado: "lista",
-    porEmbarque: { a1: conDocumento("i1", "F-PO-1", 150.25, true) },
-  };
-
-  it("con pre-orden no se teclea: se ve su total con el enlace y «Facturar»; sin precio, el campo de siempre", async () => {
+describe("EmbarquesClient · Facturar la pre-orden (SDD-0690 → SDD-0718)", () => {
+  it("con pre-orden se ve su total con el enlace y «Facturar»; sin precio, «Sin pre-orden»", async () => {
     render(
       <EmbarquesClient
         pestanaInicial="all"
@@ -271,18 +311,20 @@ describe("EmbarquesClient · Facturar emite la pre-orden (SDD-0690)", () => {
     );
     await abrir("DDP 64");
     expect(screen.queryByLabelText(/Total con IVA de Cliente Uno/)).toBeNull();
-    expect(screen.getByLabelText(/Total con IVA de Cliente Dos/)).toBeTruthy();
+    expect(screen.queryByLabelText(/Total con IVA de Cliente Dos/)).toBeNull();
     const seccion = within(region("DDP 64")).getByRole("region", { name: "Facturar DDP 64" });
     const enlace = within(seccion).getByRole("link", { name: "$150,25" });
     expect(enlace.getAttribute("href")).toBe("/studio/facturacion/F-PO-1");
     expect(seccion.textContent).toContain("Pre-orden F-PO-1");
+    expect(within(seccion).getByTestId("sin-preorden-DTD-1002").textContent).toBe("Sin pre-orden");
+    expect(within(seccion).getAllByRole("button", { name: "Facturar" })).toHaveLength(2);
     expect(within(seccion).getByRole("button", { name: "Facturar todo (1 pre-orden)" })).toBeTruthy();
     expect(within(seccion).queryByRole("button", { name: /Facturar contenedor/ })).toBeNull();
     // En pantalla se dice «pre-orden», nunca «borrador».
     expect(region("DDP 64").textContent ?? "").not.toMatch(/borrador/i);
   });
 
-  it("«Facturar» en la pre-orden: dos confirmaciones y emite por id, sin montos tecleados", async () => {
+  it("«Facturar» abre la previsualización con IVA; lo que muestra es lo que se emite; solo «Sí, emitir» emite", async () => {
     render(
       <EmbarquesClient
         pestanaInicial="all"
@@ -296,20 +338,64 @@ describe("EmbarquesClient · Facturar emite la pre-orden (SDD-0690)", () => {
     await abrir("DDP 64");
     const seccion = within(region("DDP 64")).getByRole("region", { name: "Facturar DDP 64" });
     await userEvent.click(within(seccion).getAllByRole("button", { name: "Facturar" })[0]);
-    let dialogo = screen.getByRole("dialog");
-    expect(within(dialogo).getByTestId("monto-grande").textContent).toBe("$150,25");
-    expect(dialogo.textContent).toContain("Se emite la pre-orden tal como está");
-    await userEvent.click(within(dialogo).getByRole("button", { name: "Sí, los datos están bien" }));
-    dialogo = screen.getByRole("dialog");
-    expect(dialogo.textContent).toContain("La pre-orden pasa a factura");
+    expect(mocks.leer).toHaveBeenCalledWith("c64", ["i1"]);
+
+    const previa = await screen.findByTestId("previsualizacion");
+    expect(previa.getAttribute("role")).toBe("dialog");
+    expect(previa.textContent).toContain("PREVISUALIZACIÓN");
+    expect(previa.textContent).toContain("todavía no es factura");
+    expect(previa.textContent).toContain("Cliente Uno");
+    expect(previa.textContent).toContain("DTD-1001");
+    expect(previa.textContent).toContain("DDP 64");
+    expect(previa.textContent).toContain("2 envíos · 15 cajas · 3,00 m³");
+    const fila = within(within(previa).getByRole("table", { name: "Líneas de la factura" })).getAllByRole("row")[1];
+    expect(within(fila).getAllByRole("cell").map((c) => c.textContent)).toEqual(["Flete DDP", "1", "$129,53", "$129,53"]);
+    expect(within(previa).getByTestId("preview-base").textContent).toBe("$129,53");
+    expect(within(previa).getByTestId("preview-iva").textContent).toBe("$20,72");
+    expect(within(previa).getByTestId("preview-total").textContent).toBe("$150,25");
+    // Nada de eso emite.
     expect(mocks.accionPreordenes).not.toHaveBeenCalled();
-    await userEvent.click(within(dialogo).getByRole("button", { name: "Confirmado" }));
-    expect(mocks.accionPreordenes).toHaveBeenCalledWith("c64", ["i1"], "Confirmado");
+
+    await userEvent.click(within(previa).getByRole("button", { name: "Facturar" }));
+    const ultimo = screen.getByTestId("ultimo-si");
+    expect(within(ultimo).getByRole("heading").textContent).toBe("¿Emitir la factura?");
+    // Criterio 2: el total del último sí es el mismo de la previsualización, al centavo.
+    expect(within(ultimo).getByTestId("monto-grande").textContent).toBe(within(previa).getByTestId("preview-total").textContent);
+    expect(ultimo.textContent).toContain("Va al portal del cliente y a la contabilidad");
+    expect(ultimo.textContent).toContain("La pre-orden pasa a factura");
+    expect(mocks.accionPreordenes).not.toHaveBeenCalled();
+
+    // «Volver» regresa a la previsualización sin emitir.
+    await userEvent.click(within(ultimo).getByRole("button", { name: "Volver" }));
+    expect(screen.queryByTestId("ultimo-si")).toBeNull();
+    expect(screen.getByTestId("previsualizacion")).toBeTruthy();
+    expect(mocks.accionPreordenes).not.toHaveBeenCalled();
+
+    await userEvent.click(within(screen.getByTestId("previsualizacion")).getByRole("button", { name: "Facturar" }));
+    await userEvent.click(within(screen.getByTestId("ultimo-si")).getByRole("button", { name: "Sí, emitir" }));
+    expect(mocks.accionPreordenes).toHaveBeenCalledWith("c64", ["i1"], "Confirmado", { i1: "3" });
     expect(mocks.accion).not.toHaveBeenCalled();
+    expect(screen.queryByRole("dialog")).toBeNull();
     expect(mocks.show).toHaveBeenCalledWith(expect.objectContaining({ message: "Factura F-PO-1 emitida." }));
   });
 
-  it("«Facturar todo» emite todas las pre-órdenes pendientes en una sola llamada", async () => {
+  it("«Cancelar» en la previsualización cierra sin emitir y devuelve el foco a «Facturar»", async () => {
+    render(
+      <EmbarquesClient pestanaInicial="all" shipments={ENVIOS} adjuntos={undefined} contenedores={DATOS} facturacion={FACTURACION} montos={MONTOS_PO} />,
+    );
+    await abrir("DDP 64");
+    const boton = within(region("DDP 64")).getAllByRole("button", { name: "Facturar" })[0];
+    await userEvent.click(boton);
+    const previa = await screen.findByTestId("previsualizacion");
+    // Foco inicial en «Cancelar»: Enter no emite por accidente.
+    expect(document.activeElement).toBe(within(previa).getByRole("button", { name: "Cancelar" }));
+    await userEvent.click(within(previa).getByRole("button", { name: "Cancelar" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(document.activeElement).toBe(boton);
+    expect(mocks.accionPreordenes).not.toHaveBeenCalled();
+  });
+
+  it("«Facturar todo» (§5): lista con el total de cada uno, «Revisar» y una sola emisión al final", async () => {
     mocks.accionPreordenes.mockResolvedValue({
       ok: true,
       facturas: [
@@ -335,14 +421,29 @@ describe("EmbarquesClient · Facturar emite la pre-orden (SDD-0690)", () => {
     );
     await abrir("DDP 64");
     await userEvent.click(screen.getByRole("button", { name: "Facturar todo (2 pre-órdenes)" }));
-    let dialogo = screen.getByRole("dialog");
-    expect(dialogo.textContent).toContain("$170,25");
-    await userEvent.click(within(dialogo).getByRole("button", { name: "Sí, los datos están bien" }));
-    dialogo = screen.getByRole("dialog");
-    expect(dialogo.textContent).toContain("Las 2 pre-órdenes pasan a factura");
-    await userEvent.click(within(dialogo).getByRole("button", { name: "Confirmado" }));
+    expect(mocks.leer).toHaveBeenCalledWith("c64", ["i1", "i2"]);
+    const lista = await screen.findByTestId("facturar-todo");
+    const tabla = within(lista).getByRole("table", { name: "Clientes pendientes" });
+    expect(within(tabla).getByRole("row", { name: /Cliente Uno/ }).textContent).toContain("$150,25");
+    // 2 × 8,62 + 16 % = 20,00.
+    expect(within(tabla).getByRole("row", { name: /Cliente Dos/ }).textContent).toContain("$20,00");
+
+    // «Revisar» abre la previsualización encima de la lista; «Cancelar» vuelve a la lista.
+    await userEvent.click(within(lista).getByRole("button", { name: "Revisar Cliente Dos" }));
+    expect(screen.getAllByRole("dialog")).toHaveLength(2);
+    expect(within(screen.getByTestId("previsualizacion")).getByTestId("preview-total").textContent).toBe("$20,00");
+    await userEvent.click(within(screen.getByTestId("previsualizacion")).getByRole("button", { name: "Cancelar" }));
+    expect(screen.getAllByRole("dialog")).toHaveLength(1);
+
+    await userEvent.click(within(screen.getByTestId("facturar-todo")).getByRole("button", { name: "Facturar 2 pre-órdenes" }));
+    const ultimo = screen.getByTestId("ultimo-si");
+    expect(within(ultimo).getByRole("heading").textContent).toBe("¿Emitir las 2 facturas?");
+    expect(within(ultimo).getByTestId("monto-total").textContent).toBe("$170,25");
+    expect(ultimo.textContent).toContain("Las 2 pre-órdenes pasan a factura");
+    expect(mocks.accionPreordenes).not.toHaveBeenCalled();
+    await userEvent.click(within(ultimo).getByRole("button", { name: "Sí, emitir" }));
     expect(mocks.accionPreordenes).toHaveBeenCalledTimes(1);
-    expect(mocks.accionPreordenes).toHaveBeenCalledWith("c64", ["i1", "i2"], "Confirmado");
+    expect(mocks.accionPreordenes).toHaveBeenCalledWith("c64", ["i1", "i2"], "Confirmado", { i1: "3", i2: "3" });
   });
 
   it("con todos los clientes facturados dice «Facturado» y no ofrece ningún botón", async () => {
@@ -370,7 +471,7 @@ describe("EmbarquesClient · Facturar emite la pre-orden (SDD-0690)", () => {
     expect(within(seccion).queryAllByRole("button")).toHaveLength(0);
   });
 
-  it("con un filtro que deja fuera el envío de la pre-orden no se ofrece teclear: cubre el contenedor entero", async () => {
+  it("con un filtro que deja fuera el envío de la pre-orden, se ofrece la pre-orden: cubre el contenedor entero", async () => {
     // La pre-orden de Cliente Uno cuelga de a1; la búsqueda deja solo a2 (también de Cliente Uno).
     render(
       <EmbarquesClient
@@ -385,14 +486,14 @@ describe("EmbarquesClient · Facturar emite la pre-orden (SDD-0690)", () => {
     await userEvent.type(screen.getByLabelText("Buscar"), "S-a2");
     await abrir("DDP 64");
     const seccion = within(region("DDP 64")).getByRole("region", { name: "Facturar DDP 64" });
-    expect(within(seccion).queryByLabelText(/Total con IVA de Cliente Uno/)).toBeNull();
+    expect(within(seccion).queryByTestId("sin-preorden-DTD-1001")).toBeNull();
     expect(within(seccion).getByRole("link", { name: "$150,25" }).getAttribute("href")).toBe("/studio/facturacion/F-PO-1");
     // Cliente Dos quedó fuera del filtro, pero es del contenedor: sigue en «Facturar».
-    expect(within(seccion).getByLabelText(/Total con IVA de Cliente Dos/)).toBeTruthy();
+    expect(within(seccion).getByTestId("sin-preorden-DTD-1002")).toBeTruthy();
     await userEvent.click(within(seccion).getByRole("button", { name: "Facturar todo (1 pre-orden)" }));
-    await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Sí, los datos están bien" }));
-    await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Confirmado" }));
-    expect(mocks.accionPreordenes).toHaveBeenCalledWith("c64", ["i1"], "Confirmado");
+    await userEvent.click(within(await screen.findByTestId("facturar-todo")).getByRole("button", { name: "Facturar 1 pre-orden" }));
+    await userEvent.click(within(screen.getByTestId("ultimo-si")).getByRole("button", { name: "Sí, emitir" }));
+    expect(mocks.accionPreordenes).toHaveBeenCalledWith("c64", ["i1"], "Confirmado", { i1: "3" });
     expect(mocks.accion).not.toHaveBeenCalled();
   });
 
@@ -412,7 +513,7 @@ describe("EmbarquesClient · Facturar emite la pre-orden (SDD-0690)", () => {
     await abrir("DDP 64");
     let seccion = within(region("DDP 64")).getByRole("region", { name: "Facturar DDP 64" });
     expect(within(seccion).queryByTestId("contenedor-facturado")).toBeNull();
-    expect(within(seccion).getByLabelText(/Total con IVA de Cliente Dos/)).toBeTruthy();
+    expect(within(seccion).getByTestId("sin-preorden-DTD-1002")).toBeTruthy();
     unmount();
     // Con los dos facturados sí, aunque el filtro deje uno.
     render(
@@ -501,5 +602,303 @@ describe("EmbarquesClient · Facturar emite la pre-orden (SDD-0690)", () => {
     const dos = within(tabla).getByRole("link", { name: "$80,00" });
     expect(dos.getAttribute("href")).toBe("/studio/facturacion/F-EM-9");
     expect(dos.getAttribute("title")).toBe("Abrir la factura F-EM-9 en Facturación");
+  });
+});
+
+describe("EmbarquesClient · editar ítems y precios antes de facturar (SDD-0718)", () => {
+  async function abrirPrevisualizacion() {
+    render(
+      <EmbarquesClient pestanaInicial="all" shipments={ENVIOS} adjuntos={undefined} contenedores={DATOS} facturacion={FACTURACION} montos={MONTOS_PO} />,
+    );
+    await abrir("DDP 64");
+    await userEvent.click(within(region("DDP 64")).getAllByRole("button", { name: "Facturar" })[0]);
+    return screen.findByTestId("previsualizacion");
+  }
+
+  it("el editor es un segundo diálogo encima; Esc cierra solo el de arriba y el foco vuelve a «Editar»", async () => {
+    const previa = await abrirPrevisualizacion();
+    const editar = within(previa).getByRole("button", { name: "Editar ítems y precios" });
+    await userEvent.click(editar);
+    const dialogos = screen.getAllByRole("dialog");
+    expect(dialogos).toHaveLength(2);
+    // El de arriba (el último) es el editor; los dos tienen título.
+    expect(dialogos[1]).toBe(screen.getByTestId("editor-preorden"));
+    for (const d of dialogos) {
+      const titulo = document.getElementById(d.getAttribute("aria-labelledby") ?? "");
+      expect(titulo?.textContent).toBeTruthy();
+      expect(d.getAttribute("aria-modal")).toBe("true");
+    }
+    // Foco inicial en el primer concepto.
+    expect(document.activeElement).toBe(screen.getByLabelText("Concepto línea 1"));
+    expect((screen.getByLabelText("Concepto línea 1") as HTMLInputElement).value).toBe("Flete DDP");
+
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByTestId("editor-preorden")).toBeNull();
+    expect(screen.getByTestId("previsualizacion")).toBeTruthy();
+    expect(document.activeElement).toBe(editar);
+    expect(mocks.guardar).not.toHaveBeenCalled();
+
+    // Un segundo Esc cierra la previsualización.
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(mocks.accionPreordenes).not.toHaveBeenCalled();
+  });
+
+  it("guardar persiste en la pre-orden, resalta lo cambiado y emite con la versión nueva", async () => {
+    const editada = preorden(
+      "i1",
+      "F-PO-1",
+      "DTD-1001",
+      [
+        { desc: "Flete DDP", qty: 1, unitPrice: 129.53 },
+        { desc: "Seguro", qty: 1, unitPrice: 10 },
+      ],
+      "4",
+    );
+    mocks.guardar.mockResolvedValue({ ok: true, preorden: editada });
+    mocks.accionPreordenes.mockResolvedValue({ ok: true, facturas: [{ clientMarkbox: "DTD-1001", invoiceCode: "F-PO-1", totalUsd: 161.85 }] });
+    const previa = await abrirPrevisualizacion();
+    await userEvent.click(within(previa).getByRole("button", { name: "Editar ítems y precios" }));
+    const editor = screen.getByTestId("editor-preorden");
+    await userEvent.click(within(editor).getByRole("button", { name: "+ Agregar línea" }));
+    await userEvent.type(within(editor).getByLabelText("Concepto línea 2"), "Seguro");
+    await userEvent.type(within(editor).getByLabelText("Precio línea 2"), "10");
+    // 139,53 + 16 % = 161,85, con la misma función que la emisión.
+    expect(within(editor).getByTestId("editor-total").textContent).toBe("$161,85");
+    await userEvent.click(within(editor).getByRole("button", { name: "Guardar y volver a la previsualización" }));
+    expect(mocks.guardar).toHaveBeenCalledWith("c64", "i1", "3", [
+      { desc: "Flete DDP", qty: 1, unitPrice: 129.53 },
+      { desc: "Seguro", qty: 1, unitPrice: 10 },
+    ]);
+    // Guardar no emite.
+    expect(mocks.accionPreordenes).not.toHaveBeenCalled();
+
+    expect(screen.queryByTestId("editor-preorden")).toBeNull();
+    const despues = screen.getByTestId("previsualizacion");
+    expect(within(despues).getByTestId("preview-total").textContent).toBe("$161,85");
+    expect(within(despues).getByTestId("nota-cambios").textContent).toContain("lo que cambiaste respecto de la pre-orden");
+    const filas = within(within(despues).getByRole("table", { name: "Líneas de la factura" })).getAllByRole("row").slice(1);
+    expect(filas.map((f) => f.getAttribute("data-cambiada"))).toEqual([null, "true"]);
+    // La fila de la tabla del contenedor también muestra el total guardado.
+    expect(within(region("DDP 64")).getAllByRole("link", { name: "$161,85" }).length).toBeGreaterThan(0);
+
+    await userEvent.click(within(despues).getByRole("button", { name: "Facturar" }));
+    expect(within(screen.getByTestId("ultimo-si")).getByTestId("monto-grande").textContent).toBe("$161,85");
+    await userEvent.click(within(screen.getByTestId("ultimo-si")).getByRole("button", { name: "Sí, emitir" }));
+    expect(mocks.accionPreordenes).toHaveBeenCalledWith("c64", ["i1"], "Confirmado", { i1: "4" });
+  });
+
+  it("si otra persona cambió la pre-orden, el editor avisa del conflicto y la previsualización no cambia", async () => {
+    mocks.guardar.mockResolvedValue({
+      ok: false,
+      error: "La factura cambió mientras trabajabas. Recarga y revisa los datos antes de volver a intentar.",
+    });
+    const previa = await abrirPrevisualizacion();
+    await userEvent.click(within(previa).getByRole("button", { name: "Editar ítems y precios" }));
+    const editor = screen.getByTestId("editor-preorden");
+    await userEvent.clear(within(editor).getByLabelText("Precio línea 1"));
+    await userEvent.type(within(editor).getByLabelText("Precio línea 1"), "200");
+    await userEvent.click(within(editor).getByRole("button", { name: "Guardar y volver a la previsualización" }));
+    expect(mocks.guardar).toHaveBeenCalledWith("c64", "i1", "3", [{ desc: "Flete DDP", qty: 1, unitPrice: 200 }]);
+    expect(screen.getByTestId("editor-preorden").textContent).toContain("La factura cambió mientras trabajabas");
+    expect(within(screen.getByTestId("previsualizacion")).getByTestId("preview-total").textContent).toBe("$150,25");
+    await userEvent.click(within(screen.getByTestId("editor-preorden")).getByRole("button", { name: "Descartar cambios" }));
+    expect(within(screen.getByTestId("previsualizacion")).queryByTestId("nota-cambios")).toBeNull();
+    expect(mocks.accionPreordenes).not.toHaveBeenCalled();
+  });
+});
+
+describe("EmbarquesClient · Facturar tras un conflicto (revisión de la SDD-0718)", () => {
+  const CAMBIO = "Una pre-orden cambió mientras la revisabas. No se emitió ninguna factura: vuelve a abrir la previsualización.";
+  // Otra persona guardó la pre-orden: versión 4 y otro total (140 + 16 % = 162,40).
+  const PO_I1_V4 = preorden("i1", "F-PO-1", "DTD-1001", [{ desc: "Flete DDP", qty: 1, unitPrice: 140 }], "4");
+
+  async function abrirYEmitir() {
+    render(
+      <EmbarquesClient pestanaInicial="all" shipments={ENVIOS} adjuntos={undefined} contenedores={DATOS} facturacion={FACTURACION} montos={MONTOS_PO} />,
+    );
+    await abrir("DDP 64");
+    await userEvent.click(within(region("DDP 64")).getAllByRole("button", { name: "Facturar" })[0]);
+    await userEvent.click(within(await screen.findByTestId("previsualizacion")).getByRole("button", { name: "Facturar" }));
+  }
+
+  it("el último sí muestra cajas y CBM del cliente", async () => {
+    await abrirYEmitir();
+    expect(screen.getByTestId("ultimo-si").textContent).toContain("2 envíos · 15 cajas · 3,00 m³");
+  });
+
+  it("si la emisión choca con un cambio, se relee: el último sí muestra el total nuevo y el siguiente intento lleva la versión nueva", async () => {
+    mocks.accionPreordenes.mockResolvedValueOnce({ ok: false, error: CAMBIO });
+    await abrirYEmitir();
+    mocks.leer.mockImplementation(async () => ({ ok: true, preordenes: [PO_I1_V4], ivaNueva: IVA }));
+    await userEvent.click(within(screen.getByTestId("ultimo-si")).getByRole("button", { name: "Sí, emitir" }));
+    expect(mocks.accionPreordenes).toHaveBeenLastCalledWith("c64", ["i1"], "Confirmado", { i1: "3" });
+    const ultimo = screen.getByTestId("ultimo-si");
+    expect(ultimo.textContent).toContain("cambió mientras la revisabas");
+    expect(await within(ultimo).findByText("$162,40")).toBeTruthy();
+    await userEvent.click(within(ultimo).getByRole("button", { name: "Sí, emitir" }));
+    expect(mocks.accionPreordenes).toHaveBeenLastCalledWith("c64", ["i1"], "Confirmado", { i1: "4" });
+  });
+
+  it("tras un conflicto, cerrar y volver a abrir relee la pre-orden y emite con la versión nueva", async () => {
+    mocks.accionPreordenes.mockResolvedValueOnce({ ok: false, error: CAMBIO });
+    await abrirYEmitir();
+    await userEvent.click(within(screen.getByTestId("ultimo-si")).getByRole("button", { name: "Sí, emitir" }));
+    await userEvent.click(within(screen.getByTestId("ultimo-si")).getByRole("button", { name: "Volver" }));
+    await userEvent.click(within(screen.getByTestId("previsualizacion")).getByRole("button", { name: "Cancelar" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+
+    mocks.leer.mockClear();
+    mocks.leer.mockImplementation(async () => ({ ok: true, preordenes: [PO_I1_V4], ivaNueva: IVA }));
+    await userEvent.click(within(region("DDP 64")).getAllByRole("button", { name: "Facturar" })[0]);
+    expect(mocks.leer).toHaveBeenCalledWith("c64", ["i1"]);
+    const previa = screen.getByTestId("previsualizacion");
+    expect((await within(previa).findByTestId("preview-total")).textContent).toBe("$162,40");
+    await userEvent.click(within(previa).getByRole("button", { name: "Facturar" }));
+    await userEvent.click(within(screen.getByTestId("ultimo-si")).getByRole("button", { name: "Sí, emitir" }));
+    expect(mocks.accionPreordenes).toHaveBeenLastCalledWith("c64", ["i1"], "Confirmado", { i1: "4" });
+  });
+
+  it("tras un conflicto en el editor, se relee y el siguiente guardado lleva la versión nueva", async () => {
+    mocks.guardar.mockResolvedValueOnce({
+      ok: false,
+      error: "La factura cambió mientras trabajabas. Recarga y revisa los datos antes de volver a intentar.",
+    });
+    render(
+      <EmbarquesClient pestanaInicial="all" shipments={ENVIOS} adjuntos={undefined} contenedores={DATOS} facturacion={FACTURACION} montos={MONTOS_PO} />,
+    );
+    await abrir("DDP 64");
+    await userEvent.click(within(region("DDP 64")).getAllByRole("button", { name: "Facturar" })[0]);
+    await userEvent.click(within(await screen.findByTestId("previsualizacion")).getByRole("button", { name: "Editar ítems y precios" }));
+    mocks.leer.mockImplementation(async () => ({ ok: true, preordenes: [PO_I1_V4], ivaNueva: IVA }));
+    await userEvent.click(within(screen.getByTestId("editor-preorden")).getByRole("button", { name: "Guardar y volver a la previsualización" }));
+    expect(mocks.guardar).toHaveBeenLastCalledWith("c64", "i1", "3", [{ desc: "Flete DDP", qty: 1, unitPrice: 129.53 }]);
+    // El editor sigue abierto con el aviso y ya con las líneas de la versión nueva.
+    expect(screen.getByTestId("editor-preorden").textContent).toContain("La factura cambió mientras trabajabas");
+    expect(within(screen.getByTestId("editor-preorden")).getByTestId("editor-total").textContent).toBe("$162,40");
+    mocks.guardar.mockResolvedValueOnce({ ok: true, preorden: PO_I1_V4 });
+    await userEvent.click(within(screen.getByTestId("editor-preorden")).getByRole("button", { name: "Guardar y volver a la previsualización" }));
+    expect(mocks.guardar).toHaveBeenLastCalledWith("c64", "i1", "4", [{ desc: "Flete DDP", qty: 1, unitPrice: 140 }]);
+  });
+
+  it("doble clic en «Sí, emitir» emite una sola vez", async () => {
+    mocks.accionPreordenes.mockImplementation(() => new Promise(() => {}));
+    await abrirYEmitir();
+    await userEvent.dblClick(within(screen.getByTestId("ultimo-si")).getByRole("button", { name: "Sí, emitir" }));
+    expect(mocks.accionPreordenes).toHaveBeenCalledTimes(1);
+  });
+
+  it("si la base emitió otro total que el previsualizado, se avisa", async () => {
+    mocks.accionPreordenes.mockResolvedValue({ ok: true, facturas: [{ clientMarkbox: "DTD-1001", invoiceCode: "F-PO-1", totalUsd: 151 }] });
+    await abrirYEmitir();
+    await userEvent.click(within(screen.getByTestId("ultimo-si")).getByRole("button", { name: "Sí, emitir" }));
+    expect(mocks.show).toHaveBeenCalledWith(
+      expect.objectContaining({
+        tone: "warning",
+        message: "La factura F-PO-1 se emitió por $151,00, distinto de lo previsualizado ($150,25). Revísala en Facturación.",
+      }),
+    );
+  });
+});
+
+describe("EmbarquesClient · no se emite mientras se relee (ui-check de la SDD-0718)", () => {
+  /** Una lectura que se resuelve a mano. */
+  function lecturaPendiente() {
+    let resolver: (v: unknown) => void = () => {};
+    mocks.leer.mockImplementationOnce(() => new Promise((r) => (resolver = r)));
+    return (preordenes: PreordenParaFacturar[]) => resolver({ ok: true, preordenes, ivaNueva: IVA });
+  }
+
+  it("«Revisar» → «Cancelar» antes de que termine la relectura: «Facturar N pre-órdenes» queda desactivado", async () => {
+    render(
+      <EmbarquesClient
+        pestanaInicial="all"
+        shipments={ENVIOS}
+        adjuntos={undefined}
+        contenedores={DATOS}
+        facturacion={FACTURACION}
+        montos={{
+          estado: "lista",
+          porEmbarque: {
+            a1: conDocumento("i1", "F-PO-1", 150.25, true),
+            b1: conDocumento("i2", "F-PO-2", 20, true),
+          },
+        }}
+      />,
+    );
+    await abrir("DDP 64");
+    await userEvent.click(screen.getByRole("button", { name: "Facturar todo (2 pre-órdenes)" }));
+    const lista = await screen.findByTestId("facturar-todo");
+    expect((within(lista).getByRole("button", { name: "Facturar 2 pre-órdenes" }) as HTMLButtonElement).disabled).toBe(false);
+
+    const terminar = lecturaPendiente();
+    await userEvent.click(within(lista).getByRole("button", { name: "Revisar Cliente Dos" }));
+    await userEvent.click(within(screen.getByTestId("previsualizacion")).getByRole("button", { name: "Cancelar" }));
+    // Mientras se relee, el botón no ofrece emitir con un conteo viejo.
+    const boton = within(screen.getByTestId("facturar-todo")).getByRole("button", { name: /^Facturar (1 pre-orden|\d+ pre-órdenes)$/ });
+    expect((boton as HTMLButtonElement).disabled).toBe(true);
+    await userEvent.click(boton);
+    expect(screen.queryByTestId("ultimo-si")).toBeNull();
+
+    terminar([PO_I2]);
+    const listo = await within(screen.getByTestId("facturar-todo")).findByRole("button", { name: "Facturar 2 pre-órdenes" });
+    expect((listo as HTMLButtonElement).disabled).toBe(false);
+    expect(mocks.accionPreordenes).not.toHaveBeenCalled();
+  });
+
+  it("tras un conflicto al emitir, «Sí, emitir» queda desactivado hasta tener la versión nueva", async () => {
+    const PO_I1_V4 = preorden("i1", "F-PO-1", "DTD-1001", [{ desc: "Flete DDP", qty: 1, unitPrice: 140 }], "4");
+    mocks.accionPreordenes.mockResolvedValueOnce({
+      ok: false,
+      error: "Una pre-orden cambió mientras la revisabas. No se emitió ninguna factura: vuelve a abrir la previsualización.",
+    });
+    render(
+      <EmbarquesClient pestanaInicial="all" shipments={ENVIOS} adjuntos={undefined} contenedores={DATOS} facturacion={FACTURACION} montos={MONTOS_PO} />,
+    );
+    await abrir("DDP 64");
+    await userEvent.click(within(region("DDP 64")).getAllByRole("button", { name: "Facturar" })[0]);
+    await userEvent.click(within(await screen.findByTestId("previsualizacion")).getByRole("button", { name: "Facturar" }));
+
+    const terminar = lecturaPendiente();
+    await userEvent.click(within(screen.getByTestId("ultimo-si")).getByRole("button", { name: "Sí, emitir" }));
+    expect(mocks.accionPreordenes).toHaveBeenCalledTimes(1);
+    // Mientras se relee, el botón de emitir sigue ocupado y desactivado.
+    const emitir = within(screen.getByTestId("ultimo-si")).getByRole("button", { name: /^(Sí, emitir|Emitiendo…)$/ }) as HTMLButtonElement;
+    expect(emitir.disabled).toBe(true);
+    // Un segundo clic no sale con la versión vieja.
+    await userEvent.click(emitir);
+    expect(mocks.accionPreordenes).toHaveBeenCalledTimes(1);
+
+    terminar([PO_I1_V4]);
+    await within(screen.getByTestId("ultimo-si")).findByText("$162,40");
+    const listo = await within(screen.getByTestId("ultimo-si")).findByRole("button", { name: "Sí, emitir" });
+    expect((listo as HTMLButtonElement).disabled).toBe(false);
+    await userEvent.click(listo);
+    expect(mocks.accionPreordenes).toHaveBeenLastCalledWith("c64", ["i1"], "Confirmado", { i1: "4" });
+  });
+
+  it("las líneas cambiadas llevan el marcador visible «Cambiada»", async () => {
+    const editada = preorden(
+      "i1",
+      "F-PO-1",
+      "DTD-1001",
+      [
+        { desc: "Flete DDP", qty: 1, unitPrice: 129.53 },
+        { desc: "Seguro", qty: 1, unitPrice: 10 },
+      ],
+      "4",
+    );
+    mocks.guardar.mockResolvedValue({ ok: true, preorden: editada });
+    render(
+      <EmbarquesClient pestanaInicial="all" shipments={ENVIOS} adjuntos={undefined} contenedores={DATOS} facturacion={FACTURACION} montos={MONTOS_PO} />,
+    );
+    await abrir("DDP 64");
+    await userEvent.click(within(region("DDP 64")).getAllByRole("button", { name: "Facturar" })[0]);
+    await userEvent.click(within(await screen.findByTestId("previsualizacion")).getByRole("button", { name: "Editar ítems y precios" }));
+    await userEvent.click(within(screen.getByTestId("editor-preorden")).getByRole("button", { name: "Guardar y volver a la previsualización" }));
+    const marcas = within(screen.getByTestId("previsualizacion")).getAllByTestId("marca-cambiada");
+    expect(marcas).toHaveLength(1);
+    expect(marcas[0].textContent).toBe("Cambiada");
+    expect(marcas[0].closest("tr")?.textContent).toContain("Seguro");
   });
 });

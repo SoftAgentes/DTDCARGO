@@ -278,13 +278,15 @@ describe("RBAC anti-drift · por acción (SDD-0085 · SDD-0500)", () => {
   // SDD-0714 sumó `_actions/apariencia-actions.ts` (88 → 89, con prefijo 27 → 28): la vista y el tema del usuario.
   // SDD-0688 sumó `tracking/[id]/datos-lectura-actions.ts` (89 → 90, con prefijo 28 → 29):
   // `leerDatosEnvio` relee Datos con vista y edición de Tracking antes de consultar.
-  it("la superficie escaneada es la esperada (90 archivos, no sólo los `actions.ts`)", () => {
+  // SDD-0718 sumó `embarques/preorden-actions.ts` (90 → 91, con prefijo 29 → 30): leer, guardar y crear la
+  // pre-orden desde la previsualización de «Facturar».
+  it("la superficie escaneada es la esperada (91 archivos, no sólo los `actions.ts`)", () => {
     const exactos = archivos.filter((f) => f.endsWith(`${"/"}actions.ts`) || f.endsWith("\\actions.ts"));
     const conPrefijo = archivos.length - exactos.length;
     expect({ total: archivos.length, exactos: exactos.length, conPrefijo }).toEqual({
-      total: 90,
+      total: 91,
       exactos: 61,
-      conPrefijo: 29,
+      conPrefijo: 30,
     });
   });
 
@@ -480,8 +482,13 @@ describe("RBAC anti-drift · por acción (SDD-0085 · SDD-0500)", () => {
   // SDD-0688: `tracking/[id]/datos-lectura-actions.ts::leerDatosEnvio` (506 → 507).
   // El analizador reconoce moduleViewDenial/moduleEditGate antes del primer SELECT,
   // sin escrituras; no requiere una entrada en EXCEPCIONES ni en DEUDA.
+  // SDD-0718 sumó `embarques/preorden-actions.ts::leerPreordenesExc0674Action`, `guardarPreordenExc0674Action` y
+  // `crearPreordenExc0674Action` (507 → 510): las tres llaman a `moduleEditDenial(supabase, "invoices")` y a
+  // `rolFacturaExc0674` (accounting y admin) antes de leer o escribir. Guardar y crear escriben SOLO por
+  // `updateInvoice` y `createInvoice` de Facturación, que repiten su candado y van por la RLS de `invoices`;
+  // ninguna emite. Pasan el veredicto por acción sin entrar en EXCEPCIONES ni en DEUDA.
   it("el inventario de acciones exportadas no se mueve en silencio", () => {
-    expect(reportes.length).toBe(507);
+    expect(reportes.length).toBe(510);
   });
 
   it("el tamaño de las dos listas está congelado", () => {
