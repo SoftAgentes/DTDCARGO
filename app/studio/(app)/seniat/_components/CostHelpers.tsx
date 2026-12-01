@@ -12,6 +12,7 @@
 import { useState } from "react";
 import { IGTF_RATE, IVA_RATE } from "@/lib/studio/customs-types";
 import { NumericInput } from "@/app/studio/_components/ui/NumericInput";
+import { fmtMonto } from "@/lib/money";
 
 interface Props {
   onApplyIgtf: (value: number) => void;
@@ -109,7 +110,7 @@ export function CostHelpers({ onApplyIgtf, onApplyIva }: Props) {
               marginLeft: 6,
             }}
           >
-            ${igtfPreview.toFixed(0)}
+            {fmtMonto(igtfPreview, { max: 0 })}
           </span>
         </button>
         <button
@@ -131,7 +132,7 @@ export function CostHelpers({ onApplyIgtf, onApplyIva }: Props) {
               marginLeft: 6,
             }}
           >
-            ${ivaPreview.toFixed(0)}
+            {fmtMonto(ivaPreview, { max: 0 })}
           </span>
         </button>
       </div>

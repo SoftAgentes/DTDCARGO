@@ -13,14 +13,16 @@
  */
 
 import { useState } from "react";
+import { fmtAmount } from "@/lib/money";
 import { Aviso } from "@/app/studio/_components/ui/Aviso";
 import { billKindLabel } from "@/lib/studio/treasury/types";
 import type { PartnerBillAlert } from "@/lib/studio/partner-finance/alerts-queries";
 
 const PREVIEW = 4;
 
+/** El código de moneda delante y la cifra con el formateador único: `USD 1.234,50`. */
 function fmtMoney(n: number, currency: string): string {
-  return `${currency} ${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  return `${currency} ${fmtAmount(n)}`;
 }
 
 export function PartnerAlertsBanner({ alerts }: { alerts: PartnerBillAlert[] }) {
