@@ -12,6 +12,7 @@ import {
   listCashAccounts,
   listExpenseAccounts,
   payablesQueue,
+  paymentTotalsUsd,
   treasuryKpis,
 } from "@/lib/studio/treasury/bill-queries";
 import { listSuppliers } from "@/lib/studio/treasury/supplier-queries";
@@ -49,6 +50,7 @@ export default async function TesoreriaPage() {
       payables={queue}
       kpis={kpis}
       payments={payments}
+      paymentTotals={paymentTotalsUsd(payments)}
       suppliers={suppliers}
       costLinks={costLinks}
       expenseAccounts={expenseAccounts.map((a) => ({
