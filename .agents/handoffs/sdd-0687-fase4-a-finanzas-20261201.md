@@ -39,6 +39,26 @@ Criterio de los cambios: `$${fmt(x)}` y `$` + `{fmt(x)}` en JSX pasan a
 válida «—» en vez de `$NaN`. Los KPI enteros (`$${fmtMoney(x)}`) pasan a
 `fmtMonto(x, { max: 0 })`: `$1.234.568`.
 
+### Ronda 2 (pedido del Director tras la revisión de `f5dedbe1f`)
+
+- Contabilidad: los ~25 sitios con `$` a mano delante de `fmtAmount`/
+  `fmtSigned` pasan a `fmtUsd` (`ActivosFijosTab`, `AssetDrawer`,
+  `ConciliacionTab`, `EntryDrawer`, `LibroDiarioTab`, `LibroMayorTab`,
+  `LineMatchDrawer`, `ReportesTab`, `StatementDrawer`).
+- `format.ts`: nuevo `fmtUsdSigned` → `($1.234,50)` con el símbolo dentro del
+  paréntesis; inválido «—», nunca `$—`. `fmtMoney` quedó sin uso y se quitó
+  con su prueba.
+- `ConciliacionTab`: los signos `−` (U+2212) que van delante del monto pasan a
+  guion ASCII, como el formateador (`-$1.234,50`).
+- `ReportesTab` · `Row` del estado de resultados: antes pintaba
+  `$${fmtAmount(Math.abs(value))}` también en las filas sin `negative`, así
+  que una pérdida (utilidad bruta o neta negativa) se veía positiva. Ahora
+  las filas que restan salen `-$…` y las demás conservan su signo. Cambio
+  visible a revisar: una pérdida ahora se ve `-$634,50`.
+- Pruebas: `format.test.ts` (paréntesis con `$`, «—») y
+  `cifras-signos.test.tsx` (estado de resultados con `-$` y pérdida con
+  signo; libro mayor con `($1.234,50)`).
+
 ## toFixed / en-US que quedan a propósito
 
 - `cobranzas/actions.ts:366` · `total_usd: Number(r.balance).toFixed(2)`: es

@@ -40,8 +40,7 @@ import {
   rangoDelDiario,
   ROTULO_DIARIO_CSV,
 } from "@/lib/studio/accounting/libro-control";
-import { fmtAmount } from "./format";
-import { fmtNumero } from "@/lib/money";
+import { fmtNumero, fmtUsd } from "@/lib/money";
 import { EntryDrawer } from "./EntryDrawer";
 import { ExcepcionCierreDialog } from "./ExcepcionCierreDialog";
 import { postEntry, voidEntry, softDeleteEntry } from "../actions";
@@ -306,7 +305,7 @@ export function LibroDiarioTab({
                   textAlign: "right",
                 }}
               >
-                ${fmtAmount(totals.debit)}
+                {fmtUsd(totals.debit)}
               </span>
               <span>
                 <Badge tone={entryStatusBadgeTone(entry.status)} size="sm">
