@@ -267,7 +267,41 @@ export type ResumenDeCuenta = {
   facturasPorPagar: number;
   /** Pagos en anuladas, de todas las monedas. No se descuentan de nada. */
   pagosEnAnuladas: PagoEnAnulada[];
+  /**
+   * SDD-0687 §20 · las cifras de las facturas vigentes en las OTRAS monedas,
+   * cada una en la suya y sin convertir, en el orden en que aparecen. Vacío si
+   * todo está en la moneda dominante. Antes el portal mostraba solo la
+   * dominante y el saldo en la otra moneda quedaba fuera de Inicio y de Mis
+   * facturas.
+   */
+  otrasMonedas: CifrasEnMoneda[];
 };
+
+/** Facturado, pagado y por pagar de UNA moneda (sin anuladas). */
+export type CifrasEnMoneda = {
+  currency: InvoiceCurrency;
+  facturado: number;
+  pagado: number;
+  porPagar: number;
+};
+
+/**
+ * Las cifras de una lista de cifras por moneda, formateadas cada una en la
+ * suya: `["VES 5.220,00", "USD 1.000,00"]`. La primera es la dominante. Con
+ * `soloConMonto`, deja fuera las que valen 0 (salvo la primera).
+ */
+export function montosPorMoneda(
+  r: Pick<ResumenDeCuenta, "currency" | "otrasMonedas"> & Record<"facturado" | "pagado" | "porPagar", number>,
+  campo: "facturado" | "pagado" | "porPagar",
+  { soloConMonto = false }: { soloConMonto?: boolean } = {},
+  formatear: typeof formatInvoiceAmount = formatInvoiceAmount,
+): string[] {
+  const otras = r.otrasMonedas.filter((o) => !soloConMonto || o[campo] > 0);
+  return [
+    formatear(r[campo], r.currency),
+    ...otras.map((o) => formatear(o[campo], o.currency)),
+  ];
+}
 
 /**
  * El resumen de la cuenta. El ledger (`buildStatementLedger`) usa los mismos
@@ -287,5 +321,28 @@ export function resumenDeCuenta(invoices: PortalInvoiceRow[]): ResumenDeCuenta {
     sobrepagos: enMoneda.reduce((s, inv) => s + sobrepago(inv), 0),
     facturasPorPagar: vigentes.filter((inv) => saldoPorPagar(inv) > 0).length,
     pagosEnAnuladas: pagosEnAnuladas(invoices),
+    otrasMonedas: cifrasEnOtrasMonedas(vigentes, currency),
   };
+}
+
+/** Las cifras de las vigentes que NO están en `dominante`, agrupadas por moneda. */
+function cifrasEnOtrasMonedas(
+  vigentes: PortalInvoiceRow[],
+  dominante: InvoiceCurrency,
+): CifrasEnMoneda[] {
+  const porMoneda = new Map<InvoiceCurrency, CifrasEnMoneda>();
+  for (const inv of vigentes) {
+    if (inv.currency === dominante) continue;
+    const c = porMoneda.get(inv.currency) ?? {
+      currency: inv.currency,
+      facturado: 0,
+      pagado: 0,
+      porPagar: 0,
+    };
+    c.facturado += inv.total;
+    c.pagado += inv.paid;
+    c.porPagar += saldoPorPagar(inv);
+    porMoneda.set(inv.currency, c);
+  }
+  return [...porMoneda.values()];
 }

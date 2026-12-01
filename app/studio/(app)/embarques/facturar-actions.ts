@@ -16,6 +16,12 @@
  * por cliente o todas las del contenedor («Facturar todo»), con la RPC `exc0674_emitir_borradores`
  * (migr 0569). No recibe montos: emite lo que diga la pre-orden. Misma excepción, ampliada por Sam el
  * 2026-11-20 (spec 0690 §3.4).
+ *
+ * SDD-0718: Embarques ya no usa `facturarExc0674Action` (el monto tecleado); un cliente sin pre-orden la
+ * crea en el editor (`preorden-actions.ts`) y se emite por aquí. `emitirPreordenesExc0674Action` recibe
+ * además la `write_version` que vio la persona en la previsualización: si alguna cambió, no emite nada.
+ * Es una comprobación previa (la RPC 0569 no recibe la versión); queda una ventana de milisegundos entre
+ * esa lectura y la RPC, que no se cierra sin migración.
  */
 
 "use server";
@@ -52,6 +58,9 @@ type FacturaDeRpc = {
 };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+const PREORDEN_CAMBIO =
+  "Una pre-orden cambió mientras la revisabas. No se emitió ninguna factura: vuelve a abrir la previsualización.";
 
 export async function facturarExc0674Action(
   consolidationId: string,
@@ -106,6 +115,11 @@ export async function emitirPreordenesExc0674Action(
   consolidationId: string,
   invoiceIds: string[],
   confirmacion: string,
+  /**
+   * SDD-0718 · id → `write_version` que vio la persona en la previsualización. Si alguna pre-orden
+   * cambió desde entonces, no se emite ninguna: lo emitido tiene que ser lo que se vio.
+   */
+  versiones?: Record<string, string>,
 ): Promise<ResultadoFacturarExc0674> {
   const supabase = await createClient();
   const denegado = await moduleEditDenial(supabase, "invoices");
@@ -129,6 +143,28 @@ export async function emitirPreordenesExc0674Action(
       return { ok: false, error: "La lista de pre-órdenes no es válida." };
     }
     ids.add(id);
+  }
+
+  if (versiones !== undefined) {
+    const vistos = Object.keys(versiones ?? {});
+    // Exactamente los ids que se emiten, cada uno con su versión: ninguno pasa sin comprobar.
+    if (
+      vistos.length !== ids.size ||
+      vistos.some((id) => !ids.has(id) || !/^\d+$/.test(String(versiones[id])))
+    ) {
+      return { ok: false, error: "La lista de pre-órdenes no es válida." };
+    }
+    const { data: filas, error: errLectura } = await supabase
+      .from("invoices")
+      .select("id, write_version")
+      .in("id", vistos);
+    if (errLectura) return { ok: false, error: "No se pudieron comprobar las pre-órdenes. No se emitió ninguna factura." };
+    const actuales = new Map(
+      ((filas ?? []) as { id: string; write_version: number | string }[]).map((f) => [f.id, String(f.write_version)]),
+    );
+    if (vistos.some((id) => actuales.get(id) !== String(versiones[id]))) {
+      return { ok: false, error: PREORDEN_CAMBIO };
+    }
   }
 
   const { data, error } = await supabase.rpc("exc0674_emitir_borradores", {

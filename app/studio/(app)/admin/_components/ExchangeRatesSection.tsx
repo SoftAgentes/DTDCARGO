@@ -13,7 +13,7 @@ import { StatusIcon } from "@/components/StatusIcon";
 import { Aviso } from "@/app/studio/_components/ui/Aviso";
 import { useToast } from "@/app/studio/_components/ui/ToastProvider";
 import { fechaCaracas, isCalendarDate } from "@/lib/shared/fechas-caracas";
-import { parseTasa } from "@/lib/shared/cifras";
+import { fmtTasa, parseTasa } from "@/lib/shared/cifras";
 import { recordExchangeRateAction } from "../exchange-rates-actions";
 import {
   FX_PAIRS,
@@ -119,7 +119,7 @@ export function ExchangeRatesSection({ data }: { data: ExchangeRatesOverview }) 
                 {fxPairLabel(l.pair)}
               </div>
               <div style={{ font: "800 26px/1 var(--f-display)", color: "var(--ink)" }}>
-                {l.rate != null ? l.rate.toLocaleString("es-VE", { maximumFractionDigits: 4 }) : "—"}
+                {l.rate != null ? fmtTasa(l.rate) : "—"}
               </div>
               <div style={{ font: "500 11px/1.3 var(--f-sans)", color: "var(--ink-soft)", marginTop: 6 }}>
                 {metadataDeTasa(l) && l.source ? `del ${fechaCorta(l.validOn)} · ${FUENTE[l.source]}` : "tasa no confirmada"}

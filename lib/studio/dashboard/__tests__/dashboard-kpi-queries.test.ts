@@ -105,6 +105,14 @@ describe("financeInvoiceKpis · SDD-0465", () => {
     expect(filtros).toContainEqual({ op: "is", col: "deleted_at", val: null });
   });
 
+  it("SDD-0687 §20 · el saldo por cobrar no suma bolívares como dólares: van aparte", async () => {
+    const ves = { ...VIVA, currency: "VES", fx_rate: 36.5, base_amount: 5220, total_amount: 5220 };
+    const k = await financeInvoiceKpis(stub([VIVA, ves]));
+
+    expect(k.pendingCollect.value).toBe(money(800));
+    expect(k.pendingCollect.sub).toBe("saldo por cobrar en USD · aparte VES 5,2K");
+  });
+
   it("si la única factura está borrada, el tablero dice 'sin facturas'", async () => {
     const k = await financeInvoiceKpis(stub([BORRADA]));
 
