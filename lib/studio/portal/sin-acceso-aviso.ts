@@ -41,7 +41,7 @@ function clienteHtml(): string {
 <p style="margin:0 0 16px">Tu acceso <b>todavía no está activo</b>, así que no vas a recibir el enlace de siempre. Nuestro equipo ya está al tanto y te va a contactar para activarlo.</p>
 <p style="margin:0 0 16px">Si prefieres que sea ahora, escríbenos y lo resolvemos en el momento:</p>
 <p style="margin:0 0 20px">
-  <a href="https://wa.me/${CONTACT.ve.whatsappRaw}" style="display:inline-block;background:#7F0F1A;color:#FFFFFF;text-decoration:none;padding:12px 28px;border-radius:7px;font-weight:700;font-size:15px">Escribirnos por WhatsApp</a>
+  <a href="https://wa.me/${CONTACT.ve.whatsappRaw}" style="display:inline-block;background:#1F4FA8;color:#FFFFFF;text-decoration:none;padding:12px 28px;border-radius:7px;font-weight:700;font-size:15px">Escribirnos por WhatsApp</a>
 </p>
 <p style="margin:0 0 12px;color:#6B6B6B;font-size:13px">¿No pediste esto? Ignora este correo — nadie entró a ninguna cuenta.</p>
 <hr style="border:0;border-top:1px solid #E8E6E2;margin:24px 0">

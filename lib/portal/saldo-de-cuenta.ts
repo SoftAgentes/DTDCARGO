@@ -179,12 +179,15 @@ export function indicacionPagosEnAnuladas(
  * los códigos. No dice «saldo a favor»: hoy no existe (decisión del
  * 2026-09-18). La indicación final sale de `indicacionPagosEnAnuladas`.
  */
-export function notaPagosEnAnuladas(pagos: PagoEnAnulada[]): string | null {
+export function notaPagosEnAnuladas(
+  pagos: PagoEnAnulada[],
+  formatear: typeof formatInvoiceAmount = formatInvoiceAmount,
+): string | null {
   if (pagos.length === 0) return null;
   const porMoneda = new Map<InvoiceCurrency, number>();
   for (const p of pagos) porMoneda.set(p.currency, (porMoneda.get(p.currency) ?? 0) + p.amount);
   const montos = [...porMoneda.entries()].map(([currency, amount]) =>
-    formatInvoiceAmount(amount, currency),
+    formatear(amount, currency),
   );
   const monto =
     montos.length === 1 ? montos[0] : `${montos.slice(0, -1).join(", ")} y ${montos.at(-1)}`;
@@ -223,13 +226,14 @@ export function notaSobrepagos(
   sobrepagos: number,
   currency: InvoiceCurrency,
   lugar: DondeNotaSobrepagos,
+  formatear: typeof formatInvoiceAmount = formatInvoiceAmount,
 ): string | null {
   if (!(sobrepagos > 0)) return null;
-  const deMas = formatInvoiceAmount(sobrepagos, currency);
+  const deMas = formatear(sobrepagos, currency);
   if (lugar.donde === "libro") {
     return (
       `Este saldo ya descuenta ${deMas} pagados de más en facturas ya pagadas. ` +
-      `Mientras no se apliquen, lo que falta pagar es ${formatInvoiceAmount(lugar.porPagar, currency)}: ` +
+      `Mientras no se apliquen, lo que falta pagar es ${formatear(lugar.porPagar, currency)}: ` +
       `${indicacionPagosEnAnuladas()}.`
     );
   }
