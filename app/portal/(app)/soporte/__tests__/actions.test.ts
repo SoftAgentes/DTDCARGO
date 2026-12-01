@@ -464,7 +464,8 @@ describe("el invariante: nunca queda un mensaje vacío sin archivos", () => {
 
   it("si el mensaje sin texto se crea y su único archivo no llega a registrarse, se borra y el hilo queda como estaba", async () => {
     const { casoId, hiloId, hilo } = await crearUno();
-    Object.assign(hilo, { status: "resuelto", last_resolved_at: new Date(base.estado.ahora.getTime() - 86_400_000).toISOString(), unread_count: 0 });
+    const cerradoEn = new Date(base.estado.ahora.getTime() - 86_400_000).toISOString();
+    Object.assign(hilo, { status: "resuelto", last_resolved_at: cerradoEn, unread_count: 0 });
     const fechaAntes = hilo.last_message_at;
     const antes = mensajesDe(hiloId).map((m) => m.id);
     const guia = await adjuntar(INTENTO, pdf(), "application/pdf", "guia.pdf");
@@ -479,6 +480,8 @@ describe("el invariante: nunca queda un mensaje vacío sin archivos", () => {
     // …y ya no está: el hilo tiene los mismos mensajes, sigue cerrado, sin no leídos y con su fecha.
     expect(mensajesDe(hiloId).map((m) => m.id)).toEqual(antes);
     expect(hilo).toMatchObject({ status: "resuelto", unread_count: 0, last_message_at: fechaAntes });
+    // El plazo de 7 días sigue contando desde el cierre de verdad, no desde el mensaje deshecho.
+    expect(hilo.last_resolved_at).toBe(cerradoEn);
     expect(archivos()).toEqual([]);
     expect(deposito.objetos.size).toBe(0);
     // Y nadie se entera de un mensaje que no existe.

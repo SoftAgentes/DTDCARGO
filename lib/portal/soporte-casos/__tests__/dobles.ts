@@ -109,7 +109,22 @@ export function baseFalsa(opciones: { sin0574?: boolean } = {}) {
         return { data: structuredClone(acierto), error: null };
       }
       if (tipo === "update") {
-        for (const fila of acierto) Object.assign(fila, structuredClone(cambios ?? {}));
+        for (const fila of acierto) {
+          const antes = fila.status;
+          Object.assign(fila, structuredClone(cambios ?? {}));
+          // El trigger `conversations_sello_cierre` de la 0574: un update que pone `status` en
+          // un hilo de caso que pasa a `resuelto` desde otro estado sella `last_resolved_at` con
+          // la hora, pise lo que pise el mismo update.
+          if (
+            tabla === "conversations" &&
+            cambios && "status" in cambios &&
+            fila.case_claim_id != null &&
+            fila.status === "resuelto" &&
+            antes !== "resuelto"
+          ) {
+            fila.last_resolved_at = iso();
+          }
+        }
       } else {
         tablas[tabla] = filas(tabla).filter((fila) => !acierto.includes(fila));
         if (tabla === "conversation_messages") {

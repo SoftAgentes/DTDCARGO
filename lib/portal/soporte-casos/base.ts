@@ -121,7 +121,14 @@ export async function listarCasosDeLaSesion(
 
 // ─── El hilo de un caso (servidor, acotado por tenant y cliente) ─────────────
 
-export type HiloDelCaso = { hiloId: string; estado: string; noLeidos: number; ultimoMensajeAt: string | null };
+export type HiloDelCaso = {
+  hiloId: string;
+  estado: string;
+  noLeidos: number;
+  ultimoMensajeAt: string | null;
+  /** `last_resolved_at`: cuándo se cerró por última vez; es lo que mide el plazo de 7 días. */
+  cerradoEn: string | null;
+};
 
 /** El hilo vivo de un caso, solo si es de ese tenant y de ese cliente. */
 export async function hiloDelCaso(
@@ -130,19 +137,26 @@ export async function hiloDelCaso(
 ): Promise<HiloDelCaso | null> {
   const { data, error } = await admin
     .from("conversations")
-    .select("id, status, unread_count, last_message_at")
+    .select("id, status, unread_count, last_message_at, last_resolved_at")
     .eq("tenant_id", de.tenantId)
     .eq("client_id", de.clienteId)
     .eq("channel", "portal")
     .eq("case_claim_id", de.casoId)
     .is("deleted_at", null)
-    .maybeSingle<{ id: string; status: string; unread_count: number | null; last_message_at: string | null }>();
+    .maybeSingle<{
+      id: string;
+      status: string;
+      unread_count: number | null;
+      last_message_at: string | null;
+      last_resolved_at: string | null;
+    }>();
   if (error || !data) return null;
   return {
     hiloId: data.id,
     estado: data.status,
     noLeidos: Number(data.unread_count ?? 0),
     ultimoMensajeAt: data.last_message_at,
+    cerradoEn: data.last_resolved_at ?? null,
   };
 }
 
@@ -298,6 +312,11 @@ export async function borrarMensajeVacio(
  * Devuelve el hilo a como estaba antes del mensaje que se borró: la fecha del último
  * mensaje, el contador de no leídos (solo si nadie lo movió entretanto) y, si el mensaje lo
  * había reabierto, el cierre. Devuelve si todo quedó.
+ *
+ * Volver a `resuelto` dispara el sello de la 0574 (`conversations_sello_cierre`), que pone
+ * `last_resolved_at` en la hora de ahora: el plazo de 7 días volvería a empezar por un mensaje
+ * que nunca existió. Por eso la fecha del cierre se devuelve en un segundo update que no toca
+ * `status` (el sello solo corre con `update of status`).
  */
 export async function restaurarHilo(
   admin: SupabaseClient,
@@ -310,11 +329,18 @@ export async function restaurarHilo(
     .update(cambios)
     .eq("tenant_id", de.tenantId)
     .eq("id", de.hiloId);
+  const cierre = de.reabierto
+    ? await admin
+        .from("conversations")
+        .update({ last_resolved_at: de.antes.cerradoEn })
+        .eq("tenant_id", de.tenantId)
+        .eq("id", de.hiloId)
+    : { error: null };
   const contador = await admin
     .from("conversations")
     .update({ unread_count: de.antes.noLeidos })
     .eq("tenant_id", de.tenantId)
     .eq("id", de.hiloId)
     .eq("unread_count", de.antes.noLeidos + 1);
-  return !fecha.error && !contador.error;
+  return !fecha.error && !cierre.error && !contador.error;
 }

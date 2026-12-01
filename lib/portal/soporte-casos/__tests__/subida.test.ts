@@ -417,7 +417,7 @@ describe("el invariante: nunca un mensaje vacío sin archivos", () => {
     const { casoId, hiloId } = await casoDeA();
     const hilo = base.filas("conversations").find((c) => c.id === hiloId)!;
     Object.assign(hilo, { status: "resuelto", last_resolved_at: "2026-11-30T15:00:00.000Z", unread_count: 0, last_message_at: "2026-11-29T10:00:00.000Z" });
-    const antes = { hiloId, estado: "resuelto", noLeidos: 0, ultimoMensajeAt: "2026-11-29T10:00:00.000Z" };
+    const antes = { hiloId, estado: "resuelto", noLeidos: 0, ultimoMensajeAt: "2026-11-29T10:00:00.000Z", cerradoEn: "2026-11-30T15:00:00.000Z" };
 
     const { data } = await base.sesion(SESION_A).rpc("portal_caso_responder", {
       p_claim_id: casoId, p_body: "", p_request_id: INTENTO, p_con_archivos: true,
@@ -433,12 +433,19 @@ describe("el invariante: nunca un mensaje vacío sin archivos", () => {
     });
     expect(limpio).toBe(true);
     expect(base.filas("conversation_messages").some((m) => m.id === r.message_id)).toBe(false);
-    expect(hilo).toMatchObject({ status: "resuelto", unread_count: 0, last_message_at: "2026-11-29T10:00:00.000Z" });
+    // El sello de cierre de la 0574 corre al volver a `resuelto`; la fecha del cierre vuelve a
+    // la de antes: un mensaje deshecho no le alarga al cliente el plazo de 7 días.
+    expect(hilo).toMatchObject({
+      status: "resuelto",
+      unread_count: 0,
+      last_message_at: "2026-11-29T10:00:00.000Z",
+      last_resolved_at: "2026-11-30T15:00:00.000Z",
+    });
   });
 
   it("nunca borra un mensaje con texto, ni uno de otro hilo o de otro tenant", async () => {
     const { hiloId, mensajeId } = await casoDeA();
-    const antes = { hiloId, estado: "abierto", noLeidos: 0, ultimoMensajeAt: null };
+    const antes = { hiloId, estado: "abierto", noLeidos: 0, ultimoMensajeAt: null, cerradoEn: null };
     expect(await deshacerMensajeVacio(base.admin, { destino: { tenantId: TENANT_A, hiloId, mensajeId }, antes, reabierto: false })).toBe(false);
     expect(await deshacerMensajeVacio(base.admin, { destino: { tenantId: TENANT_B, hiloId, mensajeId }, antes, reabierto: false })).toBe(false);
     expect(base.filas("conversation_messages").some((m) => m.id === mensajeId)).toBe(true);
@@ -447,7 +454,7 @@ describe("el invariante: nunca un mensaje vacío sin archivos", () => {
   it("si el equipo ya leyó el hilo, el contador no se pisa", async () => {
     const { casoId, hiloId } = await casoDeA();
     const hilo = base.filas("conversations").find((c) => c.id === hiloId)!;
-    const antes = { hiloId, estado: "abierto", noLeidos: 1, ultimoMensajeAt: String(hilo.last_message_at) };
+    const antes = { hiloId, estado: "abierto", noLeidos: 1, ultimoMensajeAt: String(hilo.last_message_at), cerradoEn: null };
     const { data } = await base.sesion(SESION_A).rpc("portal_caso_responder", {
       p_claim_id: casoId, p_body: "", p_request_id: INTENTO, p_con_archivos: true,
     });
@@ -467,7 +474,7 @@ describe("los logs llevan solo códigos", () => {
     await prepararAdjuntos(deposito, DE_A, [pedido], null);
     deposito.fallar.firmar = true;
     await emitirPermiso(deposito, DE_A, { tipo: "image/jpeg", peso: 10 });
-    const escrito = avisos.mock.calls.map((llamada) => llamada.join(" ")).join("\n");
+    const escrito = avisos.mock.calls.map((llamada: unknown[]) => llamada.join(" ")).join("\n");
     expect(escrito).toContain("[soporte-casos] archivo_rechazado:tipo");
     expect(escrito).toContain("[soporte-casos] permiso_no_firmado");
     for (const privado of ["cedula", "juan", pedido.id, TENANT_A, CLIENTE_A, INTENTO, "pendientes"]) {
