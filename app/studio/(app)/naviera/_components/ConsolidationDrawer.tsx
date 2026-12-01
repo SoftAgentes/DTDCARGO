@@ -6,6 +6,7 @@
  * El ref DTD-CONSOL-NNNN lo genera el RPC al crear.
  */
 
+import { fmtNumero } from "@/lib/shared/cifras";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/app/studio/_components/ui/ToastProvider";
@@ -105,7 +106,7 @@ export function ConsolidationDrawer({
             )}
             {containerTypes.map((t) => (
               <option key={t.id} value={t.code}>
-                {t.label} · {t.cbm_capacity} CBM / {(t.kg_capacity / 1000).toFixed(1)} t
+                {t.label} · {t.cbm_capacity} CBM / {fmtNumero(t.kg_capacity / 1000, { min: 1, max: 1 })} t
               </option>
             ))}
           </select>

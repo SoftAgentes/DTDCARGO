@@ -8,6 +8,7 @@
  * editar cajas a despachar (P1) → P2 se genera al confirmar.
  */
 
+import { fmtNumero } from "@/lib/shared/cifras";
 import { formatCbm } from "@/lib/shared/cbm";
 import { Badge } from "@/app/studio/_components/ui/Badge";
 import {
@@ -210,7 +211,7 @@ export function DispatchQueueTable({
                       color: "var(--ink)",
                     }}
                   >
-                    <div>{p.weight_kg.toFixed(0)} kg</div>
+                    <div>{fmtNumero(p.weight_kg, { max: 0 })} kg</div>
                     <div style={{ color: "var(--ink-soft)" }}>{formatCbm(p.cbm)} cbm</div>
                   </td>
                   <td style={{ padding: "10px 12px" }}>

@@ -458,8 +458,8 @@ export function evaluateCapacity(
   let message: string | null = null;
   if (over) {
     const parts: string[] = [];
-    if (overCbm) parts.push(`CBM al ${stats.cbmPct.toFixed(0)}%`);
-    if (overKg) parts.push(`peso al ${stats.kgPct.toFixed(0)}%`);
+    if (overCbm) parts.push(`CBM al ${fmtNumero(stats.cbmPct, { max: 0 })}%`);
+    if (overKg) parts.push(`peso al ${fmtNumero(stats.kgPct, { max: 0 })}%`);
     message = `El contenedor queda sobre-capacidad (${parts.join(
       " · ",
     )}). Se asignó igual; reacomoda si hace falta.`;
@@ -818,4 +818,5 @@ export function validateConsolidationItemInput(
       pieces: Math.round(piecesNum),
     },
   };
-}
+}import { fmtNumero } from "@/lib/shared/cifras";
+

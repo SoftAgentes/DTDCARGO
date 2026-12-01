@@ -50,8 +50,7 @@ function fmtCbm(n: number | null): string {
 
 /** El agregado llega exacto: no atraviesa Number ni el formateador por fila. */
 function fmtTotalUsd(importe: ImporteUsdExacto): string {
-  const [entero, centavos] = importe.split(".");
-  return `$${entero.replace(/\B(?=(\d{3})+(?!\d))/g, ",")}.${centavos}`;
+  return fmtUsd(importe);
 }
 
 function textoImporte(total: TotalesSinFacturar, completo: boolean): string {
