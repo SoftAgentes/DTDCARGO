@@ -7,6 +7,12 @@
  *               Donde sube el navegador, con un permiso por archivo. El tenant y el cliente
  *               salen de la sesión; el intento es el identificador del envío (SDD-0599).
  *
+ *   Revisión    {tenant}/revision/{cliente}/{intento}/{archivo}.{ext}
+ *               Donde el servidor MUEVE el objeto antes de mirarlo. Para esta carpeta nunca se
+ *               emite un permiso de subida: lo que el servidor revisa y reescribe aquí ya no lo
+ *               puede reemplazar el navegador, aunque su permiso siga vigente (Storage lo da por
+ *               2 horas) y aunque Storage no respetara `upsert: false` (revisión de la PR #871).
+ *
  *   Definitivo  {tenant}/{hilo}/{mensaje}/{archivo}.{ext}
  *               Donde queda el archivo ya revisado. Es la ruta de la spec y la única que se
  *               registra en `conversation_message_attachments`.
@@ -24,6 +30,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const EXT = /^[a-z0-9]{1,5}$/;
 
 export const CARPETA_PENDIENTES = "pendientes";
+export const CARPETA_REVISION = "revision";
 
 export function esUuid(valor: unknown): valor is string {
   return typeof valor === "string" && UUID.test(valor);
@@ -41,6 +48,12 @@ export type Intento = { tenantId: string; clienteId: string; intento: string };
 export function carpetaPendiente(de: Intento): string {
   exigir(de.tenantId, de.clienteId, de.intento);
   return `${de.tenantId}/${CARPETA_PENDIENTES}/${de.clienteId}/${de.intento}`;
+}
+
+/** La carpeta donde el servidor revisa los archivos de un intento. Sin permisos de subida. */
+export function carpetaRevision(de: Intento): string {
+  exigir(de.tenantId, de.clienteId, de.intento);
+  return `${de.tenantId}/${CARPETA_REVISION}/${de.clienteId}/${de.intento}`;
 }
 
 /** La carpeta con todos los intentos sin enviar de un cliente. */

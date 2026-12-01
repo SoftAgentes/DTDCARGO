@@ -7,7 +7,7 @@
  */
 import sharp from "sharp";
 import { describe, expect, it } from "vitest";
-import { BYTES_DE_CABECERA, quitarMetadatos, tipoReal } from "../contenido";
+import { BYTES_DE_CABECERA, MAX_PIXELES, excedePixeles, quitarMetadatos, tipoReal } from "../contenido";
 import {
   MODELO_DEL_TELEFONO,
   ejecutable,
@@ -15,6 +15,7 @@ import {
   html,
   jpegConGps,
   mov,
+  pngQueDice,
   mp4,
   pdf,
   pngConGps,
@@ -101,6 +102,24 @@ describe("quitarMetadatos · aceptación 9", () => {
     expect(await quitarMetadatos(pdf(), "application/pdf")).toBeNull();
     expect(await quitarMetadatos(mp4(), "video/mp4")).toBeNull();
     expect(await quitarMetadatos(heic(), "image/heic")).toBeNull();
+  });
+});
+
+describe("tope de píxeles (revisión de la PR #871)", () => {
+  it("es de 50 millones: cabe un sensor de 50 MP de teléfono (8.160 × 6.120)", () => {
+    expect(MAX_PIXELES).toBe(50_000_000);
+    expect(8160 * 6120).toBeLessThanOrEqual(MAX_PIXELES);
+  });
+
+  it("se mide en la cabecera, sin decodificar: 10.000 × 6.000 se pasa, 8.000 × 6.000 no", async () => {
+    expect(await excedePixeles(await pngQueDice(10_000, 6_000))).toBe(true);
+    expect(await excedePixeles(await pngQueDice(8_000, 6_000))).toBe(false);
+    expect(await excedePixeles(await jpegConGps())).toBe(false);
+    expect(await excedePixeles(ejecutable())).toBe(false);
+  });
+
+  it("y quitarMetadatos tampoco decodifica una que se pase: devuelve null", async () => {
+    expect(await quitarMetadatos(await pngQueDice(10_000, 6_000), "image/png")).toBeNull();
   });
 });
 

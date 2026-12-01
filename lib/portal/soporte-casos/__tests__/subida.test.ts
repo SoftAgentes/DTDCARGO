@@ -32,7 +32,7 @@ import {
   type BaseFalsa,
   type DepositoFalso,
 } from "./dobles";
-import { ejecutable, heic, html, jpegConGps, mov, mp4, pdf, tieneMetadatos } from "./muestras";
+import { ejecutable, heic, html, jpegConGps, mov, mp4, pdf, pngQueDice, tieneMetadatos } from "./muestras";
 
 const INTENTO = "11111111-2222-4333-8444-555555555555";
 const OTRO_INTENTO = "11111111-2222-4333-8444-666666666666";
@@ -131,6 +131,11 @@ describe("leerPedidos · lo que manda el formulario", () => {
       JSON.stringify([{ id: a, nombre: "C:\\fotos\\caja.jpg" }, { id: a, nombre: "repetido.jpg" }, { id: "../x", nombre: "malo" }, null, 7]),
     );
     expect(pedidos).toEqual([{ id: a, nombre: "caja.jpg" }]);
+  });
+
+  it("se queda con los primeros 5, como dice su comentario", () => {
+    const ids = [1, 2, 3, 4, 5, 6, 7].map((n) => ({ id: `11111111-2222-4333-8444-00000000000${n}`, nombre: `${n}.pdf` }));
+    expect(leerPedidos(JSON.stringify(ids)).map((p) => p.nombre)).toEqual(["1.pdf", "2.pdf", "3.pdf", "4.pdf", "5.pdf"]);
   });
 
   it("lo que no es una lista en JSON es «sin archivos»", () => {
@@ -245,7 +250,11 @@ describe("aceptación 9 · la foto queda guardada sin GPS", () => {
 
     const r = await prepararAdjuntos(deposito, DE_A, [pedido], null);
     expect(r.ok).toBe(true);
-    const guardado = deposito.objetos.get(ruta)!;
+    // Lo revisado está en la carpeta de revisión; en la del navegador ya no queda nada.
+    expect(deposito.objetos.has(ruta)).toBe(false);
+    const enRevision = ruta.replace("/pendientes/", "/revision/");
+    expect(r.ok && r.listos[0]?.ruta).toBe(enRevision);
+    const guardado = deposito.objetos.get(enRevision)!;
     expect(await tieneMetadatos(guardado.bytes)).toBe(false);
     expect(guardado.tipo).toBe("image/jpeg");
     // El peso que se registra es el de lo que quedó guardado.
@@ -282,6 +291,82 @@ describe("aceptación 9 · la foto queda guardada sin GPS", () => {
     const r = await prepararAdjuntos(deposito, DE_A, [pedido], null);
     expect(r).toEqual({ ok: false, fallidos: [{ id: pedido.id, nombre: "rota.jpg", motivo: "ilegible" }] });
     expect(deposito.objetos.size).toBe(0);
+  });
+});
+
+describe("revisión de la PR #871 · se revisa en una carpeta sin permiso de subida", () => {
+  it("si Storage dejara reemplazar en pendientes, lo que se registra es lo revisado, no lo que el navegador subió después", async () => {
+    deposito.reemplazable = true;
+    const foto = await jpegConGps();
+    const pedido = await subir(DE_A, foto, { tipo: "image/jpeg", nombre: "caja.jpg" });
+    const url = deposito.permisos.map((r) => `https://deposito.sintetico/subir/${encodeURIComponent(r)}`)[0];
+    // El navegador, con su permiso todavía vigente, sube un ejecutable a la misma ruta mientras
+    // el servidor revisa.
+    deposito.alLeerCabecera = () => {
+      deposito.alLeerCabecera = null;
+      deposito.subirComoNavegador(url, ejecutable(), "image/jpeg");
+    };
+
+    const r = await prepararAdjuntos(deposito, DE_A, [pedido], null);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    const { hiloId, mensajeId } = await casoDeA();
+    const destino = { tenantId: TENANT_A, hiloId, mensajeId };
+    const registro = await registrarAdjuntos(deposito, base.admin, destino, r.listos);
+    expect(registro.registrados).toBe(1);
+
+    const [fila] = (await archivosDeMensajes(base.admin, { tenantId: TENANT_A, mensajeIds: [mensajeId] }))!;
+    const guardado = deposito.objetos.get(fila.ruta)!;
+    expect(fila.tipo).toBe("image/jpeg");
+    expect(Buffer.from(guardado.bytes).subarray(0, 2).toString("latin1")).not.toBe("MZ");
+    expect(await tieneMetadatos(guardado.bytes)).toBe(false);
+    // El ejecutable quedó en la carpeta del navegador, sin fila: lo barre la purga de 24 h.
+    expect([...deposito.objetos.keys()].filter((k) => k.includes("/pendientes/"))).toHaveLength(1);
+  });
+
+  it("si no se puede aislar en revisión, el archivo no se revisa ni entra", async () => {
+    const pedido = await subir(DE_A, pdf(), { tipo: "application/pdf", nombre: "guia.pdf" });
+    deposito.fallar.moverARevision = true;
+    const r = await prepararAdjuntos(deposito, DE_A, [pedido], null);
+    expect(r).toEqual({ ok: false, fallidos: [{ id: pedido.id, nombre: "guia.pdf", motivo: "no_guardado" }] });
+  });
+
+  it("un reintento encuentra lo que ya pasó a revisión y no pide subirlo de nuevo", async () => {
+    const pedido = await subir(DE_A, pdf(), { tipo: "application/pdf", nombre: "guia.pdf" });
+    expect((await prepararAdjuntos(deposito, DE_A, [pedido], null)).ok).toBe(true);
+    const otra = await prepararAdjuntos(deposito, DE_A, [pedido], null);
+    expect(otra.ok && otra.listos.map((l) => l.id)).toEqual([pedido.id]);
+  });
+
+  it("lo que ya está en revisión cuenta para el tope de 5 permisos", async () => {
+    for (const n of [1, 2, 3, 4, 5]) await subir(DE_A, pdf(), { tipo: "application/pdf", nombre: `${n}.pdf` });
+    const pedidos = [...deposito.objetos.keys()].map((k, i) => ({ id: k.slice(k.lastIndexOf("/") + 1, -4), nombre: `${i}.pdf` }));
+    await prepararAdjuntos(deposito, DE_A, pedidos, null);
+    expect(await emitirPermiso(deposito, DE_A, { tipo: "application/pdf", peso: 10 })).toEqual({ ok: false, motivo: "demasiados" });
+  });
+
+  it("quitar un archivo lo borra también de la carpeta de revisión", async () => {
+    const pedido = await subir(DE_A, pdf(), { tipo: "application/pdf", nombre: "guia.pdf" });
+    await prepararAdjuntos(deposito, DE_A, [pedido], null);
+    expect(deposito.objetos.size).toBe(1);
+    await quitarPendiente(deposito, DE_A, pedido.id);
+    expect(deposito.objetos.size).toBe(0);
+  });
+});
+
+describe("revisión de la PR #871 · tope de píxeles", () => {
+  it("una imagen de más de 50 millones de píxeles se rechaza con su motivo y se borra", async () => {
+    const pedido = await subir(DE_A, await pngQueDice(10_000, 6_000), { tipo: "image/png", nombre: "enorme.png" });
+    const r = await prepararAdjuntos(deposito, DE_A, [pedido], null);
+    expect(r).toEqual({ ok: false, fallidos: [{ id: pedido.id, nombre: "enorme.png", motivo: "pixeles" }] });
+    expect(deposito.objetos.size).toBe(0);
+  });
+
+  it("una foto de 48 MP (8.000 × 6.000) no choca con el tope", async () => {
+    const pedido = await subir(DE_A, await pngQueDice(8_000, 6_000), { tipo: "image/png", nombre: "telefono.png" });
+    const r = await prepararAdjuntos(deposito, DE_A, [pedido], null);
+    // La cabecera dice 48 MP pero el contenido es de 40 × 20: pasa el tope y cae al leerla.
+    expect(r).toEqual({ ok: false, fallidos: [{ id: pedido.id, nombre: "telefono.png", motivo: "ilegible" }] });
   });
 });
 

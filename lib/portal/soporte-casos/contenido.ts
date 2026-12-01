@@ -19,6 +19,15 @@ import { fileTypeFromBuffer } from "file-type";
 import sharp from "sharp";
 import { TIPOS_QUE_SE_REESCRIBEN } from "./archivos";
 
+/**
+ * Tope de píxeles de una foto que se reescribe: 50 millones. Cubre los sensores de 48 y 50 MP
+ * de los teléfonos de hoy (8.160 × 6.120 = 49,9 millones), que es lo más grande que entrega
+ * una cámara en su modo normal. Lo que pasa de ahí no es una foto de teléfono corriente y,
+ * decodificada, ocupa más de 150 MB de memoria por imagen: se rechaza antes de decodificar.
+ * (El valor por defecto de `sharp` es 268 millones.)
+ */
+export const MAX_PIXELES = 50_000_000;
+
 /** Bytes del principio que hacen falta para reconocer cualquiera de los nueve tipos. */
 export const BYTES_DE_CABECERA = 4100;
 
@@ -33,13 +42,35 @@ export async function tipoReal(bytes: Uint8Array): Promise<string | null> {
 }
 
 /**
+ * ¿La imagen dice tener más de `MAX_PIXELES` por cuadro? Lee solo la cabecera (no decodifica).
+ * Si no se puede leer, responde false: esa imagen la rechaza `quitarMetadatos` como ilegible.
+ */
+export async function excedePixeles(bytes: Uint8Array): Promise<boolean> {
+  try {
+    const { width, height } = await sharp(Buffer.from(bytes), { limitInputPixels: false }).metadata();
+    return !!width && !!height && width * height > MAX_PIXELES;
+  } catch {
+    return false;
+  }
+}
+
+/**
  * La misma imagen sin metadatos. null si el tipo no es de los que se reescriben o si
  * `sharp` no pudo leerla: lo que no se pudo revisar no se guarda.
+ *
+ * `failOn: "error"`: una imagen con errores de decodificación o cortada no se guarda; una
+ * advertencia (por ejemplo, un EXIF mal formado, que es justo lo que se va a quitar) no la
+ * tumba. `limitInputPixels`: el tope de arriba, también aquí por si alguien llama sin mirar
+ * `excedePixeles` antes.
  */
 export async function quitarMetadatos(bytes: Uint8Array, tipo: string): Promise<Uint8Array | null> {
   if (!TIPOS_QUE_SE_REESCRIBEN.has(tipo)) return null;
   try {
-    const imagen = sharp(Buffer.from(bytes), { failOn: "error", animated: tipo === "image/webp" }).rotate();
+    const imagen = sharp(Buffer.from(bytes), {
+      failOn: "error",
+      limitInputPixels: MAX_PIXELES,
+      animated: tipo === "image/webp",
+    }).rotate();
     const salida =
       tipo === "image/jpeg"
         ? await imagen.jpeg({ quality: 90 }).toBuffer()

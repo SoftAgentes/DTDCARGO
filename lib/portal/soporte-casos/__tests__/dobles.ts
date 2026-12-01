@@ -426,25 +426,38 @@ export type DepositoFalso = DepositoAdjuntos & {
   lecturas: { rutas: string[]; segundos: number }[];
   /** Lo que hace el navegador con un permiso: dejar el objeto en la ruta firmada. */
   subirComoNavegador(url: string, bytes: Uint8Array, tipo: string): void;
-  fallar: { listar: boolean; mover: boolean; subir: boolean; firmar: boolean; cabecera: boolean };
+  /**
+   * `mover`: falla el paso a la carpeta definitiva. `moverARevision`: falla el primer paso, de
+   * la carpeta del navegador a la de revisión.
+   */
+  fallar: { listar: boolean; mover: boolean; moverARevision: boolean; subir: boolean; firmar: boolean; cabecera: boolean };
+  /**
+   * Un Storage que NO respeta `upsert: false`: el navegador puede volver a escribir en la ruta
+   * de su permiso aunque ya haya un objeto (revisión de la PR #871).
+   */
+  reemplazable: boolean;
+  /** Se llama en cada lectura de cabecera: deja simular al navegador actuando en medio de la revisión. */
+  alLeerCabecera: ((ruta: string) => void) | null;
 };
 
 export function depositoFalso(): DepositoFalso {
   const objetos = new Map<string, { bytes: Uint8Array; tipo: string }>();
   const permisos: string[] = [];
   const lecturas: { rutas: string[]; segundos: number }[] = [];
-  const fallar = { listar: false, mover: false, subir: false, firmar: false, cabecera: false };
+  const fallar = { listar: false, mover: false, moverARevision: false, subir: false, firmar: false, cabecera: false };
   const PREFIJO = "https://deposito.sintetico/subir/";
-  return {
+  const doble: DepositoFalso = {
     objetos,
     permisos,
     lecturas,
     fallar,
+    reemplazable: false,
+    alLeerCabecera: null,
     subirComoNavegador(url, bytes, tipo) {
       if (!url.startsWith(PREFIJO)) throw new Error("doble: no es un permiso de este depósito");
       const ruta = decodeURIComponent(url.slice(PREFIJO.length));
       if (!permisos.includes(ruta)) throw new Error("doble: ruta sin permiso");
-      if (objetos.has(ruta)) throw new Error("doble: el permiso no reemplaza un objeto");
+      if (objetos.has(ruta) && !doble.reemplazable) throw new Error("doble: el permiso no reemplaza un objeto");
       objetos.set(ruta, { bytes, tipo });
     },
     async firmarSubida(ruta) {
@@ -467,6 +480,7 @@ export function depositoFalso(): DepositoFalso {
       return [...nombres].map(([nombre, peso]) => ({ nombre, peso }));
     },
     async cabecera(ruta, bytes) {
+      doble.alLeerCabecera?.(ruta);
       if (fallar.cabecera) return null;
       const objeto = objetos.get(ruta);
       return objeto ? objeto.bytes.slice(0, bytes) : null;
@@ -481,7 +495,8 @@ export function depositoFalso(): DepositoFalso {
     },
     async mover(de, a) {
       const objeto = objetos.get(de);
-      if (fallar.mover || !objeto || objetos.has(a)) return false;
+      const aRevision = a.includes("/revision/");
+      if ((aRevision ? fallar.moverARevision : fallar.mover) || !objeto || objetos.has(a)) return false;
       objetos.delete(de);
       objetos.set(a, objeto);
       return true;
@@ -494,4 +509,5 @@ export function depositoFalso(): DepositoFalso {
       return new Map(rutas.filter((r) => objetos.has(r)).map((r) => [r, `https://deposito.sintetico/leer/${encodeURIComponent(r)}?s=${segundos}`]));
     },
   };
+  return doble;
 }

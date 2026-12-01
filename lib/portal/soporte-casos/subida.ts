@@ -10,9 +10,11 @@
  *   2. SUBIDA. El navegador sube directo al depósito, con progreso.
  *   3. REVISIÓN (`prepararAdjuntos`), al enviar y ANTES de crear el mensaje: por cada archivo
  *      se busca el objeto en la carpeta pendiente de la sesión (el navegador solo manda el
- *      identificador), se lee su peso real del depósito y su tipo real del contenido, se
- *      aplican los topes y, si es JPEG, PNG o WebP, se reescribe sin metadatos. Lo que no
- *      pasa se borra y se dice cuál fue y por qué. Si algo no pasa, el mensaje no se crea.
+ *      identificador) y lo primero es MOVERLO a la carpeta de revisión, que no tiene permiso de
+ *      subida: desde ahí el navegador ya no lo puede reemplazar. Sobre esa copia se lee el peso
+ *      real, el tipo real por contenido, los topes (también el de píxeles) y, si es JPEG, PNG o
+ *      WebP, se reescribe sin metadatos. Lo que no pasa se borra y se dice cuál fue y por qué.
+ *      Si algo no pasa, el mensaje no se crea.
  *   4. MENSAJE. La acción llama la función de la base (crear o responder).
  *   5. REGISTRO (`registrarAdjuntos`): cada objeto pasa a su ruta definitiva
  *      `{tenant}/{hilo}/{mensaje}/{archivo}.{ext}` y se registra su fila.
@@ -45,7 +47,7 @@ import {
   type FilaArchivo,
   type HiloDelCaso,
 } from "./base";
-import { BYTES_DE_CABECERA, quitarMetadatos, tipoReal } from "./contenido";
+import { BYTES_DE_CABECERA, excedePixeles, quitarMetadatos, tipoReal } from "./contenido";
 import type { MotivoArchivo } from "./copy";
 import type { DepositoAdjuntos } from "./deposito";
 import {
@@ -53,6 +55,7 @@ import {
   carpetaDefinitiva,
   carpetaPendiente,
   carpetaPendientesDelCliente,
+  carpetaRevision,
   esUuid,
   nombreDeObjeto,
   type Destino,
@@ -83,10 +86,13 @@ export async function emitirPermiso(
   if (!revision.ok) return { ok: false, motivo: revision.motivo };
 
   const carpeta = carpetaPendiente(intento);
-  const yaSubidos = await deposito.listar(carpeta);
-  if (!yaSubidos) return { ok: false, motivo: "permiso" };
-  if (yaSubidos.length >= MAX_ARCHIVOS) return { ok: false, motivo: "demasiados" };
-  if (yaSubidos.length === 0) {
+  // Cuentan los del navegador y los que ya pasaron a revisión en un envío que no entró.
+  const enPendiente = await deposito.listar(carpeta);
+  const enRevision = await deposito.listar(carpetaRevision(intento));
+  if (!enPendiente || !enRevision) return { ok: false, motivo: "permiso" };
+  const yaSubidos = enPendiente.length + enRevision.length;
+  if (yaSubidos >= MAX_ARCHIVOS) return { ok: false, motivo: "demasiados" };
+  if (yaSubidos === 0) {
     const intentos = await deposito.listar(carpetaPendientesDelCliente(intento));
     if (!intentos) return { ok: false, motivo: "permiso" };
     if (intentos.length >= MAX_INTENTOS_PENDIENTES) return { ok: false, motivo: "pendientes" };
@@ -101,12 +107,16 @@ export async function emitirPermiso(
   return { ok: true, archivoId, url };
 }
 
-/** El cliente quitó un archivo antes de enviar: se borra de su carpeta pendiente. */
+/**
+ * El cliente quitó un archivo antes de enviar, o el archivo no llegó a registrarse: se borra
+ * de la carpeta pendiente y de la de revisión (si un envío anterior ya lo había movido).
+ */
 export async function quitarPendiente(deposito: DepositoAdjuntos, intento: Intento, archivoId: string): Promise<void> {
   if (!esUuid(archivoId)) return;
-  const carpeta = carpetaPendiente(intento);
-  const objetos = (await deposito.listar(carpeta)) ?? [];
-  await deposito.borrar(objetos.filter((o) => archivoIdDe(o.nombre) === archivoId).map((o) => `${carpeta}/${o.nombre}`));
+  for (const carpeta of [carpetaPendiente(intento), carpetaRevision(intento)]) {
+    const objetos = (await deposito.listar(carpeta)) ?? [];
+    await deposito.borrar(objetos.filter((o) => archivoIdDe(o.nombre) === archivoId).map((o) => `${carpeta}/${o.nombre}`));
+  }
 }
 
 // ─── 3. La revisión ──────────────────────────────────────────────────────────
@@ -128,7 +138,10 @@ export type ArchivoListo = {
   yaMovido: boolean;
 };
 
-/** Lo que el formulario mandó en el campo de adjuntos: hasta 5 identificadores válidos, sin repetir. */
+/**
+ * Lo que el formulario mandó en el campo de adjuntos: los primeros 5 identificadores válidos,
+ * sin repetir. Lo que venga después del quinto se ignora (el navegador no deja elegir más).
+ */
 export function leerPedidos(crudo: FormDataEntryValue | null): ArchivoPedido[] {
   if (typeof crudo !== "string" || crudo === "") return [];
   let lista: unknown;
@@ -143,7 +156,7 @@ export function leerPedidos(crudo: FormDataEntryValue | null): ArchivoPedido[] {
     const id = (item as { id?: unknown } | null)?.id;
     if (!esUuid(id) || pedidos.some((p) => p.id === id)) continue;
     pedidos.push({ id, nombre: nombreSeguro((item as { nombre?: unknown }).nombre, "bin") });
-    if (pedidos.length > MAX_ARCHIVOS) break;
+    if (pedidos.length >= MAX_ARCHIVOS) break;
   }
   return pedidos;
 }
@@ -178,36 +191,70 @@ export async function prepararAdjuntos(
   if (porRevisar.length === 0) return { ok: true, listos: [] };
 
   const pendiente = carpetaPendiente(intento);
+  const revision = carpetaRevision(intento);
   const enPendiente = await deposito.listar(pendiente);
-  if (!enPendiente) {
+  const enRevisionAntes = await deposito.listar(revision);
+  if (!enPendiente || !enRevisionAntes) {
     anotar("deposito_sin_leer");
     return { ok: false, fallidos: [], sinDeposito: true };
   }
   const definitiva = previo ? carpetaDefinitiva(previo.destino) : null;
   const enDefinitiva = definitiva ? ((await deposito.listar(definitiva)) ?? []) : [];
 
-  const clases: ClaseArchivo[] = (previo?.registrados ?? []).map((r) => r.clase);
-  const listos: ArchivoListo[] = [];
   const fallidos: ArchivoFallido[] = [];
   const falla = (pedido: ArchivoPedido, motivo: MotivoArchivo) => {
     fallidos.push({ id: pedido.id, nombre: pedido.nombre, motivo });
     anotar(`archivo_rechazado:${motivo}`);
   };
+  const delPedido = (lista: { nombre: string }[], id: string) => lista.find((o) => archivoIdDe(o.nombre) === id);
 
+  // 1. Lo que está en la carpeta del navegador pasa a la de revisión ANTES de mirarlo. Lo que
+  //    ya estaba en revisión o en la definitiva (un intento anterior que no terminó) se queda
+  //    donde está, y una copia que el navegador haya vuelto a subir a pendientes se descarta.
+  const dondeEsta = new Map<string, "revision" | "definitiva">();
   for (const pedido of porRevisar) {
-    let objeto = enPendiente.find((o) => archivoIdDe(o.nombre) === pedido.id);
-    let carpeta = pendiente;
-    let yaMovido = false;
-    if (!objeto && definitiva) {
-      objeto = enDefinitiva.find((o) => archivoIdDe(o.nombre) === pedido.id);
-      carpeta = definitiva;
-      yaMovido = true;
-    }
-    if (!objeto) {
-      falla(pedido, "no_subido");
+    const enLaDelNavegador = delPedido(enPendiente, pedido.id);
+    const previoLugar = delPedido(enDefinitiva, pedido.id)
+      ? "definitiva"
+      : delPedido(enRevisionAntes, pedido.id)
+        ? "revision"
+        : null;
+    if (previoLugar) {
+      dondeEsta.set(pedido.id, previoLugar);
+      if (enLaDelNavegador) await deposito.borrar([`${pendiente}/${enLaDelNavegador.nombre}`]);
       continue;
     }
-    const ruta = `${carpeta}/${objeto.nombre}`;
+    if (!enLaDelNavegador) continue;
+    const nombre = enLaDelNavegador.nombre;
+    if (await deposito.mover(`${pendiente}/${nombre}`, `${revision}/${nombre}`)) {
+      dondeEsta.set(pedido.id, "revision");
+    } else {
+      anotar("archivo_sin_aislar");
+      dondeEsta.set(pedido.id, "revision"); // no está: se informa como «no se pudo guardar»
+    }
+  }
+
+  // 2. El peso se lee en la carpeta de revisión, después de mover: es el del objeto que se va a
+  //    revisar, no uno que el navegador pudo cambiar entretanto.
+  const enRevision = (await deposito.listar(revision)) ?? [];
+
+  const clases: ClaseArchivo[] = (previo?.registrados ?? []).map((r) => r.clase);
+  const listos: ArchivoListo[] = [];
+
+  for (const pedido of porRevisar) {
+    const lugar = dondeEsta.get(pedido.id);
+    const objeto =
+      lugar === "definitiva"
+        ? delPedido(enDefinitiva, pedido.id)
+        : lugar === "revision"
+          ? delPedido(enRevision, pedido.id)
+          : undefined;
+    if (!objeto) {
+      falla(pedido, lugar ? "no_guardado" : "no_subido");
+      continue;
+    }
+    const yaMovido = lugar === "definitiva";
+    const ruta = `${yaMovido ? definitiva : revision}/${objeto.nombre}`;
 
     const cabecera = await deposito.cabecera(ruta, BYTES_DE_CABECERA);
     if (!cabecera) {
@@ -215,13 +262,13 @@ export async function prepararAdjuntos(
       continue;
     }
     const tipo = await tipoReal(cabecera);
-    const revision = tipo ? revisarArchivo({ tipo, peso: objeto.peso }) : ({ ok: false, motivo: "tipo" } as const);
-    if (!tipo || !revision.ok) {
+    const resultado = tipo ? revisarArchivo({ tipo, peso: objeto.peso }) : ({ ok: false, motivo: "tipo" } as const);
+    if (!tipo || !resultado.ok) {
       await deposito.borrar([ruta]);
-      falla(pedido, revision.ok ? "tipo" : revision.motivo);
+      falla(pedido, resultado.ok ? "tipo" : resultado.motivo);
       continue;
     }
-    const noCabe = cabeEnElMensaje(clases, revision.clase);
+    const noCabe = cabeEnElMensaje(clases, resultado.clase);
     if (noCabe) {
       await deposito.borrar([ruta]);
       falla(pedido, noCabe);
@@ -235,13 +282,18 @@ export async function prepararAdjuntos(
         falla(pedido, "no_guardado");
         continue;
       }
+      if (await excedePixeles(original)) {
+        await deposito.borrar([ruta]);
+        falla(pedido, "pixeles");
+        continue;
+      }
       const limpio = await quitarMetadatos(original, tipo);
       if (!limpio) {
         await deposito.borrar([ruta]);
         falla(pedido, "ilegible");
         continue;
       }
-      if (limpio.length > topeDe(revision.clase)) {
+      if (limpio.length > topeDe(resultado.clase)) {
         await deposito.borrar([ruta]);
         falla(pedido, "peso_foto");
         continue;
@@ -253,15 +305,15 @@ export async function prepararAdjuntos(
       peso = limpio.length;
     }
 
-    clases.push(revision.clase);
+    clases.push(resultado.clase);
     listos.push({
       id: pedido.id,
-      nombre: nombreSeguro(pedido.nombre, revision.ext),
+      nombre: nombreSeguro(pedido.nombre, resultado.ext),
       tipo,
-      clase: revision.clase,
+      clase: resultado.clase,
       peso,
       ruta,
-      nombreFinal: yaMovido ? objeto.nombre : nombreDeObjeto(pedido.id, revision.ext),
+      nombreFinal: yaMovido ? objeto.nombre : nombreDeObjeto(pedido.id, resultado.ext),
       yaMovido,
     });
   }

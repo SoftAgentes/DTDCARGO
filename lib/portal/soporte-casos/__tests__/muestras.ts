@@ -3,6 +3,7 @@
  * persona ni se guarda en el repo.
  */
 import sharp from "sharp";
+import { crc32 } from "node:zlib";
 
 function ftyp(marca: string, compatibles: string[]): Uint8Array {
   const b = Buffer.alloc(16 + compatibles.length * 4 + 64);
@@ -39,6 +40,21 @@ export async function pngConGps(): Promise<Uint8Array> {
 }
 export async function webpConGps(): Promise<Uint8Array> {
   return new Uint8Array(await lienzo().webp().withExif(EXIF_CON_GPS).toBuffer());
+}
+
+/**
+ * Un PNG cuya cabecera dice `ancho × alto` píxeles. Solo la cabecera es coherente (el CRC
+ * del IHDR se recalcula): sirve para probar el tope de píxeles sin armar una imagen enorme
+ * en memoria, que es justo lo que el tope evita.
+ */
+export async function pngQueDice(ancho: number, alto: number): Promise<Uint8Array> {
+  const b = Buffer.from(await lienzo().png().toBuffer());
+  // Firma (8) · largo (4) · «IHDR» (4) · ancho (4) · alto (4) · … · CRC al final del bloque.
+  b.writeUInt32BE(ancho, 16);
+  b.writeUInt32BE(alto, 20);
+  const largo = b.readUInt32BE(8);
+  b.writeUInt32BE(crc32(b.subarray(12, 16 + largo)) >>> 0, 16 + largo);
+  return new Uint8Array(b);
 }
 
 /** ¿Los bytes llevan EXIF o el modelo del teléfono? */

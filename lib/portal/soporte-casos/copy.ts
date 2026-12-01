@@ -152,6 +152,7 @@ export const COPY = {
       demasiados: "un mensaje lleva hasta 5 archivos.",
       videos: "un mensaje lleva un solo video.",
       ilegible: "no pudimos leer la imagen; puede estar dañada.",
+      pixeles: "la imagen es demasiado grande (más de 50 megapíxeles). Envía una foto normal del teléfono o una captura.",
       no_subido: "no terminó de subir. Adjúntalo de nuevo.",
       no_guardado: "no se pudo guardar. Adjúntalo de nuevo.",
       red: "se cortó la subida. Revisa tu conexión y vuelve a intentar.",
