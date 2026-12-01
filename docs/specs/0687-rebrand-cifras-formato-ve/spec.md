@@ -1397,3 +1397,62 @@ más los fixtures que solo suman `otherCurrencies: []`
 el ancla de dos mutantes en
 `app/studio/_components/__tests__/kpi-cifra-en-tinta-contract.test.tsx` (la
 misma mutación sobre el texto nuevo), esta spec y `.agents/handoffs/sdd-0687-facturas-ves-en-bolivares-20261201.md`.
+
+## 21. Enmienda: Tesorería en dólares, pantallas y formularios (2026-12-01)
+
+**Principio de Sam (2026-12-01, textual):** «Todo el sistema tiene que ser en
+dólares. Si nosotros metemos a un proveedor (como lo hace QuickBooks), por
+ejemplo en yuanes, automáticamente está el factor yuanes, pero se convierte a
+dólares con una tasa que pongamos. Igual pasa con los bolívares: solamente si
+se requiere alguna factura fiscal es que se va a transformar a bolívares.
+Mientras tanto, todo el sistema de visualización va a ser en dólares y los
+reportes en dólares.» Decisiones del mismo día, vía Dir_DTD: documentos sin
+tasa → «Mostrar "Sin tasa"»; formularios «Nueva CxP» y «Registrar pago» →
+«Solo dólares», con el modelo QuickBooks de abajo (Sam no lo objetó).
+
+### 21.1 Pantallas (PR #866, ya en `main`)
+
+- Cola de CxP, tab «Pagos», drawer de la CxP y KPI en USD, calculados en el
+  servidor con el conversor canónico (`usdOrNull` / `sumarEnUsd`, SDD-0572) y
+  la tasa guardada en cada documento. Nada se convierte en el navegador.
+- Documento en VES o CNY sin tasa guardada: el monto va en su moneda con su
+  símbolo (`Bs. 5.000,00`, `¥700,00`) y la etiqueta «Sin tasa», nunca con `$`;
+  queda fuera de los totales en USD y se cuenta aparte («N sin tasa, fuera del
+  total»). «Vencido» avisa sus vencidas sin tasa y la alerta se decide con USD
+  más ese conteo.
+
+### 21.2 Formularios (esta enmienda)
+
+1. El documento se registra en su moneda (USD, VES, CNY o USDT). Fuera de USD y
+   USDT la tasa (Bs. o ¥ por USD) es obligatoria y la escribe quien registra.
+2. El campo de monto lleva el símbolo real de la moneda (`$`, `Bs.`, `¥`,
+   `USDT`), nunca `$` sobre bolívares o yuanes (`NumericInput` suma `CNY` y
+   `USDT`).
+3. Debajo del monto se ve, en vivo, el equivalente en USD con `usdOrNull`
+   (`≈ $1.000,00`).
+4. «Registrar pago» contra una CxP en otra moneda: el pago hereda moneda y tasa
+   de la CxP (RPC de la 0533, sin cambios). El aviso del abono dice
+   «quedan $X (Bs. Y) pendientes»: USD con el original como referencia.
+5. Sin tasa no se guarda, y el motivo va debajo del campo: en «Nueva CxP» el
+   formulario no llama al servidor sin tasa escrita (el servidor ya la exigía:
+   `tasaDelDocumento` + `validateBillInput`, SDD-0569); en «Registrar pago» la
+   acción `registerPaymentFor` rechaza, antes de la RPC, una CxP en VES o CNY
+   sin tasa guardada (`errorPagoSinTasa`), y el formulario lo dice sin dejar
+   confirmar. Las acciones devuelven además `fieldErrors` para ubicar el error.
+
+**No cambia:** lo que se guarda (monto en la moneda del documento, `fx_rate`
+congelada), el asiento contable ni las RPC. Sin migraciones.
+
+**Pruebas:**
+`app/studio/(app)/tesoreria/_components/BillDrawer.formularios-en-dolares.test.tsx`
+y dos casos nuevos en `lib/studio/treasury/__tests__/treasury-payments.test.ts`.
+Mutantes que deben fallar: guardar sin tasa (cliente y servidor), `$` sobre
+VES/CNY, equivalente mal convertido.
+
+**Allowlist exacta (21.2):**
+`app/studio/(app)/tesoreria/_components/{BillDrawer.tsx,monto-en-usd.ts,BillDrawer.formularios-en-dolares.test.tsx}`,
+`app/studio/(app)/tesoreria/actions.ts`,
+`app/studio/_components/ui/NumericInput.tsx`,
+`lib/studio/treasury/{treasury-actions,types}.ts`,
+`lib/studio/treasury/__tests__/treasury-payments.test.ts`, esta spec y
+`.agents/handoffs/tesoreria-formularios-en-dolares.md`.
