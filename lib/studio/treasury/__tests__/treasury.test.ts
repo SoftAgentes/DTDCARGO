@@ -222,8 +222,8 @@ describe("computeTreasuryKpis", () => {
   ];
   const queue = buildPayablesQueue(bills, TODAY);
   const payments = [
-    { amount: 250, paid_at: "2026-06-10" }, // dentro del mes
-    { amount: 100, paid_at: "2026-05-30" }, // mes anterior → fuera
+    { amount: 250, paid_at: "2026-06-10", currency: "USD" as const, fx_rate: null }, // dentro del mes
+    { amount: 100, paid_at: "2026-05-30", currency: "USD" as const, fx_rate: null }, // mes anterior → fuera
   ];
   const kpis = computeTreasuryKpis(queue, payments, TODAY);
 
