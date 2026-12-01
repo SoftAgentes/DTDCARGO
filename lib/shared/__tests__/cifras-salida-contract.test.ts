@@ -59,13 +59,7 @@ const PENDIENTES: Record<string, Cuenta> = {
   // Decisión 10 de §9: el enlace de proveedores usa el idioma del proveedor a propósito.
   "app/p/[token]/provider-format.ts": { enUS: 1, dolar: 0 },
   "app/p/[token]/PackingListFormSection.tsx": { enUS: 4, dolar: 0 },
-  "app/portal/(app)/compras/[code]/page.tsx": { enUS: 2, dolar: 0 },
-  "app/portal/(app)/compras/[code]/_components/PackingListDelProveedor.tsx": { enUS: 2, dolar: 0 },
-  "app/portal/(app)/envios/[code]/_components/PortalShipmentDetailNorte.tsx": { enUS: 1, dolar: 0 },
-  "app/portal/(app)/facturas/[code]/aceptar/page.tsx": { enUS: 1, dolar: 0 },
-  "app/portal/(app)/facturas/[code]/_components/PendingInvoiceGate.tsx": { enUS: 1, dolar: 0 },
-  "app/portal/_components/ReferralShareActions.tsx": { enUS: 0, dolar: 1 },
-  "app/m/erp/_components/MobileErpClient.tsx": { enUS: 0, dolar: 1 },
+  // Portal y móvil: cerrados en la fase 6a (§17).
   "lib/calculadora.ts": { enUS: 0, dolar: 3 },
   "lib/public/cotizador-flete.ts": { enUS: 1, dolar: 1 },
   "components/CalculadoraForm.tsx": { enUS: 1, dolar: 5 },
@@ -307,12 +301,12 @@ describe("contrato de salida de cifras · SDD-0687", () => {
     });
   });
 
-  it("la cuenta congelada es la que dice la spec (§16): 30 archivos, 29 en-US y 29 `$${`", () => {
+  it("la cuenta congelada es la que dice la spec (§16, bajada en §17 fase 6a): 23 archivos, 22 en-US y 27 `$${`", () => {
     const valores = Object.values(PENDIENTES);
     expect({
       archivos: valores.length,
       enUS: valores.reduce((s, c) => s + c.enUS, 0),
       dolar: valores.reduce((s, c) => s + c.dolar, 0),
-    }).toEqual({ archivos: 30, enUS: 29, dolar: 29 });
+    }).toEqual({ archivos: 23, enUS: 22, dolar: 27 });
   });
 });
