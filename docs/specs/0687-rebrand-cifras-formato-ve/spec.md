@@ -4,7 +4,7 @@ title: "Cifras en formato venezolano: punto de miles y coma decimal, al mostrar 
 status: approved
 author: "Claude Worker (Sam)"
 created: 2026-11-20
-updated: 2026-11-30
+updated: 2026-12-01
 supersedes: null
 superseded_by: null
 related: ["0686", "0688", "0629", "0660", "0667", "0704"]
@@ -629,3 +629,263 @@ Documentos:
 No autoriza fusionar, publicar, tocar pantallas de la fase 4 ni salidas de la
 fase 5. La lista de archivos que aún formatean a mano queda en el handoff
 como entrada del contrato de la fase 4.
+
+## 16. Enmienda: fase 4, formato a mano → formateador (2026-12-01)
+
+Fija la allowlist exacta de la fila 4 de §5, el contrato de salida de §6 y el
+estado de la condición de §15.3.1. La fase 4 entra en cinco PR: los cuatro
+grupos por módulo (#846, #847, #848, #849), integrados en el tren #850 sobre
+`main` `26b94f7b5`, y la PR de cierre (rama `SoftAgentes/0687-fase4-cierre`,
+base el tren). No cambia el estado de la spec.
+
+### 16.1 Qué entra, por grupo
+
+| PR | Grupo | Qué cambia |
+|---|---|---|
+| #848 | A · Finanzas núcleo: Facturación, Cobranzas, Contabilidad, Tesorería | Formateadores propios en `en-US` y `$` + `fmtAmount` a mano pasan a `fmtUsd`/`fmtMonto`/`fmtTasa`/`fmtNumero`. `contabilidad/_components/format.ts` usa el helper y suma `fmtUsdSigned` (`($1.234,50)`). El placeholder del monto de la promesa va sin miles (`1234,50`), la forma que el campo acepta |
+| #847 | B · Financiero China, Fiscal, SENIAT | Montos en `$` y `¥` con `fmtMonto`; porcentajes con `fmtNumero`; KPI de SENIAT con `fmtUsdCompact`. Los libros y comprobantes **impresos** de Fiscal conservan `1,234.50` (fase 5) |
+| #849 | C · Comercial: cotizador, órdenes, proveedores, reclamos, costing, tarifas, clientes, fidelización | Montos, porcentajes y peso del estimado (`fmtMedida`) con el helper; los mensajes de error con montos (`payment-types`, `fidelizacion/actions`) usan `fmtUsd` |
+| #846 | D · Reportes, Dirección, Dashboard y operaciones (TMS, despacho, naviera, embarques, SeaRates) | `money()` del Dashboard pasa a `fmtUsdCompact`; el total exacto de «Sin facturar» con `fmtUsd` sobre el decimal en texto; porcentajes, toneladas, CBM, km y calificaciones con `fmtNumero` |
+| cierre | Arreglos de las revisiones y últimos `$` a mano del Studio | Tira de saldos de Conciliación con signo; mensajes de saldo de Tesorería y de identificación de cobro con `fmtUsd`; tarifa por CBM de Reportes, cargo del cambio de destino, costo de la corrida de un agente (4 decimales) y `usd()` de transportistas con el helper; contrato de salida |
+
+### 16.2 Cambios visibles notables
+
+Además del cambio general a `1.234,50`, con «—» para lo no válido (decisión 8 A):
+
+- **Estado de resultados:** antes pintaba `$` + `Math.abs` en todas las filas, así
+  que una pérdida se veía positiva. Ahora lo que resta sale `-$1.234,50` y la
+  utilidad bruta o neta negativa conserva su signo (`-$634,50`).
+- **Conciliación (cierre):** la tira de saldos mostraba `Math.abs`; un saldo
+  bancario sobregirado se veía positivo. Ahora el saldo inicial, el final y la
+  diferencia conservan el signo (`-$1.234,50`); créditos y débitos siguen con
+  su signo fijo (`+$`, `-$`). Los `−` (U+2212) de Contabilidad pasan a guion ASCII.
+- **Libro mayor:** el saldo negativo en paréntesis lleva el `$` dentro: `($1.234,50)`.
+- **Compactos del Dashboard:** `$2.0K` pasa a `$2K`; el negativo, de `$-2.0K` a `-$2K`.
+- **KPI de SENIAT:** `$1.2K` pasa a `$1,2K`; desde un millón, `$1,25M` (antes `$1,250K`).
+- **Porcentajes con coma:** `16,00%`, `40,0%`, `1,25%`.
+- **`fmtNumero` agrupa desde 4 cifras:** `1.234` (antes `toLocaleString("es-VE")`
+  daba `1234`, ICU no agrupa 4 cifras en `es-VE`). Lo mismo `usd()` de
+  transportistas: `$1.234,50`.
+- **Totales de extractos importados (Financiero China):** 2 decimales; antes podían salir 3.
+- **Mensajes de error con montos** (pago sobre el saldo en Cobranzas,
+  Tesorería y al identificar un cobro; asiento que no balancea): `$1.234,50`.
+
+### 16.3 Contrato de salida
+
+`lib/shared/__tests__/cifras-salida-contract.test.ts`, al estilo de
+`app/studio/_components/__tests__/fechas-contract.test.ts`. Recorre `app/`,
+`lib/` y `components/` (sin pruebas) y cuenta por archivo, sin comentarios:
+
+- `enUS`: el literal `"en-US"` fuera de fechas (`Intl.DateTimeFormat`,
+  `toLocaleDateString`, `toLocaleTimeString`, que rige la SDD-0660). Cubre
+  `toLocaleString("en-US")`, `Intl.NumberFormat("en-US")`, el `"en-US"` de un
+  ternario por idioma y `locale: "en-US"` pasado a `formatCbm`.
+- `dolar`: `$${` en una plantilla, el `$` escrito a mano delante de una cifra interpolada.
+
+Fuera del recorrido: los formateadores (`lib/shared/cifras.ts`, `lib/money.ts`)
+y los lectores de archivos ajenos de §6 (`lib/studio/fx/bcv-parser.ts`,
+`lib/studio/partner-finance/statement-parser.ts`,
+`lib/studio/document-import/extract.ts`); la prueba exige que existan.
+
+**Lista congelada al 2026-12-01: 30 archivos, 29 `enUS` y 29 `dolar`.** Falla
+si aparece un archivo nuevo, si uno de la lista suma, o si uno bajó y su cuenta
+no se actualizó. Ninguno es del Studio en pantalla:
+
+| Fase | Archivos (cuenta `enUS`/`dolar`) |
+|---|---|
+| 5 · impresos y PDF | `fiscal/_components/FiscalClient.tsx` (1/0), `fiscal/_components/WithholdingsView.tsx` (1/0), `lib/studio/pdf/factura-pdf.tsx` (1/0), `pdf-doc.tsx` (1/0), `recibo-pdf.tsx` (1/0), `lib/studio/receipts/receipt-template.ts` (1/0) |
+| 5 · WhatsApp, correos y avisos | `lib/studio/quote-types.ts` (0/5), `lib/studio/estimado-lead-notify.ts` (0/3), `lib/portal/referral-invite.ts` (0/2), `lib/news/ceo-brief.ts` (0/2), `lib/studio/agents/runtime/errors.ts` (0/2) |
+| 5 · textos que se guardan en la base | `app/studio/(app)/cn/actions.ts` (0/1), `app/studio/(app)/cotizador/actions.ts` (0/1), `lib/studio/destination-change.ts` (0/1) |
+| 6 · enlace de proveedores (decisión 10) | `app/p/[token]/provider-format.ts` (1/0), `app/p/[token]/PackingListFormSection.tsx` (4/0) |
+| 6 · Portal | `app/portal/(app)/compras/[code]/page.tsx` (2/0), `compras/[code]/_components/PackingListDelProveedor.tsx` (2/0), `envios/[code]/_components/PortalShipmentDetailNorte.tsx` (1/0), `facturas/[code]/aceptar/page.tsx` (1/0), `facturas/[code]/_components/PendingInvoiceGate.tsx` (1/0), `app/portal/_components/ReferralShareActions.tsx` (0/1) |
+| 6 · móvil | `app/m/erp/_components/MobileErpClient.tsx` (0/1) |
+| 6 · web pública e importador de documentos | `lib/calculadora.ts` (0/3), `lib/public/cotizador-flete.ts` (1/1), `components/CalculadoraForm.tsx` (1/5), `components/FclCalculator.tsx` (1/1), `components/TarifasTabs.tsx` (1/0), `components/document-import/DocumentCalculator.tsx` (3/0), `components/document-import/DocumentEditor.tsx` (4/0) |
+
+Mutantes, medidos sobre la cabeza de esta rama: una ocurrencia `$${` nueva en
+`lib/studio/treasury/types.ts` (no listado) → rojo en `nuevos`; quitar una de
+`lib/studio/quote-types.ts` (listado) → rojo en `desactualizados`; sumar un
+`toLocaleString("en-US")` a `FiscalClient.tsx` → rojo en `crecieron`.
+
+Límites del contrato: no mira `toFixed` en pantalla (tiene usos internos
+legítimos: valores de campos, claves, geometría SVG), ni un `$` suelto en JSX
+delante de `{cifra}`, ni un `toLocaleString("es-VE")` sin agrupar. Esos casos
+los cubrieron las búsquedas de cada grupo (ver los handoffs de la fase 4).
+
+### 16.4 Lo que queda para las fases 5 y 6
+
+- **Fase 5:** libros y comprobantes impresos de Fiscal (`PrintLayout`), PDF
+  (factura, estado de cuenta, recibo) y recibo imprimible de cobranza
+  (decisión 4 de §9); CSV y Excel (decisión 9; `buildCostingCsv`, libros
+  SENIAT, retenciones, `reports/builder-types`); correos (`invoice_overdue`
+  con `total_usd` en `cobranzas/actions.ts`, estimado web, referidos, aviso de
+  pago reportado); WhatsApp del estimado (`buildQuoteBreakdown`, con volumen en
+  `toFixed(3)`); recordatorios de cobranza (`RecordatoriosDrawer`); el resumen
+  del CEO y los mensajes del presupuesto de agentes; las notas que se guardan en la base.
+- **Fase 6:** Portal, móvil, enlace de proveedores (decisión 10), calculadoras
+  y cotizador de la web pública, importador de documentos.
+- **Pasada de medidas (sin fase asignada):** peso y CBM de las filas del packing
+  list del Studio (`Num`, 2 y 3 decimales fijos) siguen sin `fmtMedida`.
+- `usdConSigno` de transportistas conserva el `−` (U+2212) delante del `$`; no
+  se cambió para no mover un signo visible sin decisión.
+
+### 16.5 Estado de la condición de §15.3.1
+
+- **Fase 4:** cerrada en código cuando el tren #850 y esta PR entren a `main`.
+  Los tres pendientes que listaba §15.3.1 (`embarques-sin-facturar/page.tsx`,
+  `SinFacturarCard.tsx`, `TesoreriaClient.tsx`) entraron con #846 y #848.
+- **Falta para poder publicar:** las salidas de §15.3 que ya cambiaron con la
+  fase 3 sin tocar sus archivos (correo y Telegram del pago reportado, correo
+  de resolución, WhatsApp del estimado, rendición imprimible, WhatsApp del
+  recibo del empleado) deben cerrarse en la fase 5/6 **o devolverse a su
+  formato viejo**; esa decisión es del Director. El PDF de estado de cuenta y
+  los impresos fiscales quedan en `1,234.50` hasta la fase 5 y la decisión 4,
+  aceptado por el Director el 2026-12-01.
+- Fusionar y publicar siguen pidiendo cada uno su autorización.
+
+### 16.6 Allowlist exacta
+
+Grupo A, #848 (`SoftAgentes/0687-fase4-a-finanzas`):
+
+- `.agents/handoffs/sdd-0687-fase4-a-finanzas-20261201.md`
+- `app/studio/(app)/cobranzas/_components/CobranzaDrawer.pista.test.ts`
+- `app/studio/(app)/cobranzas/_components/CobranzaDrawer.tsx`
+- `app/studio/(app)/cobranzas/_components/CobranzasClient.tsx`
+- `app/studio/(app)/cobranzas/_components/IdentifyPaymentDrawer.tsx`
+- `app/studio/(app)/cobranzas/_components/PendingReportsNotice.test.tsx`
+- `app/studio/(app)/cobranzas/_components/PendingReportsNotice.tsx`
+- `app/studio/(app)/contabilidad/__tests__/cierre-excepcion-pantalla.test.tsx`
+- `app/studio/(app)/contabilidad/__tests__/cifras-signos.test.tsx`
+- `app/studio/(app)/contabilidad/__tests__/format.test.ts`
+- `app/studio/(app)/contabilidad/__tests__/por-contabilizar.test.tsx`
+- `app/studio/(app)/contabilidad/__tests__/reportes-tab.test.tsx`
+- `app/studio/(app)/contabilidad/_components/ActivosFijosTab.tsx`
+- `app/studio/(app)/contabilidad/_components/AssetDrawer.tsx`
+- `app/studio/(app)/contabilidad/_components/ConciliacionTab.tsx`
+- `app/studio/(app)/contabilidad/_components/EntryDrawer.tsx`
+- `app/studio/(app)/contabilidad/_components/LibroDiarioTab.tsx`
+- `app/studio/(app)/contabilidad/_components/LibroMayorTab.tsx`
+- `app/studio/(app)/contabilidad/_components/LineMatchDrawer.tsx`
+- `app/studio/(app)/contabilidad/_components/ReportesTab.tsx`
+- `app/studio/(app)/contabilidad/_components/StatementDrawer.tsx`
+- `app/studio/(app)/contabilidad/_components/format.ts`
+- `app/studio/(app)/contabilidad/actions.ts`
+- `app/studio/(app)/facturacion/[code]/page.tsx`
+- `app/studio/(app)/facturacion/_components/FacturacionClient.cifras.test.tsx`
+- `app/studio/(app)/facturacion/_components/FacturacionClient.tsx`
+- `app/studio/(app)/facturacion/_components/InvoiceDetailClient.tsx`
+- `app/studio/(app)/facturacion/_components/InvoiceDrawer.tsx`
+- `app/studio/(app)/facturacion/_components/StudioInvoicePaymentReports.tsx`
+- `app/studio/(app)/tesoreria/_components/BillDrawer.tsx`
+- `app/studio/(app)/tesoreria/_components/TesoreriaClient.cxp-saldada.test.tsx`
+- `app/studio/(app)/tesoreria/_components/TesoreriaClient.tsx`
+
+Grupo B, #847 (`SoftAgentes/0687-fase4-b-fiscal-china`):
+
+- `.agents/handoffs/sdd-0687-fase4-b-fiscal-china-20261201.md`
+- `app/studio/(app)/financiero-china/_components/ChargesTab.tsx`
+- `app/studio/(app)/financiero-china/_components/ClaimOffsetsTab.tsx`
+- `app/studio/(app)/financiero-china/_components/ConversionsTab.tsx`
+- `app/studio/(app)/financiero-china/_components/CreditNoteDrawer.tsx`
+- `app/studio/(app)/financiero-china/_components/ImportStatementDrawer.tsx`
+- `app/studio/(app)/financiero-china/_components/LedgerTab.tsx`
+- `app/studio/(app)/financiero-china/_components/PartnerAlertsBanner.test.tsx`
+- `app/studio/(app)/financiero-china/_components/PartnerAlertsBanner.tsx`
+- `app/studio/(app)/financiero-china/_components/ReconciliationTab.tsx`
+- `app/studio/(app)/financiero-china/_components/StatementDetail.tsx`
+- `app/studio/(app)/fiscal/_components/FiscalClient.tsx`
+- `app/studio/(app)/fiscal/_components/WithholdingDrawer.test.tsx`
+- `app/studio/(app)/fiscal/_components/WithholdingDrawer.tsx`
+- `app/studio/(app)/fiscal/_components/WithholdingsView.tsx`
+- `app/studio/(app)/fiscal/_components/cifras-en-pantalla.test.tsx`
+- `app/studio/(app)/seniat/_components/CostHelpers.tsx`
+- `app/studio/(app)/seniat/_components/CreateFilingDrawer.tsx`
+- `app/studio/(app)/seniat/_components/CustomsAgentsTab.tsx`
+- `app/studio/(app)/seniat/_components/CustomsFilingsList.tsx`
+- `app/studio/(app)/seniat/_components/CustomsKpis.tsx`
+- `app/studio/(app)/seniat/_components/CustomsTaxTab.tsx`
+- `app/studio/(app)/seniat/_components/FilingDetailDrawer.tsx`
+- `app/studio/(app)/seniat/_components/cifras-en-pantalla.test.tsx`
+
+Grupo C, #849 (`SoftAgentes/0687-fase4-c-comercial`):
+
+- `.agents/handoffs/sdd-0687-fase4-c-comercial-20261201.md`
+- `app/studio/(app)/clientes/[markbox]/estado-de-cuenta/page.tsx`
+- `app/studio/(app)/clientes/_components/DeliveryAddressesCard.tsx`
+- `app/studio/(app)/costing/_components/CostEditorDrawer.tsx`
+- `app/studio/(app)/costing/_components/CostingClient.sin-tasa.test.tsx`
+- `app/studio/(app)/costing/_components/CostingClient.tsx`
+- `app/studio/(app)/cotizador/[code]/page.tsx`
+- `app/studio/(app)/cotizador/__tests__/cifras-comercial.test.tsx`
+- `app/studio/(app)/cotizador/_components/CotizadorClient.tsx`
+- `app/studio/(app)/cotizador/_components/QuoteDrawer.tsx`
+- `app/studio/(app)/fidelizacion/_components/FidelizacionClient.tsx`
+- `app/studio/(app)/fidelizacion/actions.ts`
+- `app/studio/(app)/ordenes-compra/_components/OrdenesCompraClient.tsx`
+- `app/studio/(app)/ordenes-compra/_components/PoDrawer.tsx`
+- `app/studio/(app)/ordenes-venta/_components/OrdenesVentaClient.tsx`
+- `app/studio/(app)/ordenes-venta/_components/OvDrawer.tsx`
+- `app/studio/(app)/proveedores/_components/PackingListDrawer.tsx`
+- `app/studio/(app)/proveedores/_components/PackingListsTab.tsx`
+- `app/studio/(app)/proveedores/_components/ProveedoresClient.tsx`
+- `app/studio/(app)/proveedores/_components/ReclamosTab.tsx`
+- `app/studio/(app)/proveedores/_components/ScorecardTab.tsx`
+- `app/studio/(app)/reclamos/_components/ReclamosClient.tsx`
+- `app/studio/(app)/tarifas/_components/ImportRatesDrawer.tsx`
+- `app/studio/(app)/tarifas/_components/TarifasClient.tsx`
+- `lib/studio/payment-types.ts`
+- `lib/studio/price-books/price-book-types.ts`
+
+Grupo D, #846 (`SoftAgentes/0687-fase4-d-reportes-ops`):
+
+- `.agents/handoffs/sdd-0687-fase4-d-reportes-ops.md`
+- `app/studio/(app)/dashboard/_components/RecentQuotesCard.tsx`
+- `app/studio/(app)/debug/_components/SeaRatesTab.tsx`
+- `app/studio/(app)/despacho/_components/ActiveOdsPanel.tsx`
+- `app/studio/(app)/despacho/_components/CreateOdDrawer.tsx`
+- `app/studio/(app)/despacho/_components/DispatchQueueTable.tsx`
+- `app/studio/(app)/despacho/actions.ts`
+- `app/studio/(app)/despacho/dashboard/_components/DispatchDashboardClient.tsx`
+- `app/studio/(app)/direccion/_components/FinanceHealthCard.tsx`
+- `app/studio/(app)/direccion/_components/SinFacturarCard.test.tsx`
+- `app/studio/(app)/direccion/_components/SinFacturarCard.tsx`
+- `app/studio/(app)/embarques/_components/EmbarquesClient.tsx`
+- `app/studio/(app)/embarques/_components/FacturarContenedor.tsx`
+- `app/studio/(app)/embarques/_components/ShipmentDetailDrawer.tsx`
+- `app/studio/(app)/embarques/_components/__tests__/EmbarquesClient.facturar.test.tsx`
+- `app/studio/(app)/naviera/_components/AssignCargoDrawer.tsx`
+- `app/studio/(app)/naviera/_components/ConsolidationDrawer.tsx`
+- `app/studio/(app)/naviera/_components/NavieraClient.tsx`
+- `app/studio/(app)/reportes/_components/BuilderView.tsx`
+- `app/studio/(app)/reportes/_components/ReportesClient.tsx`
+- `app/studio/(app)/reportes/embarques-sin-facturar/page.test.tsx`
+- `app/studio/(app)/reportes/embarques-sin-facturar/page.tsx`
+- `app/studio/(app)/tms/_components/DriversTab.tsx`
+- `app/studio/(app)/tms/_components/FleetTab.tsx`
+- `app/studio/(app)/tms/_components/GpsLiveTab.tsx`
+- `app/studio/(app)/tms/_components/IncidentsTab.tsx`
+- `app/studio/(app)/tms/_components/RouteDrawer.tsx`
+- `lib/studio/dashboard/__tests__/dashboard-kpi-queries.test.ts`
+- `lib/studio/dashboard/dashboard-kpi-queries.ts`
+- `lib/studio/dashboard/dashboard-types.test.ts`
+- `lib/studio/direccion/__tests__/queries.test.ts`
+- `lib/studio/direccion/queries.ts`
+- `lib/studio/naviera/__tests__/capacity-guard.test.ts`
+- `lib/studio/naviera/types.ts`
+
+Cierre (`SoftAgentes/0687-fase4-cierre`):
+
+- `app/studio/(app)/contabilidad/_components/ConciliacionTab.tsx` (también en A)
+- `app/studio/(app)/contabilidad/__tests__/conciliacion-saldos.test.tsx`
+- `lib/studio/treasury/types.ts`
+- `lib/studio/treasury/__tests__/treasury.test.ts`
+- `lib/studio/collections-actions.ts`
+- `app/studio/(app)/reportes/_components/ReportesClient.tsx` (también en D)
+- `app/studio/(app)/tracking/[id]/_components/ChangeDestinationModal.tsx`
+- `app/studio/(app)/admin/agentes/_components/RunAgentModal.tsx`
+- `lib/studio/freight-carriers/types.ts`
+- `lib/shared/__tests__/cifras-salida-contract.test.ts`
+- `docs/specs/0687-rebrand-cifras-formato-ve/spec.md`
+- `.agents/handoffs/sdd-0687-fase4-cierre-20261201.md`
+
+No toca `lib/shared/cifras.ts` ni `lib/money.ts`. No autoriza fusionar,
+publicar ni tocar salidas de las fases 5 y 6.
