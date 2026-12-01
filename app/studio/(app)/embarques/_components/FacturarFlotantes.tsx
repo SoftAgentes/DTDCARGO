@@ -19,7 +19,8 @@
  */
 
 import { useId, useRef, useState, type ReactNode, type RefObject } from "react";
-import { fmtNumero, fmtUsd } from "@/lib/money";
+import { fmtNumero } from "@/lib/shared/cifras";
+import { fmtUsd } from "@/lib/money";
 import {
   calcInvoiceTotals,
   draftToLines,
@@ -75,6 +76,11 @@ function datosDeCliente(c: ClienteDeContenedor): string {
 
 // ── La ventana flotante ──────────────────────────────────────
 
+/**
+ * Una ventana flotante: título fijo arriba, cuerpo que se desplaza solo y barra de acciones fija abajo, siempre
+ * a la vista aunque la lista sea larga. Con varias ventanas apiladas solo la de abajo pinta el velo y el
+ * desenfoque (`hayDebajo` en las de arriba), para que no se acumulen.
+ */
 function Flotante({
   titulo,
   onCerrar,
@@ -82,6 +88,8 @@ function Flotante({
   initialFocusRef,
   anchoMax,
   testId,
+  hayDebajo = false,
+  acciones,
   children,
 }: {
   titulo: ReactNode;
@@ -90,6 +98,10 @@ function Flotante({
   initialFocusRef?: RefObject<HTMLElement | null>;
   anchoMax: number;
   testId: string;
+  /** Hay otra ventana de Facturar debajo: esta no repite el velo. */
+  hayDebajo?: boolean;
+  /** Barra de acciones, fija al pie. */
+  acciones: ReactNode;
   children: ReactNode;
 }) {
   const panelRef = useRef<HTMLDivElement | null>(null);
@@ -97,20 +109,22 @@ function Flotante({
   useDialogA11y(panelRef, { onClose: onCerrar, pending, initialFocusRef });
   return (
     <div
+      data-velo={hayDebajo ? "false" : "true"}
       onClick={(e) => {
         if (e.target === e.currentTarget && !pending) onCerrar();
       }}
       style={{
         position: "fixed",
         inset: 0,
-        background: "var(--scrim, rgba(15, 30, 61, 0.45))",
-        backdropFilter: "var(--scrim-blur)",
-        WebkitBackdropFilter: "var(--scrim-blur)",
+        background: hayDebajo ? "transparent" : "var(--scrim)",
+        backdropFilter: hayDebajo ? undefined : "var(--scrim-blur)",
+        WebkitBackdropFilter: hayDebajo ? undefined : "var(--scrim-blur)",
+        // El sistema no define una escala de capas: queda por encima del aviso (150) y de los paneles (<= 99).
         zIndex: 200,
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
-        padding: 16,
+        padding: "var(--s-4)",
       }}
     >
       <div
@@ -120,33 +134,57 @@ function Flotante({
         aria-labelledby={tituloId}
         tabIndex={-1}
         data-testid={testId}
+        className="fact-win"
         style={{
           background: "var(--bg-surface)",
           color: "var(--ink)",
           width: "100%",
           maxWidth: anchoMax,
-          maxHeight: "calc(100dvh - 32px)",
-          overflowY: "auto",
+          maxHeight: "calc(100dvh - 2 * var(--s-4))",
+          overflow: "hidden",
           borderRadius: "var(--r-lg)",
           border: "1px solid var(--border)",
-          boxShadow: "0 24px 64px rgba(0,0,0,0.18)",
-          padding: 22,
+          boxShadow: "var(--shadow-pop)",
+          padding: "var(--s-5)",
           display: "flex",
           flexDirection: "column",
-          gap: 14,
+          gap: "var(--s-3)",
         }}
       >
-        <h2 id={tituloId} className="studio-display" style={{ margin: 0, font: "800 18px/1.2 var(--f-display)" }}>
+        <h2 id={tituloId} className="studio-display" style={{ margin: 0, font: "800 var(--t-seccion)/1.2 var(--f-display)" }}>
           {titulo}
         </h2>
-        {children}
+        <div
+          data-testid="flotante-cuerpo"
+          style={{
+            flex: "1 1 auto",
+            minHeight: 0,
+            overflowY: "auto",
+            display: "flex",
+            flexDirection: "column",
+            gap: "var(--s-3)",
+            // Deja ver el anillo de foco de los bordes sin recortarlo.
+            padding: "2px",
+          }}
+        >
+          {children}
+        </div>
+        <div data-testid="flotante-acciones" style={ACCIONES}>
+          {acciones}
+        </div>
+        {/* En móvil (< 768 px) los botones de estas ventanas miden 44 px de alto; el sistema de botones no cambia. */}
+        <style>{`
+          @media (max-width: 767.98px) {
+            .fact-win .studio-btn { min-height: 44px; }
+          }
+        `}</style>
       </div>
     </div>
   );
 }
 
 const TH = {
-  font: "700 11px/1 var(--f-sans)",
+  font: "700 var(--t-piso)/1 var(--f-sans)",
   letterSpacing: "0.08em",
   textTransform: "uppercase" as const,
   color: "var(--ink-soft)",
@@ -155,7 +193,7 @@ const TH = {
   whiteSpace: "nowrap" as const,
 };
 const TD = {
-  font: "500 13px/1.3 var(--f-mono)",
+  font: "500 var(--t-cuerpo-compacto)/1.3 var(--f-mono)",
   color: "var(--ink)",
   textAlign: "right" as const,
   padding: "var(--s-2)",
@@ -163,8 +201,8 @@ const TD = {
   whiteSpace: "nowrap" as const,
   verticalAlign: "top" as const,
 };
-const FILA_TOTAL = { display: "flex", justifyContent: "space-between", gap: "var(--s-3)", font: "500 13px/1.4 var(--f-sans)" };
-const ACCIONES = { display: "flex", flexWrap: "wrap" as const, justifyContent: "flex-end", gap: 8 };
+const FILA_TOTAL = { display: "flex", justifyContent: "space-between", gap: "var(--s-3)", font: "500 var(--t-cuerpo-compacto)/1.4 var(--f-sans)" };
+const ACCIONES = { display: "flex", flexWrap: "wrap" as const, justifyContent: "flex-end", gap: "var(--s-2)", flex: "0 0 auto" };
 
 // ── Previsualización ─────────────────────────────────────────
 
@@ -179,6 +217,7 @@ export function Previsualizacion({
   onCancelar,
   onEditar,
   onFacturar,
+  hayDebajo = false,
 }: {
   cliente: ClienteDeContenedor;
   contenedor: string;
@@ -192,6 +231,8 @@ export function Previsualizacion({
   onCancelar: () => void;
   onEditar: () => void;
   onFacturar: () => void;
+  /** Hay otra ventana debajo (la lista de «Facturar todo»): sin velo propio. */
+  hayDebajo?: boolean;
 }) {
   const cancelarRef = useRef<HTMLButtonElement | null>(null);
   const comparacion = preorden && original ? compararLineas(original, preorden.lines) : null;
@@ -206,12 +247,31 @@ export function Previsualizacion({
       initialFocusRef={cancelarRef}
       anchoMax={720}
       testId="previsualizacion"
+      hayDebajo={hayDebajo}
+      acciones={
+        <>
+          <button ref={cancelarRef} type="button" className="studio-btn studio-btn-ghost studio-btn-sm" onClick={onCancelar}>
+            Cancelar
+          </button>
+          <button
+            type="button"
+            className="studio-btn studio-btn-sm"
+            onClick={onEditar}
+            disabled={!preorden || preorden.currency !== "USD"}
+          >
+            Editar ítems y precios
+          </button>
+          <button type="button" className="studio-btn studio-btn-sm studio-btn-primary" onClick={onFacturar} disabled={!emitible}>
+            Facturar
+          </button>
+        </>
+      }
     >
       <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "var(--s-2)" }}>
         <Badge tone="info" size="sm">
           PREVISUALIZACIÓN
         </Badge>
-        <span style={{ font: "500 12.5px/1.4 var(--f-sans)", color: "var(--ink-soft)" }}>
+        <span style={{ font: "500 var(--t-caption)/1.4 var(--f-sans)", color: "var(--ink-soft)" }}>
           {preorden ? `Pre-orden ${preorden.invoiceCode} · ` : ""}todavía no es factura: no se emite hasta «Sí, emitir».
         </span>
       </div>
@@ -222,14 +282,14 @@ export function Previsualizacion({
           display: "grid",
           gridTemplateColumns: "max-content 1fr",
           columnGap: "var(--s-3)",
-          rowGap: 4,
-          font: "500 13px/1.4 var(--f-sans)",
+          rowGap: "var(--s-1)",
+          font: "500 var(--t-cuerpo-compacto)/1.4 var(--f-sans)",
         }}
       >
         <dt style={{ color: "var(--ink-soft)" }}>Cliente</dt>
         <dd style={{ margin: 0 }}>
           {cliente.clientName}{" "}
-          <span style={{ font: "700 12px/1 var(--f-mono)" }}>{cliente.clientMarkbox}</span>
+          <span style={{ font: "700 var(--t-caption)/1 var(--f-mono)" }}>{cliente.clientMarkbox}</span>
         </dd>
         <dt style={{ color: "var(--ink-soft)" }}>Contenedor</dt>
         <dd style={{ margin: 0 }}>{contenedor}</dd>
@@ -238,7 +298,7 @@ export function Previsualizacion({
       </dl>
 
       {cargando && !preorden && (
-        <p role="status" style={{ margin: 0, font: "500 13px/1.4 var(--f-sans)", color: "var(--ink-soft)" }}>
+        <p role="status" style={{ margin: 0, font: "500 var(--t-cuerpo-compacto)/1.4 var(--f-sans)", color: "var(--ink-soft)" }}>
           Cargando la pre-orden…
         </p>
       )}
@@ -246,8 +306,8 @@ export function Previsualizacion({
       {preorden && (
         <>
           {huboCambios && (
-            <p data-testid="nota-cambios" style={{ margin: 0, font: "600 12.5px/1.4 var(--f-sans)" }}>
-              <span aria-hidden="true" style={{ display: "inline-block", width: 10, height: 10, borderRadius: 2, background: "var(--accion-tint)", border: "1px solid var(--border)", marginRight: 6 }} />
+            <p data-testid="nota-cambios" style={{ margin: 0, font: "600 var(--t-caption)/1.4 var(--f-sans)" }}>
+              <span aria-hidden="true" style={{ display: "inline-block", width: 10, height: 10, borderRadius: 2, background: "var(--accion-tint)", border: "1px solid var(--border)", marginRight: "var(--s-2)" }} />
               Resaltado: lo que cambiaste respecto de la pre-orden
               {comparacion && comparacion.quitadas > 0
                 ? ` (quitaste ${comparacion.quitadas === 1 ? "1 línea" : `${comparacion.quitadas} líneas`})`
@@ -256,7 +316,7 @@ export function Previsualizacion({
             </p>
           )}
           {nueva && (
-            <p style={{ margin: 0, font: "500 12.5px/1.4 var(--f-sans)", color: "var(--ink-soft)" }}>
+            <p style={{ margin: 0, font: "500 var(--t-caption)/1.4 var(--f-sans)", color: "var(--ink-soft)" }}>
               Pre-orden nueva: el cliente no tenía una en este contenedor.
             </p>
           )}
@@ -279,18 +339,18 @@ export function Previsualizacion({
                   const fondo = cambiada ? { background: "var(--accion-tint)" } : {};
                   return (
                     <tr key={i} data-cambiada={cambiada ? "true" : undefined}>
-                      <td style={{ ...TD, ...fondo, font: "500 13px/1.35 var(--f-sans)", textAlign: "left", whiteSpace: "normal" }}>
+                      <td style={{ ...TD, ...fondo, font: "500 var(--t-cuerpo-compacto)/1.35 var(--f-sans)", textAlign: "left", whiteSpace: "normal" }}>
                         {l.desc}
                         {cambiada && (
                           <span
                             data-testid="marca-cambiada"
                             style={{
                               display: "inline-block",
-                              marginLeft: 6,
+                              marginLeft: "var(--s-2)",
                               padding: "1px 6px",
                               border: "1px solid var(--border)",
                               borderRadius: "var(--r-sm)",
-                              font: "700 10.5px/1.4 var(--f-sans)",
+                              font: "700 var(--t-piso)/1.4 var(--f-sans)",
                               color: "var(--ink)",
                               verticalAlign: "middle",
                             }}
@@ -309,18 +369,18 @@ export function Previsualizacion({
             </table>
           </div>
 
-          <div style={{ display: "flex", flexDirection: "column", gap: 4, marginLeft: "auto", minWidth: 240 }}>
+          <div style={{ display: "flex", flexDirection: "column", gap: "var(--s-1)", marginLeft: "auto", minWidth: 240 }}>
             <div style={FILA_TOTAL}>
               <span>Subtotal</span>
-              <span data-testid="preview-base" style={{ font: "600 13px/1.4 var(--f-mono)" }}>{fmtUsd(preorden.base)}</span>
+              <span data-testid="preview-base" style={{ font: "600 var(--t-cuerpo-compacto)/1.4 var(--f-mono)" }}>{fmtUsd(preorden.base)}</span>
             </div>
             <div style={FILA_TOTAL}>
               <span>IVA{preorden.ivaRate > 0 ? ` ${fmtNumero(preorden.ivaRate)} %` : ""}</span>
-              <span data-testid="preview-iva" style={{ font: "600 13px/1.4 var(--f-mono)" }}>{fmtUsd(preorden.iva)}</span>
+              <span data-testid="preview-iva" style={{ font: "600 var(--t-cuerpo-compacto)/1.4 var(--f-mono)" }}>{fmtUsd(preorden.iva)}</span>
             </div>
-            <div style={{ ...FILA_TOTAL, font: "800 15px/1.3 var(--f-sans)", borderTop: "1px solid var(--border)", paddingTop: 6 }}>
+            <div style={{ ...FILA_TOTAL, font: "800 var(--t-tarjeta)/1.3 var(--f-sans)", borderTop: "1px solid var(--border)", paddingTop: "var(--s-2)" }}>
               <span>Total</span>
-              <span data-testid="preview-total" style={{ font: "800 18px/1.2 var(--f-mono)" }}>{fmtUsd(preorden.total)}</span>
+              <span data-testid="preview-total" style={{ font: "800 var(--t-seccion)/1.2 var(--f-mono)" }}>{fmtUsd(preorden.total)}</span>
             </div>
           </div>
 
@@ -345,22 +405,6 @@ export function Previsualizacion({
         </Aviso>
       )}
 
-      <div style={ACCIONES}>
-        <button ref={cancelarRef} type="button" className="studio-btn studio-btn-ghost studio-btn-sm" onClick={onCancelar}>
-          Cancelar
-        </button>
-        <button
-          type="button"
-          className="studio-btn studio-btn-sm"
-          onClick={onEditar}
-          disabled={!preorden || preorden.currency !== "USD"}
-        >
-          Editar ítems y precios
-        </button>
-        <button type="button" className="studio-btn studio-btn-sm studio-btn-primary" onClick={onFacturar} disabled={!emitible}>
-          Facturar
-        </button>
-      </div>
     </Flotante>
   );
 }
@@ -376,6 +420,8 @@ export function EditorPreorden({
   error,
   onDescartar,
   onGuardar,
+  cargando = false,
+  hayDebajo = true,
 }: {
   cliente: ClienteDeContenedor;
   /** Líneas de partida: las de la pre-orden, o ninguna si el cliente no tiene (§4). */
@@ -387,6 +433,10 @@ export function EditorPreorden({
   error?: string;
   onDescartar: () => void;
   onGuardar: (lineas: InvoiceLine[]) => void;
+  /** Se lee el IVA o se relee la pre-orden (tras un conflicto): «Guardar» espera. */
+  cargando?: boolean;
+  /** Hay otra ventana debajo; el editor casi siempre va sobre la previsualización. */
+  hayDebajo?: boolean;
 }) {
   const [draft, setDraft] = useState<DraftInvoiceLine[]>(() => linesToDraft(lineas));
   const [errorLocal, setErrorLocal] = useState<string | undefined>();
@@ -403,6 +453,7 @@ export function EditorPreorden({
     setDraft((d) => (d.length === 1 ? d : d.filter((_, k) => k !== i)));
   }
   function guardar() {
+    if (cargando) return;
     const lines = draftToLines(draft);
     if (lines.length === 0) {
       setErrorLocal("Agrega al menos una línea con concepto y precio.");
@@ -417,6 +468,16 @@ export function EditorPreorden({
   }
 
   const mensaje = errorLocal ?? error;
+  // Por qué «Guardar» está apagado cuando no es por un guardado en curso.
+  const avisoLectura = pending
+    ? null
+    : cargando && !iva
+      ? "Leyendo IVA… «Guardar» se activa cuando termine."
+      : cargando
+        ? "Releyendo la pre-orden… «Guardar» se activa cuando termine."
+        : !iva
+          ? "No se pudo leer el IVA: «Guardar» no está disponible. Descarta y vuelve a abrir esta ventana."
+          : null;
 
   return (
     <Flotante
@@ -428,8 +489,25 @@ export function EditorPreorden({
       initialFocusRef={primerCampoRef}
       anchoMax={760}
       testId="editor-preorden"
+      hayDebajo={hayDebajo}
+      acciones={
+        <>
+          <button type="button" className="studio-btn studio-btn-ghost studio-btn-sm" onClick={onDescartar} disabled={pending}>
+            Descartar cambios
+          </button>
+          <button
+            type="button"
+            className="studio-btn studio-btn-sm studio-btn-primary"
+            onClick={guardar}
+            disabled={pending || !iva || cargando}
+            aria-busy={pending || undefined}
+          >
+            {pending ? "Guardando…" : "Guardar y volver a la previsualización"}
+          </button>
+        </>
+      }
     >
-      <p style={{ margin: 0, font: "400 13px/1.5 var(--f-sans)", color: "var(--ink-soft)" }}>
+      <p style={{ margin: 0, font: "400 var(--t-cuerpo-compacto)/1.5 var(--f-sans)", color: "var(--ink-soft)" }}>
         {nueva
           ? "El cliente no tiene pre-orden en este contenedor. Al guardar se crea, sin emitir, y vuelves a la previsualización."
           : "Los cambios se guardan en la pre-orden, sin emitir, y vuelves a la previsualización."}
@@ -441,7 +519,7 @@ export function EditorPreorden({
           + Agregar línea
         </button>
       </div>
-      <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+      <div style={{ display: "flex", flexDirection: "column", gap: "var(--s-2)" }}>
         {draft.map((l, idx) => {
           const subtotal = (Number(l.qty) || 0) * (Number(l.unitPrice) || 0);
           return (
@@ -498,10 +576,10 @@ export function EditorPreorden({
                 <div
                   style={{
                     gridColumn: "1 / -1",
-                    font: "500 10.5px/1 var(--f-mono)",
+                    font: "500 var(--t-piso)/1 var(--f-mono)",
                     color: "var(--ink-soft)",
                     textAlign: "right",
-                    marginTop: -2,
+                    marginTop: "calc(-1 * var(--s-1))",
                   }}
                 >
                   importe {fmtUsd(Math.round(subtotal * 100) / 100)}
@@ -513,8 +591,12 @@ export function EditorPreorden({
       </div>
 
       <style>{`
-        .fact-linea { display: grid; grid-template-columns: 1fr 90px 130px 28px; gap: 8px; align-items: start; }
+        .fact-linea { display: grid; grid-template-columns: 1fr 90px 130px 28px; gap: var(--s-2); align-items: start; }
         .fact-quitar { height: 38px; }
+        @media (max-width: 767.98px) {
+          .fact-linea { grid-template-columns: 1fr 90px 130px 44px; }
+          .fact-quitar { height: 44px; width: 44px; }
+        }
         /* Por debajo de 480 px: el concepto en su fila; cantidad, precio y quitar en la siguiente. */
         @media (max-width: 479.98px) {
           .fact-linea { grid-template-columns: 1fr 1fr 44px; }
@@ -524,20 +606,26 @@ export function EditorPreorden({
       `}</style>
 
       {totals && (
-        <div style={{ display: "flex", flexDirection: "column", gap: 4, marginLeft: "auto", minWidth: 240 }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: "var(--s-1)", marginLeft: "auto", minWidth: 240 }}>
           <div style={FILA_TOTAL}>
             <span>Subtotal</span>
-            <span data-testid="editor-base" style={{ font: "600 13px/1.4 var(--f-mono)" }}>{fmtUsd(totals.base)}</span>
+            <span data-testid="editor-base" style={{ font: "600 var(--t-cuerpo-compacto)/1.4 var(--f-mono)" }}>{fmtUsd(totals.base)}</span>
           </div>
           <div style={FILA_TOTAL}>
             <span>IVA{iva && iva.ivaOn ? ` ${fmtNumero(iva.ivaRate)} %` : ""}</span>
-            <span data-testid="editor-iva" style={{ font: "600 13px/1.4 var(--f-mono)" }}>{fmtUsd(totals.iva)}</span>
+            <span data-testid="editor-iva" style={{ font: "600 var(--t-cuerpo-compacto)/1.4 var(--f-mono)" }}>{fmtUsd(totals.iva)}</span>
           </div>
-          <div style={{ ...FILA_TOTAL, font: "800 15px/1.3 var(--f-sans)", borderTop: "1px solid var(--border)", paddingTop: 6 }}>
+          <div style={{ ...FILA_TOTAL, font: "800 var(--t-tarjeta)/1.3 var(--f-sans)", borderTop: "1px solid var(--border)", paddingTop: "var(--s-2)" }}>
             <span>Total</span>
-            <span data-testid="editor-total" style={{ font: "800 16px/1.2 var(--f-mono)" }}>{fmtUsd(totals.total)}</span>
+            <span data-testid="editor-total" style={{ font: "800 var(--t-tarjeta)/1.2 var(--f-mono)" }}>{fmtUsd(totals.total)}</span>
           </div>
         </div>
+      )}
+
+      {avisoLectura && (
+        <p role="status" data-testid="editor-lectura" style={{ margin: 0, font: "500 var(--t-caption)/1.4 var(--f-sans)", color: "var(--ink-soft)" }}>
+          {avisoLectura}
+        </p>
       )}
 
       {mensaje && (
@@ -546,20 +634,6 @@ export function EditorPreorden({
         </Aviso>
       )}
 
-      <div style={ACCIONES}>
-        <button type="button" className="studio-btn studio-btn-ghost studio-btn-sm" onClick={onDescartar} disabled={pending}>
-          Descartar cambios
-        </button>
-        <button
-          type="button"
-          className="studio-btn studio-btn-sm studio-btn-primary"
-          onClick={guardar}
-          disabled={pending || !iva}
-          aria-busy={pending || undefined}
-        >
-          {pending ? "Guardando…" : "Guardar y volver a la previsualización"}
-        </button>
-      </div>
     </Flotante>
   );
 }
@@ -595,6 +669,23 @@ export function UltimoSi({
       initialFocusRef={volverRef}
       anchoMax={480}
       testId="ultimo-si"
+      hayDebajo
+      acciones={
+        <>
+          <button ref={volverRef} type="button" className="studio-btn studio-btn-ghost studio-btn-sm" onClick={onVolver} disabled={pending}>
+            Volver
+          </button>
+          <button
+            type="button"
+            className="studio-btn studio-btn-sm studio-btn-primary"
+            onClick={onEmitir}
+            disabled={pending || cargando || filas.length === 0}
+            aria-busy={pending || cargando || undefined}
+          >
+            {pending ? "Emitiendo…" : "Sí, emitir"}
+          </button>
+        </>
+      }
     >
       <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: "var(--s-2)" }}>
         {filas.map(({ cliente: c, preorden }) => (
@@ -611,18 +702,18 @@ export function UltimoSi({
               gap: "var(--s-2)",
             }}
           >
-            <span style={{ font: "600 13px/1.3 var(--f-sans)" }}>
-              {c.clientName} <span style={{ font: "700 11px/1 var(--f-mono)" }}>{c.clientMarkbox}</span>
-              <span style={{ display: "block", font: "500 12px/1.4 var(--f-sans)", color: "var(--ink-soft)" }}>
+            <span style={{ font: "600 var(--t-cuerpo-compacto)/1.3 var(--f-sans)" }}>
+              {c.clientName} <span style={{ font: "700 var(--t-piso)/1 var(--f-mono)" }}>{c.clientMarkbox}</span>
+              <span style={{ display: "block", font: "500 var(--t-caption)/1.4 var(--f-sans)", color: "var(--ink-soft)" }}>
                 {contenedor} · Pre-orden {preorden.invoiceCode}
               </span>
-              <span style={{ display: "block", font: "500 12px/1.4 var(--f-sans)", color: "var(--ink-soft)" }}>
+              <span style={{ display: "block", font: "500 var(--t-caption)/1.4 var(--f-sans)", color: "var(--ink-soft)" }}>
                 {datosDeCliente(c)}
               </span>
             </span>
             <span
               data-testid="monto-grande"
-              style={{ font: `800 ${n === 1 ? 28 : 18}px/1.1 var(--f-mono)`, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}
+              style={{ font: `800 ${n === 1 ? "var(--t-pantalla)" : "var(--t-seccion)"}/1.1 var(--f-mono)`, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}
             >
               {fmtUsd(preorden.total)}
             </span>
@@ -630,8 +721,8 @@ export function UltimoSi({
         ))}
       </ul>
       {n > 1 && (
-        <p style={{ margin: 0, font: "700 14px/1.3 var(--f-sans)", textAlign: "right" }}>
-          Total: <span data-testid="monto-total" style={{ font: "800 24px/1.1 var(--f-mono)" }}>{fmtUsd(totalCentavos / 100)}</span>
+        <p style={{ margin: 0, font: "700 var(--t-cuerpo)/1.3 var(--f-sans)", textAlign: "right" }}>
+          Total: <span data-testid="monto-total" style={{ font: "800 var(--t-seccion)/1.1 var(--f-mono)" }}>{fmtUsd(totalCentavos / 100)}</span>
         </p>
       )}
       <Aviso tono="atencion" titulo="Va al portal del cliente y a la contabilidad">
@@ -643,20 +734,6 @@ export function UltimoSi({
           {error}
         </Aviso>
       )}
-      <div style={ACCIONES}>
-        <button ref={volverRef} type="button" className="studio-btn studio-btn-ghost studio-btn-sm" onClick={onVolver} disabled={pending}>
-          Volver
-        </button>
-        <button
-          type="button"
-          className="studio-btn studio-btn-sm studio-btn-primary"
-          onClick={onEmitir}
-          disabled={pending || cargando || filas.length === 0}
-          aria-busy={pending || cargando || undefined}
-        >
-          {pending ? "Emitiendo…" : "Sí, emitir"}
-        </button>
-      </div>
     </Flotante>
   );
 }
@@ -671,6 +748,7 @@ export function ListaFacturarTodo({
   onCerrar,
   onRevisar,
   onFacturar,
+  onReintentar,
 }: {
   contenedor: string;
   /** Clientes pendientes; `preorden` null = no tiene (o todavía se lee). */
@@ -680,6 +758,8 @@ export function ListaFacturarTodo({
   onCerrar: () => void;
   onRevisar: (c: ClienteDeContenedor) => void;
   onFacturar: () => void;
+  /** Solo si falló la lectura: vuelve a leer sin cerrar la ventana. */
+  onReintentar?: () => void;
 }) {
   const cerrarRef = useRef<HTMLButtonElement | null>(null);
   const emitibles = filas.filter((f) => f.preorden && preordenEmitible(f.preorden));
@@ -693,8 +773,28 @@ export function ListaFacturarTodo({
       initialFocusRef={cerrarRef}
       anchoMax={640}
       testId="facturar-todo"
+      acciones={
+        <>
+          <button ref={cerrarRef} type="button" className="studio-btn studio-btn-ghost studio-btn-sm" onClick={onCerrar}>
+            Cancelar
+          </button>
+          {onReintentar && (
+            <button type="button" className="studio-btn studio-btn-sm" onClick={onReintentar} disabled={cargando}>
+              Reintentar
+            </button>
+          )}
+          <button
+            type="button"
+            className="studio-btn studio-btn-sm studio-btn-primary"
+            onClick={onFacturar}
+            disabled={emitibles.length === 0 || cargando}
+          >
+            {emitibles.length === 1 ? "Facturar 1 pre-orden" : `Facturar ${emitibles.length} pre-órdenes`}
+          </button>
+        </>
+      }
     >
-      <p style={{ margin: 0, font: "400 13px/1.5 var(--f-sans)", color: "var(--ink-soft)" }}>
+      <p style={{ margin: 0, font: "400 var(--t-cuerpo-compacto)/1.5 var(--f-sans)", color: "var(--ink-soft)" }}>
         «Revisar» abre la previsualización del cliente, donde puedes corregir ítems y precios. Nada se emite hasta «Sí, emitir».
       </p>
       <table aria-label="Clientes pendientes" style={{ width: "100%", borderCollapse: "collapse", fontVariantNumeric: "tabular-nums" }}>
@@ -710,8 +810,8 @@ export function ListaFacturarTodo({
         <tbody>
           {filas.map(({ cliente: c, preorden, tienePreorden }) => (
             <tr key={c.groupKey}>
-              <th scope="row" style={{ ...TD, font: "600 13px/1.3 var(--f-sans)", textAlign: "left", whiteSpace: "normal" }}>
-                {c.clientName} <span style={{ font: "700 11px/1 var(--f-mono)" }}>{c.clientMarkbox}</span>
+              <th scope="row" style={{ ...TD, font: "600 var(--t-cuerpo-compacto)/1.3 var(--f-sans)", textAlign: "left", whiteSpace: "normal" }}>
+                {c.clientName} <span style={{ font: "700 var(--t-piso)/1 var(--f-mono)" }}>{c.clientMarkbox}</span>
               </th>
               <td style={TD}>
                 {preorden ? (
@@ -719,7 +819,7 @@ export function ListaFacturarTodo({
                 ) : tienePreorden ? (
                   cargando ? "…" : "—"
                 ) : (
-                  <span style={{ font: "500 12px/1.3 var(--f-sans)", color: "var(--ink-soft)" }}>Sin pre-orden</span>
+                  <span style={{ font: "500 var(--t-caption)/1.3 var(--f-sans)", color: "var(--ink-soft)" }}>Sin pre-orden</span>
                 )}
               </td>
               <td style={TD}>
@@ -737,14 +837,14 @@ export function ListaFacturarTodo({
         </tbody>
       </table>
       {sinPreorden > 0 && (
-        <p style={{ margin: 0, font: "500 12.5px/1.4 var(--f-sans)", color: "var(--ink-soft)" }}>
+        <p style={{ margin: 0, font: "500 var(--t-caption)/1.4 var(--f-sans)", color: "var(--ink-soft)" }}>
           {sinPreorden === 1 ? "Un cliente no tiene" : `${sinPreorden} clientes no tienen`} pre-orden: no se emite hasta que
           cargues sus ítems con «Revisar».
         </p>
       )}
       {emitibles.length > 0 && (
-        <p style={{ margin: 0, font: "700 14px/1.3 var(--f-sans)", textAlign: "right" }}>
-          A emitir: <span style={{ font: "800 18px/1.1 var(--f-mono)" }}>{fmtUsd(total)}</span>
+        <p style={{ margin: 0, font: "700 var(--t-cuerpo)/1.3 var(--f-sans)", textAlign: "right" }}>
+          A emitir: <span style={{ font: "800 var(--t-seccion)/1.1 var(--f-mono)" }}>{fmtUsd(total)}</span>
         </p>
       )}
       {error && (
@@ -752,19 +852,6 @@ export function ListaFacturarTodo({
           {error}
         </Aviso>
       )}
-      <div style={ACCIONES}>
-        <button ref={cerrarRef} type="button" className="studio-btn studio-btn-ghost studio-btn-sm" onClick={onCerrar}>
-          Cancelar
-        </button>
-        <button
-          type="button"
-          className="studio-btn studio-btn-sm studio-btn-primary"
-          onClick={onFacturar}
-          disabled={emitibles.length === 0 || cargando}
-        >
-          {emitibles.length === 1 ? "Facturar 1 pre-orden" : `Facturar ${emitibles.length} pre-órdenes`}
-        </button>
-      </div>
     </Flotante>
   );
 }
