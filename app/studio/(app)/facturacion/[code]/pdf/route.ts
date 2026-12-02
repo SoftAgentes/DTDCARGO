@@ -67,6 +67,7 @@ export async function GET(
       shipmentCode: inv.shipment_code,
       currency: inv.currency,
       fxRate: inv.fx_rate,
+      fxRateSource: inv.fx_rate_source ?? null,
       ivaRate: inv.iva_rate,
       base: inv.base_amount,
       ivaAmount: inv.iva_amount,

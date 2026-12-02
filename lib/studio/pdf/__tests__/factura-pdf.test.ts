@@ -23,6 +23,7 @@ import {
   FacturaDocument,
   lineasDeEmisor,
   montoConMoneda,
+  papelEnDolares,
   type FacturaPdfEmisor,
   type FacturaPdfInput,
 } from "../factura-pdf";
@@ -357,5 +358,87 @@ describe("lineasDeEmisor · la identidad fiscal del emisor (SDD-0297)", () => {
     expect(lineasDeEmisor({ legalName: "Razón Sintética, C.A.", rif: "J-00000000-1" })).toEqual([
       "Razón Sintética, C.A. · RIF J-00000000-1",
     ]);
+  });
+});
+
+describe("SDD-0687 §24 · el papel de una factura VES, en dólares con la tasa", () => {
+  // 3.650 Bs a 36,5 = USD 100; IVA 16 % = 584 Bs = USD 16; total 4.234 Bs =
+  // USD 116; abonado 2.117 Bs = USD 58; saldo 2.117 Bs = USD 58.
+  const ves = mkFactura({
+    currency: "VES",
+    fxRate: 36.5,
+    fxRateSource: "bcv",
+    ivaRate: 16,
+    base: 3650,
+    ivaAmount: 584,
+    total: 4234,
+    paid: 2117,
+    lines: [{ desc: "Flete LCL", qty: 1, unitPrice: 3650 }],
+  });
+
+  it("cada monto sale en USD con la tasa de la factura, nunca en bolívares", () => {
+    const t = textos(FacturaDocument({ invoice: ves }));
+    expect(t).toContain("USD 100,00"); // precio, monto de la línea y base
+    expect(t).toContain("USD 16,00"); // IVA
+    expect(t).toContain("USD 116,00"); // total
+    expect(t.join("")).toContain("-USD 58,00"); // abonado
+    expect(t).toContain("USD 58,00"); // saldo
+    for (const bs of ["VES 3.650,00", "VES 4.234,00", "VES 584,00", "VES 2.117,00"]) {
+      expect(t).not.toContain(bs);
+    }
+    expect(t.join(" ")).not.toContain("USD 4.234,00");
+  });
+
+  it("lleva la línea de referencia con el total en Bs, la tasa, la fuente y la fecha", () => {
+    const t = textos(FacturaDocument({ invoice: ves }));
+    expect(t).toContain("Referencia: total Bs. 4.234,00 a tasa 36,5000 (BCV, 01/08/2026)");
+  });
+
+  it("el pie dice que los montos están en USD con la tasa de la factura", () => {
+    const pie = textos(FacturaDocument({ invoice: ves })).join("");
+    expect(pie).toContain(
+      "Los montos se expresan en USD, convertidos con la tasa de esta factura (emitida en VES).",
+    );
+    expect(pie).not.toContain("Los montos se expresan en VES.");
+  });
+
+  it("no cambia lo guardado: los totales del cálculo siguen en la moneda de la factura", () => {
+    const t = calcularTotales(ves);
+    expect(t.total).toBe(4234);
+    expect(t.balance).toBe(2117);
+    expect(t.descuadre).toBe(false);
+  });
+
+  it("sin tasa: cada monto en Bs con «Sin tasa», nunca en USD ni con $", () => {
+    const sin = mkFactura({ currency: "VES", fxRate: null, base: 5220, total: 5220, paid: 0, lines: [{ desc: "Flete", qty: 1, unitPrice: 5220 }] });
+    const t = textos(FacturaDocument({ invoice: sin }));
+    expect(t).toContain("Bs. 5.220,00 · Sin tasa");
+    expect(t).toContain("Referencia: total Bs. 5.220,00 · Sin tasa");
+    expect(t.join(" ")).not.toMatch(/USD 5\.220|\$5\.220/);
+    expect(t.join("")).toContain(
+      "Factura emitida en VES sin tasa de cambio registrada: los montos se expresan en VES.",
+    );
+  });
+
+  it("USDT va en USD 1:1, sin línea de referencia", () => {
+    const usdt = mkFactura({ currency: "USDT", base: 80, total: 80, lines: [{ desc: "Flete", qty: 1, unitPrice: 80 }] });
+    const t = textos(FacturaDocument({ invoice: usdt }));
+    expect(t).toContain("USD 80,00");
+    expect(t.join(" ")).not.toContain("USDT 80,00");
+    expect(t.some((x) => x.startsWith("Referencia:"))).toBe(false);
+    expect(t.join("")).toContain("Los montos se expresan en USD (factura emitida en USDT, 1:1).");
+  });
+
+  it("USD queda igual que antes y sin línea de referencia", () => {
+    const t = textos(FacturaDocument({ invoice: mkFactura() }));
+    expect(t).toContain("USD 2.720,00");
+    expect(t.some((x) => x.startsWith("Referencia:"))).toBe(false);
+    expect(t.join("")).toContain("Los montos se expresan en USD.");
+  });
+
+  it("papelEnDolares: la referencia omite fuente y fecha si no se conocen", () => {
+    const p = papelEnDolares({ currency: "VES", fxRate: 36.5, fxRateSource: null, total: 3650, issuedAt: null });
+    expect(p.referencia).toBe("Referencia: total Bs. 3.650,00 a tasa 36,5000");
+    expect(p.monto(3650)).toBe("USD 100,00");
   });
 });
