@@ -97,6 +97,105 @@ export async function purgarBajasVencidas(
   return resultado;
 }
 
+/**
+ * SDD-0719 §4.3 y §4.9: la conservación de los archivos de los casos y la limpieza del depósito
+ * `soporte-adjuntos`, en el mismo cron. Acotada por corrida; cada paso sigue aunque otro falle.
+ *
+ *   1. `soporte_casos_purgar_vacios` (0576): mensajes de un caso sin texto y sin archivos, a las 24 h.
+ *   2. `soporte_adjuntos_vencidos`: los archivos de más de 12 meses. Se borran sus objetos por la API
+ *      de Storage y, solo si eso salió bien, `soporte_adjuntos_sellar` les pone `purged_at`. La fila
+ *      queda: el portal muestra «Archivo vencido».
+ *   3. `soporte_adjuntos_por_barrer`: objetos sin fila y sin cambios en 24 h (`pendientes/`,
+ *      `revision/` y huérfanos). Justo antes de borrar, `soporte_adjuntos_siguen_sobrando` vuelve a
+ *      aplicar la regla y solo se borra lo que sigue sobrando.
+ *
+ * Sin la 0576 responde `omitido`. Nunca lanza. En los logs, solo códigos: ni rutas ni nombres.
+ */
+export const TOPE_VENCIDOS_POR_CORRIDA = 100;
+export const TOPE_BARRIDO_POR_CORRIDA = 200;
+const DEPOSITO_SOPORTE = "soporte-adjuntos";
+
+export type ResultadoPurgaSoporte =
+  | { vacios: number; vencidos: number; barridos: number; fallidos: number }
+  | { omitido: true };
+
+export async function purgarSoporteCasos(admin: SupabaseClient): Promise<ResultadoPurgaSoporte> {
+  const r = { vacios: 0, vencidos: 0, barridos: 0, fallidos: 0 };
+
+  // 1. Mensajes vacíos.
+  const vacios = await admin.rpc("soporte_casos_purgar_vacios", {});
+  if (vacios.error) {
+    if (FUNCION_AUSENTE.has(vacios.error.code ?? "")) return { omitido: true };
+    console.warn(`[soporte-purga] vacios: ${vacios.error.code ?? "sin código"}`);
+    r.fallidos += 1;
+  } else {
+    r.vacios = Number(vacios.data ?? 0);
+  }
+
+  // 2. Archivos de más de 12 meses: primero el objeto, después el sello.
+  const vencidos = await admin.rpc("soporte_adjuntos_vencidos", { p_limite: TOPE_VENCIDOS_POR_CORRIDA });
+  if (vencidos.error) {
+    console.warn(`[soporte-purga] vencidos: ${vencidos.error.code ?? "sin código"}`);
+    r.fallidos += 1;
+  } else {
+    const filas = ((vencidos.data ?? []) as { adjunto_id: string; ruta: string }[]).filter((f) => f.adjunto_id && f.ruta);
+    if (filas.length > 0) {
+      const borrado = await borrarObjetos(admin, filas.map((f) => f.ruta));
+      if (!borrado) {
+        r.fallidos += 1;
+      } else {
+        const sello = await admin.rpc("soporte_adjuntos_sellar", { p_ids: filas.map((f) => f.adjunto_id) });
+        if (sello.error) {
+          console.warn(`[soporte-purga] sellar: ${sello.error.code ?? "sin código"}`);
+          r.fallidos += 1;
+        } else {
+          r.vencidos = Number(sello.data ?? 0);
+        }
+      }
+    }
+  }
+
+  // 3. Lo que sobra en el depósito.
+  const barrer = await admin.rpc("soporte_adjuntos_por_barrer", { p_limite: TOPE_BARRIDO_POR_CORRIDA });
+  if (barrer.error) {
+    console.warn(`[soporte-purga] barrer: ${barrer.error.code ?? "sin código"}`);
+    r.fallidos += 1;
+  } else {
+    const listadas = ((barrer.data ?? []) as { ruta: string }[]).map((f) => f.ruta).filter(Boolean);
+    if (listadas.length > 0) {
+      // Justo antes de borrar se vuelve a preguntar (revisión de la #872): lo que en el medio se movió
+      // o se registró ya no sobra.
+      const siguen = await admin.rpc("soporte_adjuntos_siguen_sobrando", { p_rutas: listadas });
+      if (siguen.error) {
+        console.warn(`[soporte-purga] siguen: ${siguen.error.code ?? "sin código"}`);
+        r.fallidos += 1;
+      } else {
+        const rutas = ((siguen.data ?? []) as unknown[]).map((v) => String(v)).filter(Boolean);
+        if (rutas.length > 0) {
+          if (await borrarObjetos(admin, rutas)) r.barridos = rutas.length;
+          else r.fallidos += 1;
+        }
+      }
+    }
+  }
+  return r;
+}
+
+/** Borra objetos del depósito por la API de Storage. Borrar uno que ya no está no es un error. */
+async function borrarObjetos(admin: SupabaseClient, rutas: string[]): Promise<boolean> {
+  try {
+    const { error } = await admin.storage.from(DEPOSITO_SOPORTE).remove(rutas);
+    if (error) {
+      console.warn(`[soporte-purga] depósito: ${(error as { statusCode?: string }).statusCode ?? error.name ?? "error"}`);
+      return false;
+    }
+    return true;
+  } catch (e) {
+    console.warn(`[soporte-purga] depósito: ${e instanceof Error ? e.name : "error"}`);
+    return false;
+  }
+}
+
 async function borrarFila(admin: SupabaseClient, tenantId: string, chatwootUserId: number): Promise<void> {
   const { error } = await admin
     .from("chatwoot_agent_bajas")
