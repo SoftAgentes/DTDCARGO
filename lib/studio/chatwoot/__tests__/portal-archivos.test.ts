@@ -60,7 +60,7 @@ vi.mock("@/lib/portal/soporte-casos/base", async (original) => ({
   archivosDeMensajes: archivosBase.archivosDeMensajes,
 }));
 
-import { conciliarHilo } from "../portal-conciliar";
+import { conciliarHilo, conciliarPortal } from "../portal-conciliar";
 import { TOPE_INTENTOS_ADJUNTO } from "../adjuntos";
 import { enviarPortalPendientes, LINEA_ARCHIVO_VENCIDO } from "../portal";
 import { escribirRespuestaPortal, interpretarMensajePortal, NOTA_ADJUNTO, PUSH_SOLO_ARCHIVO, responderAlPortal } from "../portal-manejadores";
@@ -162,6 +162,7 @@ function base(opciones: {
   tandas?: Record<string, unknown>[][];
   tomarSinTope?: boolean;
   contactos?: { identificador: string; chatwoot_contact_id: number | null; chatwoot_source_id: string | null }[];
+  porConciliar?: Record<string, unknown>[];
 } = {}) {
   const respuestas = [...(opciones.respuestas ?? [])];
   const tandas = [...(opciones.tandas ?? [])];
@@ -192,6 +193,8 @@ function base(opciones: {
         return { data: [{ resultado: "sin_cambio" }], error: null };
       case "chatwoot_portal_marcar_conciliado":
         return { data: null, error: null };
+      case "chatwoot_portal_por_conciliar":
+        return { data: opciones.porConciliar ?? [], error: null };
       default:
         throw new Error(`RPC inesperada ${nombre}`);
     }
@@ -835,5 +838,65 @@ describe("la ida: el hilo sin caso no adopta la conversación de un caso", () =>
     await enviarPortalPendientes(admin);
     expect(api.crearConversacionPortal).toHaveBeenCalledWith(expect.anything(), { inboxId: INBOX_PORTAL, contactoId: 41, sourceId: "src-41" });
     expect(llamadasA(admin, "chatwoot_portal_vincular").at(-1)).toMatchObject({ p_conversacion_id: CONV });
+  });
+});
+
+// ═══ Segunda revisión de la #872 ════════════════════════════════════════════
+describe("el plazo de la conciliación y el turno de video de la ida", () => {
+  it("conciliarPortal le pasa el plazo de la corrida a cada hilo: vencido, no descarga ni marca; con plazo, sí", async () => {
+    servidor.set(blobUrl("bien.png"), archivo(PNG));
+    const fila = {
+      id: MSG, content: "Mira esto.", content_type: "text", message_type: 1, private: false, source_id: null,
+      created_at: Date.parse(CREADO) / 1000, conversation_id: CONV, inbox_id: INBOX_PORTAL,
+      sender_type: "User", sender_id: 7, sender: { id: 7, type: "user" },
+      attachments: [adjunto(140, "bien.png")],
+    };
+    api.obtenerConversacion.mockResolvedValue({
+      ok: true,
+      data: { id: CONV, inboxId: INBOX_PORTAL, estado: "open", noLeidos: 0, asignadoId: null, ultimaActividad: null, fuenteActualizada: 1, telefonoUltimos10: null },
+    });
+    api.paginaMensajes.mockImplementation(async (_c: unknown, _conv: number, antes: number | null) => ({ ok: true, data: antes === null ? [fila] : [] }));
+    const pendiente = { conversation_id: HILO, chatwoot_conversation_id: CONV, conciliado_hasta: null };
+
+    const vencido = base({ respuestas: [insertadoCaso()], porConciliar: [pendiente] });
+    expect(await conciliarPortal(vencido, 10, -1)).toMatchObject({ hilos: 1, fallidos: 1, completos: 0 });
+    expect(fetchSpy).not.toHaveBeenCalled();
+    expect(llamadasA(vencido, "chatwoot_portal_marcar_conciliado")).toHaveLength(0);
+
+    const conPlazo = base({ respuestas: [insertadoCaso()], porConciliar: [pendiente] });
+    expect(await conciliarPortal(conPlazo, 10)).toMatchObject({ hilos: 1, fallidos: 0, completos: 1 });
+    expect(llamadasA(conPlazo, "chatwoot_portal_marcar_conciliado")).toHaveLength(1);
+  });
+
+  it("la ida: dos mensajes con video de dos corridas a la vez se leen y suben de a uno", async () => {
+    const orden: string[] = [];
+    let soltar!: () => void;
+    const espera = new Promise<void>((r) => (soltar = r));
+    const M1 = "70000000-0000-4000-8000-0000000000a1";
+    const M2 = "70000000-0000-4000-8000-0000000000a2";
+    archivosBase.archivosDeMensajes.mockImplementation(async (_a: unknown, de: { mensajeIds: string[] }) => [
+      { id: "v-" + de.mensajeIds[0], mensajeId: de.mensajeIds[0], ruta: de.mensajeIds[0] + "/v.mp4", nombre: "v.mp4", tipo: "video/mp4", peso: 4, clase: "video", vencido: false },
+    ]);
+    dep.descargar.mockImplementation(async (ruta: string) => {
+      const cual = ruta.startsWith(M1) ? "v1" : "v2";
+      orden.push(cual + ":lee");
+      if (cual === "v1") await espera;
+      return new Uint8Array([1, 2, 3, 4]);
+    });
+    api.crearMensajeEntranteConArchivos.mockImplementation(async (_c: unknown, _conv: number, datos: { sourceId: string }) => {
+      orden.push((datos.sourceId === "dtd:" + M1 ? "v1" : "v2") + ":sube");
+      return { ok: true, data: 600 };
+    });
+    const a1 = base({ tandas: [[tomada({ mensaje_id: M1, con_archivos: true, con_video: true })]] });
+    const a2 = base({ tandas: [[tomada({ mensaje_id: M2, hilo_id: HILO2, con_archivos: true, con_video: true })]] });
+    const p1 = enviarPortalPendientes(a1);
+    await new Promise((r) => setTimeout(r, 10));
+    const p2 = enviarPortalPendientes(a2);
+    await new Promise((r) => setTimeout(r, 20));
+    expect(orden).toEqual(["v1:lee"]);
+    soltar();
+    const [r1, r2] = await Promise.all([p1, p2]);
+    expect(orden).toEqual(["v1:lee", "v1:sube", "v2:lee", "v2:sube"]);
+    expect([r1.enviados, r2.enviados]).toEqual([1, 1]);
   });
 });
