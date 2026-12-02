@@ -1,8 +1,8 @@
-# Handoff · SDD-0687 §21 · Facturas VES en dólares, con su tasa (2026-12-01, noche)
+# Handoff · SDD-0687 §23 · Facturas VES en dólares, con su tasa (2026-12-01, noche)
 
 - Owner: Worker (subagente del Director), sesión `worker-facturas-ves-en-dolares`.
 - Worktree aislado del agente; rama `SoftAgentes/facturas-ves-en-dolares`, base `origin/main` 90a69ec60.
-- SDD: `docs/specs/0687-rebrand-cifras-formato-ve/spec.md`, enmienda §21 (reemplaza la §20 en lo que se muestra; sin número nuevo).
+- SDD: `docs/specs/0687-rebrand-cifras-formato-ve/spec.md`, enmienda §23 (reemplaza la §20 en lo que se muestra; sin número nuevo).
 - Permisos del encargo: push de la rama propia y PR a `main`. Sin merge ni publicación.
 - Carril: con revisión previa (toca montos de facturación, cobranza y Portal).
 
@@ -59,7 +59,7 @@ que se pidieran.
   «debe».
 - `docs/engineering/project-rules.md`: sección «Dinero: todo el sistema en
   dólares» con la cita textual de Sam y la fecha.
-- Spec 0687: §21 con la decisión y la cita; nota al inicio de la §20.
+- Spec 0687: §23 con la decisión y la cita; nota al inicio de la §20.
 
 ## VALIDACIÓN
 
@@ -124,7 +124,7 @@ Rama `SoftAgentes/facturas-ves-en-dolares`; PR a `main` (carril con revisión pr
 ## Impacto documental
 
 - Actualizado: `docs/engineering/project-rules.md` (regla nueva, autorizada
-  por Sam como regla el 2026-12-01) y `docs/specs/0687-rebrand-cifras-formato-ve/spec.md` §21.
+  por Sam como regla el 2026-12-01) y `docs/specs/0687-rebrand-cifras-formato-ve/spec.md` §23.
 - No aplica: BRAND, diseño, runbooks (no cambia el formato, cambia en qué
   moneda se muestra).
 
@@ -136,3 +136,25 @@ ni interruptores. Al revisar, mirar sobre todo: (1) `monedaDominante` con filas
 Portal convierte una sola vez, en `listMyInvoicesForPrincipal`, y que el PDF
 del estado de cuenta hereda eso; (3) la lista de formularios que se quedaron
 en la moneda de la factura.
+
+## Tras la revisión (APPROVED en 7be8fdb52) y la entrada de la #868
+
+- Merge normal de `origin/main` 8c8289d4d (#868, con su §21 de Órdenes de
+  venta). Conflicto solo al final de la spec 0687: se conservan las dos; la
+  §21 es la de la #868 y este apartado pasa a **§23** (la §22 es de la #869).
+  Renumeración mecánica de «§21» a «§23» en código, pruebas, `project-rules.md`
+  y este handoff; las menciones de la §21 de la #868 no se tocaron.
+- Arreglo de la revisión en `app/portal/(app)/facturas/[code]/page.tsx`: la
+  nota de conversión con tasa solo para VES y CNY (`necesitaTasa`); USDT dice
+  «Factura emitida en USDT. Los montos están en dólares, 1:1.» y nunca
+  «tasa (—)»; USD sin nota. Pruebas nuevas en `page.test.tsx`; el mutante
+  (nota para todo lo que no es USD) las pone en rojo.
+- Choque semántico con la #868 (sin conflicto de texto): `monto-factura-ov.ts`
+  importa `monedaDe` de `lib/studio/montos-por-moneda.ts`, que esta rama había
+  quitado. Se restituye `monedaDe` igual que antes, dentro del merge.
+- Validación tras el merge: `tsc` PASÓ; `eslint` de lo tocado PASÓ;
+  `docs:check` y `sdd:check` PASÓ; vitest de lib/shared, lib/portal,
+  app/portal, Clientes, Cobranzas, Facturación, Reportes, Tesorería, Órdenes
+  de venta, sales-orders, PDF, Dashboard, `invoice-queries`, `payment`, la
+  prueba PGlite de la 0575 y `app/studio/_components`: PASÓ (335 archivos,
+  4552 pruebas).
