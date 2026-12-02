@@ -17,6 +17,8 @@
  *  - bajar el plazo del huérfano a 0 min: el contrato corre en una sola transacción y `now()` no se
  *    mueve, así que un mensaje recién escrito nunca es «anterior a now()» (se prueba subirlo a 25);
  *  - quitar `m.direction = 'out'` del registro: ningún mensaje del cliente lleva `chatwoot:<id>`;
+ *  - quitar el filtro `p_max_videos > 0 or not cab.con_video` de la cola: con 0 videos libres el bucle
+ *    salta igual los videos sin gastar el tope; el filtro solo evita leerlos y bloquearlos;
  *  - quitar `p.direction = 'in'` de `primero`: el primer mensaje de un caso siempre es la descripción
  *    del cliente (el acuse va después), y `primero` solo se usa para el encabezado del caso.
  *
@@ -44,7 +46,7 @@ const LOCK = JSON.parse(read(resolve(ROOT, "supabase/migrations.lock.json"))) as
 };
 const SLOW = 180_000;
 /** Las aserciones del contrato. Si cambia, se cambia aquí a propósito. */
-const ASERCIONES = 82;
+const ASERCIONES = 96;
 
 /** psql → SQL plano: quita \set e inlinea \ir. `replace` sustituye un archivo por el final de su ruta. */
 function inline(file: string, replace: Record<string, string> = {}): string {
@@ -127,7 +129,7 @@ describe("SDD-0719 · 0576 Soporte del portal por casos, el puente (PGlite)", ()
     ["la cola toma un mensaje sin texto que espera sus archivos", "      and not (pg_catalog.btrim(cab.body) = '' and not cab.con_archivos)\n", "", 1, 1, /TEST 0576: un mensaje sin texto y sin archivos todavía no sale/],
     ["un huérfano frena el hilo", HUERFANO, "        and not (\n          false\n          and m.sent_at < pg_catalog.now() - interval '15 minutes'\n", 1, 1, /TEST 0576: un huérfano de más de 15 min se salta/],
     ["el huérfano a los 25 min", HUERFANO, HUERFANO.replace("'15 minutes'", "'25 minutes'"), 1, 1, /TEST 0576: un huérfano de más de 15 min se salta/],
-    ["sin tope de videos", "    if v_hilo.con_video and p_max_videos is not null and v_videos >= p_max_videos then", "    if false then", 1, 1, /TEST 0576: con p_max_videos = 0 el mensaje con video no se reclama/],
+    ["sin tope de videos", "    if v_hilo.con_video and p_max_videos is not null and v_videos >= p_max_videos then", "    if false then", 1, 1, /TEST 0576: con p_max_videos = 1 se reclama un solo mensaje con video por llamada/],
     ["el tope de videos no cuenta", "    if v_hilo.con_video then\n      v_videos := v_videos + 1;\n    end if;\n", "", 1, 1, /TEST 0576: con p_max_videos = 1 se reclama un solo mensaje con video por llamada/],
     ["un video vencido cuenta como video", "               where a.message_id = m.id and a.tenant_id = p_tenant_id and a.kind = 'video'\n                 and a.purged_at is null\n", "               where a.message_id = m.id and a.tenant_id = p_tenant_id and a.kind = 'video'\n", 1, 1, /TEST 0576: un video ya purgado no cuenta como video/],
     ["primero siempre", "    primero := not exists (", "    primero := true or not exists (", 1, 1, /TEST 0576: con sus archivos registrados el mensaje sin texto sale, con con_archivos y sin primero/],
@@ -153,13 +155,29 @@ describe("SDD-0719 · 0576 Soporte del portal por casos, el puente (PGlite)", ()
     ["se purga con cualquier plazo", "  if p_mas_viejos_que is null or p_mas_viejos_que < interval '1 hour' then", "  if p_mas_viejos_que is null then", 1, 1, /TEST 0576: no se purga con un plazo de menos de 1 h/],
     ["se purgan mensajes con archivos", "      and not exists (\n        select 1 from public.conversation_message_attachments a where a.message_id = v.id\n      )\n    order by v.sent_at, v.id", "    order by v.sent_at, v.id", 1, 1, /TEST 0576: se quedan el reciente, el que tiene archivos y el del hilo sin caso/],
     ["se purgan hilos sin caso", "    where c.case_claim_id is not null\n      and pg_catalog.btrim(v.body) = ''", "    where pg_catalog.btrim(v.body) = ''", 1, 1, /TEST 0576: se quedan el reciente, el que tiene archivos y el del hilo sin caso/],
-    ["la purga sin tope", "    limit least(greatest(coalesce(p_limite, 200), 1), 1000)\n  );", "  );", 1, 1, /TEST 0576: respeta el tope por llamada/],
+    ["la purga sin tope", "    limit least(greatest(coalesce(p_limite, 200), 1), 1000)\n    )\n    returning", "    )\n    returning", 1, 1, /TEST 0576: respeta el tope por llamada/],
     ["vencidos a los 10 meses", "  where a.purged_at is null\n    and a.created_at < pg_catalog.now() - interval '12 months'", "  where a.purged_at is null\n    and a.created_at < pg_catalog.now() - interval '10 months'", 1, 1, /TEST 0576: vencidos da solo el archivo de más de 12 meses/],
     ["vencidos repite los purgados", "  where a.purged_at is null\n    and a.created_at < pg_catalog.now() - interval '12 months'", "  where a.created_at < pg_catalog.now() - interval '12 months'", 1, 1, /TEST 0576: un archivo ya purgado no vuelve a salir/],
     ["sellar sin mirar la edad", "    and a.purged_at is null\n    and a.created_at < pg_catalog.now() - interval '12 months';", "    and a.purged_at is null;", 1, 1, /TEST 0576: sellar marca solo el vencido/],
-    ["barrer lo reciente", "    and o.created_at < pg_catalog.now() - interval '24 hours'\n", "", 1, 1, /TEST 0576: por barrer: pendientes y revisión de más de 24 h y el huérfano/],
-    ["barrer otro depósito", "  where o.bucket_id = 'soporte-adjuntos'\n    and o.created_at", "  where o.created_at", 1, 1, /TEST 0576: por barrer: pendientes y revisión de más de 24 h y el huérfano/],
-    ["barrer lo registrado", "      or not exists (\n        select 1 from public.conversation_message_attachments a where a.storage_path = o.name\n      )", "      or true", 1, 1, /TEST 0576: por barrer: pendientes y revisión de más de 24 h y el huérfano/],
+    ["barrer lo reciente", "    and greatest(o.created_at, coalesce(o.updated_at, o.created_at)) < pg_catalog.now() - interval '24 hours'\n", "", 1, 2, /TEST 0576: por barrer: pendientes y revisión de más de 24 h y el huérfano/],
+    ["barrer otro depósito", "  where o.bucket_id = 'soporte-adjuntos'\n    and greatest(", "  where true\n    and greatest(", 1, 1, /TEST 0576: por barrer: pendientes y revisión de más de 24 h y el huérfano/],
+    ["barrer lo registrado", "    and not exists (\n      select 1 from public.conversation_message_attachments a where a.storage_path = o.name\n    )", "    and true", 1, 2, /TEST 0576: por barrer: pendientes y revisión de más de 24 h y el huérfano|no sobra lo que se movió hace poco ni lo que tiene fila/],
+    ["barrer por la fecha de creación (un move la conserva)", "    and greatest(o.created_at, coalesce(o.updated_at, o.created_at)) < pg_catalog.now()", "    and o.created_at < pg_catalog.now()", 1, 2, /TEST 0576: no sobra lo que se movió hace poco ni lo que tiene fila/],
+    ["la segunda pregunta sin mirar la fila", "    and not exists (\n      select 1 from public.conversation_message_attachments a where a.storage_path = o.name\n    )", "    and true", 2, 2, /TEST 0576: antes de borrar se vuelve a preguntar/],
+    ["la segunda pregunta sin mirar la edad", "    and greatest(o.created_at, coalesce(o.updated_at, o.created_at)) < pg_catalog.now() - interval '24 hours'\n", "", 2, 2, /TEST 0576: antes de borrar se vuelve a preguntar/],
+    ["la segunda pregunta por la fecha de creación", "    and greatest(o.created_at, coalesce(o.updated_at, o.created_at)) < pg_catalog.now()", "    and o.created_at < pg_catalog.now()", 2, 2, /TEST 0576: antes de borrar se vuelve a preguntar/],
+    ["el tope de la cola cuenta lo leído (limit antes de saltar videos)", "    order by cab.sent_at, cab.id\n    for no key update of c skip locked", "    order by cab.sent_at, cab.id\n    limit v_limite\n    for no key update of c skip locked", 1, 1, /TEST 0576: con diez hilos de video adelante, el de texto sale/],
+    ["la cola sin tope", "    exit when v_tomados >= v_limite;\n", "", 1, 1, /TEST 0576: el tope de la cola cuenta lo reclamado/],
+    ["el duplicado sin el cliente", "    mensaje_id := v_id;\n    cliente_id := v_cliente;\n", "    mensaje_id := v_id;\n", 1, 2, /TEST 0576: el duplicado devuelve el cliente/],
+    ["los intentos no suman", "    set intentos = i.intentos + 1, error", "    set intentos = 1, error", 1, 1, /TEST 0576: cada fallo de descarga suma uno/],
+    ["el intento con cualquier texto", "  if p_error is null or p_error !~ '^[a-z0-9_]{1,40}$' then\n    raise exception 'chatwoot_portal_adjunto_fallo", "  if p_error is null then\n    raise exception 'chatwoot_portal_adjunto_fallo", 1, 1, /TEST 0576: el error de un intento es un código|chatwoot_portal_adjunto_intentos_error_check/],
+    ["registrar no borra los intentos", "  delete from public.chatwoot_portal_adjunto_intentos i\n  where i.tenant_id = p_tenant_id", "  perform 1 from public.chatwoot_portal_adjunto_intentos i\n  where i.tenant_id = p_tenant_id", 1, 1, /TEST 0576: al registrar el adjunto se borran sus intentos/],
+    ["los intentos sin RLS", "alter table public.chatwoot_portal_adjunto_intentos enable row level security;\n", "", 1, 1, /0576: chatwoot_portal_adjunto_intentos tiene que tener RLS/],
+    ["el intento para authenticated", "grant execute on function public.chatwoot_portal_adjunto_fallo(uuid, bigint, text) to service_role;", "grant execute on function public.chatwoot_portal_adjunto_fallo(uuid, bigint, text) to service_role, authenticated;", 1, 1, /0576: public\.chatwoot_portal_adjunto_fallo\(uuid, bigint, text\) tiene que ser solo de service_role/],
+    ["la purga no toca el contador", "    where c.id in (select b.conversation_id from borrados b where b.direction = 'in')", "    where false", 1, 1, /TEST 0576: purgar el vacío del cliente le resta su no leído/],
+    ["el contador cuenta lo borrado", "        and not exists (select 1 from borrados b2 where b2.id = q.id)\n", "", 1, 1, /TEST 0576: purgar el vacío del cliente le resta su no leído/],
+    ["el acuse cuenta como respuesta del equipo", "            and o.external_msg_id is distinct from 'acuse:' || c.case_claim_id::text\n", "", 1, 1, /TEST 0576: purgar el vacío del cliente le resta su no leído|si el equipo ya lo había leído/],
+    ["el contador se resta a ciegas", "    set unread_count = least(c.unread_count, (", "    set unread_count = least(greatest(c.unread_count - 1, 0), 99999 + (", 1, 1, /TEST 0576: si el equipo ya lo había leído, el contador no baja/],
     // ── La fusión ──
     ["la fusión archiva el hilo del caso", "     and cv.case_claim_id is null\n", "", 1, 1, /TEST 0576: el hilo del caso pasa vivo, con su caso, a la ficha que queda/],
     ["un caso de la que queda archiva el chat de la otra", "          and c2.case_claim_id is null\n", "", 1, 1, /TEST 0576: el chat de la ficha anulada pasa vivo si la que queda solo tiene un caso/],

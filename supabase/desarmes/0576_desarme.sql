@@ -9,7 +9,8 @@
 -- chatwoot_portal_respuesta (0520, con su firma de seis), chatwoot_portal_rezagados (0519) y
 -- merge_clients (0361). Los cuerpos de abajo son copia literal de esas migraciones.
 -- QUITA chatwoot_portal_adjunto_registrar, soporte_casos_purgar_vacios, soporte_adjuntos_vencidos,
--- soporte_adjuntos_sellar y soporte_adjuntos_por_barrer.
+-- soporte_adjuntos_sellar, soporte_adjuntos_por_barrer, soporte_adjuntos_siguen_sobrando y
+-- chatwoot_portal_adjunto_fallo, y la tabla chatwoot_portal_adjunto_intentos (solo contadores).
 -- NO BORRA filas: los archivos que llegaron de Chatwoot quedan registrados (la tabla es de la 0574) y
 -- los mensajes sin texto, en sus hilos. Mientras no se aplique otra purga, los objetos vencidos o
 -- huérfanos del depósito quedan donde están.
@@ -43,10 +44,10 @@ begin
   for v_cuerpo in
     select * from (values
       ('chatwoot_portal_tomar',
-       'public.chatwoot_portal_tomar(uuid, integer, uuid, integer)', 'ccc08568711378d0b9152a6095931c8c',
+       'public.chatwoot_portal_tomar(uuid, integer, uuid, integer)', 'ac5de9507cc2d77a8bded3047c3ed84e',
        'public.chatwoot_portal_tomar(uuid, integer, uuid)', '94325dd593d48ffdf6832ee9eb25b519'),
       ('chatwoot_portal_respuesta',
-       'public.chatwoot_portal_respuesta(uuid, bigint, bigint, text, timestamptz, bigint, integer)', '3a20f30ec8dd424b76c1746b3d67f69e',
+       'public.chatwoot_portal_respuesta(uuid, bigint, bigint, text, timestamptz, bigint, integer)', '0ae27de00a5cd8b56a731bb42e3b6dc1',
        'public.chatwoot_portal_respuesta(uuid, bigint, bigint, text, timestamptz, bigint)', 'd0ad57649f946c85b74bfb4cac5e7606'),
       ('chatwoot_portal_rezagados',
        'public.chatwoot_portal_rezagados(uuid)', '461e5d77bd57ec6f937697b455e51793',
@@ -76,6 +77,9 @@ drop function if exists public.soporte_casos_purgar_vacios(interval, integer);
 drop function if exists public.soporte_adjuntos_vencidos(integer);
 drop function if exists public.soporte_adjuntos_sellar(uuid[]);
 drop function if exists public.soporte_adjuntos_por_barrer(integer);
+drop function if exists public.soporte_adjuntos_siguen_sobrando(text[]);
+drop function if exists public.chatwoot_portal_adjunto_fallo(uuid, bigint, text);
+drop table if exists public.chatwoot_portal_adjunto_intentos;
 
 -- ─── La cola, como en la 0519 ────────────────────────────────────────────────
 drop function if exists public.chatwoot_portal_tomar(uuid, integer, uuid, integer);
@@ -648,7 +652,8 @@ do $postflight$
 begin
   if pg_catalog.to_regprocedure('public.chatwoot_portal_tomar(uuid, integer, uuid, integer)') is not null
      or pg_catalog.to_regprocedure('public.chatwoot_portal_respuesta(uuid, bigint, bigint, text, timestamptz, bigint, integer)') is not null
-     or pg_catalog.to_regprocedure('public.soporte_casos_purgar_vacios(interval, integer)') is not null then
+     or pg_catalog.to_regprocedure('public.soporte_casos_purgar_vacios(interval, integer)') is not null
+     or pg_catalog.to_regclass('public.chatwoot_portal_adjunto_intentos') is not null then
     raise exception 'desarme 0576: quedó algo de la 0576';
   end if;
 end;

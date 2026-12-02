@@ -22,8 +22,12 @@
 --  5. La conservación y la limpieza (§4.3 y §4.9): `soporte_casos_purgar_vacios` (mensajes de un
 --     caso sin texto y sin archivos, a las 24 h), `soporte_adjuntos_vencidos` y
 --     `soporte_adjuntos_sellar` (archivos de más de 12 meses) y `soporte_adjuntos_por_barrer`
---     (objetos del depósito de `pendientes/` y `revision/` y huérfanos, a las 24 h). La base solo
---     dice qué borrar; los objetos los borra el servidor por la API de Storage.
+--     (objetos del depósito de `pendientes/` y `revision/` y huérfanos, sin cambios en 24 h y sin
+--     fila), más `soporte_adjuntos_siguen_sobrando` (la misma regla justo antes de borrar). La base
+--     solo dice qué borrar; los objetos los borra el servidor por la API de Storage. La purga de
+--     vacíos acota el contador de no leídos del hilo.
+--  5a. `chatwoot_portal_adjunto_intentos` y `chatwoot_portal_adjunto_fallo`: cuántas veces falló la
+--     descarga de un adjunto de Chatwoot, para dejar de reintentar al llegar al tope.
 --  6. `merge_clients` (0361): al fusionar dos fichas ya no archiva los hilos de un caso; pasan a la
 --     ficha que queda con su caso. El hilo sin caso se archiva como hasta hoy.
 --
@@ -48,8 +52,9 @@ begin
     select 1 from pg_catalog.pg_proc p
     where p.pronamespace = 'public'::pg_catalog.regnamespace
       and p.proname in ('chatwoot_portal_adjunto_registrar', 'soporte_casos_purgar_vacios',
-                        'soporte_adjuntos_vencidos', 'soporte_adjuntos_sellar', 'soporte_adjuntos_por_barrer')
-  ) then
+                        'soporte_adjuntos_vencidos', 'soporte_adjuntos_sellar', 'soporte_adjuntos_por_barrer',
+                        'soporte_adjuntos_siguen_sobrando', 'chatwoot_portal_adjunto_fallo')
+  ) or pg_catalog.to_regclass('public.chatwoot_portal_adjunto_intentos') is not null then
     raise exception '0576: el puente de soporte por casos ya existe; no se reaplica';
   end if;
 
@@ -117,7 +122,10 @@ $preflight$;
 --   · sin texto, sin archivos y reciente: es la cabeza, pero el hilo no da nada todavía (el servidor
 --     está registrando sus archivos en otra transacción).
 -- `p_max_videos`: cuántos mensajes con video se reclaman en esta llamada (nulo = sin tope). Un video
--- que no cabe no se reclama: queda como cabeza de su hilo para la próxima.
+-- que no cabe no se reclama: queda como cabeza de su hilo para la próxima. El tope de `p_limite`
+-- cuenta lo RECLAMADO, no lo leído (revisión de la #872): con 0 videos libres la consulta ni los lee,
+-- y si quedan, los que sobran se saltan sin gastar el tope, así que muchos hilos con video no frenan
+-- el texto de los demás. Las filas leídas y saltadas quedan bloqueadas hasta el final de la llamada.
 drop function public.chatwoot_portal_tomar(uuid, integer, uuid);
 
 create function public.chatwoot_portal_tomar(
@@ -154,6 +162,7 @@ declare
   v_corte  timestamptz;
   v_limite integer := least(greatest(coalesce(p_limite, 20), 1), 100);
   v_videos integer := 0;
+  v_tomados integer := 0;
   v_hilo   record;
 begin
   if p_tenant_id is null then
@@ -215,8 +224,8 @@ begin
            or (cab.estado = 'pendiente' and cab.proximo_at <= pg_catalog.now())
            or (cab.estado = 'enviando' and cab.tomado_at <= pg_catalog.now() - interval '5 minutes'))
       and not (pg_catalog.btrim(cab.body) = '' and not cab.con_archivos)
+      and (p_max_videos is null or p_max_videos > 0 or not cab.con_video)
     order by cab.sent_at, cab.id
-    limit v_limite
     for no key update of c skip locked
   loop
     -- Un video que no cabe en esta llamada no se reclama.
@@ -242,6 +251,7 @@ begin
     if v_hilo.con_video then
       v_videos := v_videos + 1;
     end if;
+    v_tomados := v_tomados + 1;
 
     -- El identificador del contacto, una sola vez por ficha y antes de llamar a Chatwoot.
     insert into public.chatwoot_portal_contactos (tenant_id, client_id)
@@ -281,6 +291,7 @@ begin
         and (p.sent_at < v_hilo.sent_at or (p.sent_at = v_hilo.sent_at and p.id < v_hilo.mensaje))
     );
     return next;
+    exit when v_tomados >= v_limite;
   end loop;
 end;
 $function$;
@@ -297,6 +308,8 @@ comment on function public.chatwoot_portal_tomar(uuid, integer, uuid, integer) i
 -- apagado). Cambios:
 --   · un reintento se reconoce ANTES de mirar el texto: devuelve `duplicado` con el mensaje y los
 --     adjuntos de Chatwoot que ya quedaron registrados (para completar los que falten);
+--   · `cliente_id` sale también con `duplicado`: una respuesta sin texto avisa al cliente cuando se
+--     guarda su primer archivo, que puede ser en un reintento (revisión de la #872);
 --   · sin texto entra solo si `p_archivos` > 0 y el hilo acepta archivos: es de un caso y
 --     `soporte_casos` está encendido. Si no, `sin_texto`, como hoy;
 --   · `acepta_archivos` y `hilo_id` salen también con `sin_texto`: el servidor pregunta primero y
@@ -405,6 +418,7 @@ begin
   if v_id is not null then
     resultado := 'duplicado';
     mensaje_id := v_id;
+    cliente_id := v_cliente;
     adjuntos_ya := array(
       select a.chatwoot_attachment_id from public.conversation_message_attachments a
       where a.message_id = v_id and a.tenant_id = p_tenant_id and a.chatwoot_attachment_id is not null
@@ -454,6 +468,7 @@ begin
     where m.tenant_id = p_tenant_id and m.external_msg_id = v_externo;
     resultado := 'duplicado';
     mensaje_id := v_id;
+    cliente_id := v_cliente;
     adjuntos_ya := array[]::bigint[];
     return next;
     return;
@@ -473,7 +488,7 @@ end;
 $function$;
 
 comment on function public.chatwoot_portal_respuesta(uuid, bigint, bigint, text, timestamptz, bigint, integer) is
-  'SDD-0586 E10-D37 y SDD-0719 §4.5: la respuesta de un agente en la bandeja del portal se escribe en el hilo del cliente (direction out), una sola vez por external_msg_id chatwoot:<id>, con la hora de Chatwoot y el autor del vínculo del agente; deja unread_count en 0. Sin texto entra solo con p_archivos > 0 en el hilo de un caso con soporte_casos encendido. A un hilo archivado, a una ficha borrada o con el flag apagado no le escribe. Devuelve el resultado, el cliente (solo si insertó, para el push), el mensaje, el hilo, si acepta archivos y los adjuntos de Chatwoot ya registrados.';
+  'SDD-0586 E10-D37 y SDD-0719 §4.5: la respuesta de un agente en la bandeja del portal se escribe en el hilo del cliente (direction out), una sola vez por external_msg_id chatwoot:<id>, con la hora de Chatwoot y el autor del vínculo del agente; deja unread_count en 0. Sin texto entra solo con p_archivos > 0 en el hilo de un caso con soporte_casos encendido. A un hilo archivado, a una ficha borrada o con el flag apagado no le escribe. Devuelve el resultado, el cliente (si insertó o ya estaba, para el push), el mensaje, el hilo, si acepta archivos y los adjuntos de Chatwoot ya registrados.';
 
 -- ─── 3. Lo que no llegó ──────────────────────────────────────────────────────
 -- La de la 0519, sin contar los mensajes sin texto y sin archivos: la cola no los manda.
@@ -527,6 +542,63 @@ $function$;
 
 comment on function public.chatwoot_portal_rezagados(uuid) is
   'SDD-0586 E10-D40: cuántos mensajes del portal llevan más de 15 min sin llegar a Chatwoot y cuántos de ellos están atascados. Solo números. Apagado o sin corte, cero. SDD-0719: no cuenta los mensajes sin texto y sin archivos, que la cola no manda.';
+
+-- ─── 4a. Los intentos fallidos de descargar un adjunto de Chatwoot ────────────
+--
+-- Revisión de la #872: un adjunto que Chatwoot no entrega (un 5xx que no se arregla, una red que se
+-- corta siempre) no puede frenar para siempre el evento ni la conciliación de su hilo. El servidor
+-- cuenta aquí cada fallo transitorio; al llegar al tope lo trata como definitivo (nota privada con el
+-- motivo, y la marca de la conciliación avanza). Solo ids, un contador y un código.
+create table public.chatwoot_portal_adjunto_intentos (
+  tenant_id              uuid not null references public.tenants(id) on delete cascade,
+  chatwoot_attachment_id bigint not null check (chatwoot_attachment_id > 0),
+  intentos               integer not null default 0 check (intentos >= 0),
+  error                  text check (error ~ '^[a-z0-9_]{1,40}$'),
+  updated_at             timestamptz not null default now(),
+  primary key (tenant_id, chatwoot_attachment_id)
+);
+
+comment on table public.chatwoot_portal_adjunto_intentos is
+  'SDD-0719 §4.5: cuántas veces falló (de forma transitoria) la descarga de un adjunto de Chatwoot. Al llegar al tope el servidor deja de reintentar y deja la nota. Se borra al registrar el adjunto y a los 30 días.';
+
+alter table public.chatwoot_portal_adjunto_intentos enable row level security;
+create policy chatwoot_portal_adjunto_intentos_service_role on public.chatwoot_portal_adjunto_intentos
+  for all to service_role using (true) with check (true);
+revoke all on public.chatwoot_portal_adjunto_intentos from public, anon, authenticated;
+grant all on public.chatwoot_portal_adjunto_intentos to service_role;
+
+-- Suma un fallo y devuelve cuántos lleva.
+create function public.chatwoot_portal_adjunto_fallo(
+  p_tenant_id              uuid,
+  p_chatwoot_attachment_id bigint,
+  p_error                  text
+)
+returns integer
+language plpgsql
+volatile
+security definer
+set search_path = ''
+as $function$
+declare
+  v_n integer;
+begin
+  if p_tenant_id is null or p_chatwoot_attachment_id is null or p_chatwoot_attachment_id <= 0 then
+    raise exception 'chatwoot_portal_adjunto_fallo: ids inválidos' using errcode = '22023';
+  end if;
+  if p_error is null or p_error !~ '^[a-z0-9_]{1,40}$' then
+    raise exception 'chatwoot_portal_adjunto_fallo: el error es un código' using errcode = '22023';
+  end if;
+  insert into public.chatwoot_portal_adjunto_intentos as i (tenant_id, chatwoot_attachment_id, intentos, error)
+  values (p_tenant_id, p_chatwoot_attachment_id, 1, p_error)
+  on conflict (tenant_id, chatwoot_attachment_id) do update
+    set intentos = i.intentos + 1, error = excluded.error, updated_at = pg_catalog.now()
+  returning i.intentos into v_n;
+  return v_n;
+end;
+$function$;
+
+comment on function public.chatwoot_portal_adjunto_fallo(uuid, bigint, text) is
+  'SDD-0719 §4.5: suma un fallo transitorio a la descarga de un adjunto de Chatwoot y devuelve cuántos lleva. Solo service_role.';
 
 -- ─── 4. El registro de un adjunto que llegó de Chatwoot ──────────────────────
 --
@@ -613,6 +685,8 @@ begin
   if not found then
     return 'ya_estaba';
   end if;
+  delete from public.chatwoot_portal_adjunto_intentos i
+  where i.tenant_id = p_tenant_id and i.chatwoot_attachment_id = p_chatwoot_attachment_id;
   return 'registrado';
 end;
 $function$;
@@ -641,8 +715,13 @@ begin
   if p_mas_viejos_que is null or p_mas_viejos_que < interval '1 hour' then
     raise exception 'soporte_casos_purgar_vacios: el plazo es de 1 h o más' using errcode = '22023';
   end if;
-  delete from public.conversation_messages m
-  where m.id in (
+  -- El contador de no leídos: el mensaje del cliente que se borra lo había subido en uno
+  -- (`portal_caso_responder`). Como una lectura del equipo lo pone en 0 sin dejar rastro, no se resta
+  -- a ciegas: se acota por los mensajes del cliente que quedan después de la última respuesta del
+  -- equipo (sin el acuse), que es lo más que puede valer. Nunca lo sube.
+  with borrados as (
+    delete from public.conversation_messages m
+    where m.id in (
     select v.id
     from public.conversation_messages v
     join public.conversations c on c.id = v.conversation_id and c.tenant_id = v.tenant_id
@@ -654,8 +733,32 @@ begin
       )
     order by v.sent_at, v.id
     limit least(greatest(coalesce(p_limite, 200), 1), 1000)
-  );
-  get diagnostics v_n = row_count;
+    )
+    returning m.id, m.conversation_id, m.direction
+  ),
+  arreglo as (
+    update public.conversations c
+    set unread_count = least(c.unread_count, (
+      select pg_catalog.count(*)::integer
+      from public.conversation_messages q
+      where q.conversation_id = c.id
+        and q.direction = 'in'
+        -- Todas las partes de la sentencia ven la tabla de ANTES del delete: se descuentan los borrados.
+        and not exists (select 1 from borrados b2 where b2.id = q.id)
+        and q.sent_at > coalesce((
+          select pg_catalog.max(o.sent_at) from public.conversation_messages o
+          where o.conversation_id = c.id
+            and o.direction = 'out'
+            and o.external_msg_id is distinct from 'acuse:' || c.case_claim_id::text
+        ), '-infinity'::timestamptz)
+    ))
+    where c.id in (select b.conversation_id from borrados b where b.direction = 'in')
+    returning c.id
+  )
+  select pg_catalog.count(*)::integer into v_n from borrados;
+
+  -- Los intentos de descarga que ya no sirven a nadie.
+  delete from public.chatwoot_portal_adjunto_intentos i where i.updated_at < pg_catalog.now() - interval '30 days';
   return v_n;
 end;
 $function$;
@@ -709,6 +812,13 @@ comment on function public.soporte_adjuntos_sellar(uuid[]) is
 -- Los objetos del depósito que sobran, con más de 24 h: los de `pendientes/` (subidos y nunca
 -- enviados), los de `revision/` (revisados y nunca registrados) y los huérfanos (sin fila: el
 -- registro no terminó, o se borró el mensaje, el hilo o la ficha y la fila cayó en cascada).
+--
+-- Revisión de la #872: la edad es la del ÚLTIMO cambio del objeto, `greatest(created_at, updated_at)`:
+-- un `move` de Storage puede conservar `created_at`, y la PR C mueve los archivos de `pendientes/` a
+-- `revision/` y a la carpeta del mensaje justo antes de registrarlos. `last_accessed_at` no cuenta
+-- (leer no es usar). Lo que tiene fila en `conversation_message_attachments` no se nombra nunca, esté
+-- en la carpeta que esté. Y el servidor vuelve a preguntar con `soporte_adjuntos_siguen_sobrando`
+-- justo antes de borrar.
 create function public.soporte_adjuntos_por_barrer(p_limite integer default 200)
 returns table (ruta text, motivo text)
 language sql
@@ -724,19 +834,38 @@ as $function$
          end
   from storage.objects o
   where o.bucket_id = 'soporte-adjuntos'
-    and o.created_at < pg_catalog.now() - interval '24 hours'
-    and (
-      pg_catalog.split_part(o.name, '/', 2) in ('pendientes', 'revision')
-      or not exists (
-        select 1 from public.conversation_message_attachments a where a.storage_path = o.name
-      )
+    and greatest(o.created_at, coalesce(o.updated_at, o.created_at)) < pg_catalog.now() - interval '24 hours'
+    and not exists (
+      select 1 from public.conversation_message_attachments a where a.storage_path = o.name
     )
   order by o.created_at, o.name
   limit least(greatest(coalesce(p_limite, 200), 1), 1000);
 $function$;
 
 comment on function public.soporte_adjuntos_por_barrer(integer) is
-  'SDD-0719 §4.3 y §4.9: objetos del depósito soporte-adjuntos con más de 24 h que sobran: de pendientes/, de revision/ o sin fila en conversation_message_attachments. Solo los nombra; los borra el servidor por la API de Storage. Solo service_role.';
+  'SDD-0719 §4.3 y §4.9: objetos del depósito soporte-adjuntos sin fila en conversation_message_attachments y sin cambios en 24 h (pendientes/, revision/ o huérfanos). Solo los nombra; los borra el servidor por la API de Storage después de soporte_adjuntos_siguen_sobrando. Solo service_role.';
+
+-- La misma regla sobre una lista: de las rutas dadas, las que SIGUEN sobrando ahora mismo. El servidor
+-- la llama justo antes de borrar, para no borrar un objeto que en el medio se movió o se registró.
+create function public.soporte_adjuntos_siguen_sobrando(p_rutas text[])
+returns setof text
+language sql
+stable
+security definer
+set search_path = ''
+as $function$
+  select o.name
+  from storage.objects o
+  where o.bucket_id = 'soporte-adjuntos'
+    and o.name = any (coalesce(p_rutas, array[]::text[]))
+    and greatest(o.created_at, coalesce(o.updated_at, o.created_at)) < pg_catalog.now() - interval '24 hours'
+    and not exists (
+      select 1 from public.conversation_message_attachments a where a.storage_path = o.name
+    );
+$function$;
+
+comment on function public.soporte_adjuntos_siguen_sobrando(text[]) is
+  'SDD-0719 §4.3: de las rutas dadas, las que siguen sobrando (sin fila y sin cambios en 24 h). Se llama justo antes de borrar. Solo service_role.';
 
 -- ─── 6. La fusión de fichas ──────────────────────────────────────────────────
 -- El cuerpo es copia TEXTUAL de la 0361 (la vigente; la 0572 la envuelve sin reescribirla) con un
@@ -1026,6 +1155,8 @@ revoke all on function public.soporte_casos_purgar_vacios(interval, integer) fro
 revoke all on function public.soporte_adjuntos_vencidos(integer) from public, anon, authenticated;
 revoke all on function public.soporte_adjuntos_sellar(uuid[]) from public, anon, authenticated;
 revoke all on function public.soporte_adjuntos_por_barrer(integer) from public, anon, authenticated;
+revoke all on function public.soporte_adjuntos_siguen_sobrando(text[]) from public, anon, authenticated;
+revoke all on function public.chatwoot_portal_adjunto_fallo(uuid, bigint, text) from public, anon, authenticated;
 grant execute on function public.chatwoot_portal_tomar(uuid, integer, uuid, integer) to service_role;
 grant execute on function public.chatwoot_portal_respuesta(uuid, bigint, bigint, text, timestamptz, bigint, integer) to service_role;
 grant execute on function public.chatwoot_portal_rezagados(uuid) to service_role;
@@ -1034,6 +1165,8 @@ grant execute on function public.soporte_casos_purgar_vacios(interval, integer) 
 grant execute on function public.soporte_adjuntos_vencidos(integer) to service_role;
 grant execute on function public.soporte_adjuntos_sellar(uuid[]) to service_role;
 grant execute on function public.soporte_adjuntos_por_barrer(integer) to service_role;
+grant execute on function public.soporte_adjuntos_siguen_sobrando(text[]) to service_role;
+grant execute on function public.chatwoot_portal_adjunto_fallo(uuid, bigint, text) to service_role;
 -- `create or replace` conserva el ACL de merge_clients; se repite el de la 0361.
 revoke all on function public.merge_clients(uuid, uuid) from public, anon;
 grant execute on function public.merge_clients(uuid, uuid) to authenticated, service_role;
@@ -1051,7 +1184,9 @@ begin
     'public.soporte_casos_purgar_vacios(interval, integer)',
     'public.soporte_adjuntos_vencidos(integer)',
     'public.soporte_adjuntos_sellar(uuid[])',
-    'public.soporte_adjuntos_por_barrer(integer)'
+    'public.soporte_adjuntos_por_barrer(integer)',
+    'public.soporte_adjuntos_siguen_sobrando(text[])',
+    'public.chatwoot_portal_adjunto_fallo(uuid, bigint, text)'
   ] loop
     if not exists (
       select 1 from pg_catalog.pg_proc p
@@ -1071,6 +1206,11 @@ begin
   if pg_catalog.to_regprocedure('public.chatwoot_portal_tomar(uuid, integer, uuid)') is not null
      or pg_catalog.to_regprocedure('public.chatwoot_portal_respuesta(uuid, bigint, bigint, text, timestamptz, bigint)') is not null then
     raise exception '0576: quedó una firma vieja de la cola o de la vuelta';
+  end if;
+  if not (select c.relrowsecurity from pg_catalog.pg_class c where c.oid = 'public.chatwoot_portal_adjunto_intentos'::pg_catalog.regclass)
+     or pg_catalog.has_table_privilege('anon', 'public.chatwoot_portal_adjunto_intentos', 'SELECT')
+     or pg_catalog.has_table_privilege('authenticated', 'public.chatwoot_portal_adjunto_intentos', 'SELECT') then
+    raise exception '0576: chatwoot_portal_adjunto_intentos tiene que tener RLS y ningún permiso para anon ni authenticated';
   end if;
   if pg_catalog.has_function_privilege('anon', 'public.merge_clients(uuid, uuid)', 'EXECUTE')
      or not pg_catalog.has_function_privilege('authenticated', 'public.merge_clients(uuid, uuid)', 'EXECUTE')
