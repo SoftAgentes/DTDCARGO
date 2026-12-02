@@ -1674,3 +1674,73 @@ mutante en `app/studio/_components/__tests__/kpi-cifra-en-tinta-contract.test.ts
 `app/portal/_components/InvoiceRow.tsx`, las pruebas de arriba,
 `docs/engineering/project-rules.md`, esta spec y
 `.agents/handoffs/facturas-ves-en-dolares.md`.
+
+## 25. Addendum: se cobra en dólares (2026-12-02)
+
+**Completa la §23 en los formularios de cobro.** La §23 dejó los formularios
+que escriben un monto en la moneda de la factura; esta sección cambia los de
+cobro.
+
+**Decisión de Sam (2026-12-01):** «Se cobra en dólares», con el diseño de la
+opción A y **sin migración**. En una factura emitida en VES (o CNY), los
+formularios de cobro piden el monto en USD. El servidor lo convierte a la
+moneda de la factura con la `fx_rate` guardada en ESA factura (nunca la del
+día) y llama a las RPC de cobro existentes (migraciones 0467, 0533 y 0537, sin
+tocarlas) con ese monto. El asiento contable queda exactamente en los USD
+escritos, porque `round2(round2(u·tasa)/tasa) = u` para tasa ≥ 1: el error del
+primer redondeo es como mucho medio centavo de la moneda, que al dividir por
+una tasa ≥ 1 queda por debajo de medio centavo de dólar.
+
+**Regla del saldo exacto:**
+
+1. Si el USD escrito es igual al saldo en USD redondeado (saldo en la moneda
+   de la factura convertido con su tasa), se manda **el saldo exacto** en la
+   moneda de la factura: la factura queda en 0, sin centavos huérfanos (p. ej.
+   1.000,00 Bs a 36,5 son 27,40 USD; convertir 27,40 de vuelta daría 1.000,10
+   Bs, que excede).
+2. Si es menor, se convierte con la tasa de la factura (decimal exacto, mitad
+   lejos de cero).
+3. Si es mayor, se rechaza y se informa el saldo en USD.
+
+USD y USDT pasan 1:1. Con tasa menor que 1 (no hay hoy en VES ni CNY) la ida y
+vuelta no está garantizada: el cálculo falla cerrado (`no-exacto`) en vez de
+asentar otra cifra.
+
+**Factura sin tasa (decisión de Sam):** el formulario queda en bolívares (la
+moneda de la factura) con el aviso «Esta factura no tiene tasa: el cobro se
+registra en bolívares». No se inventa tasa.
+
+**Cálculo compartido:** `lib/shared/cobro-en-dolares.ts`,
+`montoDeFacturaDesdeUsd({ usd, currency, fxRate, total, paid })` →
+`{ montoFactura, liquida, usdSaldo }` o un motivo (`sin-tasa`, `excede`,
+`monto-invalido`, `moneda-desconocida`, `no-exacto`). Usa la aritmética de
+`lib/shared/fx.ts` (`deUsdAMoneda`, `usdOrNull`, `toUsd`) sin duplicarla; el
+comentario de `deUsdAMoneda` deja de decir que no se usa para guardar montos.
+
+**Plan en 4 PR, todas por el carril con revisión previa** (tocan cobros):
+
+1. Cálculo compartido (esta sección, `cobro-en-dolares.ts` y sus pruebas). No
+   cambia ninguna pantalla.
+2. Studio: «Registrar cobro» y el abono de Facturación (`InvoiceDetailClient`)
+   y el abono parcial del drawer de Cobranzas.
+3. Studio: «Identificar pago», «Revisar pago reportado»
+   (`StudioInvoicePaymentReports`) y el aviso de reportes pendientes
+   (`PendingReportsNotice`).
+4. Portal: «Reportar pago».
+
+**Caso abierto (no pedido):** un pago sin referencia registrado en USD contra
+una factura VES no se reconvierte; se resuelve anulándolo y registrándolo como
+cobro de la factura. Automatizarlo sería una PR 5 opcional, con migración, que
+nadie pidió.
+
+**Pruebas que lo fijan:** `lib/shared/__tests__/cobro-en-dolares.test.ts` (ida
+y vuelta con 4.000 casos de tasas entre 1 y 1.000, saldo exacto con 2.000
+saldos, exceso, USD/USDT 1:1, sin tasa, entradas inválidas). Mutantes medidos:
+quitar la regla del saldo exacto → 2 en rojo; redondear hacia abajo → 2;
+dividir en vez de multiplicar → 3; no rechazar el exceso → 1; USDT no 1:1 → 2;
+sin tasa que convierte → 7.
+
+**Allowlist exacta de la PR 1:** `lib/shared/cobro-en-dolares.ts`,
+`lib/shared/fx.ts` (solo el comentario de `deUsdAMoneda`),
+`lib/shared/__tests__/cobro-en-dolares.test.ts`, esta spec y
+`.agents/handoffs/cobros-en-dolares-1-calculo.md`.
