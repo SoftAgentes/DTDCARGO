@@ -1398,6 +1398,50 @@ el ancla de dos mutantes en
 `app/studio/_components/__tests__/kpi-cifra-en-tinta-contract.test.tsx` (la
 misma mutación sobre el texto nuevo), esta spec y `.agents/handoffs/sdd-0687-facturas-ves-en-bolivares-20261201.md`.
 
+## 21. Addendum: facturas de la orden de venta en dólares con su tasa (2026-12-01)
+
+**Decisión de Sam (2026-12-01, textual):** «Sí, prepárala», en respuesta a la
+propuesta de una migración pequeña que devuelva también la moneda y la tasa de
+cada factura de una orden de venta, para mostrarla en dólares. Aplicarla en
+producción pide su OK nominal aparte.
+
+**Defecto:** el drawer de Órdenes de venta listaba las facturas de la orden con
+`fmtUsd(inv.total_amount)`. La RPC `sales_order_invoice_refs` (0413) solo
+devolvía el monto, sin moneda ni tasa, así que una factura VES salía con `$`.
+Quedó anotado como fuera de alcance en la §20.
+
+**Cambio:**
+
+1. Migración `0575_ov_facturas_moneda_y_tasa.sql`: reemplaza la RPC de la
+   0413 con la misma firma, seguridad (SECURITY DEFINER, `search_path` vacío),
+   filtro de tenant y soft-delete, permiso efectivo de `sales-orders`, tope de
+   500 y grants; solo agrega `currency` y `fx_rate` al final del retorno. Como
+   cambia el tipo de retorno, va `drop function` (sin cascade) + `create`.
+   Se eligió devolver moneda y tasa, y no un `total_usd` calculado en SQL,
+   para que la conversión siga en el conversor canónico (`usdOrNull`,
+   SDD-0572) con una sola regla de redondeo, y para que la pantalla tenga la
+   moneda con que mostrar «Sin tasa». **Preparada, NO aplicada; requiere OK
+   nominal de Sam** (runbook `docs/runbooks/aplicar-migraciones-prod.md`).
+   Orden migrate-first: sin la 0575 la pantalla se ve como hoy (todo como USD).
+2. Pantalla: cada factura se muestra en USD (`usdOrNull` + `fmtUsd`) y debajo
+   el original con su tasa (`VES 3.650,00 · tasa 36,5000`); USDT va 1:1. Sin
+   tasa se aplica la regla de la §20: el monto en su moneda (`VES 5.220,00`) y
+   la etiqueta «Sin tasa», nunca `$`.
+
+**Pruebas que lo fijan:** `supabase/tests/0575_ov_facturas_moneda_y_tasa.test.sql`
+(también en PGlite, con control rojo y 10 mutantes:
+`lib/studio/__tests__/ov-facturas-moneda-y-tasa.pglite.test.ts`),
+`lib/studio/sales-orders/__tests__/monto-factura-ov.test.ts`,
+`app/studio/(app)/ordenes-venta/_components/MontoFacturaOv.test.tsx` y
+`lib/studio/__tests__/orders-relations-batch.test.ts`.
+
+**Allowlist exacta:** `supabase/migrations/0575_ov_facturas_moneda_y_tasa.sql`,
+`supabase/tests/0575_ov_facturas_moneda_y_tasa.test.sql`,
+`supabase/migrations-baseline.json` (la espera de la 0575),
+`lib/studio/sales-orders/{queries,monto-factura-ov}.ts`,
+`app/studio/(app)/ordenes-venta/_components/{OvDrawer,MontoFacturaOv}.tsx`,
+las pruebas de arriba, esta spec y `.agents/handoffs/ov-facturas-en-dolares.md`.
+
 ## 22. Enmienda: Tesorería en dólares, pantallas y formularios (2026-12-01)
 
 **Principio de Sam (2026-12-01, textual):** «Todo el sistema tiene que ser en
