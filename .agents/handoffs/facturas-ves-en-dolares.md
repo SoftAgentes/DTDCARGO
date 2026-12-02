@@ -158,3 +158,19 @@ en la moneda de la factura.
   de venta, sales-orders, PDF, Dashboard, `invoice-queries`, `payment`, la
   prueba PGlite de la 0575 y `app/studio/_components`: PASÓ (335 archivos,
   4552 pruebas).
+
+## Tras la entrada de la #869 (§22) y la #874 (§21.1) — 2026-12-02
+
+- Merge normal de `origin/main` 2f9e8e5eb. Conflicto solo al final de la spec
+  0687; orden final: §21, §21.1, §22 y §23 (esta). El texto de las otras no
+  cambia (el diff contra `main` no quita ninguna línea).
+- Choques de código sin marcar: ninguno. La #869 amplía `NumericInput`
+  (CNY, USDT), `monto-en-usd.ts`, `fx-rates.ts` y Tesorería; nada de eso usa lo
+  que esta rama cambió. Órdenes de venta sigue usando `monedaDe`, restituida.
+- Validación: `tsc` PASÓ; `eslint` de lo tocado por esta rama y por la
+  #869/#874 PASÓ; `docs:check` y `sdd:check` PASÓ; vitest de lib/shared,
+  lib/portal, app/portal, Tesorería (pantalla y lib), `fx-rates`, Clientes,
+  Cobranzas, Facturación, Reportes, Órdenes de venta, sales-orders, PDF,
+  Dashboard, `invoice-queries`, `payment`, `orders-relations-batch` y
+  `app/studio/_components`: PASÓ (343 archivos, 4719 pruebas);
+  `avisos-finanzas-contract` PASÓ (8).
