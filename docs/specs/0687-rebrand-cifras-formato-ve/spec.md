@@ -1442,6 +1442,24 @@ Quedó anotado como fuera de alcance en la §20.
 `app/studio/(app)/ordenes-venta/_components/{OvDrawer,MontoFacturaOv}.tsx`,
 las pruebas de arriba, esta spec y `.agents/handoffs/ov-facturas-en-dolares.md`.
 
+### 21.1 Aplicación en producción y cierre (2026-12-02)
+
+- **OK literal de Sam:** «OK nominal: aplica la 0575 (Recomendado)».
+- **Aplicada** en el servidor propio por el Director: COMMIT el
+  2026-12-02 03:00:28Z, la migración y su fila del ledger en una sola
+  transacción. Verificación PASÓ: una fila en el ledger con `name`
+  `0575_ov_facturas_moneda_y_tasa`, md5 `81bbd0116605635657672977d9735c96`,
+  6726 bytes, cuerpos vivos iguales al repo.
+- **Evidencia:** `/srv/ops/evidencias/apply-0575-dtd-cargo-20261202T030027Z`
+  (en el VPS).
+- **Merge de la #868** a `main`: `8c8289d4d`, 2026-12-02 03:00:34Z, segundos
+  después del COMMIT (orden migrate-first cumplido).
+- **Cierre (runbook §6):** espera retirada de `pendingBelowCutoff` y archivo
+  sellado en `supabase/migrations.lock.json` (sha256 `729abdd1…`, md5 y bytes
+  de arriba) con `retirar-espera.mjs`; el `.sql` no se tocó. Los comentarios
+  fuera del `.sql` que hablaban de «antes de aplicar la 0575» se reescribieron
+  al comportamiento vigente.
+
 ## 22. Enmienda: Tesorería en dólares, pantallas y formularios (2026-12-01)
 
 **Principio de Sam (2026-12-01, textual):** «Todo el sistema tiene que ser en
