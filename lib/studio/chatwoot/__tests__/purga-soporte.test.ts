@@ -39,6 +39,7 @@ const todoBien = (): Record<string, Respuesta> => ({
   soporte_adjuntos_vencidos: { data: [{ adjunto_id: "a1", ruta: RUTA_VIEJA }], error: null },
   soporte_adjuntos_sellar: { data: 1, error: null },
   soporte_adjuntos_por_barrer: { data: [{ ruta: RUTA_PENDIENTE, motivo: "pendiente" }], error: null },
+  soporte_adjuntos_siguen_sobrando: { data: [RUTA_PENDIENTE], error: null },
 });
 
 let avisos: ReturnType<typeof vi.spyOn>;
@@ -57,6 +58,8 @@ describe("purgarSoporteCasos (SDD-0719 §4.9)", () => {
     expect(d.rpc).toHaveBeenCalledWith("soporte_adjuntos_vencidos", { p_limite: TOPE_VENCIDOS_POR_CORRIDA });
     expect(d.rpc).toHaveBeenCalledWith("soporte_adjuntos_sellar", { p_ids: ["a1"] });
     expect(d.rpc).toHaveBeenCalledWith("soporte_adjuntos_por_barrer", { p_limite: TOPE_BARRIDO_POR_CORRIDA });
+    expect(d.rpc).toHaveBeenCalledWith("soporte_adjuntos_siguen_sobrando", { p_rutas: [RUTA_PENDIENTE] });
+    expect(d.orden.indexOf("rpc:soporte_adjuntos_siguen_sobrando")).toBeLessThan(d.orden.lastIndexOf("remove:1"));
     // Primero el objeto, después el sello.
     expect(d.orden.indexOf("remove:1")).toBeLessThan(d.orden.indexOf("rpc:soporte_adjuntos_sellar"));
   });
@@ -97,5 +100,25 @@ describe("purgarSoporteCasos (SDD-0719 §4.9)", () => {
     const d = doble({ rpc });
     expect(await purgarSoporteCasos(d.admin)).toEqual({ vacios: 2, vencidos: 0, barridos: 1, fallidos: 1 });
     expect(avisos.mock.calls.flat().join(" ")).toContain("XX000");
+  });
+
+  it("antes de borrar vuelve a preguntar: solo borra lo que sigue sobrando (M3)", async () => {
+    const rpc = todoBien();
+    const otra = RUTA_PENDIENTE.replace("archivo-sintetico.png", "otro-sintetico.png");
+    rpc.soporte_adjuntos_por_barrer = { data: [{ ruta: RUTA_PENDIENTE, motivo: "pendiente" }, { ruta: otra, motivo: "pendiente" }], error: null };
+    // En el medio, la primera se registró: ya no sobra.
+    rpc.soporte_adjuntos_siguen_sobrando = { data: [otra], error: null };
+    const d = doble({ rpc });
+    expect(await purgarSoporteCasos(d.admin)).toMatchObject({ barridos: 1, fallidos: 0 });
+    expect(d.remove).toHaveBeenLastCalledWith([otra]);
+  });
+
+  it("si no puede volver a preguntar, no borra nada del barrido", async () => {
+    const rpc = todoBien();
+    rpc.soporte_adjuntos_siguen_sobrando = { data: null, error: { code: "XX000" } };
+    const d = doble({ rpc });
+    expect(await purgarSoporteCasos(d.admin)).toMatchObject({ barridos: 0, fallidos: 1 });
+    expect(d.remove).toHaveBeenCalledTimes(1);
+    expect(d.remove).toHaveBeenCalledWith([RUTA_VIEJA]);
   });
 });

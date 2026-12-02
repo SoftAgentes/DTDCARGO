@@ -425,8 +425,8 @@ export async function crearMensajeEntranteConArchivos(
   form.append("private", "false");
   form.append("source_id", datos.sourceId);
   for (const a of datos.archivos) {
-    // Una copia con su propio ArrayBuffer: Blob no acepta una vista sobre un buffer compartido.
-    form.append("attachments[]", new Blob([a.bytes.slice()], { type: a.tipo }), a.nombre);
+    // Sin copiar: los bytes vienen de un ArrayBuffer propio (depósito o descarga), nunca compartido.
+    form.append("attachments[]", new Blob([a.bytes as Uint8Array<ArrayBuffer>], { type: a.tipo }), a.nombre);
   }
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), TIMEOUT_ARCHIVOS_MS);

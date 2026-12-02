@@ -7,9 +7,12 @@ import { MAX_ARCHIVOS } from "@/lib/portal/soporte-casos/archivos";
 import { notifyClientReplyPush } from "@/lib/studio/conversation-reply-push";
 import { listFeatureFlags } from "@/lib/studio/feature-flags-queries";
 import {
+  conTurnoDeVideo,
   interpretarAdjuntos,
   notaArchivoNoEntregado,
+  puedeSerVideo,
   rutaDeArchivoDelEquipo,
+  TOPE_INTENTOS_ADJUNTO,
   traerDeChatwoot,
   type AdjuntoChatwoot,
   type ArchivoRevisado,
@@ -233,12 +236,6 @@ export const responderAlPortal: ManejadorEvento = async (ctx, evento) => {
   await escribirRespuestaPortal(ctx.admin, cfg, conversacionId, m);
 };
 
-/**
- * Escribe una respuesta del equipo en el hilo del portal (`chatwoot_portal_respuesta`, 0520), avisa
- * al cliente una sola vez y deja las notas del archivado y del adjunto. La usan `responderAlPortal`
- * y la conciliación (SDD-0586 1c-2). Es idempotente: un reintento da «duplicado» y no avisa.
- * El que llama ya comprobó `esRespuestaDelEquipo`. Lanza si falla Chatwoot o la base.
- */
 /** Fila de `chatwoot_portal_respuesta`. Las cuatro últimas, desde la 0576 (SDD-0719). */
 interface FilaRespuesta {
   resultado?: ResultadoRespuesta;
@@ -312,6 +309,11 @@ async function guardarArchivo(
   throw new Error(`adjunto_${r.slice(0, 20)}`);
 }
 
+/** Opciones de la vuelta. `hasta`: el plazo (epoch ms) para las descargas de esta corrida. */
+export interface OpcionesRespuesta {
+  hasta?: number;
+}
+
 /**
  * Escribe una respuesta del equipo en el hilo del portal (`chatwoot_portal_respuesta`, 0520 y 0576),
  * avisa al cliente una sola vez y deja las notas del archivado y del adjunto. La usan
@@ -324,22 +326,30 @@ async function guardarArchivo(
  *   2. Sin texto, el mensaje se escribe cuando el primer archivo pasó la revisión (`p_archivos`); si
  *      ninguno pasa, no hay mensaje y quedan solo las notas.
  *   3. Cada adjunto pendiente se descarga, se revisa, se guarda y se registra. Más de 5 no se bajan.
- *   4. El push, apenas se escribió el mensaje: con texto, el texto; sin texto, «Te enviamos un archivo».
+ *      Un fallo transitorio de la descarga lanza (el evento se reintenta) y suma un intento al
+ *      adjunto; al llegar a `TOPE_INTENTOS_ADJUNTO` se da por no entregado. Si se acaba el plazo de la
+ *      corrida (`hasta`), lanza sin sumar intento.
+ *   4. El push: con texto, apenas se escribe el mensaje; sin texto, solo cuando quedó guardado el
+ *      primer archivo («Te enviamos un archivo»), en este intento o en un reintento. Si ninguno se
+ *      guarda, no avisa (revisión de la #872).
  *   5. Una nota privada por cada adjunto que no se entregó, con su motivo.
+ * Todo el trabajo con archivos de un mensaje que puede traer video espera su turno en el proceso
+ * (`conTurnoDeVideo`).
  */
 export async function escribirRespuestaPortal(
   admin: SupabaseClient,
   cfg: ChatwootPortalConfig,
   conversacionId: number,
   m: MensajePortal,
+  opciones: OpcionesRespuesta = {},
 ): Promise<ResultadoRespuesta | undefined> {
   const texto = m.texto.trim() === "" ? null : m.texto;
-  let fila = await llamarRespuesta(admin, cfg, conversacionId, m, texto, 0);
-  let resultado = fila?.resultado;
+  const fila = await llamarRespuesta(admin, cfg, conversacionId, m, texto, 0);
   const conArchivos = fila?.acepta_archivos === true && m.archivos.length > 0;
 
   // Hoy (sin caso, con el interruptor apagado o sin la 0576): el texto, el push y la nota de E10-D38.
   if (!conArchivos) {
+    const resultado = fila?.resultado;
     // El push primero: si la nota falla y el evento se reintenta, la respuesta ya está y no se avisa dos veces.
     if (resultado === "insertado" && fila?.cliente_id && texto) {
       await notifyClientReplyPush(admin, { clientId: fila.cliente_id, body: texto });
@@ -352,18 +362,43 @@ export async function escribirRespuestaPortal(
     return resultado;
   }
 
+  return conTurnoDeVideo(m.archivos.some(puedeSerVideo), () =>
+    escribirConArchivos(admin, cfg, conversacionId, m, texto, fila!, opciones),
+  );
+}
+
+async function escribirConArchivos(
+  admin: SupabaseClient,
+  cfg: ChatwootPortalConfig,
+  conversacionId: number,
+  m: MensajePortal,
+  texto: string | null,
+  primeraFila: FilaRespuesta,
+  opciones: OpcionesRespuesta,
+): Promise<ResultadoRespuesta | undefined> {
+  let fila: FilaRespuesta | null = primeraFila;
+  let resultado = fila.resultado;
   const deposito = depositoDeSupabase(admin);
-  const ya = new Set((fila?.adjuntos_ya ?? []).map((id) => Number(id)));
+  const ya = new Set((fila.adjuntos_ya ?? []).map((id) => Number(id)));
   const pendientes = m.archivos.filter((a) => !ya.has(a.id));
   const fallos: Fallo[] = [];
   let guardados = ya.size;
 
   const traer = async (a: AdjuntoChatwoot): Promise<ArchivoRevisado | null> => {
-    const t = await traerDeChatwoot(cfg.origin, a);
+    const t = await traerDeChatwoot(cfg.origin, a, { hasta: opciones.hasta });
     if (t.ok) return t.archivo;
-    if ("error" in t) throw new Error(`adjunto_descarga_${t.error}`);
-    fallos.push({ adjunto: a, motivo: t.motivo });
-    return null;
+    if ("motivo" in t) {
+      fallos.push({ adjunto: a, motivo: t.motivo });
+      return null;
+    }
+    // Se acabó el plazo de esta corrida: la próxima lo retoma, sin contarlo como intento.
+    if (t.error === "sin_tiempo") throw new Error("adjunto_sin_tiempo");
+    const intentos = await sumarIntento(admin, cfg, a, t.error);
+    if (intentos >= TOPE_INTENTOS_ADJUNTO) {
+      fallos.push({ adjunto: a, motivo: "reintentos" });
+      return null;
+    }
+    throw new Error(`adjunto_descarga_${t.error}`);
   };
 
   // 2. Sin texto: el mensaje se escribe con el primer archivo que sirve.
@@ -380,20 +415,33 @@ export async function escribirRespuestaPortal(
     }
   }
 
-  // 4. El push, una sola vez: solo el intento que escribió el mensaje avisa.
-  if (resultado === "insertado" && fila?.cliente_id) {
-    await notifyClientReplyPush(admin, { clientId: fila.cliente_id, body: texto ?? PUSH_SOLO_ARCHIVO });
+  // 4. Con texto, el push sale apenas se escribió el mensaje (el texto ya se ve).
+  if (texto && resultado === "insertado" && fila?.cliente_id) {
+    await notifyClientReplyPush(admin, { clientId: fila.cliente_id, body: texto });
   }
+  // Sin texto, avisa el intento que guarda el PRIMER archivo del mensaje.
+  const avisarAlGuardar = !texto && ya.size === 0 && (resultado === "insertado" || resultado === "duplicado") ? fila?.cliente_id ?? null : null;
 
   // 3. Los archivos, en la carpeta del mensaje.
   if ((resultado === "insertado" || resultado === "duplicado") && fila?.mensaje_id && fila.hilo_id) {
     const destino = { hiloId: fila.hilo_id, mensajeId: fila.mensaje_id, chatwootMessageId: m.id };
     const guardar = async (a: AdjuntoChatwoot, archivo: ArchivoRevisado) => {
       const motivo = await guardarArchivo(admin, deposito, cfg, destino, a, archivo);
-      if (motivo) fallos.push({ adjunto: a, motivo });
-      else guardados += 1;
+      if (motivo) {
+        fallos.push({ adjunto: a, motivo });
+        return;
+      }
+      guardados += 1;
+      if (avisarAlGuardar && guardados === 1) {
+        await notifyClientReplyPush(admin, { clientId: avisarAlGuardar, body: PUSH_SOLO_ARCHIVO });
+      }
     };
-    if (primero) await guardar(primero.adjunto, primero.archivo);
+    if (primero) {
+      const { adjunto, archivo } = primero;
+      // Se suelta antes del siguiente: un video no queda en memoria mientras se baja otro.
+      primero = null;
+      await guardar(adjunto, archivo);
+    }
     for (const a of pendientes) {
       if (guardados >= MAX_ARCHIVOS) {
         fallos.push({ adjunto: a, motivo: "demasiados" });
@@ -411,11 +459,27 @@ export async function escribirRespuestaPortal(
   return resultado;
 }
 
+/** Suma un fallo transitorio a la descarga de un adjunto (0576) y devuelve cuántos lleva. */
+async function sumarIntento(admin: SupabaseClient, cfg: ChatwootPortalConfig, a: AdjuntoChatwoot, error: string): Promise<number> {
+  const codigo = error.toLowerCase().replace(/[^a-z0-9_]/g, "_").slice(0, 40) || "error";
+  const { data, error: fallo } = await admin.rpc("chatwoot_portal_adjunto_fallo", {
+    p_tenant_id: cfg.tenantId,
+    p_chatwoot_attachment_id: a.id,
+    p_error: codigo,
+  });
+  if (fallo) throw new Error(`chatwoot_portal_adjunto_fallo: ${fallo.code ?? "sin código"}`);
+  return Number(Array.isArray(data) ? data[0] : data);
+}
+
 /**
  * El estado del hilo del portal (SDD-0586 1c-2, E10-D39): `chatwoot_portal_estado_hilo` (0521) lo
  * lee del espejo `chatwoot_conversations`, que `chatwoot_registrar_evento` ya ordenó, y lo escribe
  * solo si cambia. Nunca del evento: el reproceso lo rellena con «open». Sin la 0521 (PGRST202)
  * no lanza: la 0521 se aplica antes de fusionar, y esto solo cubre el hueco.
+ *
+ * SDD-0719 (0576): cuando el hilo de un caso pasa a resuelto, la base escribe el mensaje de cierre
+ * y devuelve `cierre_cliente_id` y `cierre_codigo` solo en la llamada que lo escribió; entonces va
+ * el push «Cerramos tu caso <código>». Un evento repetido no los trae y no avisa dos veces.
  */
 export async function estadoDelHilo(admin: SupabaseClient, tenantId: string, conversacionId: number): Promise<string> {
   const { data, error } = await admin.rpc("chatwoot_portal_estado_hilo", {
@@ -426,7 +490,17 @@ export async function estadoDelHilo(admin: SupabaseClient, tenantId: string, con
     if (error.code === "PGRST202") return "sin_migracion";
     throw new Error(`chatwoot_portal_estado_hilo: ${error.code ?? "sin código"}`);
   }
-  const fila = (Array.isArray(data) ? data[0] : data) as { resultado?: string } | null;
+  const fila = (Array.isArray(data) ? data[0] : data) as {
+    resultado?: string;
+    cierre_cliente_id?: string | null;
+    cierre_codigo?: string | null;
+  } | null;
+  if (fila?.cierre_cliente_id && fila.cierre_codigo) {
+    await notifyClientReplyPush(admin, {
+      clientId: fila.cierre_cliente_id,
+      body: `Cerramos tu caso ${fila.cierre_codigo}`,
+    });
+  }
   return fila?.resultado ?? "sin_resultado";
 }
 

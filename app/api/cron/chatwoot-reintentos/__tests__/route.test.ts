@@ -139,4 +139,24 @@ describe("GET /api/cron/chatwoot-reintentos (SDD-0585)", () => {
   it("POST hace lo mismo que GET", async () => {
     expect((await POST(pedir("Bearer cron-sintetico"))).status).toBe(200);
   });
+
+  it("SDD-0719: una corrida a la vez; la que llega mientras otra corre responde en_curso sin tocar nada", async () => {
+    let soltar!: () => void;
+    m.reprocesar.mockImplementationOnce(() => new Promise((r) => (soltar = () => r({ tomados: 0, procesados: 0, fallidos: 0 }))));
+    const primera = GET(pedir("Bearer cron-sintetico"));
+    await new Promise((r) => setTimeout(r, 0));
+    const segunda = await GET(pedir("Bearer cron-sintetico"));
+    expect(await segunda.json()).toEqual({ ok: true, omitido: "en_curso" });
+    expect(m.reprocesar).toHaveBeenCalledTimes(1);
+    soltar();
+    expect((await primera).status).toBe(200);
+    // Terminada, la siguiente corre.
+    expect(await (await GET(pedir("Bearer cron-sintetico"))).json()).toMatchObject({ ok: true, tomados: 2 });
+  });
+
+  it("SDD-0719: si la corrida lanza, la marca se suelta", async () => {
+    m.reprocesar.mockRejectedValueOnce(new Error("caída"));
+    await expect(GET(pedir("Bearer cron-sintetico"))).rejects.toThrow("caída");
+    expect((await GET(pedir("Bearer cron-sintetico"))).status).toBe(200);
+  });
 });

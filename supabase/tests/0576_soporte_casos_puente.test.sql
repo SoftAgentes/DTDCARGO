@@ -45,7 +45,7 @@ create table storage.buckets (
 );
 create table storage.objects (
   id uuid primary key default gen_random_uuid(), bucket_id text references storage.buckets(id), name text,
-  created_at timestamptz default now()
+  created_at timestamptz default now(), updated_at timestamptz default now()
 );
 alter table storage.objects enable row level security;
 
@@ -271,7 +271,9 @@ where p.oid in (
   'public.chatwoot_portal_tomar(uuid, integer, uuid)'::regprocedure,
   'public.chatwoot_portal_respuesta(uuid, bigint, bigint, text, timestamptz, bigint)'::regprocedure,
   'public.chatwoot_portal_rezagados(uuid)'::regprocedure,
-  'public.merge_clients(uuid, uuid)'::regprocedure);
+  'public.merge_clients(uuid, uuid)'::regprocedure,
+  'public.chatwoot_portal_estado_hilo(uuid, bigint)'::regprocedure,
+  'public.portal_casos_listar()'::regprocedure);
 
 \ir ../migrations/0576_soporte_casos_puente.sql
 
@@ -367,7 +369,9 @@ begin
     'public.soporte_casos_purgar_vacios(interval, integer)',
     'public.soporte_adjuntos_vencidos(integer)',
     'public.soporte_adjuntos_sellar(uuid[])',
-    'public.soporte_adjuntos_por_barrer(integer)'
+    'public.soporte_adjuntos_por_barrer(integer)',
+    'public.soporte_adjuntos_siguen_sobrando(text[])',
+    'public.chatwoot_portal_adjunto_fallo(uuid, bigint, text)'
   ] loop
     perform pg_temp.assert_true(
       not has_function_privilege('anon', v_firma, 'EXECUTE')
@@ -384,6 +388,12 @@ begin
     and has_function_privilege('service_role', 'public.merge_clients(uuid, uuid)', 'EXECUTE')
     and not has_function_privilege('anon', 'public.merge_clients(uuid, uuid)', 'EXECUTE'),
     'merge_clients conserva su acceso');
+  perform pg_temp.assert_true(
+    (select c.relrowsecurity from pg_class c where c.oid = 'public.chatwoot_portal_adjunto_intentos'::regclass)
+    and not has_table_privilege('anon', 'public.chatwoot_portal_adjunto_intentos', 'SELECT')
+    and not has_table_privilege('authenticated', 'public.chatwoot_portal_adjunto_intentos', 'SELECT')
+    and has_table_privilege('service_role', 'public.chatwoot_portal_adjunto_intentos', 'INSERT'),
+    'los intentos de descarga: RLS y solo service_role');
 end;
 $acceso$;
 
@@ -398,14 +408,14 @@ create temporary table tomados (n integer, mensaje_id uuid, hilo_id uuid, cuerpo
   con_archivos boolean, con_video boolean, primero boolean, caso_codigo text, caso_titulo text);
 grant select, insert, delete on tomados to service_role;
 -- Toma del hilo (o de todo el tenant) y guarda lo tomado; devuelve cuántos.
-create function pg_temp.tomar(p_hilo uuid, p_max_videos integer default null) returns integer language plpgsql as $$
+create function pg_temp.tomar(p_hilo uuid, p_max_videos integer default null, p_limite integer default 20) returns integer language plpgsql as $$
 declare v_n integer;
 begin
   delete from tomados;
   set local role service_role;
   insert into tomados (n, mensaje_id, hilo_id, cuerpo, intento, con_archivos, con_video, primero, caso_codigo, caso_titulo)
   select row_number() over (), t.mensaje_id, t.hilo_id, t.cuerpo, t.intento, t.con_archivos, t.con_video, t.primero, t.caso_codigo, t.caso_titulo
-  from public.chatwoot_portal_tomar(pg_temp.id('T1'), 20, p_hilo, p_max_videos) t;
+  from public.chatwoot_portal_tomar(pg_temp.id('T1'), p_limite, p_hilo, p_max_videos) t;
   reset role;
   select count(*) into v_n from tomados;
   return v_n;
@@ -434,6 +444,7 @@ declare
   v_rez     record;
   v_chat    uuid;
   v_n       integer;
+  v_i       integer;
 begin
   perform pg_temp.portal('c1', 'uA', pg_temp.sql_crear('Caja rota', 'La caja llegó abierta.', 'i-c1'));
   v_hilo := (pg_temp.j('c1') ->> 'conversation_id')::uuid;
@@ -551,6 +562,31 @@ begin
     select t.caso_codigo is null and t.caso_titulo is null and t.primero and not t.con_archivos from tomados t),
     'el hilo sin caso sale sin código ni título');
   perform pg_temp.enviar_tomados();
+
+  -- Revisión de la #872 (M1): once hilos cuyo mensaje más viejo trae video y uno de texto, más nuevo.
+  -- Con el tope de la cola (10) y un video libre, sale un video Y el texto en la misma llamada.
+  for v_i in 1..12 loop
+    perform pg_temp.portal('cv' || v_i, 'uA', pg_temp.sql_crear('Caso ' || v_i, 'Mensaje ' || v_i, 'i-cv' || v_i));
+    update public.conversation_messages set sent_at = now() - interval '30 minutes' + v_i * interval '1 second'
+    where conversation_id = (pg_temp.j('cv' || v_i) ->> 'conversation_id')::uuid;
+    if v_i <= 11 then
+      perform pg_temp.archivo((pg_temp.j('cv' || v_i) ->> 'message_id')::uuid, 'video', 'video/mp4');
+    end if;
+  end loop;
+  v_n := pg_temp.tomar(null, 1, 10);
+  perform pg_temp.assert_true(v_n = 2
+    and (select count(*) filter (where t.con_video) = 1 and count(*) filter (where not t.con_video) = 1 from tomados t)
+    and exists (select 1 from tomados t where t.mensaje_id = (pg_temp.j('cv12') ->> 'message_id')::uuid),
+    'con diez hilos de video adelante, el de texto sale en la misma llamada que un video');
+  perform pg_temp.enviar_tomados();
+  v_n := pg_temp.tomar(null, null, 3);
+  perform pg_temp.assert_true(v_n = 3, 'el tope de la cola cuenta lo reclamado');
+  perform pg_temp.enviar_tomados();
+  loop
+    v_n := pg_temp.tomar(null, null, 50);
+    exit when v_n = 0;
+    perform pg_temp.enviar_tomados();
+  end loop;
 end;
 $cola$;
 
@@ -593,6 +629,23 @@ begin
     'el reintento da duplicado con los adjuntos de Chatwoot ya registrados');
   perform pg_temp.assert_true(pg_temp.vuelta(500, 9001, '', 0) = 'duplicado|true|{77}|true|true',
     'el reintento se reconoce antes de mirar el texto');
+  perform pg_temp.assert_true(pg_temp.como('service_role', null, format(
+    '(select r.cliente_id from public.chatwoot_portal_respuesta(%L, 500, 9001, %L, now(), null, 0) r)', pg_temp.id('T1'), ''))
+    = pg_temp.id('A')::text, 'el duplicado devuelve el cliente: el primer archivo guardado en un reintento avisa');
+  -- Los intentos de descarga: se suman y se borran al registrar.
+  perform pg_temp.assert_true(
+    pg_temp.como('service_role', null, format('public.chatwoot_portal_adjunto_fallo(%L, 120, %L)', pg_temp.id('T1'), 'red')) = '1'
+    and pg_temp.como('service_role', null, format('public.chatwoot_portal_adjunto_fallo(%L, 120, %L)', pg_temp.id('T1'), 'http_502')) = '2'
+    and pg_temp.como('service_role', null, format('public.chatwoot_portal_adjunto_fallo(%L, 120, %L)', pg_temp.id('T1'), 'red')) = '3',
+    'cada fallo de descarga suma uno');
+  perform pg_temp.assert_true(pg_temp.como('service_role', null, format('public.chatwoot_portal_adjunto_fallo(%L, 120, %L)', pg_temp.id('T1'), 'Con Texto'))
+    like 'ERR 22023 %', 'el error de un intento es un código');
+  v := pg_temp.vuelta(500, 9005, 'Con foto.', 0);
+  perform pg_temp.assert_true(v like 'insertado|%', 'una respuesta con texto para el adjunto con intentos');
+  v := pg_temp.registrar(9005, 120, pg_temp.ruta_de(9005, 'a120'), 'foto', 'image/jpeg');
+  perform pg_temp.assert_true(v = 'registrado'
+    and not exists (select 1 from public.chatwoot_portal_adjunto_intentos i where i.chatwoot_attachment_id = 120),
+    'al registrar el adjunto se borran sus intentos');
 
   -- La ruta tiene que ser la del mensaje.
   v := pg_temp.registrar(9001, 78, pg_temp.id('T1')::text || '/' || v_chat::text || '/' || v_msg::text || '/' || pg_temp.id('x')::text || '.jpg', 'foto', 'image/jpeg');
@@ -658,6 +711,8 @@ declare
   v_a2     uuid;
   v_n      integer;
   v_lista  text[];
+  v_hu     uuid;
+  v_hl     uuid;
 begin
   select c.id into v_chat from public.conversations c
   where c.client_id = pg_temp.id('B') and c.channel = 'portal' and c.case_claim_id is null and c.deleted_at is null;
@@ -725,6 +780,7 @@ begin
     ('soporte-adjuntos', pg_temp.id('T1') || '/' || v_hilo || '/' || pg_temp.id('m') || '/huerfano.jpg', now() - interval '2 days'),
     ('soporte-adjuntos', pg_temp.id('T1') || '/' || v_hilo || '/' || pg_temp.id('m') || '/reciente.jpg', now() - interval '2 hours'),
     ('otro', pg_temp.id('T1') || '/pendientes/x/viejo.jpg', now() - interval '3 days');
+  update storage.objects set updated_at = created_at;
   set local role service_role;
   select array_agg(b.motivo || ':' || split_part(b.ruta, '/', 2) || ':' || split_part(b.ruta, '/', -1) order by b.motivo) into v_lista
   from public.soporte_adjuntos_por_barrer(100) b;
@@ -738,6 +794,54 @@ begin
   select count(*)::integer into v_n from public.soporte_adjuntos_por_barrer(1);
   reset role;
   perform pg_temp.assert_true(v_n = 1, 'por barrer respeta el tope');
+
+  -- M3: un objeto viejo que se MOVIÓ hace poco (created_at viejo, updated_at nuevo) no sobra.
+  insert into storage.objects (bucket_id, name, created_at, updated_at) values
+    ('soporte-adjuntos', pg_temp.id('T1') || '/revision/' || pg_temp.id('A') || '/j/movido.jpg', now() - interval '3 days', now() - interval '1 minute');
+  -- Y lo que tiene fila no se nombra nunca, ni en pendientes/.
+  insert into storage.objects (bucket_id, name, created_at, updated_at) values
+    ('soporte-adjuntos', pg_temp.id('T1') || '/pendientes/' || pg_temp.id('A') || '/j/con-fila.jpg', now() - interval '3 days', now() - interval '3 days');
+  insert into public.conversation_message_attachments (tenant_id, message_id, storage_path, file_name, content_type, size_bytes, kind, origin)
+  values (pg_temp.id('T1'), (pg_temp.j('r4') ->> 'message_id')::uuid,
+          pg_temp.id('T1') || '/pendientes/' || pg_temp.id('A') || '/j/con-fila.jpg', 'x.jpg', 'image/jpeg', 10, 'foto', 'portal');
+  set local role service_role;
+  select array_agg(split_part(b.ruta, '/', -1) order by b.ruta) into v_lista from public.soporte_adjuntos_por_barrer(100) b;
+  reset role;
+  perform pg_temp.assert_true(not ('movido.jpg' = any (v_lista)) and not ('con-fila.jpg' = any (v_lista)) and cardinality(v_lista) = 3,
+    'no sobra lo que se movió hace poco ni lo que tiene fila');
+  -- La carrera: entre la lista y el borrado, el huérfano se registra. La segunda pregunta ya no lo nombra.
+  select array_agg(o.name) into v_lista from storage.objects o
+  where o.bucket_id = 'soporte-adjuntos' and (o.name like '%/viejo.jpg' or o.name like '%/huerfano.jpg' or o.name like '%/reciente.jpg' or o.name like '%/movido.jpg');
+  insert into public.conversation_message_attachments (tenant_id, message_id, storage_path, file_name, content_type, size_bytes, kind, origin)
+  select pg_temp.id('T1'), (pg_temp.j('r4') ->> 'message_id')::uuid, o.name, 'x.jpg', 'image/jpeg', 10, 'foto', 'portal'
+  from storage.objects o where o.bucket_id = 'soporte-adjuntos' and o.name like '%/huerfano.jpg';
+  set local role service_role;
+  select array_agg(split_part(r, '/', 2) || ':' || split_part(r, '/', -1) order by r) into v_lista
+  from public.soporte_adjuntos_siguen_sobrando(v_lista) r;
+  reset role;
+  perform pg_temp.assert_true(v_lista = array['pendientes:viejo.jpg', 'revision:viejo.jpg'],
+    'antes de borrar se vuelve a preguntar: el que se registró en el medio, el reciente y el movido ya no sobran');
+
+  -- B3: el contador de no leídos al purgar un mensaje vacío del cliente.
+  perform pg_temp.portal('cU', 'uA', pg_temp.sql_crear('Caso para contar', 'Uno.', 'i-cU'));
+  v_hu := (pg_temp.j('cU') ->> 'conversation_id')::uuid;
+  insert into public.conversation_messages (tenant_id, conversation_id, direction, body, sent_at)
+  values (pg_temp.id('T1'), v_hu, 'in', '', now() - interval '30 hours');
+  update public.conversations set unread_count = 2 where id = v_hu;
+  perform pg_temp.portal('cL', 'uA', pg_temp.sql_crear('Caso leído', 'Dos.', 'i-cL'));
+  v_hl := (pg_temp.j('cL') ->> 'conversation_id')::uuid;
+  insert into public.conversation_messages (tenant_id, conversation_id, direction, body, sent_at)
+  values (pg_temp.id('T1'), v_hl, 'in', '', now() - interval '30 hours'),
+         (pg_temp.id('T1'), v_hl, 'in', 'Otra cosa.', now());
+  -- El equipo lo leyó (0) y después el cliente escribió otra vez (1).
+  update public.conversations set unread_count = 1 where id = v_hl;
+  set local role service_role;
+  perform public.soporte_casos_purgar_vacios();
+  reset role;
+  perform pg_temp.assert_true((select unread_count = 1 from public.conversations where id = v_hu),
+    'purgar el vacío del cliente le resta su no leído');
+  perform pg_temp.assert_true((select unread_count = 1 from public.conversations where id = v_hl),
+    'si el equipo ya lo había leído, el contador no baja de lo que el cliente escribió después');
 end;
 $purga$;
 
@@ -801,6 +905,97 @@ begin
 end;
 $fusion$;
 
+-- ── §5b · El mensaje de cierre del sistema (revisión de la PR E) ─────────────
+create function pg_temp.espejo(p_conv bigint, p_status text) returns void language sql as $$
+  insert into public.chatwoot_conversations (tenant_id, conversation_id, inbox_id, status, source_updated_at)
+  values (pg_temp.id('T1'), p_conv, 9, p_status, 1)
+  on conflict (tenant_id, conversation_id) do update set status = excluded.status;
+$$;
+-- «resultado|estado|cliente|código» de chatwoot_portal_estado_hilo, como el servidor.
+create function pg_temp.estado(p_conv bigint) returns text language sql as $$
+  select pg_temp.como('service_role', null, format(
+    '(select r.resultado || ''|'' || coalesce(r.estado, ''-'') || ''|'' || coalesce(r.cierre_cliente_id::text, ''-'') || ''|'' || coalesce(r.cierre_codigo, ''-'') from public.chatwoot_portal_estado_hilo(%L, %s) r)',
+    pg_temp.id('T1'), p_conv));
+$$;
+
+do $cierre$
+declare
+  v_hilo   uuid;
+  v_caso   uuid;
+  v_codigo text;
+  v_otro   uuid;
+  v_chat   uuid;
+  v_unread integer;
+  v_ultimo timestamptz;
+  v        text;
+  v_n      integer;
+begin
+  perform pg_temp.portal('cC', 'uA', pg_temp.sql_crear('Caso que se cierra', 'Se cierra.', 'i-cC'));
+  v_hilo := (pg_temp.j('cC') ->> 'conversation_id')::uuid;
+  v_caso := (pg_temp.j('cC') ->> 'claim_id')::uuid;
+  v_codigo := pg_temp.j('cC') ->> 'claim_code';
+  insert into public.chatwoot_portal_hilos (conversation_id, tenant_id, chatwoot_conversation_id) values (v_hilo, pg_temp.id('T1'), 700);
+  select c.unread_count, c.last_message_at into v_unread, v_ultimo from public.conversations c where c.id = v_hilo;
+
+  perform pg_temp.espejo(700, 'resolved');
+  v := pg_temp.estado(700);
+  perform pg_temp.assert_true(v = 'actualizado|resuelto|' || pg_temp.id('A') || '|' || v_codigo,
+    'al resolver el caso devuelve el cliente y el código para el push: ' || v);
+  perform pg_temp.assert_true((
+    select count(*) = 1 and bool_and(m.direction = 'out' and m.author_name = 'DTD Cargo' and m.author_user_id is null
+      and m.body = 'Cerramos tu caso ' || v_codigo || '. Si necesitas algo más sobre este mismo tema, respóndenos aquí dentro de los próximos 7 días y lo reabrimos.'
+      and m.external_msg_id = 'cierre:' || v_caso || ':1')
+    from public.conversation_messages m where m.conversation_id = v_hilo and m.external_msg_id like 'cierre:%'
+  ), 'el cierre escribe el mensaje fijo del sistema con el código');
+  perform pg_temp.assert_true((select c.unread_count = v_unread and c.last_message_at is not distinct from v_ultimo
+    from public.conversations c where c.id = v_hilo), 'el mensaje de cierre no mueve el no leído ni la fecha del hilo');
+
+  v := pg_temp.estado(700);
+  perform pg_temp.assert_true(v = 'igual|resuelto|-|-'
+    and (select count(*) = 1 from public.conversation_messages m where m.conversation_id = v_hilo and m.external_msg_id like 'cierre:%'),
+    'un evento repetido no escribe otro cierre');
+
+  perform pg_temp.espejo(700, 'open');
+  perform pg_temp.assert_true(pg_temp.estado(700) = 'actualizado|abierto|-|-', 'reabrir no escribe cierre');
+  perform pg_temp.espejo(700, 'resolved');
+  v := pg_temp.estado(700);
+  perform pg_temp.assert_true(v like 'actualizado|resuelto|%|' || v_codigo
+    and (select count(*) = 2 and bool_or(m.external_msg_id = 'cierre:' || v_caso || ':2')
+         from public.conversation_messages m where m.conversation_id = v_hilo and m.external_msg_id like 'cierre:%'),
+    'reabrir y volver a cerrar escribe un cierre nuevo');
+
+  -- La cola no lo toma; la lista no lo cuenta como respuesta del equipo.
+  v_n := pg_temp.tomar(v_hilo);
+  perform pg_temp.assert_true(v_n = 1 and (select t.cuerpo = 'Se cierra.' from tomados t), 'la cola solo toma el mensaje del cliente, no el cierre');
+  perform pg_temp.enviar_tomados();
+  perform pg_temp.assert_true(pg_temp.tomar(v_hilo) = 0, 'y nada más de ese hilo');
+  v := pg_temp.como('authenticated', 'uA', format(
+    '(select l.equipo_respondio from public.portal_casos_listar() l where l.claim_id = %L)', v_caso));
+  perform pg_temp.assert_true(v = 'false', 'el cierre no cuenta como respuesta del equipo en la lista');
+
+  -- El hilo sin caso: cerrar no escribe nada.
+  select c.id into v_chat from public.conversations c
+  where c.client_id = pg_temp.id('B') and c.channel = 'portal' and c.case_claim_id is null and c.deleted_at is null;
+  perform pg_temp.espejo(501, 'resolved');
+  v := pg_temp.estado(501);
+  perform pg_temp.assert_true(v = 'actualizado|resuelto|-|-'
+    and not exists (select 1 from public.conversation_messages m where m.conversation_id = v_chat and m.external_msg_id like 'cierre:%'),
+    'cerrar el hilo sin caso no escribe cierre: ' || v);
+
+  -- Con soporte_casos apagado: nada.
+  perform pg_temp.portal('cD', 'uA', pg_temp.sql_crear('Caso con el interruptor apagado', 'Apagado.', 'i-cD'));
+  v_otro := (pg_temp.j('cD') ->> 'conversation_id')::uuid;
+  insert into public.chatwoot_portal_hilos (conversation_id, tenant_id, chatwoot_conversation_id) values (v_otro, pg_temp.id('T1'), 701);
+  perform pg_temp.flag('T1', 'soporte_casos', false);
+  perform pg_temp.espejo(701, 'resolved');
+  v := pg_temp.estado(701);
+  perform pg_temp.flag('T1', 'soporte_casos', true);
+  perform pg_temp.assert_true(v = 'actualizado|resuelto|-|-'
+    and not exists (select 1 from public.conversation_messages m where m.conversation_id = v_otro and m.external_msg_id like 'cierre:%'),
+    'con soporte_casos apagado cerrar no escribe cierre');
+end;
+$cierre$;
+
 -- ── §6 · El desarme ─────────────────────────────────────────────────────────
 -- Con soporte_casos encendido se niega (lo prueba el envoltorio de Vitest quitando esta línea).
 select pg_temp.flag('T1', 'soporte_casos', false);
@@ -817,10 +1012,10 @@ begin
     and to_regprocedure('public.chatwoot_portal_respuesta(uuid, bigint, bigint, text, timestamptz, bigint, integer)') is null,
     'y las firmas nuevas de la cola y de la vuelta');
   perform pg_temp.assert_true((
-    select count(*) = 4 and bool_and(a.prosrc = p.prosrc and a.acl is not distinct from p.proacl::text
+    select count(*) = 6 and bool_and(a.prosrc = p.prosrc and a.acl is not distinct from p.proacl::text
       and a.config is not distinct from p.proconfig::text and a.comentario is not distinct from obj_description(p.oid, 'pg_proc'))
     from antes a join pg_proc p on p.oid = to_regprocedure(a.firma)
-  ), 'y devuelve tomar, respuesta, rezagados y merge_clients a su cuerpo, acceso y comentario de antes');
+  ), 'y devuelve tomar, respuesta, rezagados, merge_clients, estado_hilo y casos_listar a su cuerpo, acceso y comentario de antes');
 end;
 $desarme$;
 
