@@ -381,7 +381,11 @@ describe.skipIf(!HAY_INSTANCIA)("PoC de la ida contra Chatwoot 4.19.1 efímero (
       const crudo = (await mensajesCrudos(conv)).find((m) => m.id === enviado);
       expect(crudo?.source_id).toBe(`dtd:${mensajeId}`);
       expect(esEntrante(crudo?.message_type), JSON.stringify(crudo?.message_type)).toBe(true);
-      expect(crudo?.content).toBe(`Caso ${codigo} · SINT título del caso\n\nSINT-TEXTO del caso`);
+      // Un campo de texto por multipart/form-data viaja con los saltos de línea normalizados a CRLF
+      // (regla de FormData del estándar HTML, que aplica undici). Chatwoot lo guarda tal cual: lo
+      // medimos aquí, en la 4.19.1 real. Se compara exacto, solo deshaciendo esa normalización.
+      expect(crudo?.content).toContain("\r\n");
+      expect(crudo?.content?.replace(/\r\n/g, "\n")).toBe(`Caso ${codigo} · SINT título del caso\n\nSINT-TEXTO del caso`);
       expect(crudo?.attachments?.map((a) => a.file_type)).toEqual(["image"]);
     } finally {
       vi.unstubAllEnvs();
