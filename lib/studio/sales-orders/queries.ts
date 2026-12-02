@@ -27,6 +27,13 @@ function num(v: unknown): number {
   return Number.isFinite(n) ? n : 0;
 }
 
+/** Una tasa: null si falta o no es un número positivo, nunca 0. */
+function numOrNull(v: unknown): number | null {
+  if (v == null || v === "") return null;
+  const n = Number(v);
+  return Number.isFinite(n) && n > 0 ? n : null;
+}
+
 const SO_COLUMNS =
   "id, tenant_id, sales_order_code, quote_id, client_markbox, client_name, service, origin, destination, subtotal_usd, total_usd, status, notes, created_at, updated_at, deleted_at";
 
@@ -209,6 +216,13 @@ export type SalesOrderInvoiceRef = {
   invoice_code: string;
   total_amount: number;
   status: string;
+  /**
+   * Moneda de la factura (0575). null si la RPC aún no la trae (antes de
+   * aplicar la 0575): la pantalla la trata como USD, el default de la columna.
+   */
+  currency: string | null;
+  /** Unidades de esa moneda por 1 USD (0575). null sin tasa o sin la 0575. */
+  fx_rate: number | null;
 };
 
 /**
@@ -256,6 +270,8 @@ export async function listInvoicesBySalesOrder(
       invoice_code: String(row.invoice_code ?? ""),
       total_amount: num(row.total_amount),
       status: String(row.status ?? ""),
+      currency: row.currency == null || row.currency === "" ? null : String(row.currency),
+      fx_rate: numOrNull(row.fx_rate),
     });
   }
   return byOrder;
