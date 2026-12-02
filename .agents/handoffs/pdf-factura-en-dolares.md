@@ -77,9 +77,6 @@ Rama `SoftAgentes/pdf-factura-en-dolares`; PR a `main` (carril con revisión pre
 
 - Recibo de cobro: el monto del pago en VES se imprime en VES. Si Sam lo
   quiere en USD con la tasa del recibo, es copia legal (COPY §2) y pide su OK.
-- La fecha de la referencia es la de emisión: `invoices` no guarda la fecha de
-  la tasa. Si se quiere la fecha exacta de la tasa, pide una columna nueva
-  (migración).
 - Los formularios en la moneda de la factura y el saldo por cliente
   (`client_outstanding`) siguen listados en el handoff de la §23.
 
@@ -93,4 +90,34 @@ Rama `SoftAgentes/pdf-factura-en-dolares`; PR a `main` (carril con revisión pre
 
 Listo para revisión independiente. Mirar sobre todo que `calcularTotales` no
 cambió (el descuadre y el saldo siguen en la moneda guardada) y que la línea
-de referencia usa la fecha de emisión.
+de referencia usa la fecha de la tasa (`fx_rate_valid_on`).
+
+## Cambios pedidos por la revisión de bf5d4628c (2026-12-02)
+
+1. ALTA · Fecha de la tasa: **corrección de un error mío**. Yo había escrito
+   que `invoices` no guardaba la fecha de la tasa; sí la guarda:
+   `invoices.fx_rate_valid_on` (0495), llenada al emitir. Ahora la leen
+   `lib/studio/invoice-queries.ts` (`INVOICE_COLUMNS`) y
+   `lib/portal/portal-queries.ts` (detalle), y la referencia del PDF y del
+   comprobante usa esa fecha; si viene null se omite (nunca la de emisión).
+   Permiso del Portal comprobado en las migraciones: `invoices` se concede a
+   `authenticated` por tabla (0077:108, 0407:91), sin grants por columna, y la
+   columna vino en la misma 0495 que `fx_rate_source`, que el Portal ya leía.
+   Corregidos el comentario de `montos-en-dolares.ts`, la §24 y este handoff.
+2. MEDIA · Redondeo visible: pie del PDF y del comprobante con «Las cifras en
+   USD se redondean por renglón; prevalece el total.» (`pieDeMontosEnDolares`,
+   compartido). Pruebas con montos que no dividen exacto (tres líneas de 10 Bs
+   a 36,5: USD 0,27 cada una y base USD 0,82). Regla declarada en la §24.5.
+3. BAJA/MEDIA · Nota de descuadre de una factura convertida en la moneda
+   guardada, con la diferencia (`notaDescuadre`); en USD conserva su texto.
+4. BAJA · Unidad de la tasa (`Bs./USD`, `¥/USD`; `unidadDeTasa`) y pie de
+   moneda en el comprobante.
+
+Pruebas nuevas: CNY en el PDF, anulada en VES (abonado en USD), descuadre en
+VES y en USD, fecha de la tasa omitida, pie del comprobante. Mutantes de la
+revisión: fecha de emisión en vez de la de la tasa → 4 en rojo; pie sin la
+regla del redondeo → 4; nota de descuadre en USD para una convertida → 1.
+
+Validación tras la revisión: `tsc` PASÓ; `eslint` de lo tocado PASÓ; vitest
+de lib/shared, lib/portal, app/portal, lib/studio/pdf, Facturación, Cobranzas, Clientes, `invoice-queries`, `payment` y `app/studio/_components` PASÓ (317 archivos, 4353 pruebas); `docs:check` PASÓ. Main no se trajo (la #875 entra antes; se
+trae cuando avise el Director).

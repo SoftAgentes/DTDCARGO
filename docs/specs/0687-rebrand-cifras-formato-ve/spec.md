@@ -1693,18 +1693,37 @@ comprobante siguen en la moneda de emisión, a decisión de Sam»).
    en la factura, con los helpers de la §23 (`fmtEnDolares`). USDT 1:1; USD
    como antes.
 2. Una línea de referencia bajo los totales:
-   `Referencia: total Bs. 4.234,00 a tasa 36,5000 (BCV, 01/08/2026)`. La
-   fuente sale de `fx_rate_source` y se omite si no se guardó; la fecha es la
-   de emisión de la factura (la factura no guarda otra fecha para la tasa) y se
-   omite si no hay. Helper: `lineaReferenciaEnMonedaOriginal` en
+   `Referencia: total Bs. 4.234,00 a tasa 36,5000 Bs./USD (BCV, 31/07/2026)`
+   (`¥/USD` en CNY). La fuente sale de `fx_rate_source` y se omite si no se
+   guardó. La fecha es la **de la tasa**, `invoices.fx_rate_valid_on` (0495),
+   que se llena al emitir (`lib/studio/fx-rates.ts`,
+   `facturacion/actions.ts`); si viene null se omite, nunca se sustituye por
+   la de emisión. El Portal la lee con el mismo permiso que `fx_rate_source`:
+   `invoices` se concede a `authenticated` por tabla (0077, 0407), sin grants
+   por columna. Helper: `lineaReferenciaEnMonedaOriginal` en
    `lib/shared/montos-en-dolares.ts`.
 3. Sin tasa: cada monto `Bs. 5.220,00 · Sin tasa` y la referencia
    `Referencia: total Bs. 5.220,00 · Sin tasa`; nunca `$` ni `USD`.
-4. El pie del PDF dice en qué moneda van los montos («Los montos se expresan
-   en USD, convertidos con la tasa de esta factura (emitida en VES).»; en
-   USDT, «… en USD (factura emitida en USDT, 1:1).»; sin tasa, «Factura
+4. El pie del PDF y el del comprobante dicen en qué moneda van los montos
+   (`pieDeMontosEnDolares`): «Los montos se expresan en USD, convertidos con la
+   tasa de esta factura (emitida en VES). Las cifras en USD se redondean por
+   renglón; prevalece el total.»; en USDT, «… en USD (factura emitida en USDT,
+   1:1).»; en USD, «Los montos se expresan en USD.»; sin tasa, «Factura
    emitida en VES sin tasa de cambio registrada: los montos se expresan en
-   VES.»).
+   VES.».
+5. **Redondeo por renglón.** Cada cifra se convierte por separado desde su
+   valor en la moneda guardada (precio, monto de la línea, base, IVA, total,
+   abonado, saldo), con el redondeo del conversor canónico. Por eso, en USD,
+   las líneas pueden no sumar la base, base + IVA puede no dar el total y
+   cantidad × precio puede no dar el monto de la línea, por un centavo: con
+   tasa 36,5, tres líneas de 10 Bs salen USD 0,27 cada una (suman 0,81) y la
+   base de 30 Bs sale USD 0,82. Prevalece el total, convertido de una vez; el
+   pie lo dice. No se reparte la diferencia entre renglones: el papel no
+   inventa cifras que la factura no tiene.
+6. Nota de descuadre de una factura convertida: las dos cifras y la
+   diferencia van en la moneda guardada («la suma de las líneas (Bs.
+   3.650,10) no coincide con la base de la factura (Bs. 3.650,00); diferencia
+   Bs. 0,10»), porque en USD pueden dar lo mismo. En USD conserva su texto.
 
 **Sin cambio:** número de factura, RIF y razón social del emisor, documento
 y domicilio fiscal del cliente, Shipping Mark, fechas, estado, el renglón
@@ -1727,14 +1746,20 @@ cambió.
 
 **Pruebas que lo fijan** (mutantes medidos: el papel vuelve a escribir los
 montos en la moneda guardada → 3 casos en rojo; el papel sin la línea de
-referencia → 2; el comprobante en la moneda guardada → 4):
+referencia → 2; el comprobante en la moneda guardada → 4; tras la revisión,
+la referencia con la fecha de emisión en vez de la de la tasa → 4; el pie sin
+la regla del redondeo → 4; la nota de descuadre en USD para una factura
+convertida → 1):
 `lib/studio/pdf/__tests__/factura-pdf.test.ts` (contenido del documento:
 `FacturaDocument` recorrido como árbol de textos),
 `lib/shared/__tests__/montos-en-dolares.test.ts`,
 `app/portal/(app)/facturas/[code]/comprobante/page.test.tsx`.
 
 **Allowlist exacta:** `lib/studio/pdf/factura-pdf.tsx`,
-`lib/shared/montos-en-dolares.ts`,
+`lib/shared/montos-en-dolares.ts`, `lib/studio/invoice-queries.ts` y
+`lib/studio/invoice-types.ts` (`fx_rate_valid_on` en la lectura),
+`lib/portal/portal-queries.ts` y `lib/portal/portal-types.ts`
+(`fxRateValidOn` en el detalle),
 `app/studio/(app)/facturacion/[code]/pdf/route.ts`,
 `app/portal/(app)/facturas/[code]/pdf/route.ts`,
 `app/portal/(app)/facturas/[code]/comprobante/page.tsx`, las pruebas de
