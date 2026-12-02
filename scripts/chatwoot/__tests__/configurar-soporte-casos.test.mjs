@@ -11,7 +11,9 @@
  *   - un error de la API sale con 3 y no sigue escribiendo; dos macros con el mismo nombre, con 4;
  *   - una macro que vuelve «personal» (token de agente) se detecta;
  *   - el token no aparece en ninguna línea impresa;
- *   - el texto de la macro es el de la spec, con la variable de Liquid del atributo `caso`.
+ *   - el texto de la macro es el de la spec, con la variable de Liquid del atributo `caso`;
+ *   - la bandeja del portal se LEE (nunca se escribe): «lock to single conversation» encendido, o una
+ *     bandeja que no es de canal API, dejan la salida en 4 aunque lo demás quede bien.
  */
 import { describe, expect, it } from "vitest";
 
@@ -32,7 +34,7 @@ const CFG = { origin: "https://chatwoot.example.test", accountId: 7, token: TOKE
 const BASE = `${CFG.origin}/api/v1/accounts/7/`;
 
 /** Un Chatwoot en memoria. `fallar` = { "METODO ruta": estado } fuerza un error HTTP. */
-function chatwootFalso({ defs = [], macros = [], fallar = {}, visibilidadForzada = null, ignorarPatch = false } = {}) {
+function chatwootFalso({ defs = [], macros = [], fallar = {}, visibilidadForzada = null, ignorarPatch = false, bandeja = null } = {}) {
   const estado = { defs: structuredClone(defs), macros: structuredClone(macros), llamadas: [], siguiente: 100 };
   const json = (cuerpo, status = 200) =>
     new Response(JSON.stringify(cuerpo), { status, headers: { "content-type": "application/json" } });
@@ -65,6 +67,7 @@ function chatwootFalso({ defs = [], macros = [], fallar = {}, visibilidadForzada
       return json(d);
     }
     if (metodo === "GET" && ruta === "macros") return json({ payload: estado.macros });
+    if (metodo === "GET" && bandeja && ruta === `inboxes/${bandeja.id}`) return json(bandeja);
     if (metodo === "POST" && ruta === "macros") {
       const nueva = { id: estado.siguiente++, ...cuerpo, visibility: visibilidadForzada ?? cuerpo.visibility };
       estado.macros.push(nueva);
@@ -81,9 +84,9 @@ function chatwootFalso({ defs = [], macros = [], fallar = {}, visibilidadForzada
   return { estado, fetchFalso };
 }
 
-const correr = (falso, aplicar) => {
+const correr = (falso, aplicar, cfg = CFG) => {
   const impreso = [];
-  return ejecutar({ cfg: CFG, aplicar, fetchImpl: falso.fetchFalso, log: (s) => impreso.push(s) }).then((r) => ({ ...r, impreso }));
+  return ejecutar({ cfg, aplicar, fetchImpl: falso.fetchFalso, log: (s) => impreso.push(s) }).then((r) => ({ ...r, impreso }));
 };
 const escrituras = (falso) => falso.estado.llamadas.filter((l) => !l.startsWith("GET "));
 const defsIguales = () => ATRIBUTOS.map((a, i) => ({ id: 10 + i, ...a, regex_pattern: null }));
@@ -167,6 +170,7 @@ describe("configurar-soporte-casos", () => {
     expect(falso.estado.llamadas.every((l) => l.startsWith("GET "))).toBe(true);
     expect(r.impreso).toEqual([
       "Chatwoot https://chatwoot.example.test, cuenta 7. Modo: ensayo en seco (no escribe).",
+      "? bandeja del portal: falta CHATWOOT_INBOX_PORTAL_ID; «lock to single conversation» NO se midió",
       "+ atributo de conversación «caso»: se crea",
       "+ atributo de conversación «titulo»: se crea",
       "+ macro «Cerrar caso» (global): se crea",
@@ -244,12 +248,46 @@ describe("configurar-soporte-casos", () => {
   });
 });
 
+describe("la bandeja del portal (solo lectura)", () => {
+  const CFG_BANDEJA = { ...CFG, inboxPortalId: 12 };
+  const apiBandeja = (extra) => ({ id: 12, channel_type: "Channel::Api", lock_to_single_conversation: false, ...extra });
+
+  it("apagado: lo dice y sale con 0", async () => {
+    const falso = chatwootFalso({ defs: defsIguales(), macros: [macroIgual()], bandeja: apiBandeja() });
+    const r = await correr(falso, true, CFG_BANDEJA);
+    expect(r.codigo).toBe(0);
+    expect(r.impreso).toContain("= bandeja del portal (id 12): «lock to single conversation» apagado");
+    expect(falso.estado.llamadas).toContain("GET inboxes/12");
+    expect(escrituras(falso)).toEqual([]);
+  });
+
+  it("encendido: ALTO y 4, también después de aplicar lo demás, y nunca escribe en la bandeja", async () => {
+    for (const aplicar of [false, true]) {
+      const falso = chatwootFalso({ bandeja: apiBandeja({ lock_to_single_conversation: true }) });
+      const r = await correr(falso, aplicar, CFG_BANDEJA);
+      expect(r.codigo).toBe(4);
+      expect(r.impreso.some((l) => l.startsWith("ALTO: la bandeja del portal (id 12) tiene «lock to single conversation» ENCENDIDO"))).toBe(true);
+      expect(escrituras(falso).some((l) => l.includes("inboxes"))).toBe(false);
+      expect(escrituras(falso)).toHaveLength(aplicar ? 3 : 0);
+    }
+  });
+
+  it("otra clase de bandeja o sin el dato: 4", async () => {
+    for (const b of [apiBandeja({ channel_type: "Channel::Whatsapp" }), apiBandeja({ lock_to_single_conversation: undefined })]) {
+      const falso = chatwootFalso({ defs: defsIguales(), macros: [macroIgual()], bandeja: b });
+      const r = await correr(falso, false, CFG_BANDEJA);
+      expect(r.codigo).toBe(4);
+    }
+  });
+});
+
 describe("leerConfig y leerArgs", () => {
   const env = { CHATWOOT_URL: "https://chatwoot.example.test", CHATWOOT_ACCOUNT_ID: "7", CHATWOOT_ROUTER_TOKEN: TOKEN };
 
   it("lee los nombres del puente", () => {
     expect(leerConfig(env)).toEqual(CFG);
     expect(leerConfig({ ...env, CHATWOOT_URL: "http://rails:3000" }).origin).toBe("http://rails:3000");
+    expect(leerConfig({ ...env, CHATWOOT_INBOX_PORTAL_ID: "12" }).inboxPortalId).toBe(12);
   });
 
   it("rechaza sin origen, http remoto, con ruta, cuenta inválida o sin token, sin imprimir el token", () => {
@@ -261,6 +299,7 @@ describe("leerConfig y leerArgs", () => {
       { ...env, CHATWOOT_ACCOUNT_ID: "0" },
       { ...env, CHATWOOT_ACCOUNT_ID: "1;2" },
       { ...env, CHATWOOT_ROUTER_TOKEN: "" },
+      { ...env, CHATWOOT_INBOX_PORTAL_ID: "doce" },
     ]) {
       let error;
       try {

@@ -19,6 +19,9 @@
 //   CHATWOOT_URL            origen de Chatwoot. Obligatorio aquí (el puente cae a producción si
 //                           falta; este guion no: sin origen explícito no habla con nadie)
 //   CHATWOOT_ACCOUNT_ID     la cuenta
+//   CHATWOOT_INBOX_PORTAL_ID la bandeja «Conversaciones del portal». Opcional: si está, el guion LEE
+//                           (nunca cambia) si tiene «lock to single conversation» y avisa si está
+//                           encendido (con dos casos, el segundo caería en la conversación del primero)
 //   CHATWOOT_ROUTER_TOKEN   token del usuario de servicio. SECRETO: nunca se imprime ni se escribe
 //                           en disco. Crear la macro global y las definiciones pide un ADMINISTRADOR
 //                           de la cuenta (`MacroPolicy`, `CustomAttributeDefinitionPolicy`)
@@ -29,7 +32,7 @@
 //   docker exec -i <contenedor-web> node --input-type=module - --aplicar < scripts/chatwoot/configurar-soporte-casos.mjs
 //
 // Códigos de salida: 0 bien · 2 configuración o argumentos inválidos · 3 error de la API ·
-// 4 ambigüedad o la comprobación posterior no cuadra.
+// 4 ambigüedad, la comprobación posterior no cuadra o la bandeja del portal no está lista.
 
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -110,7 +113,9 @@ export function leerConfig(env = process.env) {
   if (!ID.test(cuenta)) throw new ConfigInvalida("CHATWOOT_ACCOUNT_ID tiene que ser un entero positivo");
   const token = t("CHATWOOT_ROUTER_TOKEN");
   if (token.length < 8) throw new ConfigInvalida("falta CHATWOOT_ROUTER_TOKEN");
-  return { origin: url.origin, accountId: Number(cuenta), token };
+  const bandeja = t("CHATWOOT_INBOX_PORTAL_ID");
+  if (bandeja && !ID.test(bandeja)) throw new ConfigInvalida("CHATWOOT_INBOX_PORTAL_ID tiene que ser un entero positivo");
+  return { origin: url.origin, accountId: Number(cuenta), token, ...(bandeja ? { inboxPortalId: Number(bandeja) } : {}) };
 }
 
 export function leerArgs(argv) {
@@ -226,6 +231,32 @@ export function describirPlan(plan) {
   });
 }
 
+/**
+ * Solo lectura: la bandeja del portal tiene que ser de canal API y con «lock to single conversation»
+ * APAGADO. Con la opción encendida, `ConversationBuilder#look_up_exising_conversation` (Chatwoot
+ * 4.20.1) devuelve la última conversación del contacto en vez de crear otra, y el segundo caso de un
+ * cliente no saldría (`chatwoot_portal_vincular` da 23505). Devuelve { lista, linea }.
+ */
+export async function revisarBandeja(llamar, inboxId) {
+  if (!inboxId) {
+    return { lista: true, linea: "? bandeja del portal: falta CHATWOOT_INBOX_PORTAL_ID; «lock to single conversation» NO se midió" };
+  }
+  const b = await llamar("GET", `inboxes/${inboxId}`);
+  if (b?.channel_type !== "Channel::Api") {
+    return { lista: false, linea: `ALTO: la bandeja ${inboxId} no es de canal API (${texto(b?.channel_type) || "sin tipo"})` };
+  }
+  if (b.lock_to_single_conversation === true) {
+    return {
+      lista: false,
+      linea: `ALTO: la bandeja del portal (id ${inboxId}) tiene «lock to single conversation» ENCENDIDO; apágalo antes de encender soporte_casos`,
+    };
+  }
+  if (b.lock_to_single_conversation !== false) {
+    return { lista: false, linea: `ALTO: la bandeja del portal (id ${inboxId}) no dice si tiene «lock to single conversation»` };
+  }
+  return { lista: true, linea: `= bandeja del portal (id ${inboxId}): «lock to single conversation» apagado` };
+}
+
 async function aplicarPaso(llamar, p) {
   if (p.tipo === "atributo") {
     const cuerpo = { custom_attribute_definition: { ...p.deseado } };
@@ -249,17 +280,22 @@ export async function ejecutar({ cfg, aplicar, fetchImpl = globalThis.fetch, log
   };
   const llamar = clienteCuenta(cfg, fetchImpl);
   decir(`Chatwoot ${cfg.origin}, cuenta ${cfg.accountId}. Modo: ${aplicar ? "APLICAR" : "ensayo en seco (no escribe)"}.`);
+  let bandejaLista = true;
+  const fin = (codigo, plan) => ({ codigo: codigo === 0 && !bandejaLista ? 4 : codigo, lineas, ...(plan ? { plan } : {}) });
   try {
+    const bandeja = await revisarBandeja(llamar, cfg.inboxPortalId);
+    bandejaLista = bandeja.lista;
+    decir(bandeja.linea);
     const plan = await planificar(llamar);
     for (const l of describirPlan(plan)) decir(l);
     const pendientes = plan.filter((p) => p.accion !== "igual");
     if (!pendientes.length) {
       decir("Sin cambios: la cuenta ya está como la pide la SDD-0719.");
-      return { codigo: 0, lineas, plan };
+      return fin(0, plan);
     }
     if (!aplicar) {
       decir(`Pendientes: ${pendientes.length}. Nada se escribió. Para aplicarlos: --aplicar.`);
-      return { codigo: 0, lineas, plan };
+      return fin(0, plan);
     }
     for (const p of pendientes) {
       const r = await aplicarPaso(llamar, p);
@@ -273,19 +309,19 @@ export async function ejecutar({ cfg, aplicar, fetchImpl = globalThis.fetch, log
     const quedan = despues.filter((p) => p.accion !== "igual");
     if (quedan.length) {
       for (const l of describirPlan(quedan)) decir(`queda distinto: ${l}`);
-      return { codigo: 4, lineas, plan };
+      return fin(4, plan);
     }
     decir("Comprobado: después de aplicar, todo está sin cambios pendientes.");
-    return { codigo: 0, lineas, plan };
+    return fin(0, plan);
   } catch (e) {
     if (e instanceof Ambiguo) {
       decir(`ALTO: ${e.message}`);
-      return { codigo: 4, lineas };
+      return fin(4);
     }
     if (e instanceof ErrorApi) {
       const pista = e.estado === 401 ? " (token inválido)" : e.estado === 403 || e.estado === 422 ? " (¿el token es de un administrador?)" : "";
       decir(`ERROR de la API: ${e.message}${pista}`);
-      return { codigo: 3, lineas };
+      return fin(3);
     }
     throw e;
   }
