@@ -1,38 +1,50 @@
 #!/usr/bin/env node
-// scripts/chatwoot/configurar-soporte-casos.mjs — SDD-0719 §4.6 (PR E): deja en la cuenta de Chatwoot
+// scripts/chatwoot/configurar-soporte-casos.mjs — SDD-0719 §4.6 (PR E): deja en una cuenta de Chatwoot
 // lo que necesitan los casos del portal, por la API de cuenta y sin tocar nada más:
 //
 //   1. Las definiciones de atributo personalizado de CONVERSACIÓN `caso` y `titulo` (texto). Studio
 //      ya los pone al crear la conversación de un caso (PR D); con la definición, el panel los
 //      muestra con su nombre.
-//   2. La macro «Cerrar caso» (visibilidad global): manda al cliente el mensaje de cierre y resuelve
-//      la conversación.
+//   2. La macro «Cerrar caso (portal)» (visibilidad global), con UNA sola acción: resolver la
+//      conversación. No manda mensaje (decisión del Director en la revisión de la #873): una macro
+//      de Chatwoot vale para todas las bandejas de la cuenta, y una que escribiera «Cerramos tu
+//      caso» llegaría también a WhatsApp o Instagram si alguien la usa ahí. Solo resolviendo es
+//      inofensiva en cualquier bandeja (hace lo mismo que el botón «Resolver»). El mensaje de cierre
+//      al cliente lo escribe el sistema en el hilo del caso cuando la conversación pasa a resuelta.
 //
-// Idempotente: busca por clave (atributos) y por nombre (macro) antes de crear, compara y solo
-// cambia lo distinto. Dos macros con el mismo nombre = ambigüedad: no toca ninguna y sale con 4.
+// Antes de escribir, siempre en este orden y solo leyendo:
+//   a. el ROL del usuario del token en la cuenta (`GET /api/v1/profile`, `accounts[].role`): crear la
+//      macro global y las definiciones exige `administrator` (`MacroPolicy`,
+//      `CustomAttributeDefinitionPolicy`; un agente vería su macro bajada a personal);
+//   b. la bandeja del portal: canal API y «lock to single conversation» apagado;
+//   c. lo que ya existe, buscado por clave/nombre exactos y también NORMALIZADOS (espacios y
+//      mayúsculas). Un parecido que no es idéntico, o algo idéntico con valores distintos, es ALTO:
+//      se muestran los valores actuales completos y no se toca. Lo distinto se actualiza solo con
+//      `--actualizar` además de `--aplicar`.
+// Con cualquier ALTO, `--aplicar` no escribe nada.
 //
 // Por defecto es un ENSAYO EN SECO: solo hace GET e imprime el plan. Escribe únicamente con
-// `--aplicar`, y después vuelve a leer para comprobar que no quedó nada pendiente.
+// `--aplicar --cuenta <id>` (el id tiene que coincidir con CHATWOOT_ACCOUNT_ID), y después vuelve a
+// leer para comprobar que no quedó nada pendiente.
 //
-// Entorno (los mismos nombres que usa el puente del portal, `lib/studio/chatwoot/config.ts` y
-// `router-api.ts`):
-//   CHATWOOT_URL            origen de Chatwoot. Obligatorio aquí (el puente cae a producción si
-//                           falta; este guion no: sin origen explícito no habla con nadie)
-//   CHATWOOT_ACCOUNT_ID     la cuenta
-//   CHATWOOT_INBOX_PORTAL_ID la bandeja «Conversaciones del portal». Opcional: si está, el guion LEE
-//                           (nunca cambia) si tiene «lock to single conversation» y avisa si está
-//                           encendido (con dos casos, el segundo caería en la conversación del primero)
-//   CHATWOOT_ROUTER_TOKEN   token del usuario de servicio. SECRETO: nunca se imprime ni se escribe
-//                           en disco. Crear la macro global y las definiciones pide un ADMINISTRADOR
-//                           de la cuenta (`MacroPolicy`, `CustomAttributeDefinitionPolicy`)
+// Entorno (los mismos nombres que usa el puente del portal, `lib/studio/chatwoot/config.ts`,
+// `router-api.ts` y `portal.ts`):
+//   CHATWOOT_URL             origen de Chatwoot. Obligatorio aquí (el puente cae a producción si
+//                            falta; este guion no: sin origen explícito no habla con nadie)
+//   CHATWOOT_ACCOUNT_ID      la cuenta
+//   CHATWOOT_INBOX_PORTAL_ID la bandeja «Conversaciones del portal». Sin ella, el ensayo avisa y
+//                            `--aplicar` no escribe
+//   CHATWOOT_ROUTER_TOKEN    token del usuario de servicio. SECRETO: nunca se imprime ni se escribe
+//                            en disco. La respuesta de `/profile` lo trae de vuelta: no se imprime nada
+//                            de ella salvo el rol
 //
-// Cómo se corre (lo hace el Director, con su OK; runbook chatwoot-portal-encendido.md §8): dentro del
-// contenedor de la web, que ya tiene las tres variables, para que el token no pase por el host:
-//   docker exec -i <contenedor-web> node --input-type=module - < scripts/chatwoot/configurar-soporte-casos.mjs
-//   docker exec -i <contenedor-web> node --input-type=module - --aplicar < scripts/chatwoot/configurar-soporte-casos.mjs
+// Cómo se corre (lo hace el Director, con su OK; runbook chatwoot-portal-encendido.md §8.6): dentro
+// del contenedor de la web, que ya tiene las variables, para que el token no pase por el host:
+//   docker exec -i <contenedor-web> node --input-type=module - --cuenta <id> < scripts/chatwoot/configurar-soporte-casos.mjs
+//   docker exec -i <contenedor-web> node --input-type=module - --aplicar --cuenta <id> < scripts/chatwoot/configurar-soporte-casos.mjs
 //
 // Códigos de salida: 0 bien · 2 configuración o argumentos inválidos · 3 error de la API ·
-// 4 ambigüedad, la comprobación posterior no cuadra o la bandeja del portal no está lista.
+// 4 ALTO (rol, bandeja, parecido, distinto sin --actualizar o comprobación posterior que no cuadra).
 
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -57,26 +69,12 @@ export const ATRIBUTOS = Object.freeze([
 /** Campos de una definición que este guion gobierna. La clave y el modelo identifican; el resto se compara. */
 const CAMPOS_ATRIBUTO = ["attribute_display_name", "attribute_display_type", "attribute_description"];
 
-export const NOMBRE_MACRO = "Cerrar caso";
-
-/**
- * El mensaje de cierre (spec §4.6). Chatwoot 4.20.1 pasa el contenido de un mensaje saliente por
- * Liquid antes de guardarlo (`Liquidable#process_liquid_in_content`), con la variable
- * `conversation` = `ConversationDrop`, cuyo `custom_attribute` devuelve los atributos
- * personalizados de la conversación. El `if` evita «tu caso .» si la conversación no tiene `caso`
- * (un chat viejo del portal, o una conversación de otra bandeja).
- */
-export const MENSAJE_CIERRE =
-  "Cerramos tu caso{% if conversation.custom_attribute.caso %} {{ conversation.custom_attribute.caso }}{% endif %}. " +
-  "Si necesitas algo más sobre este mismo tema, respóndenos aquí dentro de los próximos 7 días y lo reabrimos.";
+export const NOMBRE_MACRO = "Cerrar caso (portal)";
 
 export const MACRO = Object.freeze({
   name: NOMBRE_MACRO,
   visibility: "global",
-  actions: Object.freeze([
-    Object.freeze({ action_name: "send_message", action_params: Object.freeze([MENSAJE_CIERRE]) }),
-    Object.freeze({ action_name: "resolve_conversation", action_params: Object.freeze([]) }),
-  ]),
+  actions: Object.freeze([Object.freeze({ action_name: "resolve_conversation", action_params: Object.freeze([]) })]),
 });
 
 export class ConfigInvalida extends Error {}
@@ -86,10 +84,11 @@ export class ErrorApi extends Error {
     this.estado = estado;
   }
 }
-export class Ambiguo extends Error {}
+export class Alto extends Error {}
 
 const ID = /^[1-9][0-9]{0,9}$/;
-const HTTP_LOCAL = new Set(["localhost", "127.0.0.1", "rails"]);
+/** Las mismas reglas de `lib/runtime/chatwoot-origin.ts`: https, y http solo para desarrollo local. */
+const HTTP_LOCAL = new Set(["localhost", "127.0.0.1"]);
 
 /** Lee y valida el entorno. No devuelve el token en ningún texto: solo dentro del objeto. */
 export function leerConfig(env = process.env) {
@@ -104,7 +103,7 @@ export function leerConfig(env = process.env) {
   }
   const local = url.protocol === "http:" && HTTP_LOCAL.has(url.hostname);
   if (url.protocol !== "https:" && !local) {
-    throw new ConfigInvalida("CHATWOOT_URL tiene que ser https (http solo para localhost, 127.0.0.1 o rails)");
+    throw new ConfigInvalida("CHATWOOT_URL tiene que ser https (http solo para localhost o 127.0.0.1, como chatwoot-origin.ts)");
   }
   if (url.username || url.password || url.search || url.hash || (url.pathname !== "/" && url.pathname !== "")) {
     throw new ConfigInvalida("CHATWOOT_URL tiene que ser un origen, sin ruta, credenciales ni consulta");
@@ -118,24 +117,50 @@ export function leerConfig(env = process.env) {
   return { origin: url.origin, accountId: Number(cuenta), token, ...(bandeja ? { inboxPortalId: Number(bandeja) } : {}) };
 }
 
+/**
+ * Argumentos: `--dry-run` (por defecto), `--aplicar`, `--actualizar` (solo con `--aplicar`) y
+ * `--cuenta <id>`, obligatoria con `--aplicar`.
+ */
 export function leerArgs(argv) {
   let aplicar = false;
-  for (const a of argv) {
+  let actualizar = false;
+  let cuenta = null;
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
     if (a === "-") continue; // el script llegó por stdin (`node --input-type=module -`)
     if (a === "--aplicar") aplicar = true;
+    else if (a === "--actualizar") actualizar = true;
     else if (a === "--dry-run" || a === "--ensayo") aplicar = false;
-    else throw new ConfigInvalida(`argumento desconocido: ${a} (usa --dry-run o --aplicar)`);
+    else if (a === "--cuenta") {
+      const v = argv[++i] ?? "";
+      if (!ID.test(v)) throw new ConfigInvalida("--cuenta necesita el id numérico de la cuenta");
+      cuenta = Number(v);
+    } else throw new ConfigInvalida(`argumento desconocido: ${a} (usa --dry-run, --aplicar, --actualizar o --cuenta <id>)`);
   }
-  return { aplicar };
+  if (actualizar && !aplicar) throw new ConfigInvalida("--actualizar solo vale junto con --aplicar");
+  if (aplicar && cuenta === null) throw new ConfigInvalida("--aplicar exige --cuenta <id>, igual a CHATWOOT_ACCOUNT_ID");
+  return { aplicar, actualizar, cuenta };
 }
 
-/** Cliente mínimo de la API de cuenta. Sin seguir redirecciones: el token va en una cabecera propia. */
+/** La cuenta del argumento tiene que ser la del entorno: así no se escribe en la cuenta equivocada. */
+export function comprobarCuenta(cfg, args) {
+  if (args.cuenta !== null && args.cuenta !== cfg.accountId) {
+    throw new ConfigInvalida(`--cuenta ${args.cuenta} no coincide con CHATWOOT_ACCOUNT_ID (${cfg.accountId}); no se escribe nada`);
+  }
+}
+
+/**
+ * Cliente mínimo de la API. Sin seguir redirecciones: el token va en una cabecera propia
+ * (`api_access_token`), que `fetch` no quita al saltar a otro origen. Las rutas sin «/» inicial son
+ * de la cuenta; las que empiezan con «/» cuelgan de `/api/v1`.
+ */
 export function clienteCuenta(cfg, fetchImpl = globalThis.fetch) {
-  const base = `${cfg.origin}/api/v1/accounts/${cfg.accountId}`;
+  const base = `${cfg.origin}/api/v1`;
   return async function llamar(metodo, ruta, cuerpo) {
+    const url = ruta.startsWith("/") ? `${base}${ruta}` : `${base}/accounts/${cfg.accountId}/${ruta}`;
     let r;
     try {
-      r = await fetchImpl(`${base}/${ruta}`, {
+      r = await fetchImpl(url, {
         method: metodo,
         headers: {
           api_access_token: cfg.token,
@@ -147,9 +172,11 @@ export function clienteCuenta(cfg, fetchImpl = globalThis.fetch) {
         signal: AbortSignal.timeout(20_000),
       });
     } catch (e) {
-      // El mensaje de la red no lleva el token (va en una cabecera); igual se reduce al nombre.
-      throw new ErrorApi(`${metodo} ${ruta}: sin respuesta (${e?.name ?? "error"})`, 0);
+      // Una redirección con `redirect: "error"` también cae aquí. El mensaje de la red no lleva el
+      // token (va en una cabecera); igual se reduce al nombre del error.
+      throw new ErrorApi(`${metodo} ${ruta}: sin respuesta o con redirección (${e?.name ?? "error"})`, 0);
     }
+    if (r.status >= 300 && r.status < 400) throw new ErrorApi(`${metodo} ${ruta}: redirección (HTTP ${r.status})`, r.status);
     if (!r.ok) throw new ErrorApi(`${metodo} ${ruta}: HTTP ${r.status}`, r.status);
     if (r.status === 204) return null;
     try {
@@ -161,11 +188,8 @@ export function clienteCuenta(cfg, fetchImpl = globalThis.fetch) {
 }
 
 const texto = (v) => (v === null || v === undefined ? "" : String(v));
-
-/** Lo distinto entre una definición existente y la deseada (nombres de campo). */
-export function diferenciasAtributo(actual, deseado) {
-  return CAMPOS_ATRIBUTO.filter((c) => texto(actual?.[c]) !== texto(deseado[c]));
-}
+/** Para buscar parecidos: sin espacios de más y sin mayúsculas. */
+export const normalizar = (v) => texto(v).trim().replace(/\s+/g, " ").toLowerCase();
 
 function normalizarAcciones(acciones) {
   if (!Array.isArray(acciones)) return [];
@@ -173,6 +197,11 @@ function normalizarAcciones(acciones) {
     action_name: texto(a?.action_name),
     action_params: Array.isArray(a?.action_params) ? a.action_params.map(texto) : [],
   }));
+}
+
+/** Lo distinto entre una definición existente y la deseada (nombres de campo). */
+export function diferenciasAtributo(actual, deseado) {
+  return CAMPOS_ATRIBUTO.filter((c) => texto(actual?.[c]) !== texto(deseado[c]));
 }
 
 /** Lo distinto entre la macro existente y la deseada (nombres de campo). */
@@ -185,143 +214,207 @@ export function diferenciasMacro(actual, deseada) {
   return out;
 }
 
-/** Lee el estado de la cuenta y arma el plan. Solo GET. */
-export async function planificar(llamar) {
-  const defs = await llamar("GET", "custom_attribute_definitions?attribute_model=conversation_attribute");
-  if (!Array.isArray(defs)) throw new ErrorApi("GET custom_attribute_definitions: forma inesperada", 200);
-  const plan = [];
-  for (const deseado of ATRIBUTOS) {
-    const iguales = defs.filter(
-      (d) => d?.attribute_key === deseado.attribute_key && (d?.attribute_model ?? deseado.attribute_model) === deseado.attribute_model,
-    );
-    if (iguales.length > 1) throw new Ambiguo(`hay ${iguales.length} definiciones de conversación con la clave «${deseado.attribute_key}»`);
-    const actual = iguales[0];
-    if (!actual) plan.push({ tipo: "atributo", clave: deseado.attribute_key, accion: "crear", deseado });
-    else {
-      const campos = diferenciasAtributo(actual, deseado);
-      plan.push({ tipo: "atributo", clave: deseado.attribute_key, id: actual.id, accion: campos.length ? "actualizar" : "igual", campos, deseado });
-    }
+/** Los valores actuales completos de lo que existe, para que quien corre el guion decida. */
+export function valoresActuales(tipo, o) {
+  if (tipo === "atributo") {
+    return `id ${o?.id}, clave ${JSON.stringify(texto(o?.attribute_key))}, tipo ${JSON.stringify(texto(o?.attribute_display_type))}, ` +
+      `nombre visible ${JSON.stringify(texto(o?.attribute_display_name))}, descripción ${JSON.stringify(texto(o?.attribute_description))}`;
   }
-
-  const macros = await llamar("GET", "macros");
-  const lista = Array.isArray(macros?.payload) ? macros.payload : null;
-  if (!lista) throw new ErrorApi("GET macros: forma inesperada", 200);
-  const iguales = lista.filter((m) => texto(m?.name).trim() === NOMBRE_MACRO);
-  if (iguales.length > 1) {
-    throw new Ambiguo(`hay ${iguales.length} macros llamadas «${NOMBRE_MACRO}» (ids ${iguales.map((m) => m.id).join(", ")}); deja una a mano`);
-  }
-  const actual = iguales[0];
-  if (!actual) plan.push({ tipo: "macro", clave: NOMBRE_MACRO, accion: "crear", deseado: MACRO });
-  else {
-    const campos = diferenciasMacro(actual, MACRO);
-    plan.push({ tipo: "macro", clave: NOMBRE_MACRO, id: actual.id, accion: campos.length ? "actualizar" : "igual", campos, deseado: MACRO });
-  }
-  return plan;
+  return `id ${o?.id}, nombre ${JSON.stringify(texto(o?.name))}, visibilidad ${JSON.stringify(texto(o?.visibility))}, ` +
+    `acciones ${JSON.stringify(o?.actions ?? null)}`;
 }
 
-/** El plan en texto, sin secretos. */
-export function describirPlan(plan) {
-  const sig = { crear: "+", actualizar: "~", igual: "=" };
-  return plan.map((p) => {
-    const que = p.tipo === "atributo" ? `atributo de conversación «${p.clave}»` : `macro «${p.clave}» (global)`;
-    const id = p.id ? ` (id ${p.id})` : "";
-    if (p.accion === "crear") return `${sig.crear} ${que}: se crea`;
-    if (p.accion === "actualizar") return `${sig.actualizar} ${que}${id}: cambia ${p.campos.join(", ")}`;
-    return `${sig.igual} ${que}${id}: sin cambios`;
-  });
+/**
+ * Solo lectura: el rol del usuario del token en la cuenta. `GET /api/v1/profile` (Chatwoot 4.20.1,
+ * `api/v1/models/_user.json.jbuilder`) trae `accounts[]` con `id` y `role`. La respuesta trae también
+ * el propio token y datos del usuario: de ella solo se usa el rol.
+ */
+export async function revisarRol(llamar, accountId) {
+  const perfil = await llamar("GET", "/profile");
+  const cuentas = Array.isArray(perfil?.accounts) ? perfil.accounts : null;
+  if (!cuentas) throw new ErrorApi("GET /profile: forma inesperada", 200);
+  const aqui = cuentas.find((c) => Number(c?.id) === accountId);
+  if (!aqui) return { listo: false, linea: `ALTO: el usuario del token no pertenece a la cuenta ${accountId}` };
+  const rol = texto(aqui.role);
+  if (rol !== "administrator") {
+    return { listo: false, linea: `ALTO: el usuario del token es «${rol || "sin rol"}» en la cuenta ${accountId}; hace falta administrator` };
+  }
+  return { listo: true, linea: `= rol en la cuenta ${accountId}: administrator` };
 }
 
 /**
  * Solo lectura: la bandeja del portal tiene que ser de canal API y con «lock to single conversation»
  * APAGADO. Con la opción encendida, `ConversationBuilder#look_up_exising_conversation` (Chatwoot
  * 4.20.1) devuelve la última conversación del contacto en vez de crear otra, y el segundo caso de un
- * cliente no saldría (`chatwoot_portal_vincular` da 23505). Devuelve { lista, linea }.
+ * cliente no saldría (`chatwoot_portal_vincular` da 23505).
  */
 export async function revisarBandeja(llamar, inboxId) {
   if (!inboxId) {
-    return { lista: true, linea: "? bandeja del portal: falta CHATWOOT_INBOX_PORTAL_ID; «lock to single conversation» NO se midió" };
+    return { listo: false, linea: "ALTO: falta CHATWOOT_INBOX_PORTAL_ID; «lock to single conversation» NO se midió" };
   }
   const b = await llamar("GET", `inboxes/${inboxId}`);
   if (b?.channel_type !== "Channel::Api") {
-    return { lista: false, linea: `ALTO: la bandeja ${inboxId} no es de canal API (${texto(b?.channel_type) || "sin tipo"})` };
+    return { listo: false, linea: `ALTO: la bandeja ${inboxId} no es de canal API (${texto(b?.channel_type) || "sin tipo"})` };
   }
   if (b.lock_to_single_conversation === true) {
     return {
-      lista: false,
-      linea: `ALTO: la bandeja del portal (id ${inboxId}) tiene «lock to single conversation» ENCENDIDO; apágalo antes de encender soporte_casos`,
+      listo: false,
+      linea: `ALTO: la bandeja del portal (id ${inboxId}) tiene «lock to single conversation» ENCENDIDO; apágalo antes de seguir`,
     };
   }
   if (b.lock_to_single_conversation !== false) {
-    return { lista: false, linea: `ALTO: la bandeja del portal (id ${inboxId}) no dice si tiene «lock to single conversation»` };
+    return { listo: false, linea: `ALTO: la bandeja del portal (id ${inboxId}) no dice si tiene «lock to single conversation»` };
   }
-  return { lista: true, linea: `= bandeja del portal (id ${inboxId}): «lock to single conversation» apagado` };
+  return { listo: true, linea: `= bandeja del portal (id ${inboxId}): canal API, «lock to single conversation» apagado` };
+}
+
+/**
+ * Lee lo que existe y arma el plan. Solo GET. Cada paso: `crear`, `igual`, `distinto` (idéntico por
+ * clave o nombre pero con otros valores) o `parecido` (coincide solo al normalizar, o hay más de uno).
+ */
+export async function planificar(llamar) {
+  const defs = await llamar("GET", "custom_attribute_definitions?attribute_model=conversation_attribute");
+  if (!Array.isArray(defs)) throw new ErrorApi("GET custom_attribute_definitions: forma inesperada", 200);
+  const plan = [];
+  for (const deseado of ATRIBUTOS) {
+    const delModelo = defs.filter((d) => (d?.attribute_model ?? deseado.attribute_model) === deseado.attribute_model);
+    const parecidos = delModelo.filter((d) => normalizar(d?.attribute_key) === normalizar(deseado.attribute_key));
+    const exactos = parecidos.filter((d) => d?.attribute_key === deseado.attribute_key);
+    const base = { tipo: "atributo", clave: deseado.attribute_key, deseado };
+    if (!parecidos.length) plan.push({ ...base, accion: "crear" });
+    else if (parecidos.length > 1 || exactos.length !== 1) plan.push({ ...base, accion: "parecido", actuales: parecidos });
+    else {
+      const campos = diferenciasAtributo(exactos[0], deseado);
+      plan.push({ ...base, id: exactos[0].id, accion: campos.length ? "distinto" : "igual", campos, actuales: [exactos[0]] });
+    }
+  }
+
+  const macros = await llamar("GET", "macros");
+  const lista = Array.isArray(macros?.payload) ? macros.payload : null;
+  if (!lista) throw new ErrorApi("GET macros: forma inesperada", 200);
+  const parecidas = lista.filter((m) => normalizar(m?.name) === normalizar(NOMBRE_MACRO));
+  const exactas = parecidas.filter((m) => m?.name === NOMBRE_MACRO);
+  const base = { tipo: "macro", clave: NOMBRE_MACRO, deseado: MACRO };
+  if (!parecidas.length) plan.push({ ...base, accion: "crear" });
+  else if (parecidas.length > 1 || exactas.length !== 1) plan.push({ ...base, accion: "parecido", actuales: parecidas });
+  else {
+    const campos = diferenciasMacro(exactas[0], MACRO);
+    plan.push({ ...base, id: exactas[0].id, accion: campos.length ? "distinto" : "igual", campos, actuales: [exactas[0]] });
+  }
+  return plan;
+}
+
+/** El plan en texto, sin secretos. `actualizar` dice si los «distinto» se van a cambiar. */
+export function describirPlan(plan, { actualizar = false } = {}) {
+  const lineas = [];
+  for (const p of plan) {
+    const que = p.tipo === "atributo" ? `atributo de conversación «${p.clave}»` : `macro «${p.clave}» (global)`;
+    const id = p.id ? ` (id ${p.id})` : "";
+    if (p.accion === "crear") lineas.push(`+ ${que}: se crea`);
+    else if (p.accion === "igual") lineas.push(`= ${que}${id}: sin cambios`);
+    else if (p.accion === "distinto") {
+      lineas.push(
+        actualizar
+          ? `~ ${que}${id}: cambia ${p.campos.join(", ")} (--actualizar)`
+          : `ALTO ~ ${que}${id}: existe con otros valores (${p.campos.join(", ")}); no se toca sin --actualizar`,
+      );
+      for (const a of p.actuales) lineas.push(`    actual: ${valoresActuales(p.tipo, a)}`);
+    } else {
+      lineas.push(`ALTO ? ${que}: hay ${p.actuales.length} parecido(s) que no son idénticos o están repetidos; no se toca ninguno`);
+      for (const a of p.actuales) lineas.push(`    actual: ${valoresActuales(p.tipo, a)}`);
+    }
+  }
+  return lineas;
 }
 
 async function aplicarPaso(llamar, p) {
   if (p.tipo === "atributo") {
     const cuerpo = { custom_attribute_definition: { ...p.deseado } };
-    if (p.accion === "crear") return llamar("POST", "custom_attribute_definitions", cuerpo);
-    return llamar("PATCH", `custom_attribute_definitions/${p.id}`, cuerpo);
+    // Chatwoot 4.20.1 responde la definición sola (`custom_attribute_definitions/create|update.json.jbuilder`).
+    return p.accion === "crear"
+      ? llamar("POST", "custom_attribute_definitions", cuerpo)
+      : llamar("PATCH", `custom_attribute_definitions/${p.id}`, cuerpo);
   }
   const cuerpo = { name: p.deseado.name, visibility: p.deseado.visibility, actions: p.deseado.actions };
-  if (p.accion === "crear") return llamar("POST", "macros", cuerpo);
-  return llamar("PATCH", `macros/${p.id}`, cuerpo);
+  // Responde `{ payload: { …macro } }` (`macros/create|update.json.jbuilder`).
+  const r = p.accion === "crear" ? await llamar("POST", "macros", cuerpo) : await llamar("PATCH", `macros/${p.id}`, cuerpo);
+  const macro = r?.payload;
+  if (!macro || typeof macro !== "object") throw new ErrorApi(`${p.accion === "crear" ? "POST" : "PATCH"} macros: forma inesperada`, 200);
+  if (texto(macro.visibility) !== "global") {
+    // `Macro#set_visibility` la baja a personal si el usuario es agente. El rol se revisó antes; esto es la red.
+    throw new Alto(`la macro quedó «${texto(macro.visibility)}», no global: el token no es de un administrador de la cuenta`);
+  }
+  return macro;
 }
+
+const PISTAS = {
+  401: " (sin permiso: token inválido, cuenta suspendida o el usuario no puede hacer esto; Pundit responde 401)",
+  403: " (la API no está habilitada en esta cuenta: api_and_webhooks)",
+  404: " (no existe: revisa la cuenta o el id)",
+  422: " (Chatwoot rechazó los datos)",
+};
 
 /**
  * Corre todo. Devuelve { codigo, lineas } y escribe cada línea con `log`. Nunca imprime el token.
- * Con `aplicar = false` solo hace GET.
+ * Sin `aplicar` solo hace GET. Con `aplicar`, cualquier ALTO deja la cuenta sin tocar.
  */
-export async function ejecutar({ cfg, aplicar, fetchImpl = globalThis.fetch, log = console.log }) {
+export async function ejecutar({ cfg, aplicar, actualizar = false, fetchImpl = globalThis.fetch, log = console.log }) {
   const lineas = [];
   const decir = (s) => {
     lineas.push(s);
     log(s);
   };
   const llamar = clienteCuenta(cfg, fetchImpl);
-  decir(`Chatwoot ${cfg.origin}, cuenta ${cfg.accountId}. Modo: ${aplicar ? "APLICAR" : "ensayo en seco (no escribe)"}.`);
-  let bandejaLista = true;
-  const fin = (codigo, plan) => ({ codigo: codigo === 0 && !bandejaLista ? 4 : codigo, lineas, ...(plan ? { plan } : {}) });
+  const modo = aplicar ? (actualizar ? "APLICAR y ACTUALIZAR lo distinto" : "APLICAR (solo crear)") : "ensayo en seco (no escribe)";
+  decir(`Chatwoot ${cfg.origin}, cuenta ${cfg.accountId}. Modo: ${modo}.`);
   try {
+    const rol = await revisarRol(llamar, cfg.accountId);
+    decir(rol.linea);
     const bandeja = await revisarBandeja(llamar, cfg.inboxPortalId);
-    bandejaLista = bandeja.lista;
     decir(bandeja.linea);
     const plan = await planificar(llamar);
-    for (const l of describirPlan(plan)) decir(l);
-    const pendientes = plan.filter((p) => p.accion !== "igual");
+    for (const l of describirPlan(plan, { actualizar })) decir(l);
+
+    const altos = [];
+    if (!rol.listo) altos.push("rol");
+    if (!bandeja.listo) altos.push("bandeja");
+    if (plan.some((p) => p.accion === "parecido")) altos.push("parecidos");
+    if (!actualizar && plan.some((p) => p.accion === "distinto")) altos.push("distintos sin --actualizar");
+    // Un «distinto» sin --actualizar ya cortó arriba como ALTO: aquí solo llegan los que se pueden escribir.
+    const pendientes = plan.filter((p) => p.accion === "crear" || p.accion === "distinto");
+
+    if (altos.length) {
+      decir(`ALTO (${altos.join(", ")}): ${aplicar ? "no se escribió nada" : "con --aplicar no se escribiría nada"}.`);
+      return { codigo: 4, lineas, plan };
+    }
     if (!pendientes.length) {
       decir("Sin cambios: la cuenta ya está como la pide la SDD-0719.");
-      return fin(0, plan);
+      return { codigo: 0, lineas, plan };
     }
     if (!aplicar) {
-      decir(`Pendientes: ${pendientes.length}. Nada se escribió. Para aplicarlos: --aplicar.`);
-      return fin(0, plan);
+      decir(`Pendientes: ${pendientes.length}. Nada se escribió. Para aplicarlos: --aplicar --cuenta ${cfg.accountId}.`);
+      return { codigo: 0, lineas, plan };
     }
     for (const p of pendientes) {
-      const r = await aplicarPaso(llamar, p);
-      if (p.tipo === "macro" && r && texto(r.visibility) && texto(r.visibility) !== "global") {
-        // `Macro#set_visibility` la baja a personal si el usuario es agente: el token no es de un admin.
-        throw new Ambiguo(`la macro quedó «${texto(r.visibility)}», no global: el token no es de un administrador de la cuenta`);
-      }
+      await aplicarPaso(llamar, p);
       decir(`hecho: ${p.tipo} «${p.clave}» (${p.accion === "crear" ? "creado" : "actualizado"})`);
     }
     const despues = await planificar(llamar);
     const quedan = despues.filter((p) => p.accion !== "igual");
     if (quedan.length) {
       for (const l of describirPlan(quedan)) decir(`queda distinto: ${l}`);
-      return fin(4, plan);
+      return { codigo: 4, lineas, plan };
     }
     decir("Comprobado: después de aplicar, todo está sin cambios pendientes.");
-    return fin(0, plan);
+    return { codigo: 0, lineas, plan };
   } catch (e) {
-    if (e instanceof Ambiguo) {
+    if (e instanceof Alto) {
       decir(`ALTO: ${e.message}`);
-      return fin(4);
+      return { codigo: 4, lineas };
     }
     if (e instanceof ErrorApi) {
-      const pista = e.estado === 401 ? " (token inválido)" : e.estado === 403 || e.estado === 422 ? " (¿el token es de un administrador?)" : "";
-      decir(`ERROR de la API: ${e.message}${pista}`);
-      return fin(3);
+      decir(`ERROR de la API: ${e.message}${PISTAS[e.estado] ?? ""}`);
+      return { codigo: 3, lineas };
     }
     throw e;
   }
@@ -333,6 +426,7 @@ async function main() {
   try {
     args = leerArgs(process.argv.slice(2));
     cfg = leerConfig();
+    comprobarCuenta(cfg, args);
   } catch (e) {
     if (e instanceof ConfigInvalida) {
       console.error(`configuración inválida: ${e.message}`);
@@ -340,7 +434,7 @@ async function main() {
     }
     throw e;
   }
-  const { codigo } = await ejecutar({ cfg, aplicar: args.aplicar });
+  const { codigo } = await ejecutar({ cfg, aplicar: args.aplicar, actualizar: args.actualizar });
   process.exit(codigo);
 }
 
