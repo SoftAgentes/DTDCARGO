@@ -23,6 +23,8 @@ export type ErrorBase = { code?: string | null; message?: string | null };
 
 /** Marca del mensaje de acuse que escribe `portal_caso_crear`: `acuse:<caso>`. */
 export const PREFIJO_ACUSE = "acuse:";
+/** Marca del mensaje de cierre que escribe el sistema (0576): `cierre:<caso>:<n>`. */
+export const PREFIJO_CIERRE = "cierre:";
 
 // ─── Las tres funciones de casos (con la sesión del cliente) ─────────────────
 
@@ -329,7 +331,10 @@ export async function completarMensajeVacio(
   return !error && Array.isArray(data) && data.length > 0;
 }
 
-/** El último mensaje que queda en el hilo, sin contar el acuse (que no mueve `last_message_at`). */
+/**
+ * El último mensaje que queda en el hilo, sin contar el acuse ni el cierre del sistema (ninguno de los
+ * dos mueve `last_message_at`).
+ */
 async function ultimoMensajeQueQueda(
   admin: SupabaseClient,
   de: { tenantId: string; hiloId: string },
@@ -343,7 +348,10 @@ async function ultimoMensajeQueQueda(
     .limit(20);
   if (error || !data) return null;
   const fila = (data as Array<{ sent_at: string; external_msg_id: string | null }>).find(
-    (m) => !(m.external_msg_id ?? "").startsWith(PREFIJO_ACUSE),
+    (m) => {
+      const externo = m.external_msg_id ?? "";
+      return !externo.startsWith(PREFIJO_ACUSE) && !externo.startsWith(PREFIJO_CIERRE);
+    },
   );
   return fila?.sent_at ?? null;
 }
@@ -354,7 +362,7 @@ async function ultimoMensajeQueQueda(
  * - **Solo si nadie lo movió después.** Todo se condiciona a que `last_message_at` siga siendo
  *   la hora del mensaje borrado: si el equipo respondió (o entró otro mensaje) en medio, el hilo
  *   ya tiene un último mensaje posterior y no se retrocede nada (revisión de la PR #871).
- * - La fecha nueva sale de los mensajes que quedan (sin el acuse); `antes` solo es respaldo.
+ * - La fecha nueva sale de los mensajes que quedan (sin el acuse ni el cierre); `antes` solo es respaldo.
  * - Si el mensaje lo había reabierto, vuelve a `resuelto`. Eso dispara el sello de la 0574
  *   (`conversations_sello_cierre`), que pondría `last_resolved_at` en la hora de ahora y
  *   volvería a empezar el plazo de 7 días: la fecha del cierre se devuelve en un segundo update

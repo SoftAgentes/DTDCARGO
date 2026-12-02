@@ -17,38 +17,38 @@
           "name": "portal_caso_crear",
           "kind": "function",
           "callSites": [
-            "lib/portal/soporte-casos/base.ts:41"
+            "lib/portal/soporte-casos/base.ts:43"
           ]
         },
         {
           "name": "portal_caso_responder",
           "kind": "function",
           "callSites": [
-            "lib/portal/soporte-casos/base.ts:76"
+            "lib/portal/soporte-casos/base.ts:78"
           ]
         },
         {
           "name": "portal_casos_listar",
           "kind": "function",
           "callSites": [
-            "lib/portal/soporte-casos/base.ts:117"
+            "lib/portal/soporte-casos/base.ts:119"
           ]
         },
         {
           "name": "conversation_message_attachments",
           "kind": "table",
           "callSites": [
-            "lib/portal/soporte-casos/base.ts:225"
+            "lib/portal/soporte-casos/base.ts:227"
           ]
         },
         {
           "name": "conversations.last_resolved_at",
           "kind": "column",
           "callSites": [
-            "lib/portal/soporte-casos/base.ts:140",
-            "lib/portal/soporte-casos/base.ts:151",
-            "lib/portal/soporte-casos/base.ts:159",
-            "lib/portal/soporte-casos/base.ts:386"
+            "lib/portal/soporte-casos/base.ts:142",
+            "lib/portal/soporte-casos/base.ts:153",
+            "lib/portal/soporte-casos/base.ts:161",
+            "lib/portal/soporte-casos/base.ts:394"
           ]
         },
         {
@@ -56,7 +56,7 @@
           "kind": "column",
           "callSites": [
             "lib/portal/portal-conversation-queries.ts:31",
-            "lib/portal/soporte-casos/base.ts:144"
+            "lib/portal/soporte-casos/base.ts:146"
           ]
         }
       ],
