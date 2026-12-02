@@ -1046,6 +1046,142 @@ begin
 end;
 $cierre$;
 
+-- ── §5c · La espera del cierre: lo que no debe dejar un caso sin poder cerrarse (tercera revisión) ──
+-- Un caso de uA con su primer mensaje ya en Chatwoot, cerrado una vez hace 4 h. Devuelve el hilo.
+create function pg_temp.caso_cerrado(p_clave text, p_conv bigint) returns uuid language plpgsql as $$
+declare v_hilo uuid; v_n integer; v text;
+begin
+  perform pg_temp.portal(p_clave, 'uA', pg_temp.sql_crear('Caso ' || p_clave, 'Primero ' || p_clave || '.', 'i-' || p_clave));
+  v_hilo := (pg_temp.j(p_clave) ->> 'conversation_id')::uuid;
+  insert into public.chatwoot_portal_hilos (conversation_id, tenant_id, chatwoot_conversation_id) values (v_hilo, pg_temp.id('T1'), p_conv);
+  update public.conversation_messages m set sent_at = now() - interval '5 hours' where m.conversation_id = v_hilo and m.direction = 'in';
+  v_n := pg_temp.tomar(v_hilo);
+  perform pg_temp.enviar_tomados();
+  perform pg_temp.espejo(p_conv, 'resolved');
+  v := pg_temp.estado(p_conv);
+  if v not like 'actualizado|resuelto|%' then
+    raise exception 'caso_cerrado %: %', p_clave, v;
+  end if;
+  update public.conversations c set last_resolved_at = now() - interval '4 hours' where c.id = v_hilo;
+  update public.conversation_messages m set sent_at = now() - interval '4 hours'
+  where m.conversation_id = v_hilo and m.external_msg_id like 'cierre:%';
+  return v_hilo;
+end;
+$$;
+create function pg_temp.cierres(p_hilo uuid) returns bigint language sql as $$
+  select count(*) from public.conversation_messages m where m.conversation_id = p_hilo and m.external_msg_id like 'cierre:%';
+$$;
+create function pg_temp.mensaje_de(p_clave text) returns uuid language sql as $$
+  select (pg_temp.j(p_clave) ->> 'message_id')::uuid;
+$$;
+
+do $espera$
+declare
+  v_hilo uuid;
+  v_caso uuid;
+  v_x    uuid;
+  v_otro uuid;
+  v      text;
+  v_ids  uuid[];
+begin
+  -- A. Un atascado en cabeza: lo que está detrás no frena el cierre (la cola no reclama el hilo).
+  v_hilo := pg_temp.caso_cerrado('eA', 720);
+  v_caso := (pg_temp.j('eA') ->> 'claim_id')::uuid;
+  perform pg_temp.portal('eA-1', 'uA', pg_temp.sql_responder(v_caso, 'Uno.', 'i-eA-1'));
+  v_x := pg_temp.mensaje_de('eA-1');
+  update public.conversation_messages m set sent_at = now() - interval '1 hour' where m.id = v_x;
+  perform pg_temp.portal('eA-2', 'uA', pg_temp.sql_responder(v_caso, 'Dos.', 'i-eA-2'));
+  v := pg_temp.estado(720);
+  perform pg_temp.assert_true(v = 'espera|abierto|-|-', 'control: con los dos mensajes sin salir, espera: ' || v);
+  insert into public.chatwoot_portal_salida (message_id, tenant_id, conversation_id, estado, intentos, error)
+  values (v_x, pg_temp.id('T1'), v_hilo, 'atascado', 8, 'mensaje_http_500');
+  v := pg_temp.estado(720);
+  perform pg_temp.assert_true(v like 'actualizado|resuelto|%' and pg_temp.cierres(v_hilo) = 2,
+    'un atascado en cabeza no deja el caso sin poder cerrarse (ni lo que está detrás): ' || v);
+
+  -- B. Un reintento programado (pendiente) sí frena.
+  v_hilo := pg_temp.caso_cerrado('eB', 721);
+  v_caso := (pg_temp.j('eB') ->> 'claim_id')::uuid;
+  perform pg_temp.portal('eB-1', 'uA', pg_temp.sql_responder(v_caso, 'Reintento.', 'i-eB-1'));
+  insert into public.chatwoot_portal_salida (message_id, tenant_id, conversation_id, estado, intentos, proximo_at, error)
+  values (pg_temp.mensaje_de('eB-1'), pg_temp.id('T1'), v_hilo, 'pendiente', 1, now() + interval '1 hour', 'mensaje_http_502');
+  v := pg_temp.estado(721);
+  perform pg_temp.assert_true(v = 'espera|abierto|-|-' and pg_temp.cierres(v_hilo) = 1,
+    'un mensaje en pendiente (reintento programado) frena el cierre: ' || v);
+
+  -- C. Reabrir con solo archivos: el vacío reciente cuenta (el servidor está registrando los archivos);
+  --    pasado el plazo de 15 min de la cola es un huérfano y ya no frena.
+  v_hilo := pg_temp.caso_cerrado('eC', 722);
+  v_caso := (pg_temp.j('eC') ->> 'claim_id')::uuid;
+  perform pg_temp.portal('eC-1', 'uA', pg_temp.sql_responder(v_caso, '', 'i-eC-1', true));
+  perform pg_temp.assert_true((select c.status = 'abierto' from public.conversations c where c.id = v_hilo), 'reabrir con solo archivos reabre');
+  v := pg_temp.estado(722);
+  perform pg_temp.assert_true(v = 'espera|abierto|-|-' and pg_temp.cierres(v_hilo) = 1,
+    'el vacío reciente de un cliente que reabre con archivos frena el cierre: ' || v);
+  update public.conversation_messages m set sent_at = now() - interval '16 minutes' where m.id = pg_temp.mensaje_de('eC-1');
+  v := pg_temp.estado(722);
+  perform pg_temp.assert_true(v like 'actualizado|resuelto|%' and pg_temp.cierres(v_hilo) = 2,
+    'pasados 15 min el vacío es un huérfano y ya no frena: ' || v);
+
+  -- D. Un mensaje anterior al último cierre que nunca salió no frena el siguiente: ese cierre ya se
+  --    hizo con él pendiente.
+  v_hilo := pg_temp.caso_cerrado('eD', 723);
+  insert into public.conversation_messages (tenant_id, conversation_id, direction, author_name, body, sent_at)
+  values (pg_temp.id('T1'), v_hilo, 'in', 'Cliente', 'Anterior al cierre.', now() - interval '4 hours 30 minutes');
+  perform pg_temp.espejo(723, 'open');
+  perform pg_temp.assert_true(pg_temp.estado(723) = 'actualizado|abierto|-|-', 'el agente reabre');
+  perform pg_temp.espejo(723, 'resolved');
+  v := pg_temp.estado(723);
+  perform pg_temp.assert_true(v like 'actualizado|resuelto|%' and pg_temp.cierres(v_hilo) = 2,
+    'un mensaje anterior al último cierre que no salió no frena el siguiente: ' || v);
+
+  -- E. La ficha borrada: la cola no toma sus mensajes, así que no frenan.
+  v_hilo := pg_temp.caso_cerrado('eE', 724);
+  v_caso := (pg_temp.j('eE') ->> 'claim_id')::uuid;
+  perform pg_temp.portal('eE-1', 'uA', pg_temp.sql_responder(v_caso, 'Sin salir.', 'i-eE-1'));
+  perform pg_temp.assert_true(pg_temp.estado(724) = 'espera|abierto|-|-', 'control: con la ficha viva, espera');
+  update public.clients cl set deleted_at = now() where cl.id = pg_temp.id('A');
+  v := pg_temp.estado(724);
+  update public.clients cl set deleted_at = null where cl.id = pg_temp.id('A');
+  perform pg_temp.assert_true(v like 'actualizado|resuelto|%',
+    'con la ficha borrada, lo que la cola ya no manda no frena el cierre: ' || v);
+
+  -- F. El orden de la lista: la fecha del cierre sube el caso.
+  v_hilo := pg_temp.caso_cerrado('eF', 725);   -- último mensaje real hace 5 h; cierre hace 4 h
+  update public.conversation_messages m set sent_at = now() - interval '30 minutes'
+  where m.conversation_id = v_hilo and m.external_msg_id like 'cierre:%';
+  perform pg_temp.portal('eG', 'uA', pg_temp.sql_crear('Caso eG', 'Sin cerrar.', 'i-eG'));
+  v_otro := (pg_temp.j('eG') ->> 'conversation_id')::uuid;
+  update public.conversation_messages m set sent_at = now() - interval '1 hour' where m.conversation_id = v_otro and m.direction = 'in';
+  v := pg_temp.como('authenticated', 'uA',
+    '(select string_agg(l.conversation_id::text, '','' order by n) from public.portal_casos_listar() with ordinality as l(claim_id, claim_code, title, claim_type, claim_status, created_at, conversation_id, hilo_estado, resolved_at, ultimo_mensaje_at, ultimo_mensaje_dir, equipo_respondio, n))');
+  perform pg_temp.assert_true(position(v_hilo::text in v) > 0 and position(v_hilo::text in v) < position(v_otro::text in v),
+    'en la lista, el caso cerrado hace 30 min va antes que el que se movió hace 1 h');
+  -- G. Lo anterior al corte de la cola nunca sale: no frena.
+  v_hilo := pg_temp.caso_cerrado('eH', 726);
+  insert into public.conversation_messages (tenant_id, conversation_id, direction, author_name, body, sent_at)
+  values (pg_temp.id('T1'), v_hilo, 'in', 'Cliente', 'Antes del corte.', now() - interval '1 hour');
+  perform pg_temp.espejo(726, 'open');
+  perform pg_temp.assert_true(pg_temp.estado(726) = 'actualizado|abierto|-|-', 'el agente reabre (G)');
+  perform pg_temp.espejo(726, 'resolved');
+  perform pg_temp.assert_true(pg_temp.estado(726) = 'espera|abierto|-|-', 'control: después del corte, espera');
+  update public.chatwoot_portal_estado e set corte = now() - interval '30 minutes' where e.tenant_id = pg_temp.id('T1');
+  v := pg_temp.estado(726);
+  update public.chatwoot_portal_estado e set corte = now() - interval '1 day' where e.tenant_id = pg_temp.id('T1');
+  perform pg_temp.assert_true(v like 'actualizado|resuelto|%', 'un mensaje anterior al corte de la cola no frena el cierre: ' || v);
+
+  -- H. Un entrante que ya vino de Chatwoot (chatwoot:<id>) no va a la cola: no frena.
+  v_hilo := pg_temp.caso_cerrado('eI', 727);
+  insert into public.conversation_messages (tenant_id, conversation_id, direction, author_name, body, sent_at, external_msg_id)
+  values (pg_temp.id('T1'), v_hilo, 'in', 'Cliente', 'Vino de Chatwoot.', now() - interval '1 hour', 'chatwoot:727001');
+  perform pg_temp.espejo(727, 'open');
+  perform pg_temp.assert_true(pg_temp.estado(727) = 'actualizado|abierto|-|-', 'el agente reabre (H)');
+  perform pg_temp.espejo(727, 'resolved');
+  v := pg_temp.estado(727);
+  perform pg_temp.assert_true(v like 'actualizado|resuelto|%', 'un entrante que ya vino de Chatwoot no frena el cierre: ' || v);
+end;
+$espera$;
+
 -- ── §6 · El desarme ─────────────────────────────────────────────────────────
 -- Con soporte_casos encendido se niega (lo prueba el envoltorio de Vitest quitando esta línea).
 select pg_temp.flag('T1', 'soporte_casos', false);

@@ -1175,8 +1175,16 @@ comment on function public.merge_clients(uuid, uuid) is
 --     (sin fila en `chatwoot_portal_salida`, o en `pendiente` o `enviando`), el hilo se queda como
 --     está, sin mensaje de cierre ni push, y da `espera`. El cliente reabrió y su mensaje va en camino:
 --     cuando llegue, Chatwoot reabre la conversación; si el agente vuelve a resolver, entonces sí cierra.
---     No cuentan el mensaje vacío que nunca sale (sin texto y sin archivos) ni el `atascado` (ya avisa
---     a los admins por E10-D40; si contara, el caso no se podría cerrar).
+--     Solo cuenta lo que la cola todavía puede mandar (la misma regla de `chatwoot_portal_tomar`), para
+--     que nada deje el caso sin poder cerrarse:
+--       - el vacío (sin texto y sin archivos) cuenta solo los primeros 15 min: el cliente reabrió con
+--         archivos que el servidor está registrando; después es un huérfano que nunca sale;
+--       - no cuentan el `atascado` (E10-D40 ya avisa a los admins) ni lo que está detrás de un
+--         `atascado` del mismo hilo (la cola no reclama el hilo);
+--       - no cuentan los mensajes anteriores al corte de la cola, los que ya vienen de Chatwoot, ni los
+--         del hilo de una ficha borrada (la cola no los toma);
+--       - un mensaje anterior al último cierre que no salió tampoco: ese cierre ya se hizo con él
+--         pendiente, y volver a frenarlo no lo haría salir.
 -- Con `soporte_casos` apagado, o en el hilo sin caso, hace lo de la 0521.
 drop function public.chatwoot_portal_estado_hilo(uuid, bigint);
 
@@ -1271,7 +1279,8 @@ begin
     where f.tenant_id = p_tenant_id and f.key = 'soporte_casos' and f.enabled
   );
 
-  -- El espejo atrasado: el cliente escribió después del último cierre y eso no llegó a Chatwoot.
+  -- El espejo atrasado: el cliente escribió después del último cierre y eso, que la cola todavía
+  -- puede mandar, no llegó a Chatwoot.
   if v_nuevo = 'resuelto' and v_casos and exists (
     select 1
     from public.conversation_messages m
@@ -1279,11 +1288,27 @@ begin
     where m.conversation_id = v_hilo and m.tenant_id = p_tenant_id
       and m.direction = 'in'
       and m.sent_at > coalesce(v_cerrado, '-infinity'::timestamptz)
+      and m.sent_at >= (select e.corte from public.chatwoot_portal_estado e where e.tenant_id = p_tenant_id)
+      and (m.external_msg_id is null or m.external_msg_id not like 'chatwoot:%')
       and (s.message_id is null or s.estado in ('pendiente', 'enviando'))
-      and (pg_catalog.btrim(m.body) <> '' or exists (
-        select 1 from public.conversation_message_attachments a
-        where a.message_id = m.id and a.tenant_id = p_tenant_id
-      ))
+      and (pg_catalog.btrim(m.body) <> ''
+           or m.sent_at >= pg_catalog.now() - interval '15 minutes'
+           or exists (
+             select 1 from public.conversation_message_attachments a
+             where a.message_id = m.id and a.tenant_id = p_tenant_id
+           ))
+      and not exists (
+        select 1
+        from public.conversation_messages m2
+        join public.chatwoot_portal_salida s2 on s2.message_id = m2.id
+        where m2.conversation_id = v_hilo and m2.tenant_id = p_tenant_id
+          and s2.estado = 'atascado'
+          and (m2.sent_at, m2.id) < (m.sent_at, m.id)
+      )
+      and exists (
+        select 1 from public.clients cl
+        where cl.id = v_cliente and cl.tenant_id = p_tenant_id and cl.deleted_at is null
+      )
   ) then
     resultado := 'espera';
     estado := v_actual::text;
