@@ -6,8 +6,8 @@
  * factura (`fx_rate`, nunca la del día) y llama a las RPC de cobro existentes
  * con ese monto. Se envía el saldo exacto para liquidar o un abono que
  * conserva los USD escritos en el asiento y deja un saldo cobrable en USD.
- * USD y USDT pasan 1:1. Sin tasa o con un saldo positivo que redondea a cero,
- * el formulario cobra en la moneda de la factura.
+ * USD y USDT pasan 1:1. Un saldo positivo sin tasa, o que redondea a cero
+ * en USD, se cobra en la moneda de la factura.
  *
  * Toda la aritmética sale de `./fx` (decimal exacto, mitad lejos de cero). Puro,
  * sin React: lo usan el Studio y el Portal.
@@ -41,7 +41,7 @@ type SaldoNoDisponibleEnUsd =
       saldoFactura: number;
       mensaje: string;
     }
-  | { ok: false; motivo: "monto-invalido" | "moneda-desconocida" };
+  | { ok: false; motivo: "monto-invalido" | "moneda-desconocida" | "sin-saldo" };
 
 type SaldoParaCobroEnDolares =
   | {
@@ -89,6 +89,7 @@ function calcularSaldo(input: FacturaParaCobro, moneda: MonedaConvertible): Sald
   const saldoConvertido = toUsd(saldoFactura, moneda, input.fxRate);
   if (!saldoConvertido.ok) {
     if (saldoConvertido.reason !== "missing-fx-rate") return { ok: false, motivo: "monto-invalido" };
+    if (saldoFactura <= 0) return { ok: false, motivo: "sin-saldo" };
     const mensaje = moneda === "CNY"
       ? "Esta factura no tiene tasa: el cobro se registra en yuanes"
       : AVISO_COBRO_SIN_TASA;

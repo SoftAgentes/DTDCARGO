@@ -1715,10 +1715,12 @@ USD escritos y deja un saldo cobrable, procede. La liquidación usa la misma
 regla de saldo exacto para toda tasa válida. Un `paid` negativo se rechaza
 con `monto-invalido`.
 
-**Factura sin tasa (decisión de Sam):** el formulario cobra en la moneda
-original (`sin-tasa`) con el aviso «Esta factura no tiene tasa: el cobro se
-registra en bolívares» para VES, o «Esta factura no tiene tasa: el cobro se
-registra en yuanes» para CNY (incluido RMB).
+**Factura sin tasa (decisión de Sam):** con saldo positivo, el formulario
+cobra en la moneda original (`sin-tasa`) con el aviso «Esta factura no tiene
+tasa: el cobro se registra en bolívares» para VES, o «Esta factura no tiene
+tasa: el cobro se registra en yuanes» para CNY (incluido RMB). Si el saldo es
+cero o negativo, ambas funciones devuelven `sin-saldo`. Ese motivo indica que
+el formulario debe bloquear el cobro y omitir la alternativa en moneda original.
 
 **Saldo residual existente:** si el saldo en VES o CNY es positivo y ya
 redondea a USD 0,00 con una tasa válida, el formulario cobra en la moneda
@@ -1732,7 +1734,7 @@ vía. La regla afecta al formulario y conserva los asientos existentes.
 saldo antes de que se introduzca un monto y
 `montoDeFacturaDesdeUsd({ usd, currency, fxRate, total, paid })` para
 validar/calcular el cobro. Ambos comparten el cálculo del saldo y los motivos
-`sin-tasa`, `saldo-redondea-a-cero`, `monto-invalido` y
+`sin-tasa`, `sin-saldo`, `saldo-redondea-a-cero`, `monto-invalido` y
 `moneda-desconocida`. La validación del cobro devuelve
 `{ montoFactura, liquida, usdSaldo }` al aceptar, y también puede rechazar con
 `excede`, `abono-deja-saldo-redondeado-a-cero` o `no-exacto`. Los dos primeros
@@ -1763,8 +1765,9 @@ nadie pidió.
 
 **Pruebas que lo fijan:** `lib/shared/__tests__/cobro-en-dolares.test.ts` (ida
 y vuelta con 4.000 casos de tasas entre 1 y 1.000, saldo exacto con 2.000
-saldos, exceso, USD/USDT 1:1, avisos sin tasa, residuales y su límite de medio
-centavo, orden del redondeo, tasas inferiores a 1 y entradas inválidas).
+saldos, exceso, USD/USDT 1:1, avisos sin tasa, saldos cero o negativos sin
+tasa en ambas funciones, residuales y su límite de medio centavo, orden del
+redondeo, tasas inferiores a 1 y entradas inválidas).
 Mutantes de la implementación original:
 quitar la regla del saldo exacto → 2 en rojo; redondear hacia abajo → 2;
 dividir en vez de multiplicar → 3; no rechazar el exceso → 1; USDT no 1:1 → 2;

@@ -175,6 +175,23 @@ describe("montoDeFacturaDesdeUsd · USD y USDT pasan 1:1", () => {
 });
 
 describe("montoDeFacturaDesdeUsd · sin tasa", () => {
+  const saldosNoCobrables = [
+    { currency: "VES", paid: "0.55" },
+    { currency: "VES", paid: "0.56" },
+    { currency: "CNY", paid: "0.55" },
+    { currency: "CNY", paid: "0.56" },
+  ];
+
+  it.each(saldosNoCobrables)("el formulario detecta que no hay deuda en $currency con paid=$paid", (factura) => {
+    expect(saldoParaCobroEnDolares({ ...factura, total: "0.55", fxRate: null }))
+      .toEqual({ ok: false, motivo: "sin-saldo" });
+  });
+
+  it.each(saldosNoCobrables)("bloquea el cobro en $currency con paid=$paid", (factura) => {
+    expect(montoDeFacturaDesdeUsd({ ...factura, total: "0.55", fxRate: null, usd: "0.01" }))
+      .toEqual({ ok: false, motivo: "sin-saldo" });
+  });
+
   it.each([null, undefined, "", 0, -1, "abc", Number.NaN])("VES con tasa %s no convierte", (fxRate) => {
     expect(montoDeFacturaDesdeUsd({ usd: 10, currency: "VES", fxRate, total: 1000, paid: 0 }))
       .toEqual({
