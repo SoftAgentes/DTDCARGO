@@ -476,6 +476,10 @@ async function sumarIntento(admin: SupabaseClient, cfg: ChatwootPortalConfig, a:
  * lee del espejo `chatwoot_conversations`, que `chatwoot_registrar_evento` ya ordenó, y lo escribe
  * solo si cambia. Nunca del evento: el reproceso lo rellena con «open». Sin la 0521 (PGRST202)
  * no lanza: la 0521 se aplica antes de fusionar, y esto solo cubre el hueco.
+ *
+ * SDD-0719 (0576): cuando el hilo de un caso pasa a resuelto, la base escribe el mensaje de cierre
+ * y devuelve `cierre_cliente_id` y `cierre_codigo` solo en la llamada que lo escribió; entonces va
+ * el push «Cerramos tu caso <código>». Un evento repetido no los trae y no avisa dos veces.
  */
 export async function estadoDelHilo(admin: SupabaseClient, tenantId: string, conversacionId: number): Promise<string> {
   const { data, error } = await admin.rpc("chatwoot_portal_estado_hilo", {
@@ -486,7 +490,17 @@ export async function estadoDelHilo(admin: SupabaseClient, tenantId: string, con
     if (error.code === "PGRST202") return "sin_migracion";
     throw new Error(`chatwoot_portal_estado_hilo: ${error.code ?? "sin código"}`);
   }
-  const fila = (Array.isArray(data) ? data[0] : data) as { resultado?: string } | null;
+  const fila = (Array.isArray(data) ? data[0] : data) as {
+    resultado?: string;
+    cierre_cliente_id?: string | null;
+    cierre_codigo?: string | null;
+  } | null;
+  if (fila?.cierre_cliente_id && fila.cierre_codigo) {
+    await notifyClientReplyPush(admin, {
+      clientId: fila.cierre_cliente_id,
+      body: `Cerramos tu caso ${fila.cierre_codigo}`,
+    });
+  }
   return fila?.resultado ?? "sin_resultado";
 }
 

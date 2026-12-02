@@ -17,6 +17,10 @@
  *  - bajar el plazo del huérfano a 0 min: el contrato corre en una sola transacción y `now()` no se
  *    mueve, así que un mensaje recién escrito nunca es «anterior a now()» (se prueba subirlo a 25);
  *  - quitar `m.direction = 'out'` del registro: ningún mensaje del cliente lleva `chatwoot:<id>`;
+ *  - `if v_id is not null` del cierre → `if true`: sin carrera el insert nunca choca (n sale del
+ *    conteo), así que el contrato secuencial no lo distingue; protege dos cierres simultáneos;
+ *  - quitar `not like 'cierre:%'` del contador de la purga: el contrato no cierra un caso que después
+ *    tenga un vacío purgable (se probó a mano la fórmula; es la misma defensa que la del acuse);
  *  - quitar el filtro `p_max_videos > 0 or not cab.con_video` de la cola: con 0 videos libres el bucle
  *    salta igual los videos sin gastar el tope; el filtro solo evita leerlos y bloquearlos;
  *  - quitar `p.direction = 'in'` de `primero`: el primer mensaje de un caso siempre es la descripción
@@ -46,7 +50,7 @@ const LOCK = JSON.parse(read(resolve(ROOT, "supabase/migrations.lock.json"))) as
 };
 const SLOW = 180_000;
 /** Las aserciones del contrato. Si cambia, se cambia aquí a propósito. */
-const ASERCIONES = 96;
+const ASERCIONES = 107;
 
 /** psql → SQL plano: quita \set e inlinea \ir. `replace` sustituye un archivo por el final de su ruta. */
 function inline(file: string, replace: Record<string, string> = {}): string {
@@ -140,7 +144,7 @@ describe("SDD-0719 · 0576 Soporte del portal por casos, el puente (PGlite)", ()
     ["sin texto entra siempre", "     and not (v_acepta and coalesce(p_archivos, 0) > 0) then", "     and false then", 1, 1, /TEST 0576: sin texto ni archivos da sin_texto/],
     ["sin texto nunca entra", "     and not (v_acepta and coalesce(p_archivos, 0) > 0) then", "     then", 1, 1, /TEST 0576: sin texto y con archivos entra en el hilo del caso/],
     ["acepta archivos en el hilo sin caso", "  v_acepta := v_caso is not null and exists (", "  v_acepta := exists (", 1, 1, /TEST 0576: en el hilo sin caso un mensaje sin texto sigue dando sin_texto/],
-    ["acepta archivos sin mirar soporte_casos", "    where f.tenant_id = p_tenant_id and f.key = 'soporte_casos' and f.enabled", "    where f.tenant_id = p_tenant_id and f.key = 'chatwoot_portal' and f.enabled", 1, 1, /TEST 0576: con soporte_casos apagado un mensaje sin texto da sin_texto/],
+    ["acepta archivos sin mirar soporte_casos", "    where f.tenant_id = p_tenant_id and f.key = 'soporte_casos' and f.enabled", "    where f.tenant_id = p_tenant_id and f.key = 'chatwoot_portal' and f.enabled", 1, 2, /TEST 0576: con soporte_casos apagado un mensaje sin texto da sin_texto/],
     ["el reintento se mira después del texto", "  if v_id is not null then\n    resultado := 'duplicado';", "  if false then\n    resultado := 'duplicado';", 1, 1, /TEST 0576: el reintento da duplicado con los adjuntos de Chatwoot ya registrados/],
     ["el reintento sin los adjuntos ya registrados", "      where a.message_id = v_id and a.tenant_id = p_tenant_id and a.chatwoot_attachment_id is not null\n", "      where false\n", 1, 1, /TEST 0576: el reintento da duplicado con los adjuntos de Chatwoot ya registrados/],
     ["la vuelta sin decir si acepta", "  acepta_archivos := v_acepta;\n", "", 1, 1, /TEST 0576: sin texto ni archivos da sin_texto y dice que el hilo del caso acepta archivos/],
@@ -181,6 +185,14 @@ describe("SDD-0719 · 0576 Soporte del portal por casos, el puente (PGlite)", ()
     // ── La fusión ──
     ["la fusión archiva el hilo del caso", "     and cv.case_claim_id is null\n", "", 1, 1, /TEST 0576: el hilo del caso pasa vivo, con su caso, a la ficha que queda/],
     ["un caso de la que queda archiva el chat de la otra", "          and c2.case_claim_id is null\n", "", 1, 1, /TEST 0576: el chat de la ficha anulada pasa vivo si la que queda solo tiene un caso/],
+    // ── El mensaje de cierre ──
+    ["el cierre también en el hilo sin caso", "  if v_nuevo = 'resuelto' and v_caso is not null and exists (", "  if v_nuevo = 'resuelto' and exists (", 1, 1, /TEST 0576: cerrar el hilo sin caso no escribe cierre/],
+    ["el cierre sin mirar soporte_casos", "    where f.tenant_id = p_tenant_id and f.key = 'soporte_casos' and f.enabled\n  ) then\n    select k.claim_code into v_codigo", "    where f.tenant_id = p_tenant_id and f.key = 'chatwoot_portal' and f.enabled\n  ) then\n    select k.claim_code into v_codigo", 1, 1, /TEST 0576: con soporte_casos apagado cerrar no escribe cierre/],
+    ["el cierre al reabrir", "  if v_nuevo = 'resuelto' and v_caso is not null and exists (", "  if v_caso is not null and exists (", 1, 1, /TEST 0576: reabrir no escribe cierre|reabrir y volver a cerrar/],
+    ["un solo cierre por caso", "    select pg_catalog.count(*)::integer + 1 into v_n", "    select 1 into v_n", 1, 1, /TEST 0576: el cierre escribe el mensaje fijo|reabrir y volver a cerrar escribe un cierre nuevo/],
+    ["el cierre sin el código", "      'Cerramos tu caso ' || coalesce(v_codigo, '') || '. Si necesitas", "      'Cerramos tu caso. Si necesitas", 1, 1, /TEST 0576: el cierre escribe el mensaje fijo del sistema con el código/],
+    ["el cierre como mensaje del cliente", "      p_tenant_id, v_hilo, 'out', 'DTD Cargo', null,", "      p_tenant_id, v_hilo, 'in', 'DTD Cargo', null,", 1, 1, /TEST 0576: el cierre escribe el mensaje fijo del sistema|la cola solo toma el mensaje del cliente/],
+    ["el cierre cuenta como respuesta", "      and m.external_msg_id not like 'cierre:%'\n    limit 1", "    limit 1", 1, 1, /TEST 0576: el cierre no cuenta como respuesta del equipo en la lista/],
     // ── Acceso (el postflight) ──
     ["la cola para authenticated", "grant execute on function public.chatwoot_portal_tomar(uuid, integer, uuid, integer) to service_role;", "grant execute on function public.chatwoot_portal_tomar(uuid, integer, uuid, integer) to service_role, authenticated;", 1, 1, /0576: public\.chatwoot_portal_tomar\(uuid, integer, uuid, integer\) tiene que ser solo de service_role/],
     ["la purga para authenticated", "grant execute on function public.soporte_casos_purgar_vacios(interval, integer) to service_role;", "grant execute on function public.soporte_casos_purgar_vacios(interval, integer) to service_role, authenticated;", 1, 1, /0576: public\.soporte_casos_purgar_vacios\(interval, integer\) tiene que ser solo de service_role/],
@@ -232,6 +244,16 @@ describe("SDD-0719 · 0576 Soporte del portal por casos, el puente (PGlite)", ()
       /0576: public\.merge_clients\(uuid, uuid\) no es la de la 0361/,
     ],
     [
+      "chatwoot_portal_estado_hilo cambió después de la 0521",
+      "create or replace function public.chatwoot_portal_estado_hilo(p_tenant_id uuid, p_chatwoot_conversation_id bigint) returns table (resultado text, estado text) language plpgsql security definer set search_path = '' as $x$ begin return; end; $x$;",
+      /0576: public\.chatwoot_portal_estado_hilo\(uuid, bigint\) no es la de la 0521/,
+    ],
+    [
+      "portal_casos_listar cambió después de la 0574",
+      "create or replace function public.portal_casos_listar() returns table (claim_id uuid, claim_code text, title text, claim_type text, claim_status text, created_at timestamptz, conversation_id uuid, hilo_estado text, resolved_at timestamptz, ultimo_mensaje_at timestamptz, ultimo_mensaje_dir text, equipo_respondio boolean) language plpgsql stable security definer set search_path = '' as $x$ begin return; end; $x$;",
+      /0576: public\.portal_casos_listar\(\) no es la de la 0574/,
+    ],
+    [
       "falta assert_studio_role",
       "drop function public.assert_studio_role(text[]);",
       /0576 requiere la función public\.assert_studio_role\(text\[\]\)/,
@@ -270,6 +292,11 @@ describe("SDD-0719 · 0576 Soporte del portal por casos, el puente (PGlite)", ()
       "merge_clients",
       "create or replace function public.merge_clients(p_survivor_id uuid, p_merged_id uuid) returns jsonb language plpgsql security definer set search_path = public as $x$ begin return null; end; $x$;",
       /desarme 0576: merge_clients ya no es la de la 0576/,
+    ],
+    [
+      "chatwoot_portal_estado_hilo",
+      "create or replace function public.chatwoot_portal_estado_hilo(p_tenant_id uuid, p_chatwoot_conversation_id bigint) returns table (resultado text, estado text, cierre_cliente_id uuid, cierre_codigo text) language plpgsql security definer set search_path = '' as $x$ begin return; end; $x$;",
+      /desarme 0576: chatwoot_portal_estado_hilo ya no es la de la 0576/,
     ],
     [
       "una segunda firma de la cola",

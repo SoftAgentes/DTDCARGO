@@ -30,6 +30,10 @@
 --     descarga de un adjunto de Chatwoot, para dejar de reintentar al llegar al tope.
 --  6. `merge_clients` (0361): al fusionar dos fichas ya no archiva los hilos de un caso; pasan a la
 --     ficha que queda con su caso. El hilo sin caso se archiva como hasta hoy.
+--  7. El mensaje de cierre del sistema (revisión de la PR E): `chatwoot_portal_estado_hilo` (0521),
+--     cuando el hilo de un caso PASA a resuelto con `soporte_casos` encendido, escribe en el hilo
+--     «Cerramos tu caso <código>…» como mensaje del sistema, una vez por cierre. `portal_casos_listar`
+--     (0574) no lo cuenta como respuesta del equipo.
 --
 -- Todo lo nuevo es solo de `service_role`; `merge_clients` conserva su acceso.
 --
@@ -64,6 +68,8 @@ begin
     'public.chatwoot_portal_respuesta(uuid, bigint, bigint, text, timestamptz, bigint)',
     'public.chatwoot_portal_rezagados(uuid)',
     'public.merge_clients(uuid, uuid)',
+    'public.chatwoot_portal_estado_hilo(uuid, bigint)',
+    'public.portal_casos_listar()',
     'public.assert_studio_role(text[])',
     'public.assert_tenant_match(uuid)'
   ] loop
@@ -88,7 +94,7 @@ begin
     raise exception '0576 requiere el índice único de chatwoot_attachment_id de la 0574';
   end if;
 
-  -- Las cuatro funciones que se redefinen tienen que ser las que se copiaron. Se compara el cuerpo
+  -- Las seis funciones que se redefinen tienen que ser las que se copiaron. Se compara el cuerpo
   -- sin espacios, como la 0574. Si alguna difiere, otra migración la cambió: se rehace desde la
   -- vigente.
   for v_cuerpo in
@@ -96,7 +102,9 @@ begin
       ('public.chatwoot_portal_tomar(uuid, integer, uuid)',                               '0519', '94325dd593d48ffdf6832ee9eb25b519'),
       ('public.chatwoot_portal_rezagados(uuid)',                                          '0519', '3bc3102da85bb14e45c49092e24be0a9'),
       ('public.chatwoot_portal_respuesta(uuid, bigint, bigint, text, timestamptz, bigint)', '0520', 'd0ad57649f946c85b74bfb4cac5e7606'),
-      ('public.merge_clients(uuid, uuid)',                                                '0361', 'e2e781e7b44629451180dce50217330b')
+      ('public.merge_clients(uuid, uuid)',                                                '0361', 'e2e781e7b44629451180dce50217330b'),
+      ('public.chatwoot_portal_estado_hilo(uuid, bigint)',                                '0521', 'ded6fa64c874ee2414518e87db8448a7'),
+      ('public.portal_casos_listar()',                                                    '0574', '33ecd34a8b6f56462365bedfad4b8950')
     ) as t(firma, origen, huella)
   loop
     if not exists (
@@ -718,7 +726,8 @@ begin
   -- El contador de no leídos: el mensaje del cliente que se borra lo había subido en uno
   -- (`portal_caso_responder`). Como una lectura del equipo lo pone en 0 sin dejar rastro, no se resta
   -- a ciegas: se acota por los mensajes del cliente que quedan después de la última respuesta del
-  -- equipo (sin el acuse), que es lo más que puede valer. Nunca lo sube.
+  -- equipo (sin el acuse ni el mensaje de cierre, que no lo ponen en 0), que es lo más que puede
+  -- valer. Nunca lo sube.
   with borrados as (
     delete from public.conversation_messages m
     where m.id in (
@@ -750,6 +759,7 @@ begin
           where o.conversation_id = c.id
             and o.direction = 'out'
             and o.external_msg_id is distinct from 'acuse:' || c.case_claim_id::text
+            and coalesce(o.external_msg_id, '') not like 'cierre:%'
         ), '-infinity'::timestamptz)
     ))
     where c.id in (select b.conversation_id from borrados b where b.direction = 'in')
@@ -1146,6 +1156,216 @@ $$;
 comment on function public.merge_clients(uuid, uuid) is
   'SDD-0246 · fusión atómica de dos fichas del mismo cliente. SDD-0251 d): exige rol de la matriz `clients` (+admin) vía assert_studio_role, porque assert_tenant_match sólo validaba el tenant y PostgREST expone la RPC directo. SDD-0719 (0576): no archiva los hilos de un caso; pasan vivos al superviviente con su caso.';
 
+-- ─── 7. El mensaje de cierre del sistema ─────────────────────────────────────
+--
+-- La de la 0521 (la 0574 no la tocó: el sello del cierre va por trigger) con dos agregados. Cambia lo
+-- que devuelve, así que se borra y se crea.
+--   · Cuando el hilo de un CASO pasa a `resuelto` desde otro estado y `soporte_casos` está encendido,
+--     escribe en el hilo el mensaje de cierre: `out`, autor «DTD Cargo», sin `author_user_id`, texto
+--     fijo con el código del caso (quien llama no lo puede cambiar), `external_msg_id =
+--     'cierre:<caso>:<n>'` con `n` = el número de cierre de ese caso. Un evento repetido encuentra el
+--     hilo ya resuelto («igual») y no escribe; reabrir y volver a cerrar escribe el siguiente. No va a
+--     Chatwoot (la cola solo toma `in`), no mueve `unread_count` ni `last_message_at`.
+--   · Devuelve `cierre_cliente_id` y `cierre_codigo` solo en la llamada que escribió el mensaje: el
+--     servidor manda el push «Cerramos tu caso <código>» una sola vez.
+-- Con `soporte_casos` apagado, o en el hilo sin caso, hace lo de la 0521.
+drop function public.chatwoot_portal_estado_hilo(uuid, bigint);
+
+create function public.chatwoot_portal_estado_hilo(
+  p_tenant_id                uuid,
+  p_chatwoot_conversation_id bigint
+)
+returns table (resultado text, estado text, cierre_cliente_id uuid, cierre_codigo text)
+language plpgsql
+volatile
+security definer
+set search_path = ''
+as $function$
+#variable_conflict use_column
+declare
+  v_hilo      uuid;
+  v_espejo    text;
+  v_nuevo     public.conversation_status;
+  v_actual    public.conversation_status;
+  v_archivado timestamptz;
+  v_caso      uuid;
+  v_cliente   uuid;
+  v_codigo    text;
+  v_n         integer;
+  v_id        uuid;
+begin
+  if p_tenant_id is null then
+    raise exception 'chatwoot_portal_estado_hilo: falta el tenant' using errcode = '22023';
+  end if;
+  if p_chatwoot_conversation_id is null or p_chatwoot_conversation_id <= 0 or p_chatwoot_conversation_id > 2147483647 then
+    raise exception 'chatwoot_portal_estado_hilo: id de Chatwoot inválido' using errcode = '22023';
+  end if;
+  if not exists (
+    select 1 from public.feature_flags f
+    where f.tenant_id = p_tenant_id and f.key = 'chatwoot_portal' and f.enabled
+  ) then
+    resultado := 'apagado';
+    return next;
+    return;
+  end if;
+
+  select hl.conversation_id into v_hilo
+  from public.chatwoot_portal_hilos hl
+  where hl.tenant_id = p_tenant_id and hl.chatwoot_conversation_id = p_chatwoot_conversation_id;
+  if v_hilo is null then
+    resultado := 'sin_hilo';
+    return next;
+    return;
+  end if;
+
+  select cc.status into v_espejo
+  from public.chatwoot_conversations cc
+  where cc.tenant_id = p_tenant_id and cc.conversation_id = p_chatwoot_conversation_id;
+  if v_espejo is null then
+    resultado := 'sin_espejo';
+    return next;
+    return;
+  end if;
+  v_nuevo := case v_espejo
+    when 'open'     then 'abierto'
+    when 'resolved' then 'resuelto'
+    when 'pending'  then 'pendiente'
+    when 'snoozed'  then 'pendiente'
+  end::public.conversation_status;
+
+  select c.status, c.deleted_at, c.case_claim_id, c.client_id into v_actual, v_archivado, v_caso, v_cliente
+  from public.conversations c
+  where c.id = v_hilo and c.tenant_id = p_tenant_id and c.channel = 'portal'
+  for no key update;
+  if not found then
+    resultado := 'sin_hilo';
+    return next;
+    return;
+  end if;
+  if v_archivado is not null then
+    resultado := 'archivado';
+    return next;
+    return;
+  end if;
+  if v_actual = v_nuevo then
+    resultado := 'igual';
+    estado := v_actual::text;
+    return next;
+    return;
+  end if;
+
+  update public.conversations c set status = v_nuevo where c.id = v_hilo;
+  resultado := 'actualizado';
+  estado := v_nuevo::text;
+
+  -- El cierre de un caso: el mensaje del sistema, una vez por cierre.
+  if v_nuevo = 'resuelto' and v_caso is not null and exists (
+    select 1 from public.feature_flags f
+    where f.tenant_id = p_tenant_id and f.key = 'soporte_casos' and f.enabled
+  ) then
+    select k.claim_code into v_codigo
+    from public.client_claims k
+    where k.id = v_caso and k.tenant_id = p_tenant_id;
+    select pg_catalog.count(*)::integer + 1 into v_n
+    from public.conversation_messages m
+    where m.conversation_id = v_hilo and m.tenant_id = p_tenant_id
+      and m.external_msg_id like 'cierre:' || v_caso::text || ':%';
+    insert into public.conversation_messages (
+      tenant_id, conversation_id, direction, author_name, author_user_id, body, sent_at, external_msg_id
+    ) values (
+      p_tenant_id, v_hilo, 'out', 'DTD Cargo', null,
+      'Cerramos tu caso ' || coalesce(v_codigo, '') || '. Si necesitas algo más sobre este mismo tema, respóndenos aquí dentro de los próximos 7 días y lo reabrimos.',
+      pg_catalog.now(), 'cierre:' || v_caso::text || ':' || v_n::text
+    )
+    on conflict (tenant_id, external_msg_id) where external_msg_id is not null do nothing
+    returning id into v_id;
+    if v_id is not null then
+      cierre_cliente_id := v_cliente;
+      cierre_codigo := v_codigo;
+    end if;
+  end if;
+  return next;
+end;
+$function$;
+
+comment on function public.chatwoot_portal_estado_hilo(uuid, bigint) is
+  'SDD-0586 E10-D39: lleva el estado de la conversación de Chatwoot al hilo del portal, leído del espejo chatwoot_conversations (ordenado por source_updated_at), nunca del evento: open → abierto, resolved → resuelto, pending y snoozed → pendiente. Escribe solo si cambia. No toca un hilo archivado, otro canal ni otro tenant, ni nada con el flag apagado. SDD-0719 (0576): cuando el hilo de un caso pasa a resuelto con soporte_casos encendido, escribe el mensaje de cierre del sistema (cierre:<caso>:<n>) y devuelve el cliente y el código para el push, solo en esa llamada.';
+
+-- La lista de casos de la 0574: el mensaje de cierre no cuenta como respuesta del equipo.
+create or replace function public.portal_casos_listar()
+returns table (
+  claim_id           uuid,
+  claim_code         text,
+  title              text,
+  claim_type         text,
+  claim_status       text,
+  created_at         timestamptz,
+  conversation_id    uuid,
+  hilo_estado        text,
+  resolved_at        timestamptz,
+  ultimo_mensaje_at  timestamptz,
+  ultimo_mensaje_dir text,
+  equipo_respondio   boolean
+)
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $function$
+declare
+  v_yo record;
+begin
+  v_yo := public.soporte_casos_principal();
+
+  if not exists (
+    select 1 from public.feature_flags f
+    where f.tenant_id = v_yo.o_tenant_id and f.key = 'soporte_casos' and f.enabled
+  ) then
+    raise exception 'SOPORTE_CASOS_APAGADO' using errcode = 'SC001', detail = 'Soporte por casos no está encendido.';
+  end if;
+
+  return query
+  select k.id, k.claim_code, k.case_title, k.claim_type, k.status, k.created_at,
+         c.id, c.status::text, c.last_resolved_at,
+         ult.sent_at, ult.direction::text,
+         coalesce(resp.hubo, false)
+  from public.client_claims k
+  left join public.conversations c
+    on c.case_claim_id = k.id
+   and c.tenant_id = k.tenant_id
+   and c.client_id = v_yo.o_client_id
+   and c.deleted_at is null
+  left join lateral (
+    select m.sent_at, m.direction
+    from public.conversation_messages m
+    where m.conversation_id = c.id
+      and m.tenant_id = k.tenant_id
+      and m.external_msg_id is distinct from 'acuse:' || k.id::text
+    order by m.sent_at desc, m.id desc
+    limit 1
+  ) ult on true
+  left join lateral (
+    select true as hubo
+    from public.conversation_messages m
+    where m.conversation_id = c.id
+      and m.tenant_id = k.tenant_id
+      and m.direction = 'out'
+      and m.external_msg_id is distinct from 'acuse:' || k.id::text
+      and m.external_msg_id not like 'cierre:%'
+    limit 1
+  ) resp on true
+  where k.tenant_id = v_yo.o_tenant_id
+    and k.client_markbox = v_yo.o_markbox
+    and (k.client_id is null or k.client_id = v_yo.o_client_id)
+    and k.deleted_at is null
+  order by coalesce(ult.sent_at, k.created_at) desc, k.id
+  limit 200;
+end;
+$function$;
+
+comment on function public.portal_casos_listar() is
+  'SDD-0719 §4.7: los casos del cliente del portal de la sesión, con lo necesario para derivar el estado que ve: estado del hilo, last_resolved_at, fecha y dirección del último mensaje que no es el acuse, y si el equipo ya respondió (sin contar el acuse ni el mensaje de cierre del sistema, 0576). Solo lee. Los reclamos sin hilo salen con el hilo en NULL. Hasta 200. Con soporte_casos apagado, SC001.';
+
 -- ─── Acceso ──────────────────────────────────────────────────────────────────
 revoke all on function public.chatwoot_portal_tomar(uuid, integer, uuid, integer) from public, anon, authenticated;
 revoke all on function public.chatwoot_portal_respuesta(uuid, bigint, bigint, text, timestamptz, bigint, integer) from public, anon, authenticated;
@@ -1167,6 +1387,10 @@ grant execute on function public.soporte_adjuntos_sellar(uuid[]) to service_role
 grant execute on function public.soporte_adjuntos_por_barrer(integer) to service_role;
 grant execute on function public.soporte_adjuntos_siguen_sobrando(text[]) to service_role;
 grant execute on function public.chatwoot_portal_adjunto_fallo(uuid, bigint, text) to service_role;
+revoke all on function public.chatwoot_portal_estado_hilo(uuid, bigint) from public, anon, authenticated;
+grant execute on function public.chatwoot_portal_estado_hilo(uuid, bigint) to service_role;
+revoke all on function public.portal_casos_listar() from public, anon, authenticated, service_role;
+grant execute on function public.portal_casos_listar() to authenticated;
 -- `create or replace` conserva el ACL de merge_clients; se repite el de la 0361.
 revoke all on function public.merge_clients(uuid, uuid) from public, anon;
 grant execute on function public.merge_clients(uuid, uuid) to authenticated, service_role;
@@ -1186,7 +1410,8 @@ begin
     'public.soporte_adjuntos_sellar(uuid[])',
     'public.soporte_adjuntos_por_barrer(integer)',
     'public.soporte_adjuntos_siguen_sobrando(text[])',
-    'public.chatwoot_portal_adjunto_fallo(uuid, bigint, text)'
+    'public.chatwoot_portal_adjunto_fallo(uuid, bigint, text)',
+    'public.chatwoot_portal_estado_hilo(uuid, bigint)'
   ] loop
     if not exists (
       select 1 from pg_catalog.pg_proc p
@@ -1211,6 +1436,11 @@ begin
      or pg_catalog.has_table_privilege('anon', 'public.chatwoot_portal_adjunto_intentos', 'SELECT')
      or pg_catalog.has_table_privilege('authenticated', 'public.chatwoot_portal_adjunto_intentos', 'SELECT') then
     raise exception '0576: chatwoot_portal_adjunto_intentos tiene que tener RLS y ningún permiso para anon ni authenticated';
+  end if;
+  if pg_catalog.has_function_privilege('anon', 'public.portal_casos_listar()', 'EXECUTE')
+     or pg_catalog.has_function_privilege('service_role', 'public.portal_casos_listar()', 'EXECUTE')
+     or not pg_catalog.has_function_privilege('authenticated', 'public.portal_casos_listar()', 'EXECUTE') then
+    raise exception '0576: portal_casos_listar tiene que ser solo de authenticated';
   end if;
   if pg_catalog.has_function_privilege('anon', 'public.merge_clients(uuid, uuid)', 'EXECUTE')
      or not pg_catalog.has_function_privilege('authenticated', 'public.merge_clients(uuid, uuid)', 'EXECUTE')

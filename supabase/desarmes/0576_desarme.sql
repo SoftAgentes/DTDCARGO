@@ -2,12 +2,14 @@
 -- ⚠️ NO ES UNA MIGRACIÓN TODAVÍA. Vive fuera de supabase/migrations/ y sin número, para que nada la
 --    aplique ni la empaquete. Usarla exige OK nominal de Sam: se copia a supabase/migrations/ con el
 --    siguiente número libre y se aplica con el runbook de producción.
--- Ensayo: supabase/tests/0576_soporte_casos_puente.test.sql (lo aplica, comprueba que las cuatro
+-- Ensayo: supabase/tests/0576_soporte_casos_puente.test.sql (lo aplica, comprueba que las seis
 -- funciones vuelven a lo de antes y lo repite sin que falle).
 --
 -- DEVUELVE a su cuerpo anterior chatwoot_portal_tomar (0519, con su firma de tres parámetros),
 -- chatwoot_portal_respuesta (0520, con su firma de seis), chatwoot_portal_rezagados (0519) y
--- merge_clients (0361). Los cuerpos de abajo son copia literal de esas migraciones.
+-- merge_clients (0361), chatwoot_portal_estado_hilo (0521, sin el mensaje de cierre) y
+-- portal_casos_listar (0574). Los cuerpos de abajo son copia literal de esas migraciones. Los mensajes
+-- de cierre ya escritos (cierre:<caso>:<n>) quedan en sus hilos.
 -- QUITA chatwoot_portal_adjunto_registrar, soporte_casos_purgar_vacios, soporte_adjuntos_vencidos,
 -- soporte_adjuntos_sellar, soporte_adjuntos_por_barrer, soporte_adjuntos_siguen_sobrando y
 -- chatwoot_portal_adjunto_fallo, y la tabla chatwoot_portal_adjunto_intentos (solo contadores).
@@ -23,7 +25,7 @@
 --   · si soporte_casos está ENCENDIDO en algún tenant: sin la 0576 la cola mandaría a Chatwoot los
 --     mensajes sin texto que esperan sus archivos, y los archivos del equipo volverían a quedarse en
 --     Chatwoot. Primero se apaga;
---   · si alguna de las cuatro funciones ya no es la que dejó la 0576 (ni la anterior, si el desarme
+--   · si alguna de las seis funciones ya no es la que dejó la 0576 (ni la anterior, si el desarme
 --     ya corrió): otra migración la cambió después, y devolverla a la 0519, la 0520 o la 0361 borraría
 --     ese cambio. Se compara el cuerpo sin espacios, como el preflight de la 0576.
 set local lock_timeout = '5s';
@@ -54,7 +56,13 @@ begin
        'public.chatwoot_portal_rezagados(uuid)', '3bc3102da85bb14e45c49092e24be0a9'),
       ('merge_clients',
        'public.merge_clients(uuid, uuid)', 'd67572d9e1502125584acfc788fd277c',
-       'public.merge_clients(uuid, uuid)', 'e2e781e7b44629451180dce50217330b')
+       'public.merge_clients(uuid, uuid)', 'e2e781e7b44629451180dce50217330b'),
+      ('chatwoot_portal_estado_hilo',
+       'public.chatwoot_portal_estado_hilo(uuid, bigint)', '9a94293c89240289f03feaf65d454307',
+       'public.chatwoot_portal_estado_hilo(uuid, bigint)', 'ded6fa64c874ee2414518e87db8448a7'),
+      ('portal_casos_listar',
+       'public.portal_casos_listar()', 'b36602ab8fc5092ffdd5cc91d5f95f4b',
+       'public.portal_casos_listar()', '33ecd34a8b6f56462365bedfad4b8950')
     ) as t(nombre, firma_0576, huella_0576, firma_anterior, huella_anterior)
   loop
     if (select pg_catalog.count(*) from pg_catalog.pg_proc p
@@ -638,6 +646,168 @@ $$;
 
 comment on function public.merge_clients(uuid, uuid) is
   'SDD-0246 · fusión atómica de dos fichas del mismo cliente. SDD-0251 d): exige rol de la matriz `clients` (+admin) vía assert_studio_role, porque assert_tenant_match sólo validaba el tenant y PostgREST expone la RPC directo.';
+-- ─── El estado del hilo, como en la 0521 ─────────────────────────────────────
+drop function if exists public.chatwoot_portal_estado_hilo(uuid, bigint);
+create or replace function public.chatwoot_portal_estado_hilo(
+  p_tenant_id                uuid,
+  p_chatwoot_conversation_id bigint
+)
+returns table (resultado text, estado text)
+language plpgsql
+volatile
+security definer
+set search_path = ''
+as $function$
+#variable_conflict use_column
+declare
+  v_hilo      uuid;
+  v_espejo    text;
+  v_nuevo     public.conversation_status;
+  v_actual    public.conversation_status;
+  v_archivado timestamptz;
+begin
+  if p_tenant_id is null then
+    raise exception 'chatwoot_portal_estado_hilo: falta el tenant' using errcode = '22023';
+  end if;
+  if p_chatwoot_conversation_id is null or p_chatwoot_conversation_id <= 0 or p_chatwoot_conversation_id > 2147483647 then
+    raise exception 'chatwoot_portal_estado_hilo: id de Chatwoot inválido' using errcode = '22023';
+  end if;
+  if not exists (
+    select 1 from public.feature_flags f
+    where f.tenant_id = p_tenant_id and f.key = 'chatwoot_portal' and f.enabled
+  ) then
+    resultado := 'apagado';
+    return next;
+    return;
+  end if;
+
+  select hl.conversation_id into v_hilo
+  from public.chatwoot_portal_hilos hl
+  where hl.tenant_id = p_tenant_id and hl.chatwoot_conversation_id = p_chatwoot_conversation_id;
+  if v_hilo is null then
+    resultado := 'sin_hilo';
+    return next;
+    return;
+  end if;
+
+  select cc.status into v_espejo
+  from public.chatwoot_conversations cc
+  where cc.tenant_id = p_tenant_id and cc.conversation_id = p_chatwoot_conversation_id;
+  if v_espejo is null then
+    resultado := 'sin_espejo';
+    return next;
+    return;
+  end if;
+  v_nuevo := case v_espejo
+    when 'open'     then 'abierto'
+    when 'resolved' then 'resuelto'
+    when 'pending'  then 'pendiente'
+    when 'snoozed'  then 'pendiente'
+  end::public.conversation_status;
+
+  select c.status, c.deleted_at into v_actual, v_archivado
+  from public.conversations c
+  where c.id = v_hilo and c.tenant_id = p_tenant_id and c.channel = 'portal'
+  for no key update;
+  if not found then
+    resultado := 'sin_hilo';
+    return next;
+    return;
+  end if;
+  if v_archivado is not null then
+    resultado := 'archivado';
+    return next;
+    return;
+  end if;
+  if v_actual = v_nuevo then
+    resultado := 'igual';
+    estado := v_actual::text;
+    return next;
+    return;
+  end if;
+
+  update public.conversations c set status = v_nuevo where c.id = v_hilo;
+  resultado := 'actualizado';
+  estado := v_nuevo::text;
+  return next;
+end;
+$function$;
+
+comment on function public.chatwoot_portal_estado_hilo(uuid, bigint) is
+  'SDD-0586 E10-D39: lleva el estado de la conversación de Chatwoot al hilo del portal, leído del espejo chatwoot_conversations (ordenado por source_updated_at), nunca del evento: open → abierto, resolved → resuelto, pending y snoozed → pendiente. Escribe solo si cambia. No toca un hilo archivado, otro canal ni otro tenant, ni nada con el flag apagado.';
+-- ─── La lista de casos, como en la 0574 ──────────────────────────────────────
+create or replace function public.portal_casos_listar()
+returns table (
+  claim_id           uuid,
+  claim_code         text,
+  title              text,
+  claim_type         text,
+  claim_status       text,
+  created_at         timestamptz,
+  conversation_id    uuid,
+  hilo_estado        text,
+  resolved_at        timestamptz,
+  ultimo_mensaje_at  timestamptz,
+  ultimo_mensaje_dir text,
+  equipo_respondio   boolean
+)
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $function$
+declare
+  v_yo record;
+begin
+  v_yo := public.soporte_casos_principal();
+
+  if not exists (
+    select 1 from public.feature_flags f
+    where f.tenant_id = v_yo.o_tenant_id and f.key = 'soporte_casos' and f.enabled
+  ) then
+    raise exception 'SOPORTE_CASOS_APAGADO' using errcode = 'SC001', detail = 'Soporte por casos no está encendido.';
+  end if;
+
+  return query
+  select k.id, k.claim_code, k.case_title, k.claim_type, k.status, k.created_at,
+         c.id, c.status::text, c.last_resolved_at,
+         ult.sent_at, ult.direction::text,
+         coalesce(resp.hubo, false)
+  from public.client_claims k
+  left join public.conversations c
+    on c.case_claim_id = k.id
+   and c.tenant_id = k.tenant_id
+   and c.client_id = v_yo.o_client_id
+   and c.deleted_at is null
+  left join lateral (
+    select m.sent_at, m.direction
+    from public.conversation_messages m
+    where m.conversation_id = c.id
+      and m.tenant_id = k.tenant_id
+      and m.external_msg_id is distinct from 'acuse:' || k.id::text
+    order by m.sent_at desc, m.id desc
+    limit 1
+  ) ult on true
+  left join lateral (
+    select true as hubo
+    from public.conversation_messages m
+    where m.conversation_id = c.id
+      and m.tenant_id = k.tenant_id
+      and m.direction = 'out'
+      and m.external_msg_id is distinct from 'acuse:' || k.id::text
+    limit 1
+  ) resp on true
+  where k.tenant_id = v_yo.o_tenant_id
+    and k.client_markbox = v_yo.o_markbox
+    and (k.client_id is null or k.client_id = v_yo.o_client_id)
+    and k.deleted_at is null
+  order by coalesce(ult.sent_at, k.created_at) desc, k.id
+  limit 200;
+end;
+$function$;
+
+comment on function public.portal_casos_listar() is
+  'SDD-0719 §4.7: los casos del cliente del portal de la sesión, con lo necesario para derivar el estado que ve: estado del hilo, last_resolved_at, fecha y dirección del último mensaje que no es el acuse, y si el equipo ya respondió (sin contar el acuse). Solo lee. Los reclamos sin hilo salen con el hilo en NULL. Hasta 200. Con soporte_casos apagado, SC001.';
 -- ─── Acceso, como en la 0519, la 0520 y la 0361 ──────────────────────────────
 revoke all on function public.chatwoot_portal_tomar(uuid, integer, uuid) from public, anon, authenticated;
 revoke all on function public.chatwoot_portal_rezagados(uuid) from public, anon, authenticated;
@@ -645,6 +815,10 @@ revoke all on function public.chatwoot_portal_respuesta(uuid, bigint, bigint, te
 grant execute on function public.chatwoot_portal_tomar(uuid, integer, uuid) to service_role;
 grant execute on function public.chatwoot_portal_rezagados(uuid) to service_role;
 grant execute on function public.chatwoot_portal_respuesta(uuid, bigint, bigint, text, timestamptz, bigint) to service_role;
+revoke all on function public.chatwoot_portal_estado_hilo(uuid, bigint) from public, anon, authenticated;
+grant execute on function public.chatwoot_portal_estado_hilo(uuid, bigint) to service_role;
+revoke all on function public.portal_casos_listar() from public, anon, authenticated, service_role;
+grant execute on function public.portal_casos_listar() to authenticated;
 revoke all on function public.merge_clients(uuid, uuid) from public, anon;
 grant execute on function public.merge_clients(uuid, uuid) to authenticated, service_role;
 

@@ -271,7 +271,9 @@ where p.oid in (
   'public.chatwoot_portal_tomar(uuid, integer, uuid)'::regprocedure,
   'public.chatwoot_portal_respuesta(uuid, bigint, bigint, text, timestamptz, bigint)'::regprocedure,
   'public.chatwoot_portal_rezagados(uuid)'::regprocedure,
-  'public.merge_clients(uuid, uuid)'::regprocedure);
+  'public.merge_clients(uuid, uuid)'::regprocedure,
+  'public.chatwoot_portal_estado_hilo(uuid, bigint)'::regprocedure,
+  'public.portal_casos_listar()'::regprocedure);
 
 \ir ../migrations/0576_soporte_casos_puente.sql
 
@@ -903,6 +905,97 @@ begin
 end;
 $fusion$;
 
+-- ── §5b · El mensaje de cierre del sistema (revisión de la PR E) ─────────────
+create function pg_temp.espejo(p_conv bigint, p_status text) returns void language sql as $$
+  insert into public.chatwoot_conversations (tenant_id, conversation_id, inbox_id, status, source_updated_at)
+  values (pg_temp.id('T1'), p_conv, 9, p_status, 1)
+  on conflict (tenant_id, conversation_id) do update set status = excluded.status;
+$$;
+-- «resultado|estado|cliente|código» de chatwoot_portal_estado_hilo, como el servidor.
+create function pg_temp.estado(p_conv bigint) returns text language sql as $$
+  select pg_temp.como('service_role', null, format(
+    '(select r.resultado || ''|'' || coalesce(r.estado, ''-'') || ''|'' || coalesce(r.cierre_cliente_id::text, ''-'') || ''|'' || coalesce(r.cierre_codigo, ''-'') from public.chatwoot_portal_estado_hilo(%L, %s) r)',
+    pg_temp.id('T1'), p_conv));
+$$;
+
+do $cierre$
+declare
+  v_hilo   uuid;
+  v_caso   uuid;
+  v_codigo text;
+  v_otro   uuid;
+  v_chat   uuid;
+  v_unread integer;
+  v_ultimo timestamptz;
+  v        text;
+  v_n      integer;
+begin
+  perform pg_temp.portal('cC', 'uA', pg_temp.sql_crear('Caso que se cierra', 'Se cierra.', 'i-cC'));
+  v_hilo := (pg_temp.j('cC') ->> 'conversation_id')::uuid;
+  v_caso := (pg_temp.j('cC') ->> 'claim_id')::uuid;
+  v_codigo := pg_temp.j('cC') ->> 'claim_code';
+  insert into public.chatwoot_portal_hilos (conversation_id, tenant_id, chatwoot_conversation_id) values (v_hilo, pg_temp.id('T1'), 700);
+  select c.unread_count, c.last_message_at into v_unread, v_ultimo from public.conversations c where c.id = v_hilo;
+
+  perform pg_temp.espejo(700, 'resolved');
+  v := pg_temp.estado(700);
+  perform pg_temp.assert_true(v = 'actualizado|resuelto|' || pg_temp.id('A') || '|' || v_codigo,
+    'al resolver el caso devuelve el cliente y el código para el push: ' || v);
+  perform pg_temp.assert_true((
+    select count(*) = 1 and bool_and(m.direction = 'out' and m.author_name = 'DTD Cargo' and m.author_user_id is null
+      and m.body = 'Cerramos tu caso ' || v_codigo || '. Si necesitas algo más sobre este mismo tema, respóndenos aquí dentro de los próximos 7 días y lo reabrimos.'
+      and m.external_msg_id = 'cierre:' || v_caso || ':1')
+    from public.conversation_messages m where m.conversation_id = v_hilo and m.external_msg_id like 'cierre:%'
+  ), 'el cierre escribe el mensaje fijo del sistema con el código');
+  perform pg_temp.assert_true((select c.unread_count = v_unread and c.last_message_at is not distinct from v_ultimo
+    from public.conversations c where c.id = v_hilo), 'el mensaje de cierre no mueve el no leído ni la fecha del hilo');
+
+  v := pg_temp.estado(700);
+  perform pg_temp.assert_true(v = 'igual|resuelto|-|-'
+    and (select count(*) = 1 from public.conversation_messages m where m.conversation_id = v_hilo and m.external_msg_id like 'cierre:%'),
+    'un evento repetido no escribe otro cierre');
+
+  perform pg_temp.espejo(700, 'open');
+  perform pg_temp.assert_true(pg_temp.estado(700) = 'actualizado|abierto|-|-', 'reabrir no escribe cierre');
+  perform pg_temp.espejo(700, 'resolved');
+  v := pg_temp.estado(700);
+  perform pg_temp.assert_true(v like 'actualizado|resuelto|%|' || v_codigo
+    and (select count(*) = 2 and bool_or(m.external_msg_id = 'cierre:' || v_caso || ':2')
+         from public.conversation_messages m where m.conversation_id = v_hilo and m.external_msg_id like 'cierre:%'),
+    'reabrir y volver a cerrar escribe un cierre nuevo');
+
+  -- La cola no lo toma; la lista no lo cuenta como respuesta del equipo.
+  v_n := pg_temp.tomar(v_hilo);
+  perform pg_temp.assert_true(v_n = 1 and (select t.cuerpo = 'Se cierra.' from tomados t), 'la cola solo toma el mensaje del cliente, no el cierre');
+  perform pg_temp.enviar_tomados();
+  perform pg_temp.assert_true(pg_temp.tomar(v_hilo) = 0, 'y nada más de ese hilo');
+  v := pg_temp.como('authenticated', 'uA', format(
+    '(select l.equipo_respondio from public.portal_casos_listar() l where l.claim_id = %L)', v_caso));
+  perform pg_temp.assert_true(v = 'false', 'el cierre no cuenta como respuesta del equipo en la lista');
+
+  -- El hilo sin caso: cerrar no escribe nada.
+  select c.id into v_chat from public.conversations c
+  where c.client_id = pg_temp.id('B') and c.channel = 'portal' and c.case_claim_id is null and c.deleted_at is null;
+  perform pg_temp.espejo(501, 'resolved');
+  v := pg_temp.estado(501);
+  perform pg_temp.assert_true(v = 'actualizado|resuelto|-|-'
+    and not exists (select 1 from public.conversation_messages m where m.conversation_id = v_chat and m.external_msg_id like 'cierre:%'),
+    'cerrar el hilo sin caso no escribe cierre: ' || v);
+
+  -- Con soporte_casos apagado: nada.
+  perform pg_temp.portal('cD', 'uA', pg_temp.sql_crear('Caso con el interruptor apagado', 'Apagado.', 'i-cD'));
+  v_otro := (pg_temp.j('cD') ->> 'conversation_id')::uuid;
+  insert into public.chatwoot_portal_hilos (conversation_id, tenant_id, chatwoot_conversation_id) values (v_otro, pg_temp.id('T1'), 701);
+  perform pg_temp.flag('T1', 'soporte_casos', false);
+  perform pg_temp.espejo(701, 'resolved');
+  v := pg_temp.estado(701);
+  perform pg_temp.flag('T1', 'soporte_casos', true);
+  perform pg_temp.assert_true(v = 'actualizado|resuelto|-|-'
+    and not exists (select 1 from public.conversation_messages m where m.conversation_id = v_otro and m.external_msg_id like 'cierre:%'),
+    'con soporte_casos apagado cerrar no escribe cierre');
+end;
+$cierre$;
+
 -- ── §6 · El desarme ─────────────────────────────────────────────────────────
 -- Con soporte_casos encendido se niega (lo prueba el envoltorio de Vitest quitando esta línea).
 select pg_temp.flag('T1', 'soporte_casos', false);
@@ -919,10 +1012,10 @@ begin
     and to_regprocedure('public.chatwoot_portal_respuesta(uuid, bigint, bigint, text, timestamptz, bigint, integer)') is null,
     'y las firmas nuevas de la cola y de la vuelta');
   perform pg_temp.assert_true((
-    select count(*) = 4 and bool_and(a.prosrc = p.prosrc and a.acl is not distinct from p.proacl::text
+    select count(*) = 6 and bool_and(a.prosrc = p.prosrc and a.acl is not distinct from p.proacl::text
       and a.config is not distinct from p.proconfig::text and a.comentario is not distinct from obj_description(p.oid, 'pg_proc'))
     from antes a join pg_proc p on p.oid = to_regprocedure(a.firma)
-  ), 'y devuelve tomar, respuesta, rezagados y merge_clients a su cuerpo, acceso y comentario de antes');
+  ), 'y devuelve tomar, respuesta, rezagados, merge_clients, estado_hilo y casos_listar a su cuerpo, acceso y comentario de antes');
 end;
 $desarme$;
 
