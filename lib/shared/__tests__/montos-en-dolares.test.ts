@@ -9,6 +9,7 @@ import {
   fmtDocEnDolares,
   fmtEnDolares,
   fmtEnMonedaOriginal,
+  lineaReferenciaEnMonedaOriginal,
   sumarEnDolares,
 } from "../montos-en-dolares";
 
@@ -83,6 +84,28 @@ describe("sumarEnDolares", () => {
       { currency: "VES", amount: 1000, documentos: 2 },
       { currency: "CNY", amount: 300, documentos: 1 },
     ]);
+  });
+});
+
+describe("lineaReferenciaEnMonedaOriginal (§24)", () => {
+  it("con tasa: total en Bs, la tasa, la fuente y la fecha", () => {
+    expect(
+      lineaReferenciaEnMonedaOriginal({ total: 5220, currency: "VES", fxRate: 36.5, fuente: "bcv", fecha: "01/08/2026" }),
+    ).toBe("Referencia: total Bs. 5.220,00 a tasa 36,5000 (BCV, 01/08/2026)");
+    expect(
+      lineaReferenciaEnMonedaOriginal({ total: 720, currency: "CNY", fxRate: 7.2, fuente: "manual" }),
+    ).toBe("Referencia: total ¥720,00 a tasa 7,2000 (manual)");
+  });
+
+  it("sin tasa: «Bs. X · Sin tasa», nunca con $", () => {
+    expect(lineaReferenciaEnMonedaOriginal({ total: 5220, currency: "VES", fxRate: null })).toBe(
+      "Referencia: total Bs. 5.220,00 · Sin tasa",
+    );
+  });
+
+  it("USD y USDT no llevan línea", () => {
+    expect(lineaReferenciaEnMonedaOriginal({ total: 80, currency: "USD" })).toBeNull();
+    expect(lineaReferenciaEnMonedaOriginal({ total: 80, currency: "USDT" })).toBeNull();
   });
 });
 

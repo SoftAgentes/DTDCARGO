@@ -22,8 +22,8 @@
  */
 import { formatCurrency } from "@/lib/i18n/format";
 import type { ExpenseCurrency } from "@/lib/i18n/region";
-import { fmtUsd } from "./cifras";
-import { normalizarMoneda, sumarEnUsd, usdOrNull } from "./fx";
+import { fmtTasa, fmtUsd } from "./cifras";
+import { necesitaTasa, normalizarMoneda, sumarEnUsd, tasaValida, usdOrNull } from "./fx";
 
 /** La etiqueta de un monto que no se puede pasar a dólares. */
 export const ETIQUETA_SIN_TASA = "Sin tasa";
@@ -146,4 +146,47 @@ export function avisoSinTasa(
       })`,
   );
   return `${ETIQUETA_SIN_TASA}, fuera del total: ${partes.join(" · ")}`;
+}
+
+/** La fuente de la tasa, corta, para la línea de referencia. */
+function fuenteCorta(fuente: string | null | undefined): string | null {
+  switch (fuente) {
+    case "bcv":
+      return "BCV";
+    case "manual":
+      return "manual";
+    case "operacion":
+      return "de la operación";
+    default:
+      return null;
+  }
+}
+
+/**
+ * SDD-0687 §24 · La línea de referencia de un documento impreso (PDF de la
+ * factura, comprobante) cuya moneda necesita tasa: el total en su moneda
+ * original y la tasa con que se pasó a dólares.
+ *
+ * - Con tasa: `Referencia: total Bs. 5.220,00 a tasa 36,5000 (BCV, 01/08/2026)`.
+ *   La fuente y la fecha van solo si se conocen; la fecha la pasa quien llama,
+ *   ya formateada (es la de emisión: la factura no guarda otra para la tasa).
+ * - Sin tasa: `Referencia: total Bs. 5.220,00 · Sin tasa`.
+ * - USD y USDT no llevan línea: `null`.
+ */
+export function lineaReferenciaEnMonedaOriginal(doc: {
+  total: number | string | null | undefined;
+  currency: string | null | undefined;
+  fxRate?: number | string | null;
+  fuente?: string | null;
+  fecha?: string | null;
+}): string | null {
+  if (!necesitaTasa(doc.currency)) return null;
+  const total = fmtEnMonedaOriginal(doc.total, doc.currency);
+  const convertible =
+    tasaValida(doc.fxRate) !== null &&
+    enDolares({ amount: doc.total, currency: doc.currency, fxRate: doc.fxRate }) !== null;
+  if (!convertible) return `Referencia: total ${total} · ${ETIQUETA_SIN_TASA}`;
+  const partes = [fuenteCorta(doc.fuente), doc.fecha?.trim() || null].filter(Boolean);
+  const detalle = partes.length > 0 ? ` (${partes.join(", ")})` : "";
+  return `Referencia: total ${total} a tasa ${fmtTasa(doc.fxRate)}${detalle}`;
 }
