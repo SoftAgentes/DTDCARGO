@@ -322,6 +322,15 @@ Pasa por `.claude/skills/revisar-datos-ve/SKILL.md` antes de pedir el encendido.
 - **Riesgo nuevo (PR D):** si la bandeja del portal tiene «lock to single conversation», Chatwoot devuelve la
   conversación existente del contacto en vez de crear otra, y el segundo caso de un cliente no saldría. Se
   comprueba en el VPS antes de encender.
+- Macro «Cerrar caso» (PR E, leído en el código de Chatwoot v4.20.1): todo mensaje saliente pasa por Liquid y
+  `conversation.custom_attribute.caso` está disponible, así que el cierre lleva el código. La macro global
+  pide token de administrador y aparece en todas las bandejas (WhatsApp e Instagram incluidas): el equipo la
+  usa solo en la del portal.
+- **NV-2, parte del panel:** con la configuración de fábrica (`MAXIMUM_FILE_UPLOAD_SIZE`), el panel de
+  Chatwoot no deja que el agente adjunte más de 40 MB. Para cumplir S-3 en el sentido equipo → cliente hay
+  que subir ese tope en el VPS; si no, el video del equipo queda en 40 MB. Lo decide Sam.
+- Encender por cliente no es posible: el interruptor es por tenant (PR E propone el tenant de prueba y una
+  ventana controlada en producción).
 - Migración del puente: `0576` (la `0575` la tiene la SDD-0687 en otra rama).
 - NV-6: la app móvil no usa este chat (ninguna referencia a los mensajes ni a los casos del portal fuera de
   `app/portal`, `lib/portal`, `app/studio` y `lib/studio`).
