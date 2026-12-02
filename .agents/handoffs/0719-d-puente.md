@@ -26,9 +26,9 @@ purga en el cron. Con el interruptor apagado, hoy.
 | Pieza | Dónde |
 |---|---|
 | Migración | `supabase/migrations/0576_soporte_casos_puente.sql` |
-| Contrato SQL (114 aserciones) | `supabase/tests/0576_soporte_casos_puente.test.sql` |
+| Contrato SQL (130 aserciones) | `supabase/tests/0576_soporte_casos_puente.test.sql` |
 | Desarme | `supabase/desarmes/0576_desarme.sql` (cuerpos de la 0519, la 0520 y la 0361 copiados por script, literal) |
-| Envoltorio PGlite (88 casos) | `lib/portal/soporte-casos/__tests__/soporte-casos-puente.migration.test.ts` |
+| Envoltorio PGlite (100 casos) | `lib/portal/soporte-casos/__tests__/soporte-casos-puente.migration.test.ts` |
 | Espera | `supabase/migrations-baseline.json` › `0576_soporte_casos_puente` |
 | Declaración del gate | `supabase/pending-migration-symbol-declarations.json` › `0576-soporte-casos-puente` |
 | Adjuntos (nuevo) | `lib/studio/chatwoot/adjuntos.ts` |
@@ -162,6 +162,23 @@ Probado en `portal-archivos.test.ts` («sin la 0576…»).
 | 7. Candado del cron | Vence a los 10 min (`CANDADO_VENCE_MS`), log `corrida_omitida_en_curso` al omitir y `candado_vencido_corre_igual` al forzar; la corrida vieja no suelta la marca de la nueva. Prueba. | — |
 | 8. Spec | `git merge origin/SoftAgentes/fix-chatwoot-envio-fotos` (`edc0b490b`): sin choques; `docs:check` sincronizado (699). | — |
 
+## Tercera revisión de la #872 (cabeza `dd78cabc4`): la regla de la espera
+
+La espera del cierre cuenta ahora solo lo que la cola todavía puede mandar (la misma elegibilidad de
+`chatwoot_portal_tomar`), para que nada deje un caso sin poder cerrarse:
+
+| Punto | Qué se hizo | Distinto de lo pedido |
+|---|---|---|
+| 1. Atascado en cabeza | No cuentan los mensajes detrás de un `atascado` del mismo hilo (`(sent_at, id)` anterior, el orden de la cola). Escenario A: con los dos mensajes sin salir, espera; marcado el primero `atascado`, cierra. | — |
+| 2. Reabrir con solo archivos | El vacío cuenta los primeros 15 min (`or m.sent_at >= now() - interval '15 minutes'`, la regla de `tomar`); después es huérfano. Escenario C: espera; pasados 16 min, cierra. Los escenarios del revisor (`rev872c/escenarios.mjs`) dan `espera` y 1 cierre. | — |
+| 3. Pruebas | Un `pendiente` con reintento programado frena. Un mensaje anterior al último cierre sin enviar **no** frena el siguiente (decisión: ese cierre ya se hizo con él pendiente; frenarlo ahora no lo haría salir y dejaría el caso sin cerrar). El orden de `portal_casos_listar` sube el caso por la fecha de su cierre. | — |
+| 4. Ficha borrada | No cuentan los mensajes si la ficha del hilo está borrada (la cola exige cliente vivo). Prueba con control (viva: espera). | — |
+| Agregado | Además no cuentan lo anterior al corte de la cola ni los entrantes `chatwoot:<id>` (la cola tampoco los toma), con prueba cada uno. | No pedido: mismo motivo que el punto 4 (alinear con la cola). |
+
+Mutantes: los 12 del revisor (`rev872c/mut.mjs`) corridos contra el contrato: 11 caen; «P2 vacío cuenta» no aplicaba
+(0 apariciones: el texto cambió) y su equivalente está en el envoltorio («P2 vacío viejo cuenta»). Los 12, adaptados al
+texto vigente, quedaron en el envoltorio junto con 7 nuevos de la espera.
+
 ## NV: lo que quedó verificado leyendo el código de Chatwoot v4.20.1 y lo que espera el smoke
 
 Leí del repositorio público (`raw.githubusercontent.com/chatwoot/chatwoot/v4.20.1/…`):
@@ -184,13 +201,13 @@ Leí del repositorio público (`raw.githubusercontent.com/chatwoot/chatwoot/v4.2
 
 | Comprobación | Resultado | Comando y cifra |
 |---|---|---|
-| Contrato SQL de la 0576 en PGlite | **PASÓ** | `vitest run lib/portal/soporte-casos/__tests__/soporte-casos-puente.migration.test.ts`: 88 de 88; `TEST 0576 GREEN: 114 aserciones` |
+| Contrato SQL de la 0576 en PGlite | **PASÓ** | `vitest run lib/portal/soporte-casos/__tests__/soporte-casos-puente.migration.test.ts`: 100 de 100; `TEST 0576 GREEN: 130 aserciones` |
 | Control rojo | **PASÓ** | sin la 0576 cae en la primera aserción |
-| Mutantes | **PASÓ** | 70 simples + 1 doble (y los 6 del revisor en `rev872/mutantes.mjs`, todos rojos), cada uno cae en la aserción o el postflight que lo nombra; los equivalentes van documentados en el envoltorio (entre ellos `if v_id is not null` del cierre, que solo protege dos cierres simultáneos, y la exclusión del cierre en el contador de la purga) |
-| Reaplicar, preflight y desarme (con el interruptor encendido y casos de deriva) | **PASÓ** | dentro de las 88; el desarme deja las seis funciones redefinidas con su cuerpo, ACL y comentario de antes, borra la tabla de intentos y las funciones nuevas, y se repite |
+| Mutantes | **PASÓ** | 82 simples + 1 doble (con los 12 de la tercera revisión adaptados; y los 6 de `rev872/mutantes.mjs`, todos rojos), cada uno cae en la aserción o el postflight que lo nombra; los equivalentes van documentados en el envoltorio (entre ellos `if v_id is not null` del cierre, que solo protege dos cierres simultáneos, y la exclusión del cierre en el contador de la purga) |
+| Reaplicar, preflight y desarme (con el interruptor encendido y casos de deriva) | **PASÓ** | dentro de las 100; el desarme deja las seis funciones redefinidas con su cuerpo, ACL y comentario de antes, borra la tabla de intentos y las funciones nuevas, y se repite |
 | Ida, vuelta, conciliación con archivos | **PASÓ** | `portal-archivos.test.ts` 42 de 42 (plazo de la conciliación por corrida, turno de video en la ida, tope de intentos, plazo, semáforo, push tras guardar y chat sin caso, más lo anterior: multipart, atributos, encabezado, archivo vencido, incierto sin duplicar, contacto de dos hilos, tope de video, sin la 0576; vuelta: válido, tipo, pesado por cabecera y por Chatwoot, origen ajeno, redirección del mismo origen y de otro, nota por motivo, idempotencia por adjunto, `ya_estaba`, segundo video, sexto archivo, caída transitoria, 404, nota repetida; apagado = hoy; conciliación). Mutaciones manuales del TS que cayeron: origen, salto de adjuntos registrados, contacto guardado, cinco de la ronda, el push del cierre, y en la segunda revisión: sin `{ hasta }`, sin turno de video en la ida, candado sin vencer y corrida vieja que suelta la marca |
 | Adjuntos, purga, cron y estado | **PASÓ** | `adjuntos.test.ts` 17 de 17 · `purga-soporte.test.ts` 7 de 7 · `route.test.ts` del cron 12 de 12 · `subida.test.ts` 47 de 47 · `portal-conciliar.test.ts` 16 de 16 |
-| Suite pedida (incluye las vecinas y el contrato de la 0574) | **PASÓ**, con 5 archivos SALTADOS | `vitest run lib/studio/chatwoot app/api/chatwoot app/api/cron/chatwoot-reintentos lib/portal/soporte-casos lib/studio/__tests__/feature-flags-catalog.test.ts`: 65 archivos, 1.515 pruebas pasan, 38 saltadas (la nueva de la PoC). Los saltados son los PoC que piden un Chatwoot vivo (`portal.poc`, `portal-vuelta.poc`, `portal-estado.poc`, `contacto-erp.poc`, `ficha-conversaciones.poc`): no cubren esta PR |
+| Suite pedida (incluye las vecinas y el contrato de la 0574) | **PASÓ**, con 5 archivos SALTADOS | `vitest run lib/studio/chatwoot app/api/chatwoot app/api/cron/chatwoot-reintentos lib/portal/soporte-casos lib/studio/__tests__/feature-flags-catalog.test.ts`: 65 archivos, 1.527 pruebas pasan, 38 saltadas (la de la PoC). Los saltados son los PoC que piden un Chatwoot vivo (`portal.poc`, `portal-vuelta.poc`, `portal-estado.poc`, `contacto-erp.poc`, `ficha-conversaciones.poc`): no cubren esta PR |
 | Pruebas existentes ajustadas (sin debilitar) | — | `portal.test.ts` (el doble acepta `.limit`; la cola recibe `p_max_videos: 1`), `router-api.test.ts` (`caso: null`), `portal-manejadores.test.ts` (`archivos`), `route.test.ts` del cron (`purgaSoporte` en el resumen) |
 | Tipos | **PASÓ** | `npx tsc --noEmit -p .`, salida 0 |
 | Lint de lo tocado | **PASÓ** | `npx eslint` de los `.ts` tocados en cada commit, salida 0 |
@@ -264,6 +281,12 @@ Segunda revisión de la #872:
 - `7bf368dd4` fix(portal): deshacer un mensaje vacío no toma la fecha del cierre del sistema
 - `7d10fecbb` fix(studio): el candado del cron vence a los 10 min y deja log al omitir
 - `d95120b1c` test(studio): el plazo de la conciliación por corrida y el turno de video en la ida
+- `c4cfb3341` docs(handoff): SDD-0719 — la segunda revisión de la #872
+- `dd78cabc4` test(studio): la PoC acepta los CRLF que pone multipart en el texto (del coordinador)
+
+Tercera revisión de la #872:
+
+- `596a2e3e4` fix(studio): la espera del cierre cuenta solo lo que la cola todavía puede mandar
 - el de esta actualización del handoff
 
 ## PR / BRANCH
