@@ -300,23 +300,24 @@ Cada paso empieza cuando el anterior quedó verificado. Primero en prueba (§8.2
 | 3 | **Lectura previa de la 0576**, después de aplicar la 0574 (su preflight exige los objetos de la 0574; antes falla con código 5) | Director | Ninguno aparte | `--paso previa` en 0 y las cuatro huellas coinciden | No escribe nada |
 | 4 | **Aplicar la 0576** (`0576_soporte_casos_puente`, PR D) y fusionar su PR | Director | **⛔ OK nominal de Sam que nombre la `0576`** | Ledger con `0576_soporte_casos_puente`; espera y declaración retiradas | Desarme de la 0576 (§8.5) |
 | 5 | **Publicar la web** con las PR C (#871, el portal) y D (#872, el puente) | Director | El de publicar (`AGENTS.md`: cuando hay trabajo listo y nada está ocupado). Con el interruptor apagado, la web hace lo de hoy (aceptación 1) | La revisión que corre incluye los merges de las dos PR ([publicación](publicacion-automatica-web.md)); `/portal/soporte` se ve igual que antes; Studio → Admin → Feature flags muestra el interruptor `soporte_casos` apagado, con su aviso | `publicar-web.sh volver` o publicar el SHA anterior |
-| 6 | **Atributos y macro** con `scripts/chatwoot/configurar-soporte-casos.mjs`: primero el ensayo en seco y después `--aplicar` (§8.6) | Director | **⛔ OK nominal de Sam**: es escribir en el Chatwoot vivo (las dos cuentas comparten instancia) | El ensayo en seco siguiente dice «Sin cambios» y sale en 0; en el panel, Ajustes → Macros muestra «Cerrar caso» y Ajustes → Atributos personalizados muestra `caso` y `titulo` de conversación | Borrarlos desde el panel de Chatwoot, con su OK. Con el interruptor apagado no estorban |
-| 7 | **«Lock to single conversation» APAGADO** en la bandeja «Conversaciones del portal» | Director lo mide | Medir, ninguno; cambiarlo, **⛔ OK nominal de Sam** | El mismo guion lo lee si el contenedor tiene `CHATWOOT_INBOX_PORTAL_ID`: «= bandeja del portal (id N): «lock to single conversation» apagado». Si dice ALTO, no se sigue. A mano: Ajustes → Bandejas → la del portal → Configuración | Volver a dejarla como estaba |
-| 8 | **Medir el tope de subida real** frente al video de 50 MB (NV-2; §8.7) | Director mide; **Sam decide** si algo queda por debajo de 50 MB (subir el tope o bajar el video a 40 MB) | Medir lee configuración sin secretos; cambiar cualquier tope es **⛔ OK nominal de Sam** (y reiniciar o recrear un servicio, otro) | La tabla de §8.7 completa, con cifras | — |
-| 9 | **Smokes** de §9 con el interruptor encendido en **prueba** | Director, con los clientes de prueba y un agente de la cuenta 2 | Encender en prueba y las escrituras de prueba de §9 (días 6 y 8, 13 meses): **⛔ OK nominal de Sam** que las nombre | Cada fila de §9 con PASÓ o FALLÓ y su evidencia; Sam dice «aprobado en prueba» | Apagar el interruptor en prueba |
-| 10 | **Encender en producción** en la ventana de §8.3 | Director, desde el panel (platform admin), con su auditoría D1 | **⛔ OK nominal de Sam** que nombre `soporte_casos`, el tenant y la ventana. El smoke corto con un cliente real nombra al cliente, las pantallas y los roles | Smoke corto de §8.3 en verde | Apagar `soporte_casos` desde el panel (§8.5) |
+| 6 | **Ensayo en seco del guion** `scripts/chatwoot/configurar-soporte-casos.mjs --cuenta <id>` (§8.6): lee el rol del token, la bandeja del portal y lo que ya existe | Director | Ninguno: solo GET | Sale en 0 con «= rol … administrator», «= bandeja del portal … canal API, «lock to single conversation» apagado» y solo líneas «+» o «=». **Cualquier ALTO detiene el paso**: un «ALTO ~» (algo con el mismo nombre y otros valores) o «ALTO ?» (un parecido) en la primera corrida de una cuenta se lleva a Sam con los valores actuales que imprime; no se corre `--actualizar` sin su OK | No escribe nada |
+| 7 | Si el ensayo dijo ALTO por la bandeja: **apagar «lock to single conversation»** en «Conversaciones del portal» (Ajustes → Bandejas → la del portal → Configuración) y repetir el paso 6 | Director | **⛔ OK nominal de Sam** (cambio en el Chatwoot vivo) | El paso 6 repetido dice «lock to single conversation» apagado | Volver a dejarla como estaba |
+| 8 | **Aplicar:** `--aplicar --cuenta <id>` (con `--actualizar` solo si Sam aprobó el cambio de lo que ya existía) | Director | **⛔ OK nominal de Sam**: es escribir en el Chatwoot vivo (las dos cuentas comparten instancia) | Termina con «Comprobado: …» y sale en 0; otro ensayo en seco dice «Sin cambios». En el panel: Ajustes → Macros muestra «Cerrar caso (portal)» y Ajustes → Atributos personalizados, `caso` y `titulo` de conversación | Borrarlos desde el panel de Chatwoot, con su OK. Con el interruptor apagado no estorban |
+| 9 | **Medir el tope de subida real** frente al video de 50 MB (NV-2; §8.7) | Director mide; **Sam decide** si algo queda por debajo de 50 MB (subir el tope o bajar el video a 40 MB) | Medir lee configuración sin secretos; cambiar cualquier tope es **⛔ OK nominal de Sam** (y reiniciar o recrear un servicio, otro) | La tabla de §8.7 completa, con cifras | — |
+| 10 | **Smokes** de §9 con el interruptor encendido en **prueba** | Director, con los clientes de prueba y un agente de la cuenta 2 | Encender en prueba y las escrituras de prueba de §9 (días 6 y 8, 13 meses): **⛔ OK nominal de Sam** que las nombre | Cada fila de §9 con PASÓ o FALLÓ y su evidencia; Sam dice «aprobado en prueba» | Apagar el interruptor en prueba |
+| 11 | **Encender en producción** en la ventana de §8.3, **después de comprobar que `chatwoot_portal` está encendido** en ese tenant (spec §4.8) | Director, desde el panel (platform admin), con su auditoría D1 | **⛔ OK nominal de Sam** que nombre `soporte_casos`, el tenant y la ventana. El smoke corto con un cliente real nombra al cliente, las pantallas y los roles | Antes: el panel de feature flags muestra `chatwoot_portal` encendido (o la lectura del flag de §2, con su OK en producción). Después: el smoke corto de §8.3 en verde | Apagar `soporte_casos` desde el panel (§8.5) |
 
 **No enciendas `soporte_casos` antes del paso 5.** Sin la web de la PR D, cada caso iría a Chatwoot como una conversación más, sin número, sin título y sin archivos. Sin la de la PR C, el portal no tendría las pantallas de casos.
 
-**`chatwoot_portal` tiene que seguir encendido.** Si se apaga con `soporte_casos` encendido, los casos y sus archivos se siguen guardando en Studio y la cola los manda al volver (spec §4.8).
+**`chatwoot_portal` tiene que estar encendido antes de encender `soporte_casos`** (pasos 10 y 11) **y seguir encendido.** Si se apaga con `soporte_casos` encendido, los casos y sus archivos se siguen guardando en Studio y la cola los manda al volver (spec §4.8).
 
 ### 8.2 · En prueba (tenant de prueba, cuenta 2 de Chatwoot)
 
 1. Las condiciones de §3 de este documento: la cuenta 2 activa, su webhook hacia prueba y la ruta del borde, cada una con su OK (los tres pasos ⛔ de §1).
 2. Ensayar la 0574 y la 0576 en la base de prueba ([entorno de prueba](entorno-prueba.md) §4), en ese orden.
 3. Subir a prueba la imagen con las PR C y D ([entorno de prueba](entorno-prueba.md) §3).
-4. El guion de §8.6 contra la cuenta 2, desde el contenedor de la web de prueba.
-5. El lock, NV-2 y los smokes de §9, con `soporte_casos` encendido **solo en el tenant de prueba**.
+4. El guion de §8.6 contra la cuenta 2, desde el contenedor de la web de prueba: ensayo en seco (rol, bandeja y plan), el lock si hace falta y después `--aplicar --cuenta 2`.
+5. NV-2 y los smokes de §9, con `soporte_casos` encendido **solo en el tenant de prueba**.
 6. Al terminar, apagar `soporte_casos` en prueba si no se sigue usando y cerrar lo de §1 en orden inverso, como en §3.
 
 **La macro y las definiciones son por cuenta.** Lo que el guion crea en la cuenta 2 no aparece en la cuenta 1: en producción se corre otra vez, con su propio OK.
@@ -324,9 +325,10 @@ Cada paso empieza cuando el anterior quedó verificado. Primero en prueba (§8.2
 ### 8.3 · En producción: ventana controlada
 
 - **Cuándo:** con poco tráfico del portal y sin un tren, otra publicación ni otra sesión tocando el VPS. Avisar antes a la Oficina: el chat abierto deja de recibir mensajes en ese momento.
-- **Antes:** los pasos 1 a 8 de §8.1 en producción, y §9 aprobado en prueba («aprobado en prueba», de Sam).
+- **Antes:** los pasos 1 a 9 de §8.1 en producción, y §9 aprobado en prueba («aprobado en prueba», de Sam).
+- **Comprobar que `chatwoot_portal` está encendido** en el tenant de producción (panel de feature flags; la lectura por SQL de §2 en producción pide su OK). Si está apagado, no se enciende `soporte_casos`: los casos se guardarían pero no llegarían a Chatwoot.
 - **Encender** en el tenant de producción desde el panel (Studio → Admin → Feature flags → `soporte_casos`), con sesión de platform admin. El `update` por SQL en producción queda ⛔ con su propio OK, como el de `chatwoot_portal` (§2).
-- **Smoke corto, en los primeros 15 minutos:** filas 1, 2, 3, 6 y 10 de §9, con la cuenta de cliente que Sam nombre y un agente del equipo de Venezuela miembro de la bandeja del portal. Crea un contacto `dtd-portal:<uuid>` y una conversación con el nombre de ese cliente en la cuenta 1, y le manda un push: por eso pide el OK que nombra al cliente, las pantallas y los roles (como §4, paso 3).
+- **Smoke corto, en los primeros 15 minutos:** filas 1, 2, 3, 6 y 10 de §9 (la 10, en una conversación de un caso del cliente nombrado), con la cuenta de cliente que Sam nombre y un agente del equipo de Venezuela miembro de la bandeja del portal. Crea un contacto `dtd-portal:<uuid>` y una conversación con el nombre de ese cliente en la cuenta 1, y le manda un push: por eso pide el OK que nombra al cliente, las pantallas y los roles (como §4, paso 3).
 - **Si algo falla:** apagar `soporte_casos` desde el panel (rige en el próximo request), anotar la hora y la fila de §9 que falló y no volver a encender sin otro OK.
 - **El cron no se dispara a mano en producción** (§4): se lee su próxima corrida en el log del contenedor del cron.
 
@@ -377,38 +379,45 @@ rollback;
 
 ### 8.6 · El guion de atributos y macro
 
-`scripts/chatwoot/configurar-soporte-casos.mjs` (pruebas en `scripts/chatwoot/__tests__/`). Usa la API de cuenta con `CHATWOOT_URL`, `CHATWOOT_ACCOUNT_ID` y `CHATWOOT_ROUTER_TOKEN` (los del puente) y, si está, `CHATWOOT_INBOX_PORTAL_ID`:
+`scripts/chatwoot/configurar-soporte-casos.mjs` (pruebas en `scripts/chatwoot/__tests__/`). Usa la API con `CHATWOOT_URL`, `CHATWOOT_ACCOUNT_ID`, `CHATWOOT_ROUTER_TOKEN` y `CHATWOOT_INBOX_PORTAL_ID`, los nombres del puente. `CHATWOOT_URL` sigue las reglas de `lib/runtime/chatwoot-origin.ts` (https; http solo para `localhost` o `127.0.0.1`) y aquí es obligatoria: el guion no cae al origen de producción.
 
-- crea o actualiza las definiciones de atributo **de conversación** `caso` («Caso») y `titulo` («Título del caso»), de tipo texto;
-- crea o actualiza la macro **«Cerrar caso»**, global, con dos acciones: `send_message` con el texto de cierre y `resolve_conversation`;
-- **lee** (no cambia) la bandeja del portal: tiene que ser de canal API y con «lock to single conversation» apagado;
-- busca antes de crear, compara y cambia solo lo distinto; con dos macros del mismo nombre dice ALTO y no toca ninguna;
-- sin `--aplicar` no escribe; con `--aplicar` escribe y vuelve a leer para comprobar;
-- no sigue redirecciones (el token va en una cabecera propia) y nunca imprime el token.
+**Antes de escribir, solo leyendo y en este orden:**
 
-**Se corre dentro del contenedor de la web** del entorno, que ya tiene las variables: el token no pasa por el shell del host ni queda en `ps`. Desde un checkout de la revisión publicada (o con el archivo copiado, sin ningún `.env`):
+1. **El rol** del usuario del token en la cuenta: `GET /api/v1/profile` → `accounts[]` → `role`. Tiene que ser `administrator`: crear la macro global y las definiciones lo exige (`MacroPolicy` y `CustomAttributeDefinitionPolicy` de Chatwoot 4.20.1; a un agente, `Macro#set_visibility` le baja la macro a personal). De esa respuesta, que trae el propio token y datos del usuario, solo se usa el rol.
+2. **La bandeja del portal**: canal API y «lock to single conversation» apagado. Sin `CHATWOOT_INBOX_PORTAL_ID` no se mide, y eso también es ALTO.
+3. **Lo que ya existe**, buscado por clave o nombre exactos y también **normalizados** (espacios y mayúsculas):
+   - idéntico → `=`, no se toca;
+   - mismo nombre con otros valores → `ALTO ~`, con los valores actuales completos (tipo, nombre visible y descripción del atributo; nombre, visibilidad y acciones de la macro). Solo se actualiza con `--actualizar` además de `--aplicar`;
+   - un parecido que no es idéntico, o más de uno → `ALTO ?`, con sus valores; no se toca ninguno ni se crea un duplicado.
+
+**Con cualquier ALTO, `--aplicar` no escribe nada.** Sin ALTO, crea lo que falta, vuelve a leer y comprueba que no quede nada pendiente.
+
+**Lo que crea:**
+
+- las definiciones de atributo **de conversación** `caso` («Caso») y `titulo` («Título del caso»), de tipo texto;
+- la macro **«Cerrar caso (portal)»**, global, con **una sola acción: resolver la conversación**. **No manda mensaje.**
+
+**Por qué la macro no manda mensaje** (decisión del Director en la revisión de la #873). Las macros de Chatwoot valen para toda la cuenta: `Macro` no tiene bandeja, así que cualquier agente la ve en WhatsApp, Instagram o correo. Una macro que escribiera «Cerramos tu caso…» le llegaría a un cliente de WhatsApp si alguien la usa ahí. Si solo resuelve, hace lo mismo que el botón «Resolver» en cualquier bandeja y es inofensiva. **El mensaje de cierre al cliente lo escribe el sistema** en el hilo del caso del portal cuando la conversación pasa a resuelta, sea por la macro o por «Resolver» (cambio en el puente, PR D; ver la fila 10 de §9). El nombre lleva «(portal)» para que el agente sepa dónde usarla.
+
+*Verificado y descartado:* Chatwoot 4.20.1 sí podría poner el código del caso en un mensaje de macro: `send_message` crea un mensaje saliente y todo mensaje saliente pasa por Liquid (`Liquidable#process_liquid_in_content`), con `{{ conversation.custom_attribute.caso }}` (`ConversationDrop#custom_attribute`). No se usa por lo de arriba.
+
+**Webhooks y orden.** El estado del hilo se lee del espejo `chatwoot_conversations`, ordenado por `source_updated_at`, no del orden de llegada de los eventos: el caso queda «Cerrado» con un solo `conversation_status_changed`.
+
+**Se corre dentro del contenedor de la web** del entorno, que ya tiene las variables: el token no pasa por el shell del host ni queda en `ps`. Desde un checkout de la revisión publicada (o con el archivo copiado, sin ningún `.env`). `--cuenta` tiene que ser el mismo id de `CHATWOOT_ACCOUNT_ID` del contenedor; con `--aplicar` es obligatoria:
 
 ```bash
-# Ensayo en seco (solo GET). Sale en 0 con el plan; en 4 si hay ALTO.
-docker exec -i <contenedor-web> node --input-type=module - < scripts/chatwoot/configurar-soporte-casos.mjs
-# Con el OK de Sam: escribe y comprueba.
-docker exec -i <contenedor-web> node --input-type=module - --aplicar < scripts/chatwoot/configurar-soporte-casos.mjs
-# Verificación: otra vez en seco; tiene que decir «Sin cambios» y salir en 0.
+# 1. Ensayo en seco (solo GET): rol, bandeja y plan. Sale en 0 sin ALTO; en 4 con ALTO.
+docker exec -i <contenedor-web> node --input-type=module - --cuenta <id> < scripts/chatwoot/configurar-soporte-casos.mjs
+# 2. Con el OK de Sam: crea lo que falta y comprueba.
+docker exec -i <contenedor-web> node --input-type=module - --aplicar --cuenta <id> < scripts/chatwoot/configurar-soporte-casos.mjs
+# 2b. Solo si Sam aprobó cambiar lo que ya existía (un «ALTO ~» del paso 1):
+docker exec -i <contenedor-web> node --input-type=module - --aplicar --actualizar --cuenta <id> < scripts/chatwoot/configurar-soporte-casos.mjs
+# 3. Verificación: otra vez en seco; tiene que decir «Sin cambios» y salir en 0.
 ```
 
-Salidas: `0` bien · `2` configuración o argumentos · `3` error de la API (401 = token; 403 o 422 = ¿no es administrador?) · `4` ambigüedad, comprobación que no cuadra o bandeja que no está lista. Crear la macro **global** y las definiciones pide un usuario **administrador** de la cuenta (`MacroPolicy` y `CustomAttributeDefinitionPolicy` de Chatwoot 4.20.1). Si el token es de un agente, Chatwoot baja la macro a personal (`Macro#set_visibility`) y el guion lo detecta (sale en 4).
+**Un «~» o un «?» en la primera corrida de una cuenta detiene el paso.** Alguien ya creó algo con ese nombre: se lleva a Sam con los valores actuales que imprime el guion.
 
-**El texto de cierre (spec §4.6) lleva el código del caso.** Verificado leyendo Chatwoot v4.20.1: la acción `send_message` de una macro crea un mensaje saliente del agente que la ejecuta (`Macros::ExecutionService#send_message` → `Messages::MessageBuilder`), y todo mensaje saliente pasa por Liquid antes de guardarse (`Message` incluye `Liquidable`: `process_liquid_in_content` en `before_create`), con la variable `conversation` = `ConversationDrop`, cuyo método `custom_attribute` devuelve los atributos personalizados de la conversación. Por eso la macro lleva:
-
-```text
-Cerramos tu caso{% if conversation.custom_attribute.caso %} {{ conversation.custom_attribute.caso }}{% endif %}. Si necesitas algo más sobre este mismo tema, respóndenos aquí dentro de los próximos 7 días y lo reabrimos.
-```
-
-El `if` evita «Cerramos tu caso .» en una conversación sin `caso`. Al portal llega el texto ya resuelto («Cerramos tu caso RC-AAAA-NNN. …»). **Lo confirma el smoke** (§9, fila 10).
-
-**La macro es global para toda la cuenta.** Las macros de Chatwoot no se limitan a una bandeja (`Macro` no tiene bandeja): un agente puede ejecutar «Cerrar caso» en una conversación de WhatsApp o Instagram y le mandaría al cliente «Cerramos tu caso. …» antes de resolverla. Se usa solo en «Conversaciones del portal»: avisarlo al equipo al encender.
-
-**Webhooks y orden.** La macro manda el mensaje y después resuelve. El estado del hilo se lee del espejo `chatwoot_conversations`, ordenado por `source_updated_at`, no del orden de llegada de los eventos, y la respuesta del agente no cambia el estado del hilo (`chatwoot_portal_respuesta`): el caso queda «Cerrado» aunque el `conversation_status_changed` llegue antes que el `message_created`. Lo comprueba la fila 10 de §9.
+Salidas: `0` bien · `2` configuración o argumentos (también `--cuenta` que falta con `--aplicar` o que no coincide) · `3` error de la API · `4` ALTO. Los códigos HTTP de Chatwoot 4.20.1: **401** = sin permiso (token inválido, cuenta suspendida, usuario sin acceso a la cuenta o Pundit que niega la acción: `render_unauthorized`); **403** = la API no está habilitada en esa cuenta (`api_and_webhooks`, `Api::V1::Accounts::BaseController`); **404** = no existe; **422** = Chatwoot rechazó los datos (también el `rescue` de `MacrosController#update`).
 
 ### 8.7 · NV-2: el tope de subida real
 
@@ -438,20 +447,21 @@ Si algún tramo queda por debajo de 50 MB, lo decide Sam: subir ese tope o bajar
 | 0 | Studio, platform admin | Encender `soporte_casos` en el tenant de prueba | La fila queda en `t`, con su auditoría D1; `/portal/soporte` muestra el aviso, «Mis casos» y «Crear un caso» | SQL de §2 (`key = 'soporte_casos'`) y Portal | — |
 | 1 | `/portal/soporte/nuevo`, cliente A | Crear un caso con título, tipo y descripción, sin archivos | Confirmación con el número en grande; el acuse queda dentro del caso, de «DTD Cargo». Reenviar el mismo formulario (doble clic, recargar con el mismo intento) no crea otro | Portal; SQL: un reclamo y un hilo nuevos | 2 |
 | 2 | Bandeja, agente | Abrir «Conversaciones del portal» | Una conversación **propia** del caso, con el primer mensaje encabezado «Caso RC-… · título» y los atributos `caso` y `titulo` visibles con su nombre en el panel lateral (NV-8). El acuse **no** aparece como mensaje del cliente | Bandeja | 3 |
-| 3 | API, Director | Leer el contacto `dtd-portal:<uuid>` y la conversación | El contacto **no** tiene teléfono, correo, cédula o RIF ni Shipping Mark (se imprime solo si cada campo está vacío, nunca su valor); los atributos de la conversación son solo `caso` y `titulo`; el texto de los mensajes no lleva el Shipping Mark | API | 3 |
+| 3 | API, Director | Leer el contacto de la conversación del caso 1 con el comando de abajo («Contacto sin datos») | Imprime `identificador dtd-portal: true`, `email vacío: true`, `phone_number vacío: true`, solo los **nombres** de las claves de `additional_attributes` y `custom_attributes` del contacto (ninguna de cédula, RIF ni Shipping Mark), `atributos de la conversación: caso,titulo` y `shipping mark en los mensajes: false`. Nunca imprime un valor | API | 3 |
 | 4 | `/portal/soporte/caso/<id>`, cliente A | Responder con 5 fotos JPEG | Llega un mensaje con las 5 fotos, al caso y a Chatwoot; `source_id = dtd:<id del mensaje>`, una sola vez (NV-1) | Portal, Bandeja y API (`source_id`) | 5 |
 | 5 | Mismo, cliente A | Responder con un PDF; después, con el video de 50 MB | Los dos llegan a Chatwoot como adjuntos (el PDF como `file`, el video como `video`); la barra de progreso avanza; el video de 50 MB pasa todos los tramos de §8.7 (NV-2) | Portal y Bandeja; si no llega, el error de la cola (SQL de §2) | 5 |
 | 6 | Bandeja, agente | Responder con una foto, con un PDF y con un video (el más grande que el panel deje subir; §8.7) | Cada uno llega al caso del cliente A, que los ve en el hilo; sin texto, el push dice «Te enviamos un archivo». La forma del adjunto en el webhook (`data_url` firmada del mismo origen, `file_type`, `file_size`) es la que leyó la PR D (NV-3) | Portal y push; SQL: filas de `conversation_message_attachments` con `origin = 'chatwoot'` | 6 |
 | 7 | Portal, cliente A | Intentar adjuntar un `.txt` o un `.zip`, la foto de 11 MB, el video de 51 MB, 2 videos en un mensaje y 6 archivos | Ninguno entra; cada aviso dice cuál archivo no entró y por qué; el borrador no se pierde | Portal; SQL: ningún mensaje vacío nuevo | 7 |
 | 8 | Bandeja, agente | Responder con un audio o un `.txt` | No le llega al cliente; queda **una nota privada por archivo** con el motivo («su tipo no se admite»). Si el tope de §8.7 está en 50 MB o más, un video de más de 50 MB deja «pesa más de 50 MB» | Bandeja y Portal | 7 |
 | 9 | Portal, cliente A, y Director | Subir la JPEG con GPS; descargarla desde el portal y desde Chatwoot | La copia guardada no tiene GPS ni modelo de teléfono | `exiftool` sobre las dos descargas, en la PC, imprimiendo solo si hay etiquetas GPS | 9 |
-| 10 | Bandeja, agente | En el caso 1, ejecutar la macro «Cerrar caso» | El cliente recibe «Cerramos tu caso RC-…. Si necesitas algo más…» **con su código** (Liquid resuelto) y el caso queda **Cerrado** en el portal, lleguen los dos webhooks en el orden que lleguen | Portal y Bandeja; SQL: hilo `resuelto` con `last_resolved_at` | 10 |
-| 11 | Portal y Bandeja, cliente A y agente | Crear un caso 2 y cerrarlo con el botón nativo «Resolver» | El caso 2 queda Cerrado en el portal, sin mensaje de cierre | Portal | 10 |
+| 10 | Bandeja, agente | En la conversación del caso 1, ejecutar la macro «Cerrar caso (portal)» | La conversación queda resuelta y el caso, **Cerrado** en el portal. La macro no manda nada: el cliente recibe en su caso el **mensaje de cierre del sistema** («Cerramos tu caso RC-…. Si necesitas algo más…»), que escribe el puente cuando la conversación pasa a resuelta. **Ese mensaje depende del cambio pendiente en la PR D**: sin él, la fila pasa con el caso Cerrado y se anota «sin mensaje de cierre» | Portal y Bandeja; SQL: hilo `resuelto` con `last_resolved_at` | 10 |
+| 10b | Bandeja, agente | En una conversación de **otra bandeja** de prueba de la cuenta 2 (WhatsApp o Instagram de prueba si existen; si no, otra bandeja API de prueba), ejecutar «Cerrar caso (portal)» | Solo se resuelve: al contacto no le sale ningún mensaje y en la conversación no aparece ninguno nuevo, salvo la actividad de «resuelta» | Bandeja | M2 de la revisión de la #873 |
+| 11 | Portal y Bandeja, cliente A y agente | Crear un caso 2 y cerrarlo con el botón nativo «Resolver» | El caso 2 queda Cerrado en el portal, con el mismo mensaje de cierre del sistema que la fila 10 (es el mismo evento: la conversación pasa a resuelta) | Portal | 10 |
 | 12 | Portal, cliente A, y Director | **Día 6:** en prueba, mover `last_resolved_at` del caso 1 a hace 6 días (SQL de abajo) y responder en el caso | El mensaje entra, el caso pasa a abierto en el portal y la conversación se reabre en Chatwoot | Portal, Bandeja y SQL | 11 |
-| 13 | Bandeja, agente | Volver a cerrar el caso 1 con la macro | Cerrado otra vez; no hay límite de reaperturas | Portal | 12 |
+| 13 | Bandeja, agente | Volver a cerrar el caso 1 con la macro «Cerrar caso (portal)» | Cerrado otra vez; no hay límite de reaperturas | Portal | 12 |
 | 14 | Portal, cliente A, y Director | **Día 8:** mover `last_resolved_at` del caso 1 a hace 8 días y responder | No entra (`SC003`); el portal ofrece «Crear un caso nuevo», con el número del anterior en la descripción; en Chatwoot no aparece nada | Portal y Bandeja; SQL: sin mensaje nuevo | 11 |
 | 15 | Portal, cliente A | Con los casos 1 y 2 abiertos (reabrir el 2 respondiendo dentro del plazo), escribir en cada uno | Dos conversaciones distintas en Chatwoot; cada mensaje en la suya, sin cruces; un solo contacto | Bandeja; SQL: dos vínculos y un contacto | 4 |
-| 16 | Portal, cliente B | Abrir la URL del caso del cliente A y responder con el id del caso de A | 404 y ningún mensaje; un archivo de A no se puede leer ni adjuntar | Portal; SQL | 8 |
+| 16 | Portal, clientes A y B, y Director | **(a)** Como B, abrir `/portal/soporte/caso/<id del caso de A>`. **(b)** Como A, adjuntar un archivo sin enviar y anotar el `id` que devuelve el permiso de subida (DevTools → Red, la respuesta de la acción). Como B, en su propio caso, cambiar en DevTools el valor del campo oculto `adjuntos` por `[{"id":"<id del archivo de A>","nombre":"x.jpg"}]` y enviar | (a) 404, sin hilo y sin enlaces firmados: el portal solo firma enlaces al pintar un caso, y solo pinta los que salen de `portal_casos_listar` para la sesión. (b) El archivo de A no entra («no entró»): el servidor lo busca solo en la carpeta pendiente de la sesión de B; SQL: ninguna fila nueva en `conversation_message_attachments` para el mensaje de B. Una ruta del depósito no se puede mandar: el formulario solo acepta identificadores y el depósito no tiene políticas para el cliente | Portal; SQL | 8 |
 | 17 | Portal, cliente A | Abrir «Conversaciones anteriores» | El chat viejo se ve completo, plegado y **sin caja de envío**; un envío forzado al chat da «Ahora Soporte funciona por casos» | Portal | 13 |
 | 18 | Studio, admin, y Director | **Chatwoot «caído»:** apagar `chatwoot_portal` en el tenant de prueba, crear un caso con un archivo y encender otra vez | El caso y su archivo quedan guardados y salen a Chatwoot en la corrida siguiente del cron, en orden y sin duplicar. No se apaga la instancia: es compartida con producción | Portal, Bandeja y SQL de la cola | 15 |
 | 19 | Director | **13 meses:** en prueba, mover `created_at` de un archivo del caso 1 a hace 13 meses (SQL de abajo) y disparar el cron de prueba (§3) | La respuesta del cron trae `purgaSoporte` sin errores; el objeto ya no está en el depósito, la fila tiene `purged_at` y el portal muestra «Archivo vencido» | Salida del cron, SQL y Portal | 14 |
@@ -459,9 +469,44 @@ Si algún tramo queda por debajo de 50 MB, lo decide Sam: subir ese tope o bajar
 | 21 | Studio, platform admin, y cliente A | **Apagar después de usar:** apagar `soporte_casos` | El portal vuelve al chat de hoy y los casos no se ven en Soporte; la respuesta del agente con un adjunto en la conversación de un caso no llega al portal; un adjunto en el chat viejo deja la nota de E10-D38 (fila 7 de §3) | Portal y Bandeja | 1 (spec §4.8) |
 | 22 | Studio, admin | `/studio/bandeja` y `/studio/conversaciones` | La tarjeta «Portal → Chatwoot» sin atascados ni alertas del webhook; los hilos de caso, en solo lectura (1c-1) | Pantalla | — |
 
-**«Lock to single conversation».** La fila 15 cae si la bandeja la tiene encendida: el segundo caso iría a la conversación del primero y `chatwoot_portal_vincular` lo frena (23505). El paso 7 de §8.1 lo mide antes.
+**Contacto sin datos (fila 3).** Dentro del contenedor de la web de prueba, que ya tiene el token. Se cambian solo `<n>` (número de la conversación del caso 1) y `<shipping mark de A>` (el del cliente de prueba, sintético). Imprime booleanos y nombres de claves, nunca valores:
 
-**Días 6 y 8 y 13 meses: solo en prueba.** Son **ESCRITURAS** en la base de prueba, con el OK del paso 9 de §8.1, sobre filas del cliente de prueba y del caso que se nombra. En producción no se simulan: la regla de los 7 días la cubre el contrato de la 0574 (6 días entra; 7 justos entra; 7 días y 1 segundo, y 8 días, dan `SC003`) y la purga la cubren el contrato de la 0576 y `purga-soporte.test.ts`. Si Sam quiere verlo en producción, se hace con un caso del cliente de prueba y el reloj de verdad (6 y 8 días), sin escribir en la base.
+```bash
+docker exec -i <contenedor-web> node --input-type=module - <<'EOF'
+const n = <n>;
+const marca = "<shipping mark de A>";
+const { CHATWOOT_URL: o, CHATWOOT_ACCOUNT_ID: a, CHATWOOT_ROUTER_TOKEN: t } = process.env;
+const get = async (r) => {
+  const x = await fetch(`${o}/api/v1/accounts/${a}/${r}`, { headers: { api_access_token: t }, redirect: "error" });
+  if (!x.ok) throw new Error(`HTTP ${x.status}`);
+  return x.json();
+};
+const vacio = (v) => v === null || v === undefined || v === "";
+const conv = await get(`conversations/${n}`);
+const c = (await get(`contacts/${conv.meta.sender.id}`)).payload;
+console.log("identificador dtd-portal:", /^dtd-portal:/.test(c.identifier ?? ""));
+console.log("email vacío:", vacio(c.email));
+console.log("phone_number vacío:", vacio(c.phone_number));
+console.log("claves de additional_attributes:", Object.keys(c.additional_attributes ?? {}).sort().join(",") || "(ninguna)");
+console.log("claves de custom_attributes:", Object.keys(c.custom_attributes ?? {}).sort().join(",") || "(ninguna)");
+console.log("atributos de la conversación:", Object.keys(conv.custom_attributes ?? {}).sort().join(","));
+const msgs = (await get(`conversations/${n}/messages`)).payload;
+console.log("shipping mark en los mensajes:", msgs.some((m) => (m.content ?? "").includes(marca)));
+EOF
+```
+
+**Aceptación 8: lo que ya cubren las pruebas de la PR C y lo que queda para el smoke.** Cubierto, con dobles del depósito y de la base:
+
+- `lib/portal/soporte-casos/__tests__/subida.test.ts`: «el identificador de un archivo que subió otro cliente no existe para esta sesión», «tampoco el de un cliente de otro tenant», «ni un archivo ya registrado en el caso de otro…» y «una ruta en lugar de un identificador no pasa».
+- `lib/portal/soporte-casos/__tests__/lecturas.test.ts`: «cambiar el id del hilo por el de otro cliente no sirve…», «con el tenant de la sesión, el hilo de otro tenant no entrega mensajes ni archivos» y «una fila que apunta a una ruta fuera de la carpeta del hilo no se firma…».
+- `app/portal/(app)/soporte/__tests__/actions.test.ts`: «un cliente no adjunta el archivo que subió otro…», «el formulario no puede mandar una ruta: solo identificadores» y «otro cliente del mismo tenant no responde en el caso: SC004…».
+- `app/portal/(app)/soporte/__tests__/pantallas.test.tsx`: «aceptación 8: con el id de un caso de otro cliente es un 404…».
+
+**Queda para el smoke** (fila 16): que el Storage propio y la sesión real se comporten igual: la carpeta pendiente por sesión, el 404 con el id ajeno y ningún enlace firmado.
+
+**«Lock to single conversation».** La fila 15 cae si la bandeja la tiene encendida: el segundo caso iría a la conversación del primero y `chatwoot_portal_vincular` lo frena (23505). El ensayo en seco del paso 6 de §8.1 lo mide antes de aplicar.
+
+**Días 6 y 8 y 13 meses: solo en prueba.** Son **ESCRITURAS** en la base de prueba, con el OK del paso 10 de §8.1, sobre filas del cliente de prueba y del caso que se nombra. En producción no se simulan: la regla de los 7 días la cubre el contrato de la 0574 (6 días entra; 7 justos entra; 7 días y 1 segundo, y 8 días, dan `SC003`) y la purga la cubren el contrato de la 0576 y `purga-soporte.test.ts`. Si Sam quiere verlo en producción, se hace con un caso del cliente de prueba y el reloj de verdad (6 y 8 días), sin escribir en la base.
 
 ```sql
 -- ESCRITURA (prueba): el cierre del caso hace N días. El sello lo pone un trigger «before update of
