@@ -1,0 +1,96 @@
+# Handoff · SDD-0687 §24 · PDF de la factura y comprobante del Portal en dólares, con la tasa (2026-12-02)
+
+- Owner: Worker (subagente del Director), sesión `worker-pdf-factura-en-dolares`.
+- Worktree aislado del agente; rama `SoftAgentes/pdf-factura-en-dolares`, base `origin/main` 2ea8d3bc2 (con la #870).
+- SDD: `docs/specs/0687-rebrand-cifras-formato-ve/spec.md`, addendum §24.
+- Permisos del encargo: push de la rama propia y PR a `main`. Sin merge ni publicación.
+- Carril: con revisión previa (montos de facturación en documentos para el cliente).
+
+## OBJETIVO ORIGINAL
+
+Decisión de Sam (2026-12-01), «En dólares, con la tasa»: «El PDF muestra los
+montos en USD convertidos con la tasa de la factura, y una línea de referencia
+con el total en Bs y la tasa. No cambia la factura guardada.» Alcance: PDF de
+la factura (Studio y Portal), comprobante del Portal y recibo de cobro si
+muestra montos de una factura VES. Sin tocar datos guardados, numeración, RIF
+ni campos legales; avisar antes si un texto dice que el documento es fiscal o
+en Bs por exigencia legal.
+
+## COMPLETADO
+
+- `lib/studio/pdf/factura-pdf.tsx`: `papelEnDolares` (puro) decide cómo se
+  escribe cada monto y el pie; `FacturaDocument` lo usa en precio, monto de
+  línea, base/subtotal, IVA, total, abonado, saldo, nota de anulada y nota de
+  descuadre, y agrega la línea de referencia. `calcularTotales` no cambia
+  (descuadre y saldo siguen en la moneda guardada). Entrada nueva opcional:
+  `fxRateSource`.
+- Rutas del PDF (Studio y Portal): pasan `fxRateSource`.
+- `lib/shared/montos-en-dolares.ts`: `lineaReferenciaEnMonedaOriginal`
+  («Referencia: total Bs. X a tasa Y (fuente, fecha)»; sin tasa
+  «Referencia: total Bs. X · Sin tasa»; USD/USDT sin línea).
+- Comprobante del Portal: montos con `formatoEnDolares` (§23) y la misma línea
+  de referencia.
+- Spec 0687 §24.
+
+## Revisión de textos legales (lo pidió el Director)
+
+- Ningún texto visible del PDF ni del comprobante dice que el documento sea
+  fiscal o que vaya en Bs por exigencia legal. El comprobante dice «No
+  constituye factura fiscal» (sin cambio).
+- El comentario de código de `factura-pdf.tsx` llama a la factura «documento
+  fiscal» al justificar la excepción del RIF del emisor (SDD-0297). No es texto
+  del papel; no se cambió.
+- **Recibo de cobro** (`/studio/cobranzas/recibo/[code]`): no muestra montos de
+  la factura, solo el monto recibido en la moneda del pago, y su texto es copia
+  legal exacta (COPY §2, «NO constituye factura fiscal»). No se tocó.
+
+## VALIDACIÓN
+
+| Comprobación | Resultado |
+|---|---|
+| `pnpm exec tsc --noEmit -p .` | PASÓ |
+| `eslint --max-warnings=0` de los 8 archivos tocados | PASÓ |
+| `vitest run lib/shared lib/portal app/portal lib/studio/pdf app/studio/(app)/facturacion app/studio/_components` | PASÓ (278 archivos, 3905 pruebas) |
+| Mutante: el papel escribe los montos en la moneda guardada | 3 casos en rojo |
+| Mutante: el papel sin la línea de referencia | 2 casos en rojo |
+| Mutante: el comprobante en la moneda guardada | 4 casos en rojo |
+| `pnpm docs:check`, `pnpm sdd:check` | PASÓ |
+| `pnpm verify` completo | NO EJECUTADO localmente (lo cubre el CI) |
+| PDF real abierto en un visor con una factura VES | NO EJECUTADO |
+
+## COMMITS
+
+Ver la rama; commits selectivos con co-autoría.
+
+## PR / BRANCH
+
+Rama `SoftAgentes/pdf-factura-en-dolares`; PR a `main` (carril con revisión previa).
+
+## PENDIENTES DE ESTA TAREA
+
+- Revisión independiente y CI verde en la cabeza exacta (los lanza el Director).
+- Abrir el PDF real (Studio y Portal) y el comprobante con una factura VES con
+  tasa y otra sin tasa, y mirar que la línea de referencia y los montos con
+  «Sin tasa» caben en sus columnas.
+
+## FUERA DE ALCANCE DETECTADO
+
+- Recibo de cobro: el monto del pago en VES se imprime en VES. Si Sam lo
+  quiere en USD con la tasa del recibo, es copia legal (COPY §2) y pide su OK.
+- La fecha de la referencia es la de emisión: `invoices` no guarda la fecha de
+  la tasa. Si se quiere la fecha exacta de la tasa, pide una columna nueva
+  (migración).
+- Los formularios en la moneda de la factura y el saldo por cliente
+  (`client_outstanding`) siguen listados en el handoff de la §23.
+
+## Impacto documental
+
+- Actualizado: `docs/specs/0687-rebrand-cifras-formato-ve/spec.md` §24.
+- No aplica: `project-rules.md` (la regla «todo en dólares» ya está; esto la
+  aplica a los impresos), BRAND y diseño.
+
+## HANDOFF AL DIRECTOR
+
+Listo para revisión independiente. Mirar sobre todo que `calcularTotales` no
+cambió (el descuadre y el saldo siguen en la moneda guardada) y que la línea
+de referencia usa la fecha de emisión.
