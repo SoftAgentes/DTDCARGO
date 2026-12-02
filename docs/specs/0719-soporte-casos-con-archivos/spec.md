@@ -197,8 +197,11 @@ cliente de la sesión. Las fotos se ven en el hilo; el PDF y el video se abren o
 ### 4.6 Cerrar el caso (S-10)
 
 - El botón «Resolver» de Chatwoot cierra el caso: `conversation_status_changed` → `resuelto` (ya existe).
-- Para que el botón diga lo que es, se crea en Chatwoot la **macro «Cerrar caso»**: envía el mensaje de
-  cierre al cliente y resuelve la conversación. La crea un guion idempotente por la API de cuenta
+- Para que el botón diga lo que es, se crea en Chatwoot la **macro «Cerrar caso (portal)»**, cuya única
+  acción es resolver la conversación. El mensaje de cierre no lo manda la macro: las macros de Chatwoot son de
+  toda la cuenta y una que escriba le hablaría también a clientes de WhatsApp o Instagram (revisión de la
+  #873). Lo escribe el sistema en el hilo del caso cuando la conversación pasa a resuelta (PR D), una vez por
+  cierre, con el código del caso. La crea un guion idempotente por la API de cuenta
   (`scripts/chatwoot/`), que corre el Director contra el VPS; no va en la migración.
 - Texto del mensaje de cierre: «Cerramos tu caso \<código\>. Si necesitas algo más sobre este mismo tema,
   respóndenos aquí dentro de los próximos 7 días y lo reabrimos.»
@@ -363,7 +366,8 @@ La migración en producción y encender `soporte_casos` piden el OK nominal de S
 7. Un archivo no permitido o más pesado que el tope no entra, y cada lado se entera del motivo.
 8. Un archivo de otro cliente no se puede leer ni adjuntar: ni adivinando la ruta ni cambiando el id del hilo.
 9. Una foto JPEG subida con ubicación GPS queda guardada sin ella.
-10. «Resolver» o la macro «Cerrar caso» dejan el caso «Cerrado» en el portal.
+10. «Resolver» o la macro «Cerrar caso (portal)» dejan el caso «Cerrado» en el portal, y el cliente recibe el
+    mensaje de cierre con su número; en una conversación de WhatsApp la macro solo resuelve.
 11. El cliente responde al día 6 y el caso se reabre en los dos lados; al día 8 no entra y se le ofrece un caso nuevo.
 12. El equipo cierra otra vez un caso reabierto, sin límite.
 13. El chat viejo se ve y no acepta mensajes.
@@ -390,7 +394,7 @@ Solo estas rutas cambian. Cualquier otra se agrega aquí antes de tocarla.
 - `supabase/migrations-baseline.json` (la espera de la migración)
 - `supabase/pending-migration-symbol-declarations.json` (el gate de símbolos lo exige, PR C)
 - Los handoffs de cada PR: `.agents/handoffs/0719-*.md`
-- `scripts/chatwoot/` (macro «Cerrar caso»)
+- `scripts/chatwoot/` (macro «Cerrar caso (portal)»)
 - Las pruebas vecinas de cada archivo y `.agents/handoffs/0719-soporte-casos-con-archivos.md`
 
 ## 10. Riesgos
