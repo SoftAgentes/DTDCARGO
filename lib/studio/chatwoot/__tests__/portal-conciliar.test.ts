@@ -81,12 +81,14 @@ interface Base {
   marcas: { conversacion: string; hasta: number | null }[];
   llamadas: string[];
 }
-function base(opciones: { pendientes?: unknown[]; porConciliar?: { error: { code: string } } } = {}): Base {
+function base(
+  opciones: { pendientes?: unknown[]; porConciliar?: { error: { code: string } }; estado?: Record<string, unknown> } = {},
+): Base {
   const b: Base = { rpc: vi.fn(), escritos: new Set(), orden: [], marcas: [], llamadas: [] };
   b.rpc.mockImplementation(async (nombre: string, args: Record<string, unknown>) => {
     b.llamadas.push(nombre);
     if (nombre === "chatwoot_registrar_evento") return { data: [{ nuevo: false, aplicado: true, client_id: null }], error: null };
-    if (nombre === "chatwoot_portal_estado_hilo") return { data: [{ resultado: "igual", estado: "abierto" }], error: null };
+    if (nombre === "chatwoot_portal_estado_hilo") return { data: [opciones.estado ?? { resultado: "igual", estado: "abierto" }], error: null };
     if (nombre === "chatwoot_portal_por_conciliar") {
       if (opciones.porConciliar) return { data: null, error: opciones.porConciliar.error };
       return { data: opciones.pendientes ?? [], error: null };
@@ -144,6 +146,27 @@ describe("estadoAlPortal · SDD-0586 1c-2", () => {
     const b = base();
     await estadoAlPortal(ctx(b), evento(), registro);
     expect(b.rpc).toHaveBeenCalledWith("chatwoot_portal_estado_hilo", { p_tenant_id: T1, p_chatwoot_conversation_id: CONV });
+  });
+
+  it("SDD-0719: si la base escribió el cierre del caso, avisa al cliente «Cerramos tu caso <código>» una vez", async () => {
+    const b = base({ estado: { resultado: "actualizado", estado: "resuelto", cierre_cliente_id: CLIENTE, cierre_codigo: "DTD-CASO-1" } });
+    await estadoAlPortal(ctx(b), evento(), registro);
+    expect(push.notifyClientReplyPush).toHaveBeenCalledTimes(1);
+    expect(push.notifyClientReplyPush).toHaveBeenCalledWith(expect.anything(), {
+      clientId: CLIENTE,
+      body: "Cerramos tu caso DTD-CASO-1",
+    });
+  });
+
+  it("SDD-0719: sin cierre escrito (repetido, reabierto, sin caso o sin soporte_casos) no hay push", async () => {
+    for (const estado of [
+      { resultado: "igual", estado: "resuelto", cierre_cliente_id: null, cierre_codigo: null },
+      { resultado: "actualizado", estado: "abierto", cierre_cliente_id: null, cierre_codigo: null },
+      { resultado: "actualizado", estado: "resuelto" },
+    ]) {
+      await estadoAlPortal(ctx(base({ estado })), evento(), registro);
+    }
+    expect(push.notifyClientReplyPush).not.toHaveBeenCalled();
   });
 
   it("en el reproceso (sin bandeja y con el estado de relleno) igual le pregunta a la base", async () => {

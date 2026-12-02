@@ -10,6 +10,7 @@ import {
   estadoDelHilo,
   interpretarMensajePortal,
   type MensajePortal,
+  type OpcionesRespuesta,
 } from "./portal-manejadores";
 import { obtenerConversacion, paginaMensajes } from "./router-api";
 import { aplicarConversacion } from "./webhook-procesar";
@@ -39,6 +40,13 @@ import { aplicarConversacion } from "./webhook-procesar";
 
 export const TOPE_HILOS = 20;
 export const TOPE_PAGINAS = 5;
+/**
+ * SDD-0719 (revisión de la #872): el tiempo total para descargar adjuntos en una corrida. El cron
+ * corre cada 5 min (infra/dtd-cargo/cron/crontab) y su curl corta a los 290 s sin parar el servidor;
+ * con este plazo, una corrida no pasa por descargas de los ~60 s, y el cron además no se solapa
+ * consigo mismo (route.ts). Lo que no alcanzó lo retoma la próxima corrida, sin contarlo como intento.
+ */
+export const PLAZO_DESCARGAS_MS = 60_000;
 
 export interface ResultadoConciliar {
   hilos: number;
@@ -64,6 +72,7 @@ export async function conciliarHilo(
   cfg: ChatwootPortalConfig,
   hilo: Pendiente,
   topePaginas = TOPE_PAGINAS,
+  opciones: OpcionesRespuesta = {},
 ): Promise<{ traidas: number; completo: boolean }> {
   const conversacionId = hilo.chatwoot_conversation_id;
 
@@ -107,7 +116,7 @@ export async function conciliarHilo(
   let traidas = 0;
   for (const m of [...juntados.values()].sort((a, b) => a.id - b.id)) {
     if (!esRespuestaDelEquipo(m, cfg.inboxPortalId)) continue;
-    if ((await escribirRespuestaPortal(admin, cfg, conversacionId, m)) === "insertado") traidas += 1;
+    if ((await escribirRespuestaPortal(admin, cfg, conversacionId, m, opciones)) === "insertado") traidas += 1;
   }
 
   // 3. La marca, solo si se llegó.
@@ -122,7 +131,11 @@ export async function conciliarHilo(
   return { traidas, completo };
 }
 
-export async function conciliarPortal(admin: SupabaseClient, topeHilos = TOPE_HILOS): Promise<ResultadoConciliar> {
+export async function conciliarPortal(
+  admin: SupabaseClient,
+  topeHilos = TOPE_HILOS,
+  plazoDescargasMs = PLAZO_DESCARGAS_MS,
+): Promise<ResultadoConciliar> {
   const cfg = chatwootPortalConfig();
   if (!cfg) return { ...VACIO, omitido: "sin_configurar" };
   const flags = await listFeatureFlags(admin, cfg.tenantId);
@@ -140,10 +153,11 @@ export async function conciliarPortal(admin: SupabaseClient, topeHilos = TOPE_HI
   }
 
   const r: ResultadoConciliar = { ...VACIO };
+  const hasta = Date.now() + plazoDescargasMs;
   for (const hilo of (data ?? []) as Pendiente[]) {
     r.hilos += 1;
     try {
-      const h = await conciliarHilo(admin, cfg, hilo);
+      const h = await conciliarHilo(admin, cfg, hilo, TOPE_PAGINAS, { hasta });
       r.traidas += h.traidas;
       if (h.completo) r.completos += 1;
       else r.faltanPaginas += 1;
