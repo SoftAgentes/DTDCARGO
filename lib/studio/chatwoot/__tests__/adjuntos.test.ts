@@ -9,7 +9,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 
 import {
+  conTurnoDeVideo,
   descargarDeChatwoot,
+  TIMEOUT_DESCARGA_MS,
   descarteSinDescargar,
   interpretarAdjuntos,
   MAX_REDIRECCIONES,
@@ -134,5 +136,106 @@ describe("revisarDescargado", () => {
     const pdf = new TextEncoder().encode("%PDF-1.4\n%%EOF\n");
     const r = await revisarDescargado(pdf, null);
     expect(r.ok && r.archivo.nombre).toBe("archivo.pdf");
+  });
+});
+
+describe("descargarDeChatwoot (revisión de la #872)", () => {
+  it("otro puerto es otro origen, y una redirección al mismo host por otro puerto no se sigue", async () => {
+    const espia = servir({ [`${ORIGEN}/r`]: () => new Response(null, { status: 302, headers: { location: "https://chat.ejemplo.test:8443/x" } }) });
+    expect(await descargarDeChatwoot(ORIGEN, "https://chat.ejemplo.test:8443/x")).toEqual({ ok: false, motivo: "origen" });
+    expect(espia).not.toHaveBeenCalled();
+    expect(await descargarDeChatwoot(ORIGEN, `${ORIGEN}/r`)).toEqual({ ok: false, motivo: "origen" });
+    expect(espia).toHaveBeenCalledTimes(1);
+  });
+
+  it("3xx sin Location y 4xx son definitivos; 408, 429 y 5xx, transitorios", async () => {
+    servir({
+      [`${ORIGEN}/a`]: () => new Response(null, { status: 302 }),
+      [`${ORIGEN}/b`]: () => new Response("x", { status: 403 }),
+      [`${ORIGEN}/c`]: () => new Response("x", { status: 429 }),
+      [`${ORIGEN}/d`]: () => new Response("x", { status: 408 }),
+    });
+    expect(await descargarDeChatwoot(ORIGEN, `${ORIGEN}/a`)).toEqual({ ok: false, motivo: "origen" });
+    expect(await descargarDeChatwoot(ORIGEN, `${ORIGEN}/b`)).toEqual({ ok: false, motivo: "rechazado" });
+    expect(await descargarDeChatwoot(ORIGEN, `${ORIGEN}/c`)).toEqual({ ok: false, error: "http_429" });
+    expect(await descargarDeChatwoot(ORIGEN, `${ORIGEN}/d`)).toEqual({ ok: false, error: "http_408" });
+  });
+
+  it(`corta a los ${TIMEOUT_DESCARGA_MS / 1000} s con la señal del fetch: «tiempo», que cuenta como intento`, async () => {
+    vi.useFakeTimers();
+    try {
+      let senal: AbortSignal | undefined;
+      vi.stubGlobal("fetch", vi.fn((_u: unknown, init?: RequestInit) => {
+        senal = init?.signal ?? undefined;
+        return new Promise<Response>((_r, rechazar) => senal?.addEventListener("abort", () => rechazar(new DOMException("abortado", "AbortError"))));
+      }));
+      const p = descargarDeChatwoot(ORIGEN, `${ORIGEN}/lento`);
+      await vi.advanceTimersByTimeAsync(TIMEOUT_DESCARGA_MS - 1);
+      expect(senal?.aborted).toBe(false);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(senal?.aborted).toBe(true);
+      expect(await p).toEqual({ ok: false, error: "tiempo" });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("con un plazo más corto que el tiempo de descarga, el corte es «sin_tiempo» (no cuenta)", async () => {
+    vi.useFakeTimers();
+    try {
+      vi.stubGlobal("fetch", vi.fn((_u: unknown, init?: RequestInit) =>
+        new Promise<Response>((_r, rechazar) => init?.signal?.addEventListener("abort", () => rechazar(new DOMException("abortado", "AbortError")))),
+      ));
+      const p = descargarDeChatwoot(ORIGEN, `${ORIGEN}/lento`, 1000, { hasta: Date.now() + 5_000 });
+      await vi.advanceTimersByTimeAsync(5_000);
+      expect(await p).toEqual({ ok: false, error: "sin_tiempo" });
+      // Sin plazo por delante, ni empieza.
+      expect(await descargarDeChatwoot(ORIGEN, `${ORIGEN}/x`, 1000, { hasta: Date.now() })).toEqual({ ok: false, error: "sin_tiempo" });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("un largo declarado que miente no rompe la lectura (de más y de menos)", async () => {
+    const cuerpo = (n: number) =>
+      new ReadableStream<Uint8Array>({
+        start(c) {
+          c.enqueue(new Uint8Array(n).fill(1));
+          c.enqueue(new Uint8Array(n).fill(2));
+          c.close();
+        },
+      });
+    servir({
+      [`${ORIGEN}/menos`]: () => new Response(cuerpo(10), { headers: { "content-length": "15" } }),
+      [`${ORIGEN}/mas`]: () => new Response(cuerpo(10), { headers: { "content-length": "50" } }),
+    });
+    const menos = await descargarDeChatwoot(ORIGEN, `${ORIGEN}/menos`);
+    const mas = await descargarDeChatwoot(ORIGEN, `${ORIGEN}/mas`);
+    const esperado = new Uint8Array([...new Array(10).fill(1), ...new Array(10).fill(2)]);
+    expect(menos.ok && menos.bytes).toEqual(esperado);
+    expect(mas.ok && mas.bytes).toEqual(esperado);
+  });
+});
+
+describe("conTurnoDeVideo", () => {
+  it("lo que trae video va de a uno, aunque falle; lo demás no espera", async () => {
+    const orden: string[] = [];
+    let soltar!: () => void;
+    const espera = new Promise<void>((r) => (soltar = r));
+    const a = conTurnoDeVideo(true, async () => {
+      orden.push("a");
+      await espera;
+      throw new Error("falla a");
+    });
+    const b = conTurnoDeVideo(true, async () => orden.push("b"));
+    const c = conTurnoDeVideo(false, async () => orden.push("c"));
+    await c;
+    await new Promise((r) => setTimeout(r, 0));
+    // b espera a que termine a; c no esperó a nadie.
+    expect([...orden].sort()).toEqual(["a", "c"]);
+    soltar();
+    await expect(a).rejects.toThrow("falla a");
+    await b;
+    expect(orden.at(-1)).toBe("b");
   });
 });

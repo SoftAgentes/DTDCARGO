@@ -9,6 +9,7 @@ import { depositoDeSupabase } from "@/lib/portal/soporte-casos/deposito";
 import { listFeatureFlags } from "@/lib/studio/feature-flags-queries";
 import { drainOperarioPushOutbox, enqueueUserPush } from "@/lib/studio/notify/operario-push-outbox";
 import type { ChatwootError } from "./chatwoot-types";
+import { conTurnoDeVideo } from "./adjuntos";
 import { chatwootPortalConfig, type ChatwootPortalConfig } from "./config";
 import {
   buscarContactoPortal,
@@ -296,14 +297,18 @@ async function enviarUno(admin: SupabaseClient, cfg: ChatwootPortalConfig, fila:
     const m = await crearMensajeEntrante(cfg, conversacionId, { texto: fila.cuerpo, sourceId });
     return m.ok ? { ok: true, chatwootMessageId: m.data } : falloPost("mensaje", m.error);
   }
-  const contenido = await contenidoDelMensaje(admin, cfg, fila);
-  // Un archivo que no está en el depósito: no sale incompleto; se reintenta y, si sigue, queda atascado.
-  if (!contenido) return { ok: false, codigo: "mensaje_archivo_no_disponible", incierto: false };
-  const m =
-    contenido.archivos.length > 0
-      ? await crearMensajeEntranteConArchivos(cfg, conversacionId, { texto: contenido.texto, sourceId, archivos: contenido.archivos })
-      : await crearMensajeEntrante(cfg, conversacionId, { texto: contenido.texto, sourceId });
-  return m.ok ? { ok: true, chatwootMessageId: m.data } : falloPost("mensaje", m.error);
+  const destino = conversacionId;
+  // Un mensaje con video espera su turno en el proceso: leerlo del depósito y subirlo, de a uno.
+  return conTurnoDeVideo(fila.con_video === true, async (): Promise<Intento> => {
+    const contenido = await contenidoDelMensaje(admin, cfg, fila);
+    // Un archivo que no está en el depósito: no sale incompleto; se reintenta y, si sigue, queda atascado.
+    if (!contenido) return { ok: false, codigo: "mensaje_archivo_no_disponible", incierto: false };
+    const m =
+      contenido.archivos.length > 0
+        ? await crearMensajeEntranteConArchivos(cfg, destino, { texto: contenido.texto, sourceId, archivos: contenido.archivos })
+        : await crearMensajeEntrante(cfg, destino, { texto: contenido.texto, sourceId });
+    return m.ok ? { ok: true, chatwootMessageId: m.data } : falloPost("mensaje", m.error);
+  });
 }
 
 async function marcar(admin: SupabaseClient, cfg: ChatwootPortalConfig, fila: Tomado, r: Intento): Promise<void> {

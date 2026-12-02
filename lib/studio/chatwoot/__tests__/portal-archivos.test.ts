@@ -61,6 +61,7 @@ vi.mock("@/lib/portal/soporte-casos/base", async (original) => ({
 }));
 
 import { conciliarHilo } from "../portal-conciliar";
+import { TOPE_INTENTOS_ADJUNTO } from "../adjuntos";
 import { enviarPortalPendientes, LINEA_ARCHIVO_VENCIDO } from "../portal";
 import { escribirRespuestaPortal, interpretarMensajePortal, NOTA_ADJUNTO, PUSH_SOLO_ARCHIVO, responderAlPortal } from "../portal-manejadores";
 import { notaArchivoNoEntregado } from "../adjuntos";
@@ -92,7 +93,7 @@ let PNG: Uint8Array;
 let JPEG_CON_EXIF: Uint8Array;
 const PDF = new TextEncoder().encode("%PDF-1.4\n1 0 obj\n<<>>\nendobj\ntrailer\n<<>>\n%%EOF\n");
 const TXT = new TextEncoder().encode("esto es texto plano, no un archivo permitido");
-function mp4(peso: number): Uint8Array {
+function mp4(peso: number): Uint8Array<ArrayBuffer> {
   const b = new Uint8Array(peso);
   b.set([0, 0, 0, 0x18, 0x66, 0x74, 0x79, 0x70, 0x6d, 0x70, 0x34, 0x32, 0, 0, 0, 0, 0x6d, 0x70, 0x34, 0x32, 0x69, 0x73, 0x6f, 0x6d]);
   return b;
@@ -100,7 +101,8 @@ function mp4(peso: number): Uint8Array {
 
 // ─── Chatwoot como servidor de archivos (las URL de ActiveStorage) ───────────
 const servidor = new Map<string, () => Response>();
-const fetchSpy = vi.fn(async (entrada: unknown) => {
+const fetchSpy = vi.fn(async (entrada: unknown, _init?: RequestInit) => {
+  void _init;
   const url = entrada instanceof URL ? entrada.href : String(entrada);
   const r = servidor.get(url);
   if (!r) throw new TypeError("red");
@@ -155,6 +157,8 @@ interface FilaRespuesta {
 function base(opciones: {
   respuestas?: FilaRespuesta[];
   registrar?: (args: Record<string, unknown>) => string;
+  /** Cuántos intentos devuelve `chatwoot_portal_adjunto_fallo` (lo que ya lleva el adjunto + 1). */
+  intentos?: number;
   tandas?: Record<string, unknown>[][];
   tomarSinTope?: boolean;
   contactos?: { identificador: string; chatwoot_contact_id: number | null; chatwoot_source_id: string | null }[];
@@ -166,6 +170,8 @@ function base(opciones: {
     switch (nombre) {
       case "chatwoot_portal_respuesta":
         return { data: [respuestas.shift() ?? { resultado: "duplicado" }], error: null };
+      case "chatwoot_portal_adjunto_fallo":
+        return { data: opciones.intentos ?? 1, error: null };
       case "chatwoot_portal_adjunto_registrar":
         return { data: opciones.registrar ? opciones.registrar(args) : "registrado", error: null };
       case "chatwoot_portal_tomar":
@@ -437,6 +443,7 @@ describe("la vuelta con archivos (§4.5)", () => {
     const admin = base({ respuestas: [insertadoCaso()] });
     await expect(escribirRespuestaPortal(admin, cfg(), CONV, respuesta({ attachments: [adjunto(92, "caido.png")] }))).rejects.toThrow("adjunto_descarga_red");
     expect(api.crearNotaPrivada).not.toHaveBeenCalled();
+    expect(llamadasA(admin, "chatwoot_portal_adjunto_fallo")).toEqual([{ p_tenant_id: T1, p_chatwoot_attachment_id: 92, p_error: "red" }]);
     // El push ya salió con el mensaje: el reintento da duplicado y no avisa otra vez.
     expect(push.notifyClientReplyPush).toHaveBeenCalledTimes(1);
   });
@@ -655,6 +662,10 @@ describe("la ida de un caso (§4.4)", () => {
     expect(api.crearContactoPortal).toHaveBeenCalledTimes(1);
     expect(api.crearConversacionPortal).toHaveBeenCalledTimes(2);
     expect(api.crearConversacionPortal.mock.calls[1][1]).toMatchObject({ contactoId: 41, atributos: { caso: "RC-2026-002" } });
+    expect(api.crearMensajeEntrante.mock.calls.map((c) => c[2].texto)).toEqual([
+      "Caso RC-2026-001 · Caja rota\n\nLa caja llegó abierta.",
+      "Caso RC-2026-002 · Caja rota\n\nLa caja llegó abierta.",
+    ]);
   });
 
   it("toma de a un video por corrida: la segunda vuelta pide p_max_videos 0", async () => {
@@ -675,5 +686,154 @@ describe("la ida de un caso (§4.4)", () => {
     expect(llamadas[0]).toHaveProperty("p_max_videos", 1);
     expect(llamadas.slice(1).every((a) => !("p_max_videos" in a))).toBe(true);
     expect(api.crearMensajeEntrante).toHaveBeenCalledWith(expect.anything(), CONV, { texto: "La caja llegó abierta.", sourceId: `dtd:${MENSAJE_STUDIO}` });
+  });
+});
+
+// ═══ Revisión de la #872 ════════════════════════════════════════════════════
+describe("la vuelta: reintentos con tope (M2), plazo y turno de video", () => {
+  it("un 5xx suma un intento y lanza; al llegar al tope deja la nota y la conciliación avanza", async () => {
+    servidor.set(blobUrl("caido.png"), () => new Response("x", { status: 502 }));
+    const antes = base({ respuestas: [insertadoCaso()], intentos: TOPE_INTENTOS_ADJUNTO - 1 });
+    await expect(escribirRespuestaPortal(antes, cfg(), CONV, respuesta({ attachments: [adjunto(96, "caido.png")] }))).rejects.toThrow(
+      "adjunto_descarga_http_502",
+    );
+    expect(llamadasA(antes, "chatwoot_portal_adjunto_fallo")[0]).toMatchObject({ p_chatwoot_attachment_id: 96, p_error: "http_502" });
+    expect(api.crearNotaPrivada).not.toHaveBeenCalled();
+
+    const tope = base({ respuestas: [insertadoCaso({ resultado: "duplicado", cliente_id: CLIENTE })], intentos: TOPE_INTENTOS_ADJUNTO });
+    expect(await escribirRespuestaPortal(tope, cfg(), CONV, respuesta({ attachments: [adjunto(96, "caido.png")] }))).toBe("duplicado");
+    expect(api.crearNotaPrivada).toHaveBeenCalledWith(expect.anything(), CONV, {
+      texto: notaArchivoNoEntregado("reintentos"),
+      sourceId: `dtd:nota:adjunto:${MSG}:96`,
+    });
+  });
+
+  it("una redirección sin Location o un 403 son definitivos: nota, sin sumar intentos", async () => {
+    servidor.set(blobUrl("sin.png"), () => new Response(null, { status: 302 }));
+    servidor.set(blobUrl("prohibido.png"), () => new Response("no", { status: 403 }));
+    const admin = base({ respuestas: [insertadoCaso()] });
+    await escribirRespuestaPortal(admin, cfg(), CONV, respuesta({ attachments: [adjunto(97, "sin.png"), adjunto(98, "prohibido.png")] }));
+    expect(llamadasA(admin, "chatwoot_portal_adjunto_fallo")).toHaveLength(0);
+    expect(api.crearNotaPrivada.mock.calls.map((c) => c[2].texto)).toEqual([
+      notaArchivoNoEntregado("origen"),
+      notaArchivoNoEntregado("rechazado"),
+    ]);
+  });
+
+  it("sin plazo por delante no descarga ni suma intento: lanza para la próxima corrida", async () => {
+    servidor.set(blobUrl("a.png"), archivo(PNG));
+    const admin = base({ respuestas: [insertadoCaso()] });
+    await expect(
+      escribirRespuestaPortal(admin, cfg(), CONV, respuesta({ attachments: [adjunto(99, "a.png")] }), { hasta: Date.now() - 1 }),
+    ).rejects.toThrow("adjunto_sin_tiempo");
+    expect(fetchSpy).not.toHaveBeenCalled();
+    expect(llamadasA(admin, "chatwoot_portal_adjunto_fallo")).toHaveLength(0);
+  });
+
+  it("la conciliación: un adjunto definitivo deja la nota y la marca avanza; sin plazo, la marca no se mueve", async () => {
+    servidor.set(blobUrl("prohibido.png"), () => new Response("no", { status: 403 }));
+    const fila = {
+      id: MSG, content: "Mira esto.", content_type: "text", message_type: 1, private: false, source_id: null,
+      created_at: Date.parse(CREADO) / 1000, conversation_id: CONV, inbox_id: INBOX_PORTAL,
+      sender_type: "User", sender_id: 7, sender: { id: 7, type: "user" },
+      attachments: [adjunto(110, "prohibido.png")],
+    };
+    api.obtenerConversacion.mockResolvedValue({
+      ok: true,
+      data: { id: CONV, inboxId: INBOX_PORTAL, estado: "open", noLeidos: 0, asignadoId: null, ultimaActividad: null, fuenteActualizada: 1, telefonoUltimos10: null },
+    });
+    api.paginaMensajes.mockImplementation(async (_c: unknown, _conv: number, antes: number | null) => ({ ok: true, data: antes === null ? [fila] : [] }));
+    const admin = base({ respuestas: [insertadoCaso()] });
+    expect(await conciliarHilo(admin, cfg(), { conversation_id: HILO, chatwoot_conversation_id: CONV, conciliado_hasta: null })).toEqual({ traidas: 1, completo: true });
+    expect(llamadasA(admin, "chatwoot_portal_marcar_conciliado")).toHaveLength(1);
+    expect(api.crearNotaPrivada).toHaveBeenCalledWith(expect.anything(), CONV, expect.objectContaining({ texto: notaArchivoNoEntregado("rechazado") }));
+
+    const sinPlazo = base({ respuestas: [insertadoCaso()] });
+    servidor.set(blobUrl("bien.png"), archivo(PNG));
+    fila.attachments = [adjunto(111, "bien.png")];
+    await expect(
+      conciliarHilo(sinPlazo, cfg(), { conversation_id: HILO, chatwoot_conversation_id: CONV, conciliado_hasta: null }, 5, { hasta: Date.now() - 1 }),
+    ).rejects.toThrow("adjunto_sin_tiempo");
+    expect(llamadasA(sinPlazo, "chatwoot_portal_marcar_conciliado")).toHaveLength(0);
+  });
+
+  it("dos respuestas con video a la vez: la segunda descarga empieza cuando terminó la primera", async () => {
+    const orden: string[] = [];
+    let soltar!: () => void;
+    const espera = new Promise<void>((r) => (soltar = r));
+    servidor.set(blobUrl("v1.mp4"), () => {
+      orden.push("v1:inicio");
+      return new Response(
+        new ReadableStream<Uint8Array>({
+          async start(c) {
+            await espera;
+            c.enqueue(mp4(2048));
+            orden.push("v1:fin");
+            c.close();
+          },
+        }),
+      );
+    });
+    servidor.set(blobUrl("v2.mp4"), () => {
+      orden.push("v2:inicio");
+      return archivo(mp4(2048))();
+    });
+    const a1 = base({ respuestas: [insertadoCaso()] });
+    const a2 = base({ respuestas: [insertadoCaso({ mensaje_id: "70000000-0000-4000-8000-0000000000ee" })] });
+    const p1 = escribirRespuestaPortal(a1, cfg(), CONV, respuesta({ attachments: [adjunto(120, "v1.mp4", { file_type: "video" })] }));
+    const p2 = escribirRespuestaPortal(a2, cfg(), CONV, respuesta({ id: MSG + 1, attachments: [adjunto(121, "v2.mp4", { file_type: "video" })] }));
+    await new Promise((r) => setTimeout(r, 20));
+    expect(orden).toEqual(["v1:inicio"]);
+    soltar();
+    await Promise.all([p1, p2]);
+    expect(orden).toEqual(["v1:inicio", "v1:fin", "v2:inicio"]);
+  });
+});
+
+describe("la vuelta sin texto: el push sale con el primer archivo guardado (B2)", () => {
+  it("avisa después de registrar el archivo, no antes", async () => {
+    servidor.set(blobUrl("factura.pdf"), archivo(PDF));
+    const admin = base({ respuestas: [{ resultado: "sin_texto", hilo_id: HILO, acepta_archivos: true }, insertadoCaso()] });
+    await escribirRespuestaPortal(admin, cfg(), CONV, respuesta({ content: "", attachments: [adjunto(130, "factura.pdf", { file_type: "file" })] }));
+    const registro = admin.rpc.mock.invocationCallOrder[admin.rpc.mock.calls.findIndex(([n]) => n === "chatwoot_portal_adjunto_registrar")];
+    expect(push.notifyClientReplyPush).toHaveBeenCalledTimes(1);
+    expect(push.notifyClientReplyPush.mock.invocationCallOrder[0]).toBeGreaterThan(registro);
+  });
+
+  it("si el depósito falla, no avisa; el reintento (duplicado, nada guardado) guarda y avisa una vez", async () => {
+    servidor.set(blobUrl("factura.pdf"), archivo(PDF));
+    dep.subir.mockResolvedValueOnce(false);
+    const primero = base({ respuestas: [{ resultado: "sin_texto", hilo_id: HILO, acepta_archivos: true }, insertadoCaso()] });
+    const m = respuesta({ content: "", attachments: [adjunto(131, "factura.pdf", { file_type: "file" })] });
+    await expect(escribirRespuestaPortal(primero, cfg(), CONV, m)).rejects.toThrow("adjunto_deposito");
+    expect(push.notifyClientReplyPush).not.toHaveBeenCalled();
+
+    const reintento = base({ respuestas: [insertadoCaso({ resultado: "duplicado", adjuntos_ya: [] })] });
+    await escribirRespuestaPortal(reintento, cfg(), CONV, m);
+    expect(push.notifyClientReplyPush).toHaveBeenCalledTimes(1);
+    expect(push.notifyClientReplyPush).toHaveBeenCalledWith(reintento, { clientId: CLIENTE, body: PUSH_SOLO_ARCHIVO });
+
+    // Un tercer reintento, con el archivo ya registrado, no avisa otra vez.
+    const otro = base({ respuestas: [insertadoCaso({ resultado: "duplicado", adjuntos_ya: [131] })] });
+    await escribirRespuestaPortal(otro, cfg(), CONV, m);
+    expect(push.notifyClientReplyPush).toHaveBeenCalledTimes(1);
+  });
+
+  it("si ningún archivo queda guardado, no avisa y deja la nota", async () => {
+    servidor.set(blobUrl("v.mp4"), archivo(mp4(2048)));
+    const admin = base({ respuestas: [{ resultado: "sin_texto", hilo_id: HILO, acepta_archivos: true }, insertadoCaso()], registrar: () => "videos" });
+    await escribirRespuestaPortal(admin, cfg(), CONV, respuesta({ content: "", attachments: [adjunto(132, "v.mp4", { file_type: "video" })] }));
+    expect(push.notifyClientReplyPush).not.toHaveBeenCalled();
+    expect(api.crearNotaPrivada).toHaveBeenCalledWith(expect.anything(), CONV, expect.objectContaining({ texto: notaArchivoNoEntregado("videos") }));
+  });
+});
+
+describe("la ida: el hilo sin caso no adopta la conversación de un caso", () => {
+  it("tras un incierto, el chat (caso nulo) crea su propia conversación aunque el contacto tenga la de un caso libre", async () => {
+    api.listarConversacionesContacto.mockResolvedValue({ ok: true, data: [{ id: 9005, inboxId: INBOX_PORTAL, caso: "RC-2026-001" }] });
+    const admin = base({ tandas: [[tomada({ conversacion_id: null, verificar: true, primero: true, caso_codigo: null, caso_titulo: null })]] });
+    await enviarPortalPendientes(admin);
+    expect(api.crearConversacionPortal).toHaveBeenCalledWith(expect.anything(), { inboxId: INBOX_PORTAL, contactoId: 41, sourceId: "src-41" });
+    expect(llamadasA(admin, "chatwoot_portal_vincular").at(-1)).toMatchObject({ p_conversacion_id: CONV });
   });
 });
