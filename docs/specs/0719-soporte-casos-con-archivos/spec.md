@@ -313,6 +313,16 @@ Pasa por `.claude/skills/revisar-datos-ve/SKILL.md` antes de pedir el encendido.
 - NV-4: el `sharp` de este build no lee HEIC ni HEIF (solo AVIF entre los formatos HEIF), así que esas
   fotos se guardan con sus metadatos. Medido con lo que declara el build y una cabecera HEIC, no con una foto
   real de iPhone (PR C). Queda como riesgo aceptado hasta que la revisión de datos (§5) diga otra cosa.
+- NV-1, NV-3 y NV-8, por lectura del código público de Chatwoot v4.20.1 (PR D; falta el smoke): la API de
+  mensajes acepta `attachments[]` por multipart junto con `source_id` (hasta 15 adjuntos); el adjunto trae
+  `id`, `file_type`, `data_url` (enlace firmado del mismo host, sin sesión), `file_size` y `extension`, sin
+  nombre de archivo; la conversación acepta `custom_attributes` al crearla.
+- NV-2: el tope de 40 MB de Chatwoot aplica solo al widget web, no a la bandeja API; el tope real lo pone el
+  proxy del VPS. Sigue abierto hasta medirlo.
+- **Riesgo nuevo (PR D):** si la bandeja del portal tiene «lock to single conversation», Chatwoot devuelve la
+  conversación existente del contacto en vez de crear otra, y el segundo caso de un cliente no saldría. Se
+  comprueba en el VPS antes de encender.
+- Migración del puente: `0576` (la `0575` la tiene la SDD-0687 en otra rama).
 - NV-6: la app móvil no usa este chat (ninguna referencia a los mensajes ni a los casos del portal fuera de
   `app/portal`, `lib/portal`, `app/studio` y `lib/studio`).
 - Chatwoot corre `v4.20.1-ce` con almacenamiento local (`infra/chatwoot/compose.yml`); el tope de subida no
