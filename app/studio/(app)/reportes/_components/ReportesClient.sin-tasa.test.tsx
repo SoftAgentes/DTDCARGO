@@ -84,11 +84,12 @@ describe("0572 revisión · Facturado contra cobrado", () => {
     expect(screen.getByRole("button", { name: /exportar csv/i })).toBeEnabled();
   });
 
-  it("SDD-0687 §20 · por cobrar y vencido en dólares muestran los bolívares aparte, sin sumarlos", () => {
-    render(<ReportesClient category="con" period="3M" rep="cashflow" cashflow={{ series: [{ month: "2026-06", label: "JUN 26", billed: 0, collected: 0 }], totalBilled: 0, totalCollected: 0, outstanding: 0, overdue: 0, outstandingOtras: { VES: 5220 }, overdueOtras: { VES: 5220 } }} />);
-    // Solo bolívares: no es «sin facturación», la cifra USD queda en $0 y los VES van aparte.
+  it("SDD-0687 §23 · por cobrar y vencido sin tasa: fuera del total en dólares y avisados en su moneda", () => {
+    const sinTasa = [{ currency: "VES", amount: 5220, documentos: 1 }];
+    render(<ReportesClient category="con" period="3M" rep="cashflow" cashflow={{ series: [{ month: "2026-06", label: "JUN 26", billed: 0, collected: 0 }], totalBilled: 0, totalCollected: 0, outstanding: 0, overdue: 0, outstandingSinTasa: sinTasa, overdueSinTasa: sinTasa }} />);
+    // Solo sin tasa: no es «sin facturación», la cifra USD queda en $0 y los VES van aparte.
     expect(screen.queryByText(/Sin facturación ni cobros/)).toBeNull();
-    expect(screen.getAllByText("Aparte: VES 5.220")).toHaveLength(2);
+    expect(screen.getAllByText("Sin tasa, fuera del total: Bs. 5.220,00 (1 factura)")).toHaveLength(2);
     expect(screen.queryByText("$5,2K")).toBeNull();
     expect(screen.getByText("Requiere cobro")).toBeInTheDocument();
   });

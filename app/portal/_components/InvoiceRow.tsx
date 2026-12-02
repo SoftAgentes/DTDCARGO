@@ -1,8 +1,6 @@
 import Link from "next/link";
-import {
-  formatInvoiceAmount,
-  type PortalInvoiceRow,
-} from "@/lib/portal/portal-types";
+import type { PortalInvoiceRow } from "@/lib/portal/portal-types";
+import { formatoDeFila } from "@/lib/portal/facturas-en-dolares";
 import { esAnulada, saldoPorPagar } from "@/lib/portal/saldo-de-cuenta";
 import { ArrowIcon } from "@/components/Icon";
 import { InvoiceStatusBadge } from "./InvoiceStatusBadge";
@@ -53,14 +51,14 @@ export function InvoiceRow({ invoice }: { invoice: PortalInvoiceRow }) {
           <span
             className={`font-semibold ${anulada ? "line-through text-grey-500" : "text-ink"}`}
           >
-            {formatInvoiceAmount(invoice.total, invoice.currency)}
+            {formatoDeFila(invoice.total, invoice)}
           </span>
           {anulada && invoice.paid > 0 ? (
             <>
               {" · "}
               <span className="text-grey-500">Recibido</span>{" "}
               <span className="font-semibold text-ink">
-                {formatInvoiceAmount(invoice.paid, invoice.currency)}
+                {formatoDeFila(invoice.paid, invoice)}
               </span>
             </>
           ) : null}
@@ -69,7 +67,7 @@ export function InvoiceRow({ invoice }: { invoice: PortalInvoiceRow }) {
               {" · "}
               <span className="text-grey-500">Saldo</span>{" "}
               <span className="font-semibold text-ink">
-                {formatInvoiceAmount(balance, invoice.currency)}
+                {formatoDeFila(balance, invoice)}
               </span>
             </>
           ) : null}

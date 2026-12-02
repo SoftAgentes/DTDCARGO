@@ -40,6 +40,7 @@ import {
 } from "./portal-types";
 import { fetchAllPaged } from "@/lib/db/paginate";
 import { esAnuladaSinEmitir, resumenDeCuenta } from "./saldo-de-cuenta";
+import { facturasEnDolares } from "./facturas-en-dolares";
 
 /**
  * Tenant, Shipping Mark e id de cliente del principal Portal de la sesión, o null
@@ -276,6 +277,7 @@ type InvoiceListRow = {
   issued_at: string | null;
   due_date: string | null;
   shipment_code: string | null;
+  fx_rate: number | string | null;
 };
 
 /**
@@ -316,7 +318,7 @@ export async function listMyInvoicesForPrincipal(
       supabase
         .from("invoices")
         .select(
-          "id, invoice_code, status, currency, total_amount, paid_amount, issued_at, due_date, shipment_code",
+          "id, invoice_code, status, currency, fx_rate, total_amount, paid_amount, issued_at, due_date, shipment_code",
         )
         .eq("tenant_id", principal.tenantId)
         .eq("client_markbox", principal.client.markbox)
@@ -346,7 +348,9 @@ export async function listMyInvoicesForPrincipal(
     return true;
   });
 
-  return unicas
+  // SDD-0687 §23 · todo en dólares: cada factura pasa a USD con SU tasa
+  // guardada; la que no tiene tasa queda en su moneda, marcada «Sin tasa».
+  return facturasEnDolares(unicas
     .map((r) => ({
       id: r.id,
       code: r.invoice_code,
@@ -357,8 +361,9 @@ export async function listMyInvoicesForPrincipal(
       issuedAt: r.issued_at ?? null,
       dueDate: r.due_date ?? null,
       shipmentCode: r.shipment_code ?? null,
+      fxRate: r.fx_rate ?? null,
     }))
-    .filter((inv) => !esAnuladaSinEmitir(inv));
+    .filter((inv) => !esAnuladaSinEmitir(inv)));
 }
 
 /**
@@ -794,6 +799,7 @@ export async function getDashboardKpis(
       currency: o.currency,
       invoicedTotal: o.facturado,
       outstandingBalance: o.porPagar,
+      sinTasa: o.sinTasa,
     })),
   };
 }

@@ -1,4 +1,5 @@
 import {
+  avisoFueraDelLibro,
   buildStatementLedger,
   type StatementMove,
 } from "@/lib/portal/statement-ledger";
@@ -89,11 +90,8 @@ export function StatementLedgerTable({
 
   return (
     <>
-      {ledger.mixedCurrencies ? (
-        <p className="mt-6 text-[12.5px] text-grey-700">
-          Movimientos en {ledger.currency}. Tienes facturas en otras monedas —
-          ábrelas desde la lista para ver su detalle.
-        </p>
+      {avisoFueraDelLibro(ledger) ? (
+        <p className="mt-6 text-[12.5px] text-grey-700">{avisoFueraDelLibro(ledger)}</p>
       ) : null}
 
       {/* Escritorio: la tabla del Norte. En móvil scrollea horizontal dentro de

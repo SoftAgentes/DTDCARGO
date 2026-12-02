@@ -177,22 +177,43 @@ describe("getDashboardKpis — las 4 KPIs", () => {
     expect(kpis.currency).toBe("USD");
   });
 
-  it("monedas mixtas → reporta la dominante (mayor saldo por pagar) y marca mixedCurrencies", async () => {
+  it("SDD-0687 §23 · una factura VES con tasa suma en dólares con SU tasa", async () => {
     const invoices = [
       inv({ id: "i1", currency: "USD", total_amount: 300, paid_amount: 0 }),
-      inv({ id: "i2", currency: "VES", total_amount: 2000, paid_amount: 0 }),
+      // 2000 Bs a 40 = $50.
+      inv({ id: "i2", currency: "VES", fx_rate: 40, total_amount: 2000, paid_amount: 0 }),
       inv({ id: "i3", currency: "USD", total_amount: 100, paid_amount: 0 }),
     ];
     const kpis = await getDashboardKpis(
       stub({ markbox: "DTD-1007", invoices }).supabase,
       NOW,
     );
-    // VES domina porque es la que más debe (2000 > 400). Antes el comentario
-    // decía «mayor total»: con todo sin pagar da lo mismo (SDD-0556 cambió la
-    // razón, no este resultado; el caso de abajo es el que cambia).
-    expect(kpis.currency).toBe("VES");
-    expect(kpis.invoicedTotal).toBe(2000);
+    // Antes (moneda dominante por número, sin tasa) ganaba VES con 2000.
+    expect(kpis.currency).toBe("USD");
+    expect(kpis.invoicedTotal).toBe(450);
+    expect(kpis.outstandingBalance).toBe(450);
+    expect(kpis.mixedCurrencies).toBe(false);
+    expect(kpis.otherCurrencies).toEqual([]);
+  });
+
+  it("SDD-0687 §23 · una factura VES sin tasa no suma: va aparte, en su moneda y marcada", async () => {
+    const invoices = [
+      inv({ id: "i1", currency: "USD", total_amount: 300, paid_amount: 0 }),
+      inv({ id: "i2", currency: "VES", fx_rate: null, total_amount: 2000, paid_amount: 0 }),
+      inv({ id: "i3", currency: "USD", total_amount: 100, paid_amount: 0 }),
+    ];
+    const kpis = await getDashboardKpis(
+      stub({ markbox: "DTD-1007", invoices }).supabase,
+      NOW,
+    );
+    // Aunque deba más «por número», la VES sin tasa nunca decide la moneda.
+    expect(kpis.currency).toBe("USD");
+    expect(kpis.invoicedTotal).toBe(400);
+    expect(kpis.outstandingBalance).toBe(400);
     expect(kpis.mixedCurrencies).toBe(true);
+    expect(kpis.otherCurrencies).toEqual([
+      { currency: "VES", invoicedTotal: 2000, outstandingBalance: 2000, sinTasa: true },
+    ]);
   });
 
   it("SDD-0556 · con deuda en USD y una factura VES pagada, Inicio habla en USD y no dice «al día»", async () => {

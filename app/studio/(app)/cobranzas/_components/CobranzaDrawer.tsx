@@ -3,6 +3,7 @@
 import { fechaCaracas } from "@/lib/shared/fechas-caracas";
 import { fmtAmount } from "@/lib/money";
 import { fmtMontoEnMoneda } from "@/lib/studio/montos-por-moneda";
+import { fmtDocEnDolares } from "@/lib/shared/montos-en-dolares";
 
 /**
  * Drawer del receivable (SDD-0041): datos de la factura + acciones de gestión
@@ -128,7 +129,7 @@ export function CobranzaDrawer({
     <>
     <DrawerShell
       title={inv.invoice_code}
-      subtitle={`${inv.client_name} · saldo ${fmtMontoEnMoneda(receivable.balance, inv.currency)}`}
+      subtitle={`${inv.client_name} · saldo ${fmtDocEnDolares(receivable.balance, inv)}`}
       onClose={onClose}
       pending={false}
       width={640}
@@ -211,7 +212,7 @@ export function CobranzaDrawer({
                 color: "var(--ink)",
               }}
             >
-              {fmtMontoEnMoneda(receivable.balance, inv.currency)}
+              {fmtDocEnDolares(receivable.balance, inv)}
             </div>
             {hoy && receivable.balance > 0 && (
               <EquivalenteBs
@@ -399,7 +400,7 @@ export function CobranzaDrawer({
           />
           <Field
             label="Total / pagado"
-            value={`${fmtMontoEnMoneda(inv.total_amount, inv.currency)} / ${fmtMontoEnMoneda(inv.paid_amount, inv.currency)}`}
+            value={`${fmtDocEnDolares(inv.total_amount, inv)} / ${fmtDocEnDolares(inv.paid_amount, inv)}`}
             mono
           />
           <Field label="Embarque" value={inv.shipment_code ?? "—"} mono />
@@ -1049,7 +1050,7 @@ function HistorySection({
                     color: "var(--ink)",
                   }}
                 >
-                  {fmtMontoEnMoneda(r.amount, r.currency)}
+                  {fmtDocEnDolares(r.amount, r)}
                 </div>
                 <Link
                   href={`/studio/cobranzas/recibo/${encodeURIComponent(r.receipt_code)}`}

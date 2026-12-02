@@ -48,7 +48,7 @@
  */
 
 import { Document, Page, View, Text, StyleSheet } from "@react-pdf/renderer";
-import type { StatementLedger } from "@/lib/portal/statement-ledger";
+import { avisoFueraDelLibro, type StatementLedger } from "@/lib/portal/statement-ledger";
 import { notaPagosEnAnuladas, notaSobrepagos } from "@/lib/portal/saldo-de-cuenta";
 import { PDF, Membrete } from "./pdf-doc";
 import { lineasDeEmisor, montoConMoneda } from "./factura-pdf";
@@ -220,11 +220,8 @@ export function EstadoDeCuentaDocument({
           </>
         )}
 
-        {ledger.mixedCurrencies ? (
-          <Text style={styles.aviso}>
-            Esta cuenta tiene facturas en más de una moneda. Acá se muestran sólo
-            las de {moneda}; el resto queda fuera de este saldo.
-          </Text>
+        {avisoFueraDelLibro(ledger, "tiene") ? (
+          <Text style={styles.aviso}>{avisoFueraDelLibro(ledger, "tiene")}</Text>
         ) : null}
 
         {notaDeMas ? <Text style={styles.aviso}>{notaDeMas}</Text> : null}
