@@ -7,6 +7,7 @@ import { loadPendingAcceptanceDetailForClient } from "@/lib/portal/pending-accep
 import { listMyInvoiceReports } from "@/lib/portal/payment-report-queries";
 import { formatoEnDolares } from "@/lib/portal/facturas-en-dolares";
 import { enDolares } from "@/lib/shared/montos-en-dolares";
+import { necesitaTasa } from "@/lib/shared/fx";
 import { fmtMedida, fmtNumero, fmtTasa } from "@/lib/shared/cifras";
 import { etiquetaTasaFactura } from "@/lib/shared/tasa-fuente";
 import {
@@ -174,12 +175,17 @@ export default async function PortalInvoiceDetailPage({ params }: Props) {
             ) : null}
           </dl>
 
-          {/* SDD-0687 §21 · todo en dólares, con la tasa de ESTA factura. */}
-          {inv.currency !== "USD" ? (
+          {/* SDD-0687 §23 · todo en dólares, con la tasa de ESTA factura. Solo
+              VES y CNY se convierten con tasa; USDT vale 1:1 y USD no lleva nota. */}
+          {necesitaTasa(inv.currency) ? (
             <p className="mt-3 text-[12px] text-grey-500 leading-[1.5]">
               {enDolares({ amount: inv.total, currency: inv.currency, fxRate: inv.fxRate }) === null
                 ? `Factura emitida en ${inv.currency} sin tasa de cambio registrada: los montos se muestran en ${inv.currency}. Escríbele a tu asesor para completarla.`
                 : `Factura emitida en ${inv.currency}. Los montos están en dólares, convertidos con la tasa de esta factura (${fmtTasa(inv.fxRate)}).`}
+            </p>
+          ) : inv.currency === "USDT" ? (
+            <p className="mt-3 text-[12px] text-grey-500 leading-[1.5]">
+              Factura emitida en USDT. Los montos están en dólares, 1:1.
             </p>
           ) : null}
 

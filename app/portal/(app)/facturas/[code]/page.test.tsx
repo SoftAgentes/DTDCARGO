@@ -193,7 +193,7 @@ describe("/portal/facturas/[code] · etiqueta de la tasa (SDD-0687 §19)", () =>
   });
 });
 
-describe("/portal/facturas/[code] · en dólares, con la tasa de la factura (SDD-0687 §21)", () => {
+describe("/portal/facturas/[code] · en dólares, con la tasa de la factura (SDD-0687 §23)", () => {
   it("una factura VES muestra sus cifras en USD con SU tasa, sin bolívares", async () => {
     h.cliente = CLIENTE;
     // 3.650 Bs a 36,5 = USD 100; pagado 1.825 Bs = USD 50; saldo USD 50.
@@ -212,6 +212,23 @@ describe("/portal/facturas/[code] · en dólares, con la tasa de la factura (SDD
     expect(
       screen.getByText(/Los montos están en dólares, convertidos con la tasa de esta factura/),
     ).toBeInTheDocument();
+  });
+
+  it("una factura USDT dice «1:1» y nunca «tasa (—)»", async () => {
+    h.cliente = CLIENTE;
+    h.factura = detalle({ currency: "USDT", fxRate: null, base: 100, total: 100, paid: 0, lines: [] });
+    await abrir("F-2026-0010");
+    expect(screen.getByText("Factura emitida en USDT. Los montos están en dólares, 1:1.")).toBeInTheDocument();
+    expect(screen.queryByText(/convertidos con la tasa/)).toBeNull();
+    expect(screen.queryByText(/\(—\)/)).toBeNull();
+    expect(screen.getAllByText("USD 100,00").length).toBeGreaterThan(0);
+  });
+
+  it("una factura USD no lleva nota de conversión", async () => {
+    h.cliente = CLIENTE;
+    h.factura = detalle();
+    await abrir("F-2026-0010");
+    expect(screen.queryByText(/Factura emitida en/)).toBeNull();
   });
 
   it("una factura VES sin tasa se ve en su moneda con «Sin tasa», nunca como USD", async () => {
