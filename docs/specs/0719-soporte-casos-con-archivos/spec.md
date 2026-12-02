@@ -201,7 +201,12 @@ cliente de la sesión. Las fotos se ven en el hilo; el PDF y el video se abren o
   acción es resolver la conversación. El mensaje de cierre no lo manda la macro: las macros de Chatwoot son de
   toda la cuenta y una que escriba le hablaría también a clientes de WhatsApp o Instagram (revisión de la
   #873). Lo escribe el sistema en el hilo del caso cuando la conversación pasa a resuelta (PR D), una vez por
-  cierre, con el código del caso. La crea un guion idempotente por la API de cuenta
+  cierre, con el código del caso.
+- **Regla de espera (PR D, revisiones de la #872).** Si el cliente reabrió el caso y su mensaje todavía no
+  llegó a Chatwoot (pendiente, enviándose, o recién enviado con archivos que aún se registran), un «Resolver»
+  que llegue con Chatwoot atrasado no cierra el caso ni escribe el mensaje de cierre: el caso sigue abierto
+  hasta que el mensaje llega y el agente vuelve a resolver. No frenan el cierre un mensaje `atascado` ni lo
+  que espera detrás de él, ni los de una ficha borrada: esos ya avisan a los administradores. La macro la crea un guion idempotente por la API de cuenta
   (`scripts/chatwoot/`), que corre el Director contra el VPS; no va en la migración.
 - Texto del mensaje de cierre: «Cerramos tu caso \<código\>. Si necesitas algo más sobre este mismo tema,
   respóndenos aquí dentro de los próximos 7 días y lo reabrimos.»
@@ -367,7 +372,8 @@ La migración en producción y encender `soporte_casos` piden el OK nominal de S
 8. Un archivo de otro cliente no se puede leer ni adjuntar: ni adivinando la ruta ni cambiando el id del hilo.
 9. Una foto JPEG subida con ubicación GPS queda guardada sin ella.
 10. «Resolver» o la macro «Cerrar caso (portal)» dejan el caso «Cerrado» en el portal, y el cliente recibe el
-    mensaje de cierre con su número; en una conversación de WhatsApp la macro solo resuelve.
+    mensaje de cierre con su número; en una conversación de WhatsApp la macro solo resuelve. Si el cliente
+    acababa de reabrir y su mensaje no ha llegado a Chatwoot, el caso no se cierra ni recibe el cierre.
 11. El cliente responde al día 6 y el caso se reabre en los dos lados; al día 8 no entra y se le ofrece un caso nuevo.
 12. El equipo cierra otra vez un caso reabierto, sin límite.
 13. El chat viejo se ve y no acepta mensajes.
