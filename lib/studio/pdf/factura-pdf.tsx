@@ -49,7 +49,7 @@ import { lineaDocumentoCliente } from "@/lib/studio/invoice-client-doc";
 import { PDF, Membrete } from "./pdf-doc";
 import { fmtAmount, fmtMedida, fmtTasa } from "@/lib/shared/cifras";
 import { indicacionPagosEnAnuladas } from "@/lib/portal/saldo-de-cuenta";
-import { necesitaTasa } from "@/lib/shared/fx";
+import { necesitaTasa, tasaValida } from "@/lib/shared/fx";
 import {
   fmtEnDolares,
   fmtEnMonedaOriginal,
@@ -400,6 +400,12 @@ const styles = StyleSheet.create({
   cQty: { width: 54, textAlign: "right" },
   cPrecio: { width: 84, textAlign: "right" },
   cMonto: { width: 92, textAlign: "right" },
+  // Sin tasa, el aviso pertenece a cada importe. Reservar espacio y permitir
+  // envolver dentro de la celda, sin comprimirla ni invadir la columna vecina.
+  conceptoSinTasa: { minWidth: 0, paddingRight: 12 },
+  cantidadSinTasa: { flexShrink: 0, paddingLeft: 12 },
+  importeSinTasa: { width: 128, flexShrink: 0, paddingLeft: 12 },
+  totalSinTasa: { width: 156, flexShrink: 0, paddingLeft: 16 },
 
   totalFila: { flexDirection: "row", justifyContent: "flex-end", paddingVertical: 3 },
   totalEtiqueta: { width: 132, textAlign: "right", fontSize: 10, color: PDF.MUTE },
@@ -458,6 +464,7 @@ export function FacturaDocument({
   // SDD-0687 §24 · los montos del papel en USD con la tasa de la factura.
   const papel = papelEnDolares(invoice);
   const m = papel.monto;
+  const sinTasa = necesitaTasa(invoice.currency) && tasaValida(invoice.fxRate) === null;
 
   // SDD-0298: el documento va ARRIBA del Shipping Mark — el Mark es un código
   // interno nuestro; el que identifica al cliente ante el fisco es éste.
@@ -500,23 +507,23 @@ export function FacturaDocument({
         </View>
 
         <View style={styles.thead}>
-          <Text style={[styles.th, styles.cDesc]}>Concepto</Text>
-          <Text style={[styles.th, styles.cQty]}>Cant.</Text>
-          <Text style={[styles.th, styles.cPrecio]}>P. unitario</Text>
-          <Text style={[styles.th, styles.cMonto]}>Monto</Text>
+          <Text style={[styles.th, styles.cDesc, ...(sinTasa ? [styles.conceptoSinTasa] : [])]}>Concepto</Text>
+          <Text style={[styles.th, styles.cQty, ...(sinTasa ? [styles.cantidadSinTasa] : [])]}>Cant.</Text>
+          <Text style={[styles.th, styles.cPrecio, ...(sinTasa ? [styles.importeSinTasa] : [])]}>P. unitario</Text>
+          <Text style={[styles.th, styles.cMonto, ...(sinTasa ? [styles.importeSinTasa] : [])]}>Monto</Text>
         </View>
 
         {filas.length === 0 ? (
           <View style={styles.tr}>
-            <Text style={[styles.dato, styles.cDesc]}>Sin líneas detalladas.</Text>
+            <Text style={[styles.dato, styles.cDesc, ...(sinTasa ? [styles.conceptoSinTasa] : [])]}>Sin líneas detalladas.</Text>
           </View>
         ) : (
           filas.map((f, i) => (
             <View key={`${f.desc}-${i}`} style={styles.tr}>
-              <Text style={[styles.dato, styles.cDesc]}>{f.desc}</Text>
-              <Text style={[styles.dato, styles.cQty]}>{fmtMedida(f.qty)}</Text>
-              <Text style={[styles.dato, styles.cPrecio]}>{m(f.unitPrice)}</Text>
-              <Text style={[styles.dato, styles.cMonto]}>{m(f.amount)}</Text>
+              <Text style={[styles.dato, styles.cDesc, ...(sinTasa ? [styles.conceptoSinTasa] : [])]}>{f.desc}</Text>
+              <Text style={[styles.dato, styles.cQty, ...(sinTasa ? [styles.cantidadSinTasa] : [])]}>{fmtMedida(f.qty)}</Text>
+              <Text style={[styles.dato, styles.cPrecio, ...(sinTasa ? [styles.importeSinTasa] : [])]}>{m(f.unitPrice)}</Text>
+              <Text style={[styles.dato, styles.cMonto, ...(sinTasa ? [styles.importeSinTasa] : [])]}>{m(f.amount)}</Text>
             </View>
           ))
         )}
@@ -526,36 +533,36 @@ export function FacturaDocument({
             <>
               <View style={styles.totalFila}>
                 <Text style={styles.totalEtiqueta}>Base imponible</Text>
-                <Text style={styles.totalValor}>{m(t.base)}</Text>
+                <Text style={[styles.totalValor, ...(sinTasa ? [styles.totalSinTasa] : [])]}>{m(t.base)}</Text>
               </View>
               <View style={styles.totalFila}>
                 <Text style={styles.totalEtiqueta}>IVA {t.ivaRate}%</Text>
-                <Text style={styles.totalValor}>{m(t.ivaAmount)}</Text>
+                <Text style={[styles.totalValor, ...(sinTasa ? [styles.totalSinTasa] : [])]}>{m(t.ivaAmount)}</Text>
               </View>
             </>
           ) : (
             <View style={styles.totalFila}>
               <Text style={styles.totalEtiqueta}>Subtotal</Text>
-              <Text style={styles.totalValor}>{m(t.base)}</Text>
+              <Text style={[styles.totalValor, ...(sinTasa ? [styles.totalSinTasa] : [])]}>{m(t.base)}</Text>
             </View>
           )}
 
           <View style={styles.granTotalFila}>
             <Text style={styles.granTotalEtiqueta}>Total</Text>
-            <Text style={styles.granTotalValor}>{m(t.total)}</Text>
+            <Text style={[styles.granTotalValor, ...(sinTasa ? [styles.totalSinTasa] : [])]}>{m(t.total)}</Text>
           </View>
 
           {t.paid > 0 ? (
             <View style={styles.totalFila}>
               <Text style={styles.totalEtiqueta}>Abonado</Text>
-              <Text style={styles.totalValor}>-{m(t.paid)}</Text>
+              <Text style={[styles.totalValor, ...(sinTasa ? [styles.totalSinTasa] : [])]}>-{m(t.paid)}</Text>
             </View>
           ) : null}
 
           {t.balance > 0 ? (
             <View style={styles.totalFila}>
               <Text style={styles.saldoEtiqueta}>Saldo pendiente</Text>
-              <Text style={styles.saldoValor}>{m(t.balance)}</Text>
+              <Text style={[styles.saldoValor, ...(sinTasa ? [styles.totalSinTasa] : [])]}>{m(t.balance)}</Text>
             </View>
           ) : null}
         </View>

@@ -121,3 +121,22 @@ regla del redondeo → 4; nota de descuadre en USD para una convertida → 1.
 Validación tras la revisión: `tsc` PASÓ; `eslint` de lo tocado PASÓ; vitest
 de lib/shared, lib/portal, app/portal, lib/studio/pdf, Facturación, Cobranzas, Clientes, `invoice-queries`, `payment` y `app/studio/_components` PASÓ (317 archivos, 4353 pruebas); `docs:check` PASÓ. Main no se trajo (la #875 entra antes; se
 trae cuando avise el Director).
+
+
+## Corrección de espaciado · PR #876 · 2026-12-02
+
+- Owner: worker-7c4efd6b; sesión Orca 7c4efd6b-1762-4532-9a5f-e3057509340d, tarea 	ask_f44e5cd412d9, dispatch ctx_dc07424d4fc4.
+- Ruta: C:/Users/hailu/Desktop/Developer/Orca/DTDCARGO/sdd-0687-pdf-876-espaciado.
+- Rama local: SoftAgentes/sdd-0687-pdf-876-espaciado; destino autorizado: 
+efs/heads/SoftAgentes/pdf-factura-en-dolares.
+- Base remota comprobada: 3a678257a2af9f3ed2ded129efc75a510a933201. Se conservan todos sus commits.
+- OBJETIVO ORIGINAL: corregir separación y envoltura sin tasa de §24, sin alterar conversión, fecha, textos ni comprobante.
+- COMPLETADO: columnas sin tasa con ancho reservado, padding y flexShrink 0; concepto flexible con minWidth 0; valores de totales ampliados con separación de 16 puntos. Los importes largos envuelven dentro de la celda. El caso con tasa conserva estilos previos.
+- VALIDACIÓN: 47/47 pruebas focales PASÓ; diff --check PASÓ. Render sintético real por ambas rutas: HTTP 200, PDF válido, inline Studio y attachment Portal. Inspección PNG antes/después confirma referencia ordinaria sin saltos y separación de cantidad/precio y etiqueta/valor. Igualdad de píxeles Studio/Portal sin tasa y antes/después con tasa PASÓ. Variante larga sintética envuelve dentro de la columna; no es prueba de datos reales.
+- Evidencia fuera de Git: %TEMP%/dtd-876-espaciado-antes, %TEMP%/dtd-876-espaciado-despues, %TEMP%/dtd-876-espaciado-largos; arnés original y recibos intactos. pnpm verify en ejecución, log %TEMP%/dtd-876-espaciado-verify.log.
+- COMMITS: el commit que introduce esta sección contiene la corrección; SHA exacto en el cierre siguiente.
+- PR / BRANCH: https://github.com/SoftAgentes/DTDCARGO/pull/876, push fast-forward explícito autorizado, sin merge ni publicación.
+- PENDIENTES DE ESTA TAREA: resultado de verify, repetición visual independiente y revisión/CI del Director.
+- FUERA DE ALCANCE DETECTADO: paginación preexistente del comprobante; PR #875.
+- Impacto documental: solo este handoff; regla §24 y diseño no cambian. Gobernanza: cumplimiento de allowlist del encargo, sin escrituras DB ni datos reales.
+- HANDOFF AL DIRECTOR: repetir arnés sobre el SHA publicado con salida propia; el comprobante y ambas rutas siguen sin cambios y usan el documento común.
