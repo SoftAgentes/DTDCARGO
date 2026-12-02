@@ -16,6 +16,7 @@ const m = vi.hoisted(() => ({
   enviarPortal: vi.fn(),
   avisarPortal: vi.fn(),
   conciliarPortal: vi.fn(),
+  purgarSoporte: vi.fn(),
 }));
 vi.mock("@/lib/db/admin", () => ({
   createAdminClient: () => {
@@ -24,7 +25,11 @@ vi.mock("@/lib/db/admin", () => ({
   },
 }));
 vi.mock("@/lib/studio/chatwoot/webhook-procesar", () => ({ reprocesarEventosChatwoot: m.reprocesar }));
-vi.mock("@/lib/studio/chatwoot/purga", () => ({ purgarBandejaChatwoot: m.purgarBandeja, purgarBajasVencidas: m.purgarBajas }));
+vi.mock("@/lib/studio/chatwoot/purga", () => ({
+  purgarBandejaChatwoot: m.purgarBandeja,
+  purgarBajasVencidas: m.purgarBajas,
+  purgarSoporteCasos: m.purgarSoporte,
+}));
 vi.mock("@/lib/studio/chatwoot/config", () => ({ chatwootConfig: () => ({ cfg: true }), chatwootServicioUserId: () => 1 }));
 vi.mock("@/lib/studio/chatwoot/enrutar", () => ({ purgarEnrutamientoChatwoot: m.purgar }));
 vi.mock("@/lib/studio/chatwoot/portal", () => ({ enviarPortalPendientes: m.enviarPortal, avisarRezagoPortal: m.avisarPortal }));
@@ -44,6 +49,7 @@ beforeEach(() => {
   m.enviarPortal.mockReset().mockResolvedValue({ tomados: 2, enviados: 2, fallidos: 0 });
   m.avisarPortal.mockReset().mockResolvedValue({ avisados: 0, sinLlegar: 0, atascados: 0 });
   m.conciliarPortal.mockReset().mockResolvedValue({ hilos: 3, traidas: 1, completos: 3, faltanPaginas: 0, fallidos: 0 });
+  m.purgarSoporte.mockReset().mockResolvedValue({ vacios: 1, vencidos: 2, barridos: 3, fallidos: 0 });
   vi.stubEnv("CRON_SECRET", "cron-sintetico");
 });
 afterEach(() => vi.unstubAllEnvs());
@@ -61,6 +67,7 @@ describe("GET /api/cron/chatwoot-reintentos (SDD-0585)", () => {
     expect(m.enviarPortal).not.toHaveBeenCalled();
     expect(m.avisarPortal).not.toHaveBeenCalled();
     expect(m.conciliarPortal).not.toHaveBeenCalled();
+    expect(m.purgarSoporte).not.toHaveBeenCalled();
   });
 
   it("con el secreto: reprocesa y devuelve el resumen", async () => {
@@ -77,6 +84,7 @@ describe("GET /api/cron/chatwoot-reintentos (SDD-0585)", () => {
       portal: { tomados: 2, enviados: 2, fallidos: 0 },
       avisoPortal: { avisados: 0, sinLlegar: 0, atascados: 0 },
       conciliacionPortal: { hilos: 3, traidas: 1, completos: 3, faltanPaginas: 0, fallidos: 0 },
+      purgaSoporte: { vacios: 1, vencidos: 2, barridos: 3, fallidos: 0 },
     });
     expect(m.reprocesar).toHaveBeenCalledWith({ fake: true });
     // SDD-0585 2.7: las purgas usan el mismo cliente admin y la config de Chatwoot.
@@ -113,6 +121,19 @@ describe("GET /api/cron/chatwoot-reintentos (SDD-0585)", () => {
     const r = await GET(pedir("Bearer cron-sintetico"));
     expect(r.status).toBe(200);
     expect(await r.json()).toMatchObject({ ok: true, portal: { omitido: "error" }, avisoPortal: { omitido: "error" } });
+  });
+
+  it("SDD-0719: purga los archivos de los casos con el mismo cliente admin, después de la conciliación", async () => {
+    await GET(pedir("Bearer cron-sintetico"));
+    expect(m.purgarSoporte).toHaveBeenCalledWith({ fake: true });
+    expect(m.conciliarPortal.mock.invocationCallOrder[0]).toBeLessThan(m.purgarSoporte.mock.invocationCallOrder[0]);
+  });
+
+  it("SDD-0719: si la purga de los casos lanza, el cron sigue y lo informa con un código", async () => {
+    m.purgarSoporte.mockRejectedValueOnce(new Error("caída"));
+    const r = await GET(pedir("Bearer cron-sintetico"));
+    expect(r.status).toBe(200);
+    expect(await r.json()).toMatchObject({ ok: true, purgaSoporte: { omitido: "error" } });
   });
 
   it("POST hace lo mismo que GET", async () => {

@@ -26,6 +26,10 @@
  * Y concilia el portal (SDD-0586, 1c-2, E10-D40 punto 5): en los hilos vivos, relee el estado y
  * trae las respuestas del equipo que un webhook perdido no llevó (`conciliarPortal`).
  *
+ * Y la conservación de los archivos de los casos del portal (SDD-0719 §4.3 y §4.9,
+ * `purgarSoporteCasos`): mensajes de un caso sin texto ni archivos a las 24 h, archivos de más de
+ * 12 meses y objetos sobrantes del depósito. Sin la 0576 responde `omitido`.
+ *
  * Auth: CRON_SECRET en `Authorization: Bearer <secret>`, solo por cabecera,
  * como push-drain. Sin la 0504 responde 200 con `omitido` y no rompe.
  */
@@ -37,7 +41,7 @@ import { chatwootConfig, chatwootServicioUserId } from "@/lib/studio/chatwoot/co
 import { purgarEnrutamientoChatwoot } from "@/lib/studio/chatwoot/enrutar";
 import { avisarRezagoPortal, enviarPortalPendientes } from "@/lib/studio/chatwoot/portal";
 import { conciliarPortal } from "@/lib/studio/chatwoot/portal-conciliar";
-import { purgarBajasVencidas, purgarBandejaChatwoot } from "@/lib/studio/chatwoot/purga";
+import { purgarBajasVencidas, purgarBandejaChatwoot, purgarSoporteCasos } from "@/lib/studio/chatwoot/purga";
 import { reprocesarEventosChatwoot } from "@/lib/studio/chatwoot/webhook-procesar";
 
 export const dynamic = "force-dynamic";
@@ -67,7 +71,19 @@ export async function GET(req: NextRequest) {
   const avisoPortal = await avisarRezagoPortal(admin).catch(() => ({ omitido: "error" as const }));
   // SDD-0586 1c-2: la conciliación trae lo que se perdió por un webhook (E10-D40, punto 5).
   const conciliacionPortal = await conciliarPortal(admin).catch(() => ({ omitido: "error" as const }));
-  return NextResponse.json({ ok: true, ...result, purgaBandeja, purgaBajas, purgaEnrutamiento, portal, avisoPortal, conciliacionPortal });
+  // SDD-0719: la conservación de los archivos de los casos (§4.9) y la limpieza del depósito (§4.3).
+  const purgaSoporte = await purgarSoporteCasos(admin).catch(() => ({ omitido: "error" as const }));
+  return NextResponse.json({
+    ok: true,
+    ...result,
+    purgaBandeja,
+    purgaBajas,
+    purgaEnrutamiento,
+    portal,
+    avisoPortal,
+    conciliacionPortal,
+    purgaSoporte,
+  });
 }
 
 export async function POST(req: NextRequest) {
