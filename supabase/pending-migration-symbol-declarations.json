@@ -102,49 +102,64 @@
           "name": "chatwoot_portal_adjunto_registrar",
           "kind": "function",
           "callSites": [
-            "lib/studio/chatwoot/portal-manejadores.ts:293",
-            "lib/studio/chatwoot/portal-manejadores.ts:305"
+            "lib/studio/chatwoot/portal-manejadores.ts:290",
+            "lib/studio/chatwoot/portal-manejadores.ts:302"
+          ]
+        },
+        {
+          "name": "chatwoot_portal_adjunto_fallo",
+          "kind": "function",
+          "callSites": [
+            "lib/studio/chatwoot/portal-manejadores.ts:465",
+            "lib/studio/chatwoot/portal-manejadores.ts:470"
           ]
         },
         {
           "name": "soporte_casos_purgar_vacios",
           "kind": "function",
           "callSites": [
-            "lib/studio/chatwoot/purga.ts:125"
+            "lib/studio/chatwoot/purga.ts:126"
           ]
         },
         {
           "name": "soporte_adjuntos_vencidos",
           "kind": "function",
           "callSites": [
-            "lib/studio/chatwoot/purga.ts:135"
+            "lib/studio/chatwoot/purga.ts:136"
           ]
         },
         {
           "name": "soporte_adjuntos_sellar",
           "kind": "function",
           "callSites": [
-            "lib/studio/chatwoot/purga.ts:146"
+            "lib/studio/chatwoot/purga.ts:147"
           ]
         },
         {
           "name": "soporte_adjuntos_por_barrer",
           "kind": "function",
           "callSites": [
-            "lib/studio/chatwoot/purga.ts:158"
+            "lib/studio/chatwoot/purga.ts:159"
+          ]
+        },
+        {
+          "name": "soporte_adjuntos_siguen_sobrando",
+          "kind": "function",
+          "callSites": [
+            "lib/studio/chatwoot/purga.ts:168"
           ]
         }
       ],
       "evidence": [
         {
-          "site": "lib/studio/chatwoot/portal-manejadores.ts:339",
+          "site": "lib/studio/chatwoot/portal-manejadores.ts:348",
           "contains": "const conArchivos = fila?.acepta_archivos === true && m.archivos.length > 0;",
-          "degradation": "Sin la 0576 la vuelta de la 0520 no devuelve acepta_archivos: la respuesta del equipo sigue el camino de hoy (texto, push y la nota de E10-D38) y nunca llama a chatwoot_portal_adjunto_registrar."
+          "degradation": "Sin la 0576 la vuelta de la 0520 no devuelve acepta_archivos: la respuesta del equipo sigue el camino de hoy (texto, push y la nota de E10-D38) y nunca llama a chatwoot_portal_adjunto_registrar ni a chatwoot_portal_adjunto_fallo."
         },
         {
-          "site": "lib/studio/chatwoot/purga.ts:127",
+          "site": "lib/studio/chatwoot/purga.ts:128",
           "contains": "if (FUNCION_AUSENTE.has(vacios.error.code ?? \"\")) return { omitido: true };",
-          "degradation": "Sin la 0576 la primera función de la purga no existe (PGRST202): la purga de los casos responde omitido sin llamar a las otras tres ni tocar el depósito."
+          "degradation": "Sin la 0576 la primera función de la purga no existe (PGRST202): la purga de los casos responde omitido sin llamar a las otras cuatro ni tocar el depósito."
         }
       ]
     }

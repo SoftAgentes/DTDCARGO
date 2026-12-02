@@ -105,8 +105,9 @@ export async function purgarBajasVencidas(
  *   2. `soporte_adjuntos_vencidos`: los archivos de más de 12 meses. Se borran sus objetos por la API
  *      de Storage y, solo si eso salió bien, `soporte_adjuntos_sellar` les pone `purged_at`. La fila
  *      queda: el portal muestra «Archivo vencido».
- *   3. `soporte_adjuntos_por_barrer`: objetos de `pendientes/` y `revision/` y huérfanos sin fila, con
- *      más de 24 h. Se borran.
+ *   3. `soporte_adjuntos_por_barrer`: objetos sin fila y sin cambios en 24 h (`pendientes/`,
+ *      `revision/` y huérfanos). Justo antes de borrar, `soporte_adjuntos_siguen_sobrando` vuelve a
+ *      aplicar la regla y solo se borra lo que sigue sobrando.
  *
  * Sin la 0576 responde `omitido`. Nunca lanza. En los logs, solo códigos: ni rutas ni nombres.
  */
@@ -160,10 +161,21 @@ export async function purgarSoporteCasos(admin: SupabaseClient): Promise<Resulta
     console.warn(`[soporte-purga] barrer: ${barrer.error.code ?? "sin código"}`);
     r.fallidos += 1;
   } else {
-    const rutas = ((barrer.data ?? []) as { ruta: string }[]).map((f) => f.ruta).filter(Boolean);
-    if (rutas.length > 0) {
-      if (await borrarObjetos(admin, rutas)) r.barridos = rutas.length;
-      else r.fallidos += 1;
+    const listadas = ((barrer.data ?? []) as { ruta: string }[]).map((f) => f.ruta).filter(Boolean);
+    if (listadas.length > 0) {
+      // Justo antes de borrar se vuelve a preguntar (revisión de la #872): lo que en el medio se movió
+      // o se registró ya no sobra.
+      const siguen = await admin.rpc("soporte_adjuntos_siguen_sobrando", { p_rutas: listadas });
+      if (siguen.error) {
+        console.warn(`[soporte-purga] siguen: ${siguen.error.code ?? "sin código"}`);
+        r.fallidos += 1;
+      } else {
+        const rutas = ((siguen.data ?? []) as unknown[]).map((v) => String(v)).filter(Boolean);
+        if (rutas.length > 0) {
+          if (await borrarObjetos(admin, rutas)) r.barridos = rutas.length;
+          else r.fallidos += 1;
+        }
+      }
     }
   }
   return r;

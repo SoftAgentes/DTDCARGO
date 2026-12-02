@@ -55,12 +55,29 @@ function authorize(req: NextRequest): { ok: boolean; reason?: string } {
   return { ok: false, reason: "Forbidden" };
 }
 
+/**
+ * SDD-0719 (revisión de la #872): una corrida a la vez. El crontab llama cada 5 min con
+ * `curl --max-time 290` (infra/dtd-cargo/cron/crontab), y cortar el curl no para el servidor: con
+ * descargas de adjuntos, una corrida larga podría pisarse con la siguiente. La web es un solo proceso
+ * (un contenedor `web` sin réplicas en infra/dtd-cargo/compose.yml), así que basta una marca en memoria.
+ */
+let enCurso = false;
+
 export async function GET(req: NextRequest) {
   const auth = authorize(req);
   if (!auth.ok) {
     return NextResponse.json({ error: auth.reason }, { status: 403 });
   }
+  if (enCurso) return NextResponse.json({ ok: true, omitido: "en_curso" });
+  enCurso = true;
+  try {
+    return await correr();
+  } finally {
+    enCurso = false;
+  }
+}
 
+async function correr() {
   const admin = createAdminClient();
   const result = await reprocesarEventosChatwoot(admin);
   const purgaBandeja = await purgarBandejaChatwoot(admin);
