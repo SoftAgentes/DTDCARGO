@@ -151,7 +151,7 @@ export function FacturacionClient({
         </div>
       </div>
 
-      {/* KPIs · SDD-0687 §21: todo en USD, cada factura con su tasa guardada;
+      {/* KPIs · SDD-0687 §23: todo en USD, cada factura con su tasa guardada;
           las que no tienen tasa quedan fuera y se avisan en su moneda. */}
       <div
         style={{

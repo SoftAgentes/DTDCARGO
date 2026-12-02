@@ -93,7 +93,7 @@ export function sobrepago(
  * - Los montos de dos monedas se comparan por su número, sin tasa: el portal
  *   no tiene una tasa común para todas. Por eso el paso 1 importa: la moneda
  *   elegida puede no ser «la más grande», pero nunca deja la deuda afuera.
- * - SDD-0687 §21 · una factura `sinTasa` (en su moneda porque le falta la
+ * - SDD-0687 §23 · una factura `sinTasa` (en su moneda porque le falta la
  *   tasa) nunca decide la moneda: no entra en los totales en dólares. Si todas
  *   las vigentes están sin tasa, la moneda de las cifras es USD (en 0) y lo
  *   que falta va aparte, marcado «Sin tasa». Sí cuenta para `mixed`.
@@ -293,7 +293,7 @@ export type CifrasEnMoneda = {
   pagado: number;
   porPagar: number;
   /**
-   * SDD-0687 §21 · son facturas sin tasa: van en su moneda, con la etiqueta
+   * SDD-0687 §23 · son facturas sin tasa: van en su moneda, con la etiqueta
    * «Sin tasa», y no entran en los totales en dólares.
    */
   sinTasa?: boolean;
@@ -329,7 +329,7 @@ export function montosPorMoneda(
 export function resumenDeCuenta(invoices: PortalInvoiceRow[]): ResumenDeCuenta {
   const { currency, mixed } = monedaDominante(invoices);
   const vigentes = invoices.filter((inv) => !esAnulada(inv));
-  // SDD-0687 §21 · las sin tasa no suman en la moneda de las cifras.
+  // SDD-0687 §23 · las sin tasa no suman en la moneda de las cifras.
   const enMoneda = vigentes.filter((inv) => inv.currency === currency && !inv.sinTasa);
   return {
     currency,

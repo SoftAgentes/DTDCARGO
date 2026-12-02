@@ -91,7 +91,7 @@ export function PortalDashboardNorte({
   // aunque el monto de la moneda dominante diera 0: el conteo cuenta todas las
   // monedas y es la otra mitad de la verdad.
   const debe = kpis.outstandingBalance > 0 || kpis.pendingInvoiceCount > 0;
-  // SDD-0687 §21 · lo que quedó sin tasa, en su moneda y marcado «Sin tasa».
+  // SDD-0687 §23 · lo que quedó sin tasa, en su moneda y marcado «Sin tasa».
   const facturadoOtras = otrasMonedasTexto(kpis, "invoicedTotal");
   const saldoOtras = otrasMonedasTexto(kpis, "outstandingBalance");
 
@@ -503,7 +503,7 @@ function NorteKpi({
 }
 
 /**
- * SDD-0687 §21 · las cifras que no entraron en dólares, en una línea y cada
+ * SDD-0687 §23 · las cifras que no entraron en dólares, en una línea y cada
  * una en la suya: «VES 5.220,00 · Sin tasa». `null` si no hay ninguna con monto.
  */
 function otrasMonedasTexto(

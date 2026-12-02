@@ -105,7 +105,7 @@ describe("financeInvoiceKpis · SDD-0465", () => {
     expect(filtros).toContainEqual({ op: "is", col: "deleted_at", val: null });
   });
 
-  it("SDD-0687 §21 · el saldo por cobrar suma la factura VES en dólares con SU tasa", async () => {
+  it("SDD-0687 §23 · el saldo por cobrar suma la factura VES en dólares con SU tasa", async () => {
     const ves = { ...VIVA, id: "ves", currency: "VES", fx_rate: 36.5, base_amount: 5220, total_amount: 5220 };
     const k = await financeInvoiceKpis(stub([VIVA, ves]));
 
@@ -114,7 +114,7 @@ describe("financeInvoiceKpis · SDD-0465", () => {
     expect(k.pendingCollect.sub).toBe("saldo por cobrar");
   });
 
-  it("SDD-0687 §21 · una factura VES sin tasa no suma: se avisa en su moneda", async () => {
+  it("SDD-0687 §23 · una factura VES sin tasa no suma: se avisa en su moneda", async () => {
     const ves = { ...VIVA, id: "ves", currency: "VES", fx_rate: null, base_amount: 5220, total_amount: 5220 };
     const k = await financeInvoiceKpis(stub([VIVA, ves]));
 

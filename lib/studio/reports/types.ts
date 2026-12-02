@@ -611,7 +611,7 @@ export type CashflowReport = {
   outstanding: number; // por cobrar (saldo vivo, invoiceKpis) · USD con la tasa de cada factura
   overdue: number; // vencido (saldo vivo, invoiceKpis) · USD con la tasa de cada factura
   /**
-   * SDD-0687 §21: el saldo vivo de las facturas SIN tasa, en su moneda
+   * SDD-0687 §23: el saldo vivo de las facturas SIN tasa, en su moneda
    * original. No entra en `outstanding`/`overdue`; la pantalla lo avisa.
    */
   outstandingSinTasa?: SinTasaPorMoneda;

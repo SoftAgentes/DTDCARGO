@@ -1763,7 +1763,7 @@ export function CashflowView({ cashflow }: { cashflow: CashflowReport }) {
     cashflow.totalCollected > 0 ||
     cashflow.outstanding > 0 || sinTasa > 0 ||
     (cashflow.outstandingSinTasa ?? []).length > 0;
-  // SDD-0687 §21 · un vencido sin tasa también pide cobro, aunque no sume.
+  // SDD-0687 §23 · un vencido sin tasa también pide cobro, aunque no sume.
   const hayVencido =
     cashflow.overdue > 0 || (cashflow.overdueSinTasa ?? []).length > 0;
   if (!hasData) {
@@ -1790,7 +1790,7 @@ export function CashflowView({ cashflow }: { cashflow: CashflowReport }) {
       >
         <KpiCard value={fmtUsdCompact(cashflow.totalBilled)} label={ROTULO_FACTURADO_CON_IVA} sub={(cashflow.facturasSinTasa ?? 0) > 0 ? "subtotal conocido del período" : "en el período"} />
         <KpiCard value={fmtUsdCompact(cashflow.totalCollected)} label="Cobrado" sub={(cashflow.recibosSinTasa ?? 0) > 0 ? "subtotal conocido del período" : "en el período"} />
-        {/* SDD-0687 §21: por cobrar y vencido en USD, con la tasa de cada
+        {/* SDD-0687 §23: por cobrar y vencido en USD, con la tasa de cada
             factura; lo que no tiene tasa va aparte, en su moneda. */}
         <KpiCard value={fmtUsdCompact(cashflow.outstanding)} label="Por cobrar" sub={kpiSubSinTasa("saldo vivo total", cashflow.outstandingSinTasa)} />
         <KpiCard value={fmtUsdCompact(cashflow.overdue)} label="Vencido" sub={kpiSubSinTasa("saldo vivo", cashflow.overdueSinTasa)} status={hayVencido ? { tono: "danger", texto: "Requiere cobro" } : undefined} />

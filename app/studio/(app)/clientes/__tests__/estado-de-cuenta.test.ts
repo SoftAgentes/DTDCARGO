@@ -107,7 +107,7 @@ describe("filasParaLedger", () => {
     });
   });
 
-  it("SDD-0687 §21 · una factura VES pasa a dólares con SU tasa; sin tasa queda marcada", () => {
+  it("SDD-0687 §23 · una factura VES pasa a dólares con SU tasa; sin tasa queda marcada", () => {
     const [conTasa, sinTasa] = filasParaLedger([
       mkInvoice({ id: "v1", currency: "VES", fx_rate: 36.5, total_amount: 5220, paid_amount: 1570 }),
       mkInvoice({ id: "v2", currency: "VES", fx_rate: null, total_amount: 730, paid_amount: 0 }),

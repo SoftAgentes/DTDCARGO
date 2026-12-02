@@ -618,7 +618,7 @@ export async function receivablesQueue(
 
 export type CollectionKpis = {
   /**
-   * Saldo por cobrar en USD (SDD-0687 §21, «todo el sistema en dólares»): cada
+   * Saldo por cobrar en USD (SDD-0687 §23, «todo el sistema en dólares»): cada
    * factura VES o CNY pasa a dólares con SU tasa guardada. Las que no tienen
    * tasa quedan fuera y van en `sinTasa.porCobrar`, en su moneda.
    */
@@ -636,7 +636,7 @@ export type CollectionKpis = {
   /**
    * Saldo total por cobrar normalizado a USD real (decisión SDD-0052 r2). Suma
    * `balanceUsd` por documento — apto para cruzar con CxP/Dirección/Reportes.
-   * Desde la §21 vale lo mismo que `porCobrar`.
+   * Desde la §23 vale lo mismo que `porCobrar`.
    */
   porCobrarUsd: number;
   /** Saldo vencido normalizado a USD real (igual a `vencido`). */

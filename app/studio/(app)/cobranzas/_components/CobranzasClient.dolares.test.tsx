@@ -1,5 +1,5 @@
 /**
- * SDD-0687 §21 · Cobranzas en dólares (decisión de Sam, 2026-12-01, noche:
+ * SDD-0687 §23 · Cobranzas en dólares (decisión de Sam, 2026-12-01, noche:
  * «Todo el sistema tiene que ser en dólares»). La factura VES se ve en su
  * equivalente en USD con SU tasa guardada y suma a los KPI en dólares; la que
  * no tiene tasa se ve en su moneda con «Sin tasa», nunca con `$`, y queda
@@ -68,7 +68,7 @@ function vista(receivables: Receivable[], kpisDe: Receivable[] = receivables) {
 
 afterEach(cleanup);
 
-describe("SDD-0687 §21 · Cobranzas en dólares", () => {
+describe("SDD-0687 §23 · Cobranzas en dólares", () => {
   it("la fila de la factura VES muestra el saldo en dólares con su tasa, sin bolívares", () => {
     vista(CXC, []);
     expect(screen.getByText("$143,01")).toBeInTheDocument();

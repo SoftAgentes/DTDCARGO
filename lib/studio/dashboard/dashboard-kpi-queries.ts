@@ -94,7 +94,7 @@ export async function financeInvoiceKpis(
   const monthRevenue = delMes.facturado.total;
 
   let dueCount = 0;
-  // SDD-0687 §21 · todo en dólares: el saldo de cada factura pasa a USD con
+  // SDD-0687 §23 · todo en dólares: el saldo de cada factura pasa a USD con
   // SU tasa guardada; el que no tiene tasa no suma y se avisa en su moneda.
   const pendiente: MontoConTasa[] = [];
 

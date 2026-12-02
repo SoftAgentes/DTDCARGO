@@ -1,6 +1,6 @@
 /**
  * Montos de documentos en dólares, con la tasa guardada en cada documento
- * (SDD-0687 §21).
+ * (SDD-0687 §23).
  *
  * Decisión de Sam (2026-12-01, noche): «Todo el sistema tiene que ser en
  * dólares. [...] Mientras tanto, todo el sistema de visualización va a ser en

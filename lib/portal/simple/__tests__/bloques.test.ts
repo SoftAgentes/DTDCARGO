@@ -115,7 +115,7 @@ describe("bloques del inicio simple", () => {
     expect(r.donde.otros.map((o) => o.code)).toEqual(["DTD-9999-2-1", "DTD-9999-3-1"]);
   });
 
-  it("SDD-0687 §21 · deuda solo sin tasa: debe, y el monto la marca «Sin tasa»", () => {
+  it("SDD-0687 §23 · deuda solo sin tasa: debe, y el monto la marca «Sin tasa»", () => {
     const r = armarInicioSimple({
       ...conDatos,
       kpis: {

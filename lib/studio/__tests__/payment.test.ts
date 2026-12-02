@@ -257,7 +257,7 @@ describe("computeCollectionKpis", () => {
     expect(kpis.tasaCobro).toBe(33);
   });
 
-  it("SDD-0687 §21 · una factura VES suma a los KPI en dólares con SU tasa, nunca sus bolívares", () => {
+  it("SDD-0687 §23 · una factura VES suma a los KPI en dólares con SU tasa, nunca sus bolívares", () => {
     const mixtas = computeCollectionKpis(
       buildReceivablesQueue(
         [
@@ -286,7 +286,7 @@ describe("computeCollectionKpis", () => {
     expect(mixtas.tasaCobro).toBe(0);
   });
 
-  it("SDD-0687 §21 · una factura VES sin tasa no suma: va aparte, en su moneda", () => {
+  it("SDD-0687 §23 · una factura VES sin tasa no suma: va aparte, en su moneda", () => {
     const k = computeCollectionKpis(
       buildReceivablesQueue(
         [

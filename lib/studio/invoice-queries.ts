@@ -164,7 +164,7 @@ export async function getInvoiceByCode(
 
 export type InvoiceKpis = {
   /**
-   * Facturado en el año, en USD (SDD-0687 §21): cada factura VES o CNY pasa a
+   * Facturado en el año, en USD (SDD-0687 §23): cada factura VES o CNY pasa a
    * dólares con SU tasa guardada (`fx_rate`); USD y USDT 1:1.
    */
   billedYtd: number;
@@ -189,7 +189,7 @@ export type InvoiceKpis = {
  * - outstanding: saldo por cobrar (balance > 0, excluye anuladas)
  * - overdue: saldo de facturas vencidas
  *
- * SDD-0687 §21 · todo en dólares: cada factura suma su equivalente en USD con
+ * SDD-0687 §23 · todo en dólares: cada factura suma su equivalente en USD con
  * la tasa guardada en ella (conversor canónico). Una factura sin tasa no suma:
  * va a `sinTasa`, en su moneda, y la pantalla lo avisa. Nunca se usa la tasa
  * del día ni se suman bolívares como dólares.

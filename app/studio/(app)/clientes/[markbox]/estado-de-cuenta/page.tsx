@@ -59,7 +59,7 @@ export const metadata: Metadata = { title: "Estado de cuenta" };
  * les pagó no desaparece (SDD-0558, regla de SDD-0556).
  */
 export function filasParaLedger(invoices: Invoice[]): PortalInvoiceRow[] {
-  // SDD-0687 §21 · en dólares, con la tasa de cada factura (igual que el Portal).
+  // SDD-0687 §23 · en dólares, con la tasa de cada factura (igual que el Portal).
   return facturasEnDolares(invoices
     .filter((i) => i.status !== "borrador")
     .map((i) => ({

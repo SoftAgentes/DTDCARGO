@@ -82,7 +82,7 @@ export type StatementLedger = {
   /** ¿Había facturas vigentes en otras monedas que quedaron fuera? */
   mixedCurrencies: boolean;
   /**
-   * SDD-0687 §21 · cuántas facturas vigentes quedaron fuera por no tener tasa
+   * SDD-0687 §23 · cuántas facturas vigentes quedaron fuera por no tener tasa
    * para pasarlas a dólares. La pantalla y el PDF lo avisan.
    */
   facturasSinTasa: number;
@@ -133,7 +133,7 @@ export function buildStatementLedger(
   invoices: PortalInvoiceRow[],
 ): StatementLedger {
   const { currency, mixed } = monedaDominante(invoices);
-  // SDD-0687 §21 · una factura sin tasa no entra en el saldo corrido en dólares.
+  // SDD-0687 §23 · una factura sin tasa no entra en el saldo corrido en dólares.
   const scoped = invoices.filter((inv) => inv.currency === currency && !inv.sinTasa);
   const vigentes = scoped.filter((inv) => !esAnulada(inv));
 
@@ -198,7 +198,7 @@ export function buildStatementLedger(
 }
 
 /**
- * SDD-0687 §21 · el aviso del libro cuando hay facturas que quedaron fuera:
+ * SDD-0687 §23 · el aviso del libro cuando hay facturas que quedaron fuera:
  * por no tener tasa o, en datos viejos, por estar en otra moneda. `null` si
  * el libro tiene toda la cuenta. Igual en el Portal, su PDF y el Studio.
  */

@@ -1,5 +1,5 @@
 /**
- * SDD-0687 §21 · las facturas del cliente en dólares, con la tasa de cada una
+ * SDD-0687 §23 · las facturas del cliente en dólares, con la tasa de cada una
  * (decisión de Sam, 2026-12-01, noche). Montos inventados.
  */
 import { describe, expect, it } from "vitest";

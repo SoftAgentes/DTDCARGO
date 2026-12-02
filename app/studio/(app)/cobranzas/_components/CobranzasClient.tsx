@@ -87,7 +87,7 @@ export function CobranzasClient({
   const router = useRouter();
   const toast = useToast();
   const [stageFilter, setStageFilter] = useState<StageFilter>("all");
-  // SDD-0687 §21 · un vencido sin tasa también requiere cobro, aunque no sume.
+  // SDD-0687 §23 · un vencido sin tasa también requiere cobro, aunque no sume.
   const hayVencido =
     kpis.vencido > 0 || (kpis.sinTasa?.vencido ?? []).length > 0;
   const [selectedId, setSelectedId] = useState<string | null>(null);

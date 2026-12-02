@@ -231,7 +231,7 @@ function armarSaldo(k: PortalDashboardKpis): BloqueSaldo {
     // Una deuda sin tasa también es deuda, aunque no sume en dólares.
     debe:
       k.outstandingBalance > 0 || k.otherCurrencies.some((o) => o.outstandingBalance > 0),
-    // SDD-0687 §21 · en dólares; lo que no tiene tasa, aparte y marcado:
+    // SDD-0687 §23 · en dólares; lo que no tiene tasa, aparte y marcado:
     // «USD 1.000,00 y VES 5.220,00 · Sin tasa».
     monto: [
       formatInvoiceAmount(k.outstandingBalance, k.currency),

@@ -177,7 +177,7 @@ describe("getDashboardKpis — las 4 KPIs", () => {
     expect(kpis.currency).toBe("USD");
   });
 
-  it("SDD-0687 §21 · una factura VES con tasa suma en dólares con SU tasa", async () => {
+  it("SDD-0687 §23 · una factura VES con tasa suma en dólares con SU tasa", async () => {
     const invoices = [
       inv({ id: "i1", currency: "USD", total_amount: 300, paid_amount: 0 }),
       // 2000 Bs a 40 = $50.
@@ -196,7 +196,7 @@ describe("getDashboardKpis — las 4 KPIs", () => {
     expect(kpis.otherCurrencies).toEqual([]);
   });
 
-  it("SDD-0687 §21 · una factura VES sin tasa no suma: va aparte, en su moneda y marcada", async () => {
+  it("SDD-0687 §23 · una factura VES sin tasa no suma: va aparte, en su moneda y marcada", async () => {
     const invoices = [
       inv({ id: "i1", currency: "USD", total_amount: 300, paid_amount: 0 }),
       inv({ id: "i2", currency: "VES", fx_rate: null, total_amount: 2000, paid_amount: 0 }),

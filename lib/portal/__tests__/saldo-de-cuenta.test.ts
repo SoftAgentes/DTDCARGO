@@ -160,7 +160,7 @@ describe("monedaDominante", () => {
 });
 
 describe("resumenDeCuenta", () => {
-  it("SDD-0687 §21 · una VES sin tasa nunca decide la moneda: va aparte, marcada «Sin tasa»", () => {
+  it("SDD-0687 §23 · una VES sin tasa nunca decide la moneda: va aparte, marcada «Sin tasa»", () => {
     const r = resumenDeCuenta([
       inv({ id: "u", code: "F-USD", currency: "USD", total: 1000, paid: 0 }),
       inv({ id: "v", code: "F-VES", currency: "VES", total: 5220, paid: 1000, sinTasa: true }),
@@ -177,7 +177,7 @@ describe("resumenDeCuenta", () => {
     expect(montosPorMoneda(r, "porPagar")).toEqual(["USD 1.000,00", "Bs. 4.220,00 · Sin tasa"]);
   });
 
-  it("SDD-0687 §21 · si todas las vigentes están sin tasa, las cifras van en USD (en 0) y la deuda aparte", () => {
+  it("SDD-0687 §23 · si todas las vigentes están sin tasa, las cifras van en USD (en 0) y la deuda aparte", () => {
     const r = resumenDeCuenta([
       inv({ id: "v", code: "F-VES", currency: "VES", total: 5220, paid: 0, sinTasa: true }),
     ]);

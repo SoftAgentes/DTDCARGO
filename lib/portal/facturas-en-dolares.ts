@@ -1,5 +1,5 @@
 /**
- * Las facturas del cliente en dólares (SDD-0687 §21).
+ * Las facturas del cliente en dólares (SDD-0687 §23).
  *
  * Decisión de Sam (2026-12-01, noche): las facturas en VES del Portal se ven
  * «En dólares, con su tasa»; todo lo que ve el cliente va en dólares. Antes

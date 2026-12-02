@@ -348,7 +348,7 @@ export async function listMyInvoicesForPrincipal(
     return true;
   });
 
-  // SDD-0687 §21 · todo en dólares: cada factura pasa a USD con SU tasa
+  // SDD-0687 §23 · todo en dólares: cada factura pasa a USD con SU tasa
   // guardada; la que no tiene tasa queda en su moneda, marcada «Sin tasa».
   return facturasEnDolares(unicas
     .map((r) => ({

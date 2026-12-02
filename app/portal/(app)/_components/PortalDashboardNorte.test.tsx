@@ -190,7 +190,7 @@ describe("PortalDashboardNorte · nunca «al día» con algo por pagar (SDD-0556
     expect(screen.queryByText("moneda dominante")).toBeNull();
   });
 
-  it("SDD-0687 §21 · VES con tasa en dólares; la sin tasa aparte, en su moneda y marcada", () => {
+  it("SDD-0687 §23 · VES con tasa en dólares; la sin tasa aparte, en su moneda y marcada", () => {
     const r = resumenDeCuenta(
       facturasEnDolares([
         fila({ code: "F-USD", currency: "USD", total: 1000, paid: 0 }),

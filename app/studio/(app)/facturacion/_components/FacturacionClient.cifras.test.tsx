@@ -93,7 +93,7 @@ describe("SDD-0687 · cifras de Facturación", () => {
     expect(within(fila).queryByText("$-80,50")).toBeNull();
   });
 
-  it("SDD-0687 §21 · una factura VES se ve en dólares con SU tasa, nunca en Bs ni con $ sobre los Bs", () => {
+  it("SDD-0687 §23 · una factura VES se ve en dólares con SU tasa, nunca en Bs ni con $ sobre los Bs", () => {
     // 5.220 Bs a 36,5 = $143,01; saldo 5.220 − 1.570 = 3.650 Bs = $100,00.
     vista([factura({ currency: "VES", fx_rate: 36.5, total_amount: 5220, paid_amount: 1570 })]);
     const fila = screen.getByRole("link", { name: /F-2026-0687/ });
@@ -103,14 +103,14 @@ describe("SDD-0687 · cifras de Facturación", () => {
     expect(within(fila).queryByText("$5.220,00")).toBeNull();
   });
 
-  it("SDD-0687 §21 · una factura VES sin tasa va en su moneda con «Sin tasa», nunca con $", () => {
+  it("SDD-0687 §23 · una factura VES sin tasa va en su moneda con «Sin tasa», nunca con $", () => {
     vista([factura({ currency: "VES", fx_rate: null, total_amount: 5220, paid_amount: 0 })]);
     const fila = screen.getByRole("link", { name: /F-2026-0687/ });
     expect(within(fila).getAllByText("Bs. 5.220,00 · Sin tasa")).toHaveLength(2);
     expect(within(fila).queryByText("$5.220,00")).toBeNull();
   });
 
-  it("SDD-0687 §21 · lo sin tasa queda fuera de los KPI y se avisa en su moneda", () => {
+  it("SDD-0687 §23 · lo sin tasa queda fuera de los KPI y se avisa en su moneda", () => {
     const sinTasa = [{ currency: "VES", amount: 5220, documentos: 1 }];
     vista([], {
       billedYtd: 1000,

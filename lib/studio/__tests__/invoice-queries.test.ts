@@ -179,7 +179,7 @@ describe("invoiceKpis", () => {
     expect(kpis.overdue).toBe(9000);
   });
 
-  it("SDD-0687 §21 · una factura VES suma en dólares con SU tasa; sin tasa queda fuera, en su moneda", async () => {
+  it("SDD-0687 §23 · una factura VES suma en dólares con SU tasa; sin tasa queda fuera, en su moneda", async () => {
     const rows = [
       // USD vencida, saldo 1000
       { status: "emitida", currency: "USD", issued_at: `${YEAR}-02-01`, due_date: past, total_amount: 1000, paid_amount: 0, created_at: `${YEAR}-02-01` },

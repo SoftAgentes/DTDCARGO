@@ -1,5 +1,5 @@
 /**
- * SDD-0687 §21 · montos de documentos en dólares, con la tasa guardada en cada
+ * SDD-0687 §23 · montos de documentos en dólares, con la tasa guardada en cada
  * documento (decisión de Sam, 2026-12-01, noche). Montos inventados.
  */
 import { describe, expect, it } from "vitest";

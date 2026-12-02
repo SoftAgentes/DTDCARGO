@@ -235,7 +235,7 @@ describe("/portal/facturas · las anuladas no son deuda (SDD-0556)", () => {
   });
 });
 
-describe("/portal/facturas · todo en dólares, con la tasa de cada factura (SDD-0687 §21)", () => {
+describe("/portal/facturas · todo en dólares, con la tasa de cada factura (SDD-0687 §23)", () => {
   // Las filas llegan como las entrega `listMyInvoices`: ya pasadas por
   // `facturasEnDolares` con la tasa guardada en cada factura.
   it("una factura VES con tasa suma en dólares: un solo total, sin bolívares", async () => {
