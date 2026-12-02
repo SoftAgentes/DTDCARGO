@@ -133,6 +133,32 @@ export async function ultimaTasa(
 }
 
 /**
+ * SDD-0687 §22 · Las filas más recientes de `fx_rates` de una moneda (por
+ * defecto 30), sin elegir: el formulario de «Nueva CxP» aplica sobre ellas la
+ * regla de `fx_rate_on` para la fecha de emisión que tenga en pantalla
+ * (`tasaVigenteEn`). Solo lectura; la RLS limita al tenant. Sin la 0495 o con
+ * error, lista vacía.
+ */
+export async function tasasRecientes(
+  supabase: SupabaseClient,
+  currency: "VES" | "CNY",
+  limite = 30,
+): Promise<{ rate: number | string; validOn: string; source: FuenteTasa }[]> {
+  const { data, error } = await supabase
+    .from("fx_rates")
+    .select("rate, valid_on, source")
+    .eq("currency", currency)
+    .order("valid_on", { ascending: false })
+    .limit(limite);
+  if (error || !Array.isArray(data)) return [];
+  return (data as { rate: number | string; valid_on: string; source: FuenteTasa }[]).map((f) => ({
+    rate: f.rate,
+    validOn: String(f.valid_on).slice(0, 10),
+    source: f.source,
+  }));
+}
+
+/**
  * SDD-0629 · La tasa de bolívares vigente en cada fecha (AAAA-MM-DD), para la
  * vista «equivalente en Bs». Una lectura de `fx_rate_on` por fecha distinta;
  * sin tasa (o con cualquier error) la fecha queda en null: la pantalla dice

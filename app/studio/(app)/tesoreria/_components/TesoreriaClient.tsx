@@ -30,7 +30,7 @@ import type {
   SupplierPaymentView,
   TreasuryKpis,
 } from "@/lib/studio/treasury/bill-queries";
-import { cifraTesoreria, fueraPorSinTasa } from "./monto-en-usd";
+import { cifraTesoreria, fueraPorSinTasa, type TasasRecientes } from "./monto-en-usd";
 import { EtiquetaSinTasa } from "./EtiquetaSinTasa";
 import type { CostLinkData } from "@/lib/studio/treasury/cost-link-queries";
 
@@ -61,6 +61,7 @@ export function TesoreriaClient({
   expenseAccounts,
   cashAccounts,
   costLinks = NO_COST_LINKS,
+  tasasRecientes = {},
 }: {
   payables: Payable[];
   kpis: TreasuryKpis;
@@ -71,6 +72,8 @@ export function TesoreriaClient({
   expenseAccounts: AccountOption[];
   cashAccounts: AccountOption[];
   costLinks?: CostLinkData;
+  /** Filas recientes del catálogo por moneda, para «Nueva CxP» (SDD-0687 §22). */
+  tasasRecientes?: TasasRecientes;
 }) {
   const toast = useToast();
   // La alerta de «Vencido» mira dólares más las vencidas sin tasa: nunca la
@@ -294,6 +297,7 @@ export function TesoreriaClient({
           suppliers={suppliers}
           expenseAccounts={expenseAccounts}
           costLinks={costLinks}
+          tasasRecientes={tasasRecientes}
           onClose={() => setShowNewBill(false)}
         />
       )}
