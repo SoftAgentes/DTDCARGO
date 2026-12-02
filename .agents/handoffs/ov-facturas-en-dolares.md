@@ -114,3 +114,23 @@ Rama `SoftAgentes/ov-facturas-en-dolares`; PR a `main` con prefijo
 - Actualizado: `docs/specs/0687-rebrand-cifras-formato-ve/spec.md` §21.
 - No aplica: runbooks (el de migraciones ya cubre el procedimiento), BRAND y
   diseño (no cambia el formato de cifras, solo qué moneda se muestra).
+
+## Cierre tras la aplicación (2026-12-02)
+
+- Rama de cierre `SoftAgentes/cierre-0575` desde `origin/main` 8c8289d4d;
+  sesión `worker-cierre-0575`.
+- **OK literal de Sam:** «OK nominal: aplica la 0575 (Recomendado)».
+- **Aplicada** por el Director: COMMIT 2026-12-02 03:00:28Z, con su fila del
+  ledger. Verificación PASÓ: una fila, md5 `81bbd0116605635657672977d9735c96`,
+  6726 bytes, cuerpos vivos iguales.
+- **Evidencia:** `/srv/ops/evidencias/apply-0575-dtd-cargo-20261202T030027Z`.
+- **Merge de la #868:** `8c8289d4d`, 2026-12-02 03:00:34Z.
+- `retirar-espera.mjs 0575_ov_facturas_moneda_y_tasa --md5 81bbd011…`: exit 0,
+  espera retirada, 0 declaraciones de símbolos, sellada (sha256
+  `729abdd1e1e8db81c0b7b1df8b17aa3587c6b02f775f76bd1a0e936e5dde8e4d`, 6726
+  bytes), `revisarAMano` vacío. El md5 local del archivo coincide.
+- `migrations-lock.mjs`: exit 0 (557 selladas, la mayor 0575; 0 esperas).
+- Ninguna prueba afirmaba la espera. Se reescribieron a lo vigente los
+  comentarios de `monto-factura-ov.ts` y `queries.ts` y dos nombres/comentarios
+  de prueba que decían «antes de la 0575». El `.sql` no se tocó.
+- Pendiente de la tarea original que sigue abierto: smoke visual del drawer.

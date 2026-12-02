@@ -59,6 +59,7 @@ import {
   type BillInput,
   type PaymentMethod,
   type SupplierPaymentInput,
+  errorPagoSinTasa,
 } from "./types";
 import { isMissingCostLinkColumns, shipmentInContainer } from "./cost-link-queries";
 
@@ -374,9 +375,12 @@ type BillRow = {
   status: string;
   total_amount: number;
   paid_amount: number;
+  currency: string | null;
+  fx_rate: number | string | null;
 };
 
-const BILL_PAY_COLUMNS = "id, tenant_id, bill_code, status, total_amount, paid_amount";
+const BILL_PAY_COLUMNS =
+  "id, tenant_id, bill_code, status, total_amount, paid_amount, currency, fx_rate";
 
 export type RegisterPaymentResult = {
   ok?: boolean;
@@ -411,6 +415,9 @@ export async function registerPaymentFor(
       error: "Solo se pueden registrar pagos en CxP pendientes o parciales.",
     };
   }
+
+  const sinTasa = errorPagoSinTasa(bill);
+  if (sinTasa) return { fieldErrors: { amount: sinTasa } };
 
   const balance = billBalance({
     total_amount: Number(bill.total_amount),
