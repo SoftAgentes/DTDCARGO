@@ -17,6 +17,9 @@
  *  - bajar el plazo del huérfano a 0 min: el contrato corre en una sola transacción y `now()` no se
  *    mueve, así que un mensaje recién escrito nunca es «anterior a now()» (se prueba subirlo a 25);
  *  - quitar `m.direction = 'out'` del registro: ningún mensaje del cliente lleva `chatwoot:<id>`;
+ *  - quitar `m.sent_at > coalesce(v_cerrado, ...)` de la espera del cierre: en el contrato todo mensaje
+ *    del cliente anterior al último cierre ya llegó a Chatwoot; el filtro solo evita que un mensaje viejo
+ *    que nunca salió (de antes del puente) deje el caso sin poder cerrarse;
  *  - `if v_id is not null` del cierre → `if true`: sin carrera el insert nunca choca (n sale del
  *    conteo), así que el contrato secuencial no lo distingue; protege dos cierres simultáneos;
  *  - quitar `not like 'cierre:%'` del contador de la purga: el contrato no cierra un caso que después
@@ -50,7 +53,7 @@ const LOCK = JSON.parse(read(resolve(ROOT, "supabase/migrations.lock.json"))) as
 };
 const SLOW = 180_000;
 /** Las aserciones del contrato. Si cambia, se cambia aquí a propósito. */
-const ASERCIONES = 107;
+const ASERCIONES = 114;
 
 /** psql → SQL plano: quita \set e inlinea \ir. `replace` sustituye un archivo por el final de su ruta. */
 function inline(file: string, replace: Record<string, string> = {}): string {
@@ -186,13 +189,20 @@ describe("SDD-0719 · 0576 Soporte del portal por casos, el puente (PGlite)", ()
     ["la fusión archiva el hilo del caso", "     and cv.case_claim_id is null\n", "", 1, 1, /TEST 0576: el hilo del caso pasa vivo, con su caso, a la ficha que queda/],
     ["un caso de la que queda archiva el chat de la otra", "          and c2.case_claim_id is null\n", "", 1, 1, /TEST 0576: el chat de la ficha anulada pasa vivo si la que queda solo tiene un caso/],
     // ── El mensaje de cierre ──
-    ["el cierre también en el hilo sin caso", "  if v_nuevo = 'resuelto' and v_caso is not null and exists (", "  if v_nuevo = 'resuelto' and exists (", 1, 1, /TEST 0576: cerrar el hilo sin caso no escribe cierre/],
-    ["el cierre sin mirar soporte_casos", "    where f.tenant_id = p_tenant_id and f.key = 'soporte_casos' and f.enabled\n  ) then\n    select k.claim_code into v_codigo", "    where f.tenant_id = p_tenant_id and f.key = 'chatwoot_portal' and f.enabled\n  ) then\n    select k.claim_code into v_codigo", 1, 1, /TEST 0576: con soporte_casos apagado cerrar no escribe cierre/],
-    ["el cierre al reabrir", "  if v_nuevo = 'resuelto' and v_caso is not null and exists (", "  if v_caso is not null and exists (", 1, 1, /TEST 0576: reabrir no escribe cierre|reabrir y volver a cerrar/],
+    ["el cierre también en el hilo sin caso", "  v_casos := v_caso is not null and exists (", "  v_casos := exists (", 1, 1, /TEST 0576: cerrar el hilo sin caso no escribe cierre/],
+    ["el cierre sin mirar soporte_casos", "    where f.tenant_id = p_tenant_id and f.key = 'soporte_casos' and f.enabled\n  );\n\n  -- El espejo atrasado", "    where f.tenant_id = p_tenant_id and f.key = 'chatwoot_portal' and f.enabled\n  );\n\n  -- El espejo atrasado", 1, 1, /TEST 0576: con soporte_casos apagado cerrar no escribe cierre/],
+    ["el cierre al reabrir", "  if v_nuevo = 'resuelto' and v_casos then", "  if v_casos then", 1, 1, /TEST 0576: reabrir no escribe cierre/],
     ["un solo cierre por caso", "    select pg_catalog.count(*)::integer + 1 into v_n", "    select 1 into v_n", 1, 1, /TEST 0576: el cierre escribe el mensaje fijo|reabrir y volver a cerrar escribe un cierre nuevo/],
     ["el cierre sin el código", "      'Cerramos tu caso ' || coalesce(v_codigo, '') || '. Si necesitas", "      'Cerramos tu caso. Si necesitas", 1, 1, /TEST 0576: el cierre escribe el mensaje fijo del sistema con el código/],
-    ["el cierre como mensaje del cliente", "      p_tenant_id, v_hilo, 'out', 'DTD Cargo', null,", "      p_tenant_id, v_hilo, 'in', 'DTD Cargo', null,", 1, 1, /TEST 0576: el cierre escribe el mensaje fijo del sistema|la cola solo toma el mensaje del cliente/],
-    ["el cierre cuenta como respuesta", "      and m.external_msg_id not like 'cierre:%'\n    limit 1", "    limit 1", 1, 1, /TEST 0576: el cierre no cuenta como respuesta del equipo en la lista/],
+    ["el cierre como mensaje del cliente", "      p_tenant_id, v_hilo, 'out', 'DTD Cargo', null,", "      p_tenant_id, v_hilo, 'in', 'DTD Cargo', null,", 1, 1, /TEST 0576: el cierre escribe el mensaje fijo del sistema/],
+    ["cierra con el espejo atrasado", "  if v_nuevo = 'resuelto' and v_casos and exists (", "  if false and exists (", 1, 1, /TEST 0576: con el mensaje del cliente sin llegar a Chatwoot no cierra/],
+    ["lo que se está enviando no frena el cierre", "s.estado in ('pendiente', 'enviando')", "s.estado in ('pendiente')", 1, 1, /TEST 0576: mientras se envía tampoco cierra/],
+    ["lo ya enviado frena el cierre", "(s.message_id is null or s.estado in ('pendiente', 'enviando'))", "(true or s.estado in ('pendiente', 'enviando'))", 1, 1, /TEST 0576: al resolver el caso devuelve el cliente/],
+    ["el vacío que nunca sale frena el cierre", "      and (pg_catalog.btrim(m.body) <> '' or exists (", "      and (true or exists (", 1, 1, /TEST 0576: reabrir y volver a cerrar escribe un cierre nuevo/],
+    ["el cierre cuenta como respuesta", "      and coalesce(m.external_msg_id, '') not like 'cierre:%'\n    limit 1", "    limit 1", 1, 1, /TEST 0576: en la lista el cierre no es respuesta/],
+    ["el cierre cuenta como dirección", "      and coalesce(m.external_msg_id, '') not like 'cierre:%'\n    order by m.sent_at desc", "    order by m.sent_at desc", 1, 1, /TEST 0576: en la lista el cierre no es respuesta ni dirección/],
+    ["la fecha del cierre no es movimiento", "         greatest(ult.sent_at, cie.sent_at), ult.direction::text", "         ult.sent_at, ult.direction::text", 1, 1, /TEST 0576: en la lista el cierre no es respuesta ni dirección, pero sí el último movimiento/],
+    ["la respuesta sin external_msg_id no cuenta", "      and coalesce(m.external_msg_id, '') not like 'cierre:%'\n    limit 1", "      and m.external_msg_id not like 'cierre:%'\n    limit 1", 1, 1, /TEST 0576: una respuesta sin external_msg_id cuenta como respuesta/],
     // ── Acceso (el postflight) ──
     ["la cola para authenticated", "grant execute on function public.chatwoot_portal_tomar(uuid, integer, uuid, integer) to service_role;", "grant execute on function public.chatwoot_portal_tomar(uuid, integer, uuid, integer) to service_role, authenticated;", 1, 1, /0576: public\.chatwoot_portal_tomar\(uuid, integer, uuid, integer\) tiene que ser solo de service_role/],
     ["la purga para authenticated", "grant execute on function public.soporte_casos_purgar_vacios(interval, integer) to service_role;", "grant execute on function public.soporte_casos_purgar_vacios(interval, integer) to service_role, authenticated;", 1, 1, /0576: public\.soporte_casos_purgar_vacios\(interval, integer\) tiene que ser solo de service_role/],

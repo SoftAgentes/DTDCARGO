@@ -32,8 +32,10 @@
 --     ficha que queda con su caso. El hilo sin caso se archiva como hasta hoy.
 --  7. El mensaje de cierre del sistema (revisión de la PR E): `chatwoot_portal_estado_hilo` (0521),
 --     cuando el hilo de un caso PASA a resuelto con `soporte_casos` encendido, escribe en el hilo
---     «Cerramos tu caso <código>…» como mensaje del sistema, una vez por cierre. `portal_casos_listar`
---     (0574) no lo cuenta como respuesta del equipo.
+--     «Cerramos tu caso <código>…» como mensaje del sistema, una vez por cierre. Si el cliente tiene un
+--     mensaje que todavía no llegó a Chatwoot, no cierra (el espejo está atrasado). `portal_casos_listar`
+--     (0574) no lo cuenta como respuesta del equipo ni como dirección del último mensaje; su fecha sí
+--     cuenta como último movimiento.
 --
 -- Todo lo nuevo es solo de `service_role`; `merge_clients` conserva su acceso.
 --
@@ -1168,6 +1170,13 @@ comment on function public.merge_clients(uuid, uuid) is
 --     Chatwoot (la cola solo toma `in`), no mueve `unread_count` ni `last_message_at`.
 --   · Devuelve `cierre_cliente_id` y `cierre_codigo` solo en la llamada que escribió el mensaje: el
 --     servidor manda el push «Cerramos tu caso <código>» una sola vez.
+--   · No cierra el caso mientras el espejo esté atrasado respecto del portal (revisión de la #872): si
+--     hay un mensaje `in` del cliente posterior a `last_resolved_at` que todavía no llegó a Chatwoot
+--     (sin fila en `chatwoot_portal_salida`, o en `pendiente` o `enviando`), el hilo se queda como
+--     está, sin mensaje de cierre ni push, y da `espera`. El cliente reabrió y su mensaje va en camino:
+--     cuando llegue, Chatwoot reabre la conversación; si el agente vuelve a resolver, entonces sí cierra.
+--     No cuentan el mensaje vacío que nunca sale (sin texto y sin archivos) ni el `atascado` (ya avisa
+--     a los admins por E10-D40; si contara, el caso no se podría cerrar).
 -- Con `soporte_casos` apagado, o en el hilo sin caso, hace lo de la 0521.
 drop function public.chatwoot_portal_estado_hilo(uuid, bigint);
 
@@ -1193,6 +1202,8 @@ declare
   v_codigo    text;
   v_n         integer;
   v_id        uuid;
+  v_cerrado   timestamptz;
+  v_casos     boolean;
 begin
   if p_tenant_id is null then
     raise exception 'chatwoot_portal_estado_hilo: falta el tenant' using errcode = '22023';
@@ -1233,7 +1244,8 @@ begin
     when 'snoozed'  then 'pendiente'
   end::public.conversation_status;
 
-  select c.status, c.deleted_at, c.case_claim_id, c.client_id into v_actual, v_archivado, v_caso, v_cliente
+  select c.status, c.deleted_at, c.case_claim_id, c.client_id, c.last_resolved_at
+    into v_actual, v_archivado, v_caso, v_cliente, v_cerrado
   from public.conversations c
   where c.id = v_hilo and c.tenant_id = p_tenant_id and c.channel = 'portal'
   for no key update;
@@ -1254,15 +1266,37 @@ begin
     return;
   end if;
 
+  v_casos := v_caso is not null and exists (
+    select 1 from public.feature_flags f
+    where f.tenant_id = p_tenant_id and f.key = 'soporte_casos' and f.enabled
+  );
+
+  -- El espejo atrasado: el cliente escribió después del último cierre y eso no llegó a Chatwoot.
+  if v_nuevo = 'resuelto' and v_casos and exists (
+    select 1
+    from public.conversation_messages m
+    left join public.chatwoot_portal_salida s on s.message_id = m.id
+    where m.conversation_id = v_hilo and m.tenant_id = p_tenant_id
+      and m.direction = 'in'
+      and m.sent_at > coalesce(v_cerrado, '-infinity'::timestamptz)
+      and (s.message_id is null or s.estado in ('pendiente', 'enviando'))
+      and (pg_catalog.btrim(m.body) <> '' or exists (
+        select 1 from public.conversation_message_attachments a
+        where a.message_id = m.id and a.tenant_id = p_tenant_id
+      ))
+  ) then
+    resultado := 'espera';
+    estado := v_actual::text;
+    return next;
+    return;
+  end if;
+
   update public.conversations c set status = v_nuevo where c.id = v_hilo;
   resultado := 'actualizado';
   estado := v_nuevo::text;
 
   -- El cierre de un caso: el mensaje del sistema, una vez por cierre.
-  if v_nuevo = 'resuelto' and v_caso is not null and exists (
-    select 1 from public.feature_flags f
-    where f.tenant_id = p_tenant_id and f.key = 'soporte_casos' and f.enabled
-  ) then
+  if v_nuevo = 'resuelto' and v_casos then
     select k.claim_code into v_codigo
     from public.client_claims k
     where k.id = v_caso and k.tenant_id = p_tenant_id;
@@ -1289,9 +1323,12 @@ end;
 $function$;
 
 comment on function public.chatwoot_portal_estado_hilo(uuid, bigint) is
-  'SDD-0586 E10-D39: lleva el estado de la conversación de Chatwoot al hilo del portal, leído del espejo chatwoot_conversations (ordenado por source_updated_at), nunca del evento: open → abierto, resolved → resuelto, pending y snoozed → pendiente. Escribe solo si cambia. No toca un hilo archivado, otro canal ni otro tenant, ni nada con el flag apagado. SDD-0719 (0576): cuando el hilo de un caso pasa a resuelto con soporte_casos encendido, escribe el mensaje de cierre del sistema (cierre:<caso>:<n>) y devuelve el cliente y el código para el push, solo en esa llamada.';
+  'SDD-0586 E10-D39: lleva el estado de la conversación de Chatwoot al hilo del portal, leído del espejo chatwoot_conversations (ordenado por source_updated_at), nunca del evento: open → abierto, resolved → resuelto, pending y snoozed → pendiente. Escribe solo si cambia. No toca un hilo archivado, otro canal ni otro tenant, ni nada con el flag apagado. SDD-0719 (0576): cuando el hilo de un caso pasa a resuelto con soporte_casos encendido, escribe el mensaje de cierre del sistema (cierre:<caso>:<n>) y devuelve el cliente y el código para el push, solo en esa llamada; si el cliente tiene un mensaje posterior al último cierre que no llegó a Chatwoot, no cambia nada y da espera.';
 
--- La lista de casos de la 0574: el mensaje de cierre no cuenta como respuesta del equipo.
+-- La lista de casos de la 0574: el mensaje de cierre no cuenta como respuesta del equipo ni como la
+-- dirección del último mensaje (el estado que ve el cliente sale del último mensaje real), pero su
+-- fecha sí es el último movimiento del caso (el cliente lo ve en el hilo). Las exclusiones por
+-- external_msg_id tratan el nulo (respuesta de Studio) como un mensaje cualquiera.
 create or replace function public.portal_casos_listar()
 returns table (
   claim_id           uuid,
@@ -1327,7 +1364,7 @@ begin
   return query
   select k.id, k.claim_code, k.case_title, k.claim_type, k.status, k.created_at,
          c.id, c.status::text, c.last_resolved_at,
-         ult.sent_at, ult.direction::text,
+         greatest(ult.sent_at, cie.sent_at), ult.direction::text,
          coalesce(resp.hubo, false)
   from public.client_claims k
   left join public.conversations c
@@ -1341,9 +1378,17 @@ begin
     where m.conversation_id = c.id
       and m.tenant_id = k.tenant_id
       and m.external_msg_id is distinct from 'acuse:' || k.id::text
+      and coalesce(m.external_msg_id, '') not like 'cierre:%'
     order by m.sent_at desc, m.id desc
     limit 1
   ) ult on true
+  left join lateral (
+    select pg_catalog.max(m.sent_at) as sent_at
+    from public.conversation_messages m
+    where m.conversation_id = c.id
+      and m.tenant_id = k.tenant_id
+      and m.external_msg_id like 'cierre:%'
+  ) cie on true
   left join lateral (
     select true as hubo
     from public.conversation_messages m
@@ -1351,20 +1396,20 @@ begin
       and m.tenant_id = k.tenant_id
       and m.direction = 'out'
       and m.external_msg_id is distinct from 'acuse:' || k.id::text
-      and m.external_msg_id not like 'cierre:%'
+      and coalesce(m.external_msg_id, '') not like 'cierre:%'
     limit 1
   ) resp on true
   where k.tenant_id = v_yo.o_tenant_id
     and k.client_markbox = v_yo.o_markbox
     and (k.client_id is null or k.client_id = v_yo.o_client_id)
     and k.deleted_at is null
-  order by coalesce(ult.sent_at, k.created_at) desc, k.id
+  order by coalesce(greatest(ult.sent_at, cie.sent_at), k.created_at) desc, k.id
   limit 200;
 end;
 $function$;
 
 comment on function public.portal_casos_listar() is
-  'SDD-0719 §4.7: los casos del cliente del portal de la sesión, con lo necesario para derivar el estado que ve: estado del hilo, last_resolved_at, fecha y dirección del último mensaje que no es el acuse, y si el equipo ya respondió (sin contar el acuse ni el mensaje de cierre del sistema, 0576). Solo lee. Los reclamos sin hilo salen con el hilo en NULL. Hasta 200. Con soporte_casos apagado, SC001.';
+  'SDD-0719 §4.7: los casos del cliente del portal de la sesión, con lo necesario para derivar el estado que ve: estado del hilo, last_resolved_at, fecha del último mensaje que no es el acuse (el cierre del sistema cuenta, 0576), dirección del último que no es el acuse ni el cierre, y si el equipo ya respondió (sin contar el acuse ni el cierre). Solo lee. Los reclamos sin hilo salen con el hilo en NULL. Hasta 200. Con soporte_casos apagado, SC001.';
 
 -- ─── Acceso ──────────────────────────────────────────────────────────────────
 revoke all on function public.chatwoot_portal_tomar(uuid, integer, uuid, integer) from public, anon, authenticated;
