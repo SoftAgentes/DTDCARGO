@@ -205,8 +205,10 @@ cliente de la sesión. Las fotos se ven en el hilo; el PDF y el video se abren o
 - **Regla de espera (PR D, revisiones de la #872).** Si el cliente reabrió el caso y su mensaje todavía no
   llegó a Chatwoot (pendiente, enviándose, o recién enviado con archivos que aún se registran), un «Resolver»
   que llegue con Chatwoot atrasado no cierra el caso ni escribe el mensaje de cierre: el caso sigue abierto
-  hasta que el mensaje llega y el agente vuelve a resolver. No frenan el cierre un mensaje `atascado` ni lo
-  que espera detrás de él, ni los de una ficha borrada: esos ya avisan a los administradores. La macro la crea un guion idempotente por la API de cuenta
+  hasta que el mensaje llega y el agente vuelve a resolver. La espera cuenta solo lo que la cola todavía va a
+  mandar. No frenan el cierre: un mensaje `atascado` ni lo que espera detrás de él (esos ya avisan a los
+  administradores), los de una ficha borrada, los anteriores al corte de la cola o al último cierre, los que
+  vinieron de Chatwoot, y un mensaje sin texto ni archivos con más de 15 minutos (huérfano). La macro la crea un guion idempotente por la API de cuenta
   (`scripts/chatwoot/`), que corre el Director contra el VPS; no va en la migración.
 - Texto del mensaje de cierre: «Cerramos tu caso \<código\>. Si necesitas algo más sobre este mismo tema,
   respóndenos aquí dentro de los próximos 7 días y lo reabrimos.»
