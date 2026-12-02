@@ -50,7 +50,7 @@ const LOCK = JSON.parse(read(resolve(ROOT, "supabase/migrations.lock.json"))) as
 };
 const SLOW = 180_000;
 /** Las aserciones del contrato. Si cambia, se cambia aquí a propósito. */
-const ASERCIONES = 130;
+const ASERCIONES = 137;
 
 /** psql → SQL plano: quita \set e inlinea \ir. `replace` sustituye un archivo por el final de su ruta. */
 function inline(file: string, replace: Record<string, string> = {}): string {
@@ -202,7 +202,11 @@ describe("SDD-0719 · 0576 Soporte del portal por casos, el puente (PGlite)", ()
     ["P2 solo con flag (quita v_casos)", "  if v_nuevo = 'resuelto' and v_casos and exists (\n    select 1\n    from public.conversation_messages m\n    left join public.chatwoot_portal_salida s", "  if v_nuevo = 'resuelto' and exists (\n    select 1\n    from public.conversation_messages m\n    left join public.chatwoot_portal_salida s", 1, 1, /TEST 0576: con soporte_casos apagado cerrar no escribe cierre/],
     ["P2 dirección out cuenta", "      and m.direction = 'in'\n      and m.sent_at > coalesce(v_cerrado", "      and m.sent_at > coalesce(v_cerrado", 1, 1, /TEST 0576: al resolver el caso devuelve el cliente/],
     ["lo que está detrás de un atascado frena", "          and s2.estado = 'atascado'\n", "          and false\n", 1, 1, /TEST 0576: un atascado en cabeza no deja el caso sin poder cerrarse/],
-    ["el atascado mismo frena", "          and (m2.sent_at, m2.id) < (m.sent_at, m.id)\n", "          and (m2.sent_at, m2.id) < (m.sent_at, m.id) and false\n", 1, 1, /TEST 0576: un atascado en cabeza no deja el caso sin poder cerrarse/],
+    ["el atascado mismo frena", "s.estado in ('pendiente', 'enviando'))", "s.estado in ('pendiente', 'enviando', 'atascado'))", 1, 1, /TEST 0576: un atascado en cabeza no deja el caso sin poder cerrarse/],
+    ["solo cuenta el atascado posterior al cierre", "          and s2.estado = 'atascado'\n", "          and s2.estado = 'atascado'\n          and m2.sent_at > v_cerrado\n", 1, 1, /TEST 0576: un atascado anterior al último cierre también deja pasar el cierre/],
+    ["el empate de hora no mira el id", "          and (m2.sent_at, m2.id) < (m.sent_at, m.id)\n", "          and m2.sent_at < m.sent_at\n", 1, 1, /TEST 0576: empate de hora: el pendiente con id mayor está detrás del atascado/],
+    ["el corte nulo frena", "      and m.sent_at >= (select e.corte from public.chatwoot_portal_estado e where e.tenant_id = p_tenant_id)\n", "      and m.sent_at >= coalesce((select e.corte from public.chatwoot_portal_estado e where e.tenant_id = p_tenant_id), '-infinity'::timestamptz)\n", 1, 1, /TEST 0576: con el corte de la cola nulo nada frena el cierre/],
+    ["el plazo del vacío en 1 min", "           or m.sent_at >= pg_catalog.now() - interval '15 minutes'\n", "           or m.sent_at >= pg_catalog.now() - interval '1 minute'\n", 1, 1, /TEST 0576: a los 10 min el vacío todavía frena/],
     ["la ficha borrada frena", "        where cl.id = v_cliente and cl.tenant_id = p_tenant_id and cl.deleted_at is null\n", "        where cl.id = v_cliente and cl.tenant_id = p_tenant_id\n", 1, 1, /TEST 0576: con la ficha borrada, lo que la cola ya no manda no frena el cierre/],
     ["lo anterior al corte frena", "      and m.sent_at >= (select e.corte from public.chatwoot_portal_estado e where e.tenant_id = p_tenant_id)\n", "", 1, 1, /TEST 0576: un mensaje anterior al corte de la cola no frena el cierre/],
     ["el entrante de Chatwoot frena", "      and (m.external_msg_id is null or m.external_msg_id not like 'chatwoot:%')\n      and (s.message_id is null", "      and (s.message_id is null", 1, 1, /TEST 0576: un entrante que ya vino de Chatwoot no frena el cierre/],
