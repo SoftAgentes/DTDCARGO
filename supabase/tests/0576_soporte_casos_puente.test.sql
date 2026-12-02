@@ -1118,6 +1118,8 @@ begin
   v := pg_temp.estado(722);
   perform pg_temp.assert_true(v = 'espera|abierto|-|-' and pg_temp.cierres(v_hilo) = 1,
     'el vacío reciente de un cliente que reabre con archivos frena el cierre: ' || v);
+  update public.conversation_messages m set sent_at = now() - interval '10 minutes' where m.id = pg_temp.mensaje_de('eC-1');
+  perform pg_temp.assert_true(pg_temp.estado(722) = 'espera|abierto|-|-', 'a los 10 min el vacío todavía frena (plazo de 15 min de la cola)');
   update public.conversation_messages m set sent_at = now() - interval '16 minutes' where m.id = pg_temp.mensaje_de('eC-1');
   v := pg_temp.estado(722);
   perform pg_temp.assert_true(v like 'actualizado|resuelto|%' and pg_temp.cierres(v_hilo) = 2,
@@ -1179,6 +1181,51 @@ begin
   perform pg_temp.espejo(727, 'resolved');
   v := pg_temp.estado(727);
   perform pg_temp.assert_true(v like 'actualizado|resuelto|%', 'un entrante que ya vino de Chatwoot no frena el cierre: ' || v);
+
+  -- S1. Un atascado anterior al último cierre no cuenta como cabeza para lo nuevo: cuenta igual
+  --     (está antes), así que lo nuevo, detrás de él, no frena.
+  v_hilo := pg_temp.caso_cerrado('pS1', 801);
+  v_caso := (pg_temp.j('pS1') ->> 'claim_id')::uuid;
+  insert into public.conversation_messages (tenant_id, conversation_id, direction, author_name, body, sent_at)
+  values (pg_temp.id('T1'), v_hilo, 'in', 'Cliente', 'Atascado viejo.', now() - interval '4 hours 30 minutes') returning id into v_x;
+  insert into public.chatwoot_portal_salida (message_id, tenant_id, conversation_id, estado, intentos, error)
+  values (v_x, pg_temp.id('T1'), v_hilo, 'atascado', 8, 'mensaje_http_500');
+  perform pg_temp.portal('pS1-1', 'uA', pg_temp.sql_responder(v_caso, 'Nuevo tras el cierre.', 'i-pS1-1'));
+  v := pg_temp.estado(801);
+  perform pg_temp.assert_true(v like 'actualizado|resuelto|%',
+    'un atascado anterior al último cierre también deja pasar el cierre (lo nuevo está detrás): ' || v);
+
+  -- S2. Empate de sent_at con un atascado: decide el id, como en la cola.
+  v_hilo := pg_temp.caso_cerrado('pS2', 802);
+  insert into public.conversation_messages (id, tenant_id, conversation_id, direction, author_name, body, sent_at)
+  values ('ffffffff-0000-4000-8000-00000000000b', pg_temp.id('T1'), v_hilo, 'in', 'Cliente', 'Id alto.', now() - interval '1 hour'),
+         ('00000000-0000-4000-8000-00000000000a', pg_temp.id('T1'), v_hilo, 'in', 'Cliente', 'Id bajo.', now() - interval '1 hour');
+  insert into public.chatwoot_portal_salida (message_id, tenant_id, conversation_id, estado, intentos, error)
+  values ('ffffffff-0000-4000-8000-00000000000b', pg_temp.id('T1'), v_hilo, 'atascado', 8, 'mensaje_http_500');
+  perform pg_temp.espejo(802, 'open');
+  perform pg_temp.assert_true(pg_temp.estado(802) = 'actualizado|abierto|-|-', 'el agente reabre (S2)');
+  perform pg_temp.espejo(802, 'resolved');
+  v := pg_temp.estado(802);
+  perform pg_temp.assert_true(v = 'espera|abierto|-|-',
+    'empate de hora: el mensaje con id menor va antes que el atascado y frena: ' || v);
+  update public.chatwoot_portal_salida s set estado = 'enviado', chatwoot_message_id = 802001 where s.message_id = 'ffffffff-0000-4000-8000-00000000000b';
+  insert into public.chatwoot_portal_salida (message_id, tenant_id, conversation_id, estado, intentos, error)
+  values ('00000000-0000-4000-8000-00000000000a', pg_temp.id('T1'), v_hilo, 'atascado', 8, 'mensaje_http_500');
+  update public.chatwoot_portal_salida s set estado = 'pendiente', proximo_at = now(), chatwoot_message_id = null
+  where s.message_id = 'ffffffff-0000-4000-8000-00000000000b';
+  v := pg_temp.estado(802);
+  perform pg_temp.assert_true(v like 'actualizado|resuelto|%',
+    'empate de hora: el pendiente con id mayor está detrás del atascado y no frena: ' || v);
+
+  -- S4. Sin corte, la cola no manda nada: nada frena.
+  v_hilo := pg_temp.caso_cerrado('pS4', 804);
+  v_caso := (pg_temp.j('pS4') ->> 'claim_id')::uuid;
+  perform pg_temp.portal('pS4-1', 'uA', pg_temp.sql_responder(v_caso, 'Sin corte.', 'i-pS4-1'));
+  perform pg_temp.assert_true(pg_temp.estado(804) = 'espera|abierto|-|-', 'control: con corte, espera (S4)');
+  update public.chatwoot_portal_estado e set corte = null where e.tenant_id = pg_temp.id('T1');
+  v := pg_temp.estado(804);
+  update public.chatwoot_portal_estado e set corte = now() - interval '1 day' where e.tenant_id = pg_temp.id('T1');
+  perform pg_temp.assert_true(v like 'actualizado|resuelto|%', 'con el corte de la cola nulo nada frena el cierre: ' || v);
 end;
 $espera$;
 

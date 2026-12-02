@@ -26,9 +26,9 @@ purga en el cron. Con el interruptor apagado, hoy.
 | Pieza | Dónde |
 |---|---|
 | Migración | `supabase/migrations/0576_soporte_casos_puente.sql` |
-| Contrato SQL (130 aserciones) | `supabase/tests/0576_soporte_casos_puente.test.sql` |
+| Contrato SQL (137 aserciones) | `supabase/tests/0576_soporte_casos_puente.test.sql` |
 | Desarme | `supabase/desarmes/0576_desarme.sql` (cuerpos de la 0519, la 0520 y la 0361 copiados por script, literal) |
-| Envoltorio PGlite (100 casos) | `lib/portal/soporte-casos/__tests__/soporte-casos-puente.migration.test.ts` |
+| Envoltorio PGlite (104 casos) | `lib/portal/soporte-casos/__tests__/soporte-casos-puente.migration.test.ts` |
 | Espera | `supabase/migrations-baseline.json` › `0576_soporte_casos_puente` |
 | Declaración del gate | `supabase/pending-migration-symbol-declarations.json` › `0576-soporte-casos-puente` |
 | Adjuntos (nuevo) | `lib/studio/chatwoot/adjuntos.ts` |
@@ -179,6 +179,19 @@ Mutantes: los 12 del revisor (`rev872c/mut.mjs`) corridos contra el contrato: 11
 (0 apariciones: el texto cambió) y su equivalente está en el envoltorio («P2 vacío viejo cuenta»). Los 12, adaptados al
 texto vigente, quedaron en el envoltorio junto con 7 nuevos de la espera.
 
+## Retoques tras el APPROVED de la regla de espera (sobre `3b9af221e`)
+
+- Contrato: S1 (un `atascado` anterior al último cierre y un mensaje nuevo detrás: cierra), S2a/S2b (empate de
+  `sent_at` con un atascado: decide el id, como la cola), corte nulo (nada frena; con control) y el plazo del vacío
+  (a los 10 min todavía frena; a los 16, no).
+- Envoltorio: el mutante repetido «el atascado mismo frena» ahora agrega `atascado` a los estados que cuentan (cae en
+  el escenario A); nuevos: `m2.sent_at > v_cerrado`, `m2.sent_at < m.sent_at`, corte nulo con `coalesce` y plazo de
+  1 min. Todos caen.
+- `comment on function chatwoot_portal_estado_hilo` con las excepciones de la regla (la huella no cambia: el desarme
+  regenerado sale igual).
+- Medido con `rev872d/probe.sql`: S3 (enviando fresco) da espera y S5 (vacío con archivo purgado, 20 min) da espera
+  y la cola lo toma; coherentes, sin cambios.
+
 ## NV: lo que quedó verificado leyendo el código de Chatwoot v4.20.1 y lo que espera el smoke
 
 Leí del repositorio público (`raw.githubusercontent.com/chatwoot/chatwoot/v4.20.1/…`):
@@ -201,10 +214,10 @@ Leí del repositorio público (`raw.githubusercontent.com/chatwoot/chatwoot/v4.2
 
 | Comprobación | Resultado | Comando y cifra |
 |---|---|---|
-| Contrato SQL de la 0576 en PGlite | **PASÓ** | `vitest run lib/portal/soporte-casos/__tests__/soporte-casos-puente.migration.test.ts`: 100 de 100; `TEST 0576 GREEN: 130 aserciones` |
+| Contrato SQL de la 0576 en PGlite | **PASÓ** | `vitest run lib/portal/soporte-casos/__tests__/soporte-casos-puente.migration.test.ts`: 104 de 104; `TEST 0576 GREEN: 137 aserciones` |
 | Control rojo | **PASÓ** | sin la 0576 cae en la primera aserción |
-| Mutantes | **PASÓ** | 82 simples + 1 doble (con los 12 de la tercera revisión adaptados; y los 6 de `rev872/mutantes.mjs`, todos rojos), cada uno cae en la aserción o el postflight que lo nombra; los equivalentes van documentados en el envoltorio (entre ellos `if v_id is not null` del cierre, que solo protege dos cierres simultáneos, y la exclusión del cierre en el contador de la purga) |
-| Reaplicar, preflight y desarme (con el interruptor encendido y casos de deriva) | **PASÓ** | dentro de las 100; el desarme deja las seis funciones redefinidas con su cuerpo, ACL y comentario de antes, borra la tabla de intentos y las funciones nuevas, y se repite |
+| Mutantes | **PASÓ** | 86 simples + 1 doble (con los 12 de la tercera revisión adaptados; y los 6 de `rev872/mutantes.mjs`, todos rojos), cada uno cae en la aserción o el postflight que lo nombra; los equivalentes van documentados en el envoltorio (entre ellos `if v_id is not null` del cierre, que solo protege dos cierres simultáneos, y la exclusión del cierre en el contador de la purga) |
+| Reaplicar, preflight y desarme (con el interruptor encendido y casos de deriva) | **PASÓ** | dentro de las 104; el desarme deja las seis funciones redefinidas con su cuerpo, ACL y comentario de antes, borra la tabla de intentos y las funciones nuevas, y se repite |
 | Ida, vuelta, conciliación con archivos | **PASÓ** | `portal-archivos.test.ts` 42 de 42 (plazo de la conciliación por corrida, turno de video en la ida, tope de intentos, plazo, semáforo, push tras guardar y chat sin caso, más lo anterior: multipart, atributos, encabezado, archivo vencido, incierto sin duplicar, contacto de dos hilos, tope de video, sin la 0576; vuelta: válido, tipo, pesado por cabecera y por Chatwoot, origen ajeno, redirección del mismo origen y de otro, nota por motivo, idempotencia por adjunto, `ya_estaba`, segundo video, sexto archivo, caída transitoria, 404, nota repetida; apagado = hoy; conciliación). Mutaciones manuales del TS que cayeron: origen, salto de adjuntos registrados, contacto guardado, cinco de la ronda, el push del cierre, y en la segunda revisión: sin `{ hasta }`, sin turno de video en la ida, candado sin vencer y corrida vieja que suelta la marca |
 | Adjuntos, purga, cron y estado | **PASÓ** | `adjuntos.test.ts` 17 de 17 · `purga-soporte.test.ts` 7 de 7 · `route.test.ts` del cron 12 de 12 · `subida.test.ts` 47 de 47 · `portal-conciliar.test.ts` 16 de 16 |
 | Suite pedida (incluye las vecinas y el contrato de la 0574) | **PASÓ**, con 5 archivos SALTADOS | `vitest run lib/studio/chatwoot app/api/chatwoot app/api/cron/chatwoot-reintentos lib/portal/soporte-casos lib/studio/__tests__/feature-flags-catalog.test.ts`: 65 archivos, 1.527 pruebas pasan, 38 saltadas (la de la PoC). Los saltados son los PoC que piden un Chatwoot vivo (`portal.poc`, `portal-vuelta.poc`, `portal-estado.poc`, `contacto-erp.poc`, `ficha-conversaciones.poc`): no cubren esta PR |
@@ -287,7 +300,11 @@ Segunda revisión de la #872:
 Tercera revisión de la #872:
 
 - `596a2e3e4` fix(studio): la espera del cierre cuenta solo lo que la cola todavía puede mandar
-- el de esta actualización del handoff
+- `3b9af221e` docs(handoff): SDD-0719 — la tercera revisión de la #872
+
+Retoques tras el APPROVED:
+
+- el commit de los retoques (contrato, envoltorio, comentario y este handoff)
 
 ## PR / BRANCH
 
