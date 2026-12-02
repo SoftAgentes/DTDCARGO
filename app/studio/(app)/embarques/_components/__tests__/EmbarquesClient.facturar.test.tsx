@@ -902,3 +902,140 @@ describe("EmbarquesClient · no se emite mientras se relee (ui-check de la SDD-0
     expect(marcas[0].closest("tr")?.textContent).toContain("Seguro");
   });
 });
+
+describe("EmbarquesClient · restos del ui-check de la SDD-0718", () => {
+  const PO_I1_V4 = preorden("i1", "F-PO-1", "DTD-1001", [{ desc: "Flete DDP", qty: 1, unitPrice: 140 }], "4");
+  const MONTOS_DOS = {
+    estado: "lista" as const,
+    porEmbarque: {
+      a1: conDocumento("i1", "F-PO-1", 150.25, true),
+      b1: conDocumento("i2", "F-PO-2", 20, true),
+    },
+  };
+  const GUARDAR = "Guardar y volver a la previsualización";
+
+  /** Una lectura que se resuelve a mano. */
+  function lecturaPendiente() {
+    let resolver: (v: unknown) => void = () => {};
+    mocks.leer.mockImplementationOnce(() => new Promise((r) => (resolver = r)));
+    return (preordenes: PreordenParaFacturar[]) => resolver({ ok: true, preordenes, ivaNueva: IVA });
+  }
+
+  function renderConMontos(montos?: MontosDeContenedores) {
+    render(
+      <EmbarquesClient pestanaInicial="all" shipments={ENVIOS} adjuntos={undefined} contenedores={DATOS} facturacion={FACTURACION} montos={montos} />,
+    );
+  }
+
+  it("las listas largas se desplazan en el cuerpo y las acciones quedan fuera de él, fijas abajo", async () => {
+    renderConMontos(MONTOS_DOS);
+    await abrir("DDP 64");
+    await userEvent.click(screen.getByRole("button", { name: "Facturar todo (2 pre-órdenes)" }));
+    const lista = await screen.findByTestId("facturar-todo");
+    const cuerpo = within(lista).getByTestId("flotante-cuerpo");
+    const acciones = within(lista).getByTestId("flotante-acciones");
+    expect(cuerpo.style.overflowY).toBe("auto");
+    expect(cuerpo.contains(within(lista).getByRole("table", { name: "Clientes pendientes" }))).toBe(true);
+    expect(cuerpo.contains(acciones)).toBe(false);
+    expect(acciones.contains(within(lista).getByRole("button", { name: "Facturar 2 pre-órdenes" }))).toBe(true);
+    // El panel no se desplaza: lo hace el cuerpo.
+    expect(lista.style.overflow).toBe("hidden");
+  });
+
+  it("con varias ventanas apiladas solo la de abajo pinta el velo", async () => {
+    renderConMontos(MONTOS_DOS);
+    await abrir("DDP 64");
+    await userEvent.click(screen.getByRole("button", { name: "Facturar todo (2 pre-órdenes)" }));
+    const lista = await screen.findByTestId("facturar-todo");
+    expect(lista.parentElement?.getAttribute("data-velo")).toBe("true");
+    await userEvent.click(within(lista).getByRole("button", { name: "Revisar Cliente Dos" }));
+    const previa = await screen.findByTestId("previsualizacion");
+    await userEvent.click(within(previa).getByRole("button", { name: "Editar ítems y precios" }));
+    const velos = screen.getAllByRole("dialog").map((d) => d.parentElement?.getAttribute("data-velo"));
+    expect(velos).toEqual(["true", "false", "false"]);
+  });
+
+  it("el editor de un cliente sin pre-orden dice «Leyendo IVA…» y «Guardar» espera hasta tener el IVA", async () => {
+    const terminar = lecturaPendiente();
+    renderConMontos();
+    await abrir("DDP 64");
+    await userEvent.click(within(region("DDP 64")).getAllByRole("button", { name: "Facturar" })[0]);
+    const editor = screen.getByTestId("editor-preorden");
+    expect(within(editor).getByRole("status").textContent).toContain("Leyendo IVA…");
+    expect((within(editor).getByRole("button", { name: GUARDAR }) as HTMLButtonElement).disabled).toBe(true);
+    terminar([]);
+    await within(editor).findByTestId("editor-total");
+    expect(within(editor).queryByRole("status")).toBeNull();
+    expect((within(editor).getByRole("button", { name: GUARDAR }) as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it("si la lectura del IVA falla, el editor explica por qué «Guardar» no está disponible", async () => {
+    mocks.leer.mockResolvedValueOnce({ ok: false, error: "No se pudo leer el IVA." });
+    renderConMontos();
+    await abrir("DDP 64");
+    await userEvent.click(within(region("DDP 64")).getAllByRole("button", { name: "Facturar" })[0]);
+    const editor = screen.getByTestId("editor-preorden");
+    await within(editor).findByText(/«Guardar» no está disponible/);
+    expect((within(editor).getByRole("button", { name: GUARDAR }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("«Facturar todo»: si falla la lectura, «Reintentar» vuelve a leer sin cerrar la ventana", async () => {
+    mocks.leer.mockResolvedValueOnce({ ok: false, error: "No se pudo leer las pre-órdenes." });
+    renderConMontos(MONTOS_DOS);
+    await abrir("DDP 64");
+    await userEvent.click(screen.getByRole("button", { name: "Facturar todo (2 pre-órdenes)" }));
+    const lista = await screen.findByTestId("facturar-todo");
+    await within(lista).findByText("No se pudo leer las pre-órdenes.");
+    expect((within(lista).getByRole("button", { name: "Facturar 0 pre-órdenes" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(mocks.leer).toHaveBeenCalledTimes(1);
+
+    await userEvent.click(within(lista).getByRole("button", { name: "Reintentar" }));
+    expect(mocks.leer).toHaveBeenCalledTimes(2);
+    // Es la misma ventana, no se cerró ni se reabrió.
+    expect(screen.getByTestId("facturar-todo")).toBe(lista);
+    const listo = await within(lista).findByRole("button", { name: "Facturar 2 pre-órdenes" });
+    expect((listo as HTMLButtonElement).disabled).toBe(false);
+    expect(within(lista).queryByRole("button", { name: "Reintentar" })).toBeNull();
+    expect(within(lista).queryByText("No se pudo leer las pre-órdenes.")).toBeNull();
+  });
+
+  it("tras un conflicto en el editor, «Guardar» queda desactivado mientras se relee", async () => {
+    mocks.guardar.mockResolvedValueOnce({
+      ok: false,
+      error: "La factura cambió mientras trabajabas. Recarga y revisa los datos antes de volver a intentar.",
+    });
+    renderConMontos(MONTOS_PO);
+    await abrir("DDP 64");
+    await userEvent.click(within(region("DDP 64")).getAllByRole("button", { name: "Facturar" })[0]);
+    await userEvent.click(within(await screen.findByTestId("previsualizacion")).getByRole("button", { name: "Editar ítems y precios" }));
+    const terminar = lecturaPendiente();
+    await userEvent.click(within(screen.getByTestId("editor-preorden")).getByRole("button", { name: GUARDAR }));
+    const editor = screen.getByTestId("editor-preorden");
+    expect((within(editor).getByRole("button", { name: GUARDAR }) as HTMLButtonElement).disabled).toBe(true);
+    expect(within(editor).getByRole("status").textContent).toContain("Releyendo la pre-orden…");
+    expect(mocks.guardar).toHaveBeenCalledTimes(1);
+
+    terminar([PO_I1_V4]);
+    await screen.findByText("$162,40", { selector: '[data-testid="editor-total"]' });
+    expect((within(screen.getByTestId("editor-preorden")).getByRole("button", { name: GUARDAR }) as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it("si `leer` rechaza la promesa: avisa sin ruido en consola y los botones se reactivan", async () => {
+    const consola = vi.spyOn(console, "error").mockImplementation(() => {});
+    mocks.leer.mockRejectedValueOnce(new Error("red caída"));
+    renderConMontos(MONTOS_PO);
+    await abrir("DDP 64");
+    const seccion = within(region("DDP 64")).getByRole("region", { name: "Facturar DDP 64" });
+    await userEvent.click(within(seccion).getAllByRole("button", { name: "Facturar" })[0]);
+    const previa = await screen.findByTestId("previsualizacion");
+    await within(previa).findByText(/No se pudo leer/);
+    await userEvent.click(within(previa).getByRole("button", { name: "Cancelar" }));
+    // El contador de relecturas volvió a 0: «Facturar» no queda apagado.
+    for (const b of within(seccion).getAllByRole("button", { name: "Facturar" })) {
+      expect((b as HTMLButtonElement).disabled).toBe(false);
+    }
+    expect((screen.getByRole("button", { name: "Facturar todo (1 pre-orden)" }) as HTMLButtonElement).disabled).toBe(false);
+    expect(consola).not.toHaveBeenCalled();
+    consola.mockRestore();
+  });
+});

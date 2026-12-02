@@ -1,6 +1,6 @@
 /**
  * Un monto en la moneda del documento, para los FORMULARIOS que escriben en
- * esa moneda (SDD-0687 §20 y §21).
+ * esa moneda (SDD-0687 §20 y §23).
  *
  * Desde la decisión de Sam del 2026-12-01 (noche), lo que se MUESTRA va en
  * dólares con la tasa de cada documento: `fmtDocEnDolares` de
@@ -14,6 +14,20 @@
  * Solo presentación: lo que se guarda sigue siendo número de máquina.
  */
 import { fmtMonto, type OpcionesFormato } from "@/lib/money";
+import type { InvoiceCurrency } from "./invoice-types";
+
+/** Las monedas de factura que se reconocen. */
+const MONEDAS: readonly InvoiceCurrency[] = ["USD", "VES", "USDT", "CNY"];
+
+/**
+ * La moneda de una fila; vacía o desconocida, USD (el default de la columna).
+ * La usa Órdenes de venta (`lib/studio/sales-orders/monto-factura-ov.ts`).
+ */
+export function monedaDe(currency: unknown): InvoiceCurrency {
+  return MONEDAS.includes(currency as InvoiceCurrency)
+    ? (currency as InvoiceCurrency)
+    : "USD";
+}
 
 /** Lo que va delante de la cifra: `$` para USD; el código y un espacio para el resto. */
 export function simboloDeMoneda(currency: string | null | undefined): string {
