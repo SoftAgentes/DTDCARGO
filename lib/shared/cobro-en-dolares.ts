@@ -4,38 +4,53 @@
  * En una factura emitida en VES (o CNY), el formulario de cobro pide el monto en
  * USD. El servidor lo pasa a la moneda de la factura con la tasa guardada en ESA
  * factura (`fx_rate`, nunca la del día) y llama a las RPC de cobro existentes
- * con ese monto. Como `round2(round2(u·tasa)/tasa) = u` para tasa ≥ 1, el
- * asiento contable (que la RPC convierte a USD con la misma tasa) queda
- * exactamente en los USD escritos.
- *
- * Regla del saldo exacto:
- *  - si el USD escrito es igual al saldo en USD redondeado, se manda el saldo
- *    exacto en la moneda de la factura (liquida, sin centavos huérfanos);
- *  - si es menor, se convierte con la tasa de la factura;
- *  - si es mayor, se rechaza.
- * USD y USDT pasan 1:1. Una factura VES/CNY sin tasa no convierte: el formulario
- * queda en la moneda de la factura con el aviso `AVISO_COBRO_SIN_TASA`.
+ * con ese monto. Se envía el saldo exacto para liquidar o un abono que
+ * conserva los USD escritos en el asiento y deja un saldo cobrable en USD.
+ * USD y USDT pasan 1:1. Sin tasa o con un saldo positivo que redondea a cero,
+ * el formulario cobra en la moneda de la factura.
  *
  * Toda la aritmética sale de `./fx` (decimal exacto, mitad lejos de cero). Puro,
  * sin React: lo usan el Studio y el Portal.
  */
-import { deUsdAMoneda, normalizarMoneda, tasaValida, toUsd, usdOrNull } from "./fx";
+import { deUsdAMoneda, normalizarMoneda, toUsd, usdOrNull, type MonedaConvertible } from "./fx";
 
-/** Texto aprobado por Sam para una factura sin tasa. */
+/** Texto aprobado por Sam para una factura en VES sin tasa. */
 export const AVISO_COBRO_SIN_TASA = "Esta factura no tiene tasa: el cobro se registra en bolívares";
 
-export type CobroEnDolaresInput = {
-  /** Lo que escribió el usuario, en USD. Positivo y con 2 decimales como máximo. */
-  usd: number | string | null | undefined;
+type FacturaParaCobro = {
   /** Moneda de la factura. */
   currency: string | null | undefined;
   /** Tasa guardada en la factura (unidades de su moneda por 1 USD). */
   fxRate: number | string | null | undefined;
   /** Total de la factura, en su moneda. */
   total: number | string | null | undefined;
-  /** Lo ya cobrado, en su moneda. */
+  /** Lo ya cobrado, en su moneda. Cero si falta. */
   paid: number | string | null | undefined;
 };
+
+export type CobroEnDolaresInput = FacturaParaCobro & {
+  /** Lo que escribió el usuario, en USD. Positivo y con 2 decimales como máximo. */
+  usd: number | string | null | undefined;
+};
+
+type SaldoNoDisponibleEnUsd =
+  | {
+      ok: false;
+      motivo: "sin-tasa" | "saldo-redondea-a-cero";
+      moneda: "VES" | "CNY";
+      saldoFactura: number;
+      mensaje: string;
+    }
+  | { ok: false; motivo: "monto-invalido" | "moneda-desconocida" };
+
+type SaldoParaCobroEnDolares =
+  | {
+      ok: true;
+      saldoFactura: number;
+      /** Único saldo en USD que muestran los formularios de cobro. */
+      usdSaldo: number;
+    }
+  | SaldoNoDisponibleEnUsd;
 
 export type CobroEnDolares =
   | {
@@ -44,12 +59,13 @@ export type CobroEnDolares =
       montoFactura: number;
       /** true si el cobro deja la factura en saldo 0. */
       liquida: boolean;
-      /** El saldo de la factura en USD, con su tasa. */
+      /** El mismo saldo que devuelve `saldoParaCobroEnDolares`. */
       usdSaldo: number;
     }
-  | { ok: false; motivo: "sin-tasa" }
+  | SaldoNoDisponibleEnUsd
   | { ok: false; motivo: "excede"; usdSaldo: number }
-  | { ok: false; motivo: "monto-invalido" | "moneda-desconocida" | "no-exacto" };
+  | { ok: false; motivo: "abono-deja-saldo-redondeado-a-cero"; usdSaldo: number; mensaje: string }
+  | { ok: false; motivo: "no-exacto" };
 
 /** Centavos exactos de un monto que ya trae 2 decimales como máximo; null si no. */
 function centavosExactos(valor: number | string | null | undefined): number | null {
@@ -57,6 +73,45 @@ function centavosExactos(valor: number | string | null | undefined): number | nu
   const r = toUsd(valor, "USD"); // USD 1:1: solo valida y redondea a 2 decimales.
   if (!r.ok || r.usd !== Number(valor)) return null;
   return Math.round(r.usd * 100);
+}
+
+function calcularSaldo(input: FacturaParaCobro, moneda: MonedaConvertible): SaldoParaCobroEnDolares {
+  const totalCent = centavosExactos(input.total);
+  const paidCent = centavosExactos(input.paid ?? 0);
+  if (totalCent === null || paidCent === null || paidCent < 0) {
+    return { ok: false, motivo: "monto-invalido" };
+  }
+  const saldoFactura = (totalCent - paidCent) / 100;
+  if (moneda === "USD" || moneda === "USDT") {
+    return { ok: true, saldoFactura, usdSaldo: saldoFactura };
+  }
+
+  const saldoConvertido = toUsd(saldoFactura, moneda, input.fxRate);
+  if (!saldoConvertido.ok) {
+    if (saldoConvertido.reason !== "missing-fx-rate") return { ok: false, motivo: "monto-invalido" };
+    const mensaje = moneda === "CNY"
+      ? "Esta factura no tiene tasa: el cobro se registra en yuanes"
+      : AVISO_COBRO_SIN_TASA;
+    return { ok: false, motivo: "sin-tasa", moneda, saldoFactura, mensaje };
+  }
+  if (saldoFactura > 0 && saldoConvertido.usd === 0) {
+    const monedaTexto = moneda === "CNY" ? "yuanes" : "bolívares";
+    return {
+      ok: false,
+      motivo: "saldo-redondea-a-cero",
+      moneda,
+      saldoFactura,
+      mensaje: `El saldo se redondea a USD 0,00. Registra el cobro en ${monedaTexto}.`,
+    };
+  }
+  return { ok: true, saldoFactura, usdSaldo: saldoConvertido.usd };
+}
+
+/** Saldo para mostrar antes de que la persona escriba un monto de cobro. */
+export function saldoParaCobroEnDolares(input: FacturaParaCobro): SaldoParaCobroEnDolares {
+  const moneda = normalizarMoneda(input.currency);
+  if (moneda === null) return { ok: false, motivo: "moneda-desconocida" };
+  return calcularSaldo(input, moneda);
 }
 
 /**
@@ -68,37 +123,35 @@ export function montoDeFacturaDesdeUsd(input: CobroEnDolaresInput): CobroEnDolar
   if (moneda === null) return { ok: false, motivo: "moneda-desconocida" };
 
   const usdCent = centavosExactos(input.usd);
-  const totalCent = centavosExactos(input.total);
-  const paidCent = centavosExactos(input.paid ?? 0);
-  if (usdCent === null || usdCent <= 0 || totalCent === null || paidCent === null) {
-    return { ok: false, motivo: "monto-invalido" };
-  }
-  const saldoCent = totalCent - paidCent;
-  const saldo = saldoCent / 100;
+  if (usdCent === null || usdCent <= 0) return { ok: false, motivo: "monto-invalido" };
 
-  if (moneda === "USD" || moneda === "USDT") {
-    if (usdCent > saldoCent) return { ok: false, motivo: "excede", usdSaldo: saldo };
-    return { ok: true, montoFactura: usdCent / 100, liquida: usdCent === saldoCent, usdSaldo: saldo };
-  }
-
-  const tasa = tasaValida(input.fxRate);
-  if (tasa === null) return { ok: false, motivo: "sin-tasa" };
-  const usdSaldo = usdOrNull(saldo, moneda, input.fxRate);
-  if (usdSaldo === null) return { ok: false, motivo: "sin-tasa" };
+  const resultadoSaldo = calcularSaldo(input, moneda);
+  if (!resultadoSaldo.ok) return resultadoSaldo;
+  const { saldoFactura, usdSaldo } = resultadoSaldo;
   const usdSaldoCent = Math.round(usdSaldo * 100);
 
   if (usdCent > usdSaldoCent) return { ok: false, motivo: "excede", usdSaldo };
   if (usdCent === usdSaldoCent) {
-    return { ok: true, montoFactura: saldo, liquida: true, usdSaldo };
+    return { ok: true, montoFactura: saldoFactura, liquida: true, usdSaldo };
+  }
+  if (moneda === "USD" || moneda === "USDT") {
+    return { ok: true, montoFactura: usdCent / 100, liquida: false, usdSaldo };
   }
 
   const montoFactura = deUsdAMoneda(usdCent / 100, input.fxRate);
-  if (montoFactura === null) return { ok: false, motivo: "monto-invalido" };
-  // Falla cerrado si la ida y vuelta no da los USD escritos (tasa < 1) o si el
-  // monto convertido no deja saldo: el asiento tiene que ser exactamente `usd`.
+  if (montoFactura === null) return { ok: false, motivo: "no-exacto" };
+  const restanteCent = Math.round(saldoFactura * 100) - Math.round(montoFactura * 100);
   const vuelta = usdOrNull(montoFactura, moneda, input.fxRate);
-  if (vuelta === null || Math.round(vuelta * 100) !== usdCent || Math.round(montoFactura * 100) >= saldoCent) {
+  if (vuelta !== usdCent / 100 || restanteCent <= 0) {
     return { ok: false, motivo: "no-exacto" };
+  }
+  if (usdOrNull(restanteCent / 100, moneda, input.fxRate) === 0) {
+    return {
+      ok: false,
+      motivo: "abono-deja-saldo-redondeado-a-cero",
+      usdSaldo,
+      mensaje: "El abono dejaría un saldo que se redondea a USD 0,00. Ingresa el saldo completo para liquidar la factura.",
+    };
   }
   return { ok: true, montoFactura, liquida: false, usdSaldo };
 }

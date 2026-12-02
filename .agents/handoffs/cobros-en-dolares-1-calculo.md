@@ -1,75 +1,68 @@
 # Handoff · cobros-en-dolares-1-calculo
 
-- **Owner:** worker-cobros-en-dolares-1 (subagente Worker, encargo de Dir_DTD)
-- **Ruta:** `.claude/worktrees/agent-a122855ab7a749d9d`
-- **Rama:** `SoftAgentes/cobros-en-dolares-1-calculo`, desde `origin/main` 2ea8d3bc2
-- **SDD:** 0687 §25 (addendum «Se cobra en dólares»)
-- **Carril:** con revisión previa (cobros/montos)
-- **Permisos:** commits, push de la rama propia y PR contra main. Sin merge, sin publicar, sin migraciones.
+- **Estado del Worker** · lista para revisión independiente.
+- **Owner** · `84f25302-4852-46b2-851d-0afbb96057a7` (Codex en Orca). Task `task_5dd644479276`, Dispatch `ctx_13f5a8d81417`.
+- **Ruta** · `Orca/DTDCARGO/sdd-0687-cobros-875`.
+- **SDD** · 0687 §25, PR 1 de 4. Carril con revisión previa por cobros y montos.
+- **Permisos** · commits locales, push fast-forward explícito a la rama existente de la #875 y actualización de su descripción.
 
 ## OBJETIVO ORIGINAL
 
-PR 1 de 4 de «Se cobra en dólares» (Sam, 2026-12-01, opción A, sin migración):
-(a) addendum §25 en la spec 0687 con la decisión, la regla del saldo exacto, la
-factura sin tasa, el plan de 4 PR y el caso abierto del pago sin referencia;
-(b) `lib/shared/cobro-en-dolares.ts` con `montoDeFacturaDesdeUsd` sobre la
-aritmética de `lib/shared/fx.ts`, y sus pruebas con mutantes.
+Retomar la PR 1 de «Se cobra en dólares». Resolver el dictamen sobre abonos que dejan un remanente no cobrable en USD, saldo único para los formularios, aviso CNY, tasas inferiores a 1 y `paid` negativo.
 
 ## COMPLETADO
 
-- `lib/shared/cobro-en-dolares.ts`: `montoDeFacturaDesdeUsd({ usd, currency, fxRate, total, paid })`
-  → `{ ok: true, montoFactura, liquida, usdSaldo }` o `{ ok: false, motivo }` con
-  `sin-tasa`, `excede` (trae `usdSaldo`), `monto-invalido`, `moneda-desconocida`,
-  `no-exacto` (tasa < 1, falla cerrado). Exporta `AVISO_COBRO_SIN_TASA` con el
-  texto aprobado. Reutiliza `deUsdAMoneda`, `usdOrNull`, `toUsd`, `tasaValida`,
-  `normalizarMoneda`; no duplica aritmética.
-- `lib/shared/fx.ts`: solo el comentario de `deUsdAMoneda` (ya no dice «no se usa
-  para guardar montos»; documenta el uso en el cobro y la propiedad de ida y vuelta).
-- `lib/shared/__tests__/cobro-en-dolares.test.ts`: 27 pruebas.
-- Spec 0687 §25.
+- `montoDeFacturaDesdeUsd` bloquea el abono que dejaría un saldo positivo redondeado a USD 0,00. Devuelve `abono-deja-saldo-redondeado-a-cero`, `usdSaldo` y la indicación de ingresar el saldo completo. La liquidación envía el saldo exacto en la moneda de la factura.
+- `saldoParaCobroEnDolares` expone el mismo `usdSaldo` antes de que se introduzca un importe. Un residual existente devuelve `saldo-redondea-a-cero` con moneda y saldo exacto para que los formularios de PR 2–4 cobren en VES o CNY. `sin-tasa` devuelve el aviso de bolívares en VES y de yuanes en CNY/RMB.
+- Los abonos con tasa inferior a 1 proceden si la reconversión recupera los USD escritos y queda saldo cobrable. Se valida `paid` antes de calcular la deuda y se rechazan los valores negativos.
+- El contrato en §25 documenta la diferencia por orden de redondeo. El helper convierte el saldo neto, mientras la lista del Portal y el estado de cuenta convierten `total` y `paid` por separado. La alineación queda para después del PDF. Las RPC conservan el registro de asientos.
 
 ## VALIDACIÓN
 
 | Comprobación | Resultado |
 |---|---|
-| `tsc --noEmit -p .` | PASÓ (0 errores) |
-| `eslint` de los 3 archivos de código | PASÓ |
-| `vitest run lib/shared` | PASÓ (26 archivos, 641 pruebas) |
-| `pnpm docs:check` | PASÓ (698 specs) |
-| `pnpm sdd:check` | PASÓ |
-| `git diff --check` | PASÓ |
-| `pnpm verify` completo (build y gates) | NO EJECUTADO: cambio en `lib/shared` sin importadores todavía; lo cubre el CI de la PR |
+| `vitest run lib/shared scripts/__tests__/spec-migration-refs.test.ts` | PASÓ · 27 archivos, 661 pruebas. El helper aporta 42. |
+| Regresiones con mutantes | PASÓ · los cinco cambios intencionalmente incorrectos dieron los fallos de aserción esperados (1 al admitir un nuevo residual, 2 al ocultar el residual existente, 2 al etiquetar CNY en bolívares, 4 al admitir `paid` negativo y 1 al rechazar toda tasa inferior a 1). |
+| `tsc --noEmit -p .` y ESLint focal | PASÓ. |
+| `docs:check`, `sdd:check`, `components:check`, `governance:check`, `git diff --check` | PASÓ · índice de 698 specs y numeración sin colisiones nuevas. |
+| `pnpm verify` | FALLÓ · salida 1. Se ejecutaron 14/17 pasos, 13 aprobados y un fallo en `e2e`. Tres pasos omitidos. |
+| GitHub Actions | La corrida `pull_request` de Calidad continua sobre el commit que contiene este documento es el recibo de CI. Cubre lint, frontera RSC, tipos, Deno, unitarios, harness, Bash de operaciones, gates documentales y build sin secretos. Playwright, ledger y SQL quedan fuera de ese job. |
 
-Mutantes (cada uno de una línea en `cobro-en-dolares.ts`, archivo restaurado después):
+`pnpm verify` se ejecutó en Windows con Git Bash, Node 26.13.1, pnpm 12.25.1 y seis workers de Vitest. Pasaron harness (396, 5 omitidas por dobles `sh`), lint, frontera RSC, TypeScript, cuatro Edge Functions, unitarios (23.602 pruebas aprobadas, 47 omitidas), docs, numeración, constantes, componentes, gobernanza, símbolos de migraciones y build de producción con postbuild.
 
-| Mutante | Pruebas en rojo |
-|---|---|
-| M1 sin la regla del saldo exacto | 2 |
-| M2 redondear hacia abajo | 2 |
-| M3 dividir en vez de multiplicar | 3 |
-| M4 no rechazar el exceso | 1 |
-| M5 USDT no pasa 1:1 | 2 |
-| M6 sin tasa que convierte | 7 |
+Playwright con Supabase sintético local terminó con 227 aprobadas, 2 intermitentes, 18 fallidas y 20 omitidas. Su reintento automático terminó con 229 aprobadas, 18 fallidas y 20 omitidas. Los fallos persistentes son de separador de miles en la calculadora (15) y de orden de `frame-ancestors` en Ficha Chat (3). Las rutas y pruebas de esos módulos están fuera del diff. El cálculo compartido de esta PR aún carece de importadores de producto.
+
+`migrations-applied` se omitió por falta de credenciales de producción. `sql-tests` y `schema-rebuild` se omitieron por falta de Docker. El gate de símbolos reportó cero avisos y errores. Los SKIPs no aportan cobertura de ledger, contratos SQL ni reconstrucción.
+
+Los recibos locales por paso están en `%LOCALAPPDATA%/DTD-rebrand-evidencia/cobros-875-ctx_13f5a8d81417/`. La suite focal cubre el caso sintético Bs. 0,55 a tasa 36,50, el remanente Bs. 0,18, sus límites, los importes exactos y las monedas de ambos avisos.
+
+**Gobernanza.** Cumplimiento de la allowlist de §25 y del cálculo decimal reutilizado (NUM-01). El contrato expone motivo y recuperación accionable (ERR-01). Render, interacción y ciclo de validación de formulario (FRM-01) se validan en las PR consumidoras.
+
+## COMMITS
+
+- `bfc172aa2` · decisión y plan SDD originales.
+- `0282c3c23` · helper y pruebas originales.
+- `0560e33b6ec8680a7a38841e8648eec822740011` · handoff inicial y cabeza heredada.
+- Commit que contiene este documento · respuesta al dictamen, regresiones y evidencia.
+
+## PR / BRANCH
+
+- [PR #875](https://github.com/SoftAgentes/DTDCARGO/pull/875), `SoftAgentes/cobros-en-dolares-1-calculo` contra `main`.
+- Base medida `2ea8d3bc2e0f7731cab26504a7a220e497ba9d4b`.
+- Rama local aislada `SoftAgentes/sdd-0687-cobros-875`.
 
 ## PENDIENTES DE ESTA TAREA
 
-- Revisión independiente y CI verde en la cabeza de la PR (los lanza el Director).
-
-Siguientes PR del plan (no son de esta tarea): 2 Studio Registrar cobro/abono;
-3 Identificar pago, Revisar pago reportado y aviso de reportes; 4 Portal Reportar pago.
+- Revisión independiente del Director y resultado de Calidad continua sobre la cabeza publicada.
+- El gate local quedó fallido por Playwright e incompleto por las omisiones ya descritas. El Director conserva la decisión de integración con la evidencia del CI de la cabeza exacta.
 
 ## FUERA DE ALCANCE DETECTADO
 
-- Ninguno nuevo. El caso del pago sin referencia en USD contra factura VES queda
-  declarado en §25 como PR 5 opcional con migración, no pedida.
-
-## Impacto documental
-
-- Spec 0687 §25 (canónica de la decisión). `project-rules.md` §Dinero no cambia
-  en esta PR: su frase «Los formularios que escriben un monto en la moneda del
-  documento la conservan mientras no se decida otra cosa» conviene actualizarla
-  en la PR 2, cuando cambie el primer formulario.
+- La alineación de la lista del Portal y el estado de cuenta después del PDF.
+- El pago sin referencia en USD contra una factura VES. §25 lo describe como PR 5 opcional.
+- Las pantallas y sus llamadores de PR 2–4, además de la #876.
+- Las expectativas de E2E de calculadora y Ficha Chat descritas arriba.
 
 ## HANDOFF AL DIRECTOR
 
-PR lista para revisión independiente; no fusionar sin APPROVED y CI verde en la cabeza exacta.
+Revisar la cabeza exacta de la #875 por el carril con revisión previa. Confirmar el CI de esa corrida y resolver la evidencia local incompleta antes de integrar. Para las PR 2–4, usar el contrato `usdSaldo` y las dos salidas en moneda original de §25. La spec es el documento canónico actualizado y `project-rules.md` queda para la primera PR que cambie formularios. El Worker libera su claim al finalizar la entrega.

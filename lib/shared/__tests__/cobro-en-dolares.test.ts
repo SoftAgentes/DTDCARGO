@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { toUsd } from "../fx";
-import { AVISO_COBRO_SIN_TASA, montoDeFacturaDesdeUsd } from "../cobro-en-dolares";
+import { montoDeFacturaDesdeUsd, saldoParaCobroEnDolares } from "../cobro-en-dolares";
 
 /** PRNG determinista (mulberry32): la misma secuencia en cada corrida. */
 function prng(semilla: number): () => number {
@@ -47,6 +47,9 @@ describe("montoDeFacturaDesdeUsd · ida y vuelta exacta", () => {
       expect(vuelta.ok && vuelta.usd, `usd=${usd} tasa=${tasa}`).toBe(usd);
       expect(centavos(res.montoFactura) / 100).toBe(res.montoFactura);
       expect(res.montoFactura).toBeLessThan(total);
+      const restante = (centavos(total) - centavos(res.montoFactura)) / 100;
+      const restanteUsd = toUsd(restante, "VES", tasa);
+      expect(restanteUsd.ok && restanteUsd.usd, `restante=${restante} tasa=${tasa}`).toBeGreaterThan(0);
       casos++;
     }
     expect(casos).toBe(4000);
@@ -66,6 +69,62 @@ describe("montoDeFacturaDesdeUsd · ida y vuelta exacta", () => {
   it("descuenta lo cobrado del saldo", () => {
     expect(montoDeFacturaDesdeUsd({ usd: 50, currency: "VES", fxRate: 40, total: 4000, paid: "1000" }))
       .toEqual({ ok: true, montoFactura: 2000, liquida: false, usdSaldo: 75 });
+  });
+});
+
+describe("saldo y abonos próximos a cero USD", () => {
+  const factura = { currency: "VES", fxRate: "36.50", total: "0.55", paid: 0 };
+
+  it("rechaza el abono de USD 0,01 que dejaría Bs. 0,18 y permite liquidar con USD 0,02", () => {
+    expect(montoDeFacturaDesdeUsd({ ...factura, usd: "0.01" })).toEqual({
+      ok: false,
+      motivo: "abono-deja-saldo-redondeado-a-cero",
+      usdSaldo: 0.02,
+      mensaje: "El abono dejaría un saldo que se redondea a USD 0,00. Ingresa el saldo completo para liquidar la factura.",
+    });
+    expect(montoDeFacturaDesdeUsd({ ...factura, usd: "0.02" }))
+      .toEqual({ ok: true, montoFactura: 0.55, liquida: true, usdSaldo: 0.02 });
+  });
+
+  it.each([
+    { fxRate: "36.50", total: "0.56", montoFactura: 0.37 }, // Resta 0,19, el primer centavo cobrable a esta tasa.
+    { fxRate: "36.00", total: "0.54", montoFactura: 0.36 }, // Resta 0,18, exactamente medio centavo USD.
+  ])("permite el abono si el saldo restante se redondea a USD 0,01 ($fxRate, $total)", ({ fxRate, total, montoFactura }) => {
+    expect(montoDeFacturaDesdeUsd({ ...factura, fxRate, total, usd: "0.01" }))
+      .toEqual({ ok: true, montoFactura, liquida: false, usdSaldo: 0.02 });
+  });
+
+  it.each([
+    { currency: "VES", moneda: "VES", monedaTexto: "bolívares" },
+    { currency: "RMB", moneda: "CNY", monedaTexto: "yuanes" },
+  ])("entrega el saldo residual existente en la moneda original ($currency)", ({ currency, moneda, monedaTexto }) => {
+    const conResidual = { ...factura, currency, paid: 0.37 };
+    const esperado = {
+      ok: false,
+      motivo: "saldo-redondea-a-cero",
+      moneda,
+      saldoFactura: 0.18,
+      mensaje: `El saldo se redondea a USD 0,00. Registra el cobro en ${monedaTexto}.`,
+    };
+    expect(saldoParaCobroEnDolares(conResidual)).toEqual(esperado);
+    expect(montoDeFacturaDesdeUsd({ ...conResidual, usd: "0.01" })).toEqual(esperado);
+  });
+
+  it("un saldo liquidado o pagado de más no habilita el cobro en la moneda original", () => {
+    expect(saldoParaCobroEnDolares({ ...factura, paid: 0.55 }))
+      .toEqual({ ok: true, saldoFactura: 0, usdSaldo: 0 });
+    expect(saldoParaCobroEnDolares({ ...factura, paid: 0.92 }))
+      .toEqual({ ok: true, saldoFactura: -0.37, usdSaldo: -0.01 });
+    expect(montoDeFacturaDesdeUsd({ ...factura, paid: 0.56, usd: "0.01" }))
+      .toMatchObject({ ok: false, motivo: "excede" });
+  });
+
+  it("muestra el saldo en USD después de restar en la moneda original y liquida por ese valor", () => {
+    // Convertir por separado daría 0,02 − 0,00 = 0,02 USD.
+    const conAbono = { ...factura, paid: 0.18 };
+    expect(saldoParaCobroEnDolares(conAbono)).toEqual({ ok: true, saldoFactura: 0.37, usdSaldo: 0.01 });
+    expect(montoDeFacturaDesdeUsd({ ...conAbono, usd: "0.01" }))
+      .toEqual({ ok: true, montoFactura: 0.37, liquida: true, usdSaldo: 0.01 });
   });
 });
 
@@ -118,11 +177,26 @@ describe("montoDeFacturaDesdeUsd · USD y USDT pasan 1:1", () => {
 describe("montoDeFacturaDesdeUsd · sin tasa", () => {
   it.each([null, undefined, "", 0, -1, "abc", Number.NaN])("VES con tasa %s no convierte", (fxRate) => {
     expect(montoDeFacturaDesdeUsd({ usd: 10, currency: "VES", fxRate, total: 1000, paid: 0 }))
-      .toEqual({ ok: false, motivo: "sin-tasa" });
+      .toEqual({
+        ok: false,
+        motivo: "sin-tasa",
+        moneda: "VES",
+        saldoFactura: 1000,
+        mensaje: "Esta factura no tiene tasa: el cobro se registra en bolívares",
+      });
   });
 
-  it("el aviso es el texto aprobado", () => {
-    expect(AVISO_COBRO_SIN_TASA).toBe("Esta factura no tiene tasa: el cobro se registra en bolívares");
+  it.each(["CNY", "rmb"])("el aviso de %s sin tasa dice yuanes", (currency) => {
+    const factura = { currency, fxRate: null, total: 1200, paid: 200 };
+    const esperado = {
+      ok: false,
+      motivo: "sin-tasa",
+      moneda: "CNY",
+      saldoFactura: 1000,
+      mensaje: "Esta factura no tiene tasa: el cobro se registra en yuanes",
+    };
+    expect(saldoParaCobroEnDolares(factura)).toEqual(esperado);
+    expect(montoDeFacturaDesdeUsd({ ...factura, usd: 10 })).toEqual(esperado);
   });
 });
 
@@ -137,9 +211,28 @@ describe("montoDeFacturaDesdeUsd · falla cerrado", () => {
       .toEqual({ ok: false, motivo: "moneda-desconocida" });
   });
 
+  it.each(["VES", "CNY", "USD", "USDT"])("rechaza un paid negativo en %s", (currency) => {
+    const factura = { currency, fxRate: 1, total: 10, paid: "-0.01" };
+    expect(saldoParaCobroEnDolares(factura)).toEqual({ ok: false, motivo: "monto-invalido" });
+    expect(montoDeFacturaDesdeUsd({ ...factura, usd: "10.01" })).toEqual({ ok: false, motivo: "monto-invalido" });
+  });
+
+  it.each([null, undefined])("paid ausente (%s) cuenta como cero", (paid) => {
+    expect(montoDeFacturaDesdeUsd({ usd: 10, currency: "VES", fxRate: 2, total: 20, paid }))
+      .toEqual({ ok: true, montoFactura: 20, liquida: true, usdSaldo: 10 });
+  });
+
   it("con tasa menor que 1 no inventa un asiento distinto de lo escrito", () => {
     // 0,01 USD a 0,5 = 0,005 → 0,01 en la moneda, que vuelve como 0,02 USD.
     expect(montoDeFacturaDesdeUsd({ usd: 0.01, currency: "VES", fxRate: 0.5, total: 100, paid: 0 }))
       .toEqual({ ok: false, motivo: "no-exacto" });
+  });
+
+  it("con tasa menor que 1 acepta el abono que vuelve exacto y la liquidación", () => {
+    const factura = { currency: "CNY", fxRate: "0.5", total: "0.02", paid: 0 };
+    expect(montoDeFacturaDesdeUsd({ ...factura, usd: "0.02" }))
+      .toEqual({ ok: true, montoFactura: 0.01, liquida: false, usdSaldo: 0.04 });
+    expect(montoDeFacturaDesdeUsd({ ...factura, usd: "0.04" }))
+      .toEqual({ ok: true, montoFactura: 0.02, liquida: true, usdSaldo: 0.04 });
   });
 });
