@@ -60,20 +60,31 @@ function authorize(req: NextRequest): { ok: boolean; reason?: string } {
  * `curl --max-time 290` (infra/dtd-cargo/cron/crontab), y cortar el curl no para el servidor: con
  * descargas de adjuntos, una corrida larga podría pisarse con la siguiente. La web es un solo proceso
  * (un contenedor `web` sin réplicas en infra/dtd-cargo/compose.yml), así que basta una marca en memoria.
+ * La marca vence a los `CANDADO_VENCE_MS` (revisión de la #872): una promesa colgada no deja el cron
+ * mudo hasta reiniciar. Cada corrida omitida o forzada deja un log con código, sin datos.
  */
-let enCurso = false;
+export const CANDADO_VENCE_MS = 10 * 60_000;
+let enCurso: { id: number; desde: number } | null = null;
+let siguienteId = 0;
 
 export async function GET(req: NextRequest) {
   const auth = authorize(req);
   if (!auth.ok) {
     return NextResponse.json({ error: auth.reason }, { status: 403 });
   }
-  if (enCurso) return NextResponse.json({ ok: true, omitido: "en_curso" });
-  enCurso = true;
+  const ahora = Date.now();
+  if (enCurso && ahora - enCurso.desde < CANDADO_VENCE_MS) {
+    console.warn("[chatwoot-reintentos] corrida_omitida_en_curso");
+    return NextResponse.json({ ok: true, omitido: "en_curso" });
+  }
+  if (enCurso) console.warn("[chatwoot-reintentos] candado_vencido_corre_igual");
+  const yo = { id: (siguienteId += 1), desde: ahora };
+  enCurso = yo;
   try {
     return await correr();
   } finally {
-    enCurso = false;
+    // Una corrida vieja que termina después de vencida no suelta la marca de la nueva.
+    if (enCurso?.id === yo.id) enCurso = null;
   }
 }
 

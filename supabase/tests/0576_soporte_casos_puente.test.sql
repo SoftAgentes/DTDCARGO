@@ -935,6 +935,13 @@ begin
   v_caso := (pg_temp.j('cC') ->> 'claim_id')::uuid;
   v_codigo := pg_temp.j('cC') ->> 'claim_code';
   insert into public.chatwoot_portal_hilos (conversation_id, tenant_id, chatwoot_conversation_id) values (v_hilo, pg_temp.id('T1'), 700);
+  update public.conversation_messages m set sent_at = now() - interval '5 hours'
+  where m.conversation_id = v_hilo and m.direction = 'in';
+
+  -- El primer mensaje del cliente llega a Chatwoot (si no, el cierre esperaría: abajo).
+  v_n := pg_temp.tomar(v_hilo);
+  perform pg_temp.assert_true(v_n = 1 and (select t.cuerpo = 'Se cierra.' from tomados t), 'la cola toma el mensaje del cliente del caso');
+  perform pg_temp.enviar_tomados();
   select c.unread_count, c.last_message_at into v_unread, v_ultimo from public.conversations c where c.id = v_hilo;
 
   perform pg_temp.espejo(700, 'resolved');
@@ -949,12 +956,20 @@ begin
   ), 'el cierre escribe el mensaje fijo del sistema con el código');
   perform pg_temp.assert_true((select c.unread_count = v_unread and c.last_message_at is not distinct from v_ultimo
     from public.conversations c where c.id = v_hilo), 'el mensaje de cierre no mueve el no leído ni la fecha del hilo');
+  -- Horas distintas (dentro de la transacción now() no avanza).
+  update public.conversations c set last_resolved_at = now() - interval '4 hours' where c.id = v_hilo;
+  update public.conversation_messages m set sent_at = now() - interval '4 hours'
+  where m.conversation_id = v_hilo and m.external_msg_id = 'cierre:' || v_caso || ':1';
 
   v := pg_temp.estado(700);
   perform pg_temp.assert_true(v = 'igual|resuelto|-|-'
     and (select count(*) = 1 from public.conversation_messages m where m.conversation_id = v_hilo and m.external_msg_id like 'cierre:%'),
     'un evento repetido no escribe otro cierre');
 
+  -- El agente reabre y vuelve a cerrar. En el medio, un vacío viejo del cliente (sin texto ni archivos,
+  -- nunca sale): no frena el cierre.
+  insert into public.conversation_messages (tenant_id, conversation_id, direction, author_name, body, sent_at, external_msg_id)
+  values (pg_temp.id('T1'), v_hilo, 'in', 'Cliente', '', now() - interval '3 hours', null);
   perform pg_temp.espejo(700, 'open');
   perform pg_temp.assert_true(pg_temp.estado(700) = 'actualizado|abierto|-|-', 'reabrir no escribe cierre');
   perform pg_temp.espejo(700, 'resolved');
@@ -962,16 +977,43 @@ begin
   perform pg_temp.assert_true(v like 'actualizado|resuelto|%|' || v_codigo
     and (select count(*) = 2 and bool_or(m.external_msg_id = 'cierre:' || v_caso || ':2')
          from public.conversation_messages m where m.conversation_id = v_hilo and m.external_msg_id like 'cierre:%'),
-    'reabrir y volver a cerrar escribe un cierre nuevo');
+    'reabrir y volver a cerrar escribe un cierre nuevo (un vacío que nunca sale no lo frena): ' || v);
+  update public.conversations c set last_resolved_at = now() - interval '2 hours' where c.id = v_hilo;
+  update public.conversation_messages m set sent_at = now() - interval '2 hours'
+  where m.conversation_id = v_hilo and m.external_msg_id = 'cierre:' || v_caso || ':2';
 
-  -- La cola no lo toma; la lista no lo cuenta como respuesta del equipo.
-  v_n := pg_temp.tomar(v_hilo);
-  perform pg_temp.assert_true(v_n = 1 and (select t.cuerpo = 'Se cierra.' from tomados t), 'la cola solo toma el mensaje del cliente, no el cierre');
-  perform pg_temp.enviar_tomados();
-  perform pg_temp.assert_true(pg_temp.tomar(v_hilo) = 0, 'y nada más de ese hilo');
+  -- La lista: el cierre no es respuesta del equipo ni la dirección del último mensaje; su fecha sí es
+  -- el último movimiento.
   v := pg_temp.como('authenticated', 'uA', format(
-    '(select l.equipo_respondio from public.portal_casos_listar() l where l.claim_id = %L)', v_caso));
-  perform pg_temp.assert_true(v = 'false', 'el cierre no cuenta como respuesta del equipo en la lista');
+    '(select l.equipo_respondio::text || ''|'' || l.ultimo_mensaje_dir || ''|'' || (l.ultimo_mensaje_at = now() - interval ''2 hours'')::text from public.portal_casos_listar() l where l.claim_id = %L)', v_caso));
+  perform pg_temp.assert_true(v = 'false|in|true', 'en la lista el cierre no es respuesta ni dirección, pero sí el último movimiento: ' || v);
+
+  -- Revisión de la #872: el cliente reabre desde el portal y, antes de que su mensaje llegue a
+  -- Chatwoot, un evento o la conciliación leen el espejo todavía en «resolved».
+  perform pg_temp.portal('cC-r', 'uA', pg_temp.sql_responder(v_caso, 'Sigo con una duda.', 'i-cC-r'));
+  perform pg_temp.assert_true((select c.status = 'abierto' from public.conversations c where c.id = v_hilo), 'el cliente reabrió el caso');
+  v := pg_temp.estado(700);
+  perform pg_temp.assert_true(v = 'espera|abierto|-|-'
+    and (select c.status = 'abierto' from public.conversations c where c.id = v_hilo)
+    and (select count(*) = 2 from public.conversation_messages m where m.conversation_id = v_hilo and m.external_msg_id like 'cierre:%'),
+    'con el mensaje del cliente sin llegar a Chatwoot no cierra ni escribe el cierre: ' || v);
+  -- Tomado pero no enviado todavía: tampoco.
+  v_n := pg_temp.tomar(v_hilo);
+  perform pg_temp.assert_true(v_n = 1 and (select t.cuerpo = 'Sigo con una duda.' from tomados t), 'la cola toma la respuesta del cliente');
+  perform pg_temp.assert_true(pg_temp.estado(700) = 'espera|abierto|-|-', 'mientras se envía tampoco cierra');
+  perform pg_temp.enviar_tomados();
+  -- Llegó: Chatwoot reabre la conversación y el agente vuelve a resolver.
+  perform pg_temp.espejo(700, 'open');
+  perform pg_temp.assert_true(pg_temp.estado(700) = 'igual|abierto|-|-', 'con el espejo abierto, el hilo sigue abierto');
+  perform pg_temp.espejo(700, 'resolved');
+  v := pg_temp.estado(700);
+  perform pg_temp.assert_true(v = 'actualizado|resuelto|' || pg_temp.id('A') || '|' || v_codigo
+    and (select count(*) = 3 and bool_or(m.external_msg_id = 'cierre:' || v_caso || ':3')
+         from public.conversation_messages m where m.conversation_id = v_hilo and m.external_msg_id like 'cierre:%'),
+    'cuando el mensaje ya llegó y el agente vuelve a resolver, sí escribe el cierre: ' || v);
+
+  -- La cola no toma el cierre.
+  perform pg_temp.assert_true(pg_temp.tomar(v_hilo) = 0, 'la cola no toma el mensaje de cierre');
 
   -- El hilo sin caso: cerrar no escribe nada.
   select c.id into v_chat from public.conversations c
@@ -993,6 +1035,14 @@ begin
   perform pg_temp.assert_true(v = 'actualizado|resuelto|-|-'
     and not exists (select 1 from public.conversation_messages m where m.conversation_id = v_otro and m.external_msg_id like 'cierre:%'),
     'con soporte_casos apagado cerrar no escribe cierre');
+
+  -- Una respuesta del equipo sin external_msg_id (escrita desde Studio) cuenta en la lista.
+  update public.conversation_messages m set sent_at = now() - interval '1 hour' where m.conversation_id = v_otro and m.direction = 'in';
+  insert into public.conversation_messages (tenant_id, conversation_id, direction, author_name, body, sent_at, external_msg_id)
+  values (pg_temp.id('T1'), v_otro, 'out', 'Agente', 'Respuesta desde Studio', now(), null);
+  v := pg_temp.como('authenticated', 'uA', format(
+    '(select l.equipo_respondio::text || ''|'' || l.ultimo_mensaje_dir from public.portal_casos_listar() l where l.conversation_id = %L)', v_otro));
+  perform pg_temp.assert_true(v = 'true|out', 'una respuesta sin external_msg_id cuenta como respuesta y como dirección: ' || v);
 end;
 $cierre$;
 

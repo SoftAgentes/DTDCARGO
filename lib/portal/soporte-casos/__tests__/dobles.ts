@@ -293,12 +293,17 @@ export function baseFalsa(opciones: { sin0574?: boolean } = {}) {
           const mensajes = filas("conversation_messages")
             .filter((m) => hilo && m.conversation_id === hilo.id && m.external_msg_id !== `acuse:${String(k.id)}`)
             .sort((a, b) => String(b.sent_at).localeCompare(String(a.sent_at)));
+          // Como la 0576: el cierre del sistema no es respuesta ni dirección, pero su fecha sí es movimiento.
+          const esCierre = (m: Fila) => String(m.external_msg_id ?? "").startsWith("cierre:");
+          const reales = mensajes.filter((m) => !esCierre(m));
+          const cierre = mensajes.find(esCierre);
+          const fechas = [reales[0]?.sent_at, cierre?.sent_at].filter((x): x is string => typeof x === "string").sort();
           return {
             claim_id: k.id, claim_code: k.claim_code, title: k.case_title ?? null, claim_type: k.claim_type,
             claim_status: k.status, created_at: k.created_at,
             conversation_id: hilo?.id ?? null, hilo_estado: hilo?.status ?? null, resolved_at: hilo?.last_resolved_at ?? null,
-            ultimo_mensaje_at: mensajes[0]?.sent_at ?? null, ultimo_mensaje_dir: mensajes[0]?.direction ?? null,
-            equipo_respondio: mensajes.some((m) => m.direction === "out"),
+            ultimo_mensaje_at: fechas[fechas.length - 1] ?? null, ultimo_mensaje_dir: reales[0]?.direction ?? null,
+            equipo_respondio: reales.some((m) => m.direction === "out"),
           };
         }),
         error: null,

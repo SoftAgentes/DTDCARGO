@@ -58,10 +58,10 @@ begin
        'public.merge_clients(uuid, uuid)', 'd67572d9e1502125584acfc788fd277c',
        'public.merge_clients(uuid, uuid)', 'e2e781e7b44629451180dce50217330b'),
       ('chatwoot_portal_estado_hilo',
-       'public.chatwoot_portal_estado_hilo(uuid, bigint)', '9a94293c89240289f03feaf65d454307',
+       'public.chatwoot_portal_estado_hilo(uuid, bigint)', '3eebc3500d16fc3acda9057627870472',
        'public.chatwoot_portal_estado_hilo(uuid, bigint)', 'ded6fa64c874ee2414518e87db8448a7'),
       ('portal_casos_listar',
-       'public.portal_casos_listar()', 'b36602ab8fc5092ffdd5cc91d5f95f4b',
+       'public.portal_casos_listar()', '7f4164834c5076f7cafaa9525e707e55',
        'public.portal_casos_listar()', '33ecd34a8b6f56462365bedfad4b8950')
     ) as t(nombre, firma_0576, huella_0576, firma_anterior, huella_anterior)
   loop

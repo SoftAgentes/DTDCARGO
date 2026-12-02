@@ -581,6 +581,28 @@ describe("el invariante: nunca un mensaje vacío sin archivos", () => {
     expect(hilo.last_message_at).toBe(fechaDelCaso);
   });
 
+  it("SDD-0719 (revisión de la #872): la fecha recalculada tampoco toma la del mensaje de cierre del sistema", async () => {
+    const { casoId, hiloId } = await casoDeA();
+    const hilo = base.filas("conversations").find((c) => c.id === hiloId)!;
+    const fechaDelCaso = String(hilo.last_message_at);
+    // El cierre del sistema (0576) no mueve last_message_at, pero es el mensaje más nuevo del hilo.
+    base.filas("conversation_messages").push({
+      id: "99999999-0000-4000-8000-000000000002", tenant_id: TENANT_A, conversation_id: hiloId, direction: "out",
+      body: "Cerramos tu caso.", sent_at: new Date(Date.parse(fechaDelCaso) + 30_000).toISOString(),
+      external_msg_id: `cierre:${casoId}:1`,
+    });
+    base.estado.ahora = new Date(base.estado.ahora.getTime() + 60_000);
+    const { data } = await base.sesion(SESION_A).rpc("portal_caso_responder", {
+      p_claim_id: casoId, p_body: "", p_request_id: INTENTO, p_con_archivos: true,
+    });
+    await deshacerMensajeVacio(base.admin, {
+      destino: { tenantId: TENANT_A, hiloId, mensajeId: (data as { message_id: string }).message_id },
+      antes: null,
+      reabierto: false,
+    });
+    expect(hilo.last_message_at).toBe(fechaDelCaso);
+  });
+
   it("si el equipo ya leyó el hilo, el contador no se pisa", async () => {
     const { casoId, hiloId } = await casoDeA();
     const hilo = base.filas("conversations").find((c) => c.id === hiloId)!;
