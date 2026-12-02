@@ -533,36 +533,36 @@ export function FacturaDocument({
             <>
               <View style={styles.totalFila}>
                 <Text style={styles.totalEtiqueta}>Base imponible</Text>
-                <Text style={[styles.totalValor, ...(sinTasa ? [styles.totalSinTasa] : [])]}>{m(t.base)}</Text>
+                <Text style={sinTasa ? [styles.totalValor, styles.totalSinTasa] : styles.totalValor}>{m(t.base)}</Text>
               </View>
               <View style={styles.totalFila}>
                 <Text style={styles.totalEtiqueta}>IVA {t.ivaRate}%</Text>
-                <Text style={[styles.totalValor, ...(sinTasa ? [styles.totalSinTasa] : [])]}>{m(t.ivaAmount)}</Text>
+                <Text style={sinTasa ? [styles.totalValor, styles.totalSinTasa] : styles.totalValor}>{m(t.ivaAmount)}</Text>
               </View>
             </>
           ) : (
             <View style={styles.totalFila}>
               <Text style={styles.totalEtiqueta}>Subtotal</Text>
-              <Text style={[styles.totalValor, ...(sinTasa ? [styles.totalSinTasa] : [])]}>{m(t.base)}</Text>
+              <Text style={sinTasa ? [styles.totalValor, styles.totalSinTasa] : styles.totalValor}>{m(t.base)}</Text>
             </View>
           )}
 
           <View style={styles.granTotalFila}>
             <Text style={styles.granTotalEtiqueta}>Total</Text>
-            <Text style={[styles.granTotalValor, ...(sinTasa ? [styles.totalSinTasa] : [])]}>{m(t.total)}</Text>
+            <Text style={sinTasa ? [styles.granTotalValor, styles.totalSinTasa] : styles.granTotalValor}>{m(t.total)}</Text>
           </View>
 
           {t.paid > 0 ? (
             <View style={styles.totalFila}>
               <Text style={styles.totalEtiqueta}>Abonado</Text>
-              <Text style={[styles.totalValor, ...(sinTasa ? [styles.totalSinTasa] : [])]}>-{m(t.paid)}</Text>
+              <Text style={sinTasa ? [styles.totalValor, styles.totalSinTasa] : styles.totalValor}>-{m(t.paid)}</Text>
             </View>
           ) : null}
 
           {t.balance > 0 ? (
             <View style={styles.totalFila}>
               <Text style={styles.saldoEtiqueta}>Saldo pendiente</Text>
-              <Text style={[styles.saldoValor, ...(sinTasa ? [styles.totalSinTasa] : [])]}>{m(t.balance)}</Text>
+              <Text style={sinTasa ? [styles.saldoValor, styles.totalSinTasa] : styles.saldoValor}>{m(t.balance)}</Text>
             </View>
           ) : null}
         </View>

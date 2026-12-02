@@ -125,18 +125,25 @@ trae cuando avise el Director).
 
 ## Corrección de espaciado · PR #876 · 2026-12-02
 
-- Owner: worker-7c4efd6b; sesión Orca 7c4efd6b-1762-4532-9a5f-e3057509340d, tarea 	ask_f44e5cd412d9, dispatch ctx_dc07424d4fc4.
+- Owner: worker-7c4efd6b; sesión Orca 7c4efd6b-1762-4532-9a5f-e3057509340d, tarea task_f44e5cd412d9, dispatch ctx_dc07424d4fc4.
 - Ruta: C:/Users/hailu/Desktop/Developer/Orca/DTDCARGO/sdd-0687-pdf-876-espaciado.
-- Rama local: SoftAgentes/sdd-0687-pdf-876-espaciado; destino autorizado: 
-efs/heads/SoftAgentes/pdf-factura-en-dolares.
+- Rama local: SoftAgentes/sdd-0687-pdf-876-espaciado; destino autorizado: refs/heads/SoftAgentes/pdf-factura-en-dolares.
 - Base remota comprobada: 3a678257a2af9f3ed2ded129efc75a510a933201. Se conservan todos sus commits.
 - OBJETIVO ORIGINAL: corregir separación y envoltura sin tasa de §24, sin alterar conversión, fecha, textos ni comprobante.
 - COMPLETADO: columnas sin tasa con ancho reservado, padding y flexShrink 0; concepto flexible con minWidth 0; valores de totales ampliados con separación de 16 puntos. Los importes largos envuelven dentro de la celda. El caso con tasa conserva estilos previos.
 - VALIDACIÓN: 47/47 pruebas focales PASÓ; diff --check PASÓ. Render sintético real por ambas rutas: HTTP 200, PDF válido, inline Studio y attachment Portal. Inspección PNG antes/después confirma referencia ordinaria sin saltos y separación de cantidad/precio y etiqueta/valor. Igualdad de píxeles Studio/Portal sin tasa y antes/después con tasa PASÓ. Variante larga sintética envuelve dentro de la columna; no es prueba de datos reales.
 - Evidencia fuera de Git: %TEMP%/dtd-876-espaciado-antes, %TEMP%/dtd-876-espaciado-despues, %TEMP%/dtd-876-espaciado-largos; arnés original y recibos intactos. pnpm verify en ejecución, log %TEMP%/dtd-876-espaciado-verify.log.
-- COMMITS: el commit que introduce esta sección contiene la corrección; SHA exacto en el cierre siguiente.
+- COMMITS: el commit que introduce esta sección contiene la corrección; SHA de producto: 0dcf0f1e378f766a540bd9f06d17e15cff672585.
 - PR / BRANCH: https://github.com/SoftAgentes/DTDCARGO/pull/876, push fast-forward explícito autorizado, sin merge ni publicación.
 - PENDIENTES DE ESTA TAREA: resultado de verify, repetición visual independiente y revisión/CI del Director.
 - FUERA DE ALCANCE DETECTADO: paginación preexistente del comprobante; PR #875.
 - Impacto documental: solo este handoff; regla §24 y diseño no cambian. Gobernanza: cumplimiento de allowlist del encargo, sin escrituras DB ni datos reales.
 - HANDOFF AL DIRECTOR: repetir arnés sobre el SHA publicado con salida propia; el comprobante y ambas rutas siguen sin cambios y usan el documento común.
+
+### Evidencia adicional del cierre
+
+- La suite global detectó una regresión de forma del estilo en `papel-bd076.test.ts`: el saldo USD recibía un arreglo en vez del objeto esperado. Corregido preservando el objeto original en todos los valores con tasa/USD; ambos archivos focales PASARON (49/49). Render de referencia repetido tras la corrección (mismos tamaños PDF que antes de este ajuste).
+- ESLint focal con cero advertencias: PASÓ. TypeScript focal del proyecto: PASÓ.
+- Comparación por píxeles de todos los documentos preservados: ambos PDF con tasa y ambos comprobantes son idénticos antes/después; los comprobantes siguen en dos páginas. Recibo: `%TEMP%/dtd-876-espaciado-despues/comparacion.json`.
+- Nota compartida en `dtd-cerebro/buzon/2026-12-02-codex-pdf-sin-tasa.md`, commit local `ed269ea`. Publicación NO completada: pull --rebase rechazado por archivos sin seguimiento preexistentes que serían sobrescritos y push rechazado por non-fast-forward. Se conservó todo; Director puede publicar la nota durante su rutina.
+- Incidencia de inicio: el claim con el identificador Orca completo fue rechazado por sus dos puntos; se adquirió con el owner válido `worker-7c4efd6b` y se comprobó con guard antes del commit.
