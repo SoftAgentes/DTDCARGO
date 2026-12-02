@@ -2,8 +2,19 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import { depositoDeSupabase, type DepositoAdjuntos } from "@/lib/portal/soporte-casos/deposito";
+import { MAX_ARCHIVOS } from "@/lib/portal/soporte-casos/archivos";
 import { notifyClientReplyPush } from "@/lib/studio/conversation-reply-push";
 import { listFeatureFlags } from "@/lib/studio/feature-flags-queries";
+import {
+  interpretarAdjuntos,
+  notaArchivoNoEntregado,
+  rutaDeArchivoDelEquipo,
+  traerDeChatwoot,
+  type AdjuntoChatwoot,
+  type ArchivoRevisado,
+  type MotivoEquipo,
+} from "./adjuntos";
 import { chatwootPortalConfig, type ChatwootPortalConfig } from "./config";
 import { buscarMensajePorSourceId, crearNotaPrivada, leerMensaje } from "./router-api";
 import type { ContextoChatwoot, ManejadorEvento } from "./webhook-procesar";
@@ -23,6 +34,13 @@ import type { ContextoChatwoot, ManejadorEvento } from "./webhook-procesar";
  *     vez por mensaje (§10.5.10, «Hilos archivados»).
  *   - Con un adjunto → al portal llega el texto, si lo hay, y queda una nota privada, una vez
  *     por mensaje: el chat del portal solo lleva texto (E10-D38).
+ *
+ * SDD-0719 §4.5 (reemplaza E10-D38 en los casos): en el hilo de un caso con `soporte_casos`
+ * encendido, cada adjunto se descarga de Chatwoot, se revisa como un archivo del portal, se guarda en
+ * el depósito y se registra, una vez por adjunto. Un mensaje sin texto entra si al menos un archivo
+ * sirve; el push dice «Te enviamos un archivo». La nota privada ya no sale por cualquier adjunto: solo
+ * por el que no se entregó, con su motivo, una vez por adjunto. Con el interruptor apagado, o en el
+ * hilo sin caso, todo sigue como arriba.
  *
  * El texto lo lee solo este manejador: del webhook, lo que la ruta le pasa en
  * `ctx.salientePortal`, solo para esa bandeja; en el reproceso, que no lo guardó, lo relee de
@@ -47,6 +65,8 @@ export interface MensajePortal {
   texto: string;
   tipoContenido: string | null;
   adjuntos: number;
+  /** SDD-0719: los adjuntos, con id, tipo de Chatwoot, URL y peso. */
+  archivos: AdjuntoChatwoot[];
   /** ISO, o null si no vino. */
   creado: string | null;
   /** El usuario de Chatwoot que lo escribió. Null si fue un bot, un contacto, el sistema o no se sabe. */
@@ -104,6 +124,7 @@ export function interpretarMensajePortal(raw: unknown): MensajePortal | null {
     texto: typeof m.content === "string" ? m.content : "",
     tipoContenido: typeof m.content_type === "string" ? m.content_type : null,
     adjuntos: Array.isArray(m.attachments) ? m.attachments.length : 0,
+    archivos: interpretarAdjuntos(m.attachments),
     creado: fechaDe(m.created_at),
     agenteId: agenteDe(m),
   };
@@ -122,7 +143,11 @@ export function salientePortalDelPayload(payload: unknown, inboxPortalId: number
   return interpretarMensajePortal(p);
 }
 
-/** La respuesta del equipo que va al portal (E10-D37). */
+/**
+ * La respuesta del equipo que va al portal (E10-D37). No exige texto: un saliente que solo trae
+ * adjuntos también lo es (SDD-0719 §4.5). Chatwoot le pone `content_type = text` aunque no tenga
+ * contenido; lo que decide si hay algo que escribir es `chatwoot_portal_respuesta`.
+ */
 export function esRespuestaDelEquipo(m: MensajePortal, inboxPortalId: number): boolean {
   return (
     m.tipo === "outgoing" &&
@@ -138,20 +163,35 @@ export const NOTA_ARCHIVADO =
 export const NOTA_ADJUNTO =
   "Este archivo no le llegó al cliente: el chat del portal solo lleva texto. Mándalo por WhatsApp o por correo.";
 
+/** El push al cliente cuando la respuesta solo trae archivos (SDD-0719 §4.5). */
+export const PUSH_SOLO_ARCHIVO = "Te enviamos un archivo";
+
 type MotivoNota = "archivado" | "adjunto";
 const sourceIdNota = (motivo: MotivoNota, mensajeId: number) => `dtd:nota:${motivo}:${mensajeId}`;
+/** SDD-0719: la nota de UN adjunto que no se entregó, una vez por adjunto. */
+const sourceIdNotaAdjunto = (mensajeId: number, adjuntoId: number) => `dtd:nota:adjunto:${mensajeId}:${adjuntoId}`;
 
 export type ResultadoRespuesta = "insertado" | "duplicado" | "archivado" | "sin_texto" | "ficha_borrada" | "sin_hilo" | "apagado";
 
-/** La nota privada, una sola vez por mensaje: se busca su `source_id` antes de crearla. */
-async function dejarNota(cfg: ChatwootPortalConfig, conversacionId: number, m: MensajePortal, motivo: MotivoNota): Promise<void> {
-  const sourceId = sourceIdNota(motivo, m.id);
+/** Una nota privada, una sola vez por `source_id`: se busca antes de crearla. */
+async function dejarNotaUnaVez(
+  cfg: ChatwootPortalConfig,
+  conversacionId: number,
+  m: MensajePortal,
+  sourceId: string,
+  texto: string,
+): Promise<void> {
   const desde = m.creado ? new Date(m.creado) : new Date();
   const b = await buscarMensajePorSourceId(cfg, conversacionId, sourceId, desde);
   if (!b.ok) throw new Error(`nota_buscar_${b.error}`);
   if (b.data !== null) return;
-  const n = await crearNotaPrivada(cfg, conversacionId, { texto: motivo === "archivado" ? NOTA_ARCHIVADO : NOTA_ADJUNTO, sourceId });
+  const n = await crearNotaPrivada(cfg, conversacionId, { texto, sourceId });
   if (!n.ok) throw new Error(`nota_${n.error}`);
+}
+
+/** La nota privada de E10-D38 y del hilo archivado, una sola vez por mensaje. */
+async function dejarNota(cfg: ChatwootPortalConfig, conversacionId: number, m: MensajePortal, motivo: MotivoNota): Promise<void> {
+  await dejarNotaUnaVez(cfg, conversacionId, m, sourceIdNota(motivo, m.id), motivo === "archivado" ? NOTA_ARCHIVADO : NOTA_ADJUNTO);
 }
 
 /** ¿La conversación de Chatwoot es de un hilo del portal? Antes de releer nada de Chatwoot. */
@@ -199,13 +239,24 @@ export const responderAlPortal: ManejadorEvento = async (ctx, evento) => {
  * y la conciliación (SDD-0586 1c-2). Es idempotente: un reintento da «duplicado» y no avisa.
  * El que llama ya comprobó `esRespuestaDelEquipo`. Lanza si falla Chatwoot o la base.
  */
-export async function escribirRespuestaPortal(
+/** Fila de `chatwoot_portal_respuesta`. Las cuatro últimas, desde la 0576 (SDD-0719). */
+interface FilaRespuesta {
+  resultado?: ResultadoRespuesta;
+  cliente_id?: string | null;
+  mensaje_id?: string | null;
+  hilo_id?: string | null;
+  acepta_archivos?: boolean | null;
+  adjuntos_ya?: (number | string)[] | null;
+}
+
+async function llamarRespuesta(
   admin: SupabaseClient,
   cfg: ChatwootPortalConfig,
   conversacionId: number,
   m: MensajePortal,
-): Promise<ResultadoRespuesta | undefined> {
-  const texto = m.texto.trim() === "" ? null : m.texto;
+  texto: string | null,
+  archivos: number,
+): Promise<FilaRespuesta | null> {
   const { data, error } = await admin.rpc("chatwoot_portal_respuesta", {
     p_tenant_id: cfg.tenantId,
     p_chatwoot_conversation_id: conversacionId,
@@ -213,19 +264,149 @@ export async function escribirRespuestaPortal(
     p_cuerpo: texto,
     p_enviado_at: m.creado,
     p_chatwoot_user_id: m.agenteId,
+    // Solo cuando la 0576 ya dijo que el hilo acepta archivos: sin ella, la función de la 0520 no
+    // conoce el parámetro y la llamada de siempre tiene que seguir siendo la misma.
+    ...(archivos > 0 ? { p_archivos: archivos } : {}),
   });
   if (error) throw new Error(`chatwoot_portal_respuesta: ${error.code ?? "sin código"}`);
-  const fila = (Array.isArray(data) ? data[0] : data) as { resultado?: ResultadoRespuesta; cliente_id?: string | null } | null;
-  const resultado = fila?.resultado;
+  return (Array.isArray(data) ? data[0] : data) as FilaRespuesta | null;
+}
 
-  // El push primero: si la nota falla y el evento se reintenta, la respuesta ya está y no se avisa dos veces.
-  if (resultado === "insertado" && fila?.cliente_id && texto) {
-    await notifyClientReplyPush(admin, { clientId: fila.cliente_id, body: texto });
+/** Un adjunto que no se entregó y por qué. */
+type Fallo = { adjunto: AdjuntoChatwoot; motivo: MotivoEquipo };
+
+/**
+ * Guarda un archivo ya revisado en la carpeta de su mensaje y lo registra. Lo que no queda registrado
+ * se borra del depósito. Lanza si falla el depósito o la base: el evento se reintenta y lo que ya
+ * quedó registrado se salta por su id.
+ */
+async function guardarArchivo(
+  admin: SupabaseClient,
+  deposito: DepositoAdjuntos,
+  cfg: ChatwootPortalConfig,
+  destino: { hiloId: string; mensajeId: string; chatwootMessageId: number },
+  adjunto: AdjuntoChatwoot,
+  archivo: ArchivoRevisado,
+): Promise<MotivoEquipo | null> {
+  const ruta = rutaDeArchivoDelEquipo({ tenantId: cfg.tenantId, hiloId: destino.hiloId, mensajeId: destino.mensajeId, ext: archivo.ext });
+  if (!(await deposito.subir(ruta, archivo.bytes, archivo.tipo))) throw new Error("adjunto_deposito");
+  const { data, error } = await admin.rpc("chatwoot_portal_adjunto_registrar", {
+    p_tenant_id: cfg.tenantId,
+    p_chatwoot_message_id: destino.chatwootMessageId,
+    p_chatwoot_attachment_id: adjunto.id,
+    p_storage_path: ruta,
+    p_file_name: archivo.nombre,
+    p_content_type: archivo.tipo,
+    p_size_bytes: archivo.bytes.length,
+    p_kind: archivo.clase,
+  });
+  if (error) {
+    await deposito.borrar([ruta]);
+    throw new Error(`chatwoot_portal_adjunto_registrar: ${error.code ?? "sin código"}`);
   }
-  if (resultado === "archivado") {
-    await dejarNota(cfg, conversacionId, m, "archivado");
-  } else if (m.adjuntos > 0 && (resultado === "insertado" || resultado === "duplicado" || resultado === "sin_texto")) {
-    await dejarNota(cfg, conversacionId, m, "adjunto");
+  const r = String(Array.isArray(data) ? data[0] : data);
+  if (r === "registrado") return null;
+  await deposito.borrar([ruta]);
+  if (r === "ya_estaba") return null;
+  if (r === "demasiados" || r === "videos") return r;
+  throw new Error(`adjunto_${r.slice(0, 20)}`);
+}
+
+/**
+ * Escribe una respuesta del equipo en el hilo del portal (`chatwoot_portal_respuesta`, 0520 y 0576),
+ * avisa al cliente una sola vez y deja las notas del archivado y del adjunto. La usan
+ * `responderAlPortal` y la conciliación (SDD-0586 1c-2). Es idempotente: un reintento da «duplicado»
+ * y no avisa. El que llama ya comprobó `esRespuestaDelEquipo`. Lanza si falla Chatwoot o la base.
+ *
+ * SDD-0719 §4.5, en el hilo de un caso con `soporte_casos` encendido (`acepta_archivos`):
+ *   1. La primera llamada es la de siempre. Dice si el hilo acepta archivos y, en un reintento, qué
+ *      adjuntos ya quedaron registrados.
+ *   2. Sin texto, el mensaje se escribe cuando el primer archivo pasó la revisión (`p_archivos`); si
+ *      ninguno pasa, no hay mensaje y quedan solo las notas.
+ *   3. Cada adjunto pendiente se descarga, se revisa, se guarda y se registra. Más de 5 no se bajan.
+ *   4. El push, apenas se escribió el mensaje: con texto, el texto; sin texto, «Te enviamos un archivo».
+ *   5. Una nota privada por cada adjunto que no se entregó, con su motivo.
+ */
+export async function escribirRespuestaPortal(
+  admin: SupabaseClient,
+  cfg: ChatwootPortalConfig,
+  conversacionId: number,
+  m: MensajePortal,
+): Promise<ResultadoRespuesta | undefined> {
+  const texto = m.texto.trim() === "" ? null : m.texto;
+  let fila = await llamarRespuesta(admin, cfg, conversacionId, m, texto, 0);
+  let resultado = fila?.resultado;
+  const conArchivos = fila?.acepta_archivos === true && m.archivos.length > 0;
+
+  // Hoy (sin caso, con el interruptor apagado o sin la 0576): el texto, el push y la nota de E10-D38.
+  if (!conArchivos) {
+    // El push primero: si la nota falla y el evento se reintenta, la respuesta ya está y no se avisa dos veces.
+    if (resultado === "insertado" && fila?.cliente_id && texto) {
+      await notifyClientReplyPush(admin, { clientId: fila.cliente_id, body: texto });
+    }
+    if (resultado === "archivado") {
+      await dejarNota(cfg, conversacionId, m, "archivado");
+    } else if (m.adjuntos > 0 && (resultado === "insertado" || resultado === "duplicado" || resultado === "sin_texto")) {
+      await dejarNota(cfg, conversacionId, m, "adjunto");
+    }
+    return resultado;
+  }
+
+  const deposito = depositoDeSupabase(admin);
+  const ya = new Set((fila?.adjuntos_ya ?? []).map((id) => Number(id)));
+  const pendientes = m.archivos.filter((a) => !ya.has(a.id));
+  const fallos: Fallo[] = [];
+  let guardados = ya.size;
+
+  const traer = async (a: AdjuntoChatwoot): Promise<ArchivoRevisado | null> => {
+    const t = await traerDeChatwoot(cfg.origin, a);
+    if (t.ok) return t.archivo;
+    if ("error" in t) throw new Error(`adjunto_descarga_${t.error}`);
+    fallos.push({ adjunto: a, motivo: t.motivo });
+    return null;
+  };
+
+  // 2. Sin texto: el mensaje se escribe con el primer archivo que sirve.
+  let primero: { adjunto: AdjuntoChatwoot; archivo: ArchivoRevisado } | null = null;
+  if (resultado === "sin_texto") {
+    while (pendientes.length > 0 && !primero) {
+      const a = pendientes.shift()!;
+      const archivo = await traer(a);
+      if (archivo) primero = { adjunto: a, archivo };
+    }
+    if (primero) {
+      fila = await llamarRespuesta(admin, cfg, conversacionId, m, null, 1);
+      resultado = fila?.resultado;
+    }
+  }
+
+  // 4. El push, una sola vez: solo el intento que escribió el mensaje avisa.
+  if (resultado === "insertado" && fila?.cliente_id) {
+    await notifyClientReplyPush(admin, { clientId: fila.cliente_id, body: texto ?? PUSH_SOLO_ARCHIVO });
+  }
+
+  // 3. Los archivos, en la carpeta del mensaje.
+  if ((resultado === "insertado" || resultado === "duplicado") && fila?.mensaje_id && fila.hilo_id) {
+    const destino = { hiloId: fila.hilo_id, mensajeId: fila.mensaje_id, chatwootMessageId: m.id };
+    const guardar = async (a: AdjuntoChatwoot, archivo: ArchivoRevisado) => {
+      const motivo = await guardarArchivo(admin, deposito, cfg, destino, a, archivo);
+      if (motivo) fallos.push({ adjunto: a, motivo });
+      else guardados += 1;
+    };
+    if (primero) await guardar(primero.adjunto, primero.archivo);
+    for (const a of pendientes) {
+      if (guardados >= MAX_ARCHIVOS) {
+        fallos.push({ adjunto: a, motivo: "demasiados" });
+        continue;
+      }
+      const archivo = await traer(a);
+      if (archivo) await guardar(a, archivo);
+    }
+  }
+
+  // 5. Las notas, una por adjunto que no se entregó.
+  for (const f of fallos) {
+    await dejarNotaUnaVez(cfg, conversacionId, m, sourceIdNotaAdjunto(m.id, f.adjunto.id), notaArchivoNoEntregado(f.motivo));
   }
   return resultado;
 }
