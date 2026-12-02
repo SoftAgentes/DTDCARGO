@@ -147,3 +147,16 @@ trae cuando avise el Director).
 - Comparación por píxeles de todos los documentos preservados: ambos PDF con tasa y ambos comprobantes son idénticos antes/después; los comprobantes siguen en dos páginas. Recibo: `%TEMP%/dtd-876-espaciado-despues/comparacion.json`.
 - Nota compartida en `dtd-cerebro/buzon/2026-12-02-codex-pdf-sin-tasa.md`, commit local `ed269ea`. Publicación NO completada: pull --rebase rechazado por archivos sin seguimiento preexistentes que serían sobrescritos y push rechazado por non-fast-forward. Se conservó todo; Director puede publicar la nota durante su rutina.
 - Incidencia de inicio: el claim con el identificador Orca completo fue rechazado por sus dos puntos; se adquirió con el owner válido `worker-7c4efd6b` y se comprobó con guard antes del commit.
+
+### Resultado final del encargo de espaciado
+
+Este cierre sustituye los estados «en ejecución» y pendientes de verify de la sección anterior.
+
+- COMMITS: `0dcf0f1e378f766a540bd9f06d17e15cff672585` (espaciado) y `bcff33266fea9c7a610270ec71389f76ff1f03a4` (preservar forma del estilo con tasa/USD). Ambos publicados por fast-forward explícito en la rama de la PR #876; el commit documental de esta sección no cambia producto.
+- VALIDACIÓN: `pnpm verify` FALLÓ, exit 1; 14/17 pasos medidos. Harness PASÓ con 396 pruebas y 5 omisiones; lint PASÓ con 57 advertencias del árbol; límites RSC, tipos, cuatro Edge Functions, docs, numeración, constantes, componentes, gobernanza y símbolos de migraciones PASARON. Build de producción PASÓ; el script restauró tsconfig.json y el árbol quedó limpio antes de este cierre.
+- Suite global, reintento sobre producto corregido: 1477 archivos aprobados, 1 fallido, 6 omitidos; 23582 pruebas aprobadas, 1 fallida y 47 omitidas. El único fallo persistente es `lib/studio/__tests__/crm-carga-kommo.migration.test.ts:305`: spawnSync bash devuelve status null donde espera 2. FUERA DE ALCANCE DETECTADO; no se modificó.
+- E2E FALLÓ tras su reintento: 229 aprobados, 18 fallidos, 20 omitidos. Fallos en calculadora (hidratación, sin peso y standalone) y cabeceras de ficha-chat; ejecución sintética deny-only, sin DB real. Detalles y trazas en el log local completo. No se atribuye causalidad del PDF a estos fallos y no se modificaron módulos ajenos.
+- migrations-applied NO EJECUTADO por variables Supabase ausentes; sql-tests y schema-rebuild NO DISPONIBLES por Docker ausente. Cierre global INCOMPLETO además de FALLIDO, sin aplicar migraciones ni copiar secretos.
+- Pruebas focales finales de factura y papel BD-076 PASARON (49/49), ESLint focal PASÓ, render de ambas rutas PASÓ. La regresión de forma del estilo detectada en la primera pasada global quedó corregida y también pasó en el reintento completo.
+- PENDIENTES DE ESTA TAREA: repetición visual independiente, revisión y CI en cabeza exacta por el Director. Sin merge, publicación web ni nuevas PR. No se declara §24 done ni aceptación humana.
+- HANDOFF AL DIRECTOR: producto listo para repetir visual; usar salida propia del arnés original sobre la cabeza publicada. Evidencia en las carpetas temporales indicadas arriba y log `%TEMP%/dtd-876-espaciado-verify.log`. Pendiente externo: publicar nota local de dtd-cerebro cuando se resuelva su conflicto preexistente de archivos sin seguimiento.
