@@ -368,6 +368,8 @@ describe("SDD-0687 §24 · el papel de una factura VES, en dólares con la tasa"
     currency: "VES",
     fxRate: 36.5,
     fxRateSource: "bcv",
+    // La fecha de la tasa (0495) es otra que la de emisión (2026-08-01).
+    fxRateValidOn: "2026-07-31",
     ivaRate: 16,
     base: 3650,
     ivaAmount: 584,
@@ -389,17 +391,102 @@ describe("SDD-0687 §24 · el papel de una factura VES, en dólares con la tasa"
     expect(t.join(" ")).not.toContain("USD 4.234,00");
   });
 
-  it("lleva la línea de referencia con el total en Bs, la tasa, la fuente y la fecha", () => {
+  it("lleva la línea de referencia con el total en Bs, la tasa con su unidad, la fuente y la fecha DE LA TASA", () => {
     const t = textos(FacturaDocument({ invoice: ves }));
-    expect(t).toContain("Referencia: total Bs. 4.234,00 a tasa 36,5000 (BCV, 01/08/2026)");
+    expect(t).toContain("Referencia: total Bs. 4.234,00 a tasa 36,5000 Bs./USD (BCV, 31/07/2026)");
+    // Nunca la fecha de emisión en su lugar.
+    expect(t.join(" ")).not.toContain("(BCV, 01/08/2026)");
   });
 
-  it("el pie dice que los montos están en USD con la tasa de la factura", () => {
+  it("sin fecha de la tasa guardada, la referencia la omite (no pone la de emisión)", () => {
+    const t = textos(FacturaDocument({ invoice: { ...ves, fxRateValidOn: null } }));
+    expect(t).toContain("Referencia: total Bs. 4.234,00 a tasa 36,5000 Bs./USD (BCV)");
+  });
+
+  it("el pie dice que los montos están en USD con la tasa de la factura y la regla del redondeo", () => {
     const pie = textos(FacturaDocument({ invoice: ves })).join("");
     expect(pie).toContain(
-      "Los montos se expresan en USD, convertidos con la tasa de esta factura (emitida en VES).",
+      "Los montos se expresan en USD, convertidos con la tasa de esta factura (emitida en VES). Las cifras en USD se redondean por renglón; prevalece el total.",
     );
     expect(pie).not.toContain("Los montos se expresan en VES.");
+  });
+
+  it("redondeo por renglón: tres líneas de 10 Bs a 36,5 suman USD 0,81 y la base sale USD 0,82; el pie lo explica", () => {
+    const tres = mkFactura({
+      currency: "VES",
+      fxRate: 36.5,
+      base: 30,
+      total: 30,
+      lines: [
+        { desc: "A", qty: 1, unitPrice: 10 },
+        { desc: "B", qty: 1, unitPrice: 10 },
+        { desc: "C", qty: 1, unitPrice: 10 },
+      ],
+    });
+    const t = textos(FacturaDocument({ invoice: tres }));
+    // 10 / 36,5 = 0,2739… → 0,27 por línea; 30 / 36,5 = 0,8219… → 0,82.
+    expect(t.filter((x) => x === "USD 0,27")).toHaveLength(6); // precio y monto de 3 líneas
+    expect(t.filter((x) => x === "USD 0,82").length).toBeGreaterThanOrEqual(2); // subtotal y total
+    expect(t.join("")).toContain("Las cifras en USD se redondean por renglón; prevalece el total.");
+    // No es un descuadre: en bolívares las líneas sí suman la base.
+    expect(t.join(" ")).not.toContain("Nota de control");
+  });
+
+  it("cantidad × precio no se recalcula en USD: el monto de la línea se convierte desde Bs", () => {
+    // 3 × 10 Bs = 30 Bs → USD 0,82, aunque el precio sale USD 0,27 y 3 × 0,27 = 0,81.
+    const f = mkFactura({ currency: "VES", fxRate: 36.5, base: 30, total: 30, lines: [{ desc: "X", qty: 3, unitPrice: 10 }] });
+    const t = textos(FacturaDocument({ invoice: f }));
+    expect(t).toContain("USD 0,27");
+    expect(t).toContain("USD 0,82");
+    expect(t).not.toContain("USD 0,81");
+  });
+
+  it("CNY: montos en USD con su tasa y referencia en yuanes con ¥/USD", () => {
+    const cny = mkFactura({
+      currency: "CNY",
+      fxRate: 7.2,
+      fxRateSource: "manual",
+      fxRateValidOn: "2026-08-02",
+      base: 720,
+      total: 720,
+      paid: 0,
+      lines: [{ desc: "Flete", qty: 1, unitPrice: 720 }],
+    });
+    const t = textos(FacturaDocument({ invoice: cny }));
+    expect(t).toContain("USD 100,00");
+    expect(t).not.toContain("CNY 720,00");
+    expect(t).toContain("Referencia: total ¥720,00 a tasa 7,2000 ¥/USD (manual, 02/08/2026)");
+    expect(t.join("")).toContain("convertidos con la tasa de esta factura (emitida en CNY)");
+  });
+
+  it("anulada en VES: lo abonado sale en USD con la tasa, no en Bs", () => {
+    const t = textos(FacturaDocument({ invoice: { ...ves, status: "anulada" } }));
+    expect(t.join("")).toContain("Lo abonado (USD 58,00) no se descuenta de tu saldo pendiente");
+    expect(t).not.toContain("Saldo pendiente");
+  });
+
+  it("descuadre en VES que en USD da lo mismo: la nota lo dice en Bs, con la diferencia", () => {
+    // Líneas 3.650,10 Bs y base 3.650,00 Bs: en USD las dos dan 100,00.
+    const d = mkFactura({
+      currency: "VES",
+      fxRate: 36.5,
+      base: 3650,
+      total: 3650,
+      lines: [{ desc: "Flete", qty: 1, unitPrice: 3650.1 }],
+    });
+    const t = textos(FacturaDocument({ invoice: d }));
+    expect(t).toContain(
+      "Nota de control: la suma de las líneas (Bs. 3.650,10) no coincide con la base de la factura (Bs. 3.650,00); diferencia Bs. 0,10. Prevalece el total emitido.",
+    );
+    expect(t.join(" ")).not.toMatch(/\(USD 100,00\) no coincide/);
+  });
+
+  it("descuadre en USD: la nota conserva su texto en USD", () => {
+    const d = mkFactura({ base: 2720, total: 2720, lines: [{ desc: "Flete", qty: 1, unitPrice: 2700 }] });
+    const t = textos(FacturaDocument({ invoice: d }));
+    expect(t).toContain(
+      "Nota de control: la suma de las líneas (USD 2.700,00) no coincide con la base de la factura. Prevalece el total emitido.",
+    );
   });
 
   it("no cambia lo guardado: los totales del cálculo siguen en la moneda de la factura", () => {
@@ -437,8 +524,8 @@ describe("SDD-0687 §24 · el papel de una factura VES, en dólares con la tasa"
   });
 
   it("papelEnDolares: la referencia omite fuente y fecha si no se conocen", () => {
-    const p = papelEnDolares({ currency: "VES", fxRate: 36.5, fxRateSource: null, total: 3650, issuedAt: null });
-    expect(p.referencia).toBe("Referencia: total Bs. 3.650,00 a tasa 36,5000");
+    const p = papelEnDolares({ currency: "VES", fxRate: 36.5, fxRateSource: null, fxRateValidOn: null, total: 3650 });
+    expect(p.referencia).toBe("Referencia: total Bs. 3.650,00 a tasa 36,5000 Bs./USD");
     expect(p.monto(3650)).toBe("USD 100,00");
   });
 });

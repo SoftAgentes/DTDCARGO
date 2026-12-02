@@ -68,6 +68,7 @@ export async function GET(
       currency: inv.currency,
       fxRate: inv.fx_rate,
       fxRateSource: inv.fx_rate_source ?? null,
+      fxRateValidOn: inv.fx_rate_valid_on ?? null,
       ivaRate: inv.iva_rate,
       base: inv.base_amount,
       ivaAmount: inv.iva_amount,

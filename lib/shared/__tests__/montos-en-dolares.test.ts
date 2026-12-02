@@ -10,6 +10,7 @@ import {
   fmtEnDolares,
   fmtEnMonedaOriginal,
   lineaReferenciaEnMonedaOriginal,
+  pieDeMontosEnDolares,
   sumarEnDolares,
 } from "../montos-en-dolares";
 
@@ -91,10 +92,23 @@ describe("lineaReferenciaEnMonedaOriginal (§24)", () => {
   it("con tasa: total en Bs, la tasa, la fuente y la fecha", () => {
     expect(
       lineaReferenciaEnMonedaOriginal({ total: 5220, currency: "VES", fxRate: 36.5, fuente: "bcv", fecha: "01/08/2026" }),
-    ).toBe("Referencia: total Bs. 5.220,00 a tasa 36,5000 (BCV, 01/08/2026)");
+    ).toBe("Referencia: total Bs. 5.220,00 a tasa 36,5000 Bs./USD (BCV, 01/08/2026)");
     expect(
       lineaReferenciaEnMonedaOriginal({ total: 720, currency: "CNY", fxRate: 7.2, fuente: "manual" }),
-    ).toBe("Referencia: total ¥720,00 a tasa 7,2000 (manual)");
+    ).toBe("Referencia: total ¥720,00 a tasa 7,2000 ¥/USD (manual)");
+  });
+
+  it("el pie de los impresos: USD, USDT 1:1, convertida con la regla del redondeo, sin tasa", () => {
+    expect(pieDeMontosEnDolares({ currency: "USD", total: 10 })).toBe("Los montos se expresan en USD.");
+    expect(pieDeMontosEnDolares({ currency: "USDT", total: 10 })).toBe(
+      "Los montos se expresan en USD (factura emitida en USDT, 1:1).",
+    );
+    expect(pieDeMontosEnDolares({ currency: "VES", fxRate: 36.5, total: 10 })).toBe(
+      "Los montos se expresan en USD, convertidos con la tasa de esta factura (emitida en VES). Las cifras en USD se redondean por renglón; prevalece el total.",
+    );
+    expect(pieDeMontosEnDolares({ currency: "VES", fxRate: null, total: 10 })).toBe(
+      "Factura emitida en VES sin tasa de cambio registrada: los montos se expresan en VES.",
+    );
   });
 
   it("sin tasa: «Bs. X · Sin tasa», nunca con $", () => {

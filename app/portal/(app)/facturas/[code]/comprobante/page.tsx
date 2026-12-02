@@ -28,7 +28,10 @@ import { notFound } from "next/navigation";
 import { createClient } from "@/lib/db/server";
 import { getMyInvoice, getPortalClient } from "@/lib/portal/portal-queries";
 import { formatoEnDolares } from "@/lib/portal/facturas-en-dolares";
-import { lineaReferenciaEnMonedaOriginal } from "@/lib/shared/montos-en-dolares";
+import {
+  lineaReferenciaEnMonedaOriginal,
+  pieDeMontosEnDolares,
+} from "@/lib/shared/montos-en-dolares";
 import { fmtMedida, fmtNumero, fmtTasa } from "@/lib/shared/cifras";
 import { etiquetaTasaFactura } from "@/lib/shared/tasa-fuente";
 import { buildComprobante, estadoDelComprobante } from "@/lib/portal/comprobante";
@@ -88,8 +91,10 @@ export default async function PortalComprobantePage({ params }: Props) {
     currency: inv.currency,
     fxRate: inv.fxRate,
     fuente: inv.fxRateSource ?? null,
-    fecha: inv.issuedAt ? formatDate(inv.issuedAt) : null,
+    // La fecha de la tasa (0495), no la de emisión. Sin fecha guardada, se omite.
+    fecha: fechaDeTasa(inv.fxRateValidOn),
   });
+  const pieMontos = pieDeMontosEnDolares({ currency: inv.currency, fxRate: inv.fxRate, total: inv.total });
   const pill = estadoDelComprobante(c, inv.dueDate);
   const generatedAt = formatDate(new Date().toISOString());
 
@@ -437,6 +442,18 @@ export default async function PortalComprobantePage({ params }: Props) {
               Este comprobante refleja el estado de tu cuenta con {brand.name}. No
               constituye factura fiscal.
             </div>
+            {/* SDD-0687 §24 · en qué moneda van los montos (y el redondeo por renglón). */}
+            <p
+              data-pie-montos
+              style={{
+                margin: "6px 0 0",
+                fontSize: 11.5,
+                lineHeight: 1.5,
+                color: "var(--doc-ink-soft)",
+              }}
+            >
+              {pieMontos}
+            </p>
             {inv.notes ? (
               <p
                 style={{
@@ -686,6 +703,16 @@ function TotalRow({ k, v }: { k: string; v: string }) {
 
 /* El pill de estado vive en `lib/portal/comprobante.ts` (`estadoDelComprobante`),
    puro y probado: un page.tsx no puede exportar helpers (SDD-0556). */
+
+/**
+ * SDD-0687 §24 · `2026-08-01` → `01/08/2026`, igual que el PDF. Es una fecha
+ * de calendario (`date`): no pasa por `Date`, que la correría un día en
+ * Caracas. null si no hay fecha válida (la referencia la omite).
+ */
+function fechaDeTasa(iso: string | null | undefined): string | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso ?? "");
+  return m ? `${m[3]}/${m[2]}/${m[1]}` : null;
+}
 
 function formatDate(iso: string | null): string {
   if (!iso) return "—";

@@ -51,9 +51,10 @@ import { fmtAmount, fmtMedida, fmtTasa } from "@/lib/shared/cifras";
 import { indicacionPagosEnAnuladas } from "@/lib/portal/saldo-de-cuenta";
 import { necesitaTasa } from "@/lib/shared/fx";
 import {
-  enDolares,
   fmtEnDolares,
+  fmtEnMonedaOriginal,
   lineaReferenciaEnMonedaOriginal,
+  pieDeMontosEnDolares,
 } from "@/lib/shared/montos-en-dolares";
 
 // ╔═══════════════════════════════════════════════════════════╗
@@ -88,6 +89,8 @@ export type FacturaPdfInput = {
   fxRate: number | null;
   /** SDD-0569 · fuente de la tasa (`bcv`, `manual`, `operacion`); null si no se guardó. */
   fxRateSource?: string | null;
+  /** 0495 · `YYYY-MM-DD`, el día de valor de la tasa; null si no se guardó. */
+  fxRateValidOn?: string | null;
   ivaRate: number;
   base: number;
   ivaAmount: number;
@@ -261,7 +264,11 @@ export function montoConMoneda(n: number, currency: string): string {
  * - USD: `USD 1.234,50`, como siempre.
  * - USDT: en USD, 1:1.
  * - VES y CNY con tasa: cada monto en USD con la tasa guardada en la factura,
- *   más la línea `Referencia: total Bs. 5.220,00 a tasa 36,5000 (BCV, 01/08/2026)`.
+ *   más la línea `Referencia: total Bs. 5.220,00 a tasa 36,5000 Bs./USD (BCV,
+ *   01/08/2026)`, con la fecha de la tasa (`fx_rate_valid_on`) si se guardó.
+ *   Cada cifra se convierte por separado: las líneas pueden no sumar la base
+ *   por un centavo; el pie lo dice («… se redondean por renglón; prevalece el
+ *   total»).
  * - Sin tasa: cada monto en su moneda con «Sin tasa» (`Bs. 5.220,00 · Sin
  *   tasa`), nunca con `$` ni `USD`.
  *
@@ -275,18 +282,21 @@ export type PapelEnDolares = {
   referencia: string | null;
   /** En qué moneda están los montos del papel, para el pie. */
   pie: string;
+  /**
+   * Escribe un monto en la moneda guardada (`Bs. 100,00`), para lo que debe
+   * leerse sin conversión: la diferencia de la nota de descuadre. null en USD
+   * y USDT, donde la moneda guardada ya es la del papel.
+   */
+  original: ((n: number) => string) | null;
 };
 
 export function papelEnDolares(
-  inv: Pick<FacturaPdfInput, "currency" | "fxRate" | "fxRateSource" | "total" | "issuedAt">,
+  inv: Pick<FacturaPdfInput, "currency" | "fxRate" | "fxRateSource" | "fxRateValidOn" | "total">,
 ): PapelEnDolares {
   const currency = inv.currency || "USD";
+  const pie = pieDeMontosEnDolares({ currency, fxRate: inv.fxRate, total: inv.total });
   if (currency === "USD") {
-    return {
-      monto: (n) => montoConMoneda(n, "USD"),
-      referencia: null,
-      pie: "Los montos se expresan en USD.",
-    };
+    return { monto: (n) => montoConMoneda(n, "USD"), referencia: null, pie, original: null };
   }
   const monto = (n: number) =>
     fmtEnDolares(
@@ -298,23 +308,39 @@ export function papelEnDolares(
     currency,
     fxRate: inv.fxRate,
     fuente: inv.fxRateSource ?? null,
-    fecha: inv.issuedAt ? fechaCorta(inv.issuedAt) : null,
+    // La fecha de la tasa (0495), no la de emisión. Sin fecha guardada, se omite.
+    fecha: inv.fxRateValidOn ? fechaCorta(inv.fxRateValidOn) : null,
   });
-  if (!necesitaTasa(currency)) {
-    return {
-      monto,
-      referencia,
-      pie: `Los montos se expresan en USD (factura emitida en ${currency}, 1:1).`,
-    };
-  }
-  const conTasa = enDolares({ amount: inv.total, currency, fxRate: inv.fxRate }) !== null;
   return {
     monto,
     referencia,
-    pie: conTasa
-      ? `Los montos se expresan en USD, convertidos con la tasa de esta factura (emitida en ${currency}).`
-      : `Factura emitida en ${currency} sin tasa de cambio registrada: los montos se expresan en ${currency}.`,
+    pie,
+    original: necesitaTasa(currency) ? (n) => fmtEnMonedaOriginal(n, currency) : null,
   };
+}
+
+/**
+ * La nota del descuadre. En una factura convertida (VES, CNY), las dos cifras
+ * pueden dar lo mismo en USD aunque difieran en la moneda guardada: la nota
+ * las da en esa moneda, con la diferencia, para que nunca diga «USD 100,00 no
+ * coincide con USD 100,00».
+ */
+export function notaDescuadre(
+  t: Pick<FacturaPdfTotales, "sumaLineas" | "base">,
+  papel: Pick<PapelEnDolares, "monto" | "original">,
+): string {
+  if (papel.original) {
+    const o = papel.original;
+    return (
+      `Nota de control: la suma de las líneas (${o(t.sumaLineas)}) no coincide con la base de la ` +
+      `factura (${o(t.base)}); diferencia ${o(Math.round(Math.abs(t.base - t.sumaLineas) * 100) / 100)}. ` +
+      `Prevalece el total emitido.`
+    );
+  }
+  return (
+    `Nota de control: la suma de las líneas (${papel.monto(t.sumaLineas)}) no coincide con la base ` +
+    `de la factura. Prevalece el total emitido.`
+  );
 }
 
 /** `2026-08-23` → `23/08/2026`. Devuelve `—` si no hay fecha. */
@@ -552,9 +578,7 @@ export function FacturaDocument({
             reconstruir desde sus propias líneas. */}
         {t.descuadre ? (
           <Text style={styles.aviso}>
-            Nota de control: la suma de las líneas (
-            {m(t.sumaLineas)}) no coincide con la base de la
-            factura. Prevalece el total emitido.
+            {notaDescuadre(t, papel)}
           </Text>
         ) : null}
 

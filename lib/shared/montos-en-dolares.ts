@@ -167,9 +167,10 @@ function fuenteCorta(fuente: string | null | undefined): string | null {
  * factura, comprobante) cuya moneda necesita tasa: el total en su moneda
  * original y la tasa con que se pasó a dólares.
  *
- * - Con tasa: `Referencia: total Bs. 5.220,00 a tasa 36,5000 (BCV, 01/08/2026)`.
- *   La fuente y la fecha van solo si se conocen; la fecha la pasa quien llama,
- *   ya formateada (es la de emisión: la factura no guarda otra para la tasa).
+ * - Con tasa: `Referencia: total Bs. 5.220,00 a tasa 36,5000 Bs./USD (BCV, 01/08/2026)`
+ *   (`¥/USD` en CNY). La fuente y la fecha van solo si se conocen; la fecha es
+ *   la de la tasa (`invoices.fx_rate_valid_on`, 0495) y la pasa quien llama, ya
+ *   formateada. Sin fecha guardada, se omite: no se sustituye por otra.
  * - Sin tasa: `Referencia: total Bs. 5.220,00 · Sin tasa`.
  * - USD y USDT no llevan línea: `null`.
  */
@@ -188,5 +189,44 @@ export function lineaReferenciaEnMonedaOriginal(doc: {
   if (!convertible) return `Referencia: total ${total} · ${ETIQUETA_SIN_TASA}`;
   const partes = [fuenteCorta(doc.fuente), doc.fecha?.trim() || null].filter(Boolean);
   const detalle = partes.length > 0 ? ` (${partes.join(", ")})` : "";
-  return `Referencia: total ${total} a tasa ${fmtTasa(doc.fxRate)}${detalle}`;
+  return `Referencia: total ${total} a tasa ${fmtTasa(doc.fxRate)} ${unidadDeTasa(doc.currency)}${detalle}`;
+}
+
+/** La unidad de la tasa: `Bs./USD` en VES, `¥/USD` en CNY. */
+export function unidadDeTasa(currency: string | null | undefined): string {
+  const m = normalizarMoneda(currency);
+  const simbolo = m === "VES" ? "Bs." : m === "CNY" ? "¥" : (m ?? String(currency ?? ""));
+  return `${simbolo}/USD`;
+}
+
+/** La regla del redondeo de un impreso convertido (§24). */
+export const NOTA_REDONDEO_POR_RENGLON =
+  "Las cifras en USD se redondean por renglón; prevalece el total.";
+
+/**
+ * SDD-0687 §24 · En qué moneda van los montos de un impreso de la factura (pie
+ * del PDF y del comprobante).
+ *
+ * - USD: «Los montos se expresan en USD.»
+ * - USDT: «Los montos se expresan en USD (factura emitida en USDT, 1:1).»
+ * - VES o CNY con tasa: «Los montos se expresan en USD, convertidos con la tasa
+ *   de esta factura (emitida en VES). Las cifras en USD se redondean por
+ *   renglón; prevalece el total.»
+ * - Sin tasa: «Factura emitida en VES sin tasa de cambio registrada: los
+ *   montos se expresan en VES.»
+ */
+export function pieDeMontosEnDolares(doc: {
+  currency: string | null | undefined;
+  fxRate?: number | string | null;
+  total: number | string | null | undefined;
+}): string {
+  const currency = (doc.currency || "USD").trim().toUpperCase();
+  if (currency === "USD") return "Los montos se expresan en USD.";
+  if (!necesitaTasa(currency)) {
+    return `Los montos se expresan en USD (factura emitida en ${currency}, 1:1).`;
+  }
+  const conTasa = enDolares({ amount: doc.total, currency, fxRate: doc.fxRate }) !== null;
+  return conTasa
+    ? `Los montos se expresan en USD, convertidos con la tasa de esta factura (emitida en ${currency}). ${NOTA_REDONDEO_POR_RENGLON}`
+    : `Factura emitida en ${currency} sin tasa de cambio registrada: los montos se expresan en ${currency}.`;
 }
