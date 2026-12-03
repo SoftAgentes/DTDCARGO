@@ -108,3 +108,28 @@ el ledger sintético y MD5 `60e55d128cc2f5d2620a5e7855b64d53`. Se conserva
 como evidencia local complementaria. El ensayo formal en un entorno de prueba,
 el catálogo y el ledger del servidor quedan pendientes de la etapa de aplicación.
 La PR registra la identidad del paquete regenerado y sus comprobaciones de CI.
+
+## Corrección solicitada en la PR #882
+
+Tarea `task_e991187a07eb`, despacho `ctx_79e3fb78e54d`. Sobre
+`d2fee7fad984bf80c4b477847181d5a79bb82ba7` se corrigió únicamente el
+contrato SQL. La llamada identifica la factura sintética
+`F-FICTICIO-000201`, que tiene la tasa sembrada, y exige su código y
+los tres valores JSON completos mediante `IS DISTINCT FROM`.
+
+| Contrato | Variante de RPC | PostgreSQL 17.12 desechable |
+| --- | --- | --- |
+| Original | Exacta | PASÓ |
+| Original | Sin las tres claves | PASÓ, reproduce el falso verde |
+| Corregido | Exacta | PASÓ |
+| Corregido | Sin las tres claves | FALLÓ por la aserción de tasa, `P0001` |
+| Corregido | Tres valores SQL NULL en la proyección | FALLÓ por la misma aserción, `P0001` |
+
+El runner y el recibo están en
+`%TEMP%/dtd-f18-pr882-task_e991187a07eb/{contrastar.cjs,recibo.json}`.
+El ensayo usa un clúster nuevo en loopback, con rollback del fixture y
+cierre comprobado. SHA-256 del contrato corregido
+`4db8c2d5e70fb57b07a8551999bb828dca05af38b969069e5a5890553c5c5b3a`.
+El blob de la migración sigue siendo
+`50c71b5381ed6ebcf96c71789bb683c1f8b99648`; las variantes solo existieron
+en el runner efímero. La nueva cabeza requiere CI y revisión independiente.

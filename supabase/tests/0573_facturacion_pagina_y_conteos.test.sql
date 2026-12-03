@@ -99,8 +99,14 @@ from (values
 ) v(n,status,due,total,paid);
 set local role authenticated;
 do $$ declare a jsonb; b jsonb; begin
-  a:=public.studio_invoice_page(p_today=>'2026-11-24');
-  if (a#>>'{rows,0,fx_rate}')::numeric <> 0.12345678 or a#>>'{rows,0,fx_rate_source}' <> 'sintetica' or a#>>'{rows,0,fx_rate_valid_on}' <> '2026-11-24' then raise exception 'F18: tasa ocho decimales o metadatos perdidos'; end if;
+  -- Esta factura pertenece al grupo al que se sembró la tasa.
+  a:=public.studio_invoice_page(p_q=>'F-FICTICIO-000201',p_today=>'2026-11-24');
+  if a#>>'{rows,0,invoice_code}' is distinct from 'F-FICTICIO-000201'
+    or a#>'{rows,0,fx_rate}' is distinct from '0.12345678'::jsonb
+    or a#>'{rows,0,fx_rate_source}' is distinct from to_jsonb('sintetica'::text)
+    or a#>'{rows,0,fx_rate_valid_on}' is distinct from to_jsonb('2026-11-24'::text) then
+    raise exception 'F18: tasa ocho decimales o metadatos perdidos';
+  end if;
   a:=public.studio_invoice_page(p_client=>'DTD-FICTICIO',p_page=>1000000,p_direction=>'asc',p_today=>'2026-11-24');
   if (a->>'total')::int<>1201 or (a->>'page')::int<>25 or jsonb_array_length(a->'rows')<>1
     or (a#>>'{counts,paid}')::int<>1 then raise exception 'F18: cap o ultima pagina falsa'; end if;
