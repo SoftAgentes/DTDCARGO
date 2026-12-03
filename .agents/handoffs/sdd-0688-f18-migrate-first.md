@@ -90,3 +90,21 @@ identidad del blob y se requiere comprobar estado real en catálogo y ledger.
   Preparar la etapa web tras constancia del cierre. Release y publicación web
   tienen sus autorizaciones propias.
 - Claim de escritura a liberar al terminar el commit y la verificación.
+
+## Publicación de la PR SQL
+
+Despacho `ctx_612d08a1b4de`, tarea `task_f6c420170f7a`, sesión
+`orca_session_id:fb18e36b-10ec-4696-bb55-a3e931a8d845`. Autorizado publicar
+esta rama y abrir la PR de solo SQL. Se incorporó `main` en
+`6f02f645526e5032cedbb90d09fade1f669f2656` en la rama propia. El diff conserva
+las cuatro rutas y ambos blobs SQL del candidato `202624d5a998e96bbd8d8ab588ab292707c30033`.
+El bloqueo de migraciones, la numeración y el gate de símbolos pasaron contra
+esa base. La espera de 0573 sigue sin sellar.
+
+Se cotejó además `%TEMP%/dtd-f18-pg17-native-d15acdb0/recibo-paquete-nativo.json`.
+El recibo registra previa y verificación del paquete anterior en PostgreSQL
+17.12 desechable con un rol migrador sin superusuario. Registra 7271 bytes en
+el ledger sintético y MD5 `60e55d128cc2f5d2620a5e7855b64d53`. Se conserva
+como evidencia local complementaria. El ensayo formal en un entorno de prueba,
+el catálogo y el ledger del servidor quedan pendientes de la etapa de aplicación.
+La PR registra la identidad del paquete regenerado y sus comprobaciones de CI.
