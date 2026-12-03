@@ -25,6 +25,7 @@ vi.mock("next/cache", () => ({ revalidatePath: mocks.revalidatePath }));
 import {
   cancelPaymentReportAction,
   reportPaymentAction,
+  preparePaymentReportAction,
 } from "@/app/portal/(app)/facturas/[code]/reportar/actions";
 import { countPendingReports } from "../payment-report-queries";
 import { uploadPaymentProof } from "../payment-proof";
@@ -75,6 +76,8 @@ function setupIo(
     insertTransportError?: Error;
     existingReport?: { id: string; proof_path: string | null };
     invoicePaid?: number;
+    invoiceCurrency?: "USD" | "USDT" | "VES" | "CNY";
+    invoiceFx?: number | null;
   } = {},
 ) {
   const state = {
@@ -163,7 +166,7 @@ function setupIo(
       if (table === "clients") return replyBuilder(() => ({ data: { tenant_id: TENANT_ID }, error: null }));
       if (table === "invoices") {
         return replyBuilder(() => ({
-          data: { id: INVOICE_ID, currency: "USD", status: "emitida", total_amount: 1000, paid_amount: options.invoicePaid ?? 20 },
+          data: { id: INVOICE_ID, currency: options.invoiceCurrency ?? "USD", status: "emitida", total_amount: 1000, paid_amount: options.invoicePaid ?? 20, fx_rate: options.invoiceFx ?? null },
           error: null,
         }));
       }
@@ -230,7 +233,110 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.unstubAllEnvs();
   vi.useRealTimers();
+});
+
+describe("SDD-0687 · preparación autenticada apagada por defecto", () => {
+  function withContext(form: FormData) {
+    const ves = form.get("amount") === "27.40";
+    form.set("preparation_context", JSON.stringify({ currency: ves ? "VES" : "USD", fxRate: ves ? 36.5 : null, total: 1000, paid: ves ? 0 : 20 }));
+    return form;
+  }
+  function enable() {
+    vi.stubEnv("PORTAL_PAYMENT_PREPARATION_ENABLED", "1");
+    vi.stubEnv("PORTAL_PAYMENT_PREPARATION_KEY", "ab".repeat(32));
+  }
+  it.each([
+    { currency: "USD" as const, fx: null, paid: 0, amount: "45.50", expected: 45.5 },
+    { currency: "USDT" as const, fx: null, paid: 0, amount: "45.50", expected: 45.5 },
+    { currency: "VES" as const, fx: null, paid: 0, amount: "45.50", expected: 45.5 },
+    { currency: "CNY" as const, fx: null, paid: 0, amount: "45.50", expected: 45.5 },
+    { currency: "VES" as const, fx: 36.5, paid: 999.99, amount: "0.01", expected: 0.01 },
+  ])("prepara alternativa y moneda original exacta: %j", async ({ currency, fx, paid, amount, expected }) => {
+    enable(); const io = setupIo(undefined, { invoiceCurrency: currency, invoiceFx: fx, invoicePaid: paid });
+    const form = validPaymentForm(); form.set("amount", amount);
+    form.set("preparation_context", JSON.stringify({ currency, fxRate: fx, total: 1000, paid }));
+    const prepared = await preparePaymentReportAction(INVOICE_CODE, form);
+    expect(prepared.preparation).toEqual(expect.any(String));
+    form.set("preparation", prepared.preparation!);
+    expect(await reportPaymentAction(INVOICE_CODE, {}, form)).toMatchObject({ ok: true });
+    expect(io.state.commands[0].args.p_amount).toBe(expected);
+  });
+  it("activación incompleta y sobre no verificable fallan cerrados sin escritura", async () => {
+    enable(); vi.stubEnv("PORTAL_PAYMENT_PREPARATION_KEY", ""); const io = setupIo(); const form = validPaymentForm();
+    expect((await preparePaymentReportAction(INVOICE_CODE, withContext(form))).error).toContain("PAGO-PREPARACION");
+    form.set("preparation", "sobre-no-verificable");
+    expect((await reportPaymentAction(INVOICE_CODE, {}, form)).error).toContain("PAGO-PREPARACION");
+    expect(io.upload).not.toHaveBeenCalled(); expect(io.state.commands).toEqual([]);
+  });
+  it("prepara sin E/S de escritura y envía moneda original sellada sólo tras recibir el sobre", async () => {
+    enable();
+    const io = setupIo(undefined, { invoiceCurrency: "VES", invoiceFx: 36.5, invoicePaid: 0 });
+    const form = validPaymentForm(); form.set("amount", "27.40");
+    const preparation = await preparePaymentReportAction(INVOICE_CODE, withContext(form));
+    expect(preparation.preparation).toEqual(expect.any(String));
+    expect(io.upload).not.toHaveBeenCalled(); expect(io.state.commands).toEqual([]);
+    form.set("preparation", preparation.preparation!);
+    expect(await reportPaymentAction(INVOICE_CODE, {}, form)).toMatchObject({ ok: true });
+    expect(io.state.commands[0].args.p_amount).toBe(1000);
+  });
+  it("rechaza alta sin sobre cuando se configura el prototipo", async () => {
+    enable(); const io = setupIo();
+    expect((await reportPaymentAction(INVOICE_CODE, {}, validPaymentForm())).error).toContain("PAGO-PREPARACION");
+    expect(io.upload).not.toHaveBeenCalled(); expect(io.state.commands).toEqual([]);
+  });
+  it.each(["amount", "note", "request_id", "report_id", "proof"])("rechaza alteración de %s antes de Storage/RPC", async (field) => {
+    enable(); const io = setupIo(); const form = validPaymentForm();
+    const preparation = await preparePaymentReportAction(INVOICE_CODE, withContext(form));
+    form.set("preparation", preparation.preparation!);
+    form.set(field, field === "proof" ? new File(["otro"], "otro.png", { type: "image/png" })
+      : field === "amount" ? "1.00" : field.endsWith("_id") ? MISSING_REPORT_ID : "Otra nota");
+    expect((await reportPaymentAction(INVOICE_CODE, {}, form)).error).toContain("PAGO-PREPARACION");
+    expect(io.upload).not.toHaveBeenCalled(); expect(io.state.commands).toEqual([]);
+  });
+  it.each([{ invoicePaid: 1 }, { invoiceFx: 40 }, { invoicePaid: 1000 }])("cambio de contexto impide nueva alta sin reconvertir: %j", async (change) => {
+    enable(); const options = { invoiceCurrency: "VES" as const, invoiceFx: 36.5, invoicePaid: 0 };
+    const io = setupIo(undefined, options); const form = validPaymentForm(); form.set("amount", "27.40");
+    const prepared = await preparePaymentReportAction(INVOICE_CODE, withContext(form)); form.set("preparation", prepared.preparation!);
+    Object.assign(options, change);
+    expect((await reportPaymentAction(INVOICE_CODE, {}, form)).error).toContain("PAGO-PREPARACION");
+    expect(io.upload).not.toHaveBeenCalled(); expect(io.state.commands).toEqual([]);
+  });
+  it("preparación expirada no autoriza alta nueva", async () => {
+    enable(); const io = setupIo(); const form = validPaymentForm();
+    const prepared = await preparePaymentReportAction(INVOICE_CODE, withContext(form));
+    form.set("preparation", prepared.preparation!);
+    vi.setSystemTime(Date.now() + 16 * 60_000);
+    expect((await reportPaymentAction(INVOICE_CODE, {}, form)).error).toContain("PAGO-PREPARACION");
+    expect(io.upload).not.toHaveBeenCalled(); expect(io.state.commands).toEqual([]);
+  });
+  it("no reinterpreta USD si la tasa cambia antes de preparar", async () => {
+    enable(); const io = setupIo(undefined, { invoiceCurrency: "VES", invoiceFx: null, invoicePaid: 0 });
+    const form = validPaymentForm(); form.set("amount", "27.40");
+    expect((await preparePaymentReportAction(INVOICE_CODE, withContext(form))).error).toContain("PAGO-PREPARACION");
+    expect(io.upload).not.toHaveBeenCalled(); expect(io.state.commands).toEqual([]);
+  });
+  it("recupera tras respuesta incierta con sobre expirado, saldo agotado y tasa/cupo cambiados sin reconvertir", async () => {
+    enable();
+    const options = { invoiceCurrency: "VES" as const, invoiceFx: 36.5, invoicePaid: 0,
+      existingReport: undefined as { id: string; proof_path: string | null } | undefined,
+      insertReply: { data: null as unknown, error: UNCERTAIN_INSERT as DbReply["error"] } };
+    const pending = { count: 0, error: null }; const io = setupIo(pending, options);
+    const form = validPaymentForm(); form.set("amount", "27.40");
+    const prepared = await preparePaymentReportAction(INVOICE_CODE, withContext(form));
+    form.set("preparation", prepared.preparation!);
+    expect(await reportPaymentAction(INVOICE_CODE, {}, form)).toMatchObject({ uncertain: true });
+    options.existingReport = { id: REPORT_ID, proof_path: io.state.uploadedObjects[0] };
+    options.invoiceFx = 40; options.invoicePaid = 1000; pending.count = 5;
+    options.insertReply = { data: { ...commandReceipt(), replayed: true }, error: null };
+    vi.setSystemTime(Date.now() + 16 * 60_000);
+    vi.stubEnv("PORTAL_PAYMENT_PREPARATION_ENABLED", ""); // apagar altas no invalida recovery con clave retenida
+    expect(await reportPaymentAction(INVOICE_CODE, {}, form)).toMatchObject({ ok: true, receipt: { replayed: true } });
+    expect(io.state.commands.map((c) => c.args.p_amount)).toEqual([1000, 1000]);
+    expect(io.upload).toHaveBeenCalledTimes(1);
+    expect(mocks.notifyPaymentReportToAdmin).not.toHaveBeenCalled();
+  });
 });
 
 describe("C1 · nueva creación y día Caracas", () => {

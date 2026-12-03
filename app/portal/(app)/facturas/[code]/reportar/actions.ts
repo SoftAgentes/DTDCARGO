@@ -3,7 +3,8 @@
 /** SDD-0365: comandos auditados por sesión; admin sólo para contexto y Storage. */
 import { revalidatePath } from "next/cache";
 import { fechaCaracas } from "@/lib/shared/fechas-caracas";
-import { saldoParaCobroEnDolares } from "@/lib/shared/cobro-en-dolares";
+import { saldoParaCobroEnDolares, montoDeFacturaDesdeUsd } from "@/lib/shared/cobro-en-dolares";
+import { paymentPreparationConfig, paymentProofDigest, signPaymentPreparation, verifyPaymentPreparation } from "@/lib/portal/payment-report-preparation";
 import { createClient } from "@/lib/db/server";
 import { createAdminClient } from "@/lib/db/admin";
 import { getPortalClientPrincipal } from "@/lib/portal/portal-queries";
@@ -20,7 +21,9 @@ export type PaymentReportFormState = {
   uncertain?: boolean;
   receipt?: PaymentCommandReceipt;
   fieldErrors?: PaymentReportFieldErrors;
+  preparation?: string;
 };
+const PREPARATION_ERROR = "No se envió el reporte: no pudimos verificar la preparación de este intento. Conserva sus datos y revisa la factura antes de iniciar otro. Código: PAGO-PREPARACION.";
 const CONSULT_ERROR = "No pudimos consultar tus reportes. No se envió esta operación. Intenta más tarde. Código: PAGO-CONSULTA.";
 const INPUT_ERROR = "No se envió la operación. Actualiza la página y revisa los datos. Código: PAGO-DATOS.";
 function uuid(value: FormDataEntryValue | null): value is string {
@@ -37,6 +40,17 @@ export async function reportPaymentAction(
   _prev: PaymentReportFormState,
   formData: FormData,
 ): Promise<PaymentReportFormState> {
+  return executeReport(invoiceCode, formData, false);
+}
+
+/** Prepara sin subir archivo ni ejecutar el alta. El cliente debe recibir el sobre primero. */
+export async function preparePaymentReportAction(invoiceCode: string, formData: FormData): Promise<PaymentReportFormState> {
+  return executeReport(invoiceCode, formData, true);
+}
+
+async function executeReport(invoiceCode: string, formData: FormData, preparing: boolean): Promise<PaymentReportFormState> {
+  const config = paymentPreparationConfig();
+  if (preparing && (!config.enabled || !config.key)) return { error: PREPARATION_ERROR };
   const businessDay = fechaCaracas();
   const requestId = formData.get("request_id");
   const reportId = formData.get("report_id");
@@ -74,21 +88,50 @@ export async function reportPaymentAction(
       paidAt: formData.get("paid_at"), note: formData.get("note"),
     }, context);
     if (!input || fieldErrors) return { fieldErrors: fieldErrors ?? {} };
+    const scope = { actor: principal.userId, tenant: tenantId, client: client.id,
+      invoice: invoice.id, code, request: requestId, report: reportId };
+    const snapshot = { currency: invoice.currency, fxRate: invoice.fx_rate ?? null,
+      total: Number(invoice.total_amount), paid: Number(invoice.paid_amount) };
+    if (preparing) {
+      // Detecta un formulario abierto con otro modo/tasa/saldo: no reinterpretar
+      // sus USD como moneda original si el contexto cambió antes de preparar.
+      try {
+        const expected = JSON.parse(String(formData.get("preparation_context")));
+        if (!expected || JSON.stringify({ currency: expected.currency, fxRate: expected.fxRate,
+          total: expected.total, paid: expected.paid }) !== JSON.stringify(snapshot)) return { error: PREPARATION_ERROR };
+      } catch { return { error: PREPARATION_ERROR }; }
+    }
+    const token = formData.get("preparation");
+    if (preparing && (existing || token !== null)) return { error: PREPARATION_ERROR };
+    if (!preparing && token !== null) {
+      if (typeof token !== "string") return { error: PREPARATION_ERROR };
+      const sealed = verifyPaymentPreparation(token, scope, input, await paymentProofDigest(proof.file), !!existing);
+      if (!sealed || (!existing && (!config.enabled || !config.key
+        || JSON.stringify(sealed.invoice) !== JSON.stringify(snapshot)))) return { error: PREPARATION_ERROR };
+      // Sólo este monto sellado llega al comando; ni tasa ni saldo nuevos lo reconvierten.
+      input.amount = sealed.amountOriginal;
+    } else if (!preparing && !existing && config.enabled) return { error: PREPARATION_ERROR };
     if (!existing) {
       const saldo = saldoParaCobroEnDolares({ currency: invoice.currency,
         total: invoice.total_amount, paid: invoice.paid_amount, fxRate: invoice.fx_rate });
       const disponible = saldo.ok || saldo.motivo === "sin-tasa" || saldo.motivo === "saldo-redondea-a-cero"
         ? saldo.saldoFactura : 0;
       if (disponible <= 0) return { error: "Esta factura no tiene saldo disponible para nuevos reportes. Revisa la factura con tu asesor. Código: PAGO-SIN-SALDO." };
-      // Mientras no exista un snapshot recuperable, el contrato sigue recibiendo
-      // moneda original. Nunca recalcular el monto de un replay con saldo actual.
-      if (input.amount > disponible) return { fieldErrors: { amount: "El monto supera el saldo pendiente de la factura." } };
+      let preparedAmount = input.amount;
+      if (preparing && saldo.ok) {
+        const converted = montoDeFacturaDesdeUsd({ ...snapshot, usd: input.amount });
+        if (!converted.ok) return { fieldErrors: { amount: "El monto no corresponde al saldo disponible en dólares. Revisa la factura." } };
+        preparedAmount = converted.montoFactura;
+      }
+      if (preparedAmount > disponible) return { fieldErrors: { amount: "El monto supera el saldo pendiente de la factura." } };
       if (["borrador", "pagada", "anulada"].includes(invoice.status)) {
         return { error: "Esta factura no admite nuevos reportes de pago. Revisa su estado con tu asesor. Código: PAGO-ESTADO." };
       }
       const pending = await countPendingReports(admin, { tenantId, invoiceId: invoice.id });
       if (pending === null) return { error: CONSULT_ERROR };
       if (isAtPendingLimit(pending)) return { error: "Ya tienes cinco reportes pendientes de revisión en esta factura. Espera su revisión. Código: PAGO-LIMITE." };
+      if (preparing) return { preparation: signPaymentPreparation({ scope, invoice: snapshot,
+        input, amountOriginal: preparedAmount, proofDigest: await paymentProofDigest(proof.file) }) };
     }
     const uploaded = await uploadPaymentProof(admin, {
       tenantId, invoiceId: invoice.id, reportId, file: proof.file,

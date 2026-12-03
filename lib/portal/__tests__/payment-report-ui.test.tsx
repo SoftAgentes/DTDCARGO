@@ -6,9 +6,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { PaymentReport } from "@/lib/portal/payment-report-types";
 import type { PaymentCommandReceipt } from "@/lib/portal/payment-report-commands";
 
-const mocks = vi.hoisted(() => ({ report: vi.fn(), cancel: vi.fn(), resolve: vi.fn(), push: vi.fn(), refresh: vi.fn() }));
+const mocks = vi.hoisted(() => ({ prepare: vi.fn(), report: vi.fn(), cancel: vi.fn(), resolve: vi.fn(), push: vi.fn(), refresh: vi.fn() }));
 vi.mock("@/app/portal/(app)/facturas/[code]/reportar/actions", () => ({
   reportPaymentAction: mocks.report,
+  preparePaymentReportAction: mocks.prepare,
   cancelPaymentReportAction: mocks.cancel,
 }));
 vi.mock("@/app/studio/(app)/facturacion/payment-report-actions", () => ({ resolvePaymentReport: mocks.resolve }));
@@ -171,6 +172,41 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("SDD-0365 · alta conserva el intento", () => {
+  it("recibe preparación antes de alta y conserva sobre/payload/archivo en recuperación explícita", async () => {
+    const user = userEvent.setup();
+    mocks.prepare.mockResolvedValue({ preparation: "sobre-sintetico-de-prueba" });
+    mocks.report.mockResolvedValueOnce({ error: UNCERTAIN_ERROR, uncertain: true }).mockImplementationOnce(formSuccess);
+    mount(<PaymentReportForm invoiceCode={CODE} currency="VES" todayIso="2026-09-02"
+      preparationInvoice={{ currency: "VES", total: 1000, paid: 0, fxRate: 36.5 }} />);
+    const file = await fillForm(user);
+    fireEvent.change(screen.getByLabelText(/monto pagado/i), { target: { value: "27.40" } });
+    await user.click(screen.getByRole("button", { name: "Preparar reporte" }));
+    await screen.findByRole("button", { name: "Enviar reporte preparado" });
+    expect(mocks.report).not.toHaveBeenCalled();
+    expect(screen.getByLabelText(/monto pagado/i)).toBeDisabled();
+    await user.click(screen.getByRole("button", { name: "Enviar reporte preparado" }));
+    await screen.findByText(UNCERTAIN_ERROR);
+    expect(mocks.report).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText(/Todavía no se ha registrado/)).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Reintentar el mismo envío" }));
+    await screen.findByText(SUCCESS);
+    expect(mocks.prepare).toHaveBeenCalledTimes(1);
+    for (const key of ["preparation", "request_id", "report_id", "amount", "method", "paid_at", "note", "proof"]) {
+      expect(formDataAt(1).get(key)).toBe(formDataAt(0).get(key));
+    }
+    expect(formDataAt(1).get("proof")).toBe(file);
+    expect(formDataAt(1).get("preparation")).toBe("sobre-sintetico-de-prueba");
+  });
+  it("si se pierde prepare no ejecuta alta ni informa resultado incierto de una escritura", async () => {
+    const user = userEvent.setup(); mocks.prepare.mockRejectedValue(new Error("corte sintético"));
+    mount(<PaymentReportForm invoiceCode={CODE} currency="USD" todayIso="2026-09-02"
+      preparationInvoice={{ currency: "USD", total: 1000, paid: 0, fxRate: null }} />);
+    await fillForm(user);
+    await user.click(screen.getByRole("button", { name: "Preparar reporte" }));
+    await screen.findByText(/No recibimos la preparación/);
+    expect(mocks.report).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Preparar reporte" })).toBeEnabled();
+  });
   it("SDD-0687: corregir el monto tras un rechazo conocido crea otra identidad y conserva el archivo", async () => {
     const user = userEvent.setup();
     mountForm();
