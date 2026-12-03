@@ -76,6 +76,7 @@ function setupIo(
     insertTransportError?: Error;
     existingReport?: { id: string; proof_path: string | null };
     invoicePaid?: number;
+    invoiceTotal?: number;
     invoiceCurrency?: "USD" | "USDT" | "VES" | "CNY";
     invoiceFx?: number | null;
   } = {},
@@ -166,7 +167,7 @@ function setupIo(
       if (table === "clients") return replyBuilder(() => ({ data: { tenant_id: TENANT_ID }, error: null }));
       if (table === "invoices") {
         return replyBuilder(() => ({
-          data: { id: INVOICE_ID, currency: options.invoiceCurrency ?? "USD", status: "emitida", total_amount: 1000, paid_amount: options.invoicePaid ?? 20, fx_rate: options.invoiceFx ?? null },
+          data: { id: INVOICE_ID, currency: options.invoiceCurrency ?? "USD", status: "emitida", total_amount: options.invoiceTotal ?? 1000, paid_amount: options.invoicePaid ?? 20, fx_rate: options.invoiceFx ?? null },
           error: null,
         }));
       }
@@ -247,6 +248,28 @@ describe("SDD-0687 · preparación autenticada apagada por defecto", () => {
     vi.stubEnv("PORTAL_PAYMENT_PREPARATION_ENABLED", "1");
     vi.stubEnv("PORTAL_PAYMENT_PREPARATION_KEY", "ab".repeat(32));
   }
+  it.each([9_999_999.99, 10_000_000])("P2: prepare→submit respeta límite original convertido %s sin elevar el transporte", async (total) => {
+    enable();
+    const io = setupIo(undefined, { invoiceCurrency: "VES", invoiceFx: 1000, invoicePaid: 0, invoiceTotal: total });
+    const form = validPaymentForm(); form.set("amount", "10000.00");
+    form.set("preparation_context", JSON.stringify({ currency: "VES", fxRate: 1000, total, paid: 0 }));
+    const prepared = await preparePaymentReportAction(INVOICE_CODE, form);
+    expect(io.upload).not.toHaveBeenCalled(); expect(io.state.commands).toEqual([]);
+    if (total === 9_999_999.99) {
+      expect(prepared.fieldErrors).toBeUndefined();
+      expect(prepared.preparation).toEqual(expect.any(String));
+      form.set("preparation", prepared.preparation!);
+      expect(await reportPaymentAction(INVOICE_CODE, {}, form)).toMatchObject({ ok: true });
+      expect(io.state.commands).toHaveLength(1);
+      expect(io.state.commands[0].args.p_amount).toBe(9_999_999.99);
+    } else {
+      expect(prepared.preparation).toBeUndefined();
+      expect(prepared.fieldErrors?.amount).toContain("límite admitido");
+      // No hay sobre que enviar: un intento sin preparación tampoco crea nada.
+      expect((await reportPaymentAction(INVOICE_CODE, {}, form)).error).toContain("PAGO-PREPARACION");
+      expect(io.upload).not.toHaveBeenCalled(); expect(io.state.commands).toEqual([]);
+    }
+  });
   it.each([
     { currency: "USD" as const, fx: null, paid: 0, amount: "45.50", expected: 45.5 },
     { currency: "USDT" as const, fx: null, paid: 0, amount: "45.50", expected: 45.5 },

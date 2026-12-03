@@ -26,12 +26,17 @@ export async function paymentProofDigest(file: File): Promise<string> {
     .update(Buffer.from(await file.arrayBuffer())).digest("hex");
 }
 const DOMAIN = "dtd:portal:payment-preparation:v1:";
+/** Mismo contrato monetario de validCreate en payment-report-commands.ts. */
+export function isPaymentPreparationAmount(amount: number): boolean {
+  return Number.isFinite(amount) && amount > 0 && amount <= 9_999_999.99
+    && Number(amount.toFixed(2)) === amount;
+}
 export function signPaymentPreparation(
   payload: Omit<PaymentPreparation, "version" | "issued" | "expires">,
   now = Date.now(),
 ): string {
   const { enabled, key } = paymentPreparationConfig();
-  if (!enabled || !key) throw new Error("Preparación no disponible");
+  if (!enabled || !key || !isPaymentPreparationAmount(payload.amountOriginal)) throw new Error("Preparación no disponible");
   const body = Buffer.from(JSON.stringify({ ...payload, version: 1, issued: now, expires: now + 15 * 60_000 })).toString("base64url");
   return body + "." + createHmac("sha256", key).update(DOMAIN + body).digest("base64url");
 }
@@ -50,9 +55,7 @@ export function verifyPaymentPreparation(token: string, scope: PreparationScope,
     const parsed: PaymentPreparation = JSON.parse(Buffer.from(body, "base64url").toString("utf8"));
     if (parsed.version !== 1 || !Number.isSafeInteger(parsed.issued) || !Number.isSafeInteger(parsed.expires)
       || parsed.issued > now || parsed.expires !== parsed.issued + 15 * 60_000
-      || (!recovery && now >= parsed.expires) || !Number.isFinite(parsed.amountOriginal)
-      || parsed.amountOriginal <= 0 || parsed.amountOriginal > 9_999_999.99
-      || Number(parsed.amountOriginal.toFixed(2)) !== parsed.amountOriginal
+      || (!recovery && now >= parsed.expires) || !isPaymentPreparationAmount(parsed.amountOriginal)
       || JSON.stringify(parsed.scope) !== JSON.stringify(scope)
       || JSON.stringify(parsed.input) !== JSON.stringify(input) || parsed.proofDigest !== digest) return null;
     return parsed;

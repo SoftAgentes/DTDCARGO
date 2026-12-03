@@ -4,7 +4,7 @@
 import { revalidatePath } from "next/cache";
 import { fechaCaracas } from "@/lib/shared/fechas-caracas";
 import { saldoParaCobroEnDolares, montoDeFacturaDesdeUsd } from "@/lib/shared/cobro-en-dolares";
-import { paymentPreparationConfig, paymentProofDigest, signPaymentPreparation, verifyPaymentPreparation } from "@/lib/portal/payment-report-preparation";
+import { isPaymentPreparationAmount, paymentPreparationConfig, paymentProofDigest, signPaymentPreparation, verifyPaymentPreparation } from "@/lib/portal/payment-report-preparation";
 import { createClient } from "@/lib/db/server";
 import { createAdminClient } from "@/lib/db/admin";
 import { getPortalClientPrincipal } from "@/lib/portal/portal-queries";
@@ -122,6 +122,9 @@ async function executeReport(invoiceCode: string, formData: FormData, preparing:
         const converted = montoDeFacturaDesdeUsd({ ...snapshot, usd: input.amount });
         if (!converted.ok) return { fieldErrors: { amount: "El monto no corresponde al saldo disponible en dólares. Revisa la factura." } };
         preparedAmount = converted.montoFactura;
+      }
+      if (preparing && !isPaymentPreparationAmount(preparedAmount)) {
+        return { fieldErrors: { amount: "El monto convertido a la moneda de la factura supera el límite admitido o no tiene centavos exactos. Reduce el monto y vuelve a prepararlo." } };
       }
       if (preparedAmount > disponible) return { fieldErrors: { amount: "El monto supera el saldo pendiente de la factura." } };
       if (["borrador", "pagada", "anulada"].includes(invoice.status)) {

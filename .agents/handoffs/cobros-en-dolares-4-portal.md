@@ -1,5 +1,15 @@
 # SDD-0687 §25 — Portal, PR 4 parcial
 
+## Ajuste P2 de revisión independiente
+
+Tarea `task_27b942cbe161`, dispatch `ctx_708d5207d439`, mismo owner y rama, base revisada `ef5f488e935da45ef43b593ca9fb259436172a92`. Informe recibido: `%TEMP%/0687-pr880-independent-review.md`, CHANGES_REQUESTED por sobre cuyo monto original excedía el transporte. Alcance: ajustar preparación, verificador y pruebas en rutas ya autorizadas, sin cambiar topes, SQL, permisos, configuración ni activar el prototipo.
+
+Se comparte `isPaymentPreparationAmount` entre firma y verificación: finito, positivo, máximo `9_999_999.99` y centavos exactos, igual al contrato monetario vigente de `validCreate` en `payment-report-commands.ts`. La acción comprueba el monto original convertido antes de firmar y devuelve error de campo sin sobre si no cumple; la función de firma también rechaza uso directo fuera del contrato. Transporte intacto.
+
+PASÓ: **328/328** en preparación, acciones y comandos. Prueba prepare→submit sintética con tasa 1.000 y entrada USD 10.000: sobre máximo VES 9.999.999,99 llega intacto a la RPC simulada; primer centavo excedido, VES 10.000.000,00, devuelve error de campo sin sobre ni Storage/RPC, y tampoco permite submit sin preparación. Pruebas adicionales rechazan antes de firmar cero, negativo, fracción no exacta, exceso, NaN e infinito, y verifican firma válida en el máximo. Las acciones y transporte son reales con E/S simulada; no acredita SQL ni almacenamiento desplegado. PASÓ lint focal y diff --check; no se repitieron build, verify global ni tipos completos para este ajuste acotado.
+
+Se mantiene #880 draft y apagada. Pendiente: revalidación independiente de la nueva cabeza y los gates/decisiones operativas ya documentados; este ajuste no autoriza activación ni publicación.
+
 ## Continuación: prototipo de preparación firmado (apagado)
 
 Dispatch nuevo `ctx_d1b087c38f83`, tarea `task_e29198d633ae`, misma sesión/owner/rama. Base de continuación `86851f38e83f1ed94db54176daae1691f1fac097`. El coordinador autorizó implementar el prototipo en la misma PR #880 draft, con dos rutas adicionales exactas: `lib/portal/payment-report-preparation.ts` y su test. La activación, configuración secreta y límites operativos siguen pendientes de aprobación de Sam. Los apartados originales de abajo son evidencia del corte anterior; este addendum actualiza su estado de preparación, sin convertirlos en aceptación de despliegue.

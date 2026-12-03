@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { paymentPreparationConfig, paymentProofDigest, signPaymentPreparation, verifyPaymentPreparation } from "../payment-report-preparation";
+import { isPaymentPreparationAmount, paymentPreparationConfig, paymentProofDigest, signPaymentPreparation, verifyPaymentPreparation } from "../payment-report-preparation";
 
 const scope = { actor: "actor-sintetico", tenant: "tenant-sintetico", client: "cliente-sintetico",
   invoice: "factura-sintetica", code: "F-SYNTH", request: "intento-sintetico", report: "reporte-sintetico" };
@@ -12,6 +12,16 @@ beforeEach(() => {
   vi.stubEnv("PORTAL_PAYMENT_PREPARATION_KEY", "ab".repeat(32));
 });
 afterEach(() => vi.unstubAllEnvs());
+
+it.each([0, -0.01, 0.001, 10_000_000, NaN, Infinity])("P2: no firma monto original fuera del contrato: %s", (amountOriginal) => {
+  expect(isPaymentPreparationAmount(amountOriginal)).toBe(false);
+  expect(() => signPaymentPreparation({ ...payload, amountOriginal })).toThrow("Preparación no disponible");
+});
+it("P2: máximo original conserva firma verificable", () => {
+  const amountOriginal = 9_999_999.99;
+  const token = signPaymentPreparation({ ...payload, amountOriginal });
+  expect(verifyPaymentPreparation(token, scope, input, payload.proofDigest, false)?.amountOriginal).toBe(amountOriginal);
+});
 
 it("apagado sin configuración y no firma si falta una clave dedicada válida", () => {
   vi.stubEnv("PORTAL_PAYMENT_PREPARATION_ENABLED", "");
