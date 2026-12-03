@@ -27,3 +27,13 @@ Tras merge confirmado de PR 2: fetch y merge origin/main en esta rama, conectar 
 Ninguno demostrado en producto. Aviso de compatibilidad futura de Vite en Vitest; no cambia resultados.
 ## HANDOFF AL DIRECTOR
 No integrar hasta revisar esta PR después de PR 2. Sin autorización de merge o publicación en esta sesión.
+
+## Corte de validación 2026-12-03 después del gate
+- pnpm verify: FALLÓ, exit 1; 14/17 pasos medidos. Fallos: test y e2e. SKIP: migrations-applied, sql-tests, schema-rebuild. Build de producción PASÓ. No es cierre verde ni cobertura completa.
+- Suite global primer intento: 23653 pasan, 3 fallan, 47 omitidas. Reintento automático conserva fallos Kommo y contrato KPI; oficina-paso3b pasó en el segundo intento.
+- Contrato KPI: causado por CRLF local en page.tsx. Normalizado a LF sin cambio de contenido Git; repetición focal PASÓ 13/13. No se debilitó el test ni se editó fuera de allowlist.
+- Kommo: crm-carga-kommo.migration.test.ts:305 espera salida 2 del lanzador bash y recibe status null. FUERA DE ALCANCE DETECTADO; no reparado.
+- Oficina: oficina-paso3b.test.ts:451 recibió enviado en vez de cliente_escribio en primer intento; no reprodujo en reintento automático. FUERA DE ALCANCE DETECTADO; no reparado.
+- E2E: falló; test-results/.last-run.json confirma estado failed. La salida devuelta excedió el límite del canal y quedó truncada; no se atribuye causa específica sin evidencia completa. No se repite toda la suite para ocultar el rojo.
+- PR 2 #878 continúa abierta al último chequeo; conexión de CobranzaDrawer todavía pendiente.
+- Cerebro: pull --ff-only pasó; lectura focal de Next/React. Sin conocimiento nuevo general para proponer al buzón en este corte.
