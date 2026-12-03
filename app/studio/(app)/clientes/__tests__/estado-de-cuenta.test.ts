@@ -104,6 +104,7 @@ describe("filasParaLedger", () => {
       dueDate: "2026-08-31",
       shipmentCode: "SHP-9",
       fxRate: null,
+      saldoDeLectura: { estado: "convertido", neto: 1000 },
     });
   });
 

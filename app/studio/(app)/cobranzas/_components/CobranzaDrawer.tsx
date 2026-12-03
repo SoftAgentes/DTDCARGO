@@ -229,7 +229,7 @@ export function CobranzaDrawer({
           </div>
         </div>
 
-        <PendingReportsNotice invoiceId={inv.id} invoiceCode={inv.invoice_code} currency={inv.currency} />
+        <PendingReportsNotice invoiceId={inv.id} invoiceCode={inv.invoice_code} currency={inv.currency} fxRate={inv.fx_rate} />
 
         {/* Cobro */}
         {!showCobro ? (

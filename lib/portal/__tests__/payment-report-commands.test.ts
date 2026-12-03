@@ -5,6 +5,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { runPaymentReportCommand } from "../payment-report-commands";
+import { montoDeFacturaDesdeUsd } from "@/lib/shared/cobro-en-dolares";
 
 const outsideSession = vi.hoisted(() => ({
   createClient: vi.fn(() => { throw new Error("El transporte debe usar la sesión entregada"); }),
@@ -55,6 +56,36 @@ const createCommand = () => ({
   input: { amount: 45.5, method: "transferencia" as const, paidAt: "2026-09-01", note: "Nota sintética" },
   proofPath: PROOF_PATH,
   context: { kind: "new" as const, businessDay: "2026-09-02" },
+});
+
+describe("SDD-0687 · límite del replay convertido", () => {
+  it.each([{ fxRate: 36, paid: 0 }, { fxRate: 36.5, paid: 0.01 }])(
+    "no confirma un replay cuyo payload reconvertido entra en conflicto: %j", async (changed) => {
+      const converted = montoDeFacturaDesdeUsd({ currency: "VES", total: 1000, usd: 27.4, ...changed });
+      expect(converted.ok).toBe(true);
+      if (!converted.ok) throw new Error("Fixture inválido");
+      expect(converted.montoFactura).not.toBe(1000);
+      // Doble de transporte: el rechazo SQL real por input_hash se documenta
+      // en 0421:255-261; esta prueba verifica su tratamiento sin falsa confirmación.
+      const io = sessionIo({ data: null, error: { code: "23505", message: "PAYMENT_REQUEST_CONFLICT" } });
+      const command = createCommand();
+      const result = await runPaymentReportCommand(io.session, { ...command,
+        context: { kind: "recovery-candidate" }, input: { ...command.input, amount: converted.montoFactura } });
+      expect(result).toMatchObject({ ok: false, uncertain: false, error: expect.stringContaining("PAGO-CONFLICTO") });
+      expect(io.rpc).toHaveBeenCalledTimes(1);
+      expect(io.rpc.mock.calls[0][1]).toMatchObject({ p_request_id: REQUEST_ID, p_report_id: REPORT_ID,
+        p_amount: converted.montoFactura });
+    },
+  );
+  it("el mismo USD produce otro payload si cambia la tasa o el saldo de liquidación", () => {
+    const original = { currency: "VES", total: 1000, paid: 0, fxRate: 36.5, usd: 27.4 };
+    expect(montoDeFacturaDesdeUsd(original)).toMatchObject({ ok: true, montoFactura: 1000 });
+    expect(montoDeFacturaDesdeUsd({ ...original, fxRate: 36 })).toMatchObject({ ok: true, montoFactura: 986.4 });
+    // Mismo saldo USD redondeado, distinto saldo original exacto.
+    expect(montoDeFacturaDesdeUsd({ ...original, paid: 0.01 })).toMatchObject({ ok: true, montoFactura: 999.99 });
+    // Recalcular rompería el input_hash de 0421; sustituirlo por el reporte
+    // almacenado ignoraría un cambio de USD del cliente. Hace falta snapshot.
+  });
 });
 
 describe("C1 · contexto interno de creación", () => {
