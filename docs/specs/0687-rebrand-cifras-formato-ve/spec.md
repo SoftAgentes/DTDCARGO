@@ -1674,3 +1674,106 @@ mutante en `app/studio/_components/__tests__/kpi-cifra-en-tinta-contract.test.ts
 `app/portal/_components/InvoiceRow.tsx`, las pruebas de arriba,
 `docs/engineering/project-rules.md`, esta spec y
 `.agents/handoffs/facturas-ves-en-dolares.md`.
+
+## 25. Addendum: se cobra en dólares (2026-12-02)
+
+**Completa la §23 en los formularios de cobro.** La §23 dejó los formularios
+que escriben un monto en la moneda de la factura; esta sección cambia los de
+cobro.
+
+**Decisión de Sam (2026-12-01):** «Se cobra en dólares», con el diseño de la
+opción A y **sin migración**. En una factura emitida en VES (o CNY), los
+formularios de cobro piden el monto en USD. El servidor lo convierte a la
+moneda de la factura con la `fx_rate` guardada en ESA factura (nunca la del
+día) y llama a las RPC de cobro existentes (migraciones 0467, 0533 y 0537, sin
+tocarlas) con ese monto. El asiento contable queda exactamente en los USD
+escritos, porque `round2(round2(u·tasa)/tasa) = u` para tasa ≥ 1: el error del
+primer redondeo es como mucho medio centavo de la moneda, que al dividir por
+una tasa > 1 queda por debajo de medio centavo de dólar. Con tasa 1 la
+conversión de un monto en centavos es exacta desde el primer paso.
+
+**Regla del saldo exacto:**
+
+1. Si el USD escrito es igual al saldo en USD redondeado (saldo en la moneda
+   de la factura convertido con su tasa), se manda **el saldo exacto** en la
+   moneda de la factura: la factura queda en 0, sin centavos huérfanos (p. ej.
+   1.000,00 Bs a 36,5 son 27,40 USD; convertir 27,40 de vuelta daría 1.000,10
+   Bs, que excede).
+2. Si es menor, se convierte con la tasa de la factura (decimal exacto, mitad
+   lejos de cero). Se rechaza el abono si deja un saldo positivo en la moneda
+   de la factura que redondea a USD 0,00
+   (`abono-deja-saldo-redondeado-a-cero`). El mensaje indica que se ingrese el
+   saldo completo. Ejemplo sintético: a tasa 36,50, sobre Bs. 0,55, un abono
+   de USD 0,01 se convierte en Bs. 0,37 y dejaría Bs. 0,18, que redondea a
+   USD 0,00. Pagando USD 0,02 se liquida por los Bs. 0,55 exactos.
+3. Si es mayor, se rechaza y se informa el saldo en USD.
+
+USD y USDT pasan 1:1. Con tasa menor que 1, la ida y vuelta depende del monto.
+El abono se rechaza con `no-exacto` si el monto convertido no recupera los
+USD escritos al reconvertirlo o no deja un saldo positivo. Si recupera los
+USD escritos y deja un saldo cobrable, procede. La liquidación usa la misma
+regla de saldo exacto para toda tasa válida. Un `paid` negativo se rechaza
+con `monto-invalido`.
+
+**Factura sin tasa (decisión de Sam):** con saldo positivo, el formulario
+cobra en la moneda original (`sin-tasa`) con el aviso «Esta factura no tiene
+tasa: el cobro se registra en bolívares» para VES, o «Esta factura no tiene
+tasa: el cobro se registra en yuanes» para CNY (incluido RMB). Si el saldo es
+cero o negativo, ambas funciones devuelven `sin-saldo`. Ese motivo indica que
+el formulario debe bloquear el cobro y omitir la alternativa en moneda original.
+
+**Saldo residual existente:** si el saldo en VES o CNY es positivo y ya
+redondea a USD 0,00 con una tasa válida, el formulario cobra en la moneda
+original, como en el caso sin tasa. El helper devuelve
+`saldo-redondea-a-cero`, la moneda, el `saldoFactura` exacto y un aviso que
+explica el redondeo. El saldo liquidado o pagado de más queda fuera de esta
+vía. La regla afecta al formulario y conserva los asientos existentes.
+
+**Cálculo compartido:** `lib/shared/cobro-en-dolares.ts` expone
+`saldoParaCobroEnDolares({ currency, fxRate, total, paid })` para mostrar el
+saldo antes de que se introduzca un monto y
+`montoDeFacturaDesdeUsd({ usd, currency, fxRate, total, paid })` para
+validar/calcular el cobro. Ambos comparten el cálculo del saldo y los motivos
+`sin-tasa`, `sin-saldo`, `saldo-redondea-a-cero`, `monto-invalido` y
+`moneda-desconocida`. La validación del cobro devuelve
+`{ montoFactura, liquida, usdSaldo }` al aceptar, y también puede rechazar con
+`excede`, `abono-deja-saldo-redondeado-a-cero` o `no-exacto`. Los dos primeros
+rechazos de abono traen `usdSaldo`. La aritmética viene de `lib/shared/fx.ts`.
+
+**Saldo único para los formularios de las PR 2–4:** muestran `usdSaldo` del
+helper, que calcula `round2((total − paid) / fx_rate)`. La lista del Portal y
+el estado de cuenta parten de convertir y redondear el total y el pagado por
+separado (`round2(total / fx_rate) − round2(paid / fx_rate)` por factura).
+El orden puede generar un centavo de diferencia por factura. La alineación
+de esas vistas queda para un cambio separado después del PDF.
+
+**Plan en 4 PR, todas por el carril con revisión previa** (tocan cobros):
+
+1. Cálculo compartido (esta sección, `cobro-en-dolares.ts` y sus pruebas). No
+   cambia ninguna pantalla.
+2. Studio: «Registrar cobro» y el abono de Facturación (`InvoiceDetailClient`)
+   y el abono parcial del drawer de Cobranzas.
+3. Studio: «Identificar pago», «Revisar pago reportado»
+   (`StudioInvoicePaymentReports`) y el aviso de reportes pendientes
+   (`PendingReportsNotice`).
+4. Portal: «Reportar pago».
+
+**Caso abierto (no pedido):** un pago sin referencia registrado en USD contra
+una factura VES no se reconvierte; se resuelve anulándolo y registrándolo como
+cobro de la factura. Automatizarlo sería una PR 5 opcional, con migración, que
+nadie pidió.
+
+**Pruebas que lo fijan:** `lib/shared/__tests__/cobro-en-dolares.test.ts` (ida
+y vuelta con 4.000 casos de tasas entre 1 y 1.000, saldo exacto con 2.000
+saldos, exceso, USD/USDT 1:1, avisos sin tasa, saldos cero o negativos sin
+tasa en ambas funciones, residuales y su límite de medio centavo, orden del
+redondeo, tasas inferiores a 1 y entradas inválidas).
+Mutantes de la implementación original:
+quitar la regla del saldo exacto → 2 en rojo; redondear hacia abajo → 2;
+dividir en vez de multiplicar → 3; no rechazar el exceso → 1; USDT no 1:1 → 2;
+sin tasa que convierte → 7.
+
+**Allowlist exacta de la PR 1:** `lib/shared/cobro-en-dolares.ts`,
+`lib/shared/fx.ts` (solo el comentario de `deUsdAMoneda`),
+`lib/shared/__tests__/cobro-en-dolares.test.ts`, esta spec y
+`.agents/handoffs/cobros-en-dolares-1-calculo.md`.
