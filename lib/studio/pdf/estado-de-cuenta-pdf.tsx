@@ -185,7 +185,9 @@ export function EstadoDeCuentaDocument({
 
         {ledger.moves.length === 0 ? (
           <Text style={styles.celda}>
-            Sin movimientos: todavía no hay facturas emitidas en esta cuenta.
+            {ledger.facturasSinTasa > 0
+              ? "Hay facturas emitidas sin movimientos en USD."
+              : "Sin movimientos: todavía no hay facturas emitidas en esta cuenta."}
           </Text>
         ) : (
           <>

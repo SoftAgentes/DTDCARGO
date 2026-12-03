@@ -1,5 +1,49 @@
 # SDD-0687 — Alinear saldos de lectura
 
+## Ajuste de QA de #877
+
+Task `task_d60ea3b0f94e`, sesión `985e0907-0238-4329-bbe4-6ab901f6ce61`.
+Worktree `0687-877-qa-ajuste`, rama `SoftAgentes/0687-877-qa-ajuste`.
+Candidato `ab51321339b0461c6013a27e231e951e573df62a`, base `3a51d1697a48c8413fbc767fe3683c9ea3939d97`.
+SDD-0687 §25. Alcance: copy del estado vacío de Portal y PDF compartido, pruebas focales y este handoff. Commit local autorizado. El Director incorpora la base de #879 y publica la corrección para una sola corrida de CI.
+
+### OBJETIVO ORIGINAL
+
+Corregir los dos hallazgos de QA cuando todas las facturas emitidas quedan excluidas por falta de tasa.
+
+### COMPLETADO
+
+El Portal conserva la explicación general debajo de los indicadores y una nota por factura en el estado vacío. Portal y PDF dicen «Hay facturas emitidas sin movimientos en USD.» en ese escenario. La cuenta sin facturas conserva su mensaje habitual.
+
+### VALIDACIÓN
+
+- PASÓ la reproducción en el candidato mediante el banco sintético previo. El Portal mostró los dos avisos generales y ambos PDF negaron la existencia de facturas emitidas mientras mostraban su saldo en bolívares. Las dos regresiones focales fallaron antes de la corrección.
+- PASARON 42 pruebas en tres archivos con `pnpm exec vitest run StatementLedgerTable.test.tsx estado-de-cuenta-pdf.test.ts statement-ledger.test.ts --pool=threads --maxWorkers=1`, ESLint focal, `governance:check`, `components:check`, `docs:check` y `git diff --check`.
+- PASÓ el banco sintético con Portal y los dos handlers PDF. El caso sin tasa mostró una explicación general y una nota individual en cada salida. Se inspeccionaron Portal en Orca a 390 y 1440 px CSS y las páginas renderizadas de ambos PDF. Los cinco escenarios de control conservaron HTML exacto y los diez PDF conservaron texto, coordenadas y píxeles. Los movimientos, totales y demás campos del ledger comparados también coincidieron con la base en los seis escenarios.
+- Evidencia local en `TEMP/dtd-877-ctx_4de820980380`. El arnés sustituye identidad y lecturas por fixtures. NO EJECUTADO build/verify global por alcance del despacho.
+
+### COMMITS
+
+El commit que contiene este ajuste del handoff añade la corrección de copy y sus pruebas.
+
+### PR / BRANCH
+
+PR #877. Rama local `SoftAgentes/0687-877-qa-ajuste` sobre el candidato indicado.
+
+### PENDIENTES DE ESTA TAREA
+
+El Director incorpora la base de #879, sube una sola vez y verifica el CI de la cabeza resultante.
+
+### FUERA DE ALCANCE DETECTADO
+
+En el caso mixto se mantienen los dos avisos generales que ya existían en la base.
+
+### HANDOFF AL DIRECTOR
+
+Tomar el commit local comunicado en el cierre Orca. El cambio está acotado a la presentación del estado vacío. La spec compartida permanece en su versión vigente y el claim se libera al terminar.
+
+## Entrega original de #877
+
 Owner: codex-5ea1fa66. Sesión: 5ea1fa66-7a5c-4272-9e97-8289ccfaa99c.
 Worktree: C:/Users/hailu/Desktop/Developer/Orca/DTDCARGO/0687-saldo-lista-estado.
 Rama: SoftAgentes/0687-saldo-lista-estado. Base: 3a51d1697a48c8413fbc767fe3683c9ea3939d97.

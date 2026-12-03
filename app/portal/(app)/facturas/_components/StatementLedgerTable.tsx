@@ -63,17 +63,24 @@ export function StatementLedgerTable({
   const ledger = buildStatementLedger(invoices);
 
   if (ledger.moves.length === 0) {
+    const hayFacturasSinTasa = ledger.facturasSinTasa > 0;
     return (
       <div className="mt-8 card-shadow bg-white border border-grey-200 rounded-[18px] p-10 text-center">
         <div className="text-[15px] font-bold text-ink">
-          {invoices.length ? "Sin movimientos en la moneda del libro." : "Sin movimientos todavía."}
+          {hayFacturasSinTasa
+            ? "Hay facturas emitidas sin movimientos en USD."
+            : invoices.length
+              ? "Sin movimientos en la moneda del libro."
+              : "Sin movimientos todavía."}
         </div>
-        <p className="mt-2 text-[13.5px] text-grey-700 max-w-[42ch] mx-auto leading-[1.55]">
-          {invoices.length
-            ? "Los saldos de las facturas excluidas se informan en su moneda original."
-            : "Cuando tu asesor emita tu primera factura, acá vas a ver el detalle de cargos, abonos y saldo."}
-        </p>
-        {avisoFueraDelLibro(ledger) ? <p>{avisoFueraDelLibro(ledger)}</p> : null}
+        {/* El aviso de falta de tasa ya aparece bajo los indicadores. */}
+        {!hayFacturasSinTasa ? (
+          <p className="mt-2 text-[13.5px] text-grey-700 max-w-[42ch] mx-auto leading-[1.55]">
+            {invoices.length
+              ? "Los saldos de las facturas excluidas se informan en su moneda original."
+              : "Cuando tu asesor emita tu primera factura, acá vas a ver el detalle de cargos, abonos y saldo."}
+          </p>
+        ) : null}
         {ledger.saldosPorFactura?.map((texto, i) => <p key={i}>{texto}</p>)}
       </div>
     );

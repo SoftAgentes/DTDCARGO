@@ -121,6 +121,25 @@ describe("contrato: el papel sale del MISMO ledger que la pantalla", () => {
     expect(ledger.moves).toEqual([]);
     expect(ledger.balance).toBe(0);
     expect(montoConMoneda(ledger.balance, ledger.currency)).toBe("USD 0,00");
+    const t = textos(EstadoDeCuentaDocument({ input: {
+      clientName: "Cliente Sintético", markbox: "DTD-0000", ledger, emitidoEl: "2026-11-28",
+    } }));
+    expect(t).toContain("Sin movimientos: todavía no hay facturas emitidas en esta cuenta.");
+  });
+
+  it("el PDF reconoce la factura emitida sin tasa aunque el libro USD quede vacío", () => {
+    const ledger = buildStatementLedger([facturaEnDolares(inv({
+      currency: "VES", fxRate: null, total: 10, paid: 4,
+    }))]);
+    const t = textos(EstadoDeCuentaDocument({ input: {
+      clientName: "Cliente Sintético", markbox: "DTD-0000", ledger, emitidoEl: "2026-11-28",
+    } }));
+
+    expect(ledger.moves).toEqual([]);
+    expect(t).toContain("Hay facturas emitidas sin movimientos en USD.");
+    expect(t.join(" ")).not.toContain("todavía no hay facturas emitidas");
+    expect(t.filter((s) => s.includes("Una factura no tiene tasa de cambio registrada"))).toHaveLength(1);
+    expect(t.filter((s) => s === "Saldo de F-2026-0001: Bs. 6,00 · Sin tasa.")).toHaveLength(1);
   });
 
   it("🔴 con dos monedas el ledger avisa — y el papel tiene que decirlo", () => {
