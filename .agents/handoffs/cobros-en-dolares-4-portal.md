@@ -1,5 +1,13 @@
 # SDD-0687 §25 — Portal, PR 4 parcial
 
+## Contrato de la plantilla de infraestructura
+
+Tarea `task_a88b8db503f1`, dispatch `ctx_3288b4052fe5`, sesión `3f998622-9d72-45ae-a828-6341e369870a`. Base exacta `d05a37434cc41477c88b72dc3a6425a400ff3c66`, CI manual `47055455924`. Rama de trabajo aislada `SoftAgentes/0687-880-fix-infra-env`, con entrega a la rama del PR #880.
+
+Antes del ajuste, la corrida local de ambos contratos reprodujo el fallo de `scripts/__tests__/infra-env-example.test.ts:34`, con `PORTAL_PAYMENT_PREPARATION_ENABLED` y `PORTAL_PAYMENT_PREPARATION_KEY` como únicos faltantes. El resultado fue 1 prueba fallida y 3 aprobadas. La plantilla de infraestructura ahora incluye ambas asignaciones vacías y documenta el apagado por defecto y la clave dedicada de servidor.
+
+Después del ajuste pasaron las 4 pruebas de `infra-env-example.test.ts` y `env-example-contract.test.ts`, además de `git diff --check`. El alcance fue la plantilla y este handoff. El Director tiene pendiente ejecutar CI manual sobre la nueva cabeza del borrador. La preparación sigue apagada por defecto y su activación queda pendiente de aprobación.
+
 ## Contrato documental de variables de entorno
 
 Tarea `task_afd89d48c99d`, dispatch `ctx_4496ef218315`, mismo owner/rama y base `0de6059abc5633fb2b590d19e4c858dd959b84ab`. El Director reportó fallo del CI manual 47051572500 en el contrato de `.env.example` y amplió la allowlist únicamente a ese ejemplo, además del handoff ya autorizado.
