@@ -13,6 +13,7 @@
  */
 
 import { useMemo, useState } from "react";
+import { saldoParaCobroEnDolares } from "@/lib/shared/cobro-en-dolares";
 import { fmtMontoEnMoneda } from "@/lib/studio/montos-por-moneda";
 import { Icon } from "@/app/studio/_components/icons";
 import { ActionButton } from "@/app/studio/_components/ui/ActionButton";
@@ -70,6 +71,13 @@ export function IdentifyPaymentDrawer({
   const selected =
     invoiceOptions.find((r) => r.invoice.id === invoiceId) ?? null;
 
+  // Solo presentación del recibo guardado; nunca se reconvierte para enviarlo.
+  const equivalent = selected
+    ? saldoParaCobroEnDolares({
+        currency: receipt.currency, fxRate: selected.invoice.fx_rate,
+        total: receipt.amount, paid: 0,
+      })
+    : null;
   return (
     <DrawerShell
       title={`Identificar ${receipt.receipt_code}`}
@@ -167,7 +175,7 @@ export function IdentifyPaymentDrawer({
                 Se aplican <strong>{fmtMontoEnMoneda(receipt.amount, receipt.currency)}</strong> a{" "}
                 <strong>{selected.invoice.invoice_code}</strong> con imputación
                 retroactiva al <strong>{receipt.received_at}</strong> (fecha de
-                recepción de fondos). Quedará un saldo de{" "}
+                recepción de fondos). El monto y la moneda del recibo se conservan. {equivalent?.ok ? <>Equivalente: {fmtMontoEnMoneda(equivalent.usdSaldo, "USD")} {receipt.currency === "USD" || receipt.currency === "USDT" ? "a razón de 1:1" : "con la tasa de esta factura"}. </> : <>Sin equivalente disponible en USD: {equivalent && !equivalent.ok && equivalent.motivo === "saldo-redondea-a-cero" ? "el equivalente se redondea a cero" : "la factura no tiene tasa válida"}. </>} Quedará un saldo de{" "}
                 {fmtMontoEnMoneda(Math.max(0, selected.balance - receipt.amount), receipt.currency)}.
               </Aviso>
             )}

@@ -1,5 +1,5 @@
 /** SDD-0630 · aviso de reportes del portal sin revisar en el cobro (montos inventados). */
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({ get: vi.fn() }));
@@ -45,8 +45,7 @@ describe("PendingReportsNotice", () => {
     mocks.get.mockResolvedValue({ pending: { count: 0, amount: 0 } });
     const view = mount();
     await vi.waitFor(() => expect(mocks.get).toHaveBeenCalled());
-    await Promise.resolve();
-    expect(view.container).toBeEmptyDOMElement();
+    await waitFor(() => expect(view.container).toBeEmptyDOMElement());
   });
 
   it.each([
@@ -58,4 +57,42 @@ describe("PendingReportsNotice", () => {
     mount();
     expect(await screen.findByRole("note")).toHaveTextContent(/no pudimos revisar/i);
   });
+});
+
+
+describe("SDD-0687 §25 equivalencia informativa", () => {
+  it.each([["VES", 36.5, 365, "$10,00"], ["CNY", 7, 70, "$10,00"], ["USD", null, 10, "$10,00"], ["USDT", null, 10, "$10,00"]])("%s usa la tasa de factura una sola vez", async (currency, fxRate, amount, expected) => {
+    mocks.get.mockResolvedValue({ pending: { count: 2, amount } });
+    render(<PendingReportsNotice invoiceId={INVOICE_ID} invoiceCode="F-TEST" currency={String(currency)} fxRate={fxRate as number | null} />);
+    expect(await screen.findByRole("note")).toHaveTextContent(`Equivalente: ${expected}`);
+    expect(screen.getByRole("note")).toHaveTextContent("se contará dos veces");
+  });
+  it.each(["VES", "CNY"])("%s sin tasa conserva original sin inventar USD", async (currency) => {
+    mocks.get.mockResolvedValue({ pending: { count: 1, amount: 70 } });
+    render(<PendingReportsNotice invoiceId={INVOICE_ID} invoiceCode="F-TEST" currency={currency} fxRate={null} />);
+    const note = await screen.findByRole("note");
+    expect(note).toHaveTextContent(`${currency} 70,00`);
+    expect(note).toHaveTextContent("Sin equivalente disponible en USD");
+    expect(note).not.toHaveTextContent("$");
+  });
+  it("distingue carga de cero", () => {
+    mocks.get.mockReturnValue(new Promise(() => {}));
+    mount();
+    expect(screen.getByRole("status")).toHaveTextContent("Revisando reportes");
+    expect(screen.queryByRole("note")).toBeNull();
+  });
+});
+
+it("consolida primero el monto original y convierte una sola vez", async () => {
+  mocks.get.mockResolvedValue({ pending: { count: 2, amount: 0.02 } });
+  render(<PendingReportsNotice invoiceId={INVOICE_ID} invoiceCode="F-TEST" currency="VES" fxRate={3} />);
+  expect(await screen.findByRole("note")).toHaveTextContent("Equivalente: $0,01");
+});
+it("residuo conserva la cifra original y no presenta USD cero como cobro", async () => {
+  mocks.get.mockResolvedValue({ pending: { count: 1, amount: 0.01 } });
+  render(<PendingReportsNotice invoiceId={INVOICE_ID} invoiceCode="F-TEST" currency="VES" fxRate={36.5} />);
+  const note = await screen.findByRole("note");
+  expect(note).toHaveTextContent("VES 0,01");
+  expect(note).toHaveTextContent("Sin equivalente disponible");
+  expect(note).not.toHaveTextContent("$0,00");
 });
