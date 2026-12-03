@@ -465,13 +465,28 @@ Allowlist exacta:
 | Academia › lección (corte de red) | pantalla de error | «No pudimos guardar el cambio de esta lección. Intenta de nuevo.» | Rescate de `49c5f6c19` |
 
 **Pendiente (no entra en esta PR):**
-- Regla 1: «Borrar» y «Sí, borrar» de Proveedores no son del vocabulario (§3 dice «Eliminar»); «Nuevo caso» (Reclamos), «Reintentar» (`error.tsx`), «Comparar» (selector de vista), «Descargar / imprimir» (Etiquetas) y «Volver» (Perfil). Cambiar el verbo lo decide Sam.
-- Regla 2: Etiquetas de la compra muestra cuatro acciones en el encabezado y la fila de dirección tres (Editar, Predeterminar, Eliminar). El Portal no tiene menú de acciones; hace falta decidir la pieza.
+- Regla 1: «Borrar» y «Sí, borrar» de Proveedores no son del vocabulario (§3 dice «Eliminar»); «Nuevo caso» (Reclamos), «Reintentar» (`error.tsx`), «Comparar» (selector de vista) y «Volver» (Perfil). Cambiar el verbo lo decide Sam.
+- Regla 2: la fila de dirección muestra tres acciones (Editar, Predeterminar, Eliminar). Hace falta decidir la pieza para la fila.
 - Regla 5: unas doce acciones llevan la flecha o el visto después del texto (Registrar compra, Pedir cotización, Guardar dirección, etc.). Moverlas cambia la vista: va con el rediseño o con OK de Sam.
 - Regla 6: `truncate` o `whitespace-nowrap` en botones del menú lateral, la barra superior, el menú de cuenta, el selector de vista, `BloqueProveedor` y «Predeterminar». Son del cromo del Portal (medidas).
 - Reglas 7 y 8: los avisos de Copiado de Etiquetas, Referidos y la calculadora son toasts con la información a la vista; no se midió su duración.
 
 Aceptación: CI verde en la cabeza de la PR. A11Y-01: cumplimiento focal en pruebas DOM; recorrido visual en claro y oscuro pendiente.
+
+### Etiquetas de la compra · PR #884
+
+Resuelve en Etiquetas el verbo y la agrupación pendientes. En escritorio, el encabezado muestra «Más acciones», «Copiar código» e «Imprimir etiquetas» de izquierda a derecha. En móvil conserva «Imprimir etiquetas», «Copiar código» y «Más acciones» de arriba abajo. El DOM y Tab siguen el orden visible de cada presentación, con el chevrón a la izquierda de «Más acciones».
+
+El desplegable de la variante con documento confirmado contiene «Descargar Packing List + Factura (PDF)» y «Descargar etiquetas (PDF)». Ambos conservan su superficie, nombre y revisión. La variante clásica conserva impresión y copia. Se mantienen los controles de acceso, las guardas, las acciones, los endpoints y el contenido de los PDF.
+
+Allowlist exacta de la PR:
+
+- `app/portal/(app)/compras/[code]/etiquetas/LabelsClient.tsx`
+- `app/portal/(app)/compras/[code]/etiquetas/LabelsClient.test.tsx`
+- `.agents/handoffs/task_335cfb9e168b.md`
+- `docs/specs/0688-rebrand-simetria-pantallas/spec.md` (§25)
+
+Aceptación focal: probar jerarquía, orden DOM y Tab, Esc con retorno del foco, ambos PDF con la revisión vigente y los bloqueos existentes. Verificar con datos sintéticos escritorio y móvil de 390 px, temas claro y oscuro y reflujo. La integración requiere CI verde y revisión independiente en la cabeza de la PR.
 
 ## 26. Facturación, Cobranzas y Estimados (2026-11-30)
 
