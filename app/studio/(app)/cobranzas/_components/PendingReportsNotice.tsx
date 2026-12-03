@@ -64,6 +64,7 @@ export function PendingReportsNotice({
       por {fmtMontoEnMoneda(pending.amount, currency)} que siguen sin revisar. Confírmalos desde la factura: al
       confirmar se crea el recibo. Si registras aquí ese mismo pago, se contará dos veces.{" "}
       {equivalent.ok ? <> Equivalente: {fmtMontoEnMoneda(equivalent.usdSaldo, "USD")} {currency === "USD" || currency === "USDT" ? "a razón de 1:1" : "con la tasa de la factura"}. </> : <> Sin equivalente disponible en USD: {equivalent.motivo === "saldo-redondea-a-cero" ? "el equivalente se redondea a cero" : "revisa la tasa de la factura"}. </>} Se conserva el monto y la moneda reportados.
+      {" "}
       <Link href={href}>Ir a la factura {invoiceCode}</Link>
     </div>
   );

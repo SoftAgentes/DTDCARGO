@@ -49,3 +49,11 @@ ui-check focal: conexión de prop sin cambios visuales nuevos; se conserva el re
 Pendientes anteriores de conexión de Drawer quedan resueltos; resta CI de cabeza exacta y revisión del Director. Sin merge/publicación.
 
 Cierre de implementación: merge de dependencia 3c853962b y conexión c9d802286 publicados; 437/437 foco, tipos y lint final PASÓ. Git diff --check y alcance contra main PASÓ. CI de la cabeza final se dispara al pasar #879 a ready; resultado todavía pendiente en este documento. Owner libera claim al terminar escritura. No quedan conexiones de producto pendientes; revisión/CI/merge/deploy se distinguen de implementación completa.
+
+## Corrección focal de QA visual en #879
+
+- Dispatch `ctx_0a0b59e11233`, sesión escritora `e285dd26-2ac5-4493-a1fc-112da020c8ba`, worktree `0687-879-visual-ajuste`. Cabeza de partida `6215ad99d719f9616a0a5533c43b3fca86b8222a`, base `9b5f3e445a9fbbb2746503bad5a8362d47c77f13`.
+- Antes, el aviso renderizaba «reportados.Ir a la factura F-TEST». Después renderiza «reportados. Ir a la factura F-TEST». El cambio de producto añade un espacio JSX explícito antes de `Link` y conserva el contenido, destino, estilos, cálculo y acciones.
+- Alcance de escritura limitado a `app/studio/(app)/cobranzas/_components/PendingReportsNotice.tsx`, su `PendingReportsNotice.test.tsx` y este handoff. La aserción nueva lee `textContent` y falló por el espacio ausente antes del arreglo. Tras el arreglo pasaron las 16 pruebas y ESLint focal.
+- Chromium confirmó texto y destino `/studio/facturacion/F-TEST` en 390×844 (VES) y 1440×900 (CNY), sin desbordamiento horizontal ni errores de página. Se reusó el banco de QA con datos sintéticos y acciones simuladas. Evidencia local en `%TEMP%/dtd-879-separador-a586cca7/` (dos capturas y `resultado.json`).
+- El estilo previo del enlace señalado por QA frente a BD-076 queda fuera del alcance del separador. `pnpm verify` completo no ejecutado en este corte. La validación de CI de GitHub corresponde al nuevo SHA de la PR. Sin autorización de merge ni publicación a producción.

@@ -22,6 +22,7 @@ describe("PendingReportsNotice", () => {
     expect(note).toHaveTextContent(/reportó 2 pagos/i);
     expect(note).toHaveTextContent("por $150,50 que");
     expect(note).toHaveTextContent(/se contará dos veces/i);
+    expect(note.textContent).toContain("reportados. Ir a la factura F-0630-UI");
     expect(screen.getByRole("link", { name: /ir a la factura F-0630-UI/i }))
       .toHaveAttribute("href", "/studio/facturacion/F-0630-UI");
     expect(mocks.get).toHaveBeenCalledWith(INVOICE_ID);
