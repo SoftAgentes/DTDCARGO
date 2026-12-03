@@ -37,3 +37,13 @@ No integrar hasta revisar esta PR después de PR 2. Sin autorización de merge o
 - E2E: falló; test-results/.last-run.json confirma estado failed. La salida devuelta excedió el límite del canal y quedó truncada; no se atribuye causa específica sin evidencia completa. No se repite toda la suite para ocultar el rojo.
 - PR 2 #878 continúa abierta al último chequeo; conexión de CobranzaDrawer todavía pendiente.
 - Cerebro: pull --ff-only pasó; lectura focal de Next/React. Sin conocimiento nuevo general para proponer al buzón en este corte.
+
+## Integración de dependencia PR 2 y cierre focal
+Coordinador confirmó #878 integrada en 9b5f3e445a9fbbb2746503bad5a8362d47c77f13. Fetch comprobado y merge origin/main en esta rama sin conflictos; no merge a main desde esta sesión.
+Única modificación propia de CobranzaDrawer tras PR 2: pasar fxRate={inv.fx_rate} a PendingReportsNotice. AvisoCobroEnDolares y el contrato de PR 2 conservados.
+PASÓ 437/437 pruebas en 13 archivos: los tres componentes de PR 3, Drawer moneda/pista, claridad-t5c, avisos-finanzas, KPI tinta y regresión identificación/reportes (commands/actions/ui/notificación). Corrida con maxWorkers=2 y Git Bash temporal en PATH. Evidencia local: %TEMP%/879-focal-final.log.
+PASÓ lint focal: %TEMP%/879-lint-final.log. Typecheck final en curso: %TEMP%/879-types-final.log.
+Todos los archivos propios normalizados a LF; revisión contra origin/main limitada a 9 rutas de allowlist. Sin cambios ajenos ni spec compartida.
+No se repite verify/build pesado por coordinación con F18; se conserva el resultado fallido previo y sus límites. Los pasos DB/release no ejecutados no se convierten en aprobación.
+ui-check focal: conexión de prop sin cambios visuales nuevos; se conserva el review estático previo. Smoke de navegador NO EJECUTADO.
+Pendientes anteriores de conexión de Drawer quedan resueltos; resta CI de cabeza exacta y revisión del Director. Sin merge/publicación.
