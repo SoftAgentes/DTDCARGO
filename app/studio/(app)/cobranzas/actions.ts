@@ -54,7 +54,7 @@ import {
  */
 export async function registerCollection(
   invoiceId: string,
-  payload: Partial<PaymentInput>,
+  payload: Partial<PaymentInput> & { amountCurrency?: "USD" | "original" },
 ): Promise<{
   ok?: boolean;
   error?: string;

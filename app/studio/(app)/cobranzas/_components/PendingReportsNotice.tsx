@@ -8,6 +8,7 @@
  */
 
 import Link from "next/link";
+import { saldoParaCobroEnDolares } from "@/lib/shared/cobro-en-dolares";
 import { fmtMontoEnMoneda } from "@/lib/studio/montos-por-moneda";
 import { useEffect, useState } from "react";
 import type { PendingReportsSummary } from "@/lib/studio/payment-queries";
@@ -17,10 +18,12 @@ export function PendingReportsNotice({
   invoiceId,
   invoiceCode,
   currency,
+  fxRate,
 }: {
   invoiceId: string;
   invoiceCode: string;
   currency: string;
+  fxRate?: number | null;
 }) {
   // undefined = cargando; null = no se pudo leer.
   const [pending, setPending] = useState<PendingReportsSummary | null | undefined>(undefined);
@@ -34,7 +37,7 @@ export function PendingReportsNotice({
   }, [invoiceId]);
 
   const href = `/studio/facturacion/${encodeURIComponent(invoiceCode)}`;
-  if (pending === undefined) return null;
+  if (pending === undefined) return <div role="status">Revisando reportes de pago…</div>;
   if (pending === null) {
     return (
       <div role="note" style={{ font: "500 12.5px/1.5 var(--f-sans)", color: "var(--ink-soft)" }}>
@@ -44,6 +47,7 @@ export function PendingReportsNotice({
     );
   }
   if (pending.count === 0) return null;
+  const equivalent = saldoParaCobroEnDolares({ currency, fxRate, total: pending.amount, paid: 0 });
   return (
     <div
       role="note"
@@ -59,6 +63,8 @@ export function PendingReportsNotice({
       {pending.count === 1 ? "El cliente reportó un pago" : `El cliente reportó ${pending.count} pagos`}{" "}
       por {fmtMontoEnMoneda(pending.amount, currency)} que siguen sin revisar. Confírmalos desde la factura: al
       confirmar se crea el recibo. Si registras aquí ese mismo pago, se contará dos veces.{" "}
+      {equivalent.ok ? <> Equivalente: {fmtMontoEnMoneda(equivalent.usdSaldo, "USD")} {currency === "USD" || currency === "USDT" ? "a razón de 1:1" : "con la tasa de la factura"}. </> : <> Sin equivalente disponible en USD: {equivalent.motivo === "saldo-redondea-a-cero" ? "el equivalente se redondea a cero" : "revisa la tasa de la factura"}. </>} Se conserva el monto y la moneda reportados.
+      {" "}
       <Link href={href}>Ir a la factura {invoiceCode}</Link>
     </div>
   );

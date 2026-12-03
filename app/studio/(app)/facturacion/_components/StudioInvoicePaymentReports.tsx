@@ -12,6 +12,7 @@ import {
 } from "@/lib/portal/payment-report-types";
 import { resolvePaymentReport, type ResolveReportResult } from "../payment-report-actions";
 import { fmtAmount } from "@/lib/money";
+import { saldoParaCobroEnDolares } from "@/lib/shared/cobro-en-dolares";
 import { fmtMontoEnMoneda } from "@/lib/studio/montos-por-moneda";
 
 /** Un reporte + la URL firmada de su comprobante (generada server-side). */
@@ -36,9 +37,11 @@ export type CashAccountOption = { id: string; code: string; name: string };
 export function StudioInvoicePaymentReports({
   items,
   cashAccounts = [],
+  invoiceContext,
 }: {
   items: ReportWithProof[] | null;
   cashAccounts?: CashAccountOption[];
+  invoiceContext?: { currency: string; fxRate: number | null };
 }) {
   if (items === null) return <Aviso tono="error">No pudimos consultar los reportes de pago. Actualiza la factura antes de resolver un reporte.</Aviso>;
   if (items.length === 0) return null;
@@ -58,17 +61,25 @@ export function StudioInvoicePaymentReports({
       </div>
       <div style={{ display: "flex", flexDirection: "column" }}>
         {items.map((it, i) => (
-          <ReportRow key={it.report.id} item={it} first={i === 0} cashAccounts={cashAccounts} />
+          <ReportRow key={it.report.id} item={it} first={i === 0} cashAccounts={cashAccounts} invoiceContext={invoiceContext} />
         ))}
       </div>
     </section>
   );
 }
 
-function ReportRow({ item, first, cashAccounts }: {
+function ReportRow({ item, first, cashAccounts, invoiceContext }: {
+  invoiceContext?: { currency: string; fxRate: number | null };
   item: ReportWithProof; first: boolean; cashAccounts: CashAccountOption[];
 }) {
   const { report, proofUrl } = item;
+  // La tasa solo corresponde al reporte si coincide la moneda de su factura.
+  const equivalent = invoiceContext?.currency === report.currency
+    ? saldoParaCobroEnDolares({
+        currency: report.currency, fxRate: invoiceContext.fxRate,
+        total: report.amount, paid: 0,
+      })
+    : null;
   const cashSelectId = useId();
   // SDD-0630: la cuenta donde entró el dinero. Con una sola cuenta, va elegida.
   const [cashAccountId, setCashAccountId] = useState(cashAccounts.length === 1 ? cashAccounts[0].id : "");
@@ -172,6 +183,7 @@ function ReportRow({ item, first, cashAccounts }: {
         )}
       </div>
 
+      <p className="studio-label">{equivalent?.ok ? <>Equivalente: {fmtMontoEnMoneda(equivalent.usdSaldo, "USD")} {report.currency === "USD" || report.currency === "USDT" ? "a razón de 1:1" : "con la tasa de la factura"}. </> : <>Sin equivalente disponible en USD; revisa la moneda y la tasa de la factura. </>}Al confirmar se conserva el monto y la moneda del reporte guardado. No se convierte otra vez ni se aplica entre monedas.</p>
       {report.note ? (
         <p
           style={{

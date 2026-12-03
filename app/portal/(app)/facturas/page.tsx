@@ -21,9 +21,8 @@ import {
   notaPagosEnAnuladas,
   notaSobrepagos,
   resumenDeCuenta,
-  saldoPorPagar,
 } from "@/lib/portal/saldo-de-cuenta";
-import { AVISO_SIN_TASA, formatoDeFila, haySinTasa } from "@/lib/portal/facturas-en-dolares";
+import { AVISO_SIN_TASA, formatoDeFila, formatoSaldoDeLectura, haySinTasa, tieneSaldoDeLectura } from "@/lib/portal/facturas-en-dolares";
 import { showNortePortal } from "@/lib/portal/demo";
 import { buildWhatsAppLink } from "@/lib/design-tokens";
 import { ArrowIcon } from "@/components/Icon";
@@ -100,10 +99,10 @@ export default async function PortalInvoicesPage({
   ]);
   const sumaPorAceptar = totalPorAceptar(porAceptar);
   // Los KPIs siguen midiendo TODO (el saldo total no cambia porque filtres la
-  // vista); solo la lista se recorta. «Por pagar» = `saldoPorPagar` > 0: una
-  // anulada nunca está por pagar (SDD-0556).
+  // vista); solo la lista se recorta. Usa el saldo neto de lectura, incluido
+  // el residual en origen; una anulada nunca está por pagar (SDD-0556).
   const invoices = soloConSaldo
-    ? todasLasFacturas.filter((inv) => saldoPorPagar(inv) > 0)
+    ? todasLasFacturas.filter(tieneSaldoDeLectura)
     : todasLasFacturas;
   const ocultas = todasLasFacturas.length - invoices.length;
 
@@ -451,6 +450,11 @@ function TableRow({ inv }: { inv: PortalInvoiceRow }) {
         style={{ fontFamily: "var(--font-jetbrains-mono), ui-monospace, monospace" }}
       >
         {formatoDeFila(inv.total, inv)}
+        {!esAnulada(inv) ? (
+          <span className="block text-[12px] text-grey-700 font-normal">
+            Saldo {formatoSaldoDeLectura(inv)}
+          </span>
+        ) : null}
       </span>
       <div className="flex justify-start">
         <InvoiceStatusBadge status={inv.status} dueDate={inv.dueDate} />

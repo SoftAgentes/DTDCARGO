@@ -28,6 +28,8 @@
  * se cambia el criterio, esa nota se va con él.
  */
 import type { InvoiceCurrency, PortalInvoiceRow } from "./portal-types";
+import { formatInvoiceAmount } from "./portal-types";
+import { formatoSaldoDeLectura } from "./facturas-en-dolares";
 import {
   esAnulada,
   monedaDominante,
@@ -55,6 +57,8 @@ export type StatementMove = {
 export type StatementVoidedPayment = PagoEnAnulada;
 
 export type StatementLedger = {
+  /** Saldos explícitos por factura y conciliación; no son movimientos contables. */
+  saldosPorFactura?: string[];
   moves: StatementMove[];
   /** Σ total de las facturas NO anuladas de la moneda del ledger. */
   totalCargo: number;
@@ -185,6 +189,19 @@ export function buildStatementLedger(
   const sobrepagos = vigentes.reduce((s, inv) => s + sobrepago(inv), 0);
 
   return {
+    saldosPorFactura: invoices.filter((inv) => !esAnulada(inv)).flatMap((inv) => {
+      const saldo = inv.saldoDeLectura;
+      const diferencia = saldo?.estado === "convertido" && !inv.sinTasa
+        ? Math.round((saldo.neto - (inv.total - inv.paid)) * 100) / 100
+        : 0;
+      if (!saldo || (saldo.estado === "convertido" && diferencia === 0)) return [];
+      return [`Saldo de ${inv.code}: ${formatoSaldoDeLectura(inv)}.` +
+        (diferencia !== 0
+          ? ` Diferencia por redondeo frente al neto de sus movimientos: ${formatInvoiceAmount(diferencia, inv.currency)}. El libro conserva los cargos y abonos convertidos por separado.`
+          : saldo?.estado === "residual"
+            ? " El residual sigue pendiente en la moneda original; no es una factura liquidada."
+            : "")];
+    }),
     moves,
     totalCargo,
     totalAbono,

@@ -8,6 +8,7 @@
  */
 import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
+import { facturaEnDolares } from "@/lib/portal/facturas-en-dolares";
 import type { PortalInvoiceRow } from "@/lib/portal/portal-types";
 import { StatementLedgerTable } from "./StatementLedgerTable";
 
@@ -27,6 +28,31 @@ function inv(over: Partial<PortalInvoiceRow> = {}): PortalInvoiceRow {
 }
 
 afterEach(cleanup);
+
+describe("Estado de cuenta del Portal sin movimientos", () => {
+  it("conserva el mensaje de primera factura en una cuenta vacía", () => {
+    render(<StatementLedgerTable invoices={[]} />);
+
+    expect(screen.getByText("Sin movimientos todavía.")).toBeInTheDocument();
+    expect(screen.getByText(/Cuando tu asesor emita tu primera factura/)).toBeInTheDocument();
+  });
+
+  it("muestra el saldo individual y deja el motivo general a los indicadores", () => {
+    const factura = facturaEnDolares(inv({
+      code: "F-2026-0002",
+      currency: "VES",
+      total: 10,
+      paid: 4,
+      fxRate: null,
+    }));
+
+    render(<StatementLedgerTable invoices={[factura]} />);
+
+    expect(screen.getByText("Hay facturas emitidas sin movimientos en USD.")).toBeInTheDocument();
+    expect(screen.getAllByText("Saldo de F-2026-0002: Bs. 6,00 · Sin tasa.")).toHaveLength(1);
+    expect(screen.queryByText(/tasa de cambio registrada/)).not.toBeInTheDocument();
+  });
+});
 
 describe("StatementLedgerTable · anuladas (SDD-0556)", () => {
   it("la anulada se ve en 0, el total del libro no la cuenta y su pago va en la nota", () => {
