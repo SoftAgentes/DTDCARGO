@@ -255,6 +255,10 @@ export default async function EstadoDeCuentaPage({
         </div>
       )}
 
+      {ledger.saldosPorFactura?.map((texto, i) => (
+        <p key={i} style={{ color: "var(--ink-soft)", font: "400 12px/1.5 var(--f-sans)" }}>{texto}</p>
+      ))}
+
       {/* La misma nota al pie que lleva el portal: si algún día cambia el
           criterio de la fecha del abono, se va con él en los dos lados. */}
       {ledger.moves.some((m) => m.kind === "abono") ? (

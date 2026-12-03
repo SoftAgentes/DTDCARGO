@@ -25,18 +25,46 @@ import {
   type MontoConTasa,
 } from "@/lib/shared/montos-en-dolares";
 import { formatInvoiceAmount, type InvoiceCurrency, type PortalInvoiceRow } from "./portal-types";
+import { saldoParaCobroEnDolares } from "@/lib/shared/cobro-en-dolares";
 
 /**
  * La fila en dólares. Si no se puede convertir (falta la tasa), la misma fila
  * en su moneda con `sinTasa: true`.
  */
 export function facturaEnDolares<T extends PortalInvoiceRow>(inv: T): T {
-  if (inv.currency === "USD") return inv;
+  // La proyección puede pasar por varios consumidores: no convertir dos veces.
+  if (inv.saldoDeLectura) return inv;
+  const saldo = saldoParaCobroEnDolares({ ...inv, fxRate: inv.fxRate });
+  const saldoDeLectura: PortalInvoiceRow["saldoDeLectura"] = saldo.ok
+    ? { estado: "convertido", neto: saldo.usdSaldo }
+    : saldo.motivo === "sin-tasa" || saldo.motivo === "saldo-redondea-a-cero"
+      ? { estado: saldo.motivo === "sin-tasa" ? "sin-tasa" : "residual", neto: saldo.saldoFactura, currency: inv.currency }
+      : saldo.motivo === "sin-saldo"
+        ? { estado: "convertido", neto: 0 }
+        : { estado: "no-disponible" };
+  if (inv.currency === "USD") return { ...inv, saldoDeLectura };
   const tasa = { currency: inv.currency, fxRate: inv.fxRate };
   const total = enDolares({ amount: inv.total, ...tasa });
   const paid = enDolares({ amount: inv.paid, ...tasa });
-  if (total === null || paid === null) return { ...inv, sinTasa: true };
-  return { ...inv, currency: "USD", total, paid, monedaOriginal: inv.currency, sinTasa: false };
+  if (total === null || paid === null) return { ...inv, sinTasa: true, saldoDeLectura };
+  return { ...inv, currency: "USD", total, paid, monedaOriginal: inv.currency, sinTasa: false, saldoDeLectura };
+}
+
+/** Saldo por factura; los totales y el libro conservan su aritmética histórica. */
+export function tieneSaldoDeLectura(inv: PortalInvoiceRow): boolean {
+  if (inv.status === "anulada") return false;
+  return inv.saldoDeLectura && inv.saldoDeLectura.estado !== "no-disponible"
+    ? inv.saldoDeLectura.neto > 0
+    : inv.total > inv.paid;
+}
+
+export function formatoSaldoDeLectura(inv: PortalInvoiceRow): string {
+  if (inv.status === "anulada") return formatInvoiceAmount(0, inv.currency);
+  const saldo = inv.saldoDeLectura;
+  if (!saldo) return formatoDeFila(Math.max(0, inv.total - inv.paid), inv);
+  if (saldo.estado === "no-disponible") return "Saldo no disponible";
+  if (saldo.estado === "convertido") return formatInvoiceAmount(Math.max(0, saldo.neto), "USD");
+  return `${fmtEnMonedaOriginal(saldo.neto, saldo.currency)} · ${saldo.estado === "sin-tasa" ? ETIQUETA_SIN_TASA : "Saldo residual: se redondea a USD 0,00"}`;
 }
 
 /** Todas las filas en dólares (ver `facturaEnDolares`). */

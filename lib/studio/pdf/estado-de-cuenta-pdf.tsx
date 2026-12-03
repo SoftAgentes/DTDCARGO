@@ -185,7 +185,9 @@ export function EstadoDeCuentaDocument({
 
         {ledger.moves.length === 0 ? (
           <Text style={styles.celda}>
-            Sin movimientos: todavía no hay facturas emitidas en esta cuenta.
+            {ledger.facturasSinTasa > 0
+              ? "Hay facturas emitidas sin movimientos en USD."
+              : "Sin movimientos: todavía no hay facturas emitidas en esta cuenta."}
           </Text>
         ) : (
           <>
@@ -223,6 +225,10 @@ export function EstadoDeCuentaDocument({
         {avisoFueraDelLibro(ledger, "tiene") ? (
           <Text style={styles.aviso}>{avisoFueraDelLibro(ledger, "tiene")}</Text>
         ) : null}
+
+        {ledger.saldosPorFactura?.map((texto, i) => (
+          <Text key={i} style={styles.aviso}>{texto}</Text>
+        ))}
 
         {notaDeMas ? <Text style={styles.aviso}>{notaDeMas}</Text> : null}
 
