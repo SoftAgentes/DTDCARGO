@@ -557,6 +557,7 @@ export default async function InvoiceDetailPage({
       {/* Reportes de pago del cliente (SDD-0134 · Slice B) */}
       <StudioInvoicePaymentReports
         items={reportItems}
+        invoiceContext={{ currency: invoice.currency, fxRate: invoice.fx_rate }}
         cashAccounts={cashAccounts.map((a) => ({ id: a.id, code: a.code, name: a.name }))}
       />
 

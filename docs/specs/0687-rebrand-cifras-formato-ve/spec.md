@@ -1837,6 +1837,31 @@ separado (`round2(total / fx_rate) − round2(paid / fx_rate)` por factura).
 El orden puede generar un centavo de diferencia por factura. La alineación
 de esas vistas queda para un cambio separado después del PDF.
 
+**Conciliación del saldo pendiente en el estado de cuenta (PR #881).** Para
+cada factura no anulada con saldo de lectura convertido y sin marca de falta de
+tasa, la diferencia de conciliación en USD es
+`round2(max(0, saldoDeLectura.neto) − max(0, netoMovimientos))`, donde
+`saldoDeLectura.neto` es el neto que entrega la proyección de lectura tras
+restar en moneda original y convertir el saldo (cero si la proyección devuelve
+`sin-saldo`). `netoMovimientos` es el cargo convertido y redondeado menos el
+abono convertido y redondeado. Se aplica el piso a cero a cada lado antes de
+restar y se redondea la diferencia con `Math.round(diferencia * 100) / 100`.
+El rótulo de diferencia por redondeo aparece únicamente si la diferencia
+redondeada es distinta de cero. El saldo pendiente que se muestra también
+tiene piso a cero y los avisos de saldo residual y falta de tasa se conservan.
+
+El piso de conciliación solo afecta el texto de lectura. El libro conserva
+los movimientos de cargo y abono, su orden, sus importes y el saldo corrido.
+El saldo contable sigue siendo el total de cargos menos el total de abonos y
+puede ser negativo. El importe y el aviso de sobrepago histórico se conservan.
+
+**Allowlist exacta de la corrección de conciliación (PR #881):**
+
+- `lib/portal/statement-ledger.ts`
+- `lib/portal/statement-ledger.test.ts`
+- `.agents/handoffs/sdd-0687-estado-sobrepago.md`
+- `docs/specs/0687-rebrand-cifras-formato-ve/spec.md`
+
 **Plan en 4 PR, todas por el carril con revisión previa** (tocan cobros):
 
 1. Cálculo compartido (esta sección, `cobro-en-dolares.ts` y sus pruebas). No
