@@ -22,6 +22,7 @@ export type PaymentReportFormState = {
   receipt?: PaymentCommandReceipt;
   fieldErrors?: PaymentReportFieldErrors;
   preparation?: string;
+  preparationInvalidated?: true;
 };
 const PREPARATION_ERROR = "No se envió el reporte: no pudimos verificar la preparación de este intento. Conserva sus datos y revisa la factura antes de iniciar otro. Código: PAGO-PREPARACION.";
 const CONSULT_ERROR = "No pudimos consultar tus reportes. No se envió esta operación. Intenta más tarde. Código: PAGO-CONSULTA.";
@@ -105,9 +106,19 @@ async function executeReport(invoiceCode: string, formData: FormData, preparing:
     if (preparing && (existing || token !== null)) return { error: PREPARATION_ERROR };
     if (!preparing && token !== null) {
       if (typeof token !== "string") return { error: PREPARATION_ERROR };
-      const sealed = verifyPaymentPreparation(token, scope, input, await paymentProofDigest(proof.file), !!existing);
-      if (!sealed || (!existing && (!config.enabled || !config.key
-        || JSON.stringify(sealed.invoice) !== JSON.stringify(snapshot)))) return { error: PREPARATION_ERROR };
+      const digest = await paymentProofDigest(proof.file);
+      const now = Date.now();
+      // Verifica primero el sobre incluso si venció. Para un alta, la vigencia
+      // se comprueba abajo, antes de tocar Storage o ejecutar el comando.
+      const sealed = verifyPaymentPreparation(token, scope, input, digest, true, now);
+      if (!sealed) return { error: PREPARATION_ERROR };
+      if (!existing && (!config.enabled || !config.key)) return { error: PREPARATION_ERROR };
+      if (!existing && (now >= sealed.expires || JSON.stringify(sealed.invoice) !== JSON.stringify(snapshot))) {
+        return {
+          error: "La preparación venció o los datos de la factura cambiaron. Código: PAGO-PREPARACION.",
+          preparationInvalidated: true,
+        };
+      }
       // Sólo este monto sellado llega al comando; ni tasa ni saldo nuevos lo reconvierten.
       input.amount = sealed.amountOriginal;
     } else if (!preparing && !existing && config.enabled) return { error: PREPARATION_ERROR };
@@ -120,7 +131,11 @@ async function executeReport(invoiceCode: string, formData: FormData, preparing:
       let preparedAmount = input.amount;
       if (preparing && saldo.ok) {
         const converted = montoDeFacturaDesdeUsd({ ...snapshot, usd: input.amount });
-        if (!converted.ok) return { fieldErrors: { amount: "El monto no corresponde al saldo disponible en dólares. Revisa la factura." } };
+        if (!converted.ok) {
+          return { fieldErrors: { amount: converted.motivo === "abono-deja-saldo-redondeado-a-cero"
+            ? converted.mensaje
+            : "El monto no corresponde al saldo disponible en dólares. Revisa la factura." } };
+        }
         preparedAmount = converted.montoFactura;
       }
       if (preparing && !isPaymentPreparationAmount(preparedAmount)) {

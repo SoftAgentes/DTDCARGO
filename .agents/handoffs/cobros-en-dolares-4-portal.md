@@ -1,5 +1,25 @@
 # SDD-0687 §25 — Portal, PR 4 parcial
 
+## Correcciones de la ruta activa tras la revisión de #880
+
+**OBJETIVO ORIGINAL.** Resolver el punto 4 de `%TEMP%/0687-pr880-review-base877-ctx_44544341581d.md` para el mensaje del residual y la salida tras invalidación de la preparación. Tarea `task_b390e18fbf3a`, dispatch `ctx_cbe438f52996`, owner `88040a0a-0217-4a85-80ec-fd18929f31ed`.
+
+**COMPLETADO.** La acción de preparar muestra el mensaje de §25 para el abono que dejaría un residual redondeado a cero y pide el saldo completo. El cálculo es el del helper vigente. En el primer envío preparado, un sobre autenticado que el servidor rechaza antes de Storage/RPC por vencimiento o cambio de snapshot lleva al detalle de la factura con la acción «Volver a la factura para preparar de nuevo». El formulario conserva datos y archivo hasta salir.
+
+**VALIDACIÓN.** PASÓ Vitest focal, 435/435 en 10 archivos, con dependencias reutilizadas del banco previo. La prueba nueva integra formulario y actions reales con dobles. Cubre residual y corrección, rechazo por expiración y cambio de tasa, y reintento idéntico tras respuesta perdida o error genérico, con el sobre, ambos IDs, archivo y campos originales. Las suites existentes también prueban replay con saldo agotado, sobre vencido y sin nueva subida. PASARON ESLint focal, governance:check, docs:check, components:check y diff --check.
+
+PASÓ banco Next local adaptado del anterior, `%TEMP%/0687-pr880-mensajes-ctx_cbe438f52996/browser.json`. Con navegador Orca, la prueba observó el mensaje de saldo completo, corrigió el monto y verificó el enlace al detalle tras cambiar la tasa del doble. Tres POST multipart con acción Next y Flight HTTP 200, cero filas, comprobantes, RPC y fallos del doble. Pestaña, proceso y listener del banco cerrados. NO EJECUTADOS suite global, build ni verify completo en este encargo focal.
+
+**COMMITS.** El commit que contiene este documento reúne las cuatro rutas autorizadas.
+
+**PR / BRANCH.** [PR #880](https://github.com/SoftAgentes/DTDCARGO/pull/880), candidato local `SoftAgentes/0687-880-mensajes-preparacion` en worktree `C:/Users/hailu/Desktop/Developer/Orca/DTDCARGO/0687-880-mensajes-preparacion`, padre exacto `31465c4ce8ae062d1e6aa6aa9535996ecbc109e6`. Entrega local.
+
+**PENDIENTES DE ESTA TAREA.** Revisión del candidato por el Director. El contrato de lectura solo acredita la ausencia de fila en ese momento. Tras cualquier envío previo, un rechazo posterior por vigencia o contexto conserva el mismo intento y no ofrece preparar de nuevo. Un error genérico tampoco acredita ausencia de reporte; resolver esa ambigüedad requeriría otro contrato.
+
+**FUERA DE ALCANCE DETECTADO.** Las condiciones de activación del piloto y la separación entre relectura y RPC siguen sujetas al dictamen. Esta corrección aplica a la ruta activa de preparación.
+
+**HANDOFF AL DIRECTOR.** Revisar el commit local sobre la base asignada. §25 es la regla vigente del residual y este handoff registra su aplicación y el límite de recuperación. FRM-01 y ERR-01 cubiertos en el cambio mediante conservación del borrador, error persistente y reintento exacto. Se libera el claim al cerrar el encargo.
+
 ## Contrato de la plantilla de infraestructura
 
 Tarea `task_a88b8db503f1`, dispatch `ctx_3288b4052fe5`, sesión `3f998622-9d72-45ae-a828-6341e369870a`. Base exacta `d05a37434cc41477c88b72dc3a6425a400ff3c66`, CI manual `47055455924`. Rama de trabajo aislada `SoftAgentes/0687-880-fix-infra-env`, con entrega a la rama del PR #880.

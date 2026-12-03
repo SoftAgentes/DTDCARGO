@@ -110,7 +110,7 @@ export function PaymentReportForm({
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busyRef.current) return;
+    if (busyRef.current || state.preparationInvalidated) return;
     const data = (state.uncertain || prepared) && lastSubmission.current
       ? lastSubmission.current : new FormData(event.currentTarget);
     const fieldErrors = errorsFor(data);
@@ -146,9 +146,13 @@ export function PaymentReportForm({
         setSubmitted(true);
         const result = await reportPaymentAction(invoiceCode, {}, data);
         focusErrors.current = true;
+        // Una lectura posterior sin fila no descarta que un envío previo
+        // haya llegado al servidor o todavía esté en curso.
         if (result?.ok === true && !result.error && !result.fieldErrors && result.receipt?.requestId === attempt.requestId
           && result.receipt.reportId === attempt.reportId && result.receipt.status === "reportado"
           && result.receipt.cancelled === false) {
+          setState(result);
+        } else if (prepared && !submitted && !result?.uncertain && !result?.ok && result?.preparationInvalidated) {
           setState(result);
         } else if (result?.error || result?.fieldErrors) {
           setState((previous) => ({
@@ -352,12 +356,12 @@ export function PaymentReportForm({
           aria-disabled={pending}
           onClick={(event) => { if (busyRef.current) event.preventDefault(); }}
         >
-          Volver a la factura
+          {state.preparationInvalidated ? "Volver a la factura para preparar de nuevo" : "Volver a la factura"}
         </Link>
-        <button type="submit" disabled={pending} aria-busy={pending}
+        {!state.preparationInvalidated ? <button type="submit" disabled={pending} aria-busy={pending}
           className="btn btn-primary disabled:opacity-60 disabled:cursor-wait">
           {pending ? formInvoice && !prepared ? "Preparando…" : "Enviando…" : state.uncertain ? "Reintentar el mismo envío" : prepared ? "Enviar reporte preparado" : formInvoice ? "Preparar reporte" : "Reportar pago"}
-        </button>
+        </button> : null}
       </div>
       {dirty ? <p className="text-[12px] text-grey-700">Al salir de esta página se perderán los datos y el archivo seleccionados de este intento.</p> : null}
 
