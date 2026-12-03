@@ -9,6 +9,8 @@ import {
   formatoDeFila,
   formatoEnDolares,
   haySinTasa,
+  formatoSaldoDeLectura,
+  tieneSaldoDeLectura,
 } from "../facturas-en-dolares";
 import type { PortalInvoiceRow } from "../portal-types";
 import { resumenDeCuenta } from "../saldo-de-cuenta";
@@ -54,7 +56,7 @@ describe("facturaEnDolares", () => {
       total: 80,
     });
     const usd = fila({ total: 80 });
-    expect(facturaEnDolares(usd)).toBe(usd);
+    expect(facturaEnDolares(usd)).toMatchObject(usd);
   });
 });
 
@@ -94,5 +96,53 @@ describe("cuenta del cliente en dólares", () => {
     expect(l.totalCargo).toBe(1100);
     expect(l.balance).toBe(1100);
     expect(l.facturasSinTasa).toBe(1);
+  });
+});
+
+ describe("saldo de lectura antes de convertir · §25", () => {
+  it("conserva el centavo real y concilia sin cambiar movimientos ni totales", () => {
+    const f = facturaEnDolares(fila({ currency: "VES", fxRate: 36.5, total: 1, paid: 0.5 }));
+    expect(f.total).toBe(0.03);
+    expect(f.paid).toBe(0.01);
+    expect(formatoSaldoDeLectura(f)).toBe("USD 0,01");
+    expect(facturaEnDolares(f)).toBe(f);
+    const l = buildStatementLedger([f]);
+    expect(l.totalCargo).toBe(0.03);
+    expect(l.totalAbono).toBe(0.01);
+    expect(l.balance).toBeCloseTo(0.02);
+    expect(l.moves.at(-1)?.balance).toBeCloseTo(l.balance);
+    expect(resumenDeCuenta([f]).porPagar).toBeCloseTo(l.balance);
+    expect(l.saldosPorFactura?.[0]).toContain("Saldo de F-2026-0001: USD 0,01");
+    expect(l.saldosPorFactura?.[0]).toContain("USD -0,01");
+  });
+
+  it.each(["VES", "CNY"] as const)("%s sin tasa conserva saldo en origen y queda fuera del libro", (currency) => {
+    const f = facturaEnDolares(fila({ currency, total: 10, paid: 4 }));
+    expect(f.saldoDeLectura).toEqual({ estado: "sin-tasa", neto: 6, currency });
+    expect(formatoSaldoDeLectura(f)).toContain("6,00 · Sin tasa");
+    expect(tieneSaldoDeLectura(f)).toBe(true);
+    const l = buildStatementLedger([f]);
+    expect(l.balance).toBe(0);
+    expect(l.facturasSinTasa).toBe(1);
+    expect(l.saldosPorFactura?.[0]).toContain("Sin tasa");
+  });
+
+  it.each(["VES", "CNY"] as const)("%s residual no se oculta como liquidada", (currency) => {
+    const f = facturaEnDolares(fila({ currency, fxRate: 36.5, total: 1, paid: 0.99 }));
+    expect(f.saldoDeLectura).toEqual({ estado: "residual", neto: 0.01, currency });
+    expect(tieneSaldoDeLectura(f)).toBe(true);
+    expect(formatoSaldoDeLectura(f)).toContain("0,01 · Saldo residual");
+    expect(buildStatementLedger([f]).saldosPorFactura?.[0]).toContain("no es una factura liquidada");
+  });
+
+  it.each(["USD", "USDT"] as const)("%s mantiene paridad, anuladas y sobrepagos históricos", (currency) => {
+    const f = facturaEnDolares(fila({ currency, total: 10, paid: 4 }));
+    expect(formatoSaldoDeLectura(f)).toBe("USD 6,00");
+    const anulada = { ...f, status: "anulada" as const };
+    expect(tieneSaldoDeLectura(anulada)).toBe(false);
+    expect(buildStatementLedger([anulada]).saldosPorFactura).toEqual([]);
+    const extra = facturaEnDolares(fila({ currency, total: 10, paid: 11 }));
+    expect(tieneSaldoDeLectura(extra)).toBe(false);
+    expect(buildStatementLedger([extra]).balance).toBe(-1);
   });
 });

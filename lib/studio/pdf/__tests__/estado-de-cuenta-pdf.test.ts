@@ -14,6 +14,7 @@
 import { describe, it, expect } from "vitest";
 import { isValidElement, type ReactElement, type ReactNode } from "react";
 import { buildStatementLedger } from "@/lib/portal/statement-ledger";
+import { facturaEnDolares } from "@/lib/portal/facturas-en-dolares";
 import type { PortalInvoiceRow } from "@/lib/portal/portal-types";
 import {
   EstadoDeCuentaDocument,
@@ -78,6 +79,15 @@ describe("formateo", () => {
 });
 
 describe("contrato: el papel sale del MISMO ledger que la pantalla", () => {
+  it("el papel conserva el centavo de saldo por factura y explica su diferencia con los movimientos", () => {
+    const ledger = buildStatementLedger([facturaEnDolares(inv({ currency: "VES", fxRate: 36.5, total: 1, paid: 0.5 }))]);
+    const t = textos(EstadoDeCuentaDocument({ input: {
+      clientName: "Cliente Sintético", markbox: "DTD-0000", ledger, emitidoEl: "2026-11-28",
+    } }));
+    expect(t).toContain(ledger.saldosPorFactura![0]);
+    expect(t.join(" ")).toContain("Saldo de F-2026-0001: USD 0,01");
+    expect(t.join(" ")).toContain("Diferencia por redondeo");
+  });
   it.each(["USD", "VES"] as const)("el movimiento en %s lleva guion ASCII antes de la moneda y el saldo conserva el suyo", (currency) => {
     const ledger = buildStatementLedger([inv({ currency, total: 1000, paid: 1250 })]);
     const t = textos(EstadoDeCuentaDocument({ input: {

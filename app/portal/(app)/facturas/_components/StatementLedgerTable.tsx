@@ -66,12 +66,15 @@ export function StatementLedgerTable({
     return (
       <div className="mt-8 card-shadow bg-white border border-grey-200 rounded-[18px] p-10 text-center">
         <div className="text-[15px] font-bold text-ink">
-          Sin movimientos todavía.
+          {invoices.length ? "Sin movimientos en la moneda del libro." : "Sin movimientos todavía."}
         </div>
         <p className="mt-2 text-[13.5px] text-grey-700 max-w-[42ch] mx-auto leading-[1.55]">
-          Cuando tu asesor emita tu primera factura, acá vas a ver el detalle de
-          cargos, abonos y saldo.
+          {invoices.length
+            ? "Los saldos de las facturas excluidas se informan en su moneda original."
+            : "Cuando tu asesor emita tu primera factura, acá vas a ver el detalle de cargos, abonos y saldo."}
         </p>
+        {avisoFueraDelLibro(ledger) ? <p>{avisoFueraDelLibro(ledger)}</p> : null}
+        {ledger.saldosPorFactura?.map((texto, i) => <p key={i}>{texto}</p>)}
       </div>
     );
   }
@@ -159,6 +162,10 @@ export function StatementLedgerTable({
           </div>
         </div>
       </div>
+
+      {ledger.saldosPorFactura?.map((texto, i) => (
+        <p key={i} className="mt-3 text-[12px] text-grey-700 leading-[1.5]">{texto}</p>
+      ))}
 
       {notaDeMas ? (
         <p className="mt-3 text-[12px] text-grey-700 leading-[1.5] max-w-[64ch]">

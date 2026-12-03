@@ -446,6 +446,11 @@ export function formatInvoiceAmount(
 
 /** Una fila de "Mis facturas" (read-only). */
 export type PortalInvoiceRow = {
+  /** SDD-0687 §25 · saldo neto calculado en origen; nunca sustituye total/paid. */
+  saldoDeLectura?:
+    | { estado: "convertido"; neto: number }
+    | { estado: "sin-tasa" | "residual"; neto: number; currency: InvoiceCurrency }
+    | { estado: "no-disponible" };
   id: string;
   /** invoice_code F-YYYY-NNNN. */
   code: string;

@@ -224,6 +224,10 @@ export function EstadoDeCuentaDocument({
           <Text style={styles.aviso}>{avisoFueraDelLibro(ledger, "tiene")}</Text>
         ) : null}
 
+        {ledger.saldosPorFactura?.map((texto, i) => (
+          <Text key={i} style={styles.aviso}>{texto}</Text>
+        ))}
+
         {notaDeMas ? <Text style={styles.aviso}>{notaDeMas}</Text> : null}
 
         {notaAnuladas ? <Text style={styles.aviso}>{notaAnuladas}</Text> : null}
