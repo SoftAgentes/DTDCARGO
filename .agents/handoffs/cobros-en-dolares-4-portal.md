@@ -1,5 +1,13 @@
 # SDD-0687 §25 — Portal, PR 4 parcial
 
+## Contrato documental de variables de entorno
+
+Tarea `task_afd89d48c99d`, dispatch `ctx_4496ef218315`, mismo owner/rama y base `0de6059abc5633fb2b590d19e4c858dd959b84ab`. El Director reportó fallo del CI manual 47051572500 en el contrato de `.env.example` y amplió la allowlist únicamente a ese ejemplo, además del handoff ya autorizado.
+
+Reproducción local antes del cambio: FALLÓ `scripts/__tests__/env-example-contract.test.ts`, con faltantes exactas `PORTAL_PAYMENT_PREPARATION_ENABLED` y `PORTAL_PAYMENT_PREPARATION_KEY`. Se documentaron ambas con asignaciones vacías: propósito, apagado por defecto, clave dedicada de servidor, formato, fallo cerrado si se habilita sin clave válida, límites de retención y prohibición de copiar secretos/archivos env. No se modificó el test, código, archivos de configuración efectiva, flags, entornos ni secretos.
+
+PASÓ después: **329/329**, cuatro suites (contrato env, preparación, acciones y comandos), y diff --check. Las claves usadas por las pruebas son sintéticas; el ejemplo no contiene valores efectivos. No se repitieron tipos/build/verify global para este cambio documental. Pendiente: Director relanza CI manual en la nueva cabeza; #880 se mantiene draft/apagada, sin merge ni deploy.
+
 ## Ajuste P2 de revisión independiente
 
 Tarea `task_27b942cbe161`, dispatch `ctx_708d5207d439`, mismo owner y rama, base revisada `ef5f488e935da45ef43b593ca9fb259436172a92`. Informe recibido: `%TEMP%/0687-pr880-independent-review.md`, CHANGES_REQUESTED por sobre cuyo monto original excedía el transporte. Alcance: ajustar preparación, verificador y pruebas en rutas ya autorizadas, sin cambiar topes, SQL, permisos, configuración ni activar el prototipo.
