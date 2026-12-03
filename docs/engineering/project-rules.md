@@ -154,7 +154,7 @@ Regla de Sam (2026-12-01, autorizada como regla), textual: «Todo el sistema tie
 
 - Un documento en VES o CNY guarda su moneda y su tasa (`fx_rate`); lo que se **muestra** y lo que se **suma** va en USD con la tasa guardada en ESE documento, nunca con la tasa del día. Conversor canónico: `lib/shared/fx.ts` (`usdOrNull`, `sumarEnUsd`); para pantalla, `lib/shared/montos-en-dolares.ts` (`fmtDocEnDolares`, `sumarEnDolares`, `avisoSinTasa`).
 - **Sin tasa:** el monto se muestra en su moneda original con su símbolo y la etiqueta «Sin tasa» (`Bs. 5.220,00 · Sin tasa`), nunca con `$`, y queda fuera de los totales en dólares con un aviso. No se inventa tasa.
-- Bolívares o yuanes solo en la factura fiscal (no implementada) o en un reporte que alguien pida en esa moneda. Los formularios que escriben un monto en la moneda del documento la conservan mientras no se decida otra cosa.
+- Bolívares o yuanes solo en la factura fiscal (no implementada) o en un reporte que alguien pida en esa moneda. Los formularios de Registrar cobro de Facturación y Cobranzas piden USD y convierten en servidor con la tasa guardada: liquidación por saldo exacto y abonos con ida y vuelta exacta. Sin tasa o con residual positivo que redondea a USD 0,00 usan la moneda original con aviso; sin saldo bloquean. Los demás formularios conservan su contrato hasta su adopción de §25.
 - Detalle y alcance: [SDD-0687 §23](../specs/0687-rebrand-cifras-formato-ve/spec.md).
 
 ## Patrones del Studio ERP (`app/studio/`)
