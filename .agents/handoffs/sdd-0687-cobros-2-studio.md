@@ -36,3 +36,18 @@ Límite de RPC: 0467 bloquea factura FOR UPDATE y rechaza p_amount mayor al sald
 
 ## HANDOFF AL DIRECTOR
 Revisar PR de este tramo; no integrar PR 3/4 en su diff. Evidencia de concurrencia local es stub de rechazo de RPC, más inspección de 0467 líneas 205–246, no corrida en DB real. La memoria compartida de negocio mantiene una descripción anterior al addendum §25; prevalece la spec vigente del repo.
+
+
+## Seguimiento CI #878 · 2026-12-03
+
+- Task `task_1d041a628539`, dispatch `ctx_179b19c313d8`, mismo owner/sesión y rama. Claim propio adquirido antes de editar; base del seguimiento `022c88caba76933db3ac04483cb28bb8e1b29cec`.
+- CI `47047052073`: único job fallido Calidad local sin secretos; resumen unitario con 2 archivos fallidos, 1480 aprobados y 6 omitidos. Los únicos tests fallidos son claridad-t5c-contract y avisos-finanzas-contract; los mensajes de error de mocks en otros tests no son fallos adicionales.
+- ANTES: ambos fallos reproducidos en la base (CobranzaDrawer 2 roles crudos, InvoiceDetailClient 1 rol crudo); log local `%TEMP%/878-contratos-antes.log`.
+- Corrección: `AvisoCobroEnDolares` comparte los dos estados del contrato: fallback con mensaje original en Aviso info compacto/status y saldo no cobrable en Aviso error compacto/alert. Ambos consumidores usan la pieza; sin modificar cálculo, validación, acciones ni reglas. Los contratos globales quedan intactos.
+- Alcance ampliado por el coordinador en respuesta a `msg_cc49b3032cf2`: `app/studio/_components/AvisoCobroEnDolares.tsx` y `app/studio/_components/AvisoCobroEnDolares.test.tsx`; autorización recibida `msg_053f37b92b1f`. Se conserva el resto de la allowlist original.
+- DESPUÉS: PASÓ 8 archivos / 142 pruebas (los dos contratos globales, componente nuevo, UI de ambos formularios, servidor de cobro, llamadores existentes y helper monetario), con maxWorkers=2. Log `%TEMP%/878-focal-despues.log`.
+- Evidencia DOM: mensajes de fallback en región status canónica; al agotarse el saldo con el formulario abierto aparece alerta canónica, se retira fallback, la confirmación queda disabled y no ejecuta la acción en ambos formularios.
+- UI-CHECK focal inline: reutiliza componente canónico y sus estilos/tokens, mantiene textos y roles; no introduce tamaños, fuentes ni estilos locales. Sin inspección visual de navegador en este seguimiento.
+- Tipos (tsc --noEmit) y lint focal: PASÓ, exit 0 sin diagnósticos; logs %TEMP%/878-tipos.log y %TEMP%/878-lint-focal.log. Diff-check PASÓ. No se ejecuta build global simultáneo ni se repite verify completo para esta reparación focal.
+- PR #878 permanece ready. Push fast-forward de la misma rama al finalizar validación; CI de cabeza nueva pendiente de recepción. El estado draft mencionado arriba corresponde al cierre anterior y queda superado por este seguimiento.
+- Pendiente: CI exacto de cabeza nueva y revisión independiente; sin merge ni publicación. Sin hallazgos adicionales fuera del alcance en los logs fallidos consultados.

@@ -1,5 +1,6 @@
 "use client";
 
+import { AvisoCobroEnDolares } from "@/app/studio/_components/AvisoCobroEnDolares";
 import { saldoParaCobroEnDolares } from "@/lib/shared/cobro-en-dolares";
 import { fechaCaracas } from "@/lib/shared/fechas-caracas";
 import { fmtMontoEnMoneda } from "@/lib/studio/montos-por-moneda";
@@ -462,8 +463,7 @@ function PaymentModal({
           </p>
         </div>
 
-        {original && <p role="status">{saldo.mensaje}</p>}
-        {balance <= 0 && <p role="alert">La factura no tiene saldo disponible para cobrar.</p>}
+        <AvisoCobroEnDolares mensajeOriginal={original ? saldo.mensaje : null} sinSaldo={balance <= 0} />
         <div>
           <label className="studio-label" htmlFor="pay-amount">
             Monto a cobrar ({cobroCurrency})

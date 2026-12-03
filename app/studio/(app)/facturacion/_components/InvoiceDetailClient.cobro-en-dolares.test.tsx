@@ -66,10 +66,26 @@ describe("Facturación · cobro en dólares", () => {
     render(<InvoiceDetailClient invoice={{ ...FACTURA, currency, fx_rate, total_amount: 1000, paid_amount: 0 } as Invoice} ivaOn={false} cashAccounts={[{ id: "c1", code: "C1", name: "Caja" }]} />);
     await userEvent.click(screen.getByRole("button", { name: /Registrar pago/ }));
     expect(screen.getByLabelText(`Monto a cobrar (${unidad})`)).toBeTruthy();
-    if (!fx_rate) expect(screen.getByText(/Esta factura no tiene tasa/).textContent).toMatch(/no tiene tasa/);
+    if (!fx_rate) expect(screen.getByText(/Esta factura no tiene tasa/).closest('[role="status"]')).toHaveClass("studio-aviso");
   vi.mocked(registerPayment).mockClear();
   await userEvent.click(screen.getByRole("button", { name: "Registrar cobro" }));
   await waitFor(() => expect(registerPayment).toHaveBeenCalledWith(FACTURA.id, expect.objectContaining({ amountCurrency: unidad === "USD" ? "USD" : "original" })));
 
   });
+  it("anuncia y bloquea el cobro cuando se agota el saldo con el formulario abierto", async () => {
+    let invoice: Invoice = { ...FACTURA, currency: "VES", fx_rate: null, total_amount: 1000, paid_amount: 0 };
+    const { rerender } = render(<InvoiceDetailClient invoice={invoice} ivaOn={false} cashAccounts={[{ id: "c1", code: "C1", name: "Caja" }]} />);
+    await userEvent.click(screen.getByRole("button", { name: "Registrar pago" }));
+    invoice = { ...invoice, paid_amount: 1000 };
+    rerender(<InvoiceDetailClient invoice={invoice} ivaOn={false} cashAccounts={[{ id: "c1", code: "C1", name: "Caja" }]} />);
+    expect(screen.getByRole("alert")).toHaveTextContent("La factura no tiene saldo disponible para cobrar.");
+    expect(screen.getByRole("alert")).toHaveClass("studio-aviso");
+    expect(screen.queryByText(/Esta factura no tiene tasa/)).toBeNull();
+    const confirmar = screen.getByRole("button", { name: "Registrar cobro" });
+    expect(confirmar).toBeDisabled();
+    vi.mocked(registerPayment).mockClear();
+    await userEvent.click(confirmar);
+    expect(registerPayment).not.toHaveBeenCalled();
+  });
+
 });

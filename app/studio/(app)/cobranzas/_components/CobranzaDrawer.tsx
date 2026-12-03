@@ -1,5 +1,6 @@
 "use client";
 
+import { AvisoCobroEnDolares } from "@/app/studio/_components/AvisoCobroEnDolares";
 import { saldoParaCobroEnDolares } from "@/lib/shared/cobro-en-dolares";
 import { fechaCaracas } from "@/lib/shared/fechas-caracas";
 import { fmtAmount } from "@/lib/money";
@@ -524,8 +525,7 @@ function CobroForm({
       }}
     >
       <div className="studio-eyebrow">Registrar cobro</div>
-      {original && <p role="status">{saldo.mensaje}</p>}
-      {balance <= 0 && <p role="alert">La factura no tiene saldo disponible para cobrar.</p>}
+      <AvisoCobroEnDolares mensajeOriginal={original ? saldo.mensaje : null} sinSaldo={balance <= 0} />
 
       <div>
         <label className="studio-label" htmlFor="cob-amount">
