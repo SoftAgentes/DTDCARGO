@@ -218,4 +218,11 @@ describe("cobro en dólares · servidor", () => {
     await registerCollectionFor(client, "i1", { amount: 10, cashAccountId: "c1" });
     expect(rpcCalls[0].args.p_amount).toBe(10);
   });
+  it.each([1000, 1001])("bloquea moneda original sin saldo", async paid_amount => {
+    const { client, rpcCalls } = makeStub({ invoices: [{ ...base, fx_rate: null, paid_amount }] });
+    const r = await registerCollectionFor(client, "i1", { ...pago, amountCurrency: "original", amount: 1 });
+    expect(r.error).toMatch(/saldo/);
+    expect(rpcCalls).toHaveLength(0);
+  });
+
 });

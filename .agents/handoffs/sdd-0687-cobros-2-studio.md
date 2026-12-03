@@ -16,17 +16,17 @@ Allowlist: las diez rutas del encargo, sin ampliaciones. Dependencia: cálculo c
 - Impacto documental: project-rules actualiza adopción de §25 por estas dos superficies; spec general no se marca done porque faltan PR 3/4.
 
 ## VALIDACIÓN
-- PASÓ: tipos (tsc --noEmit), pruebas focales servidor/cálculo 94; UI 9 con envío de unidad en ambos formularios.
+- PASÓ: tipos (tsc --noEmit), pruebas focales servidor/cálculo 94 en corrida inicial y 12 del servidor tras ampliar sin-saldo; UI 9 con envío de unidad en ambos formularios.
 - PASÓ: sdd:check, docs:check, governance:check, components:check; git diff --check.
 - verify canónico: en ejecución; resultado se añadirá antes de cierre.
 - UI-CHECK aplicado inline según .claude/commands/ui-check.md: componentes y tokens conservados, labels y avisos explícitos; sin anchos nuevos. Revisión de DOM con Testing Library; navegador/contraste/zoom móvil NO VERIFICADOS.
 - Gobernanza: cumplimiento del cálculo y validación de negocio en servidor (FRM-01), límite de tenant y permisos existentes conservados (AUD-01/02); sin nuevos datos personales, políticas legales no aplican.
 
 ## COMMITS
-Pendiente registrar SHA en entrega.
+Implementación: 7c2ccdf00. Corrección posterior de fixtures registrada en el historial de la rama.
 
 ## PR / BRANCH
-Pendiente creación de PR; revisión previa obligatoria por montos.
+https://github.com/SoftAgentes/DTDCARGO/pull/878 (borrador mientras termina verify); revisión previa obligatoria por montos.
 
 ## PENDIENTES DE ESTA TAREA
 Resultado verify y CI exacto; revisión independiente del Director antes de integrar.

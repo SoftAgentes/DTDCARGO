@@ -66,8 +66,8 @@ afterEach(() => cleanup());
 
 describe("Cobranzas · cobro en dólares", () => {
  it.each([["VES", 36.5, 1000, "USD"], ["CNY", 7.2, 720, "USD"], ["VES", null, 1000, "VES"], ["CNY", null, 720, "CNY"], ["VES", 36.5, 0.01, "VES"]])("unidad y aviso por saldo %s", async (currency, fx_rate, total_amount, unidad) => {
-  const invoice = { ...FACTURA, currency, fx_rate, total_amount, paid_amount: 0 };
-  render(<CobranzaDrawer receivable={{ invoice, balance: total_amount, daysOverdue: 0, stage: "al_dia" } as Receivable} cashAccounts={[{ id: "c1", code: "C1", name: "Caja" }]} onClose={() => {}} />);
+  const invoice: Invoice = { ...FACTURA, currency: currency as Invoice["currency"], fx_rate, total_amount, paid_amount: 0 };
+  render(<CobranzaDrawer receivable={{ invoice, balance: total_amount, balanceUsd: null, lastActivity: null, promiseDate: null, daysOverdue: 0, stage: "vencido" } satisfies Receivable} cashAccounts={[{ id: "c1", code: "C1", name: "Caja" }]} onClose={() => {}} />);
   await userEvent.click(screen.getByRole("button", { name: /Registrar cobro/ }));
   expect(screen.getByLabelText(`Monto a cobrar (${unidad})`)).toBeTruthy();
   if (!fx_rate) expect(screen.getByText(/Esta factura no tiene tasa/)).toBeTruthy();
