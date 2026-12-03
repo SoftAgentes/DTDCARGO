@@ -488,6 +488,8 @@ export type PortalInvoiceDetail = PortalInvoiceRow & {
   fxRate: number | null;
   /** SDD-0569: fuente de la tasa (bcv, manual, operacion); null si no se guardó. */
   fxRateSource?: string | null;
+  /** 0495: `YYYY-MM-DD`, día de valor de la tasa guardada; null si no se guardó. */
+  fxRateValidOn?: string | null;
   lines: InvoiceLine[];
   shipmentId: string | null;
   notes: string | null;

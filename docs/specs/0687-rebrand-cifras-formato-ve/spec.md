@@ -1675,6 +1675,96 @@ mutante en `app/studio/_components/__tests__/kpi-cifra-en-tinta-contract.test.ts
 `docs/engineering/project-rules.md`, esta spec y
 `.agents/handoffs/facturas-ves-en-dolares.md`.
 
+## 24. Addendum: el PDF de la factura y el comprobante del Portal en dólares, con la tasa (2026-12-02)
+
+**Decisión de Sam (2026-12-01), opción elegida «En dólares, con la tasa»:**
+«El PDF muestra los montos en USD convertidos con la tasa de la factura, y una
+línea de referencia con el total en Bs y la tasa. No cambia la factura
+guardada.» Cierra el pendiente que dejó la §23 («el PDF de la factura y el
+comprobante siguen en la moneda de emisión, a decisión de Sam»).
+
+**Regla (solo lo que se imprime; la factura guardada no cambia):**
+
+1. PDF de la factura (`/studio/facturacion/[code]/pdf` y
+   `/portal/facturas/[code]/pdf`, el mismo `FacturaDocument`) y comprobante
+   del Portal (`/portal/facturas/[code]/comprobante`): cada monto (precio y
+   monto de cada línea, base o subtotal, IVA, total, abonado, saldo, lo
+   abonado de una anulada y la nota de descuadre) en USD con la tasa guardada
+   en la factura, con los helpers de la §23 (`fmtEnDolares`). USDT 1:1; USD
+   como antes.
+2. Una línea de referencia bajo los totales:
+   `Referencia: total Bs. 4.234,00 a tasa 36,5000 Bs./USD (BCV, 31/07/2026)`
+   (`¥/USD` en CNY). La fuente sale de `fx_rate_source` y se omite si no se
+   guardó. La fecha es la **de la tasa**, `invoices.fx_rate_valid_on` (0495),
+   que se llena al emitir (`lib/studio/fx-rates.ts`,
+   `facturacion/actions.ts`); si viene null se omite, nunca se sustituye por
+   la de emisión. El Portal la lee con el mismo permiso que `fx_rate_source`:
+   `invoices` se concede a `authenticated` por tabla (0077, 0407), sin grants
+   por columna. Helper: `lineaReferenciaEnMonedaOriginal` en
+   `lib/shared/montos-en-dolares.ts`.
+3. Sin tasa: cada monto `Bs. 5.220,00 · Sin tasa` y la referencia
+   `Referencia: total Bs. 5.220,00 · Sin tasa`; nunca `$` ni `USD`.
+4. El pie del PDF y el del comprobante dicen en qué moneda van los montos
+   (`pieDeMontosEnDolares`): «Los montos se expresan en USD, convertidos con la
+   tasa de esta factura (emitida en VES). Las cifras en USD se redondean por
+   renglón; prevalece el total.»; en USDT, «… en USD (factura emitida en USDT,
+   1:1).»; en USD, «Los montos se expresan en USD.»; sin tasa, «Factura
+   emitida en VES sin tasa de cambio registrada: los montos se expresan en
+   VES.».
+5. **Redondeo por renglón.** Cada cifra se convierte por separado desde su
+   valor en la moneda guardada (precio, monto de la línea, base, IVA, total,
+   abonado, saldo), con el redondeo del conversor canónico. Por eso, en USD,
+   las líneas pueden no sumar la base, base + IVA puede no dar el total y
+   cantidad × precio puede no dar el monto de la línea, por un centavo: con
+   tasa 36,5, tres líneas de 10 Bs salen USD 0,27 cada una (suman 0,81) y la
+   base de 30 Bs sale USD 0,82. Prevalece el total, convertido de una vez; el
+   pie lo dice. No se reparte la diferencia entre renglones: el papel no
+   inventa cifras que la factura no tiene.
+6. Nota de descuadre de una factura convertida: las dos cifras y la
+   diferencia van en la moneda guardada («la suma de las líneas (Bs.
+   3.650,10) no coincide con la base de la factura (Bs. 3.650,00); diferencia
+   Bs. 0,10»), porque en USD pueden dar lo mismo. En USD conserva su texto.
+
+**Sin cambio:** número de factura, RIF y razón social del emisor, documento
+y domicilio fiscal del cliente, Shipping Mark, fechas, estado, el renglón
+«Tasa aplicada» del membrete, el campo «Moneda» y los datos para el pago. Los
+cálculos de `calcularTotales` (descuadre y saldo) siguen en la moneda guardada:
+solo cambia cómo se escriben. Sin migraciones, RLS ni permisos.
+
+**Recibo de cobro** (`/studio/cobranzas/recibo/[code]`): no se toca. No
+muestra montos de la factura, solo el monto recibido en la moneda del pago
+(«Monto: X VES · Canal: …»), y su texto es copia legal exacta (COPY §2,
+`buildReceiptDoc`, con «NO constituye factura fiscal»). Queda a decisión de
+Sam si el monto del pago en VES se muestra en USD con la tasa del recibo.
+
+**Textos legales revisados:** ningún texto visible del PDF ni del comprobante
+dice que el documento sea fiscal o que deba ir en Bs por exigencia legal. El
+comprobante dice «No constituye factura fiscal» (sin cambio). El comentario de
+código de `factura-pdf.tsx` llama a la factura «documento fiscal» al explicar
+la excepción del RIF del emisor (SDD-0297); no es texto del papel y no se
+cambió.
+
+**Pruebas que lo fijan** (mutantes medidos: el papel vuelve a escribir los
+montos en la moneda guardada → 3 casos en rojo; el papel sin la línea de
+referencia → 2; el comprobante en la moneda guardada → 4; tras la revisión,
+la referencia con la fecha de emisión en vez de la de la tasa → 4; el pie sin
+la regla del redondeo → 4; la nota de descuadre en USD para una factura
+convertida → 1):
+`lib/studio/pdf/__tests__/factura-pdf.test.ts` (contenido del documento:
+`FacturaDocument` recorrido como árbol de textos),
+`lib/shared/__tests__/montos-en-dolares.test.ts`,
+`app/portal/(app)/facturas/[code]/comprobante/page.test.tsx`.
+
+**Allowlist exacta:** `lib/studio/pdf/factura-pdf.tsx`,
+`lib/shared/montos-en-dolares.ts`, `lib/studio/invoice-queries.ts` y
+`lib/studio/invoice-types.ts` (`fx_rate_valid_on` en la lectura),
+`lib/portal/portal-queries.ts` y `lib/portal/portal-types.ts`
+(`fxRateValidOn` en el detalle),
+`app/studio/(app)/facturacion/[code]/pdf/route.ts`,
+`app/portal/(app)/facturas/[code]/pdf/route.ts`,
+`app/portal/(app)/facturas/[code]/comprobante/page.tsx`, las pruebas de
+arriba, esta spec y `.agents/handoffs/pdf-factura-en-dolares.md`.
+
 ## 25. Addendum: se cobra en dólares (2026-12-02)
 
 **Completa la §23 en los formularios de cobro.** La §23 dejó los formularios
