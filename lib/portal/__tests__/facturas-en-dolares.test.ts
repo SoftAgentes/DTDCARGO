@@ -143,6 +143,7 @@ describe("cuenta del cliente en dólares", () => {
   it.each(["USD", "USDT"] as const)("%s mantiene paridad, anuladas y sobrepagos históricos", (currency) => {
     const f = facturaEnDolares(fila({ currency, total: 10, paid: 4 }));
     expect(formatoSaldoDeLectura(f)).toBe("USD 6,00");
+    expect(buildStatementLedger([f]).saldosPorFactura).toEqual([]);
     const anulada = { ...f, status: "anulada" as const };
     expect(tieneSaldoDeLectura(anulada)).toBe(false);
     expect(buildStatementLedger([anulada]).saldosPorFactura).toEqual([]);
