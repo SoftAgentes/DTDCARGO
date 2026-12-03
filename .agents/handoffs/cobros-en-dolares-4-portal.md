@@ -15,7 +15,8 @@ Portal «Reportar pago» en USD con conversión servidor por tasa de factura, si
 
 - PASÓ: instalación con lockfile congelado, sin copiar env; 307 pruebas focales iniciales (acciones, UI, comandos). Luego comandos ampliados: 256/256; página nueva: 2/2. Las pruebas usan datos sintéticos y dobles de sesión/Storage; no prueban SQL desplegado.
 - PASÓ: governance:check, docs:check, sdd:check (colisiones históricas reconocidas), components:check y diff --check.
-- PASÓ: `pnpm typecheck` (exit 0); corrida focal final de las cuatro suites: **312/312**. Verify canónico sigue en ejecución; resultado final se añade abajo.
+- PASÓ: `pnpm typecheck` (exit 0); corrida focal final de las cuatro suites: **312/312**.
+- `node scripts/verify.mjs`: **INCOMPLETO**. Pasaron harness (396, con 5 SKIPs), lint global, frontera RSC, tipos y compilación de cuatro edge functions. Suite global detectó fallo ajeno en `lib/studio/__tests__/crm-carga-kommo.migration.test.ts:305`: `spawnSync("bash")` retorna status null porque Bash no está en PATH. Reproducción focal: FALLÓ; misma prueba con `C:/Program Files/Git/bin` añadido al PATH solo de esa corrida: PASÓ (1, otras 30 omitidas por filtro). Sin cambio de código/configuración. Se detuvo exclusivamente el árbol del verify propio, PID 37096, tras comprobar su padre 20292 con comando y log de esta tarea. No se completó suite global ni se repitió el gate entero; SQL/schema/e2e/build NO EJECUTADOS. Log local: `%TEMP%/task_0ccb62eeaceb-verify.log`. No equivale a cierre canónico verde.
 - ui-check leído: sin diseño visual nuevo; se conserva estructura, tokens, labels, foco, pending y mensaje de revisión por asesor. Cambia conducta de identidad y disponibilidad. Smoke visual/zoom/móvil NO EJECUTADO, sin sesión sintética preparada.
 - Gobernanza: cumplimiento FRM-01/ERR-01 en conservación y errores persistentes; no aplica migración, captura nueva de datos, cambio de permisos o componente nuevo. Aceptación completa USD: pendiente por contrato.
 
@@ -45,7 +46,7 @@ Ver historial de esta rama; commit selectivo de las ocho rutas asignadas.
 
 ## PR / BRANCH
 
-Borrador de PR, sin habilitar USD. Rama `SoftAgentes/0687-cobros-4-portal`; no integrar como cumplimiento completo de §25. URL y SHA se comunican al Director en worker_done.
+Borrador [PR #880](https://github.com/SoftAgentes/DTDCARGO/pull/880), sin habilitar USD. Rama `SoftAgentes/0687-cobros-4-portal`; no integrar como cumplimiento completo de §25. CI observado en cabeza de implementación `3c3985ba5429cbbc028a51f4bbe7736058098383`: Carril SUCCESS, Calidad local sin secretos SKIPPED por draft, ejecución 47046970355. SHA final documental se comunica al Director en worker_done.
 
 ## PENDIENTES DE ESTA TAREA
 
@@ -56,6 +57,8 @@ Borrador de PR, sin habilitar USD. Rama `SoftAgentes/0687-cobros-4-portal`; no i
 ## FUERA DE ALCANCE DETECTADO
 
 La ventana no atómica lectura de saldo → create ya existía; reportar no cobra ni reduce saldo, y confirmar conserva validación SQL. Ninguna migración, datos reales, permisos, RPC, spec compartida, merge o publicación modificados.
+
+Entorno local sin Bash en PATH rompe la prueba global del lanzador Kommo; requiere PATH con Git Bash para futura corrida canónica, sin modificar el test. Nota metodológica no sensible enviada al buzón de memoria compartida, commit `f503afd`, push confirmado; no se copió contenido privado al producto.
 
 ## HANDOFF AL DIRECTOR
 
