@@ -196,7 +196,7 @@ export function buildStatementLedger(
         : 0;
       return `Saldo de ${inv.code}: ${formatoSaldoDeLectura(inv)}.` +
         (diferencia !== 0
-          ? ` Diferencia por redondeo frente al neto de sus movimientos: ${formatInvoiceAmount(diferencia, currency)}. El libro conserva los cargos y abonos convertidos por separado.`
+          ? ` Diferencia por redondeo frente al neto de sus movimientos: ${formatInvoiceAmount(diferencia, inv.currency)}. El libro conserva los cargos y abonos convertidos por separado.`
           : saldo?.estado === "residual"
             ? " El residual sigue pendiente en la moneda original; no es una factura liquidada."
             : "");

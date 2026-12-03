@@ -18,24 +18,25 @@ Conciliación comprobada con datos sintéticos: VES total 1, pagado 0,50, tasa 3
 
 ## VALIDACIÓN
 - PASÓ: instalación con lockfile congelado; pnpm typecheck (exit 0).
-- PASÓ: 108 pruebas focales en 6 archivos (saldo, ledger, InvoiceRow/tabla Portal, adaptador Studio y árbol del PDF).
+- PASÓ: 109 pruebas focales en 6 archivos (saldo, ledger, InvoiceRow/tabla Portal, adaptador Studio y árbol del PDF), última corrida 01:56:43 Caracas.
+- PASÓ: ESLint focal de los 12 archivos de código/pruebas cambiados.
 - PASÓ: sdd:check, docs:check, governance:check, components:check; colisiones históricas reportadas por numbering sin colisión nueva.
-- En ejecución: pnpm verify; harness 396 PASÓ y 5 SKIP; no es cierre completo. Log local en TEMP/0687-saldo-verify.log.
+- En ejecución: pnpm verify; harness 396 PASÓ y 5 SKIP, lint global PASÓ con 57 advertencias preexistentes y rsc-boundary PASÓ; no es cierre completo. Log local en TEMP/0687-saldo-verify.log.
 - Revisión de recursos previa: aproximadamente 11 GB libres de 32 GB; sin lanzar build paralelo.
 - Presentación: pruebas de render de React/árbol PDF; inspección visual en navegador/PDF NO EJECUTADA. Sin rediseño ni cambios de estilos globales.
 - Gobernanza: cumplimiento de ERR-01/VIS-01 mediante texto neutro explícito y reutilización de estilos existentes; no aplica formularios, escritura de PII, RLS ni auditoría de mutaciones.
 
 ## COMMITS
-Pendiente.
+4944152b2: implementación y cobertura inicial. Commit que contiene la revisión de este documento: cobertura de dato inválido y moneda de conciliación por factura.
 
 ## PR / BRANCH
-SoftAgentes/0687-saldo-lista-estado → main.
+https://github.com/SoftAgentes/DTDCARGO/pull/877 (borrador mientras termina validación). SoftAgentes/0687-saldo-lista-estado → main.
 
 ## PENDIENTES DE ESTA TAREA
-Implementación, pruebas y publicación de PR.
+Veredicto de verify/CI, revisión independiente e integración del Director.
 
 ## FUERA DE ALCANCE DETECTADO
-Ninguno confirmado.
+Advertencias preexistentes de lint global: 57, sin errores. No se amplió el cambio para corregirlas.
 
 ## HANDOFF AL DIRECTOR
-Claim adquirido. Impacto documental: evidencia y aceptación aquí; spec compartida permanece sin editar por asignación.
+Claim adquirido. Impacto documental: evidencia y aceptación aquí; spec compartida permanece sin editar por asignación. Nota de conocimiento enviada al buzón privado (sin copiar su contenido al repo público), commit 5142be8 confirmado remoto.

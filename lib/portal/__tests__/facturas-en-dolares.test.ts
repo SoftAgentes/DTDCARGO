@@ -100,6 +100,11 @@ describe("cuenta del cliente en dólares", () => {
 });
 
  describe("saldo de lectura antes de convertir · §25", () => {
+  it("un dato inválido no se presenta como saldo numérico confirmado", () => {
+    const f = facturaEnDolares(fila({ paid: -1 }));
+    expect(f.saldoDeLectura).toEqual({ estado: "no-disponible" });
+    expect(formatoSaldoDeLectura(f)).toBe("Saldo no disponible");
+  });
   it("conserva el centavo real y concilia sin cambiar movimientos ni totales", () => {
     const f = facturaEnDolares(fila({ currency: "VES", fxRate: 36.5, total: 1, paid: 0.5 }));
     expect(f.total).toBe(0.03);
