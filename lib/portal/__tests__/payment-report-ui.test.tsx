@@ -171,6 +171,22 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("SDD-0365 · alta conserva el intento", () => {
+  it("SDD-0687: corregir el monto tras un rechazo conocido crea otra identidad y conserva el archivo", async () => {
+    const user = userEvent.setup();
+    mountForm();
+    const file = await fillForm(user);
+    await submitForm();
+    await screen.findByText(KNOWN_ERROR);
+    const first = formDataAt(0);
+    fireEvent.change(screen.getByLabelText(/monto pagado/i), { target: { value: "80.25" } });
+    await submitForm();
+    await waitFor(() => expect(mocks.report).toHaveBeenCalledTimes(2));
+    expect(formDataAt(1).get("request_id")).not.toBe(first.get("request_id"));
+    expect(formDataAt(1).get("report_id")).not.toBe(first.get("report_id"));
+    expect(formDataAt(1).get("amount")).toBe("80.25");
+    expect(formDataAt(1).get("proof")).toBe(file);
+  });
+
   it("C1: recovery reenvía por botón la fecha aceptada ahora futura con los mismos IDs, payload y prueba", async () => {
     const user = userEvent.setup();
     mocks.report.mockResolvedValueOnce({ error: UNCERTAIN_ERROR, uncertain: true }).mockImplementationOnce(formSuccess);

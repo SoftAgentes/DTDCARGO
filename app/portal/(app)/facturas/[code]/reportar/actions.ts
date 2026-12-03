@@ -3,6 +3,7 @@
 /** SDD-0365: comandos auditados por sesión; admin sólo para contexto y Storage. */
 import { revalidatePath } from "next/cache";
 import { fechaCaracas } from "@/lib/shared/fechas-caracas";
+import { saldoParaCobroEnDolares } from "@/lib/shared/cobro-en-dolares";
 import { createClient } from "@/lib/db/server";
 import { createAdminClient } from "@/lib/db/admin";
 import { getPortalClientPrincipal } from "@/lib/portal/portal-queries";
@@ -51,9 +52,10 @@ export async function reportPaymentAction(
     const { client, tenantId } = principal;
     const admin = createAdminClient();
     const { data: invoice, error: invoiceError } = await admin.from("invoices")
-      .select("id, currency, status").eq("tenant_id", tenantId).eq("invoice_code", code)
+      .select("id, currency, status, total_amount, paid_amount, fx_rate").eq("tenant_id", tenantId).eq("invoice_code", code)
       .eq("client_markbox", client.markbox).is("deleted_at", null)
-      .maybeSingle<{ id: string; currency: InvoiceCurrency; status: InvoiceStatus }>();
+      .maybeSingle<{ id: string; currency: InvoiceCurrency; status: InvoiceStatus;
+        total_amount: number; paid_amount: number; fx_rate: number | null }>();
     if (invoiceError) return { error: CONSULT_ERROR };
     if (!invoice) return { error: "No encontramos esa factura a tu nombre." };
 
@@ -73,6 +75,14 @@ export async function reportPaymentAction(
     }, context);
     if (!input || fieldErrors) return { fieldErrors: fieldErrors ?? {} };
     if (!existing) {
+      const saldo = saldoParaCobroEnDolares({ currency: invoice.currency,
+        total: invoice.total_amount, paid: invoice.paid_amount, fxRate: invoice.fx_rate });
+      const disponible = saldo.ok || saldo.motivo === "sin-tasa" || saldo.motivo === "saldo-redondea-a-cero"
+        ? saldo.saldoFactura : 0;
+      if (disponible <= 0) return { error: "Esta factura no tiene saldo disponible para nuevos reportes. Revisa la factura con tu asesor. Código: PAGO-SIN-SALDO." };
+      // Mientras no exista un snapshot recuperable, el contrato sigue recibiendo
+      // moneda original. Nunca recalcular el monto de un replay con saldo actual.
+      if (input.amount > disponible) return { fieldErrors: { amount: "El monto supera el saldo pendiente de la factura." } };
       if (["borrador", "pagada", "anulada"].includes(invoice.status)) {
         return { error: "Esta factura no admite nuevos reportes de pago. Revisa su estado con tu asesor. Código: PAGO-ESTADO." };
       }

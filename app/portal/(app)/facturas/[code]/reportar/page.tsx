@@ -35,6 +35,7 @@ export default async function ReportPaymentPage({ params }: Props) {
   }
 
   const balance = invoiceBalance({ total_amount: inv.total, paid_amount: inv.paid });
+  if (balance <= 0) redirect(`/portal/facturas/${encodeURIComponent(code)}`);
 
   return (
     <div>

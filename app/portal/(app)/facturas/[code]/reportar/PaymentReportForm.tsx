@@ -106,6 +106,12 @@ export function PaymentReportForm({
       ? lastSubmission.current : new FormData(event.currentTarget);
     const fieldErrors = errorsFor(data);
     if (Object.keys(fieldErrors).length) { focusErrors.current = true; setState({ fieldErrors }); return; }
+    // Tras un rechazo conocido se puede corregir el formulario, pero eso es
+    // otro intento. Un resultado incierto siempre conserva el envío original.
+    if (!state.uncertain && lastSubmission.current
+      && ["amount", "method", "paid_at", "note", "proof"].some(
+        (key) => data.get(key) !== lastSubmission.current!.get(key),
+      )) identity.current = null;
     identity.current ??= { requestId: crypto.randomUUID(), reportId: crypto.randomUUID() };
     const attempt = identity.current;
     data.set("request_id", attempt.requestId);

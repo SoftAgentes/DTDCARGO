@@ -74,6 +74,7 @@ function setupIo(
     insertReply?: DbReply;
     insertTransportError?: Error;
     existingReport?: { id: string; proof_path: string | null };
+    invoicePaid?: number;
   } = {},
 ) {
   const state = {
@@ -162,7 +163,7 @@ function setupIo(
       if (table === "clients") return replyBuilder(() => ({ data: { tenant_id: TENANT_ID }, error: null }));
       if (table === "invoices") {
         return replyBuilder(() => ({
-          data: { id: INVOICE_ID, currency: "USD", status: "emitida", total_amount: 1000, paid_amount: 20 },
+          data: { id: INVOICE_ID, currency: "USD", status: "emitida", total_amount: 1000, paid_amount: options.invoicePaid ?? 20 },
           error: null,
         }));
       }
@@ -233,6 +234,13 @@ afterEach(() => {
 });
 
 describe("C1 · nueva creación y día Caracas", () => {
+  it.each([1000, 1001])("SDD-0687: saldo agotado (%s pagado) bloquea alta antes de Storage y RPC", async (invoicePaid) => {
+    const io = setupIo(undefined, { invoicePaid });
+    const result = await reportPaymentAction(INVOICE_CODE, {}, validPaymentForm());
+    expect(result.error).toContain("PAGO-SIN-SALDO");
+    expect(io.upload).not.toHaveBeenCalled();
+    expect(io.state.commands).toEqual([]);
+  });
   it("rechaza mañana Caracas antes de subir evidencia aunque sea hoy UTC", async () => {
     vi.setSystemTime(new Date("2026-10-21T02:30:00Z"));
     const io = setupIo();
@@ -247,8 +255,8 @@ describe("C1 · nueva creación y día Caracas", () => {
   });
   it("recupera un recibo previo con fecha ahora futura sin subir evidencia ni repetir aviso", async () => {
     vi.setSystemTime(new Date("2026-10-20T12:00:00Z"));
-    const options = { existingReport: { id: REPORT_ID, proof_path: null as string | null }, insertReply: { data: { ...commandReceipt(), replayed: true }, error: null } };
-    const io = setupIo(undefined, options);
+    const options = { invoicePaid: 1000, existingReport: { id: REPORT_ID, proof_path: null as string | null }, insertReply: { data: { ...commandReceipt(), replayed: true }, error: null } };
+    const io = setupIo({ count: 5, error: null }, options);
     const form = validPaymentForm();
     form.set("paid_at", "2026-10-21");
     const saved = await uploadPaymentProof(io.admin, { tenantId: TENANT_ID, invoiceId: INVOICE_ID, reportId: REPORT_ID, file: form.get("proof") as File });
