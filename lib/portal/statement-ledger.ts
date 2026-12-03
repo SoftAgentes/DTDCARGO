@@ -191,8 +191,11 @@ export function buildStatementLedger(
   return {
     saldosPorFactura: invoices.filter((inv) => !esAnulada(inv)).flatMap((inv) => {
       const saldo = inv.saldoDeLectura;
+      const netoMovimientos = inv.total - inv.paid;
+      // Para conciliar el saldo pendiente, ambos cálculos tienen piso en cero.
+      // El saldo contable conserva el sobrepago y su aviso.
       const diferencia = saldo?.estado === "convertido" && !inv.sinTasa
-        ? Math.round((saldo.neto - (inv.total - inv.paid)) * 100) / 100
+        ? Math.round((Math.max(0, saldo.neto) - Math.max(0, netoMovimientos)) * 100) / 100
         : 0;
       if (!saldo || (saldo.estado === "convertido" && diferencia === 0)) return [];
       return [`Saldo de ${inv.code}: ${formatoSaldoDeLectura(inv)}.` +
