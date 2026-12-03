@@ -6,7 +6,7 @@
 - Worktree: `C:/Users/hailu/Desktop/Developer/Orca/DTDCARGO/0687-estado-sobrepago`.
 - Rama: `SoftAgentes/0687-estado-sobrepago`. Base: `0aa640e433a0f24545f78ad295b8ba0464de3d89`.
 - SDD: [0687 §25](../../docs/specs/0687-rebrand-cifras-formato-ve/spec.md#25-addendum-se-cobra-en-dólares-2026-12-02).
-- Alcance: ledger, su prueba focal existente y este handoff.
+- Alcance original: ledger, su prueba focal existente y este handoff. La corrección documental de la revisión #881 añade la spec al alcance de la PR.
 - Entrega: commit y PR hacia `main` para revisión y CI. Integración y producción quedan fuera del encargo.
 - Dependencias: ninguna de datos o servicios de negocio. Casos sintéticos.
 
@@ -19,7 +19,7 @@ Corregir el punto 5 de la revisión de #880, heredado de #877. La conciliación 
 - En la base exacta, USD 100 pagados con USD 101 dejan un saldo de lectura interno de USD −1, que se muestra como USD 0,00. Como el neto contable también es USD −1, el rótulo del informe no se reproduce para ese ejemplo.
 - En VES, un cargo de Bs. 0,50 y un abono de Bs. 1,00 a tasa 36,50 sí reproducen el rótulo. La conversión del saldo da USD −0,01 y la de los dos movimientos por separado da USD −0,02. El ledger mostraba «Saldo […] USD 0,00» junto a una «Diferencia por redondeo» de USD 0,01.
 - La conciliación compara ambos saldos pendientes con piso en cero. El ledger conserva los movimientos, el saldo contable y el aviso histórico. También se cubre un sobrepago VES cuyos movimientos convertidos quedan iguales.
-- La prueba focal existente `lib/portal/statement-ledger.test.ts` pasa las filas por la proyección real `facturaEnDolares` y verifica notas, movimientos, totales y aviso histórico. El alcance documental se limita a este handoff de la corrección de lectura de §25.
+- La prueba focal existente `lib/portal/statement-ledger.test.ts` pasa las filas por la proyección real `facturaEnDolares` y verifica notas, movimientos, totales y aviso histórico.
 
 ## Validación
 
@@ -50,3 +50,11 @@ Los demás puntos de la revisión de #880 pertenecen al flujo de reporte de pago
 ## Handoff al Director
 
 Revisar el cambio de conciliación y el resultado de CI en el SHA publicado. El guard se libera tras concluir la escritura. La decisión de integración corresponde al Director.
+
+## Corrección documental de la revisión #881
+
+- Tarea y dispatch: `task_be2d9acb8494` / `ctx_f71cdfc4167d`. Owner: `d664da41-2c37-4bc5-bb85-58682afb134b`.
+- Worktree: `C:/Users/hailu/Desktop/Developer/Orca/DTDCARGO/0687-881-cierre-sdd`. Rama local: `SoftAgentes/0687-881-cierre-sdd`.
+- [PR #881](https://github.com/SoftAgentes/DTDCARGO/pull/881), rama `SoftAgentes/0687-estado-sobrepago`. Cabeza revisada `2526aeb03fd7bc548b6bc09055d7e8cc47d74bc0`, base revisada `0aa640e433a0f24545f78ad295b8ba0464de3d89`.
+- El commit que incorpora esta sección documenta en §25 la comparación de ambos saldos pendientes con piso a cero antes de restar, el alcance del rótulo y la allowlist exacta de la PR. Los movimientos, el saldo contable y el sobrepago histórico conservan su cálculo. Este commit abarca la spec y el handoff.
+- Validación de este cierre: `pnpm docs:check`, `pnpm sdd:check`, `pnpm governance:check` y `git diff --check` **PASARON**. Pruebas de producto y build **NO EJECUTADOS** para el cambio documental. Quedan pendientes el dictamen y el CI de la nueva cabeza.
