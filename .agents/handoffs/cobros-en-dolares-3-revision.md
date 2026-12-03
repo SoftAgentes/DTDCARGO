@@ -14,13 +14,13 @@ PR 3/4: identificar, revisar y aviso; equivalentes informativos con tasa de fact
 Tres componentes independientes y page conectados. Monto/moneda/IDs/fecha/cuenta/resultado incierto/replay sin cambios. La suma del aviso se convierte una sola vez. USD/USDT 1:1, VES/CNY sin tasa y residuo conservan original.
 ## VALIDACIÓN
 PASÓ: 384/384 pruebas en 8 archivos (componentes, collections-identify, payment-report-commands/actions/ui y resolución-notify). PASÓ eslint focal; diff --check.
-En curso: typecheck y pnpm verify. Harness de verify: 396 pasan, 5 SKIP; gate todavía no completo.
+PASÓ typecheck tras corregir dos anotaciones de moneda en fixtures. pnpm verify en curso: harness 396 pasan/5 SKIP, lint 0 errores/57 avisos, rsc-boundary, typecheck y 4 edge-functions PASÓ; resto pendiente.
 ui-check estático conforme: tokens y componentes existentes, sin colores ni controles nuevos, textos explican equivalencia y conservación. No se observó GUI ni se acredita smoke visual.
 Gobernanza: cumplimiento de ERR/LOD (fallo/carga/cero separados), MP/AUD (acciones intactas), fronteras y privacidad (fixtures sintéticos); excepción de alcance coordinada: no editar spec compartida. No aplica DB/release: sin SQL, migraciones ni producción.
 ## COMMITS
-Pendiente de registrar SHA.
+eb0fdf015: componentes disjuntos, contexto de Facturación y pruebas.
 ## PR / BRANCH
-SoftAgentes/0687-cobros-3-revision; PR pendiente.
+SoftAgentes/0687-cobros-3-revision; PR borrador https://github.com/SoftAgentes/DTDCARGO/pull/879.
 ## PENDIENTES DE ESTA TAREA
 Tras merge confirmado de PR 2: fetch y merge origin/main en esta rama, conectar fxRate del aviso en CobranzaDrawer y repetir validación afectada. Completar gate y smoke visual si disponible; PR en borrador mientras falte dependencia/validación.
 ## FUERA DE ALCANCE DETECTADO
