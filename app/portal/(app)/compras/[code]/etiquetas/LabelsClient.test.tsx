@@ -7,13 +7,25 @@ import { LabelsClient } from "./LabelsClient";
 vi.mock("next/link",()=>({default:({children,...props}:React.AnchorHTMLAttributes<HTMLAnchorElement>)=><a {...props}>{children}</a>}));
 const labels=[{code:"DTD-DEMO-1",boxN:1,totalBoxes:1,boxCode:"DTD-B-000001"}];
 const props={code:"DTD-DEMO-1",markbox:"DTD-DEMO",clientName:"Demo",supplierName:"Proveedor",description:"Mercancía sintética",brand:resolveBrand(null),labels};
-beforeEach(()=>{vi.spyOn(window,"print").mockImplementation(()=>{});vi.stubGlobal("requestAnimationFrame",(callback:FrameRequestCallback)=>{callback(0);return 1;});});
+function setDesktop(matches: boolean) {
+  vi.stubGlobal("matchMedia", vi.fn(() => ({
+    matches,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+  })));
+}
+beforeEach(()=>{
+  setDesktop(false);
+  vi.spyOn(window,"print").mockImplementation(()=>{});
+  vi.stubGlobal("requestAnimationFrame",(callback:FrameRequestCallback)=>{callback(0);return 1;});
+});
 afterEach(()=>{cleanup();vi.restoreAllMocks();vi.unstubAllGlobals();});
 function openActions() {
   fireEvent.click(screen.getByRole("button", { name: "Más acciones" }));
 }
 describe("etiquetas compartidas del portal",()=>{
-  it("ordena las acciones y permite desplegar y cerrar los PDF con teclado", async () => {
+  it.each([["móvil", false], ["escritorio", true]] as const)("ordena las acciones y permite cerrar los PDF con teclado en %s", async (_viewport, desktop) => {
+    setDesktop(desktop);
     const user = userEvent.setup();
     render(<LabelsClient {...props} documentWorkspace={{ id: "workspace", revision: 3 }} />);
     const print = screen.getByRole("button", { name: "Imprimir etiquetas" });
@@ -24,14 +36,12 @@ describe("etiquetas compartidas del portal",()=>{
     expect(screen.queryByRole("button", { name: /Descargar/ })).not.toBeInTheDocument();
     await user.tab();
     expect(screen.getByRole("link", { name: "Mis compras" })).toHaveFocus();
-    await user.tab();
-    expect(print).toHaveFocus();
-    await user.tab();
-    expect(copy).toHaveFocus();
-    await user.tab();
-    expect(more).toHaveFocus();
-
-    await user.keyboard("{Enter}");
+    expect(more.firstChild?.nodeName).toBe("svg");
+    for (const action of desktop ? [more, copy, print] : [print, copy, more]) {
+      await user.tab();
+      expect(action).toHaveFocus();
+      if (action === more) await user.keyboard("{Enter}");
+    }
     expect(more).toHaveAttribute("aria-expanded", "true");
     await user.tab();
     expect(screen.getByRole("button", { name: "Descargar Packing List + Factura (PDF)" })).toHaveFocus();

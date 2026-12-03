@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { ShippingBoxLabel } from "@/app/portal/_components/ShippingBoxLabel";
 import type { LabelPresentation } from "@/lib/shared/label-presentation";
@@ -8,6 +8,23 @@ import { ArrowIcon, CheckIcon, ChevronDownIcon } from "@/components/Icon";
 import type { BoxLabel } from "@/lib/studio/prealertas/types";
 import type { BrandContext } from "@/lib/shared/brand-context";
 import { createDocumentClient,DocumentRequestError,type DocumentClient } from "@/components/document-import/document-client";
+
+// Mismo punto de quiebre que lg: del encabezado.
+const desktopQuery = "(min-width: 64rem)";
+
+function subscribeDesktop(onChange: () => void) {
+  const media = window.matchMedia(desktopQuery);
+  media.addEventListener("change", onChange);
+  return () => media.removeEventListener("change", onChange);
+}
+
+function isDesktop() {
+  return window.matchMedia(desktopQuery).matches;
+}
+
+function isServerDesktop() {
+  return false;
+}
 
 /**
  * Vista de etiquetas imprimibles de una compra (SDD-0057 · Slice B · V1).
@@ -61,6 +78,7 @@ function LabelsView({
   const actionsId = useId();
   const actionsButton = useRef<HTMLButtonElement>(null);
   const pdfDisabled = printing || printError || !currentLabels.length;
+  const desktop = useSyncExternalStore(subscribeDesktop, isDesktop, isServerDesktop);
   const mounted=useRef(true);
   useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;};},[]);
   async function downloadPdf(surface:"packing-list"|"labels"){
@@ -96,6 +114,39 @@ function LabelsView({
       /* clipboard no disponible — no rompemos */
     }
   }
+
+  const printAction = (
+    <button
+      key="print"
+      type="button"
+      onClick={printLabels}
+      disabled={printing || printError}
+      aria-busy={printing && !pdfSurface}
+      className="btn btn-primary min-h-11"
+    >
+      {printing && !pdfSurface ? "Comprobando etiquetas…" : "Imprimir etiquetas"}
+    </button>
+  );
+  const copyAction = (
+    <button key="copy" type="button" onClick={copyCode} className="btn btn-ghost min-h-11 gap-2">
+      {copied ? <CheckIcon size={15} /> : null}
+      {copied ? "Copiado" : "Copiar código"}
+    </button>
+  );
+  const moreAction = documentWorkspace && (
+    <button
+      key="more"
+      ref={actionsButton}
+      type="button"
+      aria-expanded={actionsOpen}
+      aria-controls={actionsId}
+      className="btn btn-ghost min-h-11 gap-2"
+      onClick={() => setActionsOpen(!actionsOpen)}
+    >
+      <ChevronDownIcon className={actionsOpen ? "rotate-180" : undefined} />
+      Más acciones
+    </button>
+  );
 
   return (
     <div>
@@ -150,31 +201,7 @@ function LabelsView({
             }}
           >
             <div className="flex flex-col gap-2 lg:flex-row lg:flex-wrap lg:justify-end">
-              <button
-                type="button"
-                onClick={printLabels}
-                disabled={printing || printError}
-                aria-busy={printing && !pdfSurface}
-                className="btn btn-primary min-h-11"
-              >
-                {printing && !pdfSurface ? "Comprobando etiquetas…" : "Imprimir etiquetas"}
-              </button>
-              <button type="button" onClick={copyCode} className="btn btn-ghost min-h-11 gap-2">
-                {copied ? <CheckIcon size={15} /> : null}
-                {copied ? "Copiado" : "Copiar código"}
-              </button>
-              {documentWorkspace && (
-                <button
-                  ref={actionsButton}
-                  type="button"
-                  aria-expanded={actionsOpen}
-                  aria-controls={actionsId}
-                  className="btn btn-ghost min-h-11 gap-2"
-                  onClick={() => setActionsOpen(!actionsOpen)}
-                >
-                  Más acciones <ChevronDownIcon className={actionsOpen ? "rotate-180" : undefined} />
-                </button>
-              )}
+              {desktop ? [moreAction, copyAction, printAction] : [printAction, copyAction, moreAction]}
             </div>
             {documentWorkspace && (
               <div id={actionsId} hidden={!actionsOpen}>
