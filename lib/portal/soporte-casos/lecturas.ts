@@ -12,7 +12,7 @@
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { ClaseArchivo } from "./archivos";
-import { archivosDeMensajes, listarCasosDeLaSesion, mensajesDelHilo, type ErrorBase, type FilaCaso } from "./base";
+import { archivosDeMensajes, listarCasosDeLaSesion, mensajesDelHilo, type ErrorBase, type FilaCaso, type CursorDelHilo } from "./base";
 import { SEGUNDOS_DE_LECTURA, type DepositoAdjuntos } from "./deposito";
 import { derivarEstado, ordenarCasos, type EstadoCaso } from "./estado";
 
@@ -81,26 +81,27 @@ export type MensajeDelCaso = {
   autor: string | null;
   enviadoEn: string;
   archivos: ArchivoDelHilo[];
+  archivosNoDisponibles?: boolean;
 };
 
 /**
  * El hilo de un caso, con sus archivos firmados. `hiloId` TIENE que venir de
  * `listarMisCasos`: aquí ya no se vuelve a comprobar de quién es.
  *
- * Un mensaje sin texto y sin archivos no se pinta: es el que está a medio registrar.
+ * Un mensaje sin texto conserva su lugar, incluso si sus archivos siguen registrándose.
  */
 export async function leerHiloDelCaso(
   admin: SupabaseClient,
   deposito: DepositoAdjuntos,
-  de: { tenantId: string; hiloId: string },
+  de: { tenantId: string; hiloId: string; antes?: CursorDelHilo },
 ): Promise<MensajeDelCaso[] | null> {
   const mensajes = await mensajesDelHilo(admin, de);
   if (!mensajes) return null;
 
-  const filas = (await archivosDeMensajes(admin, { tenantId: de.tenantId, mensajeIds: mensajes.map((m) => m.id) })) ?? [];
+  const filas = await archivosDeMensajes(admin, { tenantId: de.tenantId, mensajeIds: mensajes.map((m) => m.id) });
   // Solo se firma lo que está bajo la carpeta de ESTE hilo: una fila con otra ruta no sale.
   const carpetaDelHilo = `${de.tenantId}/${de.hiloId}/`;
-  const propias = filas.filter((f) => f.ruta.startsWith(carpetaDelHilo));
+  const propias = (filas ?? []).filter((f) => f.ruta.startsWith(carpetaDelHilo));
   const enlaces = await deposito.firmarLectura(
     propias.filter((f) => !f.vencido).map((f) => f.ruta),
     SEGUNDOS_DE_LECTURA,
@@ -129,6 +130,6 @@ export async function leerHiloDelCaso(
       autor: m.autor,
       enviadoEn: m.enviadoEn,
       archivos: porMensaje.get(m.id) ?? [],
-    }))
-    .filter((m) => m.cuerpo.trim() !== "" || m.archivos.length > 0);
+      archivosNoDisponibles: filas === null,
+    }));
 }

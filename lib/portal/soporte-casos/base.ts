@@ -190,18 +190,35 @@ export type MensajeDelHilo = {
   esAcuse: boolean;
 };
 
-/** Los mensajes de un hilo, del más viejo al más nuevo. El hilo ya se comprobó con la sesión. */
+export const MENSAJES_POR_PAGINA = 50;
+export type CursorDelHilo = { enviadoEn: string; id: string };
+
+/** Cursor externo: conserva los microsegundos de Postgres y rechaza sintaxis PostgREST. */
+export function cursorDelHilo(fecha?: string, id?: string): CursorDelHilo | undefined {
+  if (typeof fecha !== "string" || typeof id !== "string" || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|[+-]\d{2}:\d{2})$/.test(fecha) ||
+      !Number.isFinite(Date.parse(fecha)) || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) return undefined;
+  return { enviadoEn: fecha, id };
+}
+
+/** Tramo reciente con un testigo adicional; visible en orden cronológico estable. */
 export async function mensajesDelHilo(
   admin: SupabaseClient,
-  de: { tenantId: string; hiloId: string },
+  de: { tenantId: string; hiloId: string; antes?: CursorDelHilo },
 ): Promise<MensajeDelHilo[] | null> {
-  const { data, error } = await admin
+  let consulta = admin
     .from("conversation_messages")
     .select("id, direction, body, author_name, sent_at, external_msg_id")
     .eq("tenant_id", de.tenantId)
     .eq("conversation_id", de.hiloId)
-    .order("sent_at", { ascending: true })
-    .limit(500);
+    .order("sent_at", { ascending: false })
+    .order("id", { ascending: false })
+    .limit(MENSAJES_POR_PAGINA + 1);
+  if (de.antes) {
+    const c = cursorDelHilo(de.antes.enviadoEn, de.antes.id);
+    if (!c) return null;
+    consulta = consulta.or(`sent_at.lt.${c.enviadoEn},and(sent_at.eq.${c.enviadoEn},id.lt.${c.id})`);
+  }
+  const { data, error } = await consulta;
   if (error || !data) return null;
   return (
     data as Array<{
@@ -212,7 +229,7 @@ export async function mensajesDelHilo(
       sent_at: string;
       external_msg_id: string | null;
     }>
-  ).map((m) => ({
+  ).reverse().map((m) => ({
     id: m.id,
     direccion: m.direction,
     cuerpo: m.body ?? "",
