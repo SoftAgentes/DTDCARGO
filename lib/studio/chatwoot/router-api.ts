@@ -245,19 +245,23 @@ export async function escribirAtributosContacto(
   return r.ok ? { ok: true, data: null } : r;
 }
 
+/**
+ * Las conversaciones del contacto: id, bandeja y, si la tiene, el atributo `caso` (SDD-0719): con
+ * dos casos del mismo cliente, un reintento incierto reusa solo la conversación de SU caso.
+ */
 export async function listarConversacionesContacto(
   cfg: CuentaChatwoot,
   contactoId: number,
-): Promise<ChatwootResult<{ id: number; inboxId: number | null }[]>> {
+): Promise<ChatwootResult<{ id: number; inboxId: number | null; caso: string | null }[]>> {
   const r = await llamarCuenta(cfg, `contacts/${contactoId}/conversations`);
   if (!r.ok) return r;
   const payload = (r.data as { payload?: unknown } | null)?.payload;
   if (!Array.isArray(payload)) return { ok: false, error: "respuesta_invalida" };
-  const out: { id: number; inboxId: number | null }[] = [];
+  const out: { id: number; inboxId: number | null; caso: string | null }[] = [];
   for (const c of payload) {
-    const fila = c as { id?: unknown; inbox_id?: unknown } | null;
+    const fila = c as { id?: unknown; inbox_id?: unknown; custom_attributes?: { caso?: unknown } | null } | null;
     const id = ENTERO(fila?.id);
-    if (id !== null) out.push({ id, inboxId: ENTERO(fila?.inbox_id) });
+    if (id !== null) out.push({ id, inboxId: ENTERO(fila?.inbox_id), caso: TEXTO(fila?.custom_attributes?.caso) });
   }
   return { ok: true, data: out };
 }
@@ -278,13 +282,24 @@ export async function leerConversacionesDeContacto(
   return Array.isArray(payload) ? { ok: true, data: payload } : { ok: false, error: "respuesta_invalida" };
 }
 
+/**
+ * La conversación del hilo. SDD-0719: la de un caso lleva los atributos personalizados `caso` y
+ * `titulo`. Chatwoot 4.20.1 los guarda al crear (`ConversationBuilder#conversation_params` permite
+ * `custom_attributes`; leído en su código, NV-8 se confirma en el smoke).
+ */
 export async function crearConversacionPortal(
   cfg: CuentaChatwoot,
-  datos: { inboxId: number; contactoId: number; sourceId: string },
+  datos: { inboxId: number; contactoId: number; sourceId: string; atributos?: Record<string, string> },
 ): Promise<ChatwootResult<number>> {
   const r = await llamarCuenta(cfg, "conversations", {
     method: "POST",
-    body: { source_id: datos.sourceId, inbox_id: datos.inboxId, contact_id: datos.contactoId, status: "open" },
+    body: {
+      source_id: datos.sourceId,
+      inbox_id: datos.inboxId,
+      contact_id: datos.contactoId,
+      status: "open",
+      ...(datos.atributos ? { custom_attributes: datos.atributos } : {}),
+    },
   });
   if (!r.ok) return r;
   const id = ENTERO((r.data as { id?: unknown } | null)?.id);
@@ -380,6 +395,63 @@ export async function crearMensajeEntrante(
   if (!r.ok) return r;
   const id = ENTERO((r.data as { id?: unknown } | null)?.id);
   return id !== null ? { ok: true, data: id } : { ok: false, error: "respuesta_invalida" };
+}
+
+/** Un archivo que va a Chatwoot: nombre, tipo real y contenido. */
+export interface ArchivoSaliente {
+  nombre: string;
+  tipo: string;
+  bytes: Uint8Array;
+}
+
+/** Un video de 50 MB no sube en los 10 s de las demás llamadas. */
+const TIMEOUT_ARCHIVOS_MS = 45_000;
+
+/**
+ * SDD-0719 §4.4: el mensaje del cliente con archivos, `incoming` y público, por `multipart/form-data`
+ * con `attachments[]` y el mismo `source_id = dtd:<id del mensaje>`. En Chatwoot 4.20.1 el controlador
+ * de mensajes pasa todos los parámetros a `Messages::MessageBuilder`, que toma `params[:attachments]`
+ * y `params[:source_id]` (leído en su código, NV-1 se confirma en el smoke). El tipo de cada parte es
+ * el que Chatwoot usa para decidir si es imagen, video o archivo (`FileTypeHelper#file_type`).
+ */
+export async function crearMensajeEntranteConArchivos(
+  cfg: CuentaChatwoot,
+  conversacionId: number,
+  datos: { texto: string; sourceId: string; archivos: ArchivoSaliente[] },
+): Promise<ChatwootResult<number>> {
+  const form = new FormData();
+  form.append("content", datos.texto);
+  form.append("message_type", "incoming");
+  form.append("private", "false");
+  form.append("source_id", datos.sourceId);
+  for (const a of datos.archivos) {
+    // Sin copiar: los bytes vienen de un ArrayBuffer propio (depósito o descarga), nunca compartido.
+    form.append("attachments[]", new Blob([a.bytes as Uint8Array<ArrayBuffer>], { type: a.tipo }), a.nombre);
+  }
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), TIMEOUT_ARCHIVOS_MS);
+  try {
+    const res = await fetch(`${cfg.origin}/api/v1/accounts/${cfg.accountId}/conversations/${conversacionId}/messages`, {
+      method: "POST",
+      // Sin Content-Type: fetch pone el de multipart con su separador.
+      headers: { api_access_token: cfg.token, Accept: "application/json" },
+      body: form,
+      signal: ctrl.signal,
+      cache: "no-store",
+      redirect: "error",
+    });
+    if (!res.ok) {
+      const error: ChatwootError =
+        res.status === 401 || res.status === 403 ? "no_autorizado" : res.status === 404 ? "no_encontrado" : `http_${res.status}`;
+      return { ok: false, error };
+    }
+    const id = ENTERO(((await res.json().catch(() => null)) as { id?: unknown } | null)?.id);
+    return id !== null ? { ok: true, data: id } : { ok: false, error: "respuesta_invalida" };
+  } catch {
+    return { ok: false, error: "red" };
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 // ─── La vuelta del portal (SDD-0586, 10.5, PR 1b: E10-D37 y E10-D38) ────────

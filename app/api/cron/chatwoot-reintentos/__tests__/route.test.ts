@@ -16,6 +16,7 @@ const m = vi.hoisted(() => ({
   enviarPortal: vi.fn(),
   avisarPortal: vi.fn(),
   conciliarPortal: vi.fn(),
+  purgarSoporte: vi.fn(),
 }));
 vi.mock("@/lib/db/admin", () => ({
   createAdminClient: () => {
@@ -24,13 +25,17 @@ vi.mock("@/lib/db/admin", () => ({
   },
 }));
 vi.mock("@/lib/studio/chatwoot/webhook-procesar", () => ({ reprocesarEventosChatwoot: m.reprocesar }));
-vi.mock("@/lib/studio/chatwoot/purga", () => ({ purgarBandejaChatwoot: m.purgarBandeja, purgarBajasVencidas: m.purgarBajas }));
+vi.mock("@/lib/studio/chatwoot/purga", () => ({
+  purgarBandejaChatwoot: m.purgarBandeja,
+  purgarBajasVencidas: m.purgarBajas,
+  purgarSoporteCasos: m.purgarSoporte,
+}));
 vi.mock("@/lib/studio/chatwoot/config", () => ({ chatwootConfig: () => ({ cfg: true }), chatwootServicioUserId: () => 1 }));
 vi.mock("@/lib/studio/chatwoot/enrutar", () => ({ purgarEnrutamientoChatwoot: m.purgar }));
 vi.mock("@/lib/studio/chatwoot/portal", () => ({ enviarPortalPendientes: m.enviarPortal, avisarRezagoPortal: m.avisarPortal }));
 vi.mock("@/lib/studio/chatwoot/portal-conciliar", () => ({ conciliarPortal: m.conciliarPortal }));
 
-import { GET, POST } from "../route";
+import { CANDADO_VENCE_MS, GET, POST } from "../route";
 
 const pedir = (auth?: string) =>
   new NextRequest("https://dtdcargo.test/api/cron/chatwoot-reintentos", { headers: auth ? { authorization: auth } : {} });
@@ -44,6 +49,7 @@ beforeEach(() => {
   m.enviarPortal.mockReset().mockResolvedValue({ tomados: 2, enviados: 2, fallidos: 0 });
   m.avisarPortal.mockReset().mockResolvedValue({ avisados: 0, sinLlegar: 0, atascados: 0 });
   m.conciliarPortal.mockReset().mockResolvedValue({ hilos: 3, traidas: 1, completos: 3, faltanPaginas: 0, fallidos: 0 });
+  m.purgarSoporte.mockReset().mockResolvedValue({ vacios: 1, vencidos: 2, barridos: 3, fallidos: 0 });
   vi.stubEnv("CRON_SECRET", "cron-sintetico");
 });
 afterEach(() => vi.unstubAllEnvs());
@@ -61,6 +67,7 @@ describe("GET /api/cron/chatwoot-reintentos (SDD-0585)", () => {
     expect(m.enviarPortal).not.toHaveBeenCalled();
     expect(m.avisarPortal).not.toHaveBeenCalled();
     expect(m.conciliarPortal).not.toHaveBeenCalled();
+    expect(m.purgarSoporte).not.toHaveBeenCalled();
   });
 
   it("con el secreto: reprocesa y devuelve el resumen", async () => {
@@ -77,6 +84,7 @@ describe("GET /api/cron/chatwoot-reintentos (SDD-0585)", () => {
       portal: { tomados: 2, enviados: 2, fallidos: 0 },
       avisoPortal: { avisados: 0, sinLlegar: 0, atascados: 0 },
       conciliacionPortal: { hilos: 3, traidas: 1, completos: 3, faltanPaginas: 0, fallidos: 0 },
+      purgaSoporte: { vacios: 1, vencidos: 2, barridos: 3, fallidos: 0 },
     });
     expect(m.reprocesar).toHaveBeenCalledWith({ fake: true });
     // SDD-0585 2.7: las purgas usan el mismo cliente admin y la config de Chatwoot.
@@ -115,7 +123,77 @@ describe("GET /api/cron/chatwoot-reintentos (SDD-0585)", () => {
     expect(await r.json()).toMatchObject({ ok: true, portal: { omitido: "error" }, avisoPortal: { omitido: "error" } });
   });
 
+  it("SDD-0719: purga los archivos de los casos con el mismo cliente admin, después de la conciliación", async () => {
+    await GET(pedir("Bearer cron-sintetico"));
+    expect(m.purgarSoporte).toHaveBeenCalledWith({ fake: true });
+    expect(m.conciliarPortal.mock.invocationCallOrder[0]).toBeLessThan(m.purgarSoporte.mock.invocationCallOrder[0]);
+  });
+
+  it("SDD-0719: si la purga de los casos lanza, el cron sigue y lo informa con un código", async () => {
+    m.purgarSoporte.mockRejectedValueOnce(new Error("caída"));
+    const r = await GET(pedir("Bearer cron-sintetico"));
+    expect(r.status).toBe(200);
+    expect(await r.json()).toMatchObject({ ok: true, purgaSoporte: { omitido: "error" } });
+  });
+
   it("POST hace lo mismo que GET", async () => {
     expect((await POST(pedir("Bearer cron-sintetico"))).status).toBe(200);
+  });
+
+  it("SDD-0719: una corrida a la vez; la que llega mientras otra corre responde en_curso sin tocar nada", async () => {
+    let soltar!: () => void;
+    m.reprocesar.mockImplementationOnce(() => new Promise((r) => (soltar = () => r({ tomados: 0, procesados: 0, fallidos: 0 }))));
+    const primera = GET(pedir("Bearer cron-sintetico"));
+    await new Promise((r) => setTimeout(r, 0));
+    const segunda = await GET(pedir("Bearer cron-sintetico"));
+    expect(await segunda.json()).toEqual({ ok: true, omitido: "en_curso" });
+    expect(m.reprocesar).toHaveBeenCalledTimes(1);
+    soltar();
+    expect((await primera).status).toBe(200);
+    // Terminada, la siguiente corre.
+    expect(await (await GET(pedir("Bearer cron-sintetico"))).json()).toMatchObject({ ok: true, tomados: 2 });
+  });
+
+  it("SDD-0719: la omisión deja un log con código; la marca vence a los 10 min y una corrida vieja no suelta la nueva", async () => {
+    const aviso = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const t0 = Date.parse("2026-12-01T12:00:00.000Z");
+    const reloj = vi.spyOn(Date, "now").mockReturnValue(t0);
+    try {
+      const soltar: Array<() => void> = [];
+      const colgada = () => new Promise((r) => soltar.push(() => r({ tomados: 0, procesados: 0, fallidos: 0 })));
+      m.reprocesar.mockImplementationOnce(colgada).mockImplementationOnce(colgada);
+      const vieja = GET(pedir("Bearer cron-sintetico"));
+      await new Promise((r) => setTimeout(r, 0));
+
+      // Antes de vencer: omite, con su código.
+      reloj.mockReturnValue(t0 + CANDADO_VENCE_MS - 1);
+      expect(await (await GET(pedir("Bearer cron-sintetico"))).json()).toEqual({ ok: true, omitido: "en_curso" });
+      expect(aviso).toHaveBeenCalledWith("[chatwoot-reintentos] corrida_omitida_en_curso");
+      expect(m.reprocesar).toHaveBeenCalledTimes(1);
+
+      // Vencida: corre igual y lo deja dicho.
+      reloj.mockReturnValue(t0 + CANDADO_VENCE_MS);
+      const nueva = GET(pedir("Bearer cron-sintetico"));
+      await new Promise((r) => setTimeout(r, 0));
+      expect(m.reprocesar).toHaveBeenCalledTimes(2);
+      expect(aviso).toHaveBeenCalledWith("[chatwoot-reintentos] candado_vencido_corre_igual");
+
+      // La vieja termina: la marca sigue siendo de la nueva.
+      soltar[0]();
+      expect((await vieja).status).toBe(200);
+      expect(await (await GET(pedir("Bearer cron-sintetico"))).json()).toEqual({ ok: true, omitido: "en_curso" });
+      soltar[1]();
+      expect((await nueva).status).toBe(200);
+      expect(await (await GET(pedir("Bearer cron-sintetico"))).json()).toMatchObject({ ok: true, tomados: 2 });
+    } finally {
+      reloj.mockRestore();
+      aviso.mockRestore();
+    }
+  });
+
+  it("SDD-0719: si la corrida lanza, la marca se suelta", async () => {
+    m.reprocesar.mockRejectedValueOnce(new Error("caída"));
+    await expect(GET(pedir("Bearer cron-sintetico"))).rejects.toThrow("caída");
+    expect((await GET(pedir("Bearer cron-sintetico"))).status).toBe(200);
   });
 });

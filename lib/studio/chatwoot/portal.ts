@@ -4,9 +4,12 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { after } from "next/server";
 
 import { createAdminClient } from "@/lib/db/admin";
+import { archivosDeMensajes } from "@/lib/portal/soporte-casos/base";
+import { depositoDeSupabase } from "@/lib/portal/soporte-casos/deposito";
 import { listFeatureFlags } from "@/lib/studio/feature-flags-queries";
 import { drainOperarioPushOutbox, enqueueUserPush } from "@/lib/studio/notify/operario-push-outbox";
 import type { ChatwootError } from "./chatwoot-types";
+import { conTurnoDeVideo } from "./adjuntos";
 import { chatwootPortalConfig, type ChatwootPortalConfig } from "./config";
 import {
   buscarContactoPortal,
@@ -14,8 +17,10 @@ import {
   crearContactoPortal,
   crearConversacionPortal,
   crearMensajeEntrante,
+  crearMensajeEntranteConArchivos,
   envioIncierto,
   listarConversacionesContacto,
+  type ArchivoSaliente,
   type ContactoPortal,
 } from "./router-api";
 
@@ -43,9 +48,25 @@ import {
  * Mark, ni el client_id, que este archivo nunca recibe. En los logs, solo códigos.
  *
  * Con el flag `chatwoot_portal` apagado o sin `chatwootPortalConfig()`, no hace nada.
+ *
+ * SDD-0719 §4.4, los casos del portal (con la 0576; sin ella, las columnas nuevas no vienen y todo
+ * sigue como arriba):
+ *
+ *   · La conversación de un caso nace con los atributos `caso` (el código) y `titulo`, y su primer
+ *     mensaje va encabezado con «Caso <código> · <título>». Después de un incierto se reusa solo la
+ *     conversación de SU caso (atributo `caso`), no la de otro caso del mismo cliente.
+ *   · Un mensaje con archivos sale por multipart, con los bytes del depósito `soporte-adjuntos` leídos
+ *     con la credencial de servicio. Un archivo ya purgado por la conservación no va: el texto lleva
+ *     la línea «(archivo vencido)».
+ *   · La cola reclama a lo sumo `VIDEOS_POR_CORRIDA` mensajes con video por corrida (memoria y tiempo).
+ *   · Un hilo nuevo cuyo cliente ya tiene contacto (lo creó otro hilo de la misma tanda) lo lee de la
+ *     base antes de crear otro.
+ *
+ * Al contacto siguen sin ir teléfono, correo, cédula o RIF ni Shipping Mark (E10-D35): el título y la
+ * descripción los escribe el cliente para el equipo.
  */
 
-/** Fila de `chatwoot_portal_tomar`. */
+/** Fila de `chatwoot_portal_tomar`. Las cinco últimas, desde la 0576 (SDD-0719). */
 interface Tomado {
   mensaje_id: string;
   hilo_id: string;
@@ -58,6 +79,21 @@ interface Tomado {
   contacto_id: number | null;
   contacto_source_id: string | null;
   conversacion_id: number | null;
+  con_archivos?: boolean | null;
+  con_video?: boolean | null;
+  primero?: boolean | null;
+  caso_codigo?: string | null;
+  caso_titulo?: string | null;
+}
+
+/** SDD-0719: cuántos mensajes con video toma una corrida. Un video pesa hasta 50 MB en memoria. */
+export const VIDEOS_POR_CORRIDA = 1;
+export const LINEA_ARCHIVO_VENCIDO = "(archivo vencido)";
+
+/** «Caso RC-2026-001 · Título»: el encabezado del primer mensaje de un caso en Chatwoot. */
+export function encabezadoDelCaso(codigo: string, titulo: string | null | undefined): string {
+  const t = titulo?.trim();
+  return t ? `Caso ${codigo} · ${t}` : `Caso ${codigo}`;
 }
 
 export interface ResultadoEnvioPortal {
@@ -108,15 +144,22 @@ async function vincular(
   if (error) throw new Error(`chatwoot_portal_vincular: ${error.code ?? "sin código"}`);
 }
 
-/** La conversación de la bandeja que un intento incierto ya creó: la más nueva que no tiene hilo. */
+/**
+ * La conversación de la bandeja que un intento incierto ya creó: la más nueva que no tiene hilo. Con
+ * casos (SDD-0719), solo la que lleva el atributo `caso` de este hilo; para el hilo sin caso, solo la
+ * que no lo lleva: un cliente con dos casos no se queda con la conversación del otro.
+ */
 async function conversacionSinHilo(
   admin: SupabaseClient,
   cfg: ChatwootPortalConfig,
   contactoId: number,
+  caso: string | null,
 ): Promise<{ ok: true; id: number | null } | { ok: false; error: ChatwootError }> {
   const r = await listarConversacionesContacto(cfg, contactoId);
   if (!r.ok) return r;
-  const candidatas = r.data.filter((c) => c.inboxId === cfg.inboxPortalId).map((c) => c.id);
+  const candidatas = r.data
+    .filter((c) => c.inboxId === cfg.inboxPortalId && (c.caso ?? null) === caso)
+    .map((c) => c.id);
   if (candidatas.length === 0) return { ok: true, id: null };
   const { data, error } = await admin
     .from("chatwoot_portal_hilos")
@@ -129,12 +172,70 @@ async function conversacionSinHilo(
   return { ok: true, id: libres[0] ?? null };
 }
 
+/**
+ * El contacto que otro hilo del mismo cliente ya guardó después de que esta fila se tomó (dos hilos
+ * nuevos de un cliente en la misma tanda: los dos llegan con el contacto nulo). Por el identificador,
+ * que es único: este archivo nunca recibe el client_id.
+ */
+async function contactoGuardado(
+  admin: SupabaseClient,
+  cfg: ChatwootPortalConfig,
+  identificador: string,
+): Promise<ContactoPortal | null> {
+  const { data, error } = await admin
+    .from("chatwoot_portal_contactos")
+    .select("chatwoot_contact_id, chatwoot_source_id")
+    .eq("tenant_id", cfg.tenantId)
+    .eq("identificador", identificador)
+    .limit(1);
+  if (error) throw new Error(`chatwoot_portal_contactos: ${error.code ?? "sin código"}`);
+  const fila = ((data ?? []) as { chatwoot_contact_id: number | null; chatwoot_source_id: string | null }[])[0];
+  return fila && fila.chatwoot_contact_id !== null && fila.chatwoot_source_id
+    ? { contactoId: Number(fila.chatwoot_contact_id), sourceId: fila.chatwoot_source_id }
+    : null;
+}
+
+/**
+ * Lo que sale a Chatwoot de un mensaje: el texto (con el encabezado del caso si es el primero) y los
+ * archivos del depósito. Un archivo purgado agrega «(archivo vencido)» al texto. `null`: un archivo
+ * que debería estar no se pudo leer (se reintenta).
+ */
+async function contenidoDelMensaje(
+  admin: SupabaseClient,
+  cfg: ChatwootPortalConfig,
+  fila: Tomado,
+): Promise<{ texto: string; archivos: ArchivoSaliente[] } | null> {
+  const partes: string[] = [];
+  if (fila.caso_codigo && fila.primero) partes.push(encabezadoDelCaso(fila.caso_codigo, fila.caso_titulo));
+  if (fila.cuerpo.trim() !== "") partes.push(fila.cuerpo);
+  const archivos: ArchivoSaliente[] = [];
+  if (fila.con_archivos) {
+    const filas = await archivosDeMensajes(admin, { tenantId: cfg.tenantId, mensajeIds: [fila.mensaje_id] });
+    if (filas === null) throw new Error("archivos_de_mensaje");
+    const deposito = depositoDeSupabase(admin);
+    const vencidos: string[] = [];
+    for (const a of filas) {
+      if (a.vencido) {
+        vencidos.push(LINEA_ARCHIVO_VENCIDO);
+        continue;
+      }
+      const bytes = await deposito.descargar(a.ruta);
+      if (!bytes) return null;
+      archivos.push({ nombre: a.nombre, tipo: a.tipo, bytes });
+    }
+    if (vencidos.length > 0) partes.push(vencidos.join("\n"));
+  }
+  return { texto: partes.join("\n\n"), archivos };
+}
+
 async function enviarUno(admin: SupabaseClient, cfg: ChatwootPortalConfig, fila: Tomado): Promise<Intento> {
+  const caso = fila.caso_codigo ?? null;
   // 1. El contacto.
   let contacto: ContactoPortal | null =
     fila.contacto_id !== null && fila.contacto_source_id !== null
       ? { contactoId: Number(fila.contacto_id), sourceId: fila.contacto_source_id }
       : null;
+  if (!contacto) contacto = await contactoGuardado(admin, cfg, fila.identificador);
   if (!contacto) {
     const identificador = identificadorDe(fila.identificador);
     if (fila.verificar) {
@@ -167,7 +268,7 @@ async function enviarUno(admin: SupabaseClient, cfg: ChatwootPortalConfig, fila:
   let conversacionId = fila.conversacion_id === null ? null : Number(fila.conversacion_id);
   if (conversacionId === null) {
     if (fila.verificar) {
-      const libre = await conversacionSinHilo(admin, cfg, contacto.contactoId);
+      const libre = await conversacionSinHilo(admin, cfg, contacto.contactoId, caso);
       if (!libre.ok) return falloLectura("conversacion", libre.error);
       conversacionId = libre.id;
     }
@@ -176,6 +277,7 @@ async function enviarUno(admin: SupabaseClient, cfg: ChatwootPortalConfig, fila:
         inboxId: cfg.inboxPortalId,
         contactoId: contacto.contactoId,
         sourceId: contacto.sourceId,
+        ...(caso ? { atributos: { caso, titulo: fila.caso_titulo?.trim() || caso } } : {}),
       });
       if (!c.ok) return falloPost("conversacion", c.error);
       conversacionId = c.data;
@@ -190,8 +292,23 @@ async function enviarUno(admin: SupabaseClient, cfg: ChatwootPortalConfig, fila:
     if (!b.ok) return falloLectura("mensaje", b.error);
     if (b.data !== null) return { ok: true, chatwootMessageId: b.data };
   }
-  const m = await crearMensajeEntrante(cfg, conversacionId, { texto: fila.cuerpo, sourceId });
-  return m.ok ? { ok: true, chatwootMessageId: m.data } : falloPost("mensaje", m.error);
+  // Sin la 0576 no vienen las columnas de los casos: el texto sale como hoy.
+  if (fila.caso_codigo === undefined && fila.con_archivos === undefined) {
+    const m = await crearMensajeEntrante(cfg, conversacionId, { texto: fila.cuerpo, sourceId });
+    return m.ok ? { ok: true, chatwootMessageId: m.data } : falloPost("mensaje", m.error);
+  }
+  const destino = conversacionId;
+  // Un mensaje con video espera su turno en el proceso: leerlo del depósito y subirlo, de a uno.
+  return conTurnoDeVideo(fila.con_video === true, async (): Promise<Intento> => {
+    const contenido = await contenidoDelMensaje(admin, cfg, fila);
+    // Un archivo que no está en el depósito: no sale incompleto; se reintenta y, si sigue, queda atascado.
+    if (!contenido) return { ok: false, codigo: "mensaje_archivo_no_disponible", incierto: false };
+    const m =
+      contenido.archivos.length > 0
+        ? await crearMensajeEntranteConArchivos(cfg, destino, { texto: contenido.texto, sourceId, archivos: contenido.archivos })
+        : await crearMensajeEntrante(cfg, destino, { texto: contenido.texto, sourceId });
+    return m.ok ? { ok: true, chatwootMessageId: m.data } : falloPost("mensaje", m.error);
+  });
 }
 
 async function marcar(admin: SupabaseClient, cfg: ChatwootPortalConfig, fila: Tomado, r: Intento): Promise<void> {
@@ -228,12 +345,20 @@ export async function enviarPortalPendientes(
   const inicio = Date.now();
   const presupuesto = opciones.presupuestoMs ?? PRESUPUESTO_MS;
   const maxVueltas = opciones.maxVueltas ?? 10;
+  // SDD-0719: los mensajes con video que quedan por tomar en esta corrida. Sin la 0576 la cola no
+  // conoce `p_max_videos` (PGRST202): se llama como antes y no hay videos que contar.
+  let videosLibres = VIDEOS_POR_CORRIDA;
+  let conTopeDeVideos = true;
   for (let vuelta = 0; vuelta < maxVueltas && Date.now() - inicio < presupuesto; vuelta += 1) {
-    const { data, error } = await admin.rpc("chatwoot_portal_tomar", {
-      p_tenant_id: cfg.tenantId,
-      p_limite: opciones.limite ?? 10,
-      p_conversation_id: opciones.hiloId ?? null,
-    });
+    const base = { p_tenant_id: cfg.tenantId, p_limite: opciones.limite ?? 10, p_conversation_id: opciones.hiloId ?? null };
+    let { data, error } = await admin.rpc(
+      "chatwoot_portal_tomar",
+      conTopeDeVideos ? { ...base, p_max_videos: videosLibres } : base,
+    );
+    if (error?.code === "PGRST202" && conTopeDeVideos) {
+      conTopeDeVideos = false;
+      ({ data, error } = await admin.rpc("chatwoot_portal_tomar", base));
+    }
     if (error) {
       // Sin la migración (o con la base caída) no rompe: lo intenta la próxima corrida.
       console.warn(`[chatwoot-portal] chatwoot_portal_tomar: ${error.code ?? "sin código"}`);
@@ -243,6 +368,7 @@ export async function enviarPortalPendientes(
     if (filas.length === 0) break;
     for (const fila of filas) {
       resultado.tomados += 1;
+      if (fila.con_video) videosLibres = Math.max(0, videosLibres - 1);
       let r: Intento;
       try {
         r = await enviarUno(admin, cfg, fila);
