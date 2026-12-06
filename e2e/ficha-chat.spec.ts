@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { requiereSupabase } from "./_helpers/supabase";
+import { chatwootOriginFromEnv } from "../lib/runtime/chatwoot-origin";
 
 /**
  * SDD-0585 · paso 2.6 · QA de navegadores de la Ficha DTD (`/studio/ficha-chat`),
@@ -34,8 +35,10 @@ test.describe("SDD-0585 · Ficha DTD en el navegador", () => {
     expect(r.status()).toBe(200);
     const csp = r.headers()["content-security-policy"] ?? "";
     // SDD-0680: validar toda la directiva y su unicidad, sin ampliar orígenes.
-    const ancestros = csp.split(";").map((d) => d.trim()).filter((d) => /^frame-ancestors(?:\s|$)/.test(d));
-    expect(ancestros).toEqual(["frame-ancestors 'self' https://chat.dtdcargo.com"]);
+    const ancestros = csp.split(";").map((d) => d.trim())
+      .filter((d) => /^frame-ancestors(?:\s|$)/i.test(d))
+      .map((d) => d.replace(/^frame-ancestors/i, "frame-ancestors"));
+    expect(ancestros).toEqual([`frame-ancestors 'self' ${chatwootOriginFromEnv()}`]);
     expect(csp).not.toContain("frame-ancestors 'none'");
     expect(r.headers()["x-frame-options"]).toBeUndefined();
   });
