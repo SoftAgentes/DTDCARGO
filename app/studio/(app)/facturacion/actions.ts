@@ -719,6 +719,7 @@ export async function registerPayment(
   id: string,
   payload: {
     amount: number;
+    amountCurrency?: "USD" | "original";
     cashAccountId: string;
     method?: PaymentMethod;
     receivedAt?: string;
@@ -741,6 +742,7 @@ export async function registerPayment(
 
   const result = await registerCollectionFor(supabase, id, {
     amount: payload.amount,
+    amountCurrency: payload.amountCurrency,
     cashAccountId: payload.cashAccountId,
     method: payload.method,
     receivedAt,

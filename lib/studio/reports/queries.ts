@@ -878,8 +878,8 @@ export async function cashflowReport(
     totalCollected: Math.round(totalCollected * 100) / 100,
     outstanding: kpis.outstanding,
     overdue: kpis.overdue,
-    outstandingOtras: kpis.otrasMonedas.outstanding,
-    overdueOtras: kpis.otrasMonedas.overdue,
+    outstandingSinTasa: kpis.sinTasa.outstanding,
+    overdueSinTasa: kpis.sinTasa.overdue,
     facturasSinTasa,
     recibosSinTasa,
   };

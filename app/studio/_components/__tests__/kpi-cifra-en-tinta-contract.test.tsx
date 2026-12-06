@@ -121,8 +121,8 @@ describe("SDD-0686 · cifras KPI en tinta (Sam, opción A)", () => {
   it.each([
     [
       "app/studio/(app)/facturacion/[code]/page.tsx",
-      'font: "900 42px/1 var(--f-display)",\n                color: "var(--ink-side-strong)",\n                letterSpacing: "-0.02em",\n                marginTop: 8,\n              }}\n            >\n              {fmtMontoEnMoneda(balance, invoice.currency)}',
-      'font: "900 42px/1 var(--f-display)",\n                color: balance > 0 ? "var(--ink-side-strong)" : "var(--success)",\n                letterSpacing: "-0.02em",\n                marginTop: 8,\n              }}\n            >\n              {fmtMontoEnMoneda(balance, invoice.currency)}',
+      'font: "900 42px/1 var(--f-display)",\n                color: "var(--ink-side-strong)",\n                letterSpacing: "-0.02em",\n                marginTop: 8,\n              }}\n            >\n              {fmtDocEnDolares(balance, invoice)}',
+      'font: "900 42px/1 var(--f-display)",\n                color: balance > 0 ? "var(--ink-side-strong)" : "var(--success)",\n                letterSpacing: "-0.02em",\n                marginTop: 8,\n              }}\n            >\n              {fmtDocEnDolares(balance, invoice)}',
     ],
   ])("mutante: una cifra destacada en color de estado se detecta (%s)", (objetivo, de, a) => {
     const original = leer(objetivo);

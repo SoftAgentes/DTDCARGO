@@ -36,7 +36,5 @@
     "AL APLICAR una que estaba en `pendingBelowCutoff`: sacala de ahí (ya no es una espera)."
   ],
   "cutoff": 238,
-  "pendingBelowCutoff": {
-    "0575_ov_facturas_moneda_y_tasa": "PENDIENTE DE APLICAR — SDD-0687 (addendum OV), Órdenes de venta › drawer › facturas en dólares con su tasa. Sam (2026-12-01): «Sí, prepárala». Reemplaza sales_order_invoice_refs(uuid[]) de la 0413 (drop + create, sin cascade: cambia el tipo de retorno) con la MISMA firma, SECURITY DEFINER, search_path vacío, filtro de tenant y soft-delete, permiso efectivo de sales-orders, tope de 500 y grants (authenticated sí, anon no); solo agrega currency text y fx_rate numeric al final del retorno. Su preflight exige la forma exacta de la 0413 e invoices.currency/fx_rate; su postflight comprueba forma, SECURITY DEFINER, search_path y ACL. No crea tablas, no toca datos ni policies; lock_timeout 5 s. ORDEN migrate-first: APLICAR ANTES de publicar la web con esta PR; sin la 0575 la pantalla se ve como hoy (todo como USD), sin error. Contrato: supabase/tests/0575_ov_facturas_moneda_y_tasa.test.sql (también en PGlite: lib/studio/__tests__/ov-facturas-moneda-y-tasa.pglite.test.ts). Desarme: drop function public.sales_order_invoice_refs(uuid[]) y volver a correr el cuerpo de la 0413. Requiere OK nominal de Sam y docs/runbooks/aplicar-migraciones-prod.md. Aplicar individualmente con name exacto 0575_ov_facturas_moneda_y_tasa. Retirar esta entrada únicamente tras aplicación y verificación autorizadas."
-  }
+  "pendingBelowCutoff": {}
 }

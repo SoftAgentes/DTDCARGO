@@ -54,6 +54,8 @@ vi.mock("../_components/PendingAcceptanceCard", () => ({
 
 import { PortalInvoicesUnavailableError } from "@/lib/portal/portal-queries";
 import PortalInvoicesPage from "./page";
+import { AVISO_SIN_TASA, facturasEnDolares } from "@/lib/portal/facturas-en-dolares";
+import type { PortalInvoiceRow } from "@/lib/portal/portal-types";
 
 const PENDIENTE = { code: "F-2026-0007", baseAmount: 876.78, totalAmount: 876.78, currency: "USD", shipmentCode: "DTD-A116-06", cbm: 1.022, weightKg: 408.55 };
 
@@ -233,31 +235,33 @@ describe("/portal/facturas · las anuladas no son deuda (SDD-0556)", () => {
   });
 });
 
-describe("/portal/facturas · facturas en dólares y en bolívares (SDD-0687 §20)", () => {
-  it("los KPI traen las dos monedas, cada una en la suya, y no las suman", async () => {
-    // Antes: solo «VES 5.220,00» y el saldo en USD quedaba fuera.
-    h.facturas = [
+describe("/portal/facturas · todo en dólares, con la tasa de cada factura (SDD-0687 §23)", () => {
+  // Las filas llegan como las entrega `listMyInvoices`: ya pasadas por
+  // `facturasEnDolares` con la tasa guardada en cada factura.
+  it("una factura VES con tasa suma en dólares: un solo total, sin bolívares", async () => {
+    h.facturas = facturasEnDolares([
       factura({ code: "F-USD", currency: "USD", total: 1000, paid: 0 }),
-      factura({ code: "F-VES", currency: "VES", total: 5220, paid: 0 }),
-    ];
+      // 5.220 Bs a 36,5 = USD 143,01.
+      factura({ code: "F-VES", currency: "VES", fxRate: 36.5, total: 5220, paid: 0 }),
+    ] as PortalInvoiceRow[]);
     await abrir();
-    const saldo = kpi("Saldo pendiente");
-    expect(saldo).toHaveTextContent("VES 5.220,00");
-    expect(saldo).toHaveTextContent("USD 1.000,00");
-    expect(kpi("Total facturado")).toHaveTextContent("USD 1.000,00");
-    expect(kpi("Total facturado")).toHaveTextContent("VES 5.220,00");
+    expect(kpi("Saldo pendiente")).toHaveTextContent("USD 1.143,01");
+    expect(kpi("Total facturado")).toHaveTextContent("USD 1.143,01");
+    expect(screen.queryByText(/5\.220/)).toBeNull();
     expect(screen.queryByText(/6\.220/)).toBeNull();
-    expect(screen.getByText(/cada monto va en la suya/)).toBeInTheDocument();
+    expect(screen.queryByText(/cada monto va en la suya/)).toBeNull();
   });
 
-  it("el saldo deja fuera la moneda que ya está pagada", async () => {
-    h.facturas = [
-      factura({ code: "F-USD", currency: "USD", total: 1000, paid: 1000, status: "pagada" }),
-      factura({ code: "F-VES", currency: "VES", total: 5220, paid: 0 }),
-    ];
+  it("una factura VES sin tasa va aparte, en su moneda y marcada «Sin tasa», fuera del total", async () => {
+    h.facturas = facturasEnDolares([
+      factura({ code: "F-USD", currency: "USD", total: 1000, paid: 0 }),
+      factura({ code: "F-VES", currency: "VES", fxRate: null, total: 5220, paid: 0 }),
+    ] as PortalInvoiceRow[]);
     await abrir();
-    expect(kpi("Saldo pendiente")).toHaveTextContent("VES 5.220,00");
-    expect(kpi("Saldo pendiente")).not.toHaveTextContent("USD");
-    expect(kpi("Pagado")).toHaveTextContent("USD 1.000,00");
+    const saldo = kpi("Saldo pendiente");
+    expect(saldo).toHaveTextContent("USD 1.000,00");
+    expect(saldo).toHaveTextContent("Bs. 5.220,00 · Sin tasa");
+    expect(screen.queryByText(/6\.220/)).toBeNull();
+    expect(screen.getByText(AVISO_SIN_TASA)).toBeInTheDocument();
   });
 });

@@ -257,7 +257,7 @@ describe("computeCollectionKpis", () => {
     expect(kpis.tasaCobro).toBe(33);
   });
 
-  it("SDD-0687 §20 · una factura VES no suma a los KPI en dólares: va aparte, sin convertir", () => {
+  it("SDD-0687 §23 · una factura VES suma a los KPI en dólares con SU tasa, nunca sus bolívares", () => {
     const mixtas = computeCollectionKpis(
       buildReceivablesQueue(
         [
@@ -276,13 +276,40 @@ describe("computeCollectionKpis", () => {
         TODAY,
       ),
     );
-    expect(mixtas.porCobrar).toBe(1000);
-    expect(mixtas.vencido).toBe(1000);
-    expect(mixtas.otrasMonedas.porCobrar).toEqual({ VES: 5220 });
-    expect(mixtas.otrasMonedas.vencido).toEqual({ VES: 5220 });
-    expect(mixtas.otrasMonedas.enPromesa).toEqual({});
+    // 1000 USD + 5220 Bs / 36,5 = 1000 + 143,01. Sumados sin convertir darían 6220.
+    expect(mixtas.porCobrar).toBe(1143.01);
+    expect(mixtas.vencido).toBe(1143.01);
+    expect(mixtas.enPromesa).toBe(0);
+    expect(mixtas.sinTasa.porCobrar).toEqual([]);
+    expect(mixtas.sinTasa.vencido).toEqual([]);
     // La tasa de cobro va sobre saldos normalizados con la tasa de cada factura.
     expect(mixtas.tasaCobro).toBe(0);
+  });
+
+  it("SDD-0687 §23 · una factura VES sin tasa no suma: va aparte, en su moneda", () => {
+    const k = computeCollectionKpis(
+      buildReceivablesQueue(
+        [
+          inv({ id: "i1", total_amount: 1000, paid_amount: 0, due_date: "2026-05-01" }),
+          inv({
+            id: "i2",
+            invoice_code: "F-2026-0002",
+            currency: "VES",
+            fx_rate: null,
+            total_amount: 5220,
+            paid_amount: 0,
+            due_date: "2026-05-01",
+          }),
+        ],
+        new Map(),
+        TODAY,
+      ),
+    );
+    expect(k.porCobrar).toBe(1000);
+    expect(k.vencido).toBe(1000);
+    expect(k.sinTasa.porCobrar).toEqual([{ currency: "VES", amount: 5220, documentos: 1 }]);
+    expect(k.sinTasa.vencido).toEqual([{ currency: "VES", amount: 5220, documentos: 1 }]);
+    expect(k.casosSinTasa).toBe(1);
   });
 
   it("SDD-0687 §20 · tasa de cobro sobre saldos normalizados: USD vencida 1000 + VES al día 3650 a 36,5 → 9 %", () => {

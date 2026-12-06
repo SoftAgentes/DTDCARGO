@@ -49,13 +49,13 @@ function factura(parcial: Partial<Invoice>): Invoice {
   };
 }
 
-const SIN_OTRAS = { billedYtd: {}, outstanding: {}, overdue: {} };
+const SIN_TASA = { billedYtd: [], outstanding: [], overdue: [] };
 
 function vista(invoices: Invoice[], kpis: InvoiceKpis = {
   billedYtd: 1234567.89,
   outstanding: 1000.25,
   overdue: 0,
-  otrasMonedas: SIN_OTRAS,
+  sinTasa: SIN_TASA,
 }) {
   render(
     <FacturacionClient
@@ -93,25 +93,38 @@ describe("SDD-0687 · cifras de Facturación", () => {
     expect(within(fila).queryByText("$-80,50")).toBeNull();
   });
 
-  it("SDD-0687 §20 · una factura VES se ve en bolívares, nunca con $", () => {
-    vista([factura({ currency: "VES", fx_rate: 36.5, total_amount: 5220, paid_amount: 0 })]);
+  it("SDD-0687 §23 · una factura VES se ve en dólares con SU tasa, nunca en Bs ni con $ sobre los Bs", () => {
+    // 5.220 Bs a 36,5 = $143,01; saldo 5.220 − 1.570 = 3.650 Bs = $100,00.
+    vista([factura({ currency: "VES", fx_rate: 36.5, total_amount: 5220, paid_amount: 1570 })]);
     const fila = screen.getByRole("link", { name: /F-2026-0687/ });
-    expect(within(fila).getAllByText("VES 5.220,00")).toHaveLength(2);
+    expect(within(fila).getByText("$143,01")).toBeInTheDocument();
+    expect(within(fila).getByText("$100,00")).toBeInTheDocument();
+    expect(within(fila).queryByText("VES 5.220,00")).toBeNull();
     expect(within(fila).queryByText("$5.220,00")).toBeNull();
   });
 
-  it("SDD-0687 §20 · los KPI en dólares no suman bolívares: van aparte", () => {
+  it("SDD-0687 §23 · una factura VES sin tasa va en su moneda con «Sin tasa», nunca con $", () => {
+    vista([factura({ currency: "VES", fx_rate: null, total_amount: 5220, paid_amount: 0 })]);
+    const fila = screen.getByRole("link", { name: /F-2026-0687/ });
+    expect(within(fila).getAllByText("Bs. 5.220,00 · Sin tasa")).toHaveLength(2);
+    expect(within(fila).queryByText("$5.220,00")).toBeNull();
+  });
+
+  it("SDD-0687 §23 · lo sin tasa queda fuera de los KPI y se avisa en su moneda", () => {
+    const sinTasa = [{ currency: "VES", amount: 5220, documentos: 1 }];
     vista([], {
       billedYtd: 1000,
       outstanding: 1000,
       overdue: 0,
-      otrasMonedas: { billedYtd: { VES: 5220 }, outstanding: { VES: 5220 }, overdue: { VES: 5220 } },
+      sinTasa: { billedYtd: sinTasa, outstanding: sinTasa, overdue: sinTasa },
     });
     expect(screen.getAllByText("$1.000")).toHaveLength(2);
     expect(screen.getByText("$0")).toBeInTheDocument();
     expect(screen.queryByText("$6.220")).toBeNull();
-    expect(screen.getAllByText("Aparte: VES 5.220")).toHaveLength(3);
-    // Un vencido solo en bolívares también pide cobro.
+    expect(
+      screen.getAllByText("Sin tasa, fuera del total: Bs. 5.220,00 (1 factura)"),
+    ).toHaveLength(3);
+    // Un vencido sin tasa también pide cobro.
     expect(screen.getByText("Requiere cobro")).toBeInTheDocument();
   });
 });

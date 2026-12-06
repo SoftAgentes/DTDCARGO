@@ -25,6 +25,7 @@ import {
   type PortalShipmentRow,
   type ProfileCompleteness,
 } from "@/lib/portal/portal-types";
+import { formatoDeFila } from "@/lib/portal/facturas-en-dolares";
 import type { ShipmentStatus } from "@/lib/shared/shipment-public";
 import { SHIPMENT_DOC_TYPE_OPTIONS } from "@/lib/studio/shipment-document-types";
 import type { SupplierView } from "@/lib/studio/prealertas/types";
@@ -227,13 +228,16 @@ function armarSaldo(k: PortalDashboardKpis): BloqueSaldo {
   if (!k.invoicesAvailable) return { disponible: false };
   return {
     disponible: true,
-    debe: k.outstandingBalance > 0,
-    // SDD-0687 §20 · cada moneda en la suya: «VES 5.220,00 y USD 1.000,00».
+    // Una deuda sin tasa también es deuda, aunque no sume en dólares.
+    debe:
+      k.outstandingBalance > 0 || k.otherCurrencies.some((o) => o.outstandingBalance > 0),
+    // SDD-0687 §23 · en dólares; lo que no tiene tasa, aparte y marcado:
+    // «USD 1.000,00 y VES 5.220,00 · Sin tasa».
     monto: [
       formatInvoiceAmount(k.outstandingBalance, k.currency),
       ...k.otherCurrencies
         .filter((o) => o.outstandingBalance > 0)
-        .map((o) => formatInvoiceAmount(o.outstandingBalance, o.currency)),
+        .map((o) => formatoDeFila(o.outstandingBalance, o)),
     ].join(" y "),
     facturasPorPagar: k.pendingInvoiceCount,
     variasMonedas: k.mixedCurrencies,
