@@ -183,6 +183,7 @@ describe("interpretarMensajePortal", () => {
       texto: TEXTO,
       tipoContenido: "text",
       adjuntos: 1,
+      archivos: [{ id: 1, tipo: null, url: null, peso: null }],
       creado: CREADO,
       agenteId: 7,
     });

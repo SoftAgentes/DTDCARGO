@@ -107,13 +107,13 @@ function base(opciones: {
   const filtros: { tabla: string; metodo: string; args: unknown[] }[] = [];
   const from = vi.fn((tabla: string) => {
     if (opciones.falla === `from:${tabla}`) {
-      const roto = { select: () => roto, eq: () => roto, is: () => roto, in: () => roto, then: (r: (v: unknown) => void) => r({ data: null, error: { code: "XX000" } }) };
+      const roto = { select: () => roto, eq: () => roto, is: () => roto, in: () => roto, limit: () => roto, then: (r: (v: unknown) => void) => r({ data: null, error: { code: "XX000" } }) };
       return roto;
     }
     const cadena: Record<string, unknown> = {
       then: (r: (v: unknown) => void) => r({ data: tablas[tabla] ?? [], error: null }),
     };
-    for (const metodo of ["select", "eq", "is", "in"]) {
+    for (const metodo of ["select", "eq", "is", "in", "limit"]) {
       cadena[metodo] = (...args: unknown[]) => {
         filtros.push({ tabla, metodo, args });
         return cadena;
@@ -205,7 +205,7 @@ describe("enviarPortalPendientes · el primer mensaje de un hilo", () => {
     const admin = base({ tandas: [[fila()]] });
     expect(await enviarPortalPendientes(admin)).toEqual({ tomados: 1, enviados: 1, fallidos: 0 });
 
-    expect(argsDe(admin, "chatwoot_portal_tomar")[0]).toEqual({ p_tenant_id: T1, p_limite: 10, p_conversation_id: null });
+    expect(argsDe(admin, "chatwoot_portal_tomar")[0]).toEqual({ p_tenant_id: T1, p_limite: 10, p_conversation_id: null, p_max_videos: 1 });
     expect(api.crearContactoPortal).toHaveBeenCalledWith(expect.objectContaining({ accountId: 1 }), {
       inboxId: INBOX_PORTAL,
       nombre: "Cliente Sintético",
@@ -444,7 +444,7 @@ describe("pedirEnvioPortal · el portal no espera a Chatwoot (E10-D24)", () => {
     expect(nextServer.after).toHaveBeenCalledOnce();
     expect(admin.rpc).not.toHaveBeenCalled();
     await (nextServer.after.mock.calls[0][0] as () => Promise<void>)();
-    expect(argsDe(admin, "chatwoot_portal_tomar")[0]).toEqual({ p_tenant_id: T1, p_limite: 1, p_conversation_id: HILO });
+    expect(argsDe(admin, "chatwoot_portal_tomar")[0]).toEqual({ p_tenant_id: T1, p_limite: 1, p_conversation_id: HILO, p_max_videos: 1 });
     expect(api.crearMensajeEntrante).toHaveBeenCalledOnce();
   });
 

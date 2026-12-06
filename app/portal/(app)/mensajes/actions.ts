@@ -6,6 +6,8 @@ import { createAdminClient } from "@/lib/db/admin";
 import { pedirEnvioPortal } from "@/lib/studio/chatwoot/portal";
 import { notifyConversationInbound } from "@/lib/studio/conversation-inbound-notify";
 import { readClientRequestId } from "@/lib/shared/client-request";
+import { COPY } from "@/lib/portal/soporte-casos/copy";
+import { esSoportePorCasos } from "@/lib/portal/soporte-casos/errores";
 
 /**
  * Canal Portal de Conversaciones (SDD-0056 · Fase 1).
@@ -21,6 +23,9 @@ import { readClientRequestId } from "@/lib/shared/client-request";
  * SDD-0586 (10.5, E10-D34): y pide el envío del hilo a Chatwoot, sin esperarlo
  * (`after()`). El mensaje ya quedó guardado: si Chatwoot no responde, lo manda el
  * cron. Con el flag `chatwoot_portal` apagado o sin configuración, no hace nada.
+ *
+ * SDD-0719: con `soporte_casos` encendido la base rechaza el mensaje (SC002) y aquí se
+ * le dice al cliente que ahora Soporte funciona por casos. Apagado, nada cambia.
  */
 
 export type PortalMessageState = {
@@ -34,7 +39,7 @@ async function postMessage(
   supabase: Awaited<ReturnType<typeof createClient>>,
   body: string,
   requestId: string | null,
-): Promise<{ failed: boolean; conversationId: unknown; replayed: boolean }> {
+): Promise<{ failed: boolean; conversationId: unknown; replayed: boolean; porCasos: boolean }> {
   if (requestId) {
     const { data, error } = await supabase.rpc("portal_post_message", {
       p_body: body,
@@ -43,11 +48,16 @@ async function postMessage(
     // Sin 0512 la firma nueva no existe: se envía como siempre, sin candado.
     if (error?.code !== "PGRST202") {
       const result = data as { conversation_id?: unknown; replayed?: unknown } | null;
-      return { failed: !!error, conversationId: result?.conversation_id, replayed: result?.replayed === true };
+      return {
+        failed: !!error,
+        conversationId: result?.conversation_id,
+        replayed: result?.replayed === true,
+        porCasos: esSoportePorCasos(error),
+      };
     }
   }
   const { data, error } = await supabase.rpc("portal_post_message", { p_body: body });
-  return { failed: !!error, conversationId: data, replayed: false };
+  return { failed: !!error, conversationId: data, replayed: false, porCasos: esSoportePorCasos(error) };
 }
 
 export async function sendPortalMessageAction(
@@ -61,12 +71,16 @@ export async function sendPortalMessageAction(
   }
 
   const supabase = await createClient();
-  const { failed, conversationId, replayed } = await postMessage(
+  const { failed, conversationId, replayed, porCasos } = await postMessage(
     supabase,
     body,
     readClientRequestId(formData),
   );
 
+  if (porCasos) {
+    revalidatePath("/portal/soporte");
+    return { error: COPY.errores.porCasosRecarga };
+  }
   if (failed) {
     return { error: "No pudimos enviar tu mensaje. Prueba de nuevo." };
   }
