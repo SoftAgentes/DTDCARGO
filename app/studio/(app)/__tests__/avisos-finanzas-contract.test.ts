@@ -69,7 +69,7 @@ const AVISOS: Record<string, number> = {
   "seniat/_components/FilingDetailDrawer.tsx": 2,
   "tarifas/_components/ImportRatesDrawer.tsx": 3,
   "tarifas/_components/RateDrawer.tsx": 2,
-  "tesoreria/_components/BillDrawer.tsx": 2,
+  "tesoreria/_components/BillDrawer.tsx": 3, // SDD-0687 §22: aviso «revisa la tasa» junto al botón
   "tesoreria/_components/SupplierDrawer.tsx": 1,
 };
 
@@ -138,11 +138,11 @@ function problemas(rel: string, fuente: string): string[] {
 }
 
 describe("SDD-0603 T4c · avisos de Finanzas y compras en <Aviso>", () => {
-  it("cubre los 47 archivos del tramo, con 44 convertidos y 63 avisos", () => {
+  it("cubre los 47 archivos del tramo, con 44 convertidos y 64 avisos", () => {
     const archivos = Object.keys(AVISOS);
     expect(archivos).toHaveLength(47);
     expect(archivos.filter((rel) => AVISOS[rel] > 0)).toHaveLength(44);
-    expect(Object.values(AVISOS).reduce((s, n) => s + n, 0)).toBe(63);
+    expect(Object.values(AVISOS).reduce((s, n) => s + n, 0)).toBe(64);
     for (const rel of Object.keys(EXCEPCIONES)) expect(archivos).toContain(rel);
   });
 

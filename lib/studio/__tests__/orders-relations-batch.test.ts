@@ -91,7 +91,7 @@ describe("referencias de facturas por orden de venta (SDD-0356)", () => {
     });
 
     expect(await listInvoicesForSalesOrder(client, "so-9")).toEqual([
-      // Fila de la RPC sin la 0575: sin moneda ni tasa, ambas null (no "" ni 0).
+      // Fila sin moneda ni tasa (la forma de la 0413): ambas null, no "" ni 0.
       {
         id: "inv-2",
         invoice_code: "FAC-0002",

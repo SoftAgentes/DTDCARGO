@@ -115,6 +115,28 @@ describe("bloques del inicio simple", () => {
     expect(r.donde.otros.map((o) => o.code)).toEqual(["DTD-9999-2-1", "DTD-9999-3-1"]);
   });
 
+  it("SDD-0687 §23 · deuda solo sin tasa: debe, y el monto la marca «Sin tasa»", () => {
+    const r = armarInicioSimple({
+      ...conDatos,
+      kpis: {
+        ...conDatos.kpis,
+        outstandingBalance: 0,
+        currency: "USD",
+        mixedCurrencies: true,
+        pendingInvoiceCount: 1,
+        otherCurrencies: [
+          { currency: "VES", invoicedTotal: 5220, outstandingBalance: 5220, sinTasa: true },
+        ],
+      },
+    });
+    expect(r.saldo).toMatchObject({
+      disponible: true,
+      debe: true,
+      monto: "USD 0,00 y Bs. 5.220,00 · Sin tasa",
+      facturasPorPagar: 1,
+    });
+  });
+
   it("SDD-0687 §20 · deuda en dos monedas: el monto trae cada una en la suya", () => {
     const r = armarInicioSimple({
       ...conDatos,

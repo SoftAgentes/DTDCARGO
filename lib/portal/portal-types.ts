@@ -303,6 +303,8 @@ export type PortalDashboardKpis = {
     currency: InvoiceCurrency;
     invoicedTotal: number;
     outstandingBalance: number;
+    /** SDD-0687 §23 · facturas sin tasa: fuera de los totales en dólares. */
+    sinTasa?: boolean;
   }[];
 };
 
@@ -444,6 +446,11 @@ export function formatInvoiceAmount(
 
 /** Una fila de "Mis facturas" (read-only). */
 export type PortalInvoiceRow = {
+  /** SDD-0687 §25 · saldo neto calculado en origen; nunca sustituye total/paid. */
+  saldoDeLectura?:
+    | { estado: "convertido"; neto: number }
+    | { estado: "sin-tasa" | "residual"; neto: number; currency: InvoiceCurrency }
+    | { estado: "no-disponible" };
   id: string;
   /** invoice_code F-YYYY-NNNN. */
   code: string;
@@ -455,6 +462,18 @@ export type PortalInvoiceRow = {
   issuedAt: string | null; // YYYY-MM-DD
   dueDate: string | null; // YYYY-MM-DD
   shipmentCode: string | null;
+  /**
+   * SDD-0687 §23 · la tasa guardada en la factura (unidades de su moneda por
+   * 1 USD). La usa `facturaEnDolares` para pasarla a dólares.
+   */
+  fxRate?: number | string | null;
+  /**
+   * SDD-0687 §23 · la factura necesita tasa y no la tiene: sigue en su moneda,
+   * se marca «Sin tasa» y no entra en los totales en dólares.
+   */
+  sinTasa?: boolean;
+  /** SDD-0687 §23 · la moneda en que se emitió, si se pasó a dólares. */
+  monedaOriginal?: InvoiceCurrency;
 };
 
 /** Detalle de UNA factura del cliente (read-only). */
@@ -474,6 +493,8 @@ export type PortalInvoiceDetail = PortalInvoiceRow & {
   fxRate: number | null;
   /** SDD-0569: fuente de la tasa (bcv, manual, operacion); null si no se guardó. */
   fxRateSource?: string | null;
+  /** 0495: `YYYY-MM-DD`, día de valor de la tasa guardada; null si no se guardó. */
+  fxRateValidOn?: string | null;
   lines: InvoiceLine[];
   shipmentId: string | null;
   notes: string | null;

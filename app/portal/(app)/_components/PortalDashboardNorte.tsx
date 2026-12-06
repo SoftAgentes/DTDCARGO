@@ -21,6 +21,7 @@ import {
   type PortalNextArrival,
   type PortalShipmentRow,
 } from "@/lib/portal/portal-types";
+import { formatoDeFila } from "@/lib/portal/facturas-en-dolares";
 import type { NavieraSnapshot } from "@/lib/studio/naviera-tracking/types";
 import type { PortalActivityItem } from "@/lib/portal/shipment-events-queries";
 import type { PortalSailing } from "@/lib/portal/next-sailing-queries";
@@ -90,7 +91,7 @@ export function PortalDashboardNorte({
   // aunque el monto de la moneda dominante diera 0: el conteo cuenta todas las
   // monedas y es la otra mitad de la verdad.
   const debe = kpis.outstandingBalance > 0 || kpis.pendingInvoiceCount > 0;
-  // SDD-0687 §20 · las otras monedas, cada una en la suya (sin convertir).
+  // SDD-0687 §23 · lo que quedó sin tasa, en su moneda y marcado «Sin tasa».
   const facturadoOtras = otrasMonedasTexto(kpis, "invoicedTotal");
   const saldoOtras = otrasMonedasTexto(kpis, "outstandingBalance");
 
@@ -502,8 +503,8 @@ function NorteKpi({
 }
 
 /**
- * SDD-0687 §20 · las cifras de las otras monedas en una línea, cada una en la
- * suya: «USD 1.000,00 · CNY 300,00». `null` si no hay ninguna con monto.
+ * SDD-0687 §23 · las cifras que no entraron en dólares, en una línea y cada
+ * una en la suya: «VES 5.220,00 · Sin tasa». `null` si no hay ninguna con monto.
  */
 function otrasMonedasTexto(
   kpis: PortalDashboardKpis,
@@ -511,7 +512,7 @@ function otrasMonedasTexto(
 ): string | null {
   const otras = (kpis.otherCurrencies ?? []).filter((o) => o[campo] > 0);
   if (otras.length === 0) return null;
-  return otras.map((o) => formatInvoiceAmount(o[campo], o.currency)).join(" · ");
+  return otras.map((o) => formatoDeFila(o[campo], o)).join(" · ");
 }
 
 function SaldoCard({ kpis }: { kpis: PortalDashboardKpis }) {

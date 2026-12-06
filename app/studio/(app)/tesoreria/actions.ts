@@ -177,7 +177,13 @@ export async function updateSupplier(
 
 export async function createBill(
   raw: Partial<BillInput>,
-): Promise<{ ok?: boolean; error?: string; billCode?: string }> {
+): Promise<{
+  ok?: boolean;
+  error?: string;
+  /** El error de cada campo, para mostrarlo debajo de él (p. ej. la tasa). */
+  fieldErrors?: Partial<Record<keyof BillInput, string>>;
+  billCode?: string;
+}> {
   const issueDate = raw?.issueDate === undefined ? fechaCaracas() : raw.issueDate;
   const supabase = await createClient();
   const denial = await moduleEditDenial(supabase, "treasury");
@@ -189,6 +195,7 @@ export async function createBill(
       : undefined;
     return {
       error: result.error ?? firstFieldError ?? "No se pudo crear la CxP.",
+      ...(result.fieldErrors ? { fieldErrors: result.fieldErrors } : {}),
     };
   }
   revalidatePath("/studio/tesoreria");
@@ -237,6 +244,8 @@ export async function registerPayment(
 ): Promise<{
   ok?: boolean;
   error?: string;
+  /** El error de cada campo, para mostrarlo debajo de él (p. ej. sin tasa). */
+  fieldErrors?: Partial<Record<keyof SupplierPaymentInput, string>>;
   paymentCode?: string;
   fullyPaid?: boolean;
 }> {
@@ -251,6 +260,7 @@ export async function registerPayment(
       : undefined;
     return {
       error: result.error ?? firstFieldError ?? "No se pudo registrar el pago.",
+      ...(result.fieldErrors ? { fieldErrors: result.fieldErrors } : {}),
     };
   }
   revalidatePath("/studio/tesoreria");

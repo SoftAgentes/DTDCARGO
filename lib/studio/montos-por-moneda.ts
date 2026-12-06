@@ -1,28 +1,33 @@
 /**
- * Montos de facturas en su moneda (SDD-0687 §20, decisión de Sam del
- * 2026-12-01: «no puede ir con signo de dólar, tiene que ir en bolívares»).
+ * Un monto en la moneda del documento, para los FORMULARIOS que escriben en
+ * esa moneda (SDD-0687 §20 y §23).
  *
- * Una factura guarda sus cifras en la moneda en que se emitió (`currency`).
- * Por eso:
- *
- * - Una cifra se muestra con la marca de SU moneda: `$1.234,50` si es USD y el
- *   código delante en las demás (`VES 5.220,00`, `CNY 300,00`), igual que el
- *   Portal y el estado de cuenta del cliente. Nunca `$` para una factura VES.
- * - Los totales no mezclan monedas: lo que va en dólares suma solo facturas
- *   USD, y cada otra moneda se suma aparte en la suya. Aquí no se convierte
- *   nada: este módulo no conoce tasas. Las pantallas que ya normalizan a USD
- *   con la tasa de la factura (Dirección, Reportes) siguen con su conversor.
+ * Desde la decisión de Sam del 2026-12-01 (noche), lo que se MUESTRA va en
+ * dólares con la tasa de cada documento: `fmtDocEnDolares` de
+ * `@/lib/shared/montos-en-dolares`. Este formateador queda solo para los
+ * sitios donde la persona teclea o confirma un monto que se guarda en la
+ * moneda de la factura (registrar un cobro, un abono, identificar un pago,
+ * crear la factura, revisar un pago reportado): ahí el monto de referencia
+ * tiene que estar en la misma moneda que el campo. Nunca `$` para una cifra
+ * en VES: `VES 5.220,00`.
  *
  * Solo presentación: lo que se guarda sigue siendo número de máquina.
  */
 import { fmtMonto, type OpcionesFormato } from "@/lib/money";
 import type { InvoiceCurrency } from "./invoice-types";
 
-/** Orden fijo en que se listan las otras monedas. */
-const ORDEN_MONEDAS: readonly InvoiceCurrency[] = ["USD", "VES", "USDT", "CNY"];
+/** Las monedas de factura que se reconocen. */
+const MONEDAS: readonly InvoiceCurrency[] = ["USD", "VES", "USDT", "CNY"];
 
-/** Suma por moneda. Una moneda ausente vale 0. */
-export type MontosPorMoneda = Partial<Record<InvoiceCurrency, number>>;
+/**
+ * La moneda de una fila; vacía o desconocida, USD (el default de la columna).
+ * La usa Órdenes de venta (`lib/studio/sales-orders/monto-factura-ov.ts`).
+ */
+export function monedaDe(currency: unknown): InvoiceCurrency {
+  return MONEDAS.includes(currency as InvoiceCurrency)
+    ? (currency as InvoiceCurrency)
+    : "USD";
+}
 
 /** Lo que va delante de la cifra: `$` para USD; el código y un espacio para el resto. */
 export function simboloDeMoneda(currency: string | null | undefined): string {
@@ -37,70 +42,4 @@ export function fmtMontoEnMoneda(
   opciones: OpcionesFormato = {},
 ): string {
   return fmtMonto(n, { ...opciones, simbolo: simboloDeMoneda(currency) });
-}
-
-/** La moneda de una fila; vacía o desconocida, USD (el default de la columna). */
-export function monedaDe(currency: unknown): InvoiceCurrency {
-  return ORDEN_MONEDAS.includes(currency as InvoiceCurrency)
-    ? (currency as InvoiceCurrency)
-    : "USD";
-}
-
-/** Suma `monto` a la moneda `currency` (muta y devuelve `montos`). */
-export function sumarEnMoneda(
-  montos: MontosPorMoneda,
-  currency: unknown,
-  monto: number,
-): MontosPorMoneda {
-  const c = monedaDe(currency);
-  montos[c] = (montos[c] ?? 0) + monto;
-  return montos;
-}
-
-function round2(n: number): number {
-  return Math.round((n + Number.EPSILON) * 100) / 100;
-}
-
-/** Redondea cada moneda a centavos y quita las que quedan en 0. */
-export function redondearMontos(montos: MontosPorMoneda): MontosPorMoneda {
-  const out: MontosPorMoneda = {};
-  for (const c of ORDEN_MONEDAS) {
-    const v = round2(montos[c] ?? 0);
-    if (v !== 0) out[c] = v;
-  }
-  return out;
-}
-
-/** Las monedas distintas de USD con monto, en orden fijo. */
-export function otrasMonedas(
-  montos: MontosPorMoneda,
-): { currency: InvoiceCurrency; monto: number }[] {
-  return ORDEN_MONEDAS.filter((c) => c !== "USD" && round2(montos[c] ?? 0) !== 0).map(
-    (c) => ({ currency: c, monto: round2(montos[c] ?? 0) }),
-  );
-}
-
-/**
- * Las otras monedas en una línea, para el sub-texto de un KPI en dólares:
- * `VES 5.220 · CNY 300`. `null` si todo es USD.
- */
-export function fmtOtrasMonedas(
-  montos: MontosPorMoneda,
-  opciones: OpcionesFormato = {},
-): string | null {
-  const otras = otrasMonedas(montos);
-  if (otras.length === 0) return null;
-  return otras.map((o) => fmtMontoEnMoneda(o.monto, o.currency, opciones)).join(" · ");
-}
-
-/**
- * El sub-texto de un KPI en dólares cuando hay facturas en otras monedas:
- * `Aparte: VES 5.220`. `null` si todo es USD.
- */
-export function textoOtrasMonedas(
-  montos: MontosPorMoneda,
-  opciones: OpcionesFormato = {},
-): string | null {
-  const otras = fmtOtrasMonedas(montos, opciones);
-  return otras ? `Aparte: ${otras}` : null;
 }

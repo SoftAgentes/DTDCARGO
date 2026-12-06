@@ -45,7 +45,7 @@ describe("montoFacturaOv", () => {
     });
   });
 
-  it("antes de la 0575 (sin moneda): se ve como USD, igual que hasta hoy", () => {
+  it("una fila sin moneda se ve como USD, el default de la columna", () => {
     expect(montoFacturaOv({ total_amount: 80, currency: null, fx_rate: null })).toEqual({
       principal: "$80,00",
       detalle: null,
