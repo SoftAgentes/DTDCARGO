@@ -487,8 +487,11 @@ describe("RBAC anti-drift · por acción (SDD-0085 · SDD-0500)", () => {
   // `rolFacturaExc0674` (accounting y admin) antes de leer o escribir. Guardar y crear escriben SOLO por
   // `updateInvoice` y `createInvoice` de Facturación, que repiten su candado y van por la RLS de `invoices`;
   // ninguna emite. Pasan el veredicto por acción sin entrar en EXCEPCIONES ni en DEUDA.
+  // SDD-0626 (botón de pausa) sumó `admin/oficina-virtual/actions.ts::cambiarPausaAction` (510 → 511): los mismos dos
+  // candados al tope (`moduleEditDenial(supabase, "admin")` y `platformAdminDenial`) y escribe SOLO por la RPC
+  // `office_cambiar_pausa` (0541), con la sesión del usuario, que repite `is_platform_admin()` y exige el motivo.
   it("el inventario de acciones exportadas no se mueve en silencio", () => {
-    expect(reportes.length).toBe(510);
+    expect(reportes.length).toBe(511);
   });
 
   it("el tamaño de las dos listas está congelado", () => {
