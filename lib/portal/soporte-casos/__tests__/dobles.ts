@@ -81,7 +81,7 @@ export function baseFalsa(opciones: { sin0574?: boolean } = {}) {
 
   function consulta(tabla: string, tipo: "select" | "update" | "delete", cambios?: Fila) {
     const filtros: ((fila: Fila) => boolean)[] = [];
-    let orden: { columna: string; ascendente: boolean } | null = null;
+    const orden: { columna: string; ascendente: boolean }[] = [];
     let limite: number | null = null;
     let devuelve = tipo === "select";
     let falta = false;
@@ -97,12 +97,15 @@ export function baseFalsa(opciones: { sin0574?: boolean } = {}) {
       }
       let acierto = filas(tabla).filter((fila) => filtros.every((f) => f(fila)));
       if (tipo === "select") {
-        if (orden) {
-          const { columna: col, ascendente } = orden;
+        if (orden.length) {
           acierto = [...acierto].sort((a, b) => {
+            for (const {columna: col, ascendente} of orden) {
             const x = String(valor(a, col) ?? "");
             const y = String(valor(b, col) ?? "");
-            return ascendente ? x.localeCompare(y) : y.localeCompare(x);
+            const comparacion = ascendente ? x.localeCompare(y) : y.localeCompare(x);
+            if (comparacion) return comparacion;
+            }
+            return 0;
           });
         }
         if (limite !== null) acierto = acierto.slice(0, limite);
@@ -163,8 +166,14 @@ export function baseFalsa(opciones: { sin0574?: boolean } = {}) {
         filtros.push((fila) => valor(fila, nombre) !== null && String(valor(fila, nombre)) >= minimo);
         return api;
       },
+      or(expresion: string) {
+        const partes = /^sent_at.lt.(.+),and\(sent_at.eq.(.+),id.lt.([^,)]+)\)$/.exec(expresion);
+        if (!partes || partes[1] !== partes[2]) throw new Error("doble: cursor inesperado");
+        filtros.push((fila) => String(fila.sent_at) < partes[1] || (fila.sent_at === partes[1] && String(fila.id) < partes[3]));
+        return api;
+      },
       order(nombre: string, opciones?: { ascending?: boolean }) {
-        orden = { columna: nombre, ascendente: opciones?.ascending !== false };
+        orden.push({ columna: nombre, ascendente: opciones?.ascending !== false });
         return api;
       },
       limit(n: number) {

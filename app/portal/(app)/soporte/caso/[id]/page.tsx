@@ -1,3 +1,4 @@
+import { cursorDelHilo } from "@/lib/portal/soporte-casos/base";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -11,7 +12,7 @@ import { leerHiloDelCaso, listarMisCasos, type CasoResumen } from "@/lib/portal/
 import { esUuid } from "@/lib/portal/soporte-casos/rutas";
 import { PortalFieldError } from "@/app/portal/_components/PortalFieldError";
 import { PortalChatLive } from "@/app/portal/_components/PortalChatLive";
-import { HiloDelCaso } from "../../_components/HiloDelCaso";
+import { HistorialDelCaso } from "../../_components/HistorialDelCaso";
 import { ResponderCaso } from "../../_components/ResponderCaso";
 import { EtiquetaEstado, LineaDeAvance, MONO, fechaCorta } from "../../_components/piezas";
 import { entradaDeCasos } from "../../_lib/entrada";
@@ -31,8 +32,10 @@ function plazoDe(caso: CasoResumen): Reapertura {
  * identificador de la URL no está ahí (no existe o es de otro cliente), es un 404: no se lee
  * ningún hilo ni se firma ningún archivo.
  */
-export default async function CasoPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function CasoPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams?: Promise<{ antes?: string; mensaje?: string }> }) {
   const { id } = await params;
+  const consulta = await searchParams;
+  const antes = cursorDelHilo(consulta?.antes, consulta?.mensaje);
   if (!esUuid(id)) notFound();
   const { sesion, admin, principal } = await entradaDeCasos();
 
@@ -53,7 +56,7 @@ export default async function CasoPage({ params }: { params: Promise<{ id: strin
   const [reclamo, mensajes] = await Promise.all([
     listMyClaims(sesion).then((reclamos) => reclamos.find((r) => r.id === id) ?? null),
     caso.hiloId
-      ? leerHiloDelCaso(admin, depositoDeSupabase(admin), { tenantId: principal.tenantId, hiloId: caso.hiloId })
+      ? leerHiloDelCaso(admin, depositoDeSupabase(admin), { tenantId: principal.tenantId, hiloId: caso.hiloId, antes })
       : Promise.resolve(null),
   ]);
   const plazo = plazoDe(caso);
@@ -99,11 +102,7 @@ export default async function CasoPage({ params }: { params: Promise<{ id: strin
               {COPY.detalle.hilo}
             </h2>
             <div className="mt-4">
-              {mensajes === null ? (
-                <PortalFieldError nivel="formulario">{COPY.entrada.noSePudoLeer}</PortalFieldError>
-              ) : (
-                <HiloDelCaso mensajes={mensajes} />
-              )}
+              <HistorialDelCaso id={id} antes={antes} mensajes={mensajes} />
             </div>
           </section>
 

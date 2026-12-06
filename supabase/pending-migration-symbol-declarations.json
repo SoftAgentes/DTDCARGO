@@ -38,7 +38,7 @@
           "name": "conversation_message_attachments",
           "kind": "table",
           "callSites": [
-            "lib/portal/soporte-casos/base.ts:225"
+            "lib/portal/soporte-casos/base.ts:242"
           ]
         },
         {
@@ -48,7 +48,7 @@
             "lib/portal/soporte-casos/base.ts:140",
             "lib/portal/soporte-casos/base.ts:151",
             "lib/portal/soporte-casos/base.ts:159",
-            "lib/portal/soporte-casos/base.ts:386"
+            "lib/portal/soporte-casos/base.ts:403"
           ]
         },
         {
