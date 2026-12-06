@@ -14,6 +14,7 @@ import {
   type PortalEstimateRow,
 } from "@/lib/portal/portal-types";
 import { montosPorMoneda, notaPagosEnAnuladas, notaSobrepagos, resumenDeCuenta } from "@/lib/portal/saldo-de-cuenta";
+import { AVISO_SIN_TASA, haySinTasa } from "@/lib/portal/facturas-en-dolares";
 import { showNortePortal } from "@/lib/portal/demo";
 import { ArrowIcon, DocIcon, QuoteIcon } from "@/components/Icon";
 import { InvoiceRow } from "../../_components/InvoiceRow";
@@ -116,8 +117,9 @@ export default async function PortalFinanzasPage() {
           </div>
           {r.mixedCurrencies && (
             <p className="mt-3 text-[12px] text-grey-500">
-              Tienes facturas en más de una moneda: cada monto va en la suya y no se
-              suman entre sí.
+              {haySinTasa(invoices)
+                ? AVISO_SIN_TASA
+                : "Tienes facturas en más de una moneda: cada monto va en la suya y no se suman entre sí."}
             </p>
           )}
           {notaAnuladas ? (

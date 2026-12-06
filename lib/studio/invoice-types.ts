@@ -58,6 +58,8 @@ export type Invoice = {
   fx_rate: number | null;
   /** SDD-0569: fuente de la tasa (bcv, manual, operacion). null = factura anterior a la columna. */
   fx_rate_source?: string | null;
+  /** 0495: `YYYY-MM-DD`, día de valor de la tasa guardada. null = no se guardó. */
+  fx_rate_valid_on?: string | null;
   iva_rate: number;
   /** SDD-0073 §8: modo de IVA de la factura. null = hereda el default del tenant. */
   iva_mode: InvoiceIvaMode | null;

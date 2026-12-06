@@ -37,7 +37,8 @@ import { createClient } from "@/lib/db/server";
 import { requireModuleView } from "@/lib/studio/rbac-guard";
 import { getClientByMarkbox } from "@/lib/studio/client-queries";
 import { listInvoices } from "@/lib/studio/invoice-queries";
-import { buildStatementLedger } from "@/lib/portal/statement-ledger";
+import { avisoFueraDelLibro, buildStatementLedger } from "@/lib/portal/statement-ledger";
+import { facturasEnDolares } from "@/lib/portal/facturas-en-dolares";
 import {
   esAnuladaSinEmitir,
   notaPagosEnAnuladas,
@@ -58,7 +59,8 @@ export const metadata: Metadata = { title: "Estado de cuenta" };
  * les pagó no desaparece (SDD-0558, regla de SDD-0556).
  */
 export function filasParaLedger(invoices: Invoice[]): PortalInvoiceRow[] {
-  return invoices
+  // SDD-0687 §23 · en dólares, con la tasa de cada factura (igual que el Portal).
+  return facturasEnDolares(invoices
     .filter((i) => i.status !== "borrador")
     .map((i) => ({
       id: i.id,
@@ -70,8 +72,9 @@ export function filasParaLedger(invoices: Invoice[]): PortalInvoiceRow[] {
       issuedAt: i.issued_at,
       dueDate: i.due_date,
       shipmentCode: i.shipment_code,
+      fxRate: i.fx_rate,
     }))
-    .filter((inv) => !esAnuladaSinEmitir(inv));
+    .filter((inv) => !esAnuladaSinEmitir(inv)));
 }
 
 function monto(n: number, currency: string): string {
@@ -174,11 +177,10 @@ export default async function EstadoDeCuentaPage({
       {/* La mezcla de monedas se DICE. Un saldo corrido que suma USD con VES es
           peor que no mostrarlo, y el asesor tiene que saber que está leyendo
           sólo una parte de la cuenta. */}
-      {ledger.mixedCurrencies ? (
+      {avisoFueraDelLibro(ledger, "tiene") ? (
         <div style={{ marginBottom: 20 }}>
           <Aviso tono="atencion" compacto>
-            Este cliente tiene facturas en más de una moneda. Acá sólo se muestran
-            las de {ledger.currency}; el resto queda fuera del saldo corrido.
+            {avisoFueraDelLibro(ledger, "tiene")}
           </Aviso>
         </div>
       ) : null}
@@ -252,6 +254,10 @@ export default async function EstadoDeCuentaPage({
           </table>
         </div>
       )}
+
+      {ledger.saldosPorFactura?.map((texto, i) => (
+        <p key={i} style={{ color: "var(--ink-soft)", font: "400 12px/1.5 var(--f-sans)" }}>{texto}</p>
+      ))}
 
       {/* La misma nota al pie que lleva el portal: si algún día cambia el
           criterio de la fecha del abono, se va con él en los dos lados. */}

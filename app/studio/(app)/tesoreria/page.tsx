@@ -19,6 +19,7 @@ import { listSuppliers } from "@/lib/studio/treasury/supplier-queries";
 import { listCostLinkData } from "@/lib/studio/treasury/cost-link-queries";
 import { TesoreriaClient } from "./_components/TesoreriaClient";
 import { requireModuleView } from "@/lib/studio/rbac-guard";
+import { tasasRecientes } from "@/lib/studio/fx-rates";
 
 export const metadata = { title: "Tesorería" };
 
@@ -29,7 +30,7 @@ export default async function TesoreriaPage() {
 
   const supabase = await createClient();
 
-  const [queue, kpis, payments, suppliers, expenseAccounts, cashAccounts, costLinks] =
+  const [queue, kpis, payments, suppliers, expenseAccounts, cashAccounts, costLinks, tasaVes, tasaCny] =
     await Promise.all([
       payablesQueue(supabase),
       treasuryKpis(supabase),
@@ -43,6 +44,11 @@ export default async function TesoreriaPage() {
         console.error("[tesoreria] vínculos de costo no disponibles:", e);
         return { available: false, containers: [], links: {} };
       }),
+      // SDD-0687 §22: las filas recientes del catálogo, para decir en «Nueva
+      // CxP» qué tasa congelará el servidor si se deja vacía (0569). El cliente
+      // elige con la regla de fx_rate_on para la fecha de emisión.
+      tasasRecientes(supabase, "VES").catch(() => []),
+      tasasRecientes(supabase, "CNY").catch(() => []),
     ]);
 
   return (
@@ -53,6 +59,7 @@ export default async function TesoreriaPage() {
       paymentTotals={paymentTotalsUsd(payments)}
       suppliers={suppliers}
       costLinks={costLinks}
+      tasasRecientes={{ VES: tasaVes, CNY: tasaCny }}
       expenseAccounts={expenseAccounts.map((a) => ({
         id: a.id,
         code: a.code,

@@ -1,20 +1,37 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { ShippingBoxLabel } from "@/app/portal/_components/ShippingBoxLabel";
 import type { LabelPresentation } from "@/lib/shared/label-presentation";
-import { ArrowIcon, CheckIcon, DownloadIcon } from "@/components/Icon";
+import { ArrowIcon, CheckIcon, ChevronDownIcon } from "@/components/Icon";
 import type { BoxLabel } from "@/lib/studio/prealertas/types";
 import type { BrandContext } from "@/lib/shared/brand-context";
 import { createDocumentClient,DocumentRequestError,type DocumentClient } from "@/components/document-import/document-client";
+
+// Mismo punto de quiebre que lg: del encabezado.
+const desktopQuery = "(min-width: 64rem)";
+
+function subscribeDesktop(onChange: () => void) {
+  const media = window.matchMedia(desktopQuery);
+  media.addEventListener("change", onChange);
+  return () => media.removeEventListener("change", onChange);
+}
+
+function isDesktop() {
+  return window.matchMedia(desktopQuery).matches;
+}
+
+function isServerDesktop() {
+  return false;
+}
 
 /**
  * Vista de etiquetas imprimibles de una compra (SDD-0057 · Slice B · V1).
  *
  * Piel del portal (paper/tinta), tokens `var(--*)`. Cada etiqueta = el code de la
- * compra + "Caja M/N" + nombre del cliente + QR escaneable. El botón "Descargar /
- * imprimir" usa `window.print()`; el CSS `@media print` oculta todo menos la
+ * compra + "Caja M/N" + nombre del cliente + QR escaneable. El botón "Imprimir
+ * etiquetas" usa `window.print()`; el CSS `@media print` oculta todo menos la
  * grilla (`.labels-print-area`), que pasa a una cuadrícula sin sombras lista para
  * hoja A4.
  *
@@ -57,6 +74,11 @@ function LabelsView({
   const [printError,setPrintError]=useState(false);
   const [pdfError,setPdfError]=useState<string|null>(null);
   const [pdfSurface,setPdfSurface]=useState<"packing-list"|"labels"|null>(null);
+  const [actionsOpen, setActionsOpen] = useState(false);
+  const actionsId = useId();
+  const actionsButton = useRef<HTMLButtonElement>(null);
+  const pdfDisabled = printing || printError || !currentLabels.length;
+  const desktop = useSyncExternalStore(subscribeDesktop, isDesktop, isServerDesktop);
   const mounted=useRef(true);
   useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;};},[]);
   async function downloadPdf(surface:"packing-list"|"labels"){
@@ -93,6 +115,39 @@ function LabelsView({
     }
   }
 
+  const printAction = (
+    <button
+      key="print"
+      type="button"
+      onClick={printLabels}
+      disabled={printing || printError}
+      aria-busy={printing && !pdfSurface}
+      className="btn btn-primary min-h-11"
+    >
+      {printing && !pdfSurface ? "Comprobando etiquetas…" : "Imprimir etiquetas"}
+    </button>
+  );
+  const copyAction = (
+    <button key="copy" type="button" onClick={copyCode} className="btn btn-ghost min-h-11 gap-2">
+      {copied ? <CheckIcon size={15} /> : null}
+      {copied ? "Copiado" : "Copiar código"}
+    </button>
+  );
+  const moreAction = documentWorkspace && (
+    <button
+      key="more"
+      ref={actionsButton}
+      type="button"
+      aria-expanded={actionsOpen}
+      aria-controls={actionsId}
+      className="btn btn-ghost min-h-11 gap-2"
+      onClick={() => setActionsOpen(!actionsOpen)}
+    >
+      <ChevronDownIcon className={actionsOpen ? "rotate-180" : undefined} />
+      Más acciones
+    </button>
+  );
+
   return (
     <div>
       {/* CSS de impresión: sólo la grilla de etiquetas sale en papel. */}
@@ -119,7 +174,7 @@ function LabelsView({
           <ArrowIcon size={14} className="rotate-180" /> Mis compras
         </Link>
 
-        <div className="mt-4 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
+        <div className="mt-4 flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
           <div>
             <span className="eyebrow">Etiquetas para el proveedor</span>
             <h1
@@ -136,24 +191,46 @@ function LabelsView({
               {supplierName ? ` · ${supplierName}` : ""}
             </p>
           </div>
-          <div aria-busy={pdfSurface!==null} className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:justify-end">
-            <button
-              type="button"
-              onClick={copyCode}
-              className="btn btn-ghost inline-flex items-center gap-2"
-            >
-              {copied ? <CheckIcon size={15} /> : null}
-              {copied ? "Copiado" : "Copiar código"}
-            </button>
-            <button
-              type="button"
-              onClick={printLabels}
-              disabled={printing||printError}
-              className="btn btn-primary inline-flex items-center gap-2"
-            >
-              {printing&&!pdfSurface?"Comprobando etiquetas…":"Descargar / imprimir"} <DownloadIcon size={15} />
-            </button>
-            {documentWorkspace&&<><button type="button" className="btn btn-ghost" disabled={printing||printError||!currentLabels.length} onClick={()=>downloadPdf("packing-list")}>{pdfSurface==="packing-list"?"Preparando documento PDF…":"Descargar documento PDF"}</button><button type="button" className="btn btn-ghost" disabled={printing||printError||!currentLabels.length} onClick={()=>downloadPdf("labels")}>{pdfSurface==="labels"?"Preparando etiquetas PDF…":"Descargar etiquetas PDF"}</button></>}
+          <div
+            className="flex min-w-0 flex-col gap-2"
+            onKeyDown={(event) => {
+              if (event.key !== "Escape" || !actionsOpen || !actionsButton.current) return;
+              event.stopPropagation();
+              setActionsOpen(false);
+              actionsButton.current.focus();
+            }}
+          >
+            <div className="flex flex-col gap-2 lg:flex-row lg:flex-wrap lg:justify-end">
+              {desktop ? [moreAction, copyAction, printAction] : [printAction, copyAction, moreAction]}
+            </div>
+            {documentWorkspace && (
+              <div id={actionsId} hidden={!actionsOpen}>
+                <div aria-busy={pdfSurface !== null} className="flex flex-col gap-2 rounded-xl border border-grey-200 bg-white p-2 lg:flex-row lg:flex-wrap lg:justify-end">
+                  <button
+                    type="button"
+                    className="btn btn-ghost min-h-11"
+                    disabled={pdfDisabled}
+                    onClick={() => {
+                      actionsButton.current?.focus();
+                      void downloadPdf("packing-list");
+                    }}
+                  >
+                    {pdfSurface === "packing-list" ? "Preparando documento PDF…" : "Descargar Packing List + Factura (PDF)"}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-ghost min-h-11"
+                    disabled={pdfDisabled}
+                    onClick={() => {
+                      actionsButton.current?.focus();
+                      void downloadPdf("labels");
+                    }}
+                  >
+                    {pdfSurface === "labels" ? "Preparando etiquetas PDF…" : "Descargar etiquetas (PDF)"}
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         </div>
 

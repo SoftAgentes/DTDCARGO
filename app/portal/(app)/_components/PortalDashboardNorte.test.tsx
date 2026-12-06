@@ -17,6 +17,7 @@ import type {
   PortalInvoiceRow,
 } from "@/lib/portal/portal-types";
 import { resumenDeCuenta } from "@/lib/portal/saldo-de-cuenta";
+import { facturasEnDolares } from "@/lib/portal/facturas-en-dolares";
 import { PortalDashboardNorte } from "./PortalDashboardNorte";
 
 const cliente: PortalClient = {
@@ -187,6 +188,37 @@ describe("PortalDashboardNorte · nunca «al día» con algo por pagar (SDD-0556
     // VES está pagada: el saldo no la nombra.
     expect(tarjeta("Saldo pendiente")).not.toHaveTextContent("VES");
     expect(screen.queryByText("moneda dominante")).toBeNull();
+  });
+
+  it("SDD-0687 §23 · VES con tasa en dólares; la sin tasa aparte, en su moneda y marcada", () => {
+    const r = resumenDeCuenta(
+      facturasEnDolares([
+        fila({ code: "F-USD", currency: "USD", total: 1000, paid: 0 }),
+        // 3.650 Bs a 36,5 = USD 100.
+        fila({ code: "F-VES", currency: "VES", fxRate: 36.5, total: 3650, paid: 0 }),
+        fila({ code: "F-VES-2", currency: "VES", fxRate: null, total: 730, paid: 0 }),
+      ]),
+    );
+    montar(
+      kpis({
+        invoicedTotal: r.facturado,
+        outstandingBalance: r.porPagar,
+        currency: r.currency,
+        mixedCurrencies: r.mixedCurrencies,
+        pendingInvoiceCount: r.facturasPorPagar,
+        otherCurrencies: r.otrasMonedas.map((o) => ({
+          currency: o.currency,
+          invoicedTotal: o.facturado,
+          outstandingBalance: o.porPagar,
+          sinTasa: o.sinTasa,
+        })),
+      }),
+    );
+    const saldo = tarjeta("Saldo pendiente");
+    expect(saldo).toHaveTextContent("USD 1.100,00");
+    expect(saldo).toHaveTextContent("y Bs. 730,00 · Sin tasa");
+    expect(saldo).not.toHaveTextContent("3.650");
+    expect(screen.getAllByText("3 facturas por pagar").length).toBeGreaterThan(0);
   });
 
   it("SDD-0687 §20 · deuda en VES y en USD: el saldo muestra las dos, cada una en la suya", () => {
