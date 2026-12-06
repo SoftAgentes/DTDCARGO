@@ -117,6 +117,7 @@ export const warehouse: WarehouseDict = {
   "warehouse_cn.bulk.status_pending": "恢复为待处理",
   "warehouse_cn.bulk.status_incident": "标记为异常",
   "warehouse_cn.bulk.cancel_btn": "取消",
+  "warehouse_cn.bulk.dismiss_feedback": "关闭提示",
   "warehouse_cn.bulk.confirm_question": "对 {count} 条收货应用 {action}？",
   "warehouse_cn.bulk.confirm_yes": "是，应用",
   "warehouse_cn.bulk.applying": "应用中…",

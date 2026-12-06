@@ -52,7 +52,7 @@ la cápsula generada y cualquier plugin son derivados read-only.
 
 ### ⚠️ Producción web: fusionar no publica, publica el Director
 
-La web corre en el servidor propio. El vigilante (SDD-0541) que publicaba cada push a `main` está detenido desde el 2026-10-25: cada push a `main` sigue armando su imagen `sha-*`, pero la web no cambia hasta que el Director la publica a mano (`publicar-web.sh publicar <sha>` en el VPS), con autorización propia (el OK fijo de las ventanas de [carriles](../runbooks/codex-engineering.md#carriles-de-integración) o el nominal que toque). Si el vigilante vuelve a activarse, un merge a `main` vuelve a ser publicación web y esta regla se revisa. Hasta el 2026-11-20 aquí decía «cada push a `main` construye y publica; un merge a `main` es publicación web». Vercel está en pausa desde el 2026-10-16 y su `ignoreCommand` ya no decide nada. Detalle e historia del `ignoreCommand` y la pausa: [`codex-engineering.md`](../runbooks/codex-engineering.md) (nota del 2026-10-19); detalle del vigilante: [`publicacion-automatica-web.md`](../runbooks/publicacion-automatica-web.md). `vercel.json` conserva `ignoreCommand` mientras Vercel esté en pausa; si se reactiva, revisar esa sección antes.
+La web corre en el servidor propio. El vigilante (SDD-0541) que publicaba cada push a `main` está detenido desde el 2026-10-25: cada push a `main` sigue armando su imagen `sha-*`, pero la web no cambia hasta que el Director la publica a mano (`publicar-web.sh publicar <sha>` en el VPS), cuando hay trabajo listo y nada está ocupado, sin horario fijo ([carriles](../runbooks/codex-engineering.md#carriles-de-integración)); migraciones e interruptores en producción piden el OK nominal. Si el vigilante vuelve a activarse, un merge a `main` vuelve a ser publicación web y esta regla se revisa. Hasta el 2026-11-20 aquí decía «cada push a `main` construye y publica; un merge a `main` es publicación web». Vercel está en pausa desde el 2026-10-16 y su `ignoreCommand` ya no decide nada. Detalle e historia del `ignoreCommand` y la pausa: [`codex-engineering.md`](../runbooks/codex-engineering.md) (nota del 2026-10-19); detalle del vigilante: [`publicacion-automatica-web.md`](../runbooks/publicacion-automatica-web.md). `vercel.json` conserva `ignoreCommand` mientras Vercel esté en pausa; si se reactiva, revisar esa sección antes.
 
 ## Stack
 
@@ -147,6 +147,15 @@ consolidado), **`/tarifas/embed`**, **`/fcl`** y **`/calculadora-terrestre`**.
 - **Path alias** → `@/*` = raíz del proyecto.
 - **Estilos** → utilidades Tailwind + clases brand de `globals.css`. Inline solo para CSS vars (`var(--color-wine)`).
 - **Imágenes** → `<Image>` de `next/image`. Assets de marca en `public/brand/`.
+
+## Dinero: todo el sistema en dólares
+
+Regla de Sam (2026-12-01, autorizada como regla), textual: «Todo el sistema tiene que ser en dólares. Si nosotros metemos a un proveedor (como lo hace QuickBooks), por ejemplo en yuanes, automáticamente está el factor yuanes, pero se convierte a dólares con una tasa que pongamos. Igual pasa con los bolívares: solamente si se requiere alguna factura fiscal es que se va a transformar a bolívares. Mientras tanto, todo el sistema de visualización va a ser en dólares y los reportes en dólares. Va a haber algunos reportes que podamos pedir que sean en bolívares o que se reflejen en yuanes, pero son solo reportes; para eso hay que agregar la información. Solamente cuando se haga el informe se calcula el dólar, el bolívar o el yuan como esté.»
+
+- Un documento en VES o CNY guarda su moneda y su tasa (`fx_rate`); lo que se **muestra** y lo que se **suma** va en USD con la tasa guardada en ESE documento, nunca con la tasa del día. Conversor canónico: `lib/shared/fx.ts` (`usdOrNull`, `sumarEnUsd`); para pantalla, `lib/shared/montos-en-dolares.ts` (`fmtDocEnDolares`, `sumarEnDolares`, `avisoSinTasa`).
+- **Sin tasa:** el monto se muestra en su moneda original con su símbolo y la etiqueta «Sin tasa» (`Bs. 5.220,00 · Sin tasa`), nunca con `$`, y queda fuera de los totales en dólares con un aviso. No se inventa tasa.
+- Bolívares o yuanes solo en la factura fiscal (no implementada) o en un reporte que alguien pida en esa moneda. Los formularios de Registrar cobro de Facturación y Cobranzas piden USD y convierten en servidor con la tasa guardada: liquidación por saldo exacto y abonos con ida y vuelta exacta. Sin tasa o con residual positivo que redondea a USD 0,00 usan la moneda original con aviso; sin saldo bloquean. Los demás formularios conservan su contrato hasta su adopción de §25.
+- Detalle y alcance: [SDD-0687 §23](../specs/0687-rebrand-cifras-formato-ve/spec.md).
 
 ## Patrones del Studio ERP (`app/studio/`)
 

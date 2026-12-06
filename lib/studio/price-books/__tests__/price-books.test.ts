@@ -170,6 +170,16 @@ describe("validateDescuento", () => {
     expect(validateDescuento("12,5")).toEqual({ value: 12.5 });
   });
 
+  it("rechaza más de 2 decimales en vez de redondearlos (SDD-0687)", () => {
+    expect(validateDescuento("12,345").error).toMatch(/máximo 2 decimales/i);
+    expect(validateDescuento("1.234").error).toMatch(/máximo 2 decimales/i);
+    expect(validateDescuento("12.5")).toEqual({ value: 12.5 });
+  });
+
+  it("un porcentaje sobre 100 dice el máximo", () => {
+    expect(validateDescuento("150").error).toMatch(/no puede llegar a 100/);
+  });
+
   it("rechaza el 0, el 100 y lo que no es número", () => {
     expect(validateDescuento("0").error).toBeTruthy();
     expect(validateDescuento("100").error).toBeTruthy();
@@ -186,6 +196,16 @@ describe("validateBasePerCbm", () => {
   it("tolera cómo se teclea de verdad: con $, con espacios y con coma", () => {
     expect(validateBasePerCbm("$690")).toEqual({ value: 690 });
     expect(validateBasePerCbm(" 690,50 ")).toEqual({ value: 690.5 });
+  });
+
+  it("rechaza miles humanos y conserva límites de precisión (opción A)", () => {
+    // Este consumidor conserva su traducción de formato; el analizador y NumericInput dan el mensaje común.
+    expect(validateBasePerCbm("$1.250,50")).toEqual({ error: "El precio pactado es un número, por ejemplo 690 o 690,50." });
+    expect(validateBasePerCbm("$1250,50")).toEqual({ value: 1250.5 });
+    expect(validateBasePerCbm("1.250").error).toMatch(/máximo 2 decimales/);
+    expect(validateBasePerCbm("690,5055").error).toMatch(/máximo 2 decimales/);
+    // Tres cifras tras un separador decimal exceden la precisión de este campo.
+    expect(validateBasePerCbm("690,505").error).toMatch(/máximo 2 decimales/);
   });
 
   it("rechaza el 0, el negativo y el error de tecleo", () => {

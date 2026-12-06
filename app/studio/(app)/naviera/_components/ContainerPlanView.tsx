@@ -32,6 +32,7 @@ import {
   etiquetasLargo,
   type PlanCarga,
 } from "@/lib/shared/estiba-plan";
+import { fmtMedida } from "@/lib/shared/cifras";
 
 type Props = {
   plan: PlanCarga;
@@ -201,7 +202,7 @@ export function ContainerPlanView({ plan, variant = "full" }: Props) {
                   fontVariantNumeric: "tabular-nums",
                 }}
               >
-                {p.cbmUbicado} CBM
+                {fmtMedida(p.cbmUbicado)} CBM
               </span>
               {p.parcial && (
                 <Badge tone="warning" size="xs">
@@ -246,7 +247,7 @@ function Celda({
 
   return (
     <span
-      title={`${titulo} · ${bandas.map((b) => `${b.markbox ?? "sin dueño"} ${b.cbm} CBM`).join(" · ")}`}
+      title={`${titulo} · ${bandas.map((b) => `${b.markbox ?? "sin dueño"} ${fmtMedida(b.cbm)} CBM`).join(" · ")}`}
       style={{
         height: alto,
         display: "flex",
@@ -278,7 +279,7 @@ function Celda({
 /** El equivalente textual del dibujo — lo que oye un lector de pantalla. */
 function textoAlternativo(plan: PlanCarga): string {
   const { stats, espacio } = plan;
-  const cabeza = `Plan de carga de un ${espacio.label}: ${stats.cbmUbicado} de ${espacio.cbmCapacity} CBM (${Math.round(stats.pctVolumen)}%), ${stats.zonasUsadas} de ${stats.zonasTotales} áreas.`;
+  const cabeza = `Plan de carga de un ${espacio.label}: ${fmtMedida(stats.cbmUbicado)} de ${fmtMedida(espacio.cbmCapacity)} CBM (${Math.round(stats.pctVolumen)}%), ${stats.zonasUsadas} de ${stats.zonasTotales} áreas.`;
   const partes = plan.pasos.map(
     (p) => `${p.markbox ?? "sin dueño"} en ${p.destino}, ${p.cajasUbicadas} cajas`,
   );

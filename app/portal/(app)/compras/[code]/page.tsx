@@ -22,6 +22,7 @@ import {
 import { defaultAddon } from "@/lib/studio/prealertas/addons";
 import { PREALERTA_DESCRIPCION_PENDIENTE } from "@/lib/studio/prealertas/types";
 import { ArrowIcon } from "@/components/Icon";
+import { fmtAmount, fmtNumero } from "@/lib/shared/cifras";
 import { TRACKING_EN_CONSTRUCCION } from "@/lib/portal/tracking-en-construccion";
 import { listMyPortalAvisos } from "@/lib/portal/portal-avisos-queries";
 import { historialDesdeAviso } from "@/lib/portal/portal-avisos";
@@ -254,7 +255,7 @@ export default async function PortalPurchaseDetailPage({ params }: Props) {
                       </div>
                     </div>
                     {r.enEmbarque ? (
-                      <div className="mt-2 text-[12.5px] font-semibold text-wine-text">
+                      <div className="mt-2 text-[12.5px] font-semibold text-ink">
                         Ya asignada a un envío
                       </div>
                     ) : null}
@@ -334,7 +335,7 @@ export default async function PortalPurchaseDetailPage({ params }: Props) {
             <div
               className="mt-4 rounded-[12px] border p-4"
               style={{
-                borderColor: "var(--color-wine)",
+                borderColor: "var(--color-grey-300)",
                 background: "var(--color-paper)",
               }}
             >
@@ -365,10 +366,7 @@ export default async function PortalPurchaseDetailPage({ params }: Props) {
             {prealerta.est_value_usd != null ? (
               <Campo
                 label="Valor declarado"
-                value={`USD ${prealerta.est_value_usd.toLocaleString("en-US", {
-                  minimumFractionDigits: 2,
-                  maximumFractionDigits: 2,
-                })}`}
+                value={`USD ${fmtAmount(prealerta.est_value_usd)}`}
               />
             ) : null}
             <Campo
@@ -569,10 +567,8 @@ function EstadoDeLlegada({
 /** `null` = todavía no lo midieron. No se imprime `0`: diría algo distinto. */
 function medida(v: number | null, unidad: string): string {
   if (v == null) return `— ${unidad}`;
-  return `${v.toLocaleString("en-US", {
-    minimumFractionDigits: unidad === "m³" ? 3 : 1,
-    maximumFractionDigits: unidad === "m³" ? 3 : 1,
-  })} ${unidad}`;
+  const dec = unidad === "m³" ? 3 : 1;
+  return `${fmtNumero(v, { min: dec, max: dec })} ${unidad}`;
 }
 
 /** `2026-08-23` → `23 ago 2026`. */

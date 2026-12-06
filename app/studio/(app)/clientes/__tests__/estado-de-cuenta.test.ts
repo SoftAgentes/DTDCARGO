@@ -103,7 +103,23 @@ describe("filasParaLedger", () => {
       issuedAt: "2026-08-01",
       dueDate: "2026-08-31",
       shipmentCode: "SHP-9",
+      fxRate: null,
+      saldoDeLectura: { estado: "convertido", neto: 1000 },
     });
+  });
+
+  it("SDD-0687 §23 · una factura VES pasa a dólares con SU tasa; sin tasa queda marcada", () => {
+    const [conTasa, sinTasa] = filasParaLedger([
+      mkInvoice({ id: "v1", currency: "VES", fx_rate: 36.5, total_amount: 5220, paid_amount: 1570 }),
+      mkInvoice({ id: "v2", currency: "VES", fx_rate: null, total_amount: 730, paid_amount: 0 }),
+    ]);
+    expect(conTasa).toMatchObject({ currency: "USD", total: 143.01, paid: 43.01, monedaOriginal: "VES" });
+    expect(sinTasa).toMatchObject({ currency: "VES", total: 730, sinTasa: true });
+    // El libro suma solo la que tiene tasa, en dólares.
+    const ledger = buildStatementLedger([conTasa, sinTasa]);
+    expect(ledger.currency).toBe("USD");
+    expect(ledger.totalCargo).toBe(143.01);
+    expect(ledger.facturasSinTasa).toBe(1);
   });
 });
 
@@ -141,7 +157,7 @@ describe("el saldo del ERP = el saldo del portal", () => {
     expect(ledger.voidedPayments).toEqual([
       { code: "F-2", reference: "SHP-1", amount: 300, currency: "USD" },
     ]);
-    expect(notaPagosEnAnuladas(ledger.voidedPayments)).toContain("USD 300.00");
+    expect(notaPagosEnAnuladas(ledger.voidedPayments)).toContain("USD 300,00");
   });
 
   it("delega la moneda al ledger compartido, que sigue a la DEUDA, no al mayor facturado", () => {

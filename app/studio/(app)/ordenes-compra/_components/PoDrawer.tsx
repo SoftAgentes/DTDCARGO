@@ -12,6 +12,7 @@
  * actions del módulo. Solo tokens var(--*).
  */
 
+import { fmtUsd } from "@/lib/money";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Icon } from "@/app/studio/_components/icons";
@@ -46,12 +47,6 @@ import type { SupplierCnOption } from "./OrdenesCompraClient";
 /** Cuenta (subset para el select de gasto). */
 export type AccountOption = { id: string; code: string; name: string };
 
-function fmt(n: number): string {
-  return n.toLocaleString("en-US", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
-}
 
 // ── Detalle de la OC ───────────────────────────────────────────
 
@@ -95,7 +90,7 @@ export function PoDrawer({
   return (
     <DrawerShell
       title={po.purchase_order_code}
-      subtitle={`${provName} · costo $${fmt(po.total_cost_usd)}`}
+      subtitle={`${provName} · costo ${fmtUsd(po.total_cost_usd)}`}
       onClose={onClose}
       pending={false}
       width={660}
@@ -148,7 +143,7 @@ export function PoDrawer({
             <div
               style={{ font: "900 24px/1 var(--f-display)", color: "var(--ink)" }}
             >
-              ${fmt(po.total_cost_usd)}
+              {fmtUsd(po.total_cost_usd)}
             </div>
           </div>
         </div>
@@ -271,7 +266,7 @@ export function PoDrawer({
                       textAlign: "right",
                     }}
                   >
-                    ${fmt(it.unit_cost_usd)}
+                    {fmtUsd(it.unit_cost_usd)}
                   </span>
                   <span
                     style={{
@@ -280,7 +275,7 @@ export function PoDrawer({
                       textAlign: "right",
                     }}
                   >
-                    ${fmt(itemLineTotal(it))}
+                    {fmtUsd(itemLineTotal(it))}
                   </span>
                 </div>
               ))}
@@ -427,8 +422,7 @@ function ReceiveForm({
           margin: 0,
         }}
       >
-        Genera la cuenta por pagar (Bill) en Tesorería por $
-        {fmt(po.total_cost_usd)} — lo que DTD le debe al proveedor. Elige la
+        Genera la cuenta por pagar (Bill) en Tesorería por {fmtUsd(po.total_cost_usd)} — lo que DTD le debe al proveedor. Elige la
         cuenta de costo donde se imputa la compra.
       </p>
 
@@ -729,6 +723,7 @@ export function NewPoDrawer({
                 />
                 <NumericInput
                   type="decimal"
+                  modo="medida"
                   min={0}
                   placeholder="Cant."
                   aria-label={`Cantidad del ítem ${idx + 1}`}
@@ -799,7 +794,7 @@ export function NewPoDrawer({
           <span
             style={{ font: "800 18px/1 var(--f-display)", color: "var(--ink)" }}
           >
-            ${fmt(total)}
+            {fmtUsd(total)}
           </span>
         </div>
 

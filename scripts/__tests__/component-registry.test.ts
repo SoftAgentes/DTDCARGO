@@ -6,6 +6,8 @@ type SourceRecord = {
   file: string;
   record: {
     id: string;
+    status: string;
+    consumers: Array<{ path: string }>;
     policyRefs: Array<{ code: string }>;
     implementation: { path: string };
     replacement: { componentId: string };
@@ -20,17 +22,33 @@ describe("CMP-01 component registry", () => {
     // entra con SDD-0263 en estado `proposed` (sin consumidores todavía).
     // `aviso` entra con SDD-0628 en estado `proposed` (consumidor: ErrorAlert).
     // `date-field` entra con SDD-0660 en estado `proposed` (consumidores:
-    // Conversaciones y Nómina).
-    expect(sources).toHaveLength(7);
+    // Conversaciones y Nómina). `encabezado-pagina` entra con SDD-0688 fase 2 en
+    // estado `proposed` (consumidores: calendario, tracking y dashboard).
+    // `campo`, `copiar-codigo`, `ficha`, `migas` y `pila` entran con SDD-0688
+    // (corte 9, piezas compartidas) en estado `proposed` y sin consumidores: su
+    // alta no implica promoción ni adopción en pantallas.
+    expect(sources).toHaveLength(13);
     expect(sources.map(({ record }) => record.id)).toEqual([
       "action-menu",
       "aviso",
+      "campo",
       "confirm-dialog",
+      "copiar-codigo",
       "date-field",
+      "encabezado-pagina",
+      "ficha",
       "llm-mode-toggle",
+      "migas",
       "numeric-input",
+      "pila",
       "segmented-control",
     ]);
+    for (const id of ["campo", "copiar-codigo", "ficha", "migas", "pila"]) {
+      expect(sources.find(({ record }) => record.id === id)?.record).toMatchObject({
+        status: "proposed",
+        consumers: [],
+      });
+    }
     expect(
       sources
         .find(({ record }) => record.id === "confirm-dialog")

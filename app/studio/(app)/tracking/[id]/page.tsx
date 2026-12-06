@@ -46,6 +46,7 @@ import {
 import { CommentsThread } from "@/app/studio/(app)/_components/comments/CommentsThread";
 import type { CommentTenantUser } from "@/lib/studio/comments/types";
 import { canEditModule, canSpecial } from "@/lib/studio/rbac";
+import { moduleEditGate, requireModuleView } from "@/lib/studio/rbac-guard";
 import type { StudioUserRole } from "@/lib/studio/user-types";
 import {
   readCanSeeClientNames,
@@ -61,6 +62,8 @@ export default async function ShipmentDetailPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  // Defensa en profundidad: la página comprueba la vista del módulo, además del layout.
+  await requireModuleView("tracking");
   const { id } = await params;
   const supabase = await createClient();
 
@@ -123,7 +126,8 @@ export default async function ShipmentDetailPage({
     .limit(1)
     .maybeSingle<{ role: StudioUserRole }>();
   const isAdmin = roleRow?.role === "admin";
-  const canEditTracking = canEditModule(roleRow?.role, "tracking");
+  const canEditTracking = (await moduleEditGate(supabase, "tracking")).ok;
+  const puedeCorregirMedidas = canSpecial(roleRow?.role, "correct_shipment_measures");
   const comments = authUser
     ? await listComments(supabase, "shipment", id, tenantUsers, authUser.id)
     : [];
@@ -256,7 +260,7 @@ export default async function ShipmentDetailPage({
           pesoEmbarque={shipment.weight_kg ?? null}
           grupo={grupo}
           puedeEditarGrupo={canEditTracking}
-          puedeCorregir={canSpecial(roleRow?.role, "correct_shipment_measures")}
+          puedeCorregir={puedeCorregirMedidas}
           puedePartir={canSpecial(roleRow?.role, "split_shipment")}
           puedeVerNombres={puedeVerNombres}
         />
@@ -274,9 +278,11 @@ export default async function ShipmentDetailPage({
             }}
           >
             <ShipmentDataPanel
+              canEdit={canEditTracking}
               shipment={shipment}
               nombresOcultos={!puedeVerNombres}
               enContenedor={carga.enContenedor}
+              puedeCorregirMedidas={puedeCorregirMedidas}
             />
           </section>
           <section

@@ -49,6 +49,7 @@ export const chrome = {
   "chrome.sidebar.group.finance": "Finanzas",
   "chrome.sidebar.group.marketing": "Marketing",
   "chrome.sidebar.group.system": "Sistema",
+  "chrome.sidebar.open_menu": "Abrir menú",
   "chrome.sidebar.collapse": "Colapsar sidebar",
   "chrome.sidebar.expand": "Expandir sidebar",
   // Sub-grupos anidados (clusters dentro de un grupo · patrón Norte)
@@ -108,9 +109,6 @@ export const chrome = {
   "chrome.topbar.module": "Módulo",
   "chrome.topbar.search_placeholder": "Buscar embarques, clientes, Shipping Mark…",
   "chrome.topbar.search_aria": "Buscar en el Studio (atajo: {key}+K)",
-  "chrome.topbar.theme_toggle": "Cambiar tema",
-  "chrome.topbar.theme_to_light": "Cambiar a modo claro",
-  "chrome.topbar.theme_to_dark": "Cambiar a modo oscuro",
   "chrome.topbar.notifications": "Notificaciones",
   "chrome.notifications.title": "Notificaciones",
   "chrome.notifications.empty": "No tienes notificaciones",

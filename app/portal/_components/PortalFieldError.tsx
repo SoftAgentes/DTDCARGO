@@ -2,7 +2,7 @@
  * PortalFieldError — el mensaje de error del Portal, en un solo lugar (SDD-0261).
  *
  * POR QUÉ EXISTE. Los ~42 mensajes de error del portal se pintaban con
- * `text-wine`, que mide 3,00:1 sobre la card en el tema oscuro (el default de
+ * el vino como texto, que mide 3,00:1 sobre la card en el tema oscuro (el default de
  * todo cliente). Eso rompía dos políticas aprobadas a la vez:
  *
  *   · BTN-01 §2 — "el vino de marca no sustituye `danger`". El vino es
@@ -33,9 +33,10 @@ export function PortalFieldError({
 }: {
   children: React.ReactNode;
   /**
-   * `campo` va debajo de su input (12px). `formulario` es el resumen de la
-   * cabecera del form (13px), que ERR-01 pide para inconsistencias entre campos
-   * y para el fallo de la transacción.
+   * `campo` va debajo de su input (12px). `formulario` es el aviso del form
+   * (13px), que ERR-01 pide para inconsistencias entre campos y para el fallo
+   * de la transacción. Va encima de la fila de botones del pie (AVS-01 v1.1,
+   * regla 9 · SDD-0688 fase 10).
    */
   nivel?: Nivel;
   /** Para enlazarlo con `aria-describedby` desde el input. */

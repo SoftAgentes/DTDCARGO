@@ -63,3 +63,10 @@ Ver la descripción de la PR.
   con dobles de la base y de los candados.
 - No se tocó staging ni producción, y no se pausó ni despausó la oficina real.
 - Contratos SQL, Docker y `pnpm verify`: no se corrieron en local (van en CI).
+
+## Saneamiento de la PR #666 · 2026-12-06
+
+- **Objetivo y ownership.** El Worker tomó el claim de `SoftAgentes/saneo-666-pausa` en el worktree Orca `DTDCARGO/saneo-666-pausa` (sesión `6c67d3e3-ed36-49c7-97a9-02208e9adec5`). El árbol original de `claude/0626-boton-pausa` estaba limpio, sin claim, sin agente Orca listado y sin proceso observable con directorio de trabajo allí.
+- **Fusión.** Primer padre `1016ce25318ee54c27b18e81ad6db5fe0e728604` (PR), segundo padre `0628ba64583a82c22d5659feac5e5fe46265e230` (main). El único conflicto era el contador de `lib/studio/rbac-actions-guard.test.ts`. Las 510 acciones de main y `cambiarPausaAction` suman 511. Se conservaron las 27 excepciones, la deuda en cero y las aserciones por acción.
+- **Aceptación local del botón.** Pasaron 546/546 casos en `rbac-actions-guard.test.ts`, `pausa.test.ts` y `oficina-contraste.test.ts`. Los dobles cubren la lectura privilegiada tras comprobar el permiso, los dos permisos antes de escribir, el motivo, la confirmación al despausar y la respuesta ante estado desconocido o auto-pausa. El diff frente a la base contiene las once rutas de la allowlist. Pasaron `git diff --cached --check` contra la base y el índice de 698 specs.
+- **Entrega al Director.** El recibo de la tarea registra el SHA resultante, la validación canónica y el CI de esa cabeza. La integración requiere revisión independiente. La PR usa la RPC existente de la 0541 y carece de interruptor de entorno. La comprobación operativa del runbook §15 implica cambiar la Oficina real y queda reservada para la publicación autorizada.

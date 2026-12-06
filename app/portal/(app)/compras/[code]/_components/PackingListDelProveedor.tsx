@@ -5,6 +5,7 @@ import type {
   PackingListDeCompra,
 } from "@/lib/portal/packing-list-queries";
 import { CheckIcon, WarningIcon } from "@/components/Icon";
+import { fmtAmount, fmtNumero } from "@/lib/shared/cifras";
 
 /**
  * SDD-0308 · El packing list del proveedor, para el cliente.
@@ -47,32 +48,23 @@ const MONO = "var(--font-jetbrains-mono), ui-monospace, monospace";
 const CJK = "var(--font-noto-sc), 'Noto Sans SC', sans-serif";
 
 /**
- * `1234.5` → `1,234.5`, con los decimales FIJOS que pide cada magnitud.
+ * `1234.5` → `1.234,5`, con los decimales FIJOS que pide cada magnitud.
  *
- * Va en `en-US` a propósito, igual que `medida()` y el valor declarado de la
- * misma página: con `es-VE` esta tabla diría `85,2 kg` tres centímetros debajo
- * de una tarjeta que dice `85.2 kg`. Dos separadores decimales en una pantalla
- * de cifras es peor que cualquiera de los dos.
+ * Usa el formateador único (SDD-0687), igual que `medida()` y el valor
+ * declarado de la misma página: una sola forma de separar en toda la pantalla.
  *
  * Los decimales son fijos y no "hasta N": las cajas son enteras, el peso lleva
- * uno y el volumen tres. Un `0.5` que a veces se imprime `0.500` y a veces
- * `0.5` desalinea la columna y sugiere precisiones distintas por fila.
+ * uno y el volumen tres. Un `0,5` que a veces se imprime `0,500` y a veces
+ * `0,5` desalinea la columna y sugiere precisiones distintas por fila.
  */
 function num(v: number, dec = 0): string {
-  if (!Number.isFinite(v)) return "—";
-  return v.toLocaleString("en-US", {
-    minimumFractionDigits: dec,
-    maximumFractionDigits: dec,
-  });
+  return fmtNumero(v, { min: dec, max: dec });
 }
 
 /** Importe con su moneda. El packing list puede venir en USD, RMB o EUR. */
 function money(v: number, moneda: string): string {
   if (!Number.isFinite(v)) return "—";
-  return `${moneda} ${v.toLocaleString("en-US", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  })}`;
+  return `${moneda} ${fmtAmount(v)}`;
 }
 
 /** `2026-08-26` → `26 ago 2026`. Sin `new Date(iso)` a secas: eso corre la fecha un día. */
@@ -430,7 +422,7 @@ function Total({
       className="rounded-[12px] px-3.5 py-3"
       style={{
         background: destacado
-          ? "color-mix(in srgb, var(--color-wine) 10%, transparent)"
+          ? "color-mix(in srgb, var(--color-ink) 8%, transparent)"
           : "var(--color-paper)",
       }}
     >
@@ -441,9 +433,8 @@ function Total({
         className="mt-2 text-lg font-bold break-words"
         style={{
           fontFamily: MONO,
-          // `--color-wine-text` es wine COMO TEXTO (BD-026) y no voltea en el
-          // portal oscuro; `--color-wine` sí lo haría.
-          color: destacado ? "var(--color-wine-text)" : "var(--color-ink)",
+          // Lo destacado va en tinta (SDD-0686, regla 4): el fondo ya lo marca.
+          color: "var(--color-ink)",
         }}
       >
         {value}

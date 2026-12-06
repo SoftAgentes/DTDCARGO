@@ -24,19 +24,15 @@ import {
 } from "@/lib/studio/partner-finance/types";
 import type { SupplierOption } from "@/lib/studio/partner-finance/types";
 import { SupplierPicker } from "./SupplierPicker";
-import { fmtUsd as fmtUsdBase } from "@/lib/money";
+import { fmtMonto, fmtUsd as fmtUsdBase } from "@/lib/money";
 
 /** El mayor muestra el cero como raya, no como `$0.00` (convención de la tabla). */
 function fmtUsd(n: number): string {
   return n === 0 ? "—" : fmtUsdBase(n);
 }
+/** Igual que el USD: cero como raya; el negativo con guion ASCII, `-¥1.234,50`. */
 function fmtRmb(n: number): string {
-  if (n === 0) return "—";
-  const sign = n < 0 ? "−" : "";
-  return `${sign}¥${Math.abs(n).toLocaleString("en-US", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  })}`;
+  return n === 0 ? "—" : fmtMonto(n, { simbolo: "¥" });
 }
 
 const GRID = "92px 150px 1fr 110px 110px 130px";

@@ -23,12 +23,15 @@ import {
   supplierTypeLabel,
   SUPPLIER_TYPE_OPTIONS,
   type Supplier,
-  type SupplierPayment,
 } from "@/lib/studio/treasury/types";
 import type {
   Payable,
+  PaymentTotalsUsd,
+  SupplierPaymentView,
   TreasuryKpis,
 } from "@/lib/studio/treasury/bill-queries";
+import { cifraTesoreria, fueraPorSinTasa, type TasasRecientes } from "./monto-en-usd";
+import { EtiquetaSinTasa } from "./EtiquetaSinTasa";
 import type { CostLinkData } from "@/lib/studio/treasury/cost-link-queries";
 
 /** SDD-0631: sin datos de vínculo (prueba o base sin la 0536) no hay selector. */
@@ -39,19 +42,7 @@ import {
   type AccountOption,
 } from "./BillDrawer";
 import { SupplierDrawer } from "./SupplierDrawer";
-
-function fmtMoney(n: number): string {
-  return n.toLocaleString("en-US", {
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 0,
-  });
-}
-function fmtAmount(n: number): string {
-  return n.toLocaleString("en-US", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
-}
+import { fmtMonto } from "@/lib/money";
 
 type Tab = "payables" | "payments" | "suppliers";
 
@@ -65,20 +56,29 @@ export function TesoreriaClient({
   payables,
   kpis,
   payments,
+  paymentTotals,
   suppliers,
   expenseAccounts,
   cashAccounts,
   costLinks = NO_COST_LINKS,
+  tasasRecientes = {},
 }: {
   payables: Payable[];
   kpis: TreasuryKpis;
-  payments: SupplierPayment[];
+  payments: SupplierPaymentView[];
+  /** Totales del tab «Pagos» en USD, calculados en el servidor. */
+  paymentTotals: PaymentTotalsUsd;
   suppliers: Supplier[];
   expenseAccounts: AccountOption[];
   cashAccounts: AccountOption[];
   costLinks?: CostLinkData;
+  /** Filas recientes del catálogo por moneda, para «Nueva CxP» (SDD-0687 §22). */
+  tasasRecientes?: TasasRecientes;
 }) {
   const toast = useToast();
+  // La alerta de «Vencido» mira dólares más las vencidas sin tasa: nunca la
+  // suma mezclada de monedas (`kpis.vencido`).
+  const hayVencidas = kpis.vencidoUsd > 0 || kpis.vencidasSinTasa > 0;
   const [tab, setTab] = useState<Tab>("payables");
   const [selectedBillId, setSelectedBillId] = useState<string | null>(null);
   const [showNewBill, setShowNewBill] = useState(false);
@@ -210,20 +210,20 @@ export function TesoreriaClient({
         }}
       >
         <KpiCard
-          value={`$${fmtMoney(kpis.porPagar)}`}
+          value={fmtMonto(kpis.porPagarUsd, { max: 0 })}
           label="Por pagar"
-          sub={`${kpis.proveedoresActivos} proveedor(es) con saldo`}
+          sub={`${kpis.proveedoresActivos} proveedor(es) con saldo${fueraPorSinTasa(kpis.cxpSinTasa)}`}
         />
         <KpiCard
-          value={`$${fmtMoney(kpis.vencido)}`}
+          value={fmtMonto(kpis.vencidoUsd, { max: 0 })}
           label="Vencido"
-          status={kpis.vencido > 0 ? { tono: "danger", texto: "Requiere pago" } : undefined}
-          sub={kpis.vencido > 0 ? "Requiere pago" : "Sin vencidos"}
+          status={hayVencidas ? { tono: "danger", texto: "Requiere pago" } : undefined}
+          sub={hayVencidas ? `Requiere pago${fueraPorSinTasa(kpis.vencidasSinTasa)}` : "Sin vencidos"}
         />
         <KpiCard
-          value={`$${fmtMoney(kpis.pagadoMes)}`}
+          value={fmtMonto(kpis.pagadoMesUsd, { max: 0 })}
           label="Pagado en el mes"
-          sub="Órdenes de pago del mes en curso"
+          sub={`Órdenes de pago del mes en curso${fueraPorSinTasa(kpis.pagosMesSinTasa)}`}
         />
         <KpiCard
           value={`${kpis.proveedoresActivos}`}
@@ -267,6 +267,7 @@ export function TesoreriaClient({
       {tab === "payments" && (
         <PaymentsTab
           payments={payments}
+          totals={paymentTotals}
           onSelectBill={openBillFromPayment}
           openingBillId={openingBillId}
         />
@@ -296,6 +297,7 @@ export function TesoreriaClient({
           suppliers={suppliers}
           expenseAccounts={expenseAccounts}
           costLinks={costLinks}
+          tasasRecientes={tasasRecientes}
           onClose={() => setShowNewBill(false)}
         />
       )}
@@ -508,7 +510,8 @@ function PayablesTab({
                     textAlign: "right",
                   }}
                 >
-                  ${fmtAmount(p.balance)}
+                  {cifraTesoreria(p.balanceUsd, p.balance, bill.currency).texto}
+                  {p.balanceUsd === null && <EtiquetaSinTasa />}
                 </span>
                 <div>
                   <div
@@ -556,10 +559,12 @@ const PAYMENT_GRID = "130px 100px 1.4fr 120px 130px 120px 70px";
 
 function PaymentsTab({
   payments,
+  totals,
   onSelectBill,
   openingBillId,
 }: {
-  payments: SupplierPayment[];
+  payments: SupplierPaymentView[];
+  totals: PaymentTotalsUsd;
   /** Abre la CxP de la orden. Es el único camino para anular una orden que saldó su CxP (SDD-0494). */
   onSelectBill: (billId: string) => void;
   openingBillId: string | null;
@@ -567,7 +572,6 @@ function PaymentsTab({
   const remesas = payments.filter((p) =>
     isChinaRemittance(p.method, p.currency),
   );
-  const remesasTotal = remesas.reduce((s, p) => s + Number(p.amount), 0);
 
   return (
     <>
@@ -580,14 +584,14 @@ function PaymentsTab({
         }}
       >
         <KpiCard
-          value={`$${fmtMoney(payments.reduce((s, p) => s + Number(p.amount), 0))}`}
+          value={fmtMonto(totals.pagadoUsd, { max: 0 })}
           label="Pagado (histórico)"
-          sub={`${payments.length} orden(es) de pago`}
+          sub={`${payments.length} orden(es) de pago${fueraPorSinTasa(totals.pagadoSinTasa)}`}
         />
         <KpiCard
-          value={`$${fmtMoney(remesasTotal)}`}
+          value={fmtMonto(totals.remesasUsd, { max: 0 })}
           label="Remesas a China"
-          sub={`${remesas.length} orden(es) USDT / CNY / Alipay`}
+          sub={`${remesas.length} orden(es) USDT / CNY / Alipay${fueraPorSinTasa(totals.remesasSinTasa)}`}
         />
       </div>
 
@@ -708,8 +712,10 @@ function PaymentsTab({
                   textAlign: "right",
                 }}
               >
-                ${fmtAmount(p.amount)}
-                {p.currency !== "USD" && (
+                {cifraTesoreria(p.amount_usd, p.amount, p.currency).texto}
+                {p.amount_usd === null ? (
+                  <EtiquetaSinTasa />
+                ) : p.currency !== "USD" && (
                   <span
                     style={{
                       display: "block",
@@ -718,7 +724,7 @@ function PaymentsTab({
                       marginTop: 2,
                     }}
                   >
-                    {p.currency}
+                    orig. {p.currency}
                   </span>
                 )}
               </span>

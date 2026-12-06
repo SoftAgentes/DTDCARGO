@@ -14,6 +14,7 @@
 import { describe, it, expect } from "vitest";
 import { isValidElement, type ReactElement, type ReactNode } from "react";
 import { buildStatementLedger } from "@/lib/portal/statement-ledger";
+import { facturaEnDolares } from "@/lib/portal/facturas-en-dolares";
 import type { PortalInvoiceRow } from "@/lib/portal/portal-types";
 import {
   EstadoDeCuentaDocument,
@@ -62,13 +63,13 @@ function inv(over: Partial<PortalInvoiceRow> = {}): PortalInvoiceRow {
 
 describe("formateo", () => {
   it("montoConMoneda pone el código delante y siempre dos decimales", () => {
-    expect(montoConMoneda(1234.5, "USD")).toBe("USD 1,234.50");
-    expect(montoConMoneda(0, "VES")).toBe("VES 0.00");
+    expect(montoConMoneda(1234.5, "USD")).toBe("USD 1.234,50");
+    expect(montoConMoneda(0, "VES")).toBe("VES 0,00");
   });
 
   it("un saldo negativo (sobrepago) se imprime con su signo, no en positivo", () => {
     // Redondearlo a positivo le diría al cliente que debe plata que ya pagó.
-    expect(montoConMoneda(-250, "USD")).toBe("USD -250.00");
+    expect(montoConMoneda(-250, "USD")).toBe("USD -250,00");
   });
 
   it("fechaCorta pasa de ISO a día/mes/año y tolera el hueco", () => {
@@ -78,6 +79,29 @@ describe("formateo", () => {
 });
 
 describe("contrato: el papel sale del MISMO ledger que la pantalla", () => {
+  it("el papel conserva el centavo de saldo por factura y explica su diferencia con los movimientos", () => {
+    const ledger = buildStatementLedger([facturaEnDolares(inv({ currency: "VES", fxRate: 36.5, total: 1, paid: 0.5 }))]);
+    const t = textos(EstadoDeCuentaDocument({ input: {
+      clientName: "Cliente Sintético", markbox: "DTD-0000", ledger, emitidoEl: "2026-11-28",
+    } }));
+    expect(t).toContain(ledger.saldosPorFactura![0]);
+    expect(t.join(" ")).toContain("Saldo de F-2026-0001: USD 0,01");
+    expect(t.join(" ")).toContain("Diferencia por redondeo");
+  });
+  it.each(["USD", "VES"] as const)("el movimiento en %s lleva guion ASCII antes de la moneda y el saldo conserva el suyo", (currency) => {
+    const ledger = buildStatementLedger([inv({ currency, total: 1000, paid: 1250 })]);
+    const t = textos(EstadoDeCuentaDocument({ input: {
+      clientName: "Cliente Sintético", markbox: "DTD-0000", ledger, emitidoEl: "2026-11-28",
+    } }));
+    expect(t).toContain(`-${currency} 1.250,00`);
+    expect(t).toContain(`${currency} -250,00`);
+    expect(t).toContain(`${currency} 1.000,00`);
+    expect(t).toContain(`${currency} 1.250,00`);
+    // Ni una cifra del formato viejo en el papel (SDD-0687 fase 5).
+    expect(t.some((s) => /\d,\d{3}\.\d{2}/.test(s))).toBe(false);
+    expect(t.some((s) => s.includes("−") || s.includes("\u0012"))).toBe(false);
+  });
+
   it("los totales del documento son los que devuelve buildStatementLedger", () => {
     const facturas = [
       inv({ id: "a", code: "F-1", total: 1000, paid: 400 }),
@@ -89,14 +113,33 @@ describe("contrato: el papel sale del MISMO ledger que la pantalla", () => {
     expect(ledger.totalCargo).toBe(1600);
     expect(ledger.totalAbono).toBe(400);
     expect(ledger.balance).toBe(1200);
-    expect(montoConMoneda(ledger.balance, ledger.currency)).toBe("USD 1,200.00");
+    expect(montoConMoneda(ledger.balance, ledger.currency)).toBe("USD 1.200,00");
   });
 
   it("una cuenta sin facturas da un ledger vacío y saldo 0 (no explota)", () => {
     const ledger = buildStatementLedger([]);
     expect(ledger.moves).toEqual([]);
     expect(ledger.balance).toBe(0);
-    expect(montoConMoneda(ledger.balance, ledger.currency)).toBe("USD 0.00");
+    expect(montoConMoneda(ledger.balance, ledger.currency)).toBe("USD 0,00");
+    const t = textos(EstadoDeCuentaDocument({ input: {
+      clientName: "Cliente Sintético", markbox: "DTD-0000", ledger, emitidoEl: "2026-11-28",
+    } }));
+    expect(t).toContain("Sin movimientos: todavía no hay facturas emitidas en esta cuenta.");
+  });
+
+  it("el PDF reconoce la factura emitida sin tasa aunque el libro USD quede vacío", () => {
+    const ledger = buildStatementLedger([facturaEnDolares(inv({
+      currency: "VES", fxRate: null, total: 10, paid: 4,
+    }))]);
+    const t = textos(EstadoDeCuentaDocument({ input: {
+      clientName: "Cliente Sintético", markbox: "DTD-0000", ledger, emitidoEl: "2026-11-28",
+    } }));
+
+    expect(ledger.moves).toEqual([]);
+    expect(t).toContain("Hay facturas emitidas sin movimientos en USD.");
+    expect(t.join(" ")).not.toContain("todavía no hay facturas emitidas");
+    expect(t.filter((s) => s.includes("Una factura no tiene tasa de cambio registrada"))).toHaveLength(1);
+    expect(t.filter((s) => s === "Saldo de F-2026-0001: Bs. 6,00 · Sin tasa.")).toHaveLength(1);
   });
 
   it("🔴 con dos monedas el ledger avisa — y el papel tiene que decirlo", () => {
@@ -159,7 +202,7 @@ describe("SDD-0556 · el papel con anuladas y la identidad del emisor", () => {
       ]),
     );
     expect(t).toContain(
-      "Recibimos USD 200.00 en pagos de facturas que después se anularon (F-2). " +
+      "Recibimos USD 200,00 en pagos de facturas que después se anularon (F-2). " +
         "No se descuentan de tu saldo pendiente: escríbele a tu asesor para aplicarlos a otra factura o pedir su devolución.",
     );
     // La anulada sale en el libro, en 0.
@@ -179,9 +222,9 @@ describe("SDD-0556 · el papel con anuladas y la identidad del emisor", () => {
       ]),
     );
     // Saldo neto 180 y la nota de los 20.
-    expect(t).toContain("USD 180.00");
+    expect(t).toContain("USD 180,00");
     expect(t).toContain(
-      "Este saldo ya descuenta USD 20.00 pagados de más en facturas ya pagadas. Mientras no se apliquen, lo que falta pagar es USD 200.00: escríbele a tu asesor para aplicarlos a otra factura o pedir su devolución.",
+      "Este saldo ya descuenta USD 20,00 pagados de más en facturas ya pagadas. Mientras no se apliquen, lo que falta pagar es USD 200,00: escríbele a tu asesor para aplicarlos a otra factura o pedir su devolución.",
     );
   });
 

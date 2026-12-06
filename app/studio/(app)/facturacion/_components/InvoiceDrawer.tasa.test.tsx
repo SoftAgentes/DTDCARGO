@@ -105,6 +105,15 @@ describe("InvoiceDrawer · la tasa en VES y en CNY", () => {
     expect(screen.queryByLabelText(/^Tasa/)).toBeNull();
   });
 
+  it("SDD-0687 §18 · el resumen muestra la tasa con 4 decimales y coma: «tasa 36,5000»", () => {
+    render(
+      <InvoiceDrawer mode="edit" invoice={{ ...BORRADOR, currency: "VES", fx_rate: 36.5 }} ivaOn={false} onClose={vi.fn()} />,
+    );
+    const texto = document.body.textContent ?? "";
+    expect(texto).toContain("VES · tasa 36,5000");
+    expect(texto).not.toContain("tasa 36.5");
+  });
+
   it("el error de la tasa se ve junto al campo", async () => {
     const user = userEvent.setup();
     render(<InvoiceDrawer mode="edit" invoice={BORRADOR} ivaOn={false} onClose={vi.fn()} />);

@@ -9,12 +9,12 @@ import {
 } from "@/lib/portal/portal-queries";
 import { buildWhatsAppLink } from "@/lib/design-tokens";
 import {
-  formatInvoiceAmount,
   isActiveShipmentStatus,
   type PortalShipmentRow,
   type PortalEstimateRow,
 } from "@/lib/portal/portal-types";
-import { notaPagosEnAnuladas, notaSobrepagos, resumenDeCuenta } from "@/lib/portal/saldo-de-cuenta";
+import { montosPorMoneda, notaPagosEnAnuladas, notaSobrepagos, resumenDeCuenta } from "@/lib/portal/saldo-de-cuenta";
+import { AVISO_SIN_TASA, haySinTasa } from "@/lib/portal/facturas-en-dolares";
 import { showNortePortal } from "@/lib/portal/demo";
 import { ArrowIcon, DocIcon, QuoteIcon } from "@/components/Icon";
 import { InvoiceRow } from "../../_components/InvoiceRow";
@@ -81,7 +81,7 @@ export default async function PortalFinanzasPage() {
           estimatesCount={estimates.length}
           approvedCount={approvedCount}
           invoicesCount={invoices.length}
-          invoicedLabel={formatInvoiceAmount(r.facturado, r.currency)}
+          invoicedLabel={montosPorMoneda(r, "facturado").join(" y ")}
         />
       ) : null}
 
@@ -107,18 +107,19 @@ export default async function PortalFinanzasPage() {
       ) : (
         <>
           <div className="mt-7 grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <Kpi label="Total facturado" value={formatInvoiceAmount(r.facturado, r.currency)} />
-            <Kpi label="Pagado" value={formatInvoiceAmount(r.pagado, r.currency)} />
+            <Kpi label="Total facturado" montos={montosPorMoneda(r, "facturado")} />
+            <Kpi label="Pagado" montos={montosPorMoneda(r, "pagado")} />
             <Kpi
               label="Saldo pendiente"
-              value={formatInvoiceAmount(r.porPagar, r.currency)}
+              montos={montosPorMoneda(r, "porPagar", { soloConMonto: true })}
               highlight={r.porPagar > 0}
             />
           </div>
           {r.mixedCurrencies && (
             <p className="mt-3 text-[12px] text-grey-500">
-              Montos en {r.currency}. Tienes facturas en otras monedas — abre cada una
-              para ver su detalle.
+              {haySinTasa(invoices)
+                ? AVISO_SIN_TASA
+                : "Tienes facturas en más de una moneda: cada monto va en la suya y no se suman entre sí."}
             </p>
           )}
           {notaAnuladas ? (
@@ -140,7 +141,7 @@ export default async function PortalFinanzasPage() {
 
           <Link
             href="/portal/facturas"
-            className="mt-5 inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-wine-text hover:underline underline-offset-2"
+            className="mt-5 inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-accion-text hover:underline underline-offset-2"
           >
             Ver tabla completa <ArrowIcon size={13} />
           </Link>
@@ -167,7 +168,7 @@ function AccesoChip({
 }) {
   const inner = (
     <>
-      <span className="text-wine-text flex-shrink-0">{icon}</span>
+      <span className="text-ink flex-shrink-0">{icon}</span>
       <span className="text-[13px] font-semibold text-ink">{label}</span>
       {soon && (
         <span className="text-[9px] font-bold tracking-[0.1em] uppercase text-grey-500 bg-grey-100 rounded-full px-1.5 py-0.5">
@@ -194,13 +195,18 @@ function AccesoChip({
 
 function Kpi({
   label,
-  value,
+  montos,
   highlight = false,
 }: {
   label: string;
-  value: string;
+  /**
+   * SDD-0687 §20 · un monto por moneda, cada uno en la suya: el primero es el
+   * de la moneda dominante y va grande; los demás, debajo. No se suman.
+   */
+  montos: string[];
   highlight?: boolean;
 }) {
+  const [value, ...otros] = montos;
   return (
     <div className="card-shadow bg-white border border-grey-200 rounded-[16px] p-5">
       <div className="text-[11px] font-bold tracking-[0.12em] uppercase text-grey-500">
@@ -217,6 +223,18 @@ function Kpi({
       >
         {value}
       </div>
+      {otros.map((m) => (
+        <div
+          key={m}
+          className="mt-1.5 text-[17px] leading-tight text-ink"
+          style={{
+            fontFamily: "var(--font-archivo-black)",
+            color: highlight ? "var(--color-status-warning)" : undefined,
+          }}
+        >
+          {m}
+        </div>
+      ))}
     </div>
   );
 }

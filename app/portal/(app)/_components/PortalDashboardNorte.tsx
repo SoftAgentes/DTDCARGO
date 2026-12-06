@@ -21,6 +21,7 @@ import {
   type PortalNextArrival,
   type PortalShipmentRow,
 } from "@/lib/portal/portal-types";
+import { formatoDeFila } from "@/lib/portal/facturas-en-dolares";
 import type { NavieraSnapshot } from "@/lib/studio/naviera-tracking/types";
 import type { PortalActivityItem } from "@/lib/portal/shipment-events-queries";
 import type { PortalSailing } from "@/lib/portal/next-sailing-queries";
@@ -90,6 +91,9 @@ export function PortalDashboardNorte({
   // aunque el monto de la moneda dominante diera 0: el conteo cuenta todas las
   // monedas y es la otra mitad de la verdad.
   const debe = kpis.outstandingBalance > 0 || kpis.pendingInvoiceCount > 0;
+  // SDD-0687 §23 · lo que quedó sin tasa, en su moneda y marcado «Sin tasa».
+  const facturadoOtras = otrasMonedasTexto(kpis, "invoicedTotal");
+  const saldoOtras = otrasMonedasTexto(kpis, "outstandingBalance");
 
   return (
     <div>
@@ -124,7 +128,7 @@ export function PortalDashboardNorte({
       {/* ── 4 KPIs con acento ── */}
       <div className="mt-7 grid grid-cols-2 lg:grid-cols-4 gap-4">
         <NorteKpi
-          tone="wine"
+          tone="ink"
           icon={<BoxIcon size={18} />}
           label="Envíos activos"
           value={String(kpis.activeShipments)}
@@ -144,18 +148,14 @@ export function PortalDashboardNorte({
               icon={<DocIcon size={18} />}
               label="Facturado"
               value={formatInvoiceAmount(kpis.invoicedTotal, kpis.currency)}
-              sub={
-                kpis.mixedCurrencies
-                  ? `solo ${kpis.currency} · hay otras monedas`
-                  : `${kpis.currency} acumulado`
-              }
+              sub={facturadoOtras ? `y ${facturadoOtras}` : `${kpis.currency} acumulado`}
             />
             <NorteKpi
               tone={debe ? "warning" : "success"}
               icon={<PaymentIcon size={18} />}
               label="Saldo pendiente"
               value={formatInvoiceAmount(kpis.outstandingBalance, kpis.currency)}
-              sub={debe ? "por pagar" : "al día"}
+              sub={debe ? (saldoOtras ? `por pagar · y ${saldoOtras}` : "por pagar") : "al día"}
               highlight={debe}
             />
           </>
@@ -196,7 +196,7 @@ export function PortalDashboardNorte({
             </div>
             <Link
               href="/portal/envios"
-              className="inline-flex items-center gap-1.5 text-[13px] font-bold text-wine-text hover:underline"
+              className="inline-flex items-center gap-1.5 text-[13px] font-bold text-accion-text hover:underline"
             >
               Ver todos <ArrowIcon size={14} />
             </Link>
@@ -259,6 +259,9 @@ export function PortalDashboardNorte({
  * Héroe "Próximo arribo" — card navy a sangre con el arco SVG del barco. NAVY en
  * ambos temas (tokens `--hero-*`, que sólo existen en el shell del demo). El
  * progreso del arco sale de `computeProgress(status)` (mapa canónico del repo).
+ * El anillo de foco va por fuera, sobre el papel, en `--color-accion` (SDD-0686
+ * fase 4): `--hero-accent` (#7faaf0) mide 2,26:1 sobre el papel claro y no
+ * llega a 3:1; el azul de acción mide 7,34:1 (claro) y 7,78:1 (oscuro).
  */
 function NextArrivalHero({
   arrival,
@@ -280,7 +283,7 @@ function NextArrivalHero({
   return (
     <Link
       href={`/portal/envios/${encodeURIComponent(arrival.code)}`}
-      className="group mt-7 block rounded-[18px] overflow-hidden border transition-transform hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[var(--hero-accent)] focus-visible:ring-offset-[var(--color-paper)]"
+      className="group mt-7 block rounded-[18px] overflow-hidden border transition-transform hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[var(--color-accion)] focus-visible:ring-offset-[var(--color-paper)]"
       style={{
         background:
           "linear-gradient(135deg, var(--hero-from) 0%, var(--hero-to) 100%)",
@@ -431,10 +434,10 @@ function HeroStat({
   );
 }
 
-type KpiTone = "wine" | "success" | "info" | "warning";
+type KpiTone = "ink" | "success" | "info" | "warning";
 
 const TONE_COLOR: Record<KpiTone, string> = {
-  wine: "var(--color-wine)",
+  ink: "var(--color-ink)",
   success: "var(--color-status-success)",
   info: "var(--portal-info)",
   warning: "var(--color-status-warning)",
@@ -499,6 +502,19 @@ function NorteKpi({
   );
 }
 
+/**
+ * SDD-0687 §23 · las cifras que no entraron en dólares, en una línea y cada
+ * una en la suya: «VES 5.220,00 · Sin tasa». `null` si no hay ninguna con monto.
+ */
+function otrasMonedasTexto(
+  kpis: PortalDashboardKpis,
+  campo: "invoicedTotal" | "outstandingBalance",
+): string | null {
+  const otras = (kpis.otherCurrencies ?? []).filter((o) => o[campo] > 0);
+  if (otras.length === 0) return null;
+  return otras.map((o) => formatoDeFila(o[campo], o)).join(" · ");
+}
+
 function SaldoCard({ kpis }: { kpis: PortalDashboardKpis }) {
   return (
     <div className="card-shadow bg-white border border-grey-200 rounded-[18px] p-6">
@@ -515,6 +531,14 @@ function SaldoCard({ kpis }: { kpis: PortalDashboardKpis }) {
       >
         {formatInvoiceAmount(kpis.outstandingBalance, kpis.currency)}
       </div>
+      {otrasMonedasTexto(kpis, "outstandingBalance") ? (
+        <div
+          className="mt-2 text-[16px] leading-none"
+          style={{ fontFamily: "var(--font-archivo-black)", color: "var(--color-status-warning)" }}
+        >
+          y {otrasMonedasTexto(kpis, "outstandingBalance")}
+        </div>
+      ) : null}
       <div className="mt-2 text-[12.5px] text-grey-700">
         {kpis.pendingInvoiceCount === 1
           ? "1 factura por pagar"

@@ -95,6 +95,8 @@ import { DrawerShell, DrawerFooter } from "@/app/studio/_components/ui/drawer/Dr
 </DrawerShell>
 ```
 
+**Anchos (SDD-0688, regla 10; política, aún sin código):** tres tamaños, `sm` 520, `md` 640 y `lg` 760 px (opción A de Sam), en lugar de un número libre en `width`. Cada panel va al más cercano; si al achicarse no caben campos, tabla o pie, sube al siguiente, nunca a un cuarto ancho. Hasta la fase 3, el código sigue con `width` numérico. Regla 11: un solo tamaño y un solo margen para el título de página (fase 2).
+
 **Regla del submit:** SIEMPRE `<form id="X">` + `<button type="submit" form="X">`
 HTML5 estándar. **Nunca** `closest("aside").querySelector("form")?.requestSubmit()`
 — ese patrón está deprecado en este codebase (ver memoria
@@ -106,7 +108,7 @@ Los drawers viejos que usaban `requestSubmit()` ya fueron migrados
 ## Tokens visuales — cero rgba inline
 
 - Tokens en `app/studio/tokens.css` (light + dark + density modifiers
-  `[data-density="compact|spacious"]`).
+  `[data-density="compact|ultra"]`; Normal es sin atributo, SDD-0688).
 - Acceso siempre con `var(--*)`, nunca hex inventado.
 - Para texto sobre fondo navy (`background: var(--ink)`):
   - `var(--ink-inv)` — texto principal (paper white)
@@ -392,8 +394,9 @@ cumplirlas todas.
 - `xs` (32 px) · chips, badges interactivas, micro-acciones en cells.
 - `min-width: max-content` para evitar reflow entre estados.
 - `gap: var(--s-2)` entre icono y label.
-- Densidad: el Studio abre compacto y oscuro por defecto; el botón «Compacto» de la
-  barra superior (`DensityToggle`) y el del tema cambian la preferencia del usuario.
+- Vista: el Studio abre en Compacta y oscuro por defecto; «Vista» (Normal, Compacta,
+  Súper compacta) y «Tema» (Claro, Oscuro, Automático) viven en el menú del usuario
+  (`AparienciaMenu`) y se guardan en su cuenta (SDD-0714), con respaldo local.
   Nada que se oprima baja de 32 px (SDD-0603).
 
 ### Regla 3 · Estados (anti-doble-submit + feedback)
@@ -458,6 +461,20 @@ visual" arriba. Mínimo:
 - Si hay split button con memoria, el botón principal va a la derecha
   (siguiendo la regla anterior) y el chevron va al lado derecho del
   principal.
+
+### Reglas de simetría (BTN-01 v1.3 · SDD-0688) — política, aún sin código
+
+Se suman a las 8 reglas y rigen en Studio y Portal. Texto normativo en
+`docs/governance/policies/btn-01.md`. Las fases 3 y 4 de la SDD-0688 las llevan al código.
+
+1. Etiqueta de verbo + sustantivo («Guardar cambios», «Crear embarque»); excepto «Guardar», «Cancelar», «Cerrar», «Eliminar».
+2. Máximo tres acciones visibles por grupo; la cuarta va al menú. En la fila de tabla siguen siendo dos.
+3. Un solo tamaño dentro de un grupo.
+4. Destructivo en tres énfasis (relleno, contorno, texto): vigente por BD-077; se implementa en la fase 4.
+5. Icono siempre a la izquierda de la etiqueta.
+6. La etiqueta no se corta: baja de línea.
+
+**Mensajes (AVS-01 v1.1, texto en SDD-0165 §17):** cuatro tipos (en línea, toast, accionable, llamada); en línea se queda hasta cerrarla o resolver, toast es breve y su información existe en otro lado, accionable se queda, llamada no se cierra y no es para éxito ni error; el aviso del formulario va encima de la fila de botones del pie.
 
 ### Componentes que implementan estas 8 reglas
 
@@ -552,7 +569,7 @@ type="number">` HTML crudo. Razones:
    unidad (`kg` derecha) queda siempre visible · el operador SABE en qué
    campo está sin leer el label cada vez.
 3. **Preview formateado debajo**: muestra el número parseado con
-   separador de miles (`= USD 12,323.00`, `= 235 kg`, `= 15 cajas`) ·
+   punto de miles y coma decimal (`= 12.323,00`, `= 235,00 kg`, `= 15`) ·
    confirma visualmente el valor sin reformatear el input en vivo (que
    rompería la posición del cursor).
 4. **Form submission limpia**: el hidden input con el value canónico
@@ -560,18 +577,23 @@ type="number">` HTML crudo. Razones:
    `cbm=0.95` aunque el operador escribió `0.45+0.32+0.18`.
 5. **Parser seguro**: whitelist regex de operadores permitidos
    (`+ − × ÷ ( )`) · NO usa `eval()` crudo.
-6. **Acepta coma o punto decimal**: tanto `12.5` como `12,5` son
-   válidos · convención mixta de copy-paste de operadores.
+6. **Entrada en formato 1.234,50 por modo (SDD-0687, fases 1 y 2)**: cada
+   campo tiene un modo (dinero, tasa, porcentaje o medida; `type="decimal"`
+   obliga a declararlo con `modo`). En dinero, `1.234` y `1,234` se rechazan y
+   se pide aclarar; `12.50` se acepta como 12,50. En CBM y peso (medida) el
+   punto o la coma son decimales: `2.500` es 2,5 y `2.500,5` es 2500,5.
+   `1,234.50` se rechaza. Un texto rechazado vacía el valor del campo; no
+   deja vivo el anterior. Reglas en `lib/shared/cifras.ts` y NUM-01 v1.2.
 
 ### Tipos disponibles
 
 | `type` | Adornment | Preview |
 |---|---|---|
-| `currency` | `$` (o `€`/`Bs.`) prefijo | `= USD 12,323.00` |
-| `weight` | `kg` sufijo | `= 235 kg` |
-| `volume` | `m³` sufijo | `= 0.95 m³` |
+| `currency` | `$` (o `€`/`Bs.`) prefijo | `= 12.323,00` |
+| `weight` | `kg` sufijo | `= 235,00 kg` |
+| `volume` | `m³` sufijo | `= 0,95 m³` |
 | `count` | (sin sufijo o custom, ej `cajas`) | `= 15` o `= 15 cajas` |
-| `decimal` | (ninguno) | `= 12,323.50` |
+| `decimal` | (ninguno; exige `modo`) | `= 12.323,50` |
 
 ### Patrón del caller
 

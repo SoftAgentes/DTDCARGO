@@ -17,26 +17,29 @@ import { createHolidayAction } from "../actions";
 import { Field, Row, ErrorBox } from "./form-bits";
 import { submitKeepingDraft } from "@/lib/shared/submit-keeping-draft";
 import { DateField } from "@/app/studio/_components/ui/DateField";
+import { useNominaDraftGuard } from "./useNominaDraftGuard";
 
 const FORM_ID = "feriado-form";
 const initial: NominaActionState = {};
 
 export function FeriadoDrawer({ onClose }: { onClose: () => void }) {
   const [state, formAction, isPending] = useActionState(createHolidayAction, initial);
+  const draft = useNominaDraftGuard(onClose, isPending);
 
   useEffect(() => {
-    if (state.ok) onClose();
-  }, [state.ok, onClose]);
+    if (state.ok) draft.finish();
+  }, [state.ok, draft.finish]);
 
   return (
     <DrawerShell
       title="Nuevo feriado"
       subtitle="Nacional VE o propio de la empresa"
-      onClose={onClose}
+      onClose={draft.requestClose}
       pending={isPending}
-      width={520}
+      tamano="sm"
     >
       <form
+        ref={draft.formRef}
         id={FORM_ID}
         onSubmit={submitKeepingDraft(formAction, isPending)}
         style={{
@@ -79,11 +82,12 @@ export function FeriadoDrawer({ onClose }: { onClose: () => void }) {
 
       <DrawerFooter
         formId={FORM_ID}
-        onClose={onClose}
+        onClose={draft.requestClose}
         isPending={isPending}
         canSubmit
         submitLabel="Agregar feriado"
       />
+      {draft.dialog}
     </DrawerShell>
   );
 }

@@ -54,6 +54,7 @@ export const chrome: ChromeDict = {
   "chrome.sidebar.group.finance": "财务",
   "chrome.sidebar.group.marketing": "营销",
   "chrome.sidebar.group.system": "系统",
+  "chrome.sidebar.open_menu": "打开菜单",
   "chrome.sidebar.collapse": "收起侧边栏",
   "chrome.sidebar.expand": "展开侧边栏",
   // 嵌套子分组（组内 cluster · Norte 模式）
@@ -114,9 +115,6 @@ export const chrome: ChromeDict = {
   "chrome.topbar.module": "模块",
   "chrome.topbar.search_placeholder": "搜索货运、客户、唛头 (Shipping Mark)…",
   "chrome.topbar.search_aria": "在 Studio 中搜索（快捷键 {key}+K）",
-  "chrome.topbar.theme_toggle": "切换主题",
-  "chrome.topbar.theme_to_light": "切换到浅色模式",
-  "chrome.topbar.theme_to_dark": "切换到深色模式",
   "chrome.topbar.notifications": "通知",
   "chrome.notifications.title": "通知",
   "chrome.notifications.empty": "暂无通知",

@@ -9,6 +9,7 @@
  * CBM/kg del tipo, avisa en peligro pero NO bloquea — se asigna igual.
  */
 
+import { fmtMedida, fmtNumero } from "@/lib/shared/cifras";
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/app/studio/_components/ui/ToastProvider";
@@ -179,7 +180,7 @@ export function AssignCargoDrawer({
                 color: utilizationTone(projected.cbmPct),
               }}
             >
-              {projected.cbmPct.toFixed(0)}%
+              {fmtNumero(projected.cbmPct, { max: 0 })}%
             </span>
           </div>
           <UtilizationBar pct={projected.cbmPct} height={10} />
@@ -190,9 +191,9 @@ export function AssignCargoDrawer({
                 color: "var(--ink-soft)",
               }}
             >
-              {projected.usedCbm.toFixed(1)} / {projected.cap.cbm} CBM · peso{" "}
-              {(projected.usedKg / 1000).toFixed(1)} /{" "}
-              {(projected.cap.kg / 1000).toFixed(1)} t ({projected.kgPct.toFixed(0)}%)
+              {fmtNumero(projected.usedCbm, { min: 1, max: 1 })} / {fmtMedida(projected.cap.cbm)} CBM · peso{" "}
+              {fmtNumero(projected.usedKg / 1000, { min: 1, max: 1 })} /{" "}
+              {fmtNumero(projected.cap.kg / 1000, { min: 1, max: 1 })} t ({fmtNumero(projected.kgPct, { max: 0 })}%)
             </div>
           )}
           {guard.over && (
@@ -217,7 +218,7 @@ export function AssignCargoDrawer({
             <option value="">— Cargar a mano —</option>
             {looseCargo.map((l) => (
               <option key={l.shipment_id} value={l.shipment_id}>
-                {l.code} · {l.client_markbox ?? "—"} · {l.cbm ?? 0} CBM
+                {l.code} · {l.client_markbox ?? "—"} · {fmtMedida(l.cbm ?? 0)} CBM
               </option>
             ))}
           </select>

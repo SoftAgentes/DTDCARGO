@@ -14,8 +14,13 @@
  */
 
 import Link from "next/link";
+import { flushSync } from "react-dom";
+import { registrarCierreMenuMovil } from "./mobile-navigation-dialog";
+import { useDialogA11y } from "../../_components/ui/drawer/useDialogA11y";
+import styles from "./StudioSidebar.module.css";
 import { usePathname } from "next/navigation";
 import {
+  useCallback,
   useEffect,
   useRef,
   useState,
@@ -46,6 +51,13 @@ import {
 } from "@/lib/studio/rbac";
 import type { StudioUserRole, WarehouseScope } from "@/lib/studio/user-types";
 import { BandejaBadge } from "./BandejaBadge";
+import {
+  GrupoFlotante,
+  type EntradaMenu,
+  type PosicionFlotante,
+  type UnidadMenu,
+} from "./GrupoFlotante";
+import { GROUP_ICONS, MODULO_SUELTO_CERRADO } from "@/lib/studio/sidebar-grupos";
 import { accesoCrm, destinoCrm, esRutaCrm } from "@/lib/studio/crm-acceso";
 import type { ConversacionNoLeida } from "@/lib/studio/chatwoot/conversations-queries";
 
@@ -110,7 +122,51 @@ export function StudioSidebar({
   const t = useT();
   // Fallback a defaults del handoff si el layout no pasó flags (SSR / tests).
   const flags = featureFlags ?? FEATURE_FLAG_DEFAULTS;
-  const [collapsed, setCollapsed] = useState(false);
+  const [desktopCollapsed, setCollapsed] = useState(false);
+  const [mobile, setMobile] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const desktopReturnRef = useRef<HTMLButtonElement>(null);
+  const collapsed = !mobile && desktopCollapsed;
+  const closeMenu = useCallback(() => setMenuOpen(false), []);
+  useDialogA11y(dialogRef, { onClose: closeMenu, pending: false, enabled: mobile && menuOpen });
+
+  useEffect(() => registrarCierreMenuMovil(() => {
+    if (dialogRef.current?.open) flushSync(closeMenu);
+  }), [closeMenu]);
+
+  useEffect(() => {
+    // jsdom y entornos sin `matchMedia` se quedan en el menú de escritorio.
+    if (typeof window.matchMedia !== "function") return;
+    const query = window.matchMedia("(max-width: 640px)");
+    const update = () => {
+      const devolverFocoDesktop = !query.matches && dialogRef.current?.open;
+      setMobile(query.matches);
+      setMenuOpen(false);
+      if (devolverFocoDesktop) requestAnimationFrame(() => desktopReturnRef.current?.focus());
+    };
+    update();
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!mobile || !menuOpen || !dialog) return;
+    dialog.showModal();
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      dialog.close();
+      document.body.style.overflow = overflow;
+    };
+  }, [mobile, menuOpen]);
+
+  useEffect(() => {
+    let cancelled = false;
+    queueMicrotask(() => { if (!cancelled) closeMenu(); });
+    return () => { cancelled = true; };
+  }, [pathname, closeMenu]);
   const [hydrated, setHydrated] = useState(false);
 
   // Grupo del módulo activo (según la ruta) → sección que arranca abierta.
@@ -181,7 +237,23 @@ export function StudioSidebar({
     };
   }, [activeGroup]);
 
+  // SDD-0709: con el menú cerrado, la lista flotante del grupo que se oprimió.
+  const [flotante, setFlotante] = useState<{ group: Group; pos: PosicionFlotante } | null>(null);
+  const cerrarFlotante = useCallback(() => setFlotante(null), []);
+  // Al navegar la lista se cierra (también cuando el clic ya la cerró: es idempotente).
+  useEffect(() => {
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (!cancelled) setFlotante(null);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [pathname]);
+
   const toggleCollapsed = () => {
+    if (mobile) { closeMenu(); return; }
+    setFlotante(null);
     const next = !collapsed;
     setCollapsed(next);
     try {
@@ -224,8 +296,10 @@ export function StudioSidebar({
   const asideRef = useRef<HTMLElement | null>(null);
   const [resizeHover, setResizeHover] = useState(false);
   const startResize = (e: ReactPointerEvent<HTMLDivElement>) => {
-    e.preventDefault();
     const handle = e.currentTarget;
+    // El ajuste táctil puede entregar a la tira un toque del nav contiguo.
+    if (e.pointerType === "touch" && !handle.contains(document.elementFromPoint(e.clientX, e.clientY))) return;
+    e.preventDefault();
     const aside = asideRef.current;
     const startX = e.clientX;
     const startW = aside?.getBoundingClientRect().width ?? SB_MIN;
@@ -448,7 +522,6 @@ export function StudioSidebar({
   // Render de un sub-grupo (cluster): header toggle no-navegable + hijos
   // indentados. Si un hijo está activo, el cluster se fuerza abierto.
   const renderParent = (parent: ParentDef, children: ModuleDef[]) => {
-    if (collapsed) return children.map((c) => renderLeaf(c, 0));
     const pid = parent.id;
     const childActive = children.some((c) => activoEn(c));
     const pOpen = childActive || openParents[pid] === true;
@@ -535,15 +608,51 @@ export function StudioSidebar({
       (role === "admin" || scopeAllowsModule(warehouseScope, m.id)),
   );
 
+  // SDD-0709 · menú cerrado: los grupos con sus unidades (hoja o subgrupo), sin el
+  // módulo suelto de arriba (Dashboard). Un grupo sin nada más que mostrar se omite.
+  const entradaDe = (m: ModuleDef): EntradaMenu => ({
+    id: m.id,
+    href: hrefDe(m),
+    label: m.labelKey ? t(m.labelKey) : m.label,
+    icon: m.icon,
+    active: activoEn(m),
+    extra:
+      m.id === "kommo" && crm.bandeja && bandeja?.tenantId ? (
+        <BandejaBadge tenantId={bandeja.tenantId} initial={bandeja.initial} />
+      ) : m.id === "expenses" && expenseAlertCount > 0 ? (
+        <span aria-label={`${expenseAlertCount}`} className="studio-sb-flot__cuenta">
+          {expenseAlertCount}
+        </span>
+      ) : undefined,
+  });
+  const unidadesCerrado = (items: ModuleDef[]): UnidadMenu[] =>
+    buildUnits(items.filter((m) => m.id !== MODULO_SUELTO_CERRADO)).map((u) =>
+      u.type === "leaf"
+        ? { tipo: "hoja" as const, entrada: entradaDe(u.mod) }
+        : {
+            tipo: "sub" as const,
+            id: u.parent.id,
+            label: u.parent.labelKey ? t(u.parent.labelKey) : u.parent.label,
+            icon: u.parent.icon,
+            hijos: u.children.map(entradaDe),
+          },
+    );
+  const moduloSuelto = visibleModules.find((m) => m.id === MODULO_SUELTO_CERRADO);
+
   const grouped = GROUP_ORDER.map((g) => ({
     group: g,
     items: visibleModules.filter((m) => m.group === g),
     isOpen: openGroup === g, // acordeón: solo una sección abierta a la vez
   })).filter((g) => g.items.length > 0); // ocultar grupos vacíos
 
-  return (
+  const sidebar = (
     <aside
       ref={asideRef}
+      className={mobile ? styles.mobilePanel : styles.desktopPanel}
+      onClickCapture={(event) => {
+        const link = (event.target as Element).closest("a[href]");
+        if (mobile && link && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey && event.button === 0 && (!link.getAttribute("target") || link.getAttribute("target") === "_self") && !link.hasAttribute("download")) closeMenu();
+      }}
       style={{
         position: "sticky",
         top: 0,
@@ -590,15 +699,15 @@ export function StudioSidebar({
         />
       </div>
 
+      {mobile && <button type="button" className={styles.mobileControl} onClick={closeMenu}>{t("chrome.action.close")}</button>}
       {/* Logo + collapse trigger */}
       <div
+        className={collapsed ? styles.brandRow : `${styles.brandRow} ${styles.brandRowOpen}`}
         style={{
           height: "var(--topbar-h)",
-          padding: collapsed ? "0" : "0 12px 0 16px",
           display: "flex",
           alignItems: "center",
           justifyContent: collapsed ? "center" : "space-between",
-          gap: 8,
           borderBottom: "1px solid var(--border-side)",
           cursor: collapsed ? "pointer" : "default",
           flexShrink: 0,
@@ -607,14 +716,14 @@ export function StudioSidebar({
         title={collapsed ? t("chrome.sidebar.expand") : undefined}
       >
         <Logo collapsed={collapsed} />
-        {!collapsed && (
+        {!collapsed && !mobile && (
           <button
+            type="button"
+            className={styles.collapseControl}
             onClick={toggleCollapsed}
             title={t("chrome.sidebar.collapse")}
             aria-label={t("chrome.sidebar.collapse")}
             style={{
-              width: 26,
-              height: 26,
               flexShrink: 0,
               display: "inline-flex",
               alignItems: "center",
@@ -652,13 +761,35 @@ export function StudioSidebar({
           gap: 4,
         }}
       >
-        {grouped.map(({ group, items, isOpen }) => {
-          // Cuando sidebar colapsado: ignorar isOpen, mostrar todos los iconos.
-          // Cuando expandido: respetar el acordeón (solo el grupo abierto).
-          const showItems = collapsed || isOpen;
+        {collapsed && moduloSuelto && renderLeaf(moduloSuelto, 0)}
+        {collapsed &&
+          grouped.map(({ group, items }) => {
+            const unidades = unidadesCerrado(items);
+            if (unidades.length === 0) return null;
+            const nombre = GROUP_LABEL_KEYS[group] ? t(GROUP_LABEL_KEYS[group]) : group;
+            return (
+              <GrupoFlotante
+                key={group}
+                id={group}
+                label={nombre}
+                icon={GROUP_ICONS[group]}
+                // El Dashboard va suelto arriba: estar en él no marca a OPERACIÓN.
+                activo={items.some((m) => m.id !== MODULO_SUELTO_CERRADO && activoEn(m))}
+                unidades={unidades}
+                abierto={flotante?.group === group}
+                pos={flotante?.group === group ? flotante.pos : null}
+                onAbrir={(pos) => setFlotante({ group, pos })}
+                onCerrar={cerrarFlotante}
+                onTip={(el, texto) => (el ? mostrarTip(el, texto) : setTip(null))}
+              />
+            );
+          })}
+        {!collapsed && grouped.map(({ group, items, isOpen }) => {
+          // Menú abierto: respeta el acordeón (solo el grupo abierto).
+          const showItems = isOpen;
           // Rastro de "dónde estás" cuando la sección activa está cerrada: sin
           // esto, cerrar el grupo activo borra toda pista del módulo actual.
-          const isActiveClosed = !collapsed && group === activeGroup && !isOpen;
+          const isActiveClosed = group === activeGroup && !isOpen;
           return (
           <div key={group} style={{ marginBottom: 6 }}>
             {!collapsed && (
@@ -672,7 +803,7 @@ export function StudioSidebar({
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "space-between",
-                  gap: 8,
+                  gap: "var(--s-2)",
                   padding: "10px 12px",
                   font: "800 12px/1 var(--f-sans)",
                   color: "var(--ink-side)",
@@ -764,8 +895,11 @@ export function StudioSidebar({
         }}
       >
         <button
+          type="button"
+          className={`${styles.collapseControl} ${styles.footerCollapse}`}
+          ref={desktopReturnRef}
           onClick={toggleCollapsed}
-          aria-label={collapsed ? t("chrome.sidebar.expand") : t("chrome.sidebar.collapse")}
+          aria-label={mobile ? t("chrome.action.close") : collapsed ? t("chrome.sidebar.expand") : t("chrome.sidebar.collapse")}
           style={{
             width: "100%",
             display: "flex",
@@ -794,15 +928,14 @@ export function StudioSidebar({
           >
             {Icon.chevR(14)}
           </span>
-          {!collapsed && <span>{t("chrome.sidebar.collapse_short")}</span>}
+          {!collapsed && <span>{mobile ? t("chrome.action.close") : t("chrome.sidebar.collapse_short")}</span>}
         </button>
       </div>
 
-      {/* Slider de ancho: arrastrá el borde derecho para ajustar el menú.
-          Hit-area de 8px con un hairline visible en reposo (descubribilidad);
-          doble-click resetea al ancho default. */}
-      {!collapsed && (
+      {/* Tira de ajuste de ancho. El doble clic restaura el ancho inicial. */}
+      {!collapsed && !mobile && (
         <div
+          className={styles.resizeHandle}
           onPointerDown={startResize}
           onDoubleClick={resetWidth}
           onMouseEnter={() => setResizeHover(true)}
@@ -814,7 +947,7 @@ export function StudioSidebar({
             top: 0,
             right: 0,
             bottom: 0,
-            width: 8,
+            width: "var(--s-2)",
             cursor: "ew-resize",
             zIndex: 60,
             display: "flex",
@@ -838,6 +971,10 @@ export function StudioSidebar({
       )}
     </aside>
   );
+  return <>
+    <button type="button" className={styles.mobileTrigger} aria-haspopup="dialog" aria-expanded={menuOpen} onClick={() => setMenuOpen(true)}>{t("chrome.sidebar.open_menu")}</button>
+    {mobile ? menuOpen && <dialog ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" className={styles.mobileDialog} aria-label={t("chrome.sidebar.open_menu")} onCancel={(event) => { event.preventDefault(); closeMenu(); }}>{sidebar}</dialog> : sidebar}
+  </>;
 }
 
 /**
@@ -849,9 +986,9 @@ export function StudioSidebar({
  * (hailuway.com) y el chrome navy distintivo del Studio.
  */
 function Logo({ collapsed }: { collapsed: boolean }) {
-  const size = collapsed ? 28 : 30;
   return (
     <div
+      className={collapsed ? undefined : styles.brandLogoOpen}
       style={{
         display: "flex",
         alignItems: "center",
@@ -860,7 +997,7 @@ function Logo({ collapsed }: { collapsed: boolean }) {
     >
       <BrandMark
         variant="reverse"
-        size={size}
+        size={collapsed ? 28 : "min(30px, calc(100cqi / 6))"}
         isologoOnly={collapsed}
       />
     </div>

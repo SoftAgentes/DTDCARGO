@@ -17,11 +17,12 @@ import {
 } from "@/lib/portal/portal-types";
 import {
   esAnulada,
+  montosPorMoneda,
   notaPagosEnAnuladas,
   notaSobrepagos,
   resumenDeCuenta,
-  saldoPorPagar,
 } from "@/lib/portal/saldo-de-cuenta";
+import { AVISO_SIN_TASA, formatoDeFila, formatoSaldoDeLectura, haySinTasa, tieneSaldoDeLectura } from "@/lib/portal/facturas-en-dolares";
 import { showNortePortal } from "@/lib/portal/demo";
 import { buildWhatsAppLink } from "@/lib/design-tokens";
 import { ArrowIcon } from "@/components/Icon";
@@ -98,10 +99,10 @@ export default async function PortalInvoicesPage({
   ]);
   const sumaPorAceptar = totalPorAceptar(porAceptar);
   // Los KPIs siguen midiendo TODO (el saldo total no cambia porque filtres la
-  // vista); solo la lista se recorta. «Por pagar» = `saldoPorPagar` > 0: una
-  // anulada nunca está por pagar (SDD-0556).
+  // vista); solo la lista se recorta. Usa el saldo neto de lectura, incluido
+  // el residual en origen; una anulada nunca está por pagar (SDD-0556).
   const invoices = soloConSaldo
-    ? todasLasFacturas.filter((inv) => saldoPorPagar(inv) > 0)
+    ? todasLasFacturas.filter(tieneSaldoDeLectura)
     : todasLasFacturas;
   const ocultas = todasLasFacturas.length - invoices.length;
 
@@ -165,7 +166,7 @@ export default async function PortalInvoicesPage({
           </span>
           <Link
             href="/portal/facturas"
-            className="text-[12.5px] font-bold text-wine-text hover:underline"
+            className="text-[12.5px] font-bold text-accion-text hover:underline"
           >
             Ver todas →
           </Link>
@@ -194,7 +195,7 @@ export default async function PortalInvoicesPage({
           estimatesCount={estimates.length}
           approvedCount={approvedCount}
           invoicesCount={invoices.length}
-          invoicedLabel={formatInvoiceAmount(r.facturado, r.currency)}
+          invoicedLabel={montosPorMoneda(r, "facturado").join(" y ")}
         />
       ) : null}
 
@@ -230,11 +231,11 @@ export default async function PortalInvoicesPage({
         <>
           {/* KPIs */}
           <div className="mt-8 grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <Kpi label="Total facturado" value={formatInvoiceAmount(r.facturado, r.currency)} />
-            <Kpi label="Pagado" value={formatInvoiceAmount(r.pagado, r.currency)} />
+            <Kpi label="Total facturado" montos={montosPorMoneda(r, "facturado")} />
+            <Kpi label="Pagado" montos={montosPorMoneda(r, "pagado")} />
             <Kpi
               label="Saldo pendiente"
-              value={formatInvoiceAmount(r.porPagar, r.currency)}
+              montos={montosPorMoneda(r, "porPagar", { soloConMonto: true })}
               highlight={r.porPagar > 0}
             />
           </div>
@@ -250,8 +251,9 @@ export default async function PortalInvoicesPage({
           ) : null}
           {r.mixedCurrencies && (
             <p className="mt-3 text-[12px] text-grey-500">
-              Montos en {r.currency}. Tienes facturas en otras monedas — abre cada una
-              para ver su detalle.
+              {haySinTasa(todasLasFacturas)
+                ? AVISO_SIN_TASA
+                : "Tienes facturas en más de una moneda: cada monto va en la suya y no se suman entre sí."}
             </p>
           )}
           {/* En el estado de cuenta la misma nota va bajo el libro
@@ -363,13 +365,18 @@ export default async function PortalInvoicesPage({
 
 function Kpi({
   label,
-  value,
+  montos,
   highlight = false,
 }: {
   label: string;
-  value: string;
+  /**
+   * SDD-0687 §20 · un monto por moneda, cada uno en la suya: el primero es el
+   * de la moneda dominante y va grande; los demás, debajo. No se suman.
+   */
+  montos: string[];
   highlight?: boolean;
 }) {
+  const [value, ...otros] = montos;
   return (
     <div className="card-shadow bg-white border border-grey-200 rounded-[16px] p-5">
       <div className="text-[11px] font-bold tracking-[0.12em] uppercase text-grey-500">
@@ -387,6 +394,18 @@ function Kpi({
       >
         {value}
       </div>
+      {otros.map((m) => (
+        <div
+          key={m}
+          className="mt-1.5 text-[17px] leading-tight text-ink"
+          style={{
+            fontFamily: "var(--font-archivo-black)",
+            color: highlight ? "var(--color-status-warning)" : undefined,
+          }}
+        >
+          {m}
+        </div>
+      ))}
     </div>
   );
 }
@@ -430,7 +449,12 @@ function TableRow({ inv }: { inv: PortalInvoiceRow }) {
         }`}
         style={{ fontFamily: "var(--font-jetbrains-mono), ui-monospace, monospace" }}
       >
-        {formatInvoiceAmount(inv.total, inv.currency)}
+        {formatoDeFila(inv.total, inv)}
+        {!esAnulada(inv) ? (
+          <span className="block text-[12px] text-grey-700 font-normal">
+            Saldo {formatoSaldoDeLectura(inv)}
+          </span>
+        ) : null}
       </span>
       <div className="flex justify-start">
         <InvoiceStatusBadge status={inv.status} dueDate={inv.dueDate} />
@@ -438,7 +462,7 @@ function TableRow({ inv }: { inv: PortalInvoiceRow }) {
       <div className="flex justify-end">
         <ArrowIcon
           size={16}
-          className="text-grey-300 group-hover:text-wine-text transition-colors"
+          className="text-grey-300 group-hover:text-accion-text transition-colors"
         />
       </div>
     </Link>

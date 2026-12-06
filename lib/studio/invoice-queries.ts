@@ -20,6 +20,11 @@ import {
   type Invoice,
   type InvoiceStatus,
 } from "./invoice-types";
+import {
+  sumarEnDolares,
+  type MontoConTasa,
+  type SinTasaPorMoneda,
+} from "@/lib/shared/montos-en-dolares";
 
 /** Tab del listado. Mapea a los filtros visuales del header. */
 export type InvoiceTab = "all" | "pending" | "overdue" | "paid";
@@ -31,7 +36,7 @@ export type InvoiceFilters = {
 };
 
 const INVOICE_COLUMNS =
-  "id, tenant_id, invoice_code, client_markbox, client_name, client_rif, client_doc_kind, shipment_id, shipment_code, currency, fx_rate, iva_rate, iva_mode, base_amount, iva_amount, total_amount, status, issued_at, due_date, paid_amount, last_payment_at, lines, notes, created_at, updated_at, deleted_at";
+  "id, tenant_id, invoice_code, client_markbox, client_name, client_rif, client_doc_kind, shipment_id, shipment_code, currency, fx_rate, fx_rate_source, fx_rate_valid_on, iva_rate, iva_mode, base_amount, iva_amount, total_amount, status, issued_at, due_date, paid_amount, last_payment_at, lines, notes, created_at, updated_at, deleted_at";
 
 /** Coacciona los campos numéricos (Supabase devuelve numeric como string). */
 function coerce(row: Record<string, unknown>): Invoice {
@@ -158,9 +163,24 @@ export async function getInvoiceByCode(
 }
 
 export type InvoiceKpis = {
+  /**
+   * Facturado en el año, en USD (SDD-0687 §23): cada factura VES o CNY pasa a
+   * dólares con SU tasa guardada (`fx_rate`); USD y USDT 1:1.
+   */
   billedYtd: number;
+  /** Saldo por cobrar en USD, con la tasa de cada factura. */
   outstanding: number;
+  /** Saldo vencido en USD, con la tasa de cada factura. */
   overdue: number;
+  /**
+   * Lo que quedó FUERA de cada cifra por no tener tasa, en su moneda original
+   * (aviso «Sin tasa»). Vacío si todo convirtió.
+   */
+  sinTasa: {
+    billedYtd: SinTasaPorMoneda;
+    outstanding: SinTasaPorMoneda;
+    overdue: SinTasaPorMoneda;
+  };
 };
 
 /**
@@ -168,6 +188,11 @@ export type InvoiceKpis = {
  * - billedYtd: total facturado en el año (emitidas; excluye anuladas/borrador)
  * - outstanding: saldo por cobrar (balance > 0, excluye anuladas)
  * - overdue: saldo de facturas vencidas
+ *
+ * SDD-0687 §23 · todo en dólares: cada factura suma su equivalente en USD con
+ * la tasa guardada en ella (conversor canónico). Una factura sin tasa no suma:
+ * va a `sinTasa`, en su moneda, y la pantalla lo avisa. Nunca se usa la tasa
+ * del día ni se suman bolívares como dólares.
  *
  * Se calcula in-memory sobre las facturas vivas del tenant (RLS) porque
  * `overdue` depende de `due_date < today` y `outstanding` de `balance`.
@@ -183,7 +208,7 @@ export async function invoiceKpis(
       supabase
         .from("invoices")
         .select(
-          "status, due_date, issued_at, total_amount, paid_amount, created_at",
+          "status, currency, fx_rate, due_date, issued_at, total_amount, paid_amount, created_at",
         )
         .is("deleted_at", null)
         .order("id", { ascending: true })
@@ -193,9 +218,10 @@ export async function invoiceKpis(
     throw new Error("Las facturas superan el tope de lectura para los KPI.");
   }
 
-
   const rows = ((data as Record<string, unknown>[] | null) ?? []).map((r) => ({
     status: r.status as InvoiceStatus,
+    currency: (r.currency as string | null) || "USD",
+    fx_rate: (r.fx_rate as number | string | null) ?? null,
     due_date: (r.due_date as string | null) ?? null,
     issued_at: (r.issued_at as string | null) ?? null,
     total_amount: Number(r.total_amount) || 0,
@@ -204,13 +230,18 @@ export async function invoiceKpis(
   }));
 
   const year = new Date().getFullYear();
-  let billedYtd = 0;
-  let outstanding = 0;
-  let overdue = 0;
+  const billed: MontoConTasa[] = [];
+  const outstanding: MontoConTasa[] = [];
+  const overdue: MontoConTasa[] = [];
 
   for (const r of rows) {
     if (r.status === "anulada") continue;
-    const balance = r.total_amount - r.paid_amount;
+    const balance = Math.round((r.total_amount - r.paid_amount) * 100) / 100;
+    const conTasa = (amount: number): MontoConTasa => ({
+      amount,
+      currency: r.currency,
+      fxRate: r.fx_rate,
+    });
 
     // Facturado YTD: facturas con fecha de emisión (o creación) en el año
     // actual, que no son borrador.
@@ -220,23 +251,29 @@ export async function invoiceKpis(
       refDate &&
       Number(refDate.slice(0, 4)) === year
     ) {
-      billedYtd += r.total_amount;
+      billed.push(conTasa(r.total_amount));
     }
 
     if (balance > 0 && r.status !== "borrador") {
-      outstanding += balance;
+      outstanding.push(conTasa(balance));
       if (isOverdue({ due_date: r.due_date, status: r.status })) {
-        overdue += balance;
+        overdue.push(conTasa(balance));
       }
     }
   }
 
-  const round2 = (n: number) =>
-    Math.round((n + Number.EPSILON) * 100) / 100;
+  const b = sumarEnDolares(billed);
+  const o = sumarEnDolares(outstanding);
+  const v = sumarEnDolares(overdue);
   return {
-    billedYtd: round2(billedYtd),
-    outstanding: round2(outstanding),
-    overdue: round2(overdue),
+    billedYtd: b.usd,
+    outstanding: o.usd,
+    overdue: v.usd,
+    sinTasa: {
+      billedYtd: b.sinTasaPorMoneda,
+      outstanding: o.sinTasaPorMoneda,
+      overdue: v.sinTasaPorMoneda,
+    },
   };
 }
 

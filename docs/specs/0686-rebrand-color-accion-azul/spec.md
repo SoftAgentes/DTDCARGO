@@ -4,7 +4,7 @@ title: "Color de acción azul en web, Portal y ERP: el rojo queda para el peligr
 status: in-progress
 author: "Claude Worker (Sam)"
 created: 2026-11-20
-updated: 2026-11-21
+updated: 2026-11-22
 supersedes: null
 superseded_by: null
 related: ["0603", "0441", "0654", "0687", "0688"]
@@ -1038,6 +1038,346 @@ Con ellos, las clases `bg-wine`, `hover:bg-wine-deep` y los `hover:`, `focus:` y
 - `--surface-sel` en tinta y los tokens web de acción con los valores del Studio.
 - Tres mutantes: un botón y un tono `"wine"` en `app/m`, y una clase `bg-wine` en Noticias web.
 
+### Fase 3b-1 · Portal del cliente (2026-11-22)
+
+Sam, en el chat de la sesión del Director: «Rebrand: arranca la fase 3b del color (Portal y resto de la web)». Va en la rama `claude/sdd-0686-fase3b-portal-web-623a6c`, desde `main` `8c15a4bb0`.
+
+**Inventario (M, con el detector de los contratos):** `app/portal` tenía 264 usos en 75 archivos; la web pública y `components/`, 432 en 68 (sin contar Noticias web, ya hecha en la 3a). Pasa de 40 archivos, así que la fase se divide: **3b-1 Portal** (esta PR) y **3b-2 web** (después). El inicio de sesión del Portal (`app/portal/(auth)`) va en la fase 4.
+
+**Tokens.** En `app/globals.css`:
+- `--color-accion-tint` (`rgba(31,79,168,.08)`) entra junto a los tokens web de acción de la 3a;
+- `[data-portal-theme="dark"]` redefine `--color-accion` (#7faaf0), `--color-accion-hover` (#9bbdf4), `--color-on-accion` (#0f1e3d), `--color-accion-text` (#7faaf0) y `--color-accion-tint`, los mismos valores oscuros del Studio. Noticias web no lleva ese atributo y conserva los claros fijos;
+- `#portal-shell .btn-primary` pasa a azul con `--color-on-accion`. El `.btn-primary` de la web conserva el vino hasta la 3b-2;
+- `.eyebrow-tinta`: el texto del eyebrow en `--color-grey-700` (el `--ink-soft` del portal); el guión sigue en vino (identidad).
+
+| Destino | Qué |
+|---|---|
+| Acción (`--color-accion*`) | Botones con relleno (error, «=» y botón flotante de la calculadora, «+» de nueva compra, cámara del avatar, servicios extra), anillos y bordes de foco, casillas y radios, enlaces y su hover, flechas de fila al pasar el ratón, botones fantasma con texto, asa de la calculadora, botón «Crear» del menú lateral y su menú, burbuja propia del chat de Soporte (BD-076 regla 8: la burbuja en azul) |
+| Tinta (selección, BD-037) | Pestañas activas, proveedor y servicio marcados, tipo de facturación elegido, dirección principal, lección actual, pestaña de la calculadora |
+| Tinta (cifras y códigos, reglas 4 y 6) | Saldo final y filas destacadas del estado de cuenta, total destacado de la factura y del envío, monto de «reportar pago», días de la próxima salida, KPI «Envíos activos» (`tone="ink"`), código siguiente del proveedor, Shipping Mark de la Vista simple, barras de progreso (Academia, referidos, alertas, pasos del asistente y del envío) |
+| Tinta (avatares y badges, regla 7 y fase 3a) | Avatares (menú de cuenta, perfil, asesor, Soporte), badges y contadores (campana, «Principal», Club, «Cuenta personal»), tonos `wine` de los mapas de badges a `--color-ink`; «Aplicado» de referidos a `success` |
+| Tinta suave | Eyebrows y rótulos en mayúscula |
+| Neutro | Marcos de las tarjetas del asistente de compra (`--color-grey-300`), línea de la bandeja de avisos |
+
+**Decididas por Sam el 2026-11-22.** Vio las dos piezas dibujadas en el chat del Director y respondió «Portal: Vista simple A, Próximo arribo B»:
+1. **Vista simple A (EXC-0654-01 cerrada).** El botón principal pasa a `--color-accion` con `--color-on-accion` y su hover, a `--color-accion-hover`. El avatar y la parte «proveedor» del código pasan a `--color-ink` con `--color-paper`, y el bloque del proveedor deja `--tint-wine` por `--tint-ink`. Salen `--vs-principal-*`, `--tint-wine` y `.vs-tinte-wine`. `BRAND.md` y `BRAND-DECISIONS.md` registran el cierre con fecha.
+2. **Próximo arribo B.** `--hero-accent` pasa al token nuevo `--color-accion-on-dark`, declarado en `@theme` (#7faaf0, el `--accion-soft` del Studio). En el portal oscuro sube a #9bbdf4, porque el héroe se aclara a #25406c. Con el valor claro de #7faaf0, ese extremo daba 4,39:1 y no llegaba a AA para texto. Peor caso medido: 5,53:1 sobre #1f3055 en claro y 5,41:1 sobre #25406c en oscuro. Los dos eyebrows de «Tu código» en Perfil también usaban `--hero-accent`; no se tocan, así que pasan a `--hero-soft` (tinta suave sobre navy) y la decisión B no se extiende a ellos.
+
+**Revisión independiente de la #780 (CHANGES_REQUESTED sobre `c499fa999`), corregida en el mismo commit:**
+- **Bloqueante:** `app/portal/__tests__/avisos-portal-contract.test.ts` contaba los acentos en vino de `PortalAlertasHub` (3) y `SuppliersClient` (2). Ahora son 0, y se corrigieron sus comentarios.
+- `#{s.supplierSeq}` de `SupplierPicker` es un código y va en tinta.
+- La sombra de `#portal-shell .btn-primary` pasa a `color-mix` del token.
+- El contrato compara con el Studio los cuatro tokens oscuros (relleno, hover, texto encima y texto) y también detecta `bg-accion text-white`.
+
+**Fuera de esta fase:** `--portal-nav-active` (`app/globals.css`, el ítem activo del menú lateral) sigue con un degradado vino en hex, en claro y en oscuro: va en la fase 4 (hex escritos a mano). El comprobante de pago (`facturas/[code]/comprobante`) lleva `--doc-wine`: es documento de marca (fase 5). El tono `"wine"` de `lib/portal/alertas.ts` (pre-alerta) se pinta en tinta por el mapa del Portal; el tipo en `lib/` queda para la fase 4.
+
+**Allowlist (rutas exactas):**
+- `BRAND.md` (decisiones de Sam y revisión de la #780)
+- `docs/design/studio/_norte/BRAND-DECISIONS.md` (decisiones de Sam y revisión de la #780)
+- `app/portal/__tests__/avisos-portal-contract.test.ts` (decisiones de Sam y revisión de la #780)
+- `app/portal/(app)/_simple/__tests__/InicioSimple.test.tsx` (decisiones de Sam y revisión de la #780)
+- `app/portal/(app)/_simple/__tests__/vista-simple-color.test.ts` (decisiones de Sam y revisión de la #780)
+- `.agents/handoffs/0686-rebrand-color-accion-azul.md`
+- `app/globals.css`
+- `app/portal/(app)/_components/PendingAcceptanceCard.tsx`
+- `app/portal/(app)/_components/PortalAdvisorCard.tsx`
+- `app/portal/(app)/_components/PortalDashboardNorte.tsx`
+- `app/portal/(app)/_components/PortalNextSailingCard.tsx`
+- `app/portal/(app)/_components/PortalVerifyGate.tsx`
+- `app/portal/(app)/_simple/InicioSimple.tsx`
+- `app/portal/(app)/academia/[courseId]/[lessonId]/page.tsx`
+- `app/portal/(app)/academia/[courseId]/page.tsx`
+- `app/portal/(app)/academia/page.tsx`
+- `app/portal/(app)/club/page.tsx`
+- `app/portal/(app)/compras/[code]/_components/PackingListDelProveedor.tsx`
+- `app/portal/(app)/compras/[code]/etiquetas/LabelsClient.tsx`
+- `app/portal/(app)/compras/[code]/etiquetas/page.tsx`
+- `app/portal/(app)/compras/[code]/etiquetas/ServiceSection.tsx`
+- `app/portal/(app)/compras/[code]/page.tsx`
+- `app/portal/(app)/compras/ComprasList.tsx`
+- `app/portal/(app)/compras/nueva/NewPurchaseForm.tsx`
+- `app/portal/(app)/compras/nueva/NewPurchaseWizard.tsx`
+- `app/portal/(app)/compras/nueva/page.tsx`
+- `app/portal/(app)/compras/nueva/PurchaseOrderLive.tsx`
+- `app/portal/(app)/compras/nueva/PurchaseStepConfirm.tsx`
+- `app/portal/(app)/compras/nueva/PurchaseStepDetalle.tsx`
+- `app/portal/(app)/compras/nueva/PurchaseSummaryPanel.tsx`
+- `app/portal/(app)/compras/nueva/PurchaseWizardSteps.tsx`
+- `app/portal/(app)/compras/nueva/SupplierPicker.tsx`
+- `app/portal/(app)/compras/page.tsx`
+- `app/portal/(app)/cotizaciones/page.tsx`
+- `app/portal/(app)/documentos/DocumentsClient.tsx`
+- `app/portal/(app)/envios/[code]/_components/PortalShipmentDetailNorte.tsx`
+- `app/portal/(app)/envios/_components/PortalAlertasHub.tsx`
+- `app/portal/(app)/error.tsx`
+- `app/portal/(app)/estimados/page.tsx`
+- `app/portal/(app)/facturas/[code]/aceptar/AcceptanceForm.tsx`
+- `app/portal/(app)/facturas/[code]/aceptar/page.tsx`
+- `app/portal/(app)/facturas/[code]/page.tsx`
+- `app/portal/(app)/facturas/[code]/reportar/page.tsx`
+- `app/portal/(app)/facturas/_components/StatementLedgerTable.tsx`
+- `app/portal/(app)/facturas/page.tsx`
+- `app/portal/(app)/finanzas/page.tsx`
+- `app/portal/(app)/mensajes/PortalMessageForm.tsx`
+- `app/portal/(app)/perfil/AvatarEditor.tsx`
+- `app/portal/(app)/perfil/BillingIdentityCard.tsx`
+- `app/portal/(app)/perfil/BillingKindSelector.tsx`
+- `app/portal/(app)/perfil/CedulaPhotoRow.tsx`
+- `app/portal/(app)/perfil/DataChangeEditor.tsx`
+- `app/portal/(app)/perfil/empresa/BillingIdentityForm.tsx`
+- `app/portal/(app)/perfil/page.tsx`
+- `app/portal/(app)/perfil/PortalAddresses.tsx`
+- `app/portal/(app)/perfil/ProfilePendingBanner.tsx`
+- `app/portal/(app)/proveedores/SuppliersClient.tsx`
+- `app/portal/(app)/reclamos/_components/PortalClaims.tsx`
+- `app/portal/(app)/referidos/page.tsx`
+- `app/portal/(app)/soporte/page.tsx`
+- `app/portal/_components/InvoiceRow.tsx`
+- `app/portal/_components/NewPurchaseButton.tsx`
+- `app/portal/_components/PortalAccountMenu.tsx`
+- `app/portal/_components/PortalAvisosBell.tsx`
+- `app/portal/_components/PortalCalcFab.tsx`
+- `app/portal/_components/PortalDocsCard.tsx`
+- `app/portal/_components/PortalFieldError.tsx`
+- `app/portal/_components/PortalFooter.tsx`
+- `app/portal/_components/PortalNotificationHistory.tsx`
+- `app/portal/_components/PortalPaymentConfirm.module.css`
+- `app/portal/_components/PortalPending.tsx`
+- `app/portal/_components/PortalPushOptIn.tsx`
+- `app/portal/_components/PortalSidebar.tsx`
+- `app/portal/_components/PortalTopbar.tsx`
+- `app/portal/_components/PortalTrackingEnConstruccion.tsx`
+- `app/portal/_components/PrealertaAddons.tsx`
+- `app/portal/_components/PrealertaServiceBadge.tsx`
+- `app/portal/_components/PrealertaStatusBadge.tsx`
+- `app/portal/_components/ReferralInviteForm.tsx`
+- `app/portal/_components/ServiceRequestButton.tsx`
+- `app/portal/_components/ShipmentRow.tsx`
+- `app/studio/_components/__tests__/color-accion-fase3b-portal-contract.test.ts`
+- `docs/specs/0686-rebrand-color-accion-azul/spec.md`
+
+**Contrato nuevo:** `color-accion-fase3b-portal-contract.test.ts`.
+- `app/portal` (sin `(auth)`) queda sin vino: la lista cerrada está vacía.
+- Cinco mutantes: un enlace, un foco, un botón, un tono `"wine"` de KPI y el Shipping Mark de la Vista simple. Uno más devuelve el vino al héroe «Próximo arribo».
+- El bloque `.vs` no nombra el vino y el acento del héroe pasa AA en los dos temas.
+- Los tokens oscuros de acción del portal coinciden con el Studio.
+- `#portal-shell .btn-primary` es azul y el de la web sigue en vino.
+- Ningún relleno de acción lleva `--color-on-accent` encima (en oscuro sería blanco sobre azul claro).
+### Fase 3b-2b · componentes compartidos de la web (2026-11-22)
+
+Dir_DTD aprobó dividir la 3b-2 (web) en tres tramos y empezar por `components/`: «apruebo los tres tramos […] Empieza por la 3b-2b (components/)». Después vienen la 3b-2a (registro, acceso, verificar, abrir y `p/[token]`; **`app/entrar` queda excluido**, es el inicio de sesión de la fase 4) y la 3b-2c (las páginas restantes y las superficies CSS). Rama `codex/sdd-0686-fase3b2-web`, desde `main` `471ea1d0b`. La PR se abre cuando la #780 (3b-1) esté en `main`.
+
+**Inventario (M):** 217 usos en 33 archivos. Quedan 17 usos en 3 archivos, todos en la lista cerrada del contrato.
+
+| Destino | Qué |
+|---|---|
+| Acción | Anillos y bordes de foco, enlaces, hover del menú y de los botones de copiar, chevrones que despliegan, botón «Copiar dirección» de la guía de Alibaba, zona de soltar del importador, hover de los controles del carrusel y de la grilla de servicios |
+| Tinta (selección) | Ítem activo del menú, chip activo de Preguntas frecuentes, filtros activos de Servicios, tipo de contenedor elegido, pestaña y paso actuales del importador, opción elegida de última milla |
+| Tinta (cifras y Shipping Mark) | Resultado del FCL y del CBM, Shipping Mark de la guía de Alibaba y su tinte, cifra del CBM en la ayuda |
+| Tinta suave | Eyebrows y rótulos en mayúscula |
+| Rojo y verde de estado | Error del estimado y aviso «No se puede calcular» en rojo (regla 2); viñetas «incluye» y el check del cotizador en verde |
+
+**Decididas por Sam el 2026-11-22.** Vio las tres piezas en el chat del Director y respondió «Web pública: A en las tres (acentos 3, ilustraciones 4, bandas 5)»:
+- **Acentos editoriales (3A).** La palabra destacada del titular va en tinta y `font-black` (`Philosophy`, `PuertaAPuerta`, `DdpHero` y `Timeline`). Las comillas y los íconos de cita van en tinta suave (`--color-grey-700`), con la misma opacidad que tenían. El borde de las tarjetas insignia (`DdpHero`, `ServiciosExplorer`) va en tinta.
+- **Ilustraciones (4A).** Navy con rampa por opacidad, sin colores nuevos: puntos, cifras y años al 100 %, íconos al 70 % y flujos al 55 %. Los planos del diagrama de CBM, al 6 % y al 12 %. Cubre `CicloCliente`, `CicloDTD`, `CbmExplicador` y la línea de `Timeline`.
+- **Bandas navy (5A).** Las cifras y los rótulos van en crema (`--color-on-accent`, blanco fijo; `--color-paper` no sirve porque en el portal oscuro se vuelve navy). Lo que se toca (el interruptor y los desplegables de la calculadora, la ayuda «?» del CBM, el enlace y el foco del clip del proveedor, el foco de Yiwu) usa `--color-accion-on-dark`, el token que creó la #780 para «Próximo arribo B», sin duplicarlo. En hover, la ayuda «?» lleva texto navy fijo (`--on-warning`). El «DTD» de la calculadora queda en `--wine-on-dark`: es identidad.
+- **Contraste (M):**
+  - azul claro: 6,62:1 sobre #16233F (calculadora), 5,01:1 sobre #203760 (panel del total), 7,00:1 sobre #0F1E3D y 5,53:1 sobre #1F3055 (héroe del portal);
+  - crema: 11,8:1 o más;
+  - en el extremo claro de las bandas (#26406F) el azul da 4,36:1 y solo pinta el foco de Yiwu (mínimo 3:1).
+
+**Quedan, con lista cerrada (`color-accion-fase3b-components-contract.test.ts`):** el «DTD» de la calculadora (identidad) y `ChipF2` con `hub-fichas`, cuyo color vive en `.f2chip.wine` de `globals.css` y va en la 3b-2c. `BrandMark` es el logo (hex de identidad).
+
+**Allowlist (rutas exactas):**
+- `.agents/handoffs/0686-rebrand-color-accion-azul.md`
+- `app/studio/_components/__tests__/color-accion-fase3b-components-contract.test.ts`
+- `components/AlibabaAddressGuide.tsx`
+- `components/CalculadoraForm.tsx`
+- `components/CbmAyuda.tsx`
+- `components/CbmExplicador.tsx`
+- `components/ChinaSupplierClip.tsx`
+- `components/CicloCliente.tsx`
+- `components/CicloDTD.tsx`
+- `components/CompanyPhotoCarousel.tsx`
+- `components/CotizadorFletes.tsx`
+- `components/EstimadoModal.tsx`
+- `components/FaqExplorer.tsx`
+- `components/FclCalculator.tsx`
+- `components/GuiaAlibabaCard.tsx`
+- `components/LlenadoCalculator.tsx`
+- `components/NavClient.tsx`
+- `components/NewsDisclaimer.tsx`
+- `components/Philosophy.tsx`
+- `components/PuertaAPuerta.tsx`
+- `components/ServicesGrid.tsx`
+- `components/ServiciosExplorer.tsx`
+- `components/Stats.tsx`
+- `components/TarifasTabs.tsx`
+- `components/Testimonials.tsx`
+- `components/Timeline.tsx`
+- `components/UltimoKmCalculator.tsx`
+- `components/YiwuAdvantage.tsx`
+- `components/document-import/document-import.module.css`
+- `components/marca/ColorSwatch.tsx`
+- `components/servicios/DdpHero.tsx`
+- `components/servicios/FichaCuerpo.tsx`
+- `docs/specs/0686-rebrand-color-accion-azul/spec.md`
+
+**Contrato nuevo:** `color-accion-fase3b-components-contract.test.ts`.
+- La lista cerrada, con su motivo.
+- Nueve mutantes: un enlace, el hover del menú, un estado abierto con variante de grupo (`group-[[open]]:`), una selección, un error y uno por cada decisión de Sam (un acento editorial, una ilustración, una cifra y un control sobre navy).
+- Ningún texto `--color-on-accent` sobre un relleno de acción.
+- Los errores en rojo.
+- El contraste AA del azul claro y el crema sobre los navy reales.
+- El «DTD» de la calculadora sigue en el vino del logo.
+
+### Fase 3b-2c · páginas restantes y superficies CSS de la web (2026-11-23)
+
+Tercer tramo de la 3b-2. Dir_DTD aprobó aplicar por analogía las reglas de la 3b-2b, incluidos los paneles `--grad-wine` de `globals.css` («Sí, por analogía»). No hubo decisión nueva de Sam. Rama `codex/sdd-0686-fase3b2c-paginas`; quita las entradas de las fichas de servicios de la lista cerrada de la 3b-2b (la #787, ya en `main`).
+
+**Inventario (M):** páginas de `app/` (academia, brochure, cookies, fcl, importar-de-china, invitar, llenado, marca, nosotros, not-found, privacidad, puerta-a-puerta, servicios), `lib/news`, `lib/cn.ts`, las fichas de servicios (`components/servicios`) y cinco superficies CSS: `globals.css` (140 usos), `recursos.css` (39), `noticias.css` (32), `prealertas.css` (22) y `baja.css` (9). `app/entrar` va en la fase 4; `p`, `registro`, `verificar` y `abrir` son de la 3b-2a.
+
+| Destino | Qué |
+|---|---|
+| Acción | Foco, enlaces y su hover, botones primarios (`--color-on-accion` encima), paginación y consentimiento de Noticias, el chip `.f2chip` (ahora `accion`), la casilla de los activos de `/marca` |
+| Acción sobre navy | Enlaces y hover dentro de las bandas, `--color-accion-on-dark` |
+| Tinta | Cifras, puntos, íconos, acentos editoriales (`.accent`, `.hl`), selección (`is-active`, paginación actual), bordes insignia, sellos |
+| Tinta suave | Eyebrows y rótulos en mayúscula (`grey-700`) |
+| Crema sobre navy | Eyebrows, acentos y cifras dentro de las bandas (`--color-on-accent`) |
+| Navy | Paneles `--grad-wine` y `--grad-wine-panel` (formulario de Contacto, sello y CTA de las fichas) |
+| Rojo de estado | Error del formulario de la Academia y del boletín de Noticias |
+
+**Cambios de estructura.** (1) Se quitan los alias de vino de las superficies (`--wine*`, `--grad-wine*`, `--wine-on-dark`); cada uso apunta al token global. (2) `baja.css` lee el acento de `--baja-ac` y lo cambia en oscuro. (3) `ChipF2` y `.f2chip` pasan de `wine` a `accion`. (4) Se elimina la clase `.eyebrow-wine` de `globals.css`, sin usos en la web (el Studio tiene la suya). Los nombres de clase `cx-wine-panel`, `btn-onwine` e `is-wine` se conservan como nombre: no pintan.
+
+**Lista cerrada (identidad):** el guion `.eyebrow::before` de `globals.css` (3b-1), la tabla de colores de `/marca` (`CatalogClient`) y la página de mantenimiento (`lib/runtime/maintenance.ts`). Quedan los tokens `--color-wine*` de `globals.css`, que el logo y las identidades siguen usando.
+
+**Allowlist (rutas exactas):**
+- `.agents/handoffs/0686-rebrand-color-accion-azul.md`
+- `app/academia/_components/AcademiaLeadForm.tsx`
+- `app/academia/page.tsx`
+- `app/brochure/page.tsx`
+- `app/cookies/page.tsx`
+- `app/email/baja/baja.css`
+- `app/fcl/page.tsx`
+- `app/globals.css`
+- `app/importar-de-china/[ciudad]/page.tsx`
+- `app/importar-de-china/page.tsx`
+- `app/invitar/[token]/_components/AcceptInvitationForm.tsx`
+- `app/invitar/layout.tsx`
+- `app/llenado/page.tsx`
+- `app/marca/_components/AssetCard.tsx`
+- `app/marca/_components/BrandGate.tsx`
+- `app/marca/_components/CatalogClient.tsx`
+- `app/marca/page.tsx`
+- `app/nosotros/page.tsx`
+- `app/not-found.tsx`
+- `app/noticias/noticias.css`
+- `app/prealertas.css`
+- `app/privacidad/page.tsx`
+- `app/puerta-a-puerta/page.tsx`
+- `app/recursos.css`
+- `app/servicios/fcl/page.tsx`
+- `app/servicios/inspeccion/page.tsx`
+- `app/servicios/lcl/page.tsx`
+- `app/servicios/page.tsx`
+- `app/servicios/puerta-a-puerta/page.tsx`
+- `app/studio/_components/__tests__/color-accion-fase3b-components-contract.test.ts`
+- `app/studio/_components/__tests__/color-accion-fase3b-portal-contract.test.ts`
+- `app/studio/_components/__tests__/color-accion-fase3b2c-paginas-contract.test.ts`
+- `components/servicios/ChipF2.tsx`
+- `components/servicios/hub-fichas.tsx`
+- `docs/specs/0686-rebrand-color-accion-azul/spec.md`
+- `lib/cn.ts`
+- `lib/news/markdown.tsx`
+
+**Contrato nuevo:** `color-accion-fase3b2c-paginas-contract.test.ts`: lista cerrada con cuenta exacta, siete mutantes, ningún `rgba()` de la familia vino (`127,15,26`, `194,116,127`, `158,21,34`) con su mutante, que toda clase `*-accion-*` de la web exista como token en `@theme` (Tailwind v4 no genera la que no),  el texto sobre el botón primario, la ausencia de los alias de vino, `--baja-ac` y la variante `accion`. El contrato de la 3b-2b pierde las entradas de las fichas.
+
+**Falsos negativos conocidos del contrato de la 3b-2c.** (1) La prueba de clases `*-accion-*` solo mira `.ts` y `.tsx`: no ve `var(--color-accion-…)` escrito en CSS, tokens con dígitos (`accion-2`), un prefijo `!` o `-` (`!bg-accion-x`), `ring-offset-accion-*` ni el valor arbitrario con otra forma que `[var(--color-accion-…)]`. Sí ve `var(--color-accion-…)` en `.tsx`. (2) El contador de `rgba` solo ve `rgba(` con los tres tríos de la familia vino (`127,15,26`, `194,116,127`, `158,21,34`): no ve `rgb(`, la sintaxis con `/` ni con porcentajes, ni un hex escrito a mano (`#7f0f1a`, `#9e1522`); el detector de vino ya declara esto último. El mutante de clases pasa un texto mutado por el mismo helper que usa el contrato.
+
+**Pendiente de ver en pantalla (D):** los paneles navy del formulario de Contacto y de las fichas, y las bandas con eyebrows en crema. El contraste AA de crema y azul claro sobre los navy ya está cubierto por el contrato de la 3b-2b.
+
+### Fase 3b-2a · registro, verificar, abrir y planilla del proveedor (2026-11-23)
+
+Segundo tramo de la web que Dir_DTD aprobó («apruebo los tres tramos»). Cubre `app/registro` (formulario, activar, correo, link), `app/verificar`, `app/abrir` y `app/p/[token]` (la planilla de empaque del proveedor). **`app/entrar` queda fuera**: es el inicio de sesión (fase 4). Rama `codex/sdd-0686-fase3b2a-registro`, desde `main` `eb7f54a65`.
+
+**Inventario (M, con el detector):** 109 usos en 11 archivos. Quedan 3, en la lista cerrada.
+
+| Destino | Qué |
+|---|---|
+| Acción | Anillos y bordes de foco, enlaces («Corregir», «Volver», «Iniciar sesión»), botones con relleno (`bg-accion` + `--color-on-accion`), callouts informativos, la casilla, los controles de la planilla (`.tbtn`, `.addbtn`, `.rowadd`, copiar dirección) |
+| Tinta | Opción elegida (tipo de cliente, formato de la planilla, paso actual), Shipping Mark y sus piezas, círculos numerados de la guía, acentos editoriales de `verificar`, selector de idioma activo, cifras y rótulos de la planilla |
+| Tinta suave | Eyebrows en mayúscula (`text-grey-700`) |
+| Rojo de estado | Errores y avisos de campo, panel de campos pendientes, «Esta cédula ya tiene una cuenta», asteriscos de obligatorio, borrar fila |
+| Navy | Tarjeta del Shipping Mark (fondo `--color-ink`, rótulo `--color-accion-on-dark`) y el paso activo del encabezado (relleno `--color-accion-on-dark` con texto navy) |
+
+**Criterio por analogía (D, a confirmar en la revisión).** Sam decidió la 3b-2b con piezas de `components/`; aquí se aplicó la misma regla a las piezas equivalentes (acento editorial → tinta y negrita; selección y Shipping Mark → tinta; banda navy → crema y azul claro). No hubo una decisión nueva de Sam para esta PR.
+
+**Lista cerrada:** `app/p/[token]/PackingListFormSection.tsx`, 3 usos: la marca de agua (`.pl-wm .d`), el título en chino y el folio. Son la identidad del documento, como el comprobante de pago (`--doc-wine`, fase 5). **Decisión del Director (2026-11-23), sujeta a confirmación de Sam al ver la captura. Sam la confirmó el 2026-11-23 al ver las capturas («La planilla de empaque se ve bien así»); queda cerrada:** controles, enlaces y foco en azul de acción; rótulos y cifras en tinta; folio, marca de agua y títulos zh-CN del documento imprimible, identidad de documento (`--doc-wine`, fase 5). Si Sam prefiere otra cosa, es un ajuste de tokens y de esta lista.
+
+**Allowlist (rutas exactas):**
+- `.agents/handoffs/0686-rebrand-color-accion-azul.md`
+- `app/abrir/page.tsx`
+- `app/p/[token]/PackingListFormSection.tsx`
+- `app/p/[token]/PackingListGuidedForm.tsx`
+- `app/p/[token]/PackingListProductsStep.tsx`
+- `app/p/[token]/ProviderShareClient.tsx`
+- `app/registro/RegisterForm.tsx`
+- `app/registro/activar/[token]/page.tsx`
+- `app/registro/correo/[token]/ComprobarCorreoForm.tsx`
+- `app/registro/link/[token]/RegistroLinkForm.tsx`
+- `app/registro/link/[token]/page.tsx`
+- `app/studio/_components/__tests__/color-accion-fase3b2a-registro-contract.test.ts`
+- `app/verificar/page.tsx`
+- `docs/specs/0686-rebrand-color-accion-azul/spec.md`
+
+**Contrato nuevo:** `color-accion-fase3b2a-registro-contract.test.ts`: lista cerrada con cuenta exacta, siete mutantes (foco, botón, error, selección, Shipping Mark, acento editorial y un control de la planilla), texto `--color-on-accion` sobre rellenos de acción, errores en rojo, tarjeta navy con rótulo azul claro y la identidad del documento en vino.
+
+### Fase 4 · corte desde main: marca y acceso (2026-11-30)
+
+Rescate del rebrand (corte 8): se trae a un corte limpio desde `main` solo lo de color y estilo de la fase 4 que dejó la cadena `5227e7bb2`. Regla: azul `#1F4FA8` / `#7FAAF0` para la acción, rojo solo para peligro, vino solo para identidad (logo, wordmark y línea de encabezado). En acceso y login no cambia ningún comportamiento: no se tocó validación, redirección, sesión ni envío de formularios.
+
+**Allowlist real (23 archivos):**
+
+- `app/back/back.css` (nuevo), `app/back/layout.tsx`, `app/back/(app)/_components/BackSidebar.tsx`, `app/back/(app)/page.tsx`, `app/back/(auth)/login/page.tsx`
+- `app/entrar/EntrarForm.tsx`, `app/entrar/[code]/_components/EntrarButton.tsx`, `app/entrar/__tests__/rebrand-acceso-0686.test.tsx`
+- `app/admin/cbm-estudio/content.html`, `app/admin/cbm-estudio/route.ts`
+- `app/globals.css` (solo los bloques `.f2chip`, `.f2seal` y `.f2-hero .top .chips`; el menú del Portal queda para otro corte)
+- `app/studio/(app)/etiquetas/_components/Label.tsx` y `__tests__/papel-bd076.test.tsx`
+- `app/portal/_components/ShippingBoxLabel.tsx` y `__tests__/shipping-box-label-papel.test.tsx`
+- `lib/studio/bitacora/reports.ts` y `reports.test.ts`
+- `lib/studio/document-import/pdf.tsx`
+- `app/studio/(app)/marketing/noticias-web/_components/`: `MarkdownLite.tsx`, `RouteIdeaPanel.tsx`, `StepIndicator.tsx` y, solo en sus colores, `Step3Article.tsx`
+- `docs/specs/0686-rebrand-color-accion-azul/spec.md`
+
+**Vino que se queda a propósito (identidad):** wordmark `DTD` y línea de encabezado en etiquetas (`#7F0F1A`), `--wine` del wordmark impreso en bitácora, marco `--color-wine-text` de `app/entrar/[code]/page.tsx` y distintivo `rgba(127,15,26,0.5)` del acceso denegado de CBM.
+
+**Fuera de este corte:** correos y `*-notify`, `mail-signature-render`, `recuperar/actions`; menú del Portal (`PortalSidebar`, mezcla lógica de navegación) y sus variables en `globals.css`; PDF de factura y estado de cuenta (mezclados con las cifras de la 0687); `app/marca` (solo cambia `<a>` por `Link`, no es color); la capa `NoticiasActions.css`/`studio-btn` de Noticias y `Step3Article.css` (dependen de la 0688).
+
+### Fase 4 · Portal y web restante (2026-11-30)
+
+Segundo corte desde `main` (`c985dabc7`), rama `SoftAgentes/0686-portal-web-restante-desde-main`. Revisa las cuatro ramas locales que quedaban (`rebrand-0686-menu-portal` `9595175d2`, `rebrand-0686-foco-arribo` `08d897efb`, `rebrand-0686-fichas-web` `ab067f4d6`, `rebrand-0686-contraste-noticias` `7243f2054`) y trae solo el color que `main` no tiene.
+
+- **Menú del Portal (BD-037/076).** `--portal-nav-active` deja el degradado vino (claro `#9e1522 → #5a0910`, oscuro `#c23c4a → #7f0f1a`) por una selección clara `#ffffff` en los dos temas. Tokens nuevos: `--portal-nav-active-ink` (= `--portal-nav-solid`, tinta navy) y `--portal-nav-focus` (= `--color-accion-on-dark`), declarados en `.portal-sys` y otra vez en el bloque oscuro, porque el tema vive en un descendiente. En `SidebarLeaf` cambian solo colores: texto, icono, subrótulo y barra del activo en tinta; candado del activo en tinta opaca (el ámbar al 72 % daba 2,20:1 sobre blanco); el punto de aviso del activo lleva un aro de tinta (el rojo oscuro `#f6929a` da 2,21:1 sobre blanco); el foco pasa de la tinta blanca al azul. `--portal-nav-on-active` sigue blanco para el wordmark, «Crear» y el Shipping Mark.
+- **«Próximo arribo».** El anillo de foco exterior pasa de `--hero-accent` a `--color-accion`. El acento interior (decisión B) no cambia.
+
+| Par (WCAG, sRGB) | Claro | Oscuro | Mínimo |
+|---|---|---|---|
+| Tinta del activo sobre la selección blanca | 16,49 | 19,41 | 4,5 |
+| Foco del menú contra el extremo más claro del navy | 4,61 (`#7faaf0`/`#243c6b`) | 5,37 (`#9bbdf4`/`#26406f`) | 3 |
+| Anillo de «Próximo arribo» sobre el papel | 7,34 (antes 2,26) | 7,78 | 3 |
+
+**Allowlist real (6 archivos):**
+- `app/globals.css` (solo el bloque `portal-nav` y el comentario del hover)
+- `app/portal/_components/PortalSidebar.tsx` (solo colores de `SidebarLeaf`)
+- `app/portal/(app)/_components/PortalDashboardNorte.tsx` (una clase del anillo y su comentario)
+- `app/portal/(app)/_components/PortalDashboardNorte.test.tsx` (Tab llega al arribo con el anillo de acción; de `08d897efb`)
+- `app/studio/_components/__tests__/color-accion-fase4-portal-menu-contract.test.ts` (nuevo: selección sin vino en los dos temas, alias, contrastes calculados desde el CSS, colores de `SidebarLeaf` y anillo del arribo; seis mutantes)
+- `docs/specs/0686-rebrand-color-accion-azul/spec.md`
+
+**Ya estaba en `main`:** el color de las fichas web (`.f2chip`, `.f2chip.accion`, `.f2-hero .top .chips`, con la #821) y todo el contraste de Noticias de `7243f2054` (`MarkdownLite`, colores de `Step3Article`, `Step3Article.css`, con la #821 y el corte 16 de la 0688, que además conserva el fondo del hover).
+
+**Fuera de este corte:** el `aria-label` del enlace colapsado y su prueba (`PortalSidebar.test.tsx`), porque cambian el nombre accesible y no el color; la barra del activo en el menú colapsado (cambia qué se muestra; la selección blanca ya marca el activo); el reacomodo de `.f2seal` (de `absolute` a `relative`, es maquetación y pide verlo en pantalla); `scripts/qa-noticias-articulo.cjs` y las capturas de `assets/foco-arribo/` (evidencia local de las ramas viejas, no pruebas del CI).
+
 ### Fases 2 a 5
 
 Sus allowlists se fijan al abrir cada una. Inventario de partida (**M**):
@@ -1130,3 +1470,31 @@ Lo vigila `color-accion-contract.test.ts`, leyendo los valores reales de `tokens
 ## 11. Límites
 
 Los valores de §3 son calculados; nadie los ha visto en pantalla. Los conteos de §5 son por texto en el código. No se midió accesibilidad en vivo ni se probó con personas con daltonismo.
+
+
+## Adenda local 2026-11-28: reconstrucción de impresos sobre Rutas #815
+
+Encargo task_024763179cbe, base 89f2694dcbdb6b3fdc7acec9a01ec06da1839a3e. Se recuperan únicamente los cortes 2ae72bac3 y 32fe54d4d: importe completo con dos decimales contables, punto de miles, coma decimal y código propio del consumidor; vino solo en logo y línea, cifras y avisos en tinta. No se adopta la reforma posterior del Portal 8a62f899f. Notas HTML sin callback y otros membretes conservan el predeterminado.
+
+Allowlist de producto de esta reconstrucción:
+
+- lib/portal/saldo-de-cuenta.ts
+- lib/studio/pdf/factura-pdf.tsx
+- lib/studio/pdf/estado-de-cuenta-pdf.tsx
+- lib/studio/pdf/pdf-doc.tsx
+- lib/studio/pdf/__tests__/estado-de-cuenta-pdf.test.ts
+- lib/studio/pdf/__tests__/factura-pdf.test.ts
+- lib/studio/pdf/__tests__/moneda-impresos.test.ts
+- lib/studio/pdf/__tests__/papel-bd076.test.ts
+
+Adendas propias en ambas specs y handoff .agents/handoffs/task_024763179cbe.md. No modifica consultas, saldos, rutas, orden, imágenes, notas ni numeración. Validación y pendientes en el handoff; no declara terminadas las SDD completas.
+
+Nota de PR: en la PR #844 las cifras de los impresos siguen en en-US (`USD 1,234.50`); el formato `1.234,50` pertenece a la fase de cifras (spec 0687) y no se adopta aquí.
+
+### Adenda 2026-11-28 · correos transaccionales (regla 8 de BD-076)
+
+Qué cambió: en los correos que arma el código (contacto, cotización, estimado, packing list, reporte de pago, invitaciones y enlaces del portal, enlace mágico, aviso de salud del correo, firma, hitos de envío, recuperar contraseña y referidos) los botones y enlaces de acción pasaron del vino al azul de acción. La identidad (logo y línea del encabezado) sigue en vino y las cifras en tinta. La firma solo cambió de color y conserva su decoración. `scripts/seed-mail-templates.ts` cambió solo los colores de sus plantillas y mantiene su contrato (factura en USD y VES con tasa BCV, variables y exportación).
+
+Qué queda pendiente: las plantillas de correo guardadas en la base de datos conservan el vino y no se actualizan con este cambio; hacerlo exige una migración y una escritura en producción. La aplicación de la fase 5 tiene el OK de Sam del 2026-11-30: «Sí, fusiona las dos» (correos y PDF, a fusionar con revisión y CI en verde; publicar es un paso aparte). Las migraciones y la escritura en producción siguen su propio procedimiento y OK nominal. Tampoco se tocaron `lib/studio/identity/notify-mismatch.ts` ni `lib/studio/newsletter/render-email.ts`, que aún usan vino. El seed no se corre contra producción sin OK nominal, porque reescribe las plantillas.
+
+La spec general sigue in-progress.

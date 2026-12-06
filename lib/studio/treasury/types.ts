@@ -17,8 +17,9 @@ import { fechaCaracas, isCalendarDate } from "@/lib/shared/fechas-caracas";
  * fx_rate). El "stage" de la cola de CxP se deriva (ver bill-queries.ts).
  */
 
+import { fmtUsd } from "@/lib/money";
 import type { InvoiceCurrency } from "../invoice-types";
-import { tasaPersistible } from "@/lib/shared/fx";
+import { necesitaTasa, tasaPersistible } from "@/lib/shared/fx";
 import {
   COST_CATEGORIES,
   COST_CATEGORY_KEYS,
@@ -543,7 +544,7 @@ export function validatePaymentInput(
     // igual que la 0464), sin la tolerancia de 0,01 que había. La RPC 0468 la
     // vuelve a aplicar con la CxP bloqueada. Sam la ratificó para Tesorería al
     // autorizar la 0468: «usa la regla estricta» (ver la spec 0489).
-    errors.amount = `El pago no puede superar el saldo ($${round2(balance).toFixed(2)}).`;
+    errors.amount = `El pago no puede superar el saldo (${fmtUsd(balance)}).`;
   }
 
   const cashAccountId = (input.cashAccountId ?? "").trim();
@@ -600,4 +601,24 @@ export function formatBillCode(year: number, seq: number): string {
 /** Formatea un payment_code. Espejo en TS de la SQL next_payment_order_code. */
 export function formatPaymentOrderCode(year: number, seq: number): string {
   return `OP-${year}-${String(seq).padStart(4, "0")}`;
+}
+
+/**
+ * Decisión de Sam del 2026-12-01 («Solo dólares», modelo QuickBooks): la orden
+ * de pago hereda la moneda y la tasa de su CxP (RPC de la 0533). Una CxP en
+ * bolívares o yuanes SIN tasa guardada no se puede pasar a dólares, así que su
+ * pago no se registra: falla cerrado, con el motivo en el campo del monto.
+ */
+export function errorPagoSinTasa(bill: {
+  bill_code: string;
+  currency: string | null;
+  fx_rate: number | string | null;
+}): string | null {
+  if (!necesitaTasa(bill.currency)) return null;
+  if (tasaPersistible(bill.fx_rate) !== null) return null;
+  const nombre = bill.currency === "VES" ? "bolívares" : "yuanes";
+  return (
+    `La CxP ${bill.bill_code} está en ${nombre} y no tiene tasa guardada: sin tasa no se registra el pago, porque no se puede pasar a dólares. ` +
+    "Si no tiene pagos, anúlala y regístrala de nuevo con su tasa; si ya tiene pagos, avisa a administración: hace falta corregir la tasa de la CxP y hoy no se puede desde el Studio."
+  );
 }

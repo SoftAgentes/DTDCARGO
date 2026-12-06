@@ -2,7 +2,7 @@
  * SDD-0689 · Embarques: encabezado del contenedor y clic en el cliente (pedido de Sam, 2026-11-20).
  *  - Encabezado: el peso total para todos; el «Total sin facturar» (USD de los borradores) solo si la
  *    página pasó `montos` (accounting y admin), oculto tras un ojo que lo muestra 4 segundos.
- *    Sin borradores, «Sin precios cargados», nunca $0.00.
+ *    Sin borradores, «Sin precios cargados», nunca $0,00.
  *  - Clic en un cliente del detalle: con un solo embarque abre su ficha (el panel); con varios, abre
  *    su bloque de embarques.
  * Datos inventados.
@@ -108,12 +108,12 @@ describe("EmbarquesClient · encabezado del contenedor (SDD-0689)", () => {
     expect(monto.textContent).not.toContain("$");
 
     fireEvent.click(within(monto).getByRole("button", { name: /Mostrar u ocultar el total sin facturar de DDP 64/ }));
-    expect(monto.textContent).toBe("Sin facturar$1,750.75");
+    expect(monto.textContent).toBe("Sin facturar$1.750,75");
 
     act(() => {
       vi.advanceTimersByTime(3900);
     });
-    expect(monto.textContent).toContain("$1,750.75");
+    expect(monto.textContent).toContain("$1.750,75");
     act(() => {
       vi.advanceTimersByTime(200);
     });
@@ -132,7 +132,7 @@ describe("EmbarquesClient · encabezado del contenedor (SDD-0689)", () => {
     expect(ojo.getAttribute("aria-pressed")).toBe("false");
 
     await user.keyboard("{Enter}");
-    expect(monto.textContent).toContain("$1,750.75");
+    expect(monto.textContent).toContain("$1.750,75");
     expect(ojo.getAttribute("aria-pressed")).toBe("true");
     // El nombre no cambia: el estado lo dice aria-pressed (no se anuncia dos veces).
     expect(ojo.getAttribute("aria-label")).toBe(ETIQUETA_OJO);
@@ -141,7 +141,7 @@ describe("EmbarquesClient · encabezado del contenedor (SDD-0689)", () => {
     expect(monto.textContent).toBe("Sin facturar••••••");
 
     await user.keyboard("{Enter}");
-    expect(monto.textContent).toContain("$1,750.75");
+    expect(monto.textContent).toContain("$1.750,75");
     await waitFor(() => expect(monto.textContent).toBe("Sin facturar••••••"), { timeout: 5000 });
     expect(document.activeElement).toBe(ojo);
     expect(ojo.getAttribute("aria-label")).toBe(ETIQUETA_OJO);
@@ -167,7 +167,7 @@ describe("EmbarquesClient · encabezado del contenedor (SDD-0689)", () => {
     expect(within(region()).queryByTestId("total-sin-facturar")).toBeNull();
   });
 
-  it("con montos pero sin facturas dice «Sin precios cargados», no $0.00", () => {
+  it("con montos pero sin facturas dice «Sin precios cargados», no $0,00", () => {
     render(
       <EmbarquesClient pestanaInicial="camino" shipments={ENVIOS} adjuntos={undefined} contenedores={DATOS} montos={SIN_FACTURAS} />,
     );
@@ -207,7 +207,7 @@ describe("EmbarquesClient · encabezado del contenedor (SDD-0689)", () => {
     expect(within(region()).queryByTestId("encabezado-facturado")).toBeNull();
   });
 
-  it("borradores solo en otra moneda: nunca «$0.00»", () => {
+  it("borradores solo en otra moneda: nunca «$0,00»", () => {
     const otra: MontosDeContenedores = {
       estado: "lista",
       porEmbarque: {
@@ -284,7 +284,7 @@ describe("EmbarquesClient · el encabezado no depende de la pestaña (SDD-0689)"
       expect(cabecera().textContent ?? "").toContain("150 kg");
       const monto = within(region()).getByTestId("total-sin-facturar");
       fireEvent.click(within(monto).getByRole("button", { name: /Mostrar u ocultar el total sin facturar/ }));
-      expect(monto.textContent).toBe("Sin facturar$550.00");
+      expect(monto.textContent).toBe("Sin facturar$550,00");
     },
   );
 
@@ -326,7 +326,7 @@ describe("EmbarquesClient · el encabezado no depende de la pestaña (SDD-0689)"
     expect(cabecera().textContent ?? "").toContain("155 kg");
     const monto = within(region()).getByTestId("total-sin-facturar");
     fireEvent.click(within(monto).getByRole("button", { name: /Mostrar u ocultar el total sin facturar/ }));
-    expect(monto.textContent).toBe("Sin facturar$575.00");
+    expect(monto.textContent).toBe("Sin facturar$575,00");
   });
 
   it("sin montos tampoco hay dinero en ninguna pestaña", () => {
@@ -347,6 +347,18 @@ describe("EmbarquesClient · clic en el cliente del detalle (SDD-0689)", () => {
     expect(boton.getAttribute("style")).toBeNull();
     boton.focus();
     expect(document.activeElement).toBe(boton);
+  });
+
+  it("el Shipping Mark es el enlace a la ficha del cliente y va fuera del botón del nombre", async () => {
+    render(<EmbarquesClient pestanaInicial="camino" shipments={ENVIOS} adjuntos={undefined} contenedores={DATOS} />);
+    await abrir();
+    const tabla = within(region()).getByRole("table");
+    const ficha = within(tabla).getByRole("link", { name: "Ver ficha de Cliente Dos · DTD-1002" });
+    expect(ficha).toHaveAttribute("href", "/studio/embarques/ficha-cliente/DTD-1002");
+    expect(ficha).toHaveTextContent(/^DTD-1002$/);
+    expect(ficha.closest("button")).toBeNull();
+    const nombre = within(tabla).getByRole("button", { name: /Cliente Dos/ });
+    expect(nombre.textContent).toBe("Cliente Dos");
   });
 
   it("con un solo embarque abre su ficha", async () => {

@@ -184,6 +184,96 @@
   margin: 0;
 }
 
+/* Estilos de texto con nombre · SDD-0688 fase 2 (VIS-02 §3).
+   Once roles; sus tamaños son los --t-* de tokens.css, que cambian con la vista.
+   Un h1 por pantalla: el título de pantalla va en `.t-pantalla`. */
+.t-display {
+  font-family: var(--f-display);
+  font-size: var(--t-display);
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  line-height: 0.95;
+  margin: 0;
+}
+.t-pantalla {
+  font-family: var(--f-display);
+  font-size: var(--t-pantalla);
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  line-height: 1.05;
+  margin: 0;
+}
+.t-seccion {
+  font-family: var(--f-display);
+  font-size: var(--t-seccion);
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  line-height: 1.15;
+  margin: 0;
+}
+.t-tarjeta {
+  font: 700 var(--t-tarjeta) / 1.25 var(--f-sans);
+  margin: 0;
+}
+.t-cuerpo {
+  font: 400 var(--t-cuerpo) / 1.5 var(--f-sans);
+}
+.t-cuerpo-compacto {
+  font: 400 var(--t-cuerpo-compacto) / 1.4 var(--f-sans);
+}
+.t-label {
+  font: 600 var(--t-label) / 1.3 var(--f-sans);
+}
+.t-eyebrow {
+  font: 600 var(--t-eyebrow) / 1 var(--f-sans);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.t-caption {
+  font: 400 var(--t-caption) / 1.35 var(--f-sans);
+  color: var(--ink-soft);
+}
+.t-dato {
+  font: 500 var(--t-dato) / 1.3 var(--f-mono);
+  font-variant-numeric: tabular-nums;
+}
+.t-feedback {
+  font: 600 var(--t-feedback) / 1.35 var(--f-sans);
+}
+
+/* Encabezado de página · SDD-0688 fase 2: un margen, un tamaño. */
+.studio-encabezado {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--s-4);
+  margin-bottom: var(--s-6);
+}
+.studio-encabezado[data-tono="navy"] {
+  margin-bottom: 0;
+}
+.studio-encabezado .studio-eyebrow {
+  font-size: var(--t-eyebrow);
+}
+.studio-encabezado__texto {
+  min-width: 0;
+}
+.studio-encabezado__titulo {
+  color: var(--ink);
+  margin: var(--s-2) 0 var(--s-3);
+}
+.studio-encabezado__sub {
+  color: var(--ink-soft);
+  margin: 0;
+  max-width: 60ch;
+}
+.studio-encabezado__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+}
+
 /* Eyebrow con guión wine-soft a la izquierda (eco del .eyebrow del sitio público) */
 .studio-eyebrow {
   font: 600 var(--studio-fs-caption) / 1 var(--f-sans);
@@ -508,8 +598,7 @@
 /* Controles de icono de la barra superior y cierre de paneles: contorno, como
    cualquier otro control (SDD-0603). */
 .studio-icono-btn,
-.studio-cerrar-panel,
-.studio-densidad {
+.studio-cerrar-panel {
   display: inline-flex;
   flex-shrink: 0;
   align-items: center;
@@ -526,14 +615,11 @@
   cursor: pointer;
   transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
 }
-.studio-cerrar-panel,
-.studio-densidad {
+.studio-cerrar-panel {
   padding: 0 var(--s-3);
 }
 .studio-icono-btn:hover,
-.studio-cerrar-panel:hover:not(:disabled),
-.studio-densidad:hover,
-.studio-densidad[aria-pressed="true"] {
+.studio-cerrar-panel:hover:not(:disabled) {
   background: var(--ink);
   border-color: var(--ink);
   color: var(--ink-inv);
@@ -614,10 +700,229 @@
     animation: none;
   }
 }
+/* SDD-0709 · Menú lateral cerrado: un botón por grupo y, al oprimirlo, una lista flotante
+   con los módulos del grupo. El grupo del módulo activo va en azul de acción (--accion-soft
+   sobre --bg-sidebar: 7,0:1 y 8,2:1, AA con holgura). Mínimo de toque 32 px; foco siempre visible. */
+.studio-sb-grupo-cerrado {
+  margin-bottom: 6px;
+}
+.studio-sb-grupo-btn {
+  position: relative;
+  width: 100%;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: var(--r-md);
+  background: transparent;
+  color: var(--ink-side-strong);
+  cursor: pointer;
+  transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+}
+.studio-sb-grupo-btn:hover,
+.studio-sb-grupo-btn[aria-expanded="true"] {
+  background: var(--bg-sidebar-hover);
+}
+.studio-sb-grupo-btn[data-activo="true"] {
+  color: var(--accion-soft);
+  background: color-mix(in srgb, var(--accion-soft) 16%, transparent);
+}
+.studio-sb-grupo-btn[data-activo="true"]::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 8px;
+  bottom: 8px;
+  width: 3px;
+  border-radius: var(--r-pill);
+  background: var(--accion-soft);
+}
+.studio-sb-grupo-btn:focus-visible,
+.studio-sb-flot__item:focus-visible {
+  outline: 2px solid var(--accion-soft);
+  outline-offset: -2px;
+}
+.studio-sb-grupo-btn:hover .studio-sb-icono,
+.studio-sb-grupo-btn:focus-visible .studio-sb-icono {
+  transform: translateX(3px);
+}
+.studio-sb-flot {
+  position: fixed;
+  z-index: 90;
+  min-width: 220px;
+  max-width: 300px;
+  overflow-y: auto;
+  padding: 6px;
+  border: 1px solid var(--border-side);
+  border-radius: var(--r-md);
+  background: var(--bg-sidebar);
+  box-shadow: var(--shadow-lg);
+}
+.studio-sb-flot__titulo {
+  padding: 8px 10px 6px;
+  font: 800 11px/1 var(--f-sans);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-side-soft);
+}
+.studio-sb-flot__sub {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 10px 4px;
+  font: 700 12px/1 var(--f-sans);
+  color: var(--ink-side);
+}
+.studio-sb-flot__item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+  padding: 8px 10px;
+  border-radius: var(--r-sm);
+  color: var(--ink-side-strong);
+  font: 600 14px/1.15 var(--f-sans);
+  text-decoration: none;
+}
+.studio-sb-flot__item[data-sub="true"] {
+  padding-left: 26px;
+  font-size: 13.5px;
+}
+.studio-sb-flot__item:hover {
+  background: var(--bg-sidebar-hover);
+}
+.studio-sb-flot__item[data-activo="true"] {
+  background: var(--ink-side-strong);
+  color: var(--on-warning);
+  font-weight: 800;
+}
+.studio-sb-flot__item[data-activo="true"]:focus-visible {
+  outline-color: var(--accion);
+}
+.studio-sb-flot__icono {
+  display: inline-flex;
+  flex-shrink: 0;
+  color: var(--ink-side);
+}
+.studio-sb-flot__item[data-activo="true"] .studio-sb-flot__icono {
+  color: var(--on-warning);
+}
+.studio-sb-flot__texto {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.studio-sb-flot__cuenta {
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9px;
+  background: var(--warning);
+  color: var(--on-warning);
+  font: 800 10px/1 var(--f-mono);
+  flex-shrink: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .studio-sb-grupo-btn {
+    transition: none;
+  }
+  .studio-sb-grupo-btn:hover .studio-sb-icono,
+  .studio-sb-grupo-btn:focus-visible .studio-sb-icono {
+    transform: none;
+  }
+}
+/* Selector de vista (SDD-0688 fase 2): tres opciones juntas, la elegida rellena. */
+.studio-vista {
+  display: inline-flex;
+  flex-shrink: 0;
+  border: 1px solid var(--ink-soft);
+  border-radius: var(--r-md);
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-xs);
+  /* Sin overflow: hidden: recortaría el anillo de foco global (outline 2px, offset 3px),
+     WCAG 2.4.7. Las esquinas las redondean el primer y el último botón. */
+}
+.studio-vista__op:first-child {
+  border-radius: calc(var(--r-md) - 1px) 0 0 calc(var(--r-md) - 1px);
+}
+.studio-vista__op:last-child {
+  border-radius: 0 calc(var(--r-md) - 1px) calc(var(--r-md) - 1px) 0;
+}
+.studio-vista__op {
+  min-width: var(--objetivo-min);
+  height: var(--objetivo-min);
+  padding: 0 var(--s-3);
+  font: 700 var(--t-piso) / 1 var(--f-sans);
+  color: var(--ink);
+  background: transparent;
+  transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+}
+.studio-vista__op + .studio-vista__op {
+  border-left: 1px solid var(--border);
+}
+.studio-vista__op:hover,
+.studio-vista__op[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--ink-inv);
+}
+.studio-vista__ini {
+  display: none;
+}
+/* En móvil el selector pasa a la inicial (N · C · S): tres botones de 32 px. El nombre
+   completo sigue en aria-label y en el title. Medido a 375 px: 96 px frente a 172-208. */
 @media (max-width: 767px) {
-  .studio-densidad__texto {
+  .studio-vista__largo {
     display: none;
   }
+  .studio-vista__ini {
+    display: inline;
+  }
+  .studio-vista__op {
+    padding: 0;
+  }
+}
+/* SDD-0714 · Vista y Tema dentro del menú del usuario: el mismo segmentado a todo
+   el ancho del menú. «Súper compacta» baja de línea antes que cortarse. */
+.studio-menu-apariencia {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+  padding: var(--s-3) var(--s-4);
+  border-bottom: 1px solid var(--border);
+}
+.studio-menu-ajuste {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-1);
+}
+.studio-menu-ajuste__titulo {
+  font: 700 var(--t-piso) / 1.2 var(--f-sans);
+  color: var(--ink-soft);
+}
+.studio-vista--menu {
+  display: flex;
+  width: 100%;
+}
+.studio-vista--menu .studio-vista__op {
+  flex: 1 1 0;
+  min-width: 0;
+  height: auto;
+  min-height: var(--objetivo-min);
+  padding: var(--s-1) var(--s-2);
+  line-height: 1.15;
+  white-space: normal;
+}
+/* En el menú, pasar el cursor no se confunde con la opción elegida. */
+.studio-vista--menu .studio-vista__op:hover:not([aria-pressed="true"]) {
+  background: var(--bg-elevated);
+  color: var(--ink);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -2396,8 +2701,7 @@ a.studio-tab {
   padding-block: var(--s-2);
 }
 [data-density="compact"] .studio-icono-btn,
-[data-density="compact"] .studio-cerrar-panel,
-[data-density="compact"] .studio-densidad {
+[data-density="compact"] .studio-cerrar-panel {
   min-width: 32px;
   height: 32px;
   font-size: 13px;
@@ -2663,4 +2967,95 @@ a.studio-tab {
 }
 .studio-date-field__cell:hover:not([aria-disabled="true"]):not([aria-pressed]) {
   background: var(--accion-tint);
+}
+
+/* ── Embarques · fila con insignia de rastreo (SDD-0710) ─────────────────
+   El código abre el detalle (enlace de acción), «Rastrear» es una píldora
+   junto a la barra de progreso y el bloqueo de borrado cabe en una línea.
+   Solo tokens: color de acción `--accion-text`, sin hex nuevos. Toque ≥ 32 px. */
+.studio-emb-codigo {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  font: 700 12px/1 var(--f-mono);
+  letter-spacing: 0.02em;
+  color: var(--accion-text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.studio-emb-codigo:hover {
+  text-decoration-thickness: 2px;
+}
+.studio-emb-codigo:focus-visible,
+.studio-emb-rastrear:focus-visible,
+.studio-emb-pasos:focus-visible {
+  outline: 2px solid var(--accion-text);
+  outline-offset: 2px;
+  border-radius: var(--r-sm);
+}
+.studio-emb-progreso {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  min-width: 0;
+}
+.studio-emb-progreso > :first-child {
+  flex: 1 1 auto;
+}
+.studio-emb-rastrear {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-1);
+  flex: none;
+  min-height: 32px;
+  padding: 0 var(--s-3);
+  border: 1px solid var(--accion-text);
+  border-radius: var(--r-pill);
+  color: var(--accion-text);
+  font: 600 12px/1 var(--f-sans);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.studio-emb-rastrear:hover {
+  background: color-mix(in srgb, var(--accion-text) 10%, transparent);
+}
+.studio-emb-bloqueo {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-1);
+  margin: 0;
+  font: 500 11.5px/1.4 var(--f-sans);
+  color: var(--ink-soft);
+}
+.studio-emb-pasos {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  font: 600 11.5px/1.4 var(--f-sans);
+  color: var(--accion-text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* SDD-0688: solo paneles adoptados; los consumidores legacy conservan su CSS. */
+.studio-panel-medido { box-sizing: border-box; }
+.studio-panel-medido > header h2,
+.studio-panel-medido > header > div { overflow-wrap: anywhere; }
+.studio-panel-medido > footer { flex-wrap: wrap; }
+.academia-inscripcion-identidad {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s-3);
+}
+.academia-inscripcion input { min-width: 0; max-width: 100%; box-sizing: border-box; }
+@media (max-width: 540px) {
+  .academia-inscripcion-identidad { grid-template-columns: minmax(0, 1fr); }
 }

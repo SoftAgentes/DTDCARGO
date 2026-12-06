@@ -26,16 +26,10 @@ import {
 } from "@/lib/studio/fiscal/withholding-types";
 import { createWithholdingAction } from "../actions";
 import { DateField } from "@/app/studio/_components/ui/DateField";
+import { fmtAmount } from "@/lib/money";
 
 const FORM_ID = "withholding-drawer-form";
 const initialState: WithholdingActionState = {};
-
-function fmtMoney(n: number): string {
-  return n.toLocaleString("en-US", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
-}
 
 const labelStyle: React.CSSProperties = {
   font: "700 11px/1 var(--f-sans)",
@@ -212,6 +206,7 @@ export function WithholdingDrawer({
               id="wh-base"
               name="base"
               type="decimal"
+              modo="dinero"
               precision={2}
               min={0}
               value={base}
@@ -234,6 +229,8 @@ export function WithholdingDrawer({
               id="wh-pct"
               name="pct"
               type="decimal"
+              modo="porcentaje"
+              decimales={3}
               unit="%"
               precision={3}
               min={0}
@@ -267,7 +264,7 @@ export function WithholdingDrawer({
             Monto retenido
           </span>
           <span style={{ font: "800 18px/1 var(--f-mono)", color: "var(--ink)" }}>
-            {previewAmount == null ? "—" : fmtMoney(previewAmount)}
+            {fmtAmount(previewAmount)}
           </span>
         </div>
         {/* Espejo del monto para el form; el server lo recalcula igual. */}

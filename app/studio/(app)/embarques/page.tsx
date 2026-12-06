@@ -26,6 +26,7 @@
 import { createClient } from "@/lib/db/server";
 import { getStudioAccess, moduleViewDenial, requireModuleView } from "@/lib/studio/rbac-guard";
 import { canSpecial } from "@/lib/studio/rbac";
+import { readCanSeeClientNames } from "@/lib/studio/privacidad-cn";
 import { listShipments, type ShipmentListRow } from "@/lib/studio/shipment-queries";
 import { contarAdjuntosDeEmbarques } from "@/lib/studio/documents/adjuntos-queries";
 import { conteosPorId } from "@/lib/studio/documents/adjuntos";
@@ -36,6 +37,7 @@ import {
   leerRecibidasDeContenedores,
 } from "@/lib/studio/embarques-contenedores-queries";
 import type { MontosDeContenedores } from "@/lib/studio/embarques-contenedores";
+import { leerCajasPorProveedor } from "@/lib/studio/cajas-por-proveedor-queries";
 import { rolFacturaExc0674, type FacturacionExc0674 } from "@/lib/studio/exc0674";
 import { leerFacturacionExc0674 } from "@/lib/studio/exc0674-queries";
 import { EmbarquesClient, type EliminacionEmbarques } from "./_components/EmbarquesClient";
@@ -58,8 +60,10 @@ export default async function EmbarquesPage() {
   // la columna diría «Ninguno» en todas las filas sin ser cierto: no se cuenta.
   // SDD-0643: contenedores y adjuntos se leen a la vez. `contenedores` `null` =
   // no se pudo leer; la vista lo dice y agrupa sólo por cliente.
-  const [contenedores, adjuntos] = await Promise.all([
+  // SDD-0711: cajas y CBM por proveedor para el panel de detalle (una lectura, sin migración).
+  const [contenedores, cajasPorEnvio, adjuntos] = await Promise.all([
     leerContenedoresDeEmbarques(supabase, ids),
+    leerCajasPorProveedor(supabase, ids),
     (async () => {
       const veAdjuntos = (await moduleViewDenial(supabase, "tracking")) === null;
       return veAdjuntos ? conteosPorId(await contarAdjuntosDeEmbarques(supabase, ids)) : undefined;
@@ -105,15 +109,23 @@ export default async function EmbarquesPage() {
     eliminacion = info === null ? { estado: "no_disponible" } : { estado: "lista", info };
   }
 
+  // Asignación rápida: la misma regla que monta el botón en la ficha de Tracking
+  // (acción `reassign_shipment_owner` y ver nombres de clientes, SDD-0531).
+  // La server action y la base repiten el candado.
+  const asignarCliente =
+    canSpecial(role, "reassign_shipment_owner") && (await readCanSeeClientNames(supabase));
+
   return (
     <EmbarquesClient
       shipments={shipments}
       adjuntos={adjuntos}
       eliminacion={eliminacion}
       contenedores={contenedores}
+      cajasPorEnvio={cajasPorEnvio}
       {...(montos ? { montos } : {})}
       {...(facturacion ? { facturacion } : {})}
       tope={shipments.length >= TOPE_EMBARQUES ? TOPE_EMBARQUES : undefined}
+      asignarCliente={asignarCliente}
     />
   );
 }

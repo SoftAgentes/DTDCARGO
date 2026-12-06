@@ -91,7 +91,7 @@ export function AmonestacionDrawer({
       subtitle={`Paso ${step + 1} de 4 · ${STEP_LABELS[step]}`}
       onClose={onClose}
       pending={isPending}
-      width={640}
+      tamano="md"
     >
       <form
         id={FORM_ID}
@@ -272,9 +272,11 @@ export function AmonestacionDrawer({
         {state.error && <ErrorBox>{state.error}</ErrorBox>}
       </form>
 
+      {/* Claves distintas: al llegar al acta, el clic en Siguiente no debe reutilizar el submit. */}
       {/* Footer: navegación de pasos · submit solo en el último. */}
       {isLast ? (
         <DrawerFooter
+          key="confirmar-acta"
           formId={FORM_ID}
           onClose={goBack}
           isPending={isPending}
@@ -284,34 +286,22 @@ export function AmonestacionDrawer({
           pendingLabel="Emitiendo…"
         />
       ) : (
-        <footer
-          style={{
-            padding: "14px 22px",
-            borderTop: "1px solid var(--border)",
-            display: "flex",
-            justifyContent: "space-between",
-            gap: 10,
-            background: "var(--bg-surface)",
-            flexShrink: 0,
-          }}
-        >
-          <button
-            type="button"
-            className="studio-btn studio-btn-ghost"
-            onClick={step === 0 ? onClose : goBack}
-            disabled={isPending}
-          >
-            {step === 0 ? "Cancelar" : "Atrás"}
-          </button>
-          <button
-            type="button"
-            className="studio-btn studio-btn-primary"
-            onClick={goNext}
-            disabled={!canNext}
-          >
-            Siguiente
-          </button>
-        </footer>
+        <DrawerFooter
+          key="navegacion-pasos"
+          onClose={step === 0 ? onClose : goBack}
+          isPending={isPending}
+          cancelLabel={step === 0 ? "Cancelar" : "Atrás"}
+          primaryAction={
+            <button
+              type="button"
+              className="studio-btn studio-btn-primary"
+              onClick={goNext}
+              disabled={!canNext}
+            >
+              Siguiente
+            </button>
+          }
+        />
       )}
     </DrawerShell>
   );

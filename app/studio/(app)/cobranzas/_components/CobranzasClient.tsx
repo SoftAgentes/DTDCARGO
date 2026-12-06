@@ -47,14 +47,9 @@ import { CobranzaDrawer, type CashAccountOption } from "./CobranzaDrawer";
 import { IdentifyPaymentDrawer } from "./IdentifyPaymentDrawer";
 import { UnidentifiedPaymentDrawer } from "./UnidentifiedPaymentDrawer";
 import { RecordatoriosDrawer } from "./RecordatoriosDrawer";
-import { fmtAmount } from "@/lib/money";
-
-function fmtMoney(n: number): string {
-  return n.toLocaleString("en-US", {
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 0,
-  });
-}
+import { fmtMonto, fmtUsd } from "@/lib/money";
+import { fmtDocEnDolares } from "@/lib/shared/montos-en-dolares";
+import { kpiSubSinTasa } from "@/app/studio/_components/KpiSubSinTasa";
 
 type StageFilter = "all" | "open" | ReceivableStage;
 
@@ -92,6 +87,9 @@ export function CobranzasClient({
   const router = useRouter();
   const toast = useToast();
   const [stageFilter, setStageFilter] = useState<StageFilter>("all");
+  // SDD-0687 §23 · un vencido sin tasa también requiere cobro, aunque no sume.
+  const hayVencido =
+    kpis.vencido > 0 || (kpis.sinTasa?.vencido ?? []).length > 0;
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [showUnidentified, setShowUnidentified] = useState(false);
   const [showRecordatorios, setShowRecordatorios] = useState(false);
@@ -173,7 +171,8 @@ export function CobranzasClient({
         </div>
       </div>
 
-      {/* KPIs */}
+      {/* KPIs · SDD-0687 §20: la cifra grande es solo USD; las otras monedas
+          van aparte, en la suya y sin convertir. */}
       <div
         style={{
           display: "grid",
@@ -183,26 +182,37 @@ export function CobranzasClient({
         }}
       >
         <KpiCard
-          value={`$${fmtMoney(kpis.porCobrar)}`}
+          value={fmtMonto(kpis.porCobrar, { max: 0 })}
           label="Por cobrar"
-          sub={`${kpis.casos} caso(s) abierto(s)`}
+          sub={kpiSubSinTasa(`${kpis.casos} caso(s) abierto(s)`, kpis.sinTasa?.porCobrar)}
         />
         <KpiCard
-          value={`$${fmtMoney(kpis.vencido)}`}
+          value={fmtMonto(kpis.vencido, { max: 0 })}
           label="Vencido"
-          status={kpis.vencido > 0 ? { tono: "danger", texto: "Requiere cobro" } : undefined}
-          sub={kpis.vencido > 0 ? "Requiere gestión" : "Sin vencidos"}
+          status={hayVencido ? { tono: "danger", texto: "Requiere cobro" } : undefined}
+          sub={kpiSubSinTasa(
+            hayVencido ? "Requiere gestión" : "Sin vencidos",
+            kpis.sinTasa?.vencido,
+          )}
         />
         <KpiCard
-          value={`$${fmtMoney(kpis.enPromesa)}`}
+          value={fmtMonto(kpis.enPromesa, { max: 0 })}
           label="En promesa de pago"
-          sub="Comprometido por el cliente"
+          sub={kpiSubSinTasa("Comprometido por el cliente", kpis.sinTasa?.enPromesa)}
         />
         <KpiCard
-          value={`${kpis.tasaCobro}%`}
+          value={kpis.tasaCobro === null ? "—" : `${kpis.tasaCobro}%`}
           label="Tasa de cobro"
-          status={kpis.tasaCobro >= 80 ? { tono: "success", texto: "Meta cumplida" } : undefined}
-          sub="Al día sobre el total por cobrar"
+          status={
+            kpis.tasaCobro !== null && kpis.tasaCobro >= 80
+              ? { tono: "success", texto: "Meta cumplida" }
+              : undefined
+          }
+          sub={
+            kpis.casosSinTasa > 0
+              ? `${kpis.tasaCobro === null ? "Sin tasa para medirla" : "Al día sobre el total por cobrar"} · ${kpis.casosSinTasa} sin tasa`
+              : "Al día sobre el total por cobrar"
+          }
         />
       </div>
 
@@ -377,7 +387,7 @@ function BsPorCobrar({
           Por cobrar en USD
         </div>
         <div style={{ font: "700 18px/1.2 var(--f-mono)", color: "var(--ink)", marginTop: 4 }}>
-          ${fmtAmount(porCobrarUsd)}
+          {fmtUsd(porCobrarUsd)}
         </div>
         {casosSinTasa > 0 && (
           <div style={{ font: "500 11px/1.4 var(--f-sans)", color: "var(--ink-soft)", marginTop: 2 }}>
@@ -446,7 +456,7 @@ function FundsSeparationCard({ separation }: { separation: FundsSeparation }) {
               color: "var(--ink)",
             }}
           >
-            ${fmtAmount(separation.thirdPartyUsd)}
+            {fmtUsd(separation.thirdPartyUsd)}
           </div>
           <div
             style={{
@@ -465,7 +475,7 @@ function FundsSeparationCard({ separation }: { separation: FundsSeparation }) {
               color: "var(--ink)",
             }}
           >
-            ${fmtAmount(separation.localRevenueUsd)}
+            {fmtUsd(separation.localRevenueUsd)}
           </div>
           <div
             style={{
@@ -484,7 +494,7 @@ function FundsSeparationCard({ separation }: { separation: FundsSeparation }) {
               color: "var(--ink)",
             }}
           >
-            ${fmtAmount(separation.unidentifiedUsd)}
+            {fmtUsd(separation.unidentifiedUsd)}
           </div>
           {separation.unidentifiedUsd > 0 && (
             <div style={{ marginTop: 6 }}>
@@ -576,7 +586,7 @@ function UnidentifiedSection({
               color: "var(--ink)",
             }}
           >
-            ${fmtAmount(r.amount)} {r.currency}
+            {fmtDocEnDolares(r.amount, r)}
           </span>
           <div style={{ display: "flex", gap: 8 }}>
             <Link
@@ -709,7 +719,7 @@ function ReceivablesTable({
                 textAlign: "right",
               }}
             >
-              ${fmtAmount(r.balance)}
+              {fmtDocEnDolares(r.balance, inv)}
             </span>
             <div>
               <div

@@ -48,7 +48,7 @@ export function PrestadorDrawer({
       subtitle="Pago por sesión · fuera de la nómina fija"
       onClose={onClose}
       pending={isPending}
-      width={560}
+      tamano="sm"
     >
       <form
         id={FORM_ID}

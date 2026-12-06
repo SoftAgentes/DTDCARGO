@@ -5,11 +5,15 @@
  *
  * - Header con CTA "+ Nuevo cliente"
  * - Toolbar con filtros (tier + search), URL state
- * - Tabla con clientes — click en fila → /clientes/[markbox]
+ * - Tabla con clientes — enlace de identidad → ficha en panel derecho
  * - Drawer crear/editar
  */
 
 import Link from "next/link";
+import { TableFrame } from "@/app/studio/_components/ui/DataTable";
+import "./clientes-tabla.css";
+import { useRowHighlight } from "@/app/studio/_components/ui/useRowHighlight";
+import { EncabezadoPagina } from "@/app/studio/_components/ui/EncabezadoPagina";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useEffectEvent, useState, useTransition } from "react";
 import {
@@ -36,6 +40,9 @@ import { ClientDrawer } from "./ClientDrawer";
 
 type DrawerState = null | { mode: "create" } | { mode: "edit"; client: Client };
 
+/** El listado recibe presencia de nota; su texto solo se carga en la ficha. */
+export type ClientListRow = Omit<Client, "notes"> & { hasNote: boolean };
+
 export function ClientsClient({
   aliados,
   clients,
@@ -44,8 +51,10 @@ export function ClientsClient({
   limite,
   topeAlcanzado,
   adjuntos,
+  puedeAsignar = false,
 }: {
-  clients: Client[];
+  clients: ClientListRow[];
+  puedeAsignar?: boolean;
   filters: ClientFilters;
   aliados: AliadoOption[];
   /** SDD-0265: cuántos matchean los filtros en total, no cuántos se muestran. */
@@ -59,6 +68,7 @@ export function ClientsClient({
 }) {
   const router = useRouter();
   const params = useSearchParams();
+  const flashClassFor = useRowHighlight();
   const [isPending, startTransition] = useTransition();
   const [drawer, setDrawer] = useState<DrawerState>(null);
 
@@ -114,82 +124,59 @@ export function ClientsClient({
   return (
     <div style={{ maxWidth: 1280 }}>
       {/* Header */}
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "flex-end",
-          gap: 24,
-          marginBottom: 24,
-          flexWrap: "wrap",
-        }}
-      >
-        <div>
-          <span className="studio-eyebrow">Comercial</span>
-          <h1
-            className="studio-display"
-            style={{ fontSize: 30, margin: "var(--s-2) 0 var(--s-2)", color: "var(--ink)" }}
-          >
-            Clientes.
-          </h1>
-          <p
-            style={{
-              font: "400 13px/1.4 var(--f-sans)",
-              color: "var(--ink-soft)",
-              margin: 0,
-              maxWidth: "62ch",
-            }}
-          >
-            Catálogo del tenant. La cédula/RIF es el ancla de identidad; el
+      <EncabezadoPagina
+        eyebrow="Comercial"
+        titulo="Clientes."
+        subtitulo={<>Catálogo del tenant. La cédula/RIF es el ancla de identidad; el
             Shipping Mark rastrea las cajas. El detalle muestra el historial de
-            envíos.
-          </p>
-        </div>
-        <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
-          {/* SDD-0266 · BTN-01 §4: "acciones raras pasan al menú". Fusionar
-              duplicados (SDD-0246) y migrar códigos del legado (SDD-0258) son
-              mantenimiento episódico; antes ocupaban permanentemente el mismo
-              renglón que la única acción de uso diario. Van con `href` y no con
-              `onSelect`: son rutas, y el menú las renderiza como <a>. */}
-          <ActionMenu
-            label="Mantenimiento"
-            ariaLabel="Tareas de mantenimiento de clientes"
-            items={[
-              {
-                key: "duplicados",
-                label: "Posibles duplicados",
-                href: "/studio/clientes/duplicados",
-              },
-              {
-                key: "registros-link",
-                label: "Registros por link",
-                href: "/studio/clientes/registros-link",
-              },
-              {
-                key: "legado",
-                label: "Códigos del legado",
-                href: "/studio/clientes/migrar-legado",
-              },
-            ]}
-          />
-          {/* SDD-0289 · el CSV trae el conjunto COMPLETO (paginado), no las
-              filas que la pantalla tiene cargadas. */}
-          <a
-            href="/api/studio/operativo/export?tipo=clientes"
-            className="studio-btn studio-btn-ghost"
-            title="Descarga todos los clientes en CSV"
-          >
-            Exportar
-          </a>
-          <button
-            type="button"
-            className="studio-btn studio-btn-primary"
-            onClick={() => setDrawer({ mode: "create" })}
-          >
-            + Nuevo cliente
-          </button>
-        </div>
-      </div>
+            envíos. </>}
+        acciones={
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 12, alignItems: "center" }}>
+            {/* SDD-0266 · BTN-01 §4: "acciones raras pasan al menú". Fusionar
+                duplicados (SDD-0246) y migrar códigos del legado (SDD-0258) son
+                mantenimiento episódico; antes ocupaban permanentemente el mismo
+                renglón que la única acción de uso diario. Van con `href` y no con
+                `onSelect`: son rutas, y el menú las renderiza como <a>. */}
+            <ActionMenu
+              label="Mantenimiento"
+              ariaLabel="Tareas de mantenimiento de clientes"
+              items={[
+                {
+                  key: "duplicados",
+                  label: "Posibles duplicados",
+                  href: "/studio/clientes/duplicados",
+                },
+                {
+                  key: "registros-link",
+                  label: "Registros por link",
+                  href: "/studio/clientes/registros-link",
+                },
+                {
+                  key: "legado",
+                  label: "Códigos del legado",
+                  href: "/studio/clientes/migrar-legado",
+                },
+              ]}
+            />
+            {/* SDD-0289 · el CSV trae el conjunto COMPLETO (paginado), no las
+                filas que la pantalla tiene cargadas. */}
+            <a
+              href="/api/studio/operativo/export?tipo=clientes"
+              className="studio-btn studio-btn-ghost"
+              title="Descarga todos los clientes en CSV"
+            >
+              Exportar
+            </a>
+            <button
+              type="button"
+              className="studio-btn studio-btn-primary"
+              onClick={() => setDrawer({ mode: "create" })}
+            >
+              + Nuevo cliente
+            </button>
+          </div>
+        }
+      />
 
       {/* Toolbar */}
       <div
@@ -299,7 +286,7 @@ export function ClientsClient({
         )
       ) : (
         <>
-          <ClientsTable clients={clients} aliados={aliados} adjuntos={adjuntos} />
+          <ClientsTable clients={clients} aliados={aliados} adjuntos={adjuntos} panelQuery={params.toString()} puedeAsignar={puedeAsignar} flashClassFor={flashClassFor} />
 
           {/* SDD-0265 · SGE-00.07: el estado tiene que ser visible Y verdadero.
               Antes se mostraban 200 de 451 sin decirlo en ninguna parte. */}
@@ -382,21 +369,20 @@ export function ClientsClient({
 }
 
 function ClientsTable({
+  flashClassFor,
   clients,
   aliados,
   adjuntos,
+  panelQuery,
+  puedeAsignar,
 }: {
-  clients: Client[];
+  clients: ClientListRow[];
+  flashClassFor: (id: string | null | undefined) => string;
   aliados: AliadoOption[];
   adjuntos: ConteosPorId<ConteoCliente>;
+  panelQuery: string;
+  puedeAsignar: boolean;
 }) {
-  // SDD-0507: la columna «Adjuntos» va entre Tier y Contacto, y sólo si se
-  // pudo contar.
-  const columnas =
-    adjuntos === null
-      ? "120px 120px minmax(0, 1.5fr) 100px minmax(0, 1.2fr) 140px"
-      : "120px 120px minmax(0, 1.5fr) 100px 96px minmax(0, 1.2fr) 140px";
-
   // SDD-0255 · índices por cliente-padre y por id. El aliado ES un cliente, así
   // que en el listado hay que poder distinguirlo de un vistazo: hoy se ven los
   // tier (VIP, Premium) pero nada decía que una ficha es un aliado.
@@ -404,105 +390,75 @@ function ClientsTable({
   const aliadoPorId = new Map(aliados.map((a) => [a.id, a]));
 
   return (
-    /* SDD-0267 · Esto se ve como una tabla y no lo era: `<div>` en grid, y los
-       seis encabezados eran `<span>` sueltos SIN asociar a sus celdas. Un lector
-       de pantalla anunciaba seis cadenas por fila sin decir cuál es la cédula y
-       cuál el Shipping Mark — dos códigos alfanuméricos seguidos, indescifrables
-       de oído. Los roles ARIA de tabla arreglan la relación (WCAG 1.3.1) SIN
-       tocar un píxel: el layout sigue siendo el mismo grid. */
-    <div
-      role="table"
-      aria-label="Clientes"
-      style={{
-        background: "var(--bg-surface)",
-        border: "1px solid var(--border)",
-        borderRadius: "var(--r-lg)",
-        overflow: "hidden",
-      }}
-    >
-      {/* Header */}
-      <div
-        role="row"
-        style={{
-          display: "grid",
-          gridTemplateColumns: columnas,
-          gap: 12,
-          padding: "var(--s-3) var(--s-5)",
-          background: "var(--bg-elevated)",
-          borderBottom: "1px solid var(--border)",
-          font: "700 10px/1 var(--f-sans)",
-          letterSpacing: "0.08em",
-          textTransform: "uppercase",
-          color: "var(--ink-soft)",
-        }}
-      >
-        <span role="columnheader">Shipping Mark</span>
-        <span role="columnheader">Cédula/RIF</span>
-        <span role="columnheader">Nombre</span>
-        <span role="columnheader">Tier</span>
-        {adjuntos !== null && <span role="columnheader">Adjuntos</span>}
-        <span role="columnheader">Contacto</span>
-        <span role="columnheader">Creado</span>
-      </div>
+    <TableFrame data-clientes-table-frame role="region" aria-label="Tabla de clientes con desplazamiento horizontal" tabIndex={0}>
+    <table className="studio-clientes-tabla" aria-label="Clientes" style={{ minWidth: adjuntos === null ? 1012 : 1120 }}>
+      <caption>Más recientes primero · Creado de mayor a menor. Desplaza la tabla para ver todas las columnas.</caption>
+      <colgroup>
+        <col style={{ width: 140 }} /><col style={{ width: 150 }} /><col style={{ width: 250 }} />
+        <col style={{ width: 100 }} />{adjuntos !== null && <col style={{ width: 108 }} />}
+        <col style={{ width: 232 }} /><col style={{ width: 140 }} />
+      </colgroup>
+      <thead><tr>
+        <th scope="col">Shipping Mark</th>
+        <th scope="col">Cédula/RIF</th>
+        <th scope="col">Nombre</th>
+        <th scope="col">Tier</th>
+        {adjuntos !== null && <th scope="col">Adjuntos</th>}
+        <th scope="col">Contacto</th>
+        <th scope="col" aria-sort="descending">Creado ↓</th>
+      </tr></thead>
+      <tbody>
 
       {clients.map((c, i) => (
-        <Link
+        <tr
           key={c.id}
-          href={`/studio/clientes/${c.markbox}`}
-          className="studio-tracking-row"
-          /* ⚠️ SALDO DECLARADO: `role="row"` sobre el <a> **sustituye** el rol
-             de enlace, así que el lector ya no dice "enlace". Se compensa con
-             `aria-label`, que nombra a quién lleva la fila. El arreglo COMPLETO
-             es el que prescribe BTN-01 §4 —"la navegación principal suele ser
-             enlace en la identidad de la fila"—: mover el <a> a la celda del
-             Shipping Mark y dejar el clic de fila como afordancia de ratón. Eso
-             cambia cómo se opera el listado y necesita su propio slice; no se
-             cuela acá. Ver §"Fuera de alcance" del SDD-0267. */
-          role="row"
+          data-row-id={c.markbox}
+          className={`studio-tracking-row ${flashClassFor(c.markbox)}`}
           aria-label={`${c.name} · Shipping Mark ${c.markbox}`}
           style={{
-            display: "grid",
-            gridTemplateColumns: columnas,
-            gap: 12,
-            padding: "14px 20px",
             borderTop: i > 0 ? "1px solid var(--border)" : 0,
             alignItems: "center",
             textDecoration: "none",
             color: "inherit",
           }}
         >
-          <span
-            role="cell"
+          <td
             style={{
               font: "700 12.5px/1 var(--f-mono)",
               color: "var(--ink)",
               letterSpacing: "0.02em",
             }}
           >
-            {c.markbox}
-          </span>
-          <span
-            role="cell"
+            <Link
+              href={`/studio/clientes/ficha/${encodeURIComponent(c.markbox)}${panelQuery ? `?${panelQuery}` : ""}`}
+              scroll={false}
+              onClick={(event) => event.currentTarget.focus({ preventScroll: true })}
+              aria-label={`${puedeAsignar && c.markbox === "DTD-0000" ? "Asignar cliente · " : ""}Ver ficha de ${c.name} · Shipping Mark ${c.markbox}`}
+              style={{ display: "inline-flex", flexDirection: "column", justifyContent: "center", minHeight: 44, gap: "var(--s-2)", paddingBlock: "var(--s-2)", color: "var(--accion-text)" }}
+            >
+              {c.markbox}
+              {puedeAsignar && c.markbox === "DTD-0000" && <span>Asignar cliente</span>}
+            </Link>
+          </td>
+          <td
             style={{
               font: "600 12px/1 var(--f-mono)",
               color: c.rif ? "var(--ink)" : "var(--ink-soft)",
               letterSpacing: "0.02em",
-              overflow: "hidden",
-              textOverflow: "ellipsis",
-              whiteSpace: "nowrap",
+              overflowWrap: "anywhere",
+              whiteSpace: "normal",
             }}
           >
             {c.rif ?? "—"}
-          </span>
-          <div
-            role="cell"
+          </td>
+          <td
             style={{
               font: "600 13px/1.3 var(--f-sans)",
               color: "var(--ink)",
             }}
           >
             <span
-              style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
+              style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6 }}
             >
               {c.name}
               {/* SDD-0255 · esta ficha ES un aliado. Tono `success` a propósito:
@@ -522,7 +478,7 @@ function ClientsTable({
                     font: "600 10px/1 var(--f-mono)",
                     color: "var(--ink-soft)",
                     letterSpacing: "0.06em",
-                    whiteSpace: "nowrap",
+                    whiteSpace: "normal",
                   }}
                 >
                   de {prefixChain(aliados, c.aliado_id)}
@@ -535,45 +491,42 @@ function ClientsTable({
                 </Badge>
               )}
             </span>
-            {c.notes && (
+            {c.hasNote && (
               <div
                 style={{
                   font: "500 11px/1.3 var(--f-sans)",
                   color: "var(--ink-soft)",
                   marginTop: 3,
-                  overflow: "hidden",
-                  textOverflow: "ellipsis",
-                  whiteSpace: "nowrap",
+                  overflowWrap: "anywhere",
+                      whiteSpace: "normal",
                 }}
               >
-                {c.notes}
+                Nota disponible en la ficha
               </div>
             )}
-          </div>
-          <span role="cell">
+          </td>
+          <td >
             <Badge tone={tierBadgeTone(c.tier)} size="sm">
               {tierLabel(c.tier)}
             </Badge>
-          </span>
+          </td>
           {adjuntos !== null && (
-            <span role="cell">
+            <td >
               <AdjuntosDeCliente conteo={adjuntos[c.id]} />
-            </span>
+            </td>
           )}
-          <div
-            role="cell"
+          <td
             style={{
               font: "500 12px/1.3 var(--f-sans)",
               color: "var(--ink-soft)",
-              overflow: "hidden",
+              overflowWrap: "anywhere",
             }}
           >
             {c.email && (
               <div
                 style={{
-                  overflow: "hidden",
-                  textOverflow: "ellipsis",
-                  whiteSpace: "nowrap",
+                  overflowWrap: "anywhere",
+                      whiteSpace: "normal",
                 }}
               >
                 {c.email}
@@ -591,9 +544,8 @@ function ClientsTable({
               </div>
             )}
             {!c.email && !c.phone && <span style={{ color: "var(--ink-soft)" }}>—</span>}
-          </div>
-          <span
-            role="cell"
+          </td>
+          <td
             style={{
               font: "500 11.5px/1 var(--f-sans)",
               color: "var(--ink-soft)",
@@ -604,10 +556,12 @@ function ClientsTable({
               month: "short",
               year: "numeric",
             })}
-          </span>
-        </Link>
+          </td>
+        </tr>
       ))}
-    </div>
+      </tbody>
+    </table>
+    </TableFrame>
   );
 }
 

@@ -11,7 +11,7 @@
  */
 import { describe, expect, it } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { tasaDelDocumento, tasaVigente, ultimaTasa } from "../fx-rates";
+import { tasaDelDocumento, tasaVigente, tasasRecientes, ultimaTasa } from "../fx-rates";
 import { validateInvoiceInput, type InvoiceInput } from "../invoice-types";
 import { validateBillInput } from "../treasury/types";
 import { fxPairCurrency, validateExchangeRateInput } from "../exchange-rates-types";
@@ -174,6 +174,28 @@ describe("ultimaTasa · la precarga de gastos, Admin y el móvil", () => {
   });
 });
 
+describe("tasasRecientes · las filas para «Nueva CxP» (SDD-0687 §22)", () => {
+  it("lee fx_rates por moneda y devuelve las filas sin elegir, con su fecha de valor", async () => {
+    const { client, llamadas } = doble({
+      data: [
+        { rate: "40.00000000", valid_on: "2026-12-02", source: "bcv" },
+        { rate: 36.5, valid_on: "2026-11-28", source: "manual" },
+      ],
+      error: null,
+    });
+    expect(await tasasRecientes(client, "VES")).toEqual([
+      { rate: "40.00000000", validOn: "2026-12-02", source: "bcv" },
+      { rate: 36.5, validOn: "2026-11-28", source: "manual" },
+    ]);
+    expect(llamadas).toEqual([{ from: "fx_rates", eq: [["currency", "VES"]] }]);
+  });
+
+  it("sin la 0495 o con error, lista vacía", async () => {
+    const sinTabla = doble({ data: null, error: { code: "42P01", message: "relation does not exist" } });
+    expect(await tasasRecientes(sinTabla.client, "CNY")).toEqual([]);
+  });
+});
+
 describe("captura con tasa obligatoria", () => {
   const factura: Partial<InvoiceInput> = {
     client_markbox: "DTD-1001",
@@ -245,6 +267,24 @@ describe("Admin › Tasas · validación", () => {
     expect(validateExchangeRateInput(fd({ pair: "VES/USD", rate: "36.12345678", valid_on: "2026-10-20" })).input?.rate).toBe(
       36.12345678,
     );
+  });
+
+  // Opción A: ambos separadores únicos son decimales en modo tasa.
+  it.each([
+    ["36,500", 36.5],
+    ["36,51259999", 36.51259999],
+    ["1036,5", 1036.5],
+    ["36.500", 36.5],
+  ])("lee «%s» como %s", (rate, esperado) => {
+    expect(validateExchangeRateInput(fd({ pair: "VES/USD", rate, valid_on: "2026-10-20" })).input?.rate).toBe(esperado);
+  });
+
+  it.each(["1.036,5", "1,036.50"])("rechaza agrupación humana «%s»: devuelve el mensaje y no guarda", (rate) => {
+    const r = validateExchangeRateInput(fd({ pair: "VES/USD", rate, valid_on: "2026-10-20" }));
+    expect(r.input).toBeUndefined();
+    expect(r.error).toBe("Escribe el número sin puntos de miles");
+    const equivalente = rate === "1.036,5" ? "1036,5" : "1036.50";
+    expect(validateExchangeRateInput(fd({ pair: "VES/USD", rate: equivalente, valid_on: "2026-10-20" })).input?.rate).toBe(1036.5);
   });
 
   it("rechaza una nota de más de 500 caracteres", () => {

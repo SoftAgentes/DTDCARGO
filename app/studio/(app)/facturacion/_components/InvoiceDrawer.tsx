@@ -16,6 +16,8 @@
  */
 
 import { useActionState, useEffect, useState, useTransition, useRef } from "react";
+import { fmtNumero, fmtTasa } from "@/lib/money";
+import { fmtMontoEnMoneda } from "@/lib/studio/montos-por-moneda";
 import { useRouter } from "next/navigation";
 import {
   INVOICE_CURRENCY_OPTIONS,
@@ -59,13 +61,6 @@ interface Props {
 }
 
 const initialState: InvoiceActionState = {};
-
-function fmt(n: number): string {
-  return n.toLocaleString("en-US", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
-}
 
 export function InvoiceDrawer({
   mode,
@@ -420,6 +415,7 @@ export function InvoiceDrawer({
                   id="ivd-fx"
                   name="fx_rate"
                   type="decimal"
+                  modo="tasa"
                   min={0}
                   placeholder={currency === "VES" ? "36.50" : "7.20"}
                   value={fxRate === "" ? null : Number(fxRate)}
@@ -461,7 +457,7 @@ export function InvoiceDrawer({
                 {INVOICE_IVA_MODES.map((m) => (
                   <option key={m} value={m}>
                     {invoiceIvaModeLabel(m)}
-                    {m === "con_iva" ? ` (${effectiveRate}%)` : ""}
+                    {m === "con_iva" ? ` (${fmtNumero(effectiveRate)}%)` : ""}
                   </option>
                 ))}
               </select>
@@ -530,7 +526,7 @@ export function InvoiceDrawer({
                     />
                     <NumericInput
                       type="currency"
-                      currency="USD"
+                      currency={currency === "VES" ? "VES" : "USD"}
                       min={0}
                       placeholder="0.00"
                       value={l.unitPrice === "" ? null : Number(l.unitPrice)}
@@ -573,7 +569,7 @@ export function InvoiceDrawer({
                           marginTop: -2,
                         }}
                       >
-                        subtotal ${fmt(subtotal)}
+                        subtotal {fmtMontoEnMoneda(subtotal, currency)}
                       </div>
                     )}
                   </div>
@@ -673,7 +669,7 @@ export function InvoiceDrawer({
                 >
                   <span>Base imponible</span>
                   <span style={{ font: "600 13px/1 var(--f-mono)" }}>
-                    ${fmt(totals.base)}
+                    {fmtMontoEnMoneda(totals.base, currency)}
                   </span>
                 </div>
                 <div
@@ -684,9 +680,9 @@ export function InvoiceDrawer({
                     color: "var(--ink-side)",
                   }}
                 >
-                  <span>IVA {effectiveRate}%</span>
+                  <span>IVA {fmtNumero(effectiveRate)}%</span>
                   <span style={{ font: "600 13px/1 var(--f-mono)" }}>
-                    ${fmt(totals.iva)}
+                    {fmtMontoEnMoneda(totals.iva, currency)}
                   </span>
                 </div>
                 <div
@@ -720,7 +716,7 @@ export function InvoiceDrawer({
                     marginTop: 4,
                   }}
                 >
-                  ${fmt(totals.total)}
+                  {fmtMontoEnMoneda(totals.total, currency)}
                 </div>
               </div>
               <div
@@ -732,7 +728,7 @@ export function InvoiceDrawer({
               >
                 {currency}
                 {(currency === "VES" || currency === "CNY") && fxRate
-                  ? ` · tasa ${fxRate}`
+                  ? ` · tasa ${fmtTasa(fxRate)}`
                   : ""}
               </div>
             </div>

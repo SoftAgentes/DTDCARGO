@@ -4,7 +4,7 @@ title: "Ficha del embarque: ancho completo y «Asignar cliente» a la vista"
 status: in-progress
 author: "Claude Worker (Sam)"
 created: 2026-11-18
-updated: 2026-11-18
+updated: 2026-12-01
 supersedes: null
 superseded_by: null
 related: ["0013", "0531", "0645", "0659"]
@@ -77,3 +77,28 @@ Solo aplicación. Sin migraciones y sin cambiar permisos.
 4. Sin `puedeVerNombres`, el buscador no se monta aunque el rol tenga la acción, y la franja no contiene nombres.
 5. La página no fija ancho máximo; la grilla responde a los tres anchos descritos.
 6. Las pruebas existentes de SDD-0531 y SDD-0645 siguen pasando.
+
+## Enmienda 2026-12-01 · asignación rápida
+
+Pedido de Sam del 2026-12-01: «Asignar cliente» abre dos o tres ventanas antes de llegar al punto. Lo quiere en una sola ventana flotante: elegir el cliente, guardar y seguir. «Aprobar» significa guardar; no hace falta que otra persona apruebe. Todo embarque sin dueño sigue entrando con el comodín `DTD-0000`.
+
+Solo aplicación. Sin migraciones y sin cambiar permisos. Para la persona del equipo que asigna clientes, Sam decidió darle un rol que ya tenga la acción (Operaciones o Comercial) desde Usuarios, en vez de un permiso nuevo por persona.
+
+1. **Una ventana.** El modal de SDD-0645 pasa a `AsignarClienteDialog`, que monta tanto la ficha de Tracking como la lista de Embarques.
+2. **Lista de Embarques.** Con `reassign_shipment_owner` y viendo nombres de clientes (SDD-0531), «Asignar cliente» en la fila abre la ventana en la misma lista. Ya no pasa por el panel «Cliente del embarque» ni abre Tracking en otra pestaña. Sin esas condiciones, la fila conserva el enlace de antes.
+3. **Motivo de un clic.** En un embarque en `DTD-0000`, el motivo se elige entre «Cliente identificado» (marcado por defecto), «Etiqueta legible en el almacén» y «Confirmado por el cliente». «Otro» abre el texto libre de 4 a 1000 caracteres. El botón dice «Guardar».
+4. **Guardar y siguiente.** Desde la lista, la ventana trae en cola los demás embarques en `DTD-0000`. «Guardar y siguiente» guarda y pasa al próximo sin cerrarse. En el último, solo queda «Guardar».
+5. Pasar un embarque que ya tiene cliente no cambia: motivo escrito y «Pasar a DTD-NNNN». El modo rápido lo decide la vista previa, no la lista: si otra persona asignó un embarque de la cola mientras tanto, la ventana lo dice y pide el motivo escrito.
+
+Se conservan la vista previa (qué se mueve o qué lo bloquea) antes de guardar y el candado del servidor y de la base.
+
+**Allowlist añadida:** `app/studio/(app)/tracking/[id]/_components/AsignarClienteDialog.tsx` (nuevo), `app/studio/(app)/tracking/[id]/_components/sin-cliente.ts` (nuevo), `app/studio/(app)/tracking/[id]/_components/ClienteDelEmbarque.tsx`, `app/studio/(app)/embarques/_components/EmbarquesClient.tsx`, `app/studio/(app)/embarques/page.tsx`, `.agents/handoffs/asignar-cliente-rapido.md`.
+
+**Criterios añadidos:**
+
+7. En `DTD-0000`, elegir el cliente y pulsar «Guardar» guarda con el motivo elegido, sin escribir nada.
+8. «Otro» deja «Guardar» deshabilitado hasta tener de 4 a 1000 caracteres.
+9. Con cola, «Guardar y siguiente» guarda y muestra el próximo embarque sin cerrar la ventana.
+10. En la lista, con permiso, «Asignar cliente» abre la ventana. Sin permiso, la fila conserva el enlace al panel.
+11. Si la vista previa trae un dueño real, no hay motivo de un clic ni «Guardar y siguiente»: se pide el motivo escrito.
+12. Al pasar al siguiente, el foco vuelve al buscador y se anuncia el embarque nuevo. Los dos botones comparten un solo guardado.

@@ -1,4 +1,5 @@
 import {
+  avisoFueraDelLibro,
   buildStatementLedger,
   type StatementMove,
 } from "@/lib/portal/statement-ledger";
@@ -51,8 +52,8 @@ function formatDate(iso: string | null): string {
  * `--color-status-success` mide 4.33:1 sobre papel claro, bajo el umbral de body.
  * Los montos van en `--color-ink` (16.49 claro / 13.08 oscuro) y la distinción
  * cargo↔abono la llevan **el signo `−`, la columna y el ícono**, no el color
- * solo (WCAG 1.4.1). El saldo final usa `--color-wine-text` (BD-026 · 10.13 /
- * 7.93), que es wine COMO TEXTO y no voltea en el portal oscuro.
+ * solo (WCAG 1.4.1). El saldo final va en tinta (SDD-0686, regla 4): una cifra no
+ * se pinta en vino; solo va en rojo si está vencida.
  */
 export function StatementLedgerTable({
   invoices,
@@ -62,15 +63,25 @@ export function StatementLedgerTable({
   const ledger = buildStatementLedger(invoices);
 
   if (ledger.moves.length === 0) {
+    const hayFacturasSinTasa = ledger.facturasSinTasa > 0;
     return (
       <div className="mt-8 card-shadow bg-white border border-grey-200 rounded-[18px] p-10 text-center">
         <div className="text-[15px] font-bold text-ink">
-          Sin movimientos todavía.
+          {hayFacturasSinTasa
+            ? "Hay facturas emitidas sin movimientos en USD."
+            : invoices.length
+              ? "Sin movimientos en la moneda del libro."
+              : "Sin movimientos todavía."}
         </div>
-        <p className="mt-2 text-[13.5px] text-grey-700 max-w-[42ch] mx-auto leading-[1.55]">
-          Cuando tu asesor emita tu primera factura, acá vas a ver el detalle de
-          cargos, abonos y saldo.
-        </p>
+        {/* El aviso de falta de tasa ya aparece bajo los indicadores. */}
+        {!hayFacturasSinTasa ? (
+          <p className="mt-2 text-[13.5px] text-grey-700 max-w-[42ch] mx-auto leading-[1.55]">
+            {invoices.length
+              ? "Los saldos de las facturas excluidas se informan en su moneda original."
+              : "Cuando tu asesor emita tu primera factura, acá vas a ver el detalle de cargos, abonos y saldo."}
+          </p>
+        ) : null}
+        {ledger.saldosPorFactura?.map((texto, i) => <p key={i}>{texto}</p>)}
       </div>
     );
   }
@@ -89,11 +100,8 @@ export function StatementLedgerTable({
 
   return (
     <>
-      {ledger.mixedCurrencies ? (
-        <p className="mt-6 text-[12.5px] text-grey-700">
-          Movimientos en {ledger.currency}. Tienes facturas en otras monedas —
-          ábrelas desde la lista para ver su detalle.
-        </p>
+      {avisoFueraDelLibro(ledger) ? (
+        <p className="mt-6 text-[12.5px] text-grey-700">{avisoFueraDelLibro(ledger)}</p>
       ) : null}
 
       {/* Escritorio: la tabla del Norte. En móvil scrollea horizontal dentro de
@@ -151,7 +159,7 @@ export function StatementLedgerTable({
                   fontFamily: MONO,
                   color:
                     ledger.balance > 0
-                      ? "var(--color-wine-text)"
+                      ? "var(--color-ink)"
                       : "var(--color-ink)",
                 }}
               >
@@ -161,6 +169,10 @@ export function StatementLedgerTable({
           </div>
         </div>
       </div>
+
+      {ledger.saldosPorFactura?.map((texto, i) => (
+        <p key={i} className="mt-3 text-[12px] text-grey-700 leading-[1.5]">{texto}</p>
+      ))}
 
       {notaDeMas ? (
         <p className="mt-3 text-[12px] text-grey-700 leading-[1.5] max-w-[64ch]">
@@ -209,10 +221,10 @@ function LedgerRow({
           className="w-[22px] h-[22px] rounded-[6px] shrink-0 grid place-items-center"
           style={{
             background: esCargo
-              ? "color-mix(in srgb, var(--color-wine) 12%, transparent)"
+              ? "color-mix(in srgb, var(--color-ink) 8%, transparent)"
               : "color-mix(in srgb, var(--color-status-success) 14%, transparent)",
             color: esCargo
-              ? "var(--color-wine-text)"
+              ? "var(--color-ink)"
               : "var(--color-status-success)",
           }}
           aria-hidden="true"

@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useMemo, useState } from "react";
+import { submitKeepingDraft } from "@/lib/shared/submit-keeping-draft";
 import { createTruckAction } from "../actions";
 import {
   FUEL_TYPE_OPTIONS,
@@ -13,6 +14,8 @@ import {
   DrawerFooter,
 } from "@/app/studio/_components/ui/drawer/DrawerShell";
 import { Aviso } from "@/app/studio/_components/ui/Aviso";
+import { Campo } from "@/app/studio/_components/ui/Campo";
+export { CampoError as FieldError } from "@/app/studio/_components/ui/Campo";
 import { NumericInput } from "@/app/studio/_components/ui/NumericInput";
 
 const initialState: TmsActionState = {};
@@ -47,6 +50,7 @@ export function TruckDrawer({ onClose }: { onClose: () => void }) {
       <form
         id="tms-truck-form"
         action={formAction}
+        onSubmit={submitKeepingDraft(formAction, isPending)}
         style={{
           flex: 1,
           overflow: "auto",
@@ -58,7 +62,8 @@ export function TruckDrawer({ onClose }: { onClose: () => void }) {
       >
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "var(--s-3)" }}>
           <FieldText
-            label="Patente *"
+            label="Patente"
+            obligatorio
             name="plate"
             value={plate}
             onChange={setPlate}
@@ -195,6 +200,8 @@ export function FieldText({
   mono,
   error,
   rows,
+  obligatorio = false,
+  ayuda,
 }: {
   label: string;
   name: string;
@@ -216,18 +223,16 @@ export function FieldText({
   mono?: boolean;
   error?: string;
   rows?: number;
+  obligatorio?: boolean;
+  ayuda?: string;
 }) {
   const cls = mono ? "studio-input studio-input-mono" : "studio-input";
   const isNumeric = type === "number";
-  const errorProps = fieldErrorProps(name, error);
   return (
-    <div>
-      <label className="studio-label" htmlFor={`tms-${name}`}>
-        {label}
-      </label>
-      {rows ? (
+    <Campo id={`tms-${name}`} etiqueta={label} obligatorio={obligatorio} ayuda={ayuda} error={error}>
+      {(control) => rows ? (
         <textarea
-          id={`tms-${name}`}
+          {...control}
           name={name}
           rows={rows}
           className={cls}
@@ -235,91 +240,49 @@ export function FieldText({
           onChange={(e) => onChange(e.target.value)}
           placeholder={placeholder}
           style={{ resize: "vertical" }}
-          {...errorProps}
         />
       ) : isNumeric ? (
         <NumericInput
-          id={`tms-${name}`}
+          {...control}
           name={name}
           type={numericType ?? "decimal"}
+          // Peso, volumen, cantidad y el decimal de este formulario son medidas (SDD-0687).
+          modo={numericType === "currency" ? "dinero" : "medida"}
           placeholder={placeholder}
           value={value === "" ? null : Number(value)}
           onChange={(v) => onChange(v != null ? String(v) : "")}
-          {...errorProps}
         />
       ) : (
         <input
-          id={`tms-${name}`}
+          {...control}
           name={name}
           type={type}
           className={cls}
           value={value}
           onChange={(e) => onChange(e.target.value)}
           placeholder={placeholder}
-          {...errorProps}
         />
       )}
-      {error && <FieldError id={`tms-${name}-error`} msg={error} />}
-    </div>
+    </Campo>
   );
 }
 
-export function FieldSelect({
-  label,
-  name,
-  value,
-  onChange,
-  options,
-  error,
-}: {
+export function FieldSelect({ label, name, value, onChange, options, error, obligatorio = false, ayuda }: {
   label: string;
   name: string;
   value: string;
   onChange: (v: string) => void;
   options: { value: string; label: string }[];
   error?: string;
+  obligatorio?: boolean;
+  ayuda?: string;
 }) {
   return (
-    <div>
-      <label className="studio-label" htmlFor={`tms-${name}`}>
-        {label}
-      </label>
-      <select
-        id={`tms-${name}`}
-        name={name}
-        className="studio-input"
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        {...fieldErrorProps(name, error)}
-      >
-        {options.map((opt) => (
-          <option key={opt.value} value={opt.value}>
-            {opt.label}
-          </option>
-        ))}
-      </select>
-      {error && <FieldError id={`tms-${name}-error`} msg={error} />}
-    </div>
-  );
-}
-
-/** `aria-invalid` es lo que `useDialogA11y` usa para llevarle el foco al primer campo con error. */
-function fieldErrorProps(name: string, error?: string) {
-  return error ? { "aria-invalid": true, "aria-describedby": `tms-${name}-error` } : {};
-}
-
-export function FieldError({ msg, id }: { msg: string; id?: string }) {
-  return (
-    <p
-      id={id}
-      style={{
-        font: "500 11px/1.3 var(--f-sans)",
-        color: "var(--danger)",
-        margin: "var(--s-1) 0 0",
-      }}
-    >
-      {msg}
-    </p>
+    <Campo id={`tms-${name}`} etiqueta={label} obligatorio={obligatorio} ayuda={ayuda} error={error}>
+      {(control) => <select {...control} name={name} className="studio-input" value={value} onChange={(e) => onChange(e.target.value)}>
+        {options.map((opt) => <option key={opt.value} value={opt.value}>{opt.label}</option>)}
+      </select>}
+    </Campo>
   );
 }
 

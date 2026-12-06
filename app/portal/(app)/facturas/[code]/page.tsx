@@ -5,7 +5,11 @@ import { createClient } from "@/lib/db/server";
 import { getMyInvoice, getPortalClientPrincipal } from "@/lib/portal/portal-queries";
 import { loadPendingAcceptanceDetailForClient } from "@/lib/portal/pending-acceptance";
 import { listMyInvoiceReports } from "@/lib/portal/payment-report-queries";
-import { formatInvoiceAmount } from "@/lib/portal/portal-types";
+import { formatoEnDolares } from "@/lib/portal/facturas-en-dolares";
+import { enDolares } from "@/lib/shared/montos-en-dolares";
+import { necesitaTasa } from "@/lib/shared/fx";
+import { fmtMedida, fmtNumero, fmtTasa } from "@/lib/shared/cifras";
+import { etiquetaTasaFactura } from "@/lib/shared/tasa-fuente";
 import {
   esAnulada,
   indicacionPagosEnAnuladas,
@@ -131,14 +135,14 @@ export default async function PortalInvoiceDetailPage({ params }: Props) {
                         className="text-[12.5px] text-grey-500"
                         style={{ fontFamily: "var(--font-jetbrains-mono), ui-monospace, monospace" }}
                       >
-                        {line.qty} × {formatInvoiceAmount(line.unitPrice, inv.currency)}
+                        {fmtMedida(line.qty)} × {formatoEnDolares(line.unitPrice, inv)}
                       </div>
                     </div>
                     <div
                       className="text-[14.5px] font-semibold text-ink whitespace-nowrap"
                       style={{ fontFamily: "var(--font-jetbrains-mono), ui-monospace, monospace" }}
                     >
-                      {formatInvoiceAmount(subtotal, inv.currency)}
+                      {formatoEnDolares(subtotal, inv)}
                     </div>
                   </div>
                 );
@@ -147,29 +151,43 @@ export default async function PortalInvoiceDetailPage({ params }: Props) {
           </div>
 
           <dl className="mt-6 pt-5 border-t border-grey-200 flex flex-col gap-2.5">
-            <TotalRow label="Subtotal" value={formatInvoiceAmount(inv.base, inv.currency)} />
+            <TotalRow label="Subtotal" value={formatoEnDolares(inv.base, inv)} />
             {ivaOn ? (
               <TotalRow
-                label={`IVA (${inv.ivaRate.toFixed(0)}%)`}
-                value={formatInvoiceAmount(inv.ivaAmount, inv.currency)}
+                label={`IVA (${fmtNumero(inv.ivaRate, { max: 2 })}%)`}
+                value={formatoEnDolares(inv.ivaAmount, inv)}
               />
             ) : null}
             <TotalRow
               label="Total"
-              value={formatInvoiceAmount(inv.total, inv.currency)}
+              value={formatoEnDolares(inv.total, inv)}
               strong
             />
             {inv.paid > 0 ? (
-              <TotalRow label="Pagado" value={formatInvoiceAmount(inv.paid, inv.currency)} />
+              <TotalRow label="Pagado" value={formatoEnDolares(inv.paid, inv)} />
             ) : null}
             {balance > 0 ? (
               <TotalRow
                 label="Saldo pendiente"
-                value={formatInvoiceAmount(balance, inv.currency)}
+                value={formatoEnDolares(balance, inv)}
                 highlight
               />
             ) : null}
           </dl>
+
+          {/* SDD-0687 §23 · todo en dólares, con la tasa de ESTA factura. Solo
+              VES y CNY se convierten con tasa; USDT vale 1:1 y USD no lleva nota. */}
+          {necesitaTasa(inv.currency) ? (
+            <p className="mt-3 text-[12px] text-grey-500 leading-[1.5]">
+              {enDolares({ amount: inv.total, currency: inv.currency, fxRate: inv.fxRate }) === null
+                ? `Factura emitida en ${inv.currency} sin tasa de cambio registrada: los montos se muestran en ${inv.currency}. Escríbele a tu asesor para completarla.`
+                : `Factura emitida en ${inv.currency}. Los montos están en dólares, convertidos con la tasa de esta factura (${fmtTasa(inv.fxRate)}).`}
+            </p>
+          ) : inv.currency === "USDT" ? (
+            <p className="mt-3 text-[12px] text-grey-500 leading-[1.5]">
+              Factura emitida en USDT. Los montos están en dólares, 1:1.
+            </p>
+          ) : null}
 
           {bsTotal.estado !== "no-aplica" && !anulada ? (
             <section
@@ -200,7 +218,7 @@ export default async function PortalInvoiceDetailPage({ params }: Props) {
               Esta factura está anulada: no tienes nada que pagar por ella.
               {/* La indicación sale de `saldo-de-cuenta.ts`: la misma en todo el portal. */}
               {inv.paid > 0
-                ? ` Recibimos ${formatInvoiceAmount(inv.paid, inv.currency)} en pagos de esta factura. ${indicacionPagosEnAnuladas({ inicioDeFrase: true })}.`
+                ? ` Recibimos ${formatoEnDolares(inv.paid, inv)} en pagos de esta factura. ${indicacionPagosEnAnuladas({ inicioDeFrase: true })}.`
                 : ""}
             </p>
           ) : null}
@@ -227,7 +245,7 @@ export default async function PortalInvoiceDetailPage({ params }: Props) {
             {inv.dueDate ? <Field label="Vence" value={formatDate(inv.dueDate)} /> : null}
             <Field label="Moneda" value={inv.currency} mono />
             {inv.currency === "VES" && inv.fxRate ? (
-              <Field label="Tasa (BCV)" value={inv.fxRate.toFixed(2)} mono />
+              <Field label={etiquetaTasaFactura(inv.fxRateSource)} value={fmtTasa(inv.fxRate)} mono />
             ) : null}
             {inv.shipmentCode ? (
               <div className="flex flex-col gap-1">
@@ -237,7 +255,7 @@ export default async function PortalInvoiceDetailPage({ params }: Props) {
                 <dd>
                   <Link
                     href={`/portal/envios/${encodeURIComponent(inv.shipmentCode)}`}
-                    className="inline-flex items-center gap-1.5 text-[15px] font-semibold text-wine-text hover:underline"
+                    className="inline-flex items-center gap-1.5 text-[15px] font-semibold text-accion-text hover:underline"
                     style={{ fontFamily: "var(--font-jetbrains-mono), ui-monospace, monospace" }}
                   >
                     {inv.shipmentCode} <ArrowIcon size={14} />
@@ -322,7 +340,7 @@ function TotalRow({
       <dd
         className={`text-[14.5px] whitespace-nowrap ${
           highlight
-            ? "font-extrabold text-wine-text"
+            ? "font-extrabold text-ink"
             : strong
               ? "font-extrabold text-ink"
               : "font-semibold text-ink"

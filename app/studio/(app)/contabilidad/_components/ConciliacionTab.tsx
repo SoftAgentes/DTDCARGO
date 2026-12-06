@@ -31,7 +31,7 @@ import { EmptyState } from "@/app/studio/_components/ui/EmptyState";
 import { KpiCard } from "@/app/studio/_components/ui/KpiCard";
 import { ActionButton } from "@/app/studio/_components/ui/ActionButton";
 import { useToast } from "@/app/studio/_components/ui/ToastProvider";
-import { fmtAmount } from "./format";
+import { fmtUsd } from "@/lib/money";
 import { StatementDrawer } from "./StatementDrawer";
 import { LineMatchDrawer } from "./LineMatchDrawer";
 import { setLineStatus } from "../reconcile-actions";
@@ -162,7 +162,7 @@ export function ConciliacionTab({
                     textAlign: "right",
                   }}
                 >
-                  ${fmtAmount(s.closing_balance)}
+                  {fmtUsd(s.closing_balance)}
                 </span>
                 <span style={{ textAlign: "right" }}>
                   <Badge tone={statementStatusBadgeTone(s.status)} size="sm">
@@ -263,7 +263,7 @@ function StatementDetail({
           value={
             balance.balanced
               ? "OK"
-              : `$${fmtAmount(Math.abs(balance.difference))}`
+              : fmtUsd(balance.difference)
           }
           label="Tira de saldos"
           status={balance.balanced ? { tono: "success", texto: "Cuadrada" } : { tono: "warning", texto: "Descuadrada" }}
@@ -295,7 +295,7 @@ function StatementDetail({
         <BalanceCell
           label="Débitos"
           value={balance.totalDebit}
-          sign="−"
+          sign="-"
           color="var(--ink)"
         />
         <BalanceCell label="Saldo final" value={statement.closing_balance} />
@@ -429,7 +429,7 @@ function MovementRow({
             color: isCredit ? "var(--success)" : "var(--ink)",
           }}
         >
-          {isCredit ? "+" : "−"}${fmtAmount(line.amount)}
+          {isCredit ? "+" : "-"}{fmtUsd(line.amount)}
         </div>
       </div>
 
@@ -505,7 +505,10 @@ function BalanceCell({
         {label}
       </div>
       <div style={{ font: "900 18px/1 var(--f-mono)", color }}>
-        {sign ?? ""}${fmtAmount(Math.abs(value))}
+        {/* SDD-0687: los flujos (créditos, débitos) traen su signo fijo y se
+            muestran en valor absoluto; un saldo o la diferencia conservan el
+            suyo (`-$1.234,50`), para que un sobregiro no se vea positivo. */}
+        {sign ? `${sign}${fmtUsd(Math.abs(value))}` : fmtUsd(value)}
       </div>
     </div>
   );

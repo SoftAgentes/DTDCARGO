@@ -4,6 +4,7 @@
  * acceso en `ficha-empleado-guard.ts`.
  */
 
+import { fmtUsd } from "@/lib/shared/cifras";
 import type { StudioUserRole } from "@/lib/studio/user-types";
 
 // ── Quién ve qué ────────────────────────────────────────────────
@@ -103,10 +104,9 @@ export type FuentesLinea = {
   finiquitos: { settlement_code: string; termination_date: string; status: string; created_at: string }[];
 };
 
-const usd = new Intl.NumberFormat("es-VE", { style: "currency", currency: "USD", maximumFractionDigits: 2 });
-
+/** SDD-0687: el formateador único (`$1.234,50`); antes decía «USD 1.234,50». */
 export function fmtUsdFicha(n: number): string {
-  return usd.format(n);
+  return fmtUsd(n);
 }
 
 const COMUNICACION: Record<string, string> = {

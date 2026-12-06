@@ -9,6 +9,8 @@
  *     (success/warning/danger/info/wine/neutral).
  */
 
+import { fmtMonto, fmtNumero, fmtUsd } from "@/lib/shared/cifras";
+
 // ─── Enums ───────────────────────────────────────────────────
 
 export type AgentStatus = "off" | "paused" | "active";
@@ -423,25 +425,20 @@ export function modelBadgeTone(m: AgentModel): BadgeTone {
 
 // ─── Formatters ──────────────────────────────────────────────
 
-const USD_FMT = new Intl.NumberFormat("en-US", {
-  style: "currency",
-  currency: "USD",
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 4,
-});
+// SDD-0687: el formateador único (`$1.234,5678`, `1,2K`, `1,25M`).
 
 export function formatCostUsd(n: number | null | undefined): string {
   if (n == null) return "—";
-  if (n === 0) return "$0.00";
-  if (n < 0.01) return `<$0.01`;
-  return USD_FMT.format(n);
+  if (n === 0) return fmtUsd(0);
+  if (n < 0.01) return `<${fmtUsd(0.01)}`;
+  return fmtMonto(n, { min: 2, max: 4 });
 }
 
 export function formatTokens(n: number | null | undefined): string {
   if (n == null) return "—";
   if (n < 1000) return String(n);
-  if (n < 1_000_000) return `${(n / 1000).toFixed(1)}K`;
-  return `${(n / 1_000_000).toFixed(2)}M`;
+  if (n < 1_000_000) return `${fmtNumero(n / 1000, { min: 1, max: 1 })}K`;
+  return `${fmtNumero(n / 1_000_000, { min: 2, max: 2 })}M`;
 }
 
 export function formatLatency(ms: number | null | undefined): string {

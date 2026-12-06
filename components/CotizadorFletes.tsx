@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { CONTACT } from "@/lib/design-tokens";
+import { fmtNumero } from "@/lib/shared/cifras";
 import {
   OCEAN_ORIGIN_CITIES,
   OCEAN_DESTINATIONS,
@@ -41,7 +42,7 @@ const CONTAINER_LABELS: Record<string, string> = {
 };
 
 const FIELD =
-  "h-12 px-3.5 rounded-[10px] bg-grey-100 border-0 outline-none text-[14.5px] font-medium text-ink focus:ring-2 focus:ring-wine/40";
+  "h-12 px-3.5 rounded-[10px] bg-grey-100 border-0 outline-none text-[14.5px] font-medium text-ink focus:ring-2 focus:ring-accion/40";
 
 /**
  * ⛔ **RETIRADO el 2026-08-24 (SDD-0292) — sin consumidores.**
@@ -195,15 +196,15 @@ export function CotizadorFletes() {
 
         {status === "done" && priceUsd != null && rate && (
           <div className="card-shadow bg-white border border-grey-200 rounded-[18px] p-8 lg:p-10">
-            <div className="inline-flex items-center gap-2 text-[12px] font-bold tracking-[0.12em] uppercase text-wine">
-              <CheckIcon size={16} className="text-wine" />
+            <div className="inline-flex items-center gap-2 text-[12px] font-bold tracking-[0.12em] uppercase text-grey-700">
+              <CheckIcon size={16} className="text-status-success" />
               Flete estimado
             </div>
             <div
               className="mt-4 text-[40px] lg:text-[56px] leading-none text-ink"
               style={{ fontFamily: "var(--font-archivo-black)", letterSpacing: "-0.02em" }}
             >
-              Desde USD {priceUsd.toLocaleString("es-VE")}
+              Desde USD {fmtNumero(priceUsd, { max: 2 })}
             </div>
             <div className="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-[15px] text-grey-500">
               <span>

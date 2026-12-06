@@ -47,7 +47,15 @@ import { Document, Page, View, Text, StyleSheet } from "@react-pdf/renderer";
 import { isInvoiceStatus, statusLabel } from "@/lib/studio/invoice-types";
 import { lineaDocumentoCliente } from "@/lib/studio/invoice-client-doc";
 import { PDF, Membrete } from "./pdf-doc";
+import { fmtAmount, fmtMedida, fmtTasa } from "@/lib/shared/cifras";
 import { indicacionPagosEnAnuladas } from "@/lib/portal/saldo-de-cuenta";
+import { necesitaTasa, tasaValida } from "@/lib/shared/fx";
+import {
+  fmtEnDolares,
+  fmtEnMonedaOriginal,
+  lineaReferenciaEnMonedaOriginal,
+  pieDeMontosEnDolares,
+} from "@/lib/shared/montos-en-dolares";
 
 // ╔═══════════════════════════════════════════════════════════╗
 // ║ Entrada                                                   ║
@@ -79,6 +87,10 @@ export type FacturaPdfInput = {
   currency: string;
   /** Tasa de cambio del día si la factura no está en USD. */
   fxRate: number | null;
+  /** SDD-0569 · fuente de la tasa (`bcv`, `manual`, `operacion`); null si no se guardó. */
+  fxRateSource?: string | null;
+  /** 0495 · `YYYY-MM-DD`, el día de valor de la tasa; null si no se guardó. */
+  fxRateValidOn?: string | null;
   ivaRate: number;
   base: number;
   ivaAmount: number;
@@ -234,14 +246,101 @@ export function facturaAnulada(inv: Pick<FacturaPdfInput, "status">): boolean {
   return inv.status === "anulada";
 }
 
-/** `USD 1,234.50` — código de moneda delante, como en el resto del ERP. */
+/**
+ * `USD 1.234,50` — código de moneda delante, como en el resto del ERP. Cifras
+ * con el formateador único (SDD-0687 fase 5, decisión 4 A de Sam): negativo
+ * `USD -1.234,50`, número no válido `USD —` (decisión 8 A).
+ */
 export function montoConMoneda(n: number, currency: string): string {
-  const v = Number.isFinite(Number(n)) ? Number(n) : 0;
-  const formateado = new Intl.NumberFormat("en-US", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(v);
-  return `${currency} ${formateado}`;
+  return `${currency} ${fmtAmount(n)}`;
+}
+
+/**
+ * SDD-0687 §24 · Cómo dice el papel sus montos. Decisión de Sam (2026-12-01):
+ * «En dólares, con la tasa» — «El PDF muestra los montos en USD convertidos con
+ * la tasa de la factura, y una línea de referencia con el total en Bs y la
+ * tasa. No cambia la factura guardada.»
+ *
+ * - USD: `USD 1.234,50`, como siempre.
+ * - USDT: en USD, 1:1.
+ * - VES y CNY con tasa: cada monto en USD con la tasa guardada en la factura,
+ *   más la línea `Referencia: total Bs. 5.220,00 a tasa 36,5000 Bs./USD (BCV,
+ *   01/08/2026)`, con la fecha de la tasa (`fx_rate_valid_on`) si se guardó.
+ *   Cada cifra se convierte por separado: las líneas pueden no sumar la base
+ *   por un centavo; el pie lo dice («… se redondean por renglón; prevalece el
+ *   total»).
+ * - Sin tasa: cada monto en su moneda con «Sin tasa» (`Bs. 5.220,00 · Sin
+ *   tasa`), nunca con `$` ni `USD`.
+ *
+ * Pura: la usan el documento y sus pruebas. Los cálculos de `calcularTotales`
+ * (descuadre, saldo) siguen en la moneda guardada; esto solo los escribe.
+ */
+export type PapelEnDolares = {
+  /** Escribe un monto de la factura (en su moneda guardada) como lo dice el papel. */
+  monto: (n: number) => string;
+  /** La línea de referencia en la moneda original, o null (USD, USDT). */
+  referencia: string | null;
+  /** En qué moneda están los montos del papel, para el pie. */
+  pie: string;
+  /**
+   * Escribe un monto en la moneda guardada (`Bs. 100,00`), para lo que debe
+   * leerse sin conversión: la diferencia de la nota de descuadre. null en USD
+   * y USDT, donde la moneda guardada ya es la del papel.
+   */
+  original: ((n: number) => string) | null;
+};
+
+export function papelEnDolares(
+  inv: Pick<FacturaPdfInput, "currency" | "fxRate" | "fxRateSource" | "fxRateValidOn" | "total">,
+): PapelEnDolares {
+  const currency = inv.currency || "USD";
+  const pie = pieDeMontosEnDolares({ currency, fxRate: inv.fxRate, total: inv.total });
+  if (currency === "USD") {
+    return { monto: (n) => montoConMoneda(n, "USD"), referencia: null, pie, original: null };
+  }
+  const monto = (n: number) =>
+    fmtEnDolares(
+      { amount: n, currency, fxRate: inv.fxRate },
+      { formatoUsd: (usd) => montoConMoneda(usd, "USD") },
+    );
+  const referencia = lineaReferenciaEnMonedaOriginal({
+    total: inv.total,
+    currency,
+    fxRate: inv.fxRate,
+    fuente: inv.fxRateSource ?? null,
+    // La fecha de la tasa (0495), no la de emisión. Sin fecha guardada, se omite.
+    fecha: inv.fxRateValidOn ? fechaCorta(inv.fxRateValidOn) : null,
+  });
+  return {
+    monto,
+    referencia,
+    pie,
+    original: necesitaTasa(currency) ? (n) => fmtEnMonedaOriginal(n, currency) : null,
+  };
+}
+
+/**
+ * La nota del descuadre. En una factura convertida (VES, CNY), las dos cifras
+ * pueden dar lo mismo en USD aunque difieran en la moneda guardada: la nota
+ * las da en esa moneda, con la diferencia, para que nunca diga «USD 100,00 no
+ * coincide con USD 100,00».
+ */
+export function notaDescuadre(
+  t: Pick<FacturaPdfTotales, "sumaLineas" | "base">,
+  papel: Pick<PapelEnDolares, "monto" | "original">,
+): string {
+  if (papel.original) {
+    const o = papel.original;
+    return (
+      `Nota de control: la suma de las líneas (${o(t.sumaLineas)}) no coincide con la base de la ` +
+      `factura (${o(t.base)}); diferencia ${o(Math.round(Math.abs(t.base - t.sumaLineas) * 100) / 100)}. ` +
+      `Prevalece el total emitido.`
+    );
+  }
+  return (
+    `Nota de control: la suma de las líneas (${papel.monto(t.sumaLineas)}) no coincide con la base ` +
+    `de la factura. Prevalece el total emitido.`
+  );
 }
 
 /** `2026-08-23` → `23/08/2026`. Devuelve `—` si no hay fecha. */
@@ -301,6 +400,12 @@ const styles = StyleSheet.create({
   cQty: { width: 54, textAlign: "right" },
   cPrecio: { width: 84, textAlign: "right" },
   cMonto: { width: 92, textAlign: "right" },
+  // Sin tasa, el aviso pertenece a cada importe. Reservar espacio y permitir
+  // envolver dentro de la celda, sin comprimirla ni invadir la columna vecina.
+  conceptoSinTasa: { minWidth: 0, paddingRight: 12 },
+  cantidadSinTasa: { flexShrink: 0, paddingLeft: 12 },
+  importeSinTasa: { width: 128, flexShrink: 0, paddingLeft: 12 },
+  totalSinTasa: { width: 156, flexShrink: 0, paddingLeft: 16 },
 
   totalFila: { flexDirection: "row", justifyContent: "flex-end", paddingVertical: 3 },
   totalEtiqueta: { width: 132, textAlign: "right", fontSize: 10, color: PDF.MUTE },
@@ -338,10 +443,10 @@ const styles = StyleSheet.create({
     textAlign: "right",
     fontSize: 11,
     fontFamily: "Helvetica-Bold",
-    color: PDF.DANGER,
+    color: PDF.INK,
   },
 
-  aviso: { fontSize: 8.5, color: PDF.DANGER, marginTop: 8 },
+  aviso: { fontSize: 8.5, color: PDF.INK, marginTop: 8 },
   nota: { fontSize: 9, color: PDF.INK, marginTop: 4, lineHeight: 1.4 },
   pie: { fontSize: 8.5, color: PDF.MUTE, marginTop: 22, lineHeight: 1.45 },
 });
@@ -356,6 +461,10 @@ export function FacturaDocument({
   const filas = construirFilas(invoice.lines);
   const t = calcularTotales(invoice);
   const llevaIva = t.ivaRate > 0;
+  // SDD-0687 §24 · los montos del papel en USD con la tasa de la factura.
+  const papel = papelEnDolares(invoice);
+  const m = papel.monto;
+  const sinTasa = necesitaTasa(invoice.currency) && tasaValida(invoice.fxRate) === null;
 
   // SDD-0298: el documento va ARRIBA del Shipping Mark — el Mark es un código
   // interno nuestro; el que identifica al cliente ante el fisco es éste.
@@ -366,12 +475,13 @@ export function FacturaDocument({
     `Vence: ${fechaCorta(invoice.dueDate)}`,
     `Estado: ${estadoLabel(invoice.status)}`,
   ];
-  if (invoice.fxRate) metaLines.push(`Tasa aplicada: ${invoice.fxRate}`);
+  if (invoice.fxRate) metaLines.push(`Tasa aplicada: ${fmtTasa(invoice.fxRate)}`);
 
   return (
     <Document title={`Factura ${invoice.code}`} author="DTD Cargo">
       <Page size="A4" style={styles.page}>
         <Membrete
+          papelBd076
           docTitle={`Factura ${invoice.code}`}
           metaLines={metaLines}
           emisorLines={lineasDeEmisor(emisor)}
@@ -397,27 +507,23 @@ export function FacturaDocument({
         </View>
 
         <View style={styles.thead}>
-          <Text style={[styles.th, styles.cDesc]}>Concepto</Text>
-          <Text style={[styles.th, styles.cQty]}>Cant.</Text>
-          <Text style={[styles.th, styles.cPrecio]}>P. unitario</Text>
-          <Text style={[styles.th, styles.cMonto]}>Monto</Text>
+          <Text style={[styles.th, styles.cDesc, ...(sinTasa ? [styles.conceptoSinTasa] : [])]}>Concepto</Text>
+          <Text style={[styles.th, styles.cQty, ...(sinTasa ? [styles.cantidadSinTasa] : [])]}>Cant.</Text>
+          <Text style={[styles.th, styles.cPrecio, ...(sinTasa ? [styles.importeSinTasa] : [])]}>P. unitario</Text>
+          <Text style={[styles.th, styles.cMonto, ...(sinTasa ? [styles.importeSinTasa] : [])]}>Monto</Text>
         </View>
 
         {filas.length === 0 ? (
           <View style={styles.tr}>
-            <Text style={[styles.dato, styles.cDesc]}>Sin líneas detalladas.</Text>
+            <Text style={[styles.dato, styles.cDesc, ...(sinTasa ? [styles.conceptoSinTasa] : [])]}>Sin líneas detalladas.</Text>
           </View>
         ) : (
           filas.map((f, i) => (
             <View key={`${f.desc}-${i}`} style={styles.tr}>
-              <Text style={[styles.dato, styles.cDesc]}>{f.desc}</Text>
-              <Text style={[styles.dato, styles.cQty]}>{f.qty}</Text>
-              <Text style={[styles.dato, styles.cPrecio]}>
-                {montoConMoneda(f.unitPrice, invoice.currency)}
-              </Text>
-              <Text style={[styles.dato, styles.cMonto]}>
-                {montoConMoneda(f.amount, invoice.currency)}
-              </Text>
+              <Text style={[styles.dato, styles.cDesc, ...(sinTasa ? [styles.conceptoSinTasa] : [])]}>{f.desc}</Text>
+              <Text style={[styles.dato, styles.cQty, ...(sinTasa ? [styles.cantidadSinTasa] : [])]}>{fmtMedida(f.qty)}</Text>
+              <Text style={[styles.dato, styles.cPrecio, ...(sinTasa ? [styles.importeSinTasa] : [])]}>{m(f.unitPrice)}</Text>
+              <Text style={[styles.dato, styles.cMonto, ...(sinTasa ? [styles.importeSinTasa] : [])]}>{m(f.amount)}</Text>
             </View>
           ))
         )}
@@ -427,43 +533,41 @@ export function FacturaDocument({
             <>
               <View style={styles.totalFila}>
                 <Text style={styles.totalEtiqueta}>Base imponible</Text>
-                <Text style={styles.totalValor}>{montoConMoneda(t.base, invoice.currency)}</Text>
+                <Text style={sinTasa ? [styles.totalValor, styles.totalSinTasa] : styles.totalValor}>{m(t.base)}</Text>
               </View>
               <View style={styles.totalFila}>
                 <Text style={styles.totalEtiqueta}>IVA {t.ivaRate}%</Text>
-                <Text style={styles.totalValor}>
-                  {montoConMoneda(t.ivaAmount, invoice.currency)}
-                </Text>
+                <Text style={sinTasa ? [styles.totalValor, styles.totalSinTasa] : styles.totalValor}>{m(t.ivaAmount)}</Text>
               </View>
             </>
           ) : (
             <View style={styles.totalFila}>
               <Text style={styles.totalEtiqueta}>Subtotal</Text>
-              <Text style={styles.totalValor}>{montoConMoneda(t.base, invoice.currency)}</Text>
+              <Text style={sinTasa ? [styles.totalValor, styles.totalSinTasa] : styles.totalValor}>{m(t.base)}</Text>
             </View>
           )}
 
           <View style={styles.granTotalFila}>
             <Text style={styles.granTotalEtiqueta}>Total</Text>
-            <Text style={styles.granTotalValor}>{montoConMoneda(t.total, invoice.currency)}</Text>
+            <Text style={sinTasa ? [styles.granTotalValor, styles.totalSinTasa] : styles.granTotalValor}>{m(t.total)}</Text>
           </View>
 
           {t.paid > 0 ? (
             <View style={styles.totalFila}>
               <Text style={styles.totalEtiqueta}>Abonado</Text>
-              <Text style={styles.totalValor}>
-                -{montoConMoneda(t.paid, invoice.currency)}
-              </Text>
+              <Text style={sinTasa ? [styles.totalValor, styles.totalSinTasa] : styles.totalValor}>-{m(t.paid)}</Text>
             </View>
           ) : null}
 
           {t.balance > 0 ? (
             <View style={styles.totalFila}>
               <Text style={styles.saldoEtiqueta}>Saldo pendiente</Text>
-              <Text style={styles.saldoValor}>{montoConMoneda(t.balance, invoice.currency)}</Text>
+              <Text style={sinTasa ? [styles.saldoValor, styles.totalSinTasa] : styles.saldoValor}>{m(t.balance)}</Text>
             </View>
           ) : null}
         </View>
+
+        {papel.referencia ? <Text style={styles.aviso}>{papel.referencia}</Text> : null}
 
         {/* SDD-0556 · «Estado: Anulada» va en letra chica en el meta; con el
             total completo, el papel seguía pareciendo una factura vigente. */}
@@ -471,7 +575,7 @@ export function FacturaDocument({
           <Text style={styles.aviso}>
             Factura anulada: no hay saldo por pagar.
             {t.paid > 0
-              ? ` Lo abonado (${montoConMoneda(t.paid, invoice.currency)}) no se descuenta de tu saldo pendiente: ${indicacionPagosEnAnuladas({ singular: true })}.`
+              ? ` Lo abonado (${m(t.paid)}) no se descuenta de tu saldo pendiente: ${indicacionPagosEnAnuladas({ singular: true })}.`
               : ""}
           </Text>
         ) : null}
@@ -481,9 +585,7 @@ export function FacturaDocument({
             reconstruir desde sus propias líneas. */}
         {t.descuadre ? (
           <Text style={styles.aviso}>
-            Nota de control: la suma de las líneas (
-            {montoConMoneda(t.sumaLineas, invoice.currency)}) no coincide con la base de la
-            factura. Prevalece el total emitido.
+            {notaDescuadre(t, papel)}
           </Text>
         ) : null}
 
@@ -511,7 +613,7 @@ export function FacturaDocument({
             .filter(Boolean)
             .join(" · ")}
           {"\n"}
-          Documento emitido por DTD Cargo. Los montos se expresan en {invoice.currency}.
+          Documento emitido por DTD Cargo. {papel.pie}
         </Text>
       </Page>
     </Document>

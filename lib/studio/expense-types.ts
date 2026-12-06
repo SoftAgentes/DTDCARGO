@@ -7,6 +7,7 @@
  * normalización a USD (amount_usd + fx_rate) + categorías op_* operativas.
  */
 
+import { fmtNumero } from "@/lib/shared/cifras";
 import { usdOrNull } from "@/lib/shared/fx";
 import { t, type I18nKey, type Locale } from "@/lib/i18n";
 
@@ -394,6 +395,6 @@ export function validateExpenseInput(
 
 export function formatExpenseAmount(e: Pick<Expense, "amount" | "currency">): string {
   const sym = CURRENCY_SYMBOL[e.currency];
-  const n = Math.round(e.amount).toLocaleString("es-VE");
-  return `${sym} ${n}`;
+  // SDD-0687: el formateador único, sin decimales como antes.
+  return `${sym} ${fmtNumero(e.amount, { min: 0, max: 0 })}`;
 }

@@ -33,6 +33,7 @@ import { TableFrame } from "@/app/studio/_components/ui/DataTable";
 import { downloadTextFile } from "@/app/studio/_components/ui/download";
 import { StatusIcon } from "@/components/StatusIcon";
 import { fmtAmount } from "./format";
+import { fmtUsd } from "@/lib/money";
 import { IngresoDelPeriodoCard } from "./IngresoDelPeriodoCard";
 import { DateField } from "@/app/studio/_components/ui/DateField";
 
@@ -223,7 +224,7 @@ function BalanceGeneral({ balance, corte }: { balance: BalanceSheet; corte: stri
               A = P + PT + R
             </>
           ) : (
-            `$${fmtAmount(Math.abs(balance.difference))}`
+            fmtUsd(Math.abs(balance.difference))
           )}
         </span>
       </div>
@@ -283,7 +284,7 @@ function Comprobacion({ comprobacion: c }: { comprobacion: BalanceComprobacion }
         <div style={{ display: "flex", gap: "var(--s-2)", alignItems: "center", flexWrap: "wrap" }}>
           {c.filas.length > 0 && (
             <Badge tone={c.cuadra ? "success" : "warning"} size="md">
-              {c.cuadra ? "Cuadra" : `Descuadre $${fmtAmount(Math.abs(c.diferencia))}`}
+              {c.cuadra ? "Cuadra" : `Descuadre ${fmtUsd(Math.abs(c.diferencia))}`}
             </Badge>
           )}
           <ActionButton
@@ -446,7 +447,7 @@ function Row({
           whiteSpace: "nowrap",
         }}
       >
-        {negative && value !== 0 ? "− " : ""}${fmtAmount(Math.abs(value))}
+        {fmtUsd(negative ? -Math.abs(value) : value)}
       </span>
     </div>
   );

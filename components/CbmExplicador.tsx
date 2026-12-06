@@ -3,12 +3,12 @@
 import { useState } from "react";
 import {
   cbmFromDimensionsEnUnidad,
-  FT3_POR_CBM,
   parseDecimalInput,
   sanitizeDecimalText,
   type UnidadMedida,
 } from "@/lib/calculadora";
 import { FONT_MONO } from "@/lib/design-tokens";
+import { fmtNumero } from "@/lib/shared/cifras";
 
 /**
  * CbmExplicador — widget de la FAQ "¿Qué es el CBM?" (`ancla: "cbm"`).
@@ -44,17 +44,9 @@ const EJEMPLO: Record<
   in: { largo: "24", ancho: "16", alto: "20" },
 };
 
-/**
- * Formato venezolano (punto de miles, coma decimal) hecho a mano en vez de
- * `Intl`: es determinista entre server y cliente, así que no hay riesgo de
- * desajuste de hidratación ni dependencia del ICU del runtime.
- */
+/** Formato venezolano (`1.234,5`) con el formateador único; sin ceros de relleno. */
 function fmt(n: number, max = 3): string {
-  let s = n.toFixed(max);
-  if (s.includes(".")) s = s.replace(/0+$/, "").replace(/\.$/, "");
-  const [entero, decimal] = s.split(".");
-  const miles = entero.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
-  return decimal ? `${miles},${decimal}` : miles;
+  return fmtNumero(n, { max });
 }
 
 /**
@@ -107,7 +99,7 @@ export function CbmExplicador() {
       <figure className="m-0 rounded-[12px] border border-grey-200 bg-paper p-2">
         <svg
           viewBox="0 0 460 300"
-          className="block h-auto w-full [&_.cara]:stroke-[var(--color-ink)] [&_.cota]:stroke-[var(--color-wine)] [&_.cota-txt]:fill-[var(--color-wine)] [&_.punta]:fill-[var(--color-wine)]"
+          className="block h-auto w-full [&_.cara]:stroke-[var(--color-ink)] [&_.cota]:stroke-[var(--color-ink)] [&_.cota-txt]:fill-[var(--color-ink)] [&_.punta]:fill-[var(--color-ink)]"
           role="img"
           aria-label="Diagrama de una caja con sus tres medidas: largo en la base, ancho en profundidad y alto en la arista vertical."
         >
@@ -132,14 +124,14 @@ export function CbmExplicador() {
           <path
             className="cara"
             d="M 70 128 L 140 74 L 340 74 L 270 128 Z"
-            style={{ fill: "var(--color-wine)", fillOpacity: 0.1 }}
+            style={{ fill: "var(--color-ink)", fillOpacity: 0.06 }}
             strokeWidth="1.6"
             strokeLinejoin="round"
           />
           <path
             className="cara"
             d="M 270 128 L 340 74 L 340 194 L 270 248 Z"
-            style={{ fill: "var(--color-wine)", fillOpacity: 0.18 }}
+            style={{ fill: "var(--color-ink)", fillOpacity: 0.12 }}
             strokeWidth="1.6"
             strokeLinejoin="round"
           />
@@ -251,13 +243,16 @@ export function CbmExplicador() {
           className="m-0 text-center text-[clamp(15px,3.6vw,20px)] font-bold leading-[1.5] text-ink"
           style={{ fontFamily: FONT_MONO }}
         >
-          <span className="text-wine-text">Largo</span> ×{" "}
-          <span className="text-wine-text">Ancho</span> ×{" "}
-          <span className="text-wine-text">Alto</span> = CBM
+          <span className="font-bold text-ink">Largo</span> ×{" "}
+          <span className="font-bold text-ink">Ancho</span> ×{" "}
+          <span className="font-bold text-ink">Alto</span> × cantidad = m³ (CBM)
         </p>
         <p className="m-0 text-center text-[12.5px] text-grey-500">
           Las tres medidas en <strong className="text-grey-700">metros</strong>.
           Si las tienes en centímetros o pulgadas, conviértelas primero.
+        </p>
+        <p className="m-0 text-center text-[12.5px] text-grey-500">
+          Ejemplo ficticio: 0,6 × 0,4 × 0,5 m × 2 bultos = 0,24 m³.
         </p>
       </div>
 
@@ -294,17 +289,17 @@ export function CbmExplicador() {
           {
             t: "Si mides en pulgadas",
             f: "(L × A × H) ÷ 61.023,7",
-            d: "Si te lo dan en pies cúbicos (ft³), divide entre 35,3147 para pasarlo a CBM.",
+            d: "Multiplica el volumen de un bulto por la cantidad de bultos iguales.",
           },
         ].map((u) => (
           <div
             key={u.t}
             className="flex flex-col gap-1.5 rounded-[10px] border border-grey-200 bg-paper p-3.5"
-            style={{ borderLeft: "3px solid var(--color-wine)" }}
+            style={{ borderLeft: "3px solid var(--color-ink)" }}
           >
             <span className="text-[13.5px] font-bold text-ink">{u.t}</span>
             <span
-              className="text-[12.5px] font-bold tabular-nums text-wine-text"
+              className="text-[12.5px] font-bold tabular-nums text-ink"
               style={{ fontFamily: FONT_MONO }}
             >
               {u.f}
@@ -339,11 +334,11 @@ export function CbmExplicador() {
                   type="button"
                   onClick={() => cambiarUnidad(u.id)}
                   aria-pressed={activa}
-                  className="border-r border-grey-300 px-3 py-1.5 text-[11.5px] font-bold last:border-r-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-wine-soft"
+                  className="border-r border-grey-300 px-3 py-1.5 text-[11.5px] font-bold last:border-r-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accion"
                   style={{
                     fontFamily: FONT_MONO,
                     background: activa
-                      ? "var(--color-wine)"
+                      ? "var(--color-ink)"
                       : "var(--color-white)",
                     color: activa
                       ? "var(--color-on-accent)"
@@ -382,7 +377,7 @@ export function CbmExplicador() {
                 // y UN separador (coma o punto, el que el visitante escriba),
                 // sin borrárselo a mitad de tipeo.
                 onChange={(e) => c.set(sanitizeDecimalText(e.target.value))}
-                className="w-full rounded-[8px] border border-grey-300 bg-white px-3 py-2 text-[15px] font-medium tabular-nums text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-wine-soft"
+                className="w-full rounded-[8px] border border-grey-300 bg-white px-3 py-2 text-[15px] font-medium tabular-nums text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accion"
                 style={{ fontFamily: FONT_MONO }}
               />
             </div>
@@ -397,7 +392,7 @@ export function CbmExplicador() {
             >
               Volumen total
             </span>
-            <span className="text-[clamp(24px,6vw,32px)] font-extrabold leading-none tabular-nums text-wine-text">
+            <span className="text-[clamp(24px,6vw,32px)] font-extrabold leading-none tabular-nums text-ink">
               {fmt(cbmTotal)}
               <span
                 className="ml-1 text-[14px] font-bold text-grey-500"
@@ -411,7 +406,6 @@ export function CbmExplicador() {
             className="text-right text-[12px] tabular-nums text-grey-500"
             style={{ fontFamily: FONT_MONO }}
           >
-            = {fmt(cbmTotal * FT3_POR_CBM, 2)} ft³
             {cajas > 1 && (
               <>
                 <br />
@@ -428,7 +422,7 @@ export function CbmExplicador() {
         Venezuela. Con tu volumen ya puedes sacar el estimado en la{" "}
         <a
           href="/tarifas"
-          className="font-semibold text-wine-text underline decoration-1 underline-offset-4"
+          className="font-semibold text-accion-text underline decoration-1 underline-offset-4"
         >
           calculadora
         </a>{" "}

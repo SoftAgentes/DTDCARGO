@@ -28,6 +28,11 @@ import { computeBalance, type Invoice } from "./invoice-types";
 import { invoiceUsdAmount } from "./fidelizacion/types";
 import { receiptAmountUsd } from "./accounting/receipt-posting";
 import {
+  sumarEnDolares,
+  type MontoConTasa,
+  type SinTasaPorMoneda,
+} from "@/lib/shared/montos-en-dolares";
+import {
   type ApplicationStatus,
   type CollectionActivity,
   type FundClass,
@@ -612,60 +617,84 @@ export async function receivablesQueue(
 // ── KPIs ───────────────────────────────────────────────────────
 
 export type CollectionKpis = {
-  /** Saldo total por cobrar, en MONEDA DE OPERACIÓN sumada (multi-moneda · vista Cobranzas). */
+  /**
+   * Saldo por cobrar en USD (SDD-0687 §23, «todo el sistema en dólares»): cada
+   * factura VES o CNY pasa a dólares con SU tasa guardada. Las que no tienen
+   * tasa quedan fuera y van en `sinTasa.porCobrar`, en su moneda.
+   */
   porCobrar: number;
-  /** Saldo de las vencidas (moneda de operación sumada). */
+  /** Saldo vencido en USD, con la tasa de cada factura. */
   vencido: number;
-  /** Saldo comprometido en promesas vigentes (moneda de operación sumada). */
+  /** Saldo en promesas vigentes en USD, con la tasa de cada factura. */
   enPromesa: number;
+  /** Lo que quedó fuera de cada cifra por no tener tasa, en su moneda original. */
+  sinTasa: {
+    porCobrar: SinTasaPorMoneda;
+    vencido: SinTasaPorMoneda;
+    enPromesa: SinTasaPorMoneda;
+  };
   /**
    * Saldo total por cobrar normalizado a USD real (decisión SDD-0052 r2). Suma
    * `balanceUsd` por documento — apto para cruzar con CxP/Dirección/Reportes.
+   * Desde la §23 vale lo mismo que `porCobrar`.
    */
   porCobrarUsd: number;
-  /** Saldo vencido normalizado a USD real. */
+  /** Saldo vencido normalizado a USD real (igual a `vencido`). */
   vencidoUsd: number;
   /** SDD-0572: casos sin tasa, fuera de `porCobrarUsd` y `vencidoUsd`. */
   casosSinTasa: number;
   /** Cantidad de casos abiertos (facturas con saldo). */
   casos: number;
-  /** Tasa de cobro: % al día sobre el total por cobrar (0-100). */
-  tasaCobro: number;
+  /**
+   * Tasa de cobro: % al día sobre el total por cobrar (0-100), sobre los saldos
+   * normalizados a USD con la tasa de cada factura. Los casos sin tasa no
+   * entran. `null` si hay casos abiertos pero ninguno tiene tasa: no hay con
+   * qué medirla y no es un 100 %. Sin casos, 100.
+   */
+  tasaCobro: number | null;
 };
 
 /** Computa KPIs a partir de la cola. PURA — testeable sin DB. */
 export function computeCollectionKpis(queue: Receivable[]): CollectionKpis {
-  let porCobrar = 0;
-  let vencido = 0;
-  let enPromesa = 0;
-  let porCobrarUsd = 0;
-  let vencidoUsd = 0;
+  const porCobrar: MontoConTasa[] = [];
+  const vencido: MontoConTasa[] = [];
+  const enPromesa: MontoConTasa[] = [];
   let casosSinTasa = 0;
   for (const r of queue) {
-    porCobrar += r.balance;
+    const saldo: MontoConTasa = {
+      amount: r.balance,
+      currency: r.invoice.currency,
+      fxRate: r.invoice.fx_rate,
+    };
+    porCobrar.push(saldo);
     if (r.balanceUsd === null) casosSinTasa += 1;
-    else porCobrarUsd += r.balanceUsd;
     const esVencido =
       r.stage === "vencido" ||
       r.stage === "contactado" ||
       ((r.daysOverdue ?? 0) > 0 && r.stage !== "promesa");
-    if (esVencido) {
-      vencido += r.balance;
-      if (r.balanceUsd !== null) vencidoUsd += r.balanceUsd;
-    }
-    if (r.stage === "promesa") enPromesa += r.balance;
+    if (esVencido) vencido.push(saldo);
+    if (r.stage === "promesa") enPromesa.push(saldo);
   }
-  porCobrar = round2(porCobrar);
-  vencido = round2(vencido);
-  enPromesa = round2(enPromesa);
-  porCobrarUsd = round2(porCobrarUsd);
-  vencidoUsd = round2(vencidoUsd);
+  const c = sumarEnDolares(porCobrar);
+  const v = sumarEnDolares(vencido);
+  const p = sumarEnDolares(enPromesa);
+  const porCobrarUsd = c.usd;
+  const vencidoUsd = v.usd;
   const tasaCobro =
-    porCobrar > 0 ? Math.round((1 - vencido / porCobrar) * 100) : 100;
+    porCobrarUsd > 0
+      ? Math.round((1 - vencidoUsd / porCobrarUsd) * 100)
+      : queue.length > 0 && casosSinTasa > 0
+        ? null
+        : 100;
   return {
-    porCobrar,
-    vencido,
-    enPromesa,
+    porCobrar: porCobrarUsd,
+    vencido: vencidoUsd,
+    enPromesa: p.usd,
+    sinTasa: {
+      porCobrar: c.sinTasaPorMoneda,
+      vencido: v.sinTasaPorMoneda,
+      enPromesa: p.sinTasaPorMoneda,
+    },
     casosSinTasa,
     porCobrarUsd,
     vencidoUsd,

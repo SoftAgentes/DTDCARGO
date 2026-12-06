@@ -1,0 +1,86 @@
+{
+  "schemaVersion": "1.1",
+  "id": "copiar-codigo",
+  "name": "CopiarCodigo",
+  "purpose": "Copia el literal autorizado y visible, confirma solo al resolver y ofrece selección manual ante rechazo o API ausente.",
+  "owner": "Studio UI",
+  "status": "proposed",
+  "implementation": {
+    "path": "app/studio/_components/ui/CopiarCodigo.tsx",
+    "exportName": "CopiarCodigo"
+  },
+  "policyRefs": [
+    {
+      "code": "CMP-01",
+      "version": "1.1",
+      "path": "docs/governance/policies/cmp-01.md"
+    },
+    {
+      "code": "A11Y-01",
+      "version": "1.1",
+      "path": "docs/governance/policies/a11y-01.md"
+    },
+    {
+      "code": "BTN-01",
+      "version": "1.3",
+      "path": "docs/governance/policies/btn-01.md"
+    },
+    {
+      "code": "ERR-01",
+      "version": "1.0",
+      "path": "docs/governance/policies/err-01.md"
+    }
+  ],
+  "api": {
+    "contractPath": "docs/specs/0688-rebrand-simetria-pantallas/spec.md",
+    "summary": "codigo:string|null|undefined y tipo cerrado factura/envío/Shipping Mark/contenedor. Sin registros ni nombres ocultos. Ausente no monta; literal sin normalizar. Pendiente con guarda, Copiado tras resolver, error con input readonly seleccionable y reintento. Proposed, sin consumidores en este corte."
+  },
+  "tokens": [
+    "--s-2",
+    "--f-sans",
+    "--f-mono",
+    "--ink-soft",
+    "--ink",
+    "--bg-surface",
+    "--ctl-border",
+    "--r-sm"
+  ],
+  "accessibility": {
+    "keyboard": "verified",
+    "focus": "verified",
+    "screenReader": "verified",
+    "contrast": "not-applicable",
+    "reducedMotion": "not-applicable",
+    "evidence": [
+      "app/studio/_components/ui/CopiarCodigo.test.tsx"
+    ]
+  },
+  "breakpoints": [
+    "mobile",
+    "tablet",
+    "desktop"
+  ],
+  "examples": {
+    "correct": [
+      "app/studio/_components/ui/CopiarCodigo.tsx"
+    ],
+    "incorrect": [
+      "app/studio/_components/ui/CopiarCodigo.test.tsx"
+    ]
+  },
+  "tests": [
+    {
+      "type": "accessibility",
+      "path": "app/studio/_components/ui/CopiarCodigo.test.tsx",
+      "case": "Nombre por tipo, Enter/Espacio/Tab, foco en pendiente, ausencia, literal, reintentos, doble clic y promesa antigua."
+    }
+  ],
+  "consumers": [],
+  "review": {
+    "reviewPath": ".agents/handoffs/sdd-0688-piezas-compartidas-desde-main.md",
+    "reviewer": "Claude (Worker SDD-0688, corte 9); revisión independiente pendiente",
+    "approvedBy": "Pendiente de revisión y aceptación; sin promoción canónica",
+    "lastReviewedAt": "2026-11-30",
+    "nextReviewAt": "2026-12-30"
+  }
+}

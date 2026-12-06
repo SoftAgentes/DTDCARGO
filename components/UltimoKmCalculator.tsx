@@ -14,6 +14,7 @@ import { StatusIcon } from "@/components/StatusIcon";
 import { DecimalInput } from "@/components/DecimalInput";
 import { TruckIcon, WarningIcon } from "@/components/Icon";
 import { CONFIG } from "@/lib/calculadora";
+import { fmtAmount, fmtNumero } from "@/lib/shared/cifras";
 
 /**
  * Calculadora del "último km" en Venezuela.
@@ -132,7 +133,7 @@ export function UltimoKmCalculator() {
           <select
             value={origen}
             onChange={(e) => setOrigen(e.target.value as Origen)}
-            className="h-12 px-3.5 rounded-[10px] bg-grey-100 border-0 outline-none text-[14.5px] font-medium text-ink focus:ring-2 focus:ring-wine/40"
+            className="h-12 px-3.5 rounded-[10px] bg-grey-100 border-0 outline-none text-[14.5px] font-medium text-ink focus:ring-2 focus:ring-accion/40"
           >
             {ORIGENES_DISPONIBLES.map((o) => (
               <option key={o} value={o}>
@@ -150,7 +151,7 @@ export function UltimoKmCalculator() {
           <select
             value={destino}
             onChange={(e) => setDestinoPicked(e.target.value)}
-            className="h-12 px-3.5 rounded-[10px] bg-grey-100 border-0 outline-none text-[14.5px] font-medium text-ink focus:ring-2 focus:ring-wine/40"
+            className="h-12 px-3.5 rounded-[10px] bg-grey-100 border-0 outline-none text-[14.5px] font-medium text-ink focus:ring-2 focus:ring-accion/40"
           >
             {destinos.map((d) => (
               <option key={d} value={d}>
@@ -217,14 +218,14 @@ export function UltimoKmCalculator() {
       <div
         className={`mt-5 rounded-[14px] p-5 lg:p-6 border ${
           hayError
-            ? "bg-wine/5 border-wine/30"
+            ? "bg-status-danger/5 border-status-danger/30"
             : "bg-ink text-white border-ink"
         }`}
         style={!hayError ? { background: "var(--color-ink)" } : undefined}
       >
         {hayError ? (
           <div>
-            <div className="text-[12px] font-bold tracking-[0.12em] uppercase text-wine mb-1 flex items-center gap-1.5">
+            <div className="text-[12px] font-bold tracking-[0.12em] uppercase text-status-danger mb-1 flex items-center gap-1.5">
               <WarningIcon size={13} /> No se puede calcular
             </div>
             <p className="text-[14px] text-ink/80">{resultado.error}</p>
@@ -247,7 +248,7 @@ export function UltimoKmCalculator() {
                     letterSpacing: "-0.02em",
                   }}
                 >
-                  USD {resultado.totalUsd.toLocaleString("es-VE", { maximumFractionDigits: 2 })}
+                  USD {fmtNumero(resultado.totalUsd, { max: 2 })}
                 </div>
               </div>
               <button
@@ -266,11 +267,11 @@ export function UltimoKmCalculator() {
                 style={{ borderTop: "1px solid rgba(255,255,255,0.15)" }}
               >
                 <DetailRow label="Zona destino" value={`${resultado.zona ?? "—"}`} />
-                <DetailRow label="Peso facturable" value={`${resultado.pesoFacturableKg.toFixed(2)} kg`} />
+                <DetailRow label="Peso facturable" value={`${fmtNumero(resultado.pesoFacturableKg, { min: 2, max: 2 })} kg`} />
                 {resultado.pesoVolumetricoKg > 0 && (
                   <DetailRow
                     label="Peso volumétrico"
-                    value={`${resultado.pesoVolumetricoKg.toFixed(2)} kg`}
+                    value={`${fmtNumero(resultado.pesoVolumetricoKg, { min: 2, max: 2 })} kg`}
                   />
                 )}
                 {resultado.tramoAplicado && (
@@ -278,21 +279,21 @@ export function UltimoKmCalculator() {
                 )}
                 {!resultado.esSobre && (
                   // Tarifa final por kg (sin exponer la base ni el margen interno al cliente).
-                  <DetailRow label="Tarifa USD/kg" value={`${resultado.tarifaDtdUsdKg.toFixed(3)}`} />
+                  <DetailRow label="Tarifa USD/kg" value={fmtNumero(resultado.tarifaDtdUsdKg, { min: 3, max: 3 })} />
                 )}
-                <DetailRow label="Flete base" value={`USD ${resultado.fleteBaseUsd.toFixed(2)}`} />
+                <DetailRow label="Flete base" value={`USD ${fmtAmount(resultado.fleteBaseUsd)}`} />
                 {resultado.descuentoCascoUsd > 0 && (
                   <DetailRow
                     label="Descuento casco (CBM)"
-                    value={`− USD ${resultado.descuentoCascoUsd.toFixed(2)}`}
+                    value={`− USD ${fmtAmount(resultado.descuentoCascoUsd)}`}
                   />
                 )}
-                <DetailRow label="FPO (6%)" value={`USD ${resultado.fpoUsd.toFixed(2)}`} />
+                <DetailRow label="FPO (6%)" value={`USD ${fmtAmount(resultado.fpoUsd)}`} />
                 {resultado.seguroUsd > 0 && (
-                  <DetailRow label="Seguro (3%)" value={`USD ${resultado.seguroUsd.toFixed(2)}`} />
+                  <DetailRow label="Seguro (3%)" value={`USD ${fmtAmount(resultado.seguroUsd)}`} />
                 )}
-                <DetailRow label="Subtotal" value={`USD ${resultado.subtotalUsd.toFixed(2)}`} />
-                <DetailRow label="IVA (16%)" value={`USD ${resultado.ivaUsd.toFixed(2)}`} />
+                <DetailRow label="Subtotal" value={`USD ${fmtAmount(resultado.subtotalUsd)}`} />
+                <DetailRow label="IVA (16%)" value={`USD ${fmtAmount(resultado.ivaUsd)}`} />
               </div>
             )}
 
@@ -359,7 +360,7 @@ function ModoOption({
     <label
       className={`flex flex-col gap-1 rounded-[10px] border p-3 cursor-pointer transition-colors ${
         selected
-          ? "border-wine bg-wine/5"
+          ? "border-ink bg-ink/5"
           : "border-grey-200 bg-white hover:border-grey-500"
       }`}
     >
@@ -372,9 +373,7 @@ function ModoOption({
         className="sr-only"
       />
       <span
-        className={`text-[13px] font-bold leading-[1.2] ${
-          selected ? "text-wine" : "text-ink"
-        }`}
+        className="text-[13px] font-bold leading-[1.2] text-ink"
       >
         {title}
       </span>

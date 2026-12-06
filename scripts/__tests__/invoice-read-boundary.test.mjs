@@ -12,6 +12,18 @@ const BASELINE = {
   "app/portal/(app)/facturas/[code]/reportar/actions.ts": 1,
   "app/studio/(app)/cobranzas/actions.ts": 1,
   "app/studio/(app)/cobranzas/recibo/[code]/page.tsx": 1,
+  // SDD-0718: +2 archivos y +4 lecturas, todas con el cliente de SESIÓN bajo `invoices_accounting_select`
+  // (0414, accounting/admin del propio tenant), nunca el admin client, y detrás de
+  // `moduleEditDenial(supabase, "invoices")` y `rolFacturaExc0674` al tope de cada acción:
+  //   · `facturar-actions.ts` (1): `emitirPreordenesExc0674Action` lee `id, write_version` de las pre-órdenes
+  //     a emitir para negarse si cambiaron desde la previsualización. Decide el mensaje, no la autoridad: la
+  //     RPC 0569 revalida rol, tenant, lista y estado `borrador`.
+  //   · `preorden-actions.ts` (3): `leerFilas` (la pre-orden que se previsualiza y la que se guarda, en
+  //     borrador y del tenant), la guarda de «una sola pre-orden viva por cliente y contenedor» de
+  //     `crearPreordenExc0674Action` (solo `id`) y la relectura del `id` de la pre-orden recién creada por su
+  //     código. Las escrituras van SOLO por `updateInvoice` y `createInvoice` de Facturación.
+  "app/studio/(app)/embarques/facturar-actions.ts": 1,
+  "app/studio/(app)/embarques/preorden-actions.ts": 3,
   // SDD-0465: +1 por la lectura previa de `softDeleteInvoice` (id, status,
   // invoice_code, deleted_at), detrás de moduleEditDenial("invoices") y con el
   // cliente de sesión bajo RLS; decide el mensaje antes del UPDATE condicionado.
@@ -248,7 +260,8 @@ describe("SDD-0357 · frontera de lectura de facturas", () => {
     // SDD-0574: 19 → 20. Entra `lib/studio/rate-snapshots/sin-facturar.ts`.
     // SDD-0576: 20 → 21 por el readback de fecha persistida de Warehouse.
     // SDD-0661: 21 → 22. Entra `lib/studio/embarques-contenedores-queries.ts`.
-    expect(Object.keys(actual)).toHaveLength(22);
+    // SDD-0718: 22 → 24. Entran `embarques/facturar-actions.ts` y `embarques/preorden-actions.ts`.
+    expect(Object.keys(actual)).toHaveLength(24);
     // El total va aparte del mapa a propósito: si alguien «arregla» el mapa
     // moviendo una llamada de un archivo a otro, el mapa vuelve a cuadrar y
     // este número no.
@@ -268,7 +281,8 @@ describe("SDD-0357 · frontera de lectura de facturas", () => {
     // SDD-0572: 46 → 45, solo sale la lectura de display latestVesFxRate.
     // SDD-0576: 45 → 46, exclusivamente issued_at ausente tras emisión real.
     // SDD-0661: 46 → 47 por `leerMontosDeContenedores` (Embarques por contenedor).
-    expect(Object.values(actual).reduce((sum, count) => sum + count, 0)).toBe(47);
+    // SDD-0718: 47 → 51, las cuatro lecturas de Embarques de arriba (1 + 3).
+    expect(Object.values(actual).reduce((sum, count) => sum + count, 0)).toBe(51);
   }, 60_000);
 
   it("reconoce llamadas literales y no confunde ejemplos o comentarios con código", () => {

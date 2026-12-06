@@ -1,3 +1,4 @@
+import { fmtMonto, fmtUsd } from "@/lib/shared/cifras";
 import { fechaCaracas } from "@/lib/shared/fechas-caracas";
 /**
  * Tipos TypeScript del módulo Tarifas (SDD-0008).
@@ -272,11 +273,12 @@ export function classifyRateExpiry(
 
 /** Format helper para mostrar la tarifa en la tabla. */
 export function formatRate(rate: Pick<Rate, "per_cbm" | "flat_rate">): string {
+  // SDD-0687: el formateador único (`$12,50/CBM`, `$1.500/ctr`).
   if (rate.per_cbm != null) {
-    return `$${rate.per_cbm.toFixed(2)}/CBM`;
+    return `${fmtUsd(rate.per_cbm)}/CBM`;
   }
   if (rate.flat_rate != null) {
-    return `$${rate.flat_rate.toLocaleString("en-US")}/ctr`;
+    return `${fmtMonto(rate.flat_rate, { min: 0, max: 2 })}/ctr`;
   }
   return "—";
 }

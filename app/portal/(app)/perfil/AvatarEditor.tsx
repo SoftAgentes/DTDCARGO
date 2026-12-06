@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useRef, useState, useTransition } from "react";
+import { useActionState, useEffect, useRef, useState, useTransition } from "react";
 import {
   removeAvatarAction,
   updateAvatarAction,
@@ -42,6 +42,13 @@ export function AvatarEditor({
   const [broken, setBroken] = useState<string | null>(null);
   const showPhoto = avatarUrl != null && broken !== avatarUrl;
   const fileRef = useRef<HTMLInputElement>(null);
+  // Candado del envío de «Sí, quitar»: se abre cuando la acción termina (cada
+  // resultado es un objeto nuevo, así que `removeState` lo abre aunque React
+  // junte el «en curso» y el «listo» en un solo render).
+  const removeSent = useRef(false);
+  useEffect(() => {
+    if (!removing) removeSent.current = false;
+  }, [removing, removeState]);
 
   const busy = preparing || uploading || removing;
   const error = localError ?? (last === "remove" ? removeState.error : last === "update" ? updateState.error : null) ?? null;
@@ -88,8 +95,8 @@ export function AvatarEditor({
         <span
           className="grid h-full w-full place-items-center overflow-hidden rounded-full text-[38px] lg:text-[44px]"
           style={{
-            background: "var(--color-wine)",
-            color: "var(--color-on-accent)",
+            background: "var(--color-ink)",
+            color: "var(--color-paper)",
             fontFamily: "var(--font-archivo-black)",
           }}
         >
@@ -113,8 +120,8 @@ export function AvatarEditor({
           aria-label="Cambiar foto de perfil"
           className="absolute -bottom-1 -right-1 grid h-11 w-11 place-items-center rounded-full border-[3px] disabled:opacity-60"
           style={{
-            background: "var(--color-wine)",
-            color: "var(--color-on-accent)",
+            background: "var(--color-accion)",
+            color: "var(--color-on-accion)",
             // Anillo del color de la card: se ve igual en claro y en oscuro.
             borderColor: "var(--color-white)",
           }}
@@ -166,7 +173,7 @@ export function AvatarEditor({
           type="button"
           onClick={() => setConfirmRemove(true)}
           disabled={busy}
-          className="min-h-11 px-3 text-[14px] font-semibold text-wine-text hover:text-wine-deep disabled:opacity-60 rounded-[4px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+          className="min-h-11 px-3 text-[14px] font-semibold text-accion-text hover:text-accion-hover disabled:opacity-60 rounded-[4px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
         >
           Quitar foto
         </button>
@@ -176,12 +183,26 @@ export function AvatarEditor({
           <p className="text-[14px] font-semibold text-ink">¿Quitar tu foto de perfil?</p>
           <p className="mt-1 text-[13px] text-grey-700">Se borra de nuestros archivos. Puedes subir otra cuando quieras.</p>
           <div className="mt-3 flex gap-2">
-            <form action={removeAction} onSubmit={() => setLast("remove")}>
-              <button type="submit" disabled={busy} className="btn btn-primary disabled:opacity-60">
-                Sí, quitar
+            {/* SDD-0688 fase 10 · el botón que trabaja lo dice («Quitando…»,
+                `aria-busy`) y el candado con ref corta un segundo envío antes
+                de que React pinte el `disabled`. Cancelar espera al resultado:
+                la foto ya se está borrando (BTN-01 §9). */}
+            <form
+              action={removeAction}
+              onSubmit={(event) => {
+                if (removeSent.current) {
+                  event.preventDefault();
+                  return;
+                }
+                removeSent.current = true;
+                setLast("remove");
+              }}
+            >
+              <button type="submit" disabled={busy} aria-busy={removing} className="btn btn-primary disabled:opacity-60">
+                {removing ? "Quitando…" : "Sí, quitar"}
               </button>
             </form>
-            <button type="button" onClick={() => setConfirmRemove(false)} className="btn btn-ghost">
+            <button type="button" onClick={() => setConfirmRemove(false)} disabled={removing} className="btn btn-ghost disabled:opacity-60">
               Cancelar
             </button>
           </div>

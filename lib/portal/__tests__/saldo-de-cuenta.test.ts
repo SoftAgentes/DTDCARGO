@@ -19,6 +19,7 @@ import {
   esAnuladaSinEmitir,
   indicacionPagosEnAnuladas,
   monedaDominante,
+  montosPorMoneda,
   notaPagosEnAnuladas,
   notaSobrepagos,
   pagosEnAnuladas,
@@ -106,7 +107,7 @@ describe("monedaDominante", () => {
 
   it("gana la moneda que tiene deuda, aunque otra tenga más facturado", () => {
     // USD 400/100 debe 300; VES 2000/2000 está pagada. Antes ganaba VES por su
-    // total nominal (2000 > 400) y la portada decía «VES 0.00 · al día» con
+    // total nominal (2000 > 400) y la portada decía «VES 0,00 · al día» con
     // una factura en USD por pagar.
     expect(
       monedaDominante([
@@ -159,6 +160,52 @@ describe("monedaDominante", () => {
 });
 
 describe("resumenDeCuenta", () => {
+  it("SDD-0687 §23 · una VES sin tasa nunca decide la moneda: va aparte, marcada «Sin tasa»", () => {
+    const r = resumenDeCuenta([
+      inv({ id: "u", code: "F-USD", currency: "USD", total: 1000, paid: 0 }),
+      inv({ id: "v", code: "F-VES", currency: "VES", total: 5220, paid: 1000, sinTasa: true }),
+    ]);
+    // Por número 4220 > 1000, pero la sin tasa no entra en los totales en dólares.
+    expect(r.currency).toBe("USD");
+    expect(r.porPagar).toBe(1000);
+    expect(r.facturado).toBe(1000);
+    expect(r.facturasPorPagar).toBe(2);
+    expect(r.mixedCurrencies).toBe(true);
+    expect(r.otrasMonedas).toEqual([
+      { currency: "VES", facturado: 5220, pagado: 1000, porPagar: 4220, sinTasa: true },
+    ]);
+    expect(montosPorMoneda(r, "porPagar")).toEqual(["USD 1.000,00", "Bs. 4.220,00 · Sin tasa"]);
+  });
+
+  it("SDD-0687 §23 · si todas las vigentes están sin tasa, las cifras van en USD (en 0) y la deuda aparte", () => {
+    const r = resumenDeCuenta([
+      inv({ id: "v", code: "F-VES", currency: "VES", total: 5220, paid: 0, sinTasa: true }),
+    ]);
+    expect(r.currency).toBe("USD");
+    expect(r.porPagar).toBe(0);
+    expect(r.facturasPorPagar).toBe(1);
+    expect(montosPorMoneda(r, "porPagar", { soloConMonto: true })).toEqual([
+      "USD 0,00",
+      "Bs. 5.220,00 · Sin tasa",
+    ]);
+  });
+
+  it("SDD-0687 §20 · con USD y VES por pagar, la otra moneda va aparte en la suya", () => {
+    const r = resumenDeCuenta([
+      inv({ id: "u", code: "F-USD", currency: "USD", total: 1000, paid: 0 }),
+      inv({ id: "v", code: "F-VES", currency: "VES", total: 5220, paid: 1000 }),
+      inv({ id: "a", code: "F-VES-ANULADA", currency: "VES", total: 999, paid: 0, status: "anulada" }),
+    ]);
+    expect(r.currency).toBe("VES");
+    expect(r.porPagar).toBe(4220);
+    expect(r.facturasPorPagar).toBe(2);
+    expect(r.otrasMonedas).toEqual([
+      { currency: "USD", facturado: 1000, pagado: 0, porPagar: 1000 },
+    ]);
+    expect(montosPorMoneda(r, "porPagar")).toEqual(["VES 4.220,00", "USD 1.000,00"]);
+    expect(montosPorMoneda(r, "pagado", { soloConMonto: true })).toEqual(["VES 1.000,00"]);
+  });
+
   it("con [viva 1000/400, anulada 9999/0, anulada 500/300] sólo la viva es deuda", () => {
     const r = resumenDeCuenta([VIVA, ANULADA_SIN_PAGO, ANULADA_CON_PAGO]);
     expect(r).toMatchObject({
@@ -325,7 +372,7 @@ describe("pagosEnAnuladas / notaPagosEnAnuladas", () => {
 
   it("una sola moneda: monto, códigos y que no se descuenta", () => {
     expect(notaPagosEnAnuladas(pagosEnAnuladas([VIVA, ANULADA_CON_PAGO]))).toBe(
-      "Recibimos USD 300.00 en pagos de facturas que después se anularon (F-ANULADA-2). " +
+      "Recibimos USD 300,00 en pagos de facturas que después se anularon (F-ANULADA-2). " +
         "No se descuentan de tu saldo pendiente: escríbele a tu asesor para aplicarlos a otra factura o pedir su devolución.",
     );
   });
@@ -336,7 +383,7 @@ describe("pagosEnAnuladas / notaPagosEnAnuladas", () => {
       { code: "F-2", reference: null, amount: 200, currency: "VES" },
       { code: "F-3", reference: null, amount: 50, currency: "USD" },
     ]);
-    expect(nota).toMatch(/^Recibimos USD 150\.00 y VES 200\.00 en pagos de facturas que después se anularon \(F-1, F-2, F-3\)\./);
+    expect(nota).toMatch(/^Recibimos USD 150,00 y VES 200,00 en pagos de facturas que después se anularon \(F-1, F-2, F-3\)\./);
     expect(nota).not.toMatch(/saldo a favor/i);
   });
 });
@@ -344,13 +391,13 @@ describe("pagosEnAnuladas / notaPagosEnAnuladas", () => {
 describe("notaSobrepagos", () => {
   it("en el libro dice cuánto descuenta el saldo y cuánto falta pagar de verdad", () => {
     expect(notaSobrepagos(20, "USD", { donde: "libro", porPagar: 200 })).toBe(
-      "Este saldo ya descuenta USD 20.00 pagados de más en facturas ya pagadas. Mientras no se apliquen, lo que falta pagar es USD 200.00: escríbele a tu asesor para aplicarlos a otra factura o pedir su devolución.",
+      "Este saldo ya descuenta USD 20,00 pagados de más en facturas ya pagadas. Mientras no se apliquen, lo que falta pagar es USD 200,00: escríbele a tu asesor para aplicarlos a otra factura o pedir su devolución.",
     );
   });
 
   it("bajo los KPIs explica por qué facturado − pagado no da el saldo pendiente", () => {
     expect(notaSobrepagos(20, "USD", { donde: "kpis" })).toBe(
-      "«Pagado» incluye USD 20.00 pagados de más en facturas ya pagadas, que no se descuentan de tu saldo pendiente: escríbele a tu asesor para aplicarlos a otra factura o pedir su devolución.",
+      "«Pagado» incluye USD 20,00 pagados de más en facturas ya pagadas, que no se descuentan de tu saldo pendiente: escríbele a tu asesor para aplicarlos a otra factura o pedir su devolución.",
     );
   });
 

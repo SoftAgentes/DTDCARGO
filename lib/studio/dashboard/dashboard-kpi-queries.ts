@@ -14,9 +14,15 @@
  * les pone "—" (D-7).
  */
 
+import { fmtNumero, fmtUsdCompact } from "@/lib/shared/cifras";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { fetchAllPaged } from "@/lib/db/paginate";
 import { isOverdue, type InvoiceStatus } from "@/lib/studio/invoice-types";
+import {
+  fmtEnMonedaOriginal,
+  sumarEnDolares,
+  type MontoConTasa,
+} from "@/lib/shared/montos-en-dolares";
 import {
   mesEnCurso,
   resumirIngreso,
@@ -30,11 +36,9 @@ import type { KpiTone } from "./dashboard-catalog";
 
 export type KpiValue = { value: string; sub?: string; tone?: KpiTone };
 
-/** "$12.3K" para miles, "$840" para chico. Compacto para el KpiCard. */
+/** "$12,3K" para miles, "$840" para chico. Compacto para el KpiCard. */
 export function money(n: number): string {
-  const abs = Math.abs(n);
-  if (abs >= 1000) return `$${(n / 1000).toFixed(1)}K`;
-  return `$${Math.round(n)}`;
+  return fmtUsdCompact(n);
 }
 
 // ── Finanzas · invoices (monthRevenue / invoicesDue / pendingCollect / avgTicket) ──
@@ -90,7 +94,9 @@ export async function financeInvoiceKpis(
   const monthRevenue = delMes.facturado.total;
 
   let dueCount = 0;
-  let pending = 0;
+  // SDD-0687 §23 · todo en dólares: el saldo de cada factura pasa a USD con
+  // SU tasa guardada; el que no tiene tasa no suma y se avisa en su moneda.
+  const pendiente: MontoConTasa[] = [];
 
   for (const raw of data as Record<string, unknown>[]) {
     const status = raw.status as InvoiceStatus;
@@ -102,11 +108,21 @@ export async function financeInvoiceKpis(
 
     if (status !== "borrador") {
       if (balance > 0) {
-        pending += balance;
+        pendiente.push({
+          amount: Math.round(balance * 100) / 100,
+          currency: (raw.currency as string | null) || "USD",
+          fxRate: raw.fx_rate as number | string | null,
+        });
         if (isOverdue({ due_date: due, status })) dueCount += 1;
       }
     }
   }
+
+  const porCobrar = sumarEnDolares(pendiente);
+  const pending = porCobrar.usd;
+  const sinTasa = porCobrar.sinTasaPorMoneda
+    .map((o) => fmtEnMonedaOriginal(o.amount, o.currency))
+    .join(" · ");
 
   const ytdCount = delAnio.facturas;
   const avgTicket = ytdCount > 0 ? delAnio.facturado.total / ytdCount : 0;
@@ -137,8 +153,8 @@ export async function financeInvoiceKpis(
     },
     pendingCollect: {
       value: money(pending),
-      sub: "saldo por cobrar",
-      tone: pending > 0 ? "info" : "success",
+      sub: sinTasa ? `saldo por cobrar · sin tasa, fuera del total: ${sinTasa}` : "saldo por cobrar",
+      tone: pending > 0 || sinTasa ? "info" : "success",
     },
     avgTicket: {
       value: money(avgTicket),
@@ -154,7 +170,7 @@ export async function marginKpi(supabase: SupabaseClient): Promise<KpiValue> {
     const rows = await costingRows(supabase);
     const totals = costingTotals(rows);
     return {
-      value: `${totals.avgMarginPct.toFixed(1)}%`,
+      value: `${fmtNumero(totals.avgMarginPct, { min: 1, max: 1 })}%`,
       sub: `${totals.profitable} rentable(s) · ${totals.losing} en pérdida`,
       tone: totals.avgMarginPct >= 0 ? "neutral" : "danger",
     };

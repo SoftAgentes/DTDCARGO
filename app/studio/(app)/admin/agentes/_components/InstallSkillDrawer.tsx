@@ -10,7 +10,7 @@
  * Defaults precargados desde la skill seleccionada.
  */
 
-import { useActionState, useEffect, useMemo, useState } from "react";
+import { startTransition, useActionState, useEffect, useMemo, useState } from "react";
 import { installSkillAction } from "../actions";
 import {
   AGENT_MODELS,
@@ -60,11 +60,17 @@ export function InstallSkillDrawer({
       subtitle={`${skill.name} · ${toolsCount} ${toolsCount === 1 ? "tool" : "tools"} read-only`}
       onClose={onClose}
       pending={isPending}
-      width={560}
+      tamano="md"
     >
       <form
         id="install-skill-form"
         action={formAction}
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (isPending) return;
+          const formData = new FormData(event.currentTarget, (event.nativeEvent as SubmitEvent).submitter);
+          startTransition(() => formAction(formData));
+        }}
         style={{
           flex: 1,
           overflow: "auto",

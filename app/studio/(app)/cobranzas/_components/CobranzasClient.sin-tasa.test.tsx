@@ -28,13 +28,13 @@ describe("0572 revisión · fondos con conversión incompleta", () => {
     expect(card.getByText(/sin identificar · 1 pago/i)).toBeInTheDocument();
     expect(card.getByText(/1 cobro sin tasa/i)).toBeInTheDocument();
     expect(card.getByText(/subtotal/i)).toBeInTheDocument();
-    if (mixed) expect(card.getByText("$20.00")).toBeInTheDocument();
+    if (mixed) expect(card.getByText("$20,00")).toBeInTheDocument();
     expect(card.queryByText(/sin identificar · 0 pago/i)).not.toBeInTheDocument();
   });
 
   it("cero conocido mantiene el cero sin aviso falso", () => {
     const card = view([{ ...known, amount: 0 }]);
-    expect(card.getAllByText("$0.00")).toHaveLength(3);
+    expect(card.getAllByText("$0,00")).toHaveLength(3);
     expect(card.queryByText(/sin tasa|subtotal|conversión incompleta/i)).not.toBeInTheDocument();
   });
 });

@@ -3,16 +3,17 @@
 /**
  * Drawers del módulo Órdenes de venta (SDD-0072).
  *
- * OvDrawer              · detalle de una OV: provenance ("viene de EST-…") +
- *                         snapshot editable + transiciones de status + asignar/
+ * OvDrawer              · detalle de una OV: trazabilidad ("viene de EST-…") +
+ *                         datos editables + transiciones de estado + asignar/
  *                         quitar prealertas (cajas físicas).
  * NewOvDrawer           · alta manual de una OV (sin estimado · B2B/otros).
- * ConvertEstimateDrawer · convierte un estimado aceptado → OV (snapshot del quote).
+ * ConvertEstimateDrawer · convierte un estimado aceptado en OV y copia sus datos.
  *
  * Las acciones usan ActionButton (anti-doble-submit) + las server actions del
  * módulo. Solo tokens var(--*).
  */
 
+import { fmtUsd } from "@/lib/money";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Icon } from "@/app/studio/_components/icons";
@@ -41,6 +42,7 @@ import {
   type SalesOrderStatus,
 } from "@/lib/studio/sales-orders/types";
 import type { SalesOrderInvoiceRef } from "@/lib/studio/sales-orders/queries";
+import { MontoFacturaOv } from "./MontoFacturaOv";
 import {
   statusBadgeTone as invoiceTone,
   statusLabel as invoiceStatusLabel,
@@ -76,12 +78,6 @@ export type PrealertaOption = {
   sales_order_id: string | null;
 };
 
-function fmt(n: number): string {
-  return n.toLocaleString("en-US", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
-}
 
 // ════════════════════════════════════════════════════════════════
 // Detalle de la OV
@@ -152,8 +148,9 @@ export function OvDrawer({
   return (
     <DrawerShell
       title={so.sales_order_code}
-      subtitle={`${so.client_name || "Sin nombre"} · total $${fmt(so.total_usd)}`}
+      subtitle={`${so.client_name || "Sin nombre"} · total ${fmtUsd(so.total_usd)}`}
       onClose={onClose}
+      closeLabel="Cerrar panel"
       pending={false}
       width={660}
     >
@@ -165,8 +162,47 @@ export function OvDrawer({
           display: "flex",
           flexDirection: "column",
           gap: 18,
+          containerType: "inline-size",
+          containerName: "studio-ov-detalle",
         }}
       >
+        <style>{`
+          .studio-ov-prealerta {
+            grid-template-columns: 130px minmax(0, 1fr) 90px 90px;
+          }
+          .studio-ov-prealerta-descripcion {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+          }
+          .studio-ov-factura {
+            grid-template-columns: 1fr auto 90px;
+          }
+          .studio-ov-asignar-campo {
+            flex: 1;
+            min-width: min(100%, 220px);
+          }
+          @container studio-ov-detalle (max-width: 450px) {
+            .studio-ov-prealerta,
+            .studio-ov-factura {
+              grid-template-columns: minmax(0, 1fr) auto;
+            }
+            .studio-ov-prealerta-descripcion,
+            .studio-ov-factura > :nth-child(2) {
+              grid-row: 2;
+            }
+            .studio-ov-factura > :nth-child(2) {
+              grid-column: 1 / -1;
+            }
+            .studio-ov-prealerta-descripcion {
+              white-space: normal;
+              overflow-wrap: anywhere;
+            }
+            .studio-ov-asignar-campo {
+              flex-basis: 100%;
+            }
+          }
+        `}</style>
         {error && <ErrorBanner message={error} />}
 
         {/* Estado + total */}
@@ -201,7 +237,7 @@ export function OvDrawer({
             <div
               style={{ font: "900 24px/1 var(--f-display)", color: "var(--ink)" }}
             >
-              ${fmt(so.total_usd)}
+              {fmtUsd(so.total_usd)}
             </div>
           </div>
         </div>
@@ -218,7 +254,7 @@ export function OvDrawer({
           </button>
         )}
 
-        {/* Provenance */}
+        {/* Trazabilidad */}
         <div>
           <div className="studio-eyebrow" style={{ marginBottom: 10 }}>
             Trazabilidad
@@ -244,8 +280,8 @@ export function OvDrawer({
                     Viene de un <strong>Estimado</strong> aceptado.{" "}
                   </>
                 )}
-                El snapshot se copió al convertir y se puede editar mientras la OV
-                esté confirmada.
+                Los datos del estimado se copiaron al convertirlo. Puedes editarlos
+                mientras la orden esté confirmada.
               </Aviso>
             </div>
           ) : (
@@ -267,8 +303,8 @@ export function OvDrawer({
               label="Ruta"
               value={`${so.origin || "—"} → ${so.destination || "—"}`}
             />
-            <Field label="Subtotal" value={`$${fmt(so.subtotal_usd)}`} mono />
-            <Field label="Total" value={`$${fmt(so.total_usd)}`} mono />
+            <Field label="Subtotal" value={fmtUsd(so.subtotal_usd)} mono />
+            <Field label="Total" value={fmtUsd(so.total_usd)} mono />
           </div>
           {so.notes && (
             <div
@@ -313,9 +349,9 @@ export function OvDrawer({
               {prealertas.map((p, i) => (
                 <div
                   key={p.id}
+                  className="studio-ov-prealerta"
                   style={{
                     display: "grid",
-                    gridTemplateColumns: "130px 1fr 90px 90px",
                     gap: 10,
                     padding: "10px 14px",
                     borderTop: i > 0 ? "1px solid var(--border)" : 0,
@@ -331,12 +367,10 @@ export function OvDrawer({
                     {p.code}
                   </code>
                   <span
+                    className="studio-ov-prealerta-descripcion"
                     style={{
                       font: "500 12px/1.3 var(--f-sans)",
                       color: "var(--ink)",
-                      overflow: "hidden",
-                      textOverflow: "ellipsis",
-                      whiteSpace: "nowrap",
                     }}
                   >
                     {p.description}
@@ -388,7 +422,7 @@ export function OvDrawer({
           )}
         </div>
 
-        {/* Facturas generadas (Fase 2 · provenance OV → Factura) */}
+        {/* Facturas vinculadas */}
         <div>
           <div className="studio-eyebrow" style={{ marginBottom: 10 }}>
             Facturas · {invoices.length}
@@ -400,8 +434,7 @@ export function OvDrawer({
                 color: "var(--ink-soft)",
               }}
             >
-              Sin facturas todavía. Se generan automáticamente cuando el almacén
-              confirma la recepción de las cajas con sus datos reales.
+              Esta orden todavía no tiene facturas vinculadas.
             </div>
           ) : (
             <div
@@ -414,9 +447,9 @@ export function OvDrawer({
               {invoices.map((inv, i) => (
                 <div
                   key={inv.id}
+                  className="studio-ov-factura"
                   style={{
                     display: "grid",
-                    gridTemplateColumns: "1fr 110px 90px",
                     gap: 10,
                     padding: "10px 14px",
                     borderTop: i > 0 ? "1px solid var(--border)" : 0,
@@ -427,19 +460,12 @@ export function OvDrawer({
                     style={{
                       font: "700 11px/1.2 var(--f-mono)",
                       color: "var(--ink)",
+                      whiteSpace: "nowrap",
                     }}
                   >
                     {inv.invoice_code}
                   </code>
-                  <span
-                    style={{
-                      font: "700 12px/1 var(--f-mono)",
-                      color: "var(--ink)",
-                      textAlign: "right",
-                    }}
-                  >
-                    ${fmt(inv.total_amount)}
-                  </span>
+                  <MontoFacturaOv inv={inv} />
                   <div style={{ display: "flex", justifyContent: "flex-end" }}>
                     <Badge tone={invoiceTone(inv.status as InvoiceStatus)} size="sm">
                       {invoiceStatusLabel(inv.status as InvoiceStatus)}
@@ -480,7 +506,7 @@ export function OvDrawer({
                   key={to}
                   variant="dark"
                   size="sm"
-                  idleLabel="Cerrar"
+                  idleLabel="Cerrar orden"
                   loadingLabel="Cambiando…"
                   successLabel={null}
                   onAction={async () => {
@@ -556,7 +582,7 @@ function AssignPrealerta({
         flexWrap: "wrap",
       }}
     >
-      <div style={{ flex: 1, minWidth: 220 }}>
+      <div className="studio-ov-asignar-campo">
         <label className="studio-label" htmlFor="ov-assign-prealerta">
           Asignar caja (prealerta)
         </label>
@@ -918,7 +944,7 @@ export function ConvertEstimateDrawer({
           >
             {quotes.map((q) => (
               <option key={q.id} value={q.id}>
-                {q.quote_code} · {q.client_name} · ${fmt(q.total_usd)}
+                {q.quote_code} · {q.client_name} · {fmtUsd(q.total_usd)}
               </option>
             ))}
           </select>
@@ -943,7 +969,7 @@ export function ConvertEstimateDrawer({
               value={selected.client_markbox ?? "—"}
               mono
             />
-            <Field label="Total" value={`$${fmt(selected.total_usd)}`} mono />
+            <Field label="Total" value={fmtUsd(selected.total_usd)} mono />
           </div>
         )}
       </div>

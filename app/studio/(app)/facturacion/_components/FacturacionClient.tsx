@@ -9,6 +9,9 @@
  */
 
 import Link from "next/link";
+import { fmtMonto } from "@/lib/money";
+import { fmtDocEnDolares } from "@/lib/shared/montos-en-dolares";
+import { kpiSubSinTasa } from "@/app/studio/_components/KpiSubSinTasa";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useEffectEvent, useState, useTransition } from "react";
 import {
@@ -37,20 +40,6 @@ const TABS: { value: InvoiceTab; label: string }[] = [
   { value: "overdue", label: "Vencidas" },
   { value: "paid", label: "Pagadas" },
 ];
-
-function fmtMoney(n: number): string {
-  return n.toLocaleString("en-US", {
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 0,
-  });
-}
-
-function fmtAmount(n: number): string {
-  return n.toLocaleString("en-US", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
-}
 
 export function FacturacionClient({
   invoices,
@@ -84,6 +73,9 @@ export function FacturacionClient({
     setQ(params.get("q") ?? "");
   }
   const activeTab = (params.get("tab") as InvoiceTab) ?? "all";
+  // Una factura vencida sin tasa también requiere cobro, aunque no sume.
+  const hayVencido =
+    kpis.overdue > 0 || (kpis.sinTasa?.overdue ?? []).length > 0;
 
   const pushFilters = (next: { q?: string; tab?: InvoiceTab }) => {
     const s = new URLSearchParams();
@@ -159,7 +151,8 @@ export function FacturacionClient({
         </div>
       </div>
 
-      {/* KPIs */}
+      {/* KPIs · SDD-0687 §23: todo en USD, cada factura con su tasa guardada;
+          las que no tienen tasa quedan fuera y se avisan en su moneda. */}
       <div
         style={{
           display: "grid",
@@ -169,20 +162,26 @@ export function FacturacionClient({
         }}
       >
         <KpiCard
-          value={`$${fmtMoney(kpis.billedYtd)}`}
+          value={fmtMonto(kpis.billedYtd, { max: 0 })}
           label="Facturado YTD"
-          sub={`Año ${new Date().getFullYear()}`}
+          sub={kpiSubSinTasa(`Año ${new Date().getFullYear()}`, kpis.sinTasa?.billedYtd)}
         />
         <KpiCard
-          value={`$${fmtMoney(kpis.outstanding)}`}
+          value={fmtMonto(kpis.outstanding, { max: 0 })}
           label="Por cobrar"
-          sub={`${counts.pending + counts.overdue} factura(s) con saldo`}
+          sub={kpiSubSinTasa(
+            `${counts.pending + counts.overdue} factura(s) con saldo`,
+            kpis.sinTasa?.outstanding,
+          )}
         />
         <KpiCard
-          value={`$${fmtMoney(kpis.overdue)}`}
+          value={fmtMonto(kpis.overdue, { max: 0 })}
           label="Vencido"
-          status={kpis.overdue > 0 ? { tono: "danger", texto: "Requiere cobro" } : undefined}
-          sub={kpis.overdue > 0 ? "Acción requerida" : "Al día"}
+          status={hayVencido ? { tono: "danger", texto: "Requiere cobro" } : undefined}
+          sub={kpiSubSinTasa(
+            hayVencido ? "Acción requerida" : "Al día",
+            kpis.sinTasa?.overdue,
+          )}
         />
       </div>
 
@@ -427,7 +426,7 @@ function InvoicesTable({ invoices }: { invoices: Invoice[] }) {
                 textAlign: "right",
               }}
             >
-              ${fmtAmount(inv.total_amount)}
+              {fmtDocEnDolares(inv.total_amount, inv)}
             </span>
             <span
               style={{
@@ -436,7 +435,7 @@ function InvoicesTable({ invoices }: { invoices: Invoice[] }) {
                 textAlign: "right",
               }}
             >
-              ${fmtAmount(balance)}
+              {fmtDocEnDolares(balance, inv)}
             </span>
             <span>
               <Badge tone={statusBadgeTone(ds)} size="sm">

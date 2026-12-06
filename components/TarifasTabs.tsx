@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { CalculadoraForm } from "@/components/CalculadoraForm";
+import { fmtMonto } from "@/lib/shared/cifras";
 import { ConGlosario } from "@/components/TerminoGlosario";
 import { CONFIG, CONSOLIDADO_CBM_RATE, type CalcParams, type Ciudad } from "@/lib/calculadora";
 
@@ -213,7 +214,7 @@ function CalcOpt({
       </span>
       <span className="calc-opt-side">
         <span className="calc-opt-price">
-          ${Math.round(price).toLocaleString("en-US")}
+          {fmtMonto(Math.round(price), { min: 0, max: 0 })}
           <span className="u">/ CBM</span>
         </span>
         <span className="calc-opt-flag">✓ Estás aquí</span>
@@ -306,7 +307,7 @@ function FichaCard({
     <div className="rounded-[14px] border border-grey-200 bg-white px-4 py-3.5">
       <span
         className={`text-[11px] font-bold tracking-[0.12em] uppercase ${
-          tone === "ok" ? "text-wine" : "text-grey-500"
+          tone === "ok" ? "text-ink" : "text-grey-500"
         }`}
       >
         {titulo}

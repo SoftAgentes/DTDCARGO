@@ -49,7 +49,6 @@ export function BillingIdentityForm({
   return (
     <form {...formProps} noValidate className="mt-6 flex flex-col gap-5">
       <input type="hidden" name="mode" value={mode} />
-      {state.error ? <PortalFieldError nivel="formulario">{state.error}</PortalFieldError> : null}
 
       <Field
         id="legal_name"
@@ -68,7 +67,7 @@ export function BillingIdentityForm({
           placeholder={isCompany ? "Importadora Pérez C.A." : "Carlos Pérez"}
           aria-invalid={err.legalName ? true : undefined}
           aria-describedby={`legal_name-hint${err.legalName ? " legal_name-error" : ""}`}
-          className="h-12 w-full rounded-[10px] border border-grey-500 bg-white px-4 text-[16px] font-semibold text-ink focus:border-wine focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+          className="h-12 w-full rounded-[10px] border border-grey-500 bg-white px-4 text-[16px] font-semibold text-ink focus:border-accion focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
         />
       </Field>
 
@@ -90,7 +89,7 @@ export function BillingIdentityForm({
           placeholder={isCompany ? "J-12345678-9" : "V-12345678"}
           aria-invalid={err.doc ? true : undefined}
           aria-describedby={`doc-hint${err.doc ? " doc-error" : ""}`}
-          className="h-12 w-full rounded-[10px] border border-grey-500 bg-white px-4 text-[16px] font-semibold text-ink focus:border-wine focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+          className="h-12 w-full rounded-[10px] border border-grey-500 bg-white px-4 text-[16px] font-semibold text-ink focus:border-accion focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
           style={{ fontFamily: "var(--font-jetbrains-mono), ui-monospace, monospace" }}
         />
       </Field>
@@ -112,7 +111,7 @@ export function BillingIdentityForm({
             placeholder="Av. Bolívar Norte, C.C. Camoruco, local 14, Valencia"
             aria-invalid={err.fiscalAddress ? true : undefined}
             aria-describedby={`fiscal_address-hint${err.fiscalAddress ? " fiscal_address-error" : ""}`}
-            className="w-full resize-none rounded-[10px] border border-grey-500 bg-white px-4 py-3 text-[16px] font-semibold text-ink focus:border-wine focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+            className="w-full resize-none rounded-[10px] border border-grey-500 bg-white px-4 py-3 text-[16px] font-semibold text-ink focus:border-accion focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
           />
         </Field>
       ) : null}
@@ -125,7 +124,7 @@ export function BillingIdentityForm({
             checked={setDefault}
             onChange={(e) => setSetDefault(e.target.checked)}
             className="mt-0.5 h-[22px] w-[22px] flex-shrink-0"
-            style={{ accentColor: "var(--color-wine)" }}
+            style={{ accentColor: "var(--color-accion)" }}
           />
           <span className="flex flex-col gap-0.5">
             <span className="text-[15px] font-extrabold text-ink">
@@ -152,6 +151,10 @@ export function BillingIdentityForm({
           no cambia. Las facturas ya emitidas tampoco. Esto no gasta tus cambios de perfil.
         </p>
       </div>
+
+      {/* AVS-01 v1.1, regla 9 (SDD-0688 fase 10): el aviso del formulario va
+          encima de la fila de botones del pie, no en la cabecera. */}
+      {state.error ? <PortalFieldError nivel="formulario">{state.error}</PortalFieldError> : null}
 
       <div className="flex flex-col gap-2 sm:flex-row-reverse sm:justify-end">
         <button type="submit" disabled={pending} aria-busy={pending} className="btn btn-primary w-full sm:w-auto disabled:opacity-60">
@@ -187,7 +190,7 @@ function Field({
         {optional ? (
           <span className="font-semibold text-grey-500">(opcional)</span>
         ) : (
-          <span className="text-wine-text" aria-hidden>*</span>
+          <span className="text-ink" aria-hidden>*</span>
         )}
       </label>
       {children}

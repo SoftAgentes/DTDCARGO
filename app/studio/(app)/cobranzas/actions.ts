@@ -25,6 +25,7 @@ import { createClient } from "@/lib/db/server";
 import { createAdminClient } from "@/lib/db/admin";
 import { moduleEditDenial, moduleViewDenial } from "@/lib/studio/rbac-guard";
 import { fireMailEvent } from "@/lib/studio/mail/mail-rule-engine";
+import { fmtAmount } from "@/lib/money";
 import { receivablesQueue } from "@/lib/studio/payment-queries";
 import { todayCaracasISO } from "@/lib/studio/bitacora/dates";
 import { contextoDeEnvio } from "@/lib/studio/collections/recordatorios-queries";
@@ -53,7 +54,7 @@ import {
  */
 export async function registerCollection(
   invoiceId: string,
-  payload: Partial<PaymentInput>,
+  payload: Partial<PaymentInput> & { amountCurrency?: "USD" | "original" },
 ): Promise<{
   ok?: boolean;
   error?: string;
@@ -363,7 +364,8 @@ export async function enviarRecordatorios(
             markbox: r.invoice.client_markbox,
             due_date: (r.invoice.due_date ?? "").slice(0, 10) || "—",
             days_overdue: String(r.daysOverdue ?? 0),
-            total_usd: Number(r.balance).toFixed(2),
+            // SDD-0687 fase 5b: el correo lo lee el cliente, `1.234,50`.
+            total_usd: fmtAmount(r.balance),
           },
           clientMarkbox: r.invoice.client_markbox,
           clientName: r.invoice.client_name,

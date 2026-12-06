@@ -18,13 +18,11 @@ import { useToast } from "@/app/studio/_components/ui/ToastProvider";
 import { Aviso } from "@/app/studio/_components/ui/Aviso";
 import type { SupplierChargeWithNet } from "@/lib/studio/partner-finance/types";
 import { addCreditNoteAction } from "../actions";
+import { fmtMonto } from "@/lib/money";
 
+/** `¥` para RMB y `$` para lo demás, con el formateador único (SDD-0687). */
 function fmtAmount(n: number, currency: string): string {
-  const sym = currency === "RMB" ? "¥" : "$";
-  return `${sym}${n.toLocaleString("en-US", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  })}`;
+  return fmtMonto(n, { simbolo: currency === "RMB" ? "¥" : "$" });
 }
 
 export function CreditNoteDrawer({
@@ -166,6 +164,7 @@ export function CreditNoteDrawer({
           <NumericInput
             id="fc-credit-amount"
             type="decimal"
+            modo="dinero"
             value={amount}
             onChange={setAmount}
             min={0}

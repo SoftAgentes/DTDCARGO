@@ -7,6 +7,7 @@ import { getMyInvoice } from "@/lib/portal/portal-queries";
 import { formatInvoiceAmount, invoiceBalance } from "@/lib/portal/portal-types";
 import { ArrowIcon } from "@/components/Icon";
 import { PaymentReportForm } from "./PaymentReportForm";
+import { paymentPreparationConfig } from "@/lib/portal/payment-report-preparation";
 
 type Props = { params: Promise<{ code: string }> };
 
@@ -35,6 +36,8 @@ export default async function ReportPaymentPage({ params }: Props) {
   }
 
   const balance = invoiceBalance({ total_amount: inv.total, paid_amount: inv.paid });
+  const preparation = paymentPreparationConfig();
+  if (balance <= 0) redirect(`/portal/facturas/${encodeURIComponent(code)}`);
 
   return (
     <div>
@@ -60,6 +63,9 @@ export default async function ReportPaymentPage({ params }: Props) {
           invoiceCode={inv.code}
           currency={inv.currency}
           todayIso={todayIso}
+          preparationInvoice={preparation.enabled && preparation.key ? {
+            currency: inv.currency, total: inv.total, paid: inv.paid, fxRate: inv.fxRate,
+          } : undefined}
         />
 
         {/* Resumen del saldo */}
@@ -91,7 +97,7 @@ export default async function ReportPaymentPage({ params }: Props) {
             <div className="flex items-center justify-between gap-4 pt-2 border-t border-grey-200">
               <dt className="text-[13.5px] font-bold text-ink">Saldo pendiente</dt>
               <dd
-                className="text-[15px] font-extrabold text-wine-text whitespace-nowrap"
+                className="text-[15px] font-extrabold text-ink whitespace-nowrap"
                 style={{ fontFamily: "var(--font-jetbrains-mono), ui-monospace, monospace" }}
               >
                 {formatInvoiceAmount(balance, inv.currency)}

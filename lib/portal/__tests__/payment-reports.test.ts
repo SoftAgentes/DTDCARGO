@@ -144,8 +144,32 @@ describe("validatePaymentReportInput", () => {
   });
 
   it("rechaza más de 2 decimales", () => {
-    const { fieldErrors } = validatePaymentReportInput({ ...base, amount: "10.999" }, TODAY);
+    const { fieldErrors } = validatePaymentReportInput({ ...base, amount: "10,999" }, TODAY);
     expect(fieldErrors?.amount).toBeTruthy();
+    const otro = validatePaymentReportInput({ ...base, amount: "1250,505" }, TODAY);
+    expect(otro.fieldErrors?.amount).toMatch(/máximo 2 decimales/);
+  });
+
+  // Opción A: un separador único es decimal; tres cifras exceden la precisión.
+  it.each(["1.250", "10.000", "1.234", "10.999"])("rechaza «%s» por precisión sin redondear", (amount) => {
+    const { input, fieldErrors } = validatePaymentReportInput({ ...base, amount }, TODAY);
+    expect(input).toBeUndefined();
+    expect(fieldErrors?.amount).toMatch(/máximo 2 decimales/);
+  });
+
+  it.each([
+    ["1250,50", 1250.5],
+    ["12.50", 12.5],
+  ])("acepta «%s» como %s", (amount, esperado) => {
+    const { input } = validatePaymentReportInput({ ...base, amount }, TODAY);
+    expect(input?.amount).toBe(esperado);
+  });
+
+  it.each(["1,250.50", "1.250,50"])("rechaza agrupación humana «%s» y acepta el equivalente sin miles", (amount) => {
+    const { input, fieldErrors } = validatePaymentReportInput({ ...base, amount }, TODAY);
+    expect(input).toBeUndefined();
+    expect(fieldErrors?.amount).toBe("Escribe el número sin puntos de miles");
+    expect(validatePaymentReportInput({ ...base, amount: "1250,50" }, TODAY).input?.amount).toBe(1250.5);
   });
 
   it("rechaza método fuera del enum", () => {

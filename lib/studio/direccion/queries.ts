@@ -24,6 +24,7 @@
  * su href de deep-link al módulo de origen.
  */
 
+import { fmtNumero, fmtMonto } from "@/lib/shared/cifras";
 import { formatCbm } from "@/lib/shared/cbm";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
@@ -202,8 +203,8 @@ export type TextosFinancieros = {
  * Qué dice Dirección del ingreso y de la utilidad (SDD-0557), PURA. El lado
  * del libro que se compara se nombra: es la 4.5 de los asientos de factura,
  * no todo el libro. El control sigue al estado de `describirIngreso`:
- *  - cuadra → «cuadra con 4.5 de facturas: $X»;
- *  - el mayor tiene más o menos → «4.5 de facturas: $X» (el saldo, sin la
+ *  - cuadra → «cuadra con cuenta 4.5 (facturas): $X»;
+ *  - el mayor tiene más o menos → «cuenta 4.5 (facturas): $X» (el saldo, sin la
  *    diferencia: la diferencia la muestran Contabilidad y Reportes);
  *  - 4.5 sin asientos de factura (sin movimiento, o el mayor vacío con
  *    facturas, B3) → «sin asientos de factura en 4.5», nunca «cuadra»;
@@ -218,14 +219,14 @@ export function textosFinancieros(
   const i = f.ingreso;
   const d = describirIngreso(i);
   // Con «tiene más», «tiene menos» o «cuadra» la cuenta 4.5 existe: `ventas` no es null.
-  const deFacturas = `${CUENTA_VENTAS} de facturas: ${i.controlI2.unidadMayor === "usd" && i.mayor?.ventas != null ? fmtUsd(i.mayor.ventas) : i.controlI2.unidadMayor === "nominal_mixto" ? "nominal mixto (no USD)" : "unidad sin verificar"}`;
+  const deFacturas = `cuenta ${CUENTA_VENTAS} (facturas): ${i.controlI2.unidadMayor === "usd" && i.mayor?.ventas != null ? fmtUsd(i.mayor.ventas) : i.controlI2.unidadMayor === "nominal_mixto" ? "nominal mixto (no USD)" : "unidad sin verificar"}`;
   const sinAsientos = `sin asientos de factura en ${CUENTA_VENTAS}`;
   const vacio = i.mayor != null && !i.mayor.ventasConMovimiento;
   const libro: Record<typeof d.estado, string | null> = {
     cuadra: `cuadra con ${deFacturas}`,
     mayor_menor: vacio ? sinAsientos : deFacturas,
     mayor_mayor: deFacturas,
-    no_comparable: `${CUENTA_VENTAS} de facturas: no comparable, hay facturas en bolívares o yuanes`,
+    no_comparable: `cuenta ${CUENTA_VENTAS} (facturas): no comparable, hay facturas en bolívares o yuanes`,
     conversion_incompleta: `conversión incompleta · ${deFacturas}`,
     sin_movimiento: sinAsientos,
     sin_cuenta: `sin cuenta ${CUENTA_VENTAS} en el plan de cuentas`,
@@ -253,7 +254,7 @@ export function textosFinancieros(
       label: "Utilidad neta · libro",
       valor: fmtUsd(f.utilidad),
       sub:
-        `Margen ${f.margenPct.toFixed(1)}% sobre los ingresos del libro` +
+        `Margen ${fmtNumero(f.margenPct, { min: 1, max: 1 })}% sobre los ingresos del libro` +
         (i.controlI2.unidadMayor === "nominal_mixto" ? " · mezcla el nominal de facturas en bolívares o yuanes" : ""),
     },
   };
@@ -368,7 +369,7 @@ export type AlertInputs = {
  * módulos no existen aún, así que esas alertas se omiten (no placeholder muerto).
  */
 export function deriveAlerts(input: AlertInputs): DireccionAlert[] {
-  const fmt = (n: number) => "$" + Math.round(n).toLocaleString("en-US");
+  const fmt = (n: number) => fmtMonto(n, { min: 0, max: 0 });
   const alerts: DireccionAlert[] = [];
 
   if (input.vencido > 0) {

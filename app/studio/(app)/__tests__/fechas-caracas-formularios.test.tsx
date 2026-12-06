@@ -70,7 +70,7 @@ describe("C1 · formularios reales conservan día Caracas y edición", () => {
     expect(date("unid-date")).toHaveValue("2026-10-20");
   });
   it("pago a proveedor", async () => {
-    mount(<BillDrawer payable={{ bill, balance: 10.25, balanceUsd: 10.25, daysOverdue: 0, stage: "por_vencer" }} supplier={null} cashAccounts={cashAccounts} onClose={close} />);
+    mount(<BillDrawer payable={{ bill, balance: 10.25, balanceUsd: 10.25, totalUsd: 10.25, paidUsd: 0, daysOverdue: 0, stage: "por_vencer" }} supplier={null} cashAccounts={cashAccounts} onClose={close} />);
     await open("Registrar pago"); expect(date("tes-pay-date")).toHaveValue("2026-10-20");
   });
   it("alta CxP conserva explícita y vacío al rerender", () => {

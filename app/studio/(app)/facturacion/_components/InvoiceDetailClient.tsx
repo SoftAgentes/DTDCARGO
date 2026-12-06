@@ -1,6 +1,9 @@
 "use client";
 
+import { AvisoCobroEnDolares } from "@/app/studio/_components/AvisoCobroEnDolares";
+import { saldoParaCobroEnDolares } from "@/lib/shared/cobro-en-dolares";
 import { fechaCaracas } from "@/lib/shared/fechas-caracas";
+import { fmtMontoEnMoneda } from "@/lib/studio/montos-por-moneda";
 
 /**
  * Wrapper client del detalle de factura (SDD-0021).
@@ -26,7 +29,6 @@ import {
   canEmit,
   canRegisterPayment,
   canVoid,
-  computeBalance,
   isEditable,
   type Invoice,
   type InvoiceIvaMode,
@@ -46,13 +48,6 @@ import { useDialogA11y } from "@/app/studio/_components/ui/drawer/useDialogA11y"
 
 /** Cuenta de caja/banco (subset para el select del cobro). */
 export type CashAccountOption = { id: string; code: string; name: string };
-
-function fmt(n: number): string {
-  return n.toLocaleString("en-US", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
-}
 
 export function InvoiceDetailClient({
   invoice,
@@ -88,8 +83,6 @@ export function InvoiceDetailClient({
   // banner rojo ni cancela el toast: es un aviso que se queda en pantalla
   // mientras quien anuló sigue ahí. Lo durable lo pinta el server component.
   const [voidWarning, setVoidWarning] = useState<string | null>(null);
-
-  const balance = computeBalance(invoice);
 
   // Sentinel: emitInvoice avisó que falta la aceptación T&C (DDP). No es error
   // ni emisión — interrumpe el flash de éxito del ActionButton sin pintar el
@@ -356,13 +349,12 @@ export function InvoiceDetailClient({
       {showPayment && (
         <PaymentModal
           invoice={invoice}
-          balance={balance}
           cashAccounts={cashAccounts}
           onClose={() => setShowPayment(false)}
           onError={setError}
-          onPaid={(amount, fullyPaid, receiptCode) => {
+          onPaid={(amount, fullyPaid, receiptCode, currency) => {
             toast.success(
-              `Cobro de $${fmt(amount)} registrado en ${invoice.invoice_code}${receiptCode ? ` · recibo ${receiptCode}` : ""}`,
+              `Cobro de ${fmtMontoEnMoneda(amount, currency)} registrado en ${invoice.invoice_code}${receiptCode ? ` · recibo ${receiptCode}` : ""}`,
               fullyPaid
                 ? {
                     link: {
@@ -382,19 +374,21 @@ export function InvoiceDetailClient({
 
 function PaymentModal({
   invoice,
-  balance,
   cashAccounts,
   onClose,
   onPaid,
   onError,
 }: {
   invoice: Invoice;
-  balance: number;
   cashAccounts: CashAccountOption[];
   onClose: () => void;
-  onPaid: (amount: number, fullyPaid: boolean, receiptCode?: string) => void;
+  onPaid: (amount: number, fullyPaid: boolean, receiptCode: string | undefined, currency: string) => void;
   onError: (msg: string) => void;
 }) {
+  const saldo = saldoParaCobroEnDolares({ currency: invoice.currency, fxRate: invoice.fx_rate, total: invoice.total_amount, paid: invoice.paid_amount });
+  const original = !saldo.ok && (saldo.motivo === "sin-tasa" || saldo.motivo === "saldo-redondea-a-cero");
+  const balance = saldo.ok ? saldo.usdSaldo : original ? saldo.saldoFactura : 0;
+  const cobroCurrency = original ? saldo.moneda : "USD";
   const today = fechaCaracas();
   const [amount, setAmount] = useState<string>(String(balance));
   const [cashAccountId, setCashAccountId] = useState<string>(
@@ -464,19 +458,20 @@ function PaymentModal({
           >
             {invoice.invoice_code} · saldo actual{" "}
             <strong style={{ font: "700 12px/1 var(--f-mono)", color: "var(--ink)" }}>
-              ${fmt(balance)}
+              {fmtMontoEnMoneda(balance, cobroCurrency)}
             </strong>
           </p>
         </div>
 
+        <AvisoCobroEnDolares mensajeOriginal={original ? saldo.mensaje : null} sinSaldo={balance <= 0} />
         <div>
           <label className="studio-label" htmlFor="pay-amount">
-            Monto a cobrar ({invoice.currency})
+            Monto a cobrar ({cobroCurrency})
           </label>
           <NumericInput
             id="pay-amount"
             type="currency"
-            currency="USD"
+            currency={cobroCurrency}
             min={0}
             max={balance}
             placeholder="0.00"
@@ -493,7 +488,7 @@ function PaymentModal({
             >
               {amt >= balance - 1e-6
                 ? "Cobro total · salda la factura."
-                : `Abono parcial · quedan $${fmt(balance - amt)} pendientes.`}
+                : `Abono parcial · quedan ${fmtMontoEnMoneda(balance - amt, cobroCurrency)} pendientes.`}
             </p>
           )}
           {amt > balance + 1e-6 && amount !== "" && (
@@ -504,7 +499,7 @@ function PaymentModal({
                 margin: "var(--s-1) 0 0",
               }}
             >
-              El monto no puede superar el saldo (${fmt(balance)}).
+              El monto no puede superar el saldo ({fmtMontoEnMoneda(balance, cobroCurrency)}).
             </p>
           )}
         </div>
@@ -613,6 +608,7 @@ function PaymentModal({
               setLocalError(null);
               const r = await registerPayment(invoice.id, {
                 amount: amt,
+                amountCurrency: original ? "original" : "USD",
                 cashAccountId,
                 method,
                 receivedAt,
@@ -623,7 +619,7 @@ function PaymentModal({
                 return { error: r.error };
               }
               const fullyPaid = r.fullyPaid ?? amt >= balance - 1e-6;
-              onPaid(amt, fullyPaid, r.receiptCode);
+              onPaid(amt, fullyPaid, r.receiptCode, cobroCurrency);
               onClose();
               return undefined;
             }}

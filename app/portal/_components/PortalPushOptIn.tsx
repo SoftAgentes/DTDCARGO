@@ -163,12 +163,15 @@ export function PortalPushOptIn({
           <div className="text-[13px] font-bold text-ink">{tituloActivo}</div>
           <div className="text-[12px] text-grey-500">{descripcionActiva}</div>
         </div>
+        {/* BTN-01 v1.3, regla 1 (SDD-0688 fase 10): verbo + sustantivo, como su
+            par «Activar notificaciones». `disable` pasa a «loading» al primer
+            clic y esta tarjeta se desmonta: no hay segundo clic posible. */}
         <button
           type="button"
           onClick={() => void disable()}
-          className="text-[12px] font-semibold text-grey-500 hover:text-wine-text shrink-0"
+          className="text-[12px] font-semibold text-grey-500 hover:text-accion-text shrink-0"
         >
-          Desactivar
+          Desactivar notificaciones
         </button>
       </div>
     );
@@ -180,7 +183,7 @@ export function PortalPushOptIn({
   return (
     <div className="card-shadow bg-white border border-grey-200 rounded-[18px] p-5">
       <div className="flex items-start gap-3">
-        <span className="grid place-items-center h-9 w-9 rounded-full bg-paper text-wine-text shrink-0">
+        <span className="grid place-items-center h-9 w-9 rounded-full bg-paper text-ink shrink-0">
           <Bell size={16} />
         </span>
         <div className="min-w-0 flex-1">

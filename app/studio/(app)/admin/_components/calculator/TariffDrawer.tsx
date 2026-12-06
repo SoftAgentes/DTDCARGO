@@ -15,11 +15,8 @@
 import { startTransition, useActionState, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
-  cbmAFt3,
   margenTone,
-  referenciaFt3Desfasada,
   tardaMasDeLoNormal,
-  usd,
   usdConSigno,
   type CarrierTariff,
   type FreightCarrier,
@@ -27,7 +24,7 @@ import {
 import { saveTariffAction, type TariffActionState } from "../../carrier-actions";
 import { useToast } from "@/app/studio/_components/ui/ToastProvider";
 import { NumericInput } from "@/app/studio/_components/ui/NumericInput";
-import { DrawerShell } from "@/app/studio/_components/ui/drawer/DrawerShell";
+import { DrawerShell, DrawerFooter } from "@/app/studio/_components/ui/drawer/DrawerShell";
 import { Icon } from "@/app/studio/_components/icons";
 import { Aviso } from "@/app/studio/_components/ui/Aviso";
 import { DateField } from "@/app/studio/_components/ui/DateField";
@@ -63,7 +60,6 @@ export function TariffDrawer({
   const [citySlug, setCitySlug] = useState(tariff?.citySlug ?? "");
   const [costo, setCosto] = useState<number | null>(tariff?.costUsdCbm ?? null);
   const [venta, setVenta] = useState<number | null>(tariff?.priceUsdCbm ?? null);
-  const [ft3, setFt3] = useState<number | null>(tariff?.priceUsdFt3 ?? null);
   const [dias, setDias] = useState<number | null>(tariff?.dispatchFrequencyDays ?? null);
 
   const etiqueta =
@@ -97,7 +93,6 @@ export function TariffDrawer({
 
   const margen = costo != null && venta != null ? Math.round((venta - costo) * 100) / 100 : null;
   const tono = margen == null ? null : margenTone(margen);
-  const desfasada = referenciaFt3Desfasada(venta, ft3);
   const sinCiudades = mode === "create" && availableCities.length === 0;
 
   return (
@@ -106,7 +101,7 @@ export function TariffDrawer({
       subtitle={`Tarifa con ${carrier.name}`}
       onClose={onClose}
       pending={isPending}
-      width={520}
+      tamano="md"
     >
       <form
         id={FORM_ID}
@@ -115,7 +110,7 @@ export function TariffDrawer({
           event.preventDefault();
           if (isPending) return;
           // El dispatch manual evita que React borre el borrador ante un error.
-          const formData = new FormData(event.currentTarget);
+          const formData = new FormData(event.currentTarget, (event.nativeEvent as SubmitEvent).submitter);
           startTransition(() => formAction(formData));
         }}
         style={{
@@ -239,10 +234,9 @@ export function TariffDrawer({
             >
               {margen == null ? "—" : usdConSigno(margen)}
             </span>
-            {venta != null && (
+            {tono === "negative" && (
               <span style={{ flexBasis: "100%", font: "400 11.5px/1.4 var(--f-sans)", color: "var(--ink-soft)" }}>
-                La venta equivale a {usd(cbmAFt3(venta))} por ft³.
-                {tono === "negative" && " La venta queda por debajo del costo: DTD pone la diferencia."}
+                La venta queda por debajo del costo: DTD pone la diferencia.
               </span>
             )}
           </div>
@@ -327,30 +321,6 @@ export function TariffDrawer({
               />
               {state.fieldErrors?.minChargeUsd && <FieldError msg={state.fieldErrors.minChargeUsd} />}
             </div>
-            <div>
-              <label className="studio-label" htmlFor="tariff-ft3">
-                Venta en ft³ (referencia)
-              </label>
-              <NumericInput
-                id="tariff-ft3"
-                name="priceUsdFt3"
-                type="currency"
-                min={0}
-                precision={2}
-                placeholder="3,50"
-                defaultValue={tariff?.priceUsdFt3 ?? null}
-                onChange={setFt3}
-                aria-invalid={state.fieldErrors?.priceUsdFt3 ? true : undefined}
-              />
-              {desfasada ? (
-                <Hint tone="warning">
-                  Ya no coincide con la venta por m³. Actualízala o déjala vacía.
-                </Hint>
-              ) : (
-                <Hint>La oferta original en pie cúbico. No se usa para cobrar.</Hint>
-              )}
-              {state.fieldErrors?.priceUsdFt3 && <FieldError msg={state.fieldErrors.priceUsdFt3} />}
-            </div>
           </div>
           <div style={{ marginTop: 12 }}>
             <label className="studio-label" htmlFor="tariff-conditions">
@@ -400,35 +370,19 @@ export function TariffDrawer({
         <div style={{ flex: 1, minHeight: 12 }} />
       </form>
 
-      <footer
-        style={{
-          padding: "14px 22px",
-          borderTop: "1px solid var(--border)",
-          display: "flex",
-          justifyContent: "flex-end",
-          alignItems: "center",
-          gap: 10,
-          background: "var(--bg-surface)",
-          flexShrink: 0,
-        }}
-      >
-        <button
-          type="button"
-          className="studio-btn studio-btn-ghost"
-          onClick={onClose}
-          disabled={isPending}
-        >
-          Cancelar
-        </button>
-        <button
+      <DrawerFooter
+        onClose={onClose}
+        isPending={isPending}
+        cancelLabel="Cancelar"
+        primaryAction={<button
           type="submit"
           form={FORM_ID}
           className="studio-btn studio-btn-primary"
           disabled={isPending || sinCiudades}
         >
           {isPending ? "Guardando…" : mode === "create" ? "Agregar ciudad" : "Guardar cambios"}
-        </button>
-      </footer>
+        </button>}
+      />
     </DrawerShell>
   );
 }

@@ -5,6 +5,7 @@
  * (la fuente única público↔ERP) para que el portal muestre los mismos estados
  * y colores que el tracking público y el Studio.
  */
+import { fmtAmount } from "@/lib/shared/cifras";
 import type { ShipmentService, ShipmentStatus } from "@/lib/shared/shipment-public";
 import {
   type InvoiceStatus,
@@ -294,6 +295,17 @@ export type PortalDashboardKpis = {
   mixedCurrencies: boolean;
   /** Cuántas facturas no anuladas tienen algo por pagar (> 0), en todas las monedas. */
   pendingInvoiceCount: number;
+  /**
+   * SDD-0687 §20 · lo facturado y lo por pagar en las OTRAS monedas, cada una
+   * en la suya y sin convertir. Vacío si todo está en `currency`.
+   */
+  otherCurrencies: {
+    currency: InvoiceCurrency;
+    invoicedTotal: number;
+    outstandingBalance: number;
+    /** SDD-0687 §23 · facturas sin tasa: fuera de los totales en dólares. */
+    sinTasa?: boolean;
+  }[];
 };
 
 /**
@@ -422,22 +434,23 @@ export const INVOICE_TONE_COLOR: Record<InvoiceBadgeTone, string> = {
 /**
  * Formatea un monto de factura de cara al cliente: separador de miles + 2
  * decimales y el CÓDIGO de moneda (no símbolo). USDT no es ISO 4217, así que por
- * coherencia mostramos el código para las cuatro monedas. Ej: "USD 1,250.00".
+ * coherencia mostramos el código para las cuatro monedas. Ej: "USD 1.250,00"
+ * (SDD-0687: el formateador único). Un monto no válido se ve "USD —".
  */
 export function formatInvoiceAmount(
   amount: number,
   currency: InvoiceCurrency,
 ): string {
-  const n = Number.isFinite(amount) ? amount : 0;
-  const formatted = new Intl.NumberFormat("en-US", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(n);
-  return `${currency} ${formatted}`;
+  return `${currency} ${fmtAmount(amount)}`;
 }
 
 /** Una fila de "Mis facturas" (read-only). */
 export type PortalInvoiceRow = {
+  /** SDD-0687 §25 · saldo neto calculado en origen; nunca sustituye total/paid. */
+  saldoDeLectura?:
+    | { estado: "convertido"; neto: number }
+    | { estado: "sin-tasa" | "residual"; neto: number; currency: InvoiceCurrency }
+    | { estado: "no-disponible" };
   id: string;
   /** invoice_code F-YYYY-NNNN. */
   code: string;
@@ -449,6 +462,18 @@ export type PortalInvoiceRow = {
   issuedAt: string | null; // YYYY-MM-DD
   dueDate: string | null; // YYYY-MM-DD
   shipmentCode: string | null;
+  /**
+   * SDD-0687 §23 · la tasa guardada en la factura (unidades de su moneda por
+   * 1 USD). La usa `facturaEnDolares` para pasarla a dólares.
+   */
+  fxRate?: number | string | null;
+  /**
+   * SDD-0687 §23 · la factura necesita tasa y no la tiene: sigue en su moneda,
+   * se marca «Sin tasa» y no entra en los totales en dólares.
+   */
+  sinTasa?: boolean;
+  /** SDD-0687 §23 · la moneda en que se emitió, si se pasó a dólares. */
+  monedaOriginal?: InvoiceCurrency;
 };
 
 /** Detalle de UNA factura del cliente (read-only). */
@@ -466,6 +491,10 @@ export type PortalInvoiceDetail = PortalInvoiceRow & {
   ivaRate: number;
   ivaAmount: number;
   fxRate: number | null;
+  /** SDD-0569: fuente de la tasa (bcv, manual, operacion); null si no se guardó. */
+  fxRateSource?: string | null;
+  /** 0495: `YYYY-MM-DD`, día de valor de la tasa guardada; null si no se guardó. */
+  fxRateValidOn?: string | null;
   lines: InvoiceLine[];
   shipmentId: string | null;
   notes: string | null;

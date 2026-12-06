@@ -1,3 +1,4 @@
+import { fmtMonto } from "@/lib/shared/cifras";
 import { Badge } from "@/app/studio/_components/ui/Badge";
 import { KpiCard } from "@/app/studio/_components/ui/KpiCard";
 import { EmptyState } from "@/app/studio/_components/ui/EmptyState";
@@ -27,12 +28,12 @@ export function IncidentsTab({
       >
         <KpiCard
           label="Total mes"
-          value={`$${kpis.totalCost.toLocaleString("en-US", { maximumFractionDigits: 0 })}`}
+          value={`${fmtMonto(kpis.totalCost, { min: 0, max: 0 })}`}
           sub={`${kpis.totalCount} ${kpis.totalCount === 1 ? "evento" : "eventos"}`}
         />
         <KpiCard
           label="Combustible"
-          value={`$${kpis.fuelCost.toLocaleString("en-US", { maximumFractionDigits: 0 })}`}
+          value={`${fmtMonto(kpis.fuelCost, { min: 0, max: 0 })}`}
           sub="Mensual"
         />
         <KpiCard
@@ -45,7 +46,7 @@ export function IncidentsTab({
           value={kpis.finesCount}
           sub={
             kpis.finesCount > 0
-              ? `$${kpis.finesCost.toLocaleString("en-US", { maximumFractionDigits: 0 })} acumulado`
+              ? `${fmtMonto(kpis.finesCost, { min: 0, max: 0 })} acumulado`
               : "Sin multas"
           }
           status={kpis.finesCount > 0 ? { tono: "danger", texto: "Requiere revisión" } : undefined}
@@ -157,7 +158,7 @@ export function IncidentsTab({
                   textAlign: "right",
                 }}
               >
-                ${Number(inc.cost_usd).toLocaleString("en-US", { maximumFractionDigits: 0 })}
+                {fmtMonto(Number(inc.cost_usd), { min: 0, max: 0 })}
               </span>
               <Badge tone="neutral" size="sm">
                 {inc.status}

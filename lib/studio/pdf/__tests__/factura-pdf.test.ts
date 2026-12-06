@@ -23,6 +23,7 @@ import {
   FacturaDocument,
   lineasDeEmisor,
   montoConMoneda,
+  papelEnDolares,
   type FacturaPdfEmisor,
   type FacturaPdfInput,
 } from "../factura-pdf";
@@ -212,7 +213,7 @@ describe("FacturaDocument de una anulada (SDD-0556)", () => {
     expect(t).not.toContain("Saldo pendiente");
     // Lo abonado no se esconde: el papel que llega al contador dice qué hacer.
     expect(t.join("")).toContain(
-      "Lo abonado (USD 720.00) no se descuenta de tu saldo pendiente: escríbele a tu asesor para aplicarlo a otra factura o pedir su devolución.",
+      "Lo abonado (USD 720,00) no se descuenta de tu saldo pendiente: escríbele a tu asesor para aplicarlo a otra factura o pedir su devolución.",
     );
   });
 
@@ -251,6 +252,41 @@ describe("FacturaDocument de una anulada (SDD-0556)", () => {
   });
 });
 
+/** Los renglones de cabecera que el documento le pasa al membrete. */
+function lineasDeMembrete(nodo: ReactNode): string[] {
+  if (Array.isArray(nodo)) return nodo.flatMap(lineasDeMembrete);
+  if (!isValidElement<{ children?: ReactNode; metaLines?: string[] }>(nodo)) return [];
+  return [...(nodo.props.metaLines ?? []), ...lineasDeMembrete(nodo.props.children)];
+}
+
+describe("SDD-0687 §18 · cifras del papel de la factura", () => {
+  it("la tasa aplicada sale con 4 decimales y coma: «36,5000», no «36.5»", () => {
+    const lineas = lineasDeMembrete(FacturaDocument({ invoice: mkFactura({ fxRate: 36.5 }) }));
+    expect(lineas).toContain("Tasa aplicada: 36,5000");
+    expect(lineas.join(" ")).not.toContain("36.5");
+  });
+
+  it("sin tasa no imprime el renglón", () => {
+    const lineas = lineasDeMembrete(FacturaDocument({ invoice: mkFactura({ fxRate: null }) }));
+    expect(lineas.join(" ")).not.toContain("Tasa aplicada");
+  });
+
+  it("la cantidad de la línea sale con coma decimal: «3,4», no «3.4»", () => {
+    const t = textos(FacturaDocument({ invoice: mkFactura() }));
+    expect(t).toContain("3,4");
+    expect(t).not.toContain("3.4");
+  });
+
+  it("una cantidad de miles agrupa con punto: «1.250»", () => {
+    const t = textos(
+      FacturaDocument({
+        invoice: mkFactura({ lines: [{ desc: "Bultos", qty: 1250, unitPrice: 1 }], base: 1250, total: 1250 }),
+      }),
+    );
+    expect(t).toContain("1.250");
+  });
+});
+
 describe("estadoLabel", () => {
   it("usa la MISMA etiqueta que el badge de la app", () => {
     expect(estadoLabel("parcial")).toBe("Parcial");
@@ -265,8 +301,8 @@ describe("estadoLabel", () => {
 
 describe("formateo", () => {
   it("montoConMoneda pone el código delante y siempre dos decimales", () => {
-    expect(montoConMoneda(2720, "USD")).toBe("USD 2,720.00");
-    expect(montoConMoneda(0, "VES")).toBe("VES 0.00");
+    expect(montoConMoneda(2720, "USD")).toBe("USD 2.720,00");
+    expect(montoConMoneda(0, "VES")).toBe("VES 0,00");
   });
 
   it("fechaCorta pasa de ISO a día/mes/año y tolera el hueco", () => {
@@ -322,5 +358,174 @@ describe("lineasDeEmisor · la identidad fiscal del emisor (SDD-0297)", () => {
     expect(lineasDeEmisor({ legalName: "Razón Sintética, C.A.", rif: "J-00000000-1" })).toEqual([
       "Razón Sintética, C.A. · RIF J-00000000-1",
     ]);
+  });
+});
+
+describe("SDD-0687 §24 · el papel de una factura VES, en dólares con la tasa", () => {
+  // 3.650 Bs a 36,5 = USD 100; IVA 16 % = 584 Bs = USD 16; total 4.234 Bs =
+  // USD 116; abonado 2.117 Bs = USD 58; saldo 2.117 Bs = USD 58.
+  const ves = mkFactura({
+    currency: "VES",
+    fxRate: 36.5,
+    fxRateSource: "bcv",
+    // La fecha de la tasa (0495) es otra que la de emisión (2026-08-01).
+    fxRateValidOn: "2026-07-31",
+    ivaRate: 16,
+    base: 3650,
+    ivaAmount: 584,
+    total: 4234,
+    paid: 2117,
+    lines: [{ desc: "Flete LCL", qty: 1, unitPrice: 3650 }],
+  });
+
+  it("cada monto sale en USD con la tasa de la factura, nunca en bolívares", () => {
+    const t = textos(FacturaDocument({ invoice: ves }));
+    expect(t).toContain("USD 100,00"); // precio, monto de la línea y base
+    expect(t).toContain("USD 16,00"); // IVA
+    expect(t).toContain("USD 116,00"); // total
+    expect(t.join("")).toContain("-USD 58,00"); // abonado
+    expect(t).toContain("USD 58,00"); // saldo
+    for (const bs of ["VES 3.650,00", "VES 4.234,00", "VES 584,00", "VES 2.117,00"]) {
+      expect(t).not.toContain(bs);
+    }
+    expect(t.join(" ")).not.toContain("USD 4.234,00");
+  });
+
+  it("lleva la línea de referencia con el total en Bs, la tasa con su unidad, la fuente y la fecha DE LA TASA", () => {
+    const t = textos(FacturaDocument({ invoice: ves }));
+    expect(t).toContain("Referencia: total Bs. 4.234,00 a tasa 36,5000 Bs./USD (BCV, 31/07/2026)");
+    // Nunca la fecha de emisión en su lugar.
+    expect(t.join(" ")).not.toContain("(BCV, 01/08/2026)");
+  });
+
+  it("sin fecha de la tasa guardada, la referencia la omite (no pone la de emisión)", () => {
+    const t = textos(FacturaDocument({ invoice: { ...ves, fxRateValidOn: null } }));
+    expect(t).toContain("Referencia: total Bs. 4.234,00 a tasa 36,5000 Bs./USD (BCV)");
+  });
+
+  it("el pie dice que los montos están en USD con la tasa de la factura y la regla del redondeo", () => {
+    const pie = textos(FacturaDocument({ invoice: ves })).join("");
+    expect(pie).toContain(
+      "Los montos se expresan en USD, convertidos con la tasa de esta factura (emitida en VES). Las cifras en USD se redondean por renglón; prevalece el total.",
+    );
+    expect(pie).not.toContain("Los montos se expresan en VES.");
+  });
+
+  it("redondeo por renglón: tres líneas de 10 Bs a 36,5 suman USD 0,81 y la base sale USD 0,82; el pie lo explica", () => {
+    const tres = mkFactura({
+      currency: "VES",
+      fxRate: 36.5,
+      base: 30,
+      total: 30,
+      lines: [
+        { desc: "A", qty: 1, unitPrice: 10 },
+        { desc: "B", qty: 1, unitPrice: 10 },
+        { desc: "C", qty: 1, unitPrice: 10 },
+      ],
+    });
+    const t = textos(FacturaDocument({ invoice: tres }));
+    // 10 / 36,5 = 0,2739… → 0,27 por línea; 30 / 36,5 = 0,8219… → 0,82.
+    expect(t.filter((x) => x === "USD 0,27")).toHaveLength(6); // precio y monto de 3 líneas
+    expect(t.filter((x) => x === "USD 0,82").length).toBeGreaterThanOrEqual(2); // subtotal y total
+    expect(t.join("")).toContain("Las cifras en USD se redondean por renglón; prevalece el total.");
+    // No es un descuadre: en bolívares las líneas sí suman la base.
+    expect(t.join(" ")).not.toContain("Nota de control");
+  });
+
+  it("cantidad × precio no se recalcula en USD: el monto de la línea se convierte desde Bs", () => {
+    // 3 × 10 Bs = 30 Bs → USD 0,82, aunque el precio sale USD 0,27 y 3 × 0,27 = 0,81.
+    const f = mkFactura({ currency: "VES", fxRate: 36.5, base: 30, total: 30, lines: [{ desc: "X", qty: 3, unitPrice: 10 }] });
+    const t = textos(FacturaDocument({ invoice: f }));
+    expect(t).toContain("USD 0,27");
+    expect(t).toContain("USD 0,82");
+    expect(t).not.toContain("USD 0,81");
+  });
+
+  it("CNY: montos en USD con su tasa y referencia en yuanes con ¥/USD", () => {
+    const cny = mkFactura({
+      currency: "CNY",
+      fxRate: 7.2,
+      fxRateSource: "manual",
+      fxRateValidOn: "2026-08-02",
+      base: 720,
+      total: 720,
+      paid: 0,
+      lines: [{ desc: "Flete", qty: 1, unitPrice: 720 }],
+    });
+    const t = textos(FacturaDocument({ invoice: cny }));
+    expect(t).toContain("USD 100,00");
+    expect(t).not.toContain("CNY 720,00");
+    expect(t).toContain("Referencia: total ¥720,00 a tasa 7,2000 ¥/USD (manual, 02/08/2026)");
+    expect(t.join("")).toContain("convertidos con la tasa de esta factura (emitida en CNY)");
+  });
+
+  it("anulada en VES: lo abonado sale en USD con la tasa, no en Bs", () => {
+    const t = textos(FacturaDocument({ invoice: { ...ves, status: "anulada" } }));
+    expect(t.join("")).toContain("Lo abonado (USD 58,00) no se descuenta de tu saldo pendiente");
+    expect(t).not.toContain("Saldo pendiente");
+  });
+
+  it("descuadre en VES que en USD da lo mismo: la nota lo dice en Bs, con la diferencia", () => {
+    // Líneas 3.650,10 Bs y base 3.650,00 Bs: en USD las dos dan 100,00.
+    const d = mkFactura({
+      currency: "VES",
+      fxRate: 36.5,
+      base: 3650,
+      total: 3650,
+      lines: [{ desc: "Flete", qty: 1, unitPrice: 3650.1 }],
+    });
+    const t = textos(FacturaDocument({ invoice: d }));
+    expect(t).toContain(
+      "Nota de control: la suma de las líneas (Bs. 3.650,10) no coincide con la base de la factura (Bs. 3.650,00); diferencia Bs. 0,10. Prevalece el total emitido.",
+    );
+    expect(t.join(" ")).not.toMatch(/\(USD 100,00\) no coincide/);
+  });
+
+  it("descuadre en USD: la nota conserva su texto en USD", () => {
+    const d = mkFactura({ base: 2720, total: 2720, lines: [{ desc: "Flete", qty: 1, unitPrice: 2700 }] });
+    const t = textos(FacturaDocument({ invoice: d }));
+    expect(t).toContain(
+      "Nota de control: la suma de las líneas (USD 2.700,00) no coincide con la base de la factura. Prevalece el total emitido.",
+    );
+  });
+
+  it("no cambia lo guardado: los totales del cálculo siguen en la moneda de la factura", () => {
+    const t = calcularTotales(ves);
+    expect(t.total).toBe(4234);
+    expect(t.balance).toBe(2117);
+    expect(t.descuadre).toBe(false);
+  });
+
+  it("sin tasa: cada monto en Bs con «Sin tasa», nunca en USD ni con $", () => {
+    const sin = mkFactura({ currency: "VES", fxRate: null, base: 5220, total: 5220, paid: 0, lines: [{ desc: "Flete", qty: 1, unitPrice: 5220 }] });
+    const t = textos(FacturaDocument({ invoice: sin }));
+    expect(t).toContain("Bs. 5.220,00 · Sin tasa");
+    expect(t).toContain("Referencia: total Bs. 5.220,00 · Sin tasa");
+    expect(t.join(" ")).not.toMatch(/USD 5\.220|\$5\.220/);
+    expect(t.join("")).toContain(
+      "Factura emitida en VES sin tasa de cambio registrada: los montos se expresan en VES.",
+    );
+  });
+
+  it("USDT va en USD 1:1, sin línea de referencia", () => {
+    const usdt = mkFactura({ currency: "USDT", base: 80, total: 80, lines: [{ desc: "Flete", qty: 1, unitPrice: 80 }] });
+    const t = textos(FacturaDocument({ invoice: usdt }));
+    expect(t).toContain("USD 80,00");
+    expect(t.join(" ")).not.toContain("USDT 80,00");
+    expect(t.some((x) => x.startsWith("Referencia:"))).toBe(false);
+    expect(t.join("")).toContain("Los montos se expresan en USD (factura emitida en USDT, 1:1).");
+  });
+
+  it("USD queda igual que antes y sin línea de referencia", () => {
+    const t = textos(FacturaDocument({ invoice: mkFactura() }));
+    expect(t).toContain("USD 2.720,00");
+    expect(t.some((x) => x.startsWith("Referencia:"))).toBe(false);
+    expect(t.join("")).toContain("Los montos se expresan en USD.");
+  });
+
+  it("papelEnDolares: la referencia omite fuente y fecha si no se conocen", () => {
+    const p = papelEnDolares({ currency: "VES", fxRate: 36.5, fxRateSource: null, fxRateValidOn: null, total: 3650 });
+    expect(p.referencia).toBe("Referencia: total Bs. 3.650,00 a tasa 36,5000 Bs./USD");
+    expect(p.monto(3650)).toBe("USD 100,00");
   });
 });
