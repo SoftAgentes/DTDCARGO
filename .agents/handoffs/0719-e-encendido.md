@@ -124,10 +124,10 @@ Archivos leídos: `app/models/macro.rb`, `app/services/macros/execution_service.
 | Chatwoot real, VPS, bases | **NO EJECUTADO**, a propósito | ninguna conexión |
 | `pnpm verify` | **NO EJECUTADO** | el diff no toca producto |
 
-## PENDIENTES DE ESTA TAREA
+## PENDIENTES DE ESTA TAREA (corte histórico del 2026-12-01)
 
 1. Segunda vuelta de la revisión independiente sobre la cabeza nueva.
-2. **El mensaje de cierre del sistema** al pasar a resuelta: es de la PR D (decisión del Director). Hasta que exista, las
+2. **Criterio histórico, sustituido el 2026-12-06 en §9 del runbook.** **El mensaje de cierre del sistema** al pasar a resuelta: es de la PR D (decisión del Director). Hasta que exista, las
    filas 10 y 11 de §9 pasan con el caso Cerrado y «sin mensaje de cierre».
 3. Lo que solo el smoke confirma: NV-1, NV-3, NV-8, el lock y el rol del token en cada cuenta, que `/profile` responda
    (MFA obligatoria lo frenaría) y NV-2 por tramos.
@@ -167,3 +167,14 @@ rápido. Base: `main`, después de la PR D, que esta rama contiene.
   También podría citar en §6 «Medido» el tope de 40 MB del panel.
 - Los números de PR del runbook (#865 la B, #871 la C, #872 la D) salen del encargo y de los handoffs.
 - Claim liberado al cerrar. No se borró worktree ni rama.
+
+
+## Corrección de la revisión independiente E-1 / E-2 · 2026-12-06
+
+Worker de la tarea `task_97b2356824d9`. Origen de E `be2a9385e`, con D `e1bf752da`. Los recibos del 1 de diciembre documentan aquel corte.
+
+- **E-1.** En la fila 10 de la cabeza anterior, el caso cerrado sin mensaje podía aprobar. Las filas 10 (macro), 11 (Resolver) y 13 (segundo cierre) usan ahora el mismo veredicto. Se exige un único mensaje nuevo del sistema en el hilo del caso, con su número completo, y el estado Cerrado en el portal. La fila 12b verifica por separado que una respuesta pendiente en la reapertura mantiene abierto el caso y no añade un cierre.
+- **E-2.** §8.1, §8.4 y §8.5 cubren seis funciones de la 0576. El contrato compara todos los pares firma/MD5 de la consulta auxiliar con los del preflight. En el corte anterior faltaban `chatwoot_portal_estado_hilo(uuid, bigint)` y `portal_casos_listar()`.
+- **Control negativo.** Sobre el runbook de origen se observó la salida permisiva literal y la diferencia de cuatro pares frente a seis. En la tabla corregida se repuso temporalmente el veredicto PASÓ para cero cierres y, por separado, para el número ajeno. Cada mutante falló con «expected 'PASÓ' to be 'FALLÓ'». Cambiar un dígito de la huella de estado del hilo conservando seis filas también hizo fallar la comparación.
+- **Control positivo.** Restaurado el documento, `vitest run scripts/chatwoot/__tests__/runbook-soporte-casos.test.mjs scripts/chatwoot/__tests__/configurar-soporte-casos.test.mjs` pasó 35/35 con observaciones ficticias y API simulada. En PGlite pasó el contrato íntegro de la 0576 y se detectaron los tres mutantes seleccionados (cierre sin código, omitir la espera y permitir un único cierre durante toda la vida del caso). Resultado de ese filtro: 4/4 ejecutados, 100 fuera del filtro. ESLint del nuevo contrato, índice de 699 specs y `git diff --check` pasaron.
+- **Pendiente.** CI de la nueva cabeza, nueva revisión independiente y, en su ventana autorizada, el smoke observado en el portal y la bandeja. Las pruebas locales se hicieron sin servicios reales ni base compartida. La corrección solo cambia el runbook, su prueba documental y este handoff.
