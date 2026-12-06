@@ -179,31 +179,30 @@ describe("invoiceKpis", () => {
     expect(kpis.overdue).toBe(9000);
   });
 
-  it("SDD-0687 §20 · una factura VES no suma a los KPI en dólares: va aparte en bolívares", async () => {
+  it("SDD-0687 §23 · una factura VES suma en dólares con SU tasa; sin tasa queda fuera, en su moneda", async () => {
     const rows = [
       // USD vencida, saldo 1000
       { status: "emitida", currency: "USD", issued_at: `${YEAR}-02-01`, due_date: past, total_amount: 1000, paid_amount: 0, created_at: `${YEAR}-02-01` },
-      // VES vencida, saldo 5220 (bolívares, no dólares)
-      { status: "emitida", currency: "VES", issued_at: `${YEAR}-02-01`, due_date: past, total_amount: 5220, paid_amount: 0, created_at: `${YEAR}-02-01` },
-      // VES por vencer, abonada a medias
-      { status: "parcial", currency: "VES", issued_at: `${YEAR}-03-01`, due_date: future, total_amount: 1000, paid_amount: 400, created_at: `${YEAR}-03-01` },
+      // VES vencida, 5220 Bs a 36,5 = $143,01
+      { status: "emitida", currency: "VES", fx_rate: 36.5, issued_at: `${YEAR}-02-01`, due_date: past, total_amount: 5220, paid_amount: 0, created_at: `${YEAR}-02-01` },
+      // VES por vencer a 36,5: total 1000 Bs = $27,40; saldo 600 Bs = $16,44
+      { status: "parcial", currency: "VES", fx_rate: "36.5", issued_at: `${YEAR}-03-01`, due_date: future, total_amount: 1000, paid_amount: 400, created_at: `${YEAR}-03-01` },
+      // VES vencida SIN tasa: no suma; va aparte, en bolívares
+      { status: "emitida", currency: "VES", fx_rate: null, issued_at: `${YEAR}-02-01`, due_date: past, total_amount: 730, paid_amount: 0, created_at: `${YEAR}-02-01` },
     ];
     const kpis = await invoiceKpis(kpiStub(rows));
+    const sinTasa = [{ currency: "VES", amount: 730, documentos: 1 }];
     expect(kpis).toEqual({
-      billedYtd: 1000,
-      outstanding: 1000,
-      overdue: 1000,
-      otrasMonedas: {
-        billedYtd: { VES: 6220 },
-        outstanding: { VES: 5820 },
-        overdue: { VES: 5220 },
-      },
+      billedYtd: 1170.41,
+      outstanding: 1159.45,
+      overdue: 1143.01,
+      sinTasa: { billedYtd: sinTasa, outstanding: sinTasa, overdue: sinTasa },
     });
   });
 
   it("todo en cero sin facturas", async () => {
     const kpis = await invoiceKpis(kpiStub([]));
-    expect(kpis).toEqual({ billedYtd: 0, outstanding: 0, overdue: 0, otrasMonedas: { billedYtd: {}, outstanding: {}, overdue: {} } });
+    expect(kpis).toEqual({ billedYtd: 0, outstanding: 0, overdue: 0, sinTasa: { billedYtd: [], outstanding: [], overdue: [] } });
   });
 });
 
@@ -347,7 +346,7 @@ describe("SDD-0465 · facturas borradas fuera de los lectores", () => {
       { status: "emitida", issued_at: `${YEAR}-02-01`, due_date: past, total_amount: 700, paid_amount: 0, created_at: `${YEAR}-02-01`, deleted_at: null },
     ];
     const kpis = await invoiceKpis(kpiStub(rows));
-    expect(kpis).toEqual({ billedYtd: 700, outstanding: 700, overdue: 700, otrasMonedas: { billedYtd: {}, outstanding: {}, overdue: {} } });
+    expect(kpis).toEqual({ billedYtd: 700, outstanding: 700, overdue: 700, sinTasa: { billedYtd: [], outstanding: [], overdue: [] } });
   });
 });
 

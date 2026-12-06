@@ -197,8 +197,18 @@ cliente de la sesión. Las fotos se ven en el hilo; el PDF y el video se abren o
 ### 4.6 Cerrar el caso (S-10)
 
 - El botón «Resolver» de Chatwoot cierra el caso: `conversation_status_changed` → `resuelto` (ya existe).
-- Para que el botón diga lo que es, se crea en Chatwoot la **macro «Cerrar caso»**: envía el mensaje de
-  cierre al cliente y resuelve la conversación. La crea un guion idempotente por la API de cuenta
+- Para que el botón diga lo que es, se crea en Chatwoot la **macro «Cerrar caso (portal)»**, cuya única
+  acción es resolver la conversación. El mensaje de cierre no lo manda la macro: las macros de Chatwoot son de
+  toda la cuenta y una que escriba le hablaría también a clientes de WhatsApp o Instagram (revisión de la
+  #873). Lo escribe el sistema en el hilo del caso cuando la conversación pasa a resuelta (PR D), una vez por
+  cierre, con el código del caso.
+- **Regla de espera (PR D, revisiones de la #872).** Si el cliente reabrió el caso y su mensaje todavía no
+  llegó a Chatwoot (pendiente, enviándose, o recién enviado con archivos que aún se registran), un «Resolver»
+  que llegue con Chatwoot atrasado no cierra el caso ni escribe el mensaje de cierre: el caso sigue abierto
+  hasta que el mensaje llega y el agente vuelve a resolver. La espera cuenta solo lo que la cola todavía va a
+  mandar. No frenan el cierre: un mensaje `atascado` ni lo que espera detrás de él (esos ya avisan a los
+  administradores), los de una ficha borrada, los anteriores al corte de la cola o al último cierre, los que
+  vinieron de Chatwoot, y un mensaje sin texto ni archivos con más de 15 minutos (huérfano). La macro la crea un guion idempotente por la API de cuenta
   (`scripts/chatwoot/`), que corre el Director contra el VPS; no va en la migración.
 - Texto del mensaje de cierre: «Cerramos tu caso \<código\>. Si necesitas algo más sobre este mismo tema,
   respóndenos aquí dentro de los próximos 7 días y lo reabrimos.»
@@ -310,6 +320,28 @@ Pasa por `.claude/skills/revisar-datos-ve/SKILL.md` antes de pedir el encendido.
 
 ### Medido
 
+- NV-4: el `sharp` de este build no lee HEIC ni HEIF (solo AVIF entre los formatos HEIF), así que esas
+  fotos se guardan con sus metadatos. Medido con lo que declara el build y una cabecera HEIC, no con una foto
+  real de iPhone (PR C). Queda como riesgo aceptado hasta que la revisión de datos (§5) diga otra cosa.
+- NV-1, NV-3 y NV-8, por lectura del código público de Chatwoot v4.20.1 (PR D; falta el smoke): la API de
+  mensajes acepta `attachments[]` por multipart junto con `source_id` (hasta 15 adjuntos); el adjunto trae
+  `id`, `file_type`, `data_url` (enlace firmado del mismo host, sin sesión), `file_size` y `extension`, sin
+  nombre de archivo; la conversación acepta `custom_attributes` al crearla.
+- NV-2: el tope de 40 MB de Chatwoot aplica solo al widget web, no a la bandeja API; el tope real lo pone el
+  proxy del VPS. Sigue abierto hasta medirlo.
+- **Riesgo nuevo (PR D):** si la bandeja del portal tiene «lock to single conversation», Chatwoot devuelve la
+  conversación existente del contacto en vez de crear otra, y el segundo caso de un cliente no saldría. Se
+  comprueba en el VPS antes de encender.
+- Macro «Cerrar caso» (PR E, leído en el código de Chatwoot v4.20.1): todo mensaje saliente pasa por Liquid y
+  `conversation.custom_attribute.caso` está disponible, así que el cierre lleva el código. La macro global
+  pide token de administrador y aparece en todas las bandejas (WhatsApp e Instagram incluidas): el equipo la
+  usa solo en la del portal.
+- **NV-2, parte del panel:** con la configuración de fábrica (`MAXIMUM_FILE_UPLOAD_SIZE`), el panel de
+  Chatwoot no deja que el agente adjunte más de 40 MB. Para cumplir S-3 en el sentido equipo → cliente hay
+  que subir ese tope en el VPS; si no, el video del equipo queda en 40 MB. Lo decide Sam.
+- Encender por cliente no es posible: el interruptor es por tenant (PR E propone el tenant de prueba y una
+  ventana controlada en producción).
+- Migración del puente: `0576` (la `0575` la tiene la SDD-0687 en otra rama).
 - NV-6: la app móvil no usa este chat (ninguna referencia a los mensajes ni a los casos del portal fuera de
   `app/portal`, `lib/portal`, `app/studio` y `lib/studio`).
 - Chatwoot corre `v4.20.1-ce` con almacenamiento local (`infra/chatwoot/compose.yml`); el tope de subida no
@@ -341,7 +373,9 @@ La migración en producción y encender `soporte_casos` piden el OK nominal de S
 7. Un archivo no permitido o más pesado que el tope no entra, y cada lado se entera del motivo.
 8. Un archivo de otro cliente no se puede leer ni adjuntar: ni adivinando la ruta ni cambiando el id del hilo.
 9. Una foto JPEG subida con ubicación GPS queda guardada sin ella.
-10. «Resolver» o la macro «Cerrar caso» dejan el caso «Cerrado» en el portal.
+10. «Resolver» o la macro «Cerrar caso (portal)» dejan el caso «Cerrado» en el portal, y el cliente recibe el
+    mensaje de cierre con su número; en una conversación de WhatsApp la macro solo resuelve. Si el cliente
+    acababa de reabrir y su mensaje no ha llegado a Chatwoot, el caso no se cierra ni recibe el cierre.
 11. El cliente responde al día 6 y el caso se reabre en los dos lados; al día 8 no entra y se le ofrece un caso nuevo.
 12. El equipo cierra otra vez un caso reabierto, sin límite.
 13. El chat viejo se ve y no acepta mensajes.
@@ -363,7 +397,12 @@ Solo estas rutas cambian. Cualquier otra se agrega aquí antes de tocarla.
 - `lib/studio/chatwoot/portal.ts`, `portal-manejadores.ts`, `portal-conciliar.ts`, `router-api.ts`, `purga.ts`, `adjuntos.ts` (nuevo)
 - `app/api/chatwoot/webhook/route.ts`, `app/api/cron/chatwoot-reintentos/route.ts`
 - `lib/studio/feature-flags*` (catálogo del interruptor)
-- `scripts/chatwoot/` (macro «Cerrar caso»)
+- `app/studio/(app)/admin/feature-flags/_components/FeatureFlagsClient.tsx` y sus pruebas (`efecto-base.test.tsx`,
+  `feature-flags-catalog.test.ts`): la tarjeta del interruptor dice qué cambia (PR B, revisión de la #865)
+- `supabase/migrations-baseline.json` (la espera de la migración)
+- `supabase/pending-migration-symbol-declarations.json` (el gate de símbolos lo exige, PR C)
+- Los handoffs de cada PR: `.agents/handoffs/0719-*.md`
+- `scripts/chatwoot/` (macro «Cerrar caso (portal)»)
 - Las pruebas vecinas de cada archivo y `.agents/handoffs/0719-soporte-casos-con-archivos.md`
 
 ## 10. Riesgos

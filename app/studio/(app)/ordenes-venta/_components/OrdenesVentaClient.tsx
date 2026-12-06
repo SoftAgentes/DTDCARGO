@@ -4,10 +4,10 @@
  * OrdenesVentaClient — vista de operador de Órdenes de venta (SDD-0072).
  *
  * Header + 4 KPIs + "Nueva OV" + "Convertir estimado" + tabla de OV con
- * provenance ("viene de EST-…" / manual). La OV es el estimado CONFIRMADO y
+ * origen ("viene de EST-…" / manual). La OV es el estimado CONFIRMADO y
  * formal (gemela de la OC 0124, lado ventas).
  *
- * El detalle de una OV abre un drawer con provenance + edición del snapshot +
+ * El detalle de una OV abre un panel con trazabilidad + edición de datos +
  * transiciones de status + asignar/quitar prealertas (cajas físicas). Solo
  * tokens var(--*) + primitivas del Studio.
  */
@@ -94,11 +94,10 @@ export function OrdenesVentaClient({
               maxWidth: "72ch",
             }}
           >
-            La <strong>Orden de venta</strong> es el estimado confirmado y formal:
-            soporta la venta, carga la trazabilidad y (próximamente) dispara la
-            factura cuando la mercancía llega. Conviértela desde un{" "}
-            <strong>Estimado</strong> aceptado o créala manual para B2B y otros
-            servicios.
+            La <strong>Orden de venta</strong> formaliza la venta y reúne sus
+            prealertas y facturas vinculadas. Conviértela desde un{" "}
+            <strong>Estimado</strong> aceptado o créala manualmente para B2B y
+            otros servicios.
           </p>
         </div>
         <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
@@ -193,6 +192,7 @@ export function OrdenesVentaClient({
 // ════════════════════════════════════════════════════════════════
 
 const SO_GRID = "150px 1.5fr 1.1fr 120px 140px";
+const SO_MIN_WIDTH = 720;
 
 function OrdersTable({
   orders,
@@ -205,10 +205,17 @@ function OrdersTable({
 }) {
   return (
     <TableShell>
+      <style>{`
+        .studio-ov-cliente > :first-child { white-space: nowrap; }
+        @container studio-ordenes-venta (max-width: ${SO_MIN_WIDTH}px) {
+          .studio-ov-cliente { overflow-wrap: anywhere; }
+          .studio-ov-cliente > :first-child { white-space: normal; }
+        }
+      `}</style>
       <HeaderRow grid={SO_GRID}>
         <span>Código</span>
         <span>Cliente · destino</span>
-        <span>Provenance</span>
+        <span>Origen de la orden</span>
         <span style={{ textAlign: "right" }}>Total USD</span>
         <span style={{ textAlign: "right" }}>Estado</span>
       </HeaderRow>
@@ -227,6 +234,7 @@ function OrdersTable({
               padding: "14px 20px",
               alignItems: "center",
               width: "100%",
+              minWidth: SO_MIN_WIDTH,
               textAlign: "left",
               background: "transparent",
               border: 0,
@@ -246,14 +254,13 @@ function OrdersTable({
             >
               {so.sales_order_code}
             </code>
-            <div style={{ overflow: "hidden" }}>
+            <div className="studio-ov-cliente" style={{ overflow: "hidden" }}>
               <div
                 style={{
                   font: "600 12.5px/1.3 var(--f-sans)",
                   color: "var(--ink)",
                   overflow: "hidden",
                   textOverflow: "ellipsis",
-                  whiteSpace: "nowrap",
                 }}
               >
                 {so.client_name || "Sin nombre"}
@@ -319,11 +326,17 @@ function OrdersTable({
 function TableShell({ children }: { children: React.ReactNode }) {
   return (
     <div
+      role="region"
+      aria-label="Listado de órdenes de venta"
+      tabIndex={0}
       style={{
         background: "var(--bg-surface)",
         border: "1px solid var(--border)",
         borderRadius: "var(--r-lg)",
-        overflow: "hidden",
+        overflowX: "auto",
+        overscrollBehaviorX: "contain",
+        containerType: "inline-size",
+        containerName: "studio-ordenes-venta",
       }}
     >
       {children}
@@ -343,6 +356,7 @@ function HeaderRow({
       style={{
         display: "grid",
         gridTemplateColumns: grid,
+        minWidth: SO_MIN_WIDTH,
         gap: "var(--s-3)",
         padding: "var(--s-3) var(--s-5)",
         background: "var(--bg-elevated)",

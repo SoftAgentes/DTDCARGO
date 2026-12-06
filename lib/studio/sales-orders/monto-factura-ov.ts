@@ -10,8 +10,8 @@
  * - Sin tasa: el monto en SU moneda (`VES 5.220,00`) y la etiqueta «Sin tasa».
  *   Nunca `$` para una factura que no es USD (regla de la §20 de la 0687).
  *
- * Antes de aplicar la 0575 la RPC no trae `currency`: la factura se trata como
- * USD, el default de la columna, igual que se veía hasta hoy.
+ * La 0575 está aplicada (2026-12-02) y la RPC trae `currency`. Si una fila
+ * llegara sin moneda, se trata como USD, el default de la columna.
  *
  * Solo presentación: no se guarda ni se suma nada.
  */

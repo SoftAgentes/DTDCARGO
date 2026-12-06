@@ -1,8 +1,11 @@
 "use client";
 
+import { AvisoCobroEnDolares } from "@/app/studio/_components/AvisoCobroEnDolares";
+import { saldoParaCobroEnDolares } from "@/lib/shared/cobro-en-dolares";
 import { fechaCaracas } from "@/lib/shared/fechas-caracas";
 import { fmtAmount } from "@/lib/money";
 import { fmtMontoEnMoneda } from "@/lib/studio/montos-por-moneda";
+import { fmtDocEnDolares } from "@/lib/shared/montos-en-dolares";
 
 /**
  * Drawer del receivable (SDD-0041): datos de la factura + acciones de gestión
@@ -128,7 +131,7 @@ export function CobranzaDrawer({
     <>
     <DrawerShell
       title={inv.invoice_code}
-      subtitle={`${inv.client_name} · saldo ${fmtMontoEnMoneda(receivable.balance, inv.currency)}`}
+      subtitle={`${inv.client_name} · saldo ${fmtDocEnDolares(receivable.balance, inv)}`}
       onClose={onClose}
       pending={false}
       width={640}
@@ -211,7 +214,7 @@ export function CobranzaDrawer({
                 color: "var(--ink)",
               }}
             >
-              {fmtMontoEnMoneda(receivable.balance, inv.currency)}
+              {fmtDocEnDolares(receivable.balance, inv)}
             </div>
             {hoy && receivable.balance > 0 && (
               <EquivalenteBs
@@ -226,7 +229,7 @@ export function CobranzaDrawer({
           </div>
         </div>
 
-        <PendingReportsNotice invoiceId={inv.id} invoiceCode={inv.invoice_code} currency={inv.currency} />
+        <PendingReportsNotice invoiceId={inv.id} invoiceCode={inv.invoice_code} currency={inv.currency} fxRate={inv.fx_rate} />
 
         {/* Cobro */}
         {!showCobro ? (
@@ -399,7 +402,7 @@ export function CobranzaDrawer({
           />
           <Field
             label="Total / pagado"
-            value={`${fmtMontoEnMoneda(inv.total_amount, inv.currency)} / ${fmtMontoEnMoneda(inv.paid_amount, inv.currency)}`}
+            value={`${fmtDocEnDolares(inv.total_amount, inv)} / ${fmtDocEnDolares(inv.paid_amount, inv)}`}
             mono
           />
           <Field label="Embarque" value={inv.shipment_code ?? "—"} mono />
@@ -479,7 +482,10 @@ function CobroForm({
   onError: (m: string) => void;
   onDone: (receiptCode: string | undefined, fullyPaid: boolean) => void;
 }) {
-  const balance = receivable.balance;
+  const saldo = saldoParaCobroEnDolares({ currency: receivable.invoice.currency, fxRate: receivable.invoice.fx_rate, total: receivable.invoice.total_amount, paid: receivable.invoice.paid_amount });
+  const original = !saldo.ok && (saldo.motivo === "sin-tasa" || saldo.motivo === "saldo-redondea-a-cero");
+  const balance = saldo.ok ? saldo.usdSaldo : original ? saldo.saldoFactura : 0;
+  const cobroCurrency = original ? saldo.moneda : "USD";
   const today = fechaCaracas();
   const [amount, setAmount] = useState<string>(String(balance));
   const [cashAccountId, setCashAccountId] = useState<string>(
@@ -519,15 +525,16 @@ function CobroForm({
       }}
     >
       <div className="studio-eyebrow">Registrar cobro</div>
+      <AvisoCobroEnDolares mensajeOriginal={original ? saldo.mensaje : null} sinSaldo={balance <= 0} />
 
       <div>
         <label className="studio-label" htmlFor="cob-amount">
-          Monto a cobrar ({receivable.invoice.currency})
+          Monto a cobrar ({cobroCurrency})
         </label>
         <NumericInput
           id="cob-amount"
           type="currency"
-          currency={receivable.invoice.currency === "VES" ? "VES" : "USD"}
+          currency={cobroCurrency}
           min={0}
           max={balance}
           placeholder="0.00"
@@ -544,7 +551,7 @@ function CobroForm({
           >
             {amt >= balance - 1e-6
               ? "Cobro total · salda la factura."
-              : `Abono parcial · quedan ${fmtMontoEnMoneda(balance - amt, receivable.invoice.currency)} pendientes.`}
+              : `Abono parcial · quedan ${fmtMontoEnMoneda(balance - amt, cobroCurrency)} pendientes.`}
           </p>
         )}
       </div>
@@ -772,6 +779,7 @@ function CobroForm({
             onError("");
             const r = await registerCollection(receivable.invoice.id, {
               amount: amt,
+              amountCurrency: original ? "original" : "USD",
               cashAccountId,
               method,
               receivedAt,
@@ -1049,7 +1057,7 @@ function HistorySection({
                     color: "var(--ink)",
                   }}
                 >
-                  {fmtMontoEnMoneda(r.amount, r.currency)}
+                  {fmtDocEnDolares(r.amount, r)}
                 </div>
                 <Link
                   href={`/studio/cobranzas/recibo/${encodeURIComponent(r.receipt_code)}`}
