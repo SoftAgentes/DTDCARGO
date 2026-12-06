@@ -1,3 +1,4 @@
+import { StatusIcon } from "@/components/StatusIcon";
 import { pesoLegible } from "@/lib/portal/soporte-casos/archivos";
 import { COPY } from "@/lib/portal/soporte-casos/copy";
 import type { ArchivoDelHilo, MensajeDelCaso } from "@/lib/portal/soporte-casos/lecturas";
@@ -33,6 +34,14 @@ export function HiloDelCaso({ mensajes }: { mensajes: MensajeDelCaso[] }) {
               >
                 {m.cuerpo}
               </div>
+            )}
+            {(m.archivosNoDisponibles || (!m.cuerpo.trim() && m.archivos.length === 0)) && (
+              <p role="status" className="flex max-w-[90%] items-start gap-2 rounded-[10px] bg-grey-100 px-3 py-2 text-[13px] text-grey-700">
+                <span className={m.archivosNoDisponibles ? "text-status-danger" : "text-grey-700"}>
+                  <StatusIcon tone={m.archivosNoDisponibles ? "danger" : "info"} />
+                </span>
+                <span>{m.archivosNoDisponibles ? "No pudimos consultar los archivos de este mensaje. Vuelve a cargar para reintentar." : "Los archivos de este mensaje todavía no están disponibles. Vuelve a cargar para consultar su estado."}</span>
+              </p>
             )}
             {m.archivos.length > 0 && (
               <ul className={`flex max-w-[90%] flex-wrap gap-2 ${delEquipo ? "justify-start" : "justify-end"}`}>

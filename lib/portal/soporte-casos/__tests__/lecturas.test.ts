@@ -147,7 +147,7 @@ describe("leerHiloDelCaso", () => {
     expect(deposito.lecturas.flatMap((l) => l.rutas)).toEqual([]);
   });
 
-  it("un mensaje sin texto y sin archivos no se pinta; con archivos, sí", async () => {
+  it("un mensaje sin texto conserva su lugar mientras se registran archivos", async () => {
     const caso = await crear(SESION_A, "Caja rota");
     const vacio = { id: "m-vacio", tenant_id: TENANT_A, conversation_id: caso.hiloId, direction: "in", body: "", author_name: "A", sent_at: "2026-12-01T18:00:00.000Z", external_msg_id: "portal:x:1" };
     const soloArchivo = { ...vacio, id: "m-archivo", sent_at: "2026-12-01T19:00:00.000Z", external_msg_id: "portal:x:2" };
@@ -155,7 +155,7 @@ describe("leerHiloDelCaso", () => {
     adjuntar(TENANT_A, caso.hiloId, "m-archivo", "foto.pdf");
 
     const hilo = await leerHiloDelCaso(base.admin, deposito, { tenantId: TENANT_A, hiloId: caso.hiloId });
-    expect(hilo!.map((m) => m.id)).not.toContain("m-vacio");
+    expect(hilo!.map((m) => m.id)).toContain("m-vacio");
     expect(hilo!.find((m) => m.id === "m-archivo")!.archivos).toHaveLength(1);
   });
 
