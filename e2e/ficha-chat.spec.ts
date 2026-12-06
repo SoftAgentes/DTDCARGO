@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { requiereSupabase } from "./_helpers/supabase";
+import { chatwootOriginFromEnv } from "../lib/runtime/chatwoot-origin";
 
 /**
  * SDD-0585 · paso 2.6 · QA de navegadores de la Ficha DTD (`/studio/ficha-chat`),
@@ -9,7 +10,7 @@ import { requiereSupabase } from "./_helpers/supabase";
  *  - el proxy NO la manda al login (E2-D29): el login no se deja enmarcar y el
  *    marco quedaría en blanco;
  *  - pinta «Inicia sesión en Studio», con un enlace que abre otra pestaña;
- *  - solo el chat la puede enmarcar (E2-D28): `frame-ancestors` con el origen
+ *  - Studio y el chat la pueden enmarcar (SDD-0680): `frame-ancestors` con self y el origen
  *    del chat y sin `X-Frame-Options`. Desde otro origen el navegador la bloquea.
  *
  * Corre en chromium, mobile-chrome y mobile-safari (WebKit). Firefox no está
@@ -28,12 +29,16 @@ test.describe("SDD-0585 · Ficha DTD en el navegador", () => {
     await expect(abrir).toHaveAttribute("href", "/studio/login");
   });
 
-  test("cabeceras: solo el chat la enmarca, sin X-Frame-Options", async ({ request }) => {
+  test("cabeceras: solo Studio y el chat la enmarcan, sin X-Frame-Options", async ({ request }) => {
     requiereSupabase();
     const r = await request.get("/studio/ficha-chat", { maxRedirects: 0 });
     expect(r.status()).toBe(200);
     const csp = r.headers()["content-security-policy"] ?? "";
-    expect(csp).toMatch(/frame-ancestors https?:\/\/[^\s;']+/);
+    // SDD-0680: validar toda la directiva y su unicidad, sin ampliar orígenes.
+    const ancestros = csp.split(";").map((d) => d.trim())
+      .filter((d) => /^frame-ancestors(?:\s|$)/i.test(d))
+      .map((d) => d.replace(/^frame-ancestors/i, "frame-ancestors"));
+    expect(ancestros).toEqual([`frame-ancestors 'self' ${chatwootOriginFromEnv()}`]);
     expect(csp).not.toContain("frame-ancestors 'none'");
     expect(r.headers()["x-frame-options"]).toBeUndefined();
   });
