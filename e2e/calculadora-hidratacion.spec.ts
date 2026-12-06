@@ -55,7 +55,8 @@ test.describe("hidratación · tocar la calculadora antes de que React llegue", 
     await escribir(panel.locator('input[placeholder="12"]'), "12");
 
     // 12 m³ × $850. Si el tecleo se perdió, acá sigue el estado vacío.
-    await expect(panel).toContainText("10,200");
+    // SDD-0687 §17.4: importe exacto, agrupación VE y sin decimales en filas enteras.
+    await expect(panel.getByText("$10.200", { exact: true }).first()).toBeVisible();
   });
 
   test("el toggle tocado antes del JS igual abre el consolidado", async ({
@@ -80,6 +81,7 @@ test.describe("hidratación · tocar la calculadora antes de que React llegue", 
     await expect(panel).toBeVisible();
 
     await escribir(panel.locator('input[placeholder="12"]'), "4");
-    await expect(panel).toContainText("2,320");
+    // SDD-0687 §17.4: mismo importe y formato en consolidado.
+    await expect(panel.getByText("$2.320", { exact: true }).first()).toBeVisible();
   });
 });
