@@ -70,7 +70,7 @@ export function TarjetaPausa({ pausa, accion }: { pausa: LecturaPausa; accion: (
         <input type="hidden" name="pausar" value={pausar ? "si" : "no"} />
         <label style={{ display: "block", font: "400 13px/1.4 var(--f-sans)" }}>
           Motivo (obligatorio, sin datos personales)
-          <textarea name="motivo" required maxLength={500} rows={2} style={{ display: "block", width: "100%", marginTop: 4 }} />
+          <textarea name="motivo" required maxLength={500} rows={2} className="studio-input" style={{ display: "block", marginTop: "var(--s-1)" }} />
         </label>
         {pausar ? null : (
           <label style={{ display: "block", font: "400 13px/1.4 var(--f-sans)", marginTop: 8 }}>
@@ -78,7 +78,7 @@ export function TarjetaPausa({ pausa, accion }: { pausa: LecturaPausa; accion: (
           </label>
         )}
         <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
-          <button type="submit" className="studio-btn-primary">
+          <button type="submit" className="studio-btn studio-btn-primary" style={{ minHeight: 44 }}>
             {pausar ? "Pausar la oficina" : "Despausar la oficina"}
           </button>
         </div>

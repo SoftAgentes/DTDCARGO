@@ -316,6 +316,16 @@ describe("pausa · la tarjeta", () => {
     expect(html).toMatch(/<textarea name="motivo" required=""/);
   });
 
+  it("usa el campo del Studio para el motivo y un botón primario de al menos 44 px", () => {
+    const html = pintar({ ok: true, pausada: false, vigente: vigente(false) });
+    const tarjeta = document.createElement("div");
+    tarjeta.innerHTML = html;
+    const boton = tarjeta.querySelector("button");
+    expect(tarjeta.querySelector('textarea[name="motivo"]')).toHaveClass("studio-input");
+    expect(boton).toHaveClass("studio-btn", "studio-btn-primary");
+    expect(parseFloat(boton?.style.minHeight ?? "")).toBeGreaterThanOrEqual(44);
+  });
+
   it("pausada: ofrece DESPAUSAR, con la casilla de confirmación obligatoria", () => {
     const html = pintar({ ok: true, pausada: true, vigente: vigente(true) });
     expect(html).toContain("La oficina está PAUSADA.");
