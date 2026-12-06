@@ -60,7 +60,7 @@ import {
 import { VolumeBars, Donut, Progress, HeaderRow, gradoDeTinta, type DonutSlice } from "./charts";
 import { BuilderView } from "./BuilderView";
 import { fmtUsd, fmtUsdCompact } from "@/lib/money";
-import { kpiSubOtrasMonedas } from "@/app/studio/_components/KpiSubOtrasMonedas";
+import { kpiSubSinTasa } from "@/app/studio/_components/KpiSubSinTasa";
 import { IngresoDelPeriodoCard } from "@/app/studio/(app)/contabilidad/_components/IngresoDelPeriodoCard";
 
 type Category = "op" | "com" | "con" | "build" | "mix";
@@ -1762,10 +1762,10 @@ export function CashflowView({ cashflow }: { cashflow: CashflowReport }) {
     cashflow.totalBilled > 0 ||
     cashflow.totalCollected > 0 ||
     cashflow.outstanding > 0 || sinTasa > 0 ||
-    Object.keys(cashflow.outstandingOtras ?? {}).length > 0;
-  // SDD-0687 §20 · un vencido solo en otra moneda también pide cobro.
+    (cashflow.outstandingSinTasa ?? []).length > 0;
+  // SDD-0687 §23 · un vencido sin tasa también pide cobro, aunque no sume.
   const hayVencido =
-    cashflow.overdue > 0 || Object.keys(cashflow.overdueOtras ?? {}).length > 0;
+    cashflow.overdue > 0 || (cashflow.overdueSinTasa ?? []).length > 0;
   if (!hasData) {
     return (
       <EmptyState
@@ -1790,10 +1790,10 @@ export function CashflowView({ cashflow }: { cashflow: CashflowReport }) {
       >
         <KpiCard value={fmtUsdCompact(cashflow.totalBilled)} label={ROTULO_FACTURADO_CON_IVA} sub={(cashflow.facturasSinTasa ?? 0) > 0 ? "subtotal conocido del período" : "en el período"} />
         <KpiCard value={fmtUsdCompact(cashflow.totalCollected)} label="Cobrado" sub={(cashflow.recibosSinTasa ?? 0) > 0 ? "subtotal conocido del período" : "en el período"} />
-        {/* SDD-0687 §20: por cobrar y vencido son solo facturas USD; las otras
-            monedas van aparte, sin convertir. */}
-        <KpiCard value={fmtUsdCompact(cashflow.outstanding)} label="Por cobrar" sub={kpiSubOtrasMonedas("saldo vivo total", cashflow.outstandingOtras, { max: 0 })} />
-        <KpiCard value={fmtUsdCompact(cashflow.overdue)} label="Vencido" sub={kpiSubOtrasMonedas("saldo vivo", cashflow.overdueOtras, { max: 0 })} status={hayVencido ? { tono: "danger", texto: "Requiere cobro" } : undefined} />
+        {/* SDD-0687 §23: por cobrar y vencido en USD, con la tasa de cada
+            factura; lo que no tiene tasa va aparte, en su moneda. */}
+        <KpiCard value={fmtUsdCompact(cashflow.outstanding)} label="Por cobrar" sub={kpiSubSinTasa("saldo vivo total", cashflow.outstandingSinTasa)} />
+        <KpiCard value={fmtUsdCompact(cashflow.overdue)} label="Vencido" sub={kpiSubSinTasa("saldo vivo", cashflow.overdueSinTasa)} status={hayVencido ? { tono: "danger", texto: "Requiere cobro" } : undefined} />
       </div>
 
       <Card eyebrow="Facturado contra cobrado" title="Serie mensual · USD">

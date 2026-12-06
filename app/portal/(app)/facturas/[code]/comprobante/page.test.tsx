@@ -136,3 +136,54 @@ describe("/portal/facturas/[code]/comprobante · rótulo de la tasa (SDD-0687 §
     if (fuente !== "bcv") expect(screen.queryByText(/BCV/)).toBeNull();
   });
 });
+
+describe("/portal/facturas/[code]/comprobante · en dólares, con la tasa (SDD-0687 §24)", () => {
+  it("una factura VES con tasa: montos en USD y una línea de referencia con el total en Bs y la tasa", async () => {
+    // 3.650 Bs a 36,5 = USD 100; pagado 1.825 Bs = USD 50; saldo USD 50.
+    h.factura = detalle({
+      currency: "VES",
+      fxRate: 36.5,
+      fxRateSource: "bcv",
+      fxRateValidOn: "2026-08-31",
+      base: 3650,
+      total: 3650,
+      paid: 1825,
+      lines: [{ desc: "Flete LCL", qty: 1, unitPrice: 3650 }],
+    });
+    await abrir();
+    expect(screen.getAllByText("USD 100,00").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("USD 50,00")).toHaveLength(2);
+    expect(screen.queryByText("VES 3.650,00")).toBeNull();
+    expect(screen.queryByText("USD 3.650,00")).toBeNull();
+    expect(
+      screen.getByText("Referencia: total Bs. 3.650,00 a tasa 36,5000 Bs./USD (BCV, 31/08/2026)"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Los montos se expresan en USD, convertidos con la tasa de esta factura (emitida en VES). Las cifras en USD se redondean por renglón; prevalece el total.",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("sin fecha de la tasa guardada, la referencia la omite", async () => {
+    h.factura = detalle({ currency: "VES", fxRate: 36.5, fxRateSource: "bcv", fxRateValidOn: null, base: 3650, total: 3650, paid: 0, lines: [] });
+    await abrir();
+    expect(screen.getByText("Referencia: total Bs. 3.650,00 a tasa 36,5000 Bs./USD (BCV)")).toBeInTheDocument();
+  });
+
+  it("sin tasa: cada monto en Bs con «Sin tasa», nunca en USD ni con $", async () => {
+    h.factura = detalle({ currency: "VES", fxRate: null, base: 3650, total: 3650, paid: 0, lines: [] });
+    await abrir();
+    expect(screen.getAllByText("Bs. 3.650,00 · Sin tasa").length).toBeGreaterThan(0);
+    expect(screen.getByText("Referencia: total Bs. 3.650,00 · Sin tasa")).toBeInTheDocument();
+    expect(screen.queryByText(/USD 3\.650/)).toBeNull();
+    expect(screen.queryByText(/\$3\.650/)).toBeNull();
+  });
+
+  it("una factura USD no lleva línea de referencia y su pie dice USD", async () => {
+    h.factura = detalle();
+    await abrir();
+    expect(screen.queryByText(/^Referencia:/)).toBeNull();
+    expect(screen.getByText("Los montos se expresan en USD.")).toBeInTheDocument();
+  });
+});

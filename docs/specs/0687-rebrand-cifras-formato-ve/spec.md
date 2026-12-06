@@ -1319,6 +1319,8 @@ Pruebas: `lib/shared/__tests__/tasa-fuente.test.ts`, `ExchangeRatesSection.test.
 
 ## 20. Enmienda: facturas en bolívares, sin `$` ni sumas mezcladas (2026-12-01)
 
+> Reemplazada en lo que se muestra por la §23 (facturas en dólares, con su tasa).
+
 **Decisión de Sam (2026-12-01, textual):** «lo arreglas después, pero no puede
 ir con signo de dólar, tiene que ir en bolívares». Encontrado en el recorrido
 de prueba sobre `main` 21f9618f; ya estaba así antes del rebrand.
@@ -1441,3 +1443,452 @@ Quedó anotado como fuera de alcance en la §20.
 `lib/studio/sales-orders/{queries,monto-factura-ov}.ts`,
 `app/studio/(app)/ordenes-venta/_components/{OvDrawer,MontoFacturaOv}.tsx`,
 las pruebas de arriba, esta spec y `.agents/handoffs/ov-facturas-en-dolares.md`.
+
+### 21.1 Aplicación en producción y cierre (2026-12-02)
+
+- **OK literal de Sam:** «OK nominal: aplica la 0575 (Recomendado)».
+- **Aplicada** en el servidor propio por el Director: COMMIT el
+  2026-12-02 03:00:28Z, la migración y su fila del ledger en una sola
+  transacción. Verificación PASÓ: una fila en el ledger con `name`
+  `0575_ov_facturas_moneda_y_tasa`, md5 `81bbd0116605635657672977d9735c96`,
+  6726 bytes, cuerpos vivos iguales al repo.
+- **Evidencia:** `/srv/ops/evidencias/apply-0575-dtd-cargo-20261202T030027Z`
+  (en el VPS).
+- **Merge de la #868** a `main`: `8c8289d4d`, 2026-12-02 03:00:34Z, segundos
+  después del COMMIT (orden migrate-first cumplido).
+- **Cierre (runbook §6):** espera retirada de `pendingBelowCutoff` y archivo
+  sellado en `supabase/migrations.lock.json` (sha256 `729abdd1…`, md5 y bytes
+  de arriba) con `retirar-espera.mjs`; el `.sql` no se tocó. Los comentarios
+  fuera del `.sql` que hablaban de «antes de aplicar la 0575» se reescribieron
+  al comportamiento vigente.
+
+## 22. Enmienda: Tesorería en dólares, pantallas y formularios (2026-12-01)
+
+**Principio de Sam (2026-12-01, textual):** «Todo el sistema tiene que ser en
+dólares. Si nosotros metemos a un proveedor (como lo hace QuickBooks), por
+ejemplo en yuanes, automáticamente está el factor yuanes, pero se convierte a
+dólares con una tasa que pongamos. Igual pasa con los bolívares: solamente si
+se requiere alguna factura fiscal es que se va a transformar a bolívares.
+Mientras tanto, todo el sistema de visualización va a ser en dólares y los
+reportes en dólares.» Decisiones del mismo día, vía Dir_DTD: documentos sin
+tasa → «Mostrar "Sin tasa"»; formularios «Nueva CxP» y «Registrar pago» →
+«Solo dólares», con el modelo QuickBooks de abajo (Sam no lo objetó).
+
+### 22.1 Pantallas (PR #866, ya en `main`)
+
+- Cola de CxP, tab «Pagos», drawer de la CxP y KPI en USD, calculados en el
+  servidor con el conversor canónico (`usdOrNull` / `sumarEnUsd`, SDD-0572) y
+  la tasa guardada en cada documento. Nada se convierte en el navegador.
+- Documento en VES o CNY sin tasa guardada: el monto va en su moneda con su
+  símbolo (`Bs. 5.000,00`, `¥700,00`) y la etiqueta «Sin tasa», nunca con `$`;
+  queda fuera de los totales en USD y se cuenta aparte («N sin tasa, fuera del
+  total»). «Vencido» avisa sus vencidas sin tasa y la alerta se decide con USD
+  más ese conteo.
+
+### 22.2 Formularios (esta enmienda)
+
+1. El documento se registra en su moneda (USD, VES, CNY o USDT). Fuera de USD y
+   USDT lleva tasa (Bs. o ¥ por USD): la escrita o, si se deja vacía, la
+   vigente del catálogo (regla de la SDD-0569, sin cambios). Con la tasa vacía
+   el formulario dice cuál se usará («Se usará la tasa vigente: 36,5000 (BCV,
+   28/11/2026)»), calcula con ella el equivalente y la envía como
+   `fxRate: null`: el servidor congela la vigente con su fuente, fecha e
+   `is_override = false`. La escrita va como hoy (`manual`, override).
+   La que se anuncia es la misma que congelará el servidor: `page.tsx` pasa
+   las 30 filas más recientes de `fx_rates` por moneda (`tasasRecientes`) y el
+   cliente aplica la regla exacta de `fx_rate_on` (0495) a la fecha de emisión
+   en pantalla (`tasaVigenteEn`): la fecha más reciente <= emisión y, ese día,
+   bcv > manual > operacion. Así no se anuncia una tasa con «Fecha Valor»
+   posterior (la del BCV de la tarde suele ser el día hábil siguiente) ni la
+   de hoy para una CxP con fecha pasada. Si ninguna fila es <= emisión, dice
+   «La tasa la fija el servidor al guardar.», sin cifra ni equivalente, y deja
+   guardar: el servidor la resuelve o la rechaza en el campo.
+2. El campo de monto lleva el símbolo real de la moneda (`$`, `Bs.`, `¥`,
+   `USDT`), nunca `$` sobre bolívares o yuanes (`NumericInput` suma `CNY` y
+   `USDT`).
+3. Debajo del monto se ve, en vivo, el equivalente en USD con `usdOrNull`
+   (`≈ $1.000,00`).
+4. «Registrar pago» contra una CxP en otra moneda: el pago hereda moneda y tasa
+   de la CxP (RPC de la 0533, sin cambios). El aviso del abono dice
+   «quedan $X (Bs. Y) pendientes»: USD con el original como referencia.
+5. Sin tasa no se guarda, y el motivo va debajo del campo. El servidor exige
+   alguna tasa, no una escrita a mano (`tasaDelDocumento` + `validateBillInput`,
+   SDD-0569, sin cambios): en «Nueva CxP» solo se bloquea si no hay ni tasa
+   escrita ni ninguna fila del catálogo de esa moneda; el formulario no llama al servidor,
+   lleva el foco al campo de la tasa (`aria-invalid` + `aria-describedby`) y un
+   `Aviso` de error junto al botón lo anuncia. En «Registrar pago» la acción
+   `registerPaymentFor` rechaza, antes de la RPC, una CxP en VES o CNY sin tasa
+   guardada (`errorPagoSinTasa`, que dice también qué hacer: anularla y
+   registrarla de nuevo con su tasa si no tiene pagos; si ya tiene pagos, avisar
+   a administración, porque hace falta corregir la tasa de la CxP y hoy no se
+   puede desde el Studio: no hay edición de la CxP y Admin › Tasas solo toca
+   `fx_rates`); el formulario lo dice en el campo, sin dejar confirmar. Si
+   el servidor rechaza el monto, el detalle va en el campo con el foco y el error
+   general solo apunta a él. Las acciones devuelven además `fieldErrors`.
+6. Placeholders con coma decimal: `0,00` y `ej. 36,50`.
+7. **Efecto visual fuera de Tesorería:** `NumericInput` calcula el margen
+   izquierdo con el largo del símbolo (`max(30, 20 + 8 × largo)`). Los campos
+   en `Bs.` pasan de 30 px a 44 px también en Cobranzas y Facturación
+   (`CobranzaDrawer`, `InvoiceDetailClient`, `InvoiceDrawer`); los de `$` no
+   cambian.
+
+**No cambia:** lo que se guarda (monto en la moneda del documento, `fx_rate`
+congelada), el asiento contable ni las RPC. Sin migraciones.
+
+**Pruebas:**
+`app/studio/(app)/tesoreria/_components/BillDrawer.formularios-en-dolares.test.tsx`
+y dos casos nuevos en `lib/studio/treasury/__tests__/treasury-payments.test.ts`.
+Mutantes que deben fallar: guardar sin tasa (cliente y servidor), `$` sobre
+VES/CNY, equivalente mal convertido, mandar la vigente como escrita, bloquear
+con vigente, perder el foco o el `aria-describedby`, repetir el error arriba y
+el mensaje sin salida.
+
+**Allowlist exacta (22.2):**
+`app/studio/(app)/tesoreria/_components/{BillDrawer.tsx,monto-en-usd.ts,BillDrawer.formularios-en-dolares.test.tsx}`,
+`app/studio/(app)/tesoreria/{actions.ts,page.tsx}`, `lib/studio/fx-rates.ts`
+(`tasasRecientes`, solo lectura) y su prueba `lib/studio/__tests__/fx-rates.test.ts`,
+`app/studio/(app)/tesoreria/_components/TesoreriaClient.tsx`,
+`app/studio/_components/ui/NumericInput.tsx`,
+`app/studio/(app)/__tests__/avisos-finanzas-contract.test.ts` (BillDrawer pasa
+de 2 a 3 avisos),
+`lib/studio/treasury/{treasury-actions,types}.ts`,
+`lib/studio/treasury/__tests__/treasury-payments.test.ts`, esta spec y
+`.agents/handoffs/tesoreria-formularios-en-dolares.md`.
+
+## 23. Enmienda: facturas en dólares, con su tasa (2026-12-01, noche)
+
+**Reemplaza la §20 en lo que se muestra.** La §20 (PR #861) puso las facturas
+VES en bolívares; esta enmienda las pasa a dólares.
+
+**Decisión de Sam (2026-12-01, noche):** las facturas en VES de Facturación
+(Studio) y del Portal se ven «En dólares, con su tasa»: el equivalente en USD
+convertido con la tasa guardada en cada factura (`fx_rate`). Todo el sistema
+se muestra en dólares hacia los clientes; los bolívares solo existen en algunos
+reportes y en la facturación fiscal, que no se está implementando.
+
+**Principio, textual de Sam (2026-12-01, autorizado como regla y registrado en
+[project-rules.md](../../engineering/project-rules.md#dinero-todo-el-sistema-en-dólares)):**
+«Todo el sistema tiene que ser en dólares. Si nosotros metemos a un proveedor
+(como lo hace QuickBooks), por ejemplo en yuanes, automáticamente está el
+factor yuanes, pero se convierte a dólares con una tasa que pongamos. Igual
+pasa con los bolívares: solamente si se requiere alguna factura fiscal es que
+se va a transformar a bolívares. Mientras tanto, todo el sistema de
+visualización va a ser en dólares y los reportes en dólares. Va a haber
+algunos reportes que podamos pedir que sean en bolívares o que se reflejen en
+yuanes, pero son solo reportes; para eso hay que agregar la información.
+Solamente cuando se haga el informe se calcula el dólar, el bolívar o el yuan
+como esté.»
+
+**Regla (solo presentación y agregación en pantalla; lo que se guarda no
+cambia):**
+
+1. Cada cifra de una factura VES o CNY se muestra en USD con la tasa guardada
+   en ESA factura (conversor canónico `usdOrNull`/`sumarEnUsd`, SDD-0572).
+   USDT vale 1:1. Nunca la tasa del día. Helper de pantalla:
+   `lib/shared/montos-en-dolares.ts` (`fmtDocEnDolares`, `sumarEnDolares`,
+   `avisoSinTasa`); en el Portal, `lib/portal/facturas-en-dolares.ts`.
+2. **Sin tasa** (misma regla y mismo formato que Tesorería, PR #866): el monto
+   va en su moneda original con su símbolo y la etiqueta «Sin tasa»
+   (`Bs. 5.220,00 · Sin tasa`, `¥300,00 · Sin tasa`; el símbolo sale de
+   `formatCurrency`), nunca con `$` ni `USD`, y queda fuera de los totales en
+   dólares con el aviso «Sin tasa, fuera del total: Bs. 5.220,00 (1
+   factura)». Un vencido sin tasa sigue marcando «Requiere cobro».
+3. KPI del Studio en USD con la tasa de cada factura: Facturación («Facturado
+   YTD», «Por cobrar», «Vencido»), Cobranzas («Por cobrar», «Vencido», «En
+   promesa»; la tasa de cobro no cambia), Dashboard («Saldo por cobrar») y
+   Reportes → Facturado contra cobrado («Por cobrar», «Vencido»).
+   `InvoiceKpis.otrasMonedas` y `CollectionKpis.otrasMonedas` pasan a
+   `sinTasa`.
+4. Portal: las facturas se pasan a dólares UNA vez, al leerlas
+   (`listMyInvoicesForPrincipal` → `facturasEnDolares`), así Mis facturas,
+   Finanzas, Inicio (Norte y simple), el estado de cuenta y su PDF dicen lo
+   mismo. Una factura sin tasa nunca decide la moneda de las cifras (si todas
+   están sin tasa, las cifras van en USD en 0 y la deuda aparte). El detalle
+   de la factura muestra sus cifras en USD con la tasa de la factura y lo dice
+   («Los montos están en dólares, convertidos con la tasa de esta factura»).
+5. Estado de cuenta del cliente en el Studio: mismo paso (`filasParaLedger` →
+   `facturasEnDolares`); el aviso del libro dice cuántas facturas quedaron
+   fuera por no tener tasa (`avisoFueraDelLibro`).
+
+**Se conserva en la moneda de la factura (formularios que escriben o confirman
+un monto en esa moneda; cambiarlos altera lo que se guarda o lo que se
+compara):** el modal «Registrar cobro» y su aviso de abono
+(`InvoiceDetailClient`), el abono parcial del drawer de Cobranzas, el aviso de
+reportes pendientes (`PendingReportsNotice`), «Identificar pago», el drawer de
+creación de la factura (`InvoiceDrawer`), la revisión de pagos reportados por
+el cliente (`StudioInvoicePaymentReports`) y, en el Portal, «Reportar pago»,
+la aceptación de la pre-orden y su puerta. Usan `fmtMontoEnMoneda` (sigue en
+`lib/studio/montos-por-moneda.ts`, ahora solo para formularios).
+
+**No se cambia sin preguntar (documentos emitidos en la moneda de la
+factura):** el PDF de la factura (`/studio/facturacion/[code]/pdf` y
+`/portal/facturas/[code]/pdf`) y el comprobante imprimible del Portal
+(`/portal/facturas/[code]/comprobante`). Siguen en la moneda de emisión; queda
+a decisión de Sam.
+
+**Sin migraciones, RLS ni permisos.** La lista del Portal suma la columna
+`fx_rate` a su `select` sobre `invoices` (el detalle ya la leía con la misma
+política).
+
+**Pruebas que lo fijan** (mutantes medidos: mostrar la cifra en su moneda
+original → 6 casos en rojo; sumar sin convertir → 12; que el Portal no
+convierta al leer → 11):
+`lib/shared/__tests__/montos-en-dolares.test.ts`,
+`lib/portal/__tests__/facturas-en-dolares.test.ts`,
+`lib/portal/__tests__/dashboard.test.ts`,
+`lib/portal/__tests__/saldo-de-cuenta.test.ts`,
+`lib/portal/simple/__tests__/bloques.test.ts`,
+`lib/studio/__tests__/invoice-queries.test.ts`,
+`lib/studio/__tests__/payment.test.ts`,
+`lib/studio/dashboard/__tests__/dashboard-kpi-queries.test.ts`,
+`app/studio/(app)/facturacion/_components/FacturacionClient.cifras.test.tsx`,
+`app/studio/(app)/cobranzas/_components/CobranzasClient.dolares.test.tsx`
+(antes `CobranzasClient.monedas.test.tsx`),
+`app/studio/(app)/reportes/_components/ReportesClient.sin-tasa.test.tsx`,
+`app/studio/(app)/clientes/__tests__/estado-de-cuenta.test.ts`,
+`app/portal/(app)/facturas/page.test.tsx`,
+`app/portal/(app)/facturas/[code]/page.test.tsx`,
+`app/portal/(app)/_components/PortalDashboardNorte.test.tsx`, y el ancla de un
+mutante en `app/studio/_components/__tests__/kpi-cifra-en-tinta-contract.test.tsx`
+(la misma mutación sobre el texto nuevo).
+
+**Allowlist exacta:** `lib/shared/montos-en-dolares.ts`,
+`lib/portal/facturas-en-dolares.ts`, `lib/studio/montos-por-moneda.ts`,
+`app/studio/_components/KpiSubSinTasa.tsx` (antes `KpiSubOtrasMonedas.tsx`),
+`lib/studio/invoice-queries.ts`, `lib/studio/payment-queries.ts`,
+`lib/studio/dashboard/dashboard-kpi-queries.ts`,
+`lib/studio/reports/{queries,types}.ts`,
+`lib/studio/pdf/estado-de-cuenta-pdf.tsx`,
+`app/studio/(app)/facturacion/[code]/page.tsx`,
+`app/studio/(app)/facturacion/_components/FacturacionClient.tsx`,
+`app/studio/(app)/cobranzas/_components/{CobranzasClient,CobranzaDrawer}.tsx`,
+`app/studio/(app)/reportes/_components/ReportesClient.tsx`,
+`app/studio/(app)/clientes/[markbox]/estado-de-cuenta/page.tsx`,
+`lib/portal/{saldo-de-cuenta,portal-types,portal-queries,statement-ledger}.ts`,
+`lib/portal/simple/bloques.ts`,
+`app/portal/(app)/facturas/page.tsx`,
+`app/portal/(app)/facturas/[code]/page.tsx`,
+`app/portal/(app)/facturas/_components/StatementLedgerTable.tsx`,
+`app/portal/(app)/finanzas/page.tsx`,
+`app/portal/(app)/_components/PortalDashboardNorte.tsx`,
+`app/portal/_components/InvoiceRow.tsx`, las pruebas de arriba,
+`docs/engineering/project-rules.md`, esta spec y
+`.agents/handoffs/facturas-ves-en-dolares.md`.
+
+## 24. Addendum: el PDF de la factura y el comprobante del Portal en dólares, con la tasa (2026-12-02)
+
+**Decisión de Sam (2026-12-01), opción elegida «En dólares, con la tasa»:**
+«El PDF muestra los montos en USD convertidos con la tasa de la factura, y una
+línea de referencia con el total en Bs y la tasa. No cambia la factura
+guardada.» Cierra el pendiente que dejó la §23 («el PDF de la factura y el
+comprobante siguen en la moneda de emisión, a decisión de Sam»).
+
+**Regla (solo lo que se imprime; la factura guardada no cambia):**
+
+1. PDF de la factura (`/studio/facturacion/[code]/pdf` y
+   `/portal/facturas/[code]/pdf`, el mismo `FacturaDocument`) y comprobante
+   del Portal (`/portal/facturas/[code]/comprobante`): cada monto (precio y
+   monto de cada línea, base o subtotal, IVA, total, abonado, saldo, lo
+   abonado de una anulada y la nota de descuadre) en USD con la tasa guardada
+   en la factura, con los helpers de la §23 (`fmtEnDolares`). USDT 1:1; USD
+   como antes.
+2. Una línea de referencia bajo los totales:
+   `Referencia: total Bs. 4.234,00 a tasa 36,5000 Bs./USD (BCV, 31/07/2026)`
+   (`¥/USD` en CNY). La fuente sale de `fx_rate_source` y se omite si no se
+   guardó. La fecha es la **de la tasa**, `invoices.fx_rate_valid_on` (0495),
+   que se llena al emitir (`lib/studio/fx-rates.ts`,
+   `facturacion/actions.ts`); si viene null se omite, nunca se sustituye por
+   la de emisión. El Portal la lee con el mismo permiso que `fx_rate_source`:
+   `invoices` se concede a `authenticated` por tabla (0077, 0407), sin grants
+   por columna. Helper: `lineaReferenciaEnMonedaOriginal` en
+   `lib/shared/montos-en-dolares.ts`.
+3. Sin tasa: cada monto `Bs. 5.220,00 · Sin tasa` y la referencia
+   `Referencia: total Bs. 5.220,00 · Sin tasa`; nunca `$` ni `USD`.
+4. El pie del PDF y el del comprobante dicen en qué moneda van los montos
+   (`pieDeMontosEnDolares`): «Los montos se expresan en USD, convertidos con la
+   tasa de esta factura (emitida en VES). Las cifras en USD se redondean por
+   renglón; prevalece el total.»; en USDT, «… en USD (factura emitida en USDT,
+   1:1).»; en USD, «Los montos se expresan en USD.»; sin tasa, «Factura
+   emitida en VES sin tasa de cambio registrada: los montos se expresan en
+   VES.».
+5. **Redondeo por renglón.** Cada cifra se convierte por separado desde su
+   valor en la moneda guardada (precio, monto de la línea, base, IVA, total,
+   abonado, saldo), con el redondeo del conversor canónico. Por eso, en USD,
+   las líneas pueden no sumar la base, base + IVA puede no dar el total y
+   cantidad × precio puede no dar el monto de la línea, por un centavo: con
+   tasa 36,5, tres líneas de 10 Bs salen USD 0,27 cada una (suman 0,81) y la
+   base de 30 Bs sale USD 0,82. Prevalece el total, convertido de una vez; el
+   pie lo dice. No se reparte la diferencia entre renglones: el papel no
+   inventa cifras que la factura no tiene.
+6. Nota de descuadre de una factura convertida: las dos cifras y la
+   diferencia van en la moneda guardada («la suma de las líneas (Bs.
+   3.650,10) no coincide con la base de la factura (Bs. 3.650,00); diferencia
+   Bs. 0,10»), porque en USD pueden dar lo mismo. En USD conserva su texto.
+
+**Sin cambio:** número de factura, RIF y razón social del emisor, documento
+y domicilio fiscal del cliente, Shipping Mark, fechas, estado, el renglón
+«Tasa aplicada» del membrete, el campo «Moneda» y los datos para el pago. Los
+cálculos de `calcularTotales` (descuadre y saldo) siguen en la moneda guardada:
+solo cambia cómo se escriben. Sin migraciones, RLS ni permisos.
+
+**Recibo de cobro** (`/studio/cobranzas/recibo/[code]`): no se toca. No
+muestra montos de la factura, solo el monto recibido en la moneda del pago
+(«Monto: X VES · Canal: …»), y su texto es copia legal exacta (COPY §2,
+`buildReceiptDoc`, con «NO constituye factura fiscal»). Queda a decisión de
+Sam si el monto del pago en VES se muestra en USD con la tasa del recibo.
+
+**Textos legales revisados:** ningún texto visible del PDF ni del comprobante
+dice que el documento sea fiscal o que deba ir en Bs por exigencia legal. El
+comprobante dice «No constituye factura fiscal» (sin cambio). El comentario de
+código de `factura-pdf.tsx` llama a la factura «documento fiscal» al explicar
+la excepción del RIF del emisor (SDD-0297); no es texto del papel y no se
+cambió.
+
+**Pruebas que lo fijan** (mutantes medidos: el papel vuelve a escribir los
+montos en la moneda guardada → 3 casos en rojo; el papel sin la línea de
+referencia → 2; el comprobante en la moneda guardada → 4; tras la revisión,
+la referencia con la fecha de emisión en vez de la de la tasa → 4; el pie sin
+la regla del redondeo → 4; la nota de descuadre en USD para una factura
+convertida → 1):
+`lib/studio/pdf/__tests__/factura-pdf.test.ts` (contenido del documento:
+`FacturaDocument` recorrido como árbol de textos),
+`lib/shared/__tests__/montos-en-dolares.test.ts`,
+`app/portal/(app)/facturas/[code]/comprobante/page.test.tsx`.
+
+**Allowlist exacta:** `lib/studio/pdf/factura-pdf.tsx`,
+`lib/shared/montos-en-dolares.ts`, `lib/studio/invoice-queries.ts` y
+`lib/studio/invoice-types.ts` (`fx_rate_valid_on` en la lectura),
+`lib/portal/portal-queries.ts` y `lib/portal/portal-types.ts`
+(`fxRateValidOn` en el detalle),
+`app/studio/(app)/facturacion/[code]/pdf/route.ts`,
+`app/portal/(app)/facturas/[code]/pdf/route.ts`,
+`app/portal/(app)/facturas/[code]/comprobante/page.tsx`, las pruebas de
+arriba, esta spec y `.agents/handoffs/pdf-factura-en-dolares.md`.
+
+## 25. Addendum: se cobra en dólares (2026-12-02)
+
+**Completa la §23 en los formularios de cobro.** La §23 dejó los formularios
+que escriben un monto en la moneda de la factura; esta sección cambia los de
+cobro.
+
+**Decisión de Sam (2026-12-01):** «Se cobra en dólares», con el diseño de la
+opción A y **sin migración**. En una factura emitida en VES (o CNY), los
+formularios de cobro piden el monto en USD. El servidor lo convierte a la
+moneda de la factura con la `fx_rate` guardada en ESA factura (nunca la del
+día) y llama a las RPC de cobro existentes (migraciones 0467, 0533 y 0537, sin
+tocarlas) con ese monto. El asiento contable queda exactamente en los USD
+escritos, porque `round2(round2(u·tasa)/tasa) = u` para tasa ≥ 1: el error del
+primer redondeo es como mucho medio centavo de la moneda, que al dividir por
+una tasa > 1 queda por debajo de medio centavo de dólar. Con tasa 1 la
+conversión de un monto en centavos es exacta desde el primer paso.
+
+**Regla del saldo exacto:**
+
+1. Si el USD escrito es igual al saldo en USD redondeado (saldo en la moneda
+   de la factura convertido con su tasa), se manda **el saldo exacto** en la
+   moneda de la factura: la factura queda en 0, sin centavos huérfanos (p. ej.
+   1.000,00 Bs a 36,5 son 27,40 USD; convertir 27,40 de vuelta daría 1.000,10
+   Bs, que excede).
+2. Si es menor, se convierte con la tasa de la factura (decimal exacto, mitad
+   lejos de cero). Se rechaza el abono si deja un saldo positivo en la moneda
+   de la factura que redondea a USD 0,00
+   (`abono-deja-saldo-redondeado-a-cero`). El mensaje indica que se ingrese el
+   saldo completo. Ejemplo sintético: a tasa 36,50, sobre Bs. 0,55, un abono
+   de USD 0,01 se convierte en Bs. 0,37 y dejaría Bs. 0,18, que redondea a
+   USD 0,00. Pagando USD 0,02 se liquida por los Bs. 0,55 exactos.
+3. Si es mayor, se rechaza y se informa el saldo en USD.
+
+USD y USDT pasan 1:1. Con tasa menor que 1, la ida y vuelta depende del monto.
+El abono se rechaza con `no-exacto` si el monto convertido no recupera los
+USD escritos al reconvertirlo o no deja un saldo positivo. Si recupera los
+USD escritos y deja un saldo cobrable, procede. La liquidación usa la misma
+regla de saldo exacto para toda tasa válida. Un `paid` negativo se rechaza
+con `monto-invalido`.
+
+**Factura sin tasa (decisión de Sam):** con saldo positivo, el formulario
+cobra en la moneda original (`sin-tasa`) con el aviso «Esta factura no tiene
+tasa: el cobro se registra en bolívares» para VES, o «Esta factura no tiene
+tasa: el cobro se registra en yuanes» para CNY (incluido RMB). Si el saldo es
+cero o negativo, ambas funciones devuelven `sin-saldo`. Ese motivo indica que
+el formulario debe bloquear el cobro y omitir la alternativa en moneda original.
+
+**Saldo residual existente:** si el saldo en VES o CNY es positivo y ya
+redondea a USD 0,00 con una tasa válida, el formulario cobra en la moneda
+original, como en el caso sin tasa. El helper devuelve
+`saldo-redondea-a-cero`, la moneda, el `saldoFactura` exacto y un aviso que
+explica el redondeo. El saldo liquidado o pagado de más queda fuera de esta
+vía. La regla afecta al formulario y conserva los asientos existentes.
+
+**Cálculo compartido:** `lib/shared/cobro-en-dolares.ts` expone
+`saldoParaCobroEnDolares({ currency, fxRate, total, paid })` para mostrar el
+saldo antes de que se introduzca un monto y
+`montoDeFacturaDesdeUsd({ usd, currency, fxRate, total, paid })` para
+validar/calcular el cobro. Ambos comparten el cálculo del saldo y los motivos
+`sin-tasa`, `sin-saldo`, `saldo-redondea-a-cero`, `monto-invalido` y
+`moneda-desconocida`. La validación del cobro devuelve
+`{ montoFactura, liquida, usdSaldo }` al aceptar, y también puede rechazar con
+`excede`, `abono-deja-saldo-redondeado-a-cero` o `no-exacto`. Los dos primeros
+rechazos de abono traen `usdSaldo`. La aritmética viene de `lib/shared/fx.ts`.
+
+**Saldo único para los formularios de las PR 2–4:** muestran `usdSaldo` del
+helper, que calcula `round2((total − paid) / fx_rate)`. La lista del Portal y
+el estado de cuenta parten de convertir y redondear el total y el pagado por
+separado (`round2(total / fx_rate) − round2(paid / fx_rate)` por factura).
+El orden puede generar un centavo de diferencia por factura. La alineación
+de esas vistas queda para un cambio separado después del PDF.
+
+**Conciliación del saldo pendiente en el estado de cuenta (PR #881).** Para
+cada factura no anulada con saldo de lectura convertido y sin marca de falta de
+tasa, la diferencia de conciliación en USD es
+`round2(max(0, saldoDeLectura.neto) − max(0, netoMovimientos))`, donde
+`saldoDeLectura.neto` es el neto que entrega la proyección de lectura tras
+restar en moneda original y convertir el saldo (cero si la proyección devuelve
+`sin-saldo`). `netoMovimientos` es el cargo convertido y redondeado menos el
+abono convertido y redondeado. Se aplica el piso a cero a cada lado antes de
+restar y se redondea la diferencia con `Math.round(diferencia * 100) / 100`.
+El rótulo de diferencia por redondeo aparece únicamente si la diferencia
+redondeada es distinta de cero. El saldo pendiente que se muestra también
+tiene piso a cero y los avisos de saldo residual y falta de tasa se conservan.
+
+El piso de conciliación solo afecta el texto de lectura. El libro conserva
+los movimientos de cargo y abono, su orden, sus importes y el saldo corrido.
+El saldo contable sigue siendo el total de cargos menos el total de abonos y
+puede ser negativo. El importe y el aviso de sobrepago histórico se conservan.
+
+**Allowlist exacta de la corrección de conciliación (PR #881):**
+
+- `lib/portal/statement-ledger.ts`
+- `lib/portal/statement-ledger.test.ts`
+- `.agents/handoffs/sdd-0687-estado-sobrepago.md`
+- `docs/specs/0687-rebrand-cifras-formato-ve/spec.md`
+
+**Plan en 4 PR, todas por el carril con revisión previa** (tocan cobros):
+
+1. Cálculo compartido (esta sección, `cobro-en-dolares.ts` y sus pruebas). No
+   cambia ninguna pantalla.
+2. Studio: «Registrar cobro» y el abono de Facturación (`InvoiceDetailClient`)
+   y el abono parcial del drawer de Cobranzas.
+3. Studio: «Identificar pago», «Revisar pago reportado»
+   (`StudioInvoicePaymentReports`) y el aviso de reportes pendientes
+   (`PendingReportsNotice`).
+4. Portal: «Reportar pago».
+
+**Caso abierto (no pedido):** un pago sin referencia registrado en USD contra
+una factura VES no se reconvierte; se resuelve anulándolo y registrándolo como
+cobro de la factura. Automatizarlo sería una PR 5 opcional, con migración, que
+nadie pidió.
+
+**Pruebas que lo fijan:** `lib/shared/__tests__/cobro-en-dolares.test.ts` (ida
+y vuelta con 4.000 casos de tasas entre 1 y 1.000, saldo exacto con 2.000
+saldos, exceso, USD/USDT 1:1, avisos sin tasa, saldos cero o negativos sin
+tasa en ambas funciones, residuales y su límite de medio centavo, orden del
+redondeo, tasas inferiores a 1 y entradas inválidas).
+Mutantes de la implementación original:
+quitar la regla del saldo exacto → 2 en rojo; redondear hacia abajo → 2;
+dividir en vez de multiplicar → 3; no rechazar el exceso → 1; USDT no 1:1 → 2;
+sin tasa que convierte → 7.
+
+**Allowlist exacta de la PR 1:** `lib/shared/cobro-en-dolares.ts`,
+`lib/shared/fx.ts` (solo el comentario de `deUsdAMoneda`),
+`lib/shared/__tests__/cobro-en-dolares.test.ts`, esta spec y
+`.agents/handoffs/cobros-en-dolares-1-calculo.md`.

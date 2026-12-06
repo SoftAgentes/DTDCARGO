@@ -26,3 +26,24 @@ entre el portal y Chatwoot, y cierre desde Chatwoot. Decisiones de Sam en la spe
 
 - `scripts/next-number.mjs` falla con `ENOENT` al inventariar: `git worktree list` conserva un worktree cuya carpeta ya no existe (`…\DTD-worktrees\0546-retirar-espera`, de otro usuario de Windows). La reserva de la 0719 se hizo a mano (stub en la rama y `refs/dtd/reservations/0719`). No se tocó ese worktree ni se corrió `prune`.
 - En `../dtd-cerebro`, `git pull --ff-only` aborta por archivos sin seguimiento que chocan con los entrantes. No se tocó.
+
+## Estado (2026-12-02)
+
+- **PR:** #863 (spec), #865 (base, 0574), #871 (portal), #872 (puente, 0576) y #873 (macro, runbook y smokes).
+  Van apiladas en ese orden; cada handoff de PR está en `.agents/handoffs/0719-{b-base,c-portal,d-puente,e-encendido}.md`.
+- **Revisiones independientes:** #865, #871 y #873, cada una con su ronda de correcciones aplicada. #872 en cuatro
+  rondas; la última, acotada a la regla de espera, dio APPROVED y sus retoques ya están subidos. Falta la revisión
+  formal del Director antes de fusionar.
+- **CI:** las cinco en verde en las cabezas `81d596847`, `e2a30093c`, `cf26b930b`, `1b79da582` y `9a44a9b1d`, incluida
+  la PoC contra Chatwoot 4.19.1.
+- **Conflicto con `main`:** cada vez que `main` toca `supabase/migrations-baseline.json`, GitHub marca #865–#873 en
+  conflicto. Localmente lo resuelve el driver semántico; hay que traer `main` en cadena (B → C → D → E) justo antes de
+  fusionar, no perseguirlo con cada cambio de `main`.
+- **Migraciones en espera:** 0574 y 0576 (esta tarea) y 0575 (SDD-0687, de otra tarea). Se aplican en orden numérico,
+  cada una con el OK nominal de Sam.
+- **Decisiones de Sam pendientes:** D-1 la palabra; D-2 el plazo de la confirmación; D-3 el correo de acuse; NV-2 el
+  tope de 50 MB del panel de Chatwoot. D-1 y D-2 van antes de aplicar la 0574, porque el texto del acuse quedó fijo en
+  la base.
+- **Fuera de alcance:** `next_claim_code` y `next_claim_code_service` tienen el mismo tope de 999 por año. Tras fusionar
+  fichas, el caso no aparece en la lista del portal del superviviente, porque el Shipping Mark del reclamo no se
+  reescribe. El respaldo `refs/dtd/respaldo/0719-c-wip` se puede borrar cuando entre la #871.

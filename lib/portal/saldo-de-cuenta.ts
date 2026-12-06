@@ -25,6 +25,7 @@
  *   factura a 0, y el libro, que da el neto, explica la diferencia con
  *   `notaSobrepagos`.
  */
+import { ETIQUETA_SIN_TASA, fmtEnMonedaOriginal } from "@/lib/shared/montos-en-dolares";
 import {
   formatInvoiceAmount,
   invoiceBalance,
@@ -92,15 +93,21 @@ export function sobrepago(
  * - Los montos de dos monedas se comparan por su número, sin tasa: el portal
  *   no tiene una tasa común para todas. Por eso el paso 1 importa: la moneda
  *   elegida puede no ser «la más grande», pero nunca deja la deuda afuera.
+ * - SDD-0687 §23 · una factura `sinTasa` (en su moneda porque le falta la
+ *   tasa) nunca decide la moneda: no entra en los totales en dólares. Si todas
+ *   las vigentes están sin tasa, la moneda de las cifras es USD (en 0) y lo
+ *   que falta va aparte, marcado «Sin tasa». Sí cuenta para `mixed`.
  */
 export function monedaDominante(
-  invoices: Pick<PortalInvoiceRow, "status" | "currency" | "total" | "paid">[],
+  invoices: Pick<PortalInvoiceRow, "status" | "currency" | "total" | "paid" | "sinTasa">[],
 ): { currency: InvoiceCurrency; mixed: boolean } {
   const stats = new Map<
     InvoiceCurrency,
     { deuda: number; peso: number; vivas: number; orden: number }
   >();
+  const haySinTasaVigente = invoices.some((inv) => inv.sinTasa && !esAnulada(inv));
   for (const inv of invoices) {
+    if (inv.sinTasa) continue;
     const e = stats.get(inv.currency) ?? { deuda: 0, peso: 0, vivas: 0, orden: stats.size };
     if (!esAnulada(inv)) {
       e.deuda += saldoPorPagar(inv);
@@ -117,7 +124,9 @@ export function monedaDominante(
       a.orden - b.orden,
   );
   const conVivas = [...stats.values()].filter((e) => e.vivas > 0).length;
-  return { currency: ranked[0]?.[0] ?? "USD", mixed: conVivas > 1 };
+  // Sin ninguna vigente con tasa y con alguna sin tasa: las cifras van en USD.
+  const currency = haySinTasaVigente && conVivas === 0 ? "USD" : (ranked[0]?.[0] ?? "USD");
+  return { currency, mixed: conVivas > 1 || haySinTasaVigente };
 }
 
 /** Un pago recibido en una factura que después se anuló. */
@@ -283,6 +292,11 @@ export type CifrasEnMoneda = {
   facturado: number;
   pagado: number;
   porPagar: number;
+  /**
+   * SDD-0687 §23 · son facturas sin tasa: van en su moneda, con la etiqueta
+   * «Sin tasa», y no entran en los totales en dólares.
+   */
+  sinTasa?: boolean;
 };
 
 /**
@@ -299,7 +313,11 @@ export function montosPorMoneda(
   const otras = r.otrasMonedas.filter((o) => !soloConMonto || o[campo] > 0);
   return [
     formatear(r[campo], r.currency),
-    ...otras.map((o) => formatear(o[campo], o.currency)),
+    ...otras.map((o) =>
+      o.sinTasa
+        ? `${fmtEnMonedaOriginal(o[campo], o.currency)} · ${ETIQUETA_SIN_TASA}`
+        : formatear(o[campo], o.currency),
+    ),
   ];
 }
 
@@ -311,7 +329,8 @@ export function montosPorMoneda(
 export function resumenDeCuenta(invoices: PortalInvoiceRow[]): ResumenDeCuenta {
   const { currency, mixed } = monedaDominante(invoices);
   const vigentes = invoices.filter((inv) => !esAnulada(inv));
-  const enMoneda = vigentes.filter((inv) => inv.currency === currency);
+  // SDD-0687 §23 · las sin tasa no suman en la moneda de las cifras.
+  const enMoneda = vigentes.filter((inv) => inv.currency === currency && !inv.sinTasa);
   return {
     currency,
     mixedCurrencies: mixed,
@@ -325,24 +344,30 @@ export function resumenDeCuenta(invoices: PortalInvoiceRow[]): ResumenDeCuenta {
   };
 }
 
-/** Las cifras de las vigentes que NO están en `dominante`, agrupadas por moneda. */
+/**
+ * Las cifras de las vigentes que NO están en `dominante` (o están sin tasa),
+ * agrupadas por moneda y por si están sin tasa.
+ */
 function cifrasEnOtrasMonedas(
   vigentes: PortalInvoiceRow[],
   dominante: InvoiceCurrency,
 ): CifrasEnMoneda[] {
-  const porMoneda = new Map<InvoiceCurrency, CifrasEnMoneda>();
+  const porMoneda = new Map<string, CifrasEnMoneda>();
   for (const inv of vigentes) {
-    if (inv.currency === dominante) continue;
-    const c = porMoneda.get(inv.currency) ?? {
+    const sinTasa = inv.sinTasa === true;
+    if (inv.currency === dominante && !sinTasa) continue;
+    const clave = `${inv.currency}${sinTasa ? "·sin-tasa" : ""}`;
+    const c = porMoneda.get(clave) ?? {
       currency: inv.currency,
       facturado: 0,
       pagado: 0,
       porPagar: 0,
+      ...(sinTasa ? { sinTasa: true } : {}),
     };
     c.facturado += inv.total;
     c.pagado += inv.paid;
     c.porPagar += saldoPorPagar(inv);
-    porMoneda.set(inv.currency, c);
+    porMoneda.set(clave, c);
   }
   return [...porMoneda.values()];
 }
