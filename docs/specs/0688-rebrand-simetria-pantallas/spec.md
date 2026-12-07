@@ -503,3 +503,13 @@ Quedan fuera:
 - **Carga:** los cuatro `loading.tsx` (esperan `PresentacionCarga`); los `layout.tsx` de Cobranzas y Facturación quedan iguales (la cadena los cambió y los devolvió).
 
 Cobranzas no recibe nada: sus tres commits de la 0688 eran `loading.tsx` y el ida y vuelta de `layout.tsx`. Carril: revisión previa (`scripts/carril.mjs` marca toda ruta `facturacion/`), aunque no cambian acciones, consultas, permisos, montos ni migraciones. Aceptación: CI verde en la cabeza de la PR y revisión independiente.
+
+## F18 · aplicación de 0573 en producción · 2026-12-07
+
+La migración `0573_facturacion_pagina_y_conteos` se confirmó en producción `dtd-cargo` a las 04:12:53 UTC. La verificación del servidor encontró una entrada con versión `20261207041253`, MD5 `60e55d128cc2f5d2620a5e7855b64d53` y 7271 bytes. El registro tenía 570 entradas en ese momento. El cuerpo de `studio_invoice_page` coincidió con el archivo. La función usa los permisos del invocador, con ejecución para `authenticated` y sin ejecución para `anon`.
+
+A las 04:13:17 UTC se fusionó la [PR #882](https://github.com/SoftAgentes/DTDCARGO/pull/882) en `9efc6883d8876d1697ce9560da89b8936e5c8189`. El comprobante de la transacción y la verificación se conserva en `/srv/ops/evidencias/apply-0573-dtd-cargo-20261207T041253Z/`.
+
+> Autorizo aplicar 0573 en producción dtd-cargo y fusionar la #882 después de verificarla.
+
+Este cierre retira la espera de 0573 y sella sus huellas. La incorporación de la pantalla de Facturación y la publicación web son etapas posteriores.
