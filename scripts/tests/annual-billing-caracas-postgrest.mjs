@@ -12,17 +12,103 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { createHash, createHmac, randomBytes } from "node:crypto";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, realpath, readFile, writeFile } from "node:fs/promises";
 import { createServer } from "node:net";
-import { dirname, isAbsolute, resolve } from "node:path";
+import path, { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
+export async function prepareEvidence(root, target, fs = { realpath, mkdir }, paths = path) {
+  const normalize = value => paths.resolve(paths === path.win32 ? value.replace(/^\\\\\?\\/, '') : value);
+  root = normalize(root);
+  assert(paths.isAbsolute(target), 'La evidencia requiere ruta absoluta');
+  target = normalize(target);
+  assert(paths.isAbsolute(target), 'La evidencia requiere ruta absoluta');
+  const inside = (base, value) => {
+    const rel = paths.relative(base, value);
+    return !rel || (!paths.isAbsolute(rel) && rel !== '..' && !rel.startsWith('..' + paths.sep));
+  };
+  assert(!inside(paths.resolve(root), paths.resolve(target)), 'Evidencia dentro del worktree');
+  const canonicalRoot = await fs.realpath(root);
+  assert(paths.isAbsolute(canonicalRoot), 'Raíz canónica inválida');
+  let ancestor = paths.resolve(target), tail = [];
+  for (;;) {
+    try {
+      const canonical = await fs.realpath(ancestor);
+      assert(paths.isAbsolute(canonical), 'Destino canónico inválido');
+      assert(!inside(canonicalRoot, paths.resolve(canonical, ...tail)), 'Alias dentro del worktree');
+      break;
+    } catch (error) {
+      if (error.code !== 'ENOENT') throw error;
+      const parent = paths.dirname(ancestor);
+      assert(parent !== ancestor, 'Ancestro externo no acreditado');
+      tail.unshift(paths.basename(ancestor)); ancestor = parent;
+    }
+  }
+  // Create-only: no reutilizar ni sobrescribir evidencia existente.
+  await fs.mkdir(target, { recursive: false });
+  return target;
+}
+
+export function resourceLifecycle(transport, nonce) {
+  const resources = [];
+  const unresolved = [];
+  const fullId = value => /^[a-f0-9]{64}$/.test(value);
+  async function inspect(resource, selector = resource.id) {
+    const args = resource.kind === 'network' ? ['network', 'inspect', selector] : ['inspect', selector];
+    const result = await transport(args, { allowFailure: true });
+    if (result.code !== 0 || result.signal) throw new Error('Identidad UNKNOWN: ' + selector);
+    const rows = JSON.parse(result.stdout);
+    assert(Array.isArray(rows) && rows.length === 1, 'Metadata ambigua');
+    const row = rows[0], labels = row.Config?.Labels ?? row.Labels;
+    assert(fullId(row.Id) && (!resource.id || row.Id === resource.id), 'ID cambiado');
+    assert(row.Name?.replace(/^\//, '') === resource.name, 'Nombre cambiado');
+    assert(labels?.['dtd.task'] === '0576c2' && labels?.['dtd.run'] === nonce && labels?.['dtd.operation'] === resource.operation, 'Ownership no acreditado');
+    return row.Id;
+  }
+  async function create(kind, name, args, options = {}) {
+    const resource = { kind, name, operation: randomBytes(16).toString('hex') };
+    const labels = ['--label', 'dtd.task=0576c2', '--label', 'dtd.run=' + nonce, '--label', 'dtd.operation=' + resource.operation];
+    let failure, failed = false, result;
+    try {
+      result = await transport(kind === 'network' ? ['network', 'create', ...labels, name] : ['create', '--name', name, ...labels, ...args], options);
+      assert(result.code === 0 && !result.signal && fullId(result.stdout.trim()), 'Creación sin ID completo');
+      resource.id = result.stdout.trim();
+    } catch (error) { failure = error; failed = true; }
+    // Una sola reconciliación; nunca repetir create ni borrar por nombre.
+    try { resource.id = await inspect(resource, resource.id ?? name); resources.push(resource); }
+    catch (error) { unresolved.push({ name, error: 'Ownership UNKNOWN: ' + String(error) }); if (!failed) { failure = error; failed = true; } }
+    if (failed) throw failure;
+    return resource.id;
+  }
+  async function owned(name) {
+    const resource = resources.find(r => r.name === name);
+    assert(resource, 'Recurso no registrado');
+    await inspect(resource);
+    return resource.id;
+  }
+  async function cleanup() {
+    const results = [...unresolved];
+    for (const resource of [...resources].reverse()) {
+      try {
+        await inspect(resource);
+        const args = resource.kind === 'network' ? ['network', 'rm', resource.id] : ['rm', '-f', '-v', resource.id];
+        const removed = await transport(args, { allowFailure: true });
+        assert(removed.code === 0 && !removed.signal, 'Eliminación fallida');
+        const after = await transport(resource.kind === 'network' ? ['network', 'inspect', resource.id] : ['inspect', resource.id], { allowFailure: true });
+        assert(after.code !== 0 && !after.signal && (after.stderr ?? '').includes('No such ' + (resource.kind === 'network' ? 'network' : 'object') + ': ' + resource.id), 'Ausencia no acreditada');
+        results.push({ name: resource.name, absent: true });
+      } catch (error) { results.push({ name: resource.name, error: String(error) }); }
+    }
+    return results;
+  }
+  return { create, owned, cleanup };
+}
+
+export async function main() {
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const option = process.argv.indexOf("--evidence");
 assert(option >= 0 && process.argv[option + 1], "Falta --evidence con directorio externo");
-const evidence = resolve(process.argv[option + 1]);
-assert(isAbsolute(evidence) && !evidence.startsWith(root), "La evidencia debe quedar fuera del worktree");
-await mkdir(evidence, { recursive: true });
+const evidence = await prepareEvidence(root, process.argv[option + 1]);
 const suffix = process.pid + "-" + Date.now().toString(36);
 const network = "dtd-0576c2-" + suffix;
 const pg = network + "-pg";
@@ -35,8 +121,6 @@ const receipt = { startedAt: new Date().toISOString(), root, head: null, migrati
 const httpOnly = process.argv.includes("--http-only");
 receipt.httpNegatives = [];
 const negative = (name, response) => receipt.httpNegatives.push({ name, ...response });
-const created = [];
-let hasNetwork = false;
 
 function run(command, args, { input, timeout = 120000, allowFailure = false } = {}) {
   return new Promise((resolveRun, reject) => {
@@ -54,8 +138,16 @@ function run(command, args, { input, timeout = 120000, allowFailure = false } = 
     child.stdin.end(input);
   });
 }
-const docker = (args, options) => run("docker", args, options);
-const save = (name, data) => writeFile(resolve(evidence, name), typeof data === "string" ? data : JSON.stringify(data, null, 2) + "\n");
+const rawDocker = (args, options) => run("docker", args, options);
+const lifecycle = resourceLifecycle(rawDocker, randomBytes(24).toString('hex'));
+const docker = async (args, options) => {
+  const mapped = [...args];
+  for (let i = 1; i < mapped.length; i++) {
+    if ([pg, rest, network].includes(mapped[i])) mapped[i] = await lifecycle.owned(mapped[i]);
+  }
+  return rawDocker(mapped, options);
+};
+const save = (name, data) => writeFile(resolve(evidence, name), typeof data === "string" ? data : JSON.stringify(data, null, 2) + "\n", { flag: 'wx' });
 const delay = (ms) => new Promise((r) => setTimeout(r, ms));
 const check = (name, details = {}) => { receipt.checks.push({ name, at: new Date().toISOString(), ...details }); console.log("PASÓ: " + name); };
 const id = (label) => {
@@ -81,6 +173,7 @@ receipt.resources.httpPort = httpPort;
 const psql = (sql) => docker(["exec", "-i", pg, "psql", "-X", "-v", "ON_ERROR_STOP=1", "-U", "postgres", "-d", "postgres", "-At"], { input: sql });
 async function rpc(name, actor, body = {}, options = {}) {
   ensureBudget();
+  await lifecycle.owned(rest);
   const headers = { "Content-Type": "application/json", ...(actor ? { Authorization: "Bearer " + token(actor, options.role) } : {}), ...(options.headers ?? {}) };
   const query = new URLSearchParams(options.query ?? {}).toString();
   const response = await fetch(base + "/rpc/" + name + (query ? "?" + query : ""), { method: "POST", headers, body: JSON.stringify(body), signal: AbortSignal.timeout(15000) });
@@ -143,8 +236,8 @@ try {
   for(const file of ['0411_client_annual_billing_facade.sql','0527_annual_billing_fx_v2.sql','0534_annual_billing_caracas.sql']) receipt.sourceFiles[file]=sha(await readFile(resolve(root,'supabase/migrations',file),'utf8'));
   for(const file of ['supabase/tests/0534_annual_billing_caracas.test.sql','scripts/tests/annual-billing-caracas-postgrest.mjs']) receipt.sourceFiles[file]=sha(await readFile(resolve(root,file),'utf8'));
   receipt.dockerVersion=(await docker(['version','--format','{{.Server.Version}}'])).stdout.trim();
-  await docker(['network','create','--label','dtd.task=0576c2',network]);hasNetwork=true;
-  await docker(['run','-d','--name',pg,'--label','dtd.task=0576c2','--network',network,'--network-alias','db','--cpus','2','--memory','1g','--pids-limit','128','--mount','type=bind,source='+resolve(root,'supabase')+',target=/sb,readonly','-e','POSTGRES_PASSWORD='+syntheticPassword,imagePg],{timeout:300000});created.push(pg);
+  await lifecycle.create('network',network,[]);
+  await lifecycle.create('container',pg,['--network',await lifecycle.owned(network),'--network-alias','db','--cpus','2','--memory','1g','--pids-limit','128','--mount','type=bind,source='+resolve(root,'supabase')+',target=/sb,readonly','-e','POSTGRES_PASSWORD='+syntheticPassword,imagePg],{timeout:300000});await docker(['start',pg],{timeout:300000});
   await eventually(()=>docker(['exec',pg,'pg_isready','-U','postgres'],{allowFailure:true}),r=>r.code===0,60000);
   receipt.images.postgres=(await docker(['inspect','--format','{{.Image}}',pg])).stdout.trim();
   receipt.postgresVersion=(await psql('select version();')).stdout.trim();assert.match(receipt.postgresVersion,/PostgreSQL 17\./);
@@ -172,7 +265,7 @@ try {
   const privateBefore=(await psql("select jsonb_agg(jsonb_build_object('oid',p.oid,'definition',pg_get_functiondef(p.oid),'owner',p.proowner,'acl',p.proacl) order by p.oid) from pg_proc p where p.oid in ('annual_billing_private.convertir_factura_anual_usd(numeric,text,numeric)'::regprocedure,'public.to_usd(numeric,text,numeric)'::regprocedure,'public.get_user_tenant_id()'::regprocedure,'public.current_studio_role()'::regprocedure);")).stdout.trim();
   const stateSql="select jsonb_build_object('invoices',(select md5(jsonb_agg(to_jsonb(i) order by id)::text) from public.invoices i),'audit',(select md5(jsonb_agg(to_jsonb(a) order by id)::text) from public.entity_audit_log a),'policies',(select md5(jsonb_agg(to_jsonb(p) order by tablename,policyname)::text) from pg_policies p where schemaname='public'));";
   const stateBefore=(await psql(stateSql)).stdout.trim();
-  await docker(['run','-d','--name',rest,'--label','dtd.task=0576c2','--network',network,'--cpus','1','--memory','512m','--pids-limit','128','-p','127.0.0.1:'+httpPort+':3000','-e','PGRST_DB_URI=postgres://authenticator:'+syntheticPassword+'@db:5432/postgres','-e','PGRST_DB_SCHEMAS=public','-e','PGRST_DB_ANON_ROLE=anon','-e','PGRST_DB_MAX_ROWS=500','-e','PGRST_JWT_SECRET='+syntheticJwtSecret,imageRest],{timeout:300000});created.push(rest);
+  await lifecycle.create('container',rest,['--network',await lifecycle.owned(network),'--cpus','1','--memory','512m','--pids-limit','128','-p','127.0.0.1:'+httpPort+':3000','-e','PGRST_DB_URI=postgres://authenticator:'+syntheticPassword+'@db:5432/postgres','-e','PGRST_DB_SCHEMAS=public','-e','PGRST_DB_ANON_ROLE=anon','-e','PGRST_DB_MAX_ROWS=500','-e','PGRST_JWT_SECRET='+syntheticJwtSecret,imageRest],{timeout:300000});await docker(['start',rest],{timeout:300000});
   receipt.images.postgrest=(await docker(['inspect','--format','{{.Image}}',rest])).stdout.trim();
   receipt.postgrestVersion=(await docker(['exec',rest,'/bin/postgrest','--version'])).stdout.trim();assert.match(receipt.postgrestVersion,/14\.17/);
   await eventually(()=>rpc('get_portal_referral_program','portal'),r=>r.status===200);
@@ -262,11 +355,13 @@ try {
   assert.equal(sha(await readFile(migrationPath,'utf8')),receipt.migrationSha256);assert.deepEqual(await catalog(),catalogAfter);receipt.result='PASÓ';
 } catch(error){receipt.result='FALLÓ';receipt.error=String(error);console.error(receipt.error);process.exitCode=1;
 } finally {
-  for(const name of [...created].reverse()){
-    try{if(name===rest){const logs=await docker(['logs',name],{allowFailure:true});await save('postgrest.log',logs.stdout+logs.stderr);}
-      const result=await docker(['rm','-f','-v',name],{allowFailure:true});const remaining=await docker(['inspect',name],{allowFailure:true});receipt.cleanup.push({name,exit:result.code,absent:remaining.code!==0});if(result.code!==0||remaining.code===0){receipt.result='FALLÓ';process.exitCode=1;}
-    }catch(error){receipt.cleanup.push({name,error:String(error)});receipt.result='FALLÓ';process.exitCode=1;}
-  }
-  if(hasNetwork){const cleanup=await docker(['network','rm',network],{allowFailure:true});receipt.cleanup.push({name:network,exit:cleanup.code});if(cleanup.code!==0){receipt.result='FALLÓ';process.exitCode=1;}}
+  try { const logs=await docker(['logs',rest],{allowFailure:true});await save('postgrest.log',logs.stdout+logs.stderr); }
+  catch(error) { receipt.logError=String(error); }
+  receipt.cleanup=await lifecycle.cleanup();
+  if(receipt.cleanup.some(row=>row.error)){receipt.result='FALLÓ';process.exitCode=1;}
   receipt.finishedAt=new Date().toISOString();await save('receipt.json',receipt);console.log('Recibo: '+resolve(evidence,'receipt.json'));
+}
+}
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  main().catch(error => { console.error(String(error)); process.exitCode = 1; });
 }
