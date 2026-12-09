@@ -36,7 +36,5 @@
     "AL APLICAR una que estaba en `pendingBelowCutoff`: sacala de ahí (ya no es una espera)."
   ],
   "cutoff": 238,
-  "pendingBelowCutoff": {
-    "0573_facturacion_pagina_y_conteos": "SDD-0688 F18: migrate-first. Requiere OK nominal de Sam sobre el SQL final y el servidor. Catálogo y ledger NO VERIFICADOS."
-  }
+  "pendingBelowCutoff": {}
 }

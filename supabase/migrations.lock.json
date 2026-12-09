@@ -3682,6 +3682,15 @@
         "forma": "exacta"
       }
     },
+    "0573_facturacion_pagina_y_conteos": {
+      "sha256": "5ce36f3de704a2fb6c932e9c3e0916e4d61aad77649b39a81d03fd80379f3590",
+      "md5": "60e55d128cc2f5d2620a5e7855b64d53",
+      "bytes": 7271,
+      "ledger": {
+        "fecha": "2026-12-07",
+        "forma": "exacta"
+      }
+    },
     "0575_ov_facturas_moneda_y_tasa": {
       "sha256": "729abdd1e1e8db81c0b7b1df8b17aa3587c6b02f775f76bd1a0e936e5dde8e4d",
       "md5": "81bbd0116605635657672977d9735c96",
