@@ -46,11 +46,11 @@ Concurrencia efectiva calculada por máximo de intervalos solapados `startTime` 
 
 ## COMMITS
 
-Commit que contiene este documento: prueba y documentación del carrusel.
+`c9bd11fb9e4db523a1eefa201d8c0f8dd6de7248`: prueba y documentación del carrusel. El commit posterior de cierre solo registra esta PR y no cambia código probado.
 
 ## PR / BRANCH
 
-Rama propia indicada arriba; sin PR. Autorizada publicación únicamente con delta y evidencia completos y aptos para repositorio público; sin merge ni deploy.
+PR draft [#888](https://github.com/SoftAgentes/DTDCARGO/pull/888), base `main`, rama propia indicada arriba. Rama publicada con push explícito a sí misma. Sin ready, merge ni deploy.
 
 ## PENDIENTES DE ESTA TAREA
 
