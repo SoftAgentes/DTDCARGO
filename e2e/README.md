@@ -2,6 +2,14 @@
 
 Tests end-to-end de DTD Cargo. Separados de los unit (`__tests__/`, Vitest).
 
+El spec `company-photo-carousel.spec.ts` espera con `esperarHidratado` antes
+del primer gesto sobre el carrusel: que el HTML sea visible no demuestra que
+React escuche. Para los videos diferidos, recorre cada frame y espera su
+`video` antes de pasar al siguiente; conserva además el conteo final de dos.
+La prueba sin JavaScript mantiene su recorrido independiente para comprobar
+la foto y el texto iniciales del servidor. Estas esperas no sustituyen las
+aserciones funcionales ni usan una demora fija para sincronizar la hidratación.
+
 ## Cómo correr
 
 ```bash
