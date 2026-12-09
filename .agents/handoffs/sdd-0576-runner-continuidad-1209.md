@@ -34,7 +34,7 @@ No se reutiliza el conteo histórico 28/28 ni se repite aquella corrida.
 ## VALIDACIÓN
 
 - PASÓ: node --check scripts/tests/annual-billing-caracas-postgrest.mjs.
-- PASÓ: node --test scripts/__tests__/annual-billing-caracas-postgrest-lifecycle.test.mjs (14 casos finales; dobles FS/transporte).
+- PASÓ: node --test scripts/tests/annual-billing-caracas-postgrest-lifecycle.node.mjs (36 casos vigentes; dobles FS/transporte).
 - PASÓ: git diff --check y guard de worktree. Ownership comprobado leyendo el claim propio antes del commit.
 - NO EJECUTADO: verify/build/producto, Docker, SQL, HTTP, browser y CI por alcance de harness sin servicios.
 - Los dobles no acreditan comportamiento de daemon, filesystem real o aceptación financiera.
@@ -83,3 +83,17 @@ ID distinto o extendido, código cero/nulo/inesperado, señal y recurso presente
 para ambas clases. No se ejecutó Docker real, SQL, HTTP, producto ni CI.
 Commit selectivo que contiene esta corrección; se reclamó ownership de nuevo antes
 de escribir y se libera al cerrar. Revisión y publicación de PR siguen pendientes.
+
+## Validación de descubrimiento del harness
+
+Suite vigente: `scripts/tests/annual-billing-caracas-postgrest-lifecycle.node.mjs`;
+import relativo ajustado a `./annual-billing-caracas-postgrest.mjs`.
+PASÓ: `node --test scripts/tests/annual-billing-caracas-postgrest-lifecycle.node.mjs`,
+36/36 casos conservados. PASÓ: `discoverHarnessTests()` de `scripts/tests/run-harness.mjs`
+encuentra la ruta exactamente una vez, sin ejecutar las demás suites.
+PASÓ: selección estática con `configDefaults.include` y picomatch del Vitest 5.1.0
+instalado: el patrón `**/*.{test,spec}.?(c|m)[jt]s?(x)` selecciona la ruta anterior
+y excluye la nueva; `vitest.config.ts` no sobrescribe include.
+NO EJECUTADO: suite completa de Vitest, harness completo y servicios reales.
+Runner, configuración y CI global sin cambios; commit solo local para que el Director
+lo publique después de que main incorpore #888.

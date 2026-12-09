@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
-import { prepareEvidence, resourceLifecycle } from '../tests/annual-billing-caracas-postgrest.mjs';
+import { prepareEvidence, resourceLifecycle } from './annual-billing-caracas-postgrest.mjs';
 
 for (const target of ['C:\\repo', 'c:\\REPO\\nested', 'C:\\repo\\..\\repo\\capture', '\\\\?\\C:\\repo\\capture']) {
   test('Rechaza evidencia interna: ' + target, async () => {
