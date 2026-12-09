@@ -63,3 +63,23 @@ Revisar las tres rutas de este commit y los cambios de semántica de evidencia (
 y creación/arranque separados. No hay cambios de SQL ni producto ni nueva regla normativa.
 Impacto documental contenido aquí; spec global conserva su estado. Ownership se libera al cerrar escritura.
 Sin merge, deploy, reactivación de automatización ni material privado incorporado.
+
+## Corrección de revisión: diagnóstico Docker CLI
+
+La revisión independiente reprodujo un falso fallo de cleanup de redes: la suite inicial
+modelaba incorrectamente tanto su diagnóstico como su ubicación de labels.
+Esta corrección se limita a traducir respuestas del CLI y sus dobles:
+
+- Redes: metadata en Labels raíz y diagnóstico completo
+  `Error response from daemon: network <ID completo> not found`.
+- Contenedores: metadata en Config.Labels y diagnóstico completo
+  `Error: No such object: <ID completo>`.
+- Ausencia solo con código 1, sin señal y diagnóstico exacto del ID acreditado;
+  se admite únicamente un salto de línea final LF o CRLF.
+
+PASÓ: suite focal nueva, 36/36 (14 anteriores y 22 regresiones); node --check y
+git diff --check. Los negativos cubren desconexión, texto adicional antes/después,
+ID distinto o extendido, código cero/nulo/inesperado, señal y recurso presente,
+para ambas clases. No se ejecutó Docker real, SQL, HTTP, producto ni CI.
+Commit selectivo que contiene esta corrección; se reclamó ownership de nuevo antes
+de escribir y se libera al cerrar. Revisión y publicación de PR siguen pendientes.

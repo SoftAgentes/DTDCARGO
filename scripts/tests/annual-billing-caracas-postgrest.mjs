@@ -59,7 +59,7 @@ export function resourceLifecycle(transport, nonce) {
     if (result.code !== 0 || result.signal) throw new Error('Identidad UNKNOWN: ' + selector);
     const rows = JSON.parse(result.stdout);
     assert(Array.isArray(rows) && rows.length === 1, 'Metadata ambigua');
-    const row = rows[0], labels = row.Config?.Labels ?? row.Labels;
+    const row = rows[0], labels = resource.kind === 'network' ? row.Labels : row.Config?.Labels;
     assert(fullId(row.Id) && (!resource.id || row.Id === resource.id), 'ID cambiado');
     assert(row.Name?.replace(/^\//, '') === resource.name, 'Nombre cambiado');
     assert(labels?.['dtd.task'] === '0576c2' && labels?.['dtd.run'] === nonce && labels?.['dtd.operation'] === resource.operation, 'Ownership no acreditado');
@@ -95,7 +95,13 @@ export function resourceLifecycle(transport, nonce) {
         const removed = await transport(args, { allowFailure: true });
         assert(removed.code === 0 && !removed.signal, 'Eliminación fallida');
         const after = await transport(resource.kind === 'network' ? ['network', 'inspect', resource.id] : ['inspect', resource.id], { allowFailure: true });
-        assert(after.code !== 0 && !after.signal && (after.stderr ?? '').includes('No such ' + (resource.kind === 'network' ? 'network' : 'object') + ': ' + resource.id), 'Ausencia no acreditada');
+        const missing = resource.kind === 'network'
+          ? 'Error response from daemon: network ' + resource.id + ' not found'
+          : 'Error: No such object: ' + resource.id;
+        // Docker inspect sale con 1 cuando falta el ID. Solo tolerar el salto
+        // final del CLI; un mensaje adicional o un transporte roto no es ausencia.
+        const diagnostic = (after.stderr ?? '').replace(/\r?\n$/, '');
+        assert(after.code === 1 && !after.signal && diagnostic === missing, 'Ausencia no acreditada');
         results.push({ name: resource.name, absent: true });
       } catch (error) { results.push({ name: resource.name, error: String(error) }); }
     }

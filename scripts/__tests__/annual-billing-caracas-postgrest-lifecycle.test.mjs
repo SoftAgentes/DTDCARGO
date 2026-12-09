@@ -33,7 +33,7 @@ test('Directorio externo nuevo se crea exclusivo; hermano se admite', async () =
   assert.deepEqual(writes, [['/repo-sibling/new', { recursive: false }]]);
 });
 
-function fixture(mode) {
+function fixture(mode, missingResponse = result => result) {
   const calls = [], rows = new Map(); let count = 0;
   const transport = async args => {
     calls.push(args);
@@ -45,13 +45,17 @@ function fixture(mode) {
       const labels = {};
       args.forEach((arg, i) => { if (arg === '--label') { const [k,v] = args[i+1].split('='); labels[k] = v; } });
       const name = network ? selector : args[args.indexOf('--name')+1];
-      rows.set(id, { Id: id, Name: '/' + name, Config: { Labels: labels } });
+      rows.set(id, network
+        ? { Id: id, Name: name, Labels: labels }
+        : { Id: id, Name: '/' + name, Config: { Labels: labels } });
       if (mode === 'uncertain') throw 'error original';
       return { code: 0, stdout: id };
     }
     if (action === 'inspect') {
-      const row = rows.get(selector) ?? [...rows.values()].find(r => r.Name === '/' + selector);
-      if (!row) return { code: 1, stderr: mode === 'post-inspect-unknown' ? 'daemon inaccesible' : 'Error: No such ' + (network ? 'network' : 'object') + ': ' + selector };
+      const row = rows.get(selector) ?? [...rows.values()].find(r => r.Name === (network ? selector : '/' + selector));
+      if (!row) return missingResponse({ code: 1, signal: null, stderr: mode === 'post-inspect-unknown'
+        ? 'daemon inaccesible'
+        : (network ? 'Error response from daemon: network ' + selector + ' not found' : 'Error: No such object: ' + selector) + '\n' });
       if (mode === 'denied') return { code: 1, stderr: 'daemon inaccesible' };
       return { code: 0, stdout: JSON.stringify([row]) };
     }
@@ -111,3 +115,37 @@ test('ID cambiado y metadata ilegible impiden borrar', async () => {
   assert.match((await f.lifecycle.cleanup())[0].error, /ID cambiado/);
   assert.equal(f.calls.filter(a => a.includes('rm')).length, 0);
 });
+
+for (const kind of ['network', 'container']) {
+  test('Ausencia CLI real e identidad metadata: ' + kind, async () => {
+    const f = fixture();
+    const id = await f.lifecycle.create(kind, 'own', []);
+    const row = f.rows.get(id);
+    assert.equal(kind === 'network' ? row.Config : row.Labels, undefined);
+    assert.equal(await f.lifecycle.owned('own'), id);
+    assert.deepEqual(await f.lifecycle.cleanup(), [{ name: 'own', absent: true }]);
+  });
+  const invalid = {
+    desconexion: r => ({ ...r, stderr: 'Cannot connect to the Docker daemon' }),
+    prefijo: r => ({ ...r, stderr: 'unexpected\n' + r.stderr }),
+    sufijo: r => ({ ...r, stderr: r.stderr + 'unexpected' }),
+    idDistinto: r => ({ ...r, stderr: r.stderr.replace(/a{63}1/, 'b'.repeat(64)) }),
+    idExtendido: r => ({ ...r, stderr: r.stderr.replace(/a{63}1/, 'a'.repeat(63) + '1extra') }),
+    codigoCero: r => ({ ...r, code: 0 }),
+    codigoDistinto: r => ({ ...r, code: 125 }),
+    codigoNulo: r => ({ ...r, code: null }),
+    señal: r => ({ ...r, signal: 'SIGTERM' }),
+  };
+  for (const [name, transform] of Object.entries(invalid)) {
+    test('Rechaza ausencia no acreditada ' + kind + ': ' + name, async () => {
+      const f = fixture(undefined, transform);
+      await f.lifecycle.create(kind, 'own', []);
+      assert.match((await f.lifecycle.cleanup())[0].error, /Ausencia no acreditada/);
+    });
+  }
+  test('Recurso presente tras rm no acredita ausencia: ' + kind, async () => {
+    const f = fixture('remains');
+    await f.lifecycle.create(kind, 'own', []);
+    assert.match((await f.lifecycle.cleanup())[0].error, /Ausencia no acreditada/);
+  });
+}
