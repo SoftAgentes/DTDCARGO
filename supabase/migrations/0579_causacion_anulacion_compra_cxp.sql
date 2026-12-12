@@ -22,6 +22,7 @@ begin
     where b.purchase_order_id is not null
     group by b.id, b.tenant_id having count(*) > 1
       or bool_or(j.tenant_id is distinct from b.tenant_id or j.source is distinct from 'supplier_bill')
+      or bool_or(b.deleted_at is not null and j.deleted_at is null and j.status <> 'anulado')
   ) or exists (
     select 1 from public.supplier_bills b left join public.journal_entries j on j.id = b.journal_entry_id
     where b.purchase_order_id is not null and b.journal_entry_id is not null
@@ -33,45 +34,91 @@ begin
 end;
 $install_check$;
 
+create function public.guard_purchase_bill_lifecycle() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  if tg_op = 'INSERT' and (new.journal_entry_id is not null or new.deleted_at is not null) then
+    raise exception 'PO_BILL_INITIAL_STATE' using errcode = '23514';
+  end if;
+  -- El UPDATE ya posee la fila de CxP. La creación de cabecera usa la misma fila.
+  if new.deleted_at is not null and exists (
+    select 1 from public.journal_entries j where j.bill_id = new.id and j.deleted_at is null and j.status <> 'anulado'
+  ) then
+    raise exception 'PO_BILL_ARCHIVE_WITH_JOURNAL' using errcode = '23514';
+  end if;
+  return new;
+end;
+$$;
+
+revoke all on function public.guard_purchase_bill_lifecycle() from public, anon, authenticated, service_role;
+create trigger guard_purchase_bill_lifecycle before insert or update of deleted_at on public.supplier_bills
+for each row when (new.purchase_order_id is not null) execute function public.guard_purchase_bill_lifecycle();
+
 -- Serializa cabeceras incluso si un escritor directo intenta usar el bill_id
 -- de Compras. No repara históricos ni alcanza a las CxP sin origen de Compras.
 create function public.guard_purchase_bill_journal_origin() returns trigger
 language plpgsql security definer set search_path = '' as $$
 declare
-  v_tenant uuid;
+  v_bill public.supplier_bills%rowtype;
+  v_expense uuid;
+  v_ap uuid;
 begin
-  if tg_op = 'UPDATE' then
-    if exists (select 1 from public.supplier_bills b where b.id = old.bill_id and b.purchase_order_id is not null) then
-      if (pg_catalog.to_jsonb(old) - 'status' - 'updated_at') is distinct from
+  if tg_op <> 'INSERT' then
+    -- Lectura sin bloqueo. Una mutación que ya tomó cabecera nunca espera la CxP.
+    select * into v_bill from public.supplier_bills b where b.id = old.bill_id and b.purchase_order_id is not null;
+    if found then
+      if tg_op = 'DELETE' or (pg_catalog.to_jsonb(old) - 'status' - 'updated_at') is distinct from
          (pg_catalog.to_jsonb(new) - 'status' - 'updated_at') then
         raise exception 'PO_BILL_JOURNAL_ORIGIN_IMMUTABLE' using errcode = '23514';
       end if;
-      return new; -- La restricción diferida valida que el estado coincida con la CxP.
+      if old.status is distinct from new.status and (
+        old.status <> 'asentado' or new.status <> 'anulado' or pg_catalog.pg_trigger_depth() < 2
+        or v_bill.tenant_id is distinct from old.tenant_id or v_bill.status is distinct from 'anulada'
+        or v_bill.journal_entry_id is distinct from old.id or v_bill.deleted_at is not null
+      ) then
+        raise exception 'PO_BILL_VOID_FROM_TREASURY' using errcode = '23514';
+      end if;
+      return new;
     end if;
+    if tg_op = 'DELETE' then return old; end if;
   end if;
-  if tg_op <> 'INSERT' and exists (
-    select 1 from public.supplier_bills b where b.id = old.bill_id and b.purchase_order_id is not null
-  ) then
-    raise exception 'PO_BILL_JOURNAL_ORIGIN_IMMUTABLE' using errcode = '23514';
-  end if;
-  if tg_op = 'DELETE' then return old; end if;
 
   if exists (select 1 from public.journal_entries j join public.supplier_bills b on b.id = j.bill_id
     where j.id = new.reverses_entry_id and b.purchase_order_id is not null) then
     raise exception 'PO_BILL_JOURNAL_ORIGIN_CONFLICT' using errcode = '23514';
   end if;
 
-  select b.tenant_id into v_tenant from public.supplier_bills b
+  -- Un UPDATE que encuentra una cabecera primero no debe esperar por una CxP.
+  if tg_op = 'UPDATE' then
+    if exists (select 1 from public.supplier_bills b where b.id = new.bill_id and b.purchase_order_id is not null) then
+      raise exception 'PO_BILL_JOURNAL_ORIGIN_IMMUTABLE' using errcode = '23514';
+    end if;
+    return new;
+  end if;
+
+  select * into v_bill from public.supplier_bills b
   where b.id = new.bill_id and b.purchase_order_id is not null for update;
   if found then
     if pg_catalog.current_setting('transaction_isolation') <> 'read committed' then
       raise exception 'PO_BILL_POST_REQUIRES_READ_COMMITTED' using errcode = '25000';
     end if;
-    if new.tenant_id is distinct from v_tenant or new.source is distinct from 'supplier_bill'
+    if new.tenant_id is distinct from v_bill.tenant_id or new.source is distinct from 'supplier_bill'
+       or v_bill.deleted_at is not null or v_bill.status not in ('pendiente', 'parcial', 'pagada')
        or new.reverses_entry_id is not null or exists (
          select 1 from public.journal_entries j where j.bill_id = new.bill_id and j.id <> new.id
        ) then
       raise exception 'PO_BILL_JOURNAL_ORIGIN_CONFLICT' using errcode = '23514';
+    end if;
+    -- Única validación de cuentas para una causación nueva, sea RPC o SQL directo.
+    perform a.id from public.accounts a where a.tenant_id = v_bill.tenant_id
+      and (a.id = v_bill.expense_account_id or a.code = '2.1.1') order by a.id for share;
+    select a.id into v_expense from public.accounts a where a.tenant_id = v_bill.tenant_id
+      and a.id = v_bill.expense_account_id and a.is_postable
+      and (a.qbo_type in ('Cost of Goods Sold', 'Expense', 'Other Expense') or a.code like '5.%' or a.code like '6.%');
+    select a.id into v_ap from public.accounts a where a.tenant_id = v_bill.tenant_id
+      and a.code = '2.1.1' and a.is_postable;
+    if v_expense is null or v_ap is null or v_expense = v_ap then
+      raise exception 'PO_BILL_POST_ACCOUNTS_INVALID' using errcode = '23514';
     end if;
   end if;
   return new;
@@ -144,7 +191,7 @@ end;
 $$;
 
 revoke all on function public.check_purchase_bill_journal() from public, anon, authenticated, service_role;
-create constraint trigger check_purchase_bill_journal after insert or update on public.journal_entries
+create constraint trigger check_purchase_bill_journal after insert on public.journal_entries
 deferrable initially deferred for each row execute function public.check_purchase_bill_journal();
 create constraint trigger check_purchase_bill_lines after insert on public.journal_lines
 deferrable initially deferred for each row execute function public.check_purchase_bill_journal();
@@ -242,16 +289,6 @@ begin
     return v_pending || '{"reason":"invalid_amount"}'::jsonb;
   end if;
 
-  perform a.id from public.accounts a where a.tenant_id = v_tenant
-    and (a.id = v_bill.expense_account_id or a.code = '2.1.1') order by a.id for share;
-  select a.id into v_expense from public.accounts a where a.tenant_id = v_tenant
-    and a.id = v_bill.expense_account_id and a.is_postable
-    and (a.qbo_type in ('Cost of Goods Sold', 'Expense', 'Other Expense') or a.code like '5.%' or a.code like '6.%');
-  select a.id into v_ap from public.accounts a where a.tenant_id = v_tenant and a.code = '2.1.1' and a.is_postable;
-  if v_expense is null or v_ap is null or v_expense = v_ap then
-    return v_pending || '{"reason":"missing_accounts"}'::jsonb;
-  end if;
-
   perform j.id from public.journal_entries j where j.bill_id = v_bill.id order by j.id for update;
   select count(*) into v_count from public.journal_entries j where j.bill_id = v_bill.id;
   if v_count > 0 then
@@ -277,6 +314,13 @@ begin
     return v_pending || '{"reason":"period_closed"}'::jsonb;
   end if;
 
+  -- Conserva SELECT FOR SHARE del invocador y fija las cuentas para las líneas.
+  -- La guarda de INSERT comprueba su elegibilidad para todos los escritores.
+  perform a.id from public.accounts a where a.tenant_id = v_tenant
+    and (a.id = v_bill.expense_account_id or a.code = '2.1.1') order by a.id for share;
+  v_expense := v_bill.expense_account_id;
+  select a.id into v_ap from public.accounts a where a.tenant_id = v_tenant and a.code = '2.1.1';
+
   for v_try in 1..3 loop
     begin
       perform pg_catalog.set_config('dtd.audit_reason', '', true);
@@ -296,6 +340,12 @@ begin
       get stacked diagnostics v_schema = schema_name, v_table = table_name, v_constraint = constraint_name;
       if v_schema is distinct from 'public' or v_table is distinct from 'journal_entries'
          or v_constraint is distinct from 'journal_entries_tenant_id_entry_code_key' or v_try = 3 then raise; end if;
+    when check_violation then
+      get stacked diagnostics v_reason = message_text;
+      if v_reason = 'PO_BILL_POST_ACCOUNTS_INVALID' then
+        return v_pending || '{"reason":"missing_accounts"}'::jsonb;
+      end if;
+      raise;
     end;
   end loop;
   raise exception 'PO_BILL_POST_NOT_CONFIRMED' using errcode = '40001';
@@ -335,7 +385,10 @@ begin
   if not found or public.purchase_bill_posting_state(old) is distinct from 'linked' then
     raise exception 'PO_BILL_VOID_REVIEW' using errcode = '23514';
   end if;
-  if not public.void_journal_entry_with_audit_reason(v_entry.id, v_reason) then
+  -- El motivo validado por 0470 sigue en la misma transacción. La actualización
+  -- auditada conserva RLS y el control de cierre, con la CxP ya bloqueada.
+  update public.journal_entries set status = 'anulado' where id = v_entry.id and status = 'asentado';
+  if not found then
     raise exception 'PO_BILL_VOID_ENTRY_FAILED' using errcode = '23514';
   end if;
   return new;
@@ -362,3 +415,89 @@ $$;
 
 revoke all on function public.void_purchase_order_bill_with_audit_reason(uuid, text) from public, anon, authenticated, service_role;
 grant execute on function public.void_purchase_order_bill_with_audit_reason(uuid, text) to authenticated;
+
+-- Diario conserva los contratos vigentes de 0294 y 0493 para el resto de sus
+-- asientos. Las dos entradas rechazan una CxP de Compras antes de tomar su cabecera.
+create or replace function public.void_journal_entry_with_audit_reason(
+  p_id uuid,
+  p_reason text
+)
+returns boolean
+language plpgsql
+security invoker
+set search_path = ''
+as $function$
+declare
+  v_reason text := nullif(pg_catalog.btrim(p_reason), '');
+begin
+  if v_reason is null
+     or pg_catalog.char_length(v_reason) not between 4 and 1000 then
+    raise exception 'audit: reason debe tener entre 4 y 1000 caracteres'
+      using errcode = '22023';
+  end if;
+
+  if exists (select 1 from public.journal_entries e join public.supplier_bills b
+    on b.id = e.bill_id and b.tenant_id = e.tenant_id
+    where e.id = p_id and b.purchase_order_id is not null) then
+    raise exception 'PO_BILL_VOID_FROM_TREASURY' using errcode = '23514';
+  end if;
+
+  perform pg_catalog.set_config('dtd.audit_reason', v_reason, true);
+
+  update public.journal_entries
+  set status = 'anulado'
+  where id = p_id
+    and status = 'asentado';
+
+  return found;
+end;
+$function$;
+
+create or replace function public.anular_asiento_en_cierre(p_entry_id uuid, p_clave text, p_motivo text)
+returns jsonb
+language plpgsql
+volatile
+security definer
+set search_path = ''
+set lock_timeout = '1s'
+as $function$
+declare
+  v_tenant uuid := public.get_user_tenant_id();
+  v_entry  public.journal_entries%rowtype;
+  v_total  numeric;
+  v_motivo text;
+begin
+  if v_tenant is null or not public.contabilidad_edicion_autorizada(v_tenant) then
+    raise exception 'No tienes permiso para editar la contabilidad.' using errcode = '42501', hint = 'dtd-cierre';
+  end if;
+  if exists (select 1 from public.journal_entries e join public.supplier_bills b
+    on b.id = e.bill_id and b.tenant_id = e.tenant_id
+    where e.id = p_entry_id and e.tenant_id = v_tenant and e.deleted_at is null
+      and b.purchase_order_id is not null) then
+    raise exception 'PO_BILL_VOID_FROM_TREASURY' using errcode = '23514';
+  end if;
+
+  select * into v_entry from public.journal_entries e
+  where e.id = p_entry_id and e.tenant_id = v_tenant and e.deleted_at is null
+  for update;
+  if not found then
+    return pg_catalog.jsonb_build_object('ok', false, 'motivo', 'no_encontrado');
+  end if;
+  if v_entry.status <> 'asentado' then
+    return pg_catalog.jsonb_build_object('ok', false, 'motivo', 'estado');
+  end if;
+  v_total := public.cierre_total_del_asiento(v_entry.id);
+
+  v_motivo := public.autorizar_excepcion_al_cierre(
+    v_tenant, v_entry.id, v_entry.entry_code, v_entry.entry_date, 'anular', p_clave, p_motivo, v_total, 0);
+  if v_motivo is not null then
+    return pg_catalog.jsonb_build_object('ok', false, 'motivo', v_motivo);
+  end if;
+
+  perform pg_catalog.set_config('dtd.audit_reason', pg_catalog.btrim(p_motivo), true);
+  update public.journal_entries set status = 'anulado' where id = v_entry.id;
+
+  perform pg_catalog.set_config('dtd.excepcion_cierre', '', true);
+  return pg_catalog.jsonb_build_object('ok', true, 'entry_id', v_entry.id);
+end;
+$function$;

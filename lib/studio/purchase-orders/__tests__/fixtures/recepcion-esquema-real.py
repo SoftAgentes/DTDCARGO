@@ -247,8 +247,21 @@ def main():
                     from causacion_compra_http import prove_unprotected_before_0579
 
                     prove_unprotected_before_0579(open_session)
+                    acl_probe = """select jsonb_build_object(
+                      'tables', (select jsonb_agg(jsonb_build_array(c.relname, c.relacl) order by c.relname)
+                        from pg_class c where c.oid in ('public.supplier_bills'::regclass,
+                          'public.journal_entries'::regclass, 'public.journal_lines'::regclass, 'public.accounts'::regclass)),
+                      'legacy_rpc', (select jsonb_agg(jsonb_build_array(p.proname, p.proowner, p.proacl,
+                        p.prosecdef, p.provolatile, p.proconfig) order by p.proname)
+                        from pg_proc p where p.oid in ('public.void_journal_entry_with_audit_reason(uuid,text)'::regprocedure,
+                          'public.anular_asiento_en_cierre(uuid,text,text)'::regprocedure,
+                          'public.void_supplier_bill_with_audit_reason(uuid,text)'::regprocedure)))"""
+                    before = sql(acl_probe)
                     print(f"MIGRACION {POSTING_MIGRATION.name}")
                     sql("BEGIN;\n" + POSTING_MIGRATION.read_text(encoding="utf-8") + "\nCOMMIT;")
+                    if sql(acl_probe) != before:
+                        raise RuntimeError("0579 cambió ACL o configuración de las entradas vigentes")
+                    print("0579_ACL_DE_TABLAS_Y_RPC_VIGENTES_INTACTAS")
 
             if args.volumen_ordenes is not None:
                 sys.dont_write_bytecode = True

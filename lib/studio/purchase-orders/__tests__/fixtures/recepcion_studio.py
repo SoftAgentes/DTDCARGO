@@ -26,7 +26,8 @@ VOID_PATH = "/rest/v1/rpc/void_purchase_order_bill_with_audit_reason"
 
 @contextmanager
 def gateway(postgrest_port, identities, seen, before_write=None, drop_created=None, *,
-            post_events=None, lose_post_response=False, defer_first_post=False, void_events=None):
+            post_events=None, lose_post_response=False, defer_first_post=False, void_events=None,
+            lose_void_response=False):
     posting_deferred = False
 
     class Gateway(BaseHTTPRequestHandler):
@@ -84,7 +85,7 @@ def gateway(postgrest_port, identities, seen, before_write=None, drop_created=No
                         return
                 if self.path == VOID_PATH and self.command == "POST" and void_events is not None:
                     void_events.append((response.status, json.loads(data)))
-                    if void_events[-1] == (200, True):
+                    if lose_void_response and void_events[-1] == (200, True):
                         self.connection.shutdown(socket.SHUT_RDWR)
                         return
                 if self.path == RPC_PATH and self.command == "POST":
@@ -154,9 +155,18 @@ def run_studio(postgrest_port, lab, sql, identities, mode, posting=False):
     check(cli.is_file(), "Next instalado en el worktree")
     seen = []
     posting_events = [] if posting else None
+    void_events = [] if posting else None
+    if posting:
+        sql("""insert into journal_entries (id, tenant_id, entry_code, status, source, posted_at) values
+          (compras_test.id('navegador-diario-manual'), compras_test.id('tenant'), 'A-2026-0950',
+            'asentado', 'manual', now());
+          insert into journal_lines (entry_id, account_id, debit, credit) values
+          (compras_test.id('navegador-diario-manual'), compras_test.id('costo'), 42, 0),
+          (compras_test.id('navegador-diario-manual'), compras_test.id('control-posteo'), 0, 42);""")
     dist = f".next/compras-lab-{mode}"
     with restore_generated_types(dist), gateway(postgrest_port, identities, seen,
-                                                post_events=posting_events, defer_first_post=posting) as port:
+                                                post_events=posting_events, defer_first_post=posting,
+                                                void_events=void_events) as port:
         with socket.socket() as reservation:
             reservation.bind(("127.0.0.1", 0))
             next_port = reservation.getsockname()[1]
@@ -208,15 +218,21 @@ def run_studio(postgrest_port, lab, sql, identities, mode, posting=False):
                 print("NEXT_RETIRADO")
 
         if posting:
-            from causacion_compra_http import one_posting
+            from causacion_compra_http import snapshot, snapshot_status
             check(len(seen) == len(posting_events) == 1, "Studio recibió una vez y solo reintentó el asiento")
             order, status, result = seen[0]
             check(status == 200 and result["result"] == "created", "Studio confirmó la obligación")
             status, entry = posting_events[0]
             check(status == 200 and entry["outcome"] == "posted" and entry["bill_id"] == result["bill_id"],
                   "recuperación del asiento de la misma CxP")
-            one_posting(sql, {"p_order_id": order, "p_bill_id": entry["bill_id"]}, entry["entry_id"])
-            print("STUDIO_CAUSACION_PENDIENTE_Y_RECUPERACION_OK", flush=True)
+            parameters = {"p_order_id": order, "p_bill_id": entry["bill_id"]}
+            check(void_events == [(200, True)], "Tesorería anula por la RPC de Compras una sola vez")
+            check(snapshot(sql, parameters) == {"bills": 1, "headers": 1, "lines": 2, "pointer": entry["entry_id"]}
+                  and snapshot_status(sql, parameters) == {"bill": "anulada", "entry": "anulado", "paid": 0},
+                  "un asiento original anulado y dos líneas persistidas")
+            check(sql("select status from journal_entries where id = compras_test.id('navegador-diario-manual')") == "anulado",
+                  "Diario anuló el asiento manual por su contrato vigente")
+            print("STUDIO_CAUSACION_DIARIO_Y_ANULACION_EN_TESORERIA_OK", flush=True)
             return
 
         created, lost, retried, legacy = seen

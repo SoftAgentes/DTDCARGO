@@ -22,6 +22,7 @@
           "kind": "column",
           "name": "supplier_bills.purchase_order_id",
           "callSites": [
+            "lib/studio/journal-queries.ts:27",
             "lib/studio/purchase-orders/posting-queries.ts:11",
             "lib/studio/treasury/treasury-actions.ts:325",
             "lib/studio/treasury/treasury-actions.ts:328",
@@ -50,6 +51,11 @@
           "site": "lib/studio/treasury/treasury-actions.ts:329",
           "contains": "originMissing ? await readBill(billColumns) : withOrigin",
           "degradation": "Si PostgreSQL confirma que la columna todavía no existe, la lectura anterior conserva la anulación manual."
+        },
+        {
+          "site": "lib/studio/journal-queries.ts:86",
+          "contains": "if (originAbsent) return",
+          "degradation": "Diario mantiene la operación manual si PostgreSQL confirma que la base aún no tiene la columna. Los demás fallos impiden clasificar ese asiento."
         }
       ]
     },

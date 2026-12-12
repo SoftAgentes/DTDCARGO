@@ -169,7 +169,7 @@ describe("causación recuperable de la CxP de Compras", () => {
     await expect(db.exec("update journal_entries set memo = 'Cambio directo' where bill_id is not null"))
       .rejects.toMatchObject({ message: "PO_BILL_JOURNAL_ORIGIN_IMMUTABLE" });
     await expect(db.exec("update journal_entries set status = 'anulado' where bill_id is not null"))
-      .rejects.toMatchObject({ message: "PO_BILL_JOURNAL_INCOMPLETE" });
+      .rejects.toMatchObject({ message: "PO_BILL_VOID_FROM_TREASURY" });
     await expect(db.exec(`insert into journal_lines (entry_id, account_id, debit, credit)
       select id, fixture_id('costo'), 1, 0 from journal_entries where bill_id is not null`))
       .rejects.toMatchObject({ message: "PO_BILL_JOURNAL_LINES_IMMUTABLE" });
