@@ -203,11 +203,11 @@ def run_studio(postgrest_port, lab, sql, identities, mode, posting=False):
                     except OSError:
                         check(server.poll() is None and time.monotonic() < deadline, "Next escuchando en loopback")
                         time.sleep(0.1)
-                child_env = {**env, "DTD_STUDIO_LAB_URL": f"http://127.0.0.1:{next_port}",
-                             "DTD_STUDIO_LAB_AUTH": json.dumps({key: {"jwt": value, "id": fixture_id(key)}
+                child_env = {**env, "E2E_COMPRAS_LAB_URL": f"http://127.0.0.1:{next_port}",
+                             "E2E_COMPRAS_LAB_AUTH": json.dumps({key: {"jwt": value, "id": fixture_id(key)}
                                                                 for key, value in identities.items()})}
                 if posting:
-                    child_env["DTD_STUDIO_LAB_PHASE"] = "causacion"
+                    child_env["E2E_COMPRAS_LAB_PHASE"] = "causacion"
                 check(await_exit(launch([SCRIPT], None, child_env), 250) == 0, "flujo de Studio en Chromium")
             except Exception:
                 output.seek(0)

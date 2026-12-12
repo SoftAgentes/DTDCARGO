@@ -153,8 +153,8 @@ def next_dev(root, lab, env, name):
 def browser(env, jwt, port, phase):
     session = {"contabilidad": {"jwt": jwt, "id": fixture_id("contabilidad")}}
     return subprocess.Popen([shutil.which("node"), str(SCRIPT)], cwd=ROOT, env={
-        **env, "DTD_STUDIO_LAB_URL": f"http://127.0.0.1:{port}", "DTD_STUDIO_LAB_AUTH": json.dumps(session),
-        "DTD_STUDIO_LAB_PHASE": phase,
+        **env, "E2E_COMPRAS_LAB_URL": f"http://127.0.0.1:{port}", "E2E_COMPRAS_LAB_AUTH": json.dumps(session),
+        "E2E_COMPRAS_LAB_PHASE": phase,
     }, stdin=subprocess.DEVNULL, creationflags=subprocess.CREATE_NO_WINDOW)
 
 
