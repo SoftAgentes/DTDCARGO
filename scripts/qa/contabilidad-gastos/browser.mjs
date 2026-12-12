@@ -1,4 +1,5 @@
 // La interfaz real consume PostgREST. Solo se instala la sesión ficticia.
+import { readFileSync } from "node:fs";
 import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { chromium, expect as playwrightExpect } from "@playwright/test";
@@ -6,16 +7,36 @@ import { esperarHidratado } from "../../../e2e/_helpers/hidratacion.ts";
 
 const expect = playwrightExpect.configure({ timeout: 30_000 });
 
-const base = new URL(process.env.GASTOS_LAB_URL);
-const api = new URL(process.env.NEXT_PUBLIC_SUPABASE_URL);
-for (const url of [base, api]) {
-  if (url.protocol !== "http:" || url.hostname !== "127.0.0.1" || !url.port) {
-    throw new Error("El laboratorio requiere orígenes HTTP de loopback");
+function leerEntrada() {
+  let params;
+  let base;
+  let api;
+  try {
+    params = JSON.parse(readFileSync(0, "utf8"));
+    base = new URL(params.studioUrl);
+    api = new URL(params.apiUrl);
+  } catch {
+    throw new Error("El navegador de Gastos requiere un JSON válido por stdin");
   }
+  for (const url of [base, api]) {
+    if (url.protocol !== "http:" || url.hostname !== "127.0.0.1" || !url.port || url.username || url.password) {
+      throw new Error("El laboratorio requiere orígenes HTTP de loopback");
+    }
+  }
+  const { directory, cookieName, identities } = params;
+  const sesionValida = (subject) => {
+    const identity = identities?.[subject];
+    return typeof identity?.jwt === "string" && identity.jwt.length > 0
+      && typeof identity.id === "string" && identity.id.length > 0;
+  };
+  if (typeof directory !== "string" || !directory || typeof cookieName !== "string" || !cookieName
+    || !sesionValida("contabilidad-a") || !sesionValida("contabilidad-b")) {
+    throw new Error("El navegador de Gastos requiere el directorio, la cookie y las dos sesiones ficticias");
+  }
+  return { base, api, directory, cookieName, identities };
 }
 
-const identities = JSON.parse(process.env.GASTOS_LAB_AUTH);
-const directory = process.env.GASTOS_LAB_EVIDENCE;
+const { base, api, directory, cookieName, identities } = leerEntrada();
 const browser = await chromium.launch({ executablePath: chromium.executablePath(), headless: true });
 const receipt = { chromium: browser.version(), tenants: {} };
 const rowsA = {
@@ -47,7 +68,7 @@ async function withSession(subject, run) {
     user: { id, aud: "authenticated", email: subject + "@fixture.invalid", app_metadata: {}, user_metadata: {} },
   };
   await context.addCookies([{
-    url: base.origin, name: process.env.NEXT_PUBLIC_SUPABASE_AUTH_COOKIE,
+    url: base.origin, name: cookieName,
     value: "base64-" + Buffer.from(JSON.stringify(session)).toString("base64url"),
   }]);
   try {

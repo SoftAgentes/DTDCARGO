@@ -37,14 +37,20 @@ def require(condition, label):
         raise RuntimeError(label)
 
 
-def run(*args, env=None, timeout=90):
+def run(*args, env=None, timeout=90, input_text=None, hide_values=()):
+    def without_params(output):
+        for value in hide_values:
+            for representation in {value, json.dumps(value, ensure_ascii=False)[1:-1]}:
+                output = output.replace(representation, "[parámetro local]")
+        return output
+
     try:
-        return subprocess.run(
-            list(map(str, args)), cwd=ROOT, env=env, check=True, capture_output=True,
+        return without_params(subprocess.run(
+            list(map(str, args)), cwd=ROOT, env=env, check=True, capture_output=True, input=input_text,
             encoding="utf-8", errors="replace", creationflags=subprocess.CREATE_NO_WINDOW, timeout=timeout,
-        ).stdout.strip()
+        ).stdout.strip())
     except subprocess.CalledProcessError as error:
-        diagnostics = (error.stdout or "") + (error.stderr or "")
+        diagnostics = without_params((error.stdout or "") + (error.stderr or ""))
         if diagnostics:
             print(diagnostics[-5000:], flush=True)
         raise
@@ -325,11 +331,18 @@ def browser_run(lab, rest_port, identities, node, mode, evidence):
             next_args = ["dev", "--webpack"]
         with service("next", [node, next_cli, *next_args, "-H", "127.0.0.1", "-p", next_port], lab, env) as server:
             await_port(server, next_port, "Next")
-            browser_env = {**env, "GASTOS_LAB_URL": f"http://127.0.0.1:{next_port}",
-                           "GASTOS_LAB_EVIDENCE": str(evidence),
-                           "GASTOS_LAB_AUTH": json.dumps({subject: {"jwt": jwt, "id": subject_id(subject)}
-                                                          for subject, jwt in identities.items()})}
-            print(run(node, HERE / "browser.mjs", env=browser_env, timeout=300), flush=True)
+            params = {
+                "studioUrl": f"http://127.0.0.1:{next_port}",
+                "apiUrl": env["NEXT_PUBLIC_SUPABASE_URL"],
+                "directory": str(evidence),
+                "cookieName": COOKIE,
+                "identities": {subject: {"jwt": jwt, "id": subject_id(subject)}
+                               for subject, jwt in identities.items()},
+            }
+            private_values = (params["studioUrl"], params["apiUrl"], params["directory"], params["cookieName"],
+                              *(value for identity in params["identities"].values() for value in identity.values()))
+            print(run(node, HERE / "browser.mjs", env=child_env(), input_text=json.dumps(params),
+                      hide_values=private_values, timeout=300), flush=True)
     require(set(trace["auth"]) == set(identities), "Auth ficticio para los dos sujetos")
     require({row["relation"] for row in trace["rest"] if row["status"] in (200, 206)}
             >= {"expenses", "journal_entries", "journal_lines", "accounts"},
