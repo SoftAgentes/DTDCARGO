@@ -55,14 +55,18 @@ vi.mock("@/app/studio/(app)/tracking/[id]/actions", () => ({
   cancelShipment: (...a: unknown[]) => mocks.cancelShipment(...a),
 }));
 
-vi.mock("@/app/studio/(app)/cobranzas/actions", () => ({
-  getReceivableHistory: (...a: unknown[]) => mocks.getReceivableHistory(...a),
-  // SDD-0630: el aviso de reportes del portal sin revisar; aquí, sin pendientes.
-  getPendingPaymentReports: async () => ({ pending: { count: 0, amount: 0 } }),
-  logActivity: vi.fn(),
-  registerCollection: vi.fn(),
-  voidReceipt: vi.fn(),
-}));
+vi.mock("@/app/studio/(app)/cobranzas/actions", async () => {
+  const { lecturasCobroSinIntentos } = await import("@/lib/studio/collections/__tests__/fixtures/cobro-manual-acciones-ui");
+  return {
+    ...lecturasCobroSinIntentos(),
+    getReceivableHistory: (...a: unknown[]) => mocks.getReceivableHistory(...a),
+    // SDD-0630: el aviso de reportes del portal sin revisar; aquí, sin pendientes.
+    getPendingPaymentReports: async () => ({ pending: { count: 0, amount: 0 } }),
+    logActivity: vi.fn(),
+    registerCollection: vi.fn(),
+    voidReceipt: vi.fn(),
+  };
+});
 
 vi.mock("@/app/studio/(app)/crm/actions", () => ({
   searchKommoContactsAction: (...a: unknown[]) => mocks.searchKommoContactsAction(...a),

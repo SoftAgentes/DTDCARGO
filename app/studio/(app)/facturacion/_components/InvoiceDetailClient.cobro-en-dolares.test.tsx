@@ -3,7 +3,7 @@
  * anula (0497): el botón se ve deshabilitado, con el motivo y dónde resolverlo.
  * Sin cobros, se ofrece, y el diálogo dice que el asiento de venta se revierte.
  */
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Invoice } from "@/lib/studio/invoice-types";
@@ -176,6 +176,12 @@ describe("Formularios reales · recuperación de cobro manual", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Revisar cobro" }));
     await userEvent.click(screen.getByRole("button", { name: "Consultar recibo" }));
     expect(await screen.findByText(/Operación incierta/)).toBeVisible();
+    const dialogo = screen.getByRole("dialog", { name: "Registrar cobro" });
+    const aviso = within(dialogo).getByRole("status");
+    expect(aviso).toHaveAttribute("data-tono", "atencion");
+    expect(aviso).toHaveTextContent(/Operación incierta.*contacta a Contabilidad/);
+    expect(aviso).toHaveTextContent(factura.codigo);
+    expect(within(dialogo).getByRole("button", { name: "Consultar recibo" })).toBeEnabled();
     expect(screen.queryByRole("button", { name: "Registrar cobro" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Reenviar el mismo intento" })).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "Consultar recibo" }));

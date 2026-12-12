@@ -21,9 +21,18 @@ La corrección de lectura del historial de recibos y gestiones conserva la acept
 
 El inventario transversal de RBAC se actualiza por las seis acciones nuevas de vista. El candado de cada acción queda explícito en su módulo y se conservan las listas de excepciones y deuda. El inventario de lectura de facturas registra el traslado de la consulta puntual de código y saldo al adaptador acotado por la sesión, con el mismo número de llamadas literales.
 
+Los contratos transversales mantienen sus comprobaciones de fecha Caracas, denegación, navegación y moneda con los dobles de identidad, constancia y saldo. El inventario de avisos conserva los tres avisos directos de Facturación y verifica los cuatro del componente compartido. Una prueba del detalle comprueba el aviso de incertidumbre con el código de factura y la consulta de recibo dentro del diálogo de cobro.
+
+- `app/studio/(app)/__tests__/avisos-finanzas-contract.test.ts`
+- `app/studio/(app)/__tests__/fechas-caracas-formularios.test.tsx`
+- `app/studio/(app)/__tests__/pantallas-muestran-la-denegacion.test.tsx`
 - `app/studio/(app)/cobranzas/actions.ts`
 - `app/studio/(app)/cobranzas/_components/CobranzaDrawer.tsx`
 - `app/studio/(app)/cobranzas/_components/CobranzasClient.tsx`
+- `app/studio/(app)/cobranzas/_components/CobranzasClient.abrir.test.tsx`
+- `app/studio/(app)/cobranzas/_components/CobranzasClient.bs.test.tsx`
+- `app/studio/(app)/cobranzas/_components/CobranzasClient.dolares.test.tsx`
+- `app/studio/(app)/cobranzas/_components/CobranzasClient.sin-tasa.test.tsx`
 - `app/studio/(app)/cobranzas/_components/CobranzaDrawer.cobro-en-dolares.test.tsx`
 - `app/studio/(app)/facturacion/actions.ts`
 - `app/studio/(app)/facturacion/_components/InvoiceDetailClient.tsx`
@@ -38,6 +47,7 @@ El inventario transversal de RBAC se actualiza por las seis acciones nuevas de v
 - `scripts/__tests__/invoice-read-boundary.test.mjs`
 - `lib/studio/collections/__tests__/cobro-manual-perfil.test.ts`
 - `lib/studio/collections/__tests__/fixtures/cobro-manual-perfil.tsx`
+- `lib/studio/collections/__tests__/fixtures/cobro-manual-acciones-ui.ts`
 - `lib/studio/collections/__tests__/fixtures/cobro-manual-servidor.ts`
 - `lib/studio/collections/__tests__/fixtures/cobro-manual-fixture.ts`
 - `lib/studio/collections/__tests__/fixtures/carrera-cobro-manual.py`
