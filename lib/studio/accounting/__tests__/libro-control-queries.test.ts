@@ -8,6 +8,7 @@
  * que no terminan.
  */
 import { describe, expect, it } from "vitest";
+import { caracasMonthBounds } from "@/lib/shared/fechas-caracas";
 import { dobleListados, type Fila } from "@/lib/studio/__tests__/listados-double";
 import {
   cuadreDelLibro,
@@ -17,6 +18,7 @@ import {
   saldosDeFacturas,
 } from "../libro-control-queries";
 import { describirIngreso, ESTADOS_DE_INGRESO } from "../ingreso-periodo";
+import { sinAsientoCsv } from "../libro-control";
 import { countEntries } from "@/lib/studio/journal-queries";
 import { accountBalances, listAccounts, listAccountsComplete } from "@/lib/studio/account-queries";
 import type { Account } from "@/lib/studio/account-types";
@@ -471,7 +473,7 @@ describe("cuadreDelLibro", () => {
       col: "source",
       // SDD-0562: más receipt_reclass, para saber si un recibo identificado ya toca 1.1.2.
       // SDD-0573: más invoice_reversal, para saber qué asiento de venta tiene su contra-asiento.
-      val: ["invoice", "receipt", "supplier_bill", "supplier_payment", "receipt_reclass", "invoice_reversal"],
+      val: ["invoice", "receipt", "supplier_bill", "supplier_payment", "expense", "receipt_reclass", "invoice_reversal"],
     });
     expect(filtros).toContainEqual({ table: "invoices", op: "is", col: "deleted_at", val: null });
   });
@@ -903,6 +905,122 @@ describe("I2 · contexto completo con cliente de sesión", () => {
     const lector = lectorReversoGo1(d, { limiteServidor: 1 });
     await expect(ingresoDelPeriodo(lector.client, RANGOS_REVERSO_GO1.octubre,
       { mayor: controlReversoGo1(d, RANGOS_REVERSO_GO1.octubre) })).rejects.toThrow(/líneas de los extremos.*tope/);
+  });
+});
+
+describe("cuadreDelLibro · gastos diarios", () => {
+  const codigoGasto = (n: number) => `EXP-2025-${String(n).padStart(4, "0")}`;
+
+  function gasto(n: number, extras: Fila = {}): Fila {
+    return {
+      id: `g-${n}`, tenant_id: "t", expense_code: codigoGasto(n),
+      occurred_at: "2025-04-01T04:00:00.000Z", currency: "USD", amount: "12.50", scope: "shipment",
+      deleted_at: null, note: "NOTA-PRIVADA-CENTINELA", user_id: "USUARIO-CENTINELA",
+      ...extras,
+    };
+  }
+
+  const leer = (client: ReturnType<typeof dobleListados>["client"]) =>
+    cuadreDelLibro(client, { accounts: [], saldos: {}, hoy: "2025-04-01" });
+
+  it("comparte hallazgos y fechas del historial con el CSV, sin afectar el subdiario", async () => {
+    const gastos = [
+      gasto(1), // sano
+      gasto(2, { occurred_at: "2025-04-01T03:59:59.999Z", currency: "CNY", amount: "90.00", scope: "external" }),
+      gasto(3), // asiento anulado
+      gasto(4, { deleted_at: "2025-04-01T15:00:00Z" }),
+      gasto(5, { deleted_at: "2025-04-01T15:00:00Z" }), // conserva asiento vivo
+      gasto(6, { tenant_id: "otro-tenant" }),
+      gasto(7), // vínculo de otro tenant
+      gasto(8), // asiento borrado
+      gasto(9), // borrador
+      gasto(10), // origen distinto
+    ];
+    const asiento = (n: number, status = "asentado", extra: Fila = {}) => entrada(
+      `a-${n}`, "2025-04-02", status, { source: "expense", expense_id: `g-${n}`, ...extra },
+    );
+    const journal_entries = [
+      asiento(1), asiento(3, "anulado"), asiento(5), asiento(7, "asentado", { tenant_id: "otro-tenant" }),
+      asiento(8, "asentado", { deleted_at: "2025-04-02T12:00:00Z" }),
+      asiento(9, "borrador"), asiento(10, "asentado", { source: "manual" }),
+    ];
+    // La RLS entrega documentos del tenant de la sesión. Un vínculo cruzado que
+    // aparezca en el transporte no acredita el asiento para un gasto visible.
+    const visibles = gastos.filter((g) => g.tenant_id === "t");
+    const { client, filtros } = dobleListados({ expenses: visibles, journal_entries },
+      { serverCap: 2, proyectar: true });
+    const { documentos, subdiario } = await leer(client);
+    const base = await leer(dobleListados({}).client);
+
+    expect(subdiario).toEqual(base.subdiario);
+    expect(documentos.conteo.gasto).toEqual({
+      revisados: 9, vivos: 7, anulados: 2, sinAsiento: 6, sinMonto: 0, anuladosConAsiento: 1,
+    });
+    expect(documentos.sinAsiento.map((h) => h.codigo).sort()).toEqual(
+      [2, 3, 7, 8, 9, 10].map(codigoGasto).sort(),
+    );
+    expect(documentos.sinAsiento[0]).toMatchObject({
+      codigo: codigoGasto(2), fecha: "2025-03-31", moneda: "CNY", monto: 90,
+      motivo: "sin_asiento", enlace: "/studio/gastos?q=EXP-2025-0002&month=2025-03&scope=external",
+    });
+    expect(documentos.sinAsiento.find((h) => h.codigo === codigoGasto(3))).toMatchObject({
+      fecha: "2025-04-01", motivo: "asiento_anulado",
+      enlace: "/studio/gastos?q=EXP-2025-0003&month=2025-04&scope=shipment",
+    });
+    expect(documentos.anuladosConAsiento).toEqual([
+      expect.objectContaining({ codigo: codigoGasto(5), motivo: "anulado_con_asiento_vivo" }),
+    ]);
+    const csv = sinAsientoCsv(documentos)?.content ?? "";
+    for (const hallazgo of [...documentos.sinAsiento, ...documentos.anuladosConAsiento]) {
+      expect(csv).toContain(`Gasto,${hallazgo.codigo},${hallazgo.fecha},${hallazgo.moneda},`);
+    }
+    for (const valor of [codigoGasto(1), codigoGasto(4), codigoGasto(6),
+      "NOTA-PRIVADA-CENTINELA", "USUARIO-CENTINELA", "otro-tenant"]) {
+      expect(csv).not.toContain(valor);
+      expect(JSON.stringify(documentos)).not.toContain(valor);
+    }
+    expect(filtros.filter((filtro) => filtro.table === "expenses" && filtro.col === "occurred_at")).toEqual([]);
+  });
+
+  it("si queda una página pendiente, rechaza en vez de publicar el cruce parcial", async () => {
+    const expenses = Array.from({ length: 61 }, (_, n) => gasto(n));
+    const { client } = dobleListados({ expenses }, { serverCap: 1, proyectar: true });
+    await expect(leer(client)).rejects.toThrow("Por contabilizar · gastos: la lectura supera el tope");
+  });
+
+  it("una fila proyectada incompleta no se confunde con un gasto en cero", async () => {
+    const { client } = dobleListados({ expenses: [gasto(1, { amount: undefined })] }, { proyectar: true });
+    await expect(leer(client)).rejects.toThrow("Por contabilizar · gastos: fila incompleta");
+  });
+
+  it("una fecha sin zona no se asigna a un mes según la configuración del servidor", async () => {
+    const { client } = dobleListados({ expenses: [gasto(1, { occurred_at: "2025-04-01T03:59:59" })] },
+      { proyectar: true });
+    await expect(leer(client)).rejects.toThrow("Instante inválido: incluye hora y zona explícita.");
+  });
+
+  it.each([
+    { scope: "external", occurred_at: "2025-04-01T03:59:59.999Z", month: "2025-03" },
+    { scope: "shipment", occurred_at: "2025-04-01T04:00:00.000Z", month: "2025-04" },
+  ])("el enlace de $scope abre el intervalo Caracas que contiene el gasto", async ({ scope, occurred_at, month }) => {
+    const { client } = dobleListados({ expenses: [gasto(1, { scope, occurred_at })] }, { proyectar: true });
+    const { documentos } = await leer(client);
+    const hallazgo = documentos.sinAsiento[0];
+    const params = new URL(hallazgo.enlace, "http://localhost").searchParams;
+    expect(params.get("scope")).toBe(scope);
+    expect(params.get("month")).toBe(month);
+    expect(params.get("q")).toBe(codigoGasto(1));
+    const { start, end } = caracasMonthBounds(params.get("month")!);
+    expect(occurred_at >= start && occurred_at < end).toBe(true);
+    expect(hallazgo).not.toHaveProperty("scope");
+    expect(sinAsientoCsv(documentos)?.content).toMatch(
+      /^Tipo,Documento,Fecha,Moneda,Monto,Motivo\r\nGasto,EXP-2025-0001,2025-0[34]-\d{2},USD,12\.5,Sin asiento$/,
+    );
+  });
+
+  it.each([null, undefined, "otro"])("rechaza un scope no canónico: %j", async (scope) => {
+    const { client } = dobleListados({ expenses: [gasto(1, { scope })] }, { proyectar: true });
+    await expect(leer(client)).rejects.toThrow("Por contabilizar · gastos: fila incompleta");
   });
 });
 

@@ -28,6 +28,7 @@ import {
   type Account,
 } from "@/lib/studio/account-types";
 import type { AccountBalanceMap } from "@/lib/studio/account-queries";
+import type { ExpenseScope } from "@/lib/studio/expense-types";
 import {
   entrySourceLabel,
   type EntrySource,
@@ -150,13 +151,14 @@ export function balanceDeComprobacion(
 
 // ── Documentos sin asiento ─────────────────────────────────────
 
-export type TipoDocumento = "factura" | "recibo" | "cxp" | "pago_proveedor";
+export type TipoDocumento = "factura" | "recibo" | "cxp" | "pago_proveedor" | "gasto";
 
 export const TIPOS_DE_DOCUMENTO: readonly TipoDocumento[] = [
   "factura",
   "recibo",
   "cxp",
   "pago_proveedor",
+  "gasto",
 ];
 
 /** El `source` del asiento que le corresponde a cada documento. */
@@ -165,6 +167,7 @@ export const ORIGEN_POR_TIPO: Record<TipoDocumento, string> = {
   recibo: "receipt",
   cxp: "supplier_bill",
   pago_proveedor: "supplier_payment",
+  gasto: "expense",
 };
 
 export const ETIQUETA_TIPO: Record<TipoDocumento, string> = {
@@ -172,21 +175,25 @@ export const ETIQUETA_TIPO: Record<TipoDocumento, string> = {
   recibo: "Recibo",
   cxp: "CxP",
   pago_proveedor: "Pago a proveedor",
+  gasto: "Gasto",
 };
 
 export type DocumentoContable = {
-  tipo: TipoDocumento;
   id: string;
+  tenant_id?: string;
   codigo: string;
   fecha: string | null;
   moneda: string;
   /** Monto nominal del documento, en su moneda. */
   monto: number;
-  /** false = anulado (factura/CxP anulada, recibo/pago con `deleted_at`). */
+  /** false = anulado (factura/CxP anulada, recibo/pago/gasto con `deleted_at`). */
   vivo: boolean;
   /** Vínculo del lado del documento (las facturas no lo tienen). */
   journal_entry_id?: string | null;
-};
+} & (
+  | { tipo: "gasto"; scope: ExpenseScope; tenant_id: string; fecha: string }
+  | { tipo: Exclude<TipoDocumento, "gasto"> }
+);
 
 export type AsientoDeDocumento = {
   id: string;
@@ -199,6 +206,7 @@ export type AsientoDeDocumento = {
   receipt_id: string | null;
   bill_id: string | null;
   supplier_payment_id: string | null;
+  expense_id?: string | null;
   /** SDD-0573: el asiento que este revierte (contra-asiento `invoice_reversal`). */
   reverses_entry_id?: string | null;
 };
@@ -360,6 +368,7 @@ function fkDelAsiento(a: AsientoDeDocumento, tipo: TipoDocumento): string | null
   if (tipo === "factura") return a.invoice_id;
   if (tipo === "recibo") return a.receipt_id;
   if (tipo === "cxp") return a.bill_id;
+  if (tipo === "gasto") return a.expense_id ?? null;
   return a.supplier_payment_id;
 }
 
@@ -388,6 +397,8 @@ export function asientosPorDocumento(
   const contados = new Map<string, Set<string>>();
   const sumar = (doc: DocumentoContable, a: AsientoDeDocumento) => {
     if (a.source !== ORIGEN_POR_TIPO[doc.tipo]) return;
+    if (doc.tipo === "gasto" && (!doc.tenant_id || a.tenant_id !== doc.tenant_id
+      || a.expense_id !== doc.id || a.deleted_at !== null)) return;
     // Una fila contradictoria no oculta el invoice vivo observado del mismo ID.
     if (a.source === "invoice" && !asientoVivo(a) && ventasVivas.get(doc.id)?.has(a.id)) return;
     const k = clave(doc.tipo, doc.id);
@@ -425,6 +436,7 @@ const ORDEN_TIPO: Record<TipoDocumento, number> = {
   recibo: 1,
   cxp: 2,
   pago_proveedor: 3,
+  gasto: 4,
 };
 
 function ordenarHallazgos(a: HallazgoAsiento, b: HallazgoAsiento): number {
@@ -469,7 +481,7 @@ export function cruzarDocumentosConAsientos(
       fecha: d.fecha,
       moneda: d.moneda,
       monto: round2(d.monto),
-      enlace: enlaceDelDocumento(d.tipo, d.codigo),
+      enlace: d.tipo === "gasto" ? enlaceDelGasto(d) : enlaceDelDocumento(d.tipo, d.codigo),
     };
     if (d.vivo) {
       if (e.vivos > 0) continue;
@@ -497,6 +509,7 @@ const FEMENINO: Record<TipoDocumento, boolean> = {
   recibo: false,
   cxp: true,
   pago_proveedor: false,
+  gasto: false,
 };
 
 /**
@@ -774,10 +787,19 @@ export function avisoDelDiario(mostrados: number, total: number, asentados: numb
 // ── Enlaces y CSV de pantalla ──────────────────────────────────
 
 /** A dónde lleva cada documento. Tesorería no tiene ruta de detalle. */
-export function enlaceDelDocumento(tipo: TipoDocumento, codigo: string): string {
+export function enlaceDelDocumento(tipo: Exclude<TipoDocumento, "gasto">, codigo: string): string {
   if (tipo === "factura") return `/studio/facturacion/${encodeURIComponent(codigo)}`;
   if (tipo === "recibo") return `/studio/cobranzas/recibo/${encodeURIComponent(codigo)}`;
   return "/studio/tesoreria";
+}
+
+function enlaceDelGasto(gasto: Extract<DocumentoContable, { tipo: "gasto" }>): string {
+  const params = new URLSearchParams({
+    q: gasto.codigo,
+    month: gasto.fecha.slice(0, 7),
+    scope: gasto.scope,
+  });
+  return `/studio/gastos?${params}`;
 }
 
 /** Listado del módulo de cada tipo (para los conteos de anulados). */
@@ -786,6 +808,7 @@ export const LISTADO_POR_TIPO: Record<TipoDocumento, string> = {
   recibo: "/studio/cobranzas",
   cxp: "/studio/tesoreria",
   pago_proveedor: "/studio/tesoreria",
+  gasto: "/studio/gastos",
 };
 
 export function comprobacionCsv(b: BalanceComprobacion, hoy?: Date): ViewCsv | null {

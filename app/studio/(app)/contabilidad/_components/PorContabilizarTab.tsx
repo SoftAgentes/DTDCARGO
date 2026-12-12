@@ -209,7 +209,7 @@ export function PorContabilizarTab({ cuadre }: { cuadre: CuadreDelLibro }) {
         <Encabezado
           id="titulo-sin-asiento"
           titulo="Documentos sin asiento"
-          sub="Facturas, recibos, CxP y pagos vivos que no tienen un asiento asentado de su origen. Cada conteo es sobre los vivos; los anulados van aparte. El CSV incluye también los anulados con asiento vivo."
+          sub="Facturas, recibos, CxP, pagos a proveedores y gastos diarios visibles para tu sesión que siguen activos y carecen de asiento vivo. Cada conteo se calcula sobre los activos. El CSV incluye también los anulados con asiento vivo."
           accion={<BotonCsv csv={sinAsientoCsv(documentos)} vacio="No hay documentos que exportar." />}
         />
         <ul
@@ -232,7 +232,7 @@ export function PorContabilizarTab({ cuadre }: { cuadre: CuadreDelLibro }) {
           <EmptyState
             eyebrow="Por contabilizar"
             title="Todos los documentos tienen su asiento"
-            description="Ninguna factura, recibo, CxP ni pago vivo está fuera del mayor."
+            description="Los documentos activos revisados tienen asiento vivo."
           />
         ) : (
           <TableFrame>

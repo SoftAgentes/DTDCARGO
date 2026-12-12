@@ -1,14 +1,17 @@
 /**
  * SDD-0557 · Contabilidad › Por contabilizar (solo lectura).
  */
-import { render, screen, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import { downloadTextFile } from "@/app/studio/_components/ui/download";
 import {
   cruzarDocumentosConAsientos,
   type CuadreDelLibro,
 } from "@/lib/studio/accounting/libro-control";
 import { cuadreSubdiario } from "@/lib/studio/accounting/subdiario";
 import { PorContabilizarTab } from "../_components/PorContabilizarTab";
+
+vi.mock("@/app/studio/_components/ui/download", () => ({ downloadTextFile: vi.fn() }));
 
 function cuadre(conHallazgos: boolean): CuadreDelLibro {
   const documentos = cruzarDocumentosConAsientos(
@@ -117,5 +120,25 @@ describe("PorContabilizarTab", () => {
     render(<PorContabilizarTab cuadre={cuadre(false)} />);
     expect(screen.getByText("Todos los documentos tienen su asiento")).toBeInTheDocument();
     expect(screen.getByText("Ningún documento anulado conserva un asiento vivo.")).toBeInTheDocument();
+  });
+
+  it.each(["external", "shipment"] as const)("enlaza el gasto %s y descarga el mismo diagnóstico", async (scope) => {
+    const base = cuadre(false);
+    const documentos = cruzarDocumentosConAsientos([
+      { tipo: "gasto", scope, id: "g-pendiente", tenant_id: "t", codigo: "EXP-2025-002",
+        fecha: "2025-03-31", monto: 12.5, moneda: "USD", vivo: true },
+    ], []);
+    render(<PorContabilizarTab cuadre={{ ...base, documentos }} />);
+
+    const pendientes = within(screen.getByRole("region", { name: "Documentos sin asiento" }));
+    const enlace = pendientes.getByRole("link", { name: "EXP-2025-002" });
+    expect(enlace).toHaveAttribute("href", `/studio/gastos?q=EXP-2025-002&month=2025-03&scope=${scope}`);
+    expect(pendientes.getByTestId("conteo-gasto")).toHaveTextContent("Gasto: 1 sin asiento de 1 vivo");
+    expect(within(enlace.closest("tr")!).getByText("2025-03-31")).toBeInTheDocument();
+    fireEvent.click(pendientes.getByRole("button", { name: "Exportar CSV" }));
+    await waitFor(() => expect(downloadTextFile).toHaveBeenLastCalledWith(
+      expect.stringMatching(/^reporte-contable-documentos-sin-asiento-/),
+      expect.stringContaining("Gasto,EXP-2025-002,2025-03-31,USD,12.5,Sin asiento"),
+    ));
   });
 });

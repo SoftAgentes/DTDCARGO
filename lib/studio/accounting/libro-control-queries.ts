@@ -9,6 +9,7 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { fetchAllByIds, fetchAllPaged } from "@/lib/db/paginate";
+import { fechaCaracas } from "@/lib/shared/fechas-caracas";
 import {
   accountBalances,
   computeBalances,
@@ -89,7 +90,7 @@ async function leerAsientosDelCruce(supabase: SupabaseClient): Promise<Fila[]> {
       }
       return respuesta;
     });
-  const base = "id, tenant_id, status, source, invoice_id, receipt_id, bill_id, supplier_payment_id, deleted_at";
+  const base = "id, tenant_id, status, source, invoice_id, receipt_id, bill_id, supplier_payment_id, expense_id, deleted_at";
   try {
     return await leer(`${base}, reverses_entry_id`, true);
   } catch (e) {
@@ -375,6 +376,45 @@ function saldoDeCuenta(
   return { saldo: s.balance, debe: s.debit, haber: s.credit };
 }
 
+async function leerGastosDelCruce(supabase: SupabaseClient): Promise<DocumentoContable[]> {
+  const gastos = await leerCompleto<Fila>("Por contabilizar · gastos", async (desde, hasta) => {
+    // Mismo cliente de sesión y RLS que el resto del cruce. Se incluyen
+    // anulados para detectar el caso inverso, sin cargar notas ni comprobantes.
+    const respuesta = await supabase.from("expenses")
+      .select("id, tenant_id, expense_code, occurred_at, currency, amount, deleted_at, scope")
+      .order("id", { ascending: true })
+      .range(desde, hasta);
+    if (!respuesta.error && !Array.isArray(respuesta.data)) {
+      throw new Error("Por contabilizar · gastos: respuesta de página ilegible.");
+    }
+    return respuesta;
+  });
+
+  return gastos.map((g) => {
+    if (!g || typeof g.id !== "string" || !g.id
+      || typeof g.tenant_id !== "string" || !g.tenant_id
+      || typeof g.expense_code !== "string" || !g.expense_code
+      || (g.scope !== "shipment" && g.scope !== "external")
+      || typeof g.occurred_at !== "string" || typeof g.currency !== "string" || !g.currency
+      || (g.deleted_at !== null && typeof g.deleted_at !== "string")
+      || (typeof g.amount !== "number" && (typeof g.amount !== "string" || !g.amount.trim()))
+      || !Number.isFinite(Number(g.amount))) {
+      throw new Error("Por contabilizar · gastos: fila incompleta.");
+    }
+    return {
+      tipo: "gasto",
+      scope: g.scope,
+      id: g.id,
+      tenant_id: g.tenant_id,
+      codigo: g.expense_code,
+      fecha: fechaCaracas(g.occurred_at),
+      moneda: g.currency,
+      monto: Number(g.amount),
+      vivo: g.deleted_at === null,
+    };
+  });
+}
+
 /**
  * Contabilidad › Por contabilizar: documentos sin asiento vivo, anulados con
  * asiento vivo y subdiario contra mayor. `saldos` son los saldos VIVOS (sin
@@ -384,7 +424,7 @@ export async function cuadreDelLibro(
   supabase: SupabaseClient,
   ctx: { accounts: Pick<Account, "id" | "code">[]; saldos: AccountBalanceMap; hoy: string },
 ): Promise<CuadreDelLibro> {
-  const [facturas, recibos, cxp, pagos, asientos] = await Promise.all([
+  const [facturas, recibos, cxp, pagos, gastos, asientos] = await Promise.all([
     // Sin borradores (no se asientan por diseño) y sin borradas.
     leerCompleto<Fila>("Por contabilizar · facturas", (d, h) =>
       supabase
@@ -419,6 +459,7 @@ export async function cuadreDelLibro(
         .order("id", { ascending: true })
         .range(d, h),
     ),
+    leerGastosDelCruce(supabase),
     leerAsientosDelCruce(supabase),
   ]);
 
@@ -462,6 +503,7 @@ export async function cuadreDelLibro(
       vivo: p.deleted_at == null,
       journal_entry_id: strOrNull(p.journal_entry_id),
     })),
+    ...gastos,
   ];
   const vinculos: AsientoDeDocumento[] = asientos.map((a) => {
     if (a.source !== "invoice" && a.source !== "invoice_reversal") {
@@ -475,6 +517,11 @@ export async function cuadreDelLibro(
         receipt_id: strOrNull(a.receipt_id),
         bill_id: strOrNull(a.bill_id),
         supplier_payment_id: strOrNull(a.supplier_payment_id),
+        ...(a.source === "expense" && {
+          tenant_id: typeof a.tenant_id === "string" ? a.tenant_id : undefined,
+          expense_id: typeof a.expense_id === "string" ? a.expense_id : null,
+          deleted_at: a.deleted_at === null ? null : undefined,
+        }),
         reverses_entry_id: strOrNull(a.reverses_entry_id),
       };
     }
