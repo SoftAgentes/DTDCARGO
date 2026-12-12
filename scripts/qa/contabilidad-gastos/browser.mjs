@@ -21,6 +21,7 @@ const receipt = { chromium: browser.version(), tenants: {} };
 const rowsA = {
   "EXP-2026-4101": ["2026-11-30", "Sin asiento"],
   "EXP-2026-41010": ["2026-12-01", "Sin asiento"],
+  "EXP-2026-4105": ["2026-12-02", "Asiento sin líneas"],
   "EXP-2026-4201": ["2026-12-01", "Asiento anulado"],
   "EXP-2026-42010": ["2026-11-30", "Sin asiento"],
 };
@@ -99,7 +100,7 @@ async function readPending(page, tenant, expected) {
     exported[code] = [day, reason];
   }
   expect(exported).toEqual(expected);
-  receipt.tenants[tenant] = { visible, csv: file, links: [] };
+  receipt.tenants[tenant] = { visible, motivos: exported, csv: file, links: [] };
 }
 
 async function followExpense(page, code, month, scope, excluded) {

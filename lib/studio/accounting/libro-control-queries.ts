@@ -3,13 +3,14 @@
  *
  * Todo con el cliente de SESIÓN y la RLS vigente: solo lectura, sin RPC, sin
  * migración. Cada lectura que se suma o se cuenta pagina con `fetchAllPaged`
- * y LANZA con nombre si queda incompleta: un total equivocado con cara de
- * verdad es peor que un error (lib/db/paginate.ts).
+ * y señala una lectura incompleta. El cruce de gastos conserva visibles los
+ * asientos cuyas líneas no se pudieron verificar (lib/db/paginate.ts).
  */
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { fetchAllByIds, fetchAllPaged } from "@/lib/db/paginate";
 import { fechaCaracas } from "@/lib/shared/fechas-caracas";
+import { entryTotals } from "@/lib/studio/journal-types";
 import {
   accountBalances,
   computeBalances,
@@ -30,6 +31,8 @@ import {
   type ContextoControlI2,
 } from "./ingreso-periodo";
 import {
+  asientoCorrespondeAlGasto,
+  asientoVivo,
   asientosPorDocumento,
   balanceDeComprobacion,
   cruzarDocumentosConAsientos,
@@ -44,6 +47,7 @@ import {
   type CuadreDelLibro,
   type DocumentoContable,
   type FilaDiario,
+  type MotivoIntegridadGasto,
   type RangoDelDiario,
   type ReportesDelLibro,
 } from "./libro-control";
@@ -96,6 +100,105 @@ async function leerAsientosDelCruce(supabase: SupabaseClient): Promise<Fila[]> {
   } catch (e) {
     if (!(e instanceof ColumnaDeReversoAusente)) throw e;
     return await leer(base, false);
+  }
+}
+
+type GastoDelCruce = Extract<DocumentoContable, { tipo: "gasto" }>;
+type IntegridadGasto = "integro" | MotivoIntegridadGasto;
+
+async function leerFilasDeIntegridad(
+  supabase: SupabaseClient,
+  tabla: "journal_lines" | "accounts",
+  columnas: string,
+  clave: "entry_id" | "id",
+  ids: string[],
+): Promise<Fila[] | null> {
+  if (!ids.length) return [];
+  const vistos = new Set<string>();
+  try {
+    const { rows, complete } = await fetchAllByIds<Fila>(ids, async (lote, d, h) => {
+      const respuesta = await supabase.from(tabla).select(columnas)
+        .in(clave, lote).order("id", { ascending: true }).range(d, h);
+      if (respuesta.error) return respuesta;
+      const admitidos = new Set(lote);
+      if (!Array.isArray(respuesta.data) || respuesta.data.some((fila: Fila) => {
+        if (typeof fila?.id !== "string" || !fila.id || vistos.has(fila.id)
+          || typeof fila[clave] !== "string" || !admitidos.has(fila[clave])) return true;
+        vistos.add(fila.id);
+        return false;
+      })) throw new Error("Página ilegible");
+      return respuesta;
+    });
+    if (complete) return rows;
+    console.warn("Por contabilizar · gastos: se alcanzó el tope de lectura", tabla);
+  } catch {
+    console.warn("Por contabilizar · gastos: no se pudo leer una página completa", tabla);
+  }
+  return null;
+}
+
+function montoDeLinea(valor: unknown): number {
+  if (typeof valor === "number") return valor;
+  return typeof valor === "string" && /^\d+(?:\.\d+)?$/.test(valor) ? Number(valor) : NaN;
+}
+
+function integridadDelAsiento(
+  lineas: Fila[],
+  cuentas: ReadonlyMap<string, Fila> | null,
+  tenant: string,
+): IntegridadGasto {
+  if (lineas.length === 0) return "asiento_sin_lineas";
+  if (lineas.length === 1) return "asiento_una_linea";
+  if (!cuentas) return "lineas_sin_verificar";
+  const importes: { debit: number; credit: number }[] = [];
+  for (const l of lineas) {
+    const cuenta = typeof l.account_id === "string" ? cuentas.get(l.account_id) : undefined;
+    const debit = montoDeLinea(l.debit);
+    const credit = montoDeLinea(l.credit);
+    // Validar la fila persistida sin normalizar ni descartar líneas.
+    if (cuenta?.tenant_id !== tenant || cuenta.is_postable !== true
+      || !Number.isFinite(debit) || !Number.isFinite(credit)
+      || !((debit > 0 && credit === 0) || (credit > 0 && debit === 0))) return "asiento_lineas_invalidas";
+    importes.push({ debit, credit });
+  }
+  return entryTotals(importes).balanced ? "integro" : "asiento_descuadrado";
+}
+
+async function verificarLineasDeGastos(
+  supabase: SupabaseClient,
+  gastos: GastoDelCruce[],
+  asientos: AsientoDeDocumento[],
+): Promise<void> {
+  const activos = new Map(gastos.filter((g) => g.vivo).map((g) => [g.id, g]));
+  const candidatos = asientos.flatMap((asiento) => {
+    const gasto = activos.get(asiento.expense_id ?? "");
+    return gasto && asiento.id && asientoVivo(asiento) && asientoCorrespondeAlGasto(asiento, gasto)
+      ? [{ asiento, tenant: gasto.tenant_id }]
+      : [];
+  });
+  if (candidatos.length === 0) return;
+
+  const lineas = await leerFilasDeIntegridad(supabase, "journal_lines",
+    "id, entry_id, account_id, debit, credit", "entry_id", [...new Set(candidatos.map(({ asiento }) => asiento.id))]);
+  if (!lineas) return; // Sin integridad acreditada, el cruce informa «sin verificar».
+  const lineasPorAsiento = new Map<string, Fila[]>();
+  for (const l of lineas) {
+    const id = String(l.entry_id);
+    const grupo = lineasPorAsiento.get(id) ?? [];
+    grupo.push(l);
+    lineasPorAsiento.set(id, grupo);
+  }
+  const idsCuentas = new Set<string>();
+  for (const grupo of lineasPorAsiento.values()) {
+    if (grupo.length < 2) continue;
+    for (const l of grupo) {
+      if (typeof l.account_id === "string" && l.account_id) idsCuentas.add(l.account_id);
+    }
+  }
+  const cuentas = await leerFilasDeIntegridad(supabase, "accounts", "id, tenant_id, is_postable", "id", [...idsCuentas]);
+  const cuentasPorId = cuentas && new Map(cuentas.map((c) => [String(c.id), c]));
+  for (const { asiento, tenant } of candidatos) {
+    asiento.integridadGasto = integridadDelAsiento(lineasPorAsiento.get(asiento.id) ?? [], cuentasPorId, tenant);
   }
 }
 
@@ -376,7 +479,7 @@ function saldoDeCuenta(
   return { saldo: s.balance, debe: s.debit, haber: s.credit };
 }
 
-async function leerGastosDelCruce(supabase: SupabaseClient): Promise<DocumentoContable[]> {
+async function leerGastosDelCruce(supabase: SupabaseClient): Promise<GastoDelCruce[]> {
   const gastos = await leerCompleto<Fila>("Por contabilizar · gastos", async (desde, hasta) => {
     // Mismo cliente de sesión y RLS que el resto del cruce. Se incluyen
     // anulados para detectar el caso inverso, sin cargar notas ni comprobantes.
@@ -539,6 +642,7 @@ export async function cuadreDelLibro(
     };
   });
 
+  await verificarLineasDeGastos(supabase, gastos, vinculos);
   const porDocumento = asientosPorDocumento(docs, vinculos);
   // SDD-0562 · Solo los recibos que tocan 1.1.2 (con factura y, si se
   // identificaron, ya reclasificados): la definición canónica de la radiografía

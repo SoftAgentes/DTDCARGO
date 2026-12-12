@@ -226,9 +226,9 @@ def gateway(rest_port, identities, trace):
                 conn.request(self.command, self.path.removeprefix("/rest/v1"), body or None, headers)
                 response = conn.getresponse()
                 data = response.read()
-                if self.path.startswith(("/rest/v1/expenses?", "/rest/v1/journal_entries?")):
-                    trace["rest"].append({"relation": self.path.split("?", 1)[0].rsplit("/", 1)[1],
-                                          "status": response.status})
+                relation = self.path.split("?", 1)[0].rsplit("/", 1)[1]
+                if relation in {"expenses", "journal_entries", "journal_lines", "accounts"}:
+                    trace["rest"].append({"relation": relation, "status": response.status})
                 self.response(response.status, data, response.getheaders())
             finally:
                 conn.close()
@@ -258,22 +258,35 @@ def check_http(port, identities, secret):
         require(time.monotonic() < deadline, "Caché de PostgREST no disponible")
         time.sleep(0.15)
     require(status == 200 and [r["expense_code"] for r in rows_a] == [
-        "EXP-2026-4101", "EXP-2026-41010", "EXP-2026-4103", "EXP-2026-4104", "EXP-2026-4201", "EXP-2026-42010",
+        "EXP-2026-4101", "EXP-2026-41010", "EXP-2026-4103", "EXP-2026-4104", "EXP-2026-4105",
+        "EXP-2026-4201", "EXP-2026-42010",
     ], "RLS HTTP: tenant A")
     status, rows_b = rest(port, relation, identities["contabilidad-b"])
     require(status == 200 and rows_b == [{"expense_code": "EXP-2026-5101"}], "RLS HTTP: tenant B")
-    journal = "/journal_entries?select=entry_code&order=entry_code"
+    journal = "/journal_entries?select=entry_code,status&order=entry_code"
     journal_a = rest(port, journal, identities["contabilidad-a"])
     journal_b = rest(port, journal, identities["contabilidad-b"])
-    require(journal_a == (200, [{"entry_code": "A-2026-9001"}, {"entry_code": "A-2026-9002"}])
-            and journal_b == (200, []), "RLS HTTP: asientos aislados por tenant")
+    require(journal_a == (200, [
+        {"entry_code": "A-2026-9001", "status": "asentado"},
+        {"entry_code": "A-2026-9002", "status": "anulado"},
+        {"entry_code": "A-2026-9003", "status": "asentado"},
+    ]) and journal_b == (200, []), "RLS HTTP: asientos aislados por tenant")
+    lines = "/journal_lines?select=entry_id,debit,credit&order=id"
+    lines_a = rest(port, lines, identities["contabilidad-a"])
+    lines_b = rest(port, lines, identities["contabilidad-b"])
+    require(lines_a[0] == 200 and len(lines_a[1]) == 4 and
+            {row["entry_id"] for row in lines_a[1]} ==
+            {subject_id("asiento-activo"), subject_id("asiento-anulado")} and
+            lines_b == (200, []), "RLS HTTP: líneas aisladas y cabecera incompleta sin líneas")
     wrong_secret = secrets.token_urlsafe(48)
     require(wrong_secret != secret, "Clave independiente para el control negativo")
     forged, _ = rest(port, relation, token(wrong_secret, "contabilidad-a"))
     require(forged == 401, "PostgREST debía rechazar el JWT con firma ajena")
-    print("HTTP_RLS_OK A=6 B=1 asientos_A=2 asientos_B=0 JWT_invalido=401", flush=True)
+    print("HTTP_RLS_OK A=7 B=1 asientos_A=3 asientos_B=0 lineas_A=4 lineas_B=0 JWT_invalido=401", flush=True)
     return {"expensesA": len(rows_a), "expensesB": len(rows_b),
-            "journalA": len(journal_a[1]), "journalB": len(journal_b[1]), "invalidJwt": forged}
+            "journalA": len(journal_a[1]), "journalB": len(journal_b[1]),
+            "linesA": len(lines_a[1]), "linesB": len(lines_b[1]), "incompleteEntry": "A-2026-9003",
+            "invalidJwt": forged}
 
 
 @contextmanager
@@ -316,7 +329,8 @@ def browser_run(lab, rest_port, identities, node, mode, evidence):
             print(run(node, HERE / "browser.mjs", env=browser_env, timeout=300), flush=True)
     require(set(trace["auth"]) == set(identities), "Auth ficticio para los dos sujetos")
     require({row["relation"] for row in trace["rest"] if row["status"] in (200, 206)}
-            >= {"expenses", "journal_entries"}, "La interfaz leyó gastos y asientos desde PostgREST")
+            >= {"expenses", "journal_entries", "journal_lines", "accounts"},
+            "La interfaz leyó gastos, asientos, líneas y cuentas desde PostgREST")
     return {**json.loads((evidence / "chromium.json").read_text(encoding="utf-8")), "gateway": trace}
 
 

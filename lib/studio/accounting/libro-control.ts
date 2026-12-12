@@ -207,6 +207,7 @@ export type AsientoDeDocumento = {
   bill_id: string | null;
   supplier_payment_id: string | null;
   expense_id?: string | null;
+  integridadGasto?: "integro" | MotivoIntegridadGasto;
   /** SDD-0573: el asiento que este revierte (contra-asiento `invoice_reversal`). */
   reverses_entry_id?: string | null;
 };
@@ -258,15 +259,28 @@ export function asientosRevertidos(asientos: readonly AsientoDeDocumento[]): Set
   return out;
 }
 
+export type MotivoIntegridadGasto =
+  | "asiento_sin_lineas"
+  | "asiento_una_linea"
+  | "asiento_lineas_invalidas"
+  | "asiento_descuadrado"
+  | "lineas_sin_verificar";
+
 export type MotivoHallazgo =
   | "sin_asiento"
   | "asiento_anulado"
   | "sin_monto"
-  | "anulado_con_asiento_vivo";
+  | "anulado_con_asiento_vivo"
+  | MotivoIntegridadGasto;
 
 export const ETIQUETA_MOTIVO: Record<MotivoHallazgo, string> = {
   sin_asiento: "Sin asiento",
   asiento_anulado: "Asiento anulado",
+  asiento_sin_lineas: "Asiento sin líneas",
+  asiento_una_linea: "Asiento con una sola línea",
+  asiento_lineas_invalidas: "Asiento con líneas inválidas",
+  asiento_descuadrado: "Asiento descuadrado",
+  lineas_sin_verificar: "Líneas del asiento sin verificar",
   sin_monto: "Sin monto",
   anulado_con_asiento_vivo: "Anulado con asiento vivo",
 };
@@ -307,6 +321,20 @@ export type DocumentosSinAsiento = {
 export function asientoVivo(a: Pick<AsientoDeDocumento, "status" | "deleted_at">): boolean {
   return a.status === "asentado" && a.deleted_at == null;
 }
+
+export function asientoCorrespondeAlGasto(
+  a: AsientoDeDocumento,
+  gasto: Extract<DocumentoContable, { tipo: "gasto" }>,
+): boolean {
+  return a.source === ORIGEN_POR_TIPO.gasto && a.expense_id === gasto.id
+    && !!gasto.tenant_id && a.tenant_id === gasto.tenant_id && a.deleted_at === null;
+}
+
+type ConteoAsientosDelDocumento = {
+  vivos: number;
+  anulados: number;
+  motivoGasto?: MotivoIntegridadGasto;
+};
 
 /**
  * SDD-0562 · Un recibo, con lo que hace falta para decidir si toca 1.1.2.
@@ -381,7 +409,7 @@ const clave = (tipo: TipoDocumento, id: string) => `${tipo}:${id}`;
 export function asientosPorDocumento(
   docs: readonly DocumentoContable[],
   asientos: readonly AsientoDeDocumento[],
-): Map<string, { vivos: number; anulados: number }> {
+): Map<string, ConteoAsientosDelDocumento> {
   const porId = new Map<string, AsientoDeDocumento>();
   for (const a of asientos) porId.set(a.id, a);
   const revertidos = asientosRevertidos(asientos);
@@ -393,12 +421,10 @@ export function asientosPorDocumento(
     ventasVivas.set(a.invoice_id, ids);
   }
 
-  const out = new Map<string, { vivos: number; anulados: number }>();
+  const out = new Map<string, ConteoAsientosDelDocumento>();
   const contados = new Map<string, Set<string>>();
   const sumar = (doc: DocumentoContable, a: AsientoDeDocumento) => {
-    if (a.source !== ORIGEN_POR_TIPO[doc.tipo]) return;
-    if (doc.tipo === "gasto" && (!doc.tenant_id || a.tenant_id !== doc.tenant_id
-      || a.expense_id !== doc.id || a.deleted_at !== null)) return;
+    if (doc.tipo === "gasto" ? !asientoCorrespondeAlGasto(a, doc) : a.source !== ORIGEN_POR_TIPO[doc.tipo]) return;
     // Una fila contradictoria no oculta el invoice vivo observado del mismo ID.
     if (a.source === "invoice" && !asientoVivo(a) && ventasVivas.get(doc.id)?.has(a.id)) return;
     const k = clave(doc.tipo, doc.id);
@@ -406,9 +432,12 @@ export function asientosPorDocumento(
     if (vistos.has(a.id)) return;
     vistos.add(a.id);
     contados.set(k, vistos);
-    const slot = out.get(k) ?? { vivos: 0, anulados: 0 };
-    if (asientoVivo(a) && !revertidos.has(a.id)) slot.vivos += 1;
-    else if (a.status === "anulado" || revertidos.has(a.id)) slot.anulados += 1;
+    const slot: ConteoAsientosDelDocumento = out.get(k) ?? { vivos: 0, anulados: 0 };
+    if (asientoVivo(a) && !revertidos.has(a.id)) {
+      if (doc.tipo === "gasto" && doc.vivo && a.integridadGasto !== "integro") {
+        slot.motivoGasto ??= a.integridadGasto ?? "lineas_sin_verificar";
+      } else slot.vivos += 1;
+    } else if (a.status === "anulado" || revertidos.has(a.id)) slot.anulados += 1;
     out.set(k, slot);
   };
 
@@ -486,7 +515,8 @@ export function cruzarDocumentosConAsientos(
     if (d.vivo) {
       if (e.vivos > 0) continue;
       let motivo: MotivoHallazgo;
-      if (e.anulados > 0) motivo = "asiento_anulado";
+      if (e.motivoGasto) motivo = e.motivoGasto;
+      else if (e.anulados > 0) motivo = "asiento_anulado";
       else if (!(d.monto > 0)) motivo = "sin_monto";
       else motivo = "sin_asiento";
       if (motivo === "sin_monto") c.sinMonto += 1;

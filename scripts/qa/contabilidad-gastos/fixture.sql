@@ -36,6 +36,7 @@ from (values
   ('a','EXP-2026-42010','shipment', 24.00, '2026-12-01T03:59:59.999999Z', null),
   ('a','EXP-2026-4103', 'external',  8.00, '2026-12-02T14:00:00Z', null),
   ('a','EXP-2026-4104', 'external',  9.00, '2026-12-02T14:00:00Z', '2026-12-03T14:00:00Z'),
+  ('a','EXP-2026-4105', 'external',  7.00, '2026-12-02T14:00:00Z', null),
   ('b','EXP-2026-5101', 'external', 17.00, '2026-12-01T03:59:59.999999Z', null)
 ) as gastos(owner, code, scope, amount, occurred_at, deleted_at);
 
@@ -49,7 +50,10 @@ values
   (md5('gastos-lab:asiento-activo')::uuid, md5('gastos-lab:tenant-a')::uuid,
    'A-2026-9001', '2026-12-02', 'asentado', 'expense', md5('gastos-lab:EXP-2026-4103')::uuid, now()),
   (md5('gastos-lab:asiento-anulado')::uuid, md5('gastos-lab:tenant-a')::uuid,
-   'A-2026-9002', '2026-12-01', 'anulado', 'expense', md5('gastos-lab:EXP-2026-4201')::uuid, now());
+   'A-2026-9002', '2026-12-01', 'anulado', 'expense', md5('gastos-lab:EXP-2026-4201')::uuid, now()),
+  -- Ventana entre la inserción de la cabecera y la de las líneas.
+  (md5('gastos-lab:asiento-incompleto')::uuid, md5('gastos-lab:tenant-a')::uuid,
+   'A-2026-9003', '2026-12-02', 'asentado', 'expense', md5('gastos-lab:EXP-2026-4105')::uuid, now());
 
 insert into public.journal_lines (entry_id, account_id, debit, credit) values
   (md5('gastos-lab:asiento-activo')::uuid, md5('gastos-lab:cuenta-gasto')::uuid, 8, 0),

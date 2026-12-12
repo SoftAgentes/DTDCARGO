@@ -29,8 +29,7 @@ El runner crea el clúster y los puertos en loopback, genera credenciales desech
 
 ## VALIDACIÓN
 
-- [Resultado JSON](../../outputs/gastos-contabilidad-local/corrida-i5chvk03/resultado.json) · SHA-256 `24ce7c3cf059022fc9f2f3317e3a9f2b765db666a4f4c0e534f7092b014d9f59`.
-- [Captura de Por contabilizar](../../outputs/gastos-contabilidad-local/corrida-i5chvk03/por-contabilizar-a.png) · [CSV del tenant A](../../outputs/gastos-contabilidad-local/corrida-i5chvk03/A.csv) · [CSV del tenant B](../../outputs/gastos-contabilidad-local/corrida-i5chvk03/B.csv).
+- La evidencia local de ese corte quedó en `outputs/gastos-contabilidad-local/corrida-i5chvk03/`, con `resultado.json`, `por-contabilizar-a.png`, `A.csv` y `B.csv`. El JSON tiene SHA-256 `24ce7c3cf059022fc9f2f3317e3a9f2b765db666a4f4c0e534f7092b014d9f59`. El procedimiento genera estos archivos ignorados por Git en una nueva carpeta de corrida.
 - Se comprobó el cierre del stack y la ausencia de su clúster temporal. El diff se limita al arnés, la semilla y este handoff.
 - Los reintentos corrigieron la lectura de salida de Windows, el requisito de extensiones nativas, el perfil exigido por la FK, el valor actual del enum de embarques y la espera de hidratación antes del clic. La última corrida terminó con código de salida 0.
 
@@ -52,4 +51,13 @@ El fixture no siembra las cuentas de control de clientes y proveedores. En la ca
 
 ## HANDOFF AL DIRECTOR
 
-Usar el resultado JSON y los dos CSV como evidencia del recorrido local. El procedimiento reconstruye la base desde la referencia indicada y vuelve a ejecutar la misma prueba con identidades ficticias.
+Usar el resultado JSON y los dos CSV como evidencia del recorrido local. El procedimiento reconstruye la base desde la referencia indicada y vuelve a ejecutar la prueba con identidades ficticias.
+
+## Adenda de integridad de gastos
+
+Este corte aplica la [adenda propuesta de SDD-0557](../../docs/specs/0557-reportes-contables-una-cifra/spec.md#adenda-propuesta--gastos-diarios-en-por-contabilizar). El gasto activo con cabecera asentada permanece en pendientes si las líneas están vacías, son insuficientes o inválidas, están descuadradas o quedaron sin verificar. El hallazgo inverso de gasto anulado y el criterio de las otras familias conservan su comportamiento.
+
+- **PASÓ** la suite focal, 212 casos en cinco archivos. Incluye cabecera sin líneas, una línea, descuadre, cuentas inválidas y lectura duplicada o truncada, además de alcance, mes de Caracas, CSV, conciliación y reversos.
+- **PASÓ** ESLint focal, la comprobación de sintaxis de ambos scripts, `pnpm docs:check` y `git diff --check`.
+- **PENDIENTE** repetir el recorrido con el fixture ampliado en el turno serial. La fila ficticia `EXP-2026-4105` debe verse con «Asiento sin líneas» en pantalla y CSV. La cabecera `A-2026-9003` debe existir en HTTP y quedar sin líneas.
+- El procedimiento genera las evidencias locales ignoradas por Git. Las rutas de cada corrida se registran como texto y los archivos se reconstruyen con el comando anterior. El doble se limita a Auth. La entrega queda en la rama local, con la adenda pendiente de aprobación.

@@ -7,7 +7,7 @@
  * asentado y borrado, recibos y pagos anulados con su asiento vivo y lecturas
  * que no terminan.
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { caracasMonthBounds } from "@/lib/shared/fechas-caracas";
 import { dobleListados, type Fila } from "@/lib/studio/__tests__/listados-double";
 import {
@@ -923,6 +923,12 @@ describe("cuadreDelLibro · gastos diarios", () => {
   const leer = (client: ReturnType<typeof dobleListados>["client"]) =>
     cuadreDelLibro(client, { accounts: [], saldos: {}, hoy: "2025-04-01" });
 
+  const asiento = (n: number, status = "asentado", extra: Fila = {}) => entrada(
+    `a-${n}`, "2025-04-02", status, { source: "expense", expense_id: `g-${n}`, ...extra },
+  );
+  const debe = (n: number, importe = 12.5, id = `d-${n}`) => linea(id, `a-${n}`, "g1", importe, 0);
+  const haber = (n: number, importe = 12.5, id = `h-${n}`) => linea(id, `a-${n}`, "banco", 0, importe);
+
   it("comparte hallazgos y fechas del historial con el CSV, sin afectar el subdiario", async () => {
     const gastos = [
       gasto(1), // sano
@@ -936,9 +942,6 @@ describe("cuadreDelLibro · gastos diarios", () => {
       gasto(9), // borrador
       gasto(10), // origen distinto
     ];
-    const asiento = (n: number, status = "asentado", extra: Fila = {}) => entrada(
-      `a-${n}`, "2025-04-02", status, { source: "expense", expense_id: `g-${n}`, ...extra },
-    );
     const journal_entries = [
       asiento(1), asiento(3, "anulado"), asiento(5), asiento(7, "asentado", { tenant_id: "otro-tenant" }),
       asiento(8, "asentado", { deleted_at: "2025-04-02T12:00:00Z" }),
@@ -947,8 +950,9 @@ describe("cuadreDelLibro · gastos diarios", () => {
     // La RLS entrega documentos del tenant de la sesión. Un vínculo cruzado que
     // aparezca en el transporte no acredita el asiento para un gasto visible.
     const visibles = gastos.filter((g) => g.tenant_id === "t");
-    const { client, filtros } = dobleListados({ expenses: visibles, journal_entries },
-      { serverCap: 2, proyectar: true });
+    const { client, filtros } = dobleListados({
+      expenses: visibles, journal_entries, accounts: PLAN, journal_lines: [debe(1), haber(1), debe(7), haber(7)],
+    }, { serverCap: 1, proyectar: true });
     const { documentos, subdiario } = await leer(client);
     const base = await leer(dobleListados({}).client);
 
@@ -980,6 +984,92 @@ describe("cuadreDelLibro · gastos diarios", () => {
       expect(JSON.stringify(documentos)).not.toContain(valor);
     }
     expect(filtros.filter((filtro) => filtro.table === "expenses" && filtro.col === "occurred_at")).toEqual([]);
+    const lotes = filtros.filter((filtro) => filtro.table === "journal_lines" && filtro.op === "in");
+    expect(lotes.length).toBeGreaterThan(0);
+    for (const lote of lotes) expect(lote.val).toEqual(["a-1"]);
+  });
+
+  it("distingue cabecera vacía, línea única y descuadre, sin verificar líneas de factura", async () => {
+    const { client, filtros } = dobleListados({
+      expenses: [gasto(1), gasto(2), gasto(3), gasto(4)],
+      journal_entries: [asiento(1), asiento(2), asiento(3), asiento(4), asiento(2, "anulado", { id: "anterior" }),
+        deFactura("asiento-f1", "2025-04-02", "asentado", { invoice_id: "f1" })],
+      invoices: [{ id: "f1", invoice_code: "F-1", status: "emitida", issued_at: "2025-04-02",
+        currency: "USD", total_amount: 10, paid_amount: 0, deleted_at: null }],
+      journal_lines: [debe(2), debe(3), haber(3, 12.49), { ...debe(4), debit: "12.50" }, haber(4)],
+      accounts: PLAN,
+    }, { serverCap: 1, proyectar: true });
+    const { documentos } = await leer(client);
+
+    expect(documentos.conteo.factura).toMatchObject({ vivos: 1, sinAsiento: 0 });
+    expect(documentos.sinAsiento.map(({ codigo, motivo }) => [codigo, motivo])).toEqual([
+      [codigoGasto(1), "asiento_sin_lineas"],
+      [codigoGasto(2), "asiento_una_linea"],
+      [codigoGasto(3), "asiento_descuadrado"],
+    ]);
+    expect(sinAsientoCsv(documentos)?.content).toContain("Gasto,EXP-2025-0003,2025-04-01,USD,12.5,Asiento descuadrado");
+    const lotes = filtros.filter((f) => f.table === "journal_lines" && f.op === "in").map((f) => f.val);
+    expect(lotes).toContainEqual(["a-1", "a-2", "a-3", "a-4"]);
+    expect(JSON.stringify(lotes)).not.toContain("asiento-f1");
+  });
+
+  it.each([
+    { caso: "monto en ambos lados", invalida: { debit: 13, credit: 0.5 } },
+    { caso: "monto cero", invalida: { debit: 0, credit: 0 } },
+    { caso: "monto negativo", invalida: { debit: 12.5, credit: -1 } },
+    { caso: "importe ilegible", invalida: { debit: null } },
+    { caso: "cuenta ausente", invalida: { account_id: "no-visible" } },
+    { caso: "cuenta de otro tenant", invalida: { account_id: "ajena" } },
+    { caso: "cuenta no postable", invalida: { account_id: "grupo" } },
+  ])("no acredita un asiento que contiene $caso", async ({ invalida }) => {
+    const { client } = dobleListados({
+      expenses: [gasto(1)],
+      journal_entries: [asiento(1)],
+      journal_lines: [{ ...debe(1), ...invalida }, haber(1)],
+      accounts: [
+        ...PLAN, { ...cuenta("ajena", "6.41", "G"), tenant_id: "otro-tenant" },
+        { ...cuenta("grupo", "6.4", "G"), is_postable: false },
+      ],
+    }, { proyectar: true });
+    expect((await leer(client)).documentos.sinAsiento).toEqual([
+      expect.objectContaining({ codigo: codigoGasto(1), motivo: "asiento_lineas_invalidas" }),
+    ]);
+  });
+
+  it("un prefijo equilibrado con lectura truncada queda sin verificar en el CSV", async () => {
+    const aviso = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      const { client } = dobleListados({
+        expenses: [gasto(1)],
+        journal_entries: [asiento(1)],
+        journal_lines: Array.from({ length: 31 }, (_, i) => [
+          debe(1, 1, `d-${i}`), haber(1, 1, `h-${i}`),
+        ]).flat(),
+        accounts: PLAN,
+      }, { serverCap: 1, proyectar: true });
+      const { documentos } = await leer(client);
+      expect(documentos.sinAsiento[0]?.motivo).toBe("lineas_sin_verificar");
+      expect(sinAsientoCsv(documentos)?.content).toContain("Líneas del asiento sin verificar");
+      expect(aviso).toHaveBeenCalledWith(expect.stringContaining("tope de lectura"), "journal_lines");
+    } finally {
+      aviso.mockRestore();
+    }
+  });
+
+  it("una página que repite una línea no acredita el asiento ni se presenta como vacía", async () => {
+    const aviso = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      const { client } = dobleListados({
+        expenses: [gasto(1)],
+        journal_entries: [asiento(1)],
+        journal_lines: [debe(1), debe(1), haber(1, 25)],
+        accounts: PLAN,
+      }, { serverCap: 1, proyectar: true });
+      expect((await leer(client)).documentos.sinAsiento[0]?.motivo).toBe("lineas_sin_verificar");
+      expect(aviso).toHaveBeenCalledWith(expect.stringContaining("una página completa"), "journal_lines");
+    } finally {
+      aviso.mockRestore();
+    }
   });
 
   it("si queda una página pendiente, rechaza en vez de publicar el cruce parcial", async () => {

@@ -49,6 +49,11 @@ const TONO_CUADRE: Record<EstadoCuadre, BadgeTone> = {
 const TONO_MOTIVO: Record<MotivoHallazgo, BadgeTone> = {
   sin_asiento: "warning",
   asiento_anulado: "danger",
+  asiento_sin_lineas: "danger",
+  asiento_una_linea: "danger",
+  asiento_lineas_invalidas: "danger",
+  asiento_descuadrado: "danger",
+  lineas_sin_verificar: "warning",
   sin_monto: "neutral",
   anulado_con_asiento_vivo: "danger",
 };
@@ -209,7 +214,7 @@ export function PorContabilizarTab({ cuadre }: { cuadre: CuadreDelLibro }) {
         <Encabezado
           id="titulo-sin-asiento"
           titulo="Documentos sin asiento"
-          sub="Facturas, recibos, CxP, pagos a proveedores y gastos diarios visibles para tu sesión que siguen activos y carecen de asiento vivo. Cada conteo se calcula sobre los activos. El CSV incluye también los anulados con asiento vivo."
+          sub="Facturas, recibos, CxP, pagos a proveedores y gastos diarios visibles para tu sesión que siguen activos y carecen de asiento vivo. Los gastos también aparecen si las líneas del asiento son inválidas, están descuadradas o no se pudieron verificar. El CSV incluye también los anulados con asiento vivo."
           accion={<BotonCsv csv={sinAsientoCsv(documentos)} vacio="No hay documentos que exportar." />}
         />
         <ul
@@ -232,7 +237,7 @@ export function PorContabilizarTab({ cuadre }: { cuadre: CuadreDelLibro }) {
           <EmptyState
             eyebrow="Por contabilizar"
             title="Todos los documentos tienen su asiento"
-            description="Los documentos activos revisados tienen asiento vivo."
+            description="Los documentos activos revisados tienen asiento vivo. Para los gastos también se verificaron sus líneas."
           />
         ) : (
           <TableFrame>

@@ -258,7 +258,7 @@ Producción no se lee ni se escribe. Todo se prueba con fixtures y con el doble 
 - Antigüedad por cliente y por proveedor, pagos no aplicados y paquete del contador.
 - Unificar la conversión a USD (H08) y «Por cobrar» sin normalizar (H03).
 - Los borradores con saldo en `receivablesQueue` (anexo, Cobranzas H07): va con la SDD-0558.
-- Gastos, nómina, reclamos y Socio China dentro de «documentos sin asiento».
+- Nómina, reclamos y Socio China dentro de «documentos sin asiento». La exclusión original abarcaba también los gastos diarios. La [adenda propuesta](#adenda-propuesta--gastos-diarios-en-por-contabilizar) acota esa parte del alcance.
 - Cobros sin recibo (`paid_amount` contra Σ recibos): es de la SDD-0559; acá solo se ve como diferencia del subdiario.
 - Auditar las exportaciones CSV (AUD-01), para todas las rutas de exportación.
 - Editar el Norte («vs» contra «contra»), cerrar H11 completo y el `.limit(1000)` de `listAccounts`.
@@ -272,3 +272,35 @@ Producción no se lee ni se escribe. Todo se prueba con fixtures y con el doble 
 5. La contadora: un asiento manual a la propia 4.5 hoy va a «otros ingresos del mayor» y no cuenta como diferencia. ¿Se acepta así, o los ingresos sin factura deben ir a otra cuenta 4?
 
 Las preguntas 6 (el mayor vacío en el subdiario) y 7 (contar solo las facturas con asiento vivo) se respondieron: están en «Decisiones del Director (2026-10-19)», como decisión del Director, revisable por Sam.
+
+## Adenda propuesta — Gastos diarios en Por contabilizar
+
+**Estado** · Propuesta para aprobación. La revisión original de SDD-0557 excluyó los gastos diarios junto con nómina, reclamos y Socio China. La adenda incorpora únicamente los gastos diarios visibles para el rol de Contabilidad al cruce «Por contabilizar» y a su CSV existente. Usa la misma sesión y políticas RLS, sin un mecanismo de escritura nuevo.
+
+### Criterio de aceptación
+
+1. Un gasto activo sale de pendientes solo si tiene un asiento de origen `expense`, vinculado por `expense_id`, con el mismo tenant, estado `asentado` y sin borrado. Además debe tener al menos dos líneas válidas. Cada línea requiere una cuenta postable del mismo tenant, un importe positivo finito en exactamente un lado y cero en el otro. Los totales de DEBE y HABER deben ser positivos y cuadrar a centavos con `entryTotals`. Las líneas persistidas se evalúan tal como se leen.
+2. Con la lectura completa, una cabecera sin líneas, con una sola línea, con líneas inválidas o descuadrada conserva el gasto pendiente con su motivo específico. El motivo de una cabecera vigente incompleta prevalece sobre el de una cabecera anterior anulada. Una lectura incompleta o ilegible de líneas conserva los gastos de las cabeceras candidatas como «Líneas del asiento sin verificar» y emite un aviso sin datos del documento. Si solo falla la lectura de cuentas, el aviso afecta a los asientos cuya integridad depende de ellas. El Libro pagina por identificadores y solo certifica cuando alcanza la página vacía sin fallos.
+3. Los gastos activos sin cabecera y los de cabecera anulada conservan sus motivos. El hallazgo inverso de gasto anulado con cabecera vigente conserva su criterio de cabecera. Facturas, recibos, CxP, pagos a proveedores y conciliación conservan sus criterios.
+4. La pantalla y el CSV muestran los mismos pendientes, motivos y montos en la moneda original. El CSV conserva también el diagnóstico inverso de anulados, con sus columnas existentes. El código, ámbito `external` o `shipment` y mes según la fecha de Caracas abren el gasto en Historial. El cruce cubre el historial visible y el mes del enlace posiciona la búsqueda de destino.
+5. El fixture del recorrido autenticado incluye un gasto activo con cabecera asentada sin líneas que se ve en la pantalla y en el CSV. El control sano queda fuera de los dos. Se verifica el aislamiento con un segundo tenant y se prueban ambos ámbitos en el límite del mes de Caracas. La identidad del laboratorio usa un doble limitado de `GET /auth/v1/user`. PostgREST comprueba la firma JWT y ejecuta las consultas sobre PostgreSQL con RLS real en la base efímera.
+
+### Allowlist acumulada de esta adenda
+
+Rutas exactas sobre la base `884b55288534cfc45f7fbaeafab848bc19821bff`, incluyendo la preparación previa de la misma rama:
+
+- `app/studio/(app)/contabilidad/_components/PorContabilizarTab.tsx`
+- `app/studio/(app)/contabilidad/__tests__/por-contabilizar.test.tsx`
+- `app/studio/(app)/contabilidad/__tests__/conciliacion-saldos.test.tsx`
+- `lib/studio/accounting/libro-control.ts`
+- `lib/studio/accounting/libro-control-queries.ts`
+- `lib/studio/accounting/__tests__/libro-control.test.ts`
+- `lib/studio/accounting/__tests__/libro-control-queries.test.ts`
+- `scripts/qa/contabilidad-gastos/browser.mjs`
+- `scripts/qa/contabilidad-gastos/fixture.sql`
+- `scripts/qa/contabilidad-gastos/run.py`
+- `docs/specs/0557-reportes-contables-una-cifra/spec.md`
+- `.agents/handoffs/contabilidad-gastos-revision.md`
+- `.agents/handoffs/contabilidad-gastos-recorrido-local.md`
+
+La prueba de conciliación es cobertura del corte previo. La adenda de integridad se limita a la lectura del cruce, sus pruebas, el fixture local y la documentación.

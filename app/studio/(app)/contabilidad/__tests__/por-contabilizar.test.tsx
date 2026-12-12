@@ -122,23 +122,36 @@ describe("PorContabilizarTab", () => {
     expect(screen.getByText("Ningún documento anulado conserva un asiento vivo.")).toBeInTheDocument();
   });
 
-  it.each(["external", "shipment"] as const)("enlaza el gasto %s y descarga el mismo diagnóstico", async (scope) => {
+  it.each([
+    { scope: "external", integridad: null, motivo: "Sin asiento" },
+    { scope: "shipment", integridad: null, motivo: "Sin asiento" },
+    { scope: "external", integridad: "asiento_sin_lineas", motivo: "Asiento sin líneas" },
+    { scope: "shipment", integridad: "asiento_una_linea", motivo: "Asiento con una sola línea" },
+    { scope: "external", integridad: "asiento_descuadrado", motivo: "Asiento descuadrado" },
+    { scope: "shipment", integridad: "lineas_sin_verificar", motivo: "Líneas del asiento sin verificar" },
+  ] as const)("enlaza el gasto $scope ($motivo) y descarga el mismo diagnóstico", async ({ scope, integridad, motivo }) => {
     const base = cuadre(false);
     const documentos = cruzarDocumentosConAsientos([
       { tipo: "gasto", scope, id: "g-pendiente", tenant_id: "t", codigo: "EXP-2025-002",
         fecha: "2025-03-31", monto: 12.5, moneda: "USD", vivo: true },
-    ], []);
+    ], integridad ? [{
+      id: "asiento-gasto", source: "expense", status: "asentado", deleted_at: null,
+      tenant_id: "t", expense_id: "g-pendiente", integridadGasto: integridad,
+      invoice_id: null, receipt_id: null, bill_id: null, supplier_payment_id: null,
+    }] : []);
     render(<PorContabilizarTab cuadre={{ ...base, documentos }} />);
 
     const pendientes = within(screen.getByRole("region", { name: "Documentos sin asiento" }));
     const enlace = pendientes.getByRole("link", { name: "EXP-2025-002" });
     expect(enlace).toHaveAttribute("href", `/studio/gastos?q=EXP-2025-002&month=2025-03&scope=${scope}`);
     expect(pendientes.getByTestId("conteo-gasto")).toHaveTextContent("Gasto: 1 sin asiento de 1 vivo");
-    expect(within(enlace.closest("tr")!).getByText("2025-03-31")).toBeInTheDocument();
+    const fila = within(enlace.closest("tr")!);
+    expect(fila.getByText("2025-03-31")).toBeInTheDocument();
+    expect(fila.getByText(motivo)).toBeInTheDocument();
     fireEvent.click(pendientes.getByRole("button", { name: "Exportar CSV" }));
     await waitFor(() => expect(downloadTextFile).toHaveBeenLastCalledWith(
       expect.stringMatching(/^reporte-contable-documentos-sin-asiento-/),
-      expect.stringContaining("Gasto,EXP-2025-002,2025-03-31,USD,12.5,Sin asiento"),
+      expect.stringContaining(`Gasto,EXP-2025-002,2025-03-31,USD,12.5,${motivo}`),
     ));
   });
 });
