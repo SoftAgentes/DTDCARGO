@@ -94,7 +94,7 @@ async function leerAsientosDelCruce(supabase: SupabaseClient): Promise<Fila[]> {
       }
       return respuesta;
     });
-  const base = "id, tenant_id, status, source, invoice_id, receipt_id, bill_id, supplier_payment_id, expense_id, deleted_at";
+  const base = "id, tenant_id, status, source, invoice_id, receipt_id, bill_id, supplier_payment_id, expense_id, deleted_at, updated_at";
   try {
     return await leer(`${base}, reverses_entry_id`, true);
   } catch (e) {
@@ -103,22 +103,25 @@ async function leerAsientosDelCruce(supabase: SupabaseClient): Promise<Fila[]> {
   }
 }
 
-type GastoDelCruce = Extract<DocumentoContable, { tipo: "gasto" }>;
+const COLUMNAS_GASTO = "id, tenant_id, expense_code, occurred_at, currency, amount, deleted_at, scope, updated_at";
+const COLUMNAS_CABECERA_GASTO = "id, tenant_id, status, source, expense_id, deleted_at, updated_at";
+type GastoDelCruce = Extract<DocumentoContable, { tipo: "gasto" }> & { ocurridoEn: string; version: unknown };
+type AsientoDelCruce = AsientoDeDocumento & { versionGasto?: unknown };
 type IntegridadGasto = "integro" | MotivoIntegridadGasto;
+type CandidatoGasto = { asiento: AsientoDelCruce; gasto: GastoDelCruce };
+type CabecerasDelGasto = { gasto: GastoDelCruce; asientos: AsientoDelCruce[] };
 
 async function leerFilasDeIntegridad(
-  supabase: SupabaseClient,
-  tabla: "journal_lines" | "accounts",
-  columnas: string,
-  clave: "entry_id" | "id",
+  lectura: string,
   ids: string[],
+  clave: "entry_id" | "id",
+  pagina: Parameters<typeof fetchAllByIds>[1],
 ): Promise<Fila[] | null> {
   if (!ids.length) return [];
   const vistos = new Set<string>();
   try {
     const { rows, complete } = await fetchAllByIds<Fila>(ids, async (lote, d, h) => {
-      const respuesta = await supabase.from(tabla).select(columnas)
-        .in(clave, lote).order("id", { ascending: true }).range(d, h);
+      const respuesta = await pagina(lote, d, h);
       if (respuesta.error) return respuesta;
       const admitidos = new Set(lote);
       if (!Array.isArray(respuesta.data) || respuesta.data.some((fila: Fila) => {
@@ -130,9 +133,9 @@ async function leerFilasDeIntegridad(
       return respuesta;
     });
     if (complete) return rows;
-    console.warn("Por contabilizar · gastos: se alcanzó el tope de lectura", tabla);
+    console.warn("Por contabilizar · gastos: se alcanzó el tope de lectura", lectura);
   } catch {
-    console.warn("Por contabilizar · gastos: no se pudo leer una página completa", tabla);
+    console.warn("Por contabilizar · gastos: no se pudo leer una página completa", lectura);
   }
   return null;
 }
@@ -164,22 +167,88 @@ function integridadDelAsiento(
   return entryTotals(importes).balanced ? "integro" : "asiento_descuadrado";
 }
 
+function mismaVersion(version: unknown, actual: unknown): boolean {
+  return typeof version === "string" && version.trim().length > 0 && version === actual;
+}
+
+function conservaGastoYCabeceras(
+  actual: Fila | undefined,
+  gasto: GastoDelCruce,
+  iniciales: AsientoDelCruce[],
+): boolean {
+  if (!actual || actual.id !== gasto.id || actual.tenant_id !== gasto.tenant_id
+    || !mismaVersion(gasto.version, actual.updated_at)
+    || actual.deleted_at !== null || actual.expense_code !== gasto.codigo || actual.scope !== gasto.scope
+    || actual.occurred_at !== gasto.ocurridoEn || actual.currency !== gasto.moneda
+    || montoDeLinea(actual.amount) !== gasto.monto) return false;
+
+  // Una sola cabecera viva por gasto (índice parcial de 0132).
+  if (iniciales.length !== 1 || !Array.isArray(actual.journal_entries) || actual.journal_entries.length !== 1) return false;
+  const inicial = iniciales[0];
+  const cabecera = actual.journal_entries[0] as Fila | null;
+  return cabecera?.id === inicial.id && cabecera.tenant_id === inicial.tenant_id
+    && cabecera.expense_id === inicial.expense_id && cabecera.status === inicial.status
+    && cabecera.source === inicial.source && cabecera.deleted_at === inicial.deleted_at
+    && mismaVersion(inicial.versionGasto, cabecera.updated_at);
+}
+
+async function revalidarGastosYCabeceras(
+  supabase: SupabaseClient,
+  candidatos: CandidatoGasto[],
+): Promise<Set<string>> {
+  const porTenant = new Map<string, Map<string, CabecerasDelGasto>>();
+  for (const { asiento, gasto } of candidatos) {
+    const delTenant = porTenant.get(gasto.tenant_id) ?? new Map<string, CabecerasDelGasto>();
+    const registro: CabecerasDelGasto = delTenant.get(gasto.id) ?? { gasto, asientos: [] };
+    registro.asientos.push(asiento);
+    delTenant.set(gasto.id, registro);
+    porTenant.set(gasto.tenant_id, delTenant);
+  }
+
+  const confirmados = new Set<string>();
+  for (const [tenant, iniciales] of porTenant) {
+    // El gasto y sus cabeceras candidatas se observan en la misma solicitud.
+    // La FK permite embebido izquierdo. El índice limita el hijo a una fila.
+    const actuales = await leerFilasDeIntegridad("gastos y cabeceras", [...iniciales.keys()], "id", (lote, d, h) =>
+      supabase.from("expenses")
+        .select(`${COLUMNAS_GASTO}, journal_entries!journal_entries_expense_id_fkey(${COLUMNAS_CABECERA_GASTO})`)
+        .eq("tenant_id", tenant).in("id", lote)
+        .eq("journal_entries.tenant_id", tenant)
+        .eq("journal_entries.source", ORIGEN_POR_TIPO.gasto)
+        .eq("journal_entries.status", "asentado")
+        .is("journal_entries.deleted_at", null)
+        .order("id", { ascending: true }).range(d, h));
+    if (!actuales) continue;
+
+    const porId = new Map(actuales.map((fila) => [fila.id, fila]));
+    let sinConfirmar = 0;
+    for (const [id, { gasto, asientos }] of iniciales) {
+      if (conservaGastoYCabeceras(porId.get(id), gasto, asientos)) confirmados.add(asientos[0].id);
+      else sinConfirmar++;
+    }
+    if (sinConfirmar) console.warn("Por contabilizar · gastos: el gasto o su cabecera cambió o dejó de ser verificable", sinConfirmar);
+  }
+  return confirmados;
+}
+
 async function verificarLineasDeGastos(
   supabase: SupabaseClient,
   gastos: GastoDelCruce[],
-  asientos: AsientoDeDocumento[],
+  asientos: AsientoDelCruce[],
 ): Promise<void> {
   const activos = new Map(gastos.filter((g) => g.vivo).map((g) => [g.id, g]));
   const candidatos = asientos.flatMap((asiento) => {
     const gasto = activos.get(asiento.expense_id ?? "");
     return gasto && asiento.id && asientoVivo(asiento) && asientoCorrespondeAlGasto(asiento, gasto)
-      ? [{ asiento, tenant: gasto.tenant_id }]
+      ? [{ asiento, gasto }]
       : [];
   });
   if (candidatos.length === 0) return;
 
-  const lineas = await leerFilasDeIntegridad(supabase, "journal_lines",
-    "id, entry_id, account_id, debit, credit", "entry_id", [...new Set(candidatos.map(({ asiento }) => asiento.id))]);
+  const idsAsiento = [...new Set(candidatos.map(({ asiento }) => asiento.id))];
+  const lineas = await leerFilasDeIntegridad("journal_lines", idsAsiento, "entry_id", (lote, d, h) =>
+    supabase.from("journal_lines").select("id, entry_id, account_id, debit, credit")
+      .in("entry_id", lote).order("id", { ascending: true }).range(d, h));
   if (!lineas) return; // Sin integridad acreditada, el cruce informa «sin verificar».
   const lineasPorAsiento = new Map<string, Fila[]>();
   for (const l of lineas) {
@@ -195,10 +264,14 @@ async function verificarLineasDeGastos(
       if (typeof l.account_id === "string" && l.account_id) idsCuentas.add(l.account_id);
     }
   }
-  const cuentas = await leerFilasDeIntegridad(supabase, "accounts", "id, tenant_id, is_postable", "id", [...idsCuentas]);
+  const cuentas = await leerFilasDeIntegridad("accounts", [...idsCuentas], "id", (lote, d, h) =>
+    supabase.from("accounts").select("id, tenant_id, is_postable")
+      .in("id", lote).order("id", { ascending: true }).range(d, h));
   const cuentasPorId = cuentas && new Map(cuentas.map((c) => [String(c.id), c]));
-  for (const { asiento, tenant } of candidatos) {
-    asiento.integridadGasto = integridadDelAsiento(lineasPorAsiento.get(asiento.id) ?? [], cuentasPorId, tenant);
+  const confirmados = await revalidarGastosYCabeceras(supabase, candidatos);
+  for (const { asiento, gasto } of candidatos) {
+    if (!confirmados.has(asiento.id)) continue;
+    asiento.integridadGasto = integridadDelAsiento(lineasPorAsiento.get(asiento.id) ?? [], cuentasPorId, gasto.tenant_id);
   }
 }
 
@@ -484,7 +557,7 @@ async function leerGastosDelCruce(supabase: SupabaseClient): Promise<GastoDelCru
     // Mismo cliente de sesión y RLS que el resto del cruce. Se incluyen
     // anulados para detectar el caso inverso, sin cargar notas ni comprobantes.
     const respuesta = await supabase.from("expenses")
-      .select("id, tenant_id, expense_code, occurred_at, currency, amount, deleted_at, scope")
+      .select(COLUMNAS_GASTO)
       .order("id", { ascending: true })
       .range(desde, hasta);
     if (!respuesta.error && !Array.isArray(respuesta.data)) {
@@ -511,6 +584,8 @@ async function leerGastosDelCruce(supabase: SupabaseClient): Promise<GastoDelCru
       tenant_id: g.tenant_id,
       codigo: g.expense_code,
       fecha: fechaCaracas(g.occurred_at),
+      ocurridoEn: g.occurred_at,
+      version: g.updated_at,
       moneda: g.currency,
       monto: Number(g.amount),
       vivo: g.deleted_at === null,
@@ -608,7 +683,7 @@ export async function cuadreDelLibro(
     })),
     ...gastos,
   ];
-  const vinculos: AsientoDeDocumento[] = asientos.map((a) => {
+  const vinculos: AsientoDelCruce[] = asientos.map((a) => {
     if (a.source !== "invoice" && a.source !== "invoice_reversal") {
       // Transporte legado completo; no aporta tenant para certificar un par.
       return {
@@ -623,6 +698,7 @@ export async function cuadreDelLibro(
         ...(a.source === "expense" && {
           tenant_id: typeof a.tenant_id === "string" ? a.tenant_id : undefined,
           expense_id: typeof a.expense_id === "string" ? a.expense_id : null,
+          versionGasto: a.updated_at,
           deleted_at: a.deleted_at === null ? null : undefined,
         }),
         reverses_entry_id: strOrNull(a.reverses_entry_id),

@@ -20,7 +20,7 @@ import sys
 import tempfile
 from threading import Thread
 import time
-from urllib.parse import urlencode
+from urllib.parse import parse_qs, urlencode, urlsplit
 from uuid import UUID
 import zipfile
 
@@ -228,7 +228,10 @@ def gateway(rest_port, identities, trace):
                 data = response.read()
                 relation = self.path.split("?", 1)[0].rsplit("/", 1)[1]
                 if relation in {"expenses", "journal_entries", "journal_lines", "accounts"}:
-                    trace["rest"].append({"relation": relation, "status": response.status})
+                    selection = parse_qs(urlsplit(self.path).query).get("select", [""])[0]
+                    trace["rest"].append({"relation": relation, "status": response.status,
+                                          "revalidacion_gasto": relation == "expenses" and
+                                          "journal_entries!journal_entries_expense_id_fkey(" in selection})
                 self.response(response.status, data, response.getheaders())
             finally:
                 conn.close()
@@ -331,6 +334,8 @@ def browser_run(lab, rest_port, identities, node, mode, evidence):
     require({row["relation"] for row in trace["rest"] if row["status"] in (200, 206)}
             >= {"expenses", "journal_entries", "journal_lines", "accounts"},
             "La interfaz leyó gastos, asientos, líneas y cuentas desde PostgREST")
+    require(any(row["revalidacion_gasto"] and row["status"] in (200, 206) for row in trace["rest"]),
+            "La interfaz releyó gasto y cabecera juntos desde PostgREST")
     return {**json.loads((evidence / "chromium.json").read_text(encoding="utf-8")), "gateway": trace}
 
 
