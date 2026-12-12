@@ -110,7 +110,7 @@ def main():
     mode.add_argument("--postgrest-bin", type=Path, help="Ejecutable de PostgREST para el contrato HTTP")
     mode.add_argument("--volumen-ordenes", type=int, help="Cantidad de órdenes ficticias para medir el DDL")
     cli.add_argument("--postgrest-libpq-bin", type=Path, help="Directorio de DLL para PostgREST; por defecto usa pg-root/bin")
-    cli.add_argument("--studio", choices=("build", "dev"), help="Navegador local con Next de producción o desarrollo")
+    cli.add_argument("--studio", choices=("build", "dev", "corte"), help="Navegador local o corte entre versiones de Studio")
     args = cli.parse_args()
     if (args.postgrest_libpq_bin or args.studio) and not args.postgrest_bin:
         cli.error("--postgrest-libpq-bin y --studio requieren --postgrest-bin")

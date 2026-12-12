@@ -183,19 +183,30 @@ begin
   end loop;
 
   begin
-    -- El escritor web anterior marcaba facturada antes de tener el ID de CxP.
-    update purchase_orders set status = 'facturada' where id = compras_test.id('directa');
-    raise exception 'ESCRITOR_ANTERIOR_CAMBIO_ORDEN_ELEGIBLE';
-  exception when check_violation then
+    -- El flujo anterior marca recibida y crea una CxP sin origen antes del cierre.
+    -- La FK solo bloquea el enlace final. Encapsular aquí las escrituras evita
+    -- dejar ese escenario de riesgo persistido en el resto del replay.
+    update purchase_orders set status = 'confirmada' where id = compras_test.id('directa');
+    update purchase_orders set status = 'recibida' where id = compras_test.id('directa');
+    perform compras_test.manual_bill('riesgo-escritor-anterior', next_bill_code(compras_test.id('tenant')), 'CA9007');
+    perform compras_test.check(
+      exists(select 1 from supplier_bills where id = compras_test.id('riesgo-escritor-anterior') and purchase_order_id is null),
+      'ESCRITOR_ANTERIOR_PUEDE_CREAR_CXP_ANTES_DEL_VINCULO'
+    );
+    update purchase_orders set status = 'facturada', bill_id = compras_test.id('riesgo-escritor-anterior')
+      where id = compras_test.id('directa');
+    set constraints order_has_matching_bill immediate;
+    raise exception 'ESCRITOR_ANTERIOR_ENLAZO_OBLIGACION_SIN_ORIGEN';
+  exception when foreign_key_violation then
     get stacked diagnostics v_constraint = constraint_name;
-    perform compras_test.check(v_constraint = 'po_link_state', 'ESCRITOR_ANTERIOR_BLOQUEADO');
+    perform compras_test.check(v_constraint = 'order_has_matching_bill', 'FK_BLOQUEA_SOLO_EL_ENLACE_ANTERIOR');
   end;
   perform compras_test.check(
     (select status = 'recibida' and bill_id is null from purchase_orders where id = compras_test.id('directa'))
-    and not exists (select 1 from supplier_bills where purchase_order_id = compras_test.id('directa')),
-    'ESCRITOR_ANTERIOR_SIN_EFECTOS'
+    and not exists (select 1 from supplier_bills where id = compras_test.id('riesgo-escritor-anterior')),
+    'ROLLBACK_DEL_ENSAYO_ANTERIOR'
   );
-  raise notice 'ESCRITOR_ANTERIOR_BLOQUEADO_SIN_EFECTOS';
+  raise notice 'LA_FK_NO_CIERRA_EL_ESCRITOR_ANTERIOR';
 
   begin
     update purchase_orders set status = 'facturada', bill_id = compras_test.id('manual-legada')

@@ -23,7 +23,7 @@ RPC_PATH = "/rest/v1/rpc/receive_purchase_order_and_create_bill"
 
 
 @contextmanager
-def gateway(postgrest_port, identities, seen):
+def gateway(postgrest_port, identities, seen, before_write=None, drop_created=None):
     class Gateway(BaseHTTPRequestHandler):
         def log_message(self, *_):
             pass
@@ -59,6 +59,8 @@ def gateway(postgrest_port, identities, seen):
             }}
             db = http.client.HTTPConnection("127.0.0.1", postgrest_port, timeout=15)
             try:
+                if before_write and body and self.command in ("POST", "PATCH"):
+                    before_write(self.path, json.loads(body))
                 db.request(self.command, self.path.removeprefix("/rest/v1"), body or None, headers)
                 response = db.getresponse()
                 data = response.read()
@@ -67,8 +69,8 @@ def gateway(postgrest_port, identities, seen):
                     receipt = json.loads(data)
                     seen.append((order, response.status, receipt))
                     # PostgREST ya confirmó la transacción. Se pierde solamente su respuesta.
-                    if (order == fixture_id("navegador-reintento") and response.status == 200
-                            and receipt.get("result") == "created"):
+                    if (response.status == 200 and receipt.get("result") == "created"
+                            and (order == fixture_id("navegador-reintento") or (drop_created and drop_created()))):
                         self.connection.shutdown(socket.SHUT_RDWR)
                         return
                 self.respond(response.status, data, [(k, v) for k, v in response.getheaders()
@@ -76,7 +78,7 @@ def gateway(postgrest_port, identities, seen):
             finally:
                 db.close()
 
-        do_GET = do_HEAD = do_POST = dispatch
+        do_GET = do_HEAD = do_POST = do_PATCH = do_DELETE = dispatch
 
     with ThreadingHTTPServer(("127.0.0.1", 0), Gateway) as server:
         worker = Thread(target=server.serve_forever, daemon=True)
@@ -111,6 +113,16 @@ def restore_generated_types(dist):
             config.write_bytes(original)
 
 
+def studio_env(port, dist):
+    env = {name: value for name, value in os.environ.items() if name.upper() in {
+        "PATH", "PATHEXT", "SYSTEMROOT", "SYSTEMDRIVE", "WINDIR", "COMSPEC", "TEMP", "TMP", "USERPROFILE",
+        "LOCALAPPDATA", "APPDATA", "PROGRAMFILES", "PROGRAMFILES(X86)", "PLAYWRIGHT_BROWSERS_PATH",
+    }}
+    return {**env, "NEXT_TELEMETRY_DISABLED": "1", "VERIFY_DIST_DIR": dist,
+            "NEXT_PUBLIC_SUPABASE_URL": f"http://127.0.0.1:{port}",
+            "NEXT_PUBLIC_SUPABASE_ANON_KEY": "clave-publica-ficticia", "NEXT_PUBLIC_SUPABASE_AUTH_COOKIE": COOKIE}
+
+
 def run_studio(postgrest_port, lab, sql, identities, mode):
     check(not any(f.name != ".env.example" for f in ROOT.glob(".env*")), "worktree sin archivos de entorno")
     node = shutil.which("node")
@@ -123,15 +135,7 @@ def run_studio(postgrest_port, lab, sql, identities, mode):
         with socket.socket() as reservation:
             reservation.bind(("127.0.0.1", 0))
             next_port = reservation.getsockname()[1]
-        env = {name: value for name, value in os.environ.items() if name.upper() in {
-            "PATH", "PATHEXT", "SYSTEMROOT", "SYSTEMDRIVE", "WINDIR", "COMSPEC", "TEMP", "TMP", "USERPROFILE",
-            "LOCALAPPDATA", "APPDATA", "PROGRAMFILES", "PROGRAMFILES(X86)", "PLAYWRIGHT_BROWSERS_PATH",
-        }}
-        env.update({
-            "NEXT_TELEMETRY_DISABLED": "1", "NEXT_PUBLIC_SUPABASE_URL": f"http://127.0.0.1:{port}",
-            "NEXT_PUBLIC_SUPABASE_ANON_KEY": "clave-publica-ficticia", "NEXT_PUBLIC_SUPABASE_AUTH_COOKIE": COOKIE,
-            "VERIFY_DIST_DIR": dist,
-        })
+        env = studio_env(port, dist)
 
         def launch(args, output, child_env=env):
             return subprocess.Popen([node, *map(str, args)], cwd=ROOT, env=child_env,

@@ -33,13 +33,13 @@ def payload(order):
     }
 
 
-def token(secret, subject, lifetime=300):
+def token(secret, subject, lifetime=300, role="authenticated"):
     def encode(value):
         return base64.urlsafe_b64encode(value).rstrip(b"=")
 
     headers = encode(b'{"alg":"HS256","typ":"JWT"}')
     claims = encode(json.dumps({
-        "role": "authenticated", "sub": fixture_id(subject), "exp": int(time.time()) + lifetime,
+        "role": role, "sub": fixture_id(subject), "exp": int(time.time()) + lifetime,
     }).encode())
     unsigned = headers + b"." + claims
     signature = hmac.new(secret.encode(), unsigned, "sha256").digest()
@@ -271,7 +271,12 @@ def run_contract(binary, pg_bin, pg_port, lab, sql, open_session, install_fixtur
 
         collision_case(port, accounting, sql, open_session)
         print("CONTRATO_POSTGREST_OK")
-        if studio:
+        if studio == "corte":
+            from recepcion_corte import run_transition
+            sql("GRANT service_role TO authenticator")
+            run_transition(port, lab, sql, token(signing_secret, "contabilidad", lifetime=1500),
+                           token(signing_secret, "servicio-ficticio", lifetime=1500, role="service_role"))
+        elif studio:
             from recepcion_studio import run_studio
             run_studio(port, lab, sql, {
                 subject: token(signing_secret, subject, lifetime=1500)

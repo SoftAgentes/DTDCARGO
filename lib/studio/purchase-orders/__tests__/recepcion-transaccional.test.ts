@@ -9,6 +9,8 @@ const sql = [
   "../../../../supabase/migrations/0577_recepcion_compra_cxp_atomica.sql",
   "./fixtures/recepcion-semilla.sql",
 ].map((file) => readFileSync(new URL(file, import.meta.url), "utf8"));
+const pause = readFileSync(new URL("./fixtures/recepcion-corte-pausar.sql", import.meta.url), "utf8");
+const activate = readFileSync(new URL("./fixtures/recepcion-corte-activar.sql", import.meta.url), "utf8");
 
 type Receipt = {
   result: "created" | "already_linked";
@@ -69,6 +71,38 @@ async function bills() {
 }
 
 describe("recepción OC→CxP en PostgreSQL embebido", () => {
+  it("conserva el backlog y pausa o reanuda el escritor de órdenes nuevas sin duplicar la CxP", async () => {
+    await db.exec("reset role");
+    await expect(db.exec(activate)).rejects.toMatchObject({ message: "PO_BILL_ACTIVATION_REQUIRES_PAUSE" });
+    await db.exec("rollback");
+    await db.exec(`
+      insert into purchase_orders (id, tenant_id, purchase_order_code, status, total_cost_usd)
+      values (fixture_id('antes-corte'), fixture_id('tenant-a'), 'CA0011', 'confirmada', 42);
+    `);
+    await db.exec(pause);
+    await db.exec(activate);
+    await db.exec(`
+      insert into purchase_orders (id, tenant_id, purchase_order_code, status, total_cost_usd)
+      values (fixture_id('despues-corte'), fixture_id('tenant-a'), 'CA0012', 'confirmada', 42);
+      set role authenticated;
+    `);
+    await expect(receive("antes-corte")).rejects.toMatchObject({ message: "PO_BILL_LEGACY_REVIEW" });
+    const created = await receive("despues-corte");
+    expect(created.result).toBe("created");
+
+    await db.exec("reset role");
+    await db.exec(pause);
+    await db.exec("set role authenticated");
+    await expect(receive("despues-corte")).rejects.toMatchObject({ code: "42501" });
+
+    await db.exec("reset role");
+    await db.exec(activate);
+    await db.exec("set role authenticated");
+    expect(await receive("despues-corte")).toEqual({ ...created, result: "already_linked" });
+    expect(await orderState("despues-corte")).toEqual({ status: "facturada", bill_id: created.bill_id });
+    expect(await bills()).toHaveLength(2);
+  });
+
   it("confirma la orden y devuelve el mismo ID al reintentar en otra transacción", async () => {
     const first = await receive("orden", "homonimo");
     expect(first).toMatchObject({ result: "created", bill_id: expect.any(String), bill_code: expect.any(String) });

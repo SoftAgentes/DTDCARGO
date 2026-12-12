@@ -14,8 +14,13 @@ Entregar el candidato de Compras listo para revisión local con un único commit
 
 ## VALIDACIÓN
 
+- En el corte de transición pasaron 96 pruebas focales de acción, formulario, tipos, PGlite y el mantenimiento existente. PGlite aplicó los guiones de operador, mantuvo el backlog, rechazó la RPC en pausa incluso sobre una orden elegible y confirmó que reanudar recupera el mismo ID. Una prueba ligera separada del proxy local admitió una petición, rechazó su repetición con 503, confirmó el drenaje y verificó el `101` y el intercambio bidireccional del canal de desarrollo de Next.
+- **PASÓ el corte en Chromium con ambas versiones de Studio.** La solicitud anterior alcanzó `recibida` antes de insertar la CxP. Se cerró el ingreso monetario y una repetición de la Server Action ya capturada recibió HTTP 503 con la primera todavía admitida. Se aplicó la pausa de la RPC, terminó la primera solicitud y se constató el drenaje. El mismo POST siguió rechazado antes de retirar el proceso anterior y su origin dejó de escuchar. La CxP anterior quedó sin origen transaccional, con una cabecera de causación viva, dos líneas DR costo/CR `2.1.1` de 42 USD y `supplier_bills.journal_entry_id` apuntando al asiento.
+- **PASÓ el alta y la recuperación en la versión nueva.** Tras ese retiro, el dueño activó el default y la RPC. Chromium cambió al origin nuevo y, desde la entrada normal, creó y confirmó la orden. La RPC de la recepción devolvió `created` y el proxy descartó esa respuesta después del commit. El reintento de Studio devolvió `already_linked` con la misma CxP, el PRV elegido y un vínculo recíproco único. El backlog preexistente siguió en revisión. Una segunda pausa volvió a false, negó la RPC sobre la orden elegible y reanudar recuperó el mismo ID. El laboratorio volvió a pausa al final.
+- **El asiento nuevo sigue pendiente.** PostgreSQL confirmó `journal_entry_id IS NULL` y cero cabeceras de causación para la CxP nueva. El catálogo real del replay confirmó la FK de `journal_entry_id` y cero índices únicos por `journal_entries.bill_id`. La prueba no reintroduce el posteo anterior ni apunta a un alta manual.
+- Se usaron Next dev, Chromium, un doble local para Auth y un proxy de loopback que cierra nuevas mutaciones y cuenta las admitidas. El tráfico de prueba se trasladó al origin nuevo después del retiro anterior. PostgREST, base, transacciones, ACL, RLS y el asiento anterior fueron reales dentro del clúster reconstruido. El ensayo no prueba balanceadores, bypass de mantenimiento, GoTrue ni tráfico de un entorno compartido. Los dos primeros intentos de Chromium quedaron en la página anterior con el canal de desarrollo sin upgrade. El puente final pasó con HMR y el recorrido completo. Durante el cierre hubo avisos de conexiones loopback canceladas al entregar lecturas. El ensayo salió con código 0, retiró procesos y clúster, y se verificó que no quedaron recursos propios.
 - En la rama de revisión pasaron 109 pruebas focales, con una omitida heredada, `docs:check`, numeración y el gate de símbolos (0 rojos, 1 amarillo). `pnpm install --offline --frozen-lockfile` reutilizó 814 paquetes del almacén local. Esta revisión no repitió `verify` general ni el build completo.
-- Pasó el replay de 540 archivos sobre PostgreSQL 17.12 y PostgREST 14.17, con 18 excepciones canónicas de ledger. Confirmó rollback ante bloqueos y ACL inesperada, recarga de caché, unicidad, reintento, cruces de tenant y compatibilidad con el alta manual. El primer paso del escritor anterior sobre una orden elegible falló por `po_link_state` y dejó intactos orden y vínculo. El runner cerró los procesos y retiró el clúster efímero.
+- Pasó el replay de 540 archivos sobre PostgreSQL 17.12 y PostgREST 14.17, con 18 excepciones canónicas de ledger. Confirmó rollback ante bloqueos y ACL inesperada, recarga de caché, unicidad, reintento, cruces de tenant y compatibilidad con el alta manual. **Corrección de la evidencia anterior.** La web base primero marca `recibida`, crea y causa la CxP sin origen y al final enlaza. La FK puede bloquear el último paso aunque se hayan ejecutado los anteriores. El fixture anterior solo provocaba un fallo al intentar `facturada` sin ID y no probaba un cierre seguro del escritor. El replay ahora verifica que las primeras escrituras son posibles y revierte la subtransacción al llegar a la FK.
 - El inventario local encontró 0577 ausente en la base directa, con un solo nombre histórico en 3023 refs y dos copias del mismo nombre entre 244 worktrees con catálogo. Había 282 worktrees registrados sin catálogo disponible. La revisión no consultó refs remotas nuevas, PR ni el ledger real.
 - La allowlist coincide con 26 rutas. Se revisaron los blobs UTF-8, su modo regular y patrones de rutas de perfil, IDs de sesión o tarea y credenciales. 21 blobs coinciden byte por byte con el candidato, incluido el SQL 0577. Las otras cinco rutas son la SDD, el handoff, el runner y el ensayo de volumen, y la prueba que reproduce el primer paso del escritor anterior sobre una orden elegible.
 
@@ -37,13 +42,13 @@ El muestreo detectó `AccessShareLock` en espera con el instalador como bloquead
 
 Una segunda corrida con el límite de tiempo de sembrado del runner final instaló sobre 1.002 órdenes y 201 CxP ficticias en 70,7 ms, con los mismos checks de catálogo y bloqueo de ambos lectores.
 
-La evidencia del árbol de origen incluye Chromium sobre `next start`, con selección del PRV homónimo, resultado incierto por una respuesta descartada después del commit, recibo con el mismo ID, aviso de legado, Comercial sin acción financiera y aislamiento del otro tenant. El doble responde únicamente a `GET /auth/v1/user` para sujetos ficticios. Los JWT se verifican en PostgREST. La RPC, ACL, RLS, escrituras y lecturas usan PostgreSQL nativo. El replay usa los stubs canónicos de plataforma para reconstruir Auth y extensiones sin iniciar servicios de Supabase.
+La evidencia del árbol de origen también incluye Chromium sobre `next start`, con selección del PRV homónimo, resultado incierto por una respuesta descartada después del commit, recibo con el mismo ID, aviso de legado, Comercial sin acción financiera y aislamiento del otro tenant. El doble responde únicamente a `GET /auth/v1/user` para sujetos ficticios. Los JWT se verifican en PostgREST. El replay usa los stubs canónicos de plataforma para reconstruir Auth y extensiones sin iniciar servicios de Supabase.
 
 Para reproducir, ejecutar `python -u lib/studio/purchase-orders/__tests__/fixtures/recepcion-esquema-real.py` con `--ref 884b55288534cfc45f7fbaeafab848bc19821bff` y `--pg-root` apuntando a una distribución completa de PostgreSQL 17 para Windows. `--volumen-ordenes 200000` ejecuta el benchmark local. En otra corrida, `--postgrest-bin` apunta al ejecutable local y `--postgrest-libpq-bin` a sus DLL. `--studio build` agrega build y navegador Chromium de Playwright, en un worktree sin archivos de entorno privados. La base vive en loopback y se retira al terminar.
 
 ## COMMITS
 
-- Un commit del candidato, migración, pruebas y documentación sobre la base directa indicada.
+- 47da872c6 contiene el candidato, migración y evidencia de la revisión de base. El siguiente corte en la misma rama agrega el guion y las pruebas de transición sin editar la migración 0577.
 
 ## PR / BRANCH
 
@@ -55,14 +60,29 @@ Para reproducir, ejecutar `python -u lib/studio/purchase-orders/__tests__/fixtur
 
 ## FUERA DE ALCANCE DETECTADO
 
-- Alta manual, posteo, pagos, conciliación y reclasificación histórica mantienen sus contratos vigentes. El replay abre únicamente un clúster efímero con fixtures.
+- Alta manual, posteo, pagos, conciliación y reclasificación histórica mantienen sus contratos vigentes. La falta de posteo automático de Compras en el candidato bloquea la integración. El replay abre únicamente un clúster efímero con fixtures.
 
 ## HANDOFF AL DIRECTOR
 
 1. Instalar con default falso y sin actualizar filas de negocio. Comprobar que una orden preexistente con vínculo y una facturada sin vínculo conservan su estado. Verificar en el catálogo las FK validadas, el índice único y los grants. Ante timeout, confirmar rollback y revisar la sesión bloqueante.
-2. Recargar esquema de PostgREST. Verificar que la RPC devuelve legado sobre órdenes previas y que Studio informa indisponibilidad si falta la función. Comprobar que no aparecieron órdenes elegibles ni CxP con origen nuevo como consecuencia de instalar.
-3. Retirar todas las revisiones con el escritor monetario anterior y drenar las solicitudes activas, incluidas las de pestañas abiertas. Probar la ruta de Compras y cada revisión que siga accesible detrás del balanceador con datos de laboratorio. La recepción candidata tiene una sola vía de escritura, la RPC. Las órdenes nuevas quedan inelegibles hasta su corte autorizado. El estado histórico conserva tratamiento de revisión, sin selección por referencia de texto.
-4. Medir tras el corte los cinco conteos de abajo. Los tres de inconsistencias deben ser cero. Si se pausa la habilitación tras crear obligaciones, conservar RPC, marcador, restricciones y lectura del vínculo. Restaurar el escritor anterior requiere comprobar cero órdenes elegibles, cero obligaciones con origen y cero consumidores de la RPC. Hacer una pausa de recepción si esa comprobación falla.
+2. Recargar esquema de PostgREST. Verificar que la RPC devuelve legado sobre órdenes previas y que Studio informa indisponibilidad si falta la función. Comprobar que no aparecieron órdenes elegibles ni CxP con origen como consecuencia de instalar. Durante convivencia, dirigir recepciones monetarias únicamente a la versión anterior.
+3. Cerrar el ingreso de escrituras por mantenimiento, sin bypass. Drenar solicitudes admitidas y retirar todas las revisiones anteriores, incluyendo orígenes directos y rutas alternativas. Si no se puede probar retiro y drenaje, mantener la pausa. El estado histórico conserva tratamiento de revisión por ID. Ver el procedimiento y aceptación en la [SDD-0071 §13](../../docs/specs/0071-orden-compra-purchase-order/spec.md#13-corte-de-escritor-y-causación-pendiente).
+4. Los guiones de [pausa](../../lib/studio/purchase-orders/__tests__/fixtures/recepcion-corte-pausar.sql) y [activación](../../lib/studio/purchase-orders/__tests__/fixtures/recepcion-corte-activar.sql) se ejecutan por separado con el dueño de los objetos. Cotejar el catálogo y el ingreso antes y después. Para abrir recepción, resolver el bloqueo contable de abajo. Medir los cinco conteos. Los tres de inconsistencias deben ser cero. Al pausar tras crear obligaciones se conservan función, marcador por fila, restricciones y lectura. Restablecer el escritor anterior requiere cero órdenes elegibles, cero obligaciones con origen y cero consumidores de la RPC.
+
+| Fase | Ingreso anterior | Default de nuevas órdenes | EXECUTE para `authenticated` |
+| --- | --- | --- | --- |
+| Instalada y en convivencia | Abierto solo hacia la versión anterior | `false` | Sí. El marcador falso deriva a revisión |
+| Drenaje | 503 para nuevas mutaciones. Admitidas pendientes hasta terminar | `false` | No, después de `pausar` |
+| Lista para validar el escritor nuevo | Cerrado y origen antiguo retirado | `true` | Sí, después de `activar` |
+| Pausa posterior | Cerrado | `false` | No, incluso para órdenes elegibles |
+
+```sql
+select pg_get_expr(d.adbin, d.adrelid) as default_elegibilidad,
+       has_function_privilege('authenticated',
+         'public.receive_purchase_order_and_create_bill(uuid,uuid,uuid,date)', 'EXECUTE') as rpc_habilitada
+from pg_attrdef d join pg_attribute a on a.attrelid = d.adrelid and a.attnum = d.adnum
+where d.adrelid = 'public.purchase_orders'::regclass and a.attname = 'bill_origin_ready';
+```
 
 ```sql
 select
@@ -78,3 +98,20 @@ select
    left join public.purchase_orders o on o.tenant_id = b.tenant_id and o.id = b.purchase_order_id
    where b.purchase_order_id is not null and o.bill_id is distinct from b.id) as cxp_sin_par;
 ```
+
+### Bloqueo de integración de la causación contable
+
+La versión base llama al [alta de Tesorería](../../lib/studio/treasury/treasury-actions.ts#L228) después de insertar la CxP. El asiento de causación usa DR costo/gasto y CR 2.1.1, con fuente supplier_bill, fecha de emisión y bill_id. El candidato de Compras confirma la obligación y el vínculo antes de esa causación. El ensayo de convivencia verifica el asiento de la versión base. La activación en un entorno compartido queda bloqueada hasta resolver y verificar el contrato contable del candidato.
+
+El [helper vigente](../../lib/studio/accounting/bill-posting.ts#L119) hace un conteo por bill_id y deleted_at nulo, sin seleccionar ni validar la fuente, el tenant, las líneas ni el puntero. El [índice de bill_id](../../supabase/migrations/0088_tesoreria.sql#L144) es no único. Si el conteo da positivo, el helper sale con entry-already-exists sin entryId. Si da cero, inserta la cabecera y las líneas en operaciones separadas, y el [caller](../../lib/studio/treasury/treasury-actions.ts#L243) guarda supplier_bills.journal_entry_id en otra operación solo si recibió entryId. Por eso dos llamadas pueden atravesar la consulta inicial, y una cabecera incompleta o un puntero ausente no se reparan con un reintento del helper vigente.
+
+En el corte coordinado de Tesorería, reutilizar las reglas de [buildBillLines](../../lib/studio/accounting/bill-posting.ts#L92), la cuenta de control 2.1.1 y el precedente de [posteo transaccional de factura](../../supabase/migrations/0497_reverso_al_anular_factura.sql#L608). El precedente de factura no atiende CxP. El punto de conexión propuesto es inmediatamente después de validar el recibo de la RPC en la [acción de Compras](../../lib/studio/purchase-orders/actions.ts#L318), tanto para created como para already_linked. El contrato recibe el mismo bill_id, con tenant y origen verificados. Las credenciales privilegiadas, si el diseño final las requiere, quedan en el servidor después de esos controles.
+
+La futura operación de posteo debe bloquear la CxP por tenant e ID. Debe verificar origen, vínculo recíproco, estado vivo, importe, moneda y tasa persistidos, fecha, período abierto y cuentas postables del tenant para costo y 2.1.1. Debe garantizar una única causación válida para tenant y bill_id con fuente supplier_bill y separar reversos e históricos ambiguos. Debe confirmar la cabecera, sus dos líneas y el puntero journal_entry_id en una sola transacción. Si encuentra una causa válida, recupera el mismo ID y verifica o repara el puntero bajo bloqueo. Si encuentra varias, un vínculo ajeno o líneas inconsistentes, deriva a revisión. Un fallo de posteo puede dejar una CxP legítima pendiente. La recuperación opera únicamente sobre su ID persistido.
+
+La aceptación exige dos backends posteando a la vez y un ensayo que descarte la respuesta tras el commit. La repetición debe devolver el mismo entry_id, con una sola cabecera viva de causación, dos líneas balanceadas y el puntero correcto. Forzar un fallo en las líneas debe revertir cabecera y puntero y permitir recuperar después. Probar cuenta, período, tenant e históricos inválidos sin escrituras parciales. El alta manual no sustituye la causación automática en el corte de Compras.
+
+### Hallazgos de alcance
+
+- La [consulta de proveedores de Tesorería](../../lib/studio/treasury/supplier-queries.ts#L39) aplica limit(1000) antes del filtro de archivados en la [página de Compras](<../../app/studio/(app)/ordenes-compra/page.tsx>). Un catálogo mayor puede omitir PRV activos, sobre todo si la ventana contiene archivados. La corrección del catálogo queda separada del readiness del corte.
+- Omitir el vencimiento se normaliza a null. En el primer alta, la RPC fija el vencimiento a la fecha de emisión. Una repetición con vencimiento omitido acepta el vencimiento persistido, incluso si fue explícito en un intento anterior. Una fecha explícita distinta da conflicto. Studio conserva el payload al reintentar una respuesta incierta. La omisión en el contrato SQL no equivale a pedir que se recalcule o reemplace la fecha.
