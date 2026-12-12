@@ -305,6 +305,7 @@ La conexión propuesta con Tesorería parte del `bill_id` que devuelve la recepc
 - Los contratos leen el [SQL instalable 0579](../../../supabase/migrations/0579_causacion_anulacion_compra_cxp.sql). Revalidar las reservas provisionales 0577 y 0579, confirmar 0577 instalada con default falso, aislar tránsito del escritor anterior y revisar manualmente vínculos de Compras preexistentes con cabeceras múltiples o incompletas, tenant cruzado, origen inválido o puntero contradictorio. 0579 instala funciones y guardas en una transacción con límites de bloqueo y sentencia, sin backfill ni cambios a permisos de tablas. Mantener la pausa de §13 durante el corte. Recargar PostgREST y verificar las dos RPC públicas, la lectura computada, ACL, ambas carreras y regresiones manuales. Los símbolos quedan registrados en el gate de migraciones en espera. La activación posterior exige revisión de Tesorería, decisión operativa de pago y autorización nominal.
 - Dos conexiones reproducen los órdenes causación primero y anulación primero. El reintento de una anulación cuya respuesta se perdió conserva la misma CxP y el mismo asiento anulado. El fallo contable no confirma estado ni auditoría parcial. Las pruebas cubren rol, tenant, causal, pago existente, cabecera incompleta, cambios directos al asiento, mutación de líneas y puntero falso. Una CxP manual utiliza el contrato vigente.
 - Las regresiones nativas vuelven a ensayar el alta con puntero ajeno, el borrado lógico de la CxP vigente y la paridad de validación de cuentas. El Diario rechaza ambos caminos de anulación de Compras mientras otra sesión mantiene bloqueada la cabecera y la recuperación espera con la CxP tomada. Repetir el recorrido de navegador de recepción, causación, aviso en Diario, anulación manual en Diario y anulación de la CxP en Tesorería.
+- El vencimiento opcional de Recepción usa el `DateField` de SDD-0660. Muestra la fecha local en `dd/mm/aaaa`, entrega ISO a la acción y conserva la fecha de Caracas como valor inicial. Un campo vacío envía `null` y la RPC usa la fecha de emisión. Una fecha incompleta o imposible impide enviar el formulario.
 
 ### Allowlist propuesta del candidato local
 
@@ -314,6 +315,8 @@ La conexión propuesta con Tesorería parte del `bill_id` que devuelve la recepc
 - `app/studio/(app)/ordenes-compra/_components/PoDrawer.tsx`
 - `app/studio/(app)/ordenes-compra/_components/PendingPurchasePosting.tsx`
 - `app/studio/(app)/ordenes-compra/_components/PoDrawer.recepcion.test.tsx`
+- `app/studio/(app)/ordenes-compra/_components/ReceiveForm.tsx`
+- `app/studio/_components/__tests__/fechas-contract.test.ts`
 - `app/studio/(app)/contabilidad/actions.ts`
 - `app/studio/(app)/contabilidad/_components/LibroDiarioTab.tsx`
 - `app/studio/(app)/contabilidad/__tests__/libro-diario-reverso.test.tsx`

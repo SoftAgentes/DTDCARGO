@@ -93,7 +93,7 @@ function prepareForm() {
   expect(screen.getByRole("button", { name: submit })).toBeDisabled();
   const supplier = screen.getByLabelText("Proveedor financiero");
   fireEvent.change(supplier, { target: { value: financialSuppliers[1].id } });
-  fireEvent.change(screen.getByLabelText(/Vencimiento de la cuenta por pagar/), { target: { value: dueDate } });
+  fireEvent.change(screen.getByLabelText(/Vencimiento de la cuenta por pagar/), { target: { value: "15122026" } });
 }
 
 beforeEach(() => {
@@ -183,11 +183,33 @@ describe("recepción en Compras de Studio", () => {
     expect(io.rpc).toHaveBeenCalledTimes(1);
     expect(io.success).not.toHaveBeenCalled();
     expect(screen.getByLabelText("Proveedor financiero")).toBeDisabled();
-    expect(screen.getByLabelText(/Vencimiento de la cuenta por pagar/)).toHaveValue(dueDate);
+    expect(screen.getByLabelText(/Vencimiento de la cuenta por pagar/)).toHaveValue("15/12/2026");
     fireEvent.click(await screen.findByRole("button", { name: "Reintentar recepción" }));
     await waitFor(() => expect(io.success).toHaveBeenCalledTimes(1));
     expect(io.rpc.mock.calls).toEqual([io.rpc.mock.calls[0], io.rpc.mock.calls[0],
       ["post_purchase_order_bill", { p_order_id: po.id, p_bill_id: billId }]]);
+  });
+
+  it("permite omitir el vencimiento, pero bloquea fechas incompletas o imposibles", async () => {
+    io.rpc.mockResolvedValueOnce(response());
+    openDrawer();
+    prepareForm();
+    const due = screen.getByRole("textbox", { name: "Vencimiento de la cuenta por pagar (opcional)" });
+    const receive = screen.getByRole("button", { name: submit });
+    fireEvent.change(due, { target: { value: "15" } });
+    expect(receive).toBeDisabled();
+    fireEvent.change(due, { target: { value: "31022026" } });
+    fireEvent.blur(due);
+    expect(receive).toBeDisabled();
+    expect(due).toHaveAttribute("aria-invalid", "true");
+    expect(io.rpc).not.toHaveBeenCalled();
+    fireEvent.change(due, { target: { value: "" } });
+    expect(receive).toBeEnabled();
+    fireEvent.click(receive);
+    await waitFor(() => expect(io.rpc).toHaveBeenCalledWith("receive_purchase_order_and_create_bill", {
+      p_order_id: po.id, p_supplier_id: financialSuppliers[1].id,
+      p_expense_account_id: accounts[0].id, p_due_date: null,
+    }));
   });
 
   it("distingue la CxP confirmada con causación pendiente y permite reintentar solo el asiento", async () => {

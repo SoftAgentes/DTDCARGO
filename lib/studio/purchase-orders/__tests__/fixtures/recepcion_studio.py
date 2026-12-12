@@ -227,6 +227,8 @@ def run_studio(postgrest_port, lab, sql, identities, mode, posting=False):
                   "recuperación del asiento de la misma CxP")
             parameters = {"p_order_id": order, "p_bill_id": entry["bill_id"]}
             check(void_events == [(200, True)], "Tesorería anula por la RPC de Compras una sola vez")
+            check(sql(f"select due_date = issue_date from supplier_bills where id = '{parameters['p_bill_id']}'::uuid") == "t",
+                  "el vencimiento omitido en el navegador usa la fecha de emisión")
             check(snapshot(sql, parameters) == {"bills": 1, "headers": 1, "lines": 2, "pointer": entry["entry_id"]}
                   and snapshot_status(sql, parameters) == {"bill": "anulada", "entry": "anulado", "paid": 0},
                   "un asiento original anulado y dos líneas persistidas")

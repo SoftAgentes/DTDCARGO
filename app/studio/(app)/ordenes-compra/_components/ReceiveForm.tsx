@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { ActionButton } from "@/app/studio/_components/ui/ActionButton";
 import { Aviso } from "@/app/studio/_components/ui/Aviso";
+import { DateField } from "@/app/studio/_components/ui/DateField";
 import { Icon } from "@/app/studio/_components/icons";
 import { fmtUsd } from "@/lib/money";
 import { fechaCaracas } from "@/lib/shared/fechas-caracas";
@@ -44,6 +45,7 @@ export function ReceiveForm({
   const [expenseAccountId, setExpenseAccountId] = useState<string>(defaultAccount);
   const [supplierId, setSupplierId] = useState("");
   const [dueDate, setDueDate] = useState(() => fechaCaracas());
+  const [dueDateValid, setDueDateValid] = useState(true);
   const [feedback, setFeedback] = useState<PurchaseOrderReceiptFailure | null>(null);
   const supplierRef = useRef<HTMLSelectElement>(null);
   const feedbackRef = useRef<HTMLDivElement>(null);
@@ -54,7 +56,7 @@ export function ReceiveForm({
   const legacy = feedback?.reason === "legacy";
   const unconfirmed = feedback?.reason === "unconfirmed";
   const fieldsLocked = pending || legacy || unconfirmed;
-  const valid = !!expenseAccountId && !!supplierId && !noAccounts && !!financialSuppliers?.length;
+  const valid = !!expenseAccountId && !!supplierId && !noAccounts && !!financialSuppliers?.length && dueDateValid;
   const feedbackTitle = legacy ? "Revisión de legado" : unconfirmed ? "Recepción sin confirmar" : undefined;
 
   return (
@@ -142,13 +144,12 @@ export function ReceiveForm({
         <label className="studio-label" htmlFor="po-rec-due">
           Vencimiento de la cuenta por pagar (opcional)
         </label>
-        <input
+        <DateField
           id="po-rec-due"
-          type="date"
-          className="studio-input studio-input-mono"
           disabled={fieldsLocked}
           value={dueDate}
-          onChange={(e) => setDueDate(e.target.value)}
+          onChange={setDueDate}
+          onValidityChange={setDueDateValid}
         />
       </div>
 
