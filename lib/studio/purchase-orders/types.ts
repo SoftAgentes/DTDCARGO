@@ -11,6 +11,9 @@
  * Helpers PUROS + validadores manuales (no Zod, patrón del repo).
  */
 
+import { isCalendarDate } from "@/lib/shared/fechas-caracas";
+import { BILL_CODE_RE } from "@/lib/studio/treasury/types";
+
 // ── Tonos de badge (set del sistema) ──────────────────────────
 export type BadgeTone =
   | "success"
@@ -263,62 +266,71 @@ export function validatePurchaseOrderInput(
   };
 }
 
-// ╔═══════════════════════════════════════════════════════════╗
-// ║ Mapeo OC → Bill (payload puro, testeable sin DB)          ║
-// ╚═══════════════════════════════════════════════════════════╝
+// ── Contrato de recepción con CxP ─────────────────────────────
 
-/**
- * Input que `createBillFor` (Tesorería 0044) espera para causar el Bill.
- * Réplica acotada del `BillInput` de treasury/types — la armamos acá para
- * no acoplar este módulo al tipo de Tesorería (lo importa la action al postear).
- */
-export type BillPayloadFromPo = {
+export type ReceivePurchaseOrderOptions = {
   supplierId: string;
-  concept: string;
   expenseAccountId: string;
-  currency: "USD";
-  fxRate: null;
-  totalAmount: number;
-  issueDate: string; // YYYY-MM-DD
-  dueDate: string; // YYYY-MM-DD
-  reference: string; // el código de la OC (trazabilidad)
-  shipmentId: null;
-  notes: string;
+  dueDate?: string | null;
 };
 
-/**
- * Arma el payload del Bill a partir de una OC + sus datos de recepción. PURA —
- * testeable sin DB. El costo del Bill es el total de la OC (`total_cost_usd`),
- * en USD. `reference` = código de la OC (deja el rastro Bill ← OC). El
- * vencimiento por default = la fecha de emisión (recibido = exigible) salvo que
- * el caller pase otro.
- *
- *  - `tesorerySupplierId`: id del proveedor de Tesorería (suppliers PRV-, NO
- *    suppliers_cn) que la action resolvió/creó para atar la CxP.
- *  - `expenseAccountId`: cuenta de costo/gasto (decisión §10: se elige al recibir
- *    con default a una cuenta COGS; valida "faltan datos" si no hay).
- */
-export function buildBillPayloadFromPo(args: {
-  po: Pick<PurchaseOrder, "purchase_order_code" | "total_cost_usd">;
-  tesorerySupplierId: string;
-  expenseAccountId: string;
-  issueDate?: string;
-  dueDate?: string | null;
-}): BillPayloadFromPo {
-  const today = new Date().toISOString().slice(0, 10);
-  const issueDate = args.issueDate ?? today;
+export type PurchaseOrderReceipt = {
+  ok: true;
+  orderId: string;
+  billId: string;
+  billCode: string;
+  result: "created" | "already_linked";
+};
+
+export type PurchaseOrderReceiptFailure = {
+  ok: false;
+  reason: "input" | "permission" | "not_found" | "legacy" | "rejected" | "unconfirmed" | "unavailable" | "collision";
+  error: string;
+};
+
+export type ReceivePurchaseOrderResult = PurchaseOrderReceipt | PurchaseOrderReceiptFailure;
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const NIL_UUID = "00000000-0000-0000-0000-000000000000";
+
+function normalizedId(value: unknown): string | null {
+  if (typeof value !== "string" || value.length !== 36 || !UUID_RE.test(value) || value === NIL_UUID) return null;
+  return value.toLowerCase();
+}
+
+export function validateReceivePurchaseOrder(purchaseOrderId: unknown, options: ReceivePurchaseOrderOptions) {
+  const orderId = normalizedId(purchaseOrderId);
+  const supplierId = normalizedId(options?.supplierId);
+  const expenseAccountId = normalizedId(options?.expenseAccountId);
+  const dueDate = options?.dueDate ?? null;
+  if (!orderId || !supplierId || !expenseAccountId || (dueDate !== null && !isCalendarDate(dueDate))) return null;
+
+  return Object.freeze({
+    p_order_id: orderId,
+    p_supplier_id: supplierId,
+    p_expense_account_id: expenseAccountId,
+    p_due_date: dueDate,
+  });
+}
+
+export function parsePurchaseOrderReceipt(value: unknown, orderId: string): PurchaseOrderReceipt | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const receipt = value as Record<string, unknown>;
+  const billId = normalizedId(receipt.bill_id);
+  const { result, bill_code: billCode } = receipt;
+  if (
+    !billId || normalizedId(receipt.purchase_order_id) !== orderId ||
+    typeof billCode !== "string" || billCode !== billCode.trim() || !BILL_CODE_RE.test(billCode) ||
+    (result !== "created" && result !== "already_linked")
+  ) return null;
+  return { ok: true, orderId, billId, billCode, result };
+}
+
+export function unconfirmedPurchaseOrderReceipt(): PurchaseOrderReceiptFailure {
   return {
-    supplierId: args.tesorerySupplierId,
-    concept: `Compra asistida · ${args.po.purchase_order_code}`,
-    expenseAccountId: args.expenseAccountId,
-    currency: "USD",
-    fxRate: null,
-    totalAmount: round2(Number(args.po.total_cost_usd) || 0),
-    issueDate,
-    dueDate: args.dueDate ?? issueDate,
-    reference: args.po.purchase_order_code,
-    shipmentId: null,
-    notes: `Bill generado al recibir la OC ${args.po.purchase_order_code} (SDD-0071).`,
+    ok: false,
+    reason: "unconfirmed",
+    error: "No pudimos confirmar el vínculo de la cuenta por pagar. Consulta la orden y, si hace falta, reintenta con los mismos datos.",
   };
 }
 

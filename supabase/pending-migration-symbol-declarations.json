@@ -7,5 +7,30 @@
     "degradar sin romper. Los sitios y fragmentos son verificados contra el árbol y no se infieren",
     "de try/catch. Elimina la declaración cuando la migración deje de estar pendiente."
   ],
-  "degradations": []
+  "degradations": [
+    {
+      "id": "sdd-0071-recepcion-compra-cxp",
+      "primarySymbol": "receive_purchase_order_and_create_bill",
+      "migration": "0577_recepcion_compra_cxp_atomica",
+      "symbols": [
+        {
+          "kind": "function",
+          "name": "receive_purchase_order_and_create_bill",
+          "callSites": ["lib/studio/purchase-orders/actions.ts:292"]
+        }
+      ],
+      "evidence": [
+        {
+          "site": "lib/studio/purchase-orders/actions.ts:310",
+          "contains": "reason: \"unavailable\"",
+          "degradation": "Si falta la RPC en la base o en la caché, Studio conserva el detalle y avisa que la recepción con CxP está indisponible."
+        },
+        {
+          "site": "lib/studio/purchase-orders/actions.ts:313",
+          "contains": "return unconfirmedPurchaseOrderReceipt()",
+          "degradation": "Ante transporte incierto la acción exige confirmación y conserva una sola vía de escritura."
+        }
+      ]
+    }
+  ]
 }

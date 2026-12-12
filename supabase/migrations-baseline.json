@@ -37,6 +37,7 @@
   ],
   "cutoff": 238,
   "pendingBelowCutoff": {
-    "0573_facturacion_pagina_y_conteos": "SDD-0688 F18: migrate-first. Requiere OK nominal de Sam sobre el SQL final y el servidor. Catálogo y ledger NO VERIFICADOS."
+    "0573_facturacion_pagina_y_conteos": "SDD-0688 F18: migrate-first. Requiere OK nominal de Sam sobre el SQL final y el servidor. Catálogo y ledger NO VERIFICADOS.",
+    "0577_recepcion_compra_cxp_atomica": "SDD-0071: instalación aditiva con DEFAULT false. Reserva local provisional. Revalidar numeración, obtener revisión y OK nominal, y comprobar el corte y la recarga de PostgREST. Catálogo y ledger reales NO VERIFICADOS."
   }
 }

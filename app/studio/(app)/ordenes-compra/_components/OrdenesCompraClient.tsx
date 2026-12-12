@@ -44,7 +44,8 @@ import {
   type PurchaseOrderStatus,
 } from "@/lib/studio/purchase-orders/types";
 import type { PurchaseOrderStats } from "@/lib/studio/purchase-orders/queries";
-import { PoDrawer, NewPoDrawer, type AccountOption } from "./PoDrawer";
+import { PoDrawer, NewPoDrawer } from "./PoDrawer";
+import type { AccountOption, FinancialSupplierOption } from "./ReceiveForm";
 
 export type SupplierCnOption = {
   id: string;
@@ -77,6 +78,8 @@ export function OrdenesCompraClient({
   prealertas,
   suppliersCn,
   expenseAccounts,
+  canCreatePayable,
+  financialSuppliers,
 }: {
   orders: PurchaseOrder[];
   itemsByPo: Record<string, PurchaseOrderItem[]>;
@@ -84,6 +87,8 @@ export function OrdenesCompraClient({
   prealertas: Prealerta[];
   suppliersCn: SupplierCnOption[];
   expenseAccounts: AccountOption[];
+  canCreatePayable: boolean;
+  financialSuppliers: FinancialSupplierOption[] | null;
 }) {
   const [tab, setTab] = useState<Tab>("dtd");
   const [selectedPoId, setSelectedPoId] = useState<string | null>(null);
@@ -134,8 +139,8 @@ export function OrdenesCompraClient({
           >
             Cada fila es una compra que DTD hace a un proveedor en China por
             encargo de un cliente: el cliente pide, DTD compra y le sigue el
-            rastro hasta recibir la mercancía. Al recibirla se genera sola la
-            cuenta por pagar en Tesorería. La pestaña{" "}
+            rastro hasta recibir la mercancía. Desde la recepción, Contabilidad
+            puede generar la cuenta por pagar en Tesorería. La pestaña{" "}
             <strong>Prealertas del cliente</strong> muestra las compras que el
             cliente hizo por su cuenta y anunció desde su portal.
           </p>
@@ -232,6 +237,8 @@ export function OrdenesCompraClient({
               : null
           }
           expenseAccounts={expenseAccounts}
+          canCreatePayable={canCreatePayable}
+          financialSuppliers={financialSuppliers}
           onClose={() => setSelectedPoId(null)}
         />
       )}
@@ -575,7 +582,7 @@ function DtdTab({
       <EmptyState
         eyebrow="Sin compras asistidas"
         title="Todavía no hay compras registradas."
-        description='Registra una compra cuando DTD le vaya a comprar la mercancía al proveedor por encargo del cliente; al recibirla se genera sola la cuenta por pagar en Tesorería. Toca "Nueva compra".'
+        description="Registra la compra que DTD hará por encargo del cliente. En la recepción podrás elegir el proveedor financiero y generar la cuenta por pagar."
       />
     );
   }

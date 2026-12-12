@@ -184,5 +184,82 @@ asistida"; edición de ítems post-recepción; compra asistida avanzada (cotizac
 proveedor, multi-proveedor, pagos). No se tocó Prealertas (0057) ni Tesorería/Bill (0044)
 más allá de leer/linkear/postear (createBillFor) y extender el CHECK del audit.
 
+## 11. Adenda propuesta · recepción con CxP transaccional
+
+Estado de la adenda: candidato local para revisión previa. La sección 10 documenta la primera implementación. Esta adenda propone cambiar el escritor de recepción y conserva el resto del ciclo de Compras.
+
+Al causar una orden, Contabilidad o Admin con edición efectiva de Compras elige el PRV financiero por ID en la lista activa de Tesorería de su tenant. El cajón muestra código y nombre para distinguir homónimos. La ficha logística del cliente sigue asociada a la orden y se muestra en la trazabilidad. La recepción usa una cuenta de costo/gasto y un vencimiento opcional. SQL deriva el importe del costo USD de la orden y conserva el código CA como referencia y en el concepto y la nota de la CxP.
+
+La acción existente de Studio llama a `receive_purchase_order_and_create_bill` con el mismo cliente autenticado en todos los intentos. El origen durable en la CxP es `(tenant_id, purchase_order_id)`. La RPC y las claves diferidas confirman la obligación y el `bill_id` que conservan los lectores existentes. Se comunica éxito únicamente con el ID válido de CxP, el ID de la orden solicitada, correlativo CXP válido y un resultado `created` o `already_linked`.
+
+Los reintentos automáticos se limitan a dos transacciones nuevas tras el primer intento, solo ante `23505` con `PO_BILL_CODE_COLLISION`. Se conserva el mismo payload. RPC ausente, caché de esquema anterior o pérdida de respuesta dejan el flujo en esta misma RPC. Para un resultado incierto el cajón conserva los datos, avisa que falta confirmación y permite repetir explícitamente la misma solicitud. El formulario de recepción queda en revisión de solo lectura ante `PO_BILL_LEGACY_REVIEW`.
+
+La selección del PRV sustituye la búsqueda y el alta por nombre que describe la sección 10. Los proveedores logísticos, las órdenes del cliente, el alta manual de CxP, el posteo, los pagos y la conciliación histórica pertenecen a sus flujos actuales.
+
+### Aceptación propuesta
+
+1. Desde Compras se puede abrir una orden ficticia recibida, ver su proveedor logístico y elegir explícitamente un PRV activo. Ante dos PRV homónimos, se envía el ID elegido. Catálogo ausente o vacío y falta de PRV bloquean el envío. Las opciones financieras se serializan como ID, código y nombre.
+2. La acción valida UUID y fecha, exige la capacidad financiera y permite que la RPC revalide tenant y edición de Compras. Durante la solicitud el botón evita duplicados y el cajón bloquea cerrar o cambiar la orden. Ante un fallo, el aviso persistente recibe foco. Aplican [FRM-01](../../governance/policies/frm-01.md), [ERR-01](../../governance/policies/err-01.md) y [BTN-01](../../governance/policies/btn-01.md) mediante los controles canónicos.
+3. El cajón distingue vínculo creado, vínculo ya existente, revisión de legado y recepción sin confirmar. Un recibo incompleto o de otra orden, un fallo de transporte y `PGRST202` no producen éxito ni escrituras alternativas. El reintento exacto conserva el ID si el intento inicial confirmó.
+4. Una orden inexistente y una de otro tenant, consultadas con la misma identidad autorizada en su tenant, devuelven el mismo HTTP 404 y el mismo JSON con `PT404 / PO_BILL_ORDER_NOT_FOUND` y sin efecto persistido. Studio traduce ambos casos a «No encontramos la orden de compra».
+5. Las pruebas de PostgreSQL y PostgREST comprueban las ACL reales, la unicidad por tenant y orden, el vínculo recíproco y la colisión de correlativo. HTTP `409/23505` con el diagnóstico específico permite reintentar la RPC. Otros errores no toman ese reintento.
+6. Antes de habilitar órdenes nuevas, el corte requiere una migración revisada con default de elegibilidad falso, recarga de caché, evidencia del retiro del escritor anterior y compatibilidad con altas manuales. Con CxP ya creadas se conserva el contrato de lectura y de origen. El [guion de transición](../../../.agents/handoffs/compras-recepcion-cxp.md) sigue siendo la referencia del corte.
+
+### Allowlist propuesta para este corte local
+
+- `app/studio/(app)/ordenes-compra/page.tsx`
+- `app/studio/(app)/ordenes-compra/_components/OrdenesCompraClient.tsx`
+- `app/studio/(app)/ordenes-compra/_components/PoDrawer.tsx`
+- `app/studio/(app)/ordenes-compra/_components/PoDrawer.recepcion.test.tsx`
+- `app/studio/(app)/ordenes-compra/_components/ReceiveForm.tsx`
+- `lib/studio/purchase-orders/actions.ts`
+- `lib/studio/purchase-orders/types.ts`
+- `lib/studio/purchase-orders/__tests__/types.test.ts`
+- `lib/studio/purchase-orders/__tests__/recepcion-accion-rpc.test.ts`
+- `lib/studio/purchase-orders/__tests__/recepcion-transaccional.test.ts`
+- `lib/studio/purchase-orders/__tests__/fixtures/recepcion-base.sql`
+- `lib/studio/purchase-orders/__tests__/fixtures/recepcion-semilla.sql`
+- `lib/studio/purchase-orders/__tests__/fixtures/recepcion_postgrest.py`
+- `docs/specs/0071-orden-compra-purchase-order/spec.md`
+- `.agents/handoffs/compras-recepcion-cxp.md`
+
+La sección 11 describe el corte del fixture experimental. La propuesta de instalación y su alcance adicional están en la sección 12.
+
+## 12. Propuesta de instalación del contrato de recepción
+
+`0577_recepcion_compra_cxp_atomica.sql` reemplaza el fixture SQL de la sección 11. **0577 es una reserva local provisional.** Se debe volver a cruzar con las referencias, PR y worktrees accesibles antes del corte. El baseline declara la espera y el gate de símbolos documenta el degradado al faltar la RPC o su entrada de caché. La espera no acredita aplicación ni disponibilidad en un entorno compartido.
+
+### DDL y compatibilidad
+
+- `purchase_orders` recibe `bill_origin_ready NOT NULL DEFAULT false`, `enforced_bill_id` generado a partir de `bill_id` solo cuando la orden es elegible, un `CHECK` de estado y una llave compuesta. Se conserva `bill_id` como proyección para los lectores actuales. `supplier_bills` recibe `purchase_order_id` anulable y una llave compuesta. El índice único parcial y dos FK diferidas hacen indivisible el vínculo en ambos sentidos. Un alta manual sigue con origen nulo. Las filas vinculadas o ambiguas previas a la instalación mantienen sus datos y la revisión de legado.
+- Los triggers validan el alta de origen incluso por escritura directa, protegen el origen y el importe vinculado y conservan los controles de proveedor y cuenta. La RPC opera con `SECURITY INVOKER`, permiso de ejecución para `authenticated`, membresía Admin/Contabilidad, edición de Compras y las políticas RLS existentes. Los grants de escritura de tabla de `authenticated` se pasan a las columnas previas. La instalación aborta si el rol conserva escritura efectiva sobre el marcador o la proyección nuevos.
+- El archivo se ejecuta íntegro en una transacción, con `lock_timeout` de 5 s y `statement_timeout` de 30 s por sentencia. En PostgreSQL 17, la columna generada almacenada reescribe `purchase_orders`. Los índices y la validación de restricciones también toman bloqueos durante el corte. El tamaño, el tiempo y la ventana aceptables requieren medición en una copia de volumen representativo bajo la autorización correspondiente. Que el replay rápido pase con datos ficticios acredita el DDL, no la duración sobre tablas grandes.
+- El [ensayo local de volumen](../../../.agents/handoffs/compras-recepcion-cxp.md#medición-local-de-0577) comprobó la reescritura de `purchase_orders` y lectores bloqueados en las dos tablas durante la instalación. Usó 200.002 órdenes y 40.001 CxP ficticias. El dimensionamiento con concurrencia y almacenamiento representativos sigue pendiente.
+
+### Controles de despliegue y aceptación
+
+1. Verificar el SHA y número final, el SQL exacto y el entorno aprobado. Revisar cardinalidades, transacciones largas y bloqueos sobre las dos tablas antes de intentar instalar. Ante timeout o falla de precondición, verificar rollback y programar un nuevo intento. Mantener `DEFAULT false` y no modificar filas existentes en la instalación.
+2. En laboratorio, comprobar que una sesión con bloqueo provoca rollback de DDL y ACL, que el instalador conserva una orden facturada con vínculo anterior y otra facturada sin vínculo, y que un alta posterior desde el contrato anterior sigue con elegibilidad falsa. Probar las ACL y `SECURITY INVOKER` sin abrir políticas. Ejercitar el mismo archivo numerado en PGlite y PostgreSQL nativo.
+3. Tras la instalación, confirmar el default, ACL, estado de constraints y los conteos del [guion de transición](../../../.agents/handoffs/compras-recepcion-cxp.md). Recargar esquema de PostgREST y esperar a que la RPC responda con su contrato. Confirmar que Studio con RPC ausente informa indisponibilidad y deja la orden consultable. Mantener espera registrada hasta que el dueño valide instalación y ledger.
+4. Verificar en navegador local bajo identidad ficticia el PRV explícito, el vínculo creado por la acción real, su recuperación tras pérdida de respuesta, el aviso de legado y los límites de Comercial y tenant ajeno. Posponer el retiro operativo del escritor antiguo y la habilitación a su corte aprobado, según §11. Con vínculos nuevos persistidos, conservar RPC y restricciones al pausar o revertir la web.
+
+### Allowlist adicional de este corte local
+
+- `supabase/migrations/0577_recepcion_compra_cxp_atomica.sql`
+- `supabase/migrations-baseline.json`
+- `supabase/pending-migration-symbol-declarations.json`
+- `lib/studio/purchase-orders/__tests__/recepcion-transaccional.test.ts`
+- `lib/studio/purchase-orders/__tests__/fixtures/recepcion-esquema-real.py`
+- `lib/studio/purchase-orders/__tests__/fixtures/recepcion_volumen.py`
+- `lib/studio/purchase-orders/__tests__/fixtures/recepcion-real-carreras.sql`
+- `lib/studio/purchase-orders/__tests__/fixtures/recepcion-real-preinstalacion.sql`
+- `lib/studio/purchase-orders/__tests__/fixtures/recepcion-real-compatibilidad.sql`
+- `lib/studio/purchase-orders/__tests__/fixtures/recepcion-real-http.sql`
+- `lib/studio/purchase-orders/__tests__/fixtures/recepcion_postgrest.py`
+- `lib/studio/purchase-orders/__tests__/fixtures/recepcion_studio.py`
+- `lib/studio/purchase-orders/__tests__/fixtures/recepcion_studio.mjs`
+- `docs/specs/0071-orden-compra-purchase-order/spec.md`
+- `.agents/handoffs/compras-recepcion-cxp.md`
+
 ---
 <!-- Validar con: node scripts/build-docs-index.mjs --check · regenerar índice: node scripts/build-docs-index.mjs -->
