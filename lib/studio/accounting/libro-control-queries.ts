@@ -103,9 +103,15 @@ async function leerAsientosDelCruce(supabase: SupabaseClient): Promise<Fila[]> {
   }
 }
 
-const COLUMNAS_GASTO = "id, tenant_id, expense_code, occurred_at, currency, amount, deleted_at, scope, updated_at";
+const COLUMNAS_GASTO = "id, tenant_id, expense_code, occurred_at, currency, amount, deleted_at, scope, updated_at, account_id, amount_usd, method";
 const COLUMNAS_CABECERA_GASTO = "id, tenant_id, status, source, expense_id, deleted_at, updated_at";
-type GastoDelCruce = Extract<DocumentoContable, { tipo: "gasto" }> & { ocurridoEn: string; version: unknown };
+type GastoDelCruce = Extract<DocumentoContable, { tipo: "gasto" }> & {
+  ocurridoEn: string;
+  version: unknown;
+  cuentaContable: unknown;
+  montoUsd: unknown;
+  metodo: unknown;
+};
 type AsientoDelCruce = AsientoDeDocumento & { versionGasto?: unknown };
 type IntegridadGasto = "integro" | MotivoIntegridadGasto;
 type CandidatoGasto = { asiento: AsientoDelCruce; gasto: GastoDelCruce };
@@ -180,7 +186,11 @@ function conservaGastoYCabeceras(
     || !mismaVersion(gasto.version, actual.updated_at)
     || actual.deleted_at !== null || actual.expense_code !== gasto.codigo || actual.scope !== gasto.scope
     || actual.occurred_at !== gasto.ocurridoEn || actual.currency !== gasto.moneda
-    || montoDeLinea(actual.amount) !== gasto.monto) return false;
+    || montoDeLinea(actual.amount) !== gasto.monto
+    || (gasto.cuentaContable !== null && typeof gasto.cuentaContable !== "string")
+    || !Number.isFinite(montoDeLinea(gasto.montoUsd)) || typeof gasto.metodo !== "string"
+    || actual.account_id !== gasto.cuentaContable || actual.amount_usd !== gasto.montoUsd
+    || actual.method !== gasto.metodo) return false;
 
   // Una sola cabecera viva por gasto (índice parcial de 0132).
   if (iniciales.length !== 1 || !Array.isArray(actual.journal_entries) || actual.journal_entries.length !== 1) return false;
@@ -586,6 +596,9 @@ async function leerGastosDelCruce(supabase: SupabaseClient): Promise<GastoDelCru
       fecha: fechaCaracas(g.occurred_at),
       ocurridoEn: g.occurred_at,
       version: g.updated_at,
+      cuentaContable: g.account_id,
+      montoUsd: g.amount_usd,
+      metodo: g.method,
       moneda: g.currency,
       monto: Number(g.amount),
       vivo: g.deleted_at === null,

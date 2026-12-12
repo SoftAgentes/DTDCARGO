@@ -916,6 +916,7 @@ describe("cuadreDelLibro · gastos diarios", () => {
       id: `g-${n}`, tenant_id: "t", expense_code: codigoGasto(n),
       occurred_at: "2025-04-01T04:00:00.000Z", currency: "USD", amount: "12.50", scope: "shipment",
       deleted_at: null, updated_at: "2025-04-01T05:00:00Z",
+      account_id: "g1", amount_usd: 12.5, method: "cash",
       note: "NOTA-PRIVADA-CENTINELA", user_id: "USUARIO-CENTINELA",
       ...extras,
     };
@@ -1096,7 +1097,7 @@ describe("cuadreDelLibro · gastos diarios", () => {
   it.each([
     "anulación", "reposteo", "versión de cabecera", "vínculo distinto", "cabecera invisible",
     "cabecera de otro tenant", "cabecera de otro origen", "versión del gasto", "gasto editado",
-    "gasto invisible", "error de relectura",
+    "gasto invisible", "cuenta del gasto", "importe USD del gasto", "método del gasto", "error de relectura",
   ])("con %s entre cabeceras y líneas, conserva el gasto con el mismo diagnóstico para tabla y CSV", async (cambio) => {
     const tablas = {
       expenses: [gasto(1), gasto(2)],
@@ -1139,6 +1140,15 @@ describe("cuadreDelLibro · gastos diarios", () => {
             break;
           case "gasto invisible":
             tablas.expenses.shift();
+            break;
+          case "cuenta del gasto":
+            tablas.expenses[0].account_id = "otro-gasto-imputable";
+            break;
+          case "importe USD del gasto":
+            tablas.expenses[0].amount_usd = 15;
+            break;
+          case "método del gasto":
+            tablas.expenses[0].method = "transfer";
             break;
         }
       }, cambio === "error de relectura");
