@@ -21,11 +21,12 @@ SCRIPT = Path(__file__).with_name("recepcion_studio.mjs")
 COOKIE = "sb-compras-lab-auth-token"
 RPC_PATH = "/rest/v1/rpc/receive_purchase_order_and_create_bill"
 POSTING_PATH = "/rest/v1/rpc/post_purchase_order_bill"
+VOID_PATH = "/rest/v1/rpc/void_purchase_order_bill_with_audit_reason"
 
 
 @contextmanager
 def gateway(postgrest_port, identities, seen, before_write=None, drop_created=None, *,
-            post_events=None, lose_post_response=False, defer_first_post=False):
+            post_events=None, lose_post_response=False, defer_first_post=False, void_events=None):
     posting_deferred = False
 
     class Gateway(BaseHTTPRequestHandler):
@@ -79,6 +80,11 @@ def gateway(postgrest_port, identities, seen, before_write=None, drop_created=No
                     result = json.loads(data)
                     post_events.append((response.status, result))
                     if lose_post_response and response.status == 200 and result.get("outcome") == "posted":
+                        self.connection.shutdown(socket.SHUT_RDWR)
+                        return
+                if self.path == VOID_PATH and self.command == "POST" and void_events is not None:
+                    void_events.append((response.status, json.loads(data)))
+                    if void_events[-1] == (200, True):
                         self.connection.shutdown(socket.SHUT_RDWR)
                         return
                 if self.path == RPC_PATH and self.command == "POST":

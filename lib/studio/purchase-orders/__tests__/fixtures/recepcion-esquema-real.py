@@ -18,6 +18,7 @@ import zipfile
 FIXTURES = Path(__file__).resolve().parent
 ROOT = FIXTURES.parents[4]
 MIGRATION = ROOT / "supabase/migrations/0577_recepcion_compra_cxp_atomica.sql"
+POSTING_MIGRATION = ROOT / "supabase/migrations/0579_causacion_anulacion_compra_cxp.sql"
 
 
 def run(*args, timeout=50):
@@ -111,7 +112,7 @@ def main():
     mode.add_argument("--volumen-ordenes", type=int, help="Cantidad de órdenes ficticias para medir el DDL")
     cli.add_argument("--postgrest-libpq-bin", type=Path, help="Directorio de DLL para PostgREST; por defecto usa pg-root/bin")
     cli.add_argument("--studio", choices=("build", "dev", "corte"), help="Navegador local o corte entre versiones de Studio")
-    cli.add_argument("--causacion", action="store_true", help="Instala la propuesta de causación solo para el ensayo HTTP")
+    cli.add_argument("--causacion", action="store_true", help="Instala la 0579 solo en la base ficticia del ensayo HTTP")
     args = cli.parse_args()
     if (args.postgrest_libpq_bin or args.studio or args.causacion) and not args.postgrest_bin:
         cli.error("--postgrest-libpq-bin, --studio y --causacion requieren --postgrest-bin")
@@ -242,6 +243,12 @@ def main():
                 for name in fixtures:
                     print(f"FIXTURE {name}")
                     sql((FIXTURES / name).read_text(encoding="utf-8"))
+                if args.causacion:
+                    from causacion_compra_http import prove_unprotected_before_0579
+
+                    prove_unprotected_before_0579(open_session)
+                    print(f"MIGRACION {POSTING_MIGRATION.name}")
+                    sql("BEGIN;\n" + POSTING_MIGRATION.read_text(encoding="utf-8") + "\nCOMMIT;")
 
             if args.volumen_ordenes is not None:
                 sys.dont_write_bytecode = True
@@ -255,8 +262,6 @@ def main():
                 from recepcion_postgrest import run_contract
 
                 fixtures.append("recepcion-real-http.sql")
-                if args.causacion:
-                    fixtures.append("causacion-compra-laboratorio.sql")
                 dll_bin = args.postgrest_libpq_bin or args.pg_root / "bin"
                 run_contract(args.postgrest_bin.resolve(strict=True), dll_bin.resolve(strict=True),
                              port, lab, sql, open_session, install_fixtures, args.studio, args.causacion)

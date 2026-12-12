@@ -21,7 +21,13 @@
         {
           "kind": "column",
           "name": "supplier_bills.purchase_order_id",
-          "callSites": ["lib/studio/purchase-orders/posting-queries.ts:11"]
+          "callSites": [
+            "lib/studio/purchase-orders/posting-queries.ts:11",
+            "lib/studio/treasury/treasury-actions.ts:325",
+            "lib/studio/treasury/treasury-actions.ts:328",
+            "lib/studio/treasury/treasury-actions.ts:331",
+            "lib/studio/treasury/treasury-actions.ts:390"
+          ]
         }
       ],
       "evidence": [
@@ -39,6 +45,54 @@
           "site": "app/studio/(app)/ordenes-compra/page.tsx:54",
           "contains": "listPurchaseBillPostingStates(supabase).catch(() => ({}))",
           "degradation": "Sin la columna de origen, Compras conserva sus lecturas y no ofrece reintentar la causación de un vínculo que no puede clasificar."
+        },
+        {
+          "site": "lib/studio/treasury/treasury-actions.ts:329",
+          "contains": "originMissing ? await readBill(billColumns) : withOrigin",
+          "degradation": "Si PostgreSQL confirma que la columna todavía no existe, la lectura anterior conserva la anulación manual."
+        }
+      ]
+    },
+    {
+      "id": "sdd-0071-causacion-anulacion-compra-cxp",
+      "primarySymbol": "post_purchase_order_bill",
+      "migration": "0579_causacion_anulacion_compra_cxp",
+      "symbols": [
+        {
+          "kind": "function",
+          "name": "post_purchase_order_bill",
+          "callSites": ["lib/studio/purchase-orders/actions.ts:284"]
+        },
+        {
+          "kind": "function",
+          "name": "purchase_bill_posting_state",
+          "callSites": [
+            "lib/studio/purchase-orders/posting-queries.ts:8",
+            "lib/studio/purchase-orders/posting-queries.ts:10",
+            "lib/studio/purchase-orders/posting-queries.ts:17"
+          ]
+        },
+        {
+          "kind": "function",
+          "name": "void_purchase_order_bill_with_audit_reason",
+          "callSites": ["lib/studio/treasury/treasury-actions.ts:334"]
+        }
+      ],
+      "evidence": [
+        {
+          "site": "lib/studio/purchase-orders/actions.ts:291",
+          "contains": "return error ? pendingPurchaseOrderPosting()",
+          "degradation": "El fallo de RPC o de caché conserva la obligación confirmada y deja pendiente su asiento, sin abrir otro escritor."
+        },
+        {
+          "site": "app/studio/(app)/ordenes-compra/page.tsx:54",
+          "contains": "listPurchaseBillPostingStates(supabase).catch(() => ({}))",
+          "degradation": "Si falta la columna computada, el detalle permanece disponible y no presenta punteros como asientos verificados."
+        },
+        {
+          "site": "lib/studio/treasury/treasury-actions.ts:339",
+          "contains": "La anulación de CxP de Compras no está disponible.",
+          "degradation": "La CxP con origen en Compras queda sin cambio ante ausencia de la RPC. Las CxP manuales conservan la entrada anterior."
         }
       ]
     }

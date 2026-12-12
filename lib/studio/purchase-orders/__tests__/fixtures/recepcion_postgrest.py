@@ -213,6 +213,14 @@ def run_contract(binary, pg_bin, pg_port, lab, sql, open_session, install_fixtur
 
         install_fixtures()
         error_is(request(port, "POST", RPC, accounting, request_body), 404, "PGRST202", "CACHE_SIN_RECARGA")
+        if posting:
+            from causacion_compra_http import POST, VOID, run_posting_contract
+            absent = fixture_id("cxp-no-existe")
+            error_is(request(port, "POST", POST, accounting,
+                     {"p_order_id": request_body["p_order_id"], "p_bill_id": absent}),
+                     404, "PGRST202", "CAUSACION_CACHE_SIN_RECARGA")
+            error_is(request(port, "POST", VOID, accounting, {"p_id": absent, "p_reason": "Motivo ficticio"}),
+                     404, "PGRST202", "ANULACION_CACHE_SIN_RECARGA")
         sql("NOTIFY pgrst, 'reload schema'")
         deadline = time.monotonic() + 12
         while True:
@@ -272,7 +280,6 @@ def run_contract(binary, pg_bin, pg_port, lab, sql, open_session, install_fixtur
         collision_case(port, accounting, sql, open_session)
         print("CONTRATO_POSTGREST_OK")
         if posting:
-            from causacion_compra_http import run_posting_contract
             run_posting_contract(port, accounting, commercial, other_tenant, sql, open_session)
         if studio == "corte":
             from recepcion_corte import run_transition

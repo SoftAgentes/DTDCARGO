@@ -2,6 +2,16 @@
 -- 0495 y 0511 reales, en especial sus ACL y triggers contables.
 create table public.accounting_settings (tenant_id uuid primary key, closing_date date);
 
+create function public.assert_studio_role(p_roles text[]) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if not exists (select 1 from public.user_tenants u where u.user_id = auth.uid()
+    and u.tenant_id = public.get_user_tenant_id() and u.disabled_at is null and u.role = any(p_roles)) then
+    raise exception 'Sin permiso en laboratorio' using errcode = '42501';
+  end if;
+end;
+$$;
+
 create function public.get_accounting_closing_date(p_tenant_id uuid) returns date
 language sql stable as $$ select closing_date from public.accounting_settings where tenant_id = p_tenant_id $$;
 

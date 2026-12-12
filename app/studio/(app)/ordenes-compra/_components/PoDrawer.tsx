@@ -209,6 +209,7 @@ export function PoDrawer({
               value={po.bill_id ? "Vinculada" : "—"}
             />
             {postingState === "linked" && <Field label="Asiento de causación" value="Vinculado" />}
+            {postingState === "review" && <Field label="Asiento de causación" value="Requiere revisión" />}
             <Field label="Cliente" value={po.client_markbox ?? "—"} mono />
             <Field label="Proveedor" value={provName} />
           </div>

@@ -282,20 +282,26 @@ La conexión propuesta con Tesorería parte del `bill_id` que devuelve la recepc
 
 ## 14. Propuesta de causación recuperable por ID de CxP
 
-**Estado.** Candidato local sin número ni migración aplicada. El bloqueo de activación de 0577 sigue vigente hasta que se acepte este contrato, se reserve y revise su SQL instalable y se compruebe su disponibilidad. El alta manual de Tesorería conserva su escritor y contrato.
+**Estado.** Candidata numerada provisionalmente como 0579 para revisión local. El bloqueo de activación de 0577 sigue vigente hasta aceptar los contratos de causación, anulación y pago pendiente de este apartado y comprobar el corte. El alta manual de Tesorería conserva su escritor y contrato.
 
 ### Contrato de escritura y recuperación
 
-1. Después de validar un recibo `created` o `already_linked`, la acción de recepción envía a `post_purchase_order_bill` los mismos `purchase_order_id` y `bill_id`. El cliente autenticado se conserva. Un fallo de posteo deja la CxP confirmada y avisa «Causación pendiente». Una orden con CxP de origen y puntero vacío ofrece «Reintentar causación», que solo llama al posteo por esos dos IDs. Al faltar la RPC o al perder su respuesta, la web no intenta otro escritor ni crea otra obligación.
+1. Después de validar un recibo `created` o `already_linked`, la acción de recepción envía a `post_purchase_order_bill` los mismos `purchase_order_id` y `bill_id`. El cliente autenticado se conserva. Un fallo de posteo deja la CxP confirmada y avisa «Causación pendiente». La columna computada `purchase_bill_posting_state` usa el mismo alcance RLS del invocador. Solo «Vinculado» acredita cabecera, dos líneas y puntero coherentes. Una CxP de Compras sin cabecera ni puntero ofrece «Reintentar causación». Un puntero inválido o una cabecera incoherente muestra «Requiere revisión». Al faltar una RPC o al perder su respuesta, la web conserva una sola vía de escritura.
 2. La RPC es `SECURITY INVOKER`, con `EXECUTE` para `authenticated`, las ACL y RLS vigentes y `search_path` vacío. Revalida la barrera operativa de recepción, la membresía activa Admin/Contabilidad, la edición efectiva de Compras y el vínculo recíproco vigente y elegible en el mismo tenant. Bloquea primero la orden y después la CxP. Un vínculo que no existe, ajeno o legado se rechaza sin revelar otra entidad. La pausa de 0577 también bloquea este posteo.
 3. La fecha proviene de `issue_date`. La moneda y tasa persistidas se convierten con `to_usd` de 0495. El equivalente funcional debe ser positivo y coincidir con el costo de la orden. Para un asiento nuevo, valida el período de 0133, la cuenta postable de costo/gasto de Compras y la cuenta postable `2.1.1` del tenant. Reutiliza `next_entry_code` y el reintento acotado del correlativo exacto de 0497. Confirma una cabecera `supplier_bill`, dos líneas balanceadas y `supplier_bills.journal_entry_id` en una transacción.
-4. La guarda de cabecera serializa por CxP las entradas con origen de Compras y rechaza otro asiento o cambios de identidad en el mismo origen. Su función privada solo bloquea y comprueba el catálogo de asientos. No concede acceso a nuevos datos. Para recuperar, el asiento existente debe ser único, vivo, con correlativo de asiento, fecha, tenant, fuente y las dos líneas esperadas, sin reverso ni puntero contradictorio. Solo se repara un puntero vacío hacia ese asiento íntegro. Nunca se rellenan líneas faltantes, se elige entre duplicados ni se cambia un puntero ajeno. Un asiento íntegro con vínculo confirmado se puede releer si el período ya cerró.
+4. Las guardas de cabecera y líneas serializan la escritura por CxP de Compras. La restricción diferida exige coherencia al confirmar la cabecera, su estado, sus dos líneas y el puntero. Esto permite la transacción completa y rechaza la cabecera aislada, el cambio directo de puntero y las mutaciones de la cabecera o de las líneas que rompen el vínculo. El origen, la fecha, las cuentas, los importes y el estado de la causación forman parte del contrato. Ningún parámetro de sesión habilita escrituras excepcionales. Las capacidades de las CxP manuales se conservan. Solo se repara un puntero vacío hacia un asiento íntegro demostrado. Los casos ambiguos pasan a revisión y un asiento válido se puede releer si el período ya cerró.
+
+### Anulación y pago durante la recuperación
+
+- La anulación de una CxP de Compras usa `void_purchase_order_bill_with_audit_reason` con el usuario invocador. Bloquea la CxP y delega en `void_supplier_bill_with_audit_reason` de 0470. El cambio de estado dispara una guarda exclusiva del origen Compras, incluso al entrar por la RPC vigente desde una pestaña anterior. El trigger usa la fila actual bajo bloqueo y ejecuta `void_journal_entry_with_audit_reason` de 0294 con el mismo motivo. Si la causación ganó, confirma `anulada` y `anulado` juntos con el mismo puntero y las dos líneas originales. Este es el efecto de anulación vigente para CxP. Si la anulación ganó, la causación que esperaba rechaza una obligación anulada. Un fallo en el asiento o un cierre por 0133 revierte también la CxP y su auditoría. El contrato actual de origen manual sigue con la RPC anterior y su paso contable separado. Una respuesta incierta de la RPC de Compras requiere releer la CxP antes de reintentar.
+- La RPC vigente de pago 0468 bloquea la misma CxP. Puede liquidar una obligación ya persistida aun si está pendiente de causar, con las validaciones de saldo vigentes. La causación acepta posteriormente `parcial` y `pagada`, con la fecha original y sujeta a cierre. Tras una reapertura autorizada recupera el mismo `bill_id` sin cambiar el pago. Un pago existente impide anular la CxP. Este escenario liquida una obligación concreta y el eventual anticipo al proveedor queda fuera. Tesorería y el Director deben decidir si la operación admite pagar antes de causar y cómo tratar los casos que alcancen el cierre. Este corte conserva 0468 y no activa una política nueva.
 
 ### Aceptación y propuesta de instalación
 
 - Dos sesiones nativas que intentan postear la misma CxP devuelven el mismo `entry_id`, con una sola cabecera y dos líneas. Descartar la respuesta tras el commit y repetir conserva el mismo resultado. Un fallo de las líneas revierte ambas líneas, la cabecera y el puntero. Cambios inválidos en fecha, estado, importe, tasa, cuentas, período, autorización o tenant producen rechazo o pendiente sin escrituras parciales. Una prueba separada conserva el flujo nominal de CxP manual.
 - La prueba de navegador recorre la recepción normal, simula indisponibilidad en la primera llamada de posteo y verifica que el reintento desde la orden facturada crea únicamente el asiento de la CxP existente. PostgreSQL nativo y PostgREST verifican por separado el fallo real de línea y la pérdida de respuesta posterior al commit.
-- Reservar el número con el Director y promover el [SQL único de laboratorio](../../../lib/studio/purchase-orders/__tests__/fixtures/causacion-compra-laboratorio.sql) a una migración aditiva, con preflight de 0577, ACL y contratos 0078, 0133, 0495 y 0511. Antes de instalar, identificar vínculos previos de Compras con múltiples cabeceras, tenant cruzado o puntero incompatible. Si aparecen, mantener en pausa y revisar por ID. Instalar función y guarda en una transacción con límites de bloqueo y sentencia, sin backfill ni cambios a permisos de tablas. Verificar función, ACL, estado de pausa y caché. Registrar espera y la degradación del nuevo símbolo en el gate canónico al numerar. El corte de activación solo procede tras el retiro del escritor anterior y comprobaciones aprobadas de ambas RPC. Si falla, usar la pausa de §13 y preservar los vínculos y asientos confirmados.
+- Los contratos leen el [SQL instalable 0579](../../../supabase/migrations/0579_causacion_anulacion_compra_cxp.sql). Revalidar las reservas provisionales 0577 y 0579, confirmar 0577 instalada con default falso, aislar tránsito del escritor anterior y revisar manualmente vínculos de Compras preexistentes con cabeceras múltiples o incompletas, tenant cruzado, origen inválido o puntero contradictorio. 0579 instala funciones y guardas en una transacción con límites de bloqueo y sentencia, sin backfill ni cambios a permisos de tablas. Mantener la pausa de §13 durante el corte. Recargar PostgREST y verificar las dos RPC públicas, la lectura computada, ACL, ambas carreras y regresiones manuales. Los símbolos quedan registrados en el gate de migraciones en espera. La activación posterior exige revisión de Tesorería, decisión operativa de pago y autorización nominal.
+- Dos conexiones reproducen los órdenes causación primero y anulación primero. El reintento de una anulación cuya respuesta se perdió conserva la misma CxP y el mismo asiento anulado. El fallo contable no confirma estado ni auditoría parcial. Las pruebas cubren rol, tenant, causal, pago existente, cabecera incompleta, cambios directos al asiento, mutación de líneas y puntero falso. Una CxP manual utiliza el contrato vigente.
 
 ### Allowlist propuesta del candidato local
 
@@ -311,17 +317,20 @@ La conexión propuesta con Tesorería parte del `bill_id` que devuelve la recepc
 - `lib/studio/purchase-orders/__tests__/recepcion-accion-rpc.test.ts`
 - `lib/studio/purchase-orders/__tests__/causacion-compra.test.ts`
 - `lib/studio/purchase-orders/__tests__/fixtures/causacion-compra-base.sql`
-- `lib/studio/purchase-orders/__tests__/fixtures/causacion-compra-laboratorio.sql`
 - `lib/studio/purchase-orders/__tests__/fixtures/causacion_compra_http.py`
 - `lib/studio/purchase-orders/__tests__/fixtures/recepcion-esquema-real.py`
 - `lib/studio/purchase-orders/__tests__/fixtures/recepcion_postgrest.py`
 - `lib/studio/purchase-orders/__tests__/fixtures/recepcion_studio.py`
 - `lib/studio/purchase-orders/__tests__/fixtures/recepcion_studio.mjs`
+- `lib/studio/treasury/treasury-actions.ts`
+- `lib/studio/treasury/__tests__/void-bill.test.ts`
+- `supabase/migrations/0579_causacion_anulacion_compra_cxp.sql`
+- `supabase/migrations-baseline.json`
 - `supabase/pending-migration-symbol-declarations.json`
 - `docs/specs/0071-orden-compra-purchase-order/spec.md`
 - `.agents/handoffs/compras-recepcion-cxp.md`
 
-La migración numerada y sus entradas de espera y símbolos son del siguiente corte autorizado. La migración 0577 y sus guiones de pausa y activación permanecen fuera del delta.
+La allowlist acumulada conserva también los archivos de recepción y corte de §11–13. El único SQL de causación es la 0579. Se retiró la copia previa del fixture. La migración 0577 y sus guiones de pausa y activación se conservan tal como estaban al iniciar este corte.
 
 ---
 <!-- Validar con: node scripts/build-docs-index.mjs --check · regenerar índice: node scripts/build-docs-index.mjs -->

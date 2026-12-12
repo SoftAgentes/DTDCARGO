@@ -233,4 +233,16 @@ describe("recepción en Compras de Studio", () => {
     expect(screen.getByRole("button", { name: submit })).toBeDisabled();
     expect(io.rpc).not.toHaveBeenCalled();
   });
+
+  it("muestra la revisión de un asiento incoherente sin ofrecer causarlo de nuevo", async () => {
+    io.orders.mockResolvedValue([{ ...po, bill_id: billId, status: "facturada" }]);
+    io.postingPending.mockResolvedValue({ [billId]: "review" });
+    const page = await OrdenesCompraPage();
+    await act(async () => { render(page); });
+    fireEvent.click(screen.getByRole("button", { name: /Facturadas/ }));
+    fireEvent.click(screen.getByText(po.purchase_order_code));
+    expect(screen.getByText("Requiere revisión")).toBeInTheDocument();
+    expect(screen.queryByText("Vinculado")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Reintentar causación" })).not.toBeInTheDocument();
+  });
 });

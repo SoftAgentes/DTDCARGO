@@ -9,6 +9,41 @@ from recepcion_postgrest import RPC, check, error_is, fixture_id, payload, recei
 
 
 POST = "/rpc/post_purchase_order_bill"
+VOID = "/rpc/void_purchase_order_bill_with_audit_reason"
+LEGACY_VOID = "/rpc/void_supplier_bill_with_audit_reason"
+REASON = "Motivo ficticio de Compras"
+
+
+def prove_unprotected_before_0579(open_session):
+    with open_session() as session:
+        session("BEGIN; SELECT compras_test.ready_order('integridad-sin-guarda', 'CA9050');"
+                "SET LOCAL ROLE authenticated; SELECT compras_test.as_user('contabilidad');")
+        try:
+            session("SELECT compras_test.receive('integridad-sin-guarda')")
+            session("""insert into journal_entries (id, tenant_id, bill_id, entry_code, entry_date, status, source, posted_at)
+              select compras_test.id('cabecera-incompleta'), tenant_id, id, 'A-2026-9079', issue_date,
+                'asentado', 'supplier_bill', now() from supplier_bills
+              where purchase_order_id = compras_test.id('integridad-sin-guarda');
+              set constraints all immediate;""")
+            check(session("""select count(*) = 1 from journal_entries j
+              where j.id = compras_test.id('cabecera-incompleta')
+                and not exists (select 1 from journal_lines l where l.entry_id = j.id)""") == "t",
+                  "0577 sin 0579 admite una cabecera de Compras sin líneas")
+            session("""update journal_entries set memo = 'Cambio contable directo de laboratorio'
+              where id = compras_test.id('cabecera-incompleta');
+              insert into journal_lines (entry_id, account_id, debit, credit)
+              values (compras_test.id('cabecera-incompleta'), compras_test.id('costo'), 1, 0);
+              update supplier_bills set journal_entry_id = compras_test.id('cabecera-incompleta')
+              where purchase_order_id = compras_test.id('integridad-sin-guarda');""")
+            check(session("""select count(*) = 1
+              from supplier_bills b join journal_entries j on j.id = b.journal_entry_id
+              join journal_lines l on l.entry_id = j.id
+              where b.purchase_order_id = compras_test.id('integridad-sin-guarda')
+                and j.memo = 'Cambio contable directo de laboratorio' and l.debit = 1""") == "t",
+                  "el rol contable puede cambiar el asiento, sus líneas y el puntero antes de 0579")
+        finally:
+            session("ROLLBACK")
+    print("ESCRITURA_DIRECTA_INCONSISTENTE_REPRODUCIDA_ANTES_DE_0579", flush=True)
 
 
 def snapshot(sql, parameters):
@@ -31,6 +66,185 @@ def one_posting(sql, parameters, entry_id):
         and a.code = '2.1.1' and a.tenant_id = b.tenant_id and l.debit = 0 and l.credit = b.total_amount)
       from supplier_bills b join journal_entries j on j.id = b.journal_entry_id
       where b.id = '{parameters['p_bill_id']}'::uuid""") == "t", "fecha y DR costo/CR 2.1.1 desde el recibo guardado")
+
+
+def void_input(parameters):
+    return {"p_id": parameters["p_bill_id"], "p_reason": REASON}
+
+
+def snapshot_status(sql, parameters):
+    return json.loads(sql(f"""select json_build_object('bill', b.status, 'entry', j.status, 'paid', b.paid_amount)
+      from supplier_bills b left join journal_entries j on j.id = b.journal_entry_id
+      where b.id = '{parameters['p_bill_id']}'::uuid"""))
+
+
+def wait_for_holder(sql, holder_pid, rpc, attempt):
+    deadline = time.monotonic() + 6
+    while sql(f"""select exists(select 1 from pg_stat_activity where datname = current_database()
+      and usename = 'authenticator' and query like '%{rpc}%' and wait_event_type = 'Lock'
+      and {holder_pid} = any(pg_blocking_pids(pid)))""") != "t":
+        check(time.monotonic() < deadline and not attempt.done(), f"{rpc} espera el bloqueo de CxP")
+        time.sleep(0.02)
+
+
+def run_void_contract(port, jwt, commercial, other_tenant, sql, open_session, create_order_payable):
+    check(sql("""select bool_and(not p.prosecdef
+      and has_function_privilege('authenticated', p.oid, 'EXECUTE')
+      and not has_function_privilege('anon', p.oid, 'EXECUTE')
+      and not has_function_privilege('service_role', p.oid, 'EXECUTE'))
+      from pg_proc p where p.oid in ('public.void_purchase_order_bill_with_audit_reason(uuid,text)'::regprocedure,
+        'public.purchase_bill_posting_state(public.supplier_bills)'::regprocedure)""") == "t",
+          "ACL de lectura verificada y anulación por invocador")
+    sql("""select compras_test.ready_order('void-post-primero', 'CA9044');
+      select compras_test.ready_order('void-primero', 'CA9045');
+      select compras_test.ready_order('void-fallo', 'CA9046');
+      select compras_test.ready_order('pago-sin-causar', 'CA9047');
+      select compras_test.ready_order('integridad-directa', 'CA9049');
+      insert into accounts (id, tenant_id, code, name, type, is_postable)
+        values (compras_test.id('caja-pago-causacion'), compras_test.id('tenant'), '1.1.197', 'Caja ficticia', 'A', true);
+      select compras_test.manual_bill('manual-void', next_bill_code(compras_test.id('tenant')), 'CA9048');""")
+    post_first = create_order_payable("void-post-primero")
+    void_first = create_order_payable("void-primero")
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        with open_session() as blocker:
+            blocker("SET ROLE authenticated; SELECT compras_test.as_user('contabilidad'); BEGIN;")
+            pid = int(blocker("SELECT pg_backend_pid()"))
+            posted = json.loads(blocker(f"""select post_purchase_order_bill('{post_first['p_order_id']}'::uuid,
+              '{post_first['p_bill_id']}'::uuid)"""))
+            check(posted["outcome"] == "posted" and snapshot(sql, post_first)["pointer"] is None,
+                  "la lectura previa del escritor anterior observa un puntero vacío")
+            attempt = pool.submit(request, port, "POST", LEGACY_VOID, jwt, void_input(post_first))
+            try:
+                wait_for_holder(sql, pid, "void_supplier_bill_with_audit_reason", attempt)
+            finally:
+                blocker("COMMIT")
+            check(attempt.result(timeout=12) == (200, True), "la RPC vigente anula tras el posteo")
+        check(snapshot(sql, post_first) == {"bills": 1, "headers": 1, "lines": 2, "pointer": posted["entry_id"]},
+              "anular conserva el mismo puntero y las dos líneas, sin reverso nuevo")
+        check(snapshot_status(sql, post_first) == {"bill": "anulada", "entry": "anulado", "paid": 0},
+              "la CxP y el asiento quedaron anulados")
+        check(sql(f"select count(*) = 0 from journal_entries where reverses_entry_id = '{posted['entry_id']}'::uuid") == "t",
+              "la anulación de CxP conserva su efecto vigente sin asiento de contrapartida")
+        check(sql(f"""select count(*) = 2 and count(distinct correlation_id) = 2
+          from entity_audit_log where reason = '{REASON}' and
+          ((entity_id = '{post_first['p_bill_id']}'::uuid and event_type = 'bill_voided') or
+           (entity_id = '{posted['entry_id']}'::uuid and event_type = 'journal_entry_voided'))""") == "t",
+              "D2 conservó el mismo motivo de anulación en ambos eventos")
+        with open_session() as blocker:
+            blocker("SET ROLE authenticated; SELECT compras_test.as_user('contabilidad'); BEGIN;")
+            pid = int(blocker("SELECT pg_backend_pid()"))
+            check(blocker(f"""select void_purchase_order_bill_with_audit_reason(
+              '{void_first['p_bill_id']}'::uuid, '{REASON}')""") == "t", "anulación primero")
+            attempt = pool.submit(request, port, "POST", POST, jwt, void_first)
+            try:
+                wait_for_holder(sql, pid, "post_purchase_order_bill", attempt)
+            finally:
+                blocker("COMMIT")
+            check(attempt.result(timeout=12) == (200, {"bill_id": void_first["p_bill_id"],
+                  "purchase_order_id": void_first["p_order_id"], "outcome": "pending", "reason": "bill_not_postable"}),
+                  "el posteo que esperaba ve la obligación anulada")
+        check(snapshot(sql, void_first) == {"bills": 1, "headers": 0, "lines": 0, "pointer": None},
+              "la anulación primero no genera asiento")
+    print("POSTEO_PRIMERO_Y_ANULACION_PRIMERO_DOS_BACKENDS_OK", flush=True)
+
+    failure = create_order_payable("void-fallo")
+    status, posted = request(port, "POST", POST, jwt, failure)
+    check(status == 200 and posted["outcome"] == "posted", "la obligación del fallo tiene asiento")
+    body = void_input(failure)
+    error_is(request(port, "POST", VOID, commercial, body), 403, "42501", "ANULACION_ROL_COMERCIAL")
+    error_is(request(port, "POST", VOID, None, body), 401, "42501", "ANULACION_ANON")
+    check(request(port, "POST", VOID, other_tenant, body) == (200, False),
+          "CxP de otro tenant sin visibilidad")
+    error_is(request(port, "POST", VOID, jwt, {**body, "p_reason": "no"}), 400, "22023", "ANULACION_CAUSAL_CORTA")
+    sql("""insert into accounting_settings (tenant_id, closing_date) values (compras_test.id('tenant'), current_date)
+       on conflict (tenant_id) do update set closing_date = excluded.closing_date;""")
+    try:
+        error_is(request(port, "POST", VOID, jwt, body), 400, "23514", "ANULACION_CIERRE_CONTABLE")
+        one_posting(sql, failure, posted["entry_id"])
+        check(snapshot_status(sql, failure) == {"bill": "pendiente", "entry": "asentado", "paid": 0},
+              "fallo en el asiento revierte el cambio de CxP")
+        check(sql(f"""select count(*) = 0 from entity_audit_log where
+          entity_id = '{failure['p_bill_id']}'::uuid and event_type = 'bill_voided'""") == "t",
+              "el rollback también revierte auditoría de anulación")
+    finally:
+        sql("update accounting_settings set closing_date = null where tenant_id = compras_test.id('tenant')")
+
+    from recepcion_studio import gateway
+    events = []
+    with gateway(port, {"contabilidad": jwt}, [], void_events=events) as proxy:
+        try:
+            request(proxy, "POST", "/rest/v1" + VOID, jwt, body)
+        except (RemoteDisconnected, ConnectionResetError):
+            pass
+        else:
+            raise RuntimeError("Se esperaba una respuesta de anulación perdida tras el commit")
+        check(events == [(200, True)], "PostgREST confirma la anulación antes de perder respuesta")
+        check(request(proxy, "POST", "/rest/v1" + VOID, jwt, body) == (200, False), "repetición de anulación")
+    check(snapshot_status(sql, failure) == {"bill": "anulada", "entry": "anulado", "paid": 0}
+          and snapshot(sql, failure)["pointer"] == posted["entry_id"], "la relectura conserva la anulación confirmada")
+    print("ANULACION_HTTP_CIERRE_ROLLBACK_Y_RESPUESTA_PERDIDA_OK", flush=True)
+
+    paid = create_order_payable("pago-sin-causar")
+    sql("update accounting_settings set closing_date = current_date where tenant_id = compras_test.id('tenant')")
+    with ThreadPoolExecutor(max_workers=1) as pool, open_session() as blocker:
+        blocker("SET ROLE authenticated; SELECT compras_test.as_user('contabilidad'); BEGIN;")
+        pid = int(blocker("SELECT pg_backend_pid()"))
+        payment = json.loads(blocker(f"""select register_supplier_payment_order('{paid['p_bill_id']}'::uuid, 1,
+          compras_test.id('caja-pago-causacion'), 'transferencia', null, null, null)"""))
+        check(payment["payment_id"], "0468 registra el pago sobre una CxP persistida")
+        attempt = pool.submit(request, port, "POST", POST, jwt, paid)
+        try:
+            wait_for_holder(sql, pid, "post_purchase_order_bill", attempt)
+        finally:
+            blocker("COMMIT")
+        status, pending = attempt.result(timeout=12)
+    check(status == 200 and pending["reason"] == "period_closed" and snapshot(sql, paid)["pointer"] is None,
+          "un pago previo no permite forzar el asiento en el período cerrado")
+    check(snapshot_status(sql, paid) == {"bill": "parcial", "entry": None, "paid": 1}, "pago previo a la causación")
+    check(request(port, "POST", VOID, jwt, void_input(paid)) == (200, False), "la CxP pagada parcialmente no se anula")
+    sql("update accounting_settings set closing_date = null where tenant_id = compras_test.id('tenant')")
+    status, posted = request(port, "POST", POST, jwt, paid)
+    check(status == 200 and posted["outcome"] == "posted", "causa al reabrir con el mismo bill_id")
+    one_posting(sql, paid, posted["entry_id"])
+    check(snapshot_status(sql, paid) == {"bill": "parcial", "entry": "asentado", "paid": 1},
+          "retomar no altera el pago ni el saldo")
+    print("PAGO_VIGENTE_PREVIO_Y_RETOMA_TRAS_REAPERTURA_OK", flush=True)
+
+    manual = {"p_id": fixture_id("manual-void"), "p_reason": REASON}
+    check(request(port, "POST", VOID, jwt, manual) == (200, False), "la nueva RPC no consume CxP manuales")
+    check(request(port, "POST", LEGACY_VOID, jwt, manual) == (200, True), "la RPC manual conserva su comportamiento")
+
+    direct = create_order_payable("integridad-directa")
+    bill_route = f"/supplier_bills?id=eq.{direct['p_bill_id']}"
+    state_route = bill_route + "&select=purchase_bill_posting_state"
+    check(request(port, "GET", state_route, jwt) == (200, [{"purchase_bill_posting_state": "pending"}]),
+          "PostgREST reconoce la columna computada con la caché recargada")
+    check(request(port, "GET", state_route, other_tenant) == (200, []), "RLS conserva la lectura por tenant")
+    error_is(request(port, "POST", "/journal_entries", jwt, {
+        "tenant_id": fixture_id("tenant"), "bill_id": direct["p_bill_id"], "entry_code": "A-2026-9079",
+        "entry_date": sql("select current_date"), "status": "asentado", "source": "supplier_bill",
+        "posted_at": sql("select now()"),
+    }), 400, "23514", "ASIENTO_CABECERA_DIRECTA", "PO_BILL_JOURNAL_INCOMPLETE")
+    status, posted = request(port, "POST", POST, jwt, direct)
+    check(status == 200 and posted["outcome"] == "posted", "asiento de prueba de integridad")
+    error_is(request(port, "PATCH", f"/journal_entries?id=eq.{posted['entry_id']}", jwt, {"memo": "Cambio directo"}),
+             400, "23514", "ASIENTO_EDICION_DIRECTA", "PO_BILL_JOURNAL_ORIGIN_IMMUTABLE")
+    error_is(request(port, "POST", "/journal_lines", jwt, {
+        "entry_id": posted["entry_id"], "account_id": fixture_id("costo"), "debit": 1, "credit": 0,
+    }), 400, "23514", "ASIENTO_LINEA_DIRECTA", "PO_BILL_JOURNAL_LINES_IMMUTABLE")
+    error_is(request(port, "PATCH", bill_route, jwt, {"journal_entry_id": None}),
+             400, "23514", "ASIENTO_PUNTERO_DIRECTO", "PO_BILL_JOURNAL_INCOMPLETE")
+    check(request(port, "GET", state_route, jwt) == (200, [{"purchase_bill_posting_state": "linked"}]),
+          "lector verifica cabecera y líneas después de intentos rechazados")
+    sql(f"""begin; alter table supplier_bills disable trigger check_purchase_bill_pointer;
+      update supplier_bills set journal_entry_id = null where id = '{direct['p_bill_id']}'::uuid;
+      alter table supplier_bills enable trigger check_purchase_bill_pointer; commit;""")
+    check(request(port, "GET", state_route, jwt) == (200, [{"purchase_bill_posting_state": "review"}]),
+          "el lector distingue el estado incoherente inyectado por el dueño del laboratorio")
+    check(request(port, "POST", POST, jwt, direct) == (200, {**posted, "outcome": "already_posted"}),
+          "recuperar el puntero solo admite el asiento previo completo")
+    one_posting(sql, direct, posted["entry_id"])
+    print("INTEGRIDAD_DE_ESCRITURAS_Y_LECTURA_HTTP_OK", flush=True)
 
 
 def run_posting_contract(port, jwt, commercial, other_tenant, sql, open_session):
@@ -111,3 +325,4 @@ def run_posting_contract(port, jwt, commercial, other_tenant, sql, open_session)
     error_is(request(port, "POST", POST, other_tenant, lost), 404, "PT404", "POSTEO_OTRO_TENANT")
     error_is(request(port, "POST", POST, None, lost), 401, "42501", "POSTEO_ANON")
     print("CAUSACION_HTTP_RECUPERACION_Y_ROLLBACK_OK", flush=True)
+    run_void_contract(port, jwt, commercial, other_tenant, sql, open_session, create_order_payable)
