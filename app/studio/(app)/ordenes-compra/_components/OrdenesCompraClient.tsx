@@ -46,6 +46,7 @@ import {
 import type { PurchaseOrderStats } from "@/lib/studio/purchase-orders/queries";
 import { PoDrawer, NewPoDrawer } from "./PoDrawer";
 import type { AccountOption, FinancialSupplierOption } from "./ReceiveForm";
+import type { PurchaseBillPostingState } from "@/lib/studio/purchase-orders/posting-queries";
 
 export type SupplierCnOption = {
   id: string;
@@ -80,6 +81,7 @@ export function OrdenesCompraClient({
   expenseAccounts,
   canCreatePayable,
   financialSuppliers,
+  billPostingStates,
 }: {
   orders: PurchaseOrder[];
   itemsByPo: Record<string, PurchaseOrderItem[]>;
@@ -89,6 +91,7 @@ export function OrdenesCompraClient({
   expenseAccounts: AccountOption[];
   canCreatePayable: boolean;
   financialSuppliers: FinancialSupplierOption[] | null;
+  billPostingStates: Record<string, PurchaseBillPostingState>;
 }) {
   const [tab, setTab] = useState<Tab>("dtd");
   const [selectedPoId, setSelectedPoId] = useState<string | null>(null);
@@ -239,6 +242,7 @@ export function OrdenesCompraClient({
           expenseAccounts={expenseAccounts}
           canCreatePayable={canCreatePayable}
           financialSuppliers={financialSuppliers}
+          postingState={selectedPo.bill_id ? billPostingStates[selectedPo.bill_id] : undefined}
           onClose={() => setSelectedPoId(null)}
         />
       )}

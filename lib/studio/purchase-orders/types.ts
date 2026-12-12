@@ -280,7 +280,12 @@ export type PurchaseOrderReceipt = {
   billId: string;
   billCode: string;
   result: "created" | "already_linked";
+  posting: PurchaseOrderPosting;
 };
+
+export type PurchaseOrderPosting =
+  | { outcome: "posted" | "already_posted"; entryId: string; entryCode: string }
+  | { outcome: "pending"; message: string };
 
 export type PurchaseOrderReceiptFailure = {
   ok: false;
@@ -313,7 +318,7 @@ export function validateReceivePurchaseOrder(purchaseOrderId: unknown, options: 
   });
 }
 
-export function parsePurchaseOrderReceipt(value: unknown, orderId: string): PurchaseOrderReceipt | null {
+export function parsePurchaseOrderReceipt(value: unknown, orderId: string): Omit<PurchaseOrderReceipt, "posting"> | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
   const receipt = value as Record<string, unknown>;
   const billId = normalizedId(receipt.bill_id);
@@ -324,6 +329,43 @@ export function parsePurchaseOrderReceipt(value: unknown, orderId: string): Purc
     (result !== "created" && result !== "already_linked")
   ) return null;
   return { ok: true, orderId, billId, billCode, result };
+}
+
+const POSTING_MESSAGES: Record<string, string> = {
+  bill_not_postable: "Revisa el estado de la cuenta por pagar antes de contabilizarla.",
+  invalid_issue_date: "Revisa la fecha de emisión de la cuenta por pagar.",
+  invalid_amount: "El importe de la cuenta por pagar requiere revisión.",
+  invalid_rate: "La tasa guardada en la cuenta por pagar requiere revisión.",
+  missing_accounts: "Revisa las cuentas de costo y de control de CxP en Contabilidad.",
+  period_closed: "El período contable de la fecha de emisión está cerrado.",
+  existing_requires_review: "El asiento existente necesita revisión en Contabilidad.",
+};
+
+export function pendingPurchaseOrderPosting(message = "No pudimos confirmar el asiento. Puedes reintentar la causación de esta cuenta por pagar."): PurchaseOrderPosting {
+  return { outcome: "pending", message };
+}
+
+export function purchaseOrderPostingIdentity(orderId: unknown, billId: unknown) {
+  const order = normalizedId(orderId);
+  const bill = normalizedId(billId);
+  return order && bill ? { p_order_id: order, p_bill_id: bill } : null;
+}
+
+export function parsePurchaseOrderPosting(value: unknown, orderId: string, billId: string): PurchaseOrderPosting {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return pendingPurchaseOrderPosting();
+  const result = value as Record<string, unknown>;
+  if (normalizedId(result.purchase_order_id) !== orderId || normalizedId(result.bill_id) !== billId) {
+    return pendingPurchaseOrderPosting();
+  }
+  if (result.outcome === "pending" && typeof result.reason === "string" && Object.hasOwn(POSTING_MESSAGES, result.reason)) {
+    return pendingPurchaseOrderPosting(POSTING_MESSAGES[result.reason]);
+  }
+  const entryId = normalizedId(result.entry_id);
+  if ((result.outcome === "posted" || result.outcome === "already_posted") && entryId &&
+      typeof result.entry_code === "string" && /^A-\d{4}-\d{4,}$/.test(result.entry_code)) {
+    return { outcome: result.outcome, entryId, entryCode: result.entry_code };
+  }
+  return pendingPurchaseOrderPosting();
 }
 
 export function unconfirmedPurchaseOrderReceipt(): PurchaseOrderReceiptFailure {

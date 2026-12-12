@@ -22,6 +22,7 @@ import {
   listPurchaseOrderItems,
   purchaseOrderStats,
 } from "@/lib/studio/purchase-orders/queries";
+import { listPurchaseBillPostingStates } from "@/lib/studio/purchase-orders/posting-queries";
 import { listPrealertas, listSuppliers } from "@/lib/studio/prealertas/queries";
 import { listExpenseAccounts } from "@/lib/studio/treasury/bill-queries";
 import { listSuppliers as listTreasurySuppliers } from "@/lib/studio/treasury/supplier-queries";
@@ -36,7 +37,7 @@ export default async function OrdenesCompraPage() {
   const canCreatePayable = canSpecial(role, "approve_money") &&
     !(await moduleEditDenial(supabase, "purchase-orders"));
 
-  const [orders, stats, prealertas, suppliersCn, expenseAccounts, financialSuppliers] =
+  const [orders, stats, prealertas, suppliersCn, expenseAccounts, financialSuppliers, billPostingStates] =
     await Promise.all([
       listPurchaseOrders(supabase),
       purchaseOrderStats(supabase),
@@ -50,6 +51,7 @@ export default async function OrdenesCompraPage() {
               .map(({ id, supplier_code, name }) => ({ id, supplier_code, name })))
             .catch(() => null)
         : [],
+      canCreatePayable ? listPurchaseBillPostingStates(supabase).catch(() => ({})) : {},
     ]);
 
   // Ítems por OC (para el detalle / total). Se cargan en paralelo.
@@ -76,6 +78,7 @@ export default async function OrdenesCompraPage() {
       }))}
       canCreatePayable={canCreatePayable}
       financialSuppliers={financialSuppliers}
+      billPostingStates={billPostingStates}
       expenseAccounts={expenseAccounts.map((a) => ({
         id: a.id,
         code: a.code,

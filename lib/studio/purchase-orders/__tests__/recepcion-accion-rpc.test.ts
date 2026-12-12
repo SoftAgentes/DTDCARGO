@@ -3,7 +3,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/db/server";
 import { capabilityDenial, moduleEditDenial } from "@/lib/studio/rbac-guard";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { receivePurchaseOrder } from "@/app/studio/(app)/ordenes-compra/actions";
+import { receivePurchaseOrder, retryPurchaseOrderPosting } from "@/app/studio/(app)/ordenes-compra/actions";
 
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/db/server", () => ({ createClient: vi.fn() }));
@@ -34,6 +34,12 @@ const payload = {
   p_due_date: options.dueDate,
 };
 const rpcName = "receive_purchase_order_and_create_bill";
+const postRpc = "post_purchase_order_bill";
+const postPayload = { p_order_id: orderId, p_bill_id: billId };
+const entryId = "963c9ed2-43e8-46ae-8ace-602c24d00afc";
+const posting = { outcome: "posted", entryId, entryCode: "A-2026-0004" };
+const postConfirmed = { data: { purchase_order_id: orderId, bill_id: billId, outcome: "posted", entry_id: entryId,
+  entry_code: posting.entryCode }, error: null };
 const collision = { data: null, error: { code: "23505", message: "PO_BILL_CODE_COLLISION" } };
 const supabase = { rpc: vi.fn(), from: vi.fn() };
 
@@ -46,6 +52,7 @@ beforeEach(() => {
   vi.mocked(createClient).mockResolvedValue(supabase as unknown as Awaited<ReturnType<typeof createClient>>);
   vi.mocked(capabilityDenial).mockResolvedValue(null);
   vi.mocked(moduleEditDenial).mockResolvedValue(null);
+  supabase.rpc.mockResolvedValue(postConfirmed);
 });
 
 afterEach(() => {
@@ -57,9 +64,9 @@ describe("acción de recepción OC→CxP en la entrada real de Studio", () => {
     supabase.rpc.mockResolvedValueOnce(confirmed(result));
 
     await expect(receivePurchaseOrder(orderId.toUpperCase(), options)).resolves.toEqual({
-      ok: true, orderId, billId, billCode, result,
+      ok: true, orderId, billId, billCode, result, posting,
     });
-    expect(supabase.rpc).toHaveBeenCalledExactlyOnceWith(rpcName, payload);
+    expect(supabase.rpc.mock.calls).toEqual([[rpcName, payload], [postRpc, postPayload]]);
     expect(capabilityDenial).toHaveBeenCalledExactlyOnceWith(supabase, "approve_money");
     expect(moduleEditDenial).toHaveBeenCalledExactlyOnceWith(supabase, "purchase-orders");
     expect(vi.mocked(revalidatePath).mock.calls).toEqual([
@@ -71,7 +78,7 @@ describe("acción de recepción OC→CxP en la entrada real de Studio", () => {
     supabase.rpc.mockResolvedValueOnce(confirmed());
     await expect(receivePurchaseOrder(orderId, { ...options, dueDate: undefined }))
       .resolves.toMatchObject({ ok: true });
-    expect(supabase.rpc).toHaveBeenCalledExactlyOnceWith(rpcName, { ...payload, p_due_date: null });
+    expect(supabase.rpc.mock.calls).toEqual([[rpcName, { ...payload, p_due_date: null }], [postRpc, postPayload]]);
   });
 
   it("reintenta dos transacciones con exactamente el mismo cliente y payload", async () => {
@@ -82,7 +89,7 @@ describe("acción de recepción OC→CxP en la entrada real de Studio", () => {
     expect(createClient).toHaveBeenCalledTimes(1);
     expect(capabilityDenial).toHaveBeenCalledTimes(1);
     expect(moduleEditDenial).toHaveBeenCalledTimes(1);
-    expect(supabase.rpc.mock.calls).toEqual(Array.from({ length: 3 }, () => [rpcName, payload]));
+    expect(supabase.rpc.mock.calls).toEqual([...Array.from({ length: 3 }, () => [rpcName, payload]), [postRpc, postPayload]]);
     const firstPayload = supabase.rpc.mock.calls[0][1];
     expect(supabase.rpc.mock.calls[1][1]).toBe(firstPayload);
     expect(supabase.rpc.mock.calls[2][1]).toBe(firstPayload);
@@ -170,9 +177,28 @@ describe("acción de recepción OC→CxP en la entrada real de Studio", () => {
 
     supabase.rpc.mockResolvedValueOnce(confirmed("already_linked"));
     await expect(receivePurchaseOrder(orderId, options)).resolves.toEqual({
-      ok: true, orderId, billId, billCode, result: "already_linked",
+      ok: true, orderId, billId, billCode, result: "already_linked", posting,
     });
-    expect(supabase.rpc.mock.calls).toEqual([[rpcName, payload], [rpcName, payload]]);
+    expect(supabase.rpc.mock.calls).toEqual([[rpcName, payload], [rpcName, payload], [postRpc, postPayload]]);
+  });
+
+  it("conserva el ID de la obligación si se pierde la respuesta contable y reintenta únicamente el posteo", async () => {
+    supabase.rpc.mockResolvedValueOnce(confirmed()).mockRejectedValueOnce(new Error("respuesta perdida"));
+    const result = await receivePurchaseOrder(orderId, options);
+    expect(result).toMatchObject({ ok: true, billId, posting: { outcome: "pending" } });
+
+    supabase.rpc.mockResolvedValueOnce({ data: { ...postConfirmed.data, outcome: "already_posted" }, error: null });
+    await expect(retryPurchaseOrderPosting(orderId, billId)).resolves.toEqual({ ...posting, outcome: "already_posted" });
+    expect(supabase.rpc.mock.calls).toEqual([[rpcName, payload], [postRpc, postPayload], [postRpc, postPayload]]);
+  });
+
+  it("un recibo contable de otra CxP no confirma el asiento", async () => {
+    supabase.rpc.mockResolvedValueOnce(confirmed()).mockResolvedValueOnce({
+      data: { ...postConfirmed.data, bill_id: anotherOrderId }, error: null,
+    });
+    await expect(receivePurchaseOrder(orderId, options)).resolves.toMatchObject({
+      ok: true, billId, posting: { outcome: "pending" },
+    });
   });
 
   it.each([

@@ -43,6 +43,8 @@ import {
 } from "../actions";
 import type { SupplierCnOption } from "./OrdenesCompraClient";
 import { ReceiveForm, type AccountOption, type FinancialSupplierOption } from "./ReceiveForm";
+import { PendingPurchasePosting } from "./PendingPurchasePosting";
+import type { PurchaseBillPostingState } from "@/lib/studio/purchase-orders/posting-queries";
 
 
 // ── Detalle de la OC ───────────────────────────────────────────
@@ -54,6 +56,7 @@ export function PoDrawer({
   expenseAccounts,
   canCreatePayable,
   financialSuppliers,
+  postingState,
   onClose,
 }: {
   po: PurchaseOrder;
@@ -62,6 +65,7 @@ export function PoDrawer({
   expenseAccounts: AccountOption[];
   canCreatePayable: boolean;
   financialSuppliers: FinancialSupplierOption[] | null;
+  postingState?: PurchaseBillPostingState;
   onClose: () => void;
 }) {
   const router = useRouter();
@@ -152,6 +156,9 @@ export function PoDrawer({
         </div>
 
         {/* Recibir → Bill */}
+        {postingState === "pending" && canCreatePayable && po.bill_id && (
+          <PendingPurchasePosting orderId={po.id} billId={po.bill_id} onDone={refresh} />
+        )}
         {receivable &&
           (!showReceive ? (
             <button
@@ -175,7 +182,11 @@ export function PoDrawer({
                 const message = receipt.result === "created"
                   ? `Cuenta por pagar ${receipt.billCode} vinculada a ${po.purchase_order_code}.`
                   : `La compra ${po.purchase_order_code} ya tiene la cuenta por pagar ${receipt.billCode} vinculada.`;
-                toast.success(message);
+                if (receipt.posting.outcome === "pending") {
+                  toast.info(`${message} Causación pendiente. ${receipt.posting.message}`);
+                } else {
+                  toast.success(message);
+                }
                 setShowReceive(false);
                 onClose();
                 refresh();
@@ -197,6 +208,7 @@ export function PoDrawer({
               label="Cuenta por pagar"
               value={po.bill_id ? "Vinculada" : "—"}
             />
+            {postingState === "linked" && <Field label="Asiento de causación" value="Vinculado" />}
             <Field label="Cliente" value={po.client_markbox ?? "—"} mono />
             <Field label="Proveedor" value={provName} />
           </div>

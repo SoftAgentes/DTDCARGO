@@ -20,10 +20,14 @@ import {
   canTransition,
   computeTotalCost,
   parsePurchaseOrderReceipt,
+  parsePurchaseOrderPosting,
+  pendingPurchaseOrderPosting,
+  purchaseOrderPostingIdentity,
   unconfirmedPurchaseOrderReceipt,
   validatePurchaseOrderInput,
   validateReceivePurchaseOrder,
   type PurchaseOrderInput,
+  type PurchaseOrderPosting,
   type PurchaseOrderStatus,
   type ReceivePurchaseOrderOptions,
   type ReceivePurchaseOrderResult,
@@ -272,6 +276,45 @@ export async function cancelPurchaseOrder(
 
 const MAX_RECEIVE_ATTEMPTS = 3;
 
+async function postPurchaseBill(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  identity: NonNullable<ReturnType<typeof purchaseOrderPostingIdentity>>,
+): Promise<PurchaseOrderPosting> {
+  try {
+    const { data, error } = await supabase.rpc("post_purchase_order_bill", identity);
+    if (error?.code === "42501") {
+      return pendingPurchaseOrderPosting("La causación está pausada o tu acceso actual no permite contabilizarla.");
+    }
+    if (error?.code === "PT404") {
+      return pendingPurchaseOrderPosting("Revisa el vínculo de la orden y su cuenta por pagar antes de contabilizarla.");
+    }
+    return error ? pendingPurchaseOrderPosting()
+      : parsePurchaseOrderPosting(data, identity.p_order_id, identity.p_bill_id);
+  } catch {
+    return pendingPurchaseOrderPosting();
+  }
+}
+
+function refreshPurchasePosting() {
+  revalidatePath(PO_PATH);
+  revalidatePath("/studio/tesoreria");
+  revalidatePath("/studio/contabilidad");
+}
+
+export async function retryPurchaseOrderPosting(purchaseOrderId: string, billId: string): Promise<PurchaseOrderPosting> {
+  const identity = purchaseOrderPostingIdentity(purchaseOrderId, billId);
+  if (!identity) return pendingPurchaseOrderPosting("Revisa los identificadores de la orden y de la cuenta por pagar.");
+
+  const supabase = await createClient();
+  const denial = await capabilityDenial(supabase, "approve_money") ??
+    await moduleEditDenial(supabase, "purchase-orders");
+  if (denial) return pendingPurchaseOrderPosting(denial);
+
+  const result = await postPurchaseBill(supabase, identity);
+  if (result.outcome !== "pending") refreshPurchasePosting();
+  return result;
+}
+
 export async function receivePurchaseOrder(
   purchaseOrderId: string,
   options: ReceivePurchaseOrderOptions,
@@ -318,10 +361,9 @@ export async function receivePurchaseOrder(
     const receipt = parsePurchaseOrderReceipt(data, payload.p_order_id);
     if (!receipt) return unconfirmedPurchaseOrderReceipt();
 
-    revalidatePath(PO_PATH);
-    revalidatePath("/studio/tesoreria");
-    revalidatePath("/studio/contabilidad");
-    return receipt;
+    const posting = await postPurchaseBill(supabase, { p_order_id: receipt.orderId, p_bill_id: receipt.billId });
+    refreshPurchasePosting();
+    return { ...receipt, posting };
   }
 
   return { ok: false, reason: "collision", error: "El correlativo se ocupó en los tres intentos. Vuelve a intentar con los mismos datos." };

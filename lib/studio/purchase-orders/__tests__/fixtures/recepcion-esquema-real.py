@@ -111,9 +111,12 @@ def main():
     mode.add_argument("--volumen-ordenes", type=int, help="Cantidad de órdenes ficticias para medir el DDL")
     cli.add_argument("--postgrest-libpq-bin", type=Path, help="Directorio de DLL para PostgREST; por defecto usa pg-root/bin")
     cli.add_argument("--studio", choices=("build", "dev", "corte"), help="Navegador local o corte entre versiones de Studio")
+    cli.add_argument("--causacion", action="store_true", help="Instala la propuesta de causación solo para el ensayo HTTP")
     args = cli.parse_args()
-    if (args.postgrest_libpq_bin or args.studio) and not args.postgrest_bin:
-        cli.error("--postgrest-libpq-bin y --studio requieren --postgrest-bin")
+    if (args.postgrest_libpq_bin or args.studio or args.causacion) and not args.postgrest_bin:
+        cli.error("--postgrest-libpq-bin, --studio y --causacion requieren --postgrest-bin")
+    if args.causacion and args.studio == "corte":
+        cli.error("El corte previo ensaya la recepción sin el candidato de causación")
     if args.volumen_ordenes is not None and not 1000 <= args.volumen_ordenes <= 250000:
         cli.error("--volumen-ordenes admite entre 1000 y 250000 órdenes por corrida")
     sha = run("git", "rev-parse", "--verify", "--end-of-options", args.ref + "^{commit}").strip()
@@ -252,9 +255,11 @@ def main():
                 from recepcion_postgrest import run_contract
 
                 fixtures.append("recepcion-real-http.sql")
+                if args.causacion:
+                    fixtures.append("causacion-compra-laboratorio.sql")
                 dll_bin = args.postgrest_libpq_bin or args.pg_root / "bin"
                 run_contract(args.postgrest_bin.resolve(strict=True), dll_bin.resolve(strict=True),
-                             port, lab, sql, open_session, install_fixtures, args.studio)
+                             port, lab, sql, open_session, install_fixtures, args.studio, args.causacion)
             elif not args.solo_reconstruccion:
                 install_fixtures()
         finally:

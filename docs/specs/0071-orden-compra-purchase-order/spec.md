@@ -280,5 +280,48 @@ La conexión propuesta con Tesorería parte del `bill_id` que devuelve la recepc
 - La pausa se prueba con default falso y `EXECUTE` revocado. La activación desde un estado no pausado y el intento del rol normal de cambiar el default se rechazan. Después del corte, el formulario normal de Studio debe crear y confirmar una orden elegible, luego una sola CxP, aun si se pierde la respuesta. Al pausar otra vez debe negarse incluso el intento sobre una orden elegible; reanudar debe devolver el mismo vínculo. Las filas previas conservan su clasificación.
 - El delta de este corte se acota al texto de SDD-0071, su handoff consolidado, los guiones `recepcion-corte-pausar.sql` y `recepcion-corte-activar.sql`, la prueba `recepcion-transaccional.test.ts`, el runner `recepcion_corte.py` y sus adaptaciones en `recepcion-esquema-real.py`, `recepcion-real-compatibilidad.sql`, `recepcion_postgrest.py`, `recepcion_studio.py` y `recepcion_studio.mjs`.
 
+## 14. Propuesta de causación recuperable por ID de CxP
+
+**Estado.** Candidato local sin número ni migración aplicada. El bloqueo de activación de 0577 sigue vigente hasta que se acepte este contrato, se reserve y revise su SQL instalable y se compruebe su disponibilidad. El alta manual de Tesorería conserva su escritor y contrato.
+
+### Contrato de escritura y recuperación
+
+1. Después de validar un recibo `created` o `already_linked`, la acción de recepción envía a `post_purchase_order_bill` los mismos `purchase_order_id` y `bill_id`. El cliente autenticado se conserva. Un fallo de posteo deja la CxP confirmada y avisa «Causación pendiente». Una orden con CxP de origen y puntero vacío ofrece «Reintentar causación», que solo llama al posteo por esos dos IDs. Al faltar la RPC o al perder su respuesta, la web no intenta otro escritor ni crea otra obligación.
+2. La RPC es `SECURITY INVOKER`, con `EXECUTE` para `authenticated`, las ACL y RLS vigentes y `search_path` vacío. Revalida la barrera operativa de recepción, la membresía activa Admin/Contabilidad, la edición efectiva de Compras y el vínculo recíproco vigente y elegible en el mismo tenant. Bloquea primero la orden y después la CxP. Un vínculo que no existe, ajeno o legado se rechaza sin revelar otra entidad. La pausa de 0577 también bloquea este posteo.
+3. La fecha proviene de `issue_date`. La moneda y tasa persistidas se convierten con `to_usd` de 0495. El equivalente funcional debe ser positivo y coincidir con el costo de la orden. Para un asiento nuevo, valida el período de 0133, la cuenta postable de costo/gasto de Compras y la cuenta postable `2.1.1` del tenant. Reutiliza `next_entry_code` y el reintento acotado del correlativo exacto de 0497. Confirma una cabecera `supplier_bill`, dos líneas balanceadas y `supplier_bills.journal_entry_id` en una transacción.
+4. La guarda de cabecera serializa por CxP las entradas con origen de Compras y rechaza otro asiento o cambios de identidad en el mismo origen. Su función privada solo bloquea y comprueba el catálogo de asientos. No concede acceso a nuevos datos. Para recuperar, el asiento existente debe ser único, vivo, con correlativo de asiento, fecha, tenant, fuente y las dos líneas esperadas, sin reverso ni puntero contradictorio. Solo se repara un puntero vacío hacia ese asiento íntegro. Nunca se rellenan líneas faltantes, se elige entre duplicados ni se cambia un puntero ajeno. Un asiento íntegro con vínculo confirmado se puede releer si el período ya cerró.
+
+### Aceptación y propuesta de instalación
+
+- Dos sesiones nativas que intentan postear la misma CxP devuelven el mismo `entry_id`, con una sola cabecera y dos líneas. Descartar la respuesta tras el commit y repetir conserva el mismo resultado. Un fallo de las líneas revierte ambas líneas, la cabecera y el puntero. Cambios inválidos en fecha, estado, importe, tasa, cuentas, período, autorización o tenant producen rechazo o pendiente sin escrituras parciales. Una prueba separada conserva el flujo nominal de CxP manual.
+- La prueba de navegador recorre la recepción normal, simula indisponibilidad en la primera llamada de posteo y verifica que el reintento desde la orden facturada crea únicamente el asiento de la CxP existente. PostgreSQL nativo y PostgREST verifican por separado el fallo real de línea y la pérdida de respuesta posterior al commit.
+- Reservar el número con el Director y promover el [SQL único de laboratorio](../../../lib/studio/purchase-orders/__tests__/fixtures/causacion-compra-laboratorio.sql) a una migración aditiva, con preflight de 0577, ACL y contratos 0078, 0133, 0495 y 0511. Antes de instalar, identificar vínculos previos de Compras con múltiples cabeceras, tenant cruzado o puntero incompatible. Si aparecen, mantener en pausa y revisar por ID. Instalar función y guarda en una transacción con límites de bloqueo y sentencia, sin backfill ni cambios a permisos de tablas. Verificar función, ACL, estado de pausa y caché. Registrar espera y la degradación del nuevo símbolo en el gate canónico al numerar. El corte de activación solo procede tras el retiro del escritor anterior y comprobaciones aprobadas de ambas RPC. Si falla, usar la pausa de §13 y preservar los vínculos y asientos confirmados.
+
+### Allowlist propuesta del candidato local
+
+- `app/studio/(app)/ordenes-compra/page.tsx`
+- `app/studio/(app)/ordenes-compra/actions.ts`
+- `app/studio/(app)/ordenes-compra/_components/OrdenesCompraClient.tsx`
+- `app/studio/(app)/ordenes-compra/_components/PoDrawer.tsx`
+- `app/studio/(app)/ordenes-compra/_components/PendingPurchasePosting.tsx`
+- `app/studio/(app)/ordenes-compra/_components/PoDrawer.recepcion.test.tsx`
+- `lib/studio/purchase-orders/actions.ts`
+- `lib/studio/purchase-orders/types.ts`
+- `lib/studio/purchase-orders/posting-queries.ts`
+- `lib/studio/purchase-orders/__tests__/recepcion-accion-rpc.test.ts`
+- `lib/studio/purchase-orders/__tests__/causacion-compra.test.ts`
+- `lib/studio/purchase-orders/__tests__/fixtures/causacion-compra-base.sql`
+- `lib/studio/purchase-orders/__tests__/fixtures/causacion-compra-laboratorio.sql`
+- `lib/studio/purchase-orders/__tests__/fixtures/causacion_compra_http.py`
+- `lib/studio/purchase-orders/__tests__/fixtures/recepcion-esquema-real.py`
+- `lib/studio/purchase-orders/__tests__/fixtures/recepcion_postgrest.py`
+- `lib/studio/purchase-orders/__tests__/fixtures/recepcion_studio.py`
+- `lib/studio/purchase-orders/__tests__/fixtures/recepcion_studio.mjs`
+- `supabase/pending-migration-symbol-declarations.json`
+- `docs/specs/0071-orden-compra-purchase-order/spec.md`
+- `.agents/handoffs/compras-recepcion-cxp.md`
+
+La migración numerada y sus entradas de espera y símbolos son del siguiente corte autorizado. La migración 0577 y sus guiones de pausa y activación permanecen fuera del delta.
+
 ---
 <!-- Validar con: node scripts/build-docs-index.mjs --check · regenerar índice: node scripts/build-docs-index.mjs -->

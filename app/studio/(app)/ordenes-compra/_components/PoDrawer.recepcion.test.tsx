@@ -12,8 +12,10 @@ const io = vi.hoisted(() => ({
   from: vi.fn(),
   refresh: vi.fn(),
   success: vi.fn(),
+  info: vi.fn(),
   orders: vi.fn(),
   accounts: vi.fn(),
+  postingPending: vi.fn(),
 }));
 
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
@@ -25,7 +27,7 @@ vi.mock("@/lib/studio/rbac-guard", () => ({
   moduleEditDenial: async () => null,
 }));
 vi.mock("@/app/studio/_components/ui/ToastProvider", () => ({
-  useToast: () => ({ success: io.success, info: vi.fn() }),
+  useToast: () => ({ success: io.success, info: io.info }),
 }));
 vi.mock("@/lib/studio/purchase-orders/queries", () => ({
   listPurchaseOrders: io.orders,
@@ -35,6 +37,7 @@ vi.mock("@/lib/studio/purchase-orders/queries", () => ({
     byStatus: { borrador: 0, confirmada: 0, recibida: 1, facturada: 0, cerrada: 0, cancelada: 0 },
   }),
 }));
+vi.mock("@/lib/studio/purchase-orders/posting-queries", () => ({ listPurchaseBillPostingStates: io.postingPending }));
 vi.mock("@/lib/studio/prealertas/queries", () => ({
   listPrealertas: async () => [],
   listSuppliers: async () => [{
@@ -73,6 +76,9 @@ function response(result: "created" | "already_linked" = "created") {
   return { data: { purchase_order_id: po.id, bill_id: billId, bill_code: "CXP-2026-0042", result }, error: null };
 }
 
+const posted = { data: { purchase_order_id: po.id, bill_id: billId, outcome: "posted",
+  entry_id: "6e89e389-be8d-4b76-a01a-955948d74aff", entry_code: "A-2026-0042" }, error: null };
+
 function openDrawer(order = po) {
   const onClose = vi.fn();
   render(<PoDrawer
@@ -94,6 +100,8 @@ beforeEach(() => {
   vi.resetAllMocks();
   io.orders.mockResolvedValue([po]);
   io.accounts.mockResolvedValue(accounts);
+  io.postingPending.mockResolvedValue({});
+  io.rpc.mockResolvedValue(posted);
   vi.mocked(listSuppliers).mockResolvedValue([
     ...financialSuppliers.map((supplier) => ({ ...supplier, deleted_at: null })),
     { id: "archivado", supplier_code: "PRV-0003", name: "Proveedor archivado", deleted_at: "2026-12-11" },
@@ -120,10 +128,12 @@ describe("recepción en Compras de Studio", () => {
     fireEvent.click(screen.getByRole("button", { name: submit }));
 
     await waitFor(() => expect(io.success).toHaveBeenCalledWith("Cuenta por pagar CXP-2026-0042 vinculada a CA9001."));
-    expect(io.rpc).toHaveBeenCalledExactlyOnceWith("receive_purchase_order_and_create_bill", {
+    expect(io.rpc).toHaveBeenNthCalledWith(1, "receive_purchase_order_and_create_bill", {
       p_order_id: po.id, p_supplier_id: financialSuppliers[1].id,
       p_expense_account_id: accounts[0].id, p_due_date: dueDate,
     });
+    expect(io.rpc).toHaveBeenNthCalledWith(2, "post_purchase_order_bill", { p_order_id: po.id, p_bill_id: billId });
+    expect(io.rpc).toHaveBeenCalledTimes(2);
     expect(io.refresh).toHaveBeenCalledTimes(1);
   });
 
@@ -176,7 +186,41 @@ describe("recepción en Compras de Studio", () => {
     expect(screen.getByLabelText(/Vencimiento de la cuenta por pagar/)).toHaveValue(dueDate);
     fireEvent.click(await screen.findByRole("button", { name: "Reintentar recepción" }));
     await waitFor(() => expect(io.success).toHaveBeenCalledTimes(1));
-    expect(io.rpc.mock.calls).toEqual([io.rpc.mock.calls[0], io.rpc.mock.calls[0]]);
+    expect(io.rpc.mock.calls).toEqual([io.rpc.mock.calls[0], io.rpc.mock.calls[0],
+      ["post_purchase_order_bill", { p_order_id: po.id, p_bill_id: billId }]]);
+  });
+
+  it("distingue la CxP confirmada con causación pendiente y permite reintentar solo el asiento", async () => {
+    io.rpc.mockResolvedValueOnce(response()).mockRejectedValueOnce(new Error("conexión cerrada"));
+    openDrawer();
+    prepareForm();
+    fireEvent.click(screen.getByRole("button", { name: submit }));
+    await waitFor(() => expect(io.info).toHaveBeenCalledWith(expect.stringContaining("Causación pendiente")));
+    expect(io.success).not.toHaveBeenCalled();
+
+    cleanup();
+    io.orders.mockResolvedValue([{ ...po, bill_id: billId, status: "facturada" }]);
+    io.postingPending.mockResolvedValue({ [billId]: "pending" });
+    const page = await OrdenesCompraPage();
+    await act(async () => { render(page); });
+    fireEvent.click(screen.getByRole("button", { name: /Facturadas/ }));
+    fireEvent.click(screen.getByText(po.purchase_order_code));
+    expect(screen.getByText("Causación pendiente")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: submit })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Reintentar causación" }));
+    await waitFor(() => expect(io.success).toHaveBeenCalledWith("Asiento A-2026-0042 confirmado."));
+    expect(io.rpc.mock.calls.slice(1)).toEqual(Array.from({ length: 2 }, () => ["post_purchase_order_bill", {
+      p_order_id: po.id, p_bill_id: billId,
+    }]));
+
+    cleanup();
+    io.postingPending.mockResolvedValue({ [billId]: "linked" });
+    const refreshed = await OrdenesCompraPage();
+    await act(async () => { render(refreshed); });
+    fireEvent.click(screen.getByRole("button", { name: /Facturadas/ }));
+    fireEvent.click(screen.getByText(po.purchase_order_code));
+    expect(screen.getByText("Asiento de causación")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Reintentar causación" })).not.toBeInTheDocument();
   });
 
   it("mantiene visible el detalle cuando el catálogo de Tesorería falla", async () => {

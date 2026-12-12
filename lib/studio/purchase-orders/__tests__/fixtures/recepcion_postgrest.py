@@ -159,7 +159,7 @@ def collision_case(port, jwt, sql, open_session):
     one_link(sql, "http-colision", retry)
 
 
-def run_contract(binary, pg_bin, pg_port, lab, sql, open_session, install_fixtures, studio=None):
+def run_contract(binary, pg_bin, pg_port, lab, sql, open_session, install_fixtures, studio=None, posting=False):
     with socket.socket() as reservation:
         reservation.bind(("127.0.0.1", 0))
         port = reservation.getsockname()[1]
@@ -271,6 +271,9 @@ def run_contract(binary, pg_bin, pg_port, lab, sql, open_session, install_fixtur
 
         collision_case(port, accounting, sql, open_session)
         print("CONTRATO_POSTGREST_OK")
+        if posting:
+            from causacion_compra_http import run_posting_contract
+            run_posting_contract(port, accounting, commercial, other_tenant, sql, open_session)
         if studio == "corte":
             from recepcion_corte import run_transition
             sql("GRANT service_role TO authenticator")
@@ -281,7 +284,7 @@ def run_contract(binary, pg_bin, pg_port, lab, sql, open_session, install_fixtur
             run_studio(port, lab, sql, {
                 subject: token(signing_secret, subject, lifetime=1500)
                 for subject in ("contabilidad", "comercial", "http-otro-tenant")
-            }, studio)
+            }, studio, posting=posting)
     finally:
         if server.poll() is None:
             server.terminate()

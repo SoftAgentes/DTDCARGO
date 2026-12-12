@@ -20,10 +20,14 @@ ROOT = Path(__file__).resolve().parents[5]
 SCRIPT = Path(__file__).with_name("recepcion_studio.mjs")
 COOKIE = "sb-compras-lab-auth-token"
 RPC_PATH = "/rest/v1/rpc/receive_purchase_order_and_create_bill"
+POSTING_PATH = "/rest/v1/rpc/post_purchase_order_bill"
 
 
 @contextmanager
-def gateway(postgrest_port, identities, seen, before_write=None, drop_created=None):
+def gateway(postgrest_port, identities, seen, before_write=None, drop_created=None, *,
+            post_events=None, lose_post_response=False, defer_first_post=False):
+    posting_deferred = False
+
     class Gateway(BaseHTTPRequestHandler):
         def log_message(self, *_):
             pass
@@ -37,6 +41,7 @@ def gateway(postgrest_port, identities, seen, before_write=None, drop_created=No
             self.wfile.write(body)
 
         def dispatch(self):
+            nonlocal posting_deferred
             auth = self.headers.get("Authorization", "")
             if self.path == "/auth/v1/user" and self.command == "GET":
                 for subject, jwt in identities.items():
@@ -54,6 +59,12 @@ def gateway(postgrest_port, identities, seen, before_write=None, drop_created=No
                 self.respond(404, b"")
                 return
             body = self.rfile.read(int(self.headers.get("Content-Length", "0")))
+            posting = self.path == POSTING_PATH and self.command == "POST"
+            if posting and defer_first_post and not posting_deferred:
+                posting_deferred = True
+                self.respond(503, b'{"code":"PGRST000","message":"Transporte ficticio sin conexion"}',
+                             [("Content-Type", "application/json")])
+                return
             headers = {k: v for k, v in self.headers.items() if k.lower() in {
                 "authorization", "accept", "accept-profile", "content-profile", "content-type", "prefer", "range",
             }}
@@ -64,6 +75,12 @@ def gateway(postgrest_port, identities, seen, before_write=None, drop_created=No
                 db.request(self.command, self.path.removeprefix("/rest/v1"), body or None, headers)
                 response = db.getresponse()
                 data = response.read()
+                if posting and post_events is not None:
+                    result = json.loads(data)
+                    post_events.append((response.status, result))
+                    if lose_post_response and response.status == 200 and result.get("outcome") == "posted":
+                        self.connection.shutdown(socket.SHUT_RDWR)
+                        return
                 if self.path == RPC_PATH and self.command == "POST":
                     order = json.loads(body)["p_order_id"]
                     receipt = json.loads(data)
@@ -123,15 +140,17 @@ def studio_env(port, dist):
             "NEXT_PUBLIC_SUPABASE_ANON_KEY": "clave-publica-ficticia", "NEXT_PUBLIC_SUPABASE_AUTH_COOKIE": COOKIE}
 
 
-def run_studio(postgrest_port, lab, sql, identities, mode):
+def run_studio(postgrest_port, lab, sql, identities, mode, posting=False):
     check(not any(f.name != ".env.example" for f in ROOT.glob(".env*")), "worktree sin archivos de entorno")
     node = shutil.which("node")
     check(node is not None, "ejecutable node local")
     cli = ROOT / "node_modules/next/dist/bin/next"
     check(cli.is_file(), "Next instalado en el worktree")
     seen = []
+    posting_events = [] if posting else None
     dist = f".next/compras-lab-{mode}"
-    with restore_generated_types(dist), gateway(postgrest_port, identities, seen) as port:
+    with restore_generated_types(dist), gateway(postgrest_port, identities, seen,
+                                                post_events=posting_events, defer_first_post=posting) as port:
         with socket.socket() as reservation:
             reservation.bind(("127.0.0.1", 0))
             next_port = reservation.getsockname()[1]
@@ -171,6 +190,8 @@ def run_studio(postgrest_port, lab, sql, identities, mode):
                 child_env = {**env, "DTD_STUDIO_LAB_URL": f"http://127.0.0.1:{next_port}",
                              "DTD_STUDIO_LAB_AUTH": json.dumps({key: {"jwt": value, "id": fixture_id(key)}
                                                                 for key, value in identities.items()})}
+                if posting:
+                    child_env["DTD_STUDIO_LAB_PHASE"] = "causacion"
                 check(await_exit(launch([SCRIPT], None, child_env), 250) == 0, "flujo de Studio en Chromium")
             except Exception:
                 output.seek(0)
@@ -179,6 +200,18 @@ def run_studio(postgrest_port, lab, sql, identities, mode):
             finally:
                 stop_tree(server)
                 print("NEXT_RETIRADO")
+
+        if posting:
+            from causacion_compra_http import one_posting
+            check(len(seen) == len(posting_events) == 1, "Studio recibió una vez y solo reintentó el asiento")
+            order, status, result = seen[0]
+            check(status == 200 and result["result"] == "created", "Studio confirmó la obligación")
+            status, entry = posting_events[0]
+            check(status == 200 and entry["outcome"] == "posted" and entry["bill_id"] == result["bill_id"],
+                  "recuperación del asiento de la misma CxP")
+            one_posting(sql, {"p_order_id": order, "p_bill_id": entry["bill_id"]}, entry["entry_id"])
+            print("STUDIO_CAUSACION_PENDIENTE_Y_RECUPERACION_OK", flush=True)
+            return
 
         created, lost, retried, legacy = seen
         check(created[:2] == (fixture_id("navegador"), 200) and created[2]["result"] == "created",
