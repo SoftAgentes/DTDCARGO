@@ -30,7 +30,9 @@ const BASELINE = {
   // SDD-0487: +1 en `lookupInvoiceBillingOptions`, que lee sólo `bill_to_kind`
   // del borrador que se edita, con el cliente de sesión bajo RLS
   // (`invoices_accounting_select`: accounting/admin del tenant).
-  "app/studio/(app)/facturacion/actions.ts": 12,
+  // Adenda propuesta SDD-0488: −1. El código y saldo del cobro manual los
+  // consulta el adaptador acotado por sesión y factura indicado más abajo.
+  "app/studio/(app)/facturacion/actions.ts": 11,
   // SDD-0496: −1. El UPDATE final de `applyReferralCredit` (paid_amount +
   // status del abono no monetario) pasó a `apply_referral_credit` (0471), que
   // toma la factura FOR UPDATE. Queda SÓLO la lectura previa de `invoiceId`
@@ -65,6 +67,11 @@ const BASELINE = {
   // pasaron a las RPC de 0467, y la anulación ya no lee la factura. Quedan las
   // dos lecturas previas del cobro y de la identificación (sólo mensajes).
   "lib/studio/collections-actions.ts": 2,
+  // Adenda propuesta SDD-0488: +1. Código y saldo vigente de una sola factura
+  // con cliente de sesión (RLS 0414) y tenant explícito. Cobranzas y Facturación
+  // aplican el gate de vista para saldo y de edición para la comprobación previa
+  // al cobro. El recibo se confirma aparte y la RPC vuelve a autorizar y validar.
+  "lib/studio/collections/cobro-manual-servidor.ts": 1,
   // SDD-0557: +1 archivo y +2 lecturas, las dos de solo lectura con el cliente
   // de SESIÓN bajo `invoices_accounting_select` (0414, accounting/admin del
   // propio tenant); nunca el admin client.
@@ -261,7 +268,8 @@ describe("SDD-0357 · frontera de lectura de facturas", () => {
     // SDD-0576: 20 → 21 por el readback de fecha persistida de Warehouse.
     // SDD-0661: 21 → 22. Entra `lib/studio/embarques-contenedores-queries.ts`.
     // SDD-0718: 22 → 24. Entran `embarques/facturar-actions.ts` y `embarques/preorden-actions.ts`.
-    expect(Object.keys(actual)).toHaveLength(24);
+    // Adenda propuesta SDD-0488: 24 → 25. Entra el adaptador del cobro manual.
+    expect(Object.keys(actual)).toHaveLength(25);
     // El total va aparte del mapa a propósito: si alguien «arregla» el mapa
     // moviendo una llamada de un archivo a otro, el mapa vuelve a cuadrar y
     // este número no.
