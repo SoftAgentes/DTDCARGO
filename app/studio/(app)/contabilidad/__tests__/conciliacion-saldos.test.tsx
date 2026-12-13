@@ -6,7 +6,7 @@
  */
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { BankStatement } from "@/lib/studio/accounting/bank-statement-types";
+import type { BankStatement, BankStatementLine } from "@/lib/studio/accounting/bank-statement-types";
 
 vi.mock("@/app/studio/(app)/contabilidad/reconcile-actions", () => ({
   setLineStatus: vi.fn(),
@@ -63,6 +63,38 @@ describe("SDD-0687 · tira de saldos con signo", () => {
     expect(celda("Créditos")).toHaveTextContent(/^Créditos\+\$0,00$/);
     expect(celda("Débitos")).toHaveTextContent(/^Débitos-\$0,00$/);
     expect(celda("Diferencia")).toHaveTextContent(/^Diferencia\$0,00$/);
+  });
+
+  it("muestra los flujos del extracto con su signo, aunque haya movimientos sin ligar", () => {
+    const st = extracto(100, 117.25);
+    const movimientos: Pick<BankStatementLine, "direction" | "amount" | "status">[] = [
+      { direction: "credit", amount: 25.5, status: "pending" },
+      { direction: "debit", amount: 8.25, status: "ignored" },
+    ];
+    st.lines = movimientos.map((movimiento, index) => ({
+      ...movimiento,
+      id: `mov-${index}`,
+      statement_id: st.id,
+      tenant_id: st.tenant_id,
+      line_date: "2026-01-02",
+      description: `Movimiento ${index + 1}`,
+      reference: null,
+      matched_entry_id: null,
+      match_confidence: null,
+      note: null,
+      reconciled_at: null,
+      reconciled_by: null,
+      created_at: st.created_at,
+      updated_at: st.updated_at,
+    }));
+
+    pintar(st);
+
+    expect(celda("Créditos")).toHaveTextContent(/^Créditos\+\$25,50$/);
+    expect(celda("Débitos")).toHaveTextContent(/^Débitos-\$8,25$/);
+    expect(celda("Diferencia")).toHaveTextContent(/^Diferencia\$0,00$/);
+    expect(screen.getByText("Cuadrada")).toBeVisible();
+    expect(screen.getByText("Pendiente")).toBeVisible();
   });
 
   // diferencia = saldo final declarado − saldo final esperado.
