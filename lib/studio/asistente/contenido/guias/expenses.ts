@@ -39,9 +39,9 @@ export const GUIA_EXPENSES: GuiaModulo = {
         { texto: "Pulsa «+ Nuevo gasto»." },
         {
           texto:
-            "Elige el tipo: «Gasto de contenedor» si pertenece a un embarque, o «Gasto operativo» si es de oficina o bodega.",
+            "Elige el tipo: «Gasto de embarque» si pertenece a un envío concreto, o «Gasto operativo» si es de oficina o bodega.",
         },
-        { texto: "Si es de contenedor, elige el embarque en «Contenedor (embarque)»." },
+        { texto: "Si es de embarque, elige su contenedor y luego el código del embarque. Si no está consolidado, pulsa «Embarque sin contenedor»." },
         { texto: "Elige la «Categoría»." },
         { texto: "Escribe el «Monto» y elige la «Moneda»." },
         {

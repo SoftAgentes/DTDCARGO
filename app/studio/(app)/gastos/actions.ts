@@ -39,6 +39,7 @@ import {
 } from "@/lib/studio/accounting/period-queries";
 import {
   validateExpenseInput,
+  EXPENSE_WITHOUT_CONTAINER,
   categoryLabel,
   METHOD_LABEL_KEYS,
   type CreateExpenseInput,
@@ -48,6 +49,7 @@ import {
   type ExpenseMethod,
   type ExpenseScope,
 } from "@/lib/studio/expense-types";
+import { leerContenedoresDeEmbarques } from "@/lib/studio/embarques-contenedores-queries";
 import { resolveLocale } from "@/lib/i18n/resolve-server";
 import { t } from "@/lib/i18n";
 import { attachmentsPilotState } from "@/lib/studio/attachments/pilot-gate";
@@ -104,6 +106,7 @@ function parseExpenseForm(formData: FormData): Partial<CreateExpenseInput> {
 type ExpenseOrigin = {
   id: string; tenant_id: string; deleted_at: null; expense_code: string;
   amount_usd: number; account_id: string | null; method: ExpenseMethod; occurred_at: string;
+  shipment_id: string | null;
 };
 const HISTORY_UNAVAILABLE = "No pudimos comprobar el origen, el cierre o los asientos del gasto. No cambiamos el gasto ni su asiento. Reintenta o consulta a contabilidad. Código: GASTO-HISTORIA.";
 
@@ -116,6 +119,27 @@ async function strictClosingDate(supabase: Awaited<ReturnType<typeof createClien
   const row = data[0];
   if (!row || row.tenant_id !== tenantId || (row.closing_date !== null && !isCalendarDate(row.closing_date))) throw new Error(HISTORY_UNAVAILABLE);
   return row.closing_date;
+}
+
+async function expenseDestinationDenial(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  tenantId: string,
+  shipmentId: string,
+  selectedContainer: FormDataEntryValue | null,
+): Promise<string | null> {
+  if (typeof selectedContainer !== "string" || !selectedContainer) {
+    return "Elige el contenedor o marca Embarque sin contenedor.";
+  }
+  const { data, error } = await supabase.from("shipments").select("id")
+    .eq("id", shipmentId).eq("tenant_id", tenantId).is("deleted_at", null).maybeSingle();
+  if (error || data?.id !== shipmentId) return "El embarque elegido ya no está disponible.";
+  const current = await leerContenedoresDeEmbarques(supabase, [shipmentId]);
+  if (!current) return "No pudimos comprobar el contenedor. Vuelve a cargar Gastos e intenta otra vez.";
+  const currentContainer = current.porEmbarque[shipmentId] ?? EXPENSE_WITHOUT_CONTAINER;
+  if (selectedContainer !== currentContainer) {
+    return "El embarque ya no pertenece al contenedor elegido. Vuelve a cargar Gastos y selecciónalo otra vez.";
+  }
+  return null;
 }
 
 export async function createExpenseAction(
@@ -139,6 +163,13 @@ export async function createExpenseAction(
     .select("tenant_id")
     .maybeSingle<{ tenant_id: string }>();
   if (!link?.tenant_id) return { errorCode: "tenant_unresolved" };
+
+  if (input?.shipment_id) {
+    const destinationDenial = await expenseDestinationDenial(
+      supabase, link.tenant_id, input.shipment_id, formData.get("expense_container_id"),
+    );
+    if (destinationDenial) return { error: destinationDenial };
+  }
 
   // Guard de período cerrado (SDD-0080): el gasto se fecha hoy (occurred_at =
   // now); si el período de hoy está cerrado, no se carga (su asiento sería
@@ -277,7 +308,7 @@ export async function updateExpenseAction(
   let changed: boolean;
   try {
     const { data: origins, error: originError } = await supabase.from("expenses")
-      .select("id, tenant_id, deleted_at, expense_code, amount_usd, account_id, method, occurred_at")
+      .select("id, tenant_id, deleted_at, expense_code, amount_usd, account_id, method, occurred_at, shipment_id")
       .eq("id", id).eq("tenant_id", tenantId).is("deleted_at", null).limit(2);
     if (originError || !Array.isArray(origins) || origins.length !== 1) return { error: HISTORY_UNAVAILABLE };
     const origin = origins[0];
@@ -290,6 +321,13 @@ export async function updateExpenseAction(
       || !["cash", "card", "transfer", "usdt"].includes(origin.method)
       || typeof origin.occurred_at !== "string") return { error: HISTORY_UNAVAILABLE };
     oldExp = origin as ExpenseOrigin;
+    const selectedContainer = formData.get("expense_container_id");
+    if (input?.shipment_id && (selectedContainer || input.shipment_id !== oldExp.shipment_id)) {
+      const destinationDenial = await expenseDestinationDenial(
+        supabase, tenantId, input.shipment_id, selectedContainer,
+      );
+      if (destinationDenial) return { error: destinationDenial };
+    }
     entryDate = fechaCaracas(oldExp.occurred_at);
     const closingDate = await strictClosingDate(supabase, tenantId);
     if (isPeriodClosed(closingDate, entryDate)) {

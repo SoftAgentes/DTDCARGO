@@ -1,11 +1,11 @@
 // @vitest-environment node
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { computeExpenseKpis, listMonthExpensesForExport, listTenantExpenses, sumMyExpensesTodayUsd } from "../expense-queries";
+import { computeExpenseKpis, listMonthExpensesForExport, listTenantExpenses, listShipmentsForPicker, sumMyExpensesTodayUsd } from "../expense-queries";
 
 type Row = { id: string; occurred_at: string; amount_usd: number; scope: string; deleted_at: string | null };
 /** Ejecuta filtros/paginación sobre filas sintéticas; el agregador real no se simula. */
-function db(rows: Row[]) {
+function db(rows: Row[], pageLimit = Infinity) {
   return { from: () => {
     const predicates: ((r: Row) => boolean)[] = [];
     let lower = 0, upper = Infinity;
@@ -17,7 +17,7 @@ function db(rows: Row[]) {
       lt: (key: keyof Row, value: string) => { predicates.push(r => String(r[key]) < value); return q; },
       range: (from: number, to: number) => { lower = from; upper = to + 1; return q; },
       limit: (n: number) => { upper = n; return q; },
-      then: (resolve: (result: { data: Row[]; error: null }) => unknown) => Promise.resolve({ data: rows.filter(r => predicates.every(p => p(r))).slice(lower, upper), error: null }).then(resolve),
+      then: (resolve: (result: { data: Row[]; error: null }) => unknown) => Promise.resolve({ data: rows.filter(r => predicates.every(p => p(r))).slice(lower, Math.min(upper, lower + pageLimit)), error: null }).then(resolve),
     };
     return q;
   } } as unknown as SupabaseClient;
@@ -55,4 +55,18 @@ describe("C1 · gastos en intervalos Caracas", () => {
   it.each(["2026-13", "2026-00", "2026-2", "", "2026-02-30"])("mes inválido no se normaliza: %j", async month => {
     await expect(listMonthExpensesForExport(db([]), month)).rejects.toThrow();
   });
+});
+
+
+it("el selector de gastos conserva embarques anteriores a los 200 más recientes", async () => {
+  const records = Array.from({ length: 202 }, (_, index) =>
+    row(`envio-${index}`, "2026-10-20T04:00:00.000Z", 0),
+  );
+  const client = db([
+    ...records,
+    { ...row("eliminado", "2026-10-20T04:00:00.000Z", 0), deleted_at: "2026-12-10" },
+  ], 100);
+  const result = await listShipmentsForPicker(client);
+  expect(result).toHaveLength(202);
+  expect(result.at(-1)?.id).toBe("envio-201");
 });

@@ -17,7 +17,7 @@
  */
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { fetchAllPaged } from "@/lib/db/paginate";
+import { fetchAllByIds, fetchAllPaged } from "@/lib/db/paginate";
 import {
   montosPorEmbarque,
   numeroDtdDeNotas,
@@ -60,14 +60,18 @@ export async function leerContenedoresDeEmbarques(
   const ids = unicos(shipmentIds);
   if (ids.length === 0) return { contenedores: [], porEmbarque: {} };
   try {
-    const items = await porTramos(ids, (t) =>
-      supabase
+    const { rows: items, complete } = await fetchAllByIds<Fila>(
+      ids,
+      (tramo, from, to) => supabase
         .from("consolidation_items")
         .select("shipment_id, consolidation_id, created_at, pieces")
-        .in("shipment_id", t)
-        .order("created_at", { ascending: false }),
+        .in("shipment_id", tramo)
+        .order("created_at", { ascending: false })
+        .order("id", { ascending: false })
+        .range(from, to),
+      { idsPerBatch: TRAMO },
     );
-    if (items === null) return null;
+    if (!complete) return null;
 
     // Entre tramos el orden global se pierde: se elige la más reciente a mano.
     const vigente = new Map<string, { cid: string; at: string; cajas: number }>();

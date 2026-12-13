@@ -15,6 +15,7 @@ import {
   listTenantExpenses,
   computeExpenseKpis,
   listShipmentsForPicker,
+  listExpenseContainersForPicker,
   getLastFxRate,
 } from "@/lib/studio/expense-queries";
 import { listActiveAlerts } from "@/lib/studio/expense-alerts-queries";
@@ -85,11 +86,13 @@ export default async function GastosPage({
     await Promise.all([
       listTenantExpenses(supabase, { scope, month, search }),
       computeExpenseKpis(supabase, month),
-      listShipmentsForPicker(supabase),
+      listShipmentsForPicker(supabase).catch(() => null),
       getLastFxRate(supabase, "CNY/USD"),
       getLastFxRate(supabase, "VES/USD"),
       listActiveAlerts(supabase),
     ]);
+
+  const containerPicker = shipments === null ? null : await listExpenseContainersForPicker(supabase, shipments);
 
   const fxPrefill: Record<string, { rate: number; setAt: string }> = {};
   if (fxCny) fxPrefill["CNY/USD"] = fxCny;
@@ -124,7 +127,8 @@ export default async function GastosPage({
       {/* Toolbar + tabs + tabla + drawer */}
       <GastosClient
         expenses={expenses}
-        shipments={shipments}
+        shipments={shipments ?? []}
+        containerPicker={containerPicker}
         scope={scope}
         month={month}
         search={search}

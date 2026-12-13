@@ -6,6 +6,8 @@ import { caracasDayBounds, caracasMonthBounds } from "@/lib/shared/fechas-caraca
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { fetchAllPaged } from "@/lib/db/paginate";
 import { ultimaTasa } from "./fx-rates";
+import { leerContenedoresDeEmbarques } from "./embarques-contenedores-queries";
+import { nombreDeContenedor } from "./embarques-contenedores";
 import { EXPENSE_CATEGORY_ACCOUNT_CODE } from "./expense-types";
 import type {
   Expense,
@@ -224,27 +226,43 @@ export interface ShipmentPick {
   status: string;
 }
 
-/** Shipments del tenant para el picker del drawer (scope=shipment). */
+export type ExpenseContainerPicker = {
+  containers: { id: string; label: string }[];
+  containerByShipment: Record<string, string>;
+};
+
+/** El selector necesita los embarques vigentes, también los más antiguos del contenedor. */
 export async function listShipmentsForPicker(
   supabase: SupabaseClient,
 ): Promise<ShipmentPick[]> {
-  const { data, error } = await supabase
-    .from("shipments")
-    .select("id, code, status")
-    .is("deleted_at", null)
-    .order("created_at", { ascending: false })
-    .limit(200);
-  if (error) {
-    // shipments puede no tener deleted_at en algunos esquemas viejos · retry sin el filtro
-    const retry = await supabase
+  const { rows, complete } = await fetchAllPaged<ShipmentPick>((from, to) =>
+    supabase
       .from("shipments")
       .select("id, code, status")
+      .is("deleted_at", null)
       .order("created_at", { ascending: false })
-      .limit(200);
-    if (retry.error) throw retry.error;
-    return (retry.data as ShipmentPick[] | null) ?? [];
-  }
-  return (data as ShipmentPick[] | null) ?? [];
+      .order("id")
+      .range(from, to),
+  );
+  if (!complete) throw new Error("No se pudo completar la lectura de embarques.");
+  return rows;
+}
+
+export async function listExpenseContainersForPicker(
+  supabase: SupabaseClient,
+  shipments: readonly ShipmentPick[],
+): Promise<ExpenseContainerPicker | null> {
+  const data = await leerContenedoresDeEmbarques(supabase, shipments.map(({ id }) => id));
+  if (!data) return null;
+  return {
+    containers: data.contenedores
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt) || a.id.localeCompare(b.id))
+      .map((container) => ({
+        id: container.id,
+        label: nombreDeContenedor(container, "Contenedor"),
+      })),
+    containerByShipment: data.porEmbarque,
+  };
 }
 
 /**

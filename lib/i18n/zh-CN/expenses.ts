@@ -8,19 +8,19 @@ export const expenses: ExpensesDict = {
   // ── 页面 ─────────────────────────────────────────────────
   "expenses.page.eyebrow": "财务 · 费用",
   "expenses.page.title": "费用",
-  "expenses.page.subtitle": "按集装箱及运营开支记账。CNY/USD 双币种。",
+  "expenses.page.subtitle": "查看并录入货运费用和运营开支。",
   "expenses.new_btn": "+ 新建费用",
   "expenses.export_btn": "导出本月",
   "expenses.exporting": "导出中…",
 
   // ── 标签页 ───────────────────────────────────────────────
-  "expenses.tab.shipment": "按集装箱",
+  "expenses.tab.shipment": "按货运",
   "expenses.tab.external": "运营开支",
 
   // ── KPIs ─────────────────────────────────────────────────
   "expenses.kpi.month_total_usd": "本月合计 (USD)",
   "expenses.kpi.month_total_sub": "已折算为美元",
-  "expenses.kpi.shipment_total": "按集装箱",
+  "expenses.kpi.shipment_total": "按货运",
   "expenses.kpi.external_total": "运营开支",
   "expenses.kpi.count": "已录入费用",
   "expenses.kpi.pending_alerts": "等待录入费用的集装箱",
@@ -31,7 +31,7 @@ export const expenses: ExpensesDict = {
   "expenses.filter.month_label": "月份",
   "expenses.table.col_code": "编号",
   "expenses.table.col_date": "日期",
-  "expenses.table.col_shipment": "集装箱",
+  "expenses.table.col_shipment": "货运",
   "expenses.table.col_category": "类别",
   "expenses.table.col_note": "明细",
   "expenses.table.col_amount": "金额",
@@ -43,9 +43,9 @@ export const expenses: ExpensesDict = {
   "expenses.table.view_receipt": "查看凭证",
 
   // ── 空状态 ───────────────────────────────────────────────
-  "expenses.empty.shipment_title": "暂无集装箱费用",
+  "expenses.empty.shipment_title": "暂无货运费用",
   "expenses.empty.shipment_desc":
-    "集装箱拼柜后，在此录入其费用（运输、海关等）。",
+    "此处显示与货运相关的费用，如运输费和海关费用。",
   "expenses.empty.external_title": "暂无运营开支",
   "expenses.empty.external_desc":
     "中国办公室的租金、水电、工资等开支记在此处。",
@@ -55,14 +55,19 @@ export const expenses: ExpensesDict = {
   "expenses.drawer.title": "新建费用",
   "expenses.drawer.edit_title": "编辑费用",
   "expenses.drawer.step1_legend": "这是哪种费用？",
-  "expenses.scope.shipment": "集装箱费用",
+  "expenses.scope.shipment": "货运费用",
   "expenses.scope.shipment_desc": "归属于某次货运：本地运输、海关等。",
   "expenses.scope.external": "运营开支",
   "expenses.scope.external_desc": "办公室/仓库开支：租金、水电、工资。",
 
   // ── 抽屉 · 字段 ──────────────────────────────────────────
-  "expenses.field.shipment": "集装箱（货运）",
-  "expenses.field.shipment_ph": "选择集装箱…",
+  "expenses.field.container": "集装箱",
+  "expenses.field.container_ph": "选择集装箱…",
+  "expenses.field.without_container": "未分配集装箱的货运",
+  "expenses.field.container_unavailable": "无法加载集装箱和货运。请重新打开页面后再选择。",
+  "expenses.field.shipment_retained": "保留此费用原来关联的货运。",
+  "expenses.field.shipment": "货运",
+  "expenses.field.shipment_ph": "选择货运…",
   "expenses.field.category": "类别",
   "expenses.field.amount": "金额",
   "expenses.field.currency": "货币",

@@ -14,6 +14,9 @@ import { t, type I18nKey, type Locale } from "@/lib/i18n";
 export type ExpenseCurrency = "USD" | "VES" | "CNY";
 
 /** shipment=gasto de un contenedor/embarque · external=overhead oficina/bodega CN. */
+/** Valor del filtro web cuando el embarque no está en una consolidación vigente. */
+export const EXPENSE_WITHOUT_CONTAINER = "sin-contenedor";
+
 export type ExpenseScope = "shipment" | "external";
 
 export type ExpenseCategory =
@@ -343,7 +346,7 @@ export function validateExpenseInput(
 
   // scope=shipment requiere shipment_id (matchea el CHECK de la DB).
   if (scope === "shipment" && !input.shipment_id) {
-    errors.shipment_id = "Elige el contenedor (embarque) del gasto.";
+    errors.shipment_id = "Elige el embarque del gasto.";
   }
 
   if (!input.method || !VALID_METHODS.includes(input.method)) {

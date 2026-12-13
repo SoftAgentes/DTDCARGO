@@ -10,19 +10,19 @@ export const expenses = {
   "expenses.page.eyebrow": "Finanzas · Gastos",
   "expenses.page.title": "Gastos",
   "expenses.page.subtitle":
-    "Gastos por contenedor y overhead operativo. Moneda dual CNY/USD.",
+    "Consulta y registra gastos de embarque y gastos operativos.",
   "expenses.new_btn": "+ Nuevo gasto",
   "expenses.export_btn": "Exportar mes",
   "expenses.exporting": "Exportando…",
 
   // ── Tabs por scope ───────────────────────────────────────
-  "expenses.tab.shipment": "Por contenedor",
+  "expenses.tab.shipment": "Por embarque",
   "expenses.tab.external": "Operativos",
 
   // ── KPIs ─────────────────────────────────────────────────
   "expenses.kpi.month_total_usd": "Total del mes (USD)",
   "expenses.kpi.month_total_sub": "Normalizado a dólar",
-  "expenses.kpi.shipment_total": "Por contenedor",
+  "expenses.kpi.shipment_total": "Por embarque",
   "expenses.kpi.external_total": "Operativos",
   "expenses.kpi.count": "Gastos cargados",
   "expenses.kpi.pending_alerts": "Contenedores esperando gastos",
@@ -33,7 +33,7 @@ export const expenses = {
   "expenses.filter.month_label": "Mes",
   "expenses.table.col_code": "Código",
   "expenses.table.col_date": "Fecha",
-  "expenses.table.col_shipment": "Contenedor",
+  "expenses.table.col_shipment": "Embarque",
   "expenses.table.col_category": "Categoría",
   "expenses.table.col_note": "Detalle",
   "expenses.table.col_amount": "Monto",
@@ -45,9 +45,9 @@ export const expenses = {
   "expenses.table.view_receipt": "Ver recibo",
 
   // ── Empty states ─────────────────────────────────────────
-  "expenses.empty.shipment_title": "Sin gastos de contenedor",
+  "expenses.empty.shipment_title": "Sin gastos de embarque",
   "expenses.empty.shipment_desc":
-    "Cuando se consolide un contenedor, carga acá sus gastos (transporte, aduana, etc.).",
+    "Aquí aparecen los gastos vinculados a un embarque, como transporte o aduana.",
   "expenses.empty.external_title": "Sin gastos operativos",
   "expenses.empty.external_desc":
     "Alquiler, servicios, sueldos y demás overhead de la oficina CN van acá.",
@@ -57,7 +57,7 @@ export const expenses = {
   "expenses.drawer.title": "Nuevo gasto",
   "expenses.drawer.edit_title": "Editar gasto",
   "expenses.drawer.step1_legend": "¿Qué tipo de gasto es?",
-  "expenses.scope.shipment": "Gasto de contenedor",
+  "expenses.scope.shipment": "Gasto de embarque",
   "expenses.scope.shipment_desc":
     "Atribuible a un embarque: transporte local, aduana, etc.",
   "expenses.scope.external": "Gasto operativo",
@@ -65,8 +65,13 @@ export const expenses = {
     "Overhead de oficina/bodega: alquiler, servicios, sueldos.",
 
   // ── Drawer · campos ──────────────────────────────────────
-  "expenses.field.shipment": "Contenedor (embarque)",
-  "expenses.field.shipment_ph": "Elige el contenedor…",
+  "expenses.field.container": "Contenedor",
+  "expenses.field.container_ph": "Elige el contenedor…",
+  "expenses.field.without_container": "Embarque sin contenedor",
+  "expenses.field.container_unavailable": "No pudimos cargar los contenedores y embarques. Vuelve a abrir la página para elegir un embarque.",
+  "expenses.field.shipment_retained": "Se conserva el embarque registrado en este gasto.",
+  "expenses.field.shipment": "Embarque",
+  "expenses.field.shipment_ph": "Elige el embarque…",
   "expenses.field.category": "Categoría",
   "expenses.field.amount": "Monto",
   "expenses.field.currency": "Moneda",

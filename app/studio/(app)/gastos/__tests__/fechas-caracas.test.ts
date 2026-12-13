@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-const io = vi.hoisted(() => ({ client: vi.fn(), guard: vi.fn(), post: vi.fn(), void: vi.fn(), admin: { current: null as unknown } }));
+const io = vi.hoisted(() => ({ client: vi.fn(), guard: vi.fn(), containers: vi.fn(), post: vi.fn(), void: vi.fn(), admin: { current: null as unknown } }));
 vi.mock("@/lib/db/server", () => ({ createClient: io.client }));
 // SDD-0624: el asiento histórico se lee con el cliente de servicio (la 0528 se
 // lo oculta a operaciones y almacén); el doble devuelve el mismo cliente.
@@ -9,18 +9,20 @@ vi.mock("@/lib/studio/rbac-guard", () => ({ moduleEditDenial: io.guard, capabili
 vi.mock("@/lib/studio/accounting/expense-posting", () => ({ syncExpenseEntry: io.post, voidExpenseEntriesForExpense: io.void }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/studio/attachments/pilot-gate", () => ({ attachmentsPilotState: () => ({ enabled: false }) }));
+vi.mock("@/lib/studio/embarques-contenedores-queries", () => ({ leerContenedoresDeEmbarques: io.containers }));
 import { createExpenseAction, updateExpenseAction } from "../actions";
 
 const tenant = "tenant-c1", expense = "expense-c1";
 type Row = Record<string, unknown>;
-function setup(options: { settings?: Row[]; entries?: Row[]; transportEntries?: unknown[]; origin?: Row[]; errorTable?: string; errorCode?: string; crossMidnight?: boolean } = {}) {
+function setup(options: { settings?: Row[]; entries?: Row[]; transportEntries?: unknown[]; origin?: Row[]; shipments?: Row[]; errorTable?: string; errorCode?: string; crossMidnight?: boolean } = {}) {
   const mutations: { table: string; patch: Row }[] = [];
   const reads: { table: string; filters: [string, unknown][]; columns: string }[] = [];
-  const original = { id: expense, tenant_id: tenant, deleted_at: null, expense_code: "G-C1", amount_usd: 10.25, account_id: "cost", method: "cash", occurred_at: "2026-10-21T02:30:00Z" };
+  const original = { id: expense, tenant_id: tenant, deleted_at: null, expense_code: "G-C1", amount_usd: 10.25, account_id: "cost", method: "cash", shipment_id: null, occurred_at: "2026-10-21T02:30:00Z" };
   const live = { id: "entry-c1", tenant_id: tenant, expense_id: expense, source: "expense", status: "asentado", entry_date: "2026-10-21", deleted_at: null };
   const rows: Record<string, Row[]> = {
     user_tenants: [{ tenant_id: tenant }], accounts: [{ id: "cost", is_postable: true }],
     expenses: options.origin ?? [original],
+    shipments: options.shipments ?? [],
     accounting_settings: options.settings ?? [{ tenant_id: tenant, closing_date: null }],
     journal_entries: options.entries ?? [live],
   };
@@ -126,5 +128,74 @@ describe("C1 · gastos nuevos y guarda de historia", () => {
     const state = setup({ origin: [original], entries: [] });
     expect(await updateExpenseAction(expense, {}, form())).toMatchObject({ error: expect.any(String) });
     expect(state.mutations).toEqual([]); expect(io.void).not.toHaveBeenCalled(); expect(io.post).not.toHaveBeenCalled();
+  });
+});
+
+
+describe("destino del gasto web", () => {
+  const shipment = { id: "envio-64", tenant_id: tenant, deleted_at: null };
+
+  function shippingForm(container = "c64", shipmentId = shipment.id) {
+    const data = form("10.25");
+    data.set("scope", "shipment");
+    data.set("shipment_id", shipmentId);
+    data.set("expense_container_id", container);
+    return data;
+  }
+
+  it("guarda el embarque vigente y solo usa el contenedor para verificarlo", async () => {
+    const state = setup({ shipments: [shipment] });
+    io.containers.mockResolvedValueOnce({ porEmbarque: { [shipment.id]: "c64" } });
+    expect(await createExpenseAction({}, shippingForm())).toMatchObject({ ok: true });
+    expect(state.mutations[0].patch.shipment_id).toBe(shipment.id);
+    expect(state.mutations[0].patch).not.toHaveProperty("expense_container_id");
+  });
+
+  it("rechaza un cruce de contenedor antes del correlativo", async () => {
+    const state = setup({ shipments: [shipment] });
+    io.containers.mockResolvedValueOnce({ porEmbarque: { [shipment.id]: "c65" } });
+    expect(await createExpenseAction({}, shippingForm())).toMatchObject({ error: expect.stringMatching(/pertenece/) });
+    expect(state.mutations).toEqual([]);
+    expect(state.rpc).not.toHaveBeenCalled();
+  });
+
+  it("una lectura fallida no se interpreta como un embarque sin contenedor", async () => {
+    const state = setup({ shipments: [shipment] });
+    io.containers.mockResolvedValueOnce(null);
+    expect(await createExpenseAction({}, shippingForm("sin-contenedor"))).toMatchObject({ error: expect.stringMatching(/comprobar/) });
+    expect(state.mutations).toEqual([]);
+  });
+
+  it("permite el embarque confirmado sin consolidación", async () => {
+    const state = setup({ shipments: [shipment] });
+    io.containers.mockResolvedValueOnce({ porEmbarque: {} });
+    expect(await createExpenseAction({}, shippingForm("sin-contenedor"))).toMatchObject({ ok: true });
+    expect(state.mutations[0].patch.shipment_id).toBe(shipment.id);
+  });
+
+  it("deniega sin consultar embarques cuando no se permite editar Gastos", async () => {
+    const state = setup({ shipments: [shipment] });
+    io.guard.mockResolvedValueOnce("Edición denegada");
+    expect(await createExpenseAction({}, shippingForm())).toMatchObject({ error: "Edición denegada" });
+    expect(state.reads).toEqual([]);
+    expect(state.mutations).toEqual([]);
+  });
+
+  it("rechaza un embarque de otro tenant", async () => {
+    const state = setup({ shipments: [{ ...shipment, tenant_id: "otro" }] });
+    expect(await createExpenseAction({}, shippingForm())).toMatchObject({ error: expect.stringMatching(/disponible/) });
+    expect(state.reads.find(({ table }) => table === "shipments")?.filters).toContainEqual(["tenant_id", tenant]);
+    expect(state.mutations).toEqual([]);
+  });
+
+  it("permite conservar un embarque histórico que ya no aparece en el selector", async () => {
+    const previous = setup().original;
+    const state = setup({ origin: [{ ...previous, shipment_id: shipment.id }] });
+    const data = shippingForm("");
+    expect(await updateExpenseAction(expense, {}, data)).toMatchObject({ ok: true });
+    expect(state.mutations[0].patch.shipment_id).toBe(shipment.id);
+    expect(state.reads.some(({ table }) => table === "shipments")).toBe(false);
+    expect(await updateExpenseAction(expense, {}, shippingForm("", "envio-otro"))).toMatchObject({ error: expect.stringMatching(/contenedor/) });
+    expect(state.mutations).toHaveLength(1);
   });
 });

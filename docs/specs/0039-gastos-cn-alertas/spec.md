@@ -151,3 +151,49 @@ zh-CN, gate BL con Part C, revisión nativa, test cross-rol en browser).
 Al tocar `AlmacenCnClient` y `StudioSidebar` el linter marcó errores
 `react-hooks/set-state-in-effect` en **código pre-existente** (no de este SDD).
 Riesgo si el build corre lint como gate. Tratado como cleanup aparte.
+
+
+## Adenda de ejecución · Selector del destino en Gastos web
+
+En **Gasto de embarque**, el primer control lista únicamente contenedores
+vigentes de `consolidations`. El segundo lista por código los embarques
+del contenedor seleccionado y se limpia al cambiarlo. Un botón aparte
+permite elegir los embarques que no pertenecen a un contenedor vigente.
+Una lectura incompleta no se presenta como ausencia de contenedor.
+
+El alta y la reasignación verifican el embarque contra el tenant de la
+sesión y contrastan el contenedor seleccionado con su asignación vigente.
+La edición conserva una vinculación histórica que ya no aparece en el
+selector si no se intenta reasignar. Un enlace de Almacén CN o de una
+alerta recupera el embarque precargado y muestra su contenedor si lo tiene.
+
+El contenedor es contexto de selección para este formulario. El gasto
+sigue vinculado al embarque mediante `shipment_id`. El gasto operativo,
+los consumidores móviles, el CSV y el posteo conservan su contrato.
+
+**Corte posterior propuesto.** El gasto común del contenedor requiere un
+destino propio en Gastos. Validar un vínculo directo a `consolidations`
+del mismo tenant y tratar un cargo a cliente como una atribución
+posterior independiente. El ámbito, los permisos y los consumidores de
+costo, reportes, contabilidad y liquidación requieren revisión conjunta.
+El vínculo de Tesorería identifica una cuenta por pagar y conserva ese
+significado.
+
+**Allowlist exacta de esta adenda**
+
+- `app/studio/(app)/gastos/actions.ts`
+- `app/studio/(app)/gastos/page.tsx`
+- `app/studio/(app)/gastos/_components/ExpenseDrawer.tsx`
+- `app/studio/(app)/gastos/_components/ExpenseDrawer.destino.test.tsx`
+- `app/studio/(app)/gastos/_components/GastosClient.tsx`
+- `app/studio/(app)/gastos/__tests__/fechas-caracas.test.ts`
+- `lib/i18n/es-VE/expenses.ts`
+- `lib/i18n/zh-CN/expenses.ts`
+- `lib/studio/embarques-contenedores-queries.ts`
+- `lib/studio/expense-queries.ts`
+- `lib/studio/expense-types.ts`
+- `lib/studio/__tests__/embarques-contenedores-queries.test.ts`
+- `lib/studio/__tests__/expense-queries-caracas.test.ts`
+- `lib/studio/asistente/contenido/guias/expenses.ts`
+- `docs/specs/0039-gastos-cn-alertas/spec.md`
+- `.agents/handoffs/finanzas-gastos-selector.md`

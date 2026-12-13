@@ -5,7 +5,7 @@ import { CARACAS_TIME_ZONE } from "@/lib/shared/fechas-caracas";
 /**
  * GastosClient — orquestador del módulo Gastos (SDD-0039 · Parte B).
  *
- * - Tabs por scope (Por contenedor / Operativos) sincronizadas con ?scope=
+ * - Tabs por scope (Por embarque / Operativos) sincronizadas con ?scope=
  * - Toolbar: search debounced (?q=) + filtro de mes (?month=) + "+ Nuevo gasto"
  * - Tabla de gastos con highlight tras crear/editar
  * - Drawer 2-pasos (ExpenseDrawer) en modo alta o edición
@@ -33,7 +33,7 @@ import {
   type Expense,
   type ExpenseScope,
 } from "@/lib/studio/expense-types";
-import type { ShipmentPick } from "@/lib/studio/expense-queries";
+import type { ExpenseContainerPicker, ShipmentPick } from "@/lib/studio/expense-queries";
 import type { ActiveAlertRow } from "@/lib/studio/expense-alerts-types";
 import { resolveExpenseAlertAction, exportExpensesCsvAction } from "../actions";
 import { ExpenseDrawer } from "./ExpenseDrawer";
@@ -43,6 +43,7 @@ import { DateField } from "@/app/studio/_components/ui/DateField";
 interface Props {
   expenses: Expense[];
   shipments: ShipmentPick[];
+  containerPicker?: ExpenseContainerPicker | null;
   scope: ExpenseScope;
   month?: string;
   search?: string;
@@ -63,6 +64,7 @@ type DrawerState =
 export function GastosClient({
   expenses,
   shipments,
+  containerPicker = null,
   scope,
   month,
   search,
@@ -126,7 +128,7 @@ export function GastosClient({
     }
   };
 
-  // Mapa shipment_id → code para la columna "Contenedor".
+  // Mapa shipment_id → code para la columna "Embarque".
   const shipmentCodeById = new Map(shipments.map((s) => [s.id, s.code]));
 
   const pushParams = (next: { scope?: ExpenseScope; q?: string; month?: string }) => {
@@ -315,6 +317,7 @@ export function GastosClient({
           onClose={closeDrawer}
           onSaved={onSaved}
           shipments={shipments}
+          containerPicker={containerPicker}
           fxPrefill={fxPrefill}
           defaultScope={scope}
           forceScope={drawer.mode === "create" ? drawer.forceScope : undefined}
@@ -588,7 +591,7 @@ function ExpenseRow({
         </span>
       </div>
 
-      {/* Contenedor */}
+      {/* Embarque */}
       {isShipment && (
         <span style={{ minWidth: 0 }}>
           {shipmentCode ? (
