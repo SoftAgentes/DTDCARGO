@@ -23,6 +23,9 @@ El inventario transversal de RBAC se actualiza por las seis acciones nuevas de v
 
 Los contratos transversales mantienen sus comprobaciones de fecha Caracas, denegación, navegación y moneda con los dobles de identidad, constancia y saldo. El inventario de avisos conserva los tres avisos directos de Facturación y verifica los cuatro del componente compartido. Una prueba del detalle comprueba el aviso de incertidumbre con el código de factura y la consulta de recibo dentro del diálogo de cobro.
 
+El CI de calidad instala Chromium con la versión de Playwright del lockfile. El perfil sintético de ambos módulos se ejecuta dentro del paso de Unitarios.
+
+- `.github/workflows/quality.yml`
 - `app/studio/(app)/__tests__/avisos-finanzas-contract.test.ts`
 - `app/studio/(app)/__tests__/fechas-caracas-formularios.test.tsx`
 - `app/studio/(app)/__tests__/pantallas-muestran-la-denegacion.test.tsx`
@@ -44,6 +47,7 @@ Los contratos transversales mantienen sus comprobaciones de fecha Caracas, deneg
 - `lib/studio/collections/__tests__/cobro-manual-acciones.test.ts`
 - `lib/studio/__tests__/fechas-caracas-actions.test.ts`
 - `lib/studio/rbac-actions-guard.test.ts`
+- `scripts/__tests__/ci-workflow-contract.test.mjs`
 - `scripts/__tests__/invoice-read-boundary.test.mjs`
 - `lib/studio/collections/__tests__/cobro-manual-perfil.test.ts`
 - `lib/studio/collections/__tests__/fixtures/cobro-manual-perfil.tsx`

@@ -10,6 +10,7 @@ Reunir en un commit de revisión el cobro manual idempotente, la lectura de hist
 
 - Cobranzas y Facturación registran un mismo intento por UUID en la pestaña y comparten su recuperación. La constancia requiere el permiso efectivo del módulo, conserva la identidad del recibo y se consulta aparte del saldo vigente.
 - Cobranzas distingue el vacío confirmado, el error recuperable y la denegación al leer el historial. Volver a consultarlo solo lee. La aceptación queda en [SDD-0041](../../docs/specs/0041-cobranzas/spec.md).
+- El CI de calidad instala Chromium y sus dependencias del sistema después de instalar desde el lockfile. Unitarios conserva el perfil sintético de Cobranzas y Facturación. Se reutiliza el comando de [Práctica Personal](../../.github/workflows/practica-personal.yml).
 - [0578](../../supabase/migrations/0578_cobro_manual_idempotente.sql) es la fuente SQL que leen los contratos del candidato. El registro de espera y el gate de símbolos mantienen el corte migrate-first. Las RPC nominales y la confirmación de reportes del Portal conservan sus contratos. La [adenda SDD-0488](../../docs/specs/0488-carrera-cobro-factura/adenda-cobro-manual.md) contiene el procedimiento de Contabilidad ante un intento incierto y el guion de transición de imágenes.
 
 ## VALIDACIÓN
@@ -28,13 +29,15 @@ Reunir en un commit de revisión el cobro manual idempotente, la lectura de hist
 | Replay local sobre la base pública | PASÓ, PostgreSQL 17.12 reconstruyó 540 migraciones con 18 exclusiones canónicas de ledger. El catálogo existente se conservó al instalar 0578 en el clúster efímero. |
 | HTTP de la misma migración | PASÓ, PostgREST 14.17 en loopback con datos ficticios. Catálogo ausente y antiguo, reenvío cruzado, constancia por GET, coincidencia de recibo, denegaciones, reversión y pagos legítimos con UUID distintos. |
 | Gates parciales | PASÓ, frontera RSC, inventarios RBAC y de facturas, lint focal, índice de specs, numeración, gobernanza y componentes. El gate de símbolos dio 0 rojos y 1 degradación declarada de 0578. |
-| Auditoría de entrega | La allowlist coincide con 29 rutas de texto. Se comprobaron 27 blobs idénticos al candidato aceptado. Las dos diferencias son esta síntesis y la allowlist actualizada. El escaneo de patrones en los blobs completos no halló secretos, IDs de orquestación ni rutas privadas. Los UUID literales corresponden a pruebas sintéticas. |
+| Auditoría del primer corte | Su allowlist coincidía con 29 rutas de texto. Se comprobaron 27 blobs idénticos al candidato aceptado. Las dos diferencias son esta síntesis y la allowlist actualizada. El escaneo de patrones en los blobs completos no halló secretos, IDs de orquestación ni rutas privadas. Los UUID literales corresponden a pruebas sintéticas. |
 | Dependencias de fixtures | Las dos rutas históricas excluidas carecen de referencias. La sesión se importa desde su módulo compartido y la fixture SQL lee 0578 en migraciones. Se resolvieron las importaciones locales y se ejecutaron Chromium y los runners que las consumen. |
-| Gate canónico y build de esta cabeza | NO EJECUTADOS. El turno permaneció ocupado por otras sesiones activas. El build verde del paquete anterior se conserva como evidencia heredada. |
+| Gate canónico en `e8efd793b` | Pasaron los 14 de 17 pasos medidos, incluidos Vitest (23.846 aprobadas), Playwright sintético y build. El cierre quedó incompleto por el ledger sin credenciales y los dos pasos SQL sin Docker. |
+| Ajuste de Chromium en CI | Pasaron 13/13 pruebas del perfil sintético y 85/85 del contrato de workflows con Playwright 1.65.1, la versión resuelta en el lockfile. El YAML confirma que Chromium se instala después de las dependencias y antes de Unitarios. La allowlist acumulada coincide con 39 rutas. |
+| CI de calidad en `e8efd793b` | La corrida 49028924284 falló en Unitarios al abrir el perfil de cobros porque faltaba Chromium. La cabeza con la instalación de Chromium queda pendiente de CI remoto. |
 
 ## COMMITS
 
-Un commit de revisión con padre directo en la base pública indicada.
+El commit inicial de revisión parte de la base pública indicada. Le siguen la reparación de contratos de prueba en `e8efd793b` y el ajuste del workflow de calidad de este corte.
 
 ## PR / BRANCH
 
