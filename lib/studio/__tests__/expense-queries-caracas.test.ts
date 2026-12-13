@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { computeExpenseKpis, listMonthExpensesForExport, listTenantExpenses, listShipmentsForPicker, sumMyExpensesTodayUsd } from "../expense-queries";
+import { computeExpenseKpis, listMonthExpensesForExport, listExpenseContainersForPicker, listTenantExpenses, listShipmentsForPicker, sumMyExpensesTodayUsd } from "../expense-queries";
 
 type Row = { id: string; occurred_at: string; amount_usd: number; scope: string; deleted_at: string | null; consolidations?: { ref: string }; shipments?: { code: string } };
 /** Ejecuta filtros/paginación sobre filas sintéticas; el agregador real no se simula. */
@@ -87,4 +87,95 @@ it("separa el total y la referencia real del contenedor de los gastos histórico
     { id: "gasto-e", scope: "shipment", container_ref: null, shipment_code: "DTD-A001" },
     { id: "gasto-o", scope: "external", container_ref: null, shipment_code: null },
   ]);
+});
+
+describe("atribución de clientes para el gasto general", () => {
+  type FixtureRow = Record<string, unknown>;
+  function fixture(clients: FixtureRow[], { brokenClientRead = false } = {}) {
+    const created_at = "2026-12-01T12:00:00Z";
+    const tablas: Record<string, FixtureRow[]> = {
+      clients,
+      consolidation_items: [
+        { id: "asignacion-1", shipment_id: "embarque-a", consolidation_id: "contenedor-64", created_at },
+        { id: "asignacion-2", shipment_id: "embarque-b", consolidation_id: "contenedor-64", created_at },
+      ],
+      consolidations: [
+        { id: "contenedor-64", ref: "64", container_no: null, notes: null, created_at, deleted_at: null },
+        { id: "contenedor-65", ref: "65", container_no: null, notes: null, created_at, deleted_at: null },
+      ],
+    };
+    const lecturasCliente: { from: number; projection: string }[] = [];
+    const client = {
+      from(table: string) {
+        const filters: ((row: FixtureRow) => boolean)[] = [];
+        let offset = 0, end = Infinity, projection = "";
+        const q = {
+          select: (columns: string) => { projection = columns; return q; },
+          order: () => q,
+          in: (key: string, values: readonly unknown[]) => {
+            filters.push((row) => values.includes(row[key]));
+            return q;
+          },
+          is: (key: string, value: unknown) => {
+            filters.push((row) => row[key] === value);
+            return q;
+          },
+          range: (from: number, to: number) => { offset = from; end = to + 1; return q; },
+          then: (resolve: (res: { data: FixtureRow[] | null; error: unknown }) => unknown) => {
+            if (table === "clients") {
+              lecturasCliente.push({ from: offset, projection });
+              if (offset && brokenClientRead) return Promise.resolve({ data: null, error: { message: "error sintético de página" } }).then(resolve);
+              end = Math.min(end, offset + 2);
+            }
+            const projected = tablas[table].filter((row) => filters.every((filter) => filter(row))).slice(offset, end)
+              .map((row) => Object.fromEntries(projection.split(",").map((key) => [key.trim(), row[key.trim()]])));
+            return Promise.resolve({ data: projected, error: null }).then(resolve);
+          },
+        };
+        return q;
+      },
+    };
+    return { client: client as unknown as SupabaseClient, lecturasCliente };
+  }
+  const shipments = [
+    { id: "embarque-a", code: "DTD-A116-01", status: "in_transit", client_markbox: "DTD-A116" },
+    { id: "embarque-b", code: "DTD-B202-01", status: "in_transit", client_markbox: "  dtd-b202  " },
+  ];
+  const ficha = (id: string, markbox: string, extras: FixtureRow = {}) =>
+    ({ id, markbox, deleted_at: null, merged_into_client_id: null, ...extras });
+
+  it("encuentra marcas históricas y descarta una marca ambigua aun en páginas distintas", async () => {
+    const { client, lecturasCliente } = fixture([
+      ficha("01", " dtd-a116 "),
+      ficha("02", "DTD-B202"),
+      ficha("03", "  dtd-b202 "),
+      ficha("04", "DTD-B202", { merged_into_client_id: "02" }),
+      ficha("05", "DTD-A116", { deleted_at: "2026-12-05T12:00:00Z" }),
+      ficha("06", "DTD-A116", { merged_into_client_id: "01" }),
+    ]);
+    const picker = await listExpenseContainersForPicker(client, shipments, true);
+    expect(picker?.clientsByContainer).toEqual({ "contenedor-64": [{ id: "01", markbox: "DTD-A116" }] });
+    expect(lecturasCliente).toEqual([
+      { from: 0, projection: "id, markbox" },
+      { from: 2, projection: "id, markbox" },
+      { from: 3, projection: "id, markbox" },
+    ]);
+  });
+
+  it("conserva contenedores y oculta la atribución cuando falta una página de clientes", async () => {
+    const { client } = fixture([ficha("01", "DTD-A116"), ficha("02", "DTD-B202")], { brokenClientRead: true });
+    const picker = await listExpenseContainersForPicker(client, shipments, true);
+    expect(picker?.containers.map(({ id }) => id)).toEqual(["contenedor-64", "contenedor-65"]);
+    expect(picker?.clientsByContainer).toEqual({});
+  });
+
+  it("omite el catálogo cuando ningún embarque asignado tiene una marca elegible", async () => {
+    const { client, lecturasCliente } = fixture([ficha("01", "DTD-A116")]);
+    const picker = await listExpenseContainersForPicker(client, [
+      { ...shipments[0], client_markbox: "  dtd-0000 " },
+      { ...shipments[1], id: "embarque-suelto" },
+    ], true);
+    expect(picker?.clientsByContainer).toEqual({});
+    expect(lecturasCliente).toEqual([]);
+  });
 });

@@ -21,6 +21,16 @@ El gasto de embarque conserva su selector, y el enlace de China sigue abriendo s
 - Gate de migración pendiente declara los tres símbolos exactos y la degradación. PASARON TypeScript, el inventario de documentos, ESLint focal y `git diff --check`.
 - UI-check inline: controles nativos con etiquetas, un contenedor real como destino, atribución explícita por separado y ausencia del control de cobro en este ámbito. Se requiere el recorrido integrado con navegador sobre la cabeza exacta.
 
+La revisión de la atribución eliminó el filtro por el valor crudo de la
+marca del cliente. El selector coteja todas las fichas activas originales
+que la sesión puede ver, leyendo solo ID y marca por páginas y solo cuando
+hay marcas elegibles. Una ficha histórica en minúscula o con espacios se
+ofrece si el vínculo es único. Dos fichas activas con la misma marca
+normalizada quedan fuera aun si llegan en páginas distintas. Una lectura
+incompleta omite el cliente pero mantiene el contenedor seleccionable.
+PASARON 69 pruebas focales en ocho archivos, ESLint, docs y el gate de símbolos. Este ajuste mantiene el SQL 0580 con blob
+`ccecc9e96c626b3cedd8b9cf10ff3cba6077e24d`.
+
 ## COMMITS
 
 Commit local del corte sobre la base indicada.

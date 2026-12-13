@@ -4,7 +4,7 @@ import { caracasDayBounds, caracasMonthBounds } from "@/lib/shared/fechas-caraca
  */
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { fetchAllByIds, fetchAllPaged } from "@/lib/db/paginate";
+import { fetchAllPaged } from "@/lib/db/paginate";
 import { ultimaTasa } from "./fx-rates";
 import { leerContenedoresDeEmbarques } from "./embarques-contenedores-queries";
 import { nombreDeContenedor, numeroDtdDeNotas } from "./embarques-contenedores";
@@ -269,6 +269,11 @@ export async function listShipmentsForPicker(
   return rows;
 }
 
+/** Misma normalización de marcas de embarque que upper(btrim(...)) en 0580. */
+function expenseClientMark(value: string | null | undefined): string {
+  return (value ?? "").replace(/^ +| +$/g, "").toUpperCase();
+}
+
 export async function listExpenseContainersForPicker(
   supabase: SupabaseClient,
   shipments: readonly ShipmentPick[] | null,
@@ -283,29 +288,34 @@ export async function listExpenseContainersForPicker(
   };
   if (!general) return shippingPicker;
 
-  const marks = [...new Set((data && shipments ? shipments : []).map(({ client_markbox }) => client_markbox?.trim().toUpperCase())
-    .filter((mark): mark is string => !!mark && mark !== "DTD-0000"))];
+  const marks = new Set(
+    (shipments ?? []).filter(({ id }) => data?.porEmbarque[id])
+      .map(({ client_markbox }) => expenseClientMark(client_markbox))
+      .filter((mark) => mark && mark !== "DTD-0000"),
+  );
   try {
     const [containers, clients] = await Promise.all([
       fetchAllPaged<{ id: string; ref: string; container_no: string | null; notes: string | null }>(
         (from, to) => supabase.from("consolidations").select("id, ref, container_no, notes")
           .is("deleted_at", null).order("created_at", { ascending: false }).order("id").range(from, to),
       ),
-      fetchAllByIds<{ id: string; markbox: string }>(marks, (ids, from, to) =>
-        supabase.from("clients").select("id, markbox").in("markbox", ids).is("deleted_at", null)
-          .is("merged_into_client_id", null).order("id").range(from, to), { idsPerBatch: 100 },
-      ).catch(() => ({ rows: [], complete: false })),
+      // La RLS limita la proyección al tenant activo. Leer todas las páginas
+      // de fichas vigentes deja ver duplicados aunque su marca cruda difiera.
+      marks.size > 0 ? fetchAllPaged<{ id: string; markbox: string | null }>((from, to) =>
+        supabase.from("clients").select("id, markbox").is("deleted_at", null)
+          .is("merged_into_client_id", null).order("id").range(from, to),
+      ).catch(() => ({ rows: [], complete: false })) : { rows: [], complete: true },
     ]);
     if (!containers.complete) return shippingPicker;
     const clientsByMark = new Map<string, { id: string; markbox: string } | null>();
     for (const client of clients.complete ? clients.rows : []) {
-      const mark = client.markbox.trim().toUpperCase();
-      clientsByMark.set(mark, clientsByMark.has(mark) ? null : client);
+      const mark = expenseClientMark(client.markbox);
+      if (marks.has(mark)) clientsByMark.set(mark, clientsByMark.has(mark) ? null : { id: client.id, markbox: mark });
     }
     const links = new Map<string, Map<string, { id: string; markbox: string }>>();
     for (const shipment of shipments ?? []) {
       const container = data?.porEmbarque[shipment.id];
-      const client = clientsByMark.get(shipment.client_markbox?.trim().toUpperCase() ?? "");
+      const client = clientsByMark.get(expenseClientMark(shipment.client_markbox));
       if (!container || !client) continue;
       const group = links.get(container) ?? new Map();
       group.set(client.id, client);

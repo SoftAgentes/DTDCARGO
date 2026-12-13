@@ -219,6 +219,14 @@ atribución histórica al editar otros datos o anular, incluso si luego se
 reasigna el embarque. La atribución no habilita cobro, CxC ni CxP
 y el gasto mantiene su asiento normal.
 
+Para preparar la atribución, Gastos lee por páginas únicamente el ID y
+Shipping Mark de fichas vigentes y originales que la RLS deja ver en el
+tenant activo. La lectura recorre el catálogo activo cuando hay al menos
+un embarque asignado con marca elegible. Coteja las marcas en mayúscula y
+sin espacios de los extremos, y omite una marca que corresponde a dos o
+más fichas activas. Si la lectura queda incompleta, el gasto general
+sigue disponible con la atribución opcional desactivada.
+
 La escritura del ámbito nuevo exige permiso efectivo de edición de Gastos
 y valida el tenant del destino. En móvil este ámbito es de consulta. Las
 acciones antiguas que infieren el ámbito desde el embarque no pueden
