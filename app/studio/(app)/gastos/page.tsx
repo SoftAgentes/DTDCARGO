@@ -16,6 +16,7 @@ import {
   computeExpenseKpis,
   listShipmentsForPicker,
   listExpenseContainersForPicker,
+  expenseContainerSchemaAvailable,
   getLastFxRate,
 } from "@/lib/studio/expense-queries";
 import { listActiveAlerts } from "@/lib/studio/expense-alerts-queries";
@@ -32,7 +33,7 @@ import { requireModuleView } from "@/lib/studio/rbac-guard";
 export const metadata = { title: "Gastos" };
 
 function parseScope(v: string | string[] | undefined): ExpenseScope {
-  return v === "external" ? "external" : "shipment";
+  return v === "external" || v === "container" ? v : "shipment";
 }
 function asString(v: string | string[] | undefined): string | undefined {
   return typeof v === "string" && v.trim() ? v.trim() : undefined;
@@ -48,7 +49,7 @@ export default async function GastosPage({
   await requireModuleView("expenses");
 
   const rawParams = await searchParams;
-  const scope = parseScope(rawParams.scope);
+  const requestedScope = parseScope(rawParams.scope);
   const month = asString(rawParams.month);
   const search = asString(rawParams.q);
   const openShipmentId = asString(rawParams.new_expense);
@@ -82,6 +83,8 @@ export default async function GastosPage({
     userTenantRegion: ut?.region ?? null,
   });
 
+  const generalAvailable = await expenseContainerSchemaAvailable(supabase);
+  const scope = requestedScope === "container" && !generalAvailable ? "shipment" : requestedScope;
   const [expenses, kpis, shipments, fxCny, fxVes, activeAlerts] =
     await Promise.all([
       listTenantExpenses(supabase, { scope, month, search }),
@@ -92,7 +95,7 @@ export default async function GastosPage({
       listActiveAlerts(supabase),
     ]);
 
-  const containerPicker = shipments === null ? null : await listExpenseContainersForPicker(supabase, shipments);
+  const containerPicker = await listExpenseContainersForPicker(supabase, shipments, generalAvailable);
 
   const fxPrefill: Record<string, { rate: number; setAt: string }> = {};
   if (fxCny) fxPrefill["CNY/USD"] = fxCny;
@@ -122,12 +125,13 @@ export default async function GastosPage({
       </div>
 
       {/* KPIs del mes */}
-      <GastosKpis kpis={kpis} locale={locale} />
+      <GastosKpis kpis={kpis} locale={locale} generalAvailable={generalAvailable} />
 
       {/* Toolbar + tabs + tabla + drawer */}
       <GastosClient
         expenses={expenses}
-        shipments={shipments ?? []}
+        shipments={shipments?.map(({ id, code, status }) => ({ id, code, status })) ?? []}
+        generalAvailable={generalAvailable}
         containerPicker={containerPicker}
         scope={scope}
         month={month}

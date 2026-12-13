@@ -4,10 +4,10 @@ import { caracasDayBounds, caracasMonthBounds } from "@/lib/shared/fechas-caraca
  */
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { fetchAllPaged } from "@/lib/db/paginate";
+import { fetchAllByIds, fetchAllPaged } from "@/lib/db/paginate";
 import { ultimaTasa } from "./fx-rates";
 import { leerContenedoresDeEmbarques } from "./embarques-contenedores-queries";
-import { nombreDeContenedor } from "./embarques-contenedores";
+import { nombreDeContenedor, numeroDtdDeNotas } from "./embarques-contenedores";
 import { EXPENSE_CATEGORY_ACCOUNT_CODE } from "./expense-types";
 import type {
   Expense,
@@ -17,6 +17,14 @@ import type {
 
 const EXPENSE_COLUMNS =
   "id, tenant_id, user_id, expense_code, amount, currency, amount_usd, fx_rate, category, scope, method, shipment_id, note, location, billable, receipt_path, receipt_document_id, account_id, occurred_at, created_at, updated_at, deleted_at";
+
+const CONTAINER_COLUMNS = ", expense_consolidation_id, expense_client_id";
+
+/** En una instalación anterior el formulario general queda deshabilitado. */
+export async function expenseContainerSchemaAvailable(supabase: SupabaseClient): Promise<boolean> {
+  const { error } = await supabase.from("expenses").select("expense_consolidation_id, expense_client_id").limit(0);
+  return !error;
+}
 
 /**
  * Resuelve la cuenta del plan a la que se imputa un gasto, según su categoría
@@ -124,7 +132,7 @@ export async function listTenantExpenses(
   const { start, end } = monthRange(filters.month);
   let query = supabase
     .from("expenses")
-    .select(EXPENSE_COLUMNS)
+    .select<string, Expense>(EXPENSE_COLUMNS + (filters.scope === "container" ? CONTAINER_COLUMNS : ""))
     .is("deleted_at", null)
     .eq("scope", filters.scope)
     .gte("occurred_at", start)
@@ -139,11 +147,12 @@ export async function listTenantExpenses(
 
   const { data, error } = await query;
   if (error) throw error;
-  return (data as Expense[] | null) ?? [];
+  return data ?? [];
 }
 
 export interface ExportRow extends Expense {
   shipment_code: string | null;
+  container_ref?: string | null;
 }
 
 /**
@@ -155,13 +164,15 @@ export async function listMonthExpensesForExport(
   month?: string,
 ): Promise<ExportRow[]> {
   const { start, end } = monthRange(month);
+  const containerAvailable = await expenseContainerSchemaAvailable(supabase);
+  const containerSelect = containerAvailable ? CONTAINER_COLUMNS + ", consolidations(ref)" : "";
   // Paginado: es el EXPORT de los gastos del mes. Un export corto se ve igual
   // que un mes tranquilo — nadie nota que faltan filas.
   const { rows: data, complete } = await fetchAllPaged<Record<string, unknown>>(
     (d, h) =>
       supabase
         .from("expenses")
-        .select(EXPENSE_COLUMNS + ", shipments(code)")
+        .select(EXPENSE_COLUMNS + ", shipments(code)" + containerSelect)
         .is("deleted_at", null)
         .gte("occurred_at", start)
         .lt("occurred_at", end)
@@ -177,17 +188,21 @@ export async function listMonthExpensesForExport(
 
   type Raw = Expense & {
     shipments: { code: string | null } | { code: string | null }[] | null;
+    consolidations?: { ref: string } | { ref: string }[] | null;
   };
   return ((data as unknown as Raw[] | null) ?? []).map((r) => {
     const ship = Array.isArray(r.shipments) ? r.shipments[0] : r.shipments;
-    const { shipments: _drop, ...rest } = r;
+    const cons = Array.isArray(r.consolidations) ? r.consolidations[0] : r.consolidations;
+    const { shipments: _drop, consolidations: _container, ...rest } = r;
     void _drop;
-    return { ...(rest as Expense), shipment_code: ship?.code ?? null };
+    void _container;
+    return { ...rest, shipment_code: ship?.code ?? null, container_ref: cons?.ref ?? null };
   });
 }
 
 export interface ExpenseKpis {
   shipmentTotalUsd: number;
+  containerTotalUsd: number;
   externalTotalUsd: number;
   count: number;
 }
@@ -208,13 +223,16 @@ export async function computeExpenseKpis(
 
   const rows = (data as { scope: ExpenseScope; amount_usd: number }[] | null) ?? [];
   let shipmentTotalUsd = 0;
+  let containerTotalUsd = 0;
   let externalTotalUsd = 0;
   for (const r of rows) {
     if (r.scope === "shipment") shipmentTotalUsd += Number(r.amount_usd);
+    else if (r.scope === "container") containerTotalUsd += Number(r.amount_usd);
     else externalTotalUsd += Number(r.amount_usd);
   }
   return {
     shipmentTotalUsd: Math.round(shipmentTotalUsd),
+    containerTotalUsd: Math.round(containerTotalUsd),
     externalTotalUsd: Math.round(externalTotalUsd),
     count: rows.length,
   };
@@ -224,11 +242,14 @@ export interface ShipmentPick {
   id: string;
   code: string;
   status: string;
+  client_markbox?: string | null;
 }
 
 export type ExpenseContainerPicker = {
   containers: { id: string; label: string }[];
   containerByShipment: Record<string, string>;
+  shipmentAssignmentsAvailable?: boolean;
+  clientsByContainer?: Record<string, { id: string; markbox: string }[]>;
 };
 
 /** El selector necesita los embarques vigentes, también los más antiguos del contenedor. */
@@ -238,7 +259,7 @@ export async function listShipmentsForPicker(
   const { rows, complete } = await fetchAllPaged<ShipmentPick>((from, to) =>
     supabase
       .from("shipments")
-      .select("id, code, status")
+      .select("id, code, status, client_markbox")
       .is("deleted_at", null)
       .order("created_at", { ascending: false })
       .order("id")
@@ -250,19 +271,60 @@ export async function listShipmentsForPicker(
 
 export async function listExpenseContainersForPicker(
   supabase: SupabaseClient,
-  shipments: readonly ShipmentPick[],
+  shipments: readonly ShipmentPick[] | null,
+  general = false,
 ): Promise<ExpenseContainerPicker | null> {
-  const data = await leerContenedoresDeEmbarques(supabase, shipments.map(({ id }) => id));
-  if (!data) return null;
-  return {
+  const data = shipments && await leerContenedoresDeEmbarques(supabase, shipments.map(({ id }) => id));
+  const shippingPicker = data && {
     containers: data.contenedores
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt) || a.id.localeCompare(b.id))
-      .map((container) => ({
-        id: container.id,
-        label: nombreDeContenedor(container, "Contenedor"),
-      })),
+      .map((container) => ({ id: container.id, label: nombreDeContenedor(container, "Contenedor") })),
     containerByShipment: data.porEmbarque,
   };
+  if (!general) return shippingPicker;
+
+  const marks = [...new Set((data && shipments ? shipments : []).map(({ client_markbox }) => client_markbox?.trim().toUpperCase())
+    .filter((mark): mark is string => !!mark && mark !== "DTD-0000"))];
+  try {
+    const [containers, clients] = await Promise.all([
+      fetchAllPaged<{ id: string; ref: string; container_no: string | null; notes: string | null }>(
+        (from, to) => supabase.from("consolidations").select("id, ref, container_no, notes")
+          .is("deleted_at", null).order("created_at", { ascending: false }).order("id").range(from, to),
+      ),
+      fetchAllByIds<{ id: string; markbox: string }>(marks, (ids, from, to) =>
+        supabase.from("clients").select("id, markbox").in("markbox", ids).is("deleted_at", null)
+          .is("merged_into_client_id", null).order("id").range(from, to), { idsPerBatch: 100 },
+      ).catch(() => ({ rows: [], complete: false })),
+    ]);
+    if (!containers.complete) return shippingPicker;
+    const clientsByMark = new Map<string, { id: string; markbox: string } | null>();
+    for (const client of clients.complete ? clients.rows : []) {
+      const mark = client.markbox.trim().toUpperCase();
+      clientsByMark.set(mark, clientsByMark.has(mark) ? null : client);
+    }
+    const links = new Map<string, Map<string, { id: string; markbox: string }>>();
+    for (const shipment of shipments ?? []) {
+      const container = data?.porEmbarque[shipment.id];
+      const client = clientsByMark.get(shipment.client_markbox?.trim().toUpperCase() ?? "");
+      if (!container || !client) continue;
+      const group = links.get(container) ?? new Map();
+      group.set(client.id, client);
+      links.set(container, group);
+    }
+    return {
+      containers: containers.rows.map((row) => ({
+        id: row.id,
+        label: `Contenedor ${numeroDtdDeNotas(row.notes) ?? (row.container_no?.trim() || row.ref)}`,
+      })),
+      shipmentAssignmentsAvailable: !!data,
+      containerByShipment: data?.porEmbarque ?? {},
+      clientsByContainer: Object.fromEntries([...links].map(([container, group]) =>
+        [container, [...group.values()].sort((a, b) => a.markbox.localeCompare(b.markbox))],
+      )),
+    };
+  } catch {
+    return shippingPicker;
+  }
 }
 
 /**

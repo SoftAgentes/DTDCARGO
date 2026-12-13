@@ -16,10 +16,12 @@ export const expenses = {
   "expenses.exporting": "Exportando…",
 
   // ── Tabs por scope ───────────────────────────────────────
+  "expenses.tab.container": "Por contenedor",
   "expenses.tab.shipment": "Por embarque",
   "expenses.tab.external": "Operativos",
 
   // ── KPIs ─────────────────────────────────────────────────
+  "expenses.kpi.container_total": "Por contenedor",
   "expenses.kpi.month_total_usd": "Total del mes (USD)",
   "expenses.kpi.month_total_sub": "Normalizado a dólar",
   "expenses.kpi.shipment_total": "Por embarque",
@@ -31,6 +33,7 @@ export const expenses = {
   "expenses.filter.search_label": "Buscar",
   "expenses.filter.search_ph": "Código, nota, proveedor…",
   "expenses.filter.month_label": "Mes",
+  "expenses.table.col_container": "Contenedor",
   "expenses.table.col_code": "Código",
   "expenses.table.col_date": "Fecha",
   "expenses.table.col_shipment": "Embarque",
@@ -45,6 +48,8 @@ export const expenses = {
   "expenses.table.view_receipt": "Ver recibo",
 
   // ── Empty states ─────────────────────────────────────────
+  "expenses.empty.container_desc": "Aquí aparecen los gastos compartidos del contenedor.",
+  "expenses.empty.container_title": "Sin gastos generales de contenedor",
   "expenses.empty.shipment_title": "Sin gastos de embarque",
   "expenses.empty.shipment_desc":
     "Aquí aparecen los gastos vinculados a un embarque, como transporte o aduana.",
@@ -57,6 +62,8 @@ export const expenses = {
   "expenses.drawer.title": "Nuevo gasto",
   "expenses.drawer.edit_title": "Editar gasto",
   "expenses.drawer.step1_legend": "¿Qué tipo de gasto es?",
+  "expenses.scope.container_desc": "Para un costo del contenedor completo, como transporte local o aduana.",
+  "expenses.scope.container": "Gasto general de contenedor",
   "expenses.scope.shipment": "Gasto de embarque",
   "expenses.scope.shipment_desc":
     "Atribuible a un embarque: transporte local, aduana, etc.",
@@ -65,6 +72,10 @@ export const expenses = {
     "Overhead de oficina/bodega: alquiler, servicios, sueldos.",
 
   // ── Drawer · campos ──────────────────────────────────────
+  "expenses.field.expense_client_retained": "Cliente registrado",
+  "expenses.field.expense_client_none": "Sin atribuir a un cliente",
+  "expenses.field.expense_client": "Cliente para atribución (opcional)",
+  "expenses.field.container_retained": "Contenedor registrado",
   "expenses.field.container": "Contenedor",
   "expenses.field.container_ph": "Elige el contenedor…",
   "expenses.field.without_container": "Embarque sin contenedor",

@@ -53,9 +53,10 @@ const initialState: ExpenseActionState = {};
 interface Props {
   onClose: () => void;
   /** Llamado tras guardar OK · el padre hace toast + highlight + refresh. */
-  onSaved: (info: { code?: string }) => void;
+  onSaved: (info: { code?: string; scope: ExpenseScope }) => void;
   shipments: ShipmentPick[];
   containerPicker: ExpenseContainerPicker | null;
+  generalAvailable?: boolean;
   fxPrefill: Record<string, { rate: number; setAt: string }>;
   /** Scope sugerido al abrir (tab activa). */
   defaultScope: ExpenseScope;
@@ -74,6 +75,7 @@ export function ExpenseDrawer({
   onSaved,
   shipments,
   containerPicker,
+  generalAvailable = false,
   fxPrefill,
   defaultScope,
   forceScope,
@@ -102,24 +104,39 @@ export function ExpenseDrawer({
   );
   const initialShipmentId = expense?.shipment_id ?? defaultShipmentId ?? "";
   const [shipmentId, setShipmentId] = useState(initialShipmentId);
-  const [containerId, setContainerId] = useState(() =>
-    containerPicker && shipments.some((shipment) => shipment.id === initialShipmentId)
-      ? containerPicker.containerByShipment[initialShipmentId] ?? EXPENSE_WITHOUT_CONTAINER
-      : "",
-  );
+  const applicablePicker = scope === "shipment" && containerPicker?.shipmentAssignmentsAvailable === false ? null : containerPicker;
+  const [containerId, setContainerId] = useState(() => {
+    if (initialScope === "container") return expense?.expense_consolidation_id ?? "";
+    return applicablePicker && shipments.some((shipment) => shipment.id === initialShipmentId)
+      ? applicablePicker.containerByShipment[initialShipmentId] ?? EXPENSE_WITHOUT_CONTAINER
+      : "";
+  });
+  const [clientId, setClientId] = useState(expense?.expense_client_id ?? "");
+  const visibleContainers = useMemo(() => {
+    if (!applicablePicker) return [];
+    if (scope === "container") return applicablePicker.containers;
+    const assigned = new Set(Object.values(applicablePicker.containerByShipment));
+    return applicablePicker.containers.filter(({ id }) => assigned.has(id));
+  }, [applicablePicker, scope]);
+  const visibleClients = containerPicker?.clientsByContainer?.[containerId] ?? [];
+  const keepHistoricalContainer = !!expense?.expense_consolidation_id && expense.expense_consolidation_id === containerId
+    && !visibleContainers.some(({ id }) => id === containerId);
+  const keepHistoricalClient = !!expense?.expense_client_id && expense.expense_consolidation_id === containerId
+    && !visibleClients.some(({ id }) => id === expense.expense_client_id);
   const visibleShipments = useMemo(
-    () => containerId && containerPicker ? shipments.filter(
-      ({ id }) => (containerPicker.containerByShipment[id] ?? EXPENSE_WITHOUT_CONTAINER) === containerId,
+    () => containerId && applicablePicker ? shipments.filter(
+      ({ id }) => (applicablePicker.containerByShipment[id] ?? EXPENSE_WITHOUT_CONTAINER) === containerId,
     ) : [],
-    [containerId, containerPicker, shipments],
+    [containerId, applicablePicker, shipments],
   );
   const keepHistoricalShipment = !!expense?.shipment_id && expense.shipment_id === shipmentId && !containerId;
-  const canChooseWithoutContainer = containerPicker && shipments.some(
-    ({ id }) => !containerPicker.containerByShipment[id],
+  const canChooseWithoutContainer = applicablePicker && shipments.some(
+    ({ id }) => !applicablePicker.containerByShipment[id],
   );
   const chooseContainer = (id: string) => {
     setContainerId(id);
     setShipmentId("");
+    setClientId("");
   };
   const [amount, setAmount] = useState<number | null>(expense?.amount ?? null);
   const initialCurrency: ExpenseCurrency =
@@ -142,14 +159,14 @@ export function ExpenseDrawer({
 
   // Cerrar al guardar OK.
   useEffect(() => {
-    if (state.ok) onSaved({ code: state.expenseCode ?? expense?.expense_code });
+    if (state.ok) onSaved({ code: state.expenseCode ?? expense?.expense_code, scope });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state.ok]);
 
   const chooseScope = (s: ExpenseScope) => {
     setScope(s);
     setCategory(CATEGORIES_BY_SCOPE[s][0]);
-    if (s === "external") chooseContainer("");
+    if (s !== scope) chooseContainer("");
     setView("form");
   };
 
@@ -171,16 +188,16 @@ export function ExpenseDrawer({
     if (scope === "shipment" && !keepHistoricalShipment && !visibleShipments.some(({ id }) => id === shipmentId)) {
       return false;
     }
+    if (scope === "container" && !keepHistoricalContainer && !visibleContainers.some(({ id }) => id === containerId)) {
+      return false;
+    }
     if (needsFx && (fxRate == null || fxRate <= 0)) return false;
     return true;
-  }, [amount, scope, shipmentId, keepHistoricalShipment, visibleShipments, needsFx, fxRate]);
+  }, [amount, scope, shipmentId, keepHistoricalShipment, visibleShipments, keepHistoricalContainer, visibleContainers, containerId, needsFx, fxRate]);
 
   const lastFx = pair ? fxPrefill[pair] : undefined;
 
-  const scopeLabel =
-    scope === "shipment"
-      ? t("expenses.scope.shipment")
-      : t("expenses.scope.external");
+  const scopeLabel = t(`expenses.scope.${scope}`);
 
   return (
     <DrawerShell
@@ -202,6 +219,14 @@ export function ExpenseDrawer({
             gap: 14,
           }}
         >
+          {generalAvailable && (
+            <ScopeCard
+              icon={Icon.box(20)}
+              title={t("expenses.scope.container")}
+              desc={t("expenses.scope.container_desc")}
+              onClick={() => chooseScope("container")}
+            />
+          )}
           <ScopeCard
             icon={Icon.box(20)}
             title={t("expenses.scope.shipment")}
@@ -243,12 +268,19 @@ export function ExpenseDrawer({
             <input
               type="hidden"
               name="billable"
-              value={billable ? "true" : "false"}
+              value={scope !== "container" && billable ? "true" : "false"}
             />
             {scope === "shipment" && (
               <>
                 <input type="hidden" name="shipment_id" value={shipmentId} />
                 <input type="hidden" name="expense_container_id" value={containerId} />
+              </>
+            )}
+
+            {scope === "container" && (
+              <>
+                <input type="hidden" name="expense_consolidation_id" value={containerId} />
+                <input type="hidden" name="expense_client_id" value={clientId} />
               </>
             )}
 
@@ -284,9 +316,9 @@ export function ExpenseDrawer({
               </p>
             )}
 
-            {scope === "shipment" && (
+            {scope !== "external" && (
               <>
-                {containerPicker ? (
+                {applicablePicker ? (
                   <div>
                     <label htmlFor="ex-container" className="studio-label">
                       {t("expenses.field.container")}
@@ -298,11 +330,14 @@ export function ExpenseDrawer({
                       onChange={(e) => chooseContainer(e.target.value)}
                     >
                       <option value="">{t("expenses.field.container_ph")}</option>
-                      {containerPicker.containers.map(({ id, label }) => (
+                      {keepHistoricalContainer && (
+                        <option value={containerId}>{t("expenses.field.container_retained")}</option>
+                      )}
+                      {visibleContainers.map(({ id, label }) => (
                         <option key={id} value={id}>{label}</option>
                       ))}
                     </select>
-                    {canChooseWithoutContainer && (
+                    {scope === "shipment" && canChooseWithoutContainer && (
                       <button
                         type="button"
                         className="studio-btn studio-btn-ghost studio-btn-sm"
@@ -317,7 +352,7 @@ export function ExpenseDrawer({
                 ) : (
                   <p role="status">{t("expenses.field.container_unavailable")}</p>
                 )}
-                {containerId ? (
+                {scope === "shipment" && (containerId ? (
                   <div>
                     <label htmlFor="ex-shipment" className="studio-label">
                       {t("expenses.field.shipment")} *
@@ -337,7 +372,26 @@ export function ExpenseDrawer({
                   </div>
                 ) : keepHistoricalShipment ? (
                   <p role="status">{t("expenses.field.shipment_retained")}</p>
-                ) : null}
+                ) : null)}
+                {scope === "container" && containerId && (visibleClients.length > 0 || keepHistoricalClient) && (
+                  <div>
+                    <label htmlFor="ex-expense-client" className="studio-label">
+                      {t("expenses.field.expense_client")}
+                    </label>
+                    <select
+                      id="ex-expense-client"
+                      className="studio-input"
+                      value={clientId}
+                      onChange={(event) => setClientId(event.target.value)}
+                    >
+                      <option value="">{t("expenses.field.expense_client_none")}</option>
+                      {keepHistoricalClient && (
+                        <option value={expense?.expense_client_id ?? ""}>{t("expenses.field.expense_client_retained")}</option>
+                      )}
+                      {visibleClients.map(({ id, markbox }) => <option key={id} value={id}>{markbox}</option>)}
+                    </select>
+                  </div>
+                )}
               </>
             )}
 
@@ -563,7 +617,7 @@ export function ExpenseDrawer({
             )}
 
             {/* Cobrable al cliente */}
-            <label
+            {scope !== "container" && <label
               style={{
                 display: "flex",
                 alignItems: "center",
@@ -580,7 +634,7 @@ export function ExpenseDrawer({
                 style={{ accentColor: "var(--accion)", width: 16, height: 16 }}
               />
               {t("expenses.field.billable")}
-            </label>
+            </label>}
 
             <ErrorAlert state={state} />
             <div style={{ flex: 1, minHeight: 8 }} />

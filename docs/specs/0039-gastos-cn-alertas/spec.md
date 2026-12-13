@@ -197,3 +197,67 @@ significado.
 - `lib/studio/asistente/contenido/guias/expenses.ts`
 - `docs/specs/0039-gastos-cn-alertas/spec.md`
 - `.agents/handoffs/finanzas-gastos-selector.md`
+
+
+## Adenda de ejecución · Gasto general de contenedor
+
+**Gasto general de contenedor** ofrece un ámbito propio en Studio. Su
+destino es una consolidación vigente del tenant. Permite transporte local,
+aduana y otros costos del contenedor, usando las categorías y cuentas
+existentes. El filtro, los totales y el CSV mensual distinguen el
+contenedor del embarque. El CSV incluye la referencia operativa del
+contenedor y omite la atribución al cliente.
+
+La 0580 añade `scope=container`, `expense_consolidation_id` y
+`expense_client_id`. El campo `shipment_id` queda vacío para este ámbito.
+El gasto puede quedar sin cliente. Después de escoger contenedor se
+puede atribuir a una ficha original y vigente con un Shipping Mark
+inequívoco en un embarque activo asignado al contenedor. El sistema usa la
+última asignación del embarque y vuelve a comprobarla en el servidor y
+en la base al crear o cambiar el destino. Un gasto previo conserva la
+atribución histórica al editar otros datos o anular, incluso si luego se
+reasigna el embarque. La atribución no habilita cobro, CxC ni CxP
+y el gasto mantiene su asiento normal.
+
+La escritura del ámbito nuevo exige permiso efectivo de edición de Gastos
+y valida el tenant del destino. En móvil este ámbito es de consulta. Las
+acciones antiguas que infieren el ámbito desde el embarque no pueden
+convertir un gasto general a operativo. El gasto de embarque, el operativo
+y el cierre de alertas de China mantienen sus contratos. Por contabilizar
+incluye hallazgos del ámbito nuevo y enlaza a su pestaña en el mes Caracas.
+
+**Operación de la migración.** Instalar 0580 y recargar el catálogo de
+PostgREST antes de activar una imagen que lee el ámbito. La aplicación
+oculta la opción o rechaza la escritura mientras las columnas no estén
+disponibles. Gastos de embarque y operativo siguen activos. Una vez que
+haya gastos `container`, conservar una versión de lectura que reconozca
+el ámbito al revertir la aplicación. Una versión previa de Por
+contabilizar rechaza ese valor y requiere un plan de reversión compatible.
+La instalación y cualquier cambio de imagen siguen sus autorizaciones
+nominales. La migración no transforma registros históricos.
+
+**Allowlist exacta de esta adenda**
+
+- `app/m/erp/_components/MobileErpClient.tsx`
+- `app/m/erp/__tests__/fechas-caracas.test.ts`
+- `app/m/erp/actions.ts`
+- `app/studio/(app)/gastos/__tests__/fechas-caracas.test.ts`
+- `app/studio/(app)/gastos/_components/ExpenseDrawer.destino.test.tsx`
+- `app/studio/(app)/gastos/_components/ExpenseDrawer.tsx`
+- `app/studio/(app)/gastos/_components/GastosClient.tsx`
+- `app/studio/(app)/gastos/_components/GastosKpis.tsx`
+- `app/studio/(app)/gastos/actions.ts`
+- `app/studio/(app)/gastos/page.tsx`
+- `lib/i18n/es-VE/expenses.ts`
+- `lib/i18n/zh-CN/expenses.ts`
+- `lib/studio/__tests__/expense-queries-caracas.test.ts`
+- `lib/studio/accounting/__tests__/libro-control-queries.test.ts`
+- `lib/studio/accounting/libro-control-queries.ts`
+- `lib/studio/asistente/contenido/guias/expenses.ts`
+- `lib/studio/expense-queries.ts`
+- `lib/studio/expense-types.ts`
+- `supabase/migrations/0580_gastos_destino_contenedor.sql`
+- `supabase/migrations-baseline.json`
+- `supabase/pending-migration-symbol-declarations.json`
+- `docs/specs/0039-gastos-cn-alertas/spec.md`
+- `.agents/handoffs/finanzas-gastos-contenedor.md`

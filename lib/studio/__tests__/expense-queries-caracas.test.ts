@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { computeExpenseKpis, listMonthExpensesForExport, listTenantExpenses, listShipmentsForPicker, sumMyExpensesTodayUsd } from "../expense-queries";
 
-type Row = { id: string; occurred_at: string; amount_usd: number; scope: string; deleted_at: string | null };
+type Row = { id: string; occurred_at: string; amount_usd: number; scope: string; deleted_at: string | null; consolidations?: { ref: string }; shipments?: { code: string } };
 /** Ejecuta filtros/paginación sobre filas sintéticas; el agregador real no se simula. */
 function db(rows: Row[], pageLimit = Infinity) {
   return { from: () => {
@@ -50,7 +50,7 @@ describe("C1 · gastos en intervalos Caracas", () => {
     ]);
     expect((await listTenantExpenses(client, { scope: "shipment" })).map(r => r.id)).toEqual(["start", "end-1"]);
     expect((await listMonthExpensesForExport(client, "2026-10")).map(r => r.id)).toEqual(["start", "end-1"]);
-    expect(await computeExpenseKpis(client, "2026-10")).toEqual({ shipmentTotalUsd: 31, externalTotalUsd: 0, count: 2 });
+    expect(await computeExpenseKpis(client, "2026-10")).toEqual({ shipmentTotalUsd: 31, externalTotalUsd: 0, containerTotalUsd: 0, count: 2 });
   });
   it.each(["2026-13", "2026-00", "2026-2", "", "2026-02-30"])("mes inválido no se normaliza: %j", async month => {
     await expect(listMonthExpensesForExport(db([]), month)).rejects.toThrow();
@@ -69,4 +69,22 @@ it("el selector de gastos conserva embarques anteriores a los 200 más recientes
   const result = await listShipmentsForPicker(client);
   expect(result).toHaveLength(202);
   expect(result.at(-1)?.id).toBe("envio-201");
+});
+
+it("separa el total y la referencia real del contenedor de los gastos históricos", async () => {
+  const timestamp = "2026-10-21T04:00:00Z";
+  const client = db([
+    { ...row("gasto-c", timestamp, 10, "container"), consolidations: { ref: "CONT-64" } },
+    { ...row("gasto-e", timestamp, 20, "shipment"), shipments: { code: "DTD-A001" } },
+    row("gasto-o", timestamp, 30, "external"),
+    { ...row("gasto-anulado", timestamp, 40, "container"), deleted_at: timestamp },
+  ]);
+  expect(await computeExpenseKpis(client, "2026-10")).toEqual({
+    shipmentTotalUsd: 20, externalTotalUsd: 30, containerTotalUsd: 10, count: 3,
+  });
+  expect(await listMonthExpensesForExport(client, "2026-10")).toMatchObject([
+    { id: "gasto-c", scope: "container", container_ref: "CONT-64", shipment_code: null },
+    { id: "gasto-e", scope: "shipment", container_ref: null, shipment_code: "DTD-A001" },
+    { id: "gasto-o", scope: "external", container_ref: null, shipment_code: null },
+  ]);
 });

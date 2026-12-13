@@ -14,10 +14,12 @@ export const expenses: ExpensesDict = {
   "expenses.exporting": "导出中…",
 
   // ── 标签页 ───────────────────────────────────────────────
+  "expenses.tab.container": "按集装箱",
   "expenses.tab.shipment": "按货运",
   "expenses.tab.external": "运营开支",
 
   // ── KPIs ─────────────────────────────────────────────────
+  "expenses.kpi.container_total": "按集装箱",
   "expenses.kpi.month_total_usd": "本月合计 (USD)",
   "expenses.kpi.month_total_sub": "已折算为美元",
   "expenses.kpi.shipment_total": "按货运",
@@ -29,6 +31,7 @@ export const expenses: ExpensesDict = {
   "expenses.filter.search_label": "搜索",
   "expenses.filter.search_ph": "编号、备注、供应商…",
   "expenses.filter.month_label": "月份",
+  "expenses.table.col_container": "集装箱",
   "expenses.table.col_code": "编号",
   "expenses.table.col_date": "日期",
   "expenses.table.col_shipment": "货运",
@@ -43,6 +46,8 @@ export const expenses: ExpensesDict = {
   "expenses.table.view_receipt": "查看凭证",
 
   // ── 空状态 ───────────────────────────────────────────────
+  "expenses.empty.container_desc": "此处显示集装箱的共同费用。",
+  "expenses.empty.container_title": "暂无集装箱整体费用",
   "expenses.empty.shipment_title": "暂无货运费用",
   "expenses.empty.shipment_desc":
     "此处显示与货运相关的费用，如运输费和海关费用。",
@@ -55,12 +60,18 @@ export const expenses: ExpensesDict = {
   "expenses.drawer.title": "新建费用",
   "expenses.drawer.edit_title": "编辑费用",
   "expenses.drawer.step1_legend": "这是哪种费用？",
+  "expenses.scope.container_desc": "用于整个集装箱的费用，如本地运输或海关费用。",
+  "expenses.scope.container": "集装箱整体费用",
   "expenses.scope.shipment": "货运费用",
   "expenses.scope.shipment_desc": "归属于某次货运：本地运输、海关等。",
   "expenses.scope.external": "运营开支",
   "expenses.scope.external_desc": "办公室/仓库开支：租金、水电、工资。",
 
   // ── 抽屉 · 字段 ──────────────────────────────────────────
+  "expenses.field.expense_client_retained": "原关联客户",
+  "expenses.field.expense_client_none": "不归属任何客户",
+  "expenses.field.expense_client": "费用归属客户（可选）",
+  "expenses.field.container_retained": "原关联集装箱",
   "expenses.field.container": "集装箱",
   "expenses.field.container_ph": "选择集装箱…",
   "expenses.field.without_container": "未分配集装箱的货运",

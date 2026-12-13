@@ -14,7 +14,7 @@ import { createExpenseAction, updateExpenseAction } from "../actions";
 
 const tenant = "tenant-c1", expense = "expense-c1";
 type Row = Record<string, unknown>;
-function setup(options: { settings?: Row[]; entries?: Row[]; transportEntries?: unknown[]; origin?: Row[]; shipments?: Row[]; errorTable?: string; errorCode?: string; crossMidnight?: boolean } = {}) {
+function setup(options: { settings?: Row[]; entries?: Row[]; transportEntries?: unknown[]; origin?: Row[]; shipments?: Row[]; consolidations?: Row[]; clientMatch?: boolean; staleSchema?: boolean; lostInsert?: boolean; errorTable?: string; errorCode?: string; crossMidnight?: boolean } = {}) {
   const mutations: { table: string; patch: Row }[] = [];
   const reads: { table: string; filters: [string, unknown][]; columns: string }[] = [];
   const original = { id: expense, tenant_id: tenant, deleted_at: null, expense_code: "G-C1", amount_usd: 10.25, account_id: "cost", method: "cash", shipment_id: null, occurred_at: "2026-10-21T02:30:00Z" };
@@ -23,20 +23,32 @@ function setup(options: { settings?: Row[]; entries?: Row[]; transportEntries?: 
     user_tenants: [{ tenant_id: tenant }], accounts: [{ id: "cost", is_postable: true }],
     expenses: options.origin ?? [original],
     shipments: options.shipments ?? [],
+    consolidations: options.consolidations ?? [],
     accounting_settings: options.settings ?? [{ tenant_id: tenant, closing_date: null }],
     journal_entries: options.entries ?? [live],
   };
-  const rpc = vi.fn(async () => ({ data: "G-2026-0001", error: null }));
+  const rpc = vi.fn(async (name: string) => ({
+    data: name === "expense_container_client_matches" ? options.clientMatch ?? true : "G-2026-0001", error: null,
+  }));
   const upload = vi.fn(async () => ({ error: null }));
+  const remove = vi.fn();
   const client = {
     auth: { getUser: async () => ({ data: { user: { id: "actor-c1" } }, error: null }) }, rpc,
-    storage: { from: () => ({ upload, remove: vi.fn() }) },
+    storage: { from: () => ({ upload, remove }) },
     from(table: string) {
       let patch: Row | null = null, columns = "*", limit = Infinity;
       const filters: [string, unknown][] = [];
       const execute = () => {
-        if (patch) { mutations.push({ table, patch }); return { data: [{ ...original, ...patch }], error: null }; }
+        if (patch) {
+          mutations.push({ table, patch });
+          return options.lostInsert
+            ? { data: null, error: { code: "", message: "se perdió la respuesta del alta" } }
+            : { data: [{ ...original, ...patch }], error: null };
+        }
         reads.push({ table, filters: [...filters], columns });
+        if (options.staleSchema && table === "expenses" && columns.includes("expense_consolidation_id")) {
+          return { data: null, error: { code: "42703", message: "falta una columna de Gastos" } };
+        }
         if (table === options.errorTable) return { data: null, error: { code: options.errorCode ?? "PGRST205", message: "synthetic failure" } };
         // Account code lookup is a synthetic seeded account; all domain filters
         // on origins/config/journals are actually applied and observed.
@@ -59,7 +71,7 @@ function setup(options: { settings?: Row[]; entries?: Row[]; transportEntries?: 
   io.client.mockResolvedValue(client);
   io.admin.current = client;
   io.guard.mockImplementation(async () => { if (options.crossMidnight) vi.setSystemTime(new Date("2026-10-21T04:00:00Z")); return null; });
-  return { mutations, reads, rpc, upload, original, live };
+  return { mutations, reads, rpc, upload, remove, original, live };
 }
 function form(amount = "20.25") {
   const f = new FormData();
@@ -197,5 +209,74 @@ describe("destino del gasto web", () => {
     expect(state.reads.some(({ table }) => table === "shipments")).toBe(false);
     expect(await updateExpenseAction(expense, {}, shippingForm("", "envio-otro"))).toMatchObject({ error: expect.stringMatching(/contenedor/) });
     expect(state.mutations).toHaveLength(1);
+  });
+});
+
+describe("destino general de contenedor", () => {
+  const consolidation = { id: "c64", tenant_id: tenant, deleted_at: null };
+
+  function containerForm({ client, billable }: { client?: string; billable?: boolean } = {}) {
+    const data = form("10.25");
+    data.set("scope", "container");
+    data.set("expense_consolidation_id", consolidation.id);
+    if (client) data.set("expense_client_id", client);
+    if (billable) data.set("billable", "true");
+    return data;
+  }
+
+  it("registra un gasto general sin embarque ni cliente y entrega el asiento habitual", async () => {
+    const state = setup({ consolidations: [consolidation] });
+    expect(await createExpenseAction({}, containerForm())).toMatchObject({ ok: true });
+    expect(state.mutations[0].patch).toMatchObject({
+      scope: "container", expense_consolidation_id: consolidation.id, shipment_id: null, expense_client_id: null, billable: false,
+    });
+    expect(state.rpc.mock.calls.map(([name]) => name)).toEqual(["next_expense_code"]);
+    expect(io.post).toHaveBeenCalledOnce();
+  });
+
+  it("comprueba la atribución antes de pedir el correlativo", async () => {
+    const state = setup({ consolidations: [consolidation] });
+    expect(await createExpenseAction({}, containerForm({ client: "cliente-c64" }))).toMatchObject({ ok: true });
+    expect(state.rpc.mock.calls.map(([name]) => name)).toEqual(["expense_container_client_matches", "next_expense_code"]);
+    expect(state.mutations[0].patch).toMatchObject({ expense_client_id: "cliente-c64", billable: false });
+  });
+
+  it("rechaza cliente ajeno y cobro antes de crear el gasto", async () => {
+    const state = setup({ consolidations: [consolidation], clientMatch: false });
+    expect(await createExpenseAction({}, containerForm({ client: "cliente-ajeno" }))).toMatchObject({ error: expect.any(String) });
+    expect(await createExpenseAction({}, containerForm({ billable: true }))).toMatchObject({ fieldErrors: { billable: expect.any(String) } });
+    expect(state.rpc.mock.calls.map(([name]) => name)).toEqual(["expense_container_client_matches"]);
+    expect(state.upload).not.toHaveBeenCalled();
+    expect(state.mutations).toEqual([]);
+    expect(io.post).not.toHaveBeenCalled();
+  });
+
+  it("rechaza contenedor ajeno y esquema sin 0580 sin correlativo", async () => {
+    const foreign = setup({ consolidations: [{ ...consolidation, tenant_id: "otro" }] });
+    expect(await createExpenseAction({}, containerForm())).toMatchObject({ error: expect.any(String) });
+    expect(foreign.rpc).not.toHaveBeenCalled();
+    const stale = setup({ staleSchema: true });
+    expect(await createExpenseAction({}, containerForm())).toMatchObject({ error: expect.stringMatching(/todavía no está disponible/) });
+    expect(stale.rpc).not.toHaveBeenCalled();
+    expect(await createExpenseAction({}, form())).toMatchObject({ ok: true });
+    expect(stale.mutations).toHaveLength(1);
+  });
+
+  it("conserva el recibo si la respuesta del alta se pierde", async () => {
+    const state = setup({ consolidations: [consolidation], lostInsert: true });
+    const data = containerForm();
+    data.set("receipt", new File(["recibo ficticio"], "recibo.png", { type: "image/png" }));
+    expect(await createExpenseAction({}, data)).toMatchObject({ error: "se perdió la respuesta del alta" });
+    expect(state.upload).toHaveBeenCalledOnce();
+    expect(state.mutations[0].patch).toHaveProperty("receipt_path", "tenant-c1/actor-c1/G-2026-0001.png");
+    expect(state.remove).not.toHaveBeenCalled();
+  });
+
+  it("conserva la atribución histórica al editar con el mismo destino", async () => {
+    const previous = setup().original;
+    const state = setup({ origin: [{ ...previous, scope: "container", expense_consolidation_id: consolidation.id, expense_client_id: "cliente-histórico" }], clientMatch: false });
+    expect(await updateExpenseAction(expense, {}, containerForm({ client: "cliente-histórico" }))).toMatchObject({ ok: true });
+    expect(state.rpc).not.toHaveBeenCalled();
+    expect(state.mutations[0]?.patch).toMatchObject({ expense_consolidation_id: consolidation.id, expense_client_id: "cliente-histórico" });
   });
 });

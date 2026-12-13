@@ -27,6 +27,7 @@ import {
 } from "@/lib/studio/expense-alerts-queries";
 import {
   listMonthExpensesForExport,
+  expenseContainerSchemaAvailable,
   resolveExpenseAccountId,
   signReceiptUrls,
 } from "@/lib/studio/expense-queries";
@@ -96,6 +97,8 @@ function parseExpenseForm(formData: FormData): Partial<CreateExpenseInput> {
     scope: (formData.get("scope") as ExpenseScope) || "shipment",
     method: (formData.get("method") as ExpenseMethod) || "cash",
     shipment_id: (formData.get("shipment_id") as string | null) || null,
+    expense_consolidation_id: (formData.get("expense_consolidation_id") as string | null) || null,
+    expense_client_id: (formData.get("expense_client_id") as string | null) || null,
     note: (formData.get("note") as string | null) || null,
     location: (formData.get("location") as string | null) || null,
     billable:
@@ -107,6 +110,9 @@ type ExpenseOrigin = {
   id: string; tenant_id: string; deleted_at: null; expense_code: string;
   amount_usd: number; account_id: string | null; method: ExpenseMethod; occurred_at: string;
   shipment_id: string | null;
+  scope?: ExpenseScope;
+  expense_consolidation_id?: string | null;
+  expense_client_id?: string | null;
 };
 const HISTORY_UNAVAILABLE = "No pudimos comprobar el origen, el cierre o los asientos del gasto. No cambiamos el gasto ni su asiento. Reintenta o consulta a contabilidad. Código: GASTO-HISTORIA.";
 
@@ -142,6 +148,35 @@ async function expenseDestinationDenial(
   return null;
 }
 
+const CONTAINER_SCHEMA_UNAVAILABLE = "El gasto general de contenedor todavía no está disponible en esta instalación.";
+
+async function containerExpenseDenial(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  tenantId: string,
+  input: CreateExpenseInput,
+): Promise<string | null> {
+  const { data, error } = await supabase.from("consolidations").select("id")
+    .eq("id", input.expense_consolidation_id).eq("tenant_id", tenantId).is("deleted_at", null).maybeSingle();
+  if (error || data?.id !== input.expense_consolidation_id) return "El contenedor elegido ya no está disponible.";
+  if (input.expense_client_id) {
+    const { data: validClient, error: clientError } = await supabase.rpc("expense_container_client_matches", {
+      p_tenant_id: tenantId,
+      p_container_id: input.expense_consolidation_id,
+      p_client_id: input.expense_client_id,
+    });
+    if (clientError || validClient !== true) {
+      return "El cliente no está disponible para el contenedor elegido.";
+    }
+  }
+  return null;
+}
+
+function containerExpenseFields(input: CreateExpenseInput) {
+  return input.scope === "container"
+    ? { expense_consolidation_id: input.expense_consolidation_id, expense_client_id: input.expense_client_id }
+    : {};
+}
+
 export async function createExpenseAction(
   _prev: ExpenseActionState,
   formData: FormData,
@@ -163,6 +198,12 @@ export async function createExpenseAction(
     .select("tenant_id")
     .maybeSingle<{ tenant_id: string }>();
   if (!link?.tenant_id) return { errorCode: "tenant_unresolved" };
+
+  if (input?.scope === "container") {
+    if (!(await expenseContainerSchemaAvailable(supabase))) return { error: CONTAINER_SCHEMA_UNAVAILABLE };
+    const denial = await containerExpenseDenial(supabase, link.tenant_id, input);
+    if (denial) return { error: denial };
+  }
 
   if (input?.shipment_id) {
     const destinationDenial = await expenseDestinationDenial(
@@ -238,6 +279,7 @@ export async function createExpenseAction(
       scope: input!.scope,
       method: input!.method,
       shipment_id: input!.shipment_id,
+      ...containerExpenseFields(input!),
       note: input!.note,
       location: input!.location,
       billable: input!.billable,
@@ -248,7 +290,10 @@ export async function createExpenseAction(
     .single<{ id: string; occurred_at: string }>();
 
   if (insertErr || !insertedExp) {
-    if (receiptPath) await supabase.storage.from(RECEIPT_BUCKET).remove([receiptPath]);
+    // Si se perdió la respuesta del alta general, el gasto ya puede tener esta evidencia.
+    if (receiptPath && input!.scope !== "container") {
+      await supabase.storage.from(RECEIPT_BUCKET).remove([receiptPath]);
+    }
     return { errorCode: "internal_error", error: insertErr?.message };
   }
 
@@ -307,8 +352,13 @@ export async function updateExpenseAction(
   let entryDate: string;
   let changed: boolean;
   try {
+    const containerScope = input!.scope === "container";
+    if (containerScope && !(await expenseContainerSchemaAvailable(supabase))) {
+      return { error: CONTAINER_SCHEMA_UNAVAILABLE };
+    }
+    const columns = "id, tenant_id, deleted_at, expense_code, amount_usd, account_id, method, occurred_at, shipment_id, scope";
     const { data: origins, error: originError } = await supabase.from("expenses")
-      .select("id, tenant_id, deleted_at, expense_code, amount_usd, account_id, method, occurred_at, shipment_id")
+      .select<string, Omit<ExpenseOrigin, "amount_usd"> & { amount_usd: unknown }>(columns + (containerScope ? ", expense_consolidation_id, expense_client_id" : ""))
       .eq("id", id).eq("tenant_id", tenantId).is("deleted_at", null).limit(2);
     if (originError || !Array.isArray(origins) || origins.length !== 1) return { error: HISTORY_UNAVAILABLE };
     const origin = origins[0];
@@ -320,7 +370,15 @@ export async function updateExpenseAction(
       || (origin.account_id !== null && typeof origin.account_id !== "string")
       || !["cash", "card", "transfer", "usdt"].includes(origin.method)
       || typeof origin.occurred_at !== "string") return { error: HISTORY_UNAVAILABLE };
-    oldExp = origin as ExpenseOrigin;
+    oldExp = { ...origin, amount_usd: Number(origin.amount_usd) };
+    if (containerScope !== (oldExp.scope === "container")) {
+      return { error: "El ámbito de un gasto de contenedor no se puede cambiar." };
+    }
+    if (containerScope && (input!.expense_consolidation_id !== oldExp.expense_consolidation_id
+      || input!.expense_client_id !== oldExp.expense_client_id)) {
+      const denial = await containerExpenseDenial(supabase, tenantId, input!);
+      if (denial) return { error: denial };
+    }
     const selectedContainer = formData.get("expense_container_id");
     if (input?.shipment_id && (selectedContainer || input.shipment_id !== oldExp.shipment_id)) {
       const destinationDenial = await expenseDestinationDenial(
@@ -371,6 +429,7 @@ export async function updateExpenseAction(
       scope: input!.scope,
       method: input!.method,
       shipment_id: input!.shipment_id,
+      ...containerExpenseFields(input!),
       note: input!.note,
       location: input!.location,
       billable: input!.billable,
@@ -529,7 +588,7 @@ export async function exportExpensesCsvAction(
         csvCell(r.expense_code),
         csvCell(fechaCaracas(r.occurred_at)),
         csvCell(r.scope),
-        csvCell(r.shipment_code),
+        csvCell(r.scope === "container" ? r.container_ref : r.shipment_code),
         csvCell(categoryLabel(r.category, locale)),
         csvCell(r.note),
         csvCell(r.location),

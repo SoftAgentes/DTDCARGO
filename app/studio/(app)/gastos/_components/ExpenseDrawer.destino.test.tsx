@@ -90,3 +90,47 @@ describe("destino del gasto de embarque", () => {
     expect(screen.getByText("Se conserva el embarque registrado en este gasto.")).toBeInTheDocument();
   });
 });
+
+describe("destino general de contenedor", () => {
+  it("permite un gasto general aunque no haya embarques ni clientes para consultar", async () => {
+    const user = mount({
+      forceScope: "container",
+      shipments: [],
+      containerPicker: {
+        containers: [{ id: "c64", label: "Contenedor 64" }],
+        containerByShipment: {},
+        shipmentAssignmentsAvailable: false,
+      },
+    });
+    await user.selectOptions(screen.getByRole("combobox", { name: "Contenedor" }), "c64");
+    expect(screen.queryByRole("combobox", { name: /Cliente para atribución/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("combobox", { name: /^Embarque/ })).not.toBeInTheDocument();
+  });
+
+  it("muestra solo contenedores en el destino y limita la atribución al elegido", async () => {
+    const user = mount({
+      forceScope: undefined,
+      generalAvailable: true,
+      containerPicker: {
+        ...containerPicker,
+        clientsByContainer: {
+          c64: [{ id: "cliente-a", markbox: "DTD-A116" }],
+          c60: [{ id: "cliente-b", markbox: "DTD-B202" }],
+        },
+      },
+    });
+    await user.click(screen.getByRole("button", { name: /Gasto general de contenedor/ }));
+    const container = screen.getByRole("combobox", { name: "Contenedor" });
+    expect(options(container)).toEqual(["Elige el contenedor…", "Contenedor 64", "Contenedor 60"]);
+    expect(screen.queryByRole("combobox", { name: /Cliente para atribución/ })).not.toBeInTheDocument();
+    await user.selectOptions(container, "c64");
+    const client = screen.getByRole("combobox", { name: /Cliente para atribución/ });
+    expect(options(client)).toEqual(["Sin atribuir a un cliente", "DTD-A116"]);
+    await user.selectOptions(client, "cliente-a");
+    await user.selectOptions(container, "c60");
+    expect(options(client)).toEqual(["Sin atribuir a un cliente", "DTD-B202"]);
+    expect(client).toHaveValue("");
+    expect(screen.queryByRole("combobox", { name: /^Embarque/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("checkbox", { name: "Cobrable al cliente" })).not.toBeInTheDocument();
+  });
+});
