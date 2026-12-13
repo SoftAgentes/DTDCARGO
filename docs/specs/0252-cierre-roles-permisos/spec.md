@@ -109,6 +109,26 @@ magic-link del portal.
 `LoginForm.tsx`: el link "¿Olvidaste tu contraseña?" apunta ahí en vez de al
 `mailto:`.
 
+#### Adenda de ejecución · Acceso anónimo exacto
+
+El proxy admite `GET /studio/login/recuperar` sin sesión y permite la
+server action del formulario en el mismo pathname. Las rutas vecinas
+siguen pasando por la guarda de sesión. Con sesión, el login conserva su
+redirección a `/studio/resumen` y la recuperación sigue disponible.
+El modo mantenimiento se evalúa antes de resolver la sesión. Ficha DTD y el
+cierre de Chatwoot conservan sus excepciones existentes.
+
+La acción mantiene el throttle, el mensaje genérico y la emisión del enlace
+`/acceso/[token]` de SDD-0250. La validación usa identidades ficticias y un
+doble local, con el envío de correo comprobado solo mediante mock.
+
+**Allowlist exacta de esta adenda**
+
+- `proxy.ts`
+- `lib/runtime/__tests__/proxy-recuperacion.test.ts`
+- `docs/specs/0252-cierre-roles-permisos/spec.md`
+- `.agents/handoffs/studio-recuperacion-publica-0250.md`
+
 ## Fuera de alcance
 
 - Overrides por usuario (matriz) — sigue descartado por SDD-0139.
