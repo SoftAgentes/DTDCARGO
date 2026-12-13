@@ -129,6 +129,21 @@ doble local, con el envío de correo comprobado solo mediante mock.
 - `docs/specs/0252-cierre-roles-permisos/spec.md`
 - `.agents/handoffs/studio-recuperacion-publica-0250.md`
 
+#### Adenda de ejecución · Búsqueda de la cuenta en Auth
+
+La recuperación busca el correo normalizado por coincidencia exacta en las
+páginas de Auth. Avanza por número de página y se acota al total recibido al
+iniciar la búsqueda. Si no encuentra la cuenta o la consulta falla, conserva
+el mismo acuse genérico y no genera un enlace. La cuenta encontrada sigue
+sujeta al límite por origen y al requisito de membresía activa.
+
+**Allowlist exacta de esta adenda**
+
+- `app/studio/(auth)/login/recuperar/actions.ts`
+- `app/studio/(auth)/login/recuperar/__tests__/actions.test.ts`
+- `docs/specs/0252-cierre-roles-permisos/spec.md`
+- `.agents/handoffs/studio-recuperacion-paginacion-0252.md`
+
 ## Fuera de alcance
 
 - Overrides por usuario (matriz) — sigue descartado por SDD-0139.
