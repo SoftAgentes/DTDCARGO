@@ -55,6 +55,10 @@ jobs:
       - name: Instalar dependencias desde el lockfile
         run: pnpm install --frozen-lockfile
 
+      - name: Instalar Chromium efímero
+        # El perfil sintético de cobros abre Chromium en Vitest.
+        run: pnpm exec playwright install --with-deps chromium
+
       - name: ESLint
         run: pnpm lint
 

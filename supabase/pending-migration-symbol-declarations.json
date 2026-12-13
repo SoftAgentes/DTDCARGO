@@ -7,5 +7,40 @@
     "degradar sin romper. Los sitios y fragmentos son verificados contra el árbol y no se infieren",
     "de try/catch. Elimina la declaración cuando la migración deje de estar pendiente."
   ],
-  "degradations": []
+  "degradations": [
+    {
+      "id": "cobro-manual-idempotente-0578",
+      "migration": "0578_cobro_manual_idempotente",
+      "primarySymbol": "registrar_cobro_manual_idempotente",
+      "symbols": [
+        {
+          "name": "registrar_cobro_manual_idempotente",
+          "kind": "function",
+          "callSites": ["lib/studio/collections/cobro-manual-servidor.ts:67"]
+        },
+        {
+          "name": "constancia_cobro_manual",
+          "kind": "function",
+          "callSites": ["lib/studio/collections/cobro-manual-servidor.ts:105"]
+        }
+      ],
+      "evidence": [
+        {
+          "site": "lib/studio/collections/cobro-manual-servidor.ts:77",
+          "contains": "return mensaje ? rechazo(mensaje) : incierto;",
+          "degradation": "La RPC ausente o el catálogo desactualizado dejan la operación incierta y no invocan el escritor nominal."
+        },
+        {
+          "site": "lib/studio/collections/cobro-manual-servidor.ts:108",
+          "contains": "const recibo = !error && comprobarConstancia",
+          "degradation": "Una constancia no disponible devuelve null. El control conserva la clave y el bloqueo del nuevo pago."
+        },
+        {
+          "site": "lib/studio/collections/cobro-manual-sesion.ts:143",
+          "contains": "actualizar(incierta());",
+          "degradation": "La consulta inconclusa conserva el intento en el mismo estado de incertidumbre, incluso al recargar."
+        }
+      ]
+    }
+  ]
 }
