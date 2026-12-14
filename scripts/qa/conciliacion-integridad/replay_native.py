@@ -1,9 +1,10 @@
-"""Ensaya el borrador de Conciliación en un clúster PostgreSQL aislado por libpq."""
+"""Ensaya la migración 0583 en un clúster PostgreSQL aislado por libpq."""
 
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import ExitStack, contextmanager
 import ctypes
+import hashlib
 import importlib.util
 import json
 from pathlib import Path
@@ -17,10 +18,8 @@ from uuid import UUID
 BASE = "6e79fdcfee36b803540efa0d3d21a8fa36ababf5"
 COMPRAS = "4b58883849867a973f62f01a5dcd6b894636cf71"
 COBROS = "9d4b2463a1e6109e68f9bf5af6000f9c027dbd43"
-CANDIDATO = "122c15038029d2ab344ea3ab3de14665abb74971"
 SOPORTE = "bed03ef0c66224bfe929191706d83c5f7b9f63de"
 RUTA_SOPORTE = "scripts/qa/tesoreria-cuenta-pagadora/replay_native.py"
-RUTA_GUARDAS = "scripts/qa/conciliacion-integridad/guardas-borrador.sql"
 RUTA_0583 = "supabase/migrations/0583_integridad_conciliacion_bancaria.sql"
 RUTA_0577 = "supabase/migrations/0577_recepcion_compra_cxp_atomica.sql"
 RUTA_0579 = "supabase/migrations/0579_causacion_anulacion_compra_cxp.sql"
@@ -95,6 +94,51 @@ def confirmar(sql, consulta, esperado, caso):
 
 def estado_json(campo, esperado):
     return lambda valor: isinstance(valor, dict) and valor.get(campo) == esperado
+
+
+def comprobar_borrador(sql, caso, esperado):
+    asiento = sql_uuid(sql(f"select asiento from conciliacion_test.casos where nombre = '{caso}'"))
+    confirmar(sql, f"select jsonb_build_object("
+              f"'cabeceras',(select count(*) from public.journal_entries where id = {asiento}),"
+              f"'lineas',(select count(*) from public.journal_lines where entry_id = {asiento}),"
+              f"'auditoria',(select count(*) from public.entity_audit_log"
+              f" where entity_id = {asiento} and event_type = 'journal_entry_deleted'),"
+              f"'vinculos',(select count(*) from public.bank_statement_lines where matched_entry_id = {asiento}))",
+              esperado, caso)
+    return asiento
+
+
+def borrar_borrador(asiento):
+    return (f"with borrado as (delete from public.journal_entries where id = {asiento} returning id) "
+            "select count(*) from borrado")
+
+
+def probar_borradores(sql, conexion, instantanea):
+    borrado = {"cabeceras": 0, "lineas": 0, "auditoria": 1, "vinculos": 0}
+    intacto = {"cabeceras": 1, "lineas": 2, "auditoria": 0, "vinculos": 0}
+    ligado = dict(intacto, vinculos=1)
+    for caso, aislamiento in (("borrador-rc", "read committed"), ("borrador-rr", "repeatable read")):
+        asiento = comprobar_borrador(sql, caso, intacto)
+        with conexion() as (_, actor):
+            actor(f"begin isolation level {aislamiento}")
+            confirmar(actor, borrar_borrador(asiento), "1", f"{caso}/DELETE manual sin 25000")
+            actor("commit")
+        comprobar_borrador(sql, caso, borrado)
+
+    asiento = comprobar_borrador(sql, "borrador-legado", ligado)
+    with conexion() as (_, actor):
+        actor("begin isolation level repeatable read")
+        confirmar(actor, borrar_borrador(asiento), REVERTIR, "borrador histórico ligado")
+        actor("rollback")
+    comprobar_borrador(sql, "borrador-legado", ligado)
+
+    asiento = comprobar_borrador(sql, "borrador-legado-tardio", ligado)
+    comprobar_borrador(instantanea, "borrador-legado-tardio", intacto)
+    confirmar(instantanea, borrar_borrador(asiento), lambda resultado:
+              isinstance(resultado, tuple) and resultado[0] == "40001", "FK bajo snapshot anterior al vínculo")
+    instantanea("rollback")
+    comprobar_borrador(sql, "borrador-legado-tardio", ligado)
+    print("CONCILIACION_BORRADORES_OK RC/RR con CASCADE y auditoría, dos vínculos históricos preservados", flush=True)
 
 
 def carrera(sql, abrir, nombre, primera, segunda, final_primera="commit", espera_i3=False):
@@ -219,7 +263,7 @@ def main():
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("--pg-root", required=True, type=Path, help="Distribución completa PostgreSQL 17 de Windows")
     cli.add_argument("--preflight", action="store_true", help="Valida archivos y composición local sin iniciar servicios")
-    cli.add_argument("--migration-ref", help="Commit local con la 0583 de cuerpo idéntico al borrador ensayado")
+    cli.add_argument("--migration-ref", help="Commit local con la 0583 exacta que se quiere ensayar")
     args = cli.parse_args()
     origen = args.pg_root.resolve()
     necesarios = ("bin/postgres.exe", "bin/initdb.exe", "bin/pg_ctl.exe", "bin/libpq.dll",
@@ -236,31 +280,27 @@ def main():
         nativo = importar_soporte(temporal)
         compras = temporal / "compras"
         cobros = temporal / "cobros"
-        candidato = temporal / "candidato"
         preinstalacion = f"{nativo.FIXTURES}/recepcion-real-preinstalacion.sql"
         compatibilidad = f"{nativo.FIXTURES}/recepcion-real-compatibilidad.sql"
         nativo.git_extraer(RAIZ, COMPRAS, compras, [preinstalacion, compatibilidad, RUTA_0577, RUTA_0579,
                                                   f"{nativo.FIXTURES}/recepcion-esquema-real.py"])
         nativo.git_extraer(RAIZ, COBROS, cobros, [RUTA_0581])
-        nativo.git_extraer(RAIZ, CANDIDATO, candidato, [RUTA_GUARDAS])
         soporte = nativo.cargar_replay(compras)
         rutas = [compras / preinstalacion, compras / RUTA_0577, compras / compatibilidad, compras / RUTA_0579,
-                 cobros / RUTA_0581, candidato / RUTA_GUARDAS]
+                 cobros / RUTA_0581]
         exigir(all(ruta.is_file() for ruta in rutas), "Faltan entradas de la composición")
-        print(f"CONCILIACION_ENTRADAS base={BASE} compras={COMPRAS} cobros={COBROS} guardas={CANDIDATO} {version}", flush=True)
-        guardas_sql = rutas[5].read_text(encoding="utf-8")
+        revision = "worktree"
+        migracion_path = RAIZ / RUTA_0583
         if args.migration_ref:
             revision = subprocess.check_output(["git", "rev-parse", "--verify", "--end-of-options",
                                                 args.migration_ref + "^{commit}"], cwd=RAIZ, text=True).strip()
             migracion = temporal / "migracion"
             nativo.git_extraer(RAIZ, revision, migracion, [RUTA_0583])
-            migracion_sql = (migracion / RUTA_0583).read_text(encoding="utf-8")
-            cuerpo_ensayado = guardas_sql.partition("\nbegin;\n")[2].removesuffix("\n\ncommit;\n") + "\n"
-            comentario, _, cuerpo = migracion_sql.partition("\n")
-            exigir(comentario.startswith("-- ") and cuerpo == cuerpo_ensayado,
-                   "0583 difiere del cuerpo del borrador ensayado")
-            guardas_sql = f"begin;\n{migracion_sql}\ncommit;"
-            print(f"CONCILIACION_0583_CUERPO_IDENTICO {revision}", flush=True)
+            migracion_path = migracion / RUTA_0583
+        migracion_bytes = migracion_path.read_bytes()
+        guardas_sql = f"begin;\n{migracion_bytes.decode('utf-8')}\ncommit;"
+        print(f"CONCILIACION_ENTRADAS base={BASE} compras={COMPRAS} cobros={COBROS} {version}", flush=True)
+        print(f"CONCILIACION_0583 {revision} SHA256={hashlib.sha256(migracion_bytes).hexdigest()}", flush=True)
         if args.preflight:
             print("CONCILIACION_PREFLIGHT_OK", flush=True)
             return
@@ -293,11 +333,17 @@ def main():
         with conexion() as (conn, sql):
             exigir(Path(sql("show data_directory")).resolve() == Path(datos).resolve(), "Clúster ajeno")
             soporte.replay(lib, conn, base)
-            for indice, ruta_sql in enumerate(rutas[:5]):
+            for indice, ruta_sql in enumerate(rutas):
                 ddl = ruta_sql.read_text(encoding="utf-8")
                 sql(f"begin;\n{ddl}\ncommit;" if indice in (1, 3, 4) else ddl)
             sql(Path(__file__).with_name("fixture.sql").read_text(encoding="utf-8"))
-            sql(guardas_sql)
+            with conexion() as (_, instantanea):
+                instantanea("begin isolation level repeatable read")
+                instantanea("select count(*) from public.accounts")
+                sql("update public.bank_statement_lines l set matched_entry_id = c.asiento "
+                    "from conciliacion_test.casos c where c.nombre = 'borrador-legado-tardio' and l.id = c.movimiento")
+                sql(guardas_sql)
+                probar_borradores(sql, conexion, instantanea)
             probar(sql, como_contabilidad)
         print("CONCILIACION_REPLAY_OK", flush=True)
     print("CONCILIACION_CLUSTER_RETIRADO", flush=True)

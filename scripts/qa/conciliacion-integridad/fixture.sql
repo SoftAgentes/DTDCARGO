@@ -92,3 +92,23 @@ select movimiento, compras_test.id('conc-extracto'), compras_test.id('tenant'), 
 -- La 0167 admitía el vínculo a la CxP del mismo tenant, aun con asiento sin cuenta bancaria.
 update public.bank_statement_lines l set matched_entry_id = c.asiento, status = 'matched'
 from conciliacion_test.casos c where c.nombre = 'compra-legado' and l.id = c.movimiento;
+
+insert into public.journal_entries (id, tenant_id, entry_code, entry_date, status, source)
+select compras_test.id(caso), compras_test.id('tenant'), 'QA-' || caso, date '2026-12-01', 'borrador', 'manual'
+from unnest(array['borrador-rc', 'borrador-rr', 'borrador-legado', 'borrador-legado-tardio']) caso;
+
+insert into conciliacion_test.casos (nombre, asiento, movimiento)
+select caso, compras_test.id(caso), compras_test.id('conc-mov-' || caso)
+from unnest(array['borrador-rc', 'borrador-rr', 'borrador-legado', 'borrador-legado-tardio']) caso;
+
+insert into public.journal_lines (entry_id, account_id, debit, credit)
+select c.asiento, compras_test.id(p.cuenta), p.debe, p.haber
+from conciliacion_test.casos c cross join (values ('conc-banco', 40, 0), ('costo', 0, 40)) p(cuenta, debe, haber)
+where c.nombre like 'borrador-%';
+
+-- Con 0167 podían existir movimientos pendientes con vínculo a un borrador.
+insert into public.bank_statement_lines (id, statement_id, tenant_id, line_date, description, direction, amount, matched_entry_id)
+select movimiento, compras_test.id('conc-extracto'), compras_test.id('tenant'), date '2026-12-01',
+  'Movimiento ficticio previo a 0583', 'credit', 40,
+  case when nombre = 'borrador-legado' then asiento end
+from conciliacion_test.casos where nombre in ('borrador-legado', 'borrador-legado-tardio');

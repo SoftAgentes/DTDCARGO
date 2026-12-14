@@ -334,8 +334,26 @@ La igualdad de monto queda fuera del criterio de integridad.
 - `supabase/migrations/0583_integridad_conciliacion_bancaria.sql`
 
 El borrador original `scripts/qa/conciliacion-integridad/guardas-borrador.sql` permanece en el SHA
-de laboratorio y se retira del árbol vigente al promover su contenido a 0583. El replay admite
-el SHA original o la migración numerada y exige que su cuerpo SQL coincida byte por byte.
+de laboratorio. El replay instala el SQL exacto de 0583, informa su SHA256 y admite seleccionar un
+commit local para comprobar una versión anterior.
+
+### Borrado de borradores manuales
+
+Diario conserva el borrado físico de un borrador manual en READ COMMITTED y REPEATABLE READ, con la
+cascada de líneas y la auditoría D2 existentes. La guarda consulta los vínculos históricos visibles
+antes de permitir el borrado. La validación de Conciliación admite vínculos nuevos solo sobre
+cabeceras vivas y asentadas. Si una transacción REPEATABLE READ alcanza un vínculo histórico
+confirmado fuera de su snapshot, la FK de 0167 aborta el borrado con `40001` y conserva el vínculo.
+Las operaciones sobre cabeceras asentadas siguen sujetas a READ COMMITTED en la guarda de Diario.
+
+Rutas del ajuste
+
+- `.agents/handoffs/2026-12-14-conciliacion-0583-borradores.md`
+- `docs/specs/0105-conciliacion-bancaria/spec.md`
+- `scripts/qa/conciliacion-integridad/fixture.sql`
+- `scripts/qa/conciliacion-integridad/replay_native.py`
+- `supabase/migrations/0583_integridad_conciliacion_bancaria.sql`
+- `supabase/tests/0497_reverso_al_anular_factura_carrera.test.sql`
 
 ## Cierre del cajón al cargar el primer extracto
 

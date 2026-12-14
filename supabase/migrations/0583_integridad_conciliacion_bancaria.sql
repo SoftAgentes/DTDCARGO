@@ -71,12 +71,17 @@ begin
       return new;
     end if;
   end if;
-  if pg_catalog.current_setting('transaction_isolation') <> 'read committed' then
+  -- El borrado físico del borrador manual conserva su contrato en otros aislamientos.
+  -- Un borrador no admite vínculos nuevos. La FK también rechaza un vínculo histórico
+  -- confirmado fuera del snapshot si su acción referencial encuentra esa versión.
+  if pg_catalog.current_setting('transaction_isolation') <> 'read committed'
+     and not (tg_op = 'DELETE' and old.status = 'borrador' and old.source = 'manual') then
     raise exception 'La operación de Diario requiere una transacción READ COMMITTED.' using errcode = '25000';
   end if;
 
   -- PostgreSQL ya bloqueó la fila de Diario. Lee el vínculo sin bloquearlo ni volver a tomar i3.
-  -- La consulta volátil en READ COMMITTED alcanza un cruce que confirmó mientras el UPDATE esperó.
+  -- La consulta alcanza vínculos históricos visibles, incluso del borrador manual.
+  -- En READ COMMITTED también ve un cruce que confirmó mientras esperaba el UPDATE.
   if exists (select 1 from public.bank_statement_lines l where l.matched_entry_id = old.id) then
     raise exception 'Revierte primero la conciliación bancaria de este asiento.' using errcode = '23514';
   end if;
