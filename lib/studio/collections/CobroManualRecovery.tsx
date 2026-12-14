@@ -6,7 +6,8 @@ import { Aviso } from "@/app/studio/_components/ui/Aviso";
 import { fmtDocEnDolares } from "@/lib/shared/montos-en-dolares";
 import {
   CAMBIO_COBRO_MANUAL, idsDeCobrosGuardados, sesionDeCobro,
-  type ClaveCobro, type DatosCobro, type FacturaCobro, type IdentidadCobro, type IntentoCobro, type ModuloCobro,
+  type ClaveCobro, type DatosCobro, type EstadoPosteoCobro, type FacturaCobro,
+  type IdentidadCobro, type IntentoCobro, type ModuloCobro,
 } from "./cobro-manual-sesion";
 
 type SaldoCobro = { factura: FacturaCobro; saldo: number; moneda: string; tasa: number | null };
@@ -17,6 +18,7 @@ export type AccionesCobroManual = {
   enviar: (identidad: IdentidadCobro, intento: IntentoCobro) => Promise<unknown>;
   consultar: (identidad: IdentidadCobro, clave: ClaveCobro, factura: FacturaCobro) => Promise<unknown>;
   saldo: (identidad: IdentidadCobro, invoiceId: string) => Promise<SaldoCobro | null>;
+  recuperarAsiento: (identidad: IdentidadCobro, reciboId: string) => Promise<EstadoPosteoCobro>;
 };
 
 type Sesion = ReturnType<typeof sesionDeCobro>;
@@ -60,6 +62,9 @@ export function useCobroManual(factura: FacturaCobro, acciones: AccionesCobroMan
     },
     consultar: () => sesion?.consultar(acciones.modulo, transporte),
     reenviar: () => sesion?.reenviar(acciones.modulo, transporte),
+    recuperarAsiento: () => identidad && sesion
+      ? sesion.recuperarAsiento((reciboId) => acciones.recuperarAsiento(identidad, reciboId))
+      : undefined,
     nuevo: () => sesion?.nuevo(),
     leerSaldo,
     factura,
@@ -101,6 +106,16 @@ export function CobroManualRecovery({ control, permiteNuevo = false, permiteReen
   return <ConstanciaVisible control={control} estado={estado} permiteNuevo={permiteNuevo} />;
 }
 
+const MENSAJES_POSTEO: Readonly<Record<EstadoPosteoCobro, string>> = {
+  asentado: "Asiento registrado.",
+  pendiente: "Asiento por verificar.",
+  periodo_cerrado: "Asiento pendiente por cierre contable.",
+  pendiente_configuracion: "Asiento pendiente. Falta configurar el cierre contable.",
+  requiere_revision: "Contabilidad debe revisar el asiento.",
+  recibo_no_activo: "Consulta el recibo para verificar su estado.",
+  sin_permiso: "Tu rol no puede recuperar el asiento desde este módulo.",
+};
+
 function ConstanciaVisible({ control, estado, permiteNuevo }: {
   control: Control;
   estado: Extract<Control["estado"], { fase: "constancia" }>;
@@ -117,6 +132,7 @@ function ConstanciaVisible({ control, estado, permiteNuevo }: {
     return () => { vigente = false; };
   }, [leerSaldo, control.factura.id, control.factura.codigo]);
   const { recibo } = estado;
+  const mensajePosteo = estado.posteando ? "Verificando el asiento…" : estado.posteo && MENSAJES_POSTEO[estado.posteo];
   return (
     <div>
       <Aviso tono={recibo.estado === "voided" ? "atencion" : "info"} compacto>
@@ -126,11 +142,20 @@ function ConstanciaVisible({ control, estado, permiteNuevo }: {
           : recibo.codigo}
         {" · Saldo vigente "}{saldo ? fmtDocEnDolares(saldo.saldo, { currency: saldo.moneda, fx_rate: saldo.tasa }) : "por verificar"}
       </Aviso>
-      <button type="button" className="studio-btn studio-btn-secondary studio-btn-sm" onClick={() => void control.consultar()}>
+      {recibo.estado === "active" && mensajePosteo && <p role="status">{mensajePosteo}</p>}
+      <button type="button" className="studio-btn studio-btn-secondary studio-btn-sm"
+        onClick={() => void control.consultar()} disabled={estado.posteando}>
         Consultar recibo
       </button>
+      {recibo.estado === "active" && estado.posteo !== "asentado" && estado.posteo !== "sin_permiso" && (
+        <button type="button" className="studio-btn studio-btn-secondary studio-btn-sm"
+          onClick={() => void control.recuperarAsiento()} disabled={estado.posteando}>
+          Recuperar asiento
+        </button>
+      )}
       {permiteNuevo && saldo && saldo.saldo > 0 && (
-        <button type="button" className="studio-btn studio-btn-ghost studio-btn-sm" onClick={control.nuevo}>
+        <button type="button" className="studio-btn studio-btn-ghost studio-btn-sm"
+          onClick={control.nuevo} disabled={estado.posteando}>
           Registrar otro pago
         </button>
       )}

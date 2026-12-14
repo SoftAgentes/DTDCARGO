@@ -20,6 +20,7 @@ vi.mock("../actions", () => ({
   getManualCollectionIdentity: vi.fn(),
   getManualCollectionReceipt: vi.fn(),
   getManualCollectionBalance: vi.fn(),
+  recoverManualCollectionEntry: vi.fn(),
   getPendingReportsSummary: vi.fn(),
   logActivity: vi.fn(),
   voidReceipt: vi.fn(),
@@ -40,7 +41,7 @@ vi.mock("./PendingReportsNotice", () => ({ PendingReportsNotice: () => null }));
 
 import {
   getManualCollectionBalance, getManualCollectionIdentity, getManualCollectionReceipt,
-  getReceivableHistory, logActivity, registerCollection, voidReceipt,
+  getReceivableHistory, logActivity, recoverManualCollectionEntry, registerCollection, voidReceipt,
 } from "../actions";
 
 const FACTURA: Invoice = {
@@ -78,7 +79,7 @@ beforeEach(() => {
   vi.mocked(registerCollection).mockResolvedValue({ resultado: "incierto" });
 });
 
-it("Cobranzas recupera la constancia de una factura saldada ausente de la cola", async () => {
+it("Cobranzas recupera constancia y asiento de la factura saldada ausente de la cola", async () => {
   const identidad = await getManualCollectionIdentity();
   const factura = { id: "735261ad-e2de-4562-a0cb-4cb6f27bc7bf", codigo: FACTURA.invoice_code };
   const clave = { version: 1 as const, id: "988483fe-fdd7-41a7-934a-40fd012e53dd" };
@@ -96,6 +97,10 @@ it("Cobranzas recupera la constancia de una factura saldada ausente de la cola",
   expect(await screen.findByText(/Constancia recuperada/)).toBeVisible();
   expect(screen.getByRole("link", { name: "R-2026-0012" })).toBeVisible();
   expect(getManualCollectionReceipt).toHaveBeenCalledWith(identidad, clave, factura);
+  vi.mocked(recoverManualCollectionEntry).mockResolvedValueOnce("asentado");
+  await userEvent.click(await screen.findByRole("button", { name: "Recuperar asiento" }));
+  expect(await screen.findByText("Asiento registrado.")).toBeVisible();
+  expect(recoverManualCollectionEntry).toHaveBeenCalledWith(identidad, "2cdf1510-d16d-45b4-b670-a33cedc568a0");
   expect(registerCollection).not.toHaveBeenCalled();
 });
 afterEach(() => { cleanup(); sessionStorage.clear(); });

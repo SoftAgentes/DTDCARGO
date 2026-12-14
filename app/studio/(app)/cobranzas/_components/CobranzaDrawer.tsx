@@ -53,6 +53,7 @@ import {
   getManualCollectionBalance,
   getManualCollectionIdentity,
   getManualCollectionReceipt,
+  recoverManualCollectionEntry,
   getReceivableHistory,
   logActivity,
   registerCollection,
@@ -62,6 +63,7 @@ import {
 export const accionesCobroCobranzas: AccionesCobroManual = {
   modulo: "collections", identidad: getManualCollectionIdentity, enviar: registerCollection,
   consultar: getManualCollectionReceipt, saldo: getManualCollectionBalance,
+  recuperarAsiento: recoverManualCollectionEntry,
 };
 
 /** Cuenta de caja/banco (subset para el select del cobro). */

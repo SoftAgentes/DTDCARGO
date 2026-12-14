@@ -9,6 +9,7 @@ export function lecturasCobroSinIntentos() {
     })),
     getManualCollectionReceipt: vi.fn<AccionesCobroManual["consultar"]>(async () => null),
     getManualCollectionBalance: vi.fn<AccionesCobroManual["saldo"]>(async () => null),
+    recoverManualCollectionEntry: vi.fn<AccionesCobroManual["recuperarAsiento"]>(async () => "pendiente"),
   };
 }
 
@@ -19,6 +20,7 @@ export function accionesCobroCobranzasSinIntentos(): AccionesCobroManual {
     identidad: lecturas.getManualCollectionIdentity,
     consultar: lecturas.getManualCollectionReceipt,
     saldo: lecturas.getManualCollectionBalance,
+    recuperarAsiento: lecturas.recoverManualCollectionEntry,
     enviar: vi.fn<AccionesCobroManual["enviar"]>(async () => {
       throw new Error("Esta prueba del listado no confirma cobros.");
     }),

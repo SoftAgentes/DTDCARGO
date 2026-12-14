@@ -53,7 +53,7 @@ export type JournalEntryProtection =
   | {
       state: "protegido";
       reading: "completa" | "no_comprobada";
-      relation: "no_comprobado" | "ninguno_visible" | "original" | "reverso" | "inconsistente";
+      relation: "no_comprobado" | "ninguno_visible" | "original" | "reverso" | "inconsistente" | "compra";
       /** Sólo un código efectivamente leído; nunca se fabrica desde el UUID. */
       counterpartCode?: string;
     };
