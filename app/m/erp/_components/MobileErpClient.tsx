@@ -1535,7 +1535,8 @@ function ExpenseRow({
     <button
       type="button"
       onClick={onClick}
-      aria-label={`Editar gasto ${e.expense_code}`}
+      disabled={e.scope === "container"}
+      aria-label={e.scope === "container" ? `Gasto ${e.expense_code}. Editable en Studio.` : `Editar gasto ${e.expense_code}`}
       style={{
         padding: "12px 14px",
         background: "var(--bg-surface)",

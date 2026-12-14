@@ -20,11 +20,11 @@ export const GUIA_EXPENSES: GuiaModulo = {
     ],
   },
   paraQueSirve:
-    "Registrar y consultar los gastos de la operación: los que pertenecen a un contenedor (transporte local, aduana) y los operativos (alquiler, servicios, suministros).",
+    "Registrar y consultar los gastos de la operación: los de embarque, los generales de contenedor (transporte local, aduana) y los operativos (alquiler, servicios, suministros).",
   queSeVe: [
-    "Tarjetas del mes: «Total del mes (USD)», «Por contenedor», «Operativos» y «Gastos cargados».",
+    "Tarjetas del mes: «Total del mes (USD)», «Por embarque», «Operativos», «Gastos cargados» y, cuando está disponible, «Por contenedor».",
     "Un aviso cuando hay contenedores esperando gastos, con los botones «Cargar gasto» y «Marcar cargado».",
-    "Dos pestañas: «Por contenedor» y «Operativos».",
+    "Pestañas «Por embarque» y «Operativos», más «Por contenedor» cuando está disponible el gasto general.",
     "Filtros «Buscar» (código, nota, proveedor) y «Mes».",
     "Botones «Exportar mes» y «+ Nuevo gasto».",
     "Tabla con Código, Contenedor, Categoría, Detalle, Monto, USD, Método, Recibo y Acciones.",
@@ -39,9 +39,10 @@ export const GUIA_EXPENSES: GuiaModulo = {
         { texto: "Pulsa «+ Nuevo gasto»." },
         {
           texto:
-            "Elige el tipo: «Gasto de contenedor» si pertenece a un embarque, o «Gasto operativo» si es de oficina o bodega.",
+            "Elige el tipo: «Gasto de embarque» si pertenece a un envío concreto, «Gasto general de contenedor» si corresponde al contenedor completo o «Gasto operativo» si es de oficina o bodega.",
         },
-        { texto: "Si es de contenedor, elige el embarque en «Contenedor (embarque)»." },
+        { texto: "Si es de embarque, elige su contenedor y luego el código del embarque. Si no está consolidado, pulsa «Embarque sin contenedor»." },
+        { texto: "Si es general de contenedor, elige el contenedor. Opcionalmente atribuye el gasto a un cliente que tenga un embarque en él." },
         { texto: "Elige la «Categoría»." },
         { texto: "Escribe el «Monto» y elige la «Moneda»." },
         {
@@ -54,13 +55,13 @@ export const GUIA_EXPENSES: GuiaModulo = {
           texto:
             "Comprobante: si ves el campo «Adjuntar recibo / foto», adjunta ahí la foto (es opcional). Si en cambio ves el texto «Guarda el gasto y vuelve a abrirlo para adjuntar el comprobante», no hay campo: lo adjuntas después, al editar.",
         },
-        { texto: "Marca «Cobrable al cliente» si el gasto se le va a cobrar." },
+        { texto: "En un gasto de embarque, marca «Cobrable al cliente» si corresponde. La atribución opcional del gasto general de contenedor no crea un cobro." },
         { texto: "Pulsa «Guardar gasto»." },
       ],
       notas: [
         "El gasto se fecha con el día de hoy; no hay campo de fecha.",
         "El botón «Guardar gasto» se activa cuando hay monto, contenedor (si aplica) y tipo de cambio (si la moneda no es dólares).",
-        "Un gasto de contenedor cierra solo el aviso de ese contenedor.",
+        "Un gasto de embarque puede cerrar el aviso de China asociado a ese embarque. El gasto general se registra en el contenedor y su aviso puede resolverse desde el banner.",
         "El sistema intenta generar el asiento contable. Si no lo logra, el gasto queda guardado igual y contabilidad lo ve en «Por contabilizar».",
       ],
     },
@@ -98,7 +99,7 @@ export const GUIA_EXPENSES: GuiaModulo = {
       ruta: "/studio/gastos",
       requiere: [editar("expenses")],
       pasos: [
-        { texto: "Si al contenedor le falta un gasto, pulsa «Cargar gasto»: abre el formulario con ese contenedor ya elegido." },
+        { texto: "Si al contenedor le falta un gasto, pulsa «Cargar gasto»: abre el formulario con el embarque de la alerta ya elegido." },
         {
           texto:
             "Si ya cargaste todos sus gastos (o no tiene), pulsa «Marcar cargado». Eso solo cierra el aviso; no crea ningún gasto.",

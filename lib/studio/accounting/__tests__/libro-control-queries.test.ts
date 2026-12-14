@@ -993,11 +993,11 @@ describe("cuadreDelLibro · gastos diarios", () => {
       gasto(2, { occurred_at: "2025-04-01T03:59:59.999Z", currency: "CNY", amount: "90.00", scope: "external" }),
       gasto(3), // asiento anulado
       gasto(4, { deleted_at: "2025-04-01T15:00:00Z" }),
-      gasto(5, { deleted_at: "2025-04-01T15:00:00Z" }), // conserva asiento vivo
+      gasto(5, { deleted_at: "2025-04-01T15:00:00Z", scope: "container" }), // conserva asiento vivo
       gasto(6, { tenant_id: "otro-tenant" }),
       gasto(7), // vínculo de otro tenant
       gasto(8), // asiento borrado
-      gasto(9), // borrador
+      gasto(9, { scope: "container" }), // borrador
       gasto(10), // origen distinto
     ];
     const journal_entries = [
@@ -1029,8 +1029,14 @@ describe("cuadreDelLibro · gastos diarios", () => {
       fecha: "2025-04-01", motivo: "asiento_anulado",
       enlace: "/studio/gastos?q=EXP-2025-0003&month=2025-04&scope=shipment",
     });
+    expect(documentos.sinAsiento.find((h) => h.codigo === codigoGasto(9))).toMatchObject({
+      enlace: "/studio/gastos?q=EXP-2025-0009&month=2025-04&scope=container",
+    });
     expect(documentos.anuladosConAsiento).toEqual([
-      expect.objectContaining({ codigo: codigoGasto(5), motivo: "anulado_con_asiento_vivo" }),
+      expect.objectContaining({
+        codigo: codigoGasto(5), motivo: "anulado_con_asiento_vivo",
+        enlace: "/studio/gastos?q=EXP-2025-0005&month=2025-04&scope=container",
+      }),
     ]);
     const csv = sinAsientoCsv(documentos)?.content ?? "";
     for (const hallazgo of [...documentos.sinAsiento, ...documentos.anuladosConAsiento]) {
