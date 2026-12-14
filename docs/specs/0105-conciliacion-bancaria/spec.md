@@ -293,3 +293,14 @@ Se cerraron el alto y un medio (los demás son por-diseño o no-goals declarados
   (`isPeriodClosed`, SDD-0080, migr 0133), RBAC por módulo (SDD-0085).
 - Diseño de referencia: `docs/design/studio/_norte/erp/modules/conciliacion.jsx` y
   `contabilidad-data.jsx` (mock del Norte; la implementación real usa Supabase, no localStorage).
+
+## Cierre del cajón al cargar el primer extracto
+
+El primer extracto puede aparecer en el listado por la revalidación mientras la respuesta del alta sigue pendiente. El formulario se mantiene montado durante ese cambio y conserva su estado. Cuando recibe el éxito, muestra la confirmación y cierra el cajón. En ese recorrido se envía el alta una vez y el listado conserva el extracto guardado.
+
+Rutas del ajuste
+
+- `.agents/handoffs/conciliacion-cierre-cajon.md`
+- `app/studio/(app)/contabilidad/__tests__/conciliacion-abrir.test.tsx`
+- `app/studio/(app)/contabilidad/_components/ConciliacionTab.tsx`
+- `docs/specs/0105-conciliacion-bancaria/spec.md`
