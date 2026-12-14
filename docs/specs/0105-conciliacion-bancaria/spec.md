@@ -336,3 +336,25 @@ La igualdad de monto queda fuera del criterio de integridad.
 El borrador original `scripts/qa/conciliacion-integridad/guardas-borrador.sql` permanece en el SHA
 de laboratorio y se retira del árbol vigente al promover su contenido a 0583. El replay admite
 el SHA original o la migración numerada y exige que su cuerpo SQL coincida byte por byte.
+
+## Cierre del cajón al cargar el primer extracto
+
+El primer extracto puede aparecer en el listado por la revalidación mientras la respuesta del alta sigue pendiente. El formulario se mantiene montado durante ese cambio y conserva su estado. Cuando recibe el éxito, muestra la confirmación y cierra el cajón. En ese recorrido se envía el alta una vez y el listado conserva el extracto guardado.
+
+Rutas del ajuste
+
+- `.agents/handoffs/conciliacion-cierre-cajon.md`
+- `app/studio/(app)/contabilidad/__tests__/conciliacion-abrir.test.tsx`
+- `app/studio/(app)/contabilidad/_components/ConciliacionTab.tsx`
+- `docs/specs/0105-conciliacion-bancaria/spec.md`
+
+## Fecha y período iniciales del extracto
+
+La fecha sugerida para los movimientos y el período inicial del extracto usan el calendario de Caracas. Al abrir el formulario, el período parte del mismo día que el primer movimiento. Pasar la medianoche mientras el cajón sigue abierto conserva los valores que escribió el operador.
+
+Rutas del ajuste
+
+- `.agents/handoffs/conciliacion-cierre-cajon.md`
+- `app/studio/(app)/contabilidad/__tests__/conciliacion-abrir.test.tsx`
+- `app/studio/(app)/contabilidad/_components/StatementDrawer.tsx`
+- `docs/specs/0105-conciliacion-bancaria/spec.md`
