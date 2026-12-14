@@ -28,6 +28,7 @@ import {
   voidPaymentFor,
 } from "@/lib/studio/treasury/treasury-actions";
 import { isExpenseAccount } from "@/lib/studio/treasury/bill-queries";
+import { supplierPaymentCashAccountAvailable } from "@/lib/studio/treasury/payment-account";
 import type { Payable, SupplierPaymentView } from "@/lib/studio/treasury/bill-queries";
 import {
   validateSupplierInput,
@@ -253,7 +254,12 @@ export async function registerPayment(
   const supabase = await createClient();
   const denial = await moduleEditDenial(supabase, "treasury");
   if (denial) return { error: denial };
-  const result = await registerPaymentFor(supabase, billId, { ...payload, paidAt });
+  const cashAccountId = typeof payload?.cashAccountId === "string" ? payload.cashAccountId.trim() : "";
+  if (cashAccountId && !(await supplierPaymentCashAccountAvailable(supabase, cashAccountId))) {
+    const error = "No se pudo validar la cuenta de caja o banco que paga. Revisa la cuenta e intenta otra vez.";
+    return { error, fieldErrors: { cashAccountId: error } };
+  }
+  const result = await registerPaymentFor(supabase, billId, { ...payload, cashAccountId, paidAt });
   if (!result.ok) {
     const firstFieldError = result.fieldErrors
       ? Object.values(result.fieldErrors)[0]
