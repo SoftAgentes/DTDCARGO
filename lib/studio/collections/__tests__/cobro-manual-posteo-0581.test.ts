@@ -10,10 +10,15 @@ const db = new PGlite({ extensions: { pgcrypto } });
 let escritorOriginal: { oid: string; cuerpo: string };
 const migracion = (archivo: string) => readFileSync(`supabase/migrations/${archivo}`, "utf8");
 
-async function accion(actor: string, sql: string, args: unknown[] = []) {
+async function accion(
+  actor: string,
+  sql: string,
+  args: unknown[] = [],
+  rol: "authenticated" | "service_role" = "authenticated",
+) {
   return db.transaction(async (tx) => {
     await tx.query("select set_config('request.jwt.claim.sub', pg_temp.fixture_id($1)::text, true)", [actor]);
-    await tx.exec("set local role authenticated");
+    await tx.exec(`set local role ${rol}`);
     const { rows } = await tx.query<{ resultado: Record<string, unknown> }>(sql, args);
     return rows[0]?.resultado;
   });
@@ -66,6 +71,15 @@ beforeAll(async () => {
   await db.exec(funcionReal("0497_reverso_al_anular_factura.sql", "i3_lock_entry"));
   await db.exec("alter table public.journal_entries add column reverses_entry_id uuid");
   await db.exec(migracion("0167_bank_reconciliation.sql"));
+  const controlEscritura = "0470_rls_escritura_cobros_proveedores.sql";
+  const politicas = migracion(controlEscritura).match(
+    /^drop policy "payment_receipts by tenant"[\s\S]+?^revoke delete on public\.payment_receipts from authenticated;/m,
+  );
+  if (!politicas) throw new Error("No se encontraron las ACL de recibos de 0470");
+  await db.exec(politicas[0]);
+  await db.exec(funcionReal("0351_operario_rpc_exige_rol.sql", "assert_studio_role"));
+  await db.exec(funcionReal(controlEscritura, "void_payment_receipt_with_audit_reason"));
+  await db.exec("grant all on public.payment_receipts to service_role");
   const { rows: [anterior] } = await db.query<typeof escritorOriginal>(`
     select oid::text as oid, prosrc as cuerpo from pg_proc
     where oid = 'public.void_collection_receipt(uuid,text)'::regprocedure
@@ -200,6 +214,15 @@ describe("0581 sobre los contratos SQL de cierre, saldo y conciliación", () => 
       ...escritorOriginal, api: true, anonimo: false, servicio_api: false,
       usuario_privado: false, anonimo_privado: false, servicio_privado: false,
     }]);
+    const { rows: guarda } = await db.query(`
+      select rol, has_function_privilege(rol,'cobros_privado.proteger_ciclo_recibo_manual()','EXECUTE') as ejecuta
+      from unnest(array['anon','authenticated','service_role']) rol order by rol
+    `);
+    expect(guarda).toEqual([
+      { rol: "anon", ejecuta: false },
+      { rol: "authenticated", ejecuta: false },
+      { rol: "service_role", ejecuta: false },
+    ]);
   });
 
   it("conserva el resultado y la autorización por rol de 0467 para legado, pero exige módulo para manual", async () => {
@@ -238,5 +261,115 @@ describe("0581 sobre los contratos SQL de cierre, saldo y conciliación", () => 
         alter function public.qa_permiso_real(text,boolean) rename to user_has_module;
       `);
     }
+  });
+
+  it("rechaza las bajas de recibos manuales que no pasan por el reverso contable", async () => {
+    const id = await crearCobro(7);
+    await postear(id);
+    const antes = await estadoRecibo(id);
+    const rechazado = { code: "55000", message: "RECIBO_MANUAL_REQUIERE_ANULACION_CONTABLE" };
+
+    await expect(accion("accounting-A", "select current_user as resultado")).resolves.toBe("authenticated");
+    await expect(accion("accounting-A", `
+      select public.void_payment_receipt_with_audit_reason($1::uuid,'Motivo ficticio directo') as resultado
+    `, [id])).rejects.toMatchObject(rechazado);
+    await expect(accion("admin-A", `
+      with contexto as materialized (
+        select set_config('dtd.audit_reason','Motivo ficticio por sesión',true)
+      )
+      update public.payment_receipts set deleted_at=clock_timestamp() from contexto where id=$1::uuid
+      returning id as resultado
+    `, [id])).rejects.toMatchObject(rechazado);
+    expect(await estadoRecibo(id)).toEqual(antes);
+    const { rows } = await db.query(`
+      select event_type from public.entity_audit_log where entity_id=$1 and event_type='payment_voided'
+    `, [id]);
+    expect(rows).toEqual([]);
+  });
+
+  it("rechaza reactivar por DML y conserva el motivo del reverso autorizado", async () => {
+    const id = await crearCobro(8);
+    const creado = await postear(id);
+    const antes = await estadoRecibo(id);
+    await expect(anular(id)).resolves.toMatchObject({
+      estado: "anulado", recibo_id: id, asiento_id: creado?.asiento_id,
+    });
+    const despues = await estadoRecibo(id);
+    expect(despues).toMatchObject({ anulado: true, pagado: antes.pagado - 40, estado: "anulado" });
+    await expect(accion("accounting-A", `
+      update public.payment_receipts set deleted_at=null where id=$1::uuid returning id as resultado
+    `, [id])).rejects.toMatchObject({ code: "55000", message: "RECIBO_MANUAL_REQUIERE_ANULACION_CONTABLE" });
+    expect(await estadoRecibo(id)).toEqual(despues);
+    const { rows } = await db.query(`
+      select reason, actor_id=pg_temp.fixture_id('accounting-A') as actor
+      from public.entity_audit_log where entity_id=$1 and event_type='payment_voided'
+    `, [id]);
+    expect(rows).toEqual([{ reason: "Motivo ficticio de prueba", actor: true }]);
+  });
+
+  it("reserva la identidad del intento aun si falta su recibo, y deja insertar un legado", async () => {
+    const id = await crearCobro(9);
+    const { rows: [ids] } = await db.query<{ reservado: string; libre: string }>(`
+      select pg_temp.fixture_id('rec-id-reservado') as reservado, pg_temp.fixture_id('rec-id-libre') as libre
+    `);
+    await db.query("update cobros_privado.intentos set receipt_id=$2 where receipt_id=$1", [id, ids.reservado]);
+    const alta = `
+      insert into public.payment_receipts (id,tenant_id,receipt_code,amount,cash_account_id,application_status,deleted_at)
+      values ($1::uuid,pg_temp.fixture_id('tenant-A'),$2,10,pg_temp.fixture_id('cash-A'),'recibido_sin_ref',$3::timestamptz)
+      returning id as resultado
+    `;
+    try {
+      for (const fecha of [null, "2026-12-10T01:00:00Z"]) {
+        await expect(accion("accounting-A", alta, [ids.reservado, "R-QA-RESERVADO", fecha])).rejects.toMatchObject({
+          code: "55000", message: "RECIBO_MANUAL_REQUIERE_ANULACION_CONTABLE",
+        });
+      }
+      await expect(accion("accounting-A", alta, [ids.libre, "R-QA-LEGADO", null])).resolves.toBe(ids.libre);
+      await expect(accion("accounting-A", `
+        update public.payment_receipts set id=$1::uuid where id=$2::uuid returning id as resultado
+      `, [ids.reservado, ids.libre])).rejects.toMatchObject({
+        code: "55000", message: "RECIBO_MANUAL_REQUIERE_ANULACION_CONTABLE",
+      });
+    } finally {
+      await db.query("update cobros_privado.intentos set receipt_id=$2 where receipt_id=$1", [ids.reservado, id]);
+    }
+  });
+
+  it("conserva la envoltura de auditoría para un recibo legado sin intento manual", async () => {
+    const { rows: [fila] } = await db.query<{ id: string }>(`
+      select pg_temp.fixture_id('rec-sinref-void') as id
+    `);
+    await expect(accion("accounting-A", `
+      select public.void_payment_receipt_with_audit_reason($1::uuid,'Motivo ficticio de legado') as resultado
+    `, [fila.id])).resolves.toBe(true);
+    const { rows } = await db.query(`
+      select reason from public.entity_audit_log where entity_id=$1 and event_type='payment_voided'
+    `, [fila.id]);
+    expect(rows).toEqual([{ reason: "Motivo ficticio de legado" }]);
+  });
+
+  it("el rol de servicio puede editar metadatos y requiere el productor para la baja del manual", async () => {
+    const id = await crearCobro(10);
+    const antes = await estadoRecibo(id);
+    await expect(accion("accounting-A", "select current_user as resultado", [], "service_role")).resolves.toBe("service_role");
+    await expect(accion("accounting-A", `
+      update public.payment_receipts set notes='Nota ficticia' where id=$1::uuid returning id as resultado
+    `, [id], "service_role")).resolves.toBe(id);
+    await expect(accion("accounting-A", `
+      update public.payment_receipts set deleted_at=clock_timestamp() where id=$1::uuid returning id as resultado
+    `, [id], "service_role")).rejects.toMatchObject({
+      code: "55000", message: "RECIBO_MANUAL_REQUIERE_ANULACION_CONTABLE",
+    });
+    await expect(accion("accounting-A", `
+      delete from public.payment_receipts where id=$1::uuid returning id as resultado
+    `, [id], "service_role")).rejects.toMatchObject({
+      code: "55000", message: "RECIBO_MANUAL_REQUIERE_ANULACION_CONTABLE",
+    });
+    await expect(accion("accounting-A", `
+      update public.payment_receipts set id=pg_temp.fixture_id('rec-reemplazo') where id=$1::uuid returning id as resultado
+    `, [id], "service_role")).rejects.toMatchObject({
+      code: "55000", message: "RECIBO_MANUAL_REQUIERE_ANULACION_CONTABLE",
+    });
+    expect(await estadoRecibo(id)).toEqual(antes);
   });
 });

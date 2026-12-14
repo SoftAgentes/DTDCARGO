@@ -148,3 +148,16 @@ Rutas de este ajuste:
 - `docs/specs/0488-carrera-cobro-factura/adenda-cobro-manual.md`
 - `lib/studio/collections/__tests__/cobro-manual-posteo-0581.test.ts`
 - `supabase/migrations/0581_cobro_manual_posteo_recuperable.sql`
+
+### Guarda del ciclo del recibo manual
+
+El reverso de un recibo de 0578 pasa por el productor de 0581, también cuando se usa la firma pública 0467. La envoltura auditada de 0294 y 0470 conserva su cuerpo con los permisos de quien la llama. Una guarda del recibo compara su identidad y la marca de anulación en el UPDATE. También protege la identidad reservada del intento en INSERT y el borrado físico del recibo manual. Así, una solicitud por los roles de API carece de acceso al cambio protegido, incluso si especifica un motivo de auditoría. La guarda aplica a recibos con intento de 0578. Los legados y de Portal mantienen su operación histórica, y una escritura que solo actualiza metadatos sigue su política vigente.
+
+La condición del disparador evalúa el rol efectivo antes de entrar a la función privada. Solo los productores internos autorizados de propiedad de postgres conservan el camino auditado. La lectura del intento se hace mediante el índice único privado y los roles de API carecen de EXECUTE sobre la guarda. Se conserva el motivo y la identidad del actor en la auditoría de un reverso autorizado. Durante la instalación se debe verificar la espera del candado de tabla de los nuevos disparadores.
+
+Rutas de este ajuste
+
+- `.agents/handoffs/cobros-baja-directa-0581.md`
+- `docs/specs/0488-carrera-cobro-factura/adenda-cobro-manual.md`
+- `lib/studio/collections/__tests__/cobro-manual-posteo-0581.test.ts`
+- `supabase/migrations/0581_cobro_manual_posteo_recuperable.sql`

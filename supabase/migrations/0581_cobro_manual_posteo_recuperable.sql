@@ -7,6 +7,11 @@ do $preflight$
 begin
   if pg_catalog.to_regclass('cobros_privado.intentos') is null
      or pg_catalog.to_regprocedure('public.i3_lock_entry(uuid)') is null
+     or not exists (
+       select 1 from pg_catalog.pg_proc p
+       where p.oid = pg_catalog.to_regprocedure('public.void_payment_receipt_with_audit_reason(uuid,text)')
+         and not p.prosecdef
+     )
      or pg_catalog.to_regprocedure('public.void_collection_receipt(uuid,text)') is null
      or pg_catalog.to_regprocedure('cobros_privado.void_collection_receipt_base(uuid,text)') is not null
      or pg_catalog.to_regprocedure('public.user_has_module(text,boolean)') is null
@@ -17,6 +22,51 @@ begin
   end if;
 end;
 $preflight$;
+
+-- La envoltura de auditoría 0470 sigue ejecutando con el rol de quien la llama.
+-- El WHEN del trigger usa ese rol efectivo; el cuerpo tiene acceso solo al
+-- índice privado del intento. El motivo de auditoría no concede autorización.
+create function cobros_privado.proteger_ciclo_recibo_manual()
+returns trigger language plpgsql security definer set search_path = ''
+as $func$
+declare
+  v_anterior uuid;
+  v_nuevo uuid;
+begin
+  if tg_op <> 'INSERT' then v_anterior := old.id; end if;
+  if tg_op <> 'DELETE' then v_nuevo := new.id; end if;
+
+  if exists (
+    select 1 from cobros_privado.intentos i where i.receipt_id in (v_anterior, v_nuevo)
+  ) then
+    raise exception 'RECIBO_MANUAL_REQUIERE_ANULACION_CONTABLE' using errcode = '55000';
+  end if;
+  if tg_op = 'DELETE' then return old; end if;
+  return new;
+end;
+$func$;
+
+alter function cobros_privado.proteger_ciclo_recibo_manual() owner to postgres;
+revoke all on function cobros_privado.proteger_ciclo_recibo_manual()
+  from public, anon, authenticated, service_role;
+
+-- La 0578 vincula un recibo nuevo después de insertarlo en la misma transacción.
+-- Si un intento ya reserva el ID, este no puede cambiar de recibo por DML.
+create trigger proteger_recibo_manual_al_insertar
+before insert on public.payment_receipts for each row
+when (current_user <> 'postgres')
+execute function cobros_privado.proteger_ciclo_recibo_manual();
+
+create trigger proteger_ciclo_recibo_manual_al_actualizar
+before update on public.payment_receipts for each row
+when (current_user <> 'postgres' and
+  (old.deleted_at is distinct from new.deleted_at or old.id is distinct from new.id))
+execute function cobros_privado.proteger_ciclo_recibo_manual();
+
+create trigger proteger_recibo_manual_al_borrar
+before delete on public.payment_receipts for each row
+when (current_user <> 'postgres')
+execute function cobros_privado.proteger_ciclo_recibo_manual();
 
 -- Se conserva el cuerpo y OID de 0467. Solo los procedimientos propietarios pueden llamarlo.
 alter function public.void_collection_receipt(uuid,text) set schema cobros_privado;
