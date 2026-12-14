@@ -1,0 +1,153 @@
+// @vitest-environment node
+import { readFileSync } from "node:fs";
+import { PGlite } from "@electric-sql/pglite";
+import { pgcrypto } from "@electric-sql/pglite/contrib/pgcrypto";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { funcionReal, sqlDeFixture } from "./fixtures/cobro-manual-fixture";
+
+const diaCobro = "2026-12-10";
+const db = new PGlite({ extensions: { pgcrypto } });
+const migracion = (archivo: string) => readFileSync(`supabase/migrations/${archivo}`, "utf8");
+
+async function accion(actor: string, sql: string, args: unknown[] = []) {
+  return db.transaction(async (tx) => {
+    await tx.query("select set_config('request.jwt.claim.sub', pg_temp.fixture_id($1)::text, true)", [actor]);
+    await tx.exec("set local role authenticated");
+    const { rows } = await tx.query<{ resultado: Record<string, unknown> }>(sql, args);
+    return rows[0]?.resultado;
+  });
+}
+
+async function crearCobro(numero: number) {
+  const intento = `58010000-0000-4000-8000-${String(numero).padStart(12, "0")}`;
+  const resultado = await accion("accounting-A", `
+    select public.registrar_cobro_manual_idempotente('collections',$1::uuid,
+      pg_temp.fixture_id('inv-open'),40,'USD',pg_temp.fixture_id('cash-A'),'transferencia',
+      $2::date,null,null,'cliente',null,null,false) as resultado
+  `, [intento, diaCobro]);
+  if (typeof resultado?.receipt_id !== "string") throw new Error("La fixture no creó el recibo manual");
+  return resultado.receipt_id;
+}
+
+const postear = (id: string, modulo = "collections", actor = "accounting-A") =>
+  accion(actor, "select public.postear_cobro_manual_recuperable($1::uuid,$2) as resultado", [id, modulo]);
+const anular = (id: string, actor = "accounting-A") =>
+  accion(actor, "select public.anular_cobro_manual_recuperable($1::uuid,'Motivo ficticio de prueba') as resultado", [id]);
+const cerrar = (fecha: string | null) =>
+  db.query("update public.accounting_settings set closing_date=$1::date where tenant_id=pg_temp.fixture_id('tenant-A')", [fecha]);
+
+async function estadoRecibo(id: string) {
+  const { rows: [fila] } = await db.query<{
+    anulado: boolean; asiento: string | null; codigo: string | null; estado: string | null; pagado: number; lineas: number;
+  }>(`
+    select r.deleted_at is not null as anulado, r.journal_entry_id as asiento,
+      j.entry_code as codigo, j.status as estado, i.paid_amount::float8 as pagado, count(l.id)::int as lineas
+    from public.payment_receipts r join public.invoices i on i.id = r.invoice_id
+    left join public.journal_entries j on j.receipt_id = r.id
+    left join public.journal_lines l on l.entry_id = j.id
+    where r.id = $1 group by r.id,i.id,j.id
+  `, [id]);
+  if (!fila) throw new Error("Falta el recibo de la prueba");
+  return fila;
+}
+
+beforeAll(async () => {
+  await db.exec(sqlDeFixture());
+  await db.exec(migracion("0133_period_close.sql"));
+  await db.exec(`
+    alter function public.journal_entries_validate_closing() set search_path = public;
+    alter function public.journal_lines_validate_closing() set search_path = public;
+  `);
+  await db.exec(funcionReal("0453_portal_helpers_principal_determinista.sql", "get_user_tenant_id"));
+  await db.exec(migracion("0493_cierre_contable_superclave.sql"));
+  await db.exec(funcionReal("0497_reverso_al_anular_factura.sql", "i3_lock_entry"));
+  await db.exec("alter table public.journal_entries add column reverses_entry_id uuid");
+  await db.exec(migracion("0167_bank_reconciliation.sql"));
+  await db.exec("begin;\n" + migracion("0581_cobro_manual_posteo_recuperable.sql") + "\ncommit;");
+  await db.exec(`
+    insert into public.accounting_settings(tenant_id) values (pg_temp.fixture_id('tenant-A'));
+    insert into public.accounts(tenant_id,code,name,type,is_postable)
+      values (pg_temp.fixture_id('tenant-A'),'1.1.2','Clientes ficticios','A',true);
+  `);
+}, 60_000);
+afterAll(async () => { await db.close(); });
+
+describe("0581 sobre los contratos SQL de cierre, saldo y conciliación", () => {
+  it("recupera el mismo asiento desde ambos módulos sin reaplicar el pago", async () => {
+    const id = await crearCobro(1);
+    const antes = await estadoRecibo(id);
+    await expect(postear(id, "collections", "accounting-B")).resolves.toEqual({ estado: "no_disponible" });
+    await expect(postear(id, "collections", "admin-A")).resolves.toEqual({ estado: "no_disponible" });
+    await expect(postear(id, "collections", "commercial-A")).rejects.toMatchObject({ code: "42501" });
+    const creado = await postear(id);
+    expect(creado?.estado).toBe("asentado");
+    await expect(postear(id, "invoices")).resolves.toEqual({ estado: "ya_asentado", asiento_id: creado?.asiento_id });
+    expect(await estadoRecibo(id)).toMatchObject({
+      pagado: antes.pagado, asiento: creado?.asiento_id, estado: "asentado", lineas: 2,
+    });
+  });
+
+  it("rechaza en período cerrado y revierte recibo y saldo si falla el asiento", async () => {
+    const id = await crearCobro(2);
+    await postear(id);
+    const antes = await estadoRecibo(id);
+    await cerrar(diaCobro);
+    try {
+      await expect(anular(id)).resolves.toEqual({ estado: "periodo_cerrado" });
+      expect(await estadoRecibo(id)).toEqual(antes);
+    } finally {
+      await cerrar(null);
+    }
+    await db.exec(`
+      create function pg_temp.fallo_de_diario() returns trigger language plpgsql as $$
+      begin raise exception 'Fallo de Diario de prueba'; end $$;
+      create trigger fallo_de_diario before update of status on public.journal_entries
+        for each row execute function pg_temp.fallo_de_diario();
+    `);
+    try {
+      await expect(anular(id)).rejects.toMatchObject({ message: "Fallo de Diario de prueba" });
+      expect(await estadoRecibo(id)).toEqual(antes);
+    } finally {
+      await db.exec("drop trigger fallo_de_diario on public.journal_entries");
+    }
+    await expect(anular(id)).resolves.toEqual({ estado: "anulado", recibo_id: id, asiento_id: antes.asiento });
+    expect(await estadoRecibo(id)).toMatchObject({
+      anulado: true, estado: "anulado", pagado: antes.pagado - 40, lineas: 2,
+    });
+  });
+
+  it("retiene el cobro si falta configuración y conserva el movimiento ya conciliado", async () => {
+    const id = await crearCobro(3);
+    const antes = await estadoRecibo(id);
+    await db.exec("delete from public.accounting_settings where tenant_id=pg_temp.fixture_id('tenant-A')");
+    try {
+      await expect(postear(id)).resolves.toEqual({ estado: "configuracion_cierre_ausente" });
+      await expect(anular(id)).resolves.toEqual({ estado: "configuracion_cierre_ausente" });
+      expect(await estadoRecibo(id)).toEqual(antes);
+    } finally {
+      await db.exec("insert into public.accounting_settings(tenant_id) values (pg_temp.fixture_id('tenant-A'))");
+    }
+    const creado = await postear(id);
+    await db.query(`
+      with extracto as (
+        insert into public.bank_statements (tenant_id,account_id,period_label,opening_balance,closing_balance)
+          values (pg_temp.fixture_id('tenant-A'),pg_temp.fixture_id('cash-A'),'2026-12',0,40)
+          returning id,tenant_id
+      )
+      insert into public.bank_statement_lines (statement_id,tenant_id,line_date,description,direction,amount,status,matched_entry_id)
+        select id,tenant_id,$2::date,'Depósito ficticio','credit',40,'matched',$1 from extracto
+    `, [creado?.asiento_id, diaCobro]);
+    const conciliado = await estadoRecibo(id);
+    await expect(anular(id)).resolves.toEqual({ estado: "asiento_conciliado_requiere_revision" });
+    expect(await estadoRecibo(id)).toEqual(conciliado);
+    const { rows } = await db.query("select status from public.bank_statement_lines where matched_entry_id=$1", [creado?.asiento_id]);
+    expect(rows).toEqual([{ status: "matched" }]);
+  });
+
+  it("clasifica un recibo legado visible sin modificarlo", async () => {
+    const { rows: [fila] } = await db.query<{ id: string }>("select pg_temp.fixture_id('rec-reapply')::text as id");
+    const antes = await estadoRecibo(fila.id);
+    await expect(anular(fila.id)).resolves.toEqual({ estado: "legado", recibo_id: fila.id });
+    expect(await estadoRecibo(fila.id)).toEqual(antes);
+  });
+});

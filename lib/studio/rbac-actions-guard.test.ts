@@ -493,8 +493,10 @@ describe("RBAC anti-drift · por acción (SDD-0085 · SDD-0500)", () => {
   // Adenda propuesta SDD-0488 (511 → 517): `getManualCollectionIdentity`, `getManualCollectionReceipt`
   // y `getManualCollectionBalance` en Cobranzas y Facturación, con gate de vista de su módulo.
   // `registerCollection` y `registerPayment` conservan el gate de edición antes del adaptador.
+  // SDD-0488, 0581 (517 → 519): `recoverManualCollectionEntry` de ambos módulos
+  // exige moduleEditGate antes de recuperar el asiento del recibo, sin registrar otro cobro.
   it("el inventario de acciones exportadas no se mueve en silencio", () => {
-    expect(reportes.length).toBe(517);
+    expect(reportes.length).toBe(519);
   });
 
   it("el tamaño de las dos listas está congelado", () => {

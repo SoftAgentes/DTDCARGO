@@ -85,3 +85,51 @@ La única fuente SQL es [0578](../../../supabase/migrations/0578_cobro_manual_id
 | Imagen nueva con catálogo desactualizado y tras recargarlo | Simular `PGRST202`, pérdida de respuesta y recarga en ambos módulos. Comparar UUID, código de recibo, saldo y escrituras. Probar permisos de vista y edición por módulo y la llamada directa. | El catálogo ausente bloquea el intento y solo ofrece recuperación. El replay usa 0578 con la misma clave y jamás llama a 0467 por una vía alterna de la app. Tras la constancia, dos pagos legítimos iguales con claves distintas producen dos efectos. |
 
 Conservar el SHA de cada imagen, las trazas sintéticas de solicitudes, el estado de catálogo y el conteo de recibos y aplicaciones antes y después de cada tramo. El laboratorio verifica el contrato y la degradación. Este guion queda pendiente en un reemplazo de imágenes autorizado. El posteo diferido y su recuperación quedan en el encargo de asientos.
+
+## Corte 0581 · Posteo recuperable del recibo manual
+
+Este corte continúa la recuperación de comprobantes de 0578. La creación del recibo, la huella del intento y su aplicación a la factura siguen en 0578. El posteo registra el asiento después de la confirmación sin volver a aplicar el pago. Facturación y Cobranzas usan la misma operación y conservan sus permisos efectivos de edición por separado. La consulta de constancia conserva su contrato de lectura.
+
+El productor toma el bloqueo del recibo y vuelve a leer sus datos persistidos, su factura y el intento manual del operador en el tenant vigente. Valida el período, el banco, 1.1.2, el importe contable y el asiento previo. Confirma cabecera, líneas de partida doble y vínculo en la misma transacción. Un asiento sano conserva su ID y el vínculo se puede recuperar con el período abierto. Una cabecera incompleta o incoherente queda para revisión. Si falta la configuración contable, el cobro confirmado conserva recibo y saldo y el asiento queda pendiente con un diagnóstico para recuperarlo. El período conserva la fecha original del cobro.
+
+Si coincide la restricción única del correlativo de `public.journal_entries`, la 0581 devuelve su diagnóstico exacto. El adaptador lo reconoce por código, mensaje y pista, y hace un máximo de tres transacciones totales por invocación. Otro único, un error de transporte o un estado no confirmado no causan otro intento automático. La recuperación desde la constancia acepta únicamente un recibo activo. Se conserva la identidad del actor y la separación entre confirmar el pago, consultar constancia y recuperar asiento.
+
+La anulación en Cobranzas clasifica el recibo bajo bloqueo. Para un recibo manual 0578, conserva la autorización de 0467 y registra en la misma transacción la marca de anulación, el cambio de saldo, la auditoría y la anulación del asiento sano. Rechaza antes de mover saldo cuando el período cerró, ya hay conciliación, falta configuración o hay antecedentes incoherentes. Solo una clasificación positiva como legado para el mismo recibo usa el carril vigente. La instalación es aditiva y la creación por Portal, las identificaciones retroactivas y la reclasificación mantienen su flujo.
+
+### Criterios de aceptación del corte
+
+1. La misma constancia en Cobranzas o Facturación puede recuperar el recibo activo por ID, sin otra escritura de factura o recibo. Reintento y recuperación devuelven un solo asiento. La edición se valida por módulo y la base vuelve a resolver actor y tenant.
+2. Recibo, saldo y auditoría se conservan si falla el asiento o el vínculo en mitad de la anulación. Cuando gana el cierre o existe un vínculo bancario previo, la anulación deja intactas todas las filas. Si gana la anulación en período abierto, sus efectos se confirman juntos.
+3. Pasan el caso de configuración ausente, el de anotación previa incoherente y el de legado visible con clasificación sin escrituras. Reconciliar o corregir antecedentes queda bajo el procedimiento que acuerde Contabilidad. El caso del recibo ya conciliado no se modifica en este corte.
+4. Pasan dos sesiones contra anulación y cierre, con bloqueo atribuible. Una colisión entre dos recibos distintos se diagnostica por restricción exacta y el segundo se puede recuperar en una transacción distinta. El otro único del mismo nombre, los rechazos de dominio y los errores de red se propagan sin reintento automático.
+5. Si falta 0581 o su catálogo, un cobro confirmado sigue mostrando recibo y saldo. El asiento queda por verificar y la anulación sin clasificación queda sin confirmación. El escritor legado no se llama para ocultar la falta de catálogo.
+
+### Cutover y revisión
+
+La 0581 requiere revisión previa y autorización nominal para aplicación. Reserva provisional de 0581 sin colisión en el historial de refs, ocho PR abiertas, el snapshot reciente del ledger y 250 de 533 catálogos locales accesibles. Revalidar al publicar, incluyendo los 283 catálogos inaccesibles, y cotejar el catálogo instalado con la cabeza exacta.
+
+El cambio de imagen es simultáneo para Cobranzas y Facturación. Antes de retirar la imagen anterior, drenar las solicitudes de posteo y anulación que aún usen el camino anterior. Verificar o cerrar el acceso directo al escritor legado 0467 para recibos de 0578 antes de activar este flujo en un entorno compartido. Esta migración preserva el contrato 0467 y no instala una barrera de transición. Quedan la autorización contable para reversos en período cerrado, el saneamiento de recibos históricos con asiento vigente o incompleto y el contrato concurrente de conciliación contra anulación. La aceptación del navegador debe demostrar el flujo de recuperación en ambas pantallas y el vínculo correcto en Diario y Mayor.
+
+### Rutas del corte 0581
+
+- `.agents/handoffs/cobros-posteo-recuperable.md`
+- `app/studio/(app)/cobranzas/_components/CobranzaDrawer.cobro-en-dolares.test.tsx`
+- `app/studio/(app)/cobranzas/_components/CobranzaDrawer.tsx`
+- `app/studio/(app)/cobranzas/actions.ts`
+- `app/studio/(app)/facturacion/_components/InvoiceDetailClient.anular.test.tsx`
+- `app/studio/(app)/facturacion/_components/InvoiceDetailClient.cobro-en-dolares.test.tsx`
+- `app/studio/(app)/facturacion/_components/InvoiceDetailClient.tsx`
+- `app/studio/(app)/facturacion/actions.ts`
+- `docs/specs/0488-carrera-cobro-factura/adenda-cobro-manual.md`
+- `lib/studio/collections/CobroManualRecovery.tsx`
+- `lib/studio/collections/__tests__/cobro-manual-acciones.test.ts`
+- `lib/studio/collections/__tests__/cobro-manual-posteo-0581.test.ts`
+- `lib/studio/collections/__tests__/fixtures/cobro-manual-acciones-ui.ts`
+- `lib/studio/collections/__tests__/fixtures/cobro-manual-fixture.ts`
+- `lib/studio/collections/cobro-manual-servidor.ts`
+- `lib/studio/collections/cobro-manual-sesion.ts`
+- `lib/studio/collections/posteo-manual.ts`
+- `lib/studio/rbac-actions-guard.test.ts`
+- `supabase/migrations-baseline.json`
+- `supabase/migrations/0581_cobro_manual_posteo_recuperable.sql`
+- `supabase/pending-migration-symbol-declarations.json`

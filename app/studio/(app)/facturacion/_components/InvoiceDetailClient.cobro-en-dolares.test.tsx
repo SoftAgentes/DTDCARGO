@@ -20,6 +20,7 @@ vi.mock("../actions", () => ({
   getManualCollectionIdentity: vi.fn(),
   getManualCollectionReceipt: vi.fn(),
   getManualCollectionBalance: vi.fn(),
+  recoverManualCollectionEntry: vi.fn(),
   softDeleteInvoice: vi.fn(async () => ({})),
   duplicateInvoice: vi.fn(async () => ({})),
   lookupShipmentForInvoice: vi.fn(async () => ({ shipment: null })),
@@ -30,6 +31,7 @@ vi.mock("@/app/studio/(app)/cobranzas/actions", () => ({
   getManualCollectionIdentity: vi.fn(),
   getManualCollectionReceipt: vi.fn(),
   getManualCollectionBalance: vi.fn(),
+  recoverManualCollectionEntry: vi.fn(),
   logActivity: vi.fn(),
   voidReceipt: vi.fn(),
   getReceivableHistory: vi.fn(async () => ({ receipts: [], activities: [] })),
@@ -41,7 +43,7 @@ vi.mock("@/app/studio/_components/ui/ToastProvider", () => ({
 
 import { InvoiceDetailClient } from "./InvoiceDetailClient";
 
-import { getManualCollectionBalance, getManualCollectionIdentity, getManualCollectionReceipt, registerPayment } from "../actions";
+import { getManualCollectionBalance, getManualCollectionIdentity, getManualCollectionReceipt, recoverManualCollectionEntry, registerPayment } from "../actions";
 import { CobranzaDrawer } from "@/app/studio/(app)/cobranzas/_components/CobranzaDrawer";
 import {
   getManualCollectionIdentity as getIdentidadCobranzas,
@@ -161,6 +163,13 @@ describe("Formularios reales · recuperación de cobro manual", () => {
     expect(registerPayment).toHaveBeenCalledExactlyOnceWith(identidad, intento);
     expect(await screen.findByText(/Constancia recuperada/)).toBeVisible();
     expect(await screen.findByText(/Saldo vigente \$0,00/)).toBeVisible();
+    vi.mocked(recoverManualCollectionEntry).mockResolvedValueOnce("pendiente_configuracion").mockResolvedValueOnce("asentado");
+    await userEvent.click(screen.getByRole("button", { name: "Recuperar asiento" }));
+    expect(await screen.findByText("Asiento pendiente. Falta configurar el cierre contable.")).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Recuperar asiento" }));
+    expect(await screen.findByText("Asiento registrado.")).toBeVisible();
+    expect(recoverManualCollectionEntry).toHaveBeenCalledTimes(2);
+    expect(registerPayment).toHaveBeenCalledTimes(1);
   });
 
   it("una clave de recarga sin constancia cierra el envío; la misma consulta puede recuperar el recibo revertido", async () => {

@@ -21,11 +21,17 @@ export type ClaveCobro = Readonly<{ version: 1; id: string }>;
 export type IntentoCobro = Readonly<{ clave: ClaveCobro; factura: FacturaCobro; datos: DatosCobro }>;
 export type ConstanciaCobro = Readonly<{ id: string; codigo: string; estado: "active" | "voided" }>;
 
+const ESTADOS_POSTEO = [
+  "asentado", "pendiente", "periodo_cerrado", "pendiente_configuracion",
+  "requiere_revision", "recibo_no_activo", "sin_permiso",
+] as const;
+export type EstadoPosteoCobro = typeof ESTADOS_POSTEO[number];
+
 export type EstadoCobro =
   | { fase: "nueva"; mensaje?: string }
   | { fase: "en-curso" }
   | { fase: "incierta"; admiteReenvio: boolean; admiteConsulta: boolean }
-  | { fase: "constancia"; recibo: ConstanciaCobro; recuperada: boolean };
+  | { fase: "constancia"; recibo: ConstanciaCobro; recuperada: boolean; posteo?: EstadoPosteoCobro; posteando?: boolean };
 
 export interface TransporteCobro {
   enviar(modulo: ModuloCobro, intento: IntentoCobro): Promise<unknown>;
@@ -121,7 +127,8 @@ export function crearSesionCobro(ambito: AmbitoCobro, storage: Pick<Storage, "ge
 
   async function resolver(operacion: () => Promise<unknown>, recuperada: boolean) {
     const esperada = clave;
-    if (!esperada || estado.fase === "en-curso") return;
+    if (!esperada || estado.fase === "en-curso" || (estado.fase === "constancia" && estado.posteando)) return;
+    const posteoAnterior = estado.fase === "constancia" ? estado.posteo : undefined;
     actualizar({ fase: "en-curso" });
     try {
       const respuesta = await operacion();
@@ -129,7 +136,12 @@ export function crearSesionCobro(ambito: AmbitoCobro, storage: Pick<Storage, "ge
       if (recibo) {
         anterior = recibo;
         intento = null; // El recibo ya tiene constancia. Se libera el contenido del pagador.
-        actualizar({ fase: "constancia", recibo, recuperada: recuperada || registro(respuesta)?.replayed === true });
+        const fila = registro(respuesta);
+        const posteo = ESTADOS_POSTEO.find((opcion) => opcion === fila?.posteo) ?? posteoAnterior;
+        actualizar({
+          fase: "constancia", recibo, recuperada: recuperada || fila?.replayed === true,
+          ...(recibo.estado === "active" && posteo ? { posteo } : {}),
+        });
         return;
       }
       const rechazo = registro(respuesta);
@@ -178,8 +190,20 @@ export function crearSesionCobro(ambito: AmbitoCobro, storage: Pick<Storage, "ge
       if ((estado.fase !== "incierta" && estado.fase !== "constancia") || !guardada) return;
       await resolver(() => transporte.consultar(modulo, guardada, factura), true);
     },
+    async recuperarAsiento(recuperar: (id: string) => Promise<EstadoPosteoCobro>) {
+      if (estado.fase !== "constancia" || estado.recibo.estado !== "active" || estado.posteando) return;
+      const actual = estado;
+      actualizar({ ...actual, posteando: true });
+      let posteo: EstadoPosteoCobro = "pendiente";
+      try {
+        posteo = await recuperar(actual.recibo.id);
+      } catch {
+        // El saldo y la constancia se conservan aunque el asiento siga por verificar.
+      }
+      actualizar({ ...actual, posteo, posteando: false });
+    },
     nuevo() {
-      if (estado.fase !== "constancia") return;
+      if (estado.fase !== "constancia" || estado.posteando) return;
       try {
         limpiar();
       } catch {

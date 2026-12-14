@@ -21,7 +21,7 @@
         {
           "name": "constancia_cobro_manual",
           "kind": "function",
-          "callSites": ["lib/studio/collections/cobro-manual-servidor.ts:105"]
+          "callSites": ["lib/studio/collections/cobro-manual-servidor.ts:101"]
         }
       ],
       "evidence": [
@@ -31,14 +31,43 @@
           "degradation": "La RPC ausente o el catálogo desactualizado dejan la operación incierta y no invocan el escritor nominal."
         },
         {
-          "site": "lib/studio/collections/cobro-manual-servidor.ts:108",
+          "site": "lib/studio/collections/cobro-manual-servidor.ts:104",
           "contains": "const recibo = !error && comprobarConstancia",
           "degradation": "Una constancia no disponible devuelve null. El control conserva la clave y el bloqueo del nuevo pago."
         },
         {
-          "site": "lib/studio/collections/cobro-manual-sesion.ts:143",
+          "site": "lib/studio/collections/cobro-manual-sesion.ts:155",
           "contains": "actualizar(incierta());",
           "degradation": "La consulta inconclusa conserva el intento en el mismo estado de incertidumbre, incluso al recargar."
+        }
+      ]
+    },
+    {
+      "id": "posteo-cobro-manual-recuperable-0581",
+      "migration": "0581_cobro_manual_posteo_recuperable",
+      "primarySymbol": "postear_cobro_manual_recuperable",
+      "symbols": [
+        {
+          "name": "postear_cobro_manual_recuperable",
+          "kind": "function",
+          "callSites": ["lib/studio/collections/posteo-manual.ts:51"]
+        },
+        {
+          "name": "anular_cobro_manual_recuperable",
+          "kind": "function",
+          "callSites": ["lib/studio/collections/posteo-manual.ts:88"]
+        }
+      ],
+      "evidence": [
+        {
+          "site": "lib/studio/collections/posteo-manual.ts:56",
+          "contains": "return error.code === \"42501\" ? \"sin_permiso\" : \"pendiente\";",
+          "degradation": "Si falta la RPC o su catálogo, el cobro ya confirmado conserva recibo y saldo y el asiento queda por verificar. No hay un segundo cobro ni se llama al escritor anterior."
+        },
+        {
+          "site": "lib/studio/collections/posteo-manual.ts:91",
+          "contains": "if (error) return { error: ANULACION_NO_CONFIRMADA };",
+          "degradation": "Si la clasificación transaccional no responde, la acción devuelve anulación por verificar. El fallback legado exige estado legado positivo y el mismo recibo."
         }
       ]
     }
