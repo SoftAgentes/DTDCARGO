@@ -134,6 +134,26 @@ registra el puerto separado y su propio resultado.
   espera por fila. Si gana el vínculo, el rechazo debe revertir la excepción de cierre que la RPC
   había iniciado. Si gana la excepción, se conserva su evidencia y el vínculo queda pendiente.
 
-La ejecución nativa espera turno. La aprobación de la política que impide anular un asiento
-conciliado sigue pendiente. Este laboratorio conserva la guarda fuera de migraciones y no tiene
-un paso de activación en un entorno compartido.
+### Resultado observado
+
+Pasó la ejecución nativa sobre `cc7f0307804c045e22a9465f6228e978b3a5444b` en PostgreSQL 17.12. El replay
+reconstruyó 541 migraciones con 18 excepciones canónicas, instaló la composición indicada en la base
+ficticia y aplicó el borrador sin cambiar su blob `202aacf1c14e06773e8d1d11df1e44c79149a389`.
+
+| Entrada | Espera registrada y consecuencia |
+| --- | --- |
+| Diario abierto | Cuatro esperas `transactionid`. Ambos órdenes con COMMIT conservaron solo la operación que podía confirmarse. Ambos órdenes con ROLLBACK dejaron continuar al segundo escritor. |
+| Cobros 0581 | Dos esperas `advisory` de i3. Si ganó el vínculo, 0581 devolvió `asiento_conciliado_requiere_revision` y conservó recibo, asiento y saldo. Si ganó la anulación, el movimiento quedó pendiente y el saldo fue restaurado. Tras Revertir, el primer cobro también admitió anulación. |
+| Compras 0579 | Una espera `transactionid` al anular primero. La causación vigente sin cuenta bancaria rechazó el alta del vínculo. En el caso legado de 0167 la guarda inversa conservó CxP y asiento hasta que se revirtió el vínculo y se repitió la anulación. |
+| Cierre privilegiado | Dos esperas `transactionid`. Cuando ganó el vínculo, la anulación revirtió su excepción y se pudo completar tras Revertir. Cuando ganó la anulación con superclave, quedó su excepción registrada y el movimiento quedó pendiente. |
+
+El recibo `replay-01.log`, externo al árbol, contiene nueve esperas con PID de ambos backends,
+`CONCILIACION_REPLAY_OK`, `CONCILIACION_CLUSTER_RETIRADO` y código 0. Su SHA-256 es
+`c9eae43c1b8f7cdba20f1f9cd205c4d36533f01a5a56b9b5498b1973d7fdfff4`. Se observó el listener en
+`127.0.0.1:29823` asociado al PID `44408`. Después del cierre quedaron cero procesos y listeners
+del laboratorio, y su directorio temporal quedó retirado.
+
+La matriz pasó con datos ficticios. Sigue pendiente aprobar la política que exige Revertir antes
+de anular un asiento conciliado. La guarda se conserva fuera de las migraciones y este ensayo
+mantiene sin cambios los escritores de Cobros, Compras y Diario. Las mutaciones posteriores de
+la cuenta del extracto o de las líneas del Diario conservan el alcance pendiente indicado arriba.
