@@ -132,6 +132,7 @@ const cuenta = [{ id: "36ed7d9d-1467-4c31-8e0f-af5830f3d5cc", code: "C1", name: 
 const recibo = (intento: IntentoCobro, id = "a6783dfb-a94d-45f0-81cb-76a4bb7bc1cc") => ({
   request_id: intento.clave.id, invoice_id: factura.id, invoice_code: factura.codigo,
   receipt_id: id, receipt_code: "R-2026-0001", receipt_state: "active" as const, replayed: true,
+  posteo: "pendiente" as const,
 });
 
 describe("Formularios reales · recuperación de cobro manual", () => {
@@ -163,6 +164,7 @@ describe("Formularios reales · recuperación de cobro manual", () => {
     expect(registerPayment).toHaveBeenCalledExactlyOnceWith(identidad, intento);
     expect(await screen.findByText(/Constancia recuperada/)).toBeVisible();
     expect(await screen.findByText(/Saldo vigente \$0,00/)).toBeVisible();
+    expect(await screen.findByText("Asiento por verificar.")).toBeVisible();
     vi.mocked(recoverManualCollectionEntry).mockResolvedValueOnce("pendiente_configuracion").mockResolvedValueOnce("asentado");
     await userEvent.click(screen.getByRole("button", { name: "Recuperar asiento" }));
     expect(await screen.findByText("Asiento pendiente. Falta configurar el cierre contable.")).toBeVisible();
