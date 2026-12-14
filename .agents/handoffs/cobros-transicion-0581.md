@@ -1,0 +1,15 @@
+# Transición de 0467 y período abierto sin fila contable
+
+Rama `codex/cobros-transicion-0581` sobre `3d30206dc8482b3bb80d9aacae10b28c31ef5ab5`. Worker `codex-cobros-transicion-0581`. SDD-0488, ajuste de la 0581 todavía en espera. El compromiso anterior y las migraciones históricas 0467/0578 quedan intactos.
+
+- El período ausente conserva su significado abierto sin insertar configuración. La fila ausente se revalida tras compartir el candado del tenant con la primera alta del cierre. Recibo y factura anteceden al candado del tenant, para conservar el orden de 0467 y evitar interponer tenant antes de factura frente a una nueva aplicación 0578. Con configuración presente basta el candado compartido de esa fila.
+- La 0467 pública sigue disponible con la firma y el JSON de siempre. Los recibos manuales pasan por el reverso atómico y los legados o de Portal preservan el cuerpo original en un esquema privado. La 0581 pública conserva su contrato. El núcleo, la lectura de cierre con candado y el cuerpo 0467 privado carecen de grants de API.
+- Antes del cambio, el control PGlite dio tres rojos de siete por configuración ausente, anulación directa manual en período cerrado y ausencia del escritor privado. La captura de control usa solo datos ficticios.
+- Después del cambio, pasaron los siete casos PGlite. El tramo 0467 verificó el mismo OID y cuerpo privado, la ACL efectiva de tres roles de API, rechazo manual en período cerrado, anulación atómica en abierto con el JSON histórico y rechazo por rol o tenant. Con una denegación de edición simulada para el actor contable, la 0467 mantuvo el resultado histórico en un recibo legado y las rutas protegidas rechazaron la solicitud. El caso Portal se rige por esa misma clasificación por ausencia de intento 0578 y carece de recorrido propio en este corte.
+- Verificación focal complementaria aprobada: ESLint del archivo de pruebas, índice de 699 specs, 557 sellos de migración y gate de símbolos con cero rojos y dos declaraciones en espera. La revisión de los archivos históricos confirmó 0467 y 0578 sin diferencias frente al padre.
+- Queda pendiente el replay de catálogo exacto de esta cabeza y las carreras de primera alta de cierre en ambos órdenes y 0578 sobre la misma factura. El lote no entra al flujo compartido hasta ensayar el retiro del escritor TypeScript anterior. La carrera con conciliación y sus guardas permanecen en el frente separado.
+- El cierre completo requiere verificar con PostgreSQL nativo y la nueva imagen. Las comprobaciones de este corte se ejecutaron en PGlite con datos ficticios y un solo backend.
+
+## Fuera de alcance detectado
+
+La envoltura pública de auditoría void_payment_receipt_with_audit_reason conserva EXECUTE para authenticated por 0294 y aplica un borrado lógico por rol mediante 0470. El análisis estático muestra que ese escritor independiente no coordina saldo y asiento. Para el corte compartido queda revisar junto a la política de escritura directa de recibos, con un contrato propio de compatibilidad. El cuerpo 0467 reubicado permanece inaccesible para esos roles.

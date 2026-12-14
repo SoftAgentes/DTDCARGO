@@ -20,6 +20,7 @@ vi.mock("../actions", () => ({
   getManualCollectionIdentity: vi.fn(async () => null),
   getManualCollectionReceipt: vi.fn(),
   getManualCollectionBalance: vi.fn(),
+  recoverManualCollectionEntry: vi.fn(),
   softDeleteInvoice: vi.fn(async () => ({})),
   duplicateInvoice: vi.fn(async () => ({})),
   lookupShipmentForInvoice: vi.fn(async () => ({ shipment: null })),

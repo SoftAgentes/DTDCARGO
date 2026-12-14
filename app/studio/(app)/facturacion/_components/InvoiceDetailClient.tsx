@@ -44,6 +44,7 @@ import {
   getManualCollectionBalance,
   getManualCollectionIdentity,
   getManualCollectionReceipt,
+  recoverManualCollectionEntry,
   registerPayment,
   voidInvoice,
 } from "../actions";
@@ -53,6 +54,7 @@ import { useDialogA11y } from "@/app/studio/_components/ui/drawer/useDialogA11y"
 const accionesCobroFacturacion: AccionesCobroManual = {
   modulo: "invoices", identidad: getManualCollectionIdentity, enviar: registerPayment,
   consultar: getManualCollectionReceipt, saldo: getManualCollectionBalance,
+  recuperarAsiento: recoverManualCollectionEntry,
 };
 
 /** Cuenta de caja/banco (subset para el select del cobro). */

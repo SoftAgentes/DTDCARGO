@@ -5,15 +5,16 @@ import * as facturacion from "@/app/studio/(app)/facturacion/actions";
 import type { IntentoCobro } from "../cobro-manual-sesion";
 
 const io = vi.hoisted(() => ({
-  client: vi.fn(), edit: vi.fn(), view: vi.fn(), access: vi.fn(), post: vi.fn(), revalidate: vi.fn(),
+  client: vi.fn(), edit: vi.fn(), editDenial: vi.fn(), view: vi.fn(), access: vi.fn(), post: vi.fn(), voidLegacy: vi.fn(), revalidate: vi.fn(),
 }));
 vi.mock("@/lib/db/server", () => ({ createClient: io.client }));
 vi.mock("@/lib/db/admin", () => ({ createAdminClient: () => { throw new Error("Sin cliente administrador"); } }));
 vi.mock("@/lib/studio/rbac-guard", () => ({
-  moduleEditGate: io.edit, moduleViewDenial: io.view, getStudioAccess: io.access,
+  moduleEditGate: io.edit, moduleEditDenial: io.editDenial, moduleViewDenial: io.view, getStudioAccess: io.access,
 }));
 vi.mock("@/lib/studio/collections-actions", () => ({
   postCollectionReceiptEntry: io.post,
+  voidReceiptFor: io.voidLegacy,
   registerCollectionFor: () => { throw new Error("El escritor nominal no pertenece al candidato"); },
 }));
 vi.mock("next/cache", () => ({ revalidatePath: io.revalidate }));
@@ -37,9 +38,11 @@ const creado = {
   ...base, replayed: false, tenant_id: identidad.tenant, cash_account_id: intento.datos.cuenta,
   received_at: intento.datos.fecha, amount: 410, currency: "VES", fx_rate: 40, fully_paid: true, paid_amount: 410,
 };
+const asiento = { data: { estado: "asentado", asiento_id: "7cf95243-478b-4534-8222-8f7b18d973d8" } };
+
 const aplicacion = [
-  { modulo: "collections", registrar: cobranzas.registerCollection, lectura: cobranzas.getManualCollectionReceipt, saldo: cobranzas.getManualCollectionBalance },
-  { modulo: "invoices", registrar: facturacion.registerPayment, lectura: facturacion.getManualCollectionReceipt, saldo: facturacion.getManualCollectionBalance },
+  { modulo: "collections", registrar: cobranzas.registerCollection, lectura: cobranzas.getManualCollectionReceipt, saldo: cobranzas.getManualCollectionBalance, recuperar: cobranzas.recoverManualCollectionEntry },
+  { modulo: "invoices", registrar: facturacion.registerPayment, lectura: facturacion.getManualCollectionReceipt, saldo: facturacion.getManualCollectionBalance, recuperar: facturacion.recoverManualCollectionEntry },
 ];
 
 function fixture() {
@@ -60,12 +63,13 @@ function fixture() {
 beforeEach(() => {
   vi.resetAllMocks();
   io.edit.mockResolvedValue({ ok: true, userId: identidad.actor, tenantId: identidad.tenant });
+  io.editDenial.mockResolvedValue(null);
   io.view.mockResolvedValue(null);
   io.access.mockResolvedValue({ userId: identidad.actor, tenantId: identidad.tenant });
 });
 
-describe.each(aplicacion)("Acción real de cobro · $modulo", ({ modulo, registrar, lectura, saldo }) => {
-  it("conserva los bytes de la fecha capturada y postea el importe contable solo para el alta", async () => {
+describe.each(aplicacion)("Acción real de cobro · $modulo", ({ modulo, registrar, lectura, saldo, recuperar }) => {
+  it("conserva la fecha capturada y postea sobre el mismo recibo en alta y replay", async () => {
     const { cliente, rpc, consulta } = fixture();
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2026-10-21T03:59:59.999Z"));
@@ -73,26 +77,79 @@ describe.each(aplicacion)("Acción real de cobro · $modulo", ({ modulo, registr
       vi.setSystemTime(new Date("2026-10-21T04:00:00Z"));
       return { ok: true, userId: identidad.actor, tenantId: identidad.tenant };
     });
-    rpc.mockResolvedValueOnce({ data: creado }).mockResolvedValueOnce({ data: { ...creado, replayed: true } });
+    rpc.mockResolvedValueOnce({ data: creado }).mockResolvedValueOnce(asiento)
+      .mockResolvedValueOnce({ data: { ...creado, replayed: true } }).mockResolvedValueOnce(asiento);
     try {
-      expect(await registrar(identidad, intento)).toEqual({ ...base, replayed: false });
-      expect(await registrar(identidad, intento)).toEqual({ ...base, replayed: true });
+      expect(await registrar(identidad, intento)).toEqual({ ...base, replayed: false, posteo: "asentado" });
+      expect(await registrar(identidad, intento)).toEqual({ ...base, replayed: true, posteo: "asentado" });
     } finally {
       vi.useRealTimers();
     }
     expect(io.edit).toHaveBeenCalledWith(cliente, modulo);
     expect(consulta.eq).toHaveBeenCalledWith("tenant_id", identidad.tenant);
-    expect(rpc.mock.calls[0]).toEqual(rpc.mock.calls[1]);
+    expect(rpc.mock.calls[0]).toEqual(rpc.mock.calls[2]);
     expect(rpc).toHaveBeenCalledWith("registrar_cobro_manual_idempotente", expect.objectContaining({
       p_module: modulo, p_request_id: intento.clave.id, p_amount: 10.25, p_amount_unit: "USD",
       p_received_at: "2026-10-20", p_payer_name: "Pagador sintético", p_licit_declared: true,
     }));
-    expect(io.post).toHaveBeenCalledExactlyOnceWith(cliente, {
-      tenantId: identidad.tenant, receiptId: base.receipt_id, receiptCode: base.receipt_code,
-      cashAccountId: intento.datos.cuenta, amount: 410, currency: "VES", fxRate: 40, entryDate: "2026-10-20",
-    });
+    const posteo = ["postear_cobro_manual_recuperable", { p_recibo: base.receipt_id, p_modulo: modulo }];
+    expect(rpc.mock.calls[1]).toEqual(posteo);
+    expect(rpc.mock.calls[3]).toEqual(posteo);
+    expect(io.post).not.toHaveBeenCalled();
     expect(io.revalidate).toHaveBeenCalledWith("/studio/cobranzas");
     expect(io.revalidate).toHaveBeenCalledWith("/studio/facturacion/F-2026-0001");
+  });
+
+  it("recupera el asiento del recibo verificado sin pasar por el escritor de cobro", async () => {
+    const { rpc, cliente } = fixture();
+    const colision = { code: "P0001", message: "POSTEO_RECIBO_COLISION_CORRELATIVO", hint: "dtd-posteo-recibo-reintento" };
+    rpc.mockResolvedValueOnce({ error: colision }).mockResolvedValueOnce({ error: colision }).mockResolvedValueOnce(asiento);
+    await expect(recuperar(identidad, base.receipt_id)).resolves.toBe("asentado");
+    expect(io.edit).toHaveBeenCalledWith(cliente, modulo);
+    expect(rpc.mock.calls).toEqual(Array.from({ length: 3 }, () => [
+      "postear_cobro_manual_recuperable", { p_recibo: base.receipt_id, p_modulo: modulo },
+    ]));
+    expect(io.post).not.toHaveBeenCalled();
+  });
+
+  it("conserva la constancia si la 0581 falta o el asiento queda pendiente", async () => {
+    const { rpc } = fixture();
+    rpc.mockResolvedValueOnce({ data: creado }).mockResolvedValueOnce({ error: { code: "PGRST202" } });
+    await expect(registrar(identidad, intento)).resolves.toMatchObject({ ...base, posteo: "pendiente" });
+    expect(rpc).toHaveBeenCalledTimes(2);
+    expect(io.post).not.toHaveBeenCalled();
+    rpc.mockClear();
+    rpc.mockResolvedValueOnce({ data: { estado: "configuracion_cierre_ausente" } });
+    await expect(recuperar(identidad, base.receipt_id)).resolves.toBe("pendiente_configuracion");
+    expect(rpc).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    { code: "P0001", message: "POSTEO_RECIBO_COLISION_CORRELATIVO", hint: "otro" },
+    { code: "23505", message: "Otro único" },
+  ])("no reintenta otro diagnóstico de asiento: %j", async (error) => {
+    const { rpc } = fixture();
+    rpc.mockResolvedValueOnce({ error });
+    await expect(recuperar(identidad, base.receipt_id)).resolves.toBe("pendiente");
+    expect(rpc).toHaveBeenCalledTimes(1);
+  });
+
+  it("agota el reintento de correlativo sin volver a registrar el cobro", async () => {
+    const { rpc } = fixture();
+    rpc.mockResolvedValue({ error: {
+      code: "P0001", message: "POSTEO_RECIBO_COLISION_CORRELATIVO", hint: "dtd-posteo-recibo-reintento",
+    } });
+    await expect(recuperar(identidad, base.receipt_id)).resolves.toBe("pendiente");
+    expect(rpc).toHaveBeenCalledTimes(3);
+    expect(rpc.mock.calls.every(([nombre]) => nombre === "postear_cobro_manual_recuperable")).toBe(true);
+  });
+
+  it("no intenta recuperar con identidad ajena o permiso de solo vista", async () => {
+    const { rpc } = fixture();
+    await expect(recuperar({ ...identidad, tenant: "ajeno" }, base.receipt_id)).resolves.toBe("sin_permiso");
+    io.edit.mockResolvedValueOnce({ ok: false, denied: "Denegado" });
+    await expect(recuperar(identidad, base.receipt_id)).resolves.toBe("sin_permiso");
+    expect(rpc).not.toHaveBeenCalled();
   });
 
   it.each(["", null, "2026-02-30"])("rechaza la fecha inválida %j sin sustituirla ni llegar a SQL", async (fecha) => {
@@ -155,5 +212,31 @@ describe.each(aplicacion)("Acción real de cobro · $modulo", ({ modulo, registr
     expect(await registrar(identidad, intento)).toEqual({ resultado: "incierto" });
     expect(rpc).toHaveBeenCalledTimes(1);
     expect(io.post).not.toHaveBeenCalled();
+  });
+});
+
+describe("anulación manual desde Cobranzas", () => {
+  it("conserva el escritor legado solo con clasificación positiva del mismo recibo", async () => {
+    const { rpc, cliente } = fixture();
+    io.voidLegacy.mockResolvedValue({ ok: true });
+    rpc.mockResolvedValueOnce({ data: { estado: "legado", recibo_id: base.receipt_id } });
+    await expect(cobranzas.voidReceipt(base.receipt_id, "Motivo ficticio")).resolves.toEqual({ ok: true });
+    expect(io.voidLegacy).toHaveBeenCalledExactlyOnceWith(cliente, base.receipt_id, "Motivo ficticio");
+    expect(rpc).toHaveBeenCalledExactlyOnceWith("anular_cobro_manual_recuperable", {
+      p_recibo: base.receipt_id, p_motivo: "Motivo ficticio",
+    });
+  });
+
+  it("no recurre al escritor legado por un recibo manual cerrado, conciliado o incierto", async () => {
+    const { rpc } = fixture();
+    rpc.mockResolvedValueOnce({ data: { estado: "periodo_cerrado" } })
+      .mockResolvedValueOnce({ data: { estado: "asiento_conciliado_requiere_revision" } })
+      .mockResolvedValueOnce({ data: { estado: "legado", recibo_id: factura.id } })
+      .mockResolvedValueOnce({ error: { code: "PGRST202" } });
+    await expect(cobranzas.voidReceipt(base.receipt_id, "Motivo ficticio")).resolves.toMatchObject({ error: expect.stringContaining("período cerrado") });
+    await expect(cobranzas.voidReceipt(base.receipt_id, "Motivo ficticio")).resolves.toMatchObject({ error: expect.stringContaining("conciliado") });
+    await expect(cobranzas.voidReceipt(base.receipt_id, "Motivo ficticio")).resolves.toMatchObject({ error: expect.stringContaining("confirmar") });
+    await expect(cobranzas.voidReceipt(base.receipt_id, "Motivo ficticio")).resolves.toMatchObject({ error: expect.stringContaining("confirmar") });
+    expect(io.voidLegacy).not.toHaveBeenCalled();
   });
 });
