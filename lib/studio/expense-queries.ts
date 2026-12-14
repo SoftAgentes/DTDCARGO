@@ -255,11 +255,13 @@ export type ExpenseContainerPicker = {
 /** El selector necesita los embarques vigentes, también los más antiguos del contenedor. */
 export async function listShipmentsForPicker(
   supabase: SupabaseClient,
+  tenantId: string,
 ): Promise<ShipmentPick[]> {
   const { rows, complete } = await fetchAllPaged<ShipmentPick>((from, to) =>
     supabase
       .from("shipments")
       .select("id, code, status, client_markbox")
+      .eq("tenant_id", tenantId)
       .is("deleted_at", null)
       .order("created_at", { ascending: false })
       .order("id")
@@ -277,9 +279,11 @@ function expenseClientMark(value: string | null | undefined): string {
 export async function listExpenseContainersForPicker(
   supabase: SupabaseClient,
   shipments: readonly ShipmentPick[] | null,
+  tenantId: string | null,
   general = false,
 ): Promise<ExpenseContainerPicker | null> {
-  const data = shipments && await leerContenedoresDeEmbarques(supabase, shipments.map(({ id }) => id));
+  if (!tenantId) return null;
+  const data = shipments && await leerContenedoresDeEmbarques(supabase, shipments.map(({ id }) => id), tenantId);
   const shippingPicker = data && {
     containers: data.contenedores
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt) || a.id.localeCompare(b.id))
@@ -297,12 +301,12 @@ export async function listExpenseContainersForPicker(
     const [containers, clients] = await Promise.all([
       fetchAllPaged<{ id: string; ref: string; container_no: string | null; notes: string | null }>(
         (from, to) => supabase.from("consolidations").select("id, ref, container_no, notes")
-          .is("deleted_at", null).order("created_at", { ascending: false }).order("id").range(from, to),
+          .eq("tenant_id", tenantId).is("deleted_at", null).order("created_at", { ascending: false }).order("id").range(from, to),
       ),
-      // La RLS limita la proyección al tenant activo. Leer todas las páginas
-      // de fichas vigentes deja ver duplicados aunque su marca cruda difiera.
+      // La sesión también puede leer su propia ficha de Portal. Limitamos al tenant
+      // de Studio y leemos todas sus fichas vigentes para detectar marcas duplicadas.
       marks.size > 0 ? fetchAllPaged<{ id: string; markbox: string | null }>((from, to) =>
-        supabase.from("clients").select("id, markbox").is("deleted_at", null)
+        supabase.from("clients").select("id, markbox").eq("tenant_id", tenantId).is("deleted_at", null)
           .is("merged_into_client_id", null).order("id").range(from, to),
       ).catch(() => ({ rows: [], complete: false })) : { rows: [], complete: true },
     ]);

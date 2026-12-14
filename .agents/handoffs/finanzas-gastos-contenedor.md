@@ -31,6 +31,14 @@ incompleta omite el cliente pero mantiene el contenedor seleccionable.
 PASARON 69 pruebas focales en ocho archivos, ESLint, docs y el gate de símbolos. Este ajuste mantiene el SQL 0580 con blob
 `ccecc9e96c626b3cedd8b9cf10ff3cba6077e24d`.
 
+El catálogo usa el tenant efectivo que devuelve `get_user_tenant_id()`
+para limitar fichas, embarques, asignaciones y consolidaciones. La
+comprobación cubre una sesión con visibilidad de Portal en otro tenant.
+Su ficha no invalida una marca vigente de Studio y su embarque queda
+fuera del selector. Si no se resuelve una membresía activa, el catálogo
+no hace consultas y el historial conserva la edición de gastos con
+destino previo, además del ámbito operativo. Pasaron 84 pruebas focales en nueve archivos, ESLint, docs y el gate de símbolos.
+
 ## COMMITS
 
 Commit local del corte sobre la base indicada.

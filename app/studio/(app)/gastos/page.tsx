@@ -58,7 +58,7 @@ export default async function GastosPage({
 
   // Locale + region del user logueado (region maneja default de moneda en el drawer).
   const userId = (await supabase.auth.getUser()).data.user?.id;
-  const [{ data: prof }, { data: ut }] = await Promise.all([
+  const [{ data: prof }, { data: ut }, tenant] = await Promise.all([
     userId
       ? supabase
           .from("user_profiles")
@@ -77,6 +77,7 @@ export default async function GastosPage({
             role: StudioUserRole;
           }>()
       : Promise.resolve({ data: null }),
+    Promise.resolve(supabase.rpc("get_user_tenant_id")).catch(() => null),
   ]);
   const { locale } = await resolveLocale({
     userProfileLocale: prof?.locale ?? null,
@@ -85,17 +86,18 @@ export default async function GastosPage({
 
   const generalAvailable = await expenseContainerSchemaAvailable(supabase);
   const scope = requestedScope === "container" && !generalAvailable ? "shipment" : requestedScope;
+  const tenantId = tenant && !tenant.error && typeof tenant.data === "string" ? tenant.data : null;
   const [expenses, kpis, shipments, fxCny, fxVes, activeAlerts] =
     await Promise.all([
       listTenantExpenses(supabase, { scope, month, search }),
       computeExpenseKpis(supabase, month),
-      listShipmentsForPicker(supabase).catch(() => null),
+      tenantId ? listShipmentsForPicker(supabase, tenantId).catch(() => null) : null,
       getLastFxRate(supabase, "CNY/USD"),
       getLastFxRate(supabase, "VES/USD"),
       listActiveAlerts(supabase),
     ]);
 
-  const containerPicker = await listExpenseContainersForPicker(supabase, shipments, generalAvailable);
+  const containerPicker = await listExpenseContainersForPicker(supabase, shipments, tenantId, generalAvailable);
 
   const fxPrefill: Record<string, { rate: number; setAt: string }> = {};
   if (fxCny) fxPrefill["CNY/USD"] = fxCny;

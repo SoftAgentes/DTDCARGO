@@ -112,7 +112,7 @@
           "degradation": "Si faltan las columnas o el catálogo no responde, se desactiva el ámbito general."
         },
         {
-          "site": "app/studio/(app)/gastos/page.tsx:87",
+          "site": "app/studio/(app)/gastos/page.tsx:88",
           "contains": "requestedScope === \"container\" && !generalAvailable ? \"shipment\" : requestedScope",
           "degradation": "La lista abre embarques si la migración aún no está disponible."
         },

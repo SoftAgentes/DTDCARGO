@@ -56,19 +56,19 @@ async function porTramos(
 export async function leerContenedoresDeEmbarques(
   supabase: SupabaseClient,
   shipmentIds: readonly string[],
+  tenantId?: string,
 ): Promise<ContenedoresDeEmbarques | null> {
   const ids = unicos(shipmentIds);
   if (ids.length === 0) return { contenedores: [], porEmbarque: {} };
   try {
     const { rows: items, complete } = await fetchAllByIds<Fila>(
       ids,
-      (tramo, from, to) => supabase
-        .from("consolidation_items")
-        .select("shipment_id, consolidation_id, created_at, pieces")
-        .in("shipment_id", tramo)
-        .order("created_at", { ascending: false })
-        .order("id", { ascending: false })
-        .range(from, to),
+      (tramo, from, to) => {
+        const query = supabase.from("consolidation_items")
+          .select("shipment_id, consolidation_id, created_at, pieces").in("shipment_id", tramo);
+        const scoped = tenantId ? query.eq("tenant_id", tenantId) : query;
+        return scoped.order("created_at", { ascending: false }).order("id", { ascending: false }).range(from, to);
+      },
       { idsPerBatch: TRAMO },
     );
     if (!complete) return null;
@@ -88,13 +88,12 @@ export async function leerContenedoresDeEmbarques(
     const consIds = unicos([...vigente.values()].map((v) => v.cid));
     if (consIds.length === 0) return { contenedores: [], porEmbarque: {} };
 
-    const cons = await porTramos(consIds, (t) =>
-      supabase
-        .from("consolidations")
+    const cons = await porTramos(consIds, (t) => {
+      const query = supabase.from("consolidations")
         .select("id, ref, container_no, status, notes, sailing_id, created_at")
-        .in("id", t)
-        .is("deleted_at", null),
-    );
+        .in("id", t).is("deleted_at", null);
+      return tenantId ? query.eq("tenant_id", tenantId) : query;
+    });
     if (cons === null) return null;
 
     const sailingIds = unicos(cons.map((c) => str(c.sailing_id)));

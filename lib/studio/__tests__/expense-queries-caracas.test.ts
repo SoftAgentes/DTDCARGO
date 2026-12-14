@@ -3,7 +3,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { computeExpenseKpis, listMonthExpensesForExport, listExpenseContainersForPicker, listTenantExpenses, listShipmentsForPicker, sumMyExpensesTodayUsd } from "../expense-queries";
 
-type Row = { id: string; occurred_at: string; amount_usd: number; scope: string; deleted_at: string | null; consolidations?: { ref: string }; shipments?: { code: string } };
+const STUDIO = "tenant-studio", PORTAL = "tenant-portal";
+type Row = { id: string; tenant_id: string; occurred_at: string; amount_usd: number; scope: string; deleted_at: string | null; consolidations?: { ref: string }; shipments?: { code: string } };
 /** Ejecuta filtros/paginación sobre filas sintéticas; el agregador real no se simula. */
 function db(rows: Row[], pageLimit = Infinity) {
   return { from: () => {
@@ -22,7 +23,7 @@ function db(rows: Row[], pageLimit = Infinity) {
     return q;
   } } as unknown as SupabaseClient;
 }
-const row = (id: string, occurred_at: string, amount_usd: number, scope = "shipment"): Row => ({ id, occurred_at, amount_usd, scope, deleted_at: null });
+const row = (id: string, occurred_at: string, amount_usd: number, scope = "shipment"): Row => ({ id, tenant_id: STUDIO, occurred_at, amount_usd, scope, deleted_at: null });
 afterEach(() => vi.useRealTimers());
 
 describe("C1 · gastos en intervalos Caracas", () => {
@@ -63,10 +64,11 @@ it("el selector de gastos conserva embarques anteriores a los 200 más recientes
     row(`envio-${index}`, "2026-10-20T04:00:00.000Z", 0),
   );
   const client = db([
+    { ...row("portal-ajeno", "2026-10-20T04:00:00.000Z", 0), tenant_id: PORTAL },
     ...records,
     { ...row("eliminado", "2026-10-20T04:00:00.000Z", 0), deleted_at: "2026-12-10" },
   ], 100);
-  const result = await listShipmentsForPicker(client);
+  const result = await listShipmentsForPicker(client, STUDIO);
   expect(result).toHaveLength(202);
   expect(result.at(-1)?.id).toBe("envio-201");
 });
@@ -95,16 +97,23 @@ describe("atribución de clientes para el gasto general", () => {
     const created_at = "2026-12-01T12:00:00Z";
     const tablas: Record<string, FixtureRow[]> = {
       clients,
+      shipments: [
+        { id: "embarque-a", code: "DTD-A116-01", client_markbox: "DTD-A116", tenant_id: STUDIO, deleted_at: null },
+        { id: "embarque-portal", code: "DTD-A116-02", client_markbox: "DTD-A116", tenant_id: PORTAL, deleted_at: null },
+      ],
       consolidation_items: [
-        { id: "asignacion-1", shipment_id: "embarque-a", consolidation_id: "contenedor-64", created_at },
-        { id: "asignacion-2", shipment_id: "embarque-b", consolidation_id: "contenedor-64", created_at },
+        { id: "asignacion-ajena", shipment_id: "embarque-a", consolidation_id: "contenedor-portal", tenant_id: PORTAL, created_at: "2026-12-02T12:00:00Z" },
+        { id: "asignacion-1", shipment_id: "embarque-a", consolidation_id: "contenedor-64", tenant_id: STUDIO, created_at },
+        { id: "asignacion-2", shipment_id: "embarque-b", consolidation_id: "contenedor-64", tenant_id: STUDIO, created_at },
       ],
       consolidations: [
-        { id: "contenedor-64", ref: "64", container_no: null, notes: null, created_at, deleted_at: null },
-        { id: "contenedor-65", ref: "65", container_no: null, notes: null, created_at, deleted_at: null },
+        { id: "contenedor-64", ref: "64", container_no: null, notes: null, tenant_id: STUDIO, created_at, deleted_at: null },
+        { id: "contenedor-65", ref: "65", container_no: null, notes: null, tenant_id: STUDIO, created_at, deleted_at: null },
+        { id: "contenedor-portal", ref: "70", container_no: null, notes: null, tenant_id: PORTAL, created_at, deleted_at: null },
       ],
     };
     const lecturasCliente: { from: number; projection: string }[] = [];
+    const tenants: { table: string; value: unknown }[] = [];
     const client = {
       from(table: string) {
         const filters: ((row: FixtureRow) => boolean)[] = [];
@@ -114,6 +123,11 @@ describe("atribución de clientes para el gasto general", () => {
           order: () => q,
           in: (key: string, values: readonly unknown[]) => {
             filters.push((row) => values.includes(row[key]));
+            return q;
+          },
+          eq: (key: string, value: unknown) => {
+            if (key === "tenant_id") tenants.push({ table, value });
+            filters.push((row) => row[key] === value);
             return q;
           },
           is: (key: string, value: unknown) => {
@@ -135,14 +149,14 @@ describe("atribución de clientes para el gasto general", () => {
         return q;
       },
     };
-    return { client: client as unknown as SupabaseClient, lecturasCliente };
+    return { client: client as unknown as SupabaseClient, lecturasCliente, tenants };
   }
   const shipments = [
     { id: "embarque-a", code: "DTD-A116-01", status: "in_transit", client_markbox: "DTD-A116" },
     { id: "embarque-b", code: "DTD-B202-01", status: "in_transit", client_markbox: "  dtd-b202  " },
   ];
   const ficha = (id: string, markbox: string, extras: FixtureRow = {}) =>
-    ({ id, markbox, deleted_at: null, merged_into_client_id: null, ...extras });
+    ({ id, markbox, tenant_id: STUDIO, deleted_at: null, merged_into_client_id: null, ...extras });
 
   it("encuentra marcas históricas y descarta una marca ambigua aun en páginas distintas", async () => {
     const { client, lecturasCliente } = fixture([
@@ -153,7 +167,7 @@ describe("atribución de clientes para el gasto general", () => {
       ficha("05", "DTD-A116", { deleted_at: "2026-12-05T12:00:00Z" }),
       ficha("06", "DTD-A116", { merged_into_client_id: "01" }),
     ]);
-    const picker = await listExpenseContainersForPicker(client, shipments, true);
+    const picker = await listExpenseContainersForPicker(client, shipments, STUDIO, true);
     expect(picker?.clientsByContainer).toEqual({ "contenedor-64": [{ id: "01", markbox: "DTD-A116" }] });
     expect(lecturasCliente).toEqual([
       { from: 0, projection: "id, markbox" },
@@ -164,7 +178,7 @@ describe("atribución de clientes para el gasto general", () => {
 
   it("conserva contenedores y oculta la atribución cuando falta una página de clientes", async () => {
     const { client } = fixture([ficha("01", "DTD-A116"), ficha("02", "DTD-B202")], { brokenClientRead: true });
-    const picker = await listExpenseContainersForPicker(client, shipments, true);
+    const picker = await listExpenseContainersForPicker(client, shipments, STUDIO, true);
     expect(picker?.containers.map(({ id }) => id)).toEqual(["contenedor-64", "contenedor-65"]);
     expect(picker?.clientsByContainer).toEqual({});
   });
@@ -174,8 +188,33 @@ describe("atribución de clientes para el gasto general", () => {
     const picker = await listExpenseContainersForPicker(client, [
       { ...shipments[0], client_markbox: "  dtd-0000 " },
       { ...shipments[1], id: "embarque-suelto" },
-    ], true);
+    ], STUDIO, true);
     expect(picker?.clientsByContainer).toEqual({});
+    expect(lecturasCliente).toEqual([]);
+  });
+
+  it("una sesión con Studio y Portal solo cruza registros del tenant efectivo de Studio", async () => {
+    const { client, tenants } = fixture([
+      ficha("01", "  dtd-a116  "),
+      ficha("02", "DTD-A116", { tenant_id: PORTAL }),
+    ]);
+    const visible = await listShipmentsForPicker(client, STUDIO);
+    expect(visible.map(({ id }) => id)).toEqual(["embarque-a"]);
+    const picker = await listExpenseContainersForPicker(client, visible, STUDIO, true);
+    expect(picker?.containerByShipment).toEqual({ "embarque-a": "contenedor-64" });
+    expect(picker?.containers.map(({ id }) => id)).toEqual(["contenedor-64", "contenedor-65"]);
+    expect(picker?.clientsByContainer).toEqual({ "contenedor-64": [{ id: "01", markbox: "DTD-A116" }] });
+    const tables = [...new Set(tenants.map(({ table }) => table))].sort();
+    expect(tables).toEqual(["clients", "consolidation_items", "consolidations", "shipments"]);
+    expect(tenants.every(({ value }) => value === STUDIO)).toBe(true);
+  });
+
+  it("sin tenant efectivo no hace consultas de catálogo", async () => {
+    const { client, tenants, lecturasCliente } = fixture([ficha("01", "DTD-A116")]);
+    const from = vi.spyOn(client, "from");
+    expect(await listExpenseContainersForPicker(client, shipments, null, true)).toBeNull();
+    expect(from).not.toHaveBeenCalled();
+    expect(tenants).toEqual([]);
     expect(lecturasCliente).toEqual([]);
   });
 });

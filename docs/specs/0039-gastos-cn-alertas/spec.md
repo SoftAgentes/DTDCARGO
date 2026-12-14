@@ -220,8 +220,15 @@ reasigna el embarque. La atribución no habilita cobro, CxC ni CxP
 y el gasto mantiene su asiento normal.
 
 Para preparar la atribución, Gastos lee por páginas únicamente el ID y
-Shipping Mark de fichas vigentes y originales que la RLS deja ver en el
-tenant activo. La lectura recorre el catálogo activo cuando hay al menos
+Shipping Mark de fichas vigentes y originales del tenant efectivo de
+Studio. El tenant se obtiene de la única membresía activa. La consulta
+de clientes, embarques, asignaciones y contenedores exige ese mismo
+tenant, incluidas las sesiones que pueden ver su propia ficha y datos de
+otro tenant en el portal. Si no se puede resolver el tenant, los
+selectores de contenedor, embarque y atribución quedan fuera de servicio.
+Se puede abrir el historial y editar un gasto que conserve su destino.
+
+La lectura de clientes recorre el catálogo activo cuando hay al menos
 un embarque asignado con marca elegible. Coteja las marcas en mayúscula y
 sin espacios de los extremos, y omite una marca que corresponde a dos o
 más fichas activas. Si la lectura queda incompleta, el gasto general
@@ -262,6 +269,7 @@ nominales. La migración no transforma registros históricos.
 - `lib/studio/accounting/__tests__/libro-control-queries.test.ts`
 - `lib/studio/accounting/libro-control-queries.ts`
 - `lib/studio/asistente/contenido/guias/expenses.ts`
+- `lib/studio/embarques-contenedores-queries.ts`
 - `lib/studio/expense-queries.ts`
 - `lib/studio/expense-types.ts`
 - `supabase/migrations/0580_gastos_destino_contenedor.sql`
