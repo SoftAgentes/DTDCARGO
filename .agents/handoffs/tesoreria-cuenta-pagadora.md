@@ -80,3 +80,81 @@
   PR 891. En una integración posterior, cotejar la unión de entradas del
   registro de migraciones y conservar 0582 en espera hasta su aplicación
   autorizada.
+
+## Replay nativo preparado con Compras
+
+`scripts/qa/tesoreria-cuenta-pagadora/replay.sql` es el contrato compartido. La distribución portátil
+de PostgreSQL 17.12 trae `libpq` e `initdb`. Su preflight pasó sin arrancar procesos de base. El
+runner `replay_native.py` administra un clúster propio en `127.0.0.1`, reconstruye el esquema desde
+`6e79fdcfee36b803540efa0d3d21a8fa36ababf5` usando el replay de Compras, abre dos conexiones nativas
+y una observadora, y cierra sus conexiones y el clúster. El SQL valida base, loopback, directorio
+exacto y ausencia de fixtures antes de instalar el DDL. PostgreSQL exige permiso de UPDATE y su
+política RLS para `SELECT FOR SHARE`.
+Los casos de Admin y Contabilidad usan el rol `authenticated` con sus identidades ficticias para
+medir ambos requisitos. [SELECT en PostgreSQL 17](https://www.postgresql.org/docs/17/sql-select.html)
+· [Políticas RLS en PostgreSQL 17](https://www.postgresql.org/docs/17/sql-createpolicy.html)
+
+Las entradas se leen del Git inmutable de `03268238cba8c7bb06050f639c6a95ba18a767c0`, worktree de
+laboratorio de Compras. Se verificaron estos objetos en ese SHA:
+
+| Entrada | Blob |
+| --- | --- |
+| `recepcion-real-preinstalacion.sql` | `a7b4be98ff3d7ea2090d359c2e402d9c33c729c7` |
+| `0577_recepcion_compra_cxp_atomica.sql` | `07fac58078019c1fc1d168c241e1f8095286cbb5` |
+| `recepcion-real-compatibilidad.sql` | `3000c71f09ab55a2d4d6fbe08439381778820e03` |
+| `0579_causacion_anulacion_compra_cxp.sql` | `43e9a2637f86310f0be901fb23105b3aefaa204a` |
+| `0582_cuenta_pagadora_orden_proveedor.sql` | `4b5465839794bfe05c3b98b9027b9a5a38cbf514` |
+
+Ejecución nativa desde el worktree de Tesorería, en la ventana asignada:
+
+```powershell
+python -u scripts/qa/tesoreria-cuenta-pagadora/replay_native.py `
+  --compras '<worktree compras-pago-laboratorio>' `
+  --pg-root '<distribución portátil de PostgreSQL 17>'
+```
+
+Agregar `--preflight` para comprobar binarios y entradas sin arrancar el clúster. Con una
+distribución que tenga `psql` y `dblink` también se puede ejecutar el contrato SQL desde un clúster
+efímero ya reconstruido, con `$dtdPgRoot`, `$dtdPgPort` y `$dtdPgData` del laboratorio:
+
+```powershell
+$dtdCompras = '<worktree compras-pago-laboratorio>'
+$dtdSha = '03268238cba8c7bb06050f639c6a95ba18a767c0'
+$dtdInput = Join-Path ([IO.Path]::GetTempPath()) ('dtd-0582-input-' + [guid]::NewGuid())
+New-Item -ItemType Directory -Path $dtdInput | Out-Null
+$dtdArchive = Join-Path $dtdInput 'inputs.zip'
+$dtdFixtureRel = 'lib/studio/purchase-orders/__tests__/fixtures'
+$dtdNeeded = @(
+  "$dtdFixtureRel/recepcion-real-preinstalacion.sql",
+  "$dtdFixtureRel/recepcion-real-compatibilidad.sql",
+  'supabase/migrations/0577_recepcion_compra_cxp_atomica.sql',
+  'supabase/migrations/0579_causacion_anulacion_compra_cxp.sql',
+  'supabase/migrations/0582_cuenta_pagadora_orden_proveedor.sql'
+)
+git -C $dtdCompras archive --format=zip --output=$dtdArchive $dtdSha -- @dtdNeeded
+if ($LASTEXITCODE -ne 0) { throw 'No se pudo extraer el SHA del laboratorio' }
+Expand-Archive -LiteralPath $dtdArchive -DestinationPath $dtdInput
+$dtdPsqlVars = @(
+  '-v', "data_dir=$dtdPgData",
+  '-v', "compras_preinstalacion=$dtdInput/$($dtdNeeded[0])",
+  '-v', "compras_compatibilidad=$dtdInput/$($dtdNeeded[1])",
+  '-v', "compras_0577=$dtdInput/$($dtdNeeded[2])",
+  '-v', "compras_0579=$dtdInput/$($dtdNeeded[3])",
+  '-v', "pago_0582=$dtdInput/$($dtdNeeded[4])"
+)
+& "$dtdPgRoot/bin/psql.exe" -X -w -h 127.0.0.1 -p $dtdPgPort -U postgres `
+  -d dtd_pago_0582_lab @dtdPsqlVars -f scripts/qa/tesoreria-cuenta-pagadora/replay.sql
+if ($LASTEXITCODE -ne 0) { throw 'No cerró el contrato nativo de 0582' }
+```
+
+El contrato instala los tres DDL exactos en orden, crea y causa una CxP de Compra, y contrasta
+el puntero de causación y los pagos activos hasta después de anular el de la cuenta reclasificada.
+Prueba ACL de la guarda y conservación de la RPC y ACL de tablas, permisos de Admin y Contabilidad,
+denegación de Comercial y suspendido, DML directo, banco ajeno y cuenta de gasto. Las dos carreras
+comprueban el PID bloqueador. Si la reclasificación confirma primero, el pago rechaza y conserva
+saldo cero. Si el pago confirma primero, la reclasificación prosigue y el pago conserva su cuenta
+histórica, su saldo y la capacidad de anularse. Es un contrato SQL para la orden de pago y la
+causación. El asiento de pago del helper de Tesorería queda fuera de esta medición.
+
+**Estado**. Preparado y pendiente de ejecución cuando se libere la ventana nativa. Se conserva
+el candidato de producto `4e1dac0dcb9596f2debd44a127669d34649371e2` y el blob original de 0582.
