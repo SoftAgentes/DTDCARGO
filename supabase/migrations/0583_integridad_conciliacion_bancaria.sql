@@ -1,5 +1,4 @@
--- SDD-0105 · Borrador para un laboratorio desechable. Fuera del replay de migraciones.
-begin;
+-- SDD-0105 · Integridad del vínculo entre extracto bancario y Diario.
 set local lock_timeout = '5s';
 
 create or replace function public.bank_statement_lines_validate_match()
@@ -94,5 +93,3 @@ revoke all on function public.bank_reconciliation_keep_linked_entry_live() from 
 create trigger bank_reconciliation_keep_linked_entry_live_trg
 before update of id, tenant_id, status, deleted_at or delete on public.journal_entries
 for each row execute function public.bank_reconciliation_keep_linked_entry_live();
-
-commit;

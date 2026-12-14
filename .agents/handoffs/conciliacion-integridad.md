@@ -1,8 +1,8 @@
 # Conciliación bancaria · Confirmación y guarda propuesta
 
 Base `6e79fdcfee36b803540efa0d3d21a8fa36ababf5`. SDD-0105, rama `codex/conciliacion-integridad`.
-La acción y la adenda quedan para revisión local. El SQL está fuera de las migraciones, pendiente
-de validación nativa y de la decisión operativa sobre anular asientos ya conciliados.
+La acción y la adenda quedan para revisión local. El corte inicial dejó las guardas fuera de las
+migraciones y los capítulos siguientes registran su replay y la promoción local a 0583.
 
 ## Qué comprobamos en la base
 
@@ -157,3 +157,31 @@ La matriz pasó con datos ficticios. Sigue pendiente aprobar la política que ex
 de anular un asiento conciliado. La guarda se conserva fuera de las migraciones y este ensayo
 mantiene sin cambios los escritores de Cobros, Compras y Diario. Las mutaciones posteriores de
 la cuenta del extracto o de las líneas del Diario conservan el alcance pendiente indicado arriba.
+
+## Candidato local 0583
+
+Rama `codex/conciliacion-integridad-0583`, worktree propio y padre directo
+`7ed3cd2c84b9a4c35e45f8849a09fd634db7769b`. La reserva provisional se cotejó con historial alcanzable,
+ocho PR abiertas, nombres del ledger de referencia y 257 directorios accesibles. Quedan 282 rutas
+inaccesibles y un recotejo antes de publicar. La entrada en `migrations-baseline.json` conserva
+la migración pendiente. La revisión independiente puede hacerse sobre esta rama local.
+
+La 0583 promueve el cuerpo SQL exacto que pasó el replay. El cambio de empaque sustituye el
+comentario de borrador y retira `BEGIN` y `COMMIT` del archivo, porque el ejecutor canónico envuelve
+la migración completa. La 0167 permanece intacta y conserva el trigger que llama a la función
+actualizada por 0583. El nuevo trigger inverso protege el estado del asiento. El replay extrae el borrador
+de su SHA original y, con `--migration-ref <commit-local>`, compara el cuerpo byte por byte antes de
+envolver la 0583 en una transacción. El chequeo también corre con `--preflight`, sin arrancar servicios.
+
+Un asiento ligado requiere **Revertir** en el extracto antes de anular, aun con excepción de cierre.
+El movimiento vuelve a pendiente y el asiento queda libre para la operación de origen y su motivo.
+La acción de ligar conserva la confianza baja y acepta diferencia de importe. Las pruebas
+contemplan el signo neto como tema separado de la validación aplicada. El candidato sigue sujeto
+a aceptación de esta política, revisión, recotejo de reserva, CI y autorización nominal para
+cualquier instalación real.
+
+Comparación de los 4186 bytes del cuerpo del SQL con el borrador ensayado, SHA-256
+`c3ffe5c4398e05a200f9960d31df11ee0a035c2abd57be8498fe17251713c1bf`. Pasaron numeración, candado
+frente a la base, documentación, gobernanza y diff. El gate de símbolos pendientes dio cero rojos
+y conservó el amarillo declarado de 0578. La evidencia nativa del capítulo anterior
+corresponde a ese mismo cuerpo dentro de una transacción.

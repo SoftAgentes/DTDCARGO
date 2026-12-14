@@ -302,13 +302,19 @@ o modificada en otra sesión conserva el estado vigente y muestra el aviso para 
 El asiento sigue siendo único por movimiento. Ante un movimiento ya ligado, **Revertir** sigue siendo
 el paso explícito para liberar el asiento. La confianza y las diferencias de importe conservan su uso.
 
-El borrador de base exige una cabecera viva, asentada y del tenant, y al menos una línea de la cuenta
+El candidato local 0583 exige una cabecera viva, asentada y del tenant, y al menos una línea de la cuenta
 del extracto de ese tenant. Propone i3 seguido de bloqueo compartido de la fila de Diario. El guard
 inverso de Diario ya tiene el bloqueo de la fila y consulta el vínculo sin adquirir i3 ni bloquear
 el movimiento. Si existe una conciliación, propone rechazar la anulación, el borrado y los cambios
 de identidad de la cabecera activa. La persona puede revertir la conciliación y volver a operar en su
-módulo de origen. Se requiere validar el comportamiento con dos conexiones y aprobar el efecto en
-las anulaciones de cobros, Compras y Diario antes de reservar la migración.
+módulo de origen. El efecto pasó con dos conexiones en laboratorio. Queda aprobar la política
+operativa de la migración, revalidar su reserva y coordinar el corte. La adenda sigue en revisión.
+
+Para corregir un asiento conciliado, abre su extracto en **Contabilidad → Conciliación** y elige
+**Revertir** en el movimiento que lo tiene ligado. El movimiento vuelve a **Pendiente** y libera
+el asiento. Después puedes volver al Diario, Cobros o Compras y ejecutar su anulación con el motivo
+correspondiente. La misma condición se aplica cuando se usa una excepción de cierre. El flujo
+de Cobros puede detectar el vínculo por su propia validación y pedir la misma revisión.
 
 Hay que medir `sum(debit - credit)` de las líneas de la cuenta del extracto con asiento de entrada,
 salida, ambos lados y neto cero. La regla propuesta para una etapa posterior relaciona `credit` del
@@ -323,5 +329,10 @@ La igualdad de monto queda fuera del criterio de integridad.
 - `app/studio/(app)/contabilidad/reconcile-actions.ts`
 - `docs/specs/0105-conciliacion-bancaria/spec.md`
 - `scripts/qa/conciliacion-integridad/fixture.sql`
-- `scripts/qa/conciliacion-integridad/guardas-borrador.sql`
 - `scripts/qa/conciliacion-integridad/replay_native.py`
+- `supabase/migrations-baseline.json`
+- `supabase/migrations/0583_integridad_conciliacion_bancaria.sql`
+
+El borrador original `scripts/qa/conciliacion-integridad/guardas-borrador.sql` permanece en el SHA
+de laboratorio y se retira del árbol vigente al promover su contenido a 0583. El replay admite
+el SHA original o la migración numerada y exige que su cuerpo SQL coincida byte por byte.

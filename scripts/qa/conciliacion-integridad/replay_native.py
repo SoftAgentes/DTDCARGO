@@ -21,6 +21,7 @@ CANDIDATO = "122c15038029d2ab344ea3ab3de14665abb74971"
 SOPORTE = "bed03ef0c66224bfe929191706d83c5f7b9f63de"
 RUTA_SOPORTE = "scripts/qa/tesoreria-cuenta-pagadora/replay_native.py"
 RUTA_GUARDAS = "scripts/qa/conciliacion-integridad/guardas-borrador.sql"
+RUTA_0583 = "supabase/migrations/0583_integridad_conciliacion_bancaria.sql"
 RUTA_0577 = "supabase/migrations/0577_recepcion_compra_cxp_atomica.sql"
 RUTA_0579 = "supabase/migrations/0579_causacion_anulacion_compra_cxp.sql"
 RUTA_0581 = "supabase/migrations/0581_cobro_manual_posteo_recuperable.sql"
@@ -218,6 +219,7 @@ def main():
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("--pg-root", required=True, type=Path, help="Distribución completa PostgreSQL 17 de Windows")
     cli.add_argument("--preflight", action="store_true", help="Valida archivos y composición local sin iniciar servicios")
+    cli.add_argument("--migration-ref", help="Commit local con la 0583 de cuerpo idéntico al borrador ensayado")
     args = cli.parse_args()
     origen = args.pg_root.resolve()
     necesarios = ("bin/postgres.exe", "bin/initdb.exe", "bin/pg_ctl.exe", "bin/libpq.dll",
@@ -246,6 +248,19 @@ def main():
                  cobros / RUTA_0581, candidato / RUTA_GUARDAS]
         exigir(all(ruta.is_file() for ruta in rutas), "Faltan entradas de la composición")
         print(f"CONCILIACION_ENTRADAS base={BASE} compras={COMPRAS} cobros={COBROS} guardas={CANDIDATO} {version}", flush=True)
+        guardas_sql = rutas[5].read_text(encoding="utf-8")
+        if args.migration_ref:
+            revision = subprocess.check_output(["git", "rev-parse", "--verify", "--end-of-options",
+                                                args.migration_ref + "^{commit}"], cwd=RAIZ, text=True).strip()
+            migracion = temporal / "migracion"
+            nativo.git_extraer(RAIZ, revision, migracion, [RUTA_0583])
+            migracion_sql = (migracion / RUTA_0583).read_text(encoding="utf-8")
+            cuerpo_ensayado = guardas_sql.partition("\nbegin;\n")[2].removesuffix("\n\ncommit;\n") + "\n"
+            comentario, _, cuerpo = migracion_sql.partition("\n")
+            exigir(comentario.startswith("-- ") and cuerpo == cuerpo_ensayado,
+                   "0583 difiere del cuerpo del borrador ensayado")
+            guardas_sql = f"begin;\n{migracion_sql}\ncommit;"
+            print(f"CONCILIACION_0583_CUERPO_IDENTICO {revision}", flush=True)
         if args.preflight:
             print("CONCILIACION_PREFLIGHT_OK", flush=True)
             return
@@ -282,7 +297,7 @@ def main():
                 ddl = ruta_sql.read_text(encoding="utf-8")
                 sql(f"begin;\n{ddl}\ncommit;" if indice in (1, 3, 4) else ddl)
             sql(Path(__file__).with_name("fixture.sql").read_text(encoding="utf-8"))
-            sql(rutas[5].read_text(encoding="utf-8"))
+            sql(guardas_sql)
             probar(sql, como_contabilidad)
         print("CONCILIACION_REPLAY_OK", flush=True)
     print("CONCILIACION_CLUSTER_RETIRADO", flush=True)
