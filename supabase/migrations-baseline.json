@@ -42,6 +42,7 @@
     "0580_gastos_destino_contenedor": "SDD-0039, corte migrate-first. Instalar ámbito general, vínculo de destino y guardas antes de habilitar en Studio. Requiere OK nominal de Sam. Catálogo y ledger NO VERIFICADOS.",
     "0577_recepcion_compra_cxp_atomica": "SDD-0071: instalación aditiva con DEFAULT false. Reserva local provisional. Revalidar numeración, obtener revisión y OK nominal, y comprobar el corte y la recarga de PostgREST. Catálogo y ledger reales NO VERIFICADOS.",
     "0579_causacion_anulacion_compra_cxp": "SDD-0071: instalación posterior a 0577 con DEFAULT false y recepción pausada para el corte. Reserva local provisional. Requiere revalidación de numeración, revisión de Tesorería, OK nominal, catálogo y recarga de PostgREST antes de habilitar. Catálogo y ledger reales NO VERIFICADOS.",
-    "0581_cobro_manual_posteo_recuperable": "SDD-0488: reserva provisional y corte migrate-first. Revalidar reserva, catálogo y ledger antes de publicar. Instalar solo con OK nominal de Sam, drenar el escritor anterior y verificar ambos módulos."
+    "0581_cobro_manual_posteo_recuperable": "SDD-0488: reserva provisional y corte migrate-first. Revalidar reserva, catálogo y ledger antes de publicar. Instalar solo con OK nominal de Sam, drenar el escritor anterior y verificar ambos módulos.",
+    "0582_cuenta_pagadora_orden_proveedor": "SDD-0489. Reserva provisional para validar caja/banco antes de registrar pagos a proveedores. Requiere revalidar la reserva, revisar el SQL y obtener OK nominal. Catálogo y ledger de producción NO VERIFICADOS."
   }
 }
