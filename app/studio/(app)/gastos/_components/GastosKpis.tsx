@@ -12,11 +12,13 @@ import type { ExpenseKpis } from "@/lib/studio/expense-queries";
 export function GastosKpis({
   kpis,
   locale,
+  generalAvailable,
 }: {
   kpis: ExpenseKpis;
   locale: Locale;
+  generalAvailable: boolean;
 }) {
-  const totalUsd = kpis.shipmentTotalUsd + kpis.externalTotalUsd;
+  const totalUsd = kpis.shipmentTotalUsd + kpis.containerTotalUsd + kpis.externalTotalUsd;
   return (
     <div
       style={{
@@ -31,6 +33,12 @@ export function GastosKpis({
         label={t(locale, "expenses.kpi.month_total_usd")}
         sub={t(locale, "expenses.kpi.month_total_sub")}
       />
+      {generalAvailable && (
+        <KpiCard
+          value={formatCurrency(kpis.containerTotalUsd, "USD", locale)}
+          label={t(locale, "expenses.kpi.container_total")}
+        />
+      )}
       <KpiCard
         value={formatCurrency(kpis.shipmentTotalUsd, "USD", locale)}
         label={t(locale, "expenses.kpi.shipment_total")}
