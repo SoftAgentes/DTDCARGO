@@ -19,4 +19,5 @@ export {
   setPurchaseOrderStatus,
   cancelPurchaseOrder,
   receivePurchaseOrder,
+  retryPurchaseOrderPosting,
 } from "@/lib/studio/purchase-orders/actions";
