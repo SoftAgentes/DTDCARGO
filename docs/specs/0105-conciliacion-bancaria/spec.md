@@ -304,3 +304,14 @@ Rutas del ajuste
 - `app/studio/(app)/contabilidad/__tests__/conciliacion-abrir.test.tsx`
 - `app/studio/(app)/contabilidad/_components/ConciliacionTab.tsx`
 - `docs/specs/0105-conciliacion-bancaria/spec.md`
+
+## Fecha y período iniciales del extracto
+
+La fecha sugerida para los movimientos y el período inicial del extracto usan el calendario de Caracas. Al abrir el formulario, el período parte del mismo día que el primer movimiento. Pasar la medianoche mientras el cajón sigue abierto conserva los valores que escribió el operador.
+
+Rutas del ajuste
+
+- `.agents/handoffs/conciliacion-cierre-cajon.md`
+- `app/studio/(app)/contabilidad/__tests__/conciliacion-abrir.test.tsx`
+- `app/studio/(app)/contabilidad/_components/StatementDrawer.tsx`
+- `docs/specs/0105-conciliacion-bancaria/spec.md`

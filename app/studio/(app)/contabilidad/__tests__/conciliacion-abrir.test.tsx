@@ -29,6 +29,7 @@ vi.mock("@/app/studio/_components/ui/ToastProvider", () => ({
 vi.mock("next/navigation", () => ({ useRouter: () => dobles.router }));
 
 import { ConciliacionTab } from "../_components/ConciliacionTab";
+import { StatementDrawer } from "../_components/StatementDrawer";
 
 function extracto(i: number): BankStatement {
   return {
@@ -157,4 +158,34 @@ it("mantiene el alta pendiente al aparecer el primer extracto y cierra al recibi
   expect(dobles.router.refresh).toHaveBeenCalledTimes(1);
   expect(screen.queryByRole("dialog", { name: "Cargar extracto" })).toBeNull();
   expect(dobles.crearExtracto).toHaveBeenCalledTimes(1);
+});
+
+
+describe("Fecha y período del extracto en Caracas", () => {
+  afterEach(() => vi.useRealTimers());
+
+  it.each([
+    ["cambio de día", "2026-12-14T03:58:00Z", "13/12/2026", "12/2026"],
+    ["cambio de mes", "2027-01-01T03:57:00Z", "31/12/2026", "12/2026"],
+  ])("usa el calendario de Caracas antes del %s y conserva el texto ingresado",
+    (_caso, instante, fecha, periodo) => {
+      vi.useFakeTimers({ toFake: ["Date"] });
+      vi.setSystemTime(new Date(instante));
+      const cerrar = vi.fn();
+      const vista = render(<StatementDrawer bankAccounts={[BANCO]} onClose={cerrar} />);
+      const fechaMovimiento = screen.getByLabelText("Fecha movimiento 1");
+      const periodoExtracto = screen.getByLabelText(/Período/);
+
+      expect.soft(fechaMovimiento).toHaveValue(fecha);
+      expect.soft(periodoExtracto).toHaveValue(periodo);
+
+      fireEvent.change(fechaMovimiento, { target: { value: "02/11/2026" } });
+      fireEvent.change(periodoExtracto, { target: { value: "11/2026" } });
+      vi.setSystemTime(new Date(new Date(instante).getTime() + 5 * 60 * 1000));
+      vista.rerender(<StatementDrawer bankAccounts={[BANCO]} onClose={cerrar} />);
+
+      expect(fechaMovimiento).toHaveValue("02/11/2026");
+      expect(periodoExtracto).toHaveValue("11/2026");
+    },
+  );
 });
