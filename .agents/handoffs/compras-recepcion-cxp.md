@@ -187,3 +187,37 @@ Pasaron de nuevo la concurrencia de causación y las dos secuencias de anulació
 Pasaron 326 pruebas focales en diez archivos, TypeScript, ESLint focal, frontera RSC, índice de docs, gobernanza y registro de componentes. El gate de símbolos quedó con 0 rojos y los dos amarillos declarados. El candado de migraciones conservó 557 selladas, tres esperas y cero nuevas sin sellar. Al finalizar se comprobó que los procesos propios del stack ya no estaban presentes.
 
 Mantener 0577 con `DEFAULT false` hasta el corte autorizado. Antes de integrar falta revisión independiente y `pnpm verify` en la nueva cabeza. Antes de habilitar faltan revalidar ambas reservas, catálogo y ledger reales, aprobación de despliegue y decisión de Tesorería sobre pago previo a la causación. En este turno solo se usó la base ficticia de laboratorio.
+
+## Actualización de la PR 891 con main
+
+### OBJETIVO ORIGINAL
+
+Preparar un candidato local desde la cabeza publicada de la PR 891, `9f9db4aec0f2c495a01234a8c1bf0f5cb1aeee12`, con `origin/main=6e79fdcfee36b803540efa0d3d21a8fa36ababf5`. La sesión `worker-compras-pr891-actualizacion` trabajó en `DTD-worktrees/compras-pr891-actualizacion`. Alcance SDD-0071 y convivencia con SDD-0488. La actualización no cambia la política de pago ni autoriza habilitar Compras.
+
+### COMPLETADO
+
+La integración local reconcilió dos archivos con el driver semántico de registros. La simulación de Git sin ese driver produjo conflicto de contenido en `supabase/migrations-baseline.json` y `supabase/pending-migration-symbol-declarations.json`. En el primero se conservó la unión exacta de las cuatro esperas. En el segundo se conservaron los grupos de recepción 0577, causación y anulación 0579, y cobro manual idempotente 0578 con todos sus sitios y evidencias. Contra el ancestro común se comprobaron 44 blobs exclusivos de Compras y 57 de main. Las SQL 0577, 0578 y 0579 conservan los blobs de sus ramas de origen. La marca `bill_origin_ready` permanece en `DEFAULT false`.
+
+### VALIDACIÓN
+
+Pasaron 393 pruebas focales en 14 archivos con un worker, incluidas las rutas de Compras, causación en PGlite, Tesorería, Diario y Cobros. Pasaron ESLint focal, la inspección de ancestros, el contraste de ambos registros, el candado local contra main, documentación, numeración, componentes, gobernanza y diff. El gate de símbolos dio cero rojos y tres declaraciones de espera. No se ejecutaron build, verify completo ni laboratorio nativo en este corte. La revalidación del ledger y los demás catálogos para release sigue pendiente.
+
+### COMMITS
+
+El commit de merge local tiene como padres la cabeza exacta de la PR y la revisión de main identificadas arriba. La huella queda en la rama candidata.
+
+### PR / BRANCH
+
+PR 891 abierta en borrador según la lectura previa. Rama local `codex/compras-pr891-actualizacion`. El checkout histórico conserva su referencia.
+
+### PENDIENTES DE ESTA TAREA
+
+Revisión independiente y `verify` en la cabeza exacta antes del cambio de estado de la PR. El ensayo nativo de PostgreSQL, PostgREST y navegador debe usar el árbol combinado cuando se asigne el turno. El ledger, las autorizaciones nominales y el corte de escritor corresponden a la liberación.
+
+### FUERA DE ALCANCE DETECTADO
+
+La 0468 vigente admite registrar pagos de una obligación de Compra que aún espera causación. Sigue abierta la decisión operativa de Tesorería sobre permitir ese pago y resolver los casos que alcancen el cierre. Se conservan el contrato vigente de pago, la guarda de anulación y la pausa de activación para las órdenes nuevas.
+
+### HANDOFF AL DIRECTOR
+
+Revisa la cabeza candidata y reconsulta la cabeza y base de la PR antes de actualizarla. Si cambió alguno de los padres, repite el cotejo de los registros y valida los sitios declarados del gate con el nuevo árbol. Archivos y pruebas históricas siguen en el corte previo de este handoff.

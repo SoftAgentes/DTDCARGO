@@ -9,6 +9,91 @@
   ],
   "degradations": [
     {
+      "id": "cobro-manual-idempotente-0578",
+      "migration": "0578_cobro_manual_idempotente",
+      "primarySymbol": "registrar_cobro_manual_idempotente",
+      "symbols": [
+        {
+          "name": "registrar_cobro_manual_idempotente",
+          "kind": "function",
+          "callSites": [
+            "lib/studio/collections/cobro-manual-servidor.ts:67"
+          ]
+        },
+        {
+          "name": "constancia_cobro_manual",
+          "kind": "function",
+          "callSites": [
+            "lib/studio/collections/cobro-manual-servidor.ts:105"
+          ]
+        }
+      ],
+      "evidence": [
+        {
+          "site": "lib/studio/collections/cobro-manual-servidor.ts:77",
+          "contains": "return mensaje ? rechazo(mensaje) : incierto;",
+          "degradation": "La RPC ausente o el catálogo desactualizado dejan la operación incierta y no invocan el escritor nominal."
+        },
+        {
+          "site": "lib/studio/collections/cobro-manual-servidor.ts:108",
+          "contains": "const recibo = !error && comprobarConstancia",
+          "degradation": "Una constancia no disponible devuelve null. El control conserva la clave y el bloqueo del nuevo pago."
+        },
+        {
+          "site": "lib/studio/collections/cobro-manual-sesion.ts:143",
+          "contains": "actualizar(incierta());",
+          "degradation": "La consulta inconclusa conserva el intento en el mismo estado de incertidumbre, incluso al recargar."
+        }
+      ]
+    },
+    {
+      "id": "sdd-0071-causacion-anulacion-compra-cxp",
+      "primarySymbol": "post_purchase_order_bill",
+      "migration": "0579_causacion_anulacion_compra_cxp",
+      "symbols": [
+        {
+          "kind": "function",
+          "name": "post_purchase_order_bill",
+          "callSites": [
+            "lib/studio/purchase-orders/actions.ts:284"
+          ]
+        },
+        {
+          "kind": "function",
+          "name": "purchase_bill_posting_state",
+          "callSites": [
+            "lib/studio/purchase-orders/posting-queries.ts:8",
+            "lib/studio/purchase-orders/posting-queries.ts:10",
+            "lib/studio/purchase-orders/posting-queries.ts:17"
+          ]
+        },
+        {
+          "kind": "function",
+          "name": "void_purchase_order_bill_with_audit_reason",
+          "callSites": [
+            "lib/studio/treasury/treasury-actions.ts:334"
+          ]
+        }
+      ],
+      "evidence": [
+        {
+          "site": "lib/studio/purchase-orders/actions.ts:291",
+          "contains": "return error ? pendingPurchaseOrderPosting()",
+          "degradation": "El fallo de RPC o de caché conserva la obligación confirmada y deja pendiente su asiento, sin abrir otro escritor."
+        },
+        {
+          "site": "app/studio/(app)/ordenes-compra/page.tsx:54",
+          "contains": "listPurchaseBillPostingStates(supabase).catch(() => ({}))",
+          "degradation": "Si falta la columna computada, el detalle permanece disponible y no presenta punteros como asientos verificados."
+        },
+        {
+          "site": "lib/studio/treasury/treasury-actions.ts:339",
+          "contains": "La anulación de CxP de Compras no está disponible.",
+          "degradation": "La CxP con origen en Compras queda sin cambio ante ausencia de la RPC. Las CxP manuales conservan la entrada anterior."
+        }
+      ]
+    },
+    {
       "id": "sdd-0071-recepcion-compra-cxp",
       "primarySymbol": "receive_purchase_order_and_create_bill",
       "migration": "0577_recepcion_compra_cxp_atomica",
@@ -16,7 +101,9 @@
         {
           "kind": "function",
           "name": "receive_purchase_order_and_create_bill",
-          "callSites": ["lib/studio/purchase-orders/actions.ts:335"]
+          "callSites": [
+            "lib/studio/purchase-orders/actions.ts:335"
+          ]
         },
         {
           "kind": "column",
@@ -56,49 +143,6 @@
           "site": "lib/studio/journal-queries.ts:86",
           "contains": "if (originAbsent) return",
           "degradation": "Diario mantiene la operación manual si PostgreSQL confirma que la base aún no tiene la columna. Los demás fallos impiden clasificar ese asiento."
-        }
-      ]
-    },
-    {
-      "id": "sdd-0071-causacion-anulacion-compra-cxp",
-      "primarySymbol": "post_purchase_order_bill",
-      "migration": "0579_causacion_anulacion_compra_cxp",
-      "symbols": [
-        {
-          "kind": "function",
-          "name": "post_purchase_order_bill",
-          "callSites": ["lib/studio/purchase-orders/actions.ts:284"]
-        },
-        {
-          "kind": "function",
-          "name": "purchase_bill_posting_state",
-          "callSites": [
-            "lib/studio/purchase-orders/posting-queries.ts:8",
-            "lib/studio/purchase-orders/posting-queries.ts:10",
-            "lib/studio/purchase-orders/posting-queries.ts:17"
-          ]
-        },
-        {
-          "kind": "function",
-          "name": "void_purchase_order_bill_with_audit_reason",
-          "callSites": ["lib/studio/treasury/treasury-actions.ts:334"]
-        }
-      ],
-      "evidence": [
-        {
-          "site": "lib/studio/purchase-orders/actions.ts:291",
-          "contains": "return error ? pendingPurchaseOrderPosting()",
-          "degradation": "El fallo de RPC o de caché conserva la obligación confirmada y deja pendiente su asiento, sin abrir otro escritor."
-        },
-        {
-          "site": "app/studio/(app)/ordenes-compra/page.tsx:54",
-          "contains": "listPurchaseBillPostingStates(supabase).catch(() => ({}))",
-          "degradation": "Si falta la columna computada, el detalle permanece disponible y no presenta punteros como asientos verificados."
-        },
-        {
-          "site": "lib/studio/treasury/treasury-actions.ts:339",
-          "contains": "La anulación de CxP de Compras no está disponible.",
-          "degradation": "La CxP con origen en Compras queda sin cambio ante ausencia de la RPC. Las CxP manuales conservan la entrada anterior."
         }
       ]
     }
