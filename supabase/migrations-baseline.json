@@ -39,6 +39,7 @@
   "pendingBelowCutoff": {
     "0573_facturacion_pagina_y_conteos": "SDD-0688 F18: migrate-first. Requiere OK nominal de Sam sobre el SQL final y el servidor. Catálogo y ledger NO VERIFICADOS.",
     "0578_cobro_manual_idempotente": "SDD-0488, corte migrate-first. Instalar el contrato aditivo y verificar el catálogo de PostgREST antes del cambio simultáneo de Cobranzas y Facturación. Requiere OK nominal de Sam sobre el SQL final y el servidor. Catálogo y ledger NO VERIFICADOS.",
+    "0580_gastos_destino_contenedor": "SDD-0039, corte migrate-first. Instalar ámbito general, vínculo de destino y guardas antes de habilitar en Studio. Requiere OK nominal de Sam. Catálogo y ledger NO VERIFICADOS.",
     "0582_cuenta_pagadora_orden_proveedor": "SDD-0489. Reserva provisional para validar caja/banco antes de registrar pagos a proveedores. Requiere revalidar la reserva, revisar el SQL y obtener OK nominal. Catálogo y ledger de producción NO VERIFICADOS."
   }
 }
