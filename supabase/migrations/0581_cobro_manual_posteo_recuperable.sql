@@ -1,5 +1,5 @@
 -- 0581 · SDD-0488. Posteo recuperable y anulación de recibos manuales de 0578.
--- Aditiva y en espera. Desplegar antes del cambio coordinado de los consumidores.
+-- En espera. Instalar durante el cambio coordinado de los consumidores.
 set local lock_timeout = '5s';
 set local statement_timeout = '30s';
 
@@ -8,6 +8,7 @@ begin
   if pg_catalog.to_regclass('cobros_privado.intentos') is null
      or pg_catalog.to_regprocedure('public.i3_lock_entry(uuid)') is null
      or pg_catalog.to_regprocedure('public.void_collection_receipt(uuid,text)') is null
+     or pg_catalog.to_regprocedure('cobros_privado.void_collection_receipt_base(uuid,text)') is not null
      or pg_catalog.to_regprocedure('public.user_has_module(text,boolean)') is null
      or pg_catalog.to_regprocedure('public.to_usd(numeric,text,numeric)') is null
      or pg_catalog.to_regprocedure('public.excepcion_al_cierre_vigente(uuid)') is null
@@ -16,6 +17,35 @@ begin
   end if;
 end;
 $preflight$;
+
+-- Se conserva el cuerpo y OID de 0467. Solo los procedimientos propietarios pueden llamarlo.
+alter function public.void_collection_receipt(uuid,text) set schema cobros_privado;
+alter function cobros_privado.void_collection_receipt(uuid,text) rename to void_collection_receipt_base;
+
+-- Conserva período abierto sin crear configuración. Con fila existente, el
+-- candado del cierre comparte el orden recibo → factura → configuración.
+-- Si falta la fila, la FK de la primera configuración toma KEY SHARE en el
+-- mismo tenant. La segunda lectura usa una nueva instantánea READ COMMITTED.
+create function cobros_privado.bloquear_cierre_recibo_manual(p_tenant uuid)
+returns date language plpgsql set search_path = ''
+as $func$
+declare
+  v_fecha_cierre date;
+begin
+  select s.closing_date into v_fecha_cierre from public.accounting_settings s
+    where s.tenant_id = p_tenant for share;
+  if found then
+    return v_fecha_cierre;
+  end if;
+  perform t.id from public.tenants t where t.id = p_tenant for update;
+  if not found then
+    raise exception 'El tenant del recibo no está disponible.' using errcode = '55000';
+  end if;
+  select s.closing_date into v_fecha_cierre from public.accounting_settings s
+    where s.tenant_id = p_tenant for share;
+  return v_fecha_cierre;
+end;
+$func$;
 
 create function cobros_privado.postear_recibo_manual_recuperable(p_receipt_id uuid, p_modulo text)
 returns jsonb
@@ -68,12 +98,15 @@ begin
   if v_recibo.deleted_at is not null then
     return pg_catalog.jsonb_build_object('estado', 'recibo_anulado');
   end if;
-  if v_recibo.application_status is distinct from 'aplicado'
-    or v_recibo.identified_at is not null
-    or not exists (
-      select 1 from public.invoices i where i.id = v_recibo.invoice_id and i.tenant_id = v_tenant
-        and i.deleted_at is null and i.status in ('emitida','parcial','pagada','vencida')
-    ) then
+  if v_recibo.application_status is distinct from 'aplicado' or v_recibo.identified_at is not null then
+    return pg_catalog.jsonb_build_object('estado', 'recibo_no_posteable');
+  end if;
+  -- Factura antes del tenant: 0578 toma factura antes de insertar un recibo nuevo.
+  perform i.id from public.invoices i
+    where i.id = v_recibo.invoice_id and i.tenant_id = v_tenant
+      and i.deleted_at is null and i.status in ('emitida','parcial','pagada','vencida')
+    for update;
+  if not found then
     return pg_catalog.jsonb_build_object('estado', 'recibo_no_posteable');
   end if;
   if v_recibo.received_at is null or not pg_catalog.isfinite(v_recibo.received_at) then
@@ -89,12 +122,7 @@ begin
     return pg_catalog.jsonb_build_object('estado', 'importe_contable_invalido');
   end if;
 
-  -- Sin configuración el cobro sigue vigente y se conserva como pendiente.
-  select s.closing_date into v_fecha_cierre from public.accounting_settings s
-    where s.tenant_id = v_tenant for share;
-  if not found then
-    return pg_catalog.jsonb_build_object('estado', 'configuracion_cierre_ausente');
-  end if;
+  v_fecha_cierre := cobros_privado.bloquear_cierre_recibo_manual(v_tenant);
 
   -- Bloquear líneas indirectamente con el guard común de 0497 antes de inspeccionarlas.
   -- Solo identifica asientos del mismo recibo; jamás corrige historial incoherente.
@@ -197,7 +225,7 @@ exception when unique_violation then
 end;
 $func$;
 
-create function public.anular_cobro_manual_recuperable(p_recibo uuid, p_motivo text)
+create function cobros_privado.anular_recibo_manual_atomico(p_recibo uuid, p_motivo text)
 returns jsonb language plpgsql security definer set search_path = ''
 as $func$
 declare
@@ -220,7 +248,7 @@ begin
   perform 1 from public.user_tenants u
     where u.user_id = v_actor and u.tenant_id = v_tenant and u.disabled_at is null
       and u.role in ('admin', 'accounting') for share;
-  if not found or public.user_has_module('collections', true) is distinct from true then
+  if not found then
     raise exception 'ANULACION_NO_AUTORIZADA' using errcode = '42501';
   end if;
 
@@ -231,14 +259,16 @@ begin
   if not found then
     return pg_catalog.jsonb_build_object('estado', 'no_disponible');
   end if;
-  if public.get_user_tenant_id() is distinct from v_tenant
-    or public.user_has_module('collections', true) is distinct from true then
+  if public.get_user_tenant_id() is distinct from v_tenant then
     raise exception 'ANULACION_NO_AUTORIZADA' using errcode = '42501';
   end if;
   select i.* into v_intento from cobros_privado.intentos i where i.receipt_id = v_recibo.id;
   if not found then
     -- Un recibo anterior o de Portal sigue por su escritor de anulación vigente.
     return pg_catalog.jsonb_build_object('estado', 'legado', 'recibo_id', v_recibo.id);
+  end if;
+  if public.user_has_module('collections', true) is distinct from true then
+    raise exception 'ANULACION_NO_AUTORIZADA' using errcode = '42501';
   end if;
   if v_intento.tenant_id is distinct from v_tenant or v_intento.invoice_id is distinct from v_recibo.invoice_id
     or (v_intento.result->>'receipt_code') is distinct from v_recibo.receipt_code then
@@ -254,11 +284,12 @@ begin
     return pg_catalog.jsonb_build_object('estado', 'recibo_requiere_revision');
   end if;
 
-  select s.closing_date into v_cierre from public.accounting_settings s
-    where s.tenant_id = v_tenant for share;
+  perform i.id from public.invoices i
+    where i.id = v_recibo.invoice_id and i.tenant_id = v_tenant for update;
   if not found then
-    return pg_catalog.jsonb_build_object('estado', 'configuracion_cierre_ausente');
+    return pg_catalog.jsonb_build_object('estado', 'recibo_requiere_revision');
   end if;
+  v_cierre := cobros_privado.bloquear_cierre_recibo_manual(v_tenant);
   if v_cierre is not null and v_recibo.received_at <= v_cierre then
     return pg_catalog.jsonb_build_object('estado', 'periodo_cerrado');
   end if;
@@ -304,7 +335,7 @@ begin
 
   -- Reutiliza el único escritor del saldo para anulación y su auditoría. Un
   -- error en la etapa contable aborta también esa mutación y la del recibo.
-  v_resultado := public.void_collection_receipt(v_recibo.id, p_motivo);
+  v_resultado := cobros_privado.void_collection_receipt_base(v_recibo.id, p_motivo);
   if (v_resultado->>'receipt_id') is distinct from v_recibo.id::text then
     raise exception 'ANULACION_RESULTADO_INCOHERENTE' using errcode = '55000';
   end if;
@@ -314,14 +345,77 @@ begin
     if not found then raise exception 'ANULACION_ASIENTO_INCOHERENTE' using errcode = '55000'; end if;
   end if;
   return pg_catalog.jsonb_build_object(
-    'estado', 'anulado', 'recibo_id', v_recibo.id, 'asiento_id', v_asiento.id
+    'estado', 'anulado', 'recibo_id', v_recibo.id, 'asiento_id', v_asiento.id, 'resultado_0467', v_resultado
   );
 end;
 $func$;
 
+create function public.anular_cobro_manual_recuperable(p_recibo uuid, p_motivo text)
+returns jsonb language plpgsql security definer set search_path = ''
+as $func$
+begin
+  if public.user_has_module('collections', true) is distinct from true then
+    raise exception 'ANULACION_NO_AUTORIZADA' using errcode = '42501';
+  end if;
+  return cobros_privado.anular_recibo_manual_atomico(p_recibo, p_motivo) - 'resultado_0467';
+end;
+$func$;
+
+-- Conserva la firma, autorización y respuesta de la RPC anterior. La ruta
+-- privada repliega únicamente recibos que carecen de intento manual 0578.
+create function public.void_collection_receipt(p_receipt_id uuid, p_reason text)
+returns jsonb language plpgsql security definer set search_path = ''
+as $func$
+declare
+  v_tenant uuid := public.get_user_tenant_id();
+  v_resultado jsonb;
+  v_estado text;
+begin
+  if not exists (
+    select 1 from public.user_tenants ut
+    where ut.user_id = (select auth.uid()) and ut.tenant_id = v_tenant
+      and ut.disabled_at is null and ut.role in ('admin','accounting')
+  ) then
+    raise exception 'PAYMENT_FORBIDDEN' using errcode = '42501';
+  end if;
+  if p_receipt_id is null then
+    raise exception 'PAYMENT_INPUT' using errcode = '22023';
+  end if;
+
+  v_resultado := cobros_privado.anular_recibo_manual_atomico(p_receipt_id, p_reason);
+  v_estado := v_resultado->>'estado';
+  case v_estado
+    when 'legado' then
+      return cobros_privado.void_collection_receipt_base(p_receipt_id, p_reason);
+    when 'anulado' then
+      return v_resultado->'resultado_0467';
+    when 'no_disponible' then
+      raise exception 'PAYMENT_RECEIPT_NOT_FOUND' using errcode = 'P0002';
+    when 'recibo_ya_anulado' then
+      raise exception 'PAYMENT_RECEIPT_VOIDED' using errcode = '23514';
+    else
+      raise exception 'PAYMENT_RECEIPT_ACCOUNTING_REVIEW'
+        using errcode = '55000', detail = coalesce(v_estado, 'resultado_invalido');
+  end case;
+end;
+$func$;
+
+alter function cobros_privado.void_collection_receipt_base(uuid,text) owner to postgres;
+alter function cobros_privado.bloquear_cierre_recibo_manual(uuid) owner to postgres;
+alter function cobros_privado.anular_recibo_manual_atomico(uuid,text) owner to postgres;
+alter function public.void_collection_receipt(uuid,text) owner to postgres;
 alter function cobros_privado.postear_recibo_manual_recuperable(uuid,text) owner to postgres;
 alter function public.postear_cobro_manual_recuperable(uuid,text) owner to postgres;
 alter function public.anular_cobro_manual_recuperable(uuid,text) owner to postgres;
+revoke all on function cobros_privado.void_collection_receipt_base(uuid,text)
+  from public, anon, authenticated, service_role;
+revoke all on function cobros_privado.bloquear_cierre_recibo_manual(uuid)
+  from public, anon, authenticated, service_role;
+revoke all on function cobros_privado.anular_recibo_manual_atomico(uuid,text)
+  from public, anon, authenticated, service_role;
+revoke all on function public.void_collection_receipt(uuid,text)
+  from public, anon, authenticated, service_role;
+grant execute on function public.void_collection_receipt(uuid,text) to authenticated;
 revoke all on function cobros_privado.postear_recibo_manual_recuperable(uuid,text)
   from public, anon, authenticated, service_role;
 revoke all on function public.postear_cobro_manual_recuperable(uuid,text)
@@ -335,3 +429,6 @@ comment on function public.postear_cobro_manual_recuperable(uuid,text) is
   'SDD-0488: crea o recupera el asiento del recibo manual propio de 0578. No escribe pagado ni registra otro cobro.';
 comment on function public.anular_cobro_manual_recuperable(uuid,text) is
   'SDD-0488: anula recibo manual, saldo y asiento juntos en período abierto. Los recibos de otros orígenes conservan su flujo.';
+
+comment on function public.void_collection_receipt(uuid,text) is
+  'SDD-0488: contrato 0467 preservado. Los recibos manuales de 0578 se anulan junto a su asiento en el corte 0581.';

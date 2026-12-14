@@ -90,11 +90,11 @@ Conservar el SHA de cada imagen, las trazas sintéticas de solicitudes, el estad
 
 Este corte continúa la recuperación de comprobantes de 0578. La creación del recibo, la huella del intento y su aplicación a la factura siguen en 0578. El posteo registra el asiento después de la confirmación sin volver a aplicar el pago. Facturación y Cobranzas usan la misma operación y conservan sus permisos efectivos de edición por separado. La consulta de constancia conserva su contrato de lectura.
 
-El productor toma el bloqueo del recibo y vuelve a leer sus datos persistidos, su factura y el intento manual del operador en el tenant vigente. Valida el período, el banco, 1.1.2, el importe contable y el asiento previo. Confirma cabecera, líneas de partida doble y vínculo en la misma transacción. Un asiento sano conserva su ID y el vínculo se puede recuperar con el período abierto. Una cabecera incompleta o incoherente queda para revisión. Si falta la configuración contable, el cobro confirmado conserva recibo y saldo y el asiento queda pendiente con un diagnóstico para recuperarlo. El período conserva la fecha original del cobro.
+El productor toma el bloqueo del recibo y vuelve a leer sus datos persistidos, su factura y el intento manual del operador en el tenant vigente. Valida el período, el banco, 1.1.2, el importe contable y el asiento previo. Confirma cabecera, líneas de partida doble y vínculo en la misma transacción. Un asiento sano conserva su ID y el vínculo se puede recuperar con el período abierto. Una cabecera incompleta o incoherente queda para revisión. La cabeza inicial de este corte dejaba el asiento pendiente si faltaba la configuración. El ajuste de compatibilidad descrito abajo conserva el significado de período abierto. El período conserva la fecha original del cobro.
 
 Si coincide la restricción única del correlativo de `public.journal_entries`, la 0581 devuelve su diagnóstico exacto. El adaptador lo reconoce por código, mensaje y pista, y hace un máximo de tres transacciones totales por invocación. Otro único, un error de transporte o un estado no confirmado no causan otro intento automático. La recuperación desde la constancia acepta únicamente un recibo activo. Se conserva la identidad del actor y la separación entre confirmar el pago, consultar constancia y recuperar asiento.
 
-La anulación en Cobranzas clasifica el recibo bajo bloqueo. Para un recibo manual 0578, conserva la autorización de 0467 y registra en la misma transacción la marca de anulación, el cambio de saldo, la auditoría y la anulación del asiento sano. Rechaza antes de mover saldo cuando el período cerró, ya hay conciliación, falta configuración o hay antecedentes incoherentes. Solo una clasificación positiva como legado para el mismo recibo usa el carril vigente. La instalación es aditiva y la creación por Portal, las identificaciones retroactivas y la reclasificación mantienen su flujo.
+La anulación en Cobranzas clasifica el recibo bajo bloqueo. Para un recibo manual 0578, conserva la autorización de 0467 y registra en la misma transacción la marca de anulación, el cambio de saldo, la auditoría y la anulación del asiento sano. Rechaza antes de mover saldo cuando el período cerró, ya hay conciliación o hay antecedentes incoherentes. Solo una clasificación positiva como legado para el mismo recibo usa el carril vigente. La instalación es aditiva y la creación por Portal, las identificaciones retroactivas y la reclasificación mantienen su flujo.
 
 ### Criterios de aceptación del corte
 
@@ -108,7 +108,7 @@ La anulación en Cobranzas clasifica el recibo bajo bloqueo. Para un recibo manu
 
 La 0581 requiere revisión previa y autorización nominal para aplicación. Reserva provisional de 0581 sin colisión en el historial de refs, ocho PR abiertas, el snapshot reciente del ledger y 250 de 533 catálogos locales accesibles. Revalidar al publicar, incluyendo los 283 catálogos inaccesibles, y cotejar el catálogo instalado con la cabeza exacta.
 
-El cambio de imagen es simultáneo para Cobranzas y Facturación. Antes de retirar la imagen anterior, drenar las solicitudes de posteo y anulación que aún usen el camino anterior. Verificar o cerrar el acceso directo al escritor legado 0467 para recibos de 0578 antes de activar este flujo en un entorno compartido. Esta migración preserva el contrato 0467 y no instala una barrera de transición. Quedan la autorización contable para reversos en período cerrado, el saneamiento de recibos históricos con asiento vigente o incompleto y el contrato concurrente de conciliación contra anulación. La aceptación del navegador debe demostrar el flujo de recuperación en ambas pantallas y el vínculo correcto en Diario y Mayor.
+El cambio de imagen es simultáneo para Cobranzas y Facturación. Antes de retirar la imagen anterior, drenar las solicitudes de posteo y anulación que aún usen el camino anterior. Verificar la ruta pública 0467 y el cuerpo privado del ajuste de transición antes de activar este flujo en un entorno compartido. Quedan la autorización contable para reversos en período cerrado, el saneamiento de recibos históricos con asiento vigente o incompleto y el contrato concurrente de conciliación contra anulación. La aceptación del navegador debe demostrar el flujo de recuperación en ambas pantallas y el vínculo correcto en Diario y Mayor.
 
 ### Rutas del corte 0581
 
@@ -133,3 +133,18 @@ El cambio de imagen es simultáneo para Cobranzas y Facturación. Antes de retir
 - `supabase/migrations-baseline.json`
 - `supabase/migrations/0581_cobro_manual_posteo_recuperable.sql`
 - `supabase/pending-migration-symbol-declarations.json`
+
+### Ajuste de compatibilidad de la 0581
+
+Este ajuste conserva período abierto cuando no existe la fila de configuración. Posteo y anulación toman primero recibo y factura. Con la fila presente se comparte su candado. Si falta, se bloquea la fila del tenant y se relee la configuración en READ COMMITTED. El cambio no provisiona una fila de cierre al registrar el asiento o anular el recibo. La primera alta del cierre toma el candado de referencia al tenant, que permite coordinar los dos órdenes de la carrera. Quedan por verificar los dos órdenes de alta de cierre contra posteo y anulación en PostgreSQL, y la competencia de 0578 y anulación sobre la misma factura.
+
+La 0467 pública conserva nombre, firma, campos de respuesta y errores de recibo inexistente o ya anulado. El cuerpo vigente pasa a `cobros_privado.void_collection_receipt_base` con el mismo OID y sin EXECUTE para roles de API. Las dos rutas públicas de anulación comparten el núcleo privado. La anterior conserva el JSON de 0467 y enruta el recibo manual al reverso atómico, el legado al cuerpo conservado. La ruta 0581 mantiene su respuesta de negocio y exige edición en Cobranzas. En la ruta 0467 se conserva la autorización por rol para los recibos de Portal y legados. Para un recibo manual, también exige edición en Cobranzas. La clasificación usa el intento de 0578.
+
+La migración sigue en espera. Antes de habilitar el corte, drenar el escritor TypeScript anterior de asiento y rechazar su coexistencia. La barrera del escritor de conciliación contra la carrera de ligadura se revisa en su ajuste propio. No se modifican los archivos históricos de 0467 ni 0578. Falta el replay del catálogo exacto de este delta, con verificación de ACL, pérdida de respuesta y tránsito coordinado de imágenes.
+
+Rutas de este ajuste:
+
+- `.agents/handoffs/cobros-transicion-0581.md`
+- `docs/specs/0488-carrera-cobro-factura/adenda-cobro-manual.md`
+- `lib/studio/collections/__tests__/cobro-manual-posteo-0581.test.ts`
+- `supabase/migrations/0581_cobro_manual_posteo_recuperable.sql`
