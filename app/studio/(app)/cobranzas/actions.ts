@@ -22,6 +22,7 @@
 import { revalidatePath } from "next/cache";
 import { consultarConstanciaCobro, identidadDeCobro, leerSaldoCobro, registrarCobroManual } from "@/lib/studio/collections/cobro-manual-servidor";
 import type { ClaveCobro, FacturaCobro, IdentidadCobro, IntentoCobro } from "@/lib/studio/collections/cobro-manual-sesion";
+import { anularReciboDeCobranza, recuperarAsientoManual } from "@/lib/studio/collections/posteo-manual";
 import { createClient } from "@/lib/db/server";
 import { createAdminClient } from "@/lib/db/admin";
 import { moduleEditDenial, moduleEditGate, moduleViewDenial } from "@/lib/studio/rbac-guard";
@@ -39,7 +40,6 @@ import {
 import {
   identifyPaymentFor,
   registerUnidentifiedPaymentFor,
-  voidReceiptFor,
 } from "@/lib/studio/collections-actions";
 import {
   validateActivityInput,
@@ -53,6 +53,7 @@ export async function registerCollection(identidad: IdentidadCobro, intento: Int
   if (!gate.ok) return { resultado: "rechazo" as const, mensaje: gate.denied, error: gate.denied };
   const result = await registrarCobroManual(supabase, gate, "collections", identidad, intento);
   if ("receipt_id" in result) {
+    if (result.posteo === "asentado") revalidatePath("/studio/contabilidad");
     revalidatePath("/studio/cobranzas");
     revalidatePath("/studio/facturacion");
     revalidatePath(`/studio/facturacion/${result.invoice_code}`);
@@ -70,6 +71,15 @@ export async function getManualCollectionReceipt(identidad: IdentidadCobro, clav
   const supabase = await createClient();
   if (await moduleViewDenial(supabase, "collections")) return null;
   return consultarConstanciaCobro(supabase, "collections", identidad, clave, factura);
+}
+
+export async function recoverManualCollectionEntry(identidad: IdentidadCobro, reciboId: string) {
+  const supabase = await createClient();
+  const gate = await moduleEditGate(supabase, "collections");
+  if (!gate.ok) return "sin_permiso" as const;
+  const resultado = await recuperarAsientoManual(supabase, gate, "collections", identidad, reciboId);
+  if (resultado === "asentado") revalidatePath("/studio/contabilidad");
+  return resultado;
 }
 
 export async function getManualCollectionBalance(identidad: IdentidadCobro, invoiceId: string) {
@@ -195,11 +205,12 @@ export async function voidReceipt(
   const supabase = await createClient();
   const denial = await moduleEditDenial(supabase, "collections");
   if (denial) return { error: denial };
-  const r = await voidReceiptFor(supabase, receiptId, reason);
+  const r = await anularReciboDeCobranza(supabase, receiptId, reason);
   if (!r.ok) return { error: r.error };
 
   revalidatePath("/studio/cobranzas");
   revalidatePath("/studio/facturacion");
+  revalidatePath("/studio/contabilidad");
   return { ok: true };
 }
 

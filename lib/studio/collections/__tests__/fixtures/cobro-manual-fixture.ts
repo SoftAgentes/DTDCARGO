@@ -12,7 +12,7 @@ function incluirArchivos(sql: string, path: string): string {
   });
 }
 
-function funcionReal(archivo: string, nombre: string): string {
+export function funcionReal(archivo: string, nombre: string): string {
   const sql = read(`supabase/migrations/${archivo}`);
   const inicio = sql.search(new RegExp(`^create (?:or replace )?function public\\.${nombre}\\(`, "m"));
   const cuerpo = inicio < 0 ? null : sql.slice(inicio).match(/^[\s\S]*?\bas\s+(\$\w*\$)[\s\S]*?\1;/i);
