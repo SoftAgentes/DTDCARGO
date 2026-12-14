@@ -111,7 +111,7 @@ async function expenseClosing(client: ExpenseClient, tenantId: string): Promise<
 
 type OwnExpense = {
   id: string; tenant_id: string; user_id: string; deleted_at: null;
-  expense_code: string; receipt_path: string | null; amount_usd: number | string;
+  expense_code: string; receipt_path: string | null; amount_usd: number | string; scope?: string;
   account_id: string | null; method: ExpenseMethod; occurred_at: string;
 };
 async function ownExpense(client: ExpenseClient, id: string, tenantId: string, userId: string): Promise<
@@ -120,7 +120,7 @@ async function ownExpense(client: ExpenseClient, id: string, tenantId: string, u
   const unavailable = { error: "No se pudo comprobar el gasto propio y su fecha histórica. Reintenta." };
   try {
     const { data, error } = await client.from("expenses")
-      .select("id, expense_code, receipt_path, tenant_id, user_id, deleted_at, amount_usd, account_id, method, occurred_at")
+      .select("id, expense_code, receipt_path, tenant_id, user_id, deleted_at, amount_usd, account_id, method, occurred_at, scope")
       .eq("id", id).eq("tenant_id", tenantId).eq("user_id", userId).is("deleted_at", null).limit(2);
     if (error || !Array.isArray(data) || data.length !== 1) return unavailable;
     const row: unknown = data[0];
@@ -350,6 +350,9 @@ export async function updateExpenseAction(
   if (!tenantId) return { error: "No se pudo resolver el tenant." };
   const origin = await ownExpense(supabase, id, tenantId, userResp.user.id);
   if ("error" in origin) return origin;
+  if (origin.expense.scope === "container") {
+    return { error: "Edita los gastos generales de contenedor desde Studio." };
+  }
   const { expense: existing, day: expenseDay } = origin;
 
   // Guard de período cerrado (SDD-0080): no editar un gasto de período cerrado.

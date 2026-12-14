@@ -7,5 +7,126 @@
     "degradar sin romper. Los sitios y fragmentos son verificados contra el árbol y no se infieren",
     "de try/catch. Elimina la declaración cuando la migración deje de estar pendiente."
   ],
-  "degradations": []
+  "degradations": [
+    {
+      "id": "cobro-manual-idempotente-0578",
+      "migration": "0578_cobro_manual_idempotente",
+      "primarySymbol": "registrar_cobro_manual_idempotente",
+      "symbols": [
+        {
+          "name": "registrar_cobro_manual_idempotente",
+          "kind": "function",
+          "callSites": ["lib/studio/collections/cobro-manual-servidor.ts:67"]
+        },
+        {
+          "name": "constancia_cobro_manual",
+          "kind": "function",
+          "callSites": ["lib/studio/collections/cobro-manual-servidor.ts:105"]
+        }
+      ],
+      "evidence": [
+        {
+          "site": "lib/studio/collections/cobro-manual-servidor.ts:77",
+          "contains": "return mensaje ? rechazo(mensaje) : incierto;",
+          "degradation": "La RPC ausente o el catálogo desactualizado dejan la operación incierta y no invocan el escritor nominal."
+        },
+        {
+          "site": "lib/studio/collections/cobro-manual-servidor.ts:108",
+          "contains": "const recibo = !error && comprobarConstancia",
+          "degradation": "Una constancia no disponible devuelve null. El control conserva la clave y el bloqueo del nuevo pago."
+        },
+        {
+          "site": "lib/studio/collections/cobro-manual-sesion.ts:143",
+          "contains": "actualizar(incierta());",
+          "degradation": "La consulta inconclusa conserva el intento en el mismo estado de incertidumbre, incluso al recargar."
+        }
+      ]
+    },
+    {
+      "id": "gastos-destino-contenedor-0580",
+      "migration": "0580_gastos_destino_contenedor",
+      "primarySymbol": "expense_container_client_matches",
+      "symbols": [
+        {
+          "name": "expenses.expense_client_id",
+          "kind": "column",
+          "callSites": [
+            "app/studio/(app)/gastos/actions.ts:101",
+            "app/studio/(app)/gastos/actions.ts:115",
+            "app/studio/(app)/gastos/actions.ts:161",
+            "app/studio/(app)/gastos/actions.ts:165",
+            "app/studio/(app)/gastos/actions.ts:176",
+            "app/studio/(app)/gastos/actions.ts:361",
+            "app/studio/(app)/gastos/actions.ts:378",
+            "app/studio/(app)/gastos/_components/ExpenseDrawer.tsx:114",
+            "app/studio/(app)/gastos/_components/ExpenseDrawer.tsx:124",
+            "app/studio/(app)/gastos/_components/ExpenseDrawer.tsx:125",
+            "app/studio/(app)/gastos/_components/ExpenseDrawer.tsx:283",
+            "app/studio/(app)/gastos/_components/ExpenseDrawer.tsx:389",
+            "lib/studio/expense-queries.ts:21",
+            "lib/studio/expense-queries.ts:25",
+            "lib/studio/expense-types.ts:60",
+            "lib/studio/expense-types.ts:297",
+            "lib/studio/expense-types.ts:361",
+            "lib/studio/expense-types.ts:403"
+          ]
+        },
+        {
+          "name": "expenses.expense_consolidation_id",
+          "kind": "column",
+          "callSites": [
+            "app/studio/(app)/gastos/actions.ts:100",
+            "app/studio/(app)/gastos/actions.ts:114",
+            "app/studio/(app)/gastos/actions.ts:159",
+            "app/studio/(app)/gastos/actions.ts:160",
+            "app/studio/(app)/gastos/actions.ts:164",
+            "app/studio/(app)/gastos/actions.ts:176",
+            "app/studio/(app)/gastos/actions.ts:361",
+            "app/studio/(app)/gastos/actions.ts:377",
+            "app/studio/(app)/gastos/_components/ExpenseDrawer.tsx:109",
+            "app/studio/(app)/gastos/_components/ExpenseDrawer.tsx:122",
+            "app/studio/(app)/gastos/_components/ExpenseDrawer.tsx:124",
+            "app/studio/(app)/gastos/_components/ExpenseDrawer.tsx:282",
+            "app/studio/(app)/gastos/_components/GastosClient.tsx:535",
+            "lib/studio/expense-queries.ts:21",
+            "lib/studio/expense-queries.ts:25",
+            "lib/studio/expense-types.ts:59",
+            "lib/studio/expense-types.ts:296",
+            "lib/studio/expense-types.ts:358",
+            "lib/studio/expense-types.ts:361",
+            "lib/studio/expense-types.ts:402"
+          ]
+        },
+        {
+          "name": "expense_container_client_matches",
+          "kind": "function",
+          "callSites": [
+            "app/studio/(app)/gastos/actions.ts:162"
+          ]
+        }
+      ],
+      "evidence": [
+        {
+          "site": "lib/studio/expense-queries.ts:26",
+          "contains": "return !error;",
+          "degradation": "Si faltan las columnas o el catálogo no responde, se desactiva el ámbito general."
+        },
+        {
+          "site": "app/studio/(app)/gastos/page.tsx:88",
+          "contains": "requestedScope === \"container\" && !generalAvailable ? \"shipment\" : requestedScope",
+          "degradation": "La lista abre embarques si la migración aún no está disponible."
+        },
+        {
+          "site": "app/studio/(app)/gastos/actions.ts:203",
+          "contains": "if (!(await expenseContainerSchemaAvailable(supabase))) return { error: CONTAINER_SCHEMA_UNAVAILABLE };",
+          "degradation": "Se rechaza un alta general antes de obtener el correlativo o adjuntar el recibo."
+        },
+        {
+          "site": "app/studio/(app)/gastos/actions.ts:167",
+          "contains": "if (clientError || validClient !== true) {",
+          "degradation": "Si la RPC no está disponible o no confirma el vínculo, se rechaza la atribución antes de obtener el correlativo o adjuntar el recibo."
+        }
+      ]
+    }
+  ]
 }

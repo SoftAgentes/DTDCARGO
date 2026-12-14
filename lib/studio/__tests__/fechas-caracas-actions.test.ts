@@ -13,9 +13,8 @@ vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/studio/accounting/receipt-posting", () => ({ postReceiptJournalEntry: io.post, postUnidentifiedReceiptJournalEntry: io.post, postReceiptReclassEntry: vi.fn(), voidEntriesForReceipt: vi.fn() }));
 vi.mock("@/lib/studio/accounting/bill-posting", () => ({ postBillJournalEntry: io.post, voidBillJournalEntry: vi.fn() }));
 vi.mock("@/lib/studio/accounting/supplier-payment-posting", () => ({ postSupplierPaymentJournalEntry: io.post, voidSupplierPaymentJournalEntry: vi.fn() }));
-import { registerCollection, registerUnidentifiedPayment } from "@/app/studio/(app)/cobranzas/actions";
+import { registerUnidentifiedPayment } from "@/app/studio/(app)/cobranzas/actions";
 import { createBill, registerPayment as payBill } from "@/app/studio/(app)/tesoreria/actions";
-import { registerPayment as collectInvoice } from "@/app/studio/(app)/facturacion/actions";
 import { registerCollectionFor } from "@/lib/studio/collections-actions";
 import { createBillFor, registerPaymentFor } from "@/lib/studio/treasury/treasury-actions";
 
@@ -68,8 +67,8 @@ function setup(cross: Phase, denied = false) {
 const payment = { amount: 10.25, cashAccountId: "cash", method: "transferencia", currency: "USD" };
 const billInput = { supplierId: "s1", expenseAccountId: "cost", totalAmount: 10.25, dueDate: "2026-11-20", currency: "USD" };
 const operations = [
-  { name: "factura/cobro", field: "receivedAt", payload: payment, run: (p: Row | null) => collectInvoice("i1", p as Parameters<typeof collectInvoice>[1]) },
-  { name: "cobranzas/cobro", field: "receivedAt", payload: payment, run: (p: Row | null) => registerCollection("i1", p as Parameters<typeof registerCollection>[1]) },
+  // El candidato de cobro manual captura la fecha antes de enviar el intento.
+  // Sus dos acciones se verifican en cobro-manual-acciones.test.ts.
   { name: "cobranzas/sin identificar", field: "receivedAt", payload: payment, run: (p: Row | null) => registerUnidentifiedPayment(p as Parameters<typeof registerUnidentifiedPayment>[0]) },
   { name: "tesorería/alta", field: "issueDate", payload: billInput, run: (p: Row | null) => createBill(p as Parameters<typeof createBill>[0]) },
   { name: "tesorería/pago", field: "paidAt", payload: payment, run: (p: Row | null) => payBill("b1", p as Parameters<typeof payBill>[1]) },
