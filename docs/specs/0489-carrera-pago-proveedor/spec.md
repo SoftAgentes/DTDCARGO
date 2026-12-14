@@ -497,9 +497,13 @@ proveedor para verificar su contrato con datos ficticios.
 
 - `app/studio/(app)/tesoreria/actions.ts`
 - `app/studio/(app)/tesoreria/__tests__/cuenta-pagadora.test.ts`
+- `lib/studio/__tests__/fechas-caracas-actions.test.ts`
 - `lib/studio/treasury/payment-account.ts`
 - `lib/studio/treasury/__tests__/cuenta-pagadora.migration.test.ts`
+- `scripts/qa/tesoreria-cuenta-pagadora/replay.sql`
+- `scripts/qa/tesoreria-cuenta-pagadora/replay_native.py`
 - `supabase/migrations/0582_cuenta_pagadora_orden_proveedor.sql`
 - `supabase/migrations-baseline.json`
 - `docs/specs/0489-carrera-pago-proveedor/spec.md`
 - `.agents/handoffs/tesoreria-cuenta-pagadora.md`
+- `.agents/handoffs/tesoreria-fechas-caracas-0582.md`
