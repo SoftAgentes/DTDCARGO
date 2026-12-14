@@ -293,3 +293,33 @@ Se cerraron el alto y un medio (los demás son por-diseño o no-goals declarados
   (`isPeriodClosed`, SDD-0080, migr 0133), RBAC por módulo (SDD-0085).
 - Diseño de referencia: `docs/design/studio/_norte/erp/modules/conciliacion.jsx` y
   `contabilidad-data.jsx` (mock del Norte; la implementación real usa Supabase, no localStorage).
+
+## Adenda propuesta · Confirmación e integridad del vínculo bancario
+
+En Studio, **Ligar** aplica únicamente a un movimiento pendiente y sin vínculo. La acción actualiza
+por ID y tenant y confirma la operación con el ID devuelto por la misma escritura. Una fila ausente
+o modificada en otra sesión conserva el estado vigente y muestra el aviso para actualizar el extracto.
+El asiento sigue siendo único por movimiento. Ante un movimiento ya ligado, **Revertir** sigue siendo
+el paso explícito para liberar el asiento. La confianza y las diferencias de importe conservan su uso.
+
+El borrador de base exige una cabecera viva, asentada y del tenant, y al menos una línea de la cuenta
+del extracto de ese tenant. Propone i3 seguido de bloqueo compartido de la fila de Diario. El guard
+inverso de Diario ya tiene el bloqueo de la fila y consulta el vínculo sin adquirir i3 ni bloquear
+el movimiento. Si existe una conciliación, propone rechazar la anulación, el borrado y los cambios
+de identidad de la cabecera activa. La persona puede revertir la conciliación y volver a operar en su
+módulo de origen. Se requiere validar el comportamiento con dos conexiones y aprobar el efecto en
+las anulaciones de cobros, Compras y Diario antes de reservar la migración.
+
+Hay que medir `sum(debit - credit)` de las líneas de la cuenta del extracto con asiento de entrada,
+salida, ambos lados y neto cero. La regla propuesta para una etapa posterior relaciona `credit` del
+extracto con neto positivo del activo y `debit` con neto negativo. La sugerencia vigente suma valores
+absolutos por línea, por lo que hace falta evaluar el cambio de candidatos antes de aplicar ese filtro.
+La igualdad de monto queda fuera del criterio de integridad.
+
+### Allowlist del candidato local
+
+- `.agents/handoffs/conciliacion-integridad.md`
+- `app/studio/(app)/contabilidad/__tests__/conciliacion-cambio-confirmado.test.ts`
+- `app/studio/(app)/contabilidad/reconcile-actions.ts`
+- `docs/specs/0105-conciliacion-bancaria/spec.md`
+- `scripts/qa/conciliacion-integridad/guardas-borrador.sql`
