@@ -484,3 +484,14 @@ describe("C3 · conservación monetaria y de adjuntos", () => {
     noEffects(context);
   });
 });
+
+it("bloquea el formulario móvil anterior al intentar editar un gasto general de contenedor", async () => {
+  const { original } = setup();
+  const context = setup({ origin: [{ ...original, scope: "container" }] });
+  expect(await updateExpenseAction(G, {}, form({}, photo()))).toEqual({
+    error: "Edita los gastos generales de contenedor desde Studio.",
+  });
+  expect(context.effects).toEqual([]);
+  expect(io.post).not.toHaveBeenCalled();
+  expect(io.void).not.toHaveBeenCalled();
+});

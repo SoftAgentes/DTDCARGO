@@ -86,3 +86,14 @@
 .desktopPanel .brandRowOpen {
   padding-inline-end: calc(var(--s-2) + var(--s-1));
 }
+
+.fixedSection {
+  margin-block: var(--s-1);
+}
+
+.fixedSectionTitle {
+  padding: var(--s-1) var(--s-3);
+  color: var(--ink-side-strong);
+  font: 700 var(--studio-fs-caption)/1.35 var(--f-sans);
+  overflow-wrap: anywhere;
+}
