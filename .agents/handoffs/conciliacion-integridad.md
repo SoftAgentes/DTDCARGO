@@ -13,9 +13,10 @@ de validación nativa y de la decisión operativa sobre anular asientos ya conci
   0511 mantiene UPDATE y DELETE de Diario e INSERT en sus líneas para ambos roles. La excepción
   contable de 0493 usa `FOR UPDATE` sobre la cabecera. El guard de 0497 adquiere i3 al insertar
   cabeceras y al mutar líneas. La rama de UPDATE/DELETE de la cabecera comprueba inmutabilidad.
-- La recuperación de cobros 0581 en `3d30206dc` toma i3 antes de `FOR SHARE` en recuperación y
-  antes de `FOR UPDATE` en anulación. La 0579 de #891 en `4b5888384` bloquea la CxP y la cabecera
-  antes de anular. El guard inverso propuesto rechazaría la transición dentro de ambas transacciones.
+- La recuperación de cobros 0581 en `9d4b2463` toma i3 antes de `FOR SHARE` en recuperación y
+  antes de `FOR UPDATE` en anulación. Su RPC ya rechaza un vínculo conciliado al releerlo con i3.
+  La 0579 de #891 en `4b5888384` bloquea la CxP y la cabecera antes de anular. El borrador
+  impediría la anulación de su asiento si existiera un vínculo histórico aún vigente.
 - `bank-statement-queries.ts` calcula la sugerencia sumando `abs(debit - credit)` por línea.
   La consulta de sugerencias, el historial y la acción Revertir conservan su contrato. El signo neto
   queda para medir con fixtures, incluida una transferencia con débitos y créditos en la misma cuenta.
@@ -35,9 +36,9 @@ y un movimiento pendiente. Usar `lock_timeout` acotado como protección de la co
 | --- | --- | --- |
 | Liga y mantiene la transacción abierta | Anula el mismo asiento con `UPDATE` | Espera por la cabecera; la guarda inversa devuelve `23514`; queda `asentado` y ligado. |
 | Anula y mantiene la transacción abierta | Liga el movimiento pendiente | Espera por la cabecera; la lectura descarta el asiento `anulado`; el movimiento sigue pendiente. |
-| Liga y mantiene la transacción abierta | Anula vía 0581 en el laboratorio de cobros | Espera primero por i3; tras el `23514` se conserva recibo, saldo y asiento; el vínculo permanece. |
+| Liga y mantiene la transacción abierta | Anula vía 0581 en el laboratorio de cobros | Espera primero por i3; 0581 devuelve `asiento_conciliado_requiere_revision`; se conservan recibo, saldo, asiento y vínculo. |
 | Anula vía 0581 y mantiene la transacción abierta | Liga el mismo asiento | Espera por i3 y luego rechaza el asiento `anulado`; el movimiento sigue pendiente. |
-| Liga y mantiene la transacción abierta | Anula vía 0579 una CxP de orden ya causada | Espera con la fila de CxP bajo lock y rechaza el cambio de Diario; la CxP y el vínculo quedan intactos. |
+| Prepara un vínculo histórico con 0167 a la causación 0579, antes del borrador | Anula la CxP por 0579 tras instalar el borrador | La guarda rechaza el cambio de Diario; la CxP y el vínculo quedan intactos. Una causación vigente sin banco tampoco permite crear un vínculo nuevo. |
 | Anula vía 0579 y mantiene la transacción abierta | Liga el asiento de causación | Espera por la cabecera y rechaza el asiento `anulado`; el movimiento sigue pendiente. |
 | Liga y mantiene la transacción abierta | Anula vía 0493 con la autorización de cierre correcta | Espera por la cabecera; el rechazo de Diario revierte los cambios anteriores de la RPC, incluida la excepción. |
 | Anula vía 0493 con la autorización correcta y mantiene la transacción abierta | Liga el asiento | Espera por la cabecera y rechaza el asiento `anulado`; la excepción usada por la anulación confirmada queda registrada. |
@@ -71,8 +72,9 @@ en su estado inicial.
 
 - El guard inverso propone una política contable pendiente de aprobación. Una anulación legítima de
   un asiento conciliado requeriría Revertir primero, incluso con autorización de cierre. Diario puede mostrar su
-  mensaje genérico de cambio sin confirmar. Cobros 0581 y el corte de #891 necesitan demostrar que el
-  rechazo revierte también los cambios del recibo o CxP, y que el rol a cargo puede resolver el vínculo.
+  mensaje genérico de cambio sin confirmar. Hay que demostrar que 0581 conserva recibo y saldo cuando
+  detecta el vínculo y que el rechazo del Diario revierte la anulación de la CxP por #891. En ambos
+  casos el rol encargado debe poder resolver el vínculo.
   Una ruta de origen que no tenga acceso a Conciliación puede requerir coordinación con Contabilidad.
 - El borrador revisa la cuenta del extracto al escribir el vínculo. La actualización directa de
   `bank_statements.account_id` y las mutaciones privilegiadas de líneas del Diario siguen siendo
@@ -90,3 +92,48 @@ Pasaron 21 pruebas en cuatro suites de Vitest, incluidas siete nuevas, con un wo
 focal, `docs:check`, `governance:check`, `components:check`, guard y `git diff --check`. El orden de
 bloqueo es una hipótesis revisada en código. Queda ejecutar la matriz con conexiones PostgreSQL
 independientes y verificar los efectos de cada anulación sobre sus registros y auditoría.
+
+## Replay nativo preparado sobre los consumidores reales
+
+El runner `scripts/qa/conciliacion-integridad/replay_native.py` extrae las entradas desde Git y
+reusa el arranque y reconstrucción PostgreSQL nativos ya verificados por Tesorería. No depende de
+`psql`, `pg_isready` ni `dblink`. El comando de preflight validó PostgreSQL 17.12, `pgcrypto`,
+`uuid-ossp` y el contenido extraído de cada SHA, sin iniciar un clúster.
+
+| Entrada de laboratorio | SHA |
+| --- | --- |
+| Esquema base, cierre 0493 y lock i3 de 0497 | `6e79fdcfee36b803540efa0d3d21a8fa36ababf5` |
+| Compras 0577/0579 y semilla de recepción | `4b58883849867a973f62f01a5dcd6b894636cf71` |
+| Cobros 0581, incluido rechazo de un asiento conciliado | `9d4b2463a1e6109e68f9bf5af6000f9c027dbd43` |
+| Borrador de las guardas, fuera de las migraciones | `122c15038029d2ab344ea3ab3de14665abb74971` |
+| Soporte del clúster portátil por libpq | `bed03ef0c66224bfe929191706d83c5f7b9f63de` |
+
+```powershell
+python -B -u scripts/qa/conciliacion-integridad/replay_native.py `
+  --pg-root '<distribución portátil completa PostgreSQL 17>' --preflight
+```
+
+Para la ventana asignada, el mismo comando sin `--preflight` inicia su clúster propio en
+loopback y dos conexiones con el usuario ficticio de Contabilidad. Una tercera conexión
+observa `pg_blocking_pids` y exige el tipo de espera de cada camino. El soporte compartido
+puede emitir su etiqueta 0582 al registrar el proceso del clúster. El runner de Conciliación
+registra el puerto separado y su propio resultado.
+
+- Diario abierto cruza el enlace y anulación en ambos órdenes, con COMMIT y ROLLBACK del
+  primero. Si el vínculo gana, la guarda requiere Revertir y el próximo intento puede anular.
+- La cabeza 0581 de Cobros consulta el vínculo con i3. Si el enlace gana, esa RPC devuelve
+  `asiento_conciliado_requiere_revision` y conserva recibo, asiento y saldo. Si la anulación gana,
+  el enlace espera i3 y luego rechaza el asiento anulado. La secuencia con Revertir prueba la vía
+  de anulación autorizada con saldo restaurado.
+- Compras 0579 crea el asiento de causación con gasto o costo contra CxP. La cuenta bancaria
+  queda para el asiento del pago, así que el caso válido de Compras no admite un enlace nuevo a
+  la causación. Se prueba el rechazo en estado vigente, la espera por fila si la anulación gana y
+  la guarda inversa sobre un vínculo histórico sembrado con 0167 antes de instalar el borrador. Se
+  comprueba que CxP y asiento conservan estado y puntero tras el rechazo hasta Revertir.
+- Diario cerrado usa la superclave ficticia por la ruta vigente. En ambos órdenes se observa la
+  espera por fila. Si gana el vínculo, el rechazo debe revertir la excepción de cierre que la RPC
+  había iniciado. Si gana la excepción, se conserva su evidencia y el vínculo queda pendiente.
+
+La ejecución nativa espera turno. La aprobación de la política que impide anular un asiento
+conciliado sigue pendiente. Este laboratorio conserva la guarda fuera de migraciones y no tiene
+un paso de activación en un entorno compartido.

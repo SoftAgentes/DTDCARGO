@@ -322,4 +322,6 @@ La igualdad de monto queda fuera del criterio de integridad.
 - `app/studio/(app)/contabilidad/__tests__/conciliacion-cambio-confirmado.test.ts`
 - `app/studio/(app)/contabilidad/reconcile-actions.ts`
 - `docs/specs/0105-conciliacion-bancaria/spec.md`
+- `scripts/qa/conciliacion-integridad/fixture.sql`
 - `scripts/qa/conciliacion-integridad/guardas-borrador.sql`
+- `scripts/qa/conciliacion-integridad/replay_native.py`
