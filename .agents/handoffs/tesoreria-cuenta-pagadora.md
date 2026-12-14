@@ -81,7 +81,7 @@
   registro de migraciones y conservar 0582 en espera hasta su aplicación
   autorizada.
 
-## Replay nativo preparado con Compras
+## Replay nativo con Compras
 
 `scripts/qa/tesoreria-cuenta-pagadora/replay.sql` es el contrato compartido. La distribución portátil
 de PostgreSQL 17.12 trae `libpq` e `initdb`. Su preflight pasó sin arrancar procesos de base. El
@@ -156,5 +156,24 @@ saldo cero. Si el pago confirma primero, la reclasificación prosigue y el pago 
 histórica, su saldo y la capacidad de anularse. Es un contrato SQL para la orden de pago y la
 causación. El asiento de pago del helper de Tesorería queda fuera de esta medición.
 
-**Estado**. Preparado y pendiente de ejecución cuando se libere la ventana nativa. Se conserva
-el candidato de producto `4e1dac0dcb9596f2debd44a127669d34649371e2` y el blob original de 0582.
+### Resultado observado
+
+Pasó el runner libpq contra PostgreSQL 17.12 sobre la composición exacta
+`03268238cba8c7bb06050f639c6a95ba18a767c0`. Reconstruyó 541 archivos de la base con 18 excepciones
+canónicas y aplicó 0577, 0579 y 0582. Se conserva el candidato de producto
+`4e1dac0dcb9596f2debd44a127669d34649371e2` y el blob original de 0582.
+
+| Escenario | Evidencia |
+| --- | --- |
+| Reclasificación confirma primero | `pg_blocking_pids` mostró pago `14172` esperando a admin `42692`. Tras confirmar la reclasificación, el pago devolvió `22023 / PAYMENT_CASH_ACCOUNT`, con saldo cero y sin orden. |
+| Pago confirma primero | `pg_blocking_pids` mostró admin `42692` esperando a pago `14172`. Tras confirmar el pago, el cambio de clasificación continuó. |
+| Permisos y rechazos | Se conservaron el cuerpo y ACL de la RPC y las ACL de tablas. Accounting y Admin registraron con caja y banco. Comercial, suspendido, banco ajeno, gasto y DML directo quedaron rechazados. |
+| CxP de Compras y cuenta histórica | La obligación recibió su causación por 0579. Los dos pagos posteriores dejaron saldo parcial y conservaron el puntero del asiento. La anulación del pago de la cuenta reclasificada conservó el otro pago y su saldo. |
+| Retiro | El listener estuvo en `127.0.0.1:63045` con PID `12032`. El runner terminó con `REPLAY_0582_OK`, `CLUSTER_0582_RETIRADO` y código 0. El inventario posterior encontró cero procesos, listeners o directorios temporales propios de los intentos. |
+
+El primer arranque se detuvo en el replay de base por falta de `pgcrypto.control` en la
+distribución reducida. Tras verificar el retiro de ese clúster, se usó la distribución completa
+y se agregó un preflight que exige `pgcrypto` y `uuid-ossp`. El runner registra los PID que
+participan en cada espera y la dirección del clúster. La ruta alternativa `psql` queda sin ejecutar.
+El recibo de esta corrida está fuera del árbol. El ledger de producción y el verify completo
+siguen pendientes en el carril correspondiente.

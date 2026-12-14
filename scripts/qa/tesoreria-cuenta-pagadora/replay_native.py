@@ -91,12 +91,13 @@ def ejecutar_fase(sql, texto, valores, fuentes):
     vaciar()
 
 
-def esperar(sql, espera, bloquea, intento):
+def esperar(sql, espera, bloquea, intento, caso):
     limite = time.monotonic() + 5
     while sql(f"select {bloquea} = any(pg_blocking_pids({espera}))") != "t":
         if intento.done() or time.monotonic() >= limite:
             raise RuntimeError("0582: no se observó la espera entre los dos backends")
         time.sleep(0.02)
+    print(f"0582_ESPERA {caso} backend={espera} bloqueador={bloquea}", flush=True)
 
 
 def carreras(sql, abrir, bill_id):
@@ -116,7 +117,7 @@ def carreras(sql, abrir, bill_id):
         exigir(admin(reclasificar) == cuenta_id, "0582_ADMIN_RECLASIFICA")
         intento = pool.submit(conta, pagar)
         try:
-            esperar(sql, conta_pid, admin_pid, intento)
+            esperar(sql, conta_pid, admin_pid, intento, "clasificacion_primero")
         except Exception:
             admin("rollback")
             raise
@@ -131,7 +132,7 @@ def carreras(sql, abrir, bill_id):
         exigir(payment_id, "0582_CONTABILIDAD_PAGA_BANCO")
         intento = pool.submit(admin, reclasificar)
         try:
-            esperar(sql, admin_pid, conta_pid, intento)
+            esperar(sql, admin_pid, conta_pid, intento, "pago_primero")
         except Exception:
             conta("rollback")
             raise
@@ -166,6 +167,7 @@ def iniciar_portatil(soporte, origen, temporal, stack):
     proceso = subprocess.Popen([str(binario / "postgres.exe"), "-D", str(datos), "-h", "127.0.0.1", "-p", str(puerto),
                                 "-c", "fsync=off", "-c", "wal_level=logical"], stdin=subprocess.DEVNULL,
                                stdout=salida, stderr=subprocess.STDOUT, creationflags=subprocess.CREATE_NO_WINDOW)
+    print(f"CLUSTER_0582 pid={proceso.pid} puerto={puerto} datos={datos}", flush=True)
 
     def cerrar():
         if proceso.poll() is None:
@@ -174,6 +176,7 @@ def iniciar_portatil(soporte, origen, temporal, stack):
             except (subprocess.CalledProcessError, subprocess.TimeoutExpired):
                 soporte.run(binario / "pg_ctl.exe", "-D", datos, "-m", "immediate", "-w", "stop", timeout=25)
         proceso.wait(timeout=10)
+        print(f"CLUSTER_0582_DETENIDO pid={proceso.pid} puerto={puerto}", flush=True)
 
     stack.callback(cerrar)
     lib = soporte.load_libpq(origen / "bin")
@@ -206,6 +209,10 @@ def main():
     for nombre in ("postgres.exe", "initdb.exe", "pg_ctl.exe", "libpq.dll"):
         if not (origen / "bin" / nombre).is_file():
             parser.error(f"Falta bin/{nombre} en PostgreSQL portátil")
+    for extension in ("pgcrypto", "uuid-ossp"):
+        for nombre in (f"share/extension/{extension}.control", f"lib/{extension}.dll"):
+            if not (origen / nombre).is_file():
+                parser.error(f"Falta {nombre} en PostgreSQL portátil")
     version = subprocess.check_output([str(origen / "bin/postgres.exe"), "--version"], text=True).strip()
     if not version.startswith("postgres (PostgreSQL) 17."):
         parser.error(f"Distribución PostgreSQL 17 esperada: {version}")
