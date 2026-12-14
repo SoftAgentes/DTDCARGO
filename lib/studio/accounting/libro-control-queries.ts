@@ -580,7 +580,7 @@ async function leerGastosDelCruce(supabase: SupabaseClient): Promise<GastoDelCru
     if (!g || typeof g.id !== "string" || !g.id
       || typeof g.tenant_id !== "string" || !g.tenant_id
       || typeof g.expense_code !== "string" || !g.expense_code
-      || (g.scope !== "shipment" && g.scope !== "external")
+      || (g.scope !== "shipment" && g.scope !== "external" && g.scope !== "container")
       || typeof g.occurred_at !== "string" || typeof g.currency !== "string" || !g.currency
       || (g.deleted_at !== null && typeof g.deleted_at !== "string")
       || (typeof g.amount !== "number" && (typeof g.amount !== "string" || !g.amount.trim()))
