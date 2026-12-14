@@ -919,7 +919,7 @@ function SuppliersTab({
               </div>
               <span>
                 <Badge tone="neutral" size="sm">
-                  {supplierTypeLabel(s.type)}
+                  {supplierTypeLabel(s.type, s.country)}
                 </Badge>
               </span>
               <span

@@ -243,7 +243,7 @@ export function BillDrawer({
           <Field label="Proveedor" value={bill.supplier_name} />
           <Field
             label="Tipo"
-            value={supplier ? supplierTypeLabel(supplier.type) : "—"}
+            value={supplier ? supplierTypeLabel(supplier.type, supplier.country) : "—"}
           />
           <Field
             label="Concepto"
