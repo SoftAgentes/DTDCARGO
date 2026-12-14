@@ -7,12 +7,7 @@
  *  - updatePurchaseOrder  · edita la OC + reemplaza sus ítems (solo borrador/confirmada).
  *  - setPurchaseOrderStatus · transición de status (valida el grafo canTransition).
  *  - cancelPurchaseOrder  · marca 'cancelada' (atajo de transición).
- *  - receivePurchaseOrder · ⭐ el puente: genera el Bill (0044) + linka bill_id ↔ OC.
- *
- * El puente OC→Bill reusa `createBillFor` de Tesorería (NO duplica la lógica de
- * causación). El Bill exige un proveedor de Tesorería (suppliers PRV-) + una
- * cuenta de gasto: la action resuelve/crea el suppliers desde el nombre de la OC
- * y exige `expenseAccountId` (se elige al recibir, default COGS — decisión §10).
+ *  - receivePurchaseOrder · confirma la CxP y el vínculo en la RPC transaccional.
  */
 
 "use server";
@@ -21,15 +16,21 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/db/server";
 import { validateAuditReason } from "@/lib/studio/audit/reason";
 import { capabilityDenial, moduleEditDenial } from "@/lib/studio/rbac-guard";
-import { createBillFor } from "@/lib/studio/treasury/treasury-actions";
 import {
-  buildBillPayloadFromPo,
-  canReceive,
   canTransition,
   computeTotalCost,
+  parsePurchaseOrderReceipt,
+  parsePurchaseOrderPosting,
+  pendingPurchaseOrderPosting,
+  purchaseOrderPostingIdentity,
+  unconfirmedPurchaseOrderReceipt,
   validatePurchaseOrderInput,
+  validateReceivePurchaseOrder,
   type PurchaseOrderInput,
+  type PurchaseOrderPosting,
   type PurchaseOrderStatus,
+  type ReceivePurchaseOrderOptions,
+  type ReceivePurchaseOrderResult,
 } from "./types";
 
 const PO_PATH = "/studio/ordenes-compra";
@@ -271,208 +272,99 @@ export async function cancelPurchaseOrder(
   return setPurchaseOrderStatus(purchaseOrderId, "cancelada", reasonRaw);
 }
 
-// ── Puente OC → Bill (recepción) ───────────────────────────────
+// ── Recepción con CxP transaccional ────────────────────────────
 
-/**
- * Asegura un proveedor de Tesorería (suppliers PRV-) para atar la CxP del Bill.
- * Estrategia (V1):
- *  - si la OC tiene supplier_name → busca un suppliers con ese name; si no
- *    existe, lo crea (type proveedor_cn) con next_supplier_code.
- *  - el suppliers_cn (proveedor chino del cliente) NO sirve como payee de la CxP
- *    (es del cliente, no de DTD): por eso se mapea por nombre a un suppliers.
- *
- * Devuelve `{ supplierId }` o `{ error }`.
- */
-async function ensureTesorerySupplier(
+const MAX_RECEIVE_ATTEMPTS = 3;
+
+async function postPurchaseBill(
   supabase: Awaited<ReturnType<typeof createClient>>,
-  tenantId: string,
-  supplierName: string,
-): Promise<{ supplierId?: string; error?: string }> {
-  const name = supplierName.trim();
-  if (!name) return { error: "La compra no tiene proveedor para atar el Bill." };
-
-  // ¿Ya existe un proveedor de Tesorería con ese nombre?
-  const { data: existing } = await supabase
-    .from("suppliers")
-    .select("id")
-    .eq("tenant_id", tenantId)
-    .eq("name", name)
-    .is("deleted_at", null)
-    .limit(1)
-    .maybeSingle<{ id: string }>();
-  if (existing?.id) return { supplierId: existing.id };
-
-  // Crear uno nuevo (PRV-NNNN) tipo proveedor_cn.
-  const { data: codeData, error: codeErr } = await supabase.rpc(
-    "next_supplier_code",
-    { p_tenant_id: tenantId },
-  );
-  if (codeErr || !codeData) {
-    return { error: "No se pudo generar el código del proveedor (PRV-)." };
+  identity: NonNullable<ReturnType<typeof purchaseOrderPostingIdentity>>,
+): Promise<PurchaseOrderPosting> {
+  try {
+    const { data, error } = await supabase.rpc("post_purchase_order_bill", identity);
+    if (error?.code === "42501") {
+      return pendingPurchaseOrderPosting("La causación está pausada o tu acceso actual no permite contabilizarla.");
+    }
+    if (error?.code === "PT404") {
+      return pendingPurchaseOrderPosting("Revisa el vínculo de la orden y su cuenta por pagar antes de contabilizarla.");
+    }
+    return error ? pendingPurchaseOrderPosting()
+      : parsePurchaseOrderPosting(data, identity.p_order_id, identity.p_bill_id);
+  } catch {
+    return pendingPurchaseOrderPosting();
   }
-  const { data: inserted, error: insErr } = await supabase
-    .from("suppliers")
-    .insert({
-      tenant_id: tenantId,
-      supplier_code: String(codeData),
-      name,
-      type: "proveedor_cn",
-      country: "CN",
-      default_currency: "USD",
-    })
-    .select("id")
-    .single();
-  if (insErr || !inserted) {
-    return { error: `No se pudo crear el proveedor de Tesorería: ${insErr?.message}` };
-  }
-  return { supplierId: inserted.id };
 }
 
-/**
- * ⭐ Recibe la OC → genera el Bill (0044) + linka bidireccional.
- *
- * Pasos:
- *  1. lee la OC + valida que se puede recibir (canReceive) y no tiene Bill.
- *  2. resuelve el proveedor de Tesorería (PRV-) desde el nombre de la OC.
- *  3. valida `expenseAccountId` (cuenta de gasto). Si falta → "faltan datos".
- *  4. createBillFor (reusa la causación de Tesorería) con el payload de la OC.
- *  5. lee el Bill recién creado por su code → linka bill_id en la OC + status
- *     'facturada' (queda 'recibida' si el código no se pudo releer, defensivo).
- *
- * `dueDate` opcional (default = hoy, exigible al recibir).
- */
-export async function receivePurchaseOrder(
-  purchaseOrderId: string,
-  opts: { expenseAccountId: string; dueDate?: string | null },
-): Promise<{
-  ok?: boolean;
-  error?: string;
-  billCode?: string;
-}> {
-  const supabase = await createClient();
-  // Recibir la OC CAUSA el Bill (CxP) — es un acto de Tesorería/contabilidad,
-  // no operativo. Capability `approve_money` (accounting+admin, SDD-0139):
-  // nombra el ACTO en vez de prestarse el gate del módulo treasury. Cierra el
-  // puente OC→Bill (SDD-0085 §C4).
-  const denial = await capabilityDenial(supabase, "approve_money");
-  if (denial) return { error: denial };
-
-  const { data: po, error: readErr } = await supabase
-    .from("purchase_orders")
-    .select(
-      "id, tenant_id, purchase_order_code, supplier_id, supplier_name, status, total_cost_usd, bill_id",
-    )
-    .eq("id", purchaseOrderId)
-    .is("deleted_at", null)
-    .maybeSingle<{
-      id: string;
-      tenant_id: string;
-      purchase_order_code: string;
-      supplier_id: string | null;
-      supplier_name: string | null;
-      status: string;
-      total_cost_usd: number;
-      bill_id: string | null;
-    }>();
-  if (readErr || !po) return { error: "Compra no encontrada." };
-
-  if (!canReceive({ status: po.status as PurchaseOrderStatus, bill_id: po.bill_id })) {
-    if (po.bill_id) return { error: "Esta compra ya generó su Bill." };
-    return {
-      error:
-        "Solo se puede recibir una compra confirmada (o ya recibida sin Bill).",
-    };
-  }
-
-  if (Number(po.total_cost_usd) <= 0) {
-    return { error: "La compra no tiene costo (agrega ítems antes de recibir)." };
-  }
-
-  const expenseAccountId = (opts.expenseAccountId ?? "").trim();
-  if (!expenseAccountId) {
-    return {
-      error:
-        "Faltan datos: elige la cuenta de costo/gasto para causar el Bill.",
-    };
-  }
-
-  // Nombre del proveedor para el payee de la CxP: usa supplier_name; si la OC
-  // referenció una ficha suppliers_cn sin nombre libre, lo levanta de ahí.
-  let supplierName = (po.supplier_name ?? "").trim();
-  if (!supplierName && po.supplier_id) {
-    const { data: sc } = await supabase
-      .from("suppliers_cn")
-      .select("name")
-      .eq("id", po.supplier_id)
-      .maybeSingle<{ name: string }>();
-    supplierName = (sc?.name ?? "").trim();
-  }
-  if (!supplierName) {
-    return { error: "La compra no tiene proveedor para atar el Bill." };
-  }
-
-  const supRes = await ensureTesorerySupplier(
-    supabase,
-    po.tenant_id,
-    supplierName,
-  );
-  if (supRes.error || !supRes.supplierId) {
-    return { error: supRes.error ?? "No se pudo resolver el proveedor." };
-  }
-
-  // Marcar como recibida (si venía de 'confirmada') antes de causar el Bill.
-  if (po.status === "confirmada") {
-    await supabase
-      .from("purchase_orders")
-      .update({ status: "recibida" })
-      .eq("id", po.id);
-  }
-
-  const payload = buildBillPayloadFromPo({
-    po: {
-      purchase_order_code: po.purchase_order_code,
-      total_cost_usd: po.total_cost_usd,
-    },
-    tesorerySupplierId: supRes.supplierId,
-    expenseAccountId,
-    dueDate: opts.dueDate ?? null,
-  });
-
-  const billRes = await createBillFor(supabase, payload);
-  if (!billRes.ok || !billRes.billCode) {
-    const firstFieldError = billRes.fieldErrors
-      ? Object.values(billRes.fieldErrors)[0]
-      : undefined;
-    return {
-      error:
-        billRes.error ?? firstFieldError ?? "No se pudo generar el Bill.",
-    };
-  }
-
-  // Releer el Bill por su code para linkear bill_id ↔ OC (createBillFor no
-  // devuelve el id, solo el code; el code es unique por tenant).
-  const { data: bill } = await supabase
-    .from("supplier_bills")
-    .select("id")
-    .eq("tenant_id", po.tenant_id)
-    .eq("bill_code", billRes.billCode)
-    .maybeSingle<{ id: string }>();
-
-  const { error: linkErr } = await supabase
-    .from("purchase_orders")
-    .update({
-      bill_id: bill?.id ?? null,
-      status: "facturada",
-    })
-    .eq("id", po.id);
-  if (linkErr) {
-    return {
-      error: `Bill ${billRes.billCode} creado pero no se vinculó a la compra: ${linkErr.message}`,
-    };
-  }
-
+function refreshPurchasePosting() {
   revalidatePath(PO_PATH);
   revalidatePath("/studio/tesoreria");
   revalidatePath("/studio/contabilidad");
-  return { ok: true, billCode: billRes.billCode };
+}
+
+export async function retryPurchaseOrderPosting(purchaseOrderId: string, billId: string): Promise<PurchaseOrderPosting> {
+  const identity = purchaseOrderPostingIdentity(purchaseOrderId, billId);
+  if (!identity) return pendingPurchaseOrderPosting("Revisa los identificadores de la orden y de la cuenta por pagar.");
+
+  const supabase = await createClient();
+  const denial = await capabilityDenial(supabase, "approve_money") ??
+    await moduleEditDenial(supabase, "purchase-orders");
+  if (denial) return pendingPurchaseOrderPosting(denial);
+
+  const result = await postPurchaseBill(supabase, identity);
+  if (result.outcome !== "pending") refreshPurchasePosting();
+  return result;
+}
+
+export async function receivePurchaseOrder(
+  purchaseOrderId: string,
+  options: ReceivePurchaseOrderOptions,
+): Promise<ReceivePurchaseOrderResult> {
+  const payload = validateReceivePurchaseOrder(purchaseOrderId, options);
+  if (!payload) {
+    return { ok: false, reason: "input", error: "Revisa la orden, el proveedor, la cuenta de costo y el vencimiento." };
+  }
+
+  const supabase = await createClient();
+  const denial = await capabilityDenial(supabase, "approve_money") ??
+    await moduleEditDenial(supabase, "purchase-orders");
+  if (denial) return { ok: false, reason: "permission", error: denial };
+
+  for (let attempt = 0; attempt < MAX_RECEIVE_ATTEMPTS; attempt++) {
+    let response;
+    try {
+      response = await supabase.rpc("receive_purchase_order_and_create_bill", payload);
+    } catch {
+      return unconfirmedPurchaseOrderReceipt();
+    }
+
+    const { data, error } = response;
+    if (error) {
+      if (error.code === "23505" && error.message === "PO_BILL_CODE_COLLISION") continue;
+      if (error.code === "23514" && error.message === "PO_BILL_LEGACY_REVIEW") {
+        return { ok: false, reason: "legacy", error: "Esta orden requiere revisar su cuenta por pagar anterior." };
+      }
+      if (error.code === "42501") {
+        return { ok: false, reason: "permission", error: "Tu acceso actual no permite generar la cuenta por pagar." };
+      }
+      if (error.code === "PT404" && error.message === "PO_BILL_ORDER_NOT_FOUND") {
+        return { ok: false, reason: "not_found", error: "No encontramos la orden de compra." };
+      }
+      if (error.code === "PGRST202") {
+        return { ok: false, reason: "unavailable", error: "La recepción con cuenta por pagar no está disponible en este momento." };
+      }
+      if (typeof error.code !== "string" || !error.code || error.code.startsWith("PGRST00")) {
+        return unconfirmedPurchaseOrderReceipt();
+      }
+      return { ok: false, reason: "rejected", error: "No pudimos completar la solicitud. Consulta la orden antes de volver a intentar." };
+    }
+
+    const receipt = parsePurchaseOrderReceipt(data, payload.p_order_id);
+    if (!receipt) return unconfirmedPurchaseOrderReceipt();
+
+    const posting = await postPurchaseBill(supabase, { p_order_id: receipt.orderId, p_bill_id: receipt.billId });
+    refreshPurchasePosting();
+    return { ...receipt, posting };
+  }
+
+  return { ok: false, reason: "collision", error: "El correlativo se ocupó en los tres intentos. Vuelve a intentar con los mismos datos." };
 }
