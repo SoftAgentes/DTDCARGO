@@ -23,6 +23,7 @@ import { Icon } from "@/app/studio/_components/icons";
 import { useToast } from "@/app/studio/_components/ui/ToastProvider";
 import { NumericInput } from "@/app/studio/_components/ui/NumericInput";
 import { fmtUsd } from "@/lib/money";
+import { fechaCaracas } from "@/lib/shared/fechas-caracas";
 import { useDialogA11y } from "@/app/studio/_components/ui/drawer/useDialogA11y";
 import { Aviso } from "@/app/studio/_components/ui/Aviso";
 import { DateField } from "@/app/studio/_components/ui/DateField";
@@ -44,20 +45,12 @@ type DraftLine = {
 
 function emptyLine(): DraftLine {
   return {
-    line_date: todayISO(),
+    line_date: fechaCaracas(),
     description: "",
     reference: "",
     direction: "credit",
     amount: "",
   };
-}
-
-function todayISO(): string {
-  return new Date().toISOString().slice(0, 10);
-}
-
-function thisMonth(): string {
-  return new Date().toISOString().slice(0, 7);
 }
 
 export function StatementDrawer({ bankAccounts, onClose }: Props) {
@@ -69,12 +62,12 @@ export function StatementDrawer({ bankAccounts, onClose }: Props) {
   );
 
   const [accountId, setAccountId] = useState("");
-  const [periodLabel, setPeriodLabel] = useState(thisMonth());
+  const [lines, setLines] = useState<DraftLine[]>(() => [emptyLine()]);
+  const [periodLabel, setPeriodLabel] = useState(() => lines[0].line_date.slice(0, 7));
   const [bankName, setBankName] = useState("");
   const [statementRef, setStatementRef] = useState("");
   const [opening, setOpening] = useState("");
   const [closing, setClosing] = useState("");
-  const [lines, setLines] = useState<DraftLine[]>([emptyLine()]);
 
   const sortedAccounts = bankAccounts
     .slice()

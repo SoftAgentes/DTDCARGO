@@ -293,3 +293,86 @@ Se cerraron el alto y un medio (los demás son por-diseño o no-goals declarados
   (`isPeriodClosed`, SDD-0080, migr 0133), RBAC por módulo (SDD-0085).
 - Diseño de referencia: `docs/design/studio/_norte/erp/modules/conciliacion.jsx` y
   `contabilidad-data.jsx` (mock del Norte; la implementación real usa Supabase, no localStorage).
+
+## Adenda propuesta · Confirmación e integridad del vínculo bancario
+
+En Studio, **Ligar** aplica únicamente a un movimiento pendiente y sin vínculo. La acción actualiza
+por ID y tenant y confirma la operación con el ID devuelto por la misma escritura. Una fila ausente
+o modificada en otra sesión conserva el estado vigente y muestra el aviso para actualizar el extracto.
+El asiento sigue siendo único por movimiento. Ante un movimiento ya ligado, **Revertir** sigue siendo
+el paso explícito para liberar el asiento. La confianza y las diferencias de importe conservan su uso.
+
+El candidato local 0583 exige una cabecera viva, asentada y del tenant, y al menos una línea de la cuenta
+del extracto de ese tenant. Propone i3 seguido de bloqueo compartido de la fila de Diario. El guard
+inverso de Diario ya tiene el bloqueo de la fila y consulta el vínculo sin adquirir i3 ni bloquear
+el movimiento. Si existe una conciliación, propone rechazar la anulación, el borrado y los cambios
+de identidad de la cabecera activa. La persona puede revertir la conciliación y volver a operar en su
+módulo de origen. El efecto pasó con dos conexiones en laboratorio. Queda aprobar la política
+operativa de la migración, revalidar su reserva y coordinar el corte. La adenda sigue en revisión.
+
+Para corregir un asiento conciliado, abre su extracto en **Contabilidad → Conciliación** y elige
+**Revertir** en el movimiento que lo tiene ligado. El movimiento vuelve a **Pendiente** y libera
+el asiento. Después puedes volver al Diario, Cobros o Compras y ejecutar su anulación con el motivo
+correspondiente. La misma condición se aplica cuando se usa una excepción de cierre. El flujo
+de Cobros puede detectar el vínculo por su propia validación y pedir la misma revisión.
+
+Hay que medir `sum(debit - credit)` de las líneas de la cuenta del extracto con asiento de entrada,
+salida, ambos lados y neto cero. La regla propuesta para una etapa posterior relaciona `credit` del
+extracto con neto positivo del activo y `debit` con neto negativo. La sugerencia vigente suma valores
+absolutos por línea, por lo que hace falta evaluar el cambio de candidatos antes de aplicar ese filtro.
+La igualdad de monto queda fuera del criterio de integridad.
+
+### Allowlist del candidato local
+
+- `.agents/handoffs/conciliacion-integridad.md`
+- `app/studio/(app)/contabilidad/__tests__/conciliacion-cambio-confirmado.test.ts`
+- `app/studio/(app)/contabilidad/reconcile-actions.ts`
+- `docs/specs/0105-conciliacion-bancaria/spec.md`
+- `scripts/qa/conciliacion-integridad/fixture.sql`
+- `scripts/qa/conciliacion-integridad/replay_native.py`
+- `supabase/migrations-baseline.json`
+- `supabase/migrations/0583_integridad_conciliacion_bancaria.sql`
+
+El borrador original `scripts/qa/conciliacion-integridad/guardas-borrador.sql` permanece en el SHA
+de laboratorio. El replay instala el SQL exacto de 0583, informa su SHA256 y admite seleccionar un
+commit local para comprobar una versión anterior.
+
+### Borrado de borradores manuales
+
+Diario conserva el borrado físico de un borrador manual en READ COMMITTED y REPEATABLE READ, con la
+cascada de líneas y la auditoría D2 existentes. La guarda consulta los vínculos históricos visibles
+antes de permitir el borrado. La validación de Conciliación admite vínculos nuevos solo sobre
+cabeceras vivas y asentadas. Si una transacción REPEATABLE READ alcanza un vínculo histórico
+confirmado fuera de su snapshot, la FK de 0167 aborta el borrado con `40001` y conserva el vínculo.
+Las operaciones sobre cabeceras asentadas siguen sujetas a READ COMMITTED en la guarda de Diario.
+
+Rutas del ajuste
+
+- `.agents/handoffs/2026-12-14-conciliacion-0583-borradores.md`
+- `docs/specs/0105-conciliacion-bancaria/spec.md`
+- `scripts/qa/conciliacion-integridad/fixture.sql`
+- `scripts/qa/conciliacion-integridad/replay_native.py`
+- `supabase/migrations/0583_integridad_conciliacion_bancaria.sql`
+- `supabase/tests/0497_reverso_al_anular_factura_carrera.test.sql`
+
+## Cierre del cajón al cargar el primer extracto
+
+El primer extracto puede aparecer en el listado por la revalidación mientras la respuesta del alta sigue pendiente. El formulario se mantiene montado durante ese cambio y conserva su estado. Cuando recibe el éxito, muestra la confirmación y cierra el cajón. En ese recorrido se envía el alta una vez y el listado conserva el extracto guardado.
+
+Rutas del ajuste
+
+- `.agents/handoffs/conciliacion-cierre-cajon.md`
+- `app/studio/(app)/contabilidad/__tests__/conciliacion-abrir.test.tsx`
+- `app/studio/(app)/contabilidad/_components/ConciliacionTab.tsx`
+- `docs/specs/0105-conciliacion-bancaria/spec.md`
+
+## Fecha y período iniciales del extracto
+
+La fecha sugerida para los movimientos y el período inicial del extracto usan el calendario de Caracas. Al abrir el formulario, el período parte del mismo día que el primer movimiento. Pasar la medianoche mientras el cajón sigue abierto conserva los valores que escribió el operador.
+
+Rutas del ajuste
+
+- `.agents/handoffs/conciliacion-cierre-cajon.md`
+- `app/studio/(app)/contabilidad/__tests__/conciliacion-abrir.test.tsx`
+- `app/studio/(app)/contabilidad/_components/StatementDrawer.tsx`
+- `docs/specs/0105-conciliacion-bancaria/spec.md`

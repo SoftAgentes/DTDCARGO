@@ -1062,6 +1062,28 @@ begin
     insert into pg_temp.i3b_results values('R13-'||role_sql,jsonb_build_object('delete',r,'observed',observed));
   end loop;
 
+  -- R13-0583: instala Conciliación real en la sesión RR y conserva CASCADE y auditoría D2.
+  -- El rollback de esta variante retira los objetos de Conciliación antes de R14.
+  entry:=pg_temp.rid('manual-delete-0583');
+  perform dblink_exec('i3b_s',format(
+    'insert into public.journal_entries(id,tenant_id,entry_code,entry_date,status,source)'
+    ||' values(%L::uuid,%L::uuid,''MANUAL-0583'',''2026-10-10'',''borrador'',''manual'');'
+    ||'insert into public.journal_lines(entry_id,account_id,debit,credit) values'
+    ||'(%L::uuid,%L::uuid,5,0),(%L::uuid,%L::uuid,0,5)',
+    entry,pg_temp.fid('tenant-A'),entry,ar,entry,sales));
+  perform pg_temp.start_session('i3b_a','postgres','repeatable read');
+  perform dblink_exec('i3b_a',pg_read_file('/sb/migrations/0167_bank_reconciliation.sql')||E'\n'
+    ||pg_read_file('/sb/migrations/0583_integridad_conciliacion_bancaria.sql'));
+  r:=pg_temp.run('i3b_a',format('with d as(delete from public.journal_entries where id=%L::uuid returning id) select to_jsonb(count(*)) from d',entry));
+  perform pg_temp.ok((r->>'ok')::boolean and r->'result'='1'::jsonb,'R13-0583 DELETE manual bajo RR');
+  select x.r into observed from dblink('i3b_a',format(
+    'select jsonb_build_object(''parent'',(select count(*) from public.journal_entries where id=%1$L::uuid),'
+    ||'''lines'',(select count(*) from public.journal_lines where entry_id=%1$L::uuid),'
+    ||'''audit'',(select count(*) from public.entity_audit_log where entity_id=%1$L::uuid and event_type=''journal_entry_deleted''))',entry)) x(r jsonb);
+  perform pg_temp.ok(observed->>'parent'='0' and observed->>'lines'='0' and observed->>'audit'='1','R13-0583 CASCADE y auditoría');
+  perform dblink_exec('i3b_a','rollback');
+  insert into pg_temp.i3b_results values('R13-repeatable-read-0583',jsonb_build_object('delete',r,'observed',observed));
+
   -- R14: RR vio manual viejo; B lo sustituye por protegido del mismoUUID.
   entry:=pg_temp.rid('rr-replaced');id:=pg_temp.new_invoice('rr-replacement');
   perform dblink_exec('i3b_s',format(
