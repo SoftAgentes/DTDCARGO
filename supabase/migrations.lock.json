@@ -3691,6 +3691,15 @@
         "forma": "exacta"
       }
     },
+    "0574_soporte_casos": {
+      "sha256": "8bac396a39abd366e5e436816db015a80285201d9b5f74d033716febe877e04c",
+      "md5": "c4d54fb225d3271ccd9051d7b25cffbf",
+      "bytes": 62072,
+      "ledger": {
+        "fecha": "2026-12-16",
+        "forma": "exacta"
+      }
+    },
     "0575_ov_facturas_moneda_y_tasa": {
       "sha256": "729abdd1e1e8db81c0b7b1df8b17aa3587c6b02f775f76bd1a0e936e5dde8e4d",
       "md5": "81bbd0116605635657672977d9735c96",
