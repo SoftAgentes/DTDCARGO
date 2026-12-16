@@ -126,15 +126,21 @@ export async function listarCasosDeLaSesion(
 export async function mensajeDelIntento(
   admin: SupabaseClient,
   de: { tenantId: string; clienteId: string; intento: string },
-): Promise<{ mensajeId: string; hiloId: string; cuerpo: string } | null> {
-  const { data, error } = await admin
-    .from("conversation_messages")
-    .select("id, conversation_id, body")
-    .eq("tenant_id", de.tenantId)
-    .eq("external_msg_id", `portal:${de.clienteId}:${de.intento}`)
-    .maybeSingle<{ id: string; conversation_id: string; body: string | null }>();
-  if (error || !data) return null;
-  return { mensajeId: data.id, hiloId: data.conversation_id, cuerpo: (data.body ?? "").trim() };
+): Promise<{ mensajeId: string; hiloId: string; cuerpo: string } | null | "incierto"> {
+  try {
+    const { data, error } = await admin
+      .from("conversation_messages")
+      .select("id, conversation_id, body")
+      .eq("tenant_id", de.tenantId)
+      .eq("external_msg_id", `portal:${de.clienteId}:${de.intento}`)
+      .maybeSingle<{ id: string; conversation_id: string; body: string | null }>();
+    if (error) return "incierto";
+    if (data === null) return null;
+    if (!data?.id || !data.conversation_id || (data.body !== null && typeof data.body !== "string")) return "incierto";
+    return { mensajeId: data.id, hiloId: data.conversation_id, cuerpo: (data.body ?? "").trim() };
+  } catch {
+    return "incierto";
+  }
 }
 
 export type MensajeDelHilo = {
@@ -215,24 +221,28 @@ export async function archivosDeMensajes(
   de: { tenantId: string; mensajeIds: string[]; activosDelPortal?: boolean },
 ): Promise<FilaArchivo[] | null> {
   if (de.mensajeIds.length === 0) return [];
-  let consulta = admin
-    .from(TABLA_DE_ARCHIVOS)
-    .select("id, message_id, storage_path, file_name, content_type, size_bytes, kind, purged_at, created_at")
-    .eq("tenant_id", de.tenantId)
-    .in("message_id", de.mensajeIds);
-  if (de.activosDelPortal) consulta = consulta.eq("origin", "portal").is("purged_at", null);
-  const { data, error } = await consulta.order("created_at", { ascending: true });
-  if (error || !data) return null;
-  return (data as Array<Record<string, unknown>>).map((a) => ({
-    id: String(a.id),
-    mensajeId: String(a.message_id),
-    ruta: String(a.storage_path),
-    nombre: String(a.file_name),
-    tipo: String(a.content_type),
-    peso: Number(a.size_bytes ?? 0),
-    clase: a.kind as FilaArchivo["clase"],
-    vencido: a.purged_at != null,
-  }));
+  try {
+    let consulta = admin
+      .from(TABLA_DE_ARCHIVOS)
+      .select("id, message_id, storage_path, file_name, content_type, size_bytes, kind, purged_at, created_at")
+      .eq("tenant_id", de.tenantId)
+      .in("message_id", de.mensajeIds);
+    if (de.activosDelPortal) consulta = consulta.eq("origin", "portal").is("purged_at", null);
+    const { data, error } = await consulta.order("created_at", { ascending: true });
+    if (error || !Array.isArray(data)) return null;
+    return (data as Array<Record<string, unknown>>).map((a) => ({
+      id: String(a.id),
+      mensajeId: String(a.message_id),
+      ruta: String(a.storage_path),
+      nombre: String(a.file_name),
+      tipo: String(a.content_type),
+      peso: Number(a.size_bytes ?? 0),
+      clase: a.kind as FilaArchivo["clase"],
+      vencido: a.purged_at != null,
+    }));
+  } catch {
+    return null;
+  }
 }
 
 export type ResultadoDeRegistro = "registrado" | "ya_estaba" | "tope" | "error" | "incierto";

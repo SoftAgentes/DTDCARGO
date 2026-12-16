@@ -689,3 +689,77 @@ describe("registro de adjuntos ante respuesta perdida y concurrencia", () => {
     expect(await responderCasoAction({}, form(datos))).toEqual({ ok: true, replayed: true });
   });
 });
+
+describe("lectura incierta del intento de soporte", () => {
+  it.each(["error", "excepcion"] as const)("un %s en la primera lectura conserva el identificador tras el traslado", async (modo) => {
+    const { casoId } = await crearUno();
+    const guia = await adjuntar(INTENTO, pdf(), "application/pdf", "guia.pdf");
+    const datos = { claim_id: casoId, body: "", request_id: INTENTO, adjuntos: JSON.stringify([guia]) };
+    base.estado.perderRespuestaAlta = "transporte";
+    base.estado.fallarLecturaArchivos = true;
+    expect(await responderCasoAction({}, form(datos))).toEqual({ error: COPY.detalle.noSeConfirmo });
+    base.estado.fallarLecturaArchivos = false;
+    base.estado.lecturasIntento.push(modo);
+    expect(await responderCasoAction({}, form(datos))).toEqual({ error: COPY.detalle.noSeConfirmo });
+    expect(base.llamadasA("portal_caso_responder")).toHaveLength(1);
+    expect(await responderCasoAction({}, form(datos))).toEqual({ ok: true, replayed: true });
+    expect(archivos()).toHaveLength(1);
+    expect(deposito.objetos.has(String(archivos()[0].storage_path))).toBe(true);
+  });
+
+  it.each(["error", "excepcion", "ausente", "otro_hilo", "otro_mensaje"] as const)("segunda lectura con %s no duplica el texto ni declara éxito", async (modo) => {
+    const { casoId, hiloId } = await crearUno();
+    const datos = { claim_id: casoId, request_id: INTENTO, body: "Llegó el segundo bulto." };
+    expect(await responderCasoAction({}, form(datos))).toEqual({ ok: true });
+    base.estado.lecturasIntento.push("ok", modo);
+    expect(await responderCasoAction({}, form(datos))).toEqual({ error: COPY.detalle.noSeConfirmo });
+    expect(base.llamadasA("portal_caso_responder")).toHaveLength(2);
+    expect(await responderCasoAction({}, form(datos))).toEqual({ ok: true, replayed: true });
+    expect(mensajesDe(hiloId).filter((m) => m.body === datos.body)).toHaveLength(1);
+    expect(h.aviso).toHaveBeenCalledTimes(1);
+  });
+
+  it("si se pierde la respuesta del texto completado no intenta un segundo mensaje", async () => {
+    const { casoId, hiloId } = await crearUno();
+    await base.sesion(SESION_A).rpc("portal_caso_responder", {
+      p_claim_id: casoId, p_body: "", p_request_id: INTENTO, p_con_archivos: true,
+    });
+    const datos = { claim_id: casoId, request_id: INTENTO, body: "Texto del reintento." };
+    base.estado.perderRespuestaCompletar = true;
+    expect(await responderCasoAction({}, form(datos))).toEqual({ error: COPY.detalle.noSeConfirmo });
+    expect(await responderCasoAction({}, form(datos))).toEqual({ ok: true, replayed: true });
+    expect(mensajesDe(hiloId).filter((m) => m.body === datos.body)).toHaveLength(1);
+  });
+
+  it("una excepción al leer los adjuntos de un caso conserva el intento", async () => {
+    const guia = await adjuntar(INTENTO, pdf(), "application/pdf", "guia.pdf");
+    const datos = { adjuntos: JSON.stringify([guia]) };
+    expect((await crearCasoAction({}, casoNuevo(datos))).ok).toBe(true);
+    base.estado.fallarLecturaArchivos = "excepcion";
+    expect(await crearCasoAction({}, casoNuevo(datos))).toEqual({ error: COPY.nuevo.noSeConfirmo });
+    base.estado.fallarLecturaArchivos = false;
+    expect((await crearCasoAction({}, casoNuevo(datos))).replayed).toBe(true);
+    expect(archivos()).toHaveLength(1);
+  });
+
+  it.each(["segunda lista de revisión", "cabecera", "descarga"] as const)("conserva el archivo y el mismo intento si no se lee la %s", async (modo) => {
+    const { casoId } = await crearUno();
+    const foto = await adjuntar(INTENTO, await jpegConGps(), "image/jpeg", "foto.jpg");
+    const datos = { claim_id: casoId, body: "", request_id: INTENTO, adjuntos: JSON.stringify([foto]) };
+    if (modo === "segunda lista de revisión") {
+      const listar = deposito.listar.bind(deposito);
+      let lecturas = 0;
+      deposito.listar = async (carpeta) => carpeta.includes("/revision/") && ++lecturas === 2 ? null : listar(carpeta);
+    } else if (modo === "cabecera") {
+      vi.spyOn(deposito, "cabecera").mockResolvedValueOnce(null);
+    } else {
+      vi.spyOn(deposito, "descargar").mockResolvedValueOnce(null);
+    }
+    expect(await responderCasoAction({}, form(datos))).toEqual({ error: COPY.detalle.noSeConfirmo });
+    expect(base.llamadasA("portal_caso_responder")).toHaveLength(0);
+    expect(deposito.objetos.size).toBe(1);
+    expect(await responderCasoAction({}, form(datos))).toEqual({ ok: true });
+    expect(archivos()).toHaveLength(1);
+    expect(String(archivos()[0].storage_path)).toContain(foto.id);
+  });
+});

@@ -91,6 +91,7 @@ function anotar(codigo: string): void {
 /** Lo que este intento ya dejó en la base, si es un reintento. */
 async function envioPrevio(admin: ReturnType<typeof createAdminClient>, intento: Intento): Promise<EnvioPrevio | null | "incierto"> {
   const mensaje = await mensajeDelIntento(admin, intento);
+  if (mensaje === "incierto") return "incierto";
   if (!mensaje) return null;
   const registrados = await archivosDeMensajes(admin, {
     tenantId: intento.tenantId, mensajeIds: [mensaje.mensajeId], activosDelPortal: true,
@@ -163,7 +164,7 @@ export async function crearCasoAction(_prev: CasoNuevoState, formData: FormData)
     previo,
   );
   if (!preparacion.ok) {
-    if (preparacion.fallidos.length === 0) return { error: COPY.errores.generico };
+    if (preparacion.fallidos.length === 0) return { error: COPY.nuevo.noSeConfirmo };
     return { error: COPY.archivos.noEntraron, archivosRechazados: preparacion.fallidos };
   }
 
@@ -232,7 +233,7 @@ export async function responderCasoAction(_prev: RespuestaState, formData: FormD
   if (previo === "incierto") return { error: COPY.detalle.noSeConfirmo };
   const preparacion = await prepararAdjuntos(deposito, intento, pedidos, previo);
   if (!preparacion.ok) {
-    if (preparacion.fallidos.length === 0) return { error: COPY.errores.genericoRespuesta };
+    if (preparacion.fallidos.length === 0) return { error: COPY.detalle.noSeConfirmo };
     return { error: COPY.archivos.noEntraron, archivosRechazados: preparacion.fallidos };
   }
   const yaRegistrados = previo?.registrados.length ?? 0;
@@ -250,22 +251,30 @@ export async function responderCasoAction(_prev: RespuestaState, formData: FormD
   }
 
   const destino = { tenantId: principal.tenantId, hiloId: respuesta.hiloId, mensajeId: respuesta.mensajeId };
+  // Una lectura fallida no demuestra que el mensaje esté vacío. Comprobar la identidad
+  // devuelta por la RPC antes de mover archivos o considerar un segundo mensaje de texto.
+  let guardado = cuerpo;
+  if (respuesta.repetido) {
+    const mensaje = await mensajeDelIntento(admin, intento);
+    if (!mensaje || mensaje === "incierto" || mensaje.mensajeId !== destino.mensajeId || mensaje.hiloId !== destino.hiloId) {
+      return { error: COPY.detalle.noSeConfirmo };
+    }
+    guardado = mensaje.cuerpo;
+  }
+
   const registro = await registrarAdjuntos(deposito, admin, destino, preparacion.listos);
   if (registro.incierto) return { error: COPY.detalle.noSeConfirmo };
   for (const fallido of registro.fallidos) await quitarPendiente(deposito, intento, fallido.id);
 
-  // En un reintento la base devuelve el mensaje que YA estaba, no el de este formulario: lo que
-  // cuenta es su cuerpo guardado, y el texto del formulario puede ser nuevo (revisión de la PR
-  // #871). Un intento anterior que se cortó pudo dejarlo sin texto y sin archivos.
-  const guardado = respuesta.repetido
-    ? ((await mensajeDelIntento(admin, intento))?.cuerpo ?? "")
-    : cuerpo;
   const archivosDelMensaje = yaRegistrados + registro.registrados;
   let textoNuevo = respuesta.repetido && cuerpo !== "" && cuerpo !== guardado;
 
   // Un mensaje guardado sin texto termina de armarse con el texto del reintento: así deja de
   // estar vacío y los reintentos siguientes lo encuentran completo («ya estaba»).
-  if (textoNuevo && guardado === "" && (await completarMensajeVacio(admin, { ...destino, cuerpo }))) {
+  if (textoNuevo && guardado === "") {
+    // Si se pierde la respuesta al completar, otro envío duplicaría el texto ya guardado.
+    const confirmado = await completarMensajeVacio(admin, { ...destino, cuerpo }).catch(() => false);
+    if (!confirmado) return { error: COPY.detalle.noSeConfirmo };
     textoNuevo = false;
   } else if (guardado === "" && archivosDelMensaje === 0 && !textoNuevo) {
     // Un conteo local en cero no permite borrar el mensaje. La FK eliminaría también los
