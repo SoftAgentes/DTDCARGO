@@ -7,7 +7,8 @@
  * asentado y borrado, recibos y pagos anulados con su asiento vivo y lecturas
  * que no terminan.
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { caracasMonthBounds } from "@/lib/shared/fechas-caracas";
 import { dobleListados, type Fila } from "@/lib/studio/__tests__/listados-double";
 import {
   cuadreDelLibro,
@@ -17,6 +18,7 @@ import {
   saldosDeFacturas,
 } from "../libro-control-queries";
 import { describirIngreso, ESTADOS_DE_INGRESO } from "../ingreso-periodo";
+import { sinAsientoCsv } from "../libro-control";
 import { countEntries } from "@/lib/studio/journal-queries";
 import { accountBalances, listAccounts, listAccountsComplete } from "@/lib/studio/account-queries";
 import type { Account } from "@/lib/studio/account-types";
@@ -471,7 +473,7 @@ describe("cuadreDelLibro", () => {
       col: "source",
       // SDD-0562: más receipt_reclass, para saber si un recibo identificado ya toca 1.1.2.
       // SDD-0573: más invoice_reversal, para saber qué asiento de venta tiene su contra-asiento.
-      val: ["invoice", "receipt", "supplier_bill", "supplier_payment", "receipt_reclass", "invoice_reversal"],
+      val: ["invoice", "receipt", "supplier_bill", "supplier_payment", "expense", "receipt_reclass", "invoice_reversal"],
     });
     expect(filtros).toContainEqual({ table: "invoices", op: "is", col: "deleted_at", val: null });
   });
@@ -903,6 +905,354 @@ describe("I2 · contexto completo con cliente de sesión", () => {
     const lector = lectorReversoGo1(d, { limiteServidor: 1 });
     await expect(ingresoDelPeriodo(lector.client, RANGOS_REVERSO_GO1.octubre,
       { mayor: controlReversoGo1(d, RANGOS_REVERSO_GO1.octubre) })).rejects.toThrow(/líneas de los extremos.*tope/);
+  });
+});
+
+describe("cuadreDelLibro · gastos diarios", () => {
+  const codigoGasto = (n: number) => `EXP-2025-${String(n).padStart(4, "0")}`;
+
+  function gasto(n: number, extras: Fila = {}): Fila {
+    return {
+      id: `g-${n}`, tenant_id: "t", expense_code: codigoGasto(n),
+      occurred_at: "2025-04-01T04:00:00.000Z", currency: "USD", amount: "12.50", scope: "shipment",
+      deleted_at: null, updated_at: "2025-04-01T05:00:00Z",
+      account_id: "g1", amount_usd: 12.5, method: "cash",
+      note: "NOTA-PRIVADA-CENTINELA", user_id: "USUARIO-CENTINELA",
+      ...extras,
+    };
+  }
+
+  const leer = (client: ReturnType<typeof dobleListados>["client"]) =>
+    cuadreDelLibro(client, { accounts: [], saldos: {}, hoy: "2025-04-01" });
+
+  const asiento = (n: number, status = "asentado", extra: Fila = {}) => entrada(
+    `a-${n}`, "2025-04-02", status, { source: "expense", expense_id: `g-${n}`,
+      updated_at: "2025-04-02T05:00:00Z", ...extra },
+  );
+  const debe = (n: number, importe = 12.5, id = `d-${n}`) => linea(id, `a-${n}`, "g1", importe, 0);
+  const haber = (n: number, importe = 12.5, id = `h-${n}`) => linea(id, `a-${n}`, "banco", 0, importe);
+
+  // El doble general pagina la raíz. Este adaptador modela el FK embebido
+  // de la relectura, incluyendo los filtros del hijo en cada página.
+  function dobleGastos(
+    tablas: Record<string, Fila[]>,
+    opciones: Parameters<typeof dobleListados>[1] = {},
+    antesDeLineas?: () => void,
+    fallaAlRevalidar = false,
+  ) {
+    const { client, filtros } = dobleListados(tablas, opciones);
+    let leyoLineas = false;
+    const adaptado = {
+      from(tabla: string) {
+        if (tabla === "journal_lines" && !leyoLineas) {
+          leyoLineas = true;
+          antesDeLineas?.();
+        }
+        if (tabla !== "expenses") return client.from(tabla);
+        return {
+          select(columnas: string) {
+            const prefijo = "journal_entries!journal_entries_expense_id_fkey(";
+            if (!columnas.includes(prefijo)) return client.from(tabla).select(columnas);
+            const [raiz, relacion] = columnas.split(", " + prefijo);
+            const campos = relacion.slice(0, -1).split(", ");
+            const consulta = client.from(tabla).select(raiz);
+            const { eq, is, range } = consulta as unknown as {
+              eq: (columna: string, valor: unknown) => unknown;
+              is: (columna: string, valor: null) => unknown;
+              range: (desde: number, hasta: number) => Promise<{ data: Fila[]; error: null }>;
+            };
+            const filtrosHijo: [string, unknown][] = [];
+            function filtrar(columna: string, valor: unknown, aplicarRaiz: () => unknown) {
+              if (!columna.startsWith("journal_entries.")) return aplicarRaiz();
+              filtrosHijo.push([columna.slice("journal_entries.".length), valor]);
+              return consulta;
+            }
+            return Object.assign(consulta, {
+              eq: (columna: string, valor: unknown) => filtrar(columna, valor, () => eq(columna, valor)),
+              is: (columna: string, valor: null) => filtrar(columna, valor, () => is(columna, valor)),
+              async range(desde: number, hasta: number) {
+                if (fallaAlRevalidar) return { data: null, error: { message: "FALLO-RELECTURA-SINTETICO" } };
+                const respuesta = await range(desde, hasta);
+                return { ...respuesta, data: respuesta.data.map((gasto) => ({ ...gasto,
+                  journal_entries: (tablas.journal_entries ?? [])
+                    .filter((a) => a.expense_id === gasto.id && filtrosHijo.every(([campo, valor]) => a[campo] === valor))
+                    .map((a) => Object.fromEntries(campos.map((campo) => [campo, a[campo]]))),
+                })) };
+              },
+            });
+          },
+        };
+      },
+    };
+    return { client: adaptado as unknown as typeof client, filtros };
+  }
+
+  it("comparte hallazgos y fechas del historial con el CSV, sin afectar el subdiario", async () => {
+    const gastos = [
+      gasto(1), // sano
+      gasto(2, { occurred_at: "2025-04-01T03:59:59.999Z", currency: "CNY", amount: "90.00", scope: "external" }),
+      gasto(3), // asiento anulado
+      gasto(4, { deleted_at: "2025-04-01T15:00:00Z" }),
+      gasto(5, { deleted_at: "2025-04-01T15:00:00Z", scope: "container" }), // conserva asiento vivo
+      gasto(6, { tenant_id: "otro-tenant" }),
+      gasto(7), // vínculo de otro tenant
+      gasto(8), // asiento borrado
+      gasto(9, { scope: "container" }), // borrador
+      gasto(10), // origen distinto
+    ];
+    const journal_entries = [
+      asiento(1), asiento(3, "anulado"), asiento(5), asiento(7, "asentado", { tenant_id: "otro-tenant" }),
+      asiento(8, "asentado", { deleted_at: "2025-04-02T12:00:00Z" }),
+      asiento(9, "borrador"), asiento(10, "asentado", { source: "manual" }),
+    ];
+    // La RLS entrega documentos del tenant de la sesión. Un vínculo cruzado que
+    // aparezca en el transporte no acredita el asiento para un gasto visible.
+    const visibles = gastos.filter((g) => g.tenant_id === "t");
+    const { client, filtros } = dobleGastos({
+      expenses: visibles, journal_entries, accounts: PLAN, journal_lines: [debe(1), haber(1), debe(7), haber(7)],
+    }, { serverCap: 1, proyectar: true });
+    const { documentos, subdiario } = await leer(client);
+    const base = await leer(dobleListados({}).client);
+
+    expect(subdiario).toEqual(base.subdiario);
+    expect(documentos.conteo.gasto).toEqual({
+      revisados: 9, vivos: 7, anulados: 2, sinAsiento: 6, sinMonto: 0, anuladosConAsiento: 1,
+    });
+    expect(documentos.sinAsiento.map((h) => h.codigo).sort()).toEqual(
+      [2, 3, 7, 8, 9, 10].map(codigoGasto).sort(),
+    );
+    expect(documentos.sinAsiento[0]).toMatchObject({
+      codigo: codigoGasto(2), fecha: "2025-03-31", moneda: "CNY", monto: 90,
+      motivo: "sin_asiento", enlace: "/studio/gastos?q=EXP-2025-0002&month=2025-03&scope=external",
+    });
+    expect(documentos.sinAsiento.find((h) => h.codigo === codigoGasto(3))).toMatchObject({
+      fecha: "2025-04-01", motivo: "asiento_anulado",
+      enlace: "/studio/gastos?q=EXP-2025-0003&month=2025-04&scope=shipment",
+    });
+    expect(documentos.sinAsiento.find((h) => h.codigo === codigoGasto(9))).toMatchObject({
+      enlace: "/studio/gastos?q=EXP-2025-0009&month=2025-04&scope=container",
+    });
+    expect(documentos.anuladosConAsiento).toEqual([
+      expect.objectContaining({
+        codigo: codigoGasto(5), motivo: "anulado_con_asiento_vivo",
+        enlace: "/studio/gastos?q=EXP-2025-0005&month=2025-04&scope=container",
+      }),
+    ]);
+    const csv = sinAsientoCsv(documentos)?.content ?? "";
+    for (const hallazgo of [...documentos.sinAsiento, ...documentos.anuladosConAsiento]) {
+      expect(csv).toContain(`Gasto,${hallazgo.codigo},${hallazgo.fecha},${hallazgo.moneda},`);
+    }
+    for (const valor of [codigoGasto(1), codigoGasto(4), codigoGasto(6),
+      "NOTA-PRIVADA-CENTINELA", "USUARIO-CENTINELA", "otro-tenant"]) {
+      expect(csv).not.toContain(valor);
+      expect(JSON.stringify(documentos)).not.toContain(valor);
+    }
+    expect(filtros.filter((filtro) => filtro.table === "expenses" && filtro.col === "occurred_at")).toEqual([]);
+    const lotes = filtros.filter((filtro) => filtro.table === "journal_lines" && filtro.op === "in");
+    expect(lotes.length).toBeGreaterThan(0);
+    for (const lote of lotes) expect(lote.val).toEqual(["a-1"]);
+  });
+
+  it("distingue cabecera vacía, línea única y descuadre, sin verificar líneas de factura", async () => {
+    const { client, filtros } = dobleGastos({
+      expenses: [gasto(1), gasto(2), gasto(3), gasto(4)],
+      journal_entries: [asiento(1), asiento(2), asiento(3), asiento(4), asiento(2, "anulado", { id: "anterior" }),
+        deFactura("asiento-f1", "2025-04-02", "asentado", { invoice_id: "f1" })],
+      invoices: [{ id: "f1", invoice_code: "F-1", status: "emitida", issued_at: "2025-04-02",
+        currency: "USD", total_amount: 10, paid_amount: 0, deleted_at: null }],
+      journal_lines: [debe(2), debe(3), haber(3, 12.49), { ...debe(4), debit: "12.50" }, haber(4)],
+      accounts: PLAN,
+    }, { serverCap: 1, proyectar: true });
+    const { documentos } = await leer(client);
+
+    expect(documentos.conteo.factura).toMatchObject({ vivos: 1, sinAsiento: 0 });
+    expect(documentos.sinAsiento.map(({ codigo, motivo }) => [codigo, motivo])).toEqual([
+      [codigoGasto(1), "asiento_sin_lineas"],
+      [codigoGasto(2), "asiento_una_linea"],
+      [codigoGasto(3), "asiento_descuadrado"],
+    ]);
+    expect(sinAsientoCsv(documentos)?.content).toContain("Gasto,EXP-2025-0003,2025-04-01,USD,12.5,Asiento descuadrado");
+    const lotes = filtros.filter((f) => f.table === "journal_lines" && f.op === "in").map((f) => f.val);
+    expect(lotes).toContainEqual(["a-1", "a-2", "a-3", "a-4"]);
+    expect(JSON.stringify(lotes)).not.toContain("asiento-f1");
+  });
+
+  it.each([
+    { caso: "monto en ambos lados", invalida: { debit: 13, credit: 0.5 } },
+    { caso: "monto cero", invalida: { debit: 0, credit: 0 } },
+    { caso: "monto negativo", invalida: { debit: 12.5, credit: -1 } },
+    { caso: "importe ilegible", invalida: { debit: null } },
+    { caso: "cuenta ausente", invalida: { account_id: "no-visible" } },
+    { caso: "cuenta de otro tenant", invalida: { account_id: "ajena" } },
+    { caso: "cuenta no postable", invalida: { account_id: "grupo" } },
+  ])("no acredita un asiento que contiene $caso", async ({ invalida }) => {
+    const { client } = dobleGastos({
+      expenses: [gasto(1)],
+      journal_entries: [asiento(1)],
+      journal_lines: [{ ...debe(1), ...invalida }, haber(1)],
+      accounts: [
+        ...PLAN, { ...cuenta("ajena", "6.41", "G"), tenant_id: "otro-tenant" },
+        { ...cuenta("grupo", "6.4", "G"), is_postable: false },
+      ],
+    }, { proyectar: true });
+    expect((await leer(client)).documentos.sinAsiento).toEqual([
+      expect.objectContaining({ codigo: codigoGasto(1), motivo: "asiento_lineas_invalidas" }),
+    ]);
+  });
+
+  it.each([
+    "anulación", "reposteo", "versión de cabecera", "vínculo distinto", "cabecera invisible",
+    "cabecera de otro tenant", "cabecera de otro origen", "versión del gasto", "gasto editado",
+    "gasto invisible", "cuenta del gasto", "importe USD del gasto", "método del gasto", "error de relectura",
+  ])("con %s entre cabeceras y líneas, conserva el gasto con el mismo diagnóstico para tabla y CSV", async (cambio) => {
+    const tablas = {
+      expenses: [gasto(1), gasto(2)],
+      journal_entries: [asiento(1), asiento(2)],
+      journal_lines: [debe(1), haber(1), debe(2), haber(2)],
+      accounts: PLAN,
+    };
+    const aviso = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      const { client } = dobleGastos(tablas, { serverCap: 1, proyectar: true }, () => {
+        const anterior = tablas.journal_entries[0];
+        switch (cambio) {
+          case "anulación":
+            anterior.status = "anulado";
+            break;
+          case "reposteo":
+            anterior.status = "anulado";
+            tablas.journal_entries.push(asiento(1, "asentado", { id: "a-reposteado" }));
+            break;
+          case "versión de cabecera":
+            anterior.updated_at = "2025-04-02T05:01:00Z";
+            break;
+          case "vínculo distinto":
+            anterior.expense_id = "otro-gasto";
+            break;
+          case "cabecera invisible":
+            tablas.journal_entries.shift();
+            break;
+          case "cabecera de otro tenant":
+            anterior.tenant_id = "otro-tenant";
+            break;
+          case "cabecera de otro origen":
+            anterior.source = "manual";
+            break;
+          case "versión del gasto":
+            tablas.expenses[0].updated_at = "2025-04-01T05:01:00Z";
+            break;
+          case "gasto editado":
+            tablas.expenses[0].occurred_at = "2025-04-01T03:59:59.999Z";
+            break;
+          case "gasto invisible":
+            tablas.expenses.shift();
+            break;
+          case "cuenta del gasto":
+            tablas.expenses[0].account_id = "otro-gasto-imputable";
+            break;
+          case "importe USD del gasto":
+            tablas.expenses[0].amount_usd = 15;
+            break;
+          case "método del gasto":
+            tablas.expenses[0].method = "transfer";
+            break;
+        }
+      }, cambio === "error de relectura");
+      const { documentos } = await leer(client);
+      const codigos = cambio === "error de relectura" ? [codigoGasto(1), codigoGasto(2)] : [codigoGasto(1)];
+      expect(documentos.sinAsiento.map(({ codigo, motivo }) => [codigo, motivo]))
+        .toEqual(codigos.map((codigo) => [codigo, "lineas_sin_verificar"]));
+      const csv = sinAsientoCsv(documentos)?.content ?? "";
+      for (const codigo of codigos) {
+        expect(csv).toContain(`Gasto,${codigo},2025-04-01,USD,12.5,Líneas del asiento sin verificar`);
+      }
+      if (codigos.length === 1) {
+        expect(csv).not.toContain(codigoGasto(2));
+        expect(documentos.sinAsiento[0].enlace).toBe("/studio/gastos?q=EXP-2025-0001&month=2025-04&scope=shipment");
+        expect(aviso).toHaveBeenCalledWith(expect.stringContaining("cambió o dejó de ser verificable"), 1);
+      } else {
+        expect(aviso).toHaveBeenCalledWith(expect.stringContaining("una página completa"), "gastos y cabeceras");
+      }
+    } finally {
+      aviso.mockRestore();
+    }
+  });
+
+  it("un prefijo equilibrado con lectura truncada queda sin verificar en el CSV", async () => {
+    const aviso = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      const { client } = dobleListados({
+        expenses: [gasto(1)],
+        journal_entries: [asiento(1)],
+        journal_lines: Array.from({ length: 31 }, (_, i) => [
+          debe(1, 1, `d-${i}`), haber(1, 1, `h-${i}`),
+        ]).flat(),
+        accounts: PLAN,
+      }, { serverCap: 1, proyectar: true });
+      const { documentos } = await leer(client);
+      expect(documentos.sinAsiento[0]?.motivo).toBe("lineas_sin_verificar");
+      expect(sinAsientoCsv(documentos)?.content).toContain("Líneas del asiento sin verificar");
+      expect(aviso).toHaveBeenCalledWith(expect.stringContaining("tope de lectura"), "journal_lines");
+    } finally {
+      aviso.mockRestore();
+    }
+  });
+
+  it("una página que repite una línea no acredita el asiento ni se presenta como vacía", async () => {
+    const aviso = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      const { client } = dobleListados({
+        expenses: [gasto(1)],
+        journal_entries: [asiento(1)],
+        journal_lines: [debe(1), debe(1), haber(1, 25)],
+        accounts: PLAN,
+      }, { serverCap: 1, proyectar: true });
+      expect((await leer(client)).documentos.sinAsiento[0]?.motivo).toBe("lineas_sin_verificar");
+      expect(aviso).toHaveBeenCalledWith(expect.stringContaining("una página completa"), "journal_lines");
+    } finally {
+      aviso.mockRestore();
+    }
+  });
+
+  it("si queda una página pendiente, rechaza en vez de publicar el cruce parcial", async () => {
+    const expenses = Array.from({ length: 61 }, (_, n) => gasto(n));
+    const { client } = dobleListados({ expenses }, { serverCap: 1, proyectar: true });
+    await expect(leer(client)).rejects.toThrow("Por contabilizar · gastos: la lectura supera el tope");
+  });
+
+  it("una fila proyectada incompleta no se confunde con un gasto en cero", async () => {
+    const { client } = dobleListados({ expenses: [gasto(1, { amount: undefined })] }, { proyectar: true });
+    await expect(leer(client)).rejects.toThrow("Por contabilizar · gastos: fila incompleta");
+  });
+
+  it("una fecha sin zona no se asigna a un mes según la configuración del servidor", async () => {
+    const { client } = dobleListados({ expenses: [gasto(1, { occurred_at: "2025-04-01T03:59:59" })] },
+      { proyectar: true });
+    await expect(leer(client)).rejects.toThrow("Instante inválido: incluye hora y zona explícita.");
+  });
+
+  it.each([
+    { scope: "external", occurred_at: "2025-04-01T03:59:59.999Z", month: "2025-03" },
+    { scope: "shipment", occurred_at: "2025-04-01T04:00:00.000Z", month: "2025-04" },
+  ])("el enlace de $scope abre el intervalo Caracas que contiene el gasto", async ({ scope, occurred_at, month }) => {
+    const { client } = dobleListados({ expenses: [gasto(1, { scope, occurred_at })] }, { proyectar: true });
+    const { documentos } = await leer(client);
+    const hallazgo = documentos.sinAsiento[0];
+    const params = new URL(hallazgo.enlace, "http://localhost").searchParams;
+    expect(params.get("scope")).toBe(scope);
+    expect(params.get("month")).toBe(month);
+    expect(params.get("q")).toBe(codigoGasto(1));
+    const { start, end } = caracasMonthBounds(params.get("month")!);
+    expect(occurred_at >= start && occurred_at < end).toBe(true);
+    expect(hallazgo).not.toHaveProperty("scope");
+    expect(sinAsientoCsv(documentos)?.content).toMatch(
+      /^Tipo,Documento,Fecha,Moneda,Monto,Motivo\r\nGasto,EXP-2025-0001,2025-0[34]-\d{2},USD,12\.5,Sin asiento$/,
+    );
+  });
+
+  it.each([null, undefined, "otro"])("rechaza un scope no canónico: %j", async (scope) => {
+    const { client } = dobleListados({ expenses: [gasto(1, { scope })] }, { proyectar: true });
+    await expect(leer(client)).rejects.toThrow("Por contabilizar · gastos: fila incompleta");
   });
 });
 

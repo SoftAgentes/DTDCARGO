@@ -721,18 +721,16 @@ set search_path = ''
 as $function$
 declare
   v_n integer;
+  v_ids uuid[];
 begin
   if p_mas_viejos_que is null or p_mas_viejos_que < interval '1 hour' then
     raise exception 'soporte_casos_purgar_vacios: el plazo es de 1 h o más' using errcode = '22023';
   end if;
-  -- El contador de no leídos: el mensaje del cliente que se borra lo había subido en uno
-  -- (`portal_caso_responder`). Como una lectura del equipo lo pone en 0 sin dejar rastro, no se resta
-  -- a ciegas: se acota por los mensajes del cliente que quedan después de la última respuesta del
-  -- equipo (sin el acuse ni el mensaje de cierre, que no lo ponen en 0), que es lo más que puede
-  -- valer. Nunca lo sube.
-  with borrados as (
-    delete from public.conversation_messages m
-    where m.id in (
+  -- FOR UPDATE espera tanto al registro de Chatwoot como a la clave foránea del portal.
+  -- El DELETE debe ir en otra sentencia. Con READ COMMITTED ve el adjunto confirmado
+  -- durante la espera y evita borrarlo en cascada junto con el mensaje.
+  select pg_catalog.array_agg(candidato.id) into v_ids
+  from (
     select v.id
     from public.conversation_messages v
     join public.conversations c on c.id = v.conversation_id and c.tenant_id = v.tenant_id
@@ -744,7 +742,26 @@ begin
       )
     order by v.sent_at, v.id
     limit least(greatest(coalesce(p_limite, 200), 1), 1000)
-    )
+    for update of v
+  ) candidato;
+
+  -- El contador de no leídos: el mensaje del cliente que se borra lo había subido en uno
+  -- (`portal_caso_responder`). Como una lectura del equipo lo pone en 0 sin dejar rastro, no se resta
+  -- a ciegas: se acota por los mensajes del cliente que quedan después de la última respuesta del
+  -- equipo (sin el acuse ni el mensaje de cierre, que no lo ponen en 0), que es lo más que puede
+  -- valer. Nunca lo sube.
+  with borrados as (
+    delete from public.conversation_messages m
+    where m.id = any(v_ids)
+      and pg_catalog.btrim(m.body) = ''
+      and m.sent_at < pg_catalog.now() - p_mas_viejos_que
+      and exists (
+        select 1 from public.conversations c
+        where c.id = m.conversation_id and c.tenant_id = m.tenant_id and c.case_claim_id is not null
+      )
+      and not exists (
+        select 1 from public.conversation_message_attachments a where a.message_id = m.id
+      )
     returning m.id, m.conversation_id, m.direction
   ),
   arreglo as (

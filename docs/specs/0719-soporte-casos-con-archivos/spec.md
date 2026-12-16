@@ -159,8 +159,26 @@ el servidor comprueba cada objeto antes de aceptar el mensaje:
 3. en las fotos JPEG, PNG y WebP, se reescribe la imagen con `sharp` para quitarle los metadatos (ubicación
    GPS, modelo del teléfono). HEIC, PDF y video se guardan como llegaron (NV-4).
 
-Un objeto que no pasa se borra del depósito y el mensaje informa cuál archivo no entró. Los objetos subidos
-que nunca se confirmaron los limpia el cron a las 24 h.
+En la carpeta de revisión se elimina el objeto rechazado y se indica el motivo. Una vez trasladado a su
+ruta definitiva se conserva para el reintento. Si se pierde la respuesta al registrar los metadatos o hay
+una colisión, el servidor solo confirma un vínculo activo del portal con el mismo tenant, mensaje y ruta.
+Si no puede determinar el resultado, conserva el intento y el borrador para reintentarlo sin duplicados.
+Una lectura fallida de mensaje, metadatos u objeto no equivale a ausencia ni rechazo del archivo.
+La respuesta repetida debe coincidir en mensaje e hilo antes de completar el texto o registrar adjuntos.
+Si el texto no puede confirmarse se mantiene el mismo intento sin generar un mensaje alternativo.
+
+Una respuesta sin texto ni archivos confirmados no se anuncia como enviada. El historial oculta esa reserva
+al presentar el tramo, sin alterar la paginación. Un error de lectura de archivos sigue mostrándose.
+La acción no borra el mensaje por un conteo local ni revierte el hilo, porque un reintento concurrente
+puede haber registrado un archivo. La 0574 puede haber reabierto ya el caso y marcado el hilo sin leer.
+La limpieza de reservas y objetos huérfanos corresponde a la purga diferida de la 0576 tras 24 h,
+con revalidación de los vínculos. Debe estar disponible antes de activar el interruptor.
+
+La purga bloquea por fecha e ID los mensajes candidatos de un lote y en una segunda sentencia
+vuelve a comprobar que sigan vacíos. Si el registro tardío confirma antes, se conservan mensaje
+y adjunto. Si la purga confirma primero, el registro de Chatwoot devuelve `sin_mensaje`. La fecha
+del cierre del sistema no cuenta como respuesta del equipo al revisar los no leídos. La purga
+tampoco recalcula la fecha de actividad del hilo a partir de ese cierre.
 
 **Lectura.** Enlaces firmados de 5 minutos, generados en el servidor después de comprobar que el hilo es del
 cliente de la sesión. Las fotos se ven en el hilo; el PDF y el video se abren o descargan.
@@ -408,6 +426,9 @@ Solo estas rutas cambian. Cualquier otra se agrega aquí antes de tocarla.
 - `lib/studio/feature-flags*` (catálogo del interruptor)
 - `app/studio/(app)/admin/feature-flags/_components/FeatureFlagsClient.tsx` y sus pruebas (`efecto-base.test.tsx`,
   `feature-flags-catalog.test.ts`): la tarjeta del interruptor dice qué cambia (PR B, revisión de la #865)
+- `supabase/migrations/0576_soporte_casos_puente.sql`, `supabase/tests/0576_soporte_casos_puente.test.sql`,
+  `supabase/tests/0576_soporte_casos_puente_carrera.test.sql` y
+  `lib/portal/soporte-casos/__tests__/soporte-casos-puente.migration.test.ts` (PR D, purga concurrente)
 - `supabase/migrations-baseline.json` (la espera de la migración)
 - `supabase/pending-migration-symbol-declarations.json` (el gate de símbolos lo exige, PR C)
 - Los handoffs de cada PR: `.agents/handoffs/0719-*.md`

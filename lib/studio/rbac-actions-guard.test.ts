@@ -490,8 +490,13 @@ describe("RBAC anti-drift · por acción (SDD-0085 · SDD-0500)", () => {
   // SDD-0626 (botón de pausa) sumó `admin/oficina-virtual/actions.ts::cambiarPausaAction` (510 → 511): los mismos dos
   // candados al tope (`moduleEditDenial(supabase, "admin")` y `platformAdminDenial`) y escribe SOLO por la RPC
   // `office_cambiar_pausa` (0541), con la sesión del usuario, que repite `is_platform_admin()` y exige el motivo.
+  // Adenda propuesta SDD-0488 (511 → 517): `getManualCollectionIdentity`, `getManualCollectionReceipt`
+  // y `getManualCollectionBalance` en Cobranzas y Facturación, con gate de vista de su módulo.
+  // `registerCollection` y `registerPayment` conservan el gate de edición antes del adaptador.
+  // SDD-0488, 0581 (517 → 519): `recoverManualCollectionEntry` de ambos módulos
+  // exige moduleEditGate antes de recuperar el asiento del recibo, sin registrar otro cobro.
   it("el inventario de acciones exportadas no se mueve en silencio", () => {
-    expect(reportes.length).toBe(511);
+    expect(reportes.length).toBe(519);
   });
 
   it("el tamaño de las dos listas está congelado", () => {

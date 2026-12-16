@@ -5,10 +5,11 @@
  * Tipo, país, moneda default, canal de pago, contacto, RIF/registro.
  */
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/app/studio/_components/ui/ToastProvider";
 import { Aviso } from "@/app/studio/_components/ui/Aviso";
+import { CampoError } from "@/app/studio/_components/ui/Campo";
 import {
   DrawerShell,
   DrawerFooter,
@@ -16,6 +17,7 @@ import {
 import {
   SUPPLIER_COUNTRY_OPTIONS,
   SUPPLIER_TYPE_OPTIONS,
+  supplierTypeLabel,
   type Supplier,
   type SupplierType,
 } from "@/lib/studio/treasury/types";
@@ -44,7 +46,8 @@ export function SupplierDrawer({
   const [type, setType] = useState<SupplierType>(
     supplier?.type ?? "proveedor_cn",
   );
-  const [country, setCountry] = useState(supplier?.country ?? "CN");
+  const savedCountry = supplier?.country.trim().toUpperCase() === "VE" ? "VE" : supplier?.country ?? "CN";
+  const [country, setCountry] = useState(savedCountry);
   const [defaultCurrency, setDefaultCurrency] = useState<InvoiceCurrency>(
     supplier?.default_currency ?? "USD",
   );
@@ -59,14 +62,24 @@ export function SupplierDrawer({
     supplier?.default_expense_account_id ?? "",
   );
   const [error, setError] = useState<string | null>(null);
+  const [taxError, setTaxError] = useState<string | null>(null);
+  const taxInput = useRef<HTMLInputElement>(null);
   const [pending, setPending] = useState(false);
 
+  const national = country === "VE";
+  const retainedLegacyType = savedCountry === "VE" && supplier?.type === "proveedor_cn" && type === "proveedor_cn";
   const canSubmit = name.trim().length > 0;
+  const changeCountry = (next: string) => {
+    if (next === "VE" && type === "proveedor_cn") setType("otro");
+    setCountry(next);
+    setTaxError(null);
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!canSubmit || pending) return;
     setError(null);
+    setTaxError(null);
     setPending(true);
     const payload = {
       name: name.trim(),
@@ -79,13 +92,17 @@ export function SupplierDrawer({
       contactPhone: contactPhone.trim() || null,
       contactEmail: contactEmail.trim() || null,
       taxId: taxId.trim() || null,
-      notes: null,
       defaultExpenseAccountId: defaultExpenseAccountId || null,
     };
     const r = editing
       ? await updateSupplier(supplier!.id, payload)
       : await createSupplier(payload);
     setPending(false);
+    if (r.fieldErrors?.taxId) {
+      setTaxError(r.fieldErrors.taxId);
+      taxInput.current?.focus();
+      return;
+    }
     if (r.error) {
       setError(r.error);
       return;
@@ -102,7 +119,7 @@ export function SupplierDrawer({
   return (
     <DrawerShell
       title={editing ? supplier!.supplier_code : "Nuevo proveedor"}
-      subtitle={editing ? supplier!.name : "Naviera, agente, proveedor CN, servicio"}
+      subtitle={editing ? supplier!.name : "Datos del proveedor para cuentas por pagar"}
       onClose={onClose}
       pending={pending}
       width={580}
@@ -156,6 +173,23 @@ export function SupplierDrawer({
 
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
           <div>
+            <label className="studio-label" htmlFor="sd-country">
+              País
+            </label>
+            <select
+              id="sd-country"
+              className="studio-input"
+              value={country}
+              onChange={(e) => changeCountry(e.target.value)}
+            >
+              {SUPPLIER_COUNTRY_OPTIONS.map((o) => (
+                <option key={o.value} value={o.value}>
+                  {o.label}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
             <label className="studio-label" htmlFor="sd-type">
               Tipo
             </label>
@@ -165,28 +199,12 @@ export function SupplierDrawer({
               value={type}
               onChange={(e) => setType(e.target.value as SupplierType)}
             >
-              {SUPPLIER_TYPE_OPTIONS.map((o) => (
-                <option key={o.value} value={o.value}>
-                  {o.label}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div>
-            <label className="studio-label" htmlFor="sd-country">
-              País
-            </label>
-            <select
-              id="sd-country"
-              className="studio-input"
-              value={country}
-              onChange={(e) => setCountry(e.target.value)}
-            >
-              {SUPPLIER_COUNTRY_OPTIONS.map((o) => (
-                <option key={o.value} value={o.value}>
-                  {o.label}
-                </option>
-              ))}
+              {SUPPLIER_TYPE_OPTIONS.filter((o) => !national || o.value !== "proveedor_cn" || retainedLegacyType)
+                .map((o) => (
+                  <option key={o.value} value={o.value}>
+                    {national && o.value === "proveedor_cn" ? "Proveedor CN (registrado)" : supplierTypeLabel(o.value, country)}
+                  </option>
+                ))}
             </select>
           </div>
         </div>
@@ -213,16 +231,23 @@ export function SupplierDrawer({
           </div>
           <div>
             <label className="studio-label" htmlFor="sd-channel">
-              Canal de pago
+              Canal de pago sugerido
             </label>
             <input
               id="sd-channel"
               type="text"
               className="studio-input"
-              placeholder="USDT, Alipay, transferencia BS…"
+              placeholder={national ? "Transferencia, pago móvil…" : "USDT, Alipay, transferencia BS…"}
+              aria-describedby="sd-channel-help"
               value={paymentChannel}
               onChange={(e) => setPaymentChannel(e.target.value)}
             />
+            <p
+              id="sd-channel-help"
+              style={{ font: "500 11px/1.3 var(--f-sans)", color: "var(--ink-soft)", margin: "var(--s-1) 0 0" }}
+            >
+              Elige la cuenta de DTD al registrar el pago.
+            </p>
           </div>
         </div>
 
@@ -271,16 +296,20 @@ export function SupplierDrawer({
           </div>
           <div>
             <label className="studio-label" htmlFor="sd-tax">
-              RIF / registro{" "}
+              {national ? "RIF" : "Registro fiscal"}{" "}
               <span style={{ color: "var(--ink-soft)" }}>(opcional)</span>
             </label>
             <input
               id="sd-tax"
+              ref={taxInput}
               type="text"
               className="studio-input"
+              aria-invalid={taxError ? true : undefined}
+              aria-describedby={taxError ? "sd-tax-error" : undefined}
               value={taxId}
-              onChange={(e) => setTaxId(e.target.value)}
+              onChange={(e) => { setTaxId(e.target.value); setTaxError(null); }}
             />
+            {taxError && <CampoError id="sd-tax-error" msg={taxError} />}
           </div>
         </div>
 

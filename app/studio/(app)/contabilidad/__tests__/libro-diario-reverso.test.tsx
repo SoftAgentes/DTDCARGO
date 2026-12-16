@@ -12,6 +12,14 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: 
 import { LibroDiarioTab } from "../_components/LibroDiarioTab";
 
 const MANUAL: JournalEntryProtection = { state: "sin_vinculo_visible", reading: "completa", relation: "ninguno_visible" };
+
+it("orienta a Tesorería desde un asiento de Compras asentado y bloquea Anular", () => {
+  mount([entry({ status: "asentado", source: "supplier_bill",
+    protection: { state: "protegido", reading: "completa", relation: "compra" } })]);
+  expect(screen.getByRole("button", { name: "Anular" })).toBeDisabled();
+  expect(screen.getByRole("link", { name: "Ir a Tesorería" })).toHaveAttribute("href", "/studio/tesoreria");
+  expect(screen.getByRole("note")).toHaveTextContent("Anúlala desde Tesorería.");
+});
 const CLOSED: AvisoCierre = { closingDate: "2026-10-31", modo: "superclave", superclaveDefinida: true };
 const KEY = "CLAVE_FICTICIA_CENTINELA";
 const entry = (patch: Partial<JournalEntry> = {}): JournalEntry => ({
