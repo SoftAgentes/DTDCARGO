@@ -713,6 +713,7 @@ declare
   v_lista  text[];
   v_hu     uuid;
   v_hl     uuid;
+  v_actividad timestamptz;
 begin
   select c.id into v_chat from public.conversations c
   where c.client_id = pg_temp.id('B') and c.channel = 'portal' and c.case_claim_id is null and c.deleted_at is null;
@@ -723,12 +724,12 @@ begin
   insert into public.conversation_messages (tenant_id, conversation_id, direction, body, sent_at)
   values (pg_temp.id('T1'), v_hilo, 'in', '', now() - interval '2 hours') returning id into v_nuevo;
   insert into public.conversation_messages (tenant_id, conversation_id, direction, body, sent_at)
-  values (pg_temp.id('T1'), v_hilo, 'in', '', now() - interval '30 hours') returning id into v_conarc;
+  values (pg_temp.id('T1'), v_hilo, 'in', '', now() - interval '4 days') returning id into v_conarc;
   perform pg_temp.archivo(v_conarc, 'documento', 'application/pdf');
   insert into public.conversation_messages (tenant_id, conversation_id, direction, body, sent_at)
   values (pg_temp.id('T1'), v_hilo, 'out', '  ', now() - interval '26 hours') returning id into v_out;
   insert into public.conversation_messages (tenant_id, conversation_id, direction, body, sent_at)
-  values (pg_temp.id('T1'), v_chat, 'in', '', now() - interval '40 hours') returning id into v_chatv;
+  values (pg_temp.id('T1'), v_chat, 'in', '', now() - interval '5 days') returning id into v_chatv;
 
   perform pg_temp.assert_true(pg_temp.como('service_role', null, format('public.soporte_casos_purgar_vacios(%L, 10)', '30 minutes'))
     like 'ERR 22023 %', 'no se purga con un plazo de menos de 1 h');
@@ -740,13 +741,14 @@ begin
   perform pg_temp.assert_true((select count(*) = 3 from public.conversation_messages m where m.id in (v_nuevo, v_conarc, v_chatv)),
     'se quedan el reciente, el que tiene archivos y el del hilo sin caso');
   perform pg_temp.assert_true(v_n >= 2, 'devuelve cuántos borró');
+  -- Los mensajes con adjunto y sin caso son aún más viejos y no consumen el tope.
   insert into public.conversation_messages (tenant_id, conversation_id, direction, body, sent_at)
   select pg_temp.id('T1'), v_hilo, 'in', '', now() - interval '3 days' from generate_series(1, 2);
   set local role service_role;
   v_n := public.soporte_casos_purgar_vacios('24 hours', 1);
   reset role;
   perform pg_temp.assert_true(v_n = 1 and (select count(*) = 1 from public.conversation_messages m
-    where m.conversation_id = v_hilo and m.body = '' and m.sent_at < now() - interval '2 days'),
+    where m.conversation_id = v_hilo and m.body = '' and m.sent_at = now() - interval '3 days'),
     'respeta el tope por llamada');
 
   -- Los archivos de más de 12 meses.
@@ -834,7 +836,13 @@ begin
   values (pg_temp.id('T1'), v_hl, 'in', '', now() - interval '30 hours'),
          (pg_temp.id('T1'), v_hl, 'in', 'Otra cosa.', now());
   -- El equipo lo leyó (0) y después el cliente escribió otra vez (1).
-  update public.conversations set unread_count = 1 where id = v_hl;
+  update public.conversations set unread_count = 1 where id = v_hl
+    returning last_message_at into v_actividad;
+  -- Un cierre automático posterior no es una respuesta del equipo. La purga no debe
+  -- descontar los mensajes reales por su fecha ni usarla para reescribir la del hilo.
+  insert into public.conversation_messages (tenant_id, conversation_id, direction, body, sent_at, external_msg_id)
+  values (pg_temp.id('T1'), v_hl, 'out', 'Cerramos tu caso.', now() + interval '1 minute',
+          'cierre:' || (pg_temp.j('cL') ->> 'claim_id') || ':1');
   set local role service_role;
   perform public.soporte_casos_purgar_vacios();
   reset role;
@@ -842,6 +850,8 @@ begin
     'purgar el vacío del cliente le resta su no leído');
   perform pg_temp.assert_true((select unread_count = 1 from public.conversations where id = v_hl),
     'si el equipo ya lo había leído, el contador no baja de lo que el cliente escribió después');
+  perform pg_temp.assert_true((select last_message_at = v_actividad from public.conversations where id = v_hl),
+    'la purga conserva la fecha del hilo aunque el cierre del sistema sea posterior');
 end;
 $purga$;
 

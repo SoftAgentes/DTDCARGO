@@ -19,8 +19,6 @@
  *  - quitar `m.direction = 'out'` del registro: ningún mensaje del cliente lleva `chatwoot:<id>`;
  *  - `if v_id is not null` del cierre → `if true`: sin carrera el insert nunca choca (n sale del
  *    conteo), así que el contrato secuencial no lo distingue; protege dos cierres simultáneos;
- *  - quitar `not like 'cierre:%'` del contador de la purga: el contrato no cierra un caso que después
- *    tenga un vacío purgable (se probó a mano la fórmula; es la misma defensa que la del acuse);
  *  - quitar el filtro `p_max_videos > 0 or not cab.con_video` de la cola: con 0 videos libres el bucle
  *    salta igual los videos sin gastar el tope; el filtro solo evita leerlos y bloquearlos;
  *  - quitar `p.direction = 'in'` de `primero`: el primer mensaje de un caso siempre es la descripción
@@ -50,7 +48,7 @@ const LOCK = JSON.parse(read(resolve(ROOT, "supabase/migrations.lock.json"))) as
 };
 const SLOW = 180_000;
 /** Las aserciones del contrato. Si cambia, se cambia aquí a propósito. */
-const ASERCIONES = 137;
+const ASERCIONES = 138;
 
 /** psql → SQL plano: quita \set e inlinea \ir. `replace` sustituye un archivo por el final de su ruta. */
 function inline(file: string, replace: Record<string, string> = {}): string {
@@ -157,9 +155,9 @@ describe("SDD-0719 · 0576 Soporte del portal por casos, el puente (PGlite)", ()
     ["el adjunto queda como del portal", "    p_tenant_id, v_mensaje, p_storage_path, p_file_name, p_content_type, p_size_bytes, p_kind, 'chatwoot',", "    p_tenant_id, v_mensaje, p_storage_path, p_file_name, p_content_type, p_size_bytes, p_kind, 'portal',", 1, 1, /TEST 0576: con origin chatwoot, su id y su mensaje/],
     // ── La purga ──
     ["se purga con cualquier plazo", "  if p_mas_viejos_que is null or p_mas_viejos_que < interval '1 hour' then", "  if p_mas_viejos_que is null then", 1, 1, /TEST 0576: no se purga con un plazo de menos de 1 h/],
-    ["se purgan mensajes con archivos", "      and not exists (\n        select 1 from public.conversation_message_attachments a where a.message_id = v.id\n      )\n    order by v.sent_at, v.id", "    order by v.sent_at, v.id", 1, 1, /TEST 0576: se quedan el reciente, el que tiene archivos y el del hilo sin caso/],
-    ["se purgan hilos sin caso", "    where c.case_claim_id is not null\n      and pg_catalog.btrim(v.body) = ''", "    where pg_catalog.btrim(v.body) = ''", 1, 1, /TEST 0576: se quedan el reciente, el que tiene archivos y el del hilo sin caso/],
-    ["la purga sin tope", "    limit least(greatest(coalesce(p_limite, 200), 1), 1000)\n    )\n    returning", "    )\n    returning", 1, 1, /TEST 0576: respeta el tope por llamada/],
+    ["los mensajes con archivos ocupan el lote", "      and not exists (\n        select 1 from public.conversation_message_attachments a where a.message_id = v.id\n      )\n    order by v.sent_at, v.id", "    order by v.sent_at, v.id", 1, 1, /TEST 0576: respeta el tope por llamada/],
+    ["los hilos sin caso ocupan el lote", "    where c.case_claim_id is not null\n      and pg_catalog.btrim(v.body) = ''", "    where pg_catalog.btrim(v.body) = ''", 1, 1, /TEST 0576: respeta el tope por llamada/],
+    ["la purga sin tope", "    limit least(greatest(coalesce(p_limite, 200), 1), 1000)\n    for update of v", "    for update of v", 1, 1, /TEST 0576: respeta el tope por llamada/],
     ["vencidos a los 10 meses", "  where a.purged_at is null\n    and a.created_at < pg_catalog.now() - interval '12 months'", "  where a.purged_at is null\n    and a.created_at < pg_catalog.now() - interval '10 months'", 1, 1, /TEST 0576: vencidos da solo el archivo de más de 12 meses/],
     ["vencidos repite los purgados", "  where a.purged_at is null\n    and a.created_at < pg_catalog.now() - interval '12 months'", "  where a.created_at < pg_catalog.now() - interval '12 months'", 1, 1, /TEST 0576: un archivo ya purgado no vuelve a salir/],
     ["sellar sin mirar la edad", "    and a.purged_at is null\n    and a.created_at < pg_catalog.now() - interval '12 months';", "    and a.purged_at is null;", 1, 1, /TEST 0576: sellar marca solo el vencido/],
@@ -180,6 +178,8 @@ describe("SDD-0719 · 0576 Soporte del portal por casos, el puente (PGlite)", ()
     ["el intento para authenticated", "grant execute on function public.chatwoot_portal_adjunto_fallo(uuid, bigint, text) to service_role;", "grant execute on function public.chatwoot_portal_adjunto_fallo(uuid, bigint, text) to service_role, authenticated;", 1, 1, /0576: public\.chatwoot_portal_adjunto_fallo\(uuid, bigint, text\) tiene que ser solo de service_role/],
     ["la purga no toca el contador", "    where c.id in (select b.conversation_id from borrados b where b.direction = 'in')", "    where false", 1, 1, /TEST 0576: purgar el vacío del cliente le resta su no leído/],
     ["el contador cuenta lo borrado", "        and not exists (select 1 from borrados b2 where b2.id = q.id)\n", "", 1, 1, /TEST 0576: purgar el vacío del cliente le resta su no leído/],
+    ["el cierre cuenta como respuesta al purgar", "            and coalesce(o.external_msg_id, '') not like 'cierre:%'\n", "", 1, 1, /TEST 0576: si el equipo ya lo había leído/],
+    ["el cierre cambia la actividad del hilo al purgar", "    set unread_count = least(c.unread_count, (", "    set last_message_at = pg_catalog.now() + interval '1 minute', unread_count = least(c.unread_count, (", 1, 1, /TEST 0576: la purga conserva la fecha del hilo/],
     ["el acuse cuenta como respuesta del equipo", "            and o.external_msg_id is distinct from 'acuse:' || c.case_claim_id::text\n", "", 1, 1, /TEST 0576: purgar el vacío del cliente le resta su no leído|si el equipo ya lo había leído/],
     ["el contador se resta a ciegas", "    set unread_count = least(c.unread_count, (", "    set unread_count = least(greatest(c.unread_count - 1, 0), 99999 + (", 1, 1, /TEST 0576: si el equipo ya lo había leído, el contador no baja/],
     // ── La fusión ──
@@ -231,6 +231,26 @@ describe("SDD-0719 · 0576 Soporte del portal por casos, el puente (PGlite)", ()
       expect(run.error).toMatch(espera);
     }, SLOW);
   }
+
+  // El lote y el borrado protegen por separado los mensajes. Quitar ambas
+  // comprobaciones debe seguir haciendo fallar los controles de conservación.
+  it("MUTANTE «la purga borra un mensaje con archivos» cae", async () => {
+    const lote = "      and not exists (\n        select 1 from public.conversation_message_attachments a where a.message_id = v.id\n      )\n";
+    const borrado = "      and not exists (\n        select 1 from public.conversation_message_attachments a where a.message_id = m.id\n      )\n";
+    const run = await contract({ [MIGRACION]: mutar(mutar(FILE, lote, ""), borrado, "") });
+    expect(run.green).toBeUndefined();
+    expect(run.error).toMatch(/TEST 0576: se quedan el reciente, el que tiene archivos y el del hilo sin caso/);
+  }, SLOW);
+
+  it("MUTANTE «la purga borra un mensaje de un hilo sin caso» cae", async () => {
+    const lote = "    where c.case_claim_id is not null\n      and pg_catalog.btrim(v.body) = ''";
+    const borrado = "where c.id = m.conversation_id and c.tenant_id = m.tenant_id and c.case_claim_id is not null\n      )\n      and not exists (";
+    const sinFiltro = "where c.id = m.conversation_id and c.tenant_id = m.tenant_id\n      )\n      and not exists (";
+    const mutada = mutar(mutar(FILE, lote, "    where pg_catalog.btrim(v.body) = ''"), borrado, sinFiltro);
+    const run = await contract({ [MIGRACION]: mutada });
+    expect(run.green).toBeUndefined();
+    expect(run.error).toMatch(/TEST 0576: se quedan el reciente, el que tiene archivos y el del hilo sin caso/);
+  }, SLOW);
 
   it("MUTANTE «el registro sin idempotencia (ni búsqueda previa ni on conflict)» cae", async () => {
     const mutada = mutar(mutar(FILE, YA_ESTABA, ""), CONFLICTO, ";\n");
