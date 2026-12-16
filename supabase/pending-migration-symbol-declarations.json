@@ -17,46 +17,35 @@
           "name": "portal_caso_crear",
           "kind": "function",
           "callSites": [
-            "lib/portal/soporte-casos/base.ts:43"
+            "lib/portal/soporte-casos/base.ts:40"
           ]
         },
         {
           "name": "portal_caso_responder",
           "kind": "function",
           "callSites": [
-            "lib/portal/soporte-casos/base.ts:78"
+            "lib/portal/soporte-casos/base.ts:75"
           ]
         },
         {
           "name": "portal_casos_listar",
           "kind": "function",
           "callSites": [
-            "lib/portal/soporte-casos/base.ts:119"
+            "lib/portal/soporte-casos/base.ts:116"
           ]
         },
         {
           "name": "conversation_message_attachments",
           "kind": "table",
           "callSites": [
-            "lib/portal/soporte-casos/base.ts:244"
-          ]
-        },
-        {
-          "name": "conversations.last_resolved_at",
-          "kind": "column",
-          "callSites": [
-            "lib/portal/soporte-casos/base.ts:142",
-            "lib/portal/soporte-casos/base.ts:153",
-            "lib/portal/soporte-casos/base.ts:161",
-            "lib/portal/soporte-casos/base.ts:411"
+            "lib/portal/soporte-casos/base.ts:206"
           ]
         },
         {
           "name": "conversations.case_claim_id",
           "kind": "column",
           "callSites": [
-            "lib/portal/portal-conversation-queries.ts:31",
-            "lib/portal/soporte-casos/base.ts:146"
+            "lib/portal/portal-conversation-queries.ts:31"
           ]
         }
       ],
@@ -64,10 +53,10 @@
         {
           "site": "lib/portal/soporte-casos/interruptor.ts:19",
           "contains": "return flags.soporte_casos === true;",
-          "degradation": "Sin la 0574 no existe la fila soporte_casos en feature_flags: el interruptor se lee apagado (y ante cualquier error, apagado). Las pantallas, acciones y lecturas de casos solo llaman a las tres funciones, a la tabla de archivos y a last_resolved_at con el interruptor encendido."
+          "degradation": "Sin la 0574 no existe la fila soporte_casos en feature_flags: el interruptor se lee apagado (y ante cualquier error, apagado). Las pantallas, acciones y lecturas de casos solo llaman a las tres funciones y a la tabla de archivos con el interruptor encendido."
         },
         {
-          "site": "app/portal/(app)/soporte/actions.ts:85",
+          "site": "app/portal/(app)/soporte/actions.ts:83",
           "contains": "return { fallo: COPY.errores.apagado } as const;",
           "degradation": "Toda acción de casos (crear, responder, pedir permiso, quitar archivo) para aquí con el interruptor apagado: responde «no disponible» sin tocar la base ni el depósito."
         },
