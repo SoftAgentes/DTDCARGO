@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { createClient } from "@/lib/db/server";
 import { createAdminClient } from "@/lib/db/admin";
-import { getPortalClient, getPortalAdvisor } from "@/lib/portal/portal-queries";
+import { getPortalClient, getPortalAdvisor, getPortalClientPrincipal } from "@/lib/portal/portal-queries";
 import { listMyShipments } from "@/lib/portal/portal-queries";
 import { listMyClaims } from "@/lib/portal/portal-claims";
 import {
@@ -11,6 +11,7 @@ import {
 } from "@/lib/portal/portal-types";
 import {
   getPortalThread,
+  getPortalChatAnterior,
   getPortalConversationId,
   listPortalConversationDigests,
   type PortalThreadMessage,
@@ -29,6 +30,9 @@ import { PortalPushOptIn } from "../../_components/PortalPushOptIn";
 import { getProfileCompleteness } from "@/lib/portal/portal-queries";
 import { isModuleLocked } from "@/lib/portal/verify-gate";
 import { PortalVerifyGate } from "../_components/PortalVerifyGate";
+import { soporteCasosEncendido } from "@/lib/portal/soporte-casos/interruptor";
+import { listarMisCasos } from "@/lib/portal/soporte-casos/lecturas";
+import { MisCasos } from "./_components/MisCasos";
 
 export const metadata: Metadata = { title: "Soporte" };
 
@@ -44,6 +48,10 @@ export const metadata: Metadata = { title: "Soporte" };
  *
  * Reutiliza los dos backends existentes SIN migración. `/portal/mensajes` y
  * `/portal/reclamos` redirigen acá (permanentRedirect).
+ *
+ * SDD-0719: con el interruptor `soporte_casos` encendido esta pantalla es «Mis
+ * casos» (`MisCasos`): el chat deja de recibir mensajes y queda como
+ * «Conversaciones anteriores». Apagado, es la pantalla de siempre, sin cambios.
  */
 export default async function PortalSoportePage({
   searchParams,
@@ -69,6 +77,30 @@ export default async function PortalSoportePage({
   }
 
   const admin = createAdminClient();
+
+  // SDD-0719 §4.8: encendido, Soporte funciona por casos. Apagado (o si no se pudo
+  // leer el interruptor), sigue todo lo de abajo, que es la pantalla de hoy.
+  const principal = await getPortalClientPrincipal(supabase);
+  if (principal && (await soporteCasosEncendido(admin, principal.tenantId))) {
+    const [{ casos }, chatAnterior] = await Promise.all([
+      listarMisCasos(supabase),
+      getPortalChatAnterior(admin, client.id).catch(() => [] as PortalThreadMessage[]),
+    ]);
+    return (
+      <div>
+        {/* Sin hilo que escuchar: solo el refresco lento, para ver los cambios de estado. */}
+        <PortalChatLive conversationId={null} />
+        <MisCasos
+          casos={casos}
+          whatsapp={`https://wa.me/${CONTACT.ve.whatsappRaw}`}
+          chatAnterior={chatAnterior}
+        />
+        <div className="mt-8 max-w-[760px]">
+          <PortalPushOptIn />
+        </div>
+      </div>
+    );
+  }
 
   const [claims, shipments] = await Promise.all([
     listMyClaims(supabase),
