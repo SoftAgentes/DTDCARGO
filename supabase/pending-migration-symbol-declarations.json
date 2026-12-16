@@ -81,6 +81,87 @@
           "degradation": "Sin la 0574 la búsqueda de hilos de caso falla y se toma como «sin casos»: el punto de no leídos mira solo el chat, como hoy."
         }
       ]
+    },
+    {
+      "id": "0584-pago-previo-compra",
+      "migration": "0584_pago_previo_compra",
+      "primarySymbol": "request_purchase_payment",
+      "symbols": [
+        {
+          "name": "purchase_payment_context",
+          "kind": "function",
+          "callSites": [
+            "app/studio/(app)/tesoreria/pagos-previos-actions.ts:43"
+          ]
+        },
+        {
+          "name": "list_purchase_payment_requests",
+          "kind": "function",
+          "callSites": [
+            "app/studio/(app)/tesoreria/pagos-previos-actions.ts:55"
+          ]
+        },
+        {
+          "name": "request_purchase_payment",
+          "kind": "function",
+          "callSites": [
+            "app/studio/(app)/tesoreria/pagos-previos-actions.ts:102"
+          ]
+        },
+        {
+          "name": "decide_purchase_payment",
+          "kind": "function",
+          "callSites": [
+            "app/studio/(app)/tesoreria/pagos-previos-actions.ts:122"
+          ]
+        },
+        {
+          "name": "execute_purchase_payment",
+          "kind": "function",
+          "callSites": [
+            "app/studio/(app)/tesoreria/pagos-previos-actions.ts:153"
+          ]
+        },
+        {
+          "name": "post_purchase_payment",
+          "kind": "function",
+          "callSites": [
+            "app/studio/(app)/tesoreria/pagos-previos-actions.ts:138"
+          ]
+        }
+      ],
+      "evidence": [
+        {
+          "site": "app/studio/(app)/tesoreria/pagos-previos-actions.ts:45",
+          "contains": "return row ? { ok: true, data: row } : falla(REVISION);",
+          "degradation": "Sin la función de contexto, la CxP de Compra no abre la solicitud ni el pago ordinario. Se informa que no fue posible verificar el estado."
+        },
+        {
+          "site": "app/studio/(app)/tesoreria/pagos-previos-actions.ts:59",
+          "contains": "if (error || !Array.isArray(data)",
+          "degradation": "La consulta devuelve seguimiento no disponible y conserva la diferencia entre un historial vacío y un error."
+        },
+        {
+          "site": "app/studio/(app)/tesoreria/pagos-previos-actions.ts:111",
+          "contains": "return falla(SIN_CONFIRMAR, true);",
+          "degradation": "Un error sin diagnóstico de la solicitud conserva la clave de intento. Se consulta el resultado antes de reintentar."
+        },
+        {
+          "site": "app/studio/(app)/tesoreria/pagos-previos-actions.ts:133",
+          "contains": "return falla(SIN_CONFIRMAR, true);",
+          "degradation": "Sin confirmación de la decisión se pide consultar la misma solicitud. La pantalla no supone que hubo aprobación."
+        },
+        {
+          "site": "app/studio/(app)/tesoreria/pagos-previos-actions.ts:169",
+          "contains": "return falla(SIN_CONFIRMAR, true);",
+          "degradation": "Ante un registro sin confirmación se busca el intento original. No hay pago por la vía anterior ni alta de otro intento."
+        },
+        {
+          "site": "app/studio/(app)/tesoreria/pagos-previos-actions.ts:145",
+          "contains": "return { ok: true, data: row, aviso: ASIENTO_PENDIENTE };",
+          "degradation": "Si no se confirma el asiento del pago, se conserva el recibo de la orden y se muestra su asiento pendiente para revisión."
+        }
+      ]
     }
   ]
 }
