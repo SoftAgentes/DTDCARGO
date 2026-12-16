@@ -537,6 +537,7 @@ observado y los límites de cada comprobación figuran en el handoff.
 - `app/studio/(app)/tesoreria/_components/TesoreriaClient.tsx`
 - `app/studio/(app)/tesoreria/_components/PagosPrevios.tsx`
 - `app/studio/(app)/tesoreria/_components/PagosPrevios.test.tsx`
+- `app/studio/(app)/__tests__/avisos-finanzas-contract.test.ts`
 - `app/studio/(app)/tesoreria/pagos-previos-actions.ts`
 - `app/studio/(app)/tesoreria/__tests__/pagos-previos.test.ts`
 - `lib/studio/treasury/pagos-previos.ts`

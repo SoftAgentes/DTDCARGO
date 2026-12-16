@@ -1,7 +1,6 @@
 // SDD-0071 §15. Todas las identidades y servicios pertenecen al laboratorio local.
 import { chromium, expect } from "@playwright/test";
 import { readFileSync } from "node:fs";
-
 import { join } from "node:path";
 
 const { fase, directorio, studio, api, cookie, identidades } = JSON.parse(readFileSync(0, "utf8"));
@@ -64,10 +63,10 @@ async function revisar(page, estado, supervisor = false) {
   const fila = page.locator("article").filter({ hasText: "CA9584" });
   await abrir(page.getByText("Pagos previos", { exact: true }), fila);
   await expect(fila).toContainText(estado);
-  await expect(fila).toContainText(/Hoy|Hace \d+ días?/);
+  await expect(fila).toContainText("Hoy");
   if (estado === "Falta asiento de la deuda" || estado === "Regularizada") {
     await expect(fila).toContainText(/OP-\d+/);
-    await expect(fila).toContainText(/Saldo\s*[$]?\s*0([.,]00)?/);
+    await expect(fila).toContainText("Saldo $0,00");
   }
   if (supervisor) {
     const filtro = page.getByRole("checkbox", { name: "Solo pendientes" });
@@ -115,7 +114,11 @@ try {
     await sesion("solicita", async (page) => {
       const panel = await revisar(page, "Aprobada");
       await boton(panel, "Registrar pago aprobado").click();
-      await boton(page, "Confirmar registro").click();
+      const confirmar = page.getByRole("dialog", { name: "Registrar pago aprobado" });
+      for (const dato of ["Causación pendiente", "CA9584", "$42,00", "Banco ficticio", "Saldo actual"]) {
+        await expect(confirmar).toContainText(dato);
+      }
+      await boton(confirmar, "Confirmar registro").click();
       await expect(panel).toContainText("Falta asiento de la deuda", { timeout: 20_000 });
       await expect(panel.getByText("Asentado", { exact: true })).toHaveCount(1);
     });

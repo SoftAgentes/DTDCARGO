@@ -31,6 +31,9 @@ def comprobar(sql, fase):
         select json_build_object(
           'estado', b.status, 'pagado', b.paid_amount,
           'solicitudes', (select count(*) from pago_previo.requests r where r.bill_id = b.id),
+          'eventos', (select json_agg(e.action order by e.event_id)
+                      from pago_previo.requests r join pago_previo.events e using (tenant_id,attempt_id)
+                      where r.bill_id = b.id),
           'separacion', (select r.requested_by = pg_temp.ficticio('solicita')
                           and r.decided_by = pg_temp.ficticio('aprueba')
                           and r.executed_by = pg_temp.ficticio('solicita')
@@ -46,6 +49,12 @@ def comprobar(sql, fase):
     """)
     estado = json.loads(result)
     check(estado["solicitudes"] == 1, "una única solicitud")
+    eventos = ["requested"]
+    if fase in ("pago", "cierre"):
+        eventos.extend(("approved", "paid", "payment_posted"))
+    if fase == "cierre":
+        eventos.append("bill_posted")
+    check(estado["eventos"] == eventos, "correlación y orden de la auditoría")
     if fase == "solicitud":
         check(estado["pagos"] == estado["pagado"] == estado["asientos"] == 0, "sin pago al solicitar")
     else:
