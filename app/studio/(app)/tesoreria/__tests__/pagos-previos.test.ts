@@ -73,13 +73,47 @@ describe("Tesorería · pago previo al asiento de una compra", () => {
     expect(mock.rpc).toHaveBeenCalledTimes(1);
   });
 
+  it("acota a la CxP de la orden desde la base y rechaza filas cruzadas o una clave inválida", async () => {
+    mock.rpc.mockResolvedValueOnce(ok([pago])).mockResolvedValueOnce(ok([{ ...pago, bill_id: id(9) }]));
+    expect(await listarPagosPrevios(2, true, p.billId)).toMatchObject({ ok: true, data: { rows: [{ bill_id: p.billId }] } });
+    expect(mock.rpc).toHaveBeenCalledExactlyOnceWith("list_purchase_payment_requests", {
+      p_bill_id: p.billId, p_attempt_id: null, p_pending_only: true, p_offset: 40, p_limit: 21,
+    });
+    expect((await listarPagosPrevios(2, false, p.billId)).ok).toBe(false);
+    expect((await listarPagosPrevios(0, false, "")).ok).toBe(false);
+    expect(mock.rpc).toHaveBeenCalledTimes(2);
+  });
+
+  it("proyecta solo la constancia y el historial legibles del intento sin notas ni IDs personales o bancarios", async () => {
+    const receipt = { paid_amount: 57.25, total_amount: 73, fully_paid: false };
+    const evento = { action: "approved", reason: "Comprobado", created_at: solicitud.created_at, actor_name: "Revisora" };
+    mock.rpc.mockResolvedValue(ok([{ ...pago, requested_by: id(20), notes: "privado", cash_account_id: id(21),
+      receipt: { ...receipt, notes: "privado", cash_account_id: id(21) },
+      events: [{ ...evento, actor_id: id(22), notes: "privado" }] }]));
+    const detalle = await consultarPagoPrevio(p.attemptId);
+    if (!detalle.ok) throw Error();
+    expect(detalle.data.receipt).toStrictEqual(receipt);
+    expect(detalle.data.events).toStrictEqual([evento]);
+    expect(detalle.data).not.toHaveProperty("notes");
+    expect(detalle.data).not.toHaveProperty("requested_by");
+    expect(detalle.data).not.toHaveProperty("cash_account_id");
+  });
+
+  it("un dato inconsistente no inventa una constancia ni oculta la OP registrada", async () => {
+    mock.rpc.mockResolvedValue(ok([{ ...pago, events: [{ action: "approved", created_at: "ayer" }],
+      receipt: { paid_amount: 10, total_amount: 70, fully_paid: true } }]));
+    expect(await consultarPagoPrevio(p.attemptId)).toMatchObject({
+      ok: true, data: { payment_code: "OP-01", receipt: null, events: null },
+    });
+  });
+
   it("filtra los pendientes al solicitar la página y conserva las filas sin cuenta disponible", async () => {
-    mock.rpc.mockResolvedValueOnce(ok([{ ...solicitud, cash_account_name: null, can_decide: true, can_execute: true }]));
+    mock.rpc.mockResolvedValueOnce(ok([{ ...solicitud, cash_account_name: null, can_decide: true, can_execute: true, can_reject: true }]));
     const r = await listarPagosPrevios(0, true);
     expect(mock.rpc).toHaveBeenCalledWith("list_purchase_payment_requests", expect.objectContaining({
       p_offset: 0, p_pending_only: true,
     }));
-    expect(r.ok && r.data.rows[0]).toMatchObject({ can_decide: false, can_execute: false, cash_account_name: "Cuenta no disponible" });
+    expect(r.ok && r.data.rows[0]).toMatchObject({ can_decide: false, can_execute: false, can_reject: true, cash_account_name: "Cuenta no disponible" });
   });
 
   it("sin permiso de vista ni lista ni lectura por intento llegan a la base", async () => {

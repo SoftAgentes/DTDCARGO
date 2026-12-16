@@ -48,19 +48,19 @@ export async function contextoPagoPrevio(billId: string): Promise<RespuestaPrevi
   }
 }
 
-async function leerLista(db: Cliente, pagina: number, intento: string | null, pendientes = false): Promise<RespuestaPrevia<Lista>> {
+async function leerLista(db: Cliente, pagina: number, intento: string | null, pendientes = false, billId: string | null = null): Promise<RespuestaPrevia<Lista>> {
   try {
     // Una fila extra determina si hay otra página. La lista proviene del historial
     // de solicitudes, independiente de la cola de CxP pendientes.
     const { data, error } = await db.rpc("list_purchase_payment_requests", {
-      p_bill_id: null, p_attempt_id: intento, p_pending_only: pendientes,
+      p_bill_id: billId, p_attempt_id: intento, p_pending_only: pendientes,
       p_offset: pagina * POR_PAGINA, p_limit: intento ? 1 : POR_PAGINA + 1,
     });
     if (error || !Array.isArray(data) || data.length > (intento ? 1 : POR_PAGINA + 1)) return falla(SIN_LISTA);
     const rows: SolicitudPrevia[] = [];
     for (const item of data) {
-      const row = leerSolicitud(item);
-      if (!row || (intento && row.attempt_id !== intento)) return falla(SIN_LISTA);
+      const row = leerSolicitud(item, intento !== null);
+      if (!row || (intento && row.attempt_id !== intento) || (billId && row.bill_id !== billId)) return falla(SIN_LISTA);
       rows.push(row);
     }
     return { ok: true, data: { rows: rows.slice(0, POR_PAGINA), siguiente: rows.length > POR_PAGINA } };
@@ -69,12 +69,13 @@ async function leerLista(db: Cliente, pagina: number, intento: string | null, pe
   }
 }
 
-export async function listarPagosPrevios(pagina: number, pendientes = false): Promise<RespuestaPrevia<Lista>> {
+export async function listarPagosPrevios(pagina: number, pendientes = false, billId: string | null = null): Promise<RespuestaPrevia<Lista>> {
+  if (billId !== null && !esId(billId)) return falla(SIN_LISTA);
   if (typeof pendientes !== "boolean" || !Number.isSafeInteger(pagina) || pagina < 0 || pagina * POR_PAGINA > 2147483647) return falla(SIN_LISTA);
   const db = await createClient();
   const denial = await moduleViewDenial(db, "treasury");
   if (denial) return falla(denial);
-  return leerLista(db, pagina, null, pendientes);
+  return leerLista(db, pagina, null, pendientes, billId);
 }
 
 async function consultar(db: Cliente, intento: string): Promise<Resultado> {

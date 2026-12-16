@@ -80,6 +80,7 @@ export function OrdenesCompraClient({
   suppliersCn,
   expenseAccounts,
   canCreatePayable,
+  canViewTreasury = false,
   financialSuppliers,
   billPostingStates,
 }: {
@@ -90,6 +91,7 @@ export function OrdenesCompraClient({
   suppliersCn: SupplierCnOption[];
   expenseAccounts: AccountOption[];
   canCreatePayable: boolean;
+  canViewTreasury?: boolean;
   financialSuppliers: FinancialSupplierOption[] | null;
   billPostingStates: Record<string, PurchaseBillPostingState>;
 }) {
@@ -241,6 +243,7 @@ export function OrdenesCompraClient({
           }
           expenseAccounts={expenseAccounts}
           canCreatePayable={canCreatePayable}
+          canViewTreasury={canViewTreasury}
           financialSuppliers={financialSuppliers}
           postingState={selectedPo.bill_id ? billPostingStates[selectedPo.bill_id] : undefined}
           onClose={() => setSelectedPoId(null)}

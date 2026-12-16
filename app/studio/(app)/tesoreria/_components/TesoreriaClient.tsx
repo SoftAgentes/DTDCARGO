@@ -57,6 +57,8 @@ const TABS: { value: Tab; label: string }[] = [
 export function TesoreriaClient({
   canPay = true,
   canPostBill = false,
+  previos = false,
+  billIdPrevios = null,
   payables,
   kpis,
   payments,
@@ -69,6 +71,8 @@ export function TesoreriaClient({
 }: {
   canPay?: boolean;
   canPostBill?: boolean;
+  previos?: boolean;
+  billIdPrevios?: string | null;
   payables: Payable[];
   kpis: TreasuryKpis;
   payments: SupplierPaymentView[];
@@ -86,7 +90,7 @@ export function TesoreriaClient({
   // suma mezclada de monedas (`kpis.vencido`).
   const hayVencidas = kpis.vencidoUsd > 0 || kpis.vencidasSinTasa > 0;
   const [intento, setIntento] = useState<string | null>(null);
-  const [tab, setTab] = useState<Tab>("payables");
+  const [tab, setTab] = useState<Tab>(previos ? "previos" : "payables");
   const [selectedBillId, setSelectedBillId] = useState<string | null>(null);
   const [showNewBill, setShowNewBill] = useState(false);
   const [editSupplier, setEditSupplier] = useState<Supplier | null>(null);
@@ -280,7 +284,7 @@ export function TesoreriaClient({
         />
       )}
 
-      {tab === "previos" && <PagosPrevios canPay={canPay} canPostBill={canPostBill} intento={intento} />}
+      {tab === "previos" && <PagosPrevios billId={intento ? null : billIdPrevios} canPay={canPay} canPostBill={canPostBill} intento={intento} />}
 
       {tab === "suppliers" && (
         <SuppliersTab
