@@ -23,7 +23,8 @@ const ENTRY_COLUMNS =
   "id, tenant_id, entry_code, entry_date, memo, status, source, invoice_id, receipt_id, bill_id, supplier_payment_id, posted_at, created_at, updated_at, deleted_at";
 
 const PROTECTION_COLUMNS =
-  "id, tenant_id, entry_code, source, status, deleted_at, invoice_id, reverses_entry_id";
+  "id, tenant_id, entry_code, source, status, deleted_at, invoice_id, bill_id, reverses_entry_id";
+const PURCHASE_ORDER_ORIGIN = "purchase_order_id";
 const HEADER_FIELDS = ["id", "tenant_id", "entry_code", "source", "status", "deleted_at", "invoice_id", "reverses_entry_id"] as const;
 const KNOWN_SOURCES = ["manual", "invoice", "invoice_reversal", "receipt", "supplier_bill", "supplier_payment", "expense", "depreciacion"];
 type RawEntry = Record<string, unknown>;
@@ -62,6 +63,35 @@ async function visibleJournalTenant(supabase: SupabaseClient): Promise<string | 
     .select("tenant_id, user_id, disabled_at").eq("user_id", userId).is("disabled_at", null).limit(1).maybeSingle();
   if (error !== null || !isRecord(data) || data.user_id !== userId || data.disabled_at !== null || !knownId(data.tenant_id)) return null;
   return data.tenant_id;
+}
+
+async function purchaseOrigins(
+  supabase: SupabaseClient, tenant: string, billIds: string[],
+): Promise<ReadonlyMap<string, boolean> | null> {
+  if (billIds.length === 0) return new Map();
+  let originAbsent = false;
+  const result = await fetchAllByIds<RawEntry>(billIds, async (batch, from, to) => {
+    const response = await supabase.from("supplier_bills").select(`id,${PURCHASE_ORDER_ORIGIN}`)
+      .eq("tenant_id", tenant).in("id", batch).order("id").range(from, to);
+    if (response.error?.code === "42703" && response.error.message.includes(PURCHASE_ORDER_ORIGIN)) {
+      originAbsent = true;
+      return { data: [], error: null };
+    }
+    if (response.error || !Array.isArray(response.data) || !response.data.every(isRecord)) {
+      throw new Error("Origen de CxP no comprobable.");
+    }
+    return { data: response.data, error: null };
+  });
+  if (!result.complete) return null;
+  if (originAbsent) return result.rows.length ? null : new Map(billIds.map((id) => [id, false]));
+  const origins = new Map<string, boolean>();
+  for (const row of result.rows) {
+    if (!knownId(row.id) || !billIds.includes(row.id) || origins.has(row.id) || !nullableId(row[PURCHASE_ORDER_ORIGIN])) {
+      return null;
+    }
+    origins.set(row.id, knownId(row[PURCHASE_ORDER_ORIGIN]));
+  }
+  return origins;
 }
 
 /**
@@ -103,6 +133,8 @@ export async function journalEntryProtections(
       return result.rows;
     };
     const own = await read("id", ids);
+    const billIds = [...new Set(own.filter((row) => row.source === "supplier_bill").map((row) => row.bill_id).filter(knownId))];
+    const origins = await purchaseOrigins(supabase, tenant, billIds).catch(() => null);
     const parents = [...new Set([...entries, ...own].map((row) => row.reverses_entry_id).filter(knownId))];
     await read("id", parents.filter((id) => !ids.includes(id)));
     const roots = [...new Set([...ids, ...parents])];
@@ -133,6 +165,10 @@ export async function journalEntryProtections(
       if (current.contradictory) return positive ? incoherent() : uncertain(entry);
       if (!knownBase(entry, tenant) || current.incomplete || !current.row) return uncertain(entry);
       const row = current.row;
+      if (row.source === "supplier_bill" && (row.bill_id !== null || entry.bill_id !== null)) {
+        if (!knownId(row.bill_id) || row.bill_id !== entry.bill_id || !origins?.has(row.bill_id)) return uncertain(entry);
+        if (origins.get(row.bill_id)) return { state: "protegido", reading: "completa", relation: "compra" };
+      }
       if (!positive) {
         return row.reverses_entry_id === null && knownSource(row.source)
           ? { state: "sin_vinculo_visible", reading: "completa", relation: "ninguno_visible" }

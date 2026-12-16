@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { postCollectionReceiptEntry } from "@/lib/studio/collections-actions";
+import { postearReciboManual } from "./posteo-manual";
 import { computeBalance, type InvoiceCurrency } from "@/lib/studio/invoice-types";
 import { validatePaymentInput, type PayerRelation } from "@/lib/studio/payment-types";
 import { getStudioAccess, type StudioGateAllowed } from "@/lib/studio/rbac-guard";
@@ -84,15 +84,11 @@ export async function registrarCobroManual(
     if (recibo.estado !== "active" || data.tenant_id !== gate.tenantId ||
         data.cash_account_id !== input.cashAccountId || data.received_at !== input.receivedAt ||
         data.currency !== factura.currency || !Number.isFinite(amount) || amount <= 0) return incierto;
-    await postCollectionReceiptEntry(supabase, {
-      tenantId: gate.tenantId, receiptId: recibo.id, receiptCode: recibo.codigo,
-      cashAccountId: input.cashAccountId, amount, currency: data.currency,
-      fxRate: data.fx_rate ?? null, entryDate: input.receivedAt,
-    });
   }
+  const posteo = recibo.estado === "active" ? await postearReciboManual(supabase, modulo, recibo.id) : undefined;
   return {
     request_id: intento.clave.id, invoice_id: factura.id, invoice_code: factura.invoice_code,
-    receipt_id: recibo.id, receipt_code: recibo.codigo, receipt_state: recibo.estado, replayed,
+    receipt_id: recibo.id, receipt_code: recibo.codigo, receipt_state: recibo.estado, replayed, posteo,
   };
 }
 

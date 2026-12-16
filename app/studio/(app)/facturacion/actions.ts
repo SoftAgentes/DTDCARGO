@@ -35,6 +35,7 @@ import { revertReferralCreditsForInvoice } from "@/lib/studio/accounting/referra
 import { voidReferralRevertWarning } from "@/lib/studio/fidelizacion/referral-revert-notice";
 import { consultarConstanciaCobro, identidadDeCobro, leerSaldoCobro, registrarCobroManual } from "@/lib/studio/collections/cobro-manual-servidor";
 import type { ClaveCobro, FacturaCobro, IdentidadCobro, IntentoCobro } from "@/lib/studio/collections/cobro-manual-sesion";
+import { recuperarAsientoManual } from "@/lib/studio/collections/posteo-manual";
 import { LEGAL_GATE_HARD_BLOCK } from "@/lib/studio/legal/gate-config";
 import { hasValidAcceptanceForMarkbox } from "@/lib/studio/legal/queries";
 import {
@@ -712,6 +713,7 @@ export async function registerPayment(identidad: IdentidadCobro, intento: Intent
   if (!gate.ok) return { resultado: "rechazo" as const, mensaje: gate.denied, error: gate.denied };
   const result = await registrarCobroManual(supabase, gate, "invoices", identidad, intento);
   if ("receipt_id" in result) {
+    if (result.posteo === "asentado") revalidatePath("/studio/contabilidad");
     revalidatePath("/studio/cobranzas");
     revalidatePath("/studio/facturacion");
     revalidatePath(`/studio/facturacion/${result.invoice_code}`);
@@ -729,6 +731,15 @@ export async function getManualCollectionReceipt(identidad: IdentidadCobro, clav
   const supabase = await createClient();
   if (await moduleViewDenial(supabase, "invoices")) return null;
   return consultarConstanciaCobro(supabase, "invoices", identidad, clave, factura);
+}
+
+export async function recoverManualCollectionEntry(identidad: IdentidadCobro, reciboId: string) {
+  const supabase = await createClient();
+  const gate = await moduleEditGate(supabase, "invoices");
+  if (!gate.ok) return "sin_permiso" as const;
+  const resultado = await recuperarAsientoManual(supabase, gate, "invoices", identidad, reciboId);
+  if (resultado === "asentado") revalidatePath("/studio/contabilidad");
+  return resultado;
 }
 
 export async function getManualCollectionBalance(identidad: IdentidadCobro, invoiceId: string) {
