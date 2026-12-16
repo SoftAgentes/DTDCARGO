@@ -246,7 +246,8 @@ export async function prepararAdjuntos(
 
   // 2. El peso se lee en la carpeta de revisión, después de mover: es el del objeto que se va a
   //    revisar, no uno que el navegador pudo cambiar entretanto.
-  const enRevision = (await deposito.listar(revision)) ?? [];
+  const enRevision = await deposito.listar(revision);
+  if (!enRevision) return { ok: false, fallidos: [], sinDeposito: true };
 
   const clases: ClaseArchivo[] = (previo?.registrados ?? []).map((r) => r.clase);
   const listos: ArchivoListo[] = [];
@@ -267,10 +268,7 @@ export async function prepararAdjuntos(
     const ruta = `${yaMovido ? definitiva : revision}/${objeto.nombre}`;
 
     const cabecera = await deposito.cabecera(ruta, BYTES_DE_CABECERA);
-    if (!cabecera) {
-      falla(pedido, "no_guardado");
-      continue;
-    }
+    if (!cabecera) return { ok: false, fallidos: [], sinDeposito: true };
     const tipo = await tipoReal(cabecera);
     const resultado = tipo ? revisarArchivo({ tipo, peso: objeto.peso }) : ({ ok: false, motivo: "tipo" } as const);
     if (!tipo || !resultado.ok) {
@@ -288,10 +286,7 @@ export async function prepararAdjuntos(
     let peso = objeto.peso;
     if (!yaMovido && TIPOS_QUE_SE_REESCRIBEN.has(tipo)) {
       const original = await deposito.descargar(ruta);
-      if (!original) {
-        falla(pedido, "no_guardado");
-        continue;
-      }
+      if (!original) return { ok: false, fallidos: [], sinDeposito: true };
       if (await excedePixeles(original)) {
         await deposito.borrar([ruta]);
         falla(pedido, "pixeles");
@@ -308,10 +303,7 @@ export async function prepararAdjuntos(
         falla(pedido, "peso_foto");
         continue;
       }
-      if (!(await deposito.subir(ruta, limpio, tipo))) {
-        falla(pedido, "no_guardado");
-        continue;
-      }
+      if (!(await deposito.subir(ruta, limpio, tipo))) return { ok: false, fallidos: [], sinDeposito: true };
       peso = limpio.length;
     }
 

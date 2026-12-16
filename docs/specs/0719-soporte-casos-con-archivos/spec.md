@@ -163,6 +163,9 @@ En la carpeta de revisión se elimina el objeto rechazado y se indica el motivo.
 ruta definitiva se conserva para el reintento. Si se pierde la respuesta al registrar los metadatos o hay
 una colisión, el servidor solo confirma un vínculo activo del portal con el mismo tenant, mensaje y ruta.
 Si no puede determinar el resultado, conserva el intento y el borrador para reintentarlo sin duplicados.
+Una lectura fallida de mensaje, metadatos u objeto no equivale a ausencia ni rechazo del archivo.
+La respuesta repetida debe coincidir en mensaje e hilo antes de completar el texto o registrar adjuntos.
+Si el texto no puede confirmarse se mantiene el mismo intento sin generar un mensaje alternativo.
 
 Una respuesta sin texto ni archivos confirmados no se anuncia como enviada. El historial oculta esa reserva
 al presentar el tramo, sin alterar la paginación. Un error de lectura de archivos sigue mostrándose.

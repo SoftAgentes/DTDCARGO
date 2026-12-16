@@ -18,9 +18,24 @@ Evitar pérdidas de archivos por respuesta perdida o confirmación concurrente e
 - Después se acotaron las lecturas previas a archivos activos del portal, se validó la carpeta del mensaje y se distinguieron los registros recuperados de los nuevos. Se añadieron tres casos sobre reintento de metadatos incompatibles y recuperación al crear el caso. Pasaron 129 pruebas en los cinco archivos focales finales de acciones, historial, lecturas y subida, con dos workers. Son mediciones superpuestas.
 - Pasaron ESLint focal, documentación, componentes, gobernanza, numeración y diff. El cierre de tipos y la suite completa del candidato se verifican por separado. No se ejecutó verify completo local. Depósito y persistencia sintéticos, sin servicios reales.
 
+### Relectura del intento
+
+La segunda corrección parte de 3a8aaa894. El Worker volvió a reclamar la rama antes de editar.
+Una consulta fallida del mensaje o de sus adjuntos mantiene el intento. La relectura posterior
+a la RPC debe coincidir en hilo y mensaje antes de registrar archivos o completar el texto.
+Si se pierde la respuesta del texto completado, la acción conserva el intento sin escribir un
+mensaje alternativo. La segunda lista de revisión, la cabecera y la descarga distinguen un
+fallo de transporte de un archivo rechazado.
+
+Las 12 regresiones nuevas fallaron sobre la primera corrección. Pasaron después 141 pruebas
+en cinco archivos con dos workers, tipos focales, ESLint focal, documentación, gobernanza,
+componentes y diff. Los tipos se comprobaron con una configuración externa que extiende la
+del proyecto y carga las declaraciones de Next y el setup de Vitest. No se midió el cierre
+global de la nueva cabeza en local.
+
 ## COMMITS
 
-El commit que contiene este documento.
+3a8aaa894 y el commit de relectura que contiene este documento.
 
 ## PR / BRANCH
 
