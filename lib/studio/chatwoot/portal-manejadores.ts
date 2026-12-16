@@ -1,7 +1,7 @@
 import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-
+import { archivosDeMensajes } from "@/lib/portal/soporte-casos/base";
 import { depositoDeSupabase, type DepositoAdjuntos } from "@/lib/portal/soporte-casos/deposito";
 import { MAX_ARCHIVOS } from "@/lib/portal/soporte-casos/archivos";
 import { notifyClientReplyPush } from "@/lib/studio/conversation-reply-push";
@@ -273,9 +273,9 @@ async function llamarRespuesta(
 type Fallo = { adjunto: AdjuntoChatwoot; motivo: MotivoEquipo };
 
 /**
- * Guarda un archivo ya revisado en la carpeta de su mensaje y lo registra. Lo que no queda registrado
- * se borra del depósito. Lanza si falla el depósito o la base: el evento se reintenta y lo que ya
- * quedó registrado se salta por su id.
+ * Guarda un archivo revisado y lo registra. Si se pierde la respuesta, el alta pudo confirmarse.
+ * Solo se descartan los rechazos explícitos y las copias sobrantes que se pueden distinguir.
+ * Un fallo incierto conserva la ruta para el reintento y la limpieza diferida de huérfanos.
  */
 async function guardarArchivo(
   admin: SupabaseClient,
@@ -297,16 +297,16 @@ async function guardarArchivo(
     p_size_bytes: archivo.bytes.length,
     p_kind: archivo.clase,
   });
-  if (error) {
-    await deposito.borrar([ruta]);
-    throw new Error(`chatwoot_portal_adjunto_registrar: ${error.code ?? "sin código"}`);
+  const r: unknown = Array.isArray(data) ? (data.length === 1 ? data[0] : null) : data;
+  if (error || (r !== "registrado" && r !== "demasiados" && r !== "videos" && r !== "sin_mensaje")) {
+    const fallo = `chatwoot_portal_adjunto_registrar: ${error?.code || "incierto"}`;
+    return recuperarRegistro(admin, deposito, cfg.tenantId, destino.mensajeId, ruta, !error && r === "ya_estaba", fallo);
   }
-  const r = String(Array.isArray(data) ? data[0] : data);
   if (r === "registrado") return null;
+  // La base rechazó el archivo antes de crear el vínculo.
   await deposito.borrar([ruta]);
-  if (r === "ya_estaba") return null;
-  if (r === "demasiados" || r === "videos") return r;
-  throw new Error(`adjunto_${r.slice(0, 20)}`);
+  if (r === "sin_mensaje") throw new Error("adjunto_sin_mensaje");
+  return r;
 }
 
 /** Opciones de la vuelta. `hasta`: el plazo (epoch ms) para las descargas de esta corrida. */
@@ -517,3 +517,22 @@ export const estadoAlPortal: ManejadorEvento = async (ctx, evento) => {
   if (!flags.chatwoot_portal) return;
   await estadoDelHilo(ctx.admin, cfg.tenantId, evento.conversacion.id);
 };
+
+/** Una ruta final se genera por intento. Su presencia activa en este mensaje confirma el alta. */
+async function recuperarRegistro(
+  admin: SupabaseClient,
+  deposito: DepositoAdjuntos,
+  tenantId: string,
+  mensajeId: string,
+  ruta: string,
+  duplicado: boolean,
+  fallo: string,
+): Promise<null> {
+  const archivos = await archivosDeMensajes(admin, { tenantId, mensajeIds: [mensajeId] });
+  const vigentes = archivos?.filter((a) => a.mensajeId === mensajeId && !a.vencido);
+  if (vigentes?.some((a) => a.ruta === ruta)) return null;
+  // La RPC confirmó el duplicado. Conservamos la copia si no se puede leer el vínculo.
+  if (!duplicado || !vigentes?.length) throw new Error(fallo);
+  await deposito.borrar([ruta]);
+  return null;
+}
