@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ActionButton } from "@/app/studio/_components/ui/ActionButton";
 import { Aviso } from "@/app/studio/_components/ui/Aviso";
@@ -11,7 +12,7 @@ import { fmtMonto } from "@/lib/money";
 import { CARACAS_TIME_ZONE, fechaCaracas } from "@/lib/shared/fechas-caracas";
 import { paymentMethodLabel } from "@/lib/studio/treasury/types";
 import {
-  textoRequerido, type EstadoAsiento, type RespuestaPrevia, type SolicitudPrevia,
+  accionesPrevias, textoRequerido, type EstadoAsiento, type RespuestaPrevia, type SolicitudPrevia,
 } from "@/lib/studio/treasury/pagos-previos";
 import {
   consultarPagoPrevio, decidirPagoPrevio, ejecutarPagoPrevio, listarPagosPrevios,
@@ -69,8 +70,8 @@ function Estado({ solicitud }: { solicitud: SolicitudPrevia }) {
 
 type Pagina = Awaited<ReturnType<typeof listarPagosPrevios>>;
 
-export function PagosPrevios({ canPay, canPostBill, intento }: {
-  canPay: boolean; canPostBill: boolean; intento: string | null;
+export function PagosPrevios({ canPay, canPostBill, intento, billId = null }: {
+  billId?: string | null; canPay: boolean; canPostBill: boolean; intento: string | null;
 }) {
   const [pendientes, setPendientes] = useState(false);
   const [pagina, setPagina] = useState(0);
@@ -86,20 +87,25 @@ export function PagosPrevios({ canPay, canPostBill, intento }: {
 
   useEffect(() => {
     let activo = true;
-    listarPagosPrevios(pagina, pendientes).then((r) => {
+    listarPagosPrevios(pagina, pendientes, billId).then((r) => {
       if (activo) setResultado(r);
     }).catch(() => {
       if (activo) setResultado({ ok: false, error: "No se pudo cargar la página. Vuelve a consultar." });
     });
     return () => { activo = false; };
-  }, [pagina, version, pendientes]);
+  }, [pagina, version, pendientes, billId]);
 
   return (
     <section aria-label="Pagos previos al asiento de la deuda">
       <div style={{ ...fila, justifyContent: "space-between", marginBottom: 14 }}>
         <div>
           <h2 style={{ margin: 0, fontSize: 18 }}>Pagos previos al asiento de la deuda</h2>
-          <p style={{ ...nota, margin: "4px 0" }}>Solicitudes y pagos de compras, incluidos los que ya saldaron la cuenta.</p>
+          {billId ? <>
+            <p style={{ ...nota, margin: "4px 0" }}>Solo solicitudes de la cuenta por pagar vinculada a esta compra.</p>
+            <Link className="studio-btn studio-btn-ghost studio-btn-sm" href="/studio/tesoreria?tab=previos">
+              Ver historial completo
+            </Link>
+          </> : <p style={{ ...nota, margin: "4px 0" }}>Solicitudes y pagos de compras, incluidos los que ya saldaron la cuenta.</p>}
         </div>
         <label style={{ ...fila, gap: 6, marginLeft: "auto" }}>
           <input type="checkbox" checked={pendientes}
@@ -206,6 +212,7 @@ function Detalle({ intento, canPay, canPostBill, cerrar }: {
   const editar = canPay && !incierto;
   const vigente = s?.bill_state === "pending" && s.current_balance === s.balance;
   const decidir = s?.status === "requested" && s.can_decide && editar && vigente;
+  const rechazar = s?.status === "requested" && s.can_reject && editar;
   const revocar = s?.status === "approved" && s.can_revoke && editar;
   return <DrawerShell title="Seguimiento del pago" subtitle={s && `${s.order_code} · ${s.bill_code}`}
     onClose={cerrar} pending={ocupado} width={600}>
@@ -244,7 +251,17 @@ function Detalle({ intento, canPay, canPostBill, cerrar }: {
           <Dato nombre="Asiento del pago" valor={s.payment_state ? asientos[s.payment_state] : "Sin pago"} />
         </dl>
 
-        {(decidir || revocar) && <>
+        {s.status === "paid" && <section aria-label="Constancia original">
+          <h3 style={{ margin: "0 0 8px", fontSize: 15 }}>Constancia original</h3>
+          {s.receipt ? <dl style={{ margin: 0, display: "grid", gap: 10, gridTemplateColumns: "repeat(2, minmax(0, 1fr))" }}>
+            <Dato nombre="Total de la deuda" valor={fmtMonto(s.receipt.total_amount)} />
+            <Dato nombre="Pagado acumulado" valor={fmtMonto(s.receipt.paid_amount)} />
+            <Dato nombre="Saldo al pagar" valor={fmtMonto(s.receipt.total_amount - s.receipt.paid_amount)} />
+            <Dato nombre="Resultado al pagar" valor={s.receipt.fully_paid ? "Deuda saldada" : "Abono parcial"} />
+          </dl> : <p style={nota}>La constancia original no está disponible. Consulta el resultado de nuevo.</p>}
+        </section>}
+
+        {(decidir || rechazar || revocar) && <>
           <div>
             <label className="studio-label" htmlFor="tes-decision">Motivo de la decisión</label>
             <textarea id="tes-decision" className="studio-input" value={motivo} required maxLength={500}
@@ -252,12 +269,10 @@ function Detalle({ intento, canPay, canPostBill, cerrar }: {
             <small style={nota}>Usa referencias internas, sin datos bancarios ni personales.</small>
           </div>
           <div style={fila}>
-            {decidir && <>
-              <ActionButton idleLabel="Aprobar" successLabel={null} disabled={ocupado || !textoRequerido(motivo)}
-                onAction={() => actuar(() => decidirPagoPrevio(intento, "approved", motivo))} />
-              <ActionButton idleLabel="Rechazar" variant="danger" successLabel={null} disabled={ocupado || !textoRequerido(motivo)}
-                onAction={() => actuar(() => decidirPagoPrevio(intento, "rejected", motivo))} />
-            </>}
+            {decidir && <ActionButton idleLabel="Aprobar" successLabel={null} disabled={ocupado || !textoRequerido(motivo)}
+              onAction={() => actuar(() => decidirPagoPrevio(intento, "approved", motivo))} />}
+            {rechazar && <ActionButton idleLabel="Rechazar" variant="danger" successLabel={null} disabled={ocupado || !textoRequerido(motivo)}
+              onAction={() => actuar(() => decidirPagoPrevio(intento, "rejected", motivo))} />}
             {revocar && <ActionButton idleLabel="Revocar" variant="danger" successLabel={null} disabled={ocupado || !textoRequerido(motivo)}
               onAction={() => actuar(() => decidirPagoPrevio(intento, "revoked", motivo))} />}
           </div>
@@ -282,6 +297,21 @@ function Detalle({ intento, canPay, canPostBill, cerrar }: {
             <ActionButton idleLabel="Reintentar asiento del pago" disabled={ocupado} successLabel={null}
               onAction={() => actuar(() => regularizarPagoPrevio(intento, "payment"))} />}
         </div>}
+        <section aria-label="Historial de cambios">
+          <h3 style={{ margin: "0 0 8px", fontSize: 15 }}>Historial de cambios</h3>
+          {s.events?.length ? <ol style={{ paddingLeft: 22, margin: 0 }}>
+            {s.events.map((evento, i) => (
+              <li key={i} style={{ marginBottom: 8 }}>
+                <strong>{accionesPrevias[evento.action]}</strong>
+                <div style={nota}>
+                  <time dateTime={evento.created_at}>{fecha.format(new Date(evento.created_at))}</time>
+                  {" · "}{evento.actor_name || "Sin nombre registrado"}
+                </div>
+                {evento.reason && <div>{motivoDecision(evento.reason)}</div>}
+              </li>
+            ))}
+          </ol> : <p style={nota}>El historial no está disponible. Consulta el resultado de nuevo.</p>}
+        </section>
       </>}
       {(s || error) && <button className="studio-btn studio-btn-ghost studio-btn-sm" type="button" disabled={ocupado}
         onClick={() => void actuar(() => consultarPagoPrevio(intento))}>Consultar resultado</button>}

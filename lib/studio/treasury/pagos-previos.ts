@@ -8,6 +8,20 @@ export type ContextoPrevio = {
   order_id: string | null;
   can_request: boolean;
 };
+export const accionesPrevias = {
+  requested: "Solicitud creada", approved: "Aprobación", rejected: "Rechazo", revoked: "Revocación",
+  paid: "Pago registrado", payment_posted: "Asiento del pago registrado", bill_posted: "Asiento de la deuda registrado",
+  bill_void: "Deuda anulada", payment_void: "Pago anulado",
+} as const;
+
+type EventoPrevio = {
+  action: keyof typeof accionesPrevias;
+  created_at: string;
+  actor_name: string | null;
+  reason: string | null;
+};
+type ConstanciaPrevia = { paid_amount: number; total_amount: number; fully_paid: boolean };
+
 export type SolicitudPrevia = {
   attempt_id: string;
   bill_id: string;
@@ -37,7 +51,10 @@ export type SolicitudPrevia = {
   executed_by_name: string | null;
   payment_state: EstadoAsiento | null;
   bill_state: EstadoAsiento;
+  receipt?: ConstanciaPrevia | null;
+  events?: EventoPrevio[] | null;
   can_decide: boolean;
+  can_reject: boolean;
   can_execute: boolean;
   can_revoke: boolean;
   can_post: boolean;
@@ -95,9 +112,30 @@ export function leerContexto(r: unknown): ContextoPrevio | null {
   return { state: r.state, order_id: textoOpcional(r.order_id), can_request: r.can_request === true };
 }
 
-/** Proyección explícita hacia el navegador. El recibo, identificadores de
- * identidad y datos de auditoría adicionales permanecen en el servidor. */
-export function leerSolicitud(r: unknown): SolicitudPrevia | null {
+function constancia(r: unknown): ConstanciaPrevia | null {
+  if (!esObjeto(r) || typeof r.paid_amount !== "number" || !Number.isFinite(r.paid_amount) ||
+      typeof r.total_amount !== "number" || !Number.isFinite(r.total_amount) ||
+      r.paid_amount <= 0 || r.total_amount < r.paid_amount ||
+      r.fully_paid !== (r.paid_amount === r.total_amount)) return null;
+  return { paid_amount: r.paid_amount, total_amount: r.total_amount, fully_paid: r.fully_paid };
+}
+
+function historial(datos: unknown): EventoPrevio[] | null {
+  if (!Array.isArray(datos)) return null;
+  const events: EventoPrevio[] = [];
+  // Conservar el orden del registro, incluso si dos eventos ocurrieron al mismo segundo.
+  for (const e of datos) {
+    if (!esObjeto(e) || typeof e.action !== "string" || !Object.hasOwn(accionesPrevias, e.action) ||
+        typeof e.created_at !== "string" || !Number.isFinite(Date.parse(e.created_at))) return null;
+    events.push({ action: e.action as EventoPrevio["action"], created_at: e.created_at,
+      actor_name: textoOpcional(e.actor_name), reason: textoOpcional(e.reason) });
+  }
+  return events;
+}
+
+/** La lista omite la cronología y la constancia. El detalle proyecta solo
+ * los campos visibles, sin identificadores personales ni datos del banco. */
+export function leerSolicitud(r: unknown, detalle = true): SolicitudPrevia | null {
   if (!esObjeto(r) || !esId(r.attempt_id) || !esId(r.bill_id) || !esId(r.order_id) ||
       typeof r.order_code !== "string" || typeof r.bill_code !== "string" ||
       typeof r.supplier_name !== "string" ||
@@ -128,6 +166,8 @@ export function leerSolicitud(r: unknown): SolicitudPrevia | null {
     executed_by_name: textoOpcional(r.executed_by_name),
     payment_status: r.payment_status === "active" || r.payment_status === "void" ? r.payment_status : null,
     payment_state: esEstado(r.payment_state) ? r.payment_state : null, bill_state: r.bill_state,
+    ...(detalle ? { receipt: r.status === "paid" ? constancia(r.receipt) : null, events: historial(r.events) } : {}),
+    can_reject: r.can_reject === true,
     can_decide: !!textoOpcional(r.cash_account_name)?.trim() && r.can_decide === true,
     can_execute: !!textoOpcional(r.cash_account_name)?.trim() && r.can_execute === true,
     can_revoke: r.can_revoke === true, can_post: r.can_post === true,

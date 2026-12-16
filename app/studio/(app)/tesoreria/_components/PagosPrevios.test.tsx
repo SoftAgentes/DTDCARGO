@@ -1,8 +1,9 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { buildPayable } from "@/lib/studio/treasury/bill-queries";
 import type { SolicitudPrevia } from "@/lib/studio/treasury/pagos-previos";
 import { BillDrawer } from "./BillDrawer";
+import { TesoreriaClient } from "./TesoreriaClient";
 import { PagosPrevios } from "./PagosPrevios";
 
 const m = vi.hoisted(() => ({
@@ -32,7 +33,7 @@ const pedido: SolicitudPrevia = {
   requested_by_name: "Solicitante de prueba", decided_by_name: null, decided_at: null, decision_reason: null,
   payment_code: null, payment_id: null, payment_status: null, executed_at: null,
   executed_by_name: null, payment_state: null, bill_state: "pending", can_decide: false, can_execute: false,
-  can_revoke: false, can_post: false,
+  can_revoke: false, can_post: false, can_reject: false,
 };
 
 const pagado: SolicitudPrevia = {
@@ -126,7 +127,7 @@ describe("Pago previo en Tesorería", () => {
   it.each([["Aprobar", "approved"], ["Rechazar", "rejected"], ["Revocar", "revoked"]])(
     "exige motivo para %s y no ejecuta el pago por decidir", async (nombre, decision) => {
       const revocar = decision === "revoked";
-      seguimiento({ ...pedido, status: revocar ? "approved" : "requested", can_decide: !revocar, can_revoke: revocar });
+      seguimiento({ ...pedido, status: revocar ? "approved" : "requested", can_decide: !revocar, can_reject: !revocar, can_revoke: revocar });
       m.decide.mockResolvedValue(ok({ ...pedido, status: decision }));
       const decisionBtn = await screen.findByRole("button", { name: nombre });
       expect(decisionBtn).toBeDisabled();
@@ -135,6 +136,71 @@ describe("Pago previo en Tesorería", () => {
       await waitFor(() => expect(m.decide).toHaveBeenCalledExactlyOnceWith(pedido.attempt_id, decision, "Verificado"));
       expect(m.execute).not.toHaveBeenCalled();
     });
+
+  it.each([{ bill_state: "period_closed" as const }, { cash_account_name: "Cuenta no disponible" }])(
+    "permite rechazar sin aprobar con período cerrado o cuenta retirada (%j)", async cambio => {
+      seguimiento({ ...pedido, ...cambio, can_reject: true });
+      const rechazar = await screen.findByRole("button", { name: "Rechazar" });
+      expect(screen.queryByRole("button", { name: "Aprobar" })).not.toBeInTheDocument();
+      expect(rechazar).toBeDisabled();
+      fireEvent.change(screen.getByLabelText("Motivo de la decisión"), { target: { value: "Revisar pago" } });
+      m.decide.mockResolvedValue(ok({ ...pedido, status: "rejected" }));
+      fireEvent.click(rechazar);
+      await waitFor(() => expect(m.decide).toHaveBeenCalledExactlyOnceWith(pedido.attempt_id, "rejected", "Revisar pago"));
+    });
+
+  it("respeta la vista de solo lectura aunque exista una acción en la fila", async () => {
+    seguimiento({ ...pedido, can_decide: true, can_reject: true }, false);
+    expect(await screen.findByText("SOP-01")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Rechazar" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Aprobar" })).not.toBeInTheDocument();
+  });
+
+  it("conserva la decisión anterior al revocar y la muestra en orden de registro", async () => {
+    seguimiento({ ...pedido, status: "revoked", events: [
+      { action: "approved", actor_name: "Revisor", reason: "Procede", created_at: pedido.created_at },
+      { action: "revoked", actor_name: null, reason: "bill_posted", created_at: pedido.created_at },
+    ] });
+    const cambios = await screen.findByRole("region", { name: "Historial de cambios" });
+    const eventos = within(cambios).getAllByRole("listitem");
+    expect(eventos).toHaveLength(2);
+    expect(eventos[0]).toHaveTextContent(/Aprobación.*Revisor.*Procede/);
+    expect(eventos[1]).toHaveTextContent(/Revocación.*Se registró el asiento de la deuda/);
+    expect(cambios).not.toHaveTextContent(/bill_posted/);
+  });
+
+  it("separa la constancia del primer abono del saldo vigente tras la liquidación", async () => {
+    seguimiento({ ...pagado, balance: 95, receipt: { total_amount: 100, paid_amount: 75, fully_paid: false } });
+    const recibo = await screen.findByRole("region", { name: "Constancia original" });
+    expect(recibo).toHaveTextContent("Saldo al pagar$25,00");
+    expect(recibo).toHaveTextContent("Pagado acumulado$75,00");
+    expect(recibo).toHaveTextContent("Abono parcial");
+    expect(screen.getByText("Saldo vigente").parentElement).toHaveTextContent("$0,00");
+  });
+
+  it("muestra el saldo original incluso si el pago que saldó la deuda se anuló", async () => {
+    seguimiento({ ...pagado, current_balance: 70, payment_status: "void", payment_state: "void",
+      receipt: { total_amount: 70, paid_amount: 70, fully_paid: true } });
+    const recibo = await screen.findByRole("region", { name: "Constancia original" });
+    expect(recibo).toHaveTextContent("Saldo al pagar$0,00");
+    expect(recibo).toHaveTextContent("Deuda saldada");
+    expect(screen.getByText("Saldo vigente").parentElement).toHaveTextContent("$70,00");
+  });
+
+  it("abre la CxP saldada desde la OC, mantiene el filtro al paginar y enlaza al historial completo", async () => {
+    m.list.mockResolvedValueOnce(lista([pagado], true)).mockResolvedValueOnce(lista([pagado]));
+    render(<TesoreriaClient previos billIdPrevios={pagado.bill_id} canPay={false} payables={[]} payments={[]}
+      kpis={{ porPagar: 0, vencido: 0, porPagarUsd: 0, vencidoUsd: 0, pagadoMes: 70, pagadoMesUsd: 70,
+        pagosMesSinTasa: 0, proveedoresActivos: 0, cxpSinTasa: 0, vencidasSinTasa: 0 }}
+      paymentTotals={{ pagadoUsd: 70, pagadoSinTasa: 0, remesasUsd: 0, remesasSinTasa: 0 }}
+      suppliers={[]} expenseAccounts={[]} cashAccounts={[]} />);
+    expect(await screen.findByText(/OC-1 · CXP-01/)).toBeInTheDocument();
+    expect(m.list).toHaveBeenCalledExactlyOnceWith(0, false, pagado.bill_id);
+    expect(screen.getByRole("link", { name: "Ver historial completo" })).toHaveAttribute("href", "/studio/tesoreria?tab=previos");
+    fireEvent.click(boton("Siguiente"));
+    expect(await screen.findByText("Página 2")).toBeInTheDocument();
+    expect(m.list).toHaveBeenLastCalledWith(1, false, pagado.bill_id);
+  });
 
   it("confirma el registro de lo aprobado y recupera solo el asiento de pago pendiente", async () => {
     seguimiento({ ...pedido, status: "approved", can_execute: true });
@@ -189,11 +255,11 @@ describe("Pago previo en Tesorería", () => {
     fireEvent.click(boton("Siguiente"));
     expect(await screen.findByText("Página 2")).toBeInTheDocument();
     fireEvent.click(screen.getByLabelText("Solo pendientes"));
-    await waitFor(() => expect(m.list).toHaveBeenLastCalledWith(0, true));
+    await waitFor(() => expect(m.list).toHaveBeenLastCalledWith(0, true, null));
     expect(await screen.findByText("Falta asiento de la deuda")).toBeInTheDocument();
     fireEvent.click(screen.getByLabelText("Solo pendientes"));
     expect(await screen.findByText("Regularizada")).toBeInTheDocument();
-    expect(m.list).toHaveBeenLastCalledWith(0, false);
+    expect(m.list).toHaveBeenLastCalledWith(0, false, null);
   });
 
   it("mantiene la trazabilidad de una revocación automática en español", async () => {

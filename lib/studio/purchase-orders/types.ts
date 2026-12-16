@@ -125,6 +125,8 @@ export type PurchaseOrder = {
   status: PurchaseOrderStatus;
   total_cost_usd: number;
   bill_id: string | null;
+  /** Marca de origen de la CxP de Compras (0577), ausente en el legado. */
+  bill_origin_ready?: boolean;
   notes: string | null;
   created_at: string;
   updated_at: string;
