@@ -490,7 +490,7 @@ configurar_ruta_relevo() { # $1 = contenedor nuevo, $2 = marca pública, $3 = ma
           priority: ($prioridad + 1), service: $nombre,
           middlewares: ([$nombre+"@file"] + ($l[$r+"middlewares"] | split(",")))
         }, ($sondeo): {
-          rule: ("Host(\u0060"+$host+"\u0060) && Path(\u0060/robots.txt\u0060) && Headers(\u0060X-DTD-Sondeo-Relevo\u0060,\u0060"+$diagnostico+"\u0060)"),
+          rule: ("Host(\u0060"+$host+"\u0060) && Path(\u0060/robots.txt\u0060) && Header(\u0060X-DTD-Sondeo-Relevo\u0060,\u0060"+$diagnostico+"\u0060)"),
           entryPoints: ($l[$r+"entrypoints"] | split(",")), tls: {}, priority: ($prioridad + 2),
           service: ($router+"@docker"), middlewares: [$sondeo+"@file"]
         }},
