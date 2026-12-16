@@ -49,17 +49,47 @@ begin
   select tenant_id,id,'OP-2026-0001',supplier_id,$2,currency,$3,$4,$5,$6,$7 from public.supplier_bills where id=$1
   returning id into p_id;
   update public.supplier_bills set paid_amount=$2,status='pagada' where id=$1;
-  return jsonb_build_object('payment_id',p_id);
+  return jsonb_build_object('payment_id',p_id,'paid_amount',$2,'total_amount',42,
+                            'fully_paid',true,'extra','no exponer');
 end;
 $$;
+-- Un registro de laboratorio previo a las guardas contiene la inconsistencia
+-- de una OP ya asentada mientras su cuenta por pagar está archivada.
+insert into public.purchase_orders values
+  (md5('hist-oc')::uuid,md5('empresa')::uuid,'OC-H',md5('hist-cxp')::uuid,true,'facturada',null,42);
+insert into public.supplier_bills values
+  (md5('hist-cxp')::uuid,md5('empresa')::uuid,md5('hist-oc')::uuid,'CXP-H',md5('proveedor')::uuid,
+   'Proveedor',42,42,'USD',null,'pagada','2026-12-10',null,now());
+insert into public.supplier_payments
+  (id,tenant_id,bill_id,payment_code,supplier_id,amount,currency,cash_account_id,method,paid_at,journal_entry_id)
+  values (md5('hist-op')::uuid,md5('empresa')::uuid,md5('hist-cxp')::uuid,'OP-H',md5('proveedor')::uuid,
+          42,'USD',md5('banco')::uuid,'efectivo','2026-12-12',md5('hist-asiento')::uuid);
+insert into public.journal_entries
+  (id,tenant_id,entry_code,entry_date,status,source,supplier_payment_id,posted_at)
+  values (md5('hist-asiento')::uuid,md5('empresa')::uuid,'A-2026-0020','2026-12-12','asentado',
+          'supplier_payment',md5('hist-op')::uuid,now());
+insert into public.journal_lines(entry_id,account_id,debit,credit) values
+  (md5('hist-asiento')::uuid,md5('pasivo')::uuid,42,0),
+  (md5('hist-asiento')::uuid,md5('banco')::uuid,0,42);
+
 \ir ../migrations/0582_cuenta_pagadora_orden_proveedor.sql
 \ir ../migrations/0584_pago_previo_compra.sql
+
+insert into pago_previo.requests
+  (tenant_id,attempt_id,order_id,bill_id,supplier_id,balance,amount,currency,cash_account_id,method,paid_at,
+   reason,support,requested_by,status,decided_by,payment_id,receipt)
+values (md5('empresa')::uuid,md5('hist-intento')::uuid,md5('hist-oc')::uuid,md5('hist-cxp')::uuid,
+        md5('proveedor')::uuid,42,42,'USD',md5('banco')::uuid,'efectivo','2026-12-12','histórico','prueba',
+        md5('admin')::uuid,'paid',md5('otro')::uuid,md5('hist-op')::uuid,
+        '{"paid_amount":42,"total_amount":42,"fully_paid":true}'::jsonb);
 
 grant select,insert,update on public.supplier_payments,public.supplier_bills,public.accounts to authenticated;
 grant select on public.journal_entries to authenticated;
 insert into public.user_tenants values
   (md5('admin')::uuid,md5('empresa')::uuid,'admin',null),
   (md5('otro')::uuid,md5('empresa')::uuid,'admin',null);
+insert into public.user_profiles values
+  (md5('admin')::uuid,'Solicita','Prueba'), (md5('otro')::uuid,'Autoriza','Prueba');
 insert into public.suppliers values (md5('proveedor')::uuid,md5('empresa')::uuid,null);
 insert into public.accounts values
   (md5('banco')::uuid,md5('empresa')::uuid,'1.1.1','Caja',null,true),
@@ -98,11 +128,69 @@ declare
   r jsonb;
   p uuid;
 begin
+  r := public.list_purchase_payment_requests(p_bill_id=>md5('hist-cxp')::uuid,p_pending_only=>true)->0;
+  if r->>'bill_state' is distinct from 'review' or r->>'payment_state' is distinct from 'linked' then
+    raise exception 'Solo pendientes ocultó la deuda archivada con pago asentado';
+  end if;
   begin
     perform public.register_supplier_payment_order(b,42,a,'efectivo','2026-12-12',null,null);
     raise exception 'Se pudo pagar sin aprobación';
   exception when check_violation then if sqlerrm <> 'PAYMENT_APPROVAL_REQUIRED' then raise; end if;
   end;
+  -- Si se inhabilita la cuenta después de la solicitud, solo otra persona
+  -- administradora puede rechazar. La aprobación sigue bloqueada.
+  r := public.request_purchase_payment(k,b,42,a,'efectivo','2026-12-12',null,null,'solicito','soporte');
+  if (r->>'can_reject')::boolean is not false then raise exception 'El solicitante puede rechazar'; end if;
+  update public.accounts set is_postable=false where id=a;
+  begin
+    perform public.decide_purchase_payment(k,'rejected','Propio');
+    raise exception 'Autorrechazo';
+  exception when insufficient_privilege then if sqlerrm <> 'PAYMENT_SELF_APPROVAL' then raise; end if;
+  end;
+  perform set_config('fixture.actor','otro',true);
+  r := public.list_purchase_payment_requests(p_attempt_id=>k)->0;
+  if (r->>'can_reject')::boolean is not true or (r->>'can_decide')::boolean is not false then
+    raise exception 'Permisos al inhabilitar la cuenta';
+  end if;
+  begin
+    perform public.decide_purchase_payment(k,'approved','No procede');
+    raise exception 'Aprobación tras inhabilitar la cuenta';
+  exception when invalid_parameter_value then if sqlerrm <> 'PAYMENT_CASH_ACCOUNT' then raise; end if;
+  end;
+  r := public.decide_purchase_payment(k,'rejected','Banco inhabilitado');
+  if (r->>'can_reject')::boolean is not false or r->>'status' is distinct from 'rejected'
+      or public.list_purchase_payment_requests(p_attempt_id=>k,p_pending_only=>true) <> '[]'::jsonb then
+    raise exception 'Rechazo sin cerrar';
+  end if;
+  update public.accounts set is_postable=true where id=a;
+  perform set_config('fixture.actor','admin',true);
+  k := md5('cierre')::uuid;
+  perform public.request_purchase_payment(k,b,42,a,'efectivo','2026-12-12',null,null,'motivo','soporte');
+  perform set_config('fixture.actor','otro',true);
+  perform set_config('fixture.cierre','2026-12-12',true);
+  r := public.list_purchase_payment_requests(p_attempt_id=>k)->0;
+  if (r->>'can_reject')::boolean is not true or (r->>'can_decide')::boolean is not false then
+    raise exception 'Permisos tras el cierre';
+  end if;
+  perform public.decide_purchase_payment(k,'rejected','Período cerrado');
+  perform set_config('fixture.cierre','',true);
+  perform set_config('fixture.actor','admin',true);
+  k := md5('cronologia')::uuid;
+  perform public.request_purchase_payment(k,b,42,a,'efectivo','2026-12-12',null,'nota privada','solicito','soporte');
+  perform set_config('fixture.actor','otro',true);
+  perform public.decide_purchase_payment(k,'approved','Primer motivo');
+  perform public.decide_purchase_payment(k,'revoked','Motivo de revocación');
+  r := public.list_purchase_payment_requests(p_attempt_id=>k)->0;
+  if r#>>'{events,0,actor_name}' is distinct from 'Solicita Prueba'
+      or r#>>'{events,1,reason}' is distinct from 'Primer motivo'
+      or r#>>'{events,2,reason}' is distinct from 'Motivo de revocación'
+      or r#>>'{events,2,actor_name}' is distinct from 'Autoriza Prueba'
+      or jsonb_array_length(r->'events') <> 3 or r::text like '%nota privada%'
+      or r#>'{events,1}' ?| array['actor_id','user_id','notes','event_id'] then
+    raise exception 'La cronología no conserva las decisiones o muestra información de más';
+  end if;
+  perform set_config('fixture.actor','admin',true);
+  k := md5('pagada')::uuid;
   r := public.request_purchase_payment(k,b,42,a,'efectivo','2026-12-12',null,null,'motivo','soporte');
   if (r->>'can_decide')::boolean is not false then raise exception 'El solicitante puede aprobar'; end if;
   begin
@@ -118,6 +206,15 @@ begin
      public.execute_purchase_payment(k)->>'payment_id' is distinct from p::text then
     raise exception 'Recibo o saldo incorrecto';
   end if;
+  if r->'receipt' is distinct from '{"paid_amount":42,"total_amount":42,"fully_paid":true}'::jsonb
+     or public.list_purchase_payment_requests(p_bill_id=>b)->0->'events' is distinct from '[]'::jsonb then
+    raise exception 'Comprobante incorrecto o historial excesivo';
+  end if;
+  begin
+    update public.supplier_bills set deleted_at=now() where id=b;
+    raise exception 'Archivo con pago activo';
+  exception when check_violation then if sqlerrm <> 'PAYMENT_BILL_HAS_ACTIVE_PAYMENTS' then raise; end if;
+  end;
   perform set_config('fixture.cierre','2026-12-31',true);
   if public.post_purchase_payment(k)->>'payment_state' is distinct from 'period_closed' then
     raise exception 'El pago cerrado no se derivó a revisión';
@@ -133,4 +230,26 @@ begin
 end;
 $$;
 set constraints all immediate;
+reset role;
+-- Representar una fila histórica incoherente en memoria, sin alterar el historial.
+do $$
+declare b public.supplier_bills%rowtype;
+begin
+  select * into strict b from public.supplier_bills where id=md5('cxp')::uuid;
+  b.deleted_at := now();
+  b.paid_amount := 0;
+  if pago_previo.bill_state(b) is distinct from 'review' then
+    raise exception 'Deuda archivada con OP viva y saldo desactualizado';
+  end if;
+  b.deleted_at := null;
+  b.status := 'anulada';
+  b.id := md5('sin-orden')::uuid;
+  b.paid_amount := 1;
+  if pago_previo.bill_state(b) is distinct from 'review' then
+    raise exception 'Deuda anulada con pago informado';
+  end if;
+  b.paid_amount := 0;
+  if pago_previo.bill_state(b) is distinct from 'void' then raise exception 'Anulación válida perdida'; end if;
+end;
+$$;
 rollback;

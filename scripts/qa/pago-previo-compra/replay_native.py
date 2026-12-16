@@ -114,6 +114,13 @@ def consultar(sql, key):
     return json.loads(sql(f"select public.list_purchase_payment_requests(p_attempt_id=>compras_test.id('{key}'))"))
 
 
+def verificar_archivo(sql, bill, etiqueta):
+    # Cambio aislado de deleted_at, sin modificar saldo, estado ni cabecera.
+    expect(sql, f"update supplier_bills set deleted_at=clock_timestamp() where id={bill}",
+           "PAYMENT_BILL_HAS_ACTIVE_PAYMENTS")
+    check(sql(f"select deleted_at is null from supplier_bills where id={bill}") == "t", etiqueta)
+
+
 def secuencial(sql):
     bill = crear(sql, 1)
     check(json.loads(sql(f"select public.purchase_payment_context({bill})"))["can_request"], "PENDIENTE")
@@ -137,7 +144,9 @@ def secuencial(sql):
     abono = json.loads(sql(pagar("abono")))
     check(abono["amount"] == 12 and abono["current_balance"] == 30, "ABONO")
     check(consultar(sql,"propio")[0]["status"] == "revoked", "SALDO_CAMBIADO_REVOCA")
+    verificar_archivo(sql, bill, "ABONO_SIN_ASIENTO_PROTEGIDO")
     original = json.loads(sql(postear("abono")))
+    verificar_archivo(sql, bill, "ABONO_ASENTADO_PROTEGIDO")
     check(original["payment_state"] == "linked" and original["bill_state"] == "pending", "DOS_ASIENTOS_DISTINTOS")
     check(json.loads(sql(postear("abono")))["payment_state"] == "linked", "POSTEO_REPETIDO")
     pedir(sql, "saldo", bill, 30)
@@ -146,7 +155,18 @@ def secuencial(sql):
     pago = json.loads(sql(pagar("saldo")))
     check(pago["current_balance"] == 0 and pago["bill_state"] == "pending", "PAGO_TOTAL_SIGUE_VISIBLE")
     check(json.loads(sql(pagar("abono")))["payment_id"] == abono["payment_id"], "REGRESA_RECIBO_ORIGINAL")
+    verificar_archivo(sql, bill, "TOTAL_SIN_ASIENTO_PROTEGIDO")
     check(json.loads(sql(postear("saldo")))["payment_state"] == "linked", "OP_TOTAL")
+    verificar_archivo(sql, bill, "TOTAL_ASENTADO_PROTEGIDO")
+    detalle = consultar(sql, "abono")[0]
+    check(detalle["receipt"] == {"paid_amount": 12, "total_amount": 42, "fully_paid": False}
+          and detalle["current_balance"] == 0 and pago["receipt"]["fully_paid"] is True,
+          "CONSTANCIA_DE_ABONO_TRAS_LIQUIDAR")
+    check([e["action"] for e in detalle["events"]] == ["requested", "approved", "paid", "payment_posted"]
+          and all(set(e) == {"action", "actor_name", "reason", "created_at"} for e in detalle["events"]),
+          "CRONOLOGIA_DE_UN_SOLO_INTENTO")
+    pendientes = json.loads(sql(f"select public.list_purchase_payment_requests(p_bill_id=>{bill},p_pending_only=>true)"))
+    check(len(pendientes) == 2 and all(d["events"] == [] for d in pendientes), "DOS_PAGOS_PENDIENTES_DE_CAUSACION")
     check(json.loads(sql(f"select public.post_purchase_order_bill(compras_test.id('previo1'),{bill})"))["outcome"] == "posted", "CAUSADA")
     check(consultar(sql,"abono")[0]["bill_state"] == "linked", "VINCULO_FINAL")
     sql(f"select public.void_supplier_payment_order('{pago['payment_id']}', 'Anulación de prueba')")
@@ -161,6 +181,19 @@ def secuencial(sql):
     sql(usuario("admin"))
     check(json.loads(sql("select compras_test.pago_ordinario(compras_test.id('manual-584'))"))["paid_amount"]==1,
           "CX_POR_PAGAR_MANUAL")
+    bill = crear(sql, 3)
+    pedir(sql, "liquida", bill, 42)
+    sql(usuario("admin"))
+    sql(decidir("liquida"))
+    op = json.loads(sql(pagar("liquida")))
+    sql(postear("liquida"))
+    anular = f"select public.void_purchase_order_bill_with_audit_reason({bill},'Anulación de prueba')"
+    check(sql(anular) == "f", "DEUDA_NO_ANULABLE_CON_PAGO")
+    sql(f"select public.void_supplier_payment_order('{op['payment_id']}', 'Reverso de prueba')")
+    check(sql(anular) == "t", "DEUDA_ANULABLE_TRAS_REVERSO")
+    cierre = consultar(sql, "liquida")[0]
+    check(cierre["payment_state"] == cierre["bill_state"] == "void"
+          and cierre["receipt"]["fully_paid"] is True, "ANULACION_SIN_PERDER_CONSTANCIA")
     bill = crear(sql, 2)
     pedir(sql,"negado",bill)
     sql(usuario("admin"))
@@ -186,7 +219,8 @@ def secuencial(sql):
     sql("reset role;drop trigger fallo on pago_previo.events")
     sql(usuario("contabilidad"))
     op=json.loads(sql(pagar("auditoria")))
-    check(op["current_balance"]==30 and "requested_by" not in op and "receipt" not in op, "REINTENTO_DATOS_MINIMOS")
+    check(op["current_balance"]==30 and "requested_by" not in op and set(op["receipt"]) ==
+          {"paid_amount", "total_amount", "fully_paid"}, "REINTENTO_DATOS_MINIMOS")
     pid=op["payment_id"]
     expect(sql,f"update supplier_payments set amount=11 where id='{pid}'","PAYMENT_IMMUTABLE")
     expect(sql,f"select public.void_supplier_payment_with_audit_reason('{pid}','Reverso parcial')",
@@ -275,6 +309,9 @@ def carreras(sql, abrir):
         cruzar("pago_antes_de_revocar",pagar(k),decidir(k,"revoked"),"PAYMENT_REQUEST_STATE")
         bill,k = preparar(14)
         cruzar("revocar_antes_de_pagar",decidir(k,"revoked"),pagar(k),"PAYMENT_APPROVAL_REQUIRED")
+        cronologia = consultar(sql, k)[0]["events"]
+        check([e["action"] for e in cronologia] == ["requested", "approved", "revoked"]
+              and cronologia[1]["reason"] == "Decisión documentada", "REVOCA_SIN_PERDER_EL_MOTIVO")
         for i in (15,16):
             bill,k = preparar(i)
             causar = f"select public.post_purchase_order_bill(compras_test.id('{k}'),{bill})"

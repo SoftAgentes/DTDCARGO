@@ -107,13 +107,24 @@ begin
 end;
 $$;
 
+-- Verificar ambos indicios permite detectar un saldo histórico desactualizado.
+create function pago_previo.has_active_payment(b public.supplier_bills)
+returns boolean language sql stable set search_path = '' as $$
+  select b.paid_amount > 0 or exists (
+    select from public.supplier_payments p where p.tenant_id = b.tenant_id
+      and p.bill_id = b.id and p.deleted_at is null
+  )
+$$;
+
 create function pago_previo.bill_state(b public.supplier_bills)
 returns text language plpgsql stable set search_path = '' as $$
 declare
   v_state text;
 begin
   if b.purchase_order_id is null then return 'ordinary'; end if;
-  if b.deleted_at is not null or b.status = 'anulada' then return 'void'; end if;
+  if b.deleted_at is not null or b.status = 'anulada' then
+    return case when pago_previo.has_active_payment(b) then 'review' else 'void' end;
+  end if;
   if b.status not in ('pendiente','parcial','pagada') or not exists (
     select from public.purchase_orders o where o.tenant_id = b.tenant_id and o.id = b.purchase_order_id
       and o.bill_id = b.id and o.bill_origin_ready and o.status in ('facturada','cerrada')
@@ -181,7 +192,9 @@ $$;
 
 -- La constancia original y el saldo actual son datos distintos. Esta lectura
 -- parte del intento, sin excluir liquidaciones, anulaciones o períodos cerrados.
-create function pago_previo.describe_request(r pago_previo.requests, p_role text)
+create function pago_previo.describe_request(
+  r pago_previo.requests, p_role text, p_detail boolean default true
+)
 returns jsonb language sql stable set search_path = '' as $$
   select pg_catalog.jsonb_build_object(
     'attempt_id',r.attempt_id,'order_id',r.order_id,'bill_id',r.bill_id,'supplier_name',b.supplier_name,
@@ -194,10 +207,27 @@ returns jsonb language sql stable set search_path = '' as $$
     'requested_by_name',nullif(pg_catalog.btrim(pg_catalog.concat_ws(' ',u.first_name,u.last_name)),''),
     'decided_by_name',nullif(pg_catalog.btrim(pg_catalog.concat_ws(' ',v.first_name,v.last_name)),''),
     'current_balance',b.total_amount - b.paid_amount,
+    -- El saldo puede haber cambiado desde el abono. Mostrar únicamente los
+    -- campos de su constancia original y la cronología de este intento.
+    'receipt',case when r.receipt is not null then pg_catalog.jsonb_build_object(
+      'paid_amount',r.receipt->'paid_amount','total_amount',r.receipt->'total_amount',
+      'fully_paid',r.receipt->'fully_paid') end,
+    'events',case when p_detail then coalesce((
+      select pg_catalog.jsonb_agg(pg_catalog.jsonb_build_object(
+        'action',e.action,'created_at',e.created_at,'reason',e.reason,
+        'actor_name',nullif(pg_catalog.btrim(pg_catalog.concat_ws(' ',f.first_name,f.last_name)),'')
+      ) order by e.event_id) from pago_previo.events e
+      left join public.user_profiles f on f.user_id = e.actor_id and exists (
+        select from public.user_tenants ut where ut.tenant_id = e.tenant_id
+          and ut.user_id = e.actor_id and ut.disabled_at is null)
+      where e.tenant_id = r.tenant_id and e.attempt_id = r.attempt_id
+    ),'[]'::jsonb) else '[]'::jsonb end,
     'bill_state',s.bs,'payment_state',s.ps,
     'payment_status',case when p.id is null then null when p.deleted_at is null then 'active' else 'void' end,
     'can_decide',r.status = 'requested' and s.bs = 'pending' and s.valid and p_role = 'admin'
       and r.requested_by <> auth.uid() and s.editor,
+    -- El rechazo no mueve dinero. Permite cerrar una solicitud cuya cuenta o período cambió.
+    'can_reject',r.status = 'requested' and p_role = 'admin' and r.requested_by <> auth.uid() and s.editor,
     'can_execute',r.status = 'approved' and s.bs = 'pending' and s.valid and s.editor,
     'can_revoke',r.status = 'approved' and p_role = 'admin' and r.requested_by <> auth.uid() and s.editor,
     'can_post',coalesce(r.status = 'paid' and s.ps = 'pending' and s.editor,false))
@@ -229,7 +259,7 @@ declare
   v_role text := pago_previo.actor(false);
   v_tenant uuid := public.get_user_tenant_id();
 begin
-  return coalesce((select pg_catalog.jsonb_agg(pago_previo.describe_request(t.row_value,v_role)
+  return coalesce((select pg_catalog.jsonb_agg(pago_previo.describe_request(t.row_value,v_role,p_attempt_id is not null)
           order by t.created_at desc,t.attempt_id)
     from (select r as row_value, r.created_at, r.attempt_id from pago_previo.requests r
        join public.supplier_bills b on b.tenant_id = r.tenant_id and b.id = r.bill_id
@@ -382,6 +412,11 @@ language plpgsql security definer set search_path = '' as $$
 declare
   v_action text;
 begin
+  -- También alcanza un cambio aislado de deleted_at anterior a la causación.
+  if (new.deleted_at is not null or new.status = 'anulada') and
+      pago_previo.has_active_payment(new) then
+    raise exception 'PAYMENT_BILL_HAS_ACTIVE_PAYMENTS' using errcode = '23514';
+  end if;
   if (new.paid_amount,new.status) is distinct from (old.paid_amount,old.status) and
       (new.paid_amount is distinct from
         (select coalesce(sum(p.amount),0) from public.supplier_payments p
