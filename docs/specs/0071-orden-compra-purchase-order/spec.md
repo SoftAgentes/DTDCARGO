@@ -4,10 +4,10 @@ title: "Orden de compra (Purchase Order · compra asistida → Bill): el lado CO
 status: done
 author: "Claude Code (carril comercial · sesión con founder 2026-06-07)"
 created: 2026-06-07
-updated: 2026-06-12
+updated: 2026-12-16
 supersedes: null
 superseded_by: null
-related: ["0061", "0057", "0044", "0021", "0041", "0043", "0058", "0062", "0016"]
+related: ["0061", "0057", "0044", "0021", "0041", "0043", "0058", "0062", "0016", "0489"]
 confidencialidad: interno
 ---
 
@@ -358,7 +358,7 @@ Un anticipo sin deuda requiere otro flujo. Las CxP manuales conservan su circuit
 de Tesorería y el legado sigue la conciliación por ID de §13. Una coincidencia
 de proveedor, código, monto o fecha no incorpora una operación a esta regla.
 
-### Estado vigente
+### Contratos que preceden a 0584
 
 | Etapa | Contrato que existe en el repositorio |
 | --- | --- |
@@ -367,10 +367,30 @@ de proveedor, código, monto o fecha no incorpora una operación a esta regla.
 | Pago | [SDD-0489](../0489-carrera-pago-proveedor/spec.md) y [0468](../../../supabase/migrations/0468_pago_proveedor_atomico.sql) serializan el pago por CxP. El cuerpo vigente de [0533](../../../supabase/migrations/0533_fechas_caracas_operaciones.sql) usa el día de Caracas por defecto. La RPC `register_supplier_payment_order` registra la orden de pago (OP) y actualiza el importe pagado y el estado en una transacción. Admite pagar sin la causación y carece de aprobación por intento e idempotencia del pago. |
 | Cuenta y asiento del pago | [0582](../../../supabase/migrations/0582_cuenta_pagadora_orden_proveedor.sql) valida en la escritura la cuenta de caja o banco **de DTD** del mismo tenant. Debe admitir asientos y tener tipo QBO `Bank` o un código que comience por `1.1.1`. [Tesorería](../../../lib/studio/treasury/treasury-actions.ts) intenta el asiento de la OP después. La transferencia y la cuenta receptora del proveedor se gestionan fuera de este registro. |
 
-La decisión resuelve la pregunta de §14. Los controles siguientes son una
-**propuesta para revisión**, todavía sin implementación ni cambio de activación.
+La decisión resuelve la pregunta de §14. Esta adenda describe el candidato de
+[0584](../../../supabase/migrations/0584_pago_previo_compra.sql) y su interfaz
+en Studio. El alcance en revisión no habilita órdenes antiguas, cambia el
+valor por defecto de 0577 ni autoriza pagos individuales.
 
-### Aprobación propuesta por intento
+### Permisos y alcance del caso
+
+La pertenencia activa a la empresa y el permiso efectivo de Tesorería se
+verifican en cada operación. La lectura incluye al superadministrador de
+plataforma con acceso al módulo en esa empresa, además de los perfiles de
+administración y contabilidad. **Pagos previos** se consulta por empresa y
+por intento, con paginación y antigüedad. El filtro **Solo pendientes** se aplica en la base antes de paginar. Al quitarlo vuelve el historial completo. La lista parte de las solicitudes
+y conserva las excepciones de deudas ya liquidadas. La plataforma no agrega
+datos de otras empresas.
+
+Con edición, los roles `accounting` y `admin` pueden solicitar, registrar el
+pago aprobado y recuperar el asiento del pago. La decisión de aprobar,
+rechazar o revocar corresponde a otro `admin` con edición. La separación se
+exige aunque quien solicita sea administrador. La recuperación del asiento
+de la deuda pasa por el permiso de Compras y su RPC vigente. Los anticipos
+sin CxP, los pagos ordinarios de compras ya causadas y las CxP manuales
+quedan fuera del circuito de aprobación del pago previo.
+
+### Aprobación por intento
 
 1. **Identificar la deuda para una solicitud nueva.** Resolver el tenant desde la
    sesión. Exigir OC elegible, sin baja, `facturada` o `cerrada`, con `bill_id` y `purchase_order_id` recíprocos,
@@ -388,7 +408,7 @@ La decisión resuelve la pregunta de §14. Los controles siguientes son una
    Comparar los campos normalizados en el servidor, sin confiar en una marca
    de aprobación o una huella declarada por la pantalla.
 3. **Decidir.** Registrar solicitud, aprobación, rechazo o revocación con identidad
-   interna, fecha, motivo y versión. Se propone separar solicitante y aprobador.
+   interna, fecha, motivo y versión. Solicitante y aprobador deben ser distintos.
    Aprobar habilita una sola ejecución de ese intento y conserva los permisos
    habituales del ejecutor. Rechazo, revocación, cambio de datos o de saldo
    invalidan la ejecución y obligan a solicitar de nuevo. Un segundo abono
@@ -398,7 +418,7 @@ La decisión resuelve la pregunta de §14. Los controles siguientes son una
    el recibo de la OP, el estado del asiento del pago y la causación de la deuda.
    Si falta respuesta, ofrece recuperar el mismo intento antes de iniciar otro.
 
-### Escritura y concurrencia propuestas
+### Escritura y concurrencia
 
 - En una única transacción comprobar identidad, permisos efectivos y tenant.
   Cuando intervenga la OC, tomar primero la OC y luego la CxP, como en 0579.
@@ -433,7 +453,7 @@ La decisión resuelve la pregunta de §14. Los controles siguientes son una
   bajo el mismo bloqueo del intento. Si el pago confirmó, solo cabe la anulación
   auditada. El pago vigente impide anular la CxP.
 
-### Seguimiento propuesto hasta regularización
+### Seguimiento hasta regularización
 
 - Mantener un registro por excepción, consultable desde Compras y Tesorería,
   independiente de los listados de saldo abierto. Conservar los IDs de aprobación,
@@ -453,7 +473,7 @@ La decisión resuelve la pregunta de §14. Los controles siguientes son una
   la misma causación. Un asiento íntegro ya existente puede verificarse aun con
   el período cerrado.
 
-### Aceptación propuesta con datos ficticios
+### Criterios de aceptación con datos ficticios
 
 | Prueba | Resultado exigido |
 | --- | --- |
@@ -464,16 +484,77 @@ La decisión resuelve la pregunta de §14. Los controles siguientes son una
 | Fallo al persistir la excepción, fallo del asiento de la OP y cierre antes de causar | El primero revierte el pago. Los otros conservan recibo y seguimiento, también tras liquidar. Recuperar sin mover fechas ni duplicar asientos. |
 | Aislamiento y regresión | Denegar lectura o escritura cruzada, cuenta inválida y origen dudoso. Comprobar pago ordinario ya causado, CxP manual, legado, anulación de OP y exclusión de anticipos. |
 
-**Por definir antes de implementar.** Acordar quién solicita, aprueba y hace
-seguimiento, la separación de funciones, los soportes exigibles, si habrá topes,
-vigencia o plazos de escalamiento, y el tratamiento de solicitudes nuevas con el
-período ya cerrado. Proponemos dejar estas últimas en revisión mientras se acuerda
-el criterio. La implementación requiere revisar el contrato con SDD-0489 y fijar
-sus rutas y pruebas antes de modificar escritores.
+### Integración en Tesorería y salida
 
-El alcance de esta adenda documental se limita a
-`docs/specs/0071-orden-compra-purchase-order/spec.md` y
-`.agents/handoffs/compras-pago-previo-diseno.md`.
+| Paso | Contrato |
+| --- | --- |
+| Consultar la CxP | `purchase_payment_context` distingue una compra pendiente del flujo ordinario y de un caso que requiere revisión. |
+| Solicitar desde la CxP | `request_purchase_payment` registra el importe y la cuenta pagadora, el motivo y la referencia interna del soporte. |
+| Revisar y decidir | `list_purchase_payment_requests` devuelve el seguimiento. `decide_purchase_payment` fija la decisión y el motivo. |
+| Confirmar o recuperar | `execute_purchase_payment` consume una aprobación y recupera la OP por intento. Ante incertidumbre, la consulta por intento permite buscar el resultado sin repetir la escritura. |
+| Regularizar | `post_purchase_payment` verifica o asienta la OP. La causación de la CxP se recupera por la OC original con 0579. |
+
+Usar referencias internas breves. No guardar datos bancarios completos ni
+identificadores de clientes en el motivo o el soporte. La empresa debe
+designar responsables y acordar soportes y plazos de escalamiento. Este
+corte no introduce límites adicionales, vencimiento automático ni
+reapertura de períodos. Un cierre contable detiene las nuevas excepciones
+afectadas y conserva el seguimiento de las registradas.
+
+**Secuencia de publicación.** Revisar la 0584 con la 0577, la 0579, la 0582
+y el escritor de 0468/0533 presentes. Ensayar en PostgreSQL y PostgREST
+aislados antes del corte. Tras aprobación nominal y lectura previa sin
+deriva, aplicar la migración en transacción, verificar registro y recargar
+el esquema de PostgREST antes de publicar el código. Mantener la pausa de
+§13 durante el cambio de escritor si corresponde. Una versión anterior de
+Studio no debe poder pagar una obligación pendiente por la vía ordinaria.
+Con la API indisponible, marcar el seguimiento como no disponible y
+revisar el intento original. No recurrir a otro pago. Si se revierte la web,
+conservar las guardas, las decisiones, los recibos y los pendientes en la base.
+La reversión de datos o la desactivación de los controles requiere revisión
+específica. Verificar por separado cualquier activación de compras nuevas.
+
+**Recorrido local de aceptación.** En un árbol de Windows con dependencias
+instaladas y sin configuración de servicios, indicar la distribución
+portátil de PostgreSQL 17 y el ejecutable de PostgREST 14.
+
+```powershell
+python -B -X utf8 scripts/qa/pago-previo-studio/recorrido.py --pg-root $pgRoot --postgrest-bin $postgrestBin
+```
+
+El recorrido crea un clúster temporal y usa datos ficticios. Comprueba en
+Chromium la separación de solicitante y aprobador, la visibilidad de la
+excepción en el perfil de supervisión y los dos asientos. Usa Auth simulado
+y extensiones de plataforma sustituidas por el laboratorio. Guarda las capturas únicamente en un directorio temporal nuevo fuera del repositorio. El resultado
+observado y los límites de cada comprobación figuran en el handoff.
+
+### Archivos permitidos para §15
+
+- `docs/specs/0071-orden-compra-purchase-order/spec.md`
+- `docs/specs/0489-carrera-pago-proveedor/spec.md`
+- `app/studio/(app)/tesoreria/page.tsx`
+- `app/studio/(app)/tesoreria/_components/BillDrawer.tsx`
+- `app/studio/(app)/tesoreria/_components/TesoreriaClient.tsx`
+- `app/studio/(app)/tesoreria/_components/PagosPrevios.tsx`
+- `app/studio/(app)/tesoreria/_components/PagosPrevios.test.tsx`
+- `app/studio/(app)/tesoreria/pagos-previos-actions.ts`
+- `app/studio/(app)/tesoreria/__tests__/pagos-previos.test.ts`
+- `lib/studio/treasury/pagos-previos.ts`
+- `lib/studio/treasury/types.ts`
+- `lib/studio/treasury/bill-queries.ts`
+- `supabase/migrations/0584_pago_previo_compra.sql`
+- `supabase/tests/0584_pago_previo_compra.test.sql`
+- `supabase/migrations-baseline.json`
+- `supabase/pending-migration-symbol-declarations.json`
+- `scripts/qa/pago-previo-compra/replay_native.py`
+- `scripts/qa/pago-previo-compra/fixture.sql`
+- `scripts/qa/pago-previo-studio/recorrido.py`
+- `scripts/qa/pago-previo-studio/fixture.sql`
+- `scripts/qa/pago-previo-studio/browser.mjs`
+- `.agents/handoffs/compras-pago-previo-diseno.md`
+- `.agents/handoffs/pago-previo-sql.md`
+- `.agents/handoffs/pago-previo-studio.md`
+- `.agents/handoffs/compras-pago-previo-implementacion.md`
 
 ## Cierre del registro de producción
 

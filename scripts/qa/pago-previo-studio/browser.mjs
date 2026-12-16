@@ -1,0 +1,144 @@
+// SDD-0071 §15. Todas las identidades y servicios pertenecen al laboratorio local.
+import { chromium, expect } from "@playwright/test";
+import { readFileSync } from "node:fs";
+
+import { join } from "node:path";
+
+const { fase, directorio, studio, api, cookie, identidades } = JSON.parse(readFileSync(0, "utf8"));
+for (const url of [studio, api]) {
+  expect(url).toMatch(/^http:\/\/127\.0\.0\.1:\d+$/);
+}
+const browser = await chromium.launch({ headless: true });
+
+async function sesion(actor, comprobar) {
+  const { id, jwt } = identidades[actor];
+  const context = await browser.newContext({ serviceWorkers: "block", locale: "es-VE" });
+  try {
+    await context.route("**/*", (route) => {
+      const { origin } = new URL(route.request().url());
+      return origin === studio || origin === api ? route.continue() : route.abort();
+    });
+    const session = {
+      access_token: jwt, refresh_token: "recarga-ficticia", token_type: "bearer",
+      expires_at: JSON.parse(Buffer.from(jwt.split(".")[1], "base64url").toString("utf8")).exp,
+      user: { id, aud: "authenticated", email: actor + "@fixture.invalid", app_metadata: {}, user_metadata: {} },
+    };
+    await context.addCookies([{
+      url: studio, name: cookie, value: "base64-" + Buffer.from(JSON.stringify(session)).toString("base64url"),
+    }]);
+    const page = await context.newPage();
+    const errores = [];
+    page.on("pageerror", (error) => errores.push(error.name));
+    page.setDefaultTimeout(20_000);
+    const url = studio + "/studio/tesoreria";
+    const respuesta = await page.goto(url, { waitUntil: "load", timeout: 130_000 });
+    expect(respuesta?.status()).toBe(200);
+    expect(page.url()).toBe(url);
+    await comprobar(page);
+    expect(errores).toEqual([]);
+    console.log("CHROMIUM_OK", fase, actor);
+  } finally {
+    await context.close();
+  }
+}
+
+function boton(elemento, name) {
+  return elemento.getByRole("button", { name, exact: true });
+}
+
+async function abrir(control, destino) {
+  // Solo en la navegación inicial de lectura por la hidratación de Next.
+  // Las decisiones, el registro de pago y los asientos se pulsan una sola vez.
+  await expect(async () => {
+    if (await destino.isVisible()) return;
+    await control.click({ timeout: 3000 });
+    await expect(destino).toBeVisible({ timeout: 2500 });
+  }).toPass({ timeout: 25_000 });
+}
+
+function detalle(page) {
+  return page.getByRole("dialog", { name: "Seguimiento del pago" });
+}
+
+async function revisar(page, estado, supervisor = false) {
+  const fila = page.locator("article").filter({ hasText: "CA9584" });
+  await abrir(page.getByText("Pagos previos", { exact: true }), fila);
+  await expect(fila).toContainText(estado);
+  await expect(fila).toContainText(/Hoy|Hace \d+ días?/);
+  if (estado === "Falta asiento de la deuda" || estado === "Regularizada") {
+    await expect(fila).toContainText(/OP-\d+/);
+    await expect(fila).toContainText(/Saldo\s*[$]?\s*0([.,]00)?/);
+  }
+  if (supervisor) {
+    const filtro = page.getByRole("checkbox", { name: "Solo pendientes" });
+    await expect(filtro).not.toBeChecked();
+    await filtro.check();
+    if (estado === "Regularizada") {
+      await expect(fila).toHaveCount(0);
+      await expect(page.getByText(/No hay .*en esta página/)).toBeVisible();
+      await filtro.uncheck();
+      await expect(fila).toContainText("Regularizada");
+    } else {
+      await expect(fila).toContainText("Falta asiento de la deuda");
+      await page.getByRole("region", { name: "Pagos previos al asiento de la deuda" })
+        .screenshot({ path: join(directorio, "seguimiento.png") });
+    }
+  }
+  await boton(fila, "Revisar solicitud").click();
+  const panel = detalle(page);
+  await expect(panel).toContainText(estado);
+  await expect(panel).toContainText("QA-0584");
+  return panel;
+}
+
+try {
+  if (fase === "solicitud") {
+    await sesion("solicita", async (page) => {
+      const pagar = boton(page, "Registrar pago");
+      await abrir(page.getByRole("button", { name: /CXP-\d+/ }), pagar);
+      await pagar.click();
+      await page.getByLabel("Motivo de la excepción").fill("Prueba de pago total antes del asiento");
+      await page.getByLabel("Referencia del soporte").fill("QA-0584");
+      await boton(page, "Solicitar aprobación").click();
+      const panel = detalle(page);
+      await expect(panel).toContainText("Por aprobar", { timeout: 20_000 });
+      await expect(boton(panel, "Aprobar")).toHaveCount(0);
+      await expect(boton(panel, "Registrar pago aprobado")).toHaveCount(0);
+    });
+  } else if (fase === "pago") {
+    await sesion("aprueba", async (page) => {
+      const panel = await revisar(page, "Por aprobar");
+      await panel.getByLabel("Motivo de la decisión").fill("Soporte ficticio verificado por otra persona");
+      await boton(panel, "Aprobar").click();
+      await expect(panel).toContainText("Aprobada");
+    });
+    await sesion("solicita", async (page) => {
+      const panel = await revisar(page, "Aprobada");
+      await boton(panel, "Registrar pago aprobado").click();
+      await boton(page, "Confirmar registro").click();
+      await expect(panel).toContainText("Falta asiento de la deuda", { timeout: 20_000 });
+      await expect(panel.getByText("Asentado", { exact: true })).toHaveCount(1);
+    });
+    await sesion("supervisa", async (page) => {
+      const panel = await revisar(page, "Falta asiento de la deuda", true);
+      await panel.screenshot({ path: join(directorio, "detalle.png") });
+      await expect(panel.getByText("Pendiente", { exact: true })).toHaveCount(1);
+      await expect(panel.getByText("Asentado", { exact: true })).toHaveCount(1);
+      await expect(boton(panel, "Registrar pago aprobado")).toHaveCount(0);
+    });
+  } else {
+    expect(fase).toBe("cierre");
+    await sesion("solicita", async (page) => {
+      const panel = await revisar(page, "Falta asiento de la deuda");
+      await boton(panel, "Registrar asiento de la deuda").click();
+      await expect(panel).toContainText("Regularizada", { timeout: 20_000 });
+    });
+    await sesion("supervisa", async (page) => {
+      const panel = await revisar(page, "Regularizada", true);
+      await expect(panel.getByText("Asentado", { exact: true })).toHaveCount(2);
+      await expect(boton(panel, "Registrar pago aprobado")).toHaveCount(0);
+    });
+  }
+} finally {
+  await browser.close();
+}

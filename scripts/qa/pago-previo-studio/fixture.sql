@@ -1,0 +1,44 @@
+-- Datos desechables. El runner comprueba el directorio exacto del clúster local.
+begin;
+do $$
+begin
+  if current_database() <> 'dtd_pago_0582_lab'
+     or inet_server_addr() is distinct from '127.0.0.1'::inet
+     or current_setting('data_directory') is distinct from current_setting('dtd.qa_data_dir') then
+    raise exception 'Esta semilla requiere el clúster efímero verificado del ensayo';
+  end if;
+end;
+$$;
+create function pg_temp.ficticio(etiqueta text) returns uuid language sql immutable as $$
+  select md5('oc-cxp-esquema-real:' || etiqueta)::uuid
+$$;
+
+insert into public.tenants(id, slug, display_name) values
+  (pg_temp.ficticio('empresa'), 'pagos-previos-qa', 'Compras ficticias');
+insert into auth.users(id, email)
+select pg_temp.ficticio(actor), actor || '@fixture.invalid'
+from unnest(array['solicita','aprueba','supervisa']) actor;
+insert into public.user_profiles(user_id, locale)
+select pg_temp.ficticio(actor), 'es-VE'
+from unnest(array['solicita','aprueba','supervisa']) actor
+on conflict (user_id) do nothing;
+insert into public.user_tenants(user_id, tenant_id, role, region) values
+  (pg_temp.ficticio('solicita'), pg_temp.ficticio('empresa'), 'admin', 've'),
+  (pg_temp.ficticio('aprueba'), pg_temp.ficticio('empresa'), 'admin', 've'),
+  (pg_temp.ficticio('supervisa'), pg_temp.ficticio('empresa'), 'accounting', 've');
+insert into public.platform_admins(user_id) values (pg_temp.ficticio('supervisa'));
+
+insert into public.suppliers(id, tenant_id, supplier_code, name) values
+  (pg_temp.ficticio('proveedor'), pg_temp.ficticio('empresa'), 'PRV-0001', 'Proveedor de laboratorio');
+insert into public.accounts(id, tenant_id, code, name, type, qbo_type, is_postable) values
+  (pg_temp.ficticio('costo'), pg_temp.ficticio('empresa'), '5.12', 'Costo ficticio', 'CGS', null, true),
+  (pg_temp.ficticio('control'), pg_temp.ficticio('empresa'), '2.1.1', 'Control CxP ficticio', 'P', null, true),
+  (pg_temp.ficticio('banco'), pg_temp.ficticio('empresa'), '1.9.584', 'Banco ficticio', 'A', 'Bank', true);
+insert into public.purchase_orders(id, tenant_id, purchase_order_code, supplier_name, status, total_cost_usd, bill_origin_ready)
+values (pg_temp.ficticio('compra'), pg_temp.ficticio('empresa'), 'CA9584', 'Proveedor de laboratorio', 'recibida', 42, true);
+set local role authenticated;
+select set_config('request.jwt.claim.sub', pg_temp.ficticio('solicita')::text, true);
+select public.receive_purchase_order_and_create_bill(
+  pg_temp.ficticio('compra'), pg_temp.ficticio('proveedor'), pg_temp.ficticio('costo'), null::date
+);
+commit;
