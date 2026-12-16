@@ -156,7 +156,7 @@ interface FilaRespuesta {
 
 function base(opciones: {
   respuestas?: FilaRespuesta[];
-  registrar?: (args: Record<string, unknown>) => string;
+  registrar?: (args: Record<string, unknown>) => string | Awaited<ReturnType<Rpc>>;
   /** Cuántos intentos devuelve `chatwoot_portal_adjunto_fallo` (lo que ya lleva el adjunto + 1). */
   intentos?: number;
   tandas?: Record<string, unknown>[][];
@@ -173,8 +173,10 @@ function base(opciones: {
         return { data: [respuestas.shift() ?? { resultado: "duplicado" }], error: null };
       case "chatwoot_portal_adjunto_fallo":
         return { data: opciones.intentos ?? 1, error: null };
-      case "chatwoot_portal_adjunto_registrar":
-        return { data: opciones.registrar ? opciones.registrar(args) : "registrado", error: null };
+      case "chatwoot_portal_adjunto_registrar": {
+        const resultado = opciones.registrar ? opciones.registrar(args) : "registrado";
+        return typeof resultado === "string" ? { data: resultado, error: null } : resultado;
+      }
       case "chatwoot_portal_tomar":
         if (opciones.tomarSinTope && "p_max_videos" in args) return { data: null, error: { code: "PGRST202" } };
         return { data: tandas.shift() ?? [], error: null };
@@ -246,7 +248,7 @@ beforeEach(async () => {
   api.crearConversacionPortal.mockResolvedValue({ ok: true, data: CONV });
   api.crearMensajeEntrante.mockResolvedValue({ ok: true, data: 501 });
   api.crearMensajeEntranteConArchivos.mockResolvedValue({ ok: true, data: 502 });
-  archivosBase.archivosDeMensajes.mockResolvedValue([]);
+  archivosBase.archivosDeMensajes.mockReset().mockResolvedValue([]);
   push.notifyClientReplyPush.mockResolvedValue(undefined);
   PNG ??= new Uint8Array(await sharp({ create: { width: 4, height: 4, channels: 3, background: "#123456" } }).png().toBuffer());
   JPEG_CON_EXIF ??= new Uint8Array(
@@ -407,9 +409,86 @@ describe("la vuelta con archivos (§4.5)", () => {
   it("si otro intento ya lo registró, borra su copia y no deja nota", async () => {
     servidor.set(blobUrl("a.png"), archivo(PNG));
     const admin = base({ respuestas: [insertadoCaso()], registrar: () => "ya_estaba" });
+    archivosBase.archivosDeMensajes.mockResolvedValueOnce([
+      { mensajeId: MENSAJE_STUDIO, ruta: `${T1}/${HILO}/${MENSAJE_STUDIO}/otro.png`, vencido: false },
+    ]);
     await escribirRespuestaPortal(admin, cfg(), CONV, respuesta({ attachments: [adjunto(77, "a.png")] }));
     expect(dep.objetos.size).toBe(0);
     expect(api.crearNotaPrivada).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["respuesta perdida", { data: null, error: { code: "INCIERTO" } }],
+    ["resultado vacío", { data: null, error: null }],
+    ["duplicado de la misma ruta", { data: "ya_estaba", error: null }],
+  ] as const)("conserva el archivo confirmado tras %s y avisa solo una vez", async (_caso, resultado) => {
+    servidor.set(blobUrl("factura.pdf"), archivo(PDF));
+    const m = respuesta({ content: "", attachments: [adjunto(77, "factura.pdf", { file_type: "file" })] });
+    const admin = base({
+      respuestas: [{ resultado: "sin_texto", hilo_id: HILO, acepta_archivos: true }, insertadoCaso()],
+      registrar: ({ p_storage_path }) => {
+        archivosBase.archivosDeMensajes.mockResolvedValueOnce([
+          { mensajeId: MENSAJE_STUDIO, ruta: p_storage_path, vencido: false },
+        ]);
+        return resultado;
+      },
+    });
+    await escribirRespuestaPortal(admin, cfg(), CONV, m);
+    expect(archivosBase.archivosDeMensajes).toHaveBeenCalledWith(admin, { tenantId: T1, mensajeIds: [MENSAJE_STUDIO] });
+    const [registro] = llamadasA(admin, "chatwoot_portal_adjunto_registrar");
+    expect(dep.objetos.get(String(registro.p_storage_path))).toEqual(PDF);
+    expect(dep.borrar).not.toHaveBeenCalled();
+    expect(api.crearNotaPrivada).not.toHaveBeenCalled();
+    const siguiente = base({ respuestas: [insertadoCaso({ resultado: "duplicado", adjuntos_ya: [77] })] });
+    await escribirRespuestaPortal(siguiente, cfg(), CONV, m);
+    expect(llamadasA(siguiente, "chatwoot_portal_adjunto_registrar")).toHaveLength(0);
+    expect(dep.subir).toHaveBeenCalledTimes(1);
+    expect(push.notifyClientReplyPush).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ["error de alta y lectura fallida", { data: null, error: { code: "INCIERTO" } }, null],
+    ["respuesta vacía", { data: [], error: null }, []],
+    ["resultado desconocido", { data: "otro", error: null }, []],
+    ["respuesta contradictoria", { data: ["videos", "registrado"], error: null }, []],
+    ["duplicado sin lectura", { data: "ya_estaba", error: null }, null],
+  ] as const)("deja el objeto para reintento ante %s", async (_caso, resultado, lectura) => {
+    servidor.set(blobUrl("a.png"), archivo(PNG));
+    const admin = base({ respuestas: [insertadoCaso()], registrar: () => resultado });
+    archivosBase.archivosDeMensajes.mockResolvedValueOnce(lectura);
+    await expect(escribirRespuestaPortal(admin, cfg(), CONV, respuesta({ attachments: [adjunto(77, "a.png")] })))
+      .rejects.toThrow("adjunto");
+    expect(dep.objetos.size).toBe(1);
+    expect(dep.borrar).not.toHaveBeenCalled();
+    expect(api.crearNotaPrivada).not.toHaveBeenCalled();
+  });
+
+  it("una lectura con otra ruta, otro mensaje o fila vencida no confirma un alta incierta", async () => {
+    servidor.set(blobUrl("a.png"), archivo(PNG));
+    const admin = base({
+      respuestas: [insertadoCaso()],
+      registrar: ({ p_storage_path }) => {
+        archivosBase.archivosDeMensajes.mockResolvedValueOnce([
+          { mensajeId: MENSAJE_STUDIO, ruta: "otra", vencido: false },
+          { mensajeId: "otro", ruta: p_storage_path, vencido: false },
+          { mensajeId: MENSAJE_STUDIO, ruta: p_storage_path, vencido: true },
+        ]);
+        return { data: null, error: { code: "INCIERTO" } };
+      },
+    });
+    await expect(escribirRespuestaPortal(admin, cfg(), CONV, respuesta({ attachments: [adjunto(77, "a.png")] })))
+      .rejects.toThrow("adjunto");
+    expect(dep.borrar).not.toHaveBeenCalled();
+    expect(dep.objetos.size).toBe(1);
+  });
+
+  it("un rechazo explícito por mensaje ausente retira la copia y solicita reintento", async () => {
+    servidor.set(blobUrl("a.png"), archivo(PNG));
+    const admin = base({ respuestas: [insertadoCaso()], registrar: () => "sin_mensaje" });
+    await expect(escribirRespuestaPortal(admin, cfg(), CONV, respuesta({ attachments: [adjunto(77, "a.png")] })))
+      .rejects.toThrow("adjunto_sin_mensaje");
+    expect(dep.objetos.size).toBe(0);
+    expect(archivosBase.archivosDeMensajes).not.toHaveBeenCalled();
   });
 
   it("el segundo video lo rechaza la base: se borra y queda la nota «un solo video»", async () => {
