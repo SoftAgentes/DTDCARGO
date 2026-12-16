@@ -376,3 +376,9 @@ Rutas del ajuste
 - `app/studio/(app)/contabilidad/__tests__/conciliacion-abrir.test.tsx`
 - `app/studio/(app)/contabilidad/_components/StatementDrawer.tsx`
 - `docs/specs/0105-conciliacion-bancaria/spec.md`
+
+## Cierre del registro de producción
+
+La 0583 de Conciliación y Diario quedó aplicada el 15 de diciembre de 2026 a las 22:17:24 UTC. El cierre verifica el registro del servidor y sella el SQL sin modificarlo.
+
+[Registro de verificación de las migraciones contables](../../../.agents/handoffs/cierre-ledger-contable-0577-0583.md).
