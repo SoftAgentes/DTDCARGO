@@ -5,7 +5,7 @@ import { CARACAS_TIME_ZONE } from "@/lib/shared/fechas-caracas";
 /**
  * GastosClient — orquestador del módulo Gastos (SDD-0039 · Parte B).
  *
- * - Tabs por scope (Por contenedor / Operativos) sincronizadas con ?scope=
+ * - Tabs por scope (Por embarque / Operativos) sincronizadas con ?scope=
  * - Toolbar: search debounced (?q=) + filtro de mes (?month=) + "+ Nuevo gasto"
  * - Tabla de gastos con highlight tras crear/editar
  * - Drawer 2-pasos (ExpenseDrawer) en modo alta o edición
@@ -33,7 +33,7 @@ import {
   type Expense,
   type ExpenseScope,
 } from "@/lib/studio/expense-types";
-import type { ShipmentPick } from "@/lib/studio/expense-queries";
+import type { ExpenseContainerPicker, ShipmentPick } from "@/lib/studio/expense-queries";
 import type { ActiveAlertRow } from "@/lib/studio/expense-alerts-types";
 import { resolveExpenseAlertAction, exportExpensesCsvAction } from "../actions";
 import { ExpenseDrawer } from "./ExpenseDrawer";
@@ -43,6 +43,8 @@ import { DateField } from "@/app/studio/_components/ui/DateField";
 interface Props {
   expenses: Expense[];
   shipments: ShipmentPick[];
+  containerPicker?: ExpenseContainerPicker | null;
+  generalAvailable?: boolean;
   scope: ExpenseScope;
   month?: string;
   search?: string;
@@ -63,6 +65,8 @@ type DrawerState =
 export function GastosClient({
   expenses,
   shipments,
+  containerPicker = null,
+  generalAvailable = false,
   scope,
   month,
   search,
@@ -126,7 +130,7 @@ export function GastosClient({
     }
   };
 
-  // Mapa shipment_id → code para la columna "Contenedor".
+  // Mapa shipment_id → code para la columna "Embarque".
   const shipmentCodeById = new Map(shipments.map((s) => [s.id, s.code]));
 
   const pushParams = (next: { scope?: ExpenseScope; q?: string; month?: string }) => {
@@ -161,7 +165,7 @@ export function GastosClient({
     pushParams({ scope: s });
   };
 
-  const onSaved = (info: { code?: string }) => {
+  const onSaved = (info: { code?: string; scope: ExpenseScope }) => {
     const wasEdit = drawer?.mode === "edit";
     setDrawer(null);
     if (info.code) {
@@ -173,6 +177,7 @@ export function GastosClient({
       const sp = new URLSearchParams(params.toString());
       sp.delete("new_expense");
       sp.set("highlight", info.code);
+      sp.set("scope", info.scope);
       sp.set("hl-tone", wasEdit ? "success" : "warm");
       router.replace(`${pathname}?${sp.toString()}`, { scroll: false });
     }
@@ -200,6 +205,9 @@ export function GastosClient({
         className="studio-tabs"
         style={{ marginBottom: 16 }}
       >
+        {generalAvailable && (
+          <ScopeTab active={scope === "container"} label={t("expenses.tab.container")} onClick={() => switchScope("container")} />
+        )}
         <ScopeTab
           active={scope === "shipment"}
           label={t("expenses.tab.shipment")}
@@ -275,16 +283,12 @@ export function GastosClient({
           title={
             hasSearch
               ? t("expenses.empty.filtered")
-              : scope === "shipment"
-                ? t("expenses.empty.shipment_title")
-                : t("expenses.empty.external_title")
+              : t(`expenses.empty.${scope}_title`)
           }
           description={
             hasSearch
               ? ""
-              : scope === "shipment"
-                ? t("expenses.empty.shipment_desc")
-                : t("expenses.empty.external_desc")
+              : t(`expenses.empty.${scope}_desc`)
           }
           action={
             !hasSearch ? (
@@ -304,6 +308,7 @@ export function GastosClient({
           scope={scope}
           locale={locale}
           shipmentCodeById={shipmentCodeById}
+          containerLabels={new Map(containerPicker?.containers.map(({ id, label }) => [id, label]))}
           flashClassFor={flashClassFor}
           onEdit={(expense) => setDrawer({ mode: "edit", expense })}
           canVoidExpense={canVoidExpense}
@@ -315,6 +320,8 @@ export function GastosClient({
           onClose={closeDrawer}
           onSaved={onSaved}
           shipments={shipments}
+          containerPicker={containerPicker}
+          generalAvailable={generalAvailable}
           fxPrefill={fxPrefill}
           defaultScope={scope}
           forceScope={drawer.mode === "create" ? drawer.forceScope : undefined}
@@ -461,6 +468,7 @@ function ExpensesTable({
   scope,
   locale,
   shipmentCodeById,
+  containerLabels,
   flashClassFor,
   onEdit,
   canVoidExpense,
@@ -469,14 +477,15 @@ function ExpensesTable({
   scope: ExpenseScope;
   locale: import("@/lib/i18n").Locale;
   shipmentCodeById: Map<string, string>;
+  containerLabels: Map<string, string>;
   flashClassFor: (id: string) => string;
   onEdit: (expense: Expense) => void;
   canVoidExpense: boolean;
 }) {
   const t = useT();
-  const isShipment = scope === "shipment";
+  const hasDestination = scope !== "external";
   // code+date | [shipment] | category | note | amount | usd | method | receipt | actions
-  const cols = isShipment
+  const cols = hasDestination
     ? "130px 130px 130px minmax(160px, 1.4fr) 110px 110px 100px 70px 50px"
     : "130px 130px minmax(180px, 1.6fr) 110px 110px 100px 70px 50px";
 
@@ -506,7 +515,7 @@ function ExpensesTable({
         }}
       >
         <span>{t("expenses.table.col_code")}</span>
-        {isShipment && <span>{t("expenses.table.col_shipment")}</span>}
+        {hasDestination && <span>{t(scope === "container" ? "expenses.table.col_container" : "expenses.table.col_shipment")}</span>}
         <span>{t("expenses.table.col_category")}</span>
         <span>{t("expenses.table.col_note")}</span>
         <span style={{ textAlign: "right" }}>{t("expenses.table.col_amount")}</span>
@@ -520,9 +529,11 @@ function ExpensesTable({
         <ExpenseRow
           key={r.id}
           row={r}
-          isShipment={isShipment}
+          hasDestination={hasDestination}
           locale={locale}
-          shipmentCode={r.shipment_id ? shipmentCodeById.get(r.shipment_id) : undefined}
+          destinationLabel={r.scope === "container"
+            ? containerLabels.get(r.expense_consolidation_id ?? "") ?? t("expenses.field.container_retained")
+            : (r.shipment_id ? shipmentCodeById.get(r.shipment_id) : undefined)}
           cols={cols}
           hasBorderTop={i > 0}
           flashClass={flashClassFor(r.expense_code)}
@@ -536,9 +547,9 @@ function ExpensesTable({
 
 function ExpenseRow({
   row,
-  isShipment,
+  hasDestination,
   locale,
-  shipmentCode,
+  destinationLabel,
   cols,
   hasBorderTop,
   flashClass,
@@ -546,9 +557,9 @@ function ExpenseRow({
   canVoidExpense,
 }: {
   row: Expense;
-  isShipment: boolean;
+  hasDestination: boolean;
   locale: import("@/lib/i18n").Locale;
-  shipmentCode?: string;
+  destinationLabel?: string;
   cols: string;
   hasBorderTop: boolean;
   flashClass: string;
@@ -588,17 +599,17 @@ function ExpenseRow({
         </span>
       </div>
 
-      {/* Contenedor */}
-      {isShipment && (
+      {/* Destino */}
+      {hasDestination && (
         <span style={{ minWidth: 0 }}>
-          {shipmentCode ? (
+          {destinationLabel ? (
             <code
               style={{
                 font: "700 11px/1 var(--f-mono)",
                 color: "var(--ink)",
               }}
             >
-              {shipmentCode}
+              {destinationLabel}
             </code>
           ) : (
             <span style={{ color: "var(--ink-soft)" }}>—</span>

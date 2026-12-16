@@ -5,6 +5,22 @@ allowBuilds:
   sharp: true
   unrs-resolver: true
 
+# SDD-0656: parches oficiales de Next.js del 15-12-2026 antes de cumplir
+# la espera por antigüedad. Las excepciones solo cubren estas versiones.
+minimumReleaseAgeExclude:
+  - '@next/env@16.5.2'
+  - '@next/eslint-plugin-next@16.5.2'
+  - '@next/swc-darwin-arm64@16.5.2'
+  - '@next/swc-darwin-x64@16.5.2'
+  - '@next/swc-linux-arm64-gnu@16.5.2'
+  - '@next/swc-linux-arm64-musl@16.5.2'
+  - '@next/swc-linux-x64-gnu@16.5.2'
+  - '@next/swc-linux-x64-musl@16.5.2'
+  - '@next/swc-win32-arm64-msvc@16.5.2'
+  - '@next/swc-win32-x64-msvc@16.5.2'
+  - eslint-config-next@16.5.2
+  - next@16.5.2
+
 # Cierre de advisories transitivos. pnpm 11 resuelve overrides desde el
 # workspace root, no desde el manifest del paquete.
 overrides:

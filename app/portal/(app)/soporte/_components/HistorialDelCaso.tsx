@@ -10,8 +10,12 @@ export function HistorialDelCaso({ id, antes, mensajes }: {
     antes?: CursorDelHilo;
     mensajes: MensajeDelCaso[] | null;
 }) {
-    const visibles = mensajes?.slice(-MENSAJES_POR_PAGINA) ?? [];
-    const primero = visibles[0];
+    // El cursor pertenece al tramo original. Ocultar reservas no debe cortar la paginación.
+    const tramo = mensajes?.slice(-MENSAJES_POR_PAGINA) ?? [];
+    const primero = tramo[0];
+    const visibles = tramo.filter((m) =>
+      m.direccion !== "in" || m.cuerpo.trim() !== "" || m.archivos.length > 0 || m.archivosNoDisponibles,
+    );
     const url = (c: CursorDelHilo) => `?${new URLSearchParams({ antes: c.enviadoEn, mensaje: c.id })}`;
     const recientes = `/portal/soporte/caso/${id}`;
     const clase = "inline-flex min-h-[44px] items-center font-semibold text-accion-text hover:underline focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[var(--color-ink)]";

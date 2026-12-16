@@ -7,13 +7,12 @@
  *    rechaza qty≤0 / costo<0; descarta filas vacías.
  *  - computeTotalCost / itemLineTotal: suma de ítems = total_cost_usd.
  *  - status lifecycle: canTransition (grafo), isTerminalStatus, canReceive.
- *  - buildBillPayloadFromPo: mapeo OC→Bill (reference=código OC, total, supplier).
+ *  - Contrato estricto de recepción con CxP por RPC.
  *  - formato del código OC-YYYY-NNNN.
  */
 
 import { describe, it, expect } from "vitest";
 import {
-  buildBillPayloadFromPo,
   canReceive,
   canTransition,
   computeTotalCost,
@@ -26,6 +25,8 @@ import {
   purchaseOrderStatusLabel,
   purchaseOrderStatusTone,
   validatePurchaseOrderInput,
+  validateReceivePurchaseOrder,
+  parsePurchaseOrderReceipt,
 } from "../types";
 
 // ── validatePurchaseOrderInput ─────────────────────────────────
@@ -204,57 +205,37 @@ describe("status lifecycle", () => {
 
 // ── mapeo OC → Bill ────────────────────────────────────────────
 
-describe("buildBillPayloadFromPo", () => {
-  it("arma el Bill con total de la compra, reference = código, proveedor de Tesorería", () => {
-    const payload = buildBillPayloadFromPo({
-      po: { purchase_order_code: "CA0007", total_cost_usd: 1234.5 },
-      tesorerySupplierId: "prv-9",
-      expenseAccountId: "acc-5.1",
-      issueDate: "2026-06-07",
+describe("contrato de recepción", () => {
+  const orderId = "c043ba79-1d64-4a19-a374-4aeb66ef09e8";
+  const supplierId = "653b965e-0374-4ba1-8527-71ec499ca277";
+  const expenseAccountId = "2141f874-65a3-46bd-96d4-21c6ca14bb26";
+  const options = { supplierId, expenseAccountId };
+  const response = { purchase_order_id: orderId, bill_id: supplierId, bill_code: "CXP-2026-0042", result: "created" };
+
+  it("el payload conserva el PRV explícito y delega la fecha omitida al servidor", () => {
+    expect(validateReceivePurchaseOrder(orderId.toUpperCase(), options)).toEqual({
+      p_order_id: orderId, p_supplier_id: supplierId, p_expense_account_id: expenseAccountId, p_due_date: null,
     });
-    expect(payload.supplierId).toBe("prv-9");
-    expect(payload.expenseAccountId).toBe("acc-5.1");
-    expect(payload.totalAmount).toBe(1234.5);
-    expect(payload.currency).toBe("USD");
-    expect(payload.fxRate).toBeNull();
-    expect(payload.reference).toBe("CA0007"); // trazabilidad Bill ← compra
-    expect(payload.shipmentId).toBeNull();
-    expect(payload.concept).toContain("CA0007");
   });
 
-  it("dueDate por default = issueDate (recibido = exigible)", () => {
-    const payload = buildBillPayloadFromPo({
-      po: { purchase_order_code: "CA0001", total_cost_usd: 100 },
-      tesorerySupplierId: "prv-1",
-      expenseAccountId: "acc",
-      issueDate: "2026-01-15",
-    });
-    expect(payload.issueDate).toBe("2026-01-15");
-    expect(payload.dueDate).toBe("2026-01-15");
+  it("rechaza IDs ausentes o inválidos, y una fecha que no existe", () => {
+    expect(validateReceivePurchaseOrder("orden", options)).toBeNull();
+    expect(validateReceivePurchaseOrder(orderId, { ...options, supplierId: "" })).toBeNull();
+    expect(validateReceivePurchaseOrder(orderId, { ...options, dueDate: "2026-02-30" })).toBeNull();
   });
 
-  it("dueDate explícito se respeta", () => {
-    const payload = buildBillPayloadFromPo({
-      po: { purchase_order_code: "CA0001", total_cost_usd: 100 },
-      tesorerySupplierId: "prv-1",
-      expenseAccountId: "acc",
-      issueDate: "2026-01-15",
-      dueDate: "2026-02-15",
+  it("traduce el recibo de la orden solicitada", () => {
+    expect(parsePurchaseOrderReceipt(response, orderId)).toEqual({
+      ok: true, orderId, billId: supplierId, billCode: "CXP-2026-0042", result: "created",
     });
-    expect(payload.dueDate).toBe("2026-02-15");
   });
 
-  it("redondea el total a 2 decimales", () => {
-    const payload = buildBillPayloadFromPo({
-      po: { purchase_order_code: "CA0001", total_cost_usd: 99.999 },
-      tesorerySupplierId: "prv-1",
-      expenseAccountId: "acc",
-    });
-    expect(payload.totalAmount).toBe(100);
+  it("rechaza un recibo de otra orden o con correlativo fuera del contrato", () => {
+    expect(parsePurchaseOrderReceipt(response, expenseAccountId)).toBeNull();
+    expect(parsePurchaseOrderReceipt({ ...response, bill_code: "OP-2026-0042" }, orderId)).toBeNull();
+    expect(parsePurchaseOrderReceipt({ ...response, bill_id: null }, orderId)).toBeNull();
   });
 });
-
-// ── código ─────────────────────────────────────────────────────
 
 describe("formatPurchaseOrderCode", () => {
   it("formato CANNNN con padding 4, sin año ni guiones (migr 0208)", () => {

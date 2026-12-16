@@ -12,8 +12,8 @@
  * tabla de archivos, que el cliente del portal no toca.
  *
  * El orden de un envío con archivos está en `lib/portal/soporte-casos/subida.ts`: revisar
- * los objetos, crear el mensaje, registrar los archivos. Un mensaje sin texto que se queda
- * sin archivos se borra.
+ * los objetos, crear el mensaje, registrar los archivos. La reserva vacía se conserva
+ * para recuperar el mismo intento hasta la purga de la 0576.
  */
 
 import { revalidatePath } from "next/cache";
@@ -28,7 +28,6 @@ import {
   archivosDeMensajes,
   completarMensajeVacio,
   crearCaso,
-  hiloDelCaso,
   mensajeDelIntento,
   responderCaso,
 } from "@/lib/portal/soporte-casos/base";
@@ -38,7 +37,6 @@ import { avisoAlCrear, avisoAlResponder, codigoDeError } from "@/lib/portal/sopo
 import { soporteCasosEncendido } from "@/lib/portal/soporte-casos/interruptor";
 import { esUuid, type Intento } from "@/lib/portal/soporte-casos/rutas";
 import {
-  deshacerMensajeVacio,
   emitirPermiso,
   intentoDelTexto,
   leerPedidos,
@@ -91,11 +89,13 @@ function anotar(codigo: string): void {
 }
 
 /** Lo que este intento ya dejó en la base, si es un reintento. */
-async function envioPrevio(admin: ReturnType<typeof createAdminClient>, intento: Intento): Promise<EnvioPrevio | null> {
+async function envioPrevio(admin: ReturnType<typeof createAdminClient>, intento: Intento): Promise<EnvioPrevio | null | "incierto"> {
   const mensaje = await mensajeDelIntento(admin, intento);
   if (!mensaje) return null;
-  const registrados =
-    (await archivosDeMensajes(admin, { tenantId: intento.tenantId, mensajeIds: [mensaje.mensajeId] })) ?? [];
+  const registrados = await archivosDeMensajes(admin, {
+    tenantId: intento.tenantId, mensajeIds: [mensaje.mensajeId], activosDelPortal: true,
+  });
+  if (!registrados) return "incierto";
   return {
     destino: { tenantId: intento.tenantId, hiloId: mensaje.hiloId, mensajeId: mensaje.mensajeId },
     registrados,
@@ -154,11 +154,13 @@ export async function crearCasoAction(_prev: CasoNuevoState, formData: FormData)
   if (!intentoId) return { error: COPY.errores.sinIntento };
   const intento: Intento = { tenantId: principal.tenantId, clienteId: principal.client.id, intento: intentoId };
 
+  const previo = await envioPrevio(admin, intento);
+  if (previo === "incierto") return { error: COPY.nuevo.noSeConfirmo };
   const preparacion = await prepararAdjuntos(
     deposito,
     intento,
     leerPedidos(formData.get("adjuntos")),
-    await envioPrevio(admin, intento),
+    previo,
   );
   if (!preparacion.ok) {
     if (preparacion.fallidos.length === 0) return { error: COPY.errores.generico };
@@ -184,7 +186,9 @@ export async function crearCasoAction(_prev: CasoNuevoState, formData: FormData)
     { tenantId: principal.tenantId, hiloId: caso.hiloId, mensajeId: caso.mensajeId },
     preparacion.listos,
   );
-  for (const fallido of registro.fallidos) await quitarPendiente(deposito, intento, fallido.id);
+  if (!registro.incierto) {
+    for (const fallido of registro.fallidos) await quitarPendiente(deposito, intento, fallido.id);
+  }
 
   // El aviso al equipo y el envío a Chatwoot salen DESPUÉS de registrar los archivos, y
   // nunca rompen el caso (E10-D24). Un reintento no avisa otra vez.
@@ -198,6 +202,7 @@ export async function crearCasoAction(_prev: CasoNuevoState, formData: FormData)
   }
 
   revalidatePath("/portal/soporte");
+  if (registro.incierto) return { error: COPY.nuevo.noSeConfirmo };
   return {
     ok: true,
     casoId: caso.casoId,
@@ -224,17 +229,13 @@ export async function responderCasoAction(_prev: RespuestaState, formData: FormD
   const intento: Intento = { tenantId: principal.tenantId, clienteId: principal.client.id, intento: intentoId };
 
   const previo = await envioPrevio(admin, intento);
+  if (previo === "incierto") return { error: COPY.detalle.noSeConfirmo };
   const preparacion = await prepararAdjuntos(deposito, intento, pedidos, previo);
   if (!preparacion.ok) {
     if (preparacion.fallidos.length === 0) return { error: COPY.errores.genericoRespuesta };
     return { error: COPY.archivos.noEntraron, archivosRechazados: preparacion.fallidos };
   }
   const yaRegistrados = previo?.registrados.length ?? 0;
-
-  // Solo un mensaje sin texto puede quedar vacío: se guarda cómo estaba el hilo para poder
-  // dejarlo igual si sus archivos no llegan a registrarse.
-  const antes =
-    cuerpo === "" ? await hiloDelCaso(admin, { tenantId: principal.tenantId, clienteId: principal.client.id, casoId }) : null;
 
   const { respuesta, error } = await responderCaso(sesion, {
     casoId,
@@ -250,6 +251,7 @@ export async function responderCasoAction(_prev: RespuestaState, formData: FormD
 
   const destino = { tenantId: principal.tenantId, hiloId: respuesta.hiloId, mensajeId: respuesta.mensajeId };
   const registro = await registrarAdjuntos(deposito, admin, destino, preparacion.listos);
+  if (registro.incierto) return { error: COPY.detalle.noSeConfirmo };
   for (const fallido of registro.fallidos) await quitarPendiente(deposito, intento, fallido.id);
 
   // En un reintento la base devuelve el mensaje que YA estaba, no el de este formulario: lo que
@@ -265,17 +267,11 @@ export async function responderCasoAction(_prev: RespuestaState, formData: FormD
   // estar vacío y los reintentos siguientes lo encuentran completo («ya estaba»).
   if (textoNuevo && guardado === "" && (await completarMensajeVacio(admin, { ...destino, cuerpo }))) {
     textoNuevo = false;
-  } else if (guardado === "" && archivosDelMensaje === 0) {
-    // El invariante: un mensaje sin texto y sin archivos no se queda.
-    await deshacerMensajeVacio(admin, {
-      destino,
-      antes: respuesta.repetido ? null : antes,
-      reabierto: respuesta.reabierto,
-    });
-    if (!textoNuevo) {
-      revalidatePath(`/portal/soporte/caso/${casoId}`);
-      return { error: COPY.archivos.noSeGuardaron, archivosRechazados: registro.fallidos };
-    }
+  } else if (guardado === "" && archivosDelMensaje === 0 && !textoNuevo) {
+    // Un conteo local en cero no permite borrar el mensaje. La FK eliminaría también los
+    // adjuntos que haya confirmado otro envío del mismo intento.
+    revalidatePath(`/portal/soporte/caso/${casoId}`);
+    return { error: COPY.archivos.noSeGuardaron, archivosRechazados: registro.fallidos };
   }
   const completado = respuesta.repetido && guardado === "" && cuerpo !== "" && !textoNuevo;
 
@@ -298,7 +294,8 @@ export async function responderCasoAction(_prev: RespuestaState, formData: FormD
     conTexto = otro.respuesta;
   }
 
-  const huboAlgoNuevo = !respuesta.repetido || completado || (textoNuevo && !conTexto.repetido);
+  const archivoNuevo = registro.registrados > 0 && !registro.soloRecuperados;
+  const huboAlgoNuevo = !respuesta.repetido || completado || archivoNuevo || (textoNuevo && !conTexto.repetido);
   if (huboAlgoNuevo) {
     await notifyConversationInbound(admin, { conversationId: respuesta.hiloId, body: cuerpo || "Archivos adjuntos" });
   }

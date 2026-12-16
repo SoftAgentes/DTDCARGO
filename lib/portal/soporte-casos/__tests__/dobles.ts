@@ -64,6 +64,8 @@ export function baseFalsa(opciones: { sin0574?: boolean } = {}) {
     ahora: new Date("2026-12-01T15:00:00.000Z"),
     /** La próxima alta en la tabla de archivos falla con este código (una vez por unidad). */
     fallarArchivos: 0,
+    perderRespuestaAlta: null as null | "transporte" | "excepcion",
+    fallarLecturaArchivos: false,
     /** El borrado de mensajes falla. */
     fallarBorrado: false,
     sin0574: opciones.sin0574 ?? false,
@@ -97,6 +99,9 @@ export function baseFalsa(opciones: { sin0574?: boolean } = {}) {
       }
       let acierto = filas(tabla).filter((fila) => filtros.every((f) => f(fila)));
       if (tipo === "select") {
+        if (tabla === "conversation_message_attachments" && estado.fallarLecturaArchivos) {
+          return { data: null, error: { code: "", message: "doble: sin lectura" } };
+        }
         if (orden.length) {
           acierto = [...acierto].sort((a, b) => {
             for (const {columna: col, ascendente} of orden) {
@@ -225,6 +230,12 @@ export function baseFalsa(opciones: { sin0574?: boolean } = {}) {
         fila.purged_at ??= null;
       }
       filas(tabla).push(fila);
+      if (tabla === "conversation_message_attachments" && estado.perderRespuestaAlta) {
+        const modo = estado.perderRespuestaAlta;
+        estado.perderRespuestaAlta = null;
+        if (modo === "excepcion") throw new Error("doble: se perdió la respuesta");
+        return { data: null, error: { code: "", message: "doble: se perdió la respuesta" } };
+      }
       return { data: null, error: null };
     };
     return {

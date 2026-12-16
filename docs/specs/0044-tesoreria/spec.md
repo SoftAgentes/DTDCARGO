@@ -371,3 +371,51 @@ sembrado en SDD-0040). Cuentas de costo típicas: `5.1` Flete navieras, `5.2` Tr
 ### Pendientes antes del commit (del founder)
 - **Migración `0088_tesoreria.sql` NO aplicada a prod** — la aplica el founder.
 - **Pasada por `ui-ux-designer` pendiente** antes del commit (regla del founder; no bloqueó el APPROVED).
+
+
+## Adenda de ejecución · Alta de proveedores nacionales
+
+En el alta de Tesorería, elegir Venezuela sustituye el tipo por defecto
+«Proveedor CN» por «Proveedor nacional». La ficha se guarda en
+`suppliers` con su propio UUID, código PRV, país `VE` y tipo `otro`
+cuando aplica la categoría general. Si quien registra ya escogió
+«Servicio», «Agente aduanal» u otro tipo válido, mantiene esa elección.
+Una ficha histórica de Venezuela registrada como proveedor CN puede
+conservar su tipo al editar otros datos. Los tipos y el alta de China
+siguen disponibles con sus valores habituales.
+
+RIF es un dato opcional. Al crear un proveedor nacional o cambiar su
+RIF, la acción coteja las fichas venezolanas recorriendo la proyección
+fiscal del tenant efectivo por páginas antes de solicitar el PRV. La comparación ignora
+mayúsculas y separadores de espacio, punto y guion. Se conserva el
+texto de origen y no se exige un formato fiscal. Si hay una ficha
+activa inequívoca, se indica su PRV para reutilizarla. Si solo hay una
+ficha archivada, se señala para revisión. Varias fichas coincidentes
+requieren revisión y bloquean otra alta. La edición excluye su propia
+ficha y mantiene el RIF previo si no cambia su identidad. El formulario
+conserva las notas existentes al editar otros datos. Un fallo de lectura
+del catálogo bloquea el alta o la corrección del RIF antes de producir
+efectos.
+
+La moneda, el canal de pago sugerido y la cuenta de gasto conservan la
+elección del operador. La cuenta de salida de DTD se elige en el pago.
+Se mantienen los permisos de Tesorería, RLS, el correlativo y la relación
+de CxP con el UUID del proveedor.
+
+La comprobación es de aplicación. Una garantía de unicidad bajo altas
+concurrentes necesita revisar las fichas históricas y acordar un
+contrato de base de datos. La lectura de RIF usa paginación propia. La
+ampliación de la lista general del módulo y sus selectores es otro corte.
+
+### Allowlist exacta de esta adenda
+
+- `app/studio/(app)/tesoreria/__tests__/proveedor-nacional.test.ts`
+- `app/studio/(app)/tesoreria/_components/BillDrawer.tsx`
+- `app/studio/(app)/tesoreria/_components/SupplierDrawer.nacional.test.tsx`
+- `app/studio/(app)/tesoreria/_components/SupplierDrawer.tsx`
+- `app/studio/(app)/tesoreria/_components/TesoreriaClient.tsx`
+- `app/studio/(app)/tesoreria/actions.ts`
+- `lib/studio/treasury/supplier-queries.ts`
+- `lib/studio/treasury/types.ts`
+- `docs/specs/0044-tesoreria/spec.md`
+- `.agents/handoffs/tesoreria-proveedor-nacional.md`

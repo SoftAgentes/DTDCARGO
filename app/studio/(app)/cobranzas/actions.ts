@@ -2,8 +2,7 @@
  * Server actions del módulo Cobranzas (SDD-0041 + SDD-0068).
  *
  * - registerCollection: registra un cobro sobre una factura (delega en la
- *   lógica compartida `registerCollectionFor`: recibo + saldo + asiento +
- *   pagador + fund_class).
+ *   lógica de cobro manual de SDD-0488).
  * - registerUnidentifiedPayment: pago SIN referencia (cláusula 7.3) → recibo
  *   sin factura + asiento a la cuenta puente "Fondos por identificar".
  * - identifyPayment: identificación RETROACTIVA de un sin-ref contra una
@@ -21,9 +20,12 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { consultarConstanciaCobro, identidadDeCobro, leerSaldoCobro, registrarCobroManual } from "@/lib/studio/collections/cobro-manual-servidor";
+import type { ClaveCobro, FacturaCobro, IdentidadCobro, IntentoCobro } from "@/lib/studio/collections/cobro-manual-sesion";
+import { anularReciboDeCobranza, recuperarAsientoManual } from "@/lib/studio/collections/posteo-manual";
 import { createClient } from "@/lib/db/server";
 import { createAdminClient } from "@/lib/db/admin";
-import { moduleEditDenial, moduleViewDenial } from "@/lib/studio/rbac-guard";
+import { moduleEditDenial, moduleEditGate, moduleViewDenial } from "@/lib/studio/rbac-guard";
 import { fireMailEvent } from "@/lib/studio/mail/mail-rule-engine";
 import { fmtAmount } from "@/lib/money";
 import { receivablesQueue } from "@/lib/studio/payment-queries";
@@ -37,48 +39,53 @@ import {
 } from "@/lib/studio/collections/recordatorios";
 import {
   identifyPaymentFor,
-  registerCollectionFor,
   registerUnidentifiedPaymentFor,
-  voidReceiptFor,
 } from "@/lib/studio/collections-actions";
 import {
   validateActivityInput,
   type ActivityInput,
-  type PaymentInput,
   type UnidentifiedPaymentInput,
 } from "@/lib/studio/payment-types";
 
-/**
- * Registra un cobro desde el módulo Cobranzas. Mismo camino que el detalle de
- * factura (SDD-0021). Devuelve receiptCode + fullyPaid para la traza.
- */
-export async function registerCollection(
-  invoiceId: string,
-  payload: Partial<PaymentInput> & { amountCurrency?: "USD" | "original" },
-): Promise<{
-  ok?: boolean;
-  error?: string;
-  receiptCode?: string;
-  fullyPaid?: boolean;
-}> {
-  const receivedAt = payload?.receivedAt === undefined ? todayCaracasISO() : payload.receivedAt;
+export async function registerCollection(identidad: IdentidadCobro, intento: IntentoCobro) {
   const supabase = await createClient();
-  const denial = await moduleEditDenial(supabase, "collections");
-  if (denial) return { error: denial };
-  const result = await registerCollectionFor(supabase, invoiceId, { ...payload, receivedAt });
-
-  if (!result.ok) {
-    const firstFieldError = result.fieldErrors
-      ? Object.values(result.fieldErrors)[0]
-      : undefined;
-    return {
-      error: result.error ?? firstFieldError ?? "No se pudo registrar el cobro.",
-    };
+  const gate = await moduleEditGate(supabase, "collections");
+  if (!gate.ok) return { resultado: "rechazo" as const, mensaje: gate.denied, error: gate.denied };
+  const result = await registrarCobroManual(supabase, gate, "collections", identidad, intento);
+  if ("receipt_id" in result) {
+    if (result.posteo === "asentado") revalidatePath("/studio/contabilidad");
+    revalidatePath("/studio/cobranzas");
+    revalidatePath("/studio/facturacion");
+    revalidatePath(`/studio/facturacion/${result.invoice_code}`);
   }
+  return result;
+}
 
-  revalidatePath("/studio/cobranzas");
-  revalidatePath("/studio/facturacion");
-  return { ok: true, receiptCode: result.receiptCode, fullyPaid: result.fullyPaid };
+export async function getManualCollectionIdentity() {
+  const supabase = await createClient();
+  if (await moduleViewDenial(supabase, "collections")) return null;
+  return identidadDeCobro(supabase);
+}
+
+export async function getManualCollectionReceipt(identidad: IdentidadCobro, clave: ClaveCobro, factura: FacturaCobro) {
+  const supabase = await createClient();
+  if (await moduleViewDenial(supabase, "collections")) return null;
+  return consultarConstanciaCobro(supabase, "collections", identidad, clave, factura);
+}
+
+export async function recoverManualCollectionEntry(identidad: IdentidadCobro, reciboId: string) {
+  const supabase = await createClient();
+  const gate = await moduleEditGate(supabase, "collections");
+  if (!gate.ok) return "sin_permiso" as const;
+  const resultado = await recuperarAsientoManual(supabase, gate, "collections", identidad, reciboId);
+  if (resultado === "asentado") revalidatePath("/studio/contabilidad");
+  return resultado;
+}
+
+export async function getManualCollectionBalance(identidad: IdentidadCobro, invoiceId: string) {
+  const supabase = await createClient();
+  if (await moduleViewDenial(supabase, "collections")) return null;
+  return leerSaldoCobro(supabase, identidad, invoiceId);
 }
 
 /**
@@ -198,11 +205,12 @@ export async function voidReceipt(
   const supabase = await createClient();
   const denial = await moduleEditDenial(supabase, "collections");
   if (denial) return { error: denial };
-  const r = await voidReceiptFor(supabase, receiptId, reason);
+  const r = await anularReciboDeCobranza(supabase, receiptId, reason);
   if (!r.ok) return { error: r.error };
 
   revalidatePath("/studio/cobranzas");
   revalidatePath("/studio/facturacion");
+  revalidatePath("/studio/contabilidad");
   return { ok: true };
 }
 

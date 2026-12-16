@@ -34,7 +34,7 @@ describe("SDD-0349 · CI de calidad sin secretos", () => {
     ]);
     expect(usesLines.map((match) => match[2])).toEqual(["v7.0.1", "v2.1.0", "v2.0.5"]);
     expect(workflow).toMatch(/^\s+version: 11\.28\.12\s*$/m);
-    expect(workflow).toMatch(/^\s+runtime: node@24\.22\.3\s*$/m);
+    expect(workflow).toMatch(/^\s+runtime: node@24\.24\.0\s*$/m);
     expect(workflow).toMatch(/^\s+deno-version: v2\.x\s*$/m);
   });
 
@@ -43,6 +43,7 @@ describe("SDD-0349 · CI de calidad sin secretos", () => {
 
     expect(commands).toEqual([
       "pnpm install --frozen-lockfile",
+      "pnpm exec playwright install --with-deps chromium",
       "pnpm lint",
       "node scripts/check-rsc-boundary.mjs",
       "pnpm typecheck",
@@ -61,7 +62,7 @@ describe("SDD-0349 · CI de calidad sin secretos", () => {
     ]);
   });
 
-  it("deja fuera los gates que requieren Docker, navegador o estado alojado", () => {
+  it("deja fuera E2E y los gates que requieren Docker o estado alojado", () => {
     expect(workflow).not.toMatch(/run-sql-tests|check-schema-rebuild|test:e2e/i);
     expect(workflow).not.toMatch(/migrations-applied|supabase|vercel|deploy/i);
     expect(workflow).toMatch(/^\s+runs-on: ubuntu-24\.04\s*$/m);
