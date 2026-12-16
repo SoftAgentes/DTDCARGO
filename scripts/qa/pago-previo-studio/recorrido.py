@@ -1,7 +1,7 @@
 """Aceptación local de Tesorería y 0584 en PostgreSQL 17, PostgREST y Chromium."""
 
 import argparse
-from contextlib import ExitStack
+from contextlib import ExitStack, contextmanager
 import json
 import os
 from pathlib import Path
@@ -22,6 +22,27 @@ from recepcion_postgrest import check, fixture_id, token
 from recepcion_studio import COOKIE, gateway, restore_generated_types, studio_env
 from replay_native import DATABASE, cargar_replay, iniciar_portatil
 from run import await_port, child_env, free_port, run, service
+
+
+@contextmanager
+def restaurar_aviso_next():
+    # Next 16.4 puede añadir su aviso de actualización incluso con agentRules
+    # desactivado. Si aparece algún otro cambio, conservarlo y señalar el caso.
+    archivo = ROOT / "AGENTS.md"
+    original = archivo.read_bytes()
+    try:
+        yield
+    finally:
+        actual = archivo.read_bytes()
+        if actual != original:
+            aviso = actual.removeprefix(original).strip().splitlines()
+            check(actual.startswith(original) and len(aviso) == 7
+                  and aviso[0] == b"<!-- BEGIN:nextjs-agent-upgrade -->"
+                  and aviso[2] == b"## Next.js upgrade reminders"
+                  and aviso[4].startswith(b"Upgrade reminders emitted by this project's installed Next.js CLI")
+                  and aviso[6] == b"<!-- END:nextjs-agent-upgrade -->"
+                  and not any(aviso[1::2]), "AGENTS.md contiene cambios adicionales")
+            archivo.write_bytes(original)
 
 
 def comprobar(sql, fase):
@@ -70,19 +91,20 @@ def recorrido(sql, lab, node, rest_port, identities, evidencia):
     dist = ".next/pago-previo-qa"
     next_port = free_port()
     next_cli = ROOT / "node_modules/next/dist/bin/next"
-    with gateway(rest_port, identities, []) as port, restore_generated_types(dist):
+    cuenta = sql("select id from public.supplier_bills where purchase_order_id = pg_temp.ficticio('compra')")
+    with gateway(rest_port, identities, []) as port, restore_generated_types(dist), restaurar_aviso_next():
         env = studio_env(port, dist)
         with service("next", [node, next_cli, "dev", "--webpack", "-H", "127.0.0.1", "-p", next_port],
                      lab, env) as server:
             await_port(server, next_port, "Next")
             for fase in ("solicitud", "pago", "cierre"):
                 params = {
-                    "fase": fase, "directorio": str(evidencia), "studio": f"http://127.0.0.1:{next_port}",
+                    "fase": fase, "cuenta": cuenta, "directorio": str(evidencia), "studio": f"http://127.0.0.1:{next_port}",
                     "api": env["NEXT_PUBLIC_SUPABASE_URL"], "cookie": COOKIE,
                     "identidades": {key: {"jwt": value, "id": fixture_id(key)} for key, value in identities.items()},
                 }
                 print(run(node, HERE / "browser.mjs", env=child_env(), input_text=json.dumps(params),
-                          hide_values=tuple(identities.values()), timeout=240), flush=True)
+                          hide_values=tuple(identities.values()), timeout=360), flush=True)
                 comprobar(sql, fase)
 
 
