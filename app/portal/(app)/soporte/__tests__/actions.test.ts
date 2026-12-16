@@ -368,7 +368,7 @@ describe("revisión de la PR #871 · reintento con un mensaje que quedó vacío"
     expect(vacios(hiloId)).toEqual([]);
   });
 
-  it("el reintento sin texto ni archivos no responde «ok» dejando el vacío", async () => {
+  it("el reintento sin texto ni archivos confirmados conserva la reserva sin responder «ok»", async () => {
     const { casoId, hiloId } = await crearUno();
     await envioCortado(casoId);
     const guia = await adjuntar(INTENTO, pdf(), "application/pdf", "guia.pdf");
@@ -376,7 +376,8 @@ describe("revisión de la PR #871 · reintento con un mensaje que quedó vacío"
     const r = await responderCasoAction({}, form({ claim_id: casoId, body: "", request_id: INTENTO, adjuntos: JSON.stringify([guia]) }));
     expect(r.ok).toBeUndefined();
     expect(r.error).toBe(COPY.archivos.noSeGuardaron);
-    expect(vacios(hiloId)).toEqual([]);
+    expect(vacios(hiloId)).toHaveLength(1);
+    expect(archivos()).toHaveLength(0);
   });
 
   it("si el texto ya estaba guardado, el reintento es «ya estaba» y no se repite", async () => {
@@ -518,7 +519,7 @@ describe("aislamiento (aceptación 4 y 8)", () => {
   });
 });
 
-describe("el invariante: nunca queda un mensaje vacío sin archivos", () => {
+describe("una reserva sin texto ni adjuntos no se presenta como enviada", () => {
   it("si el archivo no pasa la revisión, el mensaje ni se crea", async () => {
     const { casoId, hiloId } = await crearUno();
     const antes = mensajesDe(hiloId).length;
@@ -529,7 +530,7 @@ describe("el invariante: nunca queda un mensaje vacío sin archivos", () => {
     expect(mensajesDe(hiloId)).toHaveLength(antes);
   });
 
-  it("si el mensaje sin texto se crea y su único archivo no llega a registrarse, se borra y el hilo queda como estaba", async () => {
+  it("si el registro falla conserva la reserva y el sello de cierre para recuperar el mismo intento", async () => {
     const { casoId, hiloId, hilo } = await crearUno();
     const cerradoEn = new Date(base.estado.ahora.getTime() - 86_400_000).toISOString();
     Object.assign(hilo, { status: "resuelto", last_resolved_at: cerradoEn, unread_count: 0 });
@@ -542,16 +543,13 @@ describe("el invariante: nunca queda un mensaje vacío sin archivos", () => {
     const r = await responderCasoAction({}, form({ claim_id: casoId, body: "", request_id: INTENTO, adjuntos: JSON.stringify([guia]) }));
 
     expect(r).toEqual({ error: COPY.archivos.noSeGuardaron, archivosRechazados: [{ id: guia.id, nombre: "guia.pdf", motivo: "no_guardado" }] });
-    // La base sí creó el mensaje (y reabrió el caso)…
     expect(base.llamadasA("portal_caso_responder")).toHaveLength(1);
-    // …y ya no está: el hilo tiene los mismos mensajes, sigue cerrado, sin no leídos y con su fecha.
-    expect(mensajesDe(hiloId).map((m) => m.id)).toEqual(antes);
-    expect(hilo).toMatchObject({ status: "resuelto", unread_count: 0, last_message_at: fechaAntes });
-    // El plazo de 7 días sigue contando desde el cierre de verdad, no desde el mensaje deshecho.
-    expect(hilo.last_resolved_at).toBe(cerradoEn);
+    const reserva = mensajesDe(hiloId).find((m) => !antes.includes(m.id))!;
+    expect(reserva.body).toBe("");
+    expect(hilo).toMatchObject({ status: "abierto", unread_count: 1, last_resolved_at: cerradoEn });
+    expect(hilo.last_message_at).not.toBe(fechaAntes);
     expect(archivos()).toEqual([]);
-    expect(deposito.objetos.size).toBe(0);
-    // Y nadie se entera de un mensaje que no existe.
+    expect(deposito.objetos.size).toBe(1);
     expect(h.aviso).not.toHaveBeenCalled();
     expect(h.pedirEnvio).not.toHaveBeenCalled();
   });
@@ -563,10 +561,12 @@ describe("el invariante: nunca queda un mensaje vacío sin archivos", () => {
     deposito.fallar.mover = true;
     const r = await responderCasoAction({}, form({ claim_id: casoId, body: "", request_id: INTENTO, adjuntos: JSON.stringify([guia]) }));
     expect(r.error).toBe(COPY.archivos.noSeGuardaron);
-    expect(mensajesDe(hiloId)).toHaveLength(antes);
+    expect(mensajesDe(hiloId)).toHaveLength(antes + 1);
+    expect(archivos()).toHaveLength(0);
+    expect(h.aviso).not.toHaveBeenCalled();
   });
 
-  it("después de deshacer, el cliente vuelve a adjuntar y el MISMO intento entra", async () => {
+  it("después de fallar, el cliente vuelve a adjuntar y el MISMO intento entra", async () => {
     const { casoId, hiloId } = await crearUno();
     const guia = await adjuntar(INTENTO, pdf(), "application/pdf", "guia.pdf");
     base.estado.fallarArchivos = 1;
@@ -597,5 +597,95 @@ describe("el invariante: nunca queda un mensaje vacío sin archivos", () => {
     expect(r).toMatchObject({ ok: true, archivosSinGuardar: [{ id: uno.id }] });
     expect(mensajesDe(hiloId).filter((m) => m.body === "" && m.direction === "in")).toHaveLength(1);
     expect(archivos()).toHaveLength(1);
+  });
+});
+
+describe("registro de adjuntos ante respuesta perdida y concurrencia", () => {
+  it.each(["transporte", "excepcion"] as const)("recupera el alta confirmada si falla la respuesta por %s", async (modo) => {
+    const { casoId, hiloId } = await crearUno();
+    const guia = await adjuntar(INTENTO, pdf(), "application/pdf", "guia.pdf");
+    const datos = { claim_id: casoId, body: "", request_id: INTENTO, adjuntos: JSON.stringify([guia]) };
+    base.estado.perderRespuestaAlta = modo;
+    expect(await responderCasoAction({}, form(datos))).toEqual({ ok: true });
+    const mensaje = mensajesDe(hiloId).find((m) => m.body === "");
+    expect(mensaje).toBeDefined();
+    expect(archivos()).toMatchObject([{ message_id: mensaje!.id, tenant_id: TENANT_A }]);
+    expect(deposito.objetos.has(String(archivos()[0].storage_path))).toBe(true);
+    expect(await responderCasoAction({}, form(datos))).toEqual({ ok: true, replayed: true });
+    expect(archivos()).toHaveLength(1);
+    expect(h.aviso).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(["origin", "purged_at"])("un reintento no da por vigente la fila incompatible en %s", async (campo) => {
+    const { casoId } = await crearUno();
+    const guia = await adjuntar(INTENTO, pdf(), "application/pdf", "guia.pdf");
+    const datos = { claim_id: casoId, body: "", request_id: INTENTO, adjuntos: JSON.stringify([guia]) };
+    expect(await responderCasoAction({}, form(datos))).toEqual({ ok: true });
+    archivos()[0][campo] = "otro";
+    expect(await responderCasoAction({}, form(datos))).toEqual({ error: COPY.detalle.noSeConfirmo });
+    expect(archivos()).toHaveLength(1);
+    expect(deposito.objetos.size).toBe(1);
+    expect(h.aviso).toHaveBeenCalledTimes(1);
+  });
+
+  it("el caso creado con resultado incierto conserva el intento y permite recuperar sin duplicarlo", async () => {
+    const guia = await adjuntar(INTENTO, pdf(), "application/pdf", "guia.pdf");
+    const datos = { adjuntos: JSON.stringify([guia]) };
+    base.estado.perderRespuestaAlta = "transporte";
+    base.estado.fallarLecturaArchivos = true;
+    expect(await crearCasoAction({}, casoNuevo(datos))).toEqual({ error: COPY.nuevo.noSeConfirmo });
+    base.estado.fallarLecturaArchivos = false;
+    expect(await crearCasoAction({}, casoNuevo(datos))).toMatchObject({ ok: true, replayed: true });
+    expect(base.filas("client_claims")).toHaveLength(1);
+    expect(archivos()).toHaveLength(1);
+    expect(deposito.objetos.size).toBe(1);
+    expect(h.aviso).toHaveBeenCalledTimes(1);
+  });
+
+  it("sin respuesta ni lectura conserva el mensaje y el archivo hasta recuperar el mismo intento", async () => {
+    const { casoId, hiloId } = await crearUno();
+    const guia = await adjuntar(INTENTO, pdf(), "application/pdf", "guia.pdf");
+    const datos = { claim_id: casoId, body: "", request_id: INTENTO, adjuntos: JSON.stringify([guia]) };
+    base.estado.perderRespuestaAlta = "transporte";
+    base.estado.fallarLecturaArchivos = true;
+    const r = await responderCasoAction({}, form(datos));
+    expect(r.ok).toBeUndefined();
+    expect(r.error).toBeTruthy();
+    expect(h.aviso).not.toHaveBeenCalled();
+    expect(archivos()).toHaveLength(1);
+    const id = archivos()[0].message_id;
+    expect(deposito.objetos.has(String(archivos()[0].storage_path))).toBe(true);
+    base.estado.fallarLecturaArchivos = false;
+    expect(await responderCasoAction({}, form(datos))).toEqual({ ok: true, replayed: true });
+    expect(archivos()).toMatchObject([{ message_id: id }]);
+    expect(mensajesDe(hiloId).filter((m) => m.id === id)).toHaveLength(1);
+  });
+
+  it("otro envío registra el archivo en medio del traslado y la lectura falla sin arrastrar su fila por cascada", async () => {
+    const { casoId, hiloId } = await crearUno();
+    const guia = await adjuntar(INTENTO, pdf(), "application/pdf", "guia.pdf");
+    const mover = deposito.mover.bind(deposito);
+    deposito.mover = async (de, a) => {
+      const movido = await mover(de, a);
+      if (!a.startsWith(TENANT_A + "/" + hiloId + "/")) return movido;
+      const mensaje = mensajesDe(hiloId).find((m) => m.body === "")!;
+      const { error } = await base.admin.from("conversation_message_attachments").insert({
+        tenant_id: TENANT_A, message_id: mensaje.id, storage_path: a,
+        file_name: "guia.pdf", content_type: "application/pdf", size_bytes: pdf().length,
+        kind: "documento", origin: "portal",
+      });
+      expect(error).toBeNull();
+      deposito.fallar.listar = true;
+      base.estado.fallarLecturaArchivos = true;
+      return false;
+    };
+    const datos = { claim_id: casoId, body: "", request_id: INTENTO, adjuntos: JSON.stringify([guia]) };
+    expect((await responderCasoAction({}, form(datos))).ok).toBeUndefined();
+    expect(archivos()).toHaveLength(1);
+    expect(deposito.objetos.has(String(archivos()[0].storage_path))).toBe(true);
+    expect(mensajesDe(hiloId).some((m) => m.id === archivos()[0].message_id)).toBe(true);
+    deposito.fallar.listar = false;
+    base.estado.fallarLecturaArchivos = false;
+    expect(await responderCasoAction({}, form(datos))).toEqual({ ok: true, replayed: true });
   });
 });

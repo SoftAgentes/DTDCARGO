@@ -37,3 +37,15 @@ it.each([0, 1, 49, 50])("sin enlace sobrante en tramo de %i mensajes", (n) => {
   render(<HistorialDelCaso id="caso" mensajes={mensajes.slice(0, n)} />);
   expect(screen.queryByRole("link", { name: "Ver mensajes anteriores" })).toBeNull();
 });
+
+it("oculta la reserva sin texto ni adjuntos sin alterar el cursor del tramo ni ocultar fallos de lectura", () => {
+  const tramo = [...mensajes];
+  tramo[1] = { ...tramo[1], direccion: "in", cuerpo: "", archivosNoDisponibles: false };
+  const { rerender } = render(<HistorialDelCaso id="caso" mensajes={tramo} />);
+  expect(screen.queryByRole("status")).toBeNull();
+  expect(screen.getAllByRole("listitem")).toHaveLength(49);
+  expect(screen.getByRole("link", { name: "Ver mensajes anteriores" })).toHaveAttribute("href", expect.stringContaining(tramo[1].id));
+  tramo[1] = { ...tramo[1], archivosNoDisponibles: true };
+  rerender(<HistorialDelCaso id="caso" mensajes={tramo} />);
+  expect(screen.getByRole("status")).toHaveTextContent("No pudimos consultar los archivos");
+});

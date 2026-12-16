@@ -12,7 +12,6 @@ import { archivosDeMensajes } from "../base";
 import type { Intento } from "../rutas";
 import {
   MAX_INTENTOS_PENDIENTES,
-  deshacerMensajeVacio,
   emitirPermiso,
   leerPedidos,
   prepararAdjuntos,
@@ -455,6 +454,20 @@ describe("el registro y el reintento (SDD-0599)", () => {
     expect(deposito.objetos.size).toBe(1);
   });
 
+  it.each(["tenant_id", "message_id", "purged_at", "origin"])("23505 no confirma un vínculo incompatible en %s", async (clave) => {
+    const { hiloId, mensajeId } = await casoDeA();
+    const destino = { tenantId: TENANT_A, hiloId, mensajeId };
+    const pedido = await subir(DE_A, pdf(), { tipo: "application/pdf", nombre: "guia.pdf" });
+    const r = await prepararAdjuntos(deposito, DE_A, [pedido], null);
+    if (!r.ok) throw new Error("no pasó");
+    await registrarAdjuntos(deposito, base.admin, destino, r.listos);
+    base.filas("conversation_message_attachments")[0][clave] = "otro";
+    const segundo = await registrarAdjuntos(deposito, base.admin, destino, r.listos);
+    expect(segundo.registrados).toBe(0);
+    expect(segundo.fallidos).toHaveLength(1);
+    expect(deposito.objetos.size).toBe(1);
+  });
+
   it("si el objeto no se puede mover, el archivo no se registra y se dice cuál", async () => {
     const { hiloId, mensajeId } = await casoDeA();
     const pedido = await subir(DE_A, pdf(), { tipo: "application/pdf", nombre: "guia.pdf" });
@@ -466,7 +479,7 @@ describe("el registro y el reintento (SDD-0599)", () => {
     expect(base.filas("conversation_message_attachments")).toHaveLength(0);
   });
 
-  it("si el alta falla, el objeto no queda huérfano en la carpeta definitiva", async () => {
+  it("si el alta falla conserva el objeto para reintentar y deja la limpieza a la purga", async () => {
     const { hiloId, mensajeId } = await casoDeA();
     const pedido = await subir(DE_A, pdf(), { tipo: "application/pdf", nombre: "guia.pdf" });
     const r = await prepararAdjuntos(deposito, DE_A, [pedido], null);
@@ -475,7 +488,8 @@ describe("el registro y el reintento (SDD-0599)", () => {
     const registro = await registrarAdjuntos(deposito, base.admin, { tenantId: TENANT_A, hiloId, mensajeId }, r.listos);
     expect(registro.registrados).toBe(0);
     expect(registro.fallidos[0]?.motivo).toBe("no_guardado");
-    expect(deposito.objetos.size).toBe(0);
+    expect(base.filas("conversation_message_attachments")).toHaveLength(0);
+    expect(deposito.objetos.has([TENANT_A, hiloId, mensajeId, pedido.id + ".pdf"].join("/"))).toBe(true);
   });
 
   it("la base repite el tope: una sexta fila da 23514 y ese archivo no queda", async () => {
@@ -497,104 +511,26 @@ describe("el registro y el reintento (SDD-0599)", () => {
   });
 });
 
-describe("el invariante: nunca un mensaje vacío sin archivos", () => {
-  it("borra el mensaje sin texto y deja el hilo como estaba (fecha, no leídos y cierre)", async () => {
-    const { casoId, hiloId } = await casoDeA();
-    const hilo = base.filas("conversations").find((c) => c.id === hiloId)!;
-    Object.assign(hilo, { status: "resuelto", last_resolved_at: "2026-11-30T15:00:00.000Z", unread_count: 0 });
-    const fechaAntes = String(hilo.last_message_at);
-    const antes = { hiloId, estado: "resuelto", noLeidos: 0, ultimoMensajeAt: fechaAntes, cerradoEn: "2026-11-30T15:00:00.000Z" };
-    base.estado.ahora = new Date(base.estado.ahora.getTime() + 60_000);
-
-    const { data } = await base.sesion(SESION_A).rpc("portal_caso_responder", {
-      p_claim_id: casoId, p_body: "", p_request_id: INTENTO, p_con_archivos: true,
-    });
-    const r = data as { message_id: string; reabierto: boolean };
-    expect(hilo).toMatchObject({ status: "abierto", unread_count: 1 });
-    expect(r.reabierto).toBe(true);
-
-    const limpio = await deshacerMensajeVacio(base.admin, {
-      destino: { tenantId: TENANT_A, hiloId, mensajeId: r.message_id },
-      antes,
-      reabierto: true,
-    });
-    expect(limpio).toBe(true);
-    expect(base.filas("conversation_messages").some((m) => m.id === r.message_id)).toBe(false);
-    // El sello de cierre de la 0574 corre al volver a `resuelto`; la fecha del cierre vuelve a
-    // la de antes: un mensaje deshecho no le alarga al cliente el plazo de 7 días.
-    expect(hilo).toMatchObject({
-      status: "resuelto",
-      unread_count: 0,
-      last_message_at: fechaAntes,
-      last_resolved_at: "2026-11-30T15:00:00.000Z",
-    });
-  });
-
-  it("nunca borra un mensaje con texto, ni uno de otro hilo o de otro tenant", async () => {
+describe("la revisión nunca borra la copia definitiva de un reintento", () => {
+  it.each(["tipo", "tope"] as const)("rechaza por %s y deja el objeto para el otro envío", async (motivo) => {
     const { hiloId, mensajeId } = await casoDeA();
-    const antes = { hiloId, estado: "abierto", noLeidos: 0, ultimoMensajeAt: null, cerradoEn: null };
-    expect(await deshacerMensajeVacio(base.admin, { destino: { tenantId: TENANT_A, hiloId, mensajeId }, antes, reabierto: false })).toBe(false);
-    expect(await deshacerMensajeVacio(base.admin, { destino: { tenantId: TENANT_B, hiloId, mensajeId }, antes, reabierto: false })).toBe(false);
-    expect(base.filas("conversation_messages").some((m) => m.id === mensajeId)).toBe(true);
-  });
-
-  it("si el equipo respondió en medio, last_message_at no retrocede ni el caso vuelve a cerrarse (revisión de la PR #871)", async () => {
-    const { casoId, hiloId } = await casoDeA();
-    const hilo = base.filas("conversations").find((c) => c.id === hiloId)!;
-    Object.assign(hilo, { status: "resuelto", last_resolved_at: "2026-11-30T15:00:00.000Z", unread_count: 0, last_message_at: "2026-11-29T10:00:00.000Z" });
-    const antes = { hiloId, estado: "resuelto", noLeidos: 0, ultimoMensajeAt: "2026-11-29T10:00:00.000Z", cerradoEn: "2026-11-30T15:00:00.000Z" };
-    const { data } = await base.sesion(SESION_A).rpc("portal_caso_responder", {
-      p_claim_id: casoId, p_body: "", p_request_id: INTENTO, p_con_archivos: true,
-    });
-    // El equipo responde antes de que el servidor deshaga.
-    const respuesta = "2026-12-01T15:05:00.000Z";
-    base.filas("conversation_messages").push({
-      id: "99999999-0000-4000-8000-000000000001", tenant_id: TENANT_A, conversation_id: hiloId,
-      direction: "out", body: "Revisamos tu caso.", sent_at: respuesta, external_msg_id: "chatwoot:1",
-    });
-    hilo.last_message_at = respuesta;
-
-    await deshacerMensajeVacio(base.admin, {
-      destino: { tenantId: TENANT_A, hiloId, mensajeId: (data as { message_id: string }).message_id },
-      antes,
-      reabierto: true,
-    });
-    expect(hilo.last_message_at).toBe(respuesta);
-    expect(hilo.status).toBe("abierto");
-  });
-
-  it("en un reintento (sin `antes`) la fecha vuelve a la del último mensaje que queda", async () => {
-    const { casoId, hiloId } = await casoDeA();
-    const hilo = base.filas("conversations").find((c) => c.id === hiloId)!;
-    const fechaDelCaso = String(hilo.last_message_at);
-    base.estado.ahora = new Date(base.estado.ahora.getTime() + 60_000);
-    const { data } = await base.sesion(SESION_A).rpc("portal_caso_responder", {
-      p_claim_id: casoId, p_body: "", p_request_id: INTENTO, p_con_archivos: true,
-    });
-    expect(hilo.last_message_at).not.toBe(fechaDelCaso);
-    const limpio = await deshacerMensajeVacio(base.admin, {
-      destino: { tenantId: TENANT_A, hiloId, mensajeId: (data as { message_id: string }).message_id },
-      antes: null,
-      reabierto: false,
-    });
-    expect(limpio).toBe(false); // el contador no se pudo devolver: no se sabe cómo estaba
-    expect(hilo.last_message_at).toBe(fechaDelCaso);
-  });
-
-  it("si el equipo ya leyó el hilo, el contador no se pisa", async () => {
-    const { casoId, hiloId } = await casoDeA();
-    const hilo = base.filas("conversations").find((c) => c.id === hiloId)!;
-    const antes = { hiloId, estado: "abierto", noLeidos: 1, ultimoMensajeAt: String(hilo.last_message_at), cerradoEn: null };
-    const { data } = await base.sesion(SESION_A).rpc("portal_caso_responder", {
-      p_claim_id: casoId, p_body: "", p_request_id: INTENTO, p_con_archivos: true,
-    });
-    hilo.unread_count = 0; // el equipo abrió el hilo entretanto
-    await deshacerMensajeVacio(base.admin, {
-      destino: { tenantId: TENANT_A, hiloId, mensajeId: (data as { message_id: string }).message_id },
-      antes,
-      reabierto: false,
-    });
-    expect(hilo.unread_count).toBe(0);
+    const destino = { tenantId: TENANT_A, hiloId, mensajeId };
+    const pedido = await subir(DE_A, pdf(), { tipo: "application/pdf", nombre: "guia.pdf" });
+    const r = await prepararAdjuntos(deposito, DE_A, [pedido], null);
+    if (!r.ok) throw new Error("no pasó");
+    await registrarAdjuntos(deposito, base.admin, destino, r.listos);
+    const ruta = [TENANT_A, hiloId, mensajeId, pedido.id + ".pdf"].join("/");
+    const registro = (await archivosDeMensajes(base.admin, { tenantId: TENANT_A, mensajeIds: [mensajeId] }))![0];
+    const registrados = [];
+    if (motivo === "tipo") {
+      deposito.cabecera = async () => ejecutable();
+    } else {
+      for (let i = 0; i < 5; i += 1) registrados.push({ ...registro, ruta: "otra" + i });
+    }
+    const nuevo = await prepararAdjuntos(deposito, DE_A, [pedido], { destino, registrados });
+    expect(nuevo.ok).toBe(false);
+    expect(deposito.objetos.has(ruta)).toBe(true);
+    expect(base.filas("conversation_message_attachments")).toHaveLength(1);
   });
 });
 
