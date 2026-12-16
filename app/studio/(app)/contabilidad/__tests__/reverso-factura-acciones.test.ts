@@ -98,6 +98,17 @@ function expectNoEffects(result: { ok?: boolean; error?: string }) {
   expect(state.reads).not.toContain("journal_lines"); expect(state.reads).not.toContain("accounting_settings");
 }
 
+it("encauza la anulación de Compras a Tesorería y conserva la anulación manual de CxP", async () => {
+  state.tables.journal_entries = [raw("m", { source: "supplier_bill", bill_id: "b", status: "asentado" })];
+  state.tables.supplier_bills = [{ id: "b", tenant_id: "t1", purchase_order_id: "orden" }];
+  const denied = await voidEntry("m", EXCEPTION.motivo, EXCEPTION.superclave);
+  expect(denied.error).toBe("Anula la cuenta por pagar de Compras desde Tesorería.");
+  expectNoEffects(denied);
+  state.tables.supplier_bills[0].purchase_order_id = null;
+  expect(await voidEntry("m", EXCEPTION.motivo)).toEqual({ ok: true });
+  expect(operational()).toEqual([{ fn: "void_journal_entry_with_audit_reason", args: { p_id: "m", p_reason: EXCEPTION.motivo } }]);
+});
+
 describe.each(OPS)("SDD-0573 · $name con protección fresca", (op) => {
   it.each([
     ["venta automática", { source: "invoice", invoice_id: "f1" }],

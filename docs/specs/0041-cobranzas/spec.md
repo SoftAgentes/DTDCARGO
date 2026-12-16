@@ -252,3 +252,14 @@ aging, stages, gestión. Modelo: el cobro se apoya en `invoices` (SDD-0021) + `a
   conciliación, sin pago multi-factura. Comprobante de pago obligatorio del mockup → **diferido**
   (Storage/Tesorería); en V1 la referencia es texto opcional.
 - Migración **NO** aplicada a prod (la aplica el founder). Sin commit/push.
+
+## Consulta del historial de recibos y gestiones (2026-12-12)
+
+El panel muestra «Sin cobros registrados todavía» únicamente si la consulta termina bien y devuelve cero recibos. Si falla la lectura, el Aviso del panel ofrece «Reintentar». El reintento solo vuelve a consultar. Si la sesión carece de permiso de vista, muestra el aviso de acceso sin presentar un historial vacío. El mismo contrato rige al volver a consultar después de una operación.
+
+La allowlist cubre estos dos archivos.
+
+- `app/studio/(app)/cobranzas/_components/CobranzaDrawer.tsx`
+- `app/studio/(app)/cobranzas/_components/CobranzaDrawer.cobro-en-dolares.test.tsx`
+
+La aceptación usa respuestas sintéticas para distinguir carga, fallo recuperable, acceso denegado y vacío confirmado. La relectura desde el aviso recupera el historial sin repetir cobros ni gestiones. ERR-01 y LOD-01 se aplican al estado de lectura, con el componente `Aviso` del Studio.

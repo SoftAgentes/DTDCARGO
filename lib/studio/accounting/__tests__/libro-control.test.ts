@@ -112,7 +112,8 @@ describe("balanceDeComprobacion", () => {
   });
 });
 
-const doc = (p: Partial<DocumentoContable> & Pick<DocumentoContable, "tipo" | "id">): DocumentoContable => ({
+type DocumentoSinGasto = Exclude<DocumentoContable, { tipo: "gasto" }>;
+const doc = (p: Partial<DocumentoSinGasto> & Pick<DocumentoSinGasto, "tipo" | "id">): DocumentoSinGasto => ({
   codigo: p.id.toUpperCase(),
   fecha: "2025-03-05",
   moneda: "USD",

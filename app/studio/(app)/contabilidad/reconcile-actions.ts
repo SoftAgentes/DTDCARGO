@@ -240,7 +240,7 @@ export async function matchLine(
   }
 
   const userId = await currentUserId(supabase);
-  const { error } = await supabase
+  const { data: changed, error } = await supabase
     .from("bank_statement_lines")
     .update({
       matched_entry_id: entryId,
@@ -250,12 +250,19 @@ export async function matchLine(
       reconciled_by: userId,
     })
     .eq("id", lineId)
-    .eq("tenant_id", tenantId);
+    .eq("tenant_id", tenantId)
+    .eq("status", "pending")
+    .is("matched_entry_id", null)
+    .select("id")
+    .maybeSingle<{ id: string }>();
   if (error) {
     if ((error as { code?: string }).code === "23505") {
       return { error: "Ese asiento ya está conciliado con otro movimiento." };
     }
     return { error: `No se pudo conciliar: ${error.message}` };
+  }
+  if (changed?.id !== lineId) {
+    return { error: "No se confirmó la conciliación. Actualiza el extracto y revisa el movimiento." };
   }
 
   revalidatePath("/studio/contabilidad");

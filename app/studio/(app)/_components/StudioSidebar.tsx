@@ -522,10 +522,20 @@ export function StudioSidebar({
   // Render de un sub-grupo (cluster): header toggle no-navegable + hijos
   // indentados. Si un hijo está activo, el cluster se fuerza abierto.
   const renderParent = (parent: ParentDef, children: ModuleDef[]) => {
+    const parentLabel = parent.labelKey ? t(parent.labelKey) : parent.label;
+    if (parent.siempreAbierto) {
+      const tituloId = `sidebar-section-${parent.id}`;
+      return (
+        <div key={parent.id} role="group" aria-labelledby={tituloId} className={styles.fixedSection}>
+          <div id={tituloId} className={styles.fixedSectionTitle}>{parentLabel}</div>
+          {children.map((child) => renderLeaf(child, 0))}
+        </div>
+      );
+    }
+
     const pid = parent.id;
     const childActive = children.some((c) => activoEn(c));
     const pOpen = childActive || openParents[pid] === true;
-    const parentLabel = parent.labelKey ? t(parent.labelKey) : parent.label;
     return (
       <div key={pid}>
         <button

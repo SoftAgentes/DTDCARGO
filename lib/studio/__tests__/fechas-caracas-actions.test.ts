@@ -13,9 +13,8 @@ vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/studio/accounting/receipt-posting", () => ({ postReceiptJournalEntry: io.post, postUnidentifiedReceiptJournalEntry: io.post, postReceiptReclassEntry: vi.fn(), voidEntriesForReceipt: vi.fn() }));
 vi.mock("@/lib/studio/accounting/bill-posting", () => ({ postBillJournalEntry: io.post, voidBillJournalEntry: vi.fn() }));
 vi.mock("@/lib/studio/accounting/supplier-payment-posting", () => ({ postSupplierPaymentJournalEntry: io.post, voidSupplierPaymentJournalEntry: vi.fn() }));
-import { registerCollection, registerUnidentifiedPayment } from "@/app/studio/(app)/cobranzas/actions";
+import { registerUnidentifiedPayment } from "@/app/studio/(app)/cobranzas/actions";
 import { createBill, registerPayment as payBill } from "@/app/studio/(app)/tesoreria/actions";
-import { registerPayment as collectInvoice } from "@/app/studio/(app)/facturacion/actions";
 import { registerCollectionFor } from "@/lib/studio/collections-actions";
 import { createBillFor, registerPaymentFor } from "@/lib/studio/treasury/treasury-actions";
 
@@ -26,7 +25,14 @@ function setup(cross: Phase, denied = false) {
   const jump = (phase: Phase) => { if (cross === phase) vi.setSystemTime(new Date("2026-10-21T04:00:00Z")); };
   const invoice = { id: "i1", tenant_id: "t1", invoice_code: "F-C1", status: "emitida", currency: "USD", fx_rate: null, total_amount: 100.25, paid_amount: 0, client_markbox: "SINTETICO", client_name: "Cliente ficticio", fund_class: "own" };
   const bill = { id: "b1", tenant_id: "t1", bill_code: "CXP-C1", status: "pendiente", currency: "USD", fx_rate: null, total_amount: 100.25, paid_amount: 0 };
-  const tables: Record<string, Row[]> = { invoices: [invoice], supplier_bills: [bill], user_tenants: [{ tenant_id: "t1" }], suppliers: [{ id: "s1", name: "Proveedor ficticio" }] };
+  const cashAccount = { id: "cash", tenant_id: "t1", code: "1.1.1.01", qbo_type: "Bank", is_postable: true };
+  const tables: Record<string, Row[]> = {
+    invoices: [invoice],
+    supplier_bills: [bill],
+    user_tenants: [{ tenant_id: "t1" }],
+    suppliers: [{ id: "s1", name: "Proveedor ficticio" }],
+    accounts: [cashAccount],
+  };
   const client = {
     from(table: string) {
       const filters: [string, unknown][] = []; let columns = "*", insert: Row | null = null;
@@ -44,6 +50,11 @@ function setup(cross: Phase, denied = false) {
       return q;
     },
     async rpc(name: string, args: Row) {
+      if (name === "get_user_tenant_id") {
+        reads.push("get_user_tenant_id");
+        jump("read");
+        return { data: "t1", error: null };
+      }
       calls.push({ name, args });
       if (name === "next_receipt_code" || name === "next_bill_code") {
         if (args.p_tenant_id !== "t1") throw Error("synthetic foreign tenant");
@@ -68,8 +79,8 @@ function setup(cross: Phase, denied = false) {
 const payment = { amount: 10.25, cashAccountId: "cash", method: "transferencia", currency: "USD" };
 const billInput = { supplierId: "s1", expenseAccountId: "cost", totalAmount: 10.25, dueDate: "2026-11-20", currency: "USD" };
 const operations = [
-  { name: "factura/cobro", field: "receivedAt", payload: payment, run: (p: Row | null) => collectInvoice("i1", p as Parameters<typeof collectInvoice>[1]) },
-  { name: "cobranzas/cobro", field: "receivedAt", payload: payment, run: (p: Row | null) => registerCollection("i1", p as Parameters<typeof registerCollection>[1]) },
+  // El candidato de cobro manual captura la fecha antes de enviar el intento.
+  // Sus dos acciones se verifican en cobro-manual-acciones.test.ts.
   { name: "cobranzas/sin identificar", field: "receivedAt", payload: payment, run: (p: Row | null) => registerUnidentifiedPayment(p as Parameters<typeof registerUnidentifiedPayment>[0]) },
   { name: "tesorería/alta", field: "issueDate", payload: billInput, run: (p: Row | null) => createBill(p as Parameters<typeof createBill>[0]) },
   { name: "tesorería/pago", field: "paidAt", payload: payment, run: (p: Row | null) => payBill("b1", p as Parameters<typeof payBill>[1]) },

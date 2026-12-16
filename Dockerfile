@@ -17,7 +17,7 @@
 #     --build-arg NEXT_PUBLIC_SUPABASE_URL=https://supabase.dtdcargo.com \
 #     --build-arg NEXT_PUBLIC_SUPABASE_ANON_KEY=<anon> .
 #   (el resto de NEXT_PUBLIC_* es opcional: ver ARG más abajo)
-ARG NODE_IMAGE=node:24.22.3-bookworm-slim@sha256:dc26ae92c9fb15cf6b1d63e20f0944b2efe0f115b20e00be48fb23fceb061c54
+ARG NODE_IMAGE=node:24.24.0-bookworm-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8
 
 # ─── deps ───────────────────────────────────────────────────────────────────
 FROM ${NODE_IMAGE} AS deps

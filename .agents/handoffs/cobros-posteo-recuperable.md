@@ -1,0 +1,13 @@
+# Cobros manuales con posteo recuperable (SDD-0488)
+
+- Rama `codex/cobros-posteo-recuperable`. Base `6e79fdcfee36b803540efa0d3d21a8fa36ababf5`.
+- Responsable Worker `codex-finanzas-cobros-0581`, claim del nuevo worktree. Alcance exclusivo en el árbol de ese nombre.
+- Objetivo: recuperar el asiento de un recibo manual de 0578 sin otro abono, conservar ambas entradas de Studio y anular recibo, ajuste de saldo y asiento en una sola transacción en período abierto.
+- Migración aditiva 0581, reserva provisional del Director. Revisó historial de refs, 250 catálogos accesibles de 533, ocho PR abiertas y el snapshot más reciente disponible del ledger. Quedan 283 catálogos inaccesibles y el cotejo antes de publicar.
+- Constancia de 0578 permanece de solo lectura. El nuevo escritor lee el recibo de la base, verifica rol, módulo, titular del intento y tenant. El pago manual se confirma por 0578 una sola vez y después se intenta su asiento. El usuario puede recuperar el asiento de la constancia desde Cobranzas y Facturación. Se hace un máximo de tres transacciones para una colisión identificada de correlativo.
+- La anulación clasifica el recibo bajo candado de fila. Periodo cerrado, falta de configuración, asiento conciliado y antecedentes incoherentes quedan sin cambios. Solo un recibo que no pertenece a 0578 conserva el escritor legado. El flujo de reporte del Portal no cambia.
+- Verificado en el candidato: 40 pruebas entre 0581 en PGlite y las acciones de las dos pantallas, más 544 pruebas de los cuatro archivos verdes del lote de UI y RBAC. Los primeros intentos sirvieron para ajustar el inventario de dos acciones nuevas, el doble de edición de la prueba y el tiempo de preparación de PGlite al estándar de la suite existente.
+- Pasaron ESLint focal, docs:check, governance:check, components:check, el candado de migraciones y el gate de símbolos con cero rojos y dos degradaciones declaradas para las migraciones pendientes que tienen consumidores alcanzables.
+- Pendientes de aceptación: revisión independiente y verificación canónica con navegador y PostgreSQL/PostgREST sobre la cabeza exacta. La evidencia nativa de la PoC se consultó para diseñar esta migración y permanece separada de la prueba de este candidato.
+- Previo al corte: confirmar catálogo y reserva, ensayar el SHA exacto por PostgreSQL/PostgREST y Studio, medir ambas imágenes, drenar escritores anteriores y tratar el acceso directo legado de 0467 que todavía existe. Queda acordar reverso de períodos cerrados, reconciliación concurrente, casos históricos incompletos y configuración faltante.
+- Sin push, producción ni despliegue.

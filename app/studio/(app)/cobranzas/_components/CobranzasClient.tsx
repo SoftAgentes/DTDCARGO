@@ -43,7 +43,8 @@ import type {
   FundsSeparation,
   Receivable,
 } from "@/lib/studio/payment-queries";
-import { CobranzaDrawer, type CashAccountOption } from "./CobranzaDrawer";
+import { CobranzaDrawer, accionesCobroCobranzas, type CashAccountOption } from "./CobranzaDrawer";
+import { ConstanciasFueraDeLaCola } from "@/lib/studio/collections/CobroManualRecovery";
 import { IdentifyPaymentDrawer } from "./IdentifyPaymentDrawer";
 import { UnidentifiedPaymentDrawer } from "./UnidentifiedPaymentDrawer";
 import { RecordatoriosDrawer } from "./RecordatoriosDrawer";
@@ -265,6 +266,8 @@ export function CobranzasClient({
           </select>
         </div>
       </div>
+
+      <ConstanciasFueraDeLaCola acciones={accionesCobroCobranzas} visibles={receivables.map(({ invoice }) => invoice.id)} />
 
       {rows.length === 0 ? (
         <EmptyState

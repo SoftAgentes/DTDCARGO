@@ -18,6 +18,7 @@
  */
 
 import { useId, useRef, useState } from "react";
+import Link from "next/link";
 import {
   entryStatusBadgeTone,
   entryStatusLabel,
@@ -62,6 +63,7 @@ function admiteCambioManual(entry: JournalEntry): boolean {
 function avisoDeProteccion(entry: JournalEntry): string {
   const p = entry.protection;
   if (p?.state === "protegido") {
+    if (p.relation === "compra") return "Este asiento corresponde a una cuenta por pagar de Compras. Anúlala desde Tesorería.";
     if (p.relation === "inconsistente") return "Asiento protegido con un vínculo que requiere revisión. Revisa la factura; los cambios manuales están bloqueados.";
     if (p.reading === "no_comprobada" || p.relation === "no_comprobado") return "Asiento protegido. No se pudo completar la revisión del vínculo; revisa la factura antes de continuar.";
     if (p.relation === "original" || p.relation === "reverso") return `Original y reverso identificados${p.counterpartCode ? `: ${p.counterpartCode}` : ""}. Esto no verifica los importes. Revisa la factura; no admite cambios manuales.`;
@@ -427,7 +429,12 @@ export function LibroDiarioTab({
               {blocked && (
                 <p id={reasonId} role="note" style={{ gridColumn: "1 / -1", margin: 0, display: "flex", gap: "var(--s-2)", alignItems: "flex-start", color: "var(--ink)", font: "500 12px/1.45 var(--f-sans)" }}>
                   <StatusIcon tone="warning" size={14} style={{ color: "var(--warning)" }} />
-                  <span>{avisoDeProteccion(entry)}</span>
+                  <span>
+                    {avisoDeProteccion(entry)}
+                    {entry.protection?.relation === "compra" && entry.status === "asentado" && (
+                      <> <Link href="/studio/tesoreria">Ir a Tesorería</Link></>
+                    )}
+                  </span>
                 </p>
               )}
             </div>
