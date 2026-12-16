@@ -59,30 +59,9 @@ export function ConciliacionTab({
 
   const noAccounts = bankAccounts.length === 0;
 
-  if (statements.length === 0) {
-    return (
-      <>
-        <EmptyState
-          eyebrow="Sin extractos"
-          title="Aún no hay extractos cargados."
-          description={
-            noAccounts
-              ? "Primero necesitas una cuenta de banco / caja postable en el plan de cuentas (1.1.1.x)."
-              : "Carga el extracto del banco con sus movimientos y crúzalos contra el libro diario. Conciliar solo liga cada movimiento a su asiento; no crea asientos."
-          }
-        />
-        {showCreate && (
-          <StatementDrawer bankAccounts={bankAccounts} onClose={onCloseCreate} />
-        )}
-      </>
-    );
-  }
-
-  return (
-    <>
-      {error && <ErrorBanner msg={error} />}
-
-      {/* Listado de extractos */}
+  const hayExtractos = statements.length > 0;
+  const listado = hayExtractos
+    ? (
       <div
         style={{
           display: "flex",
@@ -184,8 +163,24 @@ export function ConciliacionTab({
           );
         })}
       </div>
+    ) : (
+      <EmptyState
+        eyebrow="Sin extractos"
+        title="Aún no hay extractos cargados."
+        description={
+          noAccounts
+            ? "Primero necesitas una cuenta de banco / caja postable en el plan de cuentas (1.1.1.x)."
+            : "Carga el extracto del banco con sus movimientos y crúzalos contra el libro diario. Conciliar solo liga cada movimiento a su asiento; no crea asientos."
+        }
+      />
+    );
 
-      {activeStatement && (
+  return (
+    <>
+      {hayExtractos && error && <ErrorBanner msg={error} />}
+      {listado}
+
+      {hayExtractos && activeStatement && (
         <StatementDetail
           statement={activeStatement}
           candidates={candidates}
@@ -199,10 +194,11 @@ export function ConciliacionTab({
         />
       )}
 
+      {/* El alta conserva su estado al revalidar el listado. */}
       {showCreate && (
         <StatementDrawer bankAccounts={bankAccounts} onClose={onCloseCreate} />
       )}
-      {matchLine && activeStatement && (
+      {hayExtractos && matchLine && activeStatement && (
         <LineMatchDrawer
           line={matchLine}
           candidates={candidates}

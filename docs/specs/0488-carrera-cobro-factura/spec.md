@@ -437,6 +437,10 @@ están en el handoff `.agents/handoffs/0488-carrera-cobro-0467.md`.
     - el otro también congela el estado, y las RPC chocan con
       `invoice_titular_frozen`.
 
+## Adenda propuesta
+
+[Reintento del cobro manual entre Cobranzas y Facturación](adenda-cobro-manual.md).
+
 ## Fuera de alcance detectado
 
 1. La RLS de `payment_receipts` sólo filtra por tenant (0079:145-149, 0230).

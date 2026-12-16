@@ -1,15 +1,30 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
 import { mkdirSync } from "node:fs";
+import { esperarHidratado } from "./_helpers/hidratacion";
 
 const name = "Fotos de nuestro equipo y operación";
 const mainVideoBase = "/videos/equipo-cargando-contenedor-dtd-cargo-puerta-a-puerta-china-venezuela";
 const shippingMarkBase = "/videos/shipping-mark-dtd-pallets-dtd-cargo-puerta-a-puerta-china-venezuela";
 const retiredVideoBase = "/videos/cinta-embalaje-doortudoor-dtd-cargo-puerta-a-puerta-china-venezuela";
 
-test("manual controls, full traversal, focus, keyboard, stable frame and retained videos", async ({ page }) => {
+async function abrirCarrusel(page: Page) {
   await page.goto("/");
   const gallery = page.getByRole("region", { name });
   await gallery.scrollIntoViewIfNeeded();
+  await esperarHidratado(gallery.getByRole("button", { name: "Foto anterior" }), "el control del carrusel");
+  return gallery;
+}
+
+async function recorrerVideos(page: Page) {
+  for (const frame of await page.locator("#operacion .work-band-frame").all()) {
+    await frame.scrollIntoViewIfNeeded();
+    // Cada observador debe montar su video antes de abandonar el viewport.
+    await expect(frame.locator("video")).toHaveCount(1);
+  }
+}
+
+test("manual controls, full traversal, focus, keyboard, stable frame and retained videos", async ({ page }) => {
+  const gallery = await abrirCarrusel(page);
   await expect(gallery.getByText("1 de 8")).toBeVisible();
   const frame = gallery.getByTestId("company-photo-frame");
   const initial = await frame.boundingBox();
@@ -38,7 +53,7 @@ test("manual controls, full traversal, focus, keyboard, stable frame and retaine
     expect(box!.height).toBeGreaterThanOrEqual(44);
   }
   expect(await gallery.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
-  for (const videoFrame of await page.locator("#operacion .work-band-frame").all()) await videoFrame.scrollIntoViewIfNeeded();
+  await recorrerVideos(page);
   const operation = page.locator("#operacion");
   await expect(operation.locator("video")).toHaveCount(2);
   for (const base of [mainVideoBase, shippingMarkBase]) {
@@ -63,8 +78,7 @@ test("manual controls, full traversal, focus, keyboard, stable frame and retaine
 
 test("horizontal swipe keeps vertical gestures and reduced motion usable", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/");
-  const gallery = page.getByRole("region", { name });
+  const gallery = await abrirCarrusel(page);
   const frame = gallery.getByTestId("company-photo-frame");
   await gallery.scrollIntoViewIfNeeded();
   await frame.evaluate((el) => el.dispatchEvent(Object.assign(new Event("touchstart", { bubbles: true }), { touches: [{ clientX: 250, clientY: 100 }] })));
@@ -95,11 +109,9 @@ test("visual evidence at 390 and 1440 pixels", async ({ page }, testInfo) => {
   mkdirSync("outputs/retirar-video-cinta-0503", { recursive: true });
   for (const width of [390, 1440]) {
     await page.setViewportSize({ width, height: 1000 });
-    await page.goto("/");
-    const gallery = page.getByRole("region", { name });
-    await gallery.scrollIntoViewIfNeeded();
+    const gallery = await abrirCarrusel(page);
     await expect(gallery.getByTestId("company-photo-frame").locator("img")).toBeVisible();
-    for (const videoFrame of await page.locator("#operacion .work-band-frame").all()) await videoFrame.scrollIntoViewIfNeeded();
+    await recorrerVideos(page);
     await expect(page.locator("#operacion video")).toHaveCount(2);
     const shippingFrame = page.locator('#operacion .work-band-frame').filter({ has: page.locator('video source[src="' + shippingMarkBase + '.mp4"]') });
     const clip = await shippingFrame.boundingBox();

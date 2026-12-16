@@ -62,6 +62,34 @@ function clientFor(rows: Fila[], options: OpcionesDoble = {}, fault?: (read: Rea
 const auxiliary = (read: Read) => read.table === "journal_entries" && read.columns.includes("reverses_entry_id");
 
 describe("SDD-0573 · protección raw del diario", () => {
+  it("clasifica la CxP de Compras y conserva la anulación del asiento de CxP manual", async () => {
+    const rows = [
+      entry("compra", { source: "supplier_bill", bill_id: "b-compra" }),
+      entry("manual", { source: "supplier_bill", bill_id: "b-manual" }),
+    ];
+    const d = clientFor(rows, {}, (read) => read.table === "supplier_bills"
+      ? { data: read.from === 0 ? [
+        { id: "b-compra", purchase_order_id: "orden" },
+        { id: "b-manual", purchase_order_id: null },
+      ] : [], error: null }
+      : read.response);
+    expect(await journalEntryProtections(d.client, rows)).toEqual([
+      { state: "protegido", reading: "completa", relation: "compra" },
+      { state: "sin_vinculo_visible", reading: "completa", relation: "ninguno_visible" },
+    ]);
+    expect(d.filters).toContainEqual({ table: "supplier_bills", op: "eq", col: "tenant_id", val: "t1" });
+  });
+
+  it.each([
+    [{ code: "42703", message: "column supplier_bills.purchase_order_id does not exist" }, "sin_vinculo_visible"],
+    [{ code: "PGRST204", message: "caché pendiente" }, "no_comprobado"],
+    [{ code: "42501", message: "permiso denegado" }, "no_comprobado"],
+  ] as const)("conserva el Diario manual si falla la lectura de origen %j", async (error, expected) => {
+    const rows = [entry("p", { source: "supplier_bill", bill_id: "b" }), entry("m")];
+    const d = clientFor(rows, {}, (read) => read.table === "supplier_bills" ? { data: null, error } : read.response);
+    expect((await journalEntryProtections(d.client, rows)).map((p) => p.state)).toEqual([expected, "sin_vinculo_visible"]);
+  });
+
   it("identifica original y reverso en ambos sentidos sin certificar importes", async () => {
     const rows = pair();
     const d = clientFor(rows);
