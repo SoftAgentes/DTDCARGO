@@ -19,10 +19,9 @@
  *   5. REGISTRO (`registrarAdjuntos`): cada objeto pasa a su ruta definitiva
  *      `{tenant}/{hilo}/{mensaje}/{archivo}.{ext}` y se registra su fila.
  *
- * El invariante del mensaje vacío (handoff de la PR B): la revisión, que es donde un archivo
- * puede no pasar, ocurre antes del mensaje. Después solo quedan mover y registrar; si aun así
- * un mensaje sin texto se queda sin ningún archivo, `deshacerMensajeVacio` lo borra y deja el
- * hilo como estaba.
+ * Los mensajes incompletos y los objetos definitivos sin fila se reservan para el reintento.
+ * La purga diferida de la 0576 revalida los huérfanos después de 24 h. Borrar aquí por un
+ * resultado local podría eliminar un archivo confirmado por otro envío.
  *
  * Un reintento del mismo intento (SDD-0599) no duplica: la base devuelve el mismo mensaje, lo
  * ya registrado se salta por su identificador, y lo que quedó movido sin registrar se
@@ -41,13 +40,7 @@ import {
   topeDe,
   type ClaseArchivo,
 } from "./archivos";
-import {
-  borrarMensajeVacio,
-  registrarArchivo,
-  restaurarHilo,
-  type FilaArchivo,
-  type HiloDelCaso,
-} from "./base";
+import { registrarArchivo, type FilaArchivo } from "./base";
 import { BYTES_DE_CABECERA, excedePixeles, quitarMetadatos, tipoReal } from "./contenido";
 import type { MotivoArchivo } from "./copy";
 import type { DepositoAdjuntos } from "./deposito";
@@ -185,8 +178,11 @@ export type Preparacion =
 
 function idsRegistrados(previo: EnvioPrevio | null): Set<string> {
   const ids = new Set<string>();
-  for (const fila of previo?.registrados ?? []) {
-    const id = archivoIdDe(fila.ruta.slice(fila.ruta.lastIndexOf("/") + 1));
+  if (!previo) return ids;
+  const carpeta = carpetaDefinitiva(previo.destino) + "/";
+  for (const fila of previo.registrados) {
+    if (fila.mensajeId !== previo.destino.mensajeId || !fila.ruta.startsWith(carpeta) || fila.vencido) continue;
+    const id = archivoIdDe(fila.ruta.slice(carpeta.length));
     if (id) ids.add(id);
   }
   return ids;
@@ -211,7 +207,8 @@ export async function prepararAdjuntos(
     return { ok: false, fallidos: [], sinDeposito: true };
   }
   const definitiva = previo ? carpetaDefinitiva(previo.destino) : null;
-  const enDefinitiva = definitiva ? ((await deposito.listar(definitiva)) ?? []) : [];
+  const enDefinitiva = definitiva ? await deposito.listar(definitiva) : [];
+  if (!enDefinitiva) return { ok: false, fallidos: [], sinDeposito: true };
 
   const fallidos: ArchivoFallido[] = [];
   const falla = (pedido: ArchivoPedido, motivo: MotivoArchivo) => {
@@ -249,7 +246,8 @@ export async function prepararAdjuntos(
 
   // 2. El peso se lee en la carpeta de revisión, después de mover: es el del objeto que se va a
   //    revisar, no uno que el navegador pudo cambiar entretanto.
-  const enRevision = (await deposito.listar(revision)) ?? [];
+  const enRevision = await deposito.listar(revision);
+  if (!enRevision) return { ok: false, fallidos: [], sinDeposito: true };
 
   const clases: ClaseArchivo[] = (previo?.registrados ?? []).map((r) => r.clase);
   const listos: ArchivoListo[] = [];
@@ -270,20 +268,17 @@ export async function prepararAdjuntos(
     const ruta = `${yaMovido ? definitiva : revision}/${objeto.nombre}`;
 
     const cabecera = await deposito.cabecera(ruta, BYTES_DE_CABECERA);
-    if (!cabecera) {
-      falla(pedido, "no_guardado");
-      continue;
-    }
+    if (!cabecera) return { ok: false, fallidos: [], sinDeposito: true };
     const tipo = await tipoReal(cabecera);
     const resultado = tipo ? revisarArchivo({ tipo, peso: objeto.peso }) : ({ ok: false, motivo: "tipo" } as const);
     if (!tipo || !resultado.ok) {
-      await deposito.borrar([ruta]);
+      if (!yaMovido) await deposito.borrar([ruta]);
       falla(pedido, resultado.ok ? "tipo" : resultado.motivo);
       continue;
     }
     const noCabe = cabeEnElMensaje(clases, resultado.clase);
     if (noCabe) {
-      await deposito.borrar([ruta]);
+      if (!yaMovido) await deposito.borrar([ruta]);
       falla(pedido, noCabe);
       continue;
     }
@@ -291,10 +286,7 @@ export async function prepararAdjuntos(
     let peso = objeto.peso;
     if (!yaMovido && TIPOS_QUE_SE_REESCRIBEN.has(tipo)) {
       const original = await deposito.descargar(ruta);
-      if (!original) {
-        falla(pedido, "no_guardado");
-        continue;
-      }
+      if (!original) return { ok: false, fallidos: [], sinDeposito: true };
       if (await excedePixeles(original)) {
         await deposito.borrar([ruta]);
         falla(pedido, "pixeles");
@@ -311,10 +303,7 @@ export async function prepararAdjuntos(
         falla(pedido, "peso_foto");
         continue;
       }
-      if (!(await deposito.subir(ruta, limpio, tipo))) {
-        falla(pedido, "no_guardado");
-        continue;
-      }
+      if (!(await deposito.subir(ruta, limpio, tipo))) return { ok: false, fallidos: [], sinDeposito: true };
       peso = limpio.length;
     }
 
@@ -336,7 +325,7 @@ export async function prepararAdjuntos(
 
 // ─── 5. El registro ──────────────────────────────────────────────────────────
 
-export type Registro = { registrados: number; fallidos: ArchivoFallido[] };
+export type Registro = { registrados: number; fallidos: ArchivoFallido[]; incierto?: true; soloRecuperados?: true };
 
 export async function registrarAdjuntos(
   deposito: DepositoAdjuntos,
@@ -346,6 +335,8 @@ export async function registrarAdjuntos(
 ): Promise<Registro> {
   const carpeta = carpetaDefinitiva(destino);
   let registrados = 0;
+  let incierto = false;
+  let nuevos = 0;
   const fallidos: ArchivoFallido[] = [];
 
   for (const listo of listos) {
@@ -354,7 +345,9 @@ export async function registrarAdjuntos(
       let movido = await deposito.mover(listo.ruta, final);
       if (!movido) {
         // Otro envío del mismo intento pudo moverlo un instante antes.
-        movido = ((await deposito.listar(carpeta)) ?? []).some((o) => o.nombre === listo.nombreFinal);
+        const objetos = await deposito.listar(carpeta);
+        if (!objetos) incierto = true;
+        movido = objetos?.some((o) => o.nombre === listo.nombreFinal) ?? false;
       }
       if (!movido) {
         fallidos.push({ id: listo.id, nombre: listo.nombre, motivo: "no_guardado" });
@@ -373,35 +366,18 @@ export async function registrarAdjuntos(
     });
     if (resultado === "registrado" || resultado === "ya_estaba") {
       registrados += 1;
+      if (resultado === "registrado") nuevos += 1;
       continue;
     }
-    // Sin fila no hay archivo: el objeto se borra para que no quede huérfano.
-    await deposito.borrar([final]);
+    // El objeto pudo quedar vinculado concurrentemente. Solo la purga decide si sobra.
+    if (resultado === "incierto") incierto = true;
     fallidos.push({ id: listo.id, nombre: listo.nombre, motivo: resultado === "tope" ? "demasiados" : "no_guardado" });
     anotar(`archivo_sin_registrar:${resultado}`);
   }
 
-  return { registrados, fallidos };
-}
-
-// ─── El invariante: nunca un mensaje vacío sin archivos ──────────────────────
-
-/**
- * Un mensaje sin texto que se quedó sin archivos se borra, y el hilo vuelve a como estaba
- * antes de él (`antes` se leyó justo antes de llamar a la base; null en un reintento, y ahí
- * solo se corrige la fecha del último mensaje). Devuelve si quedó limpio.
- */
-export async function deshacerMensajeVacio(
-  admin: SupabaseClient,
-  de: { destino: Destino; antes: HiloDelCaso | null; reabierto: boolean },
-): Promise<boolean> {
-  const { tenantId, hiloId, mensajeId } = de.destino;
-  const borradoEn = await borrarMensajeVacio(admin, { tenantId, hiloId, mensajeId });
-  if (!borradoEn) {
-    anotar("mensaje_vacio_sin_borrar");
-    return false;
-  }
-  const restaurado = await restaurarHilo(admin, { tenantId, hiloId, borradoEn, antes: de.antes, reabierto: de.reabierto });
-  if (!restaurado) anotar("hilo_sin_restaurar");
-  return restaurado;
+  return {
+    registrados, fallidos,
+    ...(incierto ? { incierto: true } : {}),
+    ...(registrados > 0 && nuevos === 0 ? { soloRecuperados: true } : {}),
+  };
 }
