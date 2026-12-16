@@ -62,13 +62,13 @@ if [ "${1:-}" = --mutantes ]; then
   mutar "sin --no-deps" 'up -d --no-deps --no-recreate --scale "web=${n}" web ) >' 'up -d --no-recreate --scale "web=${n}" web ) >'
   # 2026-11-06: el relevo sin corte.
   mutar "sin relevo (como antes: compose baja el viejo primero)" 'up -d --no-deps --no-recreate --scale "web=${n}" web ) >' 'up -d --no-deps web ) >'
-  mutar "retira el viejo sin esperar a que Traefik sume al nuevo" 'sleep "${ESPERA_TRAEFIK}"   # Traefik suma al nuevo' ':'
-  mutar "prueba rápida sin esperar a que Traefik saque al viejo" 'saque al viejo"; sleep "${ESPERA_TRAEFIK}"; fi' 'saque al viejo"; fi'
+  mutar "retira el viejo antes de confirmar Traefik" 'if ! esperar_ruta_relevo "${marca}"; then' 'if false; then'
+  mutar "quita la ruta antes de que Docker procese el retiro" 'sleep "${ESPERA_TRAEFIK}"   # el router de archivo cubre la baja en Docker' ':'
   mutar "retira el viejo aunque el nuevo no quede healthy" 'if ! esperar_web "$1" "${nuevos}"; then' 'if false; then'
   mutar "deja el nuevo que no quedó healthy" 'CODIGO=salud
     retirar "${nuevos}"' 'CODIGO=salud
     true'
-  mutar "no retira el viejo" '  for id in ${viejos}; do retirar "${id}"; done' '  true'
+  mutar "no retira el viejo" 'docker stop -t "${GRACIA_WEB}" "${id}"' 'true'
   mutar "sin vuelta atrás" 'if desplegar "${previo}" "${previo_id}" vuelta; then' 'if false; then'
   mutar "la fallida no queda rechazada" '    marcar_rechazo "${digest}" "${sha}" "${fallo}"' '    true'
   mutar "sin candado" 'if [ "$1" = 0 ]; then flock -n 9;' 'if [ "$1" = 0 ]; then true;'
@@ -218,6 +218,12 @@ case "$1" in
     [ -f "$D/cont/$s" ] && echo "c-$s"; [ -f "$D/cont/$s.2" ] && echo "c-$s.2"; exit 0 ;;
   inspect)
     s="${4#c-}"; [ -f "$D/cont/$s" ] || exit 1
+    if [ "$2 $3" = "--type container" ]; then
+      cat <<'JSON'
+[{"Config":{"Labels":{"traefik.enable":"true","traefik.docker.network":"edge","traefik.http.routers.dtd-cargo-web.rule":"Host(\u0060dtdcargo.com\u0060) || Host(\u0060www.dtdcargo.com\u0060)","traefik.http.routers.dtd-cargo-web.entrypoints":"websecure","traefik.http.routers.dtd-cargo-web.middlewares":"redirect@docker","traefik.http.routers.dtd-cargo-web.tls":"true","traefik.http.routers.dtd-cargo-web.tls.certresolver":"letsencrypt","traefik.http.services.dtd-cargo-web.loadbalancer.server.port":"3000","traefik.http.services.dtd-cargo-web.loadbalancer.serverstransport":"slow@file"}},"NetworkSettings":{"Networks":{"edge":{"IPAddress":"172.30.0.5"}}}}]
+JSON
+      exit 0
+    fi
     case "$3" in
       '{{.Image}}') echo "sha256:$(cat "$D/cont/$s")" ;;
       '{{.State.Health.Status}}')
@@ -226,11 +232,21 @@ case "$1" in
         echo "$st" ;;
       *) exit 9 ;;
     esac ;;
-  stop) echo "${*: -1}" >> "$D/stop.log" ;;
+  stop)
+    s="${*: -1}"
+    echo "$s" >> "$D/stop.log"
+    if [ "$s" = "c-web" ] && [ -f "$D/cont/web.2" ]; then
+      [ ! -f "$D/falla-stop" ] || exit 1
+      [ -s "$D/ruta-confirmada" ] || corte "se apagó el web anterior mientras Traefik aún podía elegirlo"
+      touch "$D/web-detenido"
+    fi ;;
+
   rm) # rm -f <contenedor>: si era el último que Traefik enrutaba, la web se queda sin nada
     s="${*: -1}"; s="${s#c-}"; [ -f "$D/cont/$s" ] || { echo "No such container: c-$s" >&2; exit 1; }
     otro=web.2; [ "$s" = web.2 ] && otro=web
-    case "$s" in web|web.2) if ! enrutado "$otro" && sano "$s"; then corte "se retiró c-$s y Traefik no tenía otro web healthy al que mandar"; fi ;; esac
+    if [ "$s" = web ] && [ "$2" != -f ] && [ ! -f "$D/web-detenido" ]; then exit 1; fi
+    rm -f "$D/web-detenido" "$D/ruta-confirmada"
+    case "$s" in web|web.2) if [ ! -f "$PUBLICAR_TRAEFIK_DIR/dtd-cargo-web-relevo.yaml" ] && ! enrutado "$otro" && sano "$s"; then corte "se retiró c-$s y Traefik no tenía otro web healthy al que mandar"; fi ;; esac
     sano "$s" && ms > "$D/retirado-en"   # uno enfermo Traefik nunca lo enrutó: retirarlo no cuenta
     rm -f "$D/cont/$s" "$D/sano-desde/$s"
     # El del relevo pasa a ser el que sirve (los ids del doble son por lugar, no por contenedor).
@@ -291,7 +307,29 @@ if [ -n "${cuerpo}" ]; then
   printf 'DISCORD %s\n' "$(sed -E 's/^\{"content":"(.*)","allowed_mentions":\{"parse":\[\]\},"flags":4\}$/text=\1/' "${cuerpo}")" >> "${DOBLE}/curl.log"
   [ -n "${out}" ] && printf '{"id":"123456789012345678","channel_id":"1567955265918079096"}' > "${out}"
 fi
-case " $* " in *" -w "*) printf '200' ;; esac
+case " $* " in
+  *" --connect-to "*)
+    headers=""
+    for ((i=0; i<${#a[@]}; i++)); do
+      [ "${a[i]}" != -D ] || headers="${a[i+1]}"
+    done
+    : > "$headers"
+    ruta="$PUBLICAR_TRAEFIK_DIR/dtd-cargo-web-relevo.yaml"
+    if [ -f "$ruta" ]; then
+      if [ ! -f "$DOBLE/sin-confirmar" ]; then
+        marca="$(jq -er '.http.middlewares[].headers.customResponseHeaders["X-DTD-Relevo"]' "$ruta")" || exit 1
+        printf 'X-DTD-Relevo: %s\r\n' "$marca" > "$headers"
+        printf "%s\n" "$marca" > "$DOBLE/ruta-confirmada"
+      fi
+    elif [ -f "$DOBLE/traefik-lag" ] && [ -f "$DOBLE/retirado-en" ] &&
+        [ $(( $(date +%s%3N) - $(cat "$DOBLE/retirado-en") )) -lt "$(cat "$DOBLE/traefik-lag")" ]; then
+      echo "se dejó el router Docker antes de que retirara el anterior: 502" >> "$DOBLE/corte.log"
+      printf '502'
+      exit 0
+    fi
+    printf '200' ;;
+  *" -w "*) printf '200' ;;
+esac
 exit 0
 DOBLE
 cat > "${T}/bin/smoke" <<'DOBLE'
@@ -344,7 +382,7 @@ EOF
 en_registro() { printf '%s\n' "$2" > "${D}/reg/$(printf '%s' "${IMG}:$1" | tr '/:@' '___')"; } # $1 = etiqueta, $2 = id
 etiquetar_local() { echo "$2" >> "${D}/img/$1/tags"; touch "${D}/img/$1/local"; } # $1 = id, $2 = etiqueta
 reiniciar() {
-  rm -rf "${T}/srv" "${D}"; mkdir -p "${O}" "${EV}" "${D}/img" "${D}/reg" "${D}/cont" "${D}/salud"
+  rm -rf "${T}/srv" "${D}"; mkdir -p "${O}/dynamic" "${EV}" "${D}/img" "${D}/reg" "${D}/cont" "${D}/salud"
   armar_proyecto
   cat > "${P}/.env" <<EOF
 APP_ENV=production
@@ -373,6 +411,7 @@ correr() { # subcomando y argumentos → código en $RC, salida en ${T}/salida.l
       PUBLICAR_CANDADO="${T}/candado" PUBLICAR_SMOKE="${T}/bin/smoke" PUBLICAR_HUELLAS="${HUELLAS}" \
       PUBLICAR_AVISO_DISCORD="${AVISO_SH:-${S}/web/aviso-discord.sh}" \
       PUBLICAR_DOCKER_RAIZ="${T}" PUBLICAR_ESPERA_SALUD=5 PUBLICAR_PASO_SALUD=0 PUBLICAR_PAUSA_REINTENTO=0 \
+      PUBLICAR_TRAEFIK_DIR="${O}/dynamic" PUBLICAR_TRAEFIK_SONDEOS=1 \
       PUBLICAR_ESPERA_TRAEFIK="${ESPERA_TRAEFIK_PRUEBA:-0}" \
       bash "${SCRIPT}" "$@" ) > "${T}/salida.log" 2>&1
   RC=$?
@@ -862,11 +901,16 @@ reiniciar; con_traefik; ESPERA_TRAEFIK_PRUEBA=1.5 correr vigilar
 [ "${RC}" = 0 ] && [ "$(imagen_env)" = "${IMG}:sha-${B}@${DB}" ] && [ "$(cat "${D}/cont/web")" = "${IB}" ] && [ ! -f "${D}/cont/web.2" ] \
   && [ ! -s "${D}/corte.log" ] && [ "$(grep -c . "${D}/smoke.log")" = 1 ] && grep -q 'prueba rápida nueva-1: RESUMEN: 14 PASÓ' "${T}/salida.log" \
   && ok "con Traefik lento: publica sin corte y la prueba rápida pasa al primer intento" || { ko "relevo con Traefik: rc=${RC} corte=$(head -1 "${D}/corte.log" 2>/dev/null)"; ver; }
-grep -n 'compose .* up -d \|^stop .*c-web$\|^rm -f c-web$' "${D}/llamadas.log" | cut -d: -f1 | tr '\n' ' ' > "${T}/orden"
+grep -n 'compose .* up -d \|^stop .*c-web$\|^rm c-web$' "${D}/llamadas.log" | cut -d: -f1 | tr '\n' ' ' > "${T}/orden"
 [ "$(wc -w < "${T}/orden")" = 3 ] && sort -n -c <(tr ' ' '\n' < "${T}/orden" | grep .) 2>/dev/null \
   && ok "orden: primero el nuevo al lado, después stop y rm del viejo" || ko "orden del relevo: $(cat "${T}/orden")"
-reiniciar; con_traefik; ESPERA_TRAEFIK_PRUEBA=0 correr vigilar
-[ -s "${D}/corte.log" ] && ok "control: sin esperar a Traefik, el doble sí ve el corte ($(head -1 "${D}/corte.log" | cut -c1-60)…)" || { ko "el doble no detecta el corte"; ver; }
+reiniciar; touch "${D}/sin-confirmar"; correr vigilar
+[ "${RC}" = 2 ] && [ "$(cat "${D}/cont/web")" = "${IA}" ] && [ -f "${D}/cont/web.2" ] && [ ! -e "${O}/dynamic/dtd-cargo-web-relevo.yaml" ] \
+  && [ ! -e "${D}/stop.log" ] && grep -q 'Traefik no confirmó' "${T}/salida.log" \
+  && ok "sin confirmación del router, se conservan las dos instancias sanas y se congela" || { ko "confirmación ausente rc=${RC}"; ver; }
+reiniciar; touch "${D}/falla-stop"; correr vigilar
+[ "${RC}" = 2 ] && [ -s "${O}/dynamic/dtd-cargo-web-relevo.yaml" ] && [ -f "${D}/cont/web.2" ] && [ "$(ups)" = 1 ] \
+  && ok "si falla el drenaje se mantiene la ruta al nuevo y se congela la publicación" || { ko "retiro fallido rc=${RC}"; ver; }
 reiniciar; con_traefik; echo unhealthy > "${D}/salud/${IB}"; ESPERA_TRAEFIK_PRUEBA=1.5 correr vigilar
 [ "${RC}" = 1 ] && [ "$(cat "${D}/cont/web")" = "${IA}" ] && [ ! -f "${D}/cont/web.2" ] && [ ! -s "${D}/corte.log" ] \
   && grep -qx 'c-web.2' "${D}/stop.log" && ! grep -qx 'c-web' "${D}/stop.log" && [ "$(ups)" = 1 ] && grep -q 'ya corre esa imagen' "${T}/salida.log" \

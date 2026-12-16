@@ -711,3 +711,19 @@ Desde esta enmienda, `desplegar()` llama a `relevar()`:
 La prueba es `infra/ops/tests/prueba-publicar-web.sh`, sección «relevo sin corte».
 Su doble de Docker anota cada corte, y el de la prueba rápida da 404 mientras
 Traefik no enruta, como en producción.
+
+
+## Enmienda 2026-12-16 · drenaje en Traefik
+
+La publicación de la PR #886 dejó cero 404 en 93 sondeos, con seis 502 y
+dos solicitudes agotadas mientras Traefik seguía enviando tráfico a la
+instancia saliente. El relevo ahora confirma por HTTPS que la ruta temporal
+del proveedor de archivos solo dirige al web nuevo antes de detener al
+anterior. La configuración preserva las políticas del router Docker y
+mantiene ese desvío durante el retiro. Al terminar verifica por HTTPS el
+retorno al proveedor Docker. El presupuesto de apagado de 310 segundos
+cubre el límite de 300 segundos del transporte de la web.
+
+La comprobación de aceptación debe cubrir la ida y la vuelta con tráfico
+durante el retiro, una respuesta en curso que se complete, la redirección
+de www y la ausencia de 404, 502 y tiempos agotados en la muestra.

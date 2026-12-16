@@ -30,8 +30,8 @@
 #      `…:sha-<sha>@sha256:<digest>`: lo que corre es exactamente lo que se revisó.
 #   3. relevo sin corte (2026-11-06): levanta el web nuevo AL LADO del que sirve
 #      (`… up -d --no-deps --no-recreate --scale web=2 web`, nunca cron ni Supabase),
-#      espera que el nuevo esté healthy y que Traefik lo sume, retira el viejo, espera
-#      que Traefik lo saque y recién entonces corre smoke-web.sh --host dtdcargo.com --www.
+#      confirma una ruta temporal de Traefik que sirve solo al nuevo, drena el
+#      viejo, devuelve el tráfico al proveedor Docker y corre la prueba rápida.
 #      Antes era `up -d --no-deps web`: compose bajaba el viejo primero y la web daba
 #      404 hasta que el nuevo quedaba healthy (unos 30 s) y Traefik lo tomaba.
 #   4. si algo falla, vuelve al valor anterior de DTD_WEB_IMAGE y lo prueba; esa
@@ -85,14 +85,19 @@ DOCKER_RAIZ="${PUBLICAR_DOCKER_RAIZ:-/var/lib/docker}"
 ESPERA_SALUD="${PUBLICAR_ESPERA_SALUD:-150}"
 PASO_SALUD="${PUBLICAR_PASO_SALUD:-3}"
 PAUSA_REINTENTO="${PUBLICAR_PAUSA_REINTENTO:-15}"
-# Traefik (infra/ops/traefik/compose.yml) lee los eventos de Docker y no enruta a un
-# contenedor «starting»; aplica cada cambio con el throttle por defecto de 2 s. Se
-# espera más que eso después de que el nuevo queda healthy (para que ya reciba
-# pedidos) y después de retirar el viejo (para que la prueba rápida no le pegue).
+# El proveedor de archivos desvía el tráfico antes de enviar SIGTERM.
+TRAEFIK_DIR="${PUBLICAR_TRAEFIK_DIR:-/srv/edge/traefik/dynamic}"
+TRAEFIK_PUERTO="${PUBLICAR_TRAEFIK_PUERTO:-443}"
+TRAEFIK_SONDEOS="${PUBLICAR_TRAEFIK_SONDEOS:-20}"
+[[ "${TRAEFIK_SONDEOS}" =~ ^[1-9][0-9]*$ ]] || TRAEFIK_SONDEOS=20
+RUTA_RELEVO="${TRAEFIK_DIR}/${PROYECTO}-web-relevo.yaml"
+GRACIA_WEB="${PUBLICAR_GRACIA_WEB:-310}"    # margen para solicitudes de hasta 300 s
+[[ "${GRACIA_WEB}" =~ ^[0-9]+$ ]] || GRACIA_WEB=310
+# El router de archivo sigue cubriendo el retiro mientras el proveedor Docker
+# procesa el evento, cuyo throttle es de 2 s en el proxy del servidor.
 ESPERA_TRAEFIK="${PUBLICAR_ESPERA_TRAEFIK:-5}"
 [[ "${ESPERA_TRAEFIK}" =~ ^[0-9]+(\.[0-9]+)?$ ]] || ESPERA_TRAEFIK=5
-GRACIA_WEB="${PUBLICAR_GRACIA_WEB:-20}"   # docker stop -t: lo que tiene el viejo para terminar sus pedidos
-[[ "${GRACIA_WEB}" =~ ^[0-9]+$ ]] || GRACIA_WEB=20
+RELEVO_INCIERTO=0
 C=(docker compose -p "${PROYECTO}" -f compose.yml -f compose.supabase.yml)
 
 # La misma prueba que corre el Dockerfile en la etapa build: sin libvips,
@@ -459,16 +464,71 @@ retirar() { # $1 = contenedor. Tiene ${GRACIA_WEB} s para terminar lo que esté 
   if docker rm -f "$1" > /dev/null 2>&1; then log "contenedor retirado: $1"; else log "no pude retirar el contenedor $1"; fi
 }
 
-# Relevo sin corte (2026-11-06). Antes, `up -d --no-deps web` hacía que compose
-# bajara el web viejo y recién después creara el nuevo; Traefik no enruta a un
-# contenedor «starting» y el HEALTHCHECK del Dockerfile (interval 30 s) tarda unos
-# 30 s en declararlo healthy: la web daba 404 todo ese rato, y la prueba rápida, que
-# arrancaba apenas el nuevo quedaba healthy, se encontraba con Traefik sin el router.
-# Ahora el nuevo arranca al lado del que sirve, y el viejo se retira recién cuando el
-# nuevo está healthy y Traefik ya lo sumó. Si el nuevo no queda healthy, se retira
-# el nuevo y el viejo nunca dejó de servir.
+# Conserva el router y transporte del web de Compose. Un contrato nuevo requiere
+# ampliar esta proyección antes de desviar el tráfico.
+configurar_ruta_relevo() { # $1 = contenedor nuevo, $2 = identificador del sondeo
+  local archivo
+  archivo="$(mktemp "${TRAEFIK_DIR}/.relevo-web.XXXXXXXX")" || return 1
+  if ! docker inspect --type container "$1" | jq -e --arg router "${PROYECTO}-web" --arg host "${HOST_WEB}" --arg marca "$2" '
+    .[0] as $c | $c.Config.Labels as $l
+    | "traefik.http.routers.\($router)." as $r
+    | "traefik.http.services.\($router).loadbalancer." as $s
+    | $c.NetworkSettings.Networks[$l["traefik.docker.network"]].IPAddress as $ip
+    | select($l["traefik.enable"] == "true")
+    | select(($l | keys | map(select(startswith("traefik.http.routers."))) | sort) ==
+        (["entrypoints","middlewares","rule","tls","tls.certresolver"] | map($r + .) | sort))
+    | select(($l | keys | map(select(startswith("traefik.http.services."))) | sort) ==
+        (["server.port","serverstransport"] | map($s + .) | sort))
+    | select($l[$r+"rule"] == ("Host(\u0060"+$host+"\u0060) || Host(\u0060www."+$host+"\u0060)"))
+    | select($l[$r+"tls"] == "true" and ($l[$r+"entrypoints"] | length > 0))
+    | select(($l[$r+"middlewares"] | split(",") | all(endswith("@docker"))))
+    | select(($ip | type == "string") and ($ip | test("^[0-9]+(\\.[0-9]+){3}$")))
+    | select($l[$s+"server.port"] == "3000" and ($l[$s+"serverstransport"] | endswith("@file")))
+    | ($router+"-relevo") as $nombre
+    | {http: {
+        routers: {($nombre): {
+          rule: $l[$r+"rule"], entryPoints: ($l[$r+"entrypoints"] | split(",")),
+          tls: (if $l[$r+"tls.certresolver"] == "" then {} else {certResolver: $l[$r+"tls.certresolver"]} end),
+          priority: (($l[$r+"rule"] | utf8bytelength) + 1), service: $nombre,
+          middlewares: ([$nombre+"@file"] + ($l[$r+"middlewares"] | split(",")))
+        }},
+        middlewares: {($nombre): {headers: {customResponseHeaders: {"X-DTD-Relevo": $marca}}}},
+        services: {($nombre): {loadBalancer: {
+          servers: [{url: ("http://"+$ip+":3000")}], serversTransport: $l[$s+"serverstransport"]
+        }}}
+      }}' > "${archivo}" || ! chmod 644 "${archivo}" || ! ln -- "${archivo}" "${RUTA_RELEVO}"; then
+    rm -f -- "${archivo}"
+    return 1
+  fi
+  rm -f -- "${archivo}"
+}
+
+esperar_ruta_relevo() { # $1 = marca esperada, vacía para la ruta Docker
+  local i codigo marca
+  for ((i=0; i<TRAEFIK_SONDEOS; i++)); do
+    if codigo="$(curl -sS --noproxy '*' --connect-timeout 2 --max-time 5 \
+        --connect-to "${HOST_WEB}:443:127.0.0.1:${TRAEFIK_PUERTO}" \
+        -D "${TMP}/ruta-relevo.headers" -o /dev/null -w '%{http_code}' "https://${HOST_WEB}/robots.txt" \
+        < /dev/null 2>> "${EVID}/sondeo-relevo.txt")"; then
+      marca="$(awk 'tolower($1) == "x-dtd-relevo:" {sub(/\r$/, "", $2); print $2}' "${TMP}/ruta-relevo.headers")"
+      printf '%s HTTP %s marca=%s\n' "$(date -u +%FT%TZ)" "${codigo}" "${marca:--}" >> "${EVID}/sondeo-relevo.txt"
+      [ "${codigo}" = 200 ] && [ "${marca}" = "$1" ] && return 0
+    fi
+    sleep 1
+  done
+  return 1
+}
+
+quitar_ruta_relevo() {
+  if ! rm -f -- "${RUTA_RELEVO}" || ! esperar_ruta_relevo ""; then
+    RELEVO_INCIERTO=1
+    MOTIVO="no se confirmó el retorno del tráfico al router Docker"; CODIGO=compose
+    return 1
+  fi
+}
+
 relevar() { # $1 = id de imagen esperado, $2 = nueva | vuelta → 0 sirve solo la imagen $1 · 1 falló (MOTIVO)
-  local viejos nuevos id n iguales=1
+  local viejos nuevos id n marca iguales=1
   viejos="$(contenedores web)"
   for id in ${viejos}; do [ "$(docker inspect -f '{{.Image}}' "${id}" 2>/dev/null)" = "$1" ] || iguales=0; done
   if [ -n "${viejos}" ] && [ "${iguales}" = 1 ]; then
@@ -496,10 +556,36 @@ relevar() { # $1 = id de imagen esperado, $2 = nueva | vuelta → 0 sirve solo l
     retirar "${nuevos}"
     return 1
   fi
-  log "relevo: ${nuevos} healthy; ${ESPERA_TRAEFIK} s para que Traefik lo sume antes de retirar el viejo"
-  sleep "${ESPERA_TRAEFIK}"   # Traefik suma al nuevo
-  for id in ${viejos}; do retirar "${id}"; done
-  if [ -n "${viejos}" ]; then log "relevo: ${ESPERA_TRAEFIK} s para que Traefik saque al viejo"; sleep "${ESPERA_TRAEFIK}"; fi
+  if [ -n "${viejos}" ]; then
+    marca="${TMP##*.}"
+    if ! configurar_ruta_relevo "${nuevos}" "${marca}"; then
+      MOTIVO="no se pudo instalar la ruta temporal de Traefik"; CODIGO=compose
+      RELEVO_INCIERTO=1
+      return 1
+    fi
+    if ! esperar_ruta_relevo "${marca}"; then
+      if quitar_ruta_relevo; then
+        MOTIVO="Traefik no confirmó que el nuevo recibe el tráfico"; CODIGO=compose
+        # Docker puede haber agregado a ambos. Sin confirmar un desvío no es
+        # seguro parar ninguno de los dos web sanos.
+        RELEVO_INCIERTO=1
+      fi
+      return 1
+    fi
+    log "relevo: ${nuevos} healthy y confirmado en Traefik; drenando el web anterior"
+    for id in ${viejos}; do
+      if ! docker stop -t "${GRACIA_WEB}" "${id}" >> "${EVID}/retiro-web.txt" 2>&1 \
+          || ! docker rm "${id}" >> "${EVID}/retiro-web.txt" 2>&1; then
+        RELEVO_INCIERTO=1
+        MOTIVO="no se completó el retiro del web anterior; se conserva la ruta al nuevo"; CODIGO=compose
+        return 1
+      fi
+      log "contenedor retirado: ${id}"
+    done
+    sleep "${ESPERA_TRAEFIK}"   # el router de archivo cubre la baja en Docker
+    quitar_ruta_relevo || return 1
+    log "relevo: Traefik volvió al router Docker con el web nuevo"
+  fi
   # Que quede uno solo; que sea la imagen esperada lo comprueba esperar_web después.
   if [ "$(contenedores web | grep -c .)" != 1 ]; then
     MOTIVO="después del relevo no quedó un solo web ($(contenedores web | tr '\n' ' '))"; CODIGO=compose
@@ -508,6 +594,14 @@ relevar() { # $1 = id de imagen esperado, $2 = nueva | vuelta → 0 sirve solo l
 }
 
 desplegar() { # $1 = valor de DTD_WEB_IMAGE, $2 = id esperado, $3 = nueva | vuelta → 0 bien · 3 no cambió nada · 1 falló
+  if [ "${RELEVO_INCIERTO}" = 1 ] || [ -e "${RUTA_RELEVO}" ] || [ -L "${RUTA_RELEVO}" ]; then
+    MOTIVO="hay un relevo pendiente de reconciliar en Traefik"; CODIGO=compose
+    return 1
+  fi
+  if ! [ -d "${TRAEFIK_DIR}" ] || ! esperar_ruta_relevo ""; then
+    MOTIVO="no se confirmó el router Docker antes del relevo"; CODIGO=compose
+    return 3
+  fi
   cambiar_imagen "$1" || return 3
   if ! ( cd "${DIR}" && "${C[@]}" config -q ) > "${EVID}/compose-config-$3.txt" 2>&1; then
     MOTIVO="docker compose config falló"; CODIGO=compose; return 1
