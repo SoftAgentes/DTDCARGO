@@ -18,8 +18,8 @@ insert into public.tenants(id, slug, display_name) values
 insert into auth.users(id, email)
 select pg_temp.ficticio(actor), actor || '@fixture.invalid'
 from unnest(array['solicita','aprueba','supervisa']) actor;
-insert into public.user_profiles(user_id, locale)
-select pg_temp.ficticio(actor), 'es-VE'
+insert into public.user_profiles(user_id, locale, first_name)
+select pg_temp.ficticio(actor), 'es-VE', 'Perfil ficticio ' || actor
 from unnest(array['solicita','aprueba','supervisa']) actor
 on conflict (user_id) do nothing;
 insert into public.user_tenants(user_id, tenant_id, role, region) values
@@ -37,8 +37,17 @@ insert into public.accounts(id, tenant_id, code, name, type, qbo_type, is_postab
 insert into public.purchase_orders(id, tenant_id, purchase_order_code, supplier_name, status, total_cost_usd, bill_origin_ready)
 values (pg_temp.ficticio('compra'), pg_temp.ficticio('empresa'), 'CA9584', 'Proveedor de laboratorio', 'recibida', 42, true);
 set local role authenticated;
-select set_config('request.jwt.claim.sub', pg_temp.ficticio('solicita')::text, true);
+select set_config('request.jwt.claim.sub', md5('oc-cxp-esquema-real:supervisa')::uuid::text, true);
+do $$
+begin
+  if (public.is_platform_admin() and public.user_has_module('treasury', false)) is not true then
+    raise exception 'Falta la identidad de supervisión del ensayo';
+  end if;
+end;
+$$;
+select set_config('request.jwt.claim.sub', md5('oc-cxp-esquema-real:solicita')::uuid::text, true);
 select public.receive_purchase_order_and_create_bill(
-  pg_temp.ficticio('compra'), pg_temp.ficticio('proveedor'), pg_temp.ficticio('costo'), null::date
+  md5('oc-cxp-esquema-real:compra')::uuid, md5('oc-cxp-esquema-real:proveedor')::uuid,
+  md5('oc-cxp-esquema-real:costo')::uuid, null::date
 );
 commit;

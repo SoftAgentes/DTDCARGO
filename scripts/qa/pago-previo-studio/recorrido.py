@@ -30,6 +30,11 @@ def comprobar(sql, fase):
     result = sql("""
         select json_build_object(
           'estado', b.status, 'pagado', b.paid_amount,
+          'solicitudes', (select count(*) from pago_previo.requests r where r.bill_id = b.id),
+          'separacion', (select r.requested_by = pg_temp.ficticio('solicita')
+                          and r.decided_by = pg_temp.ficticio('aprueba')
+                          and r.executed_by = pg_temp.ficticio('solicita')
+                          from pago_previo.requests r where r.bill_id = b.id),
           'obligacion', public.purchase_bill_posting_state(b),
           'pagos', (select count(*) from public.supplier_payments p where p.bill_id = b.id),
           'asientos', (select count(*) from public.journal_entries j
@@ -40,9 +45,11 @@ def comprobar(sql, fase):
         from public.supplier_bills b where b.purchase_order_id = pg_temp.ficticio('compra')
     """)
     estado = json.loads(result)
+    check(estado["solicitudes"] == 1, "una única solicitud")
     if fase == "solicitud":
         check(estado["pagos"] == estado["pagado"] == estado["asientos"] == 0, "sin pago al solicitar")
     else:
+        check(estado["separacion"] is True, "el mismo administrador no aprobó su solicitud")
         check(estado["estado"] == "pagada" and estado["pagos"] == 1 and estado["pagado"] == 42,
               "una OP por la deuda completa incluso con saldo cero")
         check(estado["asientos"] == (2 if fase == "cierre" else 1), "asientos de pago y obligación")
