@@ -720,8 +720,11 @@ dos solicitudes agotadas mientras Traefik seguía enviando tráfico a la
 instancia saliente. El relevo ahora confirma por HTTPS que la ruta temporal
 del proveedor de archivos solo dirige al web nuevo antes de detener al
 anterior. La configuración preserva las políticas del router Docker y
-mantiene ese desvío durante el retiro. Al terminar verifica por HTTPS el
-retorno al proveedor Docker. El presupuesto de apagado de 310 segundos
+mantiene ese desvío durante el retiro y mientras un sondeo con marca
+comprueba el servicio Docker. Si Docker sigue fallando, el desvío queda
+vigente y se congela la publicación. Al terminar verifica por HTTPS el
+retorno al proveedor Docker. La recuperación de un web caído no exige un
+proxy operativo por adelantado. El presupuesto de apagado de 310 segundos
 cubre el límite de 300 segundos del transporte de la web.
 
 La comprobación de aceptación debe cubrir la ida y la vuelta con tráfico

@@ -11,3 +11,14 @@ La prueba de staging se ejecutó en Contabo con un Traefik 3.7.14 independiente,
 Evidencia del ensayo en `/srv/ops/evidencias/staging-relevo-9ZplRKTy/`. El resultado está en `resultado-staging.json`; los sondeos del publicador están en `evidencias/sondeo-relevo.txt`. El publicador probado tiene SHA256 `cf2c41cbe893da21f8d7212684f7a329f7346c08b956abf5c008f0b9061430f9`. El primer ensayo independiente también pasó con 1.956 respuestas HTTP 200 y reprodujo 54 HTTP 502 en el control. La suite completa del publicador con Node 24.24.0 cerró con 236 casos aprobados y cero omisiones. Su recibo está en /srv/ops/evidencias/staging-relevo-Hu9kgdDL/suite-con-node.log. Pasaron la sintaxis Bash, la comprobación documental y la numeración.
 
 Pendiente. Revisar e integrar la rama y sincronizar el publicador instalado cuando se autorice el corte. En un primer relevo de producción, comprobar tanto 404 como cualquier otro fallo o espera agotada. El entorno Staging compartido y producción siguieron sirviendo las revisiones que ya tenían.
+
+
+## Respuesta a la revisión independiente
+
+El router temporal permanece activo hasta que el servicio Docker devuelve
+HTTP 200 con la marca de la ruta de diagnóstico en una serie consecutiva
+que cubre los destinos del balanceo. Si no la confirma, conserva el desvío
+y congela. La vuelta atrás mantiene el camino de recuperación cuando el
+web anterior ya no está sano. La sonda de staging de la entrega inicial
+documentada arriba corresponde a la cabeza 7f91a6ab5. El nuevo candidato
+requiere repetir la suite Linux y el recorrido con Traefik real.

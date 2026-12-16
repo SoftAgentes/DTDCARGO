@@ -102,13 +102,19 @@ Ahora es un relevo (`relevar()` en `publicar-web.sh`):
 4. Envía SIGTERM a la instancia saliente. Docker le da hasta 310 segundos
    para terminar solicitudes abiertas y el publicador la retira sin forzar
    docker rm. La ruta temporal sigue sirviendo mientras Docker y Traefik
-   procesan el retiro. Pasados cinco segundos, el publicador quita la ruta,
-   confirma por HTTPS que volvió al router Docker y corre la prueba rápida.
+   procesan el retiro. Un router de diagnóstico requiere una marca por
+   solicitud en la ruta de robots y apunta al mismo servicio Docker. Solo
+   cuando ese servicio responde HTTP 200 consecutivamente para cubrir los
+   destinos posibles se quita el desvío. Luego se confirma el retorno del
+   tráfico al router Docker y se corre la prueba rápida.
 
 La ruta temporal se escribe en /srv/edge/traefik/dynamic/dtd-cargo-web-relevo.yaml
 bajo el candado habitual. Si el desvío no se confirma o el retiro falla, el
-publicador conserva las instancias en marcha y detiene la operación. Si una ruta
-temporal queda instalada, revisa su destino, las instancias en servicio y el
+publicador conserva las instancias en marcha y detiene la operación. Si el
+servicio Docker todavía da errores después del drenaje, conserva el desvío
+vigente al web nuevo y congela la publicación. Cuando ningún web está sano,
+la recuperación puede levantar uno sin exigir que ya responda el proxy.
+Si una ruta temporal queda instalada, revisa su destino, las instancias en servicio y el
 registro del proxy antes de retirarla. Verifica que el router Docker
 sirva la instancia correcta antes de reanudar las publicaciones.
 
