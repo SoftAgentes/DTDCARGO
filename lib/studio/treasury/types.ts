@@ -240,6 +240,8 @@ export type SupplierBill = {
   id: string;
   tenant_id: string;
   bill_code: string;
+  /** SDD-0071 §15. El contexto definitivo se comprueba por RPC. */
+  purchase_order_id?: string | null;
   supplier_id: string;
   supplier_name: string;
   concept: string | null;

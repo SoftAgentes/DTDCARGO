@@ -39,7 +39,7 @@ function round2(n: number): number {
 }
 
 const BILL_COLUMNS =
-  "id, tenant_id, bill_code, supplier_id, supplier_name, concept, expense_account_id, currency, fx_rate, total_amount, paid_amount, status, bill_kind, issue_date, due_date, reference, shipment_id, journal_entry_id, notes, created_at, updated_at, deleted_at";
+  "id, tenant_id, bill_code, purchase_order_id, supplier_id, supplier_name, concept, expense_account_id, currency, fx_rate, total_amount, paid_amount, status, bill_kind, issue_date, due_date, reference, shipment_id, journal_entry_id, notes, created_at, updated_at, deleted_at";
 
 const PAYMENT_COLUMNS =
   "id, tenant_id, payment_code, bill_id, supplier_id, supplier_name, amount, currency, fx_rate, method, cash_account_id, reference, paid_at, journal_entry_id, notes, created_at, deleted_at";
@@ -49,6 +49,7 @@ function coerceBill(row: Record<string, unknown>): SupplierBill {
     id: String(row.id),
     tenant_id: String(row.tenant_id),
     bill_code: String(row.bill_code),
+    purchase_order_id: (row.purchase_order_id as string | null) ?? null,
     supplier_id: String(row.supplier_id),
     supplier_name: String(row.supplier_name ?? ""),
     concept: (row.concept as string | null) ?? null,
