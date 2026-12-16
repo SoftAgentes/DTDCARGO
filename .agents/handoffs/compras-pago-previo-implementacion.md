@@ -18,7 +18,7 @@ Publicación de la PR a cargo del Director. Sin operaciones reales.
 
 - La [adenda de Compras](../../docs/specs/0071-orden-compra-purchase-order/spec.md#15-pago-de-compras-antes-de-causar-la-obligación)
   y la de [Tesorería](../../docs/specs/0489-carrera-pago-proveedor/spec.md)
-  describen el control, sus 32 rutas, los criterios y el orden de instalación.
+  describen el control, sus 33 rutas, los criterios y el orden de instalación.
 - La aprobación independiente cubre el abono y la liquidación de compras
   vinculadas por la 0577 y pendientes de causación. Las solicitudes conservan
   su clave, las decisiones y el comprobante. La 0584 preserva la CxP manual y
@@ -79,12 +79,22 @@ Publicación de la PR a cargo del Director. Sin operaciones reales.
   se revisaron y quedaron fuera de Git. Se retiraron el clúster y los procesos
   de laboratorio.
 - PASARON los controles de numeración, documentación, gobernanza, componentes,
-  sintaxis y lint del navegador, las 32 rutas exactas y el candado sobre
+  sintaxis y lint del navegador, las 33 rutas exactas y el candado sobre
   `origin/main` con 565 migraciones selladas. El control de símbolos informó
   cero rojos y dos avisos declarados, 0574 y 0584. Esta entrega documenta la
   degradación de las seis RPC sin modificar migraciones aplicadas.
-- NO EJECUTADOS en este registro el cierre canónico ni el CI. Los resultados
-  posteriores deben asociarse al SHA final de la rama sin alterar su contenido.
+- FALLÓ el primer `pnpm verify` de `c1afbf37e` en Vitest. Pasaron harness,
+  lint, frontera RSC, tipos y funciones de borde. La primera pasada completa
+  de Vitest registró 24.525 aprobadas, 47 omitidas y cinco fallos. Cuatro
+  corresponden al inventario y las dos consultas de Tesorería. Uno corresponde
+  al botón de preparación del reporte de pago del Portal. Se interrumpió
+  el reintento automático tras obtener el resumen. Las once etapas siguientes
+  quedaron NO EJECUTADAS en esa pasada.
+- PASARON 588 pruebas focales del inventario y Tesorería en tres archivos y,
+  por separado, las 27 del Portal con un único trabajador de Vitest en
+  `e7b033144`. El fallo del Portal no se reprodujo en esa corrida aislada.
+  Los ajustes se limitan a los contratos de pruebas y documentación.
+  El resultado del cierre de la nueva cabeza y el CI se verifican aparte.
   No se accedió a producción ni se hizo ninguna instalación compartida.
 
 ## COMMITS
@@ -95,12 +105,16 @@ Publicación de la PR a cargo del Director. Sin operaciones reales.
 - `fc9e1ab7a` corrigió los tres hallazgos de SQL y reforzó sus pruebas.
   `4650ee3b4` incorporó la segunda interfaz. `49ed2955d` amplió la
   aceptación. `aa6e5c0e6` reunió las cabezas de producto.
+- `eb58954b1` y su integración en `e7b033144` actualizan el inventario de
+  SDD-0500 a 92 archivos y 526 acciones. Las dos lecturas por RPC conservan
+  la comprobación de vista y su justificación individual. El analizador,
+  las reglas de edición, la migración y el código de producto siguen intactos.
 
 ## PR / BRANCH
 
 Rama local `codex/compras-pago-previo-20261216`. Carril con revisión previa
-por pagos, escrituras y migración. La apertura de la PR en borrador y la
-observación del CI corresponden al Director.
+por pagos, escrituras y migración. La revisión corresponde a la PR #902.
+La actualización del borrador y la observación del CI corresponden al Director.
 
 ## PENDIENTES DE ESTA TAREA
 

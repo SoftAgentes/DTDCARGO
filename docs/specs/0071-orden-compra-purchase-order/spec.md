@@ -546,8 +546,19 @@ la cronología y los dos asientos. Usa Auth simulado
 y extensiones de plataforma sustituidas por el laboratorio. Guarda las capturas únicamente en un directorio temporal nuevo fuera del repositorio. El resultado
 observado y los límites de cada comprobación figuran en el handoff.
 
+### Inventario de permisos
+
+El inventario de SDD-0500 incorpora siete acciones en Tesorería. Cinco exigen
+edición. Las dos consultas `listarPagosPrevios` y `consultarPagoPrevio` requieren
+vista antes de llamar a `list_purchase_payment_requests`. Ambas se documentan
+de manera individual porque el analizador clasifica cada RPC como escritura.
+La prueba exige orden de comprobación, denegación sin tocar datos y consulta
+con la misma sesión. La 0584 vuelve a validar el acceso mediante
+`pago_previo.actor(false)` y limita la lectura a la empresa activa.
+
 ### Archivos permitidos para §15
 
+- `lib/studio/rbac-actions-guard.test.ts`
 - `app/studio/(app)/ordenes-compra/page.tsx`
 - `app/studio/(app)/ordenes-compra/_components/OrdenesCompraClient.tsx`
 - `app/studio/(app)/ordenes-compra/_components/PoDrawer.tsx`
