@@ -6,10 +6,10 @@ import {
 } from "../pagos-previos-actions";
 
 const mock = vi.hoisted(() => ({
-  rpc: vi.fn(), gate: vi.fn(), view: vi.fn(), bill: vi.fn(), refresh: vi.fn(),
+  client: vi.fn(), rpc: vi.fn(), gate: vi.fn(), view: vi.fn(), bill: vi.fn(), refresh: vi.fn(),
 }));
 
-vi.mock("@/lib/db/server", () => ({ createClient: async () => ({ rpc: mock.rpc }) }));
+vi.mock("@/lib/db/server", () => ({ createClient: mock.client }));
 vi.mock("@/lib/studio/rbac-guard", () => ({ moduleViewDenial: mock.view, moduleEditGate: mock.gate }));
 vi.mock("@/lib/studio/purchase-orders/actions", () => ({ retryPurchaseOrderPosting: mock.bill }));
 vi.mock("next/cache", () => ({ revalidatePath: mock.refresh }));
@@ -37,6 +37,7 @@ const fallo = (message: string) => ({ error: { message }, data: null });
 
 beforeEach(() => {
   vi.resetAllMocks();
+  mock.client.mockResolvedValue({ rpc: mock.rpc });
   mock.gate.mockResolvedValue({ ok: true, role: "accounting", tenantId: id(6), userId: id(7) });
   mock.view.mockResolvedValue(null);
 });
@@ -116,11 +117,53 @@ describe("Tesorería · pago previo al asiento de una compra", () => {
     expect(r.ok && r.data.rows[0]).toMatchObject({ can_decide: false, can_execute: false, can_reject: true, cash_account_name: "Cuenta no disponible" });
   });
 
-  it("sin permiso de vista ni lista ni lectura por intento llegan a la base", async () => {
+  const consultas = [
+    { nombre: "listarPagosPrevios", leer: () => listarPagosPrevios(0), intento: null, limite: 21 },
+    { nombre: "consultarPagoPrevio", leer: () => consultarPagoPrevio(p.attemptId), intento: p.attemptId, limite: 1 },
+  ];
+
+  it.each(consultas)("$nombre corta antes de la RPC si se deniega la vista de Tesorería", async ({ leer }) => {
     mock.view.mockResolvedValue("Acceso denegado");
-    expect((await listarPagosPrevios(0)).ok).toBe(false);
-    expect((await consultarPagoPrevio(p.attemptId)).ok).toBe(false);
+    expect(await leer()).toMatchObject({ ok: false, error: "Acceso denegado" });
+    expect(mock.view).toHaveBeenCalledExactlyOnceWith(expect.anything(), "treasury");
     expect(mock.rpc).not.toHaveBeenCalled();
+    expect(mock.gate).not.toHaveBeenCalled();
+  });
+
+  it.each(consultas)("$nombre espera permiso y solo consulta con la misma sesión", async ({ leer, intento, limite }) => {
+    const acceso = Promise.withResolvers<string | null>();
+    const propiedades: PropertyKey[] = [];
+    const sesion = new Proxy({ rpc: mock.rpc }, {
+      get(target, key, receiver) {
+        // La resolución de una promesa comprueba si el valor es otra promesa.
+        if (key === "then") return undefined;
+        propiedades.push(key);
+        if (key !== "rpc") throw Error("Acceso distinto de la RPC de consulta");
+        return Reflect.get(target, key, receiver);
+      },
+    });
+    mock.client.mockResolvedValue(sesion);
+    mock.view.mockReturnValue(acceso.promise);
+    mock.gate.mockResolvedValue({ ok: false, denied: "Sin edición" });
+    mock.rpc.mockResolvedValue(ok([pago]));
+
+    const resultado = leer();
+    await vi.waitFor(() => expect(mock.view).toHaveBeenCalledTimes(1));
+    expect(mock.view.mock.calls[0][0] === sesion).toBe(true);
+    expect(mock.view.mock.calls[0][1]).toBe("treasury");
+    expect(propiedades).toEqual([]);
+    expect(mock.rpc).not.toHaveBeenCalled();
+
+    acceso.resolve(null);
+    expect((await resultado).ok).toBe(true);
+    expect(mock.client).toHaveBeenCalledTimes(1);
+    expect(propiedades).toEqual(["rpc"]);
+    expect(mock.rpc).toHaveBeenCalledExactlyOnceWith("list_purchase_payment_requests", {
+      p_attempt_id: intento, p_limit: limite, p_offset: 0, p_bill_id: null, p_pending_only: false,
+    });
+    expect(mock.gate).not.toHaveBeenCalled();
+    expect(mock.bill).not.toHaveBeenCalled();
+    expect(mock.refresh).not.toHaveBeenCalled();
   });
 
   it.each([{ amount: 0 }, { amount: 1.001 }, { amount: NaN }, { reason: " " }, { support: "" },

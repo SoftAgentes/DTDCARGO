@@ -23,6 +23,19 @@ Permitir abonos y liquidaciones contra una CxP de compra todavía pendiente de a
 - Cumplimiento de la interfaz revisado contra FRM-01, ERR-01, LOD-01 y BTN-01. Se reutilizan los componentes de Studio para cajón, confirmación, avisos y envío de acciones. AUD-01, AUD-02 y MP-01 requieren además la evidencia de persistencia, permisos, historial e intentos de la migración 0584.
 - La primera configuración de tipos focales omitió `vitest.setup.ts` y no resolvió los matchers de la suite de proveedores. Se repitió incluyendo esa configuración. El contrato SDD-0603 detectó cinco avisos donde antes había tres. Se incorporaron los dos avisos de contexto de compra y los tres de la pantalla nueva. La prueba contabiliza 72 avisos en 49 archivos y conserva sus controles negativos.
 
+## Revisión de la consulta de pagos previos
+
+En `4650ee3b4` se incorporaron el rechazo independiente de la aprobación, la constancia original, la cronología de decisiones y el enlace desde la OC elegible. Pasaron 266 pruebas de 19 archivos, tipos y lint focales.
+
+El contrato RBAC reprodujo cuatro fallas sobre esa cabeza. El archivo nuevo `tesoreria/pagos-previos-actions.ts` lleva el inventario de 91 a 92 archivos, con 61 de nombre exacto y 31 con prefijo. Sus siete acciones llevan el total de 519 a 526. Cinco exigen edición de Tesorería, incluidas la consulta del contexto para preparar el pago y las cuatro operaciones de solicitud, decisión, ejecución y regularización.
+
+El analizador clasifica toda RPC como escritura. Se conservaron sus reglas y se justificaron dos entradas nominales en EXCEPCIONES, de 27 a 29, con DEUDA en cero.
+
+- `listarPagosPrevios` requiere la vista de Tesorería antes de consultar una página. Su única RPC es `list_purchase_payment_requests`.
+- `consultarPagoPrevio` exige la misma vista y llama una vez a esa RPC con el intento y límite uno. Consultar una constancia deja intactos el pago y sus asientos.
+
+En el SQL de integración revisado, la 0584 usa `pago_previo.actor(false)` para comprobar la membresía activa, el permiso de lectura de Tesorería y el rol admisible. La consulta filtra la empresa activa. Las pruebas focales verifican el orden del permiso con el analizador y con una promesa pendiente, la denegación sin consultas y la única RPC con la misma sesión, incluso sin edición. Pasaron 615 de 615 pruebas en tres archivos con un worker, TypeScript y ESLint focales. Esa verificación usa dobles y el SQL se inspeccionó en el código.
+
 ## Pendientes de esta tarea
 
 Comprobar las rutas y las declaraciones de símbolos en la integración con 0584. El recorrido con navegador y el cierre global corresponden al árbol integrado. Sin lectura ni escritura productiva, activación o publicación desde este árbol.
