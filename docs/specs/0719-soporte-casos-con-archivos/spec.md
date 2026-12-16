@@ -390,6 +390,16 @@ sola vez. En ingeniería se parte en PR en serie, todas con el interruptor apaga
 
 La migración en producción y encender `soporte_casos` piden el OK nominal de Sam, cada uno.
 
+### Cierre del registro de la PR B
+
+La 0574 quedó aplicada el 16 de diciembre de 2026 a las 15:25:58 UTC y la PR
+#865 se integró a las 15:26:06 UTC. La versión del ledger es
+`20261216152558`. La identidad exacta del archivo es MD5
+`c4d54fb225d3271ccd9051d7b25cffbf` y 62.072 bytes. La lectura del cierre devolvió
+una fila. El encendido de `soporte_casos` conserva sus condiciones de la PR E.
+
+[Registro de verificación del sello 0574](../../../.agents/handoffs/0719-sello-0574-20261216.md).
+
 ## 8. Aceptación
 
 1. Con `soporte_casos` apagado, ninguna pantalla ni respuesta cambia respecto de `main`.
@@ -430,7 +440,8 @@ Solo estas rutas cambian. Cualquier otra se agrega aquí antes de tocarla.
 - `supabase/migrations/0576_soporte_casos_puente.sql`, `supabase/tests/0576_soporte_casos_puente.test.sql`,
   `supabase/tests/0576_soporte_casos_puente_carrera.test.sql` y
   `lib/portal/soporte-casos/__tests__/soporte-casos-puente.migration.test.ts` (PR D, purga concurrente)
-- `supabase/migrations-baseline.json` (la espera de la migración)
+- `supabase/migrations-baseline.json` (la espera de la migración y su retiro)
+- `supabase/migrations.lock.json` (sello de la 0574)
 - `supabase/pending-migration-symbol-declarations.json` (el gate de símbolos lo exige, PR C)
 - Los handoffs de cada PR: `.agents/handoffs/0719-*.md`
 - `scripts/chatwoot/` (macro «Cerrar caso (portal)»)

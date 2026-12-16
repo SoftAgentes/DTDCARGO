@@ -353,10 +353,15 @@ describe("SDD-0719 · 0574 Soporte del portal por casos, la base (PGlite)", () =
     }, SLOW);
   }
 
-  it("sin aplicar en producción: sigue declarada como espera y sin sellar", () => {
-    expect(BASELINE.pendingBelowCutoff[NOMBRE]).toMatch(/^PENDIENTE DE APLICAR — SDD-0719/);
+  it("aplicada en producción: queda sellada con la identidad exacta del ledger", () => {
+    const archivo = readFileSync(resolve(ROOT, "supabase/migrations", MIGRACION));
+    expect(BASELINE.pendingBelowCutoff).not.toHaveProperty(NOMBRE);
     expect(Number(NOMBRE.slice(0, 4))).toBeGreaterThan(BASELINE.cutoff);
-    expect(LOCK.selladas[NOMBRE]).toBeUndefined();
+    expect(LOCK.selladas[NOMBRE]).toMatchObject({
+      bytes: archivo.length,
+      ledger: { forma: "exacta" },
+    });
+    // La cabecera forma parte de los bytes guardados en el ledger.
     expect(FILE).toMatch(/NO APLICADA A PRODUCCIÓN/);
     // `set local` sin `reset`: los límites duran hasta el commit, con el ledger incluido.
     expect(FILE).toMatch(/^set local lock_timeout = '5s';\nset local statement_timeout = '30s';$/m);
