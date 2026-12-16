@@ -299,7 +299,7 @@ Cada paso empieza cuando el anterior quedó verificado. Primero en prueba (§8.2
 | 2 | **Aplicar la 0574** (`0574_soporte_casos`, PR B, #865) y fusionar su PR enseguida (migrate-first) | Director | **⛔ OK nominal de Sam que nombre la `0574`** y el servidor | Ledger con `0574_soporte_casos`; `retirar-espera.mjs` quita su espera y su declaración del gate | Desarme de la 0574 (§8.5) |
 | 3 | **Lectura previa de la 0576**, después de aplicar la 0574 (su preflight exige los objetos de la 0574; antes falla con código 5) | Director | Ninguno aparte | `--paso previa` en 0 y las seis huellas coinciden | No escribe nada |
 | 4 | **Aplicar la 0576** (`0576_soporte_casos_puente`, PR D) y fusionar su PR | Director | **⛔ OK nominal de Sam que nombre la `0576`** | Ledger con `0576_soporte_casos_puente`; espera y declaración retiradas | Desarme de la 0576 (§8.5) |
-| 5 | **Publicar la web** con las PR C (#871, el portal) y D (#872, el puente) | Director | El de publicar (`AGENTS.md`: cuando hay trabajo listo y nada está ocupado). Con el interruptor apagado, la web hace lo de hoy (aceptación 1) | La revisión que corre incluye los merges de las dos PR ([publicación](publicacion-automatica-web.md)); `/portal/soporte` se ve igual que antes; Studio → Admin → Feature flags muestra el interruptor `soporte_casos` apagado, con su aviso | `publicar-web.sh volver` o publicar el SHA anterior |
+| 5 | **Publicar la web** con las PR C (#871, el portal) y D (#872, el puente) | Director | El de publicar (`AGENTS.md`: cuando hay trabajo listo y nada está ocupado). Con el interruptor apagado, la web hace lo de hoy (aceptación 1) | La revisión que corre incluye los merges de las dos PR ([publicación](publicacion-automatica-web.md)); `/portal/soporte` se ve igual que antes; Studio → Admin → Feature flags muestra el interruptor `soporte_casos` apagado, con su aviso. La [purga](#comprobar-la-purga-antes-de-encender) obtiene PASÓ | `publicar-web.sh volver` o publicar el SHA anterior |
 | 6 | **Ensayo en seco del guion** `scripts/chatwoot/configurar-soporte-casos.mjs --cuenta <id>` (§8.6): lee el rol del token, la bandeja del portal y lo que ya existe | Director | Ninguno: solo GET | Sale en 0 con «= rol … administrator», «= bandeja del portal … canal API, «lock to single conversation» apagado» y solo líneas «+» o «=». **Cualquier ALTO detiene el paso**: un «ALTO ~» (algo con el mismo nombre y otros valores) o «ALTO ?» (un parecido) en la primera corrida de una cuenta se lleva a Sam con los valores actuales que imprime; no se corre `--actualizar` sin su OK | No escribe nada |
 | 7 | Si el ensayo dijo ALTO por la bandeja: **apagar «lock to single conversation»** en «Conversaciones del portal» (Ajustes → Bandejas → la del portal → Configuración) y repetir el paso 6 | Director | **⛔ OK nominal de Sam** (cambio en el Chatwoot vivo) | El paso 6 repetido dice «lock to single conversation» apagado | Volver a dejarla como estaba |
 | 8 | **Aplicar:** `--aplicar --cuenta <id>` (con `--actualizar` solo si Sam aprobó el cambio de lo que ya existía) | Director | **⛔ OK nominal de Sam**: es escribir en el Chatwoot vivo (las dos cuentas comparten instancia) | Termina con «Comprobado: …» y sale en 0; otro ensayo en seco dice «Sin cambios». En el panel: Ajustes → Macros muestra «Cerrar caso (portal)» y Ajustes → Atributos personalizados, `caso` y `titulo` de conversación | Borrarlos desde el panel de Chatwoot, con su OK. Con el interruptor apagado no estorban |
@@ -307,9 +307,50 @@ Cada paso empieza cuando el anterior quedó verificado. Primero en prueba (§8.2
 | 10 | **Smokes** de §9 con el interruptor encendido en **prueba** | Director, con los clientes de prueba y un agente de la cuenta 2 | Encender en prueba y las escrituras de prueba de §9 (días 6 y 8, 13 meses): **⛔ OK nominal de Sam** que las nombre | Cada fila de §9 con PASÓ o FALLÓ y su evidencia; Sam dice «aprobado en prueba» | Apagar el interruptor en prueba |
 | 11 | **Encender en producción** en la ventana de §8.3, **después de comprobar que `chatwoot_portal` está encendido** en ese tenant (spec §4.8) | Director, desde el panel (platform admin), con su auditoría D1 | **⛔ OK nominal de Sam** que nombre `soporte_casos`, el tenant y la ventana. El smoke corto con un cliente real nombra al cliente, las pantallas y los roles | Antes: el panel de feature flags muestra `chatwoot_portal` encendido (o la lectura del flag de §2, con su OK en producción). Después: el smoke corto de §8.3 en verde | Apagar `soporte_casos` desde el panel (§8.5) |
 
-**No enciendas `soporte_casos` antes del paso 5.** Sin la web de la PR D, cada caso iría a Chatwoot como una conversación más, sin número, sin título y sin archivos. Sin la de la PR C, el portal no tendría las pantallas de casos.
+**Antes de encender `soporte_casos` en los pasos 10 y 11, [comprueba la purga del paso 5](#comprobar-la-purga-antes-de-encender) en cada entorno.** Sin la web de la PR D, cada caso iría a Chatwoot como una conversación más, sin número, sin título y sin archivos. Sin la de la PR C, el portal no tendría las pantallas de casos.
 
 **`chatwoot_portal` tiene que estar encendido antes de encender `soporte_casos`** (pasos 10 y 11) **y seguir encendido.** Si se apaga con `soporte_casos` encendido, los casos y sus archivos se siguen guardando en Studio y la cola los manda al volver (spec §4.8).
+
+#### Comprobar la purga antes de encender
+
+**ALTO antes de activar en los pasos 10 y 11.** El resultado del cron por sí solo no demuestra
+que los archivos sobrevivan. Exige estas dos pruebas con datos ficticios en un entorno aislado
+y con la versión candidata del puente y de la 0576.
+
+1. Tras la última lectura de huérfanos (`soporte_adjuntos_siguen_sobrando`), intercala un reintento
+   que registre el adjunto antes de que Storage ejecute `remove`. Reanuda la purga y verifica que
+   se pueda descargar el archivo confirmado.
+2. Deja que `chatwoot_portal_adjunto_registrar` confirme la transacción, pierde su respuesta
+   y repite el mismo evento del puente. Verifica que se pueda descargar el objeto original.
+
+En ambos casos exige un único vínculo con el mensaje correcto y que la huella de los bytes
+descargados coincida con la del archivo enviado. Si falta evidencia, se pierde el objeto o se
+duplica el registro, mantén `soporte_casos` apagado. Conserva solo el resultado de la comparación.
+
+Con la 0576 y la web del paso 5 ya instaladas en el entorno, mantén `soporte_casos` apagado.
+Comprueba el resultado de una nueva corrida de `chatwoot-reintentos` en el registro del cron.
+En producción espera su ejecución programada. **No dispares el cron a mano.** En prueba se puede
+usar el procedimiento de §3. Anota el entorno, la revisión, la hora y los contadores de `purgaSoporte`.
+
+La purga corre incluso con el interruptor apagado. Solo pasa si trae los cuatro contadores
+enteros no negativos y `purgaSoporte.fallidos` vale cero. HTTP 200 y `ok` por sí solos no bastan.
+Si falta el resultado o es incompleto, detén el encendido. Si hay otra corrida en curso,
+espera una ejecución completa y vuelve a comprobarla. Estos ejemplos omiten el resto del cron.
+
+| Respuesta parcial del cron | Decisión | Motivo |
+|---|---|---|
+| `{"ok":true,"purgaSoporte":{"vacios":0,"vencidos":0,"barridos":0,"fallidos":0}}` | PASÓ | Sin pendientes |
+| `{"ok":true,"purgaSoporte":{"vacios":1,"vencidos":2,"barridos":3,"fallidos":0}}` | PASÓ | Limpieza completada |
+| `{"ok":true,"omitido":"en_curso"}` | ESPERAR | Falta medir la purga |
+| `{"ok":true,"purgaSoporte":{"omitido":true}}` | ALTO | Revisar la disponibilidad de las funciones de la 0576 |
+| `{"ok":true,"purgaSoporte":{"omitido":"error"}}` | ALTO | La purga no terminó |
+| `{"ok":true,"purgaSoporte":{"vacios":2,"vencidos":0,"barridos":1,"fallidos":1}}` | ALTO | Una operación falló |
+
+Tras 24 h, la purga vuelve a comprobar bajo bloqueo los mensajes sin texto ni archivos.
+Si un reintento confirmó un adjunto antes, se conservan ambas filas. Si la purga ganó, el registro
+de Chatwoot devuelve `sin_mensaje`. Los objetos sin vínculo y sin cambios durante 24 h se revisan
+otra vez antes de borrarlos. Evita la limpieza manual. El vencimiento de adjuntos a los 12 meses
+se comprueba por separado en §9, fila 19.
 
 ### 8.2 · En prueba (tenant de prueba, cuenta 2 de Chatwoot)
 
@@ -371,7 +412,7 @@ rollback;
 
 | Qué | Cómo | Quién y OK | Lo que se niega o se pierde |
 |---|---|---|---|
-| **Apagar `soporte_casos`** (la vuelta normal) | Panel de feature flags, con su auditoría D1. En prueba vale el `update … set enabled = false` de §2; en producción el SQL queda ⛔ | Director. Apagar para salir de una falla no espera a Sam; se le avisa enseguida | Nada se borra. El portal vuelve al chat de hoy y los casos dejan de verse en Soporte (prueba de la PR C «apagado después de usarlo»); en Studio siguen en Reclamos y en Chatwoot quedan sus conversaciones. Lo que el agente responda con el interruptor apagado en la conversación de un caso no llega al portal |
+| **Apagar `soporte_casos`** (la vuelta normal) | Panel de feature flags, con su auditoría D1. En prueba vale el `update … set enabled = false` de §2; en producción el SQL queda ⛔ | Director. Apagar para salir de una falla no espera a Sam; se le avisa enseguida | Apagar el interruptor conserva los casos y no detiene la purga programada de la 0576. El portal vuelve al chat de hoy y los casos dejan de verse en Soporte (prueba de la PR C «apagado después de usarlo»); en Studio siguen en Reclamos y en Chatwoot quedan sus conversaciones. Lo que el agente responda con el interruptor apagado en la conversación de un caso no llega al portal |
 | **Macro y atributos** | Borrarlos desde el panel de Chatwoot (Ajustes → Macros; Ajustes → Atributos personalizados). El guion no borra, a propósito | Director, **⛔ OK nominal** | Las conversaciones conservan sus atributos `caso` y `titulo` aunque se borre la definición |
 | **La web** | `publicar-web.sh volver` o publicar el SHA anterior | Director | Con el interruptor apagado no hace falta: la web de las PR C y D hace lo de hoy |
 | **Desarme de la 0576** (`supabase/desarmes/0576_desarme.sql`) | Se copia a `supabase/migrations/` con el siguiente número libre y se aplica con el runbook de migraciones | Director, **⛔ OK nominal de Sam** que nombre el número nuevo | **Se niega** si `soporte_casos` está encendido en algún tenant, o si alguna de las seis funciones ya no es la que dejó la 0576 (ni la anterior, si el desarme ya corrió). No borra filas: los archivos que llegaron de Chatwoot quedan registrados y los mensajes sin texto, en sus hilos; los objetos vencidos o huérfanos del depósito quedan donde están |

@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { readFileSync } from "node:fs";
+import { isDeepStrictEqual } from "node:util";
 import { expect, it } from "vitest";
 
 const leer = (ruta) => readFileSync(new URL(ruta, import.meta.url), "utf8");
@@ -48,4 +49,22 @@ it.each([
     evidencia = "Dos o más";
   }
   expect(decisiones.get(evidencia)?.[estado]).toBe(esperado);
+});
+
+// Respuestas parciales del cron que debe distinguir el operador antes de encender.
+// Un 200 con ok global puede ocultar una purga omitida o una operación fallida.
+const tablaPurga = guion.split("| Respuesta parcial del cron | Decisión |")[1]?.split(/\r?\n\r?\n/)[0] ?? "";
+const muestras = [...tablaPurga.matchAll(/^\| `([^\n`]+)` \| (PASÓ|ESPERAR|ALTO) \|/gm)]
+  .map(([, json, decision]) => [JSON.parse(json), decision]);
+
+it.each([
+  ["sin pendientes", { ok: true, purgaSoporte: { vacios: 0, vencidos: 0, barridos: 0, fallidos: 0 } }, "PASÓ"],
+  ["limpieza efectiva", { ok: true, purgaSoporte: { vacios: 1, vencidos: 2, barridos: 3, fallidos: 0 } }, "PASÓ"],
+  ["corrida anterior en curso", { ok: true, omitido: "en_curso" }, "ESPERAR"],
+  ["purga omitida", { ok: true, purgaSoporte: { omitido: true } }, "ALTO"],
+  ["error de purga", { ok: true, purgaSoporte: { omitido: "error" } }, "ALTO"],
+  ["fallo parcial", { ok: true, purgaSoporte: { vacios: 2, vencidos: 0, barridos: 1, fallidos: 1 } }, "ALTO"],
+])("paso 5 · veredicto de purga con %s", (_nombre, respuesta, esperado) => {
+  const filas = muestras.filter(([ejemplo]) => isDeepStrictEqual(ejemplo, respuesta));
+  expect(filas.map(([, decision]) => decision)).toEqual([esperado]);
 });
