@@ -3699,6 +3699,69 @@
         "fecha": "2026-12-02",
         "forma": "exacta"
       }
+    },
+    "0577_recepcion_compra_cxp_atomica": {
+      "sha256": "814f60af5c2a5dfcdc0d9a8d4e352043f8de2ae2f445c11a3a23a8d9fe7e61de",
+      "md5": "4a301a03990737e84f8a9b00ff3e5ca2",
+      "bytes": 11251,
+      "ledger": {
+        "fecha": "2026-12-16",
+        "forma": "exacta"
+      }
+    },
+    "0578_cobro_manual_idempotente": {
+      "sha256": "df3d5c58c8efa2d9bbfbc82f593ee16fe44ece311636a448a116c30260768f4d",
+      "md5": "9e065db381647c6e39e73462e171ed59",
+      "bytes": 12369,
+      "ledger": {
+        "fecha": "2026-12-16",
+        "forma": "exacta"
+      }
+    },
+    "0579_causacion_anulacion_compra_cxp": {
+      "sha256": "1a0935a24412d4e1a12ec4ad488186a32b07b9b15236e9ce8f1606f4530a0b78",
+      "md5": "32f596452a874299264b20aef752f63b",
+      "bytes": 25552,
+      "ledger": {
+        "fecha": "2026-12-16",
+        "forma": "exacta"
+      }
+    },
+    "0580_gastos_destino_contenedor": {
+      "sha256": "7a80808f7868602d5957047c1fab62bc1e152b825db78a241dc49471776fe61c",
+      "md5": "04ce1f0b7a69ae6549ae7ca26dc34a30",
+      "bytes": 5599,
+      "ledger": {
+        "fecha": "2026-12-16",
+        "forma": "exacta"
+      }
+    },
+    "0581_cobro_manual_posteo_recuperable": {
+      "sha256": "322a365eec3a5dab045ed9ab4c5f2002ed1df147969d157f1c332ec3b746567b",
+      "md5": "535d8952916a6fe512b458eb416cc075",
+      "bytes": 23600,
+      "ledger": {
+        "fecha": "2026-12-16",
+        "forma": "exacta"
+      }
+    },
+    "0582_cuenta_pagadora_orden_proveedor": {
+      "sha256": "17c9a18f8860eeccdd0994da670f8635fbb9dd7b65bf98da563edb9ea5dd625e",
+      "md5": "91a9228ce7395e6b6551706aeffa461e",
+      "bytes": 1290,
+      "ledger": {
+        "fecha": "2026-12-16",
+        "forma": "exacta"
+      }
+    },
+    "0583_integridad_conciliacion_bancaria": {
+      "sha256": "163580a2df70fb2ce3cadf171f3cf5227f9476f5599b2a6fd1acc3ac80e5cb4b",
+      "md5": "34691be7538bafa2cb36c64e3e294072",
+      "bytes": 4679,
+      "ledger": {
+        "fecha": "2026-12-16",
+        "forma": "exacta"
+      }
     }
   }
 }

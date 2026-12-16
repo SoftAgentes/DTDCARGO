@@ -161,3 +161,9 @@ Rutas de este ajuste
 - `docs/specs/0488-carrera-cobro-factura/adenda-cobro-manual.md`
 - `lib/studio/collections/__tests__/cobro-manual-posteo-0581.test.ts`
 - `supabase/migrations/0581_cobro_manual_posteo_recuperable.sql`
+
+## Cierre del registro de producción
+
+La 0578 de cobro manual quedó aplicada el 13 de diciembre de 2026 a las 19:34:06 UTC. La 0581 de posteo recuperable quedó aplicada el 15 de diciembre de 2026 a las 22:16:56 UTC. El cierre verifica ambos registros del servidor y sella sus archivos SQL.
+
+[Registro de verificación de las migraciones contables](../../../.agents/handoffs/cierre-ledger-contable-0577-0583.md).

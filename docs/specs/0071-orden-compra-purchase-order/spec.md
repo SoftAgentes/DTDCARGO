@@ -345,5 +345,11 @@ La conexión propuesta con Tesorería parte del `bill_id` que devuelve la recepc
 
 La allowlist acumulada conserva también los archivos de recepción y corte de §11–13. El único SQL de causación es la 0579. Se retiró la copia previa del fixture. La migración 0577 y sus guiones de pausa y activación se conservan tal como estaban al iniciar este corte.
 
+## Cierre del registro de producción
+
+Las migraciones 0577 y 0579 quedaron aplicadas el 15 de diciembre de 2026 a las 22:16:25 y 22:16:45 UTC, respectivamente. El corte conservó el valor por defecto falso de 0577 y recargó PostgREST. La activación de la recepción transaccional conserva las condiciones operativas de esta SDD.
+
+[Registro de verificación de las migraciones contables](../../../.agents/handoffs/cierre-ledger-contable-0577-0583.md).
+
 ---
 <!-- Validar con: node scripts/build-docs-index.mjs --check · regenerar índice: node scripts/build-docs-index.mjs -->

@@ -277,3 +277,9 @@ nominales. La migración no transforma registros históricos.
 - `supabase/pending-migration-symbol-declarations.json`
 - `docs/specs/0039-gastos-cn-alertas/spec.md`
 - `.agents/handoffs/finanzas-gastos-contenedor.md`
+
+## Cierre del registro de producción
+
+La 0580 de destino de gastos quedó aplicada el 14 de diciembre de 2026 a las 16:11:45 UTC. El cierre verifica el registro del servidor y sella el SQL sin modificarlo.
+
+[Registro de verificación de las migraciones contables](../../../.agents/handoffs/cierre-ledger-contable-0577-0583.md).

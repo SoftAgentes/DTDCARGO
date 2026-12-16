@@ -507,3 +507,9 @@ proveedor para verificar su contrato con datos ficticios.
 - `docs/specs/0489-carrera-pago-proveedor/spec.md`
 - `.agents/handoffs/tesoreria-cuenta-pagadora.md`
 - `.agents/handoffs/tesoreria-fechas-caracas-0582.md`
+
+## Cierre del registro de producción
+
+La 0582 de cuenta pagadora quedó aplicada el 15 de diciembre de 2026 a las 22:17:14 UTC. El cierre verifica el registro del servidor y sella el SQL sin modificarlo.
+
+[Registro de verificación de las migraciones contables](../../../.agents/handoffs/cierre-ledger-contable-0577-0583.md).
