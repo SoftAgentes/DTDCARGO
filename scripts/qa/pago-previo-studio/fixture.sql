@@ -25,8 +25,12 @@ on conflict (user_id) do nothing;
 insert into public.user_tenants(user_id, tenant_id, role, region) values
   (pg_temp.ficticio('solicita'), pg_temp.ficticio('empresa'), 'admin', 've'),
   (pg_temp.ficticio('aprueba'), pg_temp.ficticio('empresa'), 'admin', 've'),
-  (pg_temp.ficticio('supervisa'), pg_temp.ficticio('empresa'), 'accounting', 've');
+  (pg_temp.ficticio('supervisa'), pg_temp.ficticio('empresa'), 'support', 've');
 insert into public.platform_admins(user_id) values (pg_temp.ficticio('supervisa'));
+insert into public.studio_user_module_grants
+  (tenant_id,user_id,module_id,can_view,can_edit,reason,sensitive_confirmed_at,effects_version)
+  values (pg_temp.ficticio('empresa'),pg_temp.ficticio('supervisa'),'treasury',true,false,
+          'Supervisión de prueba',now(),'test');
 
 insert into public.suppliers(id, tenant_id, supplier_code, name) values
   (pg_temp.ficticio('proveedor'), pg_temp.ficticio('empresa'), 'PRV-0001', 'Proveedor de laboratorio');
@@ -40,7 +44,8 @@ set local role authenticated;
 select set_config('request.jwt.claim.sub', md5('oc-cxp-esquema-real:supervisa')::uuid::text, true);
 do $$
 begin
-  if (public.is_platform_admin() and public.user_has_module('treasury', false)) is not true then
+  if (public.is_platform_admin() and public.user_has_module('treasury', false)
+      and not public.user_has_module('treasury', true)) is not true then
     raise exception 'Falta la identidad de supervisión del ensayo';
   end if;
 end;

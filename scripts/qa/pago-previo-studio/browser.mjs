@@ -89,16 +89,27 @@ async function revisar(page, estado, supervisor = false) {
       await expect(page.getByText(/No hay .*en esta página/)).toBeVisible();
       await filtro.uncheck();
       await expect(fila).toContainText("Regularizada");
-    } else {
-      await expect(fila).toContainText("Falta asiento de la deuda");
+    } else if (estado === "Falta asiento de la deuda") {
+      await expect(fila).toContainText(estado);
       await page.getByRole("region", { name: "Pagos previos al asiento de la deuda" })
         .screenshot({ path: join(directorio, "seguimiento.png") });
+    } else {
+      await expect(fila).toContainText(estado);
     }
   }
   await boton(fila, "Revisar solicitud").click();
   const panel = detalle(page);
   await expect(panel).toContainText(estado);
   await expect(panel).toContainText("QA-0584");
+  if (supervisor) {
+    await expect(boton(panel, "Consultar resultado")).toBeVisible();
+    for (const nombre of [
+      "Solicitar aprobación", "Aprobar", "Rechazar", "Revocar", "Registrar pago aprobado",
+      "Confirmar registro", "Registrar asiento de la deuda", "Reintentar asiento del pago",
+    ]) await expect(boton(panel, nombre)).toHaveCount(0);
+    await expect(panel.getByLabel("Motivo de la decisión")).toHaveCount(0);
+    console.log("SUPERVISION_SOLO_LECTURA", estado);
+  }
   if (estado === "Falta asiento de la deuda" || estado === "Regularizada") {
     const recibo = panel.getByRole("region", { name: "Constancia original" });
     await expect(recibo).toContainText("Deuda saldada");
@@ -129,12 +140,14 @@ try {
       await expect(boton(panel, "Registrar pago aprobado")).toHaveCount(0);
     });
   } else if (fase === "pago") {
+    await sesion("supervisa", (page) => revisar(page, "Por aprobar", true));
     await sesion("aprueba", async (page) => {
       const panel = await revisar(page, "Por aprobar");
       await panel.getByLabel("Motivo de la decisión").fill("Soporte ficticio verificado por otra persona");
       await boton(panel, "Aprobar").click();
       await expect(panel).toContainText("Aprobada");
     });
+    await sesion("supervisa", (page) => revisar(page, "Aprobada", true));
     await sesion("solicita", async (page) => {
       const panel = await revisar(page, "Aprobada");
       await boton(panel, "Registrar pago aprobado").click();

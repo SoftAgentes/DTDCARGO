@@ -385,7 +385,10 @@ datos de otras empresas.
 Con edición, los roles `accounting` y `admin` pueden solicitar, registrar el
 pago aprobado y recuperar el asiento del pago. La decisión de aprobar,
 rechazar o revocar corresponde a otro `admin` con edición. La separación se
-exige aunque quien solicita sea administrador. La recuperación del asiento
+exige aunque quien solicita sea administrador. El permiso `can_reject` sigue
+disponible para ese otro administrador si la cuenta pagadora deja de admitir
+asientos o la fecha queda en un período cerrado. El rechazo documentado cierra
+la solicitud y conserva su historial. La recuperación del asiento
 de la deuda pasa por el permiso de Compras y su RPC vigente. Los anticipos
 sin CxP, los pagos ordinarios de compras ya causadas y las CxP manuales
 quedan fuera del circuito de aprobación del pago previo.
@@ -451,7 +454,10 @@ quedan fuera del circuito de aprobación del pago previo.
 - Mantener el orden de 0468 al anular una OP (OP y luego CxP). Evitar tomar
   una OP existente bajo bloqueo después de la CxP. Resolver revocación y consumo
   bajo el mismo bloqueo del intento. Si el pago confirmó, solo cabe la anulación
-  auditada. El pago vigente impide anular la CxP.
+  auditada. El pago vigente impide archivar o anular la CxP. Verificar el
+  importe pagado y la presencia de una OP activa, incluso al modificar solo
+  la fecha de baja. Una CxP histórica anulada o archivada con indicios de
+  pago activo se marca `review` y sigue en **Solo pendientes**.
 
 ### Seguimiento hasta regularización
 
@@ -461,6 +467,14 @@ quedan fuera del circuito de aprobación del pago previo.
   cambios, último resultado y próxima acción. Registrar cada transición sin
   sobrescribir el historial. Cada abono conserva su propia traza.
   El pendiente sigue visible al liquidar la deuda, cerrar la OC o cambiar de período.
+- Abrir **Ver pagos previos en Tesorería** desde la compra elegible con CxP
+  para consultar únicamente sus solicitudes. **Ver historial completo** vuelve
+  a la lista de la empresa. La cronología se carga por intento y conserva el
+  orden de los eventos, las fechas, el actor visible en la empresa y los motivos
+  de cada decisión, incluida una aprobación revocada. La constancia de cada pago
+  muestra el importe pagado acumulado y el total al registrarlo, separados del
+  saldo vigente. Excluir de la proyección los IDs personales, las notas y el
+  documento interno completo de la OP.
 - Reintentar por los mismos IDs de OC y CxP con 0579. Verificar `linked` y el ID
   del asiento íntegro por la obligación completa. Recuperar por separado el asiento
   de cada OP sin repetir el pago. Cerrar la excepción con evidencia de ambos
@@ -519,17 +533,27 @@ instaladas y sin configuración de servicios, indicar la distribución
 portátil de PostgreSQL 17 y el ejecutable de PostgREST 14.
 
 ```powershell
+python -B -X utf8 scripts/qa/pago-previo-compra/replay_native.py --pg-root $pgRoot
 python -B -X utf8 scripts/qa/pago-previo-studio/recorrido.py --pg-root $pgRoot --postgrest-bin $postgrestBin
 ```
 
-El recorrido crea un clúster temporal y usa datos ficticios. Comprueba en
+Cada comando crea su propio clúster temporal con datos ficticios. Ejecutarlos en
+serie. El primero verifica el contrato aislado de 0584, el esquema completo y
+las carreras con conexiones independientes. El segundo comprueba en
 Chromium la separación de solicitante y aprobador, la visibilidad de la
-excepción en el perfil de supervisión y los dos asientos. Usa Auth simulado
+excepción en el perfil de supervisión, el enlace desde Compras, la constancia,
+la cronología y los dos asientos. Usa Auth simulado
 y extensiones de plataforma sustituidas por el laboratorio. Guarda las capturas únicamente en un directorio temporal nuevo fuera del repositorio. El resultado
 observado y los límites de cada comprobación figuran en el handoff.
 
 ### Archivos permitidos para §15
 
+- `app/studio/(app)/ordenes-compra/page.tsx`
+- `app/studio/(app)/ordenes-compra/_components/OrdenesCompraClient.tsx`
+- `app/studio/(app)/ordenes-compra/_components/PoDrawer.tsx`
+- `app/studio/(app)/ordenes-compra/_components/PoDrawer.recepcion.test.tsx`
+- `lib/studio/purchase-orders/types.ts`
+- `lib/studio/purchase-orders/queries.ts`
 - `docs/specs/0071-orden-compra-purchase-order/spec.md`
 - `docs/specs/0489-carrera-pago-proveedor/spec.md`
 - `app/studio/(app)/tesoreria/page.tsx`
