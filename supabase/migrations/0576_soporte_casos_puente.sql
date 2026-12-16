@@ -708,7 +708,7 @@ comment on function public.chatwoot_portal_adjunto_registrar(uuid, bigint, bigin
 --
 -- Mensajes de un caso sin texto y sin archivos: los dejó un registro de archivos que no terminó (un
 -- corte del servidor, o la función llamada directo con la sesión). Pasado el plazo (24 h por
--- defecto; nunca menos de 1 h) se borran. El hilo no se toca.
+-- defecto; nunca menos de 1 h) se borran. Solo se ajusta el contador de no leídos del hilo.
 create function public.soporte_casos_purgar_vacios(
   p_mas_viejos_que interval default '24 hours',
   p_limite         integer default 200
@@ -726,9 +726,6 @@ begin
   if p_mas_viejos_que is null or p_mas_viejos_que < interval '1 hour' then
     raise exception 'soporte_casos_purgar_vacios: el plazo es de 1 h o más' using errcode = '22023';
   end if;
-  -- FOR UPDATE espera tanto al registro de Chatwoot como a la clave foránea del portal.
-  -- El DELETE debe ir en otra sentencia. Con READ COMMITTED ve el adjunto confirmado
-  -- durante la espera y evita borrarlo en cascada junto con el mensaje.
   select pg_catalog.array_agg(candidato.id) into v_ids
   from (
     select v.id
@@ -742,8 +739,28 @@ begin
       )
     order by v.sent_at, v.id
     limit least(greatest(coalesce(p_limite, 200), 1), 1000)
-    for update of v
   ) candidato;
+
+  -- Como portal_caso_responder, primero el hilo y después los mensajes.
+  -- Orden fijo entre lotes. Solo un entrante puede ajustar el contador.
+  perform c.id
+  from public.conversations c
+  where c.id in (
+    select m.conversation_id from public.conversation_messages m
+    where m.id = any(v_ids) and m.direction = 'in'
+  )
+  order by c.id
+  for no key update of c;
+
+  -- FOR UPDATE espera tanto al registro de Chatwoot como a la clave foránea del portal.
+  perform v.id
+  from public.conversation_messages v
+  where v.id = any(v_ids)
+  order by v.id
+  for update of v;
+
+  -- El DELETE y el recuento deben empezar DESPUÉS de ambas esperas. Así, con
+  -- READ COMMITTED ven los adjuntos y mensajes nuevos confirmados entretanto.
 
   -- El contador de no leídos: el mensaje del cliente que se borra lo había subido en uno
   -- (`portal_caso_responder`). Como una lectura del equipo lo pone en 0 sin dejar rastro, no se resta

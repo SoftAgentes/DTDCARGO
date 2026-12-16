@@ -174,11 +174,12 @@ puede haber registrado un archivo. La 0574 puede haber reabierto ya el caso y ma
 La limpieza de reservas y objetos huérfanos corresponde a la purga diferida de la 0576 tras 24 h,
 con revalidación de los vínculos. Debe estar disponible antes de activar el interruptor.
 
-La purga bloquea por fecha e ID los mensajes candidatos de un lote y en una segunda sentencia
-vuelve a comprobar que sigan vacíos. Si el registro tardío confirma antes, se conservan mensaje
-y adjunto. Si la purga confirma primero, el registro de Chatwoot devuelve `sin_mensaje`. La fecha
-del cierre del sistema no cuenta como respuesta del equipo al revisar los no leídos. La purga
-tampoco recalcula la fecha de actividad del hilo a partir de ese cierre.
+La purga elige un lote por fecha e ID. Bloquea primero los hilos con candidatos entrantes,
+en orden de ID, y después los mensajes. Una sentencia posterior vuelve a comprobar que sigan
+vacíos y respeta los mensajes nuevos al contar los no leídos. Si el registro tardío confirma
+antes, se conservan mensaje y adjunto. Si la purga confirma primero, el registro de Chatwoot
+devuelve `sin_mensaje`. El cierre del sistema no cuenta como respuesta del equipo al revisar
+los no leídos. La purga tampoco recalcula la fecha de actividad del hilo a partir del cierre.
 
 **Lectura.** Enlaces firmados de 5 minutos, generados en el servidor después de comprobar que el hilo es del
 cliente de la sesión. Las fotos se ven en el hilo; el PDF y el video se abren o descargan.

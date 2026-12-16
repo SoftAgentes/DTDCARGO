@@ -25,6 +25,8 @@ mensaje. Probar los dos órdenes con dos sesiones, sin editar SQL aplicado, publ
 
 ## VALIDACIÓN
 
+### Primera tanda hasta `d8943a377`
+
 - PostgreSQL 17.12 nativo, datos sintéticos, migraciones completas del contrato.
   Se ejecutaron el secuencial y el de carrera con el montaje `/sb` sustituido por la
   carpeta local de Supabase. El registro confirmado durante la espera dejó un mensaje,
@@ -54,6 +56,33 @@ mensaje. Probar los dos órdenes con dos sesiones, sin editar SQL aplicado, publ
 - Sin ejecución de `pnpm verify` completo, Docker, CI remoto, Chatwoot vivo, Storage
   real, lecturas del ledger ni despliegue en esta tanda. La validación local se limitó
   a los contratos y pruebas focales del encargo.
+
+### Revisión adicional del contador sobre `d8943a377`
+
+Se reprodujo el fallo en PostgreSQL 17.12 con la función real de escritura de la
+0574, el cliente de prueba y la purga como `service_role`. La respuesta nueva se
+guardaba, pero el recuento de la misma sentencia que borraba la reserva todavía
+usaba la instantánea anterior a la espera del hilo. El indicador quedaba en cero.
+
+- La 0576 delimita el lote por fecha e ID. Bloquea primero los hilos con candidatos
+  entrantes, por ID, con `FOR NO KEY UPDATE` como `portal_caso_responder`. Después
+  toma los mensajes por ID con `FOR UPDATE`. Al comenzar el borrado y el recuento
+  después de ambas esperas, `READ COMMITTED` ve la respuesta confirmada.
+- Con dos sesiones se compararon ocho combinaciones de versión, orden y confirmación
+  o reversión. Con la corrección, al confirmar ambas transacciones se conserva una
+  respuesta, un no leído y ninguna reserva. Al revertir la escritura queda cero.
+  Al revertir la purga se conservan los dos mensajes entrantes con su contador.
+- Pasaron el contrato secuencial, los seis escenarios del contrato nativo de carrera y
+  la repetición de las 24 esperas de adjuntos. El contrato detectó la pérdida del
+  adjunto, el bloqueo débil de su clave foránea, la pérdida del indicador y la inversión
+  del orden de bloqueos. El último control usa `FOR KEY SHARE NOWAIT` sobre el mensaje
+  mientras la purga espera al hilo, sin provocar una espera circular deliberada.
+- Pasaron las 271 pruebas focales de Vitest en seis archivos, tipos y ESLint del
+  archivo de prueba, candado de migraciones, símbolos con cero rojos y dos amarillos,
+  documentación, numeración, gobernanza y comprobación de diferencias.
+  La única edición en TypeScript actualiza el texto objetivo del mutante
+  que elimina el límite del lote. Las cifras de la tanda anterior se conservan aparte.
+  No se modificaron la 0574, el escritor del portal ni la limpieza de objetos de Storage.
 
 ## COMMITS
 
