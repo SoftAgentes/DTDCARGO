@@ -267,6 +267,15 @@ Políticas que aplican: FRM-01 y ERR-01 (formulario y errores), PRG-01 (progreso
 A11Y-01, MP-01 (no perder el borrador: SDD-0599, un reintento no duplica el caso ni los archivos). Antes de
 la UI: `BRAND.md` y `/ui-check`.
 
+**Lectura acotada del historial (corrección de PR C #871).** El detalle abre los 50 mensajes
+más recientes en orden cronológico. Cada lectura pide hasta 51 filas (una es testigo de más
+historial); «Ver mensajes anteriores» usa un cursor estricto `(sent_at, id)` y «Ver mensajes
+recientes» vuelve al tramo actual. El ID desempata fechas iguales, sin redondear los
+microsegundos. Cada navegación vuelve a comprobar el caso contra la sesión. Un error de
+metadatos conserva todos los mensajes del tramo, incluido uno de solo archivo, con un aviso
+y «Volver a cargar»; no presenta nombres ni enlaces sin consultar sus filas. Los mensajes
+sin texto cuyos archivos siguen registrándose conservan su lugar con un estado pendiente.
+
 ### 4.8 Con el interruptor apagado
 
 `soporte_casos` apagado: todo queda como hoy (chat abierto, casos sin hilo, nota de adjunto de la 0586).

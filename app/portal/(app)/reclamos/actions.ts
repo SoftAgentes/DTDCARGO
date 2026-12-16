@@ -17,6 +17,10 @@
  * (`getPortalClientPrincipal`); el admin ya no relee `clients.tenant_id`. El
  * embarque se busca con el tenant del principal: uno de otro tenant con el
  * mismo Shipping Mark no se vincula.
+ *
+ * SDD-0719: con el interruptor `soporte_casos` encendido el reclamo es un caso y
+ * lo crea `portal_caso_crear` con la sesión del cliente (`crearCasoAction`): todo
+ * o nada, con su hilo y su primer mensaje. Apagado, este archivo hace lo de siempre.
  */
 
 "use server";
@@ -36,6 +40,9 @@ import {
   isMissingClientRequestColumn,
   readClientRequestId,
 } from "@/lib/shared/client-request";
+import { COPY } from "@/lib/portal/soporte-casos/copy";
+import { soporteCasosEncendido } from "@/lib/portal/soporte-casos/interruptor";
+import { crearCasoAction } from "../soporte/actions";
 
 export type PortalClaimState = {
   ok?: boolean;
@@ -106,6 +113,22 @@ export async function createPortalClaimAction(
     return { error: "Tu sesión no está habilitada como cliente del portal." };
   }
   const { client, tenantId } = principal;
+
+  // SDD-0719: encendido, el caso lo crea la base con la sesión del cliente. Este
+  // formulario no pide título: una pestaña que quedó abierta desde antes del
+  // encendido no crea nada y se le dice que recargue.
+  if (await soporteCasosEncendido(createAdminClient(), tenantId)) {
+    if (formData.get("title") === null) return { error: COPY.errores.porCasosRecarga };
+    const caso = await crearCasoAction({}, formData);
+    return {
+      ...(caso.ok ? { ok: true } : {}),
+      ...(caso.error ? { error: caso.error } : {}),
+      ...(caso.fieldErrors ? { fieldErrors: caso.fieldErrors } : {}),
+      ...(caso.codigo ? { createdCode: caso.codigo } : {}),
+      ...(caso.replayed ? { replayed: true } : {}),
+      ...((caso.archivosSinGuardar?.length ?? 0) > 0 ? { evidenceSkipped: true } : {}),
+    };
+  }
 
   // ── Validación del input del cliente (solo tipo + descripción + embarque) ──
   const claimType = String(formData.get("claim_type") ?? "").trim();

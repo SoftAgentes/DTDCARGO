@@ -155,8 +155,8 @@ describe("router-api · la ida del portal (SDD-0586, 10.5)", () => {
     expect(await listarConversacionesContacto(CUENTA, 41)).toEqual({
       ok: true,
       data: [
-        { id: 9001, inboxId: 9 },
-        { id: 12, inboxId: 3 },
+        { id: 9001, inboxId: 9, caso: null },
+        { id: 12, inboxId: 3, caso: null },
       ],
     });
     expect(llamada().url).toBe(`${RAIZ}/contacts/41/conversations`);
