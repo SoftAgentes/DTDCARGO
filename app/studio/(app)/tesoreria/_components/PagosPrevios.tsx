@@ -269,7 +269,7 @@ function Detalle({ intento, canPay, canPostBill, cerrar }: {
           </button>
           <ConfirmDialog open={confirmar} pending={ocupado} onCancel={() => setConfirmar(false)}
             title="Registrar pago aprobado"
-            message={`Se descontarán ${fmtMonto(s.amount)} de ${s.bill_code} para ${s.supplier_name} desde ${s.cash_account_name}. La transferencia bancaria se realiza por separado.`}
+            message={`Causación pendiente. Se descontarán ${fmtMonto(s.amount)} de ${s.bill_code} (${s.order_code}) para ${s.supplier_name} desde ${s.cash_account_name}. Saldo actual ${fmtMonto(s.current_balance)}. La transferencia bancaria se realiza por separado.`}
             confirmLabel="Confirmar registro"
             onConfirm={async () => { await actuar(() => ejecutarPagoPrevio(intento)); }} />
         </>}

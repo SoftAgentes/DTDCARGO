@@ -142,6 +142,7 @@ describe("Pago previo en Tesorería", () => {
     m.post.mockResolvedValue(ok({ ...pagado, payment_state: "linked", can_post: false }));
     fireEvent.click(await screen.findByRole("button", { name: "Registrar pago aprobado" }));
     expect(m.execute).not.toHaveBeenCalled();
+    expect(await screen.findByText(/Causación pendiente.*OC-1.*Banco demo/)).toBeInTheDocument();
     fireEvent.click(await screen.findByRole("button", { name: "Confirmar registro" }));
     fireEvent.click(await screen.findByRole("button", { name: "Reintentar asiento del pago" }));
     await waitFor(() => expect(m.post).toHaveBeenCalledExactlyOnceWith(pedido.attempt_id, "payment"));
@@ -158,6 +159,25 @@ describe("Pago previo en Tesorería", () => {
     expect(screen.getByText("Asiento del pago")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Registrar asiento de la deuda" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Reintentar asiento del pago" })).not.toBeInTheDocument();
+  });
+
+  it("calcula la antigüedad por día de Caracas aunque UTC ya cambió de fecha", async () => {
+    // 00:05 UTC del 16 todavía es el 15 en Caracas. La solicitud anterior al
+    // corte de las 04:00 UTC del 12 pertenece al 11 en la empresa.
+    vi.setSystemTime(new Date("2026-12-16T00:05:00Z"));
+    try {
+      m.list.mockResolvedValueOnce(lista([
+        { ...pedido, created_at: "2026-12-12T03:59:59Z" },
+        { ...pedido, attempt_id: "otro", created_at: "2026-12-12T04:00:00Z" },
+        { ...pedido, attempt_id: "hoy", created_at: "2026-12-15T04:00:00Z" },
+      ]));
+      render(<PagosPrevios intento={null} canPay={false} canPostBill={false} />);
+      expect(await screen.findByText(/Hace 4 días/)).toBeInTheDocument();
+      expect(screen.getByText(/Hace 3 días/)).toBeInTheDocument();
+      expect(screen.getByText(/Hoy ·/)).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("filtra en el servidor y vuelve a la primera página sin ocultar el historial regularizado", async () => {
