@@ -197,15 +197,27 @@ describe("SDD-0365 · alta conserva el intento", () => {
     expect(formDataAt(1).get("proof")).toBe(file);
     expect(formDataAt(1).get("preparation")).toBe("sobre-sintetico-de-prueba");
   });
-  it("si se pierde prepare no ejecuta alta ni informa resultado incierto de una escritura", async () => {
-    const user = userEvent.setup(); mocks.prepare.mockRejectedValue(new Error("corte sintético"));
+  it.each(["inmediato", "controlado"] as const)("si se pierde prepare (%s) no ejecuta alta ni informa resultado incierto de una escritura", async (modo) => {
+    const user = userEvent.setup();
+    let rejectPreparation!: (error: Error) => void;
+    if (modo === "controlado") {
+      mocks.prepare.mockReturnValue(new Promise<never>((_resolve, reject) => { rejectPreparation = reject; }));
+    } else mocks.prepare.mockRejectedValue(new Error("corte sintético"));
     mount(<PaymentReportForm invoiceCode={CODE} currency="USD" todayIso="2026-09-02"
       preparationInvoice={{ currency: "USD", total: 1000, paid: 0, fxRate: null }} />);
     await fillForm(user);
     await user.click(screen.getByRole("button", { name: "Preparar reporte" }));
+    if (modo === "controlado") {
+      expect(screen.getByRole("button", { name: "Preparando…" })).toBeDisabled();
+      expect(mocks.report).not.toHaveBeenCalled();
+      await act(async () => { rejectPreparation(new Error("corte sintético")); });
+    }
     await screen.findByText(/No recibimos la preparación/);
     expect(mocks.report).not.toHaveBeenCalled();
-    expect(screen.getByRole("button", { name: "Preparar reporte" })).toBeEnabled();
+    // El aviso puede aparecer antes de que React cierre la transición de preparación.
+    await waitFor(() => expect(screen.getByRole("button", { name: "Preparar reporte" })).toBeEnabled());
+    expect(screen.queryByText(/PAGO-RESULTADO-INCIERTO/)).not.toBeInTheDocument();
+    expect(mocks.report).not.toHaveBeenCalled();
   });
   it("SDD-0687: corregir el monto tras un rechazo conocido crea otra identidad y conserva el archivo", async () => {
     const user = userEvent.setup();
