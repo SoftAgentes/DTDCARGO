@@ -71,7 +71,8 @@ const AVISOS: Record<string, number> = {
   "seniat/_components/FilingDetailDrawer.tsx": 2,
   "tarifas/_components/ImportRatesDrawer.tsx": 3,
   "tarifas/_components/RateDrawer.tsx": 2,
-  "tesoreria/_components/BillDrawer.tsx": 3, // SDD-0687 §22: aviso «revisa la tasa» junto al botón
+  "tesoreria/_components/BillDrawer.tsx": 5, // Incluye causa pendiente y revisión del pago de compra (SDD-0071 §15).
+  "tesoreria/_components/PagosPrevios.tsx": 3, // Lectura de lista, asiento pendiente y fallo de confirmación.
   "tesoreria/_components/SupplierDrawer.tsx": 1,
 };
 
@@ -143,11 +144,11 @@ function problemas(rel: string, fuente: string): string[] {
 }
 
 describe("SDD-0603 T4c · avisos de Finanzas y compras en <Aviso>", () => {
-  it("cubre los 48 archivos del tramo, con 45 convertidos y 67 avisos", () => {
+  it("cubre los 49 archivos del tramo, con 46 convertidos y 72 avisos", () => {
     const archivos = Object.keys(AVISOS);
-    expect(archivos).toHaveLength(48);
-    expect(archivos.filter((rel) => AVISOS[rel] > 0)).toHaveLength(45);
-    expect(Object.values(AVISOS).reduce((s, n) => s + n, 0)).toBe(67);
+    expect(archivos).toHaveLength(49);
+    expect(archivos.filter((rel) => AVISOS[rel] > 0)).toHaveLength(46);
+    expect(Object.values(AVISOS).reduce((s, n) => s + n, 0)).toBe(72);
     for (const rel of Object.keys(EXCEPCIONES)) expect(archivos).toContain(rel);
   });
 

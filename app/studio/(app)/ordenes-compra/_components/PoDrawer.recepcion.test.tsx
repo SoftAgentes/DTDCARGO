@@ -16,6 +16,7 @@ const io = vi.hoisted(() => ({
   orders: vi.fn(),
   accounts: vi.fn(),
   postingPending: vi.fn(),
+  view: vi.fn(),
 }));
 
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
@@ -25,6 +26,7 @@ vi.mock("@/lib/studio/rbac-guard", () => ({
   requireModuleView: async () => "accounting",
   capabilityDenial: async () => null,
   moduleEditDenial: async () => null,
+  moduleViewDenial: io.view,
 }));
 vi.mock("@/app/studio/_components/ui/ToastProvider", () => ({
   useToast: () => ({ success: io.success, info: io.info }),
@@ -99,6 +101,7 @@ function prepareForm() {
 beforeEach(() => {
   vi.resetAllMocks();
   io.orders.mockResolvedValue([po]);
+  io.view.mockResolvedValue(null);
   io.accounts.mockResolvedValue(accounts);
   io.postingPending.mockResolvedValue({});
   io.rpc.mockResolvedValue(posted);
@@ -254,6 +257,23 @@ describe("recepción en Compras de Studio", () => {
     expect(screen.getByText("No pudimos cargar los proveedores financieros. Actualiza la página.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: submit })).toBeDisabled();
     expect(io.rpc).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    { elegible: true, permiso: true, enlace: true },
+    { elegible: false, permiso: true, enlace: false },
+    { elegible: true, permiso: false, enlace: false },
+  ])("permite seguir solo CxP de origen nuevo con vista de Tesorería (%j)", async ({ elegible, permiso, enlace }) => {
+    io.orders.mockResolvedValue([{ ...po, bill_id: billId, bill_origin_ready: elegible, status: "facturada" }]);
+    io.view.mockResolvedValue(permiso ? null : "Sin acceso");
+    const page = await OrdenesCompraPage();
+    await act(async () => { render(page); });
+    fireEvent.click(screen.getByRole("button", { name: /Facturadas/ }));
+    fireEvent.click(screen.getByText(po.purchase_order_code));
+    expect(io.view).toHaveBeenCalledWith(expect.anything(), "treasury");
+    const link = screen.queryByRole("link", { name: "Ver pagos previos en Tesorería" });
+    if (enlace) expect(link).toHaveAttribute("href", `/studio/tesoreria?tab=previos&cxp=${billId}`);
+    else expect(link).not.toBeInTheDocument();
   });
 
   it("muestra la revisión de un asiento incoherente sin ofrecer causarlo de nuevo", async () => {

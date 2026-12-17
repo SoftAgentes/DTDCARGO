@@ -4,10 +4,10 @@ title: "Los pagos a proveedores en Tesorería pasan a ser atómicos"
 status: done
 author: "Sam + Claude Opus 5 (Worker)"
 created: 2026-09-19
-updated: 2026-09-19
+updated: 2026-12-16
 supersedes: null
 superseded_by: null
-related: ["0044", "0484", "0488"]
+related: ["0044", "0484", "0488", "0071"]
 confidencialidad: interno
 ---
 
@@ -507,6 +507,16 @@ proveedor para verificar su contrato con datos ficticios.
 - `docs/specs/0489-carrera-pago-proveedor/spec.md`
 - `.agents/handoffs/tesoreria-cuenta-pagadora.md`
 - `.agents/handoffs/tesoreria-fechas-caracas-0582.md`
+
+## Pago antes de la causación en Compras
+
+[SDD-0071 §15](../0071-orden-compra-purchase-order/spec.md#15-pago-de-compras-antes-de-causar-la-obligación)
+define la excepción para las CxP de compras nuevas que aún esperan su asiento.
+La 0584 conserva el permiso de edición de Tesorería y el control de cuenta
+pagadora de la 0582. Exige aprobación previa de otra persona y conserva el
+seguimiento de la deuda y de la orden de pago aunque el saldo sea cero.
+Los pagos ordinarios conservan su recorrido. Las rutas de este cambio, la
+aceptación y la secuencia de corte se mantienen en la adenda de Compras.
 
 ## Cierre del registro de producción
 

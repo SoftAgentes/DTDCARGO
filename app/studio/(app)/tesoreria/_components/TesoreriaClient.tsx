@@ -41,18 +41,24 @@ import {
   NewBillDrawer,
   type AccountOption,
 } from "./BillDrawer";
+import { PagosPrevios } from "./PagosPrevios";
 import { SupplierDrawer } from "./SupplierDrawer";
 import { fmtMonto } from "@/lib/money";
 
-type Tab = "payables" | "payments" | "suppliers";
+type Tab = "payables" | "payments" | "previos" | "suppliers";
 
 const TABS: { value: Tab; label: string }[] = [
   { value: "payables", label: "Cuentas por pagar" },
   { value: "payments", label: "Pagos" },
+  { value: "previos", label: "Pagos previos" },
   { value: "suppliers", label: "Proveedores" },
 ];
 
 export function TesoreriaClient({
+  canPay = true,
+  canPostBill = false,
+  previos = false,
+  billIdPrevios = null,
   payables,
   kpis,
   payments,
@@ -63,6 +69,10 @@ export function TesoreriaClient({
   costLinks = NO_COST_LINKS,
   tasasRecientes = {},
 }: {
+  canPay?: boolean;
+  canPostBill?: boolean;
+  previos?: boolean;
+  billIdPrevios?: string | null;
   payables: Payable[];
   kpis: TreasuryKpis;
   payments: SupplierPaymentView[];
@@ -79,7 +89,8 @@ export function TesoreriaClient({
   // La alerta de «Vencido» mira dólares más las vencidas sin tasa: nunca la
   // suma mezclada de monedas (`kpis.vencido`).
   const hayVencidas = kpis.vencidoUsd > 0 || kpis.vencidasSinTasa > 0;
-  const [tab, setTab] = useState<Tab>("payables");
+  const [intento, setIntento] = useState<string | null>(null);
+  const [tab, setTab] = useState<Tab>(previos ? "previos" : "payables");
   const [selectedBillId, setSelectedBillId] = useState<string | null>(null);
   const [showNewBill, setShowNewBill] = useState(false);
   const [editSupplier, setEditSupplier] = useState<Supplier | null>(null);
@@ -188,7 +199,7 @@ export function TesoreriaClient({
             type="button"
             className="studio-btn studio-btn-primary"
             onClick={() => setShowNewBill(true)}
-            disabled={suppliers.length === 0}
+            disabled={!canPay || suppliers.length === 0}
             title={
               suppliers.length === 0
                 ? "Primero agrega un proveedor en el tab Proveedores"
@@ -247,7 +258,7 @@ export function TesoreriaClient({
               type="button"
               aria-pressed={active}
               data-activa={active ? "true" : undefined}
-              onClick={() => setTab(tDef.value)}
+              onClick={() => { setIntento(null); setTab(tDef.value); }}
               className="studio-tab"
             >
               {tDef.label}
@@ -273,8 +284,11 @@ export function TesoreriaClient({
         />
       )}
 
+      {tab === "previos" && <PagosPrevios billId={intento ? null : billIdPrevios} canPay={canPay} canPostBill={canPostBill} intento={intento} />}
+
       {tab === "suppliers" && (
         <SuppliersTab
+          canEdit={canPay}
           suppliers={suppliers}
           onNew={() => setShowNewSupplier(true)}
           onEdit={(s) => setEditSupplier(s)}
@@ -284,7 +298,10 @@ export function TesoreriaClient({
       {/* Drawers */}
       {selectedPayable && (
         <BillDrawer
+          key={selectedPayable.bill.id}
           payable={selectedPayable}
+          canPay={canPay}
+          onPrevios={(id) => { closeDrawer(); setIntento(id); setTab("previos"); }}
           supplier={supplierById.get(selectedPayable.bill.supplier_id) ?? null}
           cashAccounts={cashAccounts}
           costLinks={costLinks}
@@ -767,11 +784,13 @@ function PaymentsTab({
 const SUPPLIER_GRID = "120px 1.4fr 130px 90px 1fr 100px";
 
 function SuppliersTab({
+  canEdit,
   suppliers,
   onNew,
   onEdit,
 }: {
   suppliers: Supplier[];
+  canEdit: boolean;
   onNew: () => void;
   onEdit: (s: Supplier) => void;
 }) {
@@ -814,6 +833,7 @@ function SuppliersTab({
         <button
           type="button"
           className="studio-btn studio-btn-primary"
+          disabled={!canEdit}
           onClick={onNew}
         >
           + Nuevo proveedor
@@ -834,7 +854,7 @@ function SuppliersTab({
               : "Prueba cambiar el filtro de tipo."
           }
           action={
-            suppliers.length === 0 ? (
+            canEdit && suppliers.length === 0 ? (
               <button
                 type="button"
                 className="studio-btn studio-btn-primary"
@@ -945,6 +965,7 @@ function SuppliersTab({
                 <button
                   type="button"
                   className="studio-btn studio-btn-ghost studio-btn-sm"
+                  disabled={!canEdit}
                   onClick={() => onEdit(s)}
                 >
                   Editar

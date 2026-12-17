@@ -16,7 +16,7 @@ import { tasaPersistible } from "@/lib/shared/fx";
  * se carga al abrir vía getBillHistory.
  */
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Icon } from "@/app/studio/_components/icons";
 import { ActionButton } from "@/app/studio/_components/ui/ActionButton";
@@ -74,6 +74,11 @@ import {
   voidPayment,
 } from "../actions";
 
+import { consultarPagoPrevio, contextoPagoPrevio, solicitarPagoPrevio } from "../pagos-previos-actions";
+import {
+  textoRequerido, type ContextoPrevio, type PedidoPrevio,
+} from "@/lib/studio/treasury/pagos-previos";
+
 /** Cuenta (subset para los selects). */
 export type AccountOption = { id: string; code: string; name: string };
 
@@ -84,12 +89,16 @@ type VoidIntent =
 // ── Drawer de la CxP ───────────────────────────────────────────
 
 export function BillDrawer({
+  canPay = true,
+  onPrevios,
   payable,
   supplier,
   cashAccounts,
   costLinks,
   onClose,
 }: {
+  canPay?: boolean;
+  onPrevios?: (id: string) => void;
   payable: Payable;
   supplier: Supplier | null;
   cashAccounts: AccountOption[];
@@ -102,6 +111,7 @@ export function BillDrawer({
 
   const [error, setError] = useState<string | null>(null);
   const [showPay, setShowPay] = useState(false);
+  const [requesting, setRequesting] = useState(false);
   const [voidIntent, setVoidIntent] = useState<VoidIntent | null>(null);
   const [voidPending, setVoidPending] = useState(false);
   const [history, setHistory] = useState<{ payments: SupplierPaymentView[] } | null>(
@@ -132,7 +142,7 @@ export function BillDrawer({
       title={bill.bill_code}
       subtitle={`${bill.supplier_name} · saldo ${montoEnUsd(payable.balanceUsd, payable.balance, bill.currency)}`}
       onClose={onClose}
-      pending={false}
+      pending={requesting}
       width={640}
     >
       <div
@@ -209,7 +219,7 @@ export function BillDrawer({
 
         {/* Registrar pago */}
         {!showPay ? (
-          payable.balance > 0 &&
+          canPay && payable.balance > 0 &&
           bill.status !== "anulada" && (
             <button
               type="button"
@@ -224,6 +234,12 @@ export function BillDrawer({
         ) : (
           <PayForm
             payable={payable}
+            onRequesting={setRequesting}
+            onRequested={(id) => {
+              toast.success("Solicitud enviada. El pago queda pendiente de aprobación.");
+              setShowPay(false);
+              onPrevios?.(id);
+            }}
             cashAccounts={cashAccounts}
             onCancel={() => setShowPay(false)}
             onError={setError}
@@ -281,7 +297,7 @@ export function BillDrawer({
 
         <BillCostLinkSection
           billId={bill.id}
-          voided={bill.status === "anulada"}
+          voided={!canPay || bill.status === "anulada"}
           costLinks={costLinks}
           current={
             costLinks?.links[bill.id] ?? {
@@ -300,6 +316,7 @@ export function BillDrawer({
         {/* Historial de pagos */}
         <PaymentHistory
           history={history}
+          canPay={canPay}
           onRequestVoid={(paymentId, code) => {
             setError(null);
             setVoidIntent({ kind: "payment", id: paymentId, code });
@@ -307,7 +324,7 @@ export function BillDrawer({
         />
 
         {/* Anular CxP (solo sin pagos) */}
-        {bill.status !== "anulada" && bill.paid_amount === 0 && (
+        {canPay && bill.status !== "anulada" && bill.paid_amount === 0 && (
           <div
             style={{
               borderTop: "1px solid var(--border)",
@@ -387,6 +404,8 @@ export function BillDrawer({
 }
 
 function PayForm({
+  onRequested,
+  onRequesting,
   payable,
   cashAccounts,
   onCancel,
@@ -397,6 +416,8 @@ function PayForm({
   cashAccounts: AccountOption[];
   onCancel: () => void;
   onError: (m: string) => void;
+  onRequested: (id: string) => void;
+  onRequesting: (value: boolean) => void;
   onDone: (paymentCode: string | undefined, fullyPaid: boolean) => void;
 }) {
   const balance = payable.balance;
@@ -413,6 +434,75 @@ function PayForm({
   const [method, setMethod] = useState<PaymentMethod>("transferencia");
   const [paidAt, setPaidAt] = useState<string>(today);
   const [reference, setReference] = useState<string>("");
+
+  const [context, setContext] = useState<ContextoPrevio | null>(null);
+  const [reason, setReason] = useState("");
+  const [support, setSupport] = useState("");
+  const [uncertain, setUncertain] = useState(false);
+  const [sending, setSending] = useState(false);
+  const attempt = useRef<PedidoPrevio | null>(null);
+
+  useEffect(() => {
+    if (!bill.purchase_order_id) return;
+    let active = true;
+    const review: ContextoPrevio = { state: "review", order_id: null, can_request: false };
+    contextoPagoPrevio(bill.id)
+      .then((r) => {
+        if (!active) return;
+        setContext(r.ok && r.data.order_id === bill.purchase_order_id ? r.data : review);
+      })
+      .catch(() => { if (active) setContext(review); });
+    return () => { active = false; };
+  }, [bill.id, bill.purchase_order_id]);
+
+  if (bill.purchase_order_id && !context) {
+    return <p role="status">Consultando el asiento de la obligación…</p>;
+  }
+  const previa = context?.state === "pending";
+  if (context?.state === "review" || context?.state === "period_closed" || (previa && !context.can_request)) {
+    return (
+      <div>
+        <Aviso tono="atencion">
+          {context.state === "period_closed" ? "El período está cerrado. Solicita la revisión de Contabilidad."
+            : "No podemos confirmar que esta compra admita el pago. Revisa su estado y tus permisos antes de intentarlo de nuevo."}
+        </Aviso>
+        <button type="button" className="studio-btn studio-btn-ghost" onClick={onCancel}>Volver</button>
+      </div>
+    );
+  }
+
+  async function solicitar() {
+    onError("");
+    setSending(true);
+    onRequesting(true);
+    try {
+      if (!attempt.current) {
+        attempt.current = {
+          attemptId: crypto.randomUUID(), billId: bill.id, amount: amt, cashAccountId,
+          method, paidAt, reference: reference.trim() || null, notes: null, reason, support,
+        };
+      }
+      const pedido = attempt.current;
+      const result = uncertain
+        ? await consultarPagoPrevio(pedido.attemptId)
+        : await solicitarPagoPrevio(pedido);
+      if (result.ok && result.data.bill_id === bill.id && result.data.attempt_id === pedido.attemptId) {
+        onRequested(pedido.attemptId);
+        return;
+      }
+      if (!result.ok && !result.incierto && !uncertain) {
+        attempt.current = null;
+        return { error: result.error };
+      }
+    } catch {
+      // Una respuesta perdida puede corresponder a una solicitud ya registrada.
+    } finally {
+      setSending(false);
+      onRequesting(false);
+    }
+    setUncertain(true);
+    return { error: "Consulta la solicitud antes de generar otra. También puedes revisar Pagos previos." };
+  }
 
   const amt = Number(amount) || 0;
   const noCashAccounts = cashAccounts.length === 0;
@@ -433,7 +523,9 @@ function PayForm({
         gap: 12,
       }}
     >
-      <div className="studio-eyebrow">Registrar pago</div>
+      <div className="studio-eyebrow">{previa ? "Pago previo · Causación pendiente" : "Registrar pago"}</div>
+      {previa && <Aviso tono="atencion" compacto>Otra persona debe aprobar el pago antes de registrarlo. La solicitud no modifica el saldo.</Aviso>}
+      <fieldset disabled={sending || uncertain} style={{ display: "contents", border: 0 }}>
 
       <div>
         <label className="studio-label" htmlFor="tes-pay-amount">
@@ -564,20 +656,47 @@ function PayForm({
           id="tes-pay-ref"
           type="text"
           className="studio-input"
-          placeholder="Nro de transferencia, hash USDT, captura…"
+          placeholder={previa ? "Referencia interna" : "Nro de transferencia, hash USDT, captura…"}
           value={reference}
           onChange={(e) => setReference(e.target.value)}
         />
       </div>
 
-      <div style={{ display: "flex", justifyContent: "flex-end", gap: 10 }}>
+      {previa && (
+        <>
+          <div>
+            <label htmlFor="tes-previo-motivo" className="studio-label">Motivo de la excepción</label>
+            <textarea id="tes-previo-motivo" className="studio-input" rows={2} required maxLength={500}
+              value={reason} onChange={(e) => setReason(e.target.value)} aria-describedby="tes-previo-ayuda" />
+          </div>
+          <div>
+            <label htmlFor="tes-previo-soporte" className="studio-label">Referencia del soporte</label>
+            <input id="tes-previo-soporte" className="studio-input" value={support} required maxLength={500}
+              onChange={(e) => setSupport(e.target.value)} aria-describedby="tes-previo-ayuda" />
+            <small id="tes-previo-ayuda">Usa solo referencias internas, sin datos bancarios ni personales.</small>
+          </div>
+        </>
+      )}
+      </fieldset>
+      <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, flexWrap: "wrap" }}>
         <button
           type="button"
           className="studio-btn studio-btn-ghost studio-btn-sm"
           onClick={onCancel}
+          disabled={sending}
         >
           Cancelar
         </button>
+        {previa ? (
+          <ActionButton
+            idleLabel={uncertain ? "Recuperar solicitud" : "Solicitar aprobación"}
+            loadingLabel={uncertain ? "Consultando…" : "Enviando…"}
+            successLabel={null}
+            disabled={!valid || !paidAt || !textoRequerido(reason) || !textoRequerido(support)}
+            onAction={solicitar}
+            onError={onError}
+          />
+        ) : (
         <ActionButton
           variant="primary"
           size="sm"
@@ -611,15 +730,18 @@ function PayForm({
           }}
           onError={onError}
         />
+        )}
       </div>
     </div>
   );
 }
 
 function PaymentHistory({
+  canPay,
   history,
   onRequestVoid,
 }: {
+  canPay: boolean;
   history: { payments: SupplierPaymentView[] } | null;
   onRequestVoid: (paymentId: string, code: string) => void;
 }) {
@@ -696,6 +818,7 @@ function PaymentHistory({
                 type="button"
                 className="studio-btn studio-btn-ghost studio-btn-xs"
                 style={{ color: "var(--danger)" }}
+                disabled={!canPay}
                 onClick={() => onRequestVoid(p.id, p.payment_code)}
               >
                 Anular
