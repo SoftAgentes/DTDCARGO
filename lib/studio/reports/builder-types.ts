@@ -274,8 +274,8 @@ export function csvCell(value: unknown): string {
 
 /**
  * Arma el contenido CSV de un resultado del constructor. Encabezados =
- * `[dimLabel, "Registros", metricLabel]`. Los valores money/avg se redondean
- * (2 decimales avg, entero money) para que el CSV sea estable. PURO.
+ * `[dimLabel, "Registros", metricLabel]`. Los valores money/avg conservan
+ * 2 decimales con punto decimal para intercambio numérico. PURO.
  */
 export function buildReportCsv(
   result: ReportResult,
@@ -286,11 +286,9 @@ export function buildReportCsv(
   const lines: string[] = [cols.map(csvCell).join(",")];
   for (const r of result.rows) {
     const value =
-      r.value === null ? "" : result.money
-        ? Math.round(r.value)
-        : result.agg === "avg"
-          ? r.value.toFixed(2)
-          : r.value;
+      r.value === null ? "" : result.money || result.agg === "avg"
+        ? r.value.toFixed(2)
+        : r.value;
     const cells: unknown[] = [r.label, r.count, value];
     if (result.money) cells.push(r.sinTasa > 0 ? "Conversión incompleta" : "Completo", r.sinTasa, r.subtotal);
     lines.push(cells.map(csvCell).join(","));
