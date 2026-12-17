@@ -14,6 +14,7 @@
 
 import { fmtUsd } from "@/lib/money";
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Icon } from "@/app/studio/_components/icons";
 import { ActionButton } from "@/app/studio/_components/ui/ActionButton";
@@ -55,6 +56,7 @@ export function PoDrawer({
   supplierCnName,
   expenseAccounts,
   canCreatePayable,
+  canViewTreasury = false,
   financialSuppliers,
   postingState,
   onClose,
@@ -64,6 +66,7 @@ export function PoDrawer({
   supplierCnName: string | null;
   expenseAccounts: AccountOption[];
   canCreatePayable: boolean;
+  canViewTreasury?: boolean;
   financialSuppliers: FinancialSupplierOption[] | null;
   postingState?: PurchaseBillPostingState;
   onClose: () => void;
@@ -213,6 +216,12 @@ export function PoDrawer({
             <Field label="Cliente" value={po.client_markbox ?? "—"} mono />
             <Field label="Proveedor" value={provName} />
           </div>
+          {canViewTreasury && po.bill_origin_ready && po.bill_id && (
+            <Link href={`/studio/tesoreria?tab=previos&cxp=${encodeURIComponent(po.bill_id)}`}
+              className="studio-btn studio-btn-ghost studio-btn-sm" style={{ marginTop: "var(--s-3)" }}>
+              Ver pagos previos en Tesorería
+            </Link>
+          )}
           {po.notes && (
             <div
               style={{

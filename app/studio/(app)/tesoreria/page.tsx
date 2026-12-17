@@ -3,7 +3,7 @@
  *
  * Server component: deriva la cola de CxP de las supplier_bills con saldo,
  * computa KPIs, lista los pagos + proveedores + cuentas (gasto / caja), y
- * delega la UI a TesoreriaClient (KPI strip + 3 tabs: CxP / Pagos / Proveedores).
+ * delega la UI a TesoreriaClient (CxP, pagos, pagos previos y proveedores).
  */
 
 import { createClient } from "@/lib/db/server";
@@ -15,20 +15,30 @@ import {
   paymentTotalsUsd,
   treasuryKpis,
 } from "@/lib/studio/treasury/bill-queries";
+import { esId } from "@/lib/studio/treasury/pagos-previos";
 import { listSuppliers } from "@/lib/studio/treasury/supplier-queries";
 import { listCostLinkData } from "@/lib/studio/treasury/cost-link-queries";
 import { TesoreriaClient } from "./_components/TesoreriaClient";
-import { requireModuleView } from "@/lib/studio/rbac-guard";
+import { requireModuleView, moduleEditGate } from "@/lib/studio/rbac-guard";
 import { tasasRecientes } from "@/lib/studio/fx-rates";
 
 export const metadata = { title: "Tesorería" };
 
-export default async function TesoreriaPage() {
+export default async function TesoreriaPage({ searchParams }: {
+  searchParams: Promise<{ tab?: string | string[]; cxp?: string | string[] }>;
+}) {
   // SDD-0624: el gate va también en la página, no sólo en el layout: un
   // layout compartido no se vuelve a ejecutar en la navegación parcial.
   await requireModuleView("treasury");
 
+  const { tab, cxp } = await searchParams;
+  const previos = tab === "previos" && (cxp === undefined || esId(cxp));
+  const billId = previos && esId(cxp) ? cxp.toLowerCase() : null;
   const supabase = await createClient();
+  const [gate, compras] = await Promise.all([
+    moduleEditGate(supabase, "treasury"),
+    moduleEditGate(supabase, "purchase-orders"),
+  ]);
 
   const [queue, kpis, payments, suppliers, expenseAccounts, cashAccounts, costLinks, tasaVes, tasaCny] =
     await Promise.all([
@@ -53,6 +63,11 @@ export default async function TesoreriaPage() {
 
   return (
     <TesoreriaClient
+      key={billId ?? (previos ? "previos" : "cola")}
+      previos={previos}
+      billIdPrevios={billId}
+      canPostBill={compras.ok}
+      canPay={gate.ok && (gate.role === "admin" || gate.role === "accounting")}
       payables={queue}
       kpis={kpis}
       payments={payments}

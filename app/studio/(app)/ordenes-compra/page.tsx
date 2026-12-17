@@ -16,7 +16,7 @@
 
 import { createClient } from "@/lib/db/server";
 import { canSpecial } from "@/lib/studio/rbac";
-import { moduleEditDenial, requireModuleView } from "@/lib/studio/rbac-guard";
+import { moduleEditDenial, moduleViewDenial, requireModuleView } from "@/lib/studio/rbac-guard";
 import {
   listPurchaseOrders,
   listPurchaseOrderItems,
@@ -37,7 +37,7 @@ export default async function OrdenesCompraPage() {
   const canCreatePayable = canSpecial(role, "approve_money") &&
     !(await moduleEditDenial(supabase, "purchase-orders"));
 
-  const [orders, stats, prealertas, suppliersCn, expenseAccounts, financialSuppliers, billPostingStates] =
+  const [orders, stats, prealertas, suppliersCn, expenseAccounts, financialSuppliers, billPostingStates, treasuryDenial] =
     await Promise.all([
       listPurchaseOrders(supabase),
       purchaseOrderStats(supabase),
@@ -52,6 +52,7 @@ export default async function OrdenesCompraPage() {
             .catch(() => null)
         : [],
       canCreatePayable ? listPurchaseBillPostingStates(supabase).catch(() => ({})) : {},
+      moduleViewDenial(supabase, "treasury"),
     ]);
 
   // Ítems por OC (para el detalle / total). Se cargan en paralelo.
@@ -77,6 +78,7 @@ export default async function OrdenesCompraPage() {
         supplier_seq: s.supplier_seq,
       }))}
       canCreatePayable={canCreatePayable}
+      canViewTreasury={!treasuryDenial}
       financialSuppliers={financialSuppliers}
       billPostingStates={billPostingStates}
       expenseAccounts={expenseAccounts.map((a) => ({
