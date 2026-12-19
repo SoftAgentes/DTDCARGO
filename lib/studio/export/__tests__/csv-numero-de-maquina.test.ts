@@ -366,7 +366,7 @@ describe("CSV de costos y del constructor de reportes", () => {
       "Total USD",
       "Subtotal conocido USD",
     ]);
-    expect(m["Total USD"]).toEqual([1234568]);
+    expect(m["Total USD"]).toEqual([GRANDE]);
     expect(m["Subtotal conocido USD"]).toEqual([GRANDE]);
   });
 });
