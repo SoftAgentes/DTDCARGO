@@ -24,6 +24,7 @@
 - PASÓ: `node node_modules/eslint/bin/eslint.js lib/studio/reports/builder-types.ts lib/studio/reports/__tests__/builder.test.ts` y `node scripts/validate-component-registry.mjs` (13 fuentes; cero rutas rotas). El intento inicial de componentes durante instalación no tenía `ajv`; se repitió después con resultado correcto.
 - NO EJECUTADO hasta conclusión: `tsc --noEmit` se inició y permaneció activo sin emitir errores; Director indicó detener solo ese proceso propio verificado y reservar el typecheck definitivo a la rama combinada. No cuenta como PASÓ.
 - NO EJECUTADO: `pnpm verify` completo, reservado expresamente por Director a rama combinada; este handoff no equivale a cierre canónico del producto. No se ejecutaron build ni navegador en esta tarea.
+- Revisión independiente de la rama integrada (2026-12-19): detectó que `lib/studio/export/__tests__/csv-numero-de-maquina.test.ts:369` todavía esperaba `[1234568]`. Se actualizó la expectativa a `[GRANDE]` (`1234567.89`), se amplió la allowlist de SDD-0052 y se ejecutó la suite: PASÓ 9/9 (el caso conserva la comprobación de número de máquina y ancho de filas).
 
 ## Auditoría CSV fijos
 

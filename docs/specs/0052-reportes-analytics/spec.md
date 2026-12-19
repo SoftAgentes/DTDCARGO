@@ -31,6 +31,7 @@ Allowlist exacta de esta corrección:
 
 - `lib/studio/reports/builder-types.ts`
 - `lib/studio/reports/__tests__/builder.test.ts`
+- `lib/studio/export/__tests__/csv-numero-de-maquina.test.ts`
 - `docs/specs/0052-reportes-analytics/spec.md`
 - `.agents/handoffs/2026-12-17-reportes-centavos.md`
 

@@ -14,7 +14,7 @@
 
 ## VALIDACIÓN
 
-- **PASÓ 115/115** (7 archivos, `--pool=threads --maxWorkers=1`): `builder.test.ts`, `export-csv.test.ts`, `container-coverage.test.ts`, `container-coverage-queries.test.ts`, `container-report-xlsx.test.ts`, `CoberturaContenedor.test.tsx` e `invoice-read-boundary.test.mjs`.
+- **PASÓ 124/124** (8 archivos, `--pool=threads --maxWorkers=1`): `builder.test.ts`, `export-csv.test.ts`, `csv-numero-de-maquina.test.ts`, `container-coverage.test.ts`, `container-coverage-queries.test.ts`, `container-report-xlsx.test.ts`, `CoberturaContenedor.test.tsx` e `invoice-read-boundary.test.mjs`. La revisión independiente detectó que la expectativa antigua de `csv-numero-de-maquina.test.ts` aún esperaba el entero redondeado; se actualizó a `GRANDE` (`1234567.89`), se amplió la allowlist de SDD-0052 y la suite pasó 9/9.
 - **PASÓ**: `pnpm typecheck` — exit 0, `[tipos-de-ruta] sanos`.
 - **PASÓ**: ESLint focal con `--max-warnings 0` sobre los archivos de ambas tareas — exit 0.
 - **PASÓ**: `pnpm docs:check` (699 specs), `pnpm sdd:check` y `pnpm governance:check` (29 políticas).
