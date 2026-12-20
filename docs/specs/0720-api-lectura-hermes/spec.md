@@ -1,7 +1,7 @@
 ---
 sdd: "0720"
 title: "API de solo lectura para Hermes / Miguel: cuenta de servicio viewer con llave dtd_ro_"
-status: in-progress
+status: done
 author: "Worker (sesión Miguel-AI)"
 created: 2026-12-20
 updated: 2026-12-20
@@ -98,7 +98,11 @@ endpoints de facturación, contabilidad, tesorería, nómina ni administración.
 `api_scopes`, `api_rate_limit_per_minute` en `api_keys` con checks; policy RLS solo admin; tabla
 `api_rate_windows` con RLS y grants solo `service_role`; función
 `api_key_consume` con `EXECUTE` revocado a `public`, `anon`, `authenticated`.
-Aditiva e idempotente. **No aplicada a producción desde esta rama.**
+Aditiva e idempotente. Aplicada en producción (`dtd-cargo`) el
+2026-12-20T21:35:44Z con OK nominal de Sam; ledger md5
+`808586267e7eb22903a119e5111985ba` (7473 bytes), evidencia
+`/srv/ops/evidencias/apply-0586-dtd-cargo-20261220T213543Z`, sellada en
+`supabase/migrations.lock.json`.
 
 ## Fuera de alcance
 
@@ -130,7 +134,16 @@ Aditiva e idempotente. **No aplicada a producción desde esta rama.**
 
 ## Estado
 
-Código, migración, pruebas (50 casos focales), scripts y documentación listos
-en la rama. **Pendiente para producción:** OK nominal de Sam, aplicar
-`0586_api_lectura_servicio`, publicar la web (incluye las rutas `/api/v1`),
-crear la cuenta con el script y correr la prueba viva.
+Cumplida en producción el 2026-12-20:
+
+- PR #905 fusionada a `main` (`0ebe49b01bfe5c97590041db9bd7746a3624acea`), CI
+  verde y web publicada en el VPS con esa imagen
+  (`/srv/ops/evidencias/publicar-web-20261220T231927Z-publicar-0ebe49b0`).
+- Cuenta de servicio «Miguel – Supervisor» creada: `api_keys.id`
+  `fb8e57b0-a195-46e9-a1f2-9b15a6ea5a22`, tenant
+  `4ede88a0-b9c4-49ff-962b-e5a5014776e6`, rol viewer, cinco scopes, 60 rpm.
+- Credencial en `/srv/secretos/hermes/miguel-api.env` (root, 0600) del VPS de
+  DTD; no se pegó en chat ni quedó en el repo.
+- Prueba viva `scripts/prueba-api-lectura.mjs` contra
+  `https://dtdcargo.com/api/v1`: 9 de 9 PASÓ (`/me` sin llave 401, `/me` 200
+  viewer, cinco lecturas 200, `POST /shipments` 403, `GET /admin` 403).

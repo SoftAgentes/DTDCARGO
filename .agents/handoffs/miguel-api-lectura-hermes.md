@@ -58,17 +58,31 @@ cerrados. El servidor de Hermes no tiene navegador; la alternativa web con rol
   403 de escritura/admin), migración 0586 en PGlite (checks, RPC, privilegios,
   RLS) y scripts (provisión y prueba viva).
 
-## Qué necesita Miguel para quedar con acceso
+## Producción (hecho el 2026-12-20)
 
-1. OK nominal de Sam para aplicar `0586_api_lectura_servicio` y el runbook
-   `docs/runbooks/aplicar-migraciones-prod.md`.
-2. Fusionar/publicar la web con esta rama (las rutas `/api/v1` van en `web`).
-3. Ejecutar en el servidor `scripts/provisionar-api-lectura.mjs` con
-   `--salida` fuera del repo; entregar el archivo por gestor de secretos o
-   `.env` del perfil de Hermes (nunca por chat/correo).
-4. `node scripts/prueba-api-lectura.mjs` contra `https://dtdcargo.com/api/v1`.
-
-No se creó ninguna cuenta ni se aplicó nada en producción desde esta sesión.
+- **Migración 0586 aplicada** a las 21:35:44Z con OK nominal de Sam («Sí: aplico
+  0586_api_lectura_servicio en dtd-cargo, publico y creo la cuenta»); ledger md5
+  `808586267e7eb22903a119e5111985ba`, 7473 bytes; evidencia
+  `/srv/ops/evidencias/apply-0586-dtd-cargo-20261220T213543Z`.
+- **PR #905 fusionada** a `main` (`0ebe49b01bfe5c97590041db9bd7746a3624acea`)
+  con CI verde en `709f90056` (Calidad local 34m27s, Contratos SQL y Carril).
+- **Web publicada** con `publicar-web.sh publicar 0ebe49b0 --aunque-congelado`
+  (la web estaba congelada desde 2026-11-01; publicar autorizado por Sam);
+  prueba rápida 14/14 y evidencia
+  `/srv/ops/evidencias/publicar-web-20261220T231927Z-publicar-0ebe49b0`.
+- **Cuenta de servicio creada** con `scripts/provisionar-api-lectura.mjs` dentro
+  del contenedor web: id `fb8e57b0-a195-46e9-a1f2-9b15a6ea5a22`, tenant
+  `4ede88a0-b9c4-49ff-962b-e5a5014776e6`, nombre «Miguel – Supervisor», rol
+  viewer, cinco scopes, 60 rpm. Credencial en
+  `/srv/secretos/hermes/miguel-api.env` (root, 0600) del VPS de DTD; no se
+  imprimió ni viajó por chat.
+- **Prueba viva**: `scripts/prueba-api-lectura.mjs` contra
+  `https://dtdcargo.com/api/v1` → 9 de 9 PASÓ (`/me` sin llave 401, `/me` 200
+  viewer, shipments/containers/clients/preorders/reports 200, `POST
+  /shipments` 403, `GET /admin` 403).
+- **Cierre de espera** en rama `codex/cierre-0586`: `retirar-espera.mjs` quitó
+  `pendingBelowCutoff` y declaraciones y selló la migración (sha256
+  `9b081b06…`, md5 `808586267e7eb22903a119e5111985ba`).
 
 ## Fuera de alcance detectado
 
@@ -95,14 +109,17 @@ No se creó ninguna cuenta ni se aplicó nada en producción desde esta sesión.
 | `pnpm docs:check`, `check-numbering`, `governance:check`, `components:check`, `skills:check`, `rsc-boundary`, `feature-constants` | **PASÓ** |
 | `node scripts/check-pending-migration-symbols.mjs` | **PASÓ**: 0 ROJO, 3 AMARILLO declarados (0574, 0584, 0586) |
 | `pnpm verify` completo, `sql-tests`, `schema-rebuild`, `e2e`, `migrations-applied` | **NO EJECUTADO** (sin Docker/Playwright/credenciales de prod en este worktree; se corrieron las pruebas focales equivalentes) |
-| Prueba viva `scripts/prueba-api-lectura.mjs` contra producción | **NO EJECUTADO**: la 0586 no está aplicada, la web no tiene `/api/v1` (medido: `GET https://dtdcargo.com/api/v1/me` → 404; `/api/studio/kpis` → 401) y no existe llave hasta crear la cuenta |
-| Aplicar migración 0586 / crear cuenta / publicar | **NO EJECUTADO**: requiere OK nominal de Sam y el runbook; no se tocó producción |
+| Prueba viva `scripts/prueba-api-lectura.mjs` contra producción | **PASÓ**: 9 de 9 (antes de publicar, `GET /api/v1/me` daba 404; tras publicar da 401 sin llave y 200 con llave) |
+| Migración 0586 aplicada, web publicada y cuenta creada | **PASÓ** (evidencias en «Producción») |
 
 ## Pendientes de esta tarea
 
-1. OK nominal de Sam nombrando `0586_api_lectura_servicio` + servidor, y aplicar con `docs/runbooks/aplicar-migraciones-prod.md`.
-2. Publicar la rama/PR y la web (sin push ni merge desde esta sesión).
-3. Crear la cuenta de servicio con `scripts/provisionar-api-lectura.mjs` y guardar
-   la credencial fuera del repo (0600 / gestor de secretos).
-4. Correr `scripts/prueba-api-lectura.mjs` contra producción y adjuntar la salida
-   (sin llave) al handoff.
+1. Fusionar la PR de cierre (`codex/cierre-0586`): retira la espera, sella la
+   migración en `migrations.lock.json` y actualiza este handoff y la spec a
+   `done`.
+2. Cargar `DTD_API_BASE_URL` y `DTD_API_KEY` del archivo
+   `/srv/secretos/hermes/miguel-api.env` en el perfil de Hermes/Miguel (o su
+   gestor de secretos) antes de pasarle el prompt de conexión.
+3. La web sigue congelada (`CONGELADO` del 2026-11-01): la publicación se hizo
+   con `--aunque-congelado`; no se tocó el congelamiento. Decidir con Sam si se
+   descongela o se mantiene.
