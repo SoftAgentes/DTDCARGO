@@ -1,8 +1,10 @@
 /**
  * API keys & webhooks (SDD-0128) — types, catálogo de eventos, validators.
  *
- * Modela la GESTIÓN de credenciales de integración. El consumo (auth de
- * requests entrantes; dispatcher de webhooks) es follow-up.
+ * Modela la GESTIÓN de credenciales de integración. La API de solo lectura
+ * (SDD-0720, `/api/v1`) consume llaves `dtd_ro_` de cuentas de servicio con
+ * scopes; las llaves `dtd_live_` de esta UI y el dispatcher de webhooks siguen
+ * sin consumidor (follow-up).
  */
 
 export interface ApiKey {

@@ -1,0 +1,402 @@
+openapi: 3.1.0
+info:
+  title: DTD Cargo · API de solo lectura (Hermes / Miguel)
+  version: 1.0.0
+  description: |
+    API REST de solo lectura para la cuenta de servicio «Miguel – Supervisor»
+    (role=viewer, SDD-0720). Autenticación por llave de API en
+    `Authorization: Bearer dtd_ro_<48 hex>`. Solo admite GET; cualquier método
+    de escritura responde 403. No existen endpoints de facturación,
+    contabilidad, tesorería, nómina ni administración.
+  contact:
+    name: DTD Cargo · Ingeniería
+servers:
+  - url: https://dtdcargo.com/api/v1
+    description: Producción
+  - url: https://staging.dtdcargo.com/api/v1
+    description: Staging (cuando tenga la 0586 y este código)
+security:
+  - bearerAuth: []
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: dtd_ro_<48 hex>
+      description: Llave de la cuenta de servicio. Se entrega por gestor de secretos o .env 0600, nunca por chat.
+  headers:
+    X-RateLimit-Limit:
+      schema: { type: integer, example: 60 }
+    X-RateLimit-Remaining:
+      schema: { type: integer, example: 58 }
+    X-RateLimit-Reset:
+      schema: { type: string, format: date-time }
+  parameters:
+    limit:
+      name: limit
+      in: query
+      schema: { type: integer, minimum: 1, maximum: 100, default: 50 }
+    cursor:
+      name: cursor
+      in: query
+      description: Cursor opaco devuelto en `pagination.next_cursor`.
+      schema: { type: string }
+    q:
+      name: q
+      in: query
+      description: Búsqueda de texto (máximo 80 caracteres; se limpian comas, paréntesis y comodines).
+      schema: { type: string }
+  schemas:
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error: { type: string, example: "La cuenta no tiene permiso para este recurso." }
+    Pagination:
+      type: object
+      required: [limit, has_more, next_cursor]
+      properties:
+        limit: { type: integer, example: 50 }
+        has_more: { type: boolean }
+        next_cursor:
+          type: [string, "null"]
+    Shipment:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        code: { type: string }
+        client_name: { type: [string, "null"] }
+        client_markbox: { type: [string, "null"] }
+        origin: { type: [string, "null"] }
+        destination: { type: [string, "null"] }
+        shipment_service: { type: string }
+        status: { type: string }
+        weight_kg: { type: [number, "null"] }
+        volume_m3: { type: [number, "null"] }
+        vehicle_category: { type: [string, "null"] }
+        vehicle_model: { type: [string, "null"] }
+        arrived_destination_at: { type: [string, "null"], format: date-time }
+        planned_departure_at: { type: [string, "null"] }
+        planned_arrival_at: { type: [string, "null"] }
+        planned_delivery_at: { type: [string, "null"] }
+        created_at: { type: [string, "null"], format: date-time }
+        updated_at: { type: [string, "null"], format: date-time }
+    Container:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        ref: { type: string }
+        container_no: { type: [string, "null"] }
+        container_type: { type: [string, "null"] }
+        status: { type: string, enum: [solicitada, consolidando, cerrado, zarpado, arribado, rechazada] }
+        numero_dtd: { type: [integer, "null"] }
+        notes: { type: [string, "null"] }
+        sailing_id: { type: [string, "null"], format: uuid }
+        created_at: { type: [string, "null"], format: date-time }
+        updated_at: { type: [string, "null"], format: date-time }
+    Client:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        markbox: { type: [string, "null"] }
+        name: { type: [string, "null"] }
+        email: { type: [string, "null"] }
+        phone: { type: [string, "null"] }
+        address: { type: [string, "null"] }
+        rif: { type: [string, "null"] }
+        contact_name: { type: [string, "null"] }
+        tier: { type: [string, "null"] }
+        registration_channel: { type: [string, "null"] }
+        created_at: { type: [string, "null"], format: date-time }
+        updated_at: { type: [string, "null"], format: date-time }
+    Preorder:
+      type: object
+      description: Pre-orden (invoice.status = borrador) sin montos, moneda ni pagos.
+      properties:
+        id: { type: string, format: uuid }
+        invoice_code: { type: string }
+        client_markbox: { type: [string, "null"] }
+        client_name: { type: [string, "null"] }
+        shipment_id: { type: [string, "null"], format: uuid }
+        shipment_code: { type: [string, "null"] }
+        status: { type: string, example: borrador }
+        created_at: { type: [string, "null"], format: date-time }
+        updated_at: { type: [string, "null"], format: date-time }
+    Report:
+      type: object
+      properties:
+        generated_at: { type: string, format: date-time }
+        shipments:
+          type: object
+          properties:
+            total: { type: integer }
+            by_status: { type: object, additionalProperties: { type: integer } }
+            by_service: { type: object, additionalProperties: { type: integer } }
+        containers:
+          type: object
+          properties:
+            total: { type: integer }
+            by_status: { type: object, additionalProperties: { type: integer } }
+        clients:
+          type: object
+          properties:
+            total: { type: integer }
+        preorders:
+          type: object
+          properties:
+            total: { type: integer }
+  responses:
+    Unauthorized:
+      description: Sin llave, llave inválida o revocada.
+      headers:
+        WWW-Authenticate: { schema: { type: string, example: Bearer } }
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    Forbidden:
+      description: Falta el scope, es un intento de escritura o entra a administración.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    TooMany:
+      description: Límite de peticiones por minuto alcanzado.
+      headers:
+        Retry-After: { schema: { type: integer } }
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    BadRequest:
+      description: Parámetro inválido.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+paths:
+  /me:
+    get:
+      summary: Identidad de la cuenta de servicio
+      description: Prueba de lectura. Requiere cualquier llave válida con al menos un scope.
+      responses:
+        "200":
+          description: Cuenta, rol y scopes
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: { type: boolean, example: true }
+                  cuenta: { type: string, example: "Miguel – Supervisor" }
+                  rol: { type: string, example: viewer }
+                  scopes:
+                    type: array
+                    items: { type: string }
+                  api: { type: string, example: lectura }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "429": { $ref: "#/components/responses/TooMany" }
+  /shipments:
+    get:
+      summary: Lista de embarques vivos
+      description: Requiere scope `shipments:read`.
+      parameters:
+        - name: status
+          in: query
+          schema: { type: string, enum: [draft, in_warehouse, consolidating, shipped, in_transit, in_customs, arrived_destination, delayed_warehouse, out_for_delivery, last_mile, delivered, exception, cancelled] }
+        - name: service
+          in: query
+          schema: { type: string, enum: [puerta_a_puerta_DDP, consolidado_lcl, fcl_directo, fcl_bodega, transporte_terrestre] }
+        - name: created_from
+          in: query
+          schema: { type: string, format: date, example: "2026-12-01" }
+        - name: created_to
+          in: query
+          schema: { type: string, format: date, example: "2026-12-20" }
+        - $ref: "#/components/parameters/q"
+        - $ref: "#/components/parameters/limit"
+        - $ref: "#/components/parameters/cursor"
+      responses:
+        "200":
+          description: Página de embarques
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/Shipment" }
+                  pagination: { $ref: "#/components/schemas/Pagination" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "429": { $ref: "#/components/responses/TooMany" }
+    post:
+      summary: Denegado (solo lectura)
+      responses:
+        "403": { $ref: "#/components/responses/Forbidden" }
+    put:
+      summary: Denegado (solo lectura)
+      responses:
+        "403": { $ref: "#/components/responses/Forbidden" }
+    patch:
+      summary: Denegado (solo lectura)
+      responses:
+        "403": { $ref: "#/components/responses/Forbidden" }
+    delete:
+      summary: Denegado (solo lectura)
+      responses:
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /shipments/{id}:
+    get:
+      summary: Detalle de un embarque y sus eventos
+      description: Requiere scope `shipments:read`.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Embarque y eventos
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  shipment:
+                    allOf:
+                      - $ref: "#/components/schemas/Shipment"
+                      - type: object
+                        properties:
+                          notes: { type: [string, "null"] }
+                          cancellation_reason: { type: [string, "null"] }
+                          delivered_at: { type: [string, "null"], format: date-time }
+                  events:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id: { type: string, format: uuid }
+                        status: { type: string }
+                        note: { type: [string, "null"] }
+                        occurred_at: { type: [string, "null"], format: date-time }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404":
+          description: Embarque inexistente en el tenant de la llave.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "429": { $ref: "#/components/responses/TooMany" }
+  /containers:
+    get:
+      summary: Lista de contenedores de consolidación
+      description: Requiere scope `containers:read`.
+      parameters:
+        - name: status
+          in: query
+          schema: { type: string, enum: [solicitada, consolidando, cerrado, zarpado, arribado, rechazada] }
+        - $ref: "#/components/parameters/q"
+        - $ref: "#/components/parameters/limit"
+        - $ref: "#/components/parameters/cursor"
+      responses:
+        "200":
+          description: Página de contenedores
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/Container" }
+                  pagination: { $ref: "#/components/schemas/Pagination" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "429": { $ref: "#/components/responses/TooMany" }
+  /clients:
+    get:
+      summary: Lista de clientes vivos
+      description: Requiere scope `clients:read`.
+      parameters:
+        - name: tier
+          in: query
+          schema: { type: string }
+        - $ref: "#/components/parameters/q"
+        - $ref: "#/components/parameters/limit"
+        - $ref: "#/components/parameters/cursor"
+      responses:
+        "200":
+          description: Página de clientes
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/Client" }
+                  pagination: { $ref: "#/components/schemas/Pagination" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "429": { $ref: "#/components/responses/TooMany" }
+  /preorders:
+    get:
+      summary: Lista de pre-órdenes (borradores) sin datos de dinero
+      description: Requiere scope `preorders:read`.
+      parameters:
+        - name: client_markbox
+          in: query
+          schema: { type: string }
+        - $ref: "#/components/parameters/q"
+        - $ref: "#/components/parameters/limit"
+        - $ref: "#/components/parameters/cursor"
+      responses:
+        "200":
+          description: Página de pre-órdenes
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/Preorder" }
+                  pagination: { $ref: "#/components/schemas/Pagination" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "429": { $ref: "#/components/responses/TooMany" }
+  /reports:
+    get:
+      summary: Resumen operativo sin dinero
+      description: Requiere scope `reports:read`.
+      responses:
+        "200":
+          description: Conteos operativos
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Report" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "429": { $ref: "#/components/responses/TooMany" }
+  /admin:
+    get:
+      summary: Administración — siempre denegada
+      description: Cualquier ruta bajo /api/v1/admin responde 403 con llave válida.
+      responses:
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /admin/{resto}:
+    get:
+      summary: Administración — siempre denegada
+      parameters:
+        - name: resto
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
