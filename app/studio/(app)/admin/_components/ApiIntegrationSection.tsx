@@ -4,8 +4,9 @@
  * ApiIntegrationSection — sección "API keys & webhooks" del admin (SDD-0128).
  *
  * Gestión de credenciales de integración. El token de una key nueva se muestra
- * UNA sola vez (viene en el state de la action). El consumo real (auth de
- * requests, dispatcher de webhooks) es follow-up de otra spec.
+ * UNA sola vez (viene en el state de la action). Las llaves `dtd_live_` de esta
+ * pantalla siguen sin consumidor; la API de solo lectura (SDD-0720) usa cuentas
+ * de servicio `dtd_ro_` con scopes, provisionadas fuera de esta UI.
  */
 
 import { useActionState, useEffect, useRef, useState } from "react";
@@ -73,8 +74,9 @@ export function ApiIntegrationSection({ data }: { data: ApiIntegrationData }) {
     <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
       {/* Aviso de estado */}
       <Aviso tono="atencion" compacto>
-        Estas credenciales se administran acá, pero todavía no hay un endpoint que autentique con la key ni un
-        dispatcher que dispare los webhooks (follow-up). Sirven para dejar la integración lista.
+        Las llaves dtd_live_ de esta pantalla son para integraciones administradas; la API de solo lectura
+        (/api/v1, SDD-0720) usa cuentas de servicio dtd_ro_ con scopes, provisionadas con
+        scripts/provisionar-api-lectura.mjs. Los webhooks todavía no tienen dispatcher (follow-up).
       </Aviso>
 
       {/* ── API keys ── */}

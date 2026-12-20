@@ -162,6 +162,57 @@
           "degradation": "Si no se confirma el asiento del pago, se conserva el recibo de la orden y se muestra su asiento pendiente para revisión."
         }
       ]
+    },
+    {
+      "id": "0586-api-lectura-servicio",
+      "migration": "0586_api_lectura_servicio",
+      "primarySymbol": "api_key_consume",
+      "symbols": [
+        {
+          "name": "api_key_consume",
+          "kind": "function",
+          "callSites": [
+            "lib/studio/api-lectura/auth.ts:137",
+            "lib/studio/api-lectura/auth.ts:152"
+          ]
+        },
+        {
+          "name": "api_keys.api_role",
+          "kind": "column",
+          "callSites": [
+            "lib/studio/api-lectura/auth.ts:104",
+            "lib/studio/api-lectura/auth.ts:118"
+          ]
+        },
+        {
+          "name": "api_keys.api_scopes",
+          "kind": "column",
+          "callSites": [
+            "lib/studio/api-lectura/auth.ts:104",
+            "lib/studio/api-lectura/auth.ts:130"
+          ]
+        },
+        {
+          "name": "api_keys.api_rate_limit_per_minute",
+          "kind": "column",
+          "callSites": [
+            "lib/studio/api-lectura/auth.ts:104",
+            "lib/studio/api-lectura/auth.ts:136"
+          ]
+        }
+      ],
+      "evidence": [
+        {
+          "site": "lib/studio/api-lectura/auth.ts:110",
+          "contains": "return fallo(503, \"No se pudo verificar la llave de API.\");",
+          "degradation": "Sin la 0586 la consulta a api_keys falla por las columnas api_role/api_scopes/api_rate_limit_per_minute ausentes; auth responde 503 y no autentica ninguna llave, sin leer datos de negocio."
+        },
+        {
+          "site": "lib/studio/api-lectura/auth.ts:143",
+          "contains": "return fallo(503, \"No se pudo verificar el límite de uso.\");",
+          "degradation": "Sin la 0586 la RPC api_key_consume no existe; auth falla cerrado con 503 y no continúa hacia las consultas."
+        }
+      ]
     }
   ]
 }
