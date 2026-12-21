@@ -3,8 +3,8 @@
 - **Owner / sesión:** Worker `traking` · `ses_d9ae8a7f5ffek6f1G0lBqkn9dh`
 - **Worktree / rama:** `C:\Users\hailu\Desktop\Developer\Orca\DTDCARGO\traking` · `SoftAgentes/traking`
 - **SDD:** `docs/specs/0721-seguimiento-manual-contenedor/spec.md`
-- **Base:** `884b55288`
-- **Estado:** implementación local en curso; sin publicar ni fusionar.
+- **Base:** `origin/main` fusionado en `a0c764085`; head actual `ce8776706`.
+- **Estado:** PR abierta y validada en staging; pendiente de OK literal para migración en producción, merge y publicación.
 
 ## Objetivo
 
@@ -32,10 +32,12 @@ Implementar el registro manual de seguimiento por contenedor/consolidado: fechas
 
 ## Publicación y ensayo en prueba
 
-- PR abierta: `https://github.com/SoftAgentes/DTDCARGO/pull/912` (rama publicada `SoftAgentes/traking`).
-- Imagen de prueba del head `245f33c5c4a4`: workflow `build-image-prueba` PASÓ (`prueba-sha-245f33c5c4a821ac793c3724008d1752c0865919`).
-- La migración se renumeró a `0598_consolidation_tracking_plans` y la SDD a `0721` tras fusionar `origin/main` (que ya ocupaba SDD-0720 y migraciones 0576-0597). El ensayo previo en staging con el nombre 0576 quedó obsoleto y debe repetirse con 0598 antes de producción; su evidencia histórica es `/srv/ops/evidencias/apply-0576-dtd-cargo-staging-20261221T061939Z`.
-- `desplegar-prueba.sh` activó la imagen y reportó web sana; su smoke por defecto (IP 127.0.0.1) respondió 404/403. La comprobación directa contra el origen del VPS (IP 217.216.54.70) dio `/` 200 con clave, `/studio/login` 200 con clave, `/portal` 307 y `auth/v1/health` 401 sin apikey; el contenedor web respondió 200 internamente.
+- PR abierta: `https://github.com/SoftAgentes/DTDCARGO/pull/912` (rama publicada `SoftAgentes/traking`, head `ce8776706`).
+- `origin/main` fusionado en la rama; `main` ya ocupaba SDD-0720 y migraciones 0576-0597, por eso la SDD es `0721` y la migración `0598_consolidation_tracking_plans`.
+- Imagen final de prueba del head `ce8776706`: workflow `build-image-prueba` PASÓ (`prueba-sha-ce877670600cf5554c2874efcdd68781b8954bc9`) y se desplegó en `dtd-cargo-staging`; web sana. El smoke del script deja 404/403 por la puerta de red; verificado directo contra el origen del VPS (IP 217.216.54.70): `/` 200 con clave, `/studio/login` 200 con clave, `/portal` 307 y `auth/v1/health` 401 sin apikey.
+- Migración `0598_consolidation_tracking_plans` aplicada en staging: lectura previa PASS, apply COMMIT y verificación PASS; md5 del blob `98c92aa9c3ee684fd2791b633c0c0bd1`, 4736 bytes, md5 de `aplicar.sql` staging `e2fb1fd256d8a91c0d54268f19f4265d`; evidencia `/srv/ops/evidencias/apply-0598-dtd-cargo-staging-20261221T064313Z`.
+- Lectura previa de producción (solo lectura) con el paquete del head actual: PASÓ; md5 de `aplicar.sql` producción `bbdf953e5fd79ee357d5edf5fc72fcb8`; evidencia `/srv/ops/evidencias/previa-0598-dtd-cargo-20261221T070848Z`. El paquete está en `C:\Users\hailu\AppData\Local\Temp\opencode\prod-0598`.
+- CI de la PR: `Contratos SQL en Postgres desechable` PASÓ; `Carril (informativo)` PASÓ; `Calidad local sin secretos` seguía en ejecución al corte. Los tests focalizados posteriores al merge pasaron (29 pruebas / 5 archivos).
 - La prueba de privacidad del Portal y de la lógica del plan está cubierta por los tests focalizados y el HTTP de staging; no se creó un usuario cliente real para un smoke manual adicional.
 
 ## Pendientes de esta tarea
