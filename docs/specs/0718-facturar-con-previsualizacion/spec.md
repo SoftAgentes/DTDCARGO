@@ -244,3 +244,12 @@ La dependencia de 0598 se declara en el inventario y se anclan las rutas afectad
 - `supabase/pending-migration-symbol-declarations.json`
 - `docs/specs/0718-facturar-con-previsualizacion/spec.md`
 - `.agents/handoffs/cambios-crm-operacion.md`
+
+### Verificación del inventario de permisos
+
+El catálogo agrega tres acciones a la superficie auditada. El guard de SDD-0500 debe contarlas por nombre, exigir el control de edición para las tres y mantener el número de excepciones y deudas. El panel de usuarios identifica Soporte mediante el rótulo vigente y sigue enviando el identificador histórico de módulo.
+
+Archivos de prueba de esta comprobación
+
+- `lib/studio/rbac-actions-guard.test.ts`
+- `app/studio/(app)/usuarios/_components/acceso/AccesoPanel.test.tsx`
