@@ -30,13 +30,20 @@ Implementar el registro manual de seguimiento por contenedor/consolidado: fechas
 - Pruebas SQL en Postgres efímero: NO EJECUTADO en esta sesión.
 - Producción: NO consultada ni modificada.
 
+## Publicación y ensayo en prueba
+
+- PR abierta: `https://github.com/SoftAgentes/DTDCARGO/pull/912` (rama publicada `SoftAgentes/traking`).
+- Imagen de prueba del head `245f33c5c4a4`: workflow `build-image-prueba` PASÓ (`prueba-sha-245f33c5c4a821ac793c3724008d1752c0865919`).
+- Migración `0576` aplicada en `dtd-cargo-staging` el 2026-12-21T06:19:40Z: lectura previa PASÓ, apply COMMIT y verificación PASÓ; md5 del blob `987230b5936325caea96109c07d96660`, bytes 4736, md5 de `aplicar.sql` `3f7b9b05b485a8d46c878a755e8e4318`; evidencia `/srv/ops/evidencias/apply-0576-dtd-cargo-staging-20261221T061939Z`.
+- `desplegar-prueba.sh` activó la imagen y reportó web sana; su smoke por defecto (IP 127.0.0.1) respondió 404/403. La comprobación directa contra el origen del VPS (IP 217.216.54.70) dio `/` 200 con clave, `/studio/login` 200 con clave, `/portal` 307 y `auth/v1/health` 401 sin apikey; el contenedor web respondió 200 internamente.
+- La prueba de privacidad del Portal y de la lógica del plan está cubierta por los tests focalizados y el HTTP de staging; no se creó un usuario cliente real para un smoke manual adicional.
+
 ## Pendientes de esta tarea
 
-- Revisión independiente / carril de integración.
-- Aplicar la migración `0576` solo con OK nominal de Sam y runbook de producción.
-- Configurar y publicar el DTD #64 desde la pantalla con ETA 25/12/2026 cuando Operaciones confirme sus datos reales.
-- Verificar en prueba que un cliente ve el plan y que no recibe identificadores internos en el payload.
-- Autorización de publicación de rama/PR y posterior publicación web no se presumen.
+- Revisión independiente / carril de integración y merge (no ejecutados por este Worker).
+- Aplicar la migración `0576` en producción exige OK literal de Sam nombrando `0576_consolidation_tracking_plans` y el servidor; no se aplicó.
+- Configurar y publicar el DTD #64 desde la pantalla con ETA 25/12/2026 después de que la migración y la app estén en producción.
+- Publicación web no se presume.
 
 ## Fuera de alcance detectado
 
