@@ -19,8 +19,15 @@ import {
 } from "@/lib/studio/naviera/types";
 import {
   STATUS_LABELS,
+  type ShipmentService,
   type ShipmentStatus,
 } from "@/lib/studio/shipment-types";
+import {
+  nombreDeContenedor,
+  numeroDtdDeNotas,
+  prefijoDeContenedor,
+  tipoDeContenedor,
+} from "./embarques-contenedores";
 import {
   buildTimeline,
   computeProgress,
@@ -79,6 +86,8 @@ export type ContenedorCrudo = {
   container_type: string | null;
   status: ContainerStatus;
   updated_at: string;
+  /** Notas del contenedor: de ahí sale el número DTD («contenedor DTD #64»). */
+  notes: string | null;
 };
 
 export type ItemCrudo = {
@@ -113,6 +122,8 @@ export type EnvioDelItem = {
   code: string;
   status: ShipmentStatus;
   destination: string | null;
+  /** Servicio del embarque: define si el contenedor es FCL, DDP o Contenedor. */
+  service: ShipmentService;
 };
 
 // ── Salidas ─────────────────────────────────────────────────────
@@ -309,8 +320,31 @@ export function progresoDelContenedor(
   return Math.round(zarpe + posicion.avanceDeMar * (aduana - zarpe));
 }
 
-export function nombreDelContenedor(c: Pick<ContenedorCrudo, "ref" | "container_no">): string {
-  return c.ref ?? c.container_no ?? "Contenedor sin referencia";
+/**
+ * Nombre visible del contenedor. Con número DTD en las notas usa el mismo
+ * rótulo que Embarques (SDD-0643): «DDP 64», «FCL 65» o «Contenedor 64»,
+ * según los servicios de los embarques que lleva. Sin ese número se conserva
+ * la referencia o el número ISO, como siempre.
+ */
+export function nombreDelContenedor(
+  c: Pick<ContenedorCrudo, "ref" | "container_no" | "notes">,
+  filas: readonly {
+    shipment_service: ShipmentService;
+    client_markbox: string | null;
+    client_name: string | null;
+  }[] = [],
+): string {
+  const numeroDtd = numeroDtdDeNotas(c.notes);
+  if (numeroDtd === null) return c.ref ?? c.container_no ?? "Contenedor sin referencia";
+  const tipo = tipoDeContenedor(filas);
+  const prefijo = prefijoDeContenedor(
+    tipo,
+    filas.map((f) => f.shipment_service),
+  );
+  return nombreDeContenedor(
+    { numeroDtd, containerNo: c.container_no, ref: c.ref },
+    prefijo,
+  );
 }
 
 /**
@@ -365,9 +399,22 @@ export function armarContenedor(
     ? CONTAINER_TYPES[c.container_type].cbm
     : null;
 
+  const filasTipo = items.flatMap((it) => {
+    if (!it.shipment_id) return [];
+    const envio = enviosPorId.get(it.shipment_id);
+    if (!envio) return [];
+    return [
+      {
+        shipment_service: envio.service,
+        client_markbox: it.client_markbox,
+        client_name: it.client_name,
+      },
+    ];
+  });
+
   return {
     id: c.id,
-    nombre: nombreDelContenedor(c),
+    nombre: nombreDelContenedor(c, filasTipo),
     ref: c.ref,
     containerNo: c.container_no,
     containerType: c.container_type,

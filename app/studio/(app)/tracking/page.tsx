@@ -99,9 +99,11 @@ type ActiveRow = {
 const texto = (v: string | string[] | undefined): string | null =>
   typeof v === "string" && v.length > 0 ? v : null;
 
-/** Etiqueta corta para el punto del mapa: el número final de la referencia. */
+/** Etiqueta corta para el punto del mapa: el número DTD del nombre o de la referencia. */
 function etiquetaCorta(c: ContenedorVista): string {
-  const m = /(\d+)\s*$/.exec(c.ref ?? "");
+  const m =
+    /^(?:FCL|DDP|Contenedor)\s+(\d{1,4})$/.exec(c.nombre) ??
+    /(\d{1,4})$/.exec(c.ref ?? "");
   if (m) return String(Number(m[1]));
   return c.nombre.slice(0, 8);
 }
@@ -157,7 +159,13 @@ export default async function TrackingPage({
   const envios = new Map<string, EnvioDelItem>(
     active.map((s) => [
       s.id,
-      { id: s.id, code: s.code, status: s.status, destination: s.destination },
+      {
+        id: s.id,
+        code: s.code,
+        status: s.status,
+        destination: s.destination,
+        service: s.shipment_service,
+      },
     ]),
   );
   const otros = await leerEnviosPorIds(
@@ -193,6 +201,7 @@ export default async function TrackingPage({
     }
   }
   const sinContenedor = active.filter((s) => !contenedorDelEnvio.has(s.id));
+  const nombrePorContenedor = new Map(vistas.map((v) => [v.id, v.nombre]));
   const vivas = vistas.filter((v) => v.grupo !== "entregado");
   const conteos = contarPorFiltro(vivas, sinContenedor.length);
 
@@ -218,7 +227,7 @@ export default async function TrackingPage({
             client_markbox: i.client_markbox,
             client_name: i.client_name,
             contenedorId: c.id,
-            contenedorNombre: nombreDelContenedor(c),
+            contenedorNombre: nombrePorContenedor.get(c.id) ?? nombreDelContenedor(c),
             estadoLabel: envio ? STATUS_LABELS[envio.status] : containerStatusLabel(c.status),
             shipmentId: i.shipment_id,
             pieces: i.pieces,
@@ -232,7 +241,7 @@ export default async function TrackingPage({
         .filter((c) => hallazgo.directos.has(c.id))
         .map((c) => ({
           id: c.id,
-          nombre: nombreDelContenedor(c),
+          nombre: nombrePorContenedor.get(c.id) ?? nombreDelContenedor(c),
           estadoLabel: containerStatusLabel(c.status),
           containerNo: c.container_no,
           bl: hallazgo.directos.get(c.id)?.bl ?? null,
@@ -401,7 +410,7 @@ export default async function TrackingPage({
         />
         <TrackingPlanCard
           consolidationId={elegido.id}
-          consolidationRef={elegido.ref}
+          consolidationRef={elegido.nombre}
           initialPlan={planesDeSeguimiento[elegido.id] ?? null}
         />
       </>

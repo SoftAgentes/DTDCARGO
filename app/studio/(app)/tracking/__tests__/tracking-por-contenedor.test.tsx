@@ -108,8 +108,14 @@ const TABLAS = {
   shipments: [
     // Sin contenedor.
     envio({ id: "00000000-0000-4000-8000-0000000000a1", code: "S-2026-0042", client_name: "María Pérez", client_markbox: "DTD-9042" }),
-    // Dentro del contenedor 64.
-    envio({ id: "00000000-0000-4000-8000-0000000000a2", code: "S-2026-0043", client_name: "Comercial Rojas", client_markbox: "DTD-9077" }),
+    // Dentro del contenedor 64 (DDP).
+    envio({
+      id: "00000000-0000-4000-8000-0000000000a2",
+      code: "S-2026-0043",
+      client_name: "Comercial Rojas",
+      client_markbox: "DTD-9077",
+      shipment_service: "puerta_a_puerta_DDP",
+    }),
     // Ya entregado, en el contenedor 61.
     envio({
       id: "00000000-0000-4000-8000-0000000000a3",
@@ -123,10 +129,10 @@ const TABLAS = {
     { id: "e1", shipment_id: "00000000-0000-4000-8000-0000000000a2", status: "shipped", note: null, occurred_at: "2026-11-09T08:00:00Z", created_by: null, created_at: "2026-11-09T08:00:00Z" },
   ],
   consolidations: [
-    { id: "00000000-0000-4000-8000-000000000c64", ref: "DTD-CONSOL-0064", booking_id: "b1", sailing_id: "sa1", container_type: "40HC", container_no: "DTDU6400183", status: "zarpado", updated_at: "2026-11-09T00:00:00Z", deleted_at: null },
-    { id: "00000000-0000-4000-8000-000000000c66", ref: "DTD-CONSOL-0066", sailing_id: null, container_type: "40HC", container_no: null, status: "consolidando", updated_at: "2026-11-15T00:00:00Z", deleted_at: null },
-    { id: "00000000-0000-4000-8000-000000000c61", ref: "DTD-CONSOL-0061", sailing_id: null, container_type: "40HC", container_no: "DTDU6100048", status: "arribado", updated_at: "2026-08-01T00:00:00Z", deleted_at: null },
-    { id: "00000000-0000-4000-8000-000000000c99", ref: null, sailing_id: null, container_type: "40HC", container_no: null, status: "solicitada", updated_at: "2026-11-16T00:00:00Z", deleted_at: null },
+    { id: "00000000-0000-4000-8000-000000000c64", ref: "DTD-CONSOL-0064", booking_id: "b1", sailing_id: "sa1", container_type: "40HC", container_no: "DTDU6400183", status: "zarpado", notes: "Carga de prueba · contenedor DTD #64 · DDP", updated_at: "2026-11-09T00:00:00Z", deleted_at: null },
+    { id: "00000000-0000-4000-8000-000000000c66", ref: "DTD-CONSOL-0066", sailing_id: null, container_type: "40HC", container_no: null, status: "consolidando", notes: null, updated_at: "2026-11-15T00:00:00Z", deleted_at: null },
+    { id: "00000000-0000-4000-8000-000000000c61", ref: "DTD-CONSOL-0061", sailing_id: null, container_type: "40HC", container_no: "DTDU6100048", status: "arribado", notes: null, updated_at: "2026-08-01T00:00:00Z", deleted_at: null },
+    { id: "00000000-0000-4000-8000-000000000c99", ref: null, sailing_id: null, container_type: "40HC", container_no: null, status: "solicitada", notes: null, updated_at: "2026-11-16T00:00:00Z", deleted_at: null },
   ],
   consolidation_items: [
     { id: "i1", consolidation_id: "00000000-0000-4000-8000-000000000c64", shipment_id: "00000000-0000-4000-8000-0000000000a2", client_markbox: "DTD-9077", client_name: "Comercial Rojas", cbm: 2.5, weight_kg: 300, pieces: 18, created_at: "2026-11-01T00:00:00Z" },
@@ -149,10 +155,11 @@ function sinDatosDelCliente(valor: unknown) {
 async function pintar(
   membresia: typeof YIWU,
   params: Record<string, string> = {},
+  tablas: Record<string, unknown[]> = TABLAS,
 ) {
   h.client = dobleSupabase({
     userId: "u1",
-    tablas: { user_tenants: [membresia], ...TABLAS },
+    tablas: { user_tenants: [membresia], ...tablas },
   }).client;
   render(await TrackingPage({ searchParams: Promise.resolve(params) }));
 }
@@ -174,7 +181,7 @@ describe("/studio/tracking por contenedor", () => {
 
     const lista = h.props.ContenedorList as { contenedores: { id: string }[] };
     expect(lista.contenedores.map((c) => c.id)).toEqual(["00000000-0000-4000-8000-000000000c64"]);
-    expect(screen.getByRole("link", { name: "Abrir contenedor DTD-CONSOL-0064" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Abrir contenedor DDP 64" })).toHaveAttribute(
       "aria-current",
       "true",
     );
@@ -185,7 +192,7 @@ describe("/studio/tracking por contenedor", () => {
 
   it("el panel trae buque, ETA, carga y los clientes del contenedor", async () => {
     await pintar(VALENCIA);
-    const panel = screen.getByRole("region", { name: "Contenedor DTD-CONSOL-0064" });
+    const panel = screen.getByRole("region", { name: "Contenedor DDP 64" });
     expect(within(panel).getByText(/DTDU6400183 · 40HC · Buque de prueba/)).toBeInTheDocument();
     expect(within(panel).getByText("según el itinerario")).toBeInTheDocument();
     expect(within(panel).getByText("4 m³")).toBeInTheDocument();
@@ -227,12 +234,12 @@ describe("/studio/tracking por contenedor", () => {
       within(mapa).getByRole("link", { name: "Contenedor DTD-CONSOL-0066: Consolidando" }),
     ).toHaveAttribute("href", "/studio/tracking?g=origen&c=00000000-0000-4000-8000-000000000c66");
     // El elegido no es enlace a sí mismo.
-    expect(within(mapa).queryByRole("link", { name: /DTD-CONSOL-0064/ })).toBeNull();
+    expect(within(mapa).queryByRole("link", { name: /DDP 64/ })).toBeNull();
   });
 
   it("`?id=` de un envío con contenedor abre su contenedor con el envío resaltado", async () => {
     await pintar(VALENCIA, { id: "00000000-0000-4000-8000-0000000000a2" });
-    const panel = screen.getByRole("region", { name: "Contenedor DTD-CONSOL-0064" });
+    const panel = screen.getByRole("region", { name: "Contenedor DDP 64" });
     expect(panel.querySelector("details")).toHaveAttribute("open");
     expect(panel.querySelector('tr[data-resaltado="true"]')?.textContent).toContain("DTD-9077");
   });
@@ -287,12 +294,68 @@ describe("/studio/tracking por contenedor", () => {
     const enlace = within(resultados).getByRole("link");
     expect(enlace).toHaveAttribute("href", "/studio/tracking?c=00000000-0000-4000-8000-000000000c64");
     expect(within(enlace).getByText("BL BLPRUEBA6620041")).toBeInTheDocument();
-    expect(within(enlace).getByText("DTD-CONSOL-0064")).toBeInTheDocument();
+    expect(within(enlace).getByText("DDP 64")).toBeInTheDocument();
+  });
+
+  it("los contenedores en camino llevan el mismo rótulo que en Embarques: FCL 65 y DDP 64", async () => {
+    const conFcl = {
+      ...TABLAS,
+      shipments: [
+        ...TABLAS.shipments,
+        envio({
+          id: "00000000-0000-4000-8000-0000000000a4",
+          code: "S-2026-0044",
+          client_name: "Dueño FCL",
+          client_markbox: "DTD-9088",
+          shipment_service: "fcl_directo",
+        }),
+      ],
+      consolidations: [
+        ...TABLAS.consolidations,
+        {
+          id: "00000000-0000-4000-8000-000000000c65",
+          ref: "DTD-CONSOL-0003",
+          booking_id: null,
+          sailing_id: "sa1",
+          container_type: "40HC",
+          container_no: "TLLU6500020",
+          status: "zarpado",
+          notes: "Carga de prueba · contenedor DTD #65 · FCL",
+          updated_at: "2026-11-10T00:00:00Z",
+          deleted_at: null,
+        },
+      ],
+      consolidation_items: [
+        ...TABLAS.consolidation_items,
+        {
+          id: "i4",
+          consolidation_id: "00000000-0000-4000-8000-000000000c65",
+          shipment_id: "00000000-0000-4000-8000-0000000000a4",
+          client_markbox: "DTD-9088",
+          client_name: "Dueño FCL",
+          cbm: 10,
+          weight_kg: 1000,
+          pieces: 50,
+          created_at: "2026-11-03T00:00:00Z",
+        },
+      ],
+    };
+    await pintar(VALENCIA, {}, conFcl);
+    expect(screen.getByRole("link", { name: "Abrir contenedor DDP 64" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Abrir contenedor FCL 65" })).toBeInTheDocument();
+    expect(document.body.textContent).not.toContain("DTD-CONSOL-0003");
+    expect(document.body.textContent).not.toContain("DTD-CONSOL-0064");
+    cleanup();
+
+    // El número DTD del rótulo también sirve para buscarlo.
+    await pintar(VALENCIA, { q: "65" }, conFcl);
+    const resultados = screen.getByRole("region", { name: "Resultados de «65»" });
+    expect(within(resultados).getByText("FCL 65")).toBeInTheDocument();
   });
 
   it("un id de la URL que no es UUID se ignora: la página abre como sin él", async () => {
     await pintar(VALENCIA, { c: "no-es-un-uuid", id: "1 or 1=1", e: "x" });
-    expect(screen.getByRole("region", { name: "Contenedor DTD-CONSOL-0064" })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Contenedor DDP 64" })).toBeInTheDocument();
     const filtros = screen.getByRole("navigation", { name: "Filtrar por ubicación" });
     expect(within(filtros).getByRole("link", { name: /En mar/ })).toHaveAttribute(
       "aria-current",

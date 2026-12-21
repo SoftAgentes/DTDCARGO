@@ -40,6 +40,7 @@ function contenedor(over: Partial<ContenedorCrudo> = {}): ContenedorCrudo {
     container_type: "40HC",
     status: "zarpado",
     updated_at: "2026-11-10T00:00:00Z",
+    notes: null,
     ...over,
   };
 }
@@ -213,8 +214,20 @@ describe("armar el contenedor", () => {
         item("i3"),
       ],
       envios([
-        { id: "s1", code: "S-2026-0001", status: "in_transit", destination: "Valencia" },
-        { id: "s2", code: "S-2026-0002", status: "exception", destination: "Caracas" },
+        {
+          id: "s1",
+          code: "S-2026-0001",
+          status: "in_transit",
+          destination: "Valencia",
+          service: "consolidado_lcl",
+        },
+        {
+          id: "s2",
+          code: "S-2026-0002",
+          status: "exception",
+          destination: "Caracas",
+          service: "consolidado_lcl",
+        },
       ]),
       ITINERARIO,
       null,
@@ -251,6 +264,70 @@ describe("armar el contenedor", () => {
       AHORA,
     )!;
     expect(v).toMatchObject({ eta: "2026-11-30", etaFuente: "naviera", vessel: "Buque rastreado" });
+  });
+
+  it("con número DTD usa el rótulo de Embarques: «DDP 64» o «FCL 65»", () => {
+    const ddp = armarContenedor(
+      contenedor({ ref: "DTD-CONSOL-0003", notes: "Carga X · contenedor DTD #64 · DDP" }),
+      [item("i1", { shipment_id: "s1", client_markbox: "DTD-9001" })],
+      envios([
+        {
+          id: "s1",
+          code: "S-2026-0001",
+          status: "in_transit",
+          destination: "Valencia",
+          service: "puerta_a_puerta_DDP",
+        },
+      ]),
+      ITINERARIO,
+      null,
+      AHORA,
+    )!;
+    expect(ddp.nombre).toBe("DDP 64");
+
+    const fcl = armarContenedor(
+      contenedor({
+        ref: "DTD-CONSOL-0005",
+        container_no: "TLLU6500020",
+        notes: "Carga X · contenedor DTD #65 · FCL",
+      }),
+      [item("i2", { shipment_id: "s2", client_markbox: "DTD-9002" })],
+      envios([
+        {
+          id: "s2",
+          code: "S-2026-0002",
+          status: "in_transit",
+          destination: "Valencia",
+          service: "fcl_directo",
+        },
+      ]),
+      ITINERARIO,
+      null,
+      AHORA,
+    )!;
+    expect(fcl.nombre).toBe("FCL 65");
+  });
+
+  it("sin número DTD conserva la referencia o el ISO, como antes", () => {
+    const v = armarContenedor(
+      contenedor({ ref: "DTD-CONSOL-0003" }),
+      [],
+      envios([]),
+      ITINERARIO,
+      null,
+      AHORA,
+    )!;
+    expect(v.nombre).toBe("DTD-CONSOL-0003");
+    expect(
+      armarContenedor(
+        contenedor({ ref: "DTD-CONSOL-0003", container_no: "DTDU6400183" }),
+        [],
+        envios([]),
+        ITINERARIO,
+        null,
+        AHORA,
+      )!.nombre,
+    ).toBe("DTD-CONSOL-0003");
   });
 
   it("sin itinerario no hay ETA ni días; tipo desconocido no tiene capacidad", () => {

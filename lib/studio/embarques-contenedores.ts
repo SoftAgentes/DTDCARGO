@@ -342,11 +342,12 @@ export function prefijoDeContenedor(
 
 /** Nombre visible: «DDP 64» o «FCL 63». Sin número, el ISO o la ref. */
 export function nombreDeContenedor(
-  c: ContenedorDeEmbarques,
+  c: Pick<ContenedorDeEmbarques, "numeroDtd" | "containerNo"> & { ref?: string | null },
   prefijo: "FCL" | "DDP" | "Contenedor",
 ): string {
-  const ident = c.numeroDtd != null ? String(c.numeroDtd) : c.containerNo?.trim() || c.ref;
-  return `${prefijo} ${ident}`;
+  const ident =
+    c.numeroDtd != null ? String(c.numeroDtd) : c.containerNo?.trim() || c.ref?.trim() || null;
+  return ident ? `${prefijo} ${ident}` : "Contenedor sin referencia";
 }
 
 function normalizar(s: string): string {
