@@ -41,7 +41,7 @@ Lista cerrada (la misma que valida la migración 0586):
 
 - `shipments:read`
 - `containers:read`
-- `clients:read`
+- `clients:read` (solo identidad operativa; sin contacto ni documentos)
 - `preorders:read`
 - `reports:read`
 
@@ -73,7 +73,7 @@ Todos son `GET`. Cualquier `POST`, `PUT`, `PATCH` o `DELETE` responde
 | `GET /api/v1/shipments` | `shipments:read` | `status`, `service`, `created_from`, `created_to`, `q`, `limit`, `cursor` | Embarques vivos |
 | `GET /api/v1/shipments/{id}` | `shipments:read` | — | Embarque + últimos 100 eventos |
 | `GET /api/v1/containers` | `containers:read` | `status`, `q`, `limit`, `cursor` | Contenedores (`consolidations`) |
-| `GET /api/v1/clients` | `clients:read` | `tier`, `q`, `limit`, `cursor` | Clientes vivos |
+| `GET /api/v1/clients` | `clients:read` | `tier`, `q` (markbox/nombre), `limit`, `cursor` | Clientes vivos, sin datos de contacto ni documentos |
 | `GET /api/v1/preorders` | `preorders:read` | `client_markbox`, `q`, `limit`, `cursor` | Pre-órdenes en borrador, sin dinero |
 | `GET /api/v1/reports` | `reports:read` | — | Conteos operativos por estado/servicio |
 | `GET /api/v1/admin/**` | — | — | Siempre `403` (con llave válida) |
@@ -152,9 +152,27 @@ node scripts/prueba-api-lectura.mjs
 
 ### Allowlist de IP
 
-La aplicación **no exige ni implementa** allowlist de IP. Si el operador quiere
-restringir el origen de Hermes, puede hacerlo en el proxy/red (Traefik o
-firewall) sin cambiar esta API. No es requisito para emitir la llave.
+La aplicación admite una allowlist opcional por variable de entorno
+`DTD_API_ALLOWED_IPS` (IPs exactas o CIDR separadas por coma; IPv4 e IPv6).
+Sin la variable, el control es solo la llave. Configurada:
+
+- exige que `REQUEST_IP_HEADER` apunte a un header que el proxy pise en cada
+  request (en producción el configurado, hoy `cf-connecting-ip`); nunca
+  autoriza con `x-forwarded-for` crudo;
+- si la variable está mal configurada (sin header confiable o sin reglas
+  válidas), la API falla cerrada con 503;
+- si la IP no coincide, responde 403 `Origen no autorizado.` antes de tocar la
+  base;
+- el valor se carga en el `.env` del servidor y se recrea `web` para que lo vea.
+
+No es requisito para emitir la llave; se recomienda cuando Hermes tenga una IP
+de salida fija. También se puede restringir `/api/v1` en Traefik o firewall.
+
+### Datos personales
+
+`/clients` devuelve solo identidad operativa del cliente (`markbox`, nombre,
+tier, canal de registro y fechas). No expone correo, teléfono, dirección, RIF ni
+nombre de contacto; tampoco verificación documental ni foto de cédula.
 
 ## 7 · Alternativa sin API (contexto)
 

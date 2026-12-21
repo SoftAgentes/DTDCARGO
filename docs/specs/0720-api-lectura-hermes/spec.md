@@ -48,7 +48,7 @@ admitido), nombre visible y `api_scopes` de una lista cerrada.
 |---|---|---|
 | `shipments:read` | `GET /api/v1/shipments`, `GET /api/v1/shipments/:id` | Embarques vivos y eventos del timeline. Sin notas internas en la lista; el detalle incluye notas y motivo de cancelación. |
 | `containers:read` | `GET /api/v1/containers` | Contenedores de consolidación (`consolidations`), número ISO y número DTD derivado de notas. |
-| `clients:read` | `GET /api/v1/clients` | Clientes vivos: markbox, nombre, contacto, RIF, tier. Sin verificación documental ni foto de cédula. |
+| `clients:read` | `GET /api/v1/clients` | Clientes vivos: markbox, nombre, tier, canal y fechas. Sin correo, teléfono, dirección, RIF, contacto, verificación documental ni foto de cédula. |
 | `preorders:read` | `GET /api/v1/preorders` | Pre-órdenes (`invoices.status = 'borrador'`): identidad y vínculo al embarque. **Sin montos, moneda, pagos ni líneas.** |
 | `reports:read` | `GET /api/v1/reports` | Conteos operativos: embarques por estado/servicio, contenedores por estado, clientes y pre-órdenes. Sin dinero. |
 
@@ -81,6 +81,11 @@ endpoints de facturación, contabilidad, tesorería, nómina ni administración.
   imprime; se escribe en un archivo `0600` fuera del repo (`.env` del perfil de
   Hermes o gestor de secretos). La entrega es por gestor de secretos, no por
   chat ni correo.
+- **Endurecimiento (SDD-0720 adenda):** `/clients` minimiza PII (sin correo,
+  teléfono, dirección, RIF ni contacto); cabeceras `no-store`, `nosniff`,
+  `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, CORP same-origin y
+  CSP `default-src 'none'`; allowlist opcional `DTD_API_ALLOWED_IPS`
+  (IP/CIDR, solo con `REQUEST_IP_HEADER` confiable, falla cerrada).
 
 ### Documentación y operación
 
@@ -113,8 +118,10 @@ Aditiva e idempotente. Aplicada en producción (`dtd-cargo`) el
 - MCP. Si más adelante se necesita, debe envolver esta misma API y heredar sus
   scopes; no se crea un servidor MCP ahora.
 - Facturación, contabilidad, tesorería, nómina y administración por API.
-- Allowlist de IP: la aplicación no la exige ni la implementa; puede añadirse
-  en proxy/red si el operador la necesita.
+- Allowlist de IP: opcional por `DTD_API_ALLOWED_IPS` (IP/CIDR, exige
+  `REQUEST_IP_HEADER` confiable; sin configurar no filtra). También puede
+  añadirse en proxy/red.
+- La ficha de cliente se minimiza: sin datos de contacto ni documentos.
 - Cambios en la UI de Administración para editar scopes de llaves.
 
 ## Criterios de aceptación
