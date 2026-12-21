@@ -14,15 +14,25 @@ describe("SDD-0728 · numeración de nota de entrega", () => {
     expect(formatearCodigoNotaEntrega(16)).toBe("NT-0016");
   });
 
-  it("convierte el código histórico F-AAAA-NNNN al NT vigente", () => {
-    expect(codigoNotaEntrega("F-2026-0016")).toBe("NT-0016");
-    expect(codigoNotaEntrega("F-2026-0016", { prefix: "ND", padding: 4 })).toBe("ND-0016");
-    expect(codigoNotaEntrega("F-2026-0016", { prefix: "NT", padding: 1 })).toBe("NT-16");
+  it("el código emitido es inmutable: el histórico conserva su F-AAAA-NNNN", () => {
+    expect(codigoNotaEntrega("F-2026-0016")).toBe("F-2026-0016");
+    expect(codigoNotaEntrega("NT-0017")).toBe("NT-0017");
   });
 
-  it("deja intacto un código nuevo (no reescribe un documento emitido)", () => {
-    expect(codigoNotaEntrega("NT-0016", { prefix: "ND", padding: 1 })).toBe("NT-0016");
-    expect(codigoNotaEntrega("ND-0017")).toBe("ND-0017");
+  it("no hay colisión multianual: F-2025-0007 y F-2026-0007 siguen distintos", () => {
+    const a = codigoNotaEntrega("F-2025-0007");
+    const b = codigoNotaEntrega("F-2026-0007");
+    expect(a).toBe("F-2025-0007");
+    expect(b).toBe("F-2026-0007");
+    expect(a).not.toBe(b);
+  });
+
+  it("cambiar prefijo/relleno no reescribe un código ya emitido", () => {
+    // La función visible no recibe configuración: solo devuelve el código guardado.
+    const config = { prefix: "ZZ", padding: 2 };
+    expect(formatearCodigoNotaEntrega(17, config)).toBe("ZZ-17");
+    expect(codigoNotaEntrega("NT-0017")).toBe("NT-0017");
+    expect(codigoNotaEntrega("F-2026-0016")).toBe("F-2026-0016");
   });
 
   it("el relleno no recorta números más largos que el padding", () => {

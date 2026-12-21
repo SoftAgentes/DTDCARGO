@@ -26,7 +26,6 @@ import { getCompanyData } from "@/lib/studio/company-queries";
 import { FacturaDocument } from "@/lib/studio/pdf/factura-pdf";
 import { noEncontrado, nombreSeguro, respuestaPdf } from "@/lib/studio/pdf/pdf-response";
 import { codigoNotaEntrega } from "@/lib/studio/invoice-numbering";
-import { getInvoiceNumberingForTenant } from "@/lib/studio/numbering-queries";
 import { shippingMarkDeNota } from "@/lib/studio/markbox-history-queries";
 
 export const dynamic = "force-dynamic";
@@ -52,14 +51,13 @@ export async function GET(
     );
   }
 
-  // Datos de contacto y cobro del emisor (decorado del pie) y datos de la
-  // nota: numeración configurable + historial de Shipping Mark del cliente.
-  const [company, numbering, shipping] = await Promise.all([
+  // Datos de contacto y cobro del emisor (decorado del pie) y el historial de
+  // Shipping Mark del cliente. El código visible es el inmutable de la nota.
+  const [company, shipping] = await Promise.all([
     getCompanyData(supabase).catch(() => null),
-    getInvoiceNumberingForTenant(supabase, inv.tenant_id),
     shippingMarkDeNota(supabase, inv.tenant_id, inv.client_markbox),
   ]);
-  const codigoVisible = codigoNotaEntrega(inv.invoice_code, numbering);
+  const codigoVisible = codigoNotaEntrega(inv.invoice_code);
 
   const doc = createElement(FacturaDocument, {
     invoice: {

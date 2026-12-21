@@ -46,8 +46,10 @@ end
 $preflight$;
 
 -- Próximo código: prefijo de la empresa + guion + correlativo sin año.
--- El consecutivo mira TODOS los códigos del tenant (incluidos los F-YYYY-NNNN
--- históricos) para no reiniciar en 1 ni reemitir un número ya usado.
+-- El consecutivo mira TODOS los códigos numéricos del tenant (incluidos los
+-- F-YYYY-NNNN históricos) para no reiniciar en 1 ni reemitir un número ya usado.
+-- El código asignado se guarda en invoices.invoice_code y no se vuelve a derivar:
+-- cambiar prefijo/relleno solo afecta a las notas nuevas.
 create or replace function public.next_invoice_code(p_tenant_id uuid)
 returns text
 language plpgsql
@@ -69,7 +71,17 @@ begin
   v_prefix := coalesce(v_prefix, 'NT');
   v_padding := coalesce(v_padding, 4);
 
-  select coalesce(max((regexp_match(invoice_code, '([0-9]+)$'))[1]::int), 0) + 1
+  -- Acepta PREFIJO-NNNN (prefijo de 1..8 letras/números) y los históricos
+  -- F-YYYY-NNNN, tomando solo el correlativo numérico final. Excluye los códigos
+  -- demo F-YYYY-Dnn de scripts/seed-portal-demo-invoices.sql (terminan en
+  -- letra+dígitos, no en un correlativo puro) para no saltar el consecutivo.
+  -- Carrera: max+1 no es atómico entre llamadas; el unique (tenant_id,
+  -- invoice_code) impide duplicados y createInvoice/duplicateInvoice reintentan
+  -- ante 23505. Las RPC de facturación masiva toman advisory lock por tenant.
+  select coalesce(max((regexp_match(
+      invoice_code,
+      '^[A-Z][A-Z0-9]{0,7}(-[0-9]{4})?-([0-9]+)$'
+    ))[2]::int), 0) + 1
     into v_next
   from public.invoices
   where tenant_id = p_tenant_id;
@@ -87,9 +99,12 @@ comment on function public.next_invoice_code(uuid) is
   'SDD-0728: próximo código de nota de entrega (prefijo configurable + correlativo sin año; relleno configurable).';
 
 -- Guardado de la configuración de numeración. Admin-only, con auditoría en la
--- misma transacción. No acepta tenant desde el navegador: lo deriva de la
--- membresía activa de auth.uid().
+-- misma transacción. El tenant se recibe explícito y se valida contra la
+-- membresía ACTIVA de auth.uid() en ese tenant; nunca se elige un tenant
+-- arbitrario por orden de filas (un admin multi-tenant puede editar el que ve
+-- en pantalla, pero no uno ajeno).
 create or replace function public.update_invoice_numbering_settings(
+  p_tenant_id uuid,
   p_prefix text,
   p_padding smallint
 )
@@ -99,25 +114,22 @@ security definer
 set search_path = public
 as $function$
 declare
-  v_tenant_id uuid;
   v_prefix text := upper(btrim(coalesce(p_prefix, '')));
   v_before jsonb;
   v_after jsonb;
 begin
-  if auth.uid() is null then
+  if auth.uid() is null or p_tenant_id is null then
     raise exception 'permission_denied' using errcode = '42501';
   end if;
 
-  select ut.tenant_id
-    into v_tenant_id
-  from public.user_tenants ut
-  where ut.user_id = auth.uid()
-    and ut.role = 'admin'
-    and ut.disabled_at is null
-  order by ut.created_at
-  limit 1;
-
-  if v_tenant_id is null then
+  if not exists (
+    select 1
+    from public.user_tenants ut
+    where ut.user_id = auth.uid()
+      and ut.tenant_id = p_tenant_id
+      and ut.role = 'admin'
+      and ut.disabled_at is null
+  ) then
     raise exception 'permission_denied' using errcode = '42501';
   end if;
 
@@ -134,7 +146,7 @@ begin
   )
     into v_before
   from public.tenants t
-  where t.id = v_tenant_id
+  where t.id = p_tenant_id
   for update;
 
   if v_before is null then
@@ -145,14 +157,14 @@ begin
   set
     invoice_code_prefix = v_prefix,
     invoice_code_padding = p_padding
-  where id = v_tenant_id;
+  where id = p_tenant_id;
 
   v_after := jsonb_build_object('prefix', v_prefix, 'padding', p_padding);
 
   perform public.append_audit_event(
-    v_tenant_id,
+    p_tenant_id,
     'tenant',
-    v_tenant_id,
+    p_tenant_id,
     'user',
     auth.uid(),
     'invoice_numbering_updated',
@@ -171,10 +183,10 @@ begin
 end;
 $function$;
 
-alter function public.update_invoice_numbering_settings(text, smallint) owner to postgres;
-revoke all on function public.update_invoice_numbering_settings(text, smallint) from public, anon;
-grant execute on function public.update_invoice_numbering_settings(text, smallint)
+alter function public.update_invoice_numbering_settings(uuid, text, smallint) owner to postgres;
+revoke all on function public.update_invoice_numbering_settings(uuid, text, smallint) from public, anon;
+grant execute on function public.update_invoice_numbering_settings(uuid, text, smallint)
   to authenticated, service_role;
 
-comment on function public.update_invoice_numbering_settings(text, smallint) is
-  'SDD-0728: guarda el prefijo y el relleno del correlativo de nota de entrega del tenant del admin de sesión, con auditoría atómica.';
+comment on function public.update_invoice_numbering_settings(uuid, text, smallint) is
+  'SDD-0728: guarda el prefijo y el relleno del correlativo de nota de entrega del tenant indicado, validando membresía admin activa de auth.uid(), con auditoría atómica.';

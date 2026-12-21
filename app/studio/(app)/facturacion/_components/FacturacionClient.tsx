@@ -284,7 +284,7 @@ export function FacturacionClient({
           }
         />
       ) : (
-        <InvoicesTable invoices={rows} numbering={numbering} />
+        <InvoicesTable invoices={rows} />
       )}
 
       {showCreate && (
@@ -314,13 +314,7 @@ function filterRowsByTab(rows: Invoice[], tab: InvoiceTab): Invoice[] {
   );
 }
 
-function InvoicesTable({
-  invoices,
-  numbering,
-}: {
-  invoices: Invoice[];
-  numbering: InvoiceNumberingConfig;
-}) {
+function InvoicesTable({ invoices }: { invoices: Invoice[] }) {
   const flashClassFor = useRowHighlight();
   const GRID =
     "130px 1.4fr 120px 96px 96px 100px 100px 96px";
@@ -385,7 +379,7 @@ function InvoicesTable({
                 letterSpacing: "0.02em",
               }}
             >
-              {codigoNotaEntrega(inv.invoice_code, numbering)}
+              {codigoNotaEntrega(inv.invoice_code)}
             </span>
             <div style={{ overflow: "hidden" }}>
               <div

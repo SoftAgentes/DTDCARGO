@@ -155,7 +155,8 @@ function NotaEntregaNumberingCard({ data }: { data: NumberingOverview }) {
       <CardEyebrow>Numeración de notas de entrega</CardEyebrow>
       <p style={{ font: "500 12px/1.5 var(--f-sans)", color: "var(--ink-soft)", margin: "0 0 14px", maxWidth: "72ch" }}>
         El correlativo de la nota de entrega no lleva año. Cambia el prefijo (por defecto NT) y cuántos
-        dígitos se rellenan con ceros; las notas ya emitidas conservan su número.
+        dígitos se rellenan con ceros: aplica solo a las notas nuevas. El código de una nota ya emitida
+        es inmutable y no se renumera; las históricas conservan su F-AAAA-NNNN original.
       </p>
       <form action={formAction} style={{ display: "flex", flexDirection: "column", gap: 14 }}>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 12 }}>
@@ -204,7 +205,7 @@ function NotaEntregaNumberingCard({ data }: { data: NumberingOverview }) {
             <Badge tone="neutral" size="sm">No disponible</Badge>
           )}
           <span style={{ font: "500 12px/1.4 var(--f-sans)", color: "var(--ink-soft)" }}>
-            · las notas viejas F-AAAA-NNNN se muestran como {data.notasEntrega.prefix}-NNNN.
+            · las notas ya emitidas conservan su código original (las históricas F-AAAA-NNNN siguen igual).
           </span>
         </div>
 

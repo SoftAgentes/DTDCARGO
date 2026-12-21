@@ -80,7 +80,7 @@ describe("SDD-0687 · cifras de Facturación", () => {
 
   it("la fila: total y saldo con coma decimal", () => {
     vista([factura({})]);
-    const fila = screen.getByRole("link", { name: /NT-0687/ });
+    const fila = screen.getByRole("link", { name: /F-2026-0687/ });
     expect(within(fila).getByText("$1.234,50")).toBeInTheDocument();
     expect(within(fila).getByText("$1.000,25")).toBeInTheDocument();
     expect(within(fila).queryByText("$1,234.50")).toBeNull();
@@ -88,7 +88,7 @@ describe("SDD-0687 · cifras de Facturación", () => {
 
   it("un sobrepago se ve con el signo delante del símbolo", () => {
     vista([factura({ total_amount: 100, paid_amount: 180.5, status: "pagada" })]);
-    const fila = screen.getByRole("link", { name: /NT-0687/ });
+    const fila = screen.getByRole("link", { name: /F-2026-0687/ });
     expect(within(fila).getByText("-$80,50")).toBeInTheDocument();
     expect(within(fila).queryByText("$-80,50")).toBeNull();
   });
@@ -96,7 +96,7 @@ describe("SDD-0687 · cifras de Facturación", () => {
   it("SDD-0687 §23 · una factura VES se ve en dólares con SU tasa, nunca en Bs ni con $ sobre los Bs", () => {
     // 5.220 Bs a 36,5 = $143,01; saldo 5.220 − 1.570 = 3.650 Bs = $100,00.
     vista([factura({ currency: "VES", fx_rate: 36.5, total_amount: 5220, paid_amount: 1570 })]);
-    const fila = screen.getByRole("link", { name: /NT-0687/ });
+    const fila = screen.getByRole("link", { name: /F-2026-0687/ });
     expect(within(fila).getByText("$143,01")).toBeInTheDocument();
     expect(within(fila).getByText("$100,00")).toBeInTheDocument();
     expect(within(fila).queryByText("VES 5.220,00")).toBeNull();
@@ -105,7 +105,7 @@ describe("SDD-0687 · cifras de Facturación", () => {
 
   it("SDD-0687 §23 · una factura VES sin tasa va en su moneda con «Sin tasa», nunca con $", () => {
     vista([factura({ currency: "VES", fx_rate: null, total_amount: 5220, paid_amount: 0 })]);
-    const fila = screen.getByRole("link", { name: /NT-0687/ });
+    const fila = screen.getByRole("link", { name: /F-2026-0687/ });
     expect(within(fila).getAllByText("Bs. 5.220,00 · Sin tasa")).toHaveLength(2);
     expect(within(fila).queryByText("$5.220,00")).toBeNull();
   });
@@ -126,5 +126,33 @@ describe("SDD-0687 · cifras de Facturación", () => {
     ).toHaveLength(3);
     // Un vencido sin tasa también pide cobro.
     expect(screen.getByText("Requiere cobro")).toBeInTheDocument();
+  });
+});
+
+describe("SDD-0728 · códigos visibles inmutables en el listado", () => {
+  it("muestra el F-2026-0016 histórico y el NT-0017 nuevo tal cual, aunque cambie la config", () => {
+    vista(
+      [
+        factura({ id: "inv-vieja", invoice_code: "F-2026-0016" }),
+        factura({ id: "inv-nueva", invoice_code: "NT-0017" }),
+      ],
+      { billedYtd: 0, outstanding: 0, overdue: 0, sinTasa: SIN_TASA },
+    );
+    // El listado no deriva el histórico al prefijo/relleno vigente.
+    expect(screen.getByRole("link", { name: /F-2026-0016/ })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /NT-0017/ })).toBeInTheDocument();
+    expect(screen.queryByText("NT-0016")).toBeNull();
+  });
+
+  it("dos años con el mismo número se listan distintos", () => {
+    vista(
+      [
+        factura({ id: "inv-2025", invoice_code: "F-2025-0007" }),
+        factura({ id: "inv-2026", invoice_code: "F-2026-0007" }),
+      ],
+      { billedYtd: 0, outstanding: 0, overdue: 0, sinTasa: SIN_TASA },
+    );
+    expect(screen.getByRole("link", { name: /F-2025-0007/ })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /F-2026-0007/ })).toBeInTheDocument();
   });
 });

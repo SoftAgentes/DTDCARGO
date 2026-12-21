@@ -146,6 +146,19 @@ describe("/portal/facturas con borradores por aceptar (SDD-0543)", () => {
   });
 });
 
+describe("/portal/facturas · código visible inmutable (SDD-0728)", () => {
+  it("muestra el código guardado tal cual, histórico F y nuevo NT", async () => {
+    h.facturas = [
+      factura({ code: "F-2026-0016", total: 100, paid: 0 }),
+      factura({ code: "NT-0017", total: 200, paid: 0 }),
+    ];
+    await abrir();
+    expect(screen.getAllByText("F-2026-0016").length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText("NT-0017").length).toBeGreaterThanOrEqual(1);
+    expect(screen.queryByText("NT-0016")).toBeNull();
+  });
+});
+
 describe("/portal/facturas · las anuladas no son deuda (SDD-0556)", () => {
   it("los KPIs no suman las anuladas y la nota informa lo pagado en ellas", async () => {
     // Antes: facturado USD 11.499,00 y saldo USD 10.799,00, sin nota.

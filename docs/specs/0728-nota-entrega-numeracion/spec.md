@@ -27,30 +27,34 @@ Feedback de diseño de Sam el 2026-12-21 sobre `/studio/facturacion/F-2026-0016`
 ### Numeración (migración 0601)
 
 - `tenants.invoice_code_prefix` (texto, default `NT`, formato `^[A-Z][A-Z0-9]{0,7}$`) e `invoice_code_padding` (smallint 1..6, default 4).
-- `next_invoice_code(p_tenant_id)` devuelve `PREFIJO-NNNN` sin año. El consecutivo busca el mayor número final entre **todos** los `invoice_code` del tenant (incluidos los históricos `F-YYYY-NNNN`) para continuar en `NT-0017` sin reemitir.
-- `update_invoice_numbering_settings(p_prefix, p_padding)`: RPC `security definer`, administrador activo de `auth.uid()` únicamente, valida y actualiza `tenants` + `append_audit_event` en la misma transacción. `authenticated` no escribe `tenants` directo.
-- Las notas históricas no se renombran en la base ni cambian de URL: `F-2026-0016` se muestra como `NT-0016` con la configuración vigente; las nuevas nacen `NT-0017`. Si cambia el prefijo, las ya guardadas conservan su código.
-- Administración › Numeración de documentos permite editar prefijo y relleno y muestra el próximo código. Si la 0601 no está aplicada, la lectura cae al default `NT/4` y el guardado responde error explícito (migrate-first).
+- `next_invoice_code(p_tenant_id)` devuelve `PREFIJO-NNNN` sin año. El consecutivo busca el mayor correlativo numérico final entre los `invoice_code` del tenant (`PREFIJO-NNNN` y los históricos `F-YYYY-NNNN`) para continuar en `NT-0017` sin reemitir. **Excluye los códigos demo `F-YYYY-Dnn`** del seed del Portal (no terminan en un correlativo puro) para no saltar el consecutivo.
+- `update_invoice_numbering_settings(p_tenant_id, p_prefix, p_padding)`: RPC `security definer`, valida que `auth.uid()` sea admin activo del tenant indicado (no elige un tenant por orden de filas), valida prefijo/relleno y actualiza `tenants` + `append_audit_event` en la misma transacción. `authenticated` no escribe `tenants` directo.
+- **Código emitido inmutable:** el código se asigna al crear la nota y se persiste en `invoices.invoice_code`; ninguna pantalla ni PDF lo deriva o recalcula con la configuración vigente. Cambiar prefijo/relleno solo aplica a notas nuevas. Las históricas conservan su `F-YYYY-NNNN` original (`F-2026-0016` sigue `F-2026-0016`) y no hay colisión multianual (`F-2025-0007` ≠ `F-2026-0007`). No hace falta una columna extra: `invoice_code` ya es el código persistido; el unique `(tenant_id, invoice_code)` garantiza unicidad.
+- **Carrera de `max+1`:** el unique `(tenant_id, invoice_code)` impide duplicados; `createInvoice` y `duplicateInvoice` reintentan hasta 3 veces ante conflicto `23505` pidiendo el siguiente correlativo. Las RPC de facturación masiva (0564/0569) ya toman advisory lock por tenant; las demás rutas RPC quedan protegidas por el unique (el riesgo residual es un error explícito, no un código duplicado).
+- Administración › Numeración de documentos permite editar prefijo y relleno y muestra el próximo código; la copy aclara que las notas ya emitidas conservan su código y que las históricas `F-AAAA-NNNN` siguen igual. Si la 0601 no está aplicada, la lectura cae al default `NT/4` y el guardado responde error explícito (migrate-first).
 
 ### PDF y pantallas
 
-- `FacturaDocument` se rediseña: encabezado con el logo oficial (`public/brand/dtdcargo-isologo-primary.png`) y «DTD Cargo», bloque derecho «Nota de entrega» + código `NT-…`, estado, grilla de cliente/envío, tabla y totales modernos.
-- El PDF no imprime razón social, RIF del emisor, RIF/Cédula ni domicilio fiscal del cliente. `lineasDeEmisor` se conserva solo para el estado de cuenta.
+- `FacturaDocument` se rediseña: encabezado con el logo oficial (`public/brand/dtdcargo-isologo-primary.png`) y «DTD Cargo», bloque derecho «Nota de entrega» + código visible, estado, grilla de cliente/envío, tabla y totales modernos.
+- **Código visible consistente e inmutable:** detalle, listado, PDF del Studio, PDF del Portal y Portal (lista/detalle) muestran el mismo `invoice_code` guardado, sin derivarlo con la configuración vigente. El PDF no recalcula el código con defaults.
+- Búsqueda del listado del Studio: filtra por `invoice_code` y acepta tanto los históricos `F-YYYY-NNNN` como los nuevos `NT-NNNN` (sin confundir años).
+- El PDF no imprime razón social, RIF del emisor, RIF/Cédula ni domicilio fiscal del cliente. `lineasDeEmisor` se conserva solo para el estado de cuenta. **El retiro de RIF/razón social del PDF queda como decisión de producto pendiente del OK explícito de Sam/contador; no se amplía ni se revierte ahora el alcance fiscal.**
 - Textos del PDF y del detalle/listado/drawer del Studio: «nota de entrega» en lugar de «factura» («Total de la nota de entrega», «Emitir nota de entrega», «Nota de entrega anulada», pie y notas de control). Los nombres de tabla, ruta `/studio/facturacion`, correos y el resto de pantallas del Portal no se renombran en esta entrega.
-- El nombre del archivo descargado es `nota-entrega-<código>.pdf` en Studio y Portal. El PDF del Portal usa la misma plantilla y lee la numeración de su tenant.
+- El nombre del archivo descargado es `nota-entrega-<código>.pdf` en Studio y Portal. El PDF del Portal usa la misma plantilla y el código inmutable de la factura.
 - El logo se traza en `outputFileTracingIncludes` para las dos rutas de PDF.
 
 ### Shipping Mark
 
 - Nuevo helper `shippingMarkDeNota(supabase, tenantId, markboxCaja)`: resuelve el cliente con `resolve_markbox` (sigue historial y fusiones) y lee `client_markbox_history`; nunca lanza, si falla devuelve solo la caja.
-- Detalle `/studio/facturacion/[code]`: bajo Shipping Mark muestra el código de la caja, «Debería usar: …» cuando difiere del vigente, y «Historial: …» con los códigos anteriores.
-- PDF: mismo resumen junto al cliente (`Shipping Mark`, `Debería usar`, `Historial`).
+- Detalle `/studio/facturacion/[code]`: bajo Shipping Mark muestra el código de la caja, «Debería usar: …» cuando difiere del vigente, y «Historial: …» con los códigos anteriores (sin repetir la caja).
+- PDF: mismo resumen junto al cliente (`Shipping Mark`, `Debería usar`, `Historial`), filtrando la caja del historial igual que el detalle.
 - No se hace merge de los códigos migrados (JJJ/8/9): queda como está y el historial se consulta donde ya existe.
 
 ## Datos y privacidad
 
 - La lectura del historial usa la RLS de `client_markbox_history` en Studio; en Portal se lee con admin solo después de resolver el principal y acotado al tenant del principal.
 - No se leen ni escriben filas de producción en esta tarea. La migración 0601 queda declarada como pendiente en `migrations-baseline.json` con sus degradaciones.
+- Decisión fiscal pendiente: quitar RIF y razón social del PDF (y RIF/Cédula/domicilio fiscal del cliente) se mantiene tal como está en la rama, pero requiere el OK explícito de Sam/contador para considerarse aprobado como alcance de producto.
 
 ## Allowlist exacta
 
@@ -79,20 +83,25 @@ Feedback de diseño de Sam el 2026-12-21 sobre `/studio/facturacion/F-2026-0016`
 - `lib/studio/pdf/__tests__/papel-bd076.test.ts`
 - `lib/studio/pdf/__tests__/nota-entrega-render.test.ts`
 - `lib/studio/__tests__/invoice-numbering.test.ts`
+- `lib/studio/__tests__/invoice-queries.test.ts`
 - `lib/studio/__tests__/shipping-mark-de-nota.test.ts`
 - `lib/studio/__tests__/nota-entrega-numeracion.migration.test.ts`
 - `app/studio/(app)/facturacion/_components/FacturacionClient.cifras.test.tsx`
+- `app/studio/(app)/facturacion/[code]/__tests__/page.test.tsx`
+- `app/studio/(app)/facturacion/[code]/pdf/__tests__/route.test.ts`
+- `lib/portal/__tests__/portal-invoices-tenant-boundary.test.ts`
 - `docs/specs/0728-nota-entrega-numeracion/spec.md`
 - `docs/specs/README.md`
 - `.agents/handoffs/facturacion-nota-entrega-1221.md`
 
 ## Aceptación
 
-1. `next_invoice_code` devuelve `NT-0017` tras `F-2026-0016`; con prefijo `ND` y relleno 2 devuelve `ND-17`.
-2. La RPC de configuración solo la usa un admin activo y audita el cambio; prefijos/rellenos inválidos se rechazan.
-3. El PDF renderiza con el logo oficial, dice «Nota de entrega», muestra `NT-0016` para un código histórico y no contiene razón social, RIF ni domicilio fiscal.
-4. El detalle y el PDF muestran `DTD-8221` (caja), `Debería usar: DTD-9001` y el historial de Shipping Mark.
-5. Las pruebas focales, el typecheck, el lint y los gates documentales pasan; `pnpm verify` se reporta con su resultado real.
+1. `next_invoice_code` devuelve `NT-0017` tras `F-2026-0016`; con prefijo `ND` y relleno 2 devuelve `ND-17`; ignora los códigos demo `F-2026-D01..D05`.
+2. La RPC de configuración valida admin activo del tenant indicado, audita el cambio y rechaza prefijos/rellenos inválidos; un admin multi-tenant no edita un tenant ajeno.
+3. El código visible es inmutable: cambiar prefijo/relleno no altera una nota emitida; `F-2025-0007` y `F-2026-0007` no colisionan; `F-2026-0016` sigue `F-2026-0016` y `NT-0017` sigue `NT-0017` en detalle, listado, PDF Studio y PDF Portal.
+4. El PDF renderiza con el logo oficial, dice «Nota de entrega», usa el código guardado sin recalcularlo y no contiene razón social, RIF ni domicilio fiscal (alcance fiscal pendiente del OK explícito de Sam/contador).
+5. El detalle y el PDF muestran `DTD-8221` (caja), `Debería usar: DTD-9001` y el historial de Shipping Mark sin repetir la caja.
+6. Las pruebas focales, el typecheck, el lint y los gates documentales pasan; `pnpm verify` se reporta con su resultado real.
 
 ## Fuera de alcance detectado
 

@@ -411,25 +411,36 @@ describe("SDD-0728 · nota de entrega", () => {
     expect(String(img?.props.src)).toContain("dtdcargo-isologo-primary.png");
   });
 
-  it("convierte el código histórico F-AAAA-NNNN a NT-NNNN y omite el año", () => {
+  it("conserva inmutable el código histórico F-AAAA-NNNN (no lo reenumera a NT)", () => {
     const t = textos(FacturaDocument({ invoice: mkFactura({ code: "F-2026-0016" }) }));
-    expect(t).toContain("NT-0016");
-    expect(t.join(" ")).not.toContain("F-2026-0016");
+    expect(t).toContain("F-2026-0016");
+    expect(t.join(" ")).not.toContain("NT-0016");
   });
 
-  it("muestra el Shipping Mark de la caja, el que debería usar y el historial", () => {
+  it("muestra el código nuevo NT tal cual y no confunde dos años con el mismo número", () => {
+    const nuevo = textos(FacturaDocument({ invoice: mkFactura({ code: "NT-0017" }) }));
+    expect(nuevo).toContain("NT-0017");
+    const a = textos(FacturaDocument({ invoice: mkFactura({ code: "F-2025-0007" }) }));
+    const b = textos(FacturaDocument({ invoice: mkFactura({ code: "F-2026-0007" }) }));
+    expect(a).toContain("F-2025-0007");
+    expect(b).toContain("F-2026-0007");
+    expect(a.join(" ")).not.toContain("F-2026-0007");
+  });
+
+  it("muestra el Shipping Mark de la caja, el que debería usar y el historial sin repetir la caja", () => {
     const t = textos(
       FacturaDocument({
         invoice: mkFactura({
           clientMarkbox: "DTD-8221",
           clientMarkboxActual: "DTD-9001",
-          clientMarkboxHistorial: ["DTD-9001", "DTD-8000"],
+          clientMarkboxHistorial: ["DTD-8221", "DTD-9001", "DTD-8000"],
         }),
       }),
     );
     expect(t).toContain("DTD-8221");
     expect(t).toContain("Debería usar: DTD-9001");
     expect(t).toContain("Historial: DTD-9001 · DTD-8000");
+    expect(t.join(" ")).not.toContain("Historial: DTD-8221");
   });
 });
 

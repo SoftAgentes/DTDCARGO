@@ -33,7 +33,6 @@ import { getCompanyDataForTenant } from "@/lib/studio/company-queries";
 import { FacturaDocument } from "@/lib/studio/pdf/factura-pdf";
 import { noEncontrado, nombreSeguro, respuestaPdf } from "@/lib/studio/pdf/pdf-response";
 import { codigoNotaEntrega } from "@/lib/studio/invoice-numbering";
-import { getInvoiceNumberingForTenant } from "@/lib/studio/numbering-queries";
 import { shippingMarkDeNota } from "@/lib/studio/markbox-history-queries";
 
 export const dynamic = "force-dynamic";
@@ -58,14 +57,14 @@ export async function GET(
 
   // La propiedad ya quedó probada arriba (principal + factura de su tenant);
   // los datos del emisor y el historial se leen con admin, acotados al tenant
-  // DEL PRINCIPAL y al Shipping Mark de su ficha.
+  // DEL PRINCIPAL y al Shipping Mark de su ficha. El código visible es el
+  // inmutable guardado en la factura.
   const admin = createAdminClient();
-  const [company, numbering, shipping] = await Promise.all([
+  const [company, shipping] = await Promise.all([
     getCompanyDataForTenant(admin, principal.tenantId).catch(() => null),
-    getInvoiceNumberingForTenant(admin, principal.tenantId),
     shippingMarkDeNota(admin, principal.tenantId, principal.client.markbox),
   ]);
-  const codigoVisible = codigoNotaEntrega(inv.code, numbering);
+  const codigoVisible = codigoNotaEntrega(inv.code);
 
   const doc = createElement(FacturaDocument, {
     invoice: {

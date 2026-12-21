@@ -43,7 +43,7 @@
           "name": "update_invoice_numbering_settings",
           "kind": "function",
           "callSites": [
-            "app/studio/(app)/admin/numbering-actions.ts:60"
+            "app/studio/(app)/admin/numbering-actions.ts:68"
           ]
         }
       ],
@@ -64,7 +64,7 @@
           "degradation": "Sin la 0601 la sección de numeración muestra el default NT/4 y conserva leyendas y preview."
         },
         {
-          "site": "app/studio/(app)/admin/numbering-actions.ts:64",
+          "site": "app/studio/(app)/admin/numbering-actions.ts:73",
           "contains": "if (rpcError) {",
           "degradation": "Sin la 0601 la RPC no existe y el guardado responde error explícito sin cambiar la configuración."
         }

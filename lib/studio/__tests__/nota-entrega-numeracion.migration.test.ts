@@ -19,6 +19,8 @@ const sql = readFileSync(
 
 const SLOW = 120_000;
 const T1 = "10000000-0000-4000-8000-000000000001";
+const T2 = "10000000-0000-4000-8000-000000000002";
+const T3 = "10000000-0000-4000-8000-000000000003";
 const ADMIN = "20000000-0000-4000-8000-000000000001";
 const NO_ADMIN = "20000000-0000-4000-8000-000000000002";
 
@@ -88,12 +90,13 @@ describe("SDD-0728 · migración 0601", () => {
     }
   }, SLOW);
 
-  it("guarda prefijo/relleno siendo admin y el próximo código usa la configuración", async () => {
+  it("guarda prefijo/relleno siendo admin y el próximo código usa la configuración sin tocar los emitidos", async () => {
     const db = await base();
     try {
       await db.query("select set_config('request.jwt.claim.sub', $1, false)", [ADMIN]);
       const r = await db.query<{ data: { prefix: string; padding: number } }>(
-        "select public.update_invoice_numbering_settings('nd', 2::smallint) as data",
+        "select public.update_invoice_numbering_settings($1::uuid, 'nd', 2::smallint) as data",
+        [T1],
       );
       expect(r.rows[0].data).toMatchObject({ prefix: "ND", padding: 2 });
       const next = await db.query<{ code: string }>(
@@ -101,6 +104,97 @@ describe("SDD-0728 · migración 0601", () => {
         [T1],
       );
       expect(next.rows[0].code).toBe("ND-17");
+      // Los códigos ya emitidos no cambian al cambiar la configuración.
+      const emitidos = await db.query<{ invoice_code: string }>(
+        "select invoice_code from public.invoices where tenant_id = $1 order by invoice_code",
+        [T1],
+      );
+      expect(emitidos.rows.map((x) => x.invoice_code)).toEqual(["F-2026-0015", "F-2026-0016"]);
+    } finally {
+      await db.close();
+    }
+  }, SLOW);
+
+  it("excluye los códigos demo F-2026-Dnn del correlativo", async () => {
+    const db = await base();
+    try {
+      await db.query("insert into public.tenants (id) values ($1::uuid)", [T2]);
+      await db.query(
+        `insert into public.invoices (tenant_id, invoice_code) values
+          ($1::uuid, 'F-2026-D01'), ($1::uuid, 'F-2026-D02'),
+          ($1::uuid, 'F-2026-D03'), ($1::uuid, 'F-2026-D04'),
+          ($1::uuid, 'F-2026-D05'), ($1::uuid, 'F-2026-0002')`,
+        [T2],
+      );
+      const next = await db.query<{ code: string }>(
+        "select public.next_invoice_code($1::uuid) as code",
+        [T2],
+      );
+      expect(next.rows[0].code).toBe("NT-0003");
+    } finally {
+      await db.close();
+    }
+  }, SLOW);
+
+  it("dos años con el mismo número no chocan y el consecutivo sigue tras el mayor", async () => {
+    const db = await base();
+    try {
+      await db.query("insert into public.tenants (id) values ($1::uuid)", [T2]);
+      await db.query(
+        `insert into public.invoices (tenant_id, invoice_code) values
+          ($1::uuid, 'F-2025-0007'), ($1::uuid, 'F-2026-0007')`,
+        [T2],
+      );
+      const next = await db.query<{ code: string }>(
+        "select public.next_invoice_code($1::uuid) as code",
+        [T2],
+      );
+      expect(next.rows[0].code).toBe("NT-0008");
+      const emitidos = await db.query<{ invoice_code: string }>(
+        "select invoice_code from public.invoices where tenant_id = $1 order by invoice_code",
+        [T2],
+      );
+      expect(emitidos.rows.map((x) => x.invoice_code)).toEqual(["F-2025-0007", "F-2026-0007"]);
+    } finally {
+      await db.close();
+    }
+  }, SLOW);
+
+  it("admin multi-tenant: solo edita el tenant indicado donde es admin activo", async () => {
+    const db = await base();
+    try {
+      await db.query("insert into public.tenants (id) values ($1::uuid), ($2::uuid)", [T2, T3]);
+      // ADMIN es admin activo de T1 y T2; NO_ADMIN solo de T1 (support).
+      await db.query(
+        `insert into public.user_tenants (user_id, tenant_id, role, created_at) values
+          ($1::uuid, $2::uuid, 'admin', now() + interval '1 day'),
+          ($3::uuid, $4::uuid, 'admin', now() + interval '2 days')`,
+        [ADMIN, T2, NO_ADMIN, T3],
+      );
+      await db.query("select set_config('request.jwt.claim.sub', $1, false)", [ADMIN]);
+
+      // Edita T2 (no el primero por created_at) y T1 queda intacto.
+      await db.query(
+        "select public.update_invoice_numbering_settings($1::uuid, 'ZZ', 2::smallint)",
+        [T2],
+      );
+      const t = await db.query<{ id: string; invoice_code_prefix: string; invoice_code_padding: number }>(
+        "select id, invoice_code_prefix, invoice_code_padding from public.tenants where id in ($1::uuid, $2::uuid, $3::uuid) order by id",
+        [T1, T2, T3],
+      );
+      expect(t.rows).toEqual([
+        expect.objectContaining({ id: T1, invoice_code_prefix: "NT", invoice_code_padding: 4 }),
+        expect.objectContaining({ id: T2, invoice_code_prefix: "ZZ", invoice_code_padding: 2 }),
+        expect.objectContaining({ id: T3, invoice_code_prefix: "NT", invoice_code_padding: 4 }),
+      ]);
+
+      // No puede editar un tenant donde no es admin (T3 es de NO_ADMIN).
+      await expect(
+        db.query(
+          "select public.update_invoice_numbering_settings($1::uuid, 'YY', 4::smallint)",
+          [T3],
+        ),
+      ).rejects.toThrow(/permission_denied/);
     } finally {
       await db.close();
     }
@@ -111,15 +205,24 @@ describe("SDD-0728 · migración 0601", () => {
     try {
       await db.query("select set_config('request.jwt.claim.sub', $1, false)", [NO_ADMIN]);
       await expect(
-        db.query("select public.update_invoice_numbering_settings('ND', 4::smallint)"),
+        db.query(
+          "select public.update_invoice_numbering_settings($1::uuid, 'ND', 4::smallint)",
+          [T1],
+        ),
       ).rejects.toThrow(/permission_denied/);
 
       await db.query("select set_config('request.jwt.claim.sub', $1, false)", [ADMIN]);
       await expect(
-        db.query("select public.update_invoice_numbering_settings('2ND', 4::smallint)"),
+        db.query(
+          "select public.update_invoice_numbering_settings($1::uuid, '2ND', 4::smallint)",
+          [T1],
+        ),
       ).rejects.toThrow(/invalid_input/);
       await expect(
-        db.query("select public.update_invoice_numbering_settings('ND', 9::smallint)"),
+        db.query(
+          "select public.update_invoice_numbering_settings($1::uuid, 'ND', 9::smallint)",
+          [T1],
+        ),
       ).rejects.toThrow(/invalid_input/);
     } finally {
       await db.close();

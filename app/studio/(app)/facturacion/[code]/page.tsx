@@ -53,7 +53,6 @@ import { tasasVesPorFecha } from "@/lib/studio/fx-rates";
 import { equivalenteEnBs, LEYENDA_BS_REFERENCIAL } from "@/lib/shared/equivalente-bs";
 import { todayCaracasISO } from "@/lib/studio/bitacora/dates";
 import { codigoNotaEntrega } from "@/lib/studio/invoice-numbering";
-import { getInvoiceNumberingForTenant } from "@/lib/studio/numbering-queries";
 import {
   markboxCoincide,
   shippingMarkDeNota,
@@ -82,13 +81,14 @@ export default async function InvoiceDetailPage({
   ]);
   if (!invoice) notFound();
 
-  // SDD-0727: código visible de nota de entrega (NT sin año) y el historial de
-  // Shipping Mark del cliente frente al sellado en la caja.
-  const [numbering, shippingMark] = await Promise.all([
-    getInvoiceNumberingForTenant(supabase, invoice.tenant_id),
-    shippingMarkDeNota(supabase, invoice.tenant_id, invoice.client_markbox),
-  ]);
-  const codigoVisible = codigoNotaEntrega(invoice.invoice_code, numbering);
+  // SDD-0728: código visible INMUTABLE (el guardado en la nota) y el historial
+  // de Shipping Mark del cliente frente al sellado en la caja.
+  const shippingMark = await shippingMarkDeNota(
+    supabase,
+    invoice.tenant_id,
+    invoice.client_markbox,
+  );
+  const codigoVisible = codigoNotaEntrega(invoice.invoice_code);
 
   // Recibos de cobranza de la factura (SDD-0068) — con link al imprimible.
   const receipts = await listReceipts(supabase, { invoiceId: invoice.id });

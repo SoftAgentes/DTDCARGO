@@ -36,7 +36,6 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import { Document, Page, View, Text, StyleSheet, Image } from "@react-pdf/renderer";
 import { isInvoiceStatus, statusLabel } from "@/lib/studio/invoice-types";
-import { codigoNotaEntrega } from "@/lib/studio/invoice-numbering";
 import { PDF } from "./pdf-doc";
 import { fmtAmount, fmtMedida, fmtTasa } from "@/lib/shared/cifras";
 import { necesitaTasa, tasaValida } from "@/lib/shared/fx";
@@ -567,7 +566,9 @@ export function FacturaDocument({
   const papel = papelEnDolares(invoice);
   const m = papel.monto;
   const sinTasa = necesitaTasa(invoice.currency) && tasaValida(invoice.fxRate) === null;
-  const codigo = codigoNotaEntrega(invoice.code);
+  // SDD-0728: el código es el guardado en la nota; nunca se recalcula con la
+  // configuración vigente (el llamador ya lo pasa inmutable).
+  const codigo = invoice.code;
   const logo = logoOficial();
   const marca = emisor?.tradeName?.trim() || "DTD Cargo";
   const contacto = [emisor?.email, emisor?.phone, emisor?.website].filter(Boolean).join(" · ");
@@ -578,9 +579,12 @@ export function FacturaDocument({
     markCaja !== null &&
     markActual !== null &&
     markCaja.toUpperCase() !== markActual.toUpperCase();
+  const normalizarMark = (s: string) => s.trim().toUpperCase();
   const markHistorial = (invoice.clientMarkboxHistorial ?? [])
     .map((s) => s.trim())
-    .filter(Boolean);
+    .filter(
+      (s) => Boolean(s) && (!markCaja || normalizarMark(s) !== normalizarMark(markCaja)),
+    );
 
   const meta = [
     `Emitida: ${fechaCorta(invoice.issuedAt)}`,

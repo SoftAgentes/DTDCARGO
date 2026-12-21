@@ -5,9 +5,10 @@
  * entrega. Su correlativo deja de llevar el año y usa un prefijo configurable
  * por empresa (por defecto «NT») con relleno de ceros opcional (1 a 6).
  *
- * El código guardado en `invoices.invoice_code` no se renombra: las notas
- * viejas `F-YYYY-NNNN` se muestran con el prefijo y el relleno vigentes
- * (`NT-0016`), y las nuevas ya nacen como `NT-0017` desde `next_invoice_code()`.
+ * El código es inmutable: se asigna al crear la nota y se guarda en
+ * `invoices.invoice_code`; ninguna pantalla ni PDF lo recalcula con la
+ * configuración vigente. Cambiar prefijo/relleno solo afecta a notas nuevas.
+ * Las históricas conservan su `F-YYYY-NNNN` original (sin colisiones entre años).
  */
 
 export type InvoiceNumberingConfig = {
@@ -76,18 +77,14 @@ export function formatearCodigoNotaEntrega(
 }
 
 /**
- * Código visible de una nota de entrega. Las notas históricas `F-YYYY-NNNN` se
- * presentan con la configuración vigente; cualquier otro código (incluidos los
- * nuevos `NT-0017`) se devuelve tal cual, para no reescribir un documento ya
- * emitido si mañana cambia el prefijo.
+ * Código visible de una nota de entrega: el `invoice_code` persistido, tal cual.
+ * No se deriva de la configuración vigente ni se reenumera un documento ya
+ * emitido: así `F-2026-0016` sigue siendo `F-2026-0016`, `NT-0017` sigue siendo
+ * `NT-0017` aunque cambie el prefijo/relleno, y `F-2025-0007` no choca con
+ * `F-2026-0007`.
  */
-export function codigoNotaEntrega(
-  code: string,
-  config: Partial<InvoiceNumberingConfig> = DEFAULT_INVOICE_NUMBERING,
-): string {
-  const legado = /^F-\d{4}-(\d+)$/.exec(String(code ?? "").trim());
-  if (!legado) return code;
-  return formatearCodigoNotaEntrega(Number(legado[1]), config);
+export function codigoNotaEntrega(code: string): string {
+  return String(code ?? "").trim();
 }
 
 export function validateInvoiceNumberingInput(fd: FormData): {
