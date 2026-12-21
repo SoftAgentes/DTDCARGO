@@ -24,14 +24,24 @@ el balance oculto hasta facturar; sin migración; sin tocar facturación,
 
 - `lib/studio/embarques-precio-estimado.ts` (nuevo): cálculo por embarque con
   `calcularEnvioLCL` (sin duplicar fórmulas), resolución de ciudad por destino,
-  orden tarifa del cliente (`resolveRateForClient`, orígenes propia/pactada/
-  descuento) → tarifa pública (`getPublicCbmRate`, la misma de `/tarifas`) →
-  tarifa de la casa como último recurso. Cubre Puerta a Puerta DDP y
-  Consolidado LCL; FCL y transporte terrestre no tienen fórmula pública por
-  volumen/peso y se quedan sin estimado.
+  orden tarifa propia del cliente (`resolveRateForClient`, orígenes
+  propia/pactada/descuento; origen `cliente`) → precio público de `/tarifas`:
+  `getPublicCbmRate` (origen `publico`) → mismo fallback de `CONFIG` que usa la
+  calculadora (`CONFIG.tarifaBaseCBM`/`CONFIG.minimoFacturable`, origen
+  `configuracion`) si falta la pública. No usa la lista de la casa filtrada por
+  ciudad. Consolidado LCL sin tarifa del cliente usa `CONSOLIDADO_CBM_RATE`
+  (origen `configuracion`). Cubre Puerta a Puerta DDP y Consolidado LCL; FCL y
+  transporte terrestre no tienen fórmula pública por volumen/peso y se quedan
+  sin estimado.
 - `lib/studio/embarques-contenedores.ts`: tipos `EstimadoDeEmbarque`,
   `EstimadosDeContenedores`, `EstimadoAcumulado` y helper `sumarEstimados`, que
   salta siempre los embarques con factura o pre-orden (`facturas > 0`).
+- `lib/studio/embarques-contenedores-queries.ts` + `page.tsx`: la lectura de
+  montos acepta los ids de todos los embarques (opcional; sin el tercer
+  argumento conserva su alcance anterior) y la página le pasa todos los ids,
+  también los que no van en contenedor. Así una factura/pre-orden fuera de
+  contenedor entra en `conFactura` y no recibe estimado, y el monto real se
+  conoce igual.
 - `app/studio/(app)/embarques/page.tsx`: prop `estimados` separada de `montos`,
   preparada sólo con `rolLeeFacturas && veFacturacion` (accounting/admin y
   puerta del módulo `invoices` abierta) y sin incluir embarques con factura.
@@ -39,43 +49,77 @@ el balance oculto hasta facturar; sin migración; sin tocar facturación,
   estimado en encabezado del contenedor (bajo el mismo ojo de privacidad),
   franja de totales y detalle por cliente; etiqueta «Estimado» y «Precio
   estimado, no facturado»; `Pagado` y `Saldo` en «—» mientras no haya factura.
-  Con factura manda el monto real y no se muestra estimado encima.
-- Pruebas nuevas: `lib/studio/__tests__/embarques-precio-estimado.test.ts`,
-  `app/studio/(app)/embarques/__tests__/page-estimados-por-rol.test.ts` y
-  `app/studio/(app)/embarques/_components/__tests__/EmbarquesClient.estimados.test.tsx`.
-- Spec `0729` e índice `docs/specs/README.md` regenerado con `pnpm docs:index`.
+  Con factura manda el monto real y no se muestra estimado encima. En
+  contenedor mixto el monto real se queda y el estimado de los embarques sin
+  factura se muestra aparte.
+- Pruebas nuevas/ampliadas:
+  `lib/studio/__tests__/embarques-precio-estimado.test.ts` (11 pruebas),
+  `app/studio/(app)/embarques/__tests__/page-estimados-por-rol.test.ts` (6),
+  `app/studio/(app)/embarques/_components/__tests__/EmbarquesClient.estimados.test.tsx`
+  (5) y `lib/studio/__tests__/embarques-cajas-y-monto.test.ts` (pre-orden fuera
+  de contenedor).
+- Spec `0729` actualizada (fallback público/CONFIG, orígenes honestos,
+  pre-orden fuera de contenedor y limitaciones documentadas) e índice
+  `docs/specs/README.md` regenerado con `pnpm docs:index`.
 
 ## VALIDACIÓN
 
 | Comprobación | Resultado |
 |---|---|
-| Vitest focal: 3 archivos nuevos + `EmbarquesClient.cajas-monto`, `EmbarquesClient.encabezado-cliente`, `page-monto-por-rol`, `page-exc0674-por-rol` | **PASÓ** — 7 archivos, 76 pruebas |
-| ESLint de los 7 archivos de código/pruebas tocados | **PASÓ** — 0 errores, 0 advertencias |
+| Vitest focal (corrección de revisión): 3 archivos de Embarques/estimado + `embarques-cajas-y-monto`, `EmbarquesClient.cajas-monto`, `EmbarquesClient.encabezado-cliente`, `page-monto-por-rol`, `page-exc0674-por-rol` | **PASÓ** — 8 archivos, 95 pruebas |
+| ESLint de los 9 archivos de código/pruebas tocados | **PASÓ** — 0 errores, 0 advertencias |
 | `pnpm typecheck` (`prune-next-types` + `tsc --noEmit`) | **PASÓ** |
 | `pnpm docs:check` | **PASÓ** — índice sincronizado con 708 specs |
 | `pnpm sdd:check` | **PASÓ** — sin números repetidos (sólo avisos históricos congelados) |
 | `pnpm governance:check` / `pnpm components:check` | **PASÓ** |
 | `pnpm verify` completo | **NO EJECUTADO** — el encargo pidió sólo los pasos focales; no se corren build ni e2e completos |
 
-No se debilitó ni eliminó ninguna aserción existente. No se hizo migración ni
-se tocó Supabase de producción.
+No se debilitó ni eliminó ninguna aserción existente (las 76 pruebas de la
+primera ronda siguen dentro de las 95). No se hizo migración ni se tocó Supabase
+de producción.
+
+## Revisión independiente (corrección posterior)
+
+1. **MEDIO — fallback público alineado con `/tarifas`:** corregido. Si
+   `public_cbm_rate` falla se usa `CONFIG.tarifaBaseCBM` y
+   `CONFIG.minimoFacturable` (origen `configuracion`), no la lista de la casa
+   filtrada por ciudad, y nunca se etiqueta como `publico` un camino que no lo
+   es. Orígenes honestos: `cliente`, `publico`, `casa` (reservado, hoy no se
+   produce) y `configuracion`.
+2. **BAJO (a) — `conFactura` fuera de contenedor:** corregido;
+   `leerMontosDeContenedores` recibe opcionalmente los ids de todos los
+   embarques y `page.tsx` los pasa, con prueba de pre-orden fuera de contenedor.
+3. **BAJO (b) — pruebas faltantes:** añadidas de fallback público vs. casa vs.
+   CONFIG, origen correcto en cada camino, pre-orden fuera de contenedor,
+   contenedor mixto y prueba de lectura de `invoices` con todos los ids.
+4. **Documentado sin cambiar ahora** (también en la spec, sección 4.1):
+   - bucle secuencial de hasta 500 embarques (riesgo de rendimiento a revisar
+     después; posible lectura en lote);
+   - supuesto de embalaje `estandar`, sin baterías y sin carga especial;
+   - el detalle de la Franja omite la línea de Estimado si hay pre-órdenes
+     (`borradores > 0`), porque prioriza «Sin facturar».
 
 ## COMMITS
 
 - `30841895f` — `feat(studio): SDD-0729 precio público estimado en Embarques`
   (implementación, pruebas y spec/índice).
-- Commit que contiene este documento — handoff con PR y evidencia final.
+- `d84bf8ea3` — `docs(sdd-0729): handoff de precio público estimado en Embarques`.
+- `832e0b47c` — `fix(studio): SDD-0729 alinear fallback público con /tarifas y
+  cubrir pre-orden fuera de contenedor`.
+- Commit que contiene este documento — handoff actualizado con la corrección.
 
 ## PR / BRANCH
 
 - PR: https://github.com/SoftAgentes/DTDCARGO/pull/924
 - Base: `main` (`91560a853`). Rama: `codex/precio-publico-estimado-0729`.
+- Última cabeza empujada al abrir este handoff: `832e0b47c` más el commit que
+  contiene este documento.
 - Estado: abierta, sin fusionar ni publicar; va en carril con revisión previa
   (montos/permisos). La revisión independiente la lanza el Director.
 
 ## PENDIENTES DE ESTA TAREA
 
-- Revisión independiente del Director y CI de la PR.
+- Revisión de la corrección por el revisor independiente y CI de la PR.
 - Nada más para la aceptación funcional local.
 
 ## FUERA DE ALCANCE DETECTADO
@@ -91,7 +135,9 @@ se tocó Supabase de producción.
 
 ## HANDOFF AL DIRECTOR
 
-- Revisar PR #924 y lanzar revisión independiente.
-- El worktree queda limpio tras el commit del handoff; el claim de escritura se
-  libera al cerrar (`node scripts/harness-worktree.mjs release --owner task_b0fc209cb2cd`).
+- Revisar la corrección de la PR #924; el Director avisa al revisor para que
+  verifique los arreglos.
+- El worktree queda limpio tras el commit del handoff; el claim de escritura de
+  esta corrección se libera al cerrar
+  (`node scripts/harness-worktree.mjs release --owner task_a2076fe4e55e`).
 - No se fusionó, no se publicó y no se aplicó ninguna migración.
