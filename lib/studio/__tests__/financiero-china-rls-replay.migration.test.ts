@@ -153,6 +153,24 @@ describe("SDD-0683 · reparación de replay de 0587 (0597)", () => {
     }
   });
 
+  it("0597 aplicada en producción: queda sellada con la identidad exacta y fuera de pendingBelowCutoff", () => {
+    const lock = JSON.parse(
+      readFileSync(resolve(ROOT, "supabase/migrations.lock.json"), "utf8"),
+    ) as { selladas: Record<string, unknown> };
+    const baseline = JSON.parse(
+      readFileSync(resolve(ROOT, "supabase/migrations-baseline.json"), "utf8"),
+    ) as { pendingBelowCutoff: Record<string, string> };
+    const bytes = readFileSync(
+      resolve(ROOT, "supabase/migrations/0597_reparar_gate_0587_replay.sql"),
+    ).length;
+    expect(baseline.pendingBelowCutoff).not.toHaveProperty("0597_reparar_gate_0587_replay");
+    expect(lock.selladas["0597_reparar_gate_0587_replay"]).toMatchObject({
+      bytes,
+      md5: "55a0945d9d933afe9500e471d7636656",
+      ledger: { forma: "exacta" },
+    });
+  });
+
   it("replay con platform_admins vacía: el original de 0587 aborta (control rojo) y el parcheado aplica", async () => {
     const dbOriginal = await conReplayVacio();
     try {
