@@ -493,9 +493,11 @@ describe("formatos de código", () => {
     expect(BILL_CODE_RE.test(formatBillCode(2026, 1))).toBe(true);
     expect(BILL_CODE_RE.test("OP-2026-0001")).toBe(false);
   });
-  it("payment_code OP-YYYY-NNNN", () => {
-    expect(formatPaymentOrderCode(2026, 1)).toBe("OP-2026-0001");
-    expect(PAYMENT_CODE_RE.test(formatPaymentOrderCode(2026, 7))).toBe(true);
+  it("payment_code OP-NNNN con el histórico OP-YYYY-NNNN (SDD-0733)", () => {
+    expect(formatPaymentOrderCode(1)).toBe("OP-0001");
+    expect(formatPaymentOrderCode(7, { prefix: "PAG", padding: 2 })).toBe("PAG-07");
+    expect(PAYMENT_CODE_RE.test(formatPaymentOrderCode(7))).toBe(true);
+    expect(PAYMENT_CODE_RE.test("OP-2026-0007")).toBe(true);
     expect(PAYMENT_CODE_RE.test("PRV-0001")).toBe(false);
   });
 });

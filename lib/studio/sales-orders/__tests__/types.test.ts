@@ -7,7 +7,7 @@
  *  - status lifecycle: canTransition (grafo manual), isAllowedTransition (incl.
  *    motor), isTerminalStatus, isEditableStatus.
  *  - buildSalesOrderFromQuote: snapshot estimado→OV (datos copiados + editables).
- *  - formato del código OV-YYYY-NNNN.
+ *  - formato del código OR-NNNN (SDD-0733; histórico OV-YYYY-NNNN).
  */
 
 import { describe, it, expect } from "vitest";
@@ -281,13 +281,18 @@ describe("isFromEstimate / salesOrderServiceLabel", () => {
 // ── código ─────────────────────────────────────────────────────
 
 describe("formatSalesOrderCode", () => {
-  it("formato OV-YYYY-NNNN con padding 4", () => {
-    expect(formatSalesOrderCode(2026, 1)).toBe("OV-2026-0001");
-    expect(formatSalesOrderCode(2026, 42)).toBe("OV-2026-0042");
-    expect(formatSalesOrderCode(2026, 12345)).toBe("OV-2026-12345");
+  it("formato OR-NNNN con padding 4 (SDD-0733)", () => {
+    expect(formatSalesOrderCode(1)).toBe("OR-0001");
+    expect(formatSalesOrderCode(42)).toBe("OR-0042");
+    expect(formatSalesOrderCode(12345)).toBe("OR-12345");
   });
 
-  it("matchea el patrón SALES_ORDER_CODE_RE", () => {
+  it("respeta sigla y relleno configurados", () => {
+    expect(formatSalesOrderCode(7, { prefix: "OVX", padding: 2 })).toBe("OVX-07");
+  });
+
+  it("matchea el patrón SALES_ORDER_CODE_RE con el formato nuevo y el histórico", () => {
+    expect(SALES_ORDER_CODE_RE.test("OR-0001")).toBe(true);
     expect(SALES_ORDER_CODE_RE.test("OV-2026-0001")).toBe(true);
     expect(SALES_ORDER_CODE_RE.test("OV-2026-1")).toBe(false); // sin padding
     expect(SALES_ORDER_CODE_RE.test("OC-2026-0001")).toBe(false); // es la OC

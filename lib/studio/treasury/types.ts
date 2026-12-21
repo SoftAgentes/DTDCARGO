@@ -1,4 +1,9 @@
 import { fechaCaracas, isCalendarDate } from "@/lib/shared/fechas-caracas";
+import {
+  DEFAULT_DOCUMENT_NUMBERING,
+  formatearCodigoDocumento,
+  type DocumentNumberingConfig,
+} from "../document-numbering";
 /**
  * Tipos TypeScript del módulo Tesorería (SDD-0044) — el espejo de Cobranzas.
  * Matchea schema de supabase/migrations/0088_tesoreria.sql
@@ -9,7 +14,7 @@ import { fechaCaracas, isCalendarDate } from "@/lib/shared/fechas-caracas";
  *  - `Supplier` (proveedor-lite, PRV-NNNN): payee real para atar la CxP.
  *  - `SupplierBill` (CxP, CXP-YYYY-NNNN): la cuenta por pagar + asiento de
  *    causación DR gasto / CR 2.1.1 (ver accounting/bill-posting.ts).
- *  - `SupplierPayment` (orden de pago, OP-YYYY-NNNN): el pago + asiento
+ *  - `SupplierPayment` (orden de pago, OP-NNNN; histórico OP-YYYY-NNNN): el pago + asiento
  *    DR 2.1.1 / CR caja (ver accounting/supplier-payment-posting.ts).
  *
  * `amount`/`total_amount` están en la moneda de la operación; el asiento se
@@ -593,8 +598,11 @@ export const SUPPLIER_CODE_RE = /^PRV-\d{4,}$/;
 /** Patrón del bill_code: CXP-YYYY-NNNN (mínimo 4 dígitos). */
 export const BILL_CODE_RE = /^CXP-\d{4}-\d{4,}$/;
 
-/** Patrón del payment_code: OP-YYYY-NNNN (mínimo 4 dígitos). */
-export const PAYMENT_CODE_RE = /^OP-\d{4}-\d{4,}$/;
+/**
+ * Patrón del payment_code (SDD-0733): OP-NNNN por defecto (sin año) y el
+ * histórico OP-YYYY-NNNN.
+ */
+export const PAYMENT_CODE_RE = /^(?:OP-\d+|OP-\d{4}-\d{4,})$/;
 
 /** Formatea un supplier_code. Espejo en TS de la SQL next_supplier_code. */
 export function formatSupplierCode(seq: number): string {
@@ -607,8 +615,11 @@ export function formatBillCode(year: number, seq: number): string {
 }
 
 /** Formatea un payment_code. Espejo en TS de la SQL next_payment_order_code. */
-export function formatPaymentOrderCode(year: number, seq: number): string {
-  return `OP-${year}-${String(seq).padStart(4, "0")}`;
+export function formatPaymentOrderCode(
+  seq: number,
+  config: Partial<DocumentNumberingConfig> = DEFAULT_DOCUMENT_NUMBERING.supplier_payment,
+): string {
+  return formatearCodigoDocumento("supplier_payment", seq, config);
 }
 
 /**

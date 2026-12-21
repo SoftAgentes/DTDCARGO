@@ -105,7 +105,8 @@ export async function requestCotizacionAction(
     if (existing) return replayCotizacion(existing);
   }
 
-  // 4. Correlativo EST-YYYY-NNNN (misma serie que el resto de estimados/cotizaciones).
+  // 4. Correlativo configurable del tipo cotización (SDD-0733; default PR-NNNN,
+  //    misma serie que el resto de estimados/cotizaciones).
   const { data: codeData, error: codeErr } = await admin.rpc(
     "next_estimate_code",
     { p_tenant_id: tenantId },

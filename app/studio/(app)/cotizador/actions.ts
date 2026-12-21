@@ -114,8 +114,9 @@ export async function createQuote(
     return { error: "No se pudo resolver el tenant del usuario." };
   }
 
-  // Generar el código del estimado atómico (EST-YYYY-NNNN, SDD-0061 Fase C).
-  // La columna sigue siendo `quote_code` (sin DDL); solo cambia el prefijo.
+  // Generar el código del estimado/cotización atómico (SDD-0061 Fase C;
+  // SDD-0733: sigla configurable, por defecto PR-NNNN, sin año). La columna
+  // sigue siendo `quote_code` (sin DDL).
   const { data: codeData, error: codeErr } = await supabase.rpc(
     "next_estimate_code",
     { p_tenant_id: link.tenant_id },

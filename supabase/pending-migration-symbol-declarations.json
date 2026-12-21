@@ -7,5 +7,45 @@
     "degradar sin romper. Los sitios y fragmentos son verificados contra el árbol y no se infieren",
     "de try/catch. Elimina la declaración cuando la migración deje de estar pendiente."
   ],
-  "degradations": []
+  "degradations": [
+    {
+      "id": "0733-siglas-documentos",
+      "migration": "0602_siglas_por_tipo_documento",
+      "primarySymbol": "tenant_document_numbering",
+      "symbols": [
+        {
+          "name": "tenant_document_numbering",
+          "kind": "table",
+          "callSites": [
+            "lib/studio/numbering-queries.ts:62",
+            "lib/studio/numbering-queries.ts:157"
+          ]
+        },
+        {
+          "name": "update_document_numbering_settings",
+          "kind": "function",
+          "callSites": [
+            "app/studio/(app)/admin/numbering-actions.ts:73"
+          ]
+        }
+      ],
+      "evidence": [
+        {
+          "site": "lib/studio/numbering-queries.ts:65",
+          "contains": "if (error || !data) return configs;",
+          "degradation": "Sin la 0602 la lectura de la tabla falla y se usan los valores por defecto del mapa aprobado (PR, OR, OD, NT, OC, RC, OP); la pantalla sigue funcionando."
+        },
+        {
+          "site": "lib/studio/numbering-queries.ts:163",
+          "contains": "if (!numberingRes.error && numberingRes.data) {",
+          "degradation": "Sin la 0602 la sección de numeración muestra los defaults por tipo y conserva los previews de las RPC y las leyendas legales."
+        },
+        {
+          "site": "app/studio/(app)/admin/numbering-actions.ts:79",
+          "contains": "if (rpcError) {",
+          "degradation": "Sin la 0602 la RPC no existe y el guardado en Ajustes responde error explícito sin cambiar la configuración."
+        }
+      ]
+    }
+  ]
 }

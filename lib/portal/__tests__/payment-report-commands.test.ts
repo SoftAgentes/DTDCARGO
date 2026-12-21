@@ -241,7 +241,7 @@ describe("runPaymentReportCommand · SDD-0630 confirmación con recibo", () => {
   it.each([
     ["sin recibo", wireReceipt({ status: "confirmado" })],
     ["recibo de otra cuenta", wireReceipt({ status: "confirmado", receipt: wireCollection({ cash_account_id: OTHER_ID }) })],
-    ["recibo sin código R-", wireReceipt({ status: "confirmado", receipt: wireCollection({ code: "X-1" }) })],
+    ["recibo con código inválido", wireReceipt({ status: "confirmado", receipt: wireCollection({ code: "X-INVALIDO" }) })],
     ["recibo con monto cero", wireReceipt({ status: "confirmado", receipt: wireCollection({ amount: 0 }) })],
     ["recibo con una llave de más", wireReceipt({ status: "confirmado", receipt: { ...wireCollection(), extra: 1 } })],
     ["recibo en un rechazo", wireReceipt({ status: "rechazado", receipt: wireCollection() })],

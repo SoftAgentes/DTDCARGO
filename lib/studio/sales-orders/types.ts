@@ -17,6 +17,11 @@ import {
   isShipmentService,
   type ShipmentService,
 } from "../shipment-types";
+import {
+  DEFAULT_DOCUMENT_NUMBERING,
+  formatearCodigoDocumento,
+  type DocumentNumberingConfig,
+} from "../document-numbering";
 
 // ── Tonos de badge (set del sistema) ──────────────────────────
 export type BadgeTone =
@@ -291,10 +296,16 @@ export function buildSalesOrderFromQuote(
 // ║ Código correlativo (espejo en TS para test sin DB)        ║
 // ╚═══════════════════════════════════════════════════════════╝
 
-/** Patrón del sales_order_code: OV-YYYY-NNNN (mínimo 4 dígitos). */
-export const SALES_ORDER_CODE_RE = /^OV-\d{4}-\d{4,}$/;
+/**
+ * Patrón del sales_order_code (SDD-0733): OR-NNNN por defecto (sin año) y el
+ * histórico OV-YYYY-NNNN.
+ */
+export const SALES_ORDER_CODE_RE = /^(?:OR-\d+|OV-\d{4}-\d{4,})$/;
 
 /** Formatea un sales_order_code. Espejo en TS de la SQL next_sales_order_code. */
-export function formatSalesOrderCode(year: number, seq: number): string {
-  return `OV-${year}-${String(seq).padStart(4, "0")}`;
+export function formatSalesOrderCode(
+  seq: number,
+  config: Partial<DocumentNumberingConfig> = DEFAULT_DOCUMENT_NUMBERING.sales_order,
+): string {
+  return formatearCodigoDocumento("sales_order", seq, config);
 }

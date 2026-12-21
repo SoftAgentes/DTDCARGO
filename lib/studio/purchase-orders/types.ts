@@ -13,6 +13,11 @@
 
 import { isCalendarDate } from "@/lib/shared/fechas-caracas";
 import { BILL_CODE_RE } from "@/lib/studio/treasury/types";
+import {
+  DEFAULT_DOCUMENT_NUMBERING,
+  formatearCodigoDocumento,
+  type DocumentNumberingConfig,
+} from "../document-numbering";
 
 // ── Tonos de badge (set del sistema) ──────────────────────────
 export type BadgeTone =
@@ -383,13 +388,15 @@ export function unconfirmedPurchaseOrderReceipt(): PurchaseOrderReceiptFailure {
 // ╚═══════════════════════════════════════════════════════════╝
 
 /**
- * Patrón del purchase_order_code: CANNNN (mínimo 4 dígitos, sin año, sin
- * guiones — decisión founder 2026-07-03, migr 0208). La fecha vive en
- * created_at; el contador es global por tenant. Ex OC-YYYY-NNNN (0124).
+ * Patrón del purchase_order_code (SDD-0733): OC-NNNN por defecto y los
+ * históricos CA#### (0208) y OC-YYYY-NNNN (0124).
  */
-export const PURCHASE_ORDER_CODE_RE = /^CA\d{4,}$/;
+export const PURCHASE_ORDER_CODE_RE = /^(?:OC-\d+|CA\d{4,}|OC-\d{4}-\d{4,})$/;
 
 /** Formatea un purchase_order_code. Espejo en TS de la SQL next_purchase_order_code. */
-export function formatPurchaseOrderCode(seq: number): string {
-  return `CA${String(seq).padStart(4, "0")}`;
+export function formatPurchaseOrderCode(
+  seq: number,
+  config: Partial<DocumentNumberingConfig> = DEFAULT_DOCUMENT_NUMBERING.purchase_order,
+): string {
+  return formatearCodigoDocumento("purchase_order", seq, config);
 }
