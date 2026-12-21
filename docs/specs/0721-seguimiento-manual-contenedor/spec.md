@@ -42,13 +42,14 @@ Permitir que el equipo configure, por cada contenedor o consolidado, la fecha de
 
 ## Allowlist
 
-- `supabase/migrations/0598_consolidation_tracking_plans.sql`
+- `supabase/migrations/0599_consolidation_tracking_plans.sql`
 - `lib/studio/tracking-manual.ts` y `lib/studio/tracking-manual-queries.ts`
 - `lib/studio/__tests__/tracking-manual.test.ts` y `tracking-manual.migration.test.ts`
 - `lib/portal/seguimiento-manual.ts` y `lib/portal/__tests__/seguimiento-manual.test.ts`
 - `lib/portal/seguimiento-estimado.ts`, `lib/portal/seguimiento.ts` y sus tests
 - `lib/portal/next-sailing-queries.ts` y `lib/portal/__tests__/next-sailing.test.ts`
-- `app/studio/(app)/naviera/tracking-plan-actions.ts`
+- `app/studio/(app)/naviera/tracking-plan-actions.ts` y `app/studio/(app)/naviera/__tests__/tracking-plan-actions.test.ts`
+- `lib/studio/rbac-actions-guard.test.ts`
 - `app/studio/(app)/naviera/_components/TrackingPlanCard.tsx` y su test
 - `app/studio/(app)/naviera/_components/NavieraClient.tsx` y `page.tsx`
 - `app/studio/(app)/tracking/page.tsx`

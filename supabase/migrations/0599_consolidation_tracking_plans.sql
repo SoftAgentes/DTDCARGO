@@ -1,6 +1,6 @@
--- 0598 - SDD-0721 - Seguimiento manual por contenedor con privacidad del cliente.
+-- 0599 - SDD-0721 - Seguimiento manual por contenedor con privacidad del cliente.
 -- NO APLICADA A PRODUCCION: requiere OK nominal de Sam con el name exacto
--- 0598_consolidation_tracking_plans y el runbook de migraciones.
+-- 0599_consolidation_tracking_plans y el runbook de migraciones.
 --
 -- Crea:
 --   consolidation_tracking_plans: un plan editable por tenant y consolidado.

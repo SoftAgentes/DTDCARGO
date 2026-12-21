@@ -38,6 +38,6 @@
   "cutoff": 238,
   "pendingBelowCutoff": {
     "0598_catalogo_productos_servicios": "PENDIENTE DE APLICAR - SDD-0718. Catálogo de venta por empresa, cuentas de ingresos y tarifas por volumen. Migrate-first. Requiere OK nominal de Sam para 0598_catalogo_productos_servicios en dtd-cargo. Aplicar y verificar con docs/runbooks/aplicar-migraciones-prod.md antes de publicar la web. Recargar PostgREST, retirar la espera y sus declaraciones y sellar después de comprobar la aplicación.",
-    "0598_consolidation_tracking_plans": "SDD-0721: migrate-first. Requiere OK nominal de Sam nombrando 0598_consolidation_tracking_plans y el servidor antes de aplicar en producción."
+    "0599_consolidation_tracking_plans": "SDD-0721: migrate-first. Requiere OK nominal de Sam nombrando 0599_consolidation_tracking_plans y el servidor antes de aplicar en producción."
   }
 }

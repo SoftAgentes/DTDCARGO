@@ -4,11 +4,11 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 
 const sql = readFileSync(
-  path.join(process.cwd(), "supabase/migrations/0598_consolidation_tracking_plans.sql"),
+  path.join(process.cwd(), "supabase/migrations/0599_consolidation_tracking_plans.sql"),
   "utf8",
 );
 
-describe("SDD-0721 · migración 0576", () => {
+describe("SDD-0721 · migración 0599", () => {
   it("crea el plan y la bitácora con RLS por tenant", () => {
     expect(sql).toContain("create table if not exists public.consolidation_tracking_plans");
     expect(sql).toContain("create table if not exists public.consolidation_tracking_plan_history");

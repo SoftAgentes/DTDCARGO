@@ -43,7 +43,7 @@
     },
     {
       "id": "0721-seguimiento-manual-contenedor",
-      "migration": "0598_consolidation_tracking_plans",
+      "migration": "0599_consolidation_tracking_plans",
       "primarySymbol": "consolidation_tracking_plans",
       "symbols": [
         {
@@ -68,17 +68,17 @@
         {
           "site": "lib/studio/tracking-manual-queries.ts:50",
           "contains": "if (error) return {};",
-          "degradation": "Sin la 0576 la lectura del plan devuelve vacío y Naviera/Tracking siguen funcionando sin plan manual."
+          "degradation": "Sin la 0599 la lectura del plan devuelve vacío y Naviera/Tracking siguen funcionando sin plan manual."
         },
         {
           "site": "lib/studio/tracking-manual-queries.ts:67",
           "contains": "if (error || !data) return null;",
-          "degradation": "Sin la 0576 la lectura de un plan devuelve null y el Portal conserva la estimación anterior."
+          "degradation": "Sin la 0599 la lectura de un plan devuelve null y el Portal conserva la estimación anterior."
         },
         {
           "site": "lib/studio/tracking-manual-queries.ts:127",
           "contains": "return { ok: false, error: error?.message ?? \"No se pudo guardar el plan.\" };",
-          "degradation": "Sin la 0576 el guardado responde error al empleado y no escribe nada."
+          "degradation": "Sin la 0599 el guardado responde error al empleado y no escribe nada."
         },
         {
           "site": "lib/studio/tracking-manual-queries.ts:140",
