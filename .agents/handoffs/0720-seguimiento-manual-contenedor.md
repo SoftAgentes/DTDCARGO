@@ -25,7 +25,8 @@ Implementar el registro manual de seguimiento por contenedor/consolidado: fechas
 - `pnpm exec eslint` sobre los archivos modificados: PASÓ, sin errores ni advertencias.
 - `pnpm typecheck`: PASÓ, sin errores.
 - `pnpm docs:check`, `pnpm governance:check`, `pnpm components:check`, `pnpm sdd:check`: PASÓ.
-- `pnpm verify` completo y `pnpm build`: NO EJECUTADO antes del corte de tiempo de esta sesión.
+- `pnpm build`: PASÓ (compilación y generación de páginas completas; avisos de variables `NEXT_PUBLIC_SUPABASE_*` ausentes durante la generación estática, sin fallo de build).
+- `pnpm verify` completo: NO EJECUTADO antes del corte de tiempo de esta sesión.
 - Pruebas SQL en Postgres efímero: NO EJECUTADO en esta sesión.
 - Producción: NO consultada ni modificada.
 
