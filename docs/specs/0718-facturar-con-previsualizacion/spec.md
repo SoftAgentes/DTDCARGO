@@ -4,7 +4,7 @@ title: "Facturar desde el embarque con previsualización y edición flotantes"
 status: approved
 author: "Dir_DTD"
 created: 2026-12-01
-updated: 2026-12-01
+updated: 2026-12-21
 supersedes: null
 superseded_by: null
 related: ["0674", "0690", "0564", "0555", "0687"]
@@ -132,7 +132,7 @@ La persistencia requiere diseño de permisos y aislamiento por empresa, migraci�
 
 ## Ampliación del 2026-12-21 · Productos y servicios desde la línea
 
-Se implementa la primera parte del análisis anterior. El catálogo es propio de cada empresa y lo comparten los editores de Embarques y Facturación. No se requiere conexión con QuickBooks. La migración 0598 es una dependencia previa del despliegue.
+Se implementa la primera parte del análisis anterior. El catálogo es propio de cada empresa y lo comparten los editores de Embarques y Facturación. No se requiere conexión con QuickBooks. La migración 0598 era una dependencia previa del despliegue; quedó aplicada y verificada antes de la publicación, como se registra en el cierre de esta spec.
 
 ### Flujo y aceptación
 
@@ -169,7 +169,7 @@ Cumplimiento de A11Y-01 y BTN-01 mediante diálogo con control de foco, salida p
 
 ## Ampliación del 2026-12-21 · Subtotales, descuentos y cantidades de carga
 
-Esta ampliación cubre los ajustes y la cantidad automática pendientes en la anterior. Se comparte entre el editor de pre-órdenes en Embarques y el de Facturación. La migración 0598 del catálogo sigue siendo una dependencia para usar los ítems. No requiere otra migración.
+Esta ampliación cubre los ajustes y la cantidad automática pendientes en la anterior. Se comparte entre el editor de pre-órdenes en Embarques y el de Facturación. La migración 0598 del catálogo, ya aplicada, es una dependencia para usar los ítems. No requiere otra migración.
 
 ### Reglas de la primera versión
 
@@ -209,7 +209,7 @@ En la ficha de un ítem con unidad m³ se registra el precio base. Agregar tramo
 - Al seleccionar el ítem se toma el volumen de la línea según la regla de carga anterior. El mayor mínimo alcanzado fija un precio unitario para todo el volumen de esa línea. Por debajo del primer mínimo se usa el precio base. El último tramo no tiene tope. El precio no se prorratea por intervalos. Una tarifa decreciente puede reducir el importe total justo al pasar un umbral.
 - Se muestra el tramo activo y se recalcula al cambiar la cantidad o recuperar la carga. Se aplican después los descuentos de grupo y el IVA configurado. No se agregan otras líneas para alcanzar un mínimo. Sin medida se solicita la cantidad y no se permite guardar un cargo sin cantidad positiva.
 - Las reglas pertenecen al catálogo de la empresa. Los borradores guardan referencia, cantidad, unidad y precio aplicado. Al reabrir en el editor se recuperan las reglas del catálogo en la misma moneda. Sin acceso a la tarifa no se puede guardar. La tabla no viaja al documento del cliente. Las notas emitidas no se modifican.
-- Validación en servidor de la tarifa para la cantidad recibida. El catálogo queda en la migración local 0598, todavía sin aplicar, con control SQL de tramos. Los ítems sin tramos mantienen precio fijo. No se introducen nuevas capacidades de actualización o borrado.
+- Validación en servidor de la tarifa para la cantidad recibida. El catálogo queda en la migración 0598, aplicada en producción el 2026-12-21, con control SQL de tramos. Los ítems sin tramos mantienen precio fijo. No se introducen nuevas capacidades de actualización o borrado.
 - FRM-01 y ERR-01 mediante campos numéricos, etiquetas y mensajes de validación. A11Y-01 y BTN-01 mediante controles identificados por tramo y anuncio del precio aplicado. Pruebas locales de fronteras, cambios de volumen, restauración, relectura, precios incompatibles, validación de base de datos y pantalla con datos ficticios.
 
 ### Archivos autorizados para tarifas escalonadas
@@ -235,7 +235,7 @@ En la ficha de un ítem con unidad m³ se registra el precio base. Agregar tramo
 
 ## Preparación de publicación
 
-La dependencia de 0598 se declara en el inventario y se anclan las rutas afectadas con su gestión de errores. La transacción de la migración se delega al envoltorio del runbook. No se permite publicar la interfaz antes de verificar la migración en el destino autorizado.
+La dependencia de 0598 se declaró en el inventario y se anclaron las rutas afectadas con su gestión de errores. La transacción de la migración se delegó al envoltorio del runbook. La interfaz se publicó únicamente después de verificar la migración en el destino autorizado.
 
 ### Archivos adicionales para la entrega
 
@@ -253,3 +253,12 @@ Archivos de prueba de esta comprobación
 
 - `lib/studio/rbac-actions-guard.test.ts`
 - `app/studio/(app)/usuarios/_components/acceso/AccesoPanel.test.tsx`
+
+## Cierre de la dependencia y publicación · 2026-12-21
+
+La PR #911 quedó fusionada en `main` mediante `fd52c040d4c3b74c961ddc5efe895b3d903eb98e` el 2026-12-21T08:25:32Z, con revisión independiente APPROVED y CI verde. Estos hitos de integración, aplicación y publicación fueron verificados por el Director; no forman parte de las pruebas locales de este cierre documental.
+
+- **Migración aplicada:** `0598_catalogo_productos_servicios` quedó instalada en producción el 2026-12-21T08:29:18Z con `aplicar-remoto.sh`/`aplicar.sh`, en COMMIT y con su fila del ledger. La verificación encontró una sola fila con MD5 `183557c7d83171b45f30d84126b2ce78`, 3211 bytes y cuerpos vivos iguales al archivo. Evidencia: `/srv/ops/evidencias/apply-0598-dtd-cargo-20261221T082918Z`. El paquete se preparó desde la cabeza de la PR `802d56c17149ecb3bfeda6dc2bb75296f79e450e`; el blob del SQL fue `c16ec34484cd2a22355cce659b8dc1cc539c2ad4` y el MD5 de `aplicar.sql`, `d73a36d6372f64ffa16ec007b3330549`.
+- **Caché:** PostgREST recibió SIGUSR1 y recargó su schema cache después del apply.
+- **Web publicada:** `fd52c040d4c3b74c961ddc5efe895b3d903eb98e` quedó publicada el 2026-12-21T08:31:45Z con `publicar-web.sh publicar … --aunque-congelado`. La prueba rápida registró 14 PASÓ · 0 FALLÓ, el contenedor quedó en la imagen de ese SHA y la web respondió 200. Evidencia: `/srv/ops/evidencias/publicar-web-20261221T083145Z-publicar-fd52c040`.
+- **Cierre del inventario:** con esa verificación ya realizada, se retira la espera y la declaración de degradación de 0598 y se conserva su sello en `supabase/migrations.lock.json`: SHA-256 `604c8250aaeeadc2b9d4ab89573d4445704e34c0212add886cb7442843ae5ac2`, MD5 y bytes idénticos al ledger. El archivo SQL no se modifica, porque sus bytes son los registrados en el ledger. No se habilitaron banderas ni se cambiaron roles.
