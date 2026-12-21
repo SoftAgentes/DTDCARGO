@@ -42,4 +42,15 @@ describe("contrato del catálogo", () => {
     consulta.in.mockResolvedValue({ data: [] });
     expect(await validarItemsVenta(db, "empresa", "USD", [linea])).toBeTruthy();
   });
+
+  it("no rompe una línea histórica si su ítem está inactivo o ya no se vende", async () => {
+    const consulta = {
+      select: vi.fn().mockReturnThis(), eq: vi.fn().mockReturnThis(),
+      in: vi.fn().mockResolvedValue({
+        data: [{ ...alta, id, sells: false, deactivated_at: "2026-12-20T00:00:00Z" }],
+      }),
+    };
+    const db = { from: vi.fn(() => consulta) } as unknown as SupabaseClient;
+    expect(await validarItemsVenta(db, "empresa", "USD", [linea])).toBeNull();
+  });
 });
