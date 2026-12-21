@@ -1,16 +1,16 @@
 # Runbook · API de solo lectura para Hermes / Miguel (SDD-0720)
 
-**SDD:** [0720](../specs/0720-api-lectura-hermes/spec.md) · **Estado:** implementación local lista; migración 0586 y cuenta de servicio pendientes en producción (requieren OK nominal de Sam y el [runbook de migraciones](aplicar-migraciones-prod.md)).
+**SDD:** [0720](../specs/0720-api-lectura-hermes/spec.md) · **Estado:** API viva y endurecida en producción desde el 2026-12-21 (`sha-541fc0209`, web publicada y saludable); credencial pendiente de cargar en el perfil de Hermes/Miguel.
 **OpenAPI 3.1:** [`assets/api-lectura-hermes/openapi.yaml`](assets/api-lectura-hermes/openapi.yaml)
-**Dueño:** Director de ingeniería · **Actualizado:** 2026-12-20.
+**Dueño:** Director de ingeniería · **Actualizado:** 2026-12-21.
 
-> **Qué existe hoy y qué falta.** Antes de esta SDD no había API externa: los
-> `/api/studio/**` exigen cookie de sesión de Supabase y `api_keys` no tenía
-> consumidor. Con esta SDD se publican las rutas `/api/v1`, autenticadas por
-> llave. Para que Miguel tenga acceso hay que: (1) aplicar la migración 0586,
-> (2) publicar la web con este código, (3) crear la cuenta de servicio con el
-> script y (4) pasar la prueba viva. Mientras falte alguno de esos pasos no hay
-> credencial válida en producción.
+> **Qué existe hoy y qué falta (verificado 2026-12-21).** La migración 0586 está
+> aplicada, la web publicada (`sha-541fc0209`, con el endurecimiento de #908), la
+> cuenta de servicio creada, con la credencial guardada fuera del repo en el
+> servidor (modo 0600) y la prueba viva pasó: `/me` responde 200 con rol `viewer`
+> y los cinco scopes. Falta cargar `DTD_API_BASE_URL` y `DTD_API_KEY` en el
+> entorno del perfil de Hermes/Miguel (nunca en chat, correo ni repo). La
+> allowlist de IP es opcional y hoy no está activada.
 
 ## 1 · Por qué API y no MCP
 
@@ -130,18 +130,18 @@ node scripts/prueba-api-lectura.mjs
    node scripts/provisionar-api-lectura.mjs \
      --nombre "Miguel – Supervisor" \
      --url https://dtdcargo.com \
-     --salida /srv/secretos/hermes/miguel-api.env \
+     --salida <archivo-fuera-del-repo> \
      --en-seco   # primero en seco: no toca la red ni escribe
    ```
 
    Sin `--en-seco`, el script inserta la fila en `api_keys` con
    `api_role=viewer`, los cinco scopes y `api_rate_limit_per_minute=60`, y escribe
-   `/srv/secretos/hermes/miguel-api.env` con modo `0600` fuera del repo. Solo
-   imprime el prefijo de la llave, nunca el token. Para rotar:
+   el archivo de salida con modo `0600` fuera del repo. Solo imprime el prefijo
+   de la llave, nunca el token. Para rotar:
 
    ```bash
    node scripts/provisionar-api-lectura.mjs --nombre "Miguel – Supervisor" \
-     --rotar --salida /srv/secretos/hermes/miguel-api.env
+     --rotar --salida <archivo-fuera-del-repo>
    ```
 
 4. **Entregar por canal seguro:** copiar el archivo al `.env` del perfil de
@@ -150,6 +150,10 @@ node scripts/prueba-api-lectura.mjs
 5. **Revocar:** poner `revoked_at` (el script con `--rotar` revoca la anterior
    del mismo nombre y crea otra) o desde Administración en Studio.
 
+**Estado en producción (2026-12-21):** pasos 1 a 3 hechos; la credencial está
+guardada fuera del repo, con modo 0600, y todavía no está cargada en el perfil
+de Hermes/Miguel (paso 4 pendiente).
+
 ### Allowlist de IP
 
 La aplicación admite una allowlist opcional por variable de entorno
@@ -157,8 +161,8 @@ La aplicación admite una allowlist opcional por variable de entorno
 Sin la variable, el control es solo la llave. Configurada:
 
 - exige que `REQUEST_IP_HEADER` apunte a un header que el proxy pise en cada
-  request (en producción el configurado, hoy `cf-connecting-ip`); lee
-  exclusivamente esa cabecera, sin fallback a `x-forwarded-for` ni `x-real-ip`;
+  request (la cabecera configurada en producción); lee exclusivamente esa
+  cabecera, sin fallback a `x-forwarded-for` ni `x-real-ip`;
 - si la variable está mal configurada (header ausente/inválido/`x-forwarded-for`,
   o cualquier entrada de la lista no es IP/CIDR válida), la API falla cerrada
   con 503;
@@ -169,11 +173,17 @@ Sin la variable, el control es solo la llave. Configurada:
 No es requisito para emitir la llave; se recomienda cuando Hermes tenga una IP
 de salida fija. También se puede restringir `/api/v1` en Traefik o firewall.
 
+**Vigente en producción (2026-12-21):** la web publicada (`sha-541fc0209`) ya
+trae el endurecimiento de #908; `DTD_API_ALLOWED_IPS` no está definido (allowlist
+desactivada) y `REQUEST_IP_HEADER` apunta a la cabecera del proxy. Para activar
+la allowlist, define la variable en el servidor y recrea el servicio web.
+
 ### Datos personales
 
 `/clients` devuelve solo identidad operativa del cliente (`markbox`, nombre,
-tier, canal de registro y fechas). No expone correo, teléfono, dirección, RIF ni
-nombre de contacto; tampoco verificación documental ni foto de cédula.
+tier, canal de registro y fechas); no expone correo, teléfono, dirección, RIF ni
+nombre de contacto, ni verificación documental o foto de cédula. Verificado en
+producción el 2026-12-21 tras publicar `sha-541fc0209`.
 
 ## 7 · Alternativa sin API (contexto)
 
