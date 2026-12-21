@@ -7,5 +7,68 @@
     "degradar sin romper. Los sitios y fragmentos son verificados contra el árbol y no se infieren",
     "de try/catch. Elimina la declaración cuando la migración deje de estar pendiente."
   ],
-  "degradations": []
+  "degradations": [
+    {
+      "id": "0727-nota-entrega-numeracion",
+      "migration": "0600_nota_entrega_numeracion",
+      "primarySymbol": "tenants.invoice_code_prefix",
+      "symbols": [
+        {
+          "name": "tenants.invoice_code_prefix",
+          "kind": "column",
+          "callSites": [
+            "lib/studio/numbering-queries.ts:34",
+            "lib/studio/numbering-queries.ts:49",
+            "lib/studio/numbering-queries.ts:51",
+            "lib/studio/numbering-queries.ts:54",
+            "lib/studio/numbering-queries.ts:102",
+            "lib/studio/numbering-queries.ts:104",
+            "lib/studio/numbering-queries.ts:111"
+          ]
+        },
+        {
+          "name": "tenants.invoice_code_padding",
+          "kind": "column",
+          "callSites": [
+            "lib/studio/numbering-queries.ts:35",
+            "lib/studio/numbering-queries.ts:49",
+            "lib/studio/numbering-queries.ts:51",
+            "lib/studio/numbering-queries.ts:55",
+            "lib/studio/numbering-queries.ts:102",
+            "lib/studio/numbering-queries.ts:104",
+            "lib/studio/numbering-queries.ts:113"
+          ]
+        },
+        {
+          "name": "update_invoice_numbering_settings",
+          "kind": "function",
+          "callSites": [
+            "app/studio/(app)/admin/numbering-actions.ts:60"
+          ]
+        }
+      ],
+      "evidence": [
+        {
+          "site": "lib/studio/numbering-queries.ts:52",
+          "contains": "if (error || !data) return DEFAULT_INVOICE_NUMBERING;",
+          "degradation": "Sin la 0600 la lectura de la configuración falla y se usa el default NT con 4 dígitos; la nota y la pantalla siguen funcionando."
+        },
+        {
+          "site": "lib/studio/numbering-queries.ts:57",
+          "contains": "} catch {",
+          "degradation": "Sin la 0600 una excepción de lectura también cae al default NT/4 sin tumbar la pantalla."
+        },
+        {
+          "site": "lib/studio/numbering-queries.ts:108",
+          "contains": "numberingRes.error || !numberingRes.data",
+          "degradation": "Sin la 0600 la sección de numeración muestra el default NT/4 y conserva leyendas y preview."
+        },
+        {
+          "site": "app/studio/(app)/admin/numbering-actions.ts:64",
+          "contains": "if (rpcError) {",
+          "degradation": "Sin la 0600 la RPC no existe y el guardado responde error explícito sin cambiar la configuración."
+        }
+      ]
+    }
+  ]
 }

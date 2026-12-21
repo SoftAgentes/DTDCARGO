@@ -52,8 +52,15 @@ import { EquivalenteBs } from "@/app/studio/_components/EquivalenteBs";
 import { tasasVesPorFecha } from "@/lib/studio/fx-rates";
 import { equivalenteEnBs, LEYENDA_BS_REFERENCIAL } from "@/lib/shared/equivalente-bs";
 import { todayCaracasISO } from "@/lib/studio/bitacora/dates";
+import { codigoNotaEntrega } from "@/lib/studio/invoice-numbering";
+import { getInvoiceNumberingForTenant } from "@/lib/studio/numbering-queries";
+import {
+  markboxCoincide,
+  shippingMarkDeNota,
+  type ShippingMarkDeNota,
+} from "@/lib/studio/markbox-history-queries";
 
-export const metadata = { title: "Detalle factura" };
+export const metadata = { title: "Detalle nota de entrega" };
 
 export default async function InvoiceDetailPage({
   params,
@@ -74,6 +81,14 @@ export default async function InvoiceDetailPage({
     getFiscalSettingsSafe(supabase),
   ]);
   if (!invoice) notFound();
+
+  // SDD-0727: código visible de nota de entrega (NT sin año) y el historial de
+  // Shipping Mark del cliente frente al sellado en la caja.
+  const [numbering, shippingMark] = await Promise.all([
+    getInvoiceNumberingForTenant(supabase, invoice.tenant_id),
+    shippingMarkDeNota(supabase, invoice.tenant_id, invoice.client_markbox),
+  ]);
+  const codigoVisible = codigoNotaEntrega(invoice.invoice_code, numbering);
 
   // Recibos de cobranza de la factura (SDD-0068) — con link al imprimible.
   const receipts = await listReceipts(supabase, { invoiceId: invoice.id });
@@ -153,10 +168,11 @@ export default async function InvoiceDetailPage({
   return (
     <div style={{ maxWidth: 1100 }}>
       {/* SDD-0688 · F16: la miga lleva al listado con objetivo de 44 px. */}
-      <Migas padre={{ etiqueta: "Facturación", href: "/studio/facturacion" }} actual={invoice.invoice_code} />
+      <Migas padre={{ etiqueta: "Facturación", href: "/studio/facturacion" }} actual={codigoVisible} />
 
       <InvoiceDetailClient
         invoice={invoice}
+        codigoVisible={codigoVisible}
         ivaOn={ivaOn}
         fiscalModuleEnabled={fiscal.fiscal_module_enabled}
         defaultIvaMode={fiscal.default_invoice_iva_mode}
@@ -193,9 +209,9 @@ export default async function InvoiceDetailPage({
             border: "1px solid var(--border)",
           }}
         >
-          {invoice.invoice_code}
+          {codigoVisible}
         </span>
-        <CopiarCodigo codigo={invoice.invoice_code} tipo="factura" />
+        <CopiarCodigo codigo={codigoVisible} tipo="nota de entrega" />
         <h1
           className="studio-display"
           style={{
@@ -240,7 +256,7 @@ export default async function InvoiceDetailPage({
                 textTransform: "uppercase",
               }}
             >
-              Total facturado
+              Total de la nota de entrega
             </div>
             <div
               style={{
@@ -372,12 +388,7 @@ export default async function InvoiceDetailPage({
           value={invoice.client_name}
           href={`/studio/clientes/${invoice.client_markbox}`}
         />
-        <FieldLink
-          label="Shipping Mark"
-          value={invoice.client_markbox}
-          href={`/studio/clientes/${invoice.client_markbox}`}
-          mono
-        />
+        <FieldShippingMark shipping={shippingMark} />
         {invoice.shipment_id ? (
           <FieldLink
             label="Embarque"
@@ -695,6 +706,56 @@ function Field({
         }}
       >
         {value}
+      </div>
+    </div>
+  );
+}
+
+function FieldShippingMark({ shipping }: { shipping: ShippingMarkDeNota }) {
+  const actual = shipping.actual?.trim() || null;
+  const difiere = actual !== null && !markboxCoincide(actual, shipping.caja);
+  const historial = shipping.anteriores.filter((h) => !markboxCoincide(h.markbox, shipping.caja));
+  return (
+    <div>
+      <div
+        style={{
+          font: "600 10.5px/1.3 var(--f-sans)",
+          color: "var(--ink-soft)",
+          letterSpacing: "0.08em",
+          textTransform: "uppercase",
+          marginBottom: 6,
+        }}
+      >
+        Shipping Mark
+      </div>
+      <div style={{ display: "grid", gap: 4 }}>
+        <Link
+          href={`/studio/clientes/${encodeURIComponent(actual ?? shipping.caja)}`}
+          className="studio-link-quiet"
+          style={{ font: "600 13px/1.3 var(--f-mono)" }}
+        >
+          {shipping.caja}
+        </Link>
+        {difiere && (
+          <div style={{ font: "500 12px/1.35 var(--f-sans)", color: "var(--ink-soft)" }}>
+            Debería usar:{" "}
+            <Link
+              href={`/studio/clientes/${encodeURIComponent(actual!)}`}
+              className="studio-link-quiet"
+              style={{ font: "600 12px/1.3 var(--f-mono)" }}
+            >
+              {actual}
+            </Link>
+          </div>
+        )}
+        {historial.length > 0 && (
+          <div style={{ font: "500 12px/1.35 var(--f-sans)", color: "var(--ink-soft)" }}>
+            Historial:{" "}
+            <span style={{ font: "600 12px/1.3 var(--f-mono)", color: "var(--ink)" }}>
+              {historial.map((h) => h.markbox).join(" · ")}
+            </span>
+          </div>
+        )}
       </div>
     </div>
   );

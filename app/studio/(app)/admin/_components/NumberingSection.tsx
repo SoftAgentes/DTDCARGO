@@ -1,19 +1,20 @@
 "use client";
 
 /**
- * NumberingSection — sección "Numeración & legal" del admin (SDD-0122).
+ * NumberingSection - sección "Numeración & legal" del admin (SDD-0122, SDD-0727).
  *
- * 2 tarjetas:
- *   1. Formatos de numeración → READ-ONLY. Los correlativos son legales y fijos
- *      por diseño (viven en RPCs); solo Facturas/Estimados muestran el próximo
- *      en vivo. Editarlos = spec fiscal dedicada.
- *   2. Leyendas legales en facturas → editable (pie + T&C), guardado en tenants.
+ * 3 tarjetas:
+ *   1. Numeración de notas de entrega → editable: prefijo (por defecto NT) y
+ *      relleno con ceros (1 a 6). El correlativo no lleva año.
+ *   2. Formatos de numeración → referencia; los correlativos viven en RPCs y
+ *      solo Notas de entrega/Estimados muestran el próximo en vivo.
+ *   3. Leyendas legales del documento → editable (pie + T&C), guardado en tenants.
  */
 
 import { useActionState, useEffect, useRef, useState } from "react";
 import { Badge } from "@/app/studio/_components/ui/Badge";
 import { useToast } from "@/app/studio/_components/ui/ToastProvider";
-import { updateLegalLegendsAction } from "../numbering-actions";
+import { updateInvoiceNumberingAction, updateLegalLegendsAction } from "../numbering-actions";
 import type { NumberingActionState, NumberingOverview } from "@/lib/studio/numbering-types";
 import { Aviso } from "@/app/studio/_components/ui/Aviso";
 
@@ -36,12 +37,15 @@ export function NumberingSection({ data }: { data: NumberingOverview }) {
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-      {/* 1. Formatos (read-only) */}
+      {/* 1. Numeración de notas de entrega (editable) */}
+      <NotaEntregaNumberingCard data={data} />
+
+      {/* 2. Formatos (read-only) */}
       <Card>
         <CardEyebrow>Formatos de numeración</CardEyebrow>
         <p style={{ font: "500 12px/1.5 var(--f-sans)", color: "var(--ink-soft)", margin: "0 0 14px", maxWidth: "72ch" }}>
-          Los correlativos son legales y fijos por diseño (se generan en la base de datos). Esta vista es de
-          solo lectura; cambiar un formato requiere una spec fiscal dedicada.
+          Los correlativos se generan en la base de datos. La nota de entrega se configura arriba; los
+          demás formatos son fijos por diseño y esta vista es de solo lectura.
         </p>
         <div style={{ display: "flex", flexDirection: "column", gap: "var(--s-2)" }}>
           {data.formats.map((f) => (
@@ -79,9 +83,9 @@ export function NumberingSection({ data }: { data: NumberingOverview }) {
         </div>
       </Card>
 
-      {/* 2. Leyendas legales (editable) */}
+      {/* 3. Leyendas legales (editable) */}
       <Card>
-        <CardEyebrow>Leyendas legales en facturas</CardEyebrow>
+        <CardEyebrow>Leyendas legales en notas de entrega</CardEyebrow>
         <form action={formAction} style={{ display: "flex", flexDirection: "column", gap: 14 }}>
           <div>
             <label className="studio-label" htmlFor="nl-footer">Texto de pie de página</label>
@@ -92,7 +96,7 @@ export function NumberingSection({ data }: { data: NumberingOverview }) {
               onChange={(e) => setFooter(e.target.value)}
               className="studio-input"
               rows={3}
-              placeholder="Razón social · RIF · Contribuyente especial · Resolución SENIAT … · Imprenta autorizada Nº …"
+              placeholder="Condiciones de entrega, notas de la operación…"
               style={{ marginTop: 6, resize: "vertical" }}
             />
           </div>
@@ -117,7 +121,7 @@ export function NumberingSection({ data }: { data: NumberingOverview }) {
           )}
 
           <p style={{ font: "500 11.5px/1.4 var(--f-sans)", color: "var(--ink-soft)", margin: 0 }}>
-            Estas leyendas se imprimirán en las facturas cuando el renderer de facturación las consuma.
+            Estas leyendas se imprimirán en las notas de entrega cuando el renderer de facturación las consuma.
           </p>
 
           <div style={{ display: "flex", justifyContent: "flex-end" }}>
@@ -128,6 +132,91 @@ export function NumberingSection({ data }: { data: NumberingOverview }) {
         </form>
       </Card>
     </div>
+  );
+}
+
+// ── Tarjeta de numeración de nota de entrega (SDD-0727) ──────
+function NotaEntregaNumberingCard({ data }: { data: NumberingOverview }) {
+  const toast = useToast();
+  const [state, formAction, isPending] = useActionState(updateInvoiceNumberingAction, INITIAL);
+  const handled = useRef<NumberingActionState | null>(null);
+  useEffect(() => {
+    if (state?.ok && handled.current !== state) {
+      handled.current = state;
+      toast.success("Numeración de notas de entrega guardada");
+    }
+  }, [state, toast]);
+
+  const [prefix, setPrefix] = useState(data.notasEntrega.prefix);
+  const [padding, setPadding] = useState(String(data.notasEntrega.padding));
+
+  return (
+    <Card>
+      <CardEyebrow>Numeración de notas de entrega</CardEyebrow>
+      <p style={{ font: "500 12px/1.5 var(--f-sans)", color: "var(--ink-soft)", margin: "0 0 14px", maxWidth: "72ch" }}>
+        El correlativo de la nota de entrega no lleva año. Cambia el prefijo (por defecto NT) y cuántos
+        dígitos se rellenan con ceros; las notas ya emitidas conservan su número.
+      </p>
+      <form action={formAction} style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 12 }}>
+          <div>
+            <label className="studio-label" htmlFor="nt-prefix">Prefijo</label>
+            <input
+              id="nt-prefix"
+              name="prefix"
+              value={prefix}
+              onChange={(e) => setPrefix(e.target.value.toUpperCase().slice(0, 8))}
+              className="studio-input studio-input-mono"
+              maxLength={8}
+              autoComplete="off"
+              placeholder="NT"
+              style={{ marginTop: 6 }}
+            />
+          </div>
+          <div>
+            <label className="studio-label" htmlFor="nt-padding">Relleno con ceros</label>
+            <select
+              id="nt-padding"
+              name="padding"
+              value={padding}
+              onChange={(e) => setPadding(e.target.value)}
+              className="studio-input"
+              style={{ marginTop: 6 }}
+            >
+              {[1, 2, 3, 4, 5, 6].map((n) => (
+                <option key={n} value={String(n)}>
+                  {n === 1 ? "Sin ceros (1)" : `${n} dígitos (${"0".repeat(n - 1)}1)`}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+          <span style={{ font: "500 12px/1.4 var(--f-sans)", color: "var(--ink-soft)" }}>
+            Próximo código:
+          </span>
+          {data.proximoNotaEntrega ? (
+            <code style={{ font: "800 14px/1.4 var(--f-mono)", color: "var(--ink)" }}>
+              {data.proximoNotaEntrega}
+            </code>
+          ) : (
+            <Badge tone="neutral" size="sm">No disponible</Badge>
+          )}
+          <span style={{ font: "500 12px/1.4 var(--f-sans)", color: "var(--ink-soft)" }}>
+            · las notas viejas F-AAAA-NNNN se muestran como {data.notasEntrega.prefix}-NNNN.
+          </span>
+        </div>
+
+        {state?.error && <Aviso tono="error">{state.error}</Aviso>}
+
+        <div style={{ display: "flex", justifyContent: "flex-end" }}>
+          <button type="submit" className="studio-btn studio-btn-primary" disabled={isPending}>
+            {isPending ? "Guardando…" : "Guardar numeración"}
+          </button>
+        </div>
+      </form>
+    </Card>
   );
 }
 

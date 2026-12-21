@@ -148,14 +148,14 @@ export function InvoiceDrawer({
     if (!state.ok) return;
     if (mode === "create" && state.createdCode) {
       const code = state.createdCode;
-      toast.success(`Factura ${code} creada`, {
+      toast.success(`Nota de entrega ${code} creada`, {
         link: { href: `/studio/facturacion/${code}`, label: "Abrir detalle" },
       });
       router.push(
         `/studio/facturacion?highlight=${encodeURIComponent(code)}&hl-tone=warm`,
       );
     } else if (mode === "edit" && invoice) {
-      toast.success(`Factura ${invoice.invoice_code} actualizada`);
+      toast.success(`Nota de entrega ${invoice.invoice_code} actualizada`);
     }
     onClose();
   }, [state.ok, state.createdCode, mode, invoice, router, toast, onClose]);
@@ -195,7 +195,7 @@ export function InvoiceDrawer({
 
   const linesJson = JSON.stringify(draftToLines(lines));
 
-  const title = mode === "create" ? "Nueva factura" : "Editar factura";
+  const title = mode === "create" ? "Nueva nota de entrega" : "Editar nota de entrega";
 
   const panelRef = useRef<HTMLElement>(null);
   useDialogA11y(panelRef, { onClose, pending: isPending || isDeleting });
@@ -476,7 +476,7 @@ export function InvoiceDrawer({
           {fiscalModuleEnabled && (
             <div>
               <label className="studio-label" htmlFor="ivd-ivamode">
-                IVA de esta factura
+                IVA de esta nota de entrega
               </label>
               <select
                 id="ivd-ivamode"
@@ -720,7 +720,7 @@ export function InvoiceDrawer({
                     textTransform: "uppercase",
                   }}
                 >
-                  Total a facturar
+                  Total de la nota de entrega
                 </div>
                 <div
                   style={{
@@ -786,7 +786,7 @@ export function InvoiceDrawer({
                       startDelete(async () => {
                         const result = await softDeleteInvoice(invoice.id);
                         if (result.ok) {
-                          toast.info(`Factura ${invoice.invoice_code} eliminada`);
+                          toast.info(`Nota de entrega ${invoice.invoice_code} eliminada`);
                           router.push("/studio/facturacion");
                           onClose();
                         }

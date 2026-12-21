@@ -353,6 +353,10 @@ const nextConfig: NextConfig = {
     // como data-URI leído de `public/brand/` por fs → trazarlo para prod (si el
     // fs falla, el reporte degrada al wordmark de texto, sin romper).
     "/api/studio/bitacora/export": ["./public/brand/**"],
+    // SDD-0727: el PDF de la nota de entrega lee el logo oficial por fs desde
+    // `public/brand/` → trazarlo para que viaje en el bundle de cada ruta.
+    "/studio/facturacion/[code]/pdf": ["./public/brand/dtdcargo-isologo-primary.png"],
+    "/portal/facturas/[code]/pdf": ["./public/brand/dtdcargo-isologo-primary.png"],
     // Packing list pre-llenado del proveedor (SDD-0602): el GET lee la plantilla
     // de `public/templates/` por fs → trazarla para prod.
     "/p/[token]/packlist": ["./public/templates/dtd-packing-list-invoice.xlsx"],

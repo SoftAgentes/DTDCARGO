@@ -43,7 +43,7 @@ export function StudioInvoicePaymentReports({
   cashAccounts?: CashAccountOption[];
   invoiceContext?: { currency: string; fxRate: number | null };
 }) {
-  if (items === null) return <Aviso tono="error">No pudimos consultar los reportes de pago. Actualiza la factura antes de resolver un reporte.</Aviso>;
+  if (items === null) return <Aviso tono="error">No pudimos consultar los reportes de pago. Actualiza la nota de entrega antes de resolver un reporte.</Aviso>;
   if (items.length === 0) return null;
 
   return (
@@ -183,7 +183,7 @@ function ReportRow({ item, first, cashAccounts, invoiceContext }: {
         )}
       </div>
 
-      <p className="studio-label">{equivalent?.ok ? <>Equivalente: {fmtMontoEnMoneda(equivalent.usdSaldo, "USD")} {report.currency === "USD" || report.currency === "USDT" ? "a razón de 1:1" : "con la tasa de la factura"}. </> : <>Sin equivalente disponible en USD; revisa la moneda y la tasa de la factura. </>}Al confirmar se conserva el monto y la moneda del reporte guardado. No se convierte otra vez ni se aplica entre monedas.</p>
+      <p className="studio-label">{equivalent?.ok ? <>Equivalente: {fmtMontoEnMoneda(equivalent.usdSaldo, "USD")} {report.currency === "USD" || report.currency === "USDT" ? "a razón de 1:1" : "con la tasa de la nota de entrega"}. </> : <>Sin equivalente disponible en USD; revisa la moneda y la tasa de la nota de entrega. </>}Al confirmar se conserva el monto y la moneda del reporte guardado. No se convierte otra vez ni se aplica entre monedas.</p>
       {report.note ? (
         <p
           style={{
@@ -238,10 +238,10 @@ function ReportRow({ item, first, cashAccounts, invoiceContext }: {
       {!selection && state.error ? <Aviso tono="error" compacto>{state.error}</Aviso> : null}
       <ConfirmDialog open={selection !== null}
         title={selection === "confirmado" ? "Confirmar pago" : "Rechazar reporte de pago"}
-        message={"Factura " + report.invoiceCode + " · " + report.currency + " " + fmtAmount(report.amount) + ". "
+        message={"Nota de entrega " + report.invoiceCode + " · " + report.currency + " " + fmtAmount(report.amount) + ". "
           + (selection === "confirmado"
             ? "Se creará el recibo de cobro en " + (cashAccount ? cashAccount.code + " · " + cashAccount.name : "la cuenta elegida")
-              + " y el monto se agregará al pago de la factura. No lo registres también en Cobranzas. El comprobante y el motivo quedarán en el historial."
+              + " y el monto se agregará al pago de la nota de entrega. No lo registres también en Cobranzas. El comprobante y el motivo quedarán en el historial."
             : "El reporte se conservará como rechazado, sin modificar el saldo. La nota del cliente y el comprobante permanecerán.")
           + (state.uncertain && attempt ? " Motivo conservado: " + attempt.reason : "")}
         danger={selection === "rechazado"} initialFocus="safe"
