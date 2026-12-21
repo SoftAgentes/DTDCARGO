@@ -70,3 +70,7 @@
 
 - Soporte sigue apagado; este cambio no activa flags ni toca producción.
 - SQL sin tocar: las tres migraciones quedan intactas.
+
+## Integración de 0584 (21 de diciembre)
+
+La lectura de producción verificó la fila 20261217134021, MD5 c1379a49dd4bae74c326a29a0faed5bb, 39317 bytes y las 20 funciones. El cierre combinado deja cero esperas y cero declaraciones de degradación. Las cifras de validación de la tabla corresponden al cierre de las tres migraciones (revalidado tras incluir 0584).
