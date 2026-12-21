@@ -38,7 +38,7 @@ Feedback de diseño de Sam el 2026-12-21 sobre `/studio/facturacion/F-2026-0016`
 - `FacturaDocument` se rediseña: encabezado con el logo oficial (`public/brand/dtdcargo-isologo-primary.png`) y «DTD Cargo», bloque derecho «Nota de entrega» + código visible, estado, grilla de cliente/envío, tabla y totales modernos.
 - **Código visible consistente e inmutable:** detalle, listado, PDF del Studio, PDF del Portal y Portal (lista/detalle) muestran el mismo `invoice_code` guardado, sin derivarlo con la configuración vigente. El PDF no recalcula el código con defaults.
 - Búsqueda del listado del Studio: filtra por `invoice_code` y acepta tanto los históricos `F-YYYY-NNNN` como los nuevos `NT-NNNN` (sin confundir años).
-- El PDF no imprime razón social, RIF del emisor, RIF/Cédula ni domicilio fiscal del cliente. `lineasDeEmisor` se conserva solo para el estado de cuenta. **El retiro de RIF/razón social del PDF queda como decisión de producto pendiente del OK explícito de Sam/contador; no se amplía ni se revierte ahora el alcance fiscal.**
+- El PDF no imprime razón social, RIF del emisor, RIF/Cédula ni domicilio fiscal del cliente. `lineasDeEmisor` se conserva solo para el estado de cuenta. **Decisión fiscal aprobada por Sam el 2026-12-21:** la nota de entrega es un documento **no fiscal**; se mantiene el rediseño sin razón social/RIF del emisor ni datos fiscales del cliente en el PDF.
 - Textos del PDF y del detalle/listado/drawer del Studio: «nota de entrega» en lugar de «factura» («Total de la nota de entrega», «Emitir nota de entrega», «Nota de entrega anulada», pie y notas de control). Los nombres de tabla, ruta `/studio/facturacion`, correos y el resto de pantallas del Portal no se renombran en esta entrega.
 - El nombre del archivo descargado es `nota-entrega-<código>.pdf` en Studio y Portal. El PDF del Portal usa la misma plantilla y el código inmutable de la factura.
 - El logo se traza en `outputFileTracingIncludes` para las dos rutas de PDF.
@@ -54,7 +54,7 @@ Feedback de diseño de Sam el 2026-12-21 sobre `/studio/facturacion/F-2026-0016`
 
 - La lectura del historial usa la RLS de `client_markbox_history` en Studio; en Portal se lee con admin solo después de resolver el principal y acotado al tenant del principal.
 - No se leen ni escriben filas de producción en esta tarea. La migración 0601 queda declarada como pendiente en `migrations-baseline.json` con sus degradaciones.
-- Decisión fiscal pendiente: quitar RIF y razón social del PDF (y RIF/Cédula/domicilio fiscal del cliente) se mantiene tal como está en la rama, pero requiere el OK explícito de Sam/contador para considerarse aprobado como alcance de producto.
+- **Decisión fiscal aprobada por Sam el 2026-12-21:** la nota de entrega queda como documento no fiscal, sin razón social/RIF del emisor ni RIF/Cédula/domicilio fiscal del cliente en el PDF, tal como está el rediseño de la rama. No es una decisión pendiente.
 
 ## Allowlist exacta
 
@@ -99,7 +99,7 @@ Feedback de diseño de Sam el 2026-12-21 sobre `/studio/facturacion/F-2026-0016`
 1. `next_invoice_code` devuelve `NT-0017` tras `F-2026-0016`; con prefijo `ND` y relleno 2 devuelve `ND-17`; ignora los códigos demo `F-2026-D01..D05`.
 2. La RPC de configuración valida admin activo del tenant indicado, audita el cambio y rechaza prefijos/rellenos inválidos; un admin multi-tenant no edita un tenant ajeno.
 3. El código visible es inmutable: cambiar prefijo/relleno no altera una nota emitida; `F-2025-0007` y `F-2026-0007` no colisionan; `F-2026-0016` sigue `F-2026-0016` y `NT-0017` sigue `NT-0017` en detalle, listado, PDF Studio y PDF Portal.
-4. El PDF renderiza con el logo oficial, dice «Nota de entrega», usa el código guardado sin recalcularlo y no contiene razón social, RIF ni domicilio fiscal (alcance fiscal pendiente del OK explícito de Sam/contador).
+4. El PDF renderiza con el logo oficial, dice «Nota de entrega», usa el código guardado sin recalcularlo y no contiene razón social, RIF ni domicilio fiscal (decisión fiscal aprobada por Sam el 2026-12-21: documento no fiscal).
 5. El detalle y el PDF muestran `DTD-8221` (caja), `Debería usar: DTD-9001` y el historial de Shipping Mark sin repetir la caja.
 6. Las pruebas focales, el typecheck, el lint y los gates documentales pasan; `pnpm verify` se reporta con su resultado real.
 
@@ -107,4 +107,4 @@ Feedback de diseño de Sam el 2026-12-21 sobre `/studio/facturacion/F-2026-0016`
 
 - Renombrar las pantallas del Portal, correos, asientos y módulos que aún dicen «factura»; la tabla `invoices` y la ruta `/studio/facturacion` se conservan.
 - Fusionar los códigos de Shipping Mark de las tres migraciones (JJJ/8/9).
-- Aplicar la 0601 en producción: requiere OK nominal y el runbook de migraciones.
+- Aplicar la 0601 en producción: Sam dio OK nominal el 2026-12-21 para aplicarla cuando la PR termine la revisión; la aplicación la coordina el Director con el runbook de migraciones (el Worker no la aplica ni fusiona la PR).

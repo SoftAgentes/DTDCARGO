@@ -5,7 +5,7 @@
 - **Rama:** `codex/facturacion-nota-entrega-1221`, publicada en `origin`; PR #923 a `main` abierta y sin fusionar.
 - **Base:** `origin/main` `769397455ef3` (merge de #920 con `precioManual`); base original `fe5837bf0f396c221c53784eda7199ebe506f986`.
 - **SDD:** `docs/specs/0728-nota-entrega-numeracion/spec.md` (renumerada desde 0727 por la PR #921).
-- **Estado:** corrección de la revisión independiente aplicada en la rama (PR #923), sin fusionar. **Migración `0601_nota_entrega_numeracion` PENDIENTE DE APLICAR: no fusionar la PR hasta que Sam dé su OK nominal y se aplique con el runbook, igual que #921.** Quitar RIF/razón social del PDF sigue como decisión fiscal pendiente del OK explícito de Sam/contador.
+- **Estado:** corrección de la revisión independiente aplicada y `origin/main` `91560a853` (#922) incorporado en la rama (PR #923), sin fusionar. Sam aprobó el 2026-12-21 la decisión fiscal del PDF (nota de entrega no fiscal, sin razón social/RIF del emisor ni datos fiscales del cliente) y dio OK nominal para aplicar `0601_nota_entrega_numeracion` cuando la PR termine la revisión. **La migración 0601 SIGUE PENDIENTE DE APLICAR en producción: no la aplica el Worker, no se fusiona la PR hasta que el Director coordine la aplicación con el runbook, igual que #921.**
 
 ## OBJETIVO ORIGINAL
 
@@ -27,7 +27,7 @@ Atender el feedback de diseño de `/studio/facturacion/F-2026-0016`:
 
 ### Documento y pantallas
 
-- `FacturaDocument` rediseñado: encabezado con el logo oficial (`public/brand/dtdcargo-isologo-primary.png`) y «DTD Cargo», bloque «Nota de entrega» + código visible inmutable, estado, tarjetas de cliente/envío, tabla y totales modernos. Sin razón social, RIF del emisor, RIF/Cédula ni domicilio fiscal del cliente (alcance fiscal pendiente del OK explícito de Sam/contador).
+- `FacturaDocument` rediseñado: encabezado con el logo oficial (`public/brand/dtdcargo-isologo-primary.png`) y «DTD Cargo», bloque «Nota de entrega» + código visible inmutable, estado, tarjetas de cliente/envío, tabla y totales modernos. Sin razón social, RIF del emisor, RIF/Cédula ni domicilio fiscal del cliente (decisión fiscal aprobada por Sam el 2026-12-21: nota de entrega no fiscal).
 - El código visible es el `invoice_code` guardado, igual en detalle, listado, PDF del Studio, PDF del Portal y Portal (lista/detalle); el PDF no llama a `codigoNotaEntrega` ni usa defaults. La búsqueda del listado del Studio acepta tanto `F-YYYY-NNNN` como `NT-NNNN`.
 - El PDF del Studio y el del Portal usan la misma plantilla y descargan `nota-entrega-<código>.pdf`; el logo queda trazado en `outputFileTracingIncludes` para ambas rutas.
 - Detalle, listado, drawer y avisos del flujo de Facturación del Studio usan «nota de entrega» en lugar de «factura» («Total de la nota de entrega», «Emitir nota de entrega», «Nota de entrega anulada», etc.).
@@ -53,7 +53,9 @@ Atender el feedback de diseño de `/studio/facturacion/F-2026-0016`:
 - `7efeba8e9` — `chore(studio): SDD-0728 - renumerar spec desde 0727 y migracion a 0601`.
 - `6f3b4a4c6` — merge de `origin/main` `769397455` (PR #920, `precioManual`).
 - `a3fb183ed` — `docs(studio): SDD-0728 - handoff de PR 923 y migracion 0601 pendiente`.
-- Commit de corrección de revisión independiente y commit que contiene este documento — handoff final.
+- `3962dd46c` — `fix(studio): SDD-0728 - codigo de nota inmutable, demos excluidos y tenant explicito` (corrección de revisión independiente).
+- `c2d62a8eb` — merge de `origin/main` `91560a853` (PR #922, gobernanza y vía rápida de CI).
+- Commit que contiene este documento — handoff final.
 
 ## PR / BRANCH
 
@@ -63,9 +65,9 @@ Atender el feedback de diseño de `/studio/facturacion/F-2026-0016`:
 
 ## PENDIENTES DE ESTA TAREA
 
-- **NO fusionar la PR #923 hasta que Sam dé su OK nominal y se aplique `0601_nota_entrega_numeracion` en producción con el runbook de migraciones**, igual que #921. Después de aplicarla, sellar y retirar la espera/declaraciones.
+- Sam dio **OK nominal el 2026-12-21** para aplicar `0601_nota_entrega_numeracion` cuando la PR termine la revisión; **el Worker no la aplica ni fusiona**, eso lo coordina el Director con el runbook y acceso al VPS. Después de aplicarla, sellar y retirar la espera/declaraciones.
 - Revisión independiente (carril con revisión previa) y CI verde en la cabeza exacta: a cargo del Director/Sam; el revisor verifica esta corrección.
-- **Decisión fiscal pendiente:** quitar RIF/razón social del PDF (y RIF/Cédula/domicilio del cliente) queda como decisión de producto pendiente del OK explícito de Sam/contador; no se amplía ni se revierte el alcance fiscal en esta corrección.
+- **Decisión fiscal aprobada por Sam el 2026-12-21:** la nota de entrega es un documento no fiscal, sin razón social/RIF del emisor ni RIF/Cédula/domicilio fiscal del cliente en el PDF. Ya no está pendiente.
 - Después de aplicar, confirmar en producción que la siguiente nota nace `NT-0017` y que el PDF se ve con el logo.
 
 ## FUERA DE ALCANCE DETECTADO
@@ -76,4 +78,4 @@ Atender el feedback de diseño de `/studio/facturacion/F-2026-0016`:
 
 ## HANDOFF AL DIRECTOR
 
-PR #923 abierta sin fusionar: lanzar la revisión independiente (carril con revisión previa) y **no fusionar hasta el OK nominal de Sam y la aplicación de `0601_nota_entrega_numeracion` con el runbook**; después de aplicar, sellar y retirar la espera/declaraciones. Ownership liberado al cerrar la escritura; worktree y rama se conservan.
+PR #923 abierta sin fusionar, con `origin/main` `91560a853` (#922) incorporado: lanzar la revisión independiente (carril con revisión previa; el clasificador debe dar modo completo por tocar facturación y migración) y **no fusionar hasta aplicar `0601_nota_entrega_numeracion` con el runbook**, para lo cual Sam ya dio OK nominal el 2026-12-21. La decisión fiscal del PDF quedó aprobada por Sam el 2026-12-21 (documento no fiscal). Ownership liberado al cerrar la escritura; worktree y rama se conservan.

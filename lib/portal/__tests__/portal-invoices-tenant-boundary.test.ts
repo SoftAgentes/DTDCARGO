@@ -427,8 +427,8 @@ describe("SDD-0462 · PDF de la factura", () => {
       cuentas: Array<{ accountNumber: string }>;
     };
     expect(emisor.tradeName).toBe("Empresa sintética T1");
-    // SDD-0728: la nota de entrega no imprime RIF del emisor (alcance fiscal
-    // pendiente del OK explícito de Sam/contador; por ahora queda vacío).
+    // SDD-0728: la nota de entrega es un documento no fiscal aprobado por Sam
+    // el 2026-12-21; no imprime RIF del emisor (queda vacío).
     expect(emisor.rif).toBe("");
     expect(emisor.cuentas.map((cuenta) => cuenta.accountNumber)).toEqual(["0001-T1"]);
     expect((props.invoice as Row).clientMarkbox).toBe(MARK);
