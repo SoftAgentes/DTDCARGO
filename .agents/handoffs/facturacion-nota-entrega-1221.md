@@ -45,6 +45,7 @@ Atender el feedback de diseño de `/studio/facturacion/F-2026-0016`:
 - **PASÓ** `node scripts/tests/migrations-lock.node.mjs`: 23 pruebas; `migrations-lock` reporta 573 selladas (mayor 0599), 1 espera sin sellar (`0601_nota_entrega_numeracion`) y 0 nuevas sin sellar.
 - **CONVIVENCIA CON #920 VERIFICADA** — merge de `origin/main` `769397455` (precio editable `precioManual`): `InvoiceDrawer` conserva el precio editable por carga y los textos de nota de entrega; `factura-pdf.tsx` y la numeración usan `unitPrice` y totales guardados sin recalcular. Pruebas focales de `precioManual` en verde.
 - **NO EJECUTADO** `pnpm verify` completo (por instrucción del encargo): no se corrieron Vitest completo, SQL/schema-rebuild, build ni e2e; no se tocó producción.
+- **Corrección CI shard Unitarios (2/3) de la PR #923:** el `$preflight$` de 0601 contenía `alter table` (el gate `infra/ops/tests/migraciones.test.mjs` exige que el preflight sea solo lectura); se movieron las restricciones a un bloque `do $constraints$` fuera del preflight. Además `claridad-t5e-contract.test.ts` exige `actual={invoice.invoice_code}` en la miga del detalle; se dejó el `invoice_code` inmutable directo en `Migas`. PASÓ `infra/ops/tests/migraciones.test.mjs` + `claridad-t5e-contract.test.ts` (59 pruebas), focal de numeración/PDF/Portal/facturación (8 archivos, 133 pruebas), ESLint focal y `tsc --noEmit`.
 
 ## COMMITS
 

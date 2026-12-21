@@ -17,6 +17,18 @@ alter table public.tenants
 
 do $preflight$
 begin
+  if to_regprocedure(
+    'public.append_audit_event(uuid,text,uuid,text,uuid,text,text,text,text,jsonb,jsonb,jsonb,text,integer,text)'
+  ) is null then
+    raise exception '0601 requiere append_audit_event de Corte B1';
+  end if;
+end
+$preflight$;
+
+-- Restricciones de formato del prefijo y rango del relleno. Van fuera del
+-- $preflight$ (que es solo lectura) para que el preflight extraído no escriba.
+do $constraints$
+begin
   if not exists (
     select 1 from pg_constraint
     where conname = 'tenants_invoice_code_prefix_format'
@@ -36,14 +48,8 @@ begin
       add constraint tenants_invoice_code_padding_range
       check (invoice_code_padding between 1 and 6);
   end if;
-
-  if to_regprocedure(
-    'public.append_audit_event(uuid,text,uuid,text,uuid,text,text,text,text,jsonb,jsonb,jsonb,text,integer,text)'
-  ) is null then
-    raise exception '0601 requiere append_audit_event de Corte B1';
-  end if;
 end
-$preflight$;
+$constraints$;
 
 -- Próximo código: prefijo de la empresa + guion + correlativo sin año.
 -- El consecutivo mira TODOS los códigos numéricos del tenant (incluidos los

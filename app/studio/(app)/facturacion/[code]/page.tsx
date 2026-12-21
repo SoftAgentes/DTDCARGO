@@ -168,7 +168,7 @@ export default async function InvoiceDetailPage({
   return (
     <div style={{ maxWidth: 1100 }}>
       {/* SDD-0688 · F16: la miga lleva al listado con objetivo de 44 px. */}
-      <Migas padre={{ etiqueta: "Facturación", href: "/studio/facturacion" }} actual={codigoVisible} />
+      <Migas padre={{ etiqueta: "Facturación", href: "/studio/facturacion" }} actual={invoice.invoice_code} />
 
       <InvoiceDetailClient
         invoice={invoice}
