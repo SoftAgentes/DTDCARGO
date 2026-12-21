@@ -34,7 +34,7 @@ Implementar el registro manual de seguimiento por contenedor/consolidado: fechas
 
 - PR abierta: `https://github.com/SoftAgentes/DTDCARGO/pull/912` (rama publicada `SoftAgentes/traking`).
 - Imagen de prueba del head `245f33c5c4a4`: workflow `build-image-prueba` PASÓ (`prueba-sha-245f33c5c4a821ac793c3724008d1752c0865919`).
-- Migración `0598` aplicada en `dtd-cargo-staging` el 2026-12-21T06:19:40Z: lectura previa PASÓ, apply COMMIT y verificación PASÓ; md5 del blob `987230b5936325caea96109c07d96660`, bytes 4736, md5 de `aplicar.sql` `3f7b9b05b485a8d46c878a755e8e4318`; evidencia `/srv/ops/evidencias/apply-0576-dtd-cargo-staging-20261221T061939Z`.
+- La migración se renumeró a `0598_consolidation_tracking_plans` y la SDD a `0721` tras fusionar `origin/main` (que ya ocupaba SDD-0720 y migraciones 0576-0597). El ensayo previo en staging con el nombre 0576 quedó obsoleto y debe repetirse con 0598 antes de producción; su evidencia histórica es `/srv/ops/evidencias/apply-0576-dtd-cargo-staging-20261221T061939Z`.
 - `desplegar-prueba.sh` activó la imagen y reportó web sana; su smoke por defecto (IP 127.0.0.1) respondió 404/403. La comprobación directa contra el origen del VPS (IP 217.216.54.70) dio `/` 200 con clave, `/studio/login` 200 con clave, `/portal` 307 y `auth/v1/health` 401 sin apikey; el contenedor web respondió 200 internamente.
 - La prueba de privacidad del Portal y de la lógica del plan está cubierta por los tests focalizados y el HTTP de staging; no se creó un usuario cliente real para un smoke manual adicional.
 
