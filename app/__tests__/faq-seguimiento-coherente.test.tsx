@@ -69,7 +69,9 @@ describe("cinco FAQ y el interruptor único", () => {
       } else expect(actual.FAQS[i]).toEqual(faq);
     }
     const flagReal = readFileSync(join(process.cwd(), "lib/portal/tracking-en-construccion.ts"), "utf8");
-    expect(flagReal).toMatch(/export const TRACKING_EN_CONSTRUCCION: boolean = true;/);
+    // SDD-0730 (2026-12-21): el seguimiento del Portal queda vigente y el
+    // interruptor global se apagó; las respuestas apagadas son las activas.
+    expect(flagReal).toMatch(/export const TRACKING_EN_CONSTRUCCION: boolean = false;/);
   });
 });
 

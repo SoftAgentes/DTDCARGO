@@ -110,6 +110,27 @@ export function groupTrackByContainer(
   );
 }
 
+/**
+ * SDD-0730 - aplica la ETA del plan manual publicado a cada grupo del
+ * seguimiento. `etaByShipment` solo trae entradas de envíos cuyo contenedor
+ * tiene un plan publicado y aplicable; un valor `null` (fecha vencida o puerto
+ * ya ocurrido) reemplaza la ETA del zarpe por "sin fecha" en vez de dejar una
+ * fecha vieja. Los envíos sin entrada conservan exactamente la ETA anterior.
+ */
+export function applyPlanEtaToGroups(
+  groups: TrackGroup[],
+  etaByShipment: Readonly<Record<string, string | null | undefined>>,
+): TrackGroup[] {
+  return groups.map((group) => {
+    for (const item of group.items) {
+      if (Object.prototype.hasOwnProperty.call(etaByShipment, item.id)) {
+        return { ...group, eta: etaByShipment[item.id] ?? null };
+      }
+    }
+    return group;
+  });
+}
+
 function minProgress(items: TrackItem[]): number {
   return items.reduce((min, t) => (t.progress < min ? t.progress : min), 100);
 }

@@ -73,4 +73,58 @@ describe("SDD-0721 · seguimiento del cliente desde el plan manual", () => {
       estimarSeguimientoManual({ plan, status: "in_transit", service: "transporte_terrestre" }),
     ).toBeNull();
   });
+
+  it("SDD-0730 · aplica el plan publicado antes del zarpe (recepción en China y consolidando)", () => {
+    for (const status of ["in_warehouse", "consolidating"] as const) {
+      const r = estimarSeguimientoManual({
+        plan,
+        status,
+        service: "consolidado_lcl",
+        ahoraIso: "2026-11-20T12:00:00Z",
+      });
+      expect(r, status).not.toBeNull();
+      expect(r?.fuente).toBe("manual");
+      expect(r?.puertoReal).toBe(false);
+      expect(r?.etaPuertoIso).toBe("2026-12-25T12:00:00.000Z");
+      expect(r?.porEtapa.shipped).toBe("2026-12-01T12:00:00.000Z");
+      expect(r?.porEtapa.in_transit).toBe("2026-12-01T12:00:00.000Z");
+      expect(r?.porEtapa.in_customs).toBe("2026-12-25T12:00:00.000Z");
+      expect(r?.entregaIso).toBe("2027-01-08T12:00:00.000Z");
+      // No se inventan fechas para etapas que el plan no define.
+      expect(r?.porEtapa.consolidating).toBeUndefined();
+      expect(r?.porEtapa.in_warehouse).toBeUndefined();
+    }
+  });
+
+  it("SDD-0730 · un plan sin publicar no cambia las fechas antes del zarpe", () => {
+    expect(
+      estimarSeguimientoManual({
+        plan: { ...plan, published: false },
+        status: "in_warehouse",
+        service: "consolidado_lcl",
+      }),
+    ).toBeNull();
+  });
+
+  it("SDD-0730 · antes del zarpe respeta hitos reales y no confirma fechas vencidas", () => {
+    const conHito = estimarSeguimientoManual({
+      plan,
+      status: "consolidating",
+      service: "consolidado_lcl",
+      stepDates: { in_warehouse: "2026-11-18T12:00:00Z" },
+      ahoraIso: "2026-11-20T12:00:00Z",
+    });
+    expect(conHito?.porEtapa.in_warehouse).toBeUndefined();
+
+    const vencido = estimarSeguimientoManual({
+      plan,
+      status: "in_warehouse",
+      service: "consolidado_lcl",
+      ahoraIso: "2026-12-21T12:00:00Z",
+    });
+    expect(vencido?.etaPuertoIso).toBe("2026-12-25T12:00:00.000Z");
+    expect(vencido?.vencidas).toContain("shipped");
+    expect(vencido?.vencidas).toContain("in_transit");
+    expect(vencido?.porEtapa.shipped).toBeUndefined();
+  });
 });

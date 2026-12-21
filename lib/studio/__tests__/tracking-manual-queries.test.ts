@@ -3,8 +3,10 @@ import { describe, expect, it, vi } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
   getPublishedTrackingPlanForShipment,
+  listPublishedTrackingPlansForShipments,
   saveTrackingPlanRow,
 } from "@/lib/studio/tracking-manual-queries";
+import { portalDouble, TENANT_A, TENANT_B } from "@/lib/portal/__tests__/portal-tenant-double";
 import type { TrackingPlan, TrackingPlanWithMeta } from "@/lib/studio/tracking-manual";
 
 const TENANT = "10000000-0000-4000-8000-000000000001";
@@ -100,6 +102,77 @@ describe("SDD-0721 · consultas del plan manual", () => {
     expect(plan?.ops).toContain(`eq:tenant_id=${TENANT}`);
     expect(plan?.ops).toContain(`eq:consolidation_id=${CONSOLIDATION}`);
     expect(plan?.ops).toContain("eq:published=true");
+  });
+
+  it("SDD-0730 · el lote devuelve el plan publicado por envío y respeta tenant, publicación y pertenencia", async () => {
+    const SHIP_A = "40000000-0000-4000-8000-0000000000a1";
+    const SHIP_B = "40000000-0000-4000-8000-0000000000b2";
+    const SHIP_AJENO = "40000000-0000-4000-8000-0000000000c3";
+    const CONS_A = "30000000-0000-4000-8000-0000000000a1";
+    const CONS_B = "30000000-0000-4000-8000-0000000000b2";
+    const planRow = (over: Record<string, unknown> = {}) => ({
+      id: "50000000-0000-4000-8000-000000000001",
+      tenant_id: TENANT_A,
+      consolidation_id: CONS_A,
+      departure_date: PLAN.departureDate,
+      transit_days: PLAN.transitDays,
+      arrival_date: PLAN.arrivalDate,
+      customs_days: PLAN.customsDays,
+      warehouse_days: PLAN.warehouseDays,
+      delivery_days: PLAN.deliveryDays,
+      published: true,
+      updated_by: null,
+      created_at: "2026-12-21T00:00:00Z",
+      updated_at: "2026-12-21T00:00:00Z",
+      ...over,
+    });
+    const double = portalDouble({
+      tables: {
+        consolidation_items: [
+          { shipment_id: SHIP_A, consolidation_id: CONS_A, created_at: "2026-12-20T00:00:00Z" },
+          { shipment_id: SHIP_B, consolidation_id: CONS_B, created_at: "2026-12-20T00:00:00Z" },
+          { shipment_id: SHIP_AJENO, consolidation_id: CONS_A, created_at: "2026-12-20T00:00:00Z" },
+        ],
+        consolidations: [
+          { id: CONS_A, tenant_id: TENANT_A, deleted_at: null },
+          { id: CONS_B, tenant_id: TENANT_A, deleted_at: null },
+        ],
+        consolidation_tracking_plans: [
+          planRow(),
+          // Sin publicar: no se usa.
+          planRow({
+            id: "50000000-0000-4000-8000-000000000002",
+            consolidation_id: CONS_B,
+            published: false,
+            arrival_date: "2099-01-01",
+          }),
+          // Otro tenant con el mismo id de consolidación: no se usa.
+          planRow({
+            id: "50000000-0000-4000-8000-000000000003",
+            tenant_id: TENANT_B,
+            arrival_date: "2099-02-02",
+          }),
+        ],
+      },
+    });
+
+    const result = await listPublishedTrackingPlansForShipments(double.db, [SHIP_A, SHIP_B]);
+
+    expect(Object.keys(result)).toEqual([SHIP_A]);
+    expect(result[SHIP_A]).toEqual({ ...PLAN, updatedAt: ROW.updated_at });
+    expect(result[SHIP_B]).toBeUndefined();
+    expect(result[SHIP_AJENO]).toBeUndefined();
+    // No viajan identificadores del contenedor ni el plan de otro tenant.
+    expect(JSON.stringify(result)).not.toContain(CONS_A);
+    expect(JSON.stringify(result)).not.toContain("2099-01-01");
+    expect(JSON.stringify(result)).not.toContain("2099-02-02");
+  });
+
+  it("SDD-0730 · el lote no consulta el plan si no hay envíos", async () => {
+    const from = vi.fn();
+    const client = { from } as unknown as SupabaseClient;
+    expect(await listPublishedTrackingPlansForShipments(client, [])).toEqual({});
+    expect(from).not.toHaveBeenCalled();
   });
 
   it("un fallo de la RPC devuelve error explícito y nunca escribe por PostgREST", async () => {
