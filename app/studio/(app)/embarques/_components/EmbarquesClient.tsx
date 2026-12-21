@@ -27,6 +27,10 @@
  * - SDD-0690 (versión B de Sam): el dinero es «Total del embarque» / «Pagado» /
  *   «Saldo», con «Sin facturar» (las pre-órdenes) como desglose del total. El
  *   total en color lleva a la factura o a la pre-orden en Facturación.
+ * - SDD-0729: si un embarque no tiene factura ni pre-orden, se muestra un
+ *   monto ESTIMADO (etiquetado «Estimado») que llega en la prop separada
+ *   `estimados`, sólo para quien ve Facturación. El saldo sigue oculto hasta
+ *   facturar; con factura manda el monto real.
  */
 
 import { fmtNumero } from "@/lib/shared/cifras";
@@ -93,7 +97,10 @@ import {
   type GrupoContenedor,
   documentoDeEnlace,
   saldoUsd,
+  sumarEstimados,
   sumarMontos,
+  type EstimadoAcumulado,
+  type EstimadosDeContenedores,
   type MontoAcumulado,
   type MontosDeContenedores,
 } from "@/lib/studio/embarques-contenedores";
@@ -155,6 +162,7 @@ export function EmbarquesClient({
   eliminacion,
   contenedores = SIN_CONTENEDORES,
   montos,
+  estimados,
   facturacion,
   tope,
   cajasPorEnvio,
@@ -181,6 +189,12 @@ export function EmbarquesClient({
    * Facturación (lo decide la página en el servidor); `undefined` = no se pinta.
    */
   montos?: MontosDeContenedores;
+  /**
+   * SDD-0729: precio ESTIMADO para embarques sin factura ni pre-orden. Viaja
+   * aparte de `montos` y sólo para quien ve Facturación (lo decide el
+   * servidor); `undefined` = no se muestra ningún estimado.
+   */
+  estimados?: EstimadosDeContenedores;
   /**
    * SDD-0674 · EXC-0674: qué contenedores se facturan desde aquí y qué ya se facturó. Sólo llega
    * para accounting y admin (lo decide la página en el servidor).
@@ -797,6 +811,7 @@ export function EmbarquesClient({
           abiertos={abiertos}
           toggleContenedor={toggleContenedor}
           montos={montos}
+          estimados={estimados}
           facturacion={facturacion}
           onAbrirCliente={abrirCliente}
           renderClientes={(g) => (
@@ -1108,6 +1123,7 @@ function ListaDeContenedores({
   abiertos,
   toggleContenedor,
   montos,
+  estimados,
   facturacion,
   onAbrirCliente,
   renderClientes,
@@ -1116,6 +1132,7 @@ function ListaDeContenedores({
   abiertos: Set<string>;
   toggleContenedor: (key: string) => void;
   montos?: MontosDeContenedores;
+  estimados?: EstimadosDeContenedores;
   facturacion?: FacturacionExc0674;
   onAbrirCliente: (c: ClienteDeContenedor) => void;
   renderClientes: (g: GrupoContenedor) => ReactNode;
@@ -1135,11 +1152,18 @@ function ListaDeContenedores({
         const nClientes = g.clientes.length;
         // SDD-0689: el dinero del encabezado solo llega a quien ve Facturación (la página decide).
         // Peso y dinero se suman sobre el contenedor entero, no sobre lo que dejó pasar la pestaña.
-        const dinero =
-          montos?.estado === "lista" ? sumarMontos(g.completo.envios, montos.porEmbarque) : null;
+        const listaMontos = montos?.estado === "lista" ? montos.porEmbarque : undefined;
+        const listaEstimados =
+          estimados?.estado === "lista" ? estimados.porEmbarque : undefined;
+        const dinero = listaMontos ? sumarMontos(g.completo.envios, listaMontos) : null;
+        const estimado = listaMontos
+          ? sumarEstimados(g.completo.envios, listaEstimados, listaMontos)
+          : null;
+        const estimadoVisible =
+          dinero?.facturas === 0 && estimado && estimado.cantidad > 0 ? estimado : null;
         // SDD-0690 §3.5: «Facturado» = todos los clientes del contenedor entero con factura emitida viva.
         const facturado =
-          !!c && montos?.estado === "lista" && contenedorFacturado(g, montos.porEmbarque);
+          !!c && !!listaMontos && contenedorFacturado(g, listaMontos);
         return (
           <section
             key={g.key}
@@ -1257,11 +1281,21 @@ function ListaDeContenedores({
               </span>
             </button>
             {c && dinero && (
-              <MontoOculto
-                texto={dinero.sinFacturarUsd > 0 ? fmtUsd(dinero.sinFacturarUsd) : null}
-                sinMonto={textoSinMonto(dinero, facturado)}
-                contenedor={g.nombre}
-              />
+              estimadoVisible ? (
+                <MontoOculto
+                  etiqueta="Estimado"
+                  texto={fmtUsd(estimadoVisible.montoUsd)}
+                  sinMonto={textoSinMonto(dinero, facturado)}
+                  contenedor={g.nombre}
+                  testId="estimado-contenedor"
+                />
+              ) : (
+                <MontoOculto
+                  texto={dinero.sinFacturarUsd > 0 ? fmtUsd(dinero.sinFacturarUsd) : null}
+                  sinMonto={textoSinMonto(dinero, facturado)}
+                  contenedor={g.nombre}
+                />
+              )
             )}
             </div>
             {abierto && (
@@ -1287,8 +1321,8 @@ function ListaDeContenedores({
                 <div key={vista} className="emb-panel" role="region" aria-label={`${vista} de ${g.nombre}`} tabIndex={0}>
                   {vista === "Clientes" && (
                     <>
-                      <FranjaDeTotales grupo={g} montos={montos} />
-                      <DetallePorCliente grupo={g} montos={montos} onAbrirCliente={cliente => {
+                      <FranjaDeTotales grupo={g} montos={montos} estimados={estimados} />
+                      <DetallePorCliente grupo={g} montos={montos} estimados={estimados} onAbrirCliente={cliente => {
                         if (cliente.shipments.length > 1) cambiarVista("Envíos");
                         onAbrirCliente(cliente);
                       }} />
@@ -1309,7 +1343,8 @@ function ListaDeContenedores({
         .emb-cont-header { background: transparent; }
         .emb-panel { max-height: 56dvh; overflow: auto; display: grid; grid-template-columns: minmax(0,1fr); gap: var(--s-3); }
         .emb-cont-heading-row { container-type: inline-size; }
-        .emb-cont-heading-row > [data-testid="total-sin-facturar"] { flex: 0 0 252px; }
+        .emb-cont-heading-row > [data-testid="total-sin-facturar"],
+        .emb-cont-heading-row > [data-testid="estimado-contenedor"] { flex: 0 0 252px; }
         @media (min-width: 641px) {
           .emb-cont-heading-row[data-reserva-monto]::after { content: ""; flex: 0 0 252px; }
         }
@@ -1326,6 +1361,7 @@ function ListaDeContenedores({
         .emb-doc-link { color: var(--accion-text); font-weight: 700; text-decoration: none; border-radius: var(--r-sm); }
         .emb-doc-link:hover { text-decoration: underline; }
         .emb-doc-link:focus-visible { outline: 2px solid var(--accion); outline-offset: 2px; }
+        .emb-estimado { color: var(--ink-soft); font-weight: 600; }
         .emb-cliente-link:hover { text-decoration: underline; }
         .emb-ojo:hover { background: var(--bg-elevated) !important; }
         .emb-ojo:focus-visible { outline: 2px solid var(--accion); outline-offset: 2px; }
@@ -1336,7 +1372,8 @@ function ListaDeContenedores({
           .emb-cont-heading-row {
             flex-direction: column;
           }
-          .emb-cont-heading-row > [data-testid="total-sin-facturar"] {
+          .emb-cont-heading-row > [data-testid="total-sin-facturar"],
+          .emb-cont-heading-row > [data-testid="estimado-contenedor"] {
             align-self: stretch;
             flex-basis: auto;
             flex-wrap: wrap;
@@ -1409,10 +1446,15 @@ function MontoOculto({
   texto,
   sinMonto,
   contenedor,
+  etiqueta = "Sin facturar",
+  testId = "total-sin-facturar",
 }: {
   texto: string | null;
   sinMonto: string;
   contenedor: string;
+  /** SDD-0729: «Sin facturar» para pre-órdenes; «Estimado» para el precio público. */
+  etiqueta?: string;
+  testId?: string;
 }) {
   const [visible, setVisible] = useState(false);
   useEffect(() => {
@@ -1420,9 +1462,10 @@ function MontoOculto({
     const t = setTimeout(() => setVisible(false), SEGUNDOS_MONTO_VISIBLE * 1000);
     return () => clearTimeout(t);
   }, [visible]);
+  const que = etiqueta === "Sin facturar" ? "el total sin facturar" : "el precio estimado";
   return (
     <span
-      data-testid="total-sin-facturar"
+      data-testid={testId}
       style={{
         display: "inline-flex",
         alignItems: "center",
@@ -1437,7 +1480,7 @@ function MontoOculto({
         sinMonto
       ) : (
         <>
-          Sin facturar
+          {etiqueta}
           <span aria-live="polite" style={{ minWidth: 88, textAlign: "right" }}>
             {visible ? texto : <span aria-hidden="true">••••••</span>}
           </span>
@@ -1445,7 +1488,7 @@ function MontoOculto({
             type="button"
             className="emb-ojo"
             aria-pressed={visible}
-            aria-label={`Mostrar u ocultar el total sin facturar de ${contenedor} (se oculta solo a los ${SEGUNDOS_MONTO_VISIBLE} segundos)`}
+            aria-label={`Mostrar u ocultar ${que} de ${contenedor} (se oculta solo a los ${SEGUNDOS_MONTO_VISIBLE} segundos)`}
             onClick={() => setVisible((v) => !v)}
             style={{
               display: "inline-flex",
@@ -1500,8 +1543,20 @@ function textoPesoCliente(c: ClienteDeContenedor): string {
  */
 type CampoDinero = "total" | "pagado" | "saldo";
 
-function textoMonto(m: MontoAcumulado, campo: CampoDinero): string {
-  if (m.facturas === 0) return "Sin precio";
+function textoMonto(
+  m: MontoAcumulado,
+  campo: CampoDinero,
+  estimado?: EstimadoAcumulado | null,
+): string {
+  if (m.facturas === 0) {
+    // SDD-0729: sin factura ni pre-orden, el total puede ser un estimado; se
+    // etiqueta para no confundirlo con un monto facturado. El saldo y lo
+    // pagado quedan ocultos («—») hasta facturar.
+    if (estimado && estimado.cantidad > 0) {
+      return campo === "total" ? `Estimado ${fmtUsd(estimado.montoUsd)}` : "—";
+    }
+    return "Sin precio";
+  }
   if (campo === "total") return fmtUsd(m.totalUsd);
   if (campo === "pagado") return fmtUsd(m.pagadoUsd);
   return fmtUsd(saldoUsd(m));
@@ -1510,11 +1565,34 @@ function textoMonto(m: MontoAcumulado, campo: CampoDinero): string {
 /**
  * SDD-0690 · El total en color lleva a su documento en Facturación: la factura si ya está emitida; si
  * no, la pre-orden. Ahí se edita, con el RBAC de Facturación.
+ * SDD-0729: si además hay embarques sin factura con estimado, se muestra
+ * aparte y con etiqueta «Estimado»; el monto real no se reemplaza.
  */
-function MontoConEnlace({ m }: { m: MontoAcumulado }) {
+function MontoConEnlace({
+  m,
+  estimado,
+}: {
+  m: MontoAcumulado;
+  estimado?: EstimadoAcumulado | null;
+}) {
   const doc = documentoDeEnlace(m);
-  const texto = textoMonto(m, "total");
-  if (!doc || m.facturas === 0) return <>{texto}</>;
+  const texto = textoMonto(m, "total", estimado);
+  const estimadoAparte = m.facturas > 0 && estimado && estimado.cantidad > 0 ? estimado : null;
+  const contenido = (
+    <>
+      {texto}
+      {estimadoAparte && (
+        <span
+          className="emb-estimado"
+          title="Precio estimado de embarques sin factura; no es un monto facturado"
+        >
+          {" "}
+          · Estimado {fmtUsd(estimadoAparte.montoUsd)}
+        </span>
+      )}
+    </>
+  );
+  if (!doc || m.facturas === 0) return contenido;
   const que = doc.preorden ? "la pre-orden" : "la factura";
   return (
     <Link
@@ -1522,7 +1600,7 @@ function MontoConEnlace({ m }: { m: MontoAcumulado }) {
       className="emb-doc-link"
       title={`Abrir ${que} ${doc.invoiceCode} en Facturación`}
     >
-      {texto}
+      {contenido}
     </Link>
   );
 }
@@ -1531,13 +1609,21 @@ function MontoConEnlace({ m }: { m: MontoAcumulado }) {
 function FranjaDeTotales({
   grupo,
   montos,
+  estimados,
 }: {
   grupo: GrupoContenedor;
   montos?: MontosDeContenedores;
+  estimados?: EstimadosDeContenedores;
 }) {
   // SDD-0690: dinero y peso del contenedor entero, como el encabezado (no lo filtrado por la vista).
-  const total =
-    montos?.estado === "lista" ? sumarMontos(grupo.completo.envios, montos.porEmbarque) : null;
+  const listaMontos = montos?.estado === "lista" ? montos.porEmbarque : undefined;
+  const listaEstimados = estimados?.estado === "lista" ? estimados.porEmbarque : undefined;
+  const total = listaMontos ? sumarMontos(grupo.completo.envios, listaMontos) : null;
+  const estimado = listaMontos
+    ? sumarEstimados(grupo.completo.envios, listaEstimados, listaMontos)
+    : null;
+  const hayEstimado = !!estimado && estimado.cantidad > 0;
+  const totalSoloEstimado = !!total && total.facturas === 0 && hayEstimado;
   const fichas: { etiqueta: string; valor: string; dinero?: boolean; detalle?: string }[] = [
     { etiqueta: "Clientes", valor: fmtNumero(grupo.clientes.length) },
     { etiqueta: "Cajas", valor: fmtNumero(grupo.cajas ?? 0) },
@@ -1556,14 +1642,21 @@ function FranjaDeTotales({
     fichas.push(
       {
         etiqueta: "Total del embarque",
-        valor: total ? textoMonto(total, "total") : nd,
+        valor: total ? textoMonto(total, "total", estimado) : nd,
         dinero: true,
-        // «Sin facturar» = las pre-órdenes, como desglose del total.
+        // «Sin facturar» = las pre-órdenes, como desglose del total. Si no hay
+        // facturas y el total es estimado, se dice que no es un monto facturado.
         detalle:
-          total && total.borradores > 0 ? `Sin facturar ${fmtUsd(total.sinFacturarUsd)}` : undefined,
+          total && total.borradores > 0
+            ? `Sin facturar ${fmtUsd(total.sinFacturarUsd)}`
+            : total && total.facturas > 0 && estimado && estimado.cantidad > 0
+              ? `Estimado ${fmtUsd(estimado.montoUsd)}`
+              : totalSoloEstimado
+                ? "Precio estimado, no facturado"
+                : undefined,
       },
-      { etiqueta: "Pagado", valor: total ? textoMonto(total, "pagado") : nd, dinero: true },
-      { etiqueta: "Saldo", valor: total ? textoMonto(total, "saldo") : nd, dinero: true },
+      { etiqueta: "Pagado", valor: total ? textoMonto(total, "pagado", estimado) : nd, dinero: true },
+      { etiqueta: "Saldo", valor: total ? textoMonto(total, "saldo", estimado) : nd, dinero: true },
     );
   }
   return (
@@ -1670,17 +1763,25 @@ const PIE_DETALLE = { ...TD_DETALLE, fontWeight: 700, borderTop: "2px solid var(
 function DetallePorCliente({
   grupo,
   montos,
+  estimados,
   onAbrirCliente,
 }: {
   grupo: GrupoContenedor;
   montos?: MontosDeContenedores;
+  estimados?: EstimadosDeContenedores;
   onAbrirCliente: (c: ClienteDeContenedor) => void;
 }) {
   const lista = montos?.estado === "lista" ? montos.porEmbarque : null;
+  const listaEstimados = estimados?.estado === "lista" ? estimados.porEmbarque : undefined;
   const celdaDinero = (filas: readonly ShipmentListRow[], campo: CampoDinero) => {
     if (!lista) return "—";
     const m = sumarMontos(filas, lista);
-    return campo === "total" ? <MontoConEnlace m={m} /> : textoMonto(m, campo);
+    const est = sumarEstimados(filas, listaEstimados, lista);
+    return campo === "total" ? (
+      <MontoConEnlace m={m} estimado={est} />
+    ) : (
+      textoMonto(m, campo, est)
+    );
   };
   // SDD-0690: la fila «Total del contenedor» suma el contenedor entero en peso y dinero.
   const todas = grupo.completo.envios;

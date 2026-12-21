@@ -21,6 +21,12 @@
  * SDD-0674 · EXC-0674: a accounting y admin (los que ya ven montos) se les lee además qué
  * contenedores están en la lista transitoria (hoy solo el 64) y qué clientes ya se facturaron ahí.
  * Los demás roles, operations incluido, no reciben la prop (Sam, 2026-11-18).
+ *
+ * SDD-0729: a esos mismos roles (Facturación + rol que lee dinero) se les
+ * prepara un precio ESTIMADO para los embarques sin factura ni pre-orden, en
+ * una prop separada `estimados`. La fórmula es la de la calculadora pública
+ * (`calcularEnvioLCL`), con tarifa del cliente primero y pública después. Sin
+ * Facturación no se consulta ni viaja al navegador.
  */
 
 import { createClient } from "@/lib/db/server";
@@ -36,7 +42,11 @@ import {
   leerMontosDeContenedores,
   leerRecibidasDeContenedores,
 } from "@/lib/studio/embarques-contenedores-queries";
-import type { MontosDeContenedores } from "@/lib/studio/embarques-contenedores";
+import type {
+  EstimadosDeContenedores,
+  MontosDeContenedores,
+} from "@/lib/studio/embarques-contenedores";
+import { leerEstimadosDeEmbarques } from "@/lib/studio/embarques-precio-estimado";
 import { leerCajasPorProveedor } from "@/lib/studio/cajas-por-proveedor-queries";
 import { rolFacturaExc0674, type FacturacionExc0674 } from "@/lib/studio/exc0674";
 import { leerFacturacionExc0674 } from "@/lib/studio/exc0674-queries";
@@ -88,7 +98,9 @@ export default async function EmbarquesPage() {
   if (contenedores) {
     const [recibidas, leidos, exc0674] = await Promise.all([
       leerRecibidasDeContenedores(supabase, contenedores.contenedores),
-      rolLeeFacturas && veFacturacion ? leerMontosDeContenedores(supabase, contenedores) : undefined,
+      rolLeeFacturas && veFacturacion
+        ? leerMontosDeContenedores(supabase, contenedores, ids)
+        : undefined,
       rolFacturaExc0674(role) && veFacturacion
         ? leerFacturacionExc0674(supabase, contenedores.contenedores.map((c) => c.id))
         : undefined,
@@ -96,6 +108,21 @@ export default async function EmbarquesPage() {
     if (recibidas) contenedores.recibidasPorContenedor = recibidas;
     montos = leidos;
     facturacion = exc0674;
+  }
+
+  // SDD-0729: precio estimado para embarques sin factura ni pre-orden. Mismo
+  // permiso que los montos: la lectura de dinero no se hace para roles sin
+  // Facturación y la prop no existe en ese caso (el portal no usa esta vista).
+  // `conFactura` sale de `montos`, que arriba se leyó con TODOS los ids
+  // (incluidos los que no van en contenedor).
+  let estimados: EstimadosDeContenedores | undefined;
+  if (contenedores && montos?.estado === "lista" && rolLeeFacturas && veFacturacion) {
+    const conFactura = new Set(
+      Object.entries(montos.porEmbarque)
+        .filter(([, m]) => m.facturas > 0)
+        .map(([id]) => id),
+    );
+    estimados = await leerEstimadosDeEmbarques(supabase, shipments, { conFactura });
   }
 
   // SDD-0522: sin la capability no se pinta nada de borrar. Si la lectura de
@@ -123,6 +150,7 @@ export default async function EmbarquesPage() {
       contenedores={contenedores}
       cajasPorEnvio={cajasPorEnvio}
       {...(montos ? { montos } : {})}
+      {...(estimados ? { estimados } : {})}
       {...(facturacion ? { facturacion } : {})}
       tope={shipments.length >= TOPE_EMBARQUES ? TOPE_EMBARQUES : undefined}
       asignarCliente={asignarCliente}
