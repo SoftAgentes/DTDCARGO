@@ -4,7 +4,7 @@ title: "API de solo lectura para Hermes / Miguel: cuenta de servicio viewer con 
 status: done
 author: "Worker (sesión Miguel-AI)"
 created: 2026-12-20
-updated: 2026-12-20
+updated: 2026-12-21
 supersedes: null
 superseded_by: null
 related: ["0128", "0286", "0622", "0706"]
@@ -107,8 +107,8 @@ endpoints de facturación, contabilidad, tesorería, nómina ni administración.
 `api_key_consume` con `EXECUTE` revocado a `public`, `anon`, `authenticated`.
 Aditiva e idempotente. Aplicada en producción (`dtd-cargo`) el
 2026-12-20T21:35:44Z con OK nominal de Sam; ledger md5
-`808586267e7eb22903a119e5111985ba` (7473 bytes), evidencia
-`/srv/ops/evidencias/apply-0586-dtd-cargo-20261220T213543Z`, sellada en
+`808586267e7eb22903a119e5111985ba` (7473 bytes), con evidencia de la aplicación
+registrada en el servidor (fuera del repo), sellada en
 `supabase/migrations.lock.json`.
 
 ## Fuera de alcance
@@ -146,13 +146,25 @@ Aditiva e idempotente. Aplicada en producción (`dtd-cargo`) el
 Cumplida en producción el 2026-12-20:
 
 - PR #905 fusionada a `main` (`0ebe49b01bfe5c97590041db9bd7746a3624acea`), CI
-  verde y web publicada en el VPS con esa imagen
-  (`/srv/ops/evidencias/publicar-web-20261220T231927Z-publicar-0ebe49b0`).
+  verde y web publicada en el VPS con esa imagen (evidencia de la publicación
+  registrada en el servidor, fuera del repo).
 - Cuenta de servicio «Miguel – Supervisor» creada: `api_keys.id`
   `fb8e57b0-a195-46e9-a1f2-9b15a6ea5a22`, tenant
   `4ede88a0-b9c4-49ff-962b-e5a5014776e6`, rol viewer, cinco scopes, 60 rpm.
-- Credencial en `/srv/secretos/hermes/miguel-api.env` (root, 0600) del VPS de
-  DTD; no se pegó en chat ni quedó en el repo.
+- Credencial en un archivo fuera del repo en el VPS de DTD (modo 0600, solo
+  root); no se pegó en chat ni quedó en el repo.
 - Prueba viva `scripts/prueba-api-lectura.mjs` contra
   `https://dtdcargo.com/api/v1`: 9 de 9 PASÓ (`/me` sin llave 401, `/me` 200
   viewer, cinco lecturas 200, `POST /shipments` 403, `GET /admin` 403).
+
+Estado verificado el 2026-12-21:
+
+- La web quedó publicada con `sha-541fc020911ae615c01c399173f8607fbfc85784`
+  (publicada y saludable; prueba rápida 14/14), que incluye el endurecimiento de
+  #908: `/clients` minimizado (sin contacto ni RIF), cabeceras de seguridad y
+  allowlist estricta opcional disponible.
+- `DTD_API_ALLOWED_IPS` no está definido (allowlist desactivada); la llave sigue
+  con rol `viewer` y cinco scopes (probado: `/me` 200; cinco lecturas 200;
+  `POST` y `/admin` 403).
+- La credencial sigue en un archivo fuera del repo en el VPS de DTD (modo 0600,
+  solo root) y falta cargarla en el perfil de Hermes/Miguel.

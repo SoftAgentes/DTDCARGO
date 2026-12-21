@@ -3,7 +3,7 @@
 - **Owner:** Worker «Miguel-AI» · **Sesión:** `ses_d6b0063b3ffeLiCH0888JED39q`
 - **Ruta / rama:** `C:\Users\hailu\Desktop\Developer\Orca\DTDCARGO\Miguel-AI` · `SoftAgentes/Miguel-AI` (base `main` `2736249ee`).
 - **Objetivo:** dar a Hermes (bot Miguel) acceso de solo lectura a DTD Studio con cuenta de servicio exclusiva «Miguel – Supervisor» (role viewer), sin escritura, administración, facturación, configuración ni nómina/sueldos; documentar endpoints, credenciales y los cambios recientes de Studio.
-- **SDD:** `docs/specs/0720-api-lectura-hermes/spec.md` (in-progress: código listo, producción pendiente).
+- **SDD:** `docs/specs/0720-api-lectura-hermes/spec.md` (done: API viva en producción; credencial pendiente de cargar en Hermes/Miguel).
 - **Alcance:** API `/api/v1` + migración 0586 + scripts de provisión y prueba viva + OpenAPI/runbook + lista de cambios recientes.
 
 ## Decisión de diseño
@@ -62,20 +62,19 @@ cerrados. El servidor de Hermes no tiene navegador; la alternativa web con rol
 
 - **Migración 0586 aplicada** a las 21:35:44Z con OK nominal de Sam («Sí: aplico
   0586_api_lectura_servicio en dtd-cargo, publico y creo la cuenta»); ledger md5
-  `808586267e7eb22903a119e5111985ba`, 7473 bytes; evidencia
-  `/srv/ops/evidencias/apply-0586-dtd-cargo-20261220T213543Z`.
+  `808586267e7eb22903a119e5111985ba`, 7473 bytes; evidencia de la aplicación
+  registrada en el servidor (fuera del repo).
 - **PR #905 fusionada** a `main` (`0ebe49b01bfe5c97590041db9bd7746a3624acea`)
   con CI verde en `709f90056` (Calidad local 34m27s, Contratos SQL y Carril).
 - **Web publicada** con `publicar-web.sh publicar 0ebe49b0 --aunque-congelado`
   (la web estaba congelada desde 2026-11-01; publicar autorizado por Sam);
-  prueba rápida 14/14 y evidencia
-  `/srv/ops/evidencias/publicar-web-20261220T231927Z-publicar-0ebe49b0`.
+  prueba rápida 14/14 y evidencia de la publicación registrada en el servidor
+  (fuera del repo).
 - **Cuenta de servicio creada** con `scripts/provisionar-api-lectura.mjs` dentro
   del contenedor web: id `fb8e57b0-a195-46e9-a1f2-9b15a6ea5a22`, tenant
   `4ede88a0-b9c4-49ff-962b-e5a5014776e6`, nombre «Miguel – Supervisor», rol
-  viewer, cinco scopes, 60 rpm. Credencial en
-  `/srv/secretos/hermes/miguel-api.env` (root, 0600) del VPS de DTD; no se
-  imprimió ni viajó por chat.
+  viewer, cinco scopes, 60 rpm. Credencial en un archivo fuera del repo en el
+  VPS de DTD (modo 0600, solo root); no se imprimió ni viajó por chat.
 - **Prueba viva**: `scripts/prueba-api-lectura.mjs` contra
   `https://dtdcargo.com/api/v1` → 9 de 9 PASÓ (`/me` sin llave 401, `/me` 200
   viewer, shipments/containers/clients/preorders/reports 200, `POST
@@ -84,12 +83,37 @@ cerrados. El servidor de Hermes no tiene navegador; la alternativa web con rol
   `pendingBelowCutoff` y declaraciones y selló la migración (sha256
   `9b081b06…`, md5 `808586267e7eb22903a119e5111985ba`).
 
+## Estado vivo verificado el 2026-12-21 (solo lectura)
+
+- **Web en producción:** contenedor web de producción con imagen
+  `sha-541fc020911ae615c01c399173f8607fbfc85784` (incluye el endurecimiento de
+  #908; antes estaba `sha-0ebe49b01…`), publicada y saludable según la
+  verificación del Director (prueba rápida 14/14).
+- **Credencial:** archivo fuera del repo en el VPS de DTD (modo 0600, solo root)
+  con la URL base y la llave (valor no impreso). Sigue sin cargarse en el perfil
+  de Hermes/Miguel.
+- **Prueba HTTP medida tras publicar `sha-541fc0209`:** `/me` sin llave 401; `/me`
+  200 (`cuenta: Miguel – Supervisor`, `rol: viewer`, cinco scopes); `/shipments`,
+  `/containers`, `/clients`, `/preorders` y `/reports` 200; `/clients` devuelve
+  solo `created_at`, `id`, `markbox`, `name`, `registration_channel`, `tier`,
+  `updated_at` (sin contacto ni RIF); `POST /shipments` 403; `/admin` 403;
+  cabeceras `cache-control: no-store`, CSP, `x-content-type-options: nosniff` y
+  `x-ratelimit-limit: 60`.
+- **Allowlist:** `DTD_API_ALLOWED_IPS` no está definido en producción y
+  `REQUEST_IP_HEADER` apunta a la cabecera del proxy; el control es opcional y
+  queda listo para activarse con la IP de salida fija de Hermes.
+- **Hermes:** no hay contenedor ni servicio Hermes en el VPS de DTD; el Hermes
+  local de Sam está detenido y sin el perfil de Miguel. Falta copiar las dos
+  variables al `.env` del perfil (o gestor de secretos del host donde corra
+  Miguel) sin pegar la llave en chat.
+
 ## Fuera de alcance detectado
 
 - Usuario web humano con 2FA/TOTP (SDD-0706 aprobada sin código).
 - Endpoints de facturación/contabilidad/tesorería/nómina (excluidos por
   requisito) y MCP.
-- Allowlist de IP: la app no la exige; si se quiere, va en proxy/red.
+- Allowlist de IP: implementada en #908 (opcional `DTD_API_ALLOWED_IPS`, lee
+  solo `REQUEST_IP_HEADER`); pendiente de publicar con el endurecimiento.
 - Editar scopes de llaves `dtd_ro_` desde la UI de Administración.
 - La tabla `api_keys` antigua permitía a cualquier miembro del tenant escribir
   llaves por PostgREST; se corrige en la misma migración 0586 (pendiente de
@@ -114,12 +138,11 @@ cerrados. El servidor de Hermes no tiene navegador; la alternativa web con rol
 
 ## Pendientes de esta tarea
 
-1. Fusionar la PR de cierre (`codex/cierre-0586`): retira la espera, sella la
-   migración en `migrations.lock.json` y actualiza este handoff y la spec a
-   `done`.
-2. Cargar `DTD_API_BASE_URL` y `DTD_API_KEY` del archivo
-   `/srv/secretos/hermes/miguel-api.env` en el perfil de Hermes/Miguel (o su
-   gestor de secretos) antes de pasarle el prompt de conexión.
+1. Cargar `DTD_API_BASE_URL` y `DTD_API_KEY` desde el archivo de credencial
+   fuera del repo al perfil de Hermes/Miguel (o su gestor de secretos) antes de
+   pasarle el prompt de conexión.
+2. Evaluar `DTD_API_ALLOWED_IPS` con la IP de salida fija de Hermes (si la
+   tiene); la allowlist ya está disponible en la web publicada.
 3. La web sigue congelada (`CONGELADO` del 2026-11-01): la publicación se hizo
    con `--aunque-congelado`; no se tocó el congelamiento. Decidir con Sam si se
    descongela o se mantiene.
