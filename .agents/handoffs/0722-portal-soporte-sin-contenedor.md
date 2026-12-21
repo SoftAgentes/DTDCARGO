@@ -54,7 +54,7 @@ Que el número de contenedor (y ningún otro identificador sensible del embarque
 ## PR / BRANCH
 
 - Rama local `codex/portal-soporte-0722`; destino remoto autorizado `codex/portal-soporte-0722`; base `main`.
-- PR #917: `https://github.com/SoftAgentes/DTDCARGO/pull/917`. Cabeza publicada: `873201d438a2226401669e4c33c4249e52d9d2fc`.
+- PR #917: `https://github.com/SoftAgentes/DTDCARGO/pull/917`. Cabeza publicada: el commit que contiene este documento (ver COMMITS y el head de la PR).
 - Worktree conservado: `C:\Users\hailu\Desktop\Developer\DTD-worktrees\portal-soporte-0722`.
 
 ## PENDIENTES DE ESTA TAREA
