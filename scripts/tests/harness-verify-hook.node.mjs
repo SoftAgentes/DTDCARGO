@@ -32,9 +32,12 @@ test('el hook deja cerrar solo con un gate verde, y una salida enorme ya no lo e
   // This fixture is the only recursive deletion target; never a real checkout.
   t.after(() => { assert.ok(path.resolve(sandbox).startsWith(path.resolve(tmpdir()) + path.sep)); rmSync(sandbox, { recursive: true, force: true }); });
   const marca = path.join(sandbox, 'gate-corrio.txt');
+  const marcaFocal = path.join(sandbox, 'focal-corrio.txt');
   mkdirSync(path.join(sandbox, 'scripts'), { recursive: true });
   const r = spawnSync('git', ['init', '-b', 'main'], { cwd: sandbox, encoding: 'utf8' });
   assert.equal(r.status, 0, r.stderr);
+  // Los scripts falsos del sandbox no son cambios del producto a clasificar.
+  writeFileSync(path.join(sandbox, '.git', 'info', 'exclude'), 'scripts/\n');
   function fakeVerify({ exit, megas = 0 }) {
     if (existsSync(marca)) rmSync(marca);
     writeFileSync(path.join(sandbox, 'scripts', 'verify.mjs'), [
@@ -49,16 +52,43 @@ test('el hook deja cerrar solo con un gate verde, y una salida enorme ya no lo e
       `process.exitCode = ${exit};`,
     ].join('\n'));
   }
+  function fakeFocal({ exit }) {
+    if (existsSync(marcaFocal)) rmSync(marcaFocal);
+    writeFileSync(path.join(sandbox, 'scripts', 'validacion-focal.mjs'), [
+      "import { writeFileSync } from 'node:fs';",
+      `writeFileSync(${JSON.stringify(marcaFocal)}, 'corrió');`,
+      "process.stdout.write('\\nFOCAL-ULTIMA-LINEA\\n');",
+      `process.exitCode = ${exit};`,
+    ].join('\n'));
+  }
   const correr = (input = '{}') => spawnSync(process.execPath, [hook], { cwd: sandbox, input, encoding: 'utf8' });
   fakeVerify({ exit: 1 });
-  // Sin cambios en app/lib/supabase el gate ni se lanza: el cierre es instantáneo.
+  fakeFocal({ exit: 0 });
+  // Sin cambios el gate ni se lanza: el cierre es instantáneo.
   assert.equal(correr().status, 0);
   assert.equal(existsSync(marca), false);
-  mkdirSync(path.join(sandbox, 'app'));
-  writeFileSync(path.join(sandbox, 'app', 'pagina.tsx'), 'export default null;\n');
-  // Anti-loop: con stop_hook_active tampoco se lanza.
-  assert.equal(correr(JSON.stringify({ stop_hook_active: true })).status, 0);
+  assert.equal(existsSync(marcaFocal), false);
+  // Cambio trivial (pantalla de solo lectura): validación focal, nunca verify completo.
+  mkdirSync(path.join(sandbox, 'components'));
+  writeFileSync(path.join(sandbox, 'components', 'Footer.tsx'), 'export function Footer() { return <footer>Hola</footer>; }\n');
+  assert.equal(correr().status, 0);
+  assert.equal(existsSync(marcaFocal), true);
   assert.equal(existsSync(marca), false);
+  // Anti-loop: con stop_hook_active tampoco se lanza.
+  if (existsSync(marcaFocal)) rmSync(marcaFocal);
+  assert.equal(correr(JSON.stringify({ stop_hook_active: true })).status, 0);
+  assert.equal(existsSync(marcaFocal), false);
+  // Focal rojo: bloquea con su propio mensaje y muestra la cola.
+  fakeFocal({ exit: 1 });
+  const focalRojo = correr();
+  assert.equal(focalRojo.status, 2);
+  assert.match(focalRojo.stderr, /Validación focal en ROJO \(exit 1\)/);
+  assert.match(focalRojo.stderr, /FOCAL-ULTIMA-LINEA/);
+  // Un cambio sensible (ruta de API) sí dispara el gate completo.
+  writeFileSync(path.join(sandbox, 'components', 'Footer.tsx'), 'export function Footer() { return <footer>Hola</footer>; }\n');
+  mkdirSync(path.join(sandbox, 'app', 'api', 'contacto'), { recursive: true });
+  writeFileSync(path.join(sandbox, 'app', 'api', 'contacto', 'route.ts'), 'export async function POST() { return new Response("ok"); }\n');
+  fakeVerify({ exit: 1 });
   const rojo = correr();
   assert.equal(rojo.status, 2); assert.ok(existsSync(marca));
   assert.match(rojo.stderr, /🛑 Harness gate en ROJO \(exit 1\)/);

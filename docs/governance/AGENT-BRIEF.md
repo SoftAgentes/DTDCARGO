@@ -8,7 +8,10 @@ constitución paralela.
 
 1. Identifica superficie, módulo, riesgo y acción.
 2. Consulta `generated/governance-capsule.json` y abre las políticas aplicables.
-3. Si cambia comportamiento, crea o actualiza un SDD con allowlist exacta.
+3. Si cambia comportamiento (no trivial), crea o actualiza un SDD con allowlist
+   exacta. Un cambio web trivial de presentación o solo lectura no cambia
+   comportamiento y no exige SDD, spec, handoff ni bitácora (ver
+   [AGENTS.md](../../AGENTS.md#excepción-cambios-web-triviales)).
 4. Clasifica cada hallazgo: `cumplimiento`, `no aplica`, `excepción` o
    `no conformidad`.
 5. Usa componentes `canonical`; no crees consumidores nuevos de un
