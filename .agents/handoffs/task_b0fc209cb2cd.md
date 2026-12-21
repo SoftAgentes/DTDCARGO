@@ -99,6 +99,22 @@ de producción.
    - el detalle de la Franja omite la línea de Estimado si hay pre-órdenes
      (`borradores > 0`), porque prioriza «Sin facturar».
 
+## Reconciliación con origin/main (tras la fusión de #921)
+
+- Se incorporó `origin/main` (`62b1c29a8009531ba4f8ef18ac0136a173cb7e6c`,
+  merge de #921) en la rama con el merge commit `89d92cf07`; sin conflictos de
+  código.
+- `docs/specs/README.md` se regeneró con `pnpm docs:index` (709 specs, 20
+  huecos): quedan 0727 y 0729 (más el resto del índice).
+- **Nota medida:** en `origin/main` `62b1c29a8` sólo entra la spec 0727; las
+  specs 0728 y 0730 no están en ese commit de main (0730 vive en otra rama, p.
+  ej. `origin/codex/portal-tracking-completo-0730`). Por eso el índice no las
+  lista todavía.
+- Verificación tras el merge: `docs:check` PASÓ (709 specs), `sdd:check` PASÓ,
+  Vitest focal PASÓ (8 archivos, 95 pruebas), ESLint de los 9 archivos tocados
+  PASÓ y `pnpm typecheck` PASÓ. El fallback público con `CONFIG` y las pruebas
+  nuevas quedaron intactos.
+
 ## COMMITS
 
 - `30841895f` — `feat(studio): SDD-0729 precio público estimado en Embarques`
@@ -106,13 +122,15 @@ de producción.
 - `d84bf8ea3` — `docs(sdd-0729): handoff de precio público estimado en Embarques`.
 - `832e0b47c` — `fix(studio): SDD-0729 alinear fallback público con /tarifas y
   cubrir pre-orden fuera de contenedor`.
-- Commit que contiene este documento — handoff actualizado con la corrección.
+- `55bca1d73` — `docs(sdd-0729): registrar corrección de revisión en handoff`.
+- `89d92cf07` — merge de `origin/main` (`62b1c29a8`) en la rama.
+- Commit que contiene este documento — handoff con la reconciliación.
 
 ## PR / BRANCH
 
 - PR: https://github.com/SoftAgentes/DTDCARGO/pull/924
-- Base: `main` (`91560a853`). Rama: `codex/precio-publico-estimado-0729`.
-- Última cabeza empujada al abrir este handoff: `832e0b47c` más el commit que
+- Base: `main` (`62b1c29a8` tras #921). Rama: `codex/precio-publico-estimado-0729`.
+- Última cabeza empujada al abrir este handoff: `89d92cf07` más el commit que
   contiene este documento.
 - Estado: abierta, sin fusionar ni publicar; va en carril con revisión previa
   (montos/permisos). La revisión independiente la lanza el Director.
