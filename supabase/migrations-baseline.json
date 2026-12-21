@@ -37,6 +37,7 @@
   ],
   "cutoff": 238,
   "pendingBelowCutoff": {
-    "0573_facturacion_pagina_y_conteos": "SDD-0688 F18: migrate-first. Requiere OK nominal de Sam sobre el SQL final y el servidor. Catálogo y ledger NO VERIFICADOS."
+    "0573_facturacion_pagina_y_conteos": "SDD-0688 F18: migrate-first. Requiere OK nominal de Sam sobre el SQL final y el servidor. Catálogo y ledger NO VERIFICADOS.",
+    "0576_consolidation_tracking_plans": "SDD-0720: migrate-first. Requiere OK nominal de Sam nombrando 0576_consolidation_tracking_plans y el servidor antes de aplicar en producción."
   }
 }
