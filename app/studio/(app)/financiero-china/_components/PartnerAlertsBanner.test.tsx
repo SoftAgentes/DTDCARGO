@@ -42,6 +42,15 @@ describe("PartnerAlertsBanner", () => {
     expect(screen.getByRole("button", { name: "Ver menos" })).toBeInTheDocument();
   });
 
+  it("los montos salen con el formateador único (SDD-0687): USD 1.234,50", () => {
+    const grande = { ...alerta(1), balance: 1234.5, balanceUsd: 1234.5 } as PartnerBillAlert;
+    render(<PartnerAlertsBanner alerts={[grande, alerta(2)]} />);
+    // Total pendiente: 1234,5 + 102 = 1336,5.
+    expect(screen.getByRole("status")).toHaveTextContent("USD 1.336,50 pendiente");
+    expect(screen.getByText("USD 1.234,50")).toBeInTheDocument();
+    expect(screen.queryByText("USD 1,234.50")).toBeNull();
+  });
+
   it("sin alertas no pinta nada", () => {
     const { container } = render(<PartnerAlertsBanner alerts={[]} />);
     expect(container).toBeEmptyDOMElement();

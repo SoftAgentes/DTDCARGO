@@ -1,4 +1,6 @@
 /** Contrato anual v2. Sin DB, FX ni BigInt en los DTO que cruzan RSC/JSON. */
+import { fmtUsd } from "./cifras";
+
 export type AnnualBilling = {
   state: "completo" | "sin_tasa" | "datos_invalidos";
   subtotalUsd: string | null;
@@ -99,11 +101,11 @@ export function compareAnnualBilling(a: AnnualBillingRead, b: AnnualBillingRead)
   const delta = usdCents(b.subtotalUsd!) - usdCents(a.subtotalUsd!);
   return delta > 0n ? 1 : delta < 0n ? -1 : 0;
 }
+/** SDD-0687: el formateador único con el decimal exacto (`-$1.234,50`), sin pasar por number. */
 export function formatAnnualUsd(value: string | null): string {
   if (value === null) return "—";
   usdCents(value);
-  const [whole, fraction] = value.split(".");
-  return `${whole.startsWith("-") ? "−" : ""}$${whole.replace("-", "").replace(/\B(?=(\d{3})+(?!\d))/g, ",")}.${fraction}`;
+  return fmtUsd(value);
 }
 export function billingStatus(value: AnnualBillingRead): string {
   if (value.state === "no_disponible") return "Facturación anual no disponible";

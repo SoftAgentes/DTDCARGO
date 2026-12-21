@@ -25,6 +25,7 @@
  *   factura a 0, y el libro, que da el neto, explica la diferencia con
  *   `notaSobrepagos`.
  */
+import { ETIQUETA_SIN_TASA, fmtEnMonedaOriginal } from "@/lib/shared/montos-en-dolares";
 import {
   formatInvoiceAmount,
   invoiceBalance,
@@ -92,15 +93,21 @@ export function sobrepago(
  * - Los montos de dos monedas se comparan por su número, sin tasa: el portal
  *   no tiene una tasa común para todas. Por eso el paso 1 importa: la moneda
  *   elegida puede no ser «la más grande», pero nunca deja la deuda afuera.
+ * - SDD-0687 §23 · una factura `sinTasa` (en su moneda porque le falta la
+ *   tasa) nunca decide la moneda: no entra en los totales en dólares. Si todas
+ *   las vigentes están sin tasa, la moneda de las cifras es USD (en 0) y lo
+ *   que falta va aparte, marcado «Sin tasa». Sí cuenta para `mixed`.
  */
 export function monedaDominante(
-  invoices: Pick<PortalInvoiceRow, "status" | "currency" | "total" | "paid">[],
+  invoices: Pick<PortalInvoiceRow, "status" | "currency" | "total" | "paid" | "sinTasa">[],
 ): { currency: InvoiceCurrency; mixed: boolean } {
   const stats = new Map<
     InvoiceCurrency,
     { deuda: number; peso: number; vivas: number; orden: number }
   >();
+  const haySinTasaVigente = invoices.some((inv) => inv.sinTasa && !esAnulada(inv));
   for (const inv of invoices) {
+    if (inv.sinTasa) continue;
     const e = stats.get(inv.currency) ?? { deuda: 0, peso: 0, vivas: 0, orden: stats.size };
     if (!esAnulada(inv)) {
       e.deuda += saldoPorPagar(inv);
@@ -117,7 +124,9 @@ export function monedaDominante(
       a.orden - b.orden,
   );
   const conVivas = [...stats.values()].filter((e) => e.vivas > 0).length;
-  return { currency: ranked[0]?.[0] ?? "USD", mixed: conVivas > 1 };
+  // Sin ninguna vigente con tasa y con alguna sin tasa: las cifras van en USD.
+  const currency = haySinTasaVigente && conVivas === 0 ? "USD" : (ranked[0]?.[0] ?? "USD");
+  return { currency, mixed: conVivas > 1 || haySinTasaVigente };
 }
 
 /** Un pago recibido en una factura que después se anuló. */
@@ -179,12 +188,15 @@ export function indicacionPagosEnAnuladas(
  * los códigos. No dice «saldo a favor»: hoy no existe (decisión del
  * 2026-09-18). La indicación final sale de `indicacionPagosEnAnuladas`.
  */
-export function notaPagosEnAnuladas(pagos: PagoEnAnulada[]): string | null {
+export function notaPagosEnAnuladas(
+  pagos: PagoEnAnulada[],
+  formatear: typeof formatInvoiceAmount = formatInvoiceAmount,
+): string | null {
   if (pagos.length === 0) return null;
   const porMoneda = new Map<InvoiceCurrency, number>();
   for (const p of pagos) porMoneda.set(p.currency, (porMoneda.get(p.currency) ?? 0) + p.amount);
   const montos = [...porMoneda.entries()].map(([currency, amount]) =>
-    formatInvoiceAmount(amount, currency),
+    formatear(amount, currency),
   );
   const monto =
     montos.length === 1 ? montos[0] : `${montos.slice(0, -1).join(", ")} y ${montos.at(-1)}`;
@@ -223,13 +235,14 @@ export function notaSobrepagos(
   sobrepagos: number,
   currency: InvoiceCurrency,
   lugar: DondeNotaSobrepagos,
+  formatear: typeof formatInvoiceAmount = formatInvoiceAmount,
 ): string | null {
   if (!(sobrepagos > 0)) return null;
-  const deMas = formatInvoiceAmount(sobrepagos, currency);
+  const deMas = formatear(sobrepagos, currency);
   if (lugar.donde === "libro") {
     return (
       `Este saldo ya descuenta ${deMas} pagados de más en facturas ya pagadas. ` +
-      `Mientras no se apliquen, lo que falta pagar es ${formatInvoiceAmount(lugar.porPagar, currency)}: ` +
+      `Mientras no se apliquen, lo que falta pagar es ${formatear(lugar.porPagar, currency)}: ` +
       `${indicacionPagosEnAnuladas()}.`
     );
   }
@@ -263,7 +276,50 @@ export type ResumenDeCuenta = {
   facturasPorPagar: number;
   /** Pagos en anuladas, de todas las monedas. No se descuentan de nada. */
   pagosEnAnuladas: PagoEnAnulada[];
+  /**
+   * SDD-0687 §20 · las cifras de las facturas vigentes en las OTRAS monedas,
+   * cada una en la suya y sin convertir, en el orden en que aparecen. Vacío si
+   * todo está en la moneda dominante. Antes el portal mostraba solo la
+   * dominante y el saldo en la otra moneda quedaba fuera de Inicio y de Mis
+   * facturas.
+   */
+  otrasMonedas: CifrasEnMoneda[];
 };
+
+/** Facturado, pagado y por pagar de UNA moneda (sin anuladas). */
+export type CifrasEnMoneda = {
+  currency: InvoiceCurrency;
+  facturado: number;
+  pagado: number;
+  porPagar: number;
+  /**
+   * SDD-0687 §23 · son facturas sin tasa: van en su moneda, con la etiqueta
+   * «Sin tasa», y no entran en los totales en dólares.
+   */
+  sinTasa?: boolean;
+};
+
+/**
+ * Las cifras de una lista de cifras por moneda, formateadas cada una en la
+ * suya: `["VES 5.220,00", "USD 1.000,00"]`. La primera es la dominante. Con
+ * `soloConMonto`, deja fuera las que valen 0 (salvo la primera).
+ */
+export function montosPorMoneda(
+  r: Pick<ResumenDeCuenta, "currency" | "otrasMonedas"> & Record<"facturado" | "pagado" | "porPagar", number>,
+  campo: "facturado" | "pagado" | "porPagar",
+  { soloConMonto = false }: { soloConMonto?: boolean } = {},
+  formatear: typeof formatInvoiceAmount = formatInvoiceAmount,
+): string[] {
+  const otras = r.otrasMonedas.filter((o) => !soloConMonto || o[campo] > 0);
+  return [
+    formatear(r[campo], r.currency),
+    ...otras.map((o) =>
+      o.sinTasa
+        ? `${fmtEnMonedaOriginal(o[campo], o.currency)} · ${ETIQUETA_SIN_TASA}`
+        : formatear(o[campo], o.currency),
+    ),
+  ];
+}
 
 /**
  * El resumen de la cuenta. El ledger (`buildStatementLedger`) usa los mismos
@@ -273,7 +329,8 @@ export type ResumenDeCuenta = {
 export function resumenDeCuenta(invoices: PortalInvoiceRow[]): ResumenDeCuenta {
   const { currency, mixed } = monedaDominante(invoices);
   const vigentes = invoices.filter((inv) => !esAnulada(inv));
-  const enMoneda = vigentes.filter((inv) => inv.currency === currency);
+  // SDD-0687 §23 · las sin tasa no suman en la moneda de las cifras.
+  const enMoneda = vigentes.filter((inv) => inv.currency === currency && !inv.sinTasa);
   return {
     currency,
     mixedCurrencies: mixed,
@@ -283,5 +340,34 @@ export function resumenDeCuenta(invoices: PortalInvoiceRow[]): ResumenDeCuenta {
     sobrepagos: enMoneda.reduce((s, inv) => s + sobrepago(inv), 0),
     facturasPorPagar: vigentes.filter((inv) => saldoPorPagar(inv) > 0).length,
     pagosEnAnuladas: pagosEnAnuladas(invoices),
+    otrasMonedas: cifrasEnOtrasMonedas(vigentes, currency),
   };
+}
+
+/**
+ * Las cifras de las vigentes que NO están en `dominante` (o están sin tasa),
+ * agrupadas por moneda y por si están sin tasa.
+ */
+function cifrasEnOtrasMonedas(
+  vigentes: PortalInvoiceRow[],
+  dominante: InvoiceCurrency,
+): CifrasEnMoneda[] {
+  const porMoneda = new Map<string, CifrasEnMoneda>();
+  for (const inv of vigentes) {
+    const sinTasa = inv.sinTasa === true;
+    if (inv.currency === dominante && !sinTasa) continue;
+    const clave = `${inv.currency}${sinTasa ? "·sin-tasa" : ""}`;
+    const c = porMoneda.get(clave) ?? {
+      currency: inv.currency,
+      facturado: 0,
+      pagado: 0,
+      porPagar: 0,
+      ...(sinTasa ? { sinTasa: true } : {}),
+    };
+    c.facturado += inv.total;
+    c.pagado += inv.paid;
+    c.porPagar += saldoPorPagar(inv);
+    porMoneda.set(clave, c);
+  }
+  return [...porMoneda.values()];
 }

@@ -42,7 +42,7 @@ export function UpcomingHolidaysCard({ holidays, limit = 8 }: Props) {
       style={{
         background: "var(--bg-surface)",
         border: "1px solid var(--border)",
-        borderRadius: 10,
+        borderRadius: "var(--r-lg)",
         padding: "var(--s-5)",
       }}
     >

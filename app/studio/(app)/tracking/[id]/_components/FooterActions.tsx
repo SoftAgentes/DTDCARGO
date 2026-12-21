@@ -16,6 +16,8 @@
  * Para estados terminales (delivered/cancelled), "Cancelar" no aparece.
  */
 
+import ejemplos from "./ShipmentExamples.module.css";
+
 import { useState, useTransition, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { cancelShipment, deleteShipment } from "../actions";
@@ -72,6 +74,13 @@ export function FooterActions({
   const deleteReady =
     deleteTypedCode.trim() === shipmentCode && deleteReason.trim().length >= 4;
 
+  const razonCancelar = isPending ? "Espera a que termine la cancelación."
+    : reason.trim().length < 10 ? "Para cancelar el envío, escribe una razón de al menos 10 caracteres."
+    : !cancelConfirmed ? "Confirma que quieres cancelar el envío marcando la casilla." : null;
+  const razonEliminar = isPending ? "Espera a que termine la eliminación."
+    : deleteReason.trim().length < 4 ? "Para eliminar el envío, escribe un motivo de al menos 4 caracteres."
+    : deleteTypedCode.trim() !== shipmentCode ? "Escribe el código del envío tal como aparece para confirmar la eliminación." : null;
+
   // Resetea estados al cerrar el modal
   const closeModal = () => {
     setModal(null);
@@ -94,10 +103,12 @@ export function FooterActions({
    * de este componente, que vive aunque no haya modal.
    */
   const panelRef = useRef<HTMLDivElement>(null);
+  const reasonRef = useRef<HTMLTextAreaElement>(null);
   useDialogA11y(panelRef, {
     onClose: closeModal,
     pending: isPending,
     enabled: modal !== null,
+    initialFocusRef: reasonRef,
   });
 
   const handleCancel = () => {
@@ -214,12 +225,12 @@ export function FooterActions({
             </label>
             <textarea
               id="cancel-reason"
-              className="studio-input"
+              ref={reasonRef}
+              className={`studio-input ${ejemplos.ejemplo}`}
               rows={3}
               value={reason}
               onChange={(e) => setReason(e.target.value)}
-              placeholder="p. ej. ‘Cliente no respondió al cobro de aduana en 30 días’"
-              autoFocus
+              placeholder="Ej.: solicitud de cancelación"
               style={{ resize: "vertical", marginBottom: 12 }}
             />
 
@@ -275,6 +286,7 @@ export function FooterActions({
                 type="button"
                 className="studio-btn studio-btn-danger studio-btn-sm"
                 onClick={handleCancel}
+                aria-describedby={razonCancelar ? "cancelar-final-razon" : undefined}
                 disabled={
                   isPending || reason.trim().length < 10 || !cancelConfirmed
                 }
@@ -288,6 +300,7 @@ export function FooterActions({
                 {isPending ? "Cancelando…" : "Confirmar cancelación"}
               </button>
             </div>
+            {razonCancelar && <p id="cancelar-final-razon" className="studio-ficha-embarque-carga-nota">{razonCancelar}</p>}
           </div>
         </div>
       )}
@@ -330,16 +343,16 @@ export function FooterActions({
             </label>
             <textarea
               id="delete-reason"
-              className="studio-input"
+              ref={reasonRef}
+              className={`studio-input ${ejemplos.ejemplo}`}
               rows={2}
               value={deleteReason}
               onChange={(e) => {
                 setDeleteReason(e.target.value);
                 if (error) setError(null);
               }}
-              placeholder="p. ej. Embarque de prueba"
+              placeholder="Ej.: embarque de prueba"
               maxLength={1000}
-              autoFocus
               style={{ resize: "vertical", marginBottom: 12 }}
             />
 
@@ -414,12 +427,14 @@ export function FooterActions({
                 type="button"
                 className="studio-btn studio-btn-danger studio-btn-sm"
                 onClick={handleDelete}
+                aria-describedby={razonEliminar ? "eliminar-final-razon" : undefined}
                 disabled={isPending || !deleteReady}
                 style={{ opacity: isPending || !deleteReady ? 0.6 : 1 }}
               >
                 {isPending ? "Eliminando…" : "Confirmar eliminación"}
               </button>
             </div>
+            {razonEliminar && <p id="eliminar-final-razon" className="studio-ficha-embarque-carga-nota">{razonEliminar}</p>}
           </div>
         </div>
       )}

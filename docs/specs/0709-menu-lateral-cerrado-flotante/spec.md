@@ -107,3 +107,46 @@ cambian), i18n (los nombres de grupo ya existen en `chrome.sidebar.group.*`), to
 
 `pnpm verify` (lint, tipos, tests, build), más `pnpm docs:check` y `pnpm sdd:check`. Revisión visual con el menú cerrado,
 claro y oscuro, antes de publicar (pendiente de Sam; esta spec no publica).
+
+## Adenda · Secciones de Finanzas
+
+El menú de Finanzas sigue el trabajo diario. Al abrirlo, las secciones y sus enlaces quedan visibles con un solo clic.
+La versión flotante conserva ese orden y usa los mismos títulos. No se muestra una sección sin módulos visibles.
+
+| Sección | Módulos en orden |
+|---|---|
+| Facturación y cobro | Facturación, Cobranzas |
+| Gastos y caja | Gastos, Tesorería, Rendiciones, Financiero China |
+| Contabilidad y fiscal | Contabilidad, Fiscal · SENIAT |
+| Análisis | Dirección, Costing & Margen, Reportes |
+| Personal | Nómina · RRHH |
+
+La agrupación usa el registro de navegación existente. Cada módulo conserva su ruta, control de acceso y estado activo.
+Se reutilizan los enlaces de la lista flotante, su navegación por teclado y el contador de alertas de Gastos. Los
+encabezados y los grupos de Operación mantienen su comportamiento anterior.
+
+### Archivos autorizados por la adenda
+
+- `lib/studio/modules.ts`
+- `lib/i18n/es-VE/chrome.ts`
+- `lib/i18n/zh-CN/chrome.ts`
+- `app/studio/(app)/_components/StudioSidebar.tsx`
+- `app/studio/(app)/_components/StudioSidebar.module.css`
+- `app/studio/(app)/_components/__tests__/StudioSidebar-cerrado-flotante.test.tsx`
+- `docs/specs/0709-menu-lateral-cerrado-flotante/spec.md`
+- `.agents/handoffs/finanzas-menu.md`
+
+## Adenda del 2026-12-21 · Operación
+
+Se conserva Dashboard y se aplica la agrupación fija de Finanzas en el menú abierto y flotante. Embarques reúne el listado, Tracking, Naviera y Aduana. Almacenes incorpora el inventario conjunto de China y Venezuela. Transporte y despacho reúne transporte, despacho, reglas, tablero y rutas. Control y reclamos reúne inspecciones y reclamos. Agenda reúne Calendario y Bitácora.
+
+El inventario calcula stock agregado. Naviera administra itinerarios, contenedores y reservas. Se conservan sus rutas y permisos. Aceptación mediante pruebas de secciones, teclado y paridad por rol. Cumplimiento A11Y-01 y BTN-01 en los controles reutilizados. BUS-01 no aplica.
+
+### Archivos autorizados por la adenda
+
+- `app/studio/(app)/_components/__tests__/StudioSidebar-cerrado-flotante.test.tsx`
+- `lib/i18n/es-VE/chrome.ts`
+- `lib/i18n/zh-CN/chrome.ts`
+- `lib/studio/modules.ts`
+- `docs/specs/0709-menu-lateral-cerrado-flotante/spec.md`
+- `.agents/handoffs/cambios-crm-operacion.md`

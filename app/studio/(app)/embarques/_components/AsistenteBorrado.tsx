@@ -160,7 +160,7 @@ export function AsistenteBorrado({
       subtitle="Un paso a la vez. Cada paso usa la acción de su módulo y queda registrado."
       onClose={onClose}
       pending={ejecutando}
-      width={560}
+      tamano="sm"
     >
       <div
         aria-busy={pending}
@@ -201,6 +201,7 @@ export function AsistenteBorrado({
         )}
       </div>
 
+      {/* Pie de salida: los pasos se confirman junto a su consecuencia, sin primaria global. */}
       <footer
         style={{
           padding: "14px 22px",

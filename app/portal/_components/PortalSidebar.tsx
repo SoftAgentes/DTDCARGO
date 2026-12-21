@@ -607,7 +607,11 @@ export function PortalSidebar({
   );
 }
 
-/** Un ítem del nav (Norte `leaf`): activo = píldora wine con barra izquierda. */
+/**
+ * Un ítem del nav (Norte `leaf`): activo = selección clara con tinta navy y barra
+ * izquierda (SDD-0686 fase 4, BD-037/076). El foco usa el azul de acción sobre
+ * navy, separado del relleno por el offset.
+ */
 function SidebarLeaf({
   item,
   active,
@@ -636,13 +640,13 @@ function SidebarLeaf({
         <span
           aria-hidden
           className="absolute left-0 top-2 bottom-2 w-[3px] rounded-sm"
-          style={{ background: "var(--portal-nav-on-active)" }}
+          style={{ background: "var(--portal-nav-active-ink)" }}
         />
       )}
       <span
         className="relative inline-flex flex-shrink-0"
         style={{
-          color: active ? "var(--portal-nav-on-active)" : "var(--portal-nav-ink-soft)",
+          color: active ? "var(--portal-nav-active-ink)" : "var(--portal-nav-ink-soft)",
         }}
       >
         <Icon size={18} />
@@ -684,7 +688,7 @@ function SidebarLeaf({
               style={{
                 fontFamily: "var(--font-jetbrains-mono), ui-monospace, monospace",
                 color: active
-                  ? "var(--portal-nav-ink)"
+                  ? "var(--portal-nav-active-ink)"
                   : "var(--portal-nav-ink-soft)",
               }}
             >
@@ -698,13 +702,23 @@ function SidebarLeaf({
         <span
           aria-hidden
           className="h-2 w-2 flex-shrink-0 rounded-full"
-          style={{ background: "var(--color-status-danger)" }}
+          style={{
+            background: "var(--color-status-danger)",
+            // Sobre la selección blanca el rojo oscuro (#f6929a) mide 2,21:1: un
+            // aro de tinta lo recorta, como el borde navy del punto colapsado.
+            boxShadow: active ? "0 0 0 2px var(--portal-nav-active-ink)" : undefined,
+          }}
         />
       )}
       {showLabels && locked && (
         <span
           className="inline-flex flex-shrink-0"
-          style={{ color: "var(--color-status-warning)", opacity: 0.72 }}
+          style={{
+            // Ámbar al 72 % sobre la selección blanca no llega a 3:1: en el
+            // activo, el candado va en tinta opaca.
+            color: active ? "var(--portal-nav-active-ink)" : "var(--color-status-warning)",
+            opacity: active ? 1 : 0.72,
+          }}
         >
           <LockIcon size={13} />
           <span className="sr-only"> · {LOCK_TOOLTIP}</span>
@@ -719,11 +733,11 @@ function SidebarLeaf({
     padding: showLabels ? "9px 12px" : "10px 0",
     justifyContent: showLabels ? "flex-start" : "center",
     background: active ? "var(--portal-nav-active)" : "transparent",
-    color: active ? "var(--portal-nav-on-active)" : "var(--portal-nav-ink)",
+    color: active ? "var(--portal-nav-active-ink)" : "var(--portal-nav-ink)",
     fontSize: 13,
     fontWeight: active ? 600 : 500,
     lineHeight: 1,
-    outlineColor: "var(--portal-nav-ink)",
+    outlineColor: "var(--portal-nav-focus)",
   };
 
   if (item.href) {

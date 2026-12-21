@@ -44,6 +44,7 @@ const KPIS_VACIOS: PortalDashboardKpis = {
   currency: "USD",
   mixedCurrencies: false,
   pendingInvoiceCount: 0,
+  otherCurrencies: [],
 };
 
 /** Sin dato de perfil no se inventa una tarea: se trata como completo (fail-open, como `isModuleLocked`). */

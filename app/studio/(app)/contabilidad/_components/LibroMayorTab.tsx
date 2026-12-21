@@ -18,7 +18,8 @@ import {
 import type { AccountBalanceMap } from "@/lib/studio/account-queries";
 import type { AccountLedger } from "@/lib/studio/journal-queries";
 import { EmptyState } from "@/app/studio/_components/ui/EmptyState";
-import { fmtAmount, fmtSigned } from "./format";
+import { fmtAmount, fmtSigned, fmtUsdSigned } from "./format";
+import { fmtUsd } from "@/lib/money";
 
 export function LibroMayorTab({
   accounts,
@@ -94,11 +95,11 @@ export function LibroMayorTab({
               borderRadius: "var(--r-md)",
             }}
           >
-            <Stat label="Debe" value={`$${fmtAmount(ledger.totalDebit)}`} />
-            <Stat label="Haber" value={`$${fmtAmount(ledger.totalCredit)}`} />
+            <Stat label="Debe" value={fmtUsd(ledger.totalDebit)} />
+            <Stat label="Haber" value={fmtUsd(ledger.totalCredit)} />
             <Stat
               label="Saldo"
-              value={`$${fmtSigned(ledger.balance)}`}
+              value={fmtUsdSigned(ledger.balance)}
               strong
             />
           </div>

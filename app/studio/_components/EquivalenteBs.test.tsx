@@ -21,15 +21,15 @@ describe.each([
     render(<Componente eq={eq({ rate: 40, source: "bcv", validOn: HOY })} leyenda />);
     const vista = screen.getByTestId("equivalente-bs");
     expect(vista).toHaveAttribute("data-estado", "ok");
-    expect(vista).toHaveTextContent("≈ Bs 10,000.00");
-    expect(vista).toHaveTextContent("Tasa BCV 40.0000 Bs/USD del 2026-11-13");
+    expect(vista).toHaveTextContent("≈ Bs 10.000,00");
+    expect(vista).toHaveTextContent("Tasa BCV 40,0000 Bs/USD del 2026-11-13");
     expect(vista).toHaveTextContent(LEYENDA_BS_REFERENCIAL);
     expect(screen.queryByRole("note")).toBeNull();
   });
 
   it("con una tasa vieja: avisa la fecha", () => {
     render(<Componente eq={eq({ rate: 39, source: "manual", validOn: "2026-11-09" })} />);
-    expect(screen.getByTestId("equivalente-bs")).toHaveTextContent("≈ Bs 9,750.00");
+    expect(screen.getByTestId("equivalente-bs")).toHaveTextContent("≈ Bs 9.750,00");
     expect(screen.getByRole("note")).toHaveTextContent("es la última cargada, del 2026-11-09");
   });
 

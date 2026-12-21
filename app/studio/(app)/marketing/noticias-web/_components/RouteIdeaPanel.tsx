@@ -353,7 +353,7 @@ function RouteIdeaResultView({
 function ScorePill({ score }: { score: number }) {
   const tone =
     score >= 3
-      ? { bg: "var(--success-bg)", fg: "var(--success)" }
+      ? { bg: "var(--success-bg)", fg: "var(--color-ink)" }
       : { bg: "var(--color-grey-100, #F2F0EC)", fg: "var(--color-grey-700, #333333)" };
   return (
     <div

@@ -31,7 +31,7 @@ import { EmptyState } from "@/app/studio/_components/ui/EmptyState";
 import { KpiCard } from "@/app/studio/_components/ui/KpiCard";
 import { ActionButton } from "@/app/studio/_components/ui/ActionButton";
 import { useToast } from "@/app/studio/_components/ui/ToastProvider";
-import { fmtAmount } from "./format";
+import { fmtUsd } from "@/lib/money";
 import { StatementDrawer } from "./StatementDrawer";
 import { LineMatchDrawer } from "./LineMatchDrawer";
 import { setLineStatus } from "../reconcile-actions";
@@ -59,30 +59,9 @@ export function ConciliacionTab({
 
   const noAccounts = bankAccounts.length === 0;
 
-  if (statements.length === 0) {
-    return (
-      <>
-        <EmptyState
-          eyebrow="Sin extractos"
-          title="Aún no hay extractos cargados."
-          description={
-            noAccounts
-              ? "Primero necesitas una cuenta de banco / caja postable en el plan de cuentas (1.1.1.x)."
-              : "Carga el extracto del banco con sus movimientos y crúzalos contra el libro diario. Conciliar solo liga cada movimiento a su asiento; no crea asientos."
-          }
-        />
-        {showCreate && (
-          <StatementDrawer bankAccounts={bankAccounts} onClose={onCloseCreate} />
-        )}
-      </>
-    );
-  }
-
-  return (
-    <>
-      {error && <ErrorBanner msg={error} />}
-
-      {/* Listado de extractos */}
+  const hayExtractos = statements.length > 0;
+  const listado = hayExtractos
+    ? (
       <div
         style={{
           display: "flex",
@@ -162,7 +141,7 @@ export function ConciliacionTab({
                     textAlign: "right",
                   }}
                 >
-                  ${fmtAmount(s.closing_balance)}
+                  {fmtUsd(s.closing_balance)}
                 </span>
                 <span style={{ textAlign: "right" }}>
                   <Badge tone={statementStatusBadgeTone(s.status)} size="sm">
@@ -184,8 +163,24 @@ export function ConciliacionTab({
           );
         })}
       </div>
+    ) : (
+      <EmptyState
+        eyebrow="Sin extractos"
+        title="Aún no hay extractos cargados."
+        description={
+          noAccounts
+            ? "Primero necesitas una cuenta de banco / caja postable en el plan de cuentas (1.1.1.x)."
+            : "Carga el extracto del banco con sus movimientos y crúzalos contra el libro diario. Conciliar solo liga cada movimiento a su asiento; no crea asientos."
+        }
+      />
+    );
 
-      {activeStatement && (
+  return (
+    <>
+      {hayExtractos && error && <ErrorBanner msg={error} />}
+      {listado}
+
+      {hayExtractos && activeStatement && (
         <StatementDetail
           statement={activeStatement}
           candidates={candidates}
@@ -199,10 +194,11 @@ export function ConciliacionTab({
         />
       )}
 
+      {/* El alta conserva su estado al revalidar el listado. */}
       {showCreate && (
         <StatementDrawer bankAccounts={bankAccounts} onClose={onCloseCreate} />
       )}
-      {matchLine && activeStatement && (
+      {hayExtractos && matchLine && activeStatement && (
         <LineMatchDrawer
           line={matchLine}
           candidates={candidates}
@@ -263,7 +259,7 @@ function StatementDetail({
           value={
             balance.balanced
               ? "OK"
-              : `$${fmtAmount(Math.abs(balance.difference))}`
+              : fmtUsd(balance.difference)
           }
           label="Tira de saldos"
           status={balance.balanced ? { tono: "success", texto: "Cuadrada" } : { tono: "warning", texto: "Descuadrada" }}
@@ -295,7 +291,7 @@ function StatementDetail({
         <BalanceCell
           label="Débitos"
           value={balance.totalDebit}
-          sign="−"
+          sign="-"
           color="var(--ink)"
         />
         <BalanceCell label="Saldo final" value={statement.closing_balance} />
@@ -429,7 +425,7 @@ function MovementRow({
             color: isCredit ? "var(--success)" : "var(--ink)",
           }}
         >
-          {isCredit ? "+" : "−"}${fmtAmount(line.amount)}
+          {isCredit ? "+" : "-"}{fmtUsd(line.amount)}
         </div>
       </div>
 
@@ -505,7 +501,10 @@ function BalanceCell({
         {label}
       </div>
       <div style={{ font: "900 18px/1 var(--f-mono)", color }}>
-        {sign ?? ""}${fmtAmount(Math.abs(value))}
+        {/* SDD-0687: los flujos (créditos, débitos) traen su signo fijo y se
+            muestran en valor absoluto; un saldo o la diferencia conservan el
+            suyo (`-$1.234,50`), para que un sobregiro no se vea positivo. */}
+        {sign ? `${sign}${fmtUsd(Math.abs(value))}` : fmtUsd(value)}
       </div>
     </div>
   );

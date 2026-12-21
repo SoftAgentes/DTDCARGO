@@ -12,13 +12,11 @@ import { EmptyState } from "@/app/studio/_components/ui/EmptyState";
 import { KpiCard } from "@/app/studio/_components/ui/KpiCard";
 import type { CurrencyConversion } from "@/lib/studio/partner-finance/types";
 import { ConversionDrawer } from "./ConversionDrawer";
+import { fmtAmount, fmtNumero, fmtUsd as usd } from "@/lib/money";
 
-function usd(n: number): string {
-  return "$" + n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-}
-
+/** El spread llega como fracción (0.0125) y se muestra con 2 decimales: `1,25%`. */
 function pct(n: number | null): string {
-  return n == null ? "—" : `${(n * 100).toFixed(2)}%`;
+  return n == null ? "—" : `${fmtNumero(n * 100, { min: 2, max: 2 })}%`;
 }
 
 export function ConversionsTab({
@@ -78,10 +76,10 @@ export function ConversionsTab({
                     {c.from_currency} → {c.to_currency}
                   </td>
                   <td style={{ padding: "8px 10px", textAlign: "right", fontFamily: "var(--f-mono)" }}>
-                    {c.from_amount.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    {fmtAmount(c.from_amount)}
                   </td>
                   <td style={{ padding: "8px 10px", textAlign: "right", fontFamily: "var(--f-mono)" }}>
-                    {c.to_amount.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    {fmtAmount(c.to_amount)}
                   </td>
                   <td style={{ padding: "8px 10px", textAlign: "right" }}>{pct(c.spread_pct)}</td>
                   <td style={{ padding: "8px 10px", textAlign: "right", fontFamily: "var(--f-mono)", color: "var(--success)" }}>

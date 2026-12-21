@@ -41,7 +41,8 @@ test.describe("SDD-0257 · precio sin el peso", () => {
     // este test cae — que es justo el bug que motivó la spec. Sin Supabase el
     // e2e cotiza con `CONFIG.tarifaBaseCBM`: el número se mueve con esa
     // constante (SDD-0475).
-    await expect(panel).toContainText("10,200");
+    // SDD-0687 §17.4: importe exacto, agrupación VE y sin decimales en filas enteras.
+    await expect(panel.getByText("$10.200", { exact: true }).first()).toBeVisible();
     await expect(panel).toContainText(/Desde/);
     await expect(panel).toContainText(/Falta el peso/i);
 
@@ -75,14 +76,15 @@ test.describe("SDD-0257 · precio sin el peso", () => {
 
     // 4.800 kg en 12 m³ no llega al techo → mismo total, pero ya es precio
     // cerrado: se van el "Desde", la píldora y la fila fantasma.
-    await expect(panel).toContainText("10,200");
+    // SDD-0687 §17.4: importe exacto, agrupación VE y sin decimales en filas enteras.
+    await expect(panel.getByText("$10.200", { exact: true }).first()).toBeVisible();
     await expect(panel).not.toContainText(/Falta el peso/i);
     await expect(panel).not.toContainText(/falta el peso de tu carga/i);
 
     const href = decodeURIComponent(
       (await panel.locator('a[href*="wa.me"]').getAttribute("href")) ?? "",
     );
-    expect(href).toContain("Peso total: 4800 kg");
+    expect(href).toContain("Peso total: 4.800 kg");
   });
 
   test("el consolidado también cotiza sin peso, y su puerta de 1 m³ sigue", async ({
@@ -104,7 +106,8 @@ test.describe("SDD-0257 · precio sin el peso", () => {
     // 4 m³ × $580 = $2.320, techo 4 × 1.000 = 4.000 kg (por debajo del tope
     // por envío, así que acá manda el recargo por densidad).
     await escribir(cbm, "4");
-    await expect(panel).toContainText("2,320");
+    // SDD-0687 §17.4: mismo importe y formato en consolidado.
+    await expect(panel.getByText("$2.320", { exact: true }).first()).toBeVisible();
     await expect(panel).toContainText(/hasta 4\.000 kg/);
 
     // Por debajo de 1 m³ NO cotiza, con peso o sin él: el BL propio es un gasto

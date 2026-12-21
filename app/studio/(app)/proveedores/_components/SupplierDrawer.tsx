@@ -1,5 +1,7 @@
 "use client";
 
+import styles from "./PanelesProveedor.module.css";
+
 /**
  * Drawer de alta/edición de proveedor CN (suppliers_cn) desde el Studio
  * (2026-07-12 — revierte el "cero writes" de SDD-0057 Slice C, pedido
@@ -109,9 +111,9 @@ export function SupplierDrawer({
       }
       onClose={onClose}
       pending={pending}
-      width={560}
+      tamano="sm"
     >
-      <form
+      <form className={styles.formulario}
         id="studio-supplier-form"
         onSubmit={handleSubmit}
         style={{
@@ -178,7 +180,7 @@ export function SupplierDrawer({
 
         {similar.length > 0 && <ProveedoresParecidos similar={similar} />}
 
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 180px), 1fr))", gap: 10 }}>
           <div>
             <label className="studio-label" htmlFor="ssd-city">
               Ciudad <span style={{ color: "var(--ink-soft)" }}>(opcional)</span>

@@ -7,6 +7,9 @@
  * mercancía y los totales autoritativos. Sin acciones que muten.
  */
 
+import { fmtMonto, fmtNumero } from "@/lib/money";
+import styles from "./PanelesProveedor.module.css";
+
 import { DrawerShell } from "@/app/studio/_components/ui/drawer/DrawerShell";
 import { Badge } from "@/app/studio/_components/ui/Badge";
 import type {
@@ -22,10 +25,7 @@ const CURRENCY_SYMBOL: Record<string, string> = {
 };
 
 function n(v: number, frac = 2): string {
-  return v.toLocaleString("es-VE", {
-    minimumFractionDigits: frac,
-    maximumFractionDigits: frac,
-  });
+  return fmtNumero(v, { min: frac, max: frac });
 }
 
 function fmtDate(iso: string | null): string {
@@ -60,7 +60,7 @@ export function PackingListDrawer({
   onClose: () => void;
 }) {
   const sym = CURRENCY_SYMBOL[submission.currency] ?? "";
-  const money = (v: number) => `${sym}${n(v)}`;
+  const money = (v: number) => fmtMonto(v, { simbolo: sym });
 
   return (
     <DrawerShell
@@ -68,9 +68,9 @@ export function PackingListDrawer({
       subtitle={`Enviado por el proveedor · cliente ${submission.client_markbox}`}
       onClose={onClose}
       pending={false}
-      width={720}
+      tamano="lg"
     >
-      <div style={{ flex: 1, overflowY: "auto", padding: "20px 22px" }}>
+      <div style={{ minHeight: 0, overflowWrap: "anywhere", flex: 1, overflowY: "auto", padding: "20px 22px" }}>
         {/* Cabecera */}
         <div
           style={{
@@ -170,14 +170,19 @@ export function PackingListDrawer({
         {/* Tabla de mercancía */}
         <span style={label}>Mercancía ({submission.rows.length})</span>
         <div
+          className={styles.mercancia}
+          role="region"
+          aria-label="Mercancía y totales; desplaza horizontalmente para consultar todas las columnas"
+          tabIndex={0}
           style={{
             border: "1px solid var(--border)",
             borderRadius: "var(--r-sm)",
-            overflow: "hidden",
+            overflowX: "auto",
             marginTop: 6,
           }}
         >
-          <div
+          <div role="table" aria-label="Mercanc&#237;a y totales">
+          <div role="row"
             style={{
               display: "grid",
               gridTemplateColumns: ROW_GRID,
@@ -191,16 +196,16 @@ export function PackingListDrawer({
               color: "var(--ink-soft)",
             }}
           >
-            <span>Artículo</span>
-            <span style={{ textAlign: "right" }}>Cajas</span>
-            <span style={{ textAlign: "right" }}>Uds</span>
-            <span style={{ textAlign: "right" }}>Precio</span>
-            <span style={{ textAlign: "right" }}>Monto</span>
-            <span style={{ textAlign: "right" }}>Kg</span>
-            <span style={{ textAlign: "right" }}>CBM</span>
+            <span role="columnheader">Artículo</span>
+            <span role="columnheader" style={{ textAlign: "right" }}>Cajas</span>
+            <span role="columnheader" style={{ textAlign: "right" }}>Uds</span>
+            <span role="columnheader" style={{ textAlign: "right" }}>Precio</span>
+            <span role="columnheader" style={{ textAlign: "right" }}>Monto</span>
+            <span role="columnheader" style={{ textAlign: "right" }}>Kg</span>
+            <span role="columnheader" style={{ textAlign: "right" }}>CBM</span>
           </div>
           {submission.rows.length === 0 ? (
-            <div
+            <div role="row"><div role="cell" aria-colspan={7}
               style={{
                 padding: "16px 14px",
                 font: "500 12px/1.4 var(--f-sans)",
@@ -208,13 +213,13 @@ export function PackingListDrawer({
               }}
             >
               El proveedor no cargó filas de mercancía en este envío.
-            </div>
+            </div></div>
           ) : (
             submission.rows.map((r, i) => <PackingRow key={i} r={r} i={i} sym={sym} />)
           )}
 
           {/* Totales */}
-          <div
+          <div role="row"
             style={{
               display: "grid",
               gridTemplateColumns: ROW_GRID,
@@ -225,7 +230,7 @@ export function PackingListDrawer({
               alignItems: "baseline",
             }}
           >
-            <span
+            <span role="rowheader"
               style={{
                 font: "800 10px/1 var(--f-mono)",
                 color: "var(--ink-soft)",
@@ -239,10 +244,11 @@ export function PackingListDrawer({
             <TotalCell
               v={formatPackingQuantity(submission.totals, (value) => n(value, 0))}
             />
-            <span />
+            <span role="cell" />
             <TotalCell v={money(submission.totals.amount)} strong />
             <TotalCell v={n(submission.totals.weight)} />
             <TotalCell v={n(submission.totals.cbm, 3)} />
+          </div>
           </div>
         </div>
 
@@ -267,7 +273,7 @@ function PackingRow({ r, i, sym }: { r: PackingListRow; i: number; sym: string }
     .filter(Boolean)
     .join(" · ");
   return (
-    <div
+    <div role="row"
       style={{
         display: "grid",
         gridTemplateColumns: ROW_GRID,
@@ -277,14 +283,13 @@ function PackingRow({ r, i, sym }: { r: PackingListRow; i: number; sym: string }
         alignItems: "center",
       }}
     >
-      <div style={{ overflow: "hidden" }}>
+      <div role="cell" style={{ overflow: "hidden" }}>
         <div
           style={{
             font: "600 12px/1.3 var(--f-sans)",
             color: "var(--ink)",
             overflow: "hidden",
-            textOverflow: "ellipsis",
-            whiteSpace: "nowrap",
+            overflowWrap: "anywhere",
           }}
         >
           {title}
@@ -326,25 +331,21 @@ function Num({
   strong?: boolean;
 }) {
   return (
-    <span
+    <span role="cell"
       style={{
         font: `${strong ? 700 : 500} 11.5px/1 var(--f-mono)`,
         color: strong ? "var(--ink)" : "var(--ink-soft)",
         textAlign: "right",
       }}
     >
-      {prefix}
-      {v.toLocaleString("es-VE", {
-        minimumFractionDigits: frac,
-        maximumFractionDigits: frac,
-      })}
+      {fmtMonto(v, { min: frac, max: frac, simbolo: prefix })}
     </span>
   );
 }
 
 function TotalCell({ v, strong = false }: { v: string; strong?: boolean }) {
   return (
-    <span
+    <span role="cell"
       style={{
         font: `${strong ? 800 : 700} 11.5px/1 var(--f-mono)`,
         color: "var(--ink)",

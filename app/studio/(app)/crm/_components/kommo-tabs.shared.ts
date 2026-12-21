@@ -9,7 +9,7 @@
  * su `?tab=` abre la pestaña por defecto. Ocultar no es borrar: su código sigue
  * y se retira en 8.7, con su OK aparte.
  */
-import { RUTA_BANDEJA, RUTA_CRM, type AccesoCrm } from "@/lib/studio/crm-acceso";
+import { RUTA_BANDEJA, RUTA_CRM, RUTA_SOPORTE, type AccesoCrm } from "@/lib/studio/crm-acceso";
 
 /** `embudos` = tablero del CRM propio (SDD-0587 · 6.3); las demás leen el espejo de Kommo. */
 export type KommoTabKey = "direccion" | "tablero" | "asesor" | "recuperacion" | "embudos";
@@ -61,7 +61,7 @@ export const KOMMO_TABS: ReadonlyArray<{ key: KommoTabKey; label: string }> =
  * `next.config.ts`); la barra la enlaza, no la mueve. Embudos solo aparece para
  * quien ve el módulo `kommo`.
  */
-export type CrmPestanaKey = KommoTabKey | "bandeja";
+export type CrmPestanaKey = KommoTabKey | "bandeja" | "soporte";
 
 export interface CrmPestana {
   key: CrmPestanaKey;
@@ -78,5 +78,6 @@ export function pestanasCrm(acceso: AccesoCrm): CrmPestana[] {
       }))
     : [];
   if (acceso.bandeja) pestanas.push({ key: "bandeja", label: "Bandeja", href: RUTA_BANDEJA });
+  else if (acceso.soporte) pestanas.push({ key: "soporte", label: "Soporte", href: RUTA_SOPORTE });
   return pestanas;
 }

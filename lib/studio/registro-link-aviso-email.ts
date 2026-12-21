@@ -40,7 +40,7 @@ export function registroLinkAvisoHtml(markbox: string, url: string): string {
 <p style="font-size:16px;margin:0 0 12px"><b>Comprueba tu correo</b></p>
 <p style="margin:0 0 16px">Este correo quedó asociado al Shipping Mark <b>${mb}</b> en el portal de clientes de DTD Cargo.</p>
 <p style="margin:0 0 20px">
-  <a href="${href}" style="display:inline-block;background:#7F0F1A;color:#FFFFFF;text-decoration:none;padding:12px 28px;border-radius:7px;font-weight:700;font-size:15px">Comprobar mi correo</a>
+  <a href="${href}" style="display:inline-block;background:#1F4FA8;color:#FFFFFF;text-decoration:none;padding:12px 28px;border-radius:7px;font-weight:700;font-size:15px">Comprobar mi correo</a>
 </p>
 <p style="margin:0 0 16px;color:#6B6B6B;font-size:13px">Este enlace solo comprueba que el correo es tuyo: no abre tu portal. Ábrelo en el mismo teléfono o computadora donde ya entraste a tu portal. Es de un solo uso y vence en ${COMPROBAR_CORREO_TTL_DAYS} días.</p>
 <p style="margin:0 0 16px"><b>Si no fuiste tú, no lo confirmes</b> y escríbenos a ${esc(CONTACT.emailGeneral)} o por WhatsApp al ${esc(CONTACT.ve.whatsapp)}.</p>

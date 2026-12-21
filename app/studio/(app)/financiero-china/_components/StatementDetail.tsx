@@ -34,13 +34,11 @@ import {
   type ReconcileTab,
 } from "@/lib/studio/partner-finance/reconciliation-view";
 import { closePeriod, decideMatchLine, reconcileNow } from "../actions";
+import { fmtMonto } from "@/lib/money";
 
+/** `¥` para RMB y `$` para lo demás, con el formateador único (SDD-0687). */
 function fmtLine(amount: number, currency: string): string {
-  const sym = currency === "RMB" ? "¥" : "$";
-  return `${sym}${amount.toLocaleString("en-US", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  })}`;
+  return fmtMonto(amount, { simbolo: currency === "RMB" ? "¥" : "$" });
 }
 
 type MatchTab = ReconcileTab | "todo";

@@ -8,6 +8,7 @@
  */
 
 import { createClient } from "@/lib/db/server";
+import { requireModuleView } from "@/lib/studio/rbac-guard";
 import { listSuppliers } from "@/lib/studio/prealertas/queries";
 import { LabelGeneratorClient } from "./_components/LabelGeneratorClient";
 import {
@@ -65,6 +66,8 @@ export default async function EtiquetasPage({
 }: {
   searchParams: Promise<SearchParams>;
 }) {
+  // Defensa en profundidad: la página comprueba la vista del módulo, además del layout.
+  await requireModuleView("labels");
   const params = await searchParams;
   const idRaw = Array.isArray(params.id) ? params.id[0] : params.id;
   const preselectMarkbox = typeof idRaw === "string" ? idRaw.trim() : undefined;

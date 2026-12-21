@@ -1,0 +1,20 @@
+/** Datos completamente ficticios; ninguna lectura de expedientes o nómina. */
+import type {EmployeeEditView, EmployeeRef} from '@/lib/studio/nomina/employee-types';
+import type {Position} from '@/lib/studio/nomina/position-types';
+import type {LoanWithBalance} from '@/lib/studio/nomina/loan-types';
+import type {Contractor} from '@/lib/studio/nomina/contractor-types';
+import type {RegistrationReview} from '@/lib/studio/nomina/registration-types';
+import type {Attendance} from '@/lib/studio/nomina/attendance-types';
+import type {PayrollRules} from '@/lib/studio/nomina/payroll-rules-types';
+const stamp='2026-11-01T12:00:00Z';
+const meta={id:'ficticio-1',tenant_id:'tenant-ficticio',created_at:stamp,updated_at:stamp,created_by:null,deleted_at:null};
+export const textoLargo='Descripción ficticia extensa para comprobar lectura completa y reflujo sin datos personales. '.repeat(4);
+export const employees: EmployeeRef[]=Array.from({length:30},(_,i)=>({id:`e-${i+1}`,employee_code:`QA-${i+1}`,full_name:`Persona ficticia ${i+1} de nombre extenso para el banco`,status:i===29?'egresado':'activo'}));
+export const employee:EmployeeEditView={id:'e-1',tenant_id:'tenant-ficticio',employee_code:'QA-1',full_name:'Persona ficticia de nombre extenso para medición',national_id:null,position_label:'Puesto ficticio largo',department:'Área de prueba',position_id:'ficticio-1',phone:null,email:'persona@example.test',salary_usd:1234.56,hire_date:'2026-01-01',birth_date:null,bank_name:'Banco ficticio',bank_account_type:null,bank_account_masked:'•••• 0000',status:'activo',notes:textoLargo,created_at:stamp,updated_at:stamp,has_account:false};
+export const position:Position={...meta,slug:'puesto-ficticio',title:'Puesto ficticio de título extenso para revisión',area:'Operaciones ficticias',rbac_role:'operations',triggers:textoLargo,responsibilities:textoLargo,skills:textoLargo,kpi:'Indicador ficticio de revisión',owner_note:'Sin titulares reales',governance_note:'Sin atribuciones reales',sort_order:0,active:true};
+export const positions:Position[]=Array.from({length:30},(_,i)=>({...position,id:`p-${i}`,slug:`puesto-${i}`,title:`Puesto ficticio ${i} de título extenso`}));
+export const loan:LoanWithBalance={...meta,employee_id:'e-1',principal_usd:300,installment_usd:25,installments_total:12,granted_on:'2026-01-01',status:'activo',concept:textoLargo,notes:textoLargo,paid_usd:25,balance_usd:275,employee_name:employees[0].full_name,employee_code:'QA-1'};
+export const contractor:Contractor={...meta,full_name:'Prestador ficticio de nombre extenso',service:'Servicio ficticio para pruebas',phone:null,national_id:null,default_rate_usd:23.45,status:'activo',notes:textoLargo};
+export const registration:RegistrationReview={id:'solicitud-ficticia',full_name:'Solicitante ficticio de nombre extenso',email:'solicitante@example.test',status:'pendiente',created_at:stamp,national_id:'QA-SIN-DOCUMENTO-REAL',phone:null,cargo:'Puesto ficticio',start_date:'2026-11-01',bank_name:'Banco ficticio',bank_account_type:null,bank_account_masked:'•••• 0000'};
+export const attendance:Attendance={...meta,employee_id:'e-1',work_date:'2026-11-01',status:'trabajado',overtime_hours:1.5,night_hours:2.25,notes:textoLargo};
+export const rules:PayrollRules={...meta,version:2,status:'vigente',pay_frequency:'mensual',day_method:'30',min_salary:130,cestaticket:40,bono_guerra:90,sso_pct:4,rpe_pct:0.5,faov_pct:1,sso_cap_sm:5,rpe_cap_sm:10,overtime_pct:50,night_pct:30,holiday_pct:50,utilidades_days:30,bono_vacacional_days:15,vacaciones_days:15,salarial_bonuses:[],notes:textoLargo};

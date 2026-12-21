@@ -1,0 +1,67 @@
+{
+  "schemaVersion": "1.1",
+  "id": "migas",
+  "name": "Migas",
+  "purpose": "Navegación de detalle hacia un padre ya autorizado; muestra el código o nombre actual como texto sin convertir IDs privados o relaciones en rutas.",
+  "owner": "Studio UI",
+  "status": "proposed",
+  "implementation": {
+    "path": "app/studio/_components/ui/Migas.tsx",
+    "exportName": "Migas"
+  },
+  "policyRefs": [
+    {
+      "code": "CMP-01",
+      "version": "1.1",
+      "path": "docs/governance/policies/cmp-01.md"
+    },
+    {
+      "code": "A11Y-01",
+      "version": "1.1",
+      "path": "docs/governance/policies/a11y-01.md"
+    }
+  ],
+  "api": {
+    "contractPath": "docs/specs/0688-rebrand-simetria-pantallas/spec.md",
+    "summary": "padre:{etiqueta,href} y actual:string ya autorizados. nav/ol/li, Link al padre y actual con aria-current=page sin enlace. Sin registros, permisos, efectos ni historial. CSS local con tokens, reflujo y objetivo de 44 px. Proposed, sin consumidores en este corte; medición visual pendiente."
+  },
+  "tokens": [],
+  "accessibility": {
+    "keyboard": "verified",
+    "focus": "verified",
+    "screenReader": "verified",
+    "contrast": "not-applicable",
+    "reducedMotion": "not-applicable",
+    "evidence": [
+      "app/studio/_components/ui/Migas.test.tsx"
+    ]
+  },
+  "breakpoints": [
+    "mobile",
+    "tablet",
+    "desktop"
+  ],
+  "examples": {
+    "correct": [
+      "app/studio/_components/ui/Migas.tsx"
+    ],
+    "incorrect": [
+      "app/studio/_components/ui/Migas.test.tsx"
+    ]
+  },
+  "tests": [
+    {
+      "type": "accessibility",
+      "path": "app/studio/_components/ui/Migas.test.tsx",
+      "case": "DOM nav/lista/actual, padre exacto, un solo Tab, Enter y clic modificado sin interceptar; texto largo literal y HTML escapado."
+    }
+  ],
+  "consumers": [],
+  "review": {
+    "reviewPath": ".agents/handoffs/sdd-0688-piezas-compartidas-desde-main.md",
+    "reviewer": "Claude (Worker SDD-0688, corte 9); revisión independiente pendiente",
+    "approvedBy": "Pendiente de revisión y aceptación; sin promoción canónica",
+    "lastReviewedAt": "2026-11-30",
+    "nextReviewAt": "2026-12-30"
+  }
+}

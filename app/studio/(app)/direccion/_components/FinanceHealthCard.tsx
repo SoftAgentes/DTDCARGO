@@ -10,6 +10,7 @@
  * Solo tokens var(--*) — cero hex.
  */
 
+import { fmtNumero } from "@/lib/shared/cifras";
 import Link from "next/link";
 import type { FinanceHealth } from "@/lib/studio/direccion/queries";
 import { fmtUsd } from "@/lib/money";
@@ -140,7 +141,7 @@ export function FinanceHealthCard({ health }: { health: FinanceHealth }) {
               color: "var(--ink)",
             }}
           >
-            {coverage.toFixed(0)}%
+            {fmtNumero(coverage, { max: 0 })}%
           </span>
         </div>
         <div

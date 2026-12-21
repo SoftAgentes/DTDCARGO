@@ -31,6 +31,7 @@ export default function BackLoginPage() {
 
   return (
     <div
+      className="back-login"
       style={{
         width: "100%",
         maxWidth: 460,
@@ -45,7 +46,7 @@ export default function BackLoginPage() {
           font: "700 11px/1.4 Archivo, sans-serif",
           letterSpacing: "0.14em",
           textTransform: "uppercase",
-          color: "#C2747F",
+          color: "rgba(255,255,255,0.85)",
         }}
       >
         Back · contenido del sitio
@@ -58,7 +59,7 @@ export default function BackLoginPage() {
           margin: "12px 0 32px",
         }}
       >
-        Entra al <span style={{ color: "#C2747F" }}>back</span>.
+        Entra al <span>back</span>.
       </h1>
 
       <form
@@ -96,6 +97,7 @@ export default function BackLoginPage() {
               style={{ ...inputStyle, paddingRight: 44 }}
             />
             <button
+              className="back-reveal"
               type="button"
               onClick={() => setShowPassword((s) => !s)}
               disabled={isPending}
@@ -112,10 +114,8 @@ export default function BackLoginPage() {
                 right: 8,
                 top: "50%",
                 transform: "translateY(-50%)",
-                background: "transparent",
                 border: 0,
                 padding: 6,
-                color: showPassword ? "#C2747F" : "rgba(255,255,255,0.45)",
                 cursor: "pointer",
                 display: "grid",
                 placeItems: "center",
@@ -178,13 +178,12 @@ export default function BackLoginPage() {
         )}
 
         <button
+          className="back-primary"
           type="submit"
           disabled={isPending}
           style={{
             marginTop: 4,
             padding: "14px 18px",
-            background: "#7F0F1A",
-            color: "white",
             border: 0,
             borderRadius: 8,
             font: "700 13px/1 Archivo, sans-serif",
@@ -204,7 +203,7 @@ export default function BackLoginPage() {
           paddingTop: 20,
           borderTop: "1px solid rgba(255,255,255,0.08)",
           font: "500 11.5px/1.5 Archivo, sans-serif",
-          color: "rgba(255,255,255,0.45)",
+          color: "rgba(255,255,255,0.65)",
           textAlign: "center",
         }}
       >
@@ -212,8 +211,8 @@ export default function BackLoginPage() {
         <br />
         ¿Olvidaste tu contraseña?{" "}
         <a
+          className="back-help"
           href="mailto:info@dtdcargo.com"
-          style={{ color: "#C2747F", textDecoration: "none" }}
         >
           Escríbele a Sam
         </a>
@@ -240,5 +239,4 @@ const inputStyle: React.CSSProperties = {
   borderRadius: 8,
   color: "white",
   font: "500 14px/1.2 Archivo, sans-serif",
-  outline: "none",
 };

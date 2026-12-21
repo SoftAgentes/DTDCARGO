@@ -64,7 +64,7 @@ export function EditarEmpleadoDrawer({
   }
 
   return (
-    <DrawerShell title="Editar empleado" onClose={onClose} pending={estado.kind === "cargando"} width={640}>
+    <DrawerShell title="Editar empleado" onClose={onClose} pending={estado.kind === "cargando"} tamano="md">
       <div style={{ flex: 1, overflow: "auto", padding: "20px 22px" }}>
         {estado.kind === "cargando" ? (
           <p role="status" style={{ font: "500 13px/1.5 var(--f-sans)", color: "var(--ink-soft)", margin: 0 }}>

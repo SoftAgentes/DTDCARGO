@@ -8,6 +8,8 @@
 
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Migas } from "@/app/studio/_components/ui/Migas";
+import { CopiarCodigo } from "@/app/studio/_components/ui/CopiarCodigo";
 import { KpiEstado } from "@/app/studio/_components/ui/KpiCard";
 import { createClient } from "@/lib/db/server";
 import { createAdminClient } from "@/lib/db/admin";
@@ -41,7 +43,9 @@ import {
 } from "@/lib/studio/payment-types";
 import { Aviso } from "@/app/studio/_components/ui/Aviso";
 import { Badge } from "@/app/studio/_components/ui/Badge";
-import { fmtUsd } from "@/lib/money";
+import { fmtMedida, fmtNumero, fmtTasa, fmtUsd } from "@/lib/money";
+import { fmtDocEnDolares } from "@/lib/shared/montos-en-dolares";
+import { etiquetaTasaFactura } from "@/lib/shared/tasa-fuente";
 import { InvoiceDetailClient } from "../_components/InvoiceDetailClient";
 import { requireModuleView } from "@/lib/studio/rbac-guard";
 import { EquivalenteBs } from "@/app/studio/_components/EquivalenteBs";
@@ -50,13 +54,6 @@ import { equivalenteEnBs, LEYENDA_BS_REFERENCIAL } from "@/lib/shared/equivalent
 import { todayCaracasISO } from "@/lib/studio/bitacora/dates";
 
 export const metadata = { title: "Detalle factura" };
-
-function fmt(n: number): string {
-  return n.toLocaleString("en-US", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
-}
 
 export default async function InvoiceDetailPage({
   params,
@@ -155,14 +152,8 @@ export default async function InvoiceDetailPage({
 
   return (
     <div style={{ maxWidth: 1100 }}>
-      {/* SDD-0603 · tramo 5e: lo que se oprime lleva contorno y no baja de 32 px. */}
-      <Link
-        href="/studio/facturacion"
-        className="studio-btn studio-btn-ghost studio-btn-sm"
-        style={{ marginBottom: 12 }}
-      >
-        <span>←</span> Volver al listado
-      </Link>
+      {/* SDD-0688 · F16: la miga lleva al listado con objetivo de 44 px. */}
+      <Migas padre={{ etiqueta: "Facturación", href: "/studio/facturacion" }} actual={invoice.invoice_code} />
 
       <InvoiceDetailClient
         invoice={invoice}
@@ -193,6 +184,7 @@ export default async function InvoiceDetailPage({
         <span
           style={{
             font: "800 18px/1 var(--f-mono)",
+            overflowWrap: "anywhere",
             color: "var(--ink)",
             letterSpacing: "0.02em",
             padding: "8px 14px",
@@ -203,6 +195,7 @@ export default async function InvoiceDetailPage({
         >
           {invoice.invoice_code}
         </span>
+        <CopiarCodigo codigo={invoice.invoice_code} tipo="factura" />
         <h1
           className="studio-display"
           style={{
@@ -257,7 +250,7 @@ export default async function InvoiceDetailPage({
                 marginTop: 8,
               }}
             >
-              ${fmt(invoice.total_amount)}
+              {fmtDocEnDolares(invoice.total_amount, invoice)}
             </div>
             <EquivalenteBs eq={bsTotal} tono="oscuro" />
           </div>
@@ -280,7 +273,7 @@ export default async function InvoiceDetailPage({
                 marginTop: 8,
               }}
             >
-              ${fmt(balance)}
+              {fmtDocEnDolares(balance, invoice)}
             </div>
             {balance <= 0 && (
               <div style={{ marginTop: 6, display: "flex", justifyContent: "flex-end" }}>
@@ -307,13 +300,13 @@ export default async function InvoiceDetailPage({
             <span>
               Base imponible:{" "}
               <strong style={{ font: "700 12.5px/1 var(--f-mono)" }}>
-                ${fmt(invoice.base_amount)}
+                {fmtDocEnDolares(invoice.base_amount, invoice)}
               </strong>
             </span>
             <span>
-              IVA {Number(invoice.iva_rate).toFixed(0)}%:{" "}
+              IVA {fmtNumero(invoice.iva_rate, { max: 2 })}%:{" "}
               <strong style={{ font: "700 12.5px/1 var(--f-mono)" }}>
-                ${fmt(invoice.iva_amount)}
+                {fmtDocEnDolares(invoice.iva_amount, invoice)}
               </strong>
             </span>
           </div>
@@ -332,7 +325,7 @@ export default async function InvoiceDetailPage({
           <span>
             Pagado:{" "}
             <strong style={{ font: "700 12px/1 var(--f-mono)" }}>
-              ${fmt(invoice.paid_amount)}
+              {fmtDocEnDolares(invoice.paid_amount, invoice)}
             </strong>
           </span>
           {invoice.due_date && (
@@ -398,14 +391,14 @@ export default async function InvoiceDetailPage({
         <Field label="Moneda" value={currencyLabel(invoice.currency)} />
         {invoice.fx_rate != null && (
           <Field
-            label="Tasa FX (BCV)"
-            value={Number(invoice.fx_rate).toFixed(4)}
+            label={etiquetaTasaFactura(invoice.fx_rate_source)}
+            value={fmtTasa(invoice.fx_rate)}
             mono
           />
         )}
         <Field label="Emitida" value={invoice.issued_at ?? "—"} mono />
         <Field label="Vence" value={invoice.due_date ?? "—"} mono />
-        <Field label={`Saldo (${invoice.currency})`} value={`$${fmt(balance)}`} mono />
+        <Field label="Saldo" value={fmtDocEnDolares(balance, invoice)} mono />
       </section>
 
       {/* Tabla de líneas */}
@@ -462,7 +455,7 @@ export default async function InvoiceDetailPage({
                   textAlign: "right",
                 }}
               >
-                {l.qty}
+                {fmtMedida(l.qty)}
               </span>
               <span
                 style={{
@@ -471,7 +464,7 @@ export default async function InvoiceDetailPage({
                   textAlign: "right",
                 }}
               >
-                ${fmt(l.unitPrice)}
+                {fmtDocEnDolares(l.unitPrice, invoice)}
               </span>
               <span
                 style={{
@@ -480,7 +473,7 @@ export default async function InvoiceDetailPage({
                   textAlign: "right",
                 }}
               >
-                ${fmt(l.qty * l.unitPrice)}
+                {fmtDocEnDolares(l.qty * l.unitPrice, invoice)}
               </span>
             </div>
           ))}
@@ -547,7 +540,7 @@ export default async function InvoiceDetailPage({
                     color: "var(--ink)",
                   }}
                 >
-                  ${fmt(r.amount)}
+                  {fmtDocEnDolares(r.amount, r)}
                 </span>
                 <Link
                   href={`/studio/cobranzas/recibo/${encodeURIComponent(r.receipt_code)}`}
@@ -564,6 +557,7 @@ export default async function InvoiceDetailPage({
       {/* Reportes de pago del cliente (SDD-0134 · Slice B) */}
       <StudioInvoicePaymentReports
         items={reportItems}
+        invoiceContext={{ currency: invoice.currency, fxRate: invoice.fx_rate }}
         cashAccounts={cashAccounts.map((a) => ({ id: a.id, code: a.code, name: a.name }))}
       />
 

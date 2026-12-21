@@ -25,9 +25,24 @@ describe("SDD-0502 · desglose del mínimo con batería", () => {
     fireEvent.change(screen.getByPlaceholderText("4800"), { target: { value: "2" } });
     fireEvent.click(screen.getByRole("checkbox", { name: /lleva baterías/i }));
 
-    expect(within(row("Volumen base")).getByText("$8.50")).toBeInTheDocument();
-    expect(within(row("Ajuste a mínimo")).getByText("+$41.50")).toBeInTheDocument();
+    expect(within(row("Volumen base")).getByText("$8,50")).toBeInTheDocument();
+    expect(within(row("Ajuste a mínimo")).getByText("+$41,50")).toBeInTheDocument();
     expect(within(row("Baterías")).getByText("+$25")).toBeInTheDocument();
     expect(screen.getAllByText("$75")).toHaveLength(2);
+  });
+});
+
+describe("SDD-0687 §18 · insignia del recargo por baterías", () => {
+  it("muestra el multiplicador con coma decimal: «×1,5», no «×1.5»", () => {
+    render(
+      <CalculadoraForm
+        directWhatsApp
+        serverRate={{ per_cbm: 850, min_charge: 50, valid_until: null }}
+        serverConfig={{ ...DEFAULT_PARAMS, recargoBateriaMult: 1.5 }}
+      />,
+    );
+
+    expect(screen.getByText("×1,5")).toBeInTheDocument();
+    expect(screen.queryByText("×1.5")).toBeNull();
   });
 });

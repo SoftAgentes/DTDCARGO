@@ -19,7 +19,7 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("@/lib/studio/direccion/queries", () => ({
   getDireccionData: mocks.getDireccionData,
-  textosFinancieros: () => ({ ingreso: { valor: "$0.00", label: "Ingreso ajeno", periodo: "Fixture", detalle: null }, utilidad: { valor: "$0.00", label: "Utilidad ajena", sub: "Fixture" } }),
+  textosFinancieros: () => ({ ingreso: { valor: "$0,00", label: "Ingreso ajeno", periodo: "Fixture", detalle: null }, utilidad: { valor: "$0,00", label: "Utilidad ajena", sub: "Fixture" } }),
 }));
 
 const TODAY = new Date("2026-10-21T12:00:00Z");
@@ -63,14 +63,14 @@ describe("SinFacturarCard real · F1/F3", () => {
     expect(within(cardLink(/^Sin tarifa disponible/)).getByText("2")).toBeInTheDocument();
     expect(cardLink(/^Sin tarifa disponible/)).toHaveTextContent(/incluye las que ya llegaron/i);
     expect(status()).toHaveTextContent(/3 recepciones.*2 sin tarifa disponible/);
-    expect(status()).toHaveTextContent(/Subtotal conocido: \$1,700\.00/);
+    expect(status()).toHaveTextContent(/Subtotal conocido: \$1.700,00/);
     expect(screen.getByText(/El contador sin tarifa se cruza con los estados; no sumes las tarjetas/)).toBeInTheDocument();
   });
 
   it("F1: todo desconocido no imprime $0 como importe conocido y no pinta éxito por grupo vacío", () => {
     render(createElement(SinFacturarCard, model({ known: null })));
     expect(cardLink(/^Llegó sin factura/)).toHaveTextContent(/Importe no disponible/);
-    expect(cardLink(/^Llegó sin factura/)).not.toHaveTextContent("$0.00");
+    expect(cardLink(/^Llegó sin factura/)).not.toHaveTextContent("$0,00");
     expect(within(cardLink(/^Sin tarifa disponible/)).getByText("1")).toBeInTheDocument();
     expect(status()).toHaveTextContent(/Importe no disponible/);
     expect(containsSuccess(cardLink(/^Sin tarifa disponible/))).toBe(false);
@@ -78,22 +78,22 @@ describe("SinFacturarCard real · F1/F3", () => {
 
   it("F1: mezcla de cero conocido y desconocido sí explica el subtotal conocido de cero", () => {
     render(createElement(SinFacturarCard, model({ known: 0, unknownArrived: true })));
-    expect(cardLink(/^Llegó sin factura/)).toHaveTextContent(/Subtotal conocido: \$0\.00/);
-    expect(cardLink(/^Llegó sin factura/)).not.toHaveTextContent("$0.00 a facturar");
+    expect(cardLink(/^Llegó sin factura/)).toHaveTextContent(/Subtotal conocido: \$0,00/);
+    expect(cardLink(/^Llegó sin factura/)).not.toHaveTextContent("$0,00 a facturar");
     expect(status()).toHaveTextContent(/1 sin tarifa disponible/);
   });
 
   it("F1: cero conocido conserva importe cero y no se rotula desconocido", () => {
     render(createElement(SinFacturarCard, model({ known: 0 })));
-    expect(cardLink(/^Llegó sin factura/)).toHaveTextContent("$0.00 a facturar");
+    expect(cardLink(/^Llegó sin factura/)).toHaveTextContent("$0,00 a facturar");
     expect(cardLink(/^Llegó sin factura/)).not.toHaveTextContent("Importe no disponible");
-    expect(status()).toHaveTextContent(/\$0\.00 a facturar/);
+    expect(status()).toHaveTextContent(/\$0,00 a facturar/);
   });
 
   it.each([
-    { ultimo: 1_992_547_499.91, visible: "$90,071,992,547,409.91" },
-    { ultimo: 1_992_547_499.92, visible: "$90,071,992,547,409.92" },
-    { ultimo: 1_992_547_499.93, visible: "$90,071,992,547,409.93" },
+    { ultimo: 1_992_547_499.91, visible: "$90.071.992.547.409,91" },
+    { ultimo: 1_992_547_499.92, visible: "$90.071.992.547.409,92" },
+    { ultimo: 1_992_547_499.93, visible: "$90.071.992.547.409,93" },
   ])("F1 precisión: tarjeta real conserva $visible y no atribuye la magnitud a tarifa ausente", ({ ultimo, visible }) => {
     const tarifas = {
       ...Object.fromEntries(Array.from({ length: 90 }, (_, i) => [`grande-${i}`, { amount_to_invoice: 999_999_999_999, per_cbm: 9_999_999_999.99, cbm: 100, min_charge: 0 }])),
@@ -127,7 +127,7 @@ describe("SinFacturarCard real · F1/F3", () => {
     expect(within(cardLink(/^Llegó sin factura/)).getByText("0")).toBeInTheDocument();
     expect(status()).toHaveTextContent(/lectura parcial/i);
     expect(status()).toHaveTextContent(/importe no concluyente/i);
-    expect(status()).not.toHaveTextContent("$0.00 a facturar");
+    expect(status()).not.toHaveTextContent("$0,00 a facturar");
     expect(containsSuccess(cardLink(/^Llegó sin factura/))).toBe(false);
     expect(containsSuccess(cardLink(/^Sin tarifa disponible/))).toBe(false);
     expect(screen.queryByText("Al día")).toBeNull();
@@ -136,15 +136,15 @@ describe("SinFacturarCard real · F1/F3", () => {
   it("F3: vacío completo puede mostrar cero confirmado", () => {
     render(createElement(SinFacturarCard, model({ empty: true })));
     expect(status()).toHaveTextContent(/0 recepciones/);
-    expect(status()).toHaveTextContent("$0.00 a facturar");
+    expect(status()).toHaveTextContent("$0,00 a facturar");
     expect(containsSuccess(cardLink(/^Llegó sin factura/))).toBe(true);
     expect(containsSuccess(cardLink(/^Sin tarifa disponible/))).toBe(true);
   });
 
   it("F3: parcial con monto conserva subtotal con alcance, no total completo", () => {
     render(createElement(SinFacturarCard, model({ completo: false })));
-    expect(cardLink(/^Llegó sin factura/)).toHaveTextContent(/Subtotal conocido: \$1,700\.00/);
-    expect(cardLink(/^Llegó sin factura/)).not.toHaveTextContent("$1,700.00 a facturar");
+    expect(cardLink(/^Llegó sin factura/)).toHaveTextContent(/Subtotal conocido: \$1.700,00/);
+    expect(cardLink(/^Llegó sin factura/)).not.toHaveTextContent("$1.700,00 a facturar");
     expect(status()).toHaveTextContent(/lectura parcial/i);
   });
 
@@ -211,7 +211,7 @@ describe("Dirección RSC -> SinFacturarCard y gates reales, DB sintética (no RL
     expect(card!.props).toHaveProperty("total", { cantidad: 2, subtotalConocido: "1700.00", sinTarifa: 1, aFacturar: null });
     render(card!);
     expect(status()).toHaveTextContent(/2 recepciones.*1 sin tarifa disponible/);
-    expect(cardLink(/^Llegó sin factura/)).toHaveTextContent(/Subtotal conocido: \$1,700\.00/);
+    expect(cardLink(/^Llegó sin factura/)).toHaveTextContent(/Subtotal conocido: \$1.700,00/);
   });
 
   it.each(["accounting", "commercial", "operations", "warehouse", "support", "marketing"])("%s no abre el layout ni la página de Dirección", async (role) => {

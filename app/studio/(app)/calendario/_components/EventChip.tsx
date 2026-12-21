@@ -29,7 +29,7 @@ export function EventChip({ event }: { event: CalendarEvent }) {
       style={{
         display: "block",
         padding: "2px 6px",
-        borderRadius: 3,
+        borderRadius: "var(--r-xs)",
         background: bg,
         color,
         font: "700 10px/1.3 var(--f-mono)",

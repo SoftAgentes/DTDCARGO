@@ -42,7 +42,7 @@ describe("cuándo la calculadora NO cotiza", () => {
 
       expect(msg).toContain("Güiria");
       expect(msg).toContain("Cumaná");
-      expect(msg).toContain("123.60");
+      expect(msg).toContain("123,60");
       // El último trecho NO está incluido: decirlo es la diferencia entre una
       // venta y un reclamo.
       expect(msg).toContain("no está incluido");

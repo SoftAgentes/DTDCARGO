@@ -63,8 +63,8 @@ describe("ClientAccountHeader · con saldo", () => {
       />,
     );
     const t = tarjeta("Saldo abierto");
-    expect(within(t).getByText("USD 320.00")).toBeTruthy();
-    expect(within(t).getByText("Además VES 900.00")).toBeTruthy();
+    expect(within(t).getByText("USD 320,00")).toBeTruthy();
+    expect(within(t).getByText("Además VES 900,00")).toBeTruthy();
     expect(within(t).getByText("4 facturas por cobrar")).toBeTruthy();
     expect(screen.queryByText(/1,220/)).toBeNull();
   });
@@ -84,7 +84,7 @@ describe("ClientAccountHeader · con saldo", () => {
       />,
     );
     const t = tarjeta("Vencido");
-    const valor = within(t).getByText("USD 270.00");
+    const valor = within(t).getByText("USD 270,00");
     // Cifra en tinta y estado aparte (SDD-0686, decisión de Sam: opción A).
     expect(valor.style.color).toBe("var(--ink)");
     const estado = within(t).getByText("Requiere cobro");
@@ -108,7 +108,7 @@ describe("ClientAccountHeader · con saldo", () => {
       />,
     );
     const t = tarjeta("Vencido");
-    expect(within(t).getByText("VES 900.00")).toBeTruthy();
+    expect(within(t).getByText("VES 900,00")).toBeTruthy();
     expect(within(t).getByText("Más antiguo: 1–30 días, en VES · 1 factura vencida")).toBeTruthy();
     expect(within(t).queryByText(/USD/)).toBeNull();
   });
@@ -129,8 +129,8 @@ describe("ClientAccountHeader · con saldo", () => {
       />,
     );
     const t = tarjeta("Vencido");
-    expect(within(t).getByText("USD 10.00")).toBeTruthy();
-    expect(within(t).getByText("Además VES 90.00")).toBeTruthy();
+    expect(within(t).getByText("USD 10,00")).toBeTruthy();
+    expect(within(t).getByText("Además VES 90,00")).toBeTruthy();
     expect(within(t).getByText("Más antiguo: 60+ días, en VES · 2 facturas vencidas")).toBeTruthy();
   });
 

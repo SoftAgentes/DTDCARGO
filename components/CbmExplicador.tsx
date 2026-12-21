@@ -8,6 +8,7 @@ import {
   type UnidadMedida,
 } from "@/lib/calculadora";
 import { FONT_MONO } from "@/lib/design-tokens";
+import { fmtNumero } from "@/lib/shared/cifras";
 
 /**
  * CbmExplicador — widget de la FAQ "¿Qué es el CBM?" (`ancla: "cbm"`).
@@ -43,17 +44,9 @@ const EJEMPLO: Record<
   in: { largo: "24", ancho: "16", alto: "20" },
 };
 
-/**
- * Formato venezolano (punto de miles, coma decimal) hecho a mano en vez de
- * `Intl`: es determinista entre server y cliente, así que no hay riesgo de
- * desajuste de hidratación ni dependencia del ICU del runtime.
- */
+/** Formato venezolano (`1.234,5`) con el formateador único; sin ceros de relleno. */
 function fmt(n: number, max = 3): string {
-  let s = n.toFixed(max);
-  if (s.includes(".")) s = s.replace(/0+$/, "").replace(/\.$/, "");
-  const [entero, decimal] = s.split(".");
-  const miles = entero.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
-  return decimal ? `${miles},${decimal}` : miles;
+  return fmtNumero(n, { max });
 }
 
 /**

@@ -46,7 +46,7 @@ export function GenerarInvitacionDrawer({ onClose }: { onClose: () => void }) {
       subtitle="Link de auto-registro para un candidato"
       onClose={onClose}
       pending={isPending}
-      width={540}
+      tamano="sm"
     >
       {link ? (
         <div style={{ flex: 1, overflow: "auto", padding: "20px 22px", display: "flex", flexDirection: "column", gap: "var(--s-4)" }}>
@@ -95,11 +95,11 @@ export function GenerarInvitacionDrawer({ onClose }: { onClose: () => void }) {
       )}
 
       {link ? (
-        <div style={{ padding: "14px 22px", borderTop: "1px solid var(--border)", display: "flex", justifyContent: "flex-end" }}>
+        <footer style={{ padding: "14px 22px", borderTop: "1px solid var(--border)", display: "flex", justifyContent: "flex-end" }}>
           <button type="button" className="studio-btn studio-btn-ghost" onClick={onClose}>
             Cerrar
           </button>
-        </div>
+        </footer>
       ) : (
         <DrawerFooter formId={FORM_ID} onClose={onClose} isPending={isPending} canSubmit submitLabel="Generar link" />
       )}

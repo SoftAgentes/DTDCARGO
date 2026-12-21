@@ -8,7 +8,7 @@
  */
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useToast } from "@/app/studio/_components/ui/ToastProvider";
 import { Badge } from "@/app/studio/_components/ui/Badge";
 import { EmptyState } from "@/app/studio/_components/ui/EmptyState";
@@ -58,6 +58,8 @@ export function EventsView({
   eligibleMembers: EligibleMember[];
 }) {
   const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
   const toast = useToast();
   const flashClassFor = useRowHighlight();
 
@@ -99,6 +101,11 @@ export function EventsView({
   const handleAttendance = async (reg: EventRegistration, status: EventRegistrationStatus) => {
     const r = await setRegistrationAttendanceAction(reg.id, status);
     if (r.error) return toast.error(r.error);
+    const next = new URLSearchParams(searchParams.toString());
+    next.set("tab", "eventos");
+    next.set("highlight", reg.id);
+    next.set("hl-tone", "success");
+    router.push(`${pathname}?${next}`, { scroll: false });
     router.refresh();
   };
 

@@ -14,6 +14,8 @@ const estado = vi.hoisted(() => ({
   respuesta: { data: null as unknown, error: null as null | { message: string } },
   correos: [] as unknown[],
   denegado: null as string | null,
+  /** SDD-0718 · write_version de cada factura, para la comprobación previa a emitir. */
+  versiones: {} as Record<string, number>,
 }));
 
 vi.mock("next/cache", () => ({ revalidatePath: () => undefined }));
@@ -23,6 +25,17 @@ vi.mock("@/lib/db/server", () => ({
       estado.llamadas.push({ fn, args });
       return estado.respuesta;
     },
+    from: (tabla: string) => ({
+      select: () => ({
+        in: async (_col: string, ids: string[]) => {
+          estado.llamadas.push({ fn: `select:${tabla}`, args: { ids } });
+          return {
+            data: ids.filter((id) => id in estado.versiones).map((id) => ({ id, write_version: estado.versiones[id] })),
+            error: null,
+          };
+        },
+      }),
+    }),
   }),
 }));
 vi.mock("@/lib/db/admin", () => ({ createAdminClient: () => ({}) }));
@@ -46,6 +59,7 @@ beforeEach(() => {
   estado.llamadas = [];
   estado.correos = [];
   estado.denegado = null;
+  estado.versiones = {};
   estado.respuesta = {
     data: {
       version: 1,
@@ -210,5 +224,32 @@ describe("emitirPreordenesExc0674Action (SDD-0690)", () => {
     const r = await emitirPreordenesExc0674Action(C64, [P1], "Confirmado");
     expect(r).toEqual({ ok: false, error: "Este contenedor no está en la lista de la regla transitoria." });
     expect(estado.correos).toEqual([]);
+  });
+
+  it("SDD-0718: con la versión vista igual a la actual, emite", async () => {
+    estado.versiones = { [P1]: 4 };
+    const r = await emitirPreordenesExc0674Action(C64, [P1], "Confirmado", { [P1]: "4" });
+    expect(r.ok).toBe(true);
+    expect(estado.llamadas.map((l) => l.fn)).toEqual(["select:invoices", "exc0674_emitir_borradores"]);
+  });
+
+  it("SDD-0718: si una pre-orden cambió desde la previsualización, no se emite ninguna", async () => {
+    estado.versiones = { [P1]: 4, [P2]: 7 };
+    const r = await emitirPreordenesExc0674Action(C64, [P1, P2], "Confirmado", { [P1]: "4", [P2]: "6" });
+    expect(r).toEqual({
+      ok: false,
+      error: "Una pre-orden cambió mientras la revisabas. No se emitió ninguna factura: vuelve a abrir la previsualización.",
+    });
+    expect(estado.llamadas.some((l) => l.fn === "exc0674_emitir_borradores")).toBe(false);
+    expect(estado.correos).toEqual([]);
+  });
+
+  it("SDD-0718: versiones que no cubren exactamente los ids, o sin número, se rechazan sin llamar a la RPC", async () => {
+    expect((await emitirPreordenesExc0674Action(C64, [P1], "Confirmado", { [P2]: "1" })).ok).toBe(false);
+    expect((await emitirPreordenesExc0674Action(C64, [P1], "Confirmado", { [P1]: "x" })).ok).toBe(false);
+    expect((await emitirPreordenesExc0674Action(C64, [P1], "Confirmado", {})).ok).toBe(false);
+    // Un id que se emite sin su versión tampoco pasa.
+    expect((await emitirPreordenesExc0674Action(C64, [P1, P2], "Confirmado", { [P1]: "4" })).ok).toBe(false);
+    expect(estado.llamadas).toEqual([]);
   });
 });

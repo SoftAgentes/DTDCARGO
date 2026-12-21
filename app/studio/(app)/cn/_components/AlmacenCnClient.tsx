@@ -129,7 +129,42 @@ export function buildReceiptFiltersUrl(
 
 export function AlmacenCnClient(props: Props) {
   const params = useSearchParams();
-  return <AlmacenCnView key={params.toString()} {...props} />;
+  const router = useRouter();
+  const scope = params.toString();
+  const [selection, setSelection] = useState({ scope, ids: new Set<string>() });
+  const selected = new Set(props.receipts.filter((r) => selection.scope === scope && selection.ids.has(r.id)).map((r) => r.id));
+  if (selection.scope !== scope || selected.size !== selection.ids.size) setSelection({ scope, ids: selected });
+  // Cuenta las veces que el usuario empieza una selección desde cero. La barra
+  // borra el aviso del lote anterior cuando cambia; los recortes del servidor no cuentan.
+  const [nuevaSeleccion, setNuevaSeleccion] = useState(0);
+  const marcarInicio = () => { if (selected.size === 0) setNuevaSeleccion((n) => n + 1); };
+  const clearSelection = () => setSelection({ scope, ids: new Set() });
+  const toggleOne = (id: string) => {
+    if (!props.receipts.some((r) => r.id === id)) return;
+    marcarInicio();
+    const next = new Set(selected);
+    if (next.has(id)) next.delete(id); else next.add(id);
+    setSelection({ scope, ids: next });
+  };
+  const toggleAll = () => {
+    const ids = props.receipts.map((r) => r.id);
+    marcarInicio();
+    setSelection({ scope, ids: ids.every((id) => selected.has(id)) ? new Set() : new Set(ids) });
+  };
+  return <>
+    <AlmacenCnView key={scope} {...props} selected={selected} toggleOne={toggleOne} toggleAll={toggleAll} />
+    {/* Fuera de la vista con key: el resultado de un envío vive aunque cambie el filtro. */}
+    <BulkBar count={selected.size} ids={Array.from(selected)} onClear={clearSelection}
+      nuevaSeleccion={nuevaSeleccion}
+      onAfter={() => {
+        // La promesa captura esta selección, no la que exista al responder.
+        setSelection((current) => current === selection ? { scope, ids: new Set() } : current);
+        router.refresh();
+      }}
+      eliminacion={props.eliminacion}
+      codigos={Object.fromEntries(props.receipts.map((r) => [r.id, r.receipt_code]))}
+      congelarTarifas={Boolean(props.puedeCongelarTarifas && props.tarifas?.disponible)} />
+  </>;
 }
 
 function AlmacenCnView({
@@ -141,9 +176,11 @@ function AlmacenCnView({
   canSeeClientNames = true,
   eliminacion,
   tarifas,
-  puedeCongelarTarifas = false,
   consolidadasOcultas = null,
-}: Props) {
+  selected,
+  toggleOne,
+  toggleAll,
+}: Props & { selected: Set<string>; toggleOne: (id: string) => void; toggleAll: () => void }) {
   const alertSet = new Set(alertShipmentIds);
   // SDD-0571: el cajón de la tarifa de una recepción.
   const [tarifaDe, setTarifaDe] = useState<{ id: string; code: string } | null>(null);
@@ -167,23 +204,6 @@ function AlmacenCnView({
   const [hub, setHub] = useState(params.get("hub") ?? "");
   // SDD-0682: un `?status=` que no existe se lee como «En almacén», igual que el servidor.
   const [status, setStatus] = useState(statusDelSelector(params.get("status")));
-
-  // Bulk selection (set de receipt IDs)
-  const [selected, setSelected] = useState<Set<string>>(new Set());
-  const toggleOne = (id: string) =>
-    setSelected((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  const toggleAll = (allIds: string[]) =>
-    setSelected((prev) => {
-      const allSelected = allIds.every((id) => prev.has(id));
-      if (allSelected) return new Set();
-      return new Set(allIds);
-    });
-  const clearSelection = () => setSelected(new Set());
 
   const pushFilters = useCallback(
     (next: FilterValues) => {
@@ -401,7 +421,7 @@ function AlmacenCnView({
           cities={cities}
           selected={selected}
           onToggleOne={toggleOne}
-          onToggleAll={() => toggleAll(receipts.map((r) => r.id))}
+          onToggleAll={toggleAll}
           showClientNames={showClientNames}
           alertSet={alertSet}
           tarifas={tarifas}
@@ -428,27 +448,6 @@ function AlmacenCnView({
         />
       )}
 
-      {selected.size > 0 && (
-        <>
-          {/* Colchón: la BulkBar es `position: fixed`, así que flota sobre la
-              tabla y tapaba la última fila. Este espacio da recorrido para
-              desplazarla por encima de la barra. Solo existe mientras hay
-              selección, así que no deja hueco muerto al final de la página. */}
-          <div aria-hidden style={{ height: 96 }} />
-          <BulkBar
-            count={selected.size}
-            ids={Array.from(selected)}
-            onClear={clearSelection}
-            onAfter={() => {
-              clearSelection();
-              router.refresh();
-            }}
-            eliminacion={eliminacion}
-            codigos={Object.fromEntries(receipts.map((r) => [r.id, r.receipt_code]))}
-            congelarTarifas={Boolean(puedeCongelarTarifas && tarifas?.disponible)}
-          />
-        </>
-      )}
       {eliminacion?.estado === "no_disponible" && (
         <p
           role="status"
@@ -1078,10 +1077,13 @@ function BulkBar({
   eliminacion,
   codigos,
   congelarTarifas = false,
+  nuevaSeleccion = 0,
 }: {
   count: number;
   ids: string[];
   onClear: () => void;
+  /** Cambia cuando el usuario empieza una selección desde cero: el aviso viejo se borra. */
+  nuevaSeleccion?: number;
   onAfter: () => void;
   /** SDD-0522: `undefined` = sin «Eliminar…» (quien mira no puede). */
   eliminacion?: EliminacionRecepciones;
@@ -1097,6 +1099,9 @@ function BulkBar({
   const [confirmarBorrado, setConfirmarBorrado] = useState(false);
   const [errorBorrado, setErrorBorrado] = useState<string | undefined>(undefined);
   const [borrando, startBorrado] = useTransition();
+  const [submitted, setSubmitted] = useState<string | null>(null);
+  const [deletionIds, setDeletionIds] = useState<string | null>(null);
+  const busy = pending || borrando;
 
   // SDD-0522 · La misma regla que decide el servidor: sin información, bloquea.
   const bloqueadas =
@@ -1120,6 +1125,10 @@ function BulkBar({
     eliminacion?.estado === "lista" ? receiptBoxesToRetire(ids.map((id) => eliminacion.info[id])) : 0;
 
   const confirmar = (motivo: string) => {
+    if (busy || !puedeEliminar || ids.length === 0) return;
+    setDeletionIds(JSON.stringify(ids));
+    setSubmitted(codigosElegidos);
+    setFeedback(null);
     // Limpiar antes de reintentar: el diálogo reabre su candado cuando cambia
     // `error`, también si la acción repite el mismo mensaje.
     setErrorBorrado(undefined);
@@ -1128,6 +1137,9 @@ function BulkBar({
         const resultado = await deleteReceiptsAction(ids, motivo);
         if (resultado.ok) {
           setConfirmarBorrado(false);
+          setFeedback({ kind: "ok", msg: resultado.deleted === 1
+            ? t("warehouse_cn.delete.success_one")
+            : t("warehouse_cn.delete.success_many", { count: resultado.deleted }) });
           toast.show({
             eventKey: "warehouse_receipts_cn:deleted",
             tone: "success",
@@ -1143,10 +1155,13 @@ function BulkBar({
         } else {
           const base = resolveErrorMessage(t, resultado) ?? t("warehouse_cn.bulk.feedback_error_generic");
           const filas = (resultado.blocked ?? []).slice(0, BLOQUEADAS_VISIBLES).map(filaBloqueada);
-          setErrorBorrado([base, ...filas].join(" "));
+          const mensaje = [base, ...filas].join(" ");
+          setErrorBorrado(mensaje);
+          setFeedback({ kind: "err", msg: mensaje });
         }
       } catch {
         setErrorBorrado(t("error.cn_delete_unconfirmed"));
+        setFeedback({ kind: "err", msg: t("error.cn_delete_unconfirmed") });
       }
     });
   };
@@ -1156,10 +1171,26 @@ function BulkBar({
     | { kind: "err"; msg: string }
     | null
   >(null);
+  // Una selección nueva borra el aviso del lote anterior. Durante un envío el
+  // aviso ya está vacío, así que el resultado que llegue después sí se muestra.
+  const [seleccionVista, setSeleccionVista] = useState(nuevaSeleccion);
+  if (seleccionVista !== nuevaSeleccion) {
+    setSeleccionVista(nuevaSeleccion);
+    if (feedback) setFeedback(null);
+  }
 
-  const runAction = (action: BulkAction) => {
+  const startBulk = (work: () => Promise<void>) => {
+    if (busy || ids.length === 0) return;
+    setSubmitted(codigosElegidos);
     setFeedback(null);
     startTransition(async () => {
+      try { await work(); }
+      catch { setFeedback({ kind: "err", msg: t("warehouse_cn.bulk.feedback_error_generic") }); }
+    });
+  };
+
+  const runAction = (action: BulkAction) => {
+    startBulk(async () => {
       let result: { ok?: boolean; updated?: number; error?: string };
       switch (action) {
         case "pay_paid":
@@ -1187,7 +1218,7 @@ function BulkBar({
           msg: t("warehouse_cn.bulk.feedback_ok", { count: result.updated ?? 0 }),
         });
         setConfirmAction(null);
-        setTimeout(onAfter, 700);
+        onAfter();
       } else {
         const msg = resolveErrorMessage(t, result);
         setFeedback({
@@ -1201,8 +1232,7 @@ function BulkBar({
   // SDD-0571 · Congela las elegidas que no tienen tarifa, con la propuesta
   // automática. Las que no tienen propuesta se nombran con su motivo.
   const congelarPendientes = () => {
-    setFeedback(null);
-    startTransition(async () => {
+    startBulk(async () => {
       const r = await freezePendingRatesAction(ids);
       if (!r.ok) {
         const base = r.errorKey ? t(r.errorKey) : (r.error ?? t("warehouse_cn.bulk.feedback_error_generic"));
@@ -1227,13 +1257,14 @@ function BulkBar({
         kind: r.skipped.length > 0 && r.frozen === 0 ? "err" : "ok",
         msg: omitidas ? `${resumen} ${omitidas}${resto}` : resumen,
       });
-      if (r.frozen > 0 && r.skipped.length === 0) setTimeout(onAfter, 700);
+      if (r.frozen > 0 && r.skipped.length === 0) onAfter();
       // Con omitidas, la barra queda abierta para leerlas; la tabla igual se refresca.
       else if (r.frozen > 0) routerBulk.refresh();
     });
   };
 
   const handleClick = (action: BulkAction) => {
+    if (busy || ids.length === 0) return;
     if (count >= BULK_CONFIRM_THRESHOLD) {
       setConfirmAction(action);
     } else {
@@ -1241,14 +1272,41 @@ function BulkBar({
     }
   };
 
+  // Reserva el tamaño real de la barra, también cuando envuelve o cambia el resultado.
+  const [bulkSpace, setBulkSpace] = useState(0);
+  const measureBulkBar = useCallback((node: HTMLDivElement | null) => {
+    if (!node) return;
+    const measure = () => {
+      const bottom = Number.parseFloat(getComputedStyle(node).bottom) || 0;
+      setBulkSpace(node.getBoundingClientRect().height + bottom);
+    };
+    measure();
+    // Sin ResizeObserver (jsdom, navegadores viejos) queda la medida inicial.
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+
+  if (count === 0) {
+    if (confirmAction) setConfirmAction(null);
+    if (confirmarBorrado) setConfirmarBorrado(false);
+  }
+  if (confirmarBorrado && deletionIds !== null && deletionIds !== JSON.stringify(ids)) setConfirmarBorrado(false);
+  if (count === 0 && !busy && !feedback) return null;
+
   return (
     <>
+    <div aria-hidden style={{ height: bulkSpace }} />
     <div
+      ref={measureBulkBar}
       role="region"
       aria-label={t("warehouse_cn.bulk.aria_region", { count })}
       style={{
         position: "fixed",
         bottom: 16,
+        maxHeight: "calc(50dvh - 16px)",
+        overflowY: "auto",
         left: "50%",
         transform: "translateX(-50%)",
         zIndex: 70,
@@ -1269,7 +1327,7 @@ function BulkBar({
         gap: "var(--s-2)",
       }}
     >
-      <div
+      {count > 0 && <div
         style={{
           display: "flex",
           alignItems: "center",
@@ -1305,7 +1363,7 @@ function BulkBar({
             key={a}
             type="button"
             onClick={() => handleClick(a)}
-            disabled={pending}
+            disabled={busy}
             style={{
               padding: "6px 10px",
               background: "transparent",
@@ -1324,7 +1382,7 @@ function BulkBar({
           <button
             type="button"
             onClick={congelarPendientes}
-            disabled={pending}
+            disabled={busy}
             style={{
               padding: "6px 10px",
               background: "transparent",
@@ -1342,7 +1400,7 @@ function BulkBar({
         <button
           type="button"
           onClick={onClear}
-          disabled={pending}
+          disabled={busy}
           style={{
             padding: "6px 10px",
             background: "transparent",
@@ -1364,6 +1422,7 @@ function BulkBar({
               className="studio-btn studio-btn-danger studio-btn-sm"
               onClick={() => {
                 setErrorBorrado(undefined);
+                setDeletionIds(null);
                 setConfirmarBorrado(true);
               }}
               disabled={pending || borrando || !puedeEliminar}
@@ -1373,10 +1432,12 @@ function BulkBar({
             </button>
           </>
         )}
-      </div>
+      </div>}
+
+      {busy && <div role="status">{t("warehouse_cn.bulk.processing")} {submitted}</div>}
 
       {/* BTN-01 §6: por qué «Eliminar…» está deshabilitado, a la vista. */}
-      {eliminacion && !puedeEliminar && (
+      {count > 0 && eliminacion && !puedeEliminar && (
         <div
           id="cn-borrado-motivo"
           role="status"
@@ -1404,7 +1465,7 @@ function BulkBar({
         </div>
       )}
 
-      {confirmAction && (
+      {count > 0 && confirmAction && (
         <div
           style={{
             background: "var(--warning-bg)",
@@ -1422,11 +1483,12 @@ function BulkBar({
               action: t(BULK_LABEL_KEYS[confirmAction]),
               count,
             })}
+            {" "}{codigosElegidos}
           </span>
           <button
             type="button"
             onClick={() => runAction(confirmAction)}
-            disabled={pending}
+            disabled={busy}
             className="studio-btn studio-btn-primary studio-btn-xs"
           >
             {pending
@@ -1436,7 +1498,7 @@ function BulkBar({
           <button
             type="button"
             onClick={() => setConfirmAction(null)}
-            disabled={pending}
+            disabled={busy}
             className="studio-btn studio-btn-ghost studio-btn-xs"
           >
             {t("warehouse_cn.bulk.confirm_no")}
@@ -1444,11 +1506,13 @@ function BulkBar({
         </div>
       )}
 
-      {feedback && (
+      {feedback && !(confirmarBorrado && puedeEliminar && count > 0 && errorBorrado) && (
         <div
-          role="status"
           style={{
-            padding: "6px 10px",
+            display: "flex",
+            alignItems: "flex-start",
+            gap: 8,
+            padding: "6px 6px 6px 10px",
             background:
               feedback.kind === "ok"
                 ? "var(--success-bg)"
@@ -1458,7 +1522,32 @@ function BulkBar({
             font: "600 11.5px/1.3 var(--f-sans)",
           }}
         >
-          {feedback.msg}
+          <div role={feedback.kind === "err" ? "alert" : "status"} style={{ flex: 1, alignSelf: "center" }}>
+            {feedback.msg} {submitted}
+          </div>
+          {/* Sin cierre por tiempo: un error tiene que poder leerse. */}
+          <button
+            type="button"
+            onClick={() => setFeedback(null)}
+            aria-label={t("warehouse_cn.bulk.dismiss_feedback")}
+            title={t("warehouse_cn.bulk.dismiss_feedback")}
+            style={{
+              flex: "none",
+              minWidth: 32,
+              minHeight: 32,
+              display: "inline-flex",
+              alignItems: "center",
+              justifyContent: "center",
+              background: "transparent",
+              color: "inherit",
+              border: 0,
+              borderRadius: "var(--r-sm)",
+              font: "600 16px/1 var(--f-sans)",
+              cursor: "pointer",
+            }}
+          >
+            <span aria-hidden>×</span>
+          </button>
         </div>
       )}
     </div>
@@ -1467,7 +1556,7 @@ function BulkBar({
         backdrop-filter, que vuelven a la barra el contenedor de cualquier
         hijo `position: fixed` y encerrarían el diálogo dentro de ella. */}
     <ConfirmDialog
-      open={confirmarBorrado && puedeEliminar}
+      open={count > 0 && confirmarBorrado && puedeEliminar}
       danger
       reason
       reasonRequired

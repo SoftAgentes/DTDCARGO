@@ -91,9 +91,59 @@ describe("referencias de facturas por orden de venta (SDD-0356)", () => {
     });
 
     expect(await listInvoicesForSalesOrder(client, "so-9")).toEqual([
-      { id: "inv-2", invoice_code: "FAC-0002", total_amount: 80, status: "borrador" },
+      // Fila sin moneda ni tasa (la forma de la 0413): ambas null, no "" ni 0.
+      {
+        id: "inv-2",
+        invoice_code: "FAC-0002",
+        total_amount: 80,
+        status: "borrador",
+        currency: null,
+        fx_rate: null,
+      },
     ]);
     expect(calls.some((call) => call.method === "from")).toBe(false);
+  });
+
+  it("con la 0575 trae la moneda y la tasa de cada factura; una tasa 0 o vacía es null", async () => {
+    const { client } = makeClient({
+      sales_order_invoice_refs: [
+        {
+          id: "inv-ves",
+          sales_order_id: "so-3",
+          invoice_code: "FAC-0003",
+          total_amount: "3650.00",
+          status: "emitida",
+          created_at: "2026-12-01T00:00:00Z",
+          currency: "VES",
+          fx_rate: "36.50000000",
+        },
+        {
+          id: "inv-ves-sin",
+          sales_order_id: "so-3",
+          invoice_code: "FAC-0004",
+          total_amount: 5220,
+          status: "borrador",
+          created_at: "2026-11-30T00:00:00Z",
+          currency: "VES",
+          fx_rate: "0",
+        },
+        {
+          id: "inv-cny",
+          sales_order_id: "so-3",
+          invoice_code: "FAC-0005",
+          total_amount: 300,
+          status: "emitida",
+          created_at: "2026-11-29T00:00:00Z",
+          currency: "CNY",
+          fx_rate: "",
+        },
+      ],
+    });
+
+    const [ves, vesSin, cny] = await listInvoicesForSalesOrder(client, "so-3");
+    expect(ves).toMatchObject({ currency: "VES", fx_rate: 36.5, total_amount: 3650 });
+    expect(vesSin).toMatchObject({ currency: "VES", fx_rate: null });
+    expect(cny).toMatchObject({ currency: "CNY", fx_rate: null });
   });
 
   it("un error de la RPC no se convierte en una lista vacía de facturas", async () => {

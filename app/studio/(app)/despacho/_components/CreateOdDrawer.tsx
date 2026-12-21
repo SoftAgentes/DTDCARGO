@@ -9,16 +9,16 @@
  * Submit con HTML5 form id + DrawerFooter.
  */
 
+import { fmtMedida, fmtNumero } from "@/lib/shared/cifras";
+import Link from "next/link";
 import { formatCbm } from "@/lib/shared/cbm";
-import { useActionState, useState } from "react";
+import { useState } from "react";
 import { DrawerShell, DrawerFooter } from "@/app/studio/_components/ui/drawer/DrawerShell";
 import { Aviso } from "@/app/studio/_components/ui/Aviso";
-import { createDispatchOrderAction } from "../actions";
 import {
   DISPATCH_HUB_OPTIONS,
   DISPATCH_SPLIT_REASON_LABELS,
   computeCapacity,
-  type DispatchActionState,
   type DispatchHub,
   type DispatchSplitReason,
   type EligiblePackage,
@@ -27,7 +27,23 @@ import type { DispatchRoute } from "@/lib/studio/dispatch-routes-types";
 import type { TmsDriver, TmsTruck } from "@/lib/studio/tms-types";
 
 const FORM_ID = "create-od-form";
-const INITIAL_STATE: DispatchActionState = {};
+
+export interface ResultadoCreacionOdProps {
+  pending: boolean;
+  error: string | null;
+  ok?: boolean;
+  paquetes: { markbox: string; cajas: number | undefined }[];
+}
+
+export function ResultadoCreacionOd({ pending, error, ok, paquetes }: ResultadoCreacionOdProps) {
+  if (!pending && !error && !ok) return null;
+  return (
+    <Aviso tono={pending ? "info" : error ? "error" : "exito"} compacto>
+      {pending ? "Creando orden de despacho…" : error ?? "Orden de despacho creada."}
+      {" "}{paquetes.map((p) => `${p.markbox}: ${p.cajas} cajas`).join(" · ")}
+    </Aviso>
+  );
+}
 
 interface Props {
   selectedPackages: EligiblePackage[];
@@ -36,7 +52,9 @@ interface Props {
   availableTrucks: TmsTruck[];
   availableDrivers: TmsDriver[];
   onClose: () => void;
-  onSuccess: () => void;
+  formAction: (fd: FormData) => void;
+  isPending: boolean;
+  resultado: ResultadoCreacionOdProps;
 }
 
 const SPLIT_OPTIONS: { value: DispatchSplitReason; label: string }[] = (
@@ -50,25 +68,17 @@ export function CreateOdDrawer({
   availableTrucks,
   availableDrivers,
   onClose,
-  onSuccess,
+  formAction,
+  isPending,
+  resultado,
 }: Props) {
   const [hub, setHub] = useState<DispatchHub>("valencia");
   const [routeId, setRouteId] = useState<string>("");
   const [truckId, setTruckId] = useState<string>("");
   const [driverId, setDriverId] = useState<string>("");
-  const [splitReasons, setSplitReasons] = useState<Map<string, DispatchSplitReason>>(
+  const [storedSplitReasons, setSplitReasons] = useState<Map<string, DispatchSplitReason>>(
     new Map(),
   );
-
-  const [state, formAction, isPending] = useActionState(
-    createDispatchOrderAction,
-    INITIAL_STATE,
-  );
-
-  // Si ya terminó OK, cerrar
-  if (state?.ok) {
-    setTimeout(onSuccess, 100);
-  }
 
   const truckFilteredByHub = availableTrucks.filter(
     (t) => !t.hub_code || matchHubCode(t.hub_code, hub),
@@ -99,6 +109,8 @@ export function CreateOdDrawer({
   const partials = selectedPackages.filter(
     (p) => (shippedMap.get(p.id) ?? p.boxes_total) < p.boxes_total,
   );
+  const splitReasons = new Map([...storedSplitReasons].filter(([id]) => partials.some((p) => p.id === id)));
+  if (splitReasons.size !== storedSplitReasons.size) setSplitReasons(splitReasons);
   const partialsMissingReason = partials.filter((p) => !splitReasons.has(p.id));
 
   const canSubmit =
@@ -201,9 +213,9 @@ export function CreateOdDrawer({
               }}
             >
               No hay rutas activas en {hub}. Crea una en{" "}
-              <a href="/studio/admin/rutas" style={{ color: "var(--accion-text)" }}>
+              <Link prefetch={false} href="/studio/admin/rutas" style={{ color: "var(--accion-text)" }}>
                 Rutas y ciudades
-              </a>
+              </Link>
               .
             </p>
           )}
@@ -224,7 +236,7 @@ export function CreateOdDrawer({
             <option value="">— Elige camión —</option>
             {truckFilteredByHub.map((t) => (
               <option key={t.id} value={t.id}>
-                {t.plate} · {t.brand ?? "—"} · cap {t.capacity_kg ?? "—"} kg / {t.capacity_cbm ?? "—"} cbm
+                {t.plate} · {t.brand ?? "—"} · cap {fmtNumero(t.capacity_kg)} kg / {fmtMedida(t.capacity_cbm)} cbm
               </option>
             ))}
           </select>
@@ -281,12 +293,12 @@ export function CreateOdDrawer({
                   color: usage.overflow ? "var(--danger)" : "var(--ink-side-strong)",
                 }}
               >
-                {usage.kg_pct.toFixed(0)}% kg · {usage.cbm_pct.toFixed(0)}% cbm
+                {fmtNumero(usage.kg_pct, { max: 0 })}% kg · {fmtNumero(usage.cbm_pct, { max: 0 })}% cbm
               </span>
             </div>
-            <CapBar pct={usage.kg_pct} label="Peso" used={`${usage.kg_used.toFixed(0)} kg`} total={`${capacity.capacity_kg} kg`} />
+            <CapBar pct={usage.kg_pct} label="Peso" used={`${fmtNumero(usage.kg_used, { max: 0 })} kg`} total={`${fmtNumero(capacity.capacity_kg)} kg`} />
             <div style={{ height: 8 }} />
-            <CapBar pct={usage.cbm_pct} label="Volumen" used={`${formatCbm(usage.cbm_used)} cbm`} total={`${capacity.capacity_cbm} cbm`} />
+            <CapBar pct={usage.cbm_pct} label="Volumen" used={`${formatCbm(usage.cbm_used)} cbm`} total={`${fmtMedida(capacity.capacity_cbm)} cbm`} />
             {usage.overflow && (
               <div
                 style={{
@@ -359,11 +371,7 @@ export function CreateOdDrawer({
         )}
 
         {/* Server feedback */}
-        {state?.error && (
-          <Aviso tono="error" compacto>
-            {state.error}
-          </Aviso>
-        )}
+        <ResultadoCreacionOd {...resultado} />
       </form>
 
       <DrawerFooter

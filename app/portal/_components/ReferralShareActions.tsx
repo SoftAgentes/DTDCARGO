@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { CheckIcon, WhatsAppIcon } from "@/components/Icon";
+import { fmtUsd } from "@/lib/shared/cifras";
 
 /**
  * Acciones del código de referido (copiar + compartir por WhatsApp). Client por
@@ -30,7 +31,7 @@ export function ReferralShareActions({
     }
   }
 
-  const waText = `Importa de China con DTD Cargo y usa mi código ${code} para $${referredReward} de descuento en tu primer embarque. Con Confianza, de China a tu puerta.`;
+  const waText = `Importa de China con DTD Cargo y usa mi código ${code} para ${fmtUsd(referredReward)} de descuento en tu primer embarque. Con Confianza, de China a tu puerta.`;
   const waLink = `https://wa.me/?text=${encodeURIComponent(waText)}`;
 
   // El hero es navy en AMBOS temas → la tinta va en tokens `--hero-*` (blancos

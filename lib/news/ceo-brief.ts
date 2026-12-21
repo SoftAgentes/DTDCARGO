@@ -23,6 +23,7 @@ import { sendTelegramMessage } from "@/lib/studio/telegram/send-message";
 import { dispatchTelegramAlert } from "@/lib/studio/telegram/alert-routing";
 import { sendDiscordCategoryAlert } from "@/lib/studio/alerts/dispatch-alert";
 import type { MinimalAlert } from "@/lib/studio/discord/minimal-alert";
+import { fmtMedida, fmtMonto } from "@/lib/money";
 
 const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://dtdcargo.com").replace(/\/+$/, "");
 
@@ -231,17 +232,25 @@ export async function generateBriefText(
   }
 }
 
+/**
+ * Gastos del día en dólares enteros, como el resto del sistema: `$1.235`
+ * (SDD-0687, fase 5b; antes `$1235`).
+ */
+function gastosDelDia(kpis: CeoBriefKpis): string {
+  return fmtMonto(kpis.expenses_total_usd, { min: 0, max: 0 });
+}
+
 function buildBriefPrompt(kpis: CeoBriefKpis): string {
   return `Eres un analista ejecutivo. Genera un brief de 3-5 líneas para el CEO de DTD·CARGO sobre operación del día ${kpis.date_iso}.
 
 Tono: directo, español venezolano (tú / acá, cero voseo), sin felicitaciones, sin metáforas.
-Formato: bullets cortos con cifras concretas. Cero emojis decorativos.
+Formato: bullets cortos con cifras concretas. Cero emojis decorativos. Escribe las cifras en formato venezolano: punto de miles y coma decimal ($1.234,50).
 Foco: lo que el CEO necesita saber para decidir hoy.
 
 KPIs del día ${kpis.date_iso}:
-- Almacén CN: ${kpis.receipts_cn_count} recepciones (${kpis.receipts_cn_cbm} CBM total) · ${kpis.receipts_cn_incidents} con incidencia
+- Almacén CN: ${kpis.receipts_cn_count} recepciones (${fmtMedida(kpis.receipts_cn_cbm)} CBM total) · ${kpis.receipts_cn_incidents} con incidencia
 - Despacho VE (snapshot ahora): ${kpis.od_creada} creadas · ${kpis.od_cargando} cargando · ${kpis.od_lista} listas · ${kpis.od_en_ruta} en ruta · ${kpis.od_entregada} entregadas hoy
-- Gastos del día: $${kpis.expenses_total_usd.toFixed(0)} USD (${kpis.expenses_count} cargados)
+- Gastos del día: ${gastosDelDia(kpis)} USD (${kpis.expenses_count} cargados)
 - Incidencias warehouse acumuladas no resueltas: ${kpis.incidents_open}
 
 Genera el brief ahora. Sin preámbulo. Empieza directo con el primer bullet.`;
@@ -251,7 +260,7 @@ function buildFallbackBrief(kpis: CeoBriefKpis): string {
   const lines: string[] = [];
   lines.push(`Brief operativo · ${kpis.date_iso}`);
   lines.push(
-    `• CN: ${kpis.receipts_cn_count} recepciones (${kpis.receipts_cn_cbm} CBM)${
+    `• CN: ${kpis.receipts_cn_count} recepciones (${fmtMedida(kpis.receipts_cn_cbm)} CBM)${
       kpis.receipts_cn_incidents > 0
         ? ` · ${kpis.receipts_cn_incidents} con incidencia`
         : ""
@@ -262,7 +271,7 @@ function buildFallbackBrief(kpis: CeoBriefKpis): string {
   );
   if (kpis.expenses_count > 0) {
     lines.push(
-      `• Gastos: $${kpis.expenses_total_usd.toFixed(0)} (${kpis.expenses_count} cargados)`,
+      `• Gastos: ${gastosDelDia(kpis)} (${kpis.expenses_count} cargados)`,
     );
   }
   if (kpis.incidents_open > 0) {

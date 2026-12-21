@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { CONTACT } from "@/lib/design-tokens";
+import { fmtNumero } from "@/lib/shared/cifras";
 import {
   OCEAN_ORIGIN_CITIES,
   OCEAN_DESTINATIONS,
@@ -203,7 +204,7 @@ export function CotizadorFletes() {
               className="mt-4 text-[40px] lg:text-[56px] leading-none text-ink"
               style={{ fontFamily: "var(--font-archivo-black)", letterSpacing: "-0.02em" }}
             >
-              Desde USD {priceUsd.toLocaleString("es-VE")}
+              Desde USD {fmtNumero(priceUsd, { max: 2 })}
             </div>
             <div className="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-[15px] text-grey-500">
               <span>

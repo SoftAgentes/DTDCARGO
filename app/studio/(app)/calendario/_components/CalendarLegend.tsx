@@ -23,7 +23,7 @@ function Chip({ label, bg, border, textColor }: ChipProps) {
         style={{
           width: 14,
           height: 14,
-          borderRadius: 3,
+          borderRadius: "var(--r-xs)",
           background: bg,
           border: border ? `1px solid ${border}` : undefined,
           display: "inline-block",

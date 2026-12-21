@@ -230,7 +230,7 @@ function buildClientHtml(p: {
 <p style="margin:0 0 6px;color:#6B6B6B;font-size:13px">Tu consulta (${escapeHtml(p.topicLabel)}):</p>
 <p style="margin:0 0 20px;color:#0F1E3D;font-size:14px;line-height:1.5;white-space:pre-wrap;border-left:3px solid #7F0F1A;padding-left:12px">${escapeHtml(p.mensaje)}</p>
 <p style="margin:0 0 4px;color:#333333;font-size:14px">¿Es urgente? Escríbenos directo:</p>
-<p style="margin:0 0 20px"><a href="https://wa.me/${CONTACT.ve.whatsappRaw}" style="color:#7F0F1A;text-decoration:underline;font-weight:600">WhatsApp ${escapeHtml(CONTACT.ve.whatsapp)} &rarr;</a></p>
+<p style="margin:0 0 20px"><a href="https://wa.me/${CONTACT.ve.whatsappRaw}" style="color:#1F4FA8;text-decoration:underline;font-weight:600">WhatsApp ${escapeHtml(CONTACT.ve.whatsapp)} &rarr;</a></p>
 <hr style="border:0;border-top:1px solid #E8E6E2;margin:24px 0">
 <p style="color:#6B6B6B;font-size:12px;margin:0">DTD Cargo · Puerta a puerta China &rarr; Venezuela · ${escapeHtml(CONTACT.web)}</p>
 </div>`;

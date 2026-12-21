@@ -4,32 +4,32 @@
  * BatchPrintDrawer — selección de impresora para órdenes en lote (SDD-0033).
  */
 
-import { useActionState, useState } from "react";
+import { useState } from "react";
 import { DrawerShell, DrawerFooter } from "@/app/studio/_components/ui/drawer/DrawerShell";
 import { Aviso } from "@/app/studio/_components/ui/Aviso";
-import { batchAssignPrinterAction } from "../actions";
 import { MOCK_PRINTERS, type QrQueueActionState } from "@/lib/studio/qr-queue-types";
 
 const FORM_ID = "batch-print-form";
-const INITIAL: QrQueueActionState = {};
 
 export function BatchPrintDrawer({
   ids,
   onClose,
   onSuccess,
+  state,
+  formAction,
+  isPending,
 }: {
   ids: string[];
   onClose: () => void;
   onSuccess: () => void;
+  /** El dueño del envío es QrQueueClient: así un refresco no desmonta el resultado. */
+  state: QrQueueActionState;
+  formAction: (fd: FormData) => void;
+  isPending: boolean;
 }) {
   const [printerId, setPrinterId] = useState<string>(
     MOCK_PRINTERS.find((p) => p.online)?.id ?? MOCK_PRINTERS[0].id,
   );
-  const [state, formAction, isPending] = useActionState(
-    batchAssignPrinterAction,
-    INITIAL,
-  );
-
   if (state?.ok) {
     setTimeout(onSuccess, 100);
   }

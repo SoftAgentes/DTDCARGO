@@ -55,6 +55,14 @@ describe("evaluateCapacity — guard advisory (§4.4)", () => {
     expect(g.message).toMatch(/peso/);
   });
 
+  it("el porcentaje del aviso sale en formato venezolano (separador de miles, SDD-0687)", () => {
+    const existing: StatItem[] = [{ cbm: 300, weight_kg: 1000, pieces: 5 }];
+    const incoming: StatItem = { cbm: 10, weight_kg: 500, pieces: 2 };
+    const g = evaluateCapacity(existing, incoming, "20GP");
+    expect(Math.round(g.cbmPct)).toBe(1033);
+    expect(g.message).toContain("CBM al 1.033%");
+  });
+
   it("tipo desconocido → no hay capacidad de referencia → no avisa", () => {
     const existing: StatItem[] = [{ cbm: 200, weight_kg: 99999, pieces: 50 }];
     const incoming: StatItem = { cbm: 100, weight_kg: 99999, pieces: 50 };

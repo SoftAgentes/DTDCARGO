@@ -18,6 +18,7 @@ import {
 import s from "@/components/document-import/document-import.module.css";
 import { ShareProviderButton } from "@/app/portal/_components/ShareProviderButton";
 import { ArrowIcon, CheckIcon, WarningIcon } from "@/components/Icon";
+import { fmtAmount, fmtMedida } from "@/lib/shared/cifras";
 
 type Estado = "cargando" | "listo" | "no-disponible" | "error";
 type Aviso = { text: string; error: boolean } | null;
@@ -295,9 +296,9 @@ function VersionResumen({ title, draft, revision }: { title: string; draft: Docu
     <dl>
       <dt>Productos</dt><dd>{draft.products.length}</dd>
       <dt>Cajas</dt><dd>{totals.cartons ?? "Por completar"}</dd>
-      <dt>Peso bruto</dt><dd>{totals.grossWeightKg ?? "Por completar"} kg</dd>
-      <dt>CBM</dt><dd>{totals.cbm ?? "Por completar"} m³</dd>
-      <dt>Valor de productos</dt><dd>{Object.entries(totals.amounts).map(([currency, amount]) => `${currency} ${amount.toFixed(2)}`).join(" · ") || "Por completar"}</dd>
+      <dt>Peso bruto</dt><dd>{totals.grossWeightKg != null ? fmtMedida(totals.grossWeightKg) : "Por completar"} kg</dd>
+      <dt>CBM</dt><dd>{totals.cbm != null ? fmtMedida(totals.cbm) : "Por completar"} m³</dd>
+      <dt>Valor de productos</dt><dd>{Object.entries(totals.amounts).map(([currency, amount]) => `${currency} ${fmtAmount(amount)}`).join(" · ") || "Por completar"}</dd>
     </dl>
     <p>{draft.products.map((product) => product.name || product.nameZh || product.code).filter(Boolean).join(" · ") || "Sin productos todavía"}</p>
   </div>;

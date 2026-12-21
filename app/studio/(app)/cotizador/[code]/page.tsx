@@ -5,10 +5,13 @@
  * al QuoteDetailClient.
  */
 
+import { fmtMedida, fmtUsd } from "@/lib/money";
 import { formatCbm } from "@/lib/shared/cbm";
 import Link from "next/link";
+import { Migas } from "@/app/studio/_components/ui/Migas";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/db/server";
+import { requireModuleView } from "@/lib/studio/rbac-guard";
 import { getQuoteByCode } from "@/lib/studio/quote-queries";
 import {
   isExpired,
@@ -36,6 +39,8 @@ export default async function QuoteDetailPage({
 }: {
   params: Promise<{ code: string }>;
 }) {
+  // Defensa en profundidad: la página comprueba la vista del módulo, además del layout.
+  await requireModuleView("quotes");
   const { code } = await params;
   const supabase = await createClient();
 
@@ -67,20 +72,7 @@ export default async function QuoteDetailPage({
 
   return (
     <div style={{ maxWidth: 1100 }}>
-      <Link
-        href="/studio/cotizador"
-        style={{
-          font: "500 12px/1 var(--f-sans)",
-          color: "var(--ink-soft)",
-          textDecoration: "none",
-          display: "inline-flex",
-          alignItems: "center",
-          gap: 6,
-          marginBottom: 14,
-        }}
-      >
-        <span style={{ fontSize: 14 }}>←</span> Volver al listado
-      </Link>
+      <Migas padre={{ etiqueta: "Estimados", href: "/studio/cotizador" }} actual={quote.quote_code} />
 
       <QuoteDetailClient quote={quote} contactPhone={contactPhone} />
 
@@ -109,7 +101,7 @@ export default async function QuoteDetailPage({
         </span>
         <h1
           className="studio-display"
-          style={{ fontSize: 24, margin: 0, color: "var(--ink)", flex: 1, minWidth: 0 }}
+          style={{ fontSize: 24, margin: 0, color: "var(--ink)", flex: 1, minWidth: "min(100%, 12rem)", overflowWrap: "anywhere" }}
         >
           {quote.client_name}
         </h1>
@@ -171,11 +163,7 @@ export default async function QuoteDetailPage({
             marginTop: 8,
           }}
         >
-          $
-          {Number(quote.total_usd).toLocaleString("en-US", {
-            minimumFractionDigits: 2,
-            maximumFractionDigits: 2,
-          })}
+          {fmtUsd(quote.total_usd)}
         </div>
         <div
           style={{
@@ -190,14 +178,14 @@ export default async function QuoteDetailPage({
           <span>
             Subtotal:{" "}
             <strong style={{ font: "700 12.5px/1 var(--f-mono)", color: "#fff" }}>
-              ${Number(quote.subtotal_usd).toFixed(2)}
+              {fmtUsd(quote.subtotal_usd)}
             </strong>
           </span>
           {Number(quote.packaging_cost) > 0 && (
             <span>
               Embalaje:{" "}
               <strong style={{ font: "700 12.5px/1 var(--f-mono)", color: "#fff" }}>
-                +${Number(quote.packaging_cost).toFixed(2)}
+                +{fmtUsd(quote.packaging_cost)}
               </strong>
             </span>
           )}
@@ -222,7 +210,7 @@ export default async function QuoteDetailPage({
           gap: 14,
         }}
       >
-        <Field label="Cliente" value={quote.client_name} />
+        <Field label="Cliente" value={quote.client_name} wrap />
         <Field
           label="Shipping Mark"
           value={quote.client_markbox ?? "— sin vincular —"}
@@ -233,9 +221,9 @@ export default async function QuoteDetailPage({
           label="Tarifa"
           value={
             quote.rate_per_cbm != null
-              ? `$${Number(quote.rate_per_cbm).toFixed(2)}/CBM`
+              ? `${fmtUsd(quote.rate_per_cbm)}/CBM`
               : quote.flat_rate != null
-                ? `$${Number(quote.flat_rate).toLocaleString("en-US")} flat`
+                ? `${fmtUsd(quote.flat_rate)} flat`
                 : "—"
           }
           mono
@@ -250,7 +238,7 @@ export default async function QuoteDetailPage({
         <Field
           label="Peso"
           value={
-            quote.weight_kg != null ? `${Number(quote.weight_kg).toFixed(2)} kg` : "—"
+            quote.weight_kg != null ? fmtMedida(quote.weight_kg, "kg") : "—"
           }
           mono
         />
@@ -364,10 +352,12 @@ function Field({
   label,
   value,
   mono,
+  wrap,
 }: {
   label: string;
   value: string;
   mono?: boolean;
+  wrap?: boolean;
 }) {
   return (
     <div>
@@ -388,6 +378,7 @@ function Field({
             ? "600 13px/1.3 var(--f-mono)"
             : "500 13px/1.4 var(--f-sans)",
           color: "var(--ink)",
+          overflowWrap: wrap ? "anywhere" : undefined,
         }}
       >
         {value}

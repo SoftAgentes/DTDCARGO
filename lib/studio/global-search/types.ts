@@ -57,6 +57,11 @@ export interface LockedFacet {
   facet: GlobalSearchFacetId;
 }
 
+export type GlobalSearchError = {
+  kind: "validation" | "service";
+  message: string;
+};
+
 export interface GlobalSearchResult {
   /** Término normalizado que se buscó. */
   term: string;
@@ -66,6 +71,6 @@ export interface GlobalSearchResult {
   groups: GlobalSearchGroup[];
   /** Facetas de dinero bloqueadas por permiso (candado con nota). */
   locked: LockedFacet[];
-  /** Mensaje de error es-VE si algo falló (sin filtrar datos). */
-  error?: string;
+  /** Validación del término o fallo operativo, sin filtrar datos. */
+  error?: GlobalSearchError;
 }

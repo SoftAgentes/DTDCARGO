@@ -507,8 +507,8 @@ describe("buildRenditionPrintable", () => {
     expect(doc.code).toBe("RND-2026-0001");
     expect(doc.periodLine).toBe("Período: 2026-06-16 a 2026-06-30");
     expect(doc.totals).toHaveLength(3);
-    expect(doc.totals[0].formatted).toBe("1,000.00");
-    expect(doc.totals[2].formatted).toBe("750.00");
+    expect(doc.totals[0].formatted).toBe("1.000,00");
+    expect(doc.totals[2].formatted).toBe("750,00");
     expect(doc.lines).toHaveLength(2);
   });
 

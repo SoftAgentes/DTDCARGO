@@ -25,7 +25,7 @@ const getClientByCedulaMock = vi.fn(async () => null as unknown);
 const listShipmentsMock = vi.fn(async () => [] as unknown[]);
 const listQuotesMock = vi.fn(async () => [] as unknown[]);
 const listInvoicesMock = vi.fn(async () => [] as unknown[]);
-const searchReceiptsMock = vi.fn(async () => [] as unknown[]);
+const searchReceiptsMock = vi.fn<(...args: unknown[]) => Promise<unknown[]>>(async () => []);
 
 vi.mock("@/lib/db/server", () => ({
   createClient: async () => ({ __fake: true }),
@@ -129,7 +129,7 @@ describe("marketing: ubica contacto sin facetas de dinero", () => {
 describe("clasificación de término rutea a la faceta correcta", () => {
   it("monto + commercial: scope solo dinero → nada corre, todo candado", async () => {
     getStudioRoleMock.mockResolvedValue("commercial");
-    const res = await searchGlobalAction("$1.500");
+    const res = await searchGlobalAction("$1500");
     expect(res.kind).toBe("amount");
     expect(listInvoicesMock).not.toHaveBeenCalled();
     expect(searchReceiptsMock).not.toHaveBeenCalled();
@@ -139,7 +139,7 @@ describe("clasificación de término rutea a la faceta correcta", () => {
 
   it("monto + accounting: consulta facturas (sin q) y recibos por monto", async () => {
     getStudioRoleMock.mockResolvedValue("accounting");
-    await searchGlobalAction("$1.500");
+    await searchGlobalAction("$1500");
     expect(listInvoicesMock).toHaveBeenCalled();
     expect(searchReceiptsMock).toHaveBeenCalledWith(
       expect.anything(),
@@ -214,5 +214,76 @@ describe("resultados y forma", () => {
     const res = await searchGlobalAction("Juan");
     expect(listClientsMock).not.toHaveBeenCalled();
     expect(res.groups).toEqual([]);
+  });
+});
+
+describe("SDD-0687 · dinero humano y consultas sintéticas", () => {
+  const invoices = [
+    { id: "decimal", invoice_code: "F-DECIMAL", client_name: "Ficticio", total_amount: 12.5, currency: "USD" },
+    { id: "miles", invoice_code: "F-MILES", client_name: "Ficticio", total_amount: 1250, currency: "USD" },
+    { id: "negativo", invoice_code: "F-NEGATIVO", client_name: "Ficticio", total_amount: -12.5, currency: "USD" },
+    { id: "cero", invoice_code: "F-CERO", client_name: "Ficticio", total_amount: 0, currency: "USD" },
+  ];
+  const receipts = invoices.map(i => ({ id: i.id, receipt_code: i.invoice_code.replace("F-", "R-"), client_name: i.client_name, amount: i.total_amount, currency: i.currency }));
+
+  it.each([["12.50", "decimal", 12.5], ["12,50", "decimal", 12.5], ["1250", "miles", 1250], ["-12.50", "negativo", -12.5], ["0,00", "cero", 0]] as const)("%s encuentra el registro correcto en facturas y pagos", async (term, id, amount) => {
+    getStudioRoleMock.mockResolvedValue("accounting");
+    listInvoicesMock.mockResolvedValue(invoices);
+    searchReceiptsMock.mockImplementation(async (...args) => {
+      const opts = args[1];
+      // Doble de una lista peligrosa: sin filtro devuelve todos los registros.
+      if (typeof opts !== "object" || opts === null || !("amount" in opts) || typeof opts.amount !== "number") return receipts;
+      const value = opts.amount;
+      return receipts.filter(r => Math.abs(r.amount - value) <= 0.5);
+    });
+    const before = JSON.stringify({ invoices, receipts });
+    const result = await searchGlobalAction(term);
+    expect(result.error).toBeUndefined();
+    expect(result.groups.map(g => [g.facet, g.hits.map(h => h.id)])).toEqual([["invoices", [id]], ["payments", [id]]]);
+    expect(result.groups.map(g => g.hits.map(h => h.code))).toEqual([[`F-${id.toUpperCase()}`], [`R-${id.toUpperCase()}`]]);
+    expect(searchReceiptsMock).toHaveBeenCalledWith(expect.anything(), { amount, limit: 5 });
+    expect(JSON.stringify({ invoices, receipts })).toBe(before);
+  });
+
+  it.each([undefined, "invoices", "payments"] as const)("inválidos no llaman ningún listado, scope %s", async scope => {
+    getStudioRoleMock.mockResolvedValue("accounting");
+    for (const term of ["1..5", "$1.500,50", "1.000", "12.345", "12 50", "12 345 678", "--12"]) {
+      const result = await searchGlobalAction(term, scope);
+      expect(result.kind).toBe("amount");
+      expect(result.error).toBeTruthy();
+      expect(result.groups).toEqual([]);
+    }
+    for (const query of [getClientByCedulaMock, listClientsMock, listShipmentsMock, listQuotesMock, listInvoicesMock, searchReceiptsMock]) expect(query).not.toHaveBeenCalled();
+  });
+
+  it("conserva la ayuda del parser y los candados sin consultar dinero", async () => {
+    getStudioRoleMock.mockResolvedValue("commercial");
+    const result = await searchGlobalAction("1..5");
+    expect(result.error).toEqual({ kind: "validation", message: "Escribe el número sin puntos de miles" });
+    expect(result.locked.map(l => l.facet)).toEqual(["invoices", "payments"]);
+    expect(listInvoicesMock).not.toHaveBeenCalled();
+    expect(searchReceiptsMock).not.toHaveBeenCalled();
+  });
+
+  it("fecha conserva el filtro de embarques e identidad conserva el match exacto", async () => {
+    getStudioRoleMock.mockResolvedValue("accounting");
+    await searchGlobalAction("15/03/2026");
+    expect(listShipmentsMock).toHaveBeenCalledWith(expect.anything(), { createdFrom: "2026-03-15", createdTo: "2026-03-15" });
+    await searchGlobalAction("V-12345678");
+    expect(getClientByCedulaMock).toHaveBeenCalledWith(expect.anything(), "V-12345678");
+    await searchGlobalAction("12345678");
+    expect(getClientByCedulaMock).toHaveBeenLastCalledWith(expect.anything(), "12345678");
+  });
+
+  it.each(["invoices", "payments"] as const)("fallo operativo con monto válido es servicio en %s", async scope => {
+    getStudioRoleMock.mockResolvedValue("accounting");
+    if (scope === "invoices") listInvoicesMock.mockRejectedValueOnce(new Error("privado"));
+    else searchReceiptsMock.mockRejectedValueOnce(new Error("privado"));
+    const result = await searchGlobalAction("12.50", scope);
+    expect(result.term).toBe("12.50");
+    expect(result.kind).toBe("amount");
+    expect(result.groups).toEqual([]);
+    expect(result.error).toEqual({ kind: "service", message: "No se pudo completar la búsqueda. Tu consulta se conserva; vuelve a intentarlo." });
+    expect(JSON.stringify(result)).not.toContain("privado");
   });
 });

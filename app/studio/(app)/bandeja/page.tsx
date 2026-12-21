@@ -21,7 +21,7 @@ import { cookies } from "next/headers";
 
 import { createClient } from "@/lib/db/server";
 import { createAdminClient } from "@/lib/db/admin";
-import { getStudioAccess } from "@/lib/studio/rbac-guard";
+import { getStudioAccess, requireModuleView } from "@/lib/studio/rbac-guard";
 import { listFeatureFlags } from "@/lib/studio/feature-flags-queries";
 import { accesoCrm, RUTA_AGENTES_VINCULADOS } from "@/lib/studio/crm-acceso";
 import { chatwootConfig } from "@/lib/studio/chatwoot/config";
@@ -41,6 +41,8 @@ export default async function BandejaPage({
 }: {
   searchParams: Promise<{ c?: string | string[] }>;
 }) {
+  // Defensa en profundidad: la página comprueba la vista del módulo, además del layout.
+  await requireModuleView("bandeja");
   const { c } = await searchParams;
   const conversacion = parseChatwootUserId(Array.isArray(c) ? c[0] : c);
   const supabase = await createClient();

@@ -2,6 +2,10 @@
 /* Tokens duales (light/dark) heredados del Brand Book v4.6 del Norte
    (docs/design/studio/_norte/erp/tokens.css).                   */
 :root {
+  /* SDD-0688: medidas aprobadas de panel, independientes de la vista. */
+  --panel-sm: 520px;
+  --panel-md: 640px;
+  --panel-lg: 760px;
   /* ── Color palette ─────────────────────────────────────── */
   --wine: #7F0F1A;
   --wine-deep: #5E0A12;

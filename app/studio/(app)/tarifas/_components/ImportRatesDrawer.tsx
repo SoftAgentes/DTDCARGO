@@ -9,6 +9,7 @@
  * Dedup por (service, origin, destination) dentro del CSV y contra la DB.
  */
 
+import { fmtUsd } from "@/lib/money";
 import { useState, useTransition } from "react";
 import {
   importRatesAction,
@@ -231,8 +232,8 @@ export function ImportRatesDrawer({
                           {r.input.service} · {r.input.origin} →{" "}
                           {r.input.destination} ·{" "}
                           {r.input.per_cbm != null
-                            ? `$${r.input.per_cbm}/CBM`
-                            : `$${r.input.flat_rate}/ctr`}
+                            ? `${fmtUsd(r.input.per_cbm)}/CBM`
+                            : `${fmtUsd(r.input.flat_rate)}/ctr`}
                         </>
                       ) : (
                         <>

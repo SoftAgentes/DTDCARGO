@@ -90,6 +90,8 @@ export interface ActionButtonProps {
    * El componente además añade disabled automático durante loading y success.
    */
   disabled?: boolean;
+  /** Texto de ayuda externo; se asocia al botón nativo, sin anuncio adicional. */
+  "aria-describedby"?: string;
   /**
    * Tooltip HTML. Puede ser string fijo, o función que recibe el estado
    * actual y devuelve el texto contextual.
@@ -121,6 +123,7 @@ export function ActionButton({
   successIcon,
   successMs = DEFAULT_SUCCESS_MS,
   disabled = false,
+  "aria-describedby": ariaDescribedBy,
   title,
   onAction,
   onError,
@@ -220,6 +223,7 @@ export function ActionButton({
         onClick={handleClick}
         disabled={disabled || isPending || success}
         aria-busy={isPending}
+        aria-describedby={ariaDescribedBy}
         title={computedTitle}
         style={{ minWidth: "max-content" }}
       >

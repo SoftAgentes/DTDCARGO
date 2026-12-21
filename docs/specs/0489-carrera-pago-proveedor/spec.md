@@ -4,10 +4,10 @@ title: "Los pagos a proveedores en Tesorería pasan a ser atómicos"
 status: done
 author: "Sam + Claude Opus 5 (Worker)"
 created: 2026-09-19
-updated: 2026-09-19
+updated: 2026-12-16
 supersedes: null
 superseded_by: null
-related: ["0044", "0484", "0488"]
+related: ["0044", "0484", "0488", "0071"]
 confidencialidad: interno
 ---
 
@@ -462,3 +462,64 @@ La identidad del archivo y los comandos están en el handoff
    asiento, y ese asiento queda vivo para una orden anulada. El `FOR UPDATE` de
    la orden sólo cubre el update en curso. Cobranzas tiene la misma ventana con
    la 0467.
+
+## Adenda de ejecución · Cuenta pagadora de la orden de pago
+
+Registrar un pago de proveedor requiere una cuenta del plan de cuentas de
+DTD en el tenant activo de Studio. La cuenta debe ser postable y cumplir
+el criterio vigente del selector de Tesorería: tipo Bank en QBO o código
+que empieza por 1.1.1. Una cuenta de otro tenant, de gasto, agrupadora,
+inexistente o indisponible impide registrar la orden y cambiar el saldo.
+La acción devuelve el error de la cuenta antes de llamar al escritor.
+
+La migración 0582 añade una guarda de escritura en `supplier_payments`.
+La guarda valida altas y cambios de cuenta o tenant también al escribir
+desde la API. En la RPC vigente, el INSERT ocurre antes de actualizar
+el saldo de la CxP y el rechazo cancela la misma transacción. La cuenta
+se lee bajo bloqueo compartido para mantener su clasificación durante
+el registro. La 0582 conserva la firma y los permisos de la RPC. Los
+pagos históricos siguen legibles y anulables, incluso si su cuenta ya
+no podría elegirse para un pago nuevo. La instalación no reclasifica
+pagos ni cambia asientos existentes.
+
+La cuenta del formulario representa la caja o el banco de DTD que paga.
+Registrar la orden aplica el pago a la CxP y conserva su referencia. La
+transferencia bancaria y la cuenta receptora del proveedor se gestionan
+fuera de este flujo. La guarda tampoco da idempotencia a un intento de
+pago ni recupera el asiento de la orden.
+
+La reserva 0582 es provisional. Revalidar numeración, catálogo y ledger,
+aprobar el SQL y comprobar el registro y la anulación tras la instalación.
+El cambio no requiere crear cuentas bancarias ni completar fichas de
+proveedor para verificar su contrato con datos ficticios.
+
+**Allowlist exacta de esta adenda**
+
+- `app/studio/(app)/tesoreria/actions.ts`
+- `app/studio/(app)/tesoreria/__tests__/cuenta-pagadora.test.ts`
+- `lib/studio/__tests__/fechas-caracas-actions.test.ts`
+- `lib/studio/treasury/payment-account.ts`
+- `lib/studio/treasury/__tests__/cuenta-pagadora.migration.test.ts`
+- `scripts/qa/tesoreria-cuenta-pagadora/replay.sql`
+- `scripts/qa/tesoreria-cuenta-pagadora/replay_native.py`
+- `supabase/migrations/0582_cuenta_pagadora_orden_proveedor.sql`
+- `supabase/migrations-baseline.json`
+- `docs/specs/0489-carrera-pago-proveedor/spec.md`
+- `.agents/handoffs/tesoreria-cuenta-pagadora.md`
+- `.agents/handoffs/tesoreria-fechas-caracas-0582.md`
+
+## Pago antes de la causación en Compras
+
+[SDD-0071 §15](../0071-orden-compra-purchase-order/spec.md#15-pago-de-compras-antes-de-causar-la-obligación)
+define la excepción para las CxP de compras nuevas que aún esperan su asiento.
+La 0584 conserva el permiso de edición de Tesorería y el control de cuenta
+pagadora de la 0582. Exige aprobación previa de otra persona y conserva el
+seguimiento de la deuda y de la orden de pago aunque el saldo sea cero.
+Los pagos ordinarios conservan su recorrido. Las rutas de este cambio, la
+aceptación y la secuencia de corte se mantienen en la adenda de Compras.
+
+## Cierre del registro de producción
+
+La 0582 de cuenta pagadora quedó aplicada el 15 de diciembre de 2026 a las 22:17:14 UTC. El cierre verifica el registro del servidor y sella el SQL sin modificarlo.
+
+[Registro de verificación de las migraciones contables](../../../.agents/handoffs/cierre-ledger-contable-0577-0583.md).

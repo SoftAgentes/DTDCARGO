@@ -1,5 +1,6 @@
 "use client";
 
+import { fmtMonto, fmtNumero } from "@/lib/shared/cifras";
 import { formatCbm } from "@/lib/shared/cbm";
 import { billingStatus, formatAnnualUsd } from "@/lib/shared/annual-billing";
 
@@ -59,6 +60,7 @@ import {
 import { VolumeBars, Donut, Progress, HeaderRow, gradoDeTinta, type DonutSlice } from "./charts";
 import { BuilderView } from "./BuilderView";
 import { fmtUsd, fmtUsdCompact } from "@/lib/money";
+import { kpiSubSinTasa } from "@/app/studio/_components/KpiSubSinTasa";
 import { IngresoDelPeriodoCard } from "@/app/studio/(app)/contabilidad/_components/IngresoDelPeriodoCard";
 
 type Category = "op" | "com" | "con" | "build" | "mix";
@@ -109,7 +111,7 @@ const CATEGORIES: {
   { id: "mix", label: "Combinados", count: 3, slice: null },
 ];
 
-const fmtNum = (n: number) => Math.round(n).toLocaleString("en-US");
+const fmtNum = (n: number) => fmtNumero(n, { max: 0 });
 
 function ConversionNote({ count, unit = "documento" }: { count: number; unit?: "documento" | "factura" | "embarque" }) {
   if (count <= 0) return null;
@@ -800,7 +802,7 @@ function RoutesView({ routes }: { routes: RouteRow[] }) {
             </div>
           </div>
           <span style={{ font: "700 12px/1 var(--f-mono)", color: "var(--ink)", textAlign: "right" }}>
-            {(r.facturasSinTasa ?? 0) > 0 ? "—" : `$${r.rate}/CBM`}
+            {(r.facturasSinTasa ?? 0) > 0 ? "—" : `${fmtMonto(r.rate, { min: 0, max: 0 })}/CBM`}
           </span>
         </div>
       ))}
@@ -1759,7 +1761,11 @@ export function CashflowView({ cashflow }: { cashflow: CashflowReport }) {
   const hasData =
     cashflow.totalBilled > 0 ||
     cashflow.totalCollected > 0 ||
-    cashflow.outstanding > 0 || sinTasa > 0;
+    cashflow.outstanding > 0 || sinTasa > 0 ||
+    (cashflow.outstandingSinTasa ?? []).length > 0;
+  // SDD-0687 §23 · un vencido sin tasa también pide cobro, aunque no sume.
+  const hayVencido =
+    cashflow.overdue > 0 || (cashflow.overdueSinTasa ?? []).length > 0;
   if (!hasData) {
     return (
       <EmptyState
@@ -1784,8 +1790,10 @@ export function CashflowView({ cashflow }: { cashflow: CashflowReport }) {
       >
         <KpiCard value={fmtUsdCompact(cashflow.totalBilled)} label={ROTULO_FACTURADO_CON_IVA} sub={(cashflow.facturasSinTasa ?? 0) > 0 ? "subtotal conocido del período" : "en el período"} />
         <KpiCard value={fmtUsdCompact(cashflow.totalCollected)} label="Cobrado" sub={(cashflow.recibosSinTasa ?? 0) > 0 ? "subtotal conocido del período" : "en el período"} />
-        <KpiCard value={fmtUsdCompact(cashflow.outstanding)} label="Por cobrar" sub="saldo vivo total" />
-        <KpiCard value={fmtUsdCompact(cashflow.overdue)} label="Vencido" sub="saldo vivo" status={cashflow.overdue > 0 ? { tono: "danger", texto: "Requiere cobro" } : undefined} />
+        {/* SDD-0687 §23: por cobrar y vencido en USD, con la tasa de cada
+            factura; lo que no tiene tasa va aparte, en su moneda. */}
+        <KpiCard value={fmtUsdCompact(cashflow.outstanding)} label="Por cobrar" sub={kpiSubSinTasa("saldo vivo total", cashflow.outstandingSinTasa)} />
+        <KpiCard value={fmtUsdCompact(cashflow.overdue)} label="Vencido" sub={kpiSubSinTasa("saldo vivo", cashflow.overdueSinTasa)} status={hayVencido ? { tono: "danger", texto: "Requiere cobro" } : undefined} />
       </div>
 
       <Card eyebrow="Facturado contra cobrado" title="Serie mensual · USD">

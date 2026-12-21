@@ -107,12 +107,12 @@ function stub(opts: {
 
 describe("formatInvoiceAmount", () => {
   it("formatea con código de moneda + miles + 2 decimales", () => {
-    expect(formatInvoiceAmount(1250, "USD")).toBe("USD 1,250.00");
-    expect(formatInvoiceAmount(1234567.5, "VES")).toBe("VES 1,234,567.50");
-    expect(formatInvoiceAmount(0, "USDT")).toBe("USDT 0.00");
+    expect(formatInvoiceAmount(1250, "USD")).toBe("USD 1.250,00");
+    expect(formatInvoiceAmount(1234567.5, "VES")).toBe("VES 1.234.567,50");
+    expect(formatInvoiceAmount(0, "USDT")).toBe("USDT 0,00");
   });
-  it("monto no finito → 0.00", () => {
-    expect(formatInvoiceAmount(Number.NaN, "CNY")).toBe("CNY 0.00");
+  it("monto no finito → «—», no un cero (SDD-0687, decisión 8 A)", () => {
+    expect(formatInvoiceAmount(Number.NaN, "CNY")).toBe("CNY —");
   });
 });
 

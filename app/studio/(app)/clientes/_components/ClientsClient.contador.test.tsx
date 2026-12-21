@@ -17,7 +17,7 @@ const mocks = vi.hoisted(() => ({
   params: new URLSearchParams(),
 }));
 
-vi.mock("next/navigation", () => ({
+vi.mock("next/navigation", () => ({ usePathname: () => "/studio/clientes",
   useRouter: () => ({ push: mocks.push, refresh: vi.fn() }),
   useSearchParams: () => mocks.params,
 }));

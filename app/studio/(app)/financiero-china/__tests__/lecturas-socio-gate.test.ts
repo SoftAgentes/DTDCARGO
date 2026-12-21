@@ -7,11 +7,12 @@
  * y además dentro de SUPERADMIN_ONLY_MODULES.
  *
  * Las policies de las tablas del socio (`supplier_charges`,
- * `partner_ledger_entries` en 0114:470-499; `partner_statements`,
- * `partner_statement_lines` en 0115:304-316) son FOR ALL `to authenticated` y
- * su `using` sólo compara `tenant_id`: sin predicado de rol, así que la RLS no
- * compensaba nada. La cabecera de `0356_superadmin_legal_renditions_gate.sql:16-22`
- * daba por hecho un gate de app que en estas dos funciones no existía.
+ * `partner_ledger_entries`, `currency_conversions`, `supplier_credit_notes`,
+ * `supplier_claim_offsets`, `partner_statements` y `partner_statement_lines`)
+ * sólo filtraban por `tenant_id` cuando se escribió esta spec. Desde SDD-0683
+ * (migr 0587, ya aplicada) la RLS repite el candado de admin del tenant +
+ * platform admin y revoca DELETE directo. El gate de app sigue siendo la
+ * primera barrera y esta prueba lo cubre.
  *
  * Se usan el guard, la matriz y `isPlatformAdmin` REALES; sólo se reemplazan los
  * bordes: sesión (incluida la RPC `is_platform_admin`), overrides y los lectores.

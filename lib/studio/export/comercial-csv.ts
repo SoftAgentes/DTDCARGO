@@ -18,6 +18,7 @@
  */
 
 import { buildCsv, type CsvRow } from "./csv";
+import { numeroDecimalPlano } from "@/lib/shared/numero-decimal-plano";
 import type { Invoice } from "@/lib/studio/invoice-types";
 import {
   computeBalance,
@@ -61,10 +62,12 @@ export const ESTIMADOS_CSV_HEADERS = [
 /**
  * Un monto para una celda de CSV: `2720.00`, **sin separador de miles**.
  *
- * 🔴 A propósito NO usa `fmtAmount` (que da `2,720.00`). Eso se ve bien en
- * pantalla, pero Excel lee una celda con coma como TEXTO —no como número— y la
- * columna deja de poderse sumar, que es literalmente para lo que alguien baja
- * un CSV de facturación. El formato bonito es de la app; el CSV lleva el dato.
+ * 🔴 A propósito NO usa `fmtAmount` (que da `2.720,00`, SDD-0687). Eso se ve
+ * bien en pantalla, pero en un CSV separado por comas esa celda va
+ * entrecomillada y Excel (o cualquier lector que espere `1234.50`) la toma como
+ * TEXTO —no como número— y la columna deja de poderse sumar, que es literalmente para lo que
+ * alguien baja un CSV de facturación. El formato bonito es de la app; el CSV
+ * lleva el dato (decisión 9 A de la SDD-0687: número puro, `2720.00`).
  */
 function monto(v: number): string {
   const n = Number(v);
@@ -133,6 +136,20 @@ export const FACTURAS_CSV_HEADERS = [
   "creada",
 ] as const;
 
+/** Tasa de numeric(20,8): escala CSV 2..8, mitad lejos de cero.
+ * Parte del decimal corto recibido, no de una aproximación binaria a 8 cifras.
+ */
+function tasaOVacio(v: number | null | undefined): string {
+  if (v == null) return "";
+  const numero = Number(v);
+  const n = Number.isFinite(numero) && numero !== 0 ? numero : 0;
+  const [entero, fraccion = ""] = numeroDecimalPlano(Math.abs(n)).split(".");
+  let unidades = BigInt(entero + fraccion.slice(0, 8).padEnd(8, "0"));
+  if (fraccion.length > 8 && fraccion[8] >= "5") unidades += 1n;
+  const decimales = String(unidades % 100_000_000n).padStart(8, "0").replace(/0+$/, "").padEnd(2, "0");
+  return `${n < 0 ? "-" : ""}${unidades / 100_000_000n}.${decimales}`;
+}
+
 export function buildFacturasCsv(invoices: readonly Invoice[]): string {
   const rows: CsvRow[] = invoices.map((i) => [
     i.invoice_code,
@@ -145,7 +162,7 @@ export function buildFacturasCsv(invoices: readonly Invoice[]): string {
     i.client_markbox,
     i.shipment_code ?? "",
     i.currency,
-    montoOVacio(i.fx_rate),
+    tasaOVacio(i.fx_rate),
     monto(i.base_amount),
     i.iva_rate,
     monto(i.iva_amount),

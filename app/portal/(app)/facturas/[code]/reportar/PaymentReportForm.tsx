@@ -14,9 +14,11 @@ import {
 } from "@/lib/portal/payment-report-types";
 import {
   reportPaymentAction,
+  preparePaymentReportAction,
   type PaymentReportFormState,
 } from "./actions";
 import { PortalFieldError } from "@/app/portal/_components/PortalFieldError";
+import { saldoParaCobroEnDolares } from "@/lib/shared/cobro-en-dolares";
 
 const initial: PaymentReportFormState = {};
 
@@ -30,12 +32,19 @@ export function PaymentReportForm({
   invoiceCode,
   currency,
   todayIso,
+  preparationInvoice,
 }: {
   invoiceCode: string;
   currency: string;
   /** YYYY-MM-DD para el max del date picker (coherente con el server). */
   todayIso: string;
+  preparationInvoice?: { currency: string; total: number; paid: number; fxRate: number | null };
 }) {
+  const [formInvoice] = useState(preparationInvoice);
+  const saldo = formInvoice ? saldoParaCobroEnDolares(formInvoice) : null;
+  const entryCurrency = saldo?.ok ? "USD" : formInvoice?.currency ?? currency;
+  const [prepared, setPrepared] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
   const [state, setState] = useState<PaymentReportFormState>(initial);
   const [pending, startTransition] = useTransition();
   const [dirty, setDirty] = useState(false);
@@ -60,7 +69,7 @@ export function PaymentReportForm({
   }
 
   function revalidateField(event: FormEvent<HTMLFormElement>, onBlur = false) {
-    if (busyRef.current || state.uncertain || !formRef.current) return;
+    if (busyRef.current || state.uncertain || prepared || !formRef.current) return;
     const field = (event.target as HTMLInputElement).name;
     const key = (field === "paid_at" ? "paidAt" : field) as keyof PaymentReportFieldErrors;
     if (!["amount", "method", "paidAt", "proof", "note"].includes(key)) return;
@@ -101,11 +110,17 @@ export function PaymentReportForm({
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busyRef.current) return;
-    const data = state.uncertain && lastSubmission.current
+    if (busyRef.current || state.preparationInvalidated) return;
+    const data = (state.uncertain || prepared) && lastSubmission.current
       ? lastSubmission.current : new FormData(event.currentTarget);
     const fieldErrors = errorsFor(data);
     if (Object.keys(fieldErrors).length) { focusErrors.current = true; setState({ fieldErrors }); return; }
+    // Tras un rechazo conocido se puede corregir el formulario, pero eso es
+    // otro intento. Un resultado incierto siempre conserva el envío original.
+    if (!state.uncertain && lastSubmission.current
+      && ["amount", "method", "paid_at", "note", "proof"].some(
+        (key) => data.get(key) !== lastSubmission.current!.get(key),
+      )) identity.current = null;
     identity.current ??= { requestId: crypto.randomUUID(), reportId: crypto.randomUUID() };
     const attempt = identity.current;
     data.set("request_id", attempt.requestId);
@@ -115,11 +130,29 @@ export function PaymentReportForm({
     setState((previous) => ({ uncertain: previous.uncertain }));
     startTransition(async () => {
       try {
+        if (formInvoice && !prepared) {
+          data.set("preparation_context", JSON.stringify(formInvoice));
+          const result = await preparePaymentReportAction(invoiceCode, data);
+          focusErrors.current = true;
+          if (typeof result.preparation === "string" && result.preparation.length > 0) {
+            data.set("preparation", result.preparation);
+            lastSubmission.current = data;
+            setPrepared(true);
+            setDirty(true);
+            setState({});
+          } else setState({ error: result.error ?? "No se preparó el reporte. Conserva el archivo y revisa los datos. Código: PAGO-PREPARACION.", fieldErrors: result.fieldErrors });
+          return;
+        }
+        setSubmitted(true);
         const result = await reportPaymentAction(invoiceCode, {}, data);
         focusErrors.current = true;
+        // Una lectura posterior sin fila no descarta que un envío previo
+        // haya llegado al servidor o todavía esté en curso.
         if (result?.ok === true && !result.error && !result.fieldErrors && result.receipt?.requestId === attempt.requestId
           && result.receipt.reportId === attempt.reportId && result.receipt.status === "reportado"
           && result.receipt.cancelled === false) {
+          setState(result);
+        } else if (prepared && !submitted && !result?.uncertain && !result?.ok && result?.preparationInvalidated) {
           setState(result);
         } else if (result?.error || result?.fieldErrors) {
           setState((previous) => ({
@@ -131,7 +164,9 @@ export function PaymentReportForm({
         }
       } catch {
         focusErrors.current = true;
-        setState({ error: "Se perdió la respuesta. Conserva este intento y reintenta el mismo envío. Código: PAGO-RESULTADO-INCIERTO.", uncertain: true });
+        setState(formInvoice && !prepared
+          ? { error: "No recibimos la preparación. No se envió el reporte; conserva los datos y vuelve a prepararlo. Código: PAGO-PREPARACION." }
+          : { error: "Se perdió la respuesta. Conserva este intento y reintenta el mismo envío. Código: PAGO-RESULTADO-INCIERTO.", uncertain: true });
       } finally { busyRef.current = false; }
     });
   }
@@ -174,6 +209,11 @@ export function PaymentReportForm({
       className="card-shadow-static bg-white border border-grey-200 rounded-[18px] p-6 sm:p-8 flex flex-col gap-5"
     >
       {/* Monto */}
+      {saldo ? <p className="text-[13px] text-grey-700">
+        {saldo.ok ? `Saldo disponible: USD ${new Intl.NumberFormat("es-VE", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(saldo.usdSaldo)}. Se usa la tasa guardada en esta factura.`
+          : "mensaje" in saldo ? saldo.mensaje : "Esta factura no tiene saldo disponible para nuevos reportes."}
+      </p> : null}
+      {prepared && !submitted ? <p role="status" className="text-[13px] text-grey-700">Preparación recibida. Revisa tus datos y envía el reporte. Todavía no se ha registrado; al salir se perderán la preparación y el archivo.</p> : null}
       <div className="flex flex-col gap-1.5">
         <label htmlFor="amount" className="text-[13px] font-semibold text-ink">
           Monto pagado
@@ -183,7 +223,7 @@ export function PaymentReportForm({
             className="inline-flex items-center px-3 rounded-l-[10px] border border-r-0 border-grey-700 bg-paper text-[13.5px] font-semibold text-grey-700"
             style={{ fontFamily: "var(--font-jetbrains-mono), ui-monospace, monospace" }}
           >
-            {currency}
+            {entryCurrency}
           </span>
           <input
             id="amount"
@@ -193,7 +233,7 @@ export function PaymentReportForm({
             step="0.01"
             min="0"
             required
-            disabled={pending || state.uncertain}
+            disabled={pending || state.uncertain || prepared}
             aria-invalid={state.fieldErrors?.amount ? true : undefined}
           aria-describedby={state.fieldErrors?.amount ? "amount-error" : undefined}
             className="flex-1 min-w-0 rounded-r-[10px] border border-grey-700 px-3 py-2.5 text-[15px] text-ink placeholder:text-grey-700 focus:outline-2 focus:outline-offset-2 focus:outline-ink focus:border-ink"
@@ -214,7 +254,7 @@ export function PaymentReportForm({
           id="method"
           name="method"
           required
-          disabled={pending || state.uncertain}
+          disabled={pending || state.uncertain || prepared}
           defaultValue=""
           aria-invalid={state.fieldErrors?.method ? true : undefined}
           aria-describedby={state.fieldErrors?.method ? "method-error" : undefined}
@@ -245,7 +285,7 @@ export function PaymentReportForm({
           type="date"
           required
           max={todayIso}
-          disabled={pending || state.uncertain}
+          disabled={pending || state.uncertain || prepared}
           aria-invalid={state.fieldErrors?.paidAt ? true : undefined}
           aria-describedby={state.fieldErrors?.paidAt ? "paid_at-error" : undefined}
           className="rounded-[10px] border border-grey-700 px-3 py-2.5 text-[15px] text-ink placeholder:text-grey-700 focus:outline-2 focus:outline-offset-2 focus:outline-ink focus:border-ink"
@@ -266,7 +306,7 @@ export function PaymentReportForm({
           type="file"
           accept="application/pdf,image/jpeg,image/png,image/webp,image/heic,image/heif"
           required
-          disabled={pending || state.uncertain}
+          disabled={pending || state.uncertain || prepared}
           aria-invalid={state.fieldErrors?.proof ? true : undefined}
           aria-describedby={state.fieldErrors?.proof ? "proof-error" : undefined}
           className="text-[13.5px] text-grey-700 file:min-h-11 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink file:mr-3 file:rounded-[8px] file:border-0 file:bg-paper file:px-3 file:py-2 file:text-[13px] file:font-semibold file:text-ink hover:file:bg-grey-100"
@@ -289,7 +329,7 @@ export function PaymentReportForm({
           name="note"
           rows={3}
           maxLength={500}
-          disabled={pending || state.uncertain}
+          disabled={pending || state.uncertain || prepared}
           aria-invalid={state.fieldErrors?.note ? true : undefined}
           aria-describedby={state.fieldErrors?.note ? "note-error" : undefined}
           className="rounded-[10px] border border-grey-700 px-3 py-2.5 text-[14.5px] text-ink placeholder:text-grey-700 focus:outline-2 focus:outline-offset-2 focus:outline-ink focus:border-ink resize-y"
@@ -316,12 +356,12 @@ export function PaymentReportForm({
           aria-disabled={pending}
           onClick={(event) => { if (busyRef.current) event.preventDefault(); }}
         >
-          Volver a la factura
+          {state.preparationInvalidated ? "Volver a la factura para preparar de nuevo" : "Volver a la factura"}
         </Link>
-        <button type="submit" disabled={pending} aria-busy={pending}
+        {!state.preparationInvalidated ? <button type="submit" disabled={pending} aria-busy={pending}
           className="btn btn-primary disabled:opacity-60 disabled:cursor-wait">
-          {pending ? "Enviando…" : state.uncertain ? "Reintentar el mismo envío" : "Reportar pago"}
-        </button>
+          {pending ? formInvoice && !prepared ? "Preparando…" : "Enviando…" : state.uncertain ? "Reintentar el mismo envío" : prepared ? "Enviar reporte preparado" : formInvoice ? "Preparar reporte" : "Reportar pago"}
+        </button> : null}
       </div>
       {dirty ? <p className="text-[12px] text-grey-700">Al salir de esta página se perderán los datos y el archivo seleccionados de este intento.</p> : null}
 

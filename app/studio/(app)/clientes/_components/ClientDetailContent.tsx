@@ -16,6 +16,7 @@
  * conserva quién la ve.
  */
 
+import { CopiarCodigo } from "@/app/studio/_components/ui/CopiarCodigo";
 import Link from "next/link";
 import { Suspense } from "react";
 import { notFound, redirect } from "next/navigation";
@@ -100,6 +101,7 @@ import { ChangeRequestCard } from "./ChangeRequestCard";
 import { ChangeRequestHistory } from "./ChangeRequestHistory";
 import { EnlacePestana, FichaPestanas } from "./FichaPestanas";
 import { NotaDeLaFicha } from "./NotaDeLaFicha";
+import styles from "./ClientDetailContent.module.css";
 
 
 
@@ -374,6 +376,7 @@ export async function ClientDetailContent({ markbox, enPanel = false }: { markbo
         historial={codigosAnteriores}
         canEdit={puedeEditarClientes}
       />
+      <CopiarCodigo codigo={client.markbox} tipo="Shipping Mark" />
       <h1
         className="studio-display"
         style={{
@@ -442,7 +445,7 @@ export async function ClientDetailContent({ markbox, enPanel = false }: { markbo
           <p style={{ color: "var(--ink-soft)", margin: "0 0 var(--s-3)" }}>
             Consulta el documento y registra su verificación en Configuración.
           </p>
-          <EnlacePestana pestana="configuracion" className="studio-btn studio-btn-ghost" style={{ minHeight: 44 }}>
+          <EnlacePestana pestana="configuracion" className={`studio-btn studio-btn-ghost ${styles.configurationLink}`} style={{ minHeight: 44 }}>
             {client.doc_kind === "empresa" ? "Verificar RIF" : "Verificar cédula"} en Configuración
           </EnlacePestana>
         </section>
@@ -452,7 +455,7 @@ export async function ClientDetailContent({ markbox, enPanel = false }: { markbo
         <p style={{ color: "var(--ink-soft)", margin: "0 0 var(--s-3)" }}>
           {asesor ? asesor.name ?? "Sin nombre" : "Sin asignar"}. La asignación se realiza en Configuración.
         </p>
-        <EnlacePestana pestana="configuracion" className="studio-btn studio-btn-ghost" style={{ minHeight: 44 }}>
+        <EnlacePestana pestana="configuracion" className={`studio-btn studio-btn-ghost ${styles.configurationLink}`} style={{ minHeight: 44 }}>
           Asignar asesor en Configuración
         </EnlacePestana>
       </section>

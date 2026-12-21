@@ -114,7 +114,7 @@ function buildHtml(failures: MailFailure[]): string {
     .map(({ row, kind }) => {
       const cuando = row.created_at.slice(0, 10);
       return `<tr>
-<td style="padding:6px 12px 6px 0;font-size:13px;color:#7F0F1A;font-weight:600">${LABEL[kind]}</td>
+<td style="padding:6px 12px 6px 0;font-size:13px;color:#0F1E3D;font-weight:600">${LABEL[kind]}</td>
 <td style="padding:6px 12px 6px 0;font-size:13px;color:#0F1E3D">${escapeHtml(row.subject ?? "(sin asunto)")}</td>
 <td style="padding:6px 12px 6px 0;font-size:13px;color:#6B6B6B">${escapeHtml(row.to_email)}</td>
 <td style="padding:6px 0;font-size:13px;color:#6B6B6B">${cuando}</td>
@@ -128,7 +128,7 @@ function buildHtml(failures: MailFailure[]): string {
 <b>NUNCA SALIÓ</b> = se puede reenviar. <b>NO LLEGÓ</b> = la dirección no sirve, hay que contactar al cliente por otro canal y corregirle el correo.
 </p>
 <table style="border-collapse:collapse;margin:0 0 20px">${rows}</table>
-<p style="margin:0 0 12px"><a href="${SITE_URL}/studio/mailing" style="color:#7F0F1A;text-decoration:underline;font-weight:600">Abrir Mailing en el Studio &rarr;</a></p>
+<p style="margin:0 0 12px"><a href="${SITE_URL}/studio/mailing" style="color:#1F4FA8;text-decoration:underline;font-weight:600">Abrir Mailing en el Studio &rarr;</a></p>
 <hr style="border:0;border-top:1px solid #E8E6E2;margin:24px 0">
 <p style="color:#6B6B6B;font-size:12px;margin:0">DTD Cargo · aviso interno automático</p>
 </div>`;

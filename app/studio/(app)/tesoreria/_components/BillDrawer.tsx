@@ -1,6 +1,8 @@
 "use client";
 
 import { fechaCaracas } from "@/lib/shared/fechas-caracas";
+import { fmtTasa } from "@/lib/money";
+import { tasaPersistible } from "@/lib/shared/fx";
 
 /**
  * Drawer de la CxP (SDD-0044): datos de la cuenta por pagar + proveedor +
@@ -14,7 +16,7 @@ import { fechaCaracas } from "@/lib/shared/fechas-caracas";
  * se carga al abrir vía getBillHistory.
  */
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Icon } from "@/app/studio/_components/icons";
 import { ActionButton } from "@/app/studio/_components/ui/ActionButton";
@@ -38,14 +40,29 @@ import {
   type BillCostLink,
   type PaymentMethod,
   type Supplier,
-  type SupplierPayment,
+  errorPagoSinTasa,
 } from "@/lib/studio/treasury/types";
 import {
   currencyLabel,
   INVOICE_CURRENCY_OPTIONS,
   type InvoiceCurrency,
 } from "@/lib/studio/invoice-types";
-import type { Payable } from "@/lib/studio/treasury/bill-queries";
+import type { Payable, SupplierPaymentView } from "@/lib/studio/treasury/bill-queries";
+import {
+  cifraTesoreria,
+  equivalenteUsd,
+  errorDeTasa,
+  ETIQUETA_SIN_TASA,
+  monedaDelCampo,
+  montoEnUsd,
+  quedanTexto,
+  TASA_LA_FIJA_EL_SERVIDOR,
+  tasaVigenteEn,
+  textoTasaVigente,
+  unidadDeTasa,
+  type TasasRecientes,
+} from "./monto-en-usd";
+import { EtiquetaSinTasa } from "./EtiquetaSinTasa";
 import type { CostLinkData } from "@/lib/studio/treasury/cost-link-queries";
 import type { CostCategoryKey } from "@/lib/studio/costing/types";
 import {
@@ -57,6 +74,11 @@ import {
   voidPayment,
 } from "../actions";
 
+import { consultarPagoPrevio, contextoPagoPrevio, solicitarPagoPrevio } from "../pagos-previos-actions";
+import {
+  textoRequerido, type ContextoPrevio, type PedidoPrevio,
+} from "@/lib/studio/treasury/pagos-previos";
+
 /** Cuenta (subset para los selects). */
 export type AccountOption = { id: string; code: string; name: string };
 
@@ -64,22 +86,19 @@ type VoidIntent =
   | { kind: "bill" }
   | { kind: "payment"; id: string; code: string };
 
-function fmt(n: number): string {
-  return n.toLocaleString("en-US", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
-}
-
 // ── Drawer de la CxP ───────────────────────────────────────────
 
 export function BillDrawer({
+  canPay = true,
+  onPrevios,
   payable,
   supplier,
   cashAccounts,
   costLinks,
   onClose,
 }: {
+  canPay?: boolean;
+  onPrevios?: (id: string) => void;
   payable: Payable;
   supplier: Supplier | null;
   cashAccounts: AccountOption[];
@@ -92,9 +111,10 @@ export function BillDrawer({
 
   const [error, setError] = useState<string | null>(null);
   const [showPay, setShowPay] = useState(false);
+  const [requesting, setRequesting] = useState(false);
   const [voidIntent, setVoidIntent] = useState<VoidIntent | null>(null);
   const [voidPending, setVoidPending] = useState(false);
-  const [history, setHistory] = useState<{ payments: SupplierPayment[] } | null>(
+  const [history, setHistory] = useState<{ payments: SupplierPaymentView[] } | null>(
     null,
   );
 
@@ -120,9 +140,9 @@ export function BillDrawer({
     <>
     <DrawerShell
       title={bill.bill_code}
-      subtitle={`${bill.supplier_name} · saldo $${fmt(payable.balance)}`}
+      subtitle={`${bill.supplier_name} · saldo ${montoEnUsd(payable.balanceUsd, payable.balance, bill.currency)}`}
       onClose={onClose}
-      pending={false}
+      pending={requesting}
       width={640}
     >
       <div
@@ -191,14 +211,15 @@ export function BillDrawer({
               Saldo a pagar
             </div>
             <div style={{ font: "900 24px/1 var(--f-display)", color: "var(--ink)" }}>
-              ${fmt(payable.balance)}
+              {cifraTesoreria(payable.balanceUsd, payable.balance, bill.currency).texto}
+              {payable.balanceUsd === null && <EtiquetaSinTasa />}
             </div>
           </div>
         </div>
 
         {/* Registrar pago */}
         {!showPay ? (
-          payable.balance > 0 &&
+          canPay && payable.balance > 0 &&
           bill.status !== "anulada" && (
             <button
               type="button"
@@ -213,6 +234,12 @@ export function BillDrawer({
         ) : (
           <PayForm
             payable={payable}
+            onRequesting={setRequesting}
+            onRequested={(id) => {
+              toast.success("Solicitud enviada. El pago queda pendiente de aprobación.");
+              setShowPay(false);
+              onPrevios?.(id);
+            }}
             cashAccounts={cashAccounts}
             onCancel={() => setShowPay(false)}
             onError={setError}
@@ -232,7 +259,7 @@ export function BillDrawer({
           <Field label="Proveedor" value={bill.supplier_name} />
           <Field
             label="Tipo"
-            value={supplier ? supplierTypeLabel(supplier.type) : "—"}
+            value={supplier ? supplierTypeLabel(supplier.type, supplier.country) : "—"}
           />
           <Field
             label="Concepto"
@@ -250,7 +277,7 @@ export function BillDrawer({
           />
           <Field
             label="Total / pagado"
-            value={`$${fmt(bill.total_amount)} / $${fmt(bill.paid_amount)}`}
+            value={`${cifraTesoreria(payable.totalUsd, bill.total_amount, bill.currency).texto} / ${cifraTesoreria(payable.paidUsd, bill.paid_amount, bill.currency).texto}${payable.totalUsd === null || payable.paidUsd === null ? ` · ${ETIQUETA_SIN_TASA}` : ""}`}
             mono
           />
           <Field
@@ -258,7 +285,7 @@ export function BillDrawer({
             value={
               bill.currency === "USD"
                 ? "USD"
-                : `${bill.currency}${bill.fx_rate ? ` @ ${bill.fx_rate}` : ""}`
+                : `${bill.currency}${bill.fx_rate ? ` @ ${fmtTasa(bill.fx_rate)}` : ""}`
             }
             mono
           />
@@ -270,7 +297,7 @@ export function BillDrawer({
 
         <BillCostLinkSection
           billId={bill.id}
-          voided={bill.status === "anulada"}
+          voided={!canPay || bill.status === "anulada"}
           costLinks={costLinks}
           current={
             costLinks?.links[bill.id] ?? {
@@ -289,6 +316,7 @@ export function BillDrawer({
         {/* Historial de pagos */}
         <PaymentHistory
           history={history}
+          canPay={canPay}
           onRequestVoid={(paymentId, code) => {
             setError(null);
             setVoidIntent({ kind: "payment", id: paymentId, code });
@@ -296,7 +324,7 @@ export function BillDrawer({
         />
 
         {/* Anular CxP (solo sin pagos) */}
-        {bill.status !== "anulada" && bill.paid_amount === 0 && (
+        {canPay && bill.status !== "anulada" && bill.paid_amount === 0 && (
           <div
             style={{
               borderTop: "1px solid var(--border)",
@@ -376,6 +404,8 @@ export function BillDrawer({
 }
 
 function PayForm({
+  onRequested,
+  onRequesting,
   payable,
   cashAccounts,
   onCancel,
@@ -386,9 +416,16 @@ function PayForm({
   cashAccounts: AccountOption[];
   onCancel: () => void;
   onError: (m: string) => void;
+  onRequested: (id: string) => void;
+  onRequesting: (value: boolean) => void;
   onDone: (paymentCode: string | undefined, fullyPaid: boolean) => void;
 }) {
   const balance = payable.balance;
+  const bill = payable.bill;
+  // Sam, 2026-12-01 («Solo dólares», modelo QuickBooks): el pago hereda la
+  // moneda y la tasa de la CxP. Sin tasa guardada no se puede registrar.
+  const pagoSinTasa = errorPagoSinTasa(bill);
+  const [amountError, setAmountError] = useState<string | null>(null);
   const today = fechaCaracas();
   const [amount, setAmount] = useState<string>(String(balance));
   const [cashAccountId, setCashAccountId] = useState<string>(
@@ -398,10 +435,81 @@ function PayForm({
   const [paidAt, setPaidAt] = useState<string>(today);
   const [reference, setReference] = useState<string>("");
 
+  const [context, setContext] = useState<ContextoPrevio | null>(null);
+  const [reason, setReason] = useState("");
+  const [support, setSupport] = useState("");
+  const [uncertain, setUncertain] = useState(false);
+  const [sending, setSending] = useState(false);
+  const attempt = useRef<PedidoPrevio | null>(null);
+
+  useEffect(() => {
+    if (!bill.purchase_order_id) return;
+    let active = true;
+    const review: ContextoPrevio = { state: "review", order_id: null, can_request: false };
+    contextoPagoPrevio(bill.id)
+      .then((r) => {
+        if (!active) return;
+        setContext(r.ok && r.data.order_id === bill.purchase_order_id ? r.data : review);
+      })
+      .catch(() => { if (active) setContext(review); });
+    return () => { active = false; };
+  }, [bill.id, bill.purchase_order_id]);
+
+  if (bill.purchase_order_id && !context) {
+    return <p role="status">Consultando el asiento de la obligación…</p>;
+  }
+  const previa = context?.state === "pending";
+  if (context?.state === "review" || context?.state === "period_closed" || (previa && !context.can_request)) {
+    return (
+      <div>
+        <Aviso tono="atencion">
+          {context.state === "period_closed" ? "El período está cerrado. Solicita la revisión de Contabilidad."
+            : "No podemos confirmar que esta compra admita el pago. Revisa su estado y tus permisos antes de intentarlo de nuevo."}
+        </Aviso>
+        <button type="button" className="studio-btn studio-btn-ghost" onClick={onCancel}>Volver</button>
+      </div>
+    );
+  }
+
+  async function solicitar() {
+    onError("");
+    setSending(true);
+    onRequesting(true);
+    try {
+      if (!attempt.current) {
+        attempt.current = {
+          attemptId: crypto.randomUUID(), billId: bill.id, amount: amt, cashAccountId,
+          method, paidAt, reference: reference.trim() || null, notes: null, reason, support,
+        };
+      }
+      const pedido = attempt.current;
+      const result = uncertain
+        ? await consultarPagoPrevio(pedido.attemptId)
+        : await solicitarPagoPrevio(pedido);
+      if (result.ok && result.data.bill_id === bill.id && result.data.attempt_id === pedido.attemptId) {
+        onRequested(pedido.attemptId);
+        return;
+      }
+      if (!result.ok && !result.incierto && !uncertain) {
+        attempt.current = null;
+        return { error: result.error };
+      }
+    } catch {
+      // Una respuesta perdida puede corresponder a una solicitud ya registrada.
+    } finally {
+      setSending(false);
+      onRequesting(false);
+    }
+    setUncertain(true);
+    return { error: "Consulta la solicitud antes de generar otra. También puedes revisar Pagos previos." };
+  }
+
   const amt = Number(amount) || 0;
   const noCashAccounts = cashAccounts.length === 0;
   const valid =
-    amt > 0 && amt <= balance + 1e-6 && !!cashAccountId && !noCashAccounts;
+    amt > 0 && amt <= balance + 1e-6 && !!cashAccountId && !noCashAccounts && !pagoSinTasa;
+  const equivalente = equivalenteUsd(amt, bill.currency, bill.fx_rate);
+  const errorDelMonto = pagoSinTasa ?? amountError;
 
   return (
     <div
@@ -415,7 +523,9 @@ function PayForm({
         gap: 12,
       }}
     >
-      <div className="studio-eyebrow">Registrar pago</div>
+      <div className="studio-eyebrow">{previa ? "Pago previo · Causación pendiente" : "Registrar pago"}</div>
+      {previa && <Aviso tono="atencion" compacto>Otra persona debe aprobar el pago antes de registrarlo. La solicitud no modifica el saldo.</Aviso>}
+      <fieldset disabled={sending || uncertain} style={{ display: "contents", border: 0 }}>
 
       <div>
         <label className="studio-label" htmlFor="tes-pay-amount">
@@ -424,14 +534,43 @@ function PayForm({
         <NumericInput
           id="tes-pay-amount"
           type="currency"
-          currency="USD"
+          currency={monedaDelCampo(bill.currency)}
           min={0}
           max={balance}
-          placeholder="0.00"
+          placeholder="0,00"
           value={amount === "" ? null : Number(amount)}
-          onChange={(v) => setAmount(v != null ? String(v) : "")}
+          onChange={(v) => {
+            setAmountError(null);
+            setAmount(v != null ? String(v) : "");
+          }}
+          aria-invalid={errorDelMonto ? true : undefined}
+          aria-describedby={errorDelMonto ? "tes-pay-amount-error" : undefined}
         />
-        {amt > 0 && amt <= balance + 1e-6 && (
+        {errorDelMonto && (
+          <p
+            id="tes-pay-amount-error"
+            style={{
+              font: "500 11px/1.3 var(--f-sans)",
+              color: "var(--danger)",
+              margin: "var(--s-1) 0 0",
+            }}
+          >
+            {errorDelMonto}
+          </p>
+        )}
+        {!pagoSinTasa && equivalente && (
+          <p
+            data-equivalente-usd
+            style={{
+              font: "600 11px/1.3 var(--f-mono)",
+              color: "var(--ink)",
+              margin: "var(--s-1) 0 0",
+            }}
+          >
+            {equivalente}
+          </p>
+        )}
+        {!pagoSinTasa && amt > 0 && amt <= balance + 1e-6 && (
           <p
             style={{
               font: "500 11px/1.3 var(--f-sans)",
@@ -441,7 +580,7 @@ function PayForm({
           >
             {amt >= balance - 1e-6
               ? "Pago total · salda la CxP."
-              : `Abono parcial · quedan $${fmt(balance - amt)} pendientes.`}
+              : `Abono parcial · quedan ${quedanTexto(balance - amt, bill.currency, bill.fx_rate)} pendientes.`}
           </p>
         )}
       </div>
@@ -517,20 +656,47 @@ function PayForm({
           id="tes-pay-ref"
           type="text"
           className="studio-input"
-          placeholder="Nro de transferencia, hash USDT, captura…"
+          placeholder={previa ? "Referencia interna" : "Nro de transferencia, hash USDT, captura…"}
           value={reference}
           onChange={(e) => setReference(e.target.value)}
         />
       </div>
 
-      <div style={{ display: "flex", justifyContent: "flex-end", gap: 10 }}>
+      {previa && (
+        <>
+          <div>
+            <label htmlFor="tes-previo-motivo" className="studio-label">Motivo de la excepción</label>
+            <textarea id="tes-previo-motivo" className="studio-input" rows={2} required maxLength={500}
+              value={reason} onChange={(e) => setReason(e.target.value)} aria-describedby="tes-previo-ayuda" />
+          </div>
+          <div>
+            <label htmlFor="tes-previo-soporte" className="studio-label">Referencia del soporte</label>
+            <input id="tes-previo-soporte" className="studio-input" value={support} required maxLength={500}
+              onChange={(e) => setSupport(e.target.value)} aria-describedby="tes-previo-ayuda" />
+            <small id="tes-previo-ayuda">Usa solo referencias internas, sin datos bancarios ni personales.</small>
+          </div>
+        </>
+      )}
+      </fieldset>
+      <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, flexWrap: "wrap" }}>
         <button
           type="button"
           className="studio-btn studio-btn-ghost studio-btn-sm"
           onClick={onCancel}
+          disabled={sending}
         >
           Cancelar
         </button>
+        {previa ? (
+          <ActionButton
+            idleLabel={uncertain ? "Recuperar solicitud" : "Solicitar aprobación"}
+            loadingLabel={uncertain ? "Consultando…" : "Enviando…"}
+            successLabel={null}
+            disabled={!valid || !paidAt || !textoRequerido(reason) || !textoRequerido(support)}
+            onAction={solicitar}
+            onError={onError}
+          />
+        ) : (
         <ActionButton
           variant="primary"
           size="sm"
@@ -549,22 +715,34 @@ function PayForm({
               paidAt,
               reference: reference.trim() || null,
             });
-            if (r.error) return { error: r.error };
+            if (r.error) {
+              // El detalle va en el campo y el foco a él; el error general solo
+              // apunta al campo, para no repetir el mismo texto dos veces.
+              if (r.fieldErrors?.amount) {
+                setAmountError(r.fieldErrors.amount);
+                setTimeout(() => document.getElementById("tes-pay-amount")?.focus(), 0);
+                return { error: "No se registró el pago: revisa el monto." };
+              }
+              return { error: r.error };
+            }
             onDone(r.paymentCode, r.fullyPaid ?? amt >= balance - 1e-6);
             return undefined;
           }}
           onError={onError}
         />
+        )}
       </div>
     </div>
   );
 }
 
 function PaymentHistory({
+  canPay,
   history,
   onRequestVoid,
 }: {
-  history: { payments: SupplierPayment[] } | null;
+  canPay: boolean;
+  history: { payments: SupplierPaymentView[] } | null;
   onRequestVoid: (paymentId: string, code: string) => void;
 }) {
   if (!history) {
@@ -633,12 +811,14 @@ function PaymentHistory({
                 </div>
               </div>
               <div style={{ font: "700 12.5px/1 var(--f-mono)", color: "var(--ink)" }}>
-                ${fmt(p.amount)}
+                {cifraTesoreria(p.amount_usd, p.amount, p.currency).texto}
+                {p.amount_usd === null && <EtiquetaSinTasa />}
               </div>
               <button
                 type="button"
                 className="studio-btn studio-btn-ghost studio-btn-xs"
                 style={{ color: "var(--danger)" }}
+                disabled={!canPay}
                 onClick={() => onRequestVoid(p.id, p.payment_code)}
               >
                 Anular
@@ -657,11 +837,14 @@ export function NewBillDrawer({
   suppliers,
   expenseAccounts,
   costLinks,
+  tasasRecientes = {},
   onClose,
 }: {
   suppliers: Supplier[];
   expenseAccounts: AccountOption[];
   costLinks?: CostLinkData;
+  /** Filas recientes del catálogo por moneda: de ellas sale la que congela el servidor si la tasa queda vacía (0569). */
+  tasasRecientes?: TasasRecientes;
   onClose: () => void;
 }) {
   const router = useRouter();
@@ -680,6 +863,11 @@ export function NewBillDrawer({
     suppliers[0]?.default_currency ?? "USD",
   );
   const [fxRate, setFxRate] = useState<string>("");
+  // Sam, 2026-12-01 («Solo dólares», modelo QuickBooks): fuera de USD/USDT la
+  // CxP lleva tasa. Regla de la 0569, sin cambios: la escrita o, si queda vacía,
+  // la vigente del catálogo (el servidor la congela con su fuente y fecha). Solo
+  // se bloquea si no hay ninguna de las dos; el error va en el campo.
+  const [fxError, setFxError] = useState<string | null>(null);
   const [totalAmount, setTotalAmount] = useState<string>("");
   const [issueDate, setIssueDate] = useState<string>(today);
   const [dueDate, setDueDate] = useState<string>("");
@@ -690,6 +878,23 @@ export function NewBillDrawer({
 
   const total = Number(totalAmount) || 0;
   const needsFx = currency === "VES" || currency === "CNY";
+  const tasaEscrita = fxRate.trim() ? Number(fxRate) : null;
+  // La misma elección que `fx_rate_on(emisión)` en el servidor. Hay catálogo si
+  // llegó alguna fila; si ninguna es <= emisión (o no sirve), no se muestra
+  // cifra: la fija el servidor al guardar.
+  const filasDelCatalogo = needsFx ? (tasasRecientes[currency as "VES" | "CNY"] ?? []) : [];
+  const elegida = needsFx ? tasaVigenteEn(filasDelCatalogo, issueDate) : null;
+  const vigente = elegida && tasaPersistible(elegida.rate) !== null ? elegida : null;
+  const hayCatalogo = filasDelCatalogo.length > 0;
+  const tasaParaVer = tasaEscrita ?? vigente?.rate ?? null;
+  const equivalente = needsFx || currency === "USDT" ? equivalenteUsd(total, currency, tasaParaVer) : null;
+
+  /** Marca el error de la tasa y lleva el foco al campo. */
+  const marcarErrorDeTasa = (mensaje: string) => {
+    setFxError(mensaje);
+    // Después del render: el campo ya tiene aria-invalid y su descripción.
+    setTimeout(() => document.getElementById("nb-fx")?.focus(), 0);
+  };
   const canSubmit =
     !!supplierId &&
     !!expenseAccountId &&
@@ -702,6 +907,7 @@ export function NewBillDrawer({
     const s = suppliers.find((x) => x.id === id);
     if (s) {
       setCurrency(s.default_currency);
+      setFxError(null);
       // Autollenar la cuenta de gasto por defecto del proveedor (estilo QBO).
       if (
         s.default_expense_account_id &&
@@ -716,13 +922,29 @@ export function NewBillDrawer({
     e.preventDefault();
     if (!canSubmit || pending) return;
     setError(null);
+    // Sin tasa no se guarda: ni se llama al servidor. Vacía con tasa vigente
+    // sí se guarda (va `fxRate: null` y el servidor congela la vigente).
+    const faltaTasa = !needsFx
+      ? null
+      : tasaEscrita !== null
+        ? tasaPersistible(tasaEscrita) === null
+          ? "La tasa escrita no sirve: debe ser mayor que 0."
+          : null
+        : hayCatalogo
+          ? null
+          : errorDeTasa(currency, null);
+    setFxError(null);
+    if (faltaTasa) {
+      marcarErrorDeTasa(faltaTasa);
+      return;
+    }
     setPending(true);
     const r = await createBill({
       supplierId,
       concept: concept.trim() || null,
       expenseAccountId,
       currency,
-      fxRate: needsFx && fxRate.trim() ? Number(fxRate) : null,
+      fxRate: needsFx ? tasaEscrita : null,
       totalAmount: total,
       issueDate,
       dueDate,
@@ -734,7 +956,9 @@ export function NewBillDrawer({
     });
     setPending(false);
     if (r.error) {
-      setError(r.error);
+      // El error de la tasa va en su campo (y el aviso de abajo lo anuncia); no se repite arriba.
+      if (r.fieldErrors?.fxRate) marcarErrorDeTasa(r.fieldErrors.fxRate);
+      else setError(r.error);
       return;
     }
     toast.success(`CxP ${r.billCode ?? ""} creada · asiento de causación`);
@@ -839,12 +1063,24 @@ export function NewBillDrawer({
             <NumericInput
               id="nb-total"
               type="currency"
-              currency="USD"
+              currency={monedaDelCampo(currency)}
               min={0}
-              placeholder="0.00"
+              placeholder="0,00"
               value={totalAmount === "" ? null : Number(totalAmount)}
               onChange={(v) => setTotalAmount(v != null ? String(v) : "")}
             />
+            {equivalente && (
+              <p
+                data-equivalente-usd
+                style={{
+                  font: "600 11px/1.3 var(--f-mono)",
+                  color: "var(--ink)",
+                  margin: "var(--s-1) 0 0",
+                }}
+              >
+                {equivalente}
+              </p>
+            )}
           </div>
           <div>
             <label className="studio-label" htmlFor="nb-currency">
@@ -854,7 +1090,10 @@ export function NewBillDrawer({
               id="nb-currency"
               className="studio-input"
               value={currency}
-              onChange={(e) => setCurrency(e.target.value as InvoiceCurrency)}
+              onChange={(e) => {
+                setCurrency(e.target.value as InvoiceCurrency);
+                setFxError(null);
+              }}
             >
               {INVOICE_CURRENCY_OPTIONS.map((o) => (
                 <option key={o.value} value={o.value}>
@@ -868,9 +1107,9 @@ export function NewBillDrawer({
         {needsFx && (
           <div>
             <label className="studio-label" htmlFor="nb-fx">
-              Tasa {currency}/USD{" "}
+              Tasa ({unidadDeTasa(currency)}){" "}
               <span style={{ color: "var(--ink-soft)" }}>
-                (para el asiento en USD)
+                pasa el monto a dólares · vacía, se usa la vigente
               </span>
             </label>
             <NumericInput
@@ -878,10 +1117,39 @@ export function NewBillDrawer({
               type="decimal"
               modo="tasa"
               min={0}
-              placeholder="ej. 36.50"
+              placeholder="ej. 36,50"
               value={fxRate === "" ? null : Number(fxRate)}
-              onChange={(v) => setFxRate(v != null ? String(v) : "")}
+              onChange={(v) => {
+                setFxError(null);
+                setFxRate(v != null ? String(v) : "");
+              }}
+              aria-invalid={fxError ? true : undefined}
+              aria-describedby={fxError ? "nb-fx-error" : undefined}
             />
+            {fxError && (
+              <p
+                id="nb-fx-error"
+                style={{
+                  font: "500 11px/1.3 var(--f-sans)",
+                  color: "var(--danger)",
+                  margin: "var(--s-1) 0 0",
+                }}
+              >
+                {fxError}
+              </p>
+            )}
+            {!fxError && tasaEscrita === null && hayCatalogo && (
+              <p
+                data-tasa-vigente
+                style={{
+                  font: "600 11px/1.3 var(--f-sans)",
+                  color: "var(--ink)",
+                  margin: "var(--s-1) 0 0",
+                }}
+              >
+                {vigente ? textoTasaVigente(vigente) : TASA_LA_FIJA_EL_SERVIDOR}
+              </p>
+            )}
             <p
               style={{
                 font: "500 10.5px/1.4 var(--f-sans)",
@@ -966,6 +1234,13 @@ export function NewBillDrawer({
               onChange={setCostLink}
             />
           </fieldset>
+        )}
+
+        {/* Junto al botón: Aviso de error, que se anuncia al lector, dice que no se guardó y dónde mirar. */}
+        {fxError && (
+          <Aviso tono="error" compacto>
+            No se guardó la CxP: revisa la tasa ({unidadDeTasa(currency)}).
+          </Aviso>
         )}
       </form>
 

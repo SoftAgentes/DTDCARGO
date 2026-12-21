@@ -9,7 +9,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { ClientsClient, type ClientListRow } from "./ClientsClient";
 import { conteoCliente, type ConteoCliente } from "@/lib/studio/documents/adjuntos";
 
-vi.mock("next/navigation", () => ({
+vi.mock("next/navigation", () => ({ usePathname: () => "/studio/clientes",
   useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
   useSearchParams: () => new URLSearchParams(),
 }));

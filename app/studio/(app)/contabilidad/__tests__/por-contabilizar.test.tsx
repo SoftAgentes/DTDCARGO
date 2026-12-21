@@ -1,14 +1,17 @@
 /**
  * SDD-0557 · Contabilidad › Por contabilizar (solo lectura).
  */
-import { render, screen, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import { downloadTextFile } from "@/app/studio/_components/ui/download";
 import {
   cruzarDocumentosConAsientos,
   type CuadreDelLibro,
 } from "@/lib/studio/accounting/libro-control";
 import { cuadreSubdiario } from "@/lib/studio/accounting/subdiario";
 import { PorContabilizarTab } from "../_components/PorContabilizarTab";
+
+vi.mock("@/app/studio/_components/ui/download", () => ({ downloadTextFile: vi.fn() }));
 
 function cuadre(conHallazgos: boolean): CuadreDelLibro {
   const documentos = cruzarDocumentosConAsientos(
@@ -45,7 +48,7 @@ describe("PorContabilizarTab", () => {
     render(<PorContabilizarTab cuadre={cuadre(true)} />);
     const filaClientes = screen.getByRole("rowheader", { name: /Clientes/ }).closest("tr")!;
     expect(within(filaClientes).getByText("No cuadra")).toBeInTheDocument();
-    expect(within(filaClientes).getAllByText("1,160.00")).toHaveLength(2); // saldo y diferencia
+    expect(within(filaClientes).getAllByText("1.160,00")).toHaveLength(2); // saldo y diferencia
     expect(screen.getByText("Cuenta no encontrada")).toBeInTheDocument();
 
     expect(screen.getByRole("link", { name: "F-2025-0001" })).toHaveAttribute("href", "/studio/facturacion/F-2025-0001");
@@ -97,9 +100,9 @@ describe("PorContabilizarTab", () => {
     const filaClientes = screen.getByRole("rowheader", { name: /Clientes/ }).closest("tr")!;
     expect(within(filaClientes).getByText("Sin movimiento en el mayor")).toBeInTheDocument();
     expect(within(filaClientes).queryByText("No comparable")).toBeNull();
-    // La VES no suma (SDD-0563): saldo de documentos 0.00 y mayor 0.00; diferencia «—».
-    expect(within(filaClientes).getAllByText("0.00")).toHaveLength(2);
-    expect(within(filaClientes).queryByText("1,000.00")).toBeNull();
+    // La VES no suma (SDD-0563): saldo de documentos 0,00 y mayor 0,00; diferencia «—».
+    expect(within(filaClientes).getAllByText("0,00")).toHaveLength(2);
+    expect(within(filaClientes).queryByText("1.000,00")).toBeNull();
     expect(within(filaClientes).getByText("—")).toBeInTheDocument();
     // Es un aviso: el ícono que se pinta es el triángulo de aviso, no el check.
     expect(filaClientes.querySelector(CHECK_DE_EXITO)).toBeNull();
@@ -117,5 +120,38 @@ describe("PorContabilizarTab", () => {
     render(<PorContabilizarTab cuadre={cuadre(false)} />);
     expect(screen.getByText("Todos los documentos tienen su asiento")).toBeInTheDocument();
     expect(screen.getByText("Ningún documento anulado conserva un asiento vivo.")).toBeInTheDocument();
+  });
+
+  it.each([
+    { scope: "external", integridad: null, motivo: "Sin asiento" },
+    { scope: "shipment", integridad: null, motivo: "Sin asiento" },
+    { scope: "external", integridad: "asiento_sin_lineas", motivo: "Asiento sin líneas" },
+    { scope: "shipment", integridad: "asiento_una_linea", motivo: "Asiento con una sola línea" },
+    { scope: "external", integridad: "asiento_descuadrado", motivo: "Asiento descuadrado" },
+    { scope: "shipment", integridad: "lineas_sin_verificar", motivo: "Líneas del asiento sin verificar" },
+  ] as const)("enlaza el gasto $scope ($motivo) y descarga el mismo diagnóstico", async ({ scope, integridad, motivo }) => {
+    const base = cuadre(false);
+    const documentos = cruzarDocumentosConAsientos([
+      { tipo: "gasto", scope, id: "g-pendiente", tenant_id: "t", codigo: "EXP-2025-002",
+        fecha: "2025-03-31", monto: 12.5, moneda: "USD", vivo: true },
+    ], integridad ? [{
+      id: "asiento-gasto", source: "expense", status: "asentado", deleted_at: null,
+      tenant_id: "t", expense_id: "g-pendiente", integridadGasto: integridad,
+      invoice_id: null, receipt_id: null, bill_id: null, supplier_payment_id: null,
+    }] : []);
+    render(<PorContabilizarTab cuadre={{ ...base, documentos }} />);
+
+    const pendientes = within(screen.getByRole("region", { name: "Documentos sin asiento" }));
+    const enlace = pendientes.getByRole("link", { name: "EXP-2025-002" });
+    expect(enlace).toHaveAttribute("href", `/studio/gastos?q=EXP-2025-002&month=2025-03&scope=${scope}`);
+    expect(pendientes.getByTestId("conteo-gasto")).toHaveTextContent("Gasto: 1 sin asiento de 1 vivo");
+    const fila = within(enlace.closest("tr")!);
+    expect(fila.getByText("2025-03-31")).toBeInTheDocument();
+    expect(fila.getByText(motivo)).toBeInTheDocument();
+    fireEvent.click(pendientes.getByRole("button", { name: "Exportar CSV" }));
+    await waitFor(() => expect(downloadTextFile).toHaveBeenLastCalledWith(
+      expect.stringMatching(/^reporte-contable-documentos-sin-asiento-/),
+      expect.stringContaining(`Gasto,EXP-2025-002,2025-03-31,USD,12.5,${motivo}`),
+    ));
   });
 });

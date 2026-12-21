@@ -82,22 +82,6 @@ export function CotizacionRequestForm({
 
   return (
     <form {...formProps} className="mt-8 flex flex-col gap-5 max-w-[640px]">
-      {state.error ? (
-        <div
-          role="alert"
-          className="rounded-[12px] border px-4 py-3 text-[13px]"
-          style={{
-            borderColor:
-              "color-mix(in srgb, var(--color-status-danger) 35%, transparent)",
-            background:
-              "color-mix(in srgb, var(--color-status-danger) 8%, var(--color-white))",
-            color: "var(--color-status-danger)",
-          }}
-        >
-          {state.error}
-        </div>
-      ) : null}
-
       <div>
         <label htmlFor="service" className={LABEL}>
           Tipo de servicio
@@ -194,6 +178,24 @@ export function CotizacionRequestForm({
           Si no lo sabes aún, no pasa nada — tu asesor lo ajusta al cotizar.
         </p>
       </div>
+
+      {/* AVS-01 v1.1, regla 9 (SDD-0688 fase 10): el aviso del formulario va
+          encima de la fila de botones del pie, no en la cabecera. */}
+      {state.error ? (
+        <div
+          role="alert"
+          className="rounded-[12px] border px-4 py-3 text-[13px]"
+          style={{
+            borderColor:
+              "color-mix(in srgb, var(--color-status-danger) 35%, transparent)",
+            background:
+              "color-mix(in srgb, var(--color-status-danger) 8%, var(--color-white))",
+            color: "var(--color-status-danger)",
+          }}
+        >
+          {state.error}
+        </div>
+      ) : null}
 
       <div className="flex items-center gap-3 pt-1">
         <button

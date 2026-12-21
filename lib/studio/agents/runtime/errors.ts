@@ -10,6 +10,8 @@
  *   TimeoutError          → 504
  */
 
+import { fmtMonto, fmtUsd } from "@/lib/money";
+
 export class AgentRuntimeError extends Error {
   readonly httpStatus: number;
   constructor(message: string, httpStatus = 500) {
@@ -37,7 +39,8 @@ export class AgentNotActiveError extends AgentRuntimeError {
 export class BudgetExceededError extends AgentRuntimeError {
   constructor(spendMtd: number, budget: number) {
     super(
-      `Presupuesto mensual excedido: $${spendMtd.toFixed(4)} / $${budget.toFixed(2)}. El agent se pausó automáticamente.`,
+      // SDD-0687 fase 5b: lo gastado con 4 decimales, como el costo de la corrida.
+      `Presupuesto mensual excedido: ${fmtMonto(spendMtd, { min: 4, max: 4 })} / ${fmtUsd(budget)}. El agent se pausó automáticamente.`,
       409,
     );
   }

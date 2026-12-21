@@ -172,6 +172,72 @@ describe("permisos: el flotante muestra lo mismo que el menú abierto", () => {
   });
 });
 
+
+describe("Operación y CRM", () => {
+  it.each(["abierto", "cerrado"])("agrupa sin repetir accesos en el menú %s", async (estado) => {
+    if (estado === "cerrado") await abrirCerrado();
+    else render(<StudioSidebar role="admin" featureFlags={FEATURE_FLAG_DEFAULTS} />);
+    const cabecera = boton(/^Operación$/i);
+    if (cabecera.getAttribute("aria-expanded") !== "true") fireEvent.click(cabecera);
+    const contenido = within(document.getElementById(cabecera.getAttribute("aria-controls") as string) as HTMLElement);
+    const nombres = ["Embarques", "Almacenes", "Transporte y despacho", "Control y reclamos", "Agenda"];
+    expect(contenido.getAllByRole("group")).toEqual(nombres.map(name => contenido.getByRole("group", { name })));
+    for (const [name, ruta] of [["Almacenes", "inventario"], ["Embarques", "naviera"]]) {
+      expect(contenido.getByRole("group", { name }).querySelectorAll('a[href="/studio/' + ruta + '"]')).toHaveLength(1);
+    }
+    fireEvent.click(boton(/^Comercial$/i));
+    expect(document.querySelectorAll('a[href="/studio/conversaciones"]')).toHaveLength(0);
+    expect(document.querySelectorAll('a[href="/studio/crm"]')).toHaveLength(1);
+  });
+});
+
+describe("orden del menú de Finanzas", () => {
+  const secciones = [
+    ["Facturación y cobro", ["/studio/facturacion", "/studio/cobranzas"]],
+    ["Gastos y caja", ["/studio/gastos", "/studio/tesoreria", "/studio/rendiciones", "/studio/financiero-china"]],
+    ["Contabilidad y fiscal", ["/studio/contabilidad", "/studio/fiscal"]],
+    ["Análisis", ["/studio/direccion", "/studio/costing", "/studio/reportes"]],
+    ["Personal", ["/studio/nomina"]],
+  ] as const;
+
+  it.each(["abierto", "cerrado"] as const)("muestra las secciones y enlaces en el mismo orden con el menú %s", async (estado) => {
+    if (estado === "cerrado") {
+      await abrirCerrado("admin", "/studio/gastos");
+    } else {
+      nav.pathname = "/studio/gastos";
+      render(<StudioSidebar role="admin" featureFlags={FEATURE_FLAG_DEFAULTS} />);
+    }
+    const cabecera = boton(/^Finanzas$/i);
+    if (cabecera.getAttribute("aria-expanded") !== "true") fireEvent.click(cabecera);
+    const id = cabecera.getAttribute("aria-controls") as string;
+    const contenido = within(document.getElementById(id) as HTMLElement);
+    const grupos = contenido.getAllByRole("group");
+    expect(grupos).toEqual(secciones.map(([nombre]) => contenido.getByRole("group", { name: nombre })));
+
+    for (const [i, [, rutas]] of secciones.entries()) {
+      const enlaces = within(grupos[i]).getAllByRole(estado === "cerrado" ? "menuitem" : "link");
+      expect(enlaces.map((enlace) => enlace.getAttribute("href"))).toEqual(rutas);
+    }
+    expect(contenido.queryByRole("button")).toBeNull();
+  });
+
+  it.each(["abierto", "cerrado"] as const)("omite secciones sin acceso con el menú %s", async (estado) => {
+    if (estado === "cerrado") {
+      await abrirCerrado("operations", "/studio/gastos");
+    } else {
+      nav.pathname = "/studio/gastos";
+      render(<StudioSidebar role="operations" featureFlags={FEATURE_FLAG_DEFAULTS} />);
+    }
+    const cabecera = boton(/^Finanzas$/i);
+    if (cabecera.getAttribute("aria-expanded") !== "true") fireEvent.click(cabecera);
+    const id = cabecera.getAttribute("aria-controls") as string;
+    const contenido = within(document.getElementById(id) as HTMLElement);
+    expect(contenido.getAllByRole("group")).toEqual([contenido.getByRole("group", { name: "Gastos y caja" })]);
+    expect(contenido.getByRole(estado === "cerrado" ? "menuitem" : "link", { name: "Gastos" }).getAttribute("href")).toBe("/studio/gastos");
+    expect(contenido.queryByText("Tesorería")).toBeNull();
+  });
+});
+
 describe("lista flotante", () => {
   it("pasar el mouse no la abre, solo muestra el nombre", async () => {
     await abrirCerrado();

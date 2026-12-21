@@ -152,10 +152,12 @@ export function toUsd(
 }
 
 /**
- * SDD-0629 · El camino inverso, solo para mostrar: un monto en USD por la tasa
- * (unidades de la moneda por 1 USD), exacto y redondeado a 2 decimales con la
- * mitad lejos de cero. null si el monto o la tasa no sirven: nunca 0 ni el
- * monto tal cual. No se usa para asentar ni para guardar montos.
+ * SDD-0629 · El camino inverso: un monto en USD por la tasa (unidades de la
+ * moneda por 1 USD), exacto y redondeado a 2 decimales con la mitad lejos de
+ * cero. null si el monto o la tasa no sirven: nunca 0 ni el monto tal cual.
+ * Lo usan el equivalente en Bs (solo vista) y, desde SDD-0687 §25, el cobro en
+ * dólares (`cobro-en-dolares.ts`), que con él calcula el monto que se manda a la
+ * RPC de cobro: para tasa >= 1, `toUsd(deUsdAMoneda(u, t), moneda, t) = u`.
  */
 export function deUsdAMoneda(
   usd: number | string | null | undefined,

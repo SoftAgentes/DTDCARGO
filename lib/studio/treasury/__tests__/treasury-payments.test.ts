@@ -169,6 +169,26 @@ describe("registerPaymentFor · SDD-0489", () => {
     notes: null,
   };
 
+  // Sam, 2026-12-01 («Solo dólares»): sin tasa no se guarda. El pago hereda la
+  // tasa de la CxP; si la CxP en bolívares o yuanes no la tiene, no hay pago.
+  it("CxP en VES sin tasa guardada: no llama a la RPC y explica el motivo en el monto", async () => {
+    const { client, rpcCalls } = makeStub({ bills: [{ ...BILL, fx_rate: null }] });
+    const r = await registerPaymentFor(client, "b1", payload);
+    expect(r.ok).toBeUndefined();
+    expect(r.fieldErrors?.amount).toMatch(/no tiene tasa guardada: sin tasa no se registra el pago/);
+    expect(rpcCalls).toHaveLength(0);
+    expect(postPaymentMock).not.toHaveBeenCalled();
+  });
+
+  it("CxP en CNY con tasa 0 tampoco paga; en USD no hace falta tasa", async () => {
+    const cny = makeStub({ bills: [{ ...BILL, currency: "CNY", fx_rate: 0 }] });
+    expect((await registerPaymentFor(cny.client, "b1", payload)).fieldErrors?.amount).toMatch(/yuanes/);
+    expect(cny.rpcCalls).toHaveLength(0);
+
+    const usd = makeStub({ bills: [{ ...BILL, currency: "USD", fx_rate: null }] });
+    expect(await registerPaymentFor(usd.client, "b1", payload)).toMatchObject({ ok: true });
+  });
+
   it("registra con UNA RPC y no escribe la CxP ni la orden por su cuenta", async () => {
     const { client, inserts, updates, rpcCalls } = makeStub({ bills: [BILL] });
     const r = await registerPaymentFor(client, "b1", payload);

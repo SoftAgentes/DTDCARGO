@@ -11,7 +11,7 @@
  */
 import { describe, expect, it } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { tasaDelDocumento, tasaVigente, ultimaTasa } from "../fx-rates";
+import { tasaDelDocumento, tasaVigente, tasasRecientes, ultimaTasa } from "../fx-rates";
 import { validateInvoiceInput, type InvoiceInput } from "../invoice-types";
 import { validateBillInput } from "../treasury/types";
 import { fxPairCurrency, validateExchangeRateInput } from "../exchange-rates-types";
@@ -171,6 +171,28 @@ describe("ultimaTasa · la precarga de gastos, Admin y el móvil", () => {
     expect(await ultimaTasa(sinTabla.client, "CNY")).toBeNull();
     const vacia = doble({ data: null, error: null });
     expect(await ultimaTasa(vacia.client, "CNY")).toBeNull();
+  });
+});
+
+describe("tasasRecientes · las filas para «Nueva CxP» (SDD-0687 §22)", () => {
+  it("lee fx_rates por moneda y devuelve las filas sin elegir, con su fecha de valor", async () => {
+    const { client, llamadas } = doble({
+      data: [
+        { rate: "40.00000000", valid_on: "2026-12-02", source: "bcv" },
+        { rate: 36.5, valid_on: "2026-11-28", source: "manual" },
+      ],
+      error: null,
+    });
+    expect(await tasasRecientes(client, "VES")).toEqual([
+      { rate: "40.00000000", validOn: "2026-12-02", source: "bcv" },
+      { rate: 36.5, validOn: "2026-11-28", source: "manual" },
+    ]);
+    expect(llamadas).toEqual([{ from: "fx_rates", eq: [["currency", "VES"]] }]);
+  });
+
+  it("sin la 0495 o con error, lista vacía", async () => {
+    const sinTabla = doble({ data: null, error: { code: "42P01", message: "relation does not exist" } });
+    expect(await tasasRecientes(sinTabla.client, "CNY")).toEqual([]);
   });
 });
 

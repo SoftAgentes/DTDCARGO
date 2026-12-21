@@ -60,7 +60,7 @@ export function GenerarCorteDrawer({
       subtitle="Recibos en borrador · cálculo mecánico (advisory)"
       onClose={onClose}
       pending={isPending}
-      width={560}
+      tamano="sm"
     >
       <form
         id={FORM_ID}

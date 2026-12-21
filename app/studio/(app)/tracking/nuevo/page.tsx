@@ -15,6 +15,7 @@
  */
 
 import { createClient } from "@/lib/db/server";
+import { requireModuleView } from "@/lib/studio/rbac-guard";
 import { readCanSeeClientNames } from "@/lib/studio/privacidad-cn";
 import { CreateShipmentForm } from "./_components/CreateShipmentForm";
 
@@ -44,6 +45,8 @@ async function fetchExistingClients(
 }
 
 export default async function NuevoEnvioPage() {
+  // Defensa en profundidad: la página comprueba la vista del módulo, además del layout.
+  await requireModuleView("tracking");
   const supabase = await createClient();
   const puedeVerNombres = await readCanSeeClientNames(supabase);
   const existingClients = puedeVerNombres

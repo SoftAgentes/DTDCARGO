@@ -1,9 +1,7 @@
 import Link from "next/link";
-import {
-  formatInvoiceAmount,
-  type PortalInvoiceRow,
-} from "@/lib/portal/portal-types";
-import { esAnulada, saldoPorPagar } from "@/lib/portal/saldo-de-cuenta";
+import type { PortalInvoiceRow } from "@/lib/portal/portal-types";
+import { formatoDeFila, formatoSaldoDeLectura, tieneSaldoDeLectura } from "@/lib/portal/facturas-en-dolares";
+import { esAnulada } from "@/lib/portal/saldo-de-cuenta";
 import { ArrowIcon } from "@/components/Icon";
 import { InvoiceStatusBadge } from "./InvoiceStatusBadge";
 
@@ -29,7 +27,7 @@ function formatDate(iso: string | null): string {
  * pagó algo, se dice cuánto se recibió (ese dinero no desaparece).
  */
 export function InvoiceRow({ invoice }: { invoice: PortalInvoiceRow }) {
-  const balance = saldoPorPagar(invoice);
+  const balance = tieneSaldoDeLectura(invoice);
   const anulada = esAnulada(invoice);
 
   return (
@@ -53,23 +51,23 @@ export function InvoiceRow({ invoice }: { invoice: PortalInvoiceRow }) {
           <span
             className={`font-semibold ${anulada ? "line-through text-grey-500" : "text-ink"}`}
           >
-            {formatInvoiceAmount(invoice.total, invoice.currency)}
+            {formatoDeFila(invoice.total, invoice)}
           </span>
           {anulada && invoice.paid > 0 ? (
             <>
               {" · "}
               <span className="text-grey-500">Recibido</span>{" "}
               <span className="font-semibold text-ink">
-                {formatInvoiceAmount(invoice.paid, invoice.currency)}
+                {formatoDeFila(invoice.paid, invoice)}
               </span>
             </>
           ) : null}
-          {balance > 0 ? (
+          {balance || (!anulada && invoice.saldoDeLectura?.estado === "no-disponible") ? (
             <>
               {" · "}
               <span className="text-grey-500">Saldo</span>{" "}
               <span className="font-semibold text-ink">
-                {formatInvoiceAmount(balance, invoice.currency)}
+                {formatoSaldoDeLectura(invoice)}
               </span>
             </>
           ) : null}

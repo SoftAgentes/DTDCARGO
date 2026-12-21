@@ -59,6 +59,7 @@ import {
   type BillInput,
   type PaymentMethod,
   type SupplierPaymentInput,
+  errorPagoSinTasa,
 } from "./types";
 import { isMissingCostLinkColumns, shipmentInContainer } from "./cost-link-queries";
 
@@ -318,22 +319,35 @@ export async function voidBillFor(
   const reasonResult = validateAuditReason(reasonRaw);
   if (!reasonResult.ok) return { error: reasonResult.error };
 
-  const { data: bill, error: readErr } = await supabase
-    .from("supplier_bills")
-    .select(
-      "id, tenant_id, bill_code, paid_amount, status, journal_entry_id, deleted_at",
-    )
-    .eq("id", billId)
-    .maybeSingle<{
-      id: string;
-      tenant_id: string;
-      bill_code: string;
-      paid_amount: number;
-      status: string;
-      journal_entry_id: string | null;
-      deleted_at: string | null;
-    }>();
+  const billColumns = "id, tenant_id, bill_code, paid_amount, status, journal_entry_id, deleted_at";
+  const readBill = (columns: string) => supabase.from("supplier_bills").select(columns).eq("id", billId)
+    .maybeSingle<BillToVoid>();
+  const withOrigin = await readBill(`${billColumns}, purchase_order_id`);
+  const originMissing = withOrigin.error
+    && withOrigin.error.code === "42703"
+    && withOrigin.error.message.includes("purchase_order_id");
+  const { data: bill, error: readErr } = originMissing ? await readBill(billColumns) : withOrigin;
   if (readErr || !bill) return { error: "CxP no encontrada." };
+  if (bill.purchase_order_id) {
+    const unconfirmed = { error: "No pudimos confirmar la anulación. Consulta el estado de la CxP antes de reintentar." };
+    try {
+      const { data, error } = await supabase.rpc("void_purchase_order_bill_with_audit_reason", {
+        p_id: bill.id,
+        p_reason: reasonResult.reason,
+      });
+      if (error?.code === "PGRST202" || error?.code === "42883") {
+        return { error: "La anulación de CxP de Compras no está disponible." };
+      }
+      if (error?.code === "23514" && error.message.startsWith("PO_BILL_VOID_")) {
+        return { error: "La CxP de Compras requiere revisar su asiento antes de anularla." };
+      }
+      if (error && /^[0-9A-Z]{5}$/.test(error.code)) return { error: error.message };
+      if (error || (data !== true && data !== false)) return unconfirmed;
+      return data ? { ok: true } : { error: "La CxP ya no admite anulación. Consulta su estado y sus pagos." };
+    } catch {
+      return unconfirmed;
+    }
+  }
   if (bill.status === "anulada") return { error: "Esta CxP ya está anulada." };
   if (Number(bill.paid_amount) > 0) {
     return {
@@ -365,6 +379,17 @@ export async function voidBillFor(
   return { ok: true };
 }
 
+type BillToVoid = {
+  id: string;
+  tenant_id: string;
+  bill_code: string;
+  paid_amount: number;
+  status: string;
+  journal_entry_id: string | null;
+  deleted_at: string | null;
+  purchase_order_id?: string | null;
+};
+
 // ── Registrar pago ─────────────────────────────────────────────
 
 type BillRow = {
@@ -374,9 +399,12 @@ type BillRow = {
   status: string;
   total_amount: number;
   paid_amount: number;
+  currency: string | null;
+  fx_rate: number | string | null;
 };
 
-const BILL_PAY_COLUMNS = "id, tenant_id, bill_code, status, total_amount, paid_amount";
+const BILL_PAY_COLUMNS =
+  "id, tenant_id, bill_code, status, total_amount, paid_amount, currency, fx_rate";
 
 export type RegisterPaymentResult = {
   ok?: boolean;
@@ -411,6 +439,9 @@ export async function registerPaymentFor(
       error: "Solo se pueden registrar pagos en CxP pendientes o parciales.",
     };
   }
+
+  const sinTasa = errorPagoSinTasa(bill);
+  if (sinTasa) return { fieldErrors: { amount: sinTasa } };
 
   const balance = billBalance({
     total_amount: Number(bill.total_amount),

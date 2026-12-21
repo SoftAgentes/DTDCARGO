@@ -3681,6 +3681,141 @@
         "fecha": "2026-11-23",
         "forma": "exacta"
       }
+    },
+    "0573_facturacion_pagina_y_conteos": {
+      "sha256": "5ce36f3de704a2fb6c932e9c3e0916e4d61aad77649b39a81d03fd80379f3590",
+      "md5": "60e55d128cc2f5d2620a5e7855b64d53",
+      "bytes": 7271,
+      "ledger": {
+        "fecha": "2026-12-07",
+        "forma": "exacta"
+      }
+    },
+    "0574_soporte_casos": {
+      "sha256": "8bac396a39abd366e5e436816db015a80285201d9b5f74d033716febe877e04c",
+      "md5": "c4d54fb225d3271ccd9051d7b25cffbf",
+      "bytes": 62072,
+      "ledger": {
+        "fecha": "2026-12-16",
+        "forma": "exacta"
+      }
+    },
+    "0575_ov_facturas_moneda_y_tasa": {
+      "sha256": "729abdd1e1e8db81c0b7b1df8b17aa3587c6b02f775f76bd1a0e936e5dde8e4d",
+      "md5": "81bbd0116605635657672977d9735c96",
+      "bytes": 6726,
+      "ledger": {
+        "fecha": "2026-12-02",
+        "forma": "exacta"
+      }
+    },
+    "0576_soporte_casos_puente": {
+      "sha256": "de5c796b987e2f39df173064985bac8979f534c03f3b0c0990b0182a5c337d9d",
+      "md5": "30c2b9977618d08dcf88f66b55aaf25f",
+      "bytes": 75459,
+      "ledger": {
+        "fecha": "2026-12-21",
+        "forma": "exacta"
+      }
+    },
+    "0577_recepcion_compra_cxp_atomica": {
+      "sha256": "814f60af5c2a5dfcdc0d9a8d4e352043f8de2ae2f445c11a3a23a8d9fe7e61de",
+      "md5": "4a301a03990737e84f8a9b00ff3e5ca2",
+      "bytes": 11251,
+      "ledger": {
+        "fecha": "2026-12-16",
+        "forma": "exacta"
+      }
+    },
+    "0578_cobro_manual_idempotente": {
+      "sha256": "df3d5c58c8efa2d9bbfbc82f593ee16fe44ece311636a448a116c30260768f4d",
+      "md5": "9e065db381647c6e39e73462e171ed59",
+      "bytes": 12369,
+      "ledger": {
+        "fecha": "2026-12-16",
+        "forma": "exacta"
+      }
+    },
+    "0579_causacion_anulacion_compra_cxp": {
+      "sha256": "1a0935a24412d4e1a12ec4ad488186a32b07b9b15236e9ce8f1606f4530a0b78",
+      "md5": "32f596452a874299264b20aef752f63b",
+      "bytes": 25552,
+      "ledger": {
+        "fecha": "2026-12-16",
+        "forma": "exacta"
+      }
+    },
+    "0580_gastos_destino_contenedor": {
+      "sha256": "7a80808f7868602d5957047c1fab62bc1e152b825db78a241dc49471776fe61c",
+      "md5": "04ce1f0b7a69ae6549ae7ca26dc34a30",
+      "bytes": 5599,
+      "ledger": {
+        "fecha": "2026-12-16",
+        "forma": "exacta"
+      }
+    },
+    "0581_cobro_manual_posteo_recuperable": {
+      "sha256": "322a365eec3a5dab045ed9ab4c5f2002ed1df147969d157f1c332ec3b746567b",
+      "md5": "535d8952916a6fe512b458eb416cc075",
+      "bytes": 23600,
+      "ledger": {
+        "fecha": "2026-12-16",
+        "forma": "exacta"
+      }
+    },
+    "0582_cuenta_pagadora_orden_proveedor": {
+      "sha256": "17c9a18f8860eeccdd0994da670f8635fbb9dd7b65bf98da563edb9ea5dd625e",
+      "md5": "91a9228ce7395e6b6551706aeffa461e",
+      "bytes": 1290,
+      "ledger": {
+        "fecha": "2026-12-16",
+        "forma": "exacta"
+      }
+    },
+    "0583_integridad_conciliacion_bancaria": {
+      "sha256": "163580a2df70fb2ce3cadf171f3cf5227f9476f5599b2a6fd1acc3ac80e5cb4b",
+      "md5": "34691be7538bafa2cb36c64e3e294072",
+      "bytes": 4679,
+      "ledger": {
+        "fecha": "2026-12-16",
+        "forma": "exacta"
+      }
+    },
+    "0584_pago_previo_compra": {
+      "sha256": "204a4fad0b87ce27ea1130bcd3cdf84814916d69a75a304906f21dc0a5e95e85",
+      "md5": "c1379a49dd4bae74c326a29a0faed5bb",
+      "bytes": 39317,
+      "ledger": {
+        "fecha": "2026-12-21",
+        "forma": "exacta"
+      }
+    },
+    "0586_api_lectura_servicio": {
+      "sha256": "9b081b06ad4f9c35e00f39ff2237d689058158e0af859aaef5e51dca8bc4ce67",
+      "md5": "808586267e7eb22903a119e5111985ba",
+      "bytes": 7473,
+      "ledger": {
+        "fecha": "2026-12-20",
+        "forma": "exacta"
+      }
+    },
+    "0587_financiero_china_rls_superadmin": {
+      "sha256": "e920184ca1bd665aa3d0c6ba08722a5b9c5b9eee78adfc1f1ff6b787b625793a",
+      "md5": "3efb292829d8183013f009d82249576b",
+      "bytes": 5233,
+      "ledger": {
+        "fecha": "2026-12-21",
+        "forma": "exacta"
+      }
+    },
+    "0597_reparar_gate_0587_replay": {
+      "sha256": "874df6adb9636fa6a7684a3adeb8776275e727c3f7ea6e1be74f35cc62efa6b3",
+      "md5": "55a0945d9d933afe9500e471d7636656",
+      "bytes": 4977,
+      "ledger": {
+        "fecha": "2026-12-21",
+        "forma": "exacta"
+      }
     }
   }
 }

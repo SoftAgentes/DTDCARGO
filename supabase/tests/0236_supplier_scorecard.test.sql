@@ -232,7 +232,7 @@ do $$
 declare v_ajenos int;
 begin
   set local role authenticated;
-  perform set_config('test.uid', 'aa111111-1111-1111-1111-111111111111', true);
+  perform set_config('request.jwt.claim.sub', 'aa111111-1111-1111-1111-111111111111', true);
 
   select count(*) into v_ajenos from public.supplier_scorecard_v
    where tenant_id <> '11111111-1111-1111-1111-111111111111';

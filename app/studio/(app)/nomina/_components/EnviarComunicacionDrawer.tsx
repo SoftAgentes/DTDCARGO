@@ -35,16 +35,16 @@ export function EnviarComunicacionDrawer({
 
   if (state.ok) {
     return (
-      <DrawerShell title="Comunicación enviada" onClose={onClose} pending={false} width={520}>
+      <DrawerShell title="Comunicación enviada" onClose={onClose} pending={false} tamano="sm">
         <div style={{ flex: 1, padding: "24px 22px" }}>
           <p style={{ font: "400 13px/1.5 var(--f-sans)", color: "var(--ink-soft)" }}>
             La comunicación se envió. El empleado la verá en su app y, si requiere acuse, podrá
             confirmarla. Aquí verás cuándo la lee y la confirma.
           </p>
         </div>
-        <div style={{ padding: "14px 22px", borderTop: "1px solid var(--border)", display: "flex", justifyContent: "flex-end" }}>
+        <footer style={{ padding: "14px 22px", borderTop: "1px solid var(--border)", display: "flex", justifyContent: "flex-end" }}>
           <button type="button" className="studio-btn studio-btn-primary" onClick={onClose}>Cerrar</button>
-        </div>
+        </footer>
       </DrawerShell>
     );
   }
@@ -55,7 +55,7 @@ export function EnviarComunicacionDrawer({
       subtitle="A un empleado · con acuse opcional"
       onClose={onClose}
       pending={isPending}
-      width={520}
+      tamano="sm"
     >
       <form
         id={FORM_ID}

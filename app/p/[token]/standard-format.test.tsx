@@ -63,16 +63,16 @@ describe("shared standard and guided capture", () => {
     const body=table.querySelector("tbody")!;
     const base=body.rows[0];
     expect(base.cells[9].querySelector('[aria-hidden="true"]')).toHaveTextContent(/^50$/);
-    expect(base.cells[11].querySelector('[aria-hidden="true"]')).toHaveTextContent(/^100\.00$/);
+    expect(base.cells[11].querySelector('[aria-hidden="true"]')).toHaveTextContent(/^100,00$/);
     click(/Abrir ítems de la caja 1/);
     const child=body.rows[1];
     expect(within(child).getByRole("textbox",{name:"Cantidad, fila 2"})).toHaveValue("8");
-    expect(child.cells[11].querySelector('[aria-hidden="true"]')).toHaveTextContent(/^32\.00$/);
+    expect(child.cells[11].querySelector('[aria-hidden="true"]')).toHaveTextContent(/^32,00$/);
     expect(base.cells[9].querySelector('[aria-hidden="true"]')).toHaveTextContent(/^50$/);
-    expect(base.cells[11].querySelector('[aria-hidden="true"]')).toHaveTextContent(/^100\.00$/);
-    expect(table.querySelector("tfoot")?.textContent).toContain("132.00");
+    expect(base.cells[11].querySelector('[aria-hidden="true"]')).toHaveTextContent(/^100,00$/);
+    expect(table.querySelector("tfoot")?.textContent).toContain("132,00");
     click(/Cerrar ítems de la caja 1/);
-    expect(base.cells[11].querySelector('[aria-hidden="true"]')).toHaveTextContent(/^100\.00$/);
+    expect(base.cells[11].querySelector('[aria-hidden="true"]')).toHaveTextContent(/^100,00$/);
   });
   it("preserves a single uploader, exact File objects and partial receipts across capture modes, Excel and locale", async () => {
     const request=vi.fn().mockResolvedValue(new Response(JSON.stringify({ok:true,uploaded:1})));

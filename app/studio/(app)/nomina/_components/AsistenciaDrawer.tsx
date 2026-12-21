@@ -63,7 +63,7 @@ export function AsistenciaDrawer({
       subtitle={isEdit ? (employeeName ?? record!.work_date) : "Un día por empleado"}
       onClose={onClose}
       pending={isPending}
-      width={560}
+      tamano="sm"
     >
       <form
         id={FORM_ID}

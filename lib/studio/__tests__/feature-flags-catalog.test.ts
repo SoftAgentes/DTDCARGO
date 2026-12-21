@@ -18,6 +18,7 @@ import { join } from "node:path";
 vi.setConfig({ testTimeout: 120_000 });
 
 import {
+  FEATURE_FLAG_BASE_NOTE,
   FEATURE_FLAG_DEFAULTS,
   FEATURE_FLAG_EFFECT,
   FEATURE_FLAG_KEYS,
@@ -236,6 +237,62 @@ describe("Catálogo de feature flags · el efecto declarado es verdad", () => {
 
   it("el detector del servidor encuentra chatwoot_portal (anti-falso-verde)", () => {
     expect(enServidor.has("chatwoot_portal")).toBe(true);
+  });
+
+  /**
+   * Consumo desde la base de datos (SDD-0719): una función SQL que lee el interruptor en
+   * `feature_flags` (`key = '<flag>' and … enabled`) y cambia lo que hace, sin que ningún
+   * TypeScript lo consulte. Se buscan las migraciones sin sus comentarios `--`, y fuera del
+   * catálogo (que nombra todas las keys sin leer ninguna).
+   */
+  const enBase = (() => {
+    const out = new Set<string>();
+    for (const f of readdirSync(MIGRACIONES).filter((n) => n.endsWith(".sql"))) {
+      const sql = readFileSync(join(MIGRACIONES, f), "utf8").replace(/--.*$/gm, "");
+      for (const m of sql.matchAll(/\bkey\s*=\s*'([a-z0-9_.]+)'\s+and\s+(?:[a-z_]+\.)?enabled\b/g)) {
+        out.add(m[1]);
+      }
+    }
+    return out;
+  })();
+
+  it("todo flag marcado 'base' lo lee de verdad una función de la base", () => {
+    const sinConsumo = FEATURE_FLAG_KEYS.filter(
+      (k) => FEATURE_FLAG_EFFECT[k] === "base" && !enBase.has(k),
+    );
+    expect(
+      sinConsumo,
+      `Estos flags dicen que cambian lo que hace la base y ninguna migración los lee: ` +
+        `${sinConsumo.join(", ")}.`,
+    ).toEqual([]);
+  });
+
+  it("el detector de la base encuentra soporte_casos y chatwoot_portal (anti-falso-verde)", () => {
+    expect(enBase.has("soporte_casos")).toBe(true);
+    expect(enBase.has("chatwoot_portal")).toBe(true);
+  });
+
+  it("ningún flag que la base lee está marcado 'ninguno'", () => {
+    const mentirosos = FEATURE_FLAG_KEYS.filter(
+      (k) => FEATURE_FLAG_EFFECT[k] === "ninguno" && enBase.has(k),
+    );
+    expect(
+      mentirosos,
+      `Estos flags están marcados "sin efecto" pero una función de la base los lee: ` +
+        `${mentirosos.join(", ")}. El panel diría «Sin efecto todavía» sobre un interruptor ` +
+        `que sí cambia el sistema.`,
+    ).toEqual([]);
+  });
+
+  it("cada flag 'base' tiene su aviso para el panel, y solo ellos", () => {
+    const deBase = FEATURE_FLAG_KEYS.filter((k) => FEATURE_FLAG_EFFECT[k] === "base");
+    expect(Object.keys(FEATURE_FLAG_BASE_NOTE).sort()).toEqual([...deBase].sort());
+    for (const k of deBase) {
+      expect((FEATURE_FLAG_BASE_NOTE[k] ?? "").length, `aviso de ${k}`).toBeGreaterThan(40);
+    }
+    // El de soporte_casos tiene que decir lo que importa antes de tocarlo.
+    expect(FEATURE_FLAG_BASE_NOTE.soporte_casos).toMatch(/Soporte del portal/);
+    expect(FEATURE_FLAG_BASE_NOTE.soporte_casos).toMatch(/No lo enciendas antes de publicar la web/);
   });
 
   it("todo flag marcado 'movil' lo consume de verdad la PWA", () => {

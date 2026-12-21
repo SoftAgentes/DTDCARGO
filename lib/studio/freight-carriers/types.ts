@@ -8,7 +8,7 @@
  * Validación manual, sin Zod — convención del repo.
  */
 
-import { parseDinero, parseMaquina } from "@/lib/shared/cifras";
+import { fmtUsd, parseDinero, parseMaquina } from "@/lib/shared/cifras";
 
 /** Un transportista terrestre. */
 export type FreightCarrier = {
@@ -406,9 +406,9 @@ export function margenTone(margen: number): "positive" | "neutral" | "negative" 
   return "positive";
 }
 
-/** Dólares como se leen en Venezuela: `$123,60`. */
+/** Dólares como se leen en Venezuela: `$123,60` · `$1.234,50` (SDD-0687, formateador único). */
 export function usd(n: number): string {
-  return `$${n.toLocaleString("es-VE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  return fmtUsd(n);
 }
 
 /** El margen con su signo: `$43,60` o `−$5,00`. */

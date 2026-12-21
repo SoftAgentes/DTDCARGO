@@ -162,9 +162,16 @@ describe("SDD-0603 · tramo 5e · archivos liberados (BD-037)", () => {
     expect(enlace).not.toMatch(/tabIndex/);
   });
 
-  it("los vínculos de volver son secundarios de 32 px o más, no texto suelto", () => {
+  it("los vínculos de volver son controles con objetivo de 32 px o más", () => {
+    // SDD-0688 · F16: Facturación usa la navegación padre de Migas, objetivo táctil de 44 px.
+    const factura = sinComentarios(fuentes.get("facturacion/[code]/page.tsx")!);
+    expect(factura).toContain('href: "/studio/facturacion"');
+    expect(factura).toContain('etiqueta: "Facturación"');
+    expect(factura).toContain("actual={invoice.invoice_code}");
+    const migasCss = readFileSync("app/studio/_components/ui/Migas.module.css", "utf8");
+    expect(migasCss).toContain("min-height: 44px");
+    expect(migasCss).toContain("min-width: 44px");
     for (const [ruta, texto] of [
-      ["facturacion/[code]/page.tsx", "Volver al listado"],
       ["reportes/embarques-sin-facturar/page.tsx", "← Reportes"],
     ] as const) {
       const codigo = sinComentarios(fuentes.get(ruta)!);

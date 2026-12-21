@@ -31,7 +31,7 @@ import { listQuotes } from "@/lib/studio/quote-queries";
 import { listInvoices } from "@/lib/studio/invoice-queries";
 import { searchReceipts } from "@/lib/studio/payment-queries";
 
-import { classifyTerm, facetForCode, parseAmount } from "./classify";
+import { classifyTerm, facetForCode, leerMontoBusqueda, parseAmount } from "./classify";
 import {
   FACETS,
   MONEY_FACETS,
@@ -171,11 +171,9 @@ async function runInvoices(
 ): Promise<GlobalSearchHit[]> {
   if (kind === "amount") {
     const amount = parseAmount(term);
+    if (amount === null) return [];
     const rows = await listInvoices(supabase, {});
-    const matched =
-      amount == null
-        ? []
-        : rows.filter((i) => Math.abs(i.total_amount - amount) < 0.5);
+    const matched = rows.filter((i) => Math.abs(i.total_amount - amount) < 0.5);
     return matched.slice(0, LIMIT).map(invoiceHit);
   }
   const rows = await listInvoices(supabase, { q: term });
@@ -204,9 +202,11 @@ async function runPayments(
   term: string,
   kind: SearchTermKind,
 ): Promise<GlobalSearchHit[]> {
+  const amount = kind === "amount" ? parseAmount(term) : null;
+  if (kind === "amount" && amount === null) return [];
   const opts =
-    kind === "amount"
-      ? { amount: parseAmount(term) ?? undefined, limit: LIMIT }
+    kind === "amount" && amount !== null
+      ? { amount, limit: LIMIT }
       : { q: term, limit: LIMIT };
   const rows = await searchReceipts(supabase, opts);
   return rows.map((r) => ({
@@ -272,6 +272,11 @@ export async function searchGlobalAction(
   // Facetas que efectivamente se ejecutan: en scope Y permitidas.
   const toRun = scopeIds.filter((id) => canRunFacet(role, getFacet(id), access));
 
+  if (kind === "amount") {
+    const lectura = leerMontoBusqueda(term);
+    if (!lectura.ok) return { term, kind, groups: [], locked, error: { kind: "validation", message: lectura.mensaje } };
+  }
+
   try {
     const results = await Promise.all(
       toRun.map(async (id) => ({
@@ -287,7 +292,7 @@ export async function searchGlobalAction(
       .sort((a, b) => (order.get(a.facet)! - order.get(b.facet)!));
     return { term, kind, groups, locked };
   } catch {
-    return { term, kind, groups: [], locked, error: "No se pudo completar la búsqueda." };
+    return { term, kind, groups: [], locked, error: { kind: "service", message: "No se pudo completar la búsqueda. Tu consulta se conserva; vuelve a intentarlo." } };
   }
 }
 

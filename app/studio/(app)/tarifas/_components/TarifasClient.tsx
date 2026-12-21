@@ -454,7 +454,7 @@ function RatesTable({
               textAlign: "right",
             }}
           >
-            {rate.min_charge != null ? `$${rate.min_charge.toFixed(2)}` : "—"}
+            {rate.min_charge != null ? fmtUsd(rate.min_charge) : "—"}
           </span>
           <span
             style={{

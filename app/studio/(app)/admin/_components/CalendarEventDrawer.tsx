@@ -4,8 +4,8 @@
  * CalendarEventDrawer — crear/editar un feriado o feria (SDD-0127).
  */
 
-import { useActionState, useEffect, useRef, useState } from "react";
-import { DrawerShell } from "@/app/studio/_components/ui/drawer/DrawerShell";
+import { startTransition, useActionState, useEffect, useRef, useState } from "react";
+import { DrawerShell, DrawerFooter } from "@/app/studio/_components/ui/drawer/DrawerShell";
 import { ConfirmDialog } from "@/app/studio/_components/ui/ConfirmDialog";
 import { deleteCalendarEventAction, saveCalendarEventAction } from "../calendar-actions";
 import {
@@ -16,6 +16,7 @@ import {
   type CalendarActionState,
   type CalendarEvent,
 } from "@/lib/studio/op-calendar-types";
+import panelStyles from "./CalendarEventDrawer.module.css";
 import { Aviso } from "@/app/studio/_components/ui/Aviso";
 
 const FORM_ID = "cal-event-form";
@@ -70,11 +71,17 @@ export function CalendarEventDrawer({
       subtitle="Calendario operativo CN/VE"
       onClose={onClose}
       pending={busy}
-      width={560}
+      tamano="md"
     >
       <form
         id={FORM_ID}
         action={formAction}
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (busy) return;
+          const formData = new FormData(event.currentTarget, (event.nativeEvent as SubmitEvent).submitter);
+          startTransition(() => formAction(formData));
+        }}
         style={{ flex: 1, overflow: "auto", padding: "20px 22px", display: "flex", flexDirection: "column", gap: 14 }}
       >
         {mode === "edit" && event && <input type="hidden" name="id" value={event.id} />}
@@ -106,7 +113,7 @@ export function CalendarEventDrawer({
           <FieldError msg={fe.name} />
         </div>
 
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "var(--s-3)" }}>
+        <div className={panelStyles.fechas}>
           <div>
             <label className="studio-label" htmlFor="cal-start">Inicio</label>
             <input id="cal-start" name="start_date" type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} className="studio-input" style={{ marginTop: 6 }} />
@@ -128,33 +135,21 @@ export function CalendarEventDrawer({
         {delState?.error && <FormError msg={delState.error} />}
       </form>
 
-      <footer
-        style={{
-          padding: "14px 22px",
-          borderTop: "1px solid var(--border)",
-          display: "flex",
-          justifyContent: "space-between",
-          gap: 10,
-          background: "var(--bg-surface)",
-          flexShrink: 0,
-        }}
-      >
-        {mode === "edit" && event ? (
+      <DrawerFooter
+        onClose={onClose}
+        isPending={busy}
+        cancelLabel="Cancelar"
+        primaryAction={<button type="submit" form={FORM_ID} className="studio-btn studio-btn-primary" disabled={busy || !canSubmit}>
+            {isPending ? "Guardando…" : mode === "create" ? "Agregar" : "Guardar"}
+          </button>}
+        destructiveAction={mode === "edit" && event ? (
           <button type="button" className="studio-btn studio-btn-ghost" disabled={busy} style={{ color: "var(--danger)" }} onClick={() => setConfirmDelete(true)}>
             Eliminar
           </button>
         ) : (
           <div />
         )}
-        <div style={{ display: "flex", gap: 10 }}>
-          <button type="button" className="studio-btn studio-btn-ghost" onClick={onClose} disabled={busy}>
-            Cancelar
-          </button>
-          <button type="submit" form={FORM_ID} className="studio-btn studio-btn-primary" disabled={busy || !canSubmit}>
-            {isPending ? "Guardando…" : mode === "create" ? "Agregar" : "Guardar"}
-          </button>
-        </div>
-      </footer>
+      />
 
       <ConfirmDialog
         open={confirmDelete && !!event}

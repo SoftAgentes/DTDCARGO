@@ -14,6 +14,7 @@ import {
   type AddressActionState,
 } from "./address-actions";
 import { ArrowIcon, CheckIcon } from "@/components/Icon";
+import { fmtUsd } from "@/lib/shared/cifras";
 import { PortalFieldError } from "@/app/portal/_components/PortalFieldError";
 import { useActionKeepingDraft } from "@/lib/shared/use-action-keeping-draft";
 
@@ -77,7 +78,8 @@ export function PortalAddresses({
             onClick={() => setAdding(true)}
             className="text-[12.5px] font-bold text-accion-text hover:text-accion-hover inline-flex items-center gap-1"
           >
-            + Agregar
+            {/* BTN-01 v1.3, regla 1 (SDD-0688 fase 10): verbo + sustantivo. */}
+            + Agregar dirección
           </button>
         )}
       </div>
@@ -193,7 +195,7 @@ function AddressRow({
                       "var(--font-jetbrains-mono), ui-monospace, monospace",
                   }}
                 >
-                  ${estimate.usdPorCbm.toFixed(2)}
+                  {fmtUsd(estimate.usdPorCbm)}
                 </b>{" "}
                 por m³ · se suma según el volumen de tu carga
               </span>
@@ -299,6 +301,15 @@ function DeleteAddressConfirmation({
         {" "}Se conserva el historial; no podrás restaurarla desde el Portal.
       </span>
       <input type="hidden" name="addressId" value={address.id} />
+      {/* AVS-01 v1.1, regla 9 (SDD-0688 fase 10): el aviso, encima de los botones. */}
+      {state.error ? (
+        <div ref={feedbackRef} tabIndex={-1} className="min-w-0 break-words">
+          <PortalFieldError nivel="formulario" className="[&>span]:text-ink">{state.error}</PortalFieldError>
+          {state.correlationId ? (
+            <p className="text-xs text-grey-700">Referencia para tu asesor: {state.correlationId}</p>
+          ) : null}
+        </div>
+      ) : null}
       <div className="flex items-center gap-3">
         <button
           ref={cancelRef}
@@ -318,14 +329,6 @@ function DeleteAddressConfirmation({
           {pending ? "Eliminando…" : "Sí, eliminar"}
         </button>
       </div>
-      {state.error ? (
-        <div ref={feedbackRef} tabIndex={-1} className="min-w-0 break-words">
-          <PortalFieldError nivel="formulario" className="[&>span]:text-ink">{state.error}</PortalFieldError>
-          {state.correlationId ? (
-            <p className="text-xs text-grey-700">Referencia para tu asesor: {state.correlationId}</p>
-          ) : null}
-        </div>
-      ) : null}
     </form>
   );
 }

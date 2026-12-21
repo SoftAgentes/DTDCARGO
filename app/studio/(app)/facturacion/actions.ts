@@ -19,8 +19,8 @@
  *
  * GANCHO CONTABLE: emitInvoice (y createInvoice con emit_on_create) crean el
  * asiento automático de venta vía SDD-0040 Contabilidad
- * (DR 1.1.2 Clientes / CR 4.5 Ingresos [+ CR 2.1.5 IVA]). registerPayment NO
- * toca contabilidad (el asiento del cobro vive en Cobranzas/Tesorería, Bloque 2).
+ * (DR 1.1.2 Clientes / CR 4.5 Ingresos [+ CR 2.1.5 IVA]). El cobro manual
+ * comparte escritor y posteo con Cobranzas (SDD-0488).
  */
 
 "use server";
@@ -29,24 +29,25 @@ import { fechaCaracas } from "@/lib/shared/fechas-caracas";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/db/server";
 import { validateAuditReason } from "@/lib/studio/audit/reason";
-import { moduleEditDenial, moduleViewDenial } from "@/lib/studio/rbac-guard";
+import { validarItemsVenta } from "@/lib/studio/validar-items-venta";
+import { moduleEditDenial, moduleEditGate, moduleViewDenial } from "@/lib/studio/rbac-guard";
 import { postInvoiceJournalEntry } from "@/lib/studio/accounting/invoice-posting";
 import { revertReferralCreditsForInvoice } from "@/lib/studio/accounting/referral-credit-posting";
 import { voidReferralRevertWarning } from "@/lib/studio/fidelizacion/referral-revert-notice";
-import { registerCollectionFor } from "@/lib/studio/collections-actions";
+import { consultarConstanciaCobro, identidadDeCobro, leerSaldoCobro, registrarCobroManual } from "@/lib/studio/collections/cobro-manual-servidor";
+import type { ClaveCobro, FacturaCobro, IdentidadCobro, IntentoCobro } from "@/lib/studio/collections/cobro-manual-sesion";
+import { recuperarAsientoManual } from "@/lib/studio/collections/posteo-manual";
 import { LEGAL_GATE_HARD_BLOCK } from "@/lib/studio/legal/gate-config";
 import { hasValidAcceptanceForMarkbox } from "@/lib/studio/legal/queries";
 import {
   deriveFundClass,
   type FundClass,
-  type PaymentMethod,
 } from "@/lib/studio/payment-types";
 import {
   calcInvoiceTotals,
   isInvoiceIvaMode,
   isInvoiceStatus,
   normalizeLines,
-  resolveInvoiceIva,
   statusLabel,
   validateInvoiceInput,
   type InvoiceActionState,
@@ -66,7 +67,7 @@ import {
 import { necesitaTasa, normalizarMoneda, tasaPersistible } from "@/lib/shared/fx";
 import { fireMailEvent } from "@/lib/studio/mail/mail-rule-engine";
 import { varsDeFacturaEmitida } from "@/lib/studio/invoice-mail-vars";
-import { getFiscalSettingsSafe } from "@/lib/studio/fiscal/queries";
+import { resolverIvaDelTenant } from "@/lib/studio/invoice-iva-tenant";
 import {
   billToInsertPatch,
   billToUpdatePatch,
@@ -158,23 +159,15 @@ function inputFromFormData(formData: FormData): Partial<InvoiceInput> {
  * Resuelve IVA on/off + tasa + modo a persistir (SDD-0073 §8), leyendo la config
  * fiscal del tenant. Con el módulo OFF cae al toggle de tenant (comportamiento
  * actual); con ON usa el iva_mode de la factura (o el default del tenant).
+ * SDD-0718: la lógica vive en `lib/studio/invoice-iva-tenant.ts` para que la
+ * previsualización de Embarques use exactamente el mismo IVA.
  */
 async function resolveIva(
   supabase: Awaited<ReturnType<typeof createClient>>,
   tenantId: string,
   ivaMode: InvoiceInput["iva_mode"],
 ): Promise<{ ivaOn: boolean; ivaRate: number; ivaMode: string | null }> {
-  const [settings, tenantIva] = await Promise.all([
-    getFiscalSettingsSafe(supabase),
-    tenantIvaOn(supabase, tenantId),
-  ]);
-  return resolveInvoiceIva({
-    fiscalModuleEnabled: settings.fiscal_module_enabled,
-    ivaMode,
-    defaultMode: settings.default_invoice_iva_mode,
-    ivaRateGeneral: settings.iva_rate_general,
-    tenantIvaOn: tenantIva,
-  });
+  return resolverIvaDelTenant(supabase, tenantId, ivaMode);
 }
 
 /** Resuelve el tenant del usuario logueado (RLS). */
@@ -189,19 +182,6 @@ async function resolveTenant(
     return { error: "No se pudo resolver el tenant del usuario." };
   }
   return { tenantId: link.tenant_id };
-}
-
-/** Lee el flag iva_enabled del tenant (fuente de verdad del toggle fiscal). */
-async function tenantIvaOn(
-  supabase: Awaited<ReturnType<typeof createClient>>,
-  tenantId: string,
-): Promise<boolean> {
-  const { data } = await supabase
-    .from("tenants")
-    .select("iva_enabled")
-    .eq("id", tenantId)
-    .maybeSingle<{ iva_enabled: boolean }>();
-  return data?.iva_enabled ?? false;
 }
 
 /**
@@ -366,6 +346,8 @@ export async function createInvoice(
   if (fieldErrors) return { fieldErrors };
   const billTo = parseBillToKind(formData);
 
+  const falloCatalogo = await validarItemsVenta(supabase, tenantId, input!.currency, input!.lines);
+  if (falloCatalogo) return { fieldErrors: { lines: falloCatalogo } };
   const iva = await resolveIva(supabase, tenantId, input!.iva_mode);
   const totals = calcInvoiceTotals({
     lines: input!.lines,
@@ -485,6 +467,12 @@ export async function updateInvoice(
   if (current.status !== "borrador") {
     return { error: "Solo las facturas en borrador pueden editarse." };
   }
+  // SDD-0718: quien editó sobre una versión que ya leyó (la previsualización de Embarques) la manda;
+  // si alguien guardó antes, no se pisa. Sin el campo, como siempre: la versión recién leída.
+  const versionEsperada = String(formData.get("write_version_esperada") ?? "").trim();
+  if (versionEsperada !== "" && versionEsperada !== String(current.write_version)) {
+    return { error: CONFLICTO_FACTURA };
+  }
 
   const partial = inputFromFormData(formData);
   // SDD-0569: preservar es una intención expresa del formulario precargado.
@@ -506,6 +494,8 @@ export async function updateInvoice(
   if (fieldErrors) return { fieldErrors };
   const billTo = parseBillToKind(formData);
 
+  const falloCatalogo = await validarItemsVenta(supabase, current.tenant_id, input!.currency, input!.lines);
+  if (falloCatalogo) return { fieldErrors: { lines: falloCatalogo } };
   const iva = await resolveIva(supabase, current.tenant_id, input!.iva_mode);
   const totals = calcInvoiceTotals({
     lines: input!.lines,
@@ -722,62 +712,45 @@ export async function emitInvoice(
   return { ok: true };
 }
 
-/**
- * Registra un cobro sobre una factura (SDD-0041). Delega en la lógica
- * compartida `registerCollectionFor` (crea recibo R-YYYY-NNNN + sube saldo +
- * recalcula status + asiento del cobro DR caja / CR 1.1.2). El detalle de
- * factura y el módulo Cobranzas usan el mismo camino server-side.
- *
- * Recibe `cashAccountId` (cuenta de caja/banco), `method`, `receivedAt` y
- * `reference` además del `amount`.
- */
-export async function registerPayment(
-  id: string,
-  payload: {
-    amount: number;
-    cashAccountId: string;
-    method?: PaymentMethod;
-    receivedAt?: string;
-    reference?: string | null;
-    notes?: string | null;
-  },
-): Promise<{ ok?: boolean; error?: string; receiptCode?: string; fullyPaid?: boolean }> {
-  const receivedAt = payload?.receivedAt === undefined ? fechaCaracas() : payload.receivedAt;
+export async function registerPayment(identidad: IdentidadCobro, intento: IntentoCobro) {
   const supabase = await createClient();
-  const denial = await moduleEditDenial(supabase, "invoices");
-  if (denial) return { error: denial };
-
-  // Resolver el invoice_code para revalidar el detalle (la lógica compartida
-  // no lo devuelve; lo leemos barato acá).
-  const { data: inv } = await supabase
-    .from("invoices")
-    .select("invoice_code")
-    .eq("id", id)
-    .maybeSingle<{ invoice_code: string }>();
-
-  const result = await registerCollectionFor(supabase, id, {
-    amount: payload.amount,
-    cashAccountId: payload.cashAccountId,
-    method: payload.method,
-    receivedAt,
-    reference: payload.reference ?? null,
-    notes: payload.notes ?? null,
-  });
-
-  if (!result.ok) {
-    // Aplanar fieldErrors a un mensaje (el modal muestra un banner simple).
-    const firstFieldError = result.fieldErrors
-      ? Object.values(result.fieldErrors)[0]
-      : undefined;
-    return { error: result.error ?? firstFieldError ?? "No se pudo registrar el cobro." };
+  const gate = await moduleEditGate(supabase, "invoices");
+  if (!gate.ok) return { resultado: "rechazo" as const, mensaje: gate.denied, error: gate.denied };
+  const result = await registrarCobroManual(supabase, gate, "invoices", identidad, intento);
+  if ("receipt_id" in result) {
+    if (result.posteo === "asentado") revalidatePath("/studio/contabilidad");
+    revalidatePath("/studio/cobranzas");
+    revalidatePath("/studio/facturacion");
+    revalidatePath(`/studio/facturacion/${result.invoice_code}`);
   }
+  return result;
+}
 
-  revalidatePath("/studio/facturacion");
-  revalidatePath("/studio/cobranzas");
-  if (inv?.invoice_code) {
-    revalidatePath(`/studio/facturacion/${inv.invoice_code}`);
-  }
-  return { ok: true, receiptCode: result.receiptCode, fullyPaid: result.fullyPaid };
+export async function getManualCollectionIdentity() {
+  const supabase = await createClient();
+  if (await moduleViewDenial(supabase, "invoices")) return null;
+  return identidadDeCobro(supabase);
+}
+
+export async function getManualCollectionReceipt(identidad: IdentidadCobro, clave: ClaveCobro, factura: FacturaCobro) {
+  const supabase = await createClient();
+  if (await moduleViewDenial(supabase, "invoices")) return null;
+  return consultarConstanciaCobro(supabase, "invoices", identidad, clave, factura);
+}
+
+export async function recoverManualCollectionEntry(identidad: IdentidadCobro, reciboId: string) {
+  const supabase = await createClient();
+  const gate = await moduleEditGate(supabase, "invoices");
+  if (!gate.ok) return "sin_permiso" as const;
+  const resultado = await recuperarAsientoManual(supabase, gate, "invoices", identidad, reciboId);
+  if (resultado === "asentado") revalidatePath("/studio/contabilidad");
+  return resultado;
+}
+
+export async function getManualCollectionBalance(identidad: IdentidadCobro, invoiceId: string) {
+  const supabase = await createClient();
+  if (await moduleViewDenial(supabase, "invoices")) return null;
+  return leerSaldoCobro(supabase, identidad, invoiceId);
 }
 
 export async function voidInvoice(
@@ -1073,6 +1046,9 @@ export async function lookupShipmentForInvoice(code: string): Promise<{
     code: string;
     client_name: string | null;
     client_markbox: string | null;
+    weight_kg: number | null;
+    volume_m3: number | null;
+    cajas: number | null;
   } | null;
 }> {
   const supabase = await createClient();
@@ -1082,18 +1058,18 @@ export async function lookupShipmentForInvoice(code: string): Promise<{
   if (!trimmed) return { shipment: null };
   const { data, error } = await supabase
     .from("shipments")
-    .select("id, code, client_name, client_markbox")
+    .select("id, code, client_name, client_markbox, weight_kg, volume_m3")
     .eq("code", trimmed)
+    .is("deleted_at", null)
     .maybeSingle();
   if (error || !data) return { shipment: null };
-  return {
-    shipment: data as {
-      id: string;
-      code: string;
-      client_name: string | null;
-      client_markbox: string | null;
-    },
-  };
+  // La consolidación más reciente es la misma que usa la lista de Embarques.
+  const { data: vinculo, error: errorCajas } = await supabase.from("consolidation_items")
+    .select("pieces").eq("shipment_id", data.id)
+    .order("created_at", { ascending: false }).order("id", { ascending: false }).limit(1).maybeSingle();
+  const piezas = Number(vinculo?.pieces);
+  const cajas = !errorCajas && Number.isInteger(piezas) && piezas > 0 ? piezas : null;
+  return { shipment: { ...data, cajas } };
 }
 
 /**

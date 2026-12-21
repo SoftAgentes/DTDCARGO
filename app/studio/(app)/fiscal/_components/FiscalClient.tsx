@@ -23,6 +23,7 @@ import {
   type KeyboardEvent,
 } from "react";
 import { rowsToCsv, type CsvValue } from "@/lib/studio/reports/export-csv";
+import { fmtAmount, fmtNumero } from "@/lib/money";
 import { downloadTextFile } from "@/app/studio/_components/ui/download";
 import { EmptyState } from "@/app/studio/_components/ui/EmptyState";
 import { Badge } from "@/app/studio/_components/ui/Badge";
@@ -83,15 +84,20 @@ const TABS: { id: FiscalTab; label: string }[] = [
 ];
 
 // ── Formato ────────────────────────────────────────────────────
-function fmtMoney(n: number): string {
-  return n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+// Pantalla: formateador único (SDD-0687), `1.234,50` y `16,00%`. Sin símbolo
+// porque el libro puede venir en más de una moneda (V1 no normaliza).
+function fmtMoney(n: number | null): string {
+  return fmtAmount(n);
 }
-function fmtMoneyOrDash(n: number | null): string {
-  return n == null ? "—" : fmtMoney(n);
+function fmtPct(r: number): string {
+  return `${fmtNumero(r, { min: 2, max: 2 })}%`;
 }
 function fmtRate(r: number | null): string {
-  return r == null ? "Exenta" : `${r.toFixed(2)}%`;
+  return r == null ? "Exenta" : fmtPct(r);
 }
+
+// Libro impreso (window.print, «Guardar como PDF»): el mismo formato que la
+// pantalla, `1.234,50` y `16,00%` (SDD-0687 fase 5, decisión 4 A de Sam).
 function ivaClassLabel(k: IvaClass): string {
   return k === "exenta" ? "Exenta" : k === "tasa_cero" ? "Tasa 0%" : "Gravada";
 }
@@ -918,9 +924,9 @@ function PurchaseBookView({
                     <td style={tdStyle}>{r.controlNumber ?? "—"}</td>
                     <td style={{ ...tdStyle, fontFamily: "var(--f-mono)" }}>{r.rif ?? "—"}</td>
                     <td style={tdStyle}>{r.supplierName}</td>
-                    <td style={numTd}>{fmtMoneyOrDash(r.base)}</td>
-                    <td style={numTd}>{r.rate == null ? "—" : `${r.rate.toFixed(2)}%`}</td>
-                    <td style={numTd}>{fmtMoneyOrDash(r.iva)}</td>
+                    <td style={numTd}>{fmtMoney(r.base)}</td>
+                    <td style={numTd}>{r.rate == null ? "—" : fmtPct(r.rate)}</td>
+                    <td style={numTd}>{fmtMoney(r.iva)}</td>
                     <td style={numTd}>{fmtMoney(r.total)}</td>
                   </tr>
                 ))}
@@ -958,8 +964,8 @@ function PurchaseBookView({
             columns={["Fecha", "Documento", "RIF", "Proveedor", "Base", "Alícuota", "IVA", "Total"]}
             rows={displayRows.map((r) => [
               r.date, r.documentNumber, r.rif ?? "—", r.supplierName,
-              fmtMoneyOrDash(r.base), r.rate == null ? "—" : `${r.rate.toFixed(2)}%`,
-              fmtMoneyOrDash(r.iva), fmtMoney(r.total),
+              fmtMoney(r.base), r.rate == null ? "—" : fmtPct(r.rate),
+              fmtMoney(r.iva), fmtMoney(r.total),
             ])}
             totalRow={["Totales", "", "", "", fmtMoney(totals.base), "", fmtMoney(totals.iva), fmtMoney(totals.total)]}
             numFrom={4}
@@ -990,7 +996,7 @@ function RateBreakdown({ totals }: { totals: BookTotals }) {
         )}
         {totals.byRate.map((b) => (
           <span key={b.rate} style={{ font: "500 12.5px/1 var(--f-sans)", color: "var(--ink-soft)" }}>
-            {b.rate.toFixed(2)}%: base{" "}
+            {fmtPct(b.rate)}: base{" "}
             <strong style={{ color: "var(--ink)", fontFamily: "var(--f-mono)" }}>{fmtMoney(b.base)}</strong> · IVA{" "}
             <strong style={{ color: "var(--ink)", fontFamily: "var(--f-mono)" }}>{fmtMoney(b.iva)}</strong>
           </span>

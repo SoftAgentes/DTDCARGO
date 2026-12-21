@@ -114,7 +114,7 @@ export function buildPaymentResolutionEmail(input: PaymentResolutionEmailInput):
 <p style="margin:0 0 16px;color:#6B6B6B;font-size:13px">${intro}</p>
 <table style="border-collapse:collapse;margin:0 0 16px">${trs}</table>
 <p style="margin:0 0 12px;font-size:13px;color:#0F1E3D">${salida}</p>
-<p style="margin:0 0 12px"><a href="${escapeHtml(input.portalUrl)}" style="color:#7F0F1A;text-decoration:underline;font-weight:600">Ver la factura en tu portal &rarr;</a></p>
+<p style="margin:0 0 12px"><a href="${escapeHtml(input.portalUrl)}" style="color:#1F4FA8;text-decoration:underline;font-weight:600">Ver la factura en tu portal &rarr;</a></p>
 <hr style="border:0;border-top:1px solid #E8E6E2;margin:24px 0">
 <p style="color:#6B6B6B;font-size:12px;margin:0">DTD Cargo · aviso automático</p>
 </div>`;

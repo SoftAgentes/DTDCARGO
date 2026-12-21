@@ -20,6 +20,7 @@ import { describe, expect, it } from "vitest";
  */
 
 const BASE = "app/studio/(app)";
+const RECUPERACION_COBRO = "lib/studio/collections/CobroManualRecovery.tsx";
 
 /** Archivo del tramo → cuántos `<Aviso` lleva. 0 = sin aviso que convertir o bloqueado. */
 const AVISOS: Record<string, number> = {
@@ -28,7 +29,8 @@ const AVISOS: Record<string, number> = {
   "cotizador/[code]/page.tsx": 1,
   "cotizador/_components/QuoteDetailClient.tsx": 2,
   "cotizador/_components/QuoteDrawer.tsx": 1,
-  "facturacion/_components/InvoiceDetailClient.tsx": 4,
+  "facturacion/_components/InvoiceDetailClient.tsx": 3,
+  [RECUPERACION_COBRO]: 4,
   "facturacion/_components/InvoiceDrawer.tsx": 1,
   "facturacion/_components/StudioInvoicePaymentReports.tsx": 2,
   "financiero-china/_components/ChargeDrawer.tsx": 1,
@@ -69,7 +71,8 @@ const AVISOS: Record<string, number> = {
   "seniat/_components/FilingDetailDrawer.tsx": 2,
   "tarifas/_components/ImportRatesDrawer.tsx": 3,
   "tarifas/_components/RateDrawer.tsx": 2,
-  "tesoreria/_components/BillDrawer.tsx": 2,
+  "tesoreria/_components/BillDrawer.tsx": 5, // Incluye causa pendiente y revisión del pago de compra (SDD-0071 §15).
+  "tesoreria/_components/PagosPrevios.tsx": 3, // Lectura de lista, asiento pendiente y fallo de confirmación.
   "tesoreria/_components/SupplierDrawer.tsx": 1,
 };
 
@@ -120,7 +123,10 @@ const FONDO = new RegExp(`background(?:Color)?:[^,\\n]*"var\\(--${ESTADO}-bg\\)"
 const BORDE = new RegExp(`(?:border(?:Left|Top|Right|Bottom|Color)?|outline):[^,\\n]*var\\(--${ESTADO}\\)`, "g");
 const IMPORTA_AVISO = /import \{ Aviso \} from "@\/app\/studio\/_components\/ui\/Aviso";/;
 
-const leer = (rel: string) => readFileSync(join(process.cwd(), BASE, rel), "utf8");
+const leer = (rel: string) => readFileSync(
+  join(process.cwd(), rel === RECUPERACION_COBRO ? rel : join(BASE, rel)),
+  "utf8",
+);
 const cuenta = (fuente: string, re: RegExp) => (fuente.match(re) ?? []).length;
 
 /** Problemas de un archivo del tramo; vacío si cumple. */
@@ -138,11 +144,11 @@ function problemas(rel: string, fuente: string): string[] {
 }
 
 describe("SDD-0603 T4c · avisos de Finanzas y compras en <Aviso>", () => {
-  it("cubre los 47 archivos del tramo, con 44 convertidos y 63 avisos", () => {
+  it("cubre los 49 archivos del tramo, con 46 convertidos y 72 avisos", () => {
     const archivos = Object.keys(AVISOS);
-    expect(archivos).toHaveLength(47);
-    expect(archivos.filter((rel) => AVISOS[rel] > 0)).toHaveLength(44);
-    expect(Object.values(AVISOS).reduce((s, n) => s + n, 0)).toBe(63);
+    expect(archivos).toHaveLength(49);
+    expect(archivos.filter((rel) => AVISOS[rel] > 0)).toHaveLength(46);
+    expect(Object.values(AVISOS).reduce((s, n) => s + n, 0)).toBe(72);
     for (const rel of Object.keys(EXCEPCIONES)) expect(archivos).toContain(rel);
   });
 

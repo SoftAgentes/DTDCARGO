@@ -36,8 +36,16 @@ end;
 $roles$;
 
 create schema extensions;
+-- Recibo del doble local: permite verificar procedencia sin prohibir
+-- coincidencias accidentales entre un UUID aleatorio y datos de la ficha.
+create table extensions.uuid_emitidos (valor uuid primary key);
 create function extensions.gen_random_uuid() returns uuid
-language sql volatile as $$ select gen_random_uuid() $$;
+language plpgsql volatile security definer set search_path = '' as $$
+declare v_uuid uuid := pg_catalog.gen_random_uuid();
+begin
+  insert into extensions.uuid_emitidos values (v_uuid);
+  return v_uuid;
+end $$;
 
 create schema auth;
 grant usage on schema auth to authenticated, service_role;
@@ -303,7 +311,8 @@ begin
   assert ch.auth_interno = false, 'dijo que la cuenta ya lleva la dirección interna sin que Auth la tenga';
   assert ch.pending_email = 'ana@example.test', 'no anotó el correo por comprobar';
   assert ch.internal_email ~ '^c-[0-9a-f]{32}@sin-comprobar\.invalid$', 'la dirección interna no tiene la forma pactada';
-  assert position('8001' in ch.internal_email) = 0 and position('ana' in ch.internal_email) = 0,
+  assert exists (select 1 from extensions.uuid_emitidos u
+    where ch.internal_email = 'c-' || replace(u.valor::text, '-', '') || '@sin-comprobar.invalid'),
     'la dirección interna sale de un dato del cliente';
   assert not exists (select 1 from public.client_email_checks where client_id = '00000000-0000-0000-0000-00000000c003'),
     'una cuenta de otro camino quedó anotada como sin comprobar';

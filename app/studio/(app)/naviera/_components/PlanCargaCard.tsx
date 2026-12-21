@@ -22,6 +22,7 @@ import { useToast } from "@/app/studio/_components/ui/ToastProvider";
 import { ContainerPlanView } from "./ContainerPlanView";
 import { calcularPlanCargaAction } from "../plan-actions";
 import { ordenDeDescarga, type PlanCarga } from "@/lib/shared/estiba-plan";
+import { fmtMedida } from "@/lib/shared/cifras";
 import type { ConsolidationPlan } from "@/lib/studio/naviera/plan-queries";
 
 type Props = {
@@ -238,7 +239,7 @@ function ListaDescarga({ plan }: { plan: PlanCarga }) {
               )}
             </span>
             <span style={{ display: "block", font: "500 11.5px/1.4 var(--f-sans)", color: "var(--ink-soft)" }}>
-              {d.cajas} caja{d.cajas === 1 ? "" : "s"} · {d.cbm} CBM
+              {d.cajas} caja{d.cajas === 1 ? "" : "s"} · {fmtMedida(d.cbm)} CBM
             </span>
           </span>
 

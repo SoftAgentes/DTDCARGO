@@ -16,6 +16,7 @@
  */
 
 import { formatCbm } from "@/lib/shared/cbm";
+import { fmtNumero } from "@/lib/shared/cifras";
 import { useState } from "react";
 import { Badge } from "@/app/studio/_components/ui/Badge";
 import { ActionButton } from "@/app/studio/_components/ui/ActionButton";
@@ -354,7 +355,7 @@ function OdView({
           <span>
             {completedCount}/{totalPkgs} entregadas
           </span>
-          <span>{od.total_kg.toFixed(0)} kg</span>
+          <span>{fmtNumero(od.total_kg, { max: 0 })} kg</span>
           <span>{formatCbm(od.total_cbm)} cbm</span>
         </div>
       </div>

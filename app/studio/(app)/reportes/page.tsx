@@ -107,6 +107,7 @@ export default async function ReportesPage({
       <>
         {/* SDD-0574: «Embarques sin facturar» vive en su propia página. */}
         <p style={{ margin: "0 0 var(--s-3)", font: "500 12.5px/1.4 var(--f-sans)", color: "var(--ink-soft)" }}>
+          <Link href="/studio/reportes/cobertura-contenedor" className="studio-btn studio-btn-ghost studio-btn-sm">Cobertura por contenedor</Link>{" · "}
           ¿Qué falta por facturar?{" "}
           <Link href="/studio/reportes/embarques-sin-facturar" style={{ color: "var(--accion-text)", fontWeight: 600 }}>
             Ver embarques sin facturar →

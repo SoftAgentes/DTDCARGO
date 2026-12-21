@@ -34,6 +34,7 @@
 
 "use server";
 
+import { fmtUsd } from "@/lib/money";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/db/server";
 import { moduleEditDenial } from "@/lib/studio/rbac-guard";
@@ -104,7 +105,7 @@ function applyReferralCreditError(message: string, amount: number): string {
     case "REFERRAL_CREDIT_OLD_INVOICE":
       return "El crédito solo se aplica a una compra NUEVA (posterior al crédito), no a facturas anteriores ni a deuda vieja.";
     case "REFERRAL_CREDIT_EXCEEDS_BALANCE":
-      return `El saldo de la factura ya no alcanza para el crédito ($${amount.toFixed(2)}): entró un pago mientras lo aplicabas. Elige otra factura (V1 no parte el crédito).`;
+      return `El saldo de la factura ya no alcanza para el crédito (${fmtUsd(amount)}): entró un pago mientras lo aplicabas. Elige otra factura (V1 no parte el crédito).`;
     default:
       return `No se pudo aplicar el crédito: ${message}`;
   }
@@ -490,7 +491,7 @@ export async function applyReferralCredit(
   const balance = round2(Math.max(0, (Number(inv.total_amount) || 0) - paidAmount));
   if (balance < amount) {
     return {
-      error: `El saldo de la factura ($${balance.toFixed(2)}) es menor que el crédito ($${amount.toFixed(2)}); espera una factura con saldo suficiente (V1 no parte el crédito).`,
+      error: `El saldo de la factura (${fmtUsd(balance)}) es menor que el crédito (${fmtUsd(amount)}); espera una factura con saldo suficiente (V1 no parte el crédito).`,
     };
   }
 

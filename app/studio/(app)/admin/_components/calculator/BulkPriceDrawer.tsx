@@ -27,7 +27,7 @@ import {
 } from "../../carrier-actions";
 import { useToast } from "@/app/studio/_components/ui/ToastProvider";
 import { NumericInput } from "@/app/studio/_components/ui/NumericInput";
-import { DrawerShell } from "@/app/studio/_components/ui/drawer/DrawerShell";
+import { DrawerShell, DrawerFooter } from "@/app/studio/_components/ui/drawer/DrawerShell";
 import { Aviso } from "@/app/studio/_components/ui/Aviso";
 
 const initialState: BulkPriceActionState = {};
@@ -104,7 +104,7 @@ export function BulkPriceDrawer({
       subtitle={`${n} ciudad${n === 1 ? "" : "es"} de ${carrier.name}`}
       onClose={onClose}
       pending={isPending}
-      width={640}
+      tamano="lg"
     >
       <form
         id={FORM_ID}
@@ -112,7 +112,7 @@ export function BulkPriceDrawer({
         onSubmit={(event) => {
           event.preventDefault();
           if (isPending || !hayCambio) return;
-          const formData = new FormData(event.currentTarget);
+          const formData = new FormData(event.currentTarget, (event.nativeEvent as SubmitEvent).submitter);
           startTransition(() => formAction(formData));
         }}
         style={{
@@ -236,35 +236,19 @@ export function BulkPriceDrawer({
         )}
       </form>
 
-      <footer
-        style={{
-          padding: "14px 22px",
-          borderTop: "1px solid var(--border)",
-          display: "flex",
-          justifyContent: "flex-end",
-          alignItems: "center",
-          gap: 10,
-          background: "var(--bg-surface)",
-          flexShrink: 0,
-        }}
-      >
-        <button
-          type="button"
-          className="studio-btn studio-btn-ghost"
-          onClick={onClose}
-          disabled={isPending}
-        >
-          Cancelar
-        </button>
-        <button
+      <DrawerFooter
+        onClose={onClose}
+        isPending={isPending}
+        cancelLabel="Cancelar"
+        primaryAction={<button
           type="submit"
           form={FORM_ID}
           className="studio-btn studio-btn-primary"
           disabled={isPending || !hayCambio}
         >
           {isPending ? "Aplicando…" : `Aplicar a ${n} ciudad${n === 1 ? "" : "es"}`}
-        </button>
-      </footer>
+        </button>}
+      />
     </DrawerShell>
   );
 }

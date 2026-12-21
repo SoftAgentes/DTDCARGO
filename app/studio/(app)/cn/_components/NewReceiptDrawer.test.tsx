@@ -46,6 +46,14 @@ vi.mock("@/app/studio/_components/icons", () => ({
 }));
 
 vi.mock("@/app/studio/_components/ui/drawer/DrawerShell", () => ({
+  DrawerFooter: ({ onClose, isPending, primaryAction }: {
+    onClose: () => void; isPending: boolean; primaryAction: ReactNode;
+  }) => (
+    <footer>
+      <button type="button" disabled={isPending} onClick={onClose}>chrome.action.cancel</button>
+      {primaryAction}
+    </footer>
+  ),
   DrawerShell: ({
     children,
     pending,

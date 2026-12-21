@@ -1,7 +1,7 @@
 {
   "schemaVersion": "1.1",
-  "generatedAt": "2026-11-23T00:00:00.000Z",
-  "sourceCommit": "8580490f8d95872a407ab83ab9acb6b1b265a451",
+  "generatedAt": "2026-11-30T00:00:00.000Z",
+  "sourceCommit": "89f2694dcbdb6b3fdc7acec9a01ec06da1839a3e",
   "components": [
     {
       "schemaVersion": "1.1",
@@ -201,6 +201,89 @@
     },
     {
       "schemaVersion": "1.1",
+      "id": "campo",
+      "name": "Campo",
+      "purpose": "Etiqueta persistente asociada, marca obligatorio/opcional, ayuda y error vinculados al control visible; no gestiona valores, serialización ni validación.",
+      "owner": "Studio UI",
+      "status": "proposed",
+      "implementation": {
+        "path": "app/studio/_components/ui/Campo.tsx",
+        "exportName": "Campo"
+      },
+      "policyRefs": [
+        {
+          "code": "CMP-01",
+          "version": "1.1",
+          "path": "docs/governance/policies/cmp-01.md"
+        },
+        {
+          "code": "FRM-01",
+          "version": "1.1",
+          "path": "docs/governance/policies/frm-01.md"
+        },
+        {
+          "code": "ERR-01",
+          "version": "1.0",
+          "path": "docs/governance/policies/err-01.md"
+        },
+        {
+          "code": "A11Y-01",
+          "version": "1.1",
+          "path": "docs/governance/policies/a11y-01.md"
+        }
+      ],
+      "api": {
+        "contractPath": "docs/specs/0688-rebrand-simetria-pantallas/spec.md",
+        "summary": "Props id y etiqueta obligatorias, obligatorio boolean (false por defecto), ayuda/error string opcionales; children(control) entrega id/required/aria-invalid/aria-describedby al control visible. No clona hijos ni recibe name/value. CampoError exportado aparte. Proposed, sin consumidores en este corte."
+      },
+      "tokens": [
+        "--ink-soft",
+        "--f-sans",
+        "--s-1",
+        "--danger"
+      ],
+      "accessibility": {
+        "keyboard": "not-applicable",
+        "focus": "not-applicable",
+        "screenReader": "verified",
+        "contrast": "not-applicable",
+        "reducedMotion": "not-applicable",
+        "evidence": [
+          "app/studio/_components/ui/Campo.test.tsx"
+        ]
+      },
+      "breakpoints": [
+        "mobile",
+        "tablet",
+        "desktop",
+        "print"
+      ],
+      "examples": {
+        "correct": [
+          "app/studio/_components/ui/Campo.tsx"
+        ],
+        "incorrect": [
+          "app/studio/_components/ui/Campo.test.tsx"
+        ]
+      },
+      "tests": [
+        {
+          "type": "accessibility",
+          "path": "app/studio/_components/ui/Campo.test.tsx",
+          "case": "Etiqueta asociada, obligatorio y opcional, ayuda y error en aria-describedby, aria-invalid solo con error; nombre y valor quedan del consumidor."
+        }
+      ],
+      "consumers": [],
+      "review": {
+        "reviewPath": ".agents/handoffs/sdd-0688-piezas-compartidas-desde-main.md",
+        "reviewer": "Claude (Worker SDD-0688, corte 9); revisión independiente pendiente",
+        "approvedBy": "Pendiente; mantener proposed hasta evidencia y revisión CMP-01",
+        "lastReviewedAt": "2026-11-30",
+        "nextReviewAt": "2026-12-30"
+      }
+    },
+    {
+      "schemaVersion": "1.1",
       "id": "confirm-dialog",
       "name": "ConfirmDialog",
       "purpose": "Confirmar decisiones sensibles con foco seguro, contexto visible y bloqueo de doble ejecución.",
@@ -321,6 +404,92 @@
         "approvedBy": "Sam (founder)",
         "lastReviewedAt": "2026-07-31",
         "nextReviewAt": "2027-01-29"
+      }
+    },
+    {
+      "schemaVersion": "1.1",
+      "id": "copiar-codigo",
+      "name": "CopiarCodigo",
+      "purpose": "Copia el literal autorizado y visible, confirma solo al resolver y ofrece selección manual ante rechazo o API ausente.",
+      "owner": "Studio UI",
+      "status": "proposed",
+      "implementation": {
+        "path": "app/studio/_components/ui/CopiarCodigo.tsx",
+        "exportName": "CopiarCodigo"
+      },
+      "policyRefs": [
+        {
+          "code": "CMP-01",
+          "version": "1.1",
+          "path": "docs/governance/policies/cmp-01.md"
+        },
+        {
+          "code": "A11Y-01",
+          "version": "1.1",
+          "path": "docs/governance/policies/a11y-01.md"
+        },
+        {
+          "code": "BTN-01",
+          "version": "1.3",
+          "path": "docs/governance/policies/btn-01.md"
+        },
+        {
+          "code": "ERR-01",
+          "version": "1.0",
+          "path": "docs/governance/policies/err-01.md"
+        }
+      ],
+      "api": {
+        "contractPath": "docs/specs/0688-rebrand-simetria-pantallas/spec.md",
+        "summary": "codigo:string|null|undefined y tipo cerrado factura/envío/Shipping Mark/contenedor. Sin registros ni nombres ocultos. Ausente no monta; literal sin normalizar. Pendiente con guarda, Copiado tras resolver, error con input readonly seleccionable y reintento. Proposed, sin consumidores en este corte."
+      },
+      "tokens": [
+        "--s-2",
+        "--f-sans",
+        "--f-mono",
+        "--ink-soft",
+        "--ink",
+        "--bg-surface",
+        "--ctl-border",
+        "--r-sm"
+      ],
+      "accessibility": {
+        "keyboard": "verified",
+        "focus": "verified",
+        "screenReader": "verified",
+        "contrast": "not-applicable",
+        "reducedMotion": "not-applicable",
+        "evidence": [
+          "app/studio/_components/ui/CopiarCodigo.test.tsx"
+        ]
+      },
+      "breakpoints": [
+        "mobile",
+        "tablet",
+        "desktop"
+      ],
+      "examples": {
+        "correct": [
+          "app/studio/_components/ui/CopiarCodigo.tsx"
+        ],
+        "incorrect": [
+          "app/studio/_components/ui/CopiarCodigo.test.tsx"
+        ]
+      },
+      "tests": [
+        {
+          "type": "accessibility",
+          "path": "app/studio/_components/ui/CopiarCodigo.test.tsx",
+          "case": "Nombre por tipo, Enter/Espacio/Tab, foco en pendiente, ausencia, literal, reintentos, doble clic y promesa antigua."
+        }
+      ],
+      "consumers": [],
+      "review": {
+        "reviewPath": ".agents/handoffs/sdd-0688-piezas-compartidas-desde-main.md",
+        "reviewer": "Claude (Worker SDD-0688, corte 9); revisión independiente pendiente",
+        "approvedBy": "Pendiente de revisión y aceptación; sin promoción canónica",
+        "lastReviewedAt": "2026-11-30",
+        "nextReviewAt": "2026-12-30"
       }
     },
     {
@@ -532,6 +701,81 @@
     },
     {
       "schemaVersion": "1.1",
+      "id": "ficha",
+      "name": "Ficha",
+      "purpose": "Pares etiqueta y valor de texto solo de lectura, ya filtrados y formateados por el consumidor.",
+      "owner": "Studio UI",
+      "status": "proposed",
+      "implementation": {
+        "path": "app/studio/_components/ui/Ficha.tsx",
+        "exportName": "Ficha"
+      },
+      "policyRefs": [
+        {
+          "code": "CMP-01",
+          "version": "1.1",
+          "path": "docs/governance/policies/cmp-01.md"
+        },
+        {
+          "code": "VIS-02",
+          "version": "1.0",
+          "path": "docs/governance/policies/vis-02.md"
+        },
+        {
+          "code": "A11Y-01",
+          "version": "1.1",
+          "path": "docs/governance/policies/a11y-01.md"
+        }
+      ],
+      "api": {
+        "contractPath": "docs/specs/0688-rebrand-simetria-pantallas/spec.md",
+        "summary": "Props nombre:string y pares:readonly ParFicha[]; etiqueta/valor string, multilinea/monoespaciado opcionales. dl/div/dt/dd con studio-label y t-dato. Sin registros, permisos, ReactNode, HTML ni controles. El consumidor decide privacidad, formato, unidades y vacíos. Proposed, sin consumidores en este corte."
+      },
+      "tokens": [
+        "--f-mono"
+      ],
+      "accessibility": {
+        "keyboard": "not-applicable",
+        "focus": "not-applicable",
+        "screenReader": "verified",
+        "contrast": "not-applicable",
+        "reducedMotion": "not-applicable",
+        "evidence": [
+          "app/studio/_components/ui/Ficha.test.tsx"
+        ]
+      },
+      "breakpoints": [
+        "mobile",
+        "tablet",
+        "desktop",
+        "print"
+      ],
+      "examples": {
+        "correct": [
+          "app/studio/_components/ui/Ficha.tsx"
+        ],
+        "incorrect": [
+          "app/studio/_components/ui/Ficha.test.tsx"
+        ]
+      },
+      "tests": [
+        {
+          "type": "unit",
+          "path": "app/studio/_components/ui/Ficha.test.tsx",
+          "case": "Nombre de lista, términos y valores literales sin controles ni interpretación de HTML; saltos de línea y tipografía."
+        }
+      ],
+      "consumers": [],
+      "review": {
+        "reviewPath": ".agents/handoffs/sdd-0688-piezas-compartidas-desde-main.md",
+        "reviewer": "Claude (Worker SDD-0688, corte 9); revisión independiente pendiente",
+        "approvedBy": "Pendiente de revisión y evidencia CMP-01; sin promoción canónica",
+        "lastReviewedAt": "2026-11-30",
+        "nextReviewAt": "2026-12-30"
+      }
+    },
+    {
+      "schemaVersion": "1.1",
       "id": "llm-mode-toggle",
       "name": "LLMModeToggle",
       "purpose": "Conservar temporalmente el wrapper Auto/Manual del generador mientras su único consumidor migra al control segmentado canónico.",
@@ -604,6 +848,73 @@
         "approvedBy": "Sam (founder)",
         "lastReviewedAt": "2026-07-29",
         "nextReviewAt": "2026-10-29"
+      }
+    },
+    {
+      "schemaVersion": "1.1",
+      "id": "migas",
+      "name": "Migas",
+      "purpose": "Navegación de detalle hacia un padre ya autorizado; muestra el código o nombre actual como texto sin convertir IDs privados o relaciones en rutas.",
+      "owner": "Studio UI",
+      "status": "proposed",
+      "implementation": {
+        "path": "app/studio/_components/ui/Migas.tsx",
+        "exportName": "Migas"
+      },
+      "policyRefs": [
+        {
+          "code": "CMP-01",
+          "version": "1.1",
+          "path": "docs/governance/policies/cmp-01.md"
+        },
+        {
+          "code": "A11Y-01",
+          "version": "1.1",
+          "path": "docs/governance/policies/a11y-01.md"
+        }
+      ],
+      "api": {
+        "contractPath": "docs/specs/0688-rebrand-simetria-pantallas/spec.md",
+        "summary": "padre:{etiqueta,href} y actual:string ya autorizados. nav/ol/li, Link al padre y actual con aria-current=page sin enlace. Sin registros, permisos, efectos ni historial. CSS local con tokens, reflujo y objetivo de 44 px. Proposed, sin consumidores en este corte; medición visual pendiente."
+      },
+      "tokens": [],
+      "accessibility": {
+        "keyboard": "verified",
+        "focus": "verified",
+        "screenReader": "verified",
+        "contrast": "not-applicable",
+        "reducedMotion": "not-applicable",
+        "evidence": [
+          "app/studio/_components/ui/Migas.test.tsx"
+        ]
+      },
+      "breakpoints": [
+        "mobile",
+        "tablet",
+        "desktop"
+      ],
+      "examples": {
+        "correct": [
+          "app/studio/_components/ui/Migas.tsx"
+        ],
+        "incorrect": [
+          "app/studio/_components/ui/Migas.test.tsx"
+        ]
+      },
+      "tests": [
+        {
+          "type": "accessibility",
+          "path": "app/studio/_components/ui/Migas.test.tsx",
+          "case": "DOM nav/lista/actual, padre exacto, un solo Tab, Enter y clic modificado sin interceptar; texto largo literal y HTML escapado."
+        }
+      ],
+      "consumers": [],
+      "review": {
+        "reviewPath": ".agents/handoffs/sdd-0688-piezas-compartidas-desde-main.md",
+        "reviewer": "Claude (Worker SDD-0688, corte 9); revisión independiente pendiente",
+        "approvedBy": "Pendiente de revisión y aceptación; sin promoción canónica",
+        "lastReviewedAt": "2026-11-30",
+        "nextReviewAt": "2026-12-30"
       }
     },
     {
@@ -707,6 +1018,80 @@
         "approvedBy": "Sam (founder)",
         "lastReviewedAt": "2026-07-30",
         "nextReviewAt": "2027-01-30"
+      }
+    },
+    {
+      "schemaVersion": "1.1",
+      "id": "pila",
+      "name": "Pila",
+      "purpose": "Columna neutra con separación limitada a tokens Studio; no sustituye formularios, listas ni controles.",
+      "owner": "Studio UI",
+      "status": "proposed",
+      "implementation": {
+        "path": "app/studio/_components/ui/Pila.tsx",
+        "exportName": "Pila"
+      },
+      "policyRefs": [
+        {
+          "code": "CMP-01",
+          "version": "1.1",
+          "path": "docs/governance/policies/cmp-01.md"
+        }
+      ],
+      "api": {
+        "contractPath": "docs/specs/0688-rebrand-simetria-pantallas/spec.md",
+        "summary": "children y separacion obligatorios; separacion: 1,2,3,4,5,6,8,10,12,16. Sin as, style ni roles. Conserva un div y el orden DOM. Proposed, sin consumidores en este corte; revisión independiente y medición visual pendientes."
+      },
+      "tokens": [
+        "--s-1",
+        "--s-2",
+        "--s-3",
+        "--s-4",
+        "--s-5",
+        "--s-6",
+        "--s-8",
+        "--s-10",
+        "--s-12",
+        "--s-16"
+      ],
+      "accessibility": {
+        "keyboard": "not-applicable",
+        "focus": "not-applicable",
+        "screenReader": "not-applicable",
+        "contrast": "not-applicable",
+        "reducedMotion": "not-applicable",
+        "evidence": [
+          "app/studio/_components/ui/Pila.test.tsx"
+        ]
+      },
+      "breakpoints": [
+        "mobile",
+        "tablet",
+        "desktop",
+        "print"
+      ],
+      "examples": {
+        "correct": [
+          "app/studio/_components/ui/Pila.tsx"
+        ],
+        "incorrect": [
+          "app/studio/_components/ui/Pila.test.tsx"
+        ]
+      },
+      "tests": [
+        {
+          "type": "unit",
+          "path": "app/studio/_components/ui/Pila.test.tsx",
+          "case": "Composición sintética; DOM, orden, clic y negativo de separación rígida en tiempo de ejecución y en el tipo."
+        }
+      ],
+      "consumers": [],
+      "review": {
+        "reviewPath": ".agents/handoffs/sdd-0688-piezas-compartidas-desde-main.md",
+        "reviewer": "Claude (Worker SDD-0688, corte 9); revisión independiente pendiente",
+        "approvedBy": "Pendiente; mantener proposed hasta evidencia y revisión CMP-01",
+        "lastReviewedAt": "2026-11-30",
+        "nextReviewAt": "2026-12-30"
       }
     },
     {

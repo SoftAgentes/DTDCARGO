@@ -7,11 +7,16 @@
  *
  * Convención:
  *   - es-VE: fecha "27 may. 2026", número "12.323,50"
- *   - zh-CN: fecha "2026年5月27日", número "12,323.50"
+ *   - zh-CN: fecha "2026年5月27日", número "12.323,50"
+ *
+ * Las fechas cambian con el idioma; las cifras no (SDD-0687, decisión 3 A):
+ * `formatNumber` y `formatCurrency` delegan en el formateador único de
+ * `lib/shared/cifras.ts`.
  *
  * Ver plan sección A.6.
  */
 
+import { fmtMonto, fmtNumero } from "@/lib/shared/cifras";
 import type { Locale } from "./locales";
 import type { ExpenseCurrency } from "./region";
 
@@ -50,41 +55,56 @@ export function formatDate(
 }
 
 /**
- * Formatea un número genérico según el locale.
+ * Decimales de `formatNumber`. Solo eso: los separadores no dependen del idioma.
+ */
+export type FormatNumberOptions = Pick<
+  Intl.NumberFormatOptions,
+  "minimumFractionDigits" | "maximumFractionDigits"
+>;
+
+/**
+ * Formatea un número genérico. SDD-0687, decisión 3 A: las cifras se ven
+ * igual en todos los idiomas del ERP (`12.323,5`), porque se comparan entre
+ * oficinas. El `locale` se conserva en la firma por compatibilidad; ya no
+ * cambia los separadores. Delegado en el formateador único.
  *
  *   formatNumber(12323.5, "es-VE")  → "12.323,5"
- *   formatNumber(12323.5, "zh-CN")  → "12,323.5"
+ *   formatNumber(12323.5, "zh-CN")  → "12.323,5"
+ *   formatNumber(NaN, "es-VE")      → "—"
  */
 export function formatNumber(
   value: number,
-  locale: Locale,
-  options?: Intl.NumberFormatOptions,
+  _locale: Locale,
+  options: FormatNumberOptions = {},
 ): string {
-  if (!Number.isFinite(value)) return "";
-  return new Intl.NumberFormat(locale, options).format(value);
+  return fmtNumero(value, {
+    min: options.minimumFractionDigits ?? 0,
+    // El máximo por defecto de Intl.NumberFormat: 3.
+    max: options.maximumFractionDigits ?? Math.max(3, options.minimumFractionDigits ?? 0),
+  });
 }
 
+const SIMBOLO_MONEDA: Record<ExpenseCurrency, string> = {
+  USD: "$",
+  VES: "Bs. ",
+  CNY: "¥",
+};
+
 /**
- * Formatea un monto monetario.
+ * Formatea un monto con su símbolo, dos decimales y el mismo formato en todos
+ * los idiomas (SDD-0687, decisiones 1 A y 3 A).
  *
- *   formatCurrency(12323.5, "USD", "es-VE")  → "USD 12.323,50"
- *   formatCurrency(12323.5, "CNY", "zh-CN")  → "¥12,323.50"
- *   formatCurrency(12323.5, "USD", "zh-CN")  → "US$12,323.50"
+ *   formatCurrency(12323.5, "USD", "es-VE")  → "$12.323,50"
+ *   formatCurrency(12323.5, "USD", "zh-CN")  → "$12.323,50"
+ *   formatCurrency(12323.5, "CNY", "zh-CN")  → "¥12.323,50"
  *   formatCurrency(12323.5, "VES", "es-VE")  → "Bs. 12.323,50"
- *
- * Usa Intl con currency style — la posición del símbolo, separadores
- * y cantidad de decimales los decide el locale + ISO 4217 estándar.
+ *   formatCurrency(-80, "USD", "es-VE")      → "-$80,00"
  */
 export function formatCurrency(
   amount: number,
   currency: ExpenseCurrency,
-  locale: Locale,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- firma conservada (decisión 3 A)
+  _locale: Locale,
 ): string {
-  if (!Number.isFinite(amount)) return "";
-  return new Intl.NumberFormat(locale, {
-    style: "currency",
-    currency,
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(amount);
+  return fmtMonto(amount, { simbolo: SIMBOLO_MONEDA[currency] ?? `${currency} ` });
 }

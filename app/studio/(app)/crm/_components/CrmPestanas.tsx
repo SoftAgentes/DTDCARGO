@@ -9,6 +9,7 @@
  * la activa va con relleno de tinta. Cada pestaña navega a su ruta; mientras
  * navega, la barra baja la opacidad (misma espera que tenía `KommoClient`).
  */
+import { EncabezadoPagina } from "@/app/studio/_components/ui/EncabezadoPagina";
 import { useRouter } from "next/navigation";
 import { useTransition, type ReactNode } from "react";
 
@@ -16,27 +17,12 @@ import type { CrmPestana, CrmPestanaKey } from "./kommo-tabs.shared";
 
 export function CrmCabecera({ bajada, extra }: { bajada: ReactNode; extra?: ReactNode }) {
   return (
-    <div
-      style={{
-        display: "flex",
-        justifyContent: "space-between",
-        alignItems: "flex-end",
-        gap: 24,
-        marginBottom: 20,
-        flexWrap: "wrap",
-      }}
-    >
-      <div>
-        <span className="studio-eyebrow">Comercial</span>
-        <h1 className="studio-display" style={{ fontSize: 30, margin: "var(--s-2) 0 var(--s-2)", color: "var(--ink)" }}>
-          CRM.
-        </h1>
-        <p style={{ font: "400 13px/1.4 var(--f-sans)", color: "var(--ink-soft)", margin: 0, maxWidth: "64ch" }}>
-          {bajada}
-        </p>
-      </div>
-      {extra}
-    </div>
+    <EncabezadoPagina
+      eyebrow="Comercial"
+      titulo="CRM."
+      subtitulo={bajada}
+      acciones={extra}
+    />
   );
 }
 

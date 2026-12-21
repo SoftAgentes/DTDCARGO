@@ -4,9 +4,10 @@ import { useMemo, useState } from "react";
 import { calcFclEstimate, fclRouteLabel } from "@/lib/calc/fcl";
 import type { PublicFclRoute } from "@/lib/public/rates-queries";
 import { buildWhatsAppLink } from "@/lib/design-tokens";
+import { fmtMonto } from "@/lib/shared/cifras";
 
 function usd(n: number): string {
-  return `$${Math.round(n).toLocaleString("en-US")}`;
+  return fmtMonto(Math.round(n), { min: 0, max: 0 });
 }
 
 /**

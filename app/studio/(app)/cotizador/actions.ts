@@ -47,6 +47,7 @@ import {
   SERVICE_LABELS,
 } from "@/lib/studio/shipment-types";
 import { fireMailEvent } from "@/lib/studio/mail/mail-rule-engine";
+import { fmtAmount, fmtMedida, fmtUsd } from "@/lib/money";
 import type { MailRuleEvent } from "@/lib/studio/mail-types";
 
 function parseNumberOrNull(v: FormDataEntryValue | null): number | null {
@@ -317,11 +318,10 @@ async function transitionStatus(
         origin: current.origin ?? "—",
         destination: current.destination ?? "—",
         service: serviceText,
-        cbm: current.cbm != null ? String(current.cbm) : "—",
+        // SDD-0687 fase 5b: el correo lo lee el cliente (`3,4` · `2.720,00`).
+        cbm: current.cbm != null ? fmtMedida(current.cbm) : "—",
         total_usd:
-          current.total_usd != null
-            ? Number(current.total_usd).toFixed(2)
-            : "—",
+          current.total_usd != null ? fmtAmount(current.total_usd) : "—",
         validity_days: String(validityDays),
       },
       clientMarkbox: current.client_markbox,
@@ -418,7 +418,8 @@ export async function convertQuoteToShipment(
       status: "draft",
       weight_kg: quote.weight_kg,
       volume_m3: quote.cbm,
-      notes: `Convertido desde estimado ${quote.quote_code} · Total $${Number(quote.total_usd).toFixed(2)}${quote.notes ? `\n\n${quote.notes}` : ""}`,
+      // Nota para personas (nadie la interpreta): el total como en pantalla.
+      notes: `Convertido desde estimado ${quote.quote_code} · Total ${fmtUsd(quote.total_usd)}${quote.notes ? `\n\n${quote.notes}` : ""}`,
     })
     .select("id")
     .single();

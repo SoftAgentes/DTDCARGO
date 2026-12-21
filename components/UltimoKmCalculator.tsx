@@ -14,6 +14,7 @@ import { StatusIcon } from "@/components/StatusIcon";
 import { DecimalInput } from "@/components/DecimalInput";
 import { TruckIcon, WarningIcon } from "@/components/Icon";
 import { CONFIG } from "@/lib/calculadora";
+import { fmtAmount, fmtNumero } from "@/lib/shared/cifras";
 
 /**
  * Calculadora del "último km" en Venezuela.
@@ -247,7 +248,7 @@ export function UltimoKmCalculator() {
                     letterSpacing: "-0.02em",
                   }}
                 >
-                  USD {resultado.totalUsd.toLocaleString("es-VE", { maximumFractionDigits: 2 })}
+                  USD {fmtNumero(resultado.totalUsd, { max: 2 })}
                 </div>
               </div>
               <button
@@ -266,11 +267,11 @@ export function UltimoKmCalculator() {
                 style={{ borderTop: "1px solid rgba(255,255,255,0.15)" }}
               >
                 <DetailRow label="Zona destino" value={`${resultado.zona ?? "—"}`} />
-                <DetailRow label="Peso facturable" value={`${resultado.pesoFacturableKg.toFixed(2)} kg`} />
+                <DetailRow label="Peso facturable" value={`${fmtNumero(resultado.pesoFacturableKg, { min: 2, max: 2 })} kg`} />
                 {resultado.pesoVolumetricoKg > 0 && (
                   <DetailRow
                     label="Peso volumétrico"
-                    value={`${resultado.pesoVolumetricoKg.toFixed(2)} kg`}
+                    value={`${fmtNumero(resultado.pesoVolumetricoKg, { min: 2, max: 2 })} kg`}
                   />
                 )}
                 {resultado.tramoAplicado && (
@@ -278,21 +279,21 @@ export function UltimoKmCalculator() {
                 )}
                 {!resultado.esSobre && (
                   // Tarifa final por kg (sin exponer la base ni el margen interno al cliente).
-                  <DetailRow label="Tarifa USD/kg" value={`${resultado.tarifaDtdUsdKg.toFixed(3)}`} />
+                  <DetailRow label="Tarifa USD/kg" value={fmtNumero(resultado.tarifaDtdUsdKg, { min: 3, max: 3 })} />
                 )}
-                <DetailRow label="Flete base" value={`USD ${resultado.fleteBaseUsd.toFixed(2)}`} />
+                <DetailRow label="Flete base" value={`USD ${fmtAmount(resultado.fleteBaseUsd)}`} />
                 {resultado.descuentoCascoUsd > 0 && (
                   <DetailRow
                     label="Descuento casco (CBM)"
-                    value={`− USD ${resultado.descuentoCascoUsd.toFixed(2)}`}
+                    value={`− USD ${fmtAmount(resultado.descuentoCascoUsd)}`}
                   />
                 )}
-                <DetailRow label="FPO (6%)" value={`USD ${resultado.fpoUsd.toFixed(2)}`} />
+                <DetailRow label="FPO (6%)" value={`USD ${fmtAmount(resultado.fpoUsd)}`} />
                 {resultado.seguroUsd > 0 && (
-                  <DetailRow label="Seguro (3%)" value={`USD ${resultado.seguroUsd.toFixed(2)}`} />
+                  <DetailRow label="Seguro (3%)" value={`USD ${fmtAmount(resultado.seguroUsd)}`} />
                 )}
-                <DetailRow label="Subtotal" value={`USD ${resultado.subtotalUsd.toFixed(2)}`} />
-                <DetailRow label="IVA (16%)" value={`USD ${resultado.ivaUsd.toFixed(2)}`} />
+                <DetailRow label="Subtotal" value={`USD ${fmtAmount(resultado.subtotalUsd)}`} />
+                <DetailRow label="IVA (16%)" value={`USD ${fmtAmount(resultado.ivaUsd)}`} />
               </div>
             )}
 

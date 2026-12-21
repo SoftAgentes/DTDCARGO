@@ -27,15 +27,19 @@ import {
   voidBillFor,
   voidPaymentFor,
 } from "@/lib/studio/treasury/treasury-actions";
+import { findNationalSupplierTaxMatches } from "@/lib/studio/treasury/supplier-queries";
 import { isExpenseAccount } from "@/lib/studio/treasury/bill-queries";
-import type { Payable } from "@/lib/studio/treasury/bill-queries";
+import { supplierPaymentCashAccountAvailable } from "@/lib/studio/treasury/payment-account";
+import type { Payable, SupplierPaymentView } from "@/lib/studio/treasury/bill-queries";
 import {
+  normalizeSupplierTaxId,
   validateSupplierInput,
   type BillInput,
+  type Supplier,
+  type SupplierActionState,
   type SupplierInput,
   type SupplierPaymentInput,
 } from "@/lib/studio/treasury/types";
-import type { SupplierPayment } from "@/lib/studio/treasury/types";
 
 // ── Proveedores ────────────────────────────────────────────────
 
@@ -49,6 +53,7 @@ import type { SupplierPayment } from "@/lib/studio/treasury/types";
  */
 async function validateDefaultExpenseAccount(
   supabase: Awaited<ReturnType<typeof createClient>>,
+  tenantId: string,
   accountId: string | null,
 ): Promise<string | null> {
   if (!accountId) return null;
@@ -56,6 +61,7 @@ async function validateDefaultExpenseAccount(
     .from("accounts")
     .select("code, qbo_type, is_postable")
     .eq("id", accountId)
+    .eq("tenant_id", tenantId)
     .maybeSingle<{
       code: string;
       qbo_type: string | null;
@@ -69,9 +75,54 @@ async function validateDefaultExpenseAccount(
   return null;
 }
 
+type SupplierOrigin = Pick<Supplier, "id" | "country" | "type" | "tax_id">;
+type SupplierClient = Awaited<ReturnType<typeof createClient>>;
+
+async function supplierTenant(supabase: SupplierClient): Promise<string | null> {
+  const { data, error } = await supabase.rpc("get_user_tenant_id");
+  return !error && typeof data === "string" && data ? data : null;
+}
+
+function sameNationalTaxId(input: SupplierInput, original: SupplierOrigin): boolean {
+  return input.country === "VE" && original.country.trim().toUpperCase() === "VE"
+    && normalizeSupplierTaxId(input.taxId) === normalizeSupplierTaxId(original.tax_id);
+}
+
+async function validateNationalSupplier(
+  supabase: SupplierClient,
+  tenantId: string,
+  input: SupplierInput,
+  original?: SupplierOrigin,
+): Promise<SupplierActionState | null> {
+  if (input.country !== "VE") return null;
+
+  const retainedLegacyType = original?.country.trim().toUpperCase() === "VE" && original.type === "proveedor_cn";
+  if (input.type === "proveedor_cn" && !retainedLegacyType) {
+    return { error: "Elige un tipo de proveedor para Venezuela." };
+  }
+
+  const rif = normalizeSupplierTaxId(input.taxId);
+  if (!rif || (original && sameNationalTaxId(input, original))) return null;
+
+  try {
+    const matches = await findNationalSupplierTaxMatches(supabase, tenantId, rif, original?.id);
+    if (matches.length === 0) return null;
+    if (matches.length > 1) {
+      return { fieldErrors: { taxId: "Este RIF figura en varias fichas. Revisa el catálogo antes de continuar." } };
+    }
+    const [match] = matches;
+    const taxId = match.deleted_at
+      ? `El RIF figura en el proveedor archivado ${match.supplier_code}. Revisa esa ficha antes de continuar.`
+      : `Este RIF ya corresponde a ${match.supplier_code}. Usa el proveedor existente.`;
+    return { fieldErrors: { taxId } };
+  } catch {
+    return { error: "No pudimos comprobar el RIF. Se conservaron tus datos. Intenta de nuevo." };
+  }
+}
+
 export async function createSupplier(
   raw: Partial<SupplierInput>,
-): Promise<{ ok?: boolean; error?: string; supplierCode?: string }> {
+): Promise<SupplierActionState> {
   const supabase = await createClient();
   const denial = await moduleEditDenial(supabase, "treasury");
   if (denial) return { error: denial };
@@ -82,21 +133,18 @@ export async function createSupplier(
     return { error: first ?? "Datos del proveedor inválidos." };
   }
 
-  const acctErr = await validateDefaultExpenseAccount(
-    supabase,
-    input!.defaultExpenseAccountId,
-  );
-  if (acctErr) return { error: acctErr };
+  const tenantId = await supplierTenant(supabase);
+  if (!tenantId) return { error: "No se pudo resolver tu organización." };
 
-  const { data: link } = await supabase
-    .from("user_tenants")
-    .select("tenant_id")
-    .maybeSingle<{ tenant_id: string }>();
-  if (!link?.tenant_id) return { error: "No se pudo resolver el tenant." };
+  const nationalError = await validateNationalSupplier(supabase, tenantId, input!);
+  if (nationalError) return nationalError;
+
+  const acctErr = await validateDefaultExpenseAccount(supabase, tenantId, input!.defaultExpenseAccountId);
+  if (acctErr) return { error: acctErr };
 
   const { data: codeData, error: codeErr } = await supabase.rpc(
     "next_supplier_code",
-    { p_tenant_id: link.tenant_id },
+    { p_tenant_id: tenantId },
   );
   if (codeErr || !codeData) {
     return { error: "No se pudo generar el código del proveedor." };
@@ -106,7 +154,7 @@ export async function createSupplier(
   const { data: inserted, error } = await supabase
     .from("suppliers")
     .insert({
-      tenant_id: link.tenant_id,
+      tenant_id: tenantId,
       supplier_code: supplierCode,
       name: input!.name,
       name_cn: input!.nameCn,
@@ -134,7 +182,7 @@ export async function createSupplier(
 export async function updateSupplier(
   supplierId: string,
   raw: Partial<SupplierInput>,
-): Promise<{ ok?: boolean; error?: string }> {
+): Promise<SupplierActionState> {
   const supabase = await createClient();
   const denial = await moduleEditDenial(supabase, "treasury");
   if (denial) return { error: denial };
@@ -145,13 +193,22 @@ export async function updateSupplier(
     return { error: first ?? "Datos del proveedor inválidos." };
   }
 
-  const acctErr = await validateDefaultExpenseAccount(
-    supabase,
-    input!.defaultExpenseAccountId,
-  );
+  const tenantId = await supplierTenant(supabase);
+  if (!tenantId) return { error: "No se pudo resolver tu organización." };
+
+  const { data: original, error: readError } = await supabase.from("suppliers")
+    .select("id, country, type, tax_id")
+    .eq("id", supplierId).eq("tenant_id", tenantId).is("deleted_at", null)
+    .maybeSingle<SupplierOrigin>();
+  if (readError || !original) return { error: "No pudimos consultar un proveedor activo de tu organización." };
+
+  const nationalError = await validateNationalSupplier(supabase, tenantId, input!, original);
+  if (nationalError) return nationalError;
+
+  const acctErr = await validateDefaultExpenseAccount(supabase, tenantId, input!.defaultExpenseAccountId);
   if (acctErr) return { error: acctErr };
 
-  const { error } = await supabase
+  const { data: updated, error } = await supabase
     .from("suppliers")
     .update({
       name: input!.name,
@@ -163,12 +220,13 @@ export async function updateSupplier(
       contact_name: input!.contactName,
       contact_phone: input!.contactPhone,
       contact_email: input!.contactEmail,
-      tax_id: input!.taxId,
-      notes: input!.notes,
+      ...(sameNationalTaxId(input!, original) ? {} : { tax_id: input!.taxId }),
+      ...(raw.notes === undefined ? {} : { notes: input!.notes }),
       default_expense_account_id: input!.defaultExpenseAccountId,
     })
-    .eq("id", supplierId);
-  if (error) return { error: `No se pudo actualizar el proveedor: ${error.message}` };
+    .eq("id", supplierId).eq("tenant_id", tenantId).is("deleted_at", null)
+    .select("id").maybeSingle();
+  if (error || !updated) return { error: "No se pudieron guardar los cambios del proveedor." };
 
   revalidatePath("/studio/tesoreria");
   return { ok: true };
@@ -178,7 +236,13 @@ export async function updateSupplier(
 
 export async function createBill(
   raw: Partial<BillInput>,
-): Promise<{ ok?: boolean; error?: string; billCode?: string }> {
+): Promise<{
+  ok?: boolean;
+  error?: string;
+  /** El error de cada campo, para mostrarlo debajo de él (p. ej. la tasa). */
+  fieldErrors?: Partial<Record<keyof BillInput, string>>;
+  billCode?: string;
+}> {
   const issueDate = raw?.issueDate === undefined ? fechaCaracas() : raw.issueDate;
   const supabase = await createClient();
   const denial = await moduleEditDenial(supabase, "treasury");
@@ -190,6 +254,7 @@ export async function createBill(
       : undefined;
     return {
       error: result.error ?? firstFieldError ?? "No se pudo crear la CxP.",
+      ...(result.fieldErrors ? { fieldErrors: result.fieldErrors } : {}),
     };
   }
   revalidatePath("/studio/tesoreria");
@@ -238,6 +303,8 @@ export async function registerPayment(
 ): Promise<{
   ok?: boolean;
   error?: string;
+  /** El error de cada campo, para mostrarlo debajo de él (p. ej. sin tasa). */
+  fieldErrors?: Partial<Record<keyof SupplierPaymentInput, string>>;
   paymentCode?: string;
   fullyPaid?: boolean;
 }> {
@@ -245,13 +312,19 @@ export async function registerPayment(
   const supabase = await createClient();
   const denial = await moduleEditDenial(supabase, "treasury");
   if (denial) return { error: denial };
-  const result = await registerPaymentFor(supabase, billId, { ...payload, paidAt });
+  const cashAccountId = typeof payload?.cashAccountId === "string" ? payload.cashAccountId.trim() : "";
+  if (cashAccountId && !(await supplierPaymentCashAccountAvailable(supabase, cashAccountId))) {
+    const error = "No se pudo validar la cuenta de caja o banco que paga. Revisa la cuenta e intenta otra vez.";
+    return { error, fieldErrors: { cashAccountId: error } };
+  }
+  const result = await registerPaymentFor(supabase, billId, { ...payload, cashAccountId, paidAt });
   if (!result.ok) {
     const firstFieldError = result.fieldErrors
       ? Object.values(result.fieldErrors)[0]
       : undefined;
     return {
       error: result.error ?? firstFieldError ?? "No se pudo registrar el pago.",
+      ...(result.fieldErrors ? { fieldErrors: result.fieldErrors } : {}),
     };
   }
   revalidatePath("/studio/tesoreria");
@@ -292,7 +365,7 @@ export async function voidPayment(
  */
 export async function getBillHistory(
   billId: string,
-): Promise<{ payments: SupplierPayment[]; error?: string }> {
+): Promise<{ payments: SupplierPaymentView[]; error?: string }> {
   const supabase = await createClient();
   const denial = await moduleViewDenial(supabase, "treasury");
   if (denial) return { payments: [], error: denial };

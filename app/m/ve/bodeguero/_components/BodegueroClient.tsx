@@ -17,6 +17,7 @@
  */
 
 import { formatCbm } from "@/lib/shared/cbm";
+import { fmtNumero } from "@/lib/shared/cifras";
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { Badge } from "@/app/studio/_components/ui/Badge";
@@ -409,7 +410,7 @@ function OdList({
               }}
             >
               <span>{od.package_count} pkg</span>
-              <span>{od.total_kg.toFixed(0)} kg</span>
+              <span>{fmtNumero(od.total_kg, { max: 0 })} kg</span>
               <span>{formatCbm(od.total_cbm)} cbm</span>
             </div>
           </button>
@@ -538,7 +539,7 @@ function OdDetail({
           }}
         >
           <span>{od.package_count} pkg</span>
-          <span>{od.total_kg.toFixed(0)} kg</span>
+          <span>{fmtNumero(od.total_kg, { max: 0 })} kg</span>
           <span>{formatCbm(od.total_cbm)} cbm</span>
         </div>
 
@@ -1271,7 +1272,7 @@ function CapacityBar({
       >
         <span>{label}</span>
         <span>
-          {used.toFixed(0)}/{total.toFixed(0)} {unit} · {pct.toFixed(0)}%
+          {fmtNumero(used, { max: 0 })}/{fmtNumero(total, { max: 0 })} {unit} · {fmtNumero(pct, { max: 0 })}%
         </span>
       </div>
       <div
@@ -1333,7 +1334,7 @@ function ReassignModal({
     if (cap.capacity_kg > 0 && cap.capacity_cbm > 0) {
       const u = computeCapacity(od.packages, cap);
       if (u.overflow) {
-        capacityWarning = `Capacidad insuficiente · ${u.kg_pct.toFixed(0)}% peso · ${u.cbm_pct.toFixed(0)}% volumen.`;
+        capacityWarning = `Capacidad insuficiente · ${fmtNumero(u.kg_pct, { max: 0 })}% peso · ${fmtNumero(u.cbm_pct, { max: 0 })}% volumen.`;
       }
     }
   }
@@ -1469,7 +1470,7 @@ function ReassignModal({
                 <option key={d.id} value={d.id}>
                   {d.name}
                   {d.hub_code ? ` · ${d.hub_code}` : ""}
-                  {d.rating != null ? ` · ${d.rating.toFixed(1)}★` : ""}
+                  {d.rating != null ? ` · ${fmtNumero(d.rating, { min: 1, max: 1 })}★` : ""}
                 </option>
               ))}
             </select>

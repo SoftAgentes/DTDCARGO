@@ -181,4 +181,19 @@ describe("buildReferralInviteEmail", () => {
     expect(html).toContain("$45");
     expect(html).not.toContain("$60");
   });
+
+  it("SDD-0687 fase 5b: el descuento sale en formato venezolano", () => {
+    const base = {
+      referrerName: "Ana",
+      referredName: "carlos@b.com",
+      code: "REF-2026-0007",
+      registerUrl: "https://dtdcargo.com/registro?ref=REF-2026-0007",
+    };
+    const conCentavos = buildReferralInviteEmail({ ...base, discountUsd: 37.5 }).html;
+    expect(conCentavos).toContain("<strong>$37,50 de descuento</strong>");
+    expect(conCentavos).not.toContain("37.5");
+    const conMiles = buildReferralInviteEmail({ ...base, discountUsd: 1000 }).html;
+    expect(conMiles).toContain("y $1.000 de descuento");
+    expect(conMiles).not.toContain("$1000");
+  });
 });

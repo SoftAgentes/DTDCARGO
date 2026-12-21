@@ -14,6 +14,8 @@
     --paper:#FBFAF7; --grey-100:#F4F2EE; --grey-200:#E8E5DE;
     --grey-500:#8C8A86; --grey-700:#5E5C58;
     --success:#1F8A5B; --warning:#B8893A;
+    --accion:#1F4FA8; --accion-hover:#183E86; --accion-soft:#7FAAF0;
+    --danger:#A8323E;
   }
   *,*::before,*::after{box-sizing:border-box}
   html,body{margin:0;padding:0;font-family:'Archivo',system-ui,sans-serif;color:var(--ink);background:var(--paper);line-height:1.55;-webkit-font-smoothing:antialiased}
@@ -23,11 +25,16 @@
   h3{font-size:clamp(20px,2.4vw,28px)}
   h4{font-size:16px}
   p{margin:0 0 12px}
-  a{color:var(--wine);text-decoration:underline;text-underline-offset:2px}
-  a:hover{color:var(--wine-deep)}
+  a{color:var(--accion);text-decoration:underline;text-underline-offset:2px}
+  a:hover{color:var(--accion-hover);text-decoration-thickness:2px}
+  :is(a,button,input,select):focus-visible{outline:2px solid var(--accion);outline-offset:3px}
+  :is(.sidebar,.cover,.card-ink) :is(a,button,input,select):focus-visible{outline-color:var(--accion-soft)}
+  :is(.cover,.card-ink) a{color:var(--accion-soft)}
+  :is(.cover,.card-ink) a:hover{color:#9BBDF4}
+  input{accent-color:var(--accion)}
   code,pre,kbd{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:0.92em}
   pre{background:var(--ink);color:#e6e3dc;padding:16px 20px;border-radius:10px;overflow:auto;font-size:13px;line-height:1.55}
-  .eyebrow{display:inline-block;font-size:11px;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;color:var(--wine)}
+  .eyebrow{display:inline-block;font-size:11px;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;color:var(--ink)}
   .wrap{max-width:1200px;margin:0 auto;padding:0 32px}
   /* Layout sidebar + main */
   .app{display:grid;grid-template-columns:260px 1fr;min-height:100vh}
@@ -41,13 +48,15 @@
   nav.sidebar-nav{padding:16px 0;display:flex;flex-direction:column;gap:2px}
   nav.sidebar-nav a{display:block;padding:10px 20px;color:rgba(255,255,255,0.75);text-decoration:none;font-size:13.5px;font-weight:500;border-left:3px solid transparent;transition:all 0.18s}
   nav.sidebar-nav a:hover{color:#fff;background:rgba(255,255,255,0.04)}
-  nav.sidebar-nav a.active{color:#fff;background:rgba(127,15,26,0.4);border-left-color:var(--wine-soft);font-weight:700}
+  nav.sidebar-nav a.active{color:var(--ink);background:#fff;border-left-color:var(--ink);font-weight:700}
+  nav.sidebar-nav a:focus-visible{outline-offset:-3px}
+  nav.sidebar-nav a.active:focus-visible{outline-color:var(--accion)}
   nav.sidebar-nav .nav-group{padding:14px 20px 6px;font-size:10px;color:rgba(255,255,255,0.4);font-weight:700;letter-spacing:0.14em;text-transform:uppercase}
   main.content{padding:48px 0;min-width:0}
   section.slide{padding:0 0 96px;scroll-margin-top:20px}
   section.slide:not(:last-child){border-bottom:1px solid var(--grey-200)}
   .cover{background:linear-gradient(135deg,#0F1E3D,#6B6B6B);color:#fff;padding:80px 0;margin-top:-48px;margin-bottom:48px}
-  .cover .wrap > .eyebrow{color:var(--wine-soft)}
+  .cover .wrap > .eyebrow{color:#fff}
   .cover h1{color:#fff;margin-top:14px;font-size:clamp(38px,5vw,72px);max-width:18ch}
   .cover .lead{color:rgba(255,255,255,0.75);font-size:18px;margin-top:24px;max-width:60ch;line-height:1.55}
   .cover .meta{margin-top:36px;display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:18px;max-width:760px}
@@ -69,21 +78,22 @@
   .audience-pill{font-size:10.5px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;padding:4px 10px;border-radius:20px}
   .audience-pill.logistica{background:#FEF3D7;color:#7A5A1F}
   .audience-pill.transporte{background:#E8F0FE;color:#1F4380}
-  .audience-pill.admin{background:#FEE3E5;color:var(--wine-deep)}
+  .audience-pill.admin{background:var(--grey-100);color:var(--ink)}
   .audience-pill.ventas{background:#E0F7E8;color:#0F5934}
   .audience-pill.atencion{background:#F0E5FE;color:#4A1F80}
   .audience-pill.crm{background:#FDE7C5;color:#7A4400}
   /* Decision card */
   .decision{margin:32px 0}
   .decision-header{background:var(--ink);color:#fff;border-radius:12px 12px 0 0;padding:18px 24px}
-  .decision-header .num{display:inline-block;background:var(--wine);color:#fff;width:32px;height:32px;border-radius:50%;text-align:center;line-height:32px;font-weight:700;font-family:'Archivo Black';margin-right:12px}
+  .decision-header .num{display:inline-block;background:#fff;color:var(--ink);width:32px;height:32px;border-radius:50%;text-align:center;line-height:32px;font-weight:700;font-family:'Archivo Black';margin-right:12px}
   .decision-header .q{font-family:'Archivo Black';font-size:18px;line-height:1.3;display:inline}
   .decision-body{background:#fff;border:1px solid var(--grey-200);border-top:none;border-radius:0 0 12px 12px;padding:0}
   .decision-tabs{display:flex;border-bottom:1px solid var(--grey-200);overflow-x:auto;background:var(--grey-100)}
   .decision-tabs button{flex:0 0 auto;padding:14px 18px;background:none;border:none;font-family:inherit;font-size:13.5px;font-weight:600;color:var(--grey-700);cursor:pointer;border-bottom:3px solid transparent;white-space:nowrap;transition:all 0.18s}
-  .decision-tabs button:hover{color:var(--ink)}
-  .decision-tabs button.active{color:var(--wine);border-bottom-color:var(--wine);background:#fff}
-  .decision-tabs button.chosen::before{content:"★ ";color:var(--wine)}
+  .decision-tabs button:hover{color:var(--accion);text-decoration:underline;text-underline-offset:3px}
+  .decision-tabs button:focus-visible{outline-offset:-3px}
+  .decision-tabs button.active{color:var(--ink);border-bottom-color:var(--ink);background:#fff}
+  .decision-tabs button.chosen::before{content:"★ ";color:var(--ink)}
   .decision-content{padding:24px;display:none}
   .decision-content.active{display:block}
   .chosen-badge{display:inline-block;background:var(--success);color:#fff;font-size:10px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;padding:3px 10px;border-radius:20px;margin-bottom:12px}
@@ -100,7 +110,7 @@
   .calc-result-line .val{font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums}
   .calc-result-total{border-top:2px solid var(--ink);margin-top:6px;padding-top:8px}
   .calc-result-total .lbl{color:var(--ink);font-weight:700}
-  .calc-result-total .val{font-size:18px;color:var(--wine);font-family:'Archivo Black'}
+  .calc-result-total .val{font-size:18px;color:var(--ink);font-family:'Archivo Black'}
   .compare{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
   .compare > div{padding:12px 14px;border-radius:8px;background:#fff;border:1px solid var(--grey-200);font-size:13px}
   .compare > div.chosen{border-color:var(--success);background:#f0faf4}
@@ -109,12 +119,14 @@
   .compare .v{font-family:'Archivo Black';font-size:22px;margin-top:6px;color:var(--ink)}
   .note{padding:14px 18px;border-radius:8px;background:#FEF8E0;border:1px solid #F0E4A6;font-size:13.5px;line-height:1.5;color:#5E4B0F}
   .note.green{background:#E8F7EE;border-color:#A6E0BB;color:#0F5934}
-  .note.red{background:#FCEAEC;border-color:#E8B5BB;color:var(--wine-deep)}
+  .note.red{background:#FCEAEC;border-color:#E8B5BB;color:var(--danger)}
   ul.bullets{padding-left:18px;margin:8px 0}
   ul.bullets li{margin-bottom:6px}
   .ec{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--ink);color:#e6e3dc;padding:10px 14px;border-radius:6px;font-size:13px;line-height:1.6;margin:10px 0;white-space:pre-wrap;word-break:break-word}
   /* Print styles */
   @media print{
+    a,a:hover,:is(.cover,.card-ink) a,:is(.cover,.card-ink) a:hover{color:var(--ink)}
+    .card-ink a,.card-ink a:hover{color:#fff}
     aside.sidebar{display:none}
     .app{grid-template-columns:1fr}
     main.content{padding:24px 0}
@@ -123,6 +135,7 @@
     .decision-tabs{display:none}
     .cover{background:#fff;color:var(--ink);margin:0;padding:24px 0}
     .cover h1,.cover .meta-item .val{color:var(--ink)}
+    .cover .wrap > .eyebrow{color:var(--ink)}
     .cover .lead,.cover .meta-item .lbl{color:var(--grey-700)}
   }
 </style>
@@ -360,7 +373,7 @@ total_USD        = flete_base + FPO 6% + seguro 3% + IVA 16%</div>
     <h3 style="margin-top:32px">📐 Ejemplo paso a paso — cómo se aplica la fórmula</h3>
     <p style="font-size:15px;color:var(--grey-700);max-width:65ch">Para que cualquiera del equipo pueda explicarlo a un cliente sin trabarse, acá va un caso típico aterrizando cada número.</p>
 
-    <div class="card" style="margin-top:14px;border-left:4px solid var(--wine)">
+    <div class="card" style="margin-top:14px;border-left:4px solid var(--ink)">
       <div style="display:flex;justify-content:space-between;align-items:start;flex-wrap:wrap;gap:8px">
         <div>
           <span class="eyebrow">Caso típico</span>
@@ -380,7 +393,7 @@ total_USD        = flete_base + FPO 6% + seguro 3% + IVA 16%</div>
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-top:18px">
 
       <div class="card">
-        <div style="display:inline-block;background:var(--wine);color:#fff;width:28px;height:28px;border-radius:50%;text-align:center;line-height:28px;font-weight:700;font-family:'Archivo Black';font-size:14px">1</div>
+        <div style="display:inline-block;background:var(--ink);color:#fff;width:28px;height:28px;border-radius:50%;text-align:center;line-height:28px;font-weight:700;font-family:'Archivo Black';font-size:14px">1</div>
         <h4 style="margin-top:10px;font-size:14.5px">Calcular peso volumétrico</h4>
         <div class="ec">peso_vol = 0.8 m³ × 200
          = 160 kg</div>
@@ -388,7 +401,7 @@ total_USD        = flete_base + FPO 6% + seguro 3% + IVA 16%</div>
       </div>
 
       <div class="card">
-        <div style="display:inline-block;background:var(--wine);color:#fff;width:28px;height:28px;border-radius:50%;text-align:center;line-height:28px;font-weight:700;font-family:'Archivo Black';font-size:14px">2</div>
+        <div style="display:inline-block;background:var(--ink);color:#fff;width:28px;height:28px;border-radius:50%;text-align:center;line-height:28px;font-weight:700;font-family:'Archivo Black';font-size:14px">2</div>
         <h4 style="margin-top:10px;font-size:14.5px">Peso facturable: el mayor</h4>
         <div class="ec">peso_fact = MAX(50, 160)
           = 160 kg</div>
@@ -396,7 +409,7 @@ total_USD        = flete_base + FPO 6% + seguro 3% + IVA 16%</div>
       </div>
 
       <div class="card">
-        <div style="display:inline-block;background:var(--wine);color:#fff;width:28px;height:28px;border-radius:50%;text-align:center;line-height:28px;font-weight:700;font-family:'Archivo Black';font-size:14px">3</div>
+        <div style="display:inline-block;background:var(--ink);color:#fff;width:28px;height:28px;border-radius:50%;text-align:center;line-height:28px;font-weight:700;font-family:'Archivo Black';font-size:14px">3</div>
         <h4 style="margin-top:10px;font-size:14.5px">Buscar zona del destino</h4>
         <div class="ec">Maracaibo desde Valencia
        = zona 5</div>
@@ -404,7 +417,7 @@ total_USD        = flete_base + FPO 6% + seguro 3% + IVA 16%</div>
       </div>
 
       <div class="card">
-        <div style="display:inline-block;background:var(--wine);color:#fff;width:28px;height:28px;border-radius:50%;text-align:center;line-height:28px;font-weight:700;font-family:'Archivo Black';font-size:14px">4</div>
+        <div style="display:inline-block;background:var(--ink);color:#fff;width:28px;height:28px;border-radius:50%;text-align:center;line-height:28px;font-weight:700;font-family:'Archivo Black';font-size:14px">4</div>
         <h4 style="margin-top:10px;font-size:14.5px">Buscar tarifa USD/kg</h4>
         <div class="ec">Tramo 100.01-200 kg
 zona 5 → 0.97 USD/kg</div>
@@ -412,7 +425,7 @@ zona 5 → 0.97 USD/kg</div>
       </div>
 
       <div class="card">
-        <div style="display:inline-block;background:var(--wine);color:#fff;width:28px;height:28px;border-radius:50%;text-align:center;line-height:28px;font-weight:700;font-family:'Archivo Black';font-size:14px">5</div>
+        <div style="display:inline-block;background:var(--ink);color:#fff;width:28px;height:28px;border-radius:50%;text-align:center;line-height:28px;font-weight:700;font-family:'Archivo Black';font-size:14px">5</div>
         <h4 style="margin-top:10px;font-size:14.5px">Aplicar margen DTD</h4>
         <div class="ec">0.97 × 1.15 (DTD)
    = 1.1155 USD/kg</div>
@@ -420,7 +433,7 @@ zona 5 → 0.97 USD/kg</div>
       </div>
 
       <div class="card">
-        <div style="display:inline-block;background:var(--wine);color:#fff;width:28px;height:28px;border-radius:50%;text-align:center;line-height:28px;font-weight:700;font-family:'Archivo Black';font-size:14px">6</div>
+        <div style="display:inline-block;background:var(--ink);color:#fff;width:28px;height:28px;border-radius:50%;text-align:center;line-height:28px;font-weight:700;font-family:'Archivo Black';font-size:14px">6</div>
         <h4 style="margin-top:10px;font-size:14.5px">Flete base</h4>
         <div class="ec">160 kg × 1.1155
     = $178.48</div>
@@ -428,7 +441,7 @@ zona 5 → 0.97 USD/kg</div>
       </div>
 
       <div class="card">
-        <div style="display:inline-block;background:var(--wine);color:#fff;width:28px;height:28px;border-radius:50%;text-align:center;line-height:28px;font-weight:700;font-family:'Archivo Black';font-size:14px">7</div>
+        <div style="display:inline-block;background:var(--ink);color:#fff;width:28px;height:28px;border-radius:50%;text-align:center;line-height:28px;font-weight:700;font-family:'Archivo Black';font-size:14px">7</div>
         <h4 style="margin-top:10px;font-size:14.5px">FPO (Franqueo Postal)</h4>
         <div class="ec">$178.48 × 0.06
    = $10.71</div>
@@ -436,7 +449,7 @@ zona 5 → 0.97 USD/kg</div>
       </div>
 
       <div class="card">
-        <div style="display:inline-block;background:var(--wine);color:#fff;width:28px;height:28px;border-radius:50%;text-align:center;line-height:28px;font-weight:700;font-family:'Archivo Black';font-size:14px">8</div>
+        <div style="display:inline-block;background:var(--ink);color:#fff;width:28px;height:28px;border-radius:50%;text-align:center;line-height:28px;font-weight:700;font-family:'Archivo Black';font-size:14px">8</div>
         <h4 style="margin-top:10px;font-size:14.5px">IVA 16%</h4>
         <div class="ec">($178.48 + $10.71) × 0.16
             = $30.27</div>
@@ -547,7 +560,7 @@ IVA: 390.08 × 0.16 = $62.41</div>
         <p style="font-size:12.5px;color:var(--grey-700);margin-top:8px">Mismo cargos estándar (sin seguro porque no declaró valor).</p>
       </div>
 
-      <div class="card card-ink" style="padding:20px;background:var(--wine)">
+      <div class="card card-ink" style="padding:20px;background:var(--ink)">
         <div style="font-size:10px;color:rgba(255,255,255,0.7);letter-spacing:0.14em;text-transform:uppercase;font-weight:700">Total</div>
         <div style="font-family:'Archivo Black';font-size:36px;color:#fff;margin-top:4px;line-height:1">USD 452.49</div>
         <div style="font-size:12px;color:rgba(255,255,255,0.8);margin-top:8px">$368 + $22 FPO + $62 IVA</div>
@@ -582,7 +595,7 @@ IVA: 390.08 × 0.16 = $62.41</div>
       <strong>Hay un precio fijo de USD 6.00</strong>.
     </p>
 
-    <div class="card" style="margin-top:14px;border-left:4px solid var(--wine-soft)">
+    <div class="card" style="margin-top:14px;border-left:4px solid var(--ink)">
       <div style="display:flex;justify-content:space-between;align-items:start;flex-wrap:wrap;gap:8px">
         <div>
           <span class="eyebrow">Caso sobre</span>
@@ -601,7 +614,7 @@ IVA: 390.08 × 0.16 = $62.41</div>
 
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;margin-top:18px">
       <div class="card">
-        <div style="display:inline-block;background:var(--wine-soft);color:#fff;width:28px;height:28px;border-radius:50%;text-align:center;line-height:28px;font-weight:700;font-family:'Archivo Black';font-size:14px">1</div>
+        <div style="display:inline-block;background:var(--ink);color:#fff;width:28px;height:28px;border-radius:50%;text-align:center;line-height:28px;font-weight:700;font-family:'Archivo Black';font-size:14px">1</div>
         <h4 style="margin-top:10px;font-size:14.5px">Detección automática del caso "sobre"</h4>
         <div class="ec">peso_facturable = 0.3 kg
 0.3 ≤ 1 → es SOBRE</div>
@@ -612,7 +625,7 @@ IVA: 390.08 × 0.16 = $62.41</div>
       </div>
 
       <div class="card">
-        <div style="display:inline-block;background:var(--wine-soft);color:#fff;width:28px;height:28px;border-radius:50%;text-align:center;line-height:28px;font-weight:700;font-family:'Archivo Black';font-size:14px">2</div>
+        <div style="display:inline-block;background:var(--ink);color:#fff;width:28px;height:28px;border-radius:50%;text-align:center;line-height:28px;font-weight:700;font-family:'Archivo Black';font-size:14px">2</div>
         <h4 style="margin-top:10px;font-size:14.5px">Aplicar precio fijo</h4>
         <div class="ec">flete_base = USD 6.00 (fijo)</div>
         <p style="font-size:12.5px;color:var(--grey-700);margin-top:8px">
@@ -622,7 +635,7 @@ IVA: 390.08 × 0.16 = $62.41</div>
       </div>
 
       <div class="card">
-        <div style="display:inline-block;background:var(--wine-soft);color:#fff;width:28px;height:28px;border-radius:50%;text-align:center;line-height:28px;font-weight:700;font-family:'Archivo Black';font-size:14px">3</div>
+        <div style="display:inline-block;background:var(--ink);color:#fff;width:28px;height:28px;border-radius:50%;text-align:center;line-height:28px;font-weight:700;font-family:'Archivo Black';font-size:14px">3</div>
         <h4 style="margin-top:10px;font-size:14.5px">Sumar IVA</h4>
         <div class="ec">$6.00 + FPO 6% = $6.36
 $6.36 × 1.16 (IVA) = $7.38</div>
@@ -631,7 +644,7 @@ $6.36 × 1.16 (IVA) = $7.38</div>
         </p>
       </div>
 
-      <div class="card card-ink" style="padding:20px;background:var(--wine-soft)">
+      <div class="card card-ink" style="padding:20px;background:var(--ink)">
         <div style="font-size:10px;color:rgba(255,255,255,0.9);letter-spacing:0.14em;text-transform:uppercase;font-weight:700">Total</div>
         <div style="font-family:'Archivo Black';font-size:36px;color:#fff;margin-top:4px;line-height:1">USD 7.38</div>
         <div style="font-size:12px;color:rgba(255,255,255,0.85);margin-top:8px">$6 fijo + $0.36 FPO + $1.02 IVA</div>
@@ -1002,7 +1015,7 @@ Margen DTD = $268.55 − $120
           <div class="calc">
             <h5>🧮 Sliding del multiplicador — ver el impacto</h5>
             <div class="calc-inputs">
-              <label>Multiplicador<input type="range" min="1" max="1.5" step="0.05" value="1.15" data-calc-target="d2-mult" oninput="this.parentElement.querySelector('.v').textContent=Number(this.value).toFixed(2)+'×'" /><span class="v" style="font-family:'Archivo Black';color:var(--wine);margin-top:4px">1.15×</span></label>
+              <label>Multiplicador<input type="range" min="1" max="1.5" step="0.05" value="1.15" data-calc-target="d2-mult" oninput="this.parentElement.querySelector('.v').textContent=Number(this.value).toFixed(2)+'×'" /><span class="v" style="font-family:'Archivo Black';color:var(--ink);margin-top:4px">1.15×</span></label>
               <label>Peso (kg)<input type="number" value="100" data-calc-target="d2-peso" /></label>
               <label>Destino<select data-calc-target="d2-dest"><option>Caracas</option><option>Maracaibo</option><option>Maturin</option><option>San Cristobal</option></select></label>
             </div>
@@ -1611,7 +1624,7 @@ function renderEjemplo3Modos(){
         <span class="alt-badge" style="background:#FEF8E0;color:#7A5A1F">C · CBM + lejos</span>
         <h4 style="margin-top:6px">CBM activo · ${dest}</h4>
         <p style="font-size:13px;color:var(--grey-700)">Con descuento casco</p>
-        <div style="font-family:'Archivo Black';font-size:28px;color:var(--wine);margin-top:8px">${fmt(c.total)}</div>
+        <div style="font-family:'Archivo Black';font-size:28px;color:var(--ink);margin-top:8px">${fmt(c.total)}</div>
         <p style="font-size:11.5px;color:var(--grey-500);margin-top:4px">Ahorra ${fmt(a.total-c.total)} vs Modo A</p>
       </div>
     </div>

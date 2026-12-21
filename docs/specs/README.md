@@ -34,7 +34,7 @@ feat(DTD-0001): scaffold inicial Next.js + branding
 ```
 
 <!-- AUTO-INDEX:START (generado por scripts/build-docs-index.mjs · no editar a mano) -->
-### Índice de specs (generado · 697 specs)
+### Índice de specs (generado · 701 specs)
 
 | # | Spec | Estado | Conf. |
 |---|---|---|---|
@@ -704,6 +704,7 @@ feat(DTD-0001): scaffold inicial Next.js + branding
 | 0680 | Bandeja: abre sola al entrar y rediseño de la pantalla | in-progress | interno |
 | 0681 | Superadministrador frente a admin del tenant: qué puede cada uno | proposed | interno |
 | 0682 | Almacén China en una pantalla: en almacén, en camino y pendie… | in-progress | interno |
+| 0683 | Financiero China: RLS de las tablas del socio alineada con el… | done | interno |
 | 0684 | Microsoft Clarity en el sitio público, fase 1: código apagado | in-progress | publico |
 | 0685 | Marcar como históricas las referencias al back Norte en el pr… | in-progress | interna |
 | 0686 | Color de acción azul en web, Portal y ERP: el rojo queda para… | in-progress | interno |
@@ -735,6 +736,9 @@ feat(DTD-0001): scaffold inicial Next.js + branding
 | 0714 | Vista y tema en el menú del usuario, guardados en su cuenta | in-progress | interno |
 | 0715 | Asignar cliente y consultar ficha en panel derecho | in-progress | interno |
 | 0716 | Calculadora y ayudas solo en m³ | in-progress | interno |
+| 0718 | Facturar desde el embarque con previsualización y edición flo… | approved | interno |
+| 0719 | Soporte del portal por casos, con archivos y Chatwoot | approved | interno |
+| 0720 | API de solo lectura para Hermes / Miguel: cuenta de servicio … | done | interno |
 
-> **Huecos en el correlativo:** 0022, 0023, 0027, 0028, 0037, 0112, 0190, 0301, 0435, 0445, 0446, 0447, 0483, 0575, 0578, 0670, 0683, 0691, 0692 — código sin spec o renumerado, auditar caso por caso.
+> **Huecos en el correlativo:** 0022, 0023, 0027, 0028, 0037, 0112, 0190, 0301, 0435, 0445, 0446, 0447, 0483, 0575, 0578, 0670, 0691, 0692, 0717 — código sin spec o renumerado, auditar caso por caso.
 <!-- AUTO-INDEX:END -->

@@ -156,3 +156,28 @@ mismo público (admin del tenant) y con la misma lectura. No se captura, mueve n
 | VIS-01 §3 (selección en tinta) | cumplimiento: `.studio-tabs` canónica |
 | BTN-01 | cumplimiento: acciones del panel sin cambios; el enlace a Usuarios es `studio-btn-ghost` |
 | CMP-01 | cumplimiento: sin componente canónico nuevo; `CrmPestanas` es local del módulo |
+
+## Adenda del 2026-12-21 · Una entrada de comunicación
+
+CRM absorbe la entrada de Conversaciones. Se retiran el atajo superior y su consulta. Si hay acceso a Chatwoot, la ruta anterior sin hilo dirige a la Bandeja. Si falta ese acceso y se conserva el permiso de Conversaciones, CRM ofrece Soporte. Los avisos con identificador anterior conservan su pantalla dentro de CRM y su control de acceso. Sin migración de hilos, cambios de permisos o activación de servicios.
+
+Aceptación local mediante pruebas de roles, desvíos, enlaces y pestañas. A11Y-01 y BTN-01 se apoyan en los controles existentes. BUS-01 no aplica.
+
+### Archivos autorizados por la adenda
+
+- `app/studio/(app)/_components/StudioTopbar.tsx`
+- `app/studio/(app)/_components/__tests__/StudioSidebar-cerrado-flotante.test.tsx`
+- `app/studio/(app)/_components/__tests__/StudioSidebar-crm.test.tsx`
+- `app/studio/(app)/_components/__tests__/StudioTopbar-menu-usuario.test.tsx`
+- `app/studio/(app)/_components/__tests__/chrome-botones-type.test.tsx`
+- `app/studio/(app)/conversaciones/page.tsx`
+- `app/studio/(app)/crm/_components/KommoClient.tsx`
+- `app/studio/(app)/crm/_components/kommo-tabs.shared.ts`
+- `app/studio/(app)/crm/page.tsx`
+- `app/studio/(app)/layout.tsx`
+- `lib/studio/__tests__/crm-acceso.test.ts`
+- `lib/studio/crm-acceso.ts`
+- `lib/studio/modules.ts`
+- `app/studio/(app)/conversaciones/__tests__/entrada-crm.test.tsx`
+- `docs/specs/0655-bandeja-en-crm/spec.md`
+- `.agents/handoffs/cambios-crm-operacion.md`

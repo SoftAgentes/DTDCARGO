@@ -24,7 +24,7 @@ function num(v: unknown): number {
 }
 
 const PO_COLUMNS =
-  "id, tenant_id, purchase_order_code, client_markbox, supplier_id, supplier_name, sales_order_id, status, total_cost_usd, bill_id, notes, created_at, updated_at, deleted_at";
+  "id, tenant_id, purchase_order_code, client_markbox, supplier_id, supplier_name, sales_order_id, status, total_cost_usd, bill_id, bill_origin_ready, notes, created_at, updated_at, deleted_at";
 
 const PO_ITEM_COLUMNS =
   "id, tenant_id, purchase_order_id, description, qty, unit_cost_usd, position, created_at, updated_at";
@@ -41,6 +41,7 @@ function coercePurchaseOrder(r: Record<string, unknown>): PurchaseOrder {
     status: (r.status as PurchaseOrderStatus) ?? "borrador",
     total_cost_usd: num(r.total_cost_usd),
     bill_id: (r.bill_id as string | null) ?? null,
+    bill_origin_ready: r.bill_origin_ready === true,
     notes: (r.notes as string | null) ?? null,
     created_at: String(r.created_at),
     updated_at: String(r.updated_at),

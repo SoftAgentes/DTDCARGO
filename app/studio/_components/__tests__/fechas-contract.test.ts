@@ -67,7 +67,6 @@ const PENDIENTES: Record<string, Cuenta> = {
   "(app)/naviera/_components/SailingDrawer.tsx": { campos: 3, tipo: 0 },
   // Solo lectura en edición: `<DateField>` todavía no tiene `readOnly`.
   "(app)/nomina/_components/AsistenciaDrawer.tsx": { campos: 1, tipo: 0 },
-  "(app)/ordenes-compra/_components/PoDrawer.tsx": { campos: 1, tipo: 0 },
   "(app)/proveedores/_components/OrderSignalDrawer.tsx": { campos: 2, tipo: 0 },
   "(app)/tesoreria/_components/BillDrawer.tsx": { campos: 3, tipo: 0 },
   "(app)/tms/_components/DriverDrawer.tsx": { campos: 1, tipo: 0 },

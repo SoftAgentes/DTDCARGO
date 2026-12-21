@@ -1,5 +1,6 @@
 "use client";
 
+import { fmtNumero } from "@/lib/money";
 import { billingStatus, formatAnnualUsd } from "@/lib/shared/annual-billing";
 
 /**
@@ -420,7 +421,7 @@ function DashboardTab({
           sub={`${stats.acreditados} acreditados`}
         />
         <KpiCard
-          value={`${stats.convRate.toFixed(0)}%`}
+          value={`${fmtNumero(stats.convRate, { max: 0 })}%`}
           label="Tasa de conversión"
           sub="referido → acreditado"
         />

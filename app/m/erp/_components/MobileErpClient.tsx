@@ -23,6 +23,7 @@ import {
   type ShipmentStatus,
 } from "@/lib/studio/shipment-types";
 import { computeProgress } from "@/lib/studio/tracking-progress";
+import { fmtUsd } from "@/lib/shared/cifras";
 import type { Client } from "@/lib/studio/client-types";
 import {
   CATEGORY_ICONS,
@@ -355,7 +356,7 @@ function HomeScreen({
         />
         <MobileMini
           label="Gastos hoy"
-          value={expensesTodayUsd > 0 ? `$${expensesTodayUsd}` : "$0"}
+          value={expensesTodayUsd > 0 ? fmtUsd(expensesTodayUsd) : "$0"}
           sub="USD equivalente"
           tone="info"
           onClick={() => setTab("expenses")}
@@ -1534,7 +1535,8 @@ function ExpenseRow({
     <button
       type="button"
       onClick={onClick}
-      aria-label={`Editar gasto ${e.expense_code}`}
+      disabled={e.scope === "container"}
+      aria-label={e.scope === "container" ? `Gasto ${e.expense_code}. Editable en Studio.` : `Editar gasto ${e.expense_code}`}
       style={{
         padding: "12px 14px",
         background: "var(--bg-surface)",

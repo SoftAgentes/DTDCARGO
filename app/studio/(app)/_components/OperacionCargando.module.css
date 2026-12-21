@@ -1,0 +1,26 @@
+.root { width: 100%; }
+.structure { display: grid; gap: var(--s-6); }
+.heading { display: grid; gap: var(--s-3); max-width: 45%; }
+.heading .block:first-child { height: var(--s-8); }
+.block { height: var(--s-4); border-radius: var(--r-sm); background: var(--border); }
+.block:last-child { width: 70%; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: var(--s-4); }
+.card, .widget, .column { display: grid; align-content: start; gap: var(--s-4); padding: var(--s-4); border: 1px solid var(--border); border-radius: var(--r-lg); background: var(--bg-elevated); }
+.toolbar { display: flex; justify-content: space-between; gap: var(--s-4); }
+.toolbar .block { width: 30%; height: var(--s-8); }
+.table { border: 1px solid var(--border); border-radius: var(--r-lg); overflow: hidden; }
+.row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s-4); padding: var(--s-4); }
+.row + .row { border-top: 1px solid var(--border); }
+.board { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s-3); }
+.column { min-height: 18rem; }
+.fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-4); }
+.widget { min-height: 12rem; }
+.srOnly { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+/* Sin pulse/shimmer ni temporizadores: reduced motion conserva la misma estructura estática. */
+@media (max-width: 640px) {
+  .heading { max-width: 70%; }
+  .fields { grid-template-columns: minmax(0, 1fr); }
+  .board { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .column { padding: var(--s-3); }
+}
+@media (prefers-reduced-motion: reduce) { .root, .root * { animation: none; transition: none; } }

@@ -97,7 +97,7 @@ export function RevisarSolicitudDrawer({
 
   if (aprobadaConAviso) {
     return (
-      <DrawerShell title="Solicitud aprobada" subtitle={registration.full_name} onClose={onClose} pending={false} width={560}>
+      <DrawerShell title="Solicitud aprobada" subtitle={registration.full_name} onClose={onClose} pending={false} tamano="sm">
         <div style={{ flex: 1, overflow: "auto", padding: "20px 22px", display: "flex", flexDirection: "column", gap: "var(--s-4)" }}>
           <Aviso tono="exito" titulo={aState.createdCode ? `Ficha ${aState.createdCode} creada` : "Ficha creada"}>
             La persona ya aparece en Empleados.
@@ -106,11 +106,11 @@ export function RevisarSolicitudDrawer({
             {aState.accessWarning}
           </Aviso>
         </div>
-        <div style={{ display: "flex", justifyContent: "flex-end", padding: "14px 22px", borderTop: "1px solid var(--border)" }}>
+        <footer style={{ display: "flex", justifyContent: "flex-end", padding: "14px 22px", borderTop: "1px solid var(--border)" }}>
           <button type="button" className="studio-btn studio-btn-primary studio-btn-sm" onClick={onClose}>
             Cerrar
           </button>
-        </div>
+        </footer>
       </DrawerShell>
     );
   }
@@ -123,7 +123,7 @@ export function RevisarSolicitudDrawer({
       subtitle={registration.full_name}
       onClose={onClose}
       pending={isPending}
-      width={560}
+      tamano="sm"
     >
       <div style={{ flex: 1, overflow: "auto", padding: "20px 22px", display: "flex", flexDirection: "column", gap: "var(--s-4)" }}>
         {carga.kind === "cargando" && (

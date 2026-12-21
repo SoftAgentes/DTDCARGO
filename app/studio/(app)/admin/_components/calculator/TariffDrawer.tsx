@@ -24,7 +24,7 @@ import {
 import { saveTariffAction, type TariffActionState } from "../../carrier-actions";
 import { useToast } from "@/app/studio/_components/ui/ToastProvider";
 import { NumericInput } from "@/app/studio/_components/ui/NumericInput";
-import { DrawerShell } from "@/app/studio/_components/ui/drawer/DrawerShell";
+import { DrawerShell, DrawerFooter } from "@/app/studio/_components/ui/drawer/DrawerShell";
 import { Icon } from "@/app/studio/_components/icons";
 import { Aviso } from "@/app/studio/_components/ui/Aviso";
 import { DateField } from "@/app/studio/_components/ui/DateField";
@@ -101,7 +101,7 @@ export function TariffDrawer({
       subtitle={`Tarifa con ${carrier.name}`}
       onClose={onClose}
       pending={isPending}
-      width={520}
+      tamano="md"
     >
       <form
         id={FORM_ID}
@@ -110,7 +110,7 @@ export function TariffDrawer({
           event.preventDefault();
           if (isPending) return;
           // El dispatch manual evita que React borre el borrador ante un error.
-          const formData = new FormData(event.currentTarget);
+          const formData = new FormData(event.currentTarget, (event.nativeEvent as SubmitEvent).submitter);
           startTransition(() => formAction(formData));
         }}
         style={{
@@ -370,35 +370,19 @@ export function TariffDrawer({
         <div style={{ flex: 1, minHeight: 12 }} />
       </form>
 
-      <footer
-        style={{
-          padding: "14px 22px",
-          borderTop: "1px solid var(--border)",
-          display: "flex",
-          justifyContent: "flex-end",
-          alignItems: "center",
-          gap: 10,
-          background: "var(--bg-surface)",
-          flexShrink: 0,
-        }}
-      >
-        <button
-          type="button"
-          className="studio-btn studio-btn-ghost"
-          onClick={onClose}
-          disabled={isPending}
-        >
-          Cancelar
-        </button>
-        <button
+      <DrawerFooter
+        onClose={onClose}
+        isPending={isPending}
+        cancelLabel="Cancelar"
+        primaryAction={<button
           type="submit"
           form={FORM_ID}
           className="studio-btn studio-btn-primary"
           disabled={isPending || sinCiudades}
         >
           {isPending ? "Guardando…" : mode === "create" ? "Agregar ciudad" : "Guardar cambios"}
-        </button>
-      </footer>
+        </button>}
+      />
     </DrawerShell>
   );
 }

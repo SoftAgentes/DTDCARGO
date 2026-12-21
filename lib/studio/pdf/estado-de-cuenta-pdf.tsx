@@ -48,10 +48,10 @@
  */
 
 import { Document, Page, View, Text, StyleSheet } from "@react-pdf/renderer";
-import type { StatementLedger } from "@/lib/portal/statement-ledger";
+import { avisoFueraDelLibro, type StatementLedger } from "@/lib/portal/statement-ledger";
 import { notaPagosEnAnuladas, notaSobrepagos } from "@/lib/portal/saldo-de-cuenta";
 import { PDF, Membrete } from "./pdf-doc";
-import { lineasDeEmisor } from "./factura-pdf";
+import { lineasDeEmisor, montoConMoneda } from "./factura-pdf";
 
 /** Contacto del emisor para el pie. Todo opcional. */
 export type EstadoDeCuentaEmisor = {
@@ -74,14 +74,7 @@ export type EstadoDeCuentaPdfInput = {
   emitidoEl: string;
 };
 
-/** `USD 1,234.50`. */
-export function montoConMoneda(n: number, currency: string): string {
-  const v = Number.isFinite(Number(n)) ? Number(n) : 0;
-  return `${currency} ${new Intl.NumberFormat("en-US", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(v)}`;
-}
+export { montoConMoneda } from "./factura-pdf";
 
 /** `2026-08-24` → `24/08/2026`. `null` → `—`. */
 export function fechaCorta(iso: string | null): string {
@@ -147,16 +140,17 @@ export function EstadoDeCuentaDocument({
   const { ledger } = input;
   const moneda = ledger.currency;
   const hayAbonos = ledger.moves.some((m) => m.kind === "abono");
-  const notaAnuladas = notaPagosEnAnuladas(ledger.voidedPayments);
+  const notaAnuladas = notaPagosEnAnuladas(ledger.voidedPayments, montoConMoneda);
   const notaDeMas = notaSobrepagos(ledger.sobrepagos, moneda, {
     donde: "libro",
     porPagar: ledger.balance + ledger.sobrepagos,
-  });
+  }, montoConMoneda);
 
   return (
     <Document title={`Estado de cuenta ${input.markbox}`} author="DTD Cargo">
       <Page size="A4" style={styles.page}>
         <Membrete
+          papelBd076
           docTitle="Estado de cuenta"
           metaLines={[
             input.clientName,
@@ -191,7 +185,9 @@ export function EstadoDeCuentaDocument({
 
         {ledger.moves.length === 0 ? (
           <Text style={styles.celda}>
-            Sin movimientos: todavía no hay facturas emitidas en esta cuenta.
+            {ledger.facturasSinTasa > 0
+              ? "Hay facturas emitidas sin movimientos en USD."
+              : "Sin movimientos: todavía no hay facturas emitidas en esta cuenta."}
           </Text>
         ) : (
           <>
@@ -212,11 +208,11 @@ export function EstadoDeCuentaDocument({
                 <Text style={[styles.celda, styles.cMonto]}>
                   {m.kind === "cargo" ? montoConMoneda(m.amount, moneda) : ""}
                 </Text>
-                {/* El signo `−` distingue el abono, no el color: en papel en
+                {/* El guion ASCII `-` distingue el abono, no el color: en papel en
                     blanco y negro un verde no se ve (y en pantalla tampoco
                     llegaba al contraste de body — ver StatementLedgerTable). */}
                 <Text style={[styles.celda, styles.cMonto]}>
-                  {m.kind === "abono" ? `−${montoConMoneda(m.amount, moneda)}` : ""}
+                  {m.kind === "abono" ? `-${montoConMoneda(m.amount, moneda)}` : ""}
                 </Text>
                 <Text style={[styles.celdaFuerte, styles.cSaldo]}>
                   {montoConMoneda(m.balance, moneda)}
@@ -226,12 +222,13 @@ export function EstadoDeCuentaDocument({
           </>
         )}
 
-        {ledger.mixedCurrencies ? (
-          <Text style={styles.aviso}>
-            Esta cuenta tiene facturas en más de una moneda. Acá se muestran sólo
-            las de {moneda}; el resto queda fuera de este saldo.
-          </Text>
+        {avisoFueraDelLibro(ledger, "tiene") ? (
+          <Text style={styles.aviso}>{avisoFueraDelLibro(ledger, "tiene")}</Text>
         ) : null}
+
+        {ledger.saldosPorFactura?.map((texto, i) => (
+          <Text key={i} style={styles.aviso}>{texto}</Text>
+        ))}
 
         {notaDeMas ? <Text style={styles.aviso}>{notaDeMas}</Text> : null}
 

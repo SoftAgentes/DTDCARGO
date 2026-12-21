@@ -12,6 +12,9 @@
  * SDD-0531: sin `puedeVerNombres` no se monta el buscador de clientes.
  */
 
+import ejemplos from "./ShipmentExamples.module.css";
+import modales from "./CargaDelEmbarque.module.css";
+
 import { useRef, useState, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { ClientCombobox } from "@/app/studio/_components/ui/ClientCombobox";
@@ -154,7 +157,7 @@ function GrupoWeChat({ shipmentId, grupo, puedeEditar }: { shipmentId: string; g
       </label>
       <input
         id="grupo-wechat"
-        className="studio-input"
+        className={`studio-input ${ejemplos.ejemplo}`}
         value={valor}
         maxLength={MAX_GRUPO}
         onChange={(e) => setValor(e.target.value)}
@@ -218,12 +221,12 @@ function Modal({
   useDialogA11y(panelRef, { onClose, pending, enabled: true });
   return (
     <div
-      className="studio-ficha-embarque-modal-fondo"
+      className={`studio-ficha-embarque-modal-fondo ${modales.fondo}`}
       onClick={(e) => {
         if (e.target === e.currentTarget && !pending) onClose();
       }}
     >
-      <div ref={panelRef} role="dialog" aria-modal="true" aria-labelledby={id} className="studio-ficha-embarque-modal">
+      <div ref={panelRef} role="dialog" aria-modal="true" aria-labelledby={id} tabIndex={-1} className={`studio-ficha-embarque-modal ${modales.panel}`}>
         <h2 id={id} className="studio-display" style={{ fontSize: 18, margin: 0 }}>
           {titulo}
         </h2>
@@ -397,6 +400,20 @@ function CorregirMedidasModal({
   const motivoOk = motivo.trim().length >= 4 && motivo.trim().length <= MAX_MOTIVO;
   const listo = !!previa && previa.outcome === "preview" && motivoOk && !revisando;
 
+  const razonRevision = revisando
+    ? "Espera a que termine la revisión."
+    : noDisponible && !error ? "Esta acción todavía no está disponible." : null;
+  const razonFinal = revisando || (noDisponible && error) ? null
+    : noDisponible ? "Esta acción todavía no está disponible."
+    : !previa ? "Primero revisa el cambio para corregir las medidas."
+    : previa.outcome !== "preview" ? "Resuelve los bloqueos indicados antes de corregir las medidas."
+    : !motivoOk ? "Para corregir las medidas, escribe un motivo de 4 a 1000 caracteres." : null;
+  const descripcionRevision = noDisponible && error ? "corregir-error"
+    : razonRevision ? "corregir-revision-razon" : undefined;
+  const descripcionFinal = revisando ? "corregir-revision-razon"
+    : noDisponible && error ? "corregir-error"
+    : razonFinal ? "corregir-final-razon" : undefined;
+
   return (
     <Modal titulo="Corregir medidas" id="corregir-medidas-titulo" pending={revisando} onClose={onClose}>
       <p className="studio-ficha-embarque-carga-nota" style={{ margin: 0 }}>
@@ -413,13 +430,18 @@ function CorregirMedidasModal({
           className="studio-btn studio-btn-dark studio-btn-sm"
           onClick={revisar}
           disabled={revisando || noDisponible}
+          aria-describedby={descripcionRevision}
         >
           {revisando ? "Revisando…" : "Revisar el cambio"}
         </button>
       )}
 
+      {razonRevision && (
+        <p id="corregir-revision-razon" className={`studio-ficha-embarque-carga-nota ${modales.razonAccion}`}>{razonRevision}</p>
+      )}
+
       {error && (
-        <Aviso tono={noDisponible ? "info" : "error"} compacto>
+        <Aviso id="corregir-error" tono={noDisponible ? "info" : "error"} compacto>
           {error}
         </Aviso>
       )}
@@ -449,6 +471,7 @@ function CorregirMedidasModal({
           loadingLabel="Corrigiendo…"
           successLabel={null}
           disabled={!listo}
+          aria-describedby={descripcionFinal}
           onAction={async () => {
             const res = await correctShipmentMeasures(shipmentId, enContenedor ? medidas : { ...medidas, boxes: null }, motivo);
             if (!res.ok) return { error: res.error };
@@ -462,6 +485,9 @@ function CorregirMedidasModal({
           }}
           onError={setError}
         />
+        {razonFinal && (
+          <p id="corregir-final-razon" className={`studio-ficha-embarque-carga-nota ${modales.razonAccion}`}>{razonFinal}</p>
+        )}
       </div>
     </Modal>
   );
@@ -505,6 +531,27 @@ function PartirEmbarqueModal({
   const motivoOk = motivo.trim().length >= 4 && motivo.trim().length <= MAX_MOTIVO;
   const listo = !!previa && previa.outcome === "preview" && motivoOk && !revisando;
   const p = previa?.parts;
+
+  const faltantes = [
+    !cliente && "el cliente de la lista",
+    parte.boxes == null && "las cajas",
+    parte.cbm == null && "el CBM",
+    parte.weightKg == null && "el peso en kg",
+  ].filter(Boolean);
+  const razonRevision = revisando ? "Espera a que termine la revisión."
+    : noDisponible && error ? null
+    : noDisponible ? "Esta acción todavía no está disponible."
+    : !completo ? `Para revisar las dos partes, completa: ${faltantes.join(", ")}.` : null;
+  const razonFinal = revisando || (noDisponible && error) ? null
+    : noDisponible ? "Esta acción todavía no está disponible."
+    : !previa ? "Primero revisa las dos partes para partir el embarque."
+    : previa.outcome !== "preview" ? "Resuelve los bloqueos indicados antes de partir el embarque."
+    : !motivoOk ? "Para partir el embarque, escribe un motivo de 4 a 1000 caracteres." : null;
+  const descripcionRevision = noDisponible && error ? "partir-error"
+    : razonRevision ? "partir-revision-razon" : undefined;
+  const descripcionFinal = revisando ? "partir-revision-razon"
+    : noDisponible && error ? "partir-error"
+    : razonFinal ? "partir-final-razon" : undefined;
 
   return (
     <Modal titulo="Partir embarque" id="partir-titulo" pending={revisando} onClose={onClose}>
@@ -552,13 +599,18 @@ function PartirEmbarqueModal({
           className="studio-btn studio-btn-dark studio-btn-sm"
           onClick={revisar}
           disabled={!completo || revisando || noDisponible}
+          aria-describedby={descripcionRevision}
         >
           {revisando ? "Revisando…" : "Revisar las dos partes"}
         </button>
       )}
 
+      {razonRevision && (
+        <p id="partir-revision-razon" className={`studio-ficha-embarque-carga-nota ${modales.razonAccion}`}>{razonRevision}</p>
+      )}
+
       {error && (
-        <Aviso tono={noDisponible ? "info" : "error"} compacto>
+        <Aviso id="partir-error" tono={noDisponible ? "info" : "error"} compacto>
           {error}
         </Aviso>
       )}
@@ -588,6 +640,7 @@ function PartirEmbarqueModal({
           loadingLabel="Partiendo…"
           successLabel={null}
           disabled={!listo}
+          aria-describedby={descripcionFinal}
           onAction={async () => {
             if (!cliente) return { error: "Elige un cliente de la lista." };
             const res = await splitShipment(shipmentId, cliente.id, parte, motivo);
@@ -606,6 +659,9 @@ function PartirEmbarqueModal({
           }}
           onError={setError}
         />
+        {razonFinal && (
+          <p id="partir-final-razon" className={`studio-ficha-embarque-carga-nota ${modales.razonAccion}`}>{razonFinal}</p>
+        )}
       </div>
     </Modal>
   );

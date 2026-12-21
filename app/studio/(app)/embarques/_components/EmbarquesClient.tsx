@@ -8,7 +8,7 @@
  *   Filtros «Contenedor» (número DTD o ISO) y «Cliente» (nombre o Shipping
  *   Mark). Si no se pudieron leer los contenedores, se dice y se agrupa sólo
  *   por cliente.
- * - Tabs: Todos / Activos / Entregados / Con alertas (con counts)
+ * - Tabs: En camino / Entregados / Con alerta (con counts)
  * - Toolbar: search por client_name, MARKBOX, code, ruta
  * - Tabla acordeón agrupada por cliente
  * - Click en row hijo abre ShipmentDetailDrawer
@@ -29,9 +29,13 @@
  *   total en color lleva a la factura o a la pre-orden en Facturación.
  */
 
+import { fmtNumero } from "@/lib/shared/cifras";
 import { formatCbm } from "@/lib/shared/cbm";
 import Link from "next/link";
-import { useEffect, useMemo, useState, useTransition, type ReactNode } from "react";
+import { TableFrame } from "@/app/studio/_components/ui/DataTable";
+import "./embarques-grupos.css";
+import { EncabezadoPagina } from "@/app/studio/_components/ui/EncabezadoPagina";
+import { useEffect, useId, useMemo, useState, useTransition, type ReactNode } from "react";
 import {
   contarPorPestana,
   filtrarPorPestana,
@@ -53,6 +57,7 @@ import { EmptyState } from "@/app/studio/_components/ui/EmptyState";
 import { Icon } from "@/app/studio/_components/icons";
 import { ShipmentDetailDrawer } from "./ShipmentDetailDrawer";
 import { esSinCliente } from "../../tracking/[id]/_components/ClienteDelEmbarque";
+import { AsignarClienteDialog, type EmbarqueEnCola } from "../../tracking/[id]/_components/AsignarClienteDialog";
 import { estadoDeCajas, type CajasDeEnvio } from "@/lib/studio/cajas-por-proveedor";
 import { AdjuntosConteo } from "@/app/studio/_components/documents/AdjuntosConteo";
 import {
@@ -154,6 +159,7 @@ export function EmbarquesClient({
   tope,
   cajasPorEnvio,
   pestanaInicial = PESTANA_POR_DEFECTO,
+  asignarCliente = false,
 }: {
   shipments: ShipmentListRow[];
   /**
@@ -187,8 +193,14 @@ export function EmbarquesClient({
    * `null` = no se pudo leer (el panel lo dice); `undefined` = no se pidió.
    */
   cajasPorEnvio?: Record<string, CajasDeEnvio> | null;
-  /** SDD-0682 §2.5: pestaña con la que abre. La pantalla real abre en «Activos». */
+  /** SDD-0682 §2.5: pestaña con la que abre. La pantalla real abre en «En camino». */
   pestanaInicial?: Tab;
+  /**
+   * Asignación rápida: quien mira tiene `reassign_shipment_owner` y ve nombres
+   * de clientes. «Asignar cliente» abre la ventana flotante en la misma lista.
+   * Si no, la fila sigue llevando al panel «Cliente del embarque».
+   */
+  asignarCliente?: boolean;
 }) {
   const [seleccion, setSeleccion] = useState<Set<string>>(() => new Set());
   // SDD-0560: el embarque cuyo asistente de borrado está abierto.
@@ -265,6 +277,18 @@ export function EmbarquesClient({
   const [serviceFilter, setServiceFilter] = useState<ServiceFilter>("all");
   const [filtroAdjuntos, setFiltroAdjuntos] = useState<FiltroAdjuntos>("todos");
   const [drawerShipmentId, setDrawerShipmentId] = useState<string | null>(null);
+  // Asignación rápida: el embarque elegido primero y después los demás en DTD-0000.
+  const [colaAsignar, setColaAsignar] = useState<EmbarqueEnCola[] | null>(null);
+  const abrirAsignar = asignarCliente
+    ? (id: string) => {
+        const sinDueno = shipments
+          .filter((x) => x.id && esSinCliente(x.client_markbox))
+          .map((x) => ({ id: x.id, code: x.code }));
+        const i = sinDueno.findIndex((x) => x.id === id);
+        if (i < 0) return;
+        setColaAsignar([...sinDueno.slice(i), ...sinDueno.slice(0, i)]);
+      }
+    : undefined;
 
   // Counts globales para los tabs (sin search aplicado)
   const tabCounts = useMemo(() => contarPorPestana(shipments), [shipments]);
@@ -331,8 +355,7 @@ export function EmbarquesClient({
   const [abiertos, setAbiertos] = useState<Set<string>>(() => new Set<string>());
 
   const allExpanded =
-    expanded.size === groupedFiltered.length &&
-    (grupos === null || abiertos.size === grupos.length);
+    expanded.size === groupedFiltered.length;
   const defaultExpandKey = useMemo(() => {
     if (!grupos) {
       return groupedFiltered.length < 3
@@ -347,13 +370,13 @@ export function EmbarquesClient({
     }
     return porDefecto;
   }, [grupos, groupedFiltered, hayFiltroTexto]);
-  // Un solo contenedor, o un filtro de texto, los abre; si son varios, cerrados.
+  // Un resultado abre su detalle. Con varios se compara primero la lista.
   const defaultAbiertos = useMemo(
     () =>
       new Set<string>(
-        grupos && (grupos.length === 1 || hayFiltroTexto) ? grupos.map((g) => g.key) : [],
+        grupos && grupos.length === 1 ? grupos.map((g) => g.key) : [],
       ),
-    [grupos, hayFiltroTexto],
+    [grupos],
   );
 
   // Si el set de grupos cambia (filtros o tab), aplicar defaults una vez
@@ -368,12 +391,7 @@ export function EmbarquesClient({
   }
 
   const toggleContenedor = (key: string) => {
-    setAbiertos((prev) => {
-      const next = new Set(prev);
-      if (next.has(key)) next.delete(key);
-      else next.add(key);
-      return next;
-    });
+    setAbiertos(prev => prev.has(key) ? new Set<string>() : new Set([key]));
   };
 
   /**
@@ -388,7 +406,8 @@ export function EmbarquesClient({
     setExpanded((prev) => new Set(prev).add(c.groupKey));
     requestAnimationFrame(() => {
       const bloque = document.getElementById(idDeCliente(c.groupKey));
-      bloque?.scrollIntoView({ behavior: "smooth", block: "start" });
+      const panel = bloque?.closest(".emb-panel");
+      if (bloque && panel) panel.scrollTop += bloque.getBoundingClientRect().top - panel.getBoundingClientRect().top;
       bloque?.querySelector<HTMLButtonElement>("button")?.focus({ preventScroll: true });
     });
   };
@@ -404,7 +423,6 @@ export function EmbarquesClient({
 
   const expandAll = () => {
     setExpanded(new Set(groupedFiltered.map((g) => g.groupKey)));
-    if (grupos) setAbiertos(new Set(grupos.map((g) => g.key)));
   };
   const collapseAll = () => {
     setExpanded(new Set());
@@ -418,42 +436,24 @@ export function EmbarquesClient({
   return (
     <div style={{ maxWidth: 1280 }}>
       {/* Header */}
-      <div style={{ marginBottom: "var(--s-6)" }}>
-        <span className="studio-eyebrow">Operación comercial</span>
-        <h1
-          className="studio-display"
-          style={{ fontSize: 30, margin: "var(--s-2) 0 var(--s-2)", color: "var(--ink)" }}
-        >
-          Embarques.
-        </h1>
-        <p
-          style={{
-            font: "400 13px/1.4 var(--f-sans)",
-            color: "var(--ink-soft)",
-            margin: 0,
-            maxWidth: "62ch",
-          }}
-        >
-          Primero el contenedor, después el cliente y después sus embarques.
-          Para cambiar estado, editar campos o cancelar, abre el detalle e
-          ingresa al Tracking.
-        </p>
-      </div>
+      <EncabezadoPagina
+        eyebrow="Operación comercial"
+        titulo="Embarques."
+        subtitulo="Abre un contenedor para consultar sus clientes y envíos."
+      />
 
       {/* Tabs */}
       <div
         role="group"
         aria-label="Embarques por estado"
-        className="studio-tabs"
+        className="studio-tabs emb-estados"
         style={{ marginBottom: "var(--s-4)" }}
       >
         {(
           [
-            { value: "active", label: "Activos", count: tabCounts.active },
             { value: "camino", label: "En camino", count: tabCounts.camino },
             { value: "delivered", label: "Entregados", count: tabCounts.delivered },
-            { value: "alerts", label: "Con alertas", count: tabCounts.alerts },
-            { value: "all", label: "Todos", count: tabCounts.all },
+            { value: "alerts", label: "Con alerta", count: tabCounts.alerts },
           ] as { value: Tab; label: string; count: number }[]
         ).map((t) => {
           const active = tab === t.value;
@@ -500,7 +500,7 @@ export function EmbarquesClient({
               id="emb-cont"
               type="search"
               className="studio-input studio-input-mono"
-              placeholder="Nº DTD (1-4 cifras) o ISO"
+              placeholder="Nº DTD o ISO" title="Número DTD de 1 a 4 cifras o código ISO"
               value={qContenedor}
               onChange={(e) => setQContenedor(e.target.value)}
             />
@@ -517,7 +517,7 @@ export function EmbarquesClient({
             id="emb-cli"
             type="search"
             className="studio-input"
-            placeholder="Nombre o Shipping Mark"
+            placeholder="Shipping Mark" title="Nombre o Shipping Mark"
             value={qCliente}
             onChange={(e) => setQCliente(e.target.value)}
           />
@@ -581,7 +581,17 @@ export function EmbarquesClient({
             </select>
           </div>
         )}
-        {groupedFiltered.length > 0 && (
+        <div className="emb-toolbar-alcance">
+          <label className="studio-label" htmlFor="emb-alcance">Alcance</label>
+          <select id="emb-alcance" className="studio-input"
+            value={tab === "active" || tab === "all" ? tab : "vista"}
+            onChange={(e) => setTab(e.target.value === "vista" ? "camino" : e.target.value as Tab)}>
+            <option value="vista">Por pestaña</option>
+            <option value="active">Origen y destino ({tabCounts.active})</option>
+            <option value="all">Todos los estados ({tabCounts.all})</option>
+          </select>
+        </div>
+        {!grupos && groupedFiltered.length > 0 && (
           <button
             type="button"
             className="studio-btn studio-btn-ghost studio-btn-sm emb-toolbar-toggle"
@@ -593,14 +603,76 @@ export function EmbarquesClient({
       </div>
       {/* Responsive: mobile-first stack del toolbar + header del grupo */}
       <style>{`
+        /* El Shipping Mark es el enlace a la ficha del cliente: va a la
+           derecha, siempre a la misma altura. Lleva a otra pantalla por sí
+           solo, así que va en azul con subrayado fino (BD-076, regla 6).
+           No baja de 32 px, ni de 44 px en pantallas táctiles angostas. */
+        .emb-ficha-link {
+          display: inline-flex;
+          align-items: center;
+          gap: var(--s-1);
+          flex-shrink: 0;
+          min-height: 32px;
+          padding: 0 var(--s-2);
+          border-radius: var(--r-sm);
+          font: 700 11px/1 var(--f-mono);
+          letter-spacing: 0.02em;
+          color: var(--accion-text);
+          text-decoration: underline;
+          text-decoration-thickness: 1px;
+          text-underline-offset: 3px;
+          white-space: nowrap;
+          transition: background var(--dur-fast) var(--ease);
+        }
+        .emb-ficha-link > span { display: inline-flex; }
+        /* Tinte al 8 % de --accion, no --accion-tint: sobre --bg-elevated el
+           14 % del tema oscuro deja el texto en 4,29:1; al 8 % da 4,79:1 en
+           oscuro y 5,96:1 en claro (misma medida que .mention-chip). */
+        .emb-ficha-link:hover { background: color-mix(in srgb, var(--accion) 8%, transparent); }
+        .emb-ficha-link:focus-visible { outline: 2px solid var(--accion); outline-offset: -2px; }
+        .emb-cliente-celda {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: var(--s-3);
+        }
+        .emb-group-fila {
+          display: flex;
+          align-items: center;
+          transition: background var(--dur-fast) var(--ease);
+        }
+        .emb-group-fila:hover, .emb-group-fila[data-abierto="true"] { background: var(--bg-elevated); }
+        .emb-group-fila > .emb-ficha-link { margin-right: var(--s-3); }
         @media (max-width: 640px) {
-          .emb-toolbar-cont,
-          .emb-toolbar-cli,
-          .emb-toolbar-search,
-          .emb-toolbar-svc,
-          .emb-toolbar-adj {
-            flex: 1 1 100% !important;
+          .emb-ficha-link { min-height: 44px; }
+          .emb-group-fila { flex-wrap: wrap; }
+          .emb-group-fila > .emb-group-header { flex-basis: 100% !important; }
+          .emb-group-fila > .emb-ficha-link { margin: 0 0 var(--s-2) 48px; }
+        }
+        @media (max-width: 640px) {
+          .studio-tabs.emb-estados {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0,1fr));
+            width: 100%;
+          }
+          .emb-estados .studio-tab {
+            flex-direction: column;
+            gap: var(--s-1);
+            padding: var(--s-2) 0;
+            min-width: 0;
+            white-space: normal;
+          }
+          .emb-toolbar-search, .emb-toolbar-alcance,
+          .emb-toolbar-svc, .emb-toolbar-adj {
+            flex: 1 1 44% !important;
             min-width: 0 !important;
+          }
+          .emb-toolbar input, .emb-toolbar select { width: 100%; min-width: 0; }
+          .emb-toolbar-cont, .emb-toolbar-cli { flex: 1 1 44% !important; min-width: 0 !important; }
+          .emb-toolbar-search { flex-basis: 100% !important; }
+          /* Una fila para códigos largos en pantallas muy angostas. */
+          @media (max-width: 350px) {
+            .emb-toolbar-cont, .emb-toolbar-cli { flex-basis: 100% !important; }
           }
           .emb-toolbar-toggle {
             align-self: flex-start;
@@ -733,6 +805,7 @@ export function EmbarquesClient({
               expanded={expanded}
               toggleGroup={toggleGroup}
               onRowClick={(id) => setDrawerShipmentId(id)}
+              onAsignarCliente={abrirAsignar}
               adjuntos={adjuntos ?? null}
               seleccionable={seleccionable}
             />
@@ -744,6 +817,7 @@ export function EmbarquesClient({
           expanded={expanded}
           toggleGroup={toggleGroup}
           onRowClick={(id) => setDrawerShipmentId(id)}
+          onAsignarCliente={abrirAsignar}
           adjuntos={adjuntos ?? null}
           seleccionable={seleccionable}
         />
@@ -755,6 +829,10 @@ export function EmbarquesClient({
           cajas={estadoDeCajas(cajasPorEnvio, selectedShipment.id)}
           onClose={() => setDrawerShipmentId(null)}
         />
+      )}
+
+      {colaAsignar && (
+        <AsignarClienteDialog cola={colaAsignar} sinCliente onClose={() => setColaAsignar(null)} />
       )}
 
       {seleccionable && (elegidos.length > 0 || consultados.length > 0) && (
@@ -1042,12 +1120,17 @@ function ListaDeContenedores({
   onAbrirCliente: (c: ClienteDeContenedor) => void;
   renderClientes: (g: GrupoContenedor) => ReactNode;
 }) {
+  const [vistas, setVistas] = useState<Record<string, string>>({});
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "var(--s-3)" }}>
       {grupos.map((g) => {
         const abierto = abiertos.has(g.key);
         const c = g.contenedor;
         const estado = c ? CONTAINER_STATUS[c.status as ContainerStatus] : undefined;
+        const puedeFacturar = c && facturacion?.estado === "lista" && facturacion.contenedores.includes(c.id);
+        const opciones = puedeFacturar ? ["Clientes", "Envíos", "Facturación"] : ["Clientes", "Envíos"];
+        const vista = !c ? "Envíos" : opciones.includes(vistas[g.key]) ? vistas[g.key] : "Clientes";
+        const cambiarVista = (nombre: string) => setVistas(prev => ({ ...prev, [g.key]: nombre }));
         const cuerpoId = `emb-cont-${g.key}`;
         const nClientes = g.clientes.length;
         // SDD-0689: el dinero del encabezado solo llega a quien ve Facturación (la página decide).
@@ -1069,6 +1152,8 @@ function ListaDeContenedores({
             }}
           >
             <div
+              className="emb-cont-heading-row"
+              data-reserva-monto={!c && dinero ? "true" : undefined}
               style={{
                 display: "flex",
                 alignItems: "center",
@@ -1117,12 +1202,25 @@ function ListaDeContenedores({
                     <span
                       style={{
                         font: "700 12px/1 var(--f-mono)",
+                        overflowWrap: "anywhere",
                         color: "var(--ink)",
                         letterSpacing: "0.02em",
                       }}
                     >
                       {c.containerNo}
                     </span>
+                  )}
+                  {facturado && (
+                    <span data-testid="encabezado-facturado">
+                      <Badge tone="success" size="sm">
+                        Facturado
+                      </Badge>
+                    </span>
+                  )}
+                  {g.alertas > 0 && (
+                    <Badge tone="danger" size="sm">
+                      {g.alertas} alerta{g.alertas === 1 ? "" : "s"}
+                    </Badge>
                   )}
                   {estado && (
                     <Badge tone={estado.tone} size="sm">
@@ -1150,55 +1248,12 @@ function ListaDeContenedores({
                   </span>
                 )}
               </span>
-              <span
-                style={{
-                  display: "inline-flex",
-                  gap: "var(--s-2)",
-                  alignItems: "center",
-                  flexWrap: "wrap",
-                  justifyContent: "flex-end",
-                }}
-              >
-                {facturado && (
-                  <span data-testid="encabezado-facturado">
-                    <Badge tone="success" size="sm">
-                      Facturado
-                    </Badge>
-                  </span>
-                )}
-                {g.alertas > 0 && (
-                  <Badge tone="danger" size="sm">
-                    {g.alertas} alerta{g.alertas === 1 ? "" : "s"}
-                  </Badge>
-                )}
-                <Badge tone="neutral" size="sm">
-                  {nClientes} {nClientes === 1 ? "cliente" : "clientes"}
-                </Badge>
-                <Badge tone="neutral" size="sm">
-                  {g.embarques} {g.embarques === 1 ? "envío" : "envíos"}
-                </Badge>
-                {g.cajas != null && (
-                  <Badge tone="neutral" size="sm">
-                    {textoCajas(g.cajas)}
-                  </Badge>
-                )}
-                {c && (
-                  <Badge tone="neutral" size="sm">
-                    {g.completo.enviosSinPeso === g.completo.envios.length
-                      ? "Sin peso"
-                      : textoPeso(g.completo.pesoKg)}
-                  </Badge>
-                )}
-                <span
-                  style={{
-                    font: "600 11.5px/1 var(--f-mono)",
-                    color: "var(--ink-soft)",
-                    minWidth: 80,
-                    textAlign: "right",
-                  }}
-                >
-                  {formatCbm(g.totalCbm)} m³
-                </span>
+              <span className="emb-metricas">
+                <span>{fmtNumero(nClientes)} {nClientes === 1 ? "cliente" : "clientes"}</span>
+                <span>{fmtNumero(g.embarques)} {g.embarques === 1 ? "envío" : "envíos"}</span>
+                <span>{g.cajas == null ? "— cajas" : textoCajas(g.cajas)}</span>
+                <span>{g.completo.enviosSinPeso === g.completo.envios.length ? "Sin peso" : textoPeso(g.completo.pesoKg)}</span>
+                <span>{formatCbm(g.totalCbm)} m³</span>
               </span>
             </button>
             {c && dinero && (
@@ -1221,19 +1276,30 @@ function ListaDeContenedores({
                 }}
               >
                 {c && (
-                  <>
-                    <FranjaDeTotales grupo={g} montos={montos} />
-                    <DetallePorCliente grupo={g} montos={montos} onAbrirCliente={onAbrirCliente} />
-                    {facturacion?.estado === "lista" && facturacion.contenedores.includes(c.id) && (
-                      <FacturarContenedor
-                        grupo={g}
-                        facturados={facturacion.facturados[c.id] ?? {}}
-                        preordenes={preordenesDeGrupo(g, montos)}
-                      />
-                    )}
-                  </>
+                  <div className="studio-tabs" role="group" aria-label={`Vista de ${g.nombre}`}>
+                    {opciones.map(nombre => (
+                      <button key={nombre} type="button" className="studio-tab"
+                        aria-pressed={vista === nombre} data-activa={vista === nombre ? "true" : undefined}
+                        onClick={() => cambiarVista(nombre)}>{nombre}</button>
+                    ))}
+                  </div>
                 )}
-                {renderClientes(g)}
+                <div key={vista} className="emb-panel" role="region" aria-label={`${vista} de ${g.nombre}`} tabIndex={0}>
+                  {vista === "Clientes" && (
+                    <>
+                      <FranjaDeTotales grupo={g} montos={montos} />
+                      <DetallePorCliente grupo={g} montos={montos} onAbrirCliente={cliente => {
+                        if (cliente.shipments.length > 1) cambiarVista("Envíos");
+                        onAbrirCliente(cliente);
+                      }} />
+                    </>
+                  )}
+                  {vista === "Facturación" && c && facturacion?.estado === "lista" && (
+                    <FacturarContenedor grupo={g} facturados={facturacion.facturados[c.id] ?? {}}
+                      preordenes={preordenesDeGrupo(g, montos)} />
+                  )}
+                  {vista === "Envíos" && renderClientes(g)}
+                </div>
               </div>
             )}
           </section>
@@ -1241,6 +1307,20 @@ function ListaDeContenedores({
       })}
       <style>{`
         .emb-cont-header { background: transparent; }
+        .emb-panel { max-height: 56dvh; overflow: auto; display: grid; grid-template-columns: minmax(0,1fr); gap: var(--s-3); }
+        .emb-cont-heading-row { container-type: inline-size; }
+        .emb-cont-heading-row > [data-testid="total-sin-facturar"] { flex: 0 0 252px; }
+        @media (min-width: 641px) {
+          .emb-cont-heading-row[data-reserva-monto]::after { content: ""; flex: 0 0 252px; }
+        }
+        .emb-metricas { display: grid; grid-template-columns: 90px 86px 90px 112px 98px;
+          align-items: center; justify-items: end; gap: var(--s-1); font-variant-numeric: tabular-nums;
+          font-family: var(--f-sans); font-size: var(--t-cuerpo-compacto); font-weight: 700; color: var(--ink); }
+        .emb-metricas > span { white-space: nowrap; }
+        @container (max-width: 1080px) {
+          .emb-cont-header { grid-template-columns: 20px minmax(0,1fr) !important; }
+          .emb-metricas { grid-column: 2; justify-items: end; grid-template-columns: repeat(auto-fit,minmax(min(108px,100%),1fr)); }
+        }
         .emb-cont-header:hover { background: var(--bg-elevated); }
         .emb-cliente-link { all: unset; cursor: pointer; border-radius: var(--r-sm); }
         .emb-doc-link { color: var(--accion-text); font-weight: 700; text-decoration: none; border-radius: var(--r-sm); }
@@ -1253,6 +1333,15 @@ function ListaDeContenedores({
         /* La tarjeta recorta lo que sale (overflow hidden): el foco va adentro. */
         .emb-cont-header:focus-visible { outline-offset: -3px; }
         @media (max-width: 640px) {
+          .emb-cont-heading-row {
+            flex-direction: column;
+          }
+          .emb-cont-heading-row > [data-testid="total-sin-facturar"] {
+            align-self: stretch;
+            flex-basis: auto;
+            flex-wrap: wrap;
+            padding: var(--s-2) var(--s-5);
+          }
           .emb-cont-header {
             grid-template-columns: 24px minmax(0, 1fr) !important;
           }
@@ -1387,17 +1476,17 @@ function idDeCliente(groupKey: string): string {
 
 /** SDD-0661: «1 caja» · «1.234 cajas». */
 function textoCajas(n: number): string {
-  return `${n.toLocaleString("es-VE")} ${n === 1 ? "caja" : "cajas"}`;
+  return `${fmtNumero(n)} ${n === 1 ? "caja" : "cajas"}`;
 }
 
 /** SDD-0661: cajas recibidas; sin recepción, «Sin recepción» (decisión de Sam: nunca 0). */
 function textoRecibidas(n: number | null): string {
-  return n == null ? "Sin recepción" : n.toLocaleString("es-VE");
+  return n == null ? "Sin recepción" : fmtNumero(n);
 }
 
 /** SDD-0665: «1.234,5 kg». */
 function textoPeso(kg: number): string {
-  return `${kg.toLocaleString("es-VE", { maximumFractionDigits: 2 })} kg`;
+  return `${fmtNumero(kg)} kg`;
 }
 
 /** SDD-0665: el peso de un cliente; si ninguno de sus envíos lo tiene, «Sin peso» (no 0). */
@@ -1450,8 +1539,8 @@ function FranjaDeTotales({
   const total =
     montos?.estado === "lista" ? sumarMontos(grupo.completo.envios, montos.porEmbarque) : null;
   const fichas: { etiqueta: string; valor: string; dinero?: boolean; detalle?: string }[] = [
-    { etiqueta: "Clientes", valor: grupo.clientes.length.toLocaleString("es-VE") },
-    { etiqueta: "Cajas", valor: (grupo.cajas ?? 0).toLocaleString("es-VE") },
+    { etiqueta: "Clientes", valor: fmtNumero(grupo.clientes.length) },
+    { etiqueta: "Cajas", valor: fmtNumero(grupo.cajas ?? 0) },
     { etiqueta: "Cajas recibidas", valor: textoRecibidas(grupo.recibidas) },
     { etiqueta: "CBM total", valor: `${formatCbm(grupo.totalCbm)} m³` },
     {
@@ -1662,38 +1751,30 @@ function DetallePorCliente({
                   whiteSpace: "normal",
                 }}
               >
-                <button
-                  type="button"
-                  className="emb-cliente-link"
-                  onClick={() => onAbrirCliente(c)}
-                  title={c.shipments.length === 1 ? "Abrir la ficha del embarque" : "Ver sus embarques"}
-                >
-                  {c.clientName}
+                <span className="emb-cliente-celda">
+                  <button
+                    type="button"
+                    className="emb-cliente-link"
+                    onClick={() => onAbrirCliente(c)}
+                    title={c.shipments.length === 1 ? "Abrir la ficha del embarque" : "Ver sus embarques"}
+                  >
+                    {c.clientName}
+                  </button>
                   {c.clientMarkbox && (
-                    <span
-                      style={{
-                        marginLeft: "var(--s-2)",
-                        font: "700 11px/1 var(--f-mono)",
-                        color: "var(--ink)",
-                      }}
-                    >
+                    <Link href={`/studio/embarques/ficha-cliente/${encodeURIComponent(c.clientMarkbox)}`}
+                      scroll={false}
+                      onClick={(event) => event.currentTarget.focus({ preventScroll: true })}
+                      className="emb-ficha-link"
+                      title="Ver ficha del cliente"
+                      aria-label={`Ver ficha de ${c.clientName} · ${c.clientMarkbox}`}>
                       {c.clientMarkbox}
-                    </span>
+                      <span aria-hidden="true">{Icon.chevR(11)}</span>
+                    </Link>
                   )}
-                </button>
-                {c.clientMarkbox && (
-                  <Link href={`/studio/embarques/ficha-cliente/${encodeURIComponent(c.clientMarkbox)}`}
-                    scroll={false}
-                    onClick={(event) => event.currentTarget.focus({ preventScroll: true })}
-                    className="studio-btn studio-btn-ghost"
-                    style={{ minHeight: 44 }}
-                    aria-label={`Ver ficha de ${c.clientName} · ${c.clientMarkbox}`}>
-                    Ver ficha
-                  </Link>
-                )}
+                </span>
               </th>
-              <td style={TD_DETALLE}>{c.stats.count.toLocaleString("es-VE")}</td>
-              <td style={TD_DETALLE}>{(c.cajas ?? 0).toLocaleString("es-VE")}</td>
+              <td style={TD_DETALLE}>{fmtNumero(c.stats.count)}</td>
+              <td style={TD_DETALLE}>{fmtNumero(c.cajas ?? 0)}</td>
               <td style={TD_DETALLE}>{textoRecibidas(c.recibidas)}</td>
               <td style={TD_DETALLE}>{formatCbm(c.stats.totalCbm)}</td>
               <td style={TD_DETALLE}>{textoPesoCliente(c)}</td>
@@ -1715,8 +1796,8 @@ function DetallePorCliente({
             >
               Total del contenedor
             </th>
-            <td style={PIE_DETALLE}>{grupo.embarques.toLocaleString("es-VE")}</td>
-            <td style={PIE_DETALLE}>{(grupo.cajas ?? 0).toLocaleString("es-VE")}</td>
+            <td style={PIE_DETALLE}>{fmtNumero(grupo.embarques)}</td>
+            <td style={PIE_DETALLE}>{fmtNumero(grupo.cajas ?? 0)}</td>
             <td style={PIE_DETALLE}>{textoRecibidas(grupo.recibidas)}</td>
             <td style={PIE_DETALLE}>{formatCbm(grupo.totalCbm)}</td>
             <td style={PIE_DETALLE}>
@@ -1743,6 +1824,7 @@ function GroupedTable({
   expanded,
   toggleGroup,
   onRowClick,
+  onAsignarCliente,
   adjuntos,
   seleccionable,
 }: {
@@ -1751,21 +1833,14 @@ function GroupedTable({
   expanded: Set<string>;
   toggleGroup: (key: string) => void;
   onRowClick: (shipmentId: string) => void;
+  /** Asignación rápida: abre la ventana flotante. Sin ella, la fila enlaza al panel. */
+  onAsignarCliente?: (shipmentId: string) => void;
   adjuntos: ConteosPorId<ConteoEmbarque>;
   /** SDD-0522: `null` = sin casillas (quien mira no puede eliminar). */
   seleccionable: Seleccionable | null;
 }) {
-  // SDD-0507: «Adjuntos» va antes de «Creado», sólo si se pudo contar.
-  const columnas =
-    adjuntos === null
-      ? "24px 150px minmax(160px, 1fr) 130px 130px 190px 70px 90px"
-      : "24px 150px minmax(160px, 1fr) 130px 130px 190px 70px 96px 90px";
-  // SDD-0522 / SDD-0710: la fila es [casilla | datos]. Los datos usan las
-  // mismas columnas sin la primera, así el encabezado y las filas no se
-  // desalinean. Ya no hay columna de «Abrir»: el código abre el detalle y la
-  // insignia «Rastrear» vive junto a la barra de progreso.
-  const columnasDatos = columnas.replace(/^24px /, "");
-  const anchoMinimo = adjuntos === null ? 914 : 1020;
+  const groupPrefix = useId();
+  const anchoMinimo = adjuntos === null ? 1098 : 1206;
   return (
     <div
       style={{
@@ -1773,10 +1848,12 @@ function GroupedTable({
         border: "1px solid var(--border)",
         borderRadius: "var(--r-lg)",
         overflow: "hidden",
+        minWidth: 0,
       }}
     >
       {groups.map((group, gi) => {
         const isOpen = expanded.has(group.groupKey);
+        const tableId = `${groupPrefix}-${encodeURIComponent(group.groupKey)}`;
         return (
           <div
             key={group.groupKey}
@@ -1790,31 +1867,26 @@ function GroupedTable({
                 Desktop: grid horizontal 4 cols (chev / nombre / badges / m³).
                 Mobile (<640px): areas en 2 filas — nombre arriba, badges+m³
                 en la segunda. Nombre nunca colapsa a 0px gracias a min 0
-                + overflow del wrapper interno. */}
+                + reflujo del nombre y las insignias. */}
+            <div className="emb-group-fila" data-abierto={isOpen}>
             <button
               type="button"
+              aria-expanded={isOpen}
+              aria-controls={isOpen ? tableId : undefined}
               onClick={() => toggleGroup(group.groupKey)}
               className="emb-group-header"
               style={{
-                width: "100%",
+                flex: "1 1 0",
+                minWidth: 0,
                 display: "grid",
                 gridTemplateColumns: "24px minmax(0, 1fr) auto auto",
                 gap: "var(--s-3)",
                 padding: "14px 20px",
-                background: isOpen ? "var(--bg-elevated)" : "transparent",
+                background: "transparent",
                 border: 0,
                 textAlign: "left",
                 cursor: "pointer",
                 alignItems: "center",
-                transition: "background var(--dur-fast) var(--ease)",
-              }}
-              onMouseEnter={(e) => {
-                if (!isOpen)
-                  e.currentTarget.style.background = "var(--bg-elevated)";
-              }}
-              onMouseLeave={(e) => {
-                if (!isOpen)
-                  e.currentTarget.style.background = "transparent";
               }}
             >
               <span
@@ -1833,36 +1905,26 @@ function GroupedTable({
                   alignItems: "baseline",
                   gap: 10,
                   minWidth: 0,
-                  overflow: "hidden",
+                  flexWrap: "wrap",
                 }}
               >
                 <span
                   style={{
                     font: "700 14px/1.2 var(--f-sans)",
                     color: "var(--ink)",
-                    overflow: "hidden",
-                    textOverflow: "ellipsis",
-                    whiteSpace: "nowrap",
+                    overflowWrap: "anywhere",
+
+                    whiteSpace: "normal",
                     minWidth: 0,
                   }}
                 >
                   {group.clientName}
                 </span>
-                {group.clientMarkbox && (
-                  <span
-                    style={{
-                      font: "700 11.5px/1 var(--f-mono)",
-                      color: "var(--ink)",
-                      letterSpacing: "0.02em",
-                    }}
-                  >
-                    {group.clientMarkbox}
-                  </span>
-                )}
               </div>
               <div
                 style={{
                   display: "inline-flex",
+                  flexWrap: "wrap",
                   gap: "var(--s-2)",
                   alignItems: "center",
                 }}
@@ -1899,40 +1961,33 @@ function GroupedTable({
               <Link href={`/studio/embarques/ficha-cliente/${encodeURIComponent(group.clientMarkbox)}`}
                 scroll={false}
                 onClick={(event) => event.currentTarget.focus({ preventScroll: true })}
-                className="studio-btn studio-btn-ghost"
-                style={{ minHeight: 44 }}
+                className="emb-ficha-link"
+                title="Ver ficha del cliente"
                 aria-label={`Ver ficha de ${group.clientName} · ${group.clientMarkbox}`}>
-                Ver ficha de cliente
+                {group.clientMarkbox}
+                <span aria-hidden="true">{Icon.chevR(11)}</span>
               </Link>
             )}
+            </div>
 
             {/* Children rows (cuando isOpen) */}
-            {/* Scroll horizontal aislado: el grid de 8 columnas necesita ~824px
-                mínimo. En mobile (< 824px) scrollea horizontal dentro del
-                contenedor, NO en el body. Body queda contenido. */}
+            {/* Tabla de lectura por cliente; el marco contiene el scroll y el
+                texto auxiliar absoluto. Los controles siguen siendo independientes. */}
             {isOpen && (
-              <div
-                style={{
-                  background: "var(--bg-surface)",
-                  overflowX: "auto",
-                }}
-              >
-                {/* Mini header de columnas */}
-                <div
-                  style={{
-                    display: "grid",
-                    gridTemplateColumns: columnas,
-                    gap: 10,
-                    padding: "var(--s-2) var(--s-5)",
-                    borderTop: "1px solid var(--border)",
-                    font: "700 10.5px/1 var(--f-sans)",
-                    letterSpacing: "0.08em",
-                    textTransform: "uppercase",
-                    color: "var(--ink-soft)",
-                    minWidth: anchoMinimo,
-                  }}
-                >
-                  <span style={{ display: "flex", alignItems: "center" }}>
+              <TableFrame id={tableId} data-embarques-group-frame role="region"
+                aria-label={`Embarques de ${group.clientName}`} tabIndex={0}
+                style={{ minWidth: 0, boxSizing: "border-box", position: "relative" }}>
+                <table className="studio-embarques-grupo-tabla" aria-label={`Embarques de ${group.clientName}`}
+                  style={{ minWidth: anchoMinimo }}>
+                  <colgroup>
+                    <col style={{ width: 48 }} /><col style={{ width: 180 }} /><col style={{ width: 200 }} />
+                    <col data-columna="servicio" style={{ width: 140 }} /><col data-columna="estado" style={{ width: 140 }} /><col style={{ width: 190 }} />
+                    <col style={{ width: 90 }} />{adjuntos !== null && <col style={{ width: 108 }} />}
+                    <col style={{ width: 110 }} />
+                  </colgroup>
+                <thead><tr>
+                  <th scope="col">
+                    <span className="studio-sr-only">Selección</span>
                     {seleccionable && (
                       <CasillaDeGrupo
                         clientName={group.clientName}
@@ -1942,16 +1997,17 @@ function GroupedTable({
                         seleccionable={seleccionable}
                       />
                     )}
-                  </span>
-                  <span>Código</span>
-                  <span>Ruta</span>
-                  <span>Servicio</span>
-                  <span>Estado</span>
-                  <span>Progreso</span>
-                  <span style={{ textAlign: "right" }}>CBM</span>
-                  {adjuntos !== null && <span>Adjuntos</span>}
-                  <span>Creado</span>
-                </div>
+                  </th>
+                  <th scope="col">Código</th>
+                  <th scope="col">Ruta</th>
+                  <th scope="col">Servicio</th>
+                  <th scope="col">Estado</th>
+                  <th scope="col">Progreso</th>
+                  <th scope="col" style={{ textAlign: "right" }}>CBM</th>
+                  {adjuntos !== null && <th scope="col">Adjuntos</th>}
+                  <th scope="col">Creado</th>
+                </tr></thead>
+                <tbody>
                 {group.shipments.map((s) => {
                   const pct = computeProgress(s.status);
                   const svc = SERVICE_LABELS[s.shipment_service];
@@ -1960,19 +2016,17 @@ function GroupedTable({
                   const fondo = elegido ? "color-mix(in srgb, var(--ink) 8%, transparent)" : "transparent";
                   const motivoId = `emb-motivo-${s.id}`;
                   return (
-                    <div
+                    <tr
                       key={s.id}
                       data-row-id={s.code}
+                      onClick={(event) => {
+                        if ((event.target as HTMLElement).closest("[data-fila-datos]")) onRowClick(s.id);
+                      }}
                       style={{
-                        display: "grid",
-                        gridTemplateColumns: "24px minmax(0, 1fr)",
-                        columnGap: 10,
-                        padding: "var(--s-3) var(--s-5)",
                         background: fondo,
                         borderTop: "1px solid var(--border)",
                         alignItems: "center",
                         transition: "background var(--dur-fast) var(--ease)",
-                        minWidth: anchoMinimo,
                       }}
                       onMouseEnter={(e) => {
                         if (!elegido) e.currentTarget.style.background = "var(--bg-elevated)";
@@ -1981,7 +2035,7 @@ function GroupedTable({
                         e.currentTarget.style.background = fondo;
                       }}
                     >
-                      <span style={{ display: "flex", alignItems: "center" }}>
+                      <td>
                         {seleccionable && (
                           <input
                             type="checkbox"
@@ -1998,28 +2052,12 @@ function GroupedTable({
                             }}
                           />
                         )}
-                      </span>
+                      </td>
                       {/* SDD-0710: la fila entera sigue abriendo con el ratón, pero
                           el control de teclado y de lector es el código, que es
                           un botón con aspecto de enlace. La fila no es parada de
                           Tab ni lleva rol: no anida controles dentro de otro. */}
-                      <div
-                        data-fila-datos
-                        onClick={() => onRowClick(s.id)}
-                        style={{
-                          width: "100%",
-                          display: "grid",
-                          gridTemplateColumns: columnasDatos,
-                          gap: 10,
-                          padding: 0,
-                          alignItems: "center",
-                          textAlign: "left",
-                          cursor: "pointer",
-                          color: "inherit",
-                          font: "inherit",
-                        }}
-                      >
-                      <span>
+                      <td data-fila-datos>
                         <button
                           type="button"
                           className="studio-emb-codigo"
@@ -2031,7 +2069,18 @@ function GroupedTable({
                         >
                           {s.code}
                         </button>
-                        {s.id && esSinCliente(s.client_markbox) && (
+                        {s.id && esSinCliente(s.client_markbox) && onAsignarCliente && (
+                          <button type="button" className="studio-emb-rastrear"
+                            style={{ minHeight: 44, background: "transparent", cursor: "pointer" }}
+                            aria-label={`Asignar cliente del embarque ${s.code}`}
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              onAsignarCliente(s.id);
+                            }}>
+                            Asignar cliente
+                          </button>
+                        )}
+                        {s.id && esSinCliente(s.client_markbox) && !onAsignarCliente && (
                           <Link href={s.client_markbox?.trim()
                             ? `/studio/embarques/ficha-cliente/${encodeURIComponent(s.client_markbox.trim())}?embarque=${encodeURIComponent(s.id)}`
                             : `/studio/tracking/${encodeURIComponent(s.id)}`}
@@ -2047,27 +2096,27 @@ function GroupedTable({
                             Asignar cliente
                           </Link>
                         )}
-                        {!s.client_markbox?.trim() && <span>Sin ficha vinculada. Tracking abre en otra pestaña.</span>}
-                      </span>
-                      <span
+                        {!s.client_markbox?.trim() && !onAsignarCliente && <span>Sin ficha vinculada. Tracking abre en otra pestaña.</span>}
+                      </td>
+                      <td data-fila-datos
                         style={{
                           font: "500 12px/1.3 var(--f-sans)",
                           color: "var(--ink-soft)",
-                          overflow: "hidden",
-                          textOverflow: "ellipsis",
-                          whiteSpace: "nowrap",
+                          overflowWrap: "anywhere",
+
+                          whiteSpace: "normal",
                         }}
                       >
                         {s.origin ?? "?"} → {s.destination ?? "?"}
-                      </span>
-                      <span style={{ minWidth: 0 }}>
+                      </td>
+                      <td data-fila-datos style={{ minWidth: 0 }}>
                         <div
                           style={{
                             font: "600 11.5px/1.1 var(--f-sans)",
                             color: "var(--ink)",
-                            overflow: "hidden",
-                            textOverflow: "ellipsis",
-                            whiteSpace: "nowrap",
+                            overflowWrap: "anywhere",
+
+                            whiteSpace: "normal",
                           }}
                         >
                           {svc.primary}
@@ -2078,21 +2127,21 @@ function GroupedTable({
                               font: "500 10px/1.1 var(--f-sans)",
                               color: "var(--ink-soft)",
                               marginTop: 2,
-                              overflow: "hidden",
-                              textOverflow: "ellipsis",
-                              whiteSpace: "nowrap",
+                              overflowWrap: "anywhere",
+
+                              whiteSpace: "normal",
                             }}
                           >
                             {svc.sub}
                           </div>
                         )}
-                      </span>
-                      <span>
+                      </td>
+                      <td data-fila-datos>
                         <Badge tone={statusBadgeTone(s.status)} size="sm">
                           {STATUS_LABELS[s.status]}
                         </Badge>
-                      </span>
-                      <span className="studio-emb-progreso">
+                      </td>
+                      <td data-fila-datos><div className="studio-emb-progreso">
                         <ProgressBar pct={pct} status={s.status} />
                         <Link
                           href={`/studio/tracking/${s.id}`}
@@ -2106,8 +2155,9 @@ function GroupedTable({
                         {motivo !== null && <span role="img" aria-label="No se puede eliminar"
                           aria-describedby={motivoId} title={motivo}
                           style={{ display: "inline-flex", color: "var(--ink-soft)" }}>{Icon.lock(12)}</span>}
-                      </span>
-                      <span
+                        {motivo !== null && <span id={motivoId} className="studio-sr-only">{motivo}</span>}
+                      </div></td>
+                      <td data-fila-datos
                         style={{
                           font: "600 12px/1 var(--f-mono)",
                           color: "var(--ink)",
@@ -2115,26 +2165,26 @@ function GroupedTable({
                         }}
                       >
                         {formatCbm(s.volume_m3)}
-                      </span>
+                      </td>
                       {adjuntos !== null && (
-                        <span>
+                        <td data-fila-datos>
                           <AdjuntosDeEmbarque conteo={adjuntos[s.id]} />
-                        </span>
+                        </td>
                       )}
-                      <span
+                      <td data-fila-datos
                         style={{
                           font: "500 11px/1 var(--f-sans)",
                           color: "var(--ink-soft)",
                         }}
                       >
                         {formatDate(s.created_at)}
-                      </span>
-                      </div>
-                      {motivo !== null && <span id={motivoId} className="studio-sr-only">{motivo}</span>}
-                    </div>
+                      </td>
+
+                    </tr>
                   );
                 })}
-              </div>
+                </tbody></table>
+              </TableFrame>
             )}
           </div>
         );

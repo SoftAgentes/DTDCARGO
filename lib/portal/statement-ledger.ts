@@ -28,6 +28,8 @@
  * se cambia el criterio, esa nota se va con él.
  */
 import type { InvoiceCurrency, PortalInvoiceRow } from "./portal-types";
+import { formatInvoiceAmount } from "./portal-types";
+import { formatoSaldoDeLectura } from "./facturas-en-dolares";
 import {
   esAnulada,
   monedaDominante,
@@ -55,6 +57,8 @@ export type StatementMove = {
 export type StatementVoidedPayment = PagoEnAnulada;
 
 export type StatementLedger = {
+  /** Saldos explícitos por factura y conciliación; no son movimientos contables. */
+  saldosPorFactura?: string[];
   moves: StatementMove[];
   /** Σ total de las facturas NO anuladas de la moneda del ledger. */
   totalCargo: number;
@@ -81,6 +85,11 @@ export type StatementLedger = {
   currency: InvoiceCurrency;
   /** ¿Había facturas vigentes en otras monedas que quedaron fuera? */
   mixedCurrencies: boolean;
+  /**
+   * SDD-0687 §23 · cuántas facturas vigentes quedaron fuera por no tener tasa
+   * para pasarlas a dólares. La pantalla y el PDF lo avisan.
+   */
+  facturasSinTasa: number;
   /**
    * Pagos recibidos en facturas anuladas, de TODAS las monedas, cada uno con la
    * suya. No entran al saldo: se informan aparte.
@@ -128,7 +137,8 @@ export function buildStatementLedger(
   invoices: PortalInvoiceRow[],
 ): StatementLedger {
   const { currency, mixed } = monedaDominante(invoices);
-  const scoped = invoices.filter((inv) => inv.currency === currency);
+  // SDD-0687 §23 · una factura sin tasa no entra en el saldo corrido en dólares.
+  const scoped = invoices.filter((inv) => inv.currency === currency && !inv.sinTasa);
   const vigentes = scoped.filter((inv) => !esAnulada(inv));
 
   const moves: StatementMove[] = [];
@@ -179,6 +189,22 @@ export function buildStatementLedger(
   const sobrepagos = vigentes.reduce((s, inv) => s + sobrepago(inv), 0);
 
   return {
+    saldosPorFactura: invoices.filter((inv) => !esAnulada(inv)).flatMap((inv) => {
+      const saldo = inv.saldoDeLectura;
+      const netoMovimientos = inv.total - inv.paid;
+      // Para conciliar el saldo pendiente, ambos cálculos tienen piso en cero.
+      // El saldo contable conserva el sobrepago y su aviso.
+      const diferencia = saldo?.estado === "convertido" && !inv.sinTasa
+        ? Math.round((Math.max(0, saldo.neto) - Math.max(0, netoMovimientos)) * 100) / 100
+        : 0;
+      if (!saldo || (saldo.estado === "convertido" && diferencia === 0)) return [];
+      return [`Saldo de ${inv.code}: ${formatoSaldoDeLectura(inv)}.` +
+        (diferencia !== 0
+          ? ` Diferencia por redondeo frente al neto de sus movimientos: ${formatInvoiceAmount(diferencia, inv.currency)}. El libro conserva los cargos y abonos convertidos por separado.`
+          : saldo?.estado === "residual"
+            ? " El residual sigue pendiente en la moneda original; no es una factura liquidada."
+            : "")];
+    }),
     moves,
     totalCargo,
     totalAbono,
@@ -186,6 +212,30 @@ export function buildStatementLedger(
     sobrepagos,
     currency,
     mixedCurrencies: mixed,
+    facturasSinTasa: invoices.filter((inv) => inv.sinTasa && !esAnulada(inv)).length,
     voidedPayments: pagosEnAnuladas(invoices),
   };
+}
+
+/**
+ * SDD-0687 §23 · el aviso del libro cuando hay facturas que quedaron fuera:
+ * por no tener tasa o, en datos viejos, por estar en otra moneda. `null` si
+ * el libro tiene toda la cuenta. Igual en el Portal, su PDF y el Studio.
+ */
+export function avisoFueraDelLibro(
+  ledger: Pick<StatementLedger, "mixedCurrencies" | "facturasSinTasa" | "currency">,
+  quien: "tienes" | "tiene" = "tienes",
+): string | null {
+  if (ledger.facturasSinTasa > 0) {
+    const n = ledger.facturasSinTasa;
+    return (
+      `${n === 1 ? "Una factura no tiene" : `${n} facturas no tienen`} tasa de cambio registrada: ` +
+      `${n === 1 ? "queda" : "quedan"} fuera de este saldo en dólares y se ${n === 1 ? "ve" : "ven"} ` +
+      `en la lista en su moneda, con la etiqueta «Sin tasa».`
+    );
+  }
+  if (!ledger.mixedCurrencies) return null;
+  return quien === "tienes"
+    ? `Movimientos en ${ledger.currency}. Tienes facturas en otras monedas: ábrelas desde la lista para ver su detalle.`
+    : `Esta cuenta tiene facturas en más de una moneda. Acá se muestran sólo las de ${ledger.currency}; el resto queda fuera de este saldo.`;
 }

@@ -1,7 +1,7 @@
 // @vitest-environment node
 // El PDF se genera en el servidor (Node). Con @react-pdf 4.9, jsdom resuelve el build de navegador y el PDF sale corrupto (SDD-0656 A2).
 import { describe, it, expect } from "vitest";
-import { createElement, type ReactElement } from "react";
+import { createElement, isValidElement, type ReactElement, type ReactNode } from "react";
 import { renderToBuffer, type DocumentProps } from "@react-pdf/renderer";
 import { FiniquitoDocument } from "../finiquito-pdf";
 import type { Settlement, SettlementLine } from "@/lib/studio/nomina/settlement-types";
@@ -98,4 +98,26 @@ describe("FiniquitoDocument", () => {
     expect(buffer.length).toBeGreaterThan(0);
     expectPdfIntegro(buffer);
   }, 20000);
+});
+
+/** Los textos literales del árbol que devuelve el documento, por renglón. */
+function renglones(nodo: ReactNode): string[] {
+  if (typeof nodo === "string" || typeof nodo === "number") return [String(nodo)];
+  if (Array.isArray(nodo)) return nodo.flatMap(renglones);
+  if (!isValidElement<{ children?: ReactNode }>(nodo)) return [];
+  const hijos = nodo.props.children;
+  const todosTexto =
+    Array.isArray(hijos) && hijos.every((h) => typeof h === "string" || typeof h === "number");
+  return todosTexto ? [hijos.join("")] : renglones(hijos);
+}
+
+describe("SDD-0687 §18 · días del finiquito", () => {
+  it("los días fraccionados salen con coma decimal: «7,5 días», no «7.5 días»", () => {
+    const lineas: SettlementLine[] = [
+      { kind: "vacaciones_frac", label: "Vacaciones fraccionadas", days: 7.5, base_usd: 20, amount_usd: 150 },
+    ];
+    const t = renglones(FiniquitoDocument({ settlement: mockSettlement(), lines: lineas }));
+    expect(t).toContain("7,5 días");
+    expect(t).not.toContain("7.5 días");
+  });
 });

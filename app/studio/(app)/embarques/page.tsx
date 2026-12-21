@@ -26,6 +26,7 @@
 import { createClient } from "@/lib/db/server";
 import { getStudioAccess, moduleViewDenial, requireModuleView } from "@/lib/studio/rbac-guard";
 import { canSpecial } from "@/lib/studio/rbac";
+import { readCanSeeClientNames } from "@/lib/studio/privacidad-cn";
 import { listShipments, type ShipmentListRow } from "@/lib/studio/shipment-queries";
 import { contarAdjuntosDeEmbarques } from "@/lib/studio/documents/adjuntos-queries";
 import { conteosPorId } from "@/lib/studio/documents/adjuntos";
@@ -108,6 +109,12 @@ export default async function EmbarquesPage() {
     eliminacion = info === null ? { estado: "no_disponible" } : { estado: "lista", info };
   }
 
+  // Asignación rápida: la misma regla que monta el botón en la ficha de Tracking
+  // (acción `reassign_shipment_owner` y ver nombres de clientes, SDD-0531).
+  // La server action y la base repiten el candado.
+  const asignarCliente =
+    canSpecial(role, "reassign_shipment_owner") && (await readCanSeeClientNames(supabase));
+
   return (
     <EmbarquesClient
       shipments={shipments}
@@ -118,6 +125,7 @@ export default async function EmbarquesPage() {
       {...(montos ? { montos } : {})}
       {...(facturacion ? { facturacion } : {})}
       tope={shipments.length >= TOPE_EMBARQUES ? TOPE_EMBARQUES : undefined}
+      asignarCliente={asignarCliente}
     />
   );
 }

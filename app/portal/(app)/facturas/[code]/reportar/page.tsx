@@ -7,6 +7,7 @@ import { getMyInvoice } from "@/lib/portal/portal-queries";
 import { formatInvoiceAmount, invoiceBalance } from "@/lib/portal/portal-types";
 import { ArrowIcon } from "@/components/Icon";
 import { PaymentReportForm } from "./PaymentReportForm";
+import { paymentPreparationConfig } from "@/lib/portal/payment-report-preparation";
 
 type Props = { params: Promise<{ code: string }> };
 
@@ -35,6 +36,8 @@ export default async function ReportPaymentPage({ params }: Props) {
   }
 
   const balance = invoiceBalance({ total_amount: inv.total, paid_amount: inv.paid });
+  const preparation = paymentPreparationConfig();
+  if (balance <= 0) redirect(`/portal/facturas/${encodeURIComponent(code)}`);
 
   return (
     <div>
@@ -60,6 +63,9 @@ export default async function ReportPaymentPage({ params }: Props) {
           invoiceCode={inv.code}
           currency={inv.currency}
           todayIso={todayIso}
+          preparationInvoice={preparation.enabled && preparation.key ? {
+            currency: inv.currency, total: inv.total, paid: inv.paid, fxRate: inv.fxRate,
+          } : undefined}
         />
 
         {/* Resumen del saldo */}

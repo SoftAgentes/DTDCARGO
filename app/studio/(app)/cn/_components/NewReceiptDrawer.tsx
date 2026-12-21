@@ -15,7 +15,9 @@
  * Items se serializan como JSON en hidden field `items_json`.
  */
 
-import { useMemo, useState } from "react";
+import "./cn-paneles.css";
+import { useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { useRouter } from "next/navigation";
 import { Icon } from "@/app/studio/_components/icons";
 import { createReceiptAction } from "../actions";
@@ -23,7 +25,7 @@ import { SupplierBilingualInput } from "./SupplierBilingualInput";
 import { SplitActionButton } from "@/app/studio/_components/ui/SplitActionButton";
 import { useToast } from "@/app/studio/_components/ui/ToastProvider";
 import { NumericInput } from "@/app/studio/_components/ui/NumericInput";
-import { DrawerShell } from "@/app/studio/_components/ui/drawer/DrawerShell";
+import { DrawerShell, DrawerFooter } from "@/app/studio/_components/ui/drawer/DrawerShell";
 import type {
   WarehouseCN,
   WarehouseReceiptActionState,
@@ -76,6 +78,10 @@ export function NewReceiptDrawer({ warehouses, clients, onClose }: Props) {
   const [state, setState] =
     useState<WarehouseReceiptActionState>(initialState);
   const [isPending, setIsPending] = useState(false);
+  const registroEnCurso = useRef(false);
+  const cerrarSiDisponible = () => {
+    if (!registroEnCurso.current) onClose();
+  };
 
   // Form state
   const [warehouseId, setWarehouseId] = useState<string>("");
@@ -150,7 +156,10 @@ export function NewReceiptDrawer({ warehouses, clients, onClose }: Props) {
       return { error: "Hay campos requeridos sin completar." };
     }
     const formData = new FormData(formEl);
-    setIsPending(true);
+    registroEnCurso.current = true;
+    // El split ejecuta dentro de una transición: el cierre debe bloquearse
+    // ahora, sin esperar a que termine la promesa de registro.
+    flushSync(() => setIsPending(true));
     try {
       const result = await createReceiptAction(initialState, formData);
       setState(result);
@@ -205,6 +214,7 @@ export function NewReceiptDrawer({ warehouses, clients, onClose }: Props) {
       setState({ error: message });
       return { error: message };
     } finally {
+      registroEnCurso.current = false;
       setIsPending(false);
     }
   };
@@ -254,12 +264,13 @@ export function NewReceiptDrawer({ warehouses, clients, onClose }: Props) {
     <DrawerShell
       title={t("warehouse_cn.drawer.title")}
       subtitle={t("warehouse_cn.drawer.subtitle")}
-      onClose={onClose}
+      onClose={cerrarSiDisponible}
       pending={isPending}
-      width={680}
+      tamano="md"
     >
         <form
           id="receipt-drawer-form"
+          className="studio-cn-recepcion-form"
           onSubmit={(e) => e.preventDefault()}
           style={{
             flex: 1,
@@ -411,7 +422,7 @@ export function NewReceiptDrawer({ warehouses, clients, onClose }: Props) {
                   {t("warehouse_cn.drawer.orphan_marks_hint")}
                 </p>
               </div>
-              <div
+              <div className="studio-cn-recepcion-grid"
                 style={{
                   display: "grid",
                   gridTemplateColumns: "1fr 1fr",
@@ -524,7 +535,7 @@ export function NewReceiptDrawer({ warehouses, clients, onClose }: Props) {
             <div className="studio-eyebrow" style={{ marginBottom: 10 }}>
               {t("warehouse_cn.drawer.totals_title")}
             </div>
-            <div
+            <div className="studio-cn-recepcion-grid"
               style={{
                 display: "grid",
                 gridTemplateColumns: "1fr 1fr 1fr 1fr",
@@ -627,41 +638,27 @@ export function NewReceiptDrawer({ warehouses, clients, onClose }: Props) {
         </form>
 
         {/* Footer */}
-        <footer
-          style={{
-            padding: "14px 22px",
-            borderTop: "1px solid var(--border)",
-            display: "flex",
-            justifyContent: "flex-end",
-            gap: 10,
-            background: "var(--bg-surface)",
-            flexShrink: 0,
-          }}
-        >
-          <button
-            type="button"
-            className="studio-btn studio-btn-ghost"
-            onClick={onClose}
-            disabled={isPending}
-          >
-            {t("chrome.action.cancel")}
-          </button>
-          <SplitActionButton
-            memoryKey="cn-receipt-drawer-create"
-            variant="primary"
-            size="default"
-            disabled={isPending || !canSubmit}
-            onError={setPersistentError}
-            actions={[
-              {
-                key: "create-and-close",
-                idleLabel: t("warehouse_cn.drawer.submit_close"),
-                loadingLabel: t("warehouse_cn.drawer.submitting"),
-                successLabel: t("warehouse_cn.drawer.success_close"),
-                successIcon: Icon.check(14),
-                description: t("warehouse_cn.drawer.submit_close_desc"),
-                onAction: () => createWithPostAction("close"),
-              },
+        <DrawerFooter
+          onClose={cerrarSiDisponible}
+          isPending={isPending}
+          className="studio-cn-recepcion-pie"
+          primaryAction={
+            <SplitActionButton
+              memoryKey="cn-receipt-drawer-create"
+              variant="primary"
+              size="default"
+              disabled={isPending || !canSubmit}
+              onError={setPersistentError}
+              actions={[
+                {
+                  key: "create-and-close",
+                  idleLabel: t("warehouse_cn.drawer.submit_close"),
+                  loadingLabel: t("warehouse_cn.drawer.submitting"),
+                  successLabel: t("warehouse_cn.drawer.success_close"),
+                  successIcon: Icon.check(14),
+                  description: t("warehouse_cn.drawer.submit_close_desc"),
+                  onAction: () => createWithPostAction("close"),
+                },
               {
                 key: "create-and-open",
                 idleLabel: t("warehouse_cn.drawer.submit_open"),
@@ -682,7 +679,8 @@ export function NewReceiptDrawer({ warehouses, clients, onClose }: Props) {
               },
             ]}
           />
-        </footer>
+          }
+        />
     </DrawerShell>
   );
 }
@@ -764,7 +762,7 @@ function ItemEditor({
         />
       </div>
 
-      <div
+      <div className="studio-cn-recepcion-grid"
         style={{
           display: "grid",
           gridTemplateColumns: "120px 100px 1fr",

@@ -23,7 +23,7 @@ import { KpiCard } from "@/app/studio/_components/ui/KpiCard";
 import { ActionButton } from "@/app/studio/_components/ui/ActionButton";
 import { useToast } from "@/app/studio/_components/ui/ToastProvider";
 import { Icon } from "@/app/studio/_components/icons";
-import { fmtAmount } from "./format";
+import { fmtUsd } from "@/lib/money";
 import { AssetDrawer } from "./AssetDrawer";
 import { disposeAsset, postDepreciationAction } from "../assets-actions";
 import { Aviso } from "@/app/studio/_components/ui/Aviso";
@@ -119,17 +119,17 @@ export function ActivosFijosTab({
           marginBottom: 16,
         }}
       >
-        <KpiCard value={`$${fmtAmount(totalCost)}`} label="Costo total" />
+        <KpiCard value={fmtUsd(totalCost)} label="Costo total" />
         <KpiCard
-          value={`$${fmtAmount(totalAccum)}`}
+          value={fmtUsd(totalAccum)}
           label="Depreciación acumulada"
         />
         <KpiCard
-          value={`$${fmtAmount(totalNet)}`}
+          value={fmtUsd(totalNet)}
           label="Valor neto en libros"
         />
         <KpiCard
-          value={`$${fmtAmount(totalMonthly)}`}
+          value={fmtUsd(totalMonthly)}
           label="Cuota del mes"
           sub={`${activos.length} activo${activos.length === 1 ? "" : "s"} activo${activos.length === 1 ? "" : "s"}`}
         />
@@ -183,7 +183,7 @@ export function ActivosFijosTab({
             if (res) {
               if (res.posted > 0) {
                 toast.success(
-                  `${res.posted} asiento${res.posted === 1 ? "" : "s"} de depreciación · $${fmtAmount(res.totalAmount)}`,
+                  `${res.posted} asiento${res.posted === 1 ? "" : "s"} de depreciación · ${fmtUsd(res.totalAmount)}`,
                 );
               } else if (res.failed > 0) {
                 throw new Error("No se pudo postear la depreciación. Revisa el plan de cuentas.");
@@ -259,16 +259,16 @@ export function ActivosFijosTab({
                 </span>
               </span>
               <span style={{ font: "700 12px/1 var(--f-mono)", color: "var(--ink)", textAlign: "right" }}>
-                ${fmtAmount(a.cost)}
+                {fmtUsd(a.cost)}
               </span>
               <span style={{ font: "600 12px/1 var(--f-mono)", color: "var(--ink-soft)", textAlign: "right" }}>
-                ${fmtAmount(s.monthlyAmount)}
+                {fmtUsd(s.monthlyAmount)}
               </span>
               <span style={{ font: "700 12px/1 var(--f-mono)", color: "var(--ink)", textAlign: "right" }}>
-                ${fmtAmount(s.accumulated)}
+                {fmtUsd(s.accumulated)}
               </span>
               <span style={{ font: "800 12.5px/1 var(--f-mono)", color: "var(--success)", textAlign: "right" }}>
-                ${fmtAmount(s.netBookValue)}
+                {fmtUsd(s.netBookValue)}
               </span>
               <span>
                 <Badge tone={assetStatusBadgeTone(a.status)} size="sm">

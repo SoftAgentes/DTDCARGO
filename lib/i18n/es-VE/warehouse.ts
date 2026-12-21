@@ -122,6 +122,7 @@ export const warehouse = {
   "warehouse_cn.bulk.status_pending": "Volver a pendiente",
   "warehouse_cn.bulk.status_incident": "Marcar incidencia",
   "warehouse_cn.bulk.cancel_btn": "Cancelar",
+  "warehouse_cn.bulk.dismiss_feedback": "Cerrar aviso",
   "warehouse_cn.bulk.confirm_question":
     "¿Aplicar {action} a {count} recepciones?",
   "warehouse_cn.bulk.confirm_yes": "Sí, aplicar",

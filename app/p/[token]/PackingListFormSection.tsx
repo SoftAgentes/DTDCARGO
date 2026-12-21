@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { CheckIcon, CloseIcon, DownloadIcon } from "@/components/Icon";
 import { useRouter } from "next/navigation";
 import { PackingListDocumentPreview } from "./PackingListDocumentPreview";
+import { formatProviderNumber, providerIntlLocale } from "./provider-format";
 import { PackingListGuidedForm, providerText, type ProviderLocale, type GuidedFields, type GuidedFieldOrigin } from "./PackingListGuidedForm";
 import { printMarkbox } from "@/lib/shared/markbox-chain";
 import { printDocument } from "@/lib/shared/print-document";
@@ -111,15 +112,6 @@ function emptyRow(): PackingListRowInput {
   };
 }
 
-// Formateadores (solo display de los computados + totales en vivo).
-const fmtInt = (n: number) =>
-  n.toLocaleString("en-US", { maximumFractionDigits: 3 });
-const fmtMoney = (n: number) =>
-  n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const fmtW = (n: number) =>
-  n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 3 });
-const fmtCbm = (n: number) => formatCbm(n, { locale: "en-US" });
-
 /** Marca de tiempo corta para el estado de autoguardado / historial. */
 function fmtTs(ts: number): string {
   return new Date(ts).toLocaleString("es-VE", {
@@ -209,6 +201,12 @@ export function PackingListFormSection({
 
   const [lang, setLang] = useState<Lang>("es");
   const uiText = useCallback((zh: string, es: string, en: string) => providerText(locale, zh, es, en), [locale]);
+  // Formateadores (solo display de los computados + totales en vivo). Siguen el
+  // idioma del proveedor, igual que el resto del enlace (SDD-0687, decisión 10 A).
+  const fmtInt = (n: number) => formatProviderNumber(n, locale, 3);
+  const fmtMoney = (n: number) => formatProviderNumber(n, locale, 2, 2);
+  const fmtW = (n: number) => formatProviderNumber(n, locale, 3, 2);
+  const fmtCbm = (n: number) => formatCbm(n, { locale: providerIntlLocale(locale) });
 
   // Header / folio + SUPPLIER.
   const [folio, setFolio] = useState("");

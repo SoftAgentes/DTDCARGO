@@ -17,8 +17,9 @@ import { fechaCaracas, isCalendarDate } from "@/lib/shared/fechas-caracas";
  * fx_rate). El "stage" de la cola de CxP se deriva (ver bill-queries.ts).
  */
 
+import { fmtUsd } from "@/lib/money";
 import type { InvoiceCurrency } from "../invoice-types";
-import { tasaPersistible } from "@/lib/shared/fx";
+import { necesitaTasa, tasaPersistible } from "@/lib/shared/fx";
 import {
   COST_CATEGORIES,
   COST_CATEGORY_KEYS,
@@ -63,7 +64,8 @@ export const SUPPLIER_TYPE_OPTIONS: {
   { value: "otro", label: "Otro" },
 ];
 
-export function supplierTypeLabel(type: string): string {
+export function supplierTypeLabel(type: string, country?: string): string {
+  if (type === "otro" && country?.trim().toUpperCase() === "VE") return "Proveedor nacional";
   return (
     SUPPLIER_TYPE_OPTIONS.find((o) => o.value === type)?.label ?? type
   );
@@ -127,13 +129,18 @@ export type SupplierActionState = {
   supplierCode?: string;
 };
 
+/** Compara identificadores del catálogo conservando el texto de la ficha. */
+export function normalizeSupplierTaxId(value: string | null): string {
+  return (value ?? "").toUpperCase().replace(/[\s.-]/g, "");
+}
+
 const VALID_SUPPLIER_TYPES = new Set<string>(SUPPLIER_TYPES);
 const VALID_CURRENCIES = new Set<string>(["USD", "VES", "USDT", "CNY"]);
 
 /**
  * Validación manual del input de proveedor (sin zod, patrón del repo).
  *  - name requerido.
- *  - type normaliza a 'proveedor_cn' si desconocido.
+ *  - type queda como 'otro' en VE o 'proveedor_cn' en otros países si se omitió.
  *  - defaultCurrency normaliza a 'USD' si desconocida.
  */
 export function validateSupplierInput(input: Partial<SupplierInput>): {
@@ -145,17 +152,17 @@ export function validateSupplierInput(input: Partial<SupplierInput>): {
   const name = (input.name ?? "").trim();
   if (!name) errors.name = "Indica el nombre del proveedor.";
 
+  const countryInput = (input.country ?? "").trim();
+  const country = countryInput.toUpperCase() === "VE" ? "VE" : countryInput || "CN";
   const type: SupplierType = VALID_SUPPLIER_TYPES.has(input.type ?? "")
     ? (input.type as SupplierType)
-    : "proveedor_cn";
+    : country === "VE" ? "otro" : "proveedor_cn";
 
   const defaultCurrency: InvoiceCurrency = VALID_CURRENCIES.has(
     input.defaultCurrency ?? "",
   )
     ? (input.defaultCurrency as InvoiceCurrency)
     : "USD";
-
-  const country = (input.country ?? "").trim() || "CN";
 
   if (Object.keys(errors).length > 0) {
     return { fieldErrors: errors };
@@ -233,6 +240,8 @@ export type SupplierBill = {
   id: string;
   tenant_id: string;
   bill_code: string;
+  /** SDD-0071 §15. El contexto definitivo se comprueba por RPC. */
+  purchase_order_id?: string | null;
   supplier_id: string;
   supplier_name: string;
   concept: string | null;
@@ -543,7 +552,7 @@ export function validatePaymentInput(
     // igual que la 0464), sin la tolerancia de 0,01 que había. La RPC 0468 la
     // vuelve a aplicar con la CxP bloqueada. Sam la ratificó para Tesorería al
     // autorizar la 0468: «usa la regla estricta» (ver la spec 0489).
-    errors.amount = `El pago no puede superar el saldo ($${round2(balance).toFixed(2)}).`;
+    errors.amount = `El pago no puede superar el saldo (${fmtUsd(balance)}).`;
   }
 
   const cashAccountId = (input.cashAccountId ?? "").trim();
@@ -600,4 +609,24 @@ export function formatBillCode(year: number, seq: number): string {
 /** Formatea un payment_code. Espejo en TS de la SQL next_payment_order_code. */
 export function formatPaymentOrderCode(year: number, seq: number): string {
   return `OP-${year}-${String(seq).padStart(4, "0")}`;
+}
+
+/**
+ * Decisión de Sam del 2026-12-01 («Solo dólares», modelo QuickBooks): la orden
+ * de pago hereda la moneda y la tasa de su CxP (RPC de la 0533). Una CxP en
+ * bolívares o yuanes SIN tasa guardada no se puede pasar a dólares, así que su
+ * pago no se registra: falla cerrado, con el motivo en el campo del monto.
+ */
+export function errorPagoSinTasa(bill: {
+  bill_code: string;
+  currency: string | null;
+  fx_rate: number | string | null;
+}): string | null {
+  if (!necesitaTasa(bill.currency)) return null;
+  if (tasaPersistible(bill.fx_rate) !== null) return null;
+  const nombre = bill.currency === "VES" ? "bolívares" : "yuanes";
+  return (
+    `La CxP ${bill.bill_code} está en ${nombre} y no tiene tasa guardada: sin tasa no se registra el pago, porque no se puede pasar a dólares. ` +
+    "Si no tiene pagos, anúlala y regístrala de nuevo con su tasa; si ya tiene pagos, avisa a administración: hace falta corregir la tasa de la CxP y hoy no se puede desde el Studio."
+  );
 }

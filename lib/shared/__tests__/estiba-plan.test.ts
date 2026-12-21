@@ -369,6 +369,25 @@ describe("avisos de techo", () => {
   });
 });
 
+describe("SDD-0687 §18 · cifras de los avisos", () => {
+  it("el aviso de techo escribe el CBM con coma decimal: «67,5 … 66,4», no «67.5 … 66.4»", () => {
+    const plan = planificarCarga([lote("a", 900, 67.5)], HC40);
+    const aviso = plan.avisos.find((a) => a.tipo === "techo_real");
+    expect(aviso?.mensaje).toBe(
+      "67,5 CBM supera el techo real medido de 66,4 CBM para un 40' HC. Revisa antes de cerrar.",
+    );
+  });
+
+  it("el lote partido dice cuánto queda con coma decimal: «(12,5 CBM)», no «(12.5 CBM)»", () => {
+    const plan = planificarCarga(
+      [lote("a", 10, 50, { ordenDescarga: 2 }), lote("b", 10, 30.5, { ordenDescarga: 1 })],
+      HC40,
+    );
+    const aviso = plan.avisos.find((a) => a.tipo === "lote_partido");
+    expect(aviso?.mensaje).toContain("(12,5 CBM) para el próximo contenedor.");
+  });
+});
+
 describe("aduana · ¿dónde está la carga de este cliente?", () => {
   // 4 lotes de 9 CBM ⇒ 3 zonas cada uno ⇒ 12 de las 18 zonas.
   const lotes = [

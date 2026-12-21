@@ -37,7 +37,7 @@ function inlineFormat(text: string, keyPrefix: string): React.ReactNode[] {
           key={`${keyPrefix}-v-${vIdx}`}
           style={{
             background: "var(--warning-bg, rgba(184,137,58,0.15))",
-            color: "var(--warning, #B8893A)",
+            color: "var(--color-ink)",
             padding: "1px 6px",
             borderRadius: 4,
             fontSize: "0.92em",

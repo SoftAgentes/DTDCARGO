@@ -57,7 +57,7 @@ export function GenerarFiniquitoDrawer({
       subtitle="Liquidación de egreso · borrador advisory (el contador valida)"
       onClose={onClose}
       pending={isPending}
-      width={580}
+      tamano="sm"
     >
       <form
         id={FORM_ID}

@@ -85,7 +85,7 @@ export function ProviderLinkDrawer({
       subtitle={`Compra ${code} · cliente ${clientMarkbox}`}
       onClose={onClose}
       pending={pending}
-      width={520}
+      tamano="sm"
     >
       <div style={{ flex: 1, overflowY: "auto", padding: "20px 22px" }}>
         {supplierName && (

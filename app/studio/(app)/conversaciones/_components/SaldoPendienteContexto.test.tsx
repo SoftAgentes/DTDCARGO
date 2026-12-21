@@ -33,9 +33,9 @@ describe("SaldoPendienteContexto", () => {
         ])}
       />,
     );
-    const usd = screen.getByText("USD 125.50");
+    const usd = screen.getByText("USD 125,50");
     expect(usd.style.color).toBe("var(--danger)");
-    expect(screen.getByText("VES 900.00")).toBeTruthy();
+    expect(screen.getByText("VES 900,00")).toBeTruthy();
     expect(screen.queryByText(/1,025/)).toBeNull();
     expect(screen.getByRole("link", { name: "Ver en la ficha →" }).getAttribute("href")).toBe(
       "/studio/clientes/DTD-0001",

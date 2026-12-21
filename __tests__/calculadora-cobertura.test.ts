@@ -98,7 +98,7 @@ describe("copy compartido con el motor", () => {
   it("nombra la vecina y su precio, no un 'no disponible' seco", () => {
     const cot = calcularEnvioLCL({ ...CARGA, ciudadId: "cariaco" });
     expect(cot.alerta?.mensaje).toContain("Cumaná");
-    expect(cot.alerta?.mensaje).toContain("$123.60");
+    expect(cot.alerta?.mensaje).toContain("$123,60");
     expect(cot.cercana).toEqual({ label: "Cumaná", ventaCbm: 123.6 });
   });
 

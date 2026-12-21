@@ -165,7 +165,7 @@ do $$
 declare v_ajenos int; v_propios int;
 begin
   set local role authenticated;
-  perform set_config('test.uid', 'aa111111-1111-1111-1111-111111111111', true);
+  perform set_config('request.jwt.claim.sub', 'aa111111-1111-1111-1111-111111111111', true);
 
   select count(*) into v_ajenos from storage.objects
    where bucket_id = 'receipt-photos'
@@ -365,7 +365,7 @@ begin
      '22222222-2222-2222-2222-222222222222/lectura-2.jpg', 20);
 
   set local role authenticated;
-  perform set_config('test.uid', 'aa111111-1111-1111-1111-111111111111', true);
+  perform set_config('request.jwt.claim.sub', 'aa111111-1111-1111-1111-111111111111', true);
 
   select count(*) into v_ajenas from public.warehouse_receipt_photos
    where tenant_id <> '11111111-1111-1111-1111-111111111111';

@@ -61,7 +61,9 @@ type NumericType =
   | "count"
   | "decimal";
 
-type Currency = "USD" | "EUR" | "VES";
+/** Monedas con símbolo propio en el campo (SDD-0687: nunca «$» sobre bolívares o yuanes). */
+export type NumericCurrency = "USD" | "EUR" | "VES" | "CNY" | "USDT";
+type Currency = NumericCurrency;
 
 interface NumericInputBaseProps {
   /** Solo aplica si type=currency. Default: USD. */
@@ -127,6 +129,8 @@ const SYMBOL_BY_CURRENCY: Record<Currency, string> = {
   USD: "$",
   EUR: "€",
   VES: "Bs.",
+  CNY: "¥",
+  USDT: "USDT",
 };
 
 const DEFAULT_UNIT_BY_TYPE: Record<NumericType, string> = {
@@ -329,7 +333,8 @@ export function NumericInput({
   };
 
   // Padding del input según los adornments visibles.
-  const paddingLeft = prefixSymbol ? 30 : 12;
+  // El ancho del símbolo crece con su largo («USDT» no cabe en el de «$»).
+  const paddingLeft = prefixSymbol ? Math.max(30, 20 + prefixSymbol.length * 8) : 12;
   const paddingRight = suffixUnit ? 44 : 12;
 
   // En edición inválida se conserva el valor anterior; la validez HTML del

@@ -27,7 +27,13 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/db/server";
 import { getMyInvoice, getPortalClient } from "@/lib/portal/portal-queries";
-import { formatInvoiceAmount } from "@/lib/portal/portal-types";
+import { formatoEnDolares } from "@/lib/portal/facturas-en-dolares";
+import {
+  lineaReferenciaEnMonedaOriginal,
+  pieDeMontosEnDolares,
+} from "@/lib/shared/montos-en-dolares";
+import { fmtMedida, fmtNumero, fmtTasa } from "@/lib/shared/cifras";
+import { etiquetaTasaFactura } from "@/lib/shared/tasa-fuente";
 import { buildComprobante, estadoDelComprobante } from "@/lib/portal/comprobante";
 import { indicacionPagosEnAnuladas } from "@/lib/portal/saldo-de-cuenta";
 import { CONTACT } from "@/lib/design-tokens";
@@ -79,6 +85,16 @@ export default async function PortalComprobantePage({ params }: Props) {
   const brand = await resolveBrandForPortal(supabase);
 
   const c = buildComprobante(inv);
+  // SDD-0687 §24 · la referencia del total en su moneda original y la tasa.
+  const referencia = lineaReferenciaEnMonedaOriginal({
+    total: inv.total,
+    currency: inv.currency,
+    fxRate: inv.fxRate,
+    fuente: inv.fxRateSource ?? null,
+    // La fecha de la tasa (0495), no la de emisión. Sin fecha guardada, se omite.
+    fecha: fechaDeTasa(inv.fxRateValidOn),
+  });
+  const pieMontos = pieDeMontosEnDolares({ currency: inv.currency, fxRate: inv.fxRate, total: inv.total });
   const pill = estadoDelComprobante(c, inv.dueDate);
   const generatedAt = formatDate(new Date().toISOString());
 
@@ -253,7 +269,7 @@ export default async function PortalComprobantePage({ params }: Props) {
               k="Moneda"
               v={
                 inv.currency === "VES" && inv.fxRate
-                  ? `${inv.currency} · BCV ${inv.fxRate.toFixed(2)}`
+                  ? `${inv.currency} · ${etiquetaTasaFactura(inv.fxRateSource)} ${fmtTasa(inv.fxRate)}`
                   : inv.currency
               }
             />
@@ -292,13 +308,13 @@ export default async function PortalComprobantePage({ params }: Props) {
                       </div>
                     </Td>
                     <Td right mono>
-                      {l.qty}
+                      {fmtMedida(l.qty)}
                     </Td>
                     <Td right mono>
-                      {formatInvoiceAmount(l.unitPrice, inv.currency)}
+                      {formatoEnDolares(l.unitPrice, inv)}
                     </Td>
                     <Td right mono>
-                      {formatInvoiceAmount(l.subtotal, inv.currency)}
+                      {formatoEnDolares(l.subtotal, inv)}
                     </Td>
                   </tr>
                 ))
@@ -309,11 +325,11 @@ export default async function PortalComprobantePage({ params }: Props) {
           {/* ── Totales ── */}
           <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 22 }}>
             <div style={{ width: 320, maxWidth: "100%" }}>
-              <TotalRow k="Subtotal" v={formatInvoiceAmount(c.subtotal, inv.currency)} />
+              <TotalRow k="Subtotal" v={formatoEnDolares(c.subtotal, inv)} />
               {c.ivaOn ? (
                 <TotalRow
-                  k={`IVA (${c.ivaRate.toFixed(0)}%)`}
-                  v={formatInvoiceAmount(c.ivaAmount, inv.currency)}
+                  k={`IVA (${fmtNumero(c.ivaRate, { max: 2 })}%)`}
+                  v={formatoEnDolares(c.ivaAmount, inv)}
                 />
               ) : null}
               <div
@@ -344,11 +360,11 @@ export default async function PortalComprobantePage({ params }: Props) {
                     color: "var(--doc-wine)",
                   }}
                 >
-                  {formatInvoiceAmount(c.total, inv.currency)}
+                  {formatoEnDolares(c.total, inv)}
                 </span>
               </div>
               {c.paid > 0 ? (
-                <TotalRow k="Pagado" v={formatInvoiceAmount(c.paid, inv.currency)} />
+                <TotalRow k="Pagado" v={formatoEnDolares(c.paid, inv)} />
               ) : null}
               {/* SDD-0556 · lo pagado en una anulada no desaparece, pero tampoco
                   es un abono a otra deuda: se dice, sin «saldo pendiente». La
@@ -387,9 +403,24 @@ export default async function PortalComprobantePage({ params }: Props) {
                       color: "var(--doc-warning)",
                     }}
                   >
-                    {formatInvoiceAmount(c.balance, inv.currency)}
+                    {formatoEnDolares(c.balance, inv)}
                   </span>
                 </div>
+              ) : null}
+              {/* SDD-0687 §24 · montos en USD con la tasa de la factura; el total
+                  en su moneda original queda como referencia. */}
+              {referencia ? (
+                <p
+                  data-referencia-moneda-original
+                  style={{
+                    margin: "10px 0 0",
+                    fontSize: 11.5,
+                    lineHeight: 1.5,
+                    color: "var(--doc-ink-soft)",
+                  }}
+                >
+                  {referencia}
+                </p>
               ) : null}
             </div>
           </div>
@@ -411,6 +442,18 @@ export default async function PortalComprobantePage({ params }: Props) {
               Este comprobante refleja el estado de tu cuenta con {brand.name}. No
               constituye factura fiscal.
             </div>
+            {/* SDD-0687 §24 · en qué moneda van los montos (y el redondeo por renglón). */}
+            <p
+              data-pie-montos
+              style={{
+                margin: "6px 0 0",
+                fontSize: 11.5,
+                lineHeight: 1.5,
+                color: "var(--doc-ink-soft)",
+              }}
+            >
+              {pieMontos}
+            </p>
             {inv.notes ? (
               <p
                 style={{
@@ -660,6 +703,16 @@ function TotalRow({ k, v }: { k: string; v: string }) {
 
 /* El pill de estado vive en `lib/portal/comprobante.ts` (`estadoDelComprobante`),
    puro y probado: un page.tsx no puede exportar helpers (SDD-0556). */
+
+/**
+ * SDD-0687 §24 · `2026-08-01` → `01/08/2026`, igual que el PDF. Es una fecha
+ * de calendario (`date`): no pasa por `Date`, que la correría un día en
+ * Caracas. null si no hay fecha válida (la referencia la omite).
+ */
+function fechaDeTasa(iso: string | null | undefined): string | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso ?? "");
+  return m ? `${m[3]}/${m[2]}/${m[1]}` : null;
+}
 
 function formatDate(iso: string | null): string {
   if (!iso) return "—";

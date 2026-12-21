@@ -32,14 +32,15 @@ const DEFAULTS: Record<string, string> = {
   issue_date: "2026-05-26",
   due_date: "2026-06-25",
   days_overdue: "5",
-  total_usd: "4,250.00",
-  total_ves: "152,000.00",
-  bcv_rate: "35.76",
+  // SDD-0687 fase 5b: como los arman los correos de verdad (1.234,50).
+  total_usd: "4.250,00",
+  total_ves: "152.000,00",
+  bcv_rate: "35,7600",
 
   // Operativo
   origin: "Yiwu, CN",
   destination: "Caracas, VE",
-  cbm: "12.5",
+  cbm: "12,5",
   eta: "2026-06-15",
   arrival_date: "2026-06-12",
   customs_eta_days: "3",

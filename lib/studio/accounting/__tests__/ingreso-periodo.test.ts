@@ -250,7 +250,7 @@ describe("no comparable (E1 de la SDD-0559, B2)", () => {
       expect(i.diferenciaUsd).toBe(1000);
       const d = describirIngreso(i);
       expect(d.estado).toBe("mayor_menor");
-      expect(d.diferenciaTexto).toBe("El mayor (cuenta 4.5) tiene $1,000.00 menos que lo facturado.");
+      expect(d.diferenciaTexto).toBe("El mayor (cuenta 4.5) tiene $1.000,00 menos que lo facturado.");
     });
 
     it("la misma VES CON su asiento vivo: «no comparable», sin diferencia", () => {
@@ -282,7 +282,7 @@ describe("el mayor vacío gana sobre «no comparable» (B3)", () => {
     const d = describirIngreso(i);
     expect(d.estado).toBe("mayor_menor");
     expect(d.diferenciaTexto).toBe(
-      "El mayor (cuenta 4.5) tiene $1,000.00 menos que lo facturado: no tiene ningún asiento de factura en el período.",
+      "El mayor (cuenta 4.5) tiene $1.000,00 menos que lo facturado: no tiene ningún asiento de factura en el período.",
     );
     expect(d.diferenciaTexto).not.toMatch(/No comparable|se asienta/);
   });
@@ -440,9 +440,9 @@ describe("describirIngreso · textos en tuteo", () => {
     expect(con(1000)).toMatchObject({ estado: "cuadra" });
     expect(con(1000).diferenciaTexto).toMatch(/^Cuadra con el mayor/);
     expect(con(500).estado).toBe("mayor_menor");
-    expect(con(500).diferenciaTexto).toContain("$500.00 menos");
+    expect(con(500).diferenciaTexto).toContain("$500,00 menos");
     expect(con(1600).estado).toBe("mayor_mayor");
-    expect(con(1600).diferenciaTexto).toContain("$600.00 más");
+    expect(con(1600).diferenciaTexto).toContain("$600,00 más");
   });
 
   it("sin cuenta 4.5 y sin mayor", () => {
@@ -468,9 +468,9 @@ describe("describirIngreso · textos en tuteo", () => {
   it("avisos: sin convertir, terceros y otros ingresos solo cuando hay", () => {
     const d = describirIngreso(resumirIngreso(FACTURAS_DEL_MES, RANGO_MES, control(1500, 1700)));
     expect(d.avisoSinConvertir).toBe("2 facturas no suman: están en bolívares o yuanes sin tasa.");
-    expect(d.avisoTerceros).toBe("Incluye $2,000.00 de fondos de terceros.");
+    expect(d.avisoTerceros).toBe("Incluye $2.000,00 de fondos de terceros.");
     expect(d.otrosIngresosTexto).toBe(
-      "Otros ingresos del mayor que no salen del asiento de una factura (4.6 y asientos manuales, también a 4.5): $200.00. No cuentan como diferencia.",
+      "Otros ingresos del mayor que no salen del asiento de una factura (4.6 y asientos manuales, también a 4.5): $200,00. No cuentan como diferencia.",
     );
     const limpio = describirIngreso(
       resumirIngreso(FACTURAS_DEL_MES.filter((f) => f.id === "f1"), RANGO_MES, control(1000)),

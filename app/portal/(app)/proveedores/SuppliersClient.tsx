@@ -285,6 +285,7 @@ function SupplierCard({ supplier }: { supplier: SupplierView }) {
             <button
               type="submit"
               disabled={deletePending}
+              aria-busy={deletePending}
               className="btn btn-ghost text-accion-text disabled:opacity-60"
             >
               {deletePending ? "Borrando…" : "Sí, borrar"}

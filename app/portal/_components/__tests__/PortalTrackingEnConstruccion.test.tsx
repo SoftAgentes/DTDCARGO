@@ -170,6 +170,7 @@ const kpis: PortalDashboardKpis = {
   currency: "USD",
   mixedCurrencies: false,
   pendingInvoiceCount: 0,
+  otherCurrencies: [],
 };
 
 const proximo: PortalNextArrival = {

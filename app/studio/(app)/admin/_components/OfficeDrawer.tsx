@@ -5,8 +5,8 @@
  * País (VE/CN) + nombre + dirección. Soft-delete desde el footer en modo edición.
  */
 
-import { useActionState, useEffect, useRef, useState } from "react";
-import { DrawerShell } from "@/app/studio/_components/ui/drawer/DrawerShell";
+import { startTransition, useActionState, useEffect, useRef, useState } from "react";
+import { DrawerShell, DrawerFooter } from "@/app/studio/_components/ui/drawer/DrawerShell";
 import { deleteOfficeAction, saveOfficeAction } from "../company-actions";
 import { ConfirmDialog } from "@/app/studio/_components/ui/ConfirmDialog";
 import {
@@ -68,11 +68,17 @@ export function OfficeDrawer({
       subtitle="Aparece en el bloque de oficinas de la empresa"
       onClose={onClose}
       pending={busy}
-      width={560}
+      tamano="sm"
     >
       <form
         id={FORM_ID}
         action={formAction}
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (busy) return;
+          const formData = new FormData(event.currentTarget, (event.nativeEvent as SubmitEvent).submitter);
+          startTransition(() => formAction(formData));
+        }}
         style={{ flex: 1, overflow: "auto", padding: "20px 22px", display: "flex", flexDirection: "column", gap: 14 }}
       >
         {mode === "edit" && office && <input type="hidden" name="id" value={office.id} />}
@@ -129,18 +135,19 @@ export function OfficeDrawer({
         {delState?.error && <FormError msg={delState.error} />}
       </form>
 
-      <footer
-        style={{
-          padding: "14px 22px",
-          borderTop: "1px solid var(--border)",
-          display: "flex",
-          justifyContent: "space-between",
-          gap: 10,
-          background: "var(--bg-surface)",
-          flexShrink: 0,
-        }}
-      >
-        {mode === "edit" && office ? (
+      <DrawerFooter
+        onClose={onClose}
+        isPending={busy}
+        cancelLabel="Cancelar"
+        primaryAction={<button
+            type="submit"
+            form={FORM_ID}
+            className="studio-btn studio-btn-primary"
+            disabled={busy || !canSubmit}
+          >
+            {isPending ? "Guardando…" : mode === "create" ? "Agregar oficina" : "Guardar"}
+          </button>}
+        destructiveAction={mode === "edit" && office ? (
           <button
             type="button"
             className="studio-btn studio-btn-ghost"
@@ -153,20 +160,7 @@ export function OfficeDrawer({
         ) : (
           <div />
         )}
-        <div style={{ display: "flex", gap: 10 }}>
-          <button type="button" className="studio-btn studio-btn-ghost" onClick={onClose} disabled={busy}>
-            Cancelar
-          </button>
-          <button
-            type="submit"
-            form={FORM_ID}
-            className="studio-btn studio-btn-primary"
-            disabled={busy || !canSubmit}
-          >
-            {isPending ? "Guardando…" : mode === "create" ? "Agregar oficina" : "Guardar"}
-          </button>
-        </div>
-      </footer>
+      />
 
       <ConfirmDialog
         open={confirmDelete && !!office}

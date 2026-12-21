@@ -20,6 +20,7 @@
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { REFERRAL_RULES } from "@/lib/studio/fidelizacion/types";
+import { fmtMonto } from "@/lib/money";
 
 /** Email laxo pero suficiente: algo@algo.tld sin espacios (espejo de fidelizacion/types). */
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -148,11 +149,14 @@ export function buildReferralInviteEmail(input: {
   discountUsd?: number;
 }): { subject: string; html: string } {
   const { referrerName, referredName, code, registerUrl } = input;
-  const discount = input.discountUsd ?? REFERRAL_RULES.referredReward;
+  // SDD-0687 fase 5b: `$60` si es entero, `$37,50` si trae centavos; con miles, `$1.000`.
+  const descuento = input.discountUsd ?? REFERRAL_RULES.referredReward;
+  const decimales = Number.isInteger(descuento) ? 0 : 2;
+  const discount = fmtMonto(descuento, { min: decimales, max: decimales });
   const greetingName = referredName.includes("@") ? "" : ` ${referredName}`;
   const subject = `${referrerName} te invita a importar con DTD Cargo`;
   const html = `
-<div style="display:none;max-height:0;overflow:hidden;opacity:0">Regístrate con tu código ${code} y $${discount} de descuento en tu primer embarque.</div>
+<div style="display:none;max-height:0;overflow:hidden;opacity:0">Regístrate con tu código ${code} y ${discount} de descuento en tu primer embarque.</div>
 <div style="font-family:Archivo,Arial,sans-serif;max-width:520px;margin:0 auto;color:#0F1E3D;line-height:1.6">
   <div style="background:linear-gradient(135deg,#0F1E3D 0%,#1F3055 100%);color:#fff;padding:28px 28px 24px;border-radius:14px 14px 0 0">
     <div style="font-size:11px;letter-spacing:0.14em;text-transform:uppercase;color:rgba(255,255,255,0.7)">Invitación</div>
@@ -161,10 +165,10 @@ export function buildReferralInviteEmail(input: {
   <div style="border:1px solid #E8E6E2;border-top:0;border-radius:0 0 14px 14px;padding:26px 28px">
     <p style="margin:0 0 14px">Hola${greetingName},</p>
     <p style="margin:0 0 14px"><strong>${referrerName}</strong> te recomienda a <strong>DTD Cargo</strong> para traer tu carga puerta a puerta desde China a Venezuela.</p>
-    <p style="margin:0 0 18px">Regístrate con este código y obtén <strong>$${discount} de descuento</strong> en tu primer embarque:</p>
+    <p style="margin:0 0 18px">Regístrate con este código y obtén <strong>${discount} de descuento</strong> en tu primer embarque:</p>
     <div style="font-family:'JetBrains Mono',monospace;font-size:22px;font-weight:700;letter-spacing:0.02em;background:#F2F0EC;border-radius:10px;padding:14px 18px;text-align:center;color:#0F1E3D">${code}</div>
     <div style="margin:22px 0 8px">
-      <a href="${registerUrl}" style="display:inline-block;background:#7F0F1A;color:#fff;text-decoration:none;font-weight:700;font-size:14px;padding:12px 22px;border-radius:10px">Registrarme en DTD Cargo</a>
+      <a href="${registerUrl}" style="display:inline-block;background:#1F4FA8;color:#fff;text-decoration:none;font-weight:700;font-size:14px;padding:12px 22px;border-radius:10px">Registrarme en DTD Cargo</a>
     </div>
     <p style="margin:18px 0 0;font-size:12px;color:#6B6B6B">Con Confianza, de China a tu puerta.</p>
   </div>

@@ -1,6 +1,11 @@
 "use client";
 
+import { AvisoCobroEnDolares } from "@/app/studio/_components/AvisoCobroEnDolares";
+import { saldoParaCobroEnDolares } from "@/lib/shared/cobro-en-dolares";
 import { fechaCaracas } from "@/lib/shared/fechas-caracas";
+import { fmtAmount } from "@/lib/money";
+import { fmtMontoEnMoneda } from "@/lib/studio/montos-por-moneda";
+import { fmtDocEnDolares } from "@/lib/shared/montos-en-dolares";
 
 /**
  * Drawer del receivable (SDD-0041): datos de la factura + acciones de gestión
@@ -43,21 +48,38 @@ import type { Receivable } from "@/lib/studio/payment-queries";
 import { EquivalenteBs } from "@/app/studio/_components/EquivalenteBs";
 import { equivalenteEnBs, type TasaReferencial } from "@/lib/shared/equivalente-bs";
 import { Badge } from "@/app/studio/_components/ui/Badge";
+import { CobroManualRecovery, useCobroManual, type AccionesCobroManual } from "@/lib/studio/collections/CobroManualRecovery";
 import {
+  getManualCollectionBalance,
+  getManualCollectionIdentity,
+  getManualCollectionReceipt,
+  recoverManualCollectionEntry,
   getReceivableHistory,
   logActivity,
   registerCollection,
   voidReceipt,
 } from "../actions";
 
+export const accionesCobroCobranzas: AccionesCobroManual = {
+  modulo: "collections", identidad: getManualCollectionIdentity, enviar: registerCollection,
+  consultar: getManualCollectionReceipt, saldo: getManualCollectionBalance,
+  recuperarAsiento: recoverManualCollectionEntry,
+};
+
 /** Cuenta de caja/banco (subset para el select del cobro). */
 export type CashAccountOption = { id: string; code: string; name: string };
 
-function fmt(n: number): string {
-  return n.toLocaleString("en-US", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
+type HistoryItems = { receipts: PaymentReceipt[]; activities: CollectionActivity[] };
+type ReceivableHistory = HistoryItems | { message: string; canRetry: boolean };
+
+/**
+ * Pista de un campo de monto en la forma que el campo acepta: coma decimal y
+ * sin puntos de miles (`1234,50`). `NumericInput` rechaza la agrupación
+ * (SDD-0687 §2), así que la pista no debe invitar a escribirla. Sale del
+ * formateador único y solo quita los puntos de miles: el decimal es la coma.
+ */
+export function pistaMonto(n: number): string {
+  return fmtAmount(n).replaceAll(".", "");
 }
 
 export function CobranzaDrawer({
@@ -77,6 +99,8 @@ export function CobranzaDrawer({
   const router = useRouter();
   const toast = useToast();
   const inv = receivable.invoice;
+  const cobro = useCobroManual({ id: inv.id, codigo: inv.invoice_code }, accionesCobroCobranzas);
+  const hayIntento = cobro.estado !== null && cobro.estado.fase !== "nueva";
 
   const [error, setError] = useState<string | null>(null);
   const [showCobro, setShowCobro] = useState(false);
@@ -87,31 +111,40 @@ export function CobranzaDrawer({
     code: string;
   } | null>(null);
   const [voidPending, setVoidPending] = useState(false);
-  const [history, setHistory] = useState<{
-    receipts: PaymentReceipt[];
-    activities: CollectionActivity[];
-  } | null>(null);
+  const [history, setHistory] = useState<{ invoiceId: string; result: ReceivableHistory } | null>(null);
+  const [historyRevision, setHistoryRevision] = useState(0);
 
-  // Cargar historial al abrir. Si el gate de VISTA deniega (SDD-0497), el motivo
-  // se muestra en el banner de error del drawer en vez de un historial vacío
-  // indistinguible de "esta factura no tiene cobros".
   useEffect(() => {
     let active = true;
     getReceivableHistory(inv.id)
-      .then((h) => {
+      .then(({ error, receipts, activities }) => {
         if (!active) return;
-        setHistory({ receipts: h.receipts, activities: h.activities });
-        if (h.error) setError(h.error);
+        const result = error ? { message: error, canRetry: false } : { receipts, activities };
+        setHistory({ invoiceId: inv.id, result });
       })
       .catch(() => {
-        if (active) setHistory({ receipts: [], activities: [] });
+        if (!active) return;
+        setHistory({
+          invoiceId: inv.id,
+          result: { message: "No se pudo consultar el historial de cobros y gestiones.", canRetry: true },
+        });
       });
     return () => {
       active = false;
     };
-  }, [inv.id]);
+  }, [inv.id, historyRevision]);
 
-  const refresh = () => router.refresh();
+  const reloadHistory = () => setHistoryRevision((revision) => revision + 1);
+  const retryHistory = () => {
+    setHistory(null);
+    reloadHistory();
+  };
+  const refresh = () => {
+    router.refresh();
+    reloadHistory();
+  };
+  const currentHistory = history?.invoiceId === inv.id ? history.result : null;
+  const historyError = currentHistory && "message" in currentHistory ? currentHistory : null;
 
   const stageBadge = (
     <Badge tone={stageTone(receivable.stage)}>
@@ -123,7 +156,7 @@ export function CobranzaDrawer({
     <>
     <DrawerShell
       title={inv.invoice_code}
-      subtitle={`${inv.client_name} · saldo $${fmt(receivable.balance)}`}
+      subtitle={`${inv.client_name} · saldo ${fmtDocEnDolares(receivable.balance, inv)}`}
       onClose={onClose}
       pending={false}
       width={640}
@@ -138,9 +171,14 @@ export function CobranzaDrawer({
           gap: 18,
         }}
       >
-        {error && (
-          <Aviso tono="error" compacto>
-            {error}
+        {(error || historyError) && (
+          <Aviso
+            tono="error"
+            compacto
+            accion={historyError?.canRetry ? { etiqueta: "Reintentar", onClick: retryHistory } : undefined}
+          >
+            {error && <div>{error}</div>}
+            {historyError && <div>{historyError.message}</div>}
           </Aviso>
         )}
 
@@ -206,7 +244,7 @@ export function CobranzaDrawer({
                 color: "var(--ink)",
               }}
             >
-              ${fmt(receivable.balance)}
+              {fmtDocEnDolares(receivable.balance, inv)}
             </div>
             {hoy && receivable.balance > 0 && (
               <EquivalenteBs
@@ -221,11 +259,11 @@ export function CobranzaDrawer({
           </div>
         </div>
 
-        <PendingReportsNotice invoiceId={inv.id} invoiceCode={inv.invoice_code} currency={inv.currency} />
+        <PendingReportsNotice invoiceId={inv.id} invoiceCode={inv.invoice_code} currency={inv.currency} fxRate={inv.fx_rate} />
 
         {/* Cobro */}
         {!showCobro ? (
-          receivable.balance > 0 && (
+          (receivable.balance > 0 || hayIntento) && (
             <button
               type="button"
               className="studio-btn studio-btn-primary"
@@ -233,22 +271,19 @@ export function CobranzaDrawer({
               style={{ alignSelf: "flex-start" }}
             >
               <span style={{ display: "inline-flex" }}>{Icon.invoice(14)}</span>
-              Registrar cobro
+              {hayIntento ? "Revisar cobro" : "Registrar cobro"}
             </button>
           )
         ) : (
           <CobroForm
+            cobro={cobro}
             receivable={receivable}
             cashAccounts={cashAccounts}
             onCancel={() => setShowCobro(false)}
             onError={setError}
-            onDone={(receiptCode, fullyPaid) => {
-              toast.success(
-                `Cobro ${fullyPaid ? "total" : "parcial"} registrado en ${inv.invoice_code}${receiptCode ? ` · recibo ${receiptCode}` : ""}`,
-              );
-              setShowCobro(false);
+            onDone={(receiptCode) => {
+              toast.success(`Cobro registrado en ${inv.invoice_code} · recibo ${receiptCode}`);
               refresh();
-              getReceivableHistory(inv.id).then(setHistory).catch(() => {});
             }}
           />
         )}
@@ -280,7 +315,6 @@ export function CobranzaDrawer({
                 });
                 if (r.error) return { error: r.error };
                 refresh();
-                getReceivableHistory(inv.id).then(setHistory).catch(() => {});
                 return undefined;
               }}
               onError={setError}
@@ -308,7 +342,6 @@ export function CobranzaDrawer({
                 });
                 if (r.error) return { error: r.error };
                 refresh();
-                getReceivableHistory(inv.id).then(setHistory).catch(() => {});
                 return undefined;
               }}
               onError={setError}
@@ -345,7 +378,6 @@ export function CobranzaDrawer({
                 }
                 setShowNote(false);
                 refresh();
-                getReceivableHistory(inv.id).then(setHistory).catch(() => {});
                 return true;
               }}
             />
@@ -354,6 +386,7 @@ export function CobranzaDrawer({
           {showPromise && (
             <PromiseForm
               balance={receivable.balance}
+              currency={inv.currency}
               onCancel={() => setShowPromise(false)}
               onError={setError}
               onSubmit={async (promisedDate, promisedAmount) => {
@@ -370,7 +403,6 @@ export function CobranzaDrawer({
                 }
                 setShowPromise(false);
                 refresh();
-                getReceivableHistory(inv.id).then(setHistory).catch(() => {});
                 return true;
               }}
             />
@@ -393,7 +425,7 @@ export function CobranzaDrawer({
           />
           <Field
             label="Total / pagado"
-            value={`$${fmt(inv.total_amount)} / $${fmt(inv.paid_amount)}`}
+            value={`${fmtDocEnDolares(inv.total_amount, inv)} / ${fmtDocEnDolares(inv.paid_amount, inv)}`}
             mono
           />
           <Field label="Embarque" value={inv.shipment_code ?? "—"} mono />
@@ -416,13 +448,15 @@ export function CobranzaDrawer({
         </div>
 
         {/* Historial */}
-        <HistorySection
-          history={history}
-          onRequestVoid={(receiptId, code) => {
-            setError(null);
-            setVoidTarget({ id: receiptId, code });
-          }}
-        />
+        {(currentHistory === null || "receipts" in currentHistory) && (
+          <HistorySection
+            history={currentHistory}
+            onRequestVoid={(receiptId, code) => {
+              setError(null);
+              setVoidTarget({ id: receiptId, code });
+            }}
+          />
+        )}
       </div>
     </DrawerShell>
     <ConfirmDialog
@@ -453,7 +487,6 @@ export function CobranzaDrawer({
         setVoidTarget(null);
         setVoidPending(false);
         refresh();
-        getReceivableHistory(inv.id).then(setHistory).catch(() => {});
       }}
     />
     </>
@@ -461,19 +494,24 @@ export function CobranzaDrawer({
 }
 
 function CobroForm({
+  cobro,
   receivable,
   cashAccounts,
   onCancel,
   onError,
   onDone,
 }: {
+  cobro: ReturnType<typeof useCobroManual>;
   receivable: Receivable;
   cashAccounts: CashAccountOption[];
   onCancel: () => void;
   onError: (m: string) => void;
-  onDone: (receiptCode: string | undefined, fullyPaid: boolean) => void;
+  onDone: (receiptCode: string) => void;
 }) {
-  const balance = receivable.balance;
+  const saldo = saldoParaCobroEnDolares({ currency: receivable.invoice.currency, fxRate: receivable.invoice.fx_rate, total: receivable.invoice.total_amount, paid: receivable.invoice.paid_amount });
+  const original = !saldo.ok && (saldo.motivo === "sin-tasa" || saldo.motivo === "saldo-redondea-a-cero");
+  const balance = saldo.ok ? saldo.usdSaldo : original ? saldo.saldoFactura : 0;
+  const cobroCurrency = original ? saldo.moneda : "USD";
   const today = fechaCaracas();
   const [amount, setAmount] = useState<string>(String(balance));
   const [cashAccountId, setCashAccountId] = useState<string>(
@@ -494,6 +532,7 @@ function CobroForm({
     payerKind === "cliente" ||
     (!!payerName.trim() && !!payerRelation && licitDeclared);
   const valid =
+    cobro.estado?.fase === "nueva" &&
     amt > 0 &&
     amt <= balance + 1e-6 &&
     !!cashAccountId &&
@@ -501,6 +540,9 @@ function CobroForm({
     payerValid;
 
   return (
+    <>
+    <CobroManualRecovery control={cobro} permiteNuevo={balance > 0} />
+    {(!cobro.estado || cobro.estado.fase === "nueva") && (
     <div
       style={{
         padding: "16px 16px 14px",
@@ -513,15 +555,16 @@ function CobroForm({
       }}
     >
       <div className="studio-eyebrow">Registrar cobro</div>
+      <AvisoCobroEnDolares mensajeOriginal={original ? saldo.mensaje : null} sinSaldo={balance <= 0} />
 
       <div>
         <label className="studio-label" htmlFor="cob-amount">
-          Monto a cobrar ({receivable.invoice.currency})
+          Monto a cobrar ({cobroCurrency})
         </label>
         <NumericInput
           id="cob-amount"
           type="currency"
-          currency="USD"
+          currency={cobroCurrency}
           min={0}
           max={balance}
           placeholder="0.00"
@@ -538,7 +581,7 @@ function CobroForm({
           >
             {amt >= balance - 1e-6
               ? "Cobro total · salda la factura."
-              : `Abono parcial · quedan $${fmt(balance - amt)} pendientes.`}
+              : `Abono parcial · quedan ${fmtMontoEnMoneda(balance - amt, cobroCurrency)} pendientes.`}
           </p>
         )}
       </div>
@@ -758,32 +801,26 @@ function CobroForm({
           size="sm"
           idleLabel="Confirmar cobro"
           loadingLabel="Registrando…"
-          successLabel="Cobro registrado"
           idleIcon={Icon.check(13)}
-          successIcon={Icon.check(13)}
           disabled={!valid}
           onAction={async () => {
             onError("");
-            const r = await registerCollection(receivable.invoice.id, {
-              amount: amt,
-              cashAccountId,
-              method,
-              receivedAt,
-              reference: reference.trim() || null,
-              payerKind,
-              payerName: payerKind === "tercero" ? payerName.trim() : null,
-              payerRelation:
-                payerKind === "tercero" && payerRelation ? payerRelation : null,
-              licitDeclared: payerKind === "tercero" ? licitDeclared : false,
+            const r = await cobro.confirmar({
+              monto: String(amt), unidad: original ? "original" : "USD", cuenta: cashAccountId,
+              metodo: method, fecha: receivedAt, referencia: reference.trim() || null, notas: null,
+              pagador: payerKind, nombre: payerKind === "tercero" ? payerName.trim() : null,
+              relacion: payerKind === "tercero" && payerRelation ? payerRelation : null,
+              licitud: payerKind === "tercero" && licitDeclared,
             });
-            if (r.error) return { error: r.error };
-            onDone(r.receiptCode, r.fullyPaid ?? amt >= balance - 1e-6);
+            if (r?.fase === "constancia") onDone(r.recibo.codigo);
             return undefined;
           }}
           onError={onError}
         />
       </div>
     </div>
+    )}
+    </>
   );
 }
 
@@ -858,11 +895,14 @@ function NoteForm({
 
 function PromiseForm({
   balance,
+  currency,
   onCancel,
   onError,
   onSubmit,
 }: {
   balance: number;
+  /** Moneda de la factura: el adorno del campo no puede decir `$` en una VES. */
+  currency: Receivable["invoice"]["currency"];
   onCancel: () => void;
   onError: (m: string) => void;
   onSubmit: (
@@ -906,10 +946,10 @@ function PromiseForm({
           <NumericInput
             id="promise-amount"
             type="currency"
-            currency="USD"
+            currency={currency === "VES" ? "VES" : "USD"}
             min={0}
             max={balance}
-            placeholder={fmt(balance)}
+            placeholder={pistaMonto(balance)}
             value={amount === "" ? null : Number(amount)}
             onChange={(v) => setAmount(v != null ? String(v) : "")}
           />
@@ -951,10 +991,7 @@ function HistorySection({
   history,
   onRequestVoid,
 }: {
-  history: {
-    receipts: PaymentReceipt[];
-    activities: CollectionActivity[];
-  } | null;
+  history: HistoryItems | null;
   onRequestVoid: (receiptId: string, code: string) => void;
 }) {
   if (!history) {
@@ -1040,7 +1077,7 @@ function HistorySection({
                     color: "var(--ink)",
                   }}
                 >
-                  ${fmt(r.amount)}
+                  {fmtDocEnDolares(r.amount, r)}
                 </div>
                 <Link
                   href={`/studio/cobranzas/recibo/${encodeURIComponent(r.receipt_code)}`}

@@ -9,6 +9,7 @@
  */
 
 import { createClient } from "@/lib/db/server";
+import { requireModuleView } from "@/lib/studio/rbac-guard";
 import {
   computeVeKpis,
   listVeReceipts,
@@ -24,6 +25,8 @@ export default async function VePage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  // Defensa en profundidad: la página comprueba la vista del módulo, además del layout.
+  await requireModuleView("ve");
   const rawParams = await searchParams;
   const filters = parseVeFiltersFromSearchParams(rawParams);
 

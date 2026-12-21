@@ -5,6 +5,7 @@
  * Tabla + drawer de crear/editar con stepper de estado. Solo tokens var(--*).
  */
 
+import { fmtUsd } from "@/lib/money";
 import { useMemo, useState } from "react";
 import { Icon } from "@/app/studio/_components/icons";
 import { Badge } from "@/app/studio/_components/ui/Badge";
@@ -262,7 +263,7 @@ export function ReclamosTab({
                   display: "block",
                 }}
               >
-                {c.amount_usd > 0 ? `$${c.amount_usd.toLocaleString("en-US")}` : "—"}
+                {c.amount_usd > 0 ? fmtUsd(c.amount_usd) : "—"}
               </span>
               <span
                 style={{

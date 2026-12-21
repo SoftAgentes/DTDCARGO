@@ -1,6 +1,9 @@
 "use client";
 
+import { AvisoCobroEnDolares } from "@/app/studio/_components/AvisoCobroEnDolares";
+import { saldoParaCobroEnDolares } from "@/lib/shared/cobro-en-dolares";
 import { fechaCaracas } from "@/lib/shared/fechas-caracas";
+import { fmtMontoEnMoneda } from "@/lib/studio/montos-por-moneda";
 
 /**
  * Wrapper client del detalle de factura (SDD-0021).
@@ -21,12 +24,12 @@ import { Aviso } from "@/app/studio/_components/ui/Aviso";
 import { ConfirmDialog } from "@/app/studio/_components/ui/ConfirmDialog";
 import { NumericInput } from "@/app/studio/_components/ui/NumericInput";
 import { useToast } from "@/app/studio/_components/ui/ToastProvider";
+import { CobroManualRecovery, useCobroManual, type AccionesCobroManual } from "@/lib/studio/collections/CobroManualRecovery";
 import { voidReferralRevertTitle } from "@/lib/studio/fidelizacion/referral-revert-notice";
 import {
   canEmit,
   canRegisterPayment,
   canVoid,
-  computeBalance,
   isEditable,
   type Invoice,
   type InvoiceIvaMode,
@@ -38,21 +41,24 @@ import {
 import {
   duplicateInvoice,
   emitInvoice,
+  getManualCollectionBalance,
+  getManualCollectionIdentity,
+  getManualCollectionReceipt,
+  recoverManualCollectionEntry,
   registerPayment,
   voidInvoice,
 } from "../actions";
 import { InvoiceDrawer } from "./InvoiceDrawer";
 import { useDialogA11y } from "@/app/studio/_components/ui/drawer/useDialogA11y";
 
+const accionesCobroFacturacion: AccionesCobroManual = {
+  modulo: "invoices", identidad: getManualCollectionIdentity, enviar: registerPayment,
+  consultar: getManualCollectionReceipt, saldo: getManualCollectionBalance,
+  recuperarAsiento: recoverManualCollectionEntry,
+};
+
 /** Cuenta de caja/banco (subset para el select del cobro). */
 export type CashAccountOption = { id: string; code: string; name: string };
-
-function fmt(n: number): string {
-  return n.toLocaleString("en-US", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
-}
 
 export function InvoiceDetailClient({
   invoice,
@@ -74,6 +80,8 @@ export function InvoiceDetailClient({
 }) {
   const router = useRouter();
   const toast = useToast();
+  const cobro = useCobroManual({ id: invoice.id, codigo: invoice.invoice_code }, accionesCobroFacturacion, invoice.status !== "borrador");
+  const hayIntento = cobro.estado !== null && cobro.estado.fase !== "nueva";
   const [editing, setEditing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [confirmVoid, setConfirmVoid] = useState(false);
@@ -88,8 +96,6 @@ export function InvoiceDetailClient({
   // banner rojo ni cancela el toast: es un aviso que se queda en pantalla
   // mientras quien anuló sigue ahí. Lo durable lo pinta el server component.
   const [voidWarning, setVoidWarning] = useState<string | null>(null);
-
-  const balance = computeBalance(invoice);
 
   // Sentinel: emitInvoice avisó que falta la aceptación T&C (DDP). No es error
   // ni emisión — interrumpe el flash de éxito del ActionButton sin pintar el
@@ -162,13 +168,13 @@ export function InvoiceDetailClient({
           />
         )}
 
-        {canRegisterPayment(invoice) && (
+        {(canRegisterPayment(invoice) || hayIntento) && (
           <button
             type="button"
             className="studio-btn studio-btn-dark studio-btn-sm"
             onClick={() => setShowPayment(true)}
           >
-            Registrar pago
+            {hayIntento ? "Revisar cobro" : "Registrar pago"}
           </button>
         )}
 
@@ -355,23 +361,13 @@ export function InvoiceDetailClient({
 
       {showPayment && (
         <PaymentModal
+          cobro={cobro}
           invoice={invoice}
-          balance={balance}
           cashAccounts={cashAccounts}
           onClose={() => setShowPayment(false)}
           onError={setError}
-          onPaid={(amount, fullyPaid, receiptCode) => {
-            toast.success(
-              `Cobro de $${fmt(amount)} registrado en ${invoice.invoice_code}${receiptCode ? ` · recibo ${receiptCode}` : ""}`,
-              fullyPaid
-                ? {
-                    link: {
-                      href: `/studio/facturacion?tab=paid&highlight=${encodeURIComponent(invoice.invoice_code)}&hl-tone=success`,
-                      label: "Ver en Pagadas",
-                    },
-                  }
-                : undefined,
-            );
+          onPaid={(amount, receiptCode, currency) => {
+            toast.success(`Cobro de ${fmtMontoEnMoneda(amount, currency)} registrado en ${invoice.invoice_code} · recibo ${receiptCode}`);
             router.refresh();
           }}
         />
@@ -381,20 +377,24 @@ export function InvoiceDetailClient({
 }
 
 function PaymentModal({
+  cobro,
   invoice,
-  balance,
   cashAccounts,
   onClose,
   onPaid,
   onError,
 }: {
+  cobro: ReturnType<typeof useCobroManual>;
   invoice: Invoice;
-  balance: number;
   cashAccounts: CashAccountOption[];
   onClose: () => void;
-  onPaid: (amount: number, fullyPaid: boolean, receiptCode?: string) => void;
+  onPaid: (amount: number, receiptCode: string, currency: string) => void;
   onError: (msg: string) => void;
 }) {
+  const saldo = saldoParaCobroEnDolares({ currency: invoice.currency, fxRate: invoice.fx_rate, total: invoice.total_amount, paid: invoice.paid_amount });
+  const original = !saldo.ok && (saldo.motivo === "sin-tasa" || saldo.motivo === "saldo-redondea-a-cero");
+  const balance = saldo.ok ? saldo.usdSaldo : original ? saldo.saldoFactura : 0;
+  const cobroCurrency = original ? saldo.moneda : "USD";
   const today = fechaCaracas();
   const [amount, setAmount] = useState<string>(String(balance));
   const [cashAccountId, setCashAccountId] = useState<string>(
@@ -403,11 +403,10 @@ function PaymentModal({
   const [method, setMethod] = useState<PaymentMethod>("transferencia");
   const [receivedAt, setReceivedAt] = useState<string>(today);
   const [reference, setReference] = useState<string>("");
-  const [localError, setLocalError] = useState<string | null>(null);
 
   const amt = Number(amount) || 0;
   const noCashAccounts = cashAccounts.length === 0;
-  const valid =
+  const valid = cobro.estado?.fase === "nueva" &&
     amt > 0 && amt <= balance + 1e-6 && !!cashAccountId && !noCashAccounts;
 
   const panelRef = useRef<HTMLDivElement>(null);
@@ -455,7 +454,7 @@ function PaymentModal({
           >
             Registrar cobro
           </h2>
-          <p
+          {(!cobro.estado || cobro.estado.fase === "nueva") && <p
             style={{
               font: "500 12px/1.4 var(--f-sans)",
               color: "var(--ink-soft)",
@@ -464,19 +463,27 @@ function PaymentModal({
           >
             {invoice.invoice_code} · saldo actual{" "}
             <strong style={{ font: "700 12px/1 var(--f-mono)", color: "var(--ink)" }}>
-              ${fmt(balance)}
+              {fmtMontoEnMoneda(balance, cobroCurrency)}
             </strong>
-          </p>
+          </p>}
         </div>
+        <CobroManualRecovery control={cobro} permiteNuevo={canRegisterPayment(invoice)} />
+        {cobro.estado && cobro.estado.fase !== "nueva" ? (
+          <div style={{ display: "flex", justifyContent: "flex-end" }}>
+            <button type="button" className="studio-btn studio-btn-ghost" onClick={onClose}>Cerrar</button>
+          </div>
+        ) : (
+        <>
 
+        <AvisoCobroEnDolares mensajeOriginal={original ? saldo.mensaje : null} sinSaldo={balance <= 0} />
         <div>
           <label className="studio-label" htmlFor="pay-amount">
-            Monto a cobrar ({invoice.currency})
+            Monto a cobrar ({cobroCurrency})
           </label>
           <NumericInput
             id="pay-amount"
             type="currency"
-            currency="USD"
+            currency={cobroCurrency}
             min={0}
             max={balance}
             placeholder="0.00"
@@ -493,7 +500,7 @@ function PaymentModal({
             >
               {amt >= balance - 1e-6
                 ? "Cobro total · salda la factura."
-                : `Abono parcial · quedan $${fmt(balance - amt)} pendientes.`}
+                : `Abono parcial · quedan ${fmtMontoEnMoneda(balance - amt, cobroCurrency)} pendientes.`}
             </p>
           )}
           {amt > balance + 1e-6 && amount !== "" && (
@@ -504,7 +511,7 @@ function PaymentModal({
                 margin: "var(--s-1) 0 0",
               }}
             >
-              El monto no puede superar el saldo (${fmt(balance)}).
+              El monto no puede superar el saldo ({fmtMontoEnMoneda(balance, cobroCurrency)}).
             </p>
           )}
         </div>
@@ -586,12 +593,6 @@ function PaymentModal({
           />
         </div>
 
-        {localError && (
-          <Aviso tono="error" compacto>
-            {localError}
-          </Aviso>
-        )}
-
         <div style={{ display: "flex", justifyContent: "flex-end", gap: 10 }}>
           <button
             type="button"
@@ -605,31 +606,22 @@ function PaymentModal({
             size="default"
             idleLabel="Registrar cobro"
             loadingLabel="Registrando…"
-            successLabel="Cobro registrado"
             idleIcon={Icon.check(14)}
-            successIcon={Icon.check(14)}
             disabled={!valid}
             onAction={async () => {
-              setLocalError(null);
-              const r = await registerPayment(invoice.id, {
-                amount: amt,
-                cashAccountId,
-                method,
-                receivedAt,
-                reference: reference.trim() || null,
+              const r = await cobro.confirmar({
+                monto: String(amt), unidad: original ? "original" : "USD", cuenta: cashAccountId,
+                metodo: method, fecha: receivedAt, referencia: reference.trim() || null, notas: null,
+                pagador: "cliente", nombre: null, relacion: null, licitud: false,
               });
-              if (r.error) {
-                setLocalError(r.error);
-                return { error: r.error };
-              }
-              const fullyPaid = r.fullyPaid ?? amt >= balance - 1e-6;
-              onPaid(amt, fullyPaid, r.receiptCode);
-              onClose();
+              if (r?.fase === "constancia") onPaid(amt, r.recibo.codigo, cobroCurrency);
               return undefined;
             }}
             onError={onError}
           />
         </div>
+        </>
+        )}
       </div>
     </div>
   );

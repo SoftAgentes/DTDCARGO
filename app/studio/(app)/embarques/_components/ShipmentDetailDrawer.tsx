@@ -9,6 +9,7 @@
  * Single Source of Truth para edición = el módulo Tracking.
  */
 
+import { fmtNumero } from "@/lib/shared/cifras";
 import { formatCbm } from "@/lib/shared/cbm";
 import type { EstadoCajas } from "@/lib/studio/cajas-por-proveedor";
 import Link from "next/link";
@@ -19,7 +20,7 @@ import {
 } from "@/lib/studio/shipment-types";
 import type { ShipmentListRow } from "@/lib/studio/shipment-queries";
 import { Badge } from "@/app/studio/_components/ui/Badge";
-import { DrawerShell } from "@/app/studio/_components/ui/drawer/DrawerShell";
+import { DrawerShell, DrawerFooter } from "@/app/studio/_components/ui/drawer/DrawerShell";
 import { esSinCliente } from "../../tracking/[id]/_components/ClienteDelEmbarque";
 
 function statusBadgeTone(
@@ -46,7 +47,7 @@ function textoTotalCajas(cajas: EstadoCajas): string {
   if (cajas.estado === "no_disponible") return "No se pudo leer";
   if (cajas.estado === "sin_recepcion") return "Sin recepción";
   const n = cajas.datos.totalCajas;
-  return `${n.toLocaleString("es-VE")} ${n === 1 ? "caja" : "cajas"}`;
+  return `${fmtNumero(n)} ${n === 1 ? "caja" : "cajas"}`;
 }
 
 export function ShipmentDetailDrawer({
@@ -65,7 +66,7 @@ export function ShipmentDetailDrawer({
       subtitle={shipment.code}
       onClose={onClose}
       pending={false}
-      width={560}
+      tamano="sm"
     >
         {/* Body */}
         <div
@@ -142,7 +143,7 @@ export function ShipmentDetailDrawer({
               label="Peso"
               value={
                 shipment.weight_kg != null
-                  ? `${Number(shipment.weight_kg).toFixed(2)} kg`
+                  ? `${fmtNumero(Number(shipment.weight_kg), { min: 2, max: 2 })} kg`
                   : "—"
               }
               mono
@@ -190,7 +191,7 @@ export function ShipmentDetailDrawer({
                         {p.proveedor ?? "Sin proveedor"}
                       </td>
                       <td style={{ padding: "7px 0", textAlign: "right", font: "600 13px/1.3 var(--f-mono)", color: "var(--ink)", whiteSpace: "nowrap" }}>
-                        {p.cajas.toLocaleString("es-VE")}
+                        {fmtNumero(p.cajas)}
                       </td>
                       <td style={{ padding: "7px 0 7px 16px", textAlign: "right", font: "600 13px/1.3 var(--f-mono)", color: "var(--ink)", whiteSpace: "nowrap" }}>
                         {formatCbm(p.cbm, { unit: true })}
@@ -219,31 +220,16 @@ export function ShipmentDetailDrawer({
         </div>
 
         {/* Footer */}
-        <footer
-          style={{
-            padding: "14px 22px",
-            borderTop: "1px solid var(--border)",
-            display: "flex",
-            justifyContent: "flex-end",
-            gap: 10,
-            background: "var(--bg-surface)",
-            flexShrink: 0,
-          }}
-        >
-          <button
-            type="button"
-            className="studio-btn studio-btn-ghost"
-            onClick={onClose}
-          >
-            Cerrar
-          </button>
-          <Link
-            href={`/studio/tracking/${shipment.id}`}
-            className="studio-btn studio-btn-primary"
-          >
-            Ir al tracking →
-          </Link>
-        </footer>
+        <DrawerFooter
+          onClose={onClose}
+          isPending={false}
+          cancelLabel="Cerrar"
+          primaryAction={
+            <Link href={`/studio/tracking/${shipment.id}`} className="studio-btn studio-btn-primary">
+              Ir al tracking →
+            </Link>
+          }
+        />
     </DrawerShell>
   );
 }

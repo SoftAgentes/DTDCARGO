@@ -20,6 +20,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { fmtAmount } from "@/lib/money";
 import { createClient } from "@/lib/db/server";
 import { validateAuditReason } from "@/lib/studio/audit/reason";
 import { moduleEditDenial, moduleEditGate, tenantAdminGate } from "@/lib/studio/rbac-guard";
@@ -291,12 +292,13 @@ async function manualEntryForAction(supabase: Supa, id: string, tenantId: string
 > {
   if (typeof id !== "string" || !id.trim() || id !== id.trim() || typeof tenantId !== "string" || !tenantId.trim()) return { error: PROTECCION_NO_COMPROBADA };
   const { data, error } = await supabase.from("journal_entries")
-    .select("id, tenant_id, entry_code, source, status, deleted_at, invoice_id, reverses_entry_id, entry_date")
+    .select("id, tenant_id, entry_code, source, status, deleted_at, invoice_id, bill_id, reverses_entry_id, entry_date")
     .eq("id", id).eq("tenant_id", tenantId);
   if (error !== null || !Array.isArray(data) || data.length !== 1 || !data[0] || typeof data[0] !== "object" || Array.isArray(data[0])) return { error: "Asiento no encontrado o no comprobable." };
   const raw = data[0] as Record<string, unknown>;
   if (raw.id !== id || raw.tenant_id !== tenantId) return { error: PROTECCION_NO_COMPROBADA };
   const [protection] = await journalEntryProtections(supabase, [raw], tenantId);
+  if (protection?.relation === "compra") return { error: "Anula la cuenta por pagar de Compras desde Tesorería." };
   if (protection?.state === "protegido") return { error: ASIENTO_PROTEGIDO };
   if (protection?.state !== "sin_vinculo_visible" || protection.reading !== "completa" || protection.relation !== "ninguno_visible") return { error: PROTECCION_NO_COMPROBADA };
   if (raw.deleted_at !== null || typeof raw.status !== "string" || typeof raw.entry_date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(raw.entry_date)) return { error: PROTECCION_NO_COMPROBADA };
@@ -341,7 +343,7 @@ export async function postEntry(
     );
     if (!totals.balanced) {
       return {
-        error: `El asiento no balancea (debe ${totals.debit.toFixed(2)} ≠ haber ${totals.credit.toFixed(2)}).`,
+        error: `El asiento no balancea (debe ${fmtAmount(totals.debit)} ≠ haber ${fmtAmount(totals.credit)}).`,
       };
     }
 

@@ -8,6 +8,7 @@
  * (redirect).
  */
 
+import { EncabezadoPagina } from "@/app/studio/_components/ui/EncabezadoPagina";
 import { createClient } from "@/lib/db/server";
 import { requireModuleView } from "@/lib/studio/rbac-guard";
 import { canEditModule } from "@/lib/studio/rbac";
@@ -125,26 +126,11 @@ export default async function NominaPage({
 
   return (
     <div style={{ maxWidth: 1280 }}>
-      <div style={{ marginBottom: "var(--s-6)" }}>
-        <span className="studio-eyebrow">Finanzas · RRHH</span>
-        <h1
-          className="studio-display"
-          style={{ fontSize: 30, margin: "var(--s-2) 0 var(--s-2)", color: "var(--ink)" }}
-        >
-          Nómina.
-        </h1>
-        <p
-          style={{
-            font: "400 13px/1.5 var(--f-sans)",
-            color: "var(--ink-soft)",
-            margin: 0,
-            maxWidth: "62ch",
-          }}
-        >
-          La ficha de cada empleado y los prestadores freelance. Los sueldos se
-          manejan indexados en USD; el pago se hace en bolívares a la tasa del día.
-        </p>
-      </div>
+      <EncabezadoPagina
+        eyebrow="Finanzas · RRHH"
+        titulo="Nómina."
+        subtitulo="La ficha de cada empleado y los prestadores freelance. Los sueldos se manejan indexados en USD; el pago se hace en bolívares a la tasa del día."
+      />
 
       <NominaClient
         // SDD-0652 F1: al navegador va la proyección de lista, sin cédula,

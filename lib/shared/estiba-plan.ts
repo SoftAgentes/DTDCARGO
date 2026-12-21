@@ -33,6 +33,8 @@
  * shared es dirección permitida); al revés rompería la frontera pública.
  */
 
+import { fmtMedida } from "./cifras";
+
 // ╔═══════════════════════════════════════════════════════════╗
 // ║ Modelo                                                    ║
 // ╚═══════════════════════════════════════════════════════════╝
@@ -450,7 +452,7 @@ export function planificarCarga(
       });
       avisos.push({
         tipo: "lote_partido",
-        mensaje: `${etiquetaLote(lote)} no entró completo: quedan ${cajasResto} cajas (${cbmResto} CBM) para el próximo contenedor.`,
+        mensaje: `${etiquetaLote(lote)} no entró completo: quedan ${cajasResto} cajas (${fmtMedida(cbmResto)} CBM) para el próximo contenedor.`,
       });
     }
   }
@@ -467,13 +469,13 @@ export function planificarCarga(
   if (techo != null && techo > 0 && cbmUbicado > techo) {
     avisos.push({
       tipo: "techo_real",
-      mensaje: `${cbmUbicado} CBM supera el techo real medido de ${techo} CBM para un ${espacio.label}. Revisa antes de cerrar.`,
+      mensaje: `${fmtMedida(cbmUbicado)} CBM supera el techo real medido de ${fmtMedida(techo)} CBM para un ${espacio.label}. Revisa antes de cerrar.`,
     });
   }
   if (cbmUbicado > espacio.cbmCapacity) {
     avisos.push({
       tipo: "sobre_capacidad",
-      mensaje: `${cbmUbicado} CBM supera la capacidad útil de ${espacio.cbmCapacity} CBM.`,
+      mensaje: `${fmtMedida(cbmUbicado)} CBM supera la capacidad útil de ${fmtMedida(espacio.cbmCapacity)} CBM.`,
     });
   }
 

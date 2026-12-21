@@ -19,6 +19,7 @@
  * cuando exista, Bill generado) + el flujo de recepción. Solo tokens var(--*).
  */
 
+import { fmtMonto, fmtUsd } from "@/lib/money";
 import { useEffect, useMemo, useState } from "react";
 import { Icon } from "@/app/studio/_components/icons";
 import { Badge } from "@/app/studio/_components/ui/Badge";
@@ -43,7 +44,9 @@ import {
   type PurchaseOrderStatus,
 } from "@/lib/studio/purchase-orders/types";
 import type { PurchaseOrderStats } from "@/lib/studio/purchase-orders/queries";
-import { PoDrawer, NewPoDrawer, type AccountOption } from "./PoDrawer";
+import { PoDrawer, NewPoDrawer } from "./PoDrawer";
+import type { AccountOption, FinancialSupplierOption } from "./ReceiveForm";
+import type { PurchaseBillPostingState } from "@/lib/studio/purchase-orders/posting-queries";
 
 export type SupplierCnOption = {
   id: string;
@@ -52,18 +55,6 @@ export type SupplierCnOption = {
   supplier_seq: number;
 };
 
-function fmt(n: number): string {
-  return n.toLocaleString("en-US", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
-}
-function fmtMoney(n: number): string {
-  return n.toLocaleString("en-US", {
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 0,
-  });
-}
 function shortDate(iso: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "—";
@@ -88,6 +79,10 @@ export function OrdenesCompraClient({
   prealertas,
   suppliersCn,
   expenseAccounts,
+  canCreatePayable,
+  canViewTreasury = false,
+  financialSuppliers,
+  billPostingStates,
 }: {
   orders: PurchaseOrder[];
   itemsByPo: Record<string, PurchaseOrderItem[]>;
@@ -95,6 +90,10 @@ export function OrdenesCompraClient({
   prealertas: Prealerta[];
   suppliersCn: SupplierCnOption[];
   expenseAccounts: AccountOption[];
+  canCreatePayable: boolean;
+  canViewTreasury?: boolean;
+  financialSuppliers: FinancialSupplierOption[] | null;
+  billPostingStates: Record<string, PurchaseBillPostingState>;
 }) {
   const [tab, setTab] = useState<Tab>("dtd");
   const [selectedPoId, setSelectedPoId] = useState<string | null>(null);
@@ -145,8 +144,8 @@ export function OrdenesCompraClient({
           >
             Cada fila es una compra que DTD hace a un proveedor en China por
             encargo de un cliente: el cliente pide, DTD compra y le sigue el
-            rastro hasta recibir la mercancía. Al recibirla se genera sola la
-            cuenta por pagar en Tesorería. La pestaña{" "}
+            rastro hasta recibir la mercancía. Desde la recepción, Contabilidad
+            puede generar la cuenta por pagar en Tesorería. La pestaña{" "}
             <strong>Prealertas del cliente</strong> muestra las compras que el
             cliente hizo por su cuenta y anunció desde su portal.
           </p>
@@ -187,7 +186,7 @@ export function OrdenesCompraClient({
           sub="cuenta por pagar generada"
         />
         <KpiCard
-          value={`$${fmtMoney(stats.totalCostUsd)}`}
+          value={fmtMonto(stats.totalCostUsd, { min: 0, max: 0 })}
           label="Costo total"
           sub="USD · compras vivas no canceladas"
         />
@@ -243,6 +242,10 @@ export function OrdenesCompraClient({
               : null
           }
           expenseAccounts={expenseAccounts}
+          canCreatePayable={canCreatePayable}
+          canViewTreasury={canViewTreasury}
+          financialSuppliers={financialSuppliers}
+          postingState={selectedPo.bill_id ? billPostingStates[selectedPo.bill_id] : undefined}
           onClose={() => setSelectedPoId(null)}
         />
       )}
@@ -549,7 +552,7 @@ function DtdTab({
             display: "block",
           }}
         >
-          ${fmt(po.total_cost_usd)}
+          {fmtUsd(po.total_cost_usd)}
         </span>
       ),
     },
@@ -586,7 +589,7 @@ function DtdTab({
       <EmptyState
         eyebrow="Sin compras asistidas"
         title="Todavía no hay compras registradas."
-        description='Registra una compra cuando DTD le vaya a comprar la mercancía al proveedor por encargo del cliente; al recibirla se genera sola la cuenta por pagar en Tesorería. Toca "Nueva compra".'
+        description="Registra la compra que DTD hará por encargo del cliente. En la recepción podrás elegir el proveedor financiero y generar la cuenta por pagar."
       />
     );
   }
@@ -730,7 +733,7 @@ function DtdTab({
           >
             {[
               { label: "Σ compras", value: String(rows.length) },
-              { label: "Σ costo USD", value: `$${fmt(totCost)}` },
+              { label: "Σ costo USD", value: fmtUsd(totCost) },
             ].map((t) => (
               <span
                 key={t.label}

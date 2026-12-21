@@ -5,7 +5,7 @@
 
 import type { ShipmentService } from "./shipment-types";
 import { SERVICE_LABELS } from "./shipment-types";
-import { fmtAmount } from "@/lib/money";
+import { fmtMedida, fmtUsd } from "@/lib/money";
 
 export type QuoteStatus =
   | "draft"
@@ -343,6 +343,10 @@ export type QuoteBreakdownRow = {
  * El desglose del estimado, en el orden en que se lee. Fuente única del texto
  * de WhatsApp y del PDF. Muestra CBM/tarifa para LCL/DDP y tarifa fija para
  * FCL/terrestre; la línea de embalaje sólo aparece si se cobró. PURO.
+ *
+ * Cifras (SDD-0687, fase 5b): montos con `fmtUsd` (`$2.720,00`) y volumen con
+ * `fmtMedida` (`3,4 m³`; con `toFixed(3)` salía `3.400 m³`, que en formato
+ * venezolano se lee «tres mil cuatrocientos»).
  */
 export function buildQuoteBreakdown(quote: Quote): QuoteBreakdownRow[] {
   const mode = quotePriceMode(quote.service);
@@ -354,25 +358,25 @@ export function buildQuoteBreakdown(quote: Quote): QuoteBreakdownRow[] {
 
   if (mode === "per_cbm") {
     if (quote.cbm != null) {
-      rows.push({ label: "Volumen", value: `${Number(quote.cbm).toFixed(3)} m³` });
+      rows.push({ label: "Volumen", value: fmtMedida(quote.cbm, "m³") });
     }
     if (quote.rate_per_cbm != null) {
-      rows.push({ label: "Tarifa", value: `$${fmtAmount(quote.rate_per_cbm)}/CBM` });
+      rows.push({ label: "Tarifa", value: `${fmtUsd(quote.rate_per_cbm)}/CBM` });
     }
   } else if (quote.flat_rate != null) {
-    rows.push({ label: "Tarifa", value: `$${fmtAmount(quote.flat_rate)} (tarifa fija)` });
+    rows.push({ label: "Tarifa", value: `${fmtUsd(quote.flat_rate)} (tarifa fija)` });
   }
 
-  rows.push({ label: "Subtotal", value: `$${fmtAmount(quote.subtotal_usd)}` });
+  rows.push({ label: "Subtotal", value: fmtUsd(quote.subtotal_usd) });
   if (Number(quote.packaging_cost) > 0) {
     rows.push({
       label: `Embalaje (${packagingLabel(quote.packaging)})`,
-      value: `+$${fmtAmount(quote.packaging_cost)}`,
+      value: `+${fmtUsd(quote.packaging_cost)}`,
     });
   }
   rows.push({
     label: "Total",
-    value: `$${fmtAmount(quote.total_usd)} USD`,
+    value: `${fmtUsd(quote.total_usd)} USD`,
     strong: true,
   });
   rows.push({ label: "Vigencia hasta", value: quote.valid_until });

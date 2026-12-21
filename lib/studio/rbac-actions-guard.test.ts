@@ -100,6 +100,14 @@ type Lista = Record<string, string>;
  * analizador reconozca. No se espera que esta lista se vacíe.
  */
 const EXCEPCIONES: Lista = {
+  // SDD-0071 §15. La 0584 limita esta consulta a la empresa activa y comprueba
+  // la vista con pago_previo.actor(false). El analizador clasifica toda RPC como
+  // escritura. Abajo se comprueba el orden y en Tesorería se prueba el permiso
+  // antes de consultar, la denegación sin acceso y la llamada única permitida.
+  "tesoreria/pagos-previos-actions.ts::listarPagosPrevios":
+    "SDD-0071 §15. moduleViewDenial de treasury precede la lectura paginada. La única RPC, list_purchase_payment_requests, consulta solicitudes de la empresa sin mutarlas.",
+  "tesoreria/pagos-previos-actions.ts::consultarPagoPrevio":
+    "SDD-0071 §15. moduleViewDenial de treasury precede la consulta por intento. Solo list_purchase_payment_requests recupera la constancia sin ejecutar ni contabilizar el pago.",
   // SDD-0712 · Las dos LEEN: `moduleViewDenial(supabase, "clients")` va al tope y domina todo. Lo único que el
   // analizador cuenta como escritura son las RPC `client_search_for_merge` y `client_merge_preview` (migr 0572),
   // declaradas `stable`: PostgreSQL no les deja escribir. El contrato las ejercita y la prueba estática comprueba
@@ -276,13 +284,19 @@ describe("RBAC anti-drift · por acción (SDD-0085 · SDD-0500)", () => {
   // SDD-0674 sumó `embarques/facturar-actions.ts` (86 → 87, con prefijo 26 → 27): «Facturar» del contenedor 64.
   // SDD-0704 F1-A sumó `admin/ia/actions.ts` (87 → 88, exactos 60 → 61): la pantalla «IA» del superadministrador.
   // SDD-0714 sumó `_actions/apariencia-actions.ts` (88 → 89, con prefijo 27 → 28): la vista y el tema del usuario.
-  it("la superficie escaneada es la esperada (89 archivos, no sólo los `actions.ts`)", () => {
+  // SDD-0688 sumó `tracking/[id]/datos-lectura-actions.ts` (89 → 90, con prefijo 28 → 29):
+  // `leerDatosEnvio` relee Datos con vista y edición de Tracking antes de consultar.
+  // SDD-0718 sumó `embarques/preorden-actions.ts` (90 → 91, con prefijo 29 → 30): leer, guardar y crear la
+  // pre-orden desde la previsualización de «Facturar».
+  // SDD-0071 §15 suma tesoreria/pagos-previos-actions.ts (91 → 92, con prefijo 30 → 31).
+  // SDD-0718 agrega facturacion/catalogo-actions.ts, con el mismo permiso de edición de la nota.
+  it("la superficie escaneada es la esperada (93 archivos, no sólo los `actions.ts`)", () => {
     const exactos = archivos.filter((f) => f.endsWith(`${"/"}actions.ts`) || f.endsWith("\\actions.ts"));
     const conPrefijo = archivos.length - exactos.length;
     expect({ total: archivos.length, exactos: exactos.length, conPrefijo }).toEqual({
-      total: 89,
+      total: 93,
       exactos: 61,
-      conPrefijo: 28,
+      conPrefijo: 32,
     });
   });
 
@@ -475,8 +489,26 @@ describe("RBAC anti-drift · por acción (SDD-0085 · SDD-0500)", () => {
   // comercial (Sam, 2026-11-23). Las tres van por RPC de la 0572 (security definer) que repiten rol y tenant.
   // SDD-0714 sumó `_actions/apariencia-actions.ts::guardarAparienciaAction` (505 → 506), en EXCEPCIONES:
   // la sesión válida es su candado antes de `updateUser` (ver su entrada).
+  // SDD-0688: `tracking/[id]/datos-lectura-actions.ts::leerDatosEnvio` (506 → 507).
+  // El analizador reconoce moduleViewDenial/moduleEditGate antes del primer SELECT,
+  // sin escrituras; no requiere una entrada en EXCEPCIONES ni en DEUDA.
+  // SDD-0718 sumó `embarques/preorden-actions.ts::leerPreordenesExc0674Action`, `guardarPreordenExc0674Action` y
+  // `crearPreordenExc0674Action` (507 → 510): las tres llaman a `moduleEditDenial(supabase, "invoices")` y a
+  // `rolFacturaExc0674` (accounting y admin) antes de leer o escribir. Guardar y crear escriben SOLO por
+  // `updateInvoice` y `createInvoice` de Facturación, que repiten su candado y van por la RLS de `invoices`;
+  // ninguna emite. Pasan el veredicto por acción sin entrar en EXCEPCIONES ni en DEUDA.
+  // SDD-0626 (botón de pausa) sumó `admin/oficina-virtual/actions.ts::cambiarPausaAction` (510 → 511): los mismos dos
+  // candados al tope (`moduleEditDenial(supabase, "admin")` y `platformAdminDenial`) y escribe SOLO por la RPC
+  // `office_cambiar_pausa` (0541), con la sesión del usuario, que repite `is_platform_admin()` y exige el motivo.
+  // Adenda propuesta SDD-0488 (511 → 517): `getManualCollectionIdentity`, `getManualCollectionReceipt`
+  // y `getManualCollectionBalance` en Cobranzas y Facturación, con gate de vista de su módulo.
+  // `registerCollection` y `registerPayment` conservan el gate de edición antes del adaptador.
+  // SDD-0488, 0581 (517 → 519): `recoverManualCollectionEntry` de ambos módulos
+  // exige moduleEditGate antes de recuperar el asiento del recibo, sin registrar otro cobro.
   it("el inventario de acciones exportadas no se mueve en silencio", () => {
-    expect(reportes.length).toBe(506);
+    // SDD-0071 §15. Siete acciones de pagos previos (519 → 526).
+    // SDD-0718. Consulta, cuentas y alta del catálogo (526 → 529).
+    expect(reportes.length).toBe(529);
   });
 
   it("el tamaño de las dos listas está congelado", () => {
@@ -495,7 +527,44 @@ describe("RBAC anti-drift · por acción (SDD-0085 · SDD-0500)", () => {
     // cuenta toda RPC como escritura. Defendidas en la PR y en la entrada de cada una.
     // SDD-0714: EXCEPCIONES 26 → 27. `guardarAparienciaAction` escribe solo el metadata propio con sesión
     // válida; no hay módulo que gatear. Defendida en la PR #802 y en su entrada.
-    }).toEqual({ excepciones: 27, deuda: 0 });
+    // SDD-0071 §15. Dos lecturas por RPC en Tesorería (27 → 29).
+    }).toEqual({ excepciones: 29, deuda: 0 });
+  });
+
+  it("las tres acciones de catálogo pasan por el permiso de edición de Facturación", () => {
+    const catalogo = reportes.filter(({ rel }) => rel === "facturacion/catalogo-actions.ts");
+    expect(catalogo.map(({ r }) => r.name).sort()).toEqual(["crearItemVenta", "cuentasDeVenta", "leerCatalogo"]);
+    for (const { r } of catalogo) {
+      expect(r.gated, r.name).toBe(true);
+      expect(r.editGuard?.name, r.name).toBe("moduleEditGate");
+    }
+  });
+
+  const previos = reportes.filter(({ rel }) => rel === "tesoreria/pagos-previos-actions.ts");
+  const lecturas = [
+    ["listarPagosPrevios", "leerLista"],
+    ["consultarPagoPrevio", "consultar"],
+  ] as const;
+
+  it("Pagos previos conserva dos consultas y cinco acciones con permiso de edición", () => {
+    const edicion = ["contextoPagoPrevio", "decidirPagoPrevio", "ejecutarPagoPrevio",
+      "regularizarPagoPrevio", "solicitarPagoPrevio"];
+    expect(previos.map(({ r }) => r.name).sort()).toEqual([...lecturas.map(([nombre]) => nombre), ...edicion].sort());
+    for (const { r } of previos) {
+      if (!edicion.includes(r.name)) continue;
+      expect(r.gated).toBe(true);
+      expect(r.editGuard?.name).toBe("moduleEditGate");
+    }
+  });
+
+  it.each(lecturas)("%s comprueba la vista antes de la RPC de consulta", (nombre, helper) => {
+    const r = previos.find(({ r }) => r.name === nombre)?.r;
+    if (!r?.guard || !r.firstAccess) throw new Error(`Falta el permiso o la consulta de ${nombre}`);
+    expect(r.guard).toMatchObject({ name: "moduleViewDenial", clase: "view", viaHelper: null });
+    expect(r.guard.pos).toBeLessThan(r.firstAccess.pos);
+    expect(r.firstAccess.label).toBe(`${helper}→rpc("list_purchase_payment_requests")`);
+    expect(r.firstWrite).toEqual(r.firstAccess);
+    expect(r.editGuard).toBeNull();
   });
 
   for (const { rel, r } of reportes) {

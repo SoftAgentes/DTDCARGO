@@ -39,7 +39,7 @@ export interface ModuleDef {
   /**
    * Sub-grupo anidado (cluster) dentro de su `group`. Clave de `PARENTS`. NO
    * cambia routing ni RBAC — solo la presentación: el sidebar agrupa estos
-   * módulos bajo un header colapsable indentado (patrón Norte). Los hijos siguen
+   * módulos bajo un encabezado. Los hijos siguen
    * siendo módulos normales. Vacío = ítem suelto (hoja).
    */
   parent?: string;
@@ -70,65 +70,118 @@ export const GROUP_LABEL_KEYS: Record<Group, I18nKey> = {
 
 /**
  * Sub-grupos anidados (parents) dentro de un `group`. Portado del Norte vigente
- * (`docs/design/studio/_norte/erp/shell.jsx`, registro `PARENTS`). El header es
- * un toggle no-navegable que colapsa/expande a sus hijos; no toca routing.
+ * (`docs/design/studio/_norte/erp/shell.jsx`, registro `PARENTS`). El encabezado
+ * puede ser fijo o colapsable; ambos conservan las rutas.
  */
 export interface ParentDef {
   id: string;
   label: string;
   labelKey?: I18nKey;
   icon: IconName;
+  /** El menú abierto muestra todos los hijos bajo un encabezado fijo. */
+  siempreAbierto?: true;
 }
 
 export const PARENTS: Record<string, ParentDef> = {
+  embarquesGrp: {
+    id: "embarquesGrp",
+    label: "Embarques",
+    labelKey: "chrome.sidebar.operation.embarquesGrp",
+    icon: "box",
+    siempreAbierto: true,
+  },
   almacenes: {
     id: "almacenes",
     label: "Almacenes",
-    labelKey: "chrome.sidebar.cluster_almacenes",
+    labelKey: "chrome.sidebar.operation.almacenes",
     icon: "warehouse",
+    siempreAbierto: true,
   },
   despachogrp: {
     id: "despachogrp",
-    label: "Despacho",
-    labelKey: "chrome.sidebar.cluster_despacho",
+    label: "Transporte y despacho",
+    labelKey: "chrome.sidebar.operation.despachogrp",
     icon: "truck",
+    siempreAbierto: true,
+  },
+  seguimientoGrp: {
+    id: "seguimientoGrp",
+    label: "Control y reclamos",
+    labelKey: "chrome.sidebar.operation.seguimientoGrp",
+    icon: "shield",
+    siempreAbierto: true,
+  },
+  agendaGrp: {
+    id: "agendaGrp",
+    label: "Agenda",
+    labelKey: "chrome.sidebar.operation.agendaGrp",
+    icon: "clock",
+    siempreAbierto: true,
+  },
+  facturacionCobro: {
+    id: "facturacionCobro",
+    label: "Facturación y cobro",
+    labelKey: "chrome.sidebar.finance.billing",
+    icon: "invoice",
+    siempreAbierto: true,
+  },
+  gastosCaja: {
+    id: "gastosCaja",
+    label: "Gastos y caja",
+    labelKey: "chrome.sidebar.finance.cash",
+    icon: "calc",
+    siempreAbierto: true,
+  },
+  contabilidadFiscal: {
+    id: "contabilidadFiscal",
+    label: "Contabilidad y fiscal",
+    labelKey: "chrome.sidebar.finance.accounting",
+    icon: "doc",
+    siempreAbierto: true,
+  },
+  analisisFinanciero: {
+    id: "analisisFinanciero",
+    label: "Análisis",
+    labelKey: "chrome.sidebar.finance.analysis",
+    icon: "chart",
+    siempreAbierto: true,
+  },
+  finanzasPersonal: {
+    id: "finanzasPersonal",
+    label: "Personal",
+    labelKey: "chrome.sidebar.finance.payroll",
+    icon: "users",
+    siempreAbierto: true,
   },
 };
 
 export const MODULES: ModuleDef[] = [
   // ─── OPERACIÓN · sigue el viaje de la carga ──────────────────
-  // Cockpit (visión diaria): resumen + embarques + tracking + agenda
   { id: "dashboard", group: "OPERACIÓN", label: "Dashboard", labelKey: "chrome.sidebar.dashboard", icon: "dashboard", slug: "/studio/dashboard" },
-  { id: "shipments", group: "OPERACIÓN", label: "Embarques", labelKey: "chrome.sidebar.shipments", icon: "box", slug: "/studio/embarques" },
-  { id: "tracking", group: "OPERACIÓN", label: "Tracking", labelKey: "chrome.sidebar.tracking", icon: "radar", slug: "/studio/tracking" },
-  { id: "calendar", group: "OPERACIÓN", label: "Calendario", labelKey: "chrome.sidebar.calendar", icon: "clock", slug: "/studio/calendario" },
-  // Bitácora (SDD-0146): actas de reunión + gestor de tareas del equipo.
-  // Tablero de trabajo diario → vive junto a Calendario, no en SISTEMA.
-  { id: "bitacora", group: "OPERACIÓN", label: "Bitácora", icon: "clipboard", slug: "/studio/bitacora" },
-  // Almacenes (cluster anidado): CN → etiquetado → VE
+  { id: "shipments", group: "OPERACIÓN", label: "Embarques", labelKey: "chrome.sidebar.shipments", icon: "box", slug: "/studio/embarques", parent: "embarquesGrp" },
+  { id: "tracking", group: "OPERACIÓN", label: "Tracking", labelKey: "chrome.sidebar.tracking", icon: "radar", slug: "/studio/tracking", parent: "embarquesGrp" },
+  { id: "naviera", group: "OPERACIÓN", label: "Naviera & Consolidación", icon: "ship", slug: "/studio/naviera", parent: "embarquesGrp" },
+  { id: "seniat", group: "OPERACIÓN", label: "Aduana SENIAT", labelKey: "chrome.sidebar.customs_seniat", icon: "shield", slug: "/studio/seniat", parent: "embarquesGrp" },
   { id: "cn", group: "OPERACIÓN", label: "Almacén CN", labelKey: "chrome.sidebar.warehouse_cn", icon: "warehouse", slug: "/studio/cn", parent: "almacenes" },
   { id: "qrqueue", group: "OPERACIÓN", label: "Cola de QR", labelKey: "chrome.sidebar.qr_queue", icon: "tag", slug: "/studio/cola-qr", parent: "almacenes" },
   { id: "labels", group: "OPERACIÓN", label: "Etiquetas CN", labelKey: "chrome.sidebar.labels_cn", icon: "tag", slug: "/studio/etiquetas", parent: "almacenes" },
   { id: "ve", group: "OPERACIÓN", label: "Almacén VE", labelKey: "chrome.sidebar.warehouse_ve", icon: "warehouse", slug: "/studio/ve", parent: "almacenes" },
-  // Tránsito: naviera/consolidación → aduana
-  { id: "naviera", group: "OPERACIÓN", label: "Naviera & Consolidación", icon: "ship", slug: "/studio/naviera" },
-  { id: "seniat", group: "OPERACIÓN", label: "Aduana SENIAT", labelKey: "chrome.sidebar.customs_seniat", icon: "shield", slug: "/studio/seniat" },
-  // Última milla: transporte + despacho (cluster anidado: despacho + sub-páginas) + rutas
-  { id: "tms", group: "OPERACIÓN", label: "TMS · Transporte", labelKey: "chrome.sidebar.tms", icon: "truck", slug: "/studio/tms" },
+  { id: "inventory", group: "OPERACIÓN", label: "Inventario · WMS", icon: "warehouse", slug: "/studio/inventario", parent: "almacenes" },
+  { id: "tms", group: "OPERACIÓN", label: "TMS · Transporte", labelKey: "chrome.sidebar.tms", icon: "truck", slug: "/studio/tms", parent: "despachogrp" },
   { id: "despacho", group: "OPERACIÓN", label: "Despacho", labelKey: "chrome.sidebar.dispatch", icon: "truck", slug: "/studio/despacho", parent: "despachogrp" },
   { id: "despacho-rules", group: "OPERACIÓN", label: "Reglas despacho", labelKey: "chrome.sidebar.dispatch_rules", icon: "shield", slug: "/studio/despacho/reglas", parent: "despachogrp" },
   { id: "despacho-dashboard", group: "OPERACIÓN", label: "Dashboard despacho", labelKey: "chrome.sidebar.dispatch_dashboard", icon: "chart", slug: "/studio/despacho/dashboard", parent: "despachogrp" },
-  { id: "admin-rutas", group: "OPERACIÓN", label: "Rutas y ciudades", labelKey: "chrome.sidebar.routes_cities", icon: "radar", slug: "/studio/admin/rutas" },
-  // Stock + post-venta
-  { id: "inventory", group: "OPERACIÓN", label: "Inventario · WMS", icon: "warehouse", slug: "/studio/inventario" },
-  { id: "reclamos", group: "OPERACIÓN", label: "Reclamos", icon: "shield", slug: "/studio/reclamos" },
-  { id: "inspecciones", group: "OPERACIÓN", label: "Inspecciones", icon: "check", slug: "/studio/inspecciones" },
+  { id: "admin-rutas", group: "OPERACIÓN", label: "Rutas y ciudades", labelKey: "chrome.sidebar.routes_cities", icon: "radar", slug: "/studio/admin/rutas", parent: "despachogrp" },
+  { id: "inspecciones", group: "OPERACIÓN", label: "Inspecciones", icon: "check", slug: "/studio/inspecciones", parent: "seguimientoGrp" },
+  { id: "reclamos", group: "OPERACIÓN", label: "Reclamos", icon: "shield", slug: "/studio/reclamos", parent: "seguimientoGrp" },
+  { id: "calendar", group: "OPERACIÓN", label: "Calendario", labelKey: "chrome.sidebar.calendar", icon: "clock", slug: "/studio/calendario", parent: "agendaGrp" },
+  { id: "bitacora", group: "OPERACIÓN", label: "Bitácora", icon: "clipboard", slug: "/studio/bitacora", parent: "agendaGrp" },
 
   // ─── COMERCIAL · cliente → CRM → órdenes → catálogo → lealtad ─
   { id: "quotes", group: "COMERCIAL", label: "Estimados", labelKey: "chrome.sidebar.quotes", icon: "calc", slug: "/studio/cotizador" },
   { id: "clients", group: "COMERCIAL", label: "Clientes", labelKey: "chrome.sidebar.clients", icon: "users", slug: "/studio/clientes" },
   // CRM / relación
-  { id: "conversaciones", group: "COMERCIAL", label: "Conversaciones", icon: "mail", slug: "/studio/conversaciones" },
+  { id: "conversaciones", group: "COMERCIAL", label: "Soporte", icon: "mail", slug: "/studio/conversaciones", dentroDe: "kommo" },
   // Bandeja de Chatwoot dentro de Studio (SDD-0585). Detrás del flag `chatwoot_inbox`.
   // SDD-0655: salió del menú; es una pestaña de CRM (`dentroDe`). Sigue siendo
   // módulo (RBAC, flag, guard de `/studio/bandeja`, matriz y mapa de accesos). El
@@ -154,23 +207,19 @@ export const MODULES: ModuleDef[] = [
   { id: "club", group: "COMERCIAL", label: "Club DTD", icon: "users", slug: "/studio/club" },
   { id: "academia", group: "COMERCIAL", label: "Academia · Formación", icon: "star", slug: "/studio/academia" },
 
-  // ─── FINANZAS · dashboard → dinero diario → libros → análisis → admin ─
-  { id: "direccion", group: "FINANZAS", label: "Dirección", icon: "chart", slug: "/studio/direccion", adminOnly: true },
-  // Dinero diario (AR/AP/caja)
-  { id: "invoices", group: "FINANZAS", label: "Facturación", labelKey: "chrome.sidebar.invoices", icon: "invoice", slug: "/studio/facturacion" },
-  { id: "collections", group: "FINANZAS", label: "Cobranzas", icon: "invoice", slug: "/studio/cobranzas" },
-  { id: "expenses", group: "FINANZAS", label: "Gastos", labelKey: "chrome.sidebar.expenses", icon: "calc", slug: "/studio/gastos" },
-  { id: "treasury", group: "FINANZAS", label: "Tesorería", icon: "calc", slug: "/studio/tesoreria" },
-  // Libros / fiscal
-  { id: "accounting", group: "FINANZAS", label: "Contabilidad", icon: "calc", slug: "/studio/contabilidad" },
-  { id: "fiscal", group: "FINANZAS", label: "Fiscal · SENIAT", icon: "doc", slug: "/studio/fiscal" },
-  // Análisis
-  { id: "costing", group: "FINANZAS", label: "Costing & Margen", labelKey: "chrome.sidebar.costing", icon: "star", slug: "/studio/costing" },
-  { id: "reports", group: "FINANZAS", label: "Reportes", labelKey: "chrome.sidebar.reports", icon: "chart", slug: "/studio/reportes" },
-  // Personas + admin-only (menos frecuente / sensible)
-  { id: "nomina", group: "FINANZAS", label: "Nómina · RRHH", icon: "users", slug: "/studio/nomina" },
-  { id: "renditions", group: "FINANZAS", label: "Rendiciones", icon: "doc", slug: "/studio/rendiciones", adminOnly: true },
-  { id: "financiero-china", group: "FINANZAS", label: "Financiero China", icon: "cn", slug: "/studio/financiero-china", adminOnly: true },
+  // ─── FINANZAS · flujo de cobro, caja, libros, análisis y nómina ─
+  { id: "invoices", group: "FINANZAS", label: "Facturación", labelKey: "chrome.sidebar.invoices", icon: "invoice", slug: "/studio/facturacion", parent: "facturacionCobro" },
+  { id: "collections", group: "FINANZAS", label: "Cobranzas", icon: "invoice", slug: "/studio/cobranzas", parent: "facturacionCobro" },
+  { id: "expenses", group: "FINANZAS", label: "Gastos", labelKey: "chrome.sidebar.expenses", icon: "calc", slug: "/studio/gastos", parent: "gastosCaja" },
+  { id: "treasury", group: "FINANZAS", label: "Tesorería", icon: "calc", slug: "/studio/tesoreria", parent: "gastosCaja" },
+  { id: "renditions", group: "FINANZAS", label: "Rendiciones", icon: "doc", slug: "/studio/rendiciones", adminOnly: true, parent: "gastosCaja" },
+  { id: "financiero-china", group: "FINANZAS", label: "Financiero China", icon: "cn", slug: "/studio/financiero-china", adminOnly: true, parent: "gastosCaja" },
+  { id: "accounting", group: "FINANZAS", label: "Contabilidad", icon: "calc", slug: "/studio/contabilidad", parent: "contabilidadFiscal" },
+  { id: "fiscal", group: "FINANZAS", label: "Fiscal · SENIAT", icon: "doc", slug: "/studio/fiscal", parent: "contabilidadFiscal" },
+  { id: "direccion", group: "FINANZAS", label: "Dirección", icon: "chart", slug: "/studio/direccion", adminOnly: true, parent: "analisisFinanciero" },
+  { id: "costing", group: "FINANZAS", label: "Costing & Margen", labelKey: "chrome.sidebar.costing", icon: "star", slug: "/studio/costing", parent: "analisisFinanciero" },
+  { id: "reports", group: "FINANZAS", label: "Reportes", labelKey: "chrome.sidebar.reports", icon: "chart", slug: "/studio/reportes", parent: "analisisFinanciero" },
+  { id: "nomina", group: "FINANZAS", label: "Nómina · RRHH", icon: "users", slug: "/studio/nomina", parent: "finanzasPersonal" },
 
   // ─── MARKETING ───────────────────────────────────────────────
   { id: "marketing", group: "MARKETING", label: "Marketing", icon: "spark", slug: "/studio/marketing" },

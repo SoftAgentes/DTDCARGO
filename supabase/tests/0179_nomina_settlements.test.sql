@@ -290,14 +290,14 @@ begin
   set local role authenticated;
 
   -- (a) el contador sí ve
-  perform set_config('test.uid', 'aa111111-1111-1111-1111-111111111111', true);
+  perform set_config('request.jwt.claim.sub', 'aa111111-1111-1111-1111-111111111111', true);
   select count(*) into v_ve from public.nomina_settlements;
   if v_ve = 0 then
     raise exception 'CONTRATO 5 ROTO: el contador NO ve los finiquitos de su tenant';
   end if;
 
   -- (b) el operativo del MISMO tenant no ve nada
-  perform set_config('test.uid', 'ab222222-2222-2222-2222-222222222222', true);
+  perform set_config('request.jwt.claim.sub', 'ab222222-2222-2222-2222-222222222222', true);
   select count(*) into v_ve from public.nomina_settlements;
   if v_ve <> 0 then
     raise exception
@@ -395,7 +395,7 @@ begin
    where tenant_id = '11111111-1111-1111-1111-111111111111';
 
   set local role authenticated;
-  perform set_config('test.uid', 'aa111111-1111-1111-1111-111111111111', true);
+  perform set_config('request.jwt.claim.sub', 'aa111111-1111-1111-1111-111111111111', true);
   v1 := public.next_settlement_code('11111111-1111-1111-1111-111111111111');
 
   if v1 <> v_esperado then

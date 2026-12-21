@@ -9,7 +9,7 @@ import { leerContenedoresDeEmbarques } from "../embarques-contenedores-queries";
 
 type Fila = Record<string, unknown>;
 
-function doble(tablas: Record<string, Fila[]>, falla?: string) {
+function doble(tablas: Record<string, Fila[]>, falla?: string, tope = Infinity) {
   const consultas: { tabla: string; ids: number }[] = [];
   const cliente = {
     from(tabla: string) {
@@ -27,6 +27,10 @@ function doble(tablas: Record<string, Fila[]>, falla?: string) {
         },
         order(col: string, o: { ascending: boolean }) {
           filas.sort((a, b) => String(a[col]).localeCompare(String(b[col])) * (o.ascending ? 1 : -1));
+          return q;
+        },
+        range(desde: number, hasta: number) {
+          filas = filas.slice(desde, Math.min(hasta + 1, desde + tope));
           return q;
         },
         then(res: (r: { data: Fila[] | null; error: unknown }) => unknown) {
@@ -87,6 +91,12 @@ describe("leerContenedoresDeEmbarques", () => {
       const { supabase } = doble(TABLAS, tabla);
       expect(await leerContenedoresDeEmbarques(supabase, ["s1"])).toBeNull();
     }
+  });
+
+  it("con respuesta recortada, conserva también los embarques de páginas posteriores", async () => {
+    const { supabase } = doble(TABLAS, undefined, 1);
+    const resultado = await leerContenedoresDeEmbarques(supabase, ["s1", "s2"]);
+    expect(resultado?.porEmbarque).toEqual({ s1: "c64", s2: "c64" });
   });
 
   it("parte los ids en tramos de 100", async () => {

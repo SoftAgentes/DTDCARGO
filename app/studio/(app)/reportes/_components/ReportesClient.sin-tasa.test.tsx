@@ -21,14 +21,14 @@ function combined(revenue: number, cost: number, sinTasa: number): CombinedRepor
 describe("0572 revisión · Mixto real conserva completitud de Costing", () => {
   it.each(["rent-route", "margin-client"])("%s no certifica margen positivo ni negativo", (rep) => {
     const { rerender } = render(<ReportesClient category="mix" period="3M" rep={rep} combined={combined(100, 10, 2)} />);
-    expect(screen.queryAllByText("$90.00")).toHaveLength(0);
+    expect(screen.queryAllByText("$90,00")).toHaveLength(0);
     expect(screen.queryByText("90%")).not.toBeInTheDocument();
     expect(screen.getAllByText(/conversión incompleta/i).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/1 embarque sin tasa/i).length).toBeGreaterThan(0);
     expect(screen.getAllByText("$100").length).toBeGreaterThan(0);
     expect(screen.getAllByText("$10").length).toBeGreaterThan(0);
     rerender(<ReportesClient category="mix" period="3M" rep={rep} combined={combined(100, 200, 1)} />);
-    expect(screen.queryAllByText("-$100.00")).toHaveLength(0);
+    expect(screen.queryAllByText("-$100,00")).toHaveLength(0);
     expect(screen.queryByText("−100%")).not.toBeInTheDocument();
     expect(screen.getAllByText("—").length).toBeGreaterThan(0);
   });
@@ -37,14 +37,14 @@ describe("0572 revisión · Mixto real conserva completitud de Costing", () => {
     render(<ReportesClient category="mix" period="3M" rep="cost-cbm" combined={combined(100, 20, 1)} />);
     expect(screen.getByText("$2")).toBeInTheDocument();
     expect(screen.queryByText("$10")).not.toBeInTheDocument();
-    expect(screen.queryByText("$8.00")).not.toBeInTheDocument();
+    expect(screen.queryByText("$8,00")).not.toBeInTheDocument();
     expect(screen.getAllByText(/1 embarque sin tasa/i).length).toBeGreaterThan(0);
     expect(screen.getAllByText("—").length).toBeGreaterThan(1);
   });
 
   it("solo excluidas conserva costos; cero conocido conserva margen 0", () => {
     const { rerender } = render(<ReportesClient category="mix" period="3M" rep="rent-route" combined={combined(0, 10, 1)} />);
-    expect(screen.queryAllByText("-$10.00")).toHaveLength(0);
+    expect(screen.queryAllByText("-$10,00")).toHaveLength(0);
     expect(screen.getAllByText(/subtotal/i).length).toBeGreaterThan(0);
     rerender(<ReportesClient category="mix" period="3M" rep="rent-route" combined={combined(0, 0, 0)} />);
     expect(screen.queryByText(/conversión incompleta/i)).not.toBeInTheDocument();
@@ -69,7 +69,7 @@ describe("0572 revisión · Aging distingue desconocido de ausencia", () => {
     const empty = buildAgingSide([]);
     const { rerender } = render(<ReportesClient category="con" period="3M" rep="aging" aging={{ cxc: { ...buildAgingSide([{ balance: 100, daysOverdue: 2 }]), sinTasa: 1 }, cxp: empty }} />);
     expect(screen.getAllByText(/subtotal/i).length).toBeGreaterThan(0);
-    expect(screen.getAllByText("$100.00").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("$100,00").length).toBeGreaterThan(0);
     rerender(<ReportesClient category="con" period="3M" rep="aging" aging={{ cxc: empty, cxp: empty }} />);
     expect(screen.getByText("Sin saldos por cobrar ni por pagar")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /exportar csv/i })).toBeDisabled();
@@ -82,6 +82,16 @@ describe("0572 revisión · Facturado contra cobrado", () => {
     expect(screen.getAllByText(/sin tasa/i).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/subtotal/i).length).toBeGreaterThan(0);
     expect(screen.getByRole("button", { name: /exportar csv/i })).toBeEnabled();
+  });
+
+  it("SDD-0687 §23 · por cobrar y vencido sin tasa: fuera del total en dólares y avisados en su moneda", () => {
+    const sinTasa = [{ currency: "VES", amount: 5220, documentos: 1 }];
+    render(<ReportesClient category="con" period="3M" rep="cashflow" cashflow={{ series: [{ month: "2026-06", label: "JUN 26", billed: 0, collected: 0 }], totalBilled: 0, totalCollected: 0, outstanding: 0, overdue: 0, outstandingSinTasa: sinTasa, overdueSinTasa: sinTasa }} />);
+    // Solo sin tasa: no es «sin facturación», la cifra USD queda en $0 y los VES van aparte.
+    expect(screen.queryByText(/Sin facturación ni cobros/)).toBeNull();
+    expect(screen.getAllByText("Sin tasa, fuera del total: Bs. 5.220,00 (1 factura)")).toHaveLength(2);
+    expect(screen.queryByText("$5,2K")).toBeNull();
+    expect(screen.getByText("Requiere cobro")).toBeInTheDocument();
   });
 });
 

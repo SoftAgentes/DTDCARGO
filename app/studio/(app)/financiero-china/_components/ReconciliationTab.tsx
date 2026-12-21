@@ -31,6 +31,7 @@ import type { SupplierOption } from "@/lib/studio/partner-finance/types";
 import { ImportStatementDrawer } from "./ImportStatementDrawer";
 import { StatementDetail } from "./StatementDetail";
 import { getStatementDetail } from "../actions";
+import { fmtMonto, fmtUsd } from "@/lib/money";
 
 export function ReconciliationTab({
   suppliers,
@@ -252,7 +253,7 @@ export function ReconciliationTab({
                   color: "var(--ink)",
                 }}
               >
-                ${st.total_usd.toLocaleString("en-US", { minimumFractionDigits: 2 })}
+                {fmtUsd(st.total_usd)}
               </span>
               <span
                 style={{
@@ -261,7 +262,7 @@ export function ReconciliationTab({
                   color: "var(--ink)",
                 }}
               >
-                ¥{st.total_rmb.toLocaleString("en-US", { minimumFractionDigits: 2 })}
+                {fmtMonto(st.total_rmb, { simbolo: "¥" })}
               </span>
               <span style={{ textAlign: "right" }}>
                 <Badge tone={statementStatusTone(st.status)} size="sm">

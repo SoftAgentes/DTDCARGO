@@ -42,7 +42,7 @@ describe("Estado de cuenta del Studio · notas del portal (SDD-0558)", () => {
     ];
     await montar();
     expect(screen.getByText("Lo que el cliente ve en su portal y en el PDF")).toBeTruthy();
-    expect(screen.getByText(/Recibimos USD 300\.00 en pagos de facturas que después se anularon \(F-2\)/)).toBeTruthy();
+    expect(screen.getByText(/Recibimos USD 300,00 en pagos de facturas que después se anularon \(F-2\)/)).toBeTruthy();
     expect(screen.getByText("Factura F-2 · anulada")).toBeTruthy();
   });
 
@@ -52,8 +52,8 @@ describe("Estado de cuenta del Studio · notas del portal (SDD-0558)", () => {
       inv({ id: "b", invoice_code: "F-2", total_amount: 80 }),
     ];
     await montar();
-    expect(screen.getByText(/Este saldo ya descuenta USD 50\.00 pagados de más/)).toBeTruthy();
-    expect(screen.getByText(/lo que falta pagar es USD 80\.00/)).toBeTruthy();
+    expect(screen.getByText(/Este saldo ya descuenta USD 50,00 pagados de más/)).toBeTruthy();
+    expect(screen.getByText(/lo que falta pagar es USD 80,00/)).toBeTruthy();
   });
 
   it("sin anuladas con abono ni sobrepagos no hay nota", async () => {

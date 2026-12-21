@@ -49,7 +49,9 @@
  */
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { montoDeFacturaDesdeUsd, saldoParaCobroEnDolares } from "@/lib/shared/cobro-en-dolares";
 import { fechaCaracas } from "@/lib/shared/fechas-caracas";
+import { fmtUsd } from "@/lib/money";
 import { validateAuditReason } from "@/lib/studio/audit/reason";
 import {
   postReceiptJournalEntry,
@@ -187,10 +189,12 @@ export type RegisterCollectionResult = {
  * (RLS resuelve el tenant). Devuelve `{ ok, receiptCode, fullyPaid }` o
  * `{ error | fieldErrors }`. NO throwea por la contabilidad (best-effort).
  */
+export type CollectionPaymentInput = Partial<PaymentInput> & { amountCurrency?: "USD" | "original" };
+
 export async function registerCollectionFor(
   supabase: SupabaseClient,
   invoiceId: string,
-  raw: Partial<PaymentInput>,
+  raw: CollectionPaymentInput,
 ): Promise<RegisterCollectionResult> {
   const receivedAt = raw?.receivedAt === undefined ? fechaCaracas() : raw.receivedAt;
   // 1. Leer la factura (RLS la acota al tenant). Sólo para el mensaje y el
@@ -216,6 +220,28 @@ export async function registerCollectionFor(
     total_amount: Number(inv.total_amount),
     paid_amount: Number(inv.paid_amount),
   });
+
+  // Entradas antiguas conservan la moneda del documento. El nuevo formulario
+  // declara su unidad; nunca acepta moneda, tasa ni saldo enviados por el cliente.
+  if (raw.amountCurrency !== undefined && raw.amountCurrency !== "USD" && raw.amountCurrency !== "original") {
+    return { error: "Moneda del cobro inválida." };
+  }
+  if (raw.amountCurrency !== undefined) {
+    const factura = { currency: inv.currency, fxRate: inv.fx_rate, total: inv.total_amount, paid: inv.paid_amount };
+    const saldo = saldoParaCobroEnDolares(factura);
+    if (balance <= 0) return { error: "La factura no tiene saldo. Actualiza la página." };
+    if (raw.amountCurrency === "USD") {
+      const conversion = montoDeFacturaDesdeUsd({ ...factura, usd: raw.amount });
+      if (!conversion.ok) {
+        return { error: "mensaje" in conversion ? conversion.mensaje :
+          conversion.motivo === "excede" ? `El monto supera el saldo vigente en USD (${fmtUsd(conversion.usdSaldo)}). Actualiza la página.` :
+          "No se puede convertir este cobro. Actualiza la factura y revisa el monto." };
+      }
+      raw = { ...raw, amount: conversion.montoFactura };
+    } else if (saldo.ok || (saldo.motivo !== "sin-tasa" && saldo.motivo !== "saldo-redondea-a-cero")) {
+      return { error: "El cobro debe registrarse en USD. Actualiza la página." };
+    }
+  }
 
   // 2. Validar el input (amount>0, ≤saldo, cuenta requerida).
   const { input, fieldErrors } = validatePaymentInput({ ...raw, receivedAt }, balance);
@@ -486,7 +512,7 @@ export async function identifyPaymentFor(
   });
   if (amount > balance) {
     return {
-      error: `El pago ($${amount.toFixed(2)}) supera el saldo de la factura ($${balance.toFixed(2)}).`,
+      error: `El pago (${fmtUsd(amount)}) supera el saldo de la factura (${fmtUsd(balance)}).`,
     };
   }
 

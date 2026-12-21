@@ -17,7 +17,8 @@
  * Diseño (Norte): docs/design/studio/_norte/erp/shell.jsx (Topbar)
  */
 
-import { useTransition, useEffect, useId, useRef, useState } from "react";
+import { useCallback, useTransition, useEffect, useId, useRef, useState } from "react";
+import { cerrarMenuMovilAntesDeBuscar } from "./mobile-navigation-dialog";
 import { usePathname } from "next/navigation";
 import { Icon } from "../../_components/icons";
 import { Avatar } from "../../_components/ui/Avatar";
@@ -28,7 +29,6 @@ import { useDTDWiring } from "../../_components/wiring/WiringProvider";
 import { useIsMac } from "../../_components/ui/usePlatformMod";
 import { GlobalSearchModal } from "../../_components/wiring/GlobalSearchModal";
 import { NotificationBell } from "./NotificationBell";
-import { ConversationsIndicator } from "./ConversationsIndicator";
 import { AparienciaMenu } from "./AparienciaMenu";
 import type { BugNotification } from "@/lib/studio/bug-types";
 import { useT, useLocale } from "@/lib/i18n";
@@ -41,16 +41,6 @@ interface StudioTopbarProps {
   roleLabel?: string | null;
   userId: string;
   initialNotifications: BugNotification[];
-  /** Tenant del user, para el filtro Realtime del indicador de Conversaciones. */
-  conversationsTenantId: string | null;
-  /** Conversaciones con mensajes sin leer (badge del topbar · SDD-0148). */
-  initialUnreadConversations: { id: string; unread_count: number }[];
-  /**
-   * ¿La persona ve el módulo Conversaciones? (SDD-0622: rol, desvío o acceso
-   * adicional). Sin él no se pinta el indicador: era un atajo a una pantalla
-   * que la iba a rebotar, con un conteo que la RLS (0540) ya no le da.
-   */
-  showConversations?: boolean;
 }
 
 export function StudioTopbar({
@@ -59,15 +49,28 @@ export function StudioTopbar({
   roleLabel,
   userId,
   initialNotifications,
-  conversationsTenantId,
-  initialUnreadConversations,
-  showConversations = true,
 }: StudioTopbarProps) {
   const pathname = usePathname();
   const locale = useLocale();
   const t = useT();
   const moduleLabel = pathToModuleLabel(pathname, locale);
   const [searchOpen, setSearchOpen] = useState(false);
+  const searchButtonRef = useRef<HTMLButtonElement>(null);
+  const openSearch = useCallback(() => {
+    cerrarMenuMovilAntesDeBuscar();
+    setSearchOpen(true);
+  }, []);
+  const closeSearch = useCallback(() => {
+    setSearchOpen(false);
+    // El hook del buscador restaura primero su foco previo. Si el corte de
+    // viewport ocultó ese control, la búsqueda sigue siendo un retorno útil.
+    requestAnimationFrame(() => {
+      const active = document.activeElement;
+      if (!(active instanceof HTMLElement) || active === document.body || !active.getClientRects().length) {
+        searchButtonRef.current?.focus();
+      }
+    });
+  }, []);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   // Modifier según OS: ⌘ en Mac, Ctrl en Windows/Linux (hook compartido).
   const modKey = useIsMac() ? "⌘" : "Ctrl";
@@ -86,10 +89,9 @@ export function StudioTopbar({
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
-        setSearchOpen(true);
+        openSearch();
       }
       if (e.key === "Escape") {
-        setSearchOpen(false);
         // Al cerrar con Escape, el foco vuelve a la pastilla (fuera del actualizador).
         if (userMenuOpenRef.current) userButtonRef.current?.focus();
         setUserMenuOpen(false);
@@ -97,7 +99,7 @@ export function StudioTopbar({
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, []);
+  }, [openSearch]);
 
   // Click outside del user menu
   useEffect(() => {
@@ -153,7 +155,9 @@ export function StudioTopbar({
         {/* Search button */}
         <div className="studio-topbar__search">
           <button
-            onClick={() => setSearchOpen(true)}
+            type="button"
+            ref={searchButtonRef}
+            onClick={openSearch}
             aria-label={t("chrome.topbar.search_aria", { key: modKey })}
             style={{
               width: "100%",
@@ -201,15 +205,6 @@ export function StudioTopbar({
         <div
           className="studio-topbar__actions"
         >
-          {/* Conversaciones · badge de mensajes del cliente sin leer (SDD-0148),
-              al lado de la campana → siempre visible en cada pantalla. */}
-          {showConversations && (
-            <ConversationsIndicator
-              tenantId={conversationsTenantId}
-              initial={initialUnreadConversations}
-            />
-          )}
-
           {/* Notifications · campanita in-app (SDD-0036 Fase 5) */}
           <NotificationBell userId={userId} initial={initialNotifications} />
 
@@ -265,7 +260,7 @@ export function StudioTopbar({
         </div>
       </header>
 
-      {searchOpen && <GlobalSearchModal onClose={() => setSearchOpen(false)} />}
+      {searchOpen && <GlobalSearchModal onClose={closeSearch} />}
     </>
   );
 }

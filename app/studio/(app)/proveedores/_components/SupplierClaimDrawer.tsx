@@ -1,5 +1,7 @@
 "use client";
 
+import styles from "./PanelesProveedor.module.css";
+
 /**
  * SDD-0111 · Drawer de crear / editar un reclamo al proveedor + stepper de
  * estado (máquina abierto → en_revision → resuelto|rechazado).
@@ -137,9 +139,9 @@ export function SupplierClaimDrawer({
       }
       onClose={onClose}
       pending={pending}
-      width={560}
+      tamano="sm"
     >
-      <form
+      <form className={styles.formulario}
         id="supplier-claim-form"
         onSubmit={handleSubmit}
         style={{
@@ -205,7 +207,7 @@ export function SupplierClaimDrawer({
           )}
         </div>
 
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 180px), 1fr))", gap: 10 }}>
           <div>
             <label className="studio-label" htmlFor="scd-kind">
               Tipo de reclamo

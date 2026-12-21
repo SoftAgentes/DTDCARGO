@@ -30,6 +30,7 @@ const KPIS = {
   currency: "USD" as const,
   mixedCurrencies: false,
   pendingInvoiceCount: 0,
+  otherCurrencies: [],
 };
 
 const vacia: DatosInicioSimple = {

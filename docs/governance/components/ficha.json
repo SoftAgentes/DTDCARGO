@@ -1,0 +1,75 @@
+{
+  "schemaVersion": "1.1",
+  "id": "ficha",
+  "name": "Ficha",
+  "purpose": "Pares etiqueta y valor de texto solo de lectura, ya filtrados y formateados por el consumidor.",
+  "owner": "Studio UI",
+  "status": "proposed",
+  "implementation": {
+    "path": "app/studio/_components/ui/Ficha.tsx",
+    "exportName": "Ficha"
+  },
+  "policyRefs": [
+    {
+      "code": "CMP-01",
+      "version": "1.1",
+      "path": "docs/governance/policies/cmp-01.md"
+    },
+    {
+      "code": "VIS-02",
+      "version": "1.0",
+      "path": "docs/governance/policies/vis-02.md"
+    },
+    {
+      "code": "A11Y-01",
+      "version": "1.1",
+      "path": "docs/governance/policies/a11y-01.md"
+    }
+  ],
+  "api": {
+    "contractPath": "docs/specs/0688-rebrand-simetria-pantallas/spec.md",
+    "summary": "Props nombre:string y pares:readonly ParFicha[]; etiqueta/valor string, multilinea/monoespaciado opcionales. dl/div/dt/dd con studio-label y t-dato. Sin registros, permisos, ReactNode, HTML ni controles. El consumidor decide privacidad, formato, unidades y vacíos. Proposed, sin consumidores en este corte."
+  },
+  "tokens": [
+    "--f-mono"
+  ],
+  "accessibility": {
+    "keyboard": "not-applicable",
+    "focus": "not-applicable",
+    "screenReader": "verified",
+    "contrast": "not-applicable",
+    "reducedMotion": "not-applicable",
+    "evidence": [
+      "app/studio/_components/ui/Ficha.test.tsx"
+    ]
+  },
+  "breakpoints": [
+    "mobile",
+    "tablet",
+    "desktop",
+    "print"
+  ],
+  "examples": {
+    "correct": [
+      "app/studio/_components/ui/Ficha.tsx"
+    ],
+    "incorrect": [
+      "app/studio/_components/ui/Ficha.test.tsx"
+    ]
+  },
+  "tests": [
+    {
+      "type": "unit",
+      "path": "app/studio/_components/ui/Ficha.test.tsx",
+      "case": "Nombre de lista, términos y valores literales sin controles ni interpretación de HTML; saltos de línea y tipografía."
+    }
+  ],
+  "consumers": [],
+  "review": {
+    "reviewPath": ".agents/handoffs/sdd-0688-piezas-compartidas-desde-main.md",
+    "reviewer": "Claude (Worker SDD-0688, corte 9); revisión independiente pendiente",
+    "approvedBy": "Pendiente de revisión y evidencia CMP-01; sin promoción canónica",
+    "lastReviewedAt": "2026-11-30",
+    "nextReviewAt": "2026-12-30"
+  }
+}

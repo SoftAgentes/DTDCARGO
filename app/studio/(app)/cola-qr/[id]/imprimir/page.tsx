@@ -24,6 +24,7 @@ import Link from "next/link";
 import { Aviso } from "@/app/studio/_components/ui/Aviso";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/db/server";
+import { requireModuleView } from "@/lib/studio/rbac-guard";
 import { FORMATS } from "@/lib/studio/etiquetas-formats";
 import type { LabelWarehouseCn } from "../../../etiquetas/page";
 import { HubLabelSheet } from "../../_components/HubLabelSheet";
@@ -38,6 +39,8 @@ export default async function ImprimirOrdenPage({
   params: Promise<{ id: string }>;
   searchParams: Promise<{ f?: string }>;
 }) {
+  // Defensa en profundidad: la página comprueba la vista del módulo, además del layout.
+  await requireModuleView("qrqueue");
   const { id } = await params;
   const { f } = await searchParams;
   const supabase = await createClient();

@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useMemo, useState } from "react";
+import { submitKeepingDraft } from "@/lib/shared/submit-keeping-draft";
 import { createDriverAction } from "../actions";
 import {
   LICENSE_CLASS_OPTIONS,
@@ -55,6 +56,7 @@ export function DriverDrawer({ onClose }: { onClose: () => void }) {
       <form
         id="tms-driver-form"
         action={formAction}
+        onSubmit={submitKeepingDraft(formAction, isPending)}
         style={{
           flex: 1,
           overflow: "auto",
@@ -67,7 +69,8 @@ export function DriverDrawer({ onClose }: { onClose: () => void }) {
         <input type="hidden" name="safety_certified" value={safety} />
 
         <FieldText
-          label="Nombre completo *"
+          label="Nombre completo"
+          obligatorio
           name="name"
           value={name}
           onChange={setName}
@@ -93,7 +96,7 @@ export function DriverDrawer({ onClose }: { onClose: () => void }) {
             mono
           />
           <FieldText
-            label="Email (opcional)"
+            label="Email"
             name="email"
             value={email}
             onChange={setEmail}

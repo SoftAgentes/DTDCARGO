@@ -48,6 +48,7 @@ export function BackSidebar({
 
   return (
     <aside
+      className="back-sidebar"
       style={{
         background: "#0F1E3D",
         color: "white",
@@ -72,7 +73,7 @@ export function BackSidebar({
         }}
       >
         <div style={{ font: "900 20px/1 'Archivo Black', Archivo, sans-serif", letterSpacing: "-0.02em" }}>
-          <span style={{ color: "#C2747F" }}>DTD</span>{" "}
+          <span style={{ color: "var(--color-wine-on-dark)" }}>DTD</span>{" "}
           <span style={{ color: "white" }}>Cargo</span>
         </div>
         <div
@@ -80,7 +81,7 @@ export function BackSidebar({
             font: "700 9.5px/1.4 Archivo, sans-serif",
             letterSpacing: "0.16em",
             textTransform: "uppercase",
-            color: "rgba(255,255,255,0.45)",
+            color: "rgba(255,255,255,0.65)",
             marginTop: 6,
           }}
         >
@@ -105,14 +106,13 @@ export function BackSidebar({
             (n.href !== "/back" && pathname === n.href);
           return (
             <Link
+              className={active ? "back-nav-link is-active" : "back-nav-link"}
               key={n.href}
               href={n.href}
               style={{
                 padding: "10px 12px",
                 borderRadius: 8,
                 color: active ? "white" : "rgba(255,255,255,0.65)",
-                background: active ? "rgba(194,116,127,0.15)" : "transparent",
-                borderLeft: active ? "2px solid #C2747F" : "2px solid transparent",
                 textDecoration: "none",
                 font: "500 13.5px/1.2 Archivo, sans-serif",
                 display: "flex",
@@ -121,7 +121,7 @@ export function BackSidebar({
                 transition: "background 0.12s",
               }}
             >
-              <span style={{ width: 18, textAlign: "center", opacity: 0.65, fontFamily: "Archivo, sans-serif" }}>
+              <span style={{ width: 18, textAlign: "center", fontFamily: "Archivo, sans-serif" }}>
                 {n.icon}
               </span>
               {n.label}
@@ -163,13 +163,12 @@ export function BackSidebar({
         </div>
         <form action={signOut} style={{ marginTop: 12 }}>
           <button
+            className="back-signout"
             type="submit"
             style={{
-              background: "transparent",
-              border: "1px solid rgba(255,255,255,0.2)",
+              border: "1px solid var(--color-accion-on-dark)",
               borderRadius: 6,
               padding: "6px 10px",
-              color: "rgba(255,255,255,0.65)",
               font: "500 11.5px/1 Archivo, sans-serif",
               cursor: "pointer",
               width: "100%",

@@ -15,7 +15,6 @@ vi.mock("../../../_components/wiring/WiringProvider", () => ({
 }));
 vi.mock("../../../_components/wiring/GlobalSearchModal", () => ({ GlobalSearchModal: () => null }));
 vi.mock("../NotificationBell", () => ({ NotificationBell: () => <button type="button">Notificaciones</button> }));
-vi.mock("../ConversationsIndicator", () => ({ ConversationsIndicator: () => null }));
 
 import { ToastProvider } from "../../../_components/ui/ToastProvider";
 import { DENSITY_KEY, THEME_KEY } from "../../../_components/appearance-prefs";
@@ -30,9 +29,6 @@ function pintar() {
         roleLabel="Operaciones"
         userId="u-ficticio"
         initialNotifications={[]}
-        conversationsTenantId={null}
-        initialUnreadConversations={[]}
-        showConversations={false}
       />
     </ToastProvider>,
   );

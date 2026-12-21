@@ -88,7 +88,7 @@ export function renderSignatureHtml(sig: SignatureRenderData): string {
     ? `<div style="font:500 12px/1.4 ${bodyFont};color:${MUTE};margin-top:3px;">${role}</div>`
     : "";
   const emailHtml = email
-    ? `<a href="mailto:${email}" style="color:${MUTE};text-decoration:none;">${email}</a>`
+    ? `<a href="mailto:${email}" style="color:#1F4FA8;text-decoration:none;">${email}</a>`
     : "";
   const phoneHtml = phone
     ? `<span style="font-family:${FONT_MONO};font-weight:600;color:${MUTE};">${phone}</span>`

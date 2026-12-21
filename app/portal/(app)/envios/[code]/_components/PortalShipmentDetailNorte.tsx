@@ -1,4 +1,5 @@
 import { formatCbm } from "@/lib/shared/cbm";
+import { fmtNumero } from "@/lib/shared/cifras";
 import type { ComponentProps } from "react";
 import Link from "next/link";
 import { buildWhatsAppLink } from "@/lib/design-tokens";
@@ -221,14 +222,14 @@ export function PortalShipmentDetailNorte({
             {shipment.volumeM3 != null ? (
               <Field
                 label="Volumen"
-                value={formatCbm(shipment.volumeM3, { unit: true, locale: "en-US" })}
+                value={formatCbm(shipment.volumeM3, { unit: true })}
                 mono
               />
             ) : null}
             {shipment.weightKg != null ? (
               <Field
                 label="Peso"
-                value={`${shipment.weightKg.toFixed(0)} kg`}
+                value={`${fmtNumero(shipment.weightKg, { max: 0 })} kg`}
                 mono
               />
             ) : null}

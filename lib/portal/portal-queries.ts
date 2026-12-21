@@ -40,6 +40,7 @@ import {
 } from "./portal-types";
 import { fetchAllPaged } from "@/lib/db/paginate";
 import { esAnuladaSinEmitir, resumenDeCuenta } from "./saldo-de-cuenta";
+import { facturasEnDolares } from "./facturas-en-dolares";
 
 /**
  * Tenant, Shipping Mark e id de cliente del principal Portal de la sesión, o null
@@ -276,6 +277,7 @@ type InvoiceListRow = {
   issued_at: string | null;
   due_date: string | null;
   shipment_code: string | null;
+  fx_rate: number | string | null;
 };
 
 /**
@@ -316,7 +318,7 @@ export async function listMyInvoicesForPrincipal(
       supabase
         .from("invoices")
         .select(
-          "id, invoice_code, status, currency, total_amount, paid_amount, issued_at, due_date, shipment_code",
+          "id, invoice_code, status, currency, fx_rate, total_amount, paid_amount, issued_at, due_date, shipment_code",
         )
         .eq("tenant_id", principal.tenantId)
         .eq("client_markbox", principal.client.markbox)
@@ -346,7 +348,9 @@ export async function listMyInvoicesForPrincipal(
     return true;
   });
 
-  return unicas
+  // SDD-0687 §23 · todo en dólares: cada factura pasa a USD con SU tasa
+  // guardada; la que no tiene tasa queda en su moneda, marcada «Sin tasa».
+  return facturasEnDolares(unicas
     .map((r) => ({
       id: r.id,
       code: r.invoice_code,
@@ -357,8 +361,9 @@ export async function listMyInvoicesForPrincipal(
       issuedAt: r.issued_at ?? null,
       dueDate: r.due_date ?? null,
       shipmentCode: r.shipment_code ?? null,
+      fxRate: r.fx_rate ?? null,
     }))
-    .filter((inv) => !esAnuladaSinEmitir(inv));
+    .filter((inv) => !esAnuladaSinEmitir(inv)));
 }
 
 /**
@@ -390,7 +395,7 @@ export async function getMyInvoiceForPrincipal(
   const { data, error } = await supabase
     .from("invoices")
     .select(
-      "id, tenant_id, invoice_code, client_name, client_rif, client_doc_kind, status, currency, fx_rate, iva_rate, base_amount, iva_amount, total_amount, paid_amount, issued_at, due_date, lines, notes, shipment_id, shipment_code, created_at",
+      "id, tenant_id, invoice_code, client_name, client_rif, client_doc_kind, status, currency, fx_rate, fx_rate_source, fx_rate_valid_on, iva_rate, base_amount, iva_amount, total_amount, paid_amount, issued_at, due_date, lines, notes, shipment_id, shipment_code, created_at",
     )
     .eq("invoice_code", code)
     .eq("tenant_id", principal.tenantId)
@@ -424,6 +429,8 @@ export async function getMyInvoiceForPrincipal(
     status: data.status as PortalInvoiceDetail["status"],
     currency: data.currency as PortalInvoiceDetail["currency"],
     fxRate: (data.fx_rate as number | null) ?? null,
+    fxRateSource: (data.fx_rate_source as string | null) ?? null,
+    fxRateValidOn: (data.fx_rate_valid_on as string | null) ?? null,
     ivaRate: Number(data.iva_rate ?? 0),
     base: Number(data.base_amount ?? 0),
     ivaAmount: Number(data.iva_amount ?? 0),
@@ -775,6 +782,7 @@ export async function getDashboardKpis(
       currency: "USD",
       mixedCurrencies: false,
       pendingInvoiceCount: 0,
+      otherCurrencies: [],
     };
   }
 
@@ -788,6 +796,12 @@ export async function getDashboardKpis(
     currency: r.currency,
     mixedCurrencies: r.mixedCurrencies,
     pendingInvoiceCount: r.facturasPorPagar,
+    otherCurrencies: r.otrasMonedas.map((o) => ({
+      currency: o.currency,
+      invoicedTotal: o.facturado,
+      outstandingBalance: o.porPagar,
+      sinTasa: o.sinTasa,
+    })),
   };
 }
 

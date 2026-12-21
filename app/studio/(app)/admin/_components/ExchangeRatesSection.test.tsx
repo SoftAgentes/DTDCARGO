@@ -42,6 +42,16 @@ describe("ExchangeRatesSection", () => {
     expect(screen.getByText("del 20/10/2026 · manual")).toBeTruthy();
   });
 
+  it("SDD-0687 §19 · la tasa vigente sale con 4 decimales (decisión 5 A)", () => {
+    render(
+      <ExchangeRatesSection
+        data={{ latest: [{ pair: "VES/USD", rate: 36.5, validOn: "2026-10-20", source: "manual" }] }}
+      />,
+    );
+    expect(screen.getByText("36,5000")).toBeTruthy();
+    expect(screen.queryByText("36,5")).toBeNull();
+  });
+
   it("una tasa BCV VES completa de hoy no muestra falta de confirmación", () => {
     render(<ExchangeRatesSection data={{ latest: [confirmed] }} />);
     expect(screen.queryByRole("status")).toBeNull();

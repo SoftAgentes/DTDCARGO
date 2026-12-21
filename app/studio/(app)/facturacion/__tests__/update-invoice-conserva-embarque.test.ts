@@ -130,4 +130,25 @@ describe("updateInvoice · líneas con embarque", () => {
     expect(res).toEqual({ error: "Solo las facturas en borrador pueden editarse." });
     expect(writes).toHaveLength(0);
   });
+
+  it("SDD-0718: con write_version_esperada distinta de la actual, no se pisa nada", async () => {
+    version = 5;
+    const fd = formDelDrawer();
+    fd.set("write_version_esperada", "4");
+    const res = await updateInvoice("inv-0555", {}, fd);
+    expect(res).toEqual({
+      error: "La factura cambió mientras trabajabas. Recarga y revisa los datos antes de volver a intentar.",
+    });
+    expect(writes).toHaveLength(0);
+    expect(version).toBe(5);
+  });
+
+  it("SDD-0718: con write_version_esperada igual a la actual, guarda como siempre", async () => {
+    version = 5;
+    const fd = formDelDrawer();
+    fd.set("write_version_esperada", "5");
+    expect(await updateInvoice("inv-0555", {}, fd)).toEqual({ ok: true });
+    expect(writes).toHaveLength(1);
+    expect(version).toBe(6);
+  });
 });

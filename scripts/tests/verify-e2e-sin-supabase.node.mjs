@@ -76,7 +76,7 @@ const REQUIEREN_SUPABASE = {
   // SDD-0585 (2.6): la Ficha DTD vive en /studio, que pasa por el matcher de proxy.ts.
   "ficha-chat.spec.ts": [
     "sin sesión: no redirige, avisa y ofrece abrir Studio en otra pestaña",
-    "cabeceras: solo el chat la enmarca, sin X-Frame-Options",
+    "cabeceras: solo Studio y el chat la enmarcan, sin X-Frame-Options",
     "enmarcada desde otro origen: el navegador no la muestra",
   ],
 };

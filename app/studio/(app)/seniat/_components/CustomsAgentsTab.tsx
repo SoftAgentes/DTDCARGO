@@ -8,6 +8,7 @@ import { Avatar } from "@/app/studio/_components/ui/Avatar";
 import { EmptyState } from "@/app/studio/_components/ui/EmptyState";
 import type { CustomsAgent } from "@/lib/studio/customs-types";
 import { vePortLabel } from "@/lib/studio/customs-types";
+import { fmtNumero } from "@/lib/money";
 
 function initialsFrom(name: string): string {
   return name
@@ -124,7 +125,7 @@ function AgentCard({ agent }: { agent: CustomsAgent }) {
         />
         <Stat
           label="Rating"
-          value={agent.rating != null ? `★ ${agent.rating.toFixed(1)}` : "—"}
+          value={agent.rating != null ? `★ ${fmtNumero(agent.rating, { min: 1, max: 1 })}` : "—"}
           accent={agent.rating != null}
         />
       </div>

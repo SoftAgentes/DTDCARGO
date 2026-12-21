@@ -16,6 +16,7 @@
  */
 
 import type { GlobalSearchFacetId, SearchTermKind } from "./types";
+import { parseDinero } from "@/lib/shared/cifras";
 
 /** Prefijos de código por dominio → faceta destino. */
 export const CODE_PREFIXES: Record<string, GlobalSearchFacetId> = {
@@ -29,7 +30,8 @@ export const CODE_PREFIXES: Record<string, GlobalSearchFacetId> = {
 const CODE_RE = /^(dtd|s|q|f|r)-\s*\d/i;
 const DATE_RE = /^\d{1,2}\/\d{1,2}(\/\d{2,4})?$/;
 const CEDULA_PREFIX_RE = /^[vejgp]-?\s*\d/i;
-const AMOUNT_RE = /^\s*\$?\d[\d.,]*\s*$/;
+// Candidato, no validación: una entrada numérica inválida recibe ayuda.
+const AMOUNT_RE = /^[+-]?\s*\$?\s*[+-]?\s*[\d.,][\d.,\s]*$/;
 
 /**
  * Heurística cédula-like para dígitos sueltos: normalizado (solo dígitos) con
@@ -55,9 +57,9 @@ export function classifyTerm(raw: string): SearchTermKind {
   // 4. Número: monto vs cédula suelta (dígitos sin prefijo ni separador).
   if (AMOUNT_RE.test(term)) {
     const digitsOnly = term.replace(/[^0-9]/g, "");
-    const hasSeparator = /[$.,]/.test(term);
+    const hasSeparator = /[$.,+-]/.test(term);
     // "12345678" (largo, sin separador ni $) es más probablemente una cédula.
-    if (!hasSeparator && looksLikeCedulaDigits(digitsOnly)) return "cedula";
+    if (!hasSeparator && /^\d+$/.test(term) && looksLikeCedulaDigits(digitsOnly)) return "cedula";
     return "amount";
   }
 
@@ -65,16 +67,17 @@ export function classifyTerm(raw: string): SearchTermKind {
 }
 
 /**
- * Parsea el número de un término tipo monto ("$1.500,50" → 1500.5). Formato
- * venezolano (punto = miles, coma = decimal). null si no parsea. PURA.
+ * Entrada humana de dinero con ayuda de formato. Retira solo un símbolo USD
+ * inicial (también después del signo), nunca puntos, comas ni espacios internos.
  */
+export function leerMontoBusqueda(raw: string) {
+  return parseDinero((raw ?? "").trim().replace(/^([+-]?)\s*\$\s*/, "$1"));
+}
+
+/** Compatibilidad de lectura: null si la entrada humana no es válida. */
 export function parseAmount(raw: string): number | null {
-  const cleaned = (raw ?? "").replace(/[$\s]/g, "");
-  if (!cleaned) return null;
-  // Punto = separador de miles, coma = decimal (es-VE).
-  const normalized = cleaned.replace(/\./g, "").replace(/,/g, ".");
-  const n = Number(normalized);
-  return Number.isFinite(n) ? n : null;
+  const lectura = leerMontoBusqueda(raw);
+  return lectura.ok ? lectura.valor : null;
 }
 
 /** Faceta destino de un código por su prefijo, o null si no reconoce el prefijo. */

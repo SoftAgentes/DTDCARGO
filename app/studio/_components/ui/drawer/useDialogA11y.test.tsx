@@ -6,12 +6,13 @@
  * hace eso: el foco se queda en el botón, así que `soltarFoco` lo hace a mano.
  * Medido en un navegador real en la spec; aquí se fija el comportamiento.
  */
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useEffect, useRef } from "react";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { DrawerShell } from "./DrawerShell";
 import { useDialogA11y } from "./useDialogA11y";
+import { SplitActionButton } from "../SplitActionButton";
 
 vi.mock("@/lib/i18n", () => ({ useT: () => (key: string) => key }));
 
@@ -333,5 +334,39 @@ describe("el aviso del panel gana", () => {
     soltarFoco();
     vista.rerender(<Componente pending={false} error={AVISO} />);
     expect(screen.getByRole("alert")).toHaveFocus();
+  });
+});
+
+
+describe("SDD-0688: Escape pertenece al menú activo del split", () => {
+  it("el menú real consume el primer Escape y el siguiente cierra el panel", async () => {
+    const user = userEvent.setup();
+    const close = vi.fn();
+    render(<DrawerShell title="Panel con split" pending={false} onClose={close}>
+      <SplitActionButton memoryKey="prueba-escape-panel" actions={[{key:"crear",idleLabel:"Crear y cerrar",onAction:async()=>{}}]} />
+    </DrawerShell>);
+    const trigger = screen.getByRole("button", {name:"Más opciones de la acción"});
+    await user.click(trigger);
+    expect(screen.getByRole("menu")).toBeVisible();
+    await user.keyboard("{Escape}");
+    expect(close).not.toHaveBeenCalled();
+    expect(screen.queryByRole("menu")).toBeNull();
+    await waitFor(()=>expect(trigger).toHaveFocus());
+    await user.keyboard("{Escape}");
+    expect(close).toHaveBeenCalledOnce();
+  });
+  it.each([false,true])("un menú sin propietario explícito no cambia Escape (pending=%s)", (pending) => {
+    const close=vi.fn();
+    render(<DrawerShell title="Panel sin propietario" pending={pending} onClose={close}><div role="menu"><button type="button" role="menuitem">Opción</button></div></DrawerShell>);
+    screen.getByRole("menuitem").focus();
+    fireEvent.keyDown(document.activeElement!,{key:"Escape"});
+    expect(close).toHaveBeenCalledTimes(pending?0:1);
+  });
+  it("un menú marcado sin foco no impide cerrar el diálogo superior", () => {
+    const close=vi.fn();
+    render(<DrawerShell title="Panel" pending={false} onClose={close}><button type="button">Otro control</button><div role="menu" data-escape-owner="split-action"><button type="button" role="menuitem">Opción</button></div></DrawerShell>);
+    screen.getByRole("button",{name:"Otro control"}).focus();
+    fireEvent.keyDown(document.activeElement!,{key:"Escape"});
+    expect(close).toHaveBeenCalledOnce();
   });
 });

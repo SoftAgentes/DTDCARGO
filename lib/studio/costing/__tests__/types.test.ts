@@ -143,12 +143,12 @@ describe("marginTone", () => {
 describe("convertUsd / fmtMoney", () => {
   it("USD passthrough", () => {
     expect(convertUsd(1000, "USD", 36.45)).toBe(1000);
-    expect(fmtMoney(1000, "USD", 36.45)).toBe("$1,000");
+    expect(fmtMoney(1000, "USD", 36.45)).toBe("$1.000");
   });
 
   it("VES = usd × rate", () => {
     expect(convertUsd(1000, "VES", 36.45)).toBe(36450);
-    expect(fmtMoney(1000, "VES", 36.45)).toBe("Bs.36,450");
+    expect(fmtMoney(1000, "VES", 36.45)).toBe("Bs.36.450");
   });
 
   it("monto inválido → 0", () => {

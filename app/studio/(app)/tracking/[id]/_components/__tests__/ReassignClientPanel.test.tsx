@@ -124,3 +124,210 @@ describe("ReassignClientPanel", () => {
     expect(mocks.reassign).not.toHaveBeenCalled();
   });
 });
+
+describe("asignación rápida (DTD-0000)", () => {
+  it("motivo de un clic y «Guardar» sin escribir nada", async () => {
+    const user = userEvent.setup();
+    render(<ReassignClientPanel {...PROPS} sinCliente />);
+    await user.click(screen.getByRole("button", { name: "Asignar cliente" }));
+    const dialogo = screen.getByRole("dialog", { name: "Asignar cliente" });
+    await user.click(within(dialogo).getByRole("button", { name: "Elegir DTD-1001" }));
+    await within(dialogo).findByText(/Se pasa de DTD-0000 a DTD-1001/);
+    expect(within(dialogo).getByRole("button", { name: "Cliente identificado" })).toHaveAttribute("aria-pressed", "true");
+    expect(within(dialogo).queryByLabelText("Otro motivo")).toBeNull();
+    // Una sola ventana: no hay «y siguiente» cuando no hay cola.
+    expect(within(dialogo).queryByRole("button", { name: "Guardar y siguiente" })).toBeNull();
+
+    await user.click(within(dialogo).getByRole("button", { name: "Etiqueta legible en el almacén" }));
+    await user.click(within(dialogo).getByRole("button", { name: "Guardar" }));
+    await waitFor(() => expect(mocks.reassign).toHaveBeenCalledWith("shp-1", "cli-1", "Etiqueta legible en el almacén"));
+    await waitFor(() => expect(mocks.success).toHaveBeenCalledWith("Embarque S-2026-0064 asignado a DTD-1001"));
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("«Otro» pide el motivo escrito antes de guardar", async () => {
+    const user = userEvent.setup();
+    render(<ReassignClientPanel {...PROPS} sinCliente />);
+    await user.click(screen.getByRole("button", { name: "Asignar cliente" }));
+    const dialogo = screen.getByRole("dialog", { name: "Asignar cliente" });
+    await user.click(within(dialogo).getByRole("button", { name: "Elegir DTD-1001" }));
+    await within(dialogo).findByText(/Se pasa de DTD-0000 a DTD-1001/);
+    await user.click(within(dialogo).getByRole("button", { name: "Otro" }));
+    const guardar = within(dialogo).getByRole("button", { name: "Guardar" });
+    expect(guardar).toBeDisabled();
+    await user.type(within(dialogo).getByLabelText("Otro motivo"), "abcd");
+    expect(guardar).toBeEnabled();
+  });
+});
+
+describe("AsignarClienteDialog con cola", () => {
+  it("«Guardar y siguiente» guarda y pasa al próximo sin cerrar", async () => {
+    const { AsignarClienteDialog } = await import("../AsignarClienteDialog");
+    const onClose = vi.fn();
+    const user = userEvent.setup();
+    render(
+      <AsignarClienteDialog
+        cola={[{ id: "shp-1", code: "S-1" }, { id: "shp-2", code: "S-2" }]}
+        sinCliente
+        onClose={onClose}
+      />,
+    );
+    const dialogo = screen.getByRole("dialog", { name: "Asignar cliente" });
+    expect(dialogo.textContent).toContain("Sigue S-2");
+    await user.click(within(dialogo).getByRole("button", { name: "Elegir DTD-1001" }));
+    await within(dialogo).findByText(/Se pasa de DTD-0000 a DTD-1001/);
+    await user.click(within(dialogo).getByRole("button", { name: "Guardar y siguiente" }));
+    await waitFor(() => expect(mocks.reassign).toHaveBeenCalledWith("shp-1", "cli-1", "Cliente identificado"));
+    await waitFor(() => expect(dialogo.textContent).toContain("Es el último sin cliente de la lista."));
+    expect(dialogo.textContent).toContain("S-2");
+    expect(onClose).not.toHaveBeenCalled();
+    expect(within(dialogo).queryByRole("button", { name: "Guardar y siguiente" })).toBeNull();
+
+    await user.click(within(dialogo).getByRole("button", { name: "Elegir DTD-1001" }));
+    await waitFor(() => expect(mocks.preview).toHaveBeenLastCalledWith("shp-2", "cli-1"));
+  });
+});
+
+describe("AsignarClienteDialog: la vista previa decide el modo rápido", () => {
+  it("si otro asignó el embarque mientras la cola estaba abierta, pide motivo escrito y no ofrece «siguiente»", async () => {
+    mocks.preview.mockResolvedValue(resultado("preview", { oldMarkbox: "DTD-2002" }));
+    const { AsignarClienteDialog } = await import("../AsignarClienteDialog");
+    const user = userEvent.setup();
+    render(
+      <AsignarClienteDialog
+        cola={[{ id: "shp-1", code: "S-1" }, { id: "shp-2", code: "S-2" }]}
+        sinCliente
+        onClose={vi.fn()}
+      />,
+    );
+    const dialogo = screen.getByRole("dialog", { name: "Asignar cliente" });
+    await user.click(within(dialogo).getByRole("button", { name: "Elegir DTD-1001" }));
+    await within(dialogo).findByText(/S-1 ya tiene cliente \(DTD-2002\)/);
+    expect(within(dialogo).queryByRole("button", { name: "Cliente identificado" })).toBeNull();
+    expect(within(dialogo).queryByRole("button", { name: "Guardar y siguiente" })).toBeNull();
+    const pasar = within(dialogo).getByRole("button", { name: "Pasar a DTD-1001" });
+    expect(pasar).toBeDisabled();
+    await user.type(within(dialogo).getByLabelText("Motivo"), "abcd");
+    await user.click(pasar);
+    await waitFor(() => expect(mocks.reassign).toHaveBeenCalledWith("shp-1", "cli-1", "abcd"));
+  });
+
+  it("al pasar al siguiente, el foco vuelve al buscador y se anuncia el embarque", async () => {
+    const { AsignarClienteDialog } = await import("../AsignarClienteDialog");
+    const user = userEvent.setup();
+    render(
+      <AsignarClienteDialog
+        cola={[{ id: "shp-1", code: "S-1" }, { id: "shp-2", code: "S-2" }]}
+        sinCliente
+        onClose={vi.fn()}
+      />,
+    );
+    const dialogo = screen.getByRole("dialog", { name: "Asignar cliente" });
+    await user.click(within(dialogo).getByRole("button", { name: "Elegir DTD-1001" }));
+    await within(dialogo).findByText(/Se pasa de DTD-0000 a DTD-1001/);
+    await user.click(within(dialogo).getByRole("button", { name: "Guardar y siguiente" }));
+    await waitFor(() => expect(document.activeElement?.id).toBe("reasignar-cliente"));
+    expect(dialogo.textContent).toContain("Guardado. Ahora: embarque S-2.");
+  });
+});
+
+describe("AsignarClienteDialog: frenos del guardado", () => {
+  it("en DTD-0000, «Guardar» está deshabilitado hasta que llega la vista previa", async () => {
+    let soltar: (v: unknown) => void = () => {};
+    mocks.preview.mockReturnValue(new Promise((r) => { soltar = r; }));
+    const { AsignarClienteDialog } = await import("../AsignarClienteDialog");
+    const user = userEvent.setup();
+    render(<AsignarClienteDialog cola={[{ id: "shp-1", code: "S-1" }]} sinCliente onClose={vi.fn()} />);
+    const dialogo = screen.getByRole("dialog", { name: "Asignar cliente" });
+    const guardar = within(dialogo).getByRole("button", { name: "Guardar" });
+    expect(guardar).toBeDisabled();
+    await user.click(within(dialogo).getByRole("button", { name: "Elegir DTD-1001" }));
+    expect(within(dialogo).getByRole("button", { name: "Guardar" })).toBeDisabled();
+    expect(within(dialogo).getByRole("button", { name: "Guardar" })).toHaveAccessibleDescription(
+      /Espera a que termine la revisión del cliente|Revisa el resultado para el cliente elegido/,
+    );
+    soltar(resultado("preview"));
+    await within(dialogo).findByText(/Se pasa de DTD-0000 a DTD-1001/);
+    expect(within(dialogo).getByRole("button", { name: "Guardar" })).toBeEnabled();
+  });
+
+  it("dos clics seguidos guardan una sola vez; ni el fondo ni Escape cierran mientras guarda", async () => {
+    let soltar: (v: unknown) => void = () => {};
+    mocks.reassign.mockReturnValue(new Promise((r) => { soltar = r; }));
+    const { AsignarClienteDialog } = await import("../AsignarClienteDialog");
+    const onClose = vi.fn();
+    const user = userEvent.setup();
+    render(
+      <AsignarClienteDialog
+        cola={[{ id: "shp-1", code: "S-1" }, { id: "shp-2", code: "S-2" }]}
+        sinCliente
+        onClose={onClose}
+      />,
+    );
+    const dialogo = screen.getByRole("dialog", { name: "Asignar cliente" });
+    await user.click(within(dialogo).getByRole("button", { name: "Elegir DTD-1001" }));
+    await within(dialogo).findByText(/Se pasa de DTD-0000 a DTD-1001/);
+    const guardar = within(dialogo).getByRole("button", { name: "Guardar" });
+    const siguiente = within(dialogo).getByRole("button", { name: "Guardar y siguiente" });
+    // Mismo tick: el estado todavía no se pintó; el freno es el ref.
+    guardar.click();
+    siguiente.click();
+    await waitFor(() => expect(mocks.reassign).toHaveBeenCalledTimes(1));
+    expect(onClose).not.toHaveBeenCalled();
+    const fondo = dialogo.parentElement as HTMLElement;
+    await user.click(fondo);
+    await user.keyboard("{Escape}");
+    expect(onClose).not.toHaveBeenCalled();
+    soltar(resultado("reassigned"));
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+    expect(mocks.reassign).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("AsignarClienteDialog: el freno del guardado se suelta", () => {
+  it("después de «Guardar y siguiente», el siguiente se guarda y la ventana cierra", async () => {
+    const { AsignarClienteDialog } = await import("../AsignarClienteDialog");
+    const onClose = vi.fn();
+    const user = userEvent.setup();
+    render(
+      <AsignarClienteDialog
+        cola={[{ id: "shp-1", code: "S-1" }, { id: "shp-2", code: "S-2" }]}
+        sinCliente
+        onClose={onClose}
+      />,
+    );
+    const dialogo = screen.getByRole("dialog", { name: "Asignar cliente" });
+    await user.click(within(dialogo).getByRole("button", { name: "Elegir DTD-1001" }));
+    await within(dialogo).findByText(/Se pasa de DTD-0000 a DTD-1001/);
+    await user.click(within(dialogo).getByRole("button", { name: "Guardar y siguiente" }));
+    await waitFor(() => expect(dialogo.textContent).toContain("Es el último sin cliente de la lista."));
+    await user.click(within(dialogo).getByRole("button", { name: "Elegir DTD-1001" }));
+    await within(dialogo).findByText(/Se pasa de DTD-0000 a DTD-1001/);
+    await user.click(within(dialogo).getByRole("button", { name: "Guardar" }));
+    await waitFor(() => expect(mocks.reassign).toHaveBeenCalledTimes(2));
+    expect(mocks.reassign).toHaveBeenLastCalledWith("shp-2", "cli-1", "Cliente identificado");
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+  });
+
+  it.each([
+    ["devuelve un error", () => mocks.reassign.mockResolvedValue({ ok: false, error: "No se pudo guardar." })],
+    ["lanza", () => mocks.reassign.mockRejectedValue(new Error("Red caída"))],
+  ])("si el guardado %s, la ventana se puede cerrar después", async (_caso, preparar) => {
+    preparar();
+    const { AsignarClienteDialog } = await import("../AsignarClienteDialog");
+    const onClose = vi.fn();
+    const user = userEvent.setup();
+    render(<AsignarClienteDialog cola={[{ id: "shp-1", code: "S-1" }]} sinCliente onClose={onClose} />);
+    const dialogo = screen.getByRole("dialog", { name: "Asignar cliente" });
+    await user.click(within(dialogo).getByRole("button", { name: "Elegir DTD-1001" }));
+    await within(dialogo).findByText(/Se pasa de DTD-0000 a DTD-1001/);
+    await user.click(within(dialogo).getByRole("button", { name: "Guardar" }));
+    await waitFor(() => expect(mocks.reassign).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(within(dialogo).getByRole("button", { name: "Cancelar" })).toBeEnabled());
+    expect(onClose).not.toHaveBeenCalled();
+    await user.keyboard("{Escape}");
+    expect(onClose).toHaveBeenCalledTimes(1);
+    await user.click(within(dialogo).getByRole("button", { name: "Cancelar" }));
+    expect(onClose).toHaveBeenCalledTimes(2);
+  });
+});

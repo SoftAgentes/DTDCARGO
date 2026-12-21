@@ -1,0 +1,56 @@
+/* BD-076: Back usa los tokens globales; sus superficies oscuras son fijas. */
+.back-login .back-primary {
+  background: var(--color-accion);
+  color: var(--color-on-accion);
+  box-shadow: inset 0 0 0 1px var(--color-accion-on-dark);
+}
+.back-login .back-primary:hover:not(:disabled) {
+  background: var(--color-accion-hover);
+}
+.back-login .back-reveal,
+.back-login .back-help,
+.back-sidebar .back-signout {
+  color: var(--color-accion-on-dark);
+}
+.back-login .back-reveal,
+.back-sidebar .back-signout {
+  background: transparent;
+}
+.back-login .back-reveal:hover:not(:disabled),
+.back-sidebar .back-signout:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+.back-login .back-help {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.back-login .back-help:hover {
+  color: var(--color-on-accent);
+}
+.back-login input::placeholder {
+  color: var(--color-on-accent);
+  opacity: 0.65;
+}
+.back-login :is(input, button, a):focus-visible,
+.back-sidebar :is(button, a):focus-visible {
+  outline: 2px solid var(--color-accion-on-dark);
+  outline-offset: 3px;
+}
+.back-dashboard a:focus-visible {
+  outline: 2px solid var(--color-accion-text);
+  outline-offset: 3px;
+}
+.back-sidebar .back-nav-link {
+  background: transparent;
+  border-left: 2px solid transparent;
+}
+.back-sidebar .back-nav-link:hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+.back-sidebar .back-nav-link.is-active {
+  background: rgba(255, 255, 255, 0.10);
+  border-left-color: var(--color-on-accent);
+}
+.back-dashboard a:hover {
+  border-color: var(--color-accion-text) !important;
+}

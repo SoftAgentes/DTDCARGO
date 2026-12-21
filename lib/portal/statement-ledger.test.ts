@@ -1,6 +1,8 @@
 import { describe, it, expect } from "vitest";
 import { buildStatementLedger } from "@/lib/portal/statement-ledger";
+import { facturaEnDolares, formatoSaldoDeLectura } from "@/lib/portal/facturas-en-dolares";
 import type { PortalInvoiceRow } from "@/lib/portal/portal-types";
+import { notaSobrepagos } from "@/lib/portal/saldo-de-cuenta";
 
 function inv(over: Partial<PortalInvoiceRow> = {}): PortalInvoiceRow {
   return {
@@ -78,9 +80,49 @@ describe("buildStatementLedger · movimientos", () => {
   it("lista vacía → ledger vacío en USD", () => {
     const led = buildStatementLedger([]);
     expect(led.moves).toEqual([]);
+    expect(led.saldosPorFactura).toEqual([]);
     expect(led.balance).toBe(0);
     expect(led.currency).toBe("USD");
     expect(led.mixedCurrencies).toBe(false);
+  });
+});
+
+describe("buildStatementLedger · conciliación de saldos por factura", () => {
+  it.each([
+    { currency: "USD", total: 100, paid: 101, cargo: 100, abono: 101, exceso: 1, excesoTexto: "1,00" },
+    { currency: "VES", total: 0.5, paid: 1, fxRate: 36.5, cargo: 0.01, abono: 0.03, exceso: 0.02, excesoTexto: "0,02" },
+  ] as const)("conserva el sobrepago de $currency sin atribuirlo al redondeo", ({
+    cargo, abono, exceso, excesoTexto, ...values
+  }) => {
+    const factura = facturaEnDolares(inv(values));
+    expect(formatoSaldoDeLectura(factura)).toBe("USD 0,00");
+
+    const led = buildStatementLedger([factura]);
+    expect(led).toMatchObject({
+      currency: "USD",
+      totalCargo: cargo,
+      totalAbono: abono,
+    });
+    expect(led.balance).toBeCloseTo(-exceso);
+    expect(led.sobrepagos).toBeCloseTo(exceso);
+    expect(led.moves).toMatchObject([
+      { kind: "cargo", amount: cargo, balance: cargo },
+      { kind: "abono", amount: abono },
+    ]);
+    expect(led.moves.at(-1)?.balance).toBeCloseTo(-exceso);
+    expect(notaSobrepagos(led.sobrepagos, led.currency, { donde: "libro", porPagar: 0 }))
+      .toContain(`USD ${excesoTexto} pagados de más`);
+    expect(led.saldosPorFactura).toEqual([]);
+  });
+
+  it("omite la conciliación de un sobrepago cuyos movimientos convertidos se igualan", () => {
+    const factura = facturaEnDolares(inv({ currency: "VES", fxRate: 100, total: 0.51, paid: 1.49 }));
+    expect(factura.saldoDeLectura).toEqual({ estado: "convertido", neto: -0.01 });
+    const led = buildStatementLedger([factura]);
+    expect(led.totalCargo).toBe(0.01);
+    expect(led.totalAbono).toBe(0.01);
+    expect(led.balance).toBe(0);
+    expect(led.saldosPorFactura).toEqual([]);
   });
 });
 

@@ -42,7 +42,7 @@ export const RENDITION_FOOTER =
 
 // ── Helpers puros ─────────────────────────────────────────────
 
-/** Formato de monto USD (en-US, 2 decimales). Exportado para la página. */
+/** Formato de monto USD (`1.234,50`, formateador único). Exportado para la página. */
 
 // ── Tipos de salida ───────────────────────────────────────────
 

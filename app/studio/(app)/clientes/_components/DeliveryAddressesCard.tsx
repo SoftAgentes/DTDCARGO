@@ -1,5 +1,6 @@
 "use client";
 
+import { fmtUsd } from "@/lib/money";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Badge } from "@/app/studio/_components/ui/Badge";
@@ -530,7 +531,7 @@ function AddressEstimate({
         <span style={{ color: "var(--ink-soft)" }}>
           Entrega{" "}
           <b style={{ color: "var(--ink)", fontFamily: "var(--f-mono)" }}>
-            ${est.usdPorCbm.toFixed(2)}
+            {fmtUsd(est.usdPorCbm)}
           </b>{" "}
           por m³ (tarifario de /studio/admin)
         </span>

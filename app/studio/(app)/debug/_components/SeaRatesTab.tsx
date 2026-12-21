@@ -19,6 +19,7 @@
  * fallo. Cuota: 100 llamadas/mes → cada consulta cuenta.
  */
 
+import { fmtAmount } from "@/lib/shared/cifras";
 import { useState } from "react";
 import { Badge } from "@/app/studio/_components/ui/Badge";
 import { Aviso } from "@/app/studio/_components/ui/Aviso";
@@ -304,7 +305,7 @@ export function SeaRatesTab() {
                 label="Rate referencia"
                 value={
                   result.rateUsd != null
-                    ? `${result.currency ?? "USD"} ${result.rateUsd.toLocaleString("en-US")}`
+                    ? `${result.currency ?? "USD"} ${fmtAmount(result.rateUsd)}`
                     : "—"
                 }
               />

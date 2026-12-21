@@ -316,7 +316,7 @@ describe("regresiones de revisión · intención y concurrencia", () => {
     expect(guardada).toMatchObject({ status: "emitida", fx_rate: 40, fx_rate_valid_on: hoy(), fx_rate_is_override: false });
     expect(fireMailEvent).toHaveBeenCalledTimes(1);
     expect(fireMailEvent).toHaveBeenCalledWith(expect.anything(), "t1", expect.objectContaining({
-      event: "invoice_emitted", vars: expect.objectContaining({ bcv_rate: "40" }),
+      event: "invoice_emitted", vars: expect.objectContaining({ bcv_rate: "40,0000" }),
     }));
   });
 
@@ -332,7 +332,7 @@ describe("regresiones de revisión · intención y concurrencia", () => {
     expect(rpcs.map((call) => call.rpc)).toEqual(["next_invoice_code"]);
     expect(fireMailEvent).toHaveBeenCalledTimes(1);
     expect(fireMailEvent).toHaveBeenCalledWith(expect.anything(), "t1", expect.objectContaining({
-      event: "invoice_emitted", vars: expect.objectContaining({ bcv_rate: "36" }),
+      event: "invoice_emitted", vars: expect.objectContaining({ bcv_rate: "36,0000" }),
     }));
   });
 
@@ -345,7 +345,7 @@ describe("regresiones de revisión · intención y concurrencia", () => {
     expect(guardada).toMatchObject({ status: "emitida", fx_rate: 40, fx_rate_valid_on: hoy() });
     expect(fireMailEvent).toHaveBeenCalledTimes(1);
     expect(fireMailEvent).toHaveBeenCalledWith(expect.anything(), "t1", expect.objectContaining({
-      event: "invoice_emitted", vars: expect.objectContaining({ bcv_rate: "40" }),
+      event: "invoice_emitted", vars: expect.objectContaining({ bcv_rate: "40,0000" }),
     }));
   });
 

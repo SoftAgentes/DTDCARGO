@@ -14,6 +14,7 @@
  * agregados llegan ya calculados desde el server (page.tsx).
  */
 
+import { fmtMonto, fmtNumero } from "@/lib/money";
 import { formatCbm } from "@/lib/shared/cbm";
 import { useMemo, useState } from "react";
 import { KpiCard } from "@/app/studio/_components/ui/KpiCard";
@@ -170,7 +171,7 @@ export function CostingClient({
           <KpiCard
             value={totals.sinTasa > 0 ? "—" : money(totals.margin)}
             label="Margen bruto"
-            sub={totals.sinTasa > 0 ? "Pendiente · conversión incompleta" : `${totals.avgMarginPct.toFixed(1)}% promedio`}
+            sub={totals.sinTasa > 0 ? "Pendiente · conversión incompleta" : `${fmtNumero(totals.avgMarginPct, { min: 1, max: 1 })}% promedio`}
             status={totals.sinTasa > 0 ? undefined : totals.margin < 0 ? { tono: "danger", texto: "Con pérdida" } : { tono: "success", texto: "Con margen" }}
           />
           <KpiCard
@@ -458,9 +459,9 @@ function OverviewView({
           {totals.sinTasa > 0 ? "Faltan tasas de facturas para conocer el revenue y el margen completos. Los importes convertidos y los costos se conservan." : <>
           Por cada <strong style={{ color: "var(--ink)" }}>$100</strong>{" "}
           facturados,{" "}
-          <strong style={{ color: "var(--warning)" }}>${costPct}</strong> se van
+          <strong style={{ color: "var(--warning)" }}>{fmtMonto(costPct, { min: 0, max: 0 })}</strong> se van
           en costos y{" "}
-          <strong style={{ color: "var(--success)" }}>${marginPctRound}</strong>{" "}
+          <strong style={{ color: "var(--success)" }}>{fmtMonto(marginPctRound, { min: 0, max: 0 })}</strong>{" "}
           quedan de margen bruto.
           </>}
         </p>
@@ -565,7 +566,7 @@ function RankList({
             <div style={{ textAlign: "right" }}>
               <div style={{ font: "800 13px/1 var(--f-mono)", color: c }}>{money(r.eco.margin)}</div>
               <div style={{ font: "600 10px/1 var(--f-mono)", color: "var(--ink-soft)", marginTop: 3 }}>
-                {r.eco.marginPct.toFixed(0)}%
+                {fmtNumero(r.eco.marginPct, { min: 0, max: 0 })}%
               </div>
             </div>
           </div>
@@ -723,7 +724,7 @@ function RankingView({
                 </>
               ) : (
                 <Badge tone={tone} size="md">
-                  {r.eco.marginPct.toFixed(1)}%
+                  {fmtNumero(r.eco.marginPct, { min: 1, max: 1 })}%
                 </Badge>
               )}
             </div>
@@ -792,7 +793,7 @@ function BreakdownView({ totals, money }: { totals: CostingTotals; money: Money 
                 <div style={{ textAlign: "right" }}>
                   <div style={{ font: "800 14px/1 var(--f-mono)", color: "var(--ink)" }}>{money(r.amount)}</div>
                   <div style={{ font: "700 11px/1 var(--f-mono)", color: "var(--ink-soft)", marginTop: 3 }}>
-                    {r.pct.toFixed(1)}% del total
+                    {fmtNumero(r.pct, { min: 1, max: 1 })}% del total
                   </div>
                 </div>
               </div>
@@ -900,7 +901,7 @@ function RoutesView({ routes, money }: { routes: RouteMarginRow[]; money: Money 
           </span>
           <div style={{ textAlign: "right" }}>
             <Badge tone={r.sinTasa > 0 ? "neutral" : r.tone} size="md">
-              {r.sinTasa > 0 ? "Sin tasa" : `${r.marginPct.toFixed(1)}%`}
+              {r.sinTasa > 0 ? "Sin tasa" : `${fmtNumero(r.marginPct, { min: 1, max: 1 })}%`}
             </Badge>
             {r.sinTasa > 0 && <div style={{ font: "500 11px/1.4 var(--f-sans)", color: "var(--ink-soft)", marginTop: "var(--s-1)" }}>{r.sinTasa} {r.sinTasa === 1 ? "embarque sin tasa" : "embarques sin tasa"}</div>}
           </div>
@@ -1007,7 +1008,7 @@ function ContainersView({
           </span>
           <div style={{ textAlign: "right" }}>
             <Badge tone={c.sinTasa > 0 ? "neutral" : c.tone} size="md">
-              {c.sinTasa > 0 ? "Sin tasa" : c.revenue > 0 ? `${c.marginPct.toFixed(1)}%` : "Sin revenue"}
+              {c.sinTasa > 0 ? "Sin tasa" : c.revenue > 0 ? `${fmtNumero(c.marginPct, { min: 1, max: 1 })}%` : "Sin revenue"}
             </Badge>
           </div>
         </div>
@@ -1257,7 +1258,7 @@ function ForecastView({ forecast, money }: { forecast: Forecast; money: Money })
           />
           <ForecastMetric
             label="Margen % estimado"
-            value={`${totals.marginPct.toFixed(1)}%`}
+            value={`${fmtNumero(totals.marginPct, { min: 1, max: 1 })}%`}
             color="var(--ink-side)"
           />
         </div>

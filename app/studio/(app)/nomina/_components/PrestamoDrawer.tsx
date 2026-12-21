@@ -42,7 +42,7 @@ export function PrestamoDrawer({
       subtitle="La cuota se descontará en el recibo del período"
       onClose={onClose}
       pending={isPending}
-      width={560}
+      tamano="sm"
     >
       <form
         id={FORM_ID}

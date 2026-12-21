@@ -1,0 +1,6 @@
+/* SDD-0688 fase 8: solo ejemplos del detalle de Tracking; el dato conserva su estilo. */
+.ejemplo:not(:disabled)::placeholder {
+  color: var(--ink-soft);
+  opacity: 1;
+  font-style: italic;
+}

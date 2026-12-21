@@ -18,7 +18,7 @@ describe("campos de flota", () => {
     ["número", { type: "number" }],
   ])("FieldText de %s con error se marca y se liga al mensaje", (_nombre, props) => {
     render(<FieldText label="Patente" name="plate" value="" onChange={() => {}} error={MSG} {...props} />);
-    const campo = screen.getByLabelText("Patente");
+    const campo = screen.getByLabelText("Patente (opcional)");
     expect(campo).toHaveAttribute("aria-invalid", "true");
     expect(campo.getAttribute("aria-describedby")).toContain("tms-plate-error");
     expect(document.getElementById("tms-plate-error")).toHaveTextContent(MSG);
@@ -26,14 +26,14 @@ describe("campos de flota", () => {
 
   it("FieldSelect con error se marca y se liga al mensaje", () => {
     render(<FieldSelect label="Tipo" name="kind" value="" onChange={() => {}} options={[{ value: "", label: "—" }]} error={MSG} />);
-    const campo = screen.getByLabelText("Tipo");
+    const campo = screen.getByLabelText("Tipo (opcional)");
     expect(campo).toHaveAttribute("aria-invalid", "true");
     expect(campo).toHaveAccessibleDescription(MSG);
   });
 
   it("sin error no marca nada", () => {
     render(<FieldText label="Patente" name="plate" value="" onChange={() => {}} />);
-    const campo = screen.getByLabelText("Patente");
+    const campo = screen.getByLabelText("Patente (opcional)");
     expect(campo).not.toHaveAttribute("aria-invalid");
     expect(campo).not.toHaveAttribute("aria-describedby");
   });

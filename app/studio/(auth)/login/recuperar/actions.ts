@@ -32,6 +32,7 @@ const RL_TABLE = "portal_registro_throttle";
 const RL_IP_PREFIX = "studio-recuperar:";
 const RL_LIMIT = 5;
 const RL_WINDOW_MINUTES = 60;
+const AUTH_USERS_PER_PAGE = 200;
 
 export type RecoveryState = { sent?: boolean; error?: string };
 
@@ -42,6 +43,27 @@ function generateAccessToken(): string {
 
 function generic(): RecoveryState {
   return { sent: true };
+}
+
+async function findRecoveryUser(admin: ReturnType<typeof createAdminClient>, email: string) {
+  let lastPage = 1;
+  for (let page = 1; page <= lastPage; page += 1) {
+    const { data, error } = await admin.auth.admin.listUsers({
+      page,
+      perPage: AUTH_USERS_PER_PAGE,
+    });
+    if (error) return;
+
+    const user = data.users.find((candidate) => candidate.email?.toLowerCase() === email);
+    if (user) return user;
+    if (data.users.length < AUTH_USERS_PER_PAGE) return;
+
+    // El total inicial acota el recorrido. El SDK puede truncar los números
+    // de página de la cabecera Link, por eso avanzamos con un contador propio.
+    if (page === 1 && Number.isSafeInteger(data.total)) {
+      lastPage = Math.ceil(data.total / AUTH_USERS_PER_PAGE);
+    }
+  }
 }
 
 export async function requestStudioRecoveryAction(
@@ -79,10 +101,7 @@ export async function requestStudioRecoveryAction(
   const { error: insertError } = await admin.from(RL_TABLE).insert({ ip: originKey });
   if (insertError) return generic();
 
-  // ¿Existe la cuenta? listUsers + find, mismo patrón que usuarios/actions.ts
-  // y usuarios/page.tsx (no hay un getUserByEmail directo en supabase-js).
-  const { data: authUsers } = await admin.auth.admin.listUsers({ perPage: 200 });
-  const user = authUsers?.users.find((u) => u.email?.toLowerCase() === email);
+  const user = await findRecoveryUser(admin, email).catch(() => undefined);
   if (!user) return generic();
 
   // Debe ser miembro ACTIVO de un tenant — un usuario desactivado no recupera
@@ -129,7 +148,7 @@ function buildRecoveryHtml(accessLink: string): string {
   return `<div style="font-family:Archivo,system-ui,sans-serif;color:#0F1E3D;max-width:560px;padding:24px;background:#FBFAF7">
 <p style="font-size:18px;margin:0 0 12px"><b>Recupera tu acceso al Studio</b></p>
 <p style="margin:0 0 16px;color:#333333;font-size:14px;line-height:1.55">Pediste un enlace para volver a entrar. Ábrelo y crea una contraseña nueva — el anterior sigue funcionando si aún lo recuerdas.</p>
-<p style="margin:0 0 20px"><a href="${accessLink}" style="display:inline-block;background:#7F0F1A;color:#ffffff;text-decoration:none;padding:12px 20px;border-radius:6px;font-weight:600;font-size:14px">Crear contraseña nueva &rarr;</a></p>
+<p style="margin:0 0 20px"><a href="${accessLink}" style="display:inline-block;background:#1F4FA8;color:#ffffff;text-decoration:none;padding:12px 20px;border-radius:6px;font-weight:600;font-size:14px">Crear contraseña nueva &rarr;</a></p>
 <p style="margin:0;color:#6B6B6B;font-size:12px;line-height:1.5">Si no pediste esto, ignora este correo — nadie pudo entrar con solo verlo.</p>
 <hr style="border:0;border-top:1px solid #E8E6E2;margin:24px 0">
 <p style="color:#6B6B6B;font-size:12px;margin:0">DTD Cargo · Studio</p>

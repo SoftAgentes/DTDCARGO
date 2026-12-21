@@ -8,6 +8,7 @@
  * editar cajas a despachar (P1) → P2 se genera al confirmar.
  */
 
+import { fmtNumero } from "@/lib/shared/cifras";
 import { formatCbm } from "@/lib/shared/cbm";
 import { Badge } from "@/app/studio/_components/ui/Badge";
 import {
@@ -116,6 +117,7 @@ export function DispatchQueueTable({
                   <td style={{ padding: "10px 12px", width: 36 }}>
                     <input
                       type="checkbox"
+                      aria-label={`Seleccionar ${p.markbox}`}
                       checked={selected}
                       onChange={(e) => {
                         e.stopPropagation();
@@ -173,6 +175,7 @@ export function DispatchQueueTable({
                       >
                         <input
                           type="number"
+                          aria-label={`Cajas a despachar de ${p.markbox}`}
                           value={shipped}
                           min={1}
                           max={p.boxes_total}
@@ -208,7 +211,7 @@ export function DispatchQueueTable({
                       color: "var(--ink)",
                     }}
                   >
-                    <div>{p.weight_kg.toFixed(0)} kg</div>
+                    <div>{fmtNumero(p.weight_kg, { max: 0 })} kg</div>
                     <div style={{ color: "var(--ink-soft)" }}>{formatCbm(p.cbm)} cbm</div>
                   </td>
                   <td style={{ padding: "10px 12px" }}>
