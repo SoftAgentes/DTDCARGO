@@ -86,6 +86,10 @@ confidencialidad: interno
    ítem del catálogo. Este slice solo suma el enlace «Administrar catálogo» y la unidad
    por defecto `servicio` al crear un ítem desde la factura. El **motivo obligatorio**
    del precio manual, `porcentaje` y `recargo` quedan para el slice 2.
+7. **Líneas históricas**: el selector de líneas nuevas solo ofrece ítems vendibles y
+   activos; los borradores y pre-órdenes existentes piden por id la tarifa de sus ítems
+   (aunque estén inactivos o no se vendan) para seguir guardándose y emitiéndose con su
+   tarifa original. `validar-items-venta.ts` no filtra por `sells` ni `deactivated_at`.
 
 ### Slice 2 · Lógicas de cobro y unidades (rama siguiente)
 
@@ -128,6 +132,20 @@ confidencialidad: interno
 Facturación, montos y escrituras de catálogo: **carril con revisión previa** (revisión
 independiente APPROVED + CI verde en la cabeza exacta). La migración 0600 requiere OK
 nominal de Sam para aplicarse en producción, con el runbook.
+
+## Riesgos residuales conocidos (slice 1)
+
+- **Invariantes de negocio solo en app y no en BD**: `validarAlta`/`validarFicha`
+  exigen al menos uno de `sells` o `purchases`, precio positivo con dos decimales y
+  tramos válidos; la migración 0600 valida longitudes, costo, coherencia de compra y
+  cuentas por RLS, pero no tiene `check` ni disparador para «al menos uno vende o
+  compra», precio ni tramos. Una escritura directa con RLS podría saltarlos.
+- **Permisos de página `inventory` view vs `invoices` edit**: la página
+  `/studio/inventario/catalogo` exige `requireModuleView("inventory")`, mientras las
+  server actions del catálogo exigen `moduleEditGate("invoices")` + rol
+  admin/contabilidad. Quien tenga vista de Inventario sin edición de Facturación entra
+  y ve errores de acceso; quien tenga edición de Facturación sin vista de Inventario no
+  puede abrir la página. Revisar la alineación en un slice posterior.
 
 ## Diseño
 

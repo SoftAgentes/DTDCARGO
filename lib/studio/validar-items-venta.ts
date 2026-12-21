@@ -11,6 +11,8 @@ export async function validarItemsVenta(db: SupabaseClient, tenant: string, mone
   const ids = [...new Set(lines.flatMap(l => l.itemId ? [l.itemId] : []))];
   if (!ids.length) return null;
   if (ids.length > 200 || !ids.every(esIdItem)) return "Referencia de catálogo no válida.";
+  // SDD-0727: no se filtra por `sells` ni `deactivated_at`; las líneas históricas
+  // deben seguir validando. El selector oculta inactivos/no vendibles en líneas nuevas.
   const { data, error } = await db.from("invoice_catalog").select("id,name,unit,price,tramos")
     .eq("tenant_id", tenant).eq("currency", moneda).in("id", ids);
   if (error || !data) return "No se pudo comprobar el catálogo. Vuelve a intentarlo.";

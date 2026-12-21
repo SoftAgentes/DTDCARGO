@@ -5,7 +5,7 @@ import { moduleEditGate } from "@/lib/studio/rbac-guard";
 import { rolFacturaExc0674 } from "@/lib/studio/exc0674";
 import { listAccountsComplete } from "@/lib/studio/account-queries";
 import { fetchAllPaged } from "@/lib/db/paginate";
-import { validarAlta, type AltaItem, type ItemVenta, type CuentaIngreso } from "@/lib/studio/catalogo-venta";
+import { esIdItem, validarAlta, type AltaItem, type ItemVenta, type CuentaIngreso } from "@/lib/studio/catalogo-venta";
 import type { InvoiceCurrency } from "@/lib/studio/invoice-types";
 
 const CAMPOS = "id,code,name,kind,unit,currency,price,tramos";
@@ -17,16 +17,31 @@ async function acceso() {
   return { db, tenant: gate.tenantId };
 }
 
-export async function leerCatalogo(moneda: InvoiceCurrency): Promise<Respuesta<ItemVenta[]>> {
+/**
+ * SDD-0727 · El selector de líneas nuevas solo recibe ítems vendibles y activos.
+ * `incluirIds` suma los ítems de líneas históricas de un borrador/pre-orden aunque
+ * estén inactivos o no se vendan, para conservar su tarifa original al guardar o emitir.
+ */
+export async function leerCatalogo(
+  moneda: InvoiceCurrency,
+  incluirIds: string[] = [],
+): Promise<Respuesta<ItemVenta[]>> {
   const a = await acceso();
   if (!a) return { ok: false, error: "No tienes acceso al catálogo." };
+  // Solo ids válidos: viajan dentro del filtro PostgREST, nunca texto libre del cliente.
+  const historicos = [...new Set(incluirIds)].filter(esIdItem).slice(0, 200);
+  const filtro = historicos.length
+    ? `and(sells.eq.true,deactivated_at.is.null),id.in.(${historicos.join(",")})`
+    : null;
   try {
     const { rows, complete } = await fetchAllPaged<ItemVenta>(async (desde, hasta) => {
-      const { data, error } = await a.db.from("invoice_catalog").select(CAMPOS)
-        .eq("tenant_id", a.tenant).eq("currency", moneda)
-        // SDD-0727: solo ítems vendibles y activos; los históricos se leen por su copia.
-        .eq("sells", true).is("deactivated_at", null)
-        .order("code").range(desde, hasta);
+      const base = a.db.from("invoice_catalog").select(CAMPOS)
+        .eq("tenant_id", a.tenant).eq("currency", moneda);
+      // Sin históricos: solo vendibles y activos. Con históricos: esos ids además.
+      const consulta = filtro
+        ? base.or(filtro)
+        : base.eq("sells", true).is("deactivated_at", null);
+      const { data, error } = await consulta.order("code").range(desde, hasta);
       if (error || !data) throw new Error("Catálogo no disponible");
       return { data, error: null };
     });

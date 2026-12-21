@@ -8,19 +8,25 @@ import { leerCatalogo } from "../catalogo-actions";
 /** Una nota guarda su precio ya aplicado. Solo el editor recupera la tabla para recalcular. */
 export function useTarifasVolumen(filas: DraftInvoiceLine[], moneda: InvoiceCurrency) {
   const [consulta, guardar] = useState<{ moneda: InvoiceCurrency; tarifas: Map<string, TarifaVolumen> }>();
-  const consultar = filas.some(l => l.itemId && l.unit === "m³" && !l.tarifaVolumen);
+  // SDD-0727 · Los ítems de líneas existentes se piden por id para recuperar su
+  // tarifa aunque estén inactivos o no se vendan; las líneas nuevas no los ven.
+  const historicos = [...new Set(
+    filas.filter(l => l.itemId && l.unit === "m³" && !l.tarifaVolumen).map(l => l.itemId!),
+  )].sort();
+  const clave = historicos.join(",");
+  const consultar = historicos.length > 0;
   useEffect(() => {
     if (!consultar) return;
     let vigente = true;
     const tarifas = new Map<string, TarifaVolumen>();
-    leerCatalogo(moneda).then(r => {
+    leerCatalogo(moneda, clave.split(",")).then(r => {
       if (r.ok) for (const item of r.dato) {
         if (item.unit === "m³") tarifas.set(item.id, { base: Number(item.price), tramos: item.tramos ?? [] });
       }
       if (vigente) guardar({ moneda, tarifas });
     }).catch(() => { if (vigente) guardar({ moneda, tarifas }); });
     return () => { vigente = false; };
-  }, [consultar, moneda]);
+  }, [consultar, moneda, clave]);
 
   const tarifas = consulta?.moneda === moneda ? consulta.tarifas : undefined;
   const lineas = filas.map(l => {

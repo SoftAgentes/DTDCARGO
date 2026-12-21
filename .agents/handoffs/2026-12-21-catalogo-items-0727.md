@@ -56,6 +56,20 @@ y venta cuando transporta un tercero), comentario extra y venta sin precio estab
   el costo del ítem.
 - Lote B de QBO pendiente por precio variable: COMPRA-ASISTIDA (4 %), COMISION-ENVIO,
   INSPECCION, REGISTRO-MARCA, FLETE-INTERNO-CN e IMP-ADUANA-CN.
+- **Después del OK nominal de Sam y de aplicar 0600 con el runbook**: correr
+  `retirar-espera.mjs` y actualizar `lib/studio/__tests__/catalogo-items-qbo.migration.test.ts`
+  (líneas 87-96, la prueba de la espera declarada). No hacerlo antes.
+
+## Riesgos residuales documentados (sin cambio de código ahora)
+
+- **Invariantes de negocio solo en app y no en BD**: que el ítem venda o compre al menos
+  uno, el precio positivo con dos decimales y los tramos válidos los exige
+  `validarAlta`/`validarFicha`; la migración 0600 no tiene check/trigger para eso. Una
+  escritura directa con RLS podría saltarlos.
+- **Permisos de página `inventory` view vs `invoices` edit**: `/studio/inventario/catalogo`
+  usa `requireModuleView("inventory")`, pero las actions usan
+  `moduleEditGate("invoices")` + rol admin/contabilidad. Hay desalineación para quien
+  tiene una y no la otra; revisar en un slice posterior.
 
 ## FUERA DE ALCANCE DETECTADO
 
@@ -81,6 +95,32 @@ y venta cuando transporta un tercero), comentario extra y venta sin precio estab
   `invoice-types` y `tarifa-volumen`: 8 archivos, 618 pruebas. PASÓ además
   `InvoiceDrawer.conserva-embarque` y `EmbarquesClient.facturar`: 2 archivos, 45 pruebas.
 - No se corrió `pnpm verify` completo en esta preparación (no solicitado).
+
+### Corrección de hallazgos de la revisión independiente (2026-12-21)
+
+- **Líneas históricas desbloqueadas**: `leerCatalogo(moneda, incluirIds)` recibe ids
+  históricos validados (`esIdItem`, tope 200) y consulta
+  `and(sells.eq.true,deactivated_at.is.null),id.in.(...)` cuando hay históricos; sin
+  ellos conserva el filtro de vendibles y activos del selector. `useTarifasVolumen`
+  pide por id los ítems de líneas m³ existentes sin `tarifaVolumen`, así un borrador o
+  pre-orden con ítem desactivado/no vendible recupera su tarifa y se puede guardar y
+  emitir. `validarItemsVenta` no filtra por `sells` ni `deactivated_at` (comentado en el
+  código y cubierto con prueba) para no romper líneas históricas.
+- **Endurecido `cambiarActivoItem`**: exige `esIdItem(id)` y `typeof activar === "boolean"`.
+- **Pruebas nuevas/actualizadas**: filtro del servidor con doble de Supabase que aplica
+  `eq/is/or` (selector nuevo vs históricos, ids inválidos, empresa/moneda);
+  `SelectorItem` (filtro para líneas nuevas, enlace «Administrar catálogo», reinicio de
+  `precioManual` al cambiar de ítem y conservación de tarifa/embarque); `InvoiceDrawer`
+  con borrador histórico inactivo m³ que guarda; `EmbarquesClient` con pre-orden
+  histórica inactiva m³ que se guarda y se emite; `cambiarActivoItem`; y
+  `validarItemsVenta` con ítem inactivo/no vendible.
+- PASÓ `pnpm vitest run` focal (12 archivos, 673 pruebas): catálogo, migración del
+  catálogo, RBAC, `invoice-types`, `tarifa-volumen`, `catalogo-actions`,
+  `cambiarActivoItem`, `SelectorItem`, `InvoiceDrawer.conserva-embarque` y
+  `EmbarquesClient.facturar`.
+- PASÓ `pnpm eslint` de los 10 archivos TS/TSX tocados; PASÓ `pnpm docs:check`
+  (708 specs sincronizadas) y PASÓ `pnpm sdd:check` (numbering OK).
+- No se corrió `pnpm verify` completo (no solicitado en esta corrección).
 
 ### Validación previa de la rama (antes de la fusión con main)
 

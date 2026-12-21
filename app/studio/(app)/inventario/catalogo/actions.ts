@@ -12,7 +12,7 @@ import { rolFacturaExc0674 } from "@/lib/studio/exc0674";
 import { listAccountsComplete } from "@/lib/studio/account-queries";
 import { fetchAllPaged } from "@/lib/db/paginate";
 import {
-  fichaLimpia, validarFicha,
+  esIdItem, fichaLimpia, validarFicha,
   type CuentaIngreso, type FichaItem, type ItemCatalogo,
 } from "@/lib/studio/catalogo-venta";
 
@@ -100,7 +100,8 @@ export async function guardarItem(ficha: FichaItem): Promise<Respuesta<ItemCatal
 export async function cambiarActivoItem(id: string, activar: boolean): Promise<Respuesta<null>> {
   const a = await acceso();
   if (!a) return { ok: false, error: "No tienes permiso para cambiar el estado." };
-  if (!id) return { ok: false, error: "Falta el ítem." };
+  if (!esIdItem(id)) return { ok: false, error: "El ítem no es válido." };
+  if (typeof activar !== "boolean") return { ok: false, error: "Indica si el ítem queda activo o inactivo." };
   const { error } = await a.db.from("invoice_catalog")
     .update({ deactivated_at: activar ? null : new Date().toISOString() })
     .eq("id", id).eq("tenant_id", a.tenant);
