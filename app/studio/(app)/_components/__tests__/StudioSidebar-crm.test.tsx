@@ -71,9 +71,9 @@ describe("menú lateral: la Bandeja dentro de CRM (SDD-0655)", () => {
     expect(screen.queryByTestId("badge-bandeja")).toBeNull();
   });
 
-  it("support con la Bandeja apagada: sin ítem «CRM» (no ve ninguna pestaña)", () => {
+  it("support con la Bandeja apagada: CRM conserva Soporte sin dar acceso a Chatwoot", () => {
     abrir("support", APAGADA, "/studio/clientes");
-    expect(enlaceCrm()).toBeNull();
+    expect(enlaceCrm()?.getAttribute("href")).toBe("/studio/conversaciones");
     expect(screen.queryByTestId("badge-bandeja")).toBeNull();
   });
 

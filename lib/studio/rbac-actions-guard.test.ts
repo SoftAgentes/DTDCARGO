@@ -289,13 +289,14 @@ describe("RBAC anti-drift · por acción (SDD-0085 · SDD-0500)", () => {
   // SDD-0718 sumó `embarques/preorden-actions.ts` (90 → 91, con prefijo 29 → 30): leer, guardar y crear la
   // pre-orden desde la previsualización de «Facturar».
   // SDD-0071 §15 suma tesoreria/pagos-previos-actions.ts (91 → 92, con prefijo 30 → 31).
-  it("la superficie escaneada es la esperada (92 archivos, no sólo los `actions.ts`)", () => {
+  // SDD-0718 agrega facturacion/catalogo-actions.ts, con el mismo permiso de edición de la nota.
+  it("la superficie escaneada es la esperada (93 archivos, no sólo los `actions.ts`)", () => {
     const exactos = archivos.filter((f) => f.endsWith(`${"/"}actions.ts`) || f.endsWith("\\actions.ts"));
     const conPrefijo = archivos.length - exactos.length;
     expect({ total: archivos.length, exactos: exactos.length, conPrefijo }).toEqual({
-      total: 92,
+      total: 93,
       exactos: 61,
-      conPrefijo: 31,
+      conPrefijo: 32,
     });
   });
 
@@ -506,7 +507,8 @@ describe("RBAC anti-drift · por acción (SDD-0085 · SDD-0500)", () => {
   // exige moduleEditGate antes de recuperar el asiento del recibo, sin registrar otro cobro.
   it("el inventario de acciones exportadas no se mueve en silencio", () => {
     // SDD-0071 §15. Siete acciones de pagos previos (519 → 526).
-    expect(reportes.length).toBe(526);
+    // SDD-0718. Consulta, cuentas y alta del catálogo (526 → 529).
+    expect(reportes.length).toBe(529);
   });
 
   it("el tamaño de las dos listas está congelado", () => {
@@ -527,6 +529,15 @@ describe("RBAC anti-drift · por acción (SDD-0085 · SDD-0500)", () => {
     // válida; no hay módulo que gatear. Defendida en la PR #802 y en su entrada.
     // SDD-0071 §15. Dos lecturas por RPC en Tesorería (27 → 29).
     }).toEqual({ excepciones: 29, deuda: 0 });
+  });
+
+  it("las tres acciones de catálogo pasan por el permiso de edición de Facturación", () => {
+    const catalogo = reportes.filter(({ rel }) => rel === "facturacion/catalogo-actions.ts");
+    expect(catalogo.map(({ r }) => r.name).sort()).toEqual(["crearItemVenta", "cuentasDeVenta", "leerCatalogo"]);
+    for (const { r } of catalogo) {
+      expect(r.gated, r.name).toBe(true);
+      expect(r.editGuard?.name, r.name).toBe("moduleEditGate");
+    }
   });
 
   const previos = reportes.filter(({ rel }) => rel === "tesoreria/pagos-previos-actions.ts");

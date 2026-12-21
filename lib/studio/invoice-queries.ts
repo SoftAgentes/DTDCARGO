@@ -52,6 +52,9 @@ function coerce(row: Record<string, unknown>): Invoice {
   const lines = Array.isArray(row.lines)
     ? (row.lines as Invoice["lines"]).map((l) => {
         const line = {
+          ...(l.itemId ? { itemId: l.itemId, unit: l.unit } : {}),
+          ...(l.subtotal ? { subtotal: true as const } : {}),
+          ...(l.descuento ? { descuento: l.descuento } : {}),
           desc: String((l as { desc?: unknown }).desc ?? ""),
           qty: num((l as { qty?: unknown }).qty),
           unitPrice: num((l as { unitPrice?: unknown }).unitPrice),

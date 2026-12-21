@@ -32,8 +32,8 @@ const TODOS: ShipmentStatus[] = [
 ];
 
 describe("Embarques · pestañas (SDD-0682 opción a)", () => {
-  it("abre en «Activos» y el orden es Activos · En camino · Entregados · Alertas · Todos", () => {
-    expect(PESTANA_POR_DEFECTO).toBe("active");
+  it("abre en «En camino» y conserva los filtros secundarios", () => {
+    expect(PESTANA_POR_DEFECTO).toBe("camino");
     expect([...PESTANAS_EMBARQUES]).toEqual(["active", "camino", "delivered", "alerts", "all"]);
   });
 

@@ -19,6 +19,7 @@
 
 "use server";
 
+import { conceptosPermitidos } from "@/lib/studio/catalogo-venta";
 import { createClient } from "@/lib/db/server";
 import { getStudioAccess, moduleEditDenial } from "@/lib/studio/rbac-guard";
 import { claveMarkbox, rolFacturaExc0674 } from "@/lib/studio/exc0674";
@@ -242,6 +243,9 @@ export async function guardarPreordenExc0674Action(
   const f = filas?.[0];
   if (!f || f.deleted_at || f.tenant_id !== a.tenantId) return { ok: false, error: "La pre-orden ya no existe." };
 
+  if (!conceptosPermitidos(lines, normalizeLines(f.lines))) {
+    return { ok: false, error: "Selecciona los nuevos conceptos en el catálogo." };
+  }
   const fd = new FormData();
   fd.set("client_markbox", f.client_markbox);
   fd.set("client_name", f.client_name);
@@ -333,6 +337,9 @@ export async function crearPreordenExc0674Action(
     }
   }
 
+  if (!conceptosPermitidos(lines, [])) {
+    return { ok: false, error: "Selecciona los conceptos en el catálogo." };
+  }
   const fd = new FormData();
   fd.set("client_markbox", (envio.client_markbox ?? mb).trim());
   fd.set("client_name", (envio.client_name ?? "").trim() || mb);

@@ -1,0 +1,28 @@
+import { tramoAplicado, validarTramos } from "./tarifa-volumen";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { InvoiceLine } from "./invoice-types";
+import { esIdItem } from "./catalogo-venta";
+
+/** El precio de una referencia de catálogo no se toma del navegador. */
+export async function validarItemsVenta(db: SupabaseClient, tenant: string, moneda: string, lines: InvoiceLine[]) {
+  const ids = [...new Set(lines.flatMap(l => l.itemId ? [l.itemId] : []))];
+  if (!ids.length) return null;
+  if (ids.length > 200 || !ids.every(esIdItem)) return "Referencia de catálogo no válida.";
+  const { data, error } = await db.from("invoice_catalog").select("id,name,unit,price,tramos")
+    .eq("tenant_id", tenant).eq("currency", moneda).in("id", ids);
+  if (error || !data) return "No se pudo comprobar el catálogo. Vuelve a intentarlo.";
+  const items = new Map(data.map(i => [i.id, i]));
+  for (const l of lines) {
+    if (!l.itemId) continue;
+    const i = items.get(l.itemId);
+    if (!i || l.desc !== i.name || l.unit !== i.unit || validarTramos(i.unit, i.tramos))
+      return "La línea no coincide con el catálogo de esta empresa y moneda. Selecciona el ítem de nuevo.";
+    if (!Number.isFinite(l.qty) || l.qty <= 0) return "Indica una cantidad mayor que cero.";
+    if (i.unit === "m³" && Number(l.qty.toFixed(4)) !== l.qty)
+      return "El volumen admite hasta cuatro decimales.";
+    const tarifa = tramoAplicado({ base: Number(i.price), tramos: i.tramos ?? [] }, l.qty);
+    if (!tarifa || tarifa.precio !== l.unitPrice)
+      return "El precio no corresponde a la cantidad indicada. Vuelve a seleccionar el ítem.";
+  }
+  return null;
+}

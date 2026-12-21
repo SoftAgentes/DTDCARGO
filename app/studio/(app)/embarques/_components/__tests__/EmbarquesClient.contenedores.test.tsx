@@ -96,6 +96,7 @@ describe("EmbarquesClient · por contenedor (SDD-0643)", () => {
     expect(c63.textContent).toContain("2 envíos");
     await user.click(c63);
     const seccion = screen.getByRole("region", { name: "FCL 63" });
+    await user.click(within(seccion).getByRole("button", { name: "Envíos" }));
     expect(within(seccion).getByText("S-f1")).toBeTruthy();
     expect(within(seccion).getByText("S-f2")).toBeTruthy();
   });
@@ -123,6 +124,7 @@ describe("EmbarquesClient · por contenedor (SDD-0643)", () => {
     render(<EmbarquesClient pestanaInicial="all" shipments={ENVIOS} adjuntos={undefined} contenedores={DATOS} />);
     await user.click(cabecera("DDP 64"));
     const seccion = screen.getByRole("region", { name: "DDP 64" });
+    await user.click(within(seccion).getByRole("button", { name: "Envíos" }));
     // SDD-0661: el nombre también sale en el detalle por cliente; el nivel 2
     // (acordeón) es el botón del cliente. SDD-0689: en el detalle el nombre también es un botón
     // (lleva a sus embarques), así que se busca el del acordeón.
@@ -145,6 +147,7 @@ describe("EmbarquesClient · por contenedor (SDD-0643)", () => {
     await user.type(screen.getByLabelText("Contenedor"), "63");
     expect(screen.getAllByRole("region").filter((r) => r.tagName === "SECTION").map((r) => r.getAttribute("aria-label"))).toEqual(["FCL 63"]);
     // Con un filtro de texto se abre lo que queda.
+    await user.click(screen.getByRole("button", { name: "Envíos" }));
     expect(screen.getByText("S-f1")).toBeTruthy();
 
     await user.clear(screen.getByLabelText("Contenedor"));
@@ -157,6 +160,7 @@ describe("EmbarquesClient · por contenedor (SDD-0643)", () => {
     render(<EmbarquesClient pestanaInicial="all" shipments={ENVIOS} adjuntos={undefined} contenedores={DATOS} />);
     await user.type(screen.getByLabelText("Cliente"), "dtd-1002");
     expect(screen.getAllByRole("region").filter((r) => r.tagName === "SECTION").map((r) => r.getAttribute("aria-label"))).toEqual(["DDP 64"]);
+    await user.click(screen.getByRole("button", { name: "Envíos" }));
     expect(screen.getByText("S-a2")).toBeTruthy();
     expect(screen.queryByText("S-a1")).toBeNull();
 
@@ -169,7 +173,7 @@ describe("EmbarquesClient · por contenedor (SDD-0643)", () => {
     const user = userEvent.setup();
     const conAlerta = ENVIOS.map((r) => (r.id === "a2" ? { ...r, status: "exception" as const } : r));
     render(<EmbarquesClient pestanaInicial="all" shipments={conAlerta} adjuntos={undefined} contenedores={DATOS} />);
-    await user.click(screen.getByRole("button", { name: /Con alertas/ }));
+    await user.click(screen.getByRole("button", { name: /Con alerta/ }));
     expect(screen.getAllByRole("region").filter((r) => r.tagName === "SECTION").map((r) => r.getAttribute("aria-label"))).toEqual(["DDP 64"]);
     expect(cabecera("DDP 64").textContent).toContain("1 alerta");
   });
