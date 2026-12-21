@@ -159,9 +159,10 @@ Cumplida en producción el 2026-12-20:
 
 Estado verificado el 2026-12-21:
 
-- La web quedó publicada con `sha-541fc020911ae615c01c399173f8607fbfc85784`,
-  que incluye el endurecimiento de #908: `/clients` minimizado (sin contacto ni
-  RIF), cabeceras de seguridad y allowlist estricta opcional disponible.
+- La web quedó publicada con `sha-541fc020911ae615c01c399173f8607fbfc85784`
+  (publicada y saludable; prueba rápida 14/14), que incluye el endurecimiento de
+  #908: `/clients` minimizado (sin contacto ni RIF), cabeceras de seguridad y
+  allowlist estricta opcional disponible.
 - `DTD_API_ALLOWED_IPS` no está definido (allowlist desactivada); la llave sigue
   con rol `viewer` y cinco scopes (probado: `/me` 200; cinco lecturas 200;
   `POST` y `/admin` 403).

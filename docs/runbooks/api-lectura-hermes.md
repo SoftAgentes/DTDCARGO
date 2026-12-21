@@ -1,6 +1,6 @@
 # Runbook · API de solo lectura para Hermes / Miguel (SDD-0720)
 
-**SDD:** [0720](../specs/0720-api-lectura-hermes/spec.md) · **Estado:** API viva y endurecida en producción desde el 2026-12-21 (`sha-541fc0209`); credencial pendiente de cargar en el perfil de Hermes/Miguel.
+**SDD:** [0720](../specs/0720-api-lectura-hermes/spec.md) · **Estado:** API viva y endurecida en producción desde el 2026-12-21 (`sha-541fc0209`, web publicada y saludable); credencial pendiente de cargar en el perfil de Hermes/Miguel.
 **OpenAPI 3.1:** [`assets/api-lectura-hermes/openapi.yaml`](assets/api-lectura-hermes/openapi.yaml)
 **Dueño:** Director de ingeniería · **Actualizado:** 2026-12-21.
 

@@ -87,7 +87,8 @@ cerrados. El servidor de Hermes no tiene navegador; la alternativa web con rol
 
 - **Web en producción:** contenedor web de producción con imagen
   `sha-541fc020911ae615c01c399173f8607fbfc85784` (incluye el endurecimiento de
-  #908; antes estaba `sha-0ebe49b01…`).
+  #908; antes estaba `sha-0ebe49b01…`), publicada y saludable según la
+  verificación del Director (prueba rápida 14/14).
 - **Credencial:** archivo fuera del repo en el VPS de DTD (modo 0600, solo root)
   con la URL base y la llave (valor no impreso). Sigue sin cargarse en el perfil
   de Hermes/Miguel.
