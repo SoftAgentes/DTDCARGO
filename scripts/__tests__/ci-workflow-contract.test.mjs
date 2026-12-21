@@ -3,8 +3,46 @@ import { readdirSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import { decidirVia } from "../ci-via-rapida.mjs";
+import { evaluarNeeds } from "../verificar-needs.mjs";
 
 const workflow = readFileSync(resolve(".github/workflows/quality.yml"), "utf8");
+const parsedWorkflow = () => loadYaml(workflow);
+
+// Parsear YAML distingue un paso ejecutable de texto que solo menciona el comando.
+// ESLint ya declara js-yaml: resolver desde él evita añadir un manifest/lockfile.
+const fromEslint = createRequire(createRequire(import.meta.url).resolve("eslint/package.json"));
+const { load: loadYaml } = fromEslint("js-yaml");
+
+const stepsDe = (job) => job?.steps ?? [];
+const runsDe = (job) => stepsDe(job).map((step) => step.run?.trim()).filter(Boolean);
+const pasosConRun = (job, comando) => stepsDe(job).filter((step) => step.run?.trim() === comando);
+const pasosVitestRelacionadas = (job) =>
+  stepsDe(job).filter((step) => /^pnpm exec vitest run\b/m.test(step.run ?? ""));
+
+/**
+ * SDD-0621: la única condición que puede llevar un job de PR es la que lo salta en borrador. Cualquier otra
+ * (`false`, solo en push, invertida) apaga el portón; por eso se compara el texto exacto y no «tiene un if».
+ */
+const SOLO_FUERA_DE_BORRADOR = "github.event_name != 'pull_request' || !github.event.pull_request.draft";
+const AGREGADOR_SIEMPRE_FUERA_DE_BORRADOR =
+  "always() && (github.event_name != 'pull_request' || !github.event.pull_request.draft)";
+const MODO_COMPLETO = "needs.clasificar.outputs.modo == 'completo' && (github.event_name != 'pull_request' || !github.event.pull_request.draft)";
+const MODO_RAPIDO = "needs.clasificar.outputs.modo == 'rapido' && (github.event_name != 'pull_request' || !github.event.pull_request.draft)";
+const BUILD_APLICA = "needs.clasificar.outputs.construir == 'true'";
+
+function sinToleranciaNiCondicion(step) {
+  return !Object.hasOwn(step, "if") && !Object.hasOwn(step, "continue-on-error");
+}
+
+function assertSinContinueOnError(parsed) {
+  for (const [id, job] of Object.entries(parsed.jobs ?? {})) {
+    if (Object.hasOwn(job, "continue-on-error")) throw new Error(`el job ${id} no puede tolerar errores`);
+    for (const step of stepsDe(job)) {
+      if (Object.hasOwn(step, "continue-on-error")) throw new Error(`el paso ${step.name ?? step.uses} de ${id} no puede tolerar errores`);
+    }
+  }
+}
 
 describe("SDD-0349 · CI de calidad sin secretos", () => {
   it("se ejecuta en main y manualmente sin eventos privilegiados", () => {
@@ -19,47 +57,40 @@ describe("SDD-0349 · CI de calidad sin secretos", () => {
 
   it("opera con permisos minimos y checkout sin credenciales persistentes", () => {
     expect(workflow).toMatch(/^permissions:\s*\n  contents: read\s*$/m);
-    expect(workflow).toMatch(/^\s+persist-credentials: false\s*$/m);
     expect(workflow).not.toMatch(/:\s*write\s*$/m);
     expect(workflow).not.toMatch(/\bsecrets\./);
+    const parsed = parsedWorkflow();
+    for (const [id, job] of Object.entries(parsed.jobs)) {
+      for (const step of stepsDe(job)) {
+        if (typeof step.uses === "string" && step.uses.startsWith("actions/checkout@")) {
+          if (step.with?.["persist-credentials"] !== false) throw new Error(`${id}: checkout con credenciales persistentes`);
+        }
+      }
+    }
+    expect(workflow).toMatch(/^\s+persist-credentials: false\s*$/m);
+    expect(() => assertSinContinueOnError(parsed)).not.toThrow();
   });
 
   it("fija las acciones por SHA y el runtime soportado por el repo", () => {
+    const permitidas = {
+      "actions/checkout": ["3d3c42e5aac5ba805825da76410c181273ba90b1", "v7.0.1"],
+      "pnpm/setup": ["703c52620218391530e48b9e8870d5c0082e1b9b", "v2.1.0"],
+      "denoland/setup-deno": ["22d081ff2d3a40755e97629de92e3bcbfa7cf2ed", "v2.0.5"],
+    };
     const usesLines = [...workflow.matchAll(/^\s+uses:\s+([^\s#]+)\s+#\s+(\S+)\s*$/gm)];
-
-    expect(usesLines.map((match) => match[1])).toEqual([
-      "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
-      "pnpm/setup@703c52620218391530e48b9e8870d5c0082e1b9b",
-      "denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed",
-    ]);
-    expect(usesLines.map((match) => match[2])).toEqual(["v7.0.1", "v2.1.0", "v2.0.5"]);
-    expect(workflow).toMatch(/^\s+version: 11\.28\.12\s*$/m);
-    expect(workflow).toMatch(/^\s+runtime: node@24\.24\.0\s*$/m);
-    expect(workflow).toMatch(/^\s+deno-version: v2\.x\s*$/m);
-  });
-
-  it("ejecuta todos los gates locales elegibles en orden", () => {
-    const commands = [...workflow.matchAll(/^\s+run:\s+(.+)$/gm)].map((match) => match[1]);
-
-    expect(commands).toEqual([
-      "pnpm install --frozen-lockfile",
-      "pnpm exec playwright install --with-deps chromium",
-      "pnpm lint",
-      "node scripts/check-rsc-boundary.mjs",
-      "pnpm typecheck",
-      "pnpm edge:check",
-      "pnpm test --maxWorkers=100%",
-      "pnpm harness:test",
-      "bash infra/ops/tests/pruebas-linux.sh",
-      "pnpm docs:check",
-      "pnpm sdd:check",
-      "node scripts/check-pending-migration-symbols.mjs",
-      "node scripts/check-feature-constants.mjs",
-      "pnpm components:check",
-      "pnpm governance:check",
-      "node scripts/check-build.mjs",
-      "git diff --exit-code",
-    ]);
+    expect(usesLines.length).toBeGreaterThanOrEqual(3);
+    for (const [, ref, tag] of usesLines) {
+      const [action, sha] = ref.split("@");
+      const esperado = permitidas[action];
+      expect(esperado, `acción no permitida: ${action}`).toBeDefined();
+      expect(sha).toBe(esperado[0]);
+      expect(tag).toBe(esperado[1]);
+    }
+    expect(new Set(usesLines.map(([, ref]) => ref.split("@")[0]))).toEqual(new Set(Object.keys(permitidas)));
+    expect(workflow).not.toMatch(/uses:\s+[^\s#]+(?![^\n]*#)/);
+    expect(workflow.match(/^\s+version: 11\.28\.12\s*$/gm)).toHaveLength(4);
+    expect(workflow.match(/^\s+runtime: node@24\.24\.0\s*$/gm)).toHaveLength(4);
+    expect(workflow.match(/^\s+deno-version: v2\.x\s*$/gm)).toHaveLength(1);
   });
 
   it("deja fuera E2E y los gates que requieren Docker o estado alojado", () => {
@@ -86,182 +117,240 @@ describe("SDD-0349 · CI de calidad sin secretos", () => {
   });
 });
 
-// Parsear YAML distingue un paso ejecutable de texto que solo menciona el comando.
-// ESLint ya declara js-yaml: resolver desde él evita añadir un manifest/lockfile.
-const fromEslint = createRequire(createRequire(import.meta.url).resolve("eslint/package.json"));
-const { load: loadYaml } = fromEslint("js-yaml");
-
-/**
- * SDD-0621: la única condición que puede llevar un job de PR es la que lo salta en borrador. Cualquier otra
- * (`false`, solo en push, invertida) apaga el portón; por eso se compara el texto exacto y no «tiene un if».
- */
-const SOLO_FUERA_DE_BORRADOR = "github.event_name != 'pull_request' || !github.event.pull_request.draft";
-
-function condicionDelJobPermitida(job) {
-  return !Object.hasOwn(job, "if") || job.if === SOLO_FUERA_DE_BORRADOR;
+function assertClasificador(job) {
+  if (!job || job.if !== SOLO_FUERA_DE_BORRADOR || Object.hasOwn(job, "continue-on-error")) {
+    throw new Error("El job clasificar debe ser obligatorio en PR no borrador y propagar fallos");
+  }
+  if (job.outputs?.modo !== "${{ steps.decidir.outputs.modo }}" || job.outputs?.construir !== "${{ steps.decidir.outputs.construir }}") {
+    throw new Error("clasificar debe exponer modo y construir desde el paso decidir");
+  }
+  const checkout = stepsDe(job).find((step) => typeof step.uses === "string" && step.uses.startsWith("actions/checkout@"));
+  if (checkout?.with?.["fetch-depth"] !== 2) throw new Error("clasificar necesita fetch-depth: 2 para HEAD^1");
+  const decidir = stepsDe(job).find((step) => step.id === "decidir");
+  if (!decidir || decidir.shell !== "bash" || Object.hasOwn(decidir, "if") || Object.hasOwn(decidir, "continue-on-error")) {
+    throw new Error("Falta el paso decidir obligatorio en bash");
+  }
+  const run = decidir.run ?? "";
+  // El clasificador que decide es el de la BASE: una PR no puede rebajar su propia vía.
+  if (!run.includes("git cat-file -e HEAD^1:scripts/carril.mjs")) throw new Error("No se verifica el carril.mjs de la base");
+  if (!run.includes('git show HEAD^1:scripts/carril.mjs > "$dir/carril.mjs"')) throw new Error("No se usa el carril.mjs de la base");
+  if (!run.includes("git diff --no-renames HEAD^1 HEAD")) throw new Error("No se toma el diff completo de la PR");
+  if (!run.includes('node "$dir/carril.mjs" --json --diff --base HEAD^1 --head HEAD')) throw new Error("No se ejecuta el clasificador de la base sobre el diff verificado");
+  if (!run.includes('node scripts/ci-via-rapida.mjs --codigo "$codigo" --json "$dir/carril.json" --github-output "$GITHUB_OUTPUT"')) {
+    throw new Error("No se pasa el código de salida y el JSON al decisor fail-closed");
+  }
+  if (!run.includes("codigo=2") || !run.includes('fuera de pull_request')) throw new Error("El valor por defecto debe ser fail-closed (completo)");
+  if (run.includes("|| true")) throw new Error("No se puede ocultar un fallo del clasificador con || true");
+  return run;
 }
 
+describe("Vía rápida del CI · clasificación fail-closed con el clasificador de la base", () => {
+  const parsed = parsedWorkflow();
+
+  it("el job clasificar usa HEAD^1, diff verificado y el decisor fail-closed", () => {
+    expect(() => assertClasificador(parsed.jobs.clasificar)).not.toThrow();
+  });
+
+  it("el decisor solo permite vía rápida con las reglas seguras y cae a completo ante ambigüedad", () => {
+    const base = {
+      version: 3,
+      carril: "rapido",
+      motivo: "ok",
+      total: 1,
+      contenido: true,
+      causantes: [],
+      archivos: [{ ruta: "docs/a.md", carril: "rapido", regla: "documentos", motivo: "documento" }],
+      origen: "diff",
+      head: "b".repeat(40),
+      base: "a".repeat(40),
+    };
+    expect(decidirVia(0, JSON.stringify(base))).toMatchObject({ modo: "rapido", construir: false });
+    expect(decidirVia(1, JSON.stringify(base))).toMatchObject({ modo: "completo", construir: true });
+    expect(decidirVia(0, "{}")).toMatchObject({ modo: "completo", construir: true });
+    expect(decidirVia(0, JSON.stringify({ ...base, origen: "args" }))).toMatchObject({ modo: "completo", construir: true });
+    expect(decidirVia(0, JSON.stringify({ ...base, archivos: [{ ruta: "lib/x.ts", carril: "rapido", regla: "desconocida" }] }))).toMatchObject({
+      modo: "completo",
+      construir: true,
+    });
+    expect(
+      decidirVia(0, JSON.stringify({
+        ...base,
+        archivos: [{ ruta: "app/globals.css", carril: "rapido", regla: "estilos", motivo: "estilos" }],
+      })),
+    ).toMatchObject({ modo: "rapido", construir: true });
+  });
+
+  it.each([
+    ["sin fetch-depth 2", (p) => { p.jobs.clasificar.steps[0].with["fetch-depth"] = 1; }],
+    ["usando el carril de la PR", (p) => {
+      p.jobs.clasificar.steps[1].run = p.jobs.clasificar.steps[1].run.replace('git show HEAD^1:scripts/carril.mjs > "$dir/carril.mjs"', "cp scripts/carril.mjs \"$dir/carril.mjs\"");
+    }],
+    ["sin default fail-closed", (p) => { p.jobs.clasificar.steps[1].run = p.jobs.clasificar.steps[1].run.replace("codigo=2", "codigo=0"); }],
+    ["clasificador condicionado", (p) => { p.jobs.clasificar.steps[1].if = "github.event_name == 'push'"; }],
+    ["error ignorado", (p) => { p.jobs.clasificar.steps[1]["continue-on-error"] = true; }],
+    ["outputs quitados", (p) => { p.jobs.clasificar.outputs = {}; }],
+    ["job desactivado", (p) => { p.jobs.clasificar.if = false; }],
+  ])("rechaza %s", (_nombre, mutar) => {
+    const copia = parsedWorkflow();
+    mutar(copia);
+    expect(() => assertClasificador(copia.jobs.clasificar)).toThrow();
+  });
+});
+
+const COMMON_COMMANDS = [
+  "pnpm install --frozen-lockfile",
+  "pnpm lint",
+  "node scripts/check-rsc-boundary.mjs",
+  "pnpm typecheck",
+  "pnpm edge:check",
+  "pnpm docs:check",
+  "pnpm sdd:check",
+  "node scripts/check-pending-migration-symbols.mjs",
+  "node scripts/check-feature-constants.mjs",
+  "pnpm components:check",
+  "pnpm governance:check",
+  "node scripts/check-build.mjs",
+  "git diff --exit-code",
+];
+
+function assertCalidadBase(job) {
+  if (!job || job.if !== SOLO_FUERA_DE_BORRADOR || job.needs !== "clasificar" || job["runs-on"] !== "ubuntu-24.04") {
+    throw new Error("calidad_base debe correr en PR no borrador, depender de clasificar y usar ubuntu-24.04");
+  }
+  if (Object.hasOwn(job, "continue-on-error")) throw new Error("calidad_base no puede tolerar errores");
+  const comandos = runsDe(job);
+  for (const comando of COMMON_COMMANDS) {
+    const pasos = pasosConRun(job, comando);
+    if (pasos.length !== 1) throw new Error(`Falta un único paso ejecutable para «${comando}»`);
+    if (comando === "node scripts/check-build.mjs") {
+      if (pasos[0].if !== BUILD_APLICA) throw new Error("El build debe condicionarse a construir == 'true'");
+    } else if (!sinToleranciaNiCondicion(pasos[0])) {
+      throw new Error(`El paso «${comando}» no puede tener condición ni tolerancia de errores`);
+    }
+  }
+  // No se colaron comandos inesperados.
+  const esperados = new Set([...COMMON_COMMANDS, "pnpm exec playwright install --with-deps chromium"]);
+  for (const comando of comandos) if (!esperados.has(comando)) throw new Error(`Comando inesperado en calidad_base: ${comando}`);
+  if (comandos.filter((c) => c === "node scripts/check-build.mjs").length !== 1) throw new Error("Falta el build");
+  if (comandos.filter((c) => c === "git diff --exit-code").length !== 1) throw new Error("Falta confirmar árbol reproducible");
+}
+
+describe("CI · gates comunes conservan controles y el build solo aplica cuando corresponde", () => {
+  const qualityBase = parsedWorkflow().jobs.calidad_base;
+
+  it("corre lint, RSC, tipos, Edge Functions, docs/SDD/gobernanza y build condicional", () => {
+    expect(() => assertCalidadBase(qualityBase)).not.toThrow();
+  });
+
+  it.each([
+    ["lint eliminado", (j) => { j.steps = j.steps.filter((s) => s.run !== "pnpm lint"); }],
+    ["typecheck eliminado", (j) => { j.steps = j.steps.filter((s) => s.run !== "pnpm typecheck"); }],
+    ["docs eliminado", (j) => { j.steps = j.steps.filter((s) => s.run !== "pnpm docs:check"); }],
+    ["gobernanza eliminada", (j) => { j.steps = j.steps.filter((s) => s.run !== "pnpm governance:check"); }],
+    ["lint condicionado", (j) => { pasosConRun(j, "pnpm lint")[0].if = "github.event_name == 'push'"; }],
+    ["lint con fallo oculto", (j) => { pasosConRun(j, "pnpm lint")[0].run += " || true"; }],
+    ["lint con error ignorado", (j) => { pasosConRun(j, "pnpm lint")[0]["continue-on-error"] = true; }],
+    ["build sin condición", (j) => { delete pasosConRun(j, "node scripts/check-build.mjs")[0].if; }],
+    ["build siempre saltado", (j) => { pasosConRun(j, "node scripts/check-build.mjs")[0].if = false; }],
+    ["build eliminado", (j) => { j.steps = j.steps.filter((s) => s.run !== "node scripts/check-build.mjs"); }],
+    ["árbol reproducible eliminado", (j) => { j.steps = j.steps.filter((s) => s.run !== "git diff --exit-code"); }],
+    ["job condicionado a solo push", (j) => { j.if = "github.event_name == 'push'"; }],
+    ["error del job ignorado", (j) => { j["continue-on-error"] = true; }],
+  ])("rechaza %s", (_nombre, mutar) => {
+    const copia = parsedWorkflow();
+    mutar(copia.jobs.calidad_base);
+    expect(() => assertCalidadBase(copia.jobs.calidad_base)).toThrow();
+  });
+});
+
+const SHARD_COUNT = 3;
+const UNITARIOS = "pnpm test --maxWorkers=100% --shard=${{ matrix.shard }}/3";
+
+/**
+ * Paralelizar acelera; no puede recortar. Cada shard corre la suite entera
+ * partida por Vitest con un worker por vCPU, todos los shards están en la
+ * matriz y el job solo aplica a modo completo.
+ */
+function assertFullUnitShards(job) {
+  if (!job || job.if !== MODO_COMPLETO || Object.hasOwn(job, "continue-on-error")) {
+    throw new Error("El job de unitarios debe correr solo en modo completo y propagar fallos");
+  }
+  if (job.needs !== "clasificar") throw new Error("unitarios debe depender de clasificar");
+  if (job.strategy?.["fail-fast"] !== false) throw new Error("Los shards no deben cortarse entre sí (fail-fast: false)");
+  const shards = job.strategy?.matrix?.shard;
+  if (!Array.isArray(shards) || shards.length !== SHARD_COUNT) throw new Error(`La matriz debe tener ${SHARD_COUNT} shards`);
+  const ordenados = [...shards].map(Number).sort((a, b) => a - b);
+  if (JSON.stringify(ordenados) !== JSON.stringify(Array.from({ length: SHARD_COUNT }, (_, i) => i + 1))) {
+    throw new Error("Los shards deben ser 1..N sin repetidos");
+  }
+  const pasos = pasosConRun(job, UNITARIOS);
+  if (pasos.length !== 1) throw new Error(`Falta un único paso ejecutable ${UNITARIOS}`);
+  const step = pasos[0];
+  if (!sinToleranciaNiCondicion(step)) throw new Error("Los unitarios deben correr sin condición ni tolerancia de errores");
+  if (/VITEST_/.test(JSON.stringify([job.env ?? {}, step.env ?? {}]))) {
+    throw new Error("El CI no puede reconfigurar Vitest por variables de entorno");
+  }
+  const runs = runsDe(job);
+  if (runs.filter((r) => /^pnpm test\b/.test(r)).length !== 1) throw new Error("No puede haber otro paso de unitarios");
+  if (!runs.includes("pnpm exec playwright install --with-deps chromium")) throw new Error("Falta Chromium para la suite completa");
+}
+
+describe("CI · los unitarios completos corren en 3 shards paralelos sin recortes", () => {
+  const unitarios = parsedWorkflow().jobs.unitarios;
+
+  it("reparte la suite entera en 3 shards, cada uno con un worker por vCPU", () => {
+    expect(() => assertFullUnitShards(unitarios)).not.toThrow();
+    expect(unitarios["runs-on"]).toBe("ubuntu-24.04");
+  });
+
+  it.each([
+    ["paso eliminado", (j) => { j.steps = j.steps.filter((s) => s.run !== UNITARIOS); }],
+    ["vuelta a un solo worker", (j) => { pasosConRun(j, UNITARIOS)[0].run = "pnpm test --maxWorkers=1 --shard=${{ matrix.shard }}/3"; }],
+    ["paralelismo quitado", (j) => { pasosConRun(j, UNITARIOS)[0].run = "pnpm test --shard=${{ matrix.shard }}/3"; }],
+    ["shards incompletos", (j) => { j.strategy.matrix.shard = [1, 2]; }],
+    ["shard repetido", (j) => { j.strategy.matrix.shard = [1, 1, 3]; }],
+    ["shard 0", (j) => { j.strategy.matrix.shard = [0, 1, 2]; }],
+    ["denominador que no cuadra", (j) => { pasosConRun(j, UNITARIOS)[0].run = "pnpm test --maxWorkers=100% --shard=${{ matrix.shard }}/4"; }],
+    ["filtro de archivos", (j) => { pasosConRun(j, UNITARIOS)[0].run += " scripts/"; }],
+    ["fallo oculto por el shell", (j) => { pasosConRun(j, UNITARIOS)[0].run += " || true"; }],
+    ["paso condicionado", (j) => { pasosConRun(j, UNITARIOS)[0].if = "github.event_name == 'push'"; }],
+    ["error ignorado", (j) => { pasosConRun(j, UNITARIOS)[0]["continue-on-error"] = true; }],
+    ["workers por variable en el paso", (j) => { pasosConRun(j, UNITARIOS)[0].env = { VITEST_MAX_WORKERS: "1" }; }],
+    ["workers por variable en el job", (j) => { j.env = { ...j.env, VITEST_MAX_WORKERS: "1" }; }],
+    ["corre también en vía rápida", (j) => { j.if = "always() && (github.event_name != 'pull_request' || !github.event.pull_request.draft)"; }],
+    ["corre en push", (j) => { delete j.if; }],
+    ["fail-fast activo", (j) => { j.strategy["fail-fast"] = true; }],
+    ["job desactivado", (j) => { j.if = false; }],
+  ])("rechaza %s", (_nombre, mutar) => {
+    const copia = parsedWorkflow();
+    mutar(copia.jobs.unitarios);
+    expect(() => assertFullUnitShards(copia.jobs.unitarios)).toThrow();
+  });
+});
+
+const HARNESS = "pnpm harness:test";
+const OPS_BASH = "bash infra/ops/tests/pruebas-linux.sh";
+
 function assertRequiredHarness(job) {
-  if (!job || !condicionDelJobPermitida(job) || Object.hasOwn(job, "continue-on-error")) {
-    throw new Error("El job de calidad debe ser obligatorio y propagar fallos");
+  if (!job || job.if !== SOLO_FUERA_DE_BORRADOR || job.needs !== "clasificar" || Object.hasOwn(job, "continue-on-error")) {
+    throw new Error("El job de harness debe ser obligatorio en PR no borrador, depender de clasificar y propagar fallos");
   }
-  const steps = job.steps?.filter((step) => step.run?.trim() === "pnpm harness:test") ?? [];
-  if (steps.length !== 1) {
-    throw new Error("Falta un único paso ejecutable pnpm harness:test");
-  }
-  const step = steps[0];
-  if (Object.hasOwn(step, "if") || Object.hasOwn(step, "continue-on-error")) {
+  const steps = pasosConRun(job, HARNESS);
+  if (steps.length !== 1) throw new Error("Falta un único paso ejecutable pnpm harness:test");
+  if (!sinToleranciaNiCondicion(steps[0])) {
     throw new Error("El harness debe ejecutarse sin condición ni tolerancia de errores");
   }
 }
 
-describe("SDD-0444 · el harness es obligatorio en CI", () => {
-  const qualityJob = loadYaml(workflow).jobs.quality;
-
-  it("ejecuta el runner Node como paso obligatorio y propaga su resultado", () => {
-    expect(() => assertRequiredHarness(qualityJob)).not.toThrow();
-  });
-
-  it.each([
-    ["paso eliminado", (job) => {
-      job.steps = job.steps.filter((step) => step.run !== "pnpm harness:test");
-    }],
-    ["comando solo impreso", (job) => {
-      job.steps.find((step) => step.run === "pnpm harness:test").run = "echo pnpm harness:test";
-    }],
-    ["fallo oculto por el shell", (job) => {
-      job.steps.find((step) => step.run === "pnpm harness:test").run += " || true";
-    }],
-    ["paso desactivado", (job) => {
-      job.steps.find((step) => step.run === "pnpm harness:test").if = false;
-    }],
-    ["paso condicionado", (job) => {
-      job.steps.find((step) => step.run === "pnpm harness:test").if = "github.event_name == 'workflow_dispatch'";
-    }],
-    ["error del paso ignorado", (job) => {
-      job.steps.find((step) => step.run === "pnpm harness:test")["continue-on-error"] = true;
-    }],
-    ["job desactivado", (job) => { job.if = false; }],
-    ["error del job ignorado", (job) => { job["continue-on-error"] = true; }],
-  ])("rechaza %s", (_name, mutate) => {
-    const job = structuredClone(qualityJob);
-    mutate(job);
-    expect(() => assertRequiredHarness(job)).toThrow();
-  });
-
-  it("una mención del comando en un comentario no sustituye el paso", () => {
-    const commented = workflow.replace("run: pnpm harness:test", "# run: pnpm harness:test");
-    expect(() => assertRequiredHarness(loadYaml(commented).jobs.quality)).toThrow();
-  });
-});
-
-function assertRequiredPendingMigrationSymbols(job) {
-  if (!job || !condicionDelJobPermitida(job) || Object.hasOwn(job, "continue-on-error")) {
-    throw new Error("El job de calidad debe ser obligatorio y propagar fallos");
-  }
-  const command = "node scripts/check-pending-migration-symbols.mjs";
-  const steps = job.steps?.filter((step) => step.run?.trim() === command) ?? [];
-  if (steps.length !== 1) {
-    throw new Error("Falta un único paso ejecutable para símbolos de migraciones pendientes");
-  }
-  if (Object.hasOwn(steps[0], "if") || Object.hasOwn(steps[0], "continue-on-error")) {
-    throw new Error("El check de símbolos pendientes debe correr sin condición ni tolerancia de errores");
-  }
-}
-
-describe("SDD-0450 · el check repo contra repo es obligatorio en CI", () => {
-  const qualityJob = loadYaml(workflow).jobs.quality;
-  const command = "node scripts/check-pending-migration-symbols.mjs";
-
-  it("ejecuta el check como paso propio y propaga su resultado", () => {
-    expect(() => assertRequiredPendingMigrationSymbols(qualityJob)).not.toThrow();
-  });
-
-  it.each([
-    ["paso eliminado", (job) => {
-      job.steps = job.steps.filter((step) => step.run !== command);
-    }],
-    ["comando solo impreso", (job) => {
-      job.steps.find((step) => step.run === command).run = `echo ${command}`;
-    }],
-    ["fallo oculto por el shell", (job) => {
-      job.steps.find((step) => step.run === command).run += " || true";
-    }],
-    ["paso condicionado", (job) => {
-      job.steps.find((step) => step.run === command).if = "github.event_name == 'workflow_dispatch'";
-    }],
-    ["error ignorado", (job) => {
-      job.steps.find((step) => step.run === command)["continue-on-error"] = true;
-    }],
-  ])("rechaza %s", (_name, mutate) => {
-    const job = structuredClone(qualityJob);
-    mutate(job);
-    expect(() => assertRequiredPendingMigrationSymbols(job)).toThrow();
-  });
-});
-
-const UNITARIOS = "pnpm test --maxWorkers=100%";
-
-/**
- * Paralelizar acelera; no puede recortar. El paso corre la suite entera, con un
- * worker por vCPU (en serie excedió el tope el 2026-10-20) y sin tolerar fallos.
- */
-function assertFullUnitSuite(job) {
-  if (!job || !condicionDelJobPermitida(job) || Object.hasOwn(job, "continue-on-error")) {
-    throw new Error("El job de calidad debe ser obligatorio y propagar fallos");
-  }
-  const steps = job.steps?.filter((step) => /^pnpm test\b/.test(step.run?.trim() ?? "")) ?? [];
-  if (steps.length !== 1 || steps[0].run.trim() !== UNITARIOS) {
-    throw new Error(`Falta un único paso ejecutable ${UNITARIOS}, sin filtros ni shard`);
-  }
-  const step = steps[0];
-  if (Object.hasOwn(step, "if") || Object.hasOwn(step, "continue-on-error")) {
-    throw new Error("Los unitarios deben correr sin condición ni tolerancia de errores");
-  }
-  if (/VITEST_/.test(JSON.stringify([job.env ?? {}, step.env ?? {}]))) {
-    throw new Error("El CI no puede reconfigurar Vitest por variables de entorno");
-  }
-}
-
-describe("CI · los unitarios corren completos y en paralelo", () => {
-  const qualityJob = loadYaml(workflow).jobs.quality;
-  const unitarios = (job) => job.steps.find((step) => step.run === UNITARIOS);
-
-  it("corre la suite entera con un worker por vCPU y propaga su resultado", () => {
-    expect(() => assertFullUnitSuite(qualityJob)).not.toThrow();
-  });
-
-  it.each([
-    ["paso eliminado", (job) => { job.steps = job.steps.filter((step) => step.run !== UNITARIOS); }],
-    ["vuelta a un solo worker", (job) => { unitarios(job).run = "pnpm test --maxWorkers=1"; }],
-    ["paralelismo quitado", (job) => { unitarios(job).run = "pnpm test"; }],
-    ["suite partida en shards", (job) => { unitarios(job).run += " --shard=1/2"; }],
-    ["filtro de archivos", (job) => { unitarios(job).run += " scripts/"; }],
-    ["fallo oculto por el shell", (job) => { unitarios(job).run += " || true"; }],
-    ["paso condicionado", (job) => { unitarios(job).if = "github.event_name == 'push'"; }],
-    ["error ignorado", (job) => { unitarios(job)["continue-on-error"] = true; }],
-    ["workers por variable en el paso", (job) => { unitarios(job).env = { VITEST_MAX_WORKERS: "1" }; }],
-    ["workers por variable en el job", (job) => { job.env = { ...job.env, VITEST_MAX_WORKERS: "1" }; }],
-  ])("rechaza %s", (_name, mutate) => {
-    const job = structuredClone(qualityJob);
-    mutate(job);
-    expect(() => assertFullUnitSuite(job)).toThrow();
-  });
-});
-
-const OPS_BASH = "bash infra/ops/tests/pruebas-linux.sh";
-
 function assertRequiredOpsBash(job) {
-  if (!job || !condicionDelJobPermitida(job) || Object.hasOwn(job, "continue-on-error")) {
-    throw new Error("El job de calidad debe ser obligatorio y propagar fallos");
+  if (!job || job.if !== SOLO_FUERA_DE_BORRADOR || Object.hasOwn(job, "continue-on-error")) {
+    throw new Error("El job de harness debe ser obligatorio y propagar fallos");
   }
-  const steps = job.steps?.filter((step) => step.run?.trim() === OPS_BASH) ?? [];
-  if (steps.length !== 1) {
-    throw new Error("Falta un único paso ejecutable para las pruebas bash de operaciones");
-  }
+  const steps = pasosConRun(job, OPS_BASH);
+  if (steps.length !== 1) throw new Error("Falta un único paso ejecutable para las pruebas bash de operaciones");
   const step = steps[0];
-  if (Object.hasOwn(step, "if") || Object.hasOwn(step, "continue-on-error")) {
-    throw new Error("Las pruebas bash deben correr sin condición ni tolerancia de errores");
+  if (step.if !== "needs.clasificar.outputs.modo == 'completo'" || Object.hasOwn(step, "continue-on-error")) {
+    throw new Error("Las pruebas bash deben correr solo en modo completo, sin tolerancia de errores");
   }
   // PRUEBAS_LINUX_LISTA y PRUEBAS_LINUX_TOPE_S cambian la lista y el tope del
   // runner: sólo los usa su propia prueba.
@@ -270,45 +359,167 @@ function assertRequiredOpsBash(job) {
   }
 }
 
-describe("SDD-0550 · las pruebas bash de operaciones son obligatorias en CI", () => {
-  const parsed = loadYaml(workflow);
-  const qualityJob = parsed.jobs.quality;
+describe("SDD-0444 y SDD-0550 · harness obligatorio y operaciones bash solo en suite completa", () => {
+  const parsed = parsedWorkflow();
+  const job = parsed.jobs.harness;
 
-  it("corre el runner como paso propio, en ubuntu, y propaga su resultado", () => {
-    expect(() => assertRequiredOpsBash(qualityJob)).not.toThrow();
-    expect(qualityJob["runs-on"]).toBe("ubuntu-24.04");
+  it("el harness corre siempre fuera de borrador y operaciones bash solo en modo completo", () => {
+    expect(() => assertRequiredHarness(job)).not.toThrow();
+    expect(() => assertRequiredOpsBash(job)).not.toThrow();
+    expect(job["runs-on"]).toBe("ubuntu-24.04");
     expect(workflow).not.toContain("PRUEBAS_LINUX_");
   });
 
   it.each([
-    ["paso eliminado", (job) => {
-      job.steps = job.steps.filter((step) => step.run !== OPS_BASH);
-    }],
-    ["comando solo impreso", (job) => {
-      job.steps.find((step) => step.run === OPS_BASH).run = `echo ${OPS_BASH}`;
-    }],
-    ["fallo oculto por el shell", (job) => {
-      job.steps.find((step) => step.run === OPS_BASH).run += " || true";
-    }],
-    ["paso condicionado", (job) => {
-      job.steps.find((step) => step.run === OPS_BASH).if = "github.event_name == 'workflow_dispatch'";
-    }],
-    ["error ignorado", (job) => {
-      job.steps.find((step) => step.run === OPS_BASH)["continue-on-error"] = true;
-    }],
-    ["lista reemplazada en el paso", (job) => {
-      job.steps.find((step) => step.run === OPS_BASH).env = { PRUEBAS_LINUX_LISTA: "infra/ops/tests/prueba-prompt-trim.sh" };
-    }],
-    ["lista reemplazada en el job", (job) => {
-      job.env = { ...job.env, PRUEBAS_LINUX_LISTA: "infra/ops/tests/prueba-prompt-trim.sh" };
-    }],
-    ["tope cambiado en el paso", (job) => {
-      job.steps.find((step) => step.run === OPS_BASH).env = { PRUEBAS_LINUX_TOPE_S: "1" };
-    }],
-  ])("rechaza %s", (_name, mutate) => {
-    const job = structuredClone(qualityJob);
-    mutate(job);
-    expect(() => assertRequiredOpsBash(job)).toThrow();
+    ["harness eliminado", (j) => { j.steps = j.steps.filter((s) => s.run !== HARNESS); }],
+    ["harness solo impreso", (j) => { pasosConRun(j, HARNESS)[0].run = `echo ${HARNESS}`; }],
+    ["harness con fallo oculto", (j) => { pasosConRun(j, HARNESS)[0].run += " || true"; }],
+    ["harness condicionado", (j) => { pasosConRun(j, HARNESS)[0].if = "github.event_name == 'workflow_dispatch'"; }],
+    ["harness con error ignorado", (j) => { pasosConRun(j, HARNESS)[0]["continue-on-error"] = true; }],
+    ["harness desactivado", (j) => { j.if = false; }],
+    ["error del job ignorado", (j) => { j["continue-on-error"] = true; }],
+  ])("rechaza %s", (_nombre, mutar) => {
+    const copia = parsedWorkflow();
+    mutar(copia.jobs.harness);
+    expect(() => assertRequiredHarness(copia.jobs.harness)).toThrow();
+  });
+
+  it.each([
+    ["ops eliminado", (j) => { j.steps = j.steps.filter((s) => s.run !== OPS_BASH); }],
+    ["ops solo impreso", (j) => { pasosConRun(j, OPS_BASH)[0].run = `echo ${OPS_BASH}`; }],
+    ["ops con fallo oculto", (j) => { pasosConRun(j, OPS_BASH)[0].run += " || true"; }],
+    ["ops sin condición de modo", (j) => { delete pasosConRun(j, OPS_BASH)[0].if; }],
+    ["ops en vía rápida", (j) => { pasosConRun(j, OPS_BASH)[0].if = "needs.clasificar.outputs.modo == 'rapido'"; }],
+    ["ops con error ignorado", (j) => { pasosConRun(j, OPS_BASH)[0]["continue-on-error"] = true; }],
+    ["lista reemplazada en el paso", (j) => { pasosConRun(j, OPS_BASH)[0].env = { PRUEBAS_LINUX_LISTA: "infra/ops/tests/prueba-prompt-trim.sh" }; }],
+    ["lista reemplazada en el job", (j) => { j.env = { ...j.env, PRUEBAS_LINUX_LISTA: "infra/ops/tests/prueba-prompt-trim.sh" }; }],
+    ["tope cambiado en el paso", (j) => { pasosConRun(j, OPS_BASH)[0].env = { PRUEBAS_LINUX_TOPE_S: "1" }; }],
+  ])("rechaza %s", (_nombre, mutar) => {
+    const copia = parsedWorkflow();
+    mutar(copia.jobs.harness);
+    expect(() => assertRequiredOpsBash(copia.jobs.harness)).toThrow();
+  });
+});
+
+function assertRelacionadas(job) {
+  if (!job || job.if !== MODO_RAPIDO || job.needs !== "clasificar" || Object.hasOwn(job, "continue-on-error")) {
+    throw new Error("relacionadas debe correr solo en modo rápido y propagar fallos");
+  }
+  const checkout = stepsDe(job).find((step) => typeof step.uses === "string" && step.uses.startsWith("actions/checkout@"));
+  if (checkout?.with?.["fetch-depth"] !== 2) throw new Error("relacionadas necesita HEAD^1 para seleccionar pruebas");
+  const seleccion = stepsDe(job).find((step) => step.id === "seleccion");
+  if (!seleccion || seleccion.shell !== "bash" || !sinToleranciaNiCondicion(seleccion)) {
+    throw new Error("Falta el paso de selección obligatorio, en bash y sin tolerancia de errores");
+  }
+  if (!seleccion.run?.includes("node scripts/ci-pruebas-relacionadas.mjs --base HEAD^1 --head HEAD")) {
+    throw new Error("No se ejecuta la selección de pruebas relacionadas contra HEAD^1..HEAD");
+  }
+  if (!seleccion.run.includes("hay=true") || !seleccion.run.includes("hay=false")) throw new Error("La selección debe emitir hay=true/false");
+  const chromium = pasosConRun(job, "pnpm exec playwright install --with-deps chromium");
+  if (chromium.length !== 1 || chromium[0].if !== "steps.seleccion.outputs.hay == 'true'") {
+    throw new Error("Chromium debe instalarse solo si hay pruebas relacionadas");
+  }
+  const tests = pasosVitestRelacionadas(job);
+  if (tests.length !== 1) throw new Error("Falta un único paso ejecutable de Vitest relacionado");
+  const run = tests[0].run;
+  if (tests[0].if !== "steps.seleccion.outputs.hay == 'true'") throw new Error("Las pruebas relacionadas solo corren si hay selección");
+  if (Object.hasOwn(tests[0], "continue-on-error") || run.includes("|| true")) throw new Error("Sin tolerancia de errores");
+  if (!run.includes('mapfile -t archivos < "$RUNNER_TEMP/pruebas.txt"')) throw new Error("Debe usar la lista seleccionada");
+  if (!run.includes('pnpm exec vitest run --maxWorkers=100% "${archivos[@]}"')) throw new Error("Debe correr Vitest sobre la lista con un worker por vCPU");
+  if (run.includes("--shard")) throw new Error("La vía rápida no shardea la suite completa");
+}
+
+describe("Vía rápida del CI · pruebas relacionadas sin suite completa", () => {
+  it("corre solo Vitest seleccionado y Chromium cuando hace falta", () => {
+    expect(() => assertRelacionadas(parsedWorkflow().jobs.relacionadas)).not.toThrow();
+  });
+
+  it.each([
+    ["selección eliminada", (j) => { j.steps = j.steps.filter((s) => s.id !== "seleccion"); }],
+    ["selección condicionada", (j) => { j.steps.find((s) => s.id === "seleccion").if = false; }],
+    ["selección sin HEAD^1", (j) => { j.steps.find((s) => s.id === "seleccion").run = j.steps.find((s) => s.id === "seleccion").run.replace("HEAD^1", "origin/main"); }],
+    ["vitest condicionado siempre", (j) => { j.steps.find((s) => s.id === "seleccion").run = j.steps.find((s) => s.id === "seleccion").run.replace("hay=false", "hay=true"); }],
+    ["vitest sin condición", (j) => { delete pasosVitestRelacionadas(j)[0].if; }],
+    ["vitest con suite completa", (j) => { pasosVitestRelacionadas(j)[0].run = "pnpm test --maxWorkers=100%"; }],
+    ["vitest con fallo oculto", (j) => { pasosVitestRelacionadas(j)[0].run += " || true"; }],
+    ["vitest con error ignorado", (j) => { pasosVitestRelacionadas(j)[0]["continue-on-error"] = true; }],
+    ["chromium siempre", (j) => { j.steps.find((s) => s.run === "pnpm exec playwright install --with-deps chromium").if = "always()"; }],
+    ["corre en modo completo", (j) => { j.if = MODO_COMPLETO; }],
+    ["job desactivado", (j) => { j.if = false; }],
+  ])("rechaza %s", (_nombre, mutar) => {
+    const copia = parsedWorkflow();
+    mutar(copia.jobs.relacionadas);
+    expect(() => assertRelacionadas(copia.jobs.relacionadas)).toThrow();
+  });
+});
+
+function assertAgregadorRequerido(parsed) {
+  const job = parsed.jobs.quality;
+  if (!job || job.name !== "Calidad local sin secretos") throw new Error("Falta el job requerido con su nombre exacto");
+  if (job.if !== AGREGADOR_SIEMPRE_FUERA_DE_BORRADOR) throw new Error("El job requerido debe correr siempre fuera de borrador");
+  if (Object.hasOwn(job, "continue-on-error")) throw new Error("El job requerido no puede tolerar errores");
+  const needs = Array.isArray(job.needs) ? [...job.needs].sort() : null;
+  const esperados = ["calidad_base", "clasificar", "harness", "relacionadas", "unitarios"];
+  if (JSON.stringify(needs) !== JSON.stringify(esperados)) throw new Error(`El job requerido debe agregar ${esperados.join(", ")}`);
+  const pasos = pasosConRun(job, "node scripts/verificar-needs.mjs");
+  if (pasos.length !== 1) throw new Error("El job requerido debe ejecutar node scripts/verificar-needs.mjs");
+  const paso = pasos[0];
+  if (!sinToleranciaNiCondicion(paso)) throw new Error("La verificación del agregador no puede condicionarse ni tolerar errores");
+  if (paso.env?.NEEDS_JSON !== "${{ toJSON(needs) }}") throw new Error("El agregador debe leer toJSON(needs)");
+  if (!stepsDe(job).some((s) => typeof s.uses === "string" && s.uses.startsWith("actions/checkout@"))) throw new Error("El agregador necesita el checkout para el script");
+}
+
+describe("Check requerido «Calidad local sin secretos» · SUCCESS real, nunca skipped en vía rápida", () => {
+  const parsed = parsedWorkflow();
+
+  it("agrega todos los jobs y corre siempre fuera de borrador", () => {
+    expect(() => assertAgregadorRequerido(parsed)).not.toThrow();
+  });
+
+  it("el veredicto del agregador falla cerrado en todos los casos malos", () => {
+    const buenoRapido = {
+      clasificar: { result: "success", outputs: { modo: "rapido", construir: "false" } },
+      calidad_base: { result: "success", outputs: {} },
+      unitarios: { result: "skipped", outputs: {} },
+      harness: { result: "success", outputs: {} },
+      relacionadas: { result: "success", outputs: {} },
+    };
+    const buenoCompleto = {
+      ...buenoRapido,
+      clasificar: { result: "success", outputs: { modo: "completo", construir: "true" } },
+      unitarios: { result: "success", outputs: {} },
+      relacionadas: { result: "skipped", outputs: {} },
+    };
+    expect(evaluarNeeds(buenoRapido).ok).toBe(true);
+    expect(evaluarNeeds(buenoCompleto).ok).toBe(true);
+    for (const job of ["calidad_base", "harness", "clasificar"]) {
+      expect(evaluarNeeds({ ...buenoRapido, [job]: { result: "failure", outputs: {} } }).ok).toBe(false);
+    }
+    expect(evaluarNeeds({ ...buenoRapido, relacionadas: { result: "failure", outputs: {} } }).ok).toBe(false);
+    expect(evaluarNeeds({ ...buenoRapido, relacionadas: { result: "skipped", outputs: {} } }).ok).toBe(false);
+    expect(evaluarNeeds({ ...buenoRapido, unitarios: { result: "success", outputs: {} } }).ok).toBe(false);
+    expect(evaluarNeeds({ ...buenoCompleto, unitarios: { result: "failure", outputs: {} } }).ok).toBe(false);
+    expect(evaluarNeeds({ ...buenoCompleto, unitarios: { result: "skipped", outputs: {} } }).ok).toBe(false);
+  });
+
+  it.each([
+    ["job requerido renombrado", (p) => { p.jobs.quality.name = "Calidad"; }],
+    ["if quitado", (p) => { delete p.jobs.quality.if; }],
+    ["if sin always (se salta si falla un need)", (p) => { p.jobs.quality.if = SOLO_FUERA_DE_BORRADOR; }],
+    ["if invertido", (p) => { p.jobs.quality.if = "github.event.pull_request.draft"; }],
+    ["job desactivado", (p) => { p.jobs.quality.if = false; }],
+    ["falta un need", (p) => { p.jobs.quality.needs = ["clasificar", "calidad_base", "harness", "relacionadas"]; }],
+    ["need de más", (p) => { p.jobs.quality.needs.push("otro"); }],
+    ["verificador eliminado", (p) => { p.jobs.quality.steps = p.jobs.quality.steps.filter((s) => s.run !== "node scripts/verificar-needs.mjs"); }],
+    ["verificador solo impreso", (p) => { p.jobs.quality.steps.find((s) => s.run === "node scripts/verificar-needs.mjs").run = "echo ok"; }],
+    ["verificador con || true", (p) => { p.jobs.quality.steps.find((s) => s.run === "node scripts/verificar-needs.mjs").run += " || true"; }],
+    ["verificador condicionado", (p) => { p.jobs.quality.steps.find((s) => s.run === "node scripts/verificar-needs.mjs").if = "always()"; }],
+    ["verificador sin needs json", (p) => { delete p.jobs.quality.steps.find((s) => s.run === "node scripts/verificar-needs.mjs").env; }],
+    ["error del job ignorado", (p) => { p.jobs.quality["continue-on-error"] = true; }],
+  ])("rechaza %s", (_nombre, mutar) => {
+    const copia = parsedWorkflow();
+    mutar(copia);
+    expect(() => assertAgregadorRequerido(copia)).toThrow();
   });
 });
 
@@ -434,7 +645,7 @@ function assertComandoDelPorton(c) {
  */
 const TIPOS_DE_PR = ["opened", "ready_for_review", "reopened", "synchronize"];
 
-function assertNoCorreEnBorrador(parsed, jobId) {
+function assertNoCorreEnBorrador(parsed, jobId, condicionEsperada = SOLO_FUERA_DE_BORRADOR) {
   const pr = parsed?.on?.pull_request;
   if (!pr || typeof pr !== "object") throw new Error("Falta el disparador pull_request");
   const tipos = Array.isArray(pr.types) ? [...pr.types].sort() : null;
@@ -444,15 +655,18 @@ function assertNoCorreEnBorrador(parsed, jobId) {
   if (!Object.hasOwn(parsed.on, "workflow_dispatch")) throw new Error("Falta workflow_dispatch");
   const job = parsed.jobs?.[jobId];
   if (!job) throw new Error(`Falta el job ${jobId}`);
-  if (job.if !== SOLO_FUERA_DE_BORRADOR) {
-    throw new Error(`El job ${jobId} debe llevar exactamente if: ${SOLO_FUERA_DE_BORRADOR}`);
+  if (job.if !== condicionEsperada) {
+    throw new Error(`El job ${jobId} debe llevar exactamente if: ${condicionEsperada}`);
   }
   if (Object.hasOwn(job, "continue-on-error")) throw new Error(`El job ${jobId} no puede tolerar errores`);
 }
 
 describe("SDD-0621 · el CI de PR no corre en borrador y sí al marcarla lista", () => {
   const casos = [
-    ["quality.yml", "quality"],
+    ["quality.yml", "clasificar", SOLO_FUERA_DE_BORRADOR],
+    ["quality.yml", "calidad_base", SOLO_FUERA_DE_BORRADOR],
+    ["quality.yml", "harness", SOLO_FUERA_DE_BORRADOR],
+    ["quality.yml", "quality", AGREGADOR_SIEMPRE_FUERA_DE_BORRADOR],
     ["kommo-historial-cargador.yml", "cargador"],
     ["portal-historial-cargador.yml", "cargador"],
     // SDD-0586, la 2b: el job del ensayo en copias, en el mismo workflow, tampoco corre en borradores.
@@ -462,8 +676,14 @@ describe("SDD-0621 · el CI de PR no corre en borrador y sí al marcarla lista",
   ];
   const leer = (archivo) => loadYaml(readFileSync(resolve(".github/workflows", archivo), "utf8"));
 
-  it.each(casos)("%s salta en borrador, corre al pasar a lista y en manual", (archivo, jobId) => {
-    expect(() => assertNoCorreEnBorrador(leer(archivo), jobId)).not.toThrow();
+  it.each(casos)("%s salta en borrador, corre al pasar a lista y en manual", (archivo, jobId, condicion) => {
+    expect(() => assertNoCorreEnBorrador(leer(archivo), jobId, condicion ?? SOLO_FUERA_DE_BORRADOR)).not.toThrow();
+  });
+
+  it("los jobs de modo también respetan el borrador y la vía rápida", () => {
+    const parsed = parsedWorkflow();
+    assertNoCorreEnBorrador(parsed, "unitarios", MODO_COMPLETO);
+    assertNoCorreEnBorrador(parsed, "relacionadas", MODO_RAPIDO);
   });
 
   it("quality.yml sigue corriendo en push a main y solo contra main en la PR", () => {
@@ -557,13 +777,13 @@ describe("SDD-0621 · el CI de PR no corre en borrador y sí al marcarla lista",
     ["condición invertida", (p) => { p.jobs.quality.if = "github.event.pull_request.draft"; }],
     ["job desactivado", (p) => { p.jobs.quality.if = false; }],
     ["solo en PR (se salta el push a main)", (p) => {
-      p.jobs.quality.if = "github.event_name == 'pull_request' && !github.event.pull_request.draft";
+      p.jobs.quality.if = "always() && github.event_name == 'pull_request' && !github.event.pull_request.draft";
     }],
     ["error del job ignorado", (p) => { p.jobs.quality["continue-on-error"] = true; }],
   ])("rechaza %s", (_nombre, mutar) => {
-    const parsed = structuredClone(leer("quality.yml"));
+    const parsed = structuredClone(loadYaml(readFileSync(resolve(".github/workflows/quality.yml"), "utf8")));
     mutar(parsed);
-    expect(() => assertNoCorreEnBorrador(parsed, "quality")).toThrow();
+    expect(() => assertNoCorreEnBorrador(parsed, "quality", AGREGADOR_SIEMPRE_FUERA_DE_BORRADOR)).toThrow();
   });
 
   it.each([
@@ -593,11 +813,12 @@ describe("SDD-0621 · el CI de PR no corre en borrador y sí al marcarla lista",
     ["condición invertida", "github.event.pull_request.draft"],
     ["condición siempre falsa", false],
   ])("los asertos de obligatoriedad rechazan %s en el job de calidad", (_nombre, condicion) => {
-    const job = structuredClone(loadYaml(workflow).jobs.quality);
+    const job = structuredClone(parsedWorkflow().jobs.calidad_base);
     job.if = condicion;
-    expect(() => assertRequiredHarness(job)).toThrow();
-    expect(() => assertRequiredPendingMigrationSymbols(job)).toThrow();
-    expect(() => assertFullUnitSuite(job)).toThrow();
-    expect(() => assertRequiredOpsBash(job)).toThrow();
+    expect(() => assertCalidadBase(job)).toThrow();
+    const harness = structuredClone(parsedWorkflow().jobs.harness);
+    harness.if = condicion;
+    expect(() => assertRequiredHarness(harness)).toThrow();
+    expect(() => assertRequiredOpsBash(harness)).toThrow();
   });
 });

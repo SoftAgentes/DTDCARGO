@@ -33,20 +33,29 @@ Specs en `docs/specs/NNNN-slug/spec.md`, correlativo propio desde 0001 (no compa
 
 El Director usa el procedimiento SDD de [ingeniería](../runbooks/codex-engineering.md#sdd). Se conservan el formato y los estados de SDD; las reservas se publican en ramas y se integran por PR. Nunca se renumera una migración aplicada.
 
+### Excepción para cambios web triviales
+
+Un cambio web trivial de presentación o de solo lectura no requiere número SDD, spec, handoff ni bitácora. Ejemplos: textos y copy, documentación que no sea de gobernanza, estilos, recursos estáticos y ajustes visuales de UI de solo lectura sin lógica nueva. Lo ejecuta un solo responsable en rama propia con PR y validación proporcional (lint, typecheck, tests relacionados y build cuando aplique; la CI usa su vía rápida).
+
+Quedan fuera de esta excepción, y siguen el proceso completo: lógica de negocio, server actions, facturación, pagos o montos, permisos o sesión, datos personales, integraciones, base de datos o migraciones, dependencias o configuración y gobernanza. Ante la duda, no es trivial.
+
 ## Gobernanza ejecutable de experiencia
 
-Antes de cambiar comportamiento, componentes o patrones del Studio, lee
+Antes de cambiar comportamiento (no trivial), componentes o patrones del Studio, lee
 [`docs/governance/AGENT-BRIEF.md`](../../docs/governance/AGENT-BRIEF.md) y abre desde
 allí las políticas aplicables. El registro maestro
 [`docs/governance/README.md`](../../docs/governance/README.md) es la fuente normativa;
 la cápsula generada y cualquier plugin son derivados read-only.
 
-- Un cambio de comportamiento usa SDD y allowlist exacta.
+- Un cambio de comportamiento (no trivial) usa SDD y allowlist exacta. Los cambios
+  web triviales de presentación o solo lectura siguen la excepción de
+  [AGENTS.md](../../AGENTS.md#excepción-cambios-web-triviales).
 - Clasifica evidencia como `cumplimiento`, `no aplica`, `excepción` o
   `no conformidad`.
 - Usa componentes `canonical`; no agregues consumidores de un `deprecated`.
 - Ejecuta `pnpm governance:check` y `pnpm components:check`; `pnpm verify` los
-  incluye en el cierre canónico.
+  incluye en el cierre canónico para cambios sensibles o de producto. En cambios
+  triviales basta validación focal y la CI (vía rápida).
 - Sólo reglas aprobadas pueden bloquear. Investigación o recomendaciones no se
   elevan automáticamente.
 
@@ -73,7 +82,7 @@ pnpm test / test:watch   # Vitest
 pnpm test:e2e            # Playwright
 pnpm seed                # datos demo del Studio (tsx scripts/seed.ts)
 pnpm docs:index / docs:check   # índice + validación de specs SDD
-pnpm verify              # cierre canónico de producto: lint, tipos, tests, build y gates
+pnpm verify              # cierre canónico de cambios sensibles o de producto: lint, tipos, tests, build y gates
 pnpm governance:check    # cápsula de gobernanza sincronizada (verify lo incluye)
 pnpm components:check    # registro de componentes canonical/deprecated al día (verify lo incluye)
 pnpm sdd:check           # colisiones de numeración SDD (specs y reservas)
@@ -86,6 +95,8 @@ node scripts/check-edge-functions.mjs  # deno check sobre supabase/functions (ts
 **En el CI**, los contratos de SQL (`supabase/tests/*.test.sql`) los corre el job «Contratos SQL» (`.github/workflows/sql-tests.yml`) en cada PR que toque `supabase/migrations/**`, `supabase/tests/**` o su runner. Ahí un SKIP da rojo (`scripts/ci-sql-tests.sh`), y un paso de control comprueba antes que un contrato roto también da rojo. Desde el 2026-11-07; antes solo corrían en `pnpm verify`.
 
 Test puntual: `pnpm test path/to/file.test.ts` o `pnpm test -t "nombre"`. E2e puntual: `pnpm test:e2e path/to/spec.ts` o `pnpm test:e2e -g "nombre"` (modo interactivo: `pnpm test:e2e:ui`).
+
+**Validación proporcional.** En cambios web triviales (ver excepción en [AGENTS.md](../../AGENTS.md#excepción-cambios-web-triviales)) no hace falta `pnpm verify`, build ni e2e completos: corre lint, typecheck, pruebas relacionadas y build solo cuando aplique; el hook local de cierre también usa validación focal, y la CI decide vía rápida o suite completa con su clasificador fail-closed. Los cambios sensibles o de producto mantienen `pnpm verify` y la suite amplia.
 
 ### ⚠️ Las Edge Functions viven FUERA de `tsc` — las chequea Deno
 

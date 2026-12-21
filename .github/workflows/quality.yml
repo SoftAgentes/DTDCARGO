@@ -3,7 +3,7 @@ name: Calidad continua
 on:
   pull_request:
     # SDD-0621: no corre en borradores. `ready_for_review` lo lanza al marcar la PR lista (`gh pr ready`); en
-    # borrador, el `if:` del job lo salta y la corrida no gasta minutos. Ver docs/runbooks/codex-engineering.md.
+    # borrador, el `if:` de los jobs lo salta y la corrida no gasta minutos. Ver docs/runbooks/codex-engineering.md.
     types: [opened, synchronize, reopened, ready_for_review]
     branches:
       - main
@@ -20,15 +20,53 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  quality:
-    name: Calidad local sin secretos
-    # En borrador el job sale «skipped» y el ruleset de main lo cuenta como aprobado. Regla para fusionar: `success`,
-    # no `skipped`, del check requerido, en una corrida `pull_request` sobre la cabeza exacta. Ver codex-engineering.md.
+  # Decide la vía (rapido/completo) con el clasificador de la BASE (HEAD^1), fail-closed.
+  # No instala dependencias: solo git y Node. En push y workflow_dispatch siempre es completo.
+  clasificar:
+    name: Clasificar vía (fail-closed)
     if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: ubuntu-24.04
-    # 60 y no 45: el 2026-10-20 la PR #298 se cortó a los 45 min sin error de
-    # código (run 39417924823) y un push a main cerró en 43,7. Margen ante el
-    # crecimiento de las pruebas PGlite; un job colgado tarda 60 en cortarse.
+    timeout-minutes: 5
+    outputs:
+      modo: ${{ steps.decidir.outputs.modo }}
+      construir: ${{ steps.decidir.outputs.construir }}
+    steps:
+      - name: Descargar el repositorio
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+
+      - name: Decidir vía rápida o suite completa
+        id: decidir
+        shell: bash
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/via-rapida"
+          mkdir -p "$dir"
+          codigo=2
+          printf '%s\n' '{"carril":"revision","error":"fuera de pull_request"}' > "$dir/carril.json"
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            if git cat-file -e HEAD^1:scripts/carril.mjs 2>/dev/null; then
+              git show HEAD^1:scripts/carril.mjs > "$dir/carril.mjs"
+              git diff --no-renames HEAD^1 HEAD > "$dir/cambios.diff"
+              set +e
+              node "$dir/carril.mjs" --json --diff --base HEAD^1 --head HEAD < "$dir/cambios.diff" > "$dir/carril.json"
+              codigo=$?
+              set -e
+            else
+              printf '%s\n' '{"carril":"revision","error":"la base no tiene scripts/carril.mjs"}' > "$dir/carril.json"
+            fi
+          fi
+          node scripts/ci-via-rapida.mjs --codigo "$codigo" --json "$dir/carril.json" --github-output "$GITHUB_OUTPUT"
+
+  # Gates comunes a las dos vías. Conserva lint, RSC, typecheck, Edge Functions y todos los
+  # checks documentales/gobernanza. El build solo corre cuando el cambio puede afectarlo.
+  calidad_base:
+    name: Calidad base y gates
+    needs: clasificar
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    runs-on: ubuntu-24.04
     timeout-minutes: 60
     env:
       CI: "true"
@@ -55,10 +93,6 @@ jobs:
       - name: Instalar dependencias desde el lockfile
         run: pnpm install --frozen-lockfile
 
-      - name: Instalar Chromium efímero
-        # El perfil sintético de cobros abre Chromium en Vitest.
-        run: pnpm exec playwright install --with-deps chromium
-
       - name: ESLint
         run: pnpm lint
 
@@ -74,22 +108,6 @@ jobs:
 
       - name: Edge Functions
         run: pnpm edge:check
-
-      - name: Unitarios
-        # Vitest usa por defecto availableParallelism() - 1 workers. El runner
-        # de repo privado trae 2 vCPU, así que la suite corría en serie: el
-        # 2026-10-20 sumó 1.743 s de pruebas en 2.237 s de pared. 100 % = un
-        # worker por vCPU. Corren los mismos archivos y aserciones; en local la
-        # suite ya corre en paralelo.
-        run: pnpm test --maxWorkers=100%
-
-      - name: Harness Director Worker
-        run: pnpm harness:test
-
-      - name: Pruebas bash de operaciones
-        # Las que piden Linux (flock) y Vitest no corre: publicación de la web
-        # (SDD-0541) y carga de consolidados (SDD-0543), con dobles (SDD-0550).
-        run: bash infra/ops/tests/pruebas-linux.sh
 
       - name: Documentacion SDD
         run: pnpm docs:check
@@ -110,10 +128,173 @@ jobs:
         run: pnpm governance:check
 
       - name: Build de produccion sin secretos
+        # En vía rápida solo aplica si el clasificador vio estilos, pantallas, tokens o recursos.
         # Next vuelve a comprobar tipos; sus procesos Node heredan este límite.
+        if: needs.clasificar.outputs.construir == 'true'
         env:
           NODE_OPTIONS: "--max-old-space-size=4096"
         run: node scripts/check-build.mjs
 
       - name: Confirmar arbol reproducible
         run: git diff --exit-code
+
+  # Suite completa en 3 shards paralelos. Cada shard corre la suite entera partida por
+  # Vitest (`--shard=N/3`) con un worker por vCPU. Si uno falla, falla el job requerido.
+  unitarios:
+    name: Unitarios (${{ matrix.shard }}/3)
+    needs: clasificar
+    if: needs.clasificar.outputs.modo == 'completo' && (github.event_name != 'pull_request' || !github.event.pull_request.draft)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    env:
+      CI: "true"
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - name: Descargar el repositorio
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Preparar pnpm 11 y Node 24
+        uses: pnpm/setup@703c52620218391530e48b9e8870d5c0082e1b9b # v2.1.0
+        with:
+          version: 11.28.12
+          runtime: node@24.24.0
+          cache: true
+          install: false
+
+      - name: Instalar dependencias desde el lockfile
+        run: pnpm install --frozen-lockfile
+
+      - name: Instalar Chromium efímero
+        # El perfil sintético de cobros abre Chromium en Vitest.
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Unitarios
+        # Vitest usa por defecto availableParallelism() - 1 workers. El runner
+        # de repo privado trae 2 vCPU, así que la suite corría en serie; con 3
+        # shards en runners separados cada uno usa un worker por vCPU y la pared baja.
+        run: pnpm test --maxWorkers=100% --shard=${{ matrix.shard }}/3
+
+  # Harness de coordinación (siempre) y pruebas bash de operaciones (solo suite completa).
+  harness:
+    name: Harness Director Worker y operaciones
+    needs: clasificar
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      CI: "true"
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - name: Descargar el repositorio
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Preparar pnpm 11 y Node 24
+        uses: pnpm/setup@703c52620218391530e48b9e8870d5c0082e1b9b # v2.1.0
+        with:
+          version: 11.28.12
+          runtime: node@24.24.0
+          cache: true
+          install: false
+
+      - name: Instalar dependencias desde el lockfile
+        run: pnpm install --frozen-lockfile
+
+      - name: Harness Director Worker
+        run: pnpm harness:test
+
+      - name: Pruebas bash de operaciones
+        # Las que piden Linux (flock) y Vitest no corre: publicación de la web
+        # (SDD-0541) y carga de consolidados (SDD-0543), con dobles (SDD-0550).
+        # La vía rápida no toca infra/ops (es ruta de revisión previa), así que se omite ahí.
+        if: needs.clasificar.outputs.modo == 'completo'
+        run: bash infra/ops/tests/pruebas-linux.sh
+
+  # Vía rápida: solo las pruebas Vitest relacionadas con los archivos cambiados.
+  relacionadas:
+    name: Pruebas relacionadas (vía rápida)
+    needs: clasificar
+    if: needs.clasificar.outputs.modo == 'rapido' && (github.event_name != 'pull_request' || !github.event.pull_request.draft)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      CI: "true"
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - name: Descargar el repositorio
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+
+      - name: Preparar pnpm 11 y Node 24
+        uses: pnpm/setup@703c52620218391530e48b9e8870d5c0082e1b9b # v2.1.0
+        with:
+          version: 11.28.12
+          runtime: node@24.24.0
+          cache: true
+          install: false
+
+      - name: Instalar dependencias desde el lockfile
+        run: pnpm install --frozen-lockfile
+
+      - name: Seleccionar pruebas relacionadas
+        id: seleccion
+        shell: bash
+        run: |
+          set -euo pipefail
+          node scripts/ci-pruebas-relacionadas.mjs --base HEAD^1 --head HEAD > "$RUNNER_TEMP/pruebas.txt"
+          if [ -s "$RUNNER_TEMP/pruebas.txt" ]; then
+            cat "$RUNNER_TEMP/pruebas.txt"
+            echo "hay=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "sin pruebas relacionadas para este cambio"
+            echo "hay=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Instalar Chromium efímero
+        if: steps.seleccion.outputs.hay == 'true'
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Pruebas relacionadas
+        if: steps.seleccion.outputs.hay == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -t archivos < "$RUNNER_TEMP/pruebas.txt"
+          pnpm exec vitest run --maxWorkers=100% "${archivos[@]}"
+
+  # Check requerido: corre siempre fuera de borrador, también en vía rápida, y resume el
+  # resultado real de todos los jobs. Nunca se salta en la vía rápida ni por un needs caído.
+  quality:
+    name: Calidad local sin secretos
+    needs:
+      - clasificar
+      - calidad_base
+      - unitarios
+      - harness
+      - relacionadas
+    # En borrador sale «skipped» y el ruleset de main lo cuenta como aprobado. Regla para fusionar: `success`,
+    # no `skipped`, del check requerido, en una corrida `pull_request` sobre la cabeza exacta. Ver codex-engineering.md.
+    # `always()` permite que el agregador corra aunque un need haya fallado o se haya saltado en la vía rápida,
+    # y solo perdona el skipped esperado de la vía que no aplica (lo valida scripts/verificar-needs.mjs).
+    if: always() && (github.event_name != 'pull_request' || !github.event.pull_request.draft)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Descargar el repositorio
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Verificar resultados de los jobs
+        env:
+          NEEDS_JSON: ${{ toJSON(needs) }}
+        run: node scripts/verificar-needs.mjs

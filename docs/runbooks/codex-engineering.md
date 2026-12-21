@@ -57,11 +57,26 @@ No se da por hecho que un subagente tenga worktree propio: revisiones pueden
 ser read-only, implementación interna comparte un único owner con allowlists
 disjuntas. No lances procesos Codex ocultos con permisos ampliados como sustituto.
 
+## Cambios triviales (excepción)
+
+Un cambio web trivial de presentación o de solo lectura no requiere número SDD,
+spec, handoff ni bitácora obligatoria. Lo ejecuta **un solo responsable** en
+rama propia con PR y validación proporcional. Ejemplos: textos y copy,
+documentación que no sea de gobernanza, estilos, recursos estáticos y ajustes
+visuales de UI de solo lectura sin lógica nueva.
+
+No son triviales, y siguen el procedimiento completo: lógica de negocio,
+server actions, facturación, pagos o montos, permisos o sesión, datos
+personales, integraciones, base de datos o migraciones, dependencias o
+configuración y gobernanza. Ante cualquier duda, no es trivial. El Director no
+convierte un trivial en tarea Worker ni exige SDD/allowlist por él; la revisión
+de madrugada del carril rápido sigue cubriéndolo.
+
 ## Asignación y handoff
 
 Usa el identificador de issue existente o un slug único (fecha + objetivo).
-No se agrega otro gestor de proyectos. Antes del primer cambio de producto,
-cada Worker conserva este contrato en `.agents/handoffs/<task-id>.md`.
+No se agrega otro gestor de proyectos. Antes del primer cambio de producto no
+trivial, cada Worker conserva este contrato en `.agents/handoffs/<task-id>.md`.
 Si no existe issue y no se asigna aún un Worker, el Director registra el pendiente
 en un handoff por tarea dentro de su rama de coordinación; lo publica solo con
 permiso. La ausencia de PR nunca significa que no haya trabajo.
@@ -89,7 +104,8 @@ objetivo, spec, estado de tarea, aceptación, dependencias, permisos, último re
 y siguiente paso. Estado de tarea sugerido: pendiente/en-progreso/bloqueada/
 lista-para-revision/integrada; independiente del estado SDD.
 
-Cierre obligatorio (también cuando queda parcial):
+Cierre obligatorio para tareas no triviales (también cuando queda parcial; los
+cambios triviales solo dejan la PR con su validación proporcional):
 
 - **OBJETIVO ORIGINAL:** resultado solicitado.
 - **COMPLETADO:** cambios concretos y criterios cumplidos.
@@ -551,6 +567,46 @@ trae un `head` de 40 caracteres. Cualquier otro caso, incluido un código inespe
 **Cuándo se clasifica.** El carril vale solo para `head`. Un push nuevo a la PR obliga a clasificar otra vez, y el
 `--match-head-commit` del merge lo hace cumplir.
 
+## Vía rápida del CI (`quality.yml`)
+
+Aprobada como parte de los cambios de gobernanza del 2026-12-21. El job requerido
+«Calidad local sin secretos» siempre reporta el resultado real de la corrida
+sobre la cabeza exacta (nunca se salta por ser vía rápida). Un job
+`clasificar` decide `rapido` o `completo` **fail-closed** usando el
+`scripts/carril.mjs` de la base (`HEAD^1`) sobre el diff completo: si el
+clasificador falla, no está disponible, la salida no trae archivos, el origen no
+es un diff verificado o aparece cualquier regla desconocida, cae a `completo`.
+Las PR que tocan `.github/`, scripts de CI o gobernanza siempre son `completo`.
+
+- **Vía rápida:** solo documentos, textos planos, estilos, pruebas elegibles y
+  pantallas/componentes de solo lectura que el clasificador ya admite como
+  `rapido` (con su lectura de contenido e imports). Corre lint, frontera RSC,
+  typecheck, edge functions, todos los checks de documentos/SDD/gobernanza,
+  `pnpm harness:test`, las pruebas Vitest relacionadas con lo cambiado y el
+  build solo si el cambio puede afectarlo (estilos, pantallas, tokens o
+  recursos). No corre la suite Vitest completa, ni las pruebas bash de
+  operaciones, ni instala Chromium si no hay pruebas relacionadas.
+- **Suite completa:** todo lo demás. Mantiene todos los controles anteriores,
+  incluidos operaciones bash, build, `git diff --exit-code` y la suite Vitest
+  completa repartida en 3 shards en paralelo (`--shard=N/3`, con
+  `--maxWorkers=100%` y sin filtros ni tolerancia de errores). Si un shard falla,
+  el job requerido falla.
+- **Push a `main` y `workflow_dispatch`:** corren en modo `completo`; no se
+  asume que el árbol fusionado sea el mismo que el de la PR.
+- **Guardia de borradores:** sigue igual (`SDD-0621`): en borrador los jobs se
+  saltan y el check requerido solo cuenta con `success` en una corrida
+  `pull_request` sobre la cabeza exacta, nunca `skipped`.
+- **Límite conocido:** el clasificador de vía rápida es el de `carril.mjs`, que
+  busca rutas y marcas de contenido, no entiende semántica; por eso la revisión
+  de madrugada y el carril con revisión previa siguen siendo la barrera.
+
+Localmente, el hook `Stop` (`.claude/settings.json` /
+`scripts/harness-verify-hook.mjs`) usa la misma clasificación del árbol de
+trabajo: los cambios triviales corren validación focal (lint de archivos
+tocados, typecheck si hay TypeScript, pruebas relacionadas y `docs:check` si
+toca specs) y los cambios sensibles o ambiguos corren `pnpm verify` completo.
+Así un cambio trivial no dispara build, e2e, SQL ni la suite completa en local.
+
 ## Validación y producción
 
 `pnpm verify` ya incluye build (no repetir sin razón). Reporta SKIPs
@@ -559,6 +615,11 @@ una migración nueva aún no se aplicó: se clasifica pendiente de release, nunc
 se aplica para pasar el gate. Pruebas SQL/schema efímeras y revisión sí son
 preintegración. Omisiones en checks críticos bloquean aprobación hasta evidencia
 o excepción explícita, aunque el proceso salga 0.
+
+Para cambios web triviales (definición en [AGENTS.md](../../AGENTS.md#excepción-cambios-web-triviales))
+no se exige `pnpm verify`: basta validación focal local y la vía rápida del CI,
+con la suite amplia corriendo en `main` o cuando el clasificador no pueda
+probar que el cambio es trivial.
 
 El e2e de verify corre con watchdog (SDD-0454). `VERIFY_E2E_IDLE_MIN` minutos
 sin salida (10 por defecto) o `VERIFY_E2E_TIMEOUT_MIN` en total (60) terminan
