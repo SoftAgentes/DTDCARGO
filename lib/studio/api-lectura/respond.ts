@@ -14,6 +14,10 @@ import type { ApiAuthContext, ApiRateInfo, ApiScope } from "./types";
 const CABECERAS_BASE: Record<string, string> = {
   "Cache-Control": "no-store",
   "X-Content-Type-Options": "nosniff",
+  "X-Frame-Options": "DENY",
+  "Referrer-Policy": "no-referrer",
+  "Cross-Origin-Resource-Policy": "same-origin",
+  "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'",
 };
 
 export function jsonApi(

@@ -10,6 +10,8 @@
  * Fuera de esta API, a propósito: facturación (montos, pagos, asientos),
  * contabilidad, tesorería, nómina, administración y usuarios. Las
  * pre-órdenes solo exponen su identidad y su vínculo al embarque, sin dinero.
+ * La ficha de cliente se minimiza: sin correo, teléfono, dirección, RIF ni
+ * nombre de contacto.
  */
 
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -42,7 +44,7 @@ const CONTAINER_COLUMNS =
   "id, ref, container_no, container_type, status, notes, sailing_id, created_at, updated_at";
 
 const CLIENT_COLUMNS =
-  "id, markbox, name, email, phone, address, rif, contact_name, tier, registration_channel, created_at, updated_at";
+  "id, markbox, name, tier, registration_channel, created_at, updated_at";
 
 const PREORDER_COLUMNS =
   "id, invoice_code, client_markbox, client_name, shipment_id, shipment_code, status, created_at, updated_at";
@@ -123,11 +125,6 @@ function mapCliente(row: Fila) {
     id: texto(row.id),
     markbox: textoONulo(row.markbox),
     name: textoONulo(row.name),
-    email: textoONulo(row.email),
-    phone: textoONulo(row.phone),
-    address: textoONulo(row.address),
-    rif: textoONulo(row.rif),
-    contact_name: textoONulo(row.contact_name),
     tier: textoONulo(row.tier),
     registration_channel: textoONulo(row.registration_channel),
     created_at: textoONulo(row.created_at),
@@ -317,13 +314,7 @@ export async function leerClientes(db: Supa, tenantId: string, url: URL) {
   if (tier) query = query.eq("tier", tier);
   if (q) {
     query = query.or(
-      [
-        `markbox.ilike.%${q}%`,
-        `name.ilike.%${q}%`,
-        `email.ilike.%${q}%`,
-        `phone.ilike.%${q}%`,
-        `rif.ilike.%${q}%`,
-      ].join(","),
+      [`markbox.ilike.%${q}%`, `name.ilike.%${q}%`].join(","),
     );
   }
   if (pag.cursor) query = query.or(filtroCursor(pag.cursor));

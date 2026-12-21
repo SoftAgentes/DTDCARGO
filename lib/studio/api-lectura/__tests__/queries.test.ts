@@ -255,7 +255,7 @@ describe("SDD-0720 · consultas de la API de lectura", () => {
     ).rejects.toMatchObject({ status: 400 });
   });
 
-  it("clientes: filtra tenant y no expone campos de verificación documental", async () => {
+  it("clientes: filtra tenant y minimiza PII (sin contacto, RIF ni verificación documental)", async () => {
     const { db, calls } = fakeDb(() => ({
       data: [
         {
@@ -277,12 +277,25 @@ describe("SDD-0720 · consultas de la API de lectura", () => {
       ],
     }));
     const out = await leerClientes(db, TENANT, new URL("https://x.test/clients?tier=mayorista&q=DTD"));
-    expect(out.data[0]).toMatchObject({ id: ID, markbox: "DTD-1001", tier: "mayorista" });
-    expect(out.data[0]).not.toHaveProperty("doc_verify_status");
-    expect(out.data[0]).not.toHaveProperty("cedula_photo_path");
+    expect(out.data[0]).toEqual({
+      id: ID,
+      markbox: "DTD-1001",
+      name: "Cliente",
+      tier: "mayorista",
+      registration_channel: "portal",
+      created_at: TS,
+      updated_at: TS,
+    });
+    for (const campo of ["email", "phone", "address", "rif", "contact_name", "doc_verify_status", "cedula_photo_path"]) {
+      expect(out.data[0]).not.toHaveProperty(campo);
+    }
     const ops = calls[0].ops;
+    const select = String(opsDe(ops, "select")[0].columns);
+    expect(select).not.toMatch(/\b(email|phone|address|rif|contact_name)\b/);
     expect(opsDe(ops, "eq")).toContainEqual({ op: "eq", col: "tenant_id", val: TENANT });
     expect(opsDe(ops, "eq")).toContainEqual({ op: "eq", col: "tier", val: "mayorista" });
+    const busqueda = opsDe(ops, "or").map((o) => String(o.expr)).join(" ");
+    expect(busqueda).not.toMatch(/email|phone|rif/);
   });
 
   it("pre-órdenes: solo borradores, filtra tenant y nunca selecciona ni devuelve dinero", async () => {

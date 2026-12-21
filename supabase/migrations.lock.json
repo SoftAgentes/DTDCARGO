@@ -3780,6 +3780,15 @@
         "fecha": "2026-12-20",
         "forma": "exacta"
       }
+    },
+    "0587_financiero_china_rls_superadmin": {
+      "sha256": "e920184ca1bd665aa3d0c6ba08722a5b9c5b9eee78adfc1f1ff6b787b625793a",
+      "md5": "3efb292829d8183013f009d82249576b",
+      "bytes": 5233,
+      "ledger": {
+        "fecha": "2026-12-21",
+        "forma": "exacta"
+      }
     }
   }
 }

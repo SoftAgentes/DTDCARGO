@@ -42,14 +42,23 @@ ninguna fila de negocio.
 - `node scripts/build-docs-index.mjs`: índice regenerado (701 specs).
 - Pendiente: eslint/typecheck/build/CI de la PR.
 
+## Producción y cierre (2026-12-21)
+
+- PR #907 fusionada a `main` (`524eab93d7a3d0d344b2792fd8a362111aa7ab42`), CI verde.
+- Migración aplicada en `dtd-cargo` el 2026-12-21T01:00:44Z con OK nominal de
+  Sam («Sí: aplico 0587_financiero_china_rls_superadmin en dtd-cargo y publico
+  la API endurecida»); md5 `3efb292829d8183013f009d82249576b`, 5233 bytes;
+  evidencia `/srv/ops/evidencias/apply-0587-dtd-cargo-20261221T010043Z`.
+- Catálogo verificado: 7 policies `superadmin` + `service_role all`; sin
+  `by tenant`; `DELETE` de `authenticated` en falso.
+- Espera retirada y migración sellada en `migrations.lock.json` (sha256
+  `e920184ca1bd665aa3d0c6ba08722a5b9c5b9eee78adfc1f1ff6b787b625793a`).
+- Comentario de `lecturas-socio-gate.test.ts` actualizado a la RLS vigente.
+
 ## Pendientes
 
-1. Revisión/merge de la PR (carril con revisión previa: toca RLS/permisos).
-2. OK nominal de Sam nombrando `0587_financiero_china_rls_superadmin` y el
-   servidor; aplicar con `docs/runbooks/aplicar-migraciones-prod.md` y luego
-   `retirar-espera.mjs`.
-3. Actualizar el comentario desactualizado de `lecturas-socio-gate.test.ts`
-   (hoy describe la RLS vieja) al cerrar la espera, si corresponde.
+- Nada de esta SDD. La publicación de la web con la API endurecida va con
+  `codex/api-lectura-hardening` (PR #908).
 
 ## Fuera de alcance detectado
 

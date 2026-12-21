@@ -97,6 +97,8 @@ describe("SDD-0720 · contrato de rutas /api/v1", () => {
     const con = await me.GET(pedido("/api/v1/me"));
     expect(con.status).toBe(200);
     expect(con.headers.get("cache-control")).toBe("no-store");
+    expect(con.headers.get("x-frame-options")).toBe("DENY");
+    expect(con.headers.get("referrer-policy")).toBe("no-referrer");
     expect(con.headers.get("x-ratelimit-remaining")).toBe("59");
     await expect(con.json()).resolves.toEqual({
       ok: true,

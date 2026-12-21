@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
   autenticarSolicitud,
@@ -56,10 +56,14 @@ function fakeDb(op: Opcion = {}) {
   return { client, llamadas };
 }
 
-const request = (authorization?: string) =>
+const request = (authorization?: string, headers: Record<string, string> = {}) =>
   new Request("https://dtdcargo.com/api/v1/me", {
-    headers: authorization ? { authorization } : {},
+    headers: { ...(authorization ? { authorization } : {}), ...headers },
   });
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
 
 const filaBase = {
   id: KEY_ID,
@@ -192,5 +196,82 @@ describe("SDD-0720 · autenticación de llave de solo lectura", () => {
       tipo: "rpc",
       arg: ["api_key_consume", { p_key_id: KEY_ID, p_limit: 600 }],
     });
+  });
+
+  it("sin allowlist configurada no filtra por IP", async () => {
+    const { client } = fakeDb({ fila: filaBase });
+    const r = await autenticarSolicitud(
+      request(`Bearer ${TOKEN}`, { "x-forwarded-for": "198.51.100.9" }),
+      client,
+    );
+    expect(r.ok).toBe(true);
+  });
+
+  it("con allowlist: admite solo la IP permitida y deniega antes de tocar la base", async () => {
+    vi.stubEnv("DTD_API_ALLOWED_IPS", "203.0.113.7, 10.0.0.0/8");
+    vi.stubEnv("REQUEST_IP_HEADER", "x-real-ip");
+
+    const permitido = fakeDb({ fila: filaBase });
+    const ok = await autenticarSolicitud(
+      request(`Bearer ${TOKEN}`, { "x-real-ip": "203.0.113.7" }),
+      permitido.client,
+    );
+    expect(ok.ok).toBe(true);
+
+    const bloqueado = fakeDb({ fila: filaBase });
+    const no = await autenticarSolicitud(
+      request(`Bearer ${TOKEN}`, { "x-real-ip": "198.51.100.9" }),
+      bloqueado.client,
+    );
+    expect(no).toMatchObject({ ok: false, status: 403 });
+    expect(bloqueado.llamadas).toEqual([]);
+
+    // El x-forwarded-for del cliente no manda cuando el proxy fija x-real-ip.
+    const spoof = fakeDb({ fila: filaBase });
+    const rSpoof = await autenticarSolicitud(
+      request(`Bearer ${TOKEN}`, { "x-forwarded-for": "203.0.113.7", "x-real-ip": "198.51.100.9" }),
+      spoof.client,
+    );
+    expect(rSpoof).toMatchObject({ ok: false, status: 403 });
+  });
+
+  it("allowlist: cabecera configurada ausente o vacía deniega antes de consultar (sin fallback)", async () => {
+    vi.stubEnv("DTD_API_ALLOWED_IPS", "203.0.113.7");
+    vi.stubEnv("REQUEST_IP_HEADER", "cf-connecting-ip");
+
+    const headersList: Record<string, string>[] = [
+      {},
+      { "cf-connecting-ip": "" },
+      { "cf-connecting-ip": "   " },
+      { "x-forwarded-for": "203.0.113.7" },
+      { "x-real-ip": "203.0.113.7" },
+    ];
+    for (const headers of headersList) {
+      const fake = fakeDb({ fila: filaBase });
+      const r = await autenticarSolicitud(request(`Bearer ${TOKEN}`, headers), fake.client);
+      expect(r, JSON.stringify(headers)).toMatchObject({ ok: false, status: 403 });
+      expect(fake.llamadas, JSON.stringify(headers)).toEqual([]);
+    }
+  });
+
+  it("allowlist mal configurada (sin header confiable o sin reglas) falla cerrado con 503", async () => {
+    vi.stubEnv("DTD_API_ALLOWED_IPS", "203.0.113.7");
+    vi.stubEnv("REQUEST_IP_HEADER", "");
+    const sinHeader = fakeDb({ fila: filaBase });
+    const r1 = await autenticarSolicitud(
+      request(`Bearer ${TOKEN}`, { "x-forwarded-for": "203.0.113.7" }),
+      sinHeader.client,
+    );
+    expect(r1).toMatchObject({ ok: false, status: 503 });
+    expect(sinHeader.llamadas).toEqual([]);
+
+    vi.stubEnv("REQUEST_IP_HEADER", "x-real-ip");
+    vi.stubEnv("DTD_API_ALLOWED_IPS", "no-es-ip");
+    const sinReglas = fakeDb({ fila: filaBase });
+    const r2 = await autenticarSolicitud(
+      request(`Bearer ${TOKEN}`, { "x-real-ip": "203.0.113.7" }),
+      sinReglas.client,
+    );
+    expect(r2).toMatchObject({ ok: false, status: 503 });
   });
 });

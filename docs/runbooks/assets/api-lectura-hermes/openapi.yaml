@@ -96,15 +96,11 @@ components:
         updated_at: { type: [string, "null"], format: date-time }
     Client:
       type: object
+      description: Identidad operativa del cliente. Sin correo, teléfono, dirección, RIF, contacto ni documentos.
       properties:
         id: { type: string, format: uuid }
         markbox: { type: [string, "null"] }
         name: { type: [string, "null"] }
-        email: { type: [string, "null"] }
-        phone: { type: [string, "null"] }
-        address: { type: [string, "null"] }
-        rif: { type: [string, "null"] }
-        contact_name: { type: [string, "null"] }
         tier: { type: [string, "null"] }
         registration_channel: { type: [string, "null"] }
         created_at: { type: [string, "null"], format: date-time }
