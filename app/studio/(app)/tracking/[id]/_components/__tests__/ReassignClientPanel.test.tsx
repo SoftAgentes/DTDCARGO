@@ -368,7 +368,7 @@ describe("AsignarClienteDialog: crear cliente nuevo (SDD-0725)", () => {
     const dialogo = screen.getByRole("dialog", { name: "Asignar cliente" });
 
     await user.click(within(dialogo).getByRole("button", { name: "Escribir Alejandro Pérez" }));
-    await user.click(within(dialogo).getByRole("button", { name: "Crear cliente nuevo" }));
+    await user.click(within(dialogo).getByRole("button", { name: "+ Crear cliente nuevo" }));
 
     const nombre = within(dialogo).getByLabelText(/^Nombre/);
     expect(nombre).toHaveValue("Alejandro Pérez");
@@ -403,7 +403,7 @@ describe("AsignarClienteDialog: crear cliente nuevo (SDD-0725)", () => {
     render(<ReassignClientPanel {...PROPS} sinCliente />);
     await user.click(screen.getByRole("button", { name: "Asignar cliente" }));
     const dialogo = screen.getByRole("dialog", { name: "Asignar cliente" });
-    await user.click(within(dialogo).getByRole("button", { name: "Crear cliente nuevo" }));
+    await user.click(within(dialogo).getByRole("button", { name: "+ Crear cliente nuevo" }));
     await user.click(within(dialogo).getByRole("button", { name: "Crear cliente" }));
     expect(await within(dialogo).findByText("Indica el nombre.")).toBeInTheDocument();
     expect(mocks.crear).not.toHaveBeenCalled();
@@ -417,7 +417,7 @@ describe("AsignarClienteDialog: crear cliente nuevo (SDD-0725)", () => {
     await user.click(screen.getByRole("button", { name: "Asignar cliente" }));
     const dialogo = screen.getByRole("dialog", { name: "Asignar cliente" });
     await user.click(within(dialogo).getByRole("button", { name: "Escribir Alejandro Pérez" }));
-    await user.click(within(dialogo).getByRole("button", { name: "Crear cliente nuevo" }));
+    await user.click(within(dialogo).getByRole("button", { name: "+ Crear cliente nuevo" }));
     await user.click(within(dialogo).getByRole("button", { name: "Crear cliente" }));
 
     expect(
@@ -444,7 +444,7 @@ describe("AsignarClienteDialog: crear cliente nuevo (SDD-0725)", () => {
       />,
     );
     const dialogo = screen.getByRole("dialog", { name: "Asignar cliente" });
-    await user.click(within(dialogo).getByRole("button", { name: "Crear cliente nuevo" }));
+    await user.click(within(dialogo).getByRole("button", { name: "+ Crear cliente nuevo" }));
     await user.type(within(dialogo).getByLabelText(/^Nombre/), "Alejandro");
     const crear = within(dialogo).getByRole("button", { name: "Crear cliente" });
     crear.click();

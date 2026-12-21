@@ -25,7 +25,7 @@ El diálogo `AsignarClienteDialog` (SDD-0645, SDD-0662) solo busca clientes exis
 
 Solo aplicación. Sin migraciones y sin cambiar permisos ni la invitación al Portal.
 
-1. **Alta en la misma ventana.** En `AsignarClienteDialog` («Asignar cliente» y «Pasar a otro cliente»), junto al campo «Cliente nuevo» hay una acción secundaria «Crear cliente nuevo». Abre un formulario breve dentro de la misma ventana, sin salir de la ficha ni perder el embarque.
+1. **Alta en la misma ventana.** En `AsignarClienteDialog` («Asignar cliente» y «Pasar a otro cliente»), junto al campo «Cliente nuevo» hay una acción secundaria «+ Crear cliente nuevo». Abre un formulario breve dentro de la misma ventana, sin salir de la ficha ni perder el embarque.
 2. **Campos mínimos.** Tipo de cliente (persona o empresa), nombre o razón social (obligatorio) y cédula o RIF (opcional). El resto de los datos se completa después en su ficha. El Shipping Mark se asigna automáticamente.
 3. **Sin invitación al Portal en este paso.** El alta rápida no captura email y no dispara correo de bienvenida ni invitación al Portal. Se indica en el formulario que el cliente se crea sin acceso al Portal y que la invitación se hace después desde su ficha.
 4. **Reusa el alta canónica.** La creación pasa por `createClientAction` (validación, permiso de edición de Clientes, unicidad de documento, aliado y Shipping Mark por los RPC de siempre). `createClientAction` devuelve además los datos mínimos del cliente creado (`createdClient`) para seleccionarlo sin otra búsqueda.
@@ -64,7 +64,7 @@ Solo aplicación. Sin migraciones y sin cambiar permisos ni la invitación al Po
 
 ## Criterios de aceptación
 
-1. En el diálogo de asignar o pasar a otro cliente, el operador encuentra «Crear cliente nuevo» y puede abrir el alta breve sin cerrar la ventana.
+1. En el diálogo de asignar o pasar a otro cliente, el operador encuentra «+ Crear cliente nuevo» y puede abrir el alta breve sin cerrar la ventana.
 2. El alta envía tipo, nombre y documento opcional al alta canónica de Clientes, con tier `regular` y sin email; no llama a correo de bienvenida ni a invitación al Portal.
 3. Al crearse el cliente, el diálogo lo selecciona (Shipping Mark · nombre), llama a la vista previa y permite guardar la asignación con su motivo.
 4. Un error de validación o del servidor deja al operador en el formulario de alta, con el mensaje correspondiente, sin seleccionar nada ni llamar a la vista previa.

@@ -9,7 +9,7 @@ Retroalimentación sobre `/studio/embarques/ficha-cliente/DTD-0000`, campo `inpu
 ## Qué cambió
 
 - `AsignarClienteDialog.tsx`:
-  - Junto al campo «Cliente nuevo» hay una acción secundaria «Crear cliente nuevo».
+  - Junto al campo «Cliente nuevo» hay una acción secundaria «+ Crear cliente nuevo».
   - Abre un alta breve en la misma ventana: tipo (persona/empresa), nombre o razón social obligatorio y cédula/RIF opcional. El nombre se rellena con lo escrito en el buscador si no había un cliente elegido.
   - Al crear, el cliente queda seleccionado (`Shipping Mark · nombre`), corre la vista previa de reasignación y sigue el flujo normal de motivo y guardar.
   - Errores de campo y del servidor se muestran en el formulario; no se selecciona nada ni se pide vista previa si falla.

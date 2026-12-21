@@ -493,7 +493,7 @@ export function AsignarClienteDialog({
                 onClick={abrirAlta}
                 disabled={noDisponible || cargando || guardando}
               >
-                Crear cliente nuevo
+                + Crear cliente nuevo
               </button>
             </div>
             <ClientCombobox
