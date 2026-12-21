@@ -354,7 +354,7 @@ export const FAQS: Faq[] = [
     pregunta: "¿Puedo hacerle seguimiento a mi envío para saber dónde va?",
     respuesta: TRACKING_EN_CONSTRUCCION
       ? "El seguimiento de la carga dentro del portal está en construcción. Para conocer el estado de tu envío, escríbenos por WhatsApp e indícanos tu Shipping Mark o número de envío para que nuestro equipo lo ubique. Te avisaremos apenas esté activo."
-      : "Sí. El seguimiento se hace entrando a tu portal del cliente en dtdcargo.com/portal y ahí ves los eventos de cada envío en vivo, con su BL (Bill of Lading) y su código DTDU. Entras con un enlace que te llega a tu correo, sin contraseña. Si no tienes acceso a la mano, escríbenos por WhatsApp y te ayudamos a entrar.",
+      : "Sí. El seguimiento se hace entrando a tu portal del cliente en dtdcargo.com/portal: ahí ves el estado y los hitos de cada envío, y las fechas estimadas cuando ya están cargadas para tu carga. Entras con un enlace que te llega a tu correo, sin contraseña. Si no tienes acceso a la mano, escríbenos por WhatsApp y te ayudamos a entrar.",
     categoria: "rastreo",
   },
   {
