@@ -2,10 +2,10 @@
 
 - **Owner / sesión:** Worker `ses_d669121acffe0xVZbQFrpAv2Xu` (OpenCode, encargo de Sam).
 - **Worktree:** `C:\Users\hailu\Desktop\Developer\DTD-worktrees\facturacion-nota-entrega-1221`.
-- **Rama:** `codex/facturacion-nota-entrega-1221` (sin publicar; no se hizo push).
-- **Base:** `origin/main` `fe5837bf0f396c221c53784eda7199ebe506f986`.
-- **SDD:** `docs/specs/0728-nota-entrega-numeracion/spec.md`.
-- **Estado:** lista para revisión (migración 0601 pendiente de aplicar; no publicada).
+- **Rama:** `codex/facturacion-nota-entrega-1221`, publicada en `origin`; PR #923 a `main` abierta y sin fusionar.
+- **Base:** `origin/main` `769397455ef3` (merge de #920 con `precioManual`); base original `fe5837bf0f396c221c53784eda7199ebe506f986`.
+- **SDD:** `docs/specs/0728-nota-entrega-numeracion/spec.md` (renumerada desde 0727 por la PR #921).
+- **Estado:** lista para revisión independiente (PR #923). **Migración `0601_nota_entrega_numeracion` PENDIENTE DE APLICAR: no fusionar la PR hasta que Sam dé su OK nominal y se aplique con el runbook, igual que #921.**
 
 ## OBJETIVO ORIGINAL
 
@@ -18,7 +18,7 @@ Atender el feedback de diseño de `/studio/facturacion/F-2026-0016`:
 
 ### Numeración
 
-- Migración `0601_nota_entrega_numeracion.sql`: agrega `tenants.invoice_code_prefix` (default `NT`) e `invoice_code_padding` (default 4, 1..6), reemplaza `next_invoice_code` para devolver `NT-0017` continuando desde los `F-YYYY-NNNN` históricos, y crea `update_invoice_numbering_settings` (solo admin activo, validada y auditada con `append_audit_event` en la misma transacción).
+- Migración `0601_nota_entrega_numeracion.sql` (renumerada desde 0600 porque 0600 quedó ocupado por el catálogo de la PR #921; verificada libre en `main` y en #921): agrega `tenants.invoice_code_prefix` (default `NT`) e `invoice_code_padding` (default 4, 1..6), reemplaza `next_invoice_code` para devolver `NT-0017` continuando desde los `F-YYYY-NNNN` históricos, y crea `update_invoice_numbering_settings` (solo admin activo, validada y auditada con `append_audit_event` en la misma transacción).
 - La migración queda pendiente y declarada en `migrations-baseline.json` y `pending-migration-symbol-declarations.json` (0 rojo, 1 amarillo declarado). La app cae a `NT/4` si las columnas aún no existen y el guardado muestra error explícito si falta la RPC.
 - Administración › Numeración de documentos ahora permite editar prefijo y relleno, con vista del próximo código; los formatos de los demás documentos siguen fijos.
 
@@ -32,29 +32,36 @@ Atender el feedback de diseño de `/studio/facturacion/F-2026-0016`:
 
 ## VALIDACIÓN
 
-- **PASÓ** Vitest focal facturación/PDF/admin: 23 archivos, **265 pruebas** (incluye `FacturaDocument`, render real a PDF, `FacturacionClient`, `InvoiceDetailClient`, `InvoiceDrawer`, `StudioInvoicePaymentReports`, `CopiarCodigo`, `admin-sections`, `pantallas-muestran-la-denegacion`, tests nuevos de numeración y Shipping Mark).
-- **PASÓ** migración 0601 sobre PGlite: 3 pruebas (`nota-entrega-numeracion.migration.test.ts`): NT-0017 tras F-2026-0016, configuración admin → ND-17, rechazo a no-admin y entradas inválidas.
-- **PASÓ** ESLint focal de todos los archivos modificados: exit 0, sin errores.
+- **PASÓ** Vitest focal facturación/PDF/admin/precioManual: 18 archivos, **235 pruebas** (incluye `FacturaDocument`, render real a PDF, `FacturacionClient`, `InvoiceDetailClient`, `InvoiceDrawer`, `StudioInvoicePaymentReports`, `CopiarCodigo`, `admin-sections`, `pantallas-muestran-la-denegacion`, tests nuevos de numeración y Shipping Mark, `invoice-types`, `tarifa-volumen`, `EmbarquesClient.facturar` e `InvoiceDrawer.conserva-embarque`).
+- **PASÓ** migración 0601 sobre PGlite (dentro del Vitest focal): 3 pruebas (`nota-entrega-numeracion.migration.test.ts`): NT-0017 tras F-2026-0016, configuración admin → ND-17, rechazo a no-admin y entradas inválidas.
+- **PASÓ** ESLint focal de todos los archivos TS/TSX modificados: exit 0, sin errores.
 - **PASÓ** `node node_modules/typescript/bin/tsc --noEmit`: exit 0.
-- **PASÓ** `node scripts/check-numbering.mjs` (sin números repetidos), `build-docs-index.mjs --check` (706 specs sincronizadas), `build-governance-capsule.mjs --check` (29 políticas), `check-feature-constants.mjs`, `validate-component-registry.mjs`, `check-rsc-boundary.mjs` (2231 módulos), `check-pending-migration-symbols.mjs` (0 ROJO · 1 AMARILLO declarado).
+- **PASÓ** `pnpm docs:check` — índice sincronizado con 708 specs (regenerado tras fusionar `origin/main` 769397455 y regenerado `docs/specs/README.md`).
+- **PASÓ** `pnpm sdd:check` — `check-numbering.mjs`: 708 specs · 574 migraciones, sin números repetidos.
+- **PASÓ** `node scripts/check-pending-migration-symbols.mjs`: 0 ROJO · 1 AMARILLO declarado (`0601_nota_entrega_numeracion`).
+- **PASÓ** `node scripts/check-feature-constants.mjs`, `node scripts/validate-component-registry.mjs`, `node scripts/check-rsc-boundary.mjs` (2231 módulos).
 - **PASÓ** `node scripts/tests/migrations-lock.node.mjs`: 23 pruebas; `migrations-lock` reporta 573 selladas (mayor 0599), 1 espera sin sellar (`0601_nota_entrega_numeracion`) y 0 nuevas sin sellar.
-- **PASÓ** `node scripts/check-build.mjs`: build de producción aislado OK (166 páginas estáticas, `tsconfig.json` restaurado por el script; avisos esperados por variables públicas de Supabase ausentes durante el prerender).
-- **NO EJECUTADO** `pnpm verify` completo (Vitest completo, SQL, schema-rebuild y e2e): se corrieron por separado los pasos aplicables; no se tocó producción.
+- **CONVIVENCIA CON #920 VERIFICADA** — merge de `origin/main` `769397455` (precio editable `precioManual`): `InvoiceDrawer` conserva el precio editable por carga y los textos de nota de entrega; `factura-pdf.tsx` y la numeración usan `unitPrice` y totales guardados sin recalcular. Pruebas focales de `precioManual` en verde.
+- **NO EJECUTADO** `pnpm verify` completo (por instrucción del encargo): no se corrieron Vitest completo, SQL/schema-rebuild, build ni e2e; no se tocó producción.
 
 ## COMMITS
 
-- `f32a4fcdc` — `feat(studio): SDD-0728 — nota de entrega NT, PDF rediseñado e historial de Shipping Mark` (código, migración, pruebas y spec).
+- `f32a4fcdc` — `feat(studio): SDD-0727 — nota de entrega NT, PDF rediseñado e historial de Shipping Mark` (código, migración, pruebas y spec; título histórico).
+- `ab37c220e` — `docs(studio): SDD-0727 — handoff de nota de entrega y PDF` (título histórico).
+- `7efeba8e9` — `chore(studio): SDD-0728 - renumerar spec desde 0727 y migracion a 0601`.
+- `6f3b4a4c6` — merge de `origin/main` `769397455` (PR #920, `precioManual`).
 - Commit que contiene este documento — handoff final.
 
 ## PR / BRANCH
 
-- Rama local `codex/facturacion-nota-entrega-1221` en `C:\Users\hailu\Desktop\Developer\DTD-worktrees\facturacion-nota-entrega-1221`; sin publicar.
-- Base `origin/main` `fe5837bf0f396c221c53784eda7199ebe506f986`.
+- PR #923 (sin fusionar): https://github.com/SoftAgentes/DTDCARGO/pull/923
+- Rama `codex/facturacion-nota-entrega-1221` publicada en `origin` desde el worktree `C:\Users\hailu\Desktop\Developer\DTD-worktrees\facturacion-nota-entrega-1221`.
+- Base `origin/main` `769397455ef3`.
 
 ## PENDIENTES DE ESTA TAREA
 
-- Revisión independiente, CI verde, publicación de rama/PR y merge: a cargo del Director/Sam.
-- Aplicar `0601_nota_entrega_numeracion` en producción con OK nominal y el runbook de migraciones; después de aplicarla, sellar y retirar la espera/declaraciones.
+- **NO fusionar la PR #923 hasta que Sam dé su OK nominal y se aplique `0601_nota_entrega_numeracion` en producción con el runbook de migraciones**, igual que #921. Después de aplicarla, sellar y retirar la espera/declaraciones.
+- Revisión independiente (carril con revisión previa) y CI verde en la cabeza exacta: a cargo del Director/Sam.
 - Después de aplicar, confirmar en producción que la siguiente nota nace `NT-0017` y que el PDF se ve con el logo.
 
 ## FUERA DE ALCANCE DETECTADO
@@ -65,4 +72,4 @@ Atender el feedback de diseño de `/studio/facturacion/F-2026-0016`:
 
 ## HANDOFF AL DIRECTOR
 
-Revisar el diff de la rama local, levantar PR si autoriza publicación y coordinar la aplicación de la 0601 antes de publicar la web (migrate-first). Ownership liberado al cerrar la escritura; worktree y rama se conservan.
+PR #923 abierta sin fusionar: lanzar la revisión independiente (carril con revisión previa) y **no fusionar hasta el OK nominal de Sam y la aplicación de `0601_nota_entrega_numeracion` con el runbook**; después de aplicar, sellar y retirar la espera/declaraciones. Ownership liberado al cerrar la escritura; worktree y rama se conservan.
