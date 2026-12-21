@@ -9,7 +9,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/db/server";
 import { getStudioAccess } from "@/lib/studio/rbac-guard";
 import { validateTrackingPlanInput, type TrackingPlanWithMeta } from "@/lib/studio/tracking-manual";
-import { getTrackingPlan, saveTrackingPlanRow } from "@/lib/studio/tracking-manual-queries";
+import { saveTrackingPlanRow } from "@/lib/studio/tracking-manual-queries";
 
 export type SaveTrackingPlanResult = {
   ok?: boolean;
@@ -42,15 +42,11 @@ export async function saveConsolidationTrackingPlan(
     .maybeSingle();
   if (contErr || !cont) return { error: "No encontramos ese contenedor." };
 
-  const previous = await getTrackingPlan(supabase, consolidationId);
   const saved = await saveTrackingPlanRow(supabase, {
-    tenantId: access.tenantId,
     consolidationId,
-    userId: access.userId,
     plan: validation.input,
-    previous,
   });
-  if (!saved.ok) return { error: `No se pudo guardar el seguimiento: ${saved.error}` };
+  if (!saved.ok) return { error: saved.error };
 
   revalidatePath("/studio/naviera");
   revalidatePath("/studio/tracking");

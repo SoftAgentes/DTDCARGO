@@ -10,7 +10,6 @@ const state = vi.hoisted(() => ({
   access: vi.fn(),
   from: vi.fn(),
   tenantFilter: vi.fn(),
-  getTrackingPlan: vi.fn(),
   saveTrackingPlanRow: vi.fn(),
 }));
 
@@ -22,7 +21,6 @@ vi.mock("@/lib/studio/rbac-guard", () => ({
   getStudioAccess: state.access,
 }));
 vi.mock("@/lib/studio/tracking-manual-queries", () => ({
-  getTrackingPlan: state.getTrackingPlan,
   saveTrackingPlanRow: state.saveTrackingPlanRow,
 }));
 
@@ -45,7 +43,6 @@ function empleado(role: StudioUserRole | null) {
 beforeEach(() => {
   vi.clearAllMocks();
   state.access.mockResolvedValue(empleado("support"));
-  state.getTrackingPlan.mockResolvedValue(null);
   state.saveTrackingPlanRow.mockResolvedValue({
     ok: true,
     plan: { ...PLAN, updatedAt: "2026-12-21T00:00:00Z" },
@@ -80,7 +77,6 @@ describe("SDD-0721 · saveConsolidationTrackingPlan", () => {
 
     expect(result.error).toBe("Tu sesion no tiene acceso de empleado a este Studio.");
     expect(state.from).not.toHaveBeenCalled();
-    expect(state.getTrackingPlan).not.toHaveBeenCalled();
     expect(state.saveTrackingPlanRow).not.toHaveBeenCalled();
   });
 
@@ -93,12 +89,10 @@ describe("SDD-0721 · saveConsolidationTrackingPlan", () => {
     expect(state.tenantFilter).toHaveBeenCalledWith("tenant_id", "tenant-1");
     expect(state.saveTrackingPlanRow).toHaveBeenCalledWith(
       expect.anything(),
-      expect.objectContaining({
-        tenantId: "tenant-1",
+      {
         consolidationId: "cont-1",
-        userId: "user-1",
         plan: PLAN,
-      }),
+      },
     );
   });
 });

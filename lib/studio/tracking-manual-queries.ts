@@ -84,10 +84,22 @@ export async function getPublishedTrackingPlanForShipment(
     .limit(1)
     .maybeSingle();
   if (itemErr || !item?.consolidation_id) return null;
+
+  // Este cliente puede ser admin: la pertenencia del envío ya la verificó el
+  // caller, pero el plan se acota igualmente por el tenant real del consolidado.
+  const { data: consolidation, error: consolidationErr } = await supabase
+    .from("consolidations")
+    .select("id,tenant_id")
+    .eq("id", item.consolidation_id as string)
+    .is("deleted_at", null)
+    .maybeSingle();
+  if (consolidationErr || !consolidation?.tenant_id) return null;
+
   const { data, error } = await supabase
     .from("consolidation_tracking_plans")
     .select(COLUMNS)
-    .eq("consolidation_id", item.consolidation_id as string)
+    .eq("tenant_id", consolidation.tenant_id as string)
+    .eq("consolidation_id", consolidation.id as string)
     .eq("published", true)
     .maybeSingle();
   if (error || !data) return null;
@@ -97,46 +109,29 @@ export async function getPublishedTrackingPlanForShipment(
 export async function saveTrackingPlanRow(
   supabase: SupabaseClient,
   args: {
-    tenantId: string;
     consolidationId: string;
-    userId: string;
     plan: TrackingPlan;
-    previous: TrackingPlanWithMeta | null;
   },
 ): Promise<{ ok: true; plan: TrackingPlanWithMeta } | { ok: false; error: string }> {
+  // La RPC deriva tenant/autor de la sesión y hace plan + bitácora en una sola
+  // transacción. No se aceptan tenant, autor ni snapshots desde el navegador.
   const { data, error } = await supabase
-    .from("consolidation_tracking_plans")
-    .upsert(
-      {
-        tenant_id: args.tenantId,
-        consolidation_id: args.consolidationId,
-        departure_date: args.plan.departureDate,
-        transit_days: args.plan.transitDays,
-        arrival_date: args.plan.arrivalDate,
-        customs_days: args.plan.customsDays,
-        warehouse_days: args.plan.warehouseDays,
-        delivery_days: args.plan.deliveryDays,
-        published: args.plan.published,
-        updated_by: args.userId,
-      },
-      { onConflict: "tenant_id,consolidation_id" },
-    )
-    .select(COLUMNS)
+    .rpc("save_consolidation_tracking_plan", {
+      p_consolidation_id: args.consolidationId,
+      p_departure_date: args.plan.departureDate,
+      p_transit_days: args.plan.transitDays,
+      p_arrival_date: args.plan.arrivalDate,
+      p_customs_days: args.plan.customsDays,
+      p_warehouse_days: args.plan.warehouseDays,
+      p_delivery_days: args.plan.deliveryDays,
+      p_published: args.plan.published,
+    })
     .single();
   if (error || !data) {
-    return { ok: false, error: error?.message ?? "No se pudo guardar el plan." };
+    return {
+      ok: false,
+      error: "No se pudo guardar el plan con su bitácora; no se aplicó ningún cambio.",
+    };
   }
-  const saved = mapPlan(data as TrackingPlanRow);
-  const { error: histErr } = await supabase
-    .from("consolidation_tracking_plan_history")
-    .insert({
-      tenant_id: args.tenantId,
-      consolidation_id: args.consolidationId,
-      changed_by: args.userId,
-      previous: args.previous,
-      next: saved,
-    });
-  // El guardado del plan no se revierte por una falla de bitacora; se reporta.
-  if (histErr) return { ok: true, plan: saved };
-  return { ok: true, plan: saved };
+  return { ok: true, plan: mapPlan(data as TrackingPlanRow) };
 }
