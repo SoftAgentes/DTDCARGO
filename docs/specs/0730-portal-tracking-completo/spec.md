@@ -74,6 +74,7 @@ Completar el seguimiento del Portal del cliente para que el plan manual publicad
 - `lib/faqs.ts`
 - `app/enlaces/page.tsx`
 - `lib/public/__tests__/llms-full.test.ts`
+- `app/studio/(app)/tracking/[id]/_components/__tests__/ReassignClientPanel.test.tsx` (solo espera determinista en prueba existente; flake ajeno detectado en el CI)
 - `scripts/feature-constants.json`
 - `docs/marketing/README.md`
 - `docs/specs/0730-portal-tracking-completo/spec.md`

@@ -30,6 +30,14 @@ Completar el tracking del Portal: misma fuente de verdad (`consolidation_trackin
 - **Copias públicas:** `lib/faqs.ts` (respuesta de seguimiento) y `app/enlaces/page.tsx` (tarjeta de seguimiento) describen estado, hitos y fechas estimadas, sin prometer eventos en vivo, BL, DTDU ni tiempo real. Se actualizaron sus pruebas; `llms-full.test.ts` se ajustó porque con el flag apagado `llms-full.txt` toma la variante activa del glosario (la prueba anterior asumía la variante de construcción). No se modificaron otros textos de marketing.
 - **Plan vencido unificado:** la portada muestra «Pendiente de confirmar» en vez de una raya cuando no hay fecha estimada vigente, igual que el detalle; prueba de página para plan vencido en ambos.
 
+## Corrección de prueba flaky ajena al cambio (CI 50894404331, 2026-12-21)
+
+- **Fallo reportado:** `app/studio/(app)/tracking/[id]/_components/__tests__/ReassignClientPanel.test.tsx` > `AsignarClienteDialog: frenos del guardado` > `dos clics seguidos guardan una sola vez...`, línea 290: `mocks.reassign` llamado 0 veces.
+- **Evidencia de que es ajeno:** la prueba, `AsignarClienteDialog.tsx` y `ActionButton.tsx` son idénticos a `origin/main` (`62b1c29a8` y `91560a853`; `git diff origin/main --` vacío en esos archivos). La prueba nació en `8c0ca337b` y se amplió en `9df92fe17` (SDD-0662, ya fusionada en main vía #920); nuestro cambio solo toca Portal/flag.
+- **Causa reproducida:** en 2 de 8 ejecuciones paralelas locales falló igual. Al instante del fallo, `guardar.disabled` y `siguiente.disabled` eran `true` y el diálogo mostraba `Revisando qué se mueve…`: React 19 pinta la vista previa un tick antes de apagar la transición `cargando`; mientras `cargando` sigue activo, `listo` es `false` y un `.click()` crudo sobre el botón deshabilitado se ignora. El freno real del componente (ref síncrono + disabled) funciona; el fallo es de temporización de la prueba.
+- **Arreglo mínimo (solo prueba):** espera determinista `await waitFor(() => expect(guardar).toBeEnabled())` antes de los clicks crudos en la prueba de doble clic, y la misma espera en la prueba vecina que comprobaba `toBeEnabled()` inmediatamente tras `findByText`. Sin cambios de componente.
+- **Validación del arreglo:** 10/10 ejecuciones seriales de la prueba de doble clic, 8/8 ejecuciones paralelas de la prueba de doble clic, 8/8 paralelas del bloque `frenos del guardado` y archivo completo 18/18 (antes fallaba 2/8 en paralelo).
+
 ## Validación ejecutada
 
 - **PASÓ** `pnpm exec vitest run` focal directo de la revisión (13 archivos, **121/121** pruebas): los 6 archivos focales de SDD-0730 más FAQ, sin-promesa de rastreo/restantes, llms-full, componentes sin promesa de bodega y registro.
