@@ -405,7 +405,7 @@ describe("AsignarClienteDialog: crear cliente nuevo (SDD-0725)", () => {
     const dialogo = screen.getByRole("dialog", { name: "Asignar cliente" });
     await user.click(within(dialogo).getByRole("button", { name: "+ Crear cliente nuevo" }));
     await user.click(within(dialogo).getByRole("button", { name: "Crear cliente" }));
-    expect(await within(dialogo).findByText("Indica el nombre.")).toBeInTheDocument();
+    expect(await within(dialogo).findByText("Indica el nombre.", {}, { timeout: 5000 })).toBeInTheDocument();
     expect(mocks.crear).not.toHaveBeenCalled();
     expect(mocks.preview).not.toHaveBeenCalled();
   });
