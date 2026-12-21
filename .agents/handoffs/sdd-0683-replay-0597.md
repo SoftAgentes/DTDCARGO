@@ -29,13 +29,14 @@
 
 ## Validación
 
-- Pendiente de ejecutar en este worktree: Vitest focal, eslint, typecheck/CI.
-- No se aplica 0597 en producción (sin OK nominal aún); no requiere publicación
-  web.
+- PR #909 fusionada en `main` (`541fc0209`).
+- Vitest focal de 0597 y del contrato de 0587: 7/7 PASÓ en su rama; CI verde de
+  Calidad local, Carril y Contratos SQL en `424e5f6ab6`.
+- Aplicada en `dtd-cargo` el 2026-12-21 con OK nominal de Sam (md5
+  `55a0945d9d933afe9500e471d7636656`, 4977 bytes); cierre de espera sellado en
+  la rama `codex/cierre-esperas-0576-0597`.
 
 ## Pendientes
 
-1. Revisión independiente / merge de la PR de seguimiento.
-2. OK nominal de Sam que nombre `0597_reparar_gate_0587_replay` y el servidor
-   `dtd-cargo`; aplicar con `docs/runbooks/aplicar-migraciones-prod.md`, luego
-   `retirar-espera.mjs`.
+1. Ninguno de esta tarea: espera retirada y sello registrado. No requiere
+   publicación web.
