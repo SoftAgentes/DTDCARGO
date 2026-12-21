@@ -22,14 +22,22 @@ import type { FacturacionExc0674 } from "@/lib/studio/exc0674";
 import { calcInvoiceTotals, type InvoiceLine } from "@/lib/studio/invoice-types";
 import type { PreordenParaFacturar } from "../../preorden-actions";
 
-vi.mock("../../../facturacion/catalogo-actions", () => ({
-  leerCatalogo: async () => ({ ok: true, dato: [
+vi.mock("../../../facturacion/catalogo-actions", () => {
+  const activos = [
     { id: "00000000-0000-4000-8000-000000000001", code: "DDP", name: "Flete DDP", price: 100, currency: "USD", kind: "Flete", unit: "m³" },
     { id: "00000000-0000-4000-8000-000000000003", code: "VOL", name: "Escalonado", price: 40, currency: "USD", kind: "Flete", unit: "m³",
       tramos: [{ desde: 3, precio: 35 }, { desde: 5, precio: 30 }] },
     { id: "00000000-0000-4000-8000-000000000002", code: "SEG", name: "Seguro", price: 10, currency: "USD", kind: "Servicio", unit: "servicio" },
-  ] }),
-}));
+  ];
+  const historico = { id: "00000000-0000-4000-8000-000000000004", code: "HIST", name: "Flete histórico", price: 35, currency: "USD", kind: "Flete", unit: "m³",
+    tramos: [{ desde: 3, precio: 35 }] };
+  return {
+    leerCatalogo: async (_moneda: string, incluirIds: string[] = []) => ({
+      ok: true,
+      dato: [...activos, ...(incluirIds.includes(historico.id) ? [historico] : [])],
+    }),
+  };
+});
 
 const mocks = vi.hoisted(() => ({
   accion: vi.fn(),
@@ -775,6 +783,38 @@ describe("EmbarquesClient · editar ítems y precios antes de facturar (SDD-0718
     await userEvent.click(within(screen.getByTestId("editor-preorden")).getByRole("button", { name: "Descartar cambios" }));
     expect(within(screen.getByTestId("previsualizacion")).queryByTestId("nota-cambios")).toBeNull();
     expect(mocks.accionPreordenes).not.toHaveBeenCalled();
+  });
+
+  it("SDD-0727: una pre-orden con ítem histórico desactivado m³ se guarda y se emite", async () => {
+    const historico = {
+      desc: "Flete histórico", qty: 3, unitPrice: 35,
+      itemId: "00000000-0000-4000-8000-000000000004", unit: "m³",
+    };
+    const poHistorica = preorden("i1", "F-PO-1", "DTD-1001", [historico], "3");
+    mocks.leer.mockImplementation(async (_c: string, ids: string[]) => ({
+      ok: true,
+      preordenes: ids.map((id) => (id === "i1" ? poHistorica : LEIDAS[id])),
+      ivaNueva: IVA,
+    }));
+    const guardada = preorden("i1", "F-PO-1", "DTD-1001", [historico], "4");
+    mocks.guardar.mockResolvedValue({ ok: true, preorden: guardada });
+
+    const previa = await abrirPrevisualizacion();
+    await userEvent.click(within(previa).getByRole("button", { name: "Editar ítems y precios" }));
+    const editor = screen.getByTestId("editor-preorden");
+    expect(within(editor).queryByText(/No se pudo comprobar la tarifa/)).toBeNull();
+    const guardar = within(editor).getByRole("button", { name: "Guardar y volver a la previsualización" });
+    expect(guardar).not.toBeDisabled();
+    await userEvent.click(guardar);
+
+    expect(mocks.guardar).toHaveBeenCalledWith("c64", "i1", "3", [historico]);
+    const despues = screen.getByTestId("previsualizacion");
+    expect(within(despues).getByRole("button", { name: "Facturar" })).not.toBeDisabled();
+    await userEvent.click(within(despues).getByRole("button", { name: "Facturar" }));
+    const ultimo = screen.getByTestId("ultimo-si");
+    expect(within(ultimo).getByRole("button", { name: "Sí, emitir" })).not.toBeDisabled();
+    await userEvent.click(within(ultimo).getByRole("button", { name: "Sí, emitir" }));
+    expect(mocks.accionPreordenes).toHaveBeenCalledWith("c64", ["i1"], "Confirmado", { i1: "4" });
   });
 
   it("SDD-0726: permite ajustar el precio del catálogo por carga y lo conserva al cambiar cantidad y reabrir", async () => {

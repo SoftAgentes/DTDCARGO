@@ -15,6 +15,7 @@
 
 import { formatCbm } from "@/lib/shared/cbm";
 import { useState } from "react";
+import Link from "next/link";
 import { Badge } from "@/app/studio/_components/ui/Badge";
 import { KpiCard } from "@/app/studio/_components/ui/KpiCard";
 import { EmptyState } from "@/app/studio/_components/ui/EmptyState";
@@ -65,6 +66,11 @@ export function InventarioClient({ cn, ve }: Props) {
           hay en China, qué está listo para consolidar y qué viaja hacia Venezuela.
           Solo volumen y peso — sin valores.
         </p>
+        <div style={{ marginTop: "var(--s-3)" }}>
+          <Link className="studio-btn studio-btn-ghost" href="/studio/inventario/catalogo">
+            Productos y servicios
+          </Link>
+        </div>
       </div>
 
       {/* Tabs bodega */}
