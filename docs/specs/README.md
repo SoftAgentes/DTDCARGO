@@ -704,7 +704,7 @@ feat(DTD-0001): scaffold inicial Next.js + branding
 | 0680 | Bandeja: abre sola al entrar y rediseño de la pantalla | in-progress | interno |
 | 0681 | Superadministrador frente a admin del tenant: qué puede cada uno | proposed | interno |
 | 0682 | Almacén China en una pantalla: en almacén, en camino y pendie… | in-progress | interno |
-| 0683 | Financiero China: RLS de las tablas del socio alineada con el… | in-progress | interno |
+| 0683 | Financiero China: RLS de las tablas del socio alineada con el… | done | interno |
 | 0684 | Microsoft Clarity en el sitio público, fase 1: código apagado | in-progress | publico |
 | 0685 | Marcar como históricas las referencias al back Norte en el pr… | in-progress | interna |
 | 0686 | Color de acción azul en web, Portal y ERP: el rojo queda para… | in-progress | interno |
