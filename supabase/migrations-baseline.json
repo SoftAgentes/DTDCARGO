@@ -36,7 +36,5 @@
     "AL APLICAR una que estaba en `pendingBelowCutoff`: sacala de ahí (ya no es una espera)."
   ],
   "cutoff": 238,
-  "pendingBelowCutoff": {
-    "0584_pago_previo_compra": "PENDIENTE DE APLICAR — SDD-0071 §15 y SDD-0489. Control del pago previo de CxP de Compras. Requiere 0468 y su actualización 0533, recepción 0577, causación 0579 y cuenta pagadora 0582. Añade el esquema privado de intentos y eventos, las RPC de consulta, solicitud, decisión, registro y asiento, y guardas sobre pagos y obligaciones. Validar permisos, colisiones y bloqueos antes del corte. Instalar en transacción, recargar PostgREST y verificar antes de publicar la web. Mantener el marcador de 0577 sin cambios. Una web anterior no podrá registrar pagos previos de compras nuevas sin aprobación. No retirar las guardas ni el historial al volver a la imagen anterior. Aplicación y activación separadas con autorización nominal y docs/runbooks/aplicar-migraciones-prod.md. Registrar el nombre exacto 0584_pago_previo_compra. Retirar la espera y sus declaraciones tras verificación."
-  }
+  "pendingBelowCutoff": {}
 }

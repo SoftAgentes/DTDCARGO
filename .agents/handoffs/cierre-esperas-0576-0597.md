@@ -1,11 +1,12 @@
-# Handoff · Cierre de esperas de 0576 y 0597
+# Handoff · Cierre de esperas de 0576, 0597 y 0584
 
 - **Owner / sesión:** Miguel-AI · `ses_d6b0063b3ffeLiCH0888JED39q`
 - **Rama:** `codex/cierre-esperas-0576-0597` (base `origin/main` `541fc0209`; worktree
   aislado `DTD-worktrees/cierre-esperas-0576-0597`).
 - **Motivo:** encargo de Main tras la publicación de `541fc0209`: retirar las
   esperas de las migraciones ya aplicadas y sellar las huellas verificadas.
-  Sin aplicar SQL ni activar Soporte.
+  Sam pidió retirar los tres avisos (0576, 0597 y 0584). Sin aplicar SQL ni
+  activar Soporte.
 
 ## Hecho
 
@@ -23,8 +24,15 @@
   - La sella en `supabase/migrations.lock.json` con md5
     `55a0945d9d933afe9500e471d7636656`, 4977 bytes y sha256
     `874df6adb9636fa6a7684a3adeb8776275e727c3f7ea6e1be74f35cc62efa6b3`.
-- Queda como única espera declarada `0584_pago_previo_compra` (tiene su
-  verificación de huella separada; no se toca aquí).
+- `node infra/ops/migraciones/retirar-espera.mjs 0584_pago_previo_compra --md5 c1379a49dd4bae74c326a29a0faed5bb`
+  - Saca la espera del baseline y quita su declaración de degradación.
+  - La sella en `supabase/migrations.lock.json` con md5
+    `c1379a49dd4bae74c326a29a0faed5bb`, 39317 bytes y sha256
+    `204a4fad0b87ce27ea1130bcd3cdf84814916d69a75a304906f21dc0a5e95e85`.
+    Versión del ledger verificada por Main: `20261217134021`.
+  - El archivo `.sql` queda intacto.
+- **Resultado:** `pendingBelowCutoff` queda vacío (`{}`), `degradations` queda
+  vacío (`[]`) y `migrations.lock.json` tiene las tres migraciones selladas.
 - **Pruebas actualizadas:**
   - `lib/portal/soporte-casos/__tests__/soporte-casos-puente.migration.test.ts`:
     el caso de «sin aplicar» pasa a «aplicada en producción: queda sellada con
@@ -33,6 +41,9 @@
   - `lib/studio/__tests__/financiero-china-rls-replay.migration.test.ts`: nuevo
     caso que verifica que 0597 salió de `pendingBelowCutoff` y está sellada con
     bytes, md5 y forma exacta.
+  - `lib/studio/__tests__/pago-previo-compra-sello.migration.test.ts`: nuevo
+    contrato que verifica que 0584 salió de `pendingBelowCutoff`, está sellada
+    con bytes, md5 y forma exacta y no tiene degradación declarada.
 - `docs/specs/0683-financiero-china-rls-superadmin/spec.md` y
   `.agents/handoffs/sdd-0683-replay-0597.md` actualizados al estado aplicado.
 
@@ -40,25 +51,22 @@
 
 | Comprobación | Resultado |
 |---|---|
-| `node scripts/migrations-lock.mjs` | **PASÓ** — 570 selladas (la mayor: 0597), 1 espera sin sellar (`0584_pago_previo_compra`), 0 nuevas sin sellar |
-| Vitest focal (`soporte-casos-puente.migration.test.ts` y `financiero-china-rls-replay.migration.test.ts`) | **PASÓ** — 2 archivos, 112 casos |
-| ESLint focal de los dos archivos de prueba | **PASÓ** (código de salida 0) |
+| `node scripts/migrations-lock.mjs` | **PASÓ** — 571 selladas (la mayor: 0597), 0 esperas sin sellar, 0 nuevas sin sellar |
+| Vitest focal (puente 0576, replay 0597 y sello 0584) | **PASÓ** — 3 archivos, 113 casos |
+| ESLint focal de los archivos de prueba | **PASÓ** (código de salida 0) |
 | `node scripts/build-docs-index.mjs --check` | **PASÓ** — índice sincronizado, 701 specs |
 | `node scripts/check-numbering.mjs` | **PASÓ** — sin números repetidos |
-| `node scripts/check-pending-migration-symbols.mjs` | **PASÓ** — 0 ROJO · 1 AMARILLO declarado (0584) |
+| `node scripts/check-pending-migration-symbols.mjs` | **PASÓ** — 0 ROJO · 0 AMARILLO declarado |
 | `git diff --check` | **PASÓ** |
-| `node scripts/tests/migrations-lock.node.mjs` | **PASÓ** — 23 pass, 0 fail |
+| `node scripts/tests/migrations-lock.node.mjs` | **PASÓ** — 0 fail (duración 23,8 s) |
 | `pnpm exec tsc --noEmit` | **PASÓ** — código de salida 0 |
 | `pnpm verify` completo y SQL en producción | **NO EJECUTADO** — sin Docker/Playwright ni aplicación SQL en este encargo; cambio de cierre de esperas y documentación |
 
 ## Pendientes de esta tarea
 
-1. Revisión independiente y merge de la PR.
-2. Actualizar #910 con el estado de la web `541fc0209` publicada y saludable
-   (se hace en la rama documental `codex/docs-api-lectura-estado`).
+1. Revisión independiente y merge de la PR #913.
 
 ## Fuera de alcance detectado
 
-- `0584_pago_previo_compra` sigue en espera; su verificación corresponde a otro
-  encargo.
 - Soporte sigue apagado; este cambio no activa flags ni toca producción.
+- SQL sin tocar: las tres migraciones quedan intactas.
