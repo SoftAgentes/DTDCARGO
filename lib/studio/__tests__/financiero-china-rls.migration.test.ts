@@ -6,6 +6,7 @@
  * Financiero China (0114/0115), sus policies viejas por tenant y los helpers
  * reales de rol (get_user_tenant_id, is_tenant_admin, is_platform_admin).
  */
+import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -196,75 +197,78 @@ describe("SDD-0683 · migración 0587 (Financiero China solo superadmin)", () =>
     }
   });
 
-  it("support, admin sin plataforma y superadmin de otro tenant no leen ni escriben: 0 filas y RLS", async () => {
+  it("support, admin sin plataforma y superadmin de otro tenant no leen ni escriben ninguna de las 7: 0 filas y RLS", async () => {
     const db = await conBase();
     try {
       for (const usuario of [SUPPORT, ADMIN_NO_PLATFORM, SUPER_OTHER, PLATFORM_NO_ADMIN]) {
         for (const tabla of TABLAS) {
           const n = await como(db, usuario, () => contar(db, tabla));
           expect(n, `${usuario} lee ${tabla}`).toBe(0);
-        }
-        await expect(
-          como(db, usuario, () =>
-            db.exec(
-              `insert into public.supplier_charges (id, tenant_id, label)
-               values ('20000000-0000-4000-8000-000000000001', '${TENANT_A}', 'x')`,
+
+          await expect(
+            como(db, usuario, () =>
+              db.exec(
+                `insert into public.${tabla} (id, tenant_id, label)
+                 values ('${randomUUID()}', '${TENANT_A}', 'x')`,
+              ),
             ),
-          ),
-          `${usuario} insert`,
-        ).rejects.toThrow(/row-level security|permission denied|violates/i);
-        const fila = await como(db, usuario, () =>
-          db.query<{ n: number }>(
-            `with u as (update public.supplier_charges set label = 'hackeado'
-                        where tenant_id = '${TENANT_A}' returning 1)
-             select count(*)::int as n from u`,
-          ),
-        );
-        expect(fila.rows[0]?.n, `${usuario} update`).toBe(0);
+            `${usuario} insert ${tabla}`,
+          ).rejects.toThrow(/row-level security|permission denied|violates/i);
+
+          const fila = await como(db, usuario, () =>
+            db.query<{ n: number }>(
+              `with u as (update public.${tabla} set label = 'hackeado'
+                          where tenant_id = '${TENANT_A}' returning 1)
+               select count(*)::int as n from u`,
+            ),
+          );
+          expect(fila.rows[0]?.n, `${usuario} update ${tabla}`).toBe(0);
+        }
       }
     } finally {
       await db.close();
     }
   });
 
-  it("el superadmin que es admin del tenant lee, inserta y hace soft delete; DELETE directo sigue denegado", async () => {
+  it("el superadmin que es admin del tenant lee, inserta y actualiza las 7; DELETE directo sigue denegado", async () => {
     const db = await conBase();
     try {
       for (const tabla of TABLAS) {
         const n = await como(db, ADMIN_PLATFORM, () => contar(db, tabla));
         expect(n, `lee ${tabla}`).toBe(1);
-      }
-      await como(db, ADMIN_PLATFORM, () =>
-        db.exec(
-          `insert into public.supplier_charges (id, tenant_id, label)
-           values ('20000000-0000-4000-8000-000000000002', '${TENANT_A}', 'nuevo')`,
-        ),
-      );
-      expect(await contar(db, "supplier_charges")).toBe(2);
 
-      await como(db, ADMIN_PLATFORM, () =>
-        db.exec(
-          `update public.supplier_charges set deleted_at = now()
-           where id = '20000000-0000-4000-8000-000000000002'`,
-        ),
-      );
-      const borrado = await como(db, ADMIN_PLATFORM, async () => {
-        const { rows } = await db.query<{ deleted_at: string | null }>(
-          `select deleted_at from public.supplier_charges
-           where id = '20000000-0000-4000-8000-000000000002'`,
-        );
-        return rows[0]?.deleted_at ?? null;
-      });
-      expect(borrado).not.toBeNull();
-
-      await expect(
-        como(db, ADMIN_PLATFORM, () =>
+        const id = randomUUID();
+        await como(db, ADMIN_PLATFORM, () =>
           db.exec(
-            `delete from public.supplier_charges
-             where id = '20000000-0000-4000-8000-000000000002'`,
+            `insert into public.${tabla} (id, tenant_id, label)
+             values ('${id}', '${TENANT_A}', 'nuevo')`,
           ),
-        ),
-      ).rejects.toThrow(/permission denied|permission|denied/i);
+        );
+        expect(await contar(db, tabla), `${tabla} tras insert`).toBe(2);
+
+        await como(db, ADMIN_PLATFORM, () =>
+          db.exec(
+            `update public.${tabla}
+             set deleted_at = now(), label = 'actualizado'
+             where id = '${id}'`,
+          ),
+        );
+        const fila = await como(db, ADMIN_PLATFORM, async () => {
+          const { rows } = await db.query<{ deleted_at: string | null; label: string }>(
+            `select deleted_at, label from public.${tabla} where id = '${id}'`,
+          );
+          return rows[0] ?? null;
+        });
+        expect(fila?.deleted_at, `${tabla} soft delete`).not.toBeNull();
+        expect(fila?.label, `${tabla} update`).toBe("actualizado");
+
+        await expect(
+          como(db, ADMIN_PLATFORM, () =>
+            db.exec(`delete from public.${tabla} where id = '${id}'`),
+          ),
+          `${tabla} delete directo`,
+        ).rejects.toThrow(/permission denied|permission|denied/i);
+      }
     } finally {
       await db.close();
     }

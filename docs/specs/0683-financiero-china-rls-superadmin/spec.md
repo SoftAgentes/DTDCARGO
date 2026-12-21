@@ -92,8 +92,21 @@ tenant/rol donde corresponde.
 | DATOS · minimización | no aplica | No se exponen ni copian datos; migración de seguridad |
 | Políticas visuales | no aplica | Sin cambios de UI |
 
+## Reparación de replay (0597, pendiente de aplicar)
+
+La revisión independiente señaló que el preflight operativo de 0587
+(`platform_admins` no vacía) no debe impedir el replay de un branch efímero,
+donde el bootstrap fijo de esa tabla se omite (0273/0282) y queda vacía, como
+documenta 0388. Como 0587 ya está aplicada y sellada, no se edita: la migración
+`0597_reparar_gate_0587_replay.sql` (sólo ledger, patrón 0388) baja ese único
+`raise exception` a `raise notice` en la fila del ledger de 0587, sin sembrar
+usuarios ni tocar la restricción de RLS. Queda declarada en
+`pendingBelowCutoff` hasta el OK nominal de Sam.
+
 ## Estado
 
-Migración, contrato PGlite, baseline pending y spec preparados en rama
-`codex/financiero-china-rls`. Pendiente: CI, revisión/merge y aplicación en
-producción con OK nominal.
+0587 aplicada en producción el 2026-12-21T01:00:44Z con OK nominal de Sam
+(evidencia `/srv/ops/evidencias/apply-0587-dtd-cargo-20261221T010043Z`);
+PR #907 fusionada y espera sellada. La reparación de replay 0597 queda
+preparada en rama `codex/reparar-gate-0587-replay`, pendiente de revisión,
+merge y OK nominal para aplicarla.
