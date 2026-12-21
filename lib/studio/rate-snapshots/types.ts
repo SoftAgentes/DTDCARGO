@@ -13,6 +13,7 @@ import type { I18nKey } from "@/lib/i18n";
 import type { ShipmentService } from "../shipment-types";
 import { isShipmentService } from "../shipment-types";
 import { parseDinero } from "@/lib/shared/cifras";
+import { EXCESO_USD_POR_KG as EXCESO_USD_POR_KG_REGLA, PESO_INCLUIDO_KG_POR_CBM } from "@/lib/shared/sobrepeso";
 
 /** De dónde salió el precio congelado (columna `source`). */
 export type RateSnapshotSource = "estimado" | "lista" | "casa" | "manual" | "excel_yiwu";
@@ -23,11 +24,17 @@ export type RateSnapshotOrigin = "propia" | "pactada" | "descuento";
 /** Lo que se le pide a la RPC: la base clasifica `tarifario` en lista o casa. */
 export type FreezeSource = "estimado" | "tarifario" | "manual" | "excel_yiwu";
 
-/** Peso incluido por CBM: 500 es la regla, 1.000 la excepción (decisión 9). */
+/**
+ * Peso incluido por CBM. SDD-0732 (aprobada por Sam el 2026-12-21): la regla
+ * única hacia adelante es 1.000 kg/m³ y $2 por kg de exceso. 500 solo queda
+ * en tarifas congeladas históricas anteriores a la migración 0602.
+ */
 export type IncludedKgPerCbm = 500 | 1000;
 
-export const PESO_INCLUIDO_REGLA: IncludedKgPerCbm = 500;
-export const PESO_INCLUIDO_EXCEPCION: IncludedKgPerCbm = 1000;
+export const PESO_INCLUIDO_REGLA: IncludedKgPerCbm = PESO_INCLUIDO_KG_POR_CBM;
+/** Histórico: filas congeladas antes de la 0602; no se usa para congelar. */
+export const PESO_INCLUIDO_LEGADO: IncludedKgPerCbm = 500;
+export const EXCESO_USD_POR_KG = EXCESO_USD_POR_KG_REGLA;
 export const MOTIVO_MIN = 10;
 export const MOTIVO_MAX = 1000;
 /** Tope del lote «Congelar tarifas pendientes»: cada recepción es una llamada a la RPC. */
@@ -87,7 +94,8 @@ export function normalizeSnapshot(row: Record<string, unknown>): RateSnapshot {
     const v = row[field];
     out[field] = v == null ? null : Number(v);
   }
-  out.included_kg_per_cbm = Number(row.included_kg_per_cbm) === 1000 ? 1000 : 500;
+  out.included_kg_per_cbm =
+    Number(row.included_kg_per_cbm) === PESO_INCLUIDO_REGLA ? PESO_INCLUIDO_REGLA : PESO_INCLUIDO_LEGADO;
   return out as RateSnapshot;
 }
 
@@ -175,7 +183,7 @@ export function validateFreezeInput(
   }
   if (!FREEZE_SOURCES.includes(source)) fieldErrors.source = "warehouse_cn.rate.err.source_invalid";
   if (!isShipmentService(service)) fieldErrors.service = "warehouse_cn.rate.err.service_required";
-  if (kg !== 500 && kg !== 1000) fieldErrors.includedKgPerCbm = "warehouse_cn.rate.err.weight_invalid";
+  if (kg !== PESO_INCLUIDO_REGLA) fieldErrors.includedKgPerCbm = "warehouse_cn.rate.err.weight_invalid";
   if (reason != null && (reason.length < MOTIVO_MIN || reason.length > MOTIVO_MAX)) {
     fieldErrors.reason = "warehouse_cn.rate.err.reason_length";
   }
@@ -192,8 +200,6 @@ export function validateFreezeInput(
     if (minCharge != null && !(minCharge >= 0)) fieldErrors.minCharge = "warehouse_cn.rate.err.amount_invalid";
     if (reason == null && requireReason) fieldErrors.reason = "warehouse_cn.rate.err.reason_required";
   }
-  if (kg === 1000 && reason == null && requireReason) fieldErrors.reason = "warehouse_cn.rate.err.reason_required";
-
   if (Object.keys(fieldErrors).length > 0) return { fieldErrors };
   return {
     input: {

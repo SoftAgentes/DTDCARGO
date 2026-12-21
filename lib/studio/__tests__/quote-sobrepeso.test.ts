@@ -1,0 +1,55 @@
+/**
+ * SDD-0732 · El helper de estimados del Studio aplica la regla única de
+ * sobrepeso: 1.000 kg por CBM incluidos y $2 por cada kilo extra.
+ */
+import { describe, expect, it } from "vitest";
+import { calcQuoteTotal } from "../quote-types";
+import { excesoPesoKg, recargoExcesoUsd } from "@/lib/shared/sobrepeso";
+
+const base = {
+  service: "puerta_a_puerta_DDP" as const,
+  cbm: 2.5,
+  ratePerCbm: 850,
+  flatRate: null,
+  packaging: "carton",
+};
+
+describe("SDD-0732 · sobrepeso en calcQuoteTotal", () => {
+  it("cobra $2 por cada kilo que excede 1.000 kg/CBM", () => {
+    // 2,5 m³ × 850 = 2.125; incluidos 2.500 kg; 2.900 − 2.500 = 400 kg × $2 = 800.
+    expect(calcQuoteTotal({ ...base, weightKg: 2900 })).toEqual({
+      subtotal: 2925, packagingCost: 0, total: 2925,
+    });
+  });
+
+  it("sin exceso (peso igual o menor a 1.000 kg/CBM) cobra solo CBM × tarifa", () => {
+    expect(calcQuoteTotal({ ...base, weightKg: 2500 }).subtotal).toBe(2125);
+    expect(calcQuoteTotal({ ...base, weightKg: 1000 }).subtotal).toBe(2125);
+  });
+
+  it("sin peso declarado no estima exceso", () => {
+    expect(calcQuoteTotal({ ...base, weightKg: null }).subtotal).toBe(2125);
+    expect(calcQuoteTotal(base).subtotal).toBe(2125);
+  });
+
+  it("mantiene el costo de embalaje aparte del sobrepeso", () => {
+    expect(calcQuoteTotal({ ...base, packaging: "paleta", weightKg: 2900 })).toEqual({
+      subtotal: 2925, packagingCost: 60, total: 2985,
+    });
+  });
+
+  it("los servicios por tarifa fija no aplican la regla por CBM", () => {
+    expect(calcQuoteTotal({
+      service: "fcl_directo", cbm: 2, ratePerCbm: null, flatRate: 3000,
+      packaging: "carton", weightKg: 5000,
+    }).subtotal).toBe(3000);
+  });
+
+  it("helpers puros: exceso y recargo redondeados a centavos", () => {
+    expect(excesoPesoKg(2.5, 2900)).toBe(400);
+    expect(excesoPesoKg(2.5, 2400)).toBe(0);
+    expect(recargoExcesoUsd(2.5, 2900)).toBe(800);
+    expect(recargoExcesoUsd(2.5, 2900.25)).toBe(800.5);
+    expect(recargoExcesoUsd(2.5, null)).toBe(0);
+  });
+});

@@ -6,6 +6,7 @@
 import type { ShipmentService } from "./shipment-types";
 import { SERVICE_LABELS } from "./shipment-types";
 import { fmtMedida, fmtUsd } from "@/lib/money";
+import { recargoExcesoUsd } from "@/lib/shared/sobrepeso";
 
 export type QuoteStatus =
   | "draft"
@@ -176,6 +177,8 @@ export function calcQuoteTotal(input: {
   ratePerCbm: number | null;
   flatRate: number | null;
   packaging: string;
+  /** Peso declarado (SDD-0732): el exceso sobre 1.000 kg/CBM se cobra a $2/kg. */
+  weightKg?: number | null;
 }): { subtotal: number; packagingCost: number; total: number } {
   const mode = quotePriceMode(input.service);
   let subtotal = 0;
@@ -183,7 +186,8 @@ export function calcQuoteTotal(input: {
   if (mode === "per_cbm") {
     const cbm = Number(input.cbm) || 0;
     const rate = Number(input.ratePerCbm) || 0;
-    subtotal = round2(cbm * rate);
+    const weight = input.weightKg == null ? null : Number(input.weightKg);
+    subtotal = round2(cbm * rate + recargoExcesoUsd(cbm, weight));
   } else {
     subtotal = Number(input.flatRate) || 0;
   }

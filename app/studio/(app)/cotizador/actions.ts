@@ -132,6 +132,7 @@ export async function createQuote(
     ratePerCbm: input!.rate_per_cbm,
     flatRate: input!.flat_rate,
     packaging: input!.packaging,
+    weightKg: input!.weight_kg,
   });
 
   const { error } = await supabase.from("quotes").insert({
@@ -198,6 +199,7 @@ export async function updateQuote(
     ratePerCbm: input!.rate_per_cbm,
     flatRate: input!.flat_rate,
     packaging: input!.packaging,
+    weightKg: input!.weight_kg,
   });
 
   const { error } = await supabase

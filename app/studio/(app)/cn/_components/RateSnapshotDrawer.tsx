@@ -26,6 +26,7 @@ import { SERVICE_OPTIONS, type ShipmentService } from "@/lib/studio/shipment-typ
 import {
   MOTIVO_MAX,
   MOTIVO_MIN,
+  PESO_INCLUIDO_REGLA,
   RATE_ORIGIN_LABEL_KEYS,
   RATE_SOURCE_LABEL_KEYS,
   SERVICIO_POR_DEFECTO,
@@ -130,7 +131,6 @@ export function RateSnapshotDrawer({
   const [quoteId, setQuoteId] = useState("");
   const [perCbm, setPerCbm] = useState<number | null>(null);
   const [minCharge, setMinCharge] = useState<number | null>(null);
-  const [kg, setKg] = useState<500 | 1000>(500);
   const [reason, setReason] = useState("");
   const [preview, setPreview] = useState<VistaPrevia | null>(null);
   const [revisionEntrada, setRevisionEntrada] = useState(0);
@@ -182,11 +182,11 @@ export function RateSnapshotDrawer({
   const live = data?.live ?? null;
   const reemplazo = live != null;
   const aMano = modo === "manual" || modo === "excel_yiwu";
-  const motivoObligatorio = reemplazo || aMano || kg === 1000;
+  const motivoObligatorio = reemplazo || aMano;
 
   const entrada = useCallback((): Record<string, unknown> | null => {
     if (!data || !cargaVigente) return null;
-    const base = { receiptId, service, includedKgPerCbm: kg, reason };
+    const base = { receiptId, service, includedKgPerCbm: PESO_INCLUIDO_REGLA, reason };
     if (modo === "propuesta") {
       const p = data.propuesta;
       if (p.kind === "estimado") return { ...base, source: "estimado", quoteId: p.quoteId };
@@ -195,11 +195,11 @@ export function RateSnapshotDrawer({
     }
     if (modo === "estimado") return quoteId ? { ...base, source: "estimado", quoteId } : null;
     return { ...base, source: modo, perCbm, minCharge };
-  }, [cargaVigente, data, kg, minCharge, modo, perCbm, quoteId, reason, receiptId, service]);
+  }, [cargaVigente, data, minCharge, modo, perCbm, quoteId, reason, receiptId, service]);
 
-  // Vista previa: la misma RPC, sin escribir. Con la propuesta y 500 kg/m³, ya
-  // vino con la carga; para lo demás se pide al cambiar los datos.
-  const usaPrevistaDeCarga = modo === "propuesta" && kg === 500;
+  // Vista previa: la misma RPC, sin escribir. Con la propuesta ya vino con la
+  // carga; para lo demás se pide al cambiar los datos.
+  const usaPrevistaDeCarga = modo === "propuesta";
   const entradaActual = entrada();
   // El motivo no cambia los números. La generación de carga sí: una recarga
   // puede traer otra medición o fuente aunque los controles no hayan cambiado.
@@ -255,7 +255,7 @@ export function RateSnapshotDrawer({
     cargaVigente &&
     previewMostrada !== null &&
     !previewErrorMostrado &&
-    (reemplazo || aMano || kg === 1000 ? data.canElevate : data.canFreeze) &&
+    (reemplazo || aMano ? data.canElevate : data.canFreeze) &&
     entrada() != null &&
     (!motivoObligatorio || reason.trim().length >= MOTIVO_MIN);
 
@@ -266,8 +266,8 @@ export function RateSnapshotDrawer({
     setSubmitError(null);
     setFieldErrors({});
     startSaving(async () => {
-      // La vía elevada (a mano, Excel, 1.000 kg/m³, reemplazo con motivo) va por
-      // su acción, con la capability `fix_frozen_rate`; lo demás, por `cn`.
+      // La vía elevada (a mano, Excel, reemplazo con motivo) va por su acción,
+      // con la capability `fix_frozen_rate`; lo demás, por `cn`.
       const r = await (motivoObligatorio ? freezeElevatedRateAction(e) : freezeRateAction(e));
       if (r.ok) {
         setChanged(true);
@@ -284,7 +284,6 @@ export function RateSnapshotDrawer({
         });
         setReason("");
         setModo("propuesta");
-        setKg(500);
         cargar(service);
       } else if (r.fieldErrors) {
         setFieldErrors(r.fieldErrors);
@@ -466,21 +465,12 @@ export function RateSnapshotDrawer({
               )}
 
               <div>
-                <label className="studio-label" htmlFor={`${formId}-kg`}>
-                  {t("warehouse_cn.rate.drawer.weight_rule")}
-                </label>
-                <select
-                  id={`${formId}-kg`}
-                  className="studio-input"
-                  value={kg}
-                  onChange={(e) => cambiarEntrada(() => setKg(Number(e.target.value) === 1000 ? 1000 : 500))}
-                  aria-describedby={`${formId}-kg-ayuda`}
-                >
-                  <option value={500}>{t("warehouse_cn.rate.drawer.kg_rule")}</option>
-                  {data.canElevate && <option value={1000}>{t("warehouse_cn.rate.drawer.kg_exception")}</option>}
-                </select>
+                <span className="studio-label">{t("warehouse_cn.rate.drawer.weight_rule")}</span>
+                <p style={{ margin: "4px 0 0", font: "600 12.5px/1.4 var(--f-sans)", color: "var(--ink)" }}>
+                  {t("warehouse_cn.rate.drawer.kg_rule")}
+                </p>
                 <p id={`${formId}-kg-ayuda`} style={{ margin: "4px 0 0", font: "500 11.5px/1.4 var(--f-sans)", color: "var(--ink-soft)" }}>
-                  {t("warehouse_cn.rate.drawer.excess_not_charged")}
+                  {t("warehouse_cn.rate.drawer.excess_charged")}
                 </p>
                 {fieldError("includedKgPerCbm")}
               </div>

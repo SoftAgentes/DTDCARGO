@@ -26,7 +26,7 @@ describe("validateFreezeInput", () => {
     expect(fieldErrors).toBeUndefined();
     expect(input).toEqual({
       receiptId: RECEIPT, source: "tarifario", rateId: RATE, quoteId: null, perCbm: null, minCharge: null,
-      service: "puerta_a_puerta_DDP", includedKgPerCbm: 500, reason: null,
+      service: "puerta_a_puerta_DDP", includedKgPerCbm: 1000, reason: null,
     });
   });
 
@@ -67,11 +67,15 @@ describe("validateFreezeInput", () => {
       .toEqual({ perCbm: "warehouse_cn.rate.err.amount_invalid" });
   });
 
-  it("1.000 kg/m³ exige motivo; otro peso se rechaza", () => {
-    expect(validateFreezeInput({ receiptId: RECEIPT, source: "tarifario", rateId: RATE, includedKgPerCbm: 1000 }).fieldErrors)
-      .toEqual({ reason: "warehouse_cn.rate.err.reason_required" });
-    expect(validateFreezeInput({ receiptId: RECEIPT, source: "tarifario", rateId: RATE, includedKgPerCbm: 800 }).fieldErrors)
-      .toEqual({ includedKgPerCbm: "warehouse_cn.rate.err.weight_invalid" });
+  it("la regla única es 1.000 kg/m³ sin motivo; 500 y otros pesos se rechazan", () => {
+    const regla = validateFreezeInput({ receiptId: RECEIPT, source: "tarifario", rateId: RATE, includedKgPerCbm: 1000 });
+    expect(regla.fieldErrors).toBeUndefined();
+    expect(regla.input?.includedKgPerCbm).toBe(1000);
+    expect(regla.input?.reason).toBeNull();
+    for (const kg of [500, 800, 2000]) {
+      expect(validateFreezeInput({ receiptId: RECEIPT, source: "tarifario", rateId: RATE, includedKgPerCbm: kg }).fieldErrors)
+        .toEqual({ includedKgPerCbm: "warehouse_cn.rate.err.weight_invalid" });
+    }
   });
 
   it("la vista previa no exige motivo, pero sí lo demás", () => {
@@ -98,7 +102,7 @@ describe("freezeRpcArgs", () => {
     const { input } = validateFreezeInput({ receiptId: RECEIPT, source: "tarifario", rateId: RATE });
     expect(freezeRpcArgs(input!, true)).toEqual({
       p_receipt_id: RECEIPT, p_source: "tarifario", p_rate_id: RATE, p_quote_id: null, p_per_cbm: null,
-      p_min_charge: null, p_service: "puerta_a_puerta_DDP", p_included_kg_per_cbm: 500, p_reason: null, p_dry_run: true,
+      p_min_charge: null, p_service: "puerta_a_puerta_DDP", p_included_kg_per_cbm: 1000, p_reason: null, p_dry_run: true,
     });
   });
 });

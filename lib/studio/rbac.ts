@@ -315,10 +315,11 @@ export const CAPABILITIES = {
   delete_warehouse_receipts: [],
   /**
    * La vía excepcional de la tarifa congelada (SDD-0571): fijarla a mano o con
-   * el Excel de Yiwu, usar 1.000 kg/m³ o reemplazar una congelada, con motivo.
-   * accounting + admin implícito, aunque la matriz no les dé `cn` (decisión del
-   * Director del 2026-10-20: la matriz de `cn` no cambia). La base repite el
-   * candado: `congelar_tarifa_recepcion` (migr 0496) exige admin o accounting.
+   * el Excel de Yiwu, o reemplazar una congelada, con motivo. 1.000 kg/m³ dejó
+   * de ser excepción con la regla única de sobrepeso (SDD-0732). accounting +
+   * admin implícito, aunque la matriz no les dé `cn` (decisión del Director del
+   * 2026-10-20: la matriz de `cn` no cambia). La base repite el candado:
+   * `congelar_tarifa_recepcion` (migr 0496/0602) exige admin o accounting.
    */
   fix_frozen_rate: ["accounting"],
   /**

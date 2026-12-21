@@ -256,6 +256,7 @@ export function QuoteDrawer({ mode, quote, onClose }: Props) {
     ratePerCbm: ratePerCbm ? Number(ratePerCbm) : null,
     flatRate: flatRate ? Number(flatRate) : null,
     packaging,
+    weightKg: weightKg ? Number(weightKg) : null,
   });
 
   const applySuggestion = () => {

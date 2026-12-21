@@ -80,8 +80,9 @@ async function leerRecepcion(
 }
 
 /**
- * ¿Es la vía elevada? A mano, Excel de Yiwu, 1.000 kg/m³ o con motivo (el
- * reemplazo de una tarifa viva). La RPC la reserva a admin y accounting.
+ * ¿Es la vía elevada? A mano, Excel de Yiwu o con motivo (el reemplazo de una
+ * tarifa viva). La RPC la reserva a admin y accounting. 1.000 kg/m³ ya no es
+ * excepción: es la regla única (SDD-0732).
  *
  * Por eso hay dos pares de acciones, cada una con su candado incondicional al
  * tope (revisión de seguridad del Director, punto 3):
@@ -96,7 +97,6 @@ function esElevada(input: FreezeInput): boolean {
   return (
     input.source === "manual" ||
     input.source === "excel_yiwu" ||
-    input.includedKgPerCbm === 1000 ||
     input.reason != null
   );
 }
@@ -112,7 +112,7 @@ function entradaDePropuesta(receiptId: string, propuesta: PropuestaTarifa): Free
     perCbm: null,
     minCharge: null,
     service: propuesta.service,
-    includedKgPerCbm: 500,
+    includedKgPerCbm: 1000,
     reason: null,
   };
 }
@@ -140,7 +140,7 @@ export type RateDrawerData = {
   preview: RateSnapshot | null;
   previewErrorKey: I18nKey | null;
   acceptedQuotes: { id: string; quote_code: string; rate_per_cbm: number; service: ShipmentService }[];
-  /** admin o accounting: a mano, Excel, 1.000 kg/m³ y reemplazo. */
+  /** admin o accounting: a mano, Excel y reemplazo. */
   canElevate: boolean;
   /** Puede congelar una pendiente desde estimado o tarifario. */
   canFreeze: boolean;
@@ -263,8 +263,9 @@ const MOTIVO_KEYS: Record<Exclude<PropuestaTarifa, { kind: "estimado" | "tarifar
 
 /**
  * Congela las recepciones elegidas que no tienen tarifa, con la propuesta
- * automática y 500 kg/m³. Las que ya tienen no se tocan (reemplazar exige
- * motivo, uno por uno); las que no tienen propuesta se nombran con su motivo.
+ * automática y la regla única de 1.000 kg/m³ con $2/kg de exceso (SDD-0732).
+ * Las que ya tienen no se tocan (reemplazar exige motivo, uno por uno); las
+ * que no tienen propuesta se nombran con su motivo.
  */
 export async function freezePendingRatesAction(
   receiptIds: string[],
