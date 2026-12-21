@@ -28,7 +28,6 @@ export type PortalClaimRow = {
   amountUsd: number;
   insured: boolean;
   shipmentCode: string | null;
-  containerCode: string | null;
   resolutionNote: string | null;
   createdAt: string;
 };
@@ -47,7 +46,9 @@ export async function listMyClaims(
   const { data, error } = await supabase
     .from("client_claims")
     .select(
-      "id, claim_code, claim_type, description, status, amount_usd, insured, shipment_code, container_code, resolution_note, created_at",
+      // SDD-0722: sin `container_code` — es un identificador sensible del
+      // embarque (número de contenedor) que no debe serializarse al navegador.
+      "id, claim_code, claim_type, description, status, amount_usd, insured, shipment_code, resolution_note, created_at",
     )
     .eq("tenant_id", principal.tenantId)
     .eq("client_markbox", principal.client.markbox)
@@ -66,7 +67,6 @@ export async function listMyClaims(
     amountUsd: Number(r.amount_usd ?? 0),
     insured: r.insured === true,
     shipmentCode: (r.shipment_code as string | null) ?? null,
-    containerCode: (r.container_code as string | null) ?? null,
     resolutionNote: (r.resolution_note as string | null) ?? null,
     createdAt: r.created_at as string,
   }));

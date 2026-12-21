@@ -42,7 +42,6 @@ describe("PortalClaims · badges semánticos", () => {
       amountUsd: 0,
       insured: false,
       shipmentCode: null,
-      containerCode: null,
       resolutionNote: null,
       createdAt: "2026-09-10T00:00:00.000Z",
     }));
@@ -56,5 +55,34 @@ describe("PortalClaims · badges semánticos", () => {
       expect(badge?.querySelector("svg")).not.toBeNull();
       expect(badge?.querySelector(".badge-status-dot")).toBeNull();
     }
+  });
+});
+
+describe("PortalClaims · privacidad (SDD-0722)", () => {
+  it("no pinta el número de contenedor ni identificadores sensibles del embarque", () => {
+    const claims: PortalClaimRow[] = [
+      {
+        id: "claim-1",
+        code: "REC-2026-0001",
+        type: "dano",
+        description: "Llegó una caja con daño",
+        status: "reportado",
+        amountUsd: 0,
+        insured: false,
+        // El envío propio SÍ se muestra: es una referencia del cliente, no un dato sensible.
+        shipmentCode: "DTD-0001-0007",
+        resolutionNote: null,
+        createdAt: "2026-09-10T00:00:00.000Z",
+      },
+    ];
+
+    render(<PortalClaims claims={claims} shipments={[]} evidence={{}} embedded />);
+
+    const texto = document.body.textContent ?? "";
+    expect(texto).toContain("REC-2026-0001");
+    expect(texto).toContain("DTD-0001-0007");
+    expect(texto).not.toMatch(
+      /contenedor|container|sello|seal|buque|vessel|viaje|voyage|booking|naviera|carrier|MSCU|TCLU|ABCU/i,
+    );
   });
 });
