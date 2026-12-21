@@ -207,14 +207,13 @@ describe("buildReportCsv", () => {
     expect(lines[2]).toBe("Beta,1,1");
   });
 
-  it("money se exporta entero; avg con 2 decimales", () => {
+  it("money y avg se exportan con 2 decimales", () => {
     const money = buildReport([row({ client: "X" }, { revenue: 1234.56 })], {
       dim: dimClient,
       metric: metRevenue,
     });
     const csvMoney = buildReportCsv(money, { dim: "Cliente", metric: "Revenue USD" });
-    // Contrato Director: conserva el entero histórico y añade el subtotal con centavos.
-    expect(csvMoney.split("\r\n")[1]).toBe("X,1,1235,Completo,0,1234.56");
+    expect(csvMoney.split("\r\n")[1]).toBe("X,1,1234.56,Completo,0,1234.56");
 
     const avg = buildReport(
       [row({ client: "X" }, { cbm: 10 }), row({ client: "X" }, { cbm: 5 })],
@@ -222,6 +221,37 @@ describe("buildReportCsv", () => {
     );
     const csvAvg = buildReportCsv(avg, { dim: "Cliente", metric: "CBM promedio" });
     expect(csvAvg.split("\r\n")[1]).toBe("X,2,7.50");
+  });
+
+  it.each([10.49, 40.51, 10, 0, -10.49])("conserva el valor monetario %s al exportar", (amount) => {
+    const result = buildReport([row({ client: "Sintético" }, { revenue: amount })], {
+      dim: dimClient, metric: metRevenue,
+    });
+    const cells = buildReportCsv(result, { dim: "Cliente", metric: "Revenue USD" }).split("\r\n")[1].split(",");
+    expect(cells[2]).toBe(amount.toFixed(2));
+    expect(Number(cells[2])).toBe(amount);
+    expect(Number(cells[5])).toBe(amount);
+  });
+
+  it("exporta suma y promedio monetario con centavos sin alterar registros ni subtotal", () => {
+    const rows = [row({ client: "Sintético" }, { revenue: 10.49 }), row({ client: "Sintético" }, { revenue: 40.51 })];
+    for (const [agg, expected] of [["sum", "51.00"], ["avg", "25.50"]] as const) {
+      const result = buildReport(rows, { dim: dimClient, metric: { ...metRevenue, agg } });
+      expect(buildReportCsv(result, { dim: "Cliente", metric: "USD" }).split("\r\n")[1])
+        .toBe(`Sintético,2,${expected},Completo,0,51`);
+    }
+  });
+
+  it("conserva subtotal parcial con centavos y deja vacío el promedio monetario incompleto", () => {
+    const rows: BuilderRow[] = [
+      row({ client: "Sintético" }, { revenue: 10.49 }),
+      { dims: { client: "Sintético" }, metrics: { revenue: null }, filters: {}, metricSinTasa: { revenue: 1 } },
+    ];
+    for (const [agg, expected] of [["sum", "10.49"], ["avg", ""]] as const) {
+      const result = buildReport(rows, { dim: dimClient, metric: { ...metRevenue, agg } });
+      expect(buildReportCsv(result, { dim: "Cliente", metric: "USD" }).split("\r\n")[1])
+        .toBe(`Sintético,2,${expected},Conversión incompleta,1,10.49`);
+    }
   });
 
   it("csvCell escapa comas, comillas y saltos de línea", () => {
@@ -434,6 +464,19 @@ describe("0572 revisión · completitud del Constructor por métrica y grupo", (
   const invoice = { client_name: "Cliente", currency: "USD", fx_rate: null, total_amount: 100, paid_amount: 0, status: "emitida", issued_at: "2026-05-10", created_at: "2026-05-10" };
   const money: SourceMetric = { key: "amount", label: "Monto USD", agg: "sum", money: true };
   const dim = REPORT_SOURCES.invoices.dims.find((d) => d.key === "client")!;
+
+  it.each(["amount", "balance"])("exporta %s con centavos desde la fuente de facturas sintéticas", async (key) => {
+    const { client } = stub({ invoices: [
+      { ...invoice, client_name: "Sintético A", total_amount: 10.49 },
+      { ...invoice, client_name: "Sintético B", total_amount: 40.51 },
+    ] });
+    const rows = await builderRows(client, "invoices", "1A", TODAY);
+    const result = buildReport(rows, { dim, metric: { ...money, key } });
+    const csv = buildReportCsv(result, { dim: "Cliente", metric: "USD" });
+    expect(csv).toContain("Sintético A,1,10.49,Completo,0,10.49");
+    expect(csv).toContain("Sintético B,1,40.51,Completo,0,40.51");
+    expect(result.total).toBe(51);
+  });
 
   it.each([
     { name: "parcial", invoices: [invoice, { ...invoice, currency: "CNY", total_amount: 700 }], total: 100, subtotal: 100, sinTasa: 1 },

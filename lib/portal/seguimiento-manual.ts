@@ -1,5 +1,5 @@
 /**
- * SDD-0720 - seguimiento estimado a partir del plan manual del contenedor.
+ * SDD-0721 - seguimiento estimado a partir del plan manual del contenedor.
  * PurO: solo calcula fechas; el estado real y los eventos confirmados mandan.
  */
 import {

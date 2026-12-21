@@ -5,7 +5,8 @@
  */
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Supplier } from "./types";
+import { fetchAllPaged } from "@/lib/db/paginate";
+import { normalizeSupplierTaxId, type Supplier } from "./types";
 
 const SUPPLIER_COLUMNS =
   "id, tenant_id, supplier_code, name, name_cn, type, country, default_currency, payment_channel, contact_name, contact_phone, contact_email, tax_id, notes, default_expense_account_id, created_at, updated_at, deleted_at";
@@ -64,4 +65,27 @@ export async function getSupplier(
     .maybeSingle();
   if (error) throw error;
   return data ? coerceSupplier(data as Record<string, unknown>) : null;
+}
+
+
+type SupplierTaxMatch = Pick<Supplier, "supplier_code" | "deleted_at">;
+
+/** Lee el catálogo fiscal del tenant, incluidas fichas archivadas para revisión. */
+export async function findNationalSupplierTaxMatches(
+  supabase: SupabaseClient,
+  tenantId: string,
+  normalizedTaxId: string,
+  exceptId?: string,
+): Promise<SupplierTaxMatch[]> {
+  const { rows, complete } = await fetchAllPaged<Pick<Supplier, "id" | "country" | "tax_id"> & SupplierTaxMatch>(
+    (from, to) => {
+      const query = supabase.from("suppliers").select("id, supplier_code, country, tax_id, deleted_at")
+        .eq("tenant_id", tenantId).not("tax_id", "is", null);
+      const others = exceptId ? query.neq("id", exceptId) : query;
+      return others.order("id").range(from, to);
+    },
+  );
+  if (!complete) throw new Error("Catálogo fiscal de proveedores incompleto.");
+  return rows.filter((row) => row.country.trim().toUpperCase() === "VE"
+    && normalizeSupplierTaxId(row.tax_id) === normalizedTaxId);
 }

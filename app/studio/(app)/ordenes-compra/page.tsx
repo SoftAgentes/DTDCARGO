@@ -15,30 +15,44 @@
  */
 
 import { createClient } from "@/lib/db/server";
-import { requireModuleView } from "@/lib/studio/rbac-guard";
+import { canSpecial } from "@/lib/studio/rbac";
+import { moduleEditDenial, moduleViewDenial, requireModuleView } from "@/lib/studio/rbac-guard";
 import {
   listPurchaseOrders,
   listPurchaseOrderItems,
   purchaseOrderStats,
 } from "@/lib/studio/purchase-orders/queries";
+import { listPurchaseBillPostingStates } from "@/lib/studio/purchase-orders/posting-queries";
 import { listPrealertas, listSuppliers } from "@/lib/studio/prealertas/queries";
 import { listExpenseAccounts } from "@/lib/studio/treasury/bill-queries";
+import { listSuppliers as listTreasurySuppliers } from "@/lib/studio/treasury/supplier-queries";
 import { OrdenesCompraClient } from "./_components/OrdenesCompraClient";
 
 export const metadata = { title: "Compras asistidas" };
 
 export default async function OrdenesCompraPage() {
   // Defensa en profundidad: la página comprueba la vista del módulo, además del layout.
-  await requireModuleView("purchase-orders");
+  const role = await requireModuleView("purchase-orders");
   const supabase = await createClient();
+  const canCreatePayable = canSpecial(role, "approve_money") &&
+    !(await moduleEditDenial(supabase, "purchase-orders"));
 
-  const [orders, stats, prealertas, suppliersCn, expenseAccounts] =
+  const [orders, stats, prealertas, suppliersCn, expenseAccounts, financialSuppliers, billPostingStates, treasuryDenial] =
     await Promise.all([
       listPurchaseOrders(supabase),
       purchaseOrderStats(supabase),
       listPrealertas(supabase),
       listSuppliers(supabase),
       listExpenseAccounts(supabase),
+      canCreatePayable
+        ? listTreasurySuppliers(supabase)
+            .then((suppliers) => suppliers
+              .filter((supplier) => supplier.deleted_at === null)
+              .map(({ id, supplier_code, name }) => ({ id, supplier_code, name })))
+            .catch(() => null)
+        : [],
+      canCreatePayable ? listPurchaseBillPostingStates(supabase).catch(() => ({})) : {},
+      moduleViewDenial(supabase, "treasury"),
     ]);
 
   // Ítems por OC (para el detalle / total). Se cargan en paralelo.
@@ -63,6 +77,10 @@ export default async function OrdenesCompraPage() {
         client_markbox: s.client_markbox,
         supplier_seq: s.supplier_seq,
       }))}
+      canCreatePayable={canCreatePayable}
+      canViewTreasury={!treasuryDenial}
+      financialSuppliers={financialSuppliers}
+      billPostingStates={billPostingStates}
       expenseAccounts={expenseAccounts.map((a) => ({
         id: a.id,
         code: a.code,

@@ -8,7 +8,7 @@ import {
   validateTrackingPlanInput,
 } from "@/lib/studio/tracking-manual";
 
-describe("SDD-0720 · plan manual de seguimiento", () => {
+describe("SDD-0721 · plan manual de seguimiento", () => {
   it("suma días calendario sin correrse de zona", () => {
     expect(addDaysIso("2026-12-25", 10)).toBe("2027-01-04");
   });

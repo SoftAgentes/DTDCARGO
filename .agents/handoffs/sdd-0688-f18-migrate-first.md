@@ -133,3 +133,15 @@ cierre comprobado. SHA-256 del contrato corregido
 El blob de la migración sigue siendo
 `50c71b5381ed6ebcf96c71789bb683c1f8b99648`; las variantes solo existieron
 en el runner efímero. La nueva cabeza requiere CI y revisión independiente.
+
+## F18 · aplicación de 0573 en producción · 2026-12-07
+
+La migración `0573_facturacion_pagina_y_conteos` se confirmó en producción `dtd-cargo` a las 04:12:53 UTC. La verificación del servidor encontró una entrada con versión `20261207041253`, MD5 `60e55d128cc2f5d2620a5e7855b64d53` y 7271 bytes. El registro tenía 570 entradas en ese momento. El cuerpo de `studio_invoice_page` coincidió con el archivo. La función usa los permisos del invocador, con ejecución para `authenticated` y sin ejecución para `anon`.
+
+A las 04:13:17 UTC se fusionó la [PR #882](https://github.com/SoftAgentes/DTDCARGO/pull/882) en `9efc6883d8876d1697ce9560da89b8936e5c8189`. El comprobante de la transacción y la verificación se conserva en `/srv/ops/evidencias/apply-0573-dtd-cargo-20261207T041253Z/`.
+
+> Autorizo aplicar 0573 en producción dtd-cargo y fusionar la #882 después de verificarla.
+
+Este cierre retira la espera de 0573 y sella sus huellas. La incorporación de la pantalla de Facturación y la publicación web son etapas posteriores.
+
+La validación local del sello pasó las 23 pruebas del candado, sin omisiones. El control de símbolos registró cero rojos y cero amarillos. Pasaron la numeración, el índice documental, la gobernanza y la comprobación del diff. El SQL de la migración conserva el blob de la #882.

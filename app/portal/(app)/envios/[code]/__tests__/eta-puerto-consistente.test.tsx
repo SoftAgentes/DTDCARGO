@@ -1,5 +1,5 @@
 /**
- * SDD-0627 + SDD-0720 — la página del detalle usa una sola llegada a puerto y
+ * SDD-0627 + SDD-0721 — la página del detalle usa una sola llegada a puerto y
  * nunca expone al cliente el buque, contenedor, BL ni referencias internas.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";

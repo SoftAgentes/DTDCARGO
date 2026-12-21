@@ -3,18 +3,22 @@
  * control real, «Abrir», que es su única parada de teclado y dice qué abre.
  * Mismo patrón que Embarques (tramo 5a).
  */
-import { cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { computeCollectionKpis, computeFundsSeparation, type Receivable } from "@/lib/studio/payment-queries";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }) }));
 vi.mock("@/app/studio/_components/ui/ToastProvider", () => ({ useToast: () => ({ success: vi.fn(), error: vi.fn() }) }));
-vi.mock("./CobranzaDrawer", () => ({
-  CobranzaDrawer: ({ receivable }: { receivable: Receivable }) => (
-    <div role="dialog" aria-label={`Detalle ${receivable.invoice.invoice_code}`} />
-  ),
-}));
+vi.mock("./CobranzaDrawer", async () => {
+  const { accionesCobroCobranzasSinIntentos } = await import("@/lib/studio/collections/__tests__/fixtures/cobro-manual-acciones-ui");
+  return {
+    accionesCobroCobranzas: accionesCobroCobranzasSinIntentos(),
+    CobranzaDrawer: ({ receivable }: { receivable: Receivable }) => (
+      <div role="dialog" aria-label={`Detalle ${receivable.invoice.invoice_code}`} />
+    ),
+  };
+});
 vi.mock("./IdentifyPaymentDrawer", () => ({ IdentifyPaymentDrawer: () => null }));
 vi.mock("./UnidentifiedPaymentDrawer", () => ({ UnidentifiedPaymentDrawer: () => null }));
 vi.mock("./RecordatoriosDrawer", () => ({ RecordatoriosDrawer: () => null }));
@@ -42,7 +46,7 @@ const CXC = [cxc(1), cxc(2)];
 const range = { from: "2026-06-01", to: "2026-06-30" };
 
 function pintar() {
-  return render(
+  return act(async () => render(
     <CobranzasClient
       receivables={CXC}
       kpis={computeCollectionKpis([])}
@@ -50,14 +54,14 @@ function pintar() {
       unidentified={[]}
       separation={computeFundsSeparation([], range)}
     />,
-  );
+  ));
 }
 
 afterEach(cleanup);
 
 describe("CobranzasClient · «Abrir» en la fila (SDD-0603, tramo 5c)", () => {
-  it("cada fila trae «Abrir» como secundario de tabla, con nombre que dice qué abre", () => {
-    pintar();
+  it("cada fila trae «Abrir» como secundario de tabla, con nombre que dice qué abre", async () => {
+    await pintar();
     const botones = screen.getAllByRole("button", { name: /^Abrir factura / });
     expect(botones).toHaveLength(CXC.length);
     for (const [i, b] of botones.entries()) {
@@ -70,8 +74,8 @@ describe("CobranzasClient · «Abrir» en la fila (SDD-0603, tramo 5c)", () => {
     }
   });
 
-  it("la fila sale del Tab y deja de ser un botón: una sola parada por fila", () => {
-    const { container } = pintar();
+  it("la fila sale del Tab y deja de ser un botón: una sola parada por fila", async () => {
+    const { container } = await pintar();
     const fila = container.querySelector('[data-row-id="F-2026-0001"]') as HTMLElement;
     expect(fila.tabIndex).toBe(-1);
     expect(fila.getAttribute("role")).toBeNull();
@@ -80,7 +84,7 @@ describe("CobranzasClient · «Abrir» en la fila (SDD-0603, tramo 5c)", () => {
 
   it("«Abrir» abre el mismo detalle que la fila, también con teclado", async () => {
     const user = userEvent.setup();
-    pintar();
+    await pintar();
     const abrir = screen.getByRole("button", { name: "Abrir factura F-2026-0002" });
     abrir.focus();
     await user.keyboard("{Enter}");
@@ -89,13 +93,13 @@ describe("CobranzasClient · «Abrir» en la fila (SDD-0603, tramo 5c)", () => {
 
   it("clic en la fila abre lo mismo que antes", async () => {
     const user = userEvent.setup();
-    pintar();
+    await pintar();
     await user.click(screen.getByText("F-2026-0001"));
     expect(screen.getByRole("dialog", { name: "Detalle F-2026-0001" })).toBeTruthy();
   });
 
-  it("el encabezado y las filas tienen las mismas columnas", () => {
-    const { container } = pintar();
+  it("el encabezado y las filas tienen las mismas columnas", async () => {
+    const { container } = await pintar();
     const fila = container.querySelector('[data-row-id="F-2026-0001"]') as HTMLElement;
     const cabecera = screen.getByText("Factura").parentElement as HTMLElement;
     expect(fila.style.gridTemplateColumns).toBe(cabecera.style.gridTemplateColumns);

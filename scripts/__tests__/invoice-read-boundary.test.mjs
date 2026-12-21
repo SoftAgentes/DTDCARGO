@@ -9,6 +9,19 @@ import { KPI_CATALOG } from "../../lib/studio/dashboard/dashboard-catalog";
 // SDD-0357: inventario de llamadas literales, NO autorización genérica ni
 // análisis de flujo. Nuevos callers requieren revisión de su guard y su tenant.
 const BASELINE = {
+  // SDD-0720: +1 archivo y +2 lecturas. `leerPreordenes` y `leerResumenOperativo`
+  // (conteo) leen `invoices` con el admin client de la API de lectura, detrás de
+  // la llave `dtd_ro_` con scope `preorders:read` o `reports:read` (rol viewer,
+  // sin escritura ni administración). Tenant explícito de la fila de la llave;
+  // nunca se acepta del cliente. Sólo `status = 'borrador'`, `deleted_at is null`
+  // y columnas de identidad: sin montos, moneda, pagos ni líneas (facturación
+  // sigue fuera del alcance de esta cuenta).
+  "lib/studio/api-lectura/queries.ts": 2,
+  // SDD-0574 adenda: 3 lecturas acotadas (directa por shipment_id, lote por id,
+  // líneas por shipmentCode). Sesión/RLS, tenant explícito de getStudioAccess;
+  // reports + accounting/admin + moduleViewDenial(invoices) antes de consultar.
+  // No montos; dedupe por invoice.id; lectura parcial o sin permiso = no verificable.
+  "lib/studio/reports/container-coverage-queries.ts": 3,
   "app/portal/(app)/facturas/[code]/reportar/actions.ts": 1,
   "app/studio/(app)/cobranzas/actions.ts": 1,
   "app/studio/(app)/cobranzas/recibo/[code]/page.tsx": 1,
@@ -30,7 +43,9 @@ const BASELINE = {
   // SDD-0487: +1 en `lookupInvoiceBillingOptions`, que lee sólo `bill_to_kind`
   // del borrador que se edita, con el cliente de sesión bajo RLS
   // (`invoices_accounting_select`: accounting/admin del tenant).
-  "app/studio/(app)/facturacion/actions.ts": 12,
+  // Adenda propuesta SDD-0488: −1. El código y saldo del cobro manual los
+  // consulta el adaptador acotado por sesión y factura indicado más abajo.
+  "app/studio/(app)/facturacion/actions.ts": 11,
   // SDD-0496: −1. El UPDATE final de `applyReferralCredit` (paid_amount +
   // status del abono no monetario) pasó a `apply_referral_credit` (0471), que
   // toma la factura FOR UPDATE. Queda SÓLO la lectura previa de `invoiceId`
@@ -65,6 +80,11 @@ const BASELINE = {
   // pasaron a las RPC de 0467, y la anulación ya no lee la factura. Quedan las
   // dos lecturas previas del cobro y de la identificación (sólo mensajes).
   "lib/studio/collections-actions.ts": 2,
+  // Adenda propuesta SDD-0488: +1. Código y saldo vigente de una sola factura
+  // con cliente de sesión (RLS 0414) y tenant explícito. Cobranzas y Facturación
+  // aplican el gate de vista para saldo y de edición para la comprobación previa
+  // al cobro. El recibo se confirma aparte y la RPC vuelve a autorizar y validar.
+  "lib/studio/collections/cobro-manual-servidor.ts": 1,
   // SDD-0557: +1 archivo y +2 lecturas, las dos de solo lectura con el cliente
   // de SESIÓN bajo `invoices_accounting_select` (0414, accounting/admin del
   // propio tenant); nunca el admin client.
@@ -261,7 +281,10 @@ describe("SDD-0357 · frontera de lectura de facturas", () => {
     // SDD-0576: 20 → 21 por el readback de fecha persistida de Warehouse.
     // SDD-0661: 21 → 22. Entra `lib/studio/embarques-contenedores-queries.ts`.
     // SDD-0718: 22 → 24. Entran `embarques/facturar-actions.ts` y `embarques/preorden-actions.ts`.
-    expect(Object.keys(actual)).toHaveLength(24);
+    // Adenda propuesta SDD-0488: 24 → 25. Entra el adaptador del cobro manual.
+    // SDD-0574 adenda: +1 lector de cobertura por contenedor.
+    // SDD-0720: 26 → 27. Entra el lector de la API de solo lectura.
+    expect(Object.keys(actual)).toHaveLength(27);
     // El total va aparte del mapa a propósito: si alguien «arregla» el mapa
     // moviendo una llamada de un archivo a otro, el mapa vuelve a cuadrar y
     // este número no.
@@ -282,7 +305,9 @@ describe("SDD-0357 · frontera de lectura de facturas", () => {
     // SDD-0576: 45 → 46, exclusivamente issued_at ausente tras emisión real.
     // SDD-0661: 46 → 47 por `leerMontosDeContenedores` (Embarques por contenedor).
     // SDD-0718: 47 → 51, las cuatro lecturas de Embarques de arriba (1 + 3).
-    expect(Object.values(actual).reduce((sum, count) => sum + count, 0)).toBe(51);
+    // SDD-0574 adenda: +3 lecturas con sesión, tenant y guard de invoices.
+    // SDD-0720: 54 → 56, las dos lecturas de la API de solo lectura.
+    expect(Object.values(actual).reduce((sum, count) => sum + count, 0)).toBe(56);
   }, 60_000);
 
   it("reconoce llamadas literales y no confunde ejemplos o comentarios con código", () => {

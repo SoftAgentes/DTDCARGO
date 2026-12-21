@@ -159,8 +159,27 @@ el servidor comprueba cada objeto antes de aceptar el mensaje:
 3. en las fotos JPEG, PNG y WebP, se reescribe la imagen con `sharp` para quitarle los metadatos (ubicación
    GPS, modelo del teléfono). HEIC, PDF y video se guardan como llegaron (NV-4).
 
-Un objeto que no pasa se borra del depósito y el mensaje informa cuál archivo no entró. Los objetos subidos
-que nunca se confirmaron los limpia el cron a las 24 h.
+En la carpeta de revisión se elimina el objeto rechazado y se indica el motivo. Una vez trasladado a su
+ruta definitiva se conserva para el reintento. Si se pierde la respuesta al registrar los metadatos o hay
+una colisión, el servidor solo confirma un vínculo activo del portal con el mismo tenant, mensaje y ruta.
+Si no puede determinar el resultado, conserva el intento y el borrador para reintentarlo sin duplicados.
+Una lectura fallida de mensaje, metadatos u objeto no equivale a ausencia ni rechazo del archivo.
+La respuesta repetida debe coincidir en mensaje e hilo antes de completar el texto o registrar adjuntos.
+Si el texto no puede confirmarse se mantiene el mismo intento sin generar un mensaje alternativo.
+
+Una respuesta sin texto ni archivos confirmados no se anuncia como enviada. El historial oculta esa reserva
+al presentar el tramo, sin alterar la paginación. Un error de lectura de archivos sigue mostrándose.
+La acción no borra el mensaje por un conteo local ni revierte el hilo, porque un reintento concurrente
+puede haber registrado un archivo. La 0574 puede haber reabierto ya el caso y marcado el hilo sin leer.
+La limpieza de reservas y objetos huérfanos corresponde a la purga diferida de la 0576 tras 24 h,
+con revalidación de los vínculos. Debe estar disponible antes de activar el interruptor.
+
+La purga elige un lote por fecha e ID. Bloquea primero los hilos con candidatos entrantes,
+en orden de ID, y después los mensajes. Una sentencia posterior vuelve a comprobar que sigan
+vacíos y respeta los mensajes nuevos al contar los no leídos. Si el registro tardío confirma
+antes, se conservan mensaje y adjunto. Si la purga confirma primero, el registro de Chatwoot
+devuelve `sin_mensaje`. El cierre del sistema no cuenta como respuesta del equipo al revisar
+los no leídos. La purga tampoco recalcula la fecha de actividad del hilo a partir del cierre.
 
 **Lectura.** Enlaces firmados de 5 minutos, generados en el servidor después de comprobar que el hilo es del
 cliente de la sesión. Las fotos se ven en el hilo; el PDF y el video se abren o descargan.
@@ -267,6 +286,15 @@ Políticas que aplican: FRM-01 y ERR-01 (formulario y errores), PRG-01 (progreso
 A11Y-01, MP-01 (no perder el borrador: SDD-0599, un reintento no duplica el caso ni los archivos). Antes de
 la UI: `BRAND.md` y `/ui-check`.
 
+**Lectura acotada del historial (corrección de PR C #871).** El detalle abre los 50 mensajes
+más recientes en orden cronológico. Cada lectura pide hasta 51 filas (una es testigo de más
+historial); «Ver mensajes anteriores» usa un cursor estricto `(sent_at, id)` y «Ver mensajes
+recientes» vuelve al tramo actual. El ID desempata fechas iguales, sin redondear los
+microsegundos. Cada navegación vuelve a comprobar el caso contra la sesión. Un error de
+metadatos conserva todos los mensajes del tramo, incluido uno de solo archivo, con un aviso
+y «Volver a cargar»; no presenta nombres ni enlaces sin consultar sus filas. Los mensajes
+sin texto cuyos archivos siguen registrándose conservan su lugar con un estado pendiente.
+
 ### 4.8 Con el interruptor apagado
 
 `soporte_casos` apagado: todo queda como hoy (chat abierto, casos sin hilo, nota de adjunto de la 0586).
@@ -362,6 +390,16 @@ sola vez. En ingeniería se parte en PR en serie, todas con el interruptor apaga
 
 La migración en producción y encender `soporte_casos` piden el OK nominal de Sam, cada uno.
 
+### Cierre del registro de la PR B
+
+La 0574 quedó aplicada el 16 de diciembre de 2026 a las 15:25:58 UTC y la PR
+#865 se integró a las 15:26:06 UTC. La versión del ledger es
+`20261216152558`. La identidad exacta del archivo es MD5
+`c4d54fb225d3271ccd9051d7b25cffbf` y 62.072 bytes. La lectura del cierre devolvió
+una fila. El encendido de `soporte_casos` conserva sus condiciones de la PR E.
+
+[Registro de verificación del sello 0574](../../../.agents/handoffs/0719-sello-0574-20261216.md).
+
 ## 8. Aceptación
 
 1. Con `soporte_casos` apagado, ninguna pantalla ni respuesta cambia respecto de `main`.
@@ -399,7 +437,11 @@ Solo estas rutas cambian. Cualquier otra se agrega aquí antes de tocarla.
 - `lib/studio/feature-flags*` (catálogo del interruptor)
 - `app/studio/(app)/admin/feature-flags/_components/FeatureFlagsClient.tsx` y sus pruebas (`efecto-base.test.tsx`,
   `feature-flags-catalog.test.ts`): la tarjeta del interruptor dice qué cambia (PR B, revisión de la #865)
-- `supabase/migrations-baseline.json` (la espera de la migración)
+- `supabase/migrations/0576_soporte_casos_puente.sql`, `supabase/tests/0576_soporte_casos_puente.test.sql`,
+  `supabase/tests/0576_soporte_casos_puente_carrera.test.sql` y
+  `lib/portal/soporte-casos/__tests__/soporte-casos-puente.migration.test.ts` (PR D, purga concurrente)
+- `supabase/migrations-baseline.json` (la espera de la migración y su retiro)
+- `supabase/migrations.lock.json` (sello de la 0574)
 - `supabase/pending-migration-symbol-declarations.json` (el gate de símbolos lo exige, PR C)
 - Los handoffs de cada PR: `.agents/handoffs/0719-*.md`
 - `scripts/chatwoot/` (macro «Cerrar caso (portal)»)

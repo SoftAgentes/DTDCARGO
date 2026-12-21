@@ -1,5 +1,5 @@
 /**
- * SDD-0720 - lecturas y escrituras del plan manual de seguimiento.
+ * SDD-0721 - lecturas y escrituras del plan manual de seguimiento.
  * Las funciones reciben el cliente Supabase; RLS filtra por tenant en Studio.
  */
 import type { SupabaseClient } from "@supabase/supabase-js";

@@ -295,7 +295,7 @@ describe("Detalle de un envío (SDD-0514)", () => {
     const tarjeta = seguimiento.parentElement!;
     expect(within(tarjeta).getByText("En bodega")).toBeInTheDocument();
     expect(within(tarjeta).getByText(fechaHito)).toBeInTheDocument();
-    // SDD-0720: el cliente ve sus hitos, nunca el buque ni el contenedor.
+    // SDD-0721: el cliente ve sus hitos, nunca el buque ni el contenedor.
     expect(screen.queryByText(/COSCO FORTUNE/)).toBeNull();
     expect(screen.queryByText(/COSU1234567/)).toBeNull();
   });

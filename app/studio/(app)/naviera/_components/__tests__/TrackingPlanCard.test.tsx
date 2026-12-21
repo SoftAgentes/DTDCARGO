@@ -8,7 +8,7 @@ vi.mock("../../tracking-plan-actions", () => ({
 
 import { TrackingPlanCard } from "../TrackingPlanCard";
 
-describe("SDD-0720 · TrackingPlanCard", () => {
+describe("SDD-0721 · TrackingPlanCard", () => {
   it("muestra la planificación guardada y su vista previa", () => {
     render(
       <TrackingPlanCard

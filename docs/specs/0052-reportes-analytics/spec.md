@@ -21,6 +21,20 @@ confidencialidad: interno
 
 ## 1. Resumen en una línea
 
+### Corrección acotada · CSV del Constructor (2026-12-17)
+
+La columna monetaria de `buildReportCsv` conserva centavos con dos decimales y punto decimal para intercambio numérico CSV: 10,49 → `10.49`, 40,51 → `40.51`, 10,00 → `10.00` y 0,00 conocido → `0.00`. Aplica a suma y promedio monetario; no añade métricas al catálogo. Sustituye, solo en esa columna, la conservación histórica de enteros documentada en SDD-0572, precisión F5. No modifica conversiones ni agregación.
+
+Aceptación: suma de 10,49 y 40,51 exporta `51.00`; promedio exporta `25.50`; el promedio monetario incompleto sigue vacío, suma parcial conserva el subtotal conocido, los grupos desconocidos quedan vacíos y el cero válido sigue numérico. Encabezados, subtotal conocido, estado, documentos sin tasa, conteos enteros, promedio físico y escape CSV conservan su contrato. Se auditan los CSV fijos sin ampliar el cambio a pantallas ni cálculos ajenos.
+
+Allowlist exacta de esta corrección:
+
+- `lib/studio/reports/builder-types.ts`
+- `lib/studio/reports/__tests__/builder.test.ts`
+- `lib/studio/export/__tests__/csv-numero-de-maquina.test.ts`
+- `docs/specs/0052-reportes-analytics/spec.md`
+- `.agents/handoffs/2026-12-17-reportes-centavos.md`
+
 Dashboard de reportes en 2 niveles (categoría → reporte) sobre datos reales del ERP, **sin tablas
 nuevas**: Slice A cubre la categoría **Operacionales** (Overview · Rutas · Navieras · Servicios)
 anclada a `shipments` + `invoices` + naviera.

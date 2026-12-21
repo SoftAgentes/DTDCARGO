@@ -111,7 +111,7 @@ export function NavieraClient({
   /** Dónde quedó cada caja dentro de cada contenedor (SDD-0152 → 0155). */
   stuffingByConsolidation?: Record<string, StuffedBox[]>;
   plansByConsolidation?: Record<string, ConsolidationPlan>;
-  /** SDD-0720: plan manual de seguimiento por consolidado. */
+  /** SDD-0721: plan manual de seguimiento por consolidado. */
   trackingPlansByConsolidation?: Record<string, TrackingPlanWithMeta>;
   /**
    * SDD-0531: el usuario no puede ver nombres de clientes (región China). Los
@@ -1210,7 +1210,7 @@ function ContainerDetail({
       {/* SDD-0530 · qué pasó con los envíos al zarpar o arribar. */}
       {ultimoAvance && <AvanceContenedorResumen resumen={ultimoAvance} />}
 
-      {/* SDD-0720: plan manual editable por cualquier empleado del Studio. */}
+      {/* SDD-0721: plan manual editable por cualquier empleado del Studio. */}
       <TrackingPlanCard
         consolidationId={c.id}
         consolidationRef={c.ref}

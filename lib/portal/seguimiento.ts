@@ -76,11 +76,11 @@ export function groupTrackByContainer(
   const groups: TrackGroup[] = [];
 
   for (const [, items] of byConsolidation) {
-    // SDD-0720: el grupo se identifica con el primer envío propio, no con el
+    // SDD-0721: el grupo se identifica con el primer envío propio, no con el
     // contenedor; nunca muestra su número ni su referencia al cliente.
     const c = consolidationByShipment[items[0].id];
     groups.push({
-      // SDD-0720: no mandamos el id de la consolidacion al navegador.
+      // SDD-0721: no mandamos el id de la consolidacion al navegador.
       key: `carga:${items[0].id}`,
       kind: items.length > 1 ? "consolidado" : "solo",
       label: items.length > 1 ? "Tu carga" : items[0].code,

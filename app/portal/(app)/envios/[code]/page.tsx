@@ -95,7 +95,7 @@ export default async function PortalShipmentDetailPage({ params }: Props) {
     shipment.id,
   );
 
-  // SDD-0720: la cadena naviera se usa solo en el servidor para calcular la
+  // SDD-0721: la cadena naviera se usa solo en el servidor para calcular la
   // estimacion; nunca se pasa al cliente. El cliente no recibe contenedor,
   // sello, buque, viaje, BL ni booking. Si el contenedor tiene un plan manual
   // publicado, sus fechas mandan sobre la estimacion anterior.

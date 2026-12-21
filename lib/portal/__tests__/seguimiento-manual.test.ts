@@ -13,7 +13,7 @@ const plan: TrackingPlan = {
   published: true,
 };
 
-describe("SDD-0720 · seguimiento del cliente desde el plan manual", () => {
+describe("SDD-0721 · seguimiento del cliente desde el plan manual", () => {
   it("publica fechas del plan para un envío en tránsito sin exponer identificadores", () => {
     const r = estimarSeguimientoManual({
       plan,

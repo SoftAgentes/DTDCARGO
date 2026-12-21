@@ -64,7 +64,8 @@ export const SUPPLIER_TYPE_OPTIONS: {
   { value: "otro", label: "Otro" },
 ];
 
-export function supplierTypeLabel(type: string): string {
+export function supplierTypeLabel(type: string, country?: string): string {
+  if (type === "otro" && country?.trim().toUpperCase() === "VE") return "Proveedor nacional";
   return (
     SUPPLIER_TYPE_OPTIONS.find((o) => o.value === type)?.label ?? type
   );
@@ -128,13 +129,18 @@ export type SupplierActionState = {
   supplierCode?: string;
 };
 
+/** Compara identificadores del catálogo conservando el texto de la ficha. */
+export function normalizeSupplierTaxId(value: string | null): string {
+  return (value ?? "").toUpperCase().replace(/[\s.-]/g, "");
+}
+
 const VALID_SUPPLIER_TYPES = new Set<string>(SUPPLIER_TYPES);
 const VALID_CURRENCIES = new Set<string>(["USD", "VES", "USDT", "CNY"]);
 
 /**
  * Validación manual del input de proveedor (sin zod, patrón del repo).
  *  - name requerido.
- *  - type normaliza a 'proveedor_cn' si desconocido.
+ *  - type queda como 'otro' en VE o 'proveedor_cn' en otros países si se omitió.
  *  - defaultCurrency normaliza a 'USD' si desconocida.
  */
 export function validateSupplierInput(input: Partial<SupplierInput>): {
@@ -146,17 +152,17 @@ export function validateSupplierInput(input: Partial<SupplierInput>): {
   const name = (input.name ?? "").trim();
   if (!name) errors.name = "Indica el nombre del proveedor.";
 
+  const countryInput = (input.country ?? "").trim();
+  const country = countryInput.toUpperCase() === "VE" ? "VE" : countryInput || "CN";
   const type: SupplierType = VALID_SUPPLIER_TYPES.has(input.type ?? "")
     ? (input.type as SupplierType)
-    : "proveedor_cn";
+    : country === "VE" ? "otro" : "proveedor_cn";
 
   const defaultCurrency: InvoiceCurrency = VALID_CURRENCIES.has(
     input.defaultCurrency ?? "",
   )
     ? (input.defaultCurrency as InvoiceCurrency)
     : "USD";
-
-  const country = (input.country ?? "").trim() || "CN";
 
   if (Object.keys(errors).length > 0) {
     return { fieldErrors: errors };
@@ -234,6 +240,8 @@ export type SupplierBill = {
   id: string;
   tenant_id: string;
   bill_code: string;
+  /** SDD-0071 §15. El contexto definitivo se comprueba por RPC. */
+  purchase_order_id?: string | null;
   supplier_id: string;
   supplier_name: string;
   concept: string | null;

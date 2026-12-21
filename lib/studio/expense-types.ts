@@ -14,7 +14,10 @@ import { t, type I18nKey, type Locale } from "@/lib/i18n";
 export type ExpenseCurrency = "USD" | "VES" | "CNY";
 
 /** shipment=gasto de un contenedor/embarque · external=overhead oficina/bodega CN. */
-export type ExpenseScope = "shipment" | "external";
+/** Valor del filtro web cuando el embarque no está en una consolidación vigente. */
+export const EXPENSE_WITHOUT_CONTAINER = "sin-contenedor";
+
+export type ExpenseScope = "shipment" | "container" | "external";
 
 export type ExpenseCategory =
   // shipment-bound · gastos de viaje del personal
@@ -53,6 +56,8 @@ export type Expense = {
   scope: ExpenseScope;
   method: ExpenseMethod;
   shipment_id: string | null;
+  expense_consolidation_id?: string | null;
+  expense_client_id?: string | null;
   note: string | null;
   location: string | null;
   billable: boolean;
@@ -97,6 +102,7 @@ export const EXTERNAL_CATEGORIES: ExpenseCategory[] = [
 
 export const CATEGORIES_BY_SCOPE: Record<ExpenseScope, ExpenseCategory[]> = {
   shipment: SHIPMENT_CATEGORIES,
+  container: ["op_local_transport", "aduana", "op_customs_local", "otro"],
   external: EXTERNAL_CATEGORIES,
 };
 
@@ -287,13 +293,15 @@ export type CreateExpenseInput = {
   scope: ExpenseScope;
   method: ExpenseMethod;
   shipment_id: string | null;
+  expense_consolidation_id?: string | null;
+  expense_client_id?: string | null;
   note: string | null;
   location: string | null;
   billable: boolean;
 };
 
 const VALID_CURRENCIES: ExpenseCurrency[] = ["USD", "VES", "CNY"];
-const VALID_SCOPES: ExpenseScope[] = ["shipment", "external"];
+const VALID_SCOPES: ExpenseScope[] = ["shipment", "container", "external"];
 const ALL_CATEGORIES: ExpenseCategory[] = [
   ...SHIPMENT_CATEGORIES,
   "op_rent",
@@ -343,7 +351,15 @@ export function validateExpenseInput(
 
   // scope=shipment requiere shipment_id (matchea el CHECK de la DB).
   if (scope === "shipment" && !input.shipment_id) {
-    errors.shipment_id = "Elige el contenedor (embarque) del gasto.";
+    errors.shipment_id = "Elige el embarque del gasto.";
+  }
+
+  if (scope === "container") {
+    if (!input.expense_consolidation_id) errors.expense_consolidation_id = "Elige el contenedor del gasto.";
+    if (input.shipment_id) errors.shipment_id = "Un gasto general del contenedor no lleva embarque.";
+    if (input.billable) errors.billable = "La atribución del gasto no registra un cobro.";
+  } else if (input.expense_consolidation_id || input.expense_client_id) {
+    errors.scope = "El destino de contenedor solo aplica al gasto general.";
   }
 
   if (!input.method || !VALID_METHODS.includes(input.method)) {
@@ -382,6 +398,10 @@ export function validateExpenseInput(
       scope,
       method: input.method!,
       shipment_id: scope === "shipment" ? input.shipment_id || null : null,
+      ...(scope === "container" ? {
+        expense_consolidation_id: input.expense_consolidation_id!,
+        expense_client_id: input.expense_client_id || null,
+      } : {}),
       note: input.note?.trim() || null,
       location: input.location?.trim() || null,
       billable: !!input.billable,

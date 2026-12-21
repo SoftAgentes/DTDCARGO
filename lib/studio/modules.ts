@@ -39,7 +39,7 @@ export interface ModuleDef {
   /**
    * Sub-grupo anidado (cluster) dentro de su `group`. Clave de `PARENTS`. NO
    * cambia routing ni RBAC — solo la presentación: el sidebar agrupa estos
-   * módulos bajo un header colapsable indentado (patrón Norte). Los hijos siguen
+   * módulos bajo un encabezado. Los hijos siguen
    * siendo módulos normales. Vacío = ítem suelto (hoja).
    */
   parent?: string;
@@ -70,14 +70,16 @@ export const GROUP_LABEL_KEYS: Record<Group, I18nKey> = {
 
 /**
  * Sub-grupos anidados (parents) dentro de un `group`. Portado del Norte vigente
- * (`docs/design/studio/_norte/erp/shell.jsx`, registro `PARENTS`). El header es
- * un toggle no-navegable que colapsa/expande a sus hijos; no toca routing.
+ * (`docs/design/studio/_norte/erp/shell.jsx`, registro `PARENTS`). El encabezado
+ * puede ser fijo o colapsable; ambos conservan las rutas.
  */
 export interface ParentDef {
   id: string;
   label: string;
   labelKey?: I18nKey;
   icon: IconName;
+  /** El menú abierto muestra todos los hijos bajo un encabezado fijo. */
+  siempreAbierto?: true;
 }
 
 export const PARENTS: Record<string, ParentDef> = {
@@ -92,6 +94,41 @@ export const PARENTS: Record<string, ParentDef> = {
     label: "Despacho",
     labelKey: "chrome.sidebar.cluster_despacho",
     icon: "truck",
+  },
+  facturacionCobro: {
+    id: "facturacionCobro",
+    label: "Facturación y cobro",
+    labelKey: "chrome.sidebar.finance.billing",
+    icon: "invoice",
+    siempreAbierto: true,
+  },
+  gastosCaja: {
+    id: "gastosCaja",
+    label: "Gastos y caja",
+    labelKey: "chrome.sidebar.finance.cash",
+    icon: "calc",
+    siempreAbierto: true,
+  },
+  contabilidadFiscal: {
+    id: "contabilidadFiscal",
+    label: "Contabilidad y fiscal",
+    labelKey: "chrome.sidebar.finance.accounting",
+    icon: "doc",
+    siempreAbierto: true,
+  },
+  analisisFinanciero: {
+    id: "analisisFinanciero",
+    label: "Análisis",
+    labelKey: "chrome.sidebar.finance.analysis",
+    icon: "chart",
+    siempreAbierto: true,
+  },
+  finanzasPersonal: {
+    id: "finanzasPersonal",
+    label: "Personal",
+    labelKey: "chrome.sidebar.finance.payroll",
+    icon: "users",
+    siempreAbierto: true,
   },
 };
 
@@ -154,23 +191,19 @@ export const MODULES: ModuleDef[] = [
   { id: "club", group: "COMERCIAL", label: "Club DTD", icon: "users", slug: "/studio/club" },
   { id: "academia", group: "COMERCIAL", label: "Academia · Formación", icon: "star", slug: "/studio/academia" },
 
-  // ─── FINANZAS · dashboard → dinero diario → libros → análisis → admin ─
-  { id: "direccion", group: "FINANZAS", label: "Dirección", icon: "chart", slug: "/studio/direccion", adminOnly: true },
-  // Dinero diario (AR/AP/caja)
-  { id: "invoices", group: "FINANZAS", label: "Facturación", labelKey: "chrome.sidebar.invoices", icon: "invoice", slug: "/studio/facturacion" },
-  { id: "collections", group: "FINANZAS", label: "Cobranzas", icon: "invoice", slug: "/studio/cobranzas" },
-  { id: "expenses", group: "FINANZAS", label: "Gastos", labelKey: "chrome.sidebar.expenses", icon: "calc", slug: "/studio/gastos" },
-  { id: "treasury", group: "FINANZAS", label: "Tesorería", icon: "calc", slug: "/studio/tesoreria" },
-  // Libros / fiscal
-  { id: "accounting", group: "FINANZAS", label: "Contabilidad", icon: "calc", slug: "/studio/contabilidad" },
-  { id: "fiscal", group: "FINANZAS", label: "Fiscal · SENIAT", icon: "doc", slug: "/studio/fiscal" },
-  // Análisis
-  { id: "costing", group: "FINANZAS", label: "Costing & Margen", labelKey: "chrome.sidebar.costing", icon: "star", slug: "/studio/costing" },
-  { id: "reports", group: "FINANZAS", label: "Reportes", labelKey: "chrome.sidebar.reports", icon: "chart", slug: "/studio/reportes" },
-  // Personas + admin-only (menos frecuente / sensible)
-  { id: "nomina", group: "FINANZAS", label: "Nómina · RRHH", icon: "users", slug: "/studio/nomina" },
-  { id: "renditions", group: "FINANZAS", label: "Rendiciones", icon: "doc", slug: "/studio/rendiciones", adminOnly: true },
-  { id: "financiero-china", group: "FINANZAS", label: "Financiero China", icon: "cn", slug: "/studio/financiero-china", adminOnly: true },
+  // ─── FINANZAS · flujo de cobro, caja, libros, análisis y nómina ─
+  { id: "invoices", group: "FINANZAS", label: "Facturación", labelKey: "chrome.sidebar.invoices", icon: "invoice", slug: "/studio/facturacion", parent: "facturacionCobro" },
+  { id: "collections", group: "FINANZAS", label: "Cobranzas", icon: "invoice", slug: "/studio/cobranzas", parent: "facturacionCobro" },
+  { id: "expenses", group: "FINANZAS", label: "Gastos", labelKey: "chrome.sidebar.expenses", icon: "calc", slug: "/studio/gastos", parent: "gastosCaja" },
+  { id: "treasury", group: "FINANZAS", label: "Tesorería", icon: "calc", slug: "/studio/tesoreria", parent: "gastosCaja" },
+  { id: "renditions", group: "FINANZAS", label: "Rendiciones", icon: "doc", slug: "/studio/rendiciones", adminOnly: true, parent: "gastosCaja" },
+  { id: "financiero-china", group: "FINANZAS", label: "Financiero China", icon: "cn", slug: "/studio/financiero-china", adminOnly: true, parent: "gastosCaja" },
+  { id: "accounting", group: "FINANZAS", label: "Contabilidad", icon: "calc", slug: "/studio/contabilidad", parent: "contabilidadFiscal" },
+  { id: "fiscal", group: "FINANZAS", label: "Fiscal · SENIAT", icon: "doc", slug: "/studio/fiscal", parent: "contabilidadFiscal" },
+  { id: "direccion", group: "FINANZAS", label: "Dirección", icon: "chart", slug: "/studio/direccion", adminOnly: true, parent: "analisisFinanciero" },
+  { id: "costing", group: "FINANZAS", label: "Costing & Margen", labelKey: "chrome.sidebar.costing", icon: "star", slug: "/studio/costing", parent: "analisisFinanciero" },
+  { id: "reports", group: "FINANZAS", label: "Reportes", labelKey: "chrome.sidebar.reports", icon: "chart", slug: "/studio/reportes", parent: "analisisFinanciero" },
+  { id: "nomina", group: "FINANZAS", label: "Nómina · RRHH", icon: "users", slug: "/studio/nomina", parent: "finanzasPersonal" },
 
   // ─── MARKETING ───────────────────────────────────────────────
   { id: "marketing", group: "MARKETING", label: "Marketing", icon: "spark", slug: "/studio/marketing" },

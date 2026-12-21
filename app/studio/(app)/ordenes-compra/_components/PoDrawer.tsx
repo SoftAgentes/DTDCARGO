@@ -14,6 +14,7 @@
 
 import { fmtUsd } from "@/lib/money";
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Icon } from "@/app/studio/_components/icons";
 import { ActionButton } from "@/app/studio/_components/ui/ActionButton";
@@ -39,13 +40,12 @@ import {
 } from "@/lib/studio/purchase-orders/types";
 import {
   createPurchaseOrder,
-  receivePurchaseOrder,
   setPurchaseOrderStatus,
 } from "../actions";
 import type { SupplierCnOption } from "./OrdenesCompraClient";
-
-/** Cuenta (subset para el select de gasto). */
-export type AccountOption = { id: string; code: string; name: string };
+import { ReceiveForm, type AccountOption, type FinancialSupplierOption } from "./ReceiveForm";
+import { PendingPurchasePosting } from "./PendingPurchasePosting";
+import type { PurchaseBillPostingState } from "@/lib/studio/purchase-orders/posting-queries";
 
 
 // ── Detalle de la OC ───────────────────────────────────────────
@@ -55,18 +55,27 @@ export function PoDrawer({
   items,
   supplierCnName,
   expenseAccounts,
+  canCreatePayable,
+  canViewTreasury = false,
+  financialSuppliers,
+  postingState,
   onClose,
 }: {
   po: PurchaseOrder;
   items: PurchaseOrderItem[];
   supplierCnName: string | null;
   expenseAccounts: AccountOption[];
+  canCreatePayable: boolean;
+  canViewTreasury?: boolean;
+  financialSuppliers: FinancialSupplierOption[] | null;
+  postingState?: PurchaseBillPostingState;
   onClose: () => void;
 }) {
   const router = useRouter();
   const toast = useToast();
   const [error, setError] = useState<string | null>(null);
   const [showReceive, setShowReceive] = useState(false);
+  const [receivePending, setReceivePending] = useState(false);
   const [cancelOpen, setCancelOpen] = useState(false);
   const [cancelPending, setCancelPending] = useState(false);
   const [cancelError, setCancelError] = useState<string | undefined>();
@@ -77,7 +86,8 @@ export function PoDrawer({
     ? po.supplier_name
     : supplierCnName ?? "Sin proveedor";
 
-  const receivable = canReceive(po);
+  const receivable = canCreatePayable && canReceive(po);
+  const legacyWithoutBill = po.status === "facturada" && !po.bill_id;
   // Próximas transiciones manuales disponibles (excluye 'facturada', la pone el motor).
   const NEXT_STATES: PurchaseOrderStatus[] = [
     "confirmada",
@@ -92,7 +102,7 @@ export function PoDrawer({
       title={po.purchase_order_code}
       subtitle={`${provName} · costo ${fmtUsd(po.total_cost_usd)}`}
       onClose={onClose}
-      pending={false}
+      pending={receivePending}
       width={660}
     >
       <div
@@ -105,9 +115,9 @@ export function PoDrawer({
           gap: 18,
         }}
       >
-        {error && (
-          <Aviso tono="error" compacto>
-            {error}
+        {(error || legacyWithoutBill) && (
+          <Aviso tono={error ? "error" : "atencion"} titulo={error ? undefined : "Revisión de legado"} compacto>
+            {error ?? "La orden figura facturada sin una cuenta por pagar vinculada. Revisa su historial."}
           </Aviso>
         )}
 
@@ -149,6 +159,9 @@ export function PoDrawer({
         </div>
 
         {/* Recibir → Bill */}
+        {postingState === "pending" && canCreatePayable && po.bill_id && (
+          <PendingPurchasePosting orderId={po.id} billId={po.bill_id} onDone={refresh} />
+        )}
         {receivable &&
           (!showReceive ? (
             <button
@@ -164,12 +177,19 @@ export function PoDrawer({
             <ReceiveForm
               po={po}
               expenseAccounts={expenseAccounts}
+              financialSuppliers={financialSuppliers}
+              pending={receivePending}
+              onPendingChange={setReceivePending}
               onCancel={() => setShowReceive(false)}
-              onError={setError}
-              onDone={(billCode) => {
-                toast.success(
-                  `Compra ${po.purchase_order_code} recibida · cuenta por pagar ${billCode ?? ""} generada`,
-                );
+              onDone={(receipt) => {
+                const message = receipt.result === "created"
+                  ? `Cuenta por pagar ${receipt.billCode} vinculada a ${po.purchase_order_code}.`
+                  : `La compra ${po.purchase_order_code} ya tiene la cuenta por pagar ${receipt.billCode} vinculada.`;
+                if (receipt.posting.outcome === "pending") {
+                  toast.info(`${message} Causación pendiente. ${receipt.posting.message}`);
+                } else {
+                  toast.success(message);
+                }
                 setShowReceive(false);
                 onClose();
                 refresh();
@@ -189,11 +209,19 @@ export function PoDrawer({
             />
             <Field
               label="Cuenta por pagar"
-              value={po.bill_id ? "Generada" : "—"}
+              value={po.bill_id ? "Vinculada" : "—"}
             />
+            {postingState === "linked" && <Field label="Asiento de causación" value="Vinculado" />}
+            {postingState === "review" && <Field label="Asiento de causación" value="Requiere revisión" />}
             <Field label="Cliente" value={po.client_markbox ?? "—"} mono />
             <Field label="Proveedor" value={provName} />
           </div>
+          {canViewTreasury && po.bill_origin_ready && po.bill_id && (
+            <Link href={`/studio/tesoreria?tab=previos&cxp=${encodeURIComponent(po.bill_id)}`}
+              className="studio-btn studio-btn-ghost studio-btn-sm" style={{ marginTop: "var(--s-3)" }}>
+              Ver pagos previos en Tesorería
+            </Link>
+          )}
           {po.notes && (
             <div
               style={{
@@ -300,6 +328,7 @@ export function PoDrawer({
                   key={to}
                   type="button"
                   className="studio-btn studio-btn-danger studio-btn-sm"
+                  disabled={receivePending}
                   onClick={() => {
                     setCancelError(undefined);
                     setCancelOpen(true);
@@ -320,6 +349,7 @@ export function PoDrawer({
                         : "Cerrar"
                   }
                   loadingLabel="Cambiando…"
+                  disabled={receivePending}
                   successLabel={null}
                   onAction={async () => {
                     setError(null);
@@ -370,137 +400,6 @@ export function PoDrawer({
         }}
       />
     </DrawerShell>
-  );
-}
-
-// ── Form de recepción → Bill ───────────────────────────────────
-
-function ReceiveForm({
-  po,
-  expenseAccounts,
-  onCancel,
-  onError,
-  onDone,
-}: {
-  po: PurchaseOrder;
-  expenseAccounts: AccountOption[];
-  onCancel: () => void;
-  onError: (m: string) => void;
-  onDone: (billCode: string | undefined) => void;
-}) {
-  const today = new Date().toISOString().slice(0, 10);
-  // Default a la 1ª cuenta COGS (code 5.*); si no hay, la 1ª disponible.
-  const defaultAccount =
-    expenseAccounts.find((a) => a.code.startsWith("5."))?.id ??
-    expenseAccounts[0]?.id ??
-    "";
-  const [expenseAccountId, setExpenseAccountId] = useState<string>(defaultAccount);
-  const [dueDate, setDueDate] = useState<string>(today);
-
-  const noAccounts = expenseAccounts.length === 0;
-  const valid = !!expenseAccountId && !noAccounts;
-
-  return (
-    <div
-      style={{
-        padding: "16px 16px 14px",
-        borderRadius: "var(--r-md)",
-        border: "1px solid var(--border)",
-        background: "var(--bg-elevated)",
-        display: "flex",
-        flexDirection: "column",
-        gap: "var(--s-3)",
-      }}
-    >
-      <div className="studio-eyebrow">
-        Recibir mercancía · cuenta por pagar
-      </div>
-      <p
-        style={{
-          font: "500 11.5px/1.5 var(--f-sans)",
-          color: "var(--ink-soft)",
-          margin: 0,
-        }}
-      >
-        Genera la cuenta por pagar (Bill) en Tesorería por {fmtUsd(po.total_cost_usd)} — lo que DTD le debe al proveedor. Elige la
-        cuenta de costo donde se imputa la compra.
-      </p>
-
-      <div>
-        <label className="studio-label" htmlFor="po-rec-account">
-          Cuenta de costo / gasto a imputar
-        </label>
-        {noAccounts ? (
-          <p
-            style={{
-              font: "500 11.5px/1.4 var(--f-sans)",
-              color: "var(--warning)",
-              margin: "var(--s-1) 0 0",
-            }}
-          >
-            No hay cuentas de costo/gasto en el plan. Siembra el plan en
-            Contabilidad para generar la cuenta por pagar con asiento.
-          </p>
-        ) : (
-          <select
-            id="po-rec-account"
-            className="studio-input"
-            value={expenseAccountId}
-            onChange={(e) => setExpenseAccountId(e.target.value)}
-          >
-            {expenseAccounts.map((a) => (
-              <option key={a.id} value={a.id}>
-                {a.code} · {a.name}
-              </option>
-            ))}
-          </select>
-        )}
-      </div>
-
-      <div>
-        <label className="studio-label" htmlFor="po-rec-due">
-          Vencimiento de la cuenta por pagar
-        </label>
-        <input
-          id="po-rec-due"
-          type="date"
-          className="studio-input studio-input-mono"
-          value={dueDate}
-          onChange={(e) => setDueDate(e.target.value)}
-        />
-      </div>
-
-      <div style={{ display: "flex", justifyContent: "flex-end", gap: 10 }}>
-        <button
-          type="button"
-          className="studio-btn studio-btn-ghost studio-btn-sm"
-          onClick={onCancel}
-        >
-          Cancelar
-        </button>
-        <ActionButton
-          variant="primary"
-          size="sm"
-          idleLabel="Recibir y generar cuenta por pagar"
-          loadingLabel="Generando…"
-          successLabel="Cuenta por pagar generada"
-          idleIcon={Icon.check(13)}
-          successIcon={Icon.check(13)}
-          disabled={!valid}
-          onAction={async () => {
-            onError("");
-            const r = await receivePurchaseOrder(po.id, {
-              expenseAccountId,
-              dueDate,
-            });
-            if (r.error) return { error: r.error };
-            onDone(r.billCode);
-            return undefined;
-          }}
-          onError={onError}
-        />
-      </div>
-    </div>
   );
 }
 

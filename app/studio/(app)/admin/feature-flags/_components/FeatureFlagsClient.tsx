@@ -12,6 +12,7 @@
 import { useActionState, useEffect, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
+  FEATURE_FLAG_BASE_NOTE,
   FEATURE_FLAG_EFFECT,
   FEATURE_FLAG_KEYS,
   FEATURE_FLAG_LABELS,
@@ -209,6 +210,13 @@ function FlagCard({
               lo respeta la app móvil
             </strong>{" "}
             — el Studio no lo consulta.
+          </>
+        ) : efecto === "base" ? (
+          <>
+            <strong style={{ color: "var(--ink)" }}>
+              Cambia lo que hace la base de datos
+            </strong>{" "}
+            — no tiene pantalla propia. {FEATURE_FLAG_BASE_NOTE[flagKey]}
           </>
         ) : efecto === "servidor" ? (
           <>
