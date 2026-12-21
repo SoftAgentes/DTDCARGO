@@ -61,6 +61,18 @@ y venta cuando transporta un tercero), comentario extra y venta sin precio estab
   (este último con el inventario actualizado a 95 archivos y 534 acciones).
 - PASÓ `pnpm typecheck` y `pnpm eslint` de los archivos tocados.
 - PASÓ `pnpm docs:check`, `pnpm sdd:check`, `pnpm governance:check`.
-- `pnpm verify`: ver el resultado final registrado en la conversación de la sesión.
+- `pnpm verify` completo: FALLÓ en dos pasos por carga de la máquina, sin relación con el
+  cambio. `harness`: falló la prueba de tiempo `scripts/tests/verify-watchdog.node.mjs`
+  («una salida que gotea sin terminar se corta por el límite total»); repetida sola dio
+  15/15 PASÓ. `test`: timeouts en `oficina-despachador`, `oficina-paso3b`,
+  `solo-superadmin-crea-admin`, `correo-comprobacion` y `cobro-manual-perfil`; repetidas
+  solas dieron PASÓ. Quedó una de `crm-carga-kommo.migration.test.ts` que falla porque
+  `bash` en esta máquina es el stub de WindowsApps (status 127), ajeno al cambio.
+- Pasos de verify comprobados por separado: lint, rsc-boundary, typecheck, edge-functions,
+  docs:check, numbering, feature-constants, components:check y governance:check PASÓ.
+  `pending-migration-symbols` OK con la espera declarada en
+  `pending-migration-symbol-declarations.json`. `migrations-applied` SKIP (sin credenciales
+  en el worktree). `sql-tests` y `schema-rebuild` SKIP (Docker no disponible). `build` PASÓ.
+  `e2e` y `/ui-check`: NO EJECUTADO en esta sesión (sin entorno e2e y skill no disponible).
 - Producción: lecturas y los cinco INSERT verificados con su lectura de vuelta. QuickBooks
   sin cambios. Sin secretos en el repo ni en los archivos de trabajo (SQL en carpeta temporal).
