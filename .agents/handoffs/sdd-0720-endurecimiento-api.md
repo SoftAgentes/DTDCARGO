@@ -12,10 +12,15 @@
   `markbox`, `name`, `tier`, `registration_channel`, `created_at`, `updated_at`.
   La búsqueda `q` solo consulta `markbox` y `name`.
 - **Allowlist de IP opcional** `DTD_API_ALLOWED_IPS`: IPv4/IPv6 exactas o CIDR.
-  Exige `REQUEST_IP_HEADER` confiable (en producción hoy `cf-connecting-ip`);
-  sin header confiable o sin reglas válidas falla cerrada con 503; IP fuera de
-  la lista responde 403 antes de consultar la base. Sin la variable no cambia
-  el comportamiento actual.
+  Lee EXCLUSIVAMENTE la cabecera configurada en `REQUEST_IP_HEADER` (hoy
+  `cf-connecting-ip`), sin fallback a `x-forwarded-for`/`x-real-ip`. Config
+  inválida (header ausente/inválido/`x-forwarded-for` o cualquier entrada no
+  IP/CIDR) falla cerrada con 503; cabecera ausente, vacía, con lista o IP fuera
+  de la allowlist responde 403 antes de consultar la base. Sin la variable no
+  cambia el comportamiento actual.
+- **Revisión independiente de #908 atendida:** pruebas negativas de cabecera
+  ausente, vacía, alternativa y configuración inválida, verificando que no hay
+  llamada a la base; rama actualizada con `origin/main` tras #872.
 - **Cabeceras de seguridad** en todas las respuestas de `/api/v1`:
   `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`,
   `Cross-Origin-Resource-Policy: same-origin`, CSP `default-src 'none';

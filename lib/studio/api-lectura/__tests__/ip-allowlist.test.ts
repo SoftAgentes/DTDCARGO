@@ -47,17 +47,17 @@ describe("SDD-0720 · allowlist de IP de la API de lectura", () => {
     expect(evaluarOrigen(headers(), {})).toBe("permitido");
   });
 
-  it("configurada usa REQUEST_IP_HEADER y falla cerrado si no es confiable", () => {
+  it("configurada usa solo REQUEST_IP_HEADER y falla cerrado si no es confiable", () => {
     expect(
-      evaluarOrigen(headers({ "x-real-ip": "203.0.113.7" }), {
+      evaluarOrigen(headers({ "cf-connecting-ip": "203.0.113.7" }), {
         DTD_API_ALLOWED_IPS: "203.0.113.7",
-        REQUEST_IP_HEADER: "x-real-ip",
+        REQUEST_IP_HEADER: "cf-connecting-ip",
       }),
     ).toBe("permitido");
     expect(
-      evaluarOrigen(headers({ "x-real-ip": "198.51.100.9" }), {
+      evaluarOrigen(headers({ "cf-connecting-ip": "198.51.100.9" }), {
         DTD_API_ALLOWED_IPS: "203.0.113.7",
-        REQUEST_IP_HEADER: "x-real-ip",
+        REQUEST_IP_HEADER: "cf-connecting-ip",
       }),
     ).toBe("denegado");
     expect(
@@ -73,15 +73,36 @@ describe("SDD-0720 · allowlist de IP de la API de lectura", () => {
       }),
     ).toBe("mal_configurado");
     expect(
-      evaluarOrigen(headers({}), {
+      evaluarOrigen(headers({ "cf-connecting-ip": "203.0.113.7" }), {
         DTD_API_ALLOWED_IPS: "203.0.113.7",
-        REQUEST_IP_HEADER: "x-real-ip",
+        REQUEST_IP_HEADER: "header con espacios",
       }),
-    ).toBe("denegado");
+    ).toBe("mal_configurado");
+  });
+
+  it("exclusiva: sin la cabecera configurada, vacía o con lista, deniega (no usa alternativas)", () => {
+    const env = { DTD_API_ALLOWED_IPS: "203.0.113.7", REQUEST_IP_HEADER: "cf-connecting-ip" };
+    expect(evaluarOrigen(headers({}), env)).toBe("denegado");
+    expect(evaluarOrigen(headers({ "cf-connecting-ip": "   " }), env)).toBe("denegado");
+    expect(evaluarOrigen(headers({ "cf-connecting-ip": "203.0.113.7, 10.0.0.1" }), env)).toBe("denegado");
+    expect(evaluarOrigen(headers({ "x-forwarded-for": "203.0.113.7" }), env)).toBe("denegado");
+    expect(evaluarOrigen(headers({ "x-real-ip": "203.0.113.7" }), env)).toBe("denegado");
+    expect(evaluarOrigen(headers({ "cf-connecting-ip": "no-es-ip" }), env)).toBe("denegado");
+  });
+
+  it("configuración con cualquier entrada inválida es mal_configurado", () => {
+    const env = { DTD_API_ALLOWED_IPS: "203.0.113.7, basura", REQUEST_IP_HEADER: "cf-connecting-ip" };
+    expect(evaluarOrigen(headers({ "cf-connecting-ip": "203.0.113.7" }), env)).toBe("mal_configurado");
     expect(
-      evaluarOrigen(headers({ "x-real-ip": "203.0.113.7" }), {
+      evaluarOrigen(headers({ "cf-connecting-ip": "203.0.113.7" }), {
         DTD_API_ALLOWED_IPS: "basura",
-        REQUEST_IP_HEADER: "x-real-ip",
+        REQUEST_IP_HEADER: "cf-connecting-ip",
+      }),
+    ).toBe("mal_configurado");
+    expect(
+      evaluarOrigen(headers({ "cf-connecting-ip": "203.0.113.7" }), {
+        DTD_API_ALLOWED_IPS: "203.0.113.7",
+        REQUEST_IP_HEADER: "cf connecting ip",
       }),
     ).toBe("mal_configurado");
   });

@@ -157,12 +157,13 @@ La aplicación admite una allowlist opcional por variable de entorno
 Sin la variable, el control es solo la llave. Configurada:
 
 - exige que `REQUEST_IP_HEADER` apunte a un header que el proxy pise en cada
-  request (en producción el configurado, hoy `cf-connecting-ip`); nunca
-  autoriza con `x-forwarded-for` crudo;
-- si la variable está mal configurada (sin header confiable o sin reglas
-  válidas), la API falla cerrada con 503;
-- si la IP no coincide, responde 403 `Origen no autorizado.` antes de tocar la
-  base;
+  request (en producción el configurado, hoy `cf-connecting-ip`); lee
+  exclusivamente esa cabecera, sin fallback a `x-forwarded-for` ni `x-real-ip`;
+- si la variable está mal configurada (header ausente/inválido/`x-forwarded-for`,
+  o cualquier entrada de la lista no es IP/CIDR válida), la API falla cerrada
+  con 503;
+- si la cabecera configurada falta, está vacía o no es una IP válida, o la IP
+  no coincide, responde 403 `Origen no autorizado.` antes de tocar la base;
 - el valor se carga en el `.env` del servidor y se recrea `web` para que lo vea.
 
 No es requisito para emitir la llave; se recomienda cuando Hermes tenga una IP

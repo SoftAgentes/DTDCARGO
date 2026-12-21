@@ -235,6 +235,24 @@ describe("SDD-0720 · autenticación de llave de solo lectura", () => {
     expect(rSpoof).toMatchObject({ ok: false, status: 403 });
   });
 
+  it("allowlist: cabecera configurada ausente o vacía deniega antes de consultar (sin fallback)", async () => {
+    vi.stubEnv("DTD_API_ALLOWED_IPS", "203.0.113.7");
+    vi.stubEnv("REQUEST_IP_HEADER", "cf-connecting-ip");
+
+    for (const headers of [
+      {},
+      { "cf-connecting-ip": "" },
+      { "cf-connecting-ip": "   " },
+      { "x-forwarded-for": "203.0.113.7" },
+      { "x-real-ip": "203.0.113.7" },
+    ]) {
+      const fake = fakeDb({ fila: filaBase });
+      const r = await autenticarSolicitud(request(`Bearer ${TOKEN}`, headers), fake.client);
+      expect(r, JSON.stringify(headers)).toMatchObject({ ok: false, status: 403 });
+      expect(fake.llamadas, JSON.stringify(headers)).toEqual([]);
+    }
+  });
+
   it("allowlist mal configurada (sin header confiable o sin reglas) falla cerrado con 503", async () => {
     vi.stubEnv("DTD_API_ALLOWED_IPS", "203.0.113.7");
     vi.stubEnv("REQUEST_IP_HEADER", "");

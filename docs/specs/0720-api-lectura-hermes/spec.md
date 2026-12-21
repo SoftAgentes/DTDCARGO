@@ -85,7 +85,9 @@ endpoints de facturación, contabilidad, tesorería, nómina ni administración.
   teléfono, dirección, RIF ni contacto); cabeceras `no-store`, `nosniff`,
   `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, CORP same-origin y
   CSP `default-src 'none'`; allowlist opcional `DTD_API_ALLOWED_IPS`
-  (IP/CIDR, solo con `REQUEST_IP_HEADER` confiable, falla cerrada).
+  (IP/CIDR, lee solo la cabecera de `REQUEST_IP_HEADER` sin fallback; config
+  inválida 503; cabecera ausente/vacía/inválida o IP fuera de lista 403 antes
+  de consultar la base).
 
 ### Documentación y operación
 

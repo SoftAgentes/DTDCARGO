@@ -3,17 +3,20 @@
  *
  * `DTD_API_ALLOWED_IPS` (vacía/ausente = sin filtro) acepta IPs exactas o CIDR
  * separadas por coma/espacio: IPv4 (`1.2.3.4`, `1.2.3.0/24`) e IPv6
- * (`2001:db8::1`, `2001:db8::/32`).
+ * (`2001:db8::1`, `2001:db8::/32`). Una sola entrada inválida invalida toda la
+ * configuración (fail-closed).
  *
- * La IP del cliente sale de `resolveRequestIp` (lib/http/request-ip), que
- * confía en `REQUEST_IP_HEADER` (el header que el proxy pisa en cada request;
- * en producción hoy es `cf-connecting-ip`). Si la allowlist está configurada y
- * no hay un header de proxy confiable, falla cerrado: nunca usa
- * `x-forwarded-for` crudo para autorizar.
+ * La IP del cliente se lee EXCLUSIVAMENTE de `REQUEST_IP_HEADER` (el header
+ * que el proxy pisa en cada request; en producción hoy `cf-connecting-ip`).
+ * No se usa `resolveRequestIp` ni fallback a `x-forwarded-for`/`x-real-ip`:
+ * si la allowlist está activa y la cabecera configurada falta, viene vacía o
+ * trae un valor que no es una IP, se rechaza el origen. Sin allowlist no se
+ * lee ninguna cabecera de IP.
  */
 
-import { resolveRequestIp } from "@/lib/http/request-ip";
 import type { EnvSource } from "@/lib/runtime/app-env";
+
+const HEADER_TOKEN_RE = /^[!#$%&'*+\-.^_`|~0-9a-z]+$/;
 
 export interface ReglaIp {
   version: 4 | 6;
@@ -124,9 +127,12 @@ export type EstadoOrigen = "permitido" | "denegado" | "mal_configurado";
 
 /**
  * Evalúa si el origen de la request está permitido. Sin `DTD_API_ALLOWED_IPS`
- * devuelve `permitido` (el control sigue siendo la llave). Configurada, exige
- * un header de proxy confiable (`REQUEST_IP_HEADER` distinto de x-forwarded-for)
- * y al menos una regla válida; cualquier duda deniega o falla cerrado.
+ * devuelve `permitido` (el control sigue siendo la llave). Configurada:
+ * - `REQUEST_IP_HEADER` debe ser un nombre de cabecera válido y distinto de
+ *   `x-forwarded-for`;
+ * - todas las entradas de `DTD_API_ALLOWED_IPS` deben ser IP/CIDR válidas;
+ * - se lee SOLO esa cabecera. Si falta, está vacía o no es una IP válida, el
+ *   origen se deniega; nunca se cae a x-forwarded-for/x-real-ip.
  */
 export function evaluarOrigen(
   headers: Headers,
@@ -136,12 +142,21 @@ export function evaluarOrigen(
   if (!raw) return "permitido";
 
   const trust = (env.REQUEST_IP_HEADER ?? "").trim().toLowerCase();
-  if (!trust || trust === "x-forwarded-for") return "mal_configurado";
+  if (!trust || trust === "x-forwarded-for" || !HEADER_TOKEN_RE.test(trust)) {
+    return "mal_configurado";
+  }
 
-  const reglas = parsearReglas(raw);
-  if (reglas.length === 0) return "mal_configurado";
+  const tokens = raw.split(/[,\s]+/).map((t) => t.trim()).filter(Boolean);
+  if (tokens.length === 0) return "mal_configurado";
+  const reglas: ReglaIp[] = [];
+  for (const token of tokens) {
+    const parsed = parsearReglas(token);
+    if (parsed.length !== 1) return "mal_configurado";
+    reglas.push(parsed[0]);
+  }
 
-  const ip = resolveRequestIp(headers, env);
-  if (!ip || ip === "unknown") return "denegado";
+  const rawIp = headers.get(trust);
+  const ip = rawIp === null ? "" : rawIp.trim();
+  if (!ip || normalizarIp(ip) === null) return "denegado";
   return reglas.some((r) => ipEnRegla(ip, r)) ? "permitido" : "denegado";
 }
