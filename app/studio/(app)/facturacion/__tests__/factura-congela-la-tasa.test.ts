@@ -472,3 +472,54 @@ describe("duplicateInvoice · la copia resuelve su tasa (revisión, hallazgo 4)"
     expect(escritura("insert")?.values).toMatchObject({ currency: "USD", fx_rate: null });
   });
 });
+
+describe("Facturación directa no emite ni propaga el comodín DTD-0000 (SDD-0731)", () => {
+  it("crear y emitir con DTD-0000 se rechaza sin escribir ni consumir correlativo", async () => {
+    const fd = borrador("USD");
+    fd.set("client_markbox", "DTD-0000");
+    fd.set("emit_on_create", "true");
+    expect(await createInvoice({}, fd)).toEqual({ error: expect.stringContaining("DTD-0000") });
+    expect(writes).toHaveLength(0);
+    expect(rpcs).toHaveLength(0);
+    expect(asientos).toHaveLength(0);
+  });
+
+  it("crear un borrador con DTD-0000 también se rechaza", async () => {
+    const fd = borrador("USD");
+    fd.set("client_markbox", "dtd-0000 ");
+    expect(await createInvoice({}, fd)).toEqual({ error: expect.stringContaining("DTD-0000") });
+    expect(writes).toHaveLength(0);
+  });
+
+  it("emitir un borrador del comodín se rechaza sin mutar ni avisar", async () => {
+    guardada = { client_markbox: "DTD-0000" };
+    expect(await emitInvoice("inv-0569")).toEqual({ error: expect.stringContaining("DTD-0000") });
+    expect(writes).toHaveLength(0);
+    expect(vi.mocked(fireMailEvent)).not.toHaveBeenCalled();
+  });
+
+  it("cambiar el markbox de un borrador del comodín a un cliente real y luego emitir está permitido", async () => {
+    guardada = { client_markbox: "DTD-0000" };
+    const fd = borrador("USD");
+    fd.set("client_markbox", "DTD-1001");
+    expect(await updateInvoice("inv-0569", {}, fd)).toEqual({ ok: true });
+    expect(escritura("update")?.values).toMatchObject({ client_markbox: "DTD-1001" });
+    expect(await emitInvoice("inv-0569")).toEqual({ ok: true });
+    const updates = writes.filter((w) => w.table === "invoices" && w.kind === "update");
+    expect(updates.at(-1)?.values).toMatchObject({ status: "emitida" });
+  });
+
+  it("updateInvoice no permite dejar un borrador en DTD-0000", async () => {
+    const fd = borrador("USD");
+    fd.set("client_markbox", "DTD-0000");
+    expect(await updateInvoice("inv-0569", {}, fd)).toEqual({ error: expect.stringContaining("DTD-0000") });
+    expect(writes).toHaveLength(0);
+  });
+
+  it("duplicateInvoice no copia una factura del comodín", async () => {
+    guardada = { client_markbox: "DTD-0000" };
+    expect(await duplicateInvoice("inv-0569")).toEqual({ error: expect.stringContaining("DTD-0000") });
+    expect(writes).toHaveLength(0);
+    expect(rpcs).toHaveLength(0);
+  });
+});
