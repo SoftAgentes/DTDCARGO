@@ -3772,6 +3772,15 @@
         "forma": "exacta"
       }
     },
+    "0584_pago_previo_compra": {
+      "sha256": "204a4fad0b87ce27ea1130bcd3cdf84814916d69a75a304906f21dc0a5e95e85",
+      "md5": "c1379a49dd4bae74c326a29a0faed5bb",
+      "bytes": 39317,
+      "ledger": {
+        "fecha": "2026-12-21",
+        "forma": "exacta"
+      }
+    },
     "0586_api_lectura_servicio": {
       "sha256": "9b081b06ad4f9c35e00f39ff2237d689058158e0af859aaef5e51dca8bc4ce67",
       "md5": "808586267e7eb22903a119e5111985ba",
