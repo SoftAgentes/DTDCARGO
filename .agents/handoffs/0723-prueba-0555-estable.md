@@ -42,14 +42,22 @@ los empates se deshacen bien.
   `run.green` indefinido (el mutante debe seguir haciendo fallar el contrato).
 - Sin cambio de producto, migración ni contrato SQL.
 
-## Validación (se completa abajo)
+## Validación
 
-- Correr el archivo ≥5 veces: (por registrar)
-- `tsc --noEmit`: (por registrar)
-- ESLint focal: (por registrar)
-- `pnpm docs:check`: (por registrar)
-- `pnpm sdd:check`: (por registrar)
-- `git diff --check`: (por registrar)
+- Correr el archivo completo 5 veces: **5/5 PASÓ** (28 pruebas en cada corrida, 24–33 s).
+- `pnpm exec tsc --noEmit`: **PASÓ** (exit 0).
+- ESLint focal (`eslint lib/studio/nomina/__tests__/ficha-empleado-0555.migration.test.ts`): **PASÓ**.
+- `pnpm docs:check`: **PASÓ** (703 specs sincronizadas).
+- `pnpm sdd:check`: **PASÓ** (sin números repetidos).
+- `git diff --check`: **PASÓ** (exit 0).
+- Carril (informativo): **rápido** (los 4 archivos son documentos/prueba).
+
+## Commits / PR
+
+- Commit: `9af18fc13a5a52de07285605010fdde6ac43d74a`.
+- Rama publicada: `codex/prueba-0555-0723`.
+- PR: https://github.com/SoftAgentes/DTDCARGO/pull/919 (OPEN, no draft).
+- No se fusionó (frontera de integración del Director).
 
 ## Impacto documental
 
