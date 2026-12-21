@@ -203,4 +203,59 @@ describe("EmbarquesClient · precio estimado (SDD-0729)", () => {
     const tabla = within(region("DDP 65")).getByRole("table", { name: /^Detalle por cliente$/ });
     expect(fila(tabla, /Cliente Tres/).slice(5)).toEqual(["Estimado $500,00", "—", "—"]);
   });
+
+  it("contenedor mixto: el facturado muestra su monto real y el que no tiene factura su estimado aparte", async () => {
+    const envios = [
+      envio("a1"),
+      envio("a3", { client_name: "Cliente Tres", client_markbox: "DTD-1003" }),
+    ];
+    const datos: ContenedoresDeEmbarques = {
+      contenedores: [DATOS.contenedores[0]],
+      porEmbarque: { a1: "c64", a3: "c64" },
+      cajasPorEmbarque: { a1: 10, a3: 5 },
+    };
+    const montos: MontosDeContenedores = {
+      estado: "lista",
+      porEmbarque: {
+        a1: {
+          facturas: 1,
+          totalUsd: 100,
+          pagadoUsd: 25,
+          otraMoneda: 0,
+          borradores: 0,
+          sinFacturarUsd: 0,
+          documentos: [],
+        },
+      },
+    };
+    const estimados: EstimadosDeContenedores = {
+      estado: "lista",
+      porEmbarque: { a3: { montoUsd: 200, origen: "publico" } },
+    };
+    render(
+      <EmbarquesClient
+        pestanaInicial="all"
+        shipments={envios}
+        adjuntos={undefined}
+        contenedores={datos}
+        montos={montos}
+        estimados={estimados}
+      />,
+    );
+    // Con un solo contenedor, la vista lo abre por defecto (no hace falta clic).
+    const franja = within(region("DDP 64")).getByLabelText("Totales de DDP 64");
+    expect(franja.textContent).toContain("Total del embarque$100,00Estimado $200,00");
+    expect(franja.textContent).toContain("Pagado$25,00");
+    expect(franja.textContent).toContain("Saldo$75,00");
+    expect(franja.textContent).not.toContain("$300,00");
+
+    const tabla = within(region("DDP 64")).getByRole("table", { name: /^Detalle por cliente$/ });
+    expect(fila(tabla, /Cliente Uno/).slice(5)).toEqual(["$100,00", "$25,00", "$75,00"]);
+    expect(fila(tabla, /Cliente Tres/).slice(5)).toEqual(["Estimado $200,00", "—", "—"]);
+    expect(fila(tabla, /Total del contenedor/).slice(5)).toEqual([
+      "$100,00 · Estimado $200,00",
+      "$25,00",
+      "$75,00",
+    ]);
+  });
 });

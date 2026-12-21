@@ -304,6 +304,53 @@ describe("monto a cobrar (SDD-0661)", () => {
     });
     expect(vacio.consultadas).toEqual([]);
   });
+
+  it("SDD-0729: con todos los ids lee la pre-orden de un embarque fuera de contenedor", async () => {
+    const { supabase, consultadas } = doble({
+      invoices: [
+        {
+          id: "i-pre",
+          invoice_code: "F-PO-FUERA",
+          shipment_id: "s2",
+          currency: "USD",
+          total_amount: "25.00",
+          paid_amount: "0",
+          status: "borrador",
+          deleted_at: null,
+        },
+        {
+          shipment_id: "s2",
+          currency: "USD",
+          total_amount: "20.00",
+          paid_amount: "0",
+          status: "anulada",
+          deleted_at: null,
+        },
+      ],
+    });
+    const r = await leerMontosDeContenedores(
+      supabase,
+      { contenedores: [], porEmbarque: { s1: "c64" } },
+      ["s1", "s2"],
+    );
+    expect(consultadas).toEqual(["invoices"]);
+    expect(r).toEqual({
+      estado: "lista",
+      porEmbarque: {
+        s2: {
+          facturas: 1,
+          totalUsd: 25,
+          pagadoUsd: 0,
+          otraMoneda: 0,
+          borradores: 1,
+          sinFacturarUsd: 25,
+          documentos: [
+            { invoiceId: "i-pre", invoiceCode: "F-PO-FUERA", preorden: true, totalUsd: 25 },
+          ],
+        },
+      },
+    });
+  });
 });
 
 describe("lectura de recibidas (SDD-0661)", () => {

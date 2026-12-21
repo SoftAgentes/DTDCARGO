@@ -98,7 +98,9 @@ export default async function EmbarquesPage() {
   if (contenedores) {
     const [recibidas, leidos, exc0674] = await Promise.all([
       leerRecibidasDeContenedores(supabase, contenedores.contenedores),
-      rolLeeFacturas && veFacturacion ? leerMontosDeContenedores(supabase, contenedores) : undefined,
+      rolLeeFacturas && veFacturacion
+        ? leerMontosDeContenedores(supabase, contenedores, ids)
+        : undefined,
       rolFacturaExc0674(role) && veFacturacion
         ? leerFacturacionExc0674(supabase, contenedores.contenedores.map((c) => c.id))
         : undefined,
@@ -111,6 +113,8 @@ export default async function EmbarquesPage() {
   // SDD-0729: precio estimado para embarques sin factura ni pre-orden. Mismo
   // permiso que los montos: la lectura de dinero no se hace para roles sin
   // Facturación y la prop no existe en ese caso (el portal no usa esta vista).
+  // `conFactura` sale de `montos`, que arriba se leyó con TODOS los ids
+  // (incluidos los que no van en contenedor).
   let estimados: EstimadosDeContenedores | undefined;
   if (contenedores && montos?.estado === "lista" && rolLeeFacturas && veFacturacion) {
     const conFactura = new Set(

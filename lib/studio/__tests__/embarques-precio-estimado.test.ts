@@ -12,6 +12,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
   CIUDADES,
+  CONFIG,
   CONSOLIDADO_CBM_RATE,
   CONSOLIDADO_DESTINO,
   DEFAULT_PARAMS,
@@ -178,7 +179,7 @@ describe("SDD-0729 · cálculo estimado con la calculadora", () => {
     const shipment = envio({ shipment_service: "consolidado_lcl" });
     const estimado = estimarPrecioConTarifa({
       shipment,
-      tarifa: { per_cbm: CONSOLIDADO_CBM_RATE, min_charge: null, origen: "publico" },
+      tarifa: { per_cbm: CONSOLIDADO_CBM_RATE, min_charge: null, origen: "configuracion" },
       params: DEFAULT_PARAMS,
       ciudades: CIUDADES,
     });
@@ -197,7 +198,7 @@ describe("SDD-0729 · cálculo estimado con la calculadora", () => {
       DEFAULT_PARAMS,
       [CONSOLIDADO_DESTINO],
     );
-    expect(estimado).toEqual({ montoUsd: esperado.total, origen: "publico" });
+    expect(estimado).toEqual({ montoUsd: esperado.total, origen: "configuracion" });
   });
 });
 
@@ -274,5 +275,101 @@ describe("SDD-0729 · prioridad de tarifa y factura", () => {
     });
     expect(r).toEqual({ estado: "lista", porEmbarque: {} });
     expect(mocks.getPublicCbmRate).not.toHaveBeenCalled();
+  });
+
+  it("si public_cbm_rate falla usa el mismo fallback de CONFIG que /tarifas y no la lista de la casa", async () => {
+    mocks.getPublicCbmRate.mockResolvedValue(null);
+    mocks.resolveRateForClient.mockResolvedValue({
+      rate: { per_cbm: 999, min_charge: 10 },
+      origen: "casa",
+    });
+    const r = await leerEstimadosDeEmbarques(db, [envio({ id: "s1" })]);
+    const base = {
+      modo: "ddp" as const,
+      cbmTotal: 2,
+      pesoKg: 2000,
+      embalaje: "estandar" as const,
+      ciudadId: "la-guaira",
+      bateria: false,
+      cargaEspecial: false,
+    };
+    const conConfig = calcularEnvioLCL(
+      {
+        ...base,
+        tarifaCBMOverride: CONFIG.tarifaBaseCBM,
+        minChargeOverride: CONFIG.minimoFacturable,
+      },
+      DEFAULT_PARAMS,
+      CIUDADES,
+    );
+    const conCasa = calcularEnvioLCL(
+      { ...base, tarifaCBMOverride: 999, minChargeOverride: 10 },
+      DEFAULT_PARAMS,
+      CIUDADES,
+    );
+    expect(conCasa.total).not.toBe(conConfig.total);
+    expect(r).toEqual({
+      estado: "lista",
+      porEmbarque: { s1: { montoUsd: conConfig.total, origen: "configuracion" } },
+    });
+  });
+
+  it("con tarifa pública sin piso usa CONFIG.minimoFacturable y etiqueta origen publico", async () => {
+    mocks.getPublicCbmRate.mockResolvedValue({
+      per_cbm: 800,
+      min_charge: null,
+      valid_until: null,
+    });
+    const shipment = envio({ id: "s1", volume_m3: 0.01, weight_kg: 1 });
+    const r = await leerEstimadosDeEmbarques(db, [shipment]);
+    const esperado = calcularEnvioLCL(
+      {
+        modo: "ddp",
+        cbmTotal: 0.01,
+        pesoKg: 1,
+        embalaje: "estandar",
+        ciudadId: "la-guaira",
+        bateria: false,
+        cargaEspecial: false,
+        tarifaCBMOverride: 800,
+        minChargeOverride: CONFIG.minimoFacturable,
+      },
+      DEFAULT_PARAMS,
+      CIUDADES,
+    );
+    expect(esperado.total).toBe(CONFIG.minimoFacturable);
+    expect(r).toEqual({
+      estado: "lista",
+      porEmbarque: { s1: { montoUsd: esperado.total, origen: "publico" } },
+    });
+  });
+
+  it("el consolidado sin tarifa del cliente usa la constante pública y origen configuracion", async () => {
+    mocks.resolveRateForClient.mockResolvedValue({
+      rate: { per_cbm: 999, min_charge: 10 },
+      origen: "casa",
+    });
+    const r = await leerEstimadosDeEmbarques(db, [
+      envio({ id: "s1", shipment_service: "consolidado_lcl" }),
+    ]);
+    const esperado = calcularEnvioLCL(
+      {
+        modo: "consolidado",
+        cbmTotal: 2,
+        pesoKg: 2000,
+        embalaje: "estandar",
+        ciudadId: CONSOLIDADO_DESTINO.id,
+        bateria: false,
+        cargaEspecial: false,
+        tarifaCBMOverride: CONSOLIDADO_CBM_RATE,
+        minChargeOverride: undefined,
+      },
+      DEFAULT_PARAMS,
+      [CONSOLIDADO_DESTINO],
+    );
+    expect(r).toEqual({
+      estado: "lista",
+      porEmbarque: { s1: { montoUsd: esperado.total, origen: "configuracion" } },
+    });
   });
 });

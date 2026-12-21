@@ -149,16 +149,25 @@ export type MontosDeContenedores =
 /**
  * SDD-0729 · Precio ESTIMADO de un embarque que todavía no tiene factura ni
  * pre-orden. No es un monto facturado ni un balance: se calcula con la tarifa
- * del cliente (si tiene) o con la tarifa pública, pasando el CBM y el peso por
+ * del cliente (si tiene) o con el precio público, pasando el CBM y el peso por
  * `calcularEnvioLCL`. Viaja en una prop separada de `montos`, sólo para quien
  * ve Facturación en el Studio.
+ *
+ * Origen honesto de la tarifa usada:
+ *  - `cliente`: tarifa propia, precio pactado o descuento de su lista.
+ *  - `publico`: tarifa pública de `/tarifas` (`public_cbm_rate`).
+ *  - `casa`: tarifa de la lista de la casa (sólo si se usara como camino
+ *    propio; hoy el precio público se alinea con `/tarifas` y no la usa).
+ *  - `configuracion`: respaldo de `CONFIG` de `lib/calculadora.ts` (el mismo
+ *    fallback de `/tarifas` cuando falta la tarifa pública) o la constante
+ *    pública del consolidado.
  */
-export type OrigenPrecioEstimado = "cliente" | "publico";
+export type OrigenPrecioEstimado = "cliente" | "publico" | "casa" | "configuracion";
 
 export type EstimadoDeEmbarque = {
   /** Total estimado en USD. */
   montoUsd: number;
-  /** De dónde salió la tarifa usada: la del cliente o la pública. */
+  /** De dónde salió la tarifa usada (ver `OrigenPrecioEstimado`). */
   origen: OrigenPrecioEstimado;
   /** `true` si el embarque no tenía peso cargado: el monto no incluye recargo por densidad. */
   sinPeso?: boolean;

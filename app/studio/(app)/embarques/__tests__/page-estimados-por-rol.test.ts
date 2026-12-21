@@ -20,6 +20,7 @@ const estado = vi.hoisted(() => ({
 
 const mocks = vi.hoisted(() => ({
   leerEstimados: vi.fn(),
+  leerMontos: vi.fn(),
 }));
 
 function supabaseDoble() {
@@ -79,11 +80,13 @@ vi.mock("@/lib/studio/embarques-contenedores-queries", async (original) => ({
         createdAt: "2026-09-29T00:00:00Z",
       },
     ],
-    porEmbarque: { s1: "c64", s2: "c64" },
-    cajasPorEmbarque: { s1: 10, s2: 5 },
+    // s2 queda FUERA de contenedor a propósito (SDD-0729: la pre-orden fuera
+    // de contenedor también debe excluir el estimado).
+    porEmbarque: { s1: "c64" },
+    cajasPorEmbarque: { s1: 10 },
   }),
   leerRecibidasDeContenedores: async () => null,
-  leerMontosDeContenedores: async () => ({ estado: "lista", porEmbarque: {} }),
+  leerMontosDeContenedores: (...a: unknown[]) => mocks.leerMontos(...a),
 }));
 
 vi.mock("@/lib/studio/embarques-precio-estimado", () => ({
@@ -111,6 +114,8 @@ beforeEach(() => {
   estado.sinFacturacion = false;
   mocks.leerEstimados.mockReset();
   mocks.leerEstimados.mockResolvedValue(ESTIMADOS);
+  mocks.leerMontos.mockReset();
+  mocks.leerMontos.mockResolvedValue({ estado: "lista", porEmbarque: {} });
 });
 
 describe("Embarques · precio estimado por rol (SDD-0729)", () => {
@@ -146,5 +151,50 @@ describe("Embarques · precio estimado por rol (SDD-0729)", () => {
     const props = await propsDe("commercial");
     expect(mocks.leerEstimados).not.toHaveBeenCalled();
     expect("estimados" in props).toBe(false);
+  });
+
+  it("SDD-0729: una pre-orden de un embarque fuera de contenedor excluye su estimado", async () => {
+    mocks.leerMontos.mockImplementation(
+      async (_db: unknown, _datos: unknown, shipmentIds?: readonly string[]) => ({
+        estado: "lista",
+        porEmbarque: shipmentIds?.includes("s2")
+          ? {
+              s2: {
+                facturas: 1,
+                totalUsd: 25,
+                pagadoUsd: 0,
+                otraMoneda: 0,
+                borradores: 1,
+                sinFacturarUsd: 25,
+                documentos: [],
+              },
+            }
+          : {},
+      }),
+    );
+    mocks.leerEstimados.mockImplementation(
+      async (_db: unknown, filas: readonly { id: string }[], opts?: { conFactura?: ReadonlySet<string> }) => ({
+        estado: "lista",
+        porEmbarque: Object.fromEntries(
+          filas
+            .filter((s) => !opts?.conFactura?.has(s.id))
+            .map((s) => [s.id, { montoUsd: 1000, origen: "publico" }]),
+        ),
+      }),
+    );
+    const props = await propsDe("accounting");
+    // La página pasa todos los ids a la lectura de montos, no sólo los del contenedor.
+    expect(mocks.leerMontos.mock.calls[0][2]).toEqual(["s1", "s2"]);
+    // La pre-orden de s2 (fuera de contenedor) entra en conFactura.
+    const opts = mocks.leerEstimados.mock.calls[0][2] as { conFactura?: ReadonlySet<string> };
+    expect([...(opts.conFactura ?? [])]).toEqual(["s2"]);
+    expect(props.montos).toEqual({
+      estado: "lista",
+      porEmbarque: expect.objectContaining({ s2: expect.objectContaining({ borradores: 1 }) }),
+    });
+    expect(props.estimados).toEqual({
+      estado: "lista",
+      porEmbarque: { s1: { montoUsd: 1000, origen: "publico" } },
+    });
   });
 });

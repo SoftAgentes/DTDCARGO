@@ -8,10 +8,15 @@
  * embarques que todavía no tienen factura ni pre-orden.
  *
  * Orden de la tarifa:
- *   1. La tarifa del cliente (lista propia, precio pactado o descuento, vía
- *      `resolveRateForClient`).
- *   2. La tarifa pública (`getPublicCbmRate`, la misma que usa la calculadora
- *      web), y como último recurso una tarifa de la casa si la pública faltó.
+ *   1. La tarifa propia del cliente (lista propia, precio pactado o descuento,
+ *      vía `resolveRateForClient`; origen `cliente`).
+ *   2. El precio público que un cliente vería en `/tarifas`: `getPublicCbmRate`
+ *      (origen `publico`) y, si falta, el mismo respaldo de `CONFIG` de
+ *      `lib/calculadora.ts` que usa esa página (origen `configuracion`). No se
+ *      usa la lista de la casa filtrada por ciudad porque puede dar un monto
+ *      distinto del publicado. Para el consolidado LCL sin tarifa del cliente
+ *      se usa la constante pública de la calculadora (`CONSOLIDADO_CBM_RATE`,
+ *      origen `configuracion`).
  *
  * El monto sale SIEMPRE de `calcularEnvioLCL`: no se duplican fórmulas de
  * volumen, densidad, piso ni entrega nacional. Se admiten los servicios que la
@@ -26,6 +31,7 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
+  CONFIG,
   CONSOLIDADO_CBM_RATE,
   CONSOLIDADO_DESTINO,
   DEFAULT_PARAMS,
@@ -184,12 +190,13 @@ export function estimarPrecioConTarifa(input: {
  * Lee los estimados de los embarques indicados.
  *
  * `conFactura` trae los ids que ya tienen fila viva en `invoices` (factura o
- * pre-orden): esos embarques nunca reciben estimado. La lectura de tarifas del
- * cliente usa la sesión (RLS por tenant); la pública sale de las mismas RPCs
- * anon que alimentan `/tarifas` y los estimados de importación.
+ * pre-orden), estén en contenedor o no: esos embarques nunca reciben estimado.
+ * La lectura de tarifas del cliente usa la sesión (RLS por tenant); la pública
+ * sale de las mismas RPCs anon que alimentan `/tarifas` y los estimados de
+ * importación, con su mismo fallback de `CONFIG`.
  *
  * No lanza: ante un fallo global devuelve `no_disponible`; un fallo puntual de
- * la tarifa del cliente cae a la pública.
+ * la tarifa del cliente cae al precio público (o a `CONFIG`).
  */
 export async function leerEstimadosDeEmbarques(
   supabase: SupabaseClient,
@@ -235,7 +242,6 @@ export async function leerEstimadosDeEmbarques(
       const destino = shipment.destination?.trim() ?? "";
 
       let tarifaCliente: TarifaEstimable | null = null;
-      let tarifaCasa: TarifaEstimable | null = null;
       if (markbox && destino) {
         const llave = `${markbox.toUpperCase()}|${shipment.shipment_service}|${destino.toLowerCase()}`;
         if (!tarifaPorLlave.has(llave)) {
@@ -260,46 +266,65 @@ export async function leerEstimadosDeEmbarques(
             }
           }
           const perCbm = resuelta?.rate.per_cbm == null ? null : Number(resuelta.rate.per_cbm);
-          if (resuelta && perCbm != null && Number.isFinite(perCbm) && perCbm > 0) {
+          if (
+            resuelta &&
+            resuelta.origen !== "casa" &&
+            perCbm != null &&
+            Number.isFinite(perCbm) &&
+            perCbm > 0
+          ) {
             const min = resuelta.rate.min_charge == null ? null : Number(resuelta.rate.min_charge);
             tarifaPorLlave.set(llave, {
               per_cbm: perCbm,
               min_charge: min != null && Number.isFinite(min) ? min : null,
-              origen: resuelta.origen === "casa" ? "publico" : "cliente",
+              origen: "cliente",
             });
           } else {
             tarifaPorLlave.set(llave, null);
           }
         }
-        const cache = tarifaPorLlave.get(llave) ?? null;
-        if (cache?.origen === "cliente") tarifaCliente = cache;
-        else if (cache) tarifaCasa = cache;
+        tarifaCliente = tarifaPorLlave.get(llave) ?? null;
       }
 
-      let tarifa: TarifaEstimable | null;
+      let tarifa: TarifaEstimable;
       if (tarifaCliente) {
         tarifa = tarifaCliente;
       } else if (modo === "ddp") {
-        if (tarifaPublica && Number(tarifaPublica.per_cbm) > 0) {
+        const perPublico =
+          tarifaPublica && Number.isFinite(Number(tarifaPublica.per_cbm)) && Number(tarifaPublica.per_cbm) > 0
+            ? Number(tarifaPublica.per_cbm)
+            : null;
+        if (perPublico != null) {
+          // Mismo piso que /tarifas: el de la tarifa pública si es válido y,
+          // si no, CONFIG.minimoFacturable.
           const minPublico =
-            tarifaPublica.min_charge == null ? null : Number(tarifaPublica.min_charge);
+            tarifaPublica?.min_charge == null ? null : Number(tarifaPublica.min_charge);
           tarifa = {
-            per_cbm: Number(tarifaPublica.per_cbm),
+            per_cbm: perPublico,
             min_charge:
-              minPublico != null && Number.isFinite(minPublico) ? minPublico : null,
+              minPublico != null && Number.isFinite(minPublico) && minPublico > 0
+                ? minPublico
+                : CONFIG.minimoFacturable,
             origen: "publico",
           };
         } else {
-          tarifa = tarifaCasa;
+          // Mismo respaldo que CalculadoraForm cuando public_cbm_rate falla:
+          // CONFIG.tarifaBaseCBM y CONFIG.minimoFacturable. No la lista de la
+          // casa filtrada por ciudad (puede diferir de /tarifas).
+          tarifa = {
+            per_cbm: CONFIG.tarifaBaseCBM,
+            min_charge: CONFIG.minimoFacturable,
+            origen: "configuracion",
+          };
         }
       } else {
+        // El consolidado público de /tarifas usa la constante de la calculadora.
         tarifa = {
           per_cbm: CONSOLIDADO_CBM_RATE,
           min_charge: null,
-          origen: "publico",
+          origen: "configuracion",
         };
       }
-      if (!tarifa) continue;
 
       const estimado = estimarPrecioConTarifa({
         shipment,
