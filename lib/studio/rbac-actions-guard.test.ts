@@ -295,7 +295,7 @@ describe("RBAC anti-drift · por acción (SDD-0085 · SDD-0500)", () => {
   // SDD-0718 agrega facturacion/catalogo-actions.ts, con el mismo permiso de edición de la nota.
   // SDD-0721 suma naviera/tracking-plan-actions.ts (93 → 94, con prefijo 32 → 33):
   // seguimiento manual editable por cualquier empleado activo.
-  // SDD-0726 suma `inventario/catalogo/actions.ts` (94 → 95, exactos 61 → 62): la ficha
+  // SDD-0727 suma `inventario/catalogo/actions.ts` (94 → 95, exactos 61 → 62): la ficha
   // completa del catálogo en Inventario, con el mismo gate de edición de Facturación.
   it("la superficie escaneada es la esperada (95 archivos, no sólo los `actions.ts`)", () => {
     const exactos = archivos.filter((f) => f.endsWith(`${"/"}actions.ts`) || f.endsWith("\\actions.ts"));
@@ -516,8 +516,9 @@ describe("RBAC anti-drift · por acción (SDD-0085 · SDD-0500)", () => {
     // SDD-0071 §15. Siete acciones de pagos previos (519 → 526).
     // SDD-0718. Consulta, cuentas y alta del catálogo (526 → 529).
     // SDD-0721. Guardar el plan manual de seguimiento (529 → 530).
-    // SDD-0726. Lista, cuentas, guardado y activación del catálogo en Inventario (530 → 534).
-    expect(reportes.length).toBe(534);
+    // SDD-0725. Crear cliente desde «Asignar cliente» (530 → 531).
+    // SDD-0727. Lista, cuentas, guardado y activación del catálogo en Inventario (531 → 535).
+    expect(reportes.length).toBe(535);
   });
 
   it("el tamaño de las dos listas está congelado", () => {
@@ -550,7 +551,7 @@ describe("RBAC anti-drift · por acción (SDD-0085 · SDD-0500)", () => {
     }
   });
 
-  it("SDD-0726 · las cuatro acciones del catálogo de Inventario llevan el mismo gate", () => {
+  it("SDD-0727 · las cuatro acciones del catálogo de Inventario llevan el mismo gate", () => {
     const catalogo = reportes.filter(({ rel }) => rel === "inventario/catalogo/actions.ts");
     expect(catalogo.map(({ r }) => r.name).sort()).toEqual([
       "cambiarActivoItem", "cuentasDelCatalogo", "guardarItem", "listarCatalogo",

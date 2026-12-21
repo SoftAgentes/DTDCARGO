@@ -1,0 +1,40 @@
+# Reconstrucción documental de instalación de Chatwoot
+
+- Dueño/sesión: `ses_d9f4b22d9ffesUB67EHID1pFcq`.
+- Fecha: 2026-12-10.
+- Rama: `SoftAgentes/chatwoot`.
+- Worktree: `C:/Users/hailu/Desktop/Developer/Orca/DTDCARGO/chatwoot`.
+- Base: `884b55288`.
+- Estado: entregado localmente.
+- Objetivo: entregar un Markdown autónomo y anonimizado para replicar la instalación y los canales con otra IA.
+- Alcance escritor: este handoff, `docs/runbooks/chatwoot-plan-replicable.md` y su enlace en `docs/marketing/README.md`.
+- Investigación delegada: subagente de exploración, solo lectura de evidencias de canales; sin escrituras.
+- Aceptación: proceso real distinguido de recomendaciones y pendientes; prompts reconstruidos, pasos manuales, infraestructura, diagnóstico, seguridad y pruebas; sin identidad de origen ni secretos en el entregable.
+- SDD: no aplica; reconstrucción documental sin cambio de comportamiento.
+- Autorización: lectura local y archivo solicitado; sin publicación, merge, despliegue, acceso a servicios ni datos de producción.
+- Guard y claim: PASÓ; árbol inicialmente limpio.
+- Fuentes: runbooks de servidor, respaldo, vigilancia y canales; programa 0582 y SDD 0583/0584/0585; Compose y scripts públicos; historia Git. Cerebro actualizado e índice leído; ningún contenido privado se traslada al entregable.
+- Validación:
+  - `pnpm docs:check`: PASÓ, índice sincronizado con 699 specs.
+  - `pnpm sdd:check`: PASÓ; avisos de colisiones históricas ya reconocidas, sin nuevas.
+  - `git diff --check`: PASÓ.
+  - Cinco pruebas documentales ad hoc con `node:test` sobre el archivo exportable: PASÓ 5/5 (identidad excluida; direcciones/patrones de secretos; estructura/fences; limitaciones; cobertura técnica).
+  - Primera corrida documental: FALLÓ 2/5 por falsos positivos de las comprobaciones (bind `0.0.0.0` tomado como IP real y títulos padre seguidos de subtítulos tomados como secciones vacías). Se corrigieron esos criterios conservando detección de direcciones reales y subsecciones vacías; segunda corrida PASÓ 5/5.
+  - `pnpm verify`, build, despliegue y pruebas funcionales contra canales: NO EJECUTADO; cambio exclusivamente documental, sin tocar infraestructura o producto.
+- Impacto documental: nuevo runbook exportable; no modifica las fuentes históricas.
+- Pendientes: ninguno de elaboración documental. La empresa receptora debe generar configuración y parches, comprobar documentación vigente y autorizar sus propios cambios.
+- Completado: runbook autónomo con prompts reconstruidos, reparto manual/IA, variables, arquitectura, descarga y copia al VPS, contrato Compose, entorno, TLS, SMTP, permisos/callbacks por canal, incidentes, convivencia, seguridad, respaldo, recuperación, actualización y aceptación.
+- Fuentes de canales y límites:
+  - `.agents/handoffs/0582-e4-meta.md`: piloto y token (27–51), decisiones/número nuevo (96–150), pendientes (183–193).
+  - `.agents/handoffs/0582-e4-canales.md`: permisos y callbacks (26–30), ejecución y revisión sin enviar (347–351), corrección sobre acceso Instagram (367–400), desafío defectuoso Messenger (408–428).
+  - `docs/runbooks/chatwoot-vigilancia.md`: renovación/alertas e instalación como puerta aparte (29–80).
+  - `docs/runbooks/chatwoot-servidor.md`: procedimiento de instalación, DNS, Access, SMTP y protección (14–338).
+  - `infra/chatwoot/compose.yml`: imagen posterior fijada (46–52), entorno (54–127), aislamiento/salud/servicios.
+  - `docs/runbooks/chatwoot-respaldo-restauracion.md`: piezas conjuntas y restauración probada (8–105).
+- Commits: no creados. Rama/PR: `SoftAgentes/chatwoot`, sin publicación ni PR nuevos.
+- Handoff al Director: solo documentos nuevos locales; no se ejecutaron operaciones sobre cuentas, canales, DNS o VPS.
+- Ampliación solicitada: revisar diseño y aprobación de plantillas y agregar análisis genérico de la empresa receptora. Se incorporó §6.12 y se enlazó desde Marketing; prompt maestro y aceptación ampliados.
+- Fuentes adicionales: `docs/marketing/whatsapp-plantillas-utilidad.md` (categorías, muestras y sincronización, especialmente 124–138 y 285–341); `whatsapp-plantillas-por-numero.md` (diseño por eventos y fases, 60–82); `whatsapp-clientes-automatizacion.md` (fichas y carga, 147–365); checklist 0582 (aprobación posterior de C1–C10 el 2026-11-17).
+- Límite de evidencia: las fichas son propuestas; el checklist registra aprobación del conjunto, no un expediente íntegro de texto/categoría final e intentos por plantilla. No se atribuye causalidad a decisiones de copy ni se exportan plantillas sectoriales.
+- Validación de ampliación: PASÓ `pnpm docs:check`, `pnpm sdd:check` y `git diff --check`; PASÓ 7/7 pruebas documentales con `node:test` (anonimización, ausencia de patrones de secretos/direcciones, fences, análisis del destino, categorías y aprobación, carga/sync/prueba, límites de evidencia). Build/producto/canales reales NO EJECUTADO: solo documentación.
+- FUERA DE ALCANCE DETECTADO: la introducción del runbook histórico de servidor conserva un estado anterior de Access; su §4.1 y el checklist documentan su activación posterior. La versión inicial tampoco equivale a la imagen fijada actualmente en Compose.

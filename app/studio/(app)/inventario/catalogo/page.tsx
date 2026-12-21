@@ -1,5 +1,5 @@
 /**
- * SDD-0726 · Productos y servicios dentro de Inventario.
+ * SDD-0727 · Productos y servicios dentro de Inventario.
  * La vista es del módulo Inventario; la lectura y las mutaciones exigen el mismo
  * permiso del catálogo de la SDD-0718 (admin/contabilidad con edición de Facturación).
  */

@@ -1,4 +1,4 @@
--- SDD-0726 (slice 1). Ficha completa del catálogo de venta estilo QuickBooks:
+-- SDD-0727 (slice 1). Ficha completa del catálogo de venta estilo QuickBooks:
 -- descripción de ventas y de compras, comentario interno, «lo vendemos / lo
 -- compramos», costo con su cuenta de gasto y proveedor preferido, tipo
 -- Mercancía y desactivación. NO SE APLICA SIN EL OK NOMINAL DE SAM.

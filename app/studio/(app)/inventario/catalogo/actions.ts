@@ -1,7 +1,7 @@
 "use server";
 
 /**
- * SDD-0726 · Catálogo de productos y servicios dentro de Inventario.
+ * SDD-0727 · Catálogo de productos y servicios dentro de Inventario.
  * Mismo permiso que la SDD-0718: admin o contabilidad con edición de Facturación.
  */
 

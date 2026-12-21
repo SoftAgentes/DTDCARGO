@@ -24,7 +24,7 @@ export async function leerCatalogo(moneda: InvoiceCurrency): Promise<Respuesta<I
     const { rows, complete } = await fetchAllPaged<ItemVenta>(async (desde, hasta) => {
       const { data, error } = await a.db.from("invoice_catalog").select(CAMPOS)
         .eq("tenant_id", a.tenant).eq("currency", moneda)
-        // SDD-0726: solo ítems vendibles y activos; los históricos se leen por su copia.
+        // SDD-0727: solo ítems vendibles y activos; los históricos se leen por su copia.
         .eq("sells", true).is("deactivated_at", null)
         .order("code").range(desde, hasta);
       if (error || !data) throw new Error("Catálogo no disponible");

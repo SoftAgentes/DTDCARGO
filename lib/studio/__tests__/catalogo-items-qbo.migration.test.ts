@@ -8,7 +8,7 @@ import { expect, it } from "vitest";
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const NOMBRE = "0600_catalogo_items_qbo";
 
-it("SDD-0726 · ficha completa, compra con cuenta de gasto, edición por columnas y sin borrado", async () => {
+it("SDD-0727 · ficha completa, compra con cuenta de gasto, edición por columnas y sin borrado", async () => {
   const db = new PGlite();
   try {
     await db.exec(`

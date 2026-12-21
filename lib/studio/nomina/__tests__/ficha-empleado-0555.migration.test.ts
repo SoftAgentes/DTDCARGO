@@ -117,7 +117,7 @@ const PREFLIGHT: { nombre: string; antes: string; aborta: string }[] = [
 ];
 
 /** Cada mutante: la 0555 con un defecto y la aserción con que tiene que caer. */
-const MUTANTES: { nombre: string; sql: () => string; cae: string }[] = [
+const MUTANTES: { nombre: string; sql: () => string; cae: string | string[] }[] = [
   {
     nombre: "quien llama no tiene que estar activo",
     sql: () => once(FILE_0555, "    and ut.disabled_at is null\n    and (ut.role = 'admin'", "    and (ut.role = 'admin'"),
@@ -210,7 +210,16 @@ const MUTANTES: { nombre: string; sql: () => string; cae: string }[] = [
         "(log.occurred_at, log.id) < (v_cursor_at, v_cursor_id)",
         "log.occurred_at < v_cursor_at",
       ),
-    cae: "TEST 0555: T7: con cuatro eventos, tres en el mismo instante",
+    // Sin el id en el cursor, el defecto lo caza T7 (empate sembrado con un
+    // instante fijo, determinista) o T6 (los siete eventos de la ficha Uno, que
+    // el writer sella con clock_timestamp()): en PGlite ese reloj tiene precisión
+    // de milisegundo, y cuando `photo_set` (bbbb) y `photo_removed` caen en el
+    // mismo milisegundo el empate parte justo la página 3↔4 y T6 salta primero.
+    // Son la misma detección del mismo defecto, así que se aceptan las dos.
+    cae: [
+      "TEST 0555: T6: tres páginas de 3 recorren los 7 eventos sin repetir ni saltar",
+      "TEST 0555: T7: con cuatro eventos, tres en el mismo instante",
+    ],
   },
   {
     nombre: "anon ejecuta el revelado",
@@ -284,7 +293,11 @@ describe("SDD-0652 fase 2 · 0555 ficha del empleado (PGlite)", () => {
     async ({ sql, cae }) => {
       const run = await contract(sql());
       expect(run.green).toBeUndefined();
-      expect(run.error).toContain(cae);
+      const esperadas = Array.isArray(cae) ? cae : [cae];
+      expect(
+        esperadas.some((mensaje) => (run.error ?? "").includes(mensaje)),
+        `el mutante debe caer con una de: ${esperadas.join(" · ")}; recibió: ${run.error}`,
+      ).toBe(true);
     },
     SLOW,
   );

@@ -1,8 +1,14 @@
-# Handoff · SDD-0726 · Catálogo de productos y servicios estilo QuickBooks en Inventario
+# Handoff · SDD-0727 · Catálogo de productos y servicios estilo QuickBooks en Inventario
 
 Sesión SoftAgentes en `cambios-2` (análisis y carga autorizada) y worktree propio
 `../catalogo-items-0726`, rama `SoftAgentes/0726-catalogo-items-qbo`, base `main` 9d35851e5.
-Spec: `docs/specs/0726-catalogo-items-qbo/spec.md`.
+Spec: `docs/specs/0727-catalogo-items-qbo/spec.md`.
+
+Renumerada de SDD-0726 a SDD-0727 el 2026-12-21: la PR #920 (merge 769397455) ocupó
+SDD-0726 con «Precio editable por carga al facturar». Esta rama se fusionó con
+`origin/main` 769397455 sin reescribir la migración 0600; el slice 1 convive con el
+precio editable de SDD-0726 (incluido `precioManual: false` al elegir ítem). El motivo
+obligatorio del precio manual, `porcentaje` y `recargo` quedan para el slice 2.
 
 ## Lo que pidió Sam (2026-12-21, feedback sobre /studio/facturacion/F-2026-0001)
 
@@ -39,10 +45,12 @@ y venta cuando transporta un tercero), comentario extra y venta sin precio estab
 - **Aplicar 0600 en producción**: requiere OK nominal de Sam con el runbook, ANTES de
   publicar este código (el selector de Facturación y la página leen las columnas nuevas).
   Está declarada en `migrations-baseline.json > pendingBelowCutoff`.
-- PR con revisión independiente APPROVED y CI verde: **carril con revisión previa**
-  (facturación y montos). No hay merge hecho por esta sesión.
-- Slice 2: `price_mode` fijo/editable con motivo/porcentaje/recargo, mínimo de carga del
-  SmallBox como regla, unidades ampliadas y `validar-items-venta.ts`.
+- **La PR #921 NO debe fusionarse** hasta que Sam dé su OK nominal y se aplique 0600 con
+  el runbook; además va por **carril con revisión previa** (revisión independiente
+  APPROVED + CI verde en la cabeza exacta). No hay merge hecho por esta sesión.
+- Slice 2: `price_mode` fijo/editable con **motivo obligatorio** sobre el precio editable
+  de SDD-0726, `porcentaje` y `recargo`, mínimo de carga del SmallBox como regla,
+  unidades ampliadas y `validar-items-venta.ts`.
 - Slice 3: asiento por línea con la cuenta del ítem (hoy todo a 4.5), fondos de terceros
   (IMP-ADUANA-CN con la contadora), reporte «Ventas por producto/servicio» y costing con
   el costo del ítem.
@@ -55,6 +63,26 @@ y venta cuando transporta un tercero), comentario extra y venta sin precio estab
 - No hay página pública de tarifas del catálogo ni importación masiva desde QBO.
 
 ## Validación
+
+### Preparación de la PR #921 tras fusionar origin/main 769397455 (SDD-0727)
+
+- Se fusionó `origin/main` (769397455, PR #920) en la rama de la PR; se regeneró
+  `docs/specs/README.md` con `pnpm docs:index` y se reconcilió
+  `lib/studio/rbac-actions-guard.test.ts` a 535 acciones, 95 archivos, 62 exactos y 33
+  con prefijo, conservando el test del catálogo.
+- `SelectorItem.tsx` conserva ambos comportamientos: `precioManual: false` al elegir
+  ítem (SDD-0726) y el enlace «Administrar catálogo» con unidad por defecto `servicio`
+  (SDD-0727).
+- PASÓ `pnpm docs:check` (índice sincronizado con 708 specs) y PASÓ `pnpm sdd:check`
+  (numbering sin números repetidos).
+- PASÓ `pnpm eslint` de los 11 archivos TS/TSX tocados por la PR (exit 0, sin hallazgos).
+- PASÓ `pnpm vitest run` focal de `catalogo-ficha`, `catalogo-items-qbo.migration`,
+  `catalogo-venta`, `catalogo-venta.migration`, `SelectorItem`, `rbac-actions-guard`,
+  `invoice-types` y `tarifa-volumen`: 8 archivos, 618 pruebas. PASÓ además
+  `InvoiceDrawer.conserva-embarque` y `EmbarquesClient.facturar`: 2 archivos, 45 pruebas.
+- No se corrió `pnpm verify` completo en esta preparación (no solicitado).
+
+### Validación previa de la rama (antes de la fusión con main)
 
 - PASÓ `pnpm vitest run` de `catalogo-ficha`, `catalogo-items-qbo.migration`,
   `catalogo-venta`, `catalogo-venta.migration`, `SelectorItem` y `rbac-actions-guard`

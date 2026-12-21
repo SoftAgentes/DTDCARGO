@@ -1,5 +1,5 @@
 ---
-sdd: "0726"
+sdd: "0727"
 title: "Catálogo de productos y servicios completo en Inventario (modelo QuickBooks)"
 status: draft
 author: "SoftAgentes"
@@ -7,11 +7,11 @@ created: 2026-12-21
 updated: 2026-12-21
 supersedes: null
 superseded_by: null
-related: ["0718", "0674", "0081", "0077"]
+related: ["0718", "0726", "0674", "0081", "0077"]
 confidencialidad: interno
 ---
 
-# SDD-0726 · Catálogo de productos y servicios completo en Inventario (modelo QuickBooks)
+# SDD-0727 · Catálogo de productos y servicios completo en Inventario (modelo QuickBooks)
 
 > Sam, 2026-12-21, revisando `/studio/facturacion/F-2026-0001`: quiere el módulo de
 > productos y servicios «como lo tiene QuickBooks», con una ventana de creación
@@ -80,16 +80,21 @@ confidencialidad: interno
    para la compra, ambas `is_postable`. Si `purchases` es falso se limpian costo,
    cuenta de gasto y proveedor; si `sells` es falso el ítem no aparece en el selector
    de la factura.
-6. **Sin cambios** en el cálculo de las líneas ni en los asientos en este slice: el
-   precio fijo sigue siendo la regla del selector (`validar-items-venta.ts` intacto).
+6. **Convivencia con la SDD-0726**: este slice no cambia el cálculo de las líneas ni
+   los asientos; el precio editable por carga de la SDD-0726 (#920) sigue vigente en
+   `validar-items-venta.ts`, y el selector conserva `precioManual: false` al elegir un
+   ítem del catálogo. Este slice solo suma el enlace «Administrar catálogo» y la unidad
+   por defecto `servicio` al crear un ítem desde la factura. El **motivo obligatorio**
+   del precio manual, `porcentaje` y `recargo` quedan para el slice 2.
 
 ### Slice 2 · Lógicas de cobro y unidades (rama siguiente)
 
-- `price_mode`: `fijo`, `editable` (precio abierto por línea **con motivo obligatorio**,
-  para visas, inspección, registro de marca, comisión y flete interno), `porcentaje`
-  (ej. compra asistida 4 % sobre la base de compra) y `recargo` (valor que se suma a
-  otra línea o al subtotal). `min_cbm`/cargo mínimo para el SmallBox dentro del flete
-  por m³, como regla explícita y no como ítem duplicado si Sam lo prefiere así.
+- `price_mode`: `fijo`, `editable` (precio abierto por línea **con motivo obligatorio**
+  sobre el ajuste que ya introduce la SDD-0726, para visas, inspección, registro de
+  marca, comisión y flete interno), `porcentaje` (ej. compra asistida 4 % sobre la
+  base de compra) y `recargo` (valor que se suma a otra línea o al subtotal).
+  `min_cbm`/cargo mínimo para el SmallBox dentro del flete por m³, como regla
+  explícita y no como ítem duplicado si Sam lo prefiere así.
 - Unidades del servicio ampliadas (CBM-día, %, etc.) y su validación.
 - `validar-items-venta.ts` acepta esos modos y guarda en la línea la traza de la regla
   aplicada y el motivo del precio manual.
@@ -140,4 +145,4 @@ Inventario.
 - `app/studio/(app)/inventario/catalogo/actions.ts`
 - `app/studio/(app)/inventario/catalogo/_components/*`
 - `app/studio/(app)/facturacion/_components/SelectorItem.tsx` (solo enlace al catálogo)
-- `docs/specs/0726-catalogo-items-qbo/spec.md` y handoff propio
+- `docs/specs/0727-catalogo-items-qbo/spec.md` y handoff propio

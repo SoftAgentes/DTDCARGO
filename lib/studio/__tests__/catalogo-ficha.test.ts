@@ -13,7 +13,7 @@ function base(): FichaItem {
   };
 }
 
-describe("SDD-0726 · ficha del catálogo con venta y compra", () => {
+describe("SDD-0727 · ficha del catálogo con venta y compra", () => {
   it("acepta el marítimo a 800 por m³ solo con venta", () => {
     expect(validarFicha(base())).toBeNull();
   });

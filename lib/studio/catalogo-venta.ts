@@ -34,7 +34,7 @@ export function validarAlta(item: AltaItem) {
   return null;
 }
 
-/** SDD-0726 · ficha completa del ítem, con su lado de compra y su estado. */
+/** SDD-0727 · ficha completa del ítem, con su lado de compra y su estado. */
 export type ItemCatalogo = ItemVenta & {
   account_id: string;
   sales_description: string;

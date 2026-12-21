@@ -37,6 +37,6 @@
   ],
   "cutoff": 238,
   "pendingBelowCutoff": {
-    "0600_catalogo_items_qbo": "SDD-0726 slice 1: ficha completa del catálogo de venta (descripciones, comentario, vende/compra, costo con cuenta de gasto, proveedor, Mercancía y desactivación). Requiere OK nominal de Sam, con el runbook, y debe aplicarse ANTES de publicar el código que lee esas columnas."
+    "0600_catalogo_items_qbo": "SDD-0727 slice 1: ficha completa del catálogo de venta (descripciones, comentario, vende/compra, costo con cuenta de gasto, proveedor, Mercancía y desactivación). Requiere OK nominal de Sam, con el runbook, y debe aplicarse ANTES de publicar el código que lee esas columnas."
   }
 }
