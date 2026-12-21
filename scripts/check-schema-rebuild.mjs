@@ -102,6 +102,7 @@ const LEDGER_ONLY = new Set([
   "0287_repair_replay_gate_split_history.sql",
   "0288_finalize_replay_gate_split_history.sql",
   "0388_replay_gate_platform_admins_history.sql",
+  "0597_reparar_gate_0587_replay.sql",
 ]);
 // ⚠️ MANTENIMIENTO: SDD-0118 sigue publicando migraciones de este tipo. Cuando el
 // gate muera en una `*_history.sql` con un error "drift en <version> <name>", es

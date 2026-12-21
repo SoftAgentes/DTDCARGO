@@ -92,6 +92,17 @@ tenant/rol donde corresponde.
 | DATOS · minimización | no aplica | No se exponen ni copian datos; migración de seguridad |
 | Políticas visuales | no aplica | Sin cambios de UI |
 
+## Reparación de replay (0597, pendiente de aplicar)
+
+La revisión independiente señaló que el preflight operativo de 0587
+(`platform_admins` no vacía) no debe impedir el replay de un branch efímero,
+donde el bootstrap fijo de esa tabla se omite (0273/0282) y queda vacía, como
+documenta 0388. Como 0587 ya está aplicada y sellada, no se edita: la migración
+`0597_reparar_gate_0587_replay.sql` (sólo ledger, patrón 0388) baja ese único
+`raise exception` a `raise notice` en la fila del ledger de 0587, sin sembrar
+usuarios ni tocar la restricción de RLS. Queda declarada en
+`pendingBelowCutoff` hasta el OK nominal de Sam.
+
 ## Estado
 
 Cumplida:
@@ -107,3 +118,5 @@ Cumplida:
   `authenticated` ya no tiene `DELETE`.
 - Espera retirada y migración sellada en `supabase/migrations.lock.json`
   (sha256 `e920184ca1bd665aa3d0c6ba08722a5b9c5b9eee78adfc1f1ff6b787b625793a`).
+
+La reparación de replay 0597 queda pendiente de aplicación independiente en producción.
