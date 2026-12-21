@@ -70,8 +70,10 @@ const ENLACES = {
     resumen: "Cotiza por WhatsApp, calcula tu envío y entra a tu portal.",
   },
   apagado: {
-    label: "Rastrear mi embarque",
-    sub: "Sigue tu carga en tiempo real",
+    // SDD-0730 · al apagar el flag de construcción, la tarjeta describe lo que
+    // el Portal muestra de verdad (estado, hitos y fechas estimadas).
+    label: "Seguimiento de tu embarque",
+    sub: "Estado, hitos y fechas estimadas en tu portal",
     descripcion:
       "Todos los enlaces de DTD Cargo en un solo lugar: cotiza por WhatsApp, calcula tu envío, rastrea tu carga y entra a tu portal. China → Venezuela, con Confianza.",
     resumen: "Cotiza por WhatsApp, calcula tu envío, rastrea tu carga y entra a tu portal.",
@@ -130,6 +132,7 @@ describe("/enlaces (SDD-0521)", () => {
     expect(p.metadata.twitter?.description).toBe(ENLACES.apagado.resumen);
     expect(p.container.textContent).not.toContain(ENLACES.prendido.label);
     expect(p.container.textContent).not.toContain(ENLACES.prendido.sub);
+    expect(p.sub).not.toMatch(/tiempo real|en vivo/i);
   });
 });
 

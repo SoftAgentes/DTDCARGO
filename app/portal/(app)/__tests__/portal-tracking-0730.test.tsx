@@ -12,7 +12,7 @@
  *    del contenedor.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {
   CLIENT_A,
@@ -25,9 +25,13 @@ import {
   type Row,
 } from "@/lib/portal/__tests__/portal-tenant-double";
 import { estimatePortalEta } from "@/lib/portal/portal-types";
+import type { PortalShipmentEvent } from "@/lib/portal/shipment-events-queries";
 import type { ShipmentStatus } from "@/lib/shared/shipment-public";
 
-const h = vi.hoisted(() => ({ doble: null as unknown as PortalDouble }));
+const h = vi.hoisted(() => ({
+  doble: null as unknown as PortalDouble,
+  eventos: {} as Record<string, PortalShipmentEvent[]>,
+}));
 
 vi.mock("@/lib/db/server", () => ({ createClient: async () => h.doble.db }));
 vi.mock("@/lib/db/admin", () => ({ createAdminClient: () => h.doble.db }));
@@ -35,6 +39,13 @@ vi.mock("@/app/portal/_components/PortalHubTabs", () => ({ EnviosHubTabs: () => 
 vi.mock("@/app/portal/_components/PortalPushOptIn", () => ({
   PortalPushOptIn: () => null,
 }));
+vi.mock("@/lib/portal/shipment-events-queries", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/portal/shipment-events-queries")>();
+  return {
+    ...actual,
+    listMyShipmentEvents: async (_db: unknown, shipmentId: string) => h.eventos[shipmentId] ?? [],
+  };
+});
 
 import PortalHomePage from "../page";
 import PortalShipmentsPage from "../envios/page";
@@ -86,8 +97,16 @@ function planRow(over: Row = {}): Row {
   };
 }
 
-function montarDoble(opciones: { publicado?: boolean; planPropio?: Row | null; estadoPropio?: ShipmentStatus; factura?: Row } = {}): PortalDouble {
+function montarDoble(opciones: {
+  publicado?: boolean;
+  planPropio?: Row | null;
+  estadoPropio?: ShipmentStatus;
+  factura?: Row;
+  hiddenStatuses?: string[];
+  eventos?: Record<string, PortalShipmentEvent[]>;
+} = {}): PortalDouble {
   const estado = opciones.estadoPropio ?? "in_warehouse";
+  h.eventos = opciones.eventos ?? {};
   const planes: Row[] = [];
   if (opciones.planPropio !== null) planes.push(opciones.planPropio ?? planRow({ published: opciones.publicado ?? true }));
   // Plan de otro tenant con el mismo id de consolidación: jamás debe usarse.
@@ -152,7 +171,7 @@ function montarDoble(opciones: { publicado?: boolean; planPropio?: Row | null; e
       shipment_events: [],
     },
     rpc: {
-      get_portal_hidden_shipment_statuses: [],
+      get_portal_hidden_shipment_statuses: opciones.hiddenStatuses ?? [],
       get_portal_advisor: null,
       get_portal_client_id: CLIENT_A,
     },
@@ -208,6 +227,27 @@ describe("SDD-0730 · portada con plan manual publicado", () => {
     expect(container.textContent).toContain(fechaLarga(heuristica));
     expect(container.textContent).not.toContain(fechaLarga(PLAN_DELIVERY_ISO));
   });
+
+  it("plan vencido: portada y detalle dicen «Pendiente de confirmar»", async () => {
+    const planVencido = planRow({
+      departure_date: "2020-01-01",
+      transit_days: 30,
+      arrival_date: "2020-02-01",
+    });
+    h.doble = montarDoble({ estadoPropio: "in_warehouse", planPropio: planVencido });
+    const portada = render((await PortalHomePage())!);
+    const heroe = within(portada.container).getByRole("link", {
+      name: "Ver detalle del próximo arribo DTD-0001-01",
+    });
+    expect(within(heroe).getByText("Pendiente de confirmar")).toBeInTheDocument();
+    expect(within(heroe).queryByText("—")).toBeNull();
+    cleanup();
+
+    h.doble = montarDoble({ estadoPropio: "in_warehouse", planPropio: planVencido });
+    render(await PortalShipmentDetailPage({ params: Promise.resolve({ code: "DTD-0001-01" }) }));
+    expect(screen.getByText("Pendiente de confirmar")).toBeInTheDocument();
+    expect(screen.getByText("Entrega estimada")).toBeInTheDocument();
+  });
 });
 
 describe("SDD-0730 · seguimiento agrupado con plan manual publicado", () => {
@@ -233,6 +273,59 @@ describe("SDD-0730 · seguimiento agrupado con plan manual publicado", () => {
     await userEvent.click(screen.getByRole("button", { name: /Seguimiento total/ }));
     expect(container.textContent).toContain(`llega aprox. ${fechaCorta("2099-03-30")}`);
     expect(container.textContent).not.toContain(`llega aprox. ${fechaCorta(PLAN_ARRIVAL)}`);
+  });
+
+  it("hito oculto: agrupado y detalle usan el mismo status crudo y no inventan otra ETA", async () => {
+    h.doble = montarDoble({
+      estadoPropio: "in_customs",
+      publicado: true,
+      hiddenStatuses: ["in_customs"],
+    });
+    const agrupado = render((await PortalShipmentsPage())!);
+    await userEvent.click(screen.getByRole("button", { name: /Seguimiento total/ }));
+    expect(agrupado.container.textContent).not.toContain(`llega aprox. ${fechaCorta(PLAN_ARRIVAL)}`);
+    cleanup();
+
+    h.doble = montarDoble({
+      estadoPropio: "in_customs",
+      publicado: true,
+      hiddenStatuses: ["in_customs"],
+    });
+    render(await PortalShipmentDetailPage({ params: Promise.resolve({ code: "DTD-0001-01" }) }));
+    const nota = screen.getByTestId("seguimiento-estimado-nota").textContent ?? "";
+    expect(nota).toMatch(/según la planificación de tu carga/);
+    expect(nota).not.toContain("Llegada estimada a puerto");
+  });
+
+  it("hito real en shipment_events: agrupado y detalle coinciden con puerto real", async () => {
+    const eventos = {
+      "ship-a": [
+        {
+          id: "ev-1",
+          status: "in_customs" as const,
+          occurredAt: "2099-12-25T12:00:00Z",
+          note: null,
+        },
+      ],
+    };
+    h.doble = montarDoble({
+      estadoPropio: "in_transit",
+      publicado: true,
+      eventos,
+    });
+    const agrupado = render((await PortalShipmentsPage())!);
+    await userEvent.click(screen.getByRole("button", { name: /Seguimiento total/ }));
+    expect(agrupado.container.textContent).not.toContain(`llega aprox. ${fechaCorta(PLAN_ARRIVAL)}`);
+    cleanup();
+
+    h.doble = montarDoble({
+      estadoPropio: "in_transit",
+      publicado: true,
+      eventos,
+    });
+    render(await PortalShipmentDetailPage({ params: Promise.resolve({ code: "DTD-0001-01" }) }));
+    const nota = screen.getByTestId("seguimiento-estimado-nota").textContent ?? "";
+    expect(nota).not.toContain("Llegada estimada a puerto");
   });
 });
 

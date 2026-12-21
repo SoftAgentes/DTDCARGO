@@ -46,6 +46,13 @@ Completar el seguimiento del Portal del cliente para que el plan manual publicad
 - `lib/portal/tracking-en-construccion.ts` y `scripts/feature-constants.json`: flag global apagado y declarado.
 - Pruebas: puras de estimación previa al zarpe, ETA de grupos y consulta en lote; de página para portada, agrupado, detalle sin factura, balance oculto hasta facturar y no fuga entre clientes/tenants/tenedores; actualización de la aserción del flag real en el test de FAQ.
 
+## Corrección de revisión independiente (2026-12-21)
+
+1. **ETA de grupos con estados mixtos.** `applyPlanEtaToGroups` usa una regla determinista: manda el envío menos avanzado del grupo (menor `progress`, igual que el progreso del grupo = mínimo) y a igual avance desempata el código del envío; si el prioritario no tiene entrada se sigue con el siguiente en ese orden. Un `null` del prioritario deja el grupo sin ETA. Se agregan pruebas de estados mixtos (`in_customs` sin ETA + `in_transit` con ETA) y de empate por código.
+2. **Mismos argumentos que el detalle.** El agrupado usa el `status` crudo de `rawShipments` (antes de `effectiveVisibleStatus`) y pasa los hitos reales `stepDates` de `shipment_events`, igual que el detalle; la portada también pasa `stepDates` al resolver el próximo arribo. Un tenant con hito oculto o un evento real de aduana ya no ve una ETA de puerto distinta entre agrupado y detalle. Prueba de página con `in_customs` oculto y con evento real `in_customs`.
+3. **Copias públicas coherentes al apagar el flag.** La respuesta de seguimiento de `lib/faqs.ts` y la tarjeta de seguimiento de `app/enlaces/page.tsx` describen lo que el producto muestra (estado, hitos y fechas estimadas) sin prometer eventos en vivo, BL, código DTDU ni tiempo real. No se cambiaron otros textos de marketing; `public/llms-full.txt` mantiene la variante del glosario que elige el interruptor y su prueba se actualizó para verificar esa correspondencia.
+4. **Plan vencido unificado.** La portada usa «Pendiente de confirmar» cuando no hay fecha estimada vigente (incluido un plan vencido), igual que el detalle; ya no muestra una raya ni una fecha vieja. Prueba de página para plan vencido en portada y detalle.
+
 ## Allowlist exacta
 
 - `lib/portal/seguimiento-manual.ts`
@@ -59,9 +66,14 @@ Completar el seguimiento del Portal del cliente para que el plan manual publicad
 - `lib/studio/__tests__/tracking-manual-queries.test.ts`
 - `app/portal/(app)/page.tsx`
 - `app/portal/(app)/envios/page.tsx`
+- `app/portal/(app)/_components/PortalDashboardNorte.tsx`
 - `app/portal/(app)/envios/[code]/__tests__/eta-puerto-consistente.test.tsx`
 - `app/portal/(app)/__tests__/portal-tracking-0730.test.tsx` (nuevo)
 - `app/__tests__/faq-seguimiento-coherente.test.tsx`
+- `app/__tests__/sin-promesa-rastreo.test.tsx`
+- `lib/faqs.ts`
+- `app/enlaces/page.tsx`
+- `lib/public/__tests__/llms-full.test.ts`
 - `scripts/feature-constants.json`
 - `docs/marketing/README.md`
 - `docs/specs/0730-portal-tracking-completo/spec.md`

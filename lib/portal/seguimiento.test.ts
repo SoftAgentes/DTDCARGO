@@ -182,6 +182,53 @@ describe("SDD-0730 · ETA del plan manual en el agrupado", () => {
     expect(g1.eta).toBe("2026-12-25T12:00:00.000Z");
     expect(g2.eta).toBe("2027-04-01");
   });
+
+  it("estados mixtos: manda el envío menos avanzado, sin depender del orden alfabético", () => {
+    // DTD-A va primero alfabéticamente y está en aduana (sin ETA de puerto);
+    // DTD-B está en tránsito (con ETA). El grupo debe tomar la del menos
+    // avanzado (DTD-B, progress 55), no la del primero por código.
+    const groups = groupTrackByContainer(
+      [item("s-a", "DTD-A", 75), item("s-b", "DTD-B", 55)],
+      {
+        "s-a": cons("c1", { eta: "2027-03-01" }),
+        "s-b": cons("c1", { eta: "2027-03-01" }),
+      },
+    );
+    expect(groups[0].items.map((i) => i.code)).toEqual(["DTD-A", "DTD-B"]);
+
+    const salida = applyPlanEtaToGroups(groups, {
+      "s-a": null,
+      "s-b": "2026-12-25T12:00:00.000Z",
+    });
+    expect(salida[0].eta).toBe("2026-12-25T12:00:00.000Z");
+  });
+
+  it("estados mixtos: si todos los envíos con plan están vencidos, el grupo queda sin ETA", () => {
+    const groups = groupTrackByContainer(
+      [item("s-a", "DTD-A", 75), item("s-b", "DTD-B", 55)],
+      {
+        "s-a": cons("c1", { eta: "2027-03-01" }),
+        "s-b": cons("c1", { eta: "2027-03-01" }),
+      },
+    );
+    const salida = applyPlanEtaToGroups(groups, { "s-a": null, "s-b": null });
+    expect(salida[0].eta).toBeNull();
+  });
+
+  it("estados mixtos: a igual avance desempata el código del envío", () => {
+    const groups = groupTrackByContainer(
+      [item("s-b", "DTD-B", 55), item("s-a", "DTD-A", 55)],
+      {
+        "s-a": cons("c1", { eta: "2027-03-01" }),
+        "s-b": cons("c1", { eta: "2027-03-01" }),
+      },
+    );
+    const salida = applyPlanEtaToGroups(groups, {
+      "s-a": "2026-12-25T12:00:00.000Z",
+      "s-b": "2026-12-26T12:00:00.000Z",
+    });
+    expect(salida[0].eta).toBe("2026-12-25T12:00:00.000Z");
+  });
 });
 
 describe("groupCountLabel", () => {

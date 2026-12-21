@@ -23,6 +23,8 @@ export type EnvioParaPlan = {
   id: string;
   status: ShipmentStatus;
   service: ShipmentService;
+  /** Hitos reales del envío (`shipment_events`), igual que el detalle. */
+  stepDates?: Partial<Record<ShipmentStatus, string>> | null;
 };
 
 /**
@@ -34,6 +36,7 @@ export async function resolveNextArrivalWithPlan(
   admin: SupabaseClient,
   arrival: PortalNextArrival | null,
   ahoraIso?: string,
+  stepDates?: Partial<Record<ShipmentStatus, string>> | null,
 ): Promise<PortalNextArrival | null> {
   if (!arrival) return null;
   let plan: TrackingPlanWithMeta | null = null;
@@ -47,6 +50,7 @@ export async function resolveNextArrivalWithPlan(
     plan,
     status: arrival.status,
     service: arrival.service,
+    stepDates,
     ahoraIso,
   });
   if (!manual) return arrival;
@@ -81,6 +85,7 @@ export async function planPortEtaByShipment(
       plan,
       status: shipment.status,
       service: shipment.service,
+      stepDates: shipment.stepDates ?? null,
       ahoraIso,
     });
     if (!manual) continue;

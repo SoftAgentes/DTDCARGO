@@ -24,6 +24,10 @@ import { buildAlertItems } from "@/lib/portal/alertas";
 import { prealertasConPackingList } from "@/lib/portal/packing-list-queries";
 import { getConsolidationsForShipments } from "@/lib/portal/consolidation-queries";
 import {
+  listMyShipmentEvents,
+  stepDatesFromEvents,
+} from "@/lib/portal/shipment-events-queries";
+import {
   applyPlanEtaToGroups,
   groupTrackByContainer,
   type TrackItem,
@@ -143,13 +147,24 @@ export default async function PortalShipmentsPage() {
   ).catch(() => ({}));
   // SDD-0730 · si el contenedor tiene un plan manual publicado, su llegada
   // estimada a puerto manda sobre la ETA del zarpe en el seguimiento agrupado.
-  // Se reutiliza la misma fuente que la portada y el detalle.
+  // Se reutiliza la misma fuente que la portada y el detalle: mismo status
+  // crudo (antes de ocultar hitos) y mismos hitos reales (`shipment_events`).
+  const rawById = new Map(rawShipments.map((s) => [s.id, s]));
+  const stepDatesByShipment = Object.fromEntries(
+    await Promise.all(
+      trackable.map(async (s) => {
+        const events = await listMyShipmentEvents(supabase, s.id).catch(() => []);
+        return [s.id, stepDatesFromEvents(events)] as const;
+      }),
+    ),
+  );
   const planEtas = await planPortEtaByShipment(
     createAdminClient(),
     trackable.map((s) => ({
       id: s.id,
-      status: s.status as ShipmentStatus,
+      status: (rawById.get(s.id)?.status ?? s.status) as ShipmentStatus,
       service: s.service,
+      stepDates: stepDatesByShipment[s.id] ?? {},
     })),
     new Date().toISOString(),
   ).catch(() => ({}));

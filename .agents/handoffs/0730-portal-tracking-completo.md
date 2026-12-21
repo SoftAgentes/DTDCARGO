@@ -5,7 +5,7 @@
 - **Worktree:** `C:\Users\hailu\Desktop\Developer\Orca\DTDCARGO\portal-tracking-completo-0730`
 - **Rama:** `codex/portal-tracking-completo-0730` (creada desde `origin/main` `91560a853`)
 - **SDD:** `docs/specs/0730-portal-tracking-completo/spec.md` (número asignado por el Director)
-- **Estado:** implementación y validación local completas; PR [#925](https://github.com/SoftAgentes/DTDCARGO/pull/925) abierta contra `main`, sin fusionar. Cabeza publicada: `50ec82dfe` (más el commit de este handoff).
+- **Estado:** implementación, revisión independiente corregida y validación local completas; PR [#925](https://github.com/SoftAgentes/DTDCARGO/pull/925) abierta contra `main`, sin fusionar. Cabeza previa a esta corrección: `50ec82dfe`; la corrección de las cuatro observaciones y este handoff van en commits posteriores de la misma rama.
 
 ## Objetivo
 
@@ -23,13 +23,19 @@ Completar el tracking del Portal: misma fuente de verdad (`consolidation_trackin
 - Pruebas nuevas/actualizadas: puras de estimación previa al zarpe y ETA de grupos; consulta en lote con tenant/publicación/pertenencia; página real de portada, agrupado, detalle sin factura, balance oculto hasta facturar y no fuga entre clientes/tenants; detalle antes del zarpe con y sin plan.
 - Documentación: spec SDD-0730, índice `docs/specs/README.md` regenerado con `pnpm docs:index` (708 specs), nota en `docs/marketing/README.md` sobre el flag apagado.
 
+## Corrección de observaciones de revisión (2026-12-21)
+
+- **ETA de grupos con estados mixtos:** `applyPlanEtaToGroups` ahora usa una regla determinista documentada: manda el envío menos avanzado (menor `progress`, mismo criterio que el progreso del grupo) y a igual avance desempata el código; si el prioritario no tiene entrada, sigue con el siguiente. Pruebas nuevas de `in_customs` sin ETA + `in_transit` con ETA, todos vencidos y empate por código.
+- **Mismos argumentos entre vistas:** el agrupado usa el `status` crudo de `rawShipments` y pasa `stepDates` de `shipment_events`, igual que el detalle; la portada también pasa `stepDates` al resolver el próximo arribo. Pruebas de página con hito oculto (`in_customs` oculto) y con evento real `in_customs` verifican que agrupado y detalle coincidan en la ETA de puerto.
+- **Copias públicas:** `lib/faqs.ts` (respuesta de seguimiento) y `app/enlaces/page.tsx` (tarjeta de seguimiento) describen estado, hitos y fechas estimadas, sin prometer eventos en vivo, BL, DTDU ni tiempo real. Se actualizaron sus pruebas; `llms-full.test.ts` se ajustó porque con el flag apagado `llms-full.txt` toma la variante activa del glosario (la prueba anterior asumía la variante de construcción). No se modificaron otros textos de marketing.
+- **Plan vencido unificado:** la portada muestra «Pendiente de confirmar» en vez de una raya cuando no hay fecha estimada vigente, igual que el detalle; prueba de página para plan vencido en ambos.
+
 ## Validación ejecutada
 
-- **PASÓ** `pnpm exec vitest run` focal directo (6 archivos: `seguimiento-manual.test.ts`, `seguimiento-plan.test.ts`, `seguimiento.test.ts`, `tracking-manual-queries.test.ts`, `portal-tracking-0730.test.tsx`, `eta-puerto-consistente.test.tsx`): corrida final **54/54 PASÓ**. La primera corrida había dado 53 PASÓ / 1 FALLÓ por el helper `montar()` de `eta-puerto-consistente.test.tsx`, que exigía la nota incluso en el caso nuevo sin plan; se cambió a `queryByTestId` (sin debilitar la aserción) y se repitió el focal completo.
-- **PASÓ** `pnpm exec vitest run "app/portal/(app)/__tests__/portal-tracking-0730.test.tsx"` tras quitar un import sin uso: 10/10.
-- **PASÓ** `pnpm exec vitest run` de regresión focal (17 archivos, 142 pruebas): páginas y queries del Portal, dashboard, FAQ con el flag real, componentes sin promesa de bodega, finanzas, vista simple y seguimiento estimado.
-- **PASÓ** `pnpm exec vitest run` de los tests restantes que leen textos de la bandera o el detalle estimado (6 archivos, 51 pruebas): sin-promesa de rastreo, registro, compras del Portal y detalle estimado.
-- **PASÓ** `pnpm exec eslint` de todos los archivos tocados: 0 errores, 0 advertencias tras corregir el identificador sin uso.
+- **PASÓ** `pnpm exec vitest run` focal directo de la revisión (13 archivos, **121/121** pruebas): los 6 archivos focales de SDD-0730 más FAQ, sin-promesa de rastreo/restantes, llms-full, componentes sin promesa de bodega y registro.
+- **PASÓ** `pnpm exec vitest run` de regresión focal del Portal y relacionados (22 archivos, **167/167** pruebas): páginas, queries, dashboard, finanzas, vista simple, seguimiento estimado y detalle.
+- **PASÓ** corrida focal previa de SDD-0730 (6 archivos, 54/54) y primera corrida con el fallo del helper `montar()` corregido (8/8) antes de sumar las pruebas de la revisión.
+- **PASÓ** `pnpm exec eslint` de todos los archivos tocados: 0 errores, 0 advertencias.
 - **PASÓ** `pnpm exec tsc --noEmit`: exit 0, sin diagnósticos.
 - **PASÓ** `node scripts/check-feature-constants.mjs`: 7 banderas coinciden con lo declarado.
 - **PASÓ** `pnpm docs:check` (708 specs sincronizadas) y `pnpm sdd:check` (sin números repetidos; solo avisos históricos congelados).
@@ -48,6 +54,7 @@ Completar el tracking del Portal: misma fuente de verdad (`consolidation_trackin
 - **Vista simple del inicio (SDD-0654)**: sigue usando la ETA heurística de `getNextArrival`; no se tocó porque esa SDD prohíbe usos nuevos del cliente admin (AC-10). Si se quiere el plan también ahí, requiere decisión aparte.
 - **Textos públicos al apagar el flag**: al volver a `false`, la web pública recupera los textos anteriores a SDD-0521/0528/0579 (algunos mencionan rastreo en el Portal). Quedan alineados con el seguimiento vigente; no se editaron las fuentes estáticas de Kommo ni la infografía.
 - **Otros flags**: `AVISOS_POR_HITO_LIVE` sigue en `false`; no se tocó ningún otro.
+- **Prueba preexistente de `llms-full.txt`**: al quedar `TRACKING_EN_CONSTRUCCION=false`, `lib/public/__tests__/llms-full.test.ts` fallaba porque exigía literalmente la variante de construcción. Se actualizó para comprobar que `llms-full.txt` usa la misma variante del glosario que elige el interruptor; no se cambiaron los textos del glosario (`lib/design-tokens.ts`) por la instrucción de no tocar otros textos de marketing.
 - **PRs ajenas**: no se tocaron #921, #923 ni SDD-0729.
 
 ## Permisos y cierre

@@ -11,7 +11,11 @@ import {
   listMyShipments,
 } from "@/lib/portal/portal-queries";
 import { loadPendingAcceptanceForClient } from "@/lib/portal/pending-acceptance";
-import { listMyRecentActivity } from "@/lib/portal/shipment-events-queries";
+import {
+  listMyRecentActivity,
+  listMyShipmentEvents,
+  stepDatesFromEvents,
+} from "@/lib/portal/shipment-events-queries";
 import {
   getNextOpenSailing,
   daysUntil,
@@ -82,10 +86,12 @@ export default async function PortalHomePage() {
   let nextArrivalConPlan = rawNextArrival;
   if (nextArrivalConPlan) {
     try {
+      const events = await listMyShipmentEvents(supabase, nextArrivalConPlan.id).catch(() => []);
       nextArrivalConPlan = await resolveNextArrivalWithPlan(
         createAdminClient(),
         nextArrivalConPlan,
         new Date().toISOString(),
+        stepDatesFromEvents(events),
       );
     } catch {
       nextArrivalConPlan = rawNextArrival;
