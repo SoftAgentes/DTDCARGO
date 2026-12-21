@@ -62,6 +62,7 @@ export type CashAccountOption = { id: string; code: string; name: string };
 
 export function InvoiceDetailClient({
   invoice,
+  codigoVisible = invoice.invoice_code,
   ivaOn,
   fiscalModuleEnabled = false,
   defaultIvaMode = "sin_iva",
@@ -70,6 +71,8 @@ export function InvoiceDetailClient({
   cobrosVivos = 0,
 }: {
   invoice: Invoice;
+  /** SDD-0728: código visible INMUTABLE de la nota (el invoice_code guardado). */
+  codigoVisible?: string;
   /** SDD-0573: los recibos vivos de la factura. Con alguno, no se anula. */
   cobrosVivos?: number;
   ivaOn: boolean;
@@ -104,7 +107,7 @@ export function InvoiceDetailClient({
 
   function onEmitSuccess() {
     setLegalAck(null);
-    toast.success(`Factura ${invoice.invoice_code} emitida`, {
+    toast.success(`Nota de entrega ${codigoVisible} emitida`, {
       link: {
         href: `/studio/facturacion?tab=pending&highlight=${encodeURIComponent(invoice.invoice_code)}&hl-tone=success`,
         label: "Ver en Por cobrar",
@@ -137,15 +140,15 @@ export function InvoiceDetailClient({
           <ActionButton
             variant="primary"
             size="sm"
-            idleLabel="Emitir factura"
+            idleLabel="Emitir nota de entrega"
             loadingLabel="Emitiendo…"
-            successLabel="Factura emitida"
+            successLabel="Nota de entrega emitida"
             idleIcon={Icon.check(14)}
             successIcon={Icon.check(14)}
             title={(s) =>
               s === "success"
-                ? "Factura emitida · pasa a estado Emitida"
-                : "Emite la factura: pasa a Emitida y fija fecha de emisión y vencimiento (+30d)"
+                ? "Nota de entrega emitida · pasa a estado Emitida"
+                : "Emite la nota de entrega: pasa a Emitida y fija fecha de emisión y vencimiento (+30d)"
             }
             onAction={async () => {
               setError(null);
@@ -224,13 +227,13 @@ export function InvoiceDetailClient({
           onClick={(e) => {
             if (invoice.status === "borrador") {
               e.preventDefault();
-              setError("Emite la factura antes de generar el PDF.");
+              setError("Emite la nota de entrega antes de generar el PDF.");
             }
           }}
           title={
             invoice.status === "borrador"
-              ? "Emite la factura antes de generar el PDF"
-              : "Abre la factura en PDF"
+              ? "Emite la nota de entrega antes de generar el PDF"
+              : "Abre la nota de entrega en PDF"
           }
           style={invoice.status === "borrador" ? { opacity: 0.55 } : undefined}
         >
@@ -247,7 +250,7 @@ export function InvoiceDetailClient({
             const r = await duplicateInvoice(invoice.id);
             if (r.error) return { error: r.error };
             if (r.code) {
-              toast.success(`Factura ${r.code} creada en borrador`, {
+              toast.success(`Nota de entrega ${r.code} creada en borrador`, {
                 link: {
                   href: `/studio/facturacion/${r.code}`,
                   label: "Abrir",
@@ -280,7 +283,7 @@ export function InvoiceDetailClient({
           <Aviso tono="atencion" urgente titulo="Falta la aceptación de T&C del cliente">
             <p style={{ margin: 0 }}>
               {legalAck} Si emites, queda registrado en la auditoría de la
-              factura como emisión sin aceptación vigente.
+              nota de entrega como emisión sin aceptación vigente.
             </p>
             <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, marginTop: 10 }}>
               <button
@@ -295,7 +298,7 @@ export function InvoiceDetailClient({
                 size="sm"
                 idleLabel="Emitir igual (sin aceptación)"
                 loadingLabel="Emitiendo…"
-                successLabel="Factura emitida"
+                successLabel="Nota de entrega emitida"
                 idleIcon={Icon.check(14)}
                 successIcon={Icon.check(14)}
                 onAction={async () => {
@@ -329,11 +332,11 @@ export function InvoiceDetailClient({
         reasonRequired
         holdToConfirm
         initialFocus="reason"
-        title="Anular factura"
-        message={`La factura ${invoice.invoice_code} quedará anulada en el historial y su asiento de venta se revierte con un contra-asiento en el período abierto. Indica el motivo.`}
-        confirmLabel="Anular factura"
+        title="Anular nota de entrega"
+        message={`La nota de entrega ${codigoVisible} quedará anulada en el historial y su asiento de venta se revierte con un contra-asiento en el período abierto. Indica el motivo.`}
+        confirmLabel="Anular nota de entrega"
         holdLabel="Mantén presionado para anular"
-        holdAlternativeLabel="Entiendo que la factura quedará anulada y prefiero confirmar con un clic"
+        holdAlternativeLabel="Entiendo que la nota de entrega quedará anulada y prefiero confirmar con un clic"
         pending={voidPending}
         error={error ?? undefined}
         onCancel={() => {
@@ -352,7 +355,7 @@ export function InvoiceDetailClient({
           // mostrarlo — antes se perdía en el log del servidor y quien anulaba
           // se iba con un éxito limpio.
           setVoidWarning(result.warning ?? null);
-          toast.info(`Factura ${invoice.invoice_code} anulada`);
+          toast.info(`Nota de entrega ${codigoVisible} anulada`);
           setConfirmVoid(false);
           setVoidPending(false);
           router.refresh();
@@ -363,11 +366,12 @@ export function InvoiceDetailClient({
         <PaymentModal
           cobro={cobro}
           invoice={invoice}
+          codigoVisible={codigoVisible}
           cashAccounts={cashAccounts}
           onClose={() => setShowPayment(false)}
           onError={setError}
           onPaid={(amount, receiptCode, currency) => {
-            toast.success(`Cobro de ${fmtMontoEnMoneda(amount, currency)} registrado en ${invoice.invoice_code} · recibo ${receiptCode}`);
+            toast.success(`Cobro de ${fmtMontoEnMoneda(amount, currency)} registrado en ${codigoVisible} · recibo ${receiptCode}`);
             router.refresh();
           }}
         />
@@ -379,6 +383,7 @@ export function InvoiceDetailClient({
 function PaymentModal({
   cobro,
   invoice,
+  codigoVisible = invoice.invoice_code,
   cashAccounts,
   onClose,
   onPaid,
@@ -386,6 +391,7 @@ function PaymentModal({
 }: {
   cobro: ReturnType<typeof useCobroManual>;
   invoice: Invoice;
+  codigoVisible?: string;
   cashAccounts: CashAccountOption[];
   onClose: () => void;
   onPaid: (amount: number, receiptCode: string, currency: string) => void;
@@ -461,7 +467,7 @@ function PaymentModal({
               margin: "6px 0 0",
             }}
           >
-            {invoice.invoice_code} · saldo actual{" "}
+            {codigoVisible} · saldo actual{" "}
             <strong style={{ font: "700 12px/1 var(--f-mono)", color: "var(--ink)" }}>
               {fmtMontoEnMoneda(balance, cobroCurrency)}
             </strong>
@@ -499,7 +505,7 @@ function PaymentModal({
               }}
             >
               {amt >= balance - 1e-6
-                ? "Cobro total · salda la factura."
+                ? "Cobro total · salda la nota de entrega."
                 : `Abono parcial · quedan ${fmtMontoEnMoneda(balance - amt, cobroCurrency)} pendientes.`}
             </p>
           )}

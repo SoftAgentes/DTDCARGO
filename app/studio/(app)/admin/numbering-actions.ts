@@ -1,17 +1,19 @@
 "use server";
 
 /**
- * Server actions de "Numeración & legal" (SDD-0122, admin only).
+ * Server actions de "Numeración & legal" (SDD-0122, SDD-0728, admin only).
  *
- * Solo cubre lo editable y seguro: las leyendas legales del pie de factura
- * (texto de pie + T&C), guardadas en `tenants`. Los FORMATOS de correlativo NO
- * se editan desde acá (son correlativos legales fijos por diseño).
+ * Cubre lo editable: las leyendas legales del pie del documento (texto de pie
+ * + T&C) y el prefijo/relleno del correlativo de la nota de entrega. El
+ * correlativo de notas de entrega usa una RPC admin-only con auditoría atómica;
+ * los demás formatos siguen fijos por diseño.
  */
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/db/server";
 import { executeD1Operation } from "@/lib/studio/audit/d1-access-config-adapters";
-import { moduleEditDenial } from "@/lib/studio/rbac-guard";
+import { validateInvoiceNumberingInput } from "@/lib/studio/invoice-numbering";
+import { getStudioAccess, moduleEditDenial } from "@/lib/studio/rbac-guard";
 import {
   validateLegalLegendsInput,
   type NumberingActionState,
@@ -38,6 +40,38 @@ export async function updateLegalLegendsAction(
     });
   } catch {
     return { error: "No se pudo guardar la configuración legal." };
+  }
+
+  revalidatePath("/studio/admin");
+  return { ok: true };
+}
+
+export async function updateInvoiceNumberingAction(
+  _prev: NumberingActionState,
+  formData: FormData,
+): Promise<NumberingActionState> {
+  const supabase = await createClient();
+  const denial = await moduleEditDenial(supabase, "admin");
+  if (denial) return { error: denial };
+
+  const { input, error } = validateInvoiceNumberingInput(formData);
+  if (error) return { error };
+
+  // El tenant sale de la membresía activa de la sesión (la misma que usa el
+  // gate); la RPC vuelve a validar que auth.uid() sea admin activo de ese
+  // tenant, así un usuario multi-tenant no puede editar uno ajeno.
+  const access = await getStudioAccess(supabase);
+  if (access.role !== "admin" || !access.tenantId) {
+    return { error: "No se pudo resolver el tenant del usuario." };
+  }
+
+  const { error: rpcError } = await supabase.rpc("update_invoice_numbering_settings", {
+    p_tenant_id: access.tenantId,
+    p_prefix: input!.prefix,
+    p_padding: input!.padding,
+  });
+  if (rpcError) {
+    return { error: "No se pudo guardar la numeración de notas de entrega." };
   }
 
   revalidatePath("/studio/admin");

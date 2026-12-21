@@ -80,7 +80,7 @@ export const ADMIN_SECTIONS: readonly AdminSection[] = [
     label: "Numeración de documentos",
     icon: "doc",
     description:
-      "Correlativos por documento (factura, nota de débito/crédito, control SENIAT) con prefijo y zero-padding configurables.",
+      "Correlativos por documento: la nota de entrega con prefijo y relleno configurables, y los demás formatos fijos.",
   },
   {
     id: "holidays",

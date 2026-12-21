@@ -32,6 +32,11 @@ import { Badge } from "@/app/studio/_components/ui/Badge";
 import { EmptyState } from "@/app/studio/_components/ui/EmptyState";
 import { KpiCard } from "@/app/studio/_components/ui/KpiCard";
 import { useRowHighlight } from "@/app/studio/_components/ui/useRowHighlight";
+import {
+  codigoNotaEntrega,
+  DEFAULT_INVOICE_NUMBERING,
+  type InvoiceNumberingConfig,
+} from "@/lib/studio/invoice-numbering";
 import { InvoiceDrawer } from "./InvoiceDrawer";
 
 const TABS: { value: InvoiceTab; label: string }[] = [
@@ -50,6 +55,7 @@ export function FacturacionClient({
   fiscalModuleEnabled = false,
   defaultIvaMode = "sin_iva",
   ivaRateGeneral = 16,
+  numbering = DEFAULT_INVOICE_NUMBERING,
 }: {
   invoices: Invoice[];
   filters: InvoiceFilters;
@@ -59,6 +65,8 @@ export function FacturacionClient({
   fiscalModuleEnabled?: boolean;
   defaultIvaMode?: InvoiceIvaMode;
   ivaRateGeneral?: number;
+  /** SDD-0728: prefijo y relleno para mostrar el código de nota de entrega. */
+  numbering?: InvoiceNumberingConfig;
 }) {
   const router = useRouter();
   const params = useSearchParams();
@@ -125,7 +133,7 @@ export function FacturacionClient({
               maxWidth: "62ch",
             }}
           >
-            Emite facturas con código F-{new Date().getFullYear()}-NNNN, registra
+            Emite notas de entrega con código {numbering.prefix}-NNNN, registra
             pagos que bajan el saldo y sigue los vencimientos.
             {ivaOn ? " IVA 16% discriminado." : ""}
           </p>
@@ -146,7 +154,7 @@ export function FacturacionClient({
             className="studio-btn studio-btn-primary"
             onClick={() => setShowCreate(true)}
           >
-            + Nueva factura
+            + Nueva nota de entrega
           </button>
         </div>
       </div>
@@ -170,7 +178,7 @@ export function FacturacionClient({
           value={fmtMonto(kpis.outstanding, { max: 0 })}
           label="Por cobrar"
           sub={kpiSubSinTasa(
-            `${counts.pending + counts.overdue} factura(s) con saldo`,
+            `${counts.pending + counts.overdue} nota(s) de entrega con saldo`,
             kpis.sinTasa?.outstanding,
           )}
         />
@@ -188,7 +196,7 @@ export function FacturacionClient({
       {/* Tabs */}
       <div
         role="group"
-        aria-label="Facturas por estado"
+        aria-label="Notas de entrega por estado"
         className="studio-tabs"
         style={{ marginBottom: 16 }}
       >
@@ -230,7 +238,7 @@ export function FacturacionClient({
             id="inv-q"
             type="search"
             className="studio-input"
-            placeholder="Factura, cliente, Shipping Mark, embarque…"
+            placeholder="Nota de entrega, cliente, Shipping Mark, embarque…"
             value={q}
             onChange={(e) => setQ(e.target.value)}
           />
@@ -252,16 +260,16 @@ export function FacturacionClient({
 
       {rows.length === 0 ? (
         <EmptyState
-          eyebrow={hasFiltersApplied ? "Sin resultados" : "Sin facturas"}
+          eyebrow={hasFiltersApplied ? "Sin resultados" : "Sin notas de entrega"}
           title={
             hasFiltersApplied
-              ? "Ninguna factura coincide con esta vista."
-              : "Aún no hay facturas."
+              ? "Ninguna nota de entrega coincide con esta vista."
+              : "Aún no hay notas de entrega."
           }
           description={
             hasFiltersApplied
               ? "Prueba ajustar los filtros o limpia la búsqueda."
-              : "Emite tu primera factura. El total se calcula a partir de las líneas que cargues."
+              : "Emite tu primera nota de entrega. El total se calcula a partir de las líneas que cargues."
           }
           action={
             !hasFiltersApplied ? (
@@ -270,7 +278,7 @@ export function FacturacionClient({
                 className="studio-btn studio-btn-primary"
                 onClick={() => setShowCreate(true)}
               >
-                + Nueva factura
+                + Nueva nota de entrega
               </button>
             ) : null
           }
@@ -333,7 +341,7 @@ function InvoicesTable({ invoices }: { invoices: Invoice[] }) {
           color: "var(--ink-soft)",
         }}
       >
-        <span>Factura</span>
+        <span>Nota de entrega</span>
         <span>Cliente</span>
         <span>Embarque</span>
         <span>Emitida</span>
@@ -371,7 +379,7 @@ function InvoicesTable({ invoices }: { invoices: Invoice[] }) {
                 letterSpacing: "0.02em",
               }}
             >
-              {inv.invoice_code}
+              {codigoNotaEntrega(inv.invoice_code)}
             </span>
             <div style={{ overflow: "hidden" }}>
               <div

@@ -32,7 +32,8 @@ import {
 import { getCompanyDataForTenant } from "@/lib/studio/company-queries";
 import { FacturaDocument } from "@/lib/studio/pdf/factura-pdf";
 import { noEncontrado, nombreSeguro, respuestaPdf } from "@/lib/studio/pdf/pdf-response";
-import { domicilioFiscalSellado } from "@/lib/studio/invoice-client-doc";
+import { codigoNotaEntrega } from "@/lib/studio/invoice-numbering";
+import { shippingMarkDeNota } from "@/lib/studio/markbox-history-queries";
 
 export const dynamic = "force-dynamic";
 
@@ -49,38 +50,29 @@ export async function GET(
   // El Shipping Mark sólo es único dentro de un tenant, así que la factura nunca
   // decide de qué empresa se leen los datos.
   const principal = await getPortalClientPrincipal(supabase);
-  if (!principal) return noEncontrado("Factura");
+  if (!principal) return noEncontrado("Nota de entrega");
 
   const inv = await getMyInvoiceForPrincipal(supabase, principal, code);
-  if (!inv) return noEncontrado("Factura");
+  if (!inv) return noEncontrado("Nota de entrega");
 
-  // El markbox no viene en el detalle de la factura del portal; sale del propio
-  // principal, que ya está resuelto.
-  // 🔴 Los datos del emisor NO se pueden leer con el cliente del portal:
-  // `getCompanyData` resuelve el tenant por `user_tenants`, y un cliente del
-  // portal no está ahí (medido 2026-08-25: 2 de 133 cuentas). Con el cliente
-  // del usuario, esta factura salía sin razón social, sin RIF y sin datos de
-  // pago — y es la copia que el cliente le lleva a su contador.
-  //
   // La propiedad ya quedó probada arriba (principal + factura de su tenant);
-  // recién por eso se lee con admin, acotado al tenant DEL PRINCIPAL.
-  const company = await getCompanyDataForTenant(
-    createAdminClient(),
-    principal.tenantId,
-  ).catch(() => null);
-
-  // SDD-0487: domicilio fiscal sellado, leído por RLS del propio cliente. Sin
-  // 0466 no hay columna y la factura sale sin esa línea, como antes.
-  const fiscalAddress = await domicilioFiscalSellado(supabase, inv.id);
+  // los datos del emisor y el historial se leen con admin, acotados al tenant
+  // DEL PRINCIPAL y al Shipping Mark de su ficha. El código visible es el
+  // inmutable guardado en la factura.
+  const admin = createAdminClient();
+  const [company, shipping] = await Promise.all([
+    getCompanyDataForTenant(admin, principal.tenantId).catch(() => null),
+    shippingMarkDeNota(admin, principal.tenantId, principal.client.markbox),
+  ]);
+  const codigoVisible = codigoNotaEntrega(inv.code);
 
   const doc = createElement(FacturaDocument, {
     invoice: {
-      code: inv.code,
+      code: codigoVisible,
       clientName: inv.clientName,
-      clientRif: inv.clientRif,
-      clientDocKind: inv.clientDocKind,
-      clientFiscalAddress: fiscalAddress,
       clientMarkbox: principal.client.markbox,
+      clientMarkboxActual: shipping.actual,
+      clientMarkboxHistorial: shipping.anteriores.map((h) => h.markbox),
       shipmentCode: inv.shipmentCode,
       currency: inv.currency,
       fxRate: inv.fxRate,
@@ -100,11 +92,8 @@ export async function GET(
     emisor: company
       ? {
           tradeName: company.identity.tradeName,
-          // SDD-0297: la razón social y el RIF ya venían en `getCompanyData`;
-          // esta ruta los leía y los tiraba. Sin ellos el PDF no le sirve al
-          // contador del cliente.
-          legalName: company.identity.legalName,
-          rif: company.identity.rif,
+          legalName: "",
+          rif: "",
           email: company.identity.commercialEmail,
           phone: company.identity.phone,
           website: company.identity.website,
@@ -119,7 +108,7 @@ export async function GET(
   }) as ReactElement<DocumentProps>;
 
   return respuestaPdf(doc, {
-    nombreArchivo: `factura-${nombreSeguro(inv.code)}.pdf`,
+    nombreArchivo: `nota-entrega-${nombreSeguro(codigoVisible)}.pdf`,
     disposicion: "attachment",
   });
 }
