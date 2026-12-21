@@ -34,18 +34,22 @@ triviales; reglas duplicadas coherentes; hook local con validación focal; vía 
 
 ## VALIDACIÓN
 
-- `pnpm harness:test`: PASÓ (452 tests, 447 pass, 5 skipped del entorno, 0 fail; ~82 s).
+- `pnpm harness:test`: PASÓ (452 tests, 447 pass, 5 skipped del entorno, 0 fail; 81,9 s).
 - `pnpm test scripts/__tests__/ci-workflow-contract.test.mjs scripts/__tests__/governance-capsule.test.ts`:
-  PASÓ (140 tests; ~3.4 s).
-- `pnpm lint`: PASÓ (0 errores, 58 warnings preexistentes; un warning propio eliminado antes del cierre final).
-- `pnpm typecheck`: PASÓ (~? registrado en la PR).
-- `node scripts/check-build.mjs`: PASÓ (~220 s; warnings preexistentes de Turbopack y avisos de entorno sin Supabase).
+  PASÓ (140 tests; 3,4 s de pared con arranque).
+- `pnpm lint`: PASÓ (0 errores, 57 warnings preexistentes; 194,3 s).
+- `pnpm typecheck`: PASÓ (`prune-next-types` + `tsc --noEmit`).
+- `node scripts/check-build.mjs`: PASÓ (220,2 s; warnings preexistentes de Turbopack y avisos de entorno sin Supabase).
 - `pnpm docs:check`, `pnpm sdd:check`, `pnpm governance:check`, `pnpm components:check`, `pnpm skills:check`:
   PASÓ.
 - `node scripts/check-rsc-boundary.mjs`, `node scripts/check-pending-migration-symbols.mjs`,
   `node scripts/check-feature-constants.mjs`, `pnpm edge:check`: PASÓ.
 - `node scripts/validacion-focal.mjs docs/README.md`: PASÓ (`docs:check`).
 - `git diff --check`: PASÓ.
+- CI hosted de la PR #922 (cabeza `3624ef021`, modo `completo`): **PASÓ** en ~11 min de pared.
+  `clasificar` 13 s; `calidad_base` 4 m 24 s; `unitarios` shards 1/3 6 m 13 s, 2/3 9 m 52 s,
+  3/3 10 m 53 s; `harness` 6 m 23 s; `relacionadas` skipped como corresponde en completo;
+  `Calidad local sin secretos` (agregador) 16 s y `success`.
 
 ## PENDIENTES DE ESTA TAREA
 

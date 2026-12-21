@@ -49,7 +49,8 @@ export function seleccionarEntre({ cambiadas, archivos, leer, existe = () => tru
 
   for (const ruta of rutas) {
     if (esPruebaVitest(ruta)) {
-      if (pruebas.includes(ruta) && existe(ruta)) seleccion.add(ruta);
+      // También un test nuevo aún no trackeado (hook local): si existe, se corre.
+      if (existe(ruta)) seleccion.add(ruta);
       continue;
     }
     const carpeta = path.posix.dirname(ruta);

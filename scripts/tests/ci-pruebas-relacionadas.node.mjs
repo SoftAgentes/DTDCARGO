@@ -42,6 +42,20 @@ test("un test cambiado se ejecuta a sí mismo y excluye e2e y harness .node.mjs"
   assert.equal(esPruebaVitest("scripts/__tests__/x.test.mjs"), true);
 });
 
+test("un test nuevo aún fuera de git ls-files se selecciona si existe", () => {
+  const f = fixture();
+  const nuevo = "components/__tests__/Nuevo.test.tsx";
+  assert.deepEqual(
+    seleccionarEntre({
+      cambiadas: [nuevo],
+      archivos: f.archivos,
+      leer: () => "",
+      existe: (ruta) => ruta === nuevo,
+    }),
+    [nuevo],
+  );
+});
+
 test("un componente o módulo cambiado arrastra las pruebas que lo importan o mencionan", () => {
   const f = fixture();
   assert.deepEqual(
