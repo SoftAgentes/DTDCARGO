@@ -84,13 +84,22 @@ it("SDD-0727 · ficha completa, compra con cuenta de gasto, edición por columna
   }
 }, 60000);
 
-it("0600 pendiente de aplicar: declarada con su motivo y todavía sin sellar", () => {
+it("0600 aplicada en producción: sin espera, sellada con identidad exacta y sin degradación declarada", () => {
   const lock = JSON.parse(readFileSync(resolve(ROOT, "supabase/migrations.lock.json"), "utf8")) as {
     selladas: Record<string, unknown>;
   };
   const baseline = JSON.parse(readFileSync(resolve(ROOT, "supabase/migrations-baseline.json"), "utf8")) as {
     pendingBelowCutoff: Record<string, string>;
   };
-  expect(baseline.pendingBelowCutoff[NOMBRE]).toContain("OK nominal de Sam");
-  expect(lock.selladas[NOMBRE]).toBeUndefined();
+  const declarations = JSON.parse(
+    readFileSync(resolve(ROOT, "supabase/pending-migration-symbol-declarations.json"), "utf8"),
+  ) as { degradations?: Array<{ migration?: string }> };
+  expect(baseline.pendingBelowCutoff).not.toHaveProperty(NOMBRE);
+  expect(lock.selladas[NOMBRE]).toMatchObject({
+    bytes: readFileSync(resolve(ROOT, `supabase/migrations/${NOMBRE}.sql`)).length,
+    md5: "3768f06401918a3985707c7f545c1e16",
+    sha256: "5d32082a9f67b932dda9a408e73ec62b97fe0c65ca8704968765eb25adca93f5",
+    ledger: { forma: "exacta" },
+  });
+  expect((declarations.degradations ?? []).some((d) => d.migration === NOMBRE)).toBe(false);
 });
