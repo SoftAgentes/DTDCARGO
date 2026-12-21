@@ -239,13 +239,14 @@ describe("SDD-0720 · autenticación de llave de solo lectura", () => {
     vi.stubEnv("DTD_API_ALLOWED_IPS", "203.0.113.7");
     vi.stubEnv("REQUEST_IP_HEADER", "cf-connecting-ip");
 
-    for (const headers of [
+    const headersList: Record<string, string>[] = [
       {},
       { "cf-connecting-ip": "" },
       { "cf-connecting-ip": "   " },
       { "x-forwarded-for": "203.0.113.7" },
       { "x-real-ip": "203.0.113.7" },
-    ]) {
+    ];
+    for (const headers of headersList) {
       const fake = fakeDb({ fila: filaBase });
       const r = await autenticarSolicitud(request(`Bearer ${TOKEN}`, headers), fake.client);
       expect(r, JSON.stringify(headers)).toMatchObject({ ok: false, status: 403 });
