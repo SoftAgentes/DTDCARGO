@@ -1199,3 +1199,77 @@ describe("EmbarquesClient · restos del ui-check de la SDD-0718", () => {
     consola.mockRestore();
   });
 });
+
+describe("EmbarquesClient · DTD-0000 no se factura (SDD-0731)", () => {
+  const ENVIOS_COMODIN = [
+    envio("r1"),
+    envio("w1", { client_name: "Sin identificar", client_markbox: "DTD-0000" }),
+  ];
+  const DATOS_COMODIN: ContenedoresDeEmbarques = {
+    contenedores: [
+      { id: "c64", ref: "DTD-CONSOL-0002", containerNo: null, numeroDtd: 64, status: "zarpado", naviera: null, eta: null, createdAt: "2026-09-29T00:00:00Z" },
+    ],
+    porEmbarque: { r1: "c64", w1: "c64" },
+    cajasPorEmbarque: { r1: 10, w1: 4 },
+  };
+  const MONTOS_COMODIN: MontosDeContenedores = {
+    estado: "lista",
+    porEmbarque: {
+      r1: conDocumento("i1", "F-PO-1", 150.25, true),
+      w1: conDocumento("i0", "F-PO-0", 50, true),
+    },
+  };
+
+  it("con DTD-0000 y un cliente real, «Facturar todo» solo lista y emite al real", async () => {
+    render(
+      <EmbarquesClient
+        pestanaInicial="all"
+        shipments={ENVIOS_COMODIN}
+        adjuntos={undefined}
+        contenedores={DATOS_COMODIN}
+        facturacion={FACTURACION}
+        montos={MONTOS_COMODIN}
+      />,
+    );
+    await abrir("DDP 64");
+    const seccion = within(region("DDP 64")).getByRole("region", { name: "Facturar DDP 64" });
+    expect(within(seccion).queryByText("DTD-0000")).toBeNull();
+    expect(within(seccion).queryByTestId("sin-preorden-DTD-0000")).toBeNull();
+    expect(within(seccion).getByRole("button", { name: "Facturar todo (1 pre-orden)" })).toBeTruthy();
+
+    await userEvent.click(within(seccion).getByRole("button", { name: "Facturar todo (1 pre-orden)" }));
+    expect(mocks.leer).toHaveBeenCalledWith("c64", ["i1"]);
+    const lista = await screen.findByTestId("facturar-todo");
+    const tabla = within(lista).getByRole("table", { name: "Clientes pendientes" });
+    expect(within(tabla).queryByText("DTD-0000")).toBeNull();
+    expect(within(tabla).getByRole("row", { name: /Cliente Uno/ }).textContent).toContain("$150,25");
+
+    await userEvent.click(within(lista).getByRole("button", { name: "Facturar 1 pre-orden" }));
+    await userEvent.click(within(screen.getByTestId("ultimo-si")).getByRole("button", { name: "Sí, emitir" }));
+    expect(mocks.accionPreordenes).toHaveBeenCalledTimes(1);
+    expect(mocks.accionPreordenes).toHaveBeenCalledWith("c64", ["i1"], "Confirmado", { i1: "3" });
+  });
+
+  it("un contenedor donde solo hay DTD-0000 no ofrece «Facturar»", async () => {
+    render(
+      <EmbarquesClient
+        pestanaInicial="all"
+        shipments={[ENVIOS_COMODIN[1]]}
+        adjuntos={undefined}
+        contenedores={{
+          contenedores: DATOS_COMODIN.contenedores,
+          porEmbarque: { w1: "c64" },
+          cajasPorEmbarque: { w1: 4 },
+        }}
+        facturacion={FACTURACION}
+        montos={{
+          estado: "lista",
+          porEmbarque: { w1: conDocumento("i0", "F-PO-0", 50, true) },
+        }}
+      />,
+    );
+    await abrir("DDP 64");
+    expect(within(region("DDP 64")).queryByRole("region", { name: "Facturar DDP 64" })).toBeNull();
+    expect(within(region("DDP 64")).queryByRole("button", { name: /Facturar todo/ })).toBeNull();
+  });
+});

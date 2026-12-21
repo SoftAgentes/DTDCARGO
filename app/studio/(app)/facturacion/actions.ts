@@ -68,6 +68,7 @@ import { necesitaTasa, normalizarMoneda, tasaPersistible } from "@/lib/shared/fx
 import { fireMailEvent } from "@/lib/studio/mail/mail-rule-engine";
 import { varsDeFacturaEmitida } from "@/lib/studio/invoice-mail-vars";
 import { resolverIvaDelTenant } from "@/lib/studio/invoice-iva-tenant";
+import { esMarkboxComodin, MENSAJE_COMODIN_NO_FACTURABLE } from "@/lib/studio/exc0674";
 import {
   billToInsertPatch,
   billToUpdatePatch,
@@ -344,6 +345,10 @@ export async function createInvoice(
 
   const { input, fieldErrors } = validateInvoiceInput(partial);
   if (fieldErrors) return { fieldErrors };
+  // SDD-0731: el comodín DTD-0000 no es un cliente real y no se factura desde Facturación.
+  if (esMarkboxComodin(input!.client_markbox)) {
+    return { error: MENSAJE_COMODIN_NO_FACTURABLE };
+  }
   const billTo = parseBillToKind(formData);
 
   const falloCatalogo = await validarItemsVenta(supabase, tenantId, input!.currency, input!.lines);
@@ -492,6 +497,11 @@ export async function updateInvoice(
   if (tasa.tasa.fxRate !== null) partial.fx_rate = tasa.tasa.fxRate;
   const { input, fieldErrors } = validateInvoiceInput(partial);
   if (fieldErrors) return { fieldErrors };
+  // SDD-0731: no se guarda un borrador con el comodín DTD-0000. Un borrador viejo del comodín
+  // sigue siendo editable si en esta edición se cambia al cliente real (el campo nuevo manda).
+  if (esMarkboxComodin(input!.client_markbox)) {
+    return { error: MENSAJE_COMODIN_NO_FACTURABLE };
+  }
   const billTo = parseBillToKind(formData);
 
   const falloCatalogo = await validarItemsVenta(supabase, current.tenant_id, input!.currency, input!.lines);
@@ -588,6 +598,10 @@ export async function emitInvoice(
   if (readErr || !current) return { error: "Factura no encontrada." };
   if (current.status !== "borrador") {
     return { error: "Solo las facturas en borrador pueden emitirse." };
+  }
+  // SDD-0731: un borrador del comodín DTD-0000 no se emite mientras siga en el comodín.
+  if (esMarkboxComodin(current.client_markbox)) {
+    return { error: MENSAJE_COMODIN_NO_FACTURABLE };
   }
 
   // Gate legal AUT-04 (SDD-0054 · Slice B). El modo lo decide
@@ -990,6 +1004,10 @@ export async function duplicateInvoice(
     .maybeSingle<Record<string, unknown>>();
   if (readErr) return { error: readErr.message };
   if (!original) return { error: "No se encontró la factura a duplicar." };
+  // SDD-0731: no se propaga el comodín DTD-0000 a una factura nueva.
+  if (esMarkboxComodin(original.client_markbox as string | null | undefined)) {
+    return { error: MENSAJE_COMODIN_NO_FACTURABLE };
+  }
 
   const tenantId = original.tenant_id as string;
   // SDD-0569 (revisión, hallazgo 4): la copia es un documento nuevo; resuelve su

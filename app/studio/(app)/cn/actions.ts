@@ -574,6 +574,9 @@ export async function changeReceiptStatusAction(
         admin: invAdmin,
         tenantId: link.tenant_id,
         receiptId,
+        // SDD-0731: el update anterior sobrescribió shipment_id con el contenedor `consolidado_lcl`;
+        // se conserva el embarque previo (individual del cliente) para que la guarda lo encuentre.
+        previousShipmentId: current.shipment_id,
       });
       if (inv.ok) {
         await invAdmin.from("warehouse_receipt_events").insert({

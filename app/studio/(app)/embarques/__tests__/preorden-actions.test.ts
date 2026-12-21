@@ -203,6 +203,14 @@ describe("guardarPreordenExc0674Action", () => {
     expect((await guardarPreordenExc0674Action(C64, INV, "", [])).ok).toBe(false);
     expect(estado.update).not.toHaveBeenCalled();
   });
+
+  it("SDD-0731: no edita una pre-orden del comodín DTD-0000", async () => {
+    estado.tablas.invoices = [factura({ client_markbox: "DTD-0000" })];
+    estado.update.mockResolvedValue({ ok: true });
+    const r = await guardarPreordenExc0674Action(C64, INV, "3", [{ desc: "Flete DDP", qty: 1, unitPrice: 140, shipmentCode: "S-1" }]);
+    expect(r).toEqual({ ok: false, error: expect.stringContaining("DTD-0000") });
+    expect(estado.update).not.toHaveBeenCalled();
+  });
 });
 
 describe("crearPreordenExc0674Action (§4)", () => {
@@ -214,6 +222,19 @@ describe("crearPreordenExc0674Action (§4)", () => {
   it("rechaza un concepto nuevo que no proviene del catálogo", async () => {
     const r = await crearPreordenExc0674Action(C64, "DTD-1001", ENV, [{ desc: "Libre", qty: 1, unitPrice: 1 }]);
     expect(r).toEqual({ ok: false, error: "Selecciona los conceptos en el catálogo." });
+    expect(estado.create).not.toHaveBeenCalled();
+  });
+
+  it("SDD-0731: no crea una pre-orden para el comodín DTD-0000", async () => {
+    estado.tablas.shipments = [{ id: ENV, code: "S-1", client_markbox: "DTD-0000", client_name: "Sin identificar", deleted_at: null }];
+    estado.create.mockImplementation(async () => {
+      estado.tablas.invoices = [factura({ id: "00000000-0000-4000-8000-0000000000b2", invoice_code: "F-NEW-1", client_markbox: "DTD-0000" })];
+      return { ok: true, createdCode: "F-NEW-1" };
+    });
+    const r = await crearPreordenExc0674Action(C64, "DTD-0000", ENV, [
+      { desc: "Flete", qty: 1, unitPrice: 100, itemId: "00000000-0000-4000-8000-000000000001", unit: "m³" },
+    ]);
+    expect(r).toEqual({ ok: false, error: expect.stringContaining("DTD-0000") });
     expect(estado.create).not.toHaveBeenCalled();
   });
 

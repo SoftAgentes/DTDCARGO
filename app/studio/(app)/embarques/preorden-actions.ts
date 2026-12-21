@@ -22,7 +22,12 @@
 import { conceptosPermitidos } from "@/lib/studio/catalogo-venta";
 import { createClient } from "@/lib/db/server";
 import { getStudioAccess, moduleEditDenial } from "@/lib/studio/rbac-guard";
-import { claveMarkbox, rolFacturaExc0674 } from "@/lib/studio/exc0674";
+import {
+  claveMarkbox,
+  esMarkboxComodin,
+  MENSAJE_COMODIN_NO_FACTURABLE,
+  rolFacturaExc0674,
+} from "@/lib/studio/exc0674";
 import { resolverIvaDelTenant } from "@/lib/studio/invoice-iva-tenant";
 import {
   calcInvoiceTotals,
@@ -242,6 +247,8 @@ export async function guardarPreordenExc0674Action(
   const filas = await leerFilas(supabase, [invoiceId]);
   const f = filas?.[0];
   if (!f || f.deleted_at || f.tenant_id !== a.tenantId) return { ok: false, error: "La pre-orden ya no existe." };
+  // SDD-0731: el comodín DTD-0000 no es un cliente real; primero se reasigna el shipping mark.
+  if (esMarkboxComodin(f.client_markbox)) return { ok: false, error: MENSAJE_COMODIN_NO_FACTURABLE };
 
   if (!conceptosPermitidos(lines, normalizeLines(f.lines))) {
     return { ok: false, error: "Selecciona los nuevos conceptos en el catálogo." };
@@ -288,6 +295,8 @@ export async function crearPreordenExc0674Action(
   }
   const mb = claveMarkbox(clientMarkbox);
   if (!mb) return { ok: false, error: "No se reconoce el cliente." };
+  // SDD-0731: no se crea una pre-orden para el comodín DTD-0000.
+  if (esMarkboxComodin(mb)) return { ok: false, error: MENSAJE_COMODIN_NO_FACTURABLE };
   const lines = lineasDelEditor(lineas);
   if (!lines) return { ok: false, error: "Las líneas no son válidas." };
 
