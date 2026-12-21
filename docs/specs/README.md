@@ -34,7 +34,7 @@ feat(DTD-0001): scaffold inicial Next.js + branding
 ```
 
 <!-- AUTO-INDEX:START (generado por scripts/build-docs-index.mjs · no editar a mano) -->
-### Índice de specs (generado · 706 specs)
+### Índice de specs (generado · 707 specs)
 
 | # | Spec | Estado | Conf. |
 |---|---|---|---|
@@ -740,10 +740,11 @@ feat(DTD-0001): scaffold inicial Next.js + branding
 | 0719 | Soporte del portal por casos, con archivos y Chatwoot | approved | interno |
 | 0720 | API de solo lectura para Hermes / Miguel: cuenta de servicio … | done | interno |
 | 0721 | Seguimiento manual por contenedor con privacidad del cliente | in-progress | interno |
+| 0722 | Portal Soporte/Reclamos sin número de contenedor | in-progress | interno |
 | 0723 | La prueba de mutantes de la 0555 deja de ser inestable: el cu… | in-progress | interno |
 | 0724 | Retiro del indicador de Conversaciones del topbar (código mue… | done | interno |
 | 0725 | Crear un cliente nuevo desde «Asignar cliente» | in-progress | interno |
 | 0726 | Precio editable por carga al facturar | in-progress | interno |
 
-> **Huecos en el correlativo:** 0022, 0023, 0027, 0028, 0037, 0112, 0190, 0301, 0435, 0445, 0446, 0447, 0483, 0575, 0578, 0670, 0691, 0692, 0717, 0722 — código sin spec o renumerado, auditar caso por caso.
+> **Huecos en el correlativo:** 0022, 0023, 0027, 0028, 0037, 0112, 0190, 0301, 0435, 0445, 0446, 0447, 0483, 0575, 0578, 0670, 0691, 0692, 0717 — código sin spec o renumerado, auditar caso por caso.
 <!-- AUTO-INDEX:END -->
