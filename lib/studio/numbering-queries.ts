@@ -36,8 +36,8 @@ type TenantsNumberingRow = {
 };
 
 /**
- * Configuración de numeración de la nota de entrega de un tenant. Tolera que
- * la migración 0601 todavía no esté aplicada: devuelve el default (NT, 4).
+ * Configuración de numeración de la nota de entrega de un tenant. Si la lectura
+ * falla, devuelve el default (NT, 4).
  */
 export async function getInvoiceNumberingForTenant(
   supabase: SupabaseClient,
@@ -87,7 +87,7 @@ export async function getNumberingOverview(
 
   // Previews en vivo (seguros: SELECT max+1, no consumen correlativo) +
   // leyendas del tenant + configuración de numeración, en paralelo. La lectura
-  // de las columnas nuevas va aparte para que un 0601 pendiente no tumbe las
+  // de las columnas nuevas va aparte para que un fallo al leerlas no tumbe las
   // leyendas ni el preview.
   const [invoiceRes, quoteRes, tenantRes, numberingRes] = await Promise.all([
     supabase.rpc("next_invoice_code", { p_tenant_id: tenantId }),

@@ -3843,6 +3843,15 @@
         "fecha": "2026-12-21",
         "forma": "exacta"
       }
+    },
+    "0601_nota_entrega_numeracion": {
+      "sha256": "145523a7afd51348ca6b189061b53490bf262b39fdc7977dffa26a4004b84aba",
+      "md5": "650f476877fd7f1b78d9ab2d9f742da5",
+      "bytes": 6582,
+      "ledger": {
+        "fecha": "2026-12-21",
+        "forma": "exacta"
+      }
     }
   }
 }

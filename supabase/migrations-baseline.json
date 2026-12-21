@@ -36,7 +36,5 @@
     "AL APLICAR una que estaba en `pendingBelowCutoff`: sacala de ahí (ya no es una espera)."
   ],
   "cutoff": 238,
-  "pendingBelowCutoff": {
-    "0601_nota_entrega_numeracion": "SDD-0728: migrate-first. Sam dio OK nominal el 2026-12-21 para aplicar 0601_nota_entrega_numeracion cuando la PR termine la revisión; la aplicación la coordina el Director con el runbook de producción. Agrega prefijo/relleno configurable de la nota de entrega, cambia next_invoice_code (excluye demos F-YYYY-Dnn) y crea update_invoice_numbering_settings(p_tenant_id, p_prefix, p_padding) con validación de admin activo del tenant. El código emitido (invoices.invoice_code) es inmutable. Mientras no esté aplicada, la app usa NT/4 por defecto y el guardado devuelve error."
-  }
+  "pendingBelowCutoff": {}
 }
