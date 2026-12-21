@@ -5,7 +5,7 @@
 - **Rama:** `codex/facturacion-nota-entrega-1221`, publicada en `origin`; PR #923 a `main` abierta y sin fusionar.
 - **Base:** `origin/main` `769397455ef3` (merge de #920 con `precioManual`); base original `fe5837bf0f396c221c53784eda7199ebe506f986`.
 - **SDD:** `docs/specs/0728-nota-entrega-numeracion/spec.md` (renumerada desde 0727 por la PR #921).
-- **Estado:** corrección de la revisión independiente aplicada y `origin/main` `91560a853` (#922) incorporado en la rama (PR #923), sin fusionar. Sam aprobó el 2026-12-21 la decisión fiscal del PDF (nota de entrega no fiscal, sin razón social/RIF del emisor ni datos fiscales del cliente) y dio OK nominal para aplicar `0601_nota_entrega_numeracion` cuando la PR termine la revisión. **La migración 0601 SIGUE PENDIENTE DE APLICAR en producción: no la aplica el Worker, no se fusiona la PR hasta que el Director coordine la aplicación con el runbook, igual que #921.**
+- **Estado:** corrección de la revisión independiente aplicada y `origin/main` `91560a853` (#922) incorporado en la rama (PR #923), sin fusionar. Sam aprobó el 2026-12-21 la decisión fiscal del PDF (nota de entrega no fiscal, sin razón social/RIF del emisor ni datos fiscales del cliente) y dio OK nominal para aplicar `0601_nota_entrega_numeracion`. **La 0601 YA SE APLICÓ en producción el 2026-12-21 21:00:48 UTC** con el runbook `docs/runbooks/aplicar-migraciones-prod.md`: versión del ledger `20261221210048`, md5 `650f476877fd7f1b78d9ab2d9f742da5`, 6582 bytes, `created_by=servidor-propio:psql:SDD-0728`, 587 filas en el ledger, evidencia en `/srv/ops/evidencias/apply-0601-dtd-cargo-20261221T210047Z`; PostgREST ve las columnas nuevas y las dos funciones. La espera, las declaraciones y el sello del candado se retiraron en el commit de cierre (rama actualizada por fast-forward). Queda fusionar la PR y publicar, a cargo del Director.
 
 ## OBJETIVO ORIGINAL
 
@@ -67,7 +67,7 @@ Atender el feedback de diseño de `/studio/facturacion/F-2026-0016`:
 
 ## PENDIENTES DE ESTA TAREA
 
-- Sam dio **OK nominal el 2026-12-21** para aplicar `0601_nota_entrega_numeracion` cuando la PR termine la revisión; **el Worker no la aplica ni fusiona**, eso lo coordina el Director con el runbook y acceso al VPS. Después de aplicarla, sellar y retirar la espera/declaraciones.
+- La 0601 quedó aplicada en producción el 2026-12-21 21:00:48 UTC con OK nominal de Sam, espera y declaraciones retiradas y sello `ledger` exacta en `supabase/migrations.lock.json`. Queda pendiente fusionar la PR #923 y publicar, a cargo del Director; no lo hizo el Worker.
 - Revisión independiente (carril con revisión previa) y CI verde en la cabeza exacta: a cargo del Director/Sam; el revisor verifica esta corrección.
 - **Decisión fiscal aprobada por Sam el 2026-12-21:** la nota de entrega es un documento no fiscal, sin razón social/RIF del emisor ni RIF/Cédula/domicilio fiscal del cliente en el PDF. Ya no está pendiente.
 - Después de aplicar, confirmar en producción que la siguiente nota nace `NT-0017` y que el PDF se ve con el logo.
@@ -80,4 +80,4 @@ Atender el feedback de diseño de `/studio/facturacion/F-2026-0016`:
 
 ## HANDOFF AL DIRECTOR
 
-PR #923 abierta sin fusionar, con `origin/main` `91560a853` (#922) incorporado: lanzar la revisión independiente (carril con revisión previa; el clasificador debe dar modo completo por tocar facturación y migración) y **no fusionar hasta aplicar `0601_nota_entrega_numeracion` con el runbook**, para lo cual Sam ya dio OK nominal el 2026-12-21. La decisión fiscal del PDF quedó aprobada por Sam el 2026-12-21 (documento no fiscal). Ownership liberado al cerrar la escritura; worktree y rama se conservan.
+PR #923 abierta sin fusionar, con `origin/main` `62b1c29a` incorporado: la `0601_nota_entrega_numeracion` ya está aplicada en producción desde el 2026-12-21 21:00:48 UTC (OK nominal de Sam, evidencia en `/srv/ops/evidencias/apply-0601-dtd-cargo-20261221T210047Z`) y la espera quedó retirada y sellada en la rama. Queda fusionar la PR #923 con `--match-head-commit` y publicar, a cargo del Director. La decisión fiscal del PDF quedó aprobada por Sam el 2026-12-21 (documento no fiscal). Ownership liberado al cerrar la escritura; worktree y rama se conservan.

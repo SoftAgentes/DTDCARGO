@@ -53,7 +53,7 @@ Feedback de diseño de Sam el 2026-12-21 sobre `/studio/facturacion/F-2026-0016`
 ## Datos y privacidad
 
 - La lectura del historial usa la RLS de `client_markbox_history` en Studio; en Portal se lee con admin solo después de resolver el principal y acotado al tenant del principal.
-- No se leen ni escriben filas de producción en esta tarea. La migración 0601 queda declarada como pendiente en `migrations-baseline.json` con sus degradaciones.
+- No se leen ni escriben filas de negocio de producción en esta tarea. La migración 0601 se aplicó en producción el 2026-12-21 (21:00:48 UTC) con OK nominal de Sam y el runbook `aplicar-migraciones-prod.md`: versión del ledger `20261221210048`, md5 `650f476877fd7f1b78d9ab2d9f742da5`, 6582 bytes; la espera y sus degradaciones se retiraron y quedó sellada en `migrations.lock.json`.
 - **Decisión fiscal aprobada por Sam el 2026-12-21:** la nota de entrega queda como documento no fiscal, sin razón social/RIF del emisor ni RIF/Cédula/domicilio fiscal del cliente en el PDF, tal como está el rediseño de la rama. No es una decisión pendiente.
 
 ## Allowlist exacta
@@ -107,4 +107,4 @@ Feedback de diseño de Sam el 2026-12-21 sobre `/studio/facturacion/F-2026-0016`
 
 - Renombrar las pantallas del Portal, correos, asientos y módulos que aún dicen «factura»; la tabla `invoices` y la ruta `/studio/facturacion` se conservan.
 - Fusionar los códigos de Shipping Mark de las tres migraciones (JJJ/8/9).
-- Aplicar la 0601 en producción: Sam dio OK nominal el 2026-12-21 para aplicarla cuando la PR termine la revisión; la aplicación la coordina el Director con el runbook de migraciones (el Worker no la aplica ni fusiona la PR).
+- Fusionar la PR #923 y publicar: lo coordina el Director; la 0601 ya se aplicó en producción el 2026-12-21 con OK nominal de Sam.
