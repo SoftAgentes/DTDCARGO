@@ -43,21 +43,22 @@ Que el número de contenedor (y ningún otro identificador sensible del embarque
 - **PASÓ** `pnpm docs:check` (índice sincronizado, 703 specs).
 - **PASÓ** `pnpm sdd:check` (703 specs · 573 migraciones, sin números repetidos; choques históricos declarados).
 - **PASÓ** `git diff --check`.
-- `tsc --noEmit`: en curso al redactar este documento (se confirma su resultado al cierre; ver COMMITS/PR).
+- **PASÓ** `pnpm exec tsc --noEmit` (código 0, sin diagnósticos).
 
 ## COMMITS
 
-- Commit de código + pruebas: `feat(DTD-0722): Soporte/Reclamos sin número de contenedor`.
-- Commit de docs (spec + índice + este handoff): `docs(DTD-0722): spec y handoff de privacidad del Portal`.
+- `f336d2954` `feat(DTD-0722): Soporte/Reclamos sin número de contenedor` — código + pruebas (3 archivos).
+- `873201d43` `docs(DTD-0722): spec y handoff de privacidad del Portal` — spec + índice + handoff (3 archivos).
+- Commit que contiene este documento: cierre de handoff con SHA y PR (si aplica al leerlo).
 
 ## PR / BRANCH
 
 - Rama local `codex/portal-soporte-0722`; destino remoto autorizado `codex/portal-soporte-0722`; base `main`.
-- PR: (se completa tras el push). Worktree conservado: `C:\Users\hailu\Desktop\Developer\DTD-worktrees\portal-soporte-0722`.
+- PR #917: `https://github.com/SoftAgentes/DTDCARGO/pull/917`. Cabeza publicada: `873201d438a2226401669e4c33c4249e52d9d2fc`.
+- Worktree conservado: `C:\Users\hailu\Desktop\Developer\DTD-worktrees\portal-soporte-0722`.
 
 ## PENDIENTES DE ESTA TAREA
 
-- Confirmar `tsc --noEmit` y registrar su resultado.
 - CI verde (corrida `pull_request` de `quality.yml` sobre la cabeza exacta) y revisión del Director antes de fusionar. No se activa auto-merge.
 
 ## FUERA DE ALCANCE DETECTADO
