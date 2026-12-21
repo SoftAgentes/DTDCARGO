@@ -44,27 +44,19 @@ describe("groupTrackByContainer", () => {
     expect(groups[0].items.map((i) => i.code)).toEqual(["DTD-1", "DTD-2"]);
   });
 
-  it("usa el nº de contenedor como rótulo cuando existe", () => {
+  it("nunca usa el nº de contenedor ni la ref del consolidado como rótulo", () => {
     const map = {
-      s1: cons("c1", { containerNo: "DTDU-472816" }),
-      s2: cons("c1", { containerNo: "DTDU-472816" }),
+      s1: cons("c1", { containerNo: "DTDU-472816", ref: "CONS-0042" }),
+      s2: cons("c1", { containerNo: "DTDU-472816", ref: "CONS-0042" }),
     };
     const groups = groupTrackByContainer(
       [item("s1", "DTD-1", 55), item("s2", "DTD-2", 55)],
       map,
     );
-    expect(groups[0].label).toBe("DTDU-472816");
-    expect(groups[0].labelIsContainer).toBe(true);
-  });
-
-  it("cae a la ref de consolidación si el contenedor no está cargado", () => {
-    const map = { s1: cons("c1", { ref: "CONS-0042" }), s2: cons("c1", { ref: "CONS-0042" }) };
-    const groups = groupTrackByContainer(
-      [item("s1", "DTD-1", 55), item("s2", "DTD-2", 55)],
-      map,
-    );
-    expect(groups[0].label).toBe("CONS-0042");
+    expect(groups[0].label).toBe("Tu carga");
     expect(groups[0].labelIsContainer).toBe(false);
+    expect(JSON.stringify(groups)).not.toContain("DTDU-472816");
+    expect(JSON.stringify(groups)).not.toContain("CONS-0042");
   });
 
   it("un envío sin consolidación sale como grupo de uno", () => {

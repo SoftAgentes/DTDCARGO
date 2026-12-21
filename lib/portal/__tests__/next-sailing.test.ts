@@ -78,7 +78,8 @@ describe("getNextOpenSailing", () => {
       space: "media",
     });
     const res = await getNextOpenSailing(admin, "t1", "2026-07-01");
-    expect(res?.vessel).toBe("COSCO FORTUNE");
+    expect(res).not.toHaveProperty("vessel");
+    expect(res?.pol).toBe("NGB");
     expect(res?.space).toBe("media");
     expect(res?.transitDays).toBe(36);
     expect(eqCalls).toContainEqual(["tenant_id", "t1"]);

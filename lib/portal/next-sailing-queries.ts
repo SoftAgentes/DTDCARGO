@@ -17,7 +17,6 @@ import type { SpaceLevel } from "@/lib/studio/naviera/types";
 /** Forma magra del zarpe para el portal (sin datos internos: carrier_id, notes). */
 export type PortalSailing = {
   id: string;
-  vessel: string;
   pol: string;
   pod: string;
   /** ISO date (YYYY-MM-DD) o null. */
@@ -30,7 +29,6 @@ export type PortalSailing = {
 
 type SailingRow = {
   id: string;
-  vessel: string;
   pol: string;
   pod: string;
   etd: string | null;
@@ -43,7 +41,6 @@ type SailingRow = {
 function mapRow(row: SailingRow): PortalSailing {
   return {
     id: row.id,
-    vessel: row.vessel,
     pol: row.pol,
     pod: row.pod,
     etd: row.etd,
@@ -66,7 +63,7 @@ export async function getNextOpenSailing(
 ): Promise<PortalSailing | null> {
   const { data, error } = await admin
     .from("sailings")
-    .select("id, vessel, pol, pod, etd, eta, cutoff, transit_days, space")
+    .select("id, pol, pod, etd, eta, cutoff, transit_days, space")
     .eq("tenant_id", tenantId)
     .eq("status", "abierto")
     .gte("cutoff", todayIso)

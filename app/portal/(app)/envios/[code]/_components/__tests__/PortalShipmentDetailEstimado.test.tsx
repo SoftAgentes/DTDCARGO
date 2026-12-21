@@ -46,8 +46,6 @@ function montar(conEstimado: boolean, ahoraIso?: string, shipment = envio) {
       shipment={shipment}
       documents={[]}
       signedUrls={{}}
-      naviera={null}
-      live={null}
       stepDates={stepDates}
       estimado={estimado}
     />,
@@ -112,8 +110,6 @@ describe("SDD-0627 · B2: fechas en hora de Caracas", () => {
         shipment={envio}
         documents={[]}
         signedUrls={{}}
-        naviera={null}
-        live={null}
         stepDates={{ ...stepDates, shipped: "2026-11-02T02:00:00Z" }}
         estimado={null}
       />,

@@ -78,6 +78,8 @@ import {
   leerItinerarios,
   leerRastreos,
 } from "@/lib/studio/tracking-contenedores-queries";
+import { listTrackingPlans } from "@/lib/studio/tracking-manual-queries";
+import { TrackingPlanCard } from "../naviera/_components/TrackingPlanCard";
 
 export const metadata = { title: "Tracking en vivo" };
 
@@ -139,12 +141,16 @@ export default async function TrackingPage({
   );
   const items = segunVisibilidad(leido.items, puedeVerNombres);
 
-  const [itinerarios, rastreos] = await Promise.all([
+  const [itinerarios, rastreos, planesDeSeguimiento] = await Promise.all([
     leerItinerarios(
       supabase,
       leido.contenedores.map((c) => c.sailing_id),
     ),
     leerRastreos(supabase),
+    listTrackingPlans(
+      supabase,
+      leido.contenedores.map((c) => c.id),
+    ),
   ]);
 
   // Estado de cada envío enlazado: los activos ya están; el resto se lee.
@@ -384,14 +390,21 @@ export default async function TrackingPage({
     }));
 
     panel = (
-      <ContenedorPanel
-        contenedor={elegido}
-        hitos={hitos}
-        marcadores={marcadores}
-        adjuntos={conteosPorId(conteoAdjuntos)}
-        nombresOcultos={!puedeVerNombres}
-        resaltado={resaltado}
-      />
+      <>
+        <ContenedorPanel
+          contenedor={elegido}
+          hitos={hitos}
+          marcadores={marcadores}
+          adjuntos={conteosPorId(conteoAdjuntos)}
+          nombresOcultos={!puedeVerNombres}
+          resaltado={resaltado}
+        />
+        <TrackingPlanCard
+          consolidationId={elegido.id}
+          consolidationRef={elegido.ref}
+          initialPlan={planesDeSeguimiento[elegido.id] ?? null}
+        />
+      </>
     );
   }
 

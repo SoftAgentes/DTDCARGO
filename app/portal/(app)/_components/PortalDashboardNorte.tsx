@@ -22,7 +22,6 @@ import {
   type PortalShipmentRow,
 } from "@/lib/portal/portal-types";
 import { formatoDeFila } from "@/lib/portal/facturas-en-dolares";
-import type { NavieraSnapshot } from "@/lib/studio/naviera-tracking/types";
 import type { PortalActivityItem } from "@/lib/portal/shipment-events-queries";
 import type { PortalSailing } from "@/lib/portal/next-sailing-queries";
 import { ShipmentRow } from "../../_components/ShipmentRow";
@@ -53,7 +52,6 @@ export function PortalDashboardNorte({
   client,
   kpis,
   nextArrival,
-  nextArrivalNaviera,
   shipments,
   activity = [],
   sailing = null,
@@ -63,8 +61,6 @@ export function PortalDashboardNorte({
   client: PortalClient;
   kpis: PortalDashboardKpis;
   nextArrival: PortalNextArrival | null;
-  /** Snapshot naviero del próximo arribo (SDD-0101) — el héroe muestra el buque real. */
-  nextArrivalNaviera?: NavieraSnapshot | null;
   shipments: PortalShipmentRow[];
   /** Actividad reciente por hitos reales (SDD-0132), no por `updatedAt`. */
   activity?: PortalActivityItem[];
@@ -122,7 +118,7 @@ export function PortalDashboardNorte({
       {/* ── Héroe navy "Próximo arribo" (progreso derivado del status; buque real
             de la cadena naviera cuando existe, SDD-0101) ── */}
       {nextArrival ? (
-        <NextArrivalHero arrival={nextArrival} naviera={nextArrivalNaviera} />
+        <NextArrivalHero arrival={nextArrival} />
       ) : null}
 
       {/* ── 4 KPIs con acento ── */}
@@ -263,20 +259,9 @@ export function PortalDashboardNorte({
  * fase 4): `--hero-accent` (#7faaf0) mide 2,26:1 sobre el papel claro y no
  * llega a 3:1; el azul de acción mide 7,34:1 (claro) y 7,78:1 (oscuro).
  */
-function NextArrivalHero({
-  arrival,
-  naviera,
-}: {
-  arrival: PortalNextArrival;
-  naviera?: NavieraSnapshot | null;
-}) {
+function NextArrivalHero({ arrival }: { arrival: PortalNextArrival }) {
   const svc = SERVICE_LABELS[arrival.service];
   const progress = computeProgress(arrival.status);
-  const vessel = naviera?.vessel
-    ? naviera.voyage
-      ? `${naviera.vessel} · ${naviera.voyage}`
-      : naviera.vessel
-    : null;
   const px = 30 + 260 * (progress / 100);
   const py = 100 - 70 * Math.sin(Math.PI * (progress / 100));
 
@@ -322,17 +307,6 @@ function NextArrivalHero({
               </span>
             ) : null}
           </div>
-          {vessel ? (
-            <div
-              className="mt-2 text-[12.5px] font-semibold"
-              style={{
-                fontFamily: "var(--font-jetbrains-mono), ui-monospace, monospace",
-                color: "var(--hero-soft)",
-              }}
-            >
-              Buque {vessel}
-            </div>
-          ) : null}
           <div className="mt-5 flex flex-wrap gap-x-8 gap-y-4">
             <HeroStat
               label="Entrega estimada"
