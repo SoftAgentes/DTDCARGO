@@ -210,7 +210,7 @@ describe("EmbarquesClient · Facturar (EXC-0674)", () => {
     await userEvent.click(await screen.findByRole("button", { name: /DDP · Flete DDP/ }));
     await userEvent.clear(within(editor).getByLabelText("Cantidad línea 1"));
     await userEvent.type(within(editor).getByLabelText("Cantidad línea 1"), "3");
-    expect(within(editor).getByLabelText("Precio línea 1")).toBeDisabled();
+    expect(within(editor).getByLabelText("Precio línea 1")).not.toBeDisabled();
     // Total en vivo con el IVA del tenant: 300 + 16 % = 348.
     expect(within(editor).getByTestId("editor-total").textContent).toBe("$348,00");
     await userEvent.click(within(editor).getByRole("button", { name: "Guardar y volver a la previsualización" }));
@@ -732,7 +732,7 @@ describe("EmbarquesClient · editar ítems y precios antes de facturar (SDD-0718
     await userEvent.click(within(editor).getByRole("button", { name: "+ Agregar línea" }));
     await userEvent.click(within(editor).getByLabelText("Concepto línea 2"));
     await userEvent.click(await screen.findByRole("button", { name: /SEG · Seguro/ }));
-    expect(within(editor).getByLabelText("Precio línea 2")).toBeDisabled();
+    expect(within(editor).getByLabelText("Precio línea 2")).not.toBeDisabled();
     // 139,53 + 16 % = 161,85, con la misma función que la emisión.
     expect(within(editor).getByTestId("editor-total").textContent).toBe("$161,85");
     await userEvent.click(within(editor).getByRole("button", { name: "Guardar y volver a la previsualización" }));
@@ -769,12 +769,62 @@ describe("EmbarquesClient · editar ítems y precios antes de facturar (SDD-0718
     await userEvent.clear(within(editor).getByLabelText("Precio línea 1"));
     await userEvent.type(within(editor).getByLabelText("Precio línea 1"), "200");
     await userEvent.click(within(editor).getByRole("button", { name: "Guardar y volver a la previsualización" }));
-    expect(mocks.guardar).toHaveBeenCalledWith("c64", "i1", "3", [{ desc: "Flete DDP", qty: 1, unitPrice: 200 }]);
+    expect(mocks.guardar).toHaveBeenCalledWith("c64", "i1", "3", [{ desc: "Flete DDP", qty: 1, unitPrice: 200, precioManual: true }]);
     expect(screen.getByTestId("editor-preorden").textContent).toContain("La factura cambió mientras trabajabas");
     expect(within(screen.getByTestId("previsualizacion")).getByTestId("preview-total").textContent).toBe("$150,25");
     await userEvent.click(within(screen.getByTestId("editor-preorden")).getByRole("button", { name: "Descartar cambios" }));
     expect(within(screen.getByTestId("previsualizacion")).queryByTestId("nota-cambios")).toBeNull();
     expect(mocks.accionPreordenes).not.toHaveBeenCalled();
+  });
+
+  it("SDD-0726: permite ajustar el precio del catálogo por carga y lo conserva al cambiar cantidad y reabrir", async () => {
+    const ajustada = preorden(
+      "i1",
+      "F-PO-1",
+      "DTD-1001",
+      [{
+        desc: "Flete DDP",
+        qty: 2,
+        unitPrice: 120,
+        itemId: "00000000-0000-4000-8000-000000000001",
+        unit: "m³",
+        precioManual: true,
+      }],
+      "4",
+    );
+    mocks.guardar.mockResolvedValue({ ok: true, preorden: ajustada });
+    const previa = await abrirPrevisualizacion();
+    await userEvent.click(within(previa).getByRole("button", { name: "Editar ítems y precios" }));
+    const editor = screen.getByTestId("editor-preorden");
+    await userEvent.click(within(editor).getByLabelText("Concepto línea 1"));
+    await userEvent.click(await screen.findByRole("button", { name: /DDP · Flete DDP/ }));
+
+    const precio = within(editor).getByLabelText("Precio línea 1");
+    expect(precio).not.toBeDisabled();
+    await userEvent.clear(precio);
+    await userEvent.type(precio, "120");
+    await userEvent.clear(within(editor).getByLabelText("Cantidad línea 1"));
+    await userEvent.type(within(editor).getByLabelText("Cantidad línea 1"), "2");
+    expect(precio).toHaveValue("120");
+    expect(within(editor).getByText("Precio ajustado")).toBeInTheDocument();
+    // 2 × 120 + 16 % = 278,40.
+    expect(within(editor).getByTestId("editor-total").textContent).toBe("$278,40");
+
+    await userEvent.click(within(editor).getByRole("button", { name: "Guardar y volver a la previsualización" }));
+    expect(mocks.guardar).toHaveBeenCalledWith("c64", "i1", "3", [{
+      desc: "Flete DDP",
+      qty: 2,
+      unitPrice: 120,
+      itemId: "00000000-0000-4000-8000-000000000001",
+      unit: "m³",
+      precioManual: true,
+    }]);
+    expect(mocks.accionPreordenes).not.toHaveBeenCalled();
+
+    await userEvent.click(
+      within(screen.getByTestId("previsualizacion")).getByRole("button", { name: "Editar ítems y precios" }),
+    );
+    expect(screen.getByLabelText("Precio línea 1")).toHaveValue("120");
   });
 });
 

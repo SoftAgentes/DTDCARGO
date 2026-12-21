@@ -18,8 +18,10 @@ import {
   canVoid,
   computeBalance,
   displayStatus,
+  draftToLines,
   isEditable,
   isOverdue,
+  linesToDraft,
   normalizeLines,
   resolveInvoiceIva,
   statusBadgeTone,
@@ -28,6 +30,23 @@ import {
 } from "../invoice-types";
 
 afterEach(() => vi.useRealTimers());
+
+describe("SDD-0726 · precioManual por carga", () => {
+  it("viaja por linesToDraft, draftToLines y normalizeLines", () => {
+    const linea = {
+      desc: "Flete DDP",
+      qty: 3,
+      unitPrice: 42,
+      itemId: "00000000-0000-4000-8000-000000000001",
+      unit: "m³",
+      precioManual: true,
+    };
+    const [draft] = linesToDraft([linea]);
+    expect(draft.precioManual).toBe(true);
+    expect(draftToLines([draft])).toEqual([linea]);
+    expect(normalizeLines([linea])).toEqual([linea]);
+  });
+});
 
 describe("C1 · vencimiento por día Caracas", () => {
   it.each(["2026-10-21T02:30:00Z", "2026-10-21T03:59:59.999Z"])("no adelanta vencimiento a %s", (instant) => {
