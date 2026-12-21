@@ -7,6 +7,8 @@
 - **Ruta:** `C:\Users\hailu\Desktop\Developer\DTD-worktrees\sobrepeso-unificado-0732`
 - **Rama:** `codex/sobrepeso-unificado-0732` (desde `origin/main` `91560a8539aa10281758ee1a801da2d2cf6b1104`)
 - **SDD:** `docs/specs/0732-sobrepeso-unificado/spec.md`
+- **PR:** https://github.com/SoftAgentes/DTDCARGO/pull/927 (abierta, sin fusionar)
+- **Commit de la implementación:** `3a9982276283d2e6bb80020fa3d2fdd8f7773ed6`
 
 ## Objetivo
 
