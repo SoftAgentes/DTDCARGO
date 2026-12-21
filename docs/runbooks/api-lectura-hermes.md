@@ -6,8 +6,8 @@
 
 > **Qué existe hoy y qué falta (verificado 2026-12-21).** La migración 0586 está
 > aplicada, la web publicada (imagen `sha-0ebe49b01…`), la cuenta de servicio
-> creada con credencial en `/srv/secretos/hermes/miguel-api.env` (root, 0600) del
-> VPS de DTD y la prueba viva pasó: `/me` responde 200 con rol `viewer` y los
+> creada, con la credencial guardada fuera del repo en el servidor (modo 0600) y
+> la prueba viva pasó: `/me` responde 200 con rol `viewer` y los
 > cinco scopes. Falta cargar `DTD_API_BASE_URL` y `DTD_API_KEY` en el entorno del
 > perfil de Hermes/Miguel (nunca en chat, correo ni repo). La web publicada es la
 > versión inicial de la API: el endurecimiento de #908 (`/clients` minimizado,
@@ -134,18 +134,18 @@ node scripts/prueba-api-lectura.mjs
    node scripts/provisionar-api-lectura.mjs \
      --nombre "Miguel – Supervisor" \
      --url https://dtdcargo.com \
-     --salida /srv/secretos/hermes/miguel-api.env \
+     --salida <archivo-fuera-del-repo> \
      --en-seco   # primero en seco: no toca la red ni escribe
    ```
 
    Sin `--en-seco`, el script inserta la fila en `api_keys` con
    `api_role=viewer`, los cinco scopes y `api_rate_limit_per_minute=60`, y escribe
-   `/srv/secretos/hermes/miguel-api.env` con modo `0600` fuera del repo. Solo
-   imprime el prefijo de la llave, nunca el token. Para rotar:
+   el archivo de salida con modo `0600` fuera del repo. Solo imprime el prefijo
+   de la llave, nunca el token. Para rotar:
 
    ```bash
    node scripts/provisionar-api-lectura.mjs --nombre "Miguel – Supervisor" \
-     --rotar --salida /srv/secretos/hermes/miguel-api.env
+     --rotar --salida <archivo-fuera-del-repo>
    ```
 
 4. **Entregar por canal seguro:** copiar el archivo al `.env` del perfil de
@@ -154,9 +154,9 @@ node scripts/prueba-api-lectura.mjs
 5. **Revocar:** poner `revoked_at` (el script con `--rotar` revoca la anterior
    del mismo nombre y crea otra) o desde Administración en Studio.
 
-**Estado en producción (2026-12-21):** pasos 1 a 3 hechos; la credencial vive en
-`/srv/secretos/hermes/miguel-api.env` (root, 0600) y todavía no está cargada en
-el perfil de Hermes/Miguel (paso 4 pendiente).
+**Estado en producción (2026-12-21):** pasos 1 a 3 hechos; la credencial está
+guardada fuera del repo, con modo 0600, y todavía no está cargada en el perfil
+de Hermes/Miguel (paso 4 pendiente).
 
 ### Allowlist de IP
 
@@ -165,8 +165,8 @@ La aplicación admite una allowlist opcional por variable de entorno
 Sin la variable, el control es solo la llave. Configurada:
 
 - exige que `REQUEST_IP_HEADER` apunte a un header que el proxy pise en cada
-  request (en producción el configurado, hoy `cf-connecting-ip`); lee
-  exclusivamente esa cabecera, sin fallback a `x-forwarded-for` ni `x-real-ip`;
+  request (la cabecera configurada en producción); lee exclusivamente esa
+  cabecera, sin fallback a `x-forwarded-for` ni `x-real-ip`;
 - si la variable está mal configurada (header ausente/inválido/`x-forwarded-for`,
   o cualquier entrada de la lista no es IP/CIDR válida), la API falla cerrada
   con 503;
@@ -179,8 +179,8 @@ de salida fija. También se puede restringir `/api/v1` en Traefik o firewall.
 
 **Vigente en producción (2026-12-21):** la web publicada (`0ebe49b01`) aún no
 trae el endurecimiento de #908; `DTD_API_ALLOWED_IPS` no está definido y
-`REQUEST_IP_HEADER=cf-connecting-ip`. La allowlist empieza a aplicar cuando se
-publique esa versión.
+`REQUEST_IP_HEADER` apunta a la cabecera del proxy. La allowlist empieza a
+aplicar cuando se publique esa versión.
 
 ### Datos personales
 

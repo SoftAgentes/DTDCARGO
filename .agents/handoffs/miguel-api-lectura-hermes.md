@@ -62,20 +62,19 @@ cerrados. El servidor de Hermes no tiene navegador; la alternativa web con rol
 
 - **Migración 0586 aplicada** a las 21:35:44Z con OK nominal de Sam («Sí: aplico
   0586_api_lectura_servicio en dtd-cargo, publico y creo la cuenta»); ledger md5
-  `808586267e7eb22903a119e5111985ba`, 7473 bytes; evidencia
-  `/srv/ops/evidencias/apply-0586-dtd-cargo-20261220T213543Z`.
+  `808586267e7eb22903a119e5111985ba`, 7473 bytes; evidencia de la aplicación
+  registrada en el servidor (fuera del repo).
 - **PR #905 fusionada** a `main` (`0ebe49b01bfe5c97590041db9bd7746a3624acea`)
   con CI verde en `709f90056` (Calidad local 34m27s, Contratos SQL y Carril).
 - **Web publicada** con `publicar-web.sh publicar 0ebe49b0 --aunque-congelado`
   (la web estaba congelada desde 2026-11-01; publicar autorizado por Sam);
-  prueba rápida 14/14 y evidencia
-  `/srv/ops/evidencias/publicar-web-20261220T231927Z-publicar-0ebe49b0`.
+  prueba rápida 14/14 y evidencia de la publicación registrada en el servidor
+  (fuera del repo).
 - **Cuenta de servicio creada** con `scripts/provisionar-api-lectura.mjs` dentro
   del contenedor web: id `fb8e57b0-a195-46e9-a1f2-9b15a6ea5a22`, tenant
   `4ede88a0-b9c4-49ff-962b-e5a5014776e6`, nombre «Miguel – Supervisor», rol
-  viewer, cinco scopes, 60 rpm. Credencial en
-  `/srv/secretos/hermes/miguel-api.env` (root, 0600) del VPS de DTD; no se
-  imprimió ni viajó por chat.
+  viewer, cinco scopes, 60 rpm. Credencial en un archivo fuera del repo en el
+  VPS de DTD (modo 0600, solo root); no se imprimió ni viajó por chat.
 - **Prueba viva**: `scripts/prueba-api-lectura.mjs` contra
   `https://dtdcargo.com/api/v1` → 9 de 9 PASÓ (`/me` sin llave 401, `/me` 200
   viewer, shipments/containers/clients/preorders/reports 200, `POST
@@ -86,11 +85,11 @@ cerrados. El servidor de Hermes no tiene navegador; la alternativa web con rol
 
 ## Estado vivo verificado el 2026-12-21 (solo lectura)
 
-- **Web en producción:** contenedor `dtd-cargo-web-9` con imagen
+- **Web en producción:** contenedor web de producción con imagen
   `sha-0ebe49b01bfe5c97590041db9bd7746a3624acea` (versión inicial de la API).
-- **Credencial:** `/srv/secretos/hermes/miguel-api.env` (root, 0600) con
-  `DTD_API_BASE_URL=https://dtdcargo.com/api/v1` y `DTD_API_KEY` (valor no
-  impreso). Sigue sin cargarse en el perfil de Hermes/Miguel.
+- **Credencial:** archivo fuera del repo en el VPS de DTD (modo 0600, solo root)
+  con la URL base y la llave (valor no impreso). Sigue sin cargarse en el perfil
+  de Hermes/Miguel.
 - **Prueba HTTP medida:** `/me` 200 (`cuenta: Miguel – Supervisor`,
   `rol: viewer`, los cinco scopes); `/shipments`, `/containers`, `/clients`,
   `/preorders` y `/reports` 200; `POST /shipments` 403; `/admin` 403.
@@ -102,7 +101,8 @@ cerrados. El servidor de Hermes no tiene navegador; la alternativa web con rol
   incluye #872/#873 sin autorización de despliegue. **Recomendación:** no usar
   `/clients` con la llave de Miguel hasta publicar el endurecimiento.
 - **Allowlist:** `DTD_API_ALLOWED_IPS` no está definido en producción y
-  `REQUEST_IP_HEADER=cf-connecting-ip`; el control aplica al publicar #908.
+  `REQUEST_IP_HEADER` apunta a la cabecera del proxy; el control aplica al
+  publicar #908.
 - **Hermes:** no hay contenedor ni servicio Hermes en el VPS de DTD; el Hermes
   local de Sam está detenido y sin el perfil de Miguel. Falta copiar las dos
   variables al `.env` del perfil (o gestor de secretos del host donde corra
@@ -139,9 +139,9 @@ cerrados. El servidor de Hermes no tiene navegador; la alternativa web con rol
 
 ## Pendientes de esta tarea
 
-1. Cargar `DTD_API_BASE_URL` y `DTD_API_KEY` del archivo
-   `/srv/secretos/hermes/miguel-api.env` en el perfil de Hermes/Miguel (o su
-   gestor de secretos) antes de pasarle el prompt de conexión.
+1. Cargar `DTD_API_BASE_URL` y `DTD_API_KEY` desde el archivo de credencial
+   fuera del repo al perfil de Hermes/Miguel (o su gestor de secretos) antes de
+   pasarle el prompt de conexión.
 2. Publicar el endurecimiento de #908 cuando se autorice un despliegue que no
    incluya #872/#873; después evaluar `DTD_API_ALLOWED_IPS` con la IP de salida
    fija de Hermes (si la tiene).
