@@ -251,8 +251,8 @@ export async function createClientAction(
       lng: input!.lng,
       aliado_id: aliadoId,
     })
-    .select("id")
-    .single<{ id: string }>();
+    .select("id, person_id")
+    .single<{ id: string; person_id?: string | null }>();
 
   if (error) {
     // ⚠️ Hay DOS índices únicos que devuelven 23505 y significan cosas distintas.
@@ -344,6 +344,18 @@ export async function createClientAction(
   return {
     ok: true,
     createdMarkbox: markbox,
+    // SDD-0725: el alta desde «Asignar cliente» necesita el id para seguir con
+    // la vista previa sin una segunda búsqueda. Si el insert no devolvió id,
+    // el alta sigue siendo válida y el cliente se puede buscar a mano.
+    createdClient: created?.id
+      ? {
+          id: created.id,
+          markbox,
+          name: input!.name,
+          rif: input!.rif,
+          person_id: created.person_id ?? null,
+        }
+      : undefined,
     warning: warnings.length ? warnings.join(" · ") : undefined,
   };
 }

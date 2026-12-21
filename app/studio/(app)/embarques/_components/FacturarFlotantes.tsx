@@ -581,9 +581,10 @@ export function EditorPreorden({
                 currency="USD"
                 min={0}
                 placeholder="0,00"
-                disabled={pending || !!l.itemId || !l.desc}
+                // SDD-0726 · el precio del catálogo es sugerido: se puede ajustar por carga.
+                disabled={pending || !l.desc}
                 value={l.unitPrice === "" ? null : Number(l.unitPrice)}
-                onChange={(v) => cambiar(idx, { unitPrice: v != null ? String(v) : "" })}
+                onChange={(v) => cambiar(idx, { unitPrice: v != null ? String(v) : "", precioManual: true })}
                 aria-label={`Precio línea ${idx + 1}`}
               />
               <button

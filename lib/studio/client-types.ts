@@ -254,6 +254,19 @@ export function normalizeDocByKind(
 
 const VALID_TIERS: ClientTier[] = ["regular", "vip", "premium"];
 
+/**
+ * Datos mínimos del cliente recién creado para seleccionarlo sin otra
+ * búsqueda (SDD-0725 · alta rápida desde «Asignar cliente»). Misma forma que
+ * `ClientSearchHit`.
+ */
+export type CreatedClientSummary = {
+  id: string;
+  markbox: string;
+  name: string;
+  rif: string | null;
+  person_id: string | null;
+};
+
 export type ClientActionState = {
   ok?: boolean;
   error?: string;
@@ -261,6 +274,8 @@ export type ClientActionState = {
   fieldErrors?: Partial<Record<keyof ClientInput | "markbox", string>>;
   /** En create, el server devuelve el markbox autogenerado. */
   createdMarkbox?: string;
+  /** En create, datos mínimos para encadenar la asignación sin otra búsqueda. */
+  createdClient?: CreatedClientSummary;
   /**
    * Warning soft (no rompe la operación). Ej: cliente creado pero el email
    * de bienvenida no se pudo registrar. SDD-0032.
