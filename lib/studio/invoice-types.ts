@@ -40,6 +40,8 @@ export type InvoiceLine = {
   desc: string;
   qty: number;
   unitPrice: number;
+  /** SDD-0726 · el precio se ajustó por esta carga y no se recalcula con la tarifa. */
+  precioManual?: boolean;
   /**
    * SDD-0543 · código del envío al que corresponde la línea, cuando la factura
    * junta varios (una por cliente y contenedor). Opcional: las facturas hechas a
@@ -355,6 +357,8 @@ export type DraftInvoiceLine = {
   desc: string;
   qty: string;
   unitPrice: string;
+  /** SDD-0726 · precio ajustado por carga; viaja con la línea al guardar. */
+  precioManual?: boolean;
   shipmentCode?: string;
 };
 
@@ -372,6 +376,7 @@ export function linesToDraft(lines: InvoiceLine[]): DraftInvoiceLine[] {
     draft.push({
       ...(l.itemId ? { itemId: l.itemId, unit: l.unit } : {}),
       ...(l.subtotal ? { cierre: { tipo: "subtotal" as const } } : {}),
+      ...(l.precioManual ? { precioManual: true as const } : {}),
       ...(shipmentCode ? { shipmentCode } : {}),
       desc: l.desc, qty: String(l.qty), unitPrice: String(l.unitPrice),
     });
@@ -426,6 +431,7 @@ export function draftToLines(draft: DraftInvoiceLine[]): InvoiceLine[] {
     out.push({
       desc, qty, unitPrice,
       ...(d.itemId ? { itemId: d.itemId, unit: d.unit } : {}),
+      ...(d.precioManual ? { precioManual: true as const } : {}),
       ...(shipmentCode ? { shipmentCode } : {}),
       ...(d.cierre?.tipo === "subtotal" ? { subtotal: true as const } : {}),
     });
@@ -472,6 +478,7 @@ export function normalizeLines(raw: unknown): InvoiceLine[] {
       line.itemId = r.itemId;
       line.unit = typeof r.unit === "string" ? r.unit : "";
     }
+    if (r.precioManual === true) line.precioManual = true;
     out.push(line);
   }
   return out;
