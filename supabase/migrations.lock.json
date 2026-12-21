@@ -3816,6 +3816,15 @@
         "fecha": "2026-12-21",
         "forma": "exacta"
       }
+    },
+    "0598_catalogo_productos_servicios": {
+      "sha256": "604c8250aaeeadc2b9d4ab89573d4445704e34c0212add886cb7442843ae5ac2",
+      "md5": "183557c7d83171b45f30d84126b2ce78",
+      "bytes": 3211,
+      "ledger": {
+        "fecha": "2026-12-21",
+        "forma": "exacta"
+      }
     }
   }
 }
