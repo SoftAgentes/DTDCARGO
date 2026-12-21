@@ -5,7 +5,7 @@
 - **Worktree:** `C:\Users\hailu\Desktop\Developer\Orca\DTDCARGO\portal-tracking-completo-0730`
 - **Rama:** `codex/portal-tracking-completo-0730` (creada desde `origin/main` `91560a853`)
 - **SDD:** `docs/specs/0730-portal-tracking-completo/spec.md` (número asignado por el Director)
-- **Estado:** implementación y validación local completas; PR abierta sin fusionar.
+- **Estado:** implementación y validación local completas; PR [#925](https://github.com/SoftAgentes/DTDCARGO/pull/925) abierta contra `main`, sin fusionar. Cabeza publicada: `50ec82dfe` (más el commit de este handoff).
 
 ## Objetivo
 
