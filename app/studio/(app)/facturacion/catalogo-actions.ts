@@ -1,0 +1,63 @@
+"use server";
+
+import { createClient } from "@/lib/db/server";
+import { moduleEditGate } from "@/lib/studio/rbac-guard";
+import { rolFacturaExc0674 } from "@/lib/studio/exc0674";
+import { listAccountsComplete } from "@/lib/studio/account-queries";
+import { fetchAllPaged } from "@/lib/db/paginate";
+import { validarAlta, type AltaItem, type ItemVenta, type CuentaIngreso } from "@/lib/studio/catalogo-venta";
+import type { InvoiceCurrency } from "@/lib/studio/invoice-types";
+
+const CAMPOS = "id,code,name,kind,unit,currency,price,tramos";
+type Respuesta<T> = { ok: true; dato: T } | { ok: false; error: string };
+async function acceso() {
+  const db = await createClient();
+  const gate = await moduleEditGate(db, "invoices");
+  if (!gate.ok || !rolFacturaExc0674(gate.role)) return null;
+  return { db, tenant: gate.tenantId };
+}
+
+export async function leerCatalogo(moneda: InvoiceCurrency): Promise<Respuesta<ItemVenta[]>> {
+  const a = await acceso();
+  if (!a) return { ok: false, error: "No tienes acceso al catálogo." };
+  try {
+    const { rows, complete } = await fetchAllPaged<ItemVenta>(async (desde, hasta) => {
+      const { data, error } = await a.db.from("invoice_catalog").select(CAMPOS)
+        .eq("tenant_id", a.tenant).eq("currency", moneda).order("code").range(desde, hasta);
+      if (error || !data) throw new Error("Catálogo no disponible");
+      return { data, error: null };
+    });
+    if (!complete) return { ok: false, error: "El catálogo supera el límite de lectura." };
+    return { ok: true, dato: rows };
+  } catch {
+    return { ok: false, error: "No se pudo consultar el catálogo. Reintenta antes de agregar líneas." };
+  }
+}
+
+export async function cuentasDeVenta(): Promise<Respuesta<CuentaIngreso[]>> {
+  const a = await acceso();
+  if (!a) return { ok: false, error: "No tienes permiso para crear ítems." };
+  try {
+    const cuentas = (await listAccountsComplete(a.db))
+      .filter(c => c.tenant_id === a.tenant && c.type === "I" && c.is_postable)
+      .map(({ id, code, name }) => ({ id, code, name }));
+    return { ok: true, dato: cuentas };
+  } catch {
+    return { ok: false, error: "No se pudo leer el plan de cuentas." };
+  }
+}
+
+export async function crearItemVenta(item: AltaItem): Promise<Respuesta<ItemVenta>> {
+  const a = await acceso();
+  if (!a) return { ok: false, error: "No tienes permiso para crear ítems." };
+  const mensaje = validarAlta(item);
+  if (mensaje) return { ok: false, error: mensaje };
+  const { code, name, kind, unit, price, currency, account_id, tramos = [] } = item;
+  const { data, error } = await a.db.from("invoice_catalog")
+    .insert({ tenant_id: a.tenant, code, name, kind, unit, price, currency, account_id, tramos })
+    .select(CAMPOS).single();
+  if (error || !data) return { ok: false, error: error?.code === "23505"
+    ? "Ese código ya existe. Elige otro o busca el ítem en el catálogo."
+    : "No se pudo crear el ítem. Verifica la cuenta de ingresos y tus permisos." };
+  return { ok: true, dato: data as ItemVenta };
+}

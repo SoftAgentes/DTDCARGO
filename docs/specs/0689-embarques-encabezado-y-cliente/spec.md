@@ -158,3 +158,24 @@ El DG separó el pedido en dos specs:
 | MP-01 | no aplica | No hay mutación. |
 | AUD-01 / AUD-02 | no aplica | No se escribe ni se lee la auditoría. |
 | Regla de montos (0661, RLS 0414, frontera SDD-0357) | cumplimiento | El dinero sigue llegando solo con `montos`, que la página decide en el servidor. No hay lecturas nuevas de `invoices`. |
+
+## Adenda del 2026-12-21 · Una vista por contenedor
+
+La lista abre en En camino. Entregados y Con alerta completan las pestañas. El selector de alcance conserva el acceso a origen y destino y al histórico completo, incluidos los cancelados. Se mantiene la regla de tránsito de SDD-0682 y sus conteos.
+
+El encabezado deja el número de contenedor visible y retira Copiar. Las cinco columnas son clientes, envíos, cajas, peso y volumen, con un espacio reservado para valores desconocidos. Se conserva el alcance de cada cálculo y el ocultamiento de cifras financieras. Cero medido y ausencia de peso se distinguen.
+
+Solo se abre un contenedor a la vez. Clientes, Envíos y Facturación comparten el mismo espacio desplazable. Facturación solo aparece en los contenedores habilitados. Un cliente con un envío abre el detalle existente y uno con varios activa Envíos. Los envíos sin contenedor conservan su lista. Las vistas cambian por botones con estado presionado y el panel admite foco por teclado (A11Y-01, BTN-01). La validación pendiente en navegador incluye pantalla angosta, foco, comparación entre FCL y DDP y desplazamiento.
+
+### Archivos autorizados por la adenda
+
+- `app/studio/(app)/embarques/_components/EmbarquesClient.tsx`
+- `app/studio/(app)/embarques/_components/__tests__/EmbarquesClient.cajas-monto.test.tsx`
+- `app/studio/(app)/embarques/_components/__tests__/EmbarquesClient.contenedores.test.tsx`
+- `app/studio/(app)/embarques/_components/__tests__/EmbarquesClient.copia-contenedor.test.tsx`
+- `app/studio/(app)/embarques/_components/__tests__/EmbarquesClient.encabezado-cliente.test.tsx`
+- `app/studio/(app)/embarques/_components/__tests__/EmbarquesClient.pestanas.test.tsx`
+- `lib/studio/__tests__/embarques-pestanas.test.ts`
+- `lib/studio/shipment-queries.ts`
+- `docs/specs/0689-embarques-encabezado-y-cliente/spec.md`
+- `.agents/handoffs/cambios-crm-operacion.md`

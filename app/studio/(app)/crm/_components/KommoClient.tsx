@@ -118,10 +118,12 @@ export function KommoClient({
   canEdit,
   responsibleUsers,
   bandeja = false,
+  soporte = false,
 }: {
   tab: KommoTabKey;
   /** SDD-0655: quien mira ve la Bandeja (rol + flag) → la barra suma su pestaña. */
   bandeja?: boolean;
+  soporte?: boolean;
   /** Slot server-renderizado con el tablero Dirección. */
   direccion: ReactNode;
   /** Slot server-renderizado con el Tablero kanban del embudo. */
@@ -264,7 +266,7 @@ export function KommoClient({
           ) : null
         }
       />
-      <CrmPestanas pestanas={pestanasCrm({ embudos: true, bandeja })} activa={tab} />
+      <CrmPestanas pestanas={pestanasCrm({ embudos: true, bandeja, soporte })} activa={tab} />
 
       {/* Contenido */}
       {tab === "direccion" ? (

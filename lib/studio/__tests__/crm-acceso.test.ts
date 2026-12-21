@@ -19,12 +19,12 @@ const APAGADA: FeatureFlags = { ...FEATURE_FLAG_DEFAULTS, chatwoot_inbox: false 
 
 describe("accesoCrm: cada pestaña con su permiso (SDD-0655)", () => {
   it.each([
-    ["admin", { embudos: true, bandeja: true }],
-    ["commercial", { embudos: true, bandeja: true }],
+    ["admin", { embudos: true, bandeja: true, soporte: false }],
+    ["commercial", { embudos: true, bandeja: true, soporte: false }],
     // support ve la Bandeja y no CRM (rbac.ts: kommo solo commercial).
-    ["support", { embudos: false, bandeja: true }],
-    ["accounting", { embudos: false, bandeja: false }],
-    ["operations", { embudos: false, bandeja: false }],
+    ["support", { embudos: false, bandeja: true, soporte: false }],
+    ["accounting", { embudos: false, bandeja: false, soporte: false }],
+    ["operations", { embudos: false, bandeja: false, soporte: true }],
   ] as const)("%s con la Bandeja encendida → %j", (rol, esperado) => {
     expect(accesoCrm(rol, ENCENDIDA)).toEqual(esperado);
   });
@@ -37,13 +37,13 @@ describe("accesoCrm: cada pestaña con su permiso (SDD-0655)", () => {
   });
 
   it("sin rol, nada (fail-closed)", () => {
-    expect(accesoCrm(null, ENCENDIDA)).toEqual({ embudos: false, bandeja: false });
-    expect(accesoCrm(undefined, ENCENDIDA)).toEqual({ embudos: false, bandeja: false });
+    expect(accesoCrm(null, ENCENDIDA)).toEqual({ embudos: false, bandeja: false, soporte: false });
+    expect(accesoCrm(undefined, ENCENDIDA)).toEqual({ embudos: false, bandeja: false, soporte: false });
   });
 
   it("respeta los desvíos de la matriz por rol (SDD-0252)", () => {
     const quitada: RoleModuleOverrides = { "commercial:bandeja": { view: false, edit: false } };
-    expect(accesoCrm("commercial", ENCENDIDA, quitada)).toEqual({ embudos: true, bandeja: false });
+    expect(accesoCrm("commercial", ENCENDIDA, quitada)).toEqual({ embudos: true, bandeja: false, soporte: true });
   });
 
   it("respeta los accesos extra de la persona (SDD-0622)", () => {
@@ -53,6 +53,15 @@ describe("accesoCrm: cada pestaña con su permiso (SDD-0655)", () => {
 });
 
 describe("pestanasCrm: la barra", () => {
+  it("mantiene una sola bandeja y conserva el acceso a soporte sin Chatwoot", () => {
+    expect(pestanasCrm(accesoCrm("admin", ENCENDIDA)).map(p => p.key)).toEqual(["embudos", "bandeja"]);
+    expect(pestanasCrm(accesoCrm("commercial", APAGADA)).map(p => p.key)).toEqual(["embudos", "soporte"]);
+    expect(destinoCrm(accesoCrm("operations", ENCENDIDA))).toBe("/studio/conversaciones");
+    expect(destinoCrm(accesoCrm("support", APAGADA))).toBe("/studio/conversaciones");
+    expect(destinoCrm(accesoCrm("accounting", APAGADA))).toBeNull();
+    expect(MODULES.find(m => m.id === "conversaciones")?.dentroDe).toBe("kommo");
+  });
+
   it("quien ve las dos: Embudos y después Bandeja", () => {
     expect(pestanasCrm({ embudos: true, bandeja: true })).toEqual([
       { key: "embudos", label: "Embudos", href: RUTA_CRM },
@@ -80,6 +89,7 @@ describe("el ítem «CRM» del menú", () => {
   it.each([
     "/studio/crm",
     "/studio/crm?tab=embudos",
+    "/studio/conversaciones?c=anterior",
     "/studio/bandeja",
     "/studio/bandeja?c=12",
     "/studio/bandeja/conversacion/12",
@@ -87,7 +97,7 @@ describe("el ítem «CRM» del menú", () => {
     expect(esRutaCrm(ruta)).toBe(true);
   });
 
-  it.each(["/studio/bandejas", "/studio/crmx", "/studio/conversaciones", "/studio/clientes", "/studio/usuarios"])(
+  it.each(["/studio/bandejas", "/studio/crmx", "/studio/clientes", "/studio/usuarios"])(
     "no queda activo en %s",
     (ruta) => {
       expect(esRutaCrm(ruta)).toBe(false);

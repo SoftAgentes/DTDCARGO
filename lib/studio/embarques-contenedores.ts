@@ -63,6 +63,7 @@ export type ContenedoresDeEmbarques = {
 export type ClienteDeContenedor = ClientShipmentGroup & {
   /** Suma de cajas de sus embarques. `null` en «Sin contenedor» (no hay carga). */
   cajas: number | null;
+  cajasPorEnvio?: Readonly<Record<string, number>>;
   /** Cajas recibidas. `null` = el contenedor no tiene recepción (o es «Sin contenedor»). */
   recibidas: number | null;
   /** SDD-0665: envíos suyos sin peso cargado (`weight_kg` nulo); no suman. */
@@ -447,6 +448,9 @@ export function agruparPorContenedor(
         groupKey: `${key}::${g.groupKey}`,
         // SDD-0661: «Sin contenedor» no tiene carga de la que salgan cajas.
         cajas: contenedor ? sumarCajas(g.shipments, cajasDe) : null,
+        ...(contenedor && datos.cajasPorEmbarque ? {
+          cajasPorEnvio: Object.fromEntries(g.shipments.filter(r => r.id in cajasDe).map(r => [r.id, cajasDe[r.id]])),
+        } : {}),
         recibidas: recibidasDe ? recibidasDe[g.clientMarkbox?.trim() ?? ""] ?? 0 : null,
         // SDD-0665: el peso sale de la misma fila que el CBM (`shipments`).
         enviosSinPeso: g.shipments.filter((r) => r.weight_kg == null).length,

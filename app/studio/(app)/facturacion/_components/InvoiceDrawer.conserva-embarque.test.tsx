@@ -12,6 +12,13 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Invoice, InvoiceLine } from "@/lib/studio/invoice-types";
 
+vi.mock("../catalogo-actions", () => ({
+  leerCatalogo: async () => ({ ok: true, dato: [
+    { id: "00000000-0000-4000-8000-000000000003", code: "VOL", name: "Flete", price: 40, currency: "USD", kind: "Flete", unit: "m³",
+      tramos: [{ desde: 3, precio: 35 }, { desde: 5, precio: 30 }] },
+    { id: "00000000-0000-4000-8000-000000000002", code: "SEG", name: "Seguro", price: 12, currency: "USD", kind: "Servicio", unit: "servicio" },
+  ] }),
+}));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }),
 }));
@@ -81,6 +88,27 @@ function lineasDelForm(): InvoiceLine[] {
 afterEach(() => cleanup());
 
 describe("InvoiceDrawer · edición de un borrador de varios embarques", () => {
+  it("bloquea el guardado si la referencia de volumen ya no está disponible", async () => {
+    const linea = { desc: "Flete", qty: 3, unitPrice: 35, unit: "m³", itemId: "00000000-0000-4000-8000-000000000004" };
+    render(<InvoiceDrawer mode="edit" invoice={{ ...BORRADOR, lines: [linea] }} ivaOn={false} onClose={vi.fn()} />);
+    await screen.findByText(/No se pudo comprobar la tarifa/);
+    expect(document.querySelector('button[type="submit"][form="inv-drawer-form"]')).toBeDisabled();
+    expect(lineasDelForm()).toEqual([linea]);
+  });
+
+  it("recupera la tarifa al reabrir y actualiza el precio sin enviar los tramos", async () => {
+    const user = userEvent.setup();
+    const linea = { desc: "Flete", qty: 3, unitPrice: 35, unit: "m³", itemId: "00000000-0000-4000-8000-000000000003" };
+    render(<InvoiceDrawer mode="edit" invoice={{ ...BORRADOR, lines: [linea] }} ivaOn={false} onClose={vi.fn()} />);
+    await screen.findByText(/Desde 3 m³/);
+    expect(lineasDelForm()).toEqual([linea]);
+    const cantidad = screen.getByLabelText("Cantidad línea 1");
+    await user.clear(cantidad);
+    await user.type(cantidad, "5");
+    expect(lineasDelForm()).toEqual([{ ...linea, qty: 5, unitPrice: 30 }]);
+    expect(screen.getByLabelText("Precio unitario línea 1")).toBeDisabled();
+  });
+
   it("al abrir, el input oculto `lines` ya lleva el código de cada línea", () => {
     render(<InvoiceDrawer mode="edit" invoice={BORRADOR} ivaOn={false} onClose={vi.fn()} />);
     expect(lineasDelForm().map((l) => l.shipmentCode)).toEqual([
@@ -99,9 +127,10 @@ describe("InvoiceDrawer · edición de un borrador de varios embarques", () => {
     await user.type(precio, "95");
 
     await user.click(screen.getByRole("button", { name: "+ Agregar línea" }));
-    await user.type(screen.getByLabelText("Descripción línea 4"), "Seguro");
+    await user.click(screen.getByLabelText("Descripción línea 4"));
+    await user.click(await screen.findByRole("button", { name: /SEG · Seguro/ }));
     const precioNuevo = screen.getByLabelText("Precio unitario línea 4");
-    await user.type(precioNuevo, "12");
+    expect(precioNuevo).toBeDisabled();
 
     await waitFor(() => expect(lineasDelForm()[1].unitPrice).toBe(95));
     const lines = lineasDelForm();
@@ -117,7 +146,7 @@ describe("InvoiceDrawer · edición de un borrador de varios embarques", () => {
       "ENV-PRUEBA-01",
       undefined,
     ]);
-    expect(lines[3]).toEqual({ desc: "Seguro", qty: 1, unitPrice: 12 });
+    expect(lines[3]).toEqual({ desc: "Seguro", qty: 1, unitPrice: 12, itemId: "00000000-0000-4000-8000-000000000002", unit: "servicio" });
     expect(lines[3]).not.toHaveProperty("shipmentCode");
   });
 });

@@ -74,7 +74,7 @@ export default async function KommoPage({
   const tab = resolveKommoTab(single("tab"));
   const filters = parseKommoFiltersFromSearchParams(raw);
   // SDD-0655: la pestaña Bandeja solo para quien la ve (rol + flag `chatwoot_inbox`).
-  const { bandeja } = await leerAccesoCrm();
+  const { bandeja, soporte } = await leerAccesoCrm();
 
   // Embudos del CRM propio (SDD-0587 · 6.3): se lee dentro de su Suspense, así
   // la pestaña muestra su estado de carga en vez de congelar la página.
@@ -115,6 +115,7 @@ export default async function KommoPage({
         canEdit={false}
         responsibleUsers={[]}
         bandeja={bandeja}
+        soporte={soporte}
       />
     );
   }
@@ -319,6 +320,7 @@ export default async function KommoPage({
       canEdit={canEdit}
       responsibleUsers={analytics.ownership.owners}
       bandeja={bandeja}
+      soporte={soporte}
     />
   );
 }

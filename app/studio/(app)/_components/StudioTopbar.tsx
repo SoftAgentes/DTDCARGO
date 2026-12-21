@@ -29,7 +29,6 @@ import { useDTDWiring } from "../../_components/wiring/WiringProvider";
 import { useIsMac } from "../../_components/ui/usePlatformMod";
 import { GlobalSearchModal } from "../../_components/wiring/GlobalSearchModal";
 import { NotificationBell } from "./NotificationBell";
-import { ConversationsIndicator } from "./ConversationsIndicator";
 import { AparienciaMenu } from "./AparienciaMenu";
 import type { BugNotification } from "@/lib/studio/bug-types";
 import { useT, useLocale } from "@/lib/i18n";
@@ -42,16 +41,6 @@ interface StudioTopbarProps {
   roleLabel?: string | null;
   userId: string;
   initialNotifications: BugNotification[];
-  /** Tenant del user, para el filtro Realtime del indicador de Conversaciones. */
-  conversationsTenantId: string | null;
-  /** Conversaciones con mensajes sin leer (badge del topbar · SDD-0148). */
-  initialUnreadConversations: { id: string; unread_count: number }[];
-  /**
-   * ¿La persona ve el módulo Conversaciones? (SDD-0622: rol, desvío o acceso
-   * adicional). Sin él no se pinta el indicador: era un atajo a una pantalla
-   * que la iba a rebotar, con un conteo que la RLS (0540) ya no le da.
-   */
-  showConversations?: boolean;
 }
 
 export function StudioTopbar({
@@ -60,9 +49,6 @@ export function StudioTopbar({
   roleLabel,
   userId,
   initialNotifications,
-  conversationsTenantId,
-  initialUnreadConversations,
-  showConversations = true,
 }: StudioTopbarProps) {
   const pathname = usePathname();
   const locale = useLocale();
@@ -219,15 +205,6 @@ export function StudioTopbar({
         <div
           className="studio-topbar__actions"
         >
-          {/* Conversaciones · badge de mensajes del cliente sin leer (SDD-0148),
-              al lado de la campana → siempre visible en cada pantalla. */}
-          {showConversations && (
-            <ConversationsIndicator
-              tenantId={conversationsTenantId}
-              initial={initialUnreadConversations}
-            />
-          )}
-
           {/* Notifications · campanita in-app (SDD-0036 Fase 5) */}
           <NotificationBell userId={userId} initial={initialNotifications} />
 

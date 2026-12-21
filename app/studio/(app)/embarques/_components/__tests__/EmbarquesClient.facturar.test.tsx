@@ -22,6 +22,15 @@ import type { FacturacionExc0674 } from "@/lib/studio/exc0674";
 import { calcInvoiceTotals, type InvoiceLine } from "@/lib/studio/invoice-types";
 import type { PreordenParaFacturar } from "../../preorden-actions";
 
+vi.mock("../../../facturacion/catalogo-actions", () => ({
+  leerCatalogo: async () => ({ ok: true, dato: [
+    { id: "00000000-0000-4000-8000-000000000001", code: "DDP", name: "Flete DDP", price: 100, currency: "USD", kind: "Flete", unit: "m³" },
+    { id: "00000000-0000-4000-8000-000000000003", code: "VOL", name: "Escalonado", price: 40, currency: "USD", kind: "Flete", unit: "m³",
+      tramos: [{ desde: 3, precio: 35 }, { desde: 5, precio: 30 }] },
+    { id: "00000000-0000-4000-8000-000000000002", code: "SEG", name: "Seguro", price: 10, currency: "USD", kind: "Servicio", unit: "servicio" },
+  ] }),
+}));
+
 const mocks = vi.hoisted(() => ({
   accion: vi.fn(),
   accionPreordenes: vi.fn(),
@@ -149,6 +158,8 @@ function region(nombre: string): HTMLElement {
 async function abrir(nombre: string) {
   const cabecera = within(region(nombre)).getAllByRole("button")[0];
   if (cabecera.getAttribute("aria-expanded") !== "true") await userEvent.click(cabecera);
+  const vista = within(region(nombre)).queryByRole("button", { name: "Facturación" });
+  if (vista) await userEvent.click(vista);
 }
 
 describe("EmbarquesClient · Facturar (EXC-0674)", () => {
@@ -162,8 +173,10 @@ describe("EmbarquesClient · Facturar (EXC-0674)", () => {
   it("solo en el contenedor de la lista; no en el 65", async () => {
     render(<EmbarquesClient pestanaInicial="all" shipments={ENVIOS} adjuntos={undefined} contenedores={DATOS} facturacion={FACTURACION} />);
     await abrir("DDP 64");
-    await abrir("DDP 65");
     expect(within(region("DDP 64")).getAllByRole("button", { name: "Facturar" })).toHaveLength(2);
+    await abrir("DDP 65");
+    expect(within(region("DDP 64")).queryByRole("button", { name: "Facturar" })).toBeNull();
+    expect(within(region("DDP 65")).queryByRole("button", { name: "Facturación" })).toBeNull();
     expect(within(region("DDP 65")).queryByRole("button", { name: "Facturar" })).toBeNull();
   });
 
@@ -193,14 +206,15 @@ describe("EmbarquesClient · Facturar (EXC-0674)", () => {
     const editor = screen.getByTestId("editor-preorden");
     expect(within(editor).getByRole("heading").textContent).toContain("pre-orden nueva");
     expect(within(editor).getAllByLabelText(/^Concepto línea/)).toHaveLength(1);
-    await userEvent.type(within(editor).getByLabelText("Concepto línea 1"), "Flete DDP");
+    await userEvent.click(within(editor).getByLabelText("Concepto línea 1"));
+    await userEvent.click(await screen.findByRole("button", { name: /DDP · Flete DDP/ }));
     await userEvent.clear(within(editor).getByLabelText("Cantidad línea 1"));
     await userEvent.type(within(editor).getByLabelText("Cantidad línea 1"), "3");
-    await userEvent.type(within(editor).getByLabelText("Precio línea 1"), "100");
+    expect(within(editor).getByLabelText("Precio línea 1")).toBeDisabled();
     // Total en vivo con el IVA del tenant: 300 + 16 % = 348.
     expect(within(editor).getByTestId("editor-total").textContent).toBe("$348,00");
     await userEvent.click(within(editor).getByRole("button", { name: "Guardar y volver a la previsualización" }));
-    expect(mocks.crear).toHaveBeenCalledWith("c64", "DTD-1001", "a1", [{ desc: "Flete DDP", qty: 3, unitPrice: 100 }]);
+    expect(mocks.crear).toHaveBeenCalledWith("c64", "DTD-1001", "a1", [{ desc: "Flete DDP", qty: 3, unitPrice: 100, itemId: "00000000-0000-4000-8000-000000000001", unit: "m³" }]);
 
     const previa = screen.getByTestId("previsualizacion");
     expect(screen.queryByTestId("editor-preorden")).toBeNull();
@@ -224,10 +238,58 @@ describe("EmbarquesClient · Facturar (EXC-0674)", () => {
     render(<EmbarquesClient pestanaInicial="all" shipments={ENVIOS} adjuntos={undefined} contenedores={DATOS} facturacion={FACTURACION} />);
     await abrir("DDP 64");
     await userEvent.click(within(region("DDP 64")).getAllByRole("button", { name: "Facturar" })[0]);
-    await userEvent.type(screen.getByLabelText("Concepto línea 1"), "Flete");
+    await userEvent.click(screen.getByLabelText("Concepto línea 1"));
+    await userEvent.click(await screen.findByRole("button", { name: /DDP · Flete DDP/ }));
     await userEvent.click(screen.getByRole("button", { name: "Descartar cambios" }));
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(mocks.crear).not.toHaveBeenCalled();
+    expect(mocks.accionPreordenes).not.toHaveBeenCalled();
+  });
+
+  it("toma solo los m³ del cliente, recalcula descuentos y conserva la opción manual", async () => {
+    const user = userEvent.setup();
+    render(<EmbarquesClient pestanaInicial="all" shipments={ENVIOS} adjuntos={undefined} contenedores={DATOS} facturacion={FACTURACION} />);
+    await abrir("DDP 64");
+    await user.click(within(region("DDP 64")).getAllByRole("button", { name: "Facturar" })[0]);
+    const editor = within(screen.getByTestId("editor-preorden"));
+    await user.click(editor.getByLabelText("Concepto línea 1"));
+    await user.click(await screen.findByRole("button", { name: /DDP · Flete DDP/ }));
+    expect(editor.getByTestId("editor-base")).toHaveTextContent("$300,00");
+    await user.click(editor.getByRole("button", { name: "Descuento hasta la línea 1" }));
+    await user.type(editor.getByLabelText("Valor del descuento 1"), "10");
+    expect(editor.getByTestId("editor-total")).toHaveTextContent("$313,20");
+    await user.clear(editor.getByLabelText("Cantidad línea 1"));
+    await user.type(editor.getByLabelText("Cantidad línea 1"), "2");
+    expect(editor.getByTestId("editor-base")).toHaveTextContent("$180,00");
+    await user.click(editor.getByRole("button", { name: /Usar 3 m³/ }));
+    await user.selectOptions(editor.getByLabelText("Ajuste de grupo 1"), "fijo");
+    await user.type(editor.getByLabelText("Valor del descuento 1"), "25");
+    expect(editor.getByTestId("editor-base")).toHaveTextContent("$275,00");
+    await user.selectOptions(editor.getByLabelText("Ajuste de grupo 1"), "subtotal");
+    expect(editor.getByTestId("editor-base")).toHaveTextContent("$300,00");
+    expect(mocks.crear).not.toHaveBeenCalled();
+    expect(mocks.accionPreordenes).not.toHaveBeenCalled();
+  });
+
+  it("cambia el tramo de todo el volumen y recalcula el descuento al restaurar la carga", async () => {
+    const user = userEvent.setup();
+    render(<EmbarquesClient pestanaInicial="all" shipments={ENVIOS} adjuntos={undefined} contenedores={DATOS} facturacion={FACTURACION} />);
+    await abrir("DDP 64");
+    await user.click(within(region("DDP 64")).getAllByRole("button", { name: "Facturar" })[0]);
+    const editor = within(screen.getByTestId("editor-preorden"));
+    await user.click(editor.getByLabelText("Concepto línea 1"));
+    await user.click(await screen.findByRole("button", { name: /VOL · Escalonado/ }));
+    expect(editor.getByTestId("editor-base")).toHaveTextContent("$105,00");
+    await user.click(editor.getByRole("button", { name: "Descuento hasta la línea 1" }));
+    await user.type(editor.getByLabelText("Valor del descuento 1"), "10");
+    expect(editor.getByTestId("editor-total")).toHaveTextContent("$109,62");
+    for (const [cantidad, base] of [["2", "$72,00"], ["5", "$135,00"]]) {
+      await user.clear(editor.getByLabelText("Cantidad línea 1"));
+      await user.type(editor.getByLabelText("Cantidad línea 1"), cantidad);
+      expect(editor.getByTestId("editor-base")).toHaveTextContent(base);
+    }
+    await user.click(editor.getByRole("button", { name: /Usar 3 m³/ }));
+    expect(editor.getByTestId("editor-base")).toHaveTextContent("$94,50");
     expect(mocks.accionPreordenes).not.toHaveBeenCalled();
   });
 
@@ -238,7 +300,9 @@ describe("EmbarquesClient · Facturar (EXC-0674)", () => {
     const editor = screen.getByTestId("editor-preorden");
     await userEvent.click(within(editor).getByRole("button", { name: "Guardar y volver a la previsualización" }));
     expect(editor.textContent).toContain("Agrega al menos una línea con concepto y precio.");
-    await userEvent.type(within(editor).getByLabelText("Concepto línea 1"), "Flete");
+    await userEvent.click(within(editor).getByLabelText("Concepto línea 1"));
+    await userEvent.click(await screen.findByRole("button", { name: /DDP · Flete DDP/ }));
+    await userEvent.clear(within(editor).getByLabelText("Cantidad línea 1"));
     await userEvent.click(within(editor).getByRole("button", { name: "Guardar y volver a la previsualización" }));
     expect(editor.textContent).toContain("El total de las líneas debe ser mayor que 0.");
     expect(mocks.crear).not.toHaveBeenCalled();
@@ -343,7 +407,12 @@ describe("EmbarquesClient · Facturar la pre-orden (SDD-0690 → SDD-0718)", () 
     const previa = await screen.findByTestId("previsualizacion");
     expect(previa.getAttribute("role")).toBe("dialog");
     expect(previa.textContent).toContain("PREVISUALIZACIÓN");
-    expect(previa.textContent).toContain("todavía no es factura");
+    expect(within(previa).getByRole("article", { name: "Nota de entrega" })).toBeTruthy();
+    await userEvent.click(within(previa).getByRole("button", { name: "Vista del cliente" }));
+    expect(previa.textContent).toContain("Vista previa sin emitir");
+    expect(previa.textContent).not.toContain("Pre-orden");
+    await userEvent.click(within(previa).getByRole("button", { name: "Volver a revisión" }));
+    expect(previa.textContent).toContain("Sí, emitir");
     expect(previa.textContent).toContain("Cliente Uno");
     expect(previa.textContent).toContain("DTD-1001");
     expect(previa.textContent).toContain("DDP 64");
@@ -630,7 +699,7 @@ describe("EmbarquesClient · editar ítems y precios antes de facturar (SDD-0718
     }
     // Foco inicial en el primer concepto.
     expect(document.activeElement).toBe(screen.getByLabelText("Concepto línea 1"));
-    expect((screen.getByLabelText("Concepto línea 1") as HTMLInputElement).value).toBe("Flete DDP");
+    expect(screen.getByLabelText("Concepto línea 1")).toHaveTextContent("Flete DDP");
 
     await userEvent.keyboard("{Escape}");
     expect(screen.queryByTestId("editor-preorden")).toBeNull();
@@ -661,14 +730,15 @@ describe("EmbarquesClient · editar ítems y precios antes de facturar (SDD-0718
     await userEvent.click(within(previa).getByRole("button", { name: "Editar ítems y precios" }));
     const editor = screen.getByTestId("editor-preorden");
     await userEvent.click(within(editor).getByRole("button", { name: "+ Agregar línea" }));
-    await userEvent.type(within(editor).getByLabelText("Concepto línea 2"), "Seguro");
-    await userEvent.type(within(editor).getByLabelText("Precio línea 2"), "10");
+    await userEvent.click(within(editor).getByLabelText("Concepto línea 2"));
+    await userEvent.click(await screen.findByRole("button", { name: /SEG · Seguro/ }));
+    expect(within(editor).getByLabelText("Precio línea 2")).toBeDisabled();
     // 139,53 + 16 % = 161,85, con la misma función que la emisión.
     expect(within(editor).getByTestId("editor-total").textContent).toBe("$161,85");
     await userEvent.click(within(editor).getByRole("button", { name: "Guardar y volver a la previsualización" }));
     expect(mocks.guardar).toHaveBeenCalledWith("c64", "i1", "3", [
       { desc: "Flete DDP", qty: 1, unitPrice: 129.53 },
-      { desc: "Seguro", qty: 1, unitPrice: 10 },
+      { desc: "Seguro", qty: 1, unitPrice: 10, itemId: "00000000-0000-4000-8000-000000000002", unit: "servicio" },
     ]);
     // Guardar no emite.
     expect(mocks.accionPreordenes).not.toHaveBeenCalled();

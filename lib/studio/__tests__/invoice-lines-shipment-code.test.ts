@@ -138,6 +138,17 @@ describe("normalizeLines (al guardar)", () => {
 });
 
 describe("getInvoiceByCode (al leer)", () => {
+  it("reabre el catálogo, el subtotal y el descuento sin duplicarlo", async () => {
+    const lines: InvoiceLine[] = [
+      { desc: "Viaje", qty: 1, unitPrice: 25, subtotal: true },
+      { desc: "Flete", qty: 3, unitPrice: 40, unit: "m³", itemId: "00000000-0000-4000-8000-000000000001" },
+      { desc: "Descuento 10 %", qty: 1, unitPrice: -12, descuento: { tipo: "porcentaje", valor: 10 } },
+    ];
+    const inv = await getInvoiceByCode(stubPorCodigo({ ...FILA, lines }), "F-2026-0555");
+    expect(inv?.lines).toEqual(lines);
+    expect(draftToLines(linesToDraft(inv!.lines))).toEqual(lines);
+  });
+
   it("cada línea trae su shipmentCode; la agregada a mano no lo lleva", async () => {
     const inv = await getInvoiceByCode(stubPorCodigo(FILA), "F-2026-0555");
     expect(inv?.lines).toEqual(LINEAS_DEL_BORRADOR);

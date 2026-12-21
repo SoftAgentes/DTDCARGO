@@ -176,6 +176,7 @@ describe("EmbarquesClient · franja y detalle por cliente (SDD-0661)", () => {
   it("al abrir el contenedor, el acordeón por cliente también dice sus cajas", async () => {
     render(<EmbarquesClient pestanaInicial="all" shipments={ENVIOS} adjuntos={undefined} contenedores={DATOS} />);
     await userEvent.click(cabecera("DDP 64"));
+    await userEvent.click(within(region("DDP 64")).getByRole("button", { name: "Envíos" }));
     const botonUno = within(region("DDP 64"))
       .getAllByText("Cliente Uno")
       .map((el) => el.closest("button"))
@@ -186,15 +187,18 @@ describe("EmbarquesClient · franja y detalle por cliente (SDD-0661)", () => {
 });
 
 describe("consulta exacta del resumen por cliente", () => {
-  it("distingue el resumen de las tablas de embarques coexistentes", async () => {
+  it("distingue el resumen de las tablas de embarques al cambiar de vista", async () => {
     render(<EmbarquesClient pestanaInicial="all" shipments={ENVIOS} adjuntos={undefined} contenedores={DATOS} />);
     await userEvent.click(cabecera("DDP 64"));
     const contenedor = region("DDP 64");
     const resumen = within(contenedor).getByRole("table", { name: /^Detalle por cliente$/ });
+    expect(fila(resumen, /Total del contenedor/)).toEqual(["3", "1.235", "1.200", "3", "Sin peso"]);
+    expect(within(contenedor).queryByRole("table", { name: /^Embarques de / })).toBeNull();
+    await userEvent.click(within(contenedor).getByRole("button", { name: "Envíos" }));
+    expect(resumen.isConnected).toBe(false);
     const grupos = within(contenedor).getAllByRole("table", { name: /^Embarques de / });
     expect(grupos).toHaveLength(2);
     expect(grupos).not.toContain(resumen);
-    expect(fila(resumen, /Total del contenedor/)).toEqual(["3", "1.235", "1.200", "3", "Sin peso"]);
     for (const grupo of grupos) {
       expect(within(grupo).queryByRole("rowheader", { name: /Total del contenedor/ })).toBeNull();
     }
