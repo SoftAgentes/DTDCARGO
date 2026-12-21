@@ -514,7 +514,8 @@ describe("RBAC anti-drift · por acción (SDD-0085 · SDD-0500)", () => {
     // SDD-0071 §15. Siete acciones de pagos previos (519 → 526).
     // SDD-0718. Consulta, cuentas y alta del catálogo (526 → 529).
     // SDD-0721. Guardar el plan manual de seguimiento (529 → 530).
-    expect(reportes.length).toBe(530);
+    // SDD-0725. Crear cliente desde «Asignar cliente» (530 → 531).
+    expect(reportes.length).toBe(531);
   });
 
   it("el tamaño de las dos listas está congelado", () => {

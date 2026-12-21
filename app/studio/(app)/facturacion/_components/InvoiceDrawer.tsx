@@ -549,7 +549,8 @@ export function InvoiceDrawer({
                     />
                     <NumericInput
                       type="currency"
-                      disabled={!!l.itemId || !l.desc}
+                      // SDD-0726 · el precio del catálogo es sugerido: se puede ajustar por carga.
+                      disabled={!l.desc}
                       currency={currency}
                       min={0}
                       placeholder="0.00"
@@ -557,6 +558,7 @@ export function InvoiceDrawer({
                       onChange={(v) =>
                         updateLine(idx, {
                           unitPrice: v != null ? String(v) : "",
+                          precioManual: true,
                         })
                       }
                       aria-label={`Precio unitario línea ${idx + 1}`}

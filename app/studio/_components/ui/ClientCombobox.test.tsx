@@ -109,13 +109,14 @@ describe("ClientCombobox", () => {
     expect(onManual).toHaveBeenCalledWith("X");
   });
 
-  it("sin coincidencias → muestra mensaje (no rompe el alta)", async () => {
+  it("sin coincidencias → muestra mensaje sin prometer un alta automática", async () => {
     searchMock.mockResolvedValue({ hits: [] });
     const user = userEvent.setup();
     render(<Harness onSelect={() => {}} />);
 
     await user.type(screen.getByRole("combobox"), "zz");
-    expect(await screen.findByText(/Sin coincidencias/i)).toBeInTheDocument();
+    expect(await screen.findByText("Sin coincidencias.")).toBeInTheDocument();
+    expect(screen.queryByText(/se registrará como cliente/i)).toBeNull();
   });
 
   it("abre hacia arriba cuando el viewport no deja espacio debajo", async () => {

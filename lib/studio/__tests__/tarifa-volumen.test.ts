@@ -41,4 +41,15 @@ describe("tarifa única por volumen de la línea", () => {
     }
     expect(calcInvoiceTotals({ lines, ivaRate: 16, ivaOn: true })).toEqual({ base: 94.5, iva: 15.12, total: 109.62 });
   });
+
+  it("SDD-0726 · con precioManual acepta el ajuste; sin él sigue exigiendo la tarifa", async () => {
+    const consulta = { select: vi.fn().mockReturnThis(), eq: vi.fn().mockReturnThis(),
+      in: vi.fn().mockResolvedValue({ data: [{ ...item, id }] }) };
+    const db = { from: () => consulta } as unknown as SupabaseClient;
+    const [ajustada] = draftToLines([{ desc: "Flete", qty: "3", unitPrice: "42", itemId: id, unit: "m³",
+      tarifaVolumen: tarifa, precioManual: true }]);
+    expect(ajustada.precioManual).toBe(true);
+    expect(await validarItemsVenta(db, "empresa", "USD", [ajustada])).toBeNull();
+    expect(await validarItemsVenta(db, "empresa", "USD", [{ ...ajustada, precioManual: false }])).toBeTruthy();
+  });
 });

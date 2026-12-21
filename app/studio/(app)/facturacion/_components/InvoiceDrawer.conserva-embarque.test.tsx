@@ -106,7 +106,23 @@ describe("InvoiceDrawer · edición de un borrador de varios embarques", () => {
     await user.clear(cantidad);
     await user.type(cantidad, "5");
     expect(lineasDelForm()).toEqual([{ ...linea, qty: 5, unitPrice: 30 }]);
-    expect(screen.getByLabelText("Precio unitario línea 1")).toBeDisabled();
+    expect(screen.getByLabelText("Precio unitario línea 1")).not.toBeDisabled();
+  });
+
+  it("SDD-0726: ajusta el precio del catálogo y no lo recalcula al cambiar la cantidad", async () => {
+    const user = userEvent.setup();
+    const linea = { desc: "Flete", qty: 3, unitPrice: 35, unit: "m³", itemId: "00000000-0000-4000-8000-000000000003" };
+    render(<InvoiceDrawer mode="edit" invoice={{ ...BORRADOR, lines: [linea] }} ivaOn={false} onClose={vi.fn()} />);
+    await screen.findByText(/Desde 3 m³/);
+    const precio = screen.getByLabelText("Precio unitario línea 1");
+    expect(precio).not.toBeDisabled();
+    await user.clear(precio);
+    await user.type(precio, "42");
+    await user.clear(screen.getByLabelText("Cantidad línea 1"));
+    await user.type(screen.getByLabelText("Cantidad línea 1"), "5");
+    expect(precio).toHaveValue("42");
+    expect(lineasDelForm()).toEqual([{ ...linea, qty: 5, unitPrice: 42, precioManual: true }]);
+    expect(screen.getByText("Precio ajustado")).toBeInTheDocument();
   });
 
   it("al abrir, el input oculto `lines` ya lleva el código de cada línea", () => {
@@ -130,7 +146,7 @@ describe("InvoiceDrawer · edición de un borrador de varios embarques", () => {
     await user.click(screen.getByLabelText("Descripción línea 4"));
     await user.click(await screen.findByRole("button", { name: /SEG · Seguro/ }));
     const precioNuevo = screen.getByLabelText("Precio unitario línea 4");
-    expect(precioNuevo).toBeDisabled();
+    expect(precioNuevo).not.toBeDisabled();
 
     await waitFor(() => expect(lineasDelForm()[1].unitPrice).toBe(95));
     const lines = lineasDelForm();
@@ -138,6 +154,7 @@ describe("InvoiceDrawer · edición de un borrador de varios embarques", () => {
       desc: "Flete DDP · ENV-PRUEBA-02 · 2 m³ × $100",
       qty: 2,
       unitPrice: 95,
+      precioManual: true,
       shipmentCode: "ENV-PRUEBA-02",
     });
     expect(lines.map((l) => l.shipmentCode)).toEqual([

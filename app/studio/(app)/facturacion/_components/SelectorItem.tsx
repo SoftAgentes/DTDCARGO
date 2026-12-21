@@ -32,6 +32,8 @@ export function SelectorItem({ linea, moneda, etiqueta, foco, bloqueado, elegir 
         <Catalogo moneda={moneda} cerrar={() => abrir(false)} seleccionar={item => {
           elegir({
             itemId: item.id, desc: item.name, unit: item.unit, unitPrice: String(item.price),
+            // SDD-0726 · elegir otro ítem reinicia el ajuste: vuelve la tarifa sugerida.
+            precioManual: false,
             tarifaVolumen: item.unit === "m³" ? { base: Number(item.price), tramos: item.tramos ?? [] } : undefined,
           });
           abrir(false);

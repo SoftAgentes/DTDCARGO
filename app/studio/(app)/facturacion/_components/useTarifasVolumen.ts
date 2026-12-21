@@ -27,6 +27,9 @@ export function useTarifasVolumen(filas: DraftInvoiceLine[], moneda: InvoiceCurr
     if (!l.itemId || l.unit !== "m³") return l;
     const tarifaVolumen = l.tarifaVolumen ?? tarifas?.get(l.itemId);
     if (!tarifaVolumen) return l;
+    // SDD-0726 · un precio ajustado por carga se conserva: solo la tarifa sugerida
+    // se recalcula cuando la línea no tiene `precioManual`.
+    if (l.precioManual) return { ...l, tarifaVolumen };
     const tramo = tramoAplicado(tarifaVolumen, Number(l.qty));
     return { ...l, tarifaVolumen, unitPrice: tramo ? String(tramo.precio) : "" };
   });
