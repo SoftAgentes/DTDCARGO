@@ -159,11 +159,11 @@ Cumplida en producción el 2026-12-20:
 
 Estado verificado el 2026-12-21:
 
-- La web sigue publicada con `0ebe49b01`; el endurecimiento de #908 quedó
-  fusionado en `main` (`333564c39c`) pero no se publicó porque `main` incluye
-  #872/#873 sin autorización de despliegue.
-- En la web viva `/clients` aún devuelve campos de contacto; la minimización y
-  la allowlist estricta aplican al publicar #908. Hasta entonces no conviene
-  usar `/clients` con la llave de Miguel.
+- La web quedó publicada con `sha-541fc020911ae615c01c399173f8607fbfc85784`,
+  que incluye el endurecimiento de #908: `/clients` minimizado (sin contacto ni
+  RIF), cabeceras de seguridad y allowlist estricta opcional disponible.
+- `DTD_API_ALLOWED_IPS` no está definido (allowlist desactivada); la llave sigue
+  con rol `viewer` y cinco scopes (probado: `/me` 200; cinco lecturas 200;
+  `POST` y `/admin` 403).
 - La credencial sigue en un archivo fuera del repo en el VPS de DTD (modo 0600,
   solo root) y falta cargarla en el perfil de Hermes/Miguel.

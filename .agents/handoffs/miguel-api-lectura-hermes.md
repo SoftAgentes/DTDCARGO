@@ -86,23 +86,21 @@ cerrados. El servidor de Hermes no tiene navegador; la alternativa web con rol
 ## Estado vivo verificado el 2026-12-21 (solo lectura)
 
 - **Web en producción:** contenedor web de producción con imagen
-  `sha-0ebe49b01bfe5c97590041db9bd7746a3624acea` (versión inicial de la API).
+  `sha-541fc020911ae615c01c399173f8607fbfc85784` (incluye el endurecimiento de
+  #908; antes estaba `sha-0ebe49b01…`).
 - **Credencial:** archivo fuera del repo en el VPS de DTD (modo 0600, solo root)
   con la URL base y la llave (valor no impreso). Sigue sin cargarse en el perfil
   de Hermes/Miguel.
-- **Prueba HTTP medida:** `/me` 200 (`cuenta: Miguel – Supervisor`,
-  `rol: viewer`, los cinco scopes); `/shipments`, `/containers`, `/clients`,
-  `/preorders` y `/reports` 200; `POST /shipments` 403; `/admin` 403.
-- **Hallazgo de seguridad pendiente de publicación:** en la web publicada
-  (`0ebe49b01`) `/clients` aún devuelve `address`, `contact_name`, `email`,
-  `phone` y `rif`. El endurecimiento de #908 (minimización de `/clients`,
-  cabeceras de seguridad y allowlist estricta solo con `REQUEST_IP_HEADER`)
-  quedó fusionado en `main` (`333564c39c`) pero no se publicó porque `main`
-  incluye #872/#873 sin autorización de despliegue. **Recomendación:** no usar
-  `/clients` con la llave de Miguel hasta publicar el endurecimiento.
+- **Prueba HTTP medida tras publicar `sha-541fc0209`:** `/me` sin llave 401; `/me`
+  200 (`cuenta: Miguel – Supervisor`, `rol: viewer`, cinco scopes); `/shipments`,
+  `/containers`, `/clients`, `/preorders` y `/reports` 200; `/clients` devuelve
+  solo `created_at`, `id`, `markbox`, `name`, `registration_channel`, `tier`,
+  `updated_at` (sin contacto ni RIF); `POST /shipments` 403; `/admin` 403;
+  cabeceras `cache-control: no-store`, CSP, `x-content-type-options: nosniff` y
+  `x-ratelimit-limit: 60`.
 - **Allowlist:** `DTD_API_ALLOWED_IPS` no está definido en producción y
-  `REQUEST_IP_HEADER` apunta a la cabecera del proxy; el control aplica al
-  publicar #908.
+  `REQUEST_IP_HEADER` apunta a la cabecera del proxy; el control es opcional y
+  queda listo para activarse con la IP de salida fija de Hermes.
 - **Hermes:** no hay contenedor ni servicio Hermes en el VPS de DTD; el Hermes
   local de Sam está detenido y sin el perfil de Miguel. Falta copiar las dos
   variables al `.env` del perfil (o gestor de secretos del host donde corra
@@ -142,9 +140,8 @@ cerrados. El servidor de Hermes no tiene navegador; la alternativa web con rol
 1. Cargar `DTD_API_BASE_URL` y `DTD_API_KEY` desde el archivo de credencial
    fuera del repo al perfil de Hermes/Miguel (o su gestor de secretos) antes de
    pasarle el prompt de conexión.
-2. Publicar el endurecimiento de #908 cuando se autorice un despliegue que no
-   incluya #872/#873; después evaluar `DTD_API_ALLOWED_IPS` con la IP de salida
-   fija de Hermes (si la tiene).
+2. Evaluar `DTD_API_ALLOWED_IPS` con la IP de salida fija de Hermes (si la
+   tiene); la allowlist ya está disponible en la web publicada.
 3. La web sigue congelada (`CONGELADO` del 2026-11-01): la publicación se hizo
    con `--aunque-congelado`; no se tocó el congelamiento. Decidir con Sam si se
    descongela o se mantiene.

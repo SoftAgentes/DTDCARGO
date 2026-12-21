@@ -1,20 +1,16 @@
 # Runbook · API de solo lectura para Hermes / Miguel (SDD-0720)
 
-**SDD:** [0720](../specs/0720-api-lectura-hermes/spec.md) · **Estado:** API viva en producción desde 2026-12-20 (migración 0586 aplicada y cuenta «Miguel – Supervisor» creada); credencial pendiente de cargar en el perfil de Hermes/Miguel; el endurecimiento de #908 está fusionado en `main` pero aún no publicado.
+**SDD:** [0720](../specs/0720-api-lectura-hermes/spec.md) · **Estado:** API viva y endurecida en producción desde el 2026-12-21 (`sha-541fc0209`); credencial pendiente de cargar en el perfil de Hermes/Miguel.
 **OpenAPI 3.1:** [`assets/api-lectura-hermes/openapi.yaml`](assets/api-lectura-hermes/openapi.yaml)
 **Dueño:** Director de ingeniería · **Actualizado:** 2026-12-21.
 
 > **Qué existe hoy y qué falta (verificado 2026-12-21).** La migración 0586 está
-> aplicada, la web publicada (imagen `sha-0ebe49b01…`), la cuenta de servicio
-> creada, con la credencial guardada fuera del repo en el servidor (modo 0600) y
-> la prueba viva pasó: `/me` responde 200 con rol `viewer` y los
-> cinco scopes. Falta cargar `DTD_API_BASE_URL` y `DTD_API_KEY` en el entorno del
-> perfil de Hermes/Miguel (nunca en chat, correo ni repo). La web publicada es la
-> versión inicial de la API: el endurecimiento de #908 (`/clients` minimizado,
-> cabeceras de seguridad y allowlist estricta) está fusionado en `main`
-> (`333564c39c`) pero no se ha publicado porque `main` incluye #872/#873 sin
-> autorización de despliegue. Mientras tanto, `/clients` devuelve campos de
-> contacto; no lo uses con la llave de Miguel hasta publicar el endurecimiento.
+> aplicada, la web publicada (`sha-541fc0209`, con el endurecimiento de #908), la
+> cuenta de servicio creada, con la credencial guardada fuera del repo en el
+> servidor (modo 0600) y la prueba viva pasó: `/me` responde 200 con rol `viewer`
+> y los cinco scopes. Falta cargar `DTD_API_BASE_URL` y `DTD_API_KEY` en el
+> entorno del perfil de Hermes/Miguel (nunca en chat, correo ni repo). La
+> allowlist de IP es opcional y hoy no está activada.
 
 ## 1 · Por qué API y no MCP
 
@@ -177,20 +173,17 @@ Sin la variable, el control es solo la llave. Configurada:
 No es requisito para emitir la llave; se recomienda cuando Hermes tenga una IP
 de salida fija. También se puede restringir `/api/v1` en Traefik o firewall.
 
-**Vigente en producción (2026-12-21):** la web publicada (`0ebe49b01`) aún no
-trae el endurecimiento de #908; `DTD_API_ALLOWED_IPS` no está definido y
-`REQUEST_IP_HEADER` apunta a la cabecera del proxy. La allowlist empieza a
-aplicar cuando se publique esa versión.
+**Vigente en producción (2026-12-21):** la web publicada (`sha-541fc0209`) ya
+trae el endurecimiento de #908; `DTD_API_ALLOWED_IPS` no está definido (allowlist
+desactivada) y `REQUEST_IP_HEADER` apunta a la cabecera del proxy. Para activar
+la allowlist, define la variable en el servidor y recrea el servicio web.
 
 ### Datos personales
 
-En el código endurecido (#908), `/clients` devuelve solo identidad operativa del
-cliente (`markbox`, nombre, tier, canal de registro y fechas); no expone correo,
-teléfono, dirección, RIF ni nombre de contacto, ni verificación documental o foto
-de cédula. **En la web publicada hoy (`0ebe49b01`) `/clients` todavía devuelve
-esos campos de contacto** (correo, teléfono, dirección, nombre de contacto y
-RIF): no consultes `/clients` con la llave de Miguel hasta publicar el
-endurecimiento.
+`/clients` devuelve solo identidad operativa del cliente (`markbox`, nombre,
+tier, canal de registro y fechas); no expone correo, teléfono, dirección, RIF ni
+nombre de contacto, ni verificación documental o foto de cédula. Verificado en
+producción el 2026-12-21 tras publicar `sha-541fc0209`.
 
 ## 7 · Alternativa sin API (contexto)
 
