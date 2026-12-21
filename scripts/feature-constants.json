@@ -36,8 +36,8 @@
     {
       "name": "TRACKING_EN_CONSTRUCCION",
       "file": "lib/portal/tracking-en-construccion.ts",
-      "value": true,
-      "significa": "SDD-0514, SDD-0516, SDD-0517, SDD-0519, SDD-0521, SDD-0524 y SDD-0528. El Portal muestra el aviso «Seguimiento en construcción» («Te avisaremos apenas esté activo») en la portada, Envíos y los detalles de envío y de compra, porque la bodega de China todavía registra en Excel. Además, el detalle de una compra sin recepciones y la tarjeta de notificaciones de la portada dejan de prometer el aviso de llegada a bodega, el paso Contacto del registro público (/registro) deja de prometer avisos por WhatsApp, la ficha de pre-alerta de /servicios deja de prometer el aviso de llegada a bodega y que ves el estado de tu compra en todo momento, y la web pública deja de prometer rastreo: pie de página, /enlaces (tarjeta y metadatos), botón de la 404, Actualidad, /verificar, /brochure, /shipping-mark, /pre-alertas, la puerta de acceso /entrar (beneficios y panel lateral) y los términos DTDU y POD de /glosario (ficha y JSON-LD). En false el aviso desaparece de todas esas pantallas a la vez y vuelven esos textos, salvo el del registro, que desde SDD-0524 dice que los avisos llegan por correo y push (no por WhatsApp): apágalo cuando la bodega registre en el sistema. public/llms.txt no lee la bandera: dice «Portal del cliente» en las dos posiciones."
+      "value": false,
+      "significa": "SDD-0514, SDD-0516, SDD-0517, SDD-0519, SDD-0521, SDD-0524, SDD-0528, SDD-0579 y SDD-0730 (2026-12-21). El seguimiento del Portal es funcionalidad vigente: el Portal muestra el plan manual publicado por contenedor (portada, seguimiento agrupado y detalle) desde el primer momento del envío. Apagada, el aviso «Seguimiento en construcción» y los textos suavizados desaparecen de portada, Envíos, detalles de envío y compra, registro, /servicios, FAQ y web pública, y vuelven los textos de siempre; el paso Contacto del registro conserva el canal real de SDD-0524 (correo y push, no WhatsApp). public/llms.txt no lee la bandera: dice «Portal del cliente» en las dos posiciones."
     },
     {
       "name": "AVISOS_POR_HITO_LIVE",

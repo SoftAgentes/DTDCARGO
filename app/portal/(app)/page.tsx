@@ -11,13 +11,18 @@ import {
   listMyShipments,
 } from "@/lib/portal/portal-queries";
 import { loadPendingAcceptanceForClient } from "@/lib/portal/pending-acceptance";
-import { listMyRecentActivity } from "@/lib/portal/shipment-events-queries";
+import {
+  listMyRecentActivity,
+  listMyShipmentEvents,
+  stepDatesFromEvents,
+} from "@/lib/portal/shipment-events-queries";
 import {
   getNextOpenSailing,
   daysUntil,
   type PortalSailing,
 } from "@/lib/portal/next-sailing-queries";
 import { effectiveVisibleStatus } from "@/lib/portal/portal-types";
+import { resolveNextArrivalWithPlan } from "@/lib/portal/seguimiento-plan";
 import { getHiddenPortalStatusesForPortal } from "@/lib/studio/notifications/portal-visibility-queries";
 import { TRACKING_EN_CONSTRUCCION } from "@/lib/portal/tracking-en-construccion";
 import { PortalPending } from "../_components/PortalPending";
@@ -75,6 +80,24 @@ export default async function PortalHomePage() {
     listMyRecentActivity(supabase),
   ]);
 
+  // SDD-0730 · si el contenedor del próximo arribo tiene un plan manual
+  // publicado, su entrega estimada reemplaza la heurística de la portada. Sin
+  // plan publicado (o si falla la lectura) se conserva la ETA anterior.
+  let nextArrivalConPlan = rawNextArrival;
+  if (nextArrivalConPlan) {
+    try {
+      const events = await listMyShipmentEvents(supabase, nextArrivalConPlan.id).catch(() => []);
+      nextArrivalConPlan = await resolveNextArrivalWithPlan(
+        createAdminClient(),
+        nextArrivalConPlan,
+        new Date().toISOString(),
+        stepDatesFromEvents(events),
+      );
+    } catch {
+      nextArrivalConPlan = rawNextArrival;
+    }
+  }
+
   // SDD-0156 · Slice D: si la config del tenant oculta un hito (ej. "en aduana"),
   // el dashboard muestra el último estado VISIBLE — el héroe y los badges no
   // delatan el hito oculto. Falla-seguro → sin sustitución.
@@ -83,16 +106,16 @@ export default async function PortalHomePage() {
     ...s,
     status: effectiveVisibleStatus(s.status, s.service, hiddenStatuses),
   }));
-  const nextArrival = rawNextArrival
+  const nextArrival = nextArrivalConPlan
     ? {
-        ...rawNextArrival,
+        ...nextArrivalConPlan,
         status: effectiveVisibleStatus(
-          rawNextArrival.status,
-          rawNextArrival.service,
+          nextArrivalConPlan.status,
+          nextArrivalConPlan.service,
           hiddenStatuses,
         ),
       }
-    : rawNextArrival;
+    : nextArrivalConPlan;
 
   // Órdenes DDP en borrador esperando aceptación de T&C (SDD-0054 · Slice C). El
   // portal OCULTA los borradores → se leen con el admin client, scopeado EXPLÍCITO

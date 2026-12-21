@@ -110,6 +110,37 @@ export function groupTrackByContainer(
   );
 }
 
+/**
+ * SDD-0730 - aplica la ETA del plan manual publicado a cada grupo del
+ * seguimiento. `etaByShipment` solo trae entradas de envíos cuyo contenedor
+ * tiene un plan publicado y aplicable; un valor `null` (fecha vencida o puerto
+ * ya ocurrido) reemplaza la ETA del zarpe por "sin fecha" en vez de dejar una
+ * fecha vieja. Los envíos sin entrada conservan exactamente la ETA anterior.
+ *
+ * Regla determinista para grupos con estados mixtos: manda el envío **menos
+ * avanzado** del grupo (menor `progress`, el mismo criterio que el progreso
+ * del grupo = mínimo); a igual avance desempata el código del envío. Si el
+ * envío prioritario no tiene entrada de plan, se sigue con el siguiente en ese
+ * orden. El resultado no depende del orden en que lleguen los envíos en el
+ * arreglo; el código solo desempata cuando el avance coincide.
+ */
+export function applyPlanEtaToGroups(
+  groups: TrackGroup[],
+  etaByShipment: Readonly<Record<string, string | null | undefined>>,
+): TrackGroup[] {
+  return groups.map((group) => {
+    const prioridad = [...group.items].sort(
+      (a, b) => a.progress - b.progress || a.code.localeCompare(b.code),
+    );
+    for (const item of prioridad) {
+      if (Object.prototype.hasOwnProperty.call(etaByShipment, item.id)) {
+        return { ...group, eta: etaByShipment[item.id] ?? null };
+      }
+    }
+    return group;
+  });
+}
+
 function minProgress(items: TrackItem[]): number {
   return items.reduce((min, t) => (t.progress < min ? t.progress : min), 100);
 }

@@ -65,5 +65,10 @@
  *
  * El tipo `boolean` explícito evita que TypeScript lo estreche a `true` y trate
  * la rama apagada como imposible.
+ *
+ * SDD-0730 (2026-12-21): apagado. El seguimiento del Portal queda como
+ * funcionalidad vigente (plan manual publicado por contenedor en portada,
+ * agrupado y detalle) y desaparecen el aviso «Seguimiento en construcción» y
+ * los textos suavizados de las pantallas y la web pública.
  */
-export const TRACKING_EN_CONSTRUCCION: boolean = true;
+export const TRACKING_EN_CONSTRUCCION: boolean = false;

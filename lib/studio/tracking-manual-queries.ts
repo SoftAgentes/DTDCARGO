@@ -106,6 +106,86 @@ export async function getPublishedTrackingPlanForShipment(
   return mapPlan(data as TrackingPlanRow);
 }
 
+/**
+ * SDD-0730 - planes publicados para un lote de envíos ya verificados como
+ * propios por el caller (portada y seguimiento agrupado). Misma cadena y mismo
+ * corte que `getPublishedTrackingPlanForShipment`: envío → consolidación viva →
+ * plan publicado del tenant real de esa consolidación. Devuelve solo fechas y
+ * días, indexados por `shipment.id`; nunca identificadores del contenedor.
+ *
+ * Best-effort: cualquier error o lectura incompleta devuelve `{}` y la vista
+ * conserva su comportamiento anterior.
+ */
+export async function listPublishedTrackingPlansForShipments(
+  supabase: SupabaseClient,
+  shipmentIds: readonly string[],
+): Promise<Record<string, TrackingPlanWithMeta>> {
+  const ids = [...new Set(shipmentIds.filter(Boolean))];
+  if (ids.length === 0) return {};
+
+  const { data: items, error: itemsErr } = await supabase
+    .from("consolidation_items")
+    .select("shipment_id, consolidation_id, created_at")
+    .in("shipment_id", ids)
+    .order("created_at", { ascending: false });
+  if (itemsErr || !items?.length) return {};
+
+  // Igual que la consulta individual: la asignación más reciente gana. Se
+  // ordena también en JS para no depender del orden que devuelva el cliente.
+  const ordenados = [...items].sort((a, b) =>
+    String(b.created_at ?? "").localeCompare(String(a.created_at ?? "")),
+  );
+  const consolidationByShipment = new Map<string, string>();
+  for (const it of ordenados) {
+    const sid = typeof it.shipment_id === "string" ? it.shipment_id : null;
+    const cid = typeof it.consolidation_id === "string" ? it.consolidation_id : null;
+    if (sid && cid && !consolidationByShipment.has(sid)) {
+      consolidationByShipment.set(sid, cid);
+    }
+  }
+  if (consolidationByShipment.size === 0) return {};
+
+  const consolidationIds = [...new Set(consolidationByShipment.values())];
+  const { data: consolidations, error: consolidationErr } = await supabase
+    .from("consolidations")
+    .select("id,tenant_id")
+    .in("id", consolidationIds)
+    .is("deleted_at", null);
+  if (consolidationErr || !consolidations?.length) return {};
+
+  const tenantByConsolidation = new Map<string, string>();
+  for (const c of consolidations) {
+    const id = typeof c.id === "string" ? c.id : null;
+    const tenantId = typeof c.tenant_id === "string" ? c.tenant_id : null;
+    if (id && tenantId) tenantByConsolidation.set(id, tenantId);
+  }
+  const validConsolidationIds = [...tenantByConsolidation.keys()];
+  if (validConsolidationIds.length === 0) return {};
+
+  const { data: plans, error: plansErr } = await supabase
+    .from("consolidation_tracking_plans")
+    .select(COLUMNS)
+    .in("consolidation_id", validConsolidationIds)
+    .in("tenant_id", [...new Set(tenantByConsolidation.values())])
+    .eq("published", true);
+  if (plansErr || !plans?.length) return {};
+
+  const planByConsolidation = new Map<string, TrackingPlanWithMeta>();
+  for (const row of plans as TrackingPlanRow[]) {
+    // Mismo corte que la consulta individual: el plan pertenece al tenant real
+    // de la consolidación, nunca a otro tenant con el mismo id.
+    if (tenantByConsolidation.get(row.consolidation_id) !== row.tenant_id) continue;
+    planByConsolidation.set(row.consolidation_id, mapPlan(row));
+  }
+
+  const out: Record<string, TrackingPlanWithMeta> = {};
+  for (const [shipmentId, consolidationId] of consolidationByShipment) {
+    const plan = planByConsolidation.get(consolidationId);
+    if (plan) out[shipmentId] = plan;
+  }
+  return out;
+}
+
 export async function saveTrackingPlanRow(
   supabase: SupabaseClient,
   args: {
