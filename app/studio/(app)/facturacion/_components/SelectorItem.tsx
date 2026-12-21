@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState, type Ref } from "react";
 import { createPortal } from "react-dom";
+import Link from "next/link";
 import { NumericInput } from "@/app/studio/_components/ui/NumericInput";
 import { useDialogA11y } from "@/app/studio/_components/ui/drawer/useDialogA11y";
 import { fmtNumero } from "@/lib/shared/cifras";
@@ -129,7 +130,7 @@ function Catalogo({ moneda, cerrar, seleccionar }: {
               <label>Tipo<select className="studio-input" value={tipo} onChange={e => {
                 const t = e.target.value as ItemVenta["kind"];
                 setTipo(t);
-                setUnidad(t === "Flete" ? "m³" : t === "Producto" ? "unidad" : "servicio");
+                setUnidad(t === "Flete" ? "m³" : t === "Servicio" ? "servicio" : "unidad");
               }}>{TIPOS.map(t => <option key={t}>{t}</option>)}</select></label>
               <label>Código del ítem<input className="studio-input" maxLength={32} required value={codigo}
                 onChange={e => setCodigo(e.target.value.toUpperCase())} /></label>
@@ -189,9 +190,16 @@ function Catalogo({ moneda, cerrar, seleccionar }: {
           <>
             <input ref={busqueda} className="studio-input" type="search" aria-label="Buscar en el catálogo"
               placeholder="Buscar por código, nombre o tipo" value={texto} onChange={e => buscar(e.target.value)} />
-            {items && <button type="button" className="studio-btn studio-btn-primary" onClick={() => {
-              setNombre(texto.trim()); setError(""); mostrarAlta(true);
-            }}>+ Crear producto o servicio</button>}
+            {items && (
+              <div style={{ display: "flex", gap: "var(--s-2)", flexWrap: "wrap" }}>
+                <button type="button" className="studio-btn studio-btn-primary" onClick={() => {
+                  setNombre(texto.trim()); setError(""); mostrarAlta(true);
+                }}>+ Crear producto o servicio</button>
+                <Link className="studio-btn studio-btn-ghost" href="/studio/inventario/catalogo">
+                  Administrar catálogo
+                </Link>
+              </div>
+            )}
             {!items && !error && <span role="status">Cargando catálogo…</span>}
             {visibles?.length === 0 && <span role="status">Sin resultados en {moneda}. Puedes crear un ítem aquí.</span>}
             <div style={{ display: "grid", gap: "var(--s-2)" }}>

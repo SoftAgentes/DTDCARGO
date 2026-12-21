@@ -9,22 +9,32 @@
  */
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Invoice, InvoiceLine } from "@/lib/studio/invoice-types";
 
-vi.mock("../catalogo-actions", () => ({
-  leerCatalogo: async () => ({ ok: true, dato: [
+const acciones = vi.hoisted(() => ({ actualizar: vi.fn() }));
+
+vi.mock("../catalogo-actions", () => {
+  const activos = [
     { id: "00000000-0000-4000-8000-000000000003", code: "VOL", name: "Flete", price: 40, currency: "USD", kind: "Flete", unit: "m³",
       tramos: [{ desde: 3, precio: 35 }, { desde: 5, precio: 30 }] },
     { id: "00000000-0000-4000-8000-000000000002", code: "SEG", name: "Seguro", price: 12, currency: "USD", kind: "Servicio", unit: "servicio" },
-  ] }),
-}));
+  ];
+  const historico = { id: "00000000-0000-4000-8000-000000000004", code: "HIST", name: "Flete histórico", price: 35,
+    currency: "USD", kind: "Flete", unit: "m³", tramos: [{ desde: 3, precio: 35 }] };
+  return {
+    leerCatalogo: async (_moneda: string, incluirIds: string[] = []) => ({
+      ok: true,
+      dato: [...activos, ...(incluirIds.includes(historico.id) ? [historico] : [])],
+    }),
+  };
+});
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }),
 }));
 vi.mock("../actions", () => ({
   createInvoice: vi.fn(async () => ({})),
-  updateInvoice: vi.fn(async () => ({})),
+  updateInvoice: (...args: unknown[]) => acciones.actualizar(...args),
   softDeleteInvoice: vi.fn(async () => ({})),
   lookupShipmentForInvoice: vi.fn(async () => ({ shipment: null })),
   lookupInvoiceBillingOptions: vi.fn(async () => null),
@@ -86,10 +96,29 @@ function lineasDelForm(): InvoiceLine[] {
 }
 
 afterEach(() => cleanup());
+beforeEach(() => {
+  acciones.actualizar.mockReset();
+  acciones.actualizar.mockResolvedValue({});
+});
 
 describe("InvoiceDrawer · edición de un borrador de varios embarques", () => {
+  it("SDD-0727: un borrador con ítem histórico inactivo m³ se puede guardar", async () => {
+    const user = userEvent.setup();
+    const linea = { desc: "Flete histórico", qty: 3, unitPrice: 35, unit: "m³", itemId: "00000000-0000-4000-8000-000000000004" };
+    render(<InvoiceDrawer mode="edit" invoice={{ ...BORRADOR, lines: [linea] }} ivaOn={false} onClose={vi.fn()} />);
+    await waitFor(() => expect(
+      document.querySelector<HTMLButtonElement>('button[type="submit"][form="inv-drawer-form"]'),
+    ).not.toBeDisabled());
+    expect(screen.queryByText(/No se pudo comprobar la tarifa/)).toBeNull();
+    expect(screen.queryByText(/Consultando tarifas/)).toBeNull();
+    const guardar = document.querySelector<HTMLButtonElement>('button[type="submit"][form="inv-drawer-form"]');
+    expect(lineasDelForm()).toEqual([linea]);
+    await user.click(guardar!);
+    await waitFor(() => expect(acciones.actualizar).toHaveBeenCalled());
+  });
+
   it("bloquea el guardado si la referencia de volumen ya no está disponible", async () => {
-    const linea = { desc: "Flete", qty: 3, unitPrice: 35, unit: "m³", itemId: "00000000-0000-4000-8000-000000000004" };
+    const linea = { desc: "Flete", qty: 3, unitPrice: 35, unit: "m³", itemId: "00000000-0000-4000-8000-000000000099" };
     render(<InvoiceDrawer mode="edit" invoice={{ ...BORRADOR, lines: [linea] }} ivaOn={false} onClose={vi.fn()} />);
     await screen.findByText(/No se pudo comprobar la tarifa/);
     expect(document.querySelector('button[type="submit"][form="inv-drawer-form"]')).toBeDisabled();

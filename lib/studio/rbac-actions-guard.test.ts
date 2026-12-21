@@ -295,12 +295,14 @@ describe("RBAC anti-drift · por acción (SDD-0085 · SDD-0500)", () => {
   // SDD-0718 agrega facturacion/catalogo-actions.ts, con el mismo permiso de edición de la nota.
   // SDD-0721 suma naviera/tracking-plan-actions.ts (93 → 94, con prefijo 32 → 33):
   // seguimiento manual editable por cualquier empleado activo.
-  it("la superficie escaneada es la esperada (94 archivos, no sólo los `actions.ts`)", () => {
+  // SDD-0727 suma `inventario/catalogo/actions.ts` (94 → 95, exactos 61 → 62): la ficha
+  // completa del catálogo en Inventario, con el mismo gate de edición de Facturación.
+  it("la superficie escaneada es la esperada (95 archivos, no sólo los `actions.ts`)", () => {
     const exactos = archivos.filter((f) => f.endsWith(`${"/"}actions.ts`) || f.endsWith("\\actions.ts"));
     const conPrefijo = archivos.length - exactos.length;
     expect({ total: archivos.length, exactos: exactos.length, conPrefijo }).toEqual({
-      total: 94,
-      exactos: 61,
+      total: 95,
+      exactos: 62,
       conPrefijo: 33,
     });
   });
@@ -515,12 +517,13 @@ describe("RBAC anti-drift · por acción (SDD-0085 · SDD-0500)", () => {
     // SDD-0718. Consulta, cuentas y alta del catálogo (526 → 529).
     // SDD-0721. Guardar el plan manual de seguimiento (529 → 530).
     // SDD-0725. Crear cliente desde «Asignar cliente» (530 → 531).
-    // SDD-0728. Guardar prefijo/relleno de numeración de notas de entrega (531 → 532):
+    // SDD-0727. Lista, cuentas, guardado y activación del catálogo en Inventario (531 → 535).
+    // SDD-0728. Guardar prefijo/relleno de numeración de notas de entrega (535 → 536):
     // `admin/numbering-actions.ts::updateInvoiceNumberingAction` llama a
     // `moduleEditDenial(supabase, "admin")` antes de leer/escribir y además exige
     // `getStudioAccess(...).role === "admin"`; la RPC 0601 revalida admin activo
     // del tenant y audita el cambio en la misma transacción.
-    expect(reportes.length).toBe(532);
+    expect(reportes.length).toBe(536);
   });
 
   it("el tamaño de las dos listas está congelado", () => {
@@ -547,6 +550,17 @@ describe("RBAC anti-drift · por acción (SDD-0085 · SDD-0500)", () => {
   it("las tres acciones de catálogo pasan por el permiso de edición de Facturación", () => {
     const catalogo = reportes.filter(({ rel }) => rel === "facturacion/catalogo-actions.ts");
     expect(catalogo.map(({ r }) => r.name).sort()).toEqual(["crearItemVenta", "cuentasDeVenta", "leerCatalogo"]);
+    for (const { r } of catalogo) {
+      expect(r.gated, r.name).toBe(true);
+      expect(r.editGuard?.name, r.name).toBe("moduleEditGate");
+    }
+  });
+
+  it("SDD-0727 · las cuatro acciones del catálogo de Inventario llevan el mismo gate", () => {
+    const catalogo = reportes.filter(({ rel }) => rel === "inventario/catalogo/actions.ts");
+    expect(catalogo.map(({ r }) => r.name).sort()).toEqual([
+      "cambiarActivoItem", "cuentasDelCatalogo", "guardarItem", "listarCatalogo",
+    ]);
     for (const { r } of catalogo) {
       expect(r.gated, r.name).toBe(true);
       expect(r.editGuard?.name, r.name).toBe("moduleEditGate");
