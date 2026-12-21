@@ -5,6 +5,8 @@
 - Worktree: `C:\Users\hailu\Desktop\Developer\Orca\DTDCARGO\firefish`
 - Rama: `codex/siglas-documentos-0733` (desde `origin/main` 062616735)
 - SDD: `docs/specs/0733-siglas-por-tipo-de-documento/spec.md`
+- PR: https://github.com/SoftAgentes/DTDCARGO/pull/928 (base main, sin fusionar)
+- Commit inicial: `566257681` feat(studio): SDD-0733 — siglas por tipo de documento
 - Estado: implementado, probado localmente, migración 0602 EN ESPERA sin aplicar
 
 ## Objetivo
