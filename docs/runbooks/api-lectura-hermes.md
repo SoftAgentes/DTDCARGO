@@ -1,16 +1,20 @@
 # Runbook · API de solo lectura para Hermes / Miguel (SDD-0720)
 
-**SDD:** [0720](../specs/0720-api-lectura-hermes/spec.md) · **Estado:** implementación local lista; migración 0586 y cuenta de servicio pendientes en producción (requieren OK nominal de Sam y el [runbook de migraciones](aplicar-migraciones-prod.md)).
+**SDD:** [0720](../specs/0720-api-lectura-hermes/spec.md) · **Estado:** API viva en producción desde 2026-12-20 (migración 0586 aplicada y cuenta «Miguel – Supervisor» creada); credencial pendiente de cargar en el perfil de Hermes/Miguel; el endurecimiento de #908 está fusionado en `main` pero aún no publicado.
 **OpenAPI 3.1:** [`assets/api-lectura-hermes/openapi.yaml`](assets/api-lectura-hermes/openapi.yaml)
-**Dueño:** Director de ingeniería · **Actualizado:** 2026-12-20.
+**Dueño:** Director de ingeniería · **Actualizado:** 2026-12-21.
 
-> **Qué existe hoy y qué falta.** Antes de esta SDD no había API externa: los
-> `/api/studio/**` exigen cookie de sesión de Supabase y `api_keys` no tenía
-> consumidor. Con esta SDD se publican las rutas `/api/v1`, autenticadas por
-> llave. Para que Miguel tenga acceso hay que: (1) aplicar la migración 0586,
-> (2) publicar la web con este código, (3) crear la cuenta de servicio con el
-> script y (4) pasar la prueba viva. Mientras falte alguno de esos pasos no hay
-> credencial válida en producción.
+> **Qué existe hoy y qué falta (verificado 2026-12-21).** La migración 0586 está
+> aplicada, la web publicada (imagen `sha-0ebe49b01…`), la cuenta de servicio
+> creada con credencial en `/srv/secretos/hermes/miguel-api.env` (root, 0600) del
+> VPS de DTD y la prueba viva pasó: `/me` responde 200 con rol `viewer` y los
+> cinco scopes. Falta cargar `DTD_API_BASE_URL` y `DTD_API_KEY` en el entorno del
+> perfil de Hermes/Miguel (nunca en chat, correo ni repo). La web publicada es la
+> versión inicial de la API: el endurecimiento de #908 (`/clients` minimizado,
+> cabeceras de seguridad y allowlist estricta) está fusionado en `main`
+> (`333564c39c`) pero no se ha publicado porque `main` incluye #872/#873 sin
+> autorización de despliegue. Mientras tanto, `/clients` devuelve campos de
+> contacto; no lo uses con la llave de Miguel hasta publicar el endurecimiento.
 
 ## 1 · Por qué API y no MCP
 
@@ -150,6 +154,10 @@ node scripts/prueba-api-lectura.mjs
 5. **Revocar:** poner `revoked_at` (el script con `--rotar` revoca la anterior
    del mismo nombre y crea otra) o desde Administración en Studio.
 
+**Estado en producción (2026-12-21):** pasos 1 a 3 hechos; la credencial vive en
+`/srv/secretos/hermes/miguel-api.env` (root, 0600) y todavía no está cargada en
+el perfil de Hermes/Miguel (paso 4 pendiente).
+
 ### Allowlist de IP
 
 La aplicación admite una allowlist opcional por variable de entorno
@@ -169,11 +177,20 @@ Sin la variable, el control es solo la llave. Configurada:
 No es requisito para emitir la llave; se recomienda cuando Hermes tenga una IP
 de salida fija. También se puede restringir `/api/v1` en Traefik o firewall.
 
+**Vigente en producción (2026-12-21):** la web publicada (`0ebe49b01`) aún no
+trae el endurecimiento de #908; `DTD_API_ALLOWED_IPS` no está definido y
+`REQUEST_IP_HEADER=cf-connecting-ip`. La allowlist empieza a aplicar cuando se
+publique esa versión.
+
 ### Datos personales
 
-`/clients` devuelve solo identidad operativa del cliente (`markbox`, nombre,
-tier, canal de registro y fechas). No expone correo, teléfono, dirección, RIF ni
-nombre de contacto; tampoco verificación documental ni foto de cédula.
+En el código endurecido (#908), `/clients` devuelve solo identidad operativa del
+cliente (`markbox`, nombre, tier, canal de registro y fechas); no expone correo,
+teléfono, dirección, RIF ni nombre de contacto, ni verificación documental o foto
+de cédula. **En la web publicada hoy (`0ebe49b01`) `/clients` todavía devuelve
+esos campos de contacto** (correo, teléfono, dirección, nombre de contacto y
+RIF): no consultes `/clients` con la llave de Miguel hasta publicar el
+endurecimiento.
 
 ## 7 · Alternativa sin API (contexto)
 

@@ -4,7 +4,7 @@ title: "API de solo lectura para Hermes / Miguel: cuenta de servicio viewer con 
 status: done
 author: "Worker (sesión Miguel-AI)"
 created: 2026-12-20
-updated: 2026-12-20
+updated: 2026-12-21
 supersedes: null
 superseded_by: null
 related: ["0128", "0286", "0622", "0706"]
@@ -156,3 +156,14 @@ Cumplida en producción el 2026-12-20:
 - Prueba viva `scripts/prueba-api-lectura.mjs` contra
   `https://dtdcargo.com/api/v1`: 9 de 9 PASÓ (`/me` sin llave 401, `/me` 200
   viewer, cinco lecturas 200, `POST /shipments` 403, `GET /admin` 403).
+
+Estado verificado el 2026-12-21:
+
+- La web sigue publicada con `0ebe49b01`; el endurecimiento de #908 quedó
+  fusionado en `main` (`333564c39c`) pero no se publicó porque `main` incluye
+  #872/#873 sin autorización de despliegue.
+- En la web viva `/clients` aún devuelve campos de contacto; la minimización y
+  la allowlist estricta aplican al publicar #908. Hasta entonces no conviene
+  usar `/clients` con la llave de Miguel.
+- La credencial sigue en `/srv/secretos/hermes/miguel-api.env` (root, 0600) del
+  VPS de DTD y falta cargarla en el perfil de Hermes/Miguel.

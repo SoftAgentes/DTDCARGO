@@ -3,7 +3,7 @@
 - **Owner:** Worker «Miguel-AI» · **Sesión:** `ses_d6b0063b3ffeLiCH0888JED39q`
 - **Ruta / rama:** `C:\Users\hailu\Desktop\Developer\Orca\DTDCARGO\Miguel-AI` · `SoftAgentes/Miguel-AI` (base `main` `2736249ee`).
 - **Objetivo:** dar a Hermes (bot Miguel) acceso de solo lectura a DTD Studio con cuenta de servicio exclusiva «Miguel – Supervisor» (role viewer), sin escritura, administración, facturación, configuración ni nómina/sueldos; documentar endpoints, credenciales y los cambios recientes de Studio.
-- **SDD:** `docs/specs/0720-api-lectura-hermes/spec.md` (in-progress: código listo, producción pendiente).
+- **SDD:** `docs/specs/0720-api-lectura-hermes/spec.md` (done: API viva en producción; credencial pendiente de cargar en Hermes/Miguel).
 - **Alcance:** API `/api/v1` + migración 0586 + scripts de provisión y prueba viva + OpenAPI/runbook + lista de cambios recientes.
 
 ## Decisión de diseño
@@ -84,12 +84,37 @@ cerrados. El servidor de Hermes no tiene navegador; la alternativa web con rol
   `pendingBelowCutoff` y declaraciones y selló la migración (sha256
   `9b081b06…`, md5 `808586267e7eb22903a119e5111985ba`).
 
+## Estado vivo verificado el 2026-12-21 (solo lectura)
+
+- **Web en producción:** contenedor `dtd-cargo-web-9` con imagen
+  `sha-0ebe49b01bfe5c97590041db9bd7746a3624acea` (versión inicial de la API).
+- **Credencial:** `/srv/secretos/hermes/miguel-api.env` (root, 0600) con
+  `DTD_API_BASE_URL=https://dtdcargo.com/api/v1` y `DTD_API_KEY` (valor no
+  impreso). Sigue sin cargarse en el perfil de Hermes/Miguel.
+- **Prueba HTTP medida:** `/me` 200 (`cuenta: Miguel – Supervisor`,
+  `rol: viewer`, los cinco scopes); `/shipments`, `/containers`, `/clients`,
+  `/preorders` y `/reports` 200; `POST /shipments` 403; `/admin` 403.
+- **Hallazgo de seguridad pendiente de publicación:** en la web publicada
+  (`0ebe49b01`) `/clients` aún devuelve `address`, `contact_name`, `email`,
+  `phone` y `rif`. El endurecimiento de #908 (minimización de `/clients`,
+  cabeceras de seguridad y allowlist estricta solo con `REQUEST_IP_HEADER`)
+  quedó fusionado en `main` (`333564c39c`) pero no se publicó porque `main`
+  incluye #872/#873 sin autorización de despliegue. **Recomendación:** no usar
+  `/clients` con la llave de Miguel hasta publicar el endurecimiento.
+- **Allowlist:** `DTD_API_ALLOWED_IPS` no está definido en producción y
+  `REQUEST_IP_HEADER=cf-connecting-ip`; el control aplica al publicar #908.
+- **Hermes:** no hay contenedor ni servicio Hermes en el VPS de DTD; el Hermes
+  local de Sam está detenido y sin el perfil de Miguel. Falta copiar las dos
+  variables al `.env` del perfil (o gestor de secretos del host donde corra
+  Miguel) sin pegar la llave en chat.
+
 ## Fuera de alcance detectado
 
 - Usuario web humano con 2FA/TOTP (SDD-0706 aprobada sin código).
 - Endpoints de facturación/contabilidad/tesorería/nómina (excluidos por
   requisito) y MCP.
-- Allowlist de IP: la app no la exige; si se quiere, va en proxy/red.
+- Allowlist de IP: implementada en #908 (opcional `DTD_API_ALLOWED_IPS`, lee
+  solo `REQUEST_IP_HEADER`); pendiente de publicar con el endurecimiento.
 - Editar scopes de llaves `dtd_ro_` desde la UI de Administración.
 - La tabla `api_keys` antigua permitía a cualquier miembro del tenant escribir
   llaves por PostgREST; se corrige en la misma migración 0586 (pendiente de
@@ -114,12 +139,12 @@ cerrados. El servidor de Hermes no tiene navegador; la alternativa web con rol
 
 ## Pendientes de esta tarea
 
-1. Fusionar la PR de cierre (`codex/cierre-0586`): retira la espera, sella la
-   migración en `migrations.lock.json` y actualiza este handoff y la spec a
-   `done`.
-2. Cargar `DTD_API_BASE_URL` y `DTD_API_KEY` del archivo
+1. Cargar `DTD_API_BASE_URL` y `DTD_API_KEY` del archivo
    `/srv/secretos/hermes/miguel-api.env` en el perfil de Hermes/Miguel (o su
    gestor de secretos) antes de pasarle el prompt de conexión.
+2. Publicar el endurecimiento de #908 cuando se autorice un despliegue que no
+   incluya #872/#873; después evaluar `DTD_API_ALLOWED_IPS` con la IP de salida
+   fija de Hermes (si la tiene).
 3. La web sigue congelada (`CONGELADO` del 2026-11-01): la publicación se hizo
    con `--aunque-congelado`; no se tocó el congelamiento. Decidir con Sam si se
    descongela o se mantiene.
