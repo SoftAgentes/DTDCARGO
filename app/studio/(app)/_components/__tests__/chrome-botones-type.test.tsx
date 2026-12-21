@@ -74,7 +74,7 @@ describe("SDD-0688 · sitios del chrome sin submit implícito", () => {
     const controles = await screen.findAllByRole("button", { name: "Colapsar sidebar" });
     expect(controles).toHaveLength(2);
     controles.forEach(accionSinFormulario);
-    expect(screen.getByRole("link", { name: /Dashboard/ })).toHaveAttribute("href", "/studio/dashboard");
+    expect(screen.getByRole("link", { name: /^Dashboard$/ })).toHaveAttribute("href", "/studio/dashboard");
     controles[0].focus();
     await user.keyboard("{Enter}");
     const expandir = screen.getByRole("button", { name: "Expandir sidebar" });
@@ -88,7 +88,7 @@ describe("SDD-0688 · sitios del chrome sin submit implícito", () => {
 
   it("Topbar: el buscador es un botón de tipo explícito dentro del header y abre por teclado", async () => {
     const user = userEvent.setup();
-    render(<ToastProvider><StudioTopbar userEmail="ficticio@example.test" userId="usuario-ficticio" initialNotifications={[]} conversationsTenantId={null} initialUnreadConversations={[]} showConversations={false} /></ToastProvider>);
+    render(<ToastProvider><StudioTopbar userEmail="ficticio@example.test" userId="usuario-ficticio" initialNotifications={[]} /></ToastProvider>);
     const buscar = screen.getByRole("button", { name: /Buscar en el Studio/ });
     accionSinFormulario(buscar);
     expect(buscar.closest("header")).not.toBeNull();

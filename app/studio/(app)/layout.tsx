@@ -17,7 +17,6 @@ import { createClient } from "@/lib/db/server";
 import { listFeatureFlags } from "@/lib/studio/feature-flags-queries";
 import { countActiveAlerts } from "@/lib/studio/expense-alerts-queries";
 import { listNotificationsForUser } from "@/lib/studio/bug-queries";
-import { listUnreadConversationsForBadge } from "@/lib/studio/conversaciones/conversations-queries";
 import { listNoLeidasBandeja, type ConversacionNoLeida } from "@/lib/studio/chatwoot/conversations-queries";
 import type { BugNotification } from "@/lib/studio/bug-types";
 import { resolveLocale } from "@/lib/i18n/resolve-server";
@@ -29,7 +28,6 @@ import { AparienciaUsuario } from "../_components/AparienciaUsuario";
 import { aparienciaDeMetadata } from "../_components/apariencia-usuario";
 import { getRoleModuleOverrides } from "@/lib/studio/role-module-overrides-queries";
 import { getMyModuleGrants } from "@/lib/studio/user-module-grants-queries";
-import { canAccessModule } from "@/lib/studio/rbac";
 import { WiringProvider } from "../_components/wiring/WiringProvider";
 import { ToastProvider } from "../_components/ui/ToastProvider";
 import { BugFABButton } from "../_components/bug-reporter/BugFABButton";
@@ -150,7 +148,6 @@ export default async function StudioAppLayout({
     featureFlags,
     expenseAlertCount,
     initialNotifications,
-    initialUnreadConversations,
     roleModuleOverrides,
     myModuleGrants,
     bandejaNoLeidas,
@@ -162,11 +159,6 @@ export default async function StudioAppLayout({
     // auth.uid(). Best-effort — un fallo no debe tumbar el shell.
     listNotificationsForUser(supabase, user.id, { limit: 20 }).catch(
       () => [] as BugNotification[],
-    ),
-    // Badge de Conversaciones sin leer del topbar (SDD-0148). RLS scopea al
-    // tenant. Best-effort — un fallo no debe tumbar el shell.
-    listUnreadConversationsForBadge(supabase).catch(
-      () => [] as { id: string; unread_count: number }[],
     ),
     // Matriz editable (SDD-0252, migr 0357): sólo importa para no-admin — el
     // sidebar sólo ESCONDE módulos (UX), el gate real es requireModuleView.
@@ -224,9 +216,6 @@ export default async function StudioAppLayout({
                 roleLabel={role ? (ROLE_LABELS[role] ?? null) : null}
                 userId={user.id}
                 initialNotifications={initialNotifications}
-                conversationsTenantId={tenantLink?.tenant_id ?? null}
-                initialUnreadConversations={initialUnreadConversations}
-                showConversations={canAccessModule(role, "conversaciones", roleModuleOverrides, myModuleGrants)}
               />
               {/* El tope de ancho vive en `.studio-content` (studio.css) para que una
                   pantalla que lo pide (SDD-0648: Embudos del CRM) use todo el ancho. */}

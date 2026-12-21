@@ -193,7 +193,7 @@ describe("guardarPreordenExc0674Action", () => {
 
   it("el conflicto de updateInvoice llega tal cual y no se relee nada", async () => {
     estado.update.mockResolvedValue({ error: "La factura cambió mientras trabajabas. Recarga y revisa los datos antes de volver a intentar." });
-    expect(await guardarPreordenExc0674Action(C64, INV, "2", [{ desc: "X", qty: 1, unitPrice: 1 }])).toEqual({
+    expect(await guardarPreordenExc0674Action(C64, INV, "2", [{ desc: "Flete DDP", qty: 1, unitPrice: 1, shipmentCode: "S-1" }])).toEqual({
       ok: false,
       error: "La factura cambió mientras trabajabas. Recarga y revisa los datos antes de volver a intentar.",
     });
@@ -211,12 +211,18 @@ describe("crearPreordenExc0674Action (§4)", () => {
     estado.tablas.invoices = [];
   });
 
+  it("rechaza un concepto nuevo que no proviene del catálogo", async () => {
+    const r = await crearPreordenExc0674Action(C64, "DTD-1001", ENV, [{ desc: "Libre", qty: 1, unitPrice: 1 }]);
+    expect(r).toEqual({ ok: false, error: "Selecciona los conceptos en el catálogo." });
+    expect(estado.create).not.toHaveBeenCalled();
+  });
+
   it("crea en USD, en borrador (sin emit_on_create), ligada al embarque del cliente", async () => {
     estado.create.mockImplementation(async () => {
       estado.tablas.invoices = [factura({ id: "00000000-0000-4000-8000-0000000000b2", invoice_code: "F-NEW-1" })];
       return { ok: true, createdCode: "F-NEW-1" };
     });
-    const r = await crearPreordenExc0674Action(C64, "DTD-1001", ENV, [{ desc: "Flete", qty: 1, unitPrice: 100 }]);
+    const r = await crearPreordenExc0674Action(C64, "DTD-1001", ENV, [{ desc: "Flete", qty: 1, unitPrice: 100, itemId: "00000000-0000-4000-8000-000000000001", unit: "m³" }]);
     expect(r.ok && r.preorden.invoiceCode).toBe("F-NEW-1");
     const [, fd] = estado.create.mock.calls[0] as [unknown, FormData];
     expect(Object.fromEntries(fd.entries())).toEqual({
@@ -225,7 +231,7 @@ describe("crearPreordenExc0674Action (§4)", () => {
       shipment_id: ENV,
       shipment_code: "S-1",
       currency: "USD",
-      lines: JSON.stringify([{ desc: "Flete", qty: 1, unitPrice: 100 }]),
+      lines: JSON.stringify([{ desc: "Flete", qty: 1, unitPrice: 100, itemId: "00000000-0000-4000-8000-000000000001", unit: "m³" }]),
     });
     expect(fd.get("emit_on_create")).toBeNull();
   });

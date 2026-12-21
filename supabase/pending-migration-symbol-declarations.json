@@ -158,6 +158,39 @@
           "degradation": "Si no se confirma el asiento del pago, se conserva el recibo de la orden y se muestra su asiento pendiente para revisión."
         }
       ]
+    },
+    {
+      "id": "0598-catalogo-productos-servicios",
+      "migration": "0598_catalogo_productos_servicios",
+      "primarySymbol": "invoice_catalog",
+      "symbols": [
+        {
+          "name": "invoice_catalog",
+          "kind": "table",
+          "callSites": [
+            "app/studio/(app)/facturacion/catalogo-actions.ts:25",
+            "app/studio/(app)/facturacion/catalogo-actions.ts:56",
+            "lib/studio/validar-items-venta.ts:11"
+          ]
+        }
+      ],
+      "evidence": [
+        {
+          "site": "app/studio/(app)/facturacion/catalogo-actions.ts:33",
+          "contains": "No se pudo consultar el catálogo",
+          "degradation": "La lectura informa que no está disponible y permite reintentar. No se ofrece una lista vacía como si fuera válida."
+        },
+        {
+          "site": "app/studio/(app)/facturacion/catalogo-actions.ts:61",
+          "contains": "No se pudo crear el ítem",
+          "degradation": "Si la tabla falta, el alta muestra un error y no agrega una referencia ficticia a la pre-orden."
+        },
+        {
+          "site": "lib/studio/validar-items-venta.ts:13",
+          "contains": "No se pudo comprobar el catálogo",
+          "degradation": "No se guarda una línea de catálogo sin verificar su precio. Los documentos anteriores sin referencias siguen legibles."
+        }
+      ]
     }
   ]
 }

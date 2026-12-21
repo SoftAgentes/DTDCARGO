@@ -1,3 +1,4 @@
+import type { TarifaVolumen } from "./tarifa-volumen";
 import { fechaCaracas } from "@/lib/shared/fechas-caracas";
 /**
  * Tipos TypeScript del módulo Facturación (SDD-0021).
@@ -26,7 +27,16 @@ export type InvoiceStatus =
 export type InvoiceCurrency = "USD" | "VES" | "USDT" | "CNY";
 
 /** Una línea de la factura. `desc` + cantidad × precio unitario. */
+export type Descuento = { tipo: "porcentaje" | "fijo"; valor: number };
+export type Cierre = Descuento | { tipo: "subtotal" };
+
 export type InvoiceLine = {
+  /** El subtotal interno marca el fin del grupo sin generar un cargo. */
+  subtotal?: true;
+  /** Solo en la fila negativa calculada a partir del grupo anterior. */
+  descuento?: Descuento;
+  itemId?: string;
+  unit?: string;
   desc: string;
   qty: number;
   unitPrice: number;
@@ -335,6 +345,13 @@ export function lineShipmentCode(raw: unknown): string | undefined {
  * borrador no lo borre (SDD-0555).
  */
 export type DraftInvoiceLine = {
+  /** Solo se utiliza al editar. El documento recibe el precio aplicado. */
+  tarifaVolumen?: TarifaVolumen;
+  cierre?: Cierre;
+  /** Origen solo para el editor, nunca se envía al cliente. */
+  carga?: string;
+  itemId?: string;
+  unit?: string;
   desc: string;
   qty: string;
   unitPrice: string;
@@ -344,30 +361,81 @@ export type DraftInvoiceLine = {
 /** Líneas de la factura → líneas del drawer (una vacía si no hay ninguna). */
 export function linesToDraft(lines: InvoiceLine[]): DraftInvoiceLine[] {
   if (!lines.length) return [{ desc: "", qty: "1", unitPrice: "" }];
-  return lines.map((l) => {
-    const draft = {
-      desc: l.desc,
-      qty: String(l.qty),
-      unitPrice: String(l.unitPrice),
-    };
+  const draft: DraftInvoiceLine[] = [];
+  for (const l of lines) {
+    if (l.descuento) {
+      const ultima = draft.at(-1);
+      if (ultima) ultima.cierre = l.descuento;
+      continue;
+    }
     const shipmentCode = lineShipmentCode(l.shipmentCode);
-    return shipmentCode ? { ...draft, shipmentCode } : draft;
-  });
+    draft.push({
+      ...(l.itemId ? { itemId: l.itemId, unit: l.unit } : {}),
+      ...(l.subtotal ? { cierre: { tipo: "subtotal" as const } } : {}),
+      ...(shipmentCode ? { shipmentCode } : {}),
+      desc: l.desc, qty: String(l.qty), unitPrice: String(l.unitPrice),
+    });
+  }
+  return draft;
 }
 
-/** Líneas del drawer → líneas que se envían (sin las de descripción vacía). */
+/** Cálculo en centavos. Cada descuento termina el grupo y se aplica antes del IVA. */
+export function descuentoDeGrupo(bruto: number, ajuste: Descuento): number {
+  const base = Math.round(round2(bruto) * 100);
+  const valor = ajuste.valor;
+  if (!Number.isSafeInteger(base) || base <= 0 || !Number.isFinite(valor) ||
+      valor <= 0 || round2(valor) !== valor) return 0;
+  const centimos = Math.round(valor * 100);
+  if (!Number.isSafeInteger(centimos)) return 0;
+  const descuento = ajuste.tipo === "porcentaje" && valor <= 100
+    ? Number((BigInt(base) * BigInt(centimos) + 5000n) / 10000n)
+    : ajuste.tipo === "fijo" ? centimos : 0;
+  return descuento > 0 && descuento <= base ? descuento / 100 : 0;
+}
+
+function filaDescuento(bruto: number, ajuste: Descuento): InvoiceLine {
+  const tipo = ajuste?.tipo;
+  const valor = ajuste?.valor;
+  const descuento = { tipo, valor };
+  const importe = descuentoDeGrupo(bruto, descuento);
+  return {
+    desc: tipo === "porcentaje" ? `Descuento ${String(valor).replace(".", ",")} %` : "Descuento",
+    qty: 1, unitPrice: -importe, descuento,
+  };
+}
+
+export function errorDeDescuentos(lines: InvoiceLine[]) {
+  if (!lines.some(l => l.descuento)) return null;
+  if (lines.some(l => l.descuento && !(l.unitPrice < 0)))
+    return "Revisa el descuento. Debe ser positivo, no superar su subtotal y tener hasta dos decimales.";
+  if (!(round2(lines.reduce((s, l) => s + l.qty * l.unitPrice, 0)) > 0))
+    return "La nota debe conservar un importe positivo después de los descuentos.";
+  return null;
+}
+
+/** No se persiste la cantidad de un subtotal. Se recalcula al cambiar cualquier línea del grupo. */
 export function draftToLines(draft: DraftInvoiceLine[]): InvoiceLine[] {
-  return draft
-    .map((d) => {
-      const line = {
-        desc: d.desc.trim(),
-        qty: Number(d.qty) || 0,
-        unitPrice: Number(d.unitPrice) || 0,
-      };
-      const shipmentCode = lineShipmentCode(d.shipmentCode);
-      return shipmentCode ? { ...line, shipmentCode } : line;
-    })
-    .filter((l) => l.desc.length > 0);
+  const out: InvoiceLine[] = [];
+  let bruto = 0;
+  for (const d of draft) {
+    const desc = d.desc.trim();
+    if (!desc) continue;
+    const shipmentCode = lineShipmentCode(d.shipmentCode);
+    const qty = Number(d.qty) || 0;
+    const unitPrice = Number(d.unitPrice) || 0;
+    out.push({
+      desc, qty, unitPrice,
+      ...(d.itemId ? { itemId: d.itemId, unit: d.unit } : {}),
+      ...(shipmentCode ? { shipmentCode } : {}),
+      ...(d.cierre?.tipo === "subtotal" ? { subtotal: true as const } : {}),
+    });
+    bruto += qty * unitPrice;
+    if (d.cierre) {
+      if (d.cierre.tipo !== "subtotal") out.push(filaDescuento(bruto, d.cierre));
+      bruto = 0;
+    }
+  }
+  return out;
 }
 
 /**
@@ -378,17 +446,33 @@ export function draftToLines(draft: DraftInvoiceLine[]): InvoiceLine[] {
 export function normalizeLines(raw: unknown): InvoiceLine[] {
   if (!Array.isArray(raw)) return [];
   const out: InvoiceLine[] = [];
+  let bruto = 0;
   for (const item of raw) {
     if (!item || typeof item !== "object") continue;
     const r = item as Record<string, unknown>;
+    if (r.descuento != null) {
+      // Ignorar precio, cantidad y descripción que vengan del navegador para el descuento.
+      out.push(filaDescuento(bruto, r.descuento as Descuento));
+      bruto = 0;
+      continue;
+    }
     const desc = String(r.desc ?? "").trim();
     if (!desc) continue;
     const qty = Math.max(0, Number(r.qty) || 0);
     const unitPrice = Math.max(0, Number(r.unitPrice) || 0);
     const shipmentCode = lineShipmentCode(r.shipmentCode);
-    out.push(
-      shipmentCode ? { desc, qty, unitPrice, shipmentCode } : { desc, qty, unitPrice },
-    );
+    const line: InvoiceLine = { desc, qty, unitPrice };
+    bruto += qty * unitPrice;
+    if (r.subtotal === true) {
+      line.subtotal = true;
+      bruto = 0;
+    }
+    if (shipmentCode) line.shipmentCode = shipmentCode;
+    if (typeof r.itemId === "string" && r.itemId) {
+      line.itemId = r.itemId;
+      line.unit = typeof r.unit === "string" ? r.unit : "";
+    }
+    out.push(line);
   }
   return out;
 }
@@ -418,6 +502,9 @@ export function validateInvoiceInput(input: Partial<InvoiceInput>): {
   ) {
     errors.lines = "El total de las líneas debe ser mayor a cero.";
   }
+
+  const falloDescuento = errorDeDescuentos(lines);
+  if (falloDescuento) errors.lines = falloDescuento;
 
   if (input.due_date && !/^\d{4}-\d{2}-\d{2}$/.test(input.due_date)) {
     errors.due_date = "Fecha de vencimiento inválida (YYYY-MM-DD).";

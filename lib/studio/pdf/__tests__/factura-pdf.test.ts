@@ -13,7 +13,7 @@
 
 import { describe, it, expect } from "vitest";
 import { isValidElement, type ReactNode } from "react";
-import { calcInvoiceTotals } from "@/lib/studio/invoice-types";
+import { calcInvoiceTotals, draftToLines } from "@/lib/studio/invoice-types";
 import {
   calcularTotales,
   construirFilas,
@@ -63,6 +63,17 @@ function mkFactura(over: Partial<FacturaPdfInput> = {}): FacturaPdfInput {
 }
 
 describe("construirFilas", () => {
+  it("un descuento de grupo reduce la base sin facturar el subtotal interno", () => {
+    const lines = draftToLines([
+      { desc: "Despacho", qty: "1", unitPrice: "25", cierre: { tipo: "subtotal" } },
+      { desc: "Flete", qty: "3", unitPrice: "40", cierre: { tipo: "porcentaje", valor: 10 } },
+    ]);
+    expect(construirFilas(lines).map(f => f.amount)).toEqual([25, 120, -12]);
+    expect(calcularTotales(mkFactura({ lines, base: 133, total: 133 }))).toMatchObject({
+      sumaLineas: 133, balance: 133, descuadre: false,
+    });
+  });
+
   it("calcula el monto de cada línea y redondea a centavo", () => {
     const filas = construirFilas([{ desc: "Flete", qty: 3.4, unitPrice: 800 }]);
     expect(filas).toEqual([

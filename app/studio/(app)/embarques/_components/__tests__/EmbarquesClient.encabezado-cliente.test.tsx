@@ -253,7 +253,8 @@ describe("EmbarquesClient · el encabezado no depende de la pestaña (SDD-0689)"
 
   /** Pestaña, filtro de servicio y búsqueda: lo que la vista deja pasar no cambia el encabezado. */
   function filtrar(pestana: string, servicio?: string, busqueda?: string): void {
-    fireEvent.click(
+    if (pestana === "Todos") fireEvent.change(screen.getByLabelText("Alcance"), { target: { value: "all" } });
+    else fireEvent.click(
       within(screen.getByRole("group", { name: "Embarques por estado" })).getByRole("button", {
         name: new RegExp(`^${pestana}`),
       }),

@@ -1,0 +1,38 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import type { DraftInvoiceLine, InvoiceCurrency } from "@/lib/studio/invoice-types";
+import { tramoAplicado, type TarifaVolumen } from "@/lib/studio/tarifa-volumen";
+import { leerCatalogo } from "../catalogo-actions";
+
+/** Una nota guarda su precio ya aplicado. Solo el editor recupera la tabla para recalcular. */
+export function useTarifasVolumen(filas: DraftInvoiceLine[], moneda: InvoiceCurrency) {
+  const [consulta, guardar] = useState<{ moneda: InvoiceCurrency; tarifas: Map<string, TarifaVolumen> }>();
+  const consultar = filas.some(l => l.itemId && l.unit === "m³" && !l.tarifaVolumen);
+  useEffect(() => {
+    if (!consultar) return;
+    let vigente = true;
+    const tarifas = new Map<string, TarifaVolumen>();
+    leerCatalogo(moneda).then(r => {
+      if (r.ok) for (const item of r.dato) {
+        if (item.unit === "m³") tarifas.set(item.id, { base: Number(item.price), tramos: item.tramos ?? [] });
+      }
+      if (vigente) guardar({ moneda, tarifas });
+    }).catch(() => { if (vigente) guardar({ moneda, tarifas }); });
+    return () => { vigente = false; };
+  }, [consultar, moneda]);
+
+  const tarifas = consulta?.moneda === moneda ? consulta.tarifas : undefined;
+  const lineas = filas.map(l => {
+    if (!l.itemId || l.unit !== "m³") return l;
+    const tarifaVolumen = l.tarifaVolumen ?? tarifas?.get(l.itemId);
+    if (!tarifaVolumen) return l;
+    const tramo = tramoAplicado(tarifaVolumen, Number(l.qty));
+    return { ...l, tarifaVolumen, unitPrice: tramo ? String(tramo.precio) : "" };
+  });
+  const faltaTarifa = lineas.some(l => l.itemId && l.unit === "m³" && !l.tarifaVolumen);
+  const aviso = !faltaTarifa ? null : tarifas
+    ? "No se pudo comprobar la tarifa. Vuelve a seleccionar el ítem."
+    : "Consultando tarifas por volumen…";
+  return { lineas, aviso };
+}
