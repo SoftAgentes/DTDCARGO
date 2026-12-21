@@ -110,6 +110,19 @@ el flujo legítimo de órdenes de venta.
   4. busca en `invoices` del tenant, vivas (`deleted_at is null`) y no anuladas
      (`status <> 'anulada'`), una con `shipment_id` en esos embarques, en tramos de 100 ids y
      `limit 1`.
+- **Caso real del llamador CN (revisión posterior de la PR #926):** al consolidar,
+  `changeReceiptStatusAction` sobrescribe `warehouse_receipts_cn.shipment_id` con el shipment
+  contenedor `consolidado_lcl` (que no está en `consolidation_items`) y
+  `prealertas.shipment_id` queda null en el flujo de OV. La guarda ahora:
+  - recibe `previousShipmentId` capturado antes de la sobrescritura desde `cn/actions.ts` y lo
+    suma a los embarques directos;
+  - si aun así no resuelve una consolidación por los embarques directos, busca los embarques
+    vivos del cliente por su Shipping Mark normalizado (consulta paginada, sin tope fijo) y mira
+    sus `consolidation_items`; toma la consolidación **más reciente** del cliente y acota el
+    alcance a sus embarques del mismo cliente en esa consolidación. Así una pre-orden individual
+    del mismo cliente en el contenedor bloquea aunque la recepción apunte al contenedor, y un
+    cliente de otro contenedor (u otra factura vieja del mismo cliente en un contenedor anterior)
+    no bloquea.
 - Si existe un documento vivo, devuelve `{ ok: false, reason }` (sin `notApplicable`) con el
   código del documento y no llama a la RPC ni publica asiento; el hook de `changeReceiptStatusAction`
   escribe el motivo en el timeline de la recepción. Si bloquea por `DTD-0000` o si la lectura
@@ -151,6 +164,7 @@ modificaron.
 - `app/studio/(app)/embarques/__tests__/facturar-exc0674-action.test.ts`
 - `app/studio/(app)/embarques/preorden-actions.ts`
 - `app/studio/(app)/embarques/__tests__/preorden-actions.test.ts`
+- `app/studio/(app)/cn/actions.ts`
 - `app/studio/(app)/facturacion/actions.ts`
 - `app/studio/(app)/facturacion/__tests__/factura-congela-la-tasa.test.ts`
 - `app/studio/(app)/cn/__tests__/auto-invoice-caracas-event.test.ts`
@@ -196,4 +210,7 @@ modificaron.
   (requieren migración; no se creó ni aplicó ninguna) y limpieza de pre-órdenes del comodín que
   pudieran existir en producción (no se leyeron ni se tocaron datos de producción). El camino
   inverso (factura legada de OV primero y luego pre-orden moderna) sigue pendiente de criterio
-  del Director porque la factura legada no tiene `shipment_id`.
+  del Director porque la factura legada no tiene `shipment_id`. `markboxFacturadoCompatible`
+  recorre como máximo 10 niveles de aliados frente a 32 de la RPC 0569: es un residuo conservador
+  deliberado (si hay una cadena más profunda, la emisión desde Embarques se rechaza y se corrige
+  el dato; no se relaja la guarda).

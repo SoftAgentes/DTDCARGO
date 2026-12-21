@@ -51,7 +51,7 @@ function setup(payload: Row, options: {
     return options.rpcError ? { data: null, error: { message: "rechazo sintético" } } : { data: structuredClone(payload), error: null };
   });
   const db = { rpc, from(table: string) {
-    let columns = "*", op = "select", values: Row = {}, limit = Infinity;
+    let columns = "*", op = "select", values: Row = {}, limit = Infinity, desde = 0, hasta = Infinity;
     const filters: Filtro[] = [];
     function result(single = false) {
       if (op === "insert" && table === "warehouse_receipt_events") { events.push({ ...values }); return { data: null, error: null }; }
@@ -69,13 +69,15 @@ function setup(payload: Row, options: {
       if (!rows) throw new Error("unexpected IO " + table + ":" + op);
       const esLecturaReenvio = table === "invoices" && columns.includes("issued_at");
       if (esLecturaReenvio) reads.push({ columns, filters: filters.map(f => [f.col, f.value]), limit });
-      const data = filtra(rows as Row[], filters).slice(0, limit)
+      const data = filtra(rows as Row[], filters)
+        .slice(desde, hasta === Infinity ? undefined : hasta + 1).slice(0, limit)
         .map(row => columns === "*" ? { ...row } : Object.fromEntries(columns.split(",").map(c => c.trim()).filter(c => c in row).map(c => [c, row[c]])));
       return { data: single ? data[0] ?? null : data, error: esLecturaReenvio && options.readError ? { code: "57014" } : null };
     }
     const q = { select: (s: string) => { columns = s; return q; }, eq: (k: string,v: unknown) => { filters.push({col:k,op:"eq",value:v}); return q; },
       is: (k: string,v: unknown) => { filters.push({col:k,op:"is",value:v}); return q; }, neq: (k: string,v: unknown) => { filters.push({col:k,op:"neq",value:v}); return q; },
       in: (k: string,v: unknown[]) => { filters.push({col:k,op:"in",value:v}); return q; }, ilike: (k: string,v: unknown) => { filters.push({col:k,op:"ilike",value:v}); return q; },
+      order: () => q, range: (a: number, b: number) => { desde = a; hasta = b; return q; },
       limit: (n: number) => { limit=n; return q; },
       update: (v: Row) => { op="update"; values=v; return q; }, insert: (v: Row) => { op="insert"; values=v; return q; },
       maybeSingle: async () => result(true), then: (fn: (v: ReturnType<typeof result>) => unknown) => Promise.resolve(result()).then(fn) };
@@ -145,5 +147,43 @@ describe("SDD-0731 · el timeline explica por qué no se autofacturó", () => {
     expect(nota).toMatch(/^No se facturó automáticamente: /);
     expect(nota).toContain("F-PO-1");
     expect(io.post).not.toHaveBeenCalled();
+  });
+
+  it("caso real: receipt apunta al contenedor y prealerta.shipment_id es null; la pre-orden individual del cliente bloquea", async () => {
+    const state = setup(emitted, {
+      receiptOverrides: { client_markbox: "DTD-1001", shipment_id: null },
+      prealerta: { id: "box", tenant_id: TENANT, client_markbox: "DTD-1001", shipment_id: null, sales_order_id: null, deleted_at: null },
+      shipments: [{ id: "s1", tenant_id: TENANT, client_markbox: "DTD-1001", deleted_at: null }],
+      consolidationItems: [
+        { id: "ci1", tenant_id: TENANT, shipment_id: "s1", consolidation_id: "k64", created_at: "2026-10-02" },
+      ],
+      invoicesGuard: [{ id: "i-pre", tenant_id: TENANT, shipment_id: "s1", status: "borrador", invoice_code: "F-PO-1", deleted_at: null }],
+    });
+    expect(await run()).toEqual({ ok: true });
+    expect(state.writes).toEqual([{ status: "consolidado", destination_city: "Caracas", shipment_id: "container" }]);
+    expect(state.rpc).not.toHaveBeenCalled();
+    const nota = state.events.find(e => e.event_type === "note")?.description;
+    expect(nota).toMatch(/^No se facturó automáticamente: /);
+    expect(nota).toContain("F-PO-1");
+    expect(io.post).not.toHaveBeenCalled();
+  });
+
+  it("caso real: un cliente de OTRO contenedor no bloquea la auto-factura", async () => {
+    const state = setup({ ...emitted, issued_at: "2026-10-20" }, {
+      receiptOverrides: { client_markbox: "DTD-1001", shipment_id: null },
+      prealerta: { id: "box", tenant_id: TENANT, client_markbox: "DTD-1001", shipment_id: null, sales_order_id: null, deleted_at: null },
+      shipments: [
+        { id: "s1", tenant_id: TENANT, client_markbox: "DTD-1001", deleted_at: null },
+        { id: "s-otro", tenant_id: TENANT, client_markbox: "DTD-9999", deleted_at: null },
+      ],
+      consolidationItems: [
+        { id: "ci1", tenant_id: TENANT, shipment_id: "s1", consolidation_id: "k64", created_at: "2026-10-02" },
+        { id: "ci2", tenant_id: TENANT, shipment_id: "s-otro", consolidation_id: "k65", created_at: "2026-10-03" },
+      ],
+      invoicesGuard: [{ id: "i-otro", tenant_id: TENANT, shipment_id: "s-otro", status: "borrador", invoice_code: "F-OTRO", deleted_at: null }],
+    });
+    expect(await run()).toEqual({ ok: true });
+    expect(state.rpc).toHaveBeenCalledOnce();
+    expect(state.events.find(e => e.event_type === "note")?.description).toBe("Factura F-C1 generada automáticamente · $10.25 (SDD-0072 Fase 2).");
   });
 });

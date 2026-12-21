@@ -505,6 +505,7 @@ async function bloqueoPorPreordenOFacturaVigente(
   admin: SupabaseClient,
   args: {
     tenantId: string;
+    previousShipmentId?: string | null;
     receipt: {
       client_markbox: string | null;
       shipment_id: string | null;
@@ -523,6 +524,7 @@ async function bloqueoPorPreordenOFacturaVigente(
   };
   agregarMarkbox(args.receipt.client_markbox);
   agregarShipment(args.receipt.shipment_id);
+  agregarShipment(args.previousShipmentId);
 
   if (args.receipt.prealerta_id) {
     const { data: pre, error: preErr } = await admin
@@ -570,7 +572,76 @@ async function bloqueoPorPreordenOFacturaVigente(
       vigente.set(row.shipment_id, { id, consolidation_id: row.consolidation_id, created_at: at });
     }
   }
-  const consolidaciones = [...new Set([...vigente.values()].map((v) => v.consolidation_id))];
+  let consolidaciones = [...new Set([...vigente.values()].map((v) => v.consolidation_id))];
+
+  // SDD-0731 · Caso real del llamador CN: al consolidar, `warehouse_receipts_cn.shipment_id` se
+  // sobrescribe con el shipment contenedor `consolidado_lcl` (que no está en `consolidation_items`)
+  // y `prealertas.shipment_id` queda null en el flujo de OV. Si no se resolvió una consolidación
+  // por los embarques directos, se resuelve por el Shipping Mark del cliente entre sus embarques
+  // en `consolidation_items` y se toma la consolidación más reciente del cliente. La consulta de
+  // embarques pagina sin tope fijo y la igualdad de markbox se comprueba normalizada en memoria.
+  if (consolidaciones.length === 0 && markboxes.size > 0) {
+    const PAGE = 500;
+    const embarquesCliente = new Set<string>();
+    for (const mb of markboxes) {
+      for (let desde = 0; ; desde += PAGE) {
+        const { data: filas, error: shErr } = await admin
+          .from("shipments")
+          .select("id, client_markbox")
+          .eq("tenant_id", args.tenantId)
+          .is("deleted_at", null)
+          .ilike("client_markbox", `%${mb}%`)
+          .order("id", { ascending: true })
+          .range(desde, desde + PAGE - 1);
+        if (shErr) return { ok: false, reason: SIN_COMPROBAR_DOCUMENTO };
+        const lista = (filas ?? []) as { id?: string | null; client_markbox?: string | null }[];
+        for (const s of lista) {
+          if (s.id && claveMarkbox(s.client_markbox) === mb) embarquesCliente.add(s.id);
+        }
+        if (lista.length < PAGE) break;
+      }
+    }
+    const idsCliente = [...embarquesCliente];
+    const itemsCliente: {
+      id?: string | null;
+      shipment_id?: string | null;
+      consolidation_id?: string | null;
+      created_at?: string | null;
+    }[] = [];
+    for (let i = 0; i < idsCliente.length; i += TRAMO_IDS) {
+      const { data: filas, error: ciClienteErr } = await admin
+        .from("consolidation_items")
+        .select("id, shipment_id, consolidation_id, created_at")
+        .eq("tenant_id", args.tenantId)
+        .in("shipment_id", idsCliente.slice(i, i + TRAMO_IDS));
+      if (ciClienteErr) return { ok: false, reason: SIN_COMPROBAR_DOCUMENTO };
+      itemsCliente.push(
+        ...((filas ?? []) as {
+          id?: string | null;
+          shipment_id?: string | null;
+          consolidation_id?: string | null;
+          created_at?: string | null;
+        }[]),
+      );
+    }
+    let reciente: { consolidation_id: string; created_at: string; id: string } | null = null;
+    for (const row of itemsCliente) {
+      if (!row.consolidation_id) continue;
+      const cand = {
+        consolidation_id: row.consolidation_id,
+        created_at: String(row.created_at ?? ""),
+        id: String(row.id ?? ""),
+      };
+      if (
+        !reciente ||
+        cand.created_at > reciente.created_at ||
+        (cand.created_at === reciente.created_at && cand.id > reciente.id)
+      ) {
+        reciente = cand;
+      }
+    }
+    if (reciente) consolidaciones = [reciente.consolidation_id];
+  }
 
   // Embarques del mismo cliente en esa consolidación (mismo Shipping Mark normalizado).
   const scope = new Set<string>(shipmentIds);
@@ -650,6 +721,8 @@ export async function autoInvoiceForReceipt(args: {
   admin: SupabaseClient;
   tenantId: string;
   receiptId: string;
+  /** SDD-0731 · `warehouse_receipts_cn.shipment_id` antes de que CN lo sobrescriba con el contenedor. */
+  previousShipmentId?: string | null;
 }): Promise<AutoInvoiceResult> {
   const { admin, tenantId, receiptId } = args;
   try {
@@ -701,6 +774,7 @@ export async function autoInvoiceForReceipt(args: {
     // ── 2b. SDD-0731 · No duplicar ni contradecir una pre-orden/factura del mismo cliente/embarque ──
     const bloqueo = await bloqueoPorPreordenOFacturaVigente(admin, {
       tenantId,
+      previousShipmentId: args.previousShipmentId ?? null,
       receipt: {
         client_markbox: receipt.client_markbox ?? null,
         shipment_id: receipt.shipment_id ?? null,

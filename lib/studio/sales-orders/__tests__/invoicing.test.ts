@@ -63,17 +63,18 @@ function invoiceIo(payload:Record<string,unknown>,readRows:unknown[]=[],readErro
   const consolidationItems=opts.consolidationItems ?? [];
   const guardInvoices=opts.guardInvoices ?? [];
   const admin={rpc,from(table:string){
-    let columns="";const filters:Filtro[]=[];let limit=Infinity;
+    let columns="";const filters:Filtro[]=[];let limit=Infinity;let desde=0;let hasta=Infinity;
+    const recorta=(rows:Record<string,unknown>[])=>rows.slice(desde,hasta===Infinity?undefined:hasta+1).slice(0,limit);
     const reply=()=>{
       if(table==="warehouse_receipts_cn")return {data:receiptRow,error:null};
       if(table==="prealerta_documents")return {data:[{doc_type:"packing"}],error:null};
       if(table==="prealertas")return {data:opts.prealertaReadError?null:filtra(prealertasRows,filters),error:opts.prealertaReadError??null};
       if(table==="consolidation_items")return {data:filtra(consolidationItems,filters),error:null};
-      if(table==="shipments")return {data:filtra(shipmentsRows,filters),error:null};
+      if(table==="shipments")return {data:recorta(filtra(shipmentsRows,filters)),error:null};
       if(table==="invoices"){
         if(!columns.includes("issued_at")){
           guardReads.push({columns,filters:filters.map(f=>[f.col,f.value])});
-          return {data:opts.guardReadError?null:filtra(guardInvoices,filters).slice(0,limit),error:opts.guardReadError??null};
+          return {data:opts.guardReadError?null:recorta(filtra(guardInvoices,filters)),error:opts.guardReadError??null};
         }
         reads.push({columns,filters:filters.map(f=>[f.col,f.value])});
         return {data:readRows,error:readError};
@@ -87,6 +88,8 @@ function invoiceIo(payload:Record<string,unknown>,readRows:unknown[]=[],readErro
       neq:(k:string,v:unknown)=>{filters.push({col:k,op:"neq",value:v});return q;},
       in:(k:string,v:unknown[])=>{filters.push({col:k,op:"in",value:v});return q;},
       ilike:(k:string,v:unknown)=>{filters.push({col:k,op:"ilike",value:v});return q;},
+      order:()=>q,
+      range:(a:number,b:number)=>{desde=a;hasta=b;return q;},
       limit:(n:number)=>{limit=n;return q;},
       maybeSingle:async()=>{const r=reply();return {data:Array.isArray(r.data)?r.data[0]??null:r.data,error:r.error};},
       then:(r:(v:ReturnType<typeof reply>)=>unknown)=>Promise.resolve(reply()).then(r),
@@ -249,6 +252,80 @@ describe("SDD-0731 · el motor legado no duplica ni contradice una pre-orden o f
     });
     expect(await autoInvoiceForReceipt({ admin: state.admin, tenantId: TENANT, receiptId: "r" })).toMatchObject({ ok: true, invoiceCode: "F-C1" });
     expect(state.rpc).toHaveBeenCalledOnce();
+  });
+
+  it("caso real: receipt apunta al contenedor y prealerta.shipment_id es null; la pre-orden del embarque individual del cliente bloquea", async () => {
+    const state = invoiceIo({ ...emitted }, [], null, {
+      receipt: { client_markbox: CLIENTE, shipment_id: "container" },
+      prealertas: [{ id: "p", tenant_id: TENANT, client_markbox: CLIENTE, shipment_id: null, sales_order_id: "so-1", deleted_at: null }],
+      consolidationItems: [
+        { id: "ci1", tenant_id: TENANT, shipment_id: "s1", consolidation_id: "k64", created_at: "2026-10-02" },
+      ],
+      shipments: [{ id: "s1", tenant_id: TENANT, client_markbox: CLIENTE, deleted_at: null }],
+      guardInvoices: [{ id: "i-pre", tenant_id: TENANT, shipment_id: "s1", status: "borrador", invoice_code: "F-PO-1", deleted_at: null }],
+    });
+    const r = await autoInvoiceForReceipt({ admin: state.admin, tenantId: TENANT, receiptId: "r" });
+    expect(r).toMatchObject({ ok: false, reason: expect.stringContaining("F-PO-1") });
+    expect(r).not.toMatchObject({ notApplicable: true });
+    expect(state.rpc).not.toHaveBeenCalled();
+    expect(state.guardReads[0]?.filters).toContainEqual(["shipment_id", ["container", "s1"]]);
+  });
+
+  it("caso real: un cliente de OTRO contenedor no bloquea la recepción", async () => {
+    const state = invoiceIo({ ...emitted, issued_at: "2026-10-20" }, [], null, {
+      receipt: { client_markbox: CLIENTE, shipment_id: "container" },
+      prealertas: [{ id: "p", tenant_id: TENANT, client_markbox: CLIENTE, shipment_id: null, sales_order_id: "so-1", deleted_at: null }],
+      consolidationItems: [
+        { id: "ci1", tenant_id: TENANT, shipment_id: "s1", consolidation_id: "k64", created_at: "2026-10-02" },
+        { id: "ci2", tenant_id: TENANT, shipment_id: "s-otro", consolidation_id: "k65", created_at: "2026-10-03" },
+      ],
+      shipments: [
+        { id: "s1", tenant_id: TENANT, client_markbox: CLIENTE, deleted_at: null },
+        { id: "s-otro", tenant_id: TENANT, client_markbox: "DTD-9999", deleted_at: null },
+      ],
+      guardInvoices: [{ id: "i-otro", tenant_id: TENANT, shipment_id: "s-otro", status: "borrador", invoice_code: "F-OTRO", deleted_at: null }],
+    });
+    expect(await autoInvoiceForReceipt({ admin: state.admin, tenantId: TENANT, receiptId: "r" })).toMatchObject({ ok: true, invoiceCode: "F-C1" });
+    expect(state.rpc).toHaveBeenCalledOnce();
+  });
+
+  it("caso real: una factura vieja del mismo cliente en otro contenedor (anterior) no bloquea", async () => {
+    const state = invoiceIo({ ...emitted, issued_at: "2026-10-20" }, [], null, {
+      receipt: { client_markbox: CLIENTE, shipment_id: "container" },
+      prealertas: [{ id: "p", tenant_id: TENANT, client_markbox: CLIENTE, shipment_id: null, sales_order_id: "so-1", deleted_at: null }],
+      consolidationItems: [
+        { id: "ci1", tenant_id: TENANT, shipment_id: "s1", consolidation_id: "k64", created_at: "2026-10-02" },
+        { id: "ci2", tenant_id: TENANT, shipment_id: "s-viejo", consolidation_id: "k63", created_at: "2026-09-01" },
+      ],
+      shipments: [
+        { id: "s1", tenant_id: TENANT, client_markbox: CLIENTE, deleted_at: null },
+        { id: "s-viejo", tenant_id: TENANT, client_markbox: CLIENTE, deleted_at: null },
+      ],
+      guardInvoices: [{ id: "i-vieja", tenant_id: TENANT, shipment_id: "s-viejo", status: "emitida", invoice_code: "F-OLD", deleted_at: null }],
+    });
+    expect(await autoInvoiceForReceipt({ admin: state.admin, tenantId: TENANT, receiptId: "r" })).toMatchObject({ ok: true, invoiceCode: "F-C1" });
+    expect(state.rpc).toHaveBeenCalledOnce();
+  });
+
+  it("usa el shipment previo a la sobrescritura cuando el llamador lo entrega", async () => {
+    const state = invoiceIo({ ...emitted }, [], null, {
+      receipt: { client_markbox: CLIENTE, shipment_id: "container" },
+      prealertas: [{ id: "p", tenant_id: TENANT, client_markbox: CLIENTE, shipment_id: null, sales_order_id: "so-1", deleted_at: null }],
+      consolidationItems: [
+        { id: "ci1", tenant_id: TENANT, shipment_id: "s1", consolidation_id: "k64", created_at: "2026-10-02" },
+      ],
+      shipments: [{ id: "s1", tenant_id: TENANT, client_markbox: CLIENTE, deleted_at: null }],
+      guardInvoices: [{ id: "i-pre", tenant_id: TENANT, shipment_id: "s1", status: "borrador", invoice_code: "F-PO-1", deleted_at: null }],
+    });
+    const r = await autoInvoiceForReceipt({
+      admin: state.admin,
+      tenantId: TENANT,
+      receiptId: "r",
+      previousShipmentId: "s1",
+    });
+    expect(r).toMatchObject({ ok: false, reason: expect.stringContaining("F-PO-1") });
+    expect(state.rpc).not.toHaveBeenCalled();
+    expect(state.guardReads[0]?.filters).toContainEqual(["shipment_id", ["container", "s1"]]);
   });
 
   it("no emite para el comodín DTD-0000 y lo deja como motivo del timeline", async () => {
