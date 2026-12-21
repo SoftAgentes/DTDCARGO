@@ -51,6 +51,8 @@ import {
   type PartirResultado,
 } from "@/lib/studio/medidas-embarque";
 import { estaEnContenedor } from "@/lib/studio/medidas-embarque-queries";
+import { createClientAction } from "@/app/studio/(app)/clientes/actions";
+import type { ClientActionState } from "@/lib/studio/client-types";
 
 /** Estados terminales en los que no se puede cambiar el destino. */
 const TERMINAL_STATUSES: ShipmentStatus[] = ["delivered", "cancelled"];
@@ -639,6 +641,24 @@ export async function reassignShipmentClient(
     for (const ruta of RUTAS_EMBARQUES) revalidatePath(ruta);
   }
   return res;
+}
+
+// ─── Alta rápida de cliente desde «Asignar cliente» (SDD-0725) ─────────────
+
+/**
+ * Crea un cliente para poder asignarle el embarque desde el diálogo de
+ * `AsignarClienteDialog`. Reusa el alta canónica de Clientes: misma validación,
+ * mismo permiso de edición, mismo Shipping Mark automático y misma unicidad.
+ * El formulario rápido no manda email, así que no dispara bienvenida ni
+ * invitación al Portal; eso se hace después desde la ficha.
+ */
+export async function createClientForAssignmentAction(
+  formData: FormData,
+): Promise<ClientActionState> {
+  const supabase = await createClient();
+  const denial = await moduleEditDenial(supabase, "clients");
+  if (denial) return { error: denial };
+  return createClientAction({}, formData);
 }
 
 // ─── Corregir medidas y partir el embarque (SDD-0673) ──────────────────────

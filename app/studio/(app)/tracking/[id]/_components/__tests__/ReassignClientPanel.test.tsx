@@ -10,12 +10,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   preview: vi.fn(),
   reassign: vi.fn(),
+  crear: vi.fn(),
   success: vi.fn(),
   refresh: vi.fn(),
 }));
 vi.mock("../../actions", () => ({
   previewReassignShipmentClient: (...a: unknown[]) => mocks.preview(...a),
   reassignShipmentClient: (...a: unknown[]) => mocks.reassign(...a),
+  createClientForAssignmentAction: (...a: unknown[]) => mocks.crear(...a),
 }));
 vi.mock("@/app/studio/_components/ui/ToastProvider", () => ({
   useToast: () => ({ show: vi.fn(), success: mocks.success, info: vi.fn(), error: vi.fn(), warning: vi.fn(), dismiss: vi.fn() }),
@@ -23,9 +25,22 @@ vi.mock("@/app/studio/_components/ui/ToastProvider", () => ({
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: mocks.refresh }) }));
 // El buscador real habla con el servidor; acá basta con elegir un cliente.
 vi.mock("@/app/studio/_components/ui/ClientCombobox", () => ({
-  ClientCombobox: (props: { id: string; value: string; onSelect: (c: unknown) => void; disabled?: boolean }) => (
+  ClientCombobox: (props: {
+    id: string;
+    value: string;
+    onSelect: (c: unknown) => void;
+    onManualChange?: (text: string) => void;
+    disabled?: boolean;
+  }) => (
     <>
       <input id={props.id} value={props.value} readOnly disabled={props.disabled} />
+      <button
+        type="button"
+        disabled={props.disabled}
+        onClick={() => props.onManualChange?.("Alejandro Pérez")}
+      >
+        Escribir Alejandro Pérez
+      </button>
       <button
         type="button"
         disabled={props.disabled}
@@ -329,5 +344,118 @@ describe("AsignarClienteDialog: el freno del guardado se suelta", () => {
     expect(onClose).toHaveBeenCalledTimes(1);
     await user.click(within(dialogo).getByRole("button", { name: "Cancelar" }));
     expect(onClose).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("AsignarClienteDialog: crear cliente nuevo (SDD-0725)", () => {
+  it("prellena el nombre con lo buscado, crea el cliente y encadena la asignación", async () => {
+    mocks.preview.mockResolvedValue(resultado("preview", { newMarkbox: "DTD-9059" }));
+    mocks.reassign.mockResolvedValue(resultado("reassigned", { newMarkbox: "DTD-9059" }));
+    mocks.crear.mockResolvedValue({
+      ok: true,
+      createdMarkbox: "DTD-9059",
+      createdClient: {
+        id: "cli-nuevo",
+        markbox: "DTD-9059",
+        name: "Alejandro Pérez",
+        rif: "V-12345678",
+        person_id: null,
+      },
+    });
+    const user = userEvent.setup();
+    render(<ReassignClientPanel {...PROPS} sinCliente />);
+    await user.click(screen.getByRole("button", { name: "Asignar cliente" }));
+    const dialogo = screen.getByRole("dialog", { name: "Asignar cliente" });
+
+    await user.click(within(dialogo).getByRole("button", { name: "Escribir Alejandro Pérez" }));
+    await user.click(within(dialogo).getByRole("button", { name: "Crear cliente nuevo" }));
+
+    const nombre = within(dialogo).getByLabelText(/^Nombre/);
+    expect(nombre).toHaveValue("Alejandro Pérez");
+    expect(within(dialogo).getByText(/Se crea sin acceso al Portal/)).toBeInTheDocument();
+    await user.type(within(dialogo).getByLabelText(/^Cédula/), "V-12345678");
+    await user.click(within(dialogo).getByRole("button", { name: "Crear cliente" }));
+
+    await waitFor(() => expect(mocks.crear).toHaveBeenCalledTimes(1));
+    const fd = mocks.crear.mock.calls[0][0] as FormData;
+    expect(fd.get("doc_kind")).toBe("persona");
+    expect(fd.get("name")).toBe("Alejandro Pérez");
+    expect(fd.get("tier")).toBe("regular");
+    expect(fd.get("rif")).toBe("V-12345678");
+    expect(fd.get("email")).toBeNull();
+
+    await waitFor(() => expect(mocks.preview).toHaveBeenCalledWith("shp-1", "cli-nuevo"));
+    await within(dialogo).findByText(/Se pasa de DTD-0000 a DTD-9059/);
+    expect(mocks.success).toHaveBeenCalledWith("Cliente DTD-9059 creado");
+    expect((dialogo.querySelector("#reasignar-cliente") as HTMLInputElement).value).toBe(
+      "DTD-9059 · Alejandro Pérez",
+    );
+
+    await user.click(within(dialogo).getByRole("button", { name: "Guardar" }));
+    await waitFor(() => expect(mocks.reassign).toHaveBeenCalledWith("shp-1", "cli-nuevo", "Cliente identificado"));
+    await waitFor(() =>
+      expect(mocks.success).toHaveBeenCalledWith("Embarque S-2026-0064 asignado a DTD-9059"),
+    );
+  });
+
+  it("pide el nombre antes de llamar al servidor", async () => {
+    const user = userEvent.setup();
+    render(<ReassignClientPanel {...PROPS} sinCliente />);
+    await user.click(screen.getByRole("button", { name: "Asignar cliente" }));
+    const dialogo = screen.getByRole("dialog", { name: "Asignar cliente" });
+    await user.click(within(dialogo).getByRole("button", { name: "Crear cliente nuevo" }));
+    await user.click(within(dialogo).getByRole("button", { name: "Crear cliente" }));
+    expect(await within(dialogo).findByText("Indica el nombre.")).toBeInTheDocument();
+    expect(mocks.crear).not.toHaveBeenCalled();
+    expect(mocks.preview).not.toHaveBeenCalled();
+  });
+
+  it("si el alta falla, se queda en el formulario y «Volver a buscar» conserva el texto", async () => {
+    mocks.crear.mockResolvedValue({ error: "Ya existe un cliente con ese RIF/cédula en este tenant." });
+    const user = userEvent.setup();
+    render(<ReassignClientPanel {...PROPS} sinCliente />);
+    await user.click(screen.getByRole("button", { name: "Asignar cliente" }));
+    const dialogo = screen.getByRole("dialog", { name: "Asignar cliente" });
+    await user.click(within(dialogo).getByRole("button", { name: "Escribir Alejandro Pérez" }));
+    await user.click(within(dialogo).getByRole("button", { name: "Crear cliente nuevo" }));
+    await user.click(within(dialogo).getByRole("button", { name: "Crear cliente" }));
+
+    expect(
+      await within(dialogo).findByText("Ya existe un cliente con ese RIF/cédula en este tenant."),
+    ).toBeInTheDocument();
+    expect(within(dialogo).getByLabelText(/^Nombre/)).toBeInTheDocument();
+    expect(mocks.preview).not.toHaveBeenCalled();
+
+    await user.click(within(dialogo).getByRole("button", { name: "Volver a buscar" }));
+    expect((dialogo.querySelector("#reasignar-cliente") as HTMLInputElement).value).toBe("Alejandro Pérez");
+  });
+
+  it("un doble clic crea una sola vez y la ventana no se cierra mientras crea", async () => {
+    let soltar: (v: unknown) => void = () => {};
+    mocks.crear.mockReturnValue(new Promise((r) => { soltar = r; }));
+    const { AsignarClienteDialog } = await import("../AsignarClienteDialog");
+    const onClose = vi.fn();
+    const user = userEvent.setup();
+    render(
+      <AsignarClienteDialog
+        cola={[{ id: "shp-1", code: "S-1" }, { id: "shp-2", code: "S-2" }]}
+        sinCliente
+        onClose={onClose}
+      />,
+    );
+    const dialogo = screen.getByRole("dialog", { name: "Asignar cliente" });
+    await user.click(within(dialogo).getByRole("button", { name: "Crear cliente nuevo" }));
+    await user.type(within(dialogo).getByLabelText(/^Nombre/), "Alejandro");
+    const crear = within(dialogo).getByRole("button", { name: "Crear cliente" });
+    crear.click();
+    crear.click();
+    await waitFor(() => expect(mocks.crear).toHaveBeenCalledTimes(1));
+    const fondo = dialogo.parentElement as HTMLElement;
+    await user.click(fondo);
+    await user.keyboard("{Escape}");
+    expect(onClose).not.toHaveBeenCalled();
+    soltar({ ok: false, error: "No se pudo crear." });
+    await waitFor(() => expect(within(dialogo).getByRole("button", { name: "Crear cliente" })).toBeEnabled());
+    expect(onClose).not.toHaveBeenCalled();
   });
 });

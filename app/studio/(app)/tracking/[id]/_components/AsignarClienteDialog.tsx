@@ -19,6 +19,12 @@
  * la prop: lo decide la vista previa (`previa.oldMarkbox`). Si otra persona
  * asignó el embarque mientras la cola estaba abierta, la ventana lo dice y pide
  * el motivo escrito. La base repite el candado.
+ *
+ * SDD-0725 · si el cliente es nuevo y no está registrado, el operador lo crea
+ * en la misma ventana con el alta breve (tipo, nombre y documento opcional).
+ * Se reusa `createClientAction`; el cliente creado queda seleccionado y sigue
+ * la vista previa. El alta breve no manda email, así que no invita al Portal:
+ * eso se hace después desde la ficha.
  */
 
 import ejemplos from "./ShipmentExamples.module.css";
@@ -32,16 +38,31 @@ import { useDialogA11y } from "@/app/studio/_components/ui/drawer/useDialogA11y"
 import { useToast } from "@/app/studio/_components/ui/ToastProvider";
 import type { ClientSearchHit } from "@/lib/studio/client-search-action";
 import {
+  DOC_KIND_OPTIONS,
+  type ClientActionState,
+  type ClientDocKind,
+} from "@/lib/studio/client-types";
+import {
   textosAvisos,
   textosBloqueos,
   textosMovidos,
   textosPortal,
   type ReasignarResultado,
 } from "@/lib/studio/reasignar-embarque";
-import { previewReassignShipmentClient, reassignShipmentClient } from "../actions";
+import {
+  createClientForAssignmentAction,
+  previewReassignShipmentClient,
+  reassignShipmentClient,
+} from "../actions";
 import { esSinCliente } from "./sin-cliente";
 
 const MAX_MOTIVO = 1000;
+
+const ESTILO_ERROR_CAMPO = {
+  font: "500 11px/1.3 var(--f-sans)",
+  color: "var(--danger)",
+  margin: "var(--s-1) 0 0",
+};
 
 /** Motivos listos de la asignación rápida. Van a la bitácora tal cual. */
 export const MOTIVOS_ASIGNAR = [
@@ -84,14 +105,30 @@ export function AsignarClienteDialog({
   // React no lo pinta hasta que la acción termina: el ref es lo que frena el
   // segundo guardado y el cierre (fondo, Escape, Cancelar) a mitad de guardar.
   const guardandoRef = useRef(false);
+  // Mismo freno para el alta breve del cliente (SDD-0725): el botón de crear no
+  // puede disparar dos altas ni la ventana cerrarse a mitad de la petición.
+  const altaRef = useRef(false);
+  const [enAlta, setEnAlta] = useState(false);
+  const [altaDocKind, setAltaDocKind] = useState<ClientDocKind>("persona");
+  const [altaNombre, setAltaNombre] = useState("");
+  const [altaDoc, setAltaDoc] = useState("");
+  const [altaError, setAltaError] = useState<string | null>(null);
+  const [altaFieldErrors, setAltaFieldErrors] = useState<
+    NonNullable<ClientActionState["fieldErrors"]>
+  >({});
+  const [altaOcupada, setAltaOcupada] = useState(false);
   const cerrar = () => {
-    if (!guardandoRef.current) onClose();
+    if (!guardandoRef.current && !altaRef.current) onClose();
   };
   const [anuncio, setAnuncio] = useState("");
 
   const embarque = cola[idx];
   const panelRef = useRef<HTMLDivElement>(null);
-  useDialogA11y(panelRef, { onClose: cerrar, pending: cargando || guardando, enabled: true });
+  useDialogA11y(panelRef, {
+    onClose: cerrar,
+    pending: cargando || guardando || altaOcupada,
+    enabled: true,
+  });
 
   // Al pasar al siguiente, el foco vuelve al buscador (el combobox se remonta).
   const primerRender = useRef(true);
@@ -102,6 +139,11 @@ export function AsignarClienteDialog({
     }
     document.getElementById("reasignar-cliente")?.focus();
   }, [idx]);
+
+  // Al abrir el alta breve, el foco va al nombre.
+  useEffect(() => {
+    if (enAlta) document.getElementById("reasignar-nuevo-nombre")?.focus();
+  }, [enAlta]);
 
   const limpiarCliente = () => {
     setQuery("");
@@ -124,6 +166,84 @@ export function AsignarClienteDialog({
         setNoDisponible(res.noDisponible === true);
       }
     });
+  };
+
+  const abrirAlta = () => {
+    setAltaNombre(cliente ? "" : query.trim());
+    if (cliente) {
+      setQuery("");
+      setCliente(null);
+      setPrevia(null);
+      setError(null);
+    }
+    setAltaDoc("");
+    setAltaDocKind("persona");
+    setAltaError(null);
+    setAltaFieldErrors({});
+    setEnAlta(true);
+  };
+
+  const volverABuscar = () => {
+    if (altaRef.current) return;
+    setEnAlta(false);
+    setAltaError(null);
+    setAltaFieldErrors({});
+    setTimeout(() => document.getElementById("reasignar-cliente")?.focus(), 0);
+  };
+
+  /**
+   * Crea el cliente con el alta canónica y lo deja elegido para la vista previa.
+   * Devuelve `{ error }` si falla; el mensaje lo pinta ActionButton vía
+   * `onError` y los errores de campo quedan debajo de cada input.
+   */
+  const crearCliente = async (): Promise<{ error?: string } | void> => {
+    if (altaRef.current) return;
+    const nombre = altaNombre.trim();
+    if (!nombre) {
+      const msg = altaDocKind === "empresa" ? "Indica la razón social." : "Indica el nombre.";
+      setAltaFieldErrors({ name: msg });
+      return { error: msg };
+    }
+    altaRef.current = true;
+    setAltaOcupada(true);
+    setAltaError(null);
+    setAltaFieldErrors({});
+    try {
+      const fd = new FormData();
+      fd.set("doc_kind", altaDocKind);
+      fd.set("name", nombre);
+      fd.set("tier", "regular");
+      const doc = altaDoc.trim();
+      if (doc) fd.set("rif", doc);
+      const res = await createClientForAssignmentAction(fd);
+      if (!res.ok) {
+        if (res.fieldErrors) setAltaFieldErrors(res.fieldErrors);
+        const msg =
+          res.error ??
+          Object.values(res.fieldErrors ?? {}).find((v) => !!v) ??
+          "No se pudo crear el cliente.";
+        return { error: msg };
+      }
+      if (!res.createdClient) {
+        return {
+          error:
+            "El cliente se creó, pero no pudimos seleccionarlo. Búscalo por su nombre o Shipping Mark.",
+        };
+      }
+      const creado = res.createdClient;
+      setEnAlta(false);
+      setAltaNombre("");
+      setAltaDoc("");
+      setAnuncio(`Cliente ${creado.markbox} creado.`);
+      toast.success(`Cliente ${creado.markbox} creado`);
+      elegir(creado);
+      return;
+    } catch {
+      return { error: "No se pudo crear el cliente. Intenta de nuevo." };
+    } finally {
+      altaRef.current = false;
+      setAltaOcupada(false);
+    }
   };
 
   // Rápido solo si la base confirma que el embarque sigue en el comodín. Antes
@@ -233,24 +353,164 @@ export function AsignarClienteDialog({
           </p>
         </div>
 
-        <div>
-          <label className="studio-label" htmlFor="reasignar-cliente">
-            Cliente nuevo
-          </label>
-          <ClientCombobox
-            key={embarque.id}
-            id="reasignar-cliente"
-            value={query}
-            onManualChange={(text) => {
-              setQuery(text);
-              setCliente(null);
-              setPrevia(null);
-              setError(null);
-            }}
-            onSelect={elegir}
-            disabled={noDisponible}
-          />
-        </div>
+        {enAlta ? (
+          <div style={{ display: "grid", gap: "var(--s-3)" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "var(--s-2)", flexWrap: "wrap" }}>
+              <div className="studio-eyebrow">Cliente nuevo</div>
+              <span style={{ font: "500 11.5px/1.4 var(--f-sans)", color: "var(--ink-soft)" }}>
+                Shipping Mark automático
+              </span>
+            </div>
+
+            <div>
+              <span className="studio-label" id="reasignar-nuevo-tipo">
+                Tipo de cliente
+              </span>
+              <div
+                role="group"
+                aria-labelledby="reasignar-nuevo-tipo"
+                style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginTop: 4 }}
+              >
+                {DOC_KIND_OPTIONS.map((opt) => {
+                  const active = altaDocKind === opt.value;
+                  return (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => {
+                        setAltaDocKind(opt.value);
+                        setAltaError(null);
+                        setAltaFieldErrors((fe) => ({ ...fe, rif: undefined }));
+                      }}
+                      disabled={altaOcupada}
+                      className="studio-btn studio-btn-sm"
+                      style={{
+                        justifyContent: "center",
+                        border: `1px solid ${active ? "var(--ink)" : "var(--border)"}`,
+                        background: active ? "color-mix(in srgb, var(--ink) 8%, transparent)" : "var(--bg-surface)",
+                        color: active ? "var(--ink)" : "var(--ink-soft)",
+                        fontWeight: active ? 700 : 500,
+                      }}
+                    >
+                      {opt.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div>
+              <label className="studio-label" htmlFor="reasignar-nuevo-nombre">
+                {altaDocKind === "empresa" ? "Razón social" : "Nombre"}{" "}
+                <span style={{ color: "var(--ink-soft)" }}>*</span>
+              </label>
+              <input
+                id="reasignar-nuevo-nombre"
+                name="nombre-cliente-nuevo"
+                type="text"
+                className="studio-input"
+                value={altaNombre}
+                onChange={(e) => {
+                  setAltaNombre(e.target.value);
+                  setAltaError(null);
+                  setAltaFieldErrors((fe) => ({ ...fe, name: undefined }));
+                }}
+                disabled={altaOcupada}
+                required
+                autoComplete="off"
+                placeholder={altaDocKind === "empresa" ? "Inversiones Demo, C.A." : "Juan Pérez"}
+                aria-invalid={altaFieldErrors.name ? true : undefined}
+                aria-describedby={altaFieldErrors.name ? "reasignar-nuevo-nombre-error" : undefined}
+              />
+              {altaFieldErrors.name && (
+                <p id="reasignar-nuevo-nombre-error" style={ESTILO_ERROR_CAMPO}>
+                  {altaFieldErrors.name}
+                </p>
+              )}
+            </div>
+
+            <div>
+              <label className="studio-label" htmlFor="reasignar-nuevo-doc">
+                {altaDocKind === "empresa" ? "RIF" : "Cédula"}{" "}
+                <span style={{ color: "var(--ink-soft)", fontWeight: 500 }}>(opcional)</span>
+              </label>
+              <input
+                id="reasignar-nuevo-doc"
+                name="documento-cliente-nuevo"
+                type="text"
+                className="studio-input studio-input-mono"
+                value={altaDoc}
+                onChange={(e) => {
+                  setAltaDoc(e.target.value);
+                  setAltaError(null);
+                  setAltaFieldErrors((fe) => ({ ...fe, rif: undefined }));
+                }}
+                disabled={altaOcupada}
+                autoComplete="off"
+                placeholder={altaDocKind === "empresa" ? "J-12345678-9" : "V-12345678"}
+                aria-invalid={altaFieldErrors.rif ? true : undefined}
+                aria-describedby={
+                  altaFieldErrors.rif ? "reasignar-nuevo-doc-error" : "reasignar-nuevo-doc-ayuda"
+                }
+              />
+              {altaFieldErrors.rif && (
+                <p id="reasignar-nuevo-doc-error" style={ESTILO_ERROR_CAMPO}>
+                  {altaFieldErrors.rif}
+                </p>
+              )}
+              {!altaFieldErrors.rif && (
+                <p
+                  id="reasignar-nuevo-doc-ayuda"
+                  style={{ font: "500 11px/1.4 var(--f-sans)", color: "var(--ink-soft)", margin: "4px 0 0" }}
+                >
+                  {altaDocKind === "empresa"
+                    ? "Formato: J-12345678-9 (RIF jurídico o gubernamental)."
+                    : "Formato: V-12345678 (cédula V o E) o P-A1234567 (pasaporte)."}
+                </p>
+              )}
+            </div>
+
+            <p style={{ font: "500 11.5px/1.45 var(--f-sans)", color: "var(--ink-soft)", margin: 0 }}>
+              Se crea sin acceso al Portal; podrás completar sus datos e invitarlo después desde su ficha.
+            </p>
+
+            {altaError && !altaFieldErrors.name && !altaFieldErrors.rif && (
+              <Aviso id="reasignar-alta-error" tono="error" compacto>
+                {altaError}
+              </Aviso>
+            )}
+          </div>
+        ) : (
+          <div>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "var(--s-2)", flexWrap: "wrap", marginBottom: 4 }}>
+              <label className="studio-label" htmlFor="reasignar-cliente" style={{ margin: 0 }}>
+                Cliente nuevo
+              </label>
+              <button
+                type="button"
+                className="studio-btn studio-btn-ghost studio-btn-xs"
+                onClick={abrirAlta}
+                disabled={noDisponible || cargando || guardando}
+              >
+                Crear cliente nuevo
+              </button>
+            </div>
+            <ClientCombobox
+              key={embarque.id}
+              id="reasignar-cliente"
+              value={query}
+              onManualChange={(text) => {
+                setQuery(text);
+                setCliente(null);
+                setPrevia(null);
+                setError(null);
+              }}
+              onSelect={elegir}
+              disabled={noDisponible}
+            />
+          </div>
+        )}
 
         <p
           role="status"
@@ -355,43 +615,79 @@ export function AsignarClienteDialog({
         )}
 
         <div style={{ display: "flex", justifyContent: "space-between", gap: "var(--s-3)", flexWrap: "wrap", alignItems: "center" }}>
-          <button type="button" className="studio-btn studio-btn-ghost studio-btn-sm" onClick={cerrar} disabled={guardando}>
-            {sinCliente && idx > 0 ? "Cerrar" : "Cancelar"}
-          </button>
           <div style={{ display: "flex", gap: "var(--s-2)", flexWrap: "wrap" }}>
-            <ActionButton
-              variant={siguiente ? "ghost" : "primary"}
-              size="sm"
-              idleLabel={rapido || (sinCliente && !previa) ? "Guardar" : previa ? `Pasar a ${previa.newMarkbox}` : "Pasar"}
-              loadingLabel={rapido ? "Guardando…" : "Pasando…"}
-              successLabel={null}
-              disabled={!listo}
-              aria-describedby={descripcion}
-              onAction={async () => {
-                const fallo = await guardar();
-                if (fallo) return fallo;
-                onClose();
-              }}
-              onError={setError}
-            />
-            {siguiente && (
+            <button
+              type="button"
+              className="studio-btn studio-btn-ghost studio-btn-sm"
+              onClick={cerrar}
+              disabled={guardando || altaOcupada}
+            >
+              {sinCliente && idx > 0 ? "Cerrar" : "Cancelar"}
+            </button>
+            {enAlta && (
+              <button
+                type="button"
+                className="studio-btn studio-btn-ghost studio-btn-sm"
+                onClick={volverABuscar}
+                disabled={altaOcupada}
+              >
+                Volver a buscar
+              </button>
+            )}
+          </div>
+          <div style={{ display: "flex", gap: "var(--s-2)", flexWrap: "wrap" }}>
+            {enAlta ? (
               <ActionButton
                 variant="primary"
                 size="sm"
-                idleLabel="Guardar y siguiente"
-                loadingLabel="Guardando…"
+                idleLabel="Crear cliente"
+                loadingLabel="Creando…"
                 successLabel={null}
-                disabled={!listo}
-                aria-describedby={descripcion}
-                onAction={async () => {
-                  const fallo = await guardar();
-                  if (fallo) return fallo;
-                  limpiarCliente();
-                  setAnuncio(`Guardado. Ahora: embarque ${siguiente.code}.`);
-                  setIdx((i) => i + 1);
-                }}
-                onError={setError}
+                aria-describedby={
+                  altaError && !altaFieldErrors.name && !altaFieldErrors.rif
+                    ? "reasignar-alta-error"
+                    : undefined
+                }
+                onAction={crearCliente}
+                onError={setAltaError}
               />
+            ) : (
+              <>
+                <ActionButton
+                  variant={siguiente ? "ghost" : "primary"}
+                  size="sm"
+                  idleLabel={rapido || (sinCliente && !previa) ? "Guardar" : previa ? `Pasar a ${previa.newMarkbox}` : "Pasar"}
+                  loadingLabel={rapido ? "Guardando…" : "Pasando…"}
+                  successLabel={null}
+                  disabled={!listo}
+                  aria-describedby={descripcion}
+                  onAction={async () => {
+                    const fallo = await guardar();
+                    if (fallo) return fallo;
+                    onClose();
+                  }}
+                  onError={setError}
+                />
+                {siguiente && (
+                  <ActionButton
+                    variant="primary"
+                    size="sm"
+                    idleLabel="Guardar y siguiente"
+                    loadingLabel="Guardando…"
+                    successLabel={null}
+                    disabled={!listo}
+                    aria-describedby={descripcion}
+                    onAction={async () => {
+                      const fallo = await guardar();
+                      if (fallo) return fallo;
+                      limpiarCliente();
+                      setAnuncio(`Guardado. Ahora: embarque ${siguiente.code}.`);
+                      setIdx((i) => i + 1);
+                    }}
+                    onError={setError}
+                  />
+                )}
+              </>
             )}
           </div>
         </div>
@@ -402,7 +698,9 @@ export function AsignarClienteDialog({
               : "Es el último sin cliente de la lista."}
           </p>
         )}
-        {razon && <p id="reasignar-final-razon" className="studio-ficha-embarque-carga-nota">{razon}</p>}
+        {!enAlta && razon && (
+          <p id="reasignar-final-razon" className="studio-ficha-embarque-carga-nota">{razon}</p>
+        )}
       </div>
     </div>
   );
