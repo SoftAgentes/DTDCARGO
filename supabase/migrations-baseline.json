@@ -37,6 +37,6 @@
   ],
   "cutoff": 238,
   "pendingBelowCutoff": {
-    "0600_nota_entrega_numeracion": "SDD-0727: migrate-first. Requiere OK nominal de Sam nombrando 0600_nota_entrega_numeracion y el servidor antes de aplicar en producción. Agrega prefijo/relleno configurable de la nota de entrega, cambia next_invoice_code y crea update_invoice_numbering_settings. Mientras no esté aplicada, la app usa NT/4 por defecto y el guardado devuelve error."
+    "0601_nota_entrega_numeracion": "SDD-0728: migrate-first. Requiere OK nominal de Sam nombrando 0601_nota_entrega_numeracion y el servidor antes de aplicar en producción. Agrega prefijo/relleno configurable de la nota de entrega, cambia next_invoice_code y crea update_invoice_numbering_settings. Mientras no esté aplicada, la app usa NT/4 por defecto y el guardado devuelve error."
   }
 }

@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * NumberingSection - sección "Numeración & legal" del admin (SDD-0122, SDD-0727).
+ * NumberingSection - sección "Numeración & legal" del admin (SDD-0122, SDD-0728).
  *
  * 3 tarjetas:
  *   1. Numeración de notas de entrega → editable: prefijo (por defecto NT) y
@@ -135,7 +135,7 @@ export function NumberingSection({ data }: { data: NumberingOverview }) {
   );
 }
 
-// ── Tarjeta de numeración de nota de entrega (SDD-0727) ──────
+// ── Tarjeta de numeración de nota de entrega (SDD-0728) ──────
 function NotaEntregaNumberingCard({ data }: { data: NumberingOverview }) {
   const toast = useToast();
   const [state, formAction, isPending] = useActionState(updateInvoiceNumberingAction, INITIAL);

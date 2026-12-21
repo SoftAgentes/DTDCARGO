@@ -1,7 +1,7 @@
 "use server";
 
 /**
- * Server actions de "Numeración & legal" (SDD-0122, SDD-0727, admin only).
+ * Server actions de "Numeración & legal" (SDD-0122, SDD-0728, admin only).
  *
  * Cubre lo editable: las leyendas legales del pie del documento (texto de pie
  * + T&C) y el prefijo/relleno del correlativo de la nota de entrega. El

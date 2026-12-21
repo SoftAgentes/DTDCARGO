@@ -71,7 +71,7 @@ export function InvoiceDetailClient({
   cobrosVivos = 0,
 }: {
   invoice: Invoice;
-  /** SDD-0727: código visible de la nota de entrega (NT-0016). */
+  /** SDD-0728: código visible de la nota de entrega (NT-0016). */
   codigoVisible?: string;
   /** SDD-0573: los recibos vivos de la factura. Con alguno, no se anula. */
   cobrosVivos?: number;

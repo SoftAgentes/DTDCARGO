@@ -1,5 +1,5 @@
 ---
-sdd: "0727"
+sdd: "0728"
 title: "Nota de entrega: numeración NT sin año, PDF rediseñado e historial de Shipping Mark"
 status: in-progress
 author: "Worker (Sam)"
@@ -11,7 +11,7 @@ related: ["0021", "0122", "0258", "0281", "0297", "0718"]
 confidencialidad: interno
 ---
 
-# SDD-0727 - Nota de entrega: NT sin año, PDF rediseñado e historial de Shipping Mark
+# SDD-0728 - Nota de entrega: NT sin año, PDF rediseñado e historial de Shipping Mark
 
 ## Pedido
 
@@ -24,13 +24,13 @@ Feedback de diseño de Sam el 2026-12-21 sobre `/studio/facturacion/F-2026-0016`
 
 ## Alcance
 
-### Numeración (migración 0600)
+### Numeración (migración 0601)
 
 - `tenants.invoice_code_prefix` (texto, default `NT`, formato `^[A-Z][A-Z0-9]{0,7}$`) e `invoice_code_padding` (smallint 1..6, default 4).
 - `next_invoice_code(p_tenant_id)` devuelve `PREFIJO-NNNN` sin año. El consecutivo busca el mayor número final entre **todos** los `invoice_code` del tenant (incluidos los históricos `F-YYYY-NNNN`) para continuar en `NT-0017` sin reemitir.
 - `update_invoice_numbering_settings(p_prefix, p_padding)`: RPC `security definer`, administrador activo de `auth.uid()` únicamente, valida y actualiza `tenants` + `append_audit_event` en la misma transacción. `authenticated` no escribe `tenants` directo.
 - Las notas históricas no se renombran en la base ni cambian de URL: `F-2026-0016` se muestra como `NT-0016` con la configuración vigente; las nuevas nacen `NT-0017`. Si cambia el prefijo, las ya guardadas conservan su código.
-- Administración › Numeración de documentos permite editar prefijo y relleno y muestra el próximo código. Si la 0600 no está aplicada, la lectura cae al default `NT/4` y el guardado responde error explícito (migrate-first).
+- Administración › Numeración de documentos permite editar prefijo y relleno y muestra el próximo código. Si la 0601 no está aplicada, la lectura cae al default `NT/4` y el guardado responde error explícito (migrate-first).
 
 ### PDF y pantallas
 
@@ -50,11 +50,11 @@ Feedback de diseño de Sam el 2026-12-21 sobre `/studio/facturacion/F-2026-0016`
 ## Datos y privacidad
 
 - La lectura del historial usa la RLS de `client_markbox_history` en Studio; en Portal se lee con admin solo después de resolver el principal y acotado al tenant del principal.
-- No se leen ni escriben filas de producción en esta tarea. La migración 0600 queda declarada como pendiente en `migrations-baseline.json` con sus degradaciones.
+- No se leen ni escriben filas de producción en esta tarea. La migración 0601 queda declarada como pendiente en `migrations-baseline.json` con sus degradaciones.
 
 ## Allowlist exacta
 
-- `supabase/migrations/0600_nota_entrega_numeracion.sql`
+- `supabase/migrations/0601_nota_entrega_numeracion.sql`
 - `supabase/migrations-baseline.json`
 - `supabase/pending-migration-symbol-declarations.json`
 - `lib/studio/invoice-numbering.ts`
@@ -82,7 +82,7 @@ Feedback de diseño de Sam el 2026-12-21 sobre `/studio/facturacion/F-2026-0016`
 - `lib/studio/__tests__/shipping-mark-de-nota.test.ts`
 - `lib/studio/__tests__/nota-entrega-numeracion.migration.test.ts`
 - `app/studio/(app)/facturacion/_components/FacturacionClient.cifras.test.tsx`
-- `docs/specs/0727-nota-entrega-numeracion/spec.md`
+- `docs/specs/0728-nota-entrega-numeracion/spec.md`
 - `docs/specs/README.md`
 - `.agents/handoffs/facturacion-nota-entrega-1221.md`
 
@@ -98,4 +98,4 @@ Feedback de diseño de Sam el 2026-12-21 sobre `/studio/facturacion/F-2026-0016`
 
 - Renombrar las pantallas del Portal, correos, asientos y módulos que aún dicen «factura»; la tabla `invoices` y la ruta `/studio/facturacion` se conservan.
 - Fusionar los códigos de Shipping Mark de las tres migraciones (JJJ/8/9).
-- Aplicar la 0600 en producción: requiere OK nominal y el runbook de migraciones.
+- Aplicar la 0601 en producción: requiere OK nominal y el runbook de migraciones.

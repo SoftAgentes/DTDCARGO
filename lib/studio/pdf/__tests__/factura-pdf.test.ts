@@ -379,7 +379,7 @@ describe("lineasDeEmisor · la identidad fiscal del emisor (SDD-0297)", () => {
   });
 });
 
-describe("SDD-0727 · nota de entrega", () => {
+describe("SDD-0728 · nota de entrega", () => {
   it("muestra el logo oficial arriba y no imprime RIF, razón social ni datos fiscales del cliente", () => {
     const emisor: FacturaPdfEmisor = {
       tradeName: "DTD Cargo",

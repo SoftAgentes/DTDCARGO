@@ -1,13 +1,13 @@
 // @vitest-environment node
 /**
- * SDD-0727 · La plantilla nueva de la nota de entrega se renderiza a PDF de
+ * SDD-0728 · La plantilla nueva de la nota de entrega se renderiza a PDF de
  * verdad, con el logo oficial leído de `public/brand/`.
  */
 import { describe, expect, it } from "vitest";
 import { renderToBuffer } from "@react-pdf/renderer";
 import { FacturaDocument } from "../factura-pdf";
 
-describe("SDD-0727 · PDF de la nota de entrega", () => {
+describe("SDD-0728 · PDF de la nota de entrega", () => {
   it("renderiza sin error con el logo oficial y el historial de Shipping Mark", async () => {
     const doc = FacturaDocument({
       invoice: {

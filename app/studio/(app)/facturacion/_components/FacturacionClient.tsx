@@ -65,7 +65,7 @@ export function FacturacionClient({
   fiscalModuleEnabled?: boolean;
   defaultIvaMode?: InvoiceIvaMode;
   ivaRateGeneral?: number;
-  /** SDD-0727: prefijo y relleno para mostrar el código de nota de entrega. */
+  /** SDD-0728: prefijo y relleno para mostrar el código de nota de entrega. */
   numbering?: InvoiceNumberingConfig;
 }) {
   const router = useRouter();

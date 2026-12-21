@@ -1,4 +1,4 @@
--- 0600_nota_entrega_numeracion.sql
+-- 0601_nota_entrega_numeracion.sql
 -- Nota de entrega: correlativo NT sin año, con prefijo y relleno configurables
 -- por empresa. La factura fiscal no desaparece del modelo (invoices sigue
 -- siendo la tabla); lo que cambia es el correlativo y la presentación del
@@ -40,7 +40,7 @@ begin
   if to_regprocedure(
     'public.append_audit_event(uuid,text,uuid,text,uuid,text,text,text,text,jsonb,jsonb,jsonb,text,integer,text)'
   ) is null then
-    raise exception '0600 requiere append_audit_event de Corte B1';
+    raise exception '0601 requiere append_audit_event de Corte B1';
   end if;
 end
 $preflight$;
@@ -84,7 +84,7 @@ end;
 $function$;
 
 comment on function public.next_invoice_code(uuid) is
-  'SDD-0727: próximo código de nota de entrega (prefijo configurable + correlativo sin año; relleno configurable).';
+  'SDD-0728: próximo código de nota de entrega (prefijo configurable + correlativo sin año; relleno configurable).';
 
 -- Guardado de la configuración de numeración. Admin-only, con auditoría en la
 -- misma transacción. No acepta tenant desde el navegador: lo deriva de la
@@ -177,4 +177,4 @@ grant execute on function public.update_invoice_numbering_settings(text, smallin
   to authenticated, service_role;
 
 comment on function public.update_invoice_numbering_settings(text, smallint) is
-  'SDD-0727: guarda el prefijo y el relleno del correlativo de nota de entrega del tenant del admin de sesión, con auditoría atómica.';
+  'SDD-0728: guarda el prefijo y el relleno del correlativo de nota de entrega del tenant del admin de sesión, con auditoría atómica.';

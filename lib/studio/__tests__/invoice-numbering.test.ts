@@ -8,7 +8,7 @@ import {
   validateInvoiceNumberingInput,
 } from "../invoice-numbering";
 
-describe("SDD-0727 · numeración de nota de entrega", () => {
+describe("SDD-0728 · numeración de nota de entrega", () => {
   it("el default es NT con 4 dígitos; no lleva año", () => {
     expect(DEFAULT_INVOICE_NUMBERING).toEqual({ prefix: "NT", padding: 4 });
     expect(formatearCodigoNotaEntrega(16)).toBe("NT-0016");

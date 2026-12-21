@@ -20,7 +20,7 @@
  * en Vitest y son la fuente única de lo que dice el documento. El componente
  * sólo los pinta. Mismo reparto que `buildPayslipLines` en SDD-0117.
  *
- * ## SDD-0727 · Nota de entrega, no factura fiscal
+ * ## SDD-0728 · Nota de entrega, no factura fiscal
  *
  * El documento que sale de Facturación es una nota de entrega: lleva el logo
  * oficial de DTD Cargo arriba, el título «Nota de entrega» y el código NT sin
@@ -73,9 +73,9 @@ export type FacturaPdfInput = {
   clientFiscalAddress?: string | null;
   /** Shipping Mark sellado en la nota / que tiene la caja (`DTD-NNNN`). */
   clientMarkbox: string | null;
-  /** SDD-0727: Shipping Mark vigente del cliente en su ficha (el que debería usar). */
+  /** SDD-0728: Shipping Mark vigente del cliente en su ficha (el que debería usar). */
   clientMarkboxActual?: string | null;
-  /** SDD-0727: códigos anteriores del cliente, para el historial junto al Shipping Mark. */
+  /** SDD-0728: códigos anteriores del cliente, para el historial junto al Shipping Mark. */
   clientMarkboxHistorial?: string[];
   shipmentCode: string | null;
   currency: string;

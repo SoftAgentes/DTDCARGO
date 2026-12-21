@@ -3,7 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { dobleSupabase } from "./privacidad-cn-double";
 import { markboxCoincide, shippingMarkDeNota } from "../markbox-history-queries";
 
-describe("SDD-0727 · Shipping Mark de la nota de entrega", () => {
+describe("SDD-0728 · Shipping Mark de la nota de entrega", () => {
   it("resuelve el cliente por el código de la caja y trae su historial", async () => {
     const { client } = dobleSupabase({
       tablas: {

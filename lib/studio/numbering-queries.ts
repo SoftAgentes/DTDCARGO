@@ -1,5 +1,5 @@
 /**
- * Numeración & legal (SDD-0122, SDD-0727) - queries server-side.
+ * Numeración & legal (SDD-0122, SDD-0728) - queries server-side.
  *
  * `getNumberingOverview(supabase)` arma la sección: formatos de correlativo
  * (con "próximo" en vivo solo para Notas de entrega/Estimados vía RPCs
@@ -37,7 +37,7 @@ type TenantsNumberingRow = {
 
 /**
  * Configuración de numeración de la nota de entrega de un tenant. Tolera que
- * la migración 0600 todavía no esté aplicada: devuelve el default (NT, 4).
+ * la migración 0601 todavía no esté aplicada: devuelve el default (NT, 4).
  */
 export async function getInvoiceNumberingForTenant(
   supabase: SupabaseClient,
@@ -87,7 +87,7 @@ export async function getNumberingOverview(
 
   // Previews en vivo (seguros: SELECT max+1, no consumen correlativo) +
   // leyendas del tenant + configuración de numeración, en paralelo. La lectura
-  // de las columnas nuevas va aparte para que un 0600 pendiente no tumbe las
+  // de las columnas nuevas va aparte para que un 0601 pendiente no tumbe las
   // leyendas ni el preview.
   const [invoiceRes, quoteRes, tenantRes, numberingRes] = await Promise.all([
     supabase.rpc("next_invoice_code", { p_tenant_id: tenantId }),

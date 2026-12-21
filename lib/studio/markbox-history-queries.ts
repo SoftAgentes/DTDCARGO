@@ -14,7 +14,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { MarkboxHistoryEntry } from "./markbox-history-types";
 
-/** Resumen del Shipping Mark de una nota de entrega (SDD-0727). */
+/** Resumen del Shipping Mark de una nota de entrega (SDD-0728). */
 export type ShippingMarkDeNota = {
   /** El Shipping Mark con el que llegó la caja / quedó sellado en la nota. */
   caja: string;

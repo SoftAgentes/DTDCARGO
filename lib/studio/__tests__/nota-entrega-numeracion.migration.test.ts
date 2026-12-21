@@ -1,6 +1,6 @@
 // @vitest-environment node
 /**
- * SDD-0727 · La 0600 real sobre PostgreSQL embebido.
+ * SDD-0728 · La 0601 real sobre PostgreSQL embebido.
  *
  * Prueba el correlativo sin año que continúa desde los F-AAAA-NNNN históricos,
  * el prefijo/relleno configurable y la RPC admin-only con su validación.
@@ -13,7 +13,7 @@ import { describe, expect, it } from "vitest";
 import { pgliteLimpio } from "@/vitest/pglite-limpio";
 
 const sql = readFileSync(
-  path.join(process.cwd(), "supabase/migrations/0600_nota_entrega_numeracion.sql"),
+  path.join(process.cwd(), "supabase/migrations/0601_nota_entrega_numeracion.sql"),
   "utf8",
 );
 
@@ -74,7 +74,7 @@ async function base(): Promise<PGlite> {
   return db;
 }
 
-describe("SDD-0727 · migración 0600", () => {
+describe("SDD-0728 · migración 0601", () => {
   it("sigue el correlativo desde los F históricos, sin año, con NT y 4 dígitos por defecto", async () => {
     const db = await base();
     try {

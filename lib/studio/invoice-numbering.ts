@@ -1,5 +1,5 @@
 /**
- * SDD-0727 · Numeración de la nota de entrega.
+ * SDD-0728 · Numeración de la nota de entrega.
  *
  * El documento que emite Facturación no es una factura fiscal: es una nota de
  * entrega. Su correlativo deja de llevar el año y usa un prefijo configurable
