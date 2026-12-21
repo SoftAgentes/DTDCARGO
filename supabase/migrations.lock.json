@@ -3834,6 +3834,15 @@
         "fecha": "2026-12-21",
         "forma": "exacta"
       }
+    },
+    "0600_catalogo_items_qbo": {
+      "sha256": "5d32082a9f67b932dda9a408e73ec62b97fe0c65ca8704968765eb25adca93f5",
+      "md5": "3768f06401918a3985707c7f545c1e16",
+      "bytes": 4100,
+      "ledger": {
+        "fecha": "2026-12-21",
+        "forma": "exacta"
+      }
     }
   }
 }

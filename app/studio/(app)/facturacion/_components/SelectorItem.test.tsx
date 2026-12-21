@@ -1,21 +1,29 @@
 import { useState } from "react";
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { DraftInvoiceLine } from "@/lib/studio/invoice-types";
 import { SelectorItem } from "./SelectorItem";
 
 const crear = vi.hoisted(() => vi.fn());
+const leer = vi.hoisted(() => vi.fn());
 vi.mock("../catalogo-actions", () => ({
-  leerCatalogo: async () => ({ ok: true, dato: [] }),
+  leerCatalogo: (...args: unknown[]) => leer(...args),
   cuentasDeVenta: async () => ({ ok: true, dato: [{ id: "00000000-0000-4000-8000-000000000010", code: "4.1", name: "Servicios" }] }),
   crearItemVenta: crear,
 }));
 
 afterEach(cleanup);
+beforeEach(() => {
+  crear.mockReset();
+  leer.mockReset();
+  leer.mockResolvedValue({ ok: true, dato: [] });
+});
 
-function Editor({ enviar }: { enviar: () => void }) {
-  const [linea, cambiar] = useState<DraftInvoiceLine>({ desc: "", qty: "3.5", unitPrice: "", shipmentCode: "ENV-1" });
+function Editor({ enviar, inicial }: { enviar: () => void; inicial?: DraftInvoiceLine }) {
+  const [linea, cambiar] = useState<DraftInvoiceLine>(
+    inicial ?? { desc: "", qty: "3.5", unitPrice: "", shipmentCode: "ENV-1" },
+  );
   return <form onSubmit={e => { e.preventDefault(); enviar(); }}>
     <SelectorItem linea={linea} moneda="USD" etiqueta="Ítem" bloqueado={false} elegir={patch => cambiar({ ...linea, ...patch })} />
     <output>{JSON.stringify(linea)}</output>
@@ -51,4 +59,39 @@ it("crea desde la línea, protege el documento y conserva el embarque y la canti
     shipmentCode: "ENV-1", unitPrice: "25", unit: "m³",
   });
   expect(enviar).not.toHaveBeenCalled();
+});
+
+it("SDD-0727: el selector solo pide ítems vendibles/activos y enlaza a Administrar catálogo", async () => {
+  const user = userEvent.setup();
+  leer.mockResolvedValueOnce({ ok: true, dato: [{
+    id: "00000000-0000-4000-8000-000000000001", code: "DDP", name: "Flete DDP", price: 100,
+    currency: "USD", kind: "Flete", unit: "m³", tramos: [{ desde: 3, precio: 35 }],
+  }] });
+  render(<Editor enviar={vi.fn()} />);
+  await user.click(screen.getByLabelText("Ítem"));
+  expect(await screen.findByRole("button", { name: /DDP · Flete DDP/ })).toBeInTheDocument();
+  // La lectura del selector no pide ids históricos: el servidor excluye inactivos/no vendibles.
+  expect(leer).toHaveBeenCalledWith("USD");
+  const enlace = screen.getByRole("link", { name: "Administrar catálogo" });
+  expect(enlace).toHaveAttribute("href", "/studio/inventario/catalogo");
+});
+
+it("SDD-0726/0727: al elegir otro ítem reinicia precioManual y conserva tarifa y embarque", async () => {
+  const user = userEvent.setup();
+  leer.mockResolvedValueOnce({ ok: true, dato: [{
+    id: "00000000-0000-4000-8000-000000000001", code: "DDP", name: "Flete DDP", price: 100,
+    currency: "USD", kind: "Flete", unit: "m³", tramos: [{ desde: 3, precio: 35 }],
+  }] });
+  render(<Editor enviar={vi.fn()} inicial={{
+    desc: "Ítem anterior", qty: "2", unitPrice: "99", precioManual: true,
+    itemId: "00000000-0000-4000-8000-000000000009", unit: "m³", shipmentCode: "ENV-1",
+  }} />);
+  await user.click(screen.getByLabelText("Ítem"));
+  await user.click(await screen.findByRole("button", { name: /DDP · Flete DDP/ }));
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(JSON.parse(screen.getByRole("status").textContent!)).toMatchObject({
+    desc: "Flete DDP", itemId: "00000000-0000-4000-8000-000000000001", qty: "2", unit: "m³",
+    unitPrice: "100", precioManual: false, shipmentCode: "ENV-1",
+    tarifaVolumen: { base: 100, tramos: [{ desde: 3, precio: 35 }] },
+  });
 });
