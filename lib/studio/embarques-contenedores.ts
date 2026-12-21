@@ -146,6 +146,51 @@ export type MontosDeContenedores =
   | { estado: "lista"; porEmbarque: Record<string, MontoAcumulado> }
   | { estado: "no_disponible" };
 
+/**
+ * SDD-0729 · Precio ESTIMADO de un embarque que todavía no tiene factura ni
+ * pre-orden. No es un monto facturado ni un balance: se calcula con la tarifa
+ * del cliente (si tiene) o con el precio público, pasando el CBM y el peso por
+ * `calcularEnvioLCL`. Viaja en una prop separada de `montos`, sólo para quien
+ * ve Facturación en el Studio.
+ *
+ * Origen honesto de la tarifa usada:
+ *  - `cliente`: tarifa propia, precio pactado o descuento de su lista.
+ *  - `publico`: tarifa pública de `/tarifas` (`public_cbm_rate`).
+ *  - `casa`: tarifa de la lista de la casa (sólo si se usara como camino
+ *    propio; hoy el precio público se alinea con `/tarifas` y no la usa).
+ *  - `configuracion`: respaldo de `CONFIG` de `lib/calculadora.ts` (el mismo
+ *    fallback de `/tarifas` cuando falta la tarifa pública) o la constante
+ *    pública del consolidado.
+ */
+export type OrigenPrecioEstimado = "cliente" | "publico" | "casa" | "configuracion";
+
+export type EstimadoDeEmbarque = {
+  /** Total estimado en USD. */
+  montoUsd: number;
+  /** De dónde salió la tarifa usada (ver `OrigenPrecioEstimado`). */
+  origen: OrigenPrecioEstimado;
+  /** `true` si el embarque no tenía peso cargado: el monto no incluye recargo por densidad. */
+  sinPeso?: boolean;
+};
+
+/**
+ * SDD-0729 · Lo que la página le pasa a la vista SOLO si la persona ve
+ * Facturación. `porEmbarque` trae únicamente embarques sin factura ni
+ * pre-orden. `no_disponible` = la estimación no se pudo preparar.
+ */
+export type EstimadosDeContenedores =
+  | { estado: "lista"; porEmbarque: Record<string, EstimadoDeEmbarque> }
+  | { estado: "no_disponible" };
+
+/** SDD-0729: estimado sumado de unos embarques (cliente, contenedor). */
+export type EstimadoAcumulado = {
+  /** Cuántos embarques sin factura aportaron estimado. */
+  cantidad: number;
+  montoUsd: number;
+  /** Cuántos de esos embarques no tienen peso cargado. */
+  sinPeso: number;
+};
+
 /** Una factura tal como la necesita la suma (sin cliente, sin líneas). */
 export type FacturaDeEmbarque = {
   /** SDD-0690: para el enlace y para emitir la pre-orden. */
@@ -228,6 +273,31 @@ export function sumarMontos(
     t.documentos.push(...(m.documentos ?? []));
   }
   return t;
+}
+
+/**
+ * SDD-0729 · Suma los estimados de unos embarques. Los embarques que ya tienen
+ * factura o pre-orden (fila viva en `invoices`) se saltan siempre: el monto
+ * real manda y el estimado no se suma ni se muestra encima.
+ */
+export function sumarEstimados(
+  filas: readonly Pick<ShipmentListRow, "id">[],
+  porEmbarque: Readonly<Record<string, EstimadoDeEmbarque>> | undefined,
+  montos: Readonly<Record<string, MontoAcumulado>> | undefined,
+): EstimadoAcumulado {
+  let cantidad = 0;
+  let montoUsd = 0;
+  let sinPeso = 0;
+  if (!porEmbarque) return { cantidad, montoUsd, sinPeso };
+  for (const r of filas) {
+    if ((montos?.[r.id]?.facturas ?? 0) > 0) continue;
+    const e = porEmbarque[r.id];
+    if (!e || !Number.isFinite(e.montoUsd) || e.montoUsd <= 0) continue;
+    cantidad += 1;
+    montoUsd = redondear(montoUsd + e.montoUsd);
+    if (e.sinPeso) sinPeso += 1;
+  }
+  return { cantidad, montoUsd, sinPeso };
 }
 
 export type TipoContenedor = "fcl" | "consolidado";

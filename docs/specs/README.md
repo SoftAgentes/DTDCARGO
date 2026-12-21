@@ -34,7 +34,7 @@ feat(DTD-0001): scaffold inicial Next.js + branding
 ```
 
 <!-- AUTO-INDEX:START (generado por scripts/build-docs-index.mjs · no editar a mano) -->
-### Índice de specs (generado · 709 specs)
+### Índice de specs (generado · 710 specs)
 
 | # | Spec | Estado | Conf. |
 |---|---|---|---|
@@ -747,6 +747,7 @@ feat(DTD-0001): scaffold inicial Next.js + branding
 | 0726 | Precio editable por carga al facturar | in-progress | interno |
 | 0727 | Catálogo de productos y servicios completo en Inventario (mod… | draft | interno |
 | 0728 | Nota de entrega: numeración NT sin año, PDF rediseñado e hist… | in-progress | interno |
+| 0729 | Embarques: precio público estimado cuando no hay factura ni p… | in-progress | interno |
 
 > **Huecos en el correlativo:** 0022, 0023, 0027, 0028, 0037, 0112, 0190, 0301, 0435, 0445, 0446, 0447, 0483, 0575, 0578, 0670, 0691, 0692, 0717 — código sin spec o renumerado, auditar caso por caso.
 <!-- AUTO-INDEX:END -->
