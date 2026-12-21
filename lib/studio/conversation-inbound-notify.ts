@@ -9,8 +9,9 @@
  *   - Hilo sin asignar PERO el cliente tiene `advisor_id` → se AUTO-ASIGNA el hilo a
  *     ese asesor (SDD-0148 #2, reusa la relación existente) y el aviso va a él.
  *   - Sin asignar y sin asesor del cliente → broadcast a los admins del tenant.
- * (La señal in-app es el badge del topbar `ConversationsIndicator`, siempre a la
- * vista — por eso acá no escribimos la campanita; push queda para Fase 2.)
+ * (El badge del topbar `ConversationsIndicator` se retiró (SDD-0724): la señal
+ * in-app de no-leídas vive ahora solo en la bandeja de Conversaciones — por eso
+ * acá no escribimos la campanita; push queda para Fase 2.)
  *
  * Anti-spam (sin migración): notifica SOLO cuando `unread_count == 1` tras el post
  * — la PRIMERA actividad de una tanda no leída. Si ya había pendientes, el equipo
