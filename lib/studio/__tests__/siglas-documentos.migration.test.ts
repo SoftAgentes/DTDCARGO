@@ -1,6 +1,6 @@
 // @vitest-environment node
 /**
- * SDD-0733 · La 0602 real sobre PostgreSQL embebido.
+ * SDD-0733 · La 0603 real sobre PostgreSQL embebido.
  *
  * Prueba el mapa aprobado de siglas por tipo, el correlativo independiente por
  * tipo y tenant, la inmutabilidad de los códigos emitidos, la exclusión de
@@ -14,7 +14,7 @@ import { describe, expect, it } from "vitest";
 import { pgliteLimpio } from "@/vitest/pglite-limpio";
 
 const sql = readFileSync(
-  path.join(process.cwd(), "supabase/migrations/0602_siglas_por_tipo_documento.sql"),
+  path.join(process.cwd(), "supabase/migrations/0603_siglas_por_tipo_documento.sql"),
   "utf8",
 );
 
@@ -165,7 +165,7 @@ async function next(db: PGlite, fn: string, tenant: string): Promise<string> {
   return r.rows[0].code;
 }
 
-describe("SDD-0733 · migración 0602", () => {
+describe("SDD-0733 · migración 0603", () => {
   it("usa el mapa aprobado por tipo, sin año, tras los históricos y sin contar demos", async () => {
     const db = await base();
     try {

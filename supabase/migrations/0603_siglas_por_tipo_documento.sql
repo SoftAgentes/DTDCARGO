@@ -1,4 +1,4 @@
--- 0602_siglas_por_tipo_documento.sql
+-- 0603_siglas_por_tipo_documento.sql
 -- SDD-0733 · Siglas por tipo de documento (generaliza la 0601 / SDD-0728).
 --
 -- Cada tipo de documento implementado tiene su sigla (prefijo) y relleno de
@@ -38,11 +38,11 @@ begin
   if to_regprocedure(
     'public.append_audit_event(uuid,text,uuid,text,uuid,text,text,text,text,jsonb,jsonb,jsonb,text,integer,text)'
   ) is null then
-    raise exception '0602 requiere append_audit_event de Corte B1';
+    raise exception '0603 requiere append_audit_event de Corte B1';
   end if;
 
   if to_regprocedure('public.get_user_tenant_id()') is null then
-    raise exception '0602 requiere get_user_tenant_id() (0001)';
+    raise exception '0603 requiere get_user_tenant_id() (0001)';
   end if;
 
   if not exists (
@@ -54,7 +54,7 @@ begin
     where attrelid = 'public.tenants'::regclass
       and attname = 'invoice_code_padding' and not attisdropped
   ) then
-    raise exception '0602 requiere la 0601 (tenants.invoice_code_prefix/padding)';
+    raise exception '0603 requiere la 0601 (tenants.invoice_code_prefix/padding)';
   end if;
 
   if to_regclass('public.quotes') is null
@@ -64,7 +64,7 @@ begin
      or to_regclass('public.purchase_orders') is null
      or to_regclass('public.payment_receipts') is null
      or to_regclass('public.supplier_payments') is null then
-    raise exception '0602 requiere las tablas de documentos del modelo actual';
+    raise exception '0603 requiere las tablas de documentos del modelo actual';
   end if;
 end
 $preflight$;

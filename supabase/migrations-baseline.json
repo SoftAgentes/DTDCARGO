@@ -37,6 +37,6 @@
   ],
   "cutoff": 238,
   "pendingBelowCutoff": {
-    "0602_siglas_por_tipo_documento": "PENDIENTE DE APLICAR - SDD-0733. Generaliza la numeración por tipo de documento (PR, OR, OD, NT, OC, RC, OP) con sigla y relleno configurables por empresa, sin año y con históricos inmutables. Requiere 0601 aplicada. Migrate-first: la app cae a los valores por defecto del mapa aprobado y el guardado en Ajustes responde error explícito mientras no esté aplicada. Requiere OK nominal de Sam nombrando 0602_siglas_por_tipo_documento y el servidor antes de aplicar en producción con docs/runbooks/aplicar-migraciones-prod.md; recargar PostgREST, retirar la espera y sellar después de comprobar la aplicación."
+    "0603_siglas_por_tipo_documento": "PENDIENTE DE APLICAR - SDD-0733. Generaliza la numeración por tipo de documento (PR, OR, OD, NT, OC, RC, OP) con sigla y relleno configurables por empresa, sin año y con históricos inmutables. Requiere 0601 aplicada. Migrate-first: la app cae a los valores por defecto del mapa aprobado y el guardado en Ajustes responde error explícito mientras no esté aplicada. Requiere OK nominal de Sam nombrando 0603_siglas_por_tipo_documento y el servidor antes de aplicar en producción con docs/runbooks/aplicar-migraciones-prod.md; recargar PostgREST, retirar la espera y sellar después de comprobar la aplicación."
   }
 }

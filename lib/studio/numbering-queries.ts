@@ -4,7 +4,7 @@
  * `getNumberingOverview(supabase)` arma la sección: configuración y próximo
  * código de cada tipo de documento implementado (previews seguros: las RPC
  * `next_*` son SELECT max+1 y no consumen), correlativos fijos y leyendas
- * legales. Si la tabla `tenant_document_numbering` todavía no existe (0602 en
+ * legales. Si la tabla `tenant_document_numbering` todavía no existe (0603 en
  * espera), cae a los valores por defecto del mapa aprobado.
  */
 

@@ -43,7 +43,7 @@ cambia.
 
 ## Alcance
 
-### Modelo mínimo y migración 0602 (en espera, NO aplicada)
+### Modelo mínimo y migración 0603 (en espera, NO aplicada)
 
 - Nueva tabla `public.tenant_document_numbering` con
   `(tenant_id, doc_type, prefix, padding, created_at, updated_at)`, PK
@@ -51,7 +51,7 @@ cambia.
   `prefix` con formato `^[A-Z][A-Z0-9]{0,7}$` y `padding` entre 1 y 6.
   RLS: `SELECT` para miembros del tenant (`get_user_tenant_id()`); escritura
   solo por RPC `security definer`. `authenticated` no escribe la tabla directo.
-- La migración `0602_siglas_por_tipo_documento.sql` migra la configuración
+- La migración `0603_siglas_por_tipo_documento.sql` migra la configuración
   vigente de `tenants.invoice_code_prefix/padding` al tipo `invoice` (preserva
   el prefijo/relleno que cada tenant ya tuviera; default `NT`/4) y mantiene
   ambas columnas sincronizadas para compatibilidad con la app anterior.
@@ -79,13 +79,13 @@ cambia.
   (`document_numbering_updated`).
 - `update_invoice_numbering_settings(p_tenant_id, p_prefix, p_padding)` se
   conserva como wrapper compatible de SDD-0728 sobre el tipo `invoice`.
-- **Migrate-first:** la 0602 queda declarada en espera en
+- **Migrate-first:** la 0603 queda declarada en espera en
   `supabase/migrations-baseline.json > pendingBelowCutoff`, sin sellar y sin
   aplicar a producción. Mientras no esté aplicada, la app lee los defaults del
   mapa aprobado y el guardado responde error explícito; el código no depende de
   la tabla para renderizar. Las degradaciones están declaradas en
   `supabase/pending-migration-symbol-declarations.json`.
-- Requiere OK nominal de Sam nombrando `0602_siglas_por_tipo_documento` y el
+- Requiere OK nominal de Sam nombrando `0603_siglas_por_tipo_documento` y el
   servidor antes de aplicar con `docs/runbooks/aplicar-migraciones-prod.md`;
   después recargar PostgREST, retirar la espera y sellar.
 
@@ -147,11 +147,11 @@ cambia.
 - No se leen ni escriben filas de negocio de producción ni datos personales en
   esta tarea. Las pruebas de migración usan PostgreSQL embebido (PGlite) con
   datos sintéticos.
-- La 0602 NO se aplica: queda en espera con OK nominal pendiente de Sam.
+- La 0603 NO se aplica: queda en espera con OK nominal pendiente de Sam.
 
 ## Allowlist exacta
 
-- `supabase/migrations/0602_siglas_por_tipo_documento.sql`
+- `supabase/migrations/0603_siglas_por_tipo_documento.sql`
 - `supabase/migrations-baseline.json`
 - `supabase/pending-migration-symbol-declarations.json`
 - `supabase/tests/0467_cobro_factura_atomico.test.sql`
@@ -201,7 +201,7 @@ cambia.
 5. Las pantallas de Ajustes muestran y guardan la configuración por tipo;
    detalle, listados, PDF Studio y Portal muestran el código persistido;
    búsqueda y validación de recibos aceptan ambos formatos donde aplica.
-6. Pruebas focales (`document-numbering`, migración 0602 en PGlite, action de
+6. Pruebas focales (`document-numbering`, migración 0603 en PGlite, action de
    Ajustes y pruebas relacionadas), ESLint y `tsc --noEmit` de lo tocado,
    `docs:check` y `sdd:check` pasan; migración creada en espera sin aplicar.
 
@@ -213,5 +213,5 @@ cambia.
 - Renombrar `supplier_bills.bill_code` (`CXP-AAAA-NNNN`) o los códigos de
   recepción de bodega (`WR-AAAA-NNNN`, `SIN-CODIGO-NNNN`), embarques (`S-AAAA-NNNN`)
   o rutas (`R-AAAA-NNNN`): no están en el mapa aprobado.
-- Retirar la espera o sellar la 0602: requiere aplicarla en producción con OK
+- Retirar la espera o sellar la 0603: requiere aplicarla en producción con OK
   nominal de Sam y el runbook de migraciones.
