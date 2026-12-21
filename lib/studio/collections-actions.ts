@@ -356,38 +356,51 @@ export async function registerUnidentifiedPaymentFor(
   if (!link?.tenant_id) return { error: "No se pudo resolver el tenant." };
   const tenantId = link.tenant_id;
 
-  const { data: codeData, error: codeErr } = await supabase.rpc(
-    "next_receipt_code",
-    { p_tenant_id: tenantId },
-  );
-  if (codeErr || !codeData) {
-    return { error: "No se pudo generar el código del recibo." };
-  }
-  const receiptCode = String(codeData);
+  // SDD-0733 · next_receipt_code calcula max+1 sin lock entre llamadas. El
+  // unique (tenant_id, receipt_code) evita duplicados; si dos altas concurrentes
+  // piden el mismo número, la segunda choca con 23505 y reintenta con el
+  // siguiente correlativo (máximo 3 intentos), igual que SDD-0728.
+  let receiptCode = "";
+  let insertedReceipt: { id: string } | null = null;
+  let insErr: { message?: string; code?: string } | null = null;
+  for (let intento = 0; intento < 3; intento += 1) {
+    const { data: codeData, error: codeErr } = await supabase.rpc(
+      "next_receipt_code",
+      { p_tenant_id: tenantId },
+    );
+    if (codeErr || !codeData) {
+      return { error: "No se pudo generar el código del recibo." };
+    }
+    receiptCode = String(codeData);
 
-  // Recibo sin factura: invoice_id NULL ⇔ application_status='recibido_sin_ref'
-  // (CHECK payment_receipts_sinref_invoice_check, 0122). Snapshots NULL.
-  const { data: insertedReceipt, error: insErr } = await supabase
-    .from("payment_receipts")
-    .insert({
-      tenant_id: tenantId,
-      receipt_code: receiptCode,
-      invoice_id: null,
-      client_markbox: null,
-      client_name: null,
-      amount: input!.amount,
-      currency: input!.currency,
-      fx_rate: input!.fxRate,
-      method: input!.method as PaymentMethod,
-      cash_account_id: input!.cashAccountId,
-      reference: input!.reference,
-      received_at: input!.receivedAt,
-      notes: input!.notes,
-      application_status: "recibido_sin_ref",
-      fund_class: "third_party",
-    })
-    .select("id")
-    .single();
+    // Recibo sin factura: invoice_id NULL ⇔ application_status='recibido_sin_ref'
+    // (CHECK payment_receipts_sinref_invoice_check, 0122). Snapshots NULL.
+    const res = await supabase
+      .from("payment_receipts")
+      .insert({
+        tenant_id: tenantId,
+        receipt_code: receiptCode,
+        invoice_id: null,
+        client_markbox: null,
+        client_name: null,
+        amount: input!.amount,
+        currency: input!.currency,
+        fx_rate: input!.fxRate,
+        method: input!.method as PaymentMethod,
+        cash_account_id: input!.cashAccountId,
+        reference: input!.reference,
+        received_at: input!.receivedAt,
+        notes: input!.notes,
+        application_status: "recibido_sin_ref",
+        fund_class: "third_party",
+      })
+      .select("id")
+      .single<{ id: string }>();
+    insertedReceipt = res.data ?? null;
+    insErr = res.error ?? null;
+    if (!insErr) break;
+    if (insErr.code !== "23505") break;
+  }
   if (insErr || !insertedReceipt) {
     return { error: `No se pudo registrar el pago: ${insErr?.message}` };
   }

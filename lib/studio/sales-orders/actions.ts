@@ -61,33 +61,46 @@ async function insertSalesOrder(
   input: SalesOrderInput,
   quoteId: string | null,
 ): Promise<{ id?: string; salesOrderCode?: string; error?: string }> {
-  const { data: codeData, error: codeErr } = await supabase.rpc(
-    "next_sales_order_code",
-    { p_tenant_id: tenantId },
-  );
-  if (codeErr || !codeData) {
-    return { error: "No se pudo generar el código de la orden de venta." };
-  }
-  const salesOrderCode = String(codeData);
+  // SDD-0733 · next_sales_order_code calcula max+1 sin lock entre llamadas. El
+  // unique (tenant_id, sales_order_code) evita duplicados; si dos altas
+  // concurrentes piden el mismo número, la segunda choca con 23505 y reintenta
+  // con el siguiente correlativo (máximo 3 intentos), igual que SDD-0728.
+  let salesOrderCode = "";
+  let inserted: { id: string } | null = null;
+  let insErr: { message?: string; code?: string } | null = null;
+  for (let intento = 0; intento < 3; intento += 1) {
+    const { data: codeData, error: codeErr } = await supabase.rpc(
+      "next_sales_order_code",
+      { p_tenant_id: tenantId },
+    );
+    if (codeErr || !codeData) {
+      return { error: "No se pudo generar el código de la orden de venta." };
+    }
+    salesOrderCode = String(codeData);
 
-  const { data: inserted, error: insErr } = await supabase
-    .from("sales_orders")
-    .insert({
-      tenant_id: tenantId,
-      sales_order_code: salesOrderCode,
-      quote_id: quoteId,
-      client_markbox: input.clientMarkbox,
-      client_name: input.clientName,
-      service: input.service,
-      origin: input.origin,
-      destination: input.destination,
-      subtotal_usd: input.subtotalUsd,
-      total_usd: input.totalUsd,
-      status: "confirmada",
-      notes: input.notes,
-    })
-    .select("id")
-    .single();
+    const res = await supabase
+      .from("sales_orders")
+      .insert({
+        tenant_id: tenantId,
+        sales_order_code: salesOrderCode,
+        quote_id: quoteId,
+        client_markbox: input.clientMarkbox,
+        client_name: input.clientName,
+        service: input.service,
+        origin: input.origin,
+        destination: input.destination,
+        subtotal_usd: input.subtotalUsd,
+        total_usd: input.totalUsd,
+        status: "confirmada",
+        notes: input.notes,
+      })
+      .select("id")
+      .single<{ id: string }>();
+    inserted = res.data ?? null;
+    insErr = res.error ?? null;
+    if (!insErr) break;
+    if (insErr.code !== "23505") break;
+  }
   if (insErr || !inserted) {
     return { error: `No se pudo crear la orden de venta: ${insErr?.message}` };
   }

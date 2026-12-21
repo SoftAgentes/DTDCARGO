@@ -248,8 +248,9 @@ describe("formatPurchaseOrderCode", () => {
     expect(formatPurchaseOrderCode(7, { prefix: "OCX", padding: 2 })).toBe("OCX-07");
   });
 
-  it("matchea el patrón PURCHASE_ORDER_CODE_RE con el formato nuevo y los históricos", () => {
+  it("matchea el patrón PURCHASE_ORDER_CODE_RE con cualquier sigla configurable y los históricos", () => {
     expect(PURCHASE_ORDER_CODE_RE.test("OC-0001")).toBe(true);
+    expect(PURCHASE_ORDER_CODE_RE.test("COMP-0007")).toBe(true); // sigla configurable
     expect(PURCHASE_ORDER_CODE_RE.test("CA0001")).toBe(true); // histórico 0208
     expect(PURCHASE_ORDER_CODE_RE.test("OC-2026-0001")).toBe(true); // histórico 0124
     expect(PURCHASE_ORDER_CODE_RE.test("CA1")).toBe(false); // sin padding

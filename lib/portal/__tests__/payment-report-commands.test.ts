@@ -221,6 +221,20 @@ describe("runPaymentReportCommand · tres RPC de sesión, sin escritores alterna
     expect(forbidden).not.toHaveBeenCalled();
   });
 
+  it("SDD-0733 · acepta el recibo con sigla configurable RC-0042 además del histórico", async () => {
+    const { session } = sessionIo({
+      data: wireReceipt({ status: "confirmado", receipt: wireCollection({ code: "RC-0042" }) }),
+      error: null,
+    });
+    await expect(runPaymentReportCommand(session, resolveCommand("confirm"))).resolves.toEqual({
+      ok: true,
+      receipt: appReceipt({
+        status: "confirmado",
+        collection: { ...appCollection, code: "RC-0042" },
+      }),
+    });
+  });
+
   it("SDD-0630 · un replay de la confirmación devuelve el mismo recibo", async () => {
     const { session } = sessionIo({ data: wireReceipt({ status: "confirmado", replayed: true, receipt: wireCollection() }), error: null });
     await expect(runPaymentReportCommand(session, resolveCommand("confirm"))).resolves.toEqual({

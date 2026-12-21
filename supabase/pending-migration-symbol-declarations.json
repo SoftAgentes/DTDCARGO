@@ -17,8 +17,8 @@
           "name": "tenant_document_numbering",
           "kind": "table",
           "callSites": [
-            "lib/studio/numbering-queries.ts:62",
-            "lib/studio/numbering-queries.ts:157"
+            "lib/studio/numbering-queries.ts:102",
+            "lib/studio/numbering-queries.ts:210"
           ]
         },
         {
@@ -31,14 +31,14 @@
       ],
       "evidence": [
         {
-          "site": "lib/studio/numbering-queries.ts:65",
-          "contains": "if (error || !data) return configs;",
-          "degradation": "Sin la 0603 la lectura de la tabla falla y se usan los valores por defecto del mapa aprobado (PR, OR, OD, NT, OC, RC, OP); la pantalla sigue funcionando."
+          "site": "lib/studio/numbering-queries.ts:114",
+          "contains": "if (!docsRes.error && docsRes.data) {",
+          "degradation": "Sin la 0603 la tabla no existe: la lectura de Ajustes conserva el prefijo/relleno de nota de entrega de la 0601 y usa los defaults del mapa aprobado para los demás tipos; la pantalla sigue funcionando."
         },
         {
-          "site": "lib/studio/numbering-queries.ts:163",
+          "site": "lib/studio/numbering-queries.ts:217",
           "contains": "if (!numberingRes.error && numberingRes.data) {",
-          "degradation": "Sin la 0603 la sección de numeración muestra los defaults por tipo y conserva los previews de las RPC y las leyendas legales."
+          "degradation": "Sin la 0603 la sección de numeración conserva la configuración de nota de entrega leída de tenants (0601), muestra los defaults del mapa en los demás tipos y mantiene los previews de las RPC y las leyendas legales."
         },
         {
           "site": "app/studio/(app)/admin/numbering-actions.ts:79",

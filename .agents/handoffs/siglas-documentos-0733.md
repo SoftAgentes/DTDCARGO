@@ -30,14 +30,33 @@ Ver `docs/specs/0733-siglas-por-tipo-de-documento/spec.md` §Aceptación.
   - reemplaza el cuerpo de las RPC `next_quote_code`, `next_estimate_code`,
     `next_sales_order_code`, `next_dispatch_order_code`, `next_invoice_code`,
     `next_purchase_order_code`, `next_receipt_code`, `next_payment_order_code`;
-  - actualiza `bodeguero_split_p2` para usar el correlativo configurable de OD;
-  - conserva `update_invoice_numbering_settings` como wrapper compatible.
+  - `next_quote_code` restaura `assert_tenant_match(p_tenant_id)` (0012);
+  - `next_document_code_for` toma advisory lock transaccional 733 por
+    tenant+tipo (serializa split P2 y RPC atómicas dentro de su transacción);
+  - `update_document_numbering_settings` valida admin activo del tenant,
+    bloquea la fila de `tenants`, upserta y audita con `append_audit_event`;
+  - `bodeguero_split_p2` usa el correlativo configurable de OD (bajo el lock);
+  - `drop policy if exists` antes de `create policy` (re-aplicación idempotente);
+  - conserva `update_invoice_numbering_settings` como wrapper compatible;
+  - no cambia validadores existentes.
+- Correcciones de la revisión independiente:
+  - multi-tenant: `assert_tenant_match` restaurado en `next_quote_code` con
+    prueba de aislamiento (no numerar ni leer correlativos de otro tenant);
+  - concurrencia: reintento ante `23505` (máx. 3) en OV, OC, OD, cotizaciones
+    (Studio y Portal) y recibo sin identificar, más lock SQL; riesgo residual
+    documentado en la spec (3 colisiones seguidas → error explícito sin duplicar;
+    preview de Ajustes es max+1 sin reserva);
+  - operativa: validadores de recibo toleran `R-AAAA-NNNN` y `PREFIJO-NNNN`;
+    regex de OV/OC/OP aceptan cualquier sigla configurable; orden de despliegue
+    app tolerante primero → aplicar 0603 (documentado en spec y migración);
+  - Ajustes: fallback a `tenants.invoice_code_prefix/padding` de la 0601
+    cuando 0603 aún no está aplicada.
 - Declarada en `supabase/migrations-baseline.json > pendingBelowCutoff` y con
   degradaciones en `supabase/pending-migration-symbol-declarations.json`.
 - NO aplicada. Aplicarla exige OK nominal de Sam nombrando
   `0603_siglas_por_tipo_documento` y el servidor, y seguir
   `docs/runbooks/aplicar-migraciones-prod.md`; luego recargar PostgREST,
-  retirar la espera y sellar.
+  retirar la espera y sellar. Orden: desplegar primero la app tolerante.
 
 ## Tipos pendientes del mapa
 
@@ -47,13 +66,15 @@ Ver `docs/specs/0733-siglas-por-tipo-de-documento/spec.md` §Aceptación.
 
 ## Evidencia de validación
 
-- `pnpm vitest run lib/studio/__tests__/document-numbering.test.ts lib/studio/__tests__/siglas-documentos.migration.test.ts "app/studio/(app)/admin/__tests__/numbering-actions.test.ts" lib/studio/__tests__/invoice-numbering.test.ts lib/studio/__tests__/payment.test.ts lib/studio/sales-orders/__tests__/types.test.ts lib/studio/purchase-orders/__tests__/types.test.ts lib/studio/treasury/__tests__/treasury.test.ts lib/portal/__tests__/payment-report-commands.test.ts lib/portal/__tests__/payment-report-consumers.test.ts lib/studio/collections/__tests__ lib/studio/rbac-actions-guard.test.ts lib/studio/__tests__/invoice-queries.test.ts` → PASÓ (18 archivos, 1162/1162 pruebas).
+- Focales ampliadas (27 archivos, 1238/1238 pruebas) → PASÓ, incluye las nuevas de concurrencia (OV, OC, OD, cotización Studio/Portal, recibo sin identificar), validadores tolerantes (cobro manual y Portal), fallback 0601 en Ajustes, `numbering-queries`, y la migración 0603 en PGlite con: siglas, inmutabilidad, demos, aislamiento por tenant (`assert_tenant_match`), admin por tenant, auditoría real capturada, RLS/grants reales, unique reales, idempotencia, ejecución de `bodeguero_split_p2` y verificación del advisory lock.
+- Pruebas focales previas (1162) quedaron incluidas en la corrida ampliada.
 - `pnpm typecheck` → PASÓ.
 - `pnpm exec eslint <archivos tocados>` → PASÓ (sin salida, exit 0).
-- `pnpm docs:check` → PASÓ (713 specs sincronizadas).
+- `pnpm docs:index` / `pnpm docs:check` → PASÓ (713 specs sincronizadas).
 - `pnpm sdd:check` → PASÓ (sin números repetidos; choques históricos congelados).
 - `pnpm governance:check` → PASÓ (cápsula vigente).
 - `node scripts/check-pending-migration-symbols.mjs` → PASÓ (0 ROJO, 1 AMARILLO declarado para 0603).
+- `node scripts/migrations-lock.mjs verificar` → PASÓ (575 selladas, mayor 0601, 1 espera 0603, historia contra 062616735999).
 - `git diff --check` → PASÓ.
 - No se ejecutó `pnpm verify` completo (fuera del encargo); `check-migrations-applied` queda SKIP en este worktree sin `.env.local`.
 

@@ -36,6 +36,14 @@ async function resolveTenantId(supabase: SupabaseClient): Promise<string | null>
 type TenantsNumberingRow = {
   invoice_footer_text: string | null;
   invoice_terms_text: string | null;
+  invoice_code_prefix?: string | null;
+  invoice_code_padding?: number | string | null;
+};
+
+type TenantDocumentNumberingRow = {
+  doc_type: string;
+  prefix: string | null;
+  padding: number | string | null;
 };
 
 function defaultsByType(): Record<DocumentNumberingType, DocumentNumberingConfig> {
@@ -47,10 +55,41 @@ function defaultsByType(): Record<DocumentNumberingType, DocumentNumberingConfig
   ) as Record<DocumentNumberingType, DocumentNumberingConfig>;
 }
 
+/** Aplica la configuración de la 0601 (columnas de tenants) como base de invoice. */
+function aplicarNotaEntrega0601(
+  configs: Record<DocumentNumberingType, DocumentNumberingConfig>,
+  data: Pick<TenantsNumberingRow, "invoice_code_prefix" | "invoice_code_padding"> | null | undefined,
+): void {
+  if (!data) return;
+  if (data.invoice_code_prefix == null && data.invoice_code_padding == null) return;
+  configs.invoice = normalizarConfiguracionDocumento("invoice", {
+    prefix: data.invoice_code_prefix ?? undefined,
+    padding:
+      data.invoice_code_padding == null
+        ? undefined
+        : Number(data.invoice_code_padding),
+  });
+}
+
+function aplicarConfiguracionDocumentos(
+  configs: Record<DocumentNumberingType, DocumentNumberingConfig>,
+  rows: TenantDocumentNumberingRow[] | null | undefined,
+): void {
+  if (!rows) return;
+  for (const row of rows) {
+    if (!esTipoDocumentoNumeracion(row.doc_type)) continue;
+    configs[row.doc_type] = normalizarConfiguracionDocumento(row.doc_type, {
+      prefix: row.prefix ?? undefined,
+      padding: Number(row.padding ?? DEFAULT_DOCUMENT_NUMBERING[row.doc_type].padding),
+    });
+  }
+}
+
 /**
- * Configuración de numeración de todos los tipos del tenant. Si la lectura
- * falla (tabla ausente por migración pendiente, error de red), devuelve los
- * valores por defecto.
+ * Configuración de numeración de todos los tipos del tenant. Si la tabla
+ * `tenant_document_numbering` todavía no existe (0603 en espera), mantiene la
+ * configuración propia de la nota de entrega que ya guardaba la 0601 en
+ * `tenants.invoice_code_prefix/padding`; el resto cae a los defaults del mapa.
  */
 export async function getDocumentNumberingForTenant(
   supabase: SupabaseClient,
@@ -58,24 +97,28 @@ export async function getDocumentNumberingForTenant(
 ): Promise<Record<DocumentNumberingType, DocumentNumberingConfig>> {
   const configs = defaultsByType();
   try {
-    const { data, error } = await supabase
-      .from("tenant_document_numbering")
-      .select("doc_type, prefix, padding")
-      .eq("tenant_id", tenantId);
-    if (error || !data) return configs;
-    for (const row of data as Array<{
-      doc_type: string;
-      prefix: string | null;
-      padding: number | string | null;
-    }>) {
-      if (!esTipoDocumentoNumeracion(row.doc_type)) continue;
-      configs[row.doc_type] = normalizarConfiguracionDocumento(row.doc_type, {
-        prefix: row.prefix ?? undefined,
-        padding: Number(row.padding ?? DEFAULT_DOCUMENT_NUMBERING[row.doc_type].padding),
-      });
+    const [docsRes, tenantRes] = await Promise.all([
+      supabase
+        .from("tenant_document_numbering")
+        .select("doc_type, prefix, padding")
+        .eq("tenant_id", tenantId),
+      supabase
+        .from("tenants")
+        .select("invoice_code_prefix, invoice_code_padding")
+        .eq("id", tenantId)
+        .maybeSingle<
+          Pick<TenantsNumberingRow, "invoice_code_prefix" | "invoice_code_padding">
+        >(),
+    ]);
+    aplicarNotaEntrega0601(configs, tenantRes.data);
+    if (!docsRes.error && docsRes.data) {
+      aplicarConfiguracionDocumentos(
+        configs,
+        docsRes.data as TenantDocumentNumberingRow[],
+      );
     }
   } catch {
-    // Migración pendiente o lectura caída: defaults.
+    // Migración pendiente o lectura caída: defaults (o NT/4 de la 0601 si se pudo leer).
   }
   return configs;
 }
@@ -150,9 +193,19 @@ export async function getNumberingOverview(
     supabase.rpc("next_payment_order_code", { p_tenant_id: tenantId }),
     supabase
       .from("tenants")
-      .select("invoice_footer_text, invoice_terms_text")
+      .select(
+        "invoice_footer_text, invoice_terms_text, invoice_code_prefix, invoice_code_padding",
+      )
       .eq("id", tenantId)
-      .maybeSingle<Pick<TenantsNumberingRow, "invoice_footer_text" | "invoice_terms_text">>(),
+      .maybeSingle<
+        Pick<
+          TenantsNumberingRow,
+          | "invoice_footer_text"
+          | "invoice_terms_text"
+          | "invoice_code_prefix"
+          | "invoice_code_padding"
+        >
+      >(),
     supabase
       .from("tenant_document_numbering")
       .select("doc_type, prefix, padding")
@@ -160,18 +213,12 @@ export async function getNumberingOverview(
   ]);
 
   const configs = defaultsByType();
+  aplicarNotaEntrega0601(configs, tenantRes.data);
   if (!numberingRes.error && numberingRes.data) {
-    for (const row of numberingRes.data as Array<{
-      doc_type: string;
-      prefix: string | null;
-      padding: number | string | null;
-    }>) {
-      if (!esTipoDocumentoNumeracion(row.doc_type)) continue;
-      configs[row.doc_type] = normalizarConfiguracionDocumento(row.doc_type, {
-        prefix: row.prefix ?? undefined,
-        padding: Number(row.padding ?? DEFAULT_DOCUMENT_NUMBERING[row.doc_type].padding),
-      });
-    }
+    aplicarConfiguracionDocumentos(
+      configs,
+      numberingRes.data as TenantDocumentNumberingRow[],
+    );
   }
 
   const codeOf = (res: { data: unknown; error: unknown }): string | null =>

@@ -54,6 +54,8 @@ type Opciones = {
   carrera?: boolean;
   /** Códigos de compra ya tomados por otra compra. */
   codigosOcupados?: string[];
+  /** Códigos de cotización ya tomados por otra cotización (SDD-0733). */
+  cotizacionesOcupadas?: string[];
 };
 
 /** Lo que la 0512 hace en la base, sobre el doble que ya aplica los filtros. */
@@ -108,6 +110,9 @@ function conLa0512(double: PortalDouble, opciones: Opciones): SupabaseClient {
           }
           if (table === "prealertas" && opciones.codigosOcupados?.includes(fila.code as string)) {
             return fallaInsert({ code: "23505", message: 'duplicate key value violates unique constraint "prealertas_tenant_id_code_key"' });
+          }
+          if (table === "quotes" && opciones.cotizacionesOcupadas?.includes(fila.quote_code as string)) {
+            return fallaInsert({ code: "23505", message: 'duplicate key value violates unique constraint "quotes_tenant_id_quote_code_key"' });
           }
           return (real.insert as unknown as (row: Row) => never)(fila);
         },
@@ -369,6 +374,16 @@ describe("cotizaciones", () => {
     expect(double.store.quotes[0].client_request_id).toBe(INTENTO);
     expect(rpcDe(double, "next_estimate_code")).toHaveLength(1);
     expect(h.avisoCotizacion).toHaveBeenCalledOnce();
+  });
+
+  it("el choque de quote_code (23505) reintenta con otro correlativo (SDD-0733)", async () => {
+    const double = montar({}, { cotizacionesOcupadas: ["EST-1"] });
+    const resultado = await requestCotizacionAction({}, cotizacion({ request_id: INTENTO }));
+
+    expect(resultado).toEqual({ ok: true, createdCode: "EST-2" });
+    expect(double.store.quotes).toHaveLength(1);
+    expect(double.store.quotes[0].quote_code).toBe("EST-2");
+    expect(rpcDe(double, "next_estimate_code")).toHaveLength(2);
   });
 
   it("dos intentos a la vez: el que choca responde la cotización del otro, sin avisar", async () => {

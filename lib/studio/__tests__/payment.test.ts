@@ -530,8 +530,9 @@ describe("formatReceiptCode", () => {
   it("extiende el padding al pasar de 9999", () => {
     expect(formatReceiptCode(12345)).toBe("RC-12345");
   });
-  it("el regex acepta el formato nuevo y el histórico, y rechaza formas rotas", () => {
+  it("el regex acepta cualquier sigla configurable y el histórico, y rechaza formas rotas", () => {
     expect(RECEIPT_CODE_RE.test(formatReceiptCode(1))).toBe(true);
+    expect(RECEIPT_CODE_RE.test("COB-0007")).toBe(true);
     expect(RECEIPT_CODE_RE.test("R-2026-0001")).toBe(true);
     expect(RECEIPT_CODE_RE.test("F-2026-0001")).toBe(false);
     expect(RECEIPT_CODE_RE.test("R-2026-1")).toBe(false);

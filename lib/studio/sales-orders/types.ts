@@ -297,10 +297,11 @@ export function buildSalesOrderFromQuote(
 // ╚═══════════════════════════════════════════════════════════╝
 
 /**
- * Patrón del sales_order_code (SDD-0733): OR-NNNN por defecto (sin año) y el
- * histórico OV-YYYY-NNNN.
+ * Patrón del sales_order_code (SDD-0733): acepta cualquier sigla configurable
+ * sin año (`PREFIJO-NNNN`, default `OR-NNNN`) y el histórico `OV-YYYY-NNNN`.
  */
-export const SALES_ORDER_CODE_RE = /^(?:OR-\d+|OV-\d{4}-\d{4,})$/;
+export const SALES_ORDER_CODE_RE =
+  /^(?:[A-Z][A-Z0-9]{0,7}-[0-9]+|OV-[0-9]{4}-[0-9]{4,})$/;
 
 /** Formatea un sales_order_code. Espejo en TS de la SQL next_sales_order_code. */
 export function formatSalesOrderCode(

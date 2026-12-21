@@ -498,6 +498,9 @@ describe("formatos de código", () => {
     expect(formatPaymentOrderCode(7, { prefix: "PAG", padding: 2 })).toBe("PAG-07");
     expect(PAYMENT_CODE_RE.test(formatPaymentOrderCode(7))).toBe(true);
     expect(PAYMENT_CODE_RE.test("OP-2026-0007")).toBe(true);
-    expect(PAYMENT_CODE_RE.test("PRV-0001")).toBe(false);
+    // Acepta cualquier sigla configurable, no solo el literal OP.
+    expect(PAYMENT_CODE_RE.test("PAG-0007")).toBe(true);
+    expect(PAYMENT_CODE_RE.test("PRV-0001")).toBe(true);
+    expect(PAYMENT_CODE_RE.test("INVALIDO")).toBe(false);
   });
 });

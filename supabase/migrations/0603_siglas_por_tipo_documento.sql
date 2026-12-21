@@ -29,6 +29,16 @@
 --
 -- Migrate-first: la app tolera la tabla/RPC ausentes y cae a los valores por
 -- defecto del mapa aprobado; el guardado responde error explícito.
+--
+-- ORDEN DE DESPLIEGUE (app anterior viva): primero se despliega la app que
+-- acepta tanto los códigos históricos R-AAAA-NNNN como los nuevos
+-- PREFIJO-NNNN (validadores tolerantes en Studio y Portal); recién después se
+-- aplica esta migración. Mientras no se aplica, next_receipt_code sigue dando
+-- R-AAAA-NNNN y la app tolerante lo acepta; al aplicarla, los recibos nuevos
+-- salen RC-NNNN y la app tolerante también los acepta. La migración no cambia
+-- ningún validador existente: solo agrega la configuración y cambia los
+-- generadores de correlativo. Aplicar antes de desplegar la app tolerante
+-- rompería a la app vieja, que solo valida R-.
 
 set lock_timeout = '5s';
 set statement_timeout = '30s';
@@ -43,6 +53,10 @@ begin
 
   if to_regprocedure('public.get_user_tenant_id()') is null then
     raise exception '0603 requiere get_user_tenant_id() (0001)';
+  end if;
+
+  if to_regprocedure('public.assert_tenant_match(uuid)') is null then
+    raise exception '0603 requiere assert_tenant_match(uuid) (0012)';
   end if;
 
   if not exists (
@@ -98,6 +112,8 @@ revoke all on public.tenant_document_numbering from public, anon, authenticated;
 grant select on public.tenant_document_numbering to authenticated;
 grant all on public.tenant_document_numbering to service_role;
 
+drop policy if exists "tenant_document_numbering select by tenant"
+  on public.tenant_document_numbering;
 create policy "tenant_document_numbering select by tenant"
   on public.tenant_document_numbering for select
   to authenticated
@@ -154,6 +170,10 @@ declare
   v_next    int;
   v_number  text;
 begin
+  if p_tenant_id is null then
+    raise exception 'invalid_input' using errcode = '22023';
+  end if;
+
   select d.prefix, d.padding
     into v_prefix, v_padding
   from public.document_numbering_defaults(p_doc_type) d;
@@ -161,6 +181,16 @@ begin
   if v_prefix is null then
     raise exception 'invalid_input' using errcode = '22023';
   end if;
+
+  -- SDD-0733 · serializa por tenant + tipo dentro de la transacción del
+  -- llamador. En RPC llamadas aparte el lock dura solo la llamada (el insert de
+  -- la app va en otro request y reintenta ante 23505); en SQL que llama y luego
+  -- inserta en la misma transacción (split P2, cobros/pagos atómicos) el lock
+  -- cubre el insert hasta el COMMIT.
+  perform pg_catalog.pg_advisory_xact_lock(
+    733,
+    pg_catalog.hashtext(p_tenant_id::text || ':' || p_doc_type)
+  );
 
   select coalesce(
            (select n.prefix from public.tenant_document_numbering n
@@ -260,6 +290,8 @@ security definer
 set search_path = public
 as $function$
 begin
+  -- SDD-0733: restaura el aislamiento por tenant que tenía desde la 0012.
+  perform public.assert_tenant_match(p_tenant_id);
   return public.next_document_code_for(p_tenant_id, 'quote');
 end;
 $function$;
@@ -349,7 +381,7 @@ end;
 $function$;
 
 comment on function public.next_quote_code(uuid) is
-  'SDD-0733: próximo quote_code configurable (default PR-NNNN, sin año) con consecutivo tras Q-AAAA-NNNN y EST-AAAA-NNNN.';
+  'SDD-0733: próximo quote_code configurable (default PR-NNNN, sin año) con consecutivo tras Q-AAAA-NNNN y EST-AAAA-NNNN. Valida tenant del caller con assert_tenant_match.';
 comment on function public.next_estimate_code(uuid) is
   'SDD-0733: próximo quote_code configurable (default PR-NNNN, sin año) con consecutivo tras Q-AAAA-NNNN y EST-AAAA-NNNN.';
 comment on function public.next_sales_order_code(uuid) is

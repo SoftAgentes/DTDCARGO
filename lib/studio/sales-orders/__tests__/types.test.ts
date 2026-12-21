@@ -291,8 +291,9 @@ describe("formatSalesOrderCode", () => {
     expect(formatSalesOrderCode(7, { prefix: "OVX", padding: 2 })).toBe("OVX-07");
   });
 
-  it("matchea el patrón SALES_ORDER_CODE_RE con el formato nuevo y el histórico", () => {
+  it("matchea el patrón SALES_ORDER_CODE_RE con cualquier sigla configurable y el histórico", () => {
     expect(SALES_ORDER_CODE_RE.test("OR-0001")).toBe(true);
+    expect(SALES_ORDER_CODE_RE.test("VENT-0007")).toBe(true); // sigla configurable
     expect(SALES_ORDER_CODE_RE.test("OV-2026-0001")).toBe(true);
     expect(SALES_ORDER_CODE_RE.test("OV-2026-1")).toBe(false); // sin padding
     expect(SALES_ORDER_CODE_RE.test("OC-2026-0001")).toBe(false); // es la OC

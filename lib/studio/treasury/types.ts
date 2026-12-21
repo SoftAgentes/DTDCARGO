@@ -599,10 +599,11 @@ export const SUPPLIER_CODE_RE = /^PRV-\d{4,}$/;
 export const BILL_CODE_RE = /^CXP-\d{4}-\d{4,}$/;
 
 /**
- * Patrón del payment_code (SDD-0733): OP-NNNN por defecto (sin año) y el
- * histórico OP-YYYY-NNNN.
+ * Patrón del payment_code (SDD-0733): acepta cualquier sigla configurable sin
+ * año (`PREFIJO-NNNN`, default `OP-NNNN`) y el histórico `OP-YYYY-NNNN`.
  */
-export const PAYMENT_CODE_RE = /^(?:OP-\d+|OP-\d{4}-\d{4,})$/;
+export const PAYMENT_CODE_RE =
+  /^(?:[A-Z][A-Z0-9]{0,7}-[0-9]+|OP-[0-9]{4}-[0-9]{4,})$/;
 
 /** Formatea un supplier_code. Espejo en TS de la SQL next_supplier_code. */
 export function formatSupplierCode(seq: number): string {

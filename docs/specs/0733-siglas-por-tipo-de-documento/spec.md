@@ -67,9 +67,22 @@ cambia.
   `next_dispatch_order_code`, `next_invoice_code`, `next_purchase_order_code`,
   `next_receipt_code`, `next_payment_order_code`), ahora delegando en el motor
   general. `next_dispatch_order_code` mantiene la validación de membresía
-  (`auth.uid()` en `user_tenants`).
+  (`auth.uid()` en `user_tenants`) y `next_quote_code` restaura
+  `assert_tenant_match(p_tenant_id)` (0012): un tenant no puede numerar ni leer
+  correlativos de otro.
+- `next_document_code_for` toma un advisory lock transaccional por
+  tenant+tipo (`pg_advisory_xact_lock(733, hashtext(tenant || ':' || tipo))`):
+  serializa a los llamadores SQL que generan el código e insertan en la misma
+  transacción (`bodeguero_split_p2`, cobros/pagos atómicos) hasta el COMMIT.
+  En altas de la app (RPC y luego insert en otro request) el `unique
+  (tenant_id, código)` de cada tabla es la barrera y la server action reintenta
+  ante `23505` hasta 3 intentos (mismo patrón de SDD-0728): OV, OC, OD,
+  cotizaciones (Studio y Portal) y recibo sin identificar. Riesgo residual: si
+  3 altas concurrentes chocan seguidas, la cuarta devuelve error explícito sin
+  duplicar; la vista previa de Ajustes es un SELECT max+1 sin reserva y puede
+  quedar desactualizada, por diseño.
 - `bodeguero_split_p2` (0288) deja de generar `OD-AAAA-NNNN` inline y usa el
-  correlativo configurable del tipo `dispatch_order`.
+  correlativo configurable del tipo `dispatch_order` (bajo el mismo lock).
 - `update_document_numbering_settings(p_tenant_id, p_doc_type, p_prefix,
   p_padding)` es la RPC admin-only de guardado: valida `auth.uid()` como admin
   activo del tenant indicado (no elige un tenant por orden de filas), valida
@@ -81,10 +94,23 @@ cambia.
   conserva como wrapper compatible de SDD-0728 sobre el tipo `invoice`.
 - **Migrate-first:** la 0603 queda declarada en espera en
   `supabase/migrations-baseline.json > pendingBelowCutoff`, sin sellar y sin
-  aplicar a producción. Mientras no esté aplicada, la app lee los defaults del
-  mapa aprobado y el guardado responde error explícito; el código no depende de
-  la tabla para renderizar. Las degradaciones están declaradas en
-  `supabase/pending-migration-symbol-declarations.json`.
+  aplicar a producción. Mientras no esté aplicada, la lectura de Ajustes
+  conserva la configuración propia de la nota de entrega que guardó la 0601 en
+  `tenants.invoice_code_prefix/padding` y usa los defaults del mapa aprobado
+  para los demás tipos; el guardado responde error explícito. Las degradaciones
+  están declaradas en `supabase/pending-migration-symbol-declarations.json`.
+- **Idempotencia:** la política RLS se crea con `drop policy if exists` previo;
+  re-aplicar la 0603 no falla, no duplica la policy y conserva configuración,
+  filas y auditoría.
+- **Orden de despliegue (app anterior viva):** primero se despliega la app con
+  validadores tolerantes (acepta el código histórico `R-AAAA-NNNN` y el nuevo
+  `PREFIJO-NNNN`, y los regex de OV/OC/OP aceptan cualquier sigla configurable);
+  después se aplica la 0603. Mientras no se aplica, `next_receipt_code` sigue
+  emitiendo `R-AAAA-NNNN` y la app tolerante lo acepta; al aplicarla, los
+  recibos nuevos salen `RC-NNNN` y la app tolerante también los acepta. La
+  migración no cambia ningún validador existente (solo agregadores de
+  correlativo y configuración); aplicarla antes de desplegar la app tolerante
+  rompería a la app vieja, cuyos validadores de recibo solo aceptan `R-`.
 - Requiere OK nominal de Sam nombrando `0603_siglas_por_tipo_documento` y el
   servidor antes de aplicar con `docs/runbooks/aplicar-migraciones-prod.md`;
   después recargar PostgREST, retirar la espera y sellar.
@@ -135,11 +161,14 @@ cambia.
   como los nuevos (`PR-NNNN`, `OR-NNNN`, `OD-NNNN`, `NT-NNNN`, `OC-NNNN`,
   `RC-NNNN`, `OP-NNNN`).
 - Las validaciones de recibo de cobro en cobro manual del Studio y en reportes
-  de pago del Portal aceptan el formato nuevo `RC-NNNN` y el histórico
-  `R-AAAA-NNNN`, y siguen rechazando formas rotas. Los helpers de formato
-  (`formatReceiptCode`, `formatSalesOrderCode`, `formatPurchaseOrderCode`,
-  `formatPaymentOrderCode`) y sus regex reflejan el formato nuevo y los
-  históricos.
+  de pago del Portal aceptan tanto el formato nuevo `PREFIJO-NNNN` (default
+  `RC-NNNN`) como el histórico `R-AAAA-NNNN`, y siguen rechazando formas rotas.
+  Los regEx de `sales-orders/types.ts`, `purchase-orders/types.ts` y
+  `treasury/types.ts` aceptan cualquier sigla configurable, no solo un literal,
+  además de sus históricos (`OV-AAAA-NNNN`, `CA####`, `OC-AAAA-NNNN`,
+  `OP-AAAA-NNNN`). Los helpers de formato (`formatReceiptCode`,
+  `formatSalesOrderCode`, `formatPurchaseOrderCode`, `formatPaymentOrderCode`)
+  reflejan el formato nuevo y los históricos.
 - No se cambian montos, asientos contables ni lógica de facturación.
 
 ## Datos y privacidad
@@ -165,21 +194,33 @@ cambia.
 - `lib/studio/payment-queries.ts`
 - `lib/studio/cotizacion-request-notify.ts`
 - `lib/studio/sales-orders/types.ts`
+- `lib/studio/sales-orders/actions.ts`
 - `lib/studio/purchase-orders/types.ts`
+- `lib/studio/purchase-orders/actions.ts`
 - `lib/studio/treasury/types.ts`
 - `lib/studio/collections/cobro-manual-sesion.ts`
+- `lib/studio/collections-actions.ts`
 - `lib/portal/payment-report-commands.ts`
 - `lib/portal/portal-types.ts`
 - `app/studio/(app)/admin/_components/NumberingSection.tsx`
 - `app/studio/(app)/admin/numbering-actions.ts`
 - `app/studio/(app)/cotizador/actions.ts`
+- `app/studio/(app)/despacho/actions.ts`
 - `app/portal/(app)/cotizaciones/actions.ts`
 - `app/studio/(app)/admin/__tests__/numbering-actions.test.ts`
+- `app/studio/(app)/cotizador/__tests__/concurrencia-codigo.test.ts`
+- `app/studio/(app)/despacho/__tests__/concurrencia-codigo.test.ts`
+- `app/portal/reintento-no-duplica.test.ts`
 - `lib/studio/__tests__/document-numbering.test.ts`
 - `lib/studio/__tests__/siglas-documentos.migration.test.ts`
+- `lib/studio/__tests__/numbering-queries.test.ts`
+- `lib/studio/__tests__/collections-unidentified-concurrencia.test.ts`
+- `lib/studio/collections/__tests__/cobro-manual-codigo.test.ts`
 - `lib/studio/__tests__/payment.test.ts`
 - `lib/studio/sales-orders/__tests__/types.test.ts`
+- `lib/studio/sales-orders/__tests__/concurrencia-codigo.test.ts`
 - `lib/studio/purchase-orders/__tests__/types.test.ts`
+- `lib/studio/purchase-orders/__tests__/concurrencia-codigo.test.ts`
 - `lib/studio/treasury/__tests__/treasury.test.ts`
 - `lib/portal/__tests__/payment-report-commands.test.ts`
 - `docs/specs/0733-siglas-por-tipo-de-documento/spec.md`
@@ -200,9 +241,16 @@ cambia.
    históricos de su tipo; ignora demos `F-AAAA-Dnn`; no choca con la serie `NT`.
 5. Las pantallas de Ajustes muestran y guardan la configuración por tipo;
    detalle, listados, PDF Studio y Portal muestran el código persistido;
-   búsqueda y validación de recibos aceptan ambos formatos donde aplica.
-6. Pruebas focales (`document-numbering`, migración 0603 en PGlite, action de
-   Ajustes y pruebas relacionadas), ESLint y `tsc --noEmit` de lo tocado,
+   búsqueda y validación de recibos aceptan ambos formatos donde aplica; sin
+   0603 aplicada, Ajustes conserva el prefijo/relleno de nota de entrega de la
+   0601.
+6. `next_quote_code` valida `assert_tenant_match`; las altas de la app
+   reintentan ante `23505` (hasta 3) y el motor SQL serializa con advisory lock
+   transaccional; la cobertura de migración prueba RLS/grants/unique reales,
+   auditoría, idempotencia, ejecución de `bodeguero_split_p2` y concurrencia.
+7. Pruebas focales (nuevas de revisión, `document-numbering`, migración 0603 en
+   PGlite, action de Ajustes y 1162 focales relacionadas), ESLint y
+   `tsc --noEmit` de lo tocado, `pending-migration-symbols`, `migrations-lock`,
    `docs:check` y `sdd:check` pasan; migración creada en espera sin aplicar.
 
 ## Fuera de alcance detectado

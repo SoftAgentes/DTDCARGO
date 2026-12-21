@@ -105,37 +105,47 @@ export async function requestCotizacionAction(
     if (existing) return replayCotizacion(existing);
   }
 
-  // 4. Correlativo configurable del tipo cotización (SDD-0733; default PR-NNNN,
-  //    misma serie que el resto de estimados/cotizaciones).
-  const { data: codeData, error: codeErr } = await admin.rpc(
-    "next_estimate_code",
-    { p_tenant_id: tenantId },
-  );
-  if (codeErr || !codeData) {
-    return { error: "No pudimos generar el código. Intenta de nuevo." };
-  }
-  const code = String(codeData);
-
-  // 5. Insert de la cotización (precio en 0 → lo cotiza el asesor).
+  // 5. Insert de la cotización (precio en 0 → lo cotiza el asesor). SDD-0733:
+  //    next_estimate_code calcula max+1 sin lock; el choque de correlativo
+  //    (23505 de quote_code) reintenta con otro código hasta 3 intentos. El
+  //    23505 del candado client_request_id NO reintenta: es replay del intento.
   const row = buildCotizacionRow(input, {
     clientMarkbox: client.markbox,
     clientName: client.name,
   });
-  const fila = { tenant_id: tenantId, quote_code: code, ...row };
-  const insertar = (valores: typeof fila & { client_request_id?: string }) =>
-    admin.from("quotes").insert(valores);
+  let code = "";
+  let insertErr: { code?: string; message?: string } | null = null;
+  for (let intento = 0; intento < 3; intento += 1) {
+    const { data: codeData, error: codeErr } = await admin.rpc(
+      "next_estimate_code",
+      { p_tenant_id: tenantId },
+    );
+    if (codeErr || !codeData) {
+      return { error: "No pudimos generar el código. Intenta de nuevo." };
+    }
+    code = String(codeData);
 
-  let { error: insertErr } = await insertar(
-    requestId ? { ...fila, client_request_id: requestId } : fila,
-  );
-  // Sin 0512 la columna no existe: la cotización entra sin candado, como antes.
-  if (isMissingClientRequestColumn(insertErr)) {
-    ({ error: insertErr } = await insertar(fila));
-  }
-  if (requestId && isClientRequestConflict(insertErr)) {
-    // Otro intento del mismo envío ganó la carrera: esa es la cotización.
-    const existing = await findQuoteCodeByRequest(admin, { ...scope, requestId });
-    if (existing) return replayCotizacion(existing);
+    const fila = { tenant_id: tenantId, quote_code: code, ...row };
+    const insertar = (valores: typeof fila & { client_request_id?: string }) =>
+      admin.from("quotes").insert(valores);
+
+    let res = await insertar(
+      requestId ? { ...fila, client_request_id: requestId } : fila,
+    );
+    insertErr = res.error ?? null;
+    // Sin 0512 la columna no existe: la cotización entra sin candado, como antes.
+    if (isMissingClientRequestColumn(insertErr)) {
+      res = await insertar(fila);
+      insertErr = res.error ?? null;
+    }
+    if (requestId && isClientRequestConflict(insertErr)) {
+      // Otro intento del mismo envío ganó la carrera: esa es la cotización.
+      const existing = await findQuoteCodeByRequest(admin, { ...scope, requestId });
+      if (existing) return replayCotizacion(existing);
+      break;
+    }
+    if (!insertErr) break;
+    if (insertErr.code !== "23505") break;
   }
   if (insertErr) {
     return { error: "No pudimos registrar tu cotización. Intenta de nuevo." };

@@ -388,10 +388,12 @@ export function unconfirmedPurchaseOrderReceipt(): PurchaseOrderReceiptFailure {
 // ╚═══════════════════════════════════════════════════════════╝
 
 /**
- * Patrón del purchase_order_code (SDD-0733): OC-NNNN por defecto y los
- * históricos CA#### (0208) y OC-YYYY-NNNN (0124).
+ * Patrón del purchase_order_code (SDD-0733): acepta cualquier sigla configurable
+ * sin año (`PREFIJO-NNNN`, default `OC-NNNN`) y los históricos `CA####` (0208) y
+ * `OC-YYYY-NNNN` (0124).
  */
-export const PURCHASE_ORDER_CODE_RE = /^(?:OC-\d+|CA\d{4,}|OC-\d{4}-\d{4,})$/;
+export const PURCHASE_ORDER_CODE_RE =
+  /^(?:[A-Z][A-Z0-9]{0,7}-[0-9]+|OC-[0-9]{4}-[0-9]{4,}|CA[0-9]{4,})$/;
 
 /** Formatea un purchase_order_code. Espejo en TS de la SQL next_purchase_order_code. */
 export function formatPurchaseOrderCode(
