@@ -61,8 +61,8 @@ vi.mock("@/lib/portal/portal-conversation-queries", () => ({ getPortalLastReplyA
 vi.mock("@/lib/portal/portal-club-queries", () => ({ isPortalClubMember: async () => false }));
 vi.mock("@/lib/portal/portal-avisos-queries", () => ({ listMyPortalAvisos: async () => [] }));
 vi.mock("@/app/portal/(app)/_components/PortalDashboardNorte", () => ({
-  PortalDashboardNorte: (p: { sailing: { vessel: string } | null }) => (
-    <section aria-label="Tablero">{p.sailing?.vessel ?? "sin zarpe"}</section>
+  PortalDashboardNorte: (p: { sailing: { pol: string } | null }) => (
+    <section aria-label="Tablero">{p.sailing?.pol ?? "sin zarpe"}</section>
   ),
 }));
 vi.mock("@/app/portal/(app)/_components/PendingAcceptanceCard", () => ({
@@ -75,9 +75,9 @@ vi.mock("@/app/portal/(app)/_components/PortalAdvisorCard", () => ({ PortalAdvis
 vi.mock("@/app/portal/_components/PortalPushOptIn", () => ({ PortalPushOptIn: () => null }));
 vi.mock("@/app/portal/_components/PortalPending", () => ({ PortalPending: () => null }));
 vi.mock("@/app/portal/_components/PortalShell", () => ({
-  PortalShell: (p: { sailing: { vessel: string } | null; children: React.ReactNode }) => (
+  PortalShell: (p: { sailing: { pol: string } | null; children: React.ReactNode }) => (
     <div>
-      <section aria-label="Píldora de zarpe">{p.sailing?.vessel ?? "sin zarpe"}</section>
+      <section aria-label="Píldora de zarpe">{p.sailing?.pol ?? "sin zarpe"}</section>
       {p.children}
     </div>
   ),
@@ -93,8 +93,7 @@ function sailing(id: string, tenantId: string, vessel: string): Row {
   return {
     id,
     tenant_id: tenantId,
-    vessel,
-    pol: "Ningbo",
+    pol: vessel,
     pod: "La Guaira",
     etd: "2099-12-01",
     eta: "2099-12-30",

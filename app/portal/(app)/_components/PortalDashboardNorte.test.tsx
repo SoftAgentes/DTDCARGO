@@ -70,7 +70,6 @@ function montar(k: PortalDashboardKpis) {
       client={cliente}
       kpis={k}
       nextArrival={null}
-      nextArrivalNaviera={null}
       shipments={[]}
     />,
   );
@@ -99,7 +98,6 @@ describe("PortalDashboardNorte · foco de «Próximo arribo» (SDD-0686 fase 4)"
           destination: "Destino ficticio",
           etaIso: null,
         }}
-        nextArrivalNaviera={null}
         shipments={[]}
       />,
     );

@@ -30,7 +30,6 @@ import type {
   PortalShipmentDetail,
   PortalShipmentRow,
 } from "@/lib/portal/portal-types";
-import type { NavieraSnapshot } from "@/lib/studio/naviera-tracking/types";
 
 // El interruptor real es una constante; acá se lee por getter para poder
 // probar las dos posiciones sin tocar el archivo.
@@ -132,22 +131,6 @@ const envio: PortalShipmentDetail = {
 /** Un hito real con fecha: lo que la operación sí registró. */
 const FECHA_BODEGA = "2026-09-28T15:00:00Z";
 
-const naviera: NavieraSnapshot = {
-  consolidationRef: "DTD-CONSOL-0001",
-  navieraStatus: "zarpado",
-  containerNo: "COSU1234567",
-  containerType: "40HC",
-  blNumber: null,
-  carrierName: "COSCO",
-  carrierScac: null,
-  vessel: "COSCO FORTUNE",
-  voyage: "048W",
-  pol: "NGB",
-  pod: "PBL",
-  etd: "2026-10-02",
-  eta: "2026-11-10",
-};
-
 const cliente: PortalClient = {
   id: "c1",
   markbox: "DTD-TEST",
@@ -213,8 +196,6 @@ function montarDetalle() {
       shipment={envio}
       documents={[]}
       signedUrls={{}}
-      naviera={naviera}
-      live={null}
       stepDates={{ in_warehouse: FECHA_BODEGA }}
     />,
   );
@@ -226,7 +207,6 @@ function montarPortada() {
       client={cliente}
       kpis={kpis}
       nextArrival={proximo}
-      nextArrivalNaviera={null}
       shipments={[fila]}
     />,
   );
@@ -304,7 +284,7 @@ describe("Detalle de un envío (SDD-0514)", () => {
     month: "short",
   });
 
-  it("prendido: el aviso va arriba del stepper y no tapa los hitos reales ni la naviera", () => {
+  it("prendido: el aviso va arriba del stepper y no tapa los hitos reales ni expone al buque", () => {
     montarDetalle();
     const caja = aviso();
     expect(caja).not.toBeNull();
@@ -315,8 +295,9 @@ describe("Detalle de un envío (SDD-0514)", () => {
     const tarjeta = seguimiento.parentElement!;
     expect(within(tarjeta).getByText("En bodega")).toBeInTheDocument();
     expect(within(tarjeta).getByText(fechaHito)).toBeInTheDocument();
-    // Y la card de naviera con el buque real.
-    expect(screen.getByText("COSCO FORTUNE · 048W")).toBeInTheDocument();
+    // SDD-0720: el cliente ve sus hitos, nunca el buque ni el contenedor.
+    expect(screen.queryByText(/COSCO FORTUNE/)).toBeNull();
+    expect(screen.queryByText(/COSU1234567/)).toBeNull();
   });
 
   it("apagado: sin aviso y con el mismo stepper", () => {

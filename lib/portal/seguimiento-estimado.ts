@@ -74,6 +74,7 @@ export type ZarpeItinerario = {
 export type FuenteTransito =
   | "aduana"
   | "naviera"
+  | "manual"
   | "zarpe"
   | "itinerario"
   | "puerto"
@@ -288,6 +289,8 @@ export function rotuloFuente(fuente: FuenteTransito): string {
       return "desde la llegada real a puerto";
     case "naviera":
       return "desde la llegada a puerto que informó la naviera";
+    case "manual":
+      return "según la planificación de tu carga";
     case "zarpe":
       return "desde el zarpe, con los días de tránsito del zarpe";
     case "itinerario":

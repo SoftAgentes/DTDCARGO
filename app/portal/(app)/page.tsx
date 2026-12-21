@@ -17,8 +17,6 @@ import {
   daysUntil,
   type PortalSailing,
 } from "@/lib/portal/next-sailing-queries";
-import { getShipmentNaviera } from "@/lib/studio/naviera-tracking/queries";
-import type { NavieraSnapshot } from "@/lib/studio/naviera-tracking/types";
 import { effectiveVisibleStatus } from "@/lib/portal/portal-types";
 import { getHiddenPortalStatusesForPortal } from "@/lib/studio/notifications/portal-visibility-queries";
 import { TRACKING_EN_CONSTRUCCION } from "@/lib/portal/tracking-en-construccion";
@@ -102,18 +100,6 @@ export default async function PortalHomePage() {
   // SDD-0549). Best-effort: un fallo devuelve [] y la portada sigue.
   const pendingAcceptance = await loadPendingAcceptanceForClient(principal);
 
-  // Snapshot naviero del próximo arribo (SDD-0101 · Tier 1) — admin client (el
-  // cliente del portal no tiene RLS sobre sailings/consolidations), scopeado al
-  // envío. El héroe muestra el buque real cuando existe. Best-effort → null no rompe.
-  let nextArrivalNaviera: NavieraSnapshot | null = null;
-  if (nextArrival) {
-    try {
-      nextArrivalNaviera = await getShipmentNaviera(createAdminClient(), nextArrival.id);
-    } catch {
-      nextArrivalNaviera = null;
-    }
-  }
-
   // Próximo zarpe abierto (SDD-0133): calendario/cut-off del portal. Admin client
   // scopeado por el tenant del principal (el cliente no tiene RLS sobre
   // `sailings`). Best-effort → null no rompe; la card se oculta si no hay salida
@@ -181,7 +167,6 @@ export default async function PortalHomePage() {
         client={client}
         kpis={kpis}
         nextArrival={nextArrival}
-        nextArrivalNaviera={nextArrivalNaviera}
         shipments={shipments}
         activity={activity}
         sailing={sailing}

@@ -14,15 +14,8 @@ import {
   type ShipmentService,
   type ShipmentStatus,
 } from "@/lib/portal/portal-types";
-import {
-  hasNavieraData,
-  type NavieraSnapshot,
-} from "@/lib/studio/naviera-tracking/types";
-import type { TrackingSnapshotRow } from "@/lib/studio/naviera-tracking/snapshot-queries";
 import type { PendingAcceptanceInvoice } from "@/lib/portal/portal-legal-queries";
 import {
-  etaPodVigente,
-  etaPuertoConocida,
   rotuloFuente,
   type SeguimientoEstimado,
 } from "@/lib/portal/seguimiento-estimado";
@@ -50,8 +43,6 @@ export function PortalShipmentDetailNorte({
   shipment,
   documents,
   signedUrls,
-  naviera,
-  live,
   stepDates,
   estimado,
   hiddenStatuses,
@@ -61,10 +52,6 @@ export function PortalShipmentDetailNorte({
   shipment: PortalShipmentDetail;
   documents: DocsProps["documents"];
   signedUrls: DocsProps["signedUrls"];
-  /** Snapshot naviero real resuelto de la cadena (SDD-0101). null = aún sin consolidar. */
-  naviera?: NavieraSnapshot | null;
-  /** Snapshot VIVO de SeaRates cacheado (SDD-0101 · B.3). null = aún sin rastrear. */
-  live?: TrackingSnapshotRow | null;
   /** Fecha real (ISO) por status del stepper (SDD-0132). Opcional. */
   stepDates?: Partial<Record<ShipmentStatus, string>>;
   /**
@@ -178,11 +165,9 @@ export function PortalShipmentDetailNorte({
                 {estimado.puertoReal
                   ? null
                   : estimado.etaPuertoIso
-                    ? estimado.fuente === "naviera"
-                      ? ` Llegada a puerto según la naviera: ${formatDate(estimado.etaPuertoIso)}.`
-                      : ` Llegada estimada a puerto: ${formatDate(estimado.etaPuertoIso)}.`
+                    ? ` Llegada estimada a puerto: ${formatDate(estimado.etaPuertoIso)}.`
                     : " La llegada a puerto está por confirmar."}{" "}
-                Pueden moverse con la naviera y la aduana.
+                Pueden moverse con la aduana y la operación.
               </>
             )}
           </p>
@@ -194,21 +179,6 @@ export function PortalShipmentDetailNorte({
           carga avanza.
         </p>
       </div>
-
-      {/* Naviera Tier 1 (SDD-0101): buque/ETD/ETA/contenedor reales de la cadena +
-          deep-link a SeaRates. Solo cuando hay data (envío consolidado con zarpe). */}
-      {hasNavieraData(naviera) ? (
-        <NavieraCard
-          naviera={naviera}
-          live={live}
-          puertoPorConfirmar={
-            estimado != null &&
-            !estimado.puertoReal &&
-            estimado.fuente === "naviera" &&
-            estimado.etaPuertoIso == null
-          }
-        />
-      ) : null}
 
       {/* 2 columnas: detalle de la carga · documentos */}
       <div className="mt-6 grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
@@ -437,176 +407,6 @@ function Stepper({
           );
         })}
       </div>
-    </div>
-  );
-}
-
-/** Estado del contenedor → label de cara al cliente (SDD-0047 status). */
-function navieraStatusLabel(status: string): string {
-  switch (status) {
-    case "consolidando":
-      return "En consolidación";
-    case "cerrado":
-      return "Contenedor cerrado";
-    case "zarpado":
-      return "En tránsito marítimo";
-    case "arribado":
-      return "Arribado a puerto";
-    default:
-      return status;
-  }
-}
-
-/** Estado SeaRates (metadata.status) → label de cara al cliente. */
-function liveStatusLabel(status: string): string {
-  switch (status.toUpperCase()) {
-    case "PLANNED":
-      return "Planificado";
-    case "IN_TRANSIT":
-      return "En tránsito marítimo";
-    case "DISCHARGED":
-      return "Descargado en puerto";
-    case "DELIVERED":
-      return "Entregado";
-    case "EMPTY_RETURNED":
-      return "Contenedor devuelto";
-    default:
-      return status.replace(/_/g, " ").toLowerCase();
-  }
-}
-
-/** "hace X" (corto, es-VE) para el sello de actualización del tracking. */
-function timeAgoEs(iso: string): string {
-  const t = new Date(iso).getTime();
-  if (Number.isNaN(t)) return "—";
-  const min = Math.floor((Date.now() - t) / 60000);
-  if (min < 1) return "recién";
-  if (min < 60) return `hace ${min} min`;
-  const h = Math.floor(min / 60);
-  if (h < 24) return `hace ${h} h`;
-  return `hace ${Math.floor(h / 24)} d`;
-}
-
-/** Texto del último movimiento del tracking vivo (último hito, o la posición). */
-function liveLastMovement(live: TrackingSnapshotRow): string {
-  const last = live.milestones[live.milestones.length - 1];
-  if (last) {
-    const where = last.location ? ` · ${last.location}` : "";
-    return `${last.description}${where}`;
-  }
-  if (live.lastLat != null && live.lastLng != null) {
-    return `Posición ${live.lastLat.toFixed(2)}, ${live.lastLng.toFixed(2)}`;
-  }
-  return "—";
-}
-
-/**
- * Card "Naviera" (SDD-0101) — buque/viaje/naviera/ruta marítima/ETD/ETA/contenedor/
- * BL resueltos de la cadena (Tier 1 · Slice A) + ENRIQUECIDOS con el tracking VIVO de
- * SeaRates cuando existe (Slice B.3): ETA real, estado real, último movimiento. El
- * botón abre el seguimiento en vivo de SeaRates SIN gastar cuota.
- */
-function NavieraCard({
-  naviera,
-  live,
-  puertoPorConfirmar = false,
-}: {
-  naviera: NavieraSnapshot;
-  live?: TrackingSnapshotRow | null;
-  /**
-   * SDD-0627 · la ETA de la naviera ya pasó sin llegada registrada: la tarjeta
-   * dice lo mismo que la nota del stepper («por confirmar»), no «Confirmada».
-   */
-  puertoPorConfirmar?: boolean;
-}) {
-  // El tracking vivo (real, de la naviera) le gana al dato manual de la cadena.
-  const liveData: TrackingSnapshotRow | null =
-    live != null && live.fetchStatus === "ok" ? live : null;
-  // SDD-0627 · la misma regla que la nota del stepper y los avisos.
-  const etaValue = etaPuertoConocida(live, naviera);
-  const etaConfirmed = !!etaPodVigente(live);
-  const statusText = liveData?.status
-    ? liveStatusLabel(liveData.status)
-    : naviera.navieraStatus
-      ? navieraStatusLabel(naviera.navieraStatus)
-      : null;
-  const vessel = naviera.vessel
-    ? naviera.voyage
-      ? `${naviera.vessel} · ${naviera.voyage}`
-      : naviera.vessel
-    : null;
-  const seaRoute =
-    naviera.pol || naviera.pod
-      ? `${naviera.pol ?? "—"} → ${naviera.pod ?? "—"}`
-      : null;
-  const container = naviera.containerNo
-    ? naviera.containerType
-      ? `${naviera.containerNo} · ${naviera.containerType}`
-      : naviera.containerNo
-    : null;
-
-  return (
-    <div className="mt-6 card-shadow bg-white border border-grey-200 rounded-[18px] p-6 sm:p-8">
-      <div className="flex items-center justify-between gap-3 flex-wrap">
-        <h2 className="text-[12px] font-bold tracking-[0.12em] uppercase text-grey-500">
-          Naviera
-        </h2>
-        {statusText ? (
-          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold text-[color:var(--color-paper)] bg-ink">
-            {statusText}
-          </span>
-        ) : null}
-      </div>
-      <dl className="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4">
-        {vessel ? <Field label="Buque" value={vessel} /> : null}
-        {naviera.carrierName ? (
-          <Field label="Naviera" value={naviera.carrierName} />
-        ) : null}
-        {seaRoute ? <Field label="Ruta marítima" value={seaRoute} mono /> : null}
-        {naviera.etd ? (
-          <Field label="Zarpe (ETD)" value={formatDate(naviera.etd)} />
-        ) : null}
-        {etaValue ? (
-          <Field
-            label="Arribo a puerto (ETA)"
-            value={formatDate(etaValue)}
-            highlight
-            hint={
-              puertoPorConfirmar
-                ? "Esta fecha ya pasó: la llegada a puerto está por confirmar."
-                : etaConfirmed
-                  ? "Confirmada por la naviera (SeaRates)."
-                  : "Estimada por la naviera."
-            }
-          />
-        ) : null}
-        {container ? <Field label="Contenedor" value={container} mono /> : null}
-        {naviera.blNumber ? <Field label="BL" value={naviera.blNumber} mono /> : null}
-      </dl>
-
-      {liveData &&
-      (liveData.milestones.length > 0 ||
-        (liveData.lastLat != null && liveData.lastLng != null)) ? (
-        <div className="mt-8 pt-6 border-t border-grey-200">
-          <div className="text-[11px] font-semibold tracking-[0.12em] uppercase text-grey-500">
-            Último movimiento
-          </div>
-          <p className="mt-1.5 text-[14px] font-semibold text-ink leading-[1.5]">
-            {liveLastMovement(liveData)}
-          </p>
-          <p className="mt-1 text-[11.5px] text-grey-500">
-            Actualizado {timeAgoEs(liveData.fetchedAt)} · vía SeaRates
-          </p>
-        </div>
-      ) : null}
-
-      {/* Acá vivía el botón "Ver seguimiento en SeaRates" (SDD-0101). Se quitó el
-          24-ago-2026 (SDD-0291): SeaRates notificó el 13-ago la terminación de sus
-          servicios con 30 días de plazo, así que el enlace queda MUERTO el ~12-sep
-          — y este botón lo ve el CLIENTE. La card no pierde información: buque,
-          viaje, ETD/ETA y contenedor salen de NUESTRA cadena
-          (sailings/consolidations), no de SeaRates. No reponer un deep-link sin un
-          proveedor vivo detrás. */}
     </div>
   );
 }

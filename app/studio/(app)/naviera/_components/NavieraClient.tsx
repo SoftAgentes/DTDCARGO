@@ -65,7 +65,9 @@ import { AssignCargoDrawer } from "./AssignCargoDrawer";
 import { UtilizationBar, utilizationTone } from "./UtilizationBar";
 import { AvanceContenedorAccion } from "./AvanceContenedorAccion";
 import { AvanceContenedorResumen } from "./AvanceContenedorResumen";
+import { TrackingPlanCard } from "./TrackingPlanCard";
 import type { ResumenAvanceContenedor } from "@/lib/studio/naviera/avance-por-contenedor";
+import type { TrackingPlanWithMeta } from "@/lib/studio/tracking-manual";
 
 type Tab = "sailings" | "consolidation" | "loose" | "bookings";
 
@@ -93,6 +95,7 @@ export function NavieraClient({
   trackingByConsolidation,
   stuffingByConsolidation,
   plansByConsolidation,
+  trackingPlansByConsolidation,
   nombresOcultos = false,
 }: {
   sailings: Sailing[];
@@ -108,6 +111,8 @@ export function NavieraClient({
   /** Dónde quedó cada caja dentro de cada contenedor (SDD-0152 → 0155). */
   stuffingByConsolidation?: Record<string, StuffedBox[]>;
   plansByConsolidation?: Record<string, ConsolidationPlan>;
+  /** SDD-0720: plan manual de seguimiento por consolidado. */
+  trackingPlansByConsolidation?: Record<string, TrackingPlanWithMeta>;
   /**
    * SDD-0531: el usuario no puede ver nombres de clientes (región China). Los
    * datos ya llegan sin ellos; esto sólo saca el campo «Cliente» del cajón de
@@ -254,6 +259,7 @@ export function NavieraClient({
           trackingByConsolidation={trackingByConsolidation}
           stuffingByConsolidation={stuffingByConsolidation}
           plansByConsolidation={plansByConsolidation}
+          trackingPlansByConsolidation={trackingPlansByConsolidation}
           onNew={() => setShowNewConsolidation(true)}
           onAssign={(d) => setAssignTo(d)}
         />
@@ -479,6 +485,7 @@ function ConsolidationTab({
   trackingByConsolidation,
   stuffingByConsolidation,
   plansByConsolidation,
+  trackingPlansByConsolidation,
   onNew,
   onAssign,
 }: {
@@ -488,6 +495,7 @@ function ConsolidationTab({
   trackingByConsolidation?: Record<string, TrackingSnapshotRow>;
   stuffingByConsolidation?: Record<string, StuffedBox[]>;
   plansByConsolidation?: Record<string, ConsolidationPlan>;
+  trackingPlansByConsolidation?: Record<string, TrackingPlanWithMeta>;
   onNew: () => void;
   onAssign: (d: ConsolidationDetail) => void;
 }) {
@@ -631,6 +639,7 @@ function ConsolidationTab({
           snapshot={trackingByConsolidation?.[selected.consolidation.id] ?? null}
           stuffing={stuffingByConsolidation?.[selected.consolidation.id] ?? []}
           plan={plansByConsolidation?.[selected.consolidation.id] ?? null}
+          trackingPlan={trackingPlansByConsolidation?.[selected.consolidation.id] ?? null}
           onAssign={() => onAssign(selected)}
         />
       )}
@@ -881,6 +890,7 @@ function ContainerDetail({
   snapshot,
   stuffing,
   plan,
+  trackingPlan,
   onAssign,
 }: {
   detail: ConsolidationDetail;
@@ -889,6 +899,7 @@ function ContainerDetail({
   snapshot: TrackingSnapshotRow | null;
   stuffing: StuffedBox[];
   plan: ConsolidationPlan | null;
+  trackingPlan: TrackingPlanWithMeta | null;
   onAssign: () => void;
 }) {
   const c = detail.consolidation;
@@ -1198,6 +1209,13 @@ function ContainerDetail({
 
       {/* SDD-0530 · qué pasó con los envíos al zarpar o arribar. */}
       {ultimoAvance && <AvanceContenedorResumen resumen={ultimoAvance} />}
+
+      {/* SDD-0720: plan manual editable por cualquier empleado del Studio. */}
+      <TrackingPlanCard
+        consolidationId={c.id}
+        consolidationRef={c.ref}
+        initialPlan={trackingPlan}
+      />
 
       {/* Tracking en vivo desde SeaRates (SDD-0101 · Slice B.2) */}
       <LiveTrackingCard snapshot={snapshot} consolidationId={c.id} />

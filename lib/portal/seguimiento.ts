@@ -75,18 +75,16 @@ export function groupTrackByContainer(
 
   const groups: TrackGroup[] = [];
 
-  for (const [consolidationId, items] of byConsolidation) {
-    // Todos los items del grupo comparten consolidación → cualquiera sirve.
+  for (const [, items] of byConsolidation) {
+    // SDD-0720: el grupo se identifica con el primer envío propio, no con el
+    // contenedor; nunca muestra su número ni su referencia al cliente.
     const c = consolidationByShipment[items[0].id];
-    const containerNo = c.containerNo;
-    const label = containerNo ?? c.ref ?? items[0].code;
     groups.push({
-      key: consolidationId,
-      // Una sola compra en un contenedor no es "consolidado" de cara al cliente:
-      // no hay nada que agrupar, aunque exista la fila de consolidación.
+      // SDD-0720: no mandamos el id de la consolidacion al navegador.
+      key: `carga:${items[0].id}`,
       kind: items.length > 1 ? "consolidado" : "solo",
-      label,
-      labelIsContainer: !!containerNo,
+      label: items.length > 1 ? "Tu carga" : items[0].code,
+      labelIsContainer: false,
       route: buildRoute(c.pol, c.pod) ?? items[0].route,
       eta: c.eta,
       progress: minProgress(items),

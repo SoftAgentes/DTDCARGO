@@ -116,7 +116,6 @@ export function PortalNextSailingCard({
 
       {/* Datos del zarpe */}
       <dl className="mt-5 pt-4 border-t border-grey-200 flex flex-col gap-2.5">
-        <Row label="Buque" value={sailing.vessel} mono />
         <Row label="Ruta" value={route} mono />
         {etd ? <Row label="Zarpe (ETD)" value={etd} /> : null}
         {eta ? <Row label="Llegada estimada" value={eta} /> : null}

@@ -36,6 +36,7 @@ import {
   readCanSeeClientNames,
   segunVisibilidad,
 } from "@/lib/studio/privacidad-cn";
+import { listTrackingPlans } from "@/lib/studio/tracking-manual-queries";
 import { NavieraClient } from "./_components/NavieraClient";
 
 export const metadata = { title: "Naviera & Consolidación" };
@@ -63,6 +64,11 @@ export default async function NavieraPage() {
     listContainerTypes(supabase),
     navieraKpis(supabase),
   ]);
+
+  const trackingPlansByConsolidation = await listTrackingPlans(
+    supabase,
+    consolidations.map((c) => c.consolidation.id),
+  );
 
   // Estiba por zonas (SDD-0152): dónde quedó cada caja dentro de cada
   // contenedor. Mismo criterio que los snapshots de tracking — se mapea acá
@@ -115,6 +121,7 @@ export default async function NavieraPage() {
         puedeVerNombres,
       )}
       plansByConsolidation={plansByConsolidation}
+      trackingPlansByConsolidation={trackingPlansByConsolidation}
       nombresOcultos={!puedeVerNombres}
     />
   );
