@@ -36,6 +36,7 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import { Document, Page, View, Text, StyleSheet, Image } from "@react-pdf/renderer";
 import { isInvoiceStatus, statusLabel } from "@/lib/studio/invoice-types";
+import { indicacionPagosEnAnuladas } from "@/lib/portal/saldo-de-cuenta";
 import { PDF } from "./pdf-doc";
 import { fmtAmount, fmtMedida, fmtTasa } from "@/lib/shared/cifras";
 import { necesitaTasa, tasaValida } from "@/lib/shared/fx";
@@ -718,7 +719,7 @@ export function FacturaDocument({
           <Text style={styles.aviso}>
             Nota de entrega anulada: no hay saldo por pagar.
             {t.paid > 0
-              ? ` Lo abonado (${m(t.paid)}) no se descuenta de tu saldo pendiente: escríbele a tu asesor para aplicarlo a otra nota de entrega o pedir su devolución.`
+              ? ` Lo abonado (${m(t.paid)}) no se descuenta de tu saldo pendiente: ${indicacionPagosEnAnuladas({ singular: true, documento: "nota de entrega" })}.`
               : ""}
           </Text>
         ) : null}
