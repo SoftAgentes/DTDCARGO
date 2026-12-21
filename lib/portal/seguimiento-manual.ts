@@ -1,6 +1,12 @@
 /**
- * SDD-0721 - seguimiento estimado a partir del plan manual del contenedor.
- * PurO: solo calcula fechas; el estado real y los eventos confirmados mandan.
+ * SDD-0721 / SDD-0730 - seguimiento estimado a partir del plan manual del
+ * contenedor. Puro: solo calcula fechas; el estado real y los eventos
+ * confirmados mandan.
+ *
+ * SDD-0730: el plan publicado se aplica desde el primer momento del envio
+ * (recepcion en China, consolidando, embarcado, transito), no solo desde el
+ * zarpe. Las etapas sin fecha en el plan (p. ej. consolidando) siguen sin
+ * inventar fecha.
  */
 import {
   diaCaracas,
@@ -39,9 +45,10 @@ export function estimarSeguimientoManual(input: {
   if (SIN_ESTIMACION.has(status)) return null;
 
   const flow = flowForService(service);
-  const idxShipped = flow.indexOf("shipped");
   const idxActual = flow.indexOf(status === "delayed_warehouse" ? "arrived_destination" : status);
-  if (idxShipped < 0 || idxActual < idxShipped) return null;
+  // SDD-0730: se estima tambien antes del zarpe. Si el estado no pertenece al
+  // flujo del servicio, no hay etapas que proyectar.
+  if (idxActual < 0) return null;
 
   const portArrival = arrivalDateOf(plan);
   if (!portArrival) return null;
@@ -58,6 +65,7 @@ export function estimarSeguimientoManual(input: {
     leerFecha(stepDates.in_customs) != null;
 
   const fechas: Partial<Record<ShipmentStatus, string>> = {
+    shipped: plan.departureDate ?? undefined,
     in_transit: plan.departureDate ?? undefined,
     in_customs: milestones.portArrival ?? undefined,
     arrived_destination: milestones.customsReleased,

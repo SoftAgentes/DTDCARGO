@@ -218,12 +218,14 @@ const LINKS: LinkRow[] = [
   {
     icon: "radar",
     // SDD-0521 · con el seguimiento en construcción, la tarjeta dice lo mismo
-    // que el aviso del Portal en vez de prometer «tiempo real». Destino y
+    // que el aviso del Portal en vez de prometer «tiempo real». SDD-0730: con
+    // el seguimiento vigente describe lo que el Portal muestra de verdad
+    // (estado, hitos y fechas estimadas), sin prometer tiempo real. Destino y
     // origen de la analítica no cambian.
-    label: TRACKING_EN_CONSTRUCCION ? "Seguimiento en construcción" : "Rastrear mi embarque",
+    label: TRACKING_EN_CONSTRUCCION ? "Seguimiento en construcción" : "Seguimiento de tu embarque",
     sub: TRACKING_EN_CONSTRUCCION
       ? "Te avisaremos apenas esté activo"
-      : "Sigue tu carga en tiempo real",
+      : "Estado, hitos y fechas estimadas en tu portal",
     // Fase 6: el rastreo público se retiró → entra al portal.
     href: webLink("/entrar", "rastreo"),
   },

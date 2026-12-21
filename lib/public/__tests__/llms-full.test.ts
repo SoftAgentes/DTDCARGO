@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { FAQS } from "@/lib/faqs";
 import { GLOSSARY_TERMS } from "@/lib/design-tokens";
+import { TRACKING_EN_CONSTRUCCION } from "@/lib/portal/tracking-en-construccion";
 import { isOfferable } from "@/lib/seo-offer-catalog";
 import { SERVICIOS_DETALLE } from "@/lib/servicios-detalle";
 import { buildLlmsFull } from "../llms-full";
@@ -28,11 +29,14 @@ describe("/llms-full.txt (SDD-0604)", () => {
     }
   });
 
-  it("usa la variante del glosario sin promesa de seguimiento", () => {
-    const dtdu = GLOSSARY_TERMS.find((t) => t.id === "dtdu");
-    expect(dtdu?.enConstruccion).toBeDefined();
-    expect(texto).toContain("está en construcción");
-    expect(texto).not.toContain(dtdu?.body[0]);
+  it("SDD-0730 · usa la misma variante del glosario que elige el interruptor vigente", () => {
+    const dtdu = GLOSSARY_TERMS.find((t) => t.id === "dtdu")!;
+    expect(dtdu.enConstruccion).toBeDefined();
+    const activa = TRACKING_EN_CONSTRUCCION && dtdu.enConstruccion ? dtdu.enConstruccion.body : dtdu.body;
+    const inactiva = TRACKING_EN_CONSTRUCCION && dtdu.enConstruccion ? dtdu.body : dtdu.enConstruccion!.body;
+    const limpio = (s: string) => s.replace(/<[^>]+>/g, "").replace(/`/g, "");
+    for (const parrafo of activa) expect(texto).toContain(limpio(parrafo));
+    expect(texto).not.toContain(limpio(inactiva[0]));
   });
 
   it("no deja etiquetas del glosario en el texto", () => {
