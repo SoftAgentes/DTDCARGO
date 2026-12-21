@@ -36,7 +36,5 @@
     "AL APLICAR una que estaba en `pendingBelowCutoff`: sacala de ahí (ya no es una espera)."
   ],
   "cutoff": 238,
-  "pendingBelowCutoff": {
-    "0598_catalogo_productos_servicios": "PENDIENTE DE APLICAR - SDD-0718. Catálogo de venta por empresa, cuentas de ingresos y tarifas por volumen. Migrate-first. Requiere OK nominal de Sam para 0598_catalogo_productos_servicios en dtd-cargo. Aplicar y verificar con docs/runbooks/aplicar-migraciones-prod.md antes de publicar la web. Recargar PostgREST, retirar la espera y sus declaraciones y sellar después de comprobar la aplicación."
-  }
+  "pendingBelowCutoff": {}
 }

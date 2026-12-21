@@ -19,7 +19,14 @@ Worker Codex · sesión CAMBIOS · rama SoftAgentes/CAMBIOS · worktree CAMBIOS.
 
 ## Entrega al Director
 
-La revisión independiente y el CI de la cabeza exacta son obligatorios antes de integrar. La publicación web es otra operación. Para el despliegue es indispensable aplicar primero 0598_catalogo_productos_servicios con OK nominal, según docs/runbooks/aplicar-migraciones-prod.md. Preparar el paquete con el SHA final y SDD 0718. La transacción la aporta el preparador. Comprobar el ledger, los permisos y la caché de PostgREST antes de publicar. Sellar y retirar la espera y sus declaraciones según el runbook. No habilitar banderas ni cambiar roles como parte de la publicación.
+La PR #911 quedó fusionada en `main` el 2026-12-21T08:25:32Z mediante `fd52c040d4c3b74c961ddc5efe895b3d903eb98e`, con revisión independiente APPROVED y CI verde. La aplicación de la migración y la publicación web fueron operaciones posteriores, verificadas por el Director.
+
+### Apply y publicación verificados · 2026-12-21
+
+- `0598_catalogo_productos_servicios` se aplicó en producción el 2026-12-21T08:29:18Z con `aplicar-remoto.sh`/`aplicar.sh`, en COMMIT y con su fila del ledger. La verificación encontró una fila, MD5 `183557c7d83171b45f30d84126b2ce78`, 3211 bytes y cuerpos vivos iguales al archivo. Evidencia: `/srv/ops/evidencias/apply-0598-dtd-cargo-20261221T082918Z`.
+- El paquete se preparó desde `802d56c17149ecb3bfeda6dc2bb75296f79e450e`; blob SQL `c16ec34484cd2a22355cce659b8dc1cc539c2ad4`; MD5 de `aplicar.sql` `d73a36d6372f64ffa16ec007b3330549`. PostgREST recargó su schema cache mediante SIGUSR1.
+- La web `fd52c040d4c3b74c961ddc5efe895b3d903eb98e` quedó publicada el 2026-12-21T08:31:45Z. La prueba rápida registró 14 PASÓ · 0 FALLÓ, el contenedor usa la imagen de ese SHA y la web respondió 200. Evidencia: `/srv/ops/evidencias/publicar-web-20261221T083145Z-publicar-fd52c040`.
+- El cierre posterior retira la espera y las declaraciones de 0598 y conserva su sello con SHA-256 `604c8250aaeeadc2b9d4ab89573d4445704e34c0212add886cb7442843ae5ac2`. Detalle y validaciones: `.agents/handoffs/cierre-espera-0598.md`. El SQL queda intacto; no se habilitaron banderas ni se cambiaron roles.
 
 Si la tabla no está disponible, el catálogo muestra error y se bloquea el guardado con referencias no verificadas. Para revertir la web conservar la tabla y las líneas existentes. Revisar las notas con descuentos antes de editar desde una versión anterior que normalice importes negativos a cero.
 

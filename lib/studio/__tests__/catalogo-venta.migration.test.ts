@@ -1,7 +1,13 @@
 // @vitest-environment node
 import { PGlite } from "@electric-sql/pglite";
 import { readFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { it, expect } from "vitest";
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
+const NOMBRE = "0598_catalogo_productos_servicios";
+const MIGRACION = resolve(ROOT, `supabase/migrations/${NOMBRE}.sql`);
 
 it("catálogo por empresa con permisos, cuenta imputable, tarifa y código único", async () => {
   const db = new PGlite();
@@ -22,7 +28,7 @@ it("catálogo por empresa con permisos, cuenta imputable, tarifa y código únic
       insert into accounts select id,id,'I',true from tenants;
       insert into accounts values ('00000000-0000-4000-8000-000000000003','00000000-0000-4000-8000-000000000001','I',false);
     `);
-    await db.exec(readFileSync("supabase/migrations/0598_catalogo_productos_servicios.sql", "utf8"));
+    await db.exec(readFileSync(MIGRACION, "utf8"));
     await db.exec(`set role authenticated; set test.rol='accounting'; set test.edita='true';
       set test.empresa='00000000-0000-4000-8000-000000000001';`);
     const insertar = (cuenta: number, codigo = "F01", precio = 10) => db.query(
@@ -58,3 +64,24 @@ it("catálogo por empresa con permisos, cuenta imputable, tarifa y código únic
     await db.close();
   }
 }, 60000);
+
+it("0598 aplicada en producción: sin espera, sellada con identidad exacta y sin degradación declarada", () => {
+  const lock = JSON.parse(
+    readFileSync(resolve(ROOT, "supabase/migrations.lock.json"), "utf8"),
+  ) as { selladas: Record<string, unknown> };
+  const baseline = JSON.parse(
+    readFileSync(resolve(ROOT, "supabase/migrations-baseline.json"), "utf8"),
+  ) as { pendingBelowCutoff: Record<string, string> };
+  const declarations = JSON.parse(
+    readFileSync(resolve(ROOT, "supabase/pending-migration-symbol-declarations.json"), "utf8"),
+  ) as { degradations?: Array<{ migration?: string }> };
+
+  expect(baseline.pendingBelowCutoff).not.toHaveProperty(NOMBRE);
+  expect(lock.selladas[NOMBRE]).toMatchObject({
+    bytes: readFileSync(MIGRACION).length,
+    md5: "183557c7d83171b45f30d84126b2ce78",
+    sha256: "604c8250aaeeadc2b9d4ab89573d4445704e34c0212add886cb7442843ae5ac2",
+    ledger: { forma: "exacta" },
+  });
+  expect((declarations.degradations ?? []).some((d) => d.migration === NOMBRE)).toBe(false);
+});
