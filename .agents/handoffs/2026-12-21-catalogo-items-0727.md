@@ -96,6 +96,21 @@ y venta cuando transporta un tercero), comentario extra y venta sin precio estab
   `InvoiceDrawer.conserva-embarque` y `EmbarquesClient.facturar`: 2 archivos, 45 pruebas.
 - No se corrió `pnpm verify` completo en esta preparación (no solicitado).
 
+### Corrección del CI de símbolos pendientes (2026-12-21)
+
+- Se actualizaron las declaraciones de `supabase/pending-migration-symbol-declarations.json`
+  para `0600-catalogo-items-qbo` con las líneas actuales: `catalogo-actions.ts` 34 y 43
+  (antes 28), `inventario/catalogo/actions.ts` 106 (antes 105) y evidencia en 108 (antes
+  107), e `invoice-types.ts` 87, 103 y 550 (antes 85, 101 y 543); evidencia de
+  `catalogo-actions.ts` en 43.
+- Se fusionó `origin/main` 91560a853 (#922, vía rápida); sin conflictos en
+  `docs/specs/README.md`.
+- PASÓ `node scripts/check-pending-migration-symbols.mjs` (0 ROJO, 1 AMARILLO declarado),
+  PASÓ `pnpm docs:check`, PASÓ `pnpm sdd:check`, PASÓ `pnpm vitest run` de
+  `check-pending-migration-symbols.test.mjs` (31 pruebas), PASÓ `node --test` de los
+  tests de símbolos pendientes (15 pruebas) y PASÓ vitest focal de catálogo/facturación
+  (9 archivos, 70 pruebas).
+
 ### Corrección de hallazgos de la revisión independiente (2026-12-21)
 
 - **Líneas históricas desbloqueadas**: `leerCatalogo(moneda, incluirIds)` recibe ids

@@ -133,9 +133,10 @@
           "name": "invoice_catalog.deactivated_at",
           "kind": "column",
           "callSites": [
-            "app/studio/(app)/facturacion/catalogo-actions.ts:28",
+            "app/studio/(app)/facturacion/catalogo-actions.ts:34",
+            "app/studio/(app)/facturacion/catalogo-actions.ts:43",
             "app/studio/(app)/inventario/catalogo/actions.ts:20",
-            "app/studio/(app)/inventario/catalogo/actions.ts:105",
+            "app/studio/(app)/inventario/catalogo/actions.ts:106",
             "app/studio/(app)/inventario/catalogo/_components/CatalogoClient.tsx:43",
             "app/studio/(app)/inventario/catalogo/_components/CatalogoClient.tsx:44",
             "app/studio/(app)/inventario/catalogo/_components/CatalogoClient.tsx:117",
@@ -190,9 +191,9 @@
             "lib/studio/account-queries.ts:31",
             "lib/studio/catalogo-venta.ts:42",
             "lib/studio/catalogo-venta.ts:64",
-            "lib/studio/invoice-types.ts:85",
-            "lib/studio/invoice-types.ts:101",
-            "lib/studio/invoice-types.ts:543"
+            "lib/studio/invoice-types.ts:87",
+            "lib/studio/invoice-types.ts:103",
+            "lib/studio/invoice-types.ts:550"
           ]
         },
         {
@@ -273,7 +274,8 @@
           "name": "invoice_catalog.sells",
           "kind": "column",
           "callSites": [
-            "app/studio/(app)/facturacion/catalogo-actions.ts:28",
+            "app/studio/(app)/facturacion/catalogo-actions.ts:34",
+            "app/studio/(app)/facturacion/catalogo-actions.ts:43",
             "app/studio/(app)/inventario/catalogo/actions.ts:20",
             "app/studio/(app)/inventario/catalogo/_components/CatalogoClient.tsx:140",
             "app/studio/(app)/inventario/catalogo/_components/ItemDrawer.tsx:37",
@@ -285,7 +287,7 @@
       ],
       "evidence": [
         {
-          "site": "app/studio/(app)/facturacion/catalogo-actions.ts:28",
+          "site": "app/studio/(app)/facturacion/catalogo-actions.ts:43",
           "contains": ".eq(\"sells\", true).is(\"deactivated_at\", null)",
           "degradation": "Antes de aplicar la 0600, el selector de la factura no puede leer el catálogo y muestra «No se pudo consultar el catálogo. Reintenta antes de agregar líneas»; no ofrece referencias sin verificar."
         },
@@ -300,7 +302,7 @@
           "degradation": "El alta y la edición informan el fallo y no confirman un guardado que no ocurrió."
         },
         {
-          "site": "app/studio/(app)/inventario/catalogo/actions.ts:107",
+          "site": "app/studio/(app)/inventario/catalogo/actions.ts:108",
           "contains": "No se pudo cambiar el estado. Reintenta.",
           "degradation": "Activar o desactivar informa el error y el ítem conserva su estado anterior."
         }
