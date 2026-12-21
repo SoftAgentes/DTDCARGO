@@ -59,8 +59,6 @@
 
 ## Fuera de alcance detectado
 
-- `0584_pago_previo_compra` sigue en espera; su verificación corresponde a otro
-  encargo.
 - Soporte sigue apagado; este cambio no activa flags ni toca producción.
 
 ## Integración de 0584 (21 de diciembre)
