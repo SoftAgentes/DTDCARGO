@@ -36,7 +36,5 @@
     "AL APLICAR una que estaba en `pendingBelowCutoff`: sacala de ahí (ya no es una espera)."
   ],
   "cutoff": 238,
-  "pendingBelowCutoff": {
-    "0599_consolidation_tracking_plans": "SDD-0721: migrate-first. Requiere OK nominal de Sam nombrando 0599_consolidation_tracking_plans y el servidor antes de aplicar en producción."
-  }
+  "pendingBelowCutoff": {}
 }

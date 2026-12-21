@@ -6,7 +6,7 @@
 - **Worktree / rama de implementación:** `C:\Users\hailu\Desktop\Developer\Orca\DTDCARGO\traking` · `SoftAgentes/traking` (no usado por esta integración).
 - **SDD:** `docs/specs/0721-seguimiento-manual-contenedor/spec.md`.
 - **Base:** `origin/main` `65c9d5a27ce5235d28a1326e9cd3c7628cf4c6b5` incorporado por merge `9a00b663d1f87527b2d930ef40087066aaad778f`; cabeza que originó los CHANGES REQUESTED: `02f44e92c0552baa1ab1407871b51eca6d308a90`.
-- **Estado:** correcciones de revisión implementadas y validadas localmente; cabeza final destinada a `SoftAgentes/traking`, con CI/revisión verdes pendientes. Producción y aplicación de 0599 quedan pendientes.
+- **Estado:** revisión independiente APPROVED y CI verde sobre `58585e40f`; 0599 aplicada y verificada en producción; espera retirada y sellada. Fusión y publicación web quedan a cargo del Director.
 
 ## Encargo de integración del Director (2026-12-21)
 
@@ -132,3 +132,11 @@ Corregir los CHANGES REQUESTED sobre `02f44e92c`: cerrar la escritura cruzada en
 ## HANDOFF AL DIRECTOR
 
 Revisar la nueva 0599 y sus pruebas reales, exigir CI verde y APPROVED sobre la cabeza final antes de fusionar. Preparar un paquete nuevo y aplicar solo mediante el runbook cuando la PR esté aprobada; la autorización de Sam ya está registrada. No se fusionó, desplegó ni aplicó nada en producción desde este Worker. El ownership se libera al terminar la escritura; worktree y rama se conservan.
+
+## Cierre de la dependencia · 2026-12-21 (Director)
+
+- **Revisión y CI:** la cabeza `58585e40f3db9972e71afafe5ed247b670f6a324` recibió revisión independiente **APPROVED** y CI en verde («Calidad local sin secretos», «Contratos SQL en Postgres desechable» y «Carril (informativo)»). La rama se actualizó después con `origin/main` `84f157edc`.
+- **Migración aplicada en producción:** `0599_consolidation_tracking_plans` quedó instalada el 2026-12-21T12:21:18Z con `aplicar-remoto.sh`/`aplicar.sh`, en COMMIT y con su fila del ledger. La verificación encontró una sola fila con MD5 `af56b2b94a3500a137a580adae262e02`, 10875 bytes y los cuerpos vivos de `public.consolidation_tracking_same_tenant` y `public.save_consolidation_tracking_plan` iguales al archivo. Evidencia: `/srv/ops/evidencias/apply-0599-dtd-cargo-20261221T122117Z`. Paquete preparado desde `58585e40f`: blob `31681a9d2f22`, MD5 de `aplicar.sql` `b1dfd1fcb801a8993f00b948ee40188a`.
+- **Caché:** PostgREST recibió SIGUSR1 y recargó su schema cache (588 RPCs, incluida la nueva RPC).
+- **Cierre del inventario:** la espera de 0599 quedó retirada del baseline y su declaración de degradación eliminada; el sello quedó registrado en `supabase/migrations.lock.json` con SHA-256 `78d8e65b5b8bc412186f123b5c2d706f5efc5a2e3c5a6f0026685bf17b1abf2b`, MD5 `af56b2b94a3500a137a580adae262e02` y 10875 bytes, con `ledger.forma: exacta`. `pendingBelowCutoff` y `degradations` quedaron vacíos; el lock marca **573 selladas** y el gate de símbolos quedó en 0 ROJO · 0 AMARILLO. El SQL no se modificó.
+- **Publicación web:** pendiente al escribir esta nota; la hará el Director tras la fusión de la PR.
