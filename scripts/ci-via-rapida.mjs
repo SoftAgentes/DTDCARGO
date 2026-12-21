@@ -21,8 +21,9 @@ import { pathToFileURL } from "node:url";
 
 const VERSION_CONOCIDA = 3;
 const REGLAS_RAPIDAS = new Set(["documentos", "textos", "pruebas", "estilos", "tokens-de-diseno", "pantallas", "recursos"]);
-// El build de Next solo puede afectarse por estilos, pantallas, tokens o recursos.
-const REGLAS_QUE_CONSTRUYEN = new Set(["estilos", "tokens-de-diseno", "pantallas", "recursos"]);
+// El build de Next puede afectarse por estilos, pantallas, tokens, recursos y textos
+// (los diccionarios i18n JSON se importan en el bundle): se construye también con textos.
+const REGLAS_QUE_CONSTRUYEN = new Set(["estilos", "tokens-de-diseno", "pantallas", "recursos", "textos"]);
 
 const COMPLETO = (motivo) => ({ modo: "completo", construir: true, motivo });
 

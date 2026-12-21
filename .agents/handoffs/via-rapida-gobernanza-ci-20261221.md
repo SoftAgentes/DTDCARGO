@@ -51,6 +51,22 @@ triviales; reglas duplicadas coherentes; hook local con validación focal; vía 
   3/3 10 m 53 s; `harness` 6 m 23 s; `relacionadas` skipped como corresponde en completo;
   `Calidad local sin secretos` (agregador) 16 s y `success`.
 
+## CORRECCIONES DE REVISIÓN INDEPENDIENTE (2026-12-21)
+
+- Integridad de scripts de apoyo: `ci-via-rapida.mjs`, `ci-pruebas-relacionadas.mjs`
+  y `verificar-needs.mjs` ahora se extraen de `HEAD^1` a `$RUNNER_TEMP` y se ejecutan
+  desde ahí; solo si la base aún no los tiene se usa la copia de la PR como bootstrap
+  (igual que `carril.mjs`). El agregador usa `fetch-depth: 2`. Contrato actualizado con
+  casos de mutación que rechazan ejecutar esos scripts desde la PR o quitar la extracción.
+- `scripts/carril.mjs` amplía `facturacion-pagos-montos` con descuento, impuesto,
+  comisión (con o sin acento), recargo, total y presupuesto, con pruebas propias.
+- `scripts/ci-via-rapida.mjs`: los textos (incluidos diccionarios i18n JSON) ahora
+  también activan `construir=true`; el build ya no se omite en ese caso.
+- Validación de esta ronda: `node --test scripts/tests/carril.node.mjs
+  scripts/tests/ci-via-rapida.node.mjs scripts/tests/harness-verify-hook.node.mjs`
+  PASÓ (211 tests); `pnpm test scripts/__tests__/ci-workflow-contract.test.mjs`
+  PASÓ (145 tests); lint focal de archivos modificados y `pnpm harness:test` PASS.
+
 ## PENDIENTES DE ESTA TAREA
 
 - Revisar checks hosted de la PR y la revisión independiente (carril con revisión previa: toca gobernanza/CI).

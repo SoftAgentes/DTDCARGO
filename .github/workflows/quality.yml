@@ -37,6 +37,20 @@ jobs:
           fetch-depth: 2
           persist-credentials: false
 
+      - name: Extraer decisor de la base
+        shell: bash
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/via-rapida"
+          mkdir -p "$dir"
+          # Manda la base (HEAD^1). Solo si la base aún no tiene el script (la PR que lo introduce)
+          # se usa la copia de la PR como bootstrap, igual que carril.yml.
+          if git cat-file -e HEAD^1:scripts/ci-via-rapida.mjs 2>/dev/null; then
+            git show HEAD^1:scripts/ci-via-rapida.mjs > "$dir/ci-via-rapida.mjs"
+          else
+            cp scripts/ci-via-rapida.mjs "$dir/ci-via-rapida.mjs"
+          fi
+
       - name: Decidir vía rápida o suite completa
         id: decidir
         shell: bash
@@ -58,7 +72,7 @@ jobs:
               printf '%s\n' '{"carril":"revision","error":"la base no tiene scripts/carril.mjs"}' > "$dir/carril.json"
             fi
           fi
-          node scripts/ci-via-rapida.mjs --codigo "$codigo" --json "$dir/carril.json" --github-output "$GITHUB_OUTPUT"
+          node "$dir/ci-via-rapida.mjs" --codigo "$codigo" --json "$dir/carril.json" --github-output "$GITHUB_OUTPUT"
 
   # Gates comunes a las dos vías. Conserva lint, RSC, typecheck, Edge Functions y todos los
   # checks documentales/gobernanza. El build solo corre cuando el cambio puede afectarlo.
@@ -245,12 +259,25 @@ jobs:
       - name: Instalar dependencias desde el lockfile
         run: pnpm install --frozen-lockfile
 
+      - name: Extraer selector de pruebas de la base
+        shell: bash
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/via-scripts"
+          mkdir -p "$dir"
+          # Manda la base (HEAD^1); la copia de la PR es solo bootstrap de la PR que introduce el script.
+          if git cat-file -e HEAD^1:scripts/ci-pruebas-relacionadas.mjs 2>/dev/null; then
+            git show HEAD^1:scripts/ci-pruebas-relacionadas.mjs > "$dir/ci-pruebas-relacionadas.mjs"
+          else
+            cp scripts/ci-pruebas-relacionadas.mjs "$dir/ci-pruebas-relacionadas.mjs"
+          fi
+
       - name: Seleccionar pruebas relacionadas
         id: seleccion
         shell: bash
         run: |
           set -euo pipefail
-          node scripts/ci-pruebas-relacionadas.mjs --base HEAD^1 --head HEAD > "$RUNNER_TEMP/pruebas.txt"
+          node "$RUNNER_TEMP/via-scripts/ci-pruebas-relacionadas.mjs" --base HEAD^1 --head HEAD > "$RUNNER_TEMP/pruebas.txt"
           if [ -s "$RUNNER_TEMP/pruebas.txt" ]; then
             cat "$RUNNER_TEMP/pruebas.txt"
             echo "hay=true" >> "$GITHUB_OUTPUT"
@@ -284,7 +311,7 @@ jobs:
     # En borrador sale «skipped» y el ruleset de main lo cuenta como aprobado. Regla para fusionar: `success`,
     # no `skipped`, del check requerido, en una corrida `pull_request` sobre la cabeza exacta. Ver codex-engineering.md.
     # `always()` permite que el agregador corra aunque un need haya fallado o se haya saltado en la vía rápida,
-    # y solo perdona el skipped esperado de la vía que no aplica (lo valida scripts/verificar-needs.mjs).
+    # y solo perdona el skipped esperado de la vía que no aplica (lo valida el verificador extraído de la base).
     if: always() && (github.event_name != 'pull_request' || !github.event.pull_request.draft)
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -292,9 +319,23 @@ jobs:
       - name: Descargar el repositorio
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 2
           persist-credentials: false
+
+      - name: Extraer verificador de la base
+        shell: bash
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/via-scripts"
+          mkdir -p "$dir"
+          # Manda la base (HEAD^1); la copia de la PR es solo bootstrap de la PR que introduce el script.
+          if git cat-file -e HEAD^1:scripts/verificar-needs.mjs 2>/dev/null; then
+            git show HEAD^1:scripts/verificar-needs.mjs > "$dir/verificar-needs.mjs"
+          else
+            cp scripts/verificar-needs.mjs "$dir/verificar-needs.mjs"
+          fi
 
       - name: Verificar resultados de los jobs
         env:
           NEEDS_JSON: ${{ toJSON(needs) }}
-        run: node scripts/verificar-needs.mjs
+        run: node "$RUNNER_TEMP/via-scripts/verificar-needs.mjs"

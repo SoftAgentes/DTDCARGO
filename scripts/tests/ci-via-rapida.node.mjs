@@ -21,9 +21,12 @@ function salidaRapida(archivos) {
 }
 
 test("vía rápida solo con clasificación verificada de docs, textos, estilos, pruebas o pantallas limpias", () => {
-  const docs = decidirVia(0, salidaRapida([["docs/a.md", "documentos"], ["public/a.txt", "textos"]]));
+  const docs = decidirVia(0, salidaRapida([["docs/a.md", "documentos"]]));
   assert.equal(docs.modo, "rapido");
   assert.equal(docs.construir, false);
+  const textos = decidirVia(0, salidaRapida([["lib/i18n/es-VE/bandeja.json", "textos"]]));
+  assert.equal(textos.modo, "rapido");
+  assert.equal(textos.construir, true);
   const tests = decidirVia(0, salidaRapida([["scripts/__tests__/a.test.mjs", "pruebas"]]));
   assert.equal(tests.modo, "rapido");
   assert.equal(tests.construir, false);

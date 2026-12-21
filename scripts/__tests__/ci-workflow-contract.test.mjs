@@ -117,6 +117,36 @@ describe("SDD-0349 · CI de calidad sin secretos", () => {
   });
 });
 
+/**
+ * Los scripts de apoyo de la vía rápida se extraen de la BASE (HEAD^1) a un
+ * directorio temporal y se ejecutan desde ahí: una PR no puede falsear su
+ * veredicto editándolos. Solo si la base todavía no los tiene (la PR que los
+ * introduce) se usa la copia de la PR como bootstrap, igual que carril.yml.
+ */
+function assertScriptDeLaBase(job, nombre) {
+  const pasos = stepsDe(job).filter((step) => (step.run ?? "").includes(`HEAD^1:scripts/${nombre}`));
+  if (pasos.length !== 1) throw new Error(`Falta un único paso que extraiga scripts/${nombre} de la base (HEAD^1)`);
+  const paso = pasos[0];
+  if (paso.shell !== "bash" || !sinToleranciaNiCondicion(paso)) {
+    throw new Error(`La extracción de scripts/${nombre} debe ser bash y obligatoria`);
+  }
+  const run = paso.run ?? "";
+  if (!run.includes(`git cat-file -e HEAD^1:scripts/${nombre}`)) {
+    throw new Error(`No se comprueba si la base tiene scripts/${nombre}`);
+  }
+  if (!run.includes(`git show HEAD^1:scripts/${nombre} > "$dir/${nombre}"`)) {
+    throw new Error(`No se extrae scripts/${nombre} de HEAD^1`);
+  }
+  if (!run.includes(`cp scripts/${nombre} "$dir/${nombre}"`)) {
+    throw new Error(`Falta el bootstrap para la PR que introduce scripts/${nombre}`);
+  }
+  for (const step of stepsDe(job)) {
+    if (step === paso) continue;
+    const re = new RegExp(`node\\s+["']?scripts/${nombre.replace(/\./g, "\\.")}`);
+    if (re.test(step.run ?? "")) throw new Error(`scripts/${nombre} se ejecuta desde la PR en vez de la base`);
+  }
+}
+
 function assertClasificador(job) {
   if (!job || job.if !== SOLO_FUERA_DE_BORRADOR || Object.hasOwn(job, "continue-on-error")) {
     throw new Error("El job clasificar debe ser obligatorio en PR no borrador y propagar fallos");
@@ -126,6 +156,7 @@ function assertClasificador(job) {
   }
   const checkout = stepsDe(job).find((step) => typeof step.uses === "string" && step.uses.startsWith("actions/checkout@"));
   if (checkout?.with?.["fetch-depth"] !== 2) throw new Error("clasificar necesita fetch-depth: 2 para HEAD^1");
+  assertScriptDeLaBase(job, "ci-via-rapida.mjs");
   const decidir = stepsDe(job).find((step) => step.id === "decidir");
   if (!decidir || decidir.shell !== "bash" || Object.hasOwn(decidir, "if") || Object.hasOwn(decidir, "continue-on-error")) {
     throw new Error("Falta el paso decidir obligatorio en bash");
@@ -136,8 +167,8 @@ function assertClasificador(job) {
   if (!run.includes('git show HEAD^1:scripts/carril.mjs > "$dir/carril.mjs"')) throw new Error("No se usa el carril.mjs de la base");
   if (!run.includes("git diff --no-renames HEAD^1 HEAD")) throw new Error("No se toma el diff completo de la PR");
   if (!run.includes('node "$dir/carril.mjs" --json --diff --base HEAD^1 --head HEAD')) throw new Error("No se ejecuta el clasificador de la base sobre el diff verificado");
-  if (!run.includes('node scripts/ci-via-rapida.mjs --codigo "$codigo" --json "$dir/carril.json" --github-output "$GITHUB_OUTPUT"')) {
-    throw new Error("No se pasa el código de salida y el JSON al decisor fail-closed");
+  if (!run.includes('node "$dir/ci-via-rapida.mjs" --codigo "$codigo" --json "$dir/carril.json" --github-output "$GITHUB_OUTPUT"')) {
+    throw new Error("No se pasa el código de salida y el JSON al decisor fail-closed extraído de la base");
   }
   if (!run.includes("codigo=2") || !run.includes('fuera de pull_request')) throw new Error("El valor por defecto debe ser fail-closed (completo)");
   if (run.includes("|| true")) throw new Error("No se puede ocultar un fallo del clasificador con || true");
@@ -183,11 +214,26 @@ describe("Vía rápida del CI · clasificación fail-closed con el clasificador 
   it.each([
     ["sin fetch-depth 2", (p) => { p.jobs.clasificar.steps[0].with["fetch-depth"] = 1; }],
     ["usando el carril de la PR", (p) => {
-      p.jobs.clasificar.steps[1].run = p.jobs.clasificar.steps[1].run.replace('git show HEAD^1:scripts/carril.mjs > "$dir/carril.mjs"', "cp scripts/carril.mjs \"$dir/carril.mjs\"");
+      const decidir = p.jobs.clasificar.steps.find((s) => s.id === "decidir");
+      decidir.run = decidir.run.replace('git show HEAD^1:scripts/carril.mjs > "$dir/carril.mjs"', "cp scripts/carril.mjs \"$dir/carril.mjs\"");
     }],
-    ["sin default fail-closed", (p) => { p.jobs.clasificar.steps[1].run = p.jobs.clasificar.steps[1].run.replace("codigo=2", "codigo=0"); }],
-    ["clasificador condicionado", (p) => { p.jobs.clasificar.steps[1].if = "github.event_name == 'push'"; }],
-    ["error ignorado", (p) => { p.jobs.clasificar.steps[1]["continue-on-error"] = true; }],
+    ["decisor ejecutado desde la PR", (p) => {
+      const decidir = p.jobs.clasificar.steps.find((s) => s.id === "decidir");
+      decidir.run = decidir.run.replace('node "$dir/ci-via-rapida.mjs"', "node scripts/ci-via-rapida.mjs");
+    }],
+    ["decisor sin extracción de la base", (p) => {
+      p.jobs.clasificar.steps = p.jobs.clasificar.steps.filter((s) => !(s.run ?? "").includes("HEAD^1:scripts/ci-via-rapida.mjs"));
+    }],
+    ["decisor sin bootstrap", (p) => {
+      const extraer = p.jobs.clasificar.steps.find((s) => (s.run ?? "").includes("HEAD^1:scripts/ci-via-rapida.mjs"));
+      extraer.run = extraer.run.replace('cp scripts/ci-via-rapida.mjs "$dir/ci-via-rapida.mjs"', "");
+    }],
+    ["sin default fail-closed", (p) => {
+      const decidir = p.jobs.clasificar.steps.find((s) => s.id === "decidir");
+      decidir.run = decidir.run.replace("codigo=2", "codigo=0");
+    }],
+    ["clasificador condicionado", (p) => { p.jobs.clasificar.steps.find((s) => s.id === "decidir").if = "github.event_name == 'push'"; }],
+    ["error ignorado", (p) => { p.jobs.clasificar.steps.find((s) => s.id === "decidir")["continue-on-error"] = true; }],
     ["outputs quitados", (p) => { p.jobs.clasificar.outputs = {}; }],
     ["job desactivado", (p) => { p.jobs.clasificar.if = false; }],
   ])("rechaza %s", (_nombre, mutar) => {
@@ -407,12 +453,13 @@ function assertRelacionadas(job) {
   }
   const checkout = stepsDe(job).find((step) => typeof step.uses === "string" && step.uses.startsWith("actions/checkout@"));
   if (checkout?.with?.["fetch-depth"] !== 2) throw new Error("relacionadas necesita HEAD^1 para seleccionar pruebas");
+  assertScriptDeLaBase(job, "ci-pruebas-relacionadas.mjs");
   const seleccion = stepsDe(job).find((step) => step.id === "seleccion");
   if (!seleccion || seleccion.shell !== "bash" || !sinToleranciaNiCondicion(seleccion)) {
     throw new Error("Falta el paso de selección obligatorio, en bash y sin tolerancia de errores");
   }
-  if (!seleccion.run?.includes("node scripts/ci-pruebas-relacionadas.mjs --base HEAD^1 --head HEAD")) {
-    throw new Error("No se ejecuta la selección de pruebas relacionadas contra HEAD^1..HEAD");
+  if (!seleccion.run?.includes('node "$RUNNER_TEMP/via-scripts/ci-pruebas-relacionadas.mjs" --base HEAD^1 --head HEAD')) {
+    throw new Error("No se ejecuta la selección de pruebas relacionadas extraída de la base contra HEAD^1..HEAD");
   }
   if (!seleccion.run.includes("hay=true") || !seleccion.run.includes("hay=false")) throw new Error("La selección debe emitir hay=true/false");
   const chromium = pasosConRun(job, "pnpm exec playwright install --with-deps chromium");
@@ -436,6 +483,13 @@ describe("Vía rápida del CI · pruebas relacionadas sin suite completa", () =>
 
   it.each([
     ["selección eliminada", (j) => { j.steps = j.steps.filter((s) => s.id !== "seleccion"); }],
+    ["selector ejecutado desde la PR", (j) => {
+      const seleccion = j.steps.find((s) => s.id === "seleccion");
+      seleccion.run = seleccion.run.replace('node "$RUNNER_TEMP/via-scripts/ci-pruebas-relacionadas.mjs"', "node scripts/ci-pruebas-relacionadas.mjs");
+    }],
+    ["selector sin extracción de la base", (j) => {
+      j.steps = j.steps.filter((s) => !(s.run ?? "").includes("HEAD^1:scripts/ci-pruebas-relacionadas.mjs"));
+    }],
     ["selección condicionada", (j) => { j.steps.find((s) => s.id === "seleccion").if = false; }],
     ["selección sin HEAD^1", (j) => { j.steps.find((s) => s.id === "seleccion").run = j.steps.find((s) => s.id === "seleccion").run.replace("HEAD^1", "origin/main"); }],
     ["vitest condicionado siempre", (j) => { j.steps.find((s) => s.id === "seleccion").run = j.steps.find((s) => s.id === "seleccion").run.replace("hay=false", "hay=true"); }],
@@ -461,12 +515,14 @@ function assertAgregadorRequerido(parsed) {
   const needs = Array.isArray(job.needs) ? [...job.needs].sort() : null;
   const esperados = ["calidad_base", "clasificar", "harness", "relacionadas", "unitarios"];
   if (JSON.stringify(needs) !== JSON.stringify(esperados)) throw new Error(`El job requerido debe agregar ${esperados.join(", ")}`);
-  const pasos = pasosConRun(job, "node scripts/verificar-needs.mjs");
-  if (pasos.length !== 1) throw new Error("El job requerido debe ejecutar node scripts/verificar-needs.mjs");
+  const checkout = stepsDe(job).find((s) => typeof s.uses === "string" && s.uses.startsWith("actions/checkout@"));
+  if (!checkout || checkout.with?.["fetch-depth"] !== 2) throw new Error("El agregador necesita HEAD^1 (fetch-depth: 2) para extraer el verificador de la base");
+  assertScriptDeLaBase(job, "verificar-needs.mjs");
+  const pasos = pasosConRun(job, 'node "$RUNNER_TEMP/via-scripts/verificar-needs.mjs"');
+  if (pasos.length !== 1) throw new Error("El job requerido debe ejecutar el verificador extraído de la base");
   const paso = pasos[0];
   if (!sinToleranciaNiCondicion(paso)) throw new Error("La verificación del agregador no puede condicionarse ni tolerar errores");
   if (paso.env?.NEEDS_JSON !== "${{ toJSON(needs) }}") throw new Error("El agregador debe leer toJSON(needs)");
-  if (!stepsDe(job).some((s) => typeof s.uses === "string" && s.uses.startsWith("actions/checkout@"))) throw new Error("El agregador necesita el checkout para el script");
 }
 
 describe("Check requerido «Calidad local sin secretos» · SUCCESS real, nunca skipped en vía rápida", () => {
@@ -510,11 +566,19 @@ describe("Check requerido «Calidad local sin secretos» · SUCCESS real, nunca 
     ["job desactivado", (p) => { p.jobs.quality.if = false; }],
     ["falta un need", (p) => { p.jobs.quality.needs = ["clasificar", "calidad_base", "harness", "relacionadas"]; }],
     ["need de más", (p) => { p.jobs.quality.needs.push("otro"); }],
-    ["verificador eliminado", (p) => { p.jobs.quality.steps = p.jobs.quality.steps.filter((s) => s.run !== "node scripts/verificar-needs.mjs"); }],
-    ["verificador solo impreso", (p) => { p.jobs.quality.steps.find((s) => s.run === "node scripts/verificar-needs.mjs").run = "echo ok"; }],
-    ["verificador con || true", (p) => { p.jobs.quality.steps.find((s) => s.run === "node scripts/verificar-needs.mjs").run += " || true"; }],
-    ["verificador condicionado", (p) => { p.jobs.quality.steps.find((s) => s.run === "node scripts/verificar-needs.mjs").if = "always()"; }],
-    ["verificador sin needs json", (p) => { delete p.jobs.quality.steps.find((s) => s.run === "node scripts/verificar-needs.mjs").env; }],
+    ["verificador eliminado", (p) => { p.jobs.quality.steps = p.jobs.quality.steps.filter((s) => s.run !== 'node "$RUNNER_TEMP/via-scripts/verificar-needs.mjs"'); }],
+    ["verificador ejecutado desde la PR", (p) => {
+      const verificar = p.jobs.quality.steps.find((s) => s.run === 'node "$RUNNER_TEMP/via-scripts/verificar-needs.mjs"');
+      verificar.run = "node scripts/verificar-needs.mjs";
+    }],
+    ["verificador sin extracción de la base", (p) => {
+      p.jobs.quality.steps = p.jobs.quality.steps.filter((s) => !(s.run ?? "").includes("HEAD^1:scripts/verificar-needs.mjs"));
+    }],
+    ["agregador sin fetch-depth 2", (p) => { p.jobs.quality.steps[0].with["fetch-depth"] = 1; }],
+    ["verificador solo impreso", (p) => { p.jobs.quality.steps.find((s) => s.run === 'node "$RUNNER_TEMP/via-scripts/verificar-needs.mjs"').run = "echo ok"; }],
+    ["verificador con || true", (p) => { p.jobs.quality.steps.find((s) => s.run === 'node "$RUNNER_TEMP/via-scripts/verificar-needs.mjs"').run += " || true"; }],
+    ["verificador condicionado", (p) => { p.jobs.quality.steps.find((s) => s.run === 'node "$RUNNER_TEMP/via-scripts/verificar-needs.mjs"').if = "always()"; }],
+    ["verificador sin needs json", (p) => { delete p.jobs.quality.steps.find((s) => s.run === 'node "$RUNNER_TEMP/via-scripts/verificar-needs.mjs"').env; }],
     ["error del job ignorado", (p) => { p.jobs.quality["continue-on-error"] = true; }],
   ])("rechaza %s", (_nombre, mutar) => {
     const copia = parsedWorkflow();

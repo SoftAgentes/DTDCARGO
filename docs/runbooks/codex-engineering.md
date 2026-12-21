@@ -355,7 +355,8 @@ archivo `revision` para que lo sea toda la PR. Tiene dos capas, una por ruta y o
      pruebas y el contrato del CI. Así una PR no puede rebajar su propio carril.
 2. **Temas sensibles por palabra en la ruta**, solo para código:
    - facturación, pagos, contabilidad, tarifas y montos (`facturacion`, `pagos`, `contabilidad`, `fiscal`,
-     `tesoreria`, `nomina`, `tarifas`, `cotizador`, `calculadora`, `bcv`…);
+     `tesoreria`, `nomina`, `tarifas`, `cotizador`, `calculadora`, `bcv`, `descuento`, `impuesto`, `comision`
+     o `comisión`, `recargo`, `total`, `presupuesto`…);
    - permisos y acceso (`auth`, `login`, `permisos`, `roles`, `usuarios`, `admin`, `rbac`, `token`, `legal`,
      `consent`, `cookies`…);
    - datos personales (`clientes`, `perfil`, `profile`, `ficha`, `contacto`, `gps`, `ubicacion`, `tms`,
@@ -583,9 +584,10 @@ Las PR que tocan `.github/`, scripts de CI o gobernanza siempre son `completo`.
   `rapido` (con su lectura de contenido e imports). Corre lint, frontera RSC,
   typecheck, edge functions, todos los checks de documentos/SDD/gobernanza,
   `pnpm harness:test`, las pruebas Vitest relacionadas con lo cambiado y el
-  build solo si el cambio puede afectarlo (estilos, pantallas, tokens o
-  recursos). No corre la suite Vitest completa, ni las pruebas bash de
-  operaciones, ni instala Chromium si no hay pruebas relacionadas.
+  build solo si el cambio puede afectarlo (estilos, pantallas, tokens, recursos
+  o textos, incluidos los diccionarios i18n JSON). No corre la suite Vitest
+  completa, ni las pruebas bash de operaciones, ni instala Chromium si no hay
+  pruebas relacionadas.
 - **Suite completa:** todo lo demás. Mantiene todos los controles anteriores,
   incluidos operaciones bash, build, `git diff --exit-code` y la suite Vitest
   completa repartida en 3 shards en paralelo (`--shard=N/3`, con
@@ -599,6 +601,13 @@ Las PR que tocan `.github/`, scripts de CI o gobernanza siempre son `completo`.
 - **Límite conocido:** el clasificador de vía rápida es el de `carril.mjs`, que
   busca rutas y marcas de contenido, no entiende semántica; por eso la revisión
   de madrugada y el carril con revisión previa siguen siendo la barrera.
+- **Integridad de los scripts de apoyo:** `ci-via-rapida.mjs`,
+  `ci-pruebas-relacionadas.mjs` y `verificar-needs.mjs` se extraen de la base
+  (`HEAD^1`) a un directorio temporal y se ejecutan desde ahí, no desde el
+  checkout de la PR. Solo si la base aún no los tiene (la PR que los introduce)
+  se usa la copia de la PR como bootstrap, igual que `carril.mjs`. Así una PR
+  no puede editar su propio decisor, selector de pruebas ni verificador del
+  agregador para falsear el veredicto.
 
 Localmente, el hook `Stop` (`.claude/settings.json` /
 `scripts/harness-verify-hook.mjs`) usa la misma clasificación del árbol de
