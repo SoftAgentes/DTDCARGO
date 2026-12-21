@@ -3762,6 +3762,15 @@
         "fecha": "2026-12-16",
         "forma": "exacta"
       }
+    },
+    "0586_api_lectura_servicio": {
+      "sha256": "9b081b06ad4f9c35e00f39ff2237d689058158e0af859aaef5e51dca8bc4ce67",
+      "md5": "808586267e7eb22903a119e5111985ba",
+      "bytes": 7473,
+      "ledger": {
+        "fecha": "2026-12-20",
+        "forma": "exacta"
+      }
     }
   }
 }
