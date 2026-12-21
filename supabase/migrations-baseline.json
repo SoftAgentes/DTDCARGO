@@ -36,5 +36,7 @@
     "AL APLICAR una que estaba en `pendingBelowCutoff`: sacala de ahí (ya no es una espera)."
   ],
   "cutoff": 238,
-  "pendingBelowCutoff": {}
+  "pendingBelowCutoff": {
+    "0600_catalogo_items_qbo": "SDD-0726 slice 1: ficha completa del catálogo de venta (descripciones, comentario, vende/compra, costo con cuenta de gasto, proveedor, Mercancía y desactivación). Requiere OK nominal de Sam, con el runbook, y debe aplicarse ANTES de publicar el código que lee esas columnas."
+  }
 }
