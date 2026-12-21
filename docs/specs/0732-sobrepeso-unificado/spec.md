@@ -66,6 +66,16 @@ amount        = max(round(cbm × per_cbm, 2) + round(recargo_usd, 2), min_charge
 - **Estimados del Studio:** `calcQuoteTotal` aplica el sobrepeso por CBM, pero sigue sin aplicar `min_charge` porque el estimado no guarda el mínimo en su fila; al congelar desde un estimado, la RPC toma el `min_charge` de la fila del tarifario (`rate_used_id`) como ya definía la SDD-0571. Esta diferencia de mínimo es preexistente y no un segundo umbral de peso.
 - **Calculadora pública:** sigue leyendo `calculator_settings` (editable en Admin). Producción y respaldo están en 1.000/$2; los defaults de esquema se alinearon en la 0602.
 
+## Observaciones residuales (documentadas, sin cambio de código)
+
+- **Borradores viejos con exceso:** un estimado ya guardado conserva su `total_usd` hasta que alguien lo edita. Al editarlo, `calcQuoteTotal` recalcula con la regla nueva y el total puede subir si el peso excede 1.000 kg/CBM. No se migran ni recalculan borradores existentes; es el comportamiento esperado de recalcular al guardar.
+- **`calculator_settings` existentes:** la 0602 solo cambia los valores por defecto para tenants nuevos; no normaliza filas ya creadas. Si un tenant existente tuviera 500/1, su calculadora seguiría usando eso hasta que se edite en Admin. Producción ya está en 1.000/$2.
+- **`min_charge` en `quote-types`:** `calcQuoteTotal` no aplica el mínimo de la tarifa; es preexistente (la SDD-0571 ya lo señalaba) y al congelar desde un estimado la RPC toma el `min_charge` de la fila `rate_used_id`. No se cambió en esta SDD.
+
+## Copy público de la guía de Alibaba
+
+La guía `public/guias/comprar-en-alibaba.html` prometía 500 kg/m³ en el tip del Paso 4 y en el aviso de la calculadora de costo real. Ambos textos y la prueba `__tests__/guia-alibaba-calculadora.test.ts` se actualizaron a 1.000 kg por CBM incluidos y $2 por kilo extra (SDD-0732). No se tocaron otros textos de marketing.
+
 ## Allowlist exacta
 
 | Archivo | Cambio |
@@ -86,6 +96,8 @@ amount        = max(round(cbm × per_cbm, 2) + round(recargo_usd, 2), min_charge
 | `app/studio/(app)/cn/_components/RateSnapshotDrawer.test.tsx` | sin selector, sin motivo para la propuesta |
 | `lib/studio/__tests__/quote-sobrepeso.test.ts` | helper de estimados |
 | `lib/studio/__tests__/sobrepeso-unificado.migration.test.ts` | 0496 + 0602 en PGlite, filas viejas intactas |
+| `public/guias/comprar-en-alibaba.html` | copy del tip y la calculadora: 1.000 kg/CBM y $2/kg extra |
+| `__tests__/guia-alibaba-calculadora.test.ts` | prueba del copy actualizado a la regla única |
 | `docs/specs/0732-sobrepeso-unificado/spec.md` | esta spec |
 | `docs/specs/README.md` | índice regenerado |
 | `.agents/handoffs/0732-sobrepeso-unificado.md` | handoff |
@@ -113,4 +125,4 @@ amount        = max(round(cbm × per_cbm, 2) + round(recargo_usd, 2), min_charge
 
 ## Validación
 
-Focal en PGlite (0496 + 0602: filas viejas intactas, 59/64 sin cambios, exceso a $2/kg, mínimo, sin exceso, normalización de 500 y guardián), unitarias de tarifa congelada y estimados, ESLint de lo tocado, `pnpm typecheck`, `pnpm docs:check` y `pnpm sdd:check`: **PASÓ**. No se ejecutaron `pnpm verify`, build ni e2e completos por instrucción de la tarea. Evidencia y límites en `.agents/handoffs/0732-sobrepeso-unificado.md`.
+Focal en PGlite (0496 + 0602: filas viejas intactas, 59/64 sin cambios, exceso a $2/kg, mínimo, sin exceso, normalización de 500 y guardián), unitarias de tarifa congelada y estimados, prueba del copy de la guía de Alibaba (14/14), ESLint de lo tocado, `pnpm typecheck`, `pnpm docs:check` (709 specs) y `pnpm sdd:check`: **PASÓ** tras incorporar `origin/main` `62b1c29a8`. No se ejecutaron `pnpm verify`, build ni e2e completos por instrucción de la tarea. Evidencia y límites en `.agents/handoffs/0732-sobrepeso-unificado.md`.

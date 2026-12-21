@@ -173,11 +173,18 @@ describe("guía de Alibaba · calculadora de costo real (SDD-0474)", () => {
     it("le dice qué mueve el número en vez de dar un precio como firme", () => {
       const r = calcular(ctx.doc, { fob: "3", unidades: "500", cbm: "2" });
       expect(r.texto).toMatch(/aproximado/i);
-      // 500 kg/m³ es la regla de la casa. El motor cobra hoy con 1.000
-      // (pesoIncluidoKg), pero eso es una excepción temporal: la guía promete
-      // la regla, no la excepción, para no quedar debiendo si se retira.
-      expect(r.texto).toContain("500 kg");
-      expect(r.texto).not.toContain("1.000 kg");
+      // SDD-0732: la regla única de la casa es 1.000 kg por m³ incluidos y
+      // $2 por kilo extra; la guía no puede prometer un umbral distinto.
+      expect(r.texto).toContain("1.000 kg por m³ incluidos");
+      expect(r.texto).toContain("$2 por kilo");
+      expect(r.texto).not.toContain("500 kg");
+    });
+
+    it("la guía promete la regla aprobada de sobrepeso, no 500 kg/m³ (SDD-0732)", () => {
+      expect(HTML).toContain("1.000 kg por cada metro cúbico incluidos");
+      expect(HTML).toContain("$2 por kilo");
+      expect(HTML).not.toContain("500 kg por cada metro cúbico");
+      expect(HTML).not.toContain("500 kg por m³");
     });
 
     it("sin CBM avisa que falta, en lugar de cobrar cero de flete", () => {
