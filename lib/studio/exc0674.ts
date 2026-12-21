@@ -58,7 +58,7 @@ export function esMarkboxComodin(markbox: string | null | undefined): boolean {
 
 /** SDD-0731 · Texto único para rechazar la facturación del comodín. */
 export const MENSAJE_COMODIN_NO_FACTURABLE =
-  "DTD-0000 es el cliente provisional: asígnalo a un cliente real antes de facturar.";
+  "DTD-0000 es el cliente provisional: primero registra al cliente y reasigna el shipping mark.";
 
 /**
  * El monto que teclea la persona: el total con IVA, en dólares. Se acepta `1234`, `1234.5`,

@@ -78,29 +78,44 @@ el flujo legítimo de órdenes de venta.
 - Guardas en servidor, no solo en la UI:
   - `facturarExc0674Action`: rechaza cualquier monto para `DTD-0000` antes de la RPC.
   - `emitirPreordenesExc0674Action`: lee las pre-órdenes (la misma lectura que ya usaba para
-    `write_version`) y rechaza el lote completo si alguna es del comodín; no llama a la RPC.
+    `write_version`), comprueba el `client_markbox` de la factura y el `client_markbox` del
+    embarque que usa la RPC 0569. Rechaza el lote si el comodín aparece en cualquiera de los dos,
+    si el embarque no se puede comprobar o si el markbox de la factura difiere del embarque sin
+    ser el caso legítimo de aliado raíz del cliente (se recalcula la cadena `aliados` → cliente
+    raíz). No llama a la RPC si rechaza.
   - `crearPreordenExc0674Action` y `guardarPreordenExc0674Action`: rechazan crear o editar una
     pre-orden del comodín.
+  - **Facturación directa (revisión de la PR #926):** `createInvoice`, `updateInvoice`,
+    `emitInvoice` y `duplicateInvoice` en `app/studio/(app)/facturacion/actions.ts` aplican
+    `esMarkboxComodin` con el mismo mensaje. Un borrador viejo del comodín no se emite mientras
+    siga en `DTD-0000`, pero sí se puede editar para cambiarlo a un cliente real y después
+    emitirlo; tampoco se permite crear, guardar ni duplicar con el comodín.
   - El motor legado (`autoInvoiceForReceipt`) también rechaza `DTD-0000` antes de emitir.
 - No hace falta migración para este control: la UI y las server actions cierran los caminos del
-  Studio y la emisión legada. Una guarda dentro de las RPC `exc0674_*` sería defensa en
-  profundidad y exige migración; queda como seguimiento, sin aplicarla.
+  Studio, Facturación y la emisión legada. Una guarda dentro de las RPC `exc0674_*` sería defensa
+  en profundidad y exige migración; queda como seguimiento, sin aplicarla.
 
 ### B · Guarda del motor legado frente a pre-orden/factura vigente
 
 - `autoInvoiceForReceipt` llama, después del gate y antes de la RPC 0128, a
-  `bloqueoPorPreordenOFacturaVigente`. La guarda:
+  `bloqueoPorPreordenOFacturaVigente`. La guarda, acotada al mismo embarque o a la misma
+  consolidación de la recepción (corrección de la revisión de la PR #926):
   1. reúne los Shipping Marks de la recepción y de su prealerta (normalizados) y los embarques
      enlazados por `receipt.shipment_id` / `prealerta.shipment_id`;
-  2. amplía los embarques del cliente consultando `shipments` del tenant (`deleted_at is null`,
-     `client_markbox` que coincide normalizado), para cubrir al cliente facturado al aliado raíz
-     y a sus otros embarques;
-  3. bloquea si el cliente es `DTD-0000`;
+  2. bloquea si el cliente es `DTD-0000`;
+  3. resuelve la consolidación vigente de esos embarques en `consolidation_items` (asignación
+     más reciente) y añade los embarques del **mismo cliente** (igualdad normalizada de
+     `client_markbox`, sin `ilike` ni tope de 1000) que están en esa consolidación; una factura
+     vieja del cliente en otro contenedor no bloquea;
   4. busca en `invoices` del tenant, vivas (`deleted_at is null`) y no anuladas
-     (`status <> 'anulada'`), una con `shipment_id` en esos embarques y `limit 1`.
-- Si existe un documento vivo, devuelve `{ ok: false, notApplicable: true, reason }` con el código
-  del documento y no llama a la RPC ni publica asiento. Si la lectura falla, devuelve error sin
-  emitir (fail-closed): ante la duda, no se factura.
+     (`status <> 'anulada'`), una con `shipment_id` en esos embarques, en tramos de 100 ids y
+     `limit 1`.
+- Si existe un documento vivo, devuelve `{ ok: false, reason }` (sin `notApplicable`) con el
+  código del documento y no llama a la RPC ni publica asiento; el hook de `changeReceiptStatusAction`
+  escribe el motivo en el timeline de la recepción. Si bloquea por `DTD-0000` o si la lectura
+  falla, también devuelve motivo visible y no emite (fail-closed). Las pre-órdenes borradas y las
+  facturas anuladas no bloquean; un reintento tras una factura legada sin `shipment_id` sigue
+  siendo idempotente por la RPC 0128 (`already_invoiced`).
 - No cambia montos, líneas, estados ni fechas de facturas ya emitidas. No se toca la migración
   0128 ni la RPC `sales_order_claim_and_invoice`.
 - **Impacto de desactivar el hook al consolidar:** se evaluó y no se hizo. Desactivar
@@ -136,6 +151,8 @@ modificaron.
 - `app/studio/(app)/embarques/__tests__/facturar-exc0674-action.test.ts`
 - `app/studio/(app)/embarques/preorden-actions.ts`
 - `app/studio/(app)/embarques/__tests__/preorden-actions.test.ts`
+- `app/studio/(app)/facturacion/actions.ts`
+- `app/studio/(app)/facturacion/__tests__/factura-congela-la-tasa.test.ts`
 - `app/studio/(app)/cn/__tests__/auto-invoice-caracas-event.test.ts`
 - `lib/studio/embarques-contenedores.ts`
 - `lib/studio/exc0674.ts`
@@ -153,12 +170,19 @@ modificaron.
    aparece como pendiente ni en «Facturar todo». **PASÓ** (pruebas de UI).
 2. Un contenedor donde solo hay `DTD-0000` no ofrece facturación. **PASÓ**.
 3. Las acciones de servidor rechazan crear, guardar, emitir o facturar con monto al comodín sin
-   llamar a la RPC. **PASÓ**.
-4. El motor legado no emite si ya existe una pre-orden o factura del cliente/embarque, aunque la
-   pre-orden se haya facturado al aliado raíz; no emite para `DTD-0000`; fail-closed si no puede
-   comprobar; y sigue emitiendo el flujo legítimo de OV sin pre-orden. **PASÓ**.
+   llamar a la RPC; Facturación directa rechaza crear-y-emitir, emitir, guardar y duplicar con
+   `DTD-0000`, y permite corregir un borrador del comodín a un cliente real y emitirlo. **PASÓ**.
+4. El motor legado no emite si ya existe una pre-orden o factura vigente del mismo embarque o de
+   la misma consolidación del cliente (incluida la facturada al aliado raíz); una factura vieja
+   en otro contenedor no bloquea; anuladas/borradas no bloquean; no emite para `DTD-0000`;
+   fail-closed si no puede comprobar; reintento legado sin `shipment_id` sigue idempotente; y
+   sigue emitiendo el flujo legítimo de OV sin pre-orden. **PASÓ**.
 5. La insignia «Facturado» del encabezado no cuenta al comodín. **PASÓ**.
-6. Pruebas focales, ESLint, typecheck, `docs:check`, `sdd:check` y regeneración del índice.
+6. `emitirPreordenesExc0674Action` comprueba también el markbox del embarque y rechaza comodín
+   o divergencia sin aliado raíz. **PASÓ**.
+7. El timeline de la recepción registra el motivo cuando bloquea por pre-orden/factura o
+   comodín. **PASÓ**.
+8. Pruebas focales, embarques, `rbac`/`exc0674`, ESLint, typecheck, `docs:check` y `sdd:check`.
    **PASÓ** (detalle en el handoff).
 
 ## Gobernanza
@@ -168,6 +192,8 @@ modificaron.
 - **No aplica** a datos personales nuevos: no se capturan ni mueven campos personales nuevos.
 - **No conformidad detectada:** el inventario de lecturas de facturas exige declarar el nuevo
   lector; se actualizó la línea base con su justificación (mismo patrón de SDD-0576/0718).
-- **Fuera de alcance:** guardas SQL dentro de las RPC 0128/0564/0569 (requieren migración) y
-  limpieza de pre-órdenes del comodín que pudieran existir en producción (no se leyeron ni se
-  tocaron datos de producción).
+- **Fuera de alcance / riesgo residual:** guardas SQL dentro de las RPC 0128/0564/0569
+  (requieren migración; no se creó ni aplicó ninguna) y limpieza de pre-órdenes del comodín que
+  pudieran existir en producción (no se leyeron ni se tocaron datos de producción). El camino
+  inverso (factura legada de OV primero y luego pre-orden moderna) sigue pendiente de criterio
+  del Director porque la factura legada no tiene `shipment_id`.

@@ -111,6 +111,59 @@ export async function facturarExc0674Action(
   return cerrarEmision(tenantId, facturas);
 }
 
+const SIN_COMPROBAR_EMBARQUE =
+  "No se pudo comprobar el Shipping Mark del embarque de la pre-orden. No se emitió ninguna factura.";
+const MARCA_DISTINTA =
+  "La pre-orden tiene un Shipping Mark distinto al de su embarque. Corrígela antes de emitir; no se emitió ninguna factura.";
+
+/**
+ * SDD-0731 · La RPC 0569 atribuye la emisión al Shipping Mark del embarque (`shipments.client_markbox`),
+ * mientras la factura puede estar a nombre del aliado raíz del cliente (ese es el caso legítimo en que
+ * difieren). Devuelve true si el emisor facturado coincide con el cliente del embarque o con su aliado raíz.
+ */
+async function markboxFacturadoCompatible(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  tenantId: string,
+  mbFacturada: string,
+  mbEnvio: string,
+): Promise<boolean> {
+  if (mbFacturada === mbEnvio) return true;
+  const { data: clientes, error: errCli } = await supabase
+    .from("clients")
+    .select("id, markbox, aliado_id")
+    .eq("tenant_id", tenantId)
+    .is("deleted_at", null)
+    .ilike("markbox", mbEnvio);
+  if (errCli) return false;
+  const cliente = ((clientes ?? []) as { id: string; markbox: string | null; aliado_id: string | null }[]).find(
+    (c) => claveMarkbox(c.markbox) === mbEnvio,
+  );
+  if (!cliente?.aliado_id) return false;
+
+  const { data: aliados, error: errAli } = await supabase
+    .from("aliados")
+    .select("id, parent_aliado_id, client_id")
+    .eq("tenant_id", tenantId);
+  if (errAli) return false;
+  const filas = (aliados ?? []) as { id: string; parent_aliado_id: string | null; client_id: string | null }[];
+  let actual = filas.find((a) => a.id === cliente.aliado_id);
+  for (let n = 0; actual && n < 10 && actual.parent_aliado_id; n++) {
+    const padre = filas.find((a) => a.id === actual!.parent_aliado_id);
+    if (!padre) return false;
+    actual = padre;
+  }
+  if (!actual || actual.parent_aliado_id || !actual.client_id) return false;
+  const { data: raiz, error: errRaiz } = await supabase
+    .from("clients")
+    .select("markbox")
+    .eq("id", actual.client_id)
+    .eq("tenant_id", tenantId)
+    .is("deleted_at", null)
+    .maybeSingle<{ markbox: string | null }>();
+  if (errRaiz || !raiz) return false;
+  return claveMarkbox(raiz.markbox) === mbFacturada;
+}
+
 /**
  * SDD-0690 · «Facturar» de una pre-orden, o «Facturar todo» (todas las del contenedor): las emite tal
  * como están, todo o nada. La base vuelve a comprobar rol, lista, confirmación y estado `borrador`.
@@ -163,10 +216,15 @@ export async function emitirPreordenesExc0674Action(
   // también sirve para la comprobación previa de `write_version` (SDD-0718).
   const { data: filas, error: errLectura } = await supabase
     .from("invoices")
-    .select("id, write_version, client_markbox")
+    .select("id, write_version, client_markbox, shipment_id")
     .in("id", [...ids]);
   if (errLectura) return { ok: false, error: "No se pudieron comprobar las pre-órdenes. No se emitió ninguna factura." };
-  const leidas = (filas ?? []) as { id: string; write_version: number | string; client_markbox: string | null }[];
+  const leidas = (filas ?? []) as {
+    id: string;
+    write_version: number | string;
+    client_markbox: string | null;
+    shipment_id: string | null;
+  }[];
   if (leidas.some((f) => esMarkboxComodin(f.client_markbox))) {
     return { ok: false, error: MENSAJE_COMODIN_NO_FACTURABLE };
   }
@@ -174,6 +232,35 @@ export async function emitirPreordenesExc0674Action(
     const actuales = new Map(leidas.map((f) => [f.id, String(f.write_version)]));
     if (Object.keys(versiones).some((id) => actuales.get(id) !== String(versiones[id]))) {
       return { ok: false, error: PREORDEN_CAMBIO };
+    }
+  }
+  // SDD-0731 · La RPC 0569 resuelve el cliente por `shipments.client_markbox`: se comprueba también
+  // aquí, no solo `invoices.client_markbox`. Si difieren, solo se admite el caso de aliado raíz.
+  if (leidas.some((f) => !f.shipment_id)) {
+    return { ok: false, error: SIN_COMPROBAR_EMBARQUE };
+  }
+  const shipmentIds = [...new Set(leidas.map((f) => f.shipment_id!).filter(Boolean))];
+  if (shipmentIds.length > 0) {
+    const { data: envios, error: errEnvios } = await supabase
+      .from("shipments")
+      .select("id, client_markbox")
+      .eq("tenant_id", tenantId)
+      .is("deleted_at", null)
+      .in("id", shipmentIds);
+    if (errEnvios) return { ok: false, error: SIN_COMPROBAR_EMBARQUE };
+    const markboxEnvio = new Map(
+      ((envios ?? []) as { id: string; client_markbox: string | null }[]).map((s) => [s.id, s.client_markbox]),
+    );
+    for (const f of leidas) {
+      const crudo = markboxEnvio.get(f.shipment_id!);
+      if (crudo === undefined) return { ok: false, error: SIN_COMPROBAR_EMBARQUE };
+      const mbEnvio = claveMarkbox(crudo);
+      if (esMarkboxComodin(mbEnvio)) return { ok: false, error: MENSAJE_COMODIN_NO_FACTURABLE };
+      const mbFacturada = claveMarkbox(f.client_markbox);
+      if (mbFacturada !== mbEnvio) {
+        const compatible = await markboxFacturadoCompatible(supabase, tenantId, mbFacturada, mbEnvio);
+        if (!compatible) return { ok: false, error: MARCA_DISTINTA };
+      }
     }
   }
 
