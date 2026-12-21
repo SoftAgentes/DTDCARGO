@@ -30,20 +30,67 @@ import {
 
 const TENANT="11111111-1111-4111-8111-111111111111";
 const INVOICE="22222222-2222-4222-8222-222222222222";
-function invoiceIo(payload:Record<string,unknown>,readRows:unknown[]=[],readError:unknown=null){
+type Filtro = { col: string; op: "eq" | "is" | "neq" | "in" | "ilike"; value: unknown };
+type OpcionesIo = {
+  receipt?: Record<string, unknown>;
+  prealertas?: Record<string, unknown>[];
+  shipments?: Record<string, unknown>[];
+  guardInvoices?: Record<string, unknown>[];
+  guardReadError?: unknown;
+  prealertaReadError?: unknown;
+};
+function filtra(rows: Record<string, unknown>[], filters: Filtro[]): Record<string, unknown>[] {
+  return rows.filter((row) =>
+    filters.every((f) => {
+      const val = row[f.col];
+      if (f.op === "eq") return val === f.value;
+      if (f.op === "is") return (val ?? null) === f.value;
+      if (f.op === "neq") return val !== f.value;
+      if (f.op === "in") return Array.isArray(f.value) && f.value.includes(val);
+      const pat = String(f.value).replace(/[.+^${}()|[\]\\]/g, "\\$&").replace(/%/g, ".*").replace(/_/g, ".");
+      return typeof val === "string" && new RegExp(`^${pat}$`, "i").test(val);
+    }),
+  );
+}
+function invoiceIo(payload:Record<string,unknown>,readRows:unknown[]=[],readError:unknown=null,opts:OpcionesIo={}){
   const reads:{columns:string;filters:[string,unknown][]}[]=[];
+  const guardReads:{columns:string;filters:[string,unknown][]}[]=[];
   const rpc=vi.fn(async()=>{vi.setSystemTime(new Date("2026-10-21T04:00:00Z"));return {data:payload,error:null};});
+  const receiptRow:Record<string,unknown>={receipt_code:"R",is_orphan:false,boxes:1,total_cbm:1,total_weight_kg:10,prealerta_id:"p",invoice_verified_at:"2026-10-20T12:00:00Z",client_markbox:null,shipment_id:null,sales_order_id:null,deleted_at:null,...opts.receipt};
+  const prealertasRows=opts.prealertas ?? [{id:"p",tenant_id:TENANT,client_markbox:null,shipment_id:null,sales_order_id:"so-1",deleted_at:null}];
+  const shipmentsRows=opts.shipments ?? [];
+  const guardInvoices=opts.guardInvoices ?? [];
   const admin={rpc,from(table:string){
-    let columns="";const filters:[string,unknown][]=[];
+    let columns="";const filters:Filtro[]=[];let limit=Infinity;
     const reply=()=>{
-      if(table==="warehouse_receipts_cn")return {data:{receipt_code:"R",is_orphan:false,boxes:1,total_cbm:1,total_weight_kg:10,prealerta_id:"p",invoice_verified_at:"2026-10-20T12:00:00Z"},error:null};
+      if(table==="warehouse_receipts_cn")return {data:receiptRow,error:null};
       if(table==="prealerta_documents")return {data:[{doc_type:"packing"}],error:null};
-      if(table==="invoices"){reads.push({columns,filters:[...filters]});return {data:readRows,error:readError};}
+      if(table==="prealertas")return {data:opts.prealertaReadError?null:filtra(prealertasRows,filters),error:opts.prealertaReadError??null};
+      if(table==="shipments")return {data:filtra(shipmentsRows,filters),error:null};
+      if(table==="invoices"){
+        if(!columns.includes("issued_at")){
+          guardReads.push({columns,filters:filters.map(f=>[f.col,f.value])});
+          return {data:opts.guardReadError?null:filtra(guardInvoices,filters).slice(0,limit),error:opts.guardReadError??null};
+        }
+        reads.push({columns,filters:filters.map(f=>[f.col,f.value])});
+        return {data:readRows,error:readError};
+      }
       throw Error("unexpected table "+table);
     };
-    const q={select:(value:string)=>{columns=value;return q;},eq:(k:string,v:unknown)=>{filters.push([k,v]);return q;},is:(k:string,v:unknown)=>{filters.push([k,v]);return q;},limit:()=>q,maybeSingle:async()=>reply(),then:(r:(v:ReturnType<typeof reply>)=>unknown)=>Promise.resolve(reply()).then(r)};return q;
+    const q={
+      select:(value:string)=>{columns=value;return q;},
+      eq:(k:string,v:unknown)=>{filters.push({col:k,op:"eq",value:v});return q;},
+      is:(k:string,v:unknown)=>{filters.push({col:k,op:"is",value:v});return q;},
+      neq:(k:string,v:unknown)=>{filters.push({col:k,op:"neq",value:v});return q;},
+      in:(k:string,v:unknown[])=>{filters.push({col:k,op:"in",value:v});return q;},
+      ilike:(k:string,v:unknown)=>{filters.push({col:k,op:"ilike",value:v});return q;},
+      limit:(n:number)=>{limit=n;return q;},
+      maybeSingle:async()=>{const r=reply();return {data:Array.isArray(r.data)?r.data[0]??null:r.data,error:r.error};},
+      then:(r:(v:ReturnType<typeof reply>)=>unknown)=>Promise.resolve(reply()).then(r),
+    };
+    return q;
   }} as unknown as SupabaseClient;
-  return {admin,rpc,reads};
+  return {admin,rpc,reads,guardReads};
 }
 const emitted={outcome:"invoiced",invoice_id:INVOICE,invoice_code:"F-C1",base_amount:10.25,iva_amount:0,total_amount:10.25};
 afterEach(()=>{vi.useRealTimers();posting.mockClear();});
@@ -84,6 +131,74 @@ describe("C1 · asiento de orden conserva fecha persistida",()=>{
     const state=invoiceIo({...emitted,outcome:"already_invoiced"});
     expect(await autoInvoiceForReceipt({admin:state.admin,tenantId:TENANT,receiptId:"r"})).toMatchObject({ok:false,notApplicable:true});
     expect(posting).not.toHaveBeenCalled();expect(state.reads).toEqual([]);
+  });
+});
+
+describe("SDD-0731 · el motor legado no duplica ni contradice una pre-orden o factura", () => {
+  const CLIENTE = "DTD-1001";
+  it("no emite si ya existe una pre-orden para un embarque del cliente", async () => {
+    const state = invoiceIo({ ...emitted }, [], null, {
+      receipt: { client_markbox: CLIENTE, shipment_id: "s1" },
+      prealertas: [{ id: "p", tenant_id: TENANT, client_markbox: CLIENTE, shipment_id: "s1", sales_order_id: "so-1", deleted_at: null }],
+      shipments: [{ id: "s1", tenant_id: TENANT, client_markbox: CLIENTE, deleted_at: null }],
+      guardInvoices: [{ id: "i-pre", tenant_id: TENANT, shipment_id: "s1", status: "borrador", invoice_code: "F-PO-1", deleted_at: null }],
+    });
+    const r = await autoInvoiceForReceipt({ admin: state.admin, tenantId: TENANT, receiptId: "r" });
+    expect(r).toMatchObject({ ok: false, notApplicable: true, reason: expect.stringContaining("F-PO-1") });
+    expect(state.rpc).not.toHaveBeenCalled();
+    expect(posting).not.toHaveBeenCalled();
+    expect(state.guardReads[0]?.filters).toContainEqual(["shipment_id", ["s1"]]);
+  });
+
+  it("no emite si otra factura de un embarque del mismo cliente ya existe (aunque la pre-orden se haya facturado al aliado)", async () => {
+    const state = invoiceIo({ ...emitted }, [], null, {
+      receipt: { client_markbox: CLIENTE, shipment_id: "s1" },
+      prealertas: [{ id: "p", tenant_id: TENANT, client_markbox: CLIENTE, shipment_id: "s1", sales_order_id: "so-1", deleted_at: null }],
+      shipments: [
+        { id: "s1", tenant_id: TENANT, client_markbox: CLIENTE, deleted_at: null },
+        { id: "s2", tenant_id: TENANT, client_markbox: " dtd-1001 ", deleted_at: null },
+        { id: "s-otro", tenant_id: TENANT, client_markbox: "DTD-9999", deleted_at: null },
+      ],
+      guardInvoices: [{ id: "i-em", tenant_id: TENANT, shipment_id: "s2", status: "emitida", invoice_code: "F-EM-1", deleted_at: null }],
+    });
+    const r = await autoInvoiceForReceipt({ admin: state.admin, tenantId: TENANT, receiptId: "r" });
+    expect(r).toMatchObject({ ok: false, notApplicable: true, reason: expect.stringContaining("F-EM-1") });
+    expect(state.rpc).not.toHaveBeenCalled();
+    expect(state.guardReads[0]?.filters).toContainEqual(["shipment_id", ["s1", "s2"]]);
+  });
+
+  it("no emite si no puede comprobar si ya existe un documento del cliente", async () => {
+    const state = invoiceIo({ ...emitted }, [], null, {
+      receipt: { client_markbox: CLIENTE, shipment_id: "s1" },
+      prealertas: [{ id: "p", tenant_id: TENANT, client_markbox: CLIENTE, shipment_id: "s1", sales_order_id: "so-1", deleted_at: null }],
+      shipments: [{ id: "s1", tenant_id: TENANT, client_markbox: CLIENTE, deleted_at: null }],
+      guardReadError: { code: "57014" },
+    });
+    const r = await autoInvoiceForReceipt({ admin: state.admin, tenantId: TENANT, receiptId: "r" });
+    expect(r).toMatchObject({ ok: false, reason: expect.stringMatching(/no se pudo comprobar/i) });
+    expect(state.rpc).not.toHaveBeenCalled();
+  });
+
+  it("sigue emitiendo el flujo legítimo de una OV sin pre-orden ni factura ligada al embarque", async () => {
+    const state = invoiceIo({ ...emitted, issued_at: "2026-10-20" }, [], null, {
+      receipt: { client_markbox: CLIENTE, shipment_id: "s1" },
+      prealertas: [{ id: "p", tenant_id: TENANT, client_markbox: CLIENTE, shipment_id: "s1", sales_order_id: "so-1", deleted_at: null }],
+      shipments: [{ id: "s1", tenant_id: TENANT, client_markbox: CLIENTE, deleted_at: null }],
+      guardInvoices: [],
+    });
+    expect(await autoInvoiceForReceipt({ admin: state.admin, tenantId: TENANT, receiptId: "r" })).toMatchObject({ ok: true, invoiceCode: "F-C1" });
+    expect(state.rpc).toHaveBeenCalledOnce();
+  });
+
+  it("no emite para el comodín DTD-0000", async () => {
+    const state = invoiceIo({ ...emitted }, [], null, {
+      receipt: { client_markbox: "DTD-0000", shipment_id: "w1" },
+      prealertas: [{ id: "p", tenant_id: TENANT, client_markbox: "DTD-0000", shipment_id: "w1", sales_order_id: "so-1", deleted_at: null }],
+      shipments: [{ id: "w1", tenant_id: TENANT, client_markbox: "DTD-0000", deleted_at: null }],
+    });
+    const r = await autoInvoiceForReceipt({ admin: state.admin, tenantId: TENANT, receiptId: "r" });
+    expect(r).toMatchObject({ ok: false, reason: expect.stringContaining("DTD-0000") });
+    expect(state.rpc).not.toHaveBeenCalled();
   });
 });
 

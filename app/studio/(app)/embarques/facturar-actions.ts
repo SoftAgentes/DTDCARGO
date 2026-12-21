@@ -34,6 +34,8 @@ import { fireMailEvent } from "@/lib/studio/mail/mail-rule-engine";
 import { varsDeFacturaEmitida } from "@/lib/studio/invoice-mail-vars";
 import {
   claveMarkbox,
+  esMarkboxComodin,
+  MENSAJE_COMODIN_NO_FACTURABLE,
   mensajeErrorExc0674,
   parsearMontoUsd,
   rolFacturaExc0674,
@@ -90,6 +92,8 @@ export async function facturarExc0674Action(
   for (const m of montos) {
     const mb = claveMarkbox(m?.clientMarkbox);
     if (!mb || vistos.has(mb)) return { ok: false, error: "La lista de clientes no es válida." };
+    // SDD-0731: el comodín DTD-0000 no es un cliente real y no se factura.
+    if (esMarkboxComodin(mb)) return { ok: false, error: MENSAJE_COMODIN_NO_FACTURABLE };
     vistos.add(mb);
     const p = parsearMontoUsd(String(m?.total ?? ""));
     if (!p.ok) return { ok: false, error: `${mb}: ${p.error}` };
@@ -154,15 +158,21 @@ export async function emitirPreordenesExc0674Action(
     ) {
       return { ok: false, error: "La lista de pre-órdenes no es válida." };
     }
-    const { data: filas, error: errLectura } = await supabase
-      .from("invoices")
-      .select("id, write_version")
-      .in("id", vistos);
-    if (errLectura) return { ok: false, error: "No se pudieron comprobar las pre-órdenes. No se emitió ninguna factura." };
-    const actuales = new Map(
-      ((filas ?? []) as { id: string; write_version: number | string }[]).map((f) => [f.id, String(f.write_version)]),
-    );
-    if (vistos.some((id) => actuales.get(id) !== String(versiones[id]))) {
+  }
+  // SDD-0731 · Una pre-orden del comodín DTD-0000 no se emite, ni sola ni en lote. La consulta
+  // también sirve para la comprobación previa de `write_version` (SDD-0718).
+  const { data: filas, error: errLectura } = await supabase
+    .from("invoices")
+    .select("id, write_version, client_markbox")
+    .in("id", [...ids]);
+  if (errLectura) return { ok: false, error: "No se pudieron comprobar las pre-órdenes. No se emitió ninguna factura." };
+  const leidas = (filas ?? []) as { id: string; write_version: number | string; client_markbox: string | null }[];
+  if (leidas.some((f) => esMarkboxComodin(f.client_markbox))) {
+    return { ok: false, error: MENSAJE_COMODIN_NO_FACTURABLE };
+  }
+  if (versiones !== undefined) {
+    const actuales = new Map(leidas.map((f) => [f.id, String(f.write_version)]));
+    if (Object.keys(versiones).some((id) => actuales.get(id) !== String(versiones[id]))) {
       return { ok: false, error: PREORDEN_CAMBIO };
     }
   }

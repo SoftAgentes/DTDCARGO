@@ -38,15 +38,20 @@ function setup(payload: Row, options: { readError?: boolean; rpcError?: boolean;
       const rows = table === "user_tenants" ? (tenant ? [{ tenant_id: tenant }] : [])
         : table === "warehouse_receipts_cn" ? [receipt]
         : table === "prealerta_documents" ? [{ prealerta_id: "box", tenant_id: TENANT, deleted_at: null, doc_type: "packing" }]
+        : table === "prealertas" ? [{ id: "box", tenant_id: TENANT, client_markbox: null, shipment_id: null, sales_order_id: null, deleted_at: null }]
+        : table === "shipments" ? []
         : table === "invoices" ? [] : null;
       if (!rows) throw new Error("unexpected IO " + table + ":" + op);
-      if (table === "invoices") reads.push({ columns, filters: [...filters], limit });
+      const esLecturaReenvio = table === "invoices" && columns.includes("issued_at");
+      if (esLecturaReenvio) reads.push({ columns, filters: [...filters], limit });
       const data = (rows as Row[]).filter(row => filters.every(([k,v]) => row[k] === v)).slice(0, limit)
         .map(row => columns === "*" ? { ...row } : Object.fromEntries(columns.split(",").map(c => c.trim()).filter(c => c in row).map(c => [c, row[c]])));
-      return { data: single ? data[0] ?? null : data, error: table === "invoices" && options.readError ? { code: "57014" } : null };
+      return { data: single ? data[0] ?? null : data, error: esLecturaReenvio && options.readError ? { code: "57014" } : null };
     }
     const q = { select: (s: string) => { columns = s; return q; }, eq: (k: string,v: unknown) => { filters.push([k,v]); return q; },
-      is: (k: string,v: unknown) => { filters.push([k,v]); return q; }, limit: (n: number) => { limit=n; return q; },
+      is: (k: string,v: unknown) => { filters.push([k,v]); return q; }, neq: (k: string,v: unknown) => { filters.push([k,v]); return q; },
+      in: (k: string,v: unknown[]) => { filters.push([k,v]); return q; }, ilike: (k: string,v: unknown) => { filters.push([k,v]); return q; },
+      limit: (n: number) => { limit=n; return q; },
       update: (v: Row) => { op="update"; values=v; return q; }, insert: (v: Row) => { op="insert"; values=v; return q; },
       maybeSingle: async () => result(true), then: (fn: (v: ReturnType<typeof result>) => unknown) => Promise.resolve(result()).then(fn) };
     return q;

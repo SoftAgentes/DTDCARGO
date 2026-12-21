@@ -202,7 +202,13 @@ const BASELINE = {
   // deleted_at IS NULL; limit 2 detecta ambigüedad, se exige exactamente 1 fila
   // coherente y calendario válido. Error no habilita poster, reloj ni otra RPC.
   // No cambia el guard/RLS ni autoriza lecturas generales de facturas.
-  "lib/studio/sales-orders/actions.ts": 1,
+  // SDD-0731: +1 lectura (→ 2) en `bloqueoPorPreordenOFacturaVigente`, ANTES
+  // de la RPC `sales_order_claim_and_invoice`, con el mismo cliente ADMIN que ya
+  // usaba el motor legado. Lee solo `id, invoice_code, status` de facturas vivas
+  // no anuladas del tenant con `shipment_id` de los embarques del cliente; su
+  // resultado solo decide si NO se emite (fail-closed si la lectura falla).
+  // Nunca escribe ni manda datos al navegador. La RPC 0128 no se toca.
+  "lib/studio/sales-orders/actions.ts": 2,
 };
 
 function filesUnder(root) {
@@ -307,7 +313,8 @@ describe("SDD-0357 · frontera de lectura de facturas", () => {
     // SDD-0718: 47 → 51, las cuatro lecturas de Embarques de arriba (1 + 3).
     // SDD-0574 adenda: +3 lecturas con sesión, tenant y guard de invoices.
     // SDD-0720: 54 → 56, las dos lecturas de la API de solo lectura.
-    expect(Object.values(actual).reduce((sum, count) => sum + count, 0)).toBe(56);
+    // SDD-0731: 56 → 57, la guarda del motor legado frente a pre-órdenes del contenedor.
+    expect(Object.values(actual).reduce((sum, count) => sum + count, 0)).toBe(57);
   }, 60_000);
 
   it("reconoce llamadas literales y no confunde ejemplos o comentarios con código", () => {

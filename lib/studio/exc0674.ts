@@ -48,6 +48,18 @@ export function claveMarkbox(markbox: string | null | undefined): string {
   return (markbox ?? "").trim().toUpperCase();
 }
 
+/** SDD-0662/0664 · Shipping Mark provisional del embarque sin dueño. No es un cliente real. */
+export const MARKBOX_COMODIN = "DTD-0000";
+
+/** SDD-0731 · ¿El Shipping Mark es el comodín provisional? No se factura hasta reasignarlo. */
+export function esMarkboxComodin(markbox: string | null | undefined): boolean {
+  return claveMarkbox(markbox) === MARKBOX_COMODIN;
+}
+
+/** SDD-0731 · Texto único para rechazar la facturación del comodín. */
+export const MENSAJE_COMODIN_NO_FACTURABLE =
+  "DTD-0000 es el cliente provisional: asígnalo a un cliente real antes de facturar.";
+
 /**
  * El monto que teclea la persona: el total con IVA, en dólares. Se acepta `1234`, `1234.5`,
  * `1234,56` y `1.234,56` / `1,234.56` (con separador de miles). Tiene que ser mayor que 0 y tener

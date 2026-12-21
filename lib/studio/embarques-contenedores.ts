@@ -15,6 +15,7 @@
  */
 
 import { roundCbm } from "@/lib/shared/cbm";
+import { esMarkboxComodin } from "./exc0674";
 import {
   groupShipmentsByClient,
   type ClientShipmentGroup,
@@ -131,7 +132,8 @@ export function contenedorFacturado(
   g: Pick<GrupoContenedor, "completo">,
   porEmbarque: Readonly<Record<string, MontoAcumulado>>,
 ): boolean {
-  const clientes = g.completo.clientes;
+  // SDD-0731: el comodín DTD-0000 no es un cliente real y no deja el contenedor «sin facturar».
+  const clientes = g.completo.clientes.filter((cl) => !esMarkboxComodin(cl.clientMarkbox));
   return (
     clientes.length > 0 && clientes.every((cl) => clienteFacturado(sumarMontos(cl.shipments, porEmbarque)))
   );

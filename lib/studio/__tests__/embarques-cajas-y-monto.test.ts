@@ -190,6 +190,21 @@ describe("cajas (SDD-0661)", () => {
     expect(clienteFacturado({ documentos: [] })).toBe(false);
   });
 
+  it("SDD-0731: «Facturado» no cuenta al comodín DTD-0000 como cliente pendiente", () => {
+    const datos: ContenedoresDeEmbarques = {
+      contenedores: [cont("c64", 64)],
+      porEmbarque: { a1: "c64", w1: "c64" },
+      cajasPorEmbarque: {},
+    };
+    const todas = [envio("a1", "DTD-1001"), envio("w1", "DTD-0000")];
+    const doc = (id: string) => ({
+      id: `i-${id}`, invoice_code: `F-${id}`, shipment_id: id, currency: "USD",
+      total_amount: "10", paid_amount: "0", status: "emitida",
+    });
+    const [g] = agruparPorContenedor(todas, datos, todas);
+    expect(contenedorFacturado(g, montosPorEmbarque([doc("a1")]))).toBe(true);
+  });
+
   it("sumarCajas: un embarque sin dato suma 0", () => {
     expect(sumarCajas([{ id: "x" }, { id: "y" }], { x: 4 })).toBe(4);
   });

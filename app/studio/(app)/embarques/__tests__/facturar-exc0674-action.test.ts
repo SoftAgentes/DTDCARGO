@@ -16,6 +16,8 @@ const estado = vi.hoisted(() => ({
   denegado: null as string | null,
   /** SDD-0718 · write_version de cada factura, para la comprobación previa a emitir. */
   versiones: {} as Record<string, number>,
+  /** SDD-0731 · Shipping Mark de cada factura, para la guarda del comodín. */
+  markboxes: {} as Record<string, string>,
 }));
 
 vi.mock("next/cache", () => ({ revalidatePath: () => undefined }));
@@ -30,7 +32,14 @@ vi.mock("@/lib/db/server", () => ({
         in: async (_col: string, ids: string[]) => {
           estado.llamadas.push({ fn: `select:${tabla}`, args: { ids } });
           return {
-            data: ids.filter((id) => id in estado.versiones).map((id) => ({ id, write_version: estado.versiones[id] })),
+            data: ids
+              .filter((id) => id in estado.versiones || id in estado.markboxes)
+              .map((id) => ({
+                id,
+                write_version: estado.versiones[id],
+                client_markbox: estado.markboxes[id] ?? "DTD-T001",
+                shipment_id: null,
+              })),
             error: null,
           };
         },
@@ -60,6 +69,7 @@ beforeEach(() => {
   estado.correos = [];
   estado.denegado = null;
   estado.versiones = {};
+  estado.markboxes = {};
   estado.respuesta = {
     data: {
       version: 1,
@@ -182,6 +192,24 @@ describe("facturarExc0674Action", () => {
     expect(r).toEqual({ ok: false, error: expect.stringContaining("ya está facturado") });
     expect(estado.correos).toEqual([]);
   });
+
+  it("SDD-0731: el comodín DTD-0000 no se factura con monto y no llama a la RPC", async () => {
+    for (const mb of ["DTD-0000", " dtd-0000 "]) {
+      const r = await facturarExc0674Action(C64, [{ clientMarkbox: mb, total: "116" }], "Confirmado");
+      expect(r).toEqual({ ok: false, error: expect.stringContaining("DTD-0000") });
+    }
+    expect(estado.llamadas).toEqual([]);
+  });
+
+  it("SDD-0731: si la lista mezcla DTD-0000 con un cliente real, no llama a la RPC", async () => {
+    const r = await facturarExc0674Action(
+      C64,
+      [{ clientMarkbox: "DTD-T001", total: "116" }, { clientMarkbox: "DTD-0000", total: "50" }],
+      "Confirmado",
+    );
+    expect(r.ok).toBe(false);
+    expect(estado.llamadas).toEqual([]);
+  });
 });
 
 describe("emitirPreordenesExc0674Action (SDD-0690)", () => {
@@ -210,6 +238,7 @@ describe("emitirPreordenesExc0674Action (SDD-0690)", () => {
   it("emite por id, sin montos, y avisa por correo cada factura", async () => {
     const r = await emitirPreordenesExc0674Action(C64, [P1, P2], "Confirmado");
     expect(estado.llamadas).toEqual([
+      { fn: "select:invoices", args: { ids: [P1, P2] } },
       {
         fn: "exc0674_emitir_borradores",
         args: { p_consolidation_id: C64, p_invoice_ids: [P1, P2], p_confirmacion: "Confirmado" },
@@ -217,6 +246,16 @@ describe("emitirPreordenesExc0674Action (SDD-0690)", () => {
     ]);
     expect(r).toEqual({ ok: true, facturas: [{ clientMarkbox: "DTD-T001", invoiceCode: "F-TEST-1", totalUsd: 1234.56 }] });
     expect(estado.correos).toHaveLength(1);
+  });
+
+  it("SDD-0731: una pre-orden del comodín DTD-0000 no se emite (ni sola ni en lote)", async () => {
+    estado.markboxes = { [P1]: "DTD-0000", [P2]: "DTD-T001" };
+    for (const ids of [[P1], [P1, P2]]) {
+      const r = await emitirPreordenesExc0674Action(C64, ids, "Confirmado");
+      expect(r).toEqual({ ok: false, error: expect.stringContaining("DTD-0000") });
+      expect(estado.correos).toEqual([]);
+    }
+    expect(estado.llamadas.some((l) => l.fn === "exc0674_emitir_borradores")).toBe(false);
   });
 
   it("si la base rechaza, no hay correo y el error es legible", async () => {

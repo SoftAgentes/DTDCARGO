@@ -25,6 +25,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/db/server";
 import { validateAuditReason } from "@/lib/studio/audit/reason";
 import { moduleEditDenial } from "@/lib/studio/rbac-guard";
+import { claveMarkbox, esMarkboxComodin } from "@/lib/studio/exc0674";
 import { postInvoiceJournalEntry } from "@/lib/studio/accounting/invoice-posting";
 import {
   buildSalesOrderFromQuote,
@@ -480,6 +481,116 @@ async function resolveReceiptVerification(
   return { verification, hasAttachments: hasAnyDoc };
 }
 /**
+ * SDD-0731 · Guarda del motor legado de Órdenes de venta frente al motor de pre-órdenes por
+ * contenedor (CBM × tarifa, SDD-0543/0674/0690/0718).
+ *
+ * El motor legado prorratea por cajas el total de una OV y emite `emitida` sin `shipment_id`.
+ * Si el mismo cliente/embarque ya tiene una pre-orden o factura ligada a un embarque suyo (por
+ * `invoices.shipment_id`; los borradores del cargador y de Embarques siempre lo llevan), emitir
+ * otra factura duplicaría o contradiría ese documento. Se bloquea antes de llamar a la RPC
+ * `sales_order_claim_and_invoice`; ante error de lectura se prefiere no facturar.
+ * Las facturas parciales legítimas de una misma OV no se tocan: su factura no tiene `shipment_id`.
+ */
+async function bloqueoPorPreordenOFacturaVigente(
+  admin: SupabaseClient,
+  args: {
+    tenantId: string;
+    receipt: {
+      client_markbox: string | null;
+      shipment_id: string | null;
+      prealerta_id: string | null;
+    };
+  },
+): Promise<{ ok: true } | { ok: false; reason: string; notApplicable?: boolean }> {
+  const markboxes = new Set<string>();
+  const shipmentIds = new Set<string>();
+  const agregarMarkbox = (m: string | null | undefined) => {
+    const mb = claveMarkbox(m);
+    if (mb) markboxes.add(mb);
+  };
+  const agregarShipment = (id: string | null | undefined) => {
+    if (typeof id === "string" && id) shipmentIds.add(id);
+  };
+  agregarMarkbox(args.receipt.client_markbox);
+  agregarShipment(args.receipt.shipment_id);
+
+  if (args.receipt.prealerta_id) {
+    const { data: pre, error: preErr } = await admin
+      .from("prealertas")
+      .select("client_markbox, shipment_id")
+      .eq("id", args.receipt.prealerta_id)
+      .eq("tenant_id", args.tenantId)
+      .is("deleted_at", null)
+      .maybeSingle<{ client_markbox: string | null; shipment_id: string | null }>();
+    if (preErr) {
+      return {
+        ok: false,
+        reason: "no se pudo comprobar si ya existe una pre-orden o factura para ese cliente o embarque",
+      };
+    }
+    if (pre) {
+      agregarMarkbox(pre.client_markbox);
+      agregarShipment(pre.shipment_id);
+    }
+  }
+
+  if ([...markboxes].some((mb) => esMarkboxComodin(mb))) {
+    return {
+      ok: false,
+      notApplicable: true,
+      reason: "el Shipping Mark DTD-0000 es provisional: asígnalo a un cliente real antes de facturar",
+    };
+  }
+
+  for (const mb of markboxes) {
+    const { data: filas, error: shErr } = await admin
+      .from("shipments")
+      .select("id, client_markbox")
+      .eq("tenant_id", args.tenantId)
+      .is("deleted_at", null)
+      .ilike("client_markbox", `%${mb}%`)
+      .limit(1000);
+    if (shErr) {
+      return {
+        ok: false,
+        reason: "no se pudo comprobar si ya existe una pre-orden o factura para ese cliente o embarque",
+      };
+    }
+    for (const s of (filas ?? []) as { id?: string | null; client_markbox?: string | null }[]) {
+      if (s.id && claveMarkbox(s.client_markbox) === mb) shipmentIds.add(s.id);
+    }
+  }
+
+  if (shipmentIds.size === 0) return { ok: true };
+
+  const { data: docs, error: invErr } = await admin
+    .from("invoices")
+    .select("id, invoice_code, status")
+    .eq("tenant_id", args.tenantId)
+    .is("deleted_at", null)
+    .neq("status", "anulada")
+    .in("shipment_id", [...shipmentIds])
+    .limit(1);
+  if (invErr) {
+    return {
+      ok: false,
+      reason: "no se pudo comprobar si ya existe una pre-orden o factura para ese cliente o embarque",
+    };
+  }
+  const doc = ((docs ?? []) as { invoice_code?: string | null; status?: string | null }[])[0];
+  if (doc) {
+    const tipo = doc.status === "borrador" ? "una pre-orden" : "una factura";
+    const codigo = doc.invoice_code ? ` (${doc.invoice_code})` : "";
+    return {
+      ok: false,
+      notApplicable: true,
+      reason: `ya existe ${tipo}${codigo} para ese cliente o embarque; el motor de órdenes de venta no emite otra`,
+    };
+  }
+  return { ok: true };
+}
+
+/**
  * ⭐ Motor de auto-facturación de la OV en la confirmación de Warehouse (Fase 2).
  *
  * Llamado por el HOOK best-effort de la recepción CN (changeReceiptStatusAction →
@@ -511,7 +622,7 @@ export async function autoInvoiceForReceipt(args: {
     const { data: receipt, error: rErr } = await admin
       .from("warehouse_receipts_cn")
       .select(
-        "receipt_code, is_orphan, boxes, total_cbm, total_weight_kg, prealerta_id, invoice_verified_at",
+        "receipt_code, is_orphan, boxes, total_cbm, total_weight_kg, prealerta_id, invoice_verified_at, client_markbox, shipment_id",
       )
       .eq("id", receiptId)
       .eq("tenant_id", tenantId)
@@ -524,6 +635,8 @@ export async function autoInvoiceForReceipt(args: {
         total_weight_kg: number | null;
         prealerta_id: string | null;
         invoice_verified_at: string | null;
+        client_markbox: string | null;
+        shipment_id: string | null;
       }>();
     if (rErr || !receipt) {
       return { ok: false, reason: "recepción no encontrada", notApplicable: true };
@@ -547,6 +660,23 @@ export async function autoInvoiceForReceipt(args: {
     });
     if (!eligibility.ok) {
       return { ok: false, reason: eligibility.reason };
+    }
+
+    // ── 2b. SDD-0731 · No duplicar ni contradecir una pre-orden/factura del mismo cliente/embarque ──
+    const bloqueo = await bloqueoPorPreordenOFacturaVigente(admin, {
+      tenantId,
+      receipt: {
+        client_markbox: receipt.client_markbox ?? null,
+        shipment_id: receipt.shipment_id ?? null,
+        prealerta_id: receipt.prealerta_id,
+      },
+    });
+    if (!bloqueo.ok) {
+      return {
+        ok: false,
+        reason: bloqueo.reason,
+        ...(bloqueo.notApplicable ? { notApplicable: true } : {}),
+      };
     }
 
     // ── 3. NÚCLEO ATÓMICO (RPC migr 0128): claim → monto → factura → ligado →
