@@ -82,4 +82,4 @@ Esta fase no declara privacidad portal-wide para Soporte/Reclamos. La revisión 
 - La cabeza `58585e40f3db9972e71afafe5ed247b670f6a324` recibió revisión independiente APPROVED y CI en verde.
 - `0599_consolidation_tracking_plans` quedó aplicada en producción el 2026-12-21T12:21:18Z, en COMMIT y con su fila del ledger (MD5 `af56b2b94a3500a137a580adae262e02`, 10875 bytes, cuerpos vivos iguales). Evidencia: `/srv/ops/evidencias/apply-0599-dtd-cargo-20261221T122117Z`. PostgREST recargó su schema cache.
 - La espera y la declaración de degradación de 0599 quedaron retiradas y el sello quedó registrado con `ledger.forma: exacta` (SHA-256 `78d8e65b5b8bc412186f123b5c2d706f5efc5a2e3c5a6f0026685bf17b1abf2b`). El inventario quedó en 573 selladas, sin esperas y con el gate de símbolos en 0 ROJO · 0 AMARILLO. El SQL no se modificó.
-- La publicación web se realiza tras la fusión de la PR.
+- La PR #912 se fusionó en `main` como `7313d0d15a94b058e3f5df1d9db2586132b4759b` el 2026-12-21T13:03:44Z y la web quedó publicada con ese SHA el 2026-12-21T13:08:51Z, con prueba rápida 14 PASÓ · 0 FALLÓ. Evidencia: `/srv/ops/evidencias/publicar-web-20261221T130813Z-publicar-7313d0d1`.
