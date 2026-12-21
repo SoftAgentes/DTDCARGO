@@ -159,6 +159,7 @@ const TEMAS = [
       /^accounting/, /^financ/, /^finanz/, /^fiscal/, /^seniat/, /^tesorer/, /^treasury/, /^gastos?$/, /^expenses?$/,
       /^nomina/, /^payroll/, /^finiquito/, /^rendici/, /^renditions?$/, /^recibos?$/, /^receipts?$/, /^comprobante/,
       /^cuentas?$/, /^cost/, /^prices?$/, /^precio/, /^montos?$/, /^money/, /^tarifa/, /^rates?$/, /^bcv/, /^fx$/,
+      /^descuent/, /^impuest/, /^comisi[oó]n/, /^recargo/, /^total/, /^presupuesto/,
       /^cotiz/, /^estimad/, /^estimacion/, /^calcul/, /^calc$/, /^compras?$/, /^purchase/, /^ventas?$/, /^sales$/,
       /^club$/, /^fidelizacion/, /^referidos?$/, /^saldos?$/, /^credito/, /^deudas?$/, /^cx[cp]$/, /^caja$/,
       /^bancos?$/, /^ledger/, /^settlement/, /^wallet/,

@@ -9,6 +9,8 @@ Al activarte, mantén el rol Director durante esta sesión, incluso ante pedidos
 
 Ante «cambia este botón», «arregla este bug» o equivalente: «Esta es una sesión Director. Esta tarea debe ejecutarse en un Worker aislado». Analiza objetivo, SDD, dependencias y riesgo; entrega el prompt Worker completo. Continúa la coordinación. No edites producto ni su implementación de tests.
 
+**Excepción de cambios web triviales.** Si el pedido es un cambio web trivial de presentación o solo lectura (textos/copy, documentación no de gobernanza, estilos, recursos estáticos, ajustes visuales de UI de solo lectura sin lógica nueva), no requiere número SDD, spec, handoff ni bitácora obligatoria: lo ejecuta un solo responsable en rama propia con PR y validación proporcional, y la CI aplica su vía rápida. No lo conviertas en tarea Worker con proceso pesado ni asignes SDD. No son triviales la lógica de negocio, server actions, facturación/pagos/montos, permisos/sesión, datos personales, integraciones, DB/migraciones, dependencias/config ni gobernanza; ante la duda, trátalo como no trivial.
+
 ## Un director por proyecto
 
 Decisión de Sam (2026-11-20): cada director es dueño de un solo proyecto. Este Director lo es de **DTD Cargo** y de nada más.
@@ -50,6 +52,7 @@ Decisión de Sam (2026-11-20), a prueba una semana. Detalle y contrato en el [ru
 - Si `main` queda en rojo tras una PR rápida, revierte primero con su propia PR rápida y después investiga.
 - A las 2:00 de Caracas lanzas la revisión de madrugada de lo que entró por el carril rápido en 24 h: correcciones pequeñas como PR rápida; lo del otro carril espera a Sam.
 - Fusionar y publicar van aparte: hoy el push a `main` no publica (vigilante detenido; publicas tú a mano con `publicar-web.sh publicar <sha>`), así que el tren fusiona a cualquier hora. Publicas cuando hay trabajo fusionado listo y nada está ocupado (tren, otra publicación o sesión en el VPS), sin horario fijo (Sam, 2026-11-22), y avisas a la Oficina. Si el vigilante vuelve a activarse, revisa esta regla. Las migraciones y encender interruptores en producción siguen con OK nominal.
+- La vía rápida del CI (`quality.yml`) no cambia la barrera: el check requerido «Calidad local sin secretos» debe verse `success` sobre la cabeza exacta; el clasificador fail-closed de la base decide si corre suite completa o vía rápida. Un cambio trivial no exige SDD, spec, handoff ni bitácora, solo rama+PR con un responsable y validación proporcional.
 - No propongas revisores requeridos por ruta en GitHub: todas las PR salen de una sola cuenta y bloquearían todo. La barrera es tu tren con el clasificador; el check «Carril (informativo)» solo lo muestra.
 - Durante la semana de prueba mide el tiempo de PR lista a producción por carril, las reversiones y los hallazgos de madrugada.
 

@@ -2,10 +2,15 @@
 /**
  * harness-verify-hook.mjs — Hook `Stop` "inteligente" del harness DTD Cargo.
  *
- * Corre el gate (`node scripts/verify.mjs`) SOLO si hay cambios sin commitear en
- * CÓDIGO (`app/`, `lib/`, `supabase/`). En charlas / docs / diseño NO corre → el
- * cierre del turno es instantáneo. Si tocaste código y el gate queda ROJO, BLOQUEA
- * el cierre (exit 2) y devuelve el error a Claude para que lo arregle.
+ * Clasifica los cambios sin commitear con `scripts/cambio-local.mjs` (el mismo
+ * clasificador conservador del carril rápido):
+ *   - cambio trivial (documentos, textos, estilos, pruebas o pantallas de solo
+ *     lectura): corre validación focal (`scripts/validacion-focal.mjs`), sin
+ *     `pnpm verify`, build, e2e, SQL ni suite completa;
+ *   - cualquier cambio sensible o dudoso: corre el gate completo
+ *     (`node scripts/verify.mjs`).
+ * Si el gate o la validación focal quedan ROJOS, BLOQUEA el cierre (exit 2) y
+ * devuelve el error para que se arregle.
  *
  * Se registra como hook `Stop` en `.claude/settings.json`. Diseño defensivo:
  *   - Respeta `stop_hook_active` (anti-loop infinito). Es la única salida si el gate
@@ -19,6 +24,7 @@ import { readFileSync } from "node:fs";
 import { execSync, spawnSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
 import { MAX_BUFFER } from "./harness-spawn.mjs";
+import { clasificarArbolLocal } from "./cambio-local.mjs";
 
 // El búfer vive en harness-spawn.mjs. Acá importa por qué: spawnSync MATA al hijo al
 // superarlo, así que con el 1 MB por defecto un `verify` largo moría a media corrida y el
@@ -54,17 +60,10 @@ function main() {
   }
   if (input.stop_hook_active) return 0;
 
-  // 2. ¿Hay cambios sin commitear en código? (solo app/ lib/ supabase/)
-  let changed = "";
-  try {
-    changed = execSync("git status --porcelain -- app lib supabase", { encoding: "utf8", maxBuffer: MAX_BUFFER });
-  } catch {
-    return 0; // sin git o error → fail-open
-  }
-  // 2b. Trabajo COMMITEADO que nunca se publicó. Va antes del corto-circuito
-  //     porque es justo el estado en el que no hay cambios sin commitear: todo
-  //     prolijo, todo verde, y la rama nunca pusheada. Así se perdió SDD-0091.
-  //     Es un AVISO en stderr, no un bloqueo: hay ramas legítimamente a medias.
+  // 2. Trabajo COMMITEADO que nunca se publicó. Va antes del corto-circuito
+  //    porque es justo el estado en el que no hay cambios sin commitear: todo
+  //    prolijo, todo verde, y la rama nunca pusheada. Así se perdió SDD-0091.
+  //    Es un AVISO en stderr, no un bloqueo: hay ramas legítimamente a medias.
   try {
     const u = spawnSync(process.execPath, ["scripts/check-unpublished.mjs"], {
       encoding: "utf8",
@@ -75,21 +74,43 @@ function main() {
     /* el aviso nunca traba el cierre */
   }
 
-  if (!changed.trim()) return 0; // no tocaste código → cierre instantáneo
+  // 3. Clasificar el árbol de trabajo: trivial → validación focal; cualquier
+  //    cosa sensible, desconocida o error del clasificador → gate completo.
+  let trivial = false;
+  let hayCambios = false;
+  try {
+    const clasificacion = clasificarArbolLocal(process.cwd());
+    hayCambios = clasificacion.rutas.length > 0;
+    trivial = clasificacion.carril === "rapido";
+  } catch {
+    // Clasificador caído: conservar el comportamiento conservador anterior.
+    let changed = "";
+    try {
+      changed = execSync("git status --porcelain -- app lib supabase", { encoding: "utf8", maxBuffer: MAX_BUFFER });
+    } catch {
+      return 0; // sin git o error → fail-open
+    }
+    hayCambios = Boolean(changed.trim());
+    trivial = false;
+  }
+  if (!hayCambios) return 0; // sin cambios → cierre instantáneo
 
-  // 3. Tocaste código → corre el gate.
-  const r = spawnSync(process.execPath, ["scripts/verify.mjs"], { encoding: "utf8", maxBuffer: MAX_BUFFER });
+  const script = trivial ? "scripts/validacion-focal.mjs" : "scripts/verify.mjs";
+  const r = spawnSync(process.execPath, [script], { encoding: "utf8", maxBuffer: MAX_BUFFER });
   const veredicto = clasificarGate(r);
   if (!veredicto.bloquea) return 0; // verde → dejar cerrar
 
-  // 4. Bloquear el cierre y mostrar el final del output a Claude. El rojo medido y el gate
+  // 4. Bloquear el cierre y mostrar el final del output. El rojo medido y el gate
   //    sin medir comparten el exit 2, pero jamás el mensaje: son cosas distintas.
   const tail = ((r.stdout || "") + "\n" + (r.stderr || "")).slice(-1800);
+  const etiqueta = trivial ? "Validación focal" : "Harness gate";
   const encabezado = veredicto.medido
-    ? `🛑 Harness gate en ${veredicto.motivo} — hay cambios en app/lib/supabase. ` +
-      "Corré y arreglá `node scripts/verify.mjs` antes de cerrar:"
-    : `🛑 Harness gate SIN MEDIR: ${veredicto.motivo}. No hay veredicto, así que el cierre se ` +
-      "bloquea igual: hay que correr `node scripts/verify.mjs` a mano y confirmar que está " +
+    ? `🛑 ${etiqueta} en ${veredicto.motivo} — hay cambios sin commitear. ` +
+      (trivial
+        ? "Corrige la validación focal (`node scripts/validacion-focal.mjs`) antes de cerrar:"
+        : "Corre y arregla `node scripts/verify.mjs` antes de cerrar:")
+    : `🛑 ${etiqueta} SIN MEDIR: ${veredicto.motivo}. No hay veredicto, así que el cierre se ` +
+      `bloquea igual: hay que correr \`node ${script}\` a mano y confirmar que está ` +
       "verde. Cola de lo que alcanzó a correr:";
   process.stderr.write(encabezado + "\n\n" + tail + "\n");
   return 2;
