@@ -20,6 +20,7 @@ import { canAccessModule, type RoleModuleOverrides, type UserModuleGrants } from
 import { isModuleEnabled, type FeatureFlags } from "./feature-flags-types";
 import type { StudioUserRole } from "./user-types";
 
+export const RUTA_SOPORTE = "/studio/conversaciones";
 export const RUTA_CRM = "/studio/crm";
 export const RUTA_BANDEJA = "/studio/bandeja";
 /** «Agentes vinculados» (SDD-0585, E2-D10) vive en Usuarios › Bandeja desde SDD-0655. */
@@ -30,6 +31,8 @@ export interface AccesoCrm {
   embudos: boolean;
   /** Ve la pestaña Bandeja (módulo `bandeja` + flag `chatwoot_inbox`). */
   bandeja: boolean;
+  /** Solo si no hay acceso a Chatwoot y se permite la atención anterior. */
+  soporte?: boolean;
 }
 
 export function accesoCrm(
@@ -38,9 +41,11 @@ export function accesoCrm(
   overrides?: RoleModuleOverrides,
   grants?: UserModuleGrants,
 ): AccesoCrm {
+  const bandeja = isModuleEnabled("bandeja", flags) && canAccessModule(role, "bandeja", overrides, grants);
   return {
     embudos: isModuleEnabled("kommo", flags) && canAccessModule(role, "kommo", overrides, grants),
-    bandeja: isModuleEnabled("bandeja", flags) && canAccessModule(role, "bandeja", overrides, grants),
+    bandeja,
+    soporte: !bandeja && canAccessModule(role, "conversaciones", overrides, grants),
   };
 }
 
@@ -48,6 +53,7 @@ export function accesoCrm(
 export function destinoCrm(acceso: AccesoCrm): string | null {
   if (acceso.embudos) return RUTA_CRM;
   if (acceso.bandeja) return RUTA_BANDEJA;
+  if (acceso.soporte) return RUTA_SOPORTE;
   return null;
 }
 
@@ -55,8 +61,8 @@ function bajo(pathname: string, ruta: string): boolean {
   return pathname === ruta || pathname.startsWith(`${ruta}/`);
 }
 
-/** El ítem «CRM» del menú queda activo en sus dos pestañas (y en sus subrutas). */
+/** El ítem «CRM» del menú queda activo en sus pestañas (y en sus subrutas). */
 export function esRutaCrm(pathname: string): boolean {
   const ruta = pathname.split(/[?#]/, 1)[0];
-  return bajo(ruta, RUTA_CRM) || bajo(ruta, RUTA_BANDEJA);
+  return bajo(ruta, RUTA_CRM) || bajo(ruta, RUTA_BANDEJA) || bajo(ruta, RUTA_SOPORTE);
 }

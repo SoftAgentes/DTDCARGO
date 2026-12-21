@@ -34,6 +34,14 @@ function inv(over: Partial<PortalInvoiceDetail> = {}): PortalInvoiceDetail {
 }
 
 describe("buildComprobante", () => {
+  it("conserva el signo de los descuentos de la nota", () => {
+    const doc = buildComprobante(inv({ base: 108, total: 108, lines: [
+      { desc: "Flete", qty: 3, unitPrice: 40 },
+      { desc: "Descuento 10 %", qty: 1, unitPrice: -12 },
+    ] }));
+    expect(doc.lines.map(l => l.subtotal)).toEqual([120, -12]);
+  });
+
   it("calcula subtotal por línea = qty × precio unitario", () => {
     const c = buildComprobante(inv());
     expect(c.lines.map((l) => l.subtotal)).toEqual([600, 400]);

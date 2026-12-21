@@ -217,7 +217,7 @@ describe("AccesoPanel · bandeja (0635 §3.3)", () => {
     render(<AccesoPanel member={miembro()} grants={[]} overrides={{}} nombres={{}} />);
     await u.click(chip("CRM"));
     await u.click(screen.getByRole("radio", { name: /Ver y editar/ }));
-    await u.click(chip("Conversaciones"));
+    await u.click(chip("Soporte"));
     await u.click(screen.getByRole("radio", { name: /Solo ver/ }));
     await u.click(screen.getByRole("button", { name: "Guardar 2 cambios" }));
     expect(grantMock).not.toHaveBeenCalled();
@@ -242,7 +242,7 @@ describe("AccesoPanel · bandeja (0635 §3.3)", () => {
     const u = userEvent.setup();
     grantMock.mockResolvedValueOnce({ ok: true }).mockResolvedValueOnce({ error: "Sin permiso." });
     render(<AccesoPanel member={miembro()} grants={[]} overrides={{}} nombres={{}} />);
-    for (const [m, n] of [["Conversaciones", /Solo ver/], ["CRM", /Ver y editar/], ["PreAlertas de servicios", /Ver y editar/]] as const) {
+    for (const [m, n] of [["Soporte", /Solo ver/], ["CRM", /Ver y editar/], ["PreAlertas de servicios", /Ver y editar/]] as const) {
       await u.click(chip(m));
       await u.click(screen.getByRole("radio", { name: n }));
     }

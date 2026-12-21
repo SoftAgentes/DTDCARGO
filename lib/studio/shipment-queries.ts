@@ -410,12 +410,12 @@ const TERMINAL_STATUSES_SET = new Set<ShipmentStatus>([
 // SDD-0682 §2.5 · pestañas de Embarques (opción (a), elegida por Sam)
 // ─────────────────────────────────────────────────────────────
 
-/** Pestañas de la lista de Embarques, en el orden en que se muestran. */
+/** Filtros de Embarques, incluidos los dos alcances secundarios. */
 export const PESTANAS_EMBARQUES = ["active", "camino", "delivered", "alerts", "all"] as const;
 export type PestanaEmbarques = (typeof PESTANAS_EMBARQUES)[number];
 
-/** La pantalla abre en «Activos». */
-export const PESTANA_POR_DEFECTO: PestanaEmbarques = "active";
+/** La pantalla abre en «En camino». */
+export const PESTANA_POR_DEFECTO: PestanaEmbarques = "camino";
 
 /** Lo que va en el mar: «En camino». */
 const ESTADOS_EN_CAMINO = new Set<ShipmentStatus>(["shipped", "in_transit"]);

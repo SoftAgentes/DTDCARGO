@@ -7,7 +7,7 @@
  *  · `Previsualizacion`: la factura tal como saldría, con los montos guardados de la pre-orden (los que
  *    emite la RPC 0569). No emite. Resalta las líneas que cambiaron respecto de la pre-orden al abrirla.
  *  · `EditorPreorden`: una segunda ventana encima. Concepto, cantidad y precio por línea, con el mismo
- *    editor de líneas que Facturación (texto libre del concepto, `linesToDraft`/`draftToLines`,
+ *    editor de líneas que Facturación (selector del catálogo, `linesToDraft`/`draftToLines`,
  *    `NumericInput`) y el total en vivo con `calcInvoiceTotals` y el IVA del tenant. Guardar persiste en
  *    la pre-orden; no emite.
  *  · `UltimoSi`: el cliente y el total grande, el aviso del portal y la contabilidad, «Volver» y «Sí,
@@ -18,11 +18,16 @@
  * En pantalla se dice «pre-orden», nunca «borrador».
  */
 
+import { elegirConCarga } from "@/lib/studio/carga-nota";
+import { useTarifasVolumen } from "../../facturacion/_components/useTarifasVolumen";
+import { AjustesLinea } from "../../facturacion/_components/AjustesLinea";
+import { SelectorItem } from "../../facturacion/_components/SelectorItem";
 import { useId, useRef, useState, type ReactNode, type RefObject } from "react";
 import { fmtNumero } from "@/lib/shared/cifras";
 import { fmtUsd } from "@/lib/money";
 import {
   calcInvoiceTotals,
+  errorDeDescuentos,
   draftToLines,
   linesToDraft,
   type DraftInvoiceLine,
@@ -239,6 +244,7 @@ export function Previsualizacion({
   hayDebajo?: boolean;
 }) {
   const cancelarRef = useRef<HTMLButtonElement | null>(null);
+  const [vistaCliente, setVistaCliente] = useState(false);
   const comparacion = preorden && original ? compararLineas(original, preorden.lines) : null;
   const huboCambios = !!comparacion && (comparacion.cambiadas.some(Boolean) || comparacion.quitadas > 0);
   const emitible = !!preorden && preordenEmitible(preorden);
@@ -249,7 +255,7 @@ export function Previsualizacion({
       onCerrar={onCancelar}
       pending={false}
       initialFocusRef={cancelarRef}
-      anchoMax={720}
+      anchoMax={800}
       testId="previsualizacion"
       hayDebajo={hayDebajo}
       acciones={
@@ -276,133 +282,148 @@ export function Previsualizacion({
           PREVISUALIZACIÓN
         </Badge>
         <span style={{ font: "500 var(--t-caption)/1.4 var(--f-sans)", color: "var(--ink-soft)" }}>
-          {preorden ? `Pre-orden ${preorden.invoiceCode} · ` : ""}todavía no es factura: no se emite hasta «Sí, emitir».
+          {vistaCliente ? "Vista previa sin emitir" : "La nota de entrega se emite al confirmar «Sí, emitir»."}
+          {!vistaCliente && preorden && ` Pre-orden ${preorden.invoiceCode}`}
         </span>
+        <button type="button" className="studio-btn studio-btn-ghost studio-btn-sm"
+          aria-pressed={vistaCliente} disabled={!preorden} onClick={() => setVistaCliente(v => !v)}>
+          {vistaCliente ? "Volver a revisión" : "Vista del cliente"}
+        </button>
       </div>
 
-      <dl
-        style={{
-          margin: 0,
-          display: "grid",
-          gridTemplateColumns: "max-content 1fr",
-          columnGap: "var(--s-3)",
-          rowGap: "var(--s-1)",
-          font: "500 var(--t-cuerpo-compacto)/1.4 var(--f-sans)",
-        }}
-      >
-        <dt style={{ color: "var(--ink-soft)" }}>Cliente</dt>
-        <dd style={{ margin: 0 }}>
-          {cliente.clientName}{" "}
-          <span style={{ font: "700 var(--t-caption)/1 var(--f-mono)" }}>{cliente.clientMarkbox}</span>
-        </dd>
-        <dt style={{ color: "var(--ink-soft)" }}>Contenedor</dt>
-        <dd style={{ margin: 0 }}>{contenedor}</dd>
-        <dt style={{ color: "var(--ink-soft)" }}>Carga</dt>
-        <dd style={{ margin: 0 }}>{datosDeCliente(cliente)}</dd>
-      </dl>
+      <article aria-label="Nota de entrega" style={{
+        display: "flex", flexDirection: "column", gap: "var(--s-4)", padding: "clamp(12px, 3vw, 28px)",
+        background: "var(--bg-surface)", border: "1px solid var(--border)", borderRadius: "var(--r-md)",
+      }}>
+        <header style={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", justifyContent: "space-between",
+          borderBottom: "2px solid var(--ink)", paddingBottom: "var(--s-3)", gap: "var(--s-2)" }}>
+          <strong style={{ font: "800 var(--t-seccion)/1.2 var(--f-display)" }}>DTD Cargo</strong>
+          <span style={{ font: "700 var(--t-tarjeta)/1.3 var(--f-sans)" }}>Nota de entrega · Sin emitir</span>
+        </header>
+        <dl
+          style={{
+            margin: 0,
+            display: "grid",
+            gridTemplateColumns: "max-content 1fr",
+            columnGap: "var(--s-3)",
+            rowGap: "var(--s-1)",
+            font: "500 var(--t-cuerpo-compacto)/1.4 var(--f-sans)",
+          }}
+        >
+          <dt style={{ color: "var(--ink-soft)" }}>Cliente</dt>
+          <dd style={{ margin: 0 }}>
+            {cliente.clientName}{" "}
+            <span style={{ font: "700 var(--t-caption)/1 var(--f-mono)" }}>{cliente.clientMarkbox}</span>
+          </dd>
+          <dt style={{ color: "var(--ink-soft)" }}>Contenedor</dt>
+          <dd style={{ margin: 0 }}>{contenedor}</dd>
+          <dt style={{ color: "var(--ink-soft)" }}>Carga</dt>
+          <dd style={{ margin: 0 }}>{datosDeCliente(cliente)}</dd>
+        </dl>
 
-      {cargando && !preorden && (
-        <p role="status" style={{ margin: 0, font: "500 var(--t-cuerpo-compacto)/1.4 var(--f-sans)", color: "var(--ink-soft)" }}>
-          Cargando la pre-orden…
-        </p>
-      )}
+        {cargando && !preorden && (
+          <p role="status" style={{ margin: 0, font: "500 var(--t-cuerpo-compacto)/1.4 var(--f-sans)", color: "var(--ink-soft)" }}>
+            Cargando la pre-orden…
+          </p>
+        )}
 
-      {preorden && (
-        <>
-          {huboCambios && (
-            <p data-testid="nota-cambios" style={{ margin: 0, font: "600 var(--t-caption)/1.4 var(--f-sans)" }}>
-              <span aria-hidden="true" style={{ display: "inline-block", width: 10, height: 10, borderRadius: 2, background: "var(--accion-tint)", border: "1px solid var(--border)", marginRight: "var(--s-2)" }} />
-              Resaltado: lo que cambiaste respecto de la pre-orden
-              {comparacion && comparacion.quitadas > 0
-                ? ` (quitaste ${comparacion.quitadas === 1 ? "1 línea" : `${comparacion.quitadas} líneas`})`
-                : ""}
-              .
-            </p>
-          )}
-          {nueva && (
-            <p style={{ margin: 0, font: "500 var(--t-caption)/1.4 var(--f-sans)", color: "var(--ink-soft)" }}>
-              Pre-orden nueva: el cliente no tenía una en este contenedor.
-            </p>
-          )}
-          <div style={{ overflowX: "auto" }}>
-            <table
-              aria-label="Líneas de la factura"
-              style={{ width: "100%", borderCollapse: "collapse", fontVariantNumeric: "tabular-nums" }}
-            >
-              <thead>
-                <tr>
-                  <th scope="col" style={{ ...TH, textAlign: "left" }}>Concepto</th>
-                  <th scope="col" style={TH}>Cantidad</th>
-                  <th scope="col" style={TH}>Precio</th>
-                  <th scope="col" style={TH}>Importe</th>
-                </tr>
-              </thead>
-              <tbody>
-                {preorden.lines.map((l, i) => {
-                  const cambiada = !!comparacion?.cambiadas[i];
-                  const fondo = cambiada ? { background: "var(--accion-tint)" } : {};
-                  return (
-                    <tr key={i} data-cambiada={cambiada ? "true" : undefined}>
-                      <td style={{ ...TD, ...fondo, font: "500 var(--t-cuerpo-compacto)/1.35 var(--f-sans)", textAlign: "left", whiteSpace: "normal" }}>
-                        {l.desc}
-                        {cambiada && (
-                          <span
-                            data-testid="marca-cambiada"
-                            style={{
-                              display: "inline-block",
-                              marginLeft: "var(--s-2)",
-                              padding: "1px 6px",
-                              border: "1px solid var(--border)",
-                              borderRadius: "var(--r-sm)",
-                              font: "700 var(--t-piso)/1.4 var(--f-sans)",
-                              color: "var(--ink)",
-                              verticalAlign: "middle",
-                            }}
-                          >
-                            Cambiada
-                          </span>
-                        )}
-                      </td>
-                      <td style={{ ...TD, ...fondo }}>{fmtNumero(l.qty, { max: 4 })}</td>
-                      <td style={{ ...TD, ...fondo }}>{fmtUsd(l.unitPrice)}</td>
-                      <td style={{ ...TD, ...fondo }}>{fmtUsd(importe(l))}</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-
-          <div style={{ display: "flex", flexDirection: "column", gap: "var(--s-1)", marginLeft: "auto", minWidth: 240 }}>
-            <div style={FILA_TOTAL}>
-              <span>Subtotal</span>
-              <span data-testid="preview-base" style={{ font: "600 var(--t-cuerpo-compacto)/1.4 var(--f-mono)" }}>{fmtUsd(preorden.base)}</span>
+        {preorden && (
+          <>
+            {!vistaCliente && huboCambios && (
+              <p data-testid="nota-cambios" style={{ margin: 0, font: "600 var(--t-caption)/1.4 var(--f-sans)" }}>
+                <span aria-hidden="true" style={{ display: "inline-block", width: 10, height: 10, borderRadius: 2, background: "var(--accion-tint)", border: "1px solid var(--border)", marginRight: "var(--s-2)" }} />
+                Resaltado: lo que cambiaste respecto de la pre-orden
+                {comparacion && comparacion.quitadas > 0
+                  ? ` (quitaste ${comparacion.quitadas === 1 ? "1 línea" : `${comparacion.quitadas} líneas`})`
+                  : ""}
+                .
+              </p>
+            )}
+            {!vistaCliente && nueva && (
+              <p style={{ margin: 0, font: "500 var(--t-caption)/1.4 var(--f-sans)", color: "var(--ink-soft)" }}>
+                Pre-orden nueva: el cliente no tenía una en este contenedor.
+              </p>
+            )}
+            <div style={{ overflowX: "auto" }}>
+              <table
+                aria-label="Líneas de la factura"
+                style={{ width: "100%", borderCollapse: "collapse", fontVariantNumeric: "tabular-nums" }}
+              >
+                <thead>
+                  <tr>
+                    <th scope="col" style={{ ...TH, textAlign: "left" }}>Concepto</th>
+                    <th scope="col" style={TH}>Cantidad</th>
+                    <th scope="col" style={TH}>Precio</th>
+                    <th scope="col" style={TH}>Importe</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {preorden.lines.map((l, i) => {
+                    const cambiada = !vistaCliente && !!comparacion?.cambiadas[i];
+                    const fondo = cambiada ? { background: "var(--accion-tint)" } : {};
+                    return (
+                      <tr key={i} data-cambiada={cambiada ? "true" : undefined}>
+                        <td style={{ ...TD, ...fondo, font: "500 var(--t-cuerpo-compacto)/1.35 var(--f-sans)", textAlign: "left", whiteSpace: "normal" }}>
+                          {l.desc}{l.unit && ` · ${l.unit}`}
+                          {cambiada && (
+                            <span
+                              data-testid="marca-cambiada"
+                              style={{
+                                display: "inline-block",
+                                marginLeft: "var(--s-2)",
+                                padding: "1px 6px",
+                                border: "1px solid var(--border)",
+                                borderRadius: "var(--r-sm)",
+                                font: "700 var(--t-piso)/1.4 var(--f-sans)",
+                                color: "var(--ink)",
+                                verticalAlign: "middle",
+                              }}
+                            >
+                              Cambiada
+                            </span>
+                          )}
+                        </td>
+                        <td style={{ ...TD, ...fondo }}>{fmtNumero(l.qty, { max: 4 })}</td>
+                        <td style={{ ...TD, ...fondo }}>{fmtUsd(l.unitPrice)}</td>
+                        <td style={{ ...TD, ...fondo }}>{fmtUsd(importe(l))}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
             </div>
-            <div style={FILA_TOTAL}>
-              <span>IVA{preorden.ivaRate > 0 ? ` ${fmtNumero(preorden.ivaRate)} %` : ""}</span>
-              <span data-testid="preview-iva" style={{ font: "600 var(--t-cuerpo-compacto)/1.4 var(--f-mono)" }}>{fmtUsd(preorden.iva)}</span>
-            </div>
-            <div style={{ ...FILA_TOTAL, font: "800 var(--t-tarjeta)/1.3 var(--f-sans)", borderTop: "1px solid var(--border)", paddingTop: "var(--s-2)" }}>
-              <span>Total</span>
-              <span data-testid="preview-total" style={{ font: "800 var(--t-seccion)/1.2 var(--f-mono)" }}>{fmtUsd(preorden.total)}</span>
-            </div>
-          </div>
 
-          {!preorden.cuadra && (
-            <Aviso tono="atencion" titulo="Los montos guardados no cuadran con las líneas">
-              Se emite el total guardado. Para recalcularlo, abre «Editar ítems y precios» y guarda.
-            </Aviso>
-          )}
-          {!emitible && (
-            <Aviso tono="atencion" titulo="Esta pre-orden no se puede emitir desde aquí">
-              {preorden.currency !== "USD"
-                ? "Está en otra moneda: corrígela en Facturación."
-                : "El total tiene que ser mayor que 0: corrige los ítems y precios."}
-            </Aviso>
-          )}
-        </>
-      )}
+            <div style={{ display: "flex", flexDirection: "column", gap: "var(--s-1)", marginLeft: "auto", minWidth: 240 }}>
+              <div style={FILA_TOTAL}>
+                <span>{preorden.lines.some(l => l.descuento) ? "Subtotal con descuentos" : "Subtotal"}</span>
+                <span data-testid="preview-base" style={{ font: "600 var(--t-cuerpo-compacto)/1.4 var(--f-mono)" }}>{fmtUsd(preorden.base)}</span>
+              </div>
+              <div style={FILA_TOTAL}>
+                <span>IVA{preorden.ivaRate > 0 ? ` ${fmtNumero(preorden.ivaRate)} %` : ""}</span>
+                <span data-testid="preview-iva" style={{ font: "600 var(--t-cuerpo-compacto)/1.4 var(--f-mono)" }}>{fmtUsd(preorden.iva)}</span>
+              </div>
+              <div style={{ ...FILA_TOTAL, font: "800 var(--t-tarjeta)/1.3 var(--f-sans)", borderTop: "1px solid var(--border)", paddingTop: "var(--s-2)" }}>
+                <span>Total</span>
+                <span data-testid="preview-total" style={{ font: "800 var(--t-seccion)/1.2 var(--f-mono)" }}>{fmtUsd(preorden.total)}</span>
+              </div>
+            </div>
 
+            {!preorden.cuadra && (
+              <Aviso tono="atencion" titulo="Los montos guardados no cuadran con las líneas">
+                Se emite el total guardado. Para recalcularlo, abre «Editar ítems y precios» y guarda.
+              </Aviso>
+            )}
+            {!emitible && (
+              <Aviso tono="atencion" titulo="Esta pre-orden no se puede emitir desde aquí">
+                {preorden.currency !== "USD"
+                  ? "Está en otra moneda: corrígela en Facturación."
+                  : "El total tiene que ser mayor que 0: corrige los ítems y precios."}
+              </Aviso>
+            )}
+          </>
+        )}
+
+      </article>
       {error && (
         <Aviso tono="error" compacto>
           {error}
@@ -442,12 +463,17 @@ export function EditorPreorden({
   /** Hay otra ventana debajo; el editor casi siempre va sobre la previsualización. */
   hayDebajo?: boolean;
 }) {
-  const [draft, setDraft] = useState<DraftInvoiceLine[]>(() => linesToDraft(lineas));
+  const [originalDraft, setDraft] = useState<DraftInvoiceLine[]>(() => linesToDraft(lineas));
+  const { lineas: draft, aviso: avisoTarifa } = useTarifasVolumen(originalDraft, "USD");
   const [errorLocal, setErrorLocal] = useState<string | undefined>();
-  const primerCampoRef = useRef<HTMLInputElement | null>(null);
-  const totals = iva ? calcInvoiceTotals({ lines: draftToLines(draft), ivaRate: iva.ivaRate, ivaOn: iva.ivaOn }) : null;
+  const primerCampoRef = useRef<HTMLButtonElement | null>(null);
+  const carga = { envios: cliente.shipments, cajas: cliente.cajasPorEnvio };
+  const editorRef = useRef<HTMLDivElement>(null);
+  const calculadas = draftToLines(draft);
+  const totals = iva ? calcInvoiceTotals({ lines: calculadas, ivaRate: iva.ivaRate, ivaOn: iva.ivaOn }) : null;
 
   function cambiar(i: number, patch: Partial<DraftInvoiceLine>) {
+    setErrorLocal(undefined);
     setDraft((d) => d.map((l, k) => (k === i ? { ...l, ...patch } : l)));
   }
   function agregar() {
@@ -457,10 +483,21 @@ export function EditorPreorden({
     setDraft((d) => (d.length === 1 ? d : d.filter((_, k) => k !== i)));
   }
   function guardar() {
-    if (cargando) return;
-    const lines = draftToLines(draft);
+    if (cargando || avisoTarifa) return;
+    const invalido = editorRef.current?.querySelector<HTMLInputElement>("input:invalid");
+    if (invalido) {
+      invalido.reportValidity();
+      return;
+    }
+    const lines = calculadas;
+    const fallo = errorDeDescuentos(lines);
+    if (fallo) return setErrorLocal(fallo);
     if (lines.length === 0) {
       setErrorLocal("Agrega al menos una línea con concepto y precio.");
+      return;
+    }
+    if (draft.some(l => !l.desc.trim())) {
+      setErrorLocal("Elige un ítem para cada línea o quita las líneas vacías.");
       return;
     }
     if (lines.every((l) => l.qty * l.unitPrice <= 0)) {
@@ -471,7 +508,7 @@ export function EditorPreorden({
     onGuardar(lines);
   }
 
-  const mensaje = errorLocal ?? error;
+  const mensaje = errorLocal ?? avisoTarifa ?? error;
   // Por qué «Guardar» está apagado cuando no es por un guardado en curso.
   const avisoLectura = pending
     ? null
@@ -503,7 +540,7 @@ export function EditorPreorden({
             type="button"
             className="studio-btn studio-btn-sm studio-btn-primary"
             onClick={guardar}
-            disabled={pending || !iva || cargando}
+            disabled={pending || !iva || cargando || !!avisoTarifa}
             aria-busy={pending || undefined}
           >
             {pending ? "Guardando…" : "Guardar y volver a la previsualización"}
@@ -523,28 +560,20 @@ export function EditorPreorden({
           + Agregar línea
         </button>
       </div>
-      <div style={{ display: "flex", flexDirection: "column", gap: "var(--s-2)" }}>
+      <div ref={editorRef} style={{ display: "flex", flexDirection: "column", gap: "var(--s-2)" }}>
         {draft.map((l, idx) => {
-          const subtotal = (Number(l.qty) || 0) * (Number(l.unitPrice) || 0);
           return (
             <div key={idx} className="fact-linea">
-              <input
-                ref={idx === 0 ? primerCampoRef : undefined}
-                type="text"
-                className="studio-input fact-concepto"
-                placeholder="Concepto (flete, despacho, seguro…)"
-                value={l.desc}
-                disabled={pending}
-                onChange={(e) => cambiar(idx, { desc: e.target.value })}
-                aria-label={`Concepto línea ${idx + 1}`}
-              />
+              <SelectorItem foco={idx === 0 ? primerCampoRef : undefined}
+                linea={l} moneda="USD" etiqueta={`Concepto línea ${idx + 1}`}
+                bloqueado={pending} elegir={patch => cambiar(idx, elegirConCarga(l, patch, carga))} />
               <NumericInput
                 type="count"
                 min={0}
                 placeholder="1"
                 disabled={pending}
                 value={l.qty === "" ? null : Number(l.qty)}
-                onChange={(v) => cambiar(idx, { qty: v != null ? String(v) : "" })}
+                onChange={(v) => cambiar(idx, { qty: v != null ? String(v) : "", carga: undefined })}
                 aria-label={`Cantidad línea ${idx + 1}`}
               />
               <NumericInput
@@ -552,7 +581,7 @@ export function EditorPreorden({
                 currency="USD"
                 min={0}
                 placeholder="0,00"
-                disabled={pending}
+                disabled={pending || !!l.itemId || !l.desc}
                 value={l.unitPrice === "" ? null : Number(l.unitPrice)}
                 onChange={(v) => cambiar(idx, { unitPrice: v != null ? String(v) : "" })}
                 aria-label={`Precio línea ${idx + 1}`}
@@ -576,19 +605,8 @@ export function EditorPreorden({
               >
                 {Icon.trash(13)}
               </button>
-              {subtotal > 0 && (
-                <div
-                  style={{
-                    gridColumn: "1 / -1",
-                    font: "500 var(--t-piso)/1 var(--f-mono)",
-                    color: "var(--ink-soft)",
-                    textAlign: "right",
-                    marginTop: "calc(-1 * var(--s-1))",
-                  }}
-                >
-                  importe {fmtUsd(Math.round(subtotal * 100) / 100)}
-                </div>
-              )}
+              <AjustesLinea filas={draft} indice={idx} moneda="USD" carga={carga}
+                bloqueado={pending} cambiar={patch => cambiar(idx, patch)} />
             </div>
           );
         })}
@@ -612,7 +630,7 @@ export function EditorPreorden({
       {totals && (
         <div style={{ display: "flex", flexDirection: "column", gap: "var(--s-1)", marginLeft: "auto", minWidth: 240 }}>
           <div style={FILA_TOTAL}>
-            <span>Subtotal</span>
+            <span>{calculadas.some(l => l.descuento) ? "Subtotal con descuentos" : "Subtotal"}</span>
             <span data-testid="editor-base" style={{ font: "600 var(--t-cuerpo-compacto)/1.4 var(--f-mono)" }}>{fmtUsd(totals.base)}</span>
           </div>
           <div style={FILA_TOTAL}>

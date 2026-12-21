@@ -15,6 +15,11 @@
  * así UI y BD coinciden.
  */
 
+import { elegirConCarga, type CargaNota } from "@/lib/studio/carga-nota";
+import { errorDeDescuentos } from "@/lib/studio/invoice-types";
+import { useTarifasVolumen } from "./useTarifasVolumen";
+import { AjustesLinea } from "./AjustesLinea";
+import { SelectorItem } from "./SelectorItem";
 import { useActionState, useEffect, useState, useTransition, useRef } from "react";
 import { fmtNumero, fmtTasa } from "@/lib/money";
 import { fmtMontoEnMoneda } from "@/lib/studio/montos-por-moneda";
@@ -106,10 +111,16 @@ export function InvoiceDrawer({
   }, []);
   const [dueDate, setDueDate] = useState(invoice?.due_date ?? "");
   const [notes, setNotes] = useState(invoice?.notes ?? "");
-  const [lines, setLines] = useState<DraftInvoiceLine[]>(
+  const [envioCarga, setEnvioCarga] = useState<Awaited<ReturnType<typeof lookupShipmentForInvoice>>["shipment"]>(null);
+  const carga: CargaNota | undefined = envioCarga && envioCarga.code === shipmentCode.trim() &&
+    envioCarga.client_markbox?.trim().toLowerCase() === clientMarkbox.trim().toLowerCase()
+    ? { envios: [envioCarga], cajas: envioCarga.cajas ? { [envioCarga.id]: envioCarga.cajas } : undefined }
+    : undefined;
+  const [originalLines, setLines] = useState<DraftInvoiceLine[]>(
     // SDD-0555 · cada línea lleva oculto su embarque; guardar no lo borra.
     linesToDraft(invoice?.lines ?? []),
   );
+  const { lineas: lines, aviso: avisoTarifa } = useTarifasVolumen(originalLines, currency);
   const [emitOnCreate, setEmitOnCreate] = useState(false);
   // SDD-0073 §8: modo de IVA por factura (solo visible/activo con el módulo ON).
   const [ivaMode, setIvaMode] = useState<InvoiceIvaMode>(
@@ -153,8 +164,11 @@ export function InvoiceDrawer({
   useEffect(() => {
     const code = shipmentCode.trim();
     if (!code) return;
+    let vigente = true;
     const t = setTimeout(async () => {
       const { shipment } = await lookupShipmentForInvoice(code);
+      if (!vigente) return;
+      setEnvioCarga(shipment);
       if (shipment) {
         setShipmentId(shipment.id);
         setShipmentLookupMsg(`Embarque encontrado · ${shipment.code}`);
@@ -165,7 +179,7 @@ export function InvoiceDrawer({
         setShipmentLookupMsg("Sin embarque con ese código (se guarda igual).");
       }
     }, 450);
-    return () => clearTimeout(t);
+    return () => { vigente = false; clearTimeout(t); };
   }, [shipmentCode]);
 
   const addLine = () =>
@@ -274,6 +288,16 @@ export function InvoiceDrawer({
           ref={formRef}
           id="inv-drawer-form"
           action={formAction}
+          onSubmit={event => {
+            const fallo = avisoTarifa ?? errorDeDescuentos(draftToLines(lines));
+            if (fallo) {
+              event.preventDefault();
+              toast.error(fallo);
+            } else if (lines.some(l => !l.desc.trim())) {
+              event.preventDefault();
+              toast.error("Selecciona un producto o servicio en cada línea.");
+            }
+          }}
           style={{
             flex: 1,
             overflow: "auto",
@@ -313,7 +337,10 @@ export function InvoiceDrawer({
                 type="text"
                 className="studio-input studio-input-mono"
                 value={clientMarkbox}
-                onChange={(e) => setClientMarkbox(e.target.value)}
+                onChange={(e) => {
+                  setClientMarkbox(e.target.value);
+                  setLines(prev => prev.map(l => l.carga ? { ...l, qty: "", carga: "Revisa la carga del cliente." } : l));
+                }}
                 placeholder="DTD-1001"
                 required
               />
@@ -358,8 +385,10 @@ export function InvoiceDrawer({
               onChange={(e) => {
                 const next = e.target.value;
                 setShipmentCode(next);
+                setEnvioCarga(null);
+                setShipmentId("");
+                setLines(prev => prev.map(l => l.carga ? { ...l, qty: "", carga: "Revisa la nueva carga." } : l));
                 if (!next.trim()) {
-                  setShipmentId("");
                   setShipmentLookupMsg(null);
                 }
               }}
@@ -388,6 +417,7 @@ export function InvoiceDrawer({
               </label>
               <select
                 id="ivd-currency"
+                disabled={lines.some(l => !!l.itemId)}
                 className="studio-input"
                 value={currency}
                 onChange={(e) => {
@@ -495,7 +525,6 @@ export function InvoiceDrawer({
             </div>
             <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
               {lines.map((l, idx) => {
-                const subtotal = (Number(l.qty) || 0) * (Number(l.unitPrice) || 0);
                 return (
                   <div
                     key={idx}
@@ -506,27 +535,22 @@ export function InvoiceDrawer({
                       alignItems: "start",
                     }}
                   >
-                    <input
-                      type="text"
-                      className="studio-input"
-                      placeholder="Descripción (flete, despacho, seguro…)"
-                      value={l.desc}
-                      onChange={(e) => updateLine(idx, { desc: e.target.value })}
-                      aria-label={`Descripción línea ${idx + 1}`}
-                    />
+                    <SelectorItem linea={l} moneda={currency} etiqueta={`Descripción línea ${idx + 1}`}
+                      bloqueado={isPending} elegir={patch => updateLine(idx, elegirConCarga(l, patch, carga))} />
                     <NumericInput
                       type="count"
                       min={0}
                       placeholder="1"
                       value={l.qty === "" ? null : Number(l.qty)}
                       onChange={(v) =>
-                        updateLine(idx, { qty: v != null ? String(v) : "" })
+                        updateLine(idx, { qty: v != null ? String(v) : "", carga: undefined })
                       }
                       aria-label={`Cantidad línea ${idx + 1}`}
                     />
                     <NumericInput
                       type="currency"
-                      currency={currency === "VES" ? "VES" : "USD"}
+                      disabled={!!l.itemId || !l.desc}
+                      currency={currency}
                       min={0}
                       placeholder="0.00"
                       value={l.unitPrice === "" ? null : Number(l.unitPrice)}
@@ -559,23 +583,13 @@ export function InvoiceDrawer({
                     >
                       {Icon.trash(13)}
                     </button>
-                    {subtotal > 0 && (
-                      <div
-                        style={{
-                          gridColumn: "1 / -1",
-                          font: "500 10.5px/1 var(--f-mono)",
-                          color: "var(--ink-soft)",
-                          textAlign: "right",
-                          marginTop: -2,
-                        }}
-                      >
-                        subtotal {fmtMontoEnMoneda(subtotal, currency)}
-                      </div>
-                    )}
+                    <AjustesLinea filas={lines} indice={idx} moneda={currency} carga={carga}
+                      bloqueado={isPending} cambiar={patch => updateLine(idx, patch)} />
                   </div>
                 );
               })}
             </div>
+            {avisoTarifa && <p role="status">{avisoTarifa}</p>}
             {state.fieldErrors?.lines && (
               <FieldError msg={state.fieldErrors.lines} />
             )}
@@ -816,7 +830,7 @@ export function InvoiceDrawer({
               type="submit"
               form="inv-drawer-form"
               className="studio-btn studio-btn-primary"
-              disabled={isPending}
+              disabled={isPending || !!avisoTarifa}
             >
               {isPending
                 ? mode === "create"

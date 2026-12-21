@@ -29,6 +29,7 @@ import { fechaCaracas } from "@/lib/shared/fechas-caracas";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/db/server";
 import { validateAuditReason } from "@/lib/studio/audit/reason";
+import { validarItemsVenta } from "@/lib/studio/validar-items-venta";
 import { moduleEditDenial, moduleEditGate, moduleViewDenial } from "@/lib/studio/rbac-guard";
 import { postInvoiceJournalEntry } from "@/lib/studio/accounting/invoice-posting";
 import { revertReferralCreditsForInvoice } from "@/lib/studio/accounting/referral-credit-posting";
@@ -345,6 +346,8 @@ export async function createInvoice(
   if (fieldErrors) return { fieldErrors };
   const billTo = parseBillToKind(formData);
 
+  const falloCatalogo = await validarItemsVenta(supabase, tenantId, input!.currency, input!.lines);
+  if (falloCatalogo) return { fieldErrors: { lines: falloCatalogo } };
   const iva = await resolveIva(supabase, tenantId, input!.iva_mode);
   const totals = calcInvoiceTotals({
     lines: input!.lines,
@@ -491,6 +494,8 @@ export async function updateInvoice(
   if (fieldErrors) return { fieldErrors };
   const billTo = parseBillToKind(formData);
 
+  const falloCatalogo = await validarItemsVenta(supabase, current.tenant_id, input!.currency, input!.lines);
+  if (falloCatalogo) return { fieldErrors: { lines: falloCatalogo } };
   const iva = await resolveIva(supabase, current.tenant_id, input!.iva_mode);
   const totals = calcInvoiceTotals({
     lines: input!.lines,
@@ -1041,6 +1046,9 @@ export async function lookupShipmentForInvoice(code: string): Promise<{
     code: string;
     client_name: string | null;
     client_markbox: string | null;
+    weight_kg: number | null;
+    volume_m3: number | null;
+    cajas: number | null;
   } | null;
 }> {
   const supabase = await createClient();
@@ -1050,18 +1058,18 @@ export async function lookupShipmentForInvoice(code: string): Promise<{
   if (!trimmed) return { shipment: null };
   const { data, error } = await supabase
     .from("shipments")
-    .select("id, code, client_name, client_markbox")
+    .select("id, code, client_name, client_markbox, weight_kg, volume_m3")
     .eq("code", trimmed)
+    .is("deleted_at", null)
     .maybeSingle();
   if (error || !data) return { shipment: null };
-  return {
-    shipment: data as {
-      id: string;
-      code: string;
-      client_name: string | null;
-      client_markbox: string | null;
-    },
-  };
+  // La consolidación más reciente es la misma que usa la lista de Embarques.
+  const { data: vinculo, error: errorCajas } = await supabase.from("consolidation_items")
+    .select("pieces").eq("shipment_id", data.id)
+    .order("created_at", { ascending: false }).order("id", { ascending: false }).limit(1).maybeSingle();
+  const piezas = Number(vinculo?.pieces);
+  const cajas = !errorCajas && Number.isInteger(piezas) && piezas > 0 ? piezas : null;
+  return { shipment: { ...data, cajas } };
 }
 
 /**

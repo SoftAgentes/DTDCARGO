@@ -8,7 +8,7 @@
  *   Filtros «Contenedor» (número DTD o ISO) y «Cliente» (nombre o Shipping
  *   Mark). Si no se pudieron leer los contenedores, se dice y se agrupa sólo
  *   por cliente.
- * - Tabs: Todos / Activos / Entregados / Con alertas (con counts)
+ * - Tabs: En camino / Entregados / Con alerta (con counts)
  * - Toolbar: search por client_name, MARKBOX, code, ruta
  * - Tabla acordeón agrupada por cliente
  * - Click en row hijo abre ShipmentDetailDrawer
@@ -30,7 +30,6 @@
  */
 
 import { fmtNumero } from "@/lib/shared/cifras";
-import { CopiarCodigo } from "@/app/studio/_components/ui/CopiarCodigo";
 import { formatCbm } from "@/lib/shared/cbm";
 import Link from "next/link";
 import { TableFrame } from "@/app/studio/_components/ui/DataTable";
@@ -194,7 +193,7 @@ export function EmbarquesClient({
    * `null` = no se pudo leer (el panel lo dice); `undefined` = no se pidió.
    */
   cajasPorEnvio?: Record<string, CajasDeEnvio> | null;
-  /** SDD-0682 §2.5: pestaña con la que abre. La pantalla real abre en «Activos». */
+  /** SDD-0682 §2.5: pestaña con la que abre. La pantalla real abre en «En camino». */
   pestanaInicial?: Tab;
   /**
    * Asignación rápida: quien mira tiene `reassign_shipment_owner` y ve nombres
@@ -356,8 +355,7 @@ export function EmbarquesClient({
   const [abiertos, setAbiertos] = useState<Set<string>>(() => new Set<string>());
 
   const allExpanded =
-    expanded.size === groupedFiltered.length &&
-    (grupos === null || abiertos.size === grupos.length);
+    expanded.size === groupedFiltered.length;
   const defaultExpandKey = useMemo(() => {
     if (!grupos) {
       return groupedFiltered.length < 3
@@ -372,13 +370,13 @@ export function EmbarquesClient({
     }
     return porDefecto;
   }, [grupos, groupedFiltered, hayFiltroTexto]);
-  // Un solo contenedor, o un filtro de texto, los abre; si son varios, cerrados.
+  // Un resultado abre su detalle. Con varios se compara primero la lista.
   const defaultAbiertos = useMemo(
     () =>
       new Set<string>(
-        grupos && (grupos.length === 1 || hayFiltroTexto) ? grupos.map((g) => g.key) : [],
+        grupos && grupos.length === 1 ? grupos.map((g) => g.key) : [],
       ),
-    [grupos, hayFiltroTexto],
+    [grupos],
   );
 
   // Si el set de grupos cambia (filtros o tab), aplicar defaults una vez
@@ -393,12 +391,7 @@ export function EmbarquesClient({
   }
 
   const toggleContenedor = (key: string) => {
-    setAbiertos((prev) => {
-      const next = new Set(prev);
-      if (next.has(key)) next.delete(key);
-      else next.add(key);
-      return next;
-    });
+    setAbiertos(prev => prev.has(key) ? new Set<string>() : new Set([key]));
   };
 
   /**
@@ -413,7 +406,8 @@ export function EmbarquesClient({
     setExpanded((prev) => new Set(prev).add(c.groupKey));
     requestAnimationFrame(() => {
       const bloque = document.getElementById(idDeCliente(c.groupKey));
-      bloque?.scrollIntoView({ behavior: "smooth", block: "start" });
+      const panel = bloque?.closest(".emb-panel");
+      if (bloque && panel) panel.scrollTop += bloque.getBoundingClientRect().top - panel.getBoundingClientRect().top;
       bloque?.querySelector<HTMLButtonElement>("button")?.focus({ preventScroll: true });
     });
   };
@@ -429,7 +423,6 @@ export function EmbarquesClient({
 
   const expandAll = () => {
     setExpanded(new Set(groupedFiltered.map((g) => g.groupKey)));
-    if (grupos) setAbiertos(new Set(grupos.map((g) => g.key)));
   };
   const collapseAll = () => {
     setExpanded(new Set());
@@ -446,25 +439,21 @@ export function EmbarquesClient({
       <EncabezadoPagina
         eyebrow="Operación comercial"
         titulo="Embarques."
-        subtitulo={<>Primero el contenedor, después el cliente y después sus embarques.
-          Para cambiar estado, editar campos o cancelar, abre el detalle e
-          ingresa al Tracking.</>}
+        subtitulo="Abre un contenedor para consultar sus clientes y envíos."
       />
 
       {/* Tabs */}
       <div
         role="group"
         aria-label="Embarques por estado"
-        className="studio-tabs"
+        className="studio-tabs emb-estados"
         style={{ marginBottom: "var(--s-4)" }}
       >
         {(
           [
-            { value: "active", label: "Activos", count: tabCounts.active },
             { value: "camino", label: "En camino", count: tabCounts.camino },
             { value: "delivered", label: "Entregados", count: tabCounts.delivered },
-            { value: "alerts", label: "Con alertas", count: tabCounts.alerts },
-            { value: "all", label: "Todos", count: tabCounts.all },
+            { value: "alerts", label: "Con alerta", count: tabCounts.alerts },
           ] as { value: Tab; label: string; count: number }[]
         ).map((t) => {
           const active = tab === t.value;
@@ -511,7 +500,7 @@ export function EmbarquesClient({
               id="emb-cont"
               type="search"
               className="studio-input studio-input-mono"
-              placeholder="Nº DTD (1-4 cifras) o ISO"
+              placeholder="Nº DTD o ISO" title="Número DTD de 1 a 4 cifras o código ISO"
               value={qContenedor}
               onChange={(e) => setQContenedor(e.target.value)}
             />
@@ -528,7 +517,7 @@ export function EmbarquesClient({
             id="emb-cli"
             type="search"
             className="studio-input"
-            placeholder="Nombre o Shipping Mark"
+            placeholder="Shipping Mark" title="Nombre o Shipping Mark"
             value={qCliente}
             onChange={(e) => setQCliente(e.target.value)}
           />
@@ -592,7 +581,17 @@ export function EmbarquesClient({
             </select>
           </div>
         )}
-        {groupedFiltered.length > 0 && (
+        <div className="emb-toolbar-alcance">
+          <label className="studio-label" htmlFor="emb-alcance">Alcance</label>
+          <select id="emb-alcance" className="studio-input"
+            value={tab === "active" || tab === "all" ? tab : "vista"}
+            onChange={(e) => setTab(e.target.value === "vista" ? "camino" : e.target.value as Tab)}>
+            <option value="vista">Por pestaña</option>
+            <option value="active">Origen y destino ({tabCounts.active})</option>
+            <option value="all">Todos los estados ({tabCounts.all})</option>
+          </select>
+        </div>
+        {!grupos && groupedFiltered.length > 0 && (
           <button
             type="button"
             className="studio-btn studio-btn-ghost studio-btn-sm emb-toolbar-toggle"
@@ -651,13 +650,29 @@ export function EmbarquesClient({
           .emb-group-fila > .emb-ficha-link { margin: 0 0 var(--s-2) 48px; }
         }
         @media (max-width: 640px) {
-          .emb-toolbar-cont,
-          .emb-toolbar-cli,
-          .emb-toolbar-search,
-          .emb-toolbar-svc,
-          .emb-toolbar-adj {
-            flex: 1 1 100% !important;
+          .studio-tabs.emb-estados {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0,1fr));
+            width: 100%;
+          }
+          .emb-estados .studio-tab {
+            flex-direction: column;
+            gap: var(--s-1);
+            padding: var(--s-2) 0;
+            min-width: 0;
+            white-space: normal;
+          }
+          .emb-toolbar-search, .emb-toolbar-alcance,
+          .emb-toolbar-svc, .emb-toolbar-adj {
+            flex: 1 1 44% !important;
             min-width: 0 !important;
+          }
+          .emb-toolbar input, .emb-toolbar select { width: 100%; min-width: 0; }
+          .emb-toolbar-cont, .emb-toolbar-cli { flex: 1 1 44% !important; min-width: 0 !important; }
+          .emb-toolbar-search { flex-basis: 100% !important; }
+          /* Una fila para códigos largos en pantallas muy angostas. */
+          @media (max-width: 350px) {
+            .emb-toolbar-cont, .emb-toolbar-cli { flex-basis: 100% !important; }
           }
           .emb-toolbar-toggle {
             align-self: flex-start;
@@ -1105,12 +1120,17 @@ function ListaDeContenedores({
   onAbrirCliente: (c: ClienteDeContenedor) => void;
   renderClientes: (g: GrupoContenedor) => ReactNode;
 }) {
+  const [vistas, setVistas] = useState<Record<string, string>>({});
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "var(--s-3)" }}>
       {grupos.map((g) => {
         const abierto = abiertos.has(g.key);
         const c = g.contenedor;
         const estado = c ? CONTAINER_STATUS[c.status as ContainerStatus] : undefined;
+        const puedeFacturar = c && facturacion?.estado === "lista" && facturacion.contenedores.includes(c.id);
+        const opciones = puedeFacturar ? ["Clientes", "Envíos", "Facturación"] : ["Clientes", "Envíos"];
+        const vista = !c ? "Envíos" : opciones.includes(vistas[g.key]) ? vistas[g.key] : "Clientes";
+        const cambiarVista = (nombre: string) => setVistas(prev => ({ ...prev, [g.key]: nombre }));
         const cuerpoId = `emb-cont-${g.key}`;
         const nClientes = g.clientes.length;
         // SDD-0689: el dinero del encabezado solo llega a quien ve Facturación (la página decide).
@@ -1133,6 +1153,7 @@ function ListaDeContenedores({
           >
             <div
               className="emb-cont-heading-row"
+              data-reserva-monto={!c && dinero ? "true" : undefined}
               style={{
                 display: "flex",
                 alignItems: "center",
@@ -1189,6 +1210,18 @@ function ListaDeContenedores({
                       {c.containerNo}
                     </span>
                   )}
+                  {facturado && (
+                    <span data-testid="encabezado-facturado">
+                      <Badge tone="success" size="sm">
+                        Facturado
+                      </Badge>
+                    </span>
+                  )}
+                  {g.alertas > 0 && (
+                    <Badge tone="danger" size="sm">
+                      {g.alertas} alerta{g.alertas === 1 ? "" : "s"}
+                    </Badge>
+                  )}
                   {estado && (
                     <Badge tone={estado.tone} size="sm">
                       {estado.label}
@@ -1215,58 +1248,14 @@ function ListaDeContenedores({
                   </span>
                 )}
               </span>
-              <span
-                style={{
-                  display: "inline-flex",
-                  gap: "var(--s-2)",
-                  alignItems: "center",
-                  flexWrap: "wrap",
-                  justifyContent: "flex-end",
-                }}
-              >
-                {facturado && (
-                  <span data-testid="encabezado-facturado">
-                    <Badge tone="success" size="sm">
-                      Facturado
-                    </Badge>
-                  </span>
-                )}
-                {g.alertas > 0 && (
-                  <Badge tone="danger" size="sm">
-                    {g.alertas} alerta{g.alertas === 1 ? "" : "s"}
-                  </Badge>
-                )}
-                <Badge tone="neutral" size="sm">
-                  {nClientes} {nClientes === 1 ? "cliente" : "clientes"}
-                </Badge>
-                <Badge tone="neutral" size="sm">
-                  {g.embarques} {g.embarques === 1 ? "envío" : "envíos"}
-                </Badge>
-                {g.cajas != null && (
-                  <Badge tone="neutral" size="sm">
-                    {textoCajas(g.cajas)}
-                  </Badge>
-                )}
-                {c && (
-                  <Badge tone="neutral" size="sm">
-                    {g.completo.enviosSinPeso === g.completo.envios.length
-                      ? "Sin peso"
-                      : textoPeso(g.completo.pesoKg)}
-                  </Badge>
-                )}
-                <span
-                  style={{
-                    font: "600 11.5px/1 var(--f-mono)",
-                    color: "var(--ink-soft)",
-                    minWidth: 80,
-                    textAlign: "right",
-                  }}
-                >
-                  {formatCbm(g.totalCbm)} m³
-                </span>
+              <span className="emb-metricas">
+                <span>{fmtNumero(nClientes)} {nClientes === 1 ? "cliente" : "clientes"}</span>
+                <span>{fmtNumero(g.embarques)} {g.embarques === 1 ? "envío" : "envíos"}</span>
+                <span>{g.cajas == null ? "— cajas" : textoCajas(g.cajas)}</span>
+                <span>{g.completo.enviosSinPeso === g.completo.envios.length ? "Sin peso" : textoPeso(g.completo.pesoKg)}</span>
+                <span>{formatCbm(g.totalCbm)} m³</span>
               </span>
             </button>
-            <CopiarCodigo codigo={c?.containerNo} tipo="contenedor" />
             {c && dinero && (
               <MontoOculto
                 texto={dinero.sinFacturarUsd > 0 ? fmtUsd(dinero.sinFacturarUsd) : null}
@@ -1287,19 +1276,30 @@ function ListaDeContenedores({
                 }}
               >
                 {c && (
-                  <>
-                    <FranjaDeTotales grupo={g} montos={montos} />
-                    <DetallePorCliente grupo={g} montos={montos} onAbrirCliente={onAbrirCliente} />
-                    {facturacion?.estado === "lista" && facturacion.contenedores.includes(c.id) && (
-                      <FacturarContenedor
-                        grupo={g}
-                        facturados={facturacion.facturados[c.id] ?? {}}
-                        preordenes={preordenesDeGrupo(g, montos)}
-                      />
-                    )}
-                  </>
+                  <div className="studio-tabs" role="group" aria-label={`Vista de ${g.nombre}`}>
+                    {opciones.map(nombre => (
+                      <button key={nombre} type="button" className="studio-tab"
+                        aria-pressed={vista === nombre} data-activa={vista === nombre ? "true" : undefined}
+                        onClick={() => cambiarVista(nombre)}>{nombre}</button>
+                    ))}
+                  </div>
                 )}
-                {renderClientes(g)}
+                <div key={vista} className="emb-panel" role="region" aria-label={`${vista} de ${g.nombre}`} tabIndex={0}>
+                  {vista === "Clientes" && (
+                    <>
+                      <FranjaDeTotales grupo={g} montos={montos} />
+                      <DetallePorCliente grupo={g} montos={montos} onAbrirCliente={cliente => {
+                        if (cliente.shipments.length > 1) cambiarVista("Envíos");
+                        onAbrirCliente(cliente);
+                      }} />
+                    </>
+                  )}
+                  {vista === "Facturación" && c && facturacion?.estado === "lista" && (
+                    <FacturarContenedor grupo={g} facturados={facturacion.facturados[c.id] ?? {}}
+                      preordenes={preordenesDeGrupo(g, montos)} />
+                  )}
+                  {vista === "Envíos" && renderClientes(g)}
+                </div>
               </div>
             )}
           </section>
@@ -1307,6 +1307,20 @@ function ListaDeContenedores({
       })}
       <style>{`
         .emb-cont-header { background: transparent; }
+        .emb-panel { max-height: 56dvh; overflow: auto; display: grid; grid-template-columns: minmax(0,1fr); gap: var(--s-3); }
+        .emb-cont-heading-row { container-type: inline-size; }
+        .emb-cont-heading-row > [data-testid="total-sin-facturar"] { flex: 0 0 252px; }
+        @media (min-width: 641px) {
+          .emb-cont-heading-row[data-reserva-monto]::after { content: ""; flex: 0 0 252px; }
+        }
+        .emb-metricas { display: grid; grid-template-columns: 90px 86px 90px 112px 98px;
+          align-items: center; justify-items: end; gap: var(--s-1); font-variant-numeric: tabular-nums;
+          font-family: var(--f-sans); font-size: var(--t-cuerpo-compacto); font-weight: 700; color: var(--ink); }
+        .emb-metricas > span { white-space: nowrap; }
+        @container (max-width: 1080px) {
+          .emb-cont-header { grid-template-columns: 20px minmax(0,1fr) !important; }
+          .emb-metricas { grid-column: 2; justify-items: end; grid-template-columns: repeat(auto-fit,minmax(min(108px,100%),1fr)); }
+        }
         .emb-cont-header:hover { background: var(--bg-elevated); }
         .emb-cliente-link { all: unset; cursor: pointer; border-radius: var(--r-sm); }
         .emb-doc-link { color: var(--accion-text); font-weight: 700; text-decoration: none; border-radius: var(--r-sm); }
@@ -1324,12 +1338,9 @@ function ListaDeContenedores({
           }
           .emb-cont-heading-row > [data-testid="total-sin-facturar"] {
             align-self: stretch;
+            flex-basis: auto;
             flex-wrap: wrap;
             padding: var(--s-2) var(--s-5);
-          }
-          .emb-cont-heading-row > span:has(input[readonly]) {
-            align-self: stretch;
-            margin: var(--s-2);
           }
           .emb-cont-header {
             grid-template-columns: 24px minmax(0, 1fr) !important;

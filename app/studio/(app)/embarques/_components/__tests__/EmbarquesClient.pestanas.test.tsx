@@ -1,7 +1,3 @@
-/**
- * SDD-0682 §2.5 · Embarques abre en «Activos» y lo que va en el mar está en «En
- * camino» (opción (a), elegida por Sam el 2026-11-19).
- */
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -49,23 +45,16 @@ function pestana(nombre: RegExp) {
 }
 
 describe("EmbarquesClient · pestañas (SDD-0682)", () => {
-  it("abre en «Activos», con «En camino» como pestaña aparte y los conteos de la regla", () => {
+  it("abre en camino y ofrece tres estados y un alcance secundario", async () => {
     render(<EmbarquesClient shipments={ENVIOS} adjuntos={undefined} />);
-    const activos = pestana(/^Activos/);
-    expect(activos.getAttribute("aria-pressed")).toBe("true");
-    // Activos: bodega China + aduana. En camino: tránsito + embarcado.
-    expect(activos.textContent).toContain("2");
-    const camino = pestana(/^En camino/);
-    expect(camino.getAttribute("aria-pressed")).toBe("false");
-    expect(camino.textContent).toContain("2");
-    expect(pestana(/^Entregados/).textContent).toContain("1");
-    expect(pestana(/^Todos/).textContent).toContain("5");
-  });
-
-  it("«En camino» se puede elegir", async () => {
-    render(<EmbarquesClient shipments={ENVIOS} adjuntos={undefined} />);
-    await userEvent.click(pestana(/^En camino/));
+    expect(screen.queryByRole("button", { name: /^(Activos|Todos)/ })).toBeNull();
     expect(pestana(/^En camino/).getAttribute("aria-pressed")).toBe("true");
-    expect(pestana(/^Activos/).getAttribute("aria-pressed")).toBe("false");
+    expect(pestana(/^En camino/).textContent).toContain("2");
+    expect(pestana(/^Entregados/).textContent).toContain("1");
+    await userEvent.selectOptions(screen.getByLabelText("Alcance"), "all");
+    expect(pestana(/^En camino/).getAttribute("aria-pressed")).toBe("false");
+    await userEvent.click(pestana(/^Con alerta/));
+    expect(pestana(/^Con alerta/).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByLabelText("Alcance")).toHaveValue("vista");
   });
 });
