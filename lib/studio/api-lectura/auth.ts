@@ -16,6 +16,7 @@
 import { createHash } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/db/admin";
+import { evaluarOrigen } from "./ip-allowlist";
 import {
   API_READ_ROLE,
   LARGO_HEX_LLAVE,
@@ -79,6 +80,17 @@ export async function autenticarSolicitud(
   req: Request,
   db?: SupabaseClient,
 ): Promise<ResultadoAuth> {
+  const origen = evaluarOrigen(req.headers);
+  if (origen === "mal_configurado") {
+    console.error(
+      "[api-lectura] DTD_API_ALLOWED_IPS exige REQUEST_IP_HEADER confiable y al menos una regla válida",
+    );
+    return fallo(503, "La API de lectura no está disponible.");
+  }
+  if (origen === "denegado") {
+    return fallo(403, "Origen no autorizado.");
+  }
+
   const token = leerBearer(req.headers.get("authorization"));
   if (!token) {
     return fallo(401, "Falta la llave de API (Authorization: Bearer).", cabecerasReto());

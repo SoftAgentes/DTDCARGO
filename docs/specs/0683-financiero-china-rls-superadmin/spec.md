@@ -1,7 +1,7 @@
 ---
 sdd: "0683"
 title: "Financiero China: RLS de las tablas del socio alineada con el candado de superadministrador"
-status: in-progress
+status: done
 author: "Worker (sesión Miguel-AI)"
 created: 2026-12-20
 updated: 2026-12-20
@@ -94,6 +94,16 @@ tenant/rol donde corresponde.
 
 ## Estado
 
-Migración, contrato PGlite, baseline pending y spec preparados en rama
-`codex/financiero-china-rls`. Pendiente: CI, revisión/merge y aplicación en
-producción con OK nominal.
+Cumplida:
+
+- PR #907 fusionada a `main` (`524eab93d7a3d0d344b2792fd8a362111aa7ab42`) con
+  CI verde (Calidad local 29m26s, Contratos SQL, Carril).
+- `0587_financiero_china_rls_superadmin` aplicada en producción (`dtd-cargo`)
+  el 2026-12-21T01:00:44Z con OK nominal de Sam; md5
+  `3efb292829d8183013f009d82249576b`, 5233 bytes; evidencia
+  `/srv/ops/evidencias/apply-0587-dtd-cargo-20261221T010043Z`.
+- Catálogo de producción verificado tras aplicar: las 7 tablas tienen policy
+  `superadmin` (y `service_role all`), sin la vieja `by tenant`, y
+  `authenticated` ya no tiene `DELETE`.
+- Espera retirada y migración sellada en `supabase/migrations.lock.json`
+  (sha256 `e920184ca1bd665aa3d0c6ba08722a5b9c5b9eee78adfc1f1ff6b787b625793a`).
