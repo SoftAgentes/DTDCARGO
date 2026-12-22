@@ -28,7 +28,7 @@ vi.mock("@/lib/studio/platform-admin", () => ({ isPlatformAdmin: async () => tru
 let db: DoubleHandle;
 vi.mock("@/lib/db/server", () => ({ createClient: async () => db.client }));
 
-const { previewReassignShipmentClient, reassignShipmentClient } = await import("../actions");
+const { createClientForAssignmentAction, previewReassignShipmentClient, reassignShipmentClient } = await import("../actions");
 
 const RESPUESTA = (outcome: string, extra: Record<string, unknown> = {}) => ({
   outcome,
@@ -152,4 +152,21 @@ describe("reassignShipmentClient", () => {
     expect(res.ok).toBe(false);
     expect(revalidatePath).not.toHaveBeenCalled();
   });
+});
+
+describe("createClientForAssignmentAction · candado de edición de Clientes (SDD-0725/0740)", () => {
+  it.each(["support", "warehouse", "marketing"])(
+    "%s no tiene permiso de Clientes y no crea nada",
+    async (role) => {
+      conRol(role);
+      const fd = new FormData();
+      fd.set("doc_kind", "persona");
+      fd.set("name", "Cliente ficticio");
+      fd.set("tier", "regular");
+      const res = await createClientForAssignmentAction(fd);
+      expect(res).toEqual({ error: "No tienes permiso para realizar esta acción." });
+      expect(db.writes).toEqual([]);
+      expect(db.rpcCalls).toEqual([]);
+    },
+  );
 });

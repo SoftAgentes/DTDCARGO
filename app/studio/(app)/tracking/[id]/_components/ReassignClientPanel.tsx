@@ -22,12 +22,15 @@ export function ReassignClientPanel({
   shipmentCode,
   currentMarkbox,
   sinCliente = false,
+  puedeCrearCliente = false,
 }: {
   shipmentId: string;
   shipmentCode: string;
   currentMarkbox: string | null;
   /** El embarque todavía no tiene dueño: se pide asignarlo. */
   sinCliente?: boolean;
+  /** SDD-0740 · el rol puede crear clientes (permiso de edición de Clientes). */
+  puedeCrearCliente?: boolean;
 }) {
   const verbo = sinCliente ? "Asignar cliente" : "Pasar a otro cliente";
   const [open, setOpen] = useState(false);
@@ -59,6 +62,7 @@ export function ReassignClientPanel({
         <AsignarClienteDialog
           cola={[{ id: shipmentId, code: shipmentCode }]}
           sinCliente={sinCliente}
+          puedeCrearCliente={puedeCrearCliente}
           onClose={() => setOpen(false)}
         />
       )}

@@ -50,6 +50,36 @@
           "pr": "https://github.com/SoftAgentes/DTDCARGO/pull/934"
         }
       ]
+    },
+    {
+      "version": "2026.12.22.4",
+      "fecha": "2026-12-22",
+      "cambios": [
+        {
+          "titulo": "Precio ajustado siempre visible",
+          "descripcion": "La etiqueta «Precio ajustado» sigue visible en las líneas con precio manual, incluso en líneas libres y cuando la línea cierra un grupo.",
+          "tipo": "correccion",
+          "modulo": "Facturación",
+          "enlace": "/studio/facturacion",
+          "pr": "https://github.com/SoftAgentes/DTDCARGO/pull/937"
+        },
+        {
+          "titulo": "Validación del precio manual al guardar",
+          "descripcion": "El servidor exige que el precio ajustado sea mayor que cero y tenga hasta dos decimales; los precios inválidos no se guardan.",
+          "tipo": "correccion",
+          "modulo": "Facturación",
+          "enlace": "/studio/facturacion",
+          "pr": "https://github.com/SoftAgentes/DTDCARGO/pull/937"
+        },
+        {
+          "titulo": "Alta de cliente según permiso de Clientes",
+          "descripcion": "El botón «+ Crear cliente nuevo» en Asignar cliente sólo aparece si tu rol tiene permiso de Clientes.",
+          "tipo": "correccion",
+          "modulo": "Tracking",
+          "enlace": "/studio/tracking",
+          "pr": "https://github.com/SoftAgentes/DTDCARGO/pull/937"
+        }
+      ]
     }
   ]
 }

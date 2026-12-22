@@ -81,12 +81,18 @@ export function AsignarClienteDialog({
   cola,
   sinCliente,
   onClose,
+  puedeCrearCliente = false,
 }: {
   /** El primero es el embarque que se abre; los demás, los siguientes sin cliente. */
   cola: EmbarqueEnCola[];
   /** El embarque está en el comodín: asignación rápida. */
   sinCliente: boolean;
   onClose: () => void;
+  /**
+   * SDD-0725/0740 · sólo ofrece «+ Crear cliente nuevo» quien tiene permiso de
+   * edición de Clientes, decidido en el servidor. La acción repite el candado.
+   */
+  puedeCrearCliente?: boolean;
 }) {
   const verbo = sinCliente ? "Asignar cliente" : "Pasar a otro cliente";
   const router = useRouter();
@@ -487,14 +493,16 @@ export function AsignarClienteDialog({
               <label className="studio-label" htmlFor="reasignar-cliente" style={{ margin: 0 }}>
                 Cliente nuevo
               </label>
-              <button
-                type="button"
-                className="studio-btn studio-btn-ghost studio-btn-xs"
-                onClick={abrirAlta}
-                disabled={noDisponible || cargando || guardando}
-              >
-                + Crear cliente nuevo
-              </button>
+              {puedeCrearCliente && (
+                <button
+                  type="button"
+                  className="studio-btn studio-btn-ghost studio-btn-xs"
+                  onClick={abrirAlta}
+                  disabled={noDisponible || cargando || guardando}
+                >
+                  + Crear cliente nuevo
+                </button>
+              )}
             </div>
             <ClientCombobox
               key={embarque.id}

@@ -36,6 +36,7 @@ export function ClienteDelEmbarque({
   markbox,
   puedeVerNombres,
   puedeReasignar,
+  puedeCrearCliente = false,
 }: {
   shipmentId: string;
   shipmentCode: string;
@@ -44,6 +45,8 @@ export function ClienteDelEmbarque({
   puedeVerNombres: boolean;
   /** El rol tiene la acción `reassign_shipment_owner`. */
   puedeReasignar: boolean;
+  /** SDD-0740: el rol tiene permiso de edición de Clientes para el alta rápida. */
+  puedeCrearCliente?: boolean;
 }) {
   const sinCliente = esSinCliente(markbox);
 
@@ -54,6 +57,7 @@ export function ClienteDelEmbarque({
         shipmentCode={shipmentCode}
         currentMarkbox={markbox}
         sinCliente={sinCliente}
+        puedeCrearCliente={puedeCrearCliente}
       />
     );
   }

@@ -31,7 +31,7 @@
 
 import { createClient } from "@/lib/db/server";
 import { getStudioAccess, moduleViewDenial, requireModuleView } from "@/lib/studio/rbac-guard";
-import { canSpecial } from "@/lib/studio/rbac";
+import { canEditModule, canSpecial } from "@/lib/studio/rbac";
 import { readCanSeeClientNames } from "@/lib/studio/privacidad-cn";
 import { listShipments, type ShipmentListRow } from "@/lib/studio/shipment-queries";
 import { contarAdjuntosDeEmbarques } from "@/lib/studio/documents/adjuntos-queries";
@@ -88,7 +88,8 @@ export default async function EmbarquesPage() {
   //    la puerta pero no la RLS: leería cero facturas y diría «Sin facturar»
   //    sin ser cierto. Por eso no se le muestra dinero.
   // Las cajas recibidas (recepción VE) son carga, no dinero: para todos.
-  const { role } = await getStudioAccess(supabase);
+  const acceso = await getStudioAccess(supabase);
+  const { role } = acceso;
   const rolLeeFacturas = role === "accounting" || role === "admin";
   // SDD-0674: la puerta de Facturación decide también «Facturar». Una sola consulta para las dos.
   const veFacturacion =
@@ -142,6 +143,10 @@ export default async function EmbarquesPage() {
   const asignarCliente =
     canSpecial(role, "reassign_shipment_owner") && (await readCanSeeClientNames(supabase));
 
+  // SDD-0740 · el alta rápida de cliente en la asignación sólo se ofrece con
+  // permiso de edición de Clientes; la server action repite el candado.
+  const puedeCrearCliente = canEditModule(role, "clients", acceso.overrides, acceso.grants);
+
   return (
     <EmbarquesClient
       shipments={shipments}
@@ -154,6 +159,7 @@ export default async function EmbarquesPage() {
       {...(facturacion ? { facturacion } : {})}
       tope={shipments.length >= TOPE_EMBARQUES ? TOPE_EMBARQUES : undefined}
       asignarCliente={asignarCliente}
+      puedeCrearCliente={puedeCrearCliente}
     />
   );
 }

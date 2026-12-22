@@ -611,7 +611,8 @@ export async function ClientDetailContent({ markbox, enPanel = false }: { markbo
           <h2 className="studio-eyebrow">{s.code}</h2>
           <ClienteDelEmbarque shipmentId={s.id} shipmentCode={s.code}
             markbox={s.client_markbox} puedeVerNombres={puedeVerNombresAsignacion}
-            puedeReasignar={canSpecial(studioRole, "reassign_shipment_owner")} />
+            puedeReasignar={canSpecial(studioRole, "reassign_shipment_owner")}
+            puedeCrearCliente={canEditModule(studioRole, "clients", studioAccess.overrides, studioAccess.grants)} />
         </section>
       ))}
       {!enPanel && <Link

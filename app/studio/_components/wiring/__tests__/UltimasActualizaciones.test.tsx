@@ -178,6 +178,11 @@ describe("sección en Mi perfil", () => {
       .closest("li");
     expect(cambioReportes).not.toBeNull();
     expect(within(cambioReportes!).getByText("v2026.12.22.3")).toBeTruthy();
+    const cambioPrecio = within(panel)
+      .getByText("Precio ajustado siempre visible")
+      .closest("li");
+    expect(cambioPrecio).not.toBeNull();
+    expect(within(cambioPrecio!).getByText("v2026.12.22.4")).toBeTruthy();
   });
 
   it("arranca directo en la pestaña cuando se abre desde el menú", () => {

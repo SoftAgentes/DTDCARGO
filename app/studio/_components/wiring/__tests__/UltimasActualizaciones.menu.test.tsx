@@ -121,6 +121,11 @@ describe("menú del usuario · Últimas actualizaciones", () => {
       .closest("li");
     expect(cambioPerfil).not.toBeNull();
     expect(within(cambioPerfil!).getByText("v2026.12.22.1")).toBeTruthy();
+    const cambioPrecio = within(panel)
+      .getByText("Precio ajustado siempre visible")
+      .closest("li");
+    expect(cambioPrecio).not.toBeNull();
+    expect(within(cambioPrecio!).getByText("v2026.12.22.4")).toBeTruthy();
   });
 
   it("cada pestaña declara su panel y solo la activa queda en el orden de tabulación", () => {
