@@ -5,7 +5,8 @@
 - Worktree: `C:\Users\hailu\Desktop\Developer\Orca\DTDCARGO\mahimahi`
 - Rama: `codex/versionado-diario-actualizaciones` (desde `origin/main` 56d569f0d)
 - SDD: `docs/specs/0738-versionado-diario-actualizaciones/spec.md`
-- PR: pendiente de crear (base main, sin fusionar)
+- PR: https://github.com/SoftAgentes/DTDCARGO/pull/933 (base main, sin fusionar)
+- Commit inicial: `e806bf556` feat(studio): SDD-0738 versionado diario y últimas actualizaciones
 - Versión diaria de esta tarea: `2026.12.22.1` en `docs/actualizaciones/2026-12-22.json`
 - Estado: implementado y validado localmente; PR abierta sin fusionar
 
@@ -66,8 +67,8 @@ español venezolano neutro y con enlaces a la pantalla y a la PR.
 ## Pendientes de esta tarea
 
 - Revisión independiente, fusión y publicación: a cargo del Director.
-- Completar la URL de la PR en `docs/actualizaciones/2026-12-22.json`, en la
-  spec y en este handoff antes de pedir revisión.
+- La URL de la PR #933 ya quedó completa en
+  `docs/actualizaciones/2026-12-22.json` y en este handoff.
 
 ## FUERA DE ALCANCE DETECTADO
 

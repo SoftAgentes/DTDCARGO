@@ -11,7 +11,7 @@
           "tipo": "nueva-funcionalidad",
           "modulo": "Mi perfil",
           "enlace": null,
-          "pr": null
+          "pr": "https://github.com/SoftAgentes/DTDCARGO/pull/933"
         },
         {
           "titulo": "Versión diaria de los cambios",
@@ -19,7 +19,7 @@
           "tipo": "mejora",
           "modulo": "Mi perfil",
           "enlace": null,
-          "pr": null
+          "pr": "https://github.com/SoftAgentes/DTDCARGO/pull/933"
         }
       ]
     }

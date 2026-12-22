@@ -101,6 +101,8 @@ Primera entrada real: `docs/actualizaciones/2026-12-22.json`, versión
 `2026.12.22.1`, con los cambios de esta tarea (vista de últimas actualizaciones
 y versión diaria). No se inventan cambios de días anteriores.
 
+PR de la implementación: https://github.com/SoftAgentes/DTDCARGO/pull/933
+
 ## Datos y privacidad
 
 - No se leen ni escriben filas de negocio ni datos personales. La vista usa
@@ -153,8 +155,10 @@ y versión diaria). No se inventan cambios de días anteriores.
 - Pruebas de contrato y chrome relacionadas (9 archivos, 94/94) → PASÓ.
 - ESLint de archivos tocados → PASÓ.
 - `pnpm typecheck` → PASÓ.
-- `pnpm docs:index` / `pnpm docs:check` → PASÓ.
+- `pnpm docs:index` / `pnpm docs:check` → PASÓ (715 specs).
 - `pnpm sdd:check` → PASÓ.
+- `pnpm governance:check` y `pnpm components:check` → PASÓ.
+- `git diff --check` → PASÓ.
 - No se ejecutó `pnpm verify` completo (fuera del encargo).
 
 ## Fuera de alcance detectado
