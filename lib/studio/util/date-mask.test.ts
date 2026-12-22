@@ -9,6 +9,8 @@ import {
   normalizePasted,
   normalizeTyped,
   parseDisplay,
+  shortcutIso,
+  stepIso,
   todayIso,
 } from "./date-mask";
 
@@ -127,5 +129,46 @@ describe("date-mask · aritmética", () => {
     expect(isoToDisplay("2026-11", "month")).toBe("11/2026");
     expect(isoToDisplay("", "date")).toBe("");
     expect(isoToDisplay(null, "date")).toBe("");
+  });
+});
+
+describe("date-mask · atajos de QuickBooks (SDD-0737)", () => {
+  // 11:00 del 18 de noviembre de 2026 en Caracas.
+  const now = new Date("2026-11-18T15:00:00Z");
+
+  it("T/M/H/Y/L en día, con fin de mes corto y bisiesto", () => {
+    expect(shortcutIso("today", "date", now)).toBe("2026-11-18");
+    expect(shortcutIso("monthStart", "date", now)).toBe("2026-11-01");
+    expect(shortcutIso("monthEnd", "date", now)).toBe("2026-11-30");
+    expect(shortcutIso("yearStart", "date", now)).toBe("2026-01-01");
+    expect(shortcutIso("yearEnd", "date", now)).toBe("2026-12-31");
+    const feb = new Date("2028-02-10T15:00:00Z");
+    expect(shortcutIso("monthEnd", "date", feb)).toBe("2028-02-29");
+  });
+
+  it("T/M/H/Y/L en mes", () => {
+    expect(shortcutIso("today", "month", now)).toBe("2026-11");
+    expect(shortcutIso("monthStart", "month", now)).toBe("2026-11");
+    expect(shortcutIso("monthEnd", "month", now)).toBe("2026-11");
+    expect(shortcutIso("yearStart", "month", now)).toBe("2026-01");
+    expect(shortcutIso("yearEnd", "month", now)).toBe("2026-12");
+  });
+
+  it("usa el día de negocio en Caracas", () => {
+    // 02:30 UTC del 1 de diciembre = 22:30 del 30 de noviembre en Caracas.
+    const late = new Date("2026-12-01T02:30:00Z");
+    expect(shortcutIso("today", "date", late)).toBe("2026-11-30");
+    expect(shortcutIso("monthStart", "date", late)).toBe("2026-11-01");
+    expect(shortcutIso("monthEnd", "date", late)).toBe("2026-11-30");
+  });
+
+  it("stepIso mueve día, mes y año", () => {
+    expect(stepIso("2026-11-30", "date", "day", 1)).toBe("2026-12-01");
+    expect(stepIso("2026-01-31", "date", "month", 1)).toBe("2026-02-28");
+    expect(stepIso("2028-02-29", "date", "year", 1)).toBe("2029-02-28");
+    expect(stepIso("2026-11-18", "date", "year", -1)).toBe("2025-11-18");
+    expect(stepIso("2026-12", "month", "month", 1)).toBe("2027-01");
+    expect(stepIso("2026-12", "month", "year", 1)).toBe("2027-12");
+    expect(stepIso("2026-12", "month", "day", 5)).toBe("2026-12");
   });
 });

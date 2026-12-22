@@ -267,6 +267,50 @@ export function addMonthsToDate(iso: string, n: number): string {
   return `${target}-${String(day).padStart(2, "0")}`;
 }
 
+export type DateShortcut = "today" | "monthStart" | "monthEnd" | "yearStart" | "yearEnd";
+export type DateStepUnit = "day" | "month" | "year";
+
+/**
+ * Fecha que ponen los atajos de QuickBooks (SDD-0737), relativa a hoy en
+ * Caracas: T = hoy, M = primer día del mes, H = último día del mes, Y = primer
+ * día del año, L = último día del año. En modo mes, M/H/T = mes en curso y
+ * Y/L = enero/diciembre del año en curso.
+ */
+export function shortcutIso(kind: DateShortcut, mode: DateMode, now: Date = new Date()): string {
+  const today = todayIso("date", now);
+  const [year, month] = today.split("-").map(Number);
+  const mm = String(month).padStart(2, "0");
+  if (mode === "month") {
+    if (kind === "today" || kind === "monthStart" || kind === "monthEnd") return `${year}-${mm}`;
+    return kind === "yearStart" ? `${year}-01` : `${year}-12`;
+  }
+  switch (kind) {
+    case "today":
+      return today;
+    case "monthStart":
+      return `${year}-${mm}-01`;
+    case "monthEnd":
+      return `${year}-${mm}-${String(daysInMonth(year, month)).padStart(2, "0")}`;
+    case "yearStart":
+      return `${year}-01-01`;
+    case "yearEnd":
+      return `${year}-12-31`;
+  }
+}
+
+/**
+ * Mueve un ISO por día, mes o año. En modo mes no hay día: pedir un día deja
+ * el mes igual. Los meses recortan el día al último del mes destino.
+ */
+export function stepIso(iso: string, mode: DateMode, unit: DateStepUnit, amount: number): string {
+  if (mode === "month") {
+    if (unit === "day") return iso;
+    return addMonths(iso, unit === "month" ? amount : amount * 12);
+  }
+  if (unit === "day") return addDays(iso, amount);
+  return addMonthsToDate(iso, unit === "month" ? amount : amount * 12);
+}
+
 /** Recorta un ISO a los límites (para mover el foco del calendario sin salirse). */
 export function clampIso(iso: string, min?: string | null, max?: string | null): string {
   if (min && iso < min) return min;
