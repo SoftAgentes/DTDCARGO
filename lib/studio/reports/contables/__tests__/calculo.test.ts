@@ -15,10 +15,13 @@ import {
   sumarDias,
   type AgingInput,
   type AsientoRow,
+  type CreditoReferidoRow,
   type CxpRow,
   type FacturaRow,
   type FiltrosReporte,
   type PylInput,
+  type ReciboRow,
+  type ReportePagoRow,
 } from "../types";
 import {
   buildAgingCsv,
@@ -92,6 +95,10 @@ function inputPyl(over: Partial<PylInput> = {}): PylInput {
     embarques: [
       { id: "S1", code: "S-1", client_markbox: "DTD-0001", client_name: "Cliente A", created_at: "2026-03-01T12:00:00Z", volume_m3: 10 },
       { id: "S2", code: "S-2", client_markbox: "DTD-0002", client_name: "Cliente B", created_at: "2026-03-02T12:00:00Z", volume_m3: 10 },
+    ],
+    clientes: [
+      { id: "CLI-A", markbox: "DTD-0001", name: "Cliente A" },
+      { id: "CLI-B", markbox: "DTD-0002", name: "Cliente B" },
     ],
     facturas: [
       // I1: emitida USD, base 1000 + IVA 160
@@ -310,6 +317,77 @@ describe("P&L por contenedor", () => {
     expect(hrefDocumento("cliente", { markbox: "DTD-0001" })).toBe("/studio/clientes/DTD-0001");
   });
 
+  it("atribuye el gasto con expense_client_id solo a los embarques del cliente y reparte por CBM los gastos sin cliente", () => {
+    const gastos = [
+      {
+        id: "E10",
+        expense_code: "EXP-10",
+        amount: 90,
+        amount_usd: 90,
+        currency: "USD",
+        scope: "container",
+        expense_consolidation_id: "C1",
+        expense_client_id: "CLI-A",
+        shipment_id: null,
+        category: "op_local_transport",
+        occurred_at: "2026-03-12T15:00:00Z",
+      },
+      {
+        id: "E11",
+        expense_code: "EXP-11",
+        amount: 60,
+        amount_usd: 60,
+        currency: "USD",
+        scope: "container",
+        expense_consolidation_id: "C1",
+        expense_client_id: null,
+        shipment_id: null,
+        category: "op_local_transport",
+        occurred_at: "2026-03-12T15:00:00Z",
+      },
+    ];
+    const sinFiltro = calcularPylContenedores(
+      inputPyl({ gastos, facturas: [], cxp: [], costosManuales: [], asientos: [] }),
+    );
+    const c1 = sinFiltro.contenedores.find((c) => c.id === "C1")!;
+    expect(c1.costosUsd).toBe(150);
+    const e10 = c1.costos.find((d) => d.codigo === "EXP-10")!;
+    expect(e10.montoAtribuidoUsd).toBe(90);
+    expect(e10.clienteMarkbox).toBe("DTD-0001");
+    expect(e10.detalle).toContain("Cliente A");
+
+    const soloA = calcularPylContenedores(
+      inputPyl({
+        filtros: { ...FILTROS, cliente: "DTD-0001" },
+        gastos,
+        facturas: [],
+        cxp: [],
+        costosManuales: [],
+        asientos: [],
+      }),
+    );
+    const c1A = soloA.contenedores.find((c) => c.id === "C1")!;
+    // E10 (cliente A) completo 90 + E11 sin cliente repartido 50/50 → 30
+    expect(c1A.costosUsd).toBe(120);
+    expect(c1A.costos.find((d) => d.codigo === "EXP-10")!.montoAtribuidoUsd).toBe(90);
+    expect(c1A.costos.find((d) => d.codigo === "EXP-11")!.montoAtribuidoUsd).toBe(30);
+
+    const soloB = calcularPylContenedores(
+      inputPyl({
+        filtros: { ...FILTROS, cliente: "DTD-0002" },
+        gastos,
+        facturas: [],
+        cxp: [],
+        costosManuales: [],
+        asientos: [],
+      }),
+    );
+    const c1B = soloB.contenedores.find((c) => c.id === "C1")!;
+    // E10 no se atribuye a B; solo la mitad de E11 (sin cliente)
+    expect(c1B.costosUsd).toBe(30);
+    expect(c1B.costos.some((d) => d.codigo === "EXP-10")).toBe(false);
+  });
+
   it("exporta CSV con marca, filtros aplicados y montos en la moneda elegida", () => {
     const r = calcularPylContenedores(
       inputPyl({ filtros: { ...FILTROS, moneda: "VES", tasa: 36.5 } }),
@@ -517,6 +595,189 @@ describe("Aging CxC / CxP", () => {
     expect(cli.cxc.grupos.every((g) => g.key === "DTD-0001")).toBe(true);
     // El filtro de cliente no recorta CxP
     expect(cli.cxp.totales.saldoTotalUsd).toBe(1650);
+  });
+
+  it("excluye créditos de referido y reportes de pago legados posteriores al corte del saldo histórico", () => {
+    const base = agingInput();
+    // Factura con 200 de recibo previo + 100 de crédito de referido aplicado
+    // después del corte: al 15/03 debe seguir debiendo 100.
+    const f13: FacturaRow = factura({
+      id: "F13",
+      invoice_code: "F-13",
+      shipment_id: null,
+      shipment_code: null,
+      client_markbox: "DTD-0009",
+      client_name: "Cliente Referido",
+      issued_at: "2026-01-10",
+      due_date: "2026-02-10",
+      base_amount: 300,
+      total_amount: 300,
+      paid_amount: 300,
+      status: "pagada",
+    });
+    const r13: ReciboRow = {
+      id: "R13",
+      receipt_code: "R-13",
+      invoice_id: "F13",
+      amount: 200,
+      currency: "USD",
+      fx_rate: null,
+      received_at: "2026-02-01",
+    };
+    const credito: CreditoReferidoRow = {
+      id: "REF-1",
+      status: "aplicado",
+      applied_invoice_id: "F13",
+      applied_at: "2026-03-20T12:00:00Z",
+      reward_usd: 100,
+      deleted_at: null,
+    };
+    const conCredito = calcularAging(
+      agingInput({
+        facturas: [...base.facturas, f13],
+        recibos: [...base.recibos, r13],
+        referidos: [credito],
+      }),
+    );
+    const doc13 = conCredito.cxc.grupos
+      .flatMap((g) => g.documentos)
+      .find((d) => d.codigo === "F-13");
+    expect(doc13).toBeTruthy();
+    expect(doc13!.saldoOriginal).toBe(100);
+    expect(doc13!.saldoUsd).toBe(100);
+    expect(doc13!.tramo).toBe("31_60");
+
+    // Al 25/03 el crédito ya está aplicado: la factura queda saldada.
+    const despues = calcularAging(
+      agingInput({
+        filtros: { ...FILTROS, hasta: "2026-03-25" },
+        corte: "2026-03-25",
+        corteAnterior: "2026-03-15",
+        facturas: [...base.facturas, f13],
+        recibos: [...base.recibos, r13],
+        referidos: [credito],
+      }),
+    );
+    expect(
+      despues.cxc.grupos.flatMap((g) => g.documentos).some((d) => d.codigo === "F-13"),
+    ).toBe(false);
+
+    // Reporte de pago pre-0537 (sin recibo): confirmado después del corte no
+    // debe descontar el saldo histórico anterior.
+    const f14: FacturaRow = factura({
+      id: "F14",
+      invoice_code: "F-14",
+      shipment_id: null,
+      shipment_code: null,
+      client_markbox: "DTD-0010",
+      client_name: "Cliente Legado",
+      issued_at: "2026-01-10",
+      due_date: "2026-02-10",
+      base_amount: 500,
+      total_amount: 500,
+      paid_amount: 500,
+      status: "pagada",
+    });
+    const r14: ReciboRow = {
+      id: "R14",
+      receipt_code: "R-14",
+      invoice_id: "F14",
+      amount: 300,
+      currency: "USD",
+      fx_rate: null,
+      received_at: "2026-02-01",
+    };
+    const reporteLegado: ReportePagoRow = {
+      id: "PR-14",
+      invoice_id: "F14",
+      amount: 200,
+      currency: "USD",
+      status: "confirmado",
+      paid_at: "2026-03-10",
+      confirmed_at: "2026-03-18T12:00:00Z",
+      deleted_at: null,
+    };
+    const conLegado = calcularAging(
+      agingInput({
+        facturas: [...base.facturas, f14],
+        recibos: [...base.recibos, r14],
+        reportesPago: [reporteLegado],
+      }),
+    );
+    const doc14 = conLegado.cxc.grupos
+      .flatMap((g) => g.documentos)
+      .find((d) => d.codigo === "F-14");
+    expect(doc14).toBeTruthy();
+    expect(doc14!.saldoOriginal).toBe(200);
+  });
+
+  it("prorratea el saldo de una factura multi-embarque/multi-contenedor y muestra todos sus contenedores", () => {
+    const base = agingInput();
+    const f20: FacturaRow = factura({
+      id: "F20",
+      invoice_code: "F-20",
+      client_markbox: "DTD-0001",
+      client_name: "Cliente A",
+      shipment_id: "S1",
+      shipment_code: "S-1",
+      issued_at: "2026-01-10",
+      due_date: "2026-02-10",
+      base_amount: 1000,
+      total_amount: 1000,
+      paid_amount: 0,
+      lines: [
+        { shipmentCode: "S-1", qty: 1, unitPrice: 500 },
+        { shipmentCode: "S-2", qty: 1, unitPrice: 500 },
+      ],
+    });
+    const baseInput: Partial<AgingInput> = {
+      contenedores: [
+        { id: "C1", ref: "DTD-CONSOL-1" },
+        { id: "C2", ref: "DTD-CONSOL-2" },
+      ],
+      items: [
+        { consolidation_id: "C1", shipment_id: "S1", cbm: 10 },
+        { consolidation_id: "C1", shipment_id: "S2", cbm: 10 },
+        { consolidation_id: "C2", shipment_id: "S2", cbm: 10 },
+      ],
+      embarques: base.embarques,
+      facturas: [f20],
+      recibos: [],
+      cxp: [],
+      pagosProveedor: [],
+      asientos: [],
+    };
+    const enC1 = calcularAging(
+      agingInput({
+        ...baseInput,
+        filtros: { ...FILTROS, contenedor: "C1" },
+      }),
+    );
+    const docC1 = enC1.cxc.grupos.flatMap((g) => g.documentos)[0]!;
+    // S1 pesa 500 (100 % en C1) + S2 pesa 500 (50 % en C1) = 75 % de 1000.
+    expect(docC1.saldoOriginalDocumento).toBe(1000);
+    expect(docC1.saldoOriginal).toBe(750);
+    expect(docC1.saldoUsd).toBe(750);
+    expect(docC1.fraccionContenedor).toBe(0.75);
+    expect(docC1.contenedores).toEqual([
+      { id: "C1", ref: "DTD-CONSOL-1", fraccion: 0.75 },
+      { id: "C2", ref: "DTD-CONSOL-2", fraccion: 0.25 },
+    ]);
+    expect(enC1.cxc.totales.saldoTotalUsd).toBe(750);
+
+    const enC2 = calcularAging(
+      agingInput({
+        ...baseInput,
+        filtros: { ...FILTROS, contenedor: "C2" },
+      }),
+    );
+    const docC2 = enC2.cxc.grupos.flatMap((g) => g.documentos)[0]!;
+    expect(docC2.saldoOriginal).toBe(250);
+    expect(docC2.fraccionContenedor).toBe(0.25);
+    expect(docC2.contenedores).toEqual([
+      { id: "C1", ref: "DTD-CONSOL-1", fraccion: 0.75 },
+      { id: "C2", ref: "DTD-CONSOL-2", fraccion: 0.25 },
+    ]);
   });
 
   it("arma el drill-down a documento, pagos, asiento y origen", () => {

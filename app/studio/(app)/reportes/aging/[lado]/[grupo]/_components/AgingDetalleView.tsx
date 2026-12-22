@@ -220,6 +220,12 @@ export function AgingDetalleView({
                     </td>
                     <td style={{ textAlign: "right" }}>
                       {d.monedaOriginal} {d.saldoOriginal.toFixed(2)}
+                      {d.fraccionContenedor < 1 && (
+                        <div style={{ font: "500 10.5px/1.3 var(--f-sans)", color: "var(--ink-soft)" }}>
+                          Atribuido {Math.round(d.fraccionContenedor * 10000) / 100} % de{" "}
+                          {d.monedaOriginal} {d.saldoOriginalDocumento.toFixed(2)}
+                        </div>
+                      )}
                     </td>
                     <td style={{ textAlign: "right", fontWeight: 700 }}>
                       {d.sinTasa ? "—" : fmt(d.saldoUsd)}
@@ -256,9 +262,21 @@ export function AgingDetalleView({
                           {d.embarqueCodigo ?? d.embarqueId}
                         </Link>
                       ) : "—"}
-                      {d.contenedorId && (
+                      {d.contenedores.length > 0 && (
                         <div style={{ font: "500 11px/1.3 var(--f-sans)" }}>
-                          {d.contenedorRef}
+                          {d.contenedores.map((c, i) => (
+                            <span key={c.id}>
+                              {i > 0 && " · "}
+                              <Link
+                                href={hrefConFiltros(
+                                  `/studio/reportes/pl-contenedor/${encodeURIComponent(c.id)}`,
+                                  f,
+                                )}
+                              >
+                                {c.ref}
+                              </Link>
+                            </span>
+                          ))}
                         </div>
                       )}
                     </td>

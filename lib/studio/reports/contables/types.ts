@@ -482,6 +482,8 @@ export type ReciboRow = {
   received_at: string;
   deleted_at?: string | null;
   journal_entry_id?: string | null;
+  /** Vínculo con un reporte de pago (0537); null/ausente en bases previas. */
+  payment_report_id?: string | null;
 };
 
 export type PagoProveedorRow = {
@@ -494,6 +496,37 @@ export type PagoProveedorRow = {
   paid_at: string;
   deleted_at?: string | null;
   journal_entry_id?: string | null;
+};
+
+/** Crédito de referido aplicado a una factura (rebaja paid_amount sin recibo). */
+export type CreditoReferidoRow = {
+  id: string;
+  status?: string | null;
+  applied_invoice_id?: string | null;
+  applied_at?: string | null;
+  reward_usd?: number | string | null;
+  deleted_at?: string | null;
+};
+
+/** Reporte de pago del portal confirmado (pre-0537 subía paid_amount sin recibo). */
+export type ReportePagoRow = {
+  id: string;
+  invoice_id: string;
+  amount: number | string;
+  currency?: string | null;
+  status: string;
+  paid_at?: string | null;
+  confirmed_at?: string | null;
+  deleted_at?: string | null;
+};
+
+/** Cliente del tenant para resolver `expenses.expense_client_id` → markbox. */
+export type ClienteRow = {
+  id: string;
+  markbox: string;
+  name?: string | null;
+  merged_into_client_id?: string | null;
+  deleted_at?: string | null;
 };
 
 // ── Enlaces a asientos ─────────────────────────────────────────
@@ -689,6 +722,8 @@ export type PylInput = {
   cxp: CxpRow[];
   gastos: GastoRow[];
   costosManuales: CostoManualRow[];
+  /** Catálogo mínimo de clientes para atribuir gastos con expense_client_id. */
+  clientes?: ClienteRow[];
   asientos?: AsientoRow[];
 };
 
@@ -701,6 +736,8 @@ type ContainerMeta = {
       cbm: number;
       fraccion: number;
       itemsCbm: number;
+      itemClientMarkbox: string | null;
+      itemClientName: string | null;
     }
   >;
   cbmTotalRepartible: number;
@@ -745,6 +782,54 @@ function esGastoEmbarque(g: GastoRow): boolean {
   );
 }
 
+function resolverClienteGasto(
+  clientId: string | null | undefined,
+  clientes: readonly ClienteRow[] | undefined,
+): { markbox: string | null; name: string | null } | null {
+  if (!clientId) return null;
+  const porId = new Map((clientes ?? []).map((c) => [c.id, c]));
+  let actual = porId.get(clientId);
+  const vistos = new Set<string>();
+  while (actual && actual.merged_into_client_id && !vistos.has(actual.id)) {
+    vistos.add(actual.id);
+    const siguiente = porId.get(actual.merged_into_client_id);
+    if (!siguiente) break;
+    actual = siguiente;
+  }
+  if (!actual) return null;
+  return {
+    markbox: normalizarCliente(actual.markbox),
+    name: (actual.name ?? "").trim() || null,
+  };
+}
+
+function coincideClienteEmbarque(
+  entry: { shipment: EmbarqueRow; itemClientMarkbox: string | null },
+  markbox: string | null,
+): boolean {
+  if (!markbox) return false;
+  return (
+    compararCliente(entry.shipment.client_markbox, markbox) ||
+    compararCliente(entry.itemClientMarkbox, markbox)
+  );
+}
+
+function repartirConPesos(monto: number, pesos: number[]): number[] {
+  const total = pesos.reduce((s, w) => s + Math.max(0, w), 0);
+  const efectivos = total > 0 ? pesos.map((w) => Math.max(0, w)) : pesos.map(() => 1);
+  return repartirPorPeso(monto, efectivos);
+}
+
+function marcaDetalleCliente(
+  detalle: string,
+  nombre: string | null,
+  markbox: string | null,
+  sufijo: string,
+): string {
+  const etiqueta = nombre || markbox;
+  return etiqueta ? `${detalle} · ${etiqueta} · ${sufijo}` : `${detalle} · ${sufijo}`;
+}
+
 function construirMetaContenedores(
   contenedores: readonly ContenedorRow[],
   items: readonly ItemRow[],
@@ -772,7 +857,14 @@ function construirMetaContenedores(
     if (filtroContenedor && c.id !== filtroContenedor) continue;
     const shipments = new Map<
       string,
-      { shipment: EmbarqueRow; cbm: number; fraccion: number; itemsCbm: number }
+      {
+        shipment: EmbarqueRow;
+        cbm: number;
+        fraccion: number;
+        itemsCbm: number;
+        itemClientMarkbox: string | null;
+        itemClientName: string | null;
+      }
     >();
     let cbmTotalRepartible = 0;
     for (const it of itemsVivos) {
@@ -783,12 +875,18 @@ function construirMetaContenedores(
       const prev = shipments.get(shipment.id);
       if (prev) {
         prev.cbm += cbm;
+        if (!prev.itemClientMarkbox) {
+          prev.itemClientMarkbox = normalizarCliente(it.client_markbox);
+        }
+        if (!prev.itemClientName) prev.itemClientName = it.client_name ?? null;
       } else {
         shipments.set(shipment.id, {
           shipment,
           cbm,
           fraccion: 0,
           itemsCbm: 0,
+          itemClientMarkbox: normalizarCliente(it.client_markbox),
+          itemClientName: it.client_name ?? null,
         });
       }
       cbmTotalRepartible += cbm;
@@ -1233,7 +1331,83 @@ function calcularPeriodoPyl(
         origenLabel: "Ver gasto",
         detalle: `Gasto de contenedor · ${categoriaLabel}`,
       };
-      const targets = [...meta.shipments.values()].filter((s) => s.cbm > 0);
+      const todos = [...meta.shipments.values()];
+      const clienteGasto = g.expense_client_id
+        ? resolverClienteGasto(g.expense_client_id, input.clientes)
+        : null;
+      const tieneClienteAsignado = Boolean(g.expense_client_id);
+
+      if (tieneClienteAsignado) {
+        // Un gasto con expense_client_id pertenece a un cliente concreto: solo
+        // se atribuye a sus embarques en el contenedor, nunca se reparte entre
+        // todos los embarques.
+        const markboxCliente = clienteGasto?.markbox ?? null;
+        if (clienteFiltro && !compararCliente(markboxCliente, clienteFiltro)) continue;
+        const targets = markboxCliente
+          ? todos.filter((t) => coincideClienteEmbarque(t, markboxCliente))
+          : [];
+        const clienteNombre = clienteGasto?.name ?? null;
+        const clienteMarkbox = markboxCliente;
+        if (targets.length === 0) {
+          // Sin embarque del cliente en el contenedor: no se reparte a todos;
+          // se imputa al contenedor y solo se muestra bajo ese cliente.
+          crearAccum(
+            {
+              ...baseComun,
+              cliente: clienteNombre,
+              clienteMarkbox,
+              detalle: marcaDetalleCliente(baseComun.detalle, clienteNombre, clienteMarkbox, "cliente sin embarque en el contenedor"),
+            },
+            acc.costos,
+            `gasto:${g.id}`,
+            1,
+            usd,
+            0,
+          );
+          continue;
+        }
+        if (usd === null) {
+          crearAccum(
+            {
+              ...baseComun,
+              cliente: clienteNombre ?? targets[0].shipment.client_name ?? null,
+              clienteMarkbox,
+              embarqueId: targets.length === 1 ? targets[0].shipment.id : null,
+              embarqueCodigo: targets.length === 1 ? targets[0].shipment.code : null,
+              detalle: marcaDetalleCliente(baseComun.detalle, clienteNombre, clienteMarkbox, "atribuido al cliente"),
+            },
+            acc.costos,
+            `gasto:${g.id}`,
+            1,
+            null,
+            0,
+          );
+          continue;
+        }
+        const partes = repartirConPesos(usd, targets.map((t) => t.cbm));
+        targets.forEach((t, i) => {
+          const parte = partes[i] ?? 0;
+          if (parte <= 0) return;
+          crearAccum(
+            {
+              ...baseComun,
+              cliente: clienteNombre ?? t.shipment.client_name ?? null,
+              clienteMarkbox,
+              embarqueId: targets.length === 1 ? t.shipment.id : null,
+              embarqueCodigo: targets.length === 1 ? t.shipment.code : null,
+              detalle: marcaDetalleCliente(baseComun.detalle, clienteNombre, clienteMarkbox, "atribuido al cliente"),
+            },
+            acc.costos,
+            `gasto:${g.id}`,
+            usd > 0 ? parte / usd : 0,
+            usd,
+            0,
+          );
+        });
+        continue;
+      }
+
+      const targets = todos.filter((s) => s.cbm > 0);
       if (targets.length === 0) {
         if (clienteFiltro) continue;
         crearAccum(
@@ -1251,7 +1425,17 @@ function calcularPeriodoPyl(
       }
       if (usd === null) {
         if (clienteFiltro) continue;
-        crearAccum(baseComun, acc.costos, `gasto:${g.id}`, 1, null, 0);
+        crearAccum(
+          {
+            ...baseComun,
+            detalle: `${baseComun.detalle} · sin tasa: imputado al contenedor`,
+          },
+          acc.costos,
+          `gasto:${g.id}`,
+          1,
+          null,
+          0,
+        );
         continue;
       }
       const partes = repartirPorPeso(usd, targets.map((t) => t.cbm));
@@ -1888,8 +2072,15 @@ export type DocumentoAging = {
   tramo: TramoAging;
   monedaOriginal: string;
   montoTotalOriginal: number;
+  /** Saldo completo del documento antes de prorratear por contenedor. */
+  saldoOriginalDocumento: number;
+  /** Saldo aplicable al filtro/reporte (prorrateado si hay filtro de contenedor). */
   saldoOriginal: number;
   saldoUsd: number | null;
+  /** Fracción del saldo atribuida al contenedor filtrado (1 si no hay filtro). */
+  fraccionContenedor: number;
+  /** Todos los contenedores vivos a los que pertenece la factura/CxP. */
+  contenedores: { id: string; ref: string; fraccion: number }[];
   sinTasa: boolean;
   pagos: PagoAging[];
   asientoId: string | null;
@@ -1949,6 +2140,10 @@ export type AgingInput = {
   recibos: ReciboRow[];
   cxp: CxpRow[];
   pagosProveedor: PagoProveedorRow[];
+  /** Créditos de referido aplicados (abono no monetario en paid_amount). */
+  referidos?: CreditoReferidoRow[];
+  /** Reportes de pago confirmados (legado pre-0537 sin recibo). */
+  reportesPago?: ReportePagoRow[];
   embarques: EmbarqueRow[];
   items: ItemRow[];
   contenedores: ContenedorRow[];
@@ -1972,38 +2167,73 @@ function sumarTramo(
   tramos[tramo] = round2((tramos[tramo] ?? 0) + monto);
 }
 
-function shipmentsEnContenedor(
-  contenedorId: string,
-  items: readonly ItemRow[],
+type ContenedorAgingMeta = {
+  id: string;
+  ref: string;
+  /** Fracción 0..1 que le corresponde de cada embarque (por CBM o apariciones). */
+  shipments: Map<string, number>;
+};
+
+function construirIndiceContenedoresAging(
   contenedores: readonly ContenedorRow[],
-): Set<string> {
-  const live = new Set(
-    contenedores.filter((c) => c.deleted_at == null).map((c) => c.id),
+  items: readonly ItemRow[],
+): Map<string, ContenedorAgingMeta> {
+  const lives = contenedores.filter((c) => c.deleted_at == null);
+  const liveIds = new Set(lives.map((c) => c.id));
+  const itemsVivos = items.filter(
+    (it) => liveIds.has(it.consolidation_id) && Boolean(it.shipment_id),
   );
-  if (!live.has(contenedorId)) return new Set();
-  const out = new Set<string>();
-  for (const it of items) {
-    if (it.consolidation_id === contenedorId && it.shipment_id) out.add(it.shipment_id);
+  const cbmTotalPorEmbarque = new Map<string, number>();
+  const itemsPorEmbarque = new Map<string, number>();
+  for (const it of itemsVivos) {
+    const sid = it.shipment_id as string;
+    cbmTotalPorEmbarque.set(
+      sid,
+      (cbmTotalPorEmbarque.get(sid) ?? 0) + Math.max(0, num(it.cbm)),
+    );
+    itemsPorEmbarque.set(sid, (itemsPorEmbarque.get(sid) ?? 0) + 1);
+  }
+  const out = new Map<string, ContenedorAgingMeta>();
+  for (const c of lives) {
+    const shipments = new Map<string, number>();
+    const porEmbarque = new Map<string, { cbm: number; apariciones: number }>();
+    for (const it of itemsVivos) {
+      if (it.consolidation_id !== c.id) continue;
+      const sid = it.shipment_id as string;
+      const prev = porEmbarque.get(sid) ?? { cbm: 0, apariciones: 0 };
+      prev.cbm += Math.max(0, num(it.cbm));
+      prev.apariciones += 1;
+      porEmbarque.set(sid, prev);
+    }
+    for (const [sid, datos] of porEmbarque) {
+      const totalCbm = cbmTotalPorEmbarque.get(sid) ?? 0;
+      const totalItems = itemsPorEmbarque.get(sid) ?? 0;
+      const fraccion =
+        totalCbm > 0
+          ? datos.cbm / totalCbm
+          : totalItems > 0
+            ? datos.apariciones / totalItems
+            : 0;
+      if (fraccion > 0) shipments.set(sid, fraccion);
+    }
+    out.set(c.id, { id: c.id, ref: c.ref, shipments });
   }
   return out;
 }
 
-function contenedorDeEmbarque(
+function contenedoresDeEmbarqueAging(
   shipmentId: string | null | undefined,
-  items: readonly ItemRow[],
-  contenedores: readonly ContenedorRow[],
-): { id: string; ref: string } | null {
-  if (!shipmentId) return null;
-  const live = new Map(
-    contenedores.filter((c) => c.deleted_at == null).map((c) => [c.id, c]),
-  );
-  for (const it of items) {
-    if (it.shipment_id === shipmentId && live.has(it.consolidation_id)) {
-      const c = live.get(it.consolidation_id)!;
-      return { id: c.id, ref: c.ref };
+  indice: ReadonlyMap<string, ContenedorAgingMeta>,
+): { id: string; ref: string; fraccion: number }[] {
+  if (!shipmentId) return [];
+  const out: { id: string; ref: string; fraccion: number }[] = [];
+  for (const meta of indice.values()) {
+    const fraccion = meta.shipments.get(shipmentId) ?? 0;
+    if (fraccion > 0) {
+      out.push({ id: meta.id, ref: meta.ref, fraccion: round2(fraccion * 10000) / 10000 });
     }
   }
-  return null;
+  return out.sort((a, b) => a.ref.localeCompare(b.ref) || a.id.localeCompare(b.id));
 }
 
 function calcularAgingPeriodo(
@@ -2022,17 +2252,51 @@ function calcularAgingPeriodo(
     arr.push(s);
     embarquesPorCodigo.set(s.code, arr);
   }
-  const shipmentsContenedor = filtros.contenedor
-    ? shipmentsEnContenedor(filtros.contenedor, input.items, input.contenedores)
-    : null;
-
+  const indiceContenedores = construirIndiceContenedoresAging(
+    input.contenedores,
+    input.items,
+  );
   const recibosPorFactura = new Map<string, ReciboRow[]>();
+  const recibosConReporte = new Set<string>();
   for (const r of input.recibos) {
     if (r.deleted_at != null || !r.invoice_id) continue;
     const arr = recibosPorFactura.get(r.invoice_id) ?? [];
     arr.push(r);
     recibosPorFactura.set(r.invoice_id, arr);
+    if (r.payment_report_id) recibosConReporte.add(r.payment_report_id);
   }
+
+  const creditosPorFactura = new Map<
+    string,
+    { id: string; fecha: string; monto: number }[]
+  >();
+  for (const c of input.referidos ?? []) {
+    if (c.deleted_at != null || c.status !== "aplicado" || !c.applied_invoice_id) continue;
+    const fecha = diaCaracas(c.applied_at) ?? diaIso(c.applied_at);
+    if (!fecha) continue;
+    const monto = num(c.reward_usd);
+    if (!(monto > 0)) continue;
+    const arr = creditosPorFactura.get(c.applied_invoice_id) ?? [];
+    arr.push({ id: c.id, fecha, monto });
+    creditosPorFactura.set(c.applied_invoice_id, arr);
+  }
+
+  const reportesPagoPorFactura = new Map<
+    string,
+    { id: string; fecha: string; monto: number }[]
+  >();
+  for (const r of input.reportesPago ?? []) {
+    if (r.deleted_at != null || r.status !== "confirmado") continue;
+    if (recibosConReporte.has(r.id)) continue; // ya tiene recibo (0537)
+    const fecha = diaCaracas(r.confirmed_at) ?? diaIso(r.confirmed_at) ?? diaIso(r.paid_at);
+    if (!fecha) continue;
+    const monto = num(r.amount);
+    if (!(monto > 0)) continue;
+    const arr = reportesPagoPorFactura.get(r.invoice_id) ?? [];
+    arr.push({ id: r.id, fecha, monto });
+    reportesPagoPorFactura.set(r.invoice_id, arr);
+  }
+
   const pagosPorBill = new Map<string, PagoProveedorRow[]>();
   for (const p of input.pagosProveedor) {
     if (p.deleted_at != null) continue;
@@ -2050,23 +2314,53 @@ function calcularAgingPeriodo(
     if (clienteFiltro && !compararCliente(f.client_markbox, clienteFiltro)) continue;
 
     const allocs = resolverEmbarquesDeFactura(f, embarquesVivos, embarquesPorCodigo);
-    if (shipmentsContenedor) {
-      const enContenedor = allocs.some((a) => shipmentsContenedor.has(a.shipment.id));
-      if (!enContenedor) continue;
+    const porContenedor = new Map<string, { id: string; ref: string; fraccion: number }>();
+    for (const a of allocs) {
+      for (const c of contenedoresDeEmbarqueAging(a.shipment.id, indiceContenedores)) {
+        const aporte = a.peso * c.fraccion;
+        const prev = porContenedor.get(c.id);
+        if (prev) prev.fraccion += aporte;
+        else porContenedor.set(c.id, { id: c.id, ref: c.ref, fraccion: aporte });
+      }
     }
+    const contenedoresFactura = [...porContenedor.values()]
+      .map((c) => ({ ...c, fraccion: round2(c.fraccion * 10000) / 10000 }))
+      .filter((c) => c.fraccion > 0)
+      .sort((a, b) => a.ref.localeCompare(b.ref) || a.id.localeCompare(b.id));
+    const fraccionContenedor = filtros.contenedor
+      ? (porContenedor.get(filtros.contenedor)?.fraccion ?? 0)
+      : 1;
+    if (filtros.contenedor && !(fraccionContenedor > 0)) continue;
     const shipmentPrincipal = allocs.length > 0 ? allocs[0].shipment : null;
-    if (filtersContenedorYFacturaSinEmbarque(filtros.contenedor, shipmentPrincipal)) continue;
 
     const recibos = recibosPorFactura.get(f.id) ?? [];
-    const pagadoDespues = recibos
+    const pagadoDespuesRecibos = recibos
       .filter((r) => diaIso(r.received_at)! > corte)
       .reduce((s, r) => s + num(r.amount), 0);
+    const creditosDespues = (creditosPorFactura.get(f.id) ?? [])
+      .filter((c) => c.fecha > corte)
+      .reduce((s, c) => s + c.monto, 0);
+    const reportesDespues = (reportesPagoPorFactura.get(f.id) ?? [])
+      .filter((r) => r.fecha > corte)
+      .reduce((s, r) => s + r.monto, 0);
     const total = num(f.total_amount);
-    const pagadoHasta = Math.max(0, Math.min(total, num(f.paid_amount) - pagadoDespues));
-    const saldoOriginal = round2(total - pagadoHasta);
+    const pagadoHasta = Math.max(
+      0,
+      Math.min(
+        total,
+        num(f.paid_amount) - pagadoDespuesRecibos - creditosDespues - reportesDespues,
+      ),
+    );
+    const saldoOriginalDocumento = round2(total - pagadoHasta);
+    if (!(saldoOriginalDocumento > 0.004)) continue;
+    const saldoOriginal = round2(saldoOriginalDocumento * fraccionContenedor);
     if (!(saldoOriginal > 0.004)) continue;
 
-    const saldoUsd = usdOrNull(saldoOriginal, f.currency, f.fx_rate);
+    const saldoUsdDocumento = usdOrNull(saldoOriginalDocumento, f.currency, f.fx_rate);
+    const saldoUsd =
+      saldoUsdDocumento === null
+        ? null
+        : round2(saldoUsdDocumento * fraccionContenedor);
     const dias = diasVencimiento(f.due_date, corte);
     const tramo = clasificarTramo(dias);
     const asiento = asientoRef(asientos.factura.get(f.id));
@@ -2088,7 +2382,11 @@ function calcularAgingPeriodo(
       .sort((a, b) => (a.fecha < b.fecha ? 1 : -1));
     const markbox = normalizarCliente(f.client_markbox) ?? "SIN-CLIENTE";
     const nombre = (f.client_name ?? "").trim() || markbox;
-    const cont = contenedorDeEmbarque(shipmentPrincipal?.id, input.items, input.contenedores);
+    const contenedorPrincipal = filtros.contenedor
+      ? contenedoresFactura.find((c) => c.id === filtros.contenedor) ??
+        contenedoresFactura[0] ??
+        null
+      : contenedoresFactura[0] ?? null;
     const doc: DocumentoAging = {
       lado: "cxc",
       id: f.id,
@@ -2103,8 +2401,11 @@ function calcularAgingPeriodo(
       tramo,
       monedaOriginal: f.currency,
       montoTotalOriginal: round2(total),
+      saldoOriginalDocumento,
       saldoOriginal,
       saldoUsd,
+      fraccionContenedor: round2(fraccionContenedor * 10000) / 10000,
+      contenedores: contenedoresFactura,
       sinTasa: saldoUsd === null,
       pagos,
       asientoId: asiento.id,
@@ -2113,34 +2414,50 @@ function calcularAgingPeriodo(
       origenLabel: "Ver nota de entrega",
       embarqueId: shipmentPrincipal?.id ?? null,
       embarqueCodigo: shipmentPrincipal?.code ?? null,
-      contenedorId: cont?.id ?? null,
-      contenedorRef: cont?.ref ?? null,
+      contenedorId: contenedorPrincipal?.id ?? null,
+      contenedorRef: contenedorPrincipal?.ref ?? null,
     };
     agregarDocAging(cxc, "cxc", markbox, nombre, null, doc);
   }
   const cxp = new Map<string, AgingGrupo>();
+  const filtroContenedorVivo =
+    !filtros.contenedor || indiceContenedores.has(filtros.contenedor);
   for (const b of input.cxp) {
     if (b.deleted_at != null || b.status === "anulada") continue;
     const emision = diaIso(b.issue_date) ?? diaCaracas(b.created_at) ?? diaIso(b.created_at);
     if (!emision || emision > corte) continue;
-    if (filtros.contenedor) {
-      if (shipmentsContenedor) {
-        const coincideContenedor = b.consolidation_id === filtros.contenedor ||
-          (b.shipment_id != null && shipmentsContenedor.has(b.shipment_id));
-        if (!coincideContenedor) continue;
-      } else {
-        continue;
-      }
+
+    const shipment = b.shipment_id ? embarquesVivos.get(b.shipment_id) : null;
+    let contenedoresCxp: { id: string; ref: string; fraccion: number }[] = [];
+    const contsEmbarque = contenedoresDeEmbarqueAging(b.shipment_id, indiceContenedores);
+    if (contsEmbarque.length > 0) {
+      contenedoresCxp = contsEmbarque;
+    } else if (b.consolidation_id) {
+      const ref =
+        input.contenedores.find((c) => c.id === b.consolidation_id)?.ref ??
+        b.consolidation_id;
+      contenedoresCxp = [{ id: b.consolidation_id, ref, fraccion: 1 }];
     }
+    const fraccionContenedor = filtros.contenedor
+      ? contenedoresCxp.find((c) => c.id === filtros.contenedor)?.fraccion ?? 0
+      : 1;
+    if (filtros.contenedor && (!filtroContenedorVivo || !(fraccionContenedor > 0))) continue;
+
     const pagosBill = pagosPorBill.get(b.id) ?? [];
     const pagadoDespues = pagosBill
       .filter((p) => diaIso(p.paid_at)! > corte)
       .reduce((s, p) => s + num(p.amount), 0);
     const total = num(b.total_amount);
     const pagadoHasta = Math.max(0, Math.min(total, num(b.paid_amount) - pagadoDespues));
-    const saldoOriginal = round2(total - pagadoHasta);
+    const saldoOriginalDocumento = round2(total - pagadoHasta);
+    if (!(saldoOriginalDocumento > 0.004)) continue;
+    const saldoOriginal = round2(saldoOriginalDocumento * fraccionContenedor);
     if (!(saldoOriginal > 0.004)) continue;
-    const saldoUsd = usdOrNull(saldoOriginal, b.currency, b.fx_rate);
+    const saldoUsdDocumento = usdOrNull(saldoOriginalDocumento, b.currency, b.fx_rate);
+    const saldoUsd =
+      saldoUsdDocumento === null
+        ? null
+        : round2(saldoUsdDocumento * fraccionContenedor);
     const dias = diasVencimiento(b.due_date, corte);
     const tramo = clasificarTramo(dias);
     const asiento = asientoRef(asientos.cxp.get(b.id));
@@ -2162,13 +2479,11 @@ function calcularAgingPeriodo(
       .sort((a, b2) => (a.fecha < b2.fecha ? 1 : -1));
     const proveedorId = b.supplier_id ?? `SIN-PROVEEDOR:${b.supplier_name ?? b.id}`;
     const nombre = (b.supplier_name ?? "").trim() || proveedorId;
-    const shipment = b.shipment_id ? embarquesVivos.get(b.shipment_id) : null;
-    const cont = b.consolidation_id
-      ? {
-          id: b.consolidation_id,
-          ref: input.contenedores.find((c) => c.id === b.consolidation_id)?.ref ?? b.consolidation_id,
-        }
-      : contenedorDeEmbarque(b.shipment_id, input.items, input.contenedores);
+    const contenedorPrincipal = filtros.contenedor
+      ? contenedoresCxp.find((c) => c.id === filtros.contenedor) ??
+        contenedoresCxp[0] ??
+        null
+      : contenedoresCxp[0] ?? null;
     const doc: DocumentoAging = {
       lado: "cxp",
       id: b.id,
@@ -2183,8 +2498,11 @@ function calcularAgingPeriodo(
       tramo,
       monedaOriginal: b.currency,
       montoTotalOriginal: round2(total),
+      saldoOriginalDocumento,
       saldoOriginal,
       saldoUsd,
+      fraccionContenedor: round2(fraccionContenedor * 10000) / 10000,
+      contenedores: contenedoresCxp,
       sinTasa: saldoUsd === null,
       pagos,
       asientoId: asiento.id,
@@ -2193,20 +2511,12 @@ function calcularAgingPeriodo(
       origenLabel: "Ver CxP en Tesorería",
       embarqueId: shipment?.id ?? null,
       embarqueCodigo: shipment?.code ?? null,
-      contenedorId: cont?.id ?? null,
-      contenedorRef: cont?.ref ?? null,
+      contenedorId: contenedorPrincipal?.id ?? null,
+      contenedorRef: contenedorPrincipal?.ref ?? null,
     };
     agregarDocAging(cxp, "cxp", proveedorId, nombre, null, doc);
   }
   return { cxcGrupos: cxc, cxpGrupos: cxp };
-}
-
-function filtersContenedorYFacturaSinEmbarque(
-  contenedor: string | null,
-  shipment: EmbarqueRow | null,
-): boolean {
-  if (!contenedor) return false;
-  return shipment === null;
 }
 
 function agregarDocAging(

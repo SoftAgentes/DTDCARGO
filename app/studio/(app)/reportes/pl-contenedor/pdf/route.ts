@@ -1,7 +1,7 @@
 import { createElement, type ReactElement } from "react";
 import type { DocumentProps } from "@react-pdf/renderer";
 import { createClient } from "@/lib/db/server";
-import { moduleViewDenial } from "@/lib/studio/rbac-guard";
+import { denegacionLecturaReportesContables } from "@/lib/studio/reports/contables/access";
 import { fechaCaracas } from "@/lib/shared/fechas-caracas";
 import { consultarPylContenedores } from "@/lib/studio/reports/contables/queries";
 import { parseFiltrosReporte } from "@/lib/studio/reports/contables/types";
@@ -13,7 +13,7 @@ export const dynamic = "force-dynamic";
 
 export async function GET(req: Request) {
   const supabase = await createClient();
-  const denial = await moduleViewDenial(supabase, "reports");
+  const denial = await denegacionLecturaReportesContables(supabase);
   if (denial) {
     return new Response(denial, {
       status: 403,

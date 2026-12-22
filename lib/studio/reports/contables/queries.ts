@@ -18,8 +18,10 @@ import {
   type AgingInput,
   type AgingResultado,
   type AsientoRow,
+  type ClienteRow,
   type ContenedorRow,
   type CostoManualRow,
+  type CreditoReferidoRow,
   type CxpRow,
   type EmbarqueRow,
   type FacturaRow,
@@ -31,6 +33,7 @@ import {
   type PylInput,
   type PylResultado,
   type ReciboRow,
+  type ReportePagoRow,
   sumarDias,
 } from "./types";
 
@@ -63,7 +66,7 @@ async function leerCompleto<T>(
 
 function esColumnaAusente(e: unknown): boolean {
   const msg = e instanceof Error ? e.message : String(e);
-  return /does not exist|no existe|schema cache/i.test(msg) && /(consolidation_id|cost_category|expense_consolidation_id|expense_client_id)/.test(msg);
+  return /does not exist|no existe|schema cache/i.test(msg) && /(consolidation_id|cost_category|expense_consolidation_id|expense_client_id|payment_report_id|merged_into_client_id)/.test(msg);
 }
 
 // ── Lecturas con degradación por columnas opcionales ───────────
@@ -184,6 +187,28 @@ async function leerGastos(
   }
 }
 
+async function leerClientes(supabase: SupabaseClient): Promise<ClienteRow[]> {
+  try {
+    return await leerCompleto<ClienteRow>("Clientes", (from, to) =>
+      supabase
+        .from("clients")
+        .select("id, markbox, name, merged_into_client_id, deleted_at")
+        .order("id", { ascending: true })
+        .range(from, to),
+    );
+  } catch (e) {
+    if (!esColumnaAusente(e)) throw e;
+    const rows = await leerCompleto<ClienteRow>("Clientes", (from, to) =>
+      supabase
+        .from("clients")
+        .select("id, markbox, name, deleted_at")
+        .order("id", { ascending: true })
+        .range(from, to),
+    );
+    return rows.map((r) => ({ ...r, merged_into_client_id: null }));
+  }
+}
+
 async function leerCostosManuales(supabase: SupabaseClient): Promise<CostoManualRow[]> {
   return leerCompleto<CostoManualRow>("Costos manuales", (from, to) =>
     supabase
@@ -198,12 +223,57 @@ async function leerCostosManuales(supabase: SupabaseClient): Promise<CostoManual
 }
 
 async function leerRecibos(supabase: SupabaseClient): Promise<ReciboRow[]> {
-  return leerCompleto<ReciboRow>("Recibos de cobro", (from, to) =>
+  try {
+    return await leerCompleto<ReciboRow>("Recibos de cobro", (from, to) =>
+      supabase
+        .from("payment_receipts")
+        .select(
+          "id, receipt_code, invoice_id, amount, currency, fx_rate, received_at, deleted_at, journal_entry_id, payment_report_id",
+        )
+        .is("deleted_at", null)
+        .order("id", { ascending: true })
+        .range(from, to),
+    );
+  } catch (e) {
+    if (!esColumnaAusente(e)) throw e;
+    // Base anterior a la 0537 (sin payment_report_id): los reportes
+    // confirmados se tratan como legado sin recibo.
+    const rows = await leerCompleto<ReciboRow>("Recibos de cobro", (from, to) =>
+      supabase
+        .from("payment_receipts")
+        .select(
+          "id, receipt_code, invoice_id, amount, currency, fx_rate, received_at, deleted_at, journal_entry_id",
+        )
+        .is("deleted_at", null)
+        .order("id", { ascending: true })
+        .range(from, to),
+    );
+    return rows.map((r) => ({ ...r, payment_report_id: null }));
+  }
+}
+
+async function leerCreditosReferido(
+  supabase: SupabaseClient,
+): Promise<CreditoReferidoRow[]> {
+  return leerCompleto<CreditoReferidoRow>("Créditos de referido", (from, to) =>
     supabase
-      .from("payment_receipts")
-      .select(
-        "id, receipt_code, invoice_id, amount, currency, fx_rate, received_at, deleted_at, journal_entry_id",
-      )
+      .from("referrals")
+      .select("id, status, applied_invoice_id, applied_at, reward_usd, deleted_at")
+      .eq("status", "aplicado")
+      .is("deleted_at", null)
+      .order("id", { ascending: true })
+      .range(from, to),
+  );
+}
+
+async function leerReportesPago(
+  supabase: SupabaseClient,
+): Promise<ReportePagoRow[]> {
+  return leerCompleto<ReportePagoRow>("Reportes de pago", (from, to) =>
+    supabase
+      .from("payment_reports")
+      .select("id, invoice_id, amount, currency, status, paid_at, confirmed_at, deleted_at")
+      .eq("status", "confirmado")
       .is("deleted_at", null)
       .order("id", { ascending: true })
       .range(from, to),
@@ -280,6 +350,7 @@ function opcionesDe(
   contenedores: readonly ContenedorRow[],
   embarques: readonly EmbarqueRow[],
   facturas: readonly FacturaRow[],
+  clientesCatalogo: readonly ClienteRow[] = [],
 ): OpcionesReporte {
   const contenedoresOpt = contenedores
     .filter((c) => c.deleted_at == null)
@@ -308,6 +379,14 @@ function opcionesDe(
       clientes.set(markbox, nombre || markbox);
     }
   }
+  for (const c of clientesCatalogo) {
+    const markbox = (c.markbox ?? "").trim().toUpperCase();
+    if (!markbox) continue;
+    const nombre = (c.name ?? "").trim();
+    if (!clientes.has(markbox) || (nombre && clientes.get(markbox) === markbox)) {
+      clientes.set(markbox, nombre || markbox);
+    }
+  }
   const clientesOpt = [...clientes.entries()]
     .map(([markbox, nombre]) => ({
       value: markbox,
@@ -325,7 +404,7 @@ export async function consultarPylContenedores(
   supabase: SupabaseClient,
   filtros: FiltrosReporte,
 ): Promise<ConsultaPyl> {
-  const [contenedores, items, embarques, facturas, cxpRes, gastosRes, costosManuales] =
+  const [contenedores, items, embarques, facturas, cxpRes, gastosRes, costosManuales, clientes] =
     await Promise.all([
       leerContenedores(supabase),
       leerItems(supabase),
@@ -334,6 +413,12 @@ export async function consultarPylContenedores(
       leerCxp(supabase),
       leerGastos(supabase),
       leerCostosManuales(supabase),
+      leerClientes(supabase).catch((e: unknown) => {
+        // Sin catálogo de clientes el gasto con expense_client_id no se reparte
+        // a todos: queda imputado al contenedor. El P&L sigue cargando.
+        console.warn("[reportes][pyl] clientes no disponibles:", e instanceof Error ? e.message : e);
+        return [] as ClienteRow[];
+      }),
     ]);
 
   const asientos = await cargarAsientosDeDocumentos(supabase, {
@@ -351,11 +436,12 @@ export async function consultarPylContenedores(
     cxp: cxpRes.rows,
     gastos: gastosRes.rows,
     costosManuales,
+    clientes,
     asientos,
   };
   return {
     resultado: calcularPylContenedores(input),
-    opciones: opcionesDe(contenedores, embarques, facturas),
+    opciones: opcionesDe(contenedores, embarques, facturas, clientes),
     enlacesContenedorDisponibles: cxpRes.disponibles && gastosRes.disponibles,
     enlacesGastosDisponibles: gastosRes.disponibles,
   };
@@ -369,15 +455,24 @@ export async function consultarAging(
   supabase: SupabaseClient,
   filtros: FiltrosReporte,
 ): Promise<ConsultaAging> {
-  const [contenedores, items, embarques, facturas, cxpRes, recibos, pagos] = await Promise.all([
-    leerContenedores(supabase),
-    leerItems(supabase),
-    leerEmbarques(supabase),
-    leerFacturas(supabase),
-    leerCxp(supabase),
-    leerRecibos(supabase),
-    leerPagosProveedor(supabase),
-  ]);
+  const [contenedores, items, embarques, facturas, cxpRes, recibos, pagos, referidos, reportesPago] =
+    await Promise.all([
+      leerContenedores(supabase),
+      leerItems(supabase),
+      leerEmbarques(supabase),
+      leerFacturas(supabase),
+      leerCxp(supabase),
+      leerRecibos(supabase),
+      leerPagosProveedor(supabase),
+      leerCreditosReferido(supabase).catch((e: unknown) => {
+        console.warn("[reportes][aging] créditos de referido no disponibles:", e instanceof Error ? e.message : e);
+        return [] as CreditoReferidoRow[];
+      }),
+      leerReportesPago(supabase).catch((e: unknown) => {
+        console.warn("[reportes][aging] reportes de pago no disponibles:", e instanceof Error ? e.message : e);
+        return [] as ReportePagoRow[];
+      }),
+    ]);
 
   const asientos = await cargarAsientosDeDocumentos(supabase, {
     facturaIds: facturas.map((f) => f.id),
@@ -394,6 +489,8 @@ export async function consultarAging(
     recibos,
     cxp: cxpRes.rows,
     pagosProveedor: pagos,
+    referidos,
+    reportesPago,
     embarques,
     items,
     contenedores,

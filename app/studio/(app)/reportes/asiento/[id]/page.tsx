@@ -6,6 +6,8 @@ import { requireModuleView } from "@/lib/studio/rbac-guard";
 import { fmtUsd } from "@/lib/shared/cifras";
 import { entrySourceLabel, type EntrySource } from "@/lib/studio/journal-types";
 import { consultarAsientoReporte } from "@/lib/studio/reports/contables/queries";
+import { denegacionLecturaReportesContables } from "@/lib/studio/reports/contables/access";
+import { SinPermisoReportes } from "../../_components/SinPermisoReportes";
 
 export const metadata = { title: "Asiento contable · Reportes" };
 export const dynamic = "force-dynamic";
@@ -25,11 +27,13 @@ export default async function AsientoReportePage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   await requireModuleView("reports");
+  const supabase = await createClient();
+  const denegacion = await denegacionLecturaReportesContables(supabase);
+  if (denegacion) return <SinPermisoReportes mensaje={denegacion} />;
   const { id } = await params;
   const raw = await searchParams;
   const volver = volverSeguro(raw.volver);
 
-  const supabase = await createClient();
   const asiento = await consultarAsientoReporte(supabase, decodeURIComponent(id));
 
   if (!asiento) {

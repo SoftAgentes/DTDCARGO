@@ -103,7 +103,46 @@ confidencialidad: interno
   lectores `queries.ts`, exportación `export.ts`, registro `registry.ts` y PDF
   genérico `lib/studio/pdf/reporte-contable-pdf.tsx`.
 
-### 1.4 Drill-down
+### 1.4 Correcciones de revisión independiente
+
+- **Gasto de contenedor con `expense_client_id`:** se resuelve el cliente (siguiendo
+  `merged_into_client_id`) y se atribuye solo a los embarques de ese cliente en
+  el contenedor (reparto por CBM si hay varios del mismo cliente). Un gasto sin
+  cliente sigue repartiéndose por CBM entre todos los embarques del contenedor.
+  Si el cliente no tiene embarque en el contenedor, el gasto no se reparte a
+  todos: queda imputado al contenedor bajo ese cliente.
+- **Saldo histórico con abonos no monetarios:** además de restar los recibos
+  posteriores al corte, el saldo a un corte resta los créditos de referido
+  aplicados después del corte (`referrals.applied_at`, `reward_usd`) y los
+  reportes de pago confirmados antes de la 0537 que no tienen recibo
+  (`payment_reports.confirmed_at`, sin `payment_receipts.payment_report_id`).
+  Así el corte comparativo no queda subestimado por abonos que no son caja.
+- **Facturas multi-embarque/multi-contenedor en aging:** el saldo se prorratea
+  por la fracción de los embarques de la factura que caen en el contenedor
+  filtrado (peso por líneas `shipmentCode` × fracción CBM del embarque en el
+  contenedor), igual que el P&L. El detalle muestra todos los contenedores de
+  la factura y la fracción atribuida, no solo el primero.
+- **Acceso por persona vs. RLS de dinero:** un rol no contable con un extra
+  `reports` (grant SDD-0622) recibe un aviso explícito en las páginas y un
+  **403** en las rutas PDF, en vez de ceros o filas parciales de
+  `studio_can_read_money()` (0528).
+
+### 1.5 Límites conocidos y residuales (sin cambiar)
+
+- No existe en el esquema un vínculo entre `expenses` y `supplier_bills`: si un
+  gasto y una CxP representan el mismo costo, no se deduplica entre sí; solo se
+  evita el doble conteo CxP ↔ `shipment_costs` por categoría.
+- Las lecturas cargan las tablas completas del tenant en memoria (paginadas
+  hasta 60.000 filas); en volúmenes grandes puede ser lento o topar el tope de
+  lectura y fallar en voz alta.
+- El aging comparativo se recalcula con los estados actuales de los documentos
+  (no es una foto histórica inmutable): una factura anulada hoy no se incluye en
+  cortes anteriores.
+- Un documento sin CBM asignado o sin fecha de vencimiento cae a “Al día” (o se
+  imputa al contenedor en el P&L) para no inventar un vencimiento ni una
+  fracción.
+
+### 1.6 Drill-down
 
 1. Del total del contenedor o del tramo/grupo al detalle de documentos.
 2. De cada documento al asiento contable (`/studio/reportes/asiento/[id]`, que
@@ -132,27 +171,33 @@ solo lo vinculado por embarque.
 | Archivo | Cambio |
 |---|---|
 | `lib/studio/reports/contables/types.ts` | motor puro: filtros, fechas, moneda, P&L por contenedor, gasto externo, aging por tramos, enlaces y recorte |
-| `lib/studio/reports/contables/queries.ts` | lectores con sesión/RLS, paginación completa y degradación por columnas opcionales; detalle de asiento |
+| `lib/studio/reports/contables/queries.ts` | lectores con sesión/RLS, paginación completa, clientes/créditos/reportes de pago y degradación por columnas opcionales; detalle de asiento |
+| `lib/studio/reports/contables/access.ts` | puerta explícita de Reportes contables: grant no-accounting → aviso/403 |
 | `lib/studio/reports/contables/export.ts` | CSV con marca/filtros y contenido PDF de ambos reportes |
 | `lib/studio/reports/contables/display.ts` | formato de variaciones, porcentajes y montos |
 | `lib/studio/reports/contables/pdf-types.ts` | contrato de secciones del PDF reutilizable |
 | `lib/studio/reports/contables/registry.ts` | registro de reportes de Fase 1 y hoja de ruta |
-| `lib/studio/reports/contables/__tests__/calculo.test.ts` | pruebas de cálculo, exclusión, aging, drill-down y exportación |
+| `lib/studio/reports/contables/__tests__/calculo.test.ts` | pruebas de cálculo, atribución de gasto por cliente, créditos de referido, multi-contenedor, exclusión, aging, drill-down y exportación |
+| `lib/studio/reports/contables/__tests__/queries.test.ts` | pruebas de lectores, degradación 0536/0537/0580 y asiento |
+| `lib/studio/reports/contables/__tests__/access.test.ts` | prueba de rol granted no-accounting y roles de dinero |
 | `lib/studio/pdf/reporte-contable-pdf.tsx` | PDF genérico de marca con filtros, avisos y secciones |
 | `app/studio/(app)/reportes/_components/ReportesContablesFiltros.tsx` | barra de filtros con DateField/NumericInput y exportación |
 | `app/studio/(app)/reportes/_components/ModuloReportesView.tsx` | vista de la categoría “Módulo Reportes” con enlaces y hoja de ruta |
+| `app/studio/(app)/reportes/_components/SinPermisoReportes.tsx` | aviso explícito para acceso sin lectura de dinero |
 | `app/studio/(app)/reportes/_components/ReportesClient.tsx` | registro de la categoría “mod” y sus tabs |
 | `app/studio/(app)/reportes/page.tsx` | resolución de `cat=mod` y enlaces de acceso directo |
 | `app/studio/(app)/reportes/pl-contenedor/page.tsx` | página del P&L por contenedor con filtros y exportación |
 | `app/studio/(app)/reportes/pl-contenedor/_components/PlContenedorView.tsx` | resumen por contenedor, comparación, gasto externo y CSV/PDF |
 | `app/studio/(app)/reportes/pl-contenedor/[id]/page.tsx` | detalle de contenedor con filtros |
 | `app/studio/(app)/reportes/pl-contenedor/[id]/_components/PlContenedorDetalleView.tsx` | documentos de ingreso/costo con asiento y origen |
-| `app/studio/(app)/reportes/pl-contenedor/pdf/route.ts` | PDF del P&L con RBAC y RLS |
+| `app/studio/(app)/reportes/pl-contenedor/pdf/route.ts` | PDF del P&L con RBAC/access explícito y RLS |
+| `app/studio/(app)/reportes/pl-contenedor/pdf/__tests__/route.test.ts` | prueba 403 de granted no-accounting y PDF permitido |
 | `app/studio/(app)/reportes/aging/page.tsx` | página del aging con corte, comparación y exportación |
 | `app/studio/(app)/reportes/aging/_components/AgingView.tsx` | resumen por cliente/proveedor y tramos con drill-down |
 | `app/studio/(app)/reportes/aging/[lado]/[grupo]/page.tsx` | detalle por grupo y tramo con filtros |
 | `app/studio/(app)/reportes/aging/[lado]/[grupo]/_components/AgingDetalleView.tsx` | documentos, pagos, asiento y origen |
-| `app/studio/(app)/reportes/aging/pdf/route.ts` | PDF del aging con RBAC y RLS |
+| `app/studio/(app)/reportes/aging/pdf/route.ts` | PDF del aging con RBAC/access explícito y RLS |
+| `app/studio/(app)/reportes/aging/pdf/__tests__/route.test.ts` | prueba 403 de granted no-accounting y PDF permitido |
 | `app/studio/(app)/reportes/asiento/[id]/page.tsx` | detalle del asiento contable del drill-down |
 | `docs/specs/0736-modulo-reportes-fase1/spec.md` | esta spec |
 | `docs/specs/README.md` | índice regenerado con `pnpm docs:index` |
@@ -179,7 +224,8 @@ solo lo vinculado por embarque.
    contra el período anterior muestra variación en monto y %; VES/CNY exigen tasa
    explícita y USD es canónico.
 7. CSV y PDF llevan marca, filtros aplicados y moneda/tasa; ambos respetan RBAC y
-   RLS (solo quien ya ve dinero).
+   RLS (solo quien ya ve dinero). Un rol no contable con grant de Reportes recibe
+   aviso explícito en páginas y 403 en las rutas PDF, sin leer ceros silenciosos.
 8. La central `/studio/reportes` registra la categoría “Módulo Reportes” con sus
    dos reportes y la estructura queda reutilizable para las fases siguientes.
 9. Pruebas focales de cálculo/exportación, ESLint de lo tocado, `tsc --noEmit`,

@@ -4,7 +4,9 @@ import { createClient } from "@/lib/db/server";
 import { requireModuleView } from "@/lib/studio/rbac-guard";
 import { fechaCaracas } from "@/lib/shared/fechas-caracas";
 import { consultarPylContenedores } from "@/lib/studio/reports/contables/queries";
+import { denegacionLecturaReportesContables } from "@/lib/studio/reports/contables/access";
 import { parseFiltrosReporte } from "@/lib/studio/reports/contables/types";
+import { SinPermisoReportes } from "../../_components/SinPermisoReportes";
 import { PlContenedorDetalleView } from "./_components/PlContenedorDetalleView";
 
 export const metadata = { title: "Detalle P&L por contenedor · Reportes" };
@@ -18,6 +20,9 @@ export default async function PlContenedorDetallePage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   await requireModuleView("reports");
+  const supabase = await createClient();
+  const denegacion = await denegacionLecturaReportesContables(supabase);
+  if (denegacion) return <SinPermisoReportes mensaje={denegacion} />;
   const { id } = await params;
   const raw = await searchParams;
   const { filtros, errores } = parseFiltrosReporte(raw, fechaCaracas());
@@ -38,7 +43,6 @@ export default async function PlContenedorDetallePage({
     );
   }
 
-  const supabase = await createClient();
   const filtrosDetalle = { ...filtros, contenedor: id };
   const consulta = await consultarPylContenedores(supabase, filtrosDetalle);
   const contenedor = consulta.resultado.contenedores.find((c) => c.id === id);

@@ -5,12 +5,14 @@ import { createClient } from "@/lib/db/server";
 import { requireModuleView } from "@/lib/studio/rbac-guard";
 import { fechaCaracas } from "@/lib/shared/fechas-caracas";
 import { consultarAging } from "@/lib/studio/reports/contables/queries";
+import { denegacionLecturaReportesContables } from "@/lib/studio/reports/contables/access";
 import {
   parseFiltrosReporte,
   recortarAging,
   TRAMOS_AGING,
   type TramoAging,
 } from "@/lib/studio/reports/contables/types";
+import { SinPermisoReportes } from "../../../_components/SinPermisoReportes";
 import { AgingDetalleView } from "./_components/AgingDetalleView";
 
 export const metadata = { title: "Detalle Aging · Reportes" };
@@ -29,6 +31,9 @@ export default async function AgingDetallePage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   await requireModuleView("reports");
+  const supabase = await createClient();
+  const denegacion = await denegacionLecturaReportesContables(supabase);
+  if (denegacion) return <SinPermisoReportes mensaje={denegacion} />;
   const { lado, grupo: grupoRaw } = await params;
   if (lado !== "cxc" && lado !== "cxp") notFound();
   const grupoKey = decodeURIComponent(grupoRaw);
@@ -49,7 +54,6 @@ export default async function AgingDetallePage({
     );
   }
 
-  const supabase = await createClient();
   const consulta = await consultarAging(supabase, filtros);
   const ladoResumen = lado === "cxc" ? consulta.resultado.cxc : consulta.resultado.cxp;
   const grupo = ladoResumen.grupos.find((g) => g.key === grupoKey);

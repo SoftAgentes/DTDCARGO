@@ -37,6 +37,8 @@ import {
 import { asPeriod } from "@/lib/studio/reports/types";
 import { asSourceId } from "@/lib/studio/reports/builder-types";
 import { ReportesClient } from "./_components/ReportesClient";
+import { SinPermisoReportes } from "./_components/SinPermisoReportes";
+import { denegacionLecturaReportesContables } from "@/lib/studio/reports/contables/access";
 import { requireModuleView } from "@/lib/studio/rbac-guard";
 
 export const metadata = { title: "Reportes & Analytics" };
@@ -74,6 +76,8 @@ export default async function ReportesPage({
   const rep = single("rep");
 
   const supabase = await createClient();
+  const denegacion = await denegacionLecturaReportesContables(supabase);
+  if (denegacion) return <SinPermisoReportes mensaje={denegacion} />;
 
   // Cargar SOLO lo que la categoría activa necesita (las otras categorías ni se
   // consultan → menos round-trips por vista).

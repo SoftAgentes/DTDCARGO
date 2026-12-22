@@ -402,8 +402,11 @@ export function buildAgingDetalleCsv(
     "Tramo",
     "Moneda",
     "Total original",
-    "Saldo original",
+    "Saldo documento",
+    "Fracción contenedor",
+    "Saldo atribuido",
     `Saldo (${f.moneda})`,
+    "Contenedores",
     "Sin tasa",
     "Pagos",
     "Asiento",
@@ -418,8 +421,11 @@ export function buildAgingDetalleCsv(
     etiquetaTramo(d.tramo),
     d.monedaOriginal,
     d.montoTotalOriginal,
+    d.saldoOriginalDocumento,
+    Math.round(d.fraccionContenedor * 10000) / 100,
     d.saldoOriginal,
     montoCsv(d.saldoUsd, f),
+    d.contenedores.map((c) => `${c.ref} (${Math.round(c.fraccion * 10000) / 100} %)`).join("; "),
     d.sinTasa ? "Sí" : "No",
     d.pagos
       .map((p) => `${p.codigo} ${p.fecha} ${p.montoOriginal} ${p.moneda}`)
@@ -675,8 +681,9 @@ export function buildAgingPdf(
           { label: "Días", width: 0.5, align: "right" },
           { label: "Tramo", width: 0.7 },
           { label: "Saldo original", width: 1 },
+          { label: "Contenedores", width: 1.3 },
           { label: `Saldo ${f.moneda}`, width: 1.1, align: "right" },
-          { label: "Pagos", width: 1.8 },
+          { label: "Pagos", width: 1.5 },
         ],
         filas: docs.map((d) => [
           d.codigo,
@@ -684,7 +691,12 @@ export function buildAgingPdf(
           d.fechaVence ?? "—",
           d.diasVencido == null ? "—" : String(d.diasVencido),
           etiquetaTramo(d.tramo),
-          `${d.monedaOriginal} ${d.saldoOriginal.toFixed(2)}`,
+          `${d.monedaOriginal} ${d.saldoOriginal.toFixed(2)}${
+            d.fraccionContenedor < 1
+              ? ` (de ${d.monedaOriginal} ${d.saldoOriginalDocumento.toFixed(2)} · ${Math.round(d.fraccionContenedor * 10000) / 100} %)`
+              : ""
+          }`,
+          d.contenedores.map((c) => c.ref).join("; ") || "—",
           valorUsd(d.saldoUsd, f),
           d.pagos.length
             ? d.pagos.map((p) => `${p.codigo} ${p.fecha}`).join("; ")

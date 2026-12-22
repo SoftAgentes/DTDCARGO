@@ -4,7 +4,9 @@ import { createClient } from "@/lib/db/server";
 import { requireModuleView } from "@/lib/studio/rbac-guard";
 import { fechaCaracas } from "@/lib/shared/fechas-caracas";
 import { consultarAging } from "@/lib/studio/reports/contables/queries";
+import { denegacionLecturaReportesContables } from "@/lib/studio/reports/contables/access";
 import { parseFiltrosReporte } from "@/lib/studio/reports/contables/types";
+import { SinPermisoReportes } from "../_components/SinPermisoReportes";
 import { AgingView } from "./_components/AgingView";
 
 export const metadata = { title: "Aging CxC y CxP · Reportes" };
@@ -16,6 +18,9 @@ export default async function AgingPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   await requireModuleView("reports");
+  const supabase = await createClient();
+  const denegacion = await denegacionLecturaReportesContables(supabase);
+  if (denegacion) return <SinPermisoReportes mensaje={denegacion} />;
   const raw = await searchParams;
   const { filtros, errores } = parseFiltrosReporte(raw, fechaCaracas());
 
@@ -36,7 +41,6 @@ export default async function AgingPage({
     );
   }
 
-  const supabase = await createClient();
   const consulta = await consultarAging(supabase, filtros);
   return (
     <div style={{ maxWidth: 1400 }}>
