@@ -13,7 +13,12 @@
  *     se ponen solas.
  *   - El calendario se abre con el botón del campo o con Alt+↓. El doble clic
  *     NO lo abre: queda para seleccionar el texto, como en cualquier campo.
- *   - Atajos: T (o H) = hoy; + y − = un día más o menos (en meses, un mes).
+ *   - Atajos estilo QuickBooks (SDD-0737): T = hoy, M = primer día del mes,
+ *     Y = primer día del año, H = último día del mes, L = último día del año;
+ *     + y − = un día más o menos (en meses, un mes) y Ctrl/Cmd + ←/→ = mes
+ *     anterior/siguiente, Ctrl/Cmd + ↑/↓ = año siguiente/anterior; ambas
+ *     navegaciones solo actúan sobre una fecha válida (con el campo vacío o
+ *     inválido no cambian el valor; T sí pone hoy).
  *   - Escribir y elegir en el calendario muestran el mismo valor.
  *
  * El valor que viaja en el formulario es ISO (`AAAA-MM-DD`; meses `AAAA-MM`)
@@ -55,9 +60,13 @@ import {
   normalizePasted,
   normalizeTyped,
   parseDisplay,
+  shortcutIso,
   spokenDate,
+  stepIso,
   todayIso,
   type DateMode,
+  type DateShortcut,
+  type DateStepUnit,
 } from "@/lib/studio/util/date-mask";
 
 export interface DateFieldProps {
@@ -268,10 +277,14 @@ export function DateField({
   /** Fecha base para + y −: la escrita si es válida; si no, hoy. */
   const baseIso = () => (parsed.status === "valid" ? parsed.iso : todayIso(mode));
 
-  const step = (n: number) => {
-    const base = parsed.status === "valid" ? parsed.iso : null;
-    const next = base == null ? todayIso(mode) : mode === "date" ? addDays(base, n) : addMonths(base, n);
+  const step = (unit: DateStepUnit, amount: number) => {
+    if (parsed.status !== "valid") return;
+    const next = stepIso(parsed.iso, mode, unit, amount);
     applyIso(clampIso(next, normalizeIso(min, mode), normalizeIso(max, mode)));
+  };
+
+  const applyShortcut = (kind: DateShortcut) => {
+    applyIso(clampIso(shortcutIso(kind, mode), normalizeIso(min, mode), normalizeIso(max, mode)));
   };
 
   const handleKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
@@ -280,19 +293,50 @@ export function DateField({
       setOpen(true);
       return;
     }
+    const mod = e.ctrlKey || e.metaKey;
+    if (mod && !e.altKey) {
+      const arrow = e.key;
+      if (arrow === "ArrowLeft" || arrow === "ArrowRight" || arrow === "ArrowUp" || arrow === "ArrowDown") {
+        e.preventDefault();
+        // Solo mueven una fecha válida: con el campo vacío, a medio escribir o
+        // inválido no producen una fecha (solo T pone hoy).
+        if (parsed.status === "valid") {
+          if (arrow === "ArrowLeft") step("month", -1);
+          else if (arrow === "ArrowRight") step("month", 1);
+          else if (arrow === "ArrowUp") step("year", 1);
+          else step("year", -1);
+        }
+        return;
+      }
+    }
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     const key = e.key;
-    if (key === "t" || key === "T" || key === "h" || key === "H") {
+    const shortcut: DateShortcut | null =
+      key === "t" || key === "T"
+        ? "today"
+        : key === "m" || key === "M"
+          ? "monthStart"
+          : key === "y" || key === "Y"
+            ? "yearStart"
+            : key === "h" || key === "H"
+              ? "monthEnd"
+              : key === "l" || key === "L"
+                ? "yearEnd"
+                : null;
+    if (shortcut) {
       e.preventDefault();
-      applyIso(clampIso(todayIso(mode), normalizeIso(min, mode), normalizeIso(max, mode)));
+      applyShortcut(shortcut);
       return;
     }
     if (key === "+" || key === "-" || key === "−") {
-      // + y − solo mueven una fecha válida o arrancan en hoy con el campo vacío.
-      // A medio escribir, «-» es un separador (18-11-2025); lo demás no hace nada.
+      // + y − mueven un día (en meses, un mes) solo sobre una fecha válida;
+      // con el campo vacío o inválido no cambian el valor. A medio escribir,
+      // «-» es un separador (18-11-2025); lo demás no hace nada.
       if (parsed.status === "incomplete" && key === "-") return;
       e.preventDefault();
-      if (parsed.status === "valid" || parsed.status === "empty") step(key === "+" ? 1 : -1);
+      if (parsed.status === "valid") {
+        step(mode === "date" ? "day" : "month", key === "+" ? 1 : -1);
+      }
       return;
     }
     if (key === "Enter") {
@@ -389,8 +433,8 @@ export function DateField({
       </div>
       <span id={formatId} className="studio-sr-only">
         {mode === "date"
-          ? "Formato día, mes y año: dd/mm/aaaa. T es hoy; más y menos cambian un día; Alt más flecha abajo abre el calendario."
-          : "Formato mes y año: mm/aaaa. T es este mes; más y menos cambian un mes; Alt más flecha abajo abre el selector."}
+          ? "Formato día, mes y año: dd/mm/aaaa. Atajos: T hoy, M primer día del mes, Y primer día del año, H último día del mes, L último día del año; más y menos cambian un día; Control o Comando más flecha izquierda o derecha cambian el mes, arriba o abajo cambian el año; Alt más flecha abajo abre el calendario."
+          : "Formato mes y año: mm/aaaa. Atajos: T este mes, M este mes, Y enero del año, H este mes, L diciembre del año; más y menos cambian un mes; Control o Comando más flecha izquierda o derecha cambian el mes, arriba o abajo cambian el año; Alt más flecha abajo abre el selector."}
       </span>
       {errorText && (
         <div id={errorId} role="alert" className="studio-date-field__error">

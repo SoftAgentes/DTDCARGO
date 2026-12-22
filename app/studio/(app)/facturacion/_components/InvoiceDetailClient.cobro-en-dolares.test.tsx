@@ -109,6 +109,45 @@ describe("Facturación · cobro en dólares", () => {
     })));
 
   });
+  it("con la fecha a medio escribir o inválida bloquea el cobro y no envía una fecha distinta", async () => {
+    render(<InvoiceDetailClient invoice={{ ...FACTURA, status: "emitida", paid_amount: 0 }} ivaOn={false} cashAccounts={[{ id: "c1", code: "C1", name: "Caja" }]} />);
+    await userEvent.click(screen.getByRole("button", { name: /Registrar pago/ }));
+    const dialogo = screen.getByRole("dialog", { name: "Registrar cobro" });
+    const fecha = within(dialogo).getByLabelText("Fecha") as HTMLInputElement;
+    const confirmar = within(dialogo).getByRole("button", { name: "Registrar cobro" });
+    await waitFor(() => expect(confirmar).toBeEnabled());
+
+    await userEvent.clear(fecha);
+    await userEvent.type(fecha, "1802");
+    await waitFor(() => expect(confirmar).toBeDisabled());
+    await userEvent.click(confirmar);
+    expect(registerPayment).not.toHaveBeenCalled();
+
+    await userEvent.clear(fecha);
+    await userEvent.type(fecha, "31022026");
+    expect(fecha).toHaveValue("31/02/2026");
+    await waitFor(() => expect(confirmar).toBeDisabled());
+    await userEvent.click(confirmar);
+    expect(registerPayment).not.toHaveBeenCalled();
+  });
+
+  it("envía al servidor la fecha escrita en ISO", async () => {
+    render(<InvoiceDetailClient invoice={{ ...FACTURA, status: "emitida", paid_amount: 0 }} ivaOn={false} cashAccounts={[{ id: "c1", code: "C1", name: "Caja" }]} />);
+    await userEvent.click(screen.getByRole("button", { name: /Registrar pago/ }));
+    const dialogo = screen.getByRole("dialog", { name: "Registrar cobro" });
+    const fecha = within(dialogo).getByLabelText("Fecha") as HTMLInputElement;
+    await userEvent.clear(fecha);
+    await userEvent.type(fecha, "15122026");
+    expect(fecha).toHaveValue("15/12/2026");
+    const confirmar = within(dialogo).getByRole("button", { name: "Registrar cobro" });
+    await waitFor(() => expect(confirmar).toBeEnabled());
+    await userEvent.click(confirmar);
+    await waitFor(() => expect(registerPayment).toHaveBeenCalledTimes(1));
+    expect(vi.mocked(registerPayment).mock.calls[0][1]).toMatchObject({
+      datos: expect.objectContaining({ fecha: "2026-12-15" }),
+    });
+  });
+
   it("anuncia y bloquea el cobro cuando se agota el saldo con el formulario abierto", async () => {
     let invoice: Invoice = { ...FACTURA, currency: "VES", fx_rate: null, total_amount: 1000, paid_amount: 0 };
     const { rerender } = render(<InvoiceDetailClient invoice={invoice} ivaOn={false} cashAccounts={[{ id: "c1", code: "C1", name: "Caja" }]} />);

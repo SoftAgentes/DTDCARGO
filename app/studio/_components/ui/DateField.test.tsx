@@ -5,8 +5,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DateField } from "./DateField";
 
 /**
- * Interacción de <DateField> (SDD-0660): escribir dígitos, barras solas, T, + y −,
- * Alt+↓, pegar, borrar, fecha imposible y sincronía con el calendario.
+ * Interacción de <DateField> (SDD-0660 y SDD-0737): escribir dígitos, barras
+ * solas, atajos T/M/Y/H/L, + y −, Ctrl/Cmd + flechas, Alt+↓, pegar, borrar,
+ * fecha imposible y sincronía con el calendario.
  */
 
 function hidden(container: HTMLElement, name: string): HTMLInputElement {
@@ -166,6 +167,49 @@ describe("<DateField> · atajos", () => {
     expect(hidden(container, "paid_at")).toHaveValue("2026-11-18");
   });
 
+  it("M pone el primer día del mes en curso", async () => {
+    const { input, container, user } = setup();
+    await user.type(input, "m");
+    expect(input).toHaveValue("01/11/2026");
+    expect(hidden(container, "paid_at")).toHaveValue("2026-11-01");
+  });
+
+  it("Y pone el primer día del año en curso", async () => {
+    const { input, container, user } = setup();
+    await user.type(input, "Y");
+    expect(input).toHaveValue("01/01/2026");
+    expect(hidden(container, "paid_at")).toHaveValue("2026-01-01");
+  });
+
+  it("H pone el último día del mes en curso", async () => {
+    const { input, container, user } = setup();
+    await user.type(input, "h");
+    expect(input).toHaveValue("30/11/2026");
+    expect(hidden(container, "paid_at")).toHaveValue("2026-11-30");
+  });
+
+  it("L pone el último día del año en curso", async () => {
+    const { input, container, user } = setup();
+    await user.type(input, "L");
+    expect(input).toHaveValue("31/12/2026");
+    expect(hidden(container, "paid_at")).toHaveValue("2026-12-31");
+  });
+
+  it("los atajos de letra respetan min y max", async () => {
+    const { input, user } = setup({ max: "2026-11-18" });
+    await user.type(input, "h");
+    expect(input).toHaveValue("18/11/2026");
+    await user.clear(input);
+    await user.type(input, "y");
+    expect(input).toHaveValue("01/01/2026");
+  });
+
+  it("M no se sale del mínimo", async () => {
+    const { input, user } = setup({ min: "2026-12-01" });
+    await user.type(input, "m");
+    expect(input).toHaveValue("01/12/2026");
+  });
+
   it("+ y − mueven un día, cruzando el mes", async () => {
     const { input, user } = setup({ defaultValue: "2026-11-30" });
     await user.type(input, "+");
@@ -193,10 +237,36 @@ describe("<DateField> · atajos", () => {
     expect(input).toHaveValue("31/02/2026");
   });
 
-  it("+ sin fecha arranca en hoy", async () => {
+  it("con una fecha imposible, Ctrl/Cmd + flechas no la cambian", async () => {
     const { input, user } = setup();
-    await user.type(input, "+");
+    await user.type(input, "31022026");
+    await user.click(input);
+    await user.keyboard("{Control>}{ArrowRight}{/Control}");
+    await user.keyboard("{Control>}{ArrowDown}{/Control}");
+    await user.keyboard("{Meta>}{ArrowLeft}{/Meta}");
+    expect(input).toHaveValue("31/02/2026");
+  });
+
+  it("con el campo vacío, + y − no producen fecha (solo T pone hoy)", async () => {
+    const { input, container, user } = setup();
+    await user.type(input, "+-");
+    expect(input).toHaveValue("");
+    expect(hidden(container, "paid_at")).toHaveValue("");
+    await user.type(input, "t");
     expect(input).toHaveValue("18/11/2026");
+  });
+
+  it("con el campo vacío, Ctrl/Cmd + flechas no producen fecha", async () => {
+    const { input, container, user } = setup();
+    await user.click(input);
+    await user.keyboard("{Control>}{ArrowRight}{/Control}");
+    await user.keyboard("{Control>}{ArrowLeft}{/Control}");
+    await user.keyboard("{Control>}{ArrowUp}{/Control}");
+    await user.keyboard("{Control>}{ArrowDown}{/Control}");
+    await user.keyboard("{Meta>}{ArrowRight}{/Meta}");
+    await user.keyboard("{Meta>}{ArrowDown}{/Meta}");
+    expect(input).toHaveValue("");
+    expect(hidden(container, "paid_at")).toHaveValue("");
   });
 
   it("+ no se sale del máximo", async () => {
@@ -210,6 +280,80 @@ describe("<DateField> · atajos", () => {
     await user.type(input, "+");
     expect(input).toHaveValue("01/2027");
     expect(hidden(container, "paid_at")).toHaveValue("2027-01");
+  });
+
+  it("en meses, T/M/H son el mes en curso y Y/L enero y diciembre del año", async () => {
+    const month = setup({ mode: "month" });
+    await month.user.type(month.input, "t");
+    expect(month.input).toHaveValue("11/2026");
+    await month.user.clear(month.input);
+    await month.user.type(month.input, "m");
+    expect(month.input).toHaveValue("11/2026");
+    await month.user.clear(month.input);
+    await month.user.type(month.input, "h");
+    expect(month.input).toHaveValue("11/2026");
+    await month.user.clear(month.input);
+    await month.user.type(month.input, "y");
+    expect(month.input).toHaveValue("01/2026");
+    await month.user.clear(month.input);
+    await month.user.type(month.input, "l");
+    expect(month.input).toHaveValue("12/2026");
+  });
+
+  it("Ctrl + flecha izquierda/derecha mueve el mes", async () => {
+    const { input, user } = setup({ defaultValue: "2026-11-18" });
+    await user.click(input);
+    await user.keyboard("{Control>}{ArrowRight}{/Control}");
+    expect(input).toHaveValue("18/12/2026");
+    await user.keyboard("{Control>}{ArrowLeft}{/Control}");
+    await user.keyboard("{Control>}{ArrowLeft}{/Control}");
+    expect(input).toHaveValue("18/10/2026");
+  });
+
+  it("Ctrl + flecha arriba/abajo mueve el año", async () => {
+    const { input, container, user } = setup({ defaultValue: "2026-11-18" });
+    await user.click(input);
+    await user.keyboard("{Control>}{ArrowUp}{/Control}");
+    expect(input).toHaveValue("18/11/2027");
+    expect(hidden(container, "paid_at")).toHaveValue("2027-11-18");
+    await user.keyboard("{Control>}{ArrowDown}{/Control}");
+    await user.keyboard("{Control>}{ArrowDown}{/Control}");
+    expect(input).toHaveValue("18/11/2025");
+  });
+
+  it("Cmd (Meta) + flecha también mueve el mes", async () => {
+    const { input, container, user } = setup({ defaultValue: "2026-11-18" });
+    await user.click(input);
+    await user.keyboard("{Meta>}{ArrowRight}{/Meta}");
+    expect(input).toHaveValue("18/12/2026");
+    expect(hidden(container, "paid_at")).toHaveValue("2026-12-18");
+    await user.keyboard("{Meta>}{ArrowLeft}{/Meta}");
+    expect(input).toHaveValue("18/11/2026");
+  });
+
+  it("Ctrl/Cmd + flechas en meses mueven mes y año", async () => {
+    const { input, user } = setup({ mode: "month", defaultValue: "2026-12" });
+    await user.click(input);
+    await user.keyboard("{Control>}{ArrowRight}{/Control}");
+    expect(input).toHaveValue("01/2027");
+    await user.keyboard("{Control>}{ArrowUp}{/Control}");
+    expect(input).toHaveValue("01/2028");
+    await user.keyboard("{Meta>}{ArrowDown}{/Meta}");
+    expect(input).toHaveValue("01/2027");
+  });
+
+  it("Ctrl/Cmd + flechas no pisan una fecha a medio escribir", async () => {
+    const { input, user } = setup();
+    await user.type(input, "18");
+    await user.keyboard("{Control>}{ArrowRight}{/Control}");
+    expect(input).toHaveValue("18");
+  });
+
+  it("Ctrl/Cmd + flechas respetan max", async () => {
+    const { input, user } = setup({ defaultValue: "2026-11-18", max: "2026-11-30" });
+    await user.click(input);
+    await user.keyboard("{Control>}{ArrowRight}{/Control}");
+    expect(input).toHaveValue("30/11/2026");
   });
 });
 
@@ -301,6 +445,21 @@ describe("<DateField> · accesibilidad y control", () => {
     );
     const input = screen.getByLabelText("Fecha");
     expect(input).toHaveAccessibleDescription(/Día en que llegó el pago Formato día, mes y año: dd\/mm\/aaaa/);
+  });
+
+  it("la descripción anuncia los atajos de QuickBooks de día y de mes", () => {
+    render(
+      <>
+        <DateField aria-label="Fecha" />
+        <DateField mode="month" aria-label="Mes" />
+      </>,
+    );
+    expect(screen.getByLabelText("Fecha")).toHaveAccessibleDescription(
+      /T hoy, M primer día del mes, Y primer día del año, H último día del mes, L último día del año.*Control o Comando más flecha/,
+    );
+    expect(screen.getByLabelText("Mes")).toHaveAccessibleDescription(
+      /T este mes, M este mes, Y enero del año, H este mes, L diciembre del año.*Control o Comando más flecha/,
+    );
   });
 
   it("required vacío bloquea el envío", () => {
