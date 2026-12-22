@@ -42,13 +42,14 @@ import { requireModuleView } from "@/lib/studio/rbac-guard";
 export const metadata = { title: "Reportes & Analytics" };
 export const dynamic = "force-dynamic";
 
-type Category = "op" | "com" | "con" | "build" | "mix";
+type Category = "op" | "com" | "con" | "build" | "mix" | "mod";
 
 function asCategory(raw: unknown): Category {
   return raw === "com" ||
     raw === "con" ||
     raw === "build" ||
-    raw === "mix"
+    raw === "mix" ||
+    raw === "mod"
     ? raw
     : "op";
 }
@@ -76,6 +77,18 @@ export default async function ReportesPage({
 
   // Cargar SOLO lo que la categoría activa necesita (las otras categorías ni se
   // consultan → menos round-trips por vista).
+  if (category === "mod") {
+    // SDD-0736: reportes contables con drill-down (páginas propias con filtros
+    // por URL). La central registra la categoría y los enlaces.
+    return (
+      <ReportesClient
+        period={period}
+        category="mod"
+        rep={rep}
+      />
+    );
+  }
+
   if (category === "com") {
     const [byClient, byAgent, repurchase, pipeline] = await Promise.all([
       commercialByClient(supabase),
@@ -108,6 +121,8 @@ export default async function ReportesPage({
         {/* SDD-0574: «Embarques sin facturar» vive en su propia página. */}
         <p style={{ margin: "0 0 var(--s-3)", font: "500 12.5px/1.4 var(--f-sans)", color: "var(--ink-soft)" }}>
           <Link href="/studio/reportes/cobertura-contenedor" className="studio-btn studio-btn-ghost studio-btn-sm">Cobertura por contenedor</Link>{" · "}
+          <Link href="/studio/reportes/pl-contenedor" className="studio-btn studio-btn-ghost studio-btn-sm">P&amp;L por contenedor</Link>{" · "}
+          <Link href="/studio/reportes/aging" className="studio-btn studio-btn-ghost studio-btn-sm">Aging detallado</Link>{" · "}
           ¿Qué falta por facturar?{" "}
           <Link href="/studio/reportes/embarques-sin-facturar" style={{ color: "var(--accion-text)", fontWeight: 600 }}>
             Ver embarques sin facturar →
