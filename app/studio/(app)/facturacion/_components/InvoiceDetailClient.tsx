@@ -22,6 +22,7 @@ import { Icon } from "@/app/studio/_components/icons";
 import { ActionButton } from "@/app/studio/_components/ui/ActionButton";
 import { Aviso } from "@/app/studio/_components/ui/Aviso";
 import { ConfirmDialog } from "@/app/studio/_components/ui/ConfirmDialog";
+import { DateField } from "@/app/studio/_components/ui/DateField";
 import { NumericInput } from "@/app/studio/_components/ui/NumericInput";
 import { useToast } from "@/app/studio/_components/ui/ToastProvider";
 import { CobroManualRecovery, useCobroManual, type AccionesCobroManual } from "@/lib/studio/collections/CobroManualRecovery";
@@ -408,12 +409,14 @@ function PaymentModal({
   );
   const [method, setMethod] = useState<PaymentMethod>("transferencia");
   const [receivedAt, setReceivedAt] = useState<string>(today);
+  const [receivedAtValid, setReceivedAtValid] = useState(true);
   const [reference, setReference] = useState<string>("");
 
   const amt = Number(amount) || 0;
   const noCashAccounts = cashAccounts.length === 0;
   const valid = cobro.estado?.fase === "nueva" &&
-    amt > 0 && amt <= balance + 1e-6 && !!cashAccountId && !noCashAccounts;
+    amt > 0 && amt <= balance + 1e-6 && !!cashAccountId && !noCashAccounts &&
+    !!receivedAt && receivedAtValid;
 
   const panelRef = useRef<HTMLDivElement>(null);
   useDialogA11y(panelRef, { onClose, pending: false });
@@ -575,12 +578,12 @@ function PaymentModal({
             <label className="studio-label" htmlFor="pay-date">
               Fecha
             </label>
-            <input
+            <DateField
               id="pay-date"
-              type="date"
-              className="studio-input studio-input-mono"
               value={receivedAt}
-              onChange={(e) => setReceivedAt(e.target.value)}
+              onChange={setReceivedAt}
+              onValidityChange={setReceivedAtValid}
+              required
             />
           </div>
         </div>
@@ -615,6 +618,7 @@ function PaymentModal({
             idleIcon={Icon.check(14)}
             disabled={!valid}
             onAction={async () => {
+              if (!receivedAt || !receivedAtValid) return { error: "Revisa la fecha del cobro." };
               const r = await cobro.confirmar({
                 monto: String(amt), unidad: original ? "original" : "USD", cuenta: cashAccountId,
                 metodo: method, fecha: receivedAt, referencia: reference.trim() || null, notas: null,
