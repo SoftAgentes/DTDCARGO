@@ -1,5 +1,5 @@
 /**
- * SDD-0733 · concurrencia del correlativo de cotización/estimado.
+ * SDD-0733 · concurrencia del correlativo de presupuesto/estimado.
  *
  * createQuote pide next_estimate_code y luego inserta; ante 23505 por un alta
  * concurrente con el mismo quote_code reintenta con el siguiente correlativo

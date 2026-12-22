@@ -252,7 +252,7 @@ describe("SDD-0733 · migración 0603", () => {
   it("usa el mapa aprobado por tipo, sin año, tras los históricos y sin contar demos", async () => {
     const db = await base();
     try {
-      // Cotización: continúa tras Q-2026-0001 y EST-2026-0002 (dos series históricas).
+      // Presupuesto: continúa tras Q-2026-0001 y EST-2026-0002 (dos series históricas).
       await as(db, NO_ADMIN);
       expect(await next(db, "next_quote_code", T1)).toBe("PR-0003");
       expect(await next(db, "next_estimate_code", T1)).toBe("PR-0003");

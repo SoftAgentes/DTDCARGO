@@ -5,7 +5,7 @@
 -- ceros configurables por empresa, con correlativo independiente por tipo y
 -- por tenant y SIN año en el código visible. Mapa aprobado por Sam el
 -- 2026-12-21 (DTD-AGT-010):
---   quote            (cotización/presupuesto) → PR
+--   quote            (presupuesto)            → PR
 --   sales_order      (orden de venta)         → OR
 --   dispatch_order   (orden de despacho)      → OD
 --   invoice          (nota de entrega)        → NT

@@ -4,7 +4,7 @@
  * Cada tipo de documento tiene su sigla (prefijo) y relleno configurables por
  * empresa. Los valores por defecto son el mapa aprobado por Sam el 2026-12-21
  * (DTD-AGT-010), sin año en el código:
- *   PR cotización/presupuesto · OR orden de venta · OD orden de despacho
+ *   PR presupuesto · OR orden de venta · OD orden de despacho
  *   FA factura (pendiente de implementación) · NT nota de entrega
  *   OC orden de compra · NC nota de crédito (pendiente) · ND nota de débito
  *   (pendiente) · RC recibo de cobro · OP orden de pago.
@@ -55,7 +55,7 @@ export const DEFAULT_DOCUMENT_NUMBERING: Record<
 export const DOCUMENT_NUMBERING_CATALOG: DocumentNumberingCatalogItem[] = [
   {
     type: "quote",
-    label: "Cotizaciones y presupuestos",
+    label: "Presupuestos",
     source: "next_estimate_code()",
     defaultConfig: DEFAULT_DOCUMENT_NUMBERING.quote,
   },

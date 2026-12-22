@@ -129,7 +129,7 @@ export async function createQuote(
   let quote_code = "";
   let error: { message?: string; code?: string } | null = null;
   for (let intento = 0; intento < 3; intento += 1) {
-    // Código del estimado/cotización (SDD-0061 Fase C; SDD-0733: sigla
+    // Código del estimado/presupuesto (SDD-0061 Fase C; SDD-0733: sigla
     // configurable, por defecto PR-NNNN, sin año). La columna sigue siendo
     // `quote_code` (sin DDL).
     const { data: codeData, error: codeErr } = await supabase.rpc(
