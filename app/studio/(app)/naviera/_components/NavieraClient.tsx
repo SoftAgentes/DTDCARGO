@@ -97,6 +97,7 @@ export function NavieraClient({
   plansByConsolidation,
   trackingPlansByConsolidation,
   nombresOcultos = false,
+  openNew = false,
 }: {
   sailings: Sailing[];
   bookings: Booking[];
@@ -119,13 +120,26 @@ export function NavieraClient({
    * asignar, donde lo que escribiera se ignoraría.
    */
   nombresOcultos?: boolean;
+  /** SDD-0735: `?nuevo=1` del menú + abre «Nuevo contenedor». */
+  openNew?: boolean;
 }) {
+  const router = useRouter();
   const [tab, setTab] = useState<Tab>("consolidation");
   const [showNewSailing, setShowNewSailing] = useState(false);
   const [editSailing, setEditSailing] = useState<Sailing | null>(null);
   const [showNewBooking, setShowNewBooking] = useState(false);
   const [editBooking, setEditBooking] = useState<Booking | null>(null);
-  const [showNewConsolidation, setShowNewConsolidation] = useState(false);
+  const [showNewConsolidation, setShowNewConsolidation] = useState(openNew);
+  const cerrarNuevoConsolidado = () => {
+    setShowNewConsolidation(false);
+    if (openNew && typeof window !== "undefined") {
+      const url = new URL(window.location.href);
+      if (url.searchParams.has("nuevo")) {
+        url.searchParams.delete("nuevo");
+        router.replace(`${url.pathname}${url.search ? url.search : ""}`);
+      }
+    }
+  };
   const [assignTo, setAssignTo] = useState<ConsolidationDetail | null>(null);
 
   return (
@@ -319,7 +333,7 @@ export function NavieraClient({
           containerTypes={containerTypes}
           bookings={bookings}
           sailings={sailings}
-          onClose={() => setShowNewConsolidation(false)}
+          onClose={cerrarNuevoConsolidado}
         />
       )}
       {assignTo && (

@@ -53,6 +53,8 @@ export default async function GastosPage({
   const month = asString(rawParams.month);
   const search = asString(rawParams.q);
   const openShipmentId = asString(rawParams.new_expense);
+  // SDD-0735: deep link del menú + («Nuevo gasto») sin embarque prefijado.
+  const openNew = rawParams.nuevo === "1";
 
   const supabase = await createClient();
 
@@ -141,6 +143,7 @@ export default async function GastosPage({
         fxPrefill={fxPrefill}
         activeAlerts={activeAlerts}
         openShipmentId={openShipmentId}
+        openNew={openNew}
         attachmentsPilotEnabled={attachmentsPilotState().enabled}
         attachmentOwnerKey={userId && ut?.tenant_id ? `${ut.tenant_id}:${userId}` : undefined}
         canVoidExpense={canSpecial(ut?.role, "void_expense")}

@@ -52,6 +52,8 @@ interface Props {
   activeAlerts: ActiveAlertRow[];
   /** Si viene (desde el vínculo de Almacén CN), abre el drawer prefilled. */
   openShipmentId?: string;
+  /** SDD-0735: `?nuevo=1` abre el alta sin embarque prefijado. */
+  openNew?: boolean;
   attachmentsPilotEnabled: boolean;
   attachmentOwnerKey?: string;
   canVoidExpense: boolean;
@@ -73,6 +75,7 @@ export function GastosClient({
   fxPrefill,
   activeAlerts,
   openShipmentId,
+  openNew = false,
   attachmentsPilotEnabled,
   attachmentOwnerKey,
   canVoidExpense,
@@ -115,16 +118,19 @@ export function GastosClient({
   const [drawer, setDrawer] = useState<DrawerState>(() =>
     openShipmentId
       ? { mode: "create", forceScope: "shipment", shipmentId: openShipmentId }
-      : null,
+      : openNew
+        ? { mode: "create" }
+        : null,
   );
   const searchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Cierra el drawer y limpia el param de entrada (?new_expense) si vino.
   const closeDrawer = () => {
     setDrawer(null);
-    if (params.get("new_expense")) {
+    if (params.get("new_expense") || params.get("nuevo")) {
       const sp = new URLSearchParams(params.toString());
       sp.delete("new_expense");
+      sp.delete("nuevo");
       const qs = sp.toString();
       router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
     }
@@ -176,6 +182,7 @@ export function GastosClient({
       );
       const sp = new URLSearchParams(params.toString());
       sp.delete("new_expense");
+      sp.delete("nuevo");
       sp.set("highlight", info.code);
       sp.set("scope", info.scope);
       sp.set("hl-tone", wasEdit ? "success" : "warm");

@@ -71,7 +71,8 @@ export function FacturacionClient({
   const router = useRouter();
   const params = useSearchParams();
   const [isPending, startTransition] = useTransition();
-  const [showCreate, setShowCreate] = useState(false);
+  // SDD-0735: `?nuevo=1` (deep link del menú +) abre el alta existente.
+  const [showCreate, setShowCreate] = useState(() => params.get("nuevo") === "1");
 
   const [q, setQ] = useState(params.get("q") ?? "");
   const paramsKey = params.toString();
@@ -79,7 +80,17 @@ export function FacturacionClient({
   if (filtersKey !== paramsKey) {
     setFiltersKey(paramsKey);
     setQ(params.get("q") ?? "");
+    if (params.get("nuevo") === "1") setShowCreate(true);
   }
+  const cerrarCrear = () => {
+    setShowCreate(false);
+    if (params.get("nuevo")) {
+      const s = new URLSearchParams(params.toString());
+      s.delete("nuevo");
+      const qs = s.toString();
+      router.replace(qs ? `/studio/facturacion?${qs}` : "/studio/facturacion");
+    }
+  };
   const activeTab = (params.get("tab") as InvoiceTab) ?? "all";
   // Una factura vencida sin tasa también requiere cobro, aunque no sume.
   const hayVencido =
@@ -294,7 +305,7 @@ export function FacturacionClient({
           fiscalModuleEnabled={fiscalModuleEnabled}
           defaultIvaMode={defaultIvaMode}
           ivaRateGeneral={ivaRateGeneral}
-          onClose={() => setShowCreate(false)}
+          onClose={cerrarCrear}
         />
       )}
     </div>

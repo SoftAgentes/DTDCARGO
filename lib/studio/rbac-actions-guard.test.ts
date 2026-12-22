@@ -180,6 +180,16 @@ const EXCEPCIONES: Lista = {
   "_actions/apariencia-actions.ts::guardarAparienciaAction":
     "SDD-0714: cada usuario guarda SU vista y SU tema en su propio `user_metadata.studio_apariencia`. El candado es la sesión: `auth.getUser()` válido antes de `auth.updateUser`, que solo escribe el usuario del JWT. `parseAparienciaGuardada` acepta solo valores del catálogo y descarta campos de más. No toca tablas, datos de negocio ni otros usuarios, y nada decide acceso con esa clave.",
 
+  // SDD-0735 — Personalización del menú de acciones rápidas (fase 1). No es un
+  // módulo ni muta datos de negocio: cada persona elige qué botones ve y qué
+  // pantallas marca como favoritas en SU propio `user_metadata.studio_shortcuts`.
+  // El candado es la sesión (`auth.getUser()` válido antes de `auth.updateUser`,
+  // que solo escribe el usuario del JWT). `validarPreferenciasAccionesRapidas`
+  // exige forma exacta e ids del catálogo; nada decide acceso con esa clave: el
+  // menú se filtra siempre en servidor con `getStudioAccess`.
+  "_actions/acciones-rapidas-actions.ts::guardarAccionesRapidasAction":
+    "SDD-0735: cada usuario guarda SU selección/orden de botones y SUS pantallas favoritas en su propio `user_metadata.studio_shortcuts`. El candado es la sesión (`auth.getUser()` antes de `auth.updateUser`, que solo escribe el usuario del JWT); la validación estricta contra el catálogo rechaza ids desconocidos y campos de más. No toca tablas, datos de negocio ni otros usuarios, y nada decide acceso con esa clave.",
+
   "naviera/tracking-plan-actions.ts::saveConsolidationTrackingPlan":
     "SDD-0721: Sam decidió que cualquier empleado activo edita el plan, no solo quien tiene edición de Naviera. `getStudioAccess` precede el primer acceso a datos y la acción exige rol, tenant y usuario antes de consultar el contenedor de ese tenant. La prueba `naviera/__tests__/tracking-plan-actions.test.ts` comprueba el rechazo sin membresía activa y el acceso de los siete roles; no se restringe por la matriz de módulos.",
 
@@ -297,13 +307,15 @@ describe("RBAC anti-drift · por acción (SDD-0085 · SDD-0500)", () => {
   // seguimiento manual editable por cualquier empleado activo.
   // SDD-0727 suma `inventario/catalogo/actions.ts` (94 → 95, exactos 61 → 62): la ficha
   // completa del catálogo en Inventario, con el mismo gate de edición de Facturación.
-  it("la superficie escaneada es la esperada (95 archivos, no sólo los `actions.ts`)", () => {
+  // SDD-0735 suma `_actions/acciones-rapidas-actions.ts` (95 → 96, con prefijo 33 → 34):
+  // la personalización del menú de acciones rápidas en el metadata propio (EXCEPCIONES).
+  it("la superficie escaneada es la esperada (96 archivos, no sólo los `actions.ts`)", () => {
     const exactos = archivos.filter((f) => f.endsWith(`${"/"}actions.ts`) || f.endsWith("\\actions.ts"));
     const conPrefijo = archivos.length - exactos.length;
     expect({ total: archivos.length, exactos: exactos.length, conPrefijo }).toEqual({
-      total: 95,
+      total: 96,
       exactos: 62,
-      conPrefijo: 33,
+      conPrefijo: 34,
     });
   });
 
@@ -496,6 +508,8 @@ describe("RBAC anti-drift · por acción (SDD-0085 · SDD-0500)", () => {
   // comercial (Sam, 2026-11-23). Las tres van por RPC de la 0572 (security definer) que repiten rol y tenant.
   // SDD-0714 sumó `_actions/apariencia-actions.ts::guardarAparienciaAction` (505 → 506), en EXCEPCIONES:
   // la sesión válida es su candado antes de `updateUser` (ver su entrada).
+  // SDD-0735 sumó `_actions/acciones-rapidas-actions.ts::guardarAccionesRapidasAction` (536 → 537), en
+  // EXCEPCIONES: misma naturaleza propia que la apariencia (ver su entrada).
   // SDD-0688: `tracking/[id]/datos-lectura-actions.ts::leerDatosEnvio` (506 → 507).
   // El analizador reconoce moduleViewDenial/moduleEditGate antes del primer SELECT,
   // sin escrituras; no requiere una entrada en EXCEPCIONES ni en DEUDA.
@@ -523,7 +537,8 @@ describe("RBAC anti-drift · por acción (SDD-0085 · SDD-0500)", () => {
     // `moduleEditDenial(supabase, "admin")` antes de leer/escribir y además exige
     // `getStudioAccess(...).role === "admin"`; la RPC 0601 revalida admin activo
     // del tenant y audita el cambio en la misma transacción.
-    expect(reportes.length).toBe(536);
+    // SDD-0735. Guardar la personalización del menú de acciones rápidas (537).
+    expect(reportes.length).toBe(537);
   });
 
   it("el tamaño de las dos listas está congelado", () => {
@@ -544,7 +559,9 @@ describe("RBAC anti-drift · por acción (SDD-0085 · SDD-0500)", () => {
     // válida; no hay módulo que gatear. Defendida en la PR #802 y en su entrada.
     // SDD-0071 §15. Dos lecturas por RPC en Tesorería (27 → 29).
     // SDD-0721: el plan manual usa membresía activa, no la matriz de Naviera (29 → 30).
-    }).toEqual({ excepciones: 30, deuda: 0 });
+    // SDD-0735: EXCEPCIONES 30 → 31. `guardarAccionesRapidasAction` escribe solo el metadata propio
+    // con sesión válida; no hay módulo que gatear. Defendida en su entrada y en la SDD-0735.
+    }).toEqual({ excepciones: 31, deuda: 0 });
   });
 
   it("las tres acciones de catálogo pasan por el permiso de edición de Facturación", () => {
