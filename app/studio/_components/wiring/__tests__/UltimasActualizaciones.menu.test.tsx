@@ -1,0 +1,135 @@
+/**
+ * SDD-0738 · clic en «Últimas actualizaciones» del menú del usuario:
+ * abre el ProfileModal directamente en esa pestaña, con su panel ARIA.
+ */
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { leerActualizaciones } from "@/lib/studio/actualizaciones/registro";
+
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/studio/dashboard",
+  useSearchParams: () => new URLSearchParams(),
+  useRouter: () => ({ push: vi.fn(), refresh: vi.fn(), replace: vi.fn() }),
+}));
+vi.mock("@/app/studio/(app)/actions", () => ({ signOut: vi.fn() }));
+vi.mock("@/app/studio/(app)/_actions/apariencia-actions", () => ({
+  guardarAparienciaAction: vi.fn(async () => ({ ok: true })),
+}));
+vi.mock("@/app/studio/(app)/_actions/acciones-rapidas-actions", () => ({
+  guardarAccionesRapidasAction: vi.fn(async () => ({ ok: true })),
+}));
+vi.mock("@/app/studio/(app)/usuarios/actions", () => ({
+  getMyDiscordUserIdAction: vi.fn(async () => ({ disponible: false, discordUserId: null })),
+  saveMyDiscordUserIdAction: vi.fn(async () => ({ ok: true, discordUserId: null })),
+  linkTelegramAccountAction: vi.fn(async () => ({ ok: false })),
+  unlinkTelegramAccountAction: vi.fn(async () => ({ ok: false })),
+  updateMyPreferencesAction: vi.fn(async () => ({})),
+  updateMyProfileAction: vi.fn(async () => ({})),
+}));
+vi.mock("@/lib/db/client", () => ({
+  createClient: vi.fn(() => {
+    throw new Error("no se usa en esta prueba");
+  }),
+}));
+vi.mock("@/app/studio/_components/wiring/GlobalSearchModal", () => ({
+  GlobalSearchModal: () => null,
+}));
+vi.mock("@/app/studio/(app)/_components/NotificationBell", () => ({
+  NotificationBell: () => null,
+}));
+vi.mock("@/app/studio/_components/acciones-rapidas/AccionesRapidasMenu", () => ({
+  AccionesRapidasMenu: () => null,
+}));
+vi.mock("../ShortcutsModal", () => ({ ShortcutsModal: () => null }));
+vi.mock("../GenerateBLModal", () => ({ GenerateBLModal: () => null }));
+vi.mock("../OAuthFlowModal", () => ({ OAuthFlowModal: () => null }));
+vi.mock("../../bug-reporter/BugReportModal", () => ({ BugReportModal: () => null }));
+
+import { StudioTopbar } from "@/app/studio/(app)/_components/StudioTopbar";
+import { ToastProvider } from "../../ui/ToastProvider";
+import { WiringProvider } from "../WiringProvider";
+
+afterEach(cleanup);
+
+const profileInitial = {
+  email: "ana@example.test",
+  firstName: "Ana",
+  lastName: "Prueba",
+  phone: null,
+  locale: "es-VE",
+  timezone: "America/Caracas",
+  operatingLat: null,
+  operatingLng: null,
+  telegramChatId: null,
+  telegramUsername: null,
+  telegramBotUsername: null,
+  actualizaciones: leerActualizaciones(),
+};
+
+function pintar() {
+  return render(
+    <ToastProvider>
+      <WiringProvider profileInitial={profileInitial} buildSha={null}>
+        <StudioTopbar
+          userEmail="ana@example.test"
+          displayName="Ana Prueba"
+          roleLabel="Administrador"
+          userId="u-ficticio"
+          initialNotifications={[]}
+        />
+      </WiringProvider>
+    </ToastProvider>,
+  );
+}
+
+describe("menú del usuario · Últimas actualizaciones", () => {
+  it("al hacer clic abre Mi perfil en la pestaña correcta con su tabpanel", () => {
+    pintar();
+    fireEvent.click(screen.getByRole("button", { name: "Menú de usuario" }));
+    const menu = screen.getByRole("dialog", { name: "Menú de usuario" });
+    fireEvent.click(
+      within(menu).getByRole("button", { name: "Últimas actualizaciones" }),
+    );
+
+    const perfil = screen.getByRole("dialog", { name: "Mi perfil" });
+    const pestana = within(perfil).getByRole("tab", {
+      name: "Últimas actualizaciones",
+    });
+    expect(pestana.getAttribute("aria-selected")).toBe("true");
+    expect(pestana.getAttribute("aria-controls")).toBeTruthy();
+
+    const panel = within(perfil).getByRole("tabpanel", {
+      name: "Últimas actualizaciones",
+    });
+    expect(panel.getAttribute("id")).toBe(pestana.getAttribute("aria-controls"));
+    expect(panel.getAttribute("aria-labelledby")).toBe(pestana.getAttribute("id"));
+    expect(within(panel).getByText("v2026.12.22.1")).toBeTruthy();
+    expect(
+      within(panel).getByText("Últimas actualizaciones en tu perfil"),
+    ).toBeTruthy();
+  });
+
+  it("cada pestaña declara su panel y solo la activa queda en el orden de tabulación", () => {
+    pintar();
+    fireEvent.click(screen.getByRole("button", { name: "Menú de usuario" }));
+    fireEvent.click(
+      within(screen.getByRole("dialog", { name: "Menú de usuario" })).getByRole(
+        "button",
+        { name: "Últimas actualizaciones" },
+      ),
+    );
+
+    const perfil = screen.getByRole("dialog", { name: "Mi perfil" });
+    const pestanas = within(perfil).getAllByRole("tab");
+    expect(pestanas.map((p) => p.textContent)).toEqual([
+      "Datos personales",
+      "Contraseña",
+      "Preferencias",
+      "Últimas actualizaciones",
+    ]);
+    for (const p of pestanas) {
+      expect(p.getAttribute("aria-controls")).toBeTruthy();
+      expect(p.getAttribute("tabindex")).toBe(p.getAttribute("aria-selected") === "true" ? "0" : "-1");
+    }
+  });
+});

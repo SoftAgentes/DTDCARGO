@@ -6,7 +6,7 @@
 - Rama: `codex/versionado-diario-actualizaciones` (desde `origin/main` 56d569f0d)
 - SDD: `docs/specs/0738-versionado-diario-actualizaciones/spec.md`
 - PR: https://github.com/SoftAgentes/DTDCARGO/pull/933 (base main, sin fusionar)
-- Commit inicial: `e806bf556` feat(studio): SDD-0738 versionado diario y últimas actualizaciones
+- Commits: `e806bf556` feat(studio): SDD-0738 versionado diario y últimas actualizaciones · `519eba6f2` docs(studio): SDD-0738 registrar PR 933 en la entrada diaria · merge de `origin/main` a8a66a865 + correcciones de la revisión independiente (último SHA en la rama)
 - Versión diaria de esta tarea: `2026.12.22.1` en `docs/actualizaciones/2026-12-22.json`
 - Estado: implementado y validado localmente; PR abierta sin fusionar
 
@@ -54,13 +54,30 @@ español venezolano neutro y con enlaces a la pantalla y a la PR.
 6. Corre `pnpm test lib/studio/actualizaciones` (verifica formato y que el
    registro coincida con `docs/actualizaciones/`).
 
+## Correcciones de la revisión independiente (2026-12-22)
+
+- Merge de `origin/main` a8a66a865 (SDD-0735 del botón +): sin conflictos, con
+  `docs/specs/README.md` regenerado por `pnpm docs:index` (716 specs, incluye
+  0735; 22 huecos, entre ellos los números 0734-0737 no usados).
+- `lib/studio/actualizaciones/parse.ts`: el nombre del archivo debe ser
+  exactamente `AAAA-MM-DD.json`; los enlaces internos se normalizan
+  (`\` → `/`) y se rechaza doble barra al inicio (`/\host`, `\/host`, `//host`).
+- `ProfileModal`: pestañas con `aria-controls`, `id`, tab stop único y teclado
+  (flechas/Home/End); el contenido activo es `role="tabpanel"` con
+  `aria-labelledby`.
+- Prueba nueva de clic en «Últimas actualizaciones» del menú del usuario con
+  `WiringProvider` + `StudioTopbar` reales, más pruebas de nombre de archivo y
+  normalización de enlaces.
+
 ## Evidencia de validación
 
-- `pnpm exec vitest run lib/studio/actualizaciones/__tests__/actualizaciones.test.ts app/studio/_components/wiring/__tests__/UltimasActualizaciones.test.tsx` → PASÓ (20/20).
+- Pruebas nuevas (3 archivos: `actualizaciones.test.ts`,
+  `UltimasActualizaciones.test.tsx`, `UltimasActualizaciones.menu.test.tsx`) →
+  PASÓ (24/24).
 - Pruebas de contrato/chrome relacionadas (9 archivos, 94/94) → PASÓ.
 - `pnpm exec eslint <archivos tocados>` → PASÓ (exit 0).
 - `pnpm typecheck` → PASÓ.
-- `pnpm docs:index` / `pnpm docs:check` → PASÓ (se completa abajo con la corrida final).
+- `pnpm docs:index` / `pnpm docs:check` → PASÓ (716 specs).
 - `pnpm sdd:check` → PASÓ.
 - No se ejecutó `pnpm verify` completo (fuera del encargo).
 

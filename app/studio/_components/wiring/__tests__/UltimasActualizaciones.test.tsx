@@ -156,8 +156,13 @@ describe("sección en Mi perfil", () => {
 
     const pestana = screen.getByRole("tab", { name: "Últimas actualizaciones" });
     expect(pestana.getAttribute("aria-selected")).toBe("false");
+    expect(pestana.getAttribute("aria-controls")).toBeTruthy();
     fireEvent.click(pestana);
     expect(pestana.getAttribute("aria-selected")).toBe("true");
+    const panel = screen.getByRole("tabpanel", {
+      name: "Últimas actualizaciones",
+    });
+    expect(panel.getAttribute("aria-labelledby")).toBe(pestana.getAttribute("id"));
     expect(screen.getByText("v2026.12.22.1")).toBeTruthy();
     expect(screen.getByText("Últimas actualizaciones en tu perfil")).toBeTruthy();
   });

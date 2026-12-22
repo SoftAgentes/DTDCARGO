@@ -102,6 +102,24 @@ describe("parseo del archivo diario de actualizaciones", () => {
     expect(errores.join(" ")).toContain("2026-12-21");
   });
 
+  it("exige que el nombre del archivo sea exactamente AAAA-MM-DD.json", () => {
+    for (const archivo of [
+      "actualizaciones.json",
+      "2026-12-22-copia.json",
+      "2026-12-22.md",
+      "22-12-2026.json",
+      "2026-12-22.JSON",
+      "docs/2026-12-22.json",
+      "2026-12-22.json.bak",
+    ]) {
+      const res = parsearDiaActualizaciones(diaValido(), archivo);
+      expect(res.dia, archivo).toBeNull();
+      expect(res.errores.join(" "), archivo).toContain(
+        "exactamente el formato AAAA-MM-DD.json",
+      );
+    }
+  });
+
   it("rechaza versión mal formada, de otro día o repetida", () => {
     const conVersion = (version: string) => {
       const base = diaValido();
@@ -175,6 +193,34 @@ describe("parseo del archivo diario de actualizaciones", () => {
     );
   });
 
+  it("normaliza las barras invertidas y rechaza doble barra al inicio", () => {
+    const parsearEnlace = (enlace: string) => {
+      const base = diaValido();
+      const versiones = base.versiones as Array<Record<string, unknown>>;
+      const cambios = versiones[0].cambios as Array<Record<string, unknown>>;
+      cambios[0].enlace = enlace;
+      return parsearDiaActualizaciones(base, "2026-12-22.json");
+    };
+
+    for (const enlace of [
+      String.raw`/\host`,
+      String.raw`\/host`,
+      String.raw`\\host`,
+      "//host",
+      String.raw`/\host/ruta`,
+    ]) {
+      const res = parsearEnlace(enlace);
+      expect(res.dia, enlace).toBeNull();
+      expect(res.errores.join(" "), enlace).toContain("ruta interna");
+    }
+
+    const normalizado = parsearEnlace(String.raw`/studio\clientes?filtro=1`);
+    expect(normalizado.errores).toEqual([]);
+    expect(normalizado.dia?.versiones[0].cambios[0].enlace).toBe(
+      "/studio/clientes?filtro=1",
+    );
+  });
+
   it("descarta archivos inválidos y fechas repetidas sin perder los válidos", () => {
     const otroDia = {
       fecha: "2026-12-21",
@@ -199,7 +245,7 @@ describe("parseo del archivo diario de actualizaciones", () => {
       { archivo: "2026-12-22.json", datos: diaValido() },
       { archivo: "2026-12-21.json", datos: otroDia },
       { archivo: "roto.json", datos: { fecha: "nope" } },
-      { archivo: "repetido.json", datos: diaValido() },
+      { archivo: "2026-12-22.json", datos: diaValido() },
     ]);
     expect(res.dias.map((d) => d.fecha)).toEqual(["2026-12-22", "2026-12-21"]);
     expect(res.errores.length).toBeGreaterThanOrEqual(2);

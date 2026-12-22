@@ -3,10 +3,12 @@
  *
  * Reglas:
  *  - `fecha` es una fecha real `AAAA-MM-DD` y coincide con el nombre del archivo.
+ *  - El nombre del archivo debe ser exactamente `AAAA-MM-DD.json`.
  *  - Cada `version` es `AAAA.MM.DD.N` con la fecha del día y N entero positivo;
  *    no se repite dentro del archivo.
  *  - Cada cambio tiene título, descripción, módulo y un tipo del catálogo.
- *  - `enlace` solo acepta rutas internas (`/algo`), nunca `//host` ni URLs.
+ *  - `enlace` solo acepta rutas internas (`/algo`), normalizadas para que no
+ *    quede doble barra al inicio (ni `/\host`, que el navegador vuelve `//host`).
  *  - `pr` solo acepta `https://github.com/SoftAgentes/DTDCARGO/pull/<número>`.
  *
  * Un archivo inválido no tumba la vista: se ignora y se reporta el error.
@@ -23,8 +25,20 @@ import {
 
 const RE_FECHA = /^(\d{4})-(\d{2})-(\d{2})$/;
 const RE_ARCHIVO_FECHA = /^(\d{4}-\d{2}-\d{2})\.json$/;
-const RE_ENLACE_INTERNO = /^\/(?!\/)[^\s]*$/;
 const RE_PR = /^https:\/\/github\.com\/SoftAgentes\/DTDCARGO\/pull\/(\d+)$/;
+
+/**
+ * Normaliza un enlace interno y devuelve `null` si no es seguro.
+ * En URLs http(s) el navegador trata `\` como `/`: `/\host` termina siendo
+ * `//host` (otro origen). Por eso se convierten las barras invertidas y se
+ * rechaza cualquier resultado con doble barra al inicio.
+ */
+function normalizarEnlaceInterno(valor: string): string | null {
+  if (/\s/.test(valor)) return null;
+  const normalizado = valor.replaceAll("\\", "/");
+  if (!normalizado.startsWith("/") || normalizado.startsWith("//")) return null;
+  return normalizado;
+}
 
 function esObjeto(valor: unknown): valor is Record<string, unknown> {
   return typeof valor === "object" && valor !== null && !Array.isArray(valor);
@@ -66,7 +80,7 @@ export interface ResultadoParseoDia {
  */
 export function parsearDiaActualizaciones(
   datos: unknown,
-  archivo = "actualizaciones",
+  archivo: string,
 ): ResultadoParseoDia {
   const errores: string[] = [];
 
@@ -81,7 +95,11 @@ export function parsearDiaActualizaciones(
   }
 
   const nombreFecha = RE_ARCHIVO_FECHA.exec(archivo)?.[1];
-  if (nombreFecha && nombreFecha !== fecha) {
+  if (!nombreFecha) {
+    errores.push(
+      `${archivo}: el nombre del archivo debe tener exactamente el formato AAAA-MM-DD.json.`,
+    );
+  } else if (nombreFecha !== fecha) {
     errores.push(
       `${archivo}: el nombre del archivo dice ${nombreFecha} pero "fecha" dice ${fecha}.`,
     );
@@ -153,15 +171,17 @@ export function parsearDiaActualizaciones(
 
       let enlace: string | null = null;
       if (cambioRaw.enlace !== undefined && cambioRaw.enlace !== null) {
-        if (
-          typeof cambioRaw.enlace !== "string" ||
-          !RE_ENLACE_INTERNO.test(cambioRaw.enlace)
-        ) {
+        if (typeof cambioRaw.enlace !== "string") {
           errores.push(
             `${archivo}: ${rutaCambio}.enlace debe ser una ruta interna del Studio (empieza con /) o null.`,
           );
         } else {
-          enlace = cambioRaw.enlace;
+          enlace = normalizarEnlaceInterno(cambioRaw.enlace);
+          if (enlace === null) {
+            errores.push(
+              `${archivo}: ${rutaCambio}.enlace debe ser una ruta interna del Studio sin doble barra al inicio o null.`,
+            );
+          }
         }
       }
 

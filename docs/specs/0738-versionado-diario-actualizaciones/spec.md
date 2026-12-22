@@ -52,9 +52,12 @@ y a la PR cuando aplique.
 - **Tipos:** `nueva-funcionalidad` (Nueva funcionalidad), `mejora` (Mejora) y
   `correccion` (Corrección).
 - **Validación** (`lib/studio/actualizaciones/parse.ts`): fecha real
-  `AAAA-MM-DD` igual al nombre del archivo; versión con la fecha del día y sin
-  repetirse; título, descripción y módulo no vacíos; tipo del catálogo; enlace
-  solo ruta interna (`/…`, nunca `//host` ni URL externa) o `null`; PR solo
+  `AAAA-MM-DD`; el nombre del archivo debe ser exactamente `AAAA-MM-DD.json`
+  (con esa fecha); versión con la fecha del día y sin repetirse; título,
+  descripción y módulo no vacíos; tipo del catálogo; enlace solo ruta interna
+  (`/…`, nunca `//host` ni URL externa) o `null`, normalizando las barras
+  invertidas (`\` → `/`) y rechazando cualquier resultado con doble barra al
+  inicio (`/\host` no pasa porque el navegador lo vuelve `//host`); PR solo
   `https://github.com/SoftAgentes/DTDCARGO/pull/<número>` o `null`. Un archivo
   inválido se ignora con aviso en consola sin tumbar la vista.
 - **Registro:** `lib/studio/actualizaciones/registro.ts` importa cada JSON
@@ -103,6 +106,21 @@ y versión diaria). No se inventan cambios de días anteriores.
 
 PR de la implementación: https://github.com/SoftAgentes/DTDCARGO/pull/933
 
+## Correcciones de la revisión independiente
+
+- Se incorporó `origin/main` (merge con SDD-0735 del botón + de acciones
+  rápidas) y se regeneró `docs/specs/README.md` con `pnpm docs:index`: quedan
+  las 716 specs vigentes, incluida la 0735.
+- `parse.ts`: el nombre del archivo debe ser exactamente `AAAA-MM-DD.json` (se
+  rechaza cualquier otro nombre o extensión) y los enlaces internos se
+  normalizan convirtiendo `\` en `/` y rechazando doble barra al inicio
+  (`//host`, `/\host`, `\/host`, etc.). Pruebas nuevas para ambos casos.
+- `ProfileModal`: las pestañas ahora tienen `aria-controls`, `id`, un solo tab
+  stop y navegación con flechas/Home/End; el contenido activo es
+  `role="tabpanel"` con `aria-labelledby`. Se agregó la prueba de clic en
+  «Últimas actualizaciones» del menú del usuario que abre el `ProfileModal` en
+  esa pestaña.
+
 ## Datos y privacidad
 
 - No se leen ni escriben filas de negocio ni datos personales. La vista usa
@@ -123,6 +141,7 @@ PR de la implementación: https://github.com/SoftAgentes/DTDCARGO/pull/933
 - `app/studio/_components/wiring/UltimasActualizaciones.tsx`
 - `app/studio/_components/wiring/ProfileModal.tsx`
 - `app/studio/_components/wiring/__tests__/UltimasActualizaciones.test.tsx`
+- `app/studio/_components/wiring/__tests__/UltimasActualizaciones.menu.test.tsx`
 - `app/studio/(app)/layout.tsx`
 - `app/studio/(app)/_components/StudioTopbar.tsx`
 - `lib/i18n/es-VE/chrome.ts`
@@ -149,13 +168,18 @@ PR de la implementación: https://github.com/SoftAgentes/DTDCARGO/pull/933
 
 ## Evidencia de validación
 
-- Pruebas nuevas: `lib/studio/actualizaciones/__tests__/actualizaciones.test.ts`
-  y `app/studio/_components/wiring/__tests__/UltimasActualizaciones.test.tsx`
-  → PASÓ (20/20).
+- `origin/main` (a8a66a865, incluye SDD-0735) incorporado con merge limpio;
+  `docs/specs/README.md` regenerado → PASÓ (716 specs, 22 huecos; aparece la
+  0735).
+- Pruebas nuevas de la vista y del versionado (3 archivos: `actualizaciones.test.ts`,
+  `UltimasActualizaciones.test.tsx` y `UltimasActualizaciones.menu.test.tsx`) →
+  PASÓ (24/24). Incluyen parseo, nombre de archivo exacto, normalización de
+  enlaces, agrupación por día/tipo, vista, pestaña de perfil y clic en el menú
+  del usuario.
 - Pruebas de contrato y chrome relacionadas (9 archivos, 94/94) → PASÓ.
-- ESLint de archivos tocados → PASÓ.
+- ESLint de archivos tocados → PASÓ (exit 0).
 - `pnpm typecheck` → PASÓ.
-- `pnpm docs:index` / `pnpm docs:check` → PASÓ (715 specs).
+- `pnpm docs:index` / `pnpm docs:check` → PASÓ (716 specs).
 - `pnpm sdd:check` → PASÓ.
 - `pnpm governance:check` y `pnpm components:check` → PASÓ.
 - `git diff --check` → PASÓ.

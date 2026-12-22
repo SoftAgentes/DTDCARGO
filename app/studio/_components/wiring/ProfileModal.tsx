@@ -15,7 +15,16 @@
  *   - Últimas actualizaciones: solo lectura desde docs/actualizaciones
  */
 
-import { useActionState, useEffect, useState, useTransition, type CSSProperties, useRef } from "react";
+import {
+  useActionState,
+  useEffect,
+  useId,
+  useState,
+  useTransition,
+  type CSSProperties,
+  type KeyboardEvent,
+  useRef,
+} from "react";
 import { useRouter } from "next/navigation";
 import { createClient as createBrowserSupabase } from "@/lib/db/client";
 import {
@@ -34,6 +43,15 @@ import { EntradaPractica } from "./EntradaPractica";
 import { UltimasActualizaciones } from "./UltimasActualizaciones";
 
 export type ProfileTab = "profile" | "password" | "prefs" | "updates";
+
+const PROFILE_TABS: readonly ProfileTab[] = ["profile", "password", "prefs", "updates"];
+
+const PROFILE_TAB_LABEL: Record<ProfileTab, string> = {
+  profile: "Datos personales",
+  password: "Contraseña",
+  prefs: "Preferencias",
+  updates: "Últimas actualizaciones",
+};
 
 export interface ProfileModalInitialData {
   origenPractica?: string;
@@ -67,6 +85,24 @@ export function ProfileModal({
   onClose: () => void;
 }) {
   const [tab, setTab] = useState<ProfileTab>(initialTab);
+  const idBase = useId();
+  const tabId = (t: ProfileTab) => `${idBase}-tab-${t}`;
+  const panelId = (t: ProfileTab) => `${idBase}-panel-${t}`;
+
+  const onTabKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    const actual = PROFILE_TABS.indexOf(tab);
+    let siguiente = actual;
+    if (e.key === "ArrowRight") siguiente = (actual + 1) % PROFILE_TABS.length;
+    else if (e.key === "ArrowLeft") {
+      siguiente = (actual - 1 + PROFILE_TABS.length) % PROFILE_TABS.length;
+    } else if (e.key === "Home") siguiente = 0;
+    else if (e.key === "End") siguiente = PROFILE_TABS.length - 1;
+    else return;
+    e.preventDefault();
+    const next = PROFILE_TABS[siguiente];
+    setTab(next);
+    document.getElementById(tabId(next))?.focus();
+  };
 
   return (
     <ModalShell title="Mi perfil" onClose={onClose} width={620}>
@@ -76,32 +112,33 @@ export function ProfileModal({
         aria-label="Secciones del perfil"
         className="studio-tabs"
         style={{ margin: "0 22px" }}
+        onKeyDown={onTabKeyDown}
       >
-        {(["profile", "password", "prefs", "updates"] as ProfileTab[]).map((t) => {
+        {PROFILE_TABS.map((t) => {
           const active = tab === t;
           return (
             <button
               key={t}
+              id={tabId(t)}
               role="tab"
               type="button"
               aria-selected={active}
+              aria-controls={panelId(t)}
+              tabIndex={active ? 0 : -1}
               data-activa={active ? "true" : undefined}
               onClick={() => setTab(t)}
               className="studio-tab"
             >
-              {t === "profile"
-                ? "Datos personales"
-                : t === "password"
-                  ? "Contraseña"
-                  : t === "prefs"
-                    ? "Preferencias"
-                    : "Últimas actualizaciones"}
+              {PROFILE_TAB_LABEL[t]}
             </button>
           );
         })}
       </div>
 
       <div
+        id={panelId(tab)}
+        role="tabpanel"
+        aria-labelledby={tabId(tab)}
         style={{
           padding: "22px",
           display: "flex",
