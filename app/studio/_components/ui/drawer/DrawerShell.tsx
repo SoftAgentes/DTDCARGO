@@ -32,6 +32,7 @@ export function DrawerShell({
   variant = "drawer",
   titleAccessory,
   closeOnBackdrop = true,
+  className,
 }: {
   title: string;
   subtitle?: React.ReactNode;
@@ -41,6 +42,8 @@ export function DrawerShell({
   width?: number;
   /** SDD-0688: prevalece sobre width; omitir conserva el contrato anterior. */
   tamano?: "sm" | "md" | "lg";
+  /** Clase extra en el panel (SDD-0735: objetivo táctil del diálogo). */
+  className?: string;
   /** aria-label del botón cerrar. Default: traducido `chrome.action.close`. */
   closeLabel?: string;
   /** Campo inicial del formulario; se enfoca luego de guardar el disparador. */
@@ -84,7 +87,7 @@ export function DrawerShell({
     >
       <aside
         ref={panelRef}
-        className={tamano ? "studio-panel-medido" : undefined}
+        className={[tamano ? "studio-panel-medido" : null, className ?? null].filter(Boolean).join(" ") || undefined}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}

@@ -118,6 +118,68 @@
   display: inline-flex;
 }
 
+/* Menú de acciones rápidas (SDD-0735): trigger circular con marca DTD,
+   opciones del menú y controles de personalización. Foco visible por teclado
+   y objetivo táctil de 44 px en móvil. */
+.studio-acciones-rapidas__trigger {
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+}
+.studio-acciones-rapidas__trigger:focus-visible,
+.studio-acciones-rapidas__item:focus-visible,
+.studio-acciones-rapidas__control:focus-visible {
+  outline: 2px solid var(--accion);
+  outline-offset: 2px;
+}
+.studio-acciones-rapidas__item {
+  min-height: 32px;
+  background: transparent;
+}
+.studio-acciones-rapidas__item:hover {
+  background: var(--bg-elevated);
+}
+.studio-acciones-rapidas__grupo::before {
+  content: attr(data-seccion);
+  display: block;
+  padding: 4px 10px 2px;
+  padding-right: 44px;
+  font: 700 10.5px/1.2 var(--f-sans);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+.studio-acciones-rapidas__titulo {
+  padding: 4px 10px 2px;
+  padding-right: 44px;
+  font: 700 10.5px/1.2 var(--f-sans);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+.studio-acciones-rapidas__vacio {
+  margin: 0;
+  padding: 4px 10px 6px;
+  font: 500 11px/1.35 var(--f-sans);
+  color: var(--ink-soft);
+}
+.studio-acciones-rapidas__separador {
+  border: 0;
+  border-top: 1px solid var(--border);
+  margin: 4px 0;
+}
+.studio-acciones-rapidas__control {
+  min-width: 32px;
+  min-height: 32px;
+}
+.studio-acciones-rapidas__check {
+  min-height: 32px;
+}
+.studio-acciones-rapidas__control:disabled {
+  color: var(--ink-soft);
+  cursor: not-allowed;
+}
+
 @media (max-width: 767px) {
   .studio-topbar {
     grid-template-areas:
@@ -3058,4 +3120,24 @@ a.studio-tab {
 .academia-inscripcion input { min-width: 0; max-width: 100%; box-sizing: border-box; }
 @media (max-width: 540px) {
   .academia-inscripcion-identidad { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* SDD-0735: en superficies touch todos los controles del menú y de su diálogo
+   de personalización llegan a 44 px (A11Y-01), sin cambiar el tamaño desktop. */
+@media (max-width: 767px), (pointer: coarse) {
+  .studio-acciones-rapidas__trigger {
+    width: 44px;
+    height: 44px;
+  }
+  .studio-acciones-rapidas__item,
+  .studio-acciones-rapidas__check {
+    min-height: 44px;
+  }
+  .studio-acciones-rapidas__control,
+  .studio-acciones-rapidas-dialog .studio-btn,
+  .studio-acciones-rapidas-dialog .studio-cerrar-panel {
+    min-width: 44px;
+    min-height: 44px;
+    height: 44px;
+  }
 }

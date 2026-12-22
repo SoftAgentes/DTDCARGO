@@ -11,6 +11,7 @@ type SourceRecord = {
     policyRefs: Array<{ code: string }>;
     implementation: { path: string };
     replacement: { componentId: string };
+    accessibility: Record<string, unknown> & { evidence: string[] };
   };
 };
 
@@ -27,8 +28,11 @@ describe("CMP-01 component registry", () => {
     // `campo`, `copiar-codigo`, `ficha`, `migas` y `pila` entran con SDD-0688
     // (corte 9, piezas compartidas) en estado `proposed` y sin consumidores: su
     // alta no implica promoción ni adopción en pantallas.
-    expect(sources).toHaveLength(13);
+    // `acciones-rapidas-menu` entra con SDD-0735 en `proposed` con consumidores
+    // (topbar y dashboard) y evidencia manual de lector/contraste pendiente.
+    expect(sources).toHaveLength(14);
     expect(sources.map(({ record }) => record.id)).toEqual([
+      "acciones-rapidas-menu",
       "action-menu",
       "aviso",
       "campo",
@@ -89,5 +93,23 @@ describe("CMP-01 component registry", () => {
     expect(errors.join("\n")).toContain(
       "replacement.componentId no existe en el registro",
     );
+  });
+
+  it("admite evidencia pendiente en proposed y la exige completa en canonical", async () => {
+    const sources = (await loadSourceRecords()) as SourceRecord[];
+    const propuesto = structuredClone(sources);
+    const componente = propuesto.find(({ record }) => record.id === "acciones-rapidas-menu");
+    if (!componente) throw new Error("fixture acciones-rapidas-menu ausente");
+    expect(componente.record.status).toBe("proposed");
+    expect(componente.record.accessibility.screenReader).toBe("pending");
+    expect(componente.record.accessibility.contrast).toBe("pending");
+    await expect(validateSourceRecords(propuesto)).resolves.toEqual([]);
+
+    const canonico = structuredClone(propuesto);
+    const mismo = canonico.find(({ record }) => record.id === "acciones-rapidas-menu");
+    if (!mismo) throw new Error("fixture acciones-rapidas-menu ausente");
+    mismo.record.status = "canonical";
+    const errores = await validateSourceRecords(canonico);
+    expect(errores.join("\n")).toContain("canonical requiere evidencia accesible completa");
   });
 });
