@@ -149,6 +149,21 @@ describe("ExpenseDrawer · liquidación con banco y CxP", () => {
     await waitFor(() => expect(mode).toBeEnabled());
   });
 
+  it("al editar un gasto de embarque/external con cliente conserva el id en el hidden", () => {
+    const clientExpense: Expense = {
+      ...baseExpense,
+      id: "exp-client", expense_code: "EXP-CLIENT", scope: "external",
+      shipment_id: null, expense_consolidation_id: null,
+      expense_client_id: "client-1", supplier_id: null, supplier_bill_id: null,
+      billing_mode: "paid", bank_account_id: "bank-1",
+    };
+    mount({ expense: clientExpense, forceScope: "external", defaultScope: "external" });
+    const form = document.getElementById("expense-drawer-form") as HTMLFormElement;
+    const clientHidden = form.querySelector<HTMLInputElement>('input[name="expense_client_id"]')!;
+    expect(clientHidden.value).toBe("client-1");
+    expect(clientHidden.value).not.toBe("");
+  });
+
   it("con CxP viva deshabilita embarque, contenedor y cliente", () => {
     mount({
       expense: baseExpense,

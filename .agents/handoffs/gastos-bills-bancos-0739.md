@@ -8,7 +8,7 @@
 - Versión diaria de esta tarea: `2026.12.22.2` en `docs/actualizaciones/2026-12-22.json`
 - Migración: `supabase/migrations/0604_gastos_bills_bancos_0739.sql` (**NO aplicada**; requiere OK nominal nuevo de Sam)
 - PR: https://github.com/SoftAgentes/DTDCARGO/pull/938 (base main, sin fusionar)
-- Commits: `f40bb64b9` feat(studio): SDD-0739 gastos con CxP y bancos; merge de `origin/main` 8c3970d5d; `ce2f1b4e7` docs(studio): SDD-0739 registrar PR 938 y validación; merge de `origin/main` actualizado `251a4f7f6` (incluye #935 `b0d988eb9`); `2046b6547` fix(studio): SDD-0739 corrige hallazgos de revisión (siguiente SHA en la rama por cierre documental)
+- Commits: `f40bb64b9` feat(studio): SDD-0739 gastos con CxP y bancos; merge de `origin/main` 8c3970d5d; `ce2f1b4e7` docs(studio): SDD-0739 registrar PR 938 y validación; merge de `origin/main` actualizado `251a4f7f6` (incluye #935 `b0d988eb9`); `2046b6547` fix(studio): SDD-0739 corrige hallazgos de revisión; `eb96926c5` docs(studio): SDD-0739 registrar correcciones en handoff; nueva ronda de re-revisión (punto 5) empujada en la rama
 
 ## Objetivo original
 
@@ -78,6 +78,24 @@ También se incorporó `origin/main` actualizado con la PR #935
 (`b0d988eb9aea71bf598c286851aa9c23169d819c`) mediante merge, sin descartar
 cambios de otras PR.
 
+## Segunda re-revisión (punto 5)
+
+Se corrigieron los dos defectos reportados en la re-revisión, sin incorporar
+`origin/main` en esta ronda y sin aplicar 0604:
+
+1. **Exclusión cliente↔proveedor en base y RPC:** nueva constraint
+   `expenses_party_exclusive_check`, trigger `EXPENSE_PARTY_EXCLUSIVE` para
+   cualquier modo (y modos CxP sin cliente) y validación en la RPC de
+   `bill_created`. La fixture inválida que creaba un `bill_created` con cliente
+   se reemplazó por pruebas negativas SQL/RPC/aplicación y persistencia
+   separada de cliente o proveedor.
+2. **Edición no borra el cliente:** `listTenantExpenses` incluye
+   `expense_client_id` y `expense_consolidation_id` en `shipment`/`external`
+   (si 0580 está disponible), `ExpenseDrawer` mantiene el hidden con el id y
+   `updateExpenseAction` conserva el cliente guardado si el campo no viene,
+   lo limpia si viene vacío y rechaza cliente + proveedor efectivos. Pruebas
+   nuevas en `expense-queries-client-0739.test.ts`, acciones y drawer.
+
 ## Validación
 
 - Pruebas nuevas: `lib/studio/expense-settlement.test.ts`,
@@ -88,17 +106,24 @@ cambios de otras PR.
   `lib/studio/__tests__/expense-bill-actions.test.ts`,
   `lib/studio/__tests__/gastos-bills-bancos-0739.migration.test.ts`,
   `app/studio/(app)/gastos/_components/ExpenseDrawer.liquidacion.test.tsx`.
-- Resultados reales (segunda ronda, correcciones de la revisión):
-  - Pruebas nuevas + relacionadas (gastos/móvil/accounting/treasury/actualizaciones, 49 archivos): **PASÓ** (1070/1070).
-  - Migración 0604 en PGlite (12 casos, incluida concurrencia/reintento y fallos atómicos): **PASÓ** (12/12).
+- Resultados reales (re-revisión punto 5):
+  - Pruebas focales y anteriores de estas rutas (24 archivos): **PASÓ** (498/498).
+  - Migración 0604 en PGlite (12 casos, con negativos de exclusión y persistencia separada): **PASÓ** (12/12).
+  - Suite amplia de rutas relacionadas (50 archivos): **PASÓ** (1077/1077).
   - ESLint de archivos tocados: **PASÓ** (exit 0).
   - `pnpm typecheck`: **PASÓ**.
-  - `pnpm docs:index` / `pnpm docs:check`: **PASÓ** (719 specs).
-  - `pnpm sdd:check`: **PASÓ** (numeración sin choques).
+  - `pnpm docs:check` / `pnpm sdd:check`: **PASÓ** (719 specs / sin choques).
   - `node scripts/check-pending-migration-symbols.mjs`: **PASÓ** (0 rojo, 1 amarillo declarado).
   - `node scripts/migrations-lock.mjs verificar`: **PASÓ** (1 espera sin sellar: 0604).
   - `git diff --check`: **PASÓ**.
   - `pnpm verify` completo: **NO EJECUTADO** (fuera del encargo).
+  - Migración 0604: **NO APLICADA**.
+- Resultados reales (segunda ronda, correcciones de la revisión anterior):
+  - Pruebas nuevas + relacionadas (gastos/móvil/accounting/treasury/actualizaciones, 49 archivos): **PASÓ** (1070/1070).
+  - Migración 0604 en PGlite (12 casos, incluida concurrencia/reintento y fallos atómicos): **PASÓ** (12/12).
+  - ESLint y `pnpm typecheck`: **PASÓ**.
+  - `pnpm docs:check` / `pnpm sdd:check`: **PASÓ**.
+  - `git diff --check`: **PASÓ**; `pnpm verify` completo: **NO EJECUTADO**.
   - Migración 0604: **NO APLICADA**.
 - Resultados primera ronda (histórico): pruebas 45 archivos/859 tests, migración 8/8, eslint/typecheck/docs/sdd en verde.
 

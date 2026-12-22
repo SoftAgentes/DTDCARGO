@@ -636,6 +636,7 @@ export async function updateExpenseAction(
   const newSupplierId = input!.supplier_id ?? null;
   const newLinkedBillId = input!.supplier_bill_id ?? null;
   const newBankAccountId = input!.bank_account_id ?? null;
+  const hasClientField = formData.has("expense_client_id");
   let oldExp: ExpenseOrigin;
   let entryDate: string;
   let changed: boolean;
@@ -643,6 +644,7 @@ export async function updateExpenseAction(
   let effectiveBillingMode: ExpenseBillingMode = "paid";
   let effectiveSupplierBillId: string | null = null;
   let effectiveBankAccountId: string | null = null;
+  let effectiveClientId: string | null = null;
   let settlementColsAvailable = false;
   try {
     const containerScope = input!.scope === "container";
@@ -686,6 +688,21 @@ export async function updateExpenseAction(
     effectiveBillingMode = isExpenseBillingMode(origin.billing_mode) ? origin.billing_mode : "paid";
     effectiveSupplierBillId = (origin.supplier_bill_id as string | null | undefined) ?? null;
     effectiveBankAccountId = (origin.bank_account_id as string | null | undefined) ?? null;
+    const originClientId = (origin.expense_client_id as string | null | undefined) ?? null;
+    const originSupplierId = (origin.supplier_id as string | null | undefined) ?? null;
+    // Si el formulario no trae el campo, conserva el cliente guardado; si lo
+    // trae vacío, lo limpia (cambio explícito a proveedor o a ninguno).
+    effectiveClientId = hasClientField ? (input!.expense_client_id ?? null) : originClientId;
+    const nextSupplierId = hasSettlementForm ? newSupplierId : originSupplierId;
+    if (effectiveClientId && nextSupplierId) {
+      return {
+        fieldErrors: {
+          expense_client_id: "Elige un cliente o un proveedor, no ambos.",
+          supplier_id: "Elige un cliente o un proveedor, no ambos.",
+        },
+        errorCode: "field_errors_present",
+      };
+    }
 
     if (hasSettlementForm && !settlementColsAvailable) return { error: SETTLEMENT_UNAVAILABLE };
     if (hasSettlementForm) {
@@ -714,11 +731,11 @@ export async function updateExpenseAction(
       if (denial) return { error: denial };
     }
     if (
-      input!.expense_client_id &&
+      effectiveClientId &&
       !containerScope &&
-      input!.expense_client_id !== ((origin.expense_client_id as string | null | undefined) ?? null)
+      effectiveClientId !== originClientId
     ) {
-      const client = await validClient(supabase, tenantId, input!.expense_client_id);
+      const client = await validClient(supabase, tenantId, effectiveClientId);
       if (!client.ok) return { error: client.error };
     }
     const selectedContainer = formData.get("expense_container_id");
@@ -750,8 +767,7 @@ export async function updateExpenseAction(
         const oldShipmentId = (origin.shipment_id as string | null | undefined) ?? null;
         const oldSupplierId = (origin.supplier_id as string | null | undefined) ?? null;
         const oldConsolidationId = (origin.expense_consolidation_id as string | null | undefined) ?? null;
-        const oldClientId = (origin.expense_client_id as string | null | undefined) ?? null;
-        const nextSupplierId = hasSettlementForm ? newSupplierId : oldSupplierId;
+        const oldClientId = originClientId;
         const nextBankAccountId = hasSettlementForm ? newBankAccountId : effectiveBankAccountId;
         const lockedChange =
           (oldAmount !== null && oldAmount !== Number(input!.amount)) ||
@@ -761,7 +777,7 @@ export async function updateExpenseAction(
           oldSupplierId !== nextSupplierId ||
           (oldExp.account_id ?? null) !== (accountId ?? null) ||
           oldConsolidationId !== (input!.expense_consolidation_id ?? null) ||
-          oldClientId !== (input!.expense_client_id ?? null) ||
+          oldClientId !== effectiveClientId ||
           effectiveBankAccountId !== nextBankAccountId;
         if (lockedChange) {
           return {
@@ -823,9 +839,7 @@ export async function updateExpenseAction(
       method: input!.method,
       shipment_id: input!.shipment_id,
       ...containerExpenseFields(input!),
-      ...(input!.scope !== "container"
-        ? { expense_client_id: input!.expense_client_id ?? null }
-        : {}),
+      expense_client_id: effectiveClientId,
       note: input!.note,
       location: input!.location,
       billable: input!.billable,

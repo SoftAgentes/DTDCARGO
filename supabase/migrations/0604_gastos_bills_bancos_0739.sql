@@ -76,6 +76,17 @@ begin
     alter table public.expenses add constraint expenses_request_ref_check
       check (request_ref is null or request_ref ~ '^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$');
   end if;
+  -- Exclusión mutua del tercero: un gasto es de un cliente o de un proveedor,
+  -- nunca de ambos. Los modos CxP exigen proveedor, así que tampoco admiten
+  -- cliente. Filas legadas válidas tienen a lo sumo uno de los dos.
+  if not exists (
+    select 1 from pg_catalog.pg_constraint
+     where conrelid = 'public.expenses'::regclass
+       and conname = 'expenses_party_exclusive_check'
+  ) then
+    alter table public.expenses add constraint expenses_party_exclusive_check
+      check (supplier_id is null or expense_client_id is null);
+  end if;
 end;
 $checks$;
 
@@ -218,6 +229,13 @@ begin
     ) then
       raise exception 'EXPENSE_BILL_LOCKED' using errcode = '23514';
     end if;
+  end if;
+
+  if new.supplier_id is not null and new.expense_client_id is not null then
+    raise exception 'EXPENSE_PARTY_EXCLUSIVE' using errcode = '23514';
+  end if;
+  if new.billing_mode in ('bill_created', 'bill_linked') and new.expense_client_id is not null then
+    raise exception 'EXPENSE_PARTY_EXCLUSIVE' using errcode = '23514';
   end if;
 
   if new.expense_consolidation_id is not null then
@@ -387,6 +405,9 @@ begin
   end if;
   if p_currency is null then
     raise exception 'expenses: moneda inválida' using errcode = '22023';
+  end if;
+  if p_supplier_id is not null and p_expense_client_id is not null then
+    raise exception 'EXPENSE_PARTY_EXCLUSIVE' using errcode = '23514';
   end if;
 
   -- Serializa el doble submit/reintento del mismo alta antes de mirar o escribir.

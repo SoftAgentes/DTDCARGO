@@ -142,13 +142,18 @@ export async function listTenantExpenses(
   filters: ExpenseFilters,
 ): Promise<Expense[]> {
   const { start, end } = monthRange(filters.month);
-  const settlement = await expenseSettlementSchemaAvailable(supabase);
+  const [settlement, container] = await Promise.all([
+    expenseSettlementSchemaAvailable(supabase),
+    expenseContainerSchemaAvailable(supabase),
+  ]);
   let query = supabase
     .from("expenses")
     .select<string, Expense>(
       EXPENSE_COLUMNS
         + settlementColumns(settlement)
-        + (filters.scope === "container" ? CONTAINER_COLUMNS : ""),
+        // SDD-0739: el cliente y la dimensión de contenedor también se leen en
+        // shipment/external para conservar el tercero al editar.
+        + (container ? CONTAINER_COLUMNS : ""),
     )
     .is("deleted_at", null)
     .eq("scope", filters.scope)

@@ -244,6 +244,7 @@ describe("SDD-0739 · bill_created crea gasto y CxP atómicamente", () => {
       p_concept: "Flete aduana",
       p_cost_category: "customs",
       p_request_ref: "req-test-0001",
+      p_expense_client_id: null,
     });
     expect(state.mutations).toEqual([]);
     expect(io.post).not.toHaveBeenCalled();
@@ -444,15 +445,87 @@ describe("SDD-0739 · cliente en PartyCombobox (exclusión y persistencia)", () 
     });
   });
 
-  it("rechaza cliente y proveedor a la vez", async () => {
+  it.each(["paid", "bill_created"] as const)("rechaza cliente y proveedor a la vez (%s)", async (mode) => {
     const state = makeClient(baseTables());
     const res = await createExpenseAction({}, externalForm({
-      billing_mode: "paid",
-      bank_account_id: "bank-1",
+      billing_mode: mode,
+      bank_account_id: mode === "paid" ? "bank-1" : "",
       expense_client_id: "client-1",
       supplier_id: "sup-1",
+      request_ref: "req-both-0001",
     }));
     expect(res).toMatchObject({
+      fieldErrors: { expense_client_id: expect.any(String), supplier_id: expect.any(String) },
+    });
+    expect(state.mutations).toEqual([]);
+    expect(state.rpcCalls.some((c) => c.name === "create_expense_with_supplier_bill_0739")).toBe(false);
+  });
+
+  it("editar sin tocar al cliente conserva expense_client_id y no lo borra", async () => {
+    const origin: Row = {
+      id: "exp-cli-keep", tenant_id: tenant, deleted_at: null, expense_code: "EXP-CLIENT",
+      amount: 20, currency: "USD", amount_usd: 20, fx_rate: 1, account_id: "cost-1",
+      method: "cash", occurred_at: "2026-12-22T14:00:00Z", shipment_id: null, scope: "external",
+      supplier_id: null, supplier_bill_id: null, billing_mode: "paid",
+      bank_account_id: "bank-1", expense_client_id: "client-1",
+    };
+    const state = makeClient(baseTables({ expenses: [origin] }));
+    expect(await updateExpenseAction("exp-cli-keep", {}, externalForm({
+      amount: "20",
+      billing_mode: "paid",
+      bank_account_id: "bank-1",
+      supplier_id: "",
+      expense_client_id: "client-1",
+      note: "Detalle nuevo",
+    }))).toMatchObject({ ok: true });
+    const patch = state.mutations.find((m) => m.table === "expenses")?.values;
+    expect(patch).toMatchObject({
+      expense_client_id: "client-1",
+      supplier_id: null,
+      note: "Detalle nuevo",
+    });
+  });
+
+  it("si el formulario omite expense_client_id conserva el cliente guardado", async () => {
+    const origin: Row = {
+      id: "exp-cli-keep", tenant_id: tenant, deleted_at: null, expense_code: "EXP-CLIENT",
+      amount: 20, currency: "USD", amount_usd: 20, fx_rate: 1, account_id: "cost-1",
+      method: "cash", occurred_at: "2026-12-22T14:00:00Z", shipment_id: null, scope: "external",
+      supplier_id: null, supplier_bill_id: null, billing_mode: "paid",
+      bank_account_id: "bank-1", expense_client_id: "client-1",
+    };
+    const state = makeClient(baseTables({ expenses: [origin] }));
+    const form = externalForm({
+      amount: "20",
+      billing_mode: "paid",
+      bank_account_id: "bank-1",
+      supplier_id: "",
+      note: "Detalle nuevo",
+    });
+    form.delete("expense_client_id");
+    expect(await updateExpenseAction("exp-cli-keep", {}, form)).toMatchObject({ ok: true });
+    const patch = state.mutations.find((m) => m.table === "expenses")?.values;
+    expect(patch).toMatchObject({ expense_client_id: "client-1", supplier_id: null });
+  });
+
+  it("rechaza en edición cliente existente + proveedor nuevo aunque falte el campo cliente", async () => {
+    const origin: Row = {
+      id: "exp-cli-conflict", tenant_id: tenant, deleted_at: null, expense_code: "EXP-CLIENT",
+      amount: 20, currency: "USD", amount_usd: 20, fx_rate: 1, account_id: "cost-1",
+      method: "cash", occurred_at: "2026-12-22T14:00:00Z", shipment_id: null, scope: "external",
+      supplier_id: null, supplier_bill_id: null, billing_mode: "paid",
+      bank_account_id: "bank-1", expense_client_id: "client-1",
+    };
+    const state = makeClient(baseTables({ expenses: [origin] }));
+    const form = externalForm({
+      amount: "20",
+      billing_mode: "paid",
+      bank_account_id: "bank-1",
+      supplier_id: "sup-1",
+    });
+    form.delete("expense_client_id");
+    expect(await updateExpenseAction("exp-cli-conflict", {}, form)).toMatchObject({
+      errorCode: "field_errors_present",
       fieldErrors: { expense_client_id: expect.any(String), supplier_id: expect.any(String) },
     });
     expect(state.mutations).toEqual([]);

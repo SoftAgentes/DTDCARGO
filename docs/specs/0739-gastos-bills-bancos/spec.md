@@ -120,6 +120,14 @@ Los totales y asientos de una CxP existente no se tocan al vincular un gasto.
    en `shipment`/`external` (CHECK de 0580 y trigger de cliente mismo tenant),
    se envía desde el drawer con el `PartyCombobox` y se limpia al elegir
    proveedor (y viceversa). El servidor rechaza cliente + proveedor a la vez.
+   En la re-revisión se cerró la exclusión también en la base (CHECK
+   `expenses_party_exclusive_check` y trigger `EXPENSE_PARTY_EXCLUSIVE` para
+   cualquier modo, y RPC de `bill_created` cuando llega cliente con proveedor),
+   se corrigió la fixture inválida y `listTenantExpenses` ahora selecciona
+   `expense_client_id` y `expense_consolidation_id` en `shipment`/`external`
+   para conservar el tercero al editar; `updateExpenseAction` además preserva
+   el cliente si el formulario no trae el campo y rechaza el cruce con un
+   proveedor nuevo.
 6. **Baseline y símbolos pendientes:** `0604_gastos_bills_bancos_0739` quedó
    declarada en `pendingBelowCutoff` de `supabase/migrations-baseline.json` y
    sus símbolos en `supabase/pending-migration-symbol-declarations.json`, con
@@ -168,6 +176,7 @@ Los totales y asientos de una CxP existente no se tocan al vincular un gasto.
 - `lib/studio/accounting/__tests__/expense-posting-0739.test.ts`
 - `lib/studio/accounting/__tests__/libro-control-0739.test.ts`
 - `lib/studio/__tests__/expense-bill-actions.test.ts`
+- `lib/studio/__tests__/expense-queries-client-0739.test.ts`
 - `lib/studio/__tests__/gastos-bills-bancos-0739.migration.test.ts`
 - `supabase/migrations/0604_gastos_bills_bancos_0739.sql`
 - `supabase/migrations-baseline.json`

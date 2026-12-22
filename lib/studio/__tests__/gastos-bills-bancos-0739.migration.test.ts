@@ -780,9 +780,11 @@ describe("SDD-0739 · migración 0604", () => {
     expect(afterAp.rows[0]).toEqual({ expenses: 0, bills: 0, entries: 0, lines: 0 });
 
     await db.query("update public.accounts set is_postable = true where id = $1", [AP_ACCOUNT]);
+    // Falla en el INSERT del gasto (después de insertar la CxP): el CHECK de
+    // destino rechaza scope shipment sin shipment_id y revierte todo.
     await expect(createBillFromExpense(db, {
-      code: "EXP-CLIENTE-MALO", requestRef: "req-cliente-malo", client: OTHER_CLIENT,
-    })).rejects.toMatchObject({ code: "23514", message: "EXPENSE_CLIENT" });
+      code: "EXP-GASTO-MALO", requestRef: "req-gasto-malo", scope: "shipment", shipment: null,
+    })).rejects.toMatchObject({ code: "23514" });
     await asPostgres(db);
     const afterExpense = await db.query<{ expenses: number; bills: number; entries: number; lines: number }>(
       `select
@@ -845,15 +847,49 @@ describe("SDD-0739 · migración 0604", () => {
       [T, ACCOUNTING, OTHER_CLIENT],
     )).rejects.toMatchObject({ code: "23514", message: "EXPENSE_CLIENT" });
 
-    const withClient = await createBillFromExpense(db, {
+    // Exclusión cliente↔proveedor: un gasto no puede tener ambos, ni por
+    // INSERT directo ni creando CxP desde gasto con cliente.
+    await expect(db.query(
+      `insert into public.expenses (
+        tenant_id, user_id, expense_code, amount, currency, category, scope, method,
+        supplier_id, expense_client_id, occurred_at
+      ) values ($1, $2, 'EXP-PARTY-BOTH', 10, 'USD', 'taxi', 'external', 'cash', $3, $4, now())`,
+      [T, ACCOUNTING, SUPPLIER, CLIENT],
+    )).rejects.toMatchObject({ code: "23514", message: "EXPENSE_PARTY_EXCLUSIVE" });
+    await expect(db.query(
+      `insert into public.expenses (
+        tenant_id, user_id, expense_code, amount, currency, category, scope, method,
+        supplier_id, expense_client_id, occurred_at
+      ) values ($1, $2, 'EXP-PAID-BOTH', 10, 'USD', 'taxi', 'external', 'cash', $3, $4, now())`,
+      [T, ACCOUNTING, SUPPLIER, CLIENT],
+    )).rejects.toMatchObject({ code: "23514", message: "EXPENSE_PARTY_EXCLUSIVE" });
+    await expect(createBillFromExpense(db, {
       code: "EXP-BILL-CLIENT", requestRef: "req-bill-client", client: CLIENT,
-    });
+    })).rejects.toMatchObject({ code: "23514", message: "EXPENSE_PARTY_EXCLUSIVE" });
+
+    // Cada tipo por separado se persiste correctamente: el bill_created de
+    // arriba conserva proveedor y no cliente; el gasto shipment conserva cliente.
     await asPostgres(db);
-    const persisted = await db.query<{ expense_client_id: string | null }>(
-      "select expense_client_id from public.expenses where id = $1",
-      [withClient.expense_id],
+    const persistedBillExp = await db.query<{
+      supplier_id: string | null; expense_client_id: string | null; billing_mode: string;
+    }>(
+      "select supplier_id, expense_client_id, billing_mode from public.expenses where id = $1",
+      [expenseId],
     );
-    expect(persisted.rows[0].expense_client_id).toBe(CLIENT);
+    expect(persistedBillExp.rows[0]).toEqual({
+      supplier_id: SUPPLIER,
+      expense_client_id: null,
+      billing_mode: "bill_created",
+    });
+    const persistedClient = await db.query<{
+      supplier_id: string | null; expense_client_id: string | null;
+    }>(
+      "select supplier_id, expense_client_id from public.expenses where expense_code = 'EXP-CLIENT-OK'",
+    );
+    expect(persistedClient.rows[0]).toEqual({
+      supplier_id: null,
+      expense_client_id: CLIENT,
+    });
     expect(bill.bill_id).toBeTruthy();
   });
 });
