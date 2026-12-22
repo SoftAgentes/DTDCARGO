@@ -534,7 +534,7 @@ export type PortalDocument = {
 /** Una fila de "Estimados"/"Cotizaciones" del portal (read-only, misma forma). */
 export type PortalEstimateRow = {
   id: string;
-  /** EST-YYYY-NNNN (o Q- de estimados viejos del Studio). */
+  /** Sigla configurable sin año (SDD-0733); históricos EST-YYYY-NNNN o Q-YYYY-NNNN. */
   code: string;
   status: QuoteStatus;
   /** `web` = lo hizo el cliente en la calculadora; `studio` = lo armó un asesor. */

@@ -313,8 +313,8 @@ begin
     and v_receipt.received_at = date '2026-06-01' and v_receipt.cash_account_id = pg_temp.fixture_id('cash-A')
     and v_receipt.payer_kind = 'cliente' and v_receipt.payer_name is null and not v_receipt.licit_declared
     and v_receipt.fund_class = 'third_party' and v_receipt.deleted_at is null, 'el recibo del cobro');
-  perform pg_temp.assert_true(v_receipt.receipt_code ~ ('^R-' || extract(year from current_date) || '-0001$'),
-    'primer código R- del año para el tenant (los R-SEED no cuentan)');
+  perform pg_temp.assert_true(v_receipt.receipt_code ~ '^(RC-|R-\d{4}-)0001$',
+    'primer código de recibo del tenant con sigla configurable (los R-SEED no cuentan)');
   perform pg_temp.assert_true(v_inv.paid_amount = 300 and v_inv.status = 'parcial'
     and v_inv.last_payment_at is not null, 'la factura sube a 300 y queda parcial');
   perform pg_temp.assert_true(v_result @> jsonb_build_object('receipt_code', v_receipt.receipt_code,
@@ -333,7 +333,7 @@ begin
   v_inv := pg_temp.invoice('inv-open');
   perform pg_temp.assert_true(v_inv.paid_amount = 1000 and v_inv.status = 'pagada'
     and (v_result->>'fully_paid')::boolean, 'un cobro por el saldo exacto la deja pagada');
-  perform pg_temp.assert_true(v_result->>'receipt_code' ~ ('^R-' || extract(year from current_date) || '-0002$'),
+  perform pg_temp.assert_true(v_result->>'receipt_code' ~ '^(RC-|R-\d{4}-)0002$',
     'el código siguiente es consecutivo');
 
   -- vencida (visual, 0077) también es cobrable, como en la app; fund_class hereda.

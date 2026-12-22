@@ -1,13 +1,15 @@
 "use client";
 
 /**
- * NumberingSection - sección "Numeración & legal" del admin (SDD-0122, SDD-0728).
+ * NumberingSection - sección "Numeración & legal" del admin (SDD-0122,
+ * SDD-0728, SDD-0733).
  *
  * 3 tarjetas:
- *   1. Numeración de notas de entrega → editable: prefijo (por defecto NT) y
- *      relleno con ceros (1 a 6). El correlativo no lleva año.
- *   2. Formatos de numeración → referencia; los correlativos viven en RPCs y
- *      solo Notas de entrega/Estimados muestran el próximo en vivo.
+ *   1. Numeración de documentos → editable por tipo: sigla (prefijo) y relleno
+ *      con ceros (1 a 6), con próximo código. El correlativo no lleva año y
+ *      solo aplica a documentos nuevos.
+ *   2. Formatos fijos de numeración → referencia (Shipping Mark, embarques,
+ *      rutas).
  *   3. Leyendas legales del documento → editable (pie + T&C), guardado en tenants.
  */
 
@@ -15,7 +17,11 @@ import { useActionState, useEffect, useRef, useState } from "react";
 import { Badge } from "@/app/studio/_components/ui/Badge";
 import { useToast } from "@/app/studio/_components/ui/ToastProvider";
 import { updateInvoiceNumberingAction, updateLegalLegendsAction } from "../numbering-actions";
-import type { NumberingActionState, NumberingOverview } from "@/lib/studio/numbering-types";
+import type {
+  DocumentNumberingOverviewItem,
+  NumberingActionState,
+  NumberingOverview,
+} from "@/lib/studio/numbering-types";
 import { Aviso } from "@/app/studio/_components/ui/Aviso";
 
 const INITIAL: NumberingActionState = {};
@@ -37,15 +43,28 @@ export function NumberingSection({ data }: { data: NumberingOverview }) {
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-      {/* 1. Numeración de notas de entrega (editable) */}
-      <NotaEntregaNumberingCard data={data} />
-
-      {/* 2. Formatos (read-only) */}
+      {/* 1. Numeración por tipo de documento (editable) */}
       <Card>
-        <CardEyebrow>Formatos de numeración</CardEyebrow>
+        <CardEyebrow>Numeración de documentos</CardEyebrow>
         <p style={{ font: "500 12px/1.5 var(--f-sans)", color: "var(--ink-soft)", margin: "0 0 14px", maxWidth: "72ch" }}>
-          Los correlativos se generan en la base de datos. La nota de entrega se configura arriba; los
-          demás formatos son fijos por diseño y esta vista es de solo lectura.
+          Cada tipo de documento tiene su sigla y su relleno de ceros. El correlativo no lleva año y
+          es independiente por tipo y por empresa. Cambiar la sigla o el relleno aplica solo a los
+          documentos nuevos: el código de un documento ya emitido es inmutable y no se renumera (los
+          históricos conservan su formato original).
+        </p>
+        <div style={{ display: "flex", flexDirection: "column", gap: "var(--s-3)" }}>
+          {data.documentos.map((item) => (
+            <DocumentoNumberingRow key={item.type} item={item} />
+          ))}
+        </div>
+      </Card>
+
+      {/* 2. Formatos fijos (read-only) */}
+      <Card>
+        <CardEyebrow>Formatos fijos de numeración</CardEyebrow>
+        <p style={{ font: "500 12px/1.5 var(--f-sans)", color: "var(--ink-soft)", margin: "0 0 14px", maxWidth: "72ch" }}>
+          Estos correlativos se generan en la base de datos y no se configuran por tipo desde esta
+          pantalla.
         </p>
         <div style={{ display: "flex", flexDirection: "column", gap: "var(--s-2)" }}>
           {data.formats.map((f) => (
@@ -67,16 +86,7 @@ export function NumberingSection({ data }: { data: NumberingOverview }) {
               </div>
               <code style={{ font: "700 13px/1 var(--f-mono)", color: "var(--ink)" }}>{f.format}</code>
               <div style={{ justifySelf: "start" }}>
-                {f.next ? (
-                  <>
-                    <div style={{ font: "600 9.5px/1 var(--f-sans)", color: "var(--ink-soft)", letterSpacing: "0.1em", textTransform: "uppercase", marginBottom: "var(--s-1)" }}>
-                      Próximo
-                    </div>
-                    <code style={{ font: "800 13px/1 var(--f-mono)", color: "var(--ink)" }}>{f.next}</code>
-                  </>
-                ) : (
-                  <Badge tone="neutral" size="sm">Fijo por diseño</Badge>
-                )}
+                <Badge tone="neutral" size="sm">Fijo por diseño</Badge>
               </div>
             </div>
           ))}
@@ -114,11 +124,7 @@ export function NumberingSection({ data }: { data: NumberingOverview }) {
             />
           </div>
 
-          {state?.error && (
-            <Aviso tono="error">
-              {state.error}
-            </Aviso>
-          )}
+          {state?.error && <Aviso tono="error">{state.error}</Aviso>}
 
           <p style={{ font: "500 11.5px/1.4 var(--f-sans)", color: "var(--ink-soft)", margin: 0 }}>
             Estas leyendas se imprimirán en las notas de entrega cuando el renderer de facturación las consuma.
@@ -135,89 +141,94 @@ export function NumberingSection({ data }: { data: NumberingOverview }) {
   );
 }
 
-// ── Tarjeta de numeración de nota de entrega (SDD-0728) ──────
-function NotaEntregaNumberingCard({ data }: { data: NumberingOverview }) {
+// ── Fila de numeración por tipo de documento (SDD-0733) ──────
+function DocumentoNumberingRow({ item }: { item: DocumentNumberingOverviewItem }) {
   const toast = useToast();
   const [state, formAction, isPending] = useActionState(updateInvoiceNumberingAction, INITIAL);
   const handled = useRef<NumberingActionState | null>(null);
   useEffect(() => {
     if (state?.ok && handled.current !== state) {
       handled.current = state;
-      toast.success("Numeración de notas de entrega guardada");
+      toast.success(`Numeración de ${item.label.toLowerCase()} guardada`);
     }
-  }, [state, toast]);
+  }, [state, toast, item.label]);
 
-  const [prefix, setPrefix] = useState(data.notasEntrega.prefix);
-  const [padding, setPadding] = useState(String(data.notasEntrega.padding));
+  const [prefix, setPrefix] = useState(item.config.prefix);
+  const [padding, setPadding] = useState(String(item.config.padding));
 
   return (
-    <Card>
-      <CardEyebrow>Numeración de notas de entrega</CardEyebrow>
-      <p style={{ font: "500 12px/1.5 var(--f-sans)", color: "var(--ink-soft)", margin: "0 0 14px", maxWidth: "72ch" }}>
-        El correlativo de la nota de entrega no lleva año. Cambia el prefijo (por defecto NT) y cuántos
-        dígitos se rellenan con ceros: aplica solo a las notas nuevas. El código de una nota ya emitida
-        es inmutable y no se renumera; las históricas conservan su F-AAAA-NNNN original.
-      </p>
-      <form action={formAction} style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 12 }}>
-          <div>
-            <label className="studio-label" htmlFor="nt-prefix">Prefijo</label>
-            <input
-              id="nt-prefix"
-              name="prefix"
-              value={prefix}
-              onChange={(e) => setPrefix(e.target.value.toUpperCase().slice(0, 8))}
-              className="studio-input studio-input-mono"
-              maxLength={8}
-              autoComplete="off"
-              placeholder="NT"
-              style={{ marginTop: 6 }}
-            />
-          </div>
-          <div>
-            <label className="studio-label" htmlFor="nt-padding">Relleno con ceros</label>
-            <select
-              id="nt-padding"
-              name="padding"
-              value={padding}
-              onChange={(e) => setPadding(e.target.value)}
-              className="studio-input"
-              style={{ marginTop: 6 }}
-            >
-              {[1, 2, 3, 4, 5, 6].map((n) => (
-                <option key={n} value={String(n)}>
-                  {n === 1 ? "Sin ceros (1)" : `${n} dígitos (${"0".repeat(n - 1)}1)`}
-                </option>
-              ))}
-            </select>
-          </div>
+    <form
+      action={formAction}
+      style={{
+        display: "flex",
+        flexDirection: "column",
+        gap: 10,
+        padding: "14px 16px",
+        border: "1px solid var(--border)",
+        borderRadius: "var(--r-md)",
+        background: "var(--bg-elevated)",
+      }}
+    >
+      <input type="hidden" name="docType" value={item.type} />
+      <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
+        <div>
+          <div style={{ font: "700 13px/1.2 var(--f-sans)", color: "var(--ink)" }}>{item.label}</div>
+          <code style={{ font: "600 11px/1.4 var(--f-mono)", color: "var(--ink-soft)" }}>{item.source}</code>
         </div>
-
         <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
           <span style={{ font: "500 12px/1.4 var(--f-sans)", color: "var(--ink-soft)" }}>
             Próximo código:
           </span>
-          {data.proximoNotaEntrega ? (
-            <code style={{ font: "800 14px/1.4 var(--f-mono)", color: "var(--ink)" }}>
-              {data.proximoNotaEntrega}
-            </code>
+          {item.next ? (
+            <code style={{ font: "800 13px/1.4 var(--f-mono)", color: "var(--ink)" }}>{item.next}</code>
           ) : (
             <Badge tone="neutral" size="sm">No disponible</Badge>
           )}
-          <span style={{ font: "500 12px/1.4 var(--f-sans)", color: "var(--ink-soft)" }}>
-            · las notas ya emitidas conservan su código original (las históricas F-AAAA-NNNN siguen igual).
-          </span>
         </div>
+      </div>
 
-        {state?.error && <Aviso tono="error">{state.error}</Aviso>}
-
-        <div style={{ display: "flex", justifyContent: "flex-end" }}>
-          <button type="submit" className="studio-btn studio-btn-primary" disabled={isPending}>
-            {isPending ? "Guardando…" : "Guardar numeración"}
-          </button>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 12 }}>
+        <div>
+          <label className="studio-label" htmlFor={`num-${item.type}-prefix`}>Sigla / prefijo</label>
+          <input
+            id={`num-${item.type}-prefix`}
+            name="prefix"
+            value={prefix}
+            onChange={(e) => setPrefix(e.target.value.toUpperCase().slice(0, 8))}
+            className="studio-input studio-input-mono"
+            maxLength={8}
+            autoComplete="off"
+            placeholder={item.config.prefix}
+            style={{ marginTop: 6 }}
+          />
         </div>
-      </form>
-    </Card>
+        <div>
+          <label className="studio-label" htmlFor={`num-${item.type}-padding`}>Relleno con ceros</label>
+          <select
+            id={`num-${item.type}-padding`}
+            name="padding"
+            value={padding}
+            onChange={(e) => setPadding(e.target.value)}
+            className="studio-input"
+            style={{ marginTop: 6 }}
+          >
+            {[1, 2, 3, 4, 5, 6].map((n) => (
+              <option key={n} value={String(n)}>
+                {n === 1 ? "Sin ceros (1)" : `${n} dígitos (${"0".repeat(n - 1)}1)`}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+
+      {state?.error && <Aviso tono="error">{state.error}</Aviso>}
+
+      <div style={{ display: "flex", justifyContent: "flex-end" }}>
+        <button type="submit" className="studio-btn studio-btn-primary studio-btn-sm" disabled={isPending}>
+          {isPending ? "Guardando…" : "Guardar numeración"}
+        </button>
+      </div>
+    </form>
   );
 }
 

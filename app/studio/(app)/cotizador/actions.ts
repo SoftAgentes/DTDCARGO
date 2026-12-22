@@ -114,17 +114,6 @@ export async function createQuote(
     return { error: "No se pudo resolver el tenant del usuario." };
   }
 
-  // Generar el código del estimado atómico (EST-YYYY-NNNN, SDD-0061 Fase C).
-  // La columna sigue siendo `quote_code` (sin DDL); solo cambia el prefijo.
-  const { data: codeData, error: codeErr } = await supabase.rpc(
-    "next_estimate_code",
-    { p_tenant_id: link.tenant_id },
-  );
-  if (codeErr || !codeData) {
-    return { error: "No se pudo generar el código del estimado." };
-  }
-  const quote_code = String(codeData);
-
   // Recalcular total server-side (defensa: no confiamos del client)
   const totals = calcQuoteTotal({
     service: input!.service,
@@ -134,28 +123,50 @@ export async function createQuote(
     packaging: input!.packaging,
   });
 
-  const { error } = await supabase.from("quotes").insert({
-    tenant_id: link.tenant_id,
-    quote_code,
-    client_markbox: input!.client_markbox,
-    client_name: input!.client_name,
-    service: input!.service,
-    origin: input!.origin,
-    destination: input!.destination,
-    cbm: input!.cbm,
-    weight_kg: input!.weight_kg,
-    boxes: input!.boxes,
-    packaging: input!.packaging,
-    rate_per_cbm: input!.rate_per_cbm,
-    flat_rate: input!.flat_rate,
-    rate_used_id: input!.rate_used_id,
-    subtotal_usd: totals.subtotal,
-    packaging_cost: totals.packagingCost,
-    total_usd: totals.total,
-    valid_until: input!.valid_until,
-    notes: input!.notes,
-    status: "draft",
-  });
+  // SDD-0733 · next_estimate_code calcula max+1 sin lock entre llamadas. El
+  // unique (tenant_id, quote_code) evita duplicados; ante 23505 por una alta
+  // concurrente se pide otro correlativo hasta 3 intentos (patrón SDD-0728).
+  let quote_code = "";
+  let error: { message?: string; code?: string } | null = null;
+  for (let intento = 0; intento < 3; intento += 1) {
+    // Código del estimado/presupuesto (SDD-0061 Fase C; SDD-0733: sigla
+    // configurable, por defecto PR-NNNN, sin año). La columna sigue siendo
+    // `quote_code` (sin DDL).
+    const { data: codeData, error: codeErr } = await supabase.rpc(
+      "next_estimate_code",
+      { p_tenant_id: link.tenant_id },
+    );
+    if (codeErr || !codeData) {
+      return { error: "No se pudo generar el código del estimado." };
+    }
+    quote_code = String(codeData);
+
+    const res = await supabase.from("quotes").insert({
+      tenant_id: link.tenant_id,
+      quote_code,
+      client_markbox: input!.client_markbox,
+      client_name: input!.client_name,
+      service: input!.service,
+      origin: input!.origin,
+      destination: input!.destination,
+      cbm: input!.cbm,
+      weight_kg: input!.weight_kg,
+      boxes: input!.boxes,
+      packaging: input!.packaging,
+      rate_per_cbm: input!.rate_per_cbm,
+      flat_rate: input!.flat_rate,
+      rate_used_id: input!.rate_used_id,
+      subtotal_usd: totals.subtotal,
+      packaging_cost: totals.packagingCost,
+      total_usd: totals.total,
+      valid_until: input!.valid_until,
+      notes: input!.notes,
+      status: "draft",
+    });
+    error = res.error ?? null;
+    if (!error) break;
+    if (error.code !== "23505") break;
+  }
 
   if (error) {
     return { error: `No se pudo crear el estimado: ${error.message}` };
@@ -546,41 +557,51 @@ export async function duplicateQuote(
   if (!original) return { error: "No se encontró el estimado a duplicar." };
 
   const tenantId = original.tenant_id as string;
-  const { data: codeData, error: codeErr } = await supabase.rpc(
-    "next_estimate_code",
-    { p_tenant_id: tenantId },
-  );
-  if (codeErr || !codeData) {
-    return { error: "No se pudo generar el código del estimado." };
-  }
+  // SDD-0733 · igual que createQuote: ante 23505 por correlativo concurrente se
+  // reintenta con el siguiente código hasta 3 intentos.
+  let code = "";
+  let error: { message?: string; code?: string } | null = null;
+  for (let intento = 0; intento < 3; intento += 1) {
+    const { data: codeData, error: codeErr } = await supabase.rpc(
+      "next_estimate_code",
+      { p_tenant_id: tenantId },
+    );
+    if (codeErr || !codeData) {
+      return { error: "No se pudo generar el código del estimado." };
+    }
+    code = String(codeData);
 
-  const { error } = await supabase.from("quotes").insert({
-    tenant_id: tenantId,
-    quote_code: String(codeData),
-    client_markbox: original.client_markbox,
-    client_name: original.client_name,
-    service: original.service,
-    origin: original.origin,
-    destination: original.destination,
-    cbm: original.cbm,
-    weight_kg: original.weight_kg,
-    boxes: original.boxes,
-    packaging: original.packaging,
-    rate_per_cbm: original.rate_per_cbm,
-    flat_rate: original.flat_rate,
-    rate_used_id: original.rate_used_id,
-    subtotal_usd: original.subtotal_usd,
-    packaging_cost: original.packaging_cost,
-    total_usd: original.total_usd,
-    notes: original.notes,
-    valid_until: nuevaVigencia(original.valid_until, original.created_at),
-    status: "draft",
-    source: "studio",
-  });
+    const res = await supabase.from("quotes").insert({
+      tenant_id: tenantId,
+      quote_code: code,
+      client_markbox: original.client_markbox,
+      client_name: original.client_name,
+      service: original.service,
+      origin: original.origin,
+      destination: original.destination,
+      cbm: original.cbm,
+      weight_kg: original.weight_kg,
+      boxes: original.boxes,
+      packaging: original.packaging,
+      rate_per_cbm: original.rate_per_cbm,
+      flat_rate: original.flat_rate,
+      rate_used_id: original.rate_used_id,
+      subtotal_usd: original.subtotal_usd,
+      packaging_cost: original.packaging_cost,
+      total_usd: original.total_usd,
+      notes: original.notes,
+      valid_until: nuevaVigencia(original.valid_until, original.created_at),
+      status: "draft",
+      source: "studio",
+    });
+    error = res.error ?? null;
+    if (!error) break;
+    if (error.code !== "23505") break;
+  }
   if (error) return { error: `No se pudo duplicar el estimado: ${error.message}` };
 
   revalidatePath("/studio/cotizador");
-  return { ok: true, code: String(codeData) };
+  return { ok: true, code };
 }
 
 /**

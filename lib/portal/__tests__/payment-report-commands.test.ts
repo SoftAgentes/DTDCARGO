@@ -221,6 +221,20 @@ describe("runPaymentReportCommand · tres RPC de sesión, sin escritores alterna
     expect(forbidden).not.toHaveBeenCalled();
   });
 
+  it("SDD-0733 · acepta el recibo con sigla configurable RC-0042 además del histórico", async () => {
+    const { session } = sessionIo({
+      data: wireReceipt({ status: "confirmado", receipt: wireCollection({ code: "RC-0042" }) }),
+      error: null,
+    });
+    await expect(runPaymentReportCommand(session, resolveCommand("confirm"))).resolves.toEqual({
+      ok: true,
+      receipt: appReceipt({
+        status: "confirmado",
+        collection: { ...appCollection, code: "RC-0042" },
+      }),
+    });
+  });
+
   it("SDD-0630 · un replay de la confirmación devuelve el mismo recibo", async () => {
     const { session } = sessionIo({ data: wireReceipt({ status: "confirmado", replayed: true, receipt: wireCollection() }), error: null });
     await expect(runPaymentReportCommand(session, resolveCommand("confirm"))).resolves.toEqual({
@@ -241,7 +255,7 @@ describe("runPaymentReportCommand · SDD-0630 confirmación con recibo", () => {
   it.each([
     ["sin recibo", wireReceipt({ status: "confirmado" })],
     ["recibo de otra cuenta", wireReceipt({ status: "confirmado", receipt: wireCollection({ cash_account_id: OTHER_ID }) })],
-    ["recibo sin código R-", wireReceipt({ status: "confirmado", receipt: wireCollection({ code: "X-1" }) })],
+    ["recibo con código inválido", wireReceipt({ status: "confirmado", receipt: wireCollection({ code: "X-INVALIDO" }) })],
     ["recibo con monto cero", wireReceipt({ status: "confirmado", receipt: wireCollection({ amount: 0 }) })],
     ["recibo con una llave de más", wireReceipt({ status: "confirmado", receipt: { ...wireCollection(), extra: 1 } })],
     ["recibo en un rechazo", wireReceipt({ status: "rechazado", receipt: wireCollection() })],

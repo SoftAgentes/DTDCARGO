@@ -1,3 +1,5 @@
+import { esCodigoReciboValido } from "@/lib/shared/codigo-documento";
+
 export type ModuloCobro = "collections" | "invoices";
 export type FacturaCobro = Readonly<{ id: string; codigo: string }>;
 export type IdentidadCobro = Readonly<{ actor: string; tenant: string }>;
@@ -56,7 +58,7 @@ export function comprobarConstancia(valor: unknown, clave: ClaveCobro, factura: 
   const fila = registro(valor);
   if (fila?.request_id !== clave.id || fila.invoice_id !== factura.id || fila.invoice_code !== factura.codigo
       || typeof fila.receipt_id !== "string" || !UUID.test(fila.receipt_id)
-      || typeof fila.receipt_code !== "string" || !/^R-\d{4}-\d{4,}$/.test(fila.receipt_code)
+      || !esCodigoReciboValido(fila.receipt_code)
       || (fila.receipt_state !== "active" && fila.receipt_state !== "voided")) return null;
   if (anterior && (fila.receipt_id !== anterior.id || fila.receipt_code !== anterior.codigo
       || (anterior.estado === "voided" && fila.receipt_state === "active"))) return null;

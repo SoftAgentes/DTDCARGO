@@ -415,7 +415,15 @@ describe("AsignarClienteDialog: crear cliente nuevo (SDD-0725)", () => {
     const dialogo = screen.getByRole("dialog", { name: "Asignar cliente" });
     await user.click(within(dialogo).getByRole("button", { name: "+ Crear cliente nuevo" }));
     await user.click(within(dialogo).getByRole("button", { name: "Crear cliente" }));
-    expect(await within(dialogo).findByText("Indica el nombre.", {}, { timeout: 5000 })).toBeInTheDocument();
+    // El mensaje puede pintarse primero en el Aviso del botón (altaError) y en
+    // el siguiente render quedarse solo bajo el campo (altaFieldErrors.name);
+    // esperamos el error de campo estable en vez de un elemento que se reemplaza.
+    await waitFor(() =>
+      expect(within(dialogo).getByText("Indica el nombre.")).toHaveAttribute(
+        "id",
+        "reasignar-nuevo-nombre-error",
+      ),
+    );
     expect(mocks.crear).not.toHaveBeenCalled();
     expect(mocks.preview).not.toHaveBeenCalled();
   });
@@ -430,9 +438,11 @@ describe("AsignarClienteDialog: crear cliente nuevo (SDD-0725)", () => {
     await user.click(within(dialogo).getByRole("button", { name: "+ Crear cliente nuevo" }));
     await user.click(within(dialogo).getByRole("button", { name: "Crear cliente" }));
 
-    expect(
-      await within(dialogo).findByText("Ya existe un cliente con ese RIF/cédula en este tenant."),
-    ).toBeInTheDocument();
+    await waitFor(() =>
+      expect(
+        within(dialogo).getByText("Ya existe un cliente con ese RIF/cédula en este tenant."),
+      ).toBeInTheDocument(),
+    );
     expect(within(dialogo).getByLabelText(/^Nombre/)).toBeInTheDocument();
     expect(mocks.preview).not.toHaveBeenCalled();
 
