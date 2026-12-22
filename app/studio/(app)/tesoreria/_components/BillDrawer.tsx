@@ -434,6 +434,7 @@ function PayForm({
   );
   const [method, setMethod] = useState<PaymentMethod>("transferencia");
   const [paidAt, setPaidAt] = useState<string>(today);
+  const [paidAtValid, setPaidAtValid] = useState(true);
   const [reference, setReference] = useState<string>("");
 
   const [context, setContext] = useState<ContextoPrevio | null>(null);
@@ -473,6 +474,7 @@ function PayForm({
   }
 
   async function solicitar() {
+    if (!paidAt || !paidAtValid) return { error: "Revisa la fecha del pago." };
     onError("");
     setSending(true);
     onRequesting(true);
@@ -508,7 +510,8 @@ function PayForm({
   const amt = Number(amount) || 0;
   const noCashAccounts = cashAccounts.length === 0;
   const valid =
-    amt > 0 && amt <= balance + 1e-6 && !!cashAccountId && !noCashAccounts && !pagoSinTasa;
+    amt > 0 && amt <= balance + 1e-6 && !!cashAccountId && !noCashAccounts && !pagoSinTasa &&
+    !!paidAt && paidAtValid;
   const equivalente = equivalenteUsd(amt, bill.currency, bill.fx_rate);
   const errorDelMonto = pagoSinTasa ?? amountError;
 
@@ -643,6 +646,8 @@ function PayForm({
             id="tes-pay-date"
             value={paidAt}
             onChange={setPaidAt}
+            onValidityChange={setPaidAtValid}
+            required
           />
         </div>
       </div>
@@ -706,6 +711,7 @@ function PayForm({
           successIcon={Icon.check(13)}
           disabled={!valid}
           onAction={async () => {
+            if (!paidAt || !paidAtValid) return { error: "Revisa la fecha del pago." };
             onError("");
             const r = await registerPayment(payable.bill.id, {
               amount: amt,
@@ -869,7 +875,9 @@ export function NewBillDrawer({
   const [fxError, setFxError] = useState<string | null>(null);
   const [totalAmount, setTotalAmount] = useState<string>("");
   const [issueDate, setIssueDate] = useState<string>(today);
+  const [issueDateValid, setIssueDateValid] = useState(true);
   const [dueDate, setDueDate] = useState<string>("");
+  const [dueDateValid, setDueDateValid] = useState(true);
   const [reference, setReference] = useState<string>("");
   const [costLink, setCostLink] = useState<BillCostLink>(EMPTY_LINK);
   const [error, setError] = useState<string | null>(null);
@@ -898,7 +906,8 @@ export function NewBillDrawer({
     !!supplierId &&
     !!expenseAccountId &&
     total > 0 &&
-    !!dueDate &&
+    !!issueDate && issueDateValid &&
+    !!dueDate && dueDateValid &&
     expenseAccounts.length > 0;
 
   const onSupplierChange = (id: string) => {
@@ -1171,6 +1180,8 @@ export function NewBillDrawer({
               id="nb-issue"
               value={issueDate}
               onChange={setIssueDate}
+              onValidityChange={setIssueDateValid}
+              required
             />
           </div>
           <div>
@@ -1181,6 +1192,8 @@ export function NewBillDrawer({
               id="nb-due"
               value={dueDate}
               onChange={setDueDate}
+              onValidityChange={setDueDateValid}
+              required
             />
           </div>
         </div>

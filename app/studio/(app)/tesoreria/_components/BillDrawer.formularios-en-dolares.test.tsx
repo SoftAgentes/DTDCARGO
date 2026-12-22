@@ -220,6 +220,39 @@ describe("Nueva CxP en otra moneda", () => {
     });
   });
 
+  it("no crea la CxP si la emisión o el vencimiento están incompletos o inválidos", async () => {
+    render(<NewBillDrawer suppliers={[proveedor("USD")]} expenseAccounts={CUENTAS} onClose={vi.fn()} />);
+    escribir("nb-total", "250");
+    const crear = screen.getByRole("button", { name: "Crear CxP" }) as HTMLButtonElement;
+    expect(crear.disabled).toBe(true);
+
+    const vencimiento = document.getElementById("nb-due") as HTMLInputElement;
+    fireEvent.change(vencimiento, { target: { value: "31122026" } });
+    await waitFor(() => expect(crear.disabled).toBe(false));
+
+    const emisionCampo = document.getElementById("nb-issue") as HTMLInputElement;
+    fireEvent.change(emisionCampo, { target: { value: "31022026" } });
+    expect(emisionCampo.value).toBe("31/02/2026");
+    await waitFor(() => expect(crear.disabled).toBe(true));
+    fireEvent.submit(document.getElementById("new-bill-form") as HTMLFormElement);
+    await waitFor(() => expect(io.createBill).not.toHaveBeenCalled());
+  });
+
+  it("envía emisión y vencimiento en ISO al crear la CxP", async () => {
+    render(<NewBillDrawer suppliers={[proveedor("USD")]} expenseAccounts={CUENTAS} onClose={vi.fn()} />);
+    emision("2026-12-05");
+    escribir("nb-total", "250");
+    escribirFecha("nb-due", "2026-12-31");
+    const crear = screen.getByRole("button", { name: "Crear CxP" }) as HTMLButtonElement;
+    await waitFor(() => expect(crear.disabled).toBe(false));
+    fireEvent.click(crear);
+    await waitFor(() => expect(io.createBill).toHaveBeenCalledTimes(1));
+    expect(io.createBill.mock.calls[0][0]).toMatchObject({
+      issueDate: "2026-12-05",
+      dueDate: "2026-12-31",
+    });
+  });
+
   it("si el servidor rechaza la tasa, el motivo va debajo del campo", async () => {
     io.createBill.mockResolvedValue({
       error: "La tasa debe ser mayor que 0.",
@@ -310,6 +343,40 @@ describe("Registrar pago contra una CxP en bolívares", () => {
     // No promete un camino que no existe: no hay forma de cargarle la tasa a una CxP.
     expect(texto).toMatch(/avisa a administración: hace falta corregir la tasa de la CxP y hoy no se puede desde el Studio/);
     expect(texto).not.toMatch(/le cargue la tasa/);
+  });
+
+  it("con la fecha a medio escribir o inválida bloquea el pago y no envía una fecha distinta", async () => {
+    abrirPago(CXP_VES);
+    const fecha = document.getElementById("tes-pay-date") as HTMLInputElement;
+    const confirmar = screen.getByRole("button", { name: /Confirmar pago/ }) as HTMLButtonElement;
+    await waitFor(() => expect(confirmar.disabled).toBe(false));
+
+    fireEvent.change(fecha, { target: { value: "1802" } });
+    await waitFor(() => expect(confirmar.disabled).toBe(true));
+    fireEvent.click(confirmar);
+    expect(io.registerPayment).not.toHaveBeenCalled();
+
+    fireEvent.change(fecha, { target: { value: "31022026" } });
+    expect(fecha.value).toBe("31/02/2026");
+    await waitFor(() => expect(confirmar.disabled).toBe(true));
+    fireEvent.click(confirmar);
+    expect(io.registerPayment).not.toHaveBeenCalled();
+  });
+
+  it("envía la fecha del pago en ISO", async () => {
+    io.registerPayment.mockResolvedValue({ ok: true, paymentCode: "OP-2026-0001", fullyPaid: false });
+    abrirPago(CXP_VES);
+    const fecha = document.getElementById("tes-pay-date") as HTMLInputElement;
+    fireEvent.change(fecha, { target: { value: "15122026" } });
+    expect(fecha.value).toBe("15/12/2026");
+    const confirmar = screen.getByRole("button", { name: /Confirmar pago/ }) as HTMLButtonElement;
+    await waitFor(() => expect(confirmar.disabled).toBe(false));
+    fireEvent.click(confirmar);
+    await waitFor(() => expect(io.registerPayment).toHaveBeenCalledTimes(1));
+    expect(io.registerPayment).toHaveBeenCalledWith(
+      CXP_VES.id,
+      expect.objectContaining({ paidAt: "2026-12-15" }),
+    );
   });
 
   it("si el servidor rechaza el monto: detalle en el campo con foco, sin repetirlo arriba", async () => {

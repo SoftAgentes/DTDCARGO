@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -238,6 +238,40 @@ function renderDrawer(onClose = vi.fn()) {
     ),
   };
 }
+
+describe("NewReceiptDrawer · fecha de recepción", () => {
+  it("inicia con el día de Caracas, no con UTC", () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-10-21T02:30:00Z"));
+    try {
+      renderDrawer();
+      expect((document.getElementById("rd-received") as HTMLInputElement).value).toBe("20/10/2026");
+      const oculto = document.querySelector<HTMLInputElement>('input[type="hidden"][name="received_at"]');
+      expect(oculto?.value).toBe("2026-10-20");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("no envía una fecha inválida y envía en ISO la fecha escrita", async () => {
+    const user = userEvent.setup();
+    renderDrawer();
+    await fillRequiredFields(user);
+    const fecha = document.getElementById("rd-received") as HTMLInputElement;
+
+    fireEvent.change(fecha, { target: { value: "31022026" } });
+    expect(fecha.value).toBe("31/02/2026");
+    await user.click(screen.getByRole("button", { name: "warehouse_cn.drawer.submit_close" }));
+    expect(mocks.createReceiptAction).not.toHaveBeenCalled();
+
+    fireEvent.change(fecha, { target: { value: "15122026" } });
+    expect(fecha.value).toBe("15/12/2026");
+    await user.click(screen.getByRole("button", { name: "warehouse_cn.drawer.submit_close" }));
+    await waitFor(() => expect(mocks.createReceiptAction).toHaveBeenCalledTimes(1));
+    const formData = mocks.createReceiptAction.mock.calls[0][1] as FormData;
+    expect(formData.get("received_at")).toBe("2026-12-15");
+  });
+});
 
 describe("NewReceiptDrawer · feedback y pending", () => {
   it("conserva el resumen y los field errors devueltos por el servidor", async () => {

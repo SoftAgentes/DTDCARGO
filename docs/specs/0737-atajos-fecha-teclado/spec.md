@@ -68,9 +68,9 @@ Studio), no UTC ni la zona del navegador. Los resultados se recortan a `min` y
 
 Comportamiento fino:
 
-- `+` y `-` con una fecha válida mueven un día (o un mes); con el campo vacío
-  arrancan en hoy (como desde SDD-0660). Con una fecha imposible (31/02) no
-  hacen nada.
+- `+`, `-` y `Ctrl/Cmd` + flechas solo actúan sobre una **fecha válida**. Con
+  el campo vacío, incompleto o inválido no cambian el valor y no producen una
+  fecha (solo `T` pone hoy; `M`, `Y`, `H` y `L` también son presets directos).
 - A medio escribir, `-` sigue siendo un separador (`18-11-2025` →
   `18/11/2025`); `+` y `Ctrl/Cmd` + flechas no pisan lo que se está escribiendo.
 - `T`, `M`, `Y`, `H` y `L` reemplazan lo que haya en el campo (también una
@@ -95,11 +95,18 @@ Comportamiento fino:
    - Facturación: `InvoiceDrawer` (vencimiento) e `InvoiceDetailClient`
      (fecha del pago).
    - Tesorería: `BillDrawer` (fecha del pago, emisión y vencimiento de CxP).
-   - Recepciones CN: `NewReceiptDrawer` (fecha de recepción).
+   - Recepciones CN: `NewReceiptDrawer` (fecha de recepción, inicializada y
+     reiniciada con el día de Caracas `todayIso`, no con UTC).
    - Los filtros de reportes (`ReportesTab`), Gastos (`GastosClient`) y
      Recepciones de compras (`ReceiveForm`) ya usaban `<DateField>` desde
      SDD-0660 y heredan los atajos sin tocar el formulario.
    - Se actualiza la lista congelada de `fechas-contract.test.ts` al bajar.
+   - **Envío seguro:** los campos con acción sin `<form>` (`InvoiceDetailClient`
+     y `BillDrawer`) escuchan `onValidityChange` y bloquean/validan la acción
+     antes de enviar; los que viven en un `<form>` (`InvoiceDrawer`,
+     `NewReceiptDrawer`, `NewBillDrawer`) validan con la validez nativa del
+     campo (`checkValidity`/restricción del navegador) y no mandan una fecha a
+     medio escribir ni una fecha distinta a la escrita.
 4. Pruebas unitarias y de interacción de cada atajo, del formato local
    `dd/mm/aaaa`, de `min`/`max` y de la accesibilidad por teclado/lector.
 5. Spec y handoff del Worker; índice de specs regenerado con `pnpm docs:index`.
@@ -122,6 +129,9 @@ Comportamiento fino:
   disparar el scroll/atajo del navegador; el foco no se mueve.
 - `Alt+↓` y el diálogo de calendario mantienen el patrón WAI y el retorno de
   foco al campo con `Escape`.
+- En los campos migrados, una fecha a medio escribir o inválida anuncia el
+  error del campo y deshabilita la acción (o bloquea el envío del formulario)
+  hasta corregirla, para no mandar la última fecha válida del estado.
 - La descripción accesible anuncia los atajos en texto (no depende del color ni
   del tooltip): «T hoy, M primer día del mes, Y primer día del año, H último día
   del mes, L último día del año; … Control o Comando más flecha…».
@@ -151,7 +161,9 @@ Comportamiento fino:
 
 1. En un `<DateField>` de día, `T` = hoy, `M` = primer día del mes, `Y` = primer
    día del año, `H` = último día del mes, `L` = último día del año, `+` / `-`
-   = ±1 día y `Ctrl/Cmd` + flechas = ±1 mes o año, con `min`/`max` respetados.
+   = ±1 día y `Ctrl/Cmd` + flechas = ±1 mes o año, con `min`/`max` respetados;
+   con el campo vacío o inválido, `+`/`-` y `Ctrl/Cmd` + flechas no cambian el
+   valor.
 2. En modo mes, `T`/`M`/`H` = mes en curso, `Y` = enero, `L` = diciembre; `+` /
    `-` y `Ctrl/Cmd` + flechas mueven mes o año.
 3. El formato local `dd/mm/aaaa` y el ISO oculto siguen igual; los campos

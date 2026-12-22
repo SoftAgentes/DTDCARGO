@@ -15,8 +15,10 @@
  *     NO lo abre: queda para seleccionar el texto, como en cualquier campo.
  *   - Atajos estilo QuickBooks (SDD-0737): T = hoy, M = primer día del mes,
  *     Y = primer día del año, H = último día del mes, L = último día del año;
- *     + y − = un día más o menos (en meses, un mes); Ctrl/Cmd + ←/→ = mes
- *     anterior/siguiente y Ctrl/Cmd + ↑/↓ = año siguiente/anterior.
+ *     + y − = un día más o menos (en meses, un mes) y Ctrl/Cmd + ←/→ = mes
+ *     anterior/siguiente, Ctrl/Cmd + ↑/↓ = año siguiente/anterior; ambas
+ *     navegaciones solo actúan sobre una fecha válida (con el campo vacío o
+ *     inválido no cambian el valor; T sí pone hoy).
  *   - Escribir y elegir en el calendario muestran el mismo valor.
  *
  * El valor que viaja en el formulario es ISO (`AAAA-MM-DD`; meses `AAAA-MM`)
@@ -276,8 +278,8 @@ export function DateField({
   const baseIso = () => (parsed.status === "valid" ? parsed.iso : todayIso(mode));
 
   const step = (unit: DateStepUnit, amount: number) => {
-    const base = parsed.status === "valid" ? parsed.iso : null;
-    const next = base == null ? todayIso(mode) : stepIso(base, mode, unit, amount);
+    if (parsed.status !== "valid") return;
+    const next = stepIso(parsed.iso, mode, unit, amount);
     applyIso(clampIso(next, normalizeIso(min, mode), normalizeIso(max, mode)));
   };
 
@@ -296,9 +298,9 @@ export function DateField({
       const arrow = e.key;
       if (arrow === "ArrowLeft" || arrow === "ArrowRight" || arrow === "ArrowUp" || arrow === "ArrowDown") {
         e.preventDefault();
-        // Solo mueven una fecha válida o arrancan en hoy con el campo vacío;
-        // a medio escribir no pisan lo que se está corrigiendo.
-        if (parsed.status === "valid" || parsed.status === "empty") {
+        // Solo mueven una fecha válida: con el campo vacío, a medio escribir o
+        // inválido no producen una fecha (solo T pone hoy).
+        if (parsed.status === "valid") {
           if (arrow === "ArrowLeft") step("month", -1);
           else if (arrow === "ArrowRight") step("month", 1);
           else if (arrow === "ArrowUp") step("year", 1);
@@ -327,12 +329,12 @@ export function DateField({
       return;
     }
     if (key === "+" || key === "-" || key === "−") {
-      // + y − mueven un día (en meses, un mes) sobre una fecha válida o
-      // arrancan en hoy con el campo vacío. A medio escribir, «-» es un
-      // separador (18-11-2025); lo demás no hace nada.
+      // + y − mueven un día (en meses, un mes) solo sobre una fecha válida;
+      // con el campo vacío o inválido no cambian el valor. A medio escribir,
+      // «-» es un separador (18-11-2025); lo demás no hace nada.
       if (parsed.status === "incomplete" && key === "-") return;
       e.preventDefault();
-      if (parsed.status === "valid" || parsed.status === "empty") {
+      if (parsed.status === "valid") {
         step(mode === "date" ? "day" : "month", key === "+" ? 1 : -1);
       }
       return;

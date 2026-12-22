@@ -409,12 +409,14 @@ function PaymentModal({
   );
   const [method, setMethod] = useState<PaymentMethod>("transferencia");
   const [receivedAt, setReceivedAt] = useState<string>(today);
+  const [receivedAtValid, setReceivedAtValid] = useState(true);
   const [reference, setReference] = useState<string>("");
 
   const amt = Number(amount) || 0;
   const noCashAccounts = cashAccounts.length === 0;
   const valid = cobro.estado?.fase === "nueva" &&
-    amt > 0 && amt <= balance + 1e-6 && !!cashAccountId && !noCashAccounts;
+    amt > 0 && amt <= balance + 1e-6 && !!cashAccountId && !noCashAccounts &&
+    !!receivedAt && receivedAtValid;
 
   const panelRef = useRef<HTMLDivElement>(null);
   useDialogA11y(panelRef, { onClose, pending: false });
@@ -580,6 +582,8 @@ function PaymentModal({
               id="pay-date"
               value={receivedAt}
               onChange={setReceivedAt}
+              onValidityChange={setReceivedAtValid}
+              required
             />
           </div>
         </div>
@@ -614,6 +618,7 @@ function PaymentModal({
             idleIcon={Icon.check(14)}
             disabled={!valid}
             onAction={async () => {
+              if (!receivedAt || !receivedAtValid) return { error: "Revisa la fecha del cobro." };
               const r = await cobro.confirmar({
                 monto: String(amt), unidad: original ? "original" : "USD", cuenta: cashAccountId,
                 metodo: method, fecha: receivedAt, referencia: reference.trim() || null, notas: null,

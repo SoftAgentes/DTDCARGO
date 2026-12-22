@@ -640,8 +640,10 @@ migrar un archivo, bórralo de la lista.
 - Se ve `dd/mm/aaaa` (meses `mm/aaaa`) en gris y se escribe con los números
   seguidos. Atajos estilo QuickBooks (SDD-0737): T = hoy en Caracas, M = primer
   día del mes, Y = primer día del año, H = último día del mes, L = último día
-  del año; + y − = un día (o un mes); Ctrl/Cmd + ←/→ = mes anterior/siguiente y
-  Ctrl/Cmd + ↑/↓ = año siguiente/anterior. Alt+↓ o el icono abren el calendario.
+  del año; + y − = un día (o un mes), y Ctrl/Cmd + ←/→ = mes anterior/siguiente,
+  Ctrl/Cmd + ↑/↓ = año siguiente/anterior (ambos solo con una fecha válida: con
+  el campo vacío o inválido no cambian el valor). Alt+↓ o el icono abren el
+  calendario.
   El doble clic selecciona el texto, no abre nada.
 - Al formulario viaja ISO (`AAAA-MM-DD` / `AAAA-MM`) en un oculto con el `name`:
   validadores y server actions no cambian. `onChange` entrega ISO, o `""` al

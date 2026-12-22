@@ -237,10 +237,36 @@ describe("<DateField> · atajos", () => {
     expect(input).toHaveValue("31/02/2026");
   });
 
-  it("+ sin fecha arranca en hoy", async () => {
+  it("con una fecha imposible, Ctrl/Cmd + flechas no la cambian", async () => {
     const { input, user } = setup();
-    await user.type(input, "+");
+    await user.type(input, "31022026");
+    await user.click(input);
+    await user.keyboard("{Control>}{ArrowRight}{/Control}");
+    await user.keyboard("{Control>}{ArrowDown}{/Control}");
+    await user.keyboard("{Meta>}{ArrowLeft}{/Meta}");
+    expect(input).toHaveValue("31/02/2026");
+  });
+
+  it("con el campo vacío, + y − no producen fecha (solo T pone hoy)", async () => {
+    const { input, container, user } = setup();
+    await user.type(input, "+-");
+    expect(input).toHaveValue("");
+    expect(hidden(container, "paid_at")).toHaveValue("");
+    await user.type(input, "t");
     expect(input).toHaveValue("18/11/2026");
+  });
+
+  it("con el campo vacío, Ctrl/Cmd + flechas no producen fecha", async () => {
+    const { input, container, user } = setup();
+    await user.click(input);
+    await user.keyboard("{Control>}{ArrowRight}{/Control}");
+    await user.keyboard("{Control>}{ArrowLeft}{/Control}");
+    await user.keyboard("{Control>}{ArrowUp}{/Control}");
+    await user.keyboard("{Control>}{ArrowDown}{/Control}");
+    await user.keyboard("{Meta>}{ArrowRight}{/Meta}");
+    await user.keyboard("{Meta>}{ArrowDown}{/Meta}");
+    expect(input).toHaveValue("");
+    expect(hidden(container, "paid_at")).toHaveValue("");
   });
 
   it("+ no se sale del máximo", async () => {

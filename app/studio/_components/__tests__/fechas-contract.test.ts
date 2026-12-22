@@ -8,11 +8,12 @@ import { describe, expect, it, vi } from "vitest";
 vi.setConfig({ testTimeout: 120_000 });
 
 /**
- * Contrato del estándar de fechas del Studio (SDD-0660).
+ * Contrato del estándar de fechas del Studio (SDD-0660, ampliado en SDD-0737).
  *
  * Todo campo de fecha del Studio es `<DateField>`
  * (`app/studio/_components/ui/DateField.tsx`): formato `dd/mm/aaaa` en gris de
- * fondo, números seguidos, T / + / − y calendario con Alt+↓. Los campos nativos
+ * fondo, números seguidos, atajos T/M/Y/H/L, +/−, Ctrl/Cmd + flechas y
+ * calendario con Alt+↓. Los campos nativos
  * `type="date"`, `type="month"` y `type="datetime-local"` se ven distinto en cada
  * navegador (el de mes pinta «---------- de ----» en Chrome) y quedan prohibidos.
  *
