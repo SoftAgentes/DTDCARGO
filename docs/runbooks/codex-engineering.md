@@ -301,16 +301,44 @@ también la da `rapido`. Primero se revierte y después se investiga. La correcc
 rápido en las últimas 24 h (los merges a `main` cuyo carril registrado fue `rapido`). Las correcciones pequeñas
 que encuentre van como PR del carril rápido. Lo que pida el otro carril, o una decisión, espera a Sam.
 
-**Fusionar y publicar son pasos distintos.** Hoy un push a `main` no publica: el vigilante de la publicación
-automática (SDD-0541) está detenido desde el 2026-10-25 y el servidor no tiene crontab. Publicar es un paso
-manual del Director (`publicar-web.sh publicar <sha>` en el VPS). Por eso el tren fusiona a cualquier hora, en cuanto la PR cumple su carril.
+### Publicar
 
-**Publicar.** Sin horario fijo (Sam, 2026-11-22: «en el momento en que hay que publicar, que se publique»). El Director
-publica `main` cuando hay trabajo fusionado listo y nada está ocupado: ni un tren corriendo, ni otra publicación, ni
-una sesión tocando el VPS. Sigue avisando a las sesiones de la Oficina. Si el vigilante vuelve a activarse (cada push
-a `main` publicaría otra vez), esta regla se revisa antes, porque fusionar volvería a ser publicar. Las migraciones y
-encender interruptores (feature flags) en producción siguen pidiendo un OK nominal de Sam, como dice el
+**Un merge a `main` publica la web automáticamente salvo que la publicación esté congelada.** El vigilante (SDD-0541)
+está encendido y verificado desde el 2026-12-22: el timer `dtd-cargo-publicar.timer` del VPS está activo, sin congelar,
+y corre `publicar-web.sh vigilar` cada minuto. La cadena es: merge a `main` → Imagen Docker (`build-image.yml` arma
+`sha-<sha>`) → Imagen publicable (`publicable.yml` mueve `:publicable` cuando la imagen y el CI están en verde) →
+`publicar-web.sh vigilar` en el VPS. Por eso el tren fusiona a cualquier hora, en cuanto la PR cumple su carril.
+
+**Quién publica.** Publica el timer del VPS; el Director decide el merge, congela o descongela, y la sesión de Contabo
+opera el VPS. El Director avisa a las sesiones de la Oficina cuando fusiona algo visible. Las migraciones y encender
+interruptores (feature flags) en producción siguen pidiendo un OK nominal de Sam, como dice el
 [runbook de migraciones](aplicar-migraciones-prod.md).
+
+**Puertas y qué pasa si falla una.** `publicar-web.sh` solo publica si pasan: migraciones del commit presentes en el
+ledger, huellas de `compose.yml`, `compose.supabase.yml`, `cron/` y `functions/` iguales al repo, sharp, imagen
+anterior local o descargable para la vuelta atrás, relevo sin corte por Traefik y smoke 14/0. Si una puerta no pasa, no
+publica y avisa por Discord `#publicaciones` y Uptime Kuma: migración faltante → se aplica con el OK nominal (runbook
+de migraciones) y la web entra al minuto siguiente; compose/cron distintos → se copian del commit a `/srv/dtd-cargo`
+(reconstruir el cron si cambió `cron/`); `compose.ensayo.yml` presente → retirarlo o esperar al cierre del ensayo. Si
+la publicación falla al final (health, relevo o smoke), vuelve sola a la imagen anterior y se congela para no repetir
+el fallo; se corrige con otro merge o se vuelve a mano. Detalle de avisos y evidencias en
+[publicacion-automatica-web.md](publicacion-automatica-web.md).
+
+**Congelar y descongelar (mantenimiento y migraciones).** Para una ventana de mantenimiento o antes de aplicar
+migraciones, el Director congela desde el VPS con `publicar-web.sh congelar "<motivo>"` y desde GitHub con
+`gh variable set PUBLICABLE_CONGELADO --body si`. Al terminar: `publicar-web.sh descongelar`,
+`gh variable delete PUBLICABLE_CONGELADO` y `gh workflow run publicable.yml` para ponerse al día. Mientras está
+congelado, `publicar-web.sh volver` funciona igual y `publicar <sha>` solo con `--aunque-congelado`.
+
+**Publicar un commit exacto.** Sigue disponible a mano: `publicar-web.sh revisar <sha>` como comprobación previa y
+`publicar-web.sh publicar <sha> [--aunque-congelado]` para publicar ese commit (el script no mira el CI; usar un SHA
+que `:publicable` ya haya alcanzado). El commit queda publicado hasta el próximo merge.
+
+**Revertir.** Si la web nueva falla, `publicar-web.sh volver` devuelve la web a la imagen anterior y la imagen fallida
+queda rechazada hasta el próximo merge; la base no se toca. Para revertir código en `main`, PR de revert
+(`git revert -m 1 <merge>`) que, al fusionarse, publica por la vía automática. Si ya se aplicó una migración, seguir
+la vuelta atrás y la reparación del [runbook de migraciones](aplicar-migraciones-prod.md) y de
+[publicacion-automatica-web.md](publicacion-automatica-web.md).
 
 **Prueba de una semana.** Del 2026-11-20 al 2026-11-27 se mide:
 
@@ -681,18 +709,24 @@ producción, no publica esta revisión, no mergea main y no despliega.
 > redeploy de una versión conocida, como `publicar-web.sh volver` o
 > `publicar <sha>`, que corre la sesión de Contabo.
 >
-> **Nota del 2026-11-20 · el vigilante está detenido.** Desde el 2026-10-25 la
-> publicación automática está detenida a propósito: un merge a `main` arma su
-> imagen pero no publica, y la web la publica el Director a mano
-> (`publicar-web.sh publicar <sha>`). Fusionar y publicar son pasos distintos
-> (ver [Carriles de integración](#carriles-de-integración)). Si el vigilante
-> vuelve a activarse, esta nota y los carriles se revisan.
+> **Nota del 2026-12-22 · el vigilante está encendido.** Verificado hoy: el timer
+> `dtd-cargo-publicar.timer` está habilitado, la publicación está sin congelar y
+> publica cada minuto en el VPS. Un merge a `main` vuelve a ser publicación web
+> automática, salvo que la publicación esté congelada; ver [Publicar](#publicar).
+> La nota siguiente queda como registro histórico del período en que estuvo
+> detenida (2026-10-25 a 2026-12-22).
+>
+> **Nota del 2026-11-20 (histórica) · el vigilante estaba detenido.** Desde el
+> 2026-10-25 la publicación automática estuvo detenida a propósito: un merge a
+> `main` armaba su imagen pero no publicaba, y la web la publicaba el Director a
+> mano (`publicar-web.sh publicar <sha>`). Durante ese período fusionar y publicar
+> eran pasos distintos.
 > Los documentos fechados que todavía dicen que fusionar publica se quedan como
 > están porque son registro histórico: `docs/audits/2026-10-18-contabilidad-anexo-planes.md`,
 > `docs/specs/0586-chatwoot-enrutamiento-segmento-e10/spec.md`,
 > `docs/specs/0589-guia-motor-studio/spec.md` y la nota del 2026-10-19 de arriba.
-> Los avisos de `infra/ops/web/publicar-web.sh` sobre el próximo merge dicen desde
-> el 2026-11-20 que valen solo con el vigilante encendido.
+> Los avisos de `infra/ops/web/publicar-web.sh` sobre el próximo merge valen con
+> el vigilante encendido.
 
 Release requiere evidencia: autorización, PR/SHA integrado, checks aplicables,
 migraciones por nombre y una por vez según runbook, ID de deployment READY y
