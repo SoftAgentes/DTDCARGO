@@ -38,6 +38,11 @@ y el peso del envío, pero ningún precio hasta que apareciera la factura.
      envío (suma de los snapshots vivos de sus recepciones, o cálculo con la
      medida del envío si es un consolidado sin recepciones vinculadas). Con
      factura viva que cubre el envío se muestra el monto real y no el estimado.
+     Si hay recepciones vinculadas, los snapshots parciales se usan por
+     recepción (no se descartan para recalcular el envío entero) y una recepción
+     que no resuelve como estimado (sin medida o sin precio) deja el envío en
+     `pendiente_medida` o `sin_precio`, nunca en un monto inventado con la
+     medida del envío.
    - No se cambian las listas de Mis compras / Mis envíos ni el estado de cuenta.
 2. **Etiqueta y copy.** El bloque se rotula «Precio estimado» con la palabra
    «Estimado» visible y la aclaración «Es un estimado, no un cargo ni un saldo.
@@ -70,10 +75,12 @@ y el peso del envío, pero ningún precio hasta que apareciera la factura.
 4. **Factura emitida manda.** Se leen facturas vivas del principal
    (`status` en emitida/parcial/pagada/vencida, no borrador ni anulada) con
    `tenant_id` + `client_markbox` explícitos. Una factura cubre un envío por
-   `shipment_id`, `shipment_code` o `lines[].shipmentCode`; cubre una compra
-   por `prealertas.invoice_id` o `invoices.sales_order_id`. Con factura viva se
-   muestra el monto real (enlace a `/portal/facturas/[code]`) y no se pinta el
-   estimado.
+   `shipment_id`, `shipment_code`, `lines[].shipmentCode` o la OV del recibo de
+   China (`warehouse_receipts_cn.sales_order_id` directo o vía
+   `prealertas.sales_order_id`/`invoice_id` de su prealerta); cubre una compra
+   por `prealertas.invoice_id`, su orden de venta o la OV del recibo. Con
+   factura viva se muestra el monto real (enlace a `/portal/facturas/[code]`) y
+   no se pinta el estimado.
 5. **Balance y estado de cuenta intactos.** El estimado es sólo presentación:
    no se guarda en `invoices`, no suma al estado de cuenta, no altera montos
    facturados ni saldos. No se tocan los ítems del catálogo al leer líneas
@@ -123,9 +130,11 @@ y el peso del envío, pero ningún precio hasta que apareciera la factura.
 
 ## Limitaciones documentadas
 
-- Un consolidado sin recepciones vinculadas (o sin snapshots resolubles) se
-  calcula al vuelo con la medida del propio envío y los Ajustes vigentes; no
-  tiene snapshot propio donde congelar la regla.
+- Un consolidado sin recepciones vinculadas se calcula al vuelo con la medida
+  del propio envío y los Ajustes vigentes; no tiene snapshot propio donde
+  congelar la regla. Con recepciones vinculadas no se usa ese fallback: si una
+  recepción no resuelve como estimado, el envío queda `pendiente_medida` o
+  `sin_precio`.
 - En el detalle de la compra, si una recepción quedó facturada por el envío al
   que pertenece, su bloque muestra el monto real de esa factura; si la factura
   cubre varias recepciones del mismo envío, la misma factura puede repetirse
@@ -133,6 +142,22 @@ y el peso del envío, pero ningún precio hasta que apareciera la factura.
 - La congelación automática invocada desde el Portal es best-effort y sólo corre
   cuando falta la tarifa viva y la medida está completa; si la RPC no está
   disponible, el fallback local muestra el monto calculado sin crear snapshot.
+
+### Hallazgos bajos de la revisión (documentados, sin cambiar ahora)
+
+- **Reglas duplicadas en `price-book-queries`:** para la lectura service_role
+  del Portal se agregaron `resolvePriceBookForClientScoped` y
+  `findRateInBookScoped`, que replican parte de la resolución de
+  `resolve_price_book`/`findRateInBook` con `tenant_id` explícito. Conviene
+  unificarlas en una sola implementación compartida en una tarea aparte.
+- **Consulta de facturas sin paginar:** `leerFacturasVivas` lee todas las
+  facturas vivas del principal en una consulta sin paginación; con carteras
+  grandes conviene paginar o leer por lote de envíos.
+- **Congelación como efecto de un GET:** las páginas de detalle del Portal
+  llaman `congelarTarifaAutomaticaRecepcion` cuando falta snapshot y hay
+  medida, es decir, una lectura puede crear una fila congelada. Es la
+  automatización de SDD-0732 y es best-effort; a futuro puede moverse a una
+  acción o job dedicado.
 
 ## Allowlist exacta
 
@@ -169,10 +194,14 @@ y el peso del envío, pero ningún precio hasta que apareciera la factura.
    cliente ve en el Portal el monto estimado con la etiqueta «Estimado» y la
    aclaración de que no es un cargo ni un saldo.
 2. El estimado usa la misma lógica de la calculadora y de SDD-0732: snapshot
-   congelado primero, tarifa del cliente antes que precio público, y sobrepeso
-   con los valores de Ajustes; cambiar Ajustes no altera un snapshot congelado.
+   congelado primero (usado por recepción aunque sea parcial), tarifa del
+   cliente antes que precio público, y sobrepeso con los valores de Ajustes;
+   cambiar Ajustes no altera un snapshot congelado. Una recepción que no
+   resuelve como estimado no produce un monto equivocado con la medida del
+   envío.
 3. Sin CBM o sin peso se muestra «Pendiente de medida» y nunca un monto; una
-   factura emitida muestra el monto real y no el estimado.
+   factura emitida (incluida la que nace de la OV del recibo de China) muestra
+   el monto real y no el estimado.
 4. El estimado no entra al estado de cuenta ni altera montos facturados; las
    lecturas no devuelven datos de otro tenant/cliente con el mismo Shipping
    Mark.

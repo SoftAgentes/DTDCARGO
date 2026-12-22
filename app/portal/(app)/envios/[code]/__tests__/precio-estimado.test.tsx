@@ -152,6 +152,41 @@ describe("SDD-0734 · detalle del envío", () => {
     expect(screen.queryByTestId("portal-precio-estimado")).toBeNull();
   });
 
+  it("con factura emitida por la OV del recibo de China muestra el monto real y no el estimado", async () => {
+    h.admin = portalDouble({
+      tables: {
+        warehouse_receipts_cn: [
+          recepcion({ sales_order_id: "so-1", prealerta_id: null }),
+        ],
+        shipment_rate_snapshots: [snapshot()],
+        invoices: [
+          {
+            id: "f-ov",
+            invoice_code: "F-2026-0077",
+            tenant_id: TENANT_A,
+            client_markbox: MARKBOX,
+            status: "emitida",
+            currency: "USD",
+            fx_rate: null,
+            total_amount: 888.25,
+            paid_amount: 0,
+            shipment_id: null,
+            shipment_code: null,
+            sales_order_id: "so-1",
+            lines: [],
+            issued_at: "2026-12-21",
+            deleted_at: null,
+          },
+        ],
+      },
+    });
+    render(await PortalShipmentDetailPage({ params: Promise.resolve({ code: "ENV-0001" }) }));
+    const caja = screen.getByTestId("portal-precio-facturado");
+    expect(caja).toHaveTextContent("F-2026-0077");
+    expect(caja).toHaveTextContent("USD 888,25");
+    expect(screen.queryByTestId("portal-precio-estimado")).toBeNull();
+  });
+
   it("con factura emitida muestra el monto real y no el estimado", async () => {
     h.admin = portalDouble({
       tables: {

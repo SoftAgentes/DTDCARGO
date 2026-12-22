@@ -260,6 +260,111 @@ describe("SDD-0734 · envío consolidado", () => {
     });
   });
 
+  it("snapshots parciales: usa el snapshot que existe y resuelve la otra recepción sin recalcular el envío entero", async () => {
+    const db = dbWith({
+      warehouse_receipts_cn: [
+        receiptRow("r1"),
+        receiptRow("r2", {
+          total_cbm: 1,
+          total_weight_kg: 500,
+          destination_city: null,
+        }),
+      ],
+      shipment_rate_snapshots: [snapshotRow("s1", "r1", 200)],
+      // Si el código cayera al fallback del envío entero, este volumen/peso
+      // daría un monto muy distinto al de los snapshots por recepción.
+      calculator_settings: [calcularSettings(1000, 2)],
+    });
+    const precio = await leerPrecioDeEnvio({
+      admin: db.db,
+      scope: SCOPE_A,
+      envio: envio({ volumeM3: 10, weightKg: 9999 }),
+    });
+    // Snapshot congelado de r1 ($200) + consolidado público de r2 (1 CBM × $580).
+    expect(precio).toEqual({
+      estado: "estimado",
+      montoUsd: 780,
+      origen: "cliente",
+      congelado: false,
+    });
+  });
+
+  it("recepción no estimable: no produce un monto equivocado con la medida del envío", async () => {
+    const db = dbWith({
+      warehouse_receipts_cn: [
+        receiptRow("r1"),
+        receiptRow("r2", { total_cbm: null, total_weight_kg: null }),
+      ],
+      shipment_rate_snapshots: [snapshotRow("s1", "r1", 200)],
+    });
+    const precio = await leerPrecioDeEnvio({
+      admin: db.db,
+      scope: SCOPE_A,
+      envio: envio({ volumeM3: 2, weightKg: 2500 }),
+    });
+    // r2 no tiene medida: el envío queda pendiente y no se recalcula con 2/2500.
+    expect(precio).toEqual({ estado: "pendiente_medida" });
+  });
+
+  it("recepción sin precio resoluble: devuelve sin precio y no cae al fallback del envío", async () => {
+    const db = dbWith({
+      warehouse_receipts_cn: [
+        receiptRow("r1", { service: "puerta_a_puerta_DDP" }),
+        receiptRow("r2", {
+          total_cbm: 1,
+          total_weight_kg: 500,
+          destination_city: null,
+        }),
+      ],
+      shipment_rate_snapshots: [snapshotRow("s1", "r1", 200)],
+    });
+    const precio = await leerPrecioDeEnvio({
+      admin: db.db,
+      scope: SCOPE_A,
+      envio: envio({
+        service: "puerta_a_puerta_DDP",
+        destination: "Valencia",
+        volumeM3: 2,
+        weightKg: 2500,
+      }),
+    });
+    expect(precio).toEqual({ estado: "sin_precio" });
+  });
+
+  it("factura emitida por la OV del recibo de China: muestra el monto real y no el estimado", async () => {
+    const db = dbWith({
+      warehouse_receipts_cn: [
+        receiptRow("r1", { sales_order_id: "so-1", prealerta_id: null }),
+      ],
+      shipment_rate_snapshots: [snapshotRow("s1", "r1", 999)],
+      invoices: [
+        {
+          id: "f-ov",
+          invoice_code: "F-2026-0077",
+          tenant_id: TENANT_A,
+          client_markbox: MARKBOX,
+          status: "emitida",
+          currency: "USD",
+          fx_rate: null,
+          total_amount: 888.25,
+          paid_amount: 0,
+          shipment_id: null,
+          shipment_code: null,
+          sales_order_id: "so-1",
+          lines: [],
+          issued_at: "2026-12-21",
+          deleted_at: null,
+        },
+      ],
+    });
+    const precio = await leerPrecioDeEnvio({ admin: db.db, scope: SCOPE_A, envio: envio() });
+    expect(precio.estado).toBe("facturado");
+    if (precio.estado === "facturado") {
+      expect(precio.facturas.map((f) => f.code)).toEqual(["F-2026-0077"]);
+      expect(precio.facturas[0].total).toBe(888.25);
+    }
+  });
+
   it("con factura emitida muestra el monto real y no el estimado (aunque el ítem del catálogo esté desactivado)", async () => {
     const db = dbWith({
       warehouse_receipts_cn: [receiptRow("r1")],

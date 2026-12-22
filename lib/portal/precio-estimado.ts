@@ -135,6 +135,8 @@ type FilaRecepcionPrecio = {
   total_weight_kg: number | string | null;
   destination_city: string | null;
   shipment_id: string | null;
+  sales_order_id: string | null;
+  prealerta_id: string | null;
 };
 
 type RecepcionParaPrecio = {
@@ -143,6 +145,9 @@ type RecepcionParaPrecio = {
   weightKg: number | null;
   destinationCity: string | null;
   shipmentId: string | null;
+  /** SDD-0734 · OV de la recepción en China (factura emitida por venta). */
+  salesOrderId: string | null;
+  prealertaId: string | null;
   /** Servicio del envío al que pertenece, si ya está consolidada. */
   service?: ShipmentService;
 };
@@ -481,7 +486,9 @@ async function leerDetalleRecepciones(
   if (unicos.length === 0) return out;
   const { data, error } = await admin
     .from("warehouse_receipts_cn")
-    .select("id, total_cbm, total_weight_kg, destination_city, shipment_id")
+    .select(
+      "id, total_cbm, total_weight_kg, destination_city, shipment_id, sales_order_id, prealerta_id",
+    )
     .eq("tenant_id", scope.tenantId)
     .eq("client_markbox", scope.markbox)
     .in("id", unicos)
@@ -609,6 +616,8 @@ export async function leerPreciosDeCompra(args: {
         weightKg: numeroONulo(fila?.total_weight_kg ?? r.weightKg),
         destinationCity: fila?.destination_city ?? null,
         shipmentId: fila?.shipment_id ?? null,
+        salesOrderId: fila?.sales_order_id ?? null,
+        prealertaId: fila?.prealerta_id ?? null,
       };
     });
 
@@ -652,9 +661,14 @@ export async function leerPreciosDeCompra(args: {
       const envio = envioId ? envioPorId.get(envioId) : null;
       if (envio?.service) r.service = envio.service;
       const envioCode = envio?.code ?? null;
-      const cubren = envioId
-        ? facturas.filter((f) => facturaCubreEnvio(f, { id: envioId, code: envioCode ?? "" }))
-        : [];
+      const cubren = facturas.filter(
+        (f) =>
+          (envioId
+            ? facturaCubreEnvio(f, { id: envioId, code: envioCode ?? "" })
+            : false) ||
+          // SDD-0734 · La OV del recibo de China también cubre la recepción.
+          (r.salesOrderId ? f.salesOrderId === r.salesOrderId : false),
+      );
       if (cubren.length > 0) {
         porRecepcion[r.id] = { estado: "facturado", facturas: cubren.map(aResumen) };
       } else {
@@ -726,7 +740,9 @@ export async function leerPrecioDeEnvio(args: {
 
     const { data: filas, error: filasErr } = await args.admin
       .from("warehouse_receipts_cn")
-      .select("id, total_cbm, total_weight_kg, destination_city, shipment_id")
+      .select(
+        "id, total_cbm, total_weight_kg, destination_city, shipment_id, sales_order_id, prealerta_id",
+      )
       .eq("tenant_id", args.scope.tenantId)
       .eq("client_markbox", args.scope.markbox)
       .eq("shipment_id", args.envio.id)
@@ -741,7 +757,55 @@ export async function leerPrecioDeEnvio(args: {
       weightKg: numeroONulo(r.total_weight_kg),
       destinationCity: r.destination_city ?? null,
       shipmentId: r.shipment_id ?? null,
+      salesOrderId: r.sales_order_id ?? null,
+      prealertaId: r.prealerta_id ?? null,
     }));
+
+    // SDD-0734 · Factura emitida por la OV del recibo de China (directa o vía
+    // su prealerta): el envío ya está facturado y no debe mostrar estimado.
+    if (recepciones.length > 0) {
+      const salesOrderIds = new Set<string>();
+      const invoiceIds = new Set<string>();
+      for (const r of recepciones) {
+        if (r.salesOrderId) salesOrderIds.add(r.salesOrderId);
+      }
+      const prealertaIds = [
+        ...new Set(
+          recepciones
+            .map((r) => r.prealertaId)
+            .filter((id): id is string => typeof id === "string" && id.length > 0),
+        ),
+      ];
+      if (prealertaIds.length > 0) {
+        try {
+          const { data: prealertas } = await args.admin
+            .from("prealertas")
+            .select("id, invoice_id, sales_order_id")
+            .eq("tenant_id", args.scope.tenantId)
+            .eq("client_markbox", args.scope.markbox)
+            .in("id", prealertaIds)
+            .is("deleted_at", null);
+          for (const p of (prealertas as {
+            id: string;
+            invoice_id: string | null;
+            sales_order_id: string | null;
+          }[] | null) ?? []) {
+            if (p.invoice_id) invoiceIds.add(p.invoice_id);
+            if (p.sales_order_id) salesOrderIds.add(p.sales_order_id);
+          }
+        } catch {
+          // Sin la relación de prealerta se conserva la OV directa del recibo.
+        }
+      }
+      const porOrden = facturas.filter(
+        (f) =>
+          (f.salesOrderId != null && salesOrderIds.has(f.salesOrderId)) ||
+          invoiceIds.has(f.id),
+      );
+      if (porOrden.length > 0) {
+        return { estado: "facturado", facturas: porOrden.map(aResumen) };
+      }
+    }
 
     let contextoPromesa: Promise<ContextoPrecio> | null = null;
     const contexto = () => {
@@ -775,9 +839,6 @@ export async function leerPrecioDeEnvio(args: {
         service: args.envio.service,
       });
       const valores = Object.values(resueltas);
-      const faltantesMedida = recepciones.filter(
-        (r) => !snapshots[r.id] && !medidaCompleta(r.cbm, r.weightKg),
-      ).length;
       if (
         valores.length > 0 &&
         valores.every((v) => v.estado === "estimado")
@@ -800,16 +861,21 @@ export async function leerPrecioDeEnvio(args: {
           congelado: estimados.every((e) => e.congelado),
         };
       }
-      if (!medidaCompleta(args.envio.volumeM3, args.envio.weightKg)) {
-        if (faltantesMedida > 0) return { estado: "pendiente_medida" };
-        return SIN_PRECIO;
+      // Con recepciones vinculadas NO se cae al fallback del envío entero: un
+      // snapshot parcial no se descarta para recalcular con la medida del
+      // envío, y una recepción que no es estimable no inventa un monto.
+      if (valores.some((v) => v.estado === "pendiente_medida")) {
+        return { estado: "pendiente_medida" };
       }
-    } else if (!medidaCompleta(args.envio.volumeM3, args.envio.weightKg)) {
+      return SIN_PRECIO;
+    }
+
+    if (!medidaCompleta(args.envio.volumeM3, args.envio.weightKg)) {
       return { estado: "pendiente_medida" };
     }
 
-    // Consolidado sin recepciones vinculadas o sin snapshots resolubles: se
-    // calcula con la medida del propio envío y la misma lógica de la calculadora.
+    // Consolidado sin recepciones vinculadas: se calcula con la medida del
+    // propio envío y la misma lógica de la calculadora.
     const calculado = await calcularFallback({
       admin: args.admin,
       scope: args.scope,
