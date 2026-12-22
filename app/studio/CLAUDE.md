@@ -638,8 +638,11 @@ Lo vigila `fechas-contract.test.ts`, con la lista de pendientes congelada: al
 migrar un archivo, bórralo de la lista.
 
 - Se ve `dd/mm/aaaa` (meses `mm/aaaa`) en gris y se escribe con los números
-  seguidos; T (o H) = hoy en Caracas; + y − = un día (o un mes); Alt+↓ o el
-  icono abren el calendario. El doble clic selecciona el texto, no abre nada.
+  seguidos. Atajos estilo QuickBooks (SDD-0737): T = hoy en Caracas, M = primer
+  día del mes, Y = primer día del año, H = último día del mes, L = último día
+  del año; + y − = un día (o un mes); Ctrl/Cmd + ←/→ = mes anterior/siguiente y
+  Ctrl/Cmd + ↑/↓ = año siguiente/anterior. Alt+↓ o el icono abren el calendario.
+  El doble clic selecciona el texto, no abre nada.
 - Al formulario viaja ISO (`AAAA-MM-DD` / `AAAA-MM`) en un oculto con el `name`:
   validadores y server actions no cambian. `onChange` entrega ISO, o `""` al
   vaciar o con una fecha imposible; a medio escribir no avisa. `form.reset()`

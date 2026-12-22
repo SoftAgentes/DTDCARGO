@@ -78,9 +78,17 @@ const fila = (validOn: string, rate: number, source: TasaDelCatalogo["source"] =
 });
 const VIGENTE_VES = { VES: [fila("2026-12-01", 36.5)] };
 
+/** Escribe una fecha ISO en un <DateField> como la teclearía el operador (ddmmaaaa). */
+function escribirFecha(id: string, iso: string) {
+  const [year, month, day] = iso.split("-");
+  fireEvent.change(document.getElementById(id) as HTMLInputElement, {
+    target: { value: `${day}${month}${year}` },
+  });
+}
+
 /** Fija la fecha de emisión del formulario (la regla elige la tasa con ella). */
 function emision(fecha: string) {
-  fireEvent.change(document.getElementById("nb-issue") as HTMLInputElement, { target: { value: fecha } });
+  escribirFecha("nb-issue", fecha);
 }
 
 /** El símbolo que el campo pinta delante del monto (aria-hidden, junto al input). */
@@ -96,9 +104,7 @@ function escribir(id: string, texto: string) {
 }
 
 function enviarNuevaCxP() {
-  fireEvent.change(document.getElementById("nb-due") as HTMLInputElement, {
-    target: { value: "2026-12-31" },
-  });
+  escribirFecha("nb-due", "2026-12-31");
   fireEvent.submit(document.getElementById("new-bill-form") as HTMLFormElement);
 }
 

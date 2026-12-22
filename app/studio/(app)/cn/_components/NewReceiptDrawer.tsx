@@ -25,6 +25,7 @@ import { SupplierBilingualInput } from "./SupplierBilingualInput";
 import { SplitActionButton } from "@/app/studio/_components/ui/SplitActionButton";
 import { useToast } from "@/app/studio/_components/ui/ToastProvider";
 import { NumericInput } from "@/app/studio/_components/ui/NumericInput";
+import { DateField } from "@/app/studio/_components/ui/DateField";
 import { DrawerShell, DrawerFooter } from "@/app/studio/_components/ui/drawer/DrawerShell";
 import type {
   WarehouseCN,
@@ -599,13 +600,11 @@ export function NewReceiptDrawer({ warehouses, clients, onClose }: Props) {
                   {t("warehouse_cn.drawer.received_label")}{" "}
                   <span style={{ color: "var(--ink-soft)" }}>*</span>
                 </label>
-                <input
+                <DateField
                   id="rd-received"
                   name="received_at"
-                  type="date"
-                  className="studio-input"
                   value={receivedAt}
-                  onChange={(e) => setReceivedAt(e.target.value)}
+                  onChange={setReceivedAt}
                   required
                 />
                 {state.fieldErrors?.received_at && (

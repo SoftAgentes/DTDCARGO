@@ -22,6 +22,7 @@ import { Icon } from "@/app/studio/_components/icons";
 import { ActionButton } from "@/app/studio/_components/ui/ActionButton";
 import { Aviso } from "@/app/studio/_components/ui/Aviso";
 import { ConfirmDialog } from "@/app/studio/_components/ui/ConfirmDialog";
+import { DateField } from "@/app/studio/_components/ui/DateField";
 import { NumericInput } from "@/app/studio/_components/ui/NumericInput";
 import { useToast } from "@/app/studio/_components/ui/ToastProvider";
 import { CobroManualRecovery, useCobroManual, type AccionesCobroManual } from "@/lib/studio/collections/CobroManualRecovery";
@@ -575,12 +576,10 @@ function PaymentModal({
             <label className="studio-label" htmlFor="pay-date">
               Fecha
             </label>
-            <input
+            <DateField
               id="pay-date"
-              type="date"
-              className="studio-input studio-input-mono"
               value={receivedAt}
-              onChange={(e) => setReceivedAt(e.target.value)}
+              onChange={setReceivedAt}
             />
           </div>
         </div>

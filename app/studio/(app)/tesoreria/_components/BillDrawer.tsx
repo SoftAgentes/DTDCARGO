@@ -23,6 +23,7 @@ import { ActionButton } from "@/app/studio/_components/ui/ActionButton";
 import { Aviso } from "@/app/studio/_components/ui/Aviso";
 import { Badge } from "@/app/studio/_components/ui/Badge";
 import { ConfirmDialog } from "@/app/studio/_components/ui/ConfirmDialog";
+import { DateField } from "@/app/studio/_components/ui/DateField";
 import { NumericInput } from "@/app/studio/_components/ui/NumericInput";
 import { useToast } from "@/app/studio/_components/ui/ToastProvider";
 import {
@@ -638,12 +639,10 @@ function PayForm({
           <label className="studio-label" htmlFor="tes-pay-date">
             Fecha
           </label>
-          <input
+          <DateField
             id="tes-pay-date"
-            type="date"
-            className="studio-input studio-input-mono"
             value={paidAt}
-            onChange={(e) => setPaidAt(e.target.value)}
+            onChange={setPaidAt}
           />
         </div>
       </div>
@@ -1168,24 +1167,20 @@ export function NewBillDrawer({
             <label className="studio-label" htmlFor="nb-issue">
               Emisión
             </label>
-            <input
+            <DateField
               id="nb-issue"
-              type="date"
-              className="studio-input studio-input-mono"
               value={issueDate}
-              onChange={(e) => setIssueDate(e.target.value)}
+              onChange={setIssueDate}
             />
           </div>
           <div>
             <label className="studio-label" htmlFor="nb-due">
               Vencimiento
             </label>
-            <input
+            <DateField
               id="nb-due"
-              type="date"
-              className="studio-input studio-input-mono"
               value={dueDate}
-              onChange={(e) => setDueDate(e.target.value)}
+              onChange={setDueDate}
             />
           </div>
         </div>

@@ -42,7 +42,6 @@ const PENDIENTES: Record<string, Cuenta> = {
   "(app)/bitacora/_components/TaskDrawer.tsx": { campos: 1, tipo: 0 },
   "(app)/club/_components/ClubEventDrawer.tsx": { campos: 1, tipo: 0 },
   "(app)/club/_components/GroupBuyDrawer.tsx": { campos: 1, tipo: 0 },
-  "(app)/cn/_components/NewReceiptDrawer.tsx": { campos: 1, tipo: 0 },
   "(app)/cobranzas/_components/CobranzaDrawer.tsx": { campos: 2, tipo: 0 },
   "(app)/cobranzas/_components/UnidentifiedPaymentDrawer.tsx": { campos: 1, tipo: 0 },
   "(app)/contabilidad/_components/AssetDrawer.tsx": { campos: 1, tipo: 0 },
@@ -53,8 +52,6 @@ const PENDIENTES: Record<string, Cuenta> = {
   "(app)/crm/_components/LeadDrawer.tsx": { campos: 1, tipo: 0 },
   "(app)/crm/_components/TarjetaFichaDrawer.tsx": { campos: 1, tipo: 0 },
   "(app)/despacho/reglas/_components/RulesClient.tsx": { campos: 1, tipo: 0 },
-  "(app)/facturacion/_components/InvoiceDetailClient.tsx": { campos: 1, tipo: 0 },
-  "(app)/facturacion/_components/InvoiceDrawer.tsx": { campos: 1, tipo: 0 },
   "(app)/financiero-china/_components/ChargeDrawer.tsx": { campos: 1, tipo: 0 },
   "(app)/financiero-china/_components/ClaimOffsetDrawer.tsx": { campos: 1, tipo: 0 },
   "(app)/financiero-china/_components/ConversionDrawer.tsx": { campos: 1, tipo: 0 },
@@ -68,7 +65,6 @@ const PENDIENTES: Record<string, Cuenta> = {
   // Solo lectura en edición: `<DateField>` todavía no tiene `readOnly`.
   "(app)/nomina/_components/AsistenciaDrawer.tsx": { campos: 1, tipo: 0 },
   "(app)/proveedores/_components/OrderSignalDrawer.tsx": { campos: 2, tipo: 0 },
-  "(app)/tesoreria/_components/BillDrawer.tsx": { campos: 3, tipo: 0 },
   "(app)/tms/_components/DriverDrawer.tsx": { campos: 1, tipo: 0 },
   // Fecha y hora (datetime-local): tanda 3.
   "(app)/tms/_components/RouteDrawer.tsx": { campos: 1, tipo: 0 },
