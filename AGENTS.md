@@ -1,6 +1,6 @@
 # AGENTS.md — DTD Cargo
 
-Dueño: Director de ingeniería · Estado: vigente · Actualizado: 2026-12-21 · Metodología: SDD-0444.
+Dueño: Director de ingeniería · Estado: vigente · Actualizado: 2026-12-22 · Metodología: SDD-0444.
 
 Fuente de instrucciones del repositorio para Codex; `CLAUDE.md` solo importa este archivo. Habla con Sam en español venezolano neutro, con tuteo y sin voseo. El idioma rige también el copy del producto, los prompts, los comentarios de código y la documentación. Explica resultados y límites con evidencia.
 
@@ -13,7 +13,7 @@ Fuente de instrucciones del repositorio para Codex; `CLAUDE.md` solo importa est
 ## Frontera público ↔ ERP
 
 - El sitio público habla con el ERP solo por HTTP a `NEXT_PUBLIC_HAILUWAY_API` (`/api/public/*`). Público no importa `@/lib/studio`, `@/lib/db` ni `@supabase/*`; el único puente compartido es `lib/shared/`. Studio y móvil sí usan Supabase; Back no importa Studio. Onboarding `app/invitar/` usa DB por diseño. Conserva los límites ESLint.
-- Fusionar no publica: el vigilante propio está detenido desde el 2026-10-25 y la web la publica el Director a mano (`publicar-web.sh publicar <sha>` en el VPS), cuando hay trabajo listo y nada ocupado, sin horario fijo. Vercel está en pausa. Cada push a `main` arma su imagen; migraciones e interruptores en producción piden OK nominal. Si el vigilante vuelve a activarse, revisa esta regla y la de los carriles.
+- Un merge a `main` publica la web automáticamente salvo que la publicación esté congelada. El vigilante está encendido y verificado desde el 2026-12-22 (timer `dtd-cargo-publicar.timer` activo y sin congelar): merge a `main` → Imagen Docker → Imagen publicable (`:publicable` con CI en verde) → `publicar-web.sh vigilar` en el VPS cada minuto. Puertas: migraciones del commit presentes en el ledger, huellas de compose/cron/functions iguales al repo, sharp, imagen anterior disponible para vuelta atrás, relevo sin corte por Traefik y smoke 14/0; si algo falla, vuelve a la imagen anterior y congela sola. Para mantenimiento o antes de migraciones, el Director congela (`publicar-web.sh congelar "<motivo>"` en el VPS y `gh variable set PUBLICABLE_CONGELADO --body si`) y descongela al terminar (`publicar-web.sh descongelar`, `gh variable delete PUBLICABLE_CONGELADO`, `gh workflow run publicable.yml`). La publicación manual sigue disponible con `publicar-web.sh publicar <sha> --aunque-congelado`. Vercel está en pausa; cada push a `main` arma su imagen; migraciones e interruptores en producción siguen pidiendo OK nominal. Si el vigilante se apaga o se congela, revisa esta regla y la de los carriles.
 
 ## Protección de main y flujo de trabajo
 
@@ -51,4 +51,4 @@ Nunca se consideran triviales: lógica de negocio, server actions, facturación,
 - Antes de producto lee [project-rules](docs/engineering/project-rules.md) y el [runbook de Director y Workers](docs/runbooks/codex-engineering.md); marketing exige `docs/marketing/README.md` y actualizar ese árbol. Antes de visuales lee [BRAND.md](BRAND.md), [diseño](docs/design/README.md) y el Norte vigente; UI sustancial pasa por `/ui-check` (no invoques el inexistente `ui-ux-designer`).
 - Handoffs históricos son evidencia fechada, no instrucciones de publicación; al retomar trabajo antiguo adopta esta metodología sin resetear ni mover su trabajo.
 - Memoria compartida entre agentes: repo privado `dtd-cerebro`, clonado junto al checkout principal (`../dtd-cerebro`). Al empezar, `git pull --ff-only` ahí y lee su `INDICE.md`; lo aprendido va como nota en su `buzon/`. Este repo es público: nada de ese repo se copia aquí.
-- No publiques, fusiones ni despliegues sin pedido explícito. La publicación de la web es manual del Director según el [runbook de publicación](docs/runbooks/publicacion-automatica-web.md).
+- No publiques, fusiones ni despliegues sin pedido explícito. Un merge a `main` publica la web automáticamente si no está congelada; el congelar/descongelar, la publicación manual de un commit exacto y la vuelta atrás se rigen por el [runbook de publicación](docs/runbooks/publicacion-automatica-web.md).
