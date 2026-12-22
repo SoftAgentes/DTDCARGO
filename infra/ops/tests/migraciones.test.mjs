@@ -286,6 +286,26 @@ describe("SDD-0546 · lectura previa, apply y verificación contra PostgreSQL (P
   );
 
   it(
+    "deriva: un cuerpo vivo con otros comentarios cuyo cuerpo sin comentarios coincide con la migración no frena; si difiere, sí",
+    async () => {
+      const db = await baseNueva();
+      await db.exec(M0901);
+      // Igual que 0184/public.bodeguero_split_p2: el repo tiene `-- uno` y el
+      // cuerpo vivo otro comentario; sin comentarios ambos son `select1`.
+      await db.exec("create or replace function public.zz_f() returns int language sql as $$ select 1 -- otro comentario\n$$;");
+      let r = await correr(db, previa());
+      expect(estado(r)).toContain("public.zz_f:igual sin comentarios");
+      expect(resultado(r)).toBe(`PREVIA ${NOMBRE} OK`);
+
+      // El cuerpo sin comentarios ya difiere: `select3` contra `select1`.
+      await db.exec("create or replace function public.zz_f() returns int language sql as $$ select 3 -- otro comentario\n$$;");
+      await expect(correr(db, previa())).rejects.toThrow(/deriva: .*public\.zz_f \[zz_f\(\): cuerpo desconocido\]/);
+      await db.close();
+    },
+    SLOW,
+  );
+
+  it(
     "la lectura previa es de solo lectura y frena si la migración ya está en el ledger",
     async () => {
       const db = await baseNueva();
