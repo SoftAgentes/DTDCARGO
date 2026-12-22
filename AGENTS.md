@@ -46,6 +46,34 @@ Se considera trivial, por ejemplo: textos y copy, documentación que no sea de g
 
 Nunca se consideran triviales: lógica de negocio, server actions, facturación, pagos o montos, permisos o sesión, datos personales, integraciones, base de datos o migraciones, dependencias o configuración y gobernanza. Ante cualquier duda, no es trivial: aplica el proceso completo.
 
+## Versionado diario y últimas actualizaciones
+
+- Cada día de trabajo en el ERP Studio queda como una versión diaria
+  `AAAA.MM.DD.N` (por ejemplo `2026.12.22.1`). El sufijo `N` empieza en 1 y
+  sube si el mismo día se registra otra versión.
+- La entrada vive en `docs/actualizaciones/AAAA-MM-DD.json` (un JSON por día) y
+  se muestra en Studio › Mi perfil › Últimas actualizaciones, agrupada por día y
+  por tipo: nueva funcionalidad, mejora o corrección.
+- **Obligatorio en cada PR con cambio visible:** agrega la entrada antes del
+  handoff. Crea el archivo del día si no existe o edita el que ya está; suma una
+  versión nueva (o un cambio a la versión aún no fusionada) con `version`,
+  `fecha` y `cambios[]`. Cada cambio lleva `titulo`, `descripcion` corta,
+  `tipo` (`nueva-funcionalidad` | `mejora` | `correccion`), `modulo`, `enlace`
+  (ruta interna del Studio que empieza con `/` o `null`) y `pr` (URL
+  `https://github.com/SoftAgentes/DTDCARGO/pull/NNN` o `null` mientras la PR no
+  exista; se completa en la misma PR antes de pedir revisión).
+- Si el archivo del día es nuevo, agrega su import estático en
+  `lib/studio/actualizaciones/registro.ts`; las pruebas locales verifican que el
+  registro y `docs/actualizaciones/` coincidan exactamente y que cada archivo
+  valide sin errores.
+- El handoff de cada tarea registra la versión y el archivo de actualizaciones
+  tocado. No se inventan cambios de días anteriores: la primera entrada es la
+  de la PR que estrenó el versionado (SDD-0738).
+- Formato, validación, agrupación y vista viven en
+  `lib/studio/actualizaciones/` y
+  `app/studio/_components/wiring/UltimasActualizaciones.tsx`. Pruebas:
+  `pnpm test lib/studio/actualizaciones app/studio/_components/wiring/__tests__/UltimasActualizaciones.test.tsx`.
+
 ## Lecturas y publicación
 
 - Antes de producto lee [project-rules](docs/engineering/project-rules.md) y el [runbook de Director y Workers](docs/runbooks/codex-engineering.md); marketing exige `docs/marketing/README.md` y actualizar ese árbol. Antes de visuales lee [BRAND.md](BRAND.md), [diseño](docs/design/README.md) y el Norte vigente; UI sustancial pasa por `/ui-check` (no invoques el inexistente `ui-ux-designer`).

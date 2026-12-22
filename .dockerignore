@@ -98,5 +98,9 @@ wiki-personal
 .tmp-foto-analisis
 *.md
 !docs/marketing/**/*.md
+# SDD-0738: el versionado diario del Studio se importa en el layout y la vista
+# de Mi perfil; solo viajan los JSON de docs/actualizaciones.
+!docs/actualizaciones
+!docs/actualizaciones/**/*.json
 *.canvas
 *.base

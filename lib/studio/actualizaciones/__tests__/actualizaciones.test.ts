@@ -1,0 +1,391 @@
+import { readdirSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import {
+  ARCHIVOS_ACTUALIZACIONES,
+  leerActualizaciones,
+} from "../registro";
+import {
+  agruparActualizaciones,
+  numeroDePr,
+  numeroDeVersion,
+} from "../agrupar";
+import { formatearFechaDia } from "../formato";
+import {
+  cargarActualizacionesDe,
+  esFechaISOValida,
+  parsearDiaActualizaciones,
+} from "../parse";
+import type { DiaActualizaciones } from "../types";
+
+const PR_URL = "https://github.com/SoftAgentes/DTDCARGO/pull/999";
+
+function diaValido(overrides: Record<string, unknown> = {}): Record<string, unknown> {
+  return {
+    fecha: "2026-12-22",
+    versiones: [
+      {
+        version: "2026.12.22.1",
+        fecha: "2026-12-22",
+        cambios: [
+          {
+            titulo: "  Últimas actualizaciones en tu perfil  ",
+            descripcion: "  Ves los cambios agrupados por día y por tipo.  ",
+            tipo: "nueva-funcionalidad",
+            modulo: "  Mi perfil  ",
+            enlace: "/studio/dashboard",
+            pr: PR_URL,
+          },
+        ],
+      },
+    ],
+    ...overrides,
+  };
+}
+
+describe("parseo del archivo diario de actualizaciones", () => {
+  it("acepta un archivo válido y normaliza textos, enlace y PR", () => {
+    const { dia, errores } = parsearDiaActualizaciones(
+      diaValido(),
+      "2026-12-22.json",
+    );
+    expect(errores).toEqual([]);
+    expect(dia).toEqual({
+      fecha: "2026-12-22",
+      versiones: [
+        {
+          version: "2026.12.22.1",
+          fecha: "2026-12-22",
+          cambios: [
+            {
+              titulo: "Últimas actualizaciones en tu perfil",
+              descripcion: "Ves los cambios agrupados por día y por tipo.",
+              tipo: "nueva-funcionalidad",
+              modulo: "Mi perfil",
+              enlace: "/studio/dashboard",
+              pr: PR_URL,
+            },
+          ],
+        },
+      ],
+    });
+  });
+
+  it("acepta enlace y PR nulos u omitidos", () => {
+    const base = diaValido();
+    const versiones = base.versiones as Array<Record<string, unknown>>;
+    const cambios = versiones[0].cambios as Array<Record<string, unknown>>;
+    delete cambios[0].enlace;
+    delete cambios[0].pr;
+    const { dia, errores } = parsearDiaActualizaciones(base, "2026-12-22.json");
+    expect(errores).toEqual([]);
+    expect(dia?.versiones[0].cambios[0].enlace).toBeNull();
+    expect(dia?.versiones[0].cambios[0].pr).toBeNull();
+  });
+
+  it("rechaza fechas imposibles y archivos que no son objeto", () => {
+    expect(esFechaISOValida("2026-02-30")).toBe(false);
+    expect(esFechaISOValida("2026-12-22")).toBe(true);
+    expect(parsearDiaActualizaciones([], "x.json").dia).toBeNull();
+    expect(
+      parsearDiaActualizaciones(diaValido({ fecha: "2026-02-30" }), "x.json")
+        .errores[0],
+    ).toContain("fecha");
+  });
+
+  it("rechaza que el nombre del archivo no coincida con la fecha", () => {
+    const { dia, errores } = parsearDiaActualizaciones(
+      diaValido(),
+      "2026-12-21.json",
+    );
+    expect(dia).toBeNull();
+    expect(errores.join(" ")).toContain("2026-12-21");
+  });
+
+  it("exige que el nombre del archivo sea exactamente AAAA-MM-DD.json", () => {
+    for (const archivo of [
+      "actualizaciones.json",
+      "2026-12-22-copia.json",
+      "2026-12-22.md",
+      "22-12-2026.json",
+      "2026-12-22.JSON",
+      "docs/2026-12-22.json",
+      "2026-12-22.json.bak",
+    ]) {
+      const res = parsearDiaActualizaciones(diaValido(), archivo);
+      expect(res.dia, archivo).toBeNull();
+      expect(res.errores.join(" "), archivo).toContain(
+        "exactamente el formato AAAA-MM-DD.json",
+      );
+    }
+  });
+
+  it("rechaza versión mal formada, de otro día o repetida", () => {
+    const conVersion = (version: string) => {
+      const base = diaValido();
+      const versiones = base.versiones as Array<Record<string, unknown>>;
+      versiones[0].version = version;
+      return base;
+    };
+    expect(
+      parsearDiaActualizaciones(conVersion("2026.12.22"), "2026-12-22.json")
+        .errores.join(" "),
+    ).toContain("formato de la fecha");
+    expect(
+      parsearDiaActualizaciones(conVersion("2026.12.21.1"), "2026-12-22.json")
+        .errores.join(" "),
+    ).toContain("formato de la fecha");
+    expect(
+      parsearDiaActualizaciones(conVersion("2026.12.22.0"), "2026-12-22.json")
+        .errores.join(" "),
+    ).toContain("formato de la fecha");
+
+    const repetida = diaValido();
+    const versiones = repetida.versiones as Array<Record<string, unknown>>;
+    versiones.push({ ...versiones[0] });
+    const res = parsearDiaActualizaciones(repetida, "2026-12-22.json");
+    expect(res.dia).toBeNull();
+    expect(res.errores.join(" ")).toContain("repite 2026.12.22.1");
+  });
+
+  it("rechaza versión sin cambios y versión con fecha distinta al día", () => {
+    const sinCambios = diaValido();
+    (sinCambios.versiones as Array<Record<string, unknown>>)[0].cambios = [];
+    expect(
+      parsearDiaActualizaciones(sinCambios, "2026-12-22.json").errores.join(" "),
+    ).toContain("al menos un cambio");
+
+    const otraFecha = diaValido();
+    (otraFecha.versiones as Array<Record<string, unknown>>)[0].fecha = "2026-12-21";
+    expect(
+      parsearDiaActualizaciones(otraFecha, "2026-12-22.json").errores.join(" "),
+    ).toContain("igual a la fecha del día");
+  });
+
+  it("rechaza tipo, título, descripción o módulo inválidos", () => {
+    const conCambio = (parche: Record<string, unknown>) => {
+      const base = diaValido();
+      const versiones = base.versiones as Array<Record<string, unknown>>;
+      const cambios = versiones[0].cambios as Array<Record<string, unknown>>;
+      Object.assign(cambios[0], parche);
+      return parsearDiaActualizaciones(base, "2026-12-22.json").errores.join(" ");
+    };
+    expect(conCambio({ tipo: "otro" })).toContain("tipo debe ser uno de");
+    expect(conCambio({ titulo: "   " })).toContain("titulo es obligatorio");
+    expect(conCambio({ descripcion: "" })).toContain("descripcion es obligatoria");
+    expect(conCambio({ modulo: "" })).toContain("modulo es obligatorio");
+  });
+
+  it("solo acepta enlaces internos y URLs de PR del repo", () => {
+    const conCambio = (parche: Record<string, unknown>) => {
+      const base = diaValido();
+      const versiones = base.versiones as Array<Record<string, unknown>>;
+      const cambios = versiones[0].cambios as Array<Record<string, unknown>>;
+      Object.assign(cambios[0], parche);
+      return parsearDiaActualizaciones(base, "2026-12-22.json").errores.join(" ");
+    };
+    expect(conCambio({ enlace: "https://ejemplo.test/studio" })).toContain("ruta interna");
+    expect(conCambio({ enlace: "//ejemplo.test/studio" })).toContain("ruta interna");
+    expect(conCambio({ enlace: "/studio/clientes?filtro=1" })).toBe("");
+    expect(conCambio({ pr: "https://github.com/otro/repo/pull/1" })).toContain("URL de PR");
+    expect(conCambio({ pr: "https://github.com/SoftAgentes/DTDCARGO/pull/abc" })).toContain(
+      "URL de PR",
+    );
+  });
+
+  it("normaliza las barras invertidas y rechaza doble barra al inicio", () => {
+    const parsearEnlace = (enlace: string) => {
+      const base = diaValido();
+      const versiones = base.versiones as Array<Record<string, unknown>>;
+      const cambios = versiones[0].cambios as Array<Record<string, unknown>>;
+      cambios[0].enlace = enlace;
+      return parsearDiaActualizaciones(base, "2026-12-22.json");
+    };
+
+    for (const enlace of [
+      String.raw`/\host`,
+      String.raw`\/host`,
+      String.raw`\\host`,
+      "//host",
+      String.raw`/\host/ruta`,
+    ]) {
+      const res = parsearEnlace(enlace);
+      expect(res.dia, enlace).toBeNull();
+      expect(res.errores.join(" "), enlace).toContain("ruta interna");
+    }
+
+    const normalizado = parsearEnlace(String.raw`/studio\clientes?filtro=1`);
+    expect(normalizado.errores).toEqual([]);
+    expect(normalizado.dia?.versiones[0].cambios[0].enlace).toBe(
+      "/studio/clientes?filtro=1",
+    );
+  });
+
+  it("descarta archivos inválidos y fechas repetidas sin perder los válidos", () => {
+    const otroDia = {
+      fecha: "2026-12-21",
+      versiones: [
+        {
+          version: "2026.12.21.1",
+          fecha: "2026-12-21",
+          cambios: [
+            {
+              titulo: "Un cambio",
+              descripcion: "Descripción",
+              tipo: "correccion",
+              modulo: "Dashboard",
+              enlace: null,
+              pr: null,
+            },
+          ],
+        },
+      ],
+    };
+    const res = cargarActualizacionesDe([
+      { archivo: "2026-12-22.json", datos: diaValido() },
+      { archivo: "2026-12-21.json", datos: otroDia },
+      { archivo: "roto.json", datos: { fecha: "nope" } },
+      { archivo: "2026-12-22.json", datos: diaValido() },
+    ]);
+    expect(res.dias.map((d) => d.fecha)).toEqual(["2026-12-22", "2026-12-21"]);
+    expect(res.errores.length).toBeGreaterThanOrEqual(2);
+    expect(res.errores.join(" ")).toContain("roto.json");
+    expect(res.errores.join(" ")).toContain("fecha 2026-12-22");
+  });
+});
+
+describe("agrupación por día y por tipo", () => {
+  const dias: DiaActualizaciones[] = [
+    {
+      fecha: "2026-12-20",
+      versiones: [
+        {
+          version: "2026.12.20.1",
+          fecha: "2026-12-20",
+          cambios: [
+            {
+              titulo: "Arreglo viejo",
+              descripcion: "Corrige algo.",
+              tipo: "correccion",
+              modulo: "Clientes",
+              enlace: null,
+              pr: null,
+            },
+          ],
+        },
+      ],
+    },
+    {
+      fecha: "2026-12-22",
+      versiones: [
+        {
+          version: "2026.12.22.1",
+          fecha: "2026-12-22",
+          cambios: [
+            {
+              titulo: "Primero del día",
+              descripcion: "Nueva pantalla.",
+              tipo: "mejora",
+              modulo: "Dashboard",
+              enlace: "/studio/dashboard",
+              pr: null,
+            },
+          ],
+        },
+        {
+          version: "2026.12.22.2",
+          fecha: "2026-12-22",
+          cambios: [
+            {
+              titulo: "Segundo del día",
+              descripcion: "Corrige un cálculo.",
+              tipo: "correccion",
+              modulo: "Reportes",
+              enlace: null,
+              pr: null,
+            },
+            {
+              titulo: "Nueva vista",
+              descripcion: "Se agrega una vista.",
+              tipo: "nueva-funcionalidad",
+              modulo: "Mi perfil",
+              enlace: null,
+              pr: null,
+            },
+          ],
+        },
+      ],
+    },
+  ];
+
+  it("ordena días de más reciente a más antiguo y versiones de mayor a menor", () => {
+    const grupos = agruparActualizaciones(dias);
+    expect(grupos.map((d) => d.fecha)).toEqual(["2026-12-22", "2026-12-20"]);
+    expect(grupos[0].versiones).toEqual(["2026.12.22.2", "2026.12.22.1"]);
+  });
+
+  it("agrupa por tipo en orden fijo, omite tipos vacíos y conserva la versión", () => {
+    const [hoy] = agruparActualizaciones(dias);
+    expect(hoy.grupos.map((g) => g.tipo)).toEqual([
+      "nueva-funcionalidad",
+      "mejora",
+      "correccion",
+    ]);
+    expect(hoy.grupos.map((g) => g.etiqueta)).toEqual([
+      "Nueva funcionalidad",
+      "Mejora",
+      "Corrección",
+    ]);
+    expect(hoy.grupos[0].cambios[0]).toMatchObject({
+      titulo: "Nueva vista",
+      version: "2026.12.22.2",
+    });
+    expect(hoy.grupos[1].cambios[0]).toMatchObject({
+      titulo: "Primero del día",
+      version: "2026.12.22.1",
+    });
+    expect(hoy.grupos[2].cambios[0]).toMatchObject({
+      titulo: "Segundo del día",
+      version: "2026.12.22.2",
+    });
+  });
+
+  it("extrae número de versión y de PR", () => {
+    expect(numeroDeVersion("2026.12.22.10")).toBe(10);
+    expect(numeroDePr("https://github.com/SoftAgentes/DTDCARGO/pull/928")).toBe("928");
+    expect(numeroDePr(null)).toBeNull();
+    expect(numeroDePr("https://github.com/SoftAgentes/DTDCARGO/pull/abc")).toBeNull();
+  });
+
+  it("formatea el día en español sin corrimiento de zona horaria", () => {
+    const texto = formatearFechaDia("2026-12-22");
+    expect(texto.startsWith("M")).toBe(true);
+    expect(texto).toContain("22");
+    expect(texto).toContain("diciembre");
+    expect(texto).toContain("2026");
+    expect(formatearFechaDia("no-es-fecha")).toBe("no-es-fecha");
+  });
+});
+
+describe("archivos reales en docs/actualizaciones", () => {
+  it("el registro importa todos los JSON del directorio y ninguno sobra", () => {
+    const dir = join(process.cwd(), "docs", "actualizaciones");
+    const archivos = readdirSync(dir)
+      .filter((f) => f.endsWith(".json"))
+      .sort();
+    expect(archivos.length).toBeGreaterThan(0);
+    expect([...ARCHIVOS_ACTUALIZACIONES].map((f) => f.archivo).sort()).toEqual(archivos);
+  });
+
+  it("los archivos registrados validan sin errores y traen la versión de hoy", () => {
+    const { dias, errores } = cargarActualizacionesDe(ARCHIVOS_ACTUALIZACIONES);
+    expect(errores).toEqual([]);
+    const hoy = dias.find((d) => d.fecha === "2026-12-22");
+    expect(hoy).toBeDefined();
+    expect(hoy!.versiones.map((v) => v.version)).toContain("2026.12.22.1");
+    expect(leerActualizaciones()[0]).toMatchObject({
+      fecha: "2026-12-22",
+      versiones: ["2026.12.22.1"],
+    });
+  });
+});

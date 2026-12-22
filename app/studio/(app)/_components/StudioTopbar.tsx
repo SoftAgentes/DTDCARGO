@@ -420,6 +420,7 @@ function UserMenuItems({ onClose }: { onClose: () => void }) {
   // Para sumar una opción (p. ej. el Modo de prueba de SDD-0713), una entrada más aquí.
   const opcionesDeCuenta: OpcionDeCuenta[] = [
     { key: "perfil", grupo: "cuenta", label: t("chrome.topbar.menu_profile"), onSelect: () => openProfileModal({ tab: "profile" }) },
+    { key: "actualizaciones", grupo: "cuenta", label: t("chrome.topbar.menu_updates"), onSelect: () => openProfileModal({ tab: "updates" }) },
     { key: "clave", grupo: "cuenta", label: t("chrome.topbar.menu_password"), onSelect: () => openProfileModal({ tab: "password" }) },
     { key: "atajos", grupo: "cuenta", label: t("chrome.topbar.menu_shortcuts"), onSelect: () => openShortcutsModal() },
     { key: "preferencias", grupo: "cuenta", label: t("chrome.topbar.menu_preferences"), onSelect: () => openProfileModal({ tab: "prefs" }) },
