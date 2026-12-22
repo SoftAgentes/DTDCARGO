@@ -202,6 +202,7 @@ solo lo vinculado por embarque.
 | `docs/actualizaciones/2026-12-22.json` | versión diaria `2026.12.22.2` (entrada visible de Reportes, PR #934) |
 | `lib/studio/actualizaciones/__tests__/actualizaciones.test.ts` | expectation del segundo versión del día 2026-12-22 |
 | `app/studio/_components/wiring/__tests__/UltimasActualizaciones.test.tsx` | expectation de dos versiones del día con datos reales |
+| `app/studio/_components/wiring/__tests__/UltimasActualizaciones.menu.test.tsx` | localizador por fila real del cambio con dos versiones en el día (sin ambigüedad) |
 | `docs/specs/0736-modulo-reportes-fase1/spec.md` | esta spec |
 | `docs/specs/README.md` | índice regenerado con `pnpm docs:index` |
 | `.agents/handoffs/task_70c65a68882c.md` | handoff de la tarea |

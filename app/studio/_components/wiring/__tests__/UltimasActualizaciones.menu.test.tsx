@@ -103,10 +103,19 @@ describe("menú del usuario · Últimas actualizaciones", () => {
     });
     expect(panel.getAttribute("id")).toBe(pestana.getAttribute("aria-controls"));
     expect(panel.getAttribute("aria-labelledby")).toBe(pestana.getAttribute("id"));
-    expect(within(panel).getByText("v2026.12.22.1")).toBeTruthy();
-    expect(
-      within(panel).getByText("Últimas actualizaciones en tu perfil"),
-    ).toBeTruthy();
+    // Con más de una versión en el día la UI muestra la versión en la cabecera
+    // del día y en cada cambio: se comprueba la versión dentro de la fila real
+    // de cada cambio, no un texto global ambiguo.
+    const cambioReportes = within(panel)
+      .getByText("Módulo Reportes Fase 1: P&L por contenedor y Aging CxC/CxP")
+      .closest("li");
+    expect(cambioReportes).not.toBeNull();
+    expect(within(cambioReportes!).getByText("v2026.12.22.2")).toBeTruthy();
+    const cambioPerfil = within(panel)
+      .getByText("Últimas actualizaciones en tu perfil")
+      .closest("li");
+    expect(cambioPerfil).not.toBeNull();
+    expect(within(cambioPerfil!).getByText("v2026.12.22.1")).toBeTruthy();
   });
 
   it("cada pestaña declara su panel y solo la activa queda en el orden de tabulación", () => {
