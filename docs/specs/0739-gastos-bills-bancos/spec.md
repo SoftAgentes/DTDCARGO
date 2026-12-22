@@ -95,6 +95,36 @@ No se leen filas de producción ni PII real: pruebas con fixtures sintéticos y
 PGlite. La lista de CxP abiertas con saldo solo responde a `accounting`/`admin`.
 Los totales y asientos de una CxP existente no se tocan al vincular un gasto.
 
+## Correcciones de la revisión independiente (2026-12-22)
+
+1. **Móvil sin doble asiento:** `app/m/erp/actions.ts` lee `billing_mode` y
+   `supplier_bill_id` (con fallback de columnas si la 0604 no está aplicada) y
+   solo anula/repostea si `shouldPostExpenseEntry` es verdadero; al postear
+   pasa ambos campos. Editar método/monto/etc. de un gasto `bill_created` o
+   `bill_linked` ya no crea un asiento de gasto junto al de la CxP.
+2. **Idempotencia real del alta:** `expenses.request_ref` con índice único
+   parcial por tenant, bloqueo asesor por `tenant+request_ref` y reintento que
+   devuelve el mismo gasto/CxP; el índice único y la FK de `supplier_bills`
+   son backstop ante carreras. La UI manda un `request_ref` estable por alta.
+3. **Posteo dentro de la transacción:** la RPC
+   `create_expense_with_supplier_bill_0739` crea gasto, CxP, asiento
+   (DR cuenta de gasto / CR 2.1.1) y puntero `journal_entry_id` en una sola
+   transacción; un fallo en cualquier etapa revierte todo. La acción ya no
+   postea la CxP fuera de la RPC.
+4. **Bloqueo completo con CxP viva:** servidor, móvil, trigger y UI bloquean
+   cambios de `scope`, `shipment_id`, `expense_consolidation_id`,
+   `expense_client_id`, monto, moneda, fx, proveedor, cuenta y banco cuando la
+   CxP está viva. En UI se deshabilitan embarque, contenedor, cliente y
+   liquidación; para corregir se anula y se vuelve a crear.
+5. **Cliente persistido y excluyente:** `expense_client_id` se permite también
+   en `shipment`/`external` (CHECK de 0580 y trigger de cliente mismo tenant),
+   se envía desde el drawer con el `PartyCombobox` y se limpia al elegir
+   proveedor (y viceversa). El servidor rechaza cliente + proveedor a la vez.
+6. **Baseline y símbolos pendientes:** `0604_gastos_bills_bancos_0739` quedó
+   declarada en `pendingBelowCutoff` de `supabase/migrations-baseline.json` y
+   sus símbolos en `supabase/pending-migration-symbol-declarations.json`, con
+   el gate `check-pending-migration-symbols` en verde (0 rojo).
+
 ## Criterios de aceptación
 
 - Un gasto `bill_created`/`bill_linked` no genera asiento `expense`; una CxP
@@ -120,6 +150,8 @@ Los totales y asientos de una CxP existente no se tocan al vincular un gasto.
 - `app/studio/(app)/gastos/__tests__/settlement-actions.test.ts`
 - `app/studio/_components/ui/PartyCombobox.tsx`
 - `app/studio/_components/ui/PartyCombobox.test.tsx`
+- `app/m/erp/actions.ts`
+- `app/m/erp/__tests__/gastos-settlement-0739.test.ts`
 - `lib/i18n/es-VE/expenses.ts`
 - `lib/i18n/zh-CN/expenses.ts`
 - `lib/studio/expense-settlement.ts`
@@ -138,6 +170,8 @@ Los totales y asientos de una CxP existente no se tocan al vincular un gasto.
 - `lib/studio/__tests__/expense-bill-actions.test.ts`
 - `lib/studio/__tests__/gastos-bills-bancos-0739.migration.test.ts`
 - `supabase/migrations/0604_gastos_bills_bancos_0739.sql`
+- `supabase/migrations-baseline.json`
+- `supabase/pending-migration-symbol-declarations.json`
 - `docs/specs/0739-gastos-bills-bancos/spec.md`
 - `docs/specs/README.md`
 - `docs/actualizaciones/2026-12-22.json`

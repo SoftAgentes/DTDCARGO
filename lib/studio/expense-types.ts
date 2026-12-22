@@ -380,8 +380,6 @@ export function validateExpenseInput(
     if (!input.expense_consolidation_id) errors.expense_consolidation_id = "Elige el contenedor del gasto.";
     if (input.shipment_id) errors.shipment_id = "Un gasto general del contenedor no lleva embarque.";
     if (input.billable) errors.billable = "La atribución del gasto no registra un cobro.";
-  } else if (input.expense_client_id) {
-    errors.scope = "La atribución a un cliente solo aplica al gasto general del contenedor.";
   }
 
   const billingMode: ExpenseBillingMode = input.billing_mode ?? "paid";
@@ -392,6 +390,11 @@ export function validateExpenseInput(
   const supplierBillId = input.supplier_bill_id?.trim() || null;
   const bankAccountId = input.bank_account_id?.trim() || null;
   const billDueDate = input.bill_due_date?.trim() || null;
+  const expenseClientId = input.expense_client_id?.trim() || null;
+  if (supplierId && expenseClientId) {
+    errors.expense_client_id = "Elige un cliente o un proveedor, no ambos.";
+    errors.supplier_id = "Elige un cliente o un proveedor, no ambos.";
+  }
 
   if (billingMode === "paid") {
     if (supplierBillId) errors.supplier_bill_id = "Un gasto pagado no lleva CxP vinculada.";
@@ -444,10 +447,11 @@ export function validateExpenseInput(
       scope,
       method: input.method!,
       shipment_id: scope === "shipment" ? input.shipment_id || null : null,
-      ...(scope === "container" ? {
-        expense_consolidation_id: input.expense_consolidation_id!,
-        expense_client_id: input.expense_client_id || null,
-      } : {}),
+      expense_consolidation_id:
+        scope === "container"
+          ? input.expense_consolidation_id!
+          : input.expense_consolidation_id?.trim() || null,
+      expense_client_id: expenseClientId,
       note: input.note?.trim() || null,
       location: input.location?.trim() || null,
       billable: !!input.billable,
@@ -456,9 +460,6 @@ export function validateExpenseInput(
       supplier_bill_id: supplierBillId,
       bank_account_id: billingMode === "paid" ? bankAccountId : null,
       bill_due_date: billDueDate,
-      ...(scope !== "container" && input.expense_consolidation_id?.trim()
-        ? { expense_consolidation_id: input.expense_consolidation_id.trim() }
-        : {}),
     },
   };
 }

@@ -26,19 +26,23 @@ begin
      or pg_catalog.to_regclass('public.supplier_bills') is null
      or pg_catalog.to_regclass('public.accounts') is null
      or pg_catalog.to_regclass('public.journal_entries') is null
+     or pg_catalog.to_regclass('public.journal_lines') is null
      or pg_catalog.to_regclass('public.consolidations') is null
+     or pg_catalog.to_regclass('public.clients') is null
      or pg_catalog.to_regclass('public.supplier_payments') is null then
-    raise exception '0604 requiere expenses, suppliers, supplier_bills, accounts, journal_entries, consolidations y supplier_payments';
+    raise exception '0604 requiere expenses, suppliers, supplier_bills, accounts, journal_entries, journal_lines, consolidations, clients y supplier_payments';
   end if;
   if pg_catalog.to_regprocedure('public.next_bill_code(uuid)') is null
+     or pg_catalog.to_regprocedure('public.next_entry_code(uuid)') is null
+     or pg_catalog.to_regprocedure('public.to_usd(numeric,text,numeric)') is null
      or pg_catalog.to_regprocedure('public.get_accounting_closing_date(uuid)') is null
      or pg_catalog.to_regprocedure('public.append_audit_event(uuid,text,uuid,text,uuid,text,text,text,text,jsonb,jsonb,jsonb,text,integer,text)') is null then
-    raise exception '0604 requiere next_bill_code, get_accounting_closing_date y append_audit_event';
+    raise exception '0604 requiere next_bill_code, next_entry_code, to_usd, get_accounting_closing_date y append_audit_event';
   end if;
   if exists (
     select 1 from information_schema.columns
     where table_schema = 'public' and table_name = 'expenses'
-      and ((column_name = 'billing_mode' and data_type <> 'text')
+      and ((column_name in ('billing_mode', 'request_ref') and data_type <> 'text')
         or (column_name in ('supplier_id', 'supplier_bill_id', 'bank_account_id') and data_type <> 'uuid'))
   ) then
     raise exception '0604: expenses ya tiene columnas de liquidación con otro tipo';
@@ -51,7 +55,8 @@ alter table public.expenses
   add column if not exists supplier_id uuid references public.suppliers(id) on delete restrict,
   add column if not exists supplier_bill_id uuid references public.supplier_bills(id) on delete restrict,
   add column if not exists billing_mode text not null default 'paid',
-  add column if not exists bank_account_id uuid references public.accounts(id) on delete restrict;
+  add column if not exists bank_account_id uuid references public.accounts(id) on delete restrict,
+  add column if not exists request_ref text;
 
 do $checks$
 begin
@@ -62,6 +67,14 @@ begin
   ) then
     alter table public.expenses add constraint expenses_billing_mode_check
       check (billing_mode in ('paid', 'bill_created', 'bill_linked'));
+  end if;
+  if not exists (
+    select 1 from pg_catalog.pg_constraint
+     where conrelid = 'public.expenses'::regclass
+       and conname = 'expenses_request_ref_check'
+  ) then
+    alter table public.expenses add constraint expenses_request_ref_check
+      check (request_ref is null or request_ref ~ '^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$');
   end if;
 end;
 $checks$;
@@ -74,6 +87,8 @@ comment on column public.expenses.supplier_bill_id is
   'SDD-0739: CxP creada 1:1 o CxP abierta vinculada; con billing_mode paid debe ser null.';
 comment on column public.expenses.bank_account_id is
   'SDD-0739: cuenta de salida (postable Bank/1.1.1% o Credit Card/2.1.2%) que manda el haber del gasto pagado. No aplica en bill_created/bill_linked.';
+comment on column public.expenses.request_ref is
+  'SDD-0739: clave de idempotencia del alta (bill_created). Única parcial por tenant; el reintento devuelve el mismo gasto/CxP.';
 
 alter table public.supplier_bills
   add column if not exists expense_id uuid
@@ -87,6 +102,12 @@ create unique index if not exists supplier_bills_one_per_expense
   on public.supplier_bills (expense_id)
   where expense_id is not null;
 
+-- SDD-0739: clave idempotente real del alta gasto+CxP. Un mismo request_ref
+-- por tenant no puede producir dos gastos ni dos CxP.
+create unique index if not exists expenses_request_ref_unique
+  on public.expenses (tenant_id, request_ref)
+  where request_ref is not null;
+
 create index if not exists expenses_supplier_idx
   on public.expenses (tenant_id, supplier_id)
   where supplier_id is not null;
@@ -99,13 +120,12 @@ create index if not exists expenses_bank_account_idx
   on public.expenses (tenant_id, bank_account_id)
   where bank_account_id is not null;
 
--- ── Relax CHECK de 0580 (dimensión de contenedor/clase) ────────────────
+-- ── Relax CHECK de 0580 (contenedor/cliente como atributos) ────────────
 alter table public.expenses drop constraint if exists expenses_scope_destination_check;
 alter table public.expenses add constraint expenses_scope_destination_check check (
   (scope::text = 'container' and shipment_id is null and expense_consolidation_id is not null and not billable)
   or
-  (scope::text in ('shipment', 'external') and expense_client_id is null
-    and (scope::text = 'external' or shipment_id is not null))
+  (scope::text in ('shipment', 'external') and (scope::text = 'external' or shipment_id is not null))
 ) not valid;
 alter table public.expenses validate constraint expenses_scope_destination_check;
 
@@ -187,11 +207,14 @@ begin
       or new.fx_rate is distinct from old.fx_rate
       or new.supplier_id is distinct from old.supplier_id
       or new.account_id is distinct from old.account_id
+      or new.scope is distinct from old.scope
+      or new.shipment_id is distinct from old.shipment_id
       or new.expense_consolidation_id is distinct from old.expense_consolidation_id
       or new.expense_client_id is distinct from old.expense_client_id
       or new.billing_mode is distinct from old.billing_mode
       or new.supplier_bill_id is distinct from old.supplier_bill_id
       or new.bank_account_id is distinct from old.bank_account_id
+      or new.request_ref is distinct from old.request_ref
     ) then
       raise exception 'EXPENSE_BILL_LOCKED' using errcode = '23514';
     end if;
@@ -205,6 +228,17 @@ begin
        and c.deleted_at is null;
     if not found then
       raise exception 'EXPENSE_CONSOLIDATION' using errcode = '23514';
+    end if;
+  end if;
+
+  if new.expense_client_id is not null then
+    perform 1
+      from public.clients cl
+     where cl.id = new.expense_client_id
+       and cl.tenant_id = new.tenant_id
+       and cl.deleted_at is null;
+    if not found then
+      raise exception 'EXPENSE_CLIENT' using errcode = '23514';
     end if;
   end if;
 
@@ -272,8 +306,8 @@ revoke all on function public.guard_expense_settlement()
 drop trigger if exists expenses_settlement_guard on public.expenses;
 create trigger expenses_settlement_guard
 before insert or update of tenant_id, supplier_id, supplier_bill_id, billing_mode,
-  bank_account_id, amount, currency, fx_rate, account_id,
-  expense_consolidation_id, expense_client_id, deleted_at
+  bank_account_id, amount, currency, fx_rate, account_id, scope, shipment_id,
+  expense_consolidation_id, expense_client_id, request_ref, deleted_at
 on public.expenses
 for each row execute function public.guard_expense_settlement();
 
@@ -300,7 +334,8 @@ create or replace function public.create_expense_with_supplier_bill_0739(
   p_supplier_id uuid,
   p_due_date date,
   p_concept text,
-  p_cost_category text
+  p_cost_category text,
+  p_request_ref text
 )
 returns jsonb
 language plpgsql
@@ -317,6 +352,16 @@ declare
   v_expense_id uuid;
   v_closing date;
   v_nota text;
+  v_existing public.expenses%rowtype;
+  v_existing_bill public.supplier_bills%rowtype;
+  v_ap_account uuid;
+  v_amount_usd numeric;
+  v_entry_id uuid;
+  v_entry_code text;
+  v_try integer;
+  v_schema text;
+  v_table text;
+  v_constraint text;
 begin
   if v_actor is null then
     raise exception 'expenses: autenticación requerida' using errcode = '42501';
@@ -330,6 +375,10 @@ begin
   ) then
     raise exception 'expenses: solo contabilidad o administración pueden crear CxP' using errcode = '42501';
   end if;
+  if p_request_ref is null
+     or p_request_ref !~ '^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$' then
+    raise exception 'expenses: referencia de idempotencia inválida' using errcode = '22023';
+  end if;
   if p_tenant_id is null or p_account_id is null or p_supplier_id is null
      or p_expense_code is null or pg_catalog.btrim(p_expense_code) = ''
      or p_amount is null or p_amount <= 0
@@ -338,6 +387,44 @@ begin
   end if;
   if p_currency is null then
     raise exception 'expenses: moneda inválida' using errcode = '22023';
+  end if;
+
+  -- Serializa el doble submit/reintento del mismo alta antes de mirar o escribir.
+  perform pg_catalog.pg_advisory_xact_lock(
+    pg_catalog.hashtextextended(
+      'expense-bill-create:' || p_tenant_id::text || ':' || p_request_ref,
+      243
+    )
+  );
+
+  select e.* into v_existing
+    from public.expenses e
+   where e.tenant_id = p_tenant_id
+     and e.request_ref = p_request_ref
+   for update;
+  if found then
+    if v_existing.billing_mode <> 'bill_created' or v_existing.supplier_bill_id is null
+       or v_existing.deleted_at is not null then
+      raise exception 'EXPENSE_REQUEST_CONFLICT' using errcode = '23505';
+    end if;
+    select b.* into v_existing_bill
+      from public.supplier_bills b
+     where b.id = v_existing.supplier_bill_id
+       and b.tenant_id = p_tenant_id;
+    if not found or v_existing_bill.status = 'anulada' then
+      raise exception 'EXPENSE_REQUEST_CONFLICT' using errcode = '23505';
+    end if;
+    return pg_catalog.jsonb_build_object(
+      'expense_id', v_existing.id,
+      'expense_code', v_existing.expense_code,
+      'bill_id', v_existing_bill.id,
+      'bill_code', v_existing_bill.bill_code,
+      'issue_date', v_existing_bill.issue_date,
+      'due_date', v_existing_bill.due_date,
+      'receipt_path', v_existing.receipt_path,
+      'entry_id', v_existing_bill.journal_entry_id,
+      'replayed', true
+    );
   end if;
 
   select s.name into v_supplier_name
@@ -358,6 +445,23 @@ begin
     raise exception 'expenses: cuenta de gasto inválida para la CxP' using errcode = '22023';
   end if;
 
+  select a.id into v_ap_account
+    from public.accounts a
+   where a.tenant_id = p_tenant_id
+     and a.code = '2.1.1'
+     and a.is_postable
+   order by a.id
+   limit 1
+   for share;
+  if v_ap_account is null or v_ap_account = p_account_id then
+    raise exception 'EXPENSE_AP_ACCOUNT' using errcode = '23514';
+  end if;
+
+  v_amount_usd := public.to_usd(p_amount, p_currency::text, p_fx_rate);
+  if v_amount_usd is null or v_amount_usd <= 0 then
+    raise exception 'EXPENSE_BILL_AMOUNT_INVALID' using errcode = '22023';
+  end if;
+
   v_issue_date := (p_occurred_at at time zone 'America/Caracas')::date;
   v_due_date := coalesce(p_due_date, v_issue_date);
 
@@ -371,41 +475,113 @@ begin
   v_bill_code := public.next_bill_code(p_tenant_id);
   v_nota := coalesce(nullif(pg_catalog.btrim(p_concept), ''), 'Gasto ' || p_expense_code);
 
-  -- La CxP se inserta primero con expense_id diferido; la FK se valida al
-  -- confirmar la transacción, después de insertar el gasto con el mismo id.
-  insert into public.supplier_bills (
-    id, tenant_id, bill_code, supplier_id, supplier_name, concept,
-    expense_account_id, currency, fx_rate, total_amount, paid_amount, status,
-    issue_date, due_date, reference, shipment_id, expense_id,
-    consolidation_id, cost_category, notes
-  ) values (
-    v_bill_id, p_tenant_id, v_bill_code, p_supplier_id, v_supplier_name, v_nota,
-    p_account_id, p_currency::text::public.invoice_currency, p_fx_rate,
-    p_amount, 0, 'pendiente',
-    v_issue_date, v_due_date, p_expense_code, p_shipment_id, v_expense_id,
-    p_expense_consolidation_id, coalesce(nullif(pg_catalog.btrim(p_cost_category), ''), 'other'),
-    p_note
-  );
+  -- Gasto + CxP + asiento en UNA transacción. La FK diferida de expensa_id se
+  -- valida al confirmar; cualquier fallo revierte las tres escrituras.
+  begin
+    insert into public.supplier_bills (
+      id, tenant_id, bill_code, supplier_id, supplier_name, concept,
+      expense_account_id, currency, fx_rate, total_amount, paid_amount, status,
+      issue_date, due_date, reference, shipment_id, expense_id,
+      consolidation_id, cost_category, notes
+    ) values (
+      v_bill_id, p_tenant_id, v_bill_code, p_supplier_id, v_supplier_name, v_nota,
+      p_account_id, p_currency::text::public.invoice_currency, p_fx_rate,
+      p_amount, 0, 'pendiente',
+      v_issue_date, v_due_date, p_expense_code, p_shipment_id, v_expense_id,
+      p_expense_consolidation_id, coalesce(nullif(pg_catalog.btrim(p_cost_category), ''), 'other'),
+      p_note
+    );
 
-  insert into public.expenses (
-    id, tenant_id, user_id, expense_code, amount, currency, amount_usd, fx_rate,
-    category, scope, method, shipment_id, expense_consolidation_id,
-    expense_client_id, note, location, billable, receipt_path, account_id,
-    supplier_id, supplier_bill_id, billing_mode, bank_account_id, occurred_at
-  ) values (
-    v_expense_id, p_tenant_id, v_actor, p_expense_code, p_amount, p_currency,
-    p_amount_usd, p_fx_rate, p_category, p_scope, p_method, p_shipment_id,
-    p_expense_consolidation_id, p_expense_client_id, p_note, p_location,
-    coalesce(p_billable, false), p_receipt_path, p_account_id,
-    p_supplier_id, v_bill_id, 'bill_created', null, p_occurred_at
-  );
+    insert into public.expenses (
+      id, tenant_id, user_id, expense_code, amount, currency, amount_usd, fx_rate,
+      category, scope, method, shipment_id, expense_consolidation_id,
+      expense_client_id, note, location, billable, receipt_path, account_id,
+      supplier_id, supplier_bill_id, billing_mode, bank_account_id, occurred_at,
+      request_ref
+    ) values (
+      v_expense_id, p_tenant_id, v_actor, p_expense_code, p_amount, p_currency,
+      p_amount_usd, p_fx_rate, p_category, p_scope, p_method, p_shipment_id,
+      p_expense_consolidation_id, p_expense_client_id, p_note, p_location,
+      coalesce(p_billable, false), p_receipt_path, p_account_id,
+      p_supplier_id, v_bill_id, 'bill_created', null, p_occurred_at,
+      p_request_ref
+    );
+  exception when unique_violation then
+    -- Backstop real si otro camino directo ganó la carrera del request_ref.
+    get stacked diagnostics v_schema = schema_name, v_table = table_name, v_constraint = constraint_name;
+    if v_schema = 'public' and v_table = 'expenses'
+       and v_constraint = 'expenses_request_ref_unique' then
+      select e.* into v_existing
+        from public.expenses e
+       where e.tenant_id = p_tenant_id
+         and e.request_ref = p_request_ref;
+      if found and v_existing.billing_mode = 'bill_created'
+         and v_existing.supplier_bill_id is not null
+         and v_existing.deleted_at is null then
+        select b.* into v_existing_bill
+          from public.supplier_bills b
+         where b.id = v_existing.supplier_bill_id
+           and b.tenant_id = p_tenant_id;
+        if found and v_existing_bill.status <> 'anulada' then
+          return pg_catalog.jsonb_build_object(
+            'expense_id', v_existing.id,
+            'expense_code', v_existing.expense_code,
+            'bill_id', v_existing_bill.id,
+            'bill_code', v_existing_bill.bill_code,
+            'issue_date', v_existing_bill.issue_date,
+            'due_date', v_existing_bill.due_date,
+            'receipt_path', v_existing.receipt_path,
+            'entry_id', v_existing_bill.journal_entry_id,
+            'replayed', true
+          );
+        end if;
+      end if;
+    end if;
+    raise;
+  end;
+
+  -- Asiento de causación de la CxP: DR gasto / CR 2.1.1, misma transacción.
+  for v_try in 1..3 loop
+    begin
+      v_entry_code := public.next_entry_code(p_tenant_id);
+      insert into public.journal_entries (
+        tenant_id, entry_code, entry_date, memo, status, source, bill_id, posted_at
+      ) values (
+        p_tenant_id, v_entry_code, v_issue_date, 'Causación CxP ' || v_bill_code,
+        'asentado', 'supplier_bill', v_bill_id, pg_catalog.clock_timestamp()
+      ) returning id into v_entry_id;
+      insert into public.journal_lines (entry_id, account_id, debit, credit, line_memo) values
+        (v_entry_id, p_account_id, v_amount_usd, 0, 'Costo / gasto causado'),
+        (v_entry_id, v_ap_account, 0, v_amount_usd, 'Cuenta por pagar al proveedor');
+      update public.supplier_bills
+         set journal_entry_id = v_entry_id
+       where id = v_bill_id
+         and tenant_id = p_tenant_id;
+      if not found then
+        raise exception 'EXPENSE_BILL_POINTER' using errcode = '23514';
+      end if;
+      exit;
+    exception when unique_violation then
+      get stacked diagnostics v_schema = schema_name, v_table = table_name, v_constraint = constraint_name;
+      if v_schema is distinct from 'public' or v_table is distinct from 'journal_entries'
+         or v_constraint is distinct from 'journal_entries_tenant_id_entry_code_key'
+         or v_try = 3 then
+        raise;
+      end if;
+    end;
+  end loop;
 
   return pg_catalog.jsonb_build_object(
     'expense_id', v_expense_id,
+    'expense_code', p_expense_code,
     'bill_id', v_bill_id,
     'bill_code', v_bill_code,
     'issue_date', v_issue_date,
-    'due_date', v_due_date
+    'due_date', v_due_date,
+    'receipt_path', p_receipt_path,
+    'entry_id', v_entry_id,
+    'entry_code', v_entry_code,
+    'replayed', false
   );
 end;
 $function$;
@@ -414,30 +590,30 @@ alter function public.create_expense_with_supplier_bill_0739(
   uuid, text, numeric, public.expense_currency, numeric, numeric,
   public.expense_category, public.expense_scope, public.expense_method,
   uuid, uuid, uuid, text, text, boolean, text, timestamptz,
-  uuid, uuid, date, text, text
+  uuid, uuid, date, text, text, text
 ) owner to postgres;
 
 revoke all on function public.create_expense_with_supplier_bill_0739(
   uuid, text, numeric, public.expense_currency, numeric, numeric,
   public.expense_category, public.expense_scope, public.expense_method,
   uuid, uuid, uuid, text, text, boolean, text, timestamptz,
-  uuid, uuid, date, text, text
+  uuid, uuid, date, text, text, text
 ) from public, anon, authenticated, service_role;
 
 grant execute on function public.create_expense_with_supplier_bill_0739(
   uuid, text, numeric, public.expense_currency, numeric, numeric,
   public.expense_category, public.expense_scope, public.expense_method,
   uuid, uuid, uuid, text, text, boolean, text, timestamptz,
-  uuid, uuid, date, text, text
+  uuid, uuid, date, text, text, text
 ) to authenticated;
 
 comment on function public.create_expense_with_supplier_bill_0739(
   uuid, text, numeric, public.expense_currency, numeric, numeric,
   public.expense_category, public.expense_scope, public.expense_method,
   uuid, uuid, uuid, text, text, boolean, text, timestamptz,
-  uuid, uuid, date, text, text
+  uuid, uuid, date, text, text, text
 ) is
-  'SDD-0739: crea gasto + CxP 1:1 en una transacción (billing_mode bill_created). Solo accounting/admin, mismo tenant/proveedor; copia moneda/fx del gasto sin recalcular; issue_date = fecha Caracas de occurred_at; due_date del formulario o igual a issue_date.';
+  'SDD-0739: crea gasto + CxP 1:1 + asiento de causación en una transacción (billing_mode bill_created), idempotente por request_ref. Solo accounting/admin, mismo tenant/proveedor; copia moneda/fx del gasto sin recalcular; issue_date = fecha Caracas de occurred_at; due_date del formulario o igual a issue_date.';
 
 -- ── Anulación gobernada: bill_linked desvincula; bill_created anula ambos ─
 create or replace function public.void_expense_governed(
@@ -695,7 +871,7 @@ do $postflight$
 begin
   if (select count(*) from information_schema.columns
        where table_schema = 'public' and table_name = 'expenses'
-         and column_name in ('supplier_id', 'supplier_bill_id', 'billing_mode', 'bank_account_id')) <> 4 then
+         and column_name in ('supplier_id', 'supplier_bill_id', 'billing_mode', 'bank_account_id', 'request_ref')) <> 5 then
     raise exception '0604: faltan columnas de liquidación en expenses';
   end if;
   if not exists (
@@ -716,9 +892,9 @@ begin
     raise exception '0604: faltan triggers de gastos';
   end if;
   if pg_catalog.has_function_privilege('anon',
-       'public.create_expense_with_supplier_bill_0739(uuid,text,numeric,public.expense_currency,numeric,numeric,public.expense_category,public.expense_scope,public.expense_method,uuid,uuid,uuid,text,text,boolean,text,timestamptz,uuid,uuid,date,text,text)', 'EXECUTE')
+       'public.create_expense_with_supplier_bill_0739(uuid,text,numeric,public.expense_currency,numeric,numeric,public.expense_category,public.expense_scope,public.expense_method,uuid,uuid,uuid,text,text,boolean,text,timestamptz,uuid,uuid,date,text,text,text)', 'EXECUTE')
      or not pg_catalog.has_function_privilege('authenticated',
-       'public.create_expense_with_supplier_bill_0739(uuid,text,numeric,public.expense_currency,numeric,numeric,public.expense_category,public.expense_scope,public.expense_method,uuid,uuid,uuid,text,text,boolean,text,timestamptz,uuid,uuid,date,text,text)', 'EXECUTE') then
+       'public.create_expense_with_supplier_bill_0739(uuid,text,numeric,public.expense_currency,numeric,numeric,public.expense_category,public.expense_scope,public.expense_method,uuid,uuid,uuid,text,text,boolean,text,timestamptz,uuid,uuid,date,text,text,text)', 'EXECUTE') then
     raise exception '0604: ACL inválida en create_expense_with_supplier_bill_0739';
   end if;
 end;

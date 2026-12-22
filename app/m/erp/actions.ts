@@ -23,6 +23,10 @@ import {
   type ExpenseCategory,
   type ExpenseMethod,
 } from "@/lib/studio/expense-types";
+import {
+  isExpenseBillingMode,
+  shouldPostExpenseEntry,
+} from "@/lib/studio/expense-settlement";
 import { capabilityDenial, getStudioRole } from "@/lib/studio/rbac-guard";
 import {
   expenseVoidErrorMessage,
@@ -77,6 +81,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 function isUuid(value: unknown): value is string {
   return typeof value === "string" && UUID.test(value);
 }
+type Row = Record<string, unknown>;
 function isRow(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
@@ -113,15 +118,33 @@ type OwnExpense = {
   id: string; tenant_id: string; user_id: string; deleted_at: null;
   expense_code: string; receipt_path: string | null; amount_usd: number | string; scope?: string;
   account_id: string | null; method: ExpenseMethod; occurred_at: string;
+  shipment_id?: string | null;
+  amount?: number | string;
+  currency?: string;
+  fx_rate?: number | string;
+  supplier_id?: string | null;
+  supplier_bill_id?: string | null;
+  billing_mode?: string;
+  bank_account_id?: string | null;
+  expense_consolidation_id?: string | null;
+  expense_client_id?: string | null;
 };
 async function ownExpense(client: ExpenseClient, id: string, tenantId: string, userId: string): Promise<
   { expense: OwnExpense; day: string } | { error: string }
 > {
   const unavailable = { error: "No se pudo comprobar el gasto propio y su fecha histórica. Reintenta." };
   try {
-    const { data, error } = await client.from("expenses")
-      .select("id, expense_code, receipt_path, tenant_id, user_id, deleted_at, amount_usd, account_id, method, occurred_at, scope")
+    const baseColumns =
+      "id, expense_code, receipt_path, tenant_id, user_id, deleted_at, amount_usd, account_id, method, occurred_at, scope";
+    const read = (columns: string) => client.from("expenses")
+      .select(columns)
       .eq("id", id).eq("tenant_id", tenantId).eq("user_id", userId).is("deleted_at", null).limit(2);
+    let { data, error } = await read(
+      baseColumns + ", shipment_id, amount, currency, fx_rate, supplier_id, supplier_bill_id, billing_mode, bank_account_id, expense_consolidation_id, expense_client_id",
+    );
+    if (error?.code === "42703") {
+      ({ data, error } = await read(baseColumns));
+    }
     if (error || !Array.isArray(data) || data.length !== 1) return unavailable;
     const row: unknown = data[0];
     if (!isRow(row) || !isUuid(row.id) || row.id !== id || row.tenant_id !== tenantId ||
@@ -133,6 +156,27 @@ async function ownExpense(client: ExpenseClient, id: string, tenantId: string, u
         !((typeof row.amount_usd === "number" || (typeof row.amount_usd === "string" && row.amount_usd.trim() !== "")) &&
           Number.isFinite(Number(row.amount_usd))) ||
         typeof row.occurred_at !== "string") return unavailable;
+    const optionalText = (value: unknown) =>
+      value === undefined || value === null || typeof value === "string";
+    const optionalRate = (value: unknown) =>
+      value === undefined || value === null ||
+      (typeof value === "number" && Number.isFinite(value)) ||
+      (typeof value === "string" && value.trim() !== "" && Number.isFinite(Number(value)));
+    if (
+      !optionalText(row.shipment_id) ||
+      !optionalText(row.currency) ||
+      !optionalRate(row.fx_rate) ||
+      !optionalText(row.supplier_id) ||
+      !optionalText(row.supplier_bill_id) ||
+      !optionalText(row.bank_account_id) ||
+      !optionalText(row.expense_consolidation_id) ||
+      !optionalText(row.expense_client_id) ||
+      (row.billing_mode !== undefined && row.billing_mode !== null &&
+        !isExpenseBillingMode(row.billing_mode)) ||
+      (row.amount !== undefined && row.amount !== null &&
+        !((typeof row.amount === "number" && Number.isFinite(row.amount)) ||
+          (typeof row.amount === "string" && row.amount.trim() !== "" && Number.isFinite(Number(row.amount)))))
+    ) return unavailable;
     const day = fechaCaracas(validInstant(row.occurred_at));
     return { expense: row as OwnExpense, day };
   } catch {
@@ -306,6 +350,9 @@ export async function createExpenseAction(
     accountId,
     amountUsd: input!.amount_usd,
     method: input!.method,
+    bankAccountId: null,
+    billingMode: "paid",
+    supplierBillId: null,
     entryDate: expenseDay,
   });
 
@@ -370,11 +417,70 @@ export async function updateExpenseAction(
     tenantId,
     input!.category,
   );
+  const effectiveBillingMode = isExpenseBillingMode(existing.billing_mode)
+    ? existing.billing_mode
+    : "paid";
+  const effectiveSupplierBillId =
+    typeof existing.supplier_bill_id === "string" ? existing.supplier_bill_id : null;
+  const effectiveBankAccountId =
+    typeof existing.bank_account_id === "string" ? existing.bank_account_id : null;
+  const canPostExpense = shouldPostExpenseEntry({
+    billing_mode: effectiveBillingMode,
+    supplier_bill_id: effectiveSupplierBillId,
+  });
+
+  // SDD-0739: con CxP viva tampoco se edita en móvil el monto, moneda,
+  // proveedor, cuenta, embarque, scope, contenedor ni cliente.
+  if (effectiveSupplierBillId && effectiveBillingMode !== "paid") {
+    const admin = createAdminClient();
+    const { data: bills, error: billErr } = await admin.from("supplier_bills")
+      .select("id, status, deleted_at")
+      .eq("id", effectiveSupplierBillId)
+      .eq("tenant_id", tenantId)
+      .limit(2);
+    if (billErr || !Array.isArray(bills) || bills.length > 1) {
+      return { error: "No se pudo comprobar la CxP del gasto. Reintenta." };
+    }
+    const bill = bills[0] as Row | undefined;
+    if (
+      bill && bill.id === effectiveSupplierBillId &&
+      (bill.deleted_at === null || bill.deleted_at === undefined) &&
+      typeof bill.status === "string" && bill.status !== "anulada"
+    ) {
+      const oldAmount = typeof existing.amount === "number"
+        ? existing.amount
+        : typeof existing.amount === "string" && existing.amount.trim() !== ""
+          ? Number(existing.amount)
+          : null;
+      const oldCurrency = typeof existing.currency === "string" ? existing.currency : null;
+      const oldScope = typeof existing.scope === "string" ? existing.scope : null;
+      const oldShipmentId = typeof existing.shipment_id === "string" ? existing.shipment_id : null;
+      const oldConsolidationId =
+        typeof existing.expense_consolidation_id === "string" ? existing.expense_consolidation_id : null;
+      const oldClientId =
+        typeof existing.expense_client_id === "string" ? existing.expense_client_id : null;
+      const locked =
+        (oldAmount !== null && oldAmount !== Number(input!.amount)) ||
+        (oldCurrency !== null && oldCurrency !== input!.currency) ||
+        (oldScope !== null && oldScope !== input!.scope) ||
+        oldShipmentId !== (input!.shipment_id ?? null) ||
+        oldConsolidationId !== (input!.expense_consolidation_id ?? null) ||
+        oldClientId !== (input!.expense_client_id ?? null) ||
+        (existing.account_id ?? null) !== (accountId ?? null);
+      if (locked) {
+        return {
+          error:
+            "El gasto está vinculado a una CxP viva: no puedes cambiar monto, moneda, proveedor, cuenta, embarque, contenedor ni cliente. Anula el gasto y vuelve a crearlo.",
+        };
+      }
+    }
+  }
+
   const acctChanged =
     (existing.account_id ?? null) !== (accountId ?? null) ||
     Number(existing.amount_usd) !== Number(input!.amount_usd) ||
     existing.method !== input!.method;
-  if (acctChanged) {
+  if (acctChanged && canPostExpense) {
     // SDD-0624: desde la 0528 comercial y operaciones no leen journal_entries;
     // con su sesión verían 0 filas y la comprobación pasaría en falso. El gasto
     // ya se probó propio (ownExpense, con la sesión); el asiento se lee con el
@@ -450,7 +556,9 @@ export async function updateExpenseAction(
   }
 
   // Re-sincronizar el asiento si cambió monto, cuenta o método (anula + repostea).
-  if (acctChanged) {
+  // SDD-0739: con CxP (bill_created/bill_linked) NO hay asiento de gasto que
+  // repostear; el registro inmutable de la CxP es el único documento contable.
+  if (acctChanged && canPostExpense) {
     await voidExpenseEntriesForExpense(existing.tenant_id, id);
     await syncExpenseEntry({
       tenantId: existing.tenant_id,
@@ -459,6 +567,9 @@ export async function updateExpenseAction(
       accountId,
       amountUsd: input!.amount_usd,
       method: input!.method,
+      bankAccountId: effectiveBankAccountId,
+      billingMode: effectiveBillingMode,
+      supplierBillId: effectiveSupplierBillId,
       entryDate: expenseDay,
     });
   }

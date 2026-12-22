@@ -182,10 +182,18 @@ export function ExpenseDrawer({
         ? `${expense.supplier_code ? `${expense.supplier_code} · ` : ""}${expense.supplier_name}`
         : "Proveedor vinculado")
     : "";
-  const [partyText, setPartyText] = useState(initialSupplierLabel);
+  const [partyText, setPartyText] = useState(
+    initialSupplierLabel || (expense?.expense_client_id ? "Cliente vinculado" : ""),
+  );
   const [linkedBillId, setLinkedBillId] = useState(expense?.supplier_bill_id ?? "");
   const [bankAccountId, setBankAccountId] = useState(expense?.bank_account_id ?? "");
   const [billDueDate, setBillDueDate] = useState("");
+  // SDD-0739: clave de idempotencia estable para el alta (doble submit/reintento).
+  const [requestRef] = useState(() => {
+    const c = globalThis.crypto;
+    if (c && typeof c.randomUUID === "function") return c.randomUUID();
+    return `req-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  });
   const [openBills, setOpenBills] = useState<OpenSupplierBillHit[]>([]);
   const [openBillsLoading, setOpenBillsLoading] = useState(false);
   const [openBillsError, setOpenBillsError] = useState<string | undefined>();
@@ -223,8 +231,9 @@ export function ExpenseDrawer({
 
   const handlePartyText = (text: string) => {
     setPartyText(text);
-    if (supplierId) {
+    if (supplierId || clientId) {
       setSupplierId("");
+      setClientId("");
       setLinkedBillId("");
       if (billingMode !== "paid") setBillingMode("paid");
     }
@@ -233,6 +242,7 @@ export function ExpenseDrawer({
   const handlePartySelect = (hit: PartyHit) => {
     if (hit.kind === "client") {
       setPartyText(`${hit.client.markbox} · ${hit.client.name}`);
+      setClientId(hit.client.id);
       setSupplierId("");
       setLinkedBillId("");
       if (billingMode !== "paid") setBillingMode("paid");
@@ -240,6 +250,7 @@ export function ExpenseDrawer({
     }
     setPartyText(`${hit.supplier.supplier_code} · ${hit.supplier.name}`);
     setSupplierId(hit.supplier.id);
+    setClientId("");
     setLinkedBillId("");
     if (billingMode === "bill_linked") loadOpenBills(hit.supplier.id);
   };
@@ -368,6 +379,8 @@ export function ExpenseDrawer({
               value={currency === "USD" ? 1 : fxRate ?? ""}
             />
             <input type="hidden" name="method" value={method} />
+            <input type="hidden" name="expense_client_id" value={clientId} />
+            <input type="hidden" name="request_ref" value={requestRef} />
             <input
               type="hidden"
               name="billable"
@@ -402,10 +415,7 @@ export function ExpenseDrawer({
             )}
 
             {scope === "container" && (
-              <>
-                <input type="hidden" name="expense_consolidation_id" value={containerId} />
-                <input type="hidden" name="expense_client_id" value={clientId} />
-              </>
+              <input type="hidden" name="expense_consolidation_id" value={containerId} />
             )}
 
             {/* Cambiar tipo de gasto (solo alta) */}
@@ -468,6 +478,7 @@ export function ExpenseDrawer({
                         className="studio-btn studio-btn-ghost studio-btn-sm"
                         style={{ marginTop: "var(--s-2)" }}
                         aria-pressed={containerId === EXPENSE_WITHOUT_CONTAINER}
+                        disabled={lockedByBill}
                         onClick={() => chooseContainer(EXPENSE_WITHOUT_CONTAINER)}
                       >
                         {t("expenses.field.without_container")}
@@ -487,6 +498,7 @@ export function ExpenseDrawer({
                       className="studio-input studio-input-mono"
                       value={shipmentId}
                       onChange={(e) => setShipmentId(e.target.value)}
+                      disabled={lockedByBill}
                       required
                     >
                       <option value="">{t("expenses.field.shipment_ph")}</option>
@@ -507,11 +519,19 @@ export function ExpenseDrawer({
                       id="ex-expense-client"
                       className="studio-input"
                       value={clientId}
-                      onChange={(event) => setClientId(event.target.value)}
+                      disabled={lockedByBill}
+                      onChange={(event) => {
+                        setClientId(event.target.value);
+                        if (event.target.value) setSupplierId("");
+                      }}
                     >
                       <option value="">{t("expenses.field.expense_client_none")}</option>
                       {keepHistoricalClient && (
                         <option value={expense?.expense_client_id ?? ""}>{t("expenses.field.expense_client_retained")}</option>
+                      )}
+                      {!!clientId && !visibleClients.some(({ id }) => id === clientId)
+                        && clientId !== expense?.expense_client_id && (
+                        <option value={clientId}>{partyText || "Cliente seleccionado"}</option>
                       )}
                       {visibleClients.map(({ id, markbox }) => <option key={id} value={id}>{markbox}</option>)}
                     </select>

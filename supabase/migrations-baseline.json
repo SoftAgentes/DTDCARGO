@@ -36,5 +36,7 @@
     "AL APLICAR una que estaba en `pendingBelowCutoff`: sacala de ahí (ya no es una espera)."
   ],
   "cutoff": 238,
-  "pendingBelowCutoff": {}
+  "pendingBelowCutoff": {
+    "0604_gastos_bills_bancos_0739": "SDD-0739 (gastos con CxP y bancos, Fase 1): espera OK nominal de Sam; no se aplica en esta PR."
+  }
 }

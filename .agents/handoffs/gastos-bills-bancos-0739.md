@@ -47,6 +47,37 @@ de clientes/proveedores y migración versionada sin aplicar.
 - Documentación: spec 0739, `docs/specs/README.md` regenerado, handoff y
   entrada diaria `2026.12.22.2`.
 
+## Correcciones de la revisión independiente
+
+Se corrigieron los seis bloqueos en la misma rama/PR, sin fusionar ni aplicar
+la 0604:
+
+1. Móvil (`app/m/erp/actions.ts`): lee `billing_mode`/`supplier_bill_id` con
+   fallback `42703`, bloquea cambios sensibles con CxP viva y solo
+   anula/repostea si corresponde; pasa `billingMode`/`supplierBillId` al
+   posteo. Pruebas nuevas en `app/m/erp/__tests__/gastos-settlement-0739.test.ts`.
+2. Idempotencia: `expenses.request_ref` único por tenant, advisory lock en la
+   RPC, reintento que devuelve el mismo gasto/CxP y limpieza de recibo nuevo;
+   la UI manda `request_ref` estable. PGlite prueba reintento, doble submit
+   concurrente y backstop del índice único.
+3. Posteo atómico: la RPC crea asiento DR gasto / CR 2.1.1 y puntero
+   `journal_entry_id` dentro de la misma transacción; se eliminó el posteo
+   externo de la acción. PGlite prueba fallo en asiento y fallo en gasto sin
+   dejar filas a medias; la acción ya no llama `postBillJournalEntry`.
+4. Bloqueo con CxP viva ampliado a `scope`, `shipment_id`, contenedor y
+   cliente en acción web, móvil, trigger SQL y UI (drawer deshabilita embarque,
+   contenedor, cliente y liquidación). Pruebas de acción, PGlite y drawer.
+5. `expense_client_id` se persiste en `shipment`/`external` (CHECK 0580
+   relajado y trigger de cliente mismo tenant), exclusión mutua cliente↔proveedor
+   en validación/UI y pruebas de persistencia y cambio.
+6. `0604_gastos_bills_bancos_0739` declarada en `pendingBelowCutoff` y sus
+   símbolos en `pending-migration-symbol-declarations.json`; el gate
+   `check-pending-migration-symbols` queda en 0 rojo (1 amarillo declarado).
+
+También se incorporó `origin/main` actualizado con la PR #935
+(`b0d988eb9aea71bf598c286851aa9c23169d819c`) mediante merge, sin descartar
+cambios de otras PR.
+
 ## Validación
 
 - Pruebas nuevas: `lib/studio/expense-settlement.test.ts`,
@@ -57,16 +88,19 @@ de clientes/proveedores y migración versionada sin aplicar.
   `lib/studio/__tests__/expense-bill-actions.test.ts`,
   `lib/studio/__tests__/gastos-bills-bancos-0739.migration.test.ts`,
   `app/studio/(app)/gastos/_components/ExpenseDrawer.liquidacion.test.tsx`.
-- Resultados reales:
-  - Pruebas nuevas + relacionadas (gastos/accounting/treasury/actualizaciones, 45 archivos previos al merge + 15 archivos tras merge): **PASÓ** (859/859 y luego 114/114).
-  - Prueba de migración 0604 en PGlite (8/8): **PASÓ**.
-  - ESLint de archivos tocados: **PASÓ** (exit 0, sin warnings).
+- Resultados reales (segunda ronda, correcciones de la revisión):
+  - Pruebas nuevas + relacionadas (gastos/móvil/accounting/treasury/actualizaciones, 49 archivos): **PASÓ** (1070/1070).
+  - Migración 0604 en PGlite (12 casos, incluida concurrencia/reintento y fallos atómicos): **PASÓ** (12/12).
+  - ESLint de archivos tocados: **PASÓ** (exit 0).
   - `pnpm typecheck`: **PASÓ**.
-  - `pnpm docs:index` / `pnpm docs:check`: **PASÓ** (719 specs tras merge con SDD-0737).
-  - `pnpm sdd:check`: **PASÓ**.
+  - `pnpm docs:index` / `pnpm docs:check`: **PASÓ** (719 specs).
+  - `pnpm sdd:check`: **PASÓ** (numeración sin choques).
+  - `node scripts/check-pending-migration-symbols.mjs`: **PASÓ** (0 rojo, 1 amarillo declarado).
+  - `node scripts/migrations-lock.mjs verificar`: **PASÓ** (1 espera sin sellar: 0604).
   - `git diff --check`: **PASÓ**.
   - `pnpm verify` completo: **NO EJECUTADO** (fuera del encargo).
   - Migración 0604: **NO APLICADA**.
+- Resultados primera ronda (histórico): pruebas 45 archivos/859 tests, migración 8/8, eslint/typecheck/docs/sdd en verde.
 
 ## Pendientes de esta tarea
 

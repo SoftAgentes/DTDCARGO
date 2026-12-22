@@ -42,6 +42,14 @@
           "modulo": "Gastos",
           "enlace": "/studio/gastos",
           "pr": "https://github.com/SoftAgentes/DTDCARGO/pull/938"
+        },
+        {
+          "titulo": "Liquidación de gastos sin doble asiento",
+          "descripcion": "El alta con CxP es idempotente ante reintentos y crea gasto, CxP y asiento en una sola operación; editar en móvil o cambiar el método de un gasto con CxP ya no duplica la contabilidad.",
+          "tipo": "correccion",
+          "modulo": "Gastos",
+          "enlace": "/studio/gastos",
+          "pr": "https://github.com/SoftAgentes/DTDCARGO/pull/938"
         }
       ]
     }

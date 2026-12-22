@@ -21,6 +21,9 @@ const BANK_ACCOUNT = "00000000-0000-4000-8000-000000000006";
 const CARD_ACCOUNT = "00000000-0000-4000-8000-000000000007";
 const CONTAINER = "00000000-0000-4000-8000-000000000008";
 const SHIPMENT = "00000000-0000-4000-8000-000000000009";
+const AP_ACCOUNT = "00000000-0000-4000-8000-000000000011";
+const CLIENT = "00000000-0000-4000-8000-000000000012";
+const OTHER_CLIENT = "00000000-0000-4000-8000-000000000013";
 
 const FIXTURE = `
 create extension if not exists pgcrypto;
@@ -76,6 +79,13 @@ create table public.consolidations (
   id uuid primary key default gen_random_uuid(),
   tenant_id uuid not null,
   ref text,
+  deleted_at timestamptz
+);
+create table public.clients (
+  id uuid primary key default gen_random_uuid(),
+  tenant_id uuid not null,
+  markbox text not null default 'DTD-0000',
+  name text not null default 'Cliente',
   deleted_at timestamptz
 );
 create table public.shipments (
@@ -134,7 +144,17 @@ create table public.journal_entries (
   source text not null default 'expense',
   status text not null default 'asentado',
   deleted_at timestamptz,
-  updated_at timestamptz not null default now()
+  posted_at timestamptz,
+  updated_at timestamptz not null default now(),
+  unique (tenant_id, entry_code)
+);
+create table public.journal_lines (
+  id uuid primary key default gen_random_uuid(),
+  entry_id uuid not null,
+  account_id uuid not null,
+  debit numeric(14,2) not null default 0,
+  credit numeric(14,2) not null default 0,
+  line_memo text
 );
 create table public.supplier_bills (
   id uuid primary key default gen_random_uuid(),
@@ -228,6 +248,30 @@ begin
   select count(*)::int into v_count from public.supplier_bills where tenant_id = p_tenant_id;
   return 'CXP-2026-' || lpad((v_count + 1)::text, 4, '0');
 end $$;
+
+create function public.next_entry_code(p_tenant_id uuid)
+returns text language plpgsql security definer set search_path = ''
+as $$
+declare v_count int;
+begin
+  select count(*)::int into v_count from public.journal_entries where tenant_id = p_tenant_id;
+  return 'A-2026-' || lpad((v_count + 1)::text, 4, '0');
+end $$;
+
+create function public.to_usd(p_amount numeric, p_currency text, p_rate numeric)
+returns numeric language plpgsql immutable set search_path = ''
+as $$
+begin
+  if p_amount is null or p_amount >= 1000000000000 or p_amount <= -1000000000000 then
+    raise exception 'FX_AMOUNT_INVALID' using errcode = '22023';
+  end if;
+  if p_currency in ('USD', 'USDT') then return pg_catalog.round(p_amount, 2); end if;
+  if p_currency in ('VES', 'CNY') then
+    if p_rate is null or p_rate <= 0 then raise exception 'FX_RATE_MISSING' using errcode = '22023'; end if;
+    return pg_catalog.round(p_amount / p_rate, 2);
+  end if;
+  raise exception 'FX_CURRENCY_UNKNOWN' using errcode = '22023';
+end $$;
 `;
 
 const SEED = `
@@ -239,8 +283,11 @@ insert into public.suppliers (id, tenant_id, supplier_code, name, type, country)
   values ('${SUPPLIER}', '${T}', 'PRV-0001', 'Proveedor de prueba', 'proveedor_cn', 'CN');
 insert into public.accounts (id, tenant_id, code, name, type, is_postable, qbo_type) values
   ('${EXP_ACCOUNT}', '${T}', '5.5', 'Aduana', 'G', true, 'Expense'),
+  ('${AP_ACCOUNT}', '${T}', '2.1.1', 'Cuentas por pagar', 'P', true, 'Accounts payable (A/P)'),
   ('${BANK_ACCOUNT}', '${T}', '1.1.1.2', 'Banco', 'A', true, 'Bank'),
   ('${CARD_ACCOUNT}', '${T}', '2.1.2', 'Tarjeta', 'P', true, 'Credit Card');
+insert into public.clients (id, tenant_id, markbox, name) values
+  ('${CLIENT}', '${T}', 'DTD-CLI', 'Cliente de prueba');
 insert into public.consolidations (id, tenant_id, ref) values ('${CONTAINER}', '${T}', 'CONT-1');
 insert into public.shipments (id, tenant_id, code) values ('${SHIPMENT}', '${T}', 'SHIP-1');
 insert into public.consolidation_items (tenant_id, consolidation_id, shipment_id)
@@ -275,7 +322,11 @@ async function asPostgres(db: Db) {
 
 async function createBillFromExpense(
   db: Db,
-  opts: { userId?: string; code?: string; amount?: number; currency?: string; fx?: number; category?: string; scope?: string; shipment?: string | null; container?: string | null; due?: string | null; occurredAt?: string } = {},
+  opts: {
+    userId?: string; code?: string; amount?: number; currency?: string; fx?: number;
+    category?: string; scope?: string; shipment?: string | null; container?: string | null;
+    due?: string | null; occurredAt?: string; requestRef?: string; client?: string | null;
+  } = {},
 ) {
   const userId = opts.userId ?? ACCOUNTING;
   const code = opts.code ?? "EXP-2026-0001";
@@ -288,17 +339,19 @@ async function createBillFromExpense(
   const container = opts.container === undefined ? null : opts.container;
   const due = opts.due === undefined ? null : opts.due;
   const occurredAt = opts.occurredAt ?? "2026-12-23T02:00:00Z";
+  const requestRef = opts.requestRef ?? `req-${code}`;
+  const client = opts.client === undefined ? null : opts.client;
   await become(db, userId);
   try {
     const result = await db.query<{ bill: Record<string, string> }>(
       `select public.create_expense_with_supplier_bill_0739(
         $1, $2, $3, $4::public.expense_currency, $3, $5, $6::public.expense_category,
-        $7::public.expense_scope, 'cash'::public.expense_method, $8, $9, null,
+        $7::public.expense_scope, 'cash'::public.expense_method, $8, $9, $14,
         'Concepto sintético', 'Yiwu', false, null, $10::timestamptz,
-        $11, $12, $13::date, 'Concepto de prueba', 'customs'
+        $11, $12, $13::date, 'Concepto de prueba', 'customs', $15
       ) as bill`,
       [T, code, amount, currency, fx, category, scope, shipment, container, occurredAt,
-        EXP_ACCOUNT, SUPPLIER, due],
+        EXP_ACCOUNT, SUPPLIER, due, client, requestRef],
     );
     return result.rows[0].bill;
   } finally {
@@ -413,6 +466,40 @@ describe("SDD-0739 · migración 0604", () => {
       cost_category: "customs",
     });
 
+    // El asiento de causación (DR gasto / CR 2.1.1) nace en la misma transacción.
+    expect(typeof bill.entry_id).toBe("string");
+    const entry = await db.query<{
+      id: string; status: string; source: string; bill_id: string; entry_date: string;
+    }>(
+      `select id, status, source, bill_id, entry_date::text as entry_date
+         from public.journal_entries where bill_id = $1`,
+      [bill.bill_id],
+    );
+    expect(entry.rows).toEqual([{
+      id: bill.entry_id,
+      status: "asentado",
+      source: "supplier_bill",
+      bill_id: bill.bill_id,
+      entry_date: "2026-12-22",
+    }]);
+    const lines = await db.query<{
+      account_id: string; debit: string; credit: string;
+    }>(
+      `select account_id, debit::text as debit, credit::text as credit
+         from public.journal_lines where entry_id = $1 order by debit desc`,
+      [bill.entry_id],
+    );
+    // 7180 CNY / 7.18 = 1000 USD: DR cuenta de gasto / CR 2.1.1.
+    expect(lines.rows).toEqual([
+      { account_id: EXP_ACCOUNT, debit: "1000.00", credit: "0.00" },
+      { account_id: AP_ACCOUNT, debit: "0.00", credit: "1000.00" },
+    ]);
+    const pointer = await db.query<{ journal_entry_id: string }>(
+      "select journal_entry_id from public.supplier_bills where id = $1",
+      [bill.bill_id],
+    );
+    expect(pointer.rows[0].journal_entry_id).toBe(bill.entry_id);
+
     // due_date omitida = issue_date
     const second = await createBillFromExpense(db, { code: "EXP-2026-0002", occurredAt: "2026-12-22T15:00:00Z" });
     expect(second.issue_date).toBe("2026-12-22");
@@ -517,8 +604,8 @@ describe("SDD-0739 · migración 0604", () => {
     );
     const expenseId = expense.rows[0].id;
     const je = await db.query<{ id: string }>(
-      `insert into public.journal_entries (tenant_id, bill_id, source, status)
-       values ($1, $2, 'supplier_bill', 'asentado') returning id`,
+      `insert into public.journal_entries (tenant_id, bill_id, source, status, entry_code)
+       values ($1, $2, 'supplier_bill', 'asentado', 'A-2026-9001') returning id`,
       [T, bill.bill_id],
     );
     const entryId = je.rows[0].id;
@@ -607,5 +694,166 @@ describe("SDD-0739 · migración 0604", () => {
     expect(cxp.rows[0]).toEqual({
       status: "pendiente", total_amount: "100.00", paid_amount: "0.00", deleted_at: null,
     });
+  });
+
+  it("idempotencia: reintento con mismo request_ref devuelve el mismo gasto/CxP sin duplicar", async () => {
+    const db = await openFixture();
+    const first = await createBillFromExpense(db, {
+      code: "EXP-IDEM", requestRef: "req-idem-0001",
+    });
+    const retry = await createBillFromExpense(db, {
+      code: "EXP-IDEM-RETRY", requestRef: "req-idem-0001",
+    });
+    expect(retry).toMatchObject({
+      expense_id: first.expense_id,
+      expense_code: "EXP-IDEM",
+      bill_id: first.bill_id,
+      bill_code: first.bill_code,
+      replayed: true,
+    });
+    await asPostgres(db);
+    const counts = await db.query<{ expenses: number; bills: number; entries: number }>(
+      `select
+         (select count(*)::int from public.expenses where request_ref = 'req-idem-0001') as expenses,
+         (select count(*)::int from public.supplier_bills where expense_account_id = $1) as bills,
+         (select count(*)::int from public.journal_entries where bill_id = $2) as entries`,
+      [EXP_ACCOUNT, first.bill_id],
+    );
+    expect(counts.rows[0]).toEqual({ expenses: 1, bills: 1, entries: 1 });
+
+    // La restricción única real es el backstop de la carrera.
+    await expect(db.query(
+      `insert into public.expenses (
+        tenant_id, user_id, expense_code, amount, currency, category, scope, method,
+        occurred_at, request_ref
+      ) values ($1, $2, 'EXP-IDEM-DUP', 10, 'USD', 'taxi', 'external', 'cash', now(), 'req-idem-0001')`,
+      [T, ACCOUNTING],
+    )).rejects.toMatchObject({ code: "23505" });
+  });
+
+  it("doble submit concurrente con el mismo request_ref crea un solo gasto/CxP/asiento", async () => {
+    const db = await openFixture();
+    await become(db, ACCOUNTING);
+    const sql = `select public.create_expense_with_supplier_bill_0739(
+      $1, $2, $3, $4::public.expense_currency, $3, $5, $6::public.expense_category,
+      $7::public.expense_scope, 'cash'::public.expense_method, null, null, null,
+      'Doble submit', 'Yiwu', false, null, $8::timestamptz,
+      $9, $10, null, 'Concepto concurrente', 'customs', $11
+    ) as bill`;
+    const params = [
+      T, "EXP-CONCURRENT", 100, "USD", 1, "aduana", "external",
+      "2026-12-23T02:00:00Z", EXP_ACCOUNT, SUPPLIER, "req-concurrente-1",
+    ];
+    const [a, b] = await Promise.all([
+      db.query<{ bill: Record<string, unknown> }>(sql, params),
+      db.query<{ bill: Record<string, unknown> }>(sql, params),
+    ]);
+    const first = a.rows[0].bill;
+    const second = b.rows[0].bill;
+    expect(String(first.expense_id)).toBe(String(second.expense_id));
+    expect(String(first.bill_id)).toBe(String(second.bill_id));
+    expect([first.replayed, second.replayed].sort()).toEqual([false, true]);
+    await asPostgres(db);
+    const counts = await db.query<{ expenses: number; bills: number; entries: number; lines: number }>(
+      `select
+         (select count(*)::int from public.expenses) as expenses,
+         (select count(*)::int from public.supplier_bills) as bills,
+         (select count(*)::int from public.journal_entries) as entries,
+         (select count(*)::int from public.journal_lines) as lines`,
+    );
+    expect(counts.rows[0]).toEqual({ expenses: 1, bills: 1, entries: 1, lines: 2 });
+  });
+
+  it("alta atómica: falla en el asiento o en el gasto no deja CxP, gasto ni asiento a medias", async () => {
+    const db = await openFixture();
+    await db.query("update public.accounts set is_postable = false where id = $1", [AP_ACCOUNT]);
+    await expect(createBillFromExpense(db, { code: "EXP-SIN-AP", requestRef: "req-sin-ap" }))
+      .rejects.toMatchObject({ code: "23514", message: "EXPENSE_AP_ACCOUNT" });
+    await asPostgres(db);
+    const afterAp = await db.query<{ expenses: number; bills: number; entries: number; lines: number }>(
+      `select
+         (select count(*)::int from public.expenses) as expenses,
+         (select count(*)::int from public.supplier_bills) as bills,
+         (select count(*)::int from public.journal_entries) as entries,
+         (select count(*)::int from public.journal_lines) as lines`,
+    );
+    expect(afterAp.rows[0]).toEqual({ expenses: 0, bills: 0, entries: 0, lines: 0 });
+
+    await db.query("update public.accounts set is_postable = true where id = $1", [AP_ACCOUNT]);
+    await expect(createBillFromExpense(db, {
+      code: "EXP-CLIENTE-MALO", requestRef: "req-cliente-malo", client: OTHER_CLIENT,
+    })).rejects.toMatchObject({ code: "23514", message: "EXPENSE_CLIENT" });
+    await asPostgres(db);
+    const afterExpense = await db.query<{ expenses: number; bills: number; entries: number; lines: number }>(
+      `select
+         (select count(*)::int from public.expenses) as expenses,
+         (select count(*)::int from public.supplier_bills) as bills,
+         (select count(*)::int from public.journal_entries) as entries,
+         (select count(*)::int from public.journal_lines) as lines`,
+    );
+    expect(afterExpense.rows[0]).toEqual({ expenses: 0, bills: 0, entries: 0, lines: 0 });
+  });
+
+  it("bloquea con CxP viva cambios de scope, embarque, contenedor y cliente; el cliente se persiste", async () => {
+    const db = await openFixture();
+    const bill = await createBillFromExpense(db, {
+      code: "EXP-LOCK",
+      scope: "shipment",
+      shipment: SHIPMENT,
+      container: CONTAINER,
+    });
+    const expense = await db.query<{ id: string }>(
+      "select id from public.expenses where expense_code = 'EXP-LOCK'",
+    );
+    const expenseId = expense.rows[0].id;
+    await db.query(
+      `insert into public.shipments (id, tenant_id, code)
+       values ('00000000-0000-4000-8000-000000000014', $1, 'SHIP-2')`,
+      [T],
+    );
+    await asPostgres(db);
+    await expect(db.query(
+      "update public.expenses set scope = 'external', shipment_id = null where id = $1",
+      [expenseId],
+    )).rejects.toMatchObject({ code: "23514", message: "EXPENSE_BILL_LOCKED" });
+    await expect(db.query(
+      "update public.expenses set shipment_id = '00000000-0000-4000-8000-000000000014' where id = $1",
+      [expenseId],
+    )).rejects.toMatchObject({ code: "23514", message: "EXPENSE_BILL_LOCKED" });
+    await expect(db.query(
+      "update public.expenses set expense_consolidation_id = null where id = $1",
+      [expenseId],
+    )).rejects.toMatchObject({ code: "23514", message: "EXPENSE_BILL_LOCKED" });
+    await expect(db.query(
+      "update public.expenses set expense_client_id = $2 where id = $1",
+      [expenseId, CLIENT],
+    )).rejects.toMatchObject({ code: "23514", message: "EXPENSE_BILL_LOCKED" });
+
+    // Cliente en shipment/external: se persiste y valida mismo tenant.
+    await expect(db.query(
+      `insert into public.expenses (
+        tenant_id, user_id, expense_code, amount, currency, category, scope, method,
+        shipment_id, expense_client_id, occurred_at
+      ) values ($1, $2, 'EXP-CLIENT-OK', 10, 'USD', 'taxi', 'shipment', 'cash', $3, $4, now())`,
+      [T, ACCOUNTING, SHIPMENT, CLIENT],
+    )).resolves.toBeTruthy();
+    await expect(db.query(
+      `insert into public.expenses (
+        tenant_id, user_id, expense_code, amount, currency, category, scope, method,
+        expense_client_id, occurred_at
+      ) values ($1, $2, 'EXP-CLIENT-BAD', 10, 'USD', 'taxi', 'external', 'cash', $3, now())`,
+      [T, ACCOUNTING, OTHER_CLIENT],
+    )).rejects.toMatchObject({ code: "23514", message: "EXPENSE_CLIENT" });
+
+    const withClient = await createBillFromExpense(db, {
+      code: "EXP-BILL-CLIENT", requestRef: "req-bill-client", client: CLIENT,
+    });
+    await asPostgres(db);
+    const persisted = await db.query<{ expense_client_id: string | null }>(
+      "select expense_client_id from public.expenses where id = $1",
+      [withClient.expense_id],
+    );
+    expect(persisted.rows[0].expense_client_id).toBe(CLIENT);
+    expect(bill.bill_id).toBeTruthy();
   });
 });
