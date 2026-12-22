@@ -61,4 +61,17 @@ describe("SDD-0732 · sobrepeso en calcQuoteTotal", () => {
     expect(recargoExcesoUsd(2.5, null, regla)).toBe(0);
     expect(recargoExcesoUsd(2.5, 2900, { pesoIncluidoKg: 800, recargoExcedenteKg: 3 })).toBe(2700);
   });
+
+  it("CBM/kg fraccionarios redondean igual que SQL (base y recargo por separado)", () => {
+    // Mismos números que el caso PGlite de SDD-0732: regla 333,33 kg/m³ y
+    // $1,25/kg; 0,123 m³; 123,45 kg. SQL: round(123,45 − round(0,123×333,2),2)
+    // = 82,49; round(0,123×133,33,2) = 16,40; round(82,49×1,25,2) = 103,11.
+    const regla = { pesoIncluidoKg: 333.33, recargoExcedenteKg: 1.25 };
+    expect(excesoPesoKg(0.123, 123.45, regla.pesoIncluidoKg)).toBe(82.49);
+    expect(recargoExcesoUsd(0.123, 123.45, regla)).toBe(103.11);
+    expect(calcQuoteTotal({
+      service: "puerta_a_puerta_DDP", cbm: 0.123, ratePerCbm: 133.33, flatRate: null,
+      packaging: "carton", weightKg: 123.45, regla,
+    }).subtotal).toBe(119.51);
+  });
 });

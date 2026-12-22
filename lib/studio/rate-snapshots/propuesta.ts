@@ -12,6 +12,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { resolveRateForClient } from "../price-books/price-book-queries";
 import type { OrigenTarifa } from "../price-books/price-book-types";
 import type { ShipmentService } from "../shipment-types";
+import { fechaCaracas } from "@/lib/shared/fechas-caracas";
 
 export type PropuestaTarifa =
   | { kind: "estimado"; quoteId: string; quoteCode: string; service: ShipmentService }
@@ -24,6 +25,8 @@ export type RecepcionParaTarifa = {
   client_markbox: string | null;
   destination_city: string | null;
   sales_order_id: string | null;
+  /** SDD-0732: el escaneo PWA ata la prealerta; la OV puede venir de ella. */
+  prealerta_id?: string | null;
   total_cbm: number | null;
   is_orphan: boolean;
 };
@@ -80,11 +83,24 @@ async function estimadoDeLaOrden(
   supabase: SupabaseClient,
   receipt: RecepcionParaTarifa,
 ): Promise<{ id: string; quote_code: string; service: ShipmentService } | null> {
-  if (!receipt.sales_order_id) return null;
+  let salesOrderId = receipt.sales_order_id;
+  // La recepción puede apuntar a su prealerta sin sales_order_id denormalizado
+  // (p. ej. escaneo PWA o compra ya facturada): la OV vive en la prealerta.
+  if (!salesOrderId && receipt.prealerta_id) {
+    const { data: pre, error: ePre } = await supabase
+      .from("prealertas")
+      .select("sales_order_id")
+      .eq("id", receipt.prealerta_id)
+      .is("deleted_at", null)
+      .maybeSingle<{ sales_order_id: string | null }>();
+    if (ePre) throw ePre;
+    salesOrderId = pre?.sales_order_id ?? null;
+  }
+  if (!salesOrderId) return null;
   const { data: orden, error: eOrden } = await supabase
     .from("sales_orders")
     .select("quote_id")
-    .eq("id", receipt.sales_order_id)
+    .eq("id", salesOrderId)
     .is("deleted_at", null)
     .maybeSingle<{ quote_id: string | null }>();
   if (eOrden) throw eOrden;
@@ -163,6 +179,7 @@ async function hayPrecioPublico(supabase: SupabaseClient, service: ShipmentServi
       ? "consolidado"
       : null;
   if (!modo) return false;
+  const hoy = fechaCaracas();
   const { data, error } = await supabase
     .from("rates")
     .select("id")
@@ -171,6 +188,8 @@ async function hayPrecioPublico(supabase: SupabaseClient, service: ShipmentServi
     .eq("public_calc_modo", modo)
     .is("deleted_at", null)
     .not("per_cbm", "is", null)
+    // La RPC automática exige precio vigente (valid_from <= hoy en Caracas).
+    .or(`valid_from.is.null,valid_from.lte.${hoy}`)
     .limit(1)
     .maybeSingle<{ id: string }>();
   if (error) return false;

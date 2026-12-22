@@ -46,7 +46,7 @@ type Insert = { tabla: string; valores: Record<string, unknown> };
 let rpcs: string[] = [];
 let inserts: Insert[] = [];
 let actualizaciones: Insert[] = [];
-let compras: { id: string; sales_order_id: string; invoice_id: null }[] = [];
+let compras: { id: string; sales_order_id: string | null; invoice_id: string | null }[] = [];
 /** El código que asigna el trigger de la 0469 en el escenario. */
 let codigoDeLaBase = "WR-2026-0007";
 
@@ -186,6 +186,36 @@ describe("createReceiptAction · SDD-0732, tarifa automática al recibir en Chin
     const res = await createReceiptAction({}, formulario(false));
     expect(res.ok).toBe(true);
     expect(tarifaAuto.fn).toHaveBeenCalledTimes(1);
+  });
+
+  it("vincula la compra/OV ANTES de congelar (el estimado aceptado debe ganar)", async () => {
+    compras = [{ id: "compra-1", sales_order_id: "ov-1", invoice_id: null }];
+    let vinculoVistoAlCongelar = false;
+    tarifaAuto.fn.mockImplementationOnce(async () => {
+      vinculoVistoAlCongelar = actualizaciones.some(
+        (a) =>
+          a.tabla === "warehouse_receipts_cn" &&
+          a.valores.prealerta_id === "compra-1" &&
+          a.valores.sales_order_id === "ov-1",
+      );
+      return { estado: "congelada" };
+    });
+    await createReceiptAction({}, formulario(false));
+    expect(vinculoVistoAlCongelar).toBe(true);
+    expect(tarifaAuto.fn).toHaveBeenCalledTimes(1);
+  });
+
+  it("con compra sin OV también ata la prealerta antes de congelar", async () => {
+    compras = [{ id: "compra-sin-ov", sales_order_id: null, invoice_id: null }];
+    let prealertaVinculada = false;
+    tarifaAuto.fn.mockImplementationOnce(async () => {
+      prealertaVinculada = actualizaciones.some(
+        (a) => a.tabla === "warehouse_receipts_cn" && a.valores.prealerta_id === "compra-sin-ov",
+      );
+      return { estado: "congelada" };
+    });
+    await createReceiptAction({}, formulario(false));
+    expect(prealertaVinculada).toBe(true);
   });
 });
 

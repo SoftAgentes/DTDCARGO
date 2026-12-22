@@ -7,7 +7,7 @@ import type { ShipmentService } from "./shipment-types";
 import { SERVICE_LABELS } from "./shipment-types";
 import { fmtMedida, fmtUsd } from "@/lib/money";
 import { DEFAULT_PARAMS } from "@/lib/calculadora";
-import { recargoExcesoUsd, type ReglaSobrepeso } from "@/lib/shared/sobrepeso";
+import { productoRedondeado2, recargoExcesoUsd, type ReglaSobrepeso } from "@/lib/shared/sobrepeso";
 
 export type QuoteStatus =
   | "draft"
@@ -194,7 +194,9 @@ export function calcQuoteTotal(input: {
       pesoIncluidoKg: DEFAULT_PARAMS.pesoIncluidoKg,
       recargoExcedenteKg: DEFAULT_PARAMS.recargoExcedenteKg,
     };
-    subtotal = round2(cbm * rate + recargoExcesoUsd(cbm, weight, regla));
+    // Mismo orden de redondeo que la RPC SQL: primero CBM × tarifa a centavos
+    // y luego se suma el recargo ya redondeado (no se redondea la suma cruda).
+    subtotal = round2(productoRedondeado2(cbm, rate) + recargoExcesoUsd(cbm, weight, regla));
   } else {
     subtotal = Number(input.flatRate) || 0;
   }

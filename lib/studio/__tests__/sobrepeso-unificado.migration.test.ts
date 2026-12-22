@@ -18,6 +18,7 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { PGlite } from "@electric-sql/pglite";
 import { describe, expect, it } from "vitest";
+import { excesoPesoKg, productoRedondeado2, recargoExcesoUsd } from "@/lib/shared/sobrepeso";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const SCHEMA = readFileSync(resolve(ROOT, "supabase/tests/_0496_tarifa_congelada_schema.sql"), "utf8");
@@ -42,12 +43,24 @@ const ACCOUNTING = U(4);
 const CLIENT = U(10);
 const CLIENT_PROPIO = U(11);
 const ALIADO = U(12);
+const ALIADO_CONS = U(14);
+const CLIENT_CONS = U(13);
 const HOUSE = U(20);
 const BOOK_PROPIO = U(21);
+const BOOK_CONS = U(23);
 const RATE = U(30);
 const RATE_PUBLICA_DDP = U(31);
 const RATE_PUBLICA_CONSOLIDADO = U(32);
 const RATE_PROPIA = U(33);
+const RATE_CONS = U(34);
+const QUOTE_EST = U(40);
+const QUOTE_EST2 = U(41);
+const SO_EST = U(42);
+const SO_EST2 = U(43);
+const PRE_EST = U(44);
+const PRE_EST2 = U(45);
+const PRE_FACT = U(46);
+const INVOICE_FACT = U(47);
 
 const RECEIPTS = {
   oldEstimado: U(100),
@@ -64,6 +77,12 @@ const RECEIPTS = {
   autoPublicoSinDestino: U(122),
   autoConsolidado: U(123),
   autoEditada: U(124),
+  autoEstimadoPrealerta: U(125),
+  autoEstimadoSobreCliente: U(126),
+  autoReemplazoPublico: U(127),
+  autoReemplazoFacturado: U(128),
+  autoEscaneoSinMedida: U(129),
+  autoFraccionaria: U(130),
 } as const;
 
 const FIXTURE = `
@@ -74,10 +93,27 @@ alter table public.rates
   add column valid_from date,
   add column updated_at timestamptz not null default now();
 alter table public.warehouse_receipts_cn add column sales_order_id uuid;
+alter table public.warehouse_receipts_cn add column prealerta_id uuid;
 create table public.sales_orders (
   id uuid primary key,
   tenant_id uuid not null references public.tenants(id) on delete cascade,
   quote_id uuid references public.quotes(id),
+  deleted_at timestamptz
+);
+create table public.prealertas (
+  id uuid primary key,
+  tenant_id uuid not null references public.tenants(id) on delete cascade,
+  code text not null,
+  client_markbox text,
+  sales_order_id uuid references public.sales_orders(id),
+  invoice_id uuid,
+  deleted_at timestamptz
+);
+create table public.invoices (
+  id uuid primary key,
+  tenant_id uuid not null references public.tenants(id) on delete cascade,
+  sales_order_id uuid references public.sales_orders(id),
+  status text not null default 'emitida',
   deleted_at timestamptz
 );
 
@@ -87,10 +123,12 @@ insert into public.user_tenants (user_id, tenant_id, role) values
   ('${ADMIN}', '${T}', 'admin'),
   ('${WAREHOUSE}', '${T}', 'warehouse'),
   ('${ACCOUNTING}', '${T}', 'accounting');
-insert into public.aliados (id, tenant_id) values ('${ALIADO}', '${T}');
+insert into public.aliados (id, tenant_id) values
+  ('${ALIADO}', '${T}'), ('${ALIADO_CONS}', '${T}');
 insert into public.price_books (id, tenant_id, aliado_id, name, is_house) values
   ('${HOUSE}', '${T}', null, 'Casa', true),
-  ('${BOOK_PROPIO}', '${T}', '${ALIADO}', 'Cliente propio', false);
+  ('${BOOK_PROPIO}', '${T}', '${ALIADO}', 'Cliente propio', false),
+  ('${BOOK_CONS}', '${T}', '${ALIADO_CONS}', 'Cliente consolidado', false);
 insert into public.rates
   (id, tenant_id, service, destination, per_cbm, min_charge, price_book_id,
    is_public, status, public_calc_modo)
@@ -98,27 +136,49 @@ values
   ('${RATE}', '${T}', 'puerta_a_puerta_DDP', 'Valencia', 850, 50, '${HOUSE}', false, 'published', 'ddp'),
   ('${RATE_PUBLICA_DDP}', '${T}', 'puerta_a_puerta_DDP', 'Público DDP', 900, 60, '${HOUSE}', true, 'published', 'ddp'),
   ('${RATE_PUBLICA_CONSOLIDADO}', '${T}', 'consolidado_lcl', 'Puerto en Venezuela', 580, null, '${HOUSE}', true, 'published', 'consolidado'),
-  ('${RATE_PROPIA}', '${T}', 'puerta_a_puerta_DDP', 'Valencia', 700, 30, '${BOOK_PROPIO}', false, 'published', 'ddp');
+  ('${RATE_PROPIA}', '${T}', 'puerta_a_puerta_DDP', 'Valencia', 700, 30, '${BOOK_PROPIO}', false, 'published', 'ddp'),
+  ('${RATE_CONS}', '${T}', 'consolidado_lcl', 'Valencia', 620, 25, '${BOOK_CONS}', false, 'published', 'consolidado');
 insert into public.clients (id, tenant_id, markbox, name, aliado_id) values
   ('${CLIENT}', '${T}', 'DTD-0001', 'Cliente directo', null),
-  ('${CLIENT_PROPIO}', '${T}', 'DTD-0002', 'Cliente con lista propia', '${ALIADO}');
-insert into public.warehouse_receipts_cn
-  (id, tenant_id, receipt_code, client_markbox, is_orphan, total_cbm, total_weight_kg, destination_city)
+  ('${CLIENT_PROPIO}', '${T}', 'DTD-0002', 'Cliente con lista propia', '${ALIADO}'),
+  ('${CLIENT_CONS}', '${T}', 'DTD-0003', 'Cliente con tarifa consolidado', '${ALIADO_CONS}');
+insert into public.quotes
+  (id, tenant_id, quote_code, client_markbox, service, rate_per_cbm, rate_used_id, status)
 values
-  ('${RECEIPTS.oldEstimado}', '${T}', 'WR-OLD-EST', 'DTD-0001', false, 2.5, 1400, 'Valencia'),
-  ('${RECEIPTS.cont59}', '${T}', 'C-59', 'DTD-0001', false, 10, 12000, 'Valencia'),
-  ('${RECEIPTS.cont64}', '${T}', 'C-64', 'DTD-0001', false, 8.5, 9100.25, 'Valencia'),
-  ('${RECEIPTS.oldExcepcion1000}', '${T}', 'WR-OLD-1000', 'DTD-0001', false, 2, 2600, 'Valencia'),
-  ('${RECEIPTS.nuevoExceso}', '${T}', 'WR-NEW-EXCESO', 'DTD-0001', false, 2.5, 2900, 'Valencia'),
-  ('${RECEIPTS.nuevoMinimo}', '${T}', 'WR-NEW-MIN', 'DTD-0001', false, 0.01, 20, 'Valencia'),
-  ('${RECEIPTS.nuevoSinExceso}', '${T}', 'WR-NEW-SIN', 'DTD-0001', false, 2, 2000, 'Valencia'),
-  ('${RECEIPTS.nuevoLegado500}', '${T}', 'WR-NEW-500', 'DTD-0001', false, 2, 2400, 'Valencia'),
-  ('${RECEIPTS.nuevoPublico}', '${T}', 'WR-NEW-PUB', 'DTD-0001', false, 1, 500, 'Valencia'),
-  ('${RECEIPTS.autoDefault}', '${T}', 'WR-AUTO-DEF', 'DTD-0001', false, 2.5, 2900, 'Valencia'),
-  ('${RECEIPTS.autoCliente}', '${T}', 'WR-AUTO-CLI', 'DTD-0002', false, 2, 2900, 'Valencia'),
-  ('${RECEIPTS.autoPublicoSinDestino}', '${T}', 'WR-AUTO-SIND', 'DTD-0002', false, 2, 2900, null),
-  ('${RECEIPTS.autoConsolidado}', '${T}', 'WR-AUTO-CONS', 'DTD-0002', false, 2, 2900, 'Valencia'),
-  ('${RECEIPTS.autoEditada}', '${T}', 'WR-AUTO-EDIT', 'DTD-0001', false, 2.5, 2900, 'Valencia');
+  ('${QUOTE_EST}', '${T}', 'EST-0732-0001', 'DTD-0001', 'puerta_a_puerta_DDP', 650, '${RATE}', 'accepted'),
+  ('${QUOTE_EST2}', '${T}', 'EST-0732-0002', 'DTD-0002', 'puerta_a_puerta_DDP', 640, '${RATE}', 'accepted');
+insert into public.sales_orders (id, tenant_id, quote_id) values
+  ('${SO_EST}', '${T}', '${QUOTE_EST}'),
+  ('${SO_EST2}', '${T}', '${QUOTE_EST2}');
+insert into public.invoices (id, tenant_id, sales_order_id, status) values
+  ('${INVOICE_FACT}', '${T}', null, 'emitida');
+insert into public.prealertas (id, tenant_id, code, client_markbox, sales_order_id, invoice_id) values
+  ('${PRE_EST}', '${T}', 'DTD-0001-0732-01', 'DTD-0001', '${SO_EST}', null),
+  ('${PRE_EST2}', '${T}', 'DTD-0002-0732-01', 'DTD-0002', '${SO_EST2}', null),
+  ('${PRE_FACT}', '${T}', 'DTD-0003-0732-01', 'DTD-0003', null, '${INVOICE_FACT}');
+insert into public.warehouse_receipts_cn
+  (id, tenant_id, receipt_code, client_markbox, is_orphan, total_cbm, total_weight_kg, destination_city, prealerta_id)
+values
+  ('${RECEIPTS.oldEstimado}', '${T}', 'WR-OLD-EST', 'DTD-0001', false, 2.5, 1400, 'Valencia', null),
+  ('${RECEIPTS.cont59}', '${T}', 'C-59', 'DTD-0001', false, 10, 12000, 'Valencia', null),
+  ('${RECEIPTS.cont64}', '${T}', 'C-64', 'DTD-0001', false, 8.5, 9100.25, 'Valencia', null),
+  ('${RECEIPTS.oldExcepcion1000}', '${T}', 'WR-OLD-1000', 'DTD-0001', false, 2, 2600, 'Valencia', null),
+  ('${RECEIPTS.nuevoExceso}', '${T}', 'WR-NEW-EXCESO', 'DTD-0001', false, 2.5, 2900, 'Valencia', null),
+  ('${RECEIPTS.nuevoMinimo}', '${T}', 'WR-NEW-MIN', 'DTD-0001', false, 0.01, 20, 'Valencia', null),
+  ('${RECEIPTS.nuevoSinExceso}', '${T}', 'WR-NEW-SIN', 'DTD-0001', false, 2, 2000, 'Valencia', null),
+  ('${RECEIPTS.nuevoLegado500}', '${T}', 'WR-NEW-500', 'DTD-0001', false, 2, 2400, 'Valencia', null),
+  ('${RECEIPTS.nuevoPublico}', '${T}', 'WR-NEW-PUB', 'DTD-0001', false, 1, 500, 'Valencia', null),
+  ('${RECEIPTS.autoDefault}', '${T}', 'WR-AUTO-DEF', 'DTD-0001', false, 2.5, 2900, 'Valencia', null),
+  ('${RECEIPTS.autoCliente}', '${T}', 'WR-AUTO-CLI', 'DTD-0002', false, 2, 2900, 'Valencia', null),
+  ('${RECEIPTS.autoPublicoSinDestino}', '${T}', 'WR-AUTO-SIND', 'DTD-0002', false, 2, 2900, null, null),
+  ('${RECEIPTS.autoConsolidado}', '${T}', 'WR-AUTO-CONS', 'DTD-0002', false, 2, 2900, 'Valencia', null),
+  ('${RECEIPTS.autoEditada}', '${T}', 'WR-AUTO-EDIT', 'DTD-0001', false, 2.5, 2900, 'Valencia', null),
+  ('${RECEIPTS.autoEstimadoPrealerta}', '${T}', 'WR-AUTO-EST-PRE', 'DTD-0001', false, 2, 2900, null, '${PRE_EST}'),
+  ('${RECEIPTS.autoEstimadoSobreCliente}', '${T}', 'WR-AUTO-EST-CLI', 'DTD-0002', false, 2, 2900, null, '${PRE_EST2}'),
+  ('${RECEIPTS.autoReemplazoPublico}', '${T}', 'WR-AUTO-REEMP', 'DTD-0003', false, 2, 2900, null, null),
+  ('${RECEIPTS.autoReemplazoFacturado}', '${T}', 'WR-AUTO-FACT', 'DTD-0003', false, 2, 2900, null, '${PRE_FACT}'),
+  ('${RECEIPTS.autoEscaneoSinMedida}', '${T}', 'WR-AUTO-SIN-MED', 'DTD-0001', false, null, null, null, '${PRE_EST}'),
+  ('${RECEIPTS.autoFraccionaria}', '${T}', 'WR-AUTO-FRAC', 'DTD-0001', false, 0.123, 123.45, 'Valencia', null);
 
 -- Tabla mínima del calculador: la configuración vigente parte de los defaults.
 create table public.calculator_settings (
@@ -382,6 +442,51 @@ describe("SDD-0732 · regla configurable y congelación automática (PGlite)", (
       expect(autoSinDestino?.source).toBe("publico");
       expect(Number(autoSinDestino?.amount_to_invoice)).toBe(3600); // 2×900 + 900×2
 
+      // ORDEN 1: estimado aceptado de la OV leída por la prealerta (como el
+      // escaneo PWA, que no denormaliza sales_order_id) manda sobre el público
+      // aunque falte destino: 2 × 650 + 900 × 2 = 3100, no 2 × 900 + 900 × 2.
+      const autoEstimadoPrealerta = await automatica(db, RECEIPTS.autoEstimadoPrealerta);
+      expect(autoEstimadoPrealerta?.source).toBe("estimado");
+      expect(autoEstimadoPrealerta?.quote_id).toBe(QUOTE_EST);
+      expect(Number(autoEstimadoPrealerta?.per_cbm)).toBe(650);
+      expect(Number(autoEstimadoPrealerta?.min_charge)).toBe(50);
+      expect(Number(autoEstimadoPrealerta?.amount_to_invoice)).toBe(3100);
+
+      // ORDEN 2: estimado aceptado (640) manda sobre la tarifa propia del
+      // cliente (700) y sobre el público (900): 2 × 640 + 900 × 2 = 3080.
+      const autoEstimadoSobreCliente = await automatica(db, RECEIPTS.autoEstimadoSobreCliente);
+      expect(autoEstimadoSobreCliente?.source).toBe("estimado");
+      expect(autoEstimadoSobreCliente?.quote_id).toBe(QUOTE_EST2);
+      expect(Number(autoEstimadoSobreCliente?.per_cbm)).toBe(640);
+      expect(Number(autoEstimadoSobreCliente?.amount_to_invoice)).toBe(3080);
+
+      // Escaneo sin CBM/peso: no crea fila vacía ni monto 0; marca pendiente
+      // de medida. Al corregir la medida, congela el estimado aceptado.
+      expect(await automatica(db, RECEIPTS.autoEscaneoSinMedida)).toBeUndefined();
+      const pendiente = await db.query<Row>(
+        "select rate_pending_reason from public.warehouse_receipts_cn where id = $1::uuid",
+        [RECEIPTS.autoEscaneoSinMedida],
+      );
+      expect(pendiente.rows[0]?.rate_pending_reason).toBe("medida");
+      const sinTarifaAun = await db.query<Row>(
+        "select count(*)::int as n from public.shipment_rate_snapshots where receipt_id = $1::uuid",
+        [RECEIPTS.autoEscaneoSinMedida],
+      );
+      expect(sinTarifaAun.rows[0]?.n).toBe(0);
+      await db.query(
+        "update public.warehouse_receipts_cn set total_cbm = 2, total_weight_kg = 2900 where id = $1::uuid",
+        [RECEIPTS.autoEscaneoSinMedida],
+      );
+      const autoEscaneoConMedida = await automatica(db, RECEIPTS.autoEscaneoSinMedida);
+      expect(autoEscaneoConMedida?.source).toBe("estimado");
+      expect(Number(autoEscaneoConMedida?.per_cbm)).toBe(650);
+      expect(Number(autoEscaneoConMedida?.amount_to_invoice)).toBe(3100);
+      const limpia = await db.query<Row>(
+        "select rate_pending_reason from public.warehouse_receipts_cn where id = $1::uuid",
+        [RECEIPTS.autoEscaneoSinMedida],
+      );
+      expect(limpia.rows[0]?.rate_pending_reason).toBeNull();
+
       // Consolidado: servicio consolidado_lcl toma el precio público consolidado
       // (580, sin mínimo): 2 m³ × 580 = 1160; exceso 900 × $2 = 1800 → 2960.
       const autoConsolidado = await automatica(db, RECEIPTS.autoConsolidado, "consolidado_lcl");
@@ -394,6 +499,59 @@ describe("SDD-0732 · regla configurable y congelación automática (PGlite)", (
       expect(await automatica(db, RECEIPTS.autoConsolidado, "consolidado_lcl")).toBeUndefined();
       // Una tarifa ya congelada (p. ej. contenedor 59) no se toca.
       expect(await automatica(db, RECEIPTS.cont59)).toBeUndefined();
+
+      // REEMPLAZO AL CONSOLIDAR: al recibir sin destino se congeló público DDP;
+      // al consolidar con destino, la tarifa automática pública se actualiza al
+      // precio del cliente (consolidado_lcl propia 620) siguiendo la semántica
+      // de snapshot: fila nueva viva y la anterior reemplazada.
+      const publicoAntes = await automatica(db, RECEIPTS.autoReemplazoPublico);
+      expect(publicoAntes?.source).toBe("publico");
+      expect(publicoAntes?.service).toBe("puerta_a_puerta_DDP");
+      expect(Number(publicoAntes?.per_cbm)).toBe(900);
+      expect(Number(publicoAntes?.amount_to_invoice)).toBe(3600); // 2×900 + 900×2
+      await db.query(
+        "update public.warehouse_receipts_cn set destination_city = 'Valencia' where id = $1::uuid",
+        [RECEIPTS.autoReemplazoPublico],
+      );
+      const reemplazo = await automatica(db, RECEIPTS.autoReemplazoPublico, "consolidado_lcl");
+      expect(reemplazo?.source).toBe("lista");
+      expect(reemplazo?.rate_origin).toBe("propia");
+      expect(reemplazo?.service).toBe("consolidado_lcl");
+      expect(Number(reemplazo?.per_cbm)).toBe(620);
+      expect(Number(reemplazo?.min_charge)).toBe(25);
+      expect(Number(reemplazo?.amount_to_invoice)).toBe(3040); // 2×620 + 900×2
+      const filasReemplazo = await db.query<Row>(
+        `select id::text as id, source, superseded_at, superseded_by_id::text as superseded_by_id
+         from public.shipment_rate_snapshots where receipt_id = $1::uuid order by frozen_at, id`,
+        [RECEIPTS.autoReemplazoPublico],
+      );
+      expect(filasReemplazo.rows).toHaveLength(2);
+      const vieja = filasReemplazo.rows.find((r) => r.source === "publico");
+      const vivaNueva = filasReemplazo.rows.find((r) => r.source === "lista");
+      expect(vieja?.superseded_at).not.toBeNull();
+      expect(vieja?.superseded_by_id).toBe(vivaNueva?.id);
+      expect(vivaNueva?.superseded_at).toBeNull();
+      // Misma resolución de nuevo: no crea otra fila.
+      expect(await automatica(db, RECEIPTS.autoReemplazoPublico, "consolidado_lcl")).toBeUndefined();
+
+      // Lo ya facturado no se toca: la prealerta tiene invoice_id y al
+      // consolidar se conserva la tarifa pública DDP congelada al recibir.
+      const facturadoAntes = await automatica(db, RECEIPTS.autoReemplazoFacturado);
+      expect(facturadoAntes?.source).toBe("publico");
+      await db.query(
+        "update public.warehouse_receipts_cn set destination_city = 'Valencia' where id = $1::uuid",
+        [RECEIPTS.autoReemplazoFacturado],
+      );
+      expect(await automatica(db, RECEIPTS.autoReemplazoFacturado, "consolidado_lcl")).toBeUndefined();
+      const vivasFacturado = await db.query<Row>(
+        `select source, service, per_cbm::text as per_cbm, amount_to_invoice::text as amount_to_invoice
+         from public.shipment_rate_snapshots
+         where receipt_id = $1::uuid and superseded_at is null`,
+        [RECEIPTS.autoReemplazoFacturado],
+      );
+      expect(vivasFacturado.rows).toEqual([{
+        source: "publico", service: "puerta_a_puerta_DDP", per_cbm: "900.00", amount_to_invoice: "3600.00",
+      }]);
 
       // Editar Ajustes (800 kg/m³ y $3/kg) solo afecta a NUEVAS recepciones.
       await db.query(
@@ -445,6 +603,32 @@ describe("SDD-0732 · regla configurable y congelación automática (PGlite)", (
 
       // Aplicada dos veces, la segunda aborta en el preflight.
       await expect(db.exec(MIG_0602)).rejects.toThrow(/0602 abortado/);
+    } finally {
+      await db.close();
+    }
+  }, SLOW);
+
+  it("redondeo TS/SQL consistente con CBM/kg y regla fraccionarios (tasa 333,33 y $1,25)", async () => {
+    const db = new PGlite();
+    try {
+      await db.exec(SCHEMA + "\n" + AUDIT + "\n" + MIG_0496 + "\n" + FIXTURE + "\n" + MIG_0602);
+      await db.query(
+        "update public.calculator_settings set peso_incluido_kg = 333.33, recargo_excedente_kg = 1.25 where tenant_id = $1",
+        [T],
+      );
+      const snap = await automatica(db, RECEIPTS.autoFraccionaria);
+      // SQL: included = round(333.33) = 333; incluido = round(0.123 × 333, 2)
+      // = 40.96; exceso = 123.45 − 40.96 = 82.49; base = round(0.123 × 900, 2)
+      // = 110.70; recargo = round(82.49 × 1.25, 2) = 103.11 → 213.81.
+      expect(Number(snap?.included_kg_per_cbm)).toBe(333);
+      expect(Number(snap?.excess_weight_kg)).toBe(82.49);
+      expect(Number(snap?.amount_to_invoice)).toBe(213.81);
+
+      const regla = { pesoIncluidoKg: 333.33, recargoExcedenteKg: 1.25 };
+      expect(excesoPesoKg(0.123, 123.45, regla.pesoIncluidoKg)).toBe(82.49);
+      expect(recargoExcesoUsd(0.123, 123.45, regla)).toBe(103.11);
+      expect(productoRedondeado2(0.123, 900)).toBe(110.7);
+      expect(productoRedondeado2(0.123, 900) + recargoExcesoUsd(0.123, 123.45, regla)).toBe(213.81);
     } finally {
       await db.close();
     }

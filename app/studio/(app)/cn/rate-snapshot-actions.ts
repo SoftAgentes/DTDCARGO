@@ -73,7 +73,7 @@ async function leerRecepcion(
 ): Promise<(RecepcionParaTarifa & { id: string; receipt_code: string }) | null> {
   const { data, error } = await supabase
     .from("warehouse_receipts_cn")
-    .select("id, receipt_code, client_markbox, destination_city, sales_order_id, total_cbm, is_orphan")
+    .select("id, receipt_code, client_markbox, destination_city, sales_order_id, prealerta_id, total_cbm, is_orphan")
     .eq("id", receiptId)
     .is("deleted_at", null)
     .maybeSingle<RecepcionParaTarifa & { id: string; receipt_code: string }>();

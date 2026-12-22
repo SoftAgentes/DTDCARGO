@@ -99,7 +99,9 @@ describe("RecibirClient · recuperación ante rechazo de acciones", () => {
 
     render(<RecibirClient initialLang="es" />);
     await user.click(screen.getByRole("button", { name: "Simular escaneo" }));
-    await user.click(await screen.findByRole("button", { name: "Recibir" }));
+    await user.type(await screen.findByTestId("scan-cbm"), "1.5");
+    await user.type(screen.getByTestId("scan-weight"), "1200");
+    await user.click(screen.getByRole("button", { name: "Recibir" }));
 
     expect(
       await screen.findByText(
@@ -121,7 +123,9 @@ describe("RecibirClient · recuperación ante rechazo de acciones", () => {
 
     render(<RecibirClient initialLang="cn" />);
     await user.click(screen.getByRole("button", { name: "Simular escaneo" }));
-    await user.click(await screen.findByRole("button", { name: "接收" }));
+    await user.type(await screen.findByTestId("scan-cbm"), "1.5");
+    await user.type(screen.getByTestId("scan-weight"), "1200");
+    await user.click(screen.getByRole("button", { name: "接收" }));
 
     expect(
       await screen.findByText("收货功能不可用。请通知负责人，不要重试。"),
@@ -130,5 +134,23 @@ describe("RecibirClient · recuperación ante rechazo de acciones", () => {
     expect(
       screen.getByRole("button", { name: "Simular escaneo" }),
     ).toBeEnabled();
+  });
+
+  it("exige CBM y peso para recibir y los envía al servidor", async () => {
+    const user = userEvent.setup();
+    render(<RecibirClient initialLang="es" />);
+    await user.click(screen.getByRole("button", { name: "Simular escaneo" }));
+    const recibir = await screen.findByRole("button", { name: "Recibir" });
+    expect(recibir).toBeDisabled();
+
+    await user.type(screen.getByTestId("scan-cbm"), "1.5");
+    await user.type(screen.getByTestId("scan-weight"), "1200");
+    expect(recibir).toBeEnabled();
+
+    await user.click(recibir);
+    expect(mocks.receive).toHaveBeenCalledWith("DTD-B-000123", 2, {
+      total_cbm: 1.5,
+      total_weight_kg: 1200,
+    });
   });
 });

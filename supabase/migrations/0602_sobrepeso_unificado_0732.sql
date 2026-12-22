@@ -19,9 +19,15 @@
 --
 -- Automatización: la recepción en China y la consolidación congelan la tarifa
 -- automáticamente con `congelar_tarifa_recepcion_automatica`: estimado
--- aceptado de la orden → tarifa propia/pactada/descuento del cliente → precio
--- público vigente (`rates.is_public` según `public_calc_modo`) → sin tarifa.
--- No reemplaza una tarifa viva: si la recepción ya tiene tarifa, no la toca.
+-- aceptado de la orden (directa o vía prealerta) → tarifa propia/pactada/
+-- descuento del cliente → precio público vigente (`rates.is_public` según
+-- `public_calc_modo`) → sin tarifa. No toca tarifas manuales/Excel ni las ya
+-- facturadas. Si al recibir solo había precio público (sin destino/OV) y al
+-- consolidar se conoce el destino/OV, reemplaza esa tarifa automática pública
+-- por la del cliente (o la pública del servicio consolidado) siguiendo la
+-- semántica de snapshot: fila nueva y la anterior queda reemplazada.
+-- Si falta CBM o peso no se inventa un monto: se marca la recepción como
+-- `rate_pending_reason = 'medida'` y se congela cuando la medida exista.
 --
 -- NO APLICADA A PRODUCCIÓN. NO SE APLICA SIN EL OK NOMINAL DE SAM. Migrate-first:
 -- la PR despliega el código que lee la configuración y usa la regla nueva; el
@@ -50,6 +56,12 @@ begin
   end if;
   if pg_catalog.to_regclass('public.sales_orders') is null then
     raise exception '0602 requiere public.sales_orders para el estimado aceptado automático';
+  end if;
+  if pg_catalog.to_regclass('public.prealertas') is null then
+    raise exception '0602 requiere public.prealertas para resolver la OV del escaneo';
+  end if;
+  if pg_catalog.to_regclass('public.invoices') is null then
+    raise exception '0602 requiere public.invoices para no tocar lo ya facturado';
   end if;
   if not exists (
     select 1 from pg_catalog.pg_attribute a
@@ -102,6 +114,17 @@ alter table public.shipment_rate_snapshots
 alter table public.calculator_settings
   alter column peso_incluido_kg set default 1000,
   alter column recargo_excedente_kg set default 2;
+
+-- Motivo de tarifa pendiente. El escaneo PWA puede crear la recepción sin
+-- medida: en vez de calcular un monto vacío o cero, la automática marca
+-- 'medida' y congela cuando llegue el CBM/peso.
+alter table public.warehouse_receipts_cn
+  add column if not exists rate_pending_reason text;
+alter table public.warehouse_receipts_cn
+  drop constraint if exists warehouse_receipts_cn_rate_pending_reason_check;
+alter table public.warehouse_receipts_cn
+  add constraint warehouse_receipts_cn_rate_pending_reason_check
+  check (rate_pending_reason is null or rate_pending_reason in ('medida'));
 
 -- 2. El guardián ahora también protege amount_to_invoice: al ser una columna
 --    normal, un UPDATE por API no puede alterar el monto congelado.
@@ -610,9 +633,14 @@ $function$;
 
 -- 4. Cálculo automático al recibir en China y al consolidar. Se invoca con
 --    service_role desde el servidor (recepciones de Studio y PWA; consolidado
---    de Almacén CN). Deriva el tenant de la recepción, no reemplaza una tarifa
---    viva y resuelve: estimado aceptado → tarifa del cliente → precio público.
---    Usa la misma configuración y fórmula que la RPC manual.
+--    de Almacén CN). Deriva el tenant de la recepción y resuelve: estimado
+--    aceptado (OV directa o vía prealerta) → tarifa del cliente → precio
+--    público vigente. Si falta CBM o peso, no calcula: marca la recepción como
+--    pendiente de medida. No toca tarifas manuales/Excel ni las ya facturadas;
+--    una tarifa automática pública sí se reemplaza cuando el consolidado o una
+--    corrección de medida da una fuente mejor, siguiendo la semántica de
+--    snapshot (fila nueva y la anterior reemplazada). Usa la misma
+--    configuración y fórmula que la RPC manual.
 create or replace function public.congelar_tarifa_recepcion_automatica(
   p_receipt_id uuid,
   p_service public.shipment_service default 'puerta_a_puerta_DDP'
@@ -628,7 +656,10 @@ declare
   v_tenant uuid;
   v_client_id uuid;
   v_clients integer;
+  v_live_row public.shipment_rate_snapshots;
   v_live uuid;
+  v_so_id uuid;
+  v_facturado boolean := false;
   v_source text;
   v_origin text;
   v_service public.shipment_service;
@@ -646,17 +677,21 @@ declare
   v_book_pct numeric;
   v_row public.shipment_rate_snapshots;
   v_excess numeric;
+  v_amount numeric;
   v_rule_kg numeric;
   v_rule_price numeric;
   v_included integer;
   v_excess_rate numeric;
   v_modo text;
   v_public record;
+  v_new_id uuid;
+  v_audit_before jsonb;
   v_audit_id uuid;
+  v_reason_reemplazo text := 'Actualización automática de la tarifa al consolidar o corregir la medida';
   v_today date := (pg_catalog.now() at time zone 'America/Caracas')::date;
 begin
   select r.id, r.tenant_id, r.client_markbox, r.is_orphan, r.total_cbm,
-         r.total_weight_kg, r.destination_city, r.sales_order_id
+         r.total_weight_kg, r.destination_city, r.sales_order_id, r.prealerta_id
     into v_receipt
   from public.warehouse_receipts_cn r
   where r.id = p_receipt_id and r.deleted_at is null
@@ -664,16 +699,42 @@ begin
   if not found then return; end if;
   v_tenant := v_receipt.tenant_id;
   if v_receipt.is_orphan
-     or coalesce(v_receipt.total_cbm, 0) <= 0
      or pg_catalog.btrim(coalesce(v_receipt.client_markbox, '')) = '' then
     return;
   end if;
 
-  -- Nunca reemplaza ni recalcula una tarifa viva (contenedores 59 y 64 intactos).
-  select s.id into v_live
+  -- Sin CBM o sin peso no se calcula un monto vacío/cero: queda pendiente de
+  -- medida y se congela cuando la medida exista (p. ej. edición o escaneo).
+  if coalesce(v_receipt.total_cbm, 0) <= 0
+     or coalesce(v_receipt.total_weight_kg, 0) <= 0 then
+    if not exists (
+      select 1 from public.shipment_rate_snapshots s
+      where s.receipt_id = p_receipt_id and s.superseded_at is null
+    ) then
+      update public.warehouse_receipts_cn
+         set rate_pending_reason = 'medida'
+       where id = p_receipt_id
+         and rate_pending_reason is distinct from 'medida';
+    end if;
+    return;
+  end if;
+  update public.warehouse_receipts_cn
+     set rate_pending_reason = null
+   where id = p_receipt_id
+     and rate_pending_reason is not null;
+
+  -- Tarifa viva: solo una tarifa automática de fallback público puede
+  -- corregirse al consolidar o al cambiar la medida. Manual/Excel (frozen_by no
+  -- nulo) o las ya resueltas por cliente/estimado no se tocan.
+  select s.* into v_live_row
   from public.shipment_rate_snapshots s
-  where s.receipt_id = p_receipt_id and s.superseded_at is null;
-  if v_live is not null then return; end if;
+  where s.receipt_id = p_receipt_id and s.superseded_at is null
+  for update;
+  v_live := v_live_row.id;
+  if v_live is not null
+     and (v_live_row.frozen_by is not null or v_live_row.source <> 'publico') then
+    return;
+  end if;
 
   select pg_catalog.count(*), (pg_catalog.array_agg(c.id))[1]
     into v_clients, v_client_id
@@ -685,14 +746,24 @@ begin
 
   v_service := coalesce(p_service, 'puerta_a_puerta_DDP'::public.shipment_service);
 
-  -- 1) Estimado aceptado de la orden de venta ligada a la recepción.
-  if v_receipt.sales_order_id is not null then
+  -- 1) Estimado aceptado de la orden de venta ligada a la recepción, directa
+  --    en la recepción o a través de su prealerta (el escaneo PWA solo ata la
+  --    prealerta). Se lee antes de resolver cliente/público para que gane.
+  v_so_id := v_receipt.sales_order_id;
+  if v_so_id is null and v_receipt.prealerta_id is not null then
+    select p.sales_order_id into v_so_id
+    from public.prealertas p
+    where p.id = v_receipt.prealerta_id
+      and p.tenant_id = v_tenant
+      and p.deleted_at is null;
+  end if;
+  if v_so_id is not null then
     select q.id, q.client_markbox, q.service, q.rate_per_cbm, q.rate_used_id, q.status
       into v_quote
     from public.sales_orders o
     join public.quotes q
       on q.id = o.quote_id and q.tenant_id = v_tenant and q.deleted_at is null
-    where o.id = v_receipt.sales_order_id
+    where o.id = v_so_id
       and o.tenant_id = v_tenant
       and o.deleted_at is null;
     if found
@@ -793,7 +864,7 @@ begin
     limit 1;
     if not found then return; end if;
     v_source := 'publico';
-    v_service := p_service;
+    v_service := coalesce(p_service, 'puerta_a_puerta_DDP'::public.shipment_service);
     v_rate_id := v_public.id;
     v_book_id := v_public.price_book_id;
     v_per := v_public.per_cbm;
@@ -820,33 +891,85 @@ begin
 
   v_excess := greatest(coalesce(v_receipt.total_weight_kg, 0)
                        - pg_catalog.round(v_receipt.total_cbm * v_included, 2), 0);
+  v_amount := greatest(pg_catalog.round(v_receipt.total_cbm * v_per, 2)
+                       + pg_catalog.round(v_excess * v_excess_rate, 2), v_min);
+
+  if v_live is not null then
+    -- Lo ya facturado manda: si la caja o la OV tiene factura emitida, no se
+    -- reemplaza la tarifa congelada.
+    select exists (
+      select 1 from public.prealertas p
+      where p.id = v_receipt.prealerta_id
+        and p.tenant_id = v_tenant
+        and p.invoice_id is not null
+    ) into v_facturado;
+    if not v_facturado and v_so_id is not null then
+      select exists (
+        select 1 from public.invoices i
+        where i.tenant_id = v_tenant
+          and i.sales_order_id = v_so_id
+          and i.deleted_at is null
+          and i.status not in ('borrador', 'anulada')
+      ) into v_facturado;
+    end if;
+    if v_facturado then return; end if;
+
+    -- Sin cambios reales no se crea otra fila ni auditoría.
+    if v_live_row.service = v_service
+       and v_live_row.source = v_source
+       and v_live_row.rate_origin is not distinct from v_origin
+       and v_live_row.rate_id is not distinct from v_rate_id
+       and v_live_row.price_book_id is not distinct from v_book_id
+       and v_live_row.quote_id is not distinct from v_quote_id
+       and v_live_row.discount_pct is not distinct from v_pct
+       and v_live_row.per_cbm = v_per
+       and v_live_row.min_charge = v_min
+       and v_live_row.cbm = v_receipt.total_cbm
+       and v_live_row.weight_kg is not distinct from v_receipt.total_weight_kg
+       and v_live_row.included_kg_per_cbm = v_included
+       and v_live_row.amount_to_invoice = v_amount
+       and v_live_row.destination is not distinct from v_receipt.destination_city then
+      return;
+    end if;
+
+    select pg_catalog.to_jsonb(s) - 'client_markbox' - 'reason' into v_audit_before
+    from public.shipment_rate_snapshots s where s.id = v_live;
+  end if;
+
+  v_new_id := pg_catalog.gen_random_uuid();
+  if v_live is not null then
+    update public.shipment_rate_snapshots
+       set superseded_at = pg_catalog.now(), superseded_by_id = v_new_id
+     where id = v_live;
+  end if;
 
   insert into public.shipment_rate_snapshots (
-    tenant_id, receipt_id, client_id, client_markbox, service, destination,
+    id, tenant_id, receipt_id, client_id, client_markbox, service, destination,
     source, rate_origin, rate_id, price_book_id, quote_id, discount_pct,
     per_cbm, min_charge, cbm, weight_kg, included_kg_per_cbm, amount_to_invoice,
     reason, frozen_by
   ) values (
-    v_tenant, p_receipt_id, v_client_id, pg_catalog.btrim(v_receipt.client_markbox),
+    v_new_id, v_tenant, p_receipt_id, v_client_id, pg_catalog.btrim(v_receipt.client_markbox),
     v_service, v_receipt.destination_city, v_source, v_origin, v_rate_id, v_book_id,
     v_quote_id, v_pct, v_per, v_min, v_receipt.total_cbm, v_receipt.total_weight_kg,
-    v_included,
-    greatest(pg_catalog.round(v_receipt.total_cbm * v_per, 2)
-             + pg_catalog.round(v_excess * v_excess_rate, 2), v_min),
-    null, null
+    v_included, v_amount,
+    case when v_live is not null then v_reason_reemplazo else null end,
+    null
   )
   returning * into v_row;
 
   v_audit_id := public.append_audit_event(
     v_tenant, 'warehouse_receipt_cn', p_receipt_id,
     'system', null,
-    'rate_snapshot_frozen',
-    'rpc', 'succeeded', null,
-    null,
+    case when v_live is null then 'rate_snapshot_frozen' else 'rate_snapshot_replaced' end,
+    'rpc', 'succeeded',
+    case when v_live is not null then v_reason_reemplazo else null end,
+    v_audit_before,
     pg_catalog.to_jsonb(v_row) - 'client_markbox' - 'reason',
     pg_catalog.jsonb_build_object(
       'operation', 'congelar_tarifa_recepcion_automatica',
-      'snapshot_id', v_row.id, 'service', v_service, 'source', v_source),
+      'snapshot_id', v_row.id, 'replaced_snapshot_id', v_live,
+      'service', v_service, 'source', v_source),
     pg_catalog.concat('rate-snapshot:', v_row.id::text),
     1, 'internal'
   );
@@ -876,9 +999,13 @@ comment on function public.congelar_tarifa_recepcion(uuid, text, uuid, uuid, num
   'Deriva tarifa y mínimo de estimado aceptado, lista/casa o precio público; manual y excel_yiwu con motivo. '
   'p_dry_run devuelve lo que congelaría. p_included_kg_per_cbm queda como parámetro legado de firma y no define el umbral.';
 comment on function public.congelar_tarifa_recepcion_automatica(uuid, public.shipment_service) is
-  'SDD-0732: congelación automática al recibir/consolidar con service_role. No reemplaza una tarifa viva: '
-  'resuelve estimado aceptado de la orden → tarifa del cliente (propia/pactada/descuento) → precio público vigente '
-  'y aplica la regla de calculator_settings (defaults 1000 kg/m³ y $2/kg).';
+  'SDD-0732: congelación automática al recibir/consolidar con service_role. Resuelve estimado aceptado de la orden '
+  '(directa o vía prealerta) → tarifa del cliente (propia/pactada/descuento) → precio público vigente y aplica la '
+  'regla de calculator_settings (defaults 1000 kg/m³ y $2/kg). Sin CBM/peso marca rate_pending_reason=medida y no '
+  'calcula. No toca tarifas manuales/Excel ni las ya facturadas; reemplaza (fila nueva, anterior superseded) una '
+  'tarifa automática pública cuando el consolidado o la medida da una fuente del cliente/estimado o del servicio consolidado.';
+comment on column public.warehouse_receipts_cn.rate_pending_reason is
+  'SDD-0732: motivo por el que la tarifa automática no se calculó todavía. medida = falta CBM o peso; se limpia al congelar.';
 
 do $postflight$
 begin

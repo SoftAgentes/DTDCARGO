@@ -64,6 +64,22 @@ function doble(): SupabaseClient {
         filtros.push((r) => r[col] != null);
         return c;
       };
+      c.or = (expr: string) => {
+        const partes = expr.split(",").map((p) => p.trim());
+        const predicados = partes.map((p) => {
+          if (p.endsWith(".is.null")) {
+            const col = p.slice(0, -".is.null".length);
+            return (r: Fila) => (r[col] ?? null) === null;
+          }
+          if (p.includes(".lte.")) {
+            const [col, valor] = p.split(".lte.");
+            return (r: Fila) => r[col] != null && String(r[col]) <= valor;
+          }
+          throw new Error("or() no soportado: " + p);
+        });
+        filtros.push((r) => predicados.some((pred) => pred(r)));
+        return c;
+      };
       c.ilike = (col: string, p: string) => (filtros.push((r) => ilike(r[col], p)), c);
       c.order = (col: string, options?: { ascending?: boolean; nullsFirst?: boolean }) => (
         orden.push({ col, ascending: options?.ascending ?? true, nullsFirst: options?.nullsFirst ?? false }), c
@@ -89,14 +105,15 @@ beforeEach(() => {
       { id: "c-borrado", markbox: "DTD-0003", deleted_at: "2026-10-01" },
     ],
     sales_orders: [{ id: "ov1", quote_id: "q1", deleted_at: null }],
+    prealertas: [{ id: "pre1", sales_order_id: "ov1", deleted_at: null }],
     quotes: [
       { id: "q1", quote_code: "EST-1", client_markbox: "DTD-0001 ", service: "puerta_a_puerta_DDP", rate_per_cbm: "820", status: "accepted", deleted_at: null },
       { id: "q2", quote_code: "EST-2", client_markbox: "dtd-00012", service: "puerta_a_puerta_DDP", rate_per_cbm: 700, status: "accepted", deleted_at: null },
       { id: "q3", quote_code: "EST-3", client_markbox: "DTD-0001", service: "puerta_a_puerta_DDP", rate_per_cbm: 600, status: "draft", deleted_at: null },
     ],
     rates: [
-      { id: "pub-ddp", is_public: true, status: "published", public_calc_modo: "ddp", per_cbm: 900, deleted_at: null },
-      { id: "pub-cons", is_public: true, status: "published", public_calc_modo: "consolidado", per_cbm: 580, deleted_at: null },
+      { id: "pub-ddp", is_public: true, status: "published", public_calc_modo: "ddp", per_cbm: 900, deleted_at: null, valid_from: null },
+      { id: "pub-cons", is_public: true, status: "published", public_calc_modo: "consolidado", per_cbm: 580, deleted_at: null, valid_from: null },
     ],
   };
   resolver.ultimo = null;
@@ -165,12 +182,34 @@ describe("proponerTarifa", () => {
     expect(resolver.ultimo).toBeNull();
   });
 
+  it("el estimado aceptado de la OV de la prealerta manda (escaneo PWA sin sales_order_id)", async () => {
+    const p = await proponerTarifa(
+      doble(),
+      recepcion("dtd-0001", { sales_order_id: null, prealerta_id: "pre1" }),
+      "consolidado_lcl",
+    );
+    expect(p).toEqual({ kind: "estimado", quoteId: "q1", quoteCode: "EST-1", service: "puerta_a_puerta_DDP" });
+    expect(resolver.ultimo).toBeNull();
+  });
+
   it("sin destino usa precio público si existe; sin público devuelve sin_destino", async () => {
     expect(await proponerTarifa(doble(), recepcion("DTD-0001", { destination_city: " " }), "puerta_a_puerta_DDP"))
       .toEqual({ kind: "publico", service: "puerta_a_puerta_DDP" });
     tablas.rates = [];
     expect(await proponerTarifa(doble(), recepcion("DTD-0001", { destination_city: " " }), "puerta_a_puerta_DDP"))
       .toEqual({ kind: "ninguna", motivo: "sin_destino" });
+  });
+
+  it("un precio público con valid_from futuro no cuenta como vigente", async () => {
+    tablas.rates = [{
+      id: "pub-futura", is_public: true, status: "published", public_calc_modo: "ddp",
+      per_cbm: 900, deleted_at: null, valid_from: "2099-01-01",
+    }];
+    expect(await proponerTarifa(doble(), recepcion("DTD-0001"), "puerta_a_puerta_DDP"))
+      .toEqual({ kind: "ninguna", motivo: "sin_tarifa" });
+    tablas.rates[0].valid_from = "2020-01-01";
+    expect(await proponerTarifa(doble(), recepcion("DTD-0001"), "puerta_a_puerta_DDP"))
+      .toEqual({ kind: "publico", service: "puerta_a_puerta_DDP" });
   });
 
   it("sin CBM, huérfana o sin tarifa por CBM (con cliente y público)", async () => {

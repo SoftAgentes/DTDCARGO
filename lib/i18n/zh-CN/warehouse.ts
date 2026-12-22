@@ -258,6 +258,7 @@ export const warehouse: WarehouseDict = {
   "warehouse_cn.rate.unavailable": "冻结运价在此数据库中尚不可用。",
   "warehouse_cn.rate.cell.unavailable": "不可用",
   "warehouse_cn.rate.cell.none": "无运价",
+  "warehouse_cn.rate.cell.pending_measure": "待测量",
   "warehouse_cn.rate.cell.per_cbm": "{amount}/m³",
   "warehouse_cn.rate.cell.to_invoice": "应开票 {amount}",
   "warehouse_cn.rate.cell.cbm_changed": "体积已变",

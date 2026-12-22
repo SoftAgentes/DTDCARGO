@@ -242,24 +242,6 @@ export async function createReceiptAction(
     } · ${input!.items.length} item${input!.items.length === 1 ? "" : "s"}`,
   });
 
-  // SDD-0732: al recibir en China, congelar la tarifa automáticamente con la
-  // regla configurada en Ajustes (cliente → precio público). Best-effort y
-  // tolerante a la ausencia de la 0602; nunca rompe la recepción ya escrita.
-  if (!input!.is_orphan && input!.client_markbox) {
-    try {
-      const auto = await congelarTarifaAutomaticaRecepcion(
-        createAdminClient(),
-        receipt.id,
-        SERVICIO_RECEPCION,
-      );
-      if (auto.estado === "error") {
-        console.error("[cn] tarifa automática al recibir:", auto.error);
-      }
-    } catch (e) {
-      console.error("[cn] tarifa automática al recibir falló:", e);
-    }
-  }
-
   // ── Wiring recepción → compra → OV · SDD-0072 Fase 2, revisado en SDD-0284 ──
   //
   // 🔴 Antes esto ataba las DOS cosas de una sola vez y con la regla FINANCIERA:
@@ -322,6 +304,26 @@ export async function createReceiptAction(
     } catch {
       // best-effort: si el match falla, la recepción queda sin caja atada (no
       // auto-factura). NO rompe la creación de la recepción.
+    }
+  }
+
+  // SDD-0732: DESPUÉS de vincular la prealerta/OV, congelar la tarifa
+  // automáticamente con la regla configurada en Ajustes (estimado aceptado →
+  // cliente → precio público). La RPC lee prealertas.sales_order_id, así el
+  // estimado aceptado gana. Best-effort y tolerante a la 0602 ausente; nunca
+  // rompe la recepción ya escrita.
+  if (!input!.is_orphan && input!.client_markbox) {
+    try {
+      const auto = await congelarTarifaAutomaticaRecepcion(
+        createAdminClient(),
+        receipt.id,
+        SERVICIO_RECEPCION,
+      );
+      if (auto.estado === "error") {
+        console.error("[cn] tarifa automática al recibir:", auto.error);
+      }
+    } catch (e) {
+      console.error("[cn] tarifa automática al recibir falló:", e);
     }
   }
 

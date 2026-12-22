@@ -112,23 +112,6 @@ export async function createReceiptFromOperarioAction(
     return { error: "RPC no devolvió código." };
   }
 
-  // SDD-0732: recepción en China → tarifa automática con la configuración
-  // vigente (cliente → precio público). Best-effort; tolera la 0602 ausente.
-  if (!input.is_orphan && row.receipt_id) {
-    try {
-      const auto = await congelarTarifaAutomaticaRecepcion(
-        admin,
-        row.receipt_id,
-        SERVICIO_RECEPCION,
-      );
-      if (auto.estado === "error") {
-        console.error("[createReceiptFromOperarioAction] tarifa automática:", auto.error);
-      }
-    } catch (err) {
-      console.error("[createReceiptFromOperarioAction] tarifa automática falló:", err);
-    }
-  }
-
   // ── SDD-0524 · vincular a su compra y avisarle al cliente ──
   //
   // 🔴 Este camino no avisaba a nadie y nunca vinculaba: la mercancía que el
@@ -149,6 +132,24 @@ export async function createReceiptFromOperarioAction(
       });
     } catch (err) {
       console.error("[createReceiptFromOperarioAction] aviso de recepción falló:", err);
+    }
+  }
+
+  // SDD-0732: DESPUÉS de vincular la compra/OV, congelar la tarifa automática
+  // con la configuración vigente (estimado aceptado → cliente → público). La
+  // RPC lee prealertas.sales_order_id. Best-effort; tolera la 0602 ausente.
+  if (!input.is_orphan && row.receipt_id) {
+    try {
+      const auto = await congelarTarifaAutomaticaRecepcion(
+        admin,
+        row.receipt_id,
+        SERVICIO_RECEPCION,
+      );
+      if (auto.estado === "error") {
+        console.error("[createReceiptFromOperarioAction] tarifa automática:", auto.error);
+      }
+    } catch (err) {
+      console.error("[createReceiptFromOperarioAction] tarifa automática falló:", err);
     }
   }
 

@@ -108,6 +108,20 @@ describe("SDD-0732 · tarifa automática al consolidar", () => {
     expect(tarifaAuto.fn).toHaveBeenCalledWith(expect.anything(), "receipt", "consolidado_lcl");
   });
 
+  it("actualiza el destino de la recepción ANTES de llamar la automática al consolidar", async () => {
+    const state = setup({ ...emitted, issued_at: "2026-10-20" });
+    let destinoVistoAlCongelar: unknown = null;
+    tarifaAuto.fn.mockImplementationOnce(async () => {
+      destinoVistoAlCongelar = state.writes.find((w) => w.status === "consolidado");
+      return { estado: "congelada" };
+    });
+    expect(await run()).toEqual({ ok: true });
+    expect(destinoVistoAlCongelar).toMatchObject({
+      status: "consolidado",
+      destination_city: "Caracas",
+    });
+  });
+
   it("un error de tarifa automática no bloquea la consolidación", async () => {
     setup({ ...emitted, issued_at: "2026-10-20" });
     tarifaAuto.fn.mockResolvedValueOnce({ estado: "error", error: "fallo sintético" });

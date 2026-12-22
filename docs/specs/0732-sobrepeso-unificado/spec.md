@@ -47,14 +47,15 @@ amount        = max(round(cbm × per_cbm, 2) + round(exceso_kg × precio_kg, 2),
    - Default de `included_kg_per_cbm` a 1000; quita el motivo obligatorio de 1.000 y amplía el CHECK de peso incluido a positivo; agrega la fuente `publico` a la constraint de fuentes.
    - `congelar_tarifa_recepcion`: lee `calculator_settings` del tenant (defaults 1000/2 si no hay fila), calcula exceso y monto con esa regla, agrega el camino `publico` (precio público vigente en `rates`: `is_public`, `status='published'`, `public_calc_modo` ddp/consolidado), y mantiene `p_included_kg_per_cbm` solo como parámetro legado de firma (no define el umbral).
    - Quita 1.000 kg/m³ de la vía elevada: solo `manual`, `excel_yiwu` y el reemplazo de una tarifa viva exigen motivo y admin o contabilidad.
-   - Nueva RPC `congelar_tarifa_recepcion_automatica(p_receipt_id, p_service default 'puerta_a_puerta_DDP')`, SECURITY DEFINER, solo `service_role`: no reemplaza una tarifa viva; resuelve **estimado aceptado de la orden → tarifa del cliente (propia/pactada/descuento) → precio público vigente** y congela con la regla configurada y auditoría `actor_type='system'`. Si no hay tarifa resoluble devuelve vacío sin bloquear.
+   - Nueva RPC `congelar_tarifa_recepcion_automatica(p_receipt_id, p_service default 'puerta_a_puerta_DDP')`, SECURITY DEFINER, solo `service_role`: resuelve **estimado aceptado de la OV (directa en la recepción o vía `prealertas.sales_order_id`) → tarifa del cliente (propia/pactada/descuento) → precio público vigente** y congela con la regla configurada y auditoría `actor_type='system'`. No toca tarifas manuales/Excel ni las ya facturadas (prealerta con `invoice_id` o factura viva de la OV); una tarifa automática de fallback público sí se reemplaza al consolidar o corregir la medida cuando hay una fuente mejor (cliente/estimado o precio público del servicio consolidado), creando fila nueva y marcando la anterior `superseded` con motivo. Sin CBM o sin peso no calcula: marca `warehouse_receipts_cn.rate_pending_reason = 'medida'` y congela cuando la medida exista. Si no hay tarifa resoluble devuelve vacío sin bloquear.
    - Actualiza el guardián para que `amount_to_invoice` sea inmutable; actualiza defaults de `calculator_settings` a 1000/2 sin tocar filas existentes.
    - Declaración de espera en `supabase/migrations-baseline.json > pendingBelowCutoff` (solo 0602) y degradación declarada de la nueva función en `supabase/pending-migration-symbol-declarations.json`. No se aplica sin OK nominal; la aplica el Director con el runbook.
 2. **Aplicación.**
-   - `lib/shared/sobrepeso.ts`: helpers puros `excesoPesoKg` y `recargoExcesoUsd` que reciben la regla; sin umbrales escritos a fuego.
+   - `lib/shared/sobrepeso.ts`: helpers puros `excesoPesoKg`, `recargoExcesoUsd` y `productoRedondeado2` que reciben la regla y redondean con aritmética decimal escalada (mitad hacia arriba, peso incluido entero como la RPC) para paridad con SQL con CBM/kg fraccionarios; sin umbrales escritos a fuego.
    - `lib/studio/calculator-settings-queries.ts`: `getReglaSobrepeso` lee `calculator_settings` (fallback a defaults de configuración); la usan el cajón de tarifa, Cotizador, sus acciones y el estimado.
-   - `app/studio/(app)/cn/rate-snapshot-actions.ts`, `RateSnapshotDrawer.tsx`: muestran la regla configurada; sin selector de peso; la propuesta automática ahora es estimado → tarifa del cliente → **precio público** (no casa); `source publico` congelable por la vía común.
-   - `app/studio/(app)/cn/actions.ts` (recepción de Studio), `app/m/cn/nueva/actions.ts` y `app/m/cn/recibir/actions.ts` (recepción móvil): tras crear la recepción llaman best-effort a `congelarTarifaAutomaticaRecepcion` (servicio DDP). `changeReceiptStatusAction` al consolidar manualmente una recepción llama la misma automática con servicio `consolidado_lcl` si aún no hay tarifa viva. Tolera la ausencia de la 0602 (`no_disponible`) sin bloquear la recepción/consolidación. Los contenedores manuales de Naviera (`createConsolidation`/`assignLooseCargo`) siguen sin tarifa por recepción; el estimado de sus embarques usa `leerEstimadosDeEmbarques` (SDD-0729) con la misma configuración.
+   - `app/studio/(app)/cn/rate-snapshot-actions.ts`, `RateSnapshotDrawer.tsx`: muestran la regla configurada; sin selector de peso; la propuesta automática ahora es estimado (directo o vía prealerta) → tarifa del cliente → **precio público vigente** (no casa; `hayPrecioPublico` respeta `valid_from`) ; `source publico` congelable por la vía común.
+   - `app/studio/(app)/cn/actions.ts` (recepción de Studio), `app/m/cn/nueva/actions.ts` y `app/m/cn/recibir/actions.ts` (recepción móvil): **primero** vinculan la prealerta/OV y **después** llaman best-effort a `congelarTarifaAutomaticaRecepcion` (servicio DDP); `changeReceiptStatusAction` al consolidar actualiza destino/envío y luego llama la misma automática con servicio `consolidado_lcl`, que reemplaza la tarifa automática pública si corresponde. Tolera la ausencia de la 0602 (`no_disponible`) sin bloquear la recepción/consolidación. El escaneo PWA (`RecibirClient`) exige CBM total y peso total antes de recibir; la acción guarda esa medida en la recepción antes de congelar y, si no viene la medida, la RPC la deja pendiente de medida. Editar la recepción móvil vuelve a invocar la automática. Los contenedores manuales de Naviera (`createConsolidation`/`assignLooseCargo`) siguen sin tarifa por recepción; el estimado de sus embarques usa `leerEstimadosDeEmbarques` (SDD-0729) con la misma configuración.
+   - `app/studio/(app)/cn/_components/ReceiptRateCell.tsx`, `AlmacenCnClient.tsx`: muestran «Pendiente de medida» cuando la recepción no tiene tarifa y le falta CBM/peso (estado que la RPC marca en `warehouse_receipts_cn.rate_pending_reason = 'medida'`) en lugar de un monto o «Sin tarifa».
    - `app/studio/(app)/admin/_components/calculator/ParametrosPanel.tsx`: nota visible en "Modelo de peso" que advierte que la configuración afecta a todo el sistema (calculadora, estimados, recepción en China y consolidados) y que editar ahí solo cambia montos nuevos, no históricos ni tarifas ya congeladas, con prueba de texto.
    - `lib/studio/rate-snapshots/automatica.ts`: invocación de la RPC automática con `service_role` y manejo de migración ausente.
    - `lib/studio/quote-types.ts` y llamadores del Cotizador (`page.tsx`, `[code]/page.tsx`, `CotizadorClient`, `QuoteDetailClient`, `QuoteDrawer`, `actions.ts`) pasan la regla configurada a `calcQuoteTotal`.
@@ -64,6 +65,8 @@ amount        = max(round(cbm × per_cbm, 2) + round(exceso_kg × precio_kg, 2),
 ## Flujos legados y límites documentados
 
 - **Tarifas congeladas antes de la 0602:** conservan su umbral histórico (500/1.000), su exceso y su monto; la regla configurada solo rige filas nuevas. Los contenedores 59 y 64 (`excel_yiwu`) no se recalculan ni la automática los toca (ya tienen tarifa viva). Los reportes que leen `amount_to_invoice` siguen mostrando el importe congelado.
+- **Reemplazo al consolidar o corregir la medida:** solo aplica a una tarifa viva automática de fallback público (`frozen_by is null` y `source = 'publico'`) que no esté facturada. Crea una fila nueva con motivo y deja la anterior `superseded`; las manuales, Excel, de cliente/estimado y las ya facturadas no se tocan. Si la resolución no cambia, no crea filas ni auditoría.
+- **Pendiente de medida:** una recepción sin CBM o sin peso no genera snapshot ni monto cero; queda con `rate_pending_reason = 'medida'`, visible en la columna Tarifa como «Pendiente de medida», hasta que se registre la medida (escaneo con CBM/peso o edición móvil) y se vuelva a invocar la automática.
 - **Cambio en Ajustes:** afecta solo a recepciones/consolidados nuevos; las tarifas congeladas existentes y documentos emitidos conservan su monto, y `p_included_kg_per_cbm` legado no cambia el umbral.
 - **Tolerancia a la ausencia de la 0602:** mientras no esté aplicada, la función automática no existe; recepción y consolidación siguen sin error y no congelan automáticamente. La fuente `publico` y la regla configurable nacen con la 0602; hasta aplicarla, la app tolera (`no_disponible`) y el gate de publicación impide publicar la imagen con la espera pendiente.
 - **Estimados del Studio:** `calcQuoteTotal` aplica el sobrepeso por CBM con la regla configurada, pero sigue sin aplicar `min_charge` porque el estimado no guarda el mínimo en su fila; al congelar desde un estimado, la RPC toma el `min_charge` de la fila del tarifario (`rate_used_id`) como ya definía la SDD-0571. Es preexistente.
@@ -95,7 +98,7 @@ El cálculo queda reutilizable para la tarea encadenada SDD-0734 (no se desarrol
 | `supabase/migrations/0602_sobrepeso_unificado_0732.sql` | migración (pendiente de OK nominal) |
 | `supabase/migrations-baseline.json` | espera de la 0602 actualizada |
 | `supabase/pending-migration-symbol-declarations.json` | degradación declarada de la RPC automática |
-| `lib/shared/sobrepeso.ts` | helpers puros con regla recibida |
+| `lib/shared/sobrepeso.ts` | helpers puros con regla recibida y redondeo decimal paritario con SQL |
 | `lib/studio/calculator-settings-queries.ts` | `getReglaSobrepeso` sobre calculator_settings |
 | `lib/studio/rate-snapshots/types.ts` | fuentes/peso configurable y errores nuevos |
 | `lib/studio/rate-snapshots/propuesta.ts` | cliente → precio público como fallback |
@@ -103,8 +106,11 @@ El cálculo queda reutilizable para la tarea encadenada SDD-0734 (no se desarrol
 | `lib/studio/quote-types.ts` | `calcQuoteTotal` con regla configurada |
 | `app/studio/(app)/cn/rate-snapshot-actions.ts` | regla en el cajón y source publico |
 | `app/studio/(app)/cn/_components/RateSnapshotDrawer.tsx` | muestra la regla configurada |
-| `app/studio/(app)/cn/actions.ts` | recepción y consolidado automáticos |
-| `app/m/cn/nueva/actions.ts`, `app/m/cn/recibir/actions.ts` | recepción móvil automática |
+| `app/studio/(app)/cn/actions.ts` | vincula prealerta/OV antes de congelar; recepción y consolidado automáticos |
+| `app/m/cn/nueva/actions.ts`, `app/m/cn/recibir/actions.ts` | recepción móvil: vincula antes de congelar; escaneo guarda CBM/peso o deja pendiente |
+| `app/m/cn/recibir/_components/RecibirClient.tsx` | escaneo exige CBM y peso totales |
+| `app/m/cn/recepcion/[id]/editar/actions.ts` | re-congela automáticamente al corregir medida/destino |
+| `app/studio/(app)/cn/_components/ReceiptRateCell.tsx`, `AlmacenCnClient.tsx` | estado «Pendiente de medida» derivado de la falta de medida y tarifa |
 | `app/studio/(app)/admin/_components/calculator/ParametrosPanel.tsx` | nota visible de impacto de la configuración |
 | `app/studio/(app)/admin/_components/calculator/__tests__/ParametrosPanel.test.tsx` | prueba de texto de la nota |
 | `app/studio/(app)/cotizador/page.tsx`, `[code]/page.tsx`, `actions.ts`, `_components/CotizadorClient.tsx`, `QuoteDetailClient.tsx`, `QuoteDrawer.tsx` | regla configurada en Estimados |
@@ -117,9 +123,11 @@ El cálculo queda reutilizable para la tarea encadenada SDD-0734 (no se desarrol
 | `app/studio/(app)/cn/_components/RateSnapshotDrawer.test.tsx` | sin selector ni argumento de peso |
 | `app/studio/(app)/cn/__tests__/create-receipt-code.test.ts` | recepción automática |
 | `app/studio/(app)/cn/__tests__/auto-invoice-caracas-event.test.ts` | consolidado automático |
-| `app/m/cn/nueva/actions.test.ts`, `app/m/cn/recibir/actions.test.ts` | recepción móvil automática |
-| `lib/studio/__tests__/quote-sobrepeso.test.ts` | helper con regla por defecto/editada |
-| `lib/studio/__tests__/sobrepeso-unificado.migration.test.ts` | PGlite: config, automática, público vs cliente, filas viejas |
+| `app/m/cn/nueva/actions.test.ts`, `app/m/cn/recibir/actions.test.ts` | orden vínculo→congelado; medida del escaneo y pendiente |
+| `app/m/cn/recibir/_components/RecibirClient.test.tsx` | exige CBM/peso y envía la medida |
+| `app/studio/(app)/cn/_components/ReceiptRateCell.test.tsx` | «Pendiente de medida» |
+| `lib/studio/__tests__/quote-sobrepeso.test.ts` | helper con regla por defecto/editada y CBM/kg fraccionarios |
+| `lib/studio/__tests__/sobrepeso-unificado.migration.test.ts` | PGlite: config, orden estimado>cliente>público (vía prealerta y directo), escaneo sin medida, reemplazo al consolidar, facturado intacto, redondeo fraccionario |
 | `docs/specs/0732-sobrepeso-unificado/spec.md` | esta spec |
 | `docs/specs/README.md` | índice regenerado |
 | `.agents/handoffs/0732-sobrepeso-unificado.md` | handoff |
@@ -128,11 +136,12 @@ El cálculo queda reutilizable para la tarea encadenada SDD-0734 (no se desarrol
 
 1. Con la configuración por defecto (1.000 kg/CBM y $2/kg), una tarifa nueva congela con `included_kg_per_cbm = 1000` y cobra `$2` por kilo de exceso, con el mínimo como piso; sin exceso o sin peso, `max(round(cbm × tarifa, 2), mínimo)`.
 2. Editada la configuración en Ajustes (p. ej. 800 kg/CBM y $3/kg), las recepciones/consolidados nuevos usan esos valores; las tarifas ya congeladas, incluyendo contenedores 59 y 64, no cambian.
-3. La recepción en China (Studio y PWA) y el consolidado ejecutan la congelación automática: estimado aceptado → tarifa propia/pactada/descuento del cliente → precio público DDP/consolidado; sin tarifa resoluble no bloquean y no inventan monto.
-4. `congelar_tarifa_recepcion_automatica` es solo de `service_role`, no reemplaza una tarifa viva y audita como `system`; el guardián sigue impidiendo editar `amount_to_invoice`.
+3. La recepción en China (Studio y PWA) y el consolidado ejecutan la congelación automática **después** de vincular la prealerta/OV: estimado aceptado (directo o vía `prealertas.sales_order_id`) → tarifa propia/pactada/descuento del cliente → precio público vigente DDP/consolidado; sin tarifa resoluble no bloquean y no inventan monto.
+4. `congelar_tarifa_recepcion_automatica` es solo de `service_role`, audita como `system` y no toca tarifas manuales/Excel ni lo ya facturado; reemplaza con fila nueva (anterior `superseded` con motivo) una tarifa automática pública cuando el consolidado o la medida da una fuente mejor. Si falta CBM/peso no crea monto vacío: marca `rate_pending_reason = 'medida'`; el escaneo PWA exige CBM/peso. El guardián sigue impidiendo editar `amount_to_invoice`.
 5. `calcQuoteTotal` recibe la regla configurada y la aplica por CBM; los servicios de tarifa fija no cambian.
-6. Sin la 0602 aplicada la app tolera la ausencia (`no_disponible`); la migración tiene espera declarada y no se aplica sin OK nominal de Sam.
-7. Las pruebas focales, PGlite, ESLint, `pnpm typecheck`, `pnpm docs:check` y `pnpm sdd:check` pasan; `pending-migration-symbols` queda verde con la degradación declarada.
+6. El redondeo TS (`productoRedondeado2`, `excesoPesoKg`, `recargoExcesoUsd`, `calcQuoteTotal`) coincide con el SQL para CBM/kg y regla fraccionarios; la propuesta manual respeta `valid_from` del precio público.
+7. Sin la 0602 aplicada la app tolera la ausencia (`no_disponible`); la migración tiene espera declarada y no se aplica sin OK nominal de Sam.
+8. Las pruebas focales, PGlite, ESLint, `pnpm typecheck`, `pnpm docs:check` y `pnpm sdd:check` pasan; `pending-migration-symbols` queda verde con la degradación declarada.
 
 ## Gobernanza
 
@@ -146,4 +155,4 @@ El cálculo queda reutilizable para la tarea encadenada SDD-0734 (no se desarrol
 
 ## Validación
 
-Focal en PGlite (config default/editada, recepción y consolidado automáticos, cliente vs público, filas viejas y 59/64 intactos, ACL y guardián), 28 archivos / 258 pruebas focales, 19 archivos / 176 pruebas focales tras la nota de Ajustes (incluida `ParametrosPanel.test.tsx`), 18 archivos / 315 pruebas de regresión focal, ESLint de lo tocado, `pnpm typecheck`, `pnpm docs:check` (713 specs), `pnpm sdd:check` (713 specs · 576 migraciones), `pending-migration-symbols` (0 ROJO · 1 AMARILLO declarado) y `migrations-lock` (23/23): **PASÓ**. No se ejecutaron `pnpm verify`, build ni e2e completos por instrucción de la tarea. Evidencia y límites en `.agents/handoffs/0732-sobrepeso-unificado.md`.
+Focal en PGlite (config default/editada, orden estimado aceptado → cliente → público leyendo prealerta y OV directa, escaneo sin medida marcado pendiente, reemplazo de la tarifa automática pública al consolidar, facturado intacto, redondeo fraccionario TS/SQL, filas viejas y 59/64 intactos, ACL y guardián), 29 archivos / 304 pruebas focales (tarifa, estimados, Cotizador, CN, móvil y PGlite), ESLint de lo tocado, `pnpm typecheck`, `pnpm docs:check`, `pnpm sdd:check`, `pending-migration-symbols` (0 ROJO · 1 AMARILLO declarado) y `migrations-lock`: **PASÓ**. No se ejecutaron `pnpm verify`, build ni e2e completos por instrucción de la tarea. Evidencia y límites en `.agents/handoffs/0732-sobrepeso-unificado.md`.

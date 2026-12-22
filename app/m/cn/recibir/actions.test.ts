@@ -143,3 +143,88 @@ describe("receivePrealertaAction · aviso al cliente (SDD-0524)", () => {
     expect(String(nota.description)).not.toContain("no tiene un envío abierto");
   });
 });
+
+describe("receivePrealertaAction · medida del escaneo (SDD-0732)", () => {
+  const rpcRecibe = () => ({
+    data: {
+      receipt_id: "rec-9",
+      receipt_code: "WR-2026-0009",
+      prealerta_code: "DTD-1004-0002",
+      client_markbox: "DTD-1004",
+      received: 2,
+      remaining: 0,
+    },
+    error: null,
+  });
+
+  it("guarda CBM/peso en la recepción ANTES de congelar la tarifa", async () => {
+    const d = dobleLectores(
+      {
+        prealertas: [
+          { id: "p-1", tenant_id: "tenant-dtd", code: "DTD-1004-0002", deleted_at: null, sales_order_id: "ov-1" },
+        ],
+        warehouse_receipts_cn: [
+          { id: "rec-9", tenant_id: "tenant-dtd", receipt_code: "WR-2026-0009", prealerta_id: "p-1" },
+        ],
+        warehouse_receipt_events: [],
+      },
+      { receive_prealerta_as_operario: rpcRecibe },
+    );
+    mocks.admin = d.client;
+    vi.mocked(scheduleReceiptInWarehouse).mockResolvedValue({
+      scheduled: 0, sinDestino: [], detalle: [],
+    });
+    let medidaVistaAlCongelar: Record<string, unknown> | null = null;
+    tarifaAuto.fn.mockImplementationOnce(async () => {
+      medidaVistaAlCongelar = { ...d.store.warehouse_receipts_cn[0] };
+      return { estado: "congelada" };
+    });
+
+    const res = await receivePrealertaAction("DTD-B-000123", 2, {
+      total_cbm: 1.5,
+      total_weight_kg: 1200,
+    });
+
+    expect(res.ok).toBe(true);
+    expect(d.store.warehouse_receipts_cn[0]).toMatchObject({
+      total_cbm: 1.5,
+      total_weight_kg: 1200,
+    });
+    expect(medidaVistaAlCongelar).toMatchObject({ total_cbm: 1.5, total_weight_kg: 1200 });
+    expect(tarifaAuto.fn).toHaveBeenCalledWith(d.client, "rec-9", "puerta_a_puerta_DDP");
+  });
+
+  it("sin medida no inventa ceros y llama a la automática para marcar pendiente de medida", async () => {
+    const d = dobleLectores(
+      {
+        prealertas: [],
+        warehouse_receipts_cn: [
+          { id: "rec-9", tenant_id: "tenant-dtd", receipt_code: "WR-2026-0009", total_cbm: null, total_weight_kg: null },
+        ],
+        warehouse_receipt_events: [],
+      },
+      { receive_prealerta_as_operario: rpcRecibe },
+    );
+    mocks.admin = d.client;
+    vi.mocked(scheduleReceiptInWarehouse).mockResolvedValue({
+      scheduled: 0, sinDestino: [], detalle: [],
+    });
+
+    const res = await receivePrealertaAction("DTD-B-000123", 2);
+
+    expect(res.ok).toBe(true);
+    expect(d.updates.filter((u) => u.table === "warehouse_receipts_cn")).toEqual([]);
+    expect(d.store.warehouse_receipts_cn[0]).toMatchObject({ total_cbm: null, total_weight_kg: null });
+    expect(tarifaAuto.fn).toHaveBeenCalledWith(d.client, "rec-9", "puerta_a_puerta_DDP");
+  });
+
+  it("rechaza una medida incompleta o en cero sin llamar al RPC de recepción", async () => {
+    const res = await receivePrealertaAction("DTD-B-000123", 2, {
+      total_cbm: 1.5,
+      total_weight_kg: 0,
+    });
+    expect(res).toEqual({ error: "Indica el CBM y el peso totales (mayores que 0) para recibir." });
+    expect(mocks.rpc).not.toHaveBeenCalled();
+    expect(tarifaAuto.fn).not.toHaveBeenCalled();
+  });
+});

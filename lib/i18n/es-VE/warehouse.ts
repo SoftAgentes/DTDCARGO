@@ -271,6 +271,7 @@ export const warehouse = {
   "warehouse_cn.rate.unavailable": "La tarifa congelada todavía no está disponible en esta base.",
   "warehouse_cn.rate.cell.unavailable": "No disponible",
   "warehouse_cn.rate.cell.none": "Sin tarifa",
+  "warehouse_cn.rate.cell.pending_measure": "Pendiente de medida",
   "warehouse_cn.rate.cell.per_cbm": "{amount}/m³",
   "warehouse_cn.rate.cell.to_invoice": "a facturar {amount}",
   "warehouse_cn.rate.cell.cbm_changed": "CBM cambió",
