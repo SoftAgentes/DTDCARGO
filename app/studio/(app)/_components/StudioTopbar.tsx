@@ -30,6 +30,10 @@ import { useIsMac } from "../../_components/ui/usePlatformMod";
 import { GlobalSearchModal } from "../../_components/wiring/GlobalSearchModal";
 import { NotificationBell } from "./NotificationBell";
 import { AparienciaMenu } from "./AparienciaMenu";
+import {
+  AccionesRapidasMenu,
+  type AccionesRapidasMenuProps,
+} from "../../_components/acciones-rapidas/AccionesRapidasMenu";
 import type { BugNotification } from "@/lib/studio/bug-types";
 import { useT, useLocale } from "@/lib/i18n";
 
@@ -41,6 +45,11 @@ interface StudioTopbarProps {
   roleLabel?: string | null;
   userId: string;
   initialNotifications: BugNotification[];
+  /**
+   * SDD-0735: botón + de acciones rápidas, ya filtrado en servidor por rol,
+   * overrides, grants, scope y flags. Sin prop no se pinta (compat de pruebas).
+   */
+  accionesRapidas?: Omit<AccionesRapidasMenuProps, "variant">;
 }
 
 export function StudioTopbar({
@@ -49,6 +58,7 @@ export function StudioTopbar({
   roleLabel,
   userId,
   initialNotifications,
+  accionesRapidas,
 }: StudioTopbarProps) {
   const pathname = usePathname();
   const locale = useLocale();
@@ -205,6 +215,9 @@ export function StudioTopbar({
         <div
           className="studio-topbar__actions"
         >
+          {/* SDD-0735: menú + de acciones rápidas (filtrado en servidor). */}
+          {accionesRapidas ? <AccionesRapidasMenu variant="topbar" {...accionesRapidas} /> : null}
+
           {/* Notifications · campanita in-app (SDD-0036 Fase 5) */}
           <NotificationBell userId={userId} initial={initialNotifications} />
 

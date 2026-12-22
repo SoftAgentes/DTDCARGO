@@ -29,6 +29,7 @@ import {
   type AlertItem,
   type NominaSummary,
 } from "./DashboardWidgets";
+import type { AccionesRapidasMenuProps } from "@/app/studio/_components/acciones-rapidas/AccionesRapidasMenu";
 import {
   MAX_KPIS,
   kpiById,
@@ -78,6 +79,7 @@ export function DashboardClient({
   accessibleWidgets,
   widgetData,
   userId,
+  accionesRapidas,
 }: {
   initialConfig: DashboardConfig;
   defaultConfig: DashboardConfig;
@@ -86,6 +88,8 @@ export function DashboardClient({
   accessibleWidgets: WidgetCatalogEntry[];
   widgetData: DashboardWidgetData;
   userId: string;
+  /** SDD-0735: mismas acciones rápidas filtradas en servidor que el topbar. */
+  accionesRapidas?: Omit<AccionesRapidasMenuProps, "variant">;
 }) {
   const [config, setConfig] = useState<DashboardConfig>(initialConfig);
   const [editorOpen, setEditorOpen] = useState(false);
@@ -216,7 +220,7 @@ export function DashboardClient({
       case "recentActivity":
         return <RecentActivityCard key={id} items={widgetData.recentActivity} />;
       case "quickActions":
-        return <QuickActionsWidget key={id} />;
+        return <QuickActionsWidget key={id} accionesRapidas={accionesRapidas} />;
       case "nominaResumen":
         return <NominaResumenWidget key={id} summary={widgetData.nomina} />;
       default:
