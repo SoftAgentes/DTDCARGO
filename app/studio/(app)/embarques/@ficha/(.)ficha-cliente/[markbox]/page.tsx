@@ -1,7 +1,7 @@
 import { getStudioAccess, requireModuleView } from "@/lib/studio/rbac-guard";
 import { createClient } from "@/lib/db/server";
 import { getShipmentById } from "@/lib/studio/shipment-queries";
-import { canSpecial } from "@/lib/studio/rbac";
+import { canEditModule, canSpecial } from "@/lib/studio/rbac";
 import { readCanSeeClientNames } from "@/lib/studio/privacidad-cn";
 import { ClienteDelEmbarque, esSinCliente } from "@/app/studio/(app)/tracking/[id]/_components/ClienteDelEmbarque";
 import { Aviso } from "@/app/studio/_components/ui/Aviso";
@@ -35,6 +35,7 @@ export default async function FichaInterceptada({ params, searchParams }: {
       {esSinCliente(shipment.client_markbox) ? <ClienteDelEmbarque
         shipmentId={shipment.id} shipmentCode={shipment.code} markbox={shipment.client_markbox}
         puedeVerNombres={puedeVerNombres} puedeReasignar={canSpecial(acceso.role, "reassign_shipment_owner")}
+        puedeCrearCliente={canEditModule(acceso.role, "clients", acceso.overrides, acceso.grants)}
       /> : <Aviso tono="info">Este embarque ya tiene cliente asignado. Consulta su estado actual en Tracking.</Aviso>}
       <Link href={`/studio/tracking/${encodeURIComponent(shipment.id)}`} target="_blank" rel="noopener"
         className="studio-btn studio-btn-ghost" style={{ minHeight: 44 }}>Abrir este embarque en Tracking (otra pestaña)</Link>

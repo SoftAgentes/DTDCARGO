@@ -17,6 +17,7 @@ const mocks = vi.hoisted(() => ({ preview: vi.fn(), reassign: vi.fn(), buscadore
 vi.mock("../../actions", () => ({
   previewReassignShipmentClient: (...a: unknown[]) => mocks.preview(...a),
   reassignShipmentClient: (...a: unknown[]) => mocks.reassign(...a),
+  createClientForAssignmentAction: vi.fn(),
 }));
 vi.mock("@/app/studio/_components/ui/ToastProvider", () => ({
   useToast: () => ({ show: vi.fn(), success: vi.fn(), info: vi.fn(), error: vi.fn(), warning: vi.fn(), dismiss: vi.fn() }),
@@ -40,6 +41,7 @@ const BASE = {
   markbox: "DTD-0000" as string | null,
   puedeVerNombres: true,
   puedeReasignar: true,
+  puedeCrearCliente: true,
 };
 
 beforeEach(() => {
@@ -111,6 +113,15 @@ describe("ClienteDelEmbarque", () => {
       "Pasarlo a otro cliente lo puede hacer quien tenga el rol Admin, Operaciones o Comercial.",
     );
     expect(aviso).not.toHaveTextContent("no tiene cliente asignado");
+  });
+
+  it("sin permiso de Clientes: el buscador sigue y no ofrece alta rápida", async () => {
+    const user = userEvent.setup();
+    render(<ClienteDelEmbarque {...BASE} puedeCrearCliente={false} />);
+    await user.click(screen.getByRole("button", { name: "Asignar cliente" }));
+    const dialogo = screen.getByRole("dialog", { name: "Asignar cliente" });
+    expect(within(dialogo).queryByRole("button", { name: "+ Crear cliente nuevo" })).toBeNull();
+    expect(within(dialogo).getByLabelText("Cliente nuevo")).toBeInTheDocument();
   });
 
   it("sin ver nombres: el buscador no se monta aunque el rol tenga la acción", () => {

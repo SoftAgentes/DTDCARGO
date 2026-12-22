@@ -127,6 +127,8 @@ export default async function ShipmentDetailPage({
     .maybeSingle<{ role: StudioUserRole }>();
   const isAdmin = roleRow?.role === "admin";
   const canEditTracking = (await moduleEditGate(supabase, "tracking")).ok;
+  // SDD-0740 · el alta rápida de cliente sólo se ofrece con permiso de Clientes.
+  const puedeCrearCliente = (await moduleEditGate(supabase, "clients")).ok;
   const puedeCorregirMedidas = canSpecial(roleRow?.role, "correct_shipment_measures");
   const comments = authUser
     ? await listComments(supabase, "shipment", id, tenantUsers, authUser.id)
@@ -251,6 +253,7 @@ export default async function ShipmentDetailPage({
           markbox={shipment.client_markbox}
           puedeVerNombres={puedeVerNombres}
           puedeReasignar={canSpecial(roleRow?.role, "reassign_shipment_owner")}
+          puedeCrearCliente={puedeCrearCliente}
         />
         <CargaDelEmbarque
           shipmentId={shipment.id}

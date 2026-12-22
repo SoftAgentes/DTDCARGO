@@ -207,7 +207,7 @@ describe("Acceso exacto independiente de ficha y tope · SDD-0715", () => {
     expect(mocks.content).not.toHaveBeenCalled();
     expect(mocks.gate).not.toHaveBeenCalledWith("clients");
     expect(mocks.reassign).toHaveBeenCalledWith(expect.objectContaining({ shipmentId: "envio-antiguo-201", shipmentCode: "S-ANTIGUO-201" }));
-    expect(mocks.reassign.mock.calls[0][0]).toEqual({ shipmentId: "envio-antiguo-201", shipmentCode: "S-ANTIGUO-201", currentMarkbox: "DTD-0000", sinCliente: true });
+    expect(mocks.reassign.mock.calls[0][0]).toEqual({ shipmentId: "envio-antiguo-201", shipmentCode: "S-ANTIGUO-201", currentMarkbox: "DTD-0000", sinCliente: true, puedeCrearCliente: true });
     expect(screen.queryByText(/NOTA_FICTICIA_SOLO_SERVIDOR|NOMBRE_FICTICIO_NO_EXHIBIR/)).toBeNull();
     expect(screen.getByRole("link", { name: /Abrir este embarque en Tracking/ })).toHaveAttribute("href", "/studio/tracking/envio-antiguo-201");
   });

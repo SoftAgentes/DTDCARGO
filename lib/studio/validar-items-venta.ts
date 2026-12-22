@@ -8,6 +8,13 @@ import { esIdItem } from "./catalogo-venta";
  * por carga (SDD-0726); sin él, el precio se exige contra la tarifa y la cantidad.
  */
 export async function validarItemsVenta(db: SupabaseClient, tenant: string, moneda: string, lines: InvoiceLine[]) {
+  // SDD-0740 · el precio ajustado no se compara con la tarifa, pero sigue siendo
+  // dinero positivo, finito y con máximo dos decimales, también en líneas libres.
+  for (const l of lines) {
+    if (!l.precioManual) continue;
+    if (!Number.isFinite(l.unitPrice) || l.unitPrice <= 0 || Number(l.unitPrice.toFixed(2)) !== l.unitPrice)
+      return "El precio ajustado debe ser mayor que cero y tener hasta dos decimales.";
+  }
   const ids = [...new Set(lines.flatMap(l => l.itemId ? [l.itemId] : []))];
   if (!ids.length) return null;
   if (ids.length > 200 || !ids.every(esIdItem)) return "Referencia de catálogo no válida.";

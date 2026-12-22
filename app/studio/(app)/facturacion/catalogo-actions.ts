@@ -29,7 +29,8 @@ export async function leerCatalogo(
   const a = await acceso();
   if (!a) return { ok: false, error: "No tienes acceso al catálogo." };
   // Solo ids válidos: viajan dentro del filtro PostgREST, nunca texto libre del cliente.
-  const historicos = [...new Set(incluirIds)].filter(esIdItem).slice(0, 200);
+  // Un cliente malformado puede mandar cualquier cosa en `incluirIds`; la acción no debe lanzar.
+  const historicos = (Array.isArray(incluirIds) ? [...new Set(incluirIds)] : []).filter(esIdItem).slice(0, 200);
   const filtro = historicos.length
     ? `and(sells.eq.true,deactivated_at.is.null),id.in.(${historicos.join(",")})`
     : null;
