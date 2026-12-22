@@ -23,12 +23,15 @@ export function ReceiptRateCell({
   disponible,
   currentCbm,
   receiptCode,
+  pendingMeasure = false,
   onOpen,
 }: {
   snapshot: RateSnapshot | null;
   disponible: boolean;
   currentCbm: number | null;
   receiptCode: string;
+  /** SDD-0732: la automática no calculó porque falta CBM/peso. */
+  pendingMeasure?: boolean;
   onOpen: () => void;
 }) {
   const t = useT();
@@ -90,6 +93,10 @@ export function ReceiptRateCell({
             </Badge>
           )}
         </>
+      ) : pendingMeasure ? (
+        <Badge tone="warning" size="sm">
+          {t("warehouse_cn.rate.cell.pending_measure")}
+        </Badge>
       ) : (
         <Badge tone="danger" size="sm">
           {t("warehouse_cn.rate.cell.none")}

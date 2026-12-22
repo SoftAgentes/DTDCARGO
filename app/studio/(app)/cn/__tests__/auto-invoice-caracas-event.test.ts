@@ -11,6 +11,12 @@ vi.mock("@/lib/studio/expense-alerts-queries", () => ({
   findOrCreateConsolidationShipment: vi.fn(async () => ({ shipmentId: "container", code: "CONT-C1" })),
   ensureActiveAlert: vi.fn(async () => ({ created: false })), revertAlertIfShipmentEmpty: vi.fn(),
 }));
+const tarifaAuto = vi.hoisted(() => ({ fn: vi.fn(async (): Promise<{ estado: string; error?: string }> => ({ estado: "congelada" })) }));
+vi.mock("@/lib/studio/rate-snapshots/automatica", () => ({
+  congelarTarifaAutomaticaRecepcion: tarifaAuto.fn,
+  SERVICIO_RECEPCION: "puerta_a_puerta_DDP",
+  SERVICIO_CONSOLIDADO: "consolidado_lcl",
+}));
 import { changeReceiptStatusAction } from "../actions";
 
 type Row = Record<string, unknown>;
@@ -86,8 +92,43 @@ function setup(payload: Row, options: {
   io.client.mockResolvedValue(db); io.admin.mockReturnValue(db);
   return { rpc, events, writes, reads };
 }
-beforeEach(() => { vi.clearAllMocks(); io.denial.mockResolvedValue(null); io.post.mockResolvedValue({ ok: true }); });
+beforeEach(() => {
+  vi.clearAllMocks();
+  io.denial.mockResolvedValue(null);
+  io.post.mockResolvedValue({ ok: true });
+  tarifaAuto.fn.mockReset();
+  tarifaAuto.fn.mockResolvedValue({ estado: "congelada" });
+});
 const run = () => changeReceiptStatusAction("receipt", "consolidado", { destinationCity: "Caracas" });
+describe("SDD-0732 · tarifa automática al consolidar", () => {
+  it("al pasar a consolidado congela con el servicio consolidado LCL para esa recepción", async () => {
+    setup({ ...emitted, issued_at: "2026-10-20" });
+    expect(await run()).toEqual({ ok: true });
+    expect(tarifaAuto.fn).toHaveBeenCalledTimes(1);
+    expect(tarifaAuto.fn).toHaveBeenCalledWith(expect.anything(), "receipt", "consolidado_lcl");
+  });
+
+  it("actualiza el destino de la recepción ANTES de llamar la automática al consolidar", async () => {
+    const state = setup({ ...emitted, issued_at: "2026-10-20" });
+    let destinoVistoAlCongelar: unknown = null;
+    tarifaAuto.fn.mockImplementationOnce(async () => {
+      destinoVistoAlCongelar = state.writes.find((w) => w.status === "consolidado");
+      return { estado: "congelada" };
+    });
+    expect(await run()).toEqual({ ok: true });
+    expect(destinoVistoAlCongelar).toMatchObject({
+      status: "consolidado",
+      destination_city: "Caracas",
+    });
+  });
+
+  it("un error de tarifa automática no bloquea la consolidación", async () => {
+    setup({ ...emitted, issued_at: "2026-10-20" });
+    tarifaAuto.fn.mockResolvedValueOnce({ estado: "error", error: "fallo sintético" });
+    expect(await run()).toEqual({ ok: true });
+  });
+});
+
 describe("C1 · caller CN conserva el estado real de emisión", () => {
   it.each(["fecha presente inválida", "readback fallido"])("%s: evento emitida/asiento pendiente sin prefijo contradictorio", async kind => {
     const state=setup(kind === "fecha presente inválida" ? { ...emitted, issued_at: "2026-02-30" } : emitted, { readError: true });

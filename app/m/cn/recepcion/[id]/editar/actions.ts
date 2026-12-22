@@ -19,6 +19,10 @@ import {
   type CreateReceiptInput,
   type CreateReceiptState,
 } from "@/lib/studio/operario-types";
+import {
+  congelarTarifaAutomaticaRecepcion,
+  SERVICIO_RECEPCION,
+} from "@/lib/studio/rate-snapshots/automatica";
 
 export async function editReceiptAction(
   receiptId: string,
@@ -95,6 +99,24 @@ export async function editReceiptAction(
 
   if (error) {
     return { error: humanizeEditError(error.message) };
+  }
+
+  // SDD-0732: si la recepción tenía la tarifa pendiente de medida, corregir
+  // CBM/peso/destino puede congelarla (o reemplazar un fallback público). La
+  // RPC decide; best-effort, con fallback defensivo si la RPC no está disponible.
+  if (!input.is_orphan && input.client_markbox) {
+    try {
+      const auto = await congelarTarifaAutomaticaRecepcion(
+        admin,
+        receiptId,
+        SERVICIO_RECEPCION,
+      );
+      if (auto.estado === "error") {
+        console.error("[editReceiptAction] tarifa automática:", auto.error);
+      }
+    } catch (err) {
+      console.error("[editReceiptAction] tarifa automática falló:", err);
+    }
   }
 
   revalidatePath("/m/cn");

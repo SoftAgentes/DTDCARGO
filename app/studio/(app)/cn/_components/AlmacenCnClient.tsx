@@ -858,6 +858,13 @@ function ReceiptRow({
           disponible={tarifas.disponible}
           currentCbm={row.total_cbm != null ? Number(row.total_cbm) : null}
           receiptCode={row.receipt_code}
+          pendingMeasure={
+            !tarifas.porRecepcion[row.id] &&
+            !row.is_orphan &&
+            Boolean(row.client_markbox?.trim()) &&
+            (row.total_cbm == null || Number(row.total_cbm) <= 0 ||
+              row.total_weight_kg == null || Number(row.total_weight_kg) <= 0)
+          }
           onOpen={() => onOpenRate(row.id, row.receipt_code)}
         />
       ) : (

@@ -35,6 +35,21 @@ describe("ReceiptRateCell", () => {
     expect(onOpen).toHaveBeenCalledTimes(1);
   });
 
+  it("sin tarifa y pendiente de medida: muestra «Pendiente de medida», no «Sin tarifa»", () => {
+    render(
+      <ReceiptRateCell
+        snapshot={null}
+        disponible
+        currentCbm={null}
+        receiptCode="WR-1"
+        pendingMeasure
+        onOpen={() => {}}
+      />,
+    );
+    expect(screen.getByText("warehouse_cn.rate.cell.pending_measure")).toBeTruthy();
+    expect(screen.queryByText("warehouse_cn.rate.cell.none")).toBeNull();
+  });
+
   it("con tarifa: $/m³, a facturar y la fuente; sin aviso si el CBM no cambió", () => {
     render(<ReceiptRateCell snapshot={snapshot} disponible currentCbm={2} receiptCode="WR-1" onOpen={() => {}} />);
     expect(screen.getByText(/warehouse_cn\.rate\.cell\.per_cbm .*765,00/)).toBeTruthy();

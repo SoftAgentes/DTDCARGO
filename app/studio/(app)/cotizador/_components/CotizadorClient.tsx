@@ -20,6 +20,7 @@ import {
 } from "@/lib/studio/quote-types";
 import { SERVICE_LABELS } from "@/lib/studio/shipment-types";
 import type { QuoteFilters } from "@/lib/studio/quote-queries";
+import type { ReglaSobrepeso } from "@/lib/shared/sobrepeso";
 import { ActionMenu } from "@/app/studio/_components/ui/ActionMenu";
 import { Badge } from "@/app/studio/_components/ui/Badge";
 import { ConfirmDialog } from "@/app/studio/_components/ui/ConfirmDialog";
@@ -41,9 +42,11 @@ const QUOTE_ACTIONS_PAD = 46;
 export function CotizadorClient({
   quotes,
   filters,
+  regla,
 }: {
   quotes: Quote[];
   filters: QuoteFilters;
+  regla?: ReglaSobrepeso;
 }) {
   const router = useRouter();
   const params = useSearchParams();
@@ -252,7 +255,7 @@ export function CotizadorClient({
       )}
 
       {showCreate && (
-        <QuoteDrawer mode="create" onClose={() => setShowCreate(false)} />
+        <QuoteDrawer mode="create" onClose={() => setShowCreate(false)} regla={regla} />
       )}
 
       {/* SDD-0300 · Confirmación del borrado. El mensaje nombra el estimado y

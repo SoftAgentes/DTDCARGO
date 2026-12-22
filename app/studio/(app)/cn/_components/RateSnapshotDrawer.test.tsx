@@ -56,13 +56,14 @@ const snapshot = (per = 850, service: ShipmentService = DDP, receiptId = RID): R
   id: "snapshot", receipt_id: receiptId, shipment_id: null, client_id: "client", client_markbox: "DTD-0001",
   service, destination: "Valencia", source: "casa", rate_origin: null, rate_id: `rate-${service}`,
   price_book_id: "house", quote_id: null, discount_pct: null, per_cbm: per, min_charge: 0,
-  cbm: 2, weight_kg: null, included_kg_per_cbm: 500, amount_to_invoice: 2 * per, excess_weight_kg: 0,
+  cbm: 2, weight_kg: null, included_kg_per_cbm: 1000, amount_to_invoice: 2 * per, excess_weight_kg: 0,
   reason: null, frozen_at: "", frozen_by: null, superseded_at: null, superseded_by_id: null,
 });
 const drawerData = (per = 850, service: ShipmentService = DDP, receiptId = RID): RateDrawerData => ({
   ok: true, receiptCode: receiptId === RID ? "WR-1" : "WR-2", currentCbm: 2, live: null, history: [],
   propuesta: { kind: "tarifario", rateId: `rate-${service}`, origen: "casa", bookName: "Casa", service },
   preview: snapshot(per, service, receiptId), previewErrorKey: null, canElevate: true, canFreeze: true,
+  regla: { pesoIncluidoKg: 1000, recargoExcedenteKg: 2 },
   acceptedQuotes: [
     { id: Q1, quote_code: "EST-1", rate_per_cbm: 800, service: DDP },
     { id: Q2, quote_code: "EST-2", rate_per_cbm: 900, service: DDP },
@@ -387,5 +388,33 @@ describe("RateSnapshotDrawer · vigencia de la carga", () => {
     expect(screen.queryByText("warehouse_cn.rate.err.generic")).not.toBeInTheDocument();
     expect(screen.getByText("$1.800,00")).toBeInTheDocument();
     expect(submit()).toBeEnabled();
+  });
+});
+
+describe("RateSnapshotDrawer · regla única de sobrepeso (SDD-0732)", () => {
+  it("congela la propuesta con la regla configurada, sin selector de peso ni motivo, por la vía común", async () => {
+    await abrir();
+    expect(screen.queryByLabelText(K + "weight_rule")).toBeNull();
+    expect(screen.queryByLabelText(K + "reason")).toBeNull();
+    expect(screen.getByText(K + "kg_rule")).toBeInTheDocument();
+    expect(screen.getByText(K + "excess_charged")).toBeInTheDocument();
+    expect(submit()).toBeEnabled();
+    await act(async () => { fireEvent.click(submit()); });
+    expect(actions.freeze).toHaveBeenCalledWith(expect.objectContaining({ source: "tarifario" }));
+    expect(actions.freeze.mock.calls[0][0]).not.toHaveProperty("includedKgPerCbm");
+    expect(actions.elevated).not.toHaveBeenCalled();
+  });
+
+  it("el precio a mano sigue siendo vía elevada y exige motivo", async () => {
+    await abrir();
+    fireEvent.click(screen.getByRole("radio", { name: K + "mode_manual" }));
+    fireEvent.change(screen.getByLabelText(K + "per_cbm"), { target: { value: "900" } });
+    expect(submit()).toBeDisabled();
+    fireEvent.change(screen.getByLabelText(K + "reason"), { target: { value: MOTIVO } });
+    await debounce();
+    await act(async () => { fireEvent.click(submit()); });
+    expect(actions.elevated).toHaveBeenCalledWith(expect.objectContaining({
+      perCbm: 900, reason: MOTIVO,
+    }));
   });
 });

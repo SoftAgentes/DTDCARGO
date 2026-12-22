@@ -41,6 +41,11 @@ import {
   type WarehouseReceiptItemInput,
   type WarehouseReceiptStatus,
 } from "@/lib/studio/warehouse-cn-types";
+import {
+  congelarTarifaAutomaticaRecepcion,
+  SERVICIO_CONSOLIDADO,
+  SERVICIO_RECEPCION,
+} from "@/lib/studio/rate-snapshots/automatica";
 
 // ─────────────────────────────────────────────────────────────
 // FormData parsing
@@ -227,7 +232,7 @@ export async function createReceiptAction(
     };
   }
 
-  // Insertar event 'received' (best effort — no rollback si falla)
+  // Insertar event 'received' (best effort - no rollback si falla)
   await supabase.from("warehouse_receipt_events").insert({
     tenant_id: link.tenant_id,
     receipt_id: receipt.id,
@@ -299,6 +304,26 @@ export async function createReceiptAction(
     } catch {
       // best-effort: si el match falla, la recepción queda sin caja atada (no
       // auto-factura). NO rompe la creación de la recepción.
+    }
+  }
+
+  // SDD-0732: DESPUÉS de vincular la prealerta/OV, congelar la tarifa
+  // automáticamente con la regla configurada en Ajustes (estimado aceptado →
+  // cliente → precio público). La RPC lee prealertas.sales_order_id, así el
+  // estimado aceptado gana. Best-effort, con fallback defensivo si la RPC no
+  // está disponible; nunca rompe la recepción ya escrita.
+  if (!input!.is_orphan && input!.client_markbox) {
+    try {
+      const auto = await congelarTarifaAutomaticaRecepcion(
+        createAdminClient(),
+        receipt.id,
+        SERVICIO_RECEPCION,
+      );
+      if (auto.estado === "error") {
+        console.error("[cn] tarifa automática al recibir:", auto.error);
+      }
+    } catch (e) {
+      console.error("[cn] tarifa automática al recibir falló:", e);
     }
   }
 
@@ -536,6 +561,25 @@ export async function changeReceiptStatusAction(
 
   if (updateErr) {
     return { error: `No se pudo cambiar el estado: ${updateErr.message}` };
+  }
+
+  // SDD-0732: al consolidar, si la recepción aún no tiene tarifa, calcularla
+  // automáticamente con la configuración vigente (servicio consolidado LCL).
+  // No toca tarifas ya congeladas y tiene fallback defensivo si la RPC no está
+  // disponible.
+  if (isConsolidating) {
+    try {
+      const auto = await congelarTarifaAutomaticaRecepcion(
+        admin ?? createAdminClient(),
+        receiptId,
+        SERVICIO_CONSOLIDADO,
+      );
+      if (auto.estado === "error") {
+        console.error("[cn] tarifa automática al consolidar:", auto.error);
+      }
+    } catch (e) {
+      console.error("[cn] tarifa automática al consolidar falló:", e);
+    }
   }
 
   // Side-effects de alerta CN (best-effort).

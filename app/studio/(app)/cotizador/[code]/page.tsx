@@ -22,6 +22,7 @@ import {
 import { SERVICE_LABELS } from "@/lib/studio/shipment-types";
 import { Badge } from "@/app/studio/_components/ui/Badge";
 import { Aviso } from "@/app/studio/_components/ui/Aviso";
+import { getReglaSobrepeso } from "@/lib/studio/calculator-settings-queries";
 import { QuoteDetailClient } from "../_components/QuoteDetailClient";
 
 export const metadata = { title: "Detalle estimado" };
@@ -47,6 +48,7 @@ export default async function QuoteDetailPage({
   const quote = await getQuoteByCode(supabase, code);
   if (!quote) notFound();
 
+  const regla = await getReglaSobrepeso(supabase);
   const expired = isExpired(quote);
   const displayStatus = expired ? "expired" : quote.status;
 
@@ -74,7 +76,7 @@ export default async function QuoteDetailPage({
     <div style={{ maxWidth: 1100 }}>
       <Migas padre={{ etiqueta: "Estimados", href: "/studio/cotizador" }} actual={quote.quote_code} />
 
-      <QuoteDetailClient quote={quote} contactPhone={contactPhone} />
+      <QuoteDetailClient quote={quote} contactPhone={contactPhone} regla={regla} />
 
       {/* Header */}
       <div

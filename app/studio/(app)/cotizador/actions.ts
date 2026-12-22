@@ -35,6 +35,7 @@ import {
   linkEstimateToClient,
   suggestRateForQuote,
 } from "@/lib/studio/quote-queries";
+import { getReglaSobrepeso } from "@/lib/studio/calculator-settings-queries";
 import {
   clientIdByMarkbox,
   resolveRateForClient,
@@ -115,12 +116,15 @@ export async function createQuote(
   }
 
   // Recalcular total server-side (defensa: no confiamos del client)
+  const regla = await getReglaSobrepeso(supabase);
   const totals = calcQuoteTotal({
     service: input!.service,
     cbm: input!.cbm,
     ratePerCbm: input!.rate_per_cbm,
     flatRate: input!.flat_rate,
     packaging: input!.packaging,
+    weightKg: input!.weight_kg,
+    regla,
   });
 
   // SDD-0733 · next_estimate_code calcula max+1 sin lock entre llamadas. El
@@ -203,12 +207,15 @@ export async function updateQuote(
   const { input, fieldErrors } = validateQuoteInput(partial);
   if (fieldErrors) return { fieldErrors };
 
+  const regla = await getReglaSobrepeso(supabase);
   const totals = calcQuoteTotal({
     service: input!.service,
     cbm: input!.cbm,
     ratePerCbm: input!.rate_per_cbm,
     flatRate: input!.flat_rate,
     packaging: input!.packaging,
+    weightKg: input!.weight_kg,
+    regla,
   });
 
   const { error } = await supabase

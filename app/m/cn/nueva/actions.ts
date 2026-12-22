@@ -22,6 +22,10 @@ import { getCurrentOperario } from "@/lib/auth/operario-session";
 import { resolveClientNameByMarkbox } from "@/lib/studio/warehouse-cn-queries";
 import { vincularYAvisarRecepcionCn } from "@/lib/studio/notifications/aviso-recepcion-cn";
 import {
+  congelarTarifaAutomaticaRecepcion,
+  SERVICIO_RECEPCION,
+} from "@/lib/studio/rate-snapshots/automatica";
+import {
   validateCreateReceiptInput,
   type CreateReceiptInput,
   type CreateReceiptState,
@@ -128,6 +132,25 @@ export async function createReceiptFromOperarioAction(
       });
     } catch (err) {
       console.error("[createReceiptFromOperarioAction] aviso de recepción falló:", err);
+    }
+  }
+
+  // SDD-0732: DESPUÉS de vincular la compra/OV, congelar la tarifa automática
+  // con la configuración vigente (estimado aceptado → cliente → público). La
+  // RPC lee prealertas.sales_order_id. Best-effort, con fallback defensivo si
+  // la RPC no está disponible.
+  if (!input.is_orphan && row.receipt_id) {
+    try {
+      const auto = await congelarTarifaAutomaticaRecepcion(
+        admin,
+        row.receipt_id,
+        SERVICIO_RECEPCION,
+      );
+      if (auto.estado === "error") {
+        console.error("[createReceiptFromOperarioAction] tarifa automática:", auto.error);
+      }
+    } catch (err) {
+      console.error("[createReceiptFromOperarioAction] tarifa automática falló:", err);
     }
   }
 
