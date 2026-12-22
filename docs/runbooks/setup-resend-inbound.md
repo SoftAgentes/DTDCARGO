@@ -10,7 +10,7 @@ de **envío** ya verificado en Resend (ver `setup-resend.md`).
 
 > ⚠️ **Nota del 2026-10-19 · la web ya no corre en Vercel.** Desde el
 > 2026-10-16 la web corre en el servidor propio (VPS de Contabo) y se publicaba
-> sola con el vigilante (detenido desde el 2026-10-25: hoy la publica el Director a mano) ([`publicacion-automatica-web.md`](publicacion-automatica-web.md));
+> sola con el vigilante (encendido y verificado el 2026-12-22: un merge a `main` publica salvo congelado) ([`publicacion-automatica-web.md`](publicacion-automatica-web.md));
 > Vercel está en pausa. Donde abajo dice «Vercel (Production)», la variable va
 > en el `.env` del servidor (`/srv/dtd-cargo/.env`, con
 > `infra/ops/migrate/env-set.sh`) y se aplica recreando el contenedor `web`. Lo

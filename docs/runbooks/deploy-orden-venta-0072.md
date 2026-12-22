@@ -14,7 +14,7 @@ en `main` (local), falta el gatillo de prod.
 > Cloud (`xpfuzqombmjmxvprjgmi`) y Vercel publicaba `main`. Desde el corte del
 > 2026-10-14 (02:00Z) la base es el Supabase del servidor propio, y desde el
 > 2026-10-16 la web corre en ese servidor y se publicaba sola con el vigilante
-> (detenido desde el 2026-10-25: hoy la publica el Director a mano).
+> (encendido y verificado el 2026-12-22: un merge a `main` publica salvo congelado).
 > Hoy las migraciones se aplican con
 > [`aplicar-migraciones-prod.md`](aplicar-migraciones-prod.md) y la publicación
 > sigue [`publicacion-automatica-web.md`](publicacion-automatica-web.md). Cloud
