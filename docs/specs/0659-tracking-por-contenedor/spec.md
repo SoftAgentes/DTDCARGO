@@ -106,3 +106,34 @@ confidencialidad: interno
 1. ¿«Avisar a los clientes» del contenedor entra en esta pantalla o se queda en Naviera?
 2. En el consolidado parcial, ¿qué referencia da el proveedor tercero: BL, número de contenedor o ambas?
 3. ¿Los contenedores entregados se ven en «Todos» o solo por el buscador?
+
+## Enmienda 2026-12-21 — Rótulo del contenedor igual que en Embarques
+
+**Pedido de Sam (2026-12-21):** en `/studio/tracking` la tarjeta mostraba `DTD-CONSOL-0003`, una referencia vieja; debe llevar el mismo número que en Embarques (`FCL 65`, `DDP 64`). Dos contenedores en camino deben mostrar el rótulo de su embarque, no el código anterior.
+
+### Comportamiento
+
+- El nombre visible del contenedor en Tracking sale de la misma regla que Embarques (SDD-0643): número DTD leído de `consolidations.notes` («… contenedor DTD #64 …») y prefijo `FCL`, `DDP` o `Contenedor` según los servicios de los embarques enlazados (`tipoDeContenedor` / `prefijoDeContenedor`).
+- Si el contenedor no tiene número DTD en las notas, se conserva la referencia o el número ISO como antes; no se inventa un número.
+- La tarjeta de la lista, el encabezado del panel, el título y la etiqueta del mapa, el buscador y el rótulo de «Seguimiento manual» usan el mismo nombre visible.
+- El buscador también encuentra por el número DTD que aparece en las notas del contenedor (además de la referencia, el número ISO y el BL).
+- Sin cambios de datos, permisos ni migraciones. La privacidad del equipo de China (SDD-0531) se conserva: el nombre del contenedor no depende del nombre del cliente.
+
+### Allowlist exacta
+
+- `lib/studio/embarques-contenedores.ts` (firma de `nombreDeContenedor` y respaldo sin referencia)
+- `lib/studio/tracking-contenedores.ts`
+- `lib/studio/tracking-contenedores-queries.ts`
+- `app/studio/(app)/tracking/page.tsx`
+- `lib/studio/__tests__/tracking-contenedores.test.ts`
+- `lib/studio/__tests__/almacen-cn-contenedores.test.ts`
+- `app/studio/(app)/tracking/__tests__/tracking-por-contenedor.test.tsx`
+- `docs/specs/0659-tracking-por-contenedor/spec.md`
+- `.agents/handoffs/tracking-rotulo-contenedor-1221.md`
+
+### Criterios de aceptación
+
+1. Dos contenedores con notas `contenedor DTD #65 · FCL` y `contenedor DTD #64 · DDP` muestran `FCL 65` y `DDP 64` en la lista, el panel, el mapa, el buscador y el plan de seguimiento.
+2. Un contenedor sin número DTD sigue mostrando su referencia o su número ISO.
+3. Buscar `65` encuentra el contenedor con rótulo `FCL 65`.
+4. Las pruebas focales de tracking, Embarques y Almacén China pasan; `pnpm verify` se reporta con su resultado real.

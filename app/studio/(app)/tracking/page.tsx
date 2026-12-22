@@ -59,7 +59,9 @@ import {
   armarContenedor,
   contarPorFiltro,
   esFiltroTracking,
+  etiquetaCortaDelMapa,
   fechasPorEstado,
+  filasDeTipoDeContenedor,
   filtroPorDefecto,
   hitosDelContenedor,
   idDeUrl,
@@ -76,6 +78,7 @@ import {
   leerContenedoresDeTracking,
   leerEnviosPorIds,
   leerItinerarios,
+  leerItemsDeContenedores,
   leerRastreos,
 } from "@/lib/studio/tracking-contenedores-queries";
 import { listTrackingPlans } from "@/lib/studio/tracking-manual-queries";
@@ -98,13 +101,6 @@ type ActiveRow = {
 
 const texto = (v: string | string[] | undefined): string | null =>
   typeof v === "string" && v.length > 0 ? v : null;
-
-/** Etiqueta corta para el punto del mapa: el número final de la referencia. */
-function etiquetaCorta(c: ContenedorVista): string {
-  const m = /(\d+)\s*$/.exec(c.ref ?? "");
-  if (m) return String(Number(m[1]));
-  return c.nombre.slice(0, 8);
-}
 
 export default async function TrackingPage({
   searchParams,
@@ -157,7 +153,13 @@ export default async function TrackingPage({
   const envios = new Map<string, EnvioDelItem>(
     active.map((s) => [
       s.id,
-      { id: s.id, code: s.code, status: s.status, destination: s.destination },
+      {
+        id: s.id,
+        code: s.code,
+        status: s.status,
+        destination: s.destination,
+        service: s.shipment_service,
+      },
     ]),
   );
   const otros = await leerEnviosPorIds(
@@ -193,6 +195,7 @@ export default async function TrackingPage({
     }
   }
   const sinContenedor = active.filter((s) => !contenedorDelEnvio.has(s.id));
+  const nombrePorContenedor = new Map(vistas.map((v) => [v.id, v.nombre]));
   const vivas = vistas.filter((v) => v.grupo !== "entregado");
   const conteos = contarPorFiltro(vivas, sinContenedor.length);
 
@@ -206,6 +209,30 @@ export default async function TrackingPage({
       hallados.map((i) => i.shipment_id),
     );
     const contenedorPorId = new Map(hallazgo.contenedores.map((c) => [c.id, c]));
+    // Los contenedores que no están entre los cargados en pantalla (por
+    // ejemplo, uno viejo ya entregado) igual necesitan su rótulo DDP/FCL:
+    // se leen sus ítems y servicios como en Embarques.
+    const contenedoresSinVista = hallazgo.contenedores.filter(
+      (c) => !nombrePorContenedor.has(c.id),
+    );
+    if (contenedoresSinVista.length > 0) {
+      const itemsExtra = await leerItemsDeContenedores(
+        supabase,
+        contenedoresSinVista.map((c) => c.id),
+      );
+      const enviosExtra = await leerEnviosPorIds(
+        supabase,
+        itemsExtra.map((i) => i.shipment_id),
+      );
+      const enviosPorId = new Map([...enviosHallados, ...enviosExtra]);
+      for (const c of contenedoresSinVista) {
+        const filas = filasDeTipoDeContenedor(
+          itemsExtra.filter((i) => i.consolidation_id === c.id),
+          enviosPorId,
+        );
+        nombrePorContenedor.set(c.id, nombreDelContenedor(c, filas));
+      }
+    }
     const aguja = q.toLowerCase();
     resultados = {
       q,
@@ -218,7 +245,7 @@ export default async function TrackingPage({
             client_markbox: i.client_markbox,
             client_name: i.client_name,
             contenedorId: c.id,
-            contenedorNombre: nombreDelContenedor(c),
+            contenedorNombre: nombrePorContenedor.get(c.id) ?? nombreDelContenedor(c),
             estadoLabel: envio ? STATUS_LABELS[envio.status] : containerStatusLabel(c.status),
             shipmentId: i.shipment_id,
             pieces: i.pieces,
@@ -232,7 +259,7 @@ export default async function TrackingPage({
         .filter((c) => hallazgo.directos.has(c.id))
         .map((c) => ({
           id: c.id,
-          nombre: nombreDelContenedor(c),
+          nombre: nombrePorContenedor.get(c.id) ?? nombreDelContenedor(c),
           estadoLabel: containerStatusLabel(c.status),
           containerNo: c.container_no,
           bl: hallazgo.directos.get(c.id)?.bl ?? null,
@@ -381,7 +408,7 @@ export default async function TrackingPage({
     const enMapa = vivas.some((v) => v.id === elegido!.id) ? vivas : [...vivas, elegido];
     const marcadores: MarcadorDelMapa[] = enMapa.map((v) => ({
       id: v.id,
-      etiqueta: etiquetaCorta(v),
+      etiqueta: etiquetaCortaDelMapa(v),
       titulo: `Contenedor ${v.nombre}: ${v.estadoLabel}`,
       ...ubicarEnMapa(v.grupo, v.posicion),
       activo: v.id === elegido!.id,
@@ -401,7 +428,7 @@ export default async function TrackingPage({
         />
         <TrackingPlanCard
           consolidationId={elegido.id}
-          consolidationRef={elegido.ref}
+          consolidationRef={elegido.nombre}
           initialPlan={planesDeSeguimiento[elegido.id] ?? null}
         />
       </>

@@ -28,6 +28,20 @@
       "fecha": "2026-12-22",
       "cambios": [
         {
+          "titulo": "Rótulo del contenedor en Tracking",
+          "descripcion": "En Tracking el contenedor ahora muestra el mismo rótulo que en Embarques (por ejemplo FCL 65 o DDP 64) en la tarjeta, el mapa y el detalle.",
+          "tipo": "mejora",
+          "modulo": "Tracking",
+          "enlace": "/studio/tracking",
+          "pr": "https://github.com/SoftAgentes/DTDCARGO/pull/936"
+        }
+      ]
+    },
+    {
+      "version": "2026.12.22.3",
+      "fecha": "2026-12-22",
+      "cambios": [
+        {
           "titulo": "Módulo Reportes Fase 1: P&L por contenedor y Aging CxC/CxP",
           "descripcion": "Nueva categoría Módulo Reportes con P&L por contenedor (ingresos sin IVA, costos sin doble conteo y gasto externo mensual aparte) y Aging CxC/CxP por tramos con drill-down a documento, asiento y origen, filtros por período, cliente, contenedor y moneda, y exportación CSV/PDF.",
           "tipo": "nueva-funcionalidad",

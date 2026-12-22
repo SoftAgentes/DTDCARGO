@@ -213,10 +213,10 @@ solo lo vinculado por embarque.
 | `app/studio/(app)/reportes/aging/pdf/route.ts` | PDF del aging con RBAC/access explícito y RLS |
 | `app/studio/(app)/reportes/aging/pdf/__tests__/route.test.ts` | prueba 403 de granted no-accounting y PDF permitido |
 | `app/studio/(app)/reportes/asiento/[id]/page.tsx` | detalle del asiento contable del drill-down |
-| `docs/actualizaciones/2026-12-22.json` | versión diaria `2026.12.22.2` (entrada visible de Reportes, PR #934) |
-| `lib/studio/actualizaciones/__tests__/actualizaciones.test.ts` | expectation del segundo versión del día 2026-12-22 |
-| `app/studio/_components/wiring/__tests__/UltimasActualizaciones.test.tsx` | expectation de dos versiones del día con datos reales |
-| `app/studio/_components/wiring/__tests__/UltimasActualizaciones.menu.test.tsx` | localizador por fila real del cambio con dos versiones en el día (sin ambigüedad) |
+| `docs/actualizaciones/2026-12-22.json` | versión diaria `2026.12.22.3` (entrada visible de Reportes, PR #934; `.1` de #933 y `.2` de Tracking #936 se conservan) |
+| `lib/studio/actualizaciones/__tests__/actualizaciones.test.ts` | expectation de las tres versiones del día 2026-12-22 (`.3`, `.2`, `.1`) |
+| `app/studio/_components/wiring/__tests__/UltimasActualizaciones.test.tsx` | expectation de tres versiones del día con datos reales, versión por fila de cada cambio |
+| `app/studio/_components/wiring/__tests__/UltimasActualizaciones.menu.test.tsx` | localizador por fila real de cada cambio con tres versiones en el día (sin ambigüedad) |
 | `docs/specs/0736-modulo-reportes-fase1/spec.md` | esta spec |
 | `docs/specs/README.md` | índice regenerado con `pnpm docs:index` |
 | `.agents/handoffs/task_70c65a68882c.md` | handoff de la tarea |

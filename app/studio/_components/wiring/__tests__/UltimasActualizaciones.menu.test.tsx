@@ -110,7 +110,12 @@ describe("menú del usuario · Últimas actualizaciones", () => {
       .getByText("Módulo Reportes Fase 1: P&L por contenedor y Aging CxC/CxP")
       .closest("li");
     expect(cambioReportes).not.toBeNull();
-    expect(within(cambioReportes!).getByText("v2026.12.22.2")).toBeTruthy();
+    expect(within(cambioReportes!).getByText("v2026.12.22.3")).toBeTruthy();
+    const cambioTracking = within(panel)
+      .getByText("Rótulo del contenedor en Tracking")
+      .closest("li");
+    expect(cambioTracking).not.toBeNull();
+    expect(within(cambioTracking!).getByText("v2026.12.22.2")).toBeTruthy();
     const cambioPerfil = within(panel)
       .getByText("Últimas actualizaciones en tu perfil")
       .closest("li");
