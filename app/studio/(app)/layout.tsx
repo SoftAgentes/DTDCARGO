@@ -23,11 +23,12 @@ import { resolveLocale } from "@/lib/i18n/resolve-server";
 import { LocaleProvider } from "@/lib/i18n";
 import { StudioSidebar } from "./_components/StudioSidebar";
 import { StudioTopbar } from "./_components/StudioTopbar";
-import { ROLE_LABELS, type StudioUserRole, type WarehouseScope } from "@/lib/studio/user-types";
+import { ROLE_LABELS } from "@/lib/studio/user-types";
 import { AparienciaUsuario } from "../_components/AparienciaUsuario";
 import { aparienciaDeMetadata } from "../_components/apariencia-usuario";
-import { getRoleModuleOverrides } from "@/lib/studio/role-module-overrides-queries";
-import { getMyModuleGrants } from "@/lib/studio/user-module-grants-queries";
+import { getStudioAccess } from "@/lib/studio/rbac-guard";
+import { accionesRapidasDisponibles } from "@/lib/studio/acciones-rapidas/acceso";
+import { leerPreferenciasAccionesRapidas } from "@/lib/studio/acciones-rapidas/preferencias";
 import { WiringProvider } from "../_components/wiring/WiringProvider";
 import { ToastProvider } from "../_components/ui/ToastProvider";
 import { BugFABButton } from "../_components/bug-reporter/BugFABButton";
@@ -36,6 +37,7 @@ import { Suspense } from "react";
 import { DeniedToast } from "./_components/DeniedToast";
 import { GuiaStudio } from "../_components/guia/GuiaStudio";
 import { leerEstadoGuia } from "@/lib/studio/guia/estado-queries";
+import { leerActualizaciones } from "@/lib/studio/actualizaciones/registro";
 
 export default async function StudioAppLayout({
   children,
@@ -104,17 +106,15 @@ export default async function StudioAppLayout({
     redirect(portalClientId ? "/portal" : "/");
   }
 
-  // Rol del user — el sidebar lo usa para esconder los módulos que el rol no
-  // puede ver (matriz ROLE_MODULE_ACCESS, SDD-0085). El gate real de seguridad
-  // está en cada page.tsx (requireModuleView); esto solo evita mostrar un link
-  // que daría redirect. `null` = sin membership (fail-closed en el sidebar).
-  const role = (tenantLink?.role ?? null) as StudioUserRole | null;
-  // Scope de almacén (SDD-0139): el sidebar esconde los módulos del lado que
-  // el usuario no tiene asignado (cn/cola-qr/etiquetas vs ve).
-  const warehouseScope: WarehouseScope =
-    tenantLink?.warehouse_scope === "cn" || tenantLink?.warehouse_scope === "ve"
-      ? tenantLink.warehouse_scope
-      : "all";
+  // Rol, scope, overrides y grants salen de la MISMA resolución que usan los
+  // gates server-side (`getStudioAccess`, SDD-0498/SDD-0622). El sidebar y el
+  // menú de acciones rápidas (SDD-0735) sólo esconden/ofertan lo que el rol
+  // real permite; el gate duro sigue en cada page/action.
+  const acceso = await getStudioAccess(supabase);
+  const role = acceso.role;
+  const warehouseScope = acceso.warehouseScope;
+  const roleModuleOverrides = acceso.overrides;
+  const myModuleGrants = acceso.grants;
 
   // Resolver locale activo. El override URL `?lang=` se aplica client-side
   // en LocaleProvider.
@@ -137,6 +137,8 @@ export default async function StudioAppLayout({
     telegramChatId: profile?.telegram_chat_id ?? null,
     telegramUsername: profile?.telegram_username ?? null,
     telegramBotUsername: process.env.NEXT_PUBLIC_TELEGRAM_BOT_USERNAME ?? null,
+    // SDD-0738: versiones diarias del repo, ya agrupadas por día y tipo.
+    actualizaciones: leerActualizaciones(),
   };
 
   // Feature flags del tenant (Tier 1.2). El sidebar los usa para esconder
@@ -148,8 +150,6 @@ export default async function StudioAppLayout({
     featureFlags,
     expenseAlertCount,
     initialNotifications,
-    roleModuleOverrides,
-    myModuleGrants,
     bandejaNoLeidas,
     estadoGuia,
   ] = await Promise.all([
@@ -160,12 +160,6 @@ export default async function StudioAppLayout({
     listNotificationsForUser(supabase, user.id, { limit: 20 }).catch(
       () => [] as BugNotification[],
     ),
-    // Matriz editable (SDD-0252, migr 0357): sólo importa para no-admin — el
-    // sidebar sólo ESCONDE módulos (UX), el gate real es requireModuleView.
-    role && role !== "admin" ? getRoleModuleOverrides(supabase) : Promise.resolve({}),
-    // Accesos adicionales de la persona (SDD-0622, migr 0538): el sidebar muestra
-    // también los módulos que solo tiene por extra. Mismo carácter: solo UX.
-    role && role !== "admin" ? getMyModuleGrants(supabase, user.id) : Promise.resolve({}),
     // Badge de la Bandeja de Chatwoot (SDD-0585, E2-D21). RLS scopea al tenant;
     // el sidebar solo lo pinta si el item se ve. Best-effort.
     tenantLink?.tenant_id
@@ -175,6 +169,14 @@ export default async function StudioAppLayout({
     // devuelve null y la guía sigue como en 9.2.
     leerEstadoGuia(supabase, user.id),
   ]);
+
+  // SDD-0735: acciones rápidas y favoritos filtrados en servidor por rol,
+  // overrides, grants, scope y feature flags. Las preferencias guardadas sólo
+  // ordenan/eligen dentro de lo disponible; nunca conceden acceso.
+  const accionesRapidas = {
+    ...accionesRapidasDisponibles(acceso, featureFlags),
+    preferenciasIniciales: leerPreferenciasAccionesRapidas(user.user_metadata),
+  };
 
   return (
     <LocaleProvider locale={locale} region={region}>
@@ -216,6 +218,7 @@ export default async function StudioAppLayout({
                 roleLabel={role ? (ROLE_LABELS[role] ?? null) : null}
                 userId={user.id}
                 initialNotifications={initialNotifications}
+                accionesRapidas={accionesRapidas}
               />
               {/* El tope de ancho vive en `.studio-content` (studio.css) para que una
                   pantalla que lo pide (SDD-0648: Embudos del CRM) use todo el ancho. */}

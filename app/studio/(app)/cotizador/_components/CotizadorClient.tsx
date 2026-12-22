@@ -51,7 +51,17 @@ export function CotizadorClient({
   const router = useRouter();
   const params = useSearchParams();
   const [isPending, startTransition] = useTransition();
-  const [showCreate, setShowCreate] = useState(false);
+  // SDD-0735: `?nuevo=1` (deep link del menú +) abre el alta existente.
+  const [showCreate, setShowCreate] = useState(() => params.get("nuevo") === "1");
+  const cerrarCrear = () => {
+    setShowCreate(false);
+    if (params.get("nuevo")) {
+      const s = new URLSearchParams(params.toString());
+      s.delete("nuevo");
+      const qs = s.toString();
+      router.replace(qs ? `/studio/cotizador?${qs}` : "/studio/cotizador");
+    }
+  };
   const toast = useToast();
   /** SDD-0300 · el estimado que el usuario pidió eliminar (null = sin diálogo). */
   const [porEliminar, setPorEliminar] = useState<Quote | null>(null);
@@ -70,6 +80,7 @@ export function CotizadorClient({
     setFiltersKey(paramsKey);
     setQ(params.get("q") ?? "");
     setStatus(params.get("status") ?? "");
+    if (params.get("nuevo") === "1") setShowCreate(true);
   }
   const source = params.get("source") ?? "";
 
@@ -255,7 +266,7 @@ export function CotizadorClient({
       )}
 
       {showCreate && (
-        <QuoteDrawer mode="create" onClose={() => setShowCreate(false)} regla={regla} />
+        <QuoteDrawer mode="create" onClose={cerrarCrear} regla={regla} />
       )}
 
       {/* SDD-0300 · Confirmación del borrado. El mensaje nombra el estimado y

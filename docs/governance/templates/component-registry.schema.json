@@ -270,7 +270,7 @@
       "format": "date"
     },
     "evidenceState": {
-      "enum": ["verified", "not-applicable"]
+      "enum": ["verified", "not-applicable", "pending"]
     },
     "policyRef": {
       "type": "object",

@@ -126,6 +126,7 @@ export const chrome = {
   "chrome.notifications.unread_aria": "{count} sin leer",
   "chrome.topbar.user_menu": "Menú de usuario",
   "chrome.topbar.menu_profile": "Mi perfil",
+  "chrome.topbar.menu_updates": "Últimas actualizaciones",
   "chrome.topbar.menu_password": "Cambiar contraseña",
   "chrome.topbar.menu_shortcuts": "Atajos de teclado",
   "chrome.topbar.menu_preferences": "Preferencias",

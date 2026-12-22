@@ -34,6 +34,8 @@ const FUENTES = [
   resolve(ROOT, "app", "studio", "(app)", "dashboard"),
   resolve(ROOT, "lib", "studio", "dashboard"),
   resolve(ROOT, "lib", "studio", "dashboard-queries.ts"),
+  // SDD-0735: el widget de acciones rápidas toma sus hrefs del catálogo compartido.
+  resolve(ROOT, "lib", "studio", "acciones-rapidas"),
 ];
 
 /** Marca de un segmento con `${…}`: sólo casa con un segmento dinámico. */
@@ -120,10 +122,15 @@ describe("SDD-0542 · enlaces internos del Dashboard", () => {
     for (const conocido of [
       "/studio/cobranzas",
       "/studio/tracking",
-      "/studio/naviera",
+      "/studio/naviera?nuevo=1",
       "/studio/calendario",
-      "/studio/cotizador",
-      "/studio/tracking/nuevo",
+      "/studio/cotizador?nuevo=1",
+      "/studio/gastos?nuevo=1",
+      "/studio/tesoreria",
+      "/studio/facturacion?nuevo=1",
+      "/studio/clientes?nuevo=1",
+      "/studio/cn?view=create",
+      "/studio/reportes/embarques-sin-facturar",
       "/studio/nomina",
       `/studio/tracking/\${s.id}`,
     ]) {
