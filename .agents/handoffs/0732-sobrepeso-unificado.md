@@ -1,6 +1,6 @@
 # Handoff · SDD-0732 · Regla de sobrepeso configurable y automatización
 
-- **Task ID actual:** task_a1482b9a72d9 (ronda de configuración y automatización; antes task_b8bacd10f84f y task_fbdb04e93ac0)
+- **Task ID actual:** task_8d6ec9169799 (ronda de nota en calculadora y enganche Portal SDD-0734; antes task_a1482b9a72d9, task_b8bacd10f84f y task_fbdb04e93ac0)
 - **Orca session:** orca_session_id:141f760a-1c93-457c-9e1d-7703383a972c
 - **Coordinador:** orca_session_id:5eb61b68-2f63-45bd-800e-2a7baa388680
 - **Owner del worktree:** orca_141f760a-1c93-457c-9e1d-7703383a972c
@@ -20,6 +20,8 @@ Regla de sobrepeso configurable en `calculator_settings` (Ajustes > Calculadora 
 - **Automatización:** `app/studio/(app)/cn/actions.ts` (recepción y consolidación), `app/m/cn/nueva/actions.ts` y `app/m/cn/recibir/actions.ts` llaman `congelarTarifaAutomaticaRecepcion` best-effort. Tolera la 0602 ausente (`no_disponible`) sin bloquear recepción/consolidación. La consolidación usa servicio `consolidado_lcl`; la recepción, `puerta_a_puerta_DDP`.
 - **Propuesta manual:** `proponerTarifa` usa estimado aceptado → tarifa propia/pactada/descuento del cliente → precio público DDP/consolidado; la casa ya no compite contra el público. La fuente `publico` es congelable por la vía común.
 - **Copy público:** `public/guias/comprar-en-alibaba.html` y su prueba quedaron en 1.000 kg/CBM y $2/kg extra (de la ronda anterior).
+- **Nota en Ajustes:** `ParametrosPanel.tsx` muestra en «Modelo de peso» la nota «Afecta a todo el sistema» (calculadora, estimados, recepción en China y consolidados; solo montos nuevos, no históricos ni congelados), con prueba de texto en `ParametrosPanel.test.tsx`.
+- **Reutilización para SDD-0734 (Portal del cliente):** no se implementó el Portal; quedó documentado el enganche en la spec de 0732 (leer `shipment_rate_snapshots.amount_to_invoice` viva, o reutilizar `congelarTarifaAutomaticaRecepcion` / `leerEstimadosDeEmbarques` / `getReglaSobrepeso` + `recargoExcesoUsd`). La consolidación manual de recepciones (`changeReceiptStatusAction` → `consolidado_lcl`) y la recepción manual de Studio/PWA están cubiertas por la misma automática.
 
 ## Validación real
 
@@ -28,6 +30,7 @@ Regla de sobrepeso configurable en `calculator_settings` (Ajustes > Calculadora 
 | PGlite `lib/studio/__tests__/sobrepeso-unificado.migration.test.ts` | **PASÓ** | 2/2: config default 1000/2 y editada 800/3; recepción automática cliente vs público; fallback público sin destino; consolidado `consolidado_lcl`; idempotencia; filas viejas y contenedores 59/64 intactos; ACL service_role; guardián; doble aplicación aborta; control rojo sin 0496 |
 | Focales de tarifa, estimados, Cotizador, CN y móvil | **PASÓ** | 28 archivos, 258/258 pruebas (incluye copy de guía 14/14, propuesta cliente vs público, acciones y cajón) |
 | Regresión focal amplia (`rate-snapshots`, 0496 PGlite, cotizador, estimador de importación, calculadora) | **PASÓ** | 18 archivos, 315/315 pruebas |
+| Focales tras la nota de Ajustes (`ParametrosPanel`, CN, móvil y PGlite) | **PASÓ** | 19 archivos, 176/176 pruebas |
 | ESLint de archivos tocados | **PASÓ** | `pnpm exec eslint ... --max-warnings=0` sin errores |
 | `pnpm typecheck` | **PASÓ** | `tsc --noEmit` sin errores sobre el estado final |
 | `pnpm docs:index` / `pnpm docs:check` | **PASÓ** | índice sincronizado con 713 specs |
@@ -41,6 +44,7 @@ Regla de sobrepeso configurable en `calculator_settings` (Ajustes > Calculadora 
 
 - Revisión independiente del Director y OK nominal de Sam para aplicar la 0602; la 0602 no se aplicó.
 - Verificación en CI de la PR #927 tras el push.
+- SDD-0734 (Portal del cliente con precios al recibir en China) queda encadenada y fuera de esta PR; el enganche está documentado en la spec 0732.
 
 ## Observaciones residuales (documentadas, sin cambio de código)
 

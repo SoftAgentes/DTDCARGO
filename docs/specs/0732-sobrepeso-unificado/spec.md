@@ -54,7 +54,8 @@ amount        = max(round(cbm × per_cbm, 2) + round(exceso_kg × precio_kg, 2),
    - `lib/shared/sobrepeso.ts`: helpers puros `excesoPesoKg` y `recargoExcesoUsd` que reciben la regla; sin umbrales escritos a fuego.
    - `lib/studio/calculator-settings-queries.ts`: `getReglaSobrepeso` lee `calculator_settings` (fallback a defaults de configuración); la usan el cajón de tarifa, Cotizador, sus acciones y el estimado.
    - `app/studio/(app)/cn/rate-snapshot-actions.ts`, `RateSnapshotDrawer.tsx`: muestran la regla configurada; sin selector de peso; la propuesta automática ahora es estimado → tarifa del cliente → **precio público** (no casa); `source publico` congelable por la vía común.
-   - `app/studio/(app)/cn/actions.ts` (recepción de Studio), `app/m/cn/nueva/actions.ts` y `app/m/cn/recibir/actions.ts` (recepción móvil): tras crear la recepción llaman best-effort a `congelarTarifaAutomaticaRecepcion` (servicio DDP). `changeReceiptStatusAction` al consolidar llama la misma automática con servicio `consolidado_lcl` si aún no hay tarifa viva. Tolera la ausencia de la 0602 (`no_disponible`) sin bloquear la recepción/consolidación.
+   - `app/studio/(app)/cn/actions.ts` (recepción de Studio), `app/m/cn/nueva/actions.ts` y `app/m/cn/recibir/actions.ts` (recepción móvil): tras crear la recepción llaman best-effort a `congelarTarifaAutomaticaRecepcion` (servicio DDP). `changeReceiptStatusAction` al consolidar manualmente una recepción llama la misma automática con servicio `consolidado_lcl` si aún no hay tarifa viva. Tolera la ausencia de la 0602 (`no_disponible`) sin bloquear la recepción/consolidación. Los contenedores manuales de Naviera (`createConsolidation`/`assignLooseCargo`) siguen sin tarifa por recepción; el estimado de sus embarques usa `leerEstimadosDeEmbarques` (SDD-0729) con la misma configuración.
+   - `app/studio/(app)/admin/_components/calculator/ParametrosPanel.tsx`: nota visible en "Modelo de peso" que advierte que la configuración afecta a todo el sistema (calculadora, estimados, recepción en China y consolidados) y que editar ahí solo cambia montos nuevos, no históricos ni tarifas ya congeladas, con prueba de texto.
    - `lib/studio/rate-snapshots/automatica.ts`: invocación de la RPC automática con `service_role` y manejo de migración ausente.
    - `lib/studio/quote-types.ts` y llamadores del Cotizador (`page.tsx`, `[code]/page.tsx`, `CotizadorClient`, `QuoteDetailClient`, `QuoteDrawer`, `actions.ts`) pasan la regla configurada a `calcQuoteTotal`.
    - Textos `es-VE` y `zh-CN` con la regla parametrizada y fuente `publico`.
@@ -73,6 +74,15 @@ amount        = max(round(cbm × per_cbm, 2) + round(exceso_kg × precio_kg, 2),
 - **Borradores viejos con exceso:** conservan su `total_usd` hasta que se editan. Al editarlos, `calcQuoteTotal` recalcula con la regla configurada vigente y el total puede cambiar si el peso excede el umbral. No se migran ni recalculan borradores existentes.
 - **`calculator_settings` existentes:** la 0602 solo cambia defaults para tenants nuevos; no normaliza filas creadas. Las filas existentes ahora se leen como configuración vigente (producción está en 1.000/$2); un tenant con otro valor lo conserva hasta editarlo en Ajustes.
 - **`min_charge` en `quote-types`:** `calcQuoteTotal` no aplica el mínimo de tarifa; es preexistente y al congelar desde un estimado la RPC lo toma de `rate_used_id`.
+
+## Enganche para SDD-0734 · Portal del cliente (precios al recibir en China)
+
+El cálculo queda reutilizable para la tarea encadenada SDD-0734 (no se desarrolla en esta SDD):
+
+- **Fuente de verdad:** la recepción en China congela su tarifa automáticamente con `congelar_tarifa_recepcion_automatica` (0602) y guarda el monto en `shipment_rate_snapshots.amount_to_invoice` con `included_kg_per_cbm` y el precio configurado aplicados. El Portal puede leer la fila viva por recepción (con la misma selección de columnas de `RATE_SNAPSHOT_COLUMNS` y un filtro de tenant/cliente del Portal) y mostrar ese monto; no debe recalcularlo ni cambiar al editar Ajustes.
+- **Reutilización en servidor:** `congelarTarifaAutomaticaRecepcion(admin, receiptId, service)` en `lib/studio/rate-snapshots/automatica.ts` (service_role) ejecuta la misma resolución estimado → tarifa del cliente → precio público y la misma regla de `calculator_settings`. Para una recepción sin tarifa viva, el Portal puede invocarla antes de leer; si la 0602 no está aplicada devuelve `no_disponible` sin romper.
+- **Cálculo sin congelar:** para vistas de solo lectura o consolidadas manuales, `estimarPrecioConTarifa`/`leerEstimadosDeEmbarques` (`lib/studio/embarques-precio-estimado.ts`, SDD-0729) ya usa tarifa del cliente primero, precio público como fallback y `calcularEnvioLCL` con `getPublicCalculatorConfig` (misma regla configurable). La regla pura en TS está en `getReglaSobrepeso` + `excesoPesoKg`/`recargoExcesoUsd`.
+- **Límite:** 0734 decide la superficie y permisos del Portal; esta SDD solo deja la RPC, el hook automático, la fuente `shipment_rate_snapshots` y los helpers listos para reutilizar.
 
 ## Copy público de la guía de Alibaba
 
@@ -95,6 +105,8 @@ amount        = max(round(cbm × per_cbm, 2) + round(exceso_kg × precio_kg, 2),
 | `app/studio/(app)/cn/_components/RateSnapshotDrawer.tsx` | muestra la regla configurada |
 | `app/studio/(app)/cn/actions.ts` | recepción y consolidado automáticos |
 | `app/m/cn/nueva/actions.ts`, `app/m/cn/recibir/actions.ts` | recepción móvil automática |
+| `app/studio/(app)/admin/_components/calculator/ParametrosPanel.tsx` | nota visible de impacto de la configuración |
+| `app/studio/(app)/admin/_components/calculator/__tests__/ParametrosPanel.test.tsx` | prueba de texto de la nota |
 | `app/studio/(app)/cotizador/page.tsx`, `[code]/page.tsx`, `actions.ts`, `_components/CotizadorClient.tsx`, `QuoteDetailClient.tsx`, `QuoteDrawer.tsx` | regla configurada en Estimados |
 | `lib/i18n/es-VE/warehouse.ts`, `lib/i18n/zh-CN/warehouse.ts` | copy parametrizado, fuente público y errores |
 | `lib/studio/rbac.ts` | comentario de capability |
@@ -134,4 +146,4 @@ amount        = max(round(cbm × per_cbm, 2) + round(exceso_kg × precio_kg, 2),
 
 ## Validación
 
-Focal en PGlite (config default/editada, recepción y consolidado automáticos, cliente vs público, filas viejas y 59/64 intactos, ACL y guardián), 28 archivos / 258 pruebas focales, 18 archivos / 315 pruebas de regresión focal, ESLint de lo tocado, `pnpm typecheck`, `pnpm docs:check` (713 specs), `pnpm sdd:check` (713 specs · 576 migraciones), `pending-migration-symbols` (0 ROJO · 1 AMARILLO declarado) y `migrations-lock` (23/23): **PASÓ**. No se ejecutaron `pnpm verify`, build ni e2e completos por instrucción de la tarea. Evidencia y límites en `.agents/handoffs/0732-sobrepeso-unificado.md`.
+Focal en PGlite (config default/editada, recepción y consolidado automáticos, cliente vs público, filas viejas y 59/64 intactos, ACL y guardián), 28 archivos / 258 pruebas focales, 19 archivos / 176 pruebas focales tras la nota de Ajustes (incluida `ParametrosPanel.test.tsx`), 18 archivos / 315 pruebas de regresión focal, ESLint de lo tocado, `pnpm typecheck`, `pnpm docs:check` (713 specs), `pnpm sdd:check` (713 specs · 576 migraciones), `pending-migration-symbols` (0 ROJO · 1 AMARILLO declarado) y `migrations-lock` (23/23): **PASÓ**. No se ejecutaron `pnpm verify`, build ni e2e completos por instrucción de la tarea. Evidencia y límites en `.agents/handoffs/0732-sobrepeso-unificado.md`.
