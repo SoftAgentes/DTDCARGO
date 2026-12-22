@@ -97,6 +97,14 @@ describe("nombreDeContenedor", () => {
     expect(nombreDeContenedor(cont({ id: "a", containerNo: "ABCU1234567" }), "FCL")).toBe("FCL ABCU1234567");
     expect(nombreDeContenedor(cont({ id: "0009" }), "Contenedor")).toBe("Contenedor DTD-CONSOL-0009");
   });
+  it("sin número DTD, ISO ni ref devuelve «Contenedor sin referencia»", () => {
+    expect(
+      nombreDeContenedor({ numeroDtd: null, containerNo: null, ref: null }, "DDP"),
+    ).toBe("Contenedor sin referencia");
+    expect(
+      nombreDeContenedor({ numeroDtd: null, containerNo: "  ", ref: null }, "FCL"),
+    ).toBe("Contenedor sin referencia");
+  });
 });
 
 describe("contenedorCoincide", () => {

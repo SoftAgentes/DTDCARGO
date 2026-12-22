@@ -384,9 +384,16 @@ describe("archivos reales en docs/actualizaciones", () => {
     expect(hoy).toBeDefined();
     expect(hoy!.versiones.map((v) => v.version)).toContain("2026.12.22.1");
     expect(hoy!.versiones.map((v) => v.version)).toContain("2026.12.22.2");
-    expect(leerActualizaciones()[0]).toMatchObject({ fecha: "2026-12-22" });
-    expect(leerActualizaciones()[0].versiones).toEqual(
-      expect.arrayContaining(["2026.12.22.2", "2026.12.22.1"]),
-    );
+    expect(hoy!.versiones.map((v) => v.version)).toContain("2026.12.22.3");
+    expect(hoy!.versiones.map((v) => v.version)).toContain("2026.12.22.4");
+    expect(leerActualizaciones()[0]).toMatchObject({
+      fecha: "2026-12-22",
+      versiones: [
+        "2026.12.22.4",
+        "2026.12.22.3",
+        "2026.12.22.2",
+        "2026.12.22.1",
+      ],
+    });
   });
 });

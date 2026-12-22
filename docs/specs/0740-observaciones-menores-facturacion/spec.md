@@ -81,6 +81,15 @@ Solo aplicación. Sin migraciones, sin cambios de permisos ni de la matriz de ro
 - `normalizeLines` sigue normalizando como antes; la nueva validación sólo agrega
   rechazo cuando el precio manual resultante no cumple la regla.
 
+## Versionado diario
+
+La entrada de SDD-0740 vive en `docs/actualizaciones/2026-12-22.json` como
+versión `2026.12.22.4`, después de `2026.12.22.1` (#933), `2026.12.22.2`
+(Tracking #936) y `2026.12.22.3` (Reportes #934), que se conservan completas.
+El registro `lib/studio/actualizaciones/registro.ts` mantiene el import del
+archivo del día y las pruebas de menú y sección verifican cada versión dentro
+de la fila real de su cambio en el tabpanel.
+
 ## Allowlist
 
 - `lib/studio/validar-items-venta.ts`
