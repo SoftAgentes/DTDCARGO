@@ -163,12 +163,21 @@ describe("sección en Mi perfil", () => {
       name: "Últimas actualizaciones",
     });
     expect(panel.getAttribute("aria-labelledby")).toBe(pestana.getAttribute("id"));
-    expect(within(panel).getAllByText("v2026.12.22.1").length).toBeGreaterThanOrEqual(1);
-    const cambio = within(panel)
+    const cambioPerfil = within(panel)
       .getByText("Últimas actualizaciones en tu perfil")
       .closest("li");
-    expect(cambio).not.toBeNull();
-    expect(within(cambio!).getByText("v2026.12.22.1")).toBeTruthy();
+    expect(cambioPerfil).not.toBeNull();
+    expect(within(cambioPerfil!).getByText("v2026.12.22.1")).toBeTruthy();
+    const cambioTracking = within(panel)
+      .getByText("Rótulo del contenedor en Tracking")
+      .closest("li");
+    expect(cambioTracking).not.toBeNull();
+    expect(within(cambioTracking!).getByText("v2026.12.22.2")).toBeTruthy();
+    const cambioReportes = within(panel)
+      .getByText("Módulo Reportes Fase 1: P&L por contenedor y Aging CxC/CxP")
+      .closest("li");
+    expect(cambioReportes).not.toBeNull();
+    expect(within(cambioReportes!).getByText("v2026.12.22.3")).toBeTruthy();
   });
 
   it("arranca directo en la pestaña cuando se abre desde el menú", () => {
