@@ -132,6 +132,7 @@ export const chrome: ChromeDict = {
   "chrome.notifications.unread_aria": "{count} 条未读",
   "chrome.topbar.user_menu": "用户菜单",
   "chrome.topbar.menu_profile": "我的资料",
+  "chrome.topbar.menu_updates": "最新更新",
   "chrome.topbar.menu_password": "修改密码",
   "chrome.topbar.menu_shortcuts": "键盘快捷键",
   "chrome.topbar.menu_preferences": "偏好设置",

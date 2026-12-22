@@ -1,0 +1,27 @@
+{
+  "fecha": "2026-12-22",
+  "versiones": [
+    {
+      "version": "2026.12.22.1",
+      "fecha": "2026-12-22",
+      "cambios": [
+        {
+          "titulo": "Últimas actualizaciones en tu perfil",
+          "descripcion": "En Mi perfil ahora tienes la pestaña Últimas actualizaciones, donde ves los cambios del Studio agrupados por día y por tipo, con enlace a la pantalla y a la PR cuando aplica.",
+          "tipo": "nueva-funcionalidad",
+          "modulo": "Mi perfil",
+          "enlace": null,
+          "pr": "https://github.com/SoftAgentes/DTDCARGO/pull/933"
+        },
+        {
+          "titulo": "Versión diaria de los cambios",
+          "descripcion": "Cada día de trabajo queda registrado como una versión (2026.12.22.1, 2026.12.22.2 y así) en un archivo del repositorio, para que el equipo sepa qué se entregó y cuándo.",
+          "tipo": "mejora",
+          "modulo": "Mi perfil",
+          "enlace": null,
+          "pr": "https://github.com/SoftAgentes/DTDCARGO/pull/933"
+        }
+      ]
+    }
+  ]
+}
