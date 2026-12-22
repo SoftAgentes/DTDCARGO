@@ -170,32 +170,34 @@ que no explica nada (así se encontró la 0228, §13). El lote para en la primer
 falla y no copia ni toca las siguientes. El archivo de autorización tiene que
 nombrar cada una.
 
-## 5 · Inmediatamente después: fusionar
+## 5 · Inmediatamente después: fusionar y publicar
 
 Migrate-first: la base nueva convive con la web vieja hasta que la web nueva entra.
 Por eso el Director fusiona la PR **segundos después** del COMMIT, con su propia
 autorización de merge y `gh pr merge <n> --merge --match-head-commit <sha del
-paquete>`. Fusionar no publica: el vigilante (SDD-0541) está detenido desde el 2026-10-25,
-así que después del merge el Director publica a mano la cabeza fusionada
-(`publicar-web.sh publicar <sha>` en el VPS).
+paquete>`. La publicación automática está encendida y verificada desde el 2026-12-22
+(timer `dtd-cargo-publicar.timer` activo), así que un merge a `main` publica la web
+sola al minuto siguiente **salvo que la publicación esté congelada**. Para una ventana
+de migración, el Director congela antes (`publicar-web.sh congelar "<motivo>"` en el
+VPS y `gh variable set PUBLICABLE_CONGELADO --body si` en GitHub) y descongela al
+terminar (`publicar-web.sh descongelar`, `gh variable delete PUBLICABLE_CONGELADO`,
+`gh workflow run publicable.yml`).
 
-Publicar tiene **su propia autorización**, distinta de la de merge. Vale una de dos:
+Si la publicación quedó congelada o se quiere salir con un commit exacto, sigue
+disponible la publicación manual: `publicar-web.sh revisar <sha>` y
+`publicar-web.sh publicar <sha> --aunque-congelado` en el VPS. Esa publicación manual
+tiene **su propia autorización**, distinta de la de merge: el OK nominal de Sam para la
+migración si nombra también la publicación (por ejemplo, «aplica la 0700 y publica»), o
+la decisión del Director cuando corresponda. Publicar `<sha>` publica todo lo que está
+en `main` hasta ese SHA, no solo el paquete: incluye las PR del carril rápido que se
+fusionaron desde la última publicación y que todavía esperan la revisión de madrugada.
+Antes de publicar, el Director lista qué más entra con ese SHA
+(`git log --merges <publicado>..<sha>`) y lo dice al pedir o al usar el OK.
 
-- el OK nominal de Sam para la migración, si nombra también la publicación (por ejemplo,
-  «aplica la 0700 y publica»). Así la web nueva entra enseguida, como pide el
-  migrate-first;
-- que el Director publique cuando hay trabajo listo y nada está ocupado (sin horario fijo, ver
-  [carriles](codex-engineering.md#carriles-de-integración)). Hasta entonces, la base nueva
-  convive con la web vieja, así que el paquete tiene que ser compatible con eso.
-
-Publicar `<sha>` publica todo lo que está en `main` hasta ese SHA, no solo el paquete.
-Eso incluye las PR del carril rápido que se fusionaron desde la última publicación y que
-todavía esperan la revisión de madrugada. Antes de publicar, el Director lista qué más entra
-con ese SHA (`git log --merges <publicado>..<sha>`) y lo dice al pedir o al usar el OK.
-
-Si el vigilante vuelve a activarse, la web entraría sola con el merge (~6 min) y este
-paso se revisa. Hasta el 2026-11-20 aquí decía «Fusionar es publicar: la web entra sola en
-el VPS».
+Si el paquete no es compatible con la web vieja, no se puede dejar la base nueva
+conviviendo con la web vieja: congela y publica el commit exacto con el OK nominal.
+Entre el 2026-10-25 y el 2026-12-22 el vigilante estuvo detenido y este paso era
+siempre manual; ese registro histórico queda en [publicacion-automatica-web.md](publicacion-automatica-web.md).
 
 Si el OK de aplicar todavía no llegó, la PR **se publica (push) con la espera
 declarada** y se queda sin fusionar: un solo CI sirve para los dos caminos. No la

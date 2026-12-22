@@ -9,7 +9,7 @@ primeros 3,000 emails/mes y 100/día. Perfecto para arranque.
 
 > ⚠️ **Nota del 2026-10-19 · la web ya no corre en Vercel.** Desde el
 > 2026-10-16 la web corre en el servidor propio (VPS de Contabo) y se publicaba
-> sola con el vigilante (detenido desde el 2026-10-25: hoy la publica el Director a mano) ([`publicacion-automatica-web.md`](publicacion-automatica-web.md),
+> sola con el vigilante (encendido y verificado el 2026-12-22: un merge a `main` publica salvo congelado) ([`publicacion-automatica-web.md`](publicacion-automatica-web.md),
 > SDD-0541); Vercel está en pausa. Donde abajo dice «Vercel»:
 >
 > - **Variables:** las del servidor viven en `/srv/dtd-cargo/.env` y se cargan
