@@ -353,6 +353,80 @@ describe("/studio/tracking por contenedor", () => {
     expect(within(resultados).getByText("FCL 65")).toBeInTheDocument();
   });
 
+  it("el buscador usa FCL/DDP también para contenedores viejos fuera de la pantalla", async () => {
+    const conEntregadoAntiguo = {
+      ...TABLAS,
+      shipments: [
+        ...TABLAS.shipments,
+        envio({
+          id: "00000000-0000-4000-8000-0000000000a4",
+          code: "S-2026-0009",
+          client_name: "Dueña Antigua",
+          client_markbox: "DTD-9070",
+          shipment_service: "fcl_directo",
+          status: "delivered",
+          created_at: "2025-01-01T00:00:00Z",
+          updated_at: "2025-01-02T00:00:00Z",
+        }),
+      ],
+      consolidations: [
+        ...TABLAS.consolidations,
+        {
+          id: "00000000-0000-4000-8000-000000000c70",
+          ref: "DTD-CONSOL-0070",
+          booking_id: null,
+          sailing_id: null,
+          container_type: "40HC",
+          container_no: "TLLU7000070",
+          status: "arribado",
+          notes: "Carga vieja · contenedor DTD #70 · FCL",
+          updated_at: "2025-01-01T00:00:00Z",
+          deleted_at: null,
+        },
+      ],
+      consolidation_items: [
+        ...TABLAS.consolidation_items,
+        {
+          id: "i5",
+          consolidation_id: "00000000-0000-4000-8000-000000000c70",
+          shipment_id: "00000000-0000-4000-8000-0000000000a4",
+          client_markbox: "DTD-9070",
+          client_name: "Dueña Antigua",
+          cbm: 5,
+          weight_kg: 500,
+          pieces: 10,
+          created_at: "2025-01-01T00:00:00Z",
+        },
+      ],
+    };
+
+    await pintar(VALENCIA, {}, conEntregadoAntiguo);
+    expect(h.props.ContenedorList).toBeDefined();
+    expect(
+      (h.props.ContenedorList as { contenedores: { id: string }[] }).contenedores.map((c) => c.id),
+    ).not.toContain("00000000-0000-4000-8000-000000000c70");
+    cleanup();
+
+    // Por Shipping Mark: el contenedor llega como carga del cliente.
+    await pintar(VALENCIA, { q: "DTD-9070" }, conEntregadoAntiguo);
+    const porCliente = screen.getByRole("region", { name: "Resultados de «DTD-9070»" });
+    const enlaceCliente = within(porCliente).getByRole("link");
+    expect(enlaceCliente).toHaveTextContent("FCL 70");
+    expect(enlaceCliente).not.toHaveTextContent("Contenedor 70");
+    cleanup();
+
+    // Por el número DTD en notas: llega como contenedor directo.
+    await pintar(VALENCIA, { q: "contenedor DTD #70" }, conEntregadoAntiguo);
+    const porNotas = screen.getByRole("region", { name: "Resultados de «contenedor DTD #70»" });
+    const enlaceNotas = within(porNotas).getByRole("link");
+    expect(enlaceNotas).toHaveTextContent("FCL 70");
+    expect(enlaceNotas).not.toHaveTextContent("Contenedor 70");
+    expect(enlaceNotas).toHaveAttribute(
+      "href",
+      "/studio/tracking?c=00000000-0000-4000-8000-000000000c70",
+    );
+  });
+
   it("un id de la URL que no es UUID se ignora: la página abre como sin él", async () => {
     await pintar(VALENCIA, { c: "no-es-un-uuid", id: "1 or 1=1", e: "x" });
     expect(screen.getByRole("region", { name: "Contenedor DDP 64" })).toBeInTheDocument();

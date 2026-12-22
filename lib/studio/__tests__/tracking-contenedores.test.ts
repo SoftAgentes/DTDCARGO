@@ -13,7 +13,9 @@ import {
   contarClientes,
   contarPorFiltro,
   diasHasta,
+  etiquetaCortaDelMapa,
   fechasPorEstado,
+  filasDeTipoDeContenedor,
   filtroPorDefecto,
   grupoDelContenedor,
   hitosDelContenedor,
@@ -352,6 +354,49 @@ describe("armar el contenedor", () => {
 
   it("una solicitud no se arma", () => {
     expect(armarContenedor(contenedor({ status: "solicitada" }), [], envios([]), null, null, AHORA)).toBeNull();
+  });
+});
+
+describe("etiqueta corta del mapa", () => {
+  it("toma el número DTD del rótulo FCL, DDP o Contenedor", () => {
+    expect(etiquetaCortaDelMapa({ nombre: "FCL 65", ref: "DTD-CONSOL-0003" })).toBe("65");
+    expect(etiquetaCortaDelMapa({ nombre: "DDP 64", ref: "DTD-CONSOL-0064" })).toBe("64");
+    expect(etiquetaCortaDelMapa({ nombre: "Contenedor 70", ref: null })).toBe("70");
+  });
+
+  it("sin número DTD usa el final de la referencia o las primeras letras", () => {
+    expect(etiquetaCortaDelMapa({ nombre: "DTD-CONSOL-0066", ref: "DTD-CONSOL-0066" })).toBe("66");
+    expect(etiquetaCortaDelMapa({ nombre: "DTD-CONSOL-0003", ref: "DTD-CONSOL-0003" })).toBe("3");
+    expect(etiquetaCortaDelMapa({ nombre: "SinReferencia", ref: null })).toBe("SinRefer");
+  });
+});
+
+describe("filas de tipo de contenedor", () => {
+  it("solo incluye ítems con envío conocido y conserva su servicio y cliente", () => {
+    const enviosMapa = envios([
+      {
+        id: "s1",
+        code: "S-1",
+        status: "in_transit",
+        destination: "Valencia",
+        service: "fcl_directo",
+      },
+    ]);
+    const filas = filasDeTipoDeContenedor(
+      [
+        item("i1", { shipment_id: "s1", client_markbox: "DTD-9001" }),
+        item("i2", { shipment_id: "s2", client_markbox: "DTD-9002" }),
+        item("i3", { shipment_id: null }),
+      ],
+      enviosMapa,
+    );
+    expect(filas).toEqual([
+      {
+        shipment_service: "fcl_directo",
+        client_markbox: "DTD-9001",
+        client_name: "Cliente de prueba",
+      },
+    ]);
   });
 });
 

@@ -59,7 +59,9 @@ import {
   armarContenedor,
   contarPorFiltro,
   esFiltroTracking,
+  etiquetaCortaDelMapa,
   fechasPorEstado,
+  filasDeTipoDeContenedor,
   filtroPorDefecto,
   hitosDelContenedor,
   idDeUrl,
@@ -76,6 +78,7 @@ import {
   leerContenedoresDeTracking,
   leerEnviosPorIds,
   leerItinerarios,
+  leerItemsDeContenedores,
   leerRastreos,
 } from "@/lib/studio/tracking-contenedores-queries";
 import { listTrackingPlans } from "@/lib/studio/tracking-manual-queries";
@@ -98,15 +101,6 @@ type ActiveRow = {
 
 const texto = (v: string | string[] | undefined): string | null =>
   typeof v === "string" && v.length > 0 ? v : null;
-
-/** Etiqueta corta para el punto del mapa: el número DTD del nombre o de la referencia. */
-function etiquetaCorta(c: ContenedorVista): string {
-  const m =
-    /^(?:FCL|DDP|Contenedor)\s+(\d{1,4})$/.exec(c.nombre) ??
-    /(\d{1,4})$/.exec(c.ref ?? "");
-  if (m) return String(Number(m[1]));
-  return c.nombre.slice(0, 8);
-}
 
 export default async function TrackingPage({
   searchParams,
@@ -215,6 +209,30 @@ export default async function TrackingPage({
       hallados.map((i) => i.shipment_id),
     );
     const contenedorPorId = new Map(hallazgo.contenedores.map((c) => [c.id, c]));
+    // Los contenedores que no están entre los cargados en pantalla (por
+    // ejemplo, uno viejo ya entregado) igual necesitan su rótulo DDP/FCL:
+    // se leen sus ítems y servicios como en Embarques.
+    const contenedoresSinVista = hallazgo.contenedores.filter(
+      (c) => !nombrePorContenedor.has(c.id),
+    );
+    if (contenedoresSinVista.length > 0) {
+      const itemsExtra = await leerItemsDeContenedores(
+        supabase,
+        contenedoresSinVista.map((c) => c.id),
+      );
+      const enviosExtra = await leerEnviosPorIds(
+        supabase,
+        itemsExtra.map((i) => i.shipment_id),
+      );
+      const enviosPorId = new Map([...enviosHallados, ...enviosExtra]);
+      for (const c of contenedoresSinVista) {
+        const filas = filasDeTipoDeContenedor(
+          itemsExtra.filter((i) => i.consolidation_id === c.id),
+          enviosPorId,
+        );
+        nombrePorContenedor.set(c.id, nombreDelContenedor(c, filas));
+      }
+    }
     const aguja = q.toLowerCase();
     resultados = {
       q,
@@ -390,7 +408,7 @@ export default async function TrackingPage({
     const enMapa = vivas.some((v) => v.id === elegido!.id) ? vivas : [...vivas, elegido];
     const marcadores: MarcadorDelMapa[] = enMapa.map((v) => ({
       id: v.id,
-      etiqueta: etiquetaCorta(v),
+      etiqueta: etiquetaCortaDelMapa(v),
       titulo: `Contenedor ${v.nombre}: ${v.estadoLabel}`,
       ...ubicarEnMapa(v.grupo, v.posicion),
       activo: v.id === elegido!.id,

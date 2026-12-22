@@ -46,9 +46,15 @@ No se consultó producción ni se leyeron filas de negocio/PII:
 - **NO EJECUTADO** `pnpm sdd:next`: falla en este entorno por una ruta de worktree registrada que ya no existe (`C:\Users\hailu\Desktop\Developer\DTDCARGO\.claude\worktrees\agent-a4522bb7f0ad5dce3`). No se creó spec nueva; se usó la SDD-0659 existente.
 - **NO EJECUTADO** operaciones de push, PR, merge, despliegue o lectura de producción.
 
+## REVISIÓN INDEPENDIENTE (PR #936)
+
+- El buscador de Tracking ahora calcula el rótulo DDP/FCL/Contenedor también para los contenedores que no están cargados en la pantalla (p. ej. entregados viejos): lee sus ítems y servicios con `filasDeTipoDeContenedor`, sin quitar la búsqueda por `notes`, `ref` ni `container_no`.
+- `etiquetaCortaDelMapa` se movió a `lib/studio/tracking-contenedores.ts` para cubrirla con pruebas deterministas, junto con `nombreDeContenedor` sin número, ISO ni ref.
+- Pruebas nuevas: fallback del buscador por Shipping Mark y por número DTD en notas para un contenedor entregado fuera de pantalla, etiqueta corta del mapa, `filasDeTipoDeContenedor` y `nombreDeContenedor` sin ref.
+
 ## ACTUALIZACIONES (SDD-0738)
 
-- Versión `2026.12.22.2` en `docs/actualizaciones/2026-12-22.json`, con enlace a `/studio/tracking` y a la PR #936.
+- Versión `2026.12.22.2` en `docs/actualizaciones/2026-12-22.json`, con enlace a `/studio/tracking` y a la PR #936. La versión `2026.12.22.1` quedó intacta.
 
 ## COMMITS
 
@@ -69,7 +75,8 @@ No se consultó producción ni se leyeron filas de negocio/PII:
 
 - La privacidad preexistente de `container_code` en Soporte/Reclamos (documentada en SDD-0721) no se tocó.
 - Naviera conserva su propia referencia `DTD-CONSOL-NNNN` en sus textos; el pedido es para `/studio/tracking`.
-- Contenedores encontrados por el buscador que no están entre los cargados en la pantalla (por ejemplo, entregados viejos) pueden mostrar el rótulo de respaldo «Contenedor N» en vez de `DDP N`/`FCL N`; no afecta a los contenedores activos de la pantalla.
+- **Residual no bloqueante:** la búsqueda por `notes` usa `ilike` y puede dar falsos positivos si el texto buscar aparece en notas de otros contenedores.
+- **Residual no bloqueante:** en usuarios CN sin Shipping Mark, la llave de cliente puede colapsar varios clientes bajo el mismo nombre vacío; no se amplió el alcance para corregirlo.
 
 ## HANDOFF AL DIRECTOR
 

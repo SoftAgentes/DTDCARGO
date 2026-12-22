@@ -363,6 +363,46 @@ export function contarClientes(
   ).size;
 }
 
+/**
+ * Filas que definen el tipo de contenedor (FCL, DDP o Contenedor), igual que
+ * en Embarques: solo los ítems con envío conocido, con su servicio y cliente.
+ */
+export function filasDeTipoDeContenedor(
+  items: readonly Pick<ItemCrudo, "shipment_id" | "client_markbox" | "client_name">[],
+  enviosPorId: ReadonlyMap<string, EnvioDelItem>,
+): {
+  shipment_service: ShipmentService;
+  client_markbox: string | null;
+  client_name: string | null;
+}[] {
+  return items.flatMap((it) => {
+    if (!it.shipment_id) return [];
+    const envio = enviosPorId.get(it.shipment_id);
+    if (!envio) return [];
+    return [
+      {
+        shipment_service: envio.service,
+        client_markbox: it.client_markbox,
+        client_name: it.client_name,
+      },
+    ];
+  });
+}
+
+/**
+ * Etiqueta corta para el punto del mapa: el número DTD del nombre o de la
+ * referencia. Sin número, las primeras letras del nombre.
+ */
+export function etiquetaCortaDelMapa(
+  c: Pick<ContenedorVista, "nombre" | "ref">,
+): string {
+  const m =
+    /^(?:FCL|DDP|Contenedor)\s+(\d{1,4})$/.exec(c.nombre) ??
+    /(\d{1,4})$/.exec(c.ref ?? "");
+  if (m) return String(Number(m[1]));
+  return c.nombre.slice(0, 8);
+}
+
 export function armarContenedor(
   c: ContenedorCrudo,
   items: readonly ItemCrudo[],
@@ -399,18 +439,7 @@ export function armarContenedor(
     ? CONTAINER_TYPES[c.container_type].cbm
     : null;
 
-  const filasTipo = items.flatMap((it) => {
-    if (!it.shipment_id) return [];
-    const envio = enviosPorId.get(it.shipment_id);
-    if (!envio) return [];
-    return [
-      {
-        shipment_service: envio.service,
-        client_markbox: it.client_markbox,
-        client_name: it.client_name,
-      },
-    ];
-  });
+  const filasTipo = filasDeTipoDeContenedor(items, enviosPorId);
 
   return {
     id: c.id,
