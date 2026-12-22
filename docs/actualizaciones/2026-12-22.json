@@ -33,7 +33,7 @@
           "tipo": "nueva-funcionalidad",
           "modulo": "Gastos",
           "enlace": "/studio/gastos",
-          "pr": null
+          "pr": "https://github.com/SoftAgentes/DTDCARGO/pull/938"
         },
         {
           "titulo": "Edición y anulación protegidas con CxP viva",
@@ -41,7 +41,7 @@
           "tipo": "mejora",
           "modulo": "Gastos",
           "enlace": "/studio/gastos",
-          "pr": null
+          "pr": "https://github.com/SoftAgentes/DTDCARGO/pull/938"
         }
       ]
     }

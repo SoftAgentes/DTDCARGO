@@ -85,6 +85,10 @@ elige el tercero (cliente o proveedor) y, si es proveedor, su liquidación:
   gasto.
 - Aplicar la migración a producción.
 
+## PR
+
+https://github.com/SoftAgentes/DTDCARGO/pull/938
+
 ## Datos y privacidad
 
 No se leen filas de producción ni PII real: pruebas con fixtures sintéticos y

@@ -7,7 +7,8 @@
 - SDD: `docs/specs/0739-gastos-bills-bancos/spec.md`
 - Versión diaria de esta tarea: `2026.12.22.2` en `docs/actualizaciones/2026-12-22.json`
 - Migración: `supabase/migrations/0604_gastos_bills_bancos_0739.sql` (**NO aplicada**; requiere OK nominal nuevo de Sam)
-- PR: pendiente de abrir (se actualiza en el mismo PR antes de pedir revisión)
+- PR: https://github.com/SoftAgentes/DTDCARGO/pull/938 (base main, sin fusionar)
+- Commits: `f40bb64b9` feat(studio): SDD-0739 gastos con CxP y bancos; merge de `origin/main` 8c3970d5d; commit de cierre con PR/validación (SHA en la rama)
 
 ## Objetivo original
 
@@ -56,7 +57,16 @@ de clientes/proveedores y migración versionada sin aplicar.
   `lib/studio/__tests__/expense-bill-actions.test.ts`,
   `lib/studio/__tests__/gastos-bills-bancos-0739.migration.test.ts`,
   `app/studio/(app)/gastos/_components/ExpenseDrawer.liquidacion.test.tsx`.
-- Resultados reales: se registran en el reporte del Worker y en el cuerpo de la PR.
+- Resultados reales:
+  - Pruebas nuevas + relacionadas (gastos/accounting/treasury/actualizaciones, 45 archivos previos al merge + 15 archivos tras merge): **PASÓ** (859/859 y luego 114/114).
+  - Prueba de migración 0604 en PGlite (8/8): **PASÓ**.
+  - ESLint de archivos tocados: **PASÓ** (exit 0, sin warnings).
+  - `pnpm typecheck`: **PASÓ**.
+  - `pnpm docs:index` / `pnpm docs:check`: **PASÓ** (719 specs tras merge con SDD-0737).
+  - `pnpm sdd:check`: **PASÓ**.
+  - `git diff --check`: **PASÓ**.
+  - `pnpm verify` completo: **NO EJECUTADO** (fuera del encargo).
+  - Migración 0604: **NO APLICADA**.
 
 ## Pendientes de esta tarea
 
