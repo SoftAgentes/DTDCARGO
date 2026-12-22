@@ -3,6 +3,7 @@
  * secciones Crear/Recibir/Favoritos, teclado/ARIA y personalización persistida
  * en `user_metadata.studio_shortcuts`.
  */
+import { readFileSync } from "node:fs";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -164,6 +165,31 @@ describe("AccionesRapidasMenu · menú del topbar", () => {
     fireEvent.mouseDown(document.body);
     expect(screen.queryByRole("menu")).toBeNull();
   });
+
+  it("role=menu sólo contiene group, menuitem y separator (sin títulos, p ni hr crudos)", async () => {
+    const user = userEvent.setup();
+    montar();
+    await abrirMenu(user);
+    const menu = screen.getByRole("menu", { name: "Acciones rápidas" });
+    expect(menu.querySelectorAll("h1,h2,h3,h4,h5,h6,p,hr")).toHaveLength(0);
+    const roles = Array.from(menu.querySelectorAll("[role]")).map((el) => el.getAttribute("role"));
+    expect(new Set(roles)).toEqual(new Set(["group", "menuitem", "separator"]));
+    expect(within(menu).getAllByRole("group").every((g) => g.getAttribute("aria-label"))).toBe(true);
+    const sinFavoritos = within(menu).getByRole("menuitem", { name: /Sin favoritos/ });
+    expect(sinFavoritos).toHaveAttribute("aria-disabled", "true");
+    expect(sinFavoritos).toHaveAttribute("tabindex", "-1");
+  });
+
+  it("en touch los controles internos del menú y del diálogo suben a 44 px en studio.css", () => {
+    const css = readFileSync("app/studio/studio.css", "utf8");
+    const bloque = css.slice(css.indexOf("@media (max-width: 767px), (pointer: coarse)"));
+    expect(bloque).toContain(".studio-acciones-rapidas__trigger");
+    expect(bloque).toContain(".studio-acciones-rapidas__item");
+    expect(bloque).toContain(".studio-acciones-rapidas__check");
+    expect(bloque).toContain(".studio-acciones-rapidas__control");
+    expect(bloque).toContain(".studio-acciones-rapidas-dialog .studio-cerrar-panel");
+    expect(bloque).toContain("min-height: 44px");
+  });
 });
 
 describe("AccionesRapidasMenu · personalización y favoritos", () => {
@@ -248,6 +274,37 @@ describe("AccionesRapidasMenu · personalización y favoritos", () => {
     expect(await screen.findByText(/El cambio quedó solo en esta sesión/)).toBeInTheDocument();
     await user.keyboard("{Escape}");
     expect(screen.queryByRole("dialog", { name: "Personalizar acciones rápidas" })).toBeNull();
+  });
+
+  it("el orden elegido en Personalizar se renderiza tal cual al mover un botón entre secciones", async () => {
+    const user = userEvent.setup();
+    montar();
+    await abrirMenu(user);
+    await user.click(screen.getByRole("menuitem", { name: "Personalizar acciones rápidas" }));
+    const dialog = screen.getByRole("dialog", { name: "Personalizar acciones rápidas" });
+    // Inicial: Cliente nuevo (Crear), Nuevo estimado (Crear), Recepción en China (Recibir), Consolidado (Recibir).
+    await user.click(within(dialog).getByRole("button", { name: "Subir Recepción en China" }));
+    await user.click(within(dialog).getByRole("button", { name: "Subir Recepción en China" }));
+    await waitFor(() =>
+      expect(guardar).toHaveBeenLastCalledWith({
+        acciones: ["recepcion-cn", "cliente-nuevo", "nuevo-estimado", "consolidado"],
+        favoritos: [],
+      }),
+    );
+    await user.click(within(dialog).getByRole("button", { name: "Listo" }));
+    await abrirMenu(user);
+    const menu = screen.getByRole("menu", { name: "Acciones rápidas" });
+    const nombres = within(menu)
+      .getAllByRole("menuitem")
+      .filter((el) => el.getAttribute("aria-disabled") !== "true")
+      .map((el) => el.getAttribute("aria-label") ?? el.textContent?.trim());
+    expect(nombres).toEqual([
+      "Recepción en China",
+      "Cliente nuevo",
+      "Nuevo estimado",
+      "Consolidado",
+      "Personalizar acciones rápidas",
+    ]);
   });
 
   it("la variante panel del dashboard comparte secciones, favoritos y personalización", async () => {

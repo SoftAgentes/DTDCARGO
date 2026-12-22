@@ -12,8 +12,10 @@
  * con esta clave: el menú se filtra siempre en el servidor con el rol real,
  * overrides, grants, scope y feature flags.
  *
- * La validación es estricta contra el catálogo: cualquier id desconocido,
- * duplicado, campo de más o forma inválida se rechaza sin escribir.
+ * La validación es estricta contra el catálogo: cualquier id desconocido o
+ * duplicado, o una forma inválida, se rechaza sin escribir. Los campos de más
+ * se descartan y sólo se guardan `acciones` y `favoritos`; no hay impacto de
+ * seguridad porque esta clave no decide acceso.
  */
 
 import { createClient } from "@/lib/db/server";

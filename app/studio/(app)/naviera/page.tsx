@@ -41,14 +41,7 @@ import { NavieraClient } from "./_components/NavieraClient";
 
 export const metadata = { title: "Naviera & Consolidación" };
 
-export default async function NavieraPage({
-  searchParams,
-}: {
-  searchParams?: Promise<Record<string, string | string[] | undefined>>;
-} = {}) {
-  const rawParams = searchParams ? await searchParams : {};
-  // SDD-0735: `?nuevo=1` (deep link del menú +) abre «Nuevo contenedor».
-  const openNew = rawParams.nuevo === "1";
+export default async function NavieraPage() {
   const supabase = await createClient();
   const puedeVerNombres = await readCanSeeClientNames(supabase);
 
@@ -130,7 +123,6 @@ export default async function NavieraPage({
       plansByConsolidation={plansByConsolidation}
       trackingPlansByConsolidation={trackingPlansByConsolidation}
       nombresOcultos={!puedeVerNombres}
-      openNew={openNew}
     />
   );
 }

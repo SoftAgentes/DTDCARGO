@@ -33,7 +33,7 @@
   ],
   "api": {
     "contractPath": "docs/specs/0735-boton-crear-rapido/spec.md",
-    "summary": "Props: acciones, favoritos, porDefecto y preferenciasIniciales ya filtrados/validados por el servidor, más variant topbar (trigger circular con portal) o panel (inline en el dashboard). Sigue el patrón de ActionMenu (role menu, roving focus, Escape devuelve foco, click afuera cierra) y abre un diálogo modal de personalización."
+    "summary": "Props: acciones, favoritos, porDefecto y preferenciasIniciales ya filtrados/validados por el servidor, más variant topbar (trigger circular con portal) o panel (inline en el dashboard). Sigue el patrón de ActionMenu (role menu, roving focus, Escape devuelve foco, click afuera cierra) y abre un diálogo modal de personalización. Propuesto: revisión manual de lector de pantalla y contraste pendiente."
   },
   "tokens": [
     "--accion",
@@ -50,8 +50,8 @@
   "accessibility": {
     "keyboard": "verified",
     "focus": "verified",
-    "screenReader": "verified",
-    "contrast": "verified",
+    "screenReader": "pending",
+    "contrast": "pending",
     "reducedMotion": "not-applicable",
     "evidence": [
       "app/studio/_components/acciones-rapidas/AccionesRapidasMenu.test.tsx",
@@ -97,7 +97,7 @@
   ],
   "review": {
     "reviewPath": "docs/specs/0735-boton-crear-rapido/spec.md",
-    "reviewer": "Worker (Orca)",
+    "reviewer": "Worker (Orca); revisión manual de lector y contraste pendiente",
     "approvedBy": "Pendiente: Sam (founder) al promover a canonical",
     "lastReviewedAt": "2026-12-22",
     "nextReviewAt": "2027-06-22"

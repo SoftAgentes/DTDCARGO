@@ -17,10 +17,15 @@ import type { ActiveShipmentPreview } from "@/lib/studio/dashboard/dashboard-wid
 import { STATUS_LABELS } from "@/lib/shared/shipment-public";
 
 const ACCIONES_RAPIDAS_CONFIG = {
-  acciones: ACCIONES_RAPIDAS.filter((a) => a.id === "nuevo-gasto" || a.id === "nuevo-estimado"),
+  acciones: ACCIONES_RAPIDAS.filter((a) =>
+    ["nuevo-gasto", "nuevo-estimado", "recepcion-cn"].includes(a.id),
+  ),
   favoritos: PANTALLAS_FAVORITAS.filter((f) => f.id === "estimados"),
-  porDefecto: ["nuevo-gasto", "nuevo-estimado"],
-  preferenciasIniciales: { acciones: ["nuevo-gasto", "nuevo-estimado"], favoritos: ["estimados"] },
+  porDefecto: ["nuevo-gasto", "nuevo-estimado", "recepcion-cn"],
+  preferenciasIniciales: {
+    acciones: ["nuevo-gasto", "nuevo-estimado", "recepcion-cn"],
+    favoritos: ["estimados"],
+  },
 };
 
 const ITEMS = [
@@ -53,6 +58,24 @@ describe("DashboardWidgets · claridad de controles (SDD-0603, tramo 5a)", () =>
     expect(screen.getByRole("link", { name: "Estimados" })).toHaveAttribute("href", "/studio/cotizador");
     expect(screen.queryByRole("link", { name: "Nuevo envío" })).toBeNull();
     expect(screen.getByRole("button", { name: "Personalizar acciones rápidas" })).toBeInTheDocument();
+  });
+
+  it("no pinta una tarjeta vacía si el rol no tiene acciones ni favoritos (SDD-0735)", () => {
+    const { container } = render(
+      <ToastProvider>
+        <QuickActionsWidget
+          accionesRapidas={{
+            acciones: [],
+            favoritos: [],
+            porDefecto: [],
+            preferenciasIniciales: null,
+          }}
+        />
+      </ToastProvider>,
+    );
+    expect(container.querySelector("section")).toBeNull();
+    expect(screen.queryByText("ACCIONES RÁPIDAS")).toBeNull();
+    expect(screen.queryByRole("group")).toBeNull();
   });
 
   it("los enlaces de cabecera son secundarios de 32 px", () => {

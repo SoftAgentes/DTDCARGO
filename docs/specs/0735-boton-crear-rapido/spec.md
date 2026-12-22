@@ -50,6 +50,9 @@ lógica de teclado: se replica su contrato y se cubre con pruebas propias.
   - Resto de roles (`commercial`, `warehouse`, `support`, `marketing`): sólo lo que sus
     módulos permitan, sin excepciones duras por persona. `support` es read-only: no recibe
     acciones de creación, pero sí puede marcar favoritos de vista.
+- El orden elegido en Personalizar es el que se renderiza: `ContenidoSecciones` recorre la
+  lista guardada y sólo agrupa tramos consecutivos de la misma sección (no reagrupa por
+  Crear/Recibir). Mover un botón de Recibir por encima de uno de Crear se refleja tal cual.
 
 ### 2. Acciones y deep links existentes
 
@@ -68,7 +71,9 @@ lógica de teclado: se replica su contrato y se cubre con pruebas propias.
 - Factura fiscal no existe separada: una sola entrada **Nota de entrega**.
 - Los parámetros `?nuevo=1` abren el drawer de alta que ya existe en Gastos, Facturación,
   Clientes, Cotizador y Naviera; `?view=create` ya lo hacía en Almacén CN. Al cerrar el
-  drawer se limpia el parámetro. No se agregaron formularios ni acciones de mutación.
+  drawer se limpia el parámetro. Gastos y Naviera leen `?nuevo=1` con `useSearchParams`
+  en cada render para abrir/cerrar el alta también al navegar por cliente o atrás-adelante.
+  No se agregaron formularios ni acciones de mutación.
 
 ### 3. Personalización y favoritos
 
@@ -99,12 +104,19 @@ lógica de teclado: se replica su contrato y se cubre con pruebas propias.
 - Trigger circular con marca DTD (`BrandMark` isologo mono-light sobre `--accion`) de
   36 px en escritorio y 44 px en móvil; `aria-label="Acciones rápidas"`,
   `aria-haspopup="menu"`, `aria-expanded` y `aria-controls`.
-- Panel `role="menu"` con grupos etiquetados Crear / Recibir / Favoritos; flechas con
-  vuelta, Home/End, Escape cierra y devuelve foco al trigger, Tab cierra sin secuestrar,
-  clic afuera cierra sin ejecutar y `Enter`/`Space` activan el control nativo.
+- Panel `role="menu"` con grupos etiquetados Crear / Recibir / Favoritos; dentro del menú
+  sólo hay `group`, `menuitem` y `separator` (sin títulos, párrafos vacíos ni `hr` crudos;
+  el título visible de cada grupo sale del pseudo-elemento CSS con `data-seccion`). Un
+  favorito vacío es un `menuitem` con `aria-disabled="true"` y fuera del recorrido de
+  flechas. Flechas con vuelta, Home/End, Escape cierra y devuelve foco al trigger, Tab
+  cierra sin secuestrar, clic afuera cierra sin ejecutar y `Enter`/`Space` activan el
+  control nativo.
 - El diálogo de personalización usa `DrawerShell` (`role="dialog"`, `aria-modal`,
-  focus-trap, Escape y restauración de foco); sus controles tienen nombre accesible y
-  objetivo mínimo de 32 px. Foco visible con `:focus-visible` en `studio.css`.
+  focus-trap, Escape y restauración de foco); sus controles tienen nombre accesible.
+  En escritorio el objetivo mínimo es 32 px; en touch (<= 767 px o `pointer: coarse`)
+  todos los controles del menú y del diálogo —trigger, opciones, subir/bajar/quitar,
+  agregar, checkbox, cerrar y Listo— suben a 44 px en `studio.css`. Foco visible con
+  `:focus-visible`.
 
 ### 5. Gobernanza
 
@@ -112,7 +124,7 @@ lógica de teclado: se replica su contrato y se cubre con pruebas propias.
 |---|---|---|
 | SGE-00 / BTN-01 | cumplimiento focal | Jerarquía, icono+texto, `role="menu"`, teclado y foco en `AccionesRapidasMenu.test.tsx` |
 | A11Y-01 v1.1 | cumplimiento focal | Teclado, ARIA, foco visible y restauración; objetivo táctil 44 px móvil; contraste por tokens. Revisión manual/lector en dispositivo NO EJECUTADO |
-| CMP-01 v1.1 | cumplimiento | Componente nuevo registrado como `proposed` en `docs/governance/components/acciones-rapidas-menu.json`; no se declara canonical sin revisión de Sam |
+| CMP-01 v1.1 | cumplimiento | Componente nuevo registrado como `proposed` en `docs/governance/components/acciones-rapidas-menu.json` con `screenReader` y `contrast` en `pending` (revisión manual pendiente; el schema `evidenceState` admite `pending` y `canonical` lo sigue rechazando). No se declara canonical sin revisión de Sam |
 | AUD-01 / MP-01 | no aplica | No hay mutaciones de negocio ni borrado; sólo preferencias propias de pantalla |
 | DAT-01 / migraciones | no aplica | Sin cambios de DB ni de datos personales; `user_metadata` propio ya existente |
 
@@ -124,10 +136,15 @@ en `EXCEPCIONES` del contrato RBAC (escribe sólo el metadata propio con sesión
 - Unitarias puras: `lib/studio/acciones-rapidas/__tests__/acceso.test.ts` y
   `preferencias.test.ts` (roles, overrides, grants, scope, flags, defaults, validación).
 - Acción: `app/studio/(app)/_actions/acciones-rapidas-actions.test.ts`.
-- Componente y teclado/ARIA/personalización:
+- Componente y teclado/ARIA/personalización (incluye reordenar entre secciones, menú sólo
+  con group/menuitem/separator y controles touch de 44 px):
   `app/studio/_components/acciones-rapidas/AccionesRapidasMenu.test.tsx`.
-- Integración topbar/dashboard: `StudioTopbar-acciones-rapidas.test.tsx`,
+- Integración topbar/dashboard (incluye tarjeta vacía ausente): `StudioTopbar-acciones-rapidas.test.tsx`,
   `DashboardWidgets.claridad.test.tsx`, `dashboard-enlaces-existen.test.ts`.
+- Deep links sincronizados y limpieza de query: `GastosClient.nuevo.test.tsx` y
+  `NavieraClient.nuevo.test.tsx`.
+- Registro CMP-01 con evidencia pendiente honesta:
+  `scripts/__tests__/component-registry.test.ts`.
 - Permiso bloqueado en servidor: `acciones-rapidas-servidor.test.ts` (commercial no ve
   Nuevo gasto y `createExpenseAction` directo responde denegación sin escribir).
 - Contrato RBAC actualizado: `lib/studio/rbac-actions-guard.test.ts`.
@@ -159,18 +176,22 @@ Resultados reales de la corrida local: se registran en el handoff
 | `app/studio/(app)/dashboard/_components/DashboardWidgets.tsx` | reemplaza el widget estático por el menú compartido |
 | `app/studio/(app)/dashboard/_components/__tests__/DashboardWidgets.claridad.test.tsx` | prueba del widget reemplazado |
 | `app/studio/(app)/dashboard/__tests__/dashboard-enlaces-existen.test.ts` | escanea también el catálogo de acciones |
-| `app/studio/(app)/gastos/page.tsx` | lee `?nuevo=1` |
-| `app/studio/(app)/gastos/_components/GastosClient.tsx` | abre el alta existente con `?nuevo=1` |
+| `app/studio/(app)/gastos/_components/GastosClient.tsx` | abre/cierra el alta existente con `?nuevo=1` vía `useSearchParams` |
+| `app/studio/(app)/gastos/_components/GastosClient.nuevo.test.tsx` | prueba de `?nuevo=1`, sincronización y limpieza de query |
 | `app/studio/(app)/facturacion/_components/FacturacionClient.tsx` | abre la nota de entrega existente con `?nuevo=1` |
 | `app/studio/(app)/clientes/_components/ClientsClient.tsx` | abre el alta de cliente existente con `?nuevo=1` |
 | `app/studio/(app)/cotizador/_components/CotizadorClient.tsx` | abre el estimado existente con `?nuevo=1` |
-| `app/studio/(app)/naviera/page.tsx` | lee `?nuevo=1` |
-| `app/studio/(app)/naviera/_components/NavieraClient.tsx` | abre «Nuevo contenedor» con `?nuevo=1` |
+| `app/studio/(app)/naviera/_components/NavieraClient.tsx` | abre/cierra «Nuevo contenedor» con `?nuevo=1` vía `useSearchParams` |
+| `app/studio/(app)/naviera/_components/__tests__/NavieraClient.nuevo.test.tsx` | prueba de `?nuevo=1`, sincronización y limpieza de query |
+| `app/studio/(app)/naviera/_components/__tests__/NavieraClient.avance.test.tsx` | mock de `useSearchParams` para la nueva lectura |
 | `app/studio/_components/acciones-rapidas/AccionesRapidasMenu.tsx` | componente del menú |
 | `app/studio/_components/acciones-rapidas/AccionesRapidasMenu.test.tsx` | pruebas del componente |
-| `app/studio/studio.css` | estilos y foco visible del menú; trigger móvil 44 px |
-| `docs/governance/components/acciones-rapidas-menu.json` | registro CMP-01 `proposed` |
+| `app/studio/_components/ui/drawer/DrawerShell.tsx` | clase extra opcional en el panel para el objetivo táctil del diálogo |
+| `app/studio/studio.css` | estilos, foco visible y objetivos touch de 44 px del menú y diálogo |
+| `docs/governance/components/acciones-rapidas-menu.json` | registro CMP-01 `proposed` con `screenReader`/`contrast` `pending` |
 | `docs/governance/generated/component-registry.json` | registro generado |
+| `docs/governance/templates/component-registry.schema.json` | `evidenceState` admite `pending` (canonical sigue rechazándolo) |
+| `scripts/__tests__/component-registry.test.ts` | alta del componente y prueba de `pending` en proposed vs canonical |
 | `docs/specs/0735-boton-crear-rapido/spec.md` | esta spec |
 | `docs/specs/README.md` | índice regenerado |
 | `lib/studio/acciones-rapidas/acceso.ts` | filtro puro de servidor |

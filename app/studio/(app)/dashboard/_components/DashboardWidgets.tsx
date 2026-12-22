@@ -350,7 +350,10 @@ export function QuickActionsWidget({
 }: {
   accionesRapidas?: Omit<AccionesRapidasMenuProps, "variant">;
 }) {
+  // Sin acciones ni favoritos disponibles (p. ej. marketing) no se pinta una
+  // tarjeta vacía: el menú devolvería null y la WCard quedaría huérfana.
   if (!accionesRapidas) return null;
+  if (accionesRapidas.acciones.length === 0 && accionesRapidas.favoritos.length === 0) return null;
   return (
     <WCard>
       <AccionesRapidasMenu variant="panel" {...accionesRapidas} />

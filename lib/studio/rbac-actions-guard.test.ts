@@ -185,10 +185,12 @@ const EXCEPCIONES: Lista = {
   // pantallas marca como favoritas en SU propio `user_metadata.studio_shortcuts`.
   // El candado es la sesión (`auth.getUser()` válido antes de `auth.updateUser`,
   // que solo escribe el usuario del JWT). `validarPreferenciasAccionesRapidas`
-  // exige forma exacta e ids del catálogo; nada decide acceso con esa clave: el
-  // menú se filtra siempre en servidor con `getStudioAccess`.
+  // exige que `acciones` y `favoritos` sean arreglos de ids del catálogo sin
+  // duplicados, y descarta campos de más (sólo devuelve esas dos claves). No
+  // hay impacto de seguridad porque nada decide acceso con esa clave: el menú
+  // se filtra siempre en servidor con `getStudioAccess`.
   "_actions/acciones-rapidas-actions.ts::guardarAccionesRapidasAction":
-    "SDD-0735: cada usuario guarda SU selección/orden de botones y SUS pantallas favoritas en su propio `user_metadata.studio_shortcuts`. El candado es la sesión (`auth.getUser()` antes de `auth.updateUser`, que solo escribe el usuario del JWT); la validación estricta contra el catálogo rechaza ids desconocidos y campos de más. No toca tablas, datos de negocio ni otros usuarios, y nada decide acceso con esa clave.",
+    "SDD-0735: cada usuario guarda SU selección/orden de botones y SUS pantallas favoritas en su propio `user_metadata.studio_shortcuts`. El candado es la sesión (`auth.getUser()` antes de `auth.updateUser`, que solo escribe el usuario del JWT); la validación estricta contra el catálogo rechaza ids desconocidos o duplicados y descarta campos de más, conservando sólo `acciones` y `favoritos`. No toca tablas, datos de negocio ni otros usuarios, y nada decide acceso con esa clave.",
 
   "naviera/tracking-plan-actions.ts::saveConsolidationTrackingPlan":
     "SDD-0721: Sam decidió que cualquier empleado activo edita el plan, no solo quien tiene edición de Naviera. `getStudioAccess` precede el primer acceso a datos y la acción exige rol, tenant y usuario antes de consultar el contenedor de ese tenant. La prueba `naviera/__tests__/tracking-plan-actions.test.ts` comprueba el rechazo sin membresía activa y el acceso de los siete roles; no se restringe por la matriz de módulos.",

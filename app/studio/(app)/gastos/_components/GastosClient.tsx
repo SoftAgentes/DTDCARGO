@@ -52,8 +52,6 @@ interface Props {
   activeAlerts: ActiveAlertRow[];
   /** Si viene (desde el vínculo de Almacén CN), abre el drawer prefilled. */
   openShipmentId?: string;
-  /** SDD-0735: `?nuevo=1` abre el alta sin embarque prefijado. */
-  openNew?: boolean;
   attachmentsPilotEnabled: boolean;
   attachmentOwnerKey?: string;
   canVoidExpense: boolean;
@@ -75,7 +73,6 @@ export function GastosClient({
   fxPrefill,
   activeAlerts,
   openShipmentId,
-  openNew = false,
   attachmentsPilotEnabled,
   attachmentOwnerKey,
   canVoidExpense,
@@ -113,15 +110,24 @@ export function GastosClient({
   };
 
   const [q, setQ] = useState(search ?? "");
+  // SDD-0735: `?nuevo=1` lo lee useSearchParams para abrir/cerrar el alta al
+  // navegar con cliente/atrás-adelante, no sólo al montar.
+  const nuevoEnUrl = params.get("nuevo") === "1";
   // Lazy init: si llegamos con ?new_expense=<shipment_id> (vínculo desde
   // Almacén CN), abrir el drawer prefilled sin setState-in-effect.
   const [drawer, setDrawer] = useState<DrawerState>(() =>
     openShipmentId
       ? { mode: "create", forceScope: "shipment", shipmentId: openShipmentId }
-      : openNew
+      : nuevoEnUrl
         ? { mode: "create" }
         : null,
   );
+  const [nuevoVisto, setNuevoVisto] = useState(nuevoEnUrl);
+  if (nuevoVisto !== nuevoEnUrl) {
+    setNuevoVisto(nuevoEnUrl);
+    if (nuevoEnUrl) setDrawer({ mode: "create" });
+    else setDrawer((prev) => (prev?.mode === "create" ? null : prev));
+  }
   const searchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Cierra el drawer y limpia el param de entrada (?new_expense) si vino.

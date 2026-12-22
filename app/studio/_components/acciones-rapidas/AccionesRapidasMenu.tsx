@@ -76,8 +76,6 @@ const estiloControl: CSSProperties = {
   display: "inline-flex",
   alignItems: "center",
   justifyContent: "center",
-  minWidth: 32,
-  minHeight: 32,
   padding: "0 8px",
   gap: 6,
   borderRadius: "var(--r-sm)",
@@ -110,7 +108,6 @@ function EnlaceRapido({
         alignItems: "center",
         gap: 7,
         width: "100%",
-        minHeight: 32,
         padding: "7px 10px",
         borderRadius: "var(--r-sm)",
         border: 0,
@@ -142,29 +139,97 @@ function ContenidoSecciones({
 }) {
   const acciones = accionesVisibles(servidor, preferencias);
   const favoritos = favoritosVisibles(servidor, preferencias);
-  return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-      {SECCIONES_ACCIONES_RAPIDAS.map((seccion) => {
-        const items = acciones.filter((a) => a.seccion === seccion.id);
-        return (
+  const etiquetaSeccion = new Map(SECCIONES_ACCIONES_RAPIDAS.map((s) => [s.id, s.label]));
+
+  // Respeta el orden elegido en Personalizar: agrupa sólo tramos consecutivos
+  // de la misma sección, sin reeordenar por Crear/Recibir. Mover un botón de
+  // Recibir encima de uno de Crear se refleja tal cual en el menú.
+  const tramos: { seccion: AccionRapidaDef["seccion"]; label: string; items: AccionRapidaDef[] }[] = [];
+  for (const item of acciones) {
+    const ultimo = tramos[tramos.length - 1];
+    if (ultimo && ultimo.seccion === item.seccion) {
+      ultimo.items.push(item);
+    } else {
+      tramos.push({
+        seccion: item.seccion,
+        label: etiquetaSeccion.get(item.seccion) ?? item.seccion,
+        items: [item],
+      });
+    }
+  }
+
+  if (modo === "menu") {
+    // Dentro de role="menu" sólo hay menuitem, group y separator: los títulos
+    // visibles salen del pseudo-elemento CSS de cada group, con su aria-label.
+    return (
+      <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
+        {tramos.map((tramo) => (
           <div
-            key={`${modo}-${seccion.id}`}
+            key={`${tramo.seccion}-${tramo.items[0].id}`}
             role="group"
-            aria-label={seccion.label}
+            aria-label={tramo.label}
+            data-seccion={tramo.label}
+            className="studio-acciones-rapidas__grupo"
             style={{ display: "flex", flexDirection: "column", gap: 2 }}
           >
-            <div className="studio-acciones-rapidas__titulo">{seccion.label}</div>
-            {items.length === 0 ? (
-              <p className="studio-acciones-rapidas__vacio">Sin acciones en esta sección.</p>
-            ) : (
-              items.map((item) => (
-                <EnlaceRapido key={item.id} item={item} modo={modo} onNavigate={onNavigate} />
-              ))
-            )}
+            {tramo.items.map((item) => (
+              <EnlaceRapido key={item.id} item={item} modo="menu" onNavigate={onNavigate} />
+            ))}
           </div>
-        );
-      })}
-      <hr className="studio-acciones-rapidas__separador" />
+        ))}
+        {tramos.length > 0 && (
+          <div role="separator" className="studio-acciones-rapidas__separador" />
+        )}
+        <div
+          role="group"
+          aria-label="Favoritos"
+          data-seccion="Favoritos"
+          className="studio-acciones-rapidas__grupo"
+          style={{ display: "flex", flexDirection: "column", gap: 2 }}
+        >
+          {favoritos.length === 0 ? (
+            <button
+              type="button"
+              role="menuitem"
+              aria-disabled="true"
+              tabIndex={-1}
+              className="studio-acciones-rapidas__vacio"
+              style={{
+                width: "100%",
+                border: 0,
+                background: "transparent",
+                textAlign: "left",
+                cursor: "default",
+              }}
+            >
+              Sin favoritos. Marca pantallas frecuentes desde Personalizar.
+            </button>
+          ) : (
+            favoritos.map((item) => (
+              <EnlaceRapido key={item.id} item={item} modo="menu" onNavigate={onNavigate} />
+            ))
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+      {tramos.map((tramo) => (
+        <div
+          key={`${tramo.seccion}-${tramo.items[0].id}`}
+          role="group"
+          aria-label={tramo.label}
+          style={{ display: "flex", flexDirection: "column", gap: 2 }}
+        >
+          <div className="studio-acciones-rapidas__titulo">{tramo.label}</div>
+          {tramo.items.map((item) => (
+            <EnlaceRapido key={item.id} item={item} modo="panel" onNavigate={onNavigate} />
+          ))}
+        </div>
+      ))}
+      <div role="separator" className="studio-acciones-rapidas__separador" />
       <div
         role="group"
         aria-label="Favoritos"
@@ -177,7 +242,7 @@ function ContenidoSecciones({
           </p>
         ) : (
           favoritos.map((item) => (
-            <EnlaceRapido key={item.id} item={item} modo={modo} onNavigate={onNavigate} />
+            <EnlaceRapido key={item.id} item={item} modo="panel" onNavigate={onNavigate} />
           ))
         )}
       </div>
@@ -243,6 +308,7 @@ function PersonalizarDialog({
       variant="centered"
       tamano="md"
       pending={false}
+      className="studio-acciones-rapidas-dialog"
       onClose={onClose}
     >
       <div style={{ padding: "16px 22px", overflowY: "auto", display: "flex", flexDirection: "column", gap: 20 }}>
@@ -359,11 +425,11 @@ function PersonalizarDialog({
               {favoritosDisponibles.map((item) => (
                 <li key={item.id}>
                   <label
+                    className="studio-acciones-rapidas__check"
                     style={{
                       display: "flex",
                       alignItems: "center",
                       gap: 8,
-                      minHeight: 32,
                       padding: "6px 10px",
                       border: "1px solid var(--border)",
                       borderRadius: "var(--r-md)",
@@ -390,7 +456,11 @@ function PersonalizarDialog({
         </section>
       </div>
       <div style={{ padding: "12px 22px", borderTop: "1px solid var(--border)", display: "flex", justifyContent: "flex-end" }}>
-        <button type="button" className="studio-btn studio-btn-primary" onClick={onClose}>
+        <button
+          type="button"
+          className="studio-btn studio-btn-primary studio-acciones-rapidas__control"
+          onClick={onClose}
+        >
           Listo
         </button>
       </div>
