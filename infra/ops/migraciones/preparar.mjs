@@ -341,6 +341,12 @@ export function funcionesCreadas(textoMigracion) {
 
 const lit = (s) => `'${String(s).replace(/'/g, "''")}'`;
 const arr = (xs) => (xs.length ? `array[${xs.map(lit).join(", ")}]::text[]` : "array[]::text[]");
+/**
+ * Comentarios SQL de línea y de bloque quitados del cuerpo vivo, conservando
+ * las cadenas (incluidas E'…'). Mismo criterio que `sinComentarios` de node para
+ * que la comparación de deriva normalice igual en ambos lados.
+ */
+const RE_COMENTARIOS_SQL = String.raw`('(?:''|[^'])*')|([eE]'(?:\\.|''|[^'\\])*')|--[^\n\r]*|/\*([^*]|\*+[^*/])*\*+/`;
 
 function consultaDeriva(deriva) {
   const filas = deriva
@@ -357,7 +363,8 @@ function consultaDeriva(deriva) {
     filas,
     "), vivo as (",
     "  select e.funcion, p.oid::regprocedure::text as firma, md5(p.prosrc) as md5_vivo,",
-    "         md5(regexp_replace(p.prosrc, '[ \\t\\n\\r\\f\\v]', '', 'g')) as md5_vivo_ns",
+    "         md5(regexp_replace(p.prosrc, '[ \\t\\n\\r\\f\\v]', '', 'g')) as md5_vivo_ns,",
+    `         md5(regexp_replace(regexp_replace(p.prosrc, ${lit(RE_COMENTARIOS_SQL)}, '\\1\\2', 'g'), '[ \\t\\n\\r\\f\\v]', '', 'g')) as md5_vivo_sc`,
     "    from esperado e",
     "    join pg_catalog.pg_proc p on p.pronamespace = to_regnamespace(e.esquema)::oid and p.proname = e.nombre",
     "), estado as (",
@@ -368,8 +375,8 @@ function consultaDeriva(deriva) {
     "           when not e.previa then 'existe sin definición previa en el repo'",
     "           when v.md5_vivo = any(e.vigentes) then 'igual'",
     "           when v.md5_vivo_ns = any(e.vigentes_ns) then 'igual sin espacios'",
-    "           when v.md5_vivo_ns = any(e.vigentes_sc) then 'igual sin comentarios'",
-    "           when v.md5_vivo = any(e.anteriores) or v.md5_vivo_ns = any(e.anteriores) then 'cuerpo anterior del repo'",
+    "           when v.md5_vivo_sc = any(e.vigentes_sc) then 'igual sin comentarios'",
+    "           when v.md5_vivo = any(e.anteriores) or v.md5_vivo_ns = any(e.anteriores) or v.md5_vivo_sc = any(e.anteriores) then 'cuerpo anterior del repo'",
     "           else 'cuerpo desconocido'",
     "         end as estado",
     "    from esperado e left join vivo v on v.funcion = e.funcion",

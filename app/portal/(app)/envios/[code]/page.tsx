@@ -38,6 +38,8 @@ import {
 import { getPublishedTrackingPlanForShipment } from "@/lib/studio/tracking-manual-queries";
 import type { TrackingPlanWithMeta } from "@/lib/studio/tracking-manual";
 import { estimarSeguimientoManual } from "@/lib/portal/seguimiento-manual";
+import { leerPrecioDeEnvio, SIN_PRECIO, type PrecioPortal } from "@/lib/portal/precio-estimado";
+import type { ShipmentService } from "@/lib/studio/shipment-types";
 
 type Props = { params: Promise<{ code: string }> };
 
@@ -150,6 +152,28 @@ export default async function PortalShipmentDetailPage({ params }: Props) {
       ? await loadPendingAcceptance(admin, principal, shipment.id)
       : null;
 
+  // SDD-0734 · Precio estimado del envío (o facturado / pendiente de medida).
+  // Sólo con principal Portal coherente; el scope es su tenant + Shipping Mark.
+  let precio: PrecioPortal = SIN_PRECIO;
+  if (principal) {
+    precio = await leerPrecioDeEnvio({
+      admin,
+      scope: {
+        tenantId: principal.tenantId,
+        clientId: principal.client.id,
+        markbox: principal.client.markbox,
+      },
+      envio: {
+        id: shipment.id,
+        code: shipment.code,
+        service: shipment.service as ShipmentService,
+        destination: shipment.destination,
+        volumeM3: shipment.volumeM3,
+        weightKg: shipment.weightKg,
+      },
+    });
+  }
+
   return (
     <PortalShipmentDetailNorte
       shipment={shipment}
@@ -160,6 +184,7 @@ export default async function PortalShipmentDetailPage({ params }: Props) {
       hiddenStatuses={hiddenStatuses}
       notificationHistory={notificationHistory}
       pendingAcceptance={pendingAcceptance}
+      precio={precio}
     />
   );
 }

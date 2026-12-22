@@ -6,6 +6,8 @@
 import type { ShipmentService } from "./shipment-types";
 import { SERVICE_LABELS } from "./shipment-types";
 import { fmtMedida, fmtUsd } from "@/lib/money";
+import { DEFAULT_PARAMS } from "@/lib/calculadora";
+import { productoRedondeado2, recargoExcesoUsd, type ReglaSobrepeso } from "@/lib/shared/sobrepeso";
 
 export type QuoteStatus =
   | "draft"
@@ -176,6 +178,10 @@ export function calcQuoteTotal(input: {
   ratePerCbm: number | null;
   flatRate: number | null;
   packaging: string;
+  /** Peso declarado (SDD-0732). */
+  weightKg?: number | null;
+  /** Regla de sobrepeso configurada (calculator_settings). Si falta, usa los defaults. */
+  regla?: ReglaSobrepeso;
 }): { subtotal: number; packagingCost: number; total: number } {
   const mode = quotePriceMode(input.service);
   let subtotal = 0;
@@ -183,7 +189,14 @@ export function calcQuoteTotal(input: {
   if (mode === "per_cbm") {
     const cbm = Number(input.cbm) || 0;
     const rate = Number(input.ratePerCbm) || 0;
-    subtotal = round2(cbm * rate);
+    const weight = input.weightKg == null ? null : Number(input.weightKg);
+    const regla = input.regla ?? {
+      pesoIncluidoKg: DEFAULT_PARAMS.pesoIncluidoKg,
+      recargoExcedenteKg: DEFAULT_PARAMS.recargoExcedenteKg,
+    };
+    // Mismo orden de redondeo que la RPC SQL: primero CBM × tarifa a centavos
+    // y luego se suma el recargo ya redondeado (no se redondea la suma cruda).
+    subtotal = round2(productoRedondeado2(cbm, rate) + recargoExcesoUsd(cbm, weight, regla));
   } else {
     subtotal = Number(input.flatRate) || 0;
   }

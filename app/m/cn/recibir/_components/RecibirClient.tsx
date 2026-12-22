@@ -33,6 +33,8 @@ export function RecibirClient({ initialLang }: { initialLang: Lang }) {
   const [error, setError] = useState<string | null>(null);
   const [lookup, setLookup] = useState<ReceptionLookup | null>(null);
   const [count, setCount] = useState<string>("");
+  const [cbm, setCbm] = useState<string>("");
+  const [weight, setWeight] = useState<string>("");
   const [result, setResult] = useState<ReceiveState | null>(null);
 
   const setLang = (next: Lang) => {
@@ -44,6 +46,8 @@ export function RecibirClient({ initialLang }: { initialLang: Lang }) {
     setView("scan");
     setLookup(null);
     setCount("");
+    setCbm("");
+    setWeight("");
     setResult(null);
     setError(null);
   };
@@ -53,6 +57,8 @@ export function RecibirClient({ initialLang }: { initialLang: Lang }) {
     setView("scan");
     setLookup(null);
     setCount("");
+    setCbm("");
+    setWeight("");
     setResult(null);
     setError(message);
   };
@@ -203,14 +209,30 @@ export function RecibirClient({ initialLang }: { initialLang: Lang }) {
             lookup={lookup}
             count={count}
             setCount={setCount}
+            cbm={cbm}
+            setCbm={setCbm}
+            weight={weight}
+            setWeight={setWeight}
             onCancel={reset}
             onReceive={async () => {
               const confirmed = count.trim() === "" ? null : Number(count);
+              const cbmNum = Number(cbm);
+              const kgNum = Number(weight);
+              if (!Number.isFinite(cbmNum) || cbmNum <= 0 || !Number.isFinite(kgNum) || kgNum <= 0) {
+                return {
+                  error: t(
+                    lang,
+                    "Indica el CBM y el peso totales (mayores que 0) para recibir.",
+                    "请输入总体积和总重量（均须大于 0）后再收货。",
+                  ),
+                };
+              }
               setError(null);
               try {
                 const res = await receivePrealertaAction(
                   lookup.boxCode,
                   confirmed,
+                  { total_cbm: cbmNum, total_weight_kg: kgNum },
                 );
                 if (!res.ok) {
                   const message =
@@ -266,6 +288,10 @@ function ConfirmCard({
   lookup,
   count,
   setCount,
+  cbm,
+  setCbm,
+  weight,
+  setWeight,
   onCancel,
   onReceive,
   onError,
@@ -274,6 +300,10 @@ function ConfirmCard({
   lookup: ReceptionLookup;
   count: string;
   setCount: (v: string) => void;
+  cbm: string;
+  setCbm: (v: string) => void;
+  weight: string;
+  setWeight: (v: string) => void;
   onCancel: () => void;
   onReceive: () => Promise<{ error: string } | undefined>;
   onError: (message: string) => void;
@@ -361,6 +391,87 @@ function ConfirmCard({
         )}
       </p>
 
+      {/* SDD-0732: sin CBM y peso no se calcula la tarifa; el escaneo los exige. */}
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginTop: 14 }}>
+        <label style={{ display: "block" }}>
+          <span
+            style={{
+              display: "block",
+              font: "700 10.5px/1.3 var(--f-sans)",
+              color: "var(--ink-side-soft)",
+              textTransform: "uppercase",
+              letterSpacing: "0.06em",
+            }}
+          >
+            {t(lang, "CBM total (m³)", "总体积（m³）")}
+          </span>
+          <input
+            type="number"
+            inputMode="decimal"
+            min={0}
+            step="0.001"
+            name="cbm"
+            data-testid="scan-cbm"
+            value={cbm}
+            onChange={(e) => setCbm(e.target.value)}
+            aria-label={t(lang, "CBM total en m³", "总体积（m³）")}
+            style={{
+              width: "100%",
+              marginTop: 6,
+              padding: "12px 10px",
+              borderRadius: "var(--r-md)",
+              background: "var(--surface-inv)",
+              border: "1px solid var(--border-inv)",
+              color: "var(--ink-side-strong)",
+              font: "700 18px/1 var(--f-mono)",
+              textAlign: "center",
+            }}
+          />
+        </label>
+        <label style={{ display: "block" }}>
+          <span
+            style={{
+              display: "block",
+              font: "700 10.5px/1.3 var(--f-sans)",
+              color: "var(--ink-side-soft)",
+              textTransform: "uppercase",
+              letterSpacing: "0.06em",
+            }}
+          >
+            {t(lang, "Peso total (kg)", "总重量（kg）")}
+          </span>
+          <input
+            type="number"
+            inputMode="decimal"
+            min={0}
+            step="0.01"
+            name="weight"
+            data-testid="scan-weight"
+            value={weight}
+            onChange={(e) => setWeight(e.target.value)}
+            aria-label={t(lang, "Peso total en kg", "总重量（kg）")}
+            style={{
+              width: "100%",
+              marginTop: 6,
+              padding: "12px 10px",
+              borderRadius: "var(--r-md)",
+              background: "var(--surface-inv)",
+              border: "1px solid var(--border-inv)",
+              color: "var(--ink-side-strong)",
+              font: "700 18px/1 var(--f-mono)",
+              textAlign: "center",
+            }}
+          />
+        </label>
+      </div>
+      <p style={{ font: "500 11px/1.4 var(--f-sans)", color: "var(--ink-side-soft)", margin: "6px 0 0" }}>
+        {t(
+          lang,
+          "El CBM y el peso totales son necesarios para calcular la tarifa.",
+          "总体积和总重量用于计算运费。",
+        )}
+      </p>
+
       <div style={{ display: "flex", gap: 8, marginTop: 16 }}>
         <button type="button" onClick={onCancel} style={{ ...ghostBtn, flex: 1, marginTop: 0 }}>
           {t(lang, "Cancelar", "取消")}
@@ -369,6 +480,7 @@ function ConfirmCard({
           <ActionButton
             variant="primary"
             size="default"
+            disabled={!(Number(cbm) > 0) || !(Number(weight) > 0)}
             idleLabel={t(lang, "Recibir", "接收")}
             loadingLabel={t(lang, "Recibiendo…", "接收中…")}
             successLabel={t(lang, "Recibida ✓", "已接收 ✓")}

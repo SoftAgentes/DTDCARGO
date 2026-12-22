@@ -1,11 +1,18 @@
 /**
- * Numeración & legal (SDD-0122) — types + formatos de referencia + validator.
- *
- * Los FORMATOS de correlativo son fijos por diseño (viven en RPCs). Acá se
- * listan como referencia read-only; solo Facturas y Estimados muestran el
- * "próximo" en vivo (sus RPCs son SELECT max+1, no consumen). Lo editable son
- * las leyendas legales del pie de factura.
+ * Numeración & legal (SDD-0122, SDD-0728, SDD-0733) - types + formatos +
+ * validators. Los correlativos viven en RPCs. Cada tipo de documento
+ * implementado tiene sigla (prefijo) y relleno configurables por empresa; el
+ * catálogo `NUMBERING_CATALOG` queda solo para los formatos fijos.
  */
+
+import {
+  DEFAULT_DOCUMENT_NUMBERING,
+  DOCUMENT_NUMBERING_CATALOG,
+  type DocumentNumberingConfig,
+  type DocumentNumberingType,
+} from "./document-numbering";
+
+export type { DocumentNumberingConfig, DocumentNumberingType };
 
 export interface NumberingFormat {
   /** Etiqueta visible. */
@@ -23,9 +30,24 @@ export interface LegalLegends {
   terms: string;
 }
 
+export interface DocumentNumberingOverviewItem {
+  type: DocumentNumberingType;
+  label: string;
+  source: string;
+  config: DocumentNumberingConfig;
+  /** Próximo código calculado sin consumir correlativo (null si no disponible). */
+  next: string | null;
+}
+
 export interface NumberingOverview {
   formats: NumberingFormat[];
   legends: LegalLegends;
+  /** SDD-0733: configuración y próximo código por tipo de documento. */
+  documentos: DocumentNumberingOverviewItem[];
+  /** SDD-0728: compatibilidad; es el tipo `invoice` (nota de entrega). */
+  notasEntrega: DocumentNumberingConfig;
+  /** Próximo código de nota de entrega, calculado sin consumir correlativo. */
+  proximoNotaEntrega: string | null;
 }
 
 export interface NumberingActionState {
@@ -33,9 +55,12 @@ export interface NumberingActionState {
   error?: string;
 }
 
+/** Catálogo de tipos configurables que la sección de Ajustes muestra. */
+export { DOCUMENT_NUMBERING_CATALOG, DEFAULT_DOCUMENT_NUMBERING };
+
 /**
- * Catálogo estático de correlativos del Studio (fijos por diseño). `live`
- * marca los que tienen preview seguro del próximo valor.
+ * Catálogo estático de correlativos fijos del Studio (no configurables por
+ * tipo). Los tipos configurables se listan en `NumberingOverview.documentos`.
  */
 export const NUMBERING_CATALOG: Array<{
   label: string;
@@ -43,8 +68,6 @@ export const NUMBERING_CATALOG: Array<{
   source: string;
   live: boolean;
 }> = [
-  { label: "Estimados", format: "Q-YYYY-NNNN", source: "next_quote_code()", live: true },
-  { label: "Facturas", format: "F-YYYY-NNNN", source: "next_invoice_code()", live: true },
   { label: "Shipping Mark (cliente)", format: "DTD-NNNN", source: "next_markbox()", live: false },
   { label: "Embarques", format: "S-YYYY-NNNN", source: "correlativo por año", live: false },
   { label: "Rutas", format: "R-YYYY-NNNN", source: "correlativo por año", live: false },

@@ -195,6 +195,18 @@ export function ParametrosPanel({
               >
                 {group.title}
               </legend>
+              {group.title === "Modelo de peso" && (
+                <div style={{ marginBottom: "var(--s-4)" }}>
+                  <Aviso tono="atencion" compacto titulo="Afecta a todo el sistema">
+                    Estos dos valores (peso incluido y precio por kilo de exceso) son la
+                    regla configurable del sistema: se usan en la calculadora pública, en
+                    los estimados y para calcular automáticamente los montos al recibir
+                    mercancía en China y al hacer consolidados. Al cambiarlos, solo
+                    cambian los cálculos y montos nuevos; no se modifican montos
+                    históricos ni tarifas ya congeladas.
+                  </Aviso>
+                </div>
+              )}
               <div
                 style={{
                   display: "grid",

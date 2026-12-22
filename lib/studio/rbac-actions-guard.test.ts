@@ -180,6 +180,18 @@ const EXCEPCIONES: Lista = {
   "_actions/apariencia-actions.ts::guardarAparienciaAction":
     "SDD-0714: cada usuario guarda SU vista y SU tema en su propio `user_metadata.studio_apariencia`. El candado es la sesión: `auth.getUser()` válido antes de `auth.updateUser`, que solo escribe el usuario del JWT. `parseAparienciaGuardada` acepta solo valores del catálogo y descarta campos de más. No toca tablas, datos de negocio ni otros usuarios, y nada decide acceso con esa clave.",
 
+  // SDD-0735 — Personalización del menú de acciones rápidas (fase 1). No es un
+  // módulo ni muta datos de negocio: cada persona elige qué botones ve y qué
+  // pantallas marca como favoritas en SU propio `user_metadata.studio_shortcuts`.
+  // El candado es la sesión (`auth.getUser()` válido antes de `auth.updateUser`,
+  // que solo escribe el usuario del JWT). `validarPreferenciasAccionesRapidas`
+  // exige que `acciones` y `favoritos` sean arreglos de ids del catálogo sin
+  // duplicados, y descarta campos de más (sólo devuelve esas dos claves). No
+  // hay impacto de seguridad porque nada decide acceso con esa clave: el menú
+  // se filtra siempre en servidor con `getStudioAccess`.
+  "_actions/acciones-rapidas-actions.ts::guardarAccionesRapidasAction":
+    "SDD-0735: cada usuario guarda SU selección/orden de botones y SUS pantallas favoritas en su propio `user_metadata.studio_shortcuts`. El candado es la sesión (`auth.getUser()` antes de `auth.updateUser`, que solo escribe el usuario del JWT); la validación estricta contra el catálogo rechaza ids desconocidos o duplicados y descarta campos de más, conservando sólo `acciones` y `favoritos`. No toca tablas, datos de negocio ni otros usuarios, y nada decide acceso con esa clave.",
+
   "naviera/tracking-plan-actions.ts::saveConsolidationTrackingPlan":
     "SDD-0721: Sam decidió que cualquier empleado activo edita el plan, no solo quien tiene edición de Naviera. `getStudioAccess` precede el primer acceso a datos y la acción exige rol, tenant y usuario antes de consultar el contenedor de ese tenant. La prueba `naviera/__tests__/tracking-plan-actions.test.ts` comprueba el rechazo sin membresía activa y el acceso de los siete roles; no se restringe por la matriz de módulos.",
 
@@ -295,13 +307,17 @@ describe("RBAC anti-drift · por acción (SDD-0085 · SDD-0500)", () => {
   // SDD-0718 agrega facturacion/catalogo-actions.ts, con el mismo permiso de edición de la nota.
   // SDD-0721 suma naviera/tracking-plan-actions.ts (93 → 94, con prefijo 32 → 33):
   // seguimiento manual editable por cualquier empleado activo.
-  it("la superficie escaneada es la esperada (94 archivos, no sólo los `actions.ts`)", () => {
+  // SDD-0727 suma `inventario/catalogo/actions.ts` (94 → 95, exactos 61 → 62): la ficha
+  // completa del catálogo en Inventario, con el mismo gate de edición de Facturación.
+  // SDD-0735 suma `_actions/acciones-rapidas-actions.ts` (95 → 96, con prefijo 33 → 34):
+  // la personalización del menú de acciones rápidas en el metadata propio (EXCEPCIONES).
+  it("la superficie escaneada es la esperada (96 archivos, no sólo los `actions.ts`)", () => {
     const exactos = archivos.filter((f) => f.endsWith(`${"/"}actions.ts`) || f.endsWith("\\actions.ts"));
     const conPrefijo = archivos.length - exactos.length;
     expect({ total: archivos.length, exactos: exactos.length, conPrefijo }).toEqual({
-      total: 94,
-      exactos: 61,
-      conPrefijo: 33,
+      total: 96,
+      exactos: 62,
+      conPrefijo: 34,
     });
   });
 
@@ -494,6 +510,8 @@ describe("RBAC anti-drift · por acción (SDD-0085 · SDD-0500)", () => {
   // comercial (Sam, 2026-11-23). Las tres van por RPC de la 0572 (security definer) que repiten rol y tenant.
   // SDD-0714 sumó `_actions/apariencia-actions.ts::guardarAparienciaAction` (505 → 506), en EXCEPCIONES:
   // la sesión válida es su candado antes de `updateUser` (ver su entrada).
+  // SDD-0735 sumó `_actions/acciones-rapidas-actions.ts::guardarAccionesRapidasAction` (536 → 537), en
+  // EXCEPCIONES: misma naturaleza propia que la apariencia (ver su entrada).
   // SDD-0688: `tracking/[id]/datos-lectura-actions.ts::leerDatosEnvio` (506 → 507).
   // El analizador reconoce moduleViewDenial/moduleEditGate antes del primer SELECT,
   // sin escrituras; no requiere una entrada en EXCEPCIONES ni en DEUDA.
@@ -514,7 +532,15 @@ describe("RBAC anti-drift · por acción (SDD-0085 · SDD-0500)", () => {
     // SDD-0071 §15. Siete acciones de pagos previos (519 → 526).
     // SDD-0718. Consulta, cuentas y alta del catálogo (526 → 529).
     // SDD-0721. Guardar el plan manual de seguimiento (529 → 530).
-    expect(reportes.length).toBe(530);
+    // SDD-0725. Crear cliente desde «Asignar cliente» (530 → 531).
+    // SDD-0727. Lista, cuentas, guardado y activación del catálogo en Inventario (531 → 535).
+    // SDD-0728. Guardar prefijo/relleno de numeración de notas de entrega (535 → 536):
+    // `admin/numbering-actions.ts::updateInvoiceNumberingAction` llama a
+    // `moduleEditDenial(supabase, "admin")` antes de leer/escribir y además exige
+    // `getStudioAccess(...).role === "admin"`; la RPC 0601 revalida admin activo
+    // del tenant y audita el cambio en la misma transacción.
+    // SDD-0735. Guardar la personalización del menú de acciones rápidas (537).
+    expect(reportes.length).toBe(537);
   });
 
   it("el tamaño de las dos listas está congelado", () => {
@@ -535,12 +561,25 @@ describe("RBAC anti-drift · por acción (SDD-0085 · SDD-0500)", () => {
     // válida; no hay módulo que gatear. Defendida en la PR #802 y en su entrada.
     // SDD-0071 §15. Dos lecturas por RPC en Tesorería (27 → 29).
     // SDD-0721: el plan manual usa membresía activa, no la matriz de Naviera (29 → 30).
-    }).toEqual({ excepciones: 30, deuda: 0 });
+    // SDD-0735: EXCEPCIONES 30 → 31. `guardarAccionesRapidasAction` escribe solo el metadata propio
+    // con sesión válida; no hay módulo que gatear. Defendida en su entrada y en la SDD-0735.
+    }).toEqual({ excepciones: 31, deuda: 0 });
   });
 
   it("las tres acciones de catálogo pasan por el permiso de edición de Facturación", () => {
     const catalogo = reportes.filter(({ rel }) => rel === "facturacion/catalogo-actions.ts");
     expect(catalogo.map(({ r }) => r.name).sort()).toEqual(["crearItemVenta", "cuentasDeVenta", "leerCatalogo"]);
+    for (const { r } of catalogo) {
+      expect(r.gated, r.name).toBe(true);
+      expect(r.editGuard?.name, r.name).toBe("moduleEditGate");
+    }
+  });
+
+  it("SDD-0727 · las cuatro acciones del catálogo de Inventario llevan el mismo gate", () => {
+    const catalogo = reportes.filter(({ rel }) => rel === "inventario/catalogo/actions.ts");
+    expect(catalogo.map(({ r }) => r.name).sort()).toEqual([
+      "cambiarActivoItem", "cuentasDelCatalogo", "guardarItem", "listarCatalogo",
+    ]);
     for (const { r } of catalogo) {
       expect(r.gated, r.name).toBe(true);
       expect(r.editGuard?.name, r.name).toBe("moduleEditGate");

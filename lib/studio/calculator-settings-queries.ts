@@ -7,7 +7,11 @@
  */
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { CalculatorSettings } from "./calculator-settings-types";
+import {
+  DEFAULT_CALCULATOR_SETTINGS,
+  type CalculatorSettings,
+} from "./calculator-settings-types";
+import type { ReglaSobrepeso } from "@/lib/shared/sobrepeso";
 
 type SettingsRow = {
   tenant_id: string;
@@ -59,4 +63,37 @@ export async function getCalculatorSettings(
     updated_at: data.updated_at,
     updated_by: data.updated_by,
   };
+}
+
+/**
+ * SDD-0732 · Regla de sobrepeso configurada en calculator_settings (Ajustes >
+ * Calculadora pública > Modelo de peso). Sin fila o valor inválido, devuelve
+ * los defaults aprobados de DEFAULT_CALCULATOR_SETTINGS. Es la misma fuente
+ * que lee la RPC de la base; este helper es para los cálculos/etiquetas TS.
+ */
+export async function getReglaSobrepeso(
+  supabase: SupabaseClient,
+  tenantId?: string,
+): Promise<ReglaSobrepeso> {
+  const fallback: ReglaSobrepeso = {
+    pesoIncluidoKg: DEFAULT_CALCULATOR_SETTINGS.pesoIncluidoKg,
+    recargoExcedenteKg: DEFAULT_CALCULATOR_SETTINGS.recargoExcedenteKg,
+  };
+  try {
+    let query = supabase
+      .from("calculator_settings")
+      .select("peso_incluido_kg, recargo_excedente_kg");
+    if (tenantId) query = query.eq("tenant_id", tenantId);
+    const { data, error } = await query.maybeSingle<{
+      peso_incluido_kg: number | string;
+      recargo_excedente_kg: number | string;
+    }>();
+    if (error || !data) return fallback;
+    const kg = Number(data.peso_incluido_kg);
+    const precio = Number(data.recargo_excedente_kg);
+    if (!Number.isFinite(kg) || kg <= 0 || !Number.isFinite(precio) || precio < 0) return fallback;
+    return { pesoIncluidoKg: kg, recargoExcedenteKg: precio };
+  } catch {
+    return fallback;
+  }
 }

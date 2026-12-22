@@ -85,34 +85,46 @@ export async function createPurchaseOrder(
   const tenantId = await resolveTenantId(supabase);
   if (!tenantId) return { error: "No se pudo resolver el tenant." };
 
-  const { data: codeData, error: codeErr } = await supabase.rpc(
-    "next_purchase_order_code",
-    { p_tenant_id: tenantId },
-  );
-  if (codeErr || !codeData) {
-    return { error: "No se pudo generar el código de la orden de compra." };
-  }
-  const purchaseOrderCode = String(codeData);
-
   const total = computeTotalCost(
     input!.items.map((i) => ({ qty: i.qty, unit_cost_usd: i.unitCostUsd })),
   );
 
-  const { data: inserted, error: insErr } = await supabase
-    .from("purchase_orders")
-    .insert({
-      tenant_id: tenantId,
-      purchase_order_code: purchaseOrderCode,
-      client_markbox: input!.clientMarkbox,
-      supplier_id: input!.supplierId,
-      supplier_name: input!.supplierName,
-      sales_order_id: input!.salesOrderId,
-      status: "borrador",
-      total_cost_usd: total,
-      notes: input!.notes,
-    })
-    .select("id")
-    .single();
+  // SDD-0733 · max+1 sin lock: el unique (tenant_id, purchase_order_code) es la
+  // barrera; ante 23505 por una alta concurrente se pide otro correlativo hasta
+  // 3 intentos (mismo patrón de SDD-0728).
+  let purchaseOrderCode = "";
+  let inserted: { id: string } | null = null;
+  let insErr: { message?: string; code?: string } | null = null;
+  for (let intento = 0; intento < 3; intento += 1) {
+    const { data: codeData, error: codeErr } = await supabase.rpc(
+      "next_purchase_order_code",
+      { p_tenant_id: tenantId },
+    );
+    if (codeErr || !codeData) {
+      return { error: "No se pudo generar el código de la orden de compra." };
+    }
+    purchaseOrderCode = String(codeData);
+
+    const res = await supabase
+      .from("purchase_orders")
+      .insert({
+        tenant_id: tenantId,
+        purchase_order_code: purchaseOrderCode,
+        client_markbox: input!.clientMarkbox,
+        supplier_id: input!.supplierId,
+        supplier_name: input!.supplierName,
+        sales_order_id: input!.salesOrderId,
+        status: "borrador",
+        total_cost_usd: total,
+        notes: input!.notes,
+      })
+      .select("id")
+      .single<{ id: string }>();
+    inserted = res.data ?? null;
+    insErr = res.error ?? null;
+    if (!insErr) break;
+    if (insErr.code !== "23505") break;
+  }
   if (insErr || !inserted) {
     return { error: `No se pudo crear la orden de compra: ${insErr?.message}` };
   }

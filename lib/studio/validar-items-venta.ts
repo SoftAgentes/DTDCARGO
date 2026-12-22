@@ -3,11 +3,16 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { InvoiceLine } from "./invoice-types";
 import { esIdItem } from "./catalogo-venta";
 
-/** El precio de una referencia de catálogo no se toma del navegador. */
+/**
+ * La tarifa del catálogo es la sugerida. Con `precioManual` se acepta el ajuste
+ * por carga (SDD-0726); sin él, el precio se exige contra la tarifa y la cantidad.
+ */
 export async function validarItemsVenta(db: SupabaseClient, tenant: string, moneda: string, lines: InvoiceLine[]) {
   const ids = [...new Set(lines.flatMap(l => l.itemId ? [l.itemId] : []))];
   if (!ids.length) return null;
   if (ids.length > 200 || !ids.every(esIdItem)) return "Referencia de catálogo no válida.";
+  // SDD-0727: no se filtra por `sells` ni `deactivated_at`; las líneas históricas
+  // deben seguir validando. El selector oculta inactivos/no vendibles en líneas nuevas.
   const { data, error } = await db.from("invoice_catalog").select("id,name,unit,price,tramos")
     .eq("tenant_id", tenant).eq("currency", moneda).in("id", ids);
   if (error || !data) return "No se pudo comprobar el catálogo. Vuelve a intentarlo.";
@@ -20,9 +25,13 @@ export async function validarItemsVenta(db: SupabaseClient, tenant: string, mone
     if (!Number.isFinite(l.qty) || l.qty <= 0) return "Indica una cantidad mayor que cero.";
     if (i.unit === "m³" && Number(l.qty.toFixed(4)) !== l.qty)
       return "El volumen admite hasta cuatro decimales.";
-    const tarifa = tramoAplicado({ base: Number(i.price), tramos: i.tramos ?? [] }, l.qty);
-    if (!tarifa || tarifa.precio !== l.unitPrice)
-      return "El precio no corresponde a la cantidad indicada. Vuelve a seleccionar el ítem.";
+    // SDD-0726 · con ajuste por carga (`precioManual`) el precio escrito se acepta;
+    // sin ajuste, la tarifa sigue siendo la fuente del precio para esa cantidad.
+    if (!l.precioManual) {
+      const tarifa = tramoAplicado({ base: Number(i.price), tramos: i.tramos ?? [] }, l.qty);
+      if (!tarifa || tarifa.precio !== l.unitPrice)
+        return "El precio no corresponde a la cantidad indicada. Vuelve a seleccionar el ítem.";
+    }
   }
   return null;
 }

@@ -40,6 +40,12 @@ vi.mock("@/lib/studio/warehouse-cn-queries", () => ({
 vi.mock("@/lib/studio/notifications/drain-client-notifications", () => ({
   drainClientNotifications: vi.fn(async () => ({})),
 }));
+const tarifaAuto = vi.hoisted(() => ({ fn: vi.fn(async (): Promise<{ estado: string; error?: string }> => ({ estado: "congelada" })) }));
+vi.mock("@/lib/studio/rate-snapshots/automatica", () => ({
+  congelarTarifaAutomaticaRecepcion: tarifaAuto.fn,
+  SERVICIO_RECEPCION: "puerta_a_puerta_DDP",
+  SERVICIO_CONSOLIDADO: "consolidado_lcl",
+}));
 
 import { createReceiptFromOperarioAction } from "./actions";
 
@@ -154,6 +160,8 @@ const notas = (d: DobleLectores) =>
 
 beforeEach(() => {
   vi.clearAllMocks();
+  tarifaAuto.fn.mockReset();
+  tarifaAuto.fn.mockResolvedValue({ estado: "congelada" });
   h.getOperario.mockResolvedValue({
     operario_id: "op-cn",
     tenant_id: T,
@@ -195,6 +203,26 @@ describe("SDD-0524 · /m/cn/nueva vincula y avisa", () => {
       portalPath: "/portal/compras/DTD-1004-0002",
     });
     expect(notas(d)).toEqual([]);
+    expect(tarifaAuto.fn).toHaveBeenCalledWith(d.client, "rec-1", "puerta_a_puerta_DDP");
+  });
+
+  it("congela la tarifa DESPUÉS de vincular la compra/OV (estimado aceptado disponible)", async () => {
+    const d = montar(
+      tablas({
+        prealertas: [compra("p-1", "DTD-1004-0002", { sales_order_id: "ov-1" })],
+      }),
+    );
+    let vinculoVistoAlCongelar: unknown = null;
+    tarifaAuto.fn.mockImplementationOnce(async () => {
+      vinculoVistoAlCongelar = { ...recepcion(d) };
+      return { estado: "congelada" };
+    });
+
+    const res = await createReceiptFromOperarioAction({}, formulario());
+
+    expect(res).toMatchObject({ ok: true, receiptId: "rec-1" });
+    expect(vinculoVistoAlCongelar).toMatchObject({ prealerta_id: "p-1", sales_order_id: "ov-1" });
+    expect(tarifaAuto.fn).toHaveBeenCalledWith(d.client, "rec-1", "puerta_a_puerta_DDP");
   });
 
   it("🔴 con dos compras abiertas no elige: sin vínculo, aviso por el envío abierto", async () => {

@@ -3834,6 +3834,42 @@
         "fecha": "2026-12-21",
         "forma": "exacta"
       }
+    },
+    "0600_catalogo_items_qbo": {
+      "sha256": "5d32082a9f67b932dda9a408e73ec62b97fe0c65ca8704968765eb25adca93f5",
+      "md5": "3768f06401918a3985707c7f545c1e16",
+      "bytes": 4100,
+      "ledger": {
+        "fecha": "2026-12-21",
+        "forma": "exacta"
+      }
+    },
+    "0601_nota_entrega_numeracion": {
+      "sha256": "145523a7afd51348ca6b189061b53490bf262b39fdc7977dffa26a4004b84aba",
+      "md5": "650f476877fd7f1b78d9ab2d9f742da5",
+      "bytes": 6582,
+      "ledger": {
+        "fecha": "2026-12-21",
+        "forma": "exacta"
+      }
+    },
+    "0602_sobrepeso_unificado_0732": {
+      "sha256": "63dd223549daee49da22c896fc5e633e9e2a6db27e8def7c61db51dbc89437f6",
+      "md5": "d75445e8bf3aa7c4722a7ba1675281c1",
+      "bytes": 47268,
+      "ledger": {
+        "fecha": "2026-12-22",
+        "forma": "exacta"
+      }
+    },
+    "0603_siglas_por_tipo_documento": {
+      "sha256": "893227fff89c39c786d07e83aeec52cb2fc8e829914ca147020c76d6a5146074",
+      "md5": "3cf1e7e15d78cc1270dbb9eec059a5a1",
+      "bytes": 26434,
+      "ledger": {
+        "fecha": "2026-12-22",
+        "forma": "exacta"
+      }
     }
   }
 }

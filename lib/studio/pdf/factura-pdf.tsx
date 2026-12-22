@@ -20,35 +20,25 @@
  * en Vitest y son la fuente única de lo que dice el documento. El componente
  * sólo los pinta. Mismo reparto que `buildPayslipLines` en SDD-0117.
  *
- * ## La identidad fiscal del emisor: excepción CONCEDIDA (SDD-0297)
+ * ## SDD-0728 · Nota de entrega, no factura fiscal
  *
- * La regla de marca manda razón social y RIF sólo al schema, nunca a texto
- * visible, y el finiquito sigue respetándola. Para la factura el founder
- * concedió la excepción el 2026-08-25: es un documento fiscal y sin la
- * identidad del emisor no le sirve al contador del cliente.
- *
- * Los datos ya existían — `tenants.legal_name` y `tenants.rif` (SDD-0120, la
- * razón social es obligatoria en el validador). Lo que faltaba era que la ruta
- * los pasara: armaba el emisor con `tradeName` y los dejaba afuera.
- *
- * ## Lo que sigue sin llevar: el RIF del CLIENTE
- *
- * `invoices` congela `client_name` y `client_markbox` al emitir, pero no el
- * documento. Sacarlo en vivo de `clients` haría que una factura vieja cambiara
- * si el cliente corrige su RIF — y una factura que se reescribe sola deja de
- * ser un comprobante. Denormalizarlo pide migración y sólo cubre las nuevas.
- * Es una bifurcación de diseño, no un olvido: decisión abierta en el spec.
+ * El documento que sale de Facturación es una nota de entrega: lleva el logo
+ * oficial de DTD Cargo arriba, el título «Nota de entrega» y el código NT sin
+ * año. Ya NO imprime razón social, RIF del emisor, RIF/Cédula ni domicilio
+ * fiscal del cliente: eso era de la excepción fiscal de SDD-0297, que deja de
+ * aplicar a esta nota. `lineasDeEmisor` se conserva para el estado de cuenta.
  *
  * Colores hardcodeados a valores de luz: react-pdf no lee CSS vars, y el PDF es
  * un documento formal, no la app.
  */
 
-import { Document, Page, View, Text, StyleSheet } from "@react-pdf/renderer";
+import { existsSync } from "node:fs";
+import path from "node:path";
+import { Document, Page, View, Text, StyleSheet, Image } from "@react-pdf/renderer";
 import { isInvoiceStatus, statusLabel } from "@/lib/studio/invoice-types";
-import { lineaDocumentoCliente } from "@/lib/studio/invoice-client-doc";
-import { PDF, Membrete } from "./pdf-doc";
-import { fmtAmount, fmtMedida, fmtTasa } from "@/lib/shared/cifras";
 import { indicacionPagosEnAnuladas } from "@/lib/portal/saldo-de-cuenta";
+import { PDF } from "./pdf-doc";
+import { fmtAmount, fmtMedida, fmtTasa } from "@/lib/shared/cifras";
 import { necesitaTasa, tasaValida } from "@/lib/shared/fx";
 import {
   fmtEnDolares,
@@ -81,8 +71,12 @@ export type FacturaPdfInput = {
   clientDocKind?: string | null;
   /** Domicilio fiscal del titular, sellado al emitir (SDD-0487). null = no se imprime. */
   clientFiscalAddress?: string | null;
-  /** Shipping Mark del cliente (`DTD-NNNN`). El portal no lo trae → null. */
+  /** Shipping Mark sellado en la nota / que tiene la caja (`DTD-NNNN`). */
   clientMarkbox: string | null;
+  /** SDD-0728: Shipping Mark vigente del cliente en su ficha (el que debería usar). */
+  clientMarkboxActual?: string | null;
+  /** SDD-0728: códigos anteriores del cliente, para el historial junto al Shipping Mark. */
+  clientMarkboxHistorial?: string[];
   shipmentCode: string | null;
   currency: string;
   /** Tasa de cambio del día si la factura no está en USD. */
@@ -290,11 +284,18 @@ export type PapelEnDolares = {
   original: ((n: number) => string) | null;
 };
 
+/** Cambia «factura» por «nota de entrega» en los textos del documento. */
+function textoDeNota(s: string): string {
+  return s
+    .replace(/\bFactura\b/g, "Nota de entrega")
+    .replace(/\bfactura\b/g, "nota de entrega");
+}
+
 export function papelEnDolares(
   inv: Pick<FacturaPdfInput, "currency" | "fxRate" | "fxRateSource" | "fxRateValidOn" | "total">,
 ): PapelEnDolares {
   const currency = inv.currency || "USD";
-  const pie = pieDeMontosEnDolares({ currency, fxRate: inv.fxRate, total: inv.total });
+  const pie = textoDeNota(pieDeMontosEnDolares({ currency, fxRate: inv.fxRate, total: inv.total }));
   if (currency === "USD") {
     return { monto: (n) => montoConMoneda(n, "USD"), referencia: null, pie, original: null };
   }
@@ -303,7 +304,7 @@ export function papelEnDolares(
       { amount: n, currency, fxRate: inv.fxRate },
       { formatoUsd: (usd) => montoConMoneda(usd, "USD") },
     );
-  const referencia = lineaReferenciaEnMonedaOriginal({
+  const referenciaBase = lineaReferenciaEnMonedaOriginal({
     total: inv.total,
     currency,
     fxRate: inv.fxRate,
@@ -311,6 +312,7 @@ export function papelEnDolares(
     // La fecha de la tasa (0495), no la de emisión. Sin fecha guardada, se omite.
     fecha: inv.fxRateValidOn ? fechaCorta(inv.fxRateValidOn) : null,
   });
+  const referencia = referenciaBase ? textoDeNota(referenciaBase) : null;
   return {
     monto,
     referencia,
@@ -333,13 +335,13 @@ export function notaDescuadre(
     const o = papel.original;
     return (
       `Nota de control: la suma de las líneas (${o(t.sumaLineas)}) no coincide con la base de la ` +
-      `factura (${o(t.base)}); diferencia ${o(Math.round(Math.abs(t.base - t.sumaLineas) * 100) / 100)}. ` +
+      `nota de entrega (${o(t.base)}); diferencia ${o(Math.round(Math.abs(t.base - t.sumaLineas) * 100) / 100)}. ` +
       `Prevalece el total emitido.`
     );
   }
   return (
     `Nota de control: la suma de las líneas (${papel.monto(t.sumaLineas)}) no coincide con la base ` +
-    `de la factura. Prevalece el total emitido.`
+    `de la nota de entrega. Prevalece el total emitido.`
   );
 }
 
@@ -366,34 +368,131 @@ export function estadoLabel(status: string): string {
 // ║ Documento                                                 ║
 // ╚═══════════════════════════════════════════════════════════╝
 
+const LOGO_OFICIAL = path.join(
+  process.cwd(),
+  "public",
+  "brand",
+  "dtdcargo-isologo-primary.png",
+);
+
+function logoOficial(): string | null {
+  try {
+    return existsSync(LOGO_OFICIAL) ? LOGO_OFICIAL : null;
+  } catch {
+    return null;
+  }
+}
+
+const NOTA = {
+  FONDO: "#F7F8FA",
+  LINEA: "#E6E8EC",
+} as const;
+
 const styles = StyleSheet.create({
-  page: { paddingTop: 40, paddingBottom: 48, paddingHorizontal: 44, fontSize: 10, color: PDF.INK },
-  bloque: { marginBottom: 18 },
-  bloqueTitulo: {
+  page: {
+    paddingTop: 34,
+    paddingBottom: 42,
+    paddingHorizontal: 40,
+    fontSize: 9.5,
+    color: PDF.INK,
+    backgroundColor: "#FFFFFF",
+  },
+  header: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "flex-start",
+    paddingBottom: 16,
+    marginBottom: 18,
+    borderBottomWidth: 2,
+    borderBottomColor: PDF.WINE,
+  },
+  headerBrand: { flexDirection: "row", alignItems: "center", gap: 10 },
+  logo: { width: 38, height: 39 },
+  marca: { fontSize: 20, fontFamily: "Helvetica-Bold", color: PDF.NAVY, letterSpacing: 0.4 },
+  marcaSub: {
+    fontSize: 8,
+    color: PDF.MUTE,
+    marginTop: 2,
+    letterSpacing: 0.8,
+    textTransform: "uppercase",
+  },
+  headerDoc: { alignItems: "flex-end" },
+  docKicker: {
     fontSize: 8,
     fontFamily: "Helvetica-Bold",
     color: PDF.MUTE,
+    letterSpacing: 1.1,
     textTransform: "uppercase",
-    letterSpacing: 0.8,
-    marginBottom: 5,
   },
-  dosColumnas: { flexDirection: "row", justifyContent: "space-between" },
-  columna: { flexGrow: 1, flexBasis: 0, paddingRight: 12 },
-  dato: { fontSize: 10, marginBottom: 2 },
-  datoFuerte: { fontSize: 10.5, fontFamily: "Helvetica-Bold" },
+  docCode: { fontSize: 18, fontFamily: "Helvetica-Bold", color: PDF.INK, marginTop: 3 },
+  estadoPill: {
+    marginTop: 6,
+    paddingVertical: 3,
+    paddingHorizontal: 8,
+    borderRadius: 999,
+    backgroundColor: NOTA.FONDO,
+    borderWidth: 0.7,
+    borderColor: NOTA.LINEA,
+  },
+  estadoText: { fontSize: 8, fontFamily: "Helvetica-Bold", color: PDF.INK },
+  metaRow: { flexDirection: "row", flexWrap: "wrap", marginBottom: 16 },
+  metaCell: { width: "50%", fontSize: 9, color: PDF.MUTE, paddingVertical: 4, paddingRight: 12 },
+  cardsRow: { flexDirection: "row", marginBottom: 18 },
+  card: {
+    flexGrow: 1,
+    flexBasis: 0,
+    backgroundColor: NOTA.FONDO,
+    borderWidth: 0.7,
+    borderColor: NOTA.LINEA,
+    borderRadius: 6,
+    padding: 12,
+    marginRight: 12,
+  },
+  cardLast: {
+    flexGrow: 1,
+    flexBasis: 0,
+    backgroundColor: NOTA.FONDO,
+    borderWidth: 0.7,
+    borderColor: NOTA.LINEA,
+    borderRadius: 6,
+    padding: 12,
+  },
+  cardTitle: {
+    fontSize: 7.5,
+    fontFamily: "Helvetica-Bold",
+    color: PDF.MUTE,
+    letterSpacing: 0.9,
+    textTransform: "uppercase",
+    marginBottom: 6,
+  },
+  clientName: { fontSize: 12, fontFamily: "Helvetica-Bold", color: PDF.INK, marginBottom: 5 },
+  dato: { fontSize: 9.5, color: PDF.INK, lineHeight: 1.35 },
+  datoFuerte: { fontSize: 10, fontFamily: "Helvetica-Bold", color: PDF.INK },
+  datoSuave: { fontSize: 8.5, color: PDF.MUTE, marginTop: 3, lineHeight: 1.35 },
+  markLabel: {
+    fontSize: 7,
+    fontFamily: "Helvetica-Bold",
+    color: PDF.MUTE,
+    letterSpacing: 0.8,
+    textTransform: "uppercase",
+    marginTop: 8,
+  },
+  markValue: { fontSize: 10.5, fontFamily: "Helvetica-Bold", color: PDF.INK, marginTop: 1 },
 
   thead: {
     flexDirection: "row",
-    borderBottomWidth: 1,
-    borderBottomColor: PDF.NAVY,
-    paddingBottom: 4,
+    backgroundColor: NOTA.FONDO,
+    borderRadius: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 7,
     marginBottom: 2,
   },
   tr: {
     flexDirection: "row",
+    paddingHorizontal: 8,
     paddingVertical: 5,
     borderBottomWidth: 0.5,
-    borderBottomColor: PDF.BORDER,
+    borderBottomColor: NOTA.LINEA,
   },
   th: { fontSize: 8, fontFamily: "Helvetica-Bold", color: PDF.MUTE, textTransform: "uppercase" },
   cDesc: { flexGrow: 1, flexBasis: 0 },
@@ -405,50 +504,53 @@ const styles = StyleSheet.create({
   conceptoSinTasa: { minWidth: 0, paddingRight: 12 },
   cantidadSinTasa: { flexShrink: 0, paddingLeft: 12 },
   importeSinTasa: { width: 128, flexShrink: 0, paddingLeft: 12 },
-  totalSinTasa: { width: 156, flexShrink: 0, paddingLeft: 16 },
 
-  totalFila: { flexDirection: "row", justifyContent: "flex-end", paddingVertical: 3 },
-  totalEtiqueta: { width: 132, textAlign: "right", fontSize: 10, color: PDF.MUTE },
-  totalValor: { width: 100, textAlign: "right", fontSize: 10 },
+  totales: { marginTop: 12, flexDirection: "row", justifyContent: "flex-end" },
+  totalesBox: {
+    width: 242,
+    backgroundColor: NOTA.FONDO,
+    borderRadius: 6,
+    borderWidth: 0.7,
+    borderColor: NOTA.LINEA,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+  },
+  totalFila: { flexDirection: "row", justifyContent: "space-between", paddingVertical: 3 },
+  totalEtiqueta: { fontSize: 9, color: PDF.MUTE },
+  totalValor: { fontSize: 9.5, color: PDF.INK },
   granTotalFila: {
     flexDirection: "row",
-    justifyContent: "flex-end",
+    justifyContent: "space-between",
     paddingTop: 7,
     marginTop: 4,
     borderTopWidth: 1,
-    borderTopColor: PDF.NAVY,
+    borderTopColor: PDF.WINE,
   },
-  granTotalEtiqueta: {
-    width: 132,
-    textAlign: "right",
-    fontSize: 11.5,
-    fontFamily: "Helvetica-Bold",
-  },
-  granTotalValor: {
-    width: 100,
-    textAlign: "right",
-    fontSize: 12,
-    fontFamily: "Helvetica-Bold",
-    color: PDF.NAVY,
-  },
-  saldoEtiqueta: {
-    width: 132,
-    textAlign: "right",
-    fontSize: 10,
-    fontFamily: "Helvetica-Bold",
-    color: PDF.INK,
-  },
-  saldoValor: {
-    width: 100,
-    textAlign: "right",
-    fontSize: 11,
-    fontFamily: "Helvetica-Bold",
-    color: PDF.INK,
-  },
+  granTotalEtiqueta: { fontSize: 10.5, fontFamily: "Helvetica-Bold", color: PDF.INK },
+  granTotalValor: { fontSize: 11.5, fontFamily: "Helvetica-Bold", color: PDF.NAVY },
+  saldoEtiqueta: { fontSize: 9.5, fontFamily: "Helvetica-Bold", color: PDF.INK },
+  saldoValor: { fontSize: 10.5, fontFamily: "Helvetica-Bold", color: PDF.INK },
+  totalSinTasa: { fontSize: 8.5 },
 
   aviso: { fontSize: 8.5, color: PDF.INK, marginTop: 8 },
   nota: { fontSize: 9, color: PDF.INK, marginTop: 4, lineHeight: 1.4 },
-  pie: { fontSize: 8.5, color: PDF.MUTE, marginTop: 22, lineHeight: 1.45 },
+  bloqueTitulo: {
+    fontSize: 8,
+    fontFamily: "Helvetica-Bold",
+    color: PDF.MUTE,
+    textTransform: "uppercase",
+    letterSpacing: 0.8,
+    marginBottom: 5,
+  },
+  pie: {
+    fontSize: 8,
+    color: PDF.MUTE,
+    marginTop: 22,
+    paddingTop: 10,
+    borderTopWidth: 0.5,
+    borderTopColor: NOTA.LINEA,
+    lineHeight: 1.5,
+  },
 });
 
 export function FacturaDocument({
@@ -465,44 +567,84 @@ export function FacturaDocument({
   const papel = papelEnDolares(invoice);
   const m = papel.monto;
   const sinTasa = necesitaTasa(invoice.currency) && tasaValida(invoice.fxRate) === null;
+  // SDD-0728: el código es el guardado en la nota; nunca se recalcula con la
+  // configuración vigente (el llamador ya lo pasa inmutable).
+  const codigo = invoice.code;
+  const logo = logoOficial();
+  const marca = emisor?.tradeName?.trim() || "DTD Cargo";
+  const contacto = [emisor?.email, emisor?.phone, emisor?.website].filter(Boolean).join(" · ");
 
-  // SDD-0298: el documento va ARRIBA del Shipping Mark — el Mark es un código
-  // interno nuestro; el que identifica al cliente ante el fisco es éste.
-  const docCliente = lineaDocumentoCliente(invoice.clientRif, invoice.clientDocKind);
+  const markCaja = (invoice.clientMarkbox ?? "").trim() || null;
+  const markActual = (invoice.clientMarkboxActual ?? "").trim() || null;
+  const markDifiere =
+    markCaja !== null &&
+    markActual !== null &&
+    markCaja.toUpperCase() !== markActual.toUpperCase();
+  const normalizarMark = (s: string) => s.trim().toUpperCase();
+  const markHistorial = (invoice.clientMarkboxHistorial ?? [])
+    .map((s) => s.trim())
+    .filter(
+      (s) => Boolean(s) && (!markCaja || normalizarMark(s) !== normalizarMark(markCaja)),
+    );
 
-  const metaLines = [
+  const meta = [
     `Emitida: ${fechaCorta(invoice.issuedAt)}`,
     `Vence: ${fechaCorta(invoice.dueDate)}`,
-    `Estado: ${estadoLabel(invoice.status)}`,
+    `Moneda: ${invoice.currency}`,
   ];
-  if (invoice.fxRate) metaLines.push(`Tasa aplicada: ${fmtTasa(invoice.fxRate)}`);
+  if (invoice.fxRate) meta.push(`Tasa aplicada: ${fmtTasa(invoice.fxRate)}`);
 
   return (
-    <Document title={`Factura ${invoice.code}`} author="DTD Cargo">
+    <Document title={`Nota de entrega ${codigo}`} author="DTD Cargo">
       <Page size="A4" style={styles.page}>
-        <Membrete
-          papelBd076
-          docTitle={`Factura ${invoice.code}`}
-          metaLines={metaLines}
-          emisorLines={lineasDeEmisor(emisor)}
-        />
+        <View style={styles.header}>
+          <View style={styles.headerBrand}>
+            {/* react-pdf Image no tiene prop alt; el texto "DTD Cargo" va al lado. */}
+            {/* eslint-disable-next-line jsx-a11y/alt-text */}
+            {logo ? <Image src={logo} style={styles.logo} /> : null}
+            <View>
+              <Text style={styles.marca}>{marca}</Text>
+              <Text style={styles.marcaSub}>Nota de entrega</Text>
+            </View>
+          </View>
+          <View style={styles.headerDoc}>
+            <Text style={styles.docKicker}>Nota de entrega</Text>
+            <Text style={styles.docCode}>{codigo}</Text>
+            <View style={styles.estadoPill}>
+              <Text style={styles.estadoText}>{estadoLabel(invoice.status)}</Text>
+            </View>
+          </View>
+        </View>
 
-        <View style={[styles.bloque, styles.dosColumnas]}>
-          <View style={styles.columna}>
-            <Text style={styles.bloqueTitulo}>Cliente</Text>
-            <Text style={styles.datoFuerte}>{invoice.clientName}</Text>
-            {docCliente ? <Text style={styles.dato}>{docCliente}</Text> : null}
-            {invoice.clientFiscalAddress ? (
-              <Text style={styles.dato}>Domicilio fiscal: {invoice.clientFiscalAddress}</Text>
-            ) : null}
-            {invoice.clientMarkbox ? (
-              <Text style={styles.dato}>Shipping Mark: {invoice.clientMarkbox}</Text>
+        <View style={styles.metaRow}>
+          {meta.map((linea) => (
+            <Text key={linea} style={styles.metaCell}>
+              {linea}
+            </Text>
+          ))}
+        </View>
+
+        <View style={styles.cardsRow}>
+          <View style={styles.card}>
+            <Text style={styles.cardTitle}>Cliente</Text>
+            <Text style={styles.clientName}>{invoice.clientName}</Text>
+            {markCaja ? (
+              <>
+                <Text style={styles.markLabel}>Shipping Mark</Text>
+                <Text style={styles.markValue}>{markCaja}</Text>
+                {markDifiere ? (
+                  <Text style={styles.datoSuave}>{`Debería usar: ${markActual}`}</Text>
+                ) : null}
+                {markHistorial.length > 0 ? (
+                  <Text style={styles.datoSuave}>{`Historial: ${markHistorial.join(" · ")}`}</Text>
+                ) : null}
+              </>
             ) : null}
           </View>
-          <View style={styles.columna}>
-            <Text style={styles.bloqueTitulo}>Envío</Text>
+          <View style={styles.cardLast}>
+            <Text style={styles.cardTitle}>Envío</Text>
             <Text style={styles.dato}>{invoice.shipmentCode ?? "Sin envío ligado"}</Text>
-            <Text style={styles.dato}>Moneda: {invoice.currency}</Text>
+            <Text style={styles.datoSuave}>{`Moneda: ${invoice.currency}`}</Text>
           </View>
         </View>
 
@@ -528,43 +670,45 @@ export function FacturaDocument({
           ))
         )}
 
-        <View style={{ marginTop: 10 }}>
-          {llevaIva ? (
-            <>
+        <View style={styles.totales}>
+          <View style={styles.totalesBox}>
+            {llevaIva ? (
+              <>
+                <View style={styles.totalFila}>
+                  <Text style={styles.totalEtiqueta}>Base imponible</Text>
+                  <Text style={sinTasa ? [styles.totalValor, styles.totalSinTasa] : styles.totalValor}>{m(t.base)}</Text>
+                </View>
+                <View style={styles.totalFila}>
+                  <Text style={styles.totalEtiqueta}>IVA {t.ivaRate}%</Text>
+                  <Text style={sinTasa ? [styles.totalValor, styles.totalSinTasa] : styles.totalValor}>{m(t.ivaAmount)}</Text>
+                </View>
+              </>
+            ) : (
               <View style={styles.totalFila}>
-                <Text style={styles.totalEtiqueta}>Base imponible</Text>
+                <Text style={styles.totalEtiqueta}>Subtotal</Text>
                 <Text style={sinTasa ? [styles.totalValor, styles.totalSinTasa] : styles.totalValor}>{m(t.base)}</Text>
               </View>
+            )}
+
+            <View style={styles.granTotalFila}>
+              <Text style={styles.granTotalEtiqueta}>Total</Text>
+              <Text style={sinTasa ? [styles.granTotalValor, styles.totalSinTasa] : styles.granTotalValor}>{m(t.total)}</Text>
+            </View>
+
+            {t.paid > 0 ? (
               <View style={styles.totalFila}>
-                <Text style={styles.totalEtiqueta}>IVA {t.ivaRate}%</Text>
-                <Text style={sinTasa ? [styles.totalValor, styles.totalSinTasa] : styles.totalValor}>{m(t.ivaAmount)}</Text>
+                <Text style={styles.totalEtiqueta}>Abonado</Text>
+                <Text style={sinTasa ? [styles.totalValor, styles.totalSinTasa] : styles.totalValor}>-{m(t.paid)}</Text>
               </View>
-            </>
-          ) : (
-            <View style={styles.totalFila}>
-              <Text style={styles.totalEtiqueta}>Subtotal</Text>
-              <Text style={sinTasa ? [styles.totalValor, styles.totalSinTasa] : styles.totalValor}>{m(t.base)}</Text>
-            </View>
-          )}
+            ) : null}
 
-          <View style={styles.granTotalFila}>
-            <Text style={styles.granTotalEtiqueta}>Total</Text>
-            <Text style={sinTasa ? [styles.granTotalValor, styles.totalSinTasa] : styles.granTotalValor}>{m(t.total)}</Text>
+            {t.balance > 0 ? (
+              <View style={styles.totalFila}>
+                <Text style={styles.saldoEtiqueta}>Saldo pendiente</Text>
+                <Text style={sinTasa ? [styles.saldoValor, styles.totalSinTasa] : styles.saldoValor}>{m(t.balance)}</Text>
+              </View>
+            ) : null}
           </View>
-
-          {t.paid > 0 ? (
-            <View style={styles.totalFila}>
-              <Text style={styles.totalEtiqueta}>Abonado</Text>
-              <Text style={sinTasa ? [styles.totalValor, styles.totalSinTasa] : styles.totalValor}>-{m(t.paid)}</Text>
-            </View>
-          ) : null}
-
-          {t.balance > 0 ? (
-            <View style={styles.totalFila}>
-              <Text style={styles.saldoEtiqueta}>Saldo pendiente</Text>
-              <Text style={sinTasa ? [styles.saldoValor, styles.totalSinTasa] : styles.saldoValor}>{m(t.balance)}</Text>
-            </View>
-          ) : null}
         </View>
 
         {papel.referencia ? <Text style={styles.aviso}>{papel.referencia}</Text> : null}
@@ -573,9 +717,9 @@ export function FacturaDocument({
             total completo, el papel seguía pareciendo una factura vigente. */}
         {facturaAnulada(invoice) ? (
           <Text style={styles.aviso}>
-            Factura anulada: no hay saldo por pagar.
+            Nota de entrega anulada: no hay saldo por pagar.
             {t.paid > 0
-              ? ` Lo abonado (${m(t.paid)}) no se descuenta de tu saldo pendiente: ${indicacionPagosEnAnuladas({ singular: true })}.`
+              ? ` Lo abonado (${m(t.paid)}) no se descuenta de tu saldo pendiente: ${indicacionPagosEnAnuladas({ singular: true, documento: "nota de entrega" })}.`
               : ""}
           </Text>
         ) : null}
@@ -609,9 +753,7 @@ export function FacturaDocument({
         ) : null}
 
         <Text style={styles.pie}>
-          {[emisor?.tradeName || "DTD Cargo", emisor?.email, emisor?.phone, emisor?.website]
-            .filter(Boolean)
-            .join(" · ")}
+          {[marca, contacto].filter(Boolean).join(" · ")}
           {"\n"}
           Documento emitido por DTD Cargo. {papel.pie}
         </Text>

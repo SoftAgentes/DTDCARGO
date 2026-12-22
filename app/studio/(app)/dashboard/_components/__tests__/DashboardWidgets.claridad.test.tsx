@@ -11,8 +11,22 @@ import {
   QuickActionsWidget,
   UpcomingEtaWidget,
 } from "../DashboardWidgets";
+import { ToastProvider } from "@/app/studio/_components/ui/ToastProvider";
+import { ACCIONES_RAPIDAS, PANTALLAS_FAVORITAS } from "@/lib/studio/acciones-rapidas/catalogo";
 import type { ActiveShipmentPreview } from "@/lib/studio/dashboard/dashboard-widget-queries";
 import { STATUS_LABELS } from "@/lib/shared/shipment-public";
+
+const ACCIONES_RAPIDAS_CONFIG = {
+  acciones: ACCIONES_RAPIDAS.filter((a) =>
+    ["nuevo-gasto", "nuevo-estimado", "recepcion-cn"].includes(a.id),
+  ),
+  favoritos: PANTALLAS_FAVORITAS.filter((f) => f.id === "estimados"),
+  porDefecto: ["nuevo-gasto", "nuevo-estimado", "recepcion-cn"],
+  preferenciasIniciales: {
+    acciones: ["nuevo-gasto", "nuevo-estimado", "recepcion-cn"],
+    favoritos: ["estimados"],
+  },
+};
 
 const ITEMS = [
   { id: "a", code: "S-2026-0001", clientName: "Cliente de prueba", destination: "Valencia", status: "in_transit" },
@@ -23,15 +37,45 @@ const clases = (el: Element) => el.className.split(" ");
 afterEach(cleanup);
 
 describe("DashboardWidgets · claridad de controles (SDD-0603, tramo 5a)", () => {
-  it("las acciones rápidas son secundarios con contorno, sin color propio", () => {
-    render(<QuickActionsWidget />);
-    for (const nombre of ["Nuevo estimado", "Nuevo cliente", "Recepción CN", "Nuevo envío"]) {
-      const enlace = screen.getByRole("link", { name: nombre });
-      expect(clases(enlace)).toEqual(expect.arrayContaining(["studio-btn", "studio-btn-ghost"]));
-      expect(enlace.style.background).toBe("");
-      // El color lo pone la clase; si fuera en línea, al invertirse quedaría tinta sobre tinta.
-      for (const hijo of enlace.querySelectorAll<HTMLElement>("span")) expect(hijo.style.color).toBe("");
-    }
+  it("las acciones rápidas usan el menú compartido (SDD-0735), sin el widget estático viejo", () => {
+    render(
+      <ToastProvider>
+        <QuickActionsWidget accionesRapidas={ACCIONES_RAPIDAS_CONFIG} />
+      </ToastProvider>,
+    );
+    expect(screen.getByRole("group", { name: "Crear" })).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: "Recibir" })).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: "Favoritos" })).toBeInTheDocument();
+    const enlace = screen.getByRole("link", { name: "Nuevo gasto" });
+    expect(enlace).toHaveAttribute("href", "/studio/gastos?nuevo=1");
+    expect(enlace.className).toContain("studio-acciones-rapidas__item");
+    expect(enlace.style.background).toBe("");
+    // Sólo sale lo que entra en la configuración filtrada; nada del listado estático anterior.
+    expect(screen.getByRole("link", { name: "Nuevo estimado" })).toHaveAttribute(
+      "href",
+      "/studio/cotizador?nuevo=1",
+    );
+    expect(screen.getByRole("link", { name: "Estimados" })).toHaveAttribute("href", "/studio/cotizador");
+    expect(screen.queryByRole("link", { name: "Nuevo envío" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Personalizar acciones rápidas" })).toBeInTheDocument();
+  });
+
+  it("no pinta una tarjeta vacía si el rol no tiene acciones ni favoritos (SDD-0735)", () => {
+    const { container } = render(
+      <ToastProvider>
+        <QuickActionsWidget
+          accionesRapidas={{
+            acciones: [],
+            favoritos: [],
+            porDefecto: [],
+            preferenciasIniciales: null,
+          }}
+        />
+      </ToastProvider>,
+    );
+    expect(container.querySelector("section")).toBeNull();
+    expect(screen.queryByText("ACCIONES RÁPIDAS")).toBeNull();
+    expect(screen.queryByRole("group")).toBeNull();
   });
 
   it("los enlaces de cabecera son secundarios de 32 px", () => {

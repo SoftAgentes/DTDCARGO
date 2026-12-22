@@ -12,10 +12,12 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { resolveRateForClient } from "../price-books/price-book-queries";
 import type { OrigenTarifa } from "../price-books/price-book-types";
 import type { ShipmentService } from "../shipment-types";
+import { fechaCaracas } from "@/lib/shared/fechas-caracas";
 
 export type PropuestaTarifa =
   | { kind: "estimado"; quoteId: string; quoteCode: string; service: ShipmentService }
   | { kind: "tarifario"; rateId: string; origen: OrigenTarifa; bookName: string | null; service: ShipmentService }
+  | { kind: "publico"; service: ShipmentService }
   | { kind: "ninguna"; motivo: "sin_cliente" | "sin_destino" | "sin_tarifa" | "sin_cbm" };
 
 /** Lo que la propuesta necesita de la recepción. */
@@ -23,6 +25,8 @@ export type RecepcionParaTarifa = {
   client_markbox: string | null;
   destination_city: string | null;
   sales_order_id: string | null;
+  /** SDD-0732: el escaneo PWA ata la prealerta; la OV puede venir de ella. */
+  prealerta_id?: string | null;
   total_cbm: number | null;
   is_orphan: boolean;
 };
@@ -79,11 +83,24 @@ async function estimadoDeLaOrden(
   supabase: SupabaseClient,
   receipt: RecepcionParaTarifa,
 ): Promise<{ id: string; quote_code: string; service: ShipmentService } | null> {
-  if (!receipt.sales_order_id) return null;
+  let salesOrderId = receipt.sales_order_id;
+  // La recepción puede apuntar a su prealerta sin sales_order_id denormalizado
+  // (p. ej. escaneo PWA o compra ya facturada): la OV vive en la prealerta.
+  if (!salesOrderId && receipt.prealerta_id) {
+    const { data: pre, error: ePre } = await supabase
+      .from("prealertas")
+      .select("sales_order_id")
+      .eq("id", receipt.prealerta_id)
+      .is("deleted_at", null)
+      .maybeSingle<{ sales_order_id: string | null }>();
+    if (ePre) throw ePre;
+    salesOrderId = pre?.sales_order_id ?? null;
+  }
+  if (!salesOrderId) return null;
   const { data: orden, error: eOrden } = await supabase
     .from("sales_orders")
     .select("quote_id")
-    .eq("id", receipt.sales_order_id)
+    .eq("id", salesOrderId)
     .is("deleted_at", null)
     .maybeSingle<{ quote_id: string | null }>();
   if (eOrden) throw eOrden;
@@ -124,24 +141,59 @@ export async function proponerTarifa(
 
   const clientId = await clientePorShippingMark(supabase, receipt.client_markbox ?? "");
   if (!clientId) return { kind: "ninguna", motivo: "sin_cliente" };
-  if (!receipt.destination_city?.trim()) return { kind: "ninguna", motivo: "sin_destino" };
+  const sinDestino = !receipt.destination_city?.trim();
 
-  const resuelta = await resolveRateForClient(supabase, {
-    service,
-    destination: receipt.destination_city,
-    clientId,
-  });
-  // Solo cuenta una fila que cobre por CBM: la recepción mide CBM.
-  if (!resuelta || resuelta.rate.per_cbm == null || !(Number(resuelta.rate.per_cbm) > 0)) {
-    return { kind: "ninguna", motivo: "sin_tarifa" };
+  if (!sinDestino) {
+    const resuelta = await resolveRateForClient(supabase, {
+      service,
+      destination: receipt.destination_city as string,
+      clientId,
+    });
+    const perCbm = resuelta?.rate.per_cbm == null ? null : Number(resuelta.rate.per_cbm);
+    // Tarifa del cliente primero (propia, pactada o descuento); la casa no
+    // compite contra el precio público (SDD-0729/0732).
+    if (resuelta && resuelta.origen !== "casa" && perCbm != null && perCbm > 0) {
+      return {
+        kind: "tarifario",
+        rateId: resuelta.rateId,
+        origen: resuelta.origen,
+        bookName: resuelta.bookName,
+        service,
+      };
+    }
   }
-  return {
-    kind: "tarifario",
-    rateId: resuelta.rateId,
-    origen: resuelta.origen,
-    bookName: resuelta.bookName,
-    service,
-  };
+
+  if (await hayPrecioPublico(supabase, service)) return { kind: "publico", service };
+  return { kind: "ninguna", motivo: sinDestino ? "sin_destino" : "sin_tarifa" };
+}
+
+/**
+ * ¿Hay precio público vigente para el servicio? La RPC automática lo lee de
+ * `rates` (is_public + public_calc_modo); aquí se consulta con la RLS del
+ * tenant para no ofrecer como propuesta algo que la base no podría congelar.
+ */
+async function hayPrecioPublico(supabase: SupabaseClient, service: ShipmentService): Promise<boolean> {
+  const modo = service === "puerta_a_puerta_DDP"
+    ? "ddp"
+    : service === "consolidado_lcl"
+      ? "consolidado"
+      : null;
+  if (!modo) return false;
+  const hoy = fechaCaracas();
+  const { data, error } = await supabase
+    .from("rates")
+    .select("id")
+    .eq("is_public", true)
+    .eq("status", "published")
+    .eq("public_calc_modo", modo)
+    .is("deleted_at", null)
+    .not("per_cbm", "is", null)
+    // La RPC automática exige precio vigente (valid_from <= hoy en Caracas).
+    .or(`valid_from.is.null,valid_from.lte.${hoy}`)
+    .limit(1)
+    .maybeSingle<{ id: string }>();
+  if (error) return false;
+  return data != null;
 }
 
 /** Los estimados aceptados del cliente, para elegir uno a mano en el cajón. */

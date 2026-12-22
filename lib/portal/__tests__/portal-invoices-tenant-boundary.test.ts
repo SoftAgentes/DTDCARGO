@@ -386,7 +386,7 @@ describe("SDD-0462 · PDF de la factura", () => {
     }
     expect(answers).toEqual(Array(3).fill({
       status: 404,
-      body: "Factura no encontrado.",
+      body: "Nota de entrega no encontrado.",
       cache: "private, no-store",
     }));
     expect(state.adminBuilds).toBe(0);
@@ -415,17 +415,21 @@ describe("SDD-0462 · PDF de la factura", () => {
     const response = await facturaPdf(request, params("F-T1-0001"));
     expect(response.status).toBe(200);
     expect(response.headers.get("Content-Disposition")).toBe(
-      'attachment; filename="factura-F-T1-0001.pdf"',
+      'attachment; filename="nota-entrega-F-T1-0001.pdf"',
     );
     expect(state.rendered).toHaveLength(1);
     const [props] = state.rendered;
+    // SDD-0728: el PDF del Portal usa el código inmutable guardado (sin derivarlo).
+    expect((props.invoice as Row).code).toBe("F-T1-0001");
     const emisor = props.emisor as {
       tradeName: string;
       rif: string;
       cuentas: Array<{ accountNumber: string }>;
     };
     expect(emisor.tradeName).toBe("Empresa sintética T1");
-    expect(emisor.rif).toBe("J-11111111-1");
+    // SDD-0728: la nota de entrega es un documento no fiscal aprobado por Sam
+    // el 2026-12-21; no imprime RIF del emisor (queda vacío).
+    expect(emisor.rif).toBe("");
     expect(emisor.cuentas.map((cuenta) => cuenta.accountNumber)).toEqual(["0001-T1"]);
     expect((props.invoice as Row).clientMarkbox).toBe(MARK);
     const adminReads = ops.filter((op) => op.client === "admin");
@@ -437,6 +441,16 @@ describe("SDD-0462 · PDF de la factura", () => {
     for (const read of adminReads) {
       expect(read.filters).toContainEqual(["eq", read.target === "tenants" ? "id" : "tenant_id", T1]);
     }
+  });
+
+  it("un código nuevo NT-0017 sale tal cual en el PDF y en el nombre del archivo", async () => {
+    arrange({ invoices: [invoice(T1, "NT-0017")] });
+    const response = await facturaPdf(request, params("NT-0017"));
+    expect(response.status).toBe(200);
+    expect(response.headers.get("Content-Disposition")).toBe(
+      'attachment; filename="nota-entrega-NT-0017.pdf"',
+    );
+    expect((state.rendered[0].invoice as Row).code).toBe("NT-0017");
   });
 });
 

@@ -152,7 +152,11 @@ export async function leerContenedoresDeEmbarques(
 /**
  * SDD-0661 · Monto a cobrar por contenedor. Lee `invoices` con la sesión (RLS
  * por tenant): las facturas vivas no anuladas cuyo `shipment_id` es uno de los
- * embarques con contenedor.
+ * embarques indicados (o, si no se pasan, los que van en contenedor).
+ *
+ * SDD-0729: Embarques pasa todos los ids de la página, también los que no van
+ * en contenedor, para que una factura o pre-orden fuera de contenedor cuente
+ * como monto real y no reciba un estimado encima.
  *
  * ⚠️ Quien llama decide el permiso ANTES (`moduleViewDenial(…, "invoices")`):
  * esta función consulta dinero. La página no la llama si la persona no ve
@@ -161,8 +165,9 @@ export async function leerContenedoresDeEmbarques(
 export async function leerMontosDeContenedores(
   supabase: SupabaseClient,
   datos: ContenedoresDeEmbarques,
+  shipmentIds?: readonly string[],
 ): Promise<MontosDeContenedores> {
-  const ids = Object.keys(datos.porEmbarque);
+  const ids = unicos(shipmentIds ?? Object.keys(datos.porEmbarque));
   if (ids.length === 0) return { estado: "lista", porEmbarque: {} };
   try {
     const filas = await porTramos(ids, (t) =>

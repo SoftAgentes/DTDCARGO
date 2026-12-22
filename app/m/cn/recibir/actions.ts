@@ -23,6 +23,10 @@ import {
   notaSinAvisoBodega,
   scheduleReceiptInWarehouse,
 } from "@/lib/studio/notifications/schedule-fanout";
+import {
+  congelarTarifaAutomaticaRecepcion,
+  SERVICIO_RECEPCION,
+} from "@/lib/studio/rate-snapshots/automatica";
 
 async function requireCnOperario() {
   const session = await getCurrentOperario();
@@ -162,9 +166,15 @@ export type ReceiveState = {
   remaining?: number;
 };
 
+export type MedidaRecepcionEscaneo = {
+  total_cbm?: number | null;
+  total_weight_kg?: number | null;
+};
+
 export async function receivePrealertaAction(
   code: string,
   boxesConfirmed: number | null,
+  medida?: MedidaRecepcionEscaneo,
 ): Promise<ReceiveState> {
   const auth = await requireCnOperario();
   if ("error" in auth) return { error: auth.error };
@@ -180,6 +190,19 @@ export async function receivePrealertaAction(
       return { error: "La cantidad tiene que ser un número entero de 1 o más." };
     }
     confirmed = boxesConfirmed;
+  }
+
+  // SDD-0732: el escaneo exige CBM y peso totales. Si el llamador no manda la
+  // medida (compatibilidad), la recepción se crea igual y la automática la
+  // marca como pendiente de medida en vez de calcular un monto vacío.
+  let medidaValida: { total_cbm: number; total_weight_kg: number } | null = null;
+  if (medida) {
+    const cbm = Number(medida.total_cbm);
+    const kg = Number(medida.total_weight_kg);
+    if (!Number.isFinite(cbm) || cbm <= 0 || !Number.isFinite(kg) || kg <= 0) {
+      return { error: "Indica el CBM y el peso totales (mayores que 0) para recibir." };
+    }
+    medidaValida = { total_cbm: cbm, total_weight_kg: kg };
   }
 
   const admin = createAdminClient();
@@ -202,6 +225,45 @@ export async function receivePrealertaAction(
     received?: number;
     remaining?: number;
   };
+
+  // SDD-0732: guardar la medida del escaneo en la recepción antes de congelar
+  // (el RPC receive_prealerta_as_operario no la recibe). Si no vino medida, la
+  // automática no calcula: deja rate_pending_reason='medida'.
+  if (res.receipt_id && medidaValida) {
+    try {
+      const { error: medidaErr } = await admin
+        .from("warehouse_receipts_cn")
+        .update({
+          total_cbm: medidaValida.total_cbm,
+          total_weight_kg: medidaValida.total_weight_kg,
+        })
+        .eq("id", res.receipt_id)
+        .eq("tenant_id", auth.session.tenant_id);
+      if (medidaErr) {
+        console.error("[recibir] no se pudo guardar la medida del escaneo:", medidaErr.message);
+      }
+    } catch (err) {
+      console.error("[recibir] guardar la medida del escaneo falló:", err);
+    }
+  }
+
+  // SDD-0732: recepción por escaneo en China → tarifa automática con la
+  // configuración vigente (estimado aceptado vía prealerta → cliente →
+  // público). Best-effort; si falta medida, la RPC marca pendiente.
+  if (res.receipt_id) {
+    try {
+      const auto = await congelarTarifaAutomaticaRecepcion(
+        admin,
+        res.receipt_id,
+        SERVICIO_RECEPCION,
+      );
+      if (auto.estado === "error") {
+        console.error("[recibir] tarifa automática:", auto.error);
+      }
+    } catch (err) {
+      console.error("[recibir] tarifa automática falló:", err);
+    }
+  }
 
   // SDD-0162 · aviso al cliente "Recibido en bodega China" (status:in_warehouse).
   // Best-effort fire-and-forget (mismo patrón que scheduleReceiptVeReceived en

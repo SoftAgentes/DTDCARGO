@@ -170,13 +170,17 @@ export function pagosEnAnuladas(
  * - `singular`: «aplicarlo», cuando la frase habla de un pago («lo que
  *   pagaste»); por omisión, «aplicarlos».
  * - `inicioDeFrase`: con mayúscula inicial, cuando abre una oración.
+ * - `documento`: cómo llamar al otro documento («factura» por omisión; el PDF
+ *   de la nota de entrega pasa «nota de entrega»). El literal de la indicación
+ *   sigue viviendo solo acá.
  */
 export function indicacionPagosEnAnuladas(
-  forma: { singular?: boolean; inicioDeFrase?: boolean } = {},
+  forma: { singular?: boolean; inicioDeFrase?: boolean; documento?: string } = {},
 ): string {
+  const documento = forma.documento?.trim() || "factura";
   const texto = `escríbele a tu asesor para ${
     forma.singular ? "aplicarlo" : "aplicarlos"
-  } a otra factura o pedir su devolución`;
+  } a otra ${documento} o pedir su devolución`;
   return forma.inicioDeFrase ? texto.charAt(0).toUpperCase() + texto.slice(1) : texto;
 }
 

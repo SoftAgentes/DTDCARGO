@@ -225,7 +225,8 @@ export async function listActivities(
 }
 
 /**
- * Recibo por su receipt_code (R-YYYY-NNNN). Para la vista imprimible
+ * Recibo por su receipt_code (sigla configurable sin año, default RC-NNNN;
+ * históricos R-YYYY-NNNN). Para la vista imprimible
  * (SDD-0068). `tenantId` se filtra explícito además de la RLS (cinturón y
  * tirantes, criterio 0067). null si no existe.
  *

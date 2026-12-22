@@ -308,9 +308,11 @@ function NextArrivalHero({ arrival }: { arrival: PortalNextArrival }) {
             ) : null}
           </div>
           <div className="mt-5 flex flex-wrap gap-x-8 gap-y-4">
+            {/* SDD-0730 · mismo texto que el detalle cuando la fecha estimada
+                del plan ya venció (o falta): nunca una raya ni una fecha vieja. */}
             <HeroStat
               label="Entrega estimada"
-              value={arrival.etaIso ? formatDate(arrival.etaIso) : "—"}
+              value={arrival.etaIso ? formatDate(arrival.etaIso) : "Pendiente de confirmar"}
             />
             <HeroStat label="Progreso" value={`${progress}%`} accent />
             <HeroStat label="Tipo" value={SERVICE_SHORT_LABELS[arrival.service]} />

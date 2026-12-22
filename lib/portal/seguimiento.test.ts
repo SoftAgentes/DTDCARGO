@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { describe, it, expect } from "vitest";
 import {
+  applyPlanEtaToGroups,
   groupTrackByContainer,
   groupCountLabel,
   type TrackItem,
@@ -126,6 +127,107 @@ describe("groupTrackByContainer", () => {
 
   it("lista vacía → sin grupos", () => {
     expect(groupTrackByContainer([], {})).toEqual([]);
+  });
+});
+
+describe("SDD-0730 · ETA del plan manual en el agrupado", () => {
+  it("reemplaza la ETA del zarpe por la del plan en el grupo del contenedor", () => {
+    const groups = groupTrackByContainer(
+      [item("s1", "DTD-1", 55), item("s2", "DTD-2", 55)],
+      {
+        s1: cons("c1", { eta: "2027-03-01" }),
+        s2: cons("c1", { eta: "2027-03-01" }),
+      },
+    );
+    const [grupo] = applyPlanEtaToGroups(groups, {
+      s1: "2026-12-25T12:00:00.000Z",
+      s2: "2026-12-25T12:00:00.000Z",
+    });
+    expect(grupo.eta).toBe("2026-12-25T12:00:00.000Z");
+  });
+
+  it("un envío suelto con contenedor y plan recibe su ETA; uno sin plan conserva la del zarpe", () => {
+    const conPlan = groupTrackByContainer([item("s1", "DTD-1", 55)], {
+      s1: cons("c1", { eta: "2027-03-01" }),
+    });
+    expect(
+      applyPlanEtaToGroups(conPlan, { s1: "2026-12-25T12:00:00.000Z" })[0].eta,
+    ).toBe("2026-12-25T12:00:00.000Z");
+
+    const sinPlan = groupTrackByContainer([item("s2", "DTD-2", 55)], {
+      s2: cons("c2", { eta: "2027-03-01" }),
+    });
+    expect(applyPlanEtaToGroups(sinPlan, {})[0].eta).toBe("2027-03-01");
+  });
+
+  it("un plan cuya fecha ya venció deja el grupo sin ETA en vez de mostrar la del zarpe", () => {
+    const groups = groupTrackByContainer([item("s1", "DTD-1", 55)], {
+      s1: cons("c1", { eta: "2027-03-01" }),
+    });
+    const [grupo] = applyPlanEtaToGroups(groups, { s1: null });
+    expect(grupo.eta).toBeNull();
+  });
+
+  it("la ETA de un envío no se filtra a otro grupo", () => {
+    const groups = groupTrackByContainer(
+      [item("s1", "DTD-1", 55), item("s2", "DTD-2", 80)],
+      {
+        s1: cons("c1", { eta: "2027-03-01" }),
+        s2: cons("c2", { eta: "2027-04-01" }),
+      },
+    );
+    const salida = applyPlanEtaToGroups(groups, { s1: "2026-12-25T12:00:00.000Z" });
+    const g1 = salida.find((g) => g.items[0].id === "s1")!;
+    const g2 = salida.find((g) => g.items[0].id === "s2")!;
+    expect(g1.eta).toBe("2026-12-25T12:00:00.000Z");
+    expect(g2.eta).toBe("2027-04-01");
+  });
+
+  it("estados mixtos: manda el envío menos avanzado, sin depender del orden alfabético", () => {
+    // DTD-A va primero alfabéticamente y está en aduana (sin ETA de puerto);
+    // DTD-B está en tránsito (con ETA). El grupo debe tomar la del menos
+    // avanzado (DTD-B, progress 55), no la del primero por código.
+    const groups = groupTrackByContainer(
+      [item("s-a", "DTD-A", 75), item("s-b", "DTD-B", 55)],
+      {
+        "s-a": cons("c1", { eta: "2027-03-01" }),
+        "s-b": cons("c1", { eta: "2027-03-01" }),
+      },
+    );
+    expect(groups[0].items.map((i) => i.code)).toEqual(["DTD-A", "DTD-B"]);
+
+    const salida = applyPlanEtaToGroups(groups, {
+      "s-a": null,
+      "s-b": "2026-12-25T12:00:00.000Z",
+    });
+    expect(salida[0].eta).toBe("2026-12-25T12:00:00.000Z");
+  });
+
+  it("estados mixtos: si todos los envíos con plan están vencidos, el grupo queda sin ETA", () => {
+    const groups = groupTrackByContainer(
+      [item("s-a", "DTD-A", 75), item("s-b", "DTD-B", 55)],
+      {
+        "s-a": cons("c1", { eta: "2027-03-01" }),
+        "s-b": cons("c1", { eta: "2027-03-01" }),
+      },
+    );
+    const salida = applyPlanEtaToGroups(groups, { "s-a": null, "s-b": null });
+    expect(salida[0].eta).toBeNull();
+  });
+
+  it("estados mixtos: a igual avance desempata el código del envío", () => {
+    const groups = groupTrackByContainer(
+      [item("s-b", "DTD-B", 55), item("s-a", "DTD-A", 55)],
+      {
+        "s-a": cons("c1", { eta: "2027-03-01" }),
+        "s-b": cons("c1", { eta: "2027-03-01" }),
+      },
+    );
+    const salida = applyPlanEtaToGroups(groups, {
+      "s-a": "2026-12-25T12:00:00.000Z",
+      "s-b": "2026-12-26T12:00:00.000Z",
+    });
+    expect(salida[0].eta).toBe("2026-12-25T12:00:00.000Z");
   });
 });
 

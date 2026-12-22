@@ -16,6 +16,9 @@ import { EncabezadoPagina } from "../../_components/ui/EncabezadoPagina";
 import { createClient } from "@/lib/db/server";
 import { getStudioAccess } from "@/lib/studio/rbac-guard";
 import { canAccessModule } from "@/lib/studio/rbac";
+import { listFeatureFlags } from "@/lib/studio/feature-flags-queries";
+import { accionesRapidasDisponibles } from "@/lib/studio/acciones-rapidas/acceso";
+import { leerPreferenciasAccionesRapidas } from "@/lib/studio/acciones-rapidas/preferencias";
 import {
   getClientCount,
   getOperationalCounts,
@@ -93,7 +96,7 @@ type UserTenantWithTenant = { role: string | null; tenants: TenantRow | null };
 export default async function DashboardPage() {
   const supabase = await createClient();
 
-  const [userResp, link, access] = await Promise.all([
+  const [userResp, link, access, featureFlags] = await Promise.all([
     supabase.auth.getUser(),
     supabase
       .from("user_tenants")
@@ -103,6 +106,8 @@ export default async function DashboardPage() {
     // SDD-0622: el rol, los desvíos por rol y los accesos adicionales salen de
     // la MISMA resolución que el sidebar y los gates (membresía activa).
     getStudioAccess(supabase),
+    // SDD-0735: los feature flags filtran las acciones rápidas del widget.
+    listFeatureFlags(supabase),
   ]);
 
   const userId = userResp.data.user?.id ?? "";
@@ -273,6 +278,13 @@ export default async function DashboardPage() {
       href: "/studio/naviera",
     });
 
+  // SDD-0735: mismas acciones y favoritos que el topbar, filtrados en servidor
+  // con la resolución real de acceso y los flags del tenant.
+  const accionesRapidas = {
+    ...accionesRapidasDisponibles(access, featureFlags),
+    preferenciasIniciales: leerPreferenciasAccionesRapidas(userResp.data.user?.user_metadata),
+  };
+
   const widgetData: DashboardWidgetData = {
     activeShipments,
     monthlyVolume,
@@ -355,6 +367,7 @@ export default async function DashboardPage() {
         accessibleWidgets={accessibleWidgets}
         widgetData={widgetData}
         userId={userId}
+        accionesRapidas={accionesRapidas}
       />
     </div>
   );

@@ -68,6 +68,7 @@ import { necesitaTasa, normalizarMoneda, tasaPersistible } from "@/lib/shared/fx
 import { fireMailEvent } from "@/lib/studio/mail/mail-rule-engine";
 import { varsDeFacturaEmitida } from "@/lib/studio/invoice-mail-vars";
 import { resolverIvaDelTenant } from "@/lib/studio/invoice-iva-tenant";
+import { esMarkboxComodin, MENSAJE_COMODIN_NO_FACTURABLE } from "@/lib/studio/exc0674";
 import {
   billToInsertPatch,
   billToUpdatePatch,
@@ -344,6 +345,10 @@ export async function createInvoice(
 
   const { input, fieldErrors } = validateInvoiceInput(partial);
   if (fieldErrors) return { fieldErrors };
+  // SDD-0731: el comodín DTD-0000 no es un cliente real y no se factura desde Facturación.
+  if (esMarkboxComodin(input!.client_markbox)) {
+    return { error: MENSAJE_COMODIN_NO_FACTURABLE };
+  }
   const billTo = parseBillToKind(formData);
 
   const falloCatalogo = await validarItemsVenta(supabase, tenantId, input!.currency, input!.lines);
@@ -354,16 +359,6 @@ export async function createInvoice(
     ivaRate: iva.ivaRate,
     ivaOn: iva.ivaOn,
   });
-
-  // Generar invoice_code atómico
-  const { data: codeData, error: codeErr } = await supabase.rpc(
-    "next_invoice_code",
-    { p_tenant_id: tenantId },
-  );
-  if (codeErr || !codeData) {
-    return { error: "No se pudo generar el código de factura." };
-  }
-  const invoice_code = String(codeData);
 
   // Gate legal AUT-04 (SDD-0054). Se evalúa ANTES del insert para decidir si el
   // create-and-emit de un DDP puede realmente emitir.
@@ -384,41 +379,66 @@ export async function createInvoice(
     emitNowRequested && LEGAL_GATE_HARD_BLOCK && gate.required && !gate.hasAcceptance;
   const emitNow = emitNowRequested && !hardBlocked;
 
-  const { data: inserted, error } = await supabase
-    .from("invoices")
-    .insert({
-      tenant_id: tenantId,
-      invoice_code,
-      client_markbox: input!.client_markbox,
-      client_name: input!.client_name,
-      shipment_id: input!.shipment_id,
-      shipment_code: input!.shipment_code,
-      currency: input!.currency,
-      // SDD-0569: en USD y USDT, null aunque el campo oculto traiga una vieja.
-      fx_rate: tasa.tasa.fxRate,
-      ...columnasDeTasa(tasa.tasa),
-      iva_rate: iva.ivaRate,
-      iva_mode: iva.ivaMode,
-      base_amount: totals.base,
-      iva_amount: totals.iva,
-      total_amount: totals.total,
-      lines: input!.lines,
-      notes: input!.notes,
-      status: emitNow ? "emitida" : "borrador",
-      issued_at: emitNow ? today : null,
-      due_date: input!.due_date ?? (emitNow ? addDaysISO(today, 30) : null),
-      // SDD-0068: clasificación de fondos del mandato (los recibos la heredan).
-      fund_class: await deriveInvoiceFundClass(supabase, input!.shipment_id),
-      // SDD-0298/0487: el titular (nombre, documento, tipo y domicilio) lo sella
-      // la base al emitir (trigger 0466). Aquí sólo viaja la elección del
-      // operador, y sólo si el selector de titular estaba en pantalla.
-      ...billToInsertPatch(billTo),
-    })
-    .select("id")
-    .single();
+  const fundClass = await deriveInvoiceFundClass(supabase, input!.shipment_id);
+
+  // SDD-0728 · next_invoice_code calcula max+1 sin lock entre llamadas. El
+  // unique (tenant_id, invoice_code) evita duplicados; si dos altas concurrentes
+  // piden el mismo número, la segunda choca con 23505 y reintenta con el
+  // siguiente correlativo (máximo 3 intentos).
+  let invoice_code = "";
+  let inserted: { id: string } | null = null;
+  let error: { message?: string; code?: string } | null = null;
+  for (let intento = 0; intento < 3; intento += 1) {
+    const { data: codeData, error: codeErr } = await supabase.rpc(
+      "next_invoice_code",
+      { p_tenant_id: tenantId },
+    );
+    if (codeErr || !codeData) {
+      return { error: "No se pudo generar el código de factura." };
+    }
+    invoice_code = String(codeData);
+
+    const res = await supabase
+      .from("invoices")
+      .insert({
+        tenant_id: tenantId,
+        invoice_code,
+        client_markbox: input!.client_markbox,
+        client_name: input!.client_name,
+        shipment_id: input!.shipment_id,
+        shipment_code: input!.shipment_code,
+        currency: input!.currency,
+        // SDD-0569: en USD y USDT, null aunque el campo oculto traiga una vieja.
+        fx_rate: tasa.tasa.fxRate,
+        ...columnasDeTasa(tasa.tasa),
+        iva_rate: iva.ivaRate,
+        iva_mode: iva.ivaMode,
+        base_amount: totals.base,
+        iva_amount: totals.iva,
+        total_amount: totals.total,
+        lines: input!.lines,
+        notes: input!.notes,
+        status: emitNow ? "emitida" : "borrador",
+        issued_at: emitNow ? today : null,
+        due_date: input!.due_date ?? (emitNow ? addDaysISO(today, 30) : null),
+        // SDD-0068: clasificación de fondos del mandato (los recibos la heredan).
+        fund_class: fundClass,
+        // SDD-0298/0487: el titular (nombre, documento, tipo y domicilio) lo sella
+        // la base al emitir (trigger 0466). Aquí sólo viaja la elección del
+        // operador, y sólo si el selector de titular estaba en pantalla.
+        ...billToInsertPatch(billTo),
+      })
+      .select("id")
+      .single<{ id: string }>();
+
+    inserted = res.data ?? null;
+    error = res.error ?? null;
+    if (!error) break;
+    if (error.code !== "23505") break;
+  }
 
   if (error || !inserted) {
-    return { error: `No se pudo crear la factura: ${error?.message}` };
+    return { error: `No se pudo crear la factura: ${error?.message ?? "sin respuesta"}` };
   }
 
   if (emitNow) {
@@ -492,6 +512,11 @@ export async function updateInvoice(
   if (tasa.tasa.fxRate !== null) partial.fx_rate = tasa.tasa.fxRate;
   const { input, fieldErrors } = validateInvoiceInput(partial);
   if (fieldErrors) return { fieldErrors };
+  // SDD-0731: no se guarda un borrador con el comodín DTD-0000. Un borrador viejo del comodín
+  // sigue siendo editable si en esta edición se cambia al cliente real (el campo nuevo manda).
+  if (esMarkboxComodin(input!.client_markbox)) {
+    return { error: MENSAJE_COMODIN_NO_FACTURABLE };
+  }
   const billTo = parseBillToKind(formData);
 
   const falloCatalogo = await validarItemsVenta(supabase, current.tenant_id, input!.currency, input!.lines);
@@ -588,6 +613,10 @@ export async function emitInvoice(
   if (readErr || !current) return { error: "Factura no encontrada." };
   if (current.status !== "borrador") {
     return { error: "Solo las facturas en borrador pueden emitirse." };
+  }
+  // SDD-0731: un borrador del comodín DTD-0000 no se emite mientras siga en el comodín.
+  if (esMarkboxComodin(current.client_markbox)) {
+    return { error: MENSAJE_COMODIN_NO_FACTURABLE };
   }
 
   // Gate legal AUT-04 (SDD-0054 · Slice B). El modo lo decide
@@ -990,6 +1019,10 @@ export async function duplicateInvoice(
     .maybeSingle<Record<string, unknown>>();
   if (readErr) return { error: readErr.message };
   if (!original) return { error: "No se encontró la factura a duplicar." };
+  // SDD-0731: no se propaga el comodín DTD-0000 a una factura nueva.
+  if (esMarkboxComodin(original.client_markbox as string | null | undefined)) {
+    return { error: MENSAJE_COMODIN_NO_FACTURABLE };
+  }
 
   const tenantId = original.tenant_id as string;
   // SDD-0569 (revisión, hallazgo 4): la copia es un documento nuevo; resuelve su
@@ -998,42 +1031,54 @@ export async function duplicateInvoice(
     supabase, tenantId, String(original.currency ?? "USD"), null, today,
   );
   if (!tasa.ok) return { error: tasa.error };
-  const { data: codeData, error: codeErr } = await supabase.rpc(
-    "next_invoice_code",
-    { p_tenant_id: tenantId },
-  );
-  if (codeErr || !codeData) {
-    return { error: "No se pudo generar el código de factura." };
-  }
-
   const shipmentId = (original.shipment_id as string | null) ?? null;
+  const fundClass = await deriveInvoiceFundClass(supabase, shipmentId);
 
-  const { error } = await supabase.from("invoices").insert({
-    tenant_id: tenantId,
-    invoice_code: String(codeData),
-    client_markbox: original.client_markbox,
-    client_name: original.client_name,
-    shipment_id: shipmentId,
-    shipment_code: original.shipment_code,
-    currency: original.currency,
-    fx_rate: tasa.tasa.fxRate,
-    ...columnasDeTasa(tasa.tasa),
-    iva_rate: original.iva_rate,
-    iva_mode: original.iva_mode,
-    base_amount: original.base_amount,
-    iva_amount: original.iva_amount,
-    total_amount: original.total_amount,
-    lines: original.lines,
-    notes: original.notes,
-    status: "borrador",
-    issued_at: null,
-    due_date: null,
-    fund_class: await deriveInvoiceFundClass(supabase, shipmentId),
-  });
-  if (error) return { error: `No se pudo duplicar la factura: ${error.message}` };
+  // SDD-0728 · igual que createInvoice: si el unique (tenant_id, invoice_code)
+  // choca por una alta concurrente (23505), se reintenta con el siguiente
+  // correlativo hasta 3 intentos.
+  let code = "";
+  let error: { message?: string; code?: string } | null = null;
+  for (let intento = 0; intento < 3; intento += 1) {
+    const { data: codeData, error: codeErr } = await supabase.rpc(
+      "next_invoice_code",
+      { p_tenant_id: tenantId },
+    );
+    if (codeErr || !codeData) {
+      return { error: "No se pudo generar el código de factura." };
+    }
+    code = String(codeData);
+
+    const res = await supabase.from("invoices").insert({
+      tenant_id: tenantId,
+      invoice_code: code,
+      client_markbox: original.client_markbox,
+      client_name: original.client_name,
+      shipment_id: shipmentId,
+      shipment_code: original.shipment_code,
+      currency: original.currency,
+      fx_rate: tasa.tasa.fxRate,
+      ...columnasDeTasa(tasa.tasa),
+      iva_rate: original.iva_rate,
+      iva_mode: original.iva_mode,
+      base_amount: original.base_amount,
+      iva_amount: original.iva_amount,
+      total_amount: original.total_amount,
+      lines: original.lines,
+      notes: original.notes,
+      status: "borrador",
+      issued_at: null,
+      due_date: null,
+      fund_class: fundClass,
+    });
+    error = res.error ?? null;
+    if (!error) break;
+    if (error.code !== "23505") break;
+  }
+  if (error) return { error: `No se pudo duplicar la factura: ${error.message ?? "sin respuesta"}` };
 
   revalidatePath("/studio/facturacion");
-  return { ok: true, code: String(codeData) };
+  return { ok: true, code };
 }
 
 /**

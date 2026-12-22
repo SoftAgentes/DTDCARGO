@@ -73,7 +73,7 @@ import {
 const fila = (receiptId: string, extra: Record<string, unknown> = {}) => ({
   id: "snap-" + receiptId.slice(-2), receipt_id: receiptId, source: "casa", rate_origin: null,
   per_cbm: "850.00", min_charge: "50.00", cbm: "2.000", weight_kg: null, amount_to_invoice: "1700.00",
-  excess_weight_kg: "0.00", included_kg_per_cbm: 500, superseded_at: null, frozen_at: "2026-10-20T15:00:00Z", ...extra,
+  excess_weight_kg: "0.00", included_kg_per_cbm: 1000, superseded_at: null, frozen_at: "2026-10-20T15:00:00Z", ...extra,
 });
 const recepcion = (n: number, markbox: string) => ({
   id: RID(n), receipt_code: `WR-2026-${String(n).padStart(4, "0")}`, client_markbox: markbox,
@@ -147,11 +147,31 @@ describe("RBAC de la vía elevada (revisión de seguridad 3: la matriz de cn no 
     expect(estado.rpcCalls).toEqual([expect.objectContaining({ p_source: "manual", p_reason: MOTIVO, p_dry_run: false })]);
   });
 
-  it("admin reemplaza con motivo y fija 1.000 kg/m³ por la acción elevada", async () => {
+  it("admin reemplaza con motivo por la acción elevada; 1.000 kg/m³ ya no es elevado", async () => {
     estado.role = "admin";
     expect((await freezeElevatedRateAction({ receiptId: RID(1), source: "tarifario", rateId: RATE, reason: MOTIVO })).ok).toBe(true);
-    expect((await freezeElevatedRateAction({ receiptId: RID(1), source: "tarifario", rateId: RATE, includedKgPerCbm: 1000, reason: MOTIVO })).ok).toBe(true);
-    expect(estado.rpcCalls).toHaveLength(2);
+    expect(estado.rpcCalls).toEqual([expect.objectContaining({ p_reason: MOTIVO })]);
+    expect(estado.rpcCalls[0]).not.toHaveProperty("p_included_kg_per_cbm");
+    const comun = await freezeElevatedRateAction({ receiptId: RID(1), source: "tarifario", rateId: RATE, includedKgPerCbm: 1000 });
+    expect(comun).toEqual({ ok: false, errorKey: "warehouse_cn.rate.err.not_elevated" });
+    expect(estado.rpcCalls).toHaveLength(1);
+  });
+
+  it("warehouse congela por la vía común sin motivo (la regla sale de Ajustes)", async () => {
+    estado.role = "warehouse";
+    const r = await freezeRateAction({ receiptId: RID(1), source: "tarifario", rateId: RATE });
+    expect(r.ok).toBe(true);
+    expect(estado.rpcCalls).toEqual([expect.objectContaining({ p_reason: null })]);
+    expect(estado.rpcCalls[0]).not.toHaveProperty("p_included_kg_per_cbm");
+  });
+
+  it("la propuesta de precio público congela por la vía común con source publico", async () => {
+    estado.role = "warehouse";
+    estado.propuestas["DTD-0002"] = { kind: "publico", service: "puerta_a_puerta_DDP" };
+    estado.tablas.warehouse_receipts_cn = [recepcion(2, "DTD-0002")];
+    const r = await freezePendingRatesAction([RID(2)]);
+    expect(r).toEqual({ ok: true, frozen: 1, alreadyFrozen: 0, skipped: [] });
+    expect(estado.rpcCalls).toEqual([expect.objectContaining({ p_source: "publico", p_rate_id: null, p_quote_id: null })]);
   });
 
   it("la acción elevada no sirve para la vía común: para eso manda cn", async () => {
@@ -215,8 +235,9 @@ describe("freezePendingRatesAction", () => {
       skipped: [{ code: "WR-2026-0003", reasonKey: "warehouse_cn.rate.none.sin_tarifa" }],
     });
     expect(estado.rpcCalls).toEqual([expect.objectContaining({
-      p_receipt_id: RID(2), p_source: "tarifario", p_rate_id: RATE, p_included_kg_per_cbm: 500, p_reason: null, p_dry_run: false,
+      p_receipt_id: RID(2), p_source: "tarifario", p_rate_id: RATE, p_reason: null, p_dry_run: false,
     })]);
+    expect(estado.rpcCalls[0]).not.toHaveProperty("p_included_kg_per_cbm");
     expect(revalidatePath).toHaveBeenCalledWith("/studio/cn");
   });
 
@@ -264,6 +285,7 @@ describe("loadRateDrawerAction", () => {
     expect(estado.rpcCalls).toEqual([expect.objectContaining({ p_rate_id: RATE, p_dry_run: true })]);
     expect(r.canFreeze).toBe(true);
     expect(r.canElevate).toBe(false);
+    expect(r.regla).toEqual({ pesoIncluidoKg: 1000, recargoExcedenteKg: 2 });
   });
 
   it("support ve pero no congela; accounting eleva", async () => {

@@ -110,21 +110,33 @@ export function GastosClient({
   };
 
   const [q, setQ] = useState(search ?? "");
+  // SDD-0735: `?nuevo=1` lo lee useSearchParams para abrir/cerrar el alta al
+  // navegar con cliente/atrás-adelante, no sólo al montar.
+  const nuevoEnUrl = params.get("nuevo") === "1";
   // Lazy init: si llegamos con ?new_expense=<shipment_id> (vínculo desde
   // Almacén CN), abrir el drawer prefilled sin setState-in-effect.
   const [drawer, setDrawer] = useState<DrawerState>(() =>
     openShipmentId
       ? { mode: "create", forceScope: "shipment", shipmentId: openShipmentId }
-      : null,
+      : nuevoEnUrl
+        ? { mode: "create" }
+        : null,
   );
+  const [nuevoVisto, setNuevoVisto] = useState(nuevoEnUrl);
+  if (nuevoVisto !== nuevoEnUrl) {
+    setNuevoVisto(nuevoEnUrl);
+    if (nuevoEnUrl) setDrawer({ mode: "create" });
+    else setDrawer((prev) => (prev?.mode === "create" ? null : prev));
+  }
   const searchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Cierra el drawer y limpia el param de entrada (?new_expense) si vino.
   const closeDrawer = () => {
     setDrawer(null);
-    if (params.get("new_expense")) {
+    if (params.get("new_expense") || params.get("nuevo")) {
       const sp = new URLSearchParams(params.toString());
       sp.delete("new_expense");
+      sp.delete("nuevo");
       const qs = sp.toString();
       router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
     }
@@ -176,6 +188,7 @@ export function GastosClient({
       );
       const sp = new URLSearchParams(params.toString());
       sp.delete("new_expense");
+      sp.delete("nuevo");
       sp.set("highlight", info.code);
       sp.set("scope", info.scope);
       sp.set("hl-tone", wasEdit ? "success" : "warm");

@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 
-export type TipoCodigo = "factura" | "envío" | "Shipping Mark" | "contenedor";
+export type TipoCodigo = "factura" | "nota de entrega" | "envío" | "Shipping Mark" | "contenedor";
 
 /** Proposed F17: el caller entrega solo el literal que ya permite ver. */
 export function CopiarCodigo({ codigo, tipo }: { codigo: string | null | undefined; tipo: TipoCodigo }) {

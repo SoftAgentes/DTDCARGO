@@ -21,7 +21,10 @@ const ANTERIORES = new Map([
   ["¿Cómo me registro y qué obtengo al instante?", "Regístrate gratis en dtdcargo.com/registro y en un minuto recibes tu Shipping Mark (tu código DTD-XXXX para marcar tus cajas en China) y tu acceso al portal de seguimiento. No necesitas contraseña —entras al portal con un enlace que te llega a tu correo— y un asesor termina de activar tu cuenta para que empieces a importar."],
   ["¿Cómo entro a mi portal de cliente y qué puedo hacer ahí?", "Tu portal es tu panel privado en dtdcargo.com/portal y entras con tu correo —te llega un enlace de acceso, sin contraseña— y ahí ves tus envíos y pre-alertas paso a paso, tus facturas y saldos, tus documentos y tus mensajes con el equipo. Si el enlace te dice que tu correo todavía no tiene el portal habilitado, pídele a tu asesor que te active el acceso."],
   ["¿Cada cuánto sale el barco y dónde veo cómo va mi envío?", "El barco sale cada 15 a 21 días. Si ya eres cliente, en tu portal ves en qué etapa va cada uno de tus envíos, actualizado a medida que avanza. Si todavía no eres cliente, escríbenos por WhatsApp y un asesor te confirma la próxima salida para tu carga."],
-  ["¿Puedo hacerle seguimiento a mi envío para saber dónde va?", "Sí. El seguimiento se hace entrando a tu portal del cliente en dtdcargo.com/portal y ahí ves los eventos de cada envío en vivo, con su BL (Bill of Lading) y su código DTDU. Entras con un enlace que te llega a tu correo, sin contraseña. Si no tienes acceso a la mano, escríbenos por WhatsApp y te ayudamos a entrar."],
+  // SDD-0730 · al apagar el flag de construcción, esta respuesta describe lo
+  // que el Portal muestra de verdad (estado, hitos y fechas estimadas), sin
+  // prometer eventos en vivo ni BL/DTDU que el detalle no expone.
+  ["¿Puedo hacerle seguimiento a mi envío para saber dónde va?", "Sí. El seguimiento se hace entrando a tu portal del cliente en dtdcargo.com/portal: ahí ves el estado y los hitos de cada envío, y las fechas estimadas cuando ya están cargadas para tu carga. Entras con un enlace que te llega a tu correo, sin contraseña. Si no tienes acceso a la mano, escríbenos por WhatsApp y te ayudamos a entrar."],
   ["¿Puedo rastrear con el número que me dio mi proveedor chino?", "No. Ese número es del courier interno de China y solo sirve para el trayecto hasta nuestra bodega en Yiwu. Para seguir tu envío con DTD entra a tu portal del cliente en dtdcargo.com/portal y ahí aparece el embarque con el código que te damos al abrirlo."],
 ]);
 const PROMESA = /eventos.{0,40}en vivo|tiempo real|portal de seguimiento|envíos y pre-alertas paso a paso|en tu portal ves en qué etapa|para seguir tu envío con DTD entra|muy pronto|en todo momento/i;
@@ -69,7 +72,15 @@ describe("cinco FAQ y el interruptor único", () => {
       } else expect(actual.FAQS[i]).toEqual(faq);
     }
     const flagReal = readFileSync(join(process.cwd(), "lib/portal/tracking-en-construccion.ts"), "utf8");
-    expect(flagReal).toMatch(/export const TRACKING_EN_CONSTRUCCION: boolean = true;/);
+    // SDD-0730 (2026-12-21): el seguimiento del Portal queda vigente y el
+    // interruptor global se apagó; las respuestas apagadas son las activas.
+    expect(flagReal).toMatch(/export const TRACKING_EN_CONSTRUCCION: boolean = false;/);
+    const seguimiento = anterior.FAQS.find(
+      (f) => f.pregunta === "¿Puedo hacerle seguimiento a mi envío para saber dónde va?",
+    );
+    expect(seguimiento?.respuesta).toContain("estado y los hitos");
+    expect(seguimiento?.respuesta).toContain("fechas estimadas");
+    expect(seguimiento?.respuesta).not.toMatch(/en vivo|Bill of Lading|\bBL\b|DTDU|tiempo real/i);
   });
 });
 

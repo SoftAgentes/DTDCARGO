@@ -7,7 +7,7 @@
  *  - validatePaymentInput rechaza amount≤0, amount>saldo y cuenta faltante.
  *  - postReceiptJournalEntry arma DR caja / CR 1.1.2 balanceado (buildReceiptLines
  *    + receiptAmountUsd, las partes puras sin DB).
- *  - formato next_receipt_code → R-YYYY-NNNN (formatReceiptCode + RECEIPT_CODE_RE).
+ *  - formato next_receipt_code → RC-NNNN (histórico R-YYYY-NNNN; formatReceiptCode + RECEIPT_CODE_RE).
  */
 
 import { afterEach, describe, it, expect, vi } from "vitest";
@@ -517,19 +517,25 @@ describe("isCashAccount", () => {
   });
 });
 
-// ── formatReceiptCode (criterio: R-YYYY-NNNN) ─────────────────
+// ── formatReceiptCode (SDD-0733: RC-NNNN por defecto) ─────────
 describe("formatReceiptCode", () => {
-  it("formatea con padding de 4 dígitos", () => {
-    expect(formatReceiptCode(2026, 1)).toBe("R-2026-0001");
-    expect(formatReceiptCode(2026, 42)).toBe("R-2026-0042");
-    expect(formatReceiptCode(2026, 1234)).toBe("R-2026-1234");
+  it("formatea con padding de 4 dígitos y la sigla RC por defecto", () => {
+    expect(formatReceiptCode(1)).toBe("RC-0001");
+    expect(formatReceiptCode(42)).toBe("RC-0042");
+    expect(formatReceiptCode(1234)).toBe("RC-1234");
+  });
+  it("respeta sigla y relleno configurados", () => {
+    expect(formatReceiptCode(7, { prefix: "REC", padding: 2 })).toBe("REC-07");
   });
   it("extiende el padding al pasar de 9999", () => {
-    expect(formatReceiptCode(2026, 12345)).toBe("R-2026-12345");
+    expect(formatReceiptCode(12345)).toBe("RC-12345");
   });
-  it("el regex valida el formato producido", () => {
-    expect(RECEIPT_CODE_RE.test(formatReceiptCode(2026, 1))).toBe(true);
+  it("el regex acepta cualquier sigla configurable y el histórico, y rechaza formas rotas", () => {
+    expect(RECEIPT_CODE_RE.test(formatReceiptCode(1))).toBe(true);
+    expect(RECEIPT_CODE_RE.test("COB-0007")).toBe(true);
+    expect(RECEIPT_CODE_RE.test("R-2026-0001")).toBe(true);
     expect(RECEIPT_CODE_RE.test("F-2026-0001")).toBe(false);
     expect(RECEIPT_CODE_RE.test("R-2026-1")).toBe(false);
+    expect(RECEIPT_CODE_RE.test("INVALIDO")).toBe(false);
   });
 });

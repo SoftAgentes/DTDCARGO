@@ -190,6 +190,21 @@ describe("cajas (SDD-0661)", () => {
     expect(clienteFacturado({ documentos: [] })).toBe(false);
   });
 
+  it("SDD-0731: «Facturado» no cuenta al comodín DTD-0000 como cliente pendiente", () => {
+    const datos: ContenedoresDeEmbarques = {
+      contenedores: [cont("c64", 64)],
+      porEmbarque: { a1: "c64", w1: "c64" },
+      cajasPorEmbarque: {},
+    };
+    const todas = [envio("a1", "DTD-1001"), envio("w1", "DTD-0000")];
+    const doc = (id: string) => ({
+      id: `i-${id}`, invoice_code: `F-${id}`, shipment_id: id, currency: "USD",
+      total_amount: "10", paid_amount: "0", status: "emitida",
+    });
+    const [g] = agruparPorContenedor(todas, datos, todas);
+    expect(contenedorFacturado(g, montosPorEmbarque([doc("a1")]))).toBe(true);
+  });
+
   it("sumarCajas: un embarque sin dato suma 0", () => {
     expect(sumarCajas([{ id: "x" }, { id: "y" }], { x: 4 })).toBe(4);
   });
@@ -303,6 +318,53 @@ describe("monto a cobrar (SDD-0661)", () => {
       porEmbarque: {},
     });
     expect(vacio.consultadas).toEqual([]);
+  });
+
+  it("SDD-0729: con todos los ids lee la pre-orden de un embarque fuera de contenedor", async () => {
+    const { supabase, consultadas } = doble({
+      invoices: [
+        {
+          id: "i-pre",
+          invoice_code: "F-PO-FUERA",
+          shipment_id: "s2",
+          currency: "USD",
+          total_amount: "25.00",
+          paid_amount: "0",
+          status: "borrador",
+          deleted_at: null,
+        },
+        {
+          shipment_id: "s2",
+          currency: "USD",
+          total_amount: "20.00",
+          paid_amount: "0",
+          status: "anulada",
+          deleted_at: null,
+        },
+      ],
+    });
+    const r = await leerMontosDeContenedores(
+      supabase,
+      { contenedores: [], porEmbarque: { s1: "c64" } },
+      ["s1", "s2"],
+    );
+    expect(consultadas).toEqual(["invoices"]);
+    expect(r).toEqual({
+      estado: "lista",
+      porEmbarque: {
+        s2: {
+          facturas: 1,
+          totalUsd: 25,
+          pagadoUsd: 0,
+          otraMoneda: 0,
+          borradores: 1,
+          sinFacturarUsd: 25,
+          documentos: [
+            { invoiceId: "i-pre", invoiceCode: "F-PO-FUERA", preorden: true, totalUsd: 25 },
+          ],
+        },
+      },
+    });
   });
 });
 

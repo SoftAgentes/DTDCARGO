@@ -41,6 +41,8 @@ import {
   type RateSnapshot,
 } from "@/lib/studio/rate-snapshots/types";
 import { listRateHistory } from "@/lib/studio/rate-snapshots/queries";
+import { getReglaSobrepeso } from "@/lib/studio/calculator-settings-queries";
+import type { ReglaSobrepeso } from "@/lib/shared/sobrepeso";
 import {
   listAcceptedQuotesForMarkbox,
   proponerTarifa,
@@ -71,7 +73,7 @@ async function leerRecepcion(
 ): Promise<(RecepcionParaTarifa & { id: string; receipt_code: string }) | null> {
   const { data, error } = await supabase
     .from("warehouse_receipts_cn")
-    .select("id, receipt_code, client_markbox, destination_city, sales_order_id, total_cbm, is_orphan")
+    .select("id, receipt_code, client_markbox, destination_city, sales_order_id, prealerta_id, total_cbm, is_orphan")
     .eq("id", receiptId)
     .is("deleted_at", null)
     .maybeSingle<RecepcionParaTarifa & { id: string; receipt_code: string }>();
@@ -80,8 +82,9 @@ async function leerRecepcion(
 }
 
 /**
- * ¿Es la vía elevada? A mano, Excel de Yiwu, 1.000 kg/m³ o con motivo (el
- * reemplazo de una tarifa viva). La RPC la reserva a admin y accounting.
+ * ¿Es la vía elevada? A mano, Excel de Yiwu o con motivo (el reemplazo de una
+ * tarifa viva). La RPC la reserva a admin y accounting. 1.000 kg/m³ ya no es
+ * excepción: es la regla única (SDD-0732).
  *
  * Por eso hay dos pares de acciones, cada una con su candado incondicional al
  * tope (revisión de seguridad del Director, punto 3):
@@ -96,7 +99,6 @@ function esElevada(input: FreezeInput): boolean {
   return (
     input.source === "manual" ||
     input.source === "excel_yiwu" ||
-    input.includedKgPerCbm === 1000 ||
     input.reason != null
   );
 }
@@ -106,13 +108,16 @@ function entradaDePropuesta(receiptId: string, propuesta: PropuestaTarifa): Free
   if (propuesta.kind === "ninguna") return null;
   return {
     receiptId,
-    source: propuesta.kind === "estimado" ? "estimado" : "tarifario",
+    source: propuesta.kind === "estimado"
+      ? "estimado"
+      : propuesta.kind === "publico"
+        ? "publico"
+        : "tarifario",
     rateId: propuesta.kind === "tarifario" ? propuesta.rateId : null,
     quoteId: propuesta.kind === "estimado" ? propuesta.quoteId : null,
     perCbm: null,
     minCharge: null,
     service: propuesta.service,
-    includedKgPerCbm: 500,
     reason: null,
   };
 }
@@ -140,7 +145,9 @@ export type RateDrawerData = {
   preview: RateSnapshot | null;
   previewErrorKey: I18nKey | null;
   acceptedQuotes: { id: string; quote_code: string; rate_per_cbm: number; service: ShipmentService }[];
-  /** admin o accounting: a mano, Excel, 1.000 kg/m³ y reemplazo. */
+  /** SDD-0732: regla configurada en Ajustes para mostrar y previsualizar. */
+  regla: ReglaSobrepeso;
+  /** admin o accounting: a mano, Excel y reemplazo. */
   canElevate: boolean;
   /** Puede congelar una pendiente desde estimado o tarifario. */
   canFreeze: boolean;
@@ -172,9 +179,12 @@ export async function loadRateDrawerAction(
     else previewErrorKey = r.errorKey ?? "warehouse_cn.rate.err.generic";
   }
 
-  const acceptedQuotes = receipt.client_markbox
-    ? await listAcceptedQuotesForMarkbox(supabase, receipt.client_markbox)
-    : [];
+  const [acceptedQuotes, regla] = await Promise.all([
+    receipt.client_markbox
+      ? listAcceptedQuotesForMarkbox(supabase, receipt.client_markbox)
+      : Promise.resolve([]),
+    getReglaSobrepeso(supabase),
+  ]);
   const { role } = await getStudioAccess(supabase);
   const editDenied = await moduleEditDenial(supabase, "cn");
   return {
@@ -187,6 +197,7 @@ export async function loadRateDrawerAction(
     preview,
     previewErrorKey,
     acceptedQuotes,
+    regla,
     canElevate: canSpecial(role, "fix_frozen_rate"),
     canFreeze: !editDenied && (role === "admin" || role === "operations" || role === "warehouse" || role === "accounting"),
   };
@@ -254,7 +265,7 @@ export type FreezePendingResult =
     }
   | ErrorResult;
 
-const MOTIVO_KEYS: Record<Exclude<PropuestaTarifa, { kind: "estimado" | "tarifario" }>["motivo"], I18nKey> = {
+const MOTIVO_KEYS: Record<Exclude<PropuestaTarifa, { kind: "estimado" | "tarifario" | "publico" }>["motivo"], I18nKey> = {
   sin_cliente: "warehouse_cn.rate.none.sin_cliente",
   sin_destino: "warehouse_cn.rate.none.sin_destino",
   sin_tarifa: "warehouse_cn.rate.none.sin_tarifa",
@@ -263,8 +274,10 @@ const MOTIVO_KEYS: Record<Exclude<PropuestaTarifa, { kind: "estimado" | "tarifar
 
 /**
  * Congela las recepciones elegidas que no tienen tarifa, con la propuesta
- * automática y 500 kg/m³. Las que ya tienen no se tocan (reemplazar exige
- * motivo, uno por uno); las que no tienen propuesta se nombran con su motivo.
+ * automática (cliente → precio público) y la regla de sobrepeso configurada
+ * en calculator_settings (SDD-0732).
+ * Las que ya tienen no se tocan (reemplazar exige motivo, uno por uno); las
+ * que no tienen propuesta se nombran con su motivo.
  */
 export async function freezePendingRatesAction(
   receiptIds: string[],

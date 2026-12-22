@@ -275,8 +275,7 @@ export function ClientCombobox({
                 color: "var(--ink-soft)",
               }}
             >
-              Sin coincidencias. Sigue escribiendo y se registrará como cliente
-              nuevo con estos datos.
+              Sin coincidencias.
             </li>
           )}
 

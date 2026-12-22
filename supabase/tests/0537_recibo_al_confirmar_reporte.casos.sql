@@ -109,7 +109,7 @@ begin
   perform r0537.ok(v_rec.id is not null, 'confirmar crea un recibo vinculado al reporte');
   perform r0537.ok(v -> 'receipt' ->> 'id' = v_rec.id::text and v -> 'receipt' ->> 'code' = v_rec.receipt_code,
     'el resultado trae el recibo creado: ' || (v)::text);
-  perform r0537.ok(v_rec.receipt_code ~ '^R-\d{4}-\d+$', 'correlativo R- de next_receipt_code: ' || v_rec.receipt_code);
+  perform r0537.ok(v_rec.receipt_code ~ '^(RC-|R-\d{4}-)\d+$', 'correlativo de recibo de next_receipt_code: ' || v_rec.receipt_code);
   perform r0537.ok(v_rec.invoice_id = r0537.cid('inv-a') and v_rec.amount = 600 and v_rec.currency = 'USD'
     and v_rec.cash_account_id = v_caja and v_rec.method = 'transferencia'
     and v_rec.received_at = current_date - 2 and v_rec.application_status = 'aplicado'

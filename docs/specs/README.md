@@ -34,7 +34,7 @@ feat(DTD-0001): scaffold inicial Next.js + branding
 ```
 
 <!-- AUTO-INDEX:START (generado por scripts/build-docs-index.mjs · no editar a mano) -->
-### Índice de specs (generado · 703 specs)
+### Índice de specs (generado · 716 specs)
 
 | # | Spec | Estado | Conf. |
 |---|---|---|---|
@@ -740,7 +740,20 @@ feat(DTD-0001): scaffold inicial Next.js + branding
 | 0719 | Soporte del portal por casos, con archivos y Chatwoot | approved | interno |
 | 0720 | API de solo lectura para Hermes / Miguel: cuenta de servicio … | done | interno |
 | 0721 | Seguimiento manual por contenedor con privacidad del cliente | in-progress | interno |
+| 0722 | Portal Soporte/Reclamos sin número de contenedor | in-progress | interno |
+| 0723 | La prueba de mutantes de la 0555 deja de ser inestable: el cu… | in-progress | interno |
 | 0724 | Retiro del indicador de Conversaciones del topbar (código mue… | done | interno |
+| 0725 | Crear un cliente nuevo desde «Asignar cliente» | in-progress | interno |
+| 0726 | Precio editable por carga al facturar | in-progress | interno |
+| 0727 | Catálogo de productos y servicios completo en Inventario (mod… | draft | interno |
+| 0728 | Nota de entrega: numeración NT sin año, PDF rediseñado e hist… | in-progress | interno |
+| 0729 | Embarques: precio público estimado cuando no hay factura ni p… | in-progress | interno |
+| 0730 | Tracking completo del contenedor en el Portal | in-progress | interno |
+| 0731 | Blindar la facturación del contenedor: excluir DTD-0000 y evi… | in-progress | interno |
+| 0732 | Regla de sobrepeso configurable y automatización de tarifa al… | in-progress | interno |
+| 0733 | Siglas por tipo de documento: configuración en Ajustes, corre… | in-progress | interno |
+| 0734 | Portal del cliente: precio estimado desde la recepción en Chi… | in-progress | interno |
+| 0735 | Botón + de acciones rápidas en el topbar del Studio (fase 1) | in-progress | interno |
 
-> **Huecos en el correlativo:** 0022, 0023, 0027, 0028, 0037, 0112, 0190, 0301, 0435, 0445, 0446, 0447, 0483, 0575, 0578, 0670, 0691, 0692, 0717, 0722, 0723 — código sin spec o renumerado, auditar caso por caso.
+> **Huecos en el correlativo:** 0022, 0023, 0027, 0028, 0037, 0112, 0190, 0301, 0435, 0445, 0446, 0447, 0483, 0575, 0578, 0670, 0691, 0692, 0717 — código sin spec o renumerado, auditar caso por caso.
 <!-- AUTO-INDEX:END -->

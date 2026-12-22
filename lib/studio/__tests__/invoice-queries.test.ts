@@ -246,7 +246,19 @@ function listStub(rows: Record<string, unknown>[]): SupabaseClient {
           if (val === null) visibles = visibles.filter((r) => r[col] == null);
           return chain;
         },
-        or() {
+        or(expr: string) {
+          filtrosVistos.push({ op: "or", col: "", val: expr });
+          // Aplica el OR de ilike como PostgREST para probar que ambos formatos
+          // de código (F-YYYY-NNNN y NT-NNNN) encuentran su fila.
+          const condiciones = expr.split(",").map((parte) => {
+            const m = /^([a-z_]+)\.ilike\.%(.*)%$/.exec(parte.trim());
+            return m ? { col: m[1], val: m[2].toLowerCase() } : null;
+          });
+          if (condiciones.every(Boolean)) {
+            visibles = visibles.filter((r) =>
+              condiciones.some((c) => String(r[c!.col] ?? "").toLowerCase().includes(c!.val)),
+            );
+          }
           return chain;
         },
         maybeSingle() {
@@ -272,6 +284,27 @@ describe("listInvoices", () => {
     const rows = SET as unknown as Record<string, unknown>[];
     const result = await listInvoices(listStub(rows), { tab: "all" });
     expect(result).toHaveLength(SET.length);
+  });
+
+  it("busca tanto el código histórico F-YYYY-NNNN como el nuevo NT-NNNN sin confundir años", async () => {
+    const rows = [
+      inv({ invoice_code: "F-2025-0007" }),
+      inv({ invoice_code: "F-2026-0007" }),
+      inv({ invoice_code: "F-2026-0016" }),
+      inv({ invoice_code: "NT-0017" }),
+    ] as unknown as Record<string, unknown>[];
+    expect((await listInvoices(listStub(rows), { q: "F-2026-0016" })).map((i) => i.invoice_code)).toEqual([
+      "F-2026-0016",
+    ]);
+    expect((await listInvoices(listStub(rows), { q: "NT-0017" })).map((i) => i.invoice_code)).toEqual([
+      "NT-0017",
+    ]);
+    expect((await listInvoices(listStub(rows), { q: "F-2025-0007" })).map((i) => i.invoice_code)).toEqual([
+      "F-2025-0007",
+    ]);
+    expect((await listInvoices(listStub(rows), { q: "F-2026-0007" })).map((i) => i.invoice_code)).toEqual([
+      "F-2026-0007",
+    ]);
   });
 
   it("coacciona numéricos provenientes como string", async () => {
