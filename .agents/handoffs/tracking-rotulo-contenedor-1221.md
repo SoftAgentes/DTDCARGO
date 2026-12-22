@@ -46,6 +46,10 @@ No se consultó producción ni se leyeron filas de negocio/PII:
 - **NO EJECUTADO** `pnpm sdd:next`: falla en este entorno por una ruta de worktree registrada que ya no existe (`C:\Users\hailu\Desktop\Developer\DTDCARGO\.claude\worktrees\agent-a4522bb7f0ad5dce3`). No se creó spec nueva; se usó la SDD-0659 existente.
 - **NO EJECUTADO** operaciones de push, PR, merge, despliegue o lectura de producción.
 
+## ACTUALIZACIONES (SDD-0738)
+
+- Versión `2026.12.22.2` en `docs/actualizaciones/2026-12-22.json`, con enlace a `/studio/tracking` y a la PR #936.
+
 ## COMMITS
 
 - `789529c32` — `fix(studio): SDD-0659 — Tracking muestra el rótulo del contenedor como Embarques` (código, pruebas y enmienda de spec).

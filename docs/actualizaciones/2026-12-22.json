@@ -22,6 +22,20 @@
           "pr": "https://github.com/SoftAgentes/DTDCARGO/pull/933"
         }
       ]
+    },
+    {
+      "version": "2026.12.22.2",
+      "fecha": "2026-12-22",
+      "cambios": [
+        {
+          "titulo": "Rótulo del contenedor en Tracking",
+          "descripcion": "En Tracking el contenedor ahora muestra el mismo rótulo que en Embarques (por ejemplo FCL 65 o DDP 64) en la tarjeta, el mapa y el detalle.",
+          "tipo": "mejora",
+          "modulo": "Tracking",
+          "enlace": "/studio/tracking",
+          "pr": "https://github.com/SoftAgentes/DTDCARGO/pull/936"
+        }
+      ]
     }
   ]
 }
