@@ -103,10 +103,14 @@ describe("menú del usuario · Últimas actualizaciones", () => {
     });
     expect(panel.getAttribute("id")).toBe(pestana.getAttribute("aria-controls"));
     expect(panel.getAttribute("aria-labelledby")).toBe(pestana.getAttribute("id"));
-    expect(within(panel).getByText("v2026.12.22.1")).toBeTruthy();
     expect(
-      within(panel).getByText("Últimas actualizaciones en tu perfil"),
-    ).toBeTruthy();
+      within(panel).getAllByText("v2026.12.22.1").length,
+    ).toBeGreaterThanOrEqual(1);
+    const cambio = within(panel)
+      .getByText("Últimas actualizaciones en tu perfil")
+      .closest("li");
+    expect(cambio).not.toBeNull();
+    expect(within(cambio!).getByText("v2026.12.22.1")).toBeTruthy();
   });
 
   it("cada pestaña declara su panel y solo la activa queda en el orden de tabulación", () => {

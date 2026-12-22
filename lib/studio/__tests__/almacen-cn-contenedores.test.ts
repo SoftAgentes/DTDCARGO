@@ -21,6 +21,7 @@ function contenedor(id: string, status: ContenedorCrudo["status"]): ContenedorCr
     container_type: "40HC",
     status,
     updated_at: "2026-11-10T00:00:00Z",
+    notes: null,
   };
 }
 

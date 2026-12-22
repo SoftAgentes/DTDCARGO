@@ -383,9 +383,10 @@ describe("archivos reales en docs/actualizaciones", () => {
     const hoy = dias.find((d) => d.fecha === "2026-12-22");
     expect(hoy).toBeDefined();
     expect(hoy!.versiones.map((v) => v.version)).toContain("2026.12.22.1");
+    expect(hoy!.versiones.map((v) => v.version)).toContain("2026.12.22.2");
     expect(leerActualizaciones()[0]).toMatchObject({
       fecha: "2026-12-22",
-      versiones: ["2026.12.22.1"],
+      versiones: ["2026.12.22.2", "2026.12.22.1"],
     });
   });
 });
