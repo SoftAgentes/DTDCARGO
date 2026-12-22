@@ -1,7 +1,7 @@
 {
   "schemaVersion": "1.1",
   "generatedAt": "2026-12-22T00:00:00.000Z",
-  "sourceCommit": "9cbbd9e5bdd0724cdb4dc903f2af5903f9a42241",
+  "sourceCommit": "3802e93ea59feffa8dc4b49e94781b98bc903f40",
   "components": [
     {
       "schemaVersion": "1.1",
@@ -631,8 +631,8 @@
         }
       ],
       "api": {
-        "contractPath": "docs/specs/0660-estandar-de-fechas/spec.md",
-        "summary": "mode date|month, name (oculto ISO), value/defaultValue/onChange en ISO, min/max, required, disabled, aria-label/labelledby/describedby/invalid; T, + y −, Alt+↓ y calendario WAI."
+        "contractPath": "docs/specs/0737-atajos-fecha-teclado/spec.md",
+        "summary": "mode date|month, name (oculto ISO), value/defaultValue/onChange en ISO, min/max, required, disabled, aria-label/labelledby/describedby/invalid; T/M/Y/H/L, + y -, Ctrl/Cmd + flechas, Alt+↓ y calendario WAI (SDD-0660, ampliado en SDD-0737)."
       },
       "tokens": [
         "--bg-surface",
@@ -655,7 +655,8 @@
         "reducedMotion": "not-applicable",
         "evidence": [
           "app/studio/_components/ui/DateField.test.tsx",
-          "docs/specs/0660-estandar-de-fechas/spec.md"
+          "docs/specs/0660-estandar-de-fechas/spec.md",
+          "docs/specs/0737-atajos-fecha-teclado/spec.md"
         ]
       },
       "breakpoints": [
@@ -666,22 +667,27 @@
       "examples": {
         "correct": [
           "app/studio/(app)/conversaciones/_components/GenerateDigestsPanel.tsx",
-          "app/studio/(app)/nomina/_components/GenerarCorteDrawer.tsx"
+          "app/studio/(app)/nomina/_components/GenerarCorteDrawer.tsx",
+          "app/studio/(app)/contabilidad/_components/ReportesTab.tsx",
+          "app/studio/(app)/gastos/_components/GastosClient.tsx",
+          "app/studio/(app)/facturacion/_components/InvoiceDrawer.tsx",
+          "app/studio/(app)/tesoreria/_components/BillDrawer.tsx",
+          "app/studio/(app)/cn/_components/NewReceiptDrawer.tsx"
         ],
         "incorrect": [
-          "app/studio/(app)/tesoreria/_components/BillDrawer.tsx"
+          "app/studio/(app)/cobranzas/_components/CobranzaDrawer.tsx"
         ]
       },
       "tests": [
         {
           "type": "unit",
           "path": "lib/studio/util/date-mask.test.ts",
-          "case": "Barras solas, pegar ISO o con separadores, 31/02, bisiesto, min/max y hoy en Caracas."
+          "case": "Barras solas, pegar ISO o con separadores, 31/02, bisiesto, min/max, hoy en Caracas y atajos T/M/Y/H/L y stepIso."
         },
         {
           "type": "accessibility",
           "path": "app/studio/_components/ui/DateField.test.tsx",
-          "case": "Dígitos, T, + y −, Alt+↓, flechas, RePág, Escape con retorno de foco, error anunciado y descripción del formato."
+          "case": "Dígitos, T/M/Y/H/L, + y -, Ctrl/Cmd + flechas, Alt+↓, flechas, RePág, Escape con retorno de foco, error anunciado y descripción de formato y atajos."
         },
         {
           "type": "integration",
@@ -697,14 +703,42 @@
         {
           "path": "app/studio/(app)/nomina/_components/GenerarCorteDrawer.tsx",
           "verifiedAt": "2026-11-18"
+        },
+        {
+          "path": "app/studio/(app)/contabilidad/_components/ReportesTab.tsx",
+          "verifiedAt": "2026-12-22"
+        },
+        {
+          "path": "app/studio/(app)/gastos/_components/GastosClient.tsx",
+          "verifiedAt": "2026-12-22"
+        },
+        {
+          "path": "app/studio/(app)/ordenes-compra/_components/ReceiveForm.tsx",
+          "verifiedAt": "2026-12-22"
+        },
+        {
+          "path": "app/studio/(app)/facturacion/_components/InvoiceDrawer.tsx",
+          "verifiedAt": "2026-12-22"
+        },
+        {
+          "path": "app/studio/(app)/facturacion/_components/InvoiceDetailClient.tsx",
+          "verifiedAt": "2026-12-22"
+        },
+        {
+          "path": "app/studio/(app)/tesoreria/_components/BillDrawer.tsx",
+          "verifiedAt": "2026-12-22"
+        },
+        {
+          "path": "app/studio/(app)/cn/_components/NewReceiptDrawer.tsx",
+          "verifiedAt": "2026-12-22"
         }
       ],
       "review": {
-        "reviewPath": "docs/specs/0660-estandar-de-fechas/spec.md",
-        "reviewer": "Claude (Worker SDD-0660)",
-        "approvedBy": "Pendiente: Sam (founder) al promover a canonical",
-        "lastReviewedAt": "2026-11-18",
-        "nextReviewAt": "2027-05-18"
+        "reviewPath": "docs/specs/0737-atajos-fecha-teclado/spec.md",
+        "reviewer": "Worker (SDD-0737)",
+        "approvedBy": "Pendiente: revisión independiente y Sam (founder) al promover a canonical",
+        "lastReviewedAt": "2026-12-22",
+        "nextReviewAt": "2027-06-22"
       }
     },
     {

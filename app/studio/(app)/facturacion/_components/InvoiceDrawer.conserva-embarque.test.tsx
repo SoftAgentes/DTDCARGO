@@ -154,6 +154,27 @@ describe("InvoiceDrawer · edición de un borrador de varios embarques", () => {
     expect(screen.getByText("Precio ajustado")).toBeInTheDocument();
   });
 
+  it("el vencimiento viaja en ISO en el input oculto due_date", async () => {
+    const user = userEvent.setup();
+    render(<InvoiceDrawer mode="edit" invoice={BORRADOR} ivaOn={false} onClose={vi.fn()} />);
+    const fecha = screen.getByLabelText("Vence (opcional)") as HTMLInputElement;
+    await user.type(fecha, "15122026");
+    expect(fecha).toHaveValue("15/12/2026");
+    expect(document.querySelector<HTMLInputElement>('input[type="hidden"][name="due_date"]')?.value).toBe("2026-12-15");
+  });
+
+  it("una fecha de vencimiento inválida bloquea el guardado", async () => {
+    const user = userEvent.setup();
+    render(<InvoiceDrawer mode="edit" invoice={BORRADOR} ivaOn={false} onClose={vi.fn()} />);
+    const fecha = screen.getByLabelText("Vence (opcional)") as HTMLInputElement;
+    await user.type(fecha, "31022026");
+    expect(fecha).toHaveValue("31/02/2026");
+    expect(fecha.checkValidity()).toBe(false);
+    expect(document.querySelector<HTMLInputElement>('input[type="hidden"][name="due_date"]')?.value).toBe("");
+    await user.click(screen.getByRole("button", { name: /^Guardar/ }));
+    expect(acciones.actualizar).not.toHaveBeenCalled();
+  });
+
   it("al abrir, el input oculto `lines` ya lleva el código de cada línea", () => {
     render(<InvoiceDrawer mode="edit" invoice={BORRADOR} ivaOn={false} onClose={vi.fn()} />);
     expect(lineasDelForm().map((l) => l.shipmentCode)).toEqual([

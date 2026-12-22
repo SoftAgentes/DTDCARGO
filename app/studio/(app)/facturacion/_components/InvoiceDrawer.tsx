@@ -49,6 +49,7 @@ import {
 import { Icon } from "@/app/studio/_components/icons";
 import { useToast } from "@/app/studio/_components/ui/ToastProvider";
 import { NumericInput } from "@/app/studio/_components/ui/NumericInput";
+import { DateField } from "@/app/studio/_components/ui/DateField";
 import { Aviso } from "@/app/studio/_components/ui/Aviso";
 import { useDialogA11y } from "@/app/studio/_components/ui/drawer/useDialogA11y";
 import { InvoiceTitularPicker } from "./InvoiceTitularPicker";
@@ -605,13 +606,11 @@ export function InvoiceDrawer({
               <label className="studio-label" htmlFor="ivd-due">
                 Vence (opcional)
               </label>
-              <input
+              <DateField
                 id="ivd-due"
                 name="due_date"
-                type="date"
-                className="studio-input"
                 value={dueDate}
-                onChange={(e) => setDueDate(e.target.value)}
+                onChange={setDueDate}
               />
               {state.fieldErrors?.due_date && (
                 <FieldError msg={state.fieldErrors.due_date} />

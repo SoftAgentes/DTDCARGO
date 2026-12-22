@@ -77,7 +77,7 @@ afterEach(() => { cleanup(); vi.useRealTimers(); vi.unstubAllEnvs(); });
 describe("C1 · formularios reales conservan día Caracas y edición", () => {
   it("cobro desde factura", async () => {
     mount(<InvoiceDetailClient invoice={invoice} ivaOn={false} cashAccounts={cashAccounts} />);
-    await open("Registrar pago"); expect(date("pay-date")).toHaveValue("2026-10-20");
+    await open("Registrar pago"); expect(date("pay-date")).toHaveValue("20/10/2026");
   });
   it("cobro desde Cobranzas", async () => {
     mount(<CobranzaDrawer receivable={receivable} cashAccounts={cashAccounts} onClose={close} />);
@@ -93,15 +93,15 @@ describe("C1 · formularios reales conservan día Caracas y edición", () => {
   });
   it("pago a proveedor", async () => {
     mount(<BillDrawer payable={{ bill, balance: 10.25, balanceUsd: 10.25, totalUsd: 10.25, paidUsd: 0, daysOverdue: 0, stage: "por_vencer" }} supplier={null} cashAccounts={cashAccounts} onClose={close} />);
-    await open("Registrar pago"); expect(date("tes-pay-date")).toHaveValue("2026-10-20");
+    await open("Registrar pago"); expect(date("tes-pay-date")).toHaveValue("20/10/2026");
   });
   it("alta CxP conserva explícita y vacío al rerender", () => {
     const view = mount(<NewBillDrawer suppliers={[]} expenseAccounts={[]} onClose={close} />);
-    const field = date("nb-issue"); expect(field).toHaveValue("2026-10-20");
-    fireEvent.change(field, { target: { value: "2024-02-29" } });
+    const field = date("nb-issue"); expect(field).toHaveValue("20/10/2026");
+    fireEvent.change(field, { target: { value: "29022024" } });
     vi.setSystemTime(new Date("2026-10-21T04:00:00Z"));
     view.rerender(<ToastProvider><NewBillDrawer suppliers={[]} expenseAccounts={[]} onClose={close} /></ToastProvider>);
-    expect(field).toHaveValue("2024-02-29");
+    expect(field).toHaveValue("29/02/2024");
     fireEvent.change(field, { target: { value: "" } }); expect(field).toHaveValue("");
   });
   it("asiento manual conserva la fecha elegida", () => {

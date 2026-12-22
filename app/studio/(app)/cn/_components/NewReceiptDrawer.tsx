@@ -25,6 +25,8 @@ import { SupplierBilingualInput } from "./SupplierBilingualInput";
 import { SplitActionButton } from "@/app/studio/_components/ui/SplitActionButton";
 import { useToast } from "@/app/studio/_components/ui/ToastProvider";
 import { NumericInput } from "@/app/studio/_components/ui/NumericInput";
+import { DateField } from "@/app/studio/_components/ui/DateField";
+import { todayIso } from "@/lib/studio/util/date-mask";
 import { DrawerShell, DrawerFooter } from "@/app/studio/_components/ui/drawer/DrawerShell";
 import type {
   WarehouseCN,
@@ -95,9 +97,7 @@ export function NewReceiptDrawer({ warehouses, clients, onClose }: Props) {
   const [boxes, setBoxes] = useState("");
   const [totalCbm, setTotalCbm] = useState("");
   const [totalWeight, setTotalWeight] = useState("");
-  const [receivedAt, setReceivedAt] = useState<string>(
-    () => new Date().toISOString().slice(0, 10),
-  );
+  const [receivedAt, setReceivedAt] = useState<string>(() => todayIso("date"));
   const [notes, setNotes] = useState("");
   const [items, setItems] = useState<ItemRow[]>(() => [newItem()]);
 
@@ -132,7 +132,7 @@ export function NewReceiptDrawer({ warehouses, clients, onClose }: Props) {
     setBoxes("");
     setTotalCbm("");
     setTotalWeight("");
-    setReceivedAt(new Date().toISOString().slice(0, 10));
+    setReceivedAt(todayIso("date"));
     setNotes("");
     setItems([newItem()]);
     // Mantenemos `warehouseId` igual · el operario suele recibir paquetes
@@ -599,13 +599,11 @@ export function NewReceiptDrawer({ warehouses, clients, onClose }: Props) {
                   {t("warehouse_cn.drawer.received_label")}{" "}
                   <span style={{ color: "var(--ink-soft)" }}>*</span>
                 </label>
-                <input
+                <DateField
                   id="rd-received"
                   name="received_at"
-                  type="date"
-                  className="studio-input"
                   value={receivedAt}
-                  onChange={(e) => setReceivedAt(e.target.value)}
+                  onChange={setReceivedAt}
                   required
                 />
                 {state.fieldErrors?.received_at && (
