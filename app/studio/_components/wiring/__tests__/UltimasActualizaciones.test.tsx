@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { agruparActualizaciones } from "@/lib/studio/actualizaciones/agrupar";
 import { leerActualizaciones } from "@/lib/studio/actualizaciones/registro";
@@ -163,8 +163,12 @@ describe("sección en Mi perfil", () => {
       name: "Últimas actualizaciones",
     });
     expect(panel.getAttribute("aria-labelledby")).toBe(pestana.getAttribute("id"));
-    expect(screen.getByText("v2026.12.22.1")).toBeTruthy();
-    expect(screen.getByText("Últimas actualizaciones en tu perfil")).toBeTruthy();
+    expect(within(panel).getAllByText("v2026.12.22.1").length).toBeGreaterThanOrEqual(1);
+    const cambio = within(panel)
+      .getByText("Últimas actualizaciones en tu perfil")
+      .closest("li");
+    expect(cambio).not.toBeNull();
+    expect(within(cambio!).getByText("v2026.12.22.1")).toBeTruthy();
   });
 
   it("arranca directo en la pestaña cuando se abre desde el menú", () => {
