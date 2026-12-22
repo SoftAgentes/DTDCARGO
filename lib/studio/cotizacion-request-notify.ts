@@ -24,7 +24,7 @@ import type { ShipmentService } from "@/lib/shared/shipment-public";
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://dtdcargo.com";
 
 export interface CotizacionRequestNotifyPayload {
-  /** Código del estimado/cotización (EST-YYYY-NNNN). */
+  /** Código del estimado/cotización (sigla configurable sin año; históricos EST-YYYY-NNNN). */
   code: string;
   markbox: string;
   clientName: string;

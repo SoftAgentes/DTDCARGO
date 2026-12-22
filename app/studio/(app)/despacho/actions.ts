@@ -107,15 +107,6 @@ export async function createDispatchOrderAction(
   const capacity = await getTruckCapacity(supabase, input!.truck_id);
   if (!capacity) return { error: "Camión no encontrado o sin capacidad declarada." };
 
-  // Generar order_code via RPC
-  const { data: codeRaw, error: codeErr } = await supabase.rpc("next_dispatch_order_code", {
-    p_tenant_id: tenantId,
-  });
-  if (codeErr || !codeRaw) {
-    return { error: `No se pudo generar order_code: ${codeErr?.message ?? "sin código"}` };
-  }
-  const orderCode = String(codeRaw);
-
   // Traer info de los packages desde warehouse_receipts_cn
   const cnIds = input!.packages
     .filter((p) => p.package_kind === "warehouse_receipt_cn")
@@ -210,26 +201,44 @@ export async function createDispatchOrderAction(
     };
   }
 
-  // Insert OD
-  const { data: odCreated, error: odErr } = await supabase
-    .from("dispatch_orders")
-    .insert({
-      tenant_id: tenantId,
-      order_code: orderCode,
-      status: "creada",
-      hub: input!.hub,
-      route_id: input!.route_id,
-      truck_id: input!.truck_id,
-      driver_id: input!.driver_id,
-      capacity_kg_snapshot: capacity.capacity_kg,
-      capacity_cbm_snapshot: capacity.capacity_cbm,
-      total_kg: Math.round(total_kg * 100) / 100,
-      total_cbm: Math.round(total_cbm * 100) / 100,
-      package_count: junctionRows.length,
-      cities_ordered: Array.from(citySet),
-    })
-    .select("id, order_code")
-    .single<{ id: string; order_code: string }>();
+  // Insert OD. SDD-0733 · max+1 sin lock: ante 23505 por una OD concurrente con
+  // el mismo correlativo, se pide el siguiente y se reintenta hasta 3 intentos.
+  let odCreated: { id: string; order_code: string } | null = null;
+  let odErr: { message?: string; code?: string } | null = null;
+  for (let intento = 0; intento < 3; intento += 1) {
+    const { data: codeRaw, error: codeErr } = await supabase.rpc(
+      "next_dispatch_order_code",
+      { p_tenant_id: tenantId },
+    );
+    if (codeErr || !codeRaw) {
+      return { error: `No se pudo generar order_code: ${codeErr?.message ?? "sin código"}` };
+    }
+    const orderCode = String(codeRaw);
+
+    const res = await supabase
+      .from("dispatch_orders")
+      .insert({
+        tenant_id: tenantId,
+        order_code: orderCode,
+        status: "creada",
+        hub: input!.hub,
+        route_id: input!.route_id,
+        truck_id: input!.truck_id,
+        driver_id: input!.driver_id,
+        capacity_kg_snapshot: capacity.capacity_kg,
+        capacity_cbm_snapshot: capacity.capacity_cbm,
+        total_kg: Math.round(total_kg * 100) / 100,
+        total_cbm: Math.round(total_cbm * 100) / 100,
+        package_count: junctionRows.length,
+        cities_ordered: Array.from(citySet),
+      })
+      .select("id, order_code")
+      .single<{ id: string; order_code: string }>();
+    odCreated = res.data ?? null;
+    odErr = res.error ?? null;
+    if (!odErr) break;
+    if (odErr.code !== "23505") break;
+  }
 
   if (odErr || !odCreated) {
     return { error: `No se pudo crear la OD: ${odErr?.message}` };

@@ -4,6 +4,7 @@
  * claves, hace reintentos automáticos ni recurre a escrituras privilegiadas.
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { esCodigoReciboValido } from "@/lib/shared/codigo-documento";
 import { PAYMENT_METHODS, isPaymentCreationContext, type PaymentCreationContext, type PaymentReportInput, type PaymentReportStatus } from "./payment-report-types";
 
 type Identity = { requestId: string; reportId: string };
@@ -125,7 +126,7 @@ function decodeCollection(data: unknown): ConfirmedCollectionReceipt | null {
   if (!isRecord(data) || Object.keys(data).length !== COLLECTION_KEYS.length
     || !COLLECTION_KEYS.every((key) => Object.hasOwn(data, key))) return null;
   if (!isUuid(data.id) || !isUuid(data.tenant_id) || !isUuid(data.cash_account_id)
-    || typeof data.code !== "string" || !/^R-\d{4}-\d+$/.test(data.code)
+    || !esCodigoReciboValido(data.code)
     || !isAmount(data.amount) || data.amount <= 0 || typeof data.currency !== "string"
     || (data.fx_rate !== null && !isAmount(data.fx_rate))
     || typeof data.received_at !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(data.received_at)

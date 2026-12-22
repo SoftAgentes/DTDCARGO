@@ -238,16 +238,22 @@ describe("contrato de recepción", () => {
 });
 
 describe("formatPurchaseOrderCode", () => {
-  it("formato CANNNN con padding 4, sin año ni guiones (migr 0208)", () => {
-    expect(formatPurchaseOrderCode(1)).toBe("CA0001");
-    expect(formatPurchaseOrderCode(42)).toBe("CA0042");
-    expect(formatPurchaseOrderCode(12345)).toBe("CA12345");
+  it("formato OC-NNNN con padding 4 (SDD-0733)", () => {
+    expect(formatPurchaseOrderCode(1)).toBe("OC-0001");
+    expect(formatPurchaseOrderCode(42)).toBe("OC-0042");
+    expect(formatPurchaseOrderCode(12345)).toBe("OC-12345");
   });
 
-  it("matchea el patrón PURCHASE_ORDER_CODE_RE", () => {
-    expect(PURCHASE_ORDER_CODE_RE.test("CA0001")).toBe(true);
+  it("respeta sigla y relleno configurados", () => {
+    expect(formatPurchaseOrderCode(7, { prefix: "OCX", padding: 2 })).toBe("OCX-07");
+  });
+
+  it("matchea el patrón PURCHASE_ORDER_CODE_RE con cualquier sigla configurable y los históricos", () => {
+    expect(PURCHASE_ORDER_CODE_RE.test("OC-0001")).toBe(true);
+    expect(PURCHASE_ORDER_CODE_RE.test("COMP-0007")).toBe(true); // sigla configurable
+    expect(PURCHASE_ORDER_CODE_RE.test("CA0001")).toBe(true); // histórico 0208
+    expect(PURCHASE_ORDER_CODE_RE.test("OC-2026-0001")).toBe(true); // histórico 0124
     expect(PURCHASE_ORDER_CODE_RE.test("CA1")).toBe(false); // sin padding
-    expect(PURCHASE_ORDER_CODE_RE.test("OC-2026-0001")).toBe(false); // formato legacy
     expect(PURCHASE_ORDER_CODE_RE.test("EST-2026-0001")).toBe(false);
   });
 });

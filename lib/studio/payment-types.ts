@@ -1,5 +1,10 @@
 import { fmtUsd } from "@/lib/money";
 import { fechaCaracas, isCalendarDate } from "@/lib/shared/fechas-caracas";
+import {
+  DEFAULT_DOCUMENT_NUMBERING,
+  formatearCodigoDocumento,
+  type DocumentNumberingConfig,
+} from "./document-numbering";
 /**
  * Tipos TypeScript del módulo Cobranzas (SDD-0041 + SDD-0068).
  * Matchea schema de supabase/migrations/0079_cobranzas.sql
@@ -350,15 +355,19 @@ function round2(n: number): number {
 }
 
 /**
- * Patrón del receipt_code: R-YYYY-NNNN (mismo que produce la SQL
- * `next_receipt_code`). Padding mínimo 4 dígitos; se extiende si pasa de 9999.
+ * Patrón del receipt_code (SDD-0733): acepta el formato nuevo sin año con sigla
+ * configurable (por defecto `RC-NNNN`, `next_receipt_code`) y el histórico
+ * `R-YYYY-NNNN`. Rechaza formas rotas como `R-2026-1` o `INVALIDO`.
  */
-export const RECEIPT_CODE_RE = /^R-\d{4}-\d{4,}$/;
+export const RECEIPT_CODE_RE =
+  /^(?:[A-Z][A-Z0-9]{0,7}-[0-9]+|R-[0-9]{4}-[0-9]{4,})$/;
 
 /** Formatea un receipt_code. Espejo en TS de la SQL (para test sin DB). */
-export function formatReceiptCode(year: number, seq: number): string {
-  const padded = String(seq).padStart(4, "0");
-  return `R-${year}-${padded}`;
+export function formatReceiptCode(
+  seq: number,
+  config: Partial<DocumentNumberingConfig> = DEFAULT_DOCUMENT_NUMBERING.payment_receipt,
+): string {
+  return formatearCodigoDocumento("payment_receipt", seq, config);
 }
 
 // ── Input + validación del cobro ──────────────────────────────
