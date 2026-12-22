@@ -86,7 +86,7 @@ Esos topes **no se suman**: cada componente incluye el mismo núcleo (estilos en
 | Formularios con validación | `Form` + `Input` + `InputNumber` | `FormularioAccion`, server actions, `NumericInput` (acepta `32+1` y muestra `= 33`) |
 | Drawer y modal | `Drawer`, `Modal`, `Popconfirm` | `DrawerShell`, `ConfirmDialog` (canónico en CMP-01) |
 | Selects y buscadores | `Select`, `AutoComplete`, `Cascader`, `TreeSelect` | `ClientCombobox` |
-| Fechas | `DatePicker`, `TimePicker`, `Calendar` | `DateField` (818 líneas, SDD-0660: `dd/mm/aaaa`, atajos T/+/−, ISO al formulario) |
+| Fechas | `DatePicker`, `TimePicker`, `Calendar` | `DateField` (SDD-0660, ampliado en SDD-0737: `dd/mm/aaaa`, atajos T/M/Y/H/L, +/− y Ctrl/Cmd + flechas, ISO al formulario) |
 | Botones | `Button` (tipos × peligro × fantasma × carga × deshabilitado) | `ActionButton`, `SplitActionButton`, `.studio-btn-*` con 5 variantes, 3 tamaños y elevación |
 | Notificaciones | `message`, `notification`, `Alert` | `ToastProvider` (993 líneas), `Aviso` (franja plana) |
 | Pestañas, segmentados | `Tabs`, `Segmented` | `.studio-tab`, `SegmentedControl` |
