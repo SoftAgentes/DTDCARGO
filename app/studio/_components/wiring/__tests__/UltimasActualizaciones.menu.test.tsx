@@ -103,7 +103,7 @@ describe("menú del usuario · Últimas actualizaciones", () => {
     });
     expect(panel.getAttribute("id")).toBe(pestana.getAttribute("aria-controls"));
     expect(panel.getAttribute("aria-labelledby")).toBe(pestana.getAttribute("id"));
-    expect(within(panel).getByText("v2026.12.22.1")).toBeTruthy();
+    expect(within(panel).getAllByText("v2026.12.22.1").length).toBeGreaterThan(0);
     expect(
       within(panel).getByText("Últimas actualizaciones en tu perfil"),
     ).toBeTruthy();

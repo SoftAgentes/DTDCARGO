@@ -163,7 +163,8 @@ describe("sección en Mi perfil", () => {
       name: "Últimas actualizaciones",
     });
     expect(panel.getAttribute("aria-labelledby")).toBe(pestana.getAttribute("id"));
-    expect(screen.getByText("v2026.12.22.1")).toBeTruthy();
+    expect(screen.getAllByText("v2026.12.22.1").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("v2026.12.22.2").length).toBeGreaterThan(0);
     expect(screen.getByText("Últimas actualizaciones en tu perfil")).toBeTruthy();
   });
 

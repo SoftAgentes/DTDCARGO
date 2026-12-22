@@ -101,6 +101,9 @@ Solo aplicación. Sin migraciones, sin cambios de permisos ni de la matriz de ro
 - `app/studio/(app)/embarques/page.tsx`
 - `app/studio/(app)/embarques/_components/EmbarquesClient.tsx`
 - `app/studio/(app)/clientes/_components/ClientDetailContent.tsx`
+- `lib/studio/actualizaciones/__tests__/actualizaciones.test.ts`
+- `app/studio/_components/wiring/__tests__/UltimasActualizaciones.test.tsx`
+- `app/studio/_components/wiring/__tests__/UltimasActualizaciones.menu.test.tsx`
 - `docs/specs/0740-observaciones-menores-facturacion/`, `docs/specs/README.md`
 - `docs/actualizaciones/2026-12-22.json`
 - `.agents/handoffs/task_84b8979185a7.md`
