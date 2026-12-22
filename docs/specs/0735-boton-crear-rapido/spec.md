@@ -165,6 +165,7 @@ Resultados reales de la corrida local: se registran en el handoff
 | Archivo | Cambio |
 |---|---|
 | `.agents/handoffs/task_0416638d4697.md` | handoff de la tarea |
+| `.agents/plugins/plugins/erp-studio-governance/scripts/__tests__/policy-registry.test.mjs` | prueba PLG-01 con los 14 componentes y evidencia `pending` del alta SDD-0735 |
 | `app/studio/(app)/_actions/acciones-rapidas-actions.ts` | server action de preferencias propias |
 | `app/studio/(app)/_actions/acciones-rapidas-actions.test.ts` | pruebas de la acción |
 | `app/studio/(app)/_components/StudioTopbar.tsx` | monta el menú + en el topbar |

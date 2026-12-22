@@ -1,4 +1,6 @@
 // @vitest-environment node
+import fs from "node:fs/promises";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   buildPolicyRegistry,
@@ -37,9 +39,12 @@ describe("PLG-01 policy registry", () => {
     // 6 desde SDD-0628: `aviso` entra `proposed`.
     // 7 desde SDD-0660 (`date-field` entra `proposed`); 8 con SDD-0688 fase 2
     // (`encabezado-pagina` entra `proposed`); 13 con SDD-0688 piezas compartidas:
-    // campo, copiar-codigo, ficha, migas, pila (todas `proposed`).
-    expect(registry.components).toHaveLength(13);
+    // campo, copiar-codigo, ficha, migas, pila (todas `proposed`); 14 con
+    // SDD-0735: `acciones-rapidas-menu` entra `proposed` con evidencia manual
+    // de lector y contraste en `pending` (la proyección no incluye `accessibility`).
+    expect(registry.components).toHaveLength(14);
     expect(registry.components.map(({ id }) => id)).toEqual([
+      "acciones-rapidas-menu",
       "action-menu",
       "aviso",
       "campo",
@@ -58,6 +63,33 @@ describe("PLG-01 policy registry", () => {
       status: "proposed",
       implementation: { path: "app/studio/_components/ui/Pila.tsx", exportName: "Pila" },
       policyRefs: [expect.objectContaining({ code: "CMP-01", version: "1.1" })],
+    });
+    expect(
+      registry.components.find(({ id }) => id === "acciones-rapidas-menu"),
+    ).toMatchObject({
+      status: "proposed",
+      implementation: {
+        path: "app/studio/_components/acciones-rapidas/AccionesRapidasMenu.tsx",
+        exportName: "AccionesRapidasMenu",
+      },
+      policyRefs: expect.arrayContaining([
+        expect.objectContaining({ code: "CMP-01", version: "1.1" }),
+        expect.objectContaining({ code: "A11Y-01", version: "1.1" }),
+      ]),
+    });
+    const componentRegistry = JSON.parse(
+      await fs.readFile(
+        path.join(repoRoot, "docs", "governance", "generated", "component-registry.json"),
+        "utf8",
+      ),
+    );
+    expect(
+      componentRegistry.components.find(
+        ({ id }) => id === "acciones-rapidas-menu",
+      )?.accessibility,
+    ).toMatchObject({
+      screenReader: "pending",
+      contrast: "pending",
     });
     expect(registry.components.find(({ id }) => id === "copiar-codigo")?.status).toBe("proposed");
     expect(registry.components.find(({ id }) => id === "migas")?.status).toBe("proposed");
