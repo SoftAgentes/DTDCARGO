@@ -117,6 +117,17 @@ confidencialidad: interno
   reportes de pago confirmados antes de la 0537 que no tienen recibo
   (`payment_reports.confirmed_at`, sin `payment_receipts.payment_report_id`).
   Así el corte comparativo no queda subestimado por abonos que no son caja.
+  Los vínculos `payment_report_id` se leen de TODOS los recibos, incluidos los
+  anulados, para que un reporte confirmado cuyo recibo se anuló no se
+  reclasifique como legado ni se reste dos veces.
+- **Degradación de lectores opcionales:** `leerCreditosReferido`,
+  `leerReportesPago`, `leerVinculosReporteRecibo` y el respaldo
+  `payment_receipts.payment_report_id` solo degradan a lista vacía ante
+  ausencia conocida de tabla/columna del contrato de migraciones
+  (`42P01`/`PGRST205` para tabla o `42703`/`PGRST204` para una columna
+  concreta de la tabla). Un error transitorio, de red, de permiso u otro
+  desconocido se propaga con contexto y falla cerrado: un reporte financiero no
+  presenta saldos históricos incompletos como válidos.
 - **Facturas multi-embarque/multi-contenedor en aging:** el saldo se prorratea
   por la fracción de los embarques de la factura que caen en el contenedor
   filtrado (peso por líneas `shipmentCode` × fracción CBM del embarque en el
@@ -138,6 +149,9 @@ confidencialidad: interno
 - El aging comparativo se recalcula con los estados actuales de los documentos
   (no es una foto histórica inmutable): una factura anulada hoy no se incluye en
   cortes anteriores.
+- La lista de pagos del detalle de aging no muestra los créditos de referido ni
+  los reportes de pago legados (solo recibos/órdenes del ledger); el saldo sí
+  los considera. No se amplió la UI en esta ronda.
 - Un documento sin CBM asignado o sin fecha de vencimiento cae a “Al día” (o se
   imputa al contenedor en el P&L) para no inventar un vencimiento ni una
   fracción.
@@ -178,7 +192,7 @@ solo lo vinculado por embarque.
 | `lib/studio/reports/contables/pdf-types.ts` | contrato de secciones del PDF reutilizable |
 | `lib/studio/reports/contables/registry.ts` | registro de reportes de Fase 1 y hoja de ruta |
 | `lib/studio/reports/contables/__tests__/calculo.test.ts` | pruebas de cálculo, atribución de gasto por cliente, créditos de referido, multi-contenedor, exclusión, aging, drill-down y exportación |
-| `lib/studio/reports/contables/__tests__/queries.test.ts` | pruebas de lectores, degradación 0536/0537/0580 y asiento |
+| `lib/studio/reports/contables/__tests__/queries.test.ts` | pruebas de lectores, degradación conocida 0536/0537/0580, error inesperado propagado, recibo anulado con reporte confirmado y asiento |
 | `lib/studio/reports/contables/__tests__/access.test.ts` | prueba de rol granted no-accounting y roles de dinero |
 | `lib/studio/pdf/reporte-contable-pdf.tsx` | PDF genérico de marca con filtros, avisos y secciones |
 | `app/studio/(app)/reportes/_components/ReportesContablesFiltros.tsx` | barra de filtros con DateField/NumericInput y exportación |
@@ -241,7 +255,7 @@ solo lo vinculado por embarque.
 | Política | Clasificación | Evidencia |
 |---|---|---|
 | Cambio de comportamiento Studio | cumplimiento | esta spec con allowlist exacta |
-| Permisos y dinero | cumplimiento | `requireModuleView("reports")` en páginas, `moduleViewDenial` en rutas PDF, cliente de sesión/RLS; `reports` es módulo de dinero solo `accounting`/`admin` |
+| Permisos y dinero | cumplimiento | `requireModuleView("reports")` en páginas, `denegacionLecturaReportesContables` (`access.ts`) en páginas y rutas PDF, cliente de sesión/RLS; `reports` es módulo de dinero solo `accounting`/`admin` |
 | Privacidad y datos personales | cumplimiento | solo lectura de datos del tenant bajo RLS; no se capturan ni mueven datos personales nuevos; no se copian datos crudos a git |
 | DAT-01 | cumplimiento | fechas con `<DateField>` (no `<input type="date">`) |
 | AVS-01 / BD-037 | cumplimiento | avisos con `<Aviso>` en vistas nuevas; sin cajas propias de estado |

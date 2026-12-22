@@ -711,6 +711,79 @@ describe("Aging CxC / CxP", () => {
     expect(doc14!.saldoOriginal).toBe(200);
   });
 
+  it("no trata como legado un reporte confirmado cuyo recibo quedó anulado", () => {
+    const f15: FacturaRow = factura({
+      id: "F15",
+      invoice_code: "F-15",
+      shipment_id: null,
+      shipment_code: null,
+      client_markbox: "DTD-0011",
+      client_name: "Cliente Anulado",
+      issued_at: "2026-01-10",
+      due_date: "2026-02-10",
+      base_amount: 1000,
+      total_amount: 1000,
+      paid_amount: 600,
+      status: "parcial",
+    });
+    const input = {
+      facturas: [f15],
+      recibos: [
+        {
+          id: "R15",
+          receipt_code: "R-15",
+          invoice_id: "F15",
+          amount: 600,
+          currency: "USD",
+          fx_rate: null,
+          received_at: "2026-02-01",
+        },
+        {
+          id: "R16",
+          receipt_code: "R-16",
+          invoice_id: "F15",
+          amount: 200,
+          currency: "USD",
+          fx_rate: null,
+          received_at: "2026-03-20",
+          deleted_at: "2026-03-21T00:00:00Z",
+          payment_report_id: "PR15",
+        },
+      ],
+      reportesPago: [
+        {
+          id: "PR15",
+          invoice_id: "F15",
+          amount: 200,
+          currency: "USD",
+          status: "confirmado",
+          paid_at: "2026-03-20",
+          confirmed_at: "2026-03-20T12:00:00Z",
+          deleted_at: null,
+        },
+      ],
+      vinculosReporteRecibo: ["PR15"],
+      cxp: [],
+      pagosProveedor: [],
+      referidos: [],
+      asientos: [],
+    };
+    const antes = calcularAging(
+      agingInput({ ...input, filtros: { ...FILTROS, hasta: "2026-03-15" }, corte: "2026-03-15" }),
+    );
+    const docAntes = antes.cxc.grupos
+      .flatMap((g) => g.documentos)
+      .find((d) => d.codigo === "F-15")!;
+    expect(docAntes.saldoOriginal).toBe(400);
+    const despues = calcularAging(
+      agingInput({ ...input, filtros: { ...FILTROS, hasta: "2026-03-25" }, corte: "2026-03-25" }),
+    );
+    const docDespues = despues.cxc.grupos
+      .flatMap((g) => g.documentos)
+      .find((d) => d.codigo === "F-15")!;
+    expect(docDespues.saldoOriginal).toBe(400);
+  });
+
   it("prorratea el saldo de una factura multi-embarque/multi-contenedor y muestra todos sus contenedores", () => {
     const base = agingInput();
     const f20: FacturaRow = factura({

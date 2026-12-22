@@ -2144,6 +2144,12 @@ export type AgingInput = {
   referidos?: CreditoReferidoRow[];
   /** Reportes de pago confirmados (legado pre-0537 sin recibo). */
   reportesPago?: ReportePagoRow[];
+  /**
+   * Vínculos `payment_receipts.payment_report_id` de todos los recibos,
+   * incluidos los anulados. Un reporte que tuvo recibo no es legado aunque su
+   * recibo se haya anulado después.
+   */
+  vinculosReporteRecibo?: string[];
   embarques: EmbarqueRow[];
   items: ItemRow[];
   contenedores: ContenedorRow[];
@@ -2257,7 +2263,7 @@ function calcularAgingPeriodo(
     input.items,
   );
   const recibosPorFactura = new Map<string, ReciboRow[]>();
-  const recibosConReporte = new Set<string>();
+  const recibosConReporte = new Set<string>(input.vinculosReporteRecibo ?? []);
   for (const r of input.recibos) {
     if (r.deleted_at != null || !r.invoice_id) continue;
     const arr = recibosPorFactura.get(r.invoice_id) ?? [];

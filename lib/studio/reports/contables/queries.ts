@@ -66,7 +66,73 @@ async function leerCompleto<T>(
 
 function esColumnaAusente(e: unknown): boolean {
   const msg = e instanceof Error ? e.message : String(e);
-  return /does not exist|no existe|schema cache/i.test(msg) && /(consolidation_id|cost_category|expense_consolidation_id|expense_client_id|payment_report_id|merged_into_client_id)/.test(msg);
+  return /does not exist|no existe|schema cache/i.test(msg) && /(consolidation_id|cost_category|expense_consolidation_id|expense_client_id|merged_into_client_id)/.test(msg);
+}
+
+type ErrorLectura = { code?: string | null; message: string };
+type ContratoAusencia = { tabla: string; columnas: readonly string[] };
+
+const CODIGOS_TABLA_AUSENTE = new Set(["42P01", "PGRST205"]);
+const CODIGOS_COLUMNA_AUSENTE = new Set(["42703", "PGRST204"]);
+
+function mencionaIdentificador(texto: string, identificador: string): boolean {
+  const escapado = identificador.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp(`(^|[^a-zA-Z0-9_])${escapado}([^a-zA-Z0-9_]|$)`, "i").test(texto);
+}
+
+/**
+ * Ausencia de esquema prevista por el contrato de migraciones: tabla ausente
+ * (42P01 / PGRST205) o columna concreta ausente (42703 / PGRST204), siempre
+ * que el mensaje nombre la tabla y, para columnas, una de las columnas del
+ * contrato. Cualquier otro error (red, timeout, permiso, otra relación) NO es
+ * una degradación válida y debe fallar cerrado.
+ */
+function esAusenciaConocidaDeEsquema(e: unknown, contrato: ContratoAusencia): boolean {
+  const detalle = e as { code?: unknown; message?: unknown } | null;
+  const code = typeof detalle?.code === "string" ? detalle.code : "";
+  const message = typeof detalle?.message === "string" ? detalle.message : "";
+  if (!mencionaIdentificador(message, contrato.tabla)) return false;
+  if (CODIGOS_TABLA_AUSENTE.has(code)) return true;
+  if (!CODIGOS_COLUMNA_AUSENTE.has(code)) return false;
+  return contrato.columnas.some((col) => mencionaIdentificador(message, col));
+}
+
+function errorConCodigo(error: ErrorLectura): Error {
+  const e = new Error(error.message) as Error & { code?: string | null };
+  e.code = error.code ?? null;
+  return e;
+}
+
+function contextoLectura(nombre: string, tabla: string, error: unknown): Error {
+  const detalle = error as { code?: unknown; message?: unknown } | null;
+  const mensaje =
+    error instanceof Error
+      ? error.message
+      : typeof detalle?.message === "string"
+        ? detalle.message
+        : String(error);
+  const code = typeof detalle?.code === "string" && detalle.code ? ` [${detalle.code}]` : "";
+  return new Error(`${nombre} (${tabla})${code}: ${mensaje}`, { cause: error });
+}
+
+async function leerConAusenciaConocida<T>(
+  nombre: string,
+  contrato: ContratoAusencia,
+  page: (
+    from: number,
+    to: number,
+  ) => PromiseLike<{ data: unknown; error: ErrorLectura | null }>,
+): Promise<T[]> {
+  try {
+    return await leerCompleto<T>(nombre, async (from, to) => {
+      const respuesta = await page(from, to);
+      if (respuesta.error) throw errorConCodigo(respuesta.error);
+      return respuesta;
+    });
+  } catch (e) {
+    if (esAusenciaConocidaDeEsquema(e, contrato)) return [];
+    throw contextoLectura(nombre, contrato.tabla, e);
+  }
 }
 
 // ── Lecturas con degradación por columnas opcionales ───────────
@@ -222,61 +288,112 @@ async function leerCostosManuales(supabase: SupabaseClient): Promise<CostoManual
   );
 }
 
+const RECIBO_SELECT_BASE =
+  "id, receipt_code, invoice_id, amount, currency, fx_rate, received_at, deleted_at, journal_entry_id";
+
 async function leerRecibos(supabase: SupabaseClient): Promise<ReciboRow[]> {
-  try {
-    return await leerCompleto<ReciboRow>("Recibos de cobro", (from, to) =>
-      supabase
+  const intento = (columnas: string) =>
+    leerCompleto<ReciboRow>("Recibos de cobro", async (from, to) => {
+      const respuesta = await supabase
         .from("payment_receipts")
-        .select(
-          "id, receipt_code, invoice_id, amount, currency, fx_rate, received_at, deleted_at, journal_entry_id, payment_report_id",
-        )
+        .select(columnas)
         .is("deleted_at", null)
         .order("id", { ascending: true })
-        .range(from, to),
-    );
+        .range(from, to);
+      if (respuesta.error) throw errorConCodigo(respuesta.error);
+      return respuesta;
+    });
+
+  try {
+    return await intento(`${RECIBO_SELECT_BASE}, payment_report_id`);
   } catch (e) {
-    if (!esColumnaAusente(e)) throw e;
+    if (
+      !esAusenciaConocidaDeEsquema(e, {
+        tabla: "payment_receipts",
+        columnas: ["payment_report_id"],
+      })
+    ) {
+      throw contextoLectura("Recibos de cobro", "payment_receipts", e);
+    }
     // Base anterior a la 0537 (sin payment_report_id): los reportes
     // confirmados se tratan como legado sin recibo.
-    const rows = await leerCompleto<ReciboRow>("Recibos de cobro", (from, to) =>
+    try {
+      const rows = await intento(RECIBO_SELECT_BASE);
+      return rows.map((r) => ({ ...r, payment_report_id: null }));
+    } catch (e2) {
+      throw contextoLectura("Recibos de cobro", "payment_receipts", e2);
+    }
+  }
+}
+
+/**
+ * Vínculos `payment_report_id` de TODOS los recibos, incluidos los anulados.
+ * Se lee aparte de los recibos vivos para no reclasificar como legado un
+ * reporte cuyo recibo se anuló después.
+ */
+async function leerVinculosReporteRecibo(
+  supabase: SupabaseClient,
+): Promise<string[]> {
+  const rows = await leerConAusenciaConocida<{
+    id: string;
+    payment_report_id?: string | null;
+  }>(
+    "Recibos ligados a reportes de pago",
+    { tabla: "payment_receipts", columnas: ["payment_report_id"] },
+    (from, to) =>
       supabase
         .from("payment_receipts")
-        .select(
-          "id, receipt_code, invoice_id, amount, currency, fx_rate, received_at, deleted_at, journal_entry_id",
-        )
-        .is("deleted_at", null)
+        .select("id, payment_report_id")
+        .not("payment_report_id", "is", null)
         .order("id", { ascending: true })
         .range(from, to),
-    );
-    return rows.map((r) => ({ ...r, payment_report_id: null }));
-  }
+  );
+  return [
+    ...new Set(
+      rows
+        .map((r) => r.payment_report_id)
+        .filter((v): v is string => typeof v === "string" && v.length > 0),
+    ),
+  ];
 }
 
 async function leerCreditosReferido(
   supabase: SupabaseClient,
 ): Promise<CreditoReferidoRow[]> {
-  return leerCompleto<CreditoReferidoRow>("Créditos de referido", (from, to) =>
-    supabase
-      .from("referrals")
-      .select("id, status, applied_invoice_id, applied_at, reward_usd, deleted_at")
-      .eq("status", "aplicado")
-      .is("deleted_at", null)
-      .order("id", { ascending: true })
-      .range(from, to),
+  return leerConAusenciaConocida<CreditoReferidoRow>(
+    "Créditos de referido",
+    {
+      tabla: "referrals",
+      columnas: ["applied_invoice_id", "applied_at", "reward_usd", "status", "deleted_at"],
+    },
+    (from, to) =>
+      supabase
+        .from("referrals")
+        .select("id, status, applied_invoice_id, applied_at, reward_usd, deleted_at")
+        .eq("status", "aplicado")
+        .is("deleted_at", null)
+        .order("id", { ascending: true })
+        .range(from, to),
   );
 }
 
 async function leerReportesPago(
   supabase: SupabaseClient,
 ): Promise<ReportePagoRow[]> {
-  return leerCompleto<ReportePagoRow>("Reportes de pago", (from, to) =>
-    supabase
-      .from("payment_reports")
-      .select("id, invoice_id, amount, currency, status, paid_at, confirmed_at, deleted_at")
-      .eq("status", "confirmado")
-      .is("deleted_at", null)
-      .order("id", { ascending: true })
-      .range(from, to),
+  return leerConAusenciaConocida<ReportePagoRow>(
+    "Reportes de pago",
+    {
+      tabla: "payment_reports",
+      columnas: ["invoice_id", "amount", "currency", "status", "paid_at", "confirmed_at", "deleted_at"],
+    },
+    (from, to) =>
+      supabase
+        .from("payment_reports")
+        .select("id, invoice_id, amount, currency, status, paid_at, confirmed_at, deleted_at")
+        .eq("status", "confirmado")
+        .is("deleted_at", null)
+        .order("id", { ascending: true })
+        .range(from, to),
   );
 }
 
@@ -455,24 +572,29 @@ export async function consultarAging(
   supabase: SupabaseClient,
   filtros: FiltrosReporte,
 ): Promise<ConsultaAging> {
-  const [contenedores, items, embarques, facturas, cxpRes, recibos, pagos, referidos, reportesPago] =
-    await Promise.all([
-      leerContenedores(supabase),
-      leerItems(supabase),
-      leerEmbarques(supabase),
-      leerFacturas(supabase),
-      leerCxp(supabase),
-      leerRecibos(supabase),
-      leerPagosProveedor(supabase),
-      leerCreditosReferido(supabase).catch((e: unknown) => {
-        console.warn("[reportes][aging] créditos de referido no disponibles:", e instanceof Error ? e.message : e);
-        return [] as CreditoReferidoRow[];
-      }),
-      leerReportesPago(supabase).catch((e: unknown) => {
-        console.warn("[reportes][aging] reportes de pago no disponibles:", e instanceof Error ? e.message : e);
-        return [] as ReportePagoRow[];
-      }),
-    ]);
+  const [
+    contenedores,
+    items,
+    embarques,
+    facturas,
+    cxpRes,
+    recibos,
+    pagos,
+    referidos,
+    reportesPago,
+    vinculosReporteRecibo,
+  ] = await Promise.all([
+    leerContenedores(supabase),
+    leerItems(supabase),
+    leerEmbarques(supabase),
+    leerFacturas(supabase),
+    leerCxp(supabase),
+    leerRecibos(supabase),
+    leerPagosProveedor(supabase),
+    leerCreditosReferido(supabase),
+    leerReportesPago(supabase),
+    leerVinculosReporteRecibo(supabase),
+  ]);
 
   const asientos = await cargarAsientosDeDocumentos(supabase, {
     facturaIds: facturas.map((f) => f.id),
@@ -491,6 +613,7 @@ export async function consultarAging(
     pagosProveedor: pagos,
     referidos,
     reportesPago,
+    vinculosReporteRecibo,
     embarques,
     items,
     contenedores,
