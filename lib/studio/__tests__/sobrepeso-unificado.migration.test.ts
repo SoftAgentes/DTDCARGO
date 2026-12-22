@@ -644,3 +644,24 @@ describe("SDD-0732 · regla configurable y congelación automática (PGlite)", (
     }
   }, SLOW);
 });
+
+it("0602 aplicada en producción: sin espera, sellada con identidad exacta y sin degradación declarada", () => {
+  const NOMBRE = "0602_sobrepeso_unificado_0732";
+  const lock = JSON.parse(readFileSync(resolve(ROOT, "supabase/migrations.lock.json"), "utf8")) as {
+    selladas: Record<string, unknown>;
+  };
+  const baseline = JSON.parse(
+    readFileSync(resolve(ROOT, "supabase/migrations-baseline.json"), "utf8"),
+  ) as { pendingBelowCutoff: Record<string, string> };
+  const declaraciones = JSON.parse(
+    readFileSync(resolve(ROOT, "supabase/pending-migration-symbol-declarations.json"), "utf8"),
+  ) as { degradations?: Array<{ migration?: string }> };
+  expect(baseline.pendingBelowCutoff).not.toHaveProperty(NOMBRE);
+  expect(lock.selladas[NOMBRE]).toMatchObject({
+    bytes: readFileSync(resolve(ROOT, `supabase/migrations/${NOMBRE}.sql`)).length,
+    md5: "d75445e8bf3aa7c4722a7ba1675281c1",
+    sha256: "63dd223549daee49da22c896fc5e633e9e2a6db27e8def7c61db51dbc89437f6",
+    ledger: { forma: "exacta" },
+  });
+  expect((declaraciones.degradations ?? []).some((d) => d.migration === NOMBRE)).toBe(false);
+});

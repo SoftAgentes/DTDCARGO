@@ -9,9 +9,9 @@ import type { ShipmentService } from "../shipment-types";
  * resuelve estimado aceptado → tarifa del cliente → precio público y aplica la
  * regla de sobrepeso de calculator_settings. No reemplaza una tarifa viva.
  *
- * Tolerante a la ausencia de la 0602: si la función todavía no existe, la
- * recepción/consolidación sigue su curso sin congelar (el flujo manual de la
- * tarifa queda disponible cuando la migración se aplique).
+ * Fallback defensivo: si la RPC no está disponible (migración ausente o error
+ * de esquema), la recepción/consolidación sigue su curso sin congelar y el
+ * flujo manual de la tarifa queda disponible.
  */
 /** Servicio con el que se congela al recibir (por defecto DDP) y al consolidar. */
 export const SERVICIO_RECEPCION = "puerta_a_puerta_DDP" as const;

@@ -7,27 +7,5 @@
     "degradar sin romper. Los sitios y fragmentos son verificados contra el árbol y no se infieren",
     "de try/catch. Elimina la declaración cuando la migración deje de estar pendiente."
   ],
-  "degradations": [
-    {
-      "id": "0732-sobrepeso-unificado",
-      "migration": "0602_sobrepeso_unificado_0732",
-      "primarySymbol": "congelar_tarifa_recepcion_automatica",
-      "symbols": [
-        {
-          "name": "congelar_tarifa_recepcion_automatica",
-          "kind": "function",
-          "callSites": [
-            "lib/studio/rate-snapshots/automatica.ts:35"
-          ]
-        }
-      ],
-      "evidence": [
-        {
-          "site": "lib/studio/rate-snapshots/automatica.ts:40",
-          "contains": "SIN_MIGRACION.has(error.code)",
-          "degradation": "Sin la 0602 la RPC automática no existe: recepción y consolidación siguen su curso sin congelar la tarifa (estado no_disponible) y la tarifa puede congelarse manualmente cuando la migración se aplique; no se bloquean los documentos ni las recepciones."
-        }
-      ]
-    }
-  ]
+  "degradations": []
 }

@@ -103,7 +103,7 @@ export async function editReceiptAction(
 
   // SDD-0732: si la recepción tenía la tarifa pendiente de medida, corregir
   // CBM/peso/destino puede congelarla (o reemplazar un fallback público). La
-  // RPC decide; best-effort y tolera la 0602 ausente.
+  // RPC decide; best-effort, con fallback defensivo si la RPC no está disponible.
   if (!input.is_orphan && input.client_markbox) {
     try {
       const auto = await congelarTarifaAutomaticaRecepcion(

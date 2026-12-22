@@ -310,8 +310,8 @@ export async function createReceiptAction(
   // SDD-0732: DESPUÉS de vincular la prealerta/OV, congelar la tarifa
   // automáticamente con la regla configurada en Ajustes (estimado aceptado →
   // cliente → precio público). La RPC lee prealertas.sales_order_id, así el
-  // estimado aceptado gana. Best-effort y tolerante a la 0602 ausente; nunca
-  // rompe la recepción ya escrita.
+  // estimado aceptado gana. Best-effort, con fallback defensivo si la RPC no
+  // está disponible; nunca rompe la recepción ya escrita.
   if (!input!.is_orphan && input!.client_markbox) {
     try {
       const auto = await congelarTarifaAutomaticaRecepcion(
@@ -565,7 +565,8 @@ export async function changeReceiptStatusAction(
 
   // SDD-0732: al consolidar, si la recepción aún no tiene tarifa, calcularla
   // automáticamente con la configuración vigente (servicio consolidado LCL).
-  // No toca tarifas ya congeladas y tolera la ausencia de la 0602.
+  // No toca tarifas ya congeladas y tiene fallback defensivo si la RPC no está
+  // disponible.
   if (isConsolidating) {
     try {
       const auto = await congelarTarifaAutomaticaRecepcion(

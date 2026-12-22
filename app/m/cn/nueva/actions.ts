@@ -137,7 +137,8 @@ export async function createReceiptFromOperarioAction(
 
   // SDD-0732: DESPUÉS de vincular la compra/OV, congelar la tarifa automática
   // con la configuración vigente (estimado aceptado → cliente → público). La
-  // RPC lee prealertas.sales_order_id. Best-effort; tolera la 0602 ausente.
+  // RPC lee prealertas.sales_order_id. Best-effort, con fallback defensivo si
+  // la RPC no está disponible.
   if (!input.is_orphan && row.receipt_id) {
     try {
       const auto = await congelarTarifaAutomaticaRecepcion(
