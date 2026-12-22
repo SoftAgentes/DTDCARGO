@@ -724,10 +724,39 @@ export function isCashAccount(acct: Pick<Account, "code" | "qbo_type" | "is_post
   return acct.qbo_type === "Bank" || acct.code.startsWith("1.1.1");
 }
 
-/** Lista las cuentas de caja/banco postables del tenant (para el select). */
+/**
+ * Lista las cuentas de caja/banco postables del tenant (para el select).
+ * SDD-0739: el selector de salida de Gastos reutiliza esta lista y suma las
+ * tarjetas de crédito en un grupo aparte (`listCreditCardAccounts`).
+ */
 export async function listCashAccounts(
   supabase: SupabaseClient,
 ): Promise<Account[]> {
+  const rows = await listSelectorAccounts(supabase);
+  return rows
+    .filter(isCashAccount)
+    .sort((a, b) => (a.code < b.code ? -1 : a.code > b.code ? 1 : 0));
+}
+
+/** SDD-0739: ¿es una tarjeta de crédito postable válida como haber del gasto? */
+export function isCreditCardAccount(
+  acct: Pick<Account, "code" | "qbo_type" | "is_postable">,
+): boolean {
+  if (!acct.is_postable) return false;
+  return acct.qbo_type === "Credit Card" || acct.code.startsWith("2.1.2");
+}
+
+/** SDD-0739: tarjetas de crédito postables del tenant, para grupo aparte. */
+export async function listCreditCardAccounts(
+  supabase: SupabaseClient,
+): Promise<Account[]> {
+  const rows = await listSelectorAccounts(supabase);
+  return rows
+    .filter(isCreditCardAccount)
+    .sort((a, b) => (a.code < b.code ? -1 : a.code > b.code ? 1 : 0));
+}
+
+async function listSelectorAccounts(supabase: SupabaseClient): Promise<Account[]> {
   const { data, error } = await supabase
     .from("accounts")
     .select(
@@ -735,7 +764,7 @@ export async function listCashAccounts(
     )
     .limit(1000);
   if (error) throw error;
-  const rows = ((data as Record<string, unknown>[] | null) ?? []).map((r) => ({
+  return ((data as Record<string, unknown>[] | null) ?? []).map((r) => ({
     id: String(r.id),
     tenant_id: String(r.tenant_id),
     code: String(r.code),
@@ -749,9 +778,6 @@ export async function listCashAccounts(
     created_at: String(r.created_at),
     updated_at: String(r.updated_at),
   }));
-  return rows
-    .filter(isCashAccount)
-    .sort((a, b) => (a.code < b.code ? -1 : a.code > b.code ? 1 : 0));
 }
 
 // ── SDD-0630 · reportes de pago del portal y su recibo ─────────

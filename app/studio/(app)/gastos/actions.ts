@@ -28,6 +28,7 @@ import {
 import {
   listMonthExpensesForExport,
   expenseContainerSchemaAvailable,
+  expenseSettlementSchemaAvailable,
   resolveExpenseAccountId,
   signReceiptUrls,
 } from "@/lib/studio/expense-queries";
@@ -35,12 +36,14 @@ import {
   syncExpenseEntry,
   voidExpenseEntriesForExpense,
 } from "@/lib/studio/accounting/expense-posting";
+import { postBillJournalEntry } from "@/lib/studio/accounting/bill-posting";
 import {
   isPeriodClosed,
 } from "@/lib/studio/accounting/period-queries";
 import {
   validateExpenseInput,
   EXPENSE_WITHOUT_CONTAINER,
+  CATEGORY_LABELS,
   categoryLabel,
   METHOD_LABEL_KEYS,
   type CreateExpenseInput,
@@ -49,7 +52,17 @@ import {
   type ExpenseCurrency,
   type ExpenseMethod,
   type ExpenseScope,
+  type ExpenseBillingMode,
 } from "@/lib/studio/expense-types";
+import {
+  canLinkExpenseToBill,
+  costCategoryForExpense,
+  isExpenseBankAccount,
+  isExpenseBillingMode,
+  isSupplierBillLive,
+  shouldPostExpenseEntry,
+} from "@/lib/studio/expense-settlement";
+import { getStudioRole } from "@/lib/studio/rbac-guard";
 import { leerContenedoresDeEmbarques } from "@/lib/studio/embarques-contenedores-queries";
 import { resolveLocale } from "@/lib/i18n/resolve-server";
 import { t } from "@/lib/i18n";
@@ -88,7 +101,13 @@ function extFromMime(mime: string): string {
   }
 }
 
+function textOrNull(formData: FormData, key: string): string | null {
+  const raw = formData.get(key);
+  return typeof raw === "string" && raw.trim() ? raw.trim() : null;
+}
+
 function parseExpenseForm(formData: FormData): Partial<CreateExpenseInput> {
+  const billingRaw = textOrNull(formData, "billing_mode");
   return {
     amount: Number(formData.get("amount") ?? 0),
     currency: (formData.get("currency") as ExpenseCurrency) || "USD",
@@ -103,6 +122,11 @@ function parseExpenseForm(formData: FormData): Partial<CreateExpenseInput> {
     location: (formData.get("location") as string | null) || null,
     billable:
       formData.get("billable") === "on" || formData.get("billable") === "true",
+    billing_mode: (billingRaw as ExpenseBillingMode | null) ?? "paid",
+    supplier_id: textOrNull(formData, "supplier_id"),
+    supplier_bill_id: textOrNull(formData, "supplier_bill_id"),
+    bank_account_id: textOrNull(formData, "bank_account_id"),
+    bill_due_date: textOrNull(formData, "bill_due_date"),
   };
 }
 
@@ -113,6 +137,13 @@ type ExpenseOrigin = {
   scope?: ExpenseScope;
   expense_consolidation_id?: string | null;
   expense_client_id?: string | null;
+  amount?: number | string;
+  currency?: ExpenseCurrency | string;
+  fx_rate?: number | string;
+  supplier_id?: string | null;
+  supplier_bill_id?: string | null;
+  billing_mode?: ExpenseBillingMode;
+  bank_account_id?: string | null;
 };
 const HISTORY_UNAVAILABLE = "No pudimos comprobar el origen, el cierre o los asientos del gasto. No cambiamos el gasto ni su asiento. Reintenta o consulta a contabilidad. Código: GASTO-HISTORIA.";
 
@@ -172,9 +203,82 @@ async function containerExpenseDenial(
 }
 
 function containerExpenseFields(input: CreateExpenseInput) {
-  return input.scope === "container"
-    ? { expense_consolidation_id: input.expense_consolidation_id, expense_client_id: input.expense_client_id }
+  if (input.scope === "container") {
+    return { expense_consolidation_id: input.expense_consolidation_id, expense_client_id: input.expense_client_id };
+  }
+  // SDD-0739: el contenedor/clase también es dimensión en shipment/external.
+  return input.expense_consolidation_id
+    ? { expense_consolidation_id: input.expense_consolidation_id }
     : {};
+}
+
+const SETTLEMENT_UNAVAILABLE =
+  "La liquidación con proveedor, CxP o cuenta de salida todavía no está disponible en esta instalación.";
+
+type SettlementContext = {
+  supplierName: string;
+  supplierCode: string;
+};
+
+async function validSupplier(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  tenantId: string,
+  supplierId: string,
+): Promise<{ ok: true; supplier: SettlementContext } | { ok: false; error: string }> {
+  const { data, error } = await supabase
+    .from("suppliers")
+    .select("id, name, supplier_code")
+    .eq("id", supplierId)
+    .eq("tenant_id", tenantId)
+    .is("deleted_at", null)
+    .maybeSingle<{ id: string; name: string; supplier_code: string }>();
+  if (error || !data?.id) {
+    return { ok: false, error: "El proveedor elegido ya no está disponible." };
+  }
+  return { ok: true, supplier: { supplierName: data.name, supplierCode: data.supplier_code } };
+}
+
+async function validBankAccount(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  tenantId: string,
+  accountId: string,
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const { data, error } = await supabase
+    .from("accounts")
+    .select("id, code, qbo_type, is_postable")
+    .eq("id", accountId)
+    .eq("tenant_id", tenantId)
+    .maybeSingle<{ id: string; code: string; qbo_type: string | null; is_postable: boolean }>();
+  if (error || !data?.id || !isExpenseBankAccount(data)) {
+    return { ok: false, error: "La cuenta de salida debe ser un banco, caja o tarjeta de crédito válida." };
+  }
+  return { ok: true };
+}
+
+type BillLinkRow = {
+  id: string;
+  bill_code: string;
+  supplier_id: string;
+  status: string;
+  deleted_at: string | null;
+  currency: string;
+  total_amount: number | string;
+  paid_amount: number | string;
+};
+
+async function loadBill(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  tenantId: string,
+  billId: string,
+): Promise<{ ok: true; bill: BillLinkRow } | { ok: false; error: string }> {
+  const { data, error } = await supabase
+    .from("supplier_bills")
+    .select("id, bill_code, supplier_id, status, deleted_at, currency, total_amount, paid_amount")
+    .eq("id", billId)
+    .eq("tenant_id", tenantId)
+    .maybeSingle<BillLinkRow>();
+  if (error || !data?.id) return { ok: false, error: "La CxP elegida ya no está disponible." };
+  return { ok: true, bill: data };
 }
 
 export async function createExpenseAction(
@@ -210,6 +314,55 @@ export async function createExpenseAction(
       supabase, link.tenant_id, input.shipment_id, formData.get("expense_container_id"),
     );
     if (destinationDenial) return { error: destinationDenial };
+  }
+
+  const billingMode: ExpenseBillingMode = input!.billing_mode ?? "paid";
+  const supplierId = input!.supplier_id ?? null;
+  const linkedBillId = input!.supplier_bill_id ?? null;
+  const bankAccountId = input!.bank_account_id ?? null;
+  const needsSettlement = billingMode !== "paid" || !!supplierId || !!bankAccountId || !!linkedBillId || !!input!.bill_due_date;
+  let settlementAvailable = false;
+  if (needsSettlement) {
+    settlementAvailable = await expenseSettlementSchemaAvailable(supabase);
+    if (!settlementAvailable) return { error: SETTLEMENT_UNAVAILABLE };
+  }
+
+  // SDD-0739: crear o vincular CxP desde Gastos es de accounting/admin.
+  if (billingMode === "bill_created" || billingMode === "bill_linked") {
+    const role = await getStudioRole(supabase);
+    if (role !== "accounting" && role !== "admin") {
+      return { error: "Solo contabilidad o administración pueden crear o vincular CxP desde gastos." };
+    }
+  }
+
+  if (supplierId) {
+    const sup = await validSupplier(supabase, link.tenant_id, supplierId);
+    if (!sup.ok) return { error: sup.error };
+  }
+
+  if (billingMode === "paid" && settlementAvailable) {
+    // SDD-0739: en el formulario nuevo el banco/caja/tarjeta manda; el method
+    // queda como nota y solo es fallback para filas viejas o móvil sin actualizar.
+    if (supplierId && !bankAccountId) return { error: "Elige la cuenta de salida del gasto." };
+    if (bankAccountId) {
+      const bank = await validBankAccount(supabase, link.tenant_id, bankAccountId);
+      if (!bank.ok) return { error: bank.error };
+    }
+  }
+
+  let linkedBill: BillLinkRow | null = null;
+  if (billingMode === "bill_linked") {
+    if (!supplierId || !linkedBillId) return { error: "Elige el proveedor y la CxP abierta." };
+    const loaded = await loadBill(supabase, link.tenant_id, linkedBillId);
+    if (!loaded.ok) return { error: loaded.error };
+    linkedBill = loaded.bill;
+    const linkCheck = canLinkExpenseToBill({
+      expenseAmount: input!.amount,
+      expenseCurrency: input!.currency,
+      supplierId,
+      bill: linkedBill,
+    });
+    if (!linkCheck.ok) return { error: linkCheck.error };
   }
 
   // Guard de período cerrado (SDD-0080): el gasto se fecha hoy (occurred_at =
@@ -264,50 +417,158 @@ export async function createExpenseAction(
     input!.category,
   );
 
-  const { data: insertedExp, error: insertErr } = await supabase
-    .from("expenses")
-    .insert({
-      tenant_id: link.tenant_id,
-      occurred_at: occurredAt,
-      user_id: userResp.user.id,
-      expense_code: expenseCode,
-      amount: input!.amount,
-      currency: input!.currency,
-      amount_usd: input!.amount_usd,
-      fx_rate: input!.fx_rate,
-      category: input!.category,
-      scope: input!.scope,
-      method: input!.method,
-      shipment_id: input!.shipment_id,
-      ...containerExpenseFields(input!),
-      note: input!.note,
-      location: input!.location,
-      billable: input!.billable,
-      receipt_path: receiptPath,
-      account_id: accountId,
-    })
-    .select("id, occurred_at")
-    .single<{ id: string; occurred_at: string }>();
+  let responseBillCode: string | undefined;
 
-  if (insertErr || !insertedExp) {
-    // Si se perdió la respuesta del alta general, el gasto ya puede tener esta evidencia.
-    if (receiptPath && input!.scope !== "container") {
-      await supabase.storage.from(RECEIPT_BUCKET).remove([receiptPath]);
+  if (billingMode === "bill_created") {
+    if (!accountId) {
+      if (receiptPath) await supabase.storage.from(RECEIPT_BUCKET).remove([receiptPath]);
+      return { error: "No hay cuenta de gasto imputable para crear la CxP del gasto." };
     }
-    return { errorCode: "internal_error", error: insertErr?.message };
-  }
+    const concept = input!.note?.trim() || CATEGORY_LABELS[input!.category] || "Gasto";
+    // SDD-0739: alta atómica gasto + CxP 1:1 en una sola transacción (RPC).
+    // Si falla la CxP no queda ningún gasto guardado a medias.
+    const { data: rawBill, error: billErr } = await supabase.rpc(
+      "create_expense_with_supplier_bill_0739",
+      {
+        p_tenant_id: link.tenant_id,
+        p_expense_code: expenseCode,
+        p_amount: input!.amount,
+        p_currency: input!.currency,
+        p_amount_usd: input!.amount_usd,
+        p_fx_rate: input!.fx_rate,
+        p_category: input!.category,
+        p_scope: input!.scope,
+        p_method: input!.method,
+        p_shipment_id: input!.shipment_id,
+        p_expense_consolidation_id: input!.expense_consolidation_id ?? null,
+        p_expense_client_id: input!.expense_client_id ?? null,
+        p_note: input!.note,
+        p_location: input!.location,
+        p_billable: input!.billable,
+        p_receipt_path: receiptPath,
+        p_occurred_at: occurredAt,
+        p_account_id: accountId,
+        p_supplier_id: supplierId,
+        p_due_date: input!.bill_due_date ?? null,
+        p_concept: concept,
+        p_cost_category: costCategoryForExpense(input!.category),
+      },
+    );
+    const billResult = rawBill as {
+      expense_id?: unknown;
+      bill_id?: unknown;
+      bill_code?: unknown;
+      issue_date?: unknown;
+    } | null;
+    if (
+      billErr || !billResult ||
+      typeof billResult.expense_id !== "string" ||
+      typeof billResult.bill_id !== "string" ||
+      typeof billResult.bill_code !== "string"
+    ) {
+      if (receiptPath) await supabase.storage.from(RECEIPT_BUCKET).remove([receiptPath]);
+      return {
+        errorCode: "internal_error",
+        error: billErr?.message ?? "No se pudo crear la CxP del gasto.",
+      };
+    }
+    responseBillCode = billResult.bill_code;
 
-  // Asiento automático del gasto (best-effort) — DR cuenta de gasto / CR
-  // caja-banco según el método. No bloquea la carga si algo falla (SDD-0079).
-  await syncExpenseEntry({
-    tenantId: link.tenant_id,
-    expenseId: insertedExp.id,
-    expenseCode,
-    accountId,
-    amountUsd: input!.amount_usd,
-    method: input!.method,
-    entryDate: businessDay,
-  });
+    // La CxP asienta DR gasto / CR 2.1.1; el gasto NO emite asiento propio.
+    const issueDate =
+      typeof billResult.issue_date === "string" && isCalendarDate(billResult.issue_date)
+        ? billResult.issue_date
+        : businessDay;
+    try {
+      const posting = await postBillJournalEntry({
+        tenantId: link.tenant_id,
+        billId: billResult.bill_id,
+        billCode: billResult.bill_code,
+        expenseAccountId: accountId,
+        amount: input!.amount,
+        currency: input!.currency,
+        fxRate: input!.fx_rate,
+        entryDate: issueDate,
+      });
+      if (posting.ok && posting.entryId) {
+        await supabase
+          .from("supplier_bills")
+          .update({ journal_entry_id: posting.entryId })
+          .eq("id", billResult.bill_id);
+      } else if (!posting.ok) {
+        console.error(
+          `[contabilidad] asiento de causación ${billResult.bill_code} no creado:`,
+          posting.skipped ?? posting.error,
+        );
+      }
+    } catch (e) {
+      console.error(
+        `[contabilidad] error inesperado al causar CxP ${billResult.bill_code}:`,
+        e,
+      );
+    }
+  } else {
+    const settlementFields = needsSettlement
+      ? {
+          supplier_id: supplierId,
+          supplier_bill_id: billingMode === "bill_linked" ? linkedBillId : null,
+          billing_mode: billingMode,
+          bank_account_id: billingMode === "paid" ? bankAccountId : null,
+        }
+      : {};
+    const { data: insertedExp, error: insertErr } = await supabase
+      .from("expenses")
+      .insert({
+        tenant_id: link.tenant_id,
+        occurred_at: occurredAt,
+        user_id: userResp.user.id,
+        expense_code: expenseCode,
+        amount: input!.amount,
+        currency: input!.currency,
+        amount_usd: input!.amount_usd,
+        fx_rate: input!.fx_rate,
+        category: input!.category,
+        scope: input!.scope,
+        method: input!.method,
+        shipment_id: input!.shipment_id,
+        ...containerExpenseFields(input!),
+        note: input!.note,
+        location: input!.location,
+        billable: input!.billable,
+        receipt_path: receiptPath,
+        account_id: accountId,
+        ...settlementFields,
+      })
+      .select("id, occurred_at")
+      .single<{ id: string; occurred_at: string }>();
+
+    if (insertErr || !insertedExp) {
+      // Si se perdió la respuesta del alta general, el gasto ya puede tener esta evidencia.
+      if (receiptPath && input!.scope !== "container") {
+        await supabase.storage.from(RECEIPT_BUCKET).remove([receiptPath]);
+      }
+      return { errorCode: "internal_error", error: insertErr?.message };
+    }
+
+    if (billingMode === "bill_linked") {
+      responseBillCode = linkedBill?.bill_code;
+    } else {
+      // Asiento automático del gasto (best-effort) — DR cuenta de gasto / CR
+      // cuenta de salida (si hay banco/caja/tarjeta) o método fallback.
+      await syncExpenseEntry({
+        tenantId: link.tenant_id,
+        expenseId: insertedExp.id,
+        expenseCode,
+        accountId,
+        amountUsd: input!.amount_usd,
+        method: input!.method,
+        bankAccountId: bankAccountId,
+        billingMode: billingMode,
+        supplierBillId: null,
+        entryDate: businessDay,
+      });
+    }
+  }
 
   // SDD-0569: la tasa de un gasto queda en el gasto. Ya no se copia a
   // tenant_fx_history: mezclaba tasas operativas con la del admin, y las tasas
@@ -322,7 +583,7 @@ export async function createExpenseAction(
   }
 
   revalidatePath("/studio/gastos");
-  return { ok: true, expenseCode };
+  return { ok: true, expenseCode, ...(responseBillCode ? { billCode: responseBillCode } : {}) };
 }
 
 export async function updateExpenseAction(
@@ -348,18 +609,44 @@ export async function updateExpenseAction(
   if (!link?.tenant_id) return { errorCode: "tenant_unresolved" };
   const tenantId = link.tenant_id;
   const accountId = await resolveExpenseAccountId(supabase, tenantId, input!.category);
+  const hasSettlementForm =
+    formData.has("billing_mode") ||
+    formData.has("supplier_id") ||
+    formData.has("supplier_bill_id") ||
+    formData.has("bank_account_id");
+  const newBillingMode: ExpenseBillingMode = input!.billing_mode ?? "paid";
+  const newSupplierId = input!.supplier_id ?? null;
+  const newLinkedBillId = input!.supplier_bill_id ?? null;
+  const newBankAccountId = input!.bank_account_id ?? null;
   let oldExp: ExpenseOrigin;
   let entryDate: string;
   let changed: boolean;
+  let canPostExpense = true;
+  let effectiveBillingMode: ExpenseBillingMode = "paid";
+  let effectiveSupplierBillId: string | null = null;
+  let effectiveBankAccountId: string | null = null;
+  let settlementColsAvailable = false;
   try {
     const containerScope = input!.scope === "container";
     if (containerScope && !(await expenseContainerSchemaAvailable(supabase))) {
       return { error: CONTAINER_SCHEMA_UNAVAILABLE };
     }
-    const columns = "id, tenant_id, deleted_at, expense_code, amount_usd, account_id, method, occurred_at, shipment_id, scope";
-    const { data: origins, error: originError } = await supabase.from("expenses")
-      .select<string, Omit<ExpenseOrigin, "amount_usd"> & { amount_usd: unknown }>(columns + (containerScope ? ", expense_consolidation_id, expense_client_id" : ""))
+    const baseColumns =
+      "id, tenant_id, deleted_at, expense_code, amount_usd, account_id, method, occurred_at, shipment_id, scope, amount, currency, fx_rate";
+    const containerColumns = ", expense_consolidation_id, expense_client_id";
+    const fallbackColumns = baseColumns + (containerScope ? containerColumns : "");
+    type OriginRows = Omit<ExpenseOrigin, "amount_usd"> & { amount_usd: unknown };
+    const readOrigin = (columns: string) => supabase.from("expenses")
+      .select<string, OriginRows>(columns)
       .eq("id", id).eq("tenant_id", tenantId).is("deleted_at", null).limit(2);
+    let { data: origins, error: originError } = await readOrigin(
+      baseColumns + containerColumns + ", supplier_id, supplier_bill_id, billing_mode, bank_account_id",
+    );
+    if (originError?.code === "42703") {
+      ({ data: origins, error: originError } = await readOrigin(fallbackColumns));
+    } else if (!originError) {
+      settlementColsAvailable = true;
+    }
     if (originError || !Array.isArray(origins) || origins.length !== 1) return { error: HISTORY_UNAVAILABLE };
     const origin = origins[0];
     if (!origin || origin.id !== id || origin.tenant_id !== tenantId || origin.deleted_at !== null
@@ -370,7 +657,36 @@ export async function updateExpenseAction(
       || (origin.account_id !== null && typeof origin.account_id !== "string")
       || !["cash", "card", "transfer", "usdt"].includes(origin.method)
       || typeof origin.occurred_at !== "string") return { error: HISTORY_UNAVAILABLE };
+    const readOptionalText = (v: unknown): boolean => v === undefined || v === null || typeof v === "string";
+    if (!readOptionalText(origin.supplier_id) || !readOptionalText(origin.supplier_bill_id)
+      || !readOptionalText(origin.bank_account_id)
+      || (origin.billing_mode !== undefined && origin.billing_mode !== null
+        && origin.billing_mode !== "paid" && origin.billing_mode !== "bill_created" && origin.billing_mode !== "bill_linked")) {
+      return { error: HISTORY_UNAVAILABLE };
+    }
     oldExp = { ...origin, amount_usd: Number(origin.amount_usd) };
+    effectiveBillingMode = isExpenseBillingMode(origin.billing_mode) ? origin.billing_mode : "paid";
+    effectiveSupplierBillId = (origin.supplier_bill_id as string | null | undefined) ?? null;
+    effectiveBankAccountId = (origin.bank_account_id as string | null | undefined) ?? null;
+
+    if (hasSettlementForm && !settlementColsAvailable) return { error: SETTLEMENT_UNAVAILABLE };
+    if (hasSettlementForm) {
+      if (newBillingMode !== effectiveBillingMode || newLinkedBillId !== effectiveSupplierBillId) {
+        return { error: "El modo de liquidación no se cambia al editar: anula el gasto y vuelve a crearlo." };
+      }
+      if (newSupplierId) {
+        const sup = await validSupplier(supabase, tenantId, newSupplierId);
+        if (!sup.ok) return { error: sup.error };
+      }
+      if (newBillingMode === "paid") {
+        if (newSupplierId && !newBankAccountId) return { error: "Elige la cuenta de salida del gasto." };
+        if (newBankAccountId) {
+          const bank = await validBankAccount(supabase, tenantId, newBankAccountId);
+          if (!bank.ok) return { error: bank.error };
+        }
+      }
+    }
+
     if (containerScope !== (oldExp.scope === "container")) {
       return { error: "El ámbito de un gasto de contenedor no se puede cambiar." };
     }
@@ -386,14 +702,60 @@ export async function updateExpenseAction(
       );
       if (destinationDenial) return { error: destinationDenial };
     }
+
+    // SDD-0739: con CxP viva no se edita monto, moneda, proveedor, cuenta ni
+    // contenedor. Para corregir: anular el gasto y volver a crearlo.
+    if (effectiveSupplierBillId && effectiveBillingMode !== "paid") {
+      const { data: oldBill, error: oldBillErr } = await supabase
+        .from("supplier_bills")
+        .select("id, status, deleted_at")
+        .eq("id", effectiveSupplierBillId)
+        .eq("tenant_id", tenantId)
+        .maybeSingle<{ id: string; status: string; deleted_at: string | null }>();
+      if (oldBillErr) return { error: HISTORY_UNAVAILABLE };
+      if (oldBill?.id && isSupplierBillLive(oldBill)) {
+        const oldAmount = typeof origin.amount === "number"
+          ? origin.amount
+          : typeof origin.amount === "string" && origin.amount.trim() !== ""
+            ? Number(origin.amount)
+            : null;
+        const oldCurrency = typeof origin.currency === "string" ? origin.currency : null;
+        const oldSupplierId = (origin.supplier_id as string | null | undefined) ?? null;
+        const oldConsolidationId = (origin.expense_consolidation_id as string | null | undefined) ?? null;
+        const oldClientId = (origin.expense_client_id as string | null | undefined) ?? null;
+        const nextSupplierId = hasSettlementForm ? newSupplierId : oldSupplierId;
+        const nextBankAccountId = hasSettlementForm ? newBankAccountId : effectiveBankAccountId;
+        const lockedChange =
+          (oldAmount !== null && oldAmount !== Number(input!.amount)) ||
+          (oldCurrency !== null && oldCurrency !== input!.currency) ||
+          oldSupplierId !== nextSupplierId ||
+          (oldExp.account_id ?? null) !== (accountId ?? null) ||
+          oldConsolidationId !== (input!.expense_consolidation_id ?? null) ||
+          oldClientId !== (input!.expense_client_id ?? null) ||
+          effectiveBankAccountId !== nextBankAccountId;
+        if (lockedChange) {
+          return {
+            error:
+              "El gasto está vinculado a una CxP viva: no puedes cambiar monto, moneda, proveedor, cuenta ni contenedor. Anula el gasto y vuelve a crearlo.",
+          };
+        }
+      }
+    }
+
     entryDate = fechaCaracas(oldExp.occurred_at);
     const closingDate = await strictClosingDate(supabase, tenantId);
     if (isPeriodClosed(closingDate, entryDate)) {
       return { error: "Período contable cerrado al " + closingDate + ": no puedes editar un gasto de período cerrado." };
     }
+    const nextBankAccountId = hasSettlementForm ? newBankAccountId : effectiveBankAccountId;
+    canPostExpense = shouldPostExpenseEntry({
+      billing_mode: effectiveBillingMode,
+      supplier_bill_id: effectiveSupplierBillId,
+    });
     changed = (oldExp.account_id ?? null) !== (accountId ?? null)
-      || Number(oldExp.amount_usd) !== Number(input!.amount_usd) || oldExp.method !== input!.method;
-    if (changed) {
+      || Number(oldExp.amount_usd) !== Number(input!.amount_usd) || oldExp.method !== input!.method
+      || (nextBankAccountId ?? null) !== (effectiveBankAccountId ?? null);
+    if (changed && canPostExpense) {
       // SDD-0624: desde la 0528 operaciones y almacén no leen journal_entries;
       // con su sesión verían 0 filas y la comprobación pasaría en falso. El gasto
       // ya se leyó con la sesión (tenant y RLS de expenses); el asiento se lee
@@ -418,6 +780,7 @@ export async function updateExpenseAction(
     }
   } catch { return { error: HISTORY_UNAVAILABLE }; }
 
+  const nextBankAccountId = hasSettlementForm ? newBankAccountId : effectiveBankAccountId;
   const { error } = await supabase
     .from("expenses")
     .update({
@@ -434,15 +797,25 @@ export async function updateExpenseAction(
       location: input!.location,
       billable: input!.billable,
       account_id: accountId,
+      ...(hasSettlementForm && settlementColsAvailable
+        ? {
+            supplier_id: newSupplierId,
+            supplier_bill_id: newLinkedBillId,
+            billing_mode: newBillingMode,
+            bank_account_id: newBillingMode === "paid" ? newBankAccountId : null,
+          }
+        : {}),
       updated_at: new Date().toISOString(),
     })
     .eq("id", id).eq("tenant_id", tenantId).is("deleted_at", null);
 
   if (error) return { errorCode: "internal_error", error: error.message };
 
-  // Re-sincronizar el asiento si cambió monto, cuenta o método (anula + repostea).
+  // Re-sincronizar el asiento si cambió monto, cuenta, método o banco
+  // (anula + repostea). Con CxP (bill_created/bill_linked) no hay asiento del
+  // gasto que tocar: manda el asiento de la CxP.
   if (link?.tenant_id && oldExp) {
-    if (changed) {
+    if (changed && canPostExpense) {
       await voidExpenseEntriesForExpense(link.tenant_id, id);
       await syncExpenseEntry({
         tenantId: link.tenant_id,
@@ -451,6 +824,9 @@ export async function updateExpenseAction(
         accountId,
         amountUsd: input!.amount_usd,
         method: input!.method,
+        bankAccountId: nextBankAccountId,
+        billingMode: effectiveBillingMode,
+        supplierBillId: effectiveSupplierBillId,
         entryDate,
       });
     }

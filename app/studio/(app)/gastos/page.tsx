@@ -17,9 +17,14 @@ import {
   listShipmentsForPicker,
   listExpenseContainersForPicker,
   expenseContainerSchemaAvailable,
+  expenseSettlementSchemaAvailable,
   getLastFxRate,
 } from "@/lib/studio/expense-queries";
 import { listActiveAlerts } from "@/lib/studio/expense-alerts-queries";
+import {
+  listCashAccounts,
+  listCreditCardAccounts,
+} from "@/lib/studio/payment-queries";
 import type { ExpenseScope } from "@/lib/studio/expense-types";
 import { resolveLocale } from "@/lib/i18n/resolve-server";
 import { t } from "@/lib/i18n";
@@ -85,9 +90,10 @@ export default async function GastosPage({
   });
 
   const generalAvailable = await expenseContainerSchemaAvailable(supabase);
+  const settlementAvailable = await expenseSettlementSchemaAvailable(supabase);
   const scope = requestedScope === "container" && !generalAvailable ? "shipment" : requestedScope;
   const tenantId = tenant && !tenant.error && typeof tenant.data === "string" ? tenant.data : null;
-  const [expenses, kpis, shipments, fxCny, fxVes, activeAlerts] =
+  const [expenses, kpis, shipments, fxCny, fxVes, activeAlerts, cashAccounts, cardAccounts] =
     await Promise.all([
       listTenantExpenses(supabase, { scope, month, search }),
       computeExpenseKpis(supabase, month),
@@ -95,9 +101,29 @@ export default async function GastosPage({
       getLastFxRate(supabase, "CNY/USD"),
       getLastFxRate(supabase, "VES/USD"),
       listActiveAlerts(supabase),
+      settlementAvailable ? listCashAccounts(supabase).catch(() => []) : Promise.resolve([]),
+      settlementAvailable ? listCreditCardAccounts(supabase).catch(() => []) : Promise.resolve([]),
     ]);
 
   const containerPicker = await listExpenseContainersForPicker(supabase, shipments, tenantId, generalAvailable);
+
+  // Etiquetas de proveedor para editar gastos ya vinculados (sin saldos).
+  const supplierLabels: Record<string, string> = {};
+  const supplierIds = settlementAvailable
+    ? [...new Set(expenses.map((e) => e.supplier_id).filter((id): id is string => !!id))]
+    : [];
+  if (supplierIds.length > 0) {
+    const { data: supplierRows } = await supabase
+      .from("suppliers")
+      .select("id, supplier_code, name")
+      .in("id", supplierIds);
+    for (const row of (supplierRows as { id: string; supplier_code: string; name: string }[] | null) ?? []) {
+      supplierLabels[row.id] = `${row.supplier_code} · ${row.name}`;
+    }
+  }
+  const canCreatePayables = ut?.role === "accounting" || ut?.role === "admin";
+  const bankAccountOptions = cashAccounts.map(({ id, code, name }) => ({ id, code, name }));
+  const cardAccountOptions = cardAccounts.map(({ id, code, name }) => ({ id, code, name }));
 
   const fxPrefill: Record<string, { rate: number; setAt: string }> = {};
   if (fxCny) fxPrefill["CNY/USD"] = fxCny;
@@ -144,6 +170,11 @@ export default async function GastosPage({
         attachmentsPilotEnabled={attachmentsPilotState().enabled}
         attachmentOwnerKey={userId && ut?.tenant_id ? `${ut.tenant_id}:${userId}` : undefined}
         canVoidExpense={canSpecial(ut?.role, "void_expense")}
+        settlementAvailable={settlementAvailable}
+        bankAccounts={bankAccountOptions}
+        cardAccounts={cardAccountOptions}
+        canCreatePayables={canCreatePayables}
+        supplierLabels={supplierLabels}
       />
     </div>
   );

@@ -18,12 +18,15 @@ import { useActionState, useEffect, useMemo, useState } from "react";
 import { DrawerShell, DrawerFooter } from "@/app/studio/_components/ui/drawer/DrawerShell";
 import { NumericInput } from "@/app/studio/_components/ui/NumericInput";
 import { ErrorAlert } from "@/app/studio/_components/ui/ErrorAlert";
+import { DateField } from "@/app/studio/_components/ui/DateField";
+import { PartyCombobox, type PartyHit } from "@/app/studio/_components/ui/PartyCombobox";
 import { Icon } from "@/app/studio/_components/icons";
 import {
   useT,
   useLocale,
   useRegion,
   formatCurrency,
+  formatNumber,
   visibleCurrenciesFor,
   currencyDefaultForRegion,
 } from "@/lib/i18n";
@@ -37,13 +40,19 @@ import {
   currencyPair,
   toAmountUsd,
   type Expense,
+  type ExpenseAccountOption,
   type ExpenseActionState,
+  type ExpenseBillingMode,
   type ExpenseCategory,
   type ExpenseCurrency,
   type ExpenseMethod,
   type ExpenseScope,
 } from "@/lib/studio/expense-types";
 import type { ExpenseContainerPicker, ShipmentPick } from "@/lib/studio/expense-queries";
+import {
+  listOpenSupplierBillsAction,
+  type OpenSupplierBillHit,
+} from "@/lib/studio/expense-bill-actions";
 import { createExpenseAction, updateExpenseAction } from "../actions";
 import { AttachmentUploader } from "@/app/studio/_components/attachments/AttachmentUploader";
 
@@ -68,6 +77,12 @@ interface Props {
   expense?: Expense;
   attachmentsPilotEnabled: boolean;
   attachmentOwnerKey?: string;
+  /** SDD-0739: columnas de liquidación disponibles (migración 0604). */
+  settlementAvailable?: boolean;
+  bankAccounts?: ExpenseAccountOption[];
+  cardAccounts?: ExpenseAccountOption[];
+  canCreatePayables?: boolean;
+  supplierLabels?: Record<string, string>;
 }
 
 export function ExpenseDrawer({
@@ -83,6 +98,11 @@ export function ExpenseDrawer({
   expense,
   attachmentsPilotEnabled,
   attachmentOwnerKey,
+  settlementAvailable = false,
+  bankAccounts = [],
+  cardAccounts = [],
+  canCreatePayables = false,
+  supplierLabels = {},
 }: Props) {
   const t = useT();
   const locale = useLocale();
@@ -152,6 +172,84 @@ export function ExpenseDrawer({
   const [location, setLocation] = useState(expense?.location ?? "");
   const [billable, setBillable] = useState(expense?.billable ?? false);
 
+  // SDD-0739 · Tercero, liquidación y cuenta de salida.
+  const initialBillingMode: ExpenseBillingMode = expense?.billing_mode ?? "paid";
+  const [billingMode, setBillingMode] = useState<ExpenseBillingMode>(initialBillingMode);
+  const [supplierId, setSupplierId] = useState(expense?.supplier_id ?? "");
+  const initialSupplierLabel = expense?.supplier_id
+    ? supplierLabels[expense.supplier_id] ??
+      (expense.supplier_name
+        ? `${expense.supplier_code ? `${expense.supplier_code} · ` : ""}${expense.supplier_name}`
+        : "Proveedor vinculado")
+    : "";
+  const [partyText, setPartyText] = useState(initialSupplierLabel);
+  const [linkedBillId, setLinkedBillId] = useState(expense?.supplier_bill_id ?? "");
+  const [bankAccountId, setBankAccountId] = useState(expense?.bank_account_id ?? "");
+  const [billDueDate, setBillDueDate] = useState("");
+  const [openBills, setOpenBills] = useState<OpenSupplierBillHit[]>([]);
+  const [openBillsLoading, setOpenBillsLoading] = useState(false);
+  const [openBillsError, setOpenBillsError] = useState<string | undefined>();
+  const lockedByBill =
+    isEdit && !!expense?.supplier_bill_id && (expense?.billing_mode ?? "paid") !== "paid";
+
+  const loadOpenBills = (supplier: string) => {
+    if (!supplier || !canCreatePayables) {
+      setOpenBills([]);
+      return;
+    }
+    setOpenBillsLoading(true);
+    setOpenBillsError(undefined);
+    void listOpenSupplierBillsAction(supplier)
+      .then((res) => {
+        setOpenBills(res.error ? [] : res.bills);
+        setOpenBillsError(res.error);
+        setOpenBillsLoading(false);
+      })
+      .catch(() => {
+        setOpenBills([]);
+        setOpenBillsError("open_bill_error");
+        setOpenBillsLoading(false);
+      });
+  };
+
+  // Al abrir una edición vinculada, cargar las CxP abiertas del proveedor.
+  useEffect(() => {
+    if (settlementAvailable && billingMode === "bill_linked" && supplierId && canCreatePayables) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      loadOpenBills(supplierId);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [settlementAvailable, billingMode, canCreatePayables]);
+
+  const handlePartyText = (text: string) => {
+    setPartyText(text);
+    if (supplierId) {
+      setSupplierId("");
+      setLinkedBillId("");
+      if (billingMode !== "paid") setBillingMode("paid");
+    }
+  };
+
+  const handlePartySelect = (hit: PartyHit) => {
+    if (hit.kind === "client") {
+      setPartyText(`${hit.client.markbox} · ${hit.client.name}`);
+      setSupplierId("");
+      setLinkedBillId("");
+      if (billingMode !== "paid") setBillingMode("paid");
+      return;
+    }
+    setPartyText(`${hit.supplier.supplier_code} · ${hit.supplier.name}`);
+    setSupplierId(hit.supplier.id);
+    setLinkedBillId("");
+    if (billingMode === "bill_linked") loadOpenBills(hit.supplier.id);
+  };
+
+  const handleBillingModeChange = (next: ExpenseBillingMode) => {
+    setBillingMode(next);
+    if (next !== "paid") setBankAccountId("");
+    if (next === "bill_linked" && supplierId) loadOpenBills(supplierId);
+  };
+
   const currencies = visibleCurrenciesFor(region);
   const cats = CATEGORIES_BY_SCOPE[scope];
   const pair = currencyPair(currency); // null si USD
@@ -192,8 +290,13 @@ export function ExpenseDrawer({
       return false;
     }
     if (needsFx && (fxRate == null || fxRate <= 0)) return false;
+    if (settlementAvailable) {
+      if (billingMode === "paid" && !bankAccountId) return false;
+      if (billingMode === "bill_created" && !supplierId) return false;
+      if (billingMode === "bill_linked" && (!supplierId || !linkedBillId)) return false;
+    }
     return true;
-  }, [amount, scope, shipmentId, keepHistoricalShipment, visibleShipments, keepHistoricalContainer, visibleContainers, containerId, needsFx, fxRate]);
+  }, [amount, scope, shipmentId, keepHistoricalShipment, visibleShipments, keepHistoricalContainer, visibleContainers, containerId, needsFx, fxRate, settlementAvailable, billingMode, bankAccountId, supplierId, linkedBillId]);
 
   const lastFx = pair ? fxPrefill[pair] : undefined;
 
@@ -270,6 +373,27 @@ export function ExpenseDrawer({
               name="billable"
               value={scope !== "container" && billable ? "true" : "false"}
             />
+            {settlementAvailable && (
+              <>
+                <input type="hidden" name="billing_mode" value={billingMode} />
+                <input type="hidden" name="supplier_id" value={supplierId} />
+                <input
+                  type="hidden"
+                  name="supplier_bill_id"
+                  value={billingMode === "bill_linked" ? linkedBillId : ""}
+                />
+                <input
+                  type="hidden"
+                  name="bank_account_id"
+                  value={billingMode === "paid" ? bankAccountId : ""}
+                />
+                <input
+                  type="hidden"
+                  name="bill_due_date"
+                  value={billingMode === "bill_created" ? billDueDate : ""}
+                />
+              </>
+            )}
             {scope === "shipment" && (
               <>
                 <input type="hidden" name="shipment_id" value={shipmentId} />
@@ -328,6 +452,7 @@ export function ExpenseDrawer({
                       className="studio-input"
                       value={containerId === EXPENSE_WITHOUT_CONTAINER ? "" : containerId}
                       onChange={(e) => chooseContainer(e.target.value)}
+                      disabled={lockedByBill}
                     >
                       <option value="">{t("expenses.field.container_ph")}</option>
                       {keepHistoricalContainer && (
@@ -406,6 +531,7 @@ export function ExpenseDrawer({
                 className="studio-input"
                 value={category}
                 onChange={(e) => setCategory(e.target.value as ExpenseCategory)}
+                disabled={lockedByBill}
               >
                 {cats.map((c) => (
                   <option key={c} value={c}>
@@ -428,6 +554,7 @@ export function ExpenseDrawer({
                   type="decimal"
                   modo="dinero"
                   required
+                  disabled={lockedByBill}
                   min={0}
                   precision={2}
                   placeholder="0.00"
@@ -443,6 +570,7 @@ export function ExpenseDrawer({
                   id="ex-currency"
                   className="studio-input"
                   value={currency}
+                  disabled={lockedByBill}
                   onChange={(e) => {
                     const next = e.target.value as ExpenseCurrency;
                     setCurrency(next);
@@ -538,24 +666,226 @@ export function ExpenseDrawer({
               </div>
             )}
 
-            {/* Método de pago */}
-            <div>
-              <label htmlFor="ex-method" className="studio-label">
-                {t("expenses.field.method")}
-              </label>
-              <select
-                id="ex-method"
-                className="studio-input"
-                value={method}
-                onChange={(e) => setMethod(e.target.value as ExpenseMethod)}
-              >
-                {METHODS.map((m) => (
-                  <option key={m} value={m}>
-                    {t(METHOD_LABEL_KEYS[m])}
-                  </option>
-                ))}
-              </select>
-            </div>
+            {settlementAvailable && (
+              <>
+                {lockedByBill && (
+                  <p
+                    role="status"
+                    style={{
+                      margin: 0,
+                      padding: "10px 12px",
+                      background: "var(--warning-bg)",
+                      border: "1px solid var(--border)",
+                      borderRadius: "var(--r-md)",
+                      font: "500 11.5px/1.4 var(--f-sans)",
+                      color: "var(--ink)",
+                    }}
+                  >
+                    {t("expenses.settlement.locked")}
+                  </p>
+                )}
+                {/* SDD-0739 · Cliente o proveedor (PartyCombobox) */}
+                <div>
+                  <label htmlFor="ex-party" className="studio-label">
+                    {t("expenses.party.label")}
+                  </label>
+                  <PartyCombobox
+                    id="ex-party"
+                    value={partyText}
+                    onManualChange={handlePartyText}
+                    onSelect={handlePartySelect}
+                    placeholder={t("expenses.party.placeholder")}
+                    disabled={lockedByBill}
+                  />
+                </div>
+
+                {/* SDD-0739 · Bloque de liquidación */}
+                <div
+                  role="group"
+                  aria-label={t("expenses.settlement.legend")}
+                  style={{
+                    padding: "12px 14px",
+                    background: "var(--bg-elevated)",
+                    border: "1px solid var(--border)",
+                    borderRadius: "var(--r-md)",
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: 12,
+                  }}
+                >
+                  <span className="studio-label" style={{ margin: 0 }}>
+                    {t("expenses.settlement.legend")}
+                  </span>
+                  <div>
+                    <label htmlFor="ex-billing-mode" className="studio-label">
+                      {t("expenses.settlement.legend")}
+                    </label>
+                    <select
+                      id="ex-billing-mode"
+                      className="studio-input"
+                      value={billingMode}
+                      disabled={lockedByBill || !supplierId || !canCreatePayables}
+                      onChange={(e) => handleBillingModeChange(e.target.value as ExpenseBillingMode)}
+                    >
+                      <option value="paid">{t("expenses.settlement.paid")}</option>
+                      {supplierId && canCreatePayables && (
+                        <>
+                          <option value="bill_created">{t("expenses.settlement.bill_created")}</option>
+                          <option value="bill_linked">{t("expenses.settlement.bill_linked")}</option>
+                        </>
+                      )}
+                    </select>
+                    {supplierId && !canCreatePayables && (
+                      <p
+                        style={{
+                          margin: "var(--s-1) 0 0",
+                          font: "500 11px/1.4 var(--f-sans)",
+                          color: "var(--ink-soft)",
+                        }}
+                      >
+                        {t("expenses.settlement.restricted")}
+                      </p>
+                    )}
+                  </div>
+
+                  {billingMode === "bill_created" && (
+                    <div>
+                      <label htmlFor="ex-bill-due" className="studio-label">
+                        {t("expenses.settlement.due_date")}
+                      </label>
+                      <DateField
+                        id="ex-bill-due"
+                        mode="date"
+                        value={billDueDate}
+                        onChange={setBillDueDate}
+                        disabled={lockedByBill}
+                      />
+                      <p
+                        style={{
+                          margin: "var(--s-1) 0 0",
+                          font: "500 11px/1.4 var(--f-sans)",
+                          color: "var(--ink-soft)",
+                        }}
+                      >
+                        {t("expenses.settlement.due_date_hint")}
+                      </p>
+                    </div>
+                  )}
+
+                  {billingMode === "bill_linked" && (
+                    <div>
+                      <label htmlFor="ex-open-bill" className="studio-label">
+                        {t("expenses.settlement.open_bill")}
+                      </label>
+                      <select
+                        id="ex-open-bill"
+                        className="studio-input"
+                        value={linkedBillId}
+                        disabled={lockedByBill || openBillsLoading}
+                        onChange={(e) => setLinkedBillId(e.target.value)}
+                      >
+                        <option value="">{t("expenses.settlement.open_bill_ph")}</option>
+                        {openBills.map((bill) => (
+                          <option key={bill.id} value={bill.id}>
+                            {bill.bill_code} · {t("expenses.settlement.balance")} {bill.currency}{" "}
+                            {formatNumber(bill.balance, locale, {
+                              minimumFractionDigits: 2,
+                              maximumFractionDigits: 2,
+                            })}
+                          </option>
+                        ))}
+                      </select>
+                      {openBillsLoading && (
+                        <p role="status" style={{ margin: "var(--s-1) 0 0", font: "500 11px/1.4 var(--f-sans)", color: "var(--ink-soft)" }}>
+                          {t("expenses.settlement.open_bill_loading")}
+                        </p>
+                      )}
+                      {!openBillsLoading && !openBillsError && supplierId && openBills.length === 0 && (
+                        <p role="status" style={{ margin: "var(--s-1) 0 0", font: "500 11px/1.4 var(--f-sans)", color: "var(--ink-soft)" }}>
+                          {t("expenses.settlement.open_bill_empty")}
+                        </p>
+                      )}
+                      {openBillsError && (
+                        <p role="alert" style={{ margin: "var(--s-1) 0 0", font: "600 11px/1.4 var(--f-sans)", color: "var(--danger)" }}>
+                          {t("expenses.settlement.open_bill_error")}
+                        </p>
+                      )}
+                    </div>
+                  )}
+
+                  {billingMode === "paid" && (
+                    <div>
+                      <label htmlFor="ex-bank-account" className="studio-label">
+                        {t("expenses.settlement.bank")}{" "}
+                        <span style={{ color: "var(--ink-soft)" }}>*</span>
+                      </label>
+                      <select
+                        id="ex-bank-account"
+                        className="studio-input"
+                        value={bankAccountId}
+                        disabled={lockedByBill}
+                        onChange={(e) => setBankAccountId(e.target.value)}
+                      >
+                        <option value="">{t("expenses.settlement.bank_ph")}</option>
+                        {bankAccounts.length > 0 && (
+                          <optgroup label={t("expenses.settlement.bank_group_bank")}>
+                            {bankAccounts.map((acct) => (
+                              <option key={acct.id} value={acct.id}>
+                                {acct.code} · {acct.name}
+                              </option>
+                            ))}
+                          </optgroup>
+                        )}
+                        {cardAccounts.length > 0 && (
+                          <optgroup label={t("expenses.settlement.bank_group_card")}>
+                            {cardAccounts.map((acct) => (
+                              <option key={acct.id} value={acct.id}>
+                                {acct.code} · {acct.name}
+                              </option>
+                            ))}
+                          </optgroup>
+                        )}
+                      </select>
+                    </div>
+                  )}
+                </div>
+              </>
+            )}
+
+            {/* Método de pago · fallback o nota según liquidación */}
+            {(!settlementAvailable || billingMode === "paid") && (
+              <div>
+                <label htmlFor="ex-method" className="studio-label">
+                  {settlementAvailable
+                    ? t("expenses.settlement.method_note")
+                    : t("expenses.field.method")}
+                </label>
+                <select
+                  id="ex-method"
+                  className="studio-input"
+                  value={method}
+                  disabled={lockedByBill}
+                  onChange={(e) => setMethod(e.target.value as ExpenseMethod)}
+                >
+                  {METHODS.map((m) => (
+                    <option key={m} value={m}>
+                      {t(METHOD_LABEL_KEYS[m])}
+                    </option>
+                  ))}
+                </select>
+                {settlementAvailable && (
+                  <p
+                    style={{
+                      margin: "var(--s-1) 0 0",
+                      font: "500 11px/1.4 var(--f-sans)",
+                      color: "var(--ink-soft)",
+                    }}
+                  >
+                    {t("expenses.settlement.method_hint")}
+                  </p>
+                )}
+              </div>
+            )}
 
             {/* Detalle */}
             <div>

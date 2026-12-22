@@ -191,7 +191,14 @@ export type DocumentoContable = {
   /** Vínculo del lado del documento (las facturas no lo tienen). */
   journal_entry_id?: string | null;
 } & (
-  | { tipo: "gasto"; scope: ExpenseScope; tenant_id: string; fecha: string }
+  | {
+      tipo: "gasto";
+      scope: ExpenseScope;
+      tenant_id: string;
+      fecha: string;
+      /** SDD-0739: si el gasto está respaldado por una CxP, esa CxP lo contabiliza. */
+      supplier_bill_id?: string | null;
+    }
   | { tipo: Exclude<TipoDocumento, "gasto"> }
 );
 
@@ -488,6 +495,18 @@ export function cruzarDocumentosConAsientos(
   asientos: readonly AsientoDeDocumento[],
 ): DocumentosSinAsiento {
   const estado = asientosPorDocumento(docs, asientos);
+  const revertidos = asientosRevertidos(asientos);
+  const contabilizadoPorCxp = (billId: string): boolean => {
+    const cxp = estado.get(clave("cxp", billId));
+    if (cxp) return cxp.vivos > 0;
+    return asientos.some(
+      (a) =>
+        a.source === "supplier_bill" &&
+        a.bill_id === billId &&
+        asientoVivo(a) &&
+        !revertidos.has(a.id),
+    );
+  };
   const conteo = Object.fromEntries(
     TIPOS_DE_DOCUMENTO.map((t) => [
       t,
@@ -514,6 +533,11 @@ export function cruzarDocumentosConAsientos(
     };
     if (d.vivo) {
       if (e.vivos > 0) continue;
+      // SDD-0739: un gasto con CxP (creada o vinculada) se contabiliza por el
+      // asiento de la CxP; no es «Sin asiento» del gasto.
+      if (d.tipo === "gasto" && d.supplier_bill_id && contabilizadoPorCxp(d.supplier_bill_id)) {
+        continue;
+      }
       let motivo: MotivoHallazgo;
       if (e.motivoGasto) motivo = e.motivoGasto;
       else if (e.anulados > 0) motivo = "asiento_anulado";

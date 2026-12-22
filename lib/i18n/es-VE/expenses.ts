@@ -179,6 +179,30 @@ export const expenses = {
   "expenses.method.card": "Tarjeta",
   "expenses.method.transfer": "Transferencia",
   "expenses.method.usdt": "USDT",
+
+  // ── SDD-0739 · tercero y liquidación ─────────────────────
+  "expenses.party.label": "Cliente o proveedor (opcional)",
+  "expenses.party.placeholder": "Código, nombre o documento…",
+  "expenses.settlement.legend": "Liquidación",
+  "expenses.settlement.paid": "Pagado desde banco",
+  "expenses.settlement.bill_created": "A crédito (crear CxP)",
+  "expenses.settlement.bill_linked": "Vincular CxP abierta",
+  "expenses.settlement.bank": "Cuenta de salida",
+  "expenses.settlement.bank_ph": "Elige banco, caja o tarjeta.",
+  "expenses.settlement.bank_group_bank": "Bancos y caja",
+  "expenses.settlement.bank_group_card": "Tarjetas de crédito",
+  "expenses.settlement.method_note": "Método (referencia)",
+  "expenses.settlement.method_hint": "Si eliges una cuenta de salida, el método no decide el asiento.",
+  "expenses.settlement.due_date": "Fecha de vencimiento (opcional)",
+  "expenses.settlement.due_date_hint": "Si la dejas vacía, vence el mismo día del gasto.",
+  "expenses.settlement.open_bill": "CxP abierta",
+  "expenses.settlement.open_bill_ph": "Elige la CxP abierta.",
+  "expenses.settlement.open_bill_loading": "Cargando CxP abiertas…",
+  "expenses.settlement.open_bill_empty": "No hay CxP abiertas de este proveedor.",
+  "expenses.settlement.open_bill_error": "No se pudieron cargar las CxP abiertas.",
+  "expenses.settlement.restricted": "Solo contabilidad o administración pueden crear o vincular CxP.",
+  "expenses.settlement.locked": "Este gasto está vinculado a una CxP viva. Anula y vuelve a crear para cambiar monto, moneda, proveedor, cuenta o contenedor.",
+  "expenses.settlement.balance": "Saldo",
 } as const satisfies Record<string, string>;
 
 export type ExpensesDict = Record<keyof typeof expenses, string>;

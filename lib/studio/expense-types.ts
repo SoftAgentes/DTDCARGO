@@ -8,6 +8,7 @@
  */
 
 import { fmtNumero } from "@/lib/shared/cifras";
+import { isCalendarDate } from "@/lib/shared/fechas-caracas";
 import { usdOrNull } from "@/lib/shared/fx";
 import { t, type I18nKey, type Locale } from "@/lib/i18n";
 
@@ -41,6 +42,11 @@ export type ExpenseCategory =
 
 export type ExpenseMethod = "cash" | "card" | "transfer" | "usdt";
 
+/** SDD-0739: cómo se liquida el gasto (un costo = un solo documento contable). */
+export type ExpenseBillingMode = "paid" | "bill_created" | "bill_linked";
+
+export type ExpenseAccountOption = { id: string; code: string; name: string };
+
 export type Expense = {
   id: string;
   tenant_id: string;
@@ -67,6 +73,14 @@ export type Expense = {
   receipt_document_id: string | null;
   /** Cuenta del plan a la que se imputa (calculada de la categoría). Nullable. */
   account_id: string | null;
+  /** SDD-0739: liquidación, proveedor y cuenta de salida (columnas aditivas). */
+  supplier_id?: string | null;
+  supplier_bill_id?: string | null;
+  billing_mode?: ExpenseBillingMode;
+  bank_account_id?: string | null;
+  /** Etiqueta de solo lectura para el drawer al editar. */
+  supplier_name?: string | null;
+  supplier_code?: string | null;
   occurred_at: string;
   created_at: string;
   updated_at: string;
@@ -281,6 +295,7 @@ export type ExpenseActionState = {
   errorCode?: import("@/lib/i18n").ErrorCode;
   fieldErrors?: Record<string, string>;
   expenseCode?: string;
+  billCode?: string;
 };
 
 export type CreateExpenseInput = {
@@ -298,6 +313,13 @@ export type CreateExpenseInput = {
   note: string | null;
   location: string | null;
   billable: boolean;
+  /** SDD-0739 */
+  billing_mode?: ExpenseBillingMode;
+  supplier_id?: string | null;
+  supplier_bill_id?: string | null;
+  bank_account_id?: string | null;
+  /** Fecha de vencimiento de la CxP creada (opcional). */
+  bill_due_date?: string | null;
 };
 
 const VALID_CURRENCIES: ExpenseCurrency[] = ["USD", "VES", "CNY"];
@@ -358,8 +380,32 @@ export function validateExpenseInput(
     if (!input.expense_consolidation_id) errors.expense_consolidation_id = "Elige el contenedor del gasto.";
     if (input.shipment_id) errors.shipment_id = "Un gasto general del contenedor no lleva embarque.";
     if (input.billable) errors.billable = "La atribución del gasto no registra un cobro.";
-  } else if (input.expense_consolidation_id || input.expense_client_id) {
-    errors.scope = "El destino de contenedor solo aplica al gasto general.";
+  } else if (input.expense_client_id) {
+    errors.scope = "La atribución a un cliente solo aplica al gasto general del contenedor.";
+  }
+
+  const billingMode: ExpenseBillingMode = input.billing_mode ?? "paid";
+  if (billingMode !== "paid" && billingMode !== "bill_created" && billingMode !== "bill_linked") {
+    errors.billing_mode = "Modo de liquidación inválido.";
+  }
+  const supplierId = input.supplier_id?.trim() || null;
+  const supplierBillId = input.supplier_bill_id?.trim() || null;
+  const bankAccountId = input.bank_account_id?.trim() || null;
+  const billDueDate = input.bill_due_date?.trim() || null;
+
+  if (billingMode === "paid") {
+    if (supplierBillId) errors.supplier_bill_id = "Un gasto pagado no lleva CxP vinculada.";
+  } else if (billingMode === "bill_created") {
+    if (!supplierId) errors.supplier_id = "Elige el proveedor para crear la CxP.";
+    if (supplierBillId) errors.supplier_bill_id = "La CxP del gasto se crea al guardar.";
+    if (bankAccountId) errors.bank_account_id = "La CxP no usa cuenta de salida del gasto.";
+  } else if (billingMode === "bill_linked") {
+    if (!supplierId) errors.supplier_id = "Elige el proveedor de la CxP.";
+    if (!supplierBillId) errors.supplier_bill_id = "Elige la CxP abierta a vincular.";
+    if (bankAccountId) errors.bank_account_id = "La CxP no usa cuenta de salida del gasto.";
+  }
+  if (billingMode === "bill_created" && billDueDate !== null && !isCalendarDate(billDueDate)) {
+    errors.bill_due_date = "Fecha de vencimiento inválida (YYYY-MM-DD).";
   }
 
   if (!input.method || !VALID_METHODS.includes(input.method)) {
@@ -405,6 +451,14 @@ export function validateExpenseInput(
       note: input.note?.trim() || null,
       location: input.location?.trim() || null,
       billable: !!input.billable,
+      billing_mode: billingMode,
+      supplier_id: supplierId,
+      supplier_bill_id: supplierBillId,
+      bank_account_id: billingMode === "paid" ? bankAccountId : null,
+      bill_due_date: billDueDate,
+      ...(scope !== "container" && input.expense_consolidation_id?.trim()
+        ? { expense_consolidation_id: input.expense_consolidation_id.trim() }
+        : {}),
     },
   };
 }

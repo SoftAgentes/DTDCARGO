@@ -23,6 +23,11 @@
 import { createAdminClient } from "@/lib/db/admin";
 import { fechaCaracas } from "@/lib/shared/fechas-caracas";
 import type { ExpenseMethod } from "@/lib/studio/expense-types";
+import type { ExpenseBillingMode } from "@/lib/studio/expense-types";
+import {
+  isExpenseBankAccount,
+  shouldPostExpenseEntry,
+} from "@/lib/studio/expense-settlement";
 
 /**
  * Contrapartida (haber) del asiento del gasto, por método de pago → code de
@@ -48,8 +53,16 @@ export type ExpensePostingInput = {
   accountId: string | null;
   /** Monto del gasto YA en USD funcional (expenses.amount_usd). */
   amountUsd: number;
-  /** Método de pago → determina la cuenta de contrapartida (haber). */
+  /** Método de pago → fallback del haber SOLO si no hay banco/cuenta. */
   method: ExpenseMethod;
+  /**
+   * SDD-0739: cuenta de salida elegida (banco, caja o tarjeta). Si existe,
+   * manda el haber y `method` nunca decide la contrapartida.
+   */
+  bankAccountId?: string | null;
+  /** SDD-0739: en bill_created / bill_linked el gasto no emite asiento. */
+  billingMode?: ExpenseBillingMode;
+  supplierBillId?: string | null;
   /** Fecha del asiento. YYYY-MM-DD. Default hoy. */
   entryDate?: string;
 };
@@ -113,6 +126,16 @@ export async function postExpenseJournalEntry(
   input: ExpensePostingInput,
 ): Promise<ExpensePostingResult> {
   try {
+    // SDD-0739: un costo = un solo documento contable. Si el gasto queda en
+    // una CxP (creada o vinculada), NO se emite asiento de gasto: la CxP es
+    // quien asienta DR gasto / CR 2.1.1.
+    if (!shouldPostExpenseEntry({
+      billing_mode: input.billingMode,
+      supplier_bill_id: input.supplierBillId,
+    })) {
+      return { ok: true, skipped: "billing-mode-not-paid" };
+    }
+
     const entryDate = input.entryDate === undefined ? fechaCaracas() : input.entryDate;
     const admin = createAdminClient();
 
@@ -149,18 +172,37 @@ export async function postExpenseJournalEntry(
       return { ok: false, skipped: "missing-expense-account" };
     }
 
-    // 3. Cuenta de contrapartida (haber) según el método de pago.
-    const cashCode = EXPENSE_METHOD_ACCOUNT_CODE[input.method] ?? "1.1.1.1";
-    const { data: cashRow, error: cashErr } = await admin
-      .from("accounts")
-      .select("id")
-      .eq("tenant_id", input.tenantId)
-      .eq("code", cashCode)
-      .maybeSingle<{ id: string }>();
-    if (cashErr) return { ok: false, error: cashErr.message };
-    if (!cashRow?.id) {
-      // El CoA no está sembrado (falta la cuenta de caja/banco). No bloqueamos.
-      return { ok: false, skipped: "missing-cash-account" };
+    // 3. Cuenta de contrapartida (haber). SDD-0739: si hay cuenta de salida
+    //    elegida, manda ella (validada postable + banco/caja o tarjeta) y el
+    //    método queda como nota. El fallback por método es solo para filas
+    //    viejas o móvil sin actualizar.
+    let cashAccountId: string | null = null;
+    if (input.bankAccountId) {
+      const { data: bankRow, error: bankErr } = await admin
+        .from("accounts")
+        .select("id, code, qbo_type, is_postable")
+        .eq("tenant_id", input.tenantId)
+        .eq("id", input.bankAccountId)
+        .maybeSingle<{ id: string; code: string; qbo_type: string | null; is_postable: boolean }>();
+      if (bankErr) return { ok: false, error: bankErr.message };
+      if (!bankRow?.id || !isExpenseBankAccount(bankRow)) {
+        return { ok: false, skipped: "invalid-bank-account" };
+      }
+      cashAccountId = bankRow.id;
+    } else {
+      const cashCode = EXPENSE_METHOD_ACCOUNT_CODE[input.method] ?? "1.1.1.1";
+      const { data: cashRow, error: cashErr } = await admin
+        .from("accounts")
+        .select("id")
+        .eq("tenant_id", input.tenantId)
+        .eq("code", cashCode)
+        .maybeSingle<{ id: string }>();
+      if (cashErr) return { ok: false, error: cashErr.message };
+      if (!cashRow?.id) {
+        // El CoA no está sembrado (falta la cuenta de caja/banco). No bloqueamos.
+        return { ok: false, skipped: "missing-cash-account" };
+      }
+      cashAccountId = cashRow.id;
     }
 
     // 4. entry_code atómico (mismo RPC que el resto de posteos).
@@ -195,7 +237,7 @@ export async function postExpenseJournalEntry(
       };
     }
 
-    const lines = buildExpenseLines(expRow.id, cashRow.id, amountUsd).map(
+    const lines = buildExpenseLines(expRow.id, cashAccountId, amountUsd).map(
       (l) => ({ ...l, entry_id: insertedEntry.id }),
     );
     const { error: linesErr } = await admin.from("journal_lines").insert(lines);
