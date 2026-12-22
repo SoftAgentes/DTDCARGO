@@ -4,8 +4,8 @@
  * `getNumberingOverview(supabase)` arma la sección: configuración y próximo
  * código de cada tipo de documento implementado (previews seguros: las RPC
  * `next_*` son SELECT max+1 y no consumen), correlativos fijos y leyendas
- * legales. Si la tabla `tenant_document_numbering` todavía no existe (0603 en
- * espera), cae a los valores por defecto del mapa aprobado.
+ * legales. Si la tabla `tenant_document_numbering` no está disponible o la
+ * lectura falla, cae a los valores por defecto del mapa aprobado.
  */
 
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -87,9 +87,9 @@ function aplicarConfiguracionDocumentos(
 
 /**
  * Configuración de numeración de todos los tipos del tenant. Si la tabla
- * `tenant_document_numbering` todavía no existe (0603 en espera), mantiene la
- * configuración propia de la nota de entrega que ya guardaba la 0601 en
- * `tenants.invoice_code_prefix/padding`; el resto cae a los defaults del mapa.
+ * `tenant_document_numbering` no está disponible, conserva la configuración de la
+ * nota de entrega que guarda la 0601 en `tenants.invoice_code_prefix/padding`;
+ * el resto cae a los defaults del mapa.
  */
 export async function getDocumentNumberingForTenant(
   supabase: SupabaseClient,
@@ -118,7 +118,7 @@ export async function getDocumentNumberingForTenant(
       );
     }
   } catch {
-    // Migración pendiente o lectura caída: defaults (o NT/4 de la 0601 si se pudo leer).
+    // Tabla ausente o lectura caída: defaults (o NT/4 de la 0601 si se pudo leer).
   }
   return configs;
 }

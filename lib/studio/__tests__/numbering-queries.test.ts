@@ -1,8 +1,8 @@
 /**
- * SDD-0733 · lectura de Ajustes antes de aplicar la 0603.
+ * SDD-0733 · lectura de Ajustes con la 0603 aplicada y su fallback defensivo.
  *
- * Si `tenant_document_numbering` todavía no existe (migración en espera), la
- * configuración propia de la nota de entrega guardada por la 0601 en
+ * Si `tenant_document_numbering` no está disponible (tabla ausente o lectura
+ * caída), la configuración de la nota de entrega guardada por la 0601 en
  * `tenants.invoice_code_prefix/padding` se conserva; el resto cae al mapa.
  */
 import type { SupabaseClient } from "@supabase/supabase-js";

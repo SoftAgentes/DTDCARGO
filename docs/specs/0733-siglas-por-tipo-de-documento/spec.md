@@ -43,7 +43,7 @@ cambia.
 
 ## Alcance
 
-### Modelo mínimo y migración 0603 (en espera, NO aplicada)
+### Modelo mínimo y migración 0603 (aplicada en producción 2026-12-22)
 
 - Nueva tabla `public.tenant_document_numbering` con
   `(tenant_id, doc_type, prefix, padding, created_at, updated_at)`, PK
@@ -92,13 +92,17 @@ cambia.
   (`document_numbering_updated`).
 - `update_invoice_numbering_settings(p_tenant_id, p_prefix, p_padding)` se
   conserva como wrapper compatible de SDD-0728 sobre el tipo `invoice`.
-- **Migrate-first:** la 0603 queda declarada en espera en
-  `supabase/migrations-baseline.json > pendingBelowCutoff`, sin sellar y sin
-  aplicar a producción. Mientras no esté aplicada, la lectura de Ajustes
-  conserva la configuración propia de la nota de entrega que guardó la 0601 en
-  `tenants.invoice_code_prefix/padding` y usa los defaults del mapa aprobado
-  para los demás tipos; el guardado responde error explícito. Las degradaciones
-  están declaradas en `supabase/pending-migration-symbol-declarations.json`.
+- **Migrate-first:** la 0603 se aplicó en producción el 2026-12-22 00:40:05 UTC
+  con OK nominal de Sam del 2026-12-21 y el runbook
+  `docs/runbooks/aplicar-migraciones-prod.md`: versión del ledger
+  `20261222004005`, md5 `3cf1e7e15d78cc1270dbb9eec059a5a1`, 26434 bytes,
+  `created_by=servidor-propio:psql:SDD-0733`, 588 filas en el ledger, evidencia
+  en `/srv/ops/evidencias/apply-0603-dtd-cargo-20261222T004004Z`. La espera y
+  sus degradaciones se retiraron y quedó sellada con `ledger` exacta en
+  `supabase/migrations.lock.json`. La lectura de Ajustes conserva como fallback
+  defensivo la configuración de la nota de entrega de la 0601 en
+  `tenants.invoice_code_prefix/padding` y los defaults del mapa para los demás
+  tipos si la tabla no está disponible.
 - **Idempotencia:** la política RLS se crea con `drop policy if exists` previo;
   re-aplicar la 0603 no falla, no duplica la policy y conserva configuración,
   filas y auditoría.
@@ -111,9 +115,10 @@ cambia.
   migración no cambia ningún validador existente (solo agregadores de
   correlativo y configuración); aplicarla antes de desplegar la app tolerante
   rompería a la app vieja, cuyos validadores de recibo solo aceptan `R-`.
-- Requiere OK nominal de Sam nombrando `0603_siglas_por_tipo_documento` y el
-  servidor antes de aplicar con `docs/runbooks/aplicar-migraciones-prod.md`;
-  después recargar PostgREST, retirar la espera y sellar.
+- Sam dio OK nominal el 2026-12-21 nombrando `0603_siglas_por_tipo_documento` y
+  el servidor; se aplicó con `docs/runbooks/aplicar-migraciones-prod.md` y se
+  verificó en solo lectura que PostgREST ve la tabla y las funciones de
+  numeración. Queda fusionar la PR y publicar, a cargo del Director.
 
 ### Inmutabilidad y correlativo
 
@@ -176,7 +181,8 @@ cambia.
 - No se leen ni escriben filas de negocio de producción ni datos personales en
   esta tarea. Las pruebas de migración usan PostgreSQL embebido (PGlite) con
   datos sintéticos.
-- La 0603 NO se aplica: queda en espera con OK nominal pendiente de Sam.
+- La 0603 se aplicó en producción el 2026-12-22 00:40:05 UTC con OK nominal de
+  Sam del 2026-12-21; no se leyeron filas de negocio en la verificación.
 
 ## Allowlist exacta
 
@@ -241,8 +247,8 @@ cambia.
    históricos de su tipo; ignora demos `F-AAAA-Dnn`; no choca con la serie `NT`.
 5. Las pantallas de Ajustes muestran y guardan la configuración por tipo;
    detalle, listados, PDF Studio y Portal muestran el código persistido;
-   búsqueda y validación de recibos aceptan ambos formatos donde aplica; sin
-   0603 aplicada, Ajustes conserva el prefijo/relleno de nota de entrega de la
+   búsqueda y validación de recibos aceptan ambos formatos donde aplica; y si
+   la tabla no está disponible, Ajustes conserva el prefijo/relleno de nota de entrega de la
    0601.
 6. `next_quote_code` valida `assert_tenant_match`; las altas de la app
    reintentan ante `23505` (hasta 3) y el motor SQL serializa con advisory lock
@@ -251,7 +257,7 @@ cambia.
 7. Pruebas focales (nuevas de revisión, `document-numbering`, migración 0603 en
    PGlite, action de Ajustes y 1162 focales relacionadas), ESLint y
    `tsc --noEmit` de lo tocado, `pending-migration-symbols`, `migrations-lock`,
-   `docs:check` y `sdd:check` pasan; migración creada en espera sin aplicar.
+   `docs:check` y `sdd:check` pasan; migración aplicada en producción y sellada.
 
 ## Fuera de alcance detectado
 
@@ -261,5 +267,5 @@ cambia.
 - Renombrar `supplier_bills.bill_code` (`CXP-AAAA-NNNN`) o los códigos de
   recepción de bodega (`WR-AAAA-NNNN`, `SIN-CODIGO-NNNN`), embarques (`S-AAAA-NNNN`)
   o rutas (`R-AAAA-NNNN`): no están en el mapa aprobado.
-- Retirar la espera o sellar la 0603: requiere aplicarla en producción con OK
-  nominal de Sam y el runbook de migraciones.
+- Fusionar la PR y publicar: a cargo del Director; la 0603 ya está aplicada,
+  sellada y sin espera.

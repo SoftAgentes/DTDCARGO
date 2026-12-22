@@ -651,3 +651,25 @@ describe("SDD-0733 · migración 0603", () => {
     expect(sql).toContain("perform public.assert_tenant_match(p_tenant_id);");
   });
 });
+
+it("0603 aplicada en producción: sin espera, sellada con identidad exacta y sin degradación declarada", () => {
+  const NOMBRE = "0603_siglas_por_tipo_documento";
+  const ROOT = process.cwd();
+  const lock = JSON.parse(readFileSync(path.resolve(ROOT, "supabase/migrations.lock.json"), "utf8")) as {
+    selladas: Record<string, unknown>;
+  };
+  const baseline = JSON.parse(
+    readFileSync(path.resolve(ROOT, "supabase/migrations-baseline.json"), "utf8"),
+  ) as { pendingBelowCutoff: Record<string, string> };
+  const declaraciones = JSON.parse(
+    readFileSync(path.resolve(ROOT, "supabase/pending-migration-symbol-declarations.json"), "utf8"),
+  ) as { degradations?: Array<{ migration?: string }> };
+  expect(baseline.pendingBelowCutoff).not.toHaveProperty(NOMBRE);
+  expect(lock.selladas[NOMBRE]).toMatchObject({
+    bytes: readFileSync(path.resolve(ROOT, `supabase/migrations/${NOMBRE}.sql`)).length,
+    md5: "3cf1e7e15d78cc1270dbb9eec059a5a1",
+    sha256: "893227fff89c39c786d07e83aeec52cb2fc8e829914ca147020c76d6a5146074",
+    ledger: { forma: "exacta" },
+  });
+  expect((declaraciones.degradations ?? []).some((d) => d.migration === NOMBRE)).toBe(false);
+});

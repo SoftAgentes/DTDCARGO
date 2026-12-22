@@ -36,7 +36,5 @@
     "AL APLICAR una que estaba en `pendingBelowCutoff`: sacala de ahí (ya no es una espera)."
   ],
   "cutoff": 238,
-  "pendingBelowCutoff": {
-    "0603_siglas_por_tipo_documento": "PENDIENTE DE APLICAR - SDD-0733. Generaliza la numeración por tipo de documento (PR, OR, OD, NT, OC, RC, OP) con sigla y relleno configurables por empresa, sin año y con históricos inmutables. Requiere 0601 aplicada. ORDEN DE DESPLIEGUE: primero la app tolerante (acepta los códigos históricos R-AAAA-NNNN y los nuevos PREFIJO-NNNN, con regex que aceptan cualquier sigla configurable; no cambia validadores existentes) y mientras 0603 siga en espera Ajustes conserva la configuración propia de la nota de entrega de la 0601 en tenants.invoice_code_prefix/padding y el guardado responde error explícito; después aplicar 0603, porque la app vieja con validadores solo R- rechazaría los recibos nuevos RC-NNNN. Requiere OK nominal de Sam nombrando 0603_siglas_por_tipo_documento y el servidor antes de aplicar en producción con docs/runbooks/aplicar-migraciones-prod.md; recargar PostgREST, retirar la espera y sellar después de comprobar la aplicación."
-  }
+  "pendingBelowCutoff": {}
 }

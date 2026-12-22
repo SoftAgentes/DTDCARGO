@@ -7,7 +7,7 @@
 - SDD: `docs/specs/0733-siglas-por-tipo-de-documento/spec.md`
 - PR: https://github.com/SoftAgentes/DTDCARGO/pull/928 (base main, sin fusionar)
 - Commit inicial: `566257681` feat(studio): SDD-0733 — siglas por tipo de documento
-- Estado: implementado, probado localmente, migración 0603 EN ESPERA sin aplicar
+- Estado: implementado, probado localmente, migración 0603 APLICADA en producción el 2026-12-22 00:40:05 UTC (espera retirada y sellada); PR #928 sin fusionar
 
 ## Objetivo
 
@@ -51,12 +51,18 @@ Ver `docs/specs/0733-siglas-por-tipo-de-documento/spec.md` §Aceptación.
     app tolerante primero → aplicar 0603 (documentado en spec y migración);
   - Ajustes: fallback a `tenants.invoice_code_prefix/padding` de la 0601
     cuando 0603 aún no está aplicada.
-- Declarada en `supabase/migrations-baseline.json > pendingBelowCutoff` y con
-  degradaciones en `supabase/pending-migration-symbol-declarations.json`.
-- NO aplicada. Aplicarla exige OK nominal de Sam nombrando
-  `0603_siglas_por_tipo_documento` y el servidor, y seguir
-  `docs/runbooks/aplicar-migraciones-prod.md`; luego recargar PostgREST,
-  retirar la espera y sellar. Orden: desplegar primero la app tolerante.
+- **Aplicada en producción el 2026-12-22 00:40:05 UTC** con OK nominal de Sam
+  del 2026-12-21 y el runbook `docs/runbooks/aplicar-migraciones-prod.md`:
+  versión del ledger `20261222004005`, md5
+  `3cf1e7e15d78cc1270dbb9eec059a5a1`, 26434 bytes,
+  `created_by=servidor-propio:psql:SDD-0733`, 588 filas en el ledger, evidencia
+  en `/srv/ops/evidencias/apply-0603-dtd-cargo-20261222T004004Z`. La espera, las
+  degradaciones y el sello quedaron en la rama; PostgREST ve la tabla
+  `tenant_document_numbering` y las funciones de numeración (solo lectura).
+- El falso positivo de deriva de `previa.sql` sobre `bodeguero_split_p2` se
+  corrigió en la PR #929 (`codex/previa-deriva-sin-comentarios`): el cuerpo vivo
+  sin comentarios coincide con `0184_bodeguero_split_idempotent`. Orden de
+  despliegue: la app tolerante entra con la PR #928.
 
 ## Tipos pendientes del mapa
 
@@ -73,8 +79,9 @@ Ver `docs/specs/0733-siglas-por-tipo-de-documento/spec.md` §Aceptación.
 - `pnpm docs:index` / `pnpm docs:check` → PASÓ (713 specs sincronizadas).
 - `pnpm sdd:check` → PASÓ (sin números repetidos; choques históricos congelados).
 - `pnpm governance:check` → PASÓ (cápsula vigente).
-- `node scripts/check-pending-migration-symbols.mjs` → PASÓ (0 ROJO, 1 AMARILLO declarado para 0603).
-- `node scripts/migrations-lock.mjs verificar` → PASÓ (575 selladas, mayor 0601, 1 espera 0603, historia contra 062616735999).
+- `node scripts/check-pending-migration-symbols.mjs` → PASÓ (0 ROJO, 0 AMARILLO declarado).
+- `node scripts/migrations-lock.mjs verificar` → PASÓ (576 selladas, mayor 0603, 0 esperas sin sellar, historia contra 062616735999); `node --test scripts/tests/migrations-lock.node.mjs` → PASÓ (23/23).
+- Cierre: `pnpm docs:check` y `pnpm sdd:check` → PASÓ; pruebas de numeración (16 archivos) → PASÓ (515/515).
 - `git diff --check` → PASÓ.
 - No se ejecutó `pnpm verify` completo (fuera del encargo); `check-migrations-applied` queda SKIP en este worktree sin `.env.local`.
 
@@ -86,12 +93,13 @@ Ver `docs/specs/0733-siglas-por-tipo-de-documento/spec.md` §Aceptación.
 
 ## Pendientes de esta tarea
 
-- Abrir PR a `main` (sin fusionar ni publicar).
-- Revisión independiente del Director y, si se decide aplicar la 0603, OK
-  nominal de Sam antes de tocar producción.
+- Fusionar la PR #928 y publicar, a cargo del Director (la 0603 ya se aplicó,
+  se retiró la espera y se selló en esta rama).
+- Revisar y fusionar la PR #929 del arreglo del chequeo de deriva de
+  `preparar.mjs`.
 
 ## FUERA DE ALCANCE DETECTADO
 
 - Implementación de los tipos `FA`, `NC` y `ND` (no existen en el modelo).
 - Cambiar códigos CXP/embarques/rutas/recepciones de bodega (fuera del mapa).
-- Aplicar o sellar la migración 0603 en producción.
+- Fusionar la PR #928 y publicar (a cargo del Director, fuera de esta sesión).
