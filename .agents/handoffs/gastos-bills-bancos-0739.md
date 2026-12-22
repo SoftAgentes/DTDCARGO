@@ -8,7 +8,7 @@
 - Versión diaria de esta tarea: `2026.12.22.2` en `docs/actualizaciones/2026-12-22.json`
 - Migración: `supabase/migrations/0604_gastos_bills_bancos_0739.sql` (**NO aplicada**; requiere OK nominal nuevo de Sam)
 - PR: https://github.com/SoftAgentes/DTDCARGO/pull/938 (base main, sin fusionar)
-- Commits: `f40bb64b9` feat(studio): SDD-0739 gastos con CxP y bancos; merge de `origin/main` 8c3970d5d; commit de cierre con PR/validación (SHA en la rama)
+- Commits: `f40bb64b9` feat(studio): SDD-0739 gastos con CxP y bancos; merge de `origin/main` 8c3970d5d; `ce2f1b4e7` docs(studio): SDD-0739 registrar PR 938 y validación; merge de `origin/main` actualizado `251a4f7f6` (incluye #935 `b0d988eb9`); `2046b6547` fix(studio): SDD-0739 corrige hallazgos de revisión (siguiente SHA en la rama por cierre documental)
 
 ## Objetivo original
 
