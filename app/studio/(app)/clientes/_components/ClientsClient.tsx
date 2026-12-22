@@ -70,7 +70,19 @@ export function ClientsClient({
   const params = useSearchParams();
   const flashClassFor = useRowHighlight();
   const [isPending, startTransition] = useTransition();
-  const [drawer, setDrawer] = useState<DrawerState>(null);
+  // SDD-0735: `?nuevo=1` (deep link del menú +) abre el alta existente.
+  const [drawer, setDrawer] = useState<DrawerState>(() =>
+    params.get("nuevo") === "1" ? { mode: "create" } : null,
+  );
+  const cerrarDrawer = () => {
+    setDrawer(null);
+    if (params.get("nuevo")) {
+      const s = new URLSearchParams(params.toString());
+      s.delete("nuevo");
+      const qs = s.toString();
+      router.replace(qs ? `/studio/clientes?${qs}` : "/studio/clientes");
+    }
+  };
 
   const [q, setQ] = useState(params.get("q") ?? "");
   const [tier, setTier] = useState(params.get("tier") ?? "");
@@ -80,6 +92,7 @@ export function ClientsClient({
     setFiltersKey(paramsKey);
     setQ(params.get("q") ?? "");
     setTier(params.get("tier") ?? "");
+    if (params.get("nuevo") === "1") setDrawer({ mode: "create" });
   }
   const pending = params.get("pending") === "1";
   const hasActiveFilter =
@@ -361,7 +374,7 @@ export function ClientsClient({
           mode={drawer.mode}
           client={drawer.mode === "edit" ? drawer.client : undefined}
           aliados={aliados}
-          onClose={() => setDrawer(null)}
+          onClose={cerrarDrawer}
         />
       )}
     </div>

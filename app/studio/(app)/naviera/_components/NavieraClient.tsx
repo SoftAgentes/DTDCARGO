@@ -17,7 +17,7 @@
 
 import { fmtMedida, fmtNumero } from "@/lib/shared/cifras";
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useToast } from "@/app/studio/_components/ui/ToastProvider";
 import { Badge } from "@/app/studio/_components/ui/Badge";
 import { EmptyState } from "@/app/studio/_components/ui/EmptyState";
@@ -120,12 +120,31 @@ export function NavieraClient({
    */
   nombresOcultos?: boolean;
 }) {
+  const router = useRouter();
+  const params = useSearchParams();
+  // SDD-0735: `?nuevo=1` del menú + se lee de useSearchParams en cada navegación
+  // (cliente / atrás-adelante) para abrir y cerrar «Nuevo contenedor».
+  const nuevoEnUrl = params.get("nuevo") === "1";
   const [tab, setTab] = useState<Tab>("consolidation");
   const [showNewSailing, setShowNewSailing] = useState(false);
   const [editSailing, setEditSailing] = useState<Sailing | null>(null);
   const [showNewBooking, setShowNewBooking] = useState(false);
   const [editBooking, setEditBooking] = useState<Booking | null>(null);
-  const [showNewConsolidation, setShowNewConsolidation] = useState(false);
+  const [showNewConsolidation, setShowNewConsolidation] = useState(nuevoEnUrl);
+  const [nuevoVisto, setNuevoVisto] = useState(nuevoEnUrl);
+  if (nuevoVisto !== nuevoEnUrl) {
+    setNuevoVisto(nuevoEnUrl);
+    setShowNewConsolidation(nuevoEnUrl);
+  }
+  const cerrarNuevoConsolidado = () => {
+    setShowNewConsolidation(false);
+    if (params.get("nuevo")) {
+      const sp = new URLSearchParams(params.toString());
+      sp.delete("nuevo");
+      const qs = sp.toString();
+      router.replace(qs ? `/studio/naviera?${qs}` : "/studio/naviera");
+    }
+  };
   const [assignTo, setAssignTo] = useState<ConsolidationDetail | null>(null);
 
   return (
@@ -319,7 +338,7 @@ export function NavieraClient({
           containerTypes={containerTypes}
           bookings={bookings}
           sailings={sailings}
-          onClose={() => setShowNewConsolidation(false)}
+          onClose={cerrarNuevoConsolidado}
         />
       )}
       {assignTo && (

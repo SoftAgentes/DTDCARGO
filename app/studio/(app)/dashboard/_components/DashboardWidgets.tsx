@@ -20,6 +20,10 @@ import { type ChartPeriod, type KpiTone } from "@/lib/studio/dashboard/dashboard
 import { CHART_PERIODS } from "@/lib/studio/dashboard/dashboard-catalog";
 import type { ActiveShipmentPreview, MonthlyVolumePoint } from "@/lib/studio/dashboard/dashboard-widget-queries";
 import type { KpiValue } from "@/lib/studio/dashboard/dashboard-kpi-queries";
+import {
+  AccionesRapidasMenu,
+  type AccionesRapidasMenuProps,
+} from "@/app/studio/_components/acciones-rapidas/AccionesRapidasMenu";
 
 export type AlertItem = { tone: KpiTone; title: string; meta: string; href?: string };
 export type NominaSummary = {
@@ -335,43 +339,24 @@ export function AlertsWidget({ alerts }: { alerts: AlertItem[] }) {
 }
 
 // ── Acciones rápidas ──────────────────────────────────────────
-export function QuickActionsWidget() {
-  const items = [
-    // SDD-0542 · el cotizador no abre el alta desde la URL: se llega al
-    // listado, donde está «+ Nueva cotización».
-    { label: "Nuevo estimado", icon: "calc", href: "/studio/cotizador" },
-    { label: "Nuevo cliente", icon: "users", href: "/studio/clientes" },
-    { label: "Recepción CN", icon: "warehouse", href: "/studio/cn" },
-    { label: "Nuevo envío", icon: "box", href: "/studio/tracking/nuevo" },
-  ];
+/**
+ * SDD-0735: el widget estático de enlaces se reemplazó por el MISMO menú
+ * filtrado y personalizable del topbar (secciones Crear / Recibir / Favoritos,
+ * permisos resueltos en servidor y preferencias en `user_metadata`). Así no
+ * conviven dos comportamientos distintos.
+ */
+export function QuickActionsWidget({
+  accionesRapidas,
+}: {
+  accionesRapidas?: Omit<AccionesRapidasMenuProps, "variant">;
+}) {
+  // Sin acciones ni favoritos disponibles (p. ej. marketing) no se pinta una
+  // tarjeta vacía: el menú devolvería null y la WCard quedaría huérfana.
+  if (!accionesRapidas) return null;
+  if (accionesRapidas.acciones.length === 0 && accionesRapidas.favoritos.length === 0) return null;
   return (
     <WCard>
-      <div className="studio-eyebrow" style={{ marginBottom: 12 }}>
-        ACCIONES RÁPIDAS
-      </div>
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
-        {items.map((a) => (
-          // SDD-0603 · tramo 5a: se oprime, así que lleva contorno de tinta
-          // (secundario). El color lo pone la clase, también al invertirse.
-          <Link
-            key={a.label}
-            href={a.href}
-            className="studio-btn studio-btn-ghost"
-            style={{
-              flexDirection: "column",
-              alignItems: "flex-start",
-              gap: 6,
-              padding: "12px 14px",
-              textDecoration: "none",
-            }}
-          >
-            <span style={{ display: "inline-flex" }}>
-              {(Icon as Record<string, ((n?: number) => React.ReactNode) | undefined>)[a.icon]?.(16)}
-            </span>
-            <span style={{ font: "700 12.5px/1.2 var(--f-sans)" }}>{a.label}</span>
-          </Link>
-        ))}
-      </div>
+      <AccionesRapidasMenu variant="panel" {...accionesRapidas} />
     </WCard>
   );
 }
