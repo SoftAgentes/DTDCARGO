@@ -20,6 +20,8 @@ import {
   type SeguimientoEstimado,
 } from "@/lib/portal/seguimiento-estimado";
 import type { PortalNotificationHistoryItem } from "@/lib/studio/notifications/notification-history-queries";
+import type { PrecioPortal } from "@/lib/portal/precio-estimado";
+import { PortalPrecioEstimado } from "../../../../_components/PortalPrecioEstimado";
 import { StatusBadge } from "../../../../_components/StatusBadge";
 import { PortalDocsCard } from "../../../../_components/PortalDocsCard";
 import { PortalNotificationHistory } from "../../../../_components/PortalNotificationHistory";
@@ -48,10 +50,16 @@ export function PortalShipmentDetailNorte({
   hiddenStatuses,
   notificationHistory,
   pendingAcceptance,
+  precio,
 }: {
   shipment: PortalShipmentDetail;
   documents: DocsProps["documents"];
   signedUrls: DocsProps["signedUrls"];
+  /**
+   * SDD-0734 · Precio estimado del envío (o facturado / pendiente de medida).
+   * null/undefined = no se muestra (datos no disponibles o fuera de alcance).
+   */
+  precio?: PrecioPortal | null;
   /** Fecha real (ISO) por status del stepper (SDD-0132). Opcional. */
   stepDates?: Partial<Record<ShipmentStatus, string>>;
   /**
@@ -225,6 +233,12 @@ export function PortalShipmentDetailNorte({
               />
             ) : null}
           </dl>
+
+          {precio && precio.estado !== "sin_precio" ? (
+            <div className="mt-6">
+              <PortalPrecioEstimado precio={precio} />
+            </div>
+          ) : null}
 
           <div className="mt-8 pt-6 border-t border-grey-200">
             <p className="text-[13.5px] text-grey-700 leading-[1.55]">
