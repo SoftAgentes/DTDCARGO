@@ -37,7 +37,7 @@ import { fmtNumero } from "@/lib/shared/cifras";
 import Link from "next/link";
 import { useId, useRef, useState } from "react";
 import { fmtUsd } from "@/lib/money";
-import { claveMarkbox, type FacturadoExc0674 } from "@/lib/studio/exc0674";
+import { claveMarkbox, esMarkboxComodin, type FacturadoExc0674 } from "@/lib/studio/exc0674";
 import type { InvoiceLine } from "@/lib/studio/invoice-types";
 import type { GrupoContenedor, ClienteDeContenedor } from "@/lib/studio/embarques-contenedores";
 import { Badge } from "@/app/studio/_components/ui/Badge";
@@ -134,8 +134,11 @@ export function FacturarContenedor({
   acciones?: AccionesFacturar;
 }) {
   const consolidationId = grupo.contenedor?.id ?? "";
-  // El contenedor entero, sin la pestaña ni la búsqueda.
-  const clientes = grupo.completo.clientes.filter((c) => !!c.clientMarkbox);
+  // SDD-0731 · El contenedor entero, sin la pestaña ni la búsqueda. El comodín DTD-0000 no es un
+  // cliente real: se excluye de la lista de pendientes, de «Facturar todo» y de cualquier emisión.
+  const clientes = grupo.completo.clientes.filter(
+    (c) => !!c.clientMarkbox && !esMarkboxComodin(c.clientMarkbox),
+  );
   const [flujo, setFlujo] = useState<Flujo | null>(null);
   /** SDD-0718 · lo leído o guardado en esta sesión, por Shipping Mark. */
   const [detalles, setDetalles] = useState<Record<string, PreordenParaFacturar>>({});

@@ -40,6 +40,15 @@ function textos(nodo: ReactNode): string[] {
   return [];
 }
 
+function nodos(nodo: ReactNode): Array<{ type: unknown; props: Record<string, unknown> }> {
+  if (Array.isArray(nodo)) return nodo.flatMap(nodos);
+  if (!isValidElement<{ children?: ReactNode }>(nodo)) return [];
+  return [
+    nodo as unknown as { type: unknown; props: Record<string, unknown> },
+    ...nodos(nodo.props.children),
+  ];
+}
+
 function mkFactura(over: Partial<FacturaPdfInput> = {}): FacturaPdfInput {
   return {
     code: "F-2026-0001",
@@ -220,24 +229,24 @@ describe("FacturaDocument de una anulada (SDD-0556)", () => {
   it("dice que está anulada y no imprime «Saldo pendiente»", () => {
     expect(facturaAnulada({ status: "anulada" })).toBe(true);
     const t = textos(FacturaDocument({ invoice: mkFactura({ status: "anulada", paid: 720 }) }));
-    expect(t).toContain("Factura anulada: no hay saldo por pagar.");
+    expect(t).toContain("Nota de entrega anulada: no hay saldo por pagar.");
     expect(t).not.toContain("Saldo pendiente");
     // Lo abonado no se esconde: el papel que llega al contador dice qué hacer.
     expect(t.join("")).toContain(
-      "Lo abonado (USD 720,00) no se descuenta de tu saldo pendiente: escríbele a tu asesor para aplicarlo a otra factura o pedir su devolución.",
+      "Lo abonado (USD 720,00) no se descuenta de tu saldo pendiente: escríbele a tu asesor para aplicarlo a otra nota de entrega o pedir su devolución.",
     );
   });
 
   it("una anulada sin abono solo dice que no hay saldo", () => {
     const t = textos(FacturaDocument({ invoice: mkFactura({ status: "anulada", paid: 0 }) }));
-    expect(t).toContain("Factura anulada: no hay saldo por pagar.");
+    expect(t).toContain("Nota de entrega anulada: no hay saldo por pagar.");
     expect(t.join("")).not.toContain("Lo abonado");
   });
 
   it("una vigente con saldo no lleva el aviso y sí su «Saldo pendiente»", () => {
     expect(facturaAnulada({ status: "emitida" })).toBe(false);
     const t = textos(FacturaDocument({ invoice: mkFactura({ paid: 720 }) }));
-    expect(t).not.toContain("Factura anulada: no hay saldo por pagar.");
+    expect(t).not.toContain("Nota de entrega anulada: no hay saldo por pagar.");
     expect(t).toContain("Saldo pendiente");
   });
 
@@ -263,22 +272,20 @@ describe("FacturaDocument de una anulada (SDD-0556)", () => {
   });
 });
 
-/** Los renglones de cabecera que el documento le pasa al membrete. */
-function lineasDeMembrete(nodo: ReactNode): string[] {
-  if (Array.isArray(nodo)) return nodo.flatMap(lineasDeMembrete);
-  if (!isValidElement<{ children?: ReactNode; metaLines?: string[] }>(nodo)) return [];
-  return [...(nodo.props.metaLines ?? []), ...lineasDeMembrete(nodo.props.children)];
+/** Los textos planos de la cabecera del documento. */
+function lineasDeCabecera(documento: ReactNode): string[] {
+  return textos(documento);
 }
 
 describe("SDD-0687 §18 · cifras del papel de la factura", () => {
   it("la tasa aplicada sale con 4 decimales y coma: «36,5000», no «36.5»", () => {
-    const lineas = lineasDeMembrete(FacturaDocument({ invoice: mkFactura({ fxRate: 36.5 }) }));
+    const lineas = lineasDeCabecera(FacturaDocument({ invoice: mkFactura({ fxRate: 36.5 }) }));
     expect(lineas).toContain("Tasa aplicada: 36,5000");
     expect(lineas.join(" ")).not.toContain("36.5");
   });
 
   it("sin tasa no imprime el renglón", () => {
-    const lineas = lineasDeMembrete(FacturaDocument({ invoice: mkFactura({ fxRate: null }) }));
+    const lineas = lineasDeCabecera(FacturaDocument({ invoice: mkFactura({ fxRate: null }) }));
     expect(lineas.join(" ")).not.toContain("Tasa aplicada");
   });
 
@@ -372,6 +379,71 @@ describe("lineasDeEmisor · la identidad fiscal del emisor (SDD-0297)", () => {
   });
 });
 
+describe("SDD-0728 · nota de entrega", () => {
+  it("muestra el logo oficial arriba y no imprime RIF, razón social ni datos fiscales del cliente", () => {
+    const emisor: FacturaPdfEmisor = {
+      tradeName: "DTD Cargo",
+      legalName: "INVERSIONES DTD SERVICES, C.A",
+      rif: "J-50648869-8",
+      email: "hola@dtdcargo.com",
+      phone: "",
+      website: "",
+      cuentas: [],
+    };
+    const doc = FacturaDocument({
+      invoice: mkFactura({
+        clientRif: "J-99999999-9",
+        clientDocKind: "empresa",
+        clientFiscalAddress: "Av. Fiscal 123",
+      }),
+      emisor,
+    });
+    const todos = textos(doc).join(" ");
+    expect(todos).toContain("Nota de entrega");
+    expect(todos).not.toContain("Factura");
+    expect(todos).not.toContain("INVERSIONES DTD SERVICES");
+    expect(todos).not.toContain("J-50648869-8");
+    expect(todos).not.toContain("J-99999999-9");
+    expect(todos).not.toContain("Av. Fiscal 123");
+    const img = nodos(doc).find((n) =>
+      String(n.type).includes("Image") || "src" in n.props,
+    );
+    expect(String(img?.props.src)).toContain("dtdcargo-isologo-primary.png");
+  });
+
+  it("conserva inmutable el código histórico F-AAAA-NNNN (no lo reenumera a NT)", () => {
+    const t = textos(FacturaDocument({ invoice: mkFactura({ code: "F-2026-0016" }) }));
+    expect(t).toContain("F-2026-0016");
+    expect(t.join(" ")).not.toContain("NT-0016");
+  });
+
+  it("muestra el código nuevo NT tal cual y no confunde dos años con el mismo número", () => {
+    const nuevo = textos(FacturaDocument({ invoice: mkFactura({ code: "NT-0017" }) }));
+    expect(nuevo).toContain("NT-0017");
+    const a = textos(FacturaDocument({ invoice: mkFactura({ code: "F-2025-0007" }) }));
+    const b = textos(FacturaDocument({ invoice: mkFactura({ code: "F-2026-0007" }) }));
+    expect(a).toContain("F-2025-0007");
+    expect(b).toContain("F-2026-0007");
+    expect(a.join(" ")).not.toContain("F-2026-0007");
+  });
+
+  it("muestra el Shipping Mark de la caja, el que debería usar y el historial sin repetir la caja", () => {
+    const t = textos(
+      FacturaDocument({
+        invoice: mkFactura({
+          clientMarkbox: "DTD-8221",
+          clientMarkboxActual: "DTD-9001",
+          clientMarkboxHistorial: ["DTD-8221", "DTD-9001", "DTD-8000"],
+        }),
+      }),
+    );
+    expect(t).toContain("DTD-8221");
+    expect(t).toContain("Debería usar: DTD-9001");
+    expect(t).toContain("Historial: DTD-9001 · DTD-8000");
+    expect(t.join(" ")).not.toContain("Historial: DTD-8221");
+  });
+});
+
 describe("SDD-0687 §24 · el papel de una factura VES, en dólares con la tasa", () => {
   // 3.650 Bs a 36,5 = USD 100; IVA 16 % = 584 Bs = USD 16; total 4.234 Bs =
   // USD 116; abonado 2.117 Bs = USD 58; saldo 2.117 Bs = USD 58.
@@ -417,7 +489,7 @@ describe("SDD-0687 §24 · el papel de una factura VES, en dólares con la tasa"
   it("el pie dice que los montos están en USD con la tasa de la factura y la regla del redondeo", () => {
     const pie = textos(FacturaDocument({ invoice: ves })).join("");
     expect(pie).toContain(
-      "Los montos se expresan en USD, convertidos con la tasa de esta factura (emitida en VES). Las cifras en USD se redondean por renglón; prevalece el total.",
+      "Los montos se expresan en USD, convertidos con la tasa de esta nota de entrega (emitida en VES). Las cifras en USD se redondean por renglón; prevalece el total.",
     );
     expect(pie).not.toContain("Los montos se expresan en VES.");
   });
@@ -467,7 +539,7 @@ describe("SDD-0687 §24 · el papel de una factura VES, en dólares con la tasa"
     expect(t).toContain("USD 100,00");
     expect(t).not.toContain("CNY 720,00");
     expect(t).toContain("Referencia: total ¥720,00 a tasa 7,2000 ¥/USD (manual, 02/08/2026)");
-    expect(t.join("")).toContain("convertidos con la tasa de esta factura (emitida en CNY)");
+    expect(t.join("")).toContain("convertidos con la tasa de esta nota de entrega (emitida en CNY)");
   });
 
   it("anulada en VES: lo abonado sale en USD con la tasa, no en Bs", () => {
@@ -487,7 +559,7 @@ describe("SDD-0687 §24 · el papel de una factura VES, en dólares con la tasa"
     });
     const t = textos(FacturaDocument({ invoice: d }));
     expect(t).toContain(
-      "Nota de control: la suma de las líneas (Bs. 3.650,10) no coincide con la base de la factura (Bs. 3.650,00); diferencia Bs. 0,10. Prevalece el total emitido.",
+      "Nota de control: la suma de las líneas (Bs. 3.650,10) no coincide con la base de la nota de entrega (Bs. 3.650,00); diferencia Bs. 0,10. Prevalece el total emitido.",
     );
     expect(t.join(" ")).not.toMatch(/\(USD 100,00\) no coincide/);
   });
@@ -496,7 +568,7 @@ describe("SDD-0687 §24 · el papel de una factura VES, en dólares con la tasa"
     const d = mkFactura({ base: 2720, total: 2720, lines: [{ desc: "Flete", qty: 1, unitPrice: 2700 }] });
     const t = textos(FacturaDocument({ invoice: d }));
     expect(t).toContain(
-      "Nota de control: la suma de las líneas (USD 2.700,00) no coincide con la base de la factura. Prevalece el total emitido.",
+      "Nota de control: la suma de las líneas (USD 2.700,00) no coincide con la base de la nota de entrega. Prevalece el total emitido.",
     );
   });
 
@@ -514,7 +586,7 @@ describe("SDD-0687 §24 · el papel de una factura VES, en dólares con la tasa"
     expect(t).toContain("Referencia: total Bs. 5.220,00 · Sin tasa");
     expect(t.join(" ")).not.toMatch(/USD 5\.220|\$5\.220/);
     expect(t.join("")).toContain(
-      "Factura emitida en VES sin tasa de cambio registrada: los montos se expresan en VES.",
+      "Nota de entrega emitida en VES sin tasa de cambio registrada: los montos se expresan en VES.",
     );
   });
 
@@ -524,7 +596,7 @@ describe("SDD-0687 §24 · el papel de una factura VES, en dólares con la tasa"
     expect(t).toContain("USD 80,00");
     expect(t.join(" ")).not.toContain("USDT 80,00");
     expect(t.some((x) => x.startsWith("Referencia:"))).toBe(false);
-    expect(t.join("")).toContain("Los montos se expresan en USD (factura emitida en USDT, 1:1).");
+    expect(t.join("")).toContain("Los montos se expresan en USD (nota de entrega emitida en USDT, 1:1).");
   });
 
   it("USD queda igual que antes y sin línea de referencia", () => {

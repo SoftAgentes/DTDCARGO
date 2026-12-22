@@ -263,7 +263,11 @@ describe("AsignarClienteDialog: frenos del guardado", () => {
     );
     soltar(resultado("preview"));
     await within(dialogo).findByText(/Se pasa de DTD-0000 a DTD-1001/);
-    expect(within(dialogo).getByRole("button", { name: "Guardar" })).toBeEnabled();
+    // Misma espera determinista del caso de doble clic: la vista previa puede
+    // pintarse un tick antes de que React apague la transición `cargando`.
+    await waitFor(() =>
+      expect(within(dialogo).getByRole("button", { name: "Guardar" })).toBeEnabled(),
+    );
   });
 
   it("dos clics seguidos guardan una sola vez; ni el fondo ni Escape cierran mientras guarda", async () => {
@@ -284,6 +288,12 @@ describe("AsignarClienteDialog: frenos del guardado", () => {
     await within(dialogo).findByText(/Se pasa de DTD-0000 a DTD-1001/);
     const guardar = within(dialogo).getByRole("button", { name: "Guardar" });
     const siguiente = within(dialogo).getByRole("button", { name: "Guardar y siguiente" });
+    // Espera determinista: React 19 puede pintar la vista previa un tick antes
+    // de apagar la transición `cargando`; mientras tanto los botones siguen
+    // deshabilitados y un `.click()` crudo se ignora (flake del CI). Se espera
+    // a que el freno de la vista previa suelte antes de probar el del ref.
+    await waitFor(() => expect(guardar).toBeEnabled());
+    expect(siguiente).toBeEnabled();
     // Mismo tick: el estado todavía no se pintó; el freno es el ref.
     guardar.click();
     siguiente.click();

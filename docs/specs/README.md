@@ -34,7 +34,7 @@ feat(DTD-0001): scaffold inicial Next.js + branding
 ```
 
 <!-- AUTO-INDEX:START (generado por scripts/build-docs-index.mjs · no editar a mano) -->
-### Índice de specs (generado · 709 specs)
+### Índice de specs (generado · 713 specs)
 
 | # | Spec | Estado | Conf. |
 |---|---|---|---|
@@ -746,7 +746,11 @@ feat(DTD-0001): scaffold inicial Next.js + branding
 | 0725 | Crear un cliente nuevo desde «Asignar cliente» | in-progress | interno |
 | 0726 | Precio editable por carga al facturar | in-progress | interno |
 | 0727 | Catálogo de productos y servicios completo en Inventario (mod… | draft | interno |
+| 0728 | Nota de entrega: numeración NT sin año, PDF rediseñado e hist… | in-progress | interno |
+| 0729 | Embarques: precio público estimado cuando no hay factura ni p… | in-progress | interno |
+| 0730 | Tracking completo del contenedor en el Portal | in-progress | interno |
+| 0731 | Blindar la facturación del contenedor: excluir DTD-0000 y evi… | in-progress | interno |
 | 0732 | Regla única de sobrepeso: 1.000 kg por CBM incluidos y $2 por… | in-progress | interno |
 
-> **Huecos en el correlativo:** 0022, 0023, 0027, 0028, 0037, 0112, 0190, 0301, 0435, 0445, 0446, 0447, 0483, 0575, 0578, 0670, 0691, 0692, 0717, 0728, 0729, 0730, 0731 — código sin spec o renumerado, auditar caso por caso.
+> **Huecos en el correlativo:** 0022, 0023, 0027, 0028, 0037, 0112, 0190, 0301, 0435, 0445, 0446, 0447, 0483, 0575, 0578, 0670, 0691, 0692, 0717 — código sin spec o renumerado, auditar caso por caso.
 <!-- AUTO-INDEX:END -->

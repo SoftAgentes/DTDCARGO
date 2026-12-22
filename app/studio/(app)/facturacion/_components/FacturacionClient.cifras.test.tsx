@@ -128,3 +128,31 @@ describe("SDD-0687 · cifras de Facturación", () => {
     expect(screen.getByText("Requiere cobro")).toBeInTheDocument();
   });
 });
+
+describe("SDD-0728 · códigos visibles inmutables en el listado", () => {
+  it("muestra el F-2026-0016 histórico y el NT-0017 nuevo tal cual, aunque cambie la config", () => {
+    vista(
+      [
+        factura({ id: "inv-vieja", invoice_code: "F-2026-0016" }),
+        factura({ id: "inv-nueva", invoice_code: "NT-0017" }),
+      ],
+      { billedYtd: 0, outstanding: 0, overdue: 0, sinTasa: SIN_TASA },
+    );
+    // El listado no deriva el histórico al prefijo/relleno vigente.
+    expect(screen.getByRole("link", { name: /F-2026-0016/ })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /NT-0017/ })).toBeInTheDocument();
+    expect(screen.queryByText("NT-0016")).toBeNull();
+  });
+
+  it("dos años con el mismo número se listan distintos", () => {
+    vista(
+      [
+        factura({ id: "inv-2025", invoice_code: "F-2025-0007" }),
+        factura({ id: "inv-2026", invoice_code: "F-2026-0007" }),
+      ],
+      { billedYtd: 0, outstanding: 0, overdue: 0, sinTasa: SIN_TASA },
+    );
+    expect(screen.getByRole("link", { name: /F-2025-0007/ })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /F-2026-0007/ })).toBeInTheDocument();
+  });
+});

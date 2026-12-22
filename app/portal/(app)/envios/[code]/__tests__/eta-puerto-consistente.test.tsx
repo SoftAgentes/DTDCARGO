@@ -12,6 +12,10 @@ const h = vi.hoisted(() => ({
   live: null as unknown,
   status: "in_transit",
   plan: null as unknown,
+  stepDates: {
+    shipped: "2026-11-01T12:00:00Z",
+    in_transit: "2026-11-02T12:00:00Z",
+  } as Record<string, string>,
 }));
 
 vi.mock("next/navigation", () => ({
@@ -42,10 +46,7 @@ vi.mock("@/lib/studio/notifications/portal-visibility-queries", () => ({
 }));
 vi.mock("@/lib/portal/shipment-events-queries", () => ({
   listMyShipmentEvents: async () => [],
-  stepDatesFromEvents: () => ({
-    shipped: "2026-11-01T12:00:00Z",
-    in_transit: "2026-11-02T12:00:00Z",
-  }),
+  stepDatesFromEvents: () => h.stepDates,
 }));
 vi.mock("@/lib/studio/notifications/notification-history-queries", () => ({
   listShipmentNotificationHistory: async () => [],
@@ -115,7 +116,7 @@ async function montar() {
   const { container } = render(
     await PortalShipmentDetailPage({ params: Promise.resolve({ code: "ENV-0001" }) }),
   );
-  const nota = screen.getByTestId("seguimiento-estimado-nota").textContent ?? "";
+  const nota = screen.queryByTestId("seguimiento-estimado-nota")?.textContent ?? "";
   return { nota, html: container.innerHTML };
 }
 
@@ -124,6 +125,10 @@ beforeEach(() => {
   h.live = null;
   h.status = "in_transit";
   h.plan = null;
+  h.stepDates = {
+    shipped: "2026-11-01T12:00:00Z",
+    in_transit: "2026-11-02T12:00:00Z",
+  };
 });
 afterEach(cleanup);
 
@@ -169,6 +174,41 @@ describe("SDD-0627 · una sola llegada a puerto", () => {
     expect(nota).toMatch(/25 dic/);
     expect(html).not.toContain("TEST1234567");
     expect(html).not.toContain("BUQUE DE PRUEBA");
+  });
+
+  it("SDD-0730 · plan publicado antes del zarpe: muestra las fechas estimadas desde recepción en China", async () => {
+    h.status = "in_warehouse";
+    h.stepDates = {};
+    h.plan = {
+      departureDate: "2099-12-01",
+      transitDays: 24,
+      arrivalDate: "2099-12-25",
+      customsDays: 10,
+      warehouseDays: 2,
+      deliveryDays: 2,
+      published: true,
+      updatedAt: null,
+    };
+    const { html } = await montar();
+    expect(screen.getByTestId("seguimiento-estimado-nota").textContent).toMatch(
+      /según la planificación de tu carga/,
+    );
+    for (const etapa of ["shipped", "in_transit", "in_customs", "arrived_destination", "delivered"]) {
+      expect(screen.getByTestId(`stepper-estimado-${etapa}`).textContent).toMatch(/^Est\. /);
+    }
+    expect(screen.queryByTestId("stepper-estimado-in_warehouse")).toBeNull();
+    expect(screen.queryByTestId("stepper-estimado-consolidating")).toBeNull();
+    expect(html).not.toContain("TEST1234567");
+    expect(html).not.toContain("DTD-CONSOL-0001");
+  });
+
+  it("SDD-0730 · sin plan publicado, antes del zarpe no se inventan fechas", async () => {
+    h.status = "in_warehouse";
+    h.stepDates = {};
+    h.plan = null;
+    await montar();
+    expect(screen.queryByTestId("seguimiento-estimado-nota")).toBeNull();
+    expect(screen.queryAllByText(/^Est\. /)).toEqual([]);
   });
 
   it("ETA ya pasada: la nota dice por confirmar", async () => {

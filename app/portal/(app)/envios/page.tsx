@@ -23,7 +23,16 @@ import {
 import { buildAlertItems } from "@/lib/portal/alertas";
 import { prealertasConPackingList } from "@/lib/portal/packing-list-queries";
 import { getConsolidationsForShipments } from "@/lib/portal/consolidation-queries";
-import { groupTrackByContainer, type TrackItem } from "@/lib/portal/seguimiento";
+import {
+  listMyShipmentEvents,
+  stepDatesFromEvents,
+} from "@/lib/portal/shipment-events-queries";
+import {
+  applyPlanEtaToGroups,
+  groupTrackByContainer,
+  type TrackItem,
+} from "@/lib/portal/seguimiento";
+import { planPortEtaByShipment } from "@/lib/portal/seguimiento-plan";
 import { EnviosHubTabs } from "../../_components/PortalHubTabs";
 import {
   PortalAlertasHub,
@@ -113,18 +122,19 @@ export default async function PortalShipmentsPage() {
   );
 
   // Slice C — envíos en camino (Seguimiento total): progreso derivado del status.
-  const track: TrackItem[] = shipments
-    .filter((s) => s.status !== "draft" && isActiveShipmentStatus(s.status))
-    .map((s) => ({
-      id: s.id,
-      code: s.code,
-      progress: computeProgress(s.status),
-      statusLabel: STATUS_LABELS[s.status as ShipmentStatus] ?? s.status,
-      route:
-        s.origin || s.destination
-          ? `${cityOf(s.origin) ?? "—"} → ${cityOf(s.destination) ?? "—"}`
-          : null,
-    }));
+  const trackable = shipments.filter(
+    (s) => s.status !== "draft" && isActiveShipmentStatus(s.status),
+  );
+  const track: TrackItem[] = trackable.map((s) => ({
+    id: s.id,
+    code: s.code,
+    progress: computeProgress(s.status),
+    statusLabel: STATUS_LABELS[s.status as ShipmentStatus] ?? s.status,
+    route:
+      s.origin || s.destination
+        ? `${cityOf(s.origin) ?? "—"} → ${cityOf(s.destination) ?? "—"}`
+        : null,
+  }));
 
   // SDD-0170 — "Seguimiento total" agrupado por CONTENEDOR (decisión del Norte:
   // varias compras consolidadas se muestran como UN solo seguimiento). Los ids
@@ -135,7 +145,33 @@ export default async function PortalShipmentsPage() {
     createAdminClient(),
     track.map((t) => t.id),
   ).catch(() => ({}));
-  const trackGroups = groupTrackByContainer(track, consolidations);
+  // SDD-0730 · si el contenedor tiene un plan manual publicado, su llegada
+  // estimada a puerto manda sobre la ETA del zarpe en el seguimiento agrupado.
+  // Se reutiliza la misma fuente que la portada y el detalle: mismo status
+  // crudo (antes de ocultar hitos) y mismos hitos reales (`shipment_events`).
+  const rawById = new Map(rawShipments.map((s) => [s.id, s]));
+  const stepDatesByShipment = Object.fromEntries(
+    await Promise.all(
+      trackable.map(async (s) => {
+        const events = await listMyShipmentEvents(supabase, s.id).catch(() => []);
+        return [s.id, stepDatesFromEvents(events)] as const;
+      }),
+    ),
+  );
+  const planEtas = await planPortEtaByShipment(
+    createAdminClient(),
+    trackable.map((s) => ({
+      id: s.id,
+      status: (rawById.get(s.id)?.status ?? s.status) as ShipmentStatus,
+      service: s.service,
+      stepDates: stepDatesByShipment[s.id] ?? {},
+    })),
+    new Date().toISOString(),
+  ).catch(() => ({}));
+  const trackGroups = applyPlanEtaToGroups(
+    groupTrackByContainer(track, consolidations),
+    planEtas,
+  );
 
   // Banner del próximo consolidado (cut-off). Admin client scopeado por el tenant
   // del principal (el cliente no tiene RLS sobre `sailings`); best-effort → null

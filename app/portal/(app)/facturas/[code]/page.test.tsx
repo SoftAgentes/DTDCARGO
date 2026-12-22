@@ -143,6 +143,21 @@ function detalle(over: Record<string, unknown> = {}) {
   };
 }
 
+describe("/portal/facturas/[code] · código visible inmutable (SDD-0728)", () => {
+  it("muestra el código guardado tal cual: NT-0017 nuevo y F-2026-0016 histórico", async () => {
+    h.cliente = CLIENTE;
+    h.factura = detalle({ code: "NT-0017" });
+    await abrir("NT-0017");
+    expect(screen.getAllByText("NT-0017").length).toBeGreaterThanOrEqual(1);
+
+    cleanup();
+    h.factura = detalle({ code: "F-2026-0016" });
+    await abrir("F-2026-0016");
+    expect(screen.getAllByText("F-2026-0016").length).toBeGreaterThanOrEqual(1);
+    expect(screen.queryByText("NT-0016")).toBeNull();
+  });
+});
+
 describe("/portal/facturas/[code] de una factura anulada (SDD-0556)", () => {
   it("una anulada con abono no muestra «Saldo pendiente» y dice que no hay nada que pagar", async () => {
     // Antes: «Saldo pendiente USD 700,00» resaltado en una factura anulada.

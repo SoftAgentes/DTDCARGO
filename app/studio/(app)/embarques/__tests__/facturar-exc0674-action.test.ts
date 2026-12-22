@@ -16,7 +16,35 @@ const estado = vi.hoisted(() => ({
   denegado: null as string | null,
   /** SDD-0718 · write_version de cada factura, para la comprobación previa a emitir. */
   versiones: {} as Record<string, number>,
+  /** SDD-0731 · Shipping Mark de cada factura, para la guarda del comodín. */
+  markboxes: {} as Record<string, string>,
+  /** SDD-0731 · desvío del embarque de una factura; por defecto `env-<últimos 2 del id>`. */
+  invoiceShipments: {} as Record<string, string | null>,
+  /** SDD-0731 · markbox por id de embarque; si no está, el de la factura o DTD-T001. */
+  shipmentMarkboxes: {} as Record<string, string | null>,
+  /** SDD-0731 · si viene definido, reemplaza a los embarques generados (vacío = ninguno). */
+  shipments: undefined as Record<string, Record<string, unknown>> | undefined,
+  clients: [] as Record<string, unknown>[],
+  aliados: [] as Record<string, unknown>[],
 }));
+
+type Filtro = { col: string; op: string; value: unknown };
+function filtra(rows: Record<string, unknown>[], filters: Filtro[]): Record<string, unknown>[] {
+  return rows.filter((row) =>
+    filters.every((f) => {
+      const val = row[f.col];
+      if (f.op === "eq") return val === f.value;
+      if (f.op === "is") return (val ?? null) === f.value;
+      if (f.op === "neq") return val !== f.value;
+      if (f.op === "in") return Array.isArray(f.value) && f.value.includes(val);
+      if (f.op === "ilike") {
+        const pat = String(f.value).replace(/[.+^${}()|[\]\\]/g, "\\$&").replace(/%/g, ".*").replace(/_/g, ".");
+        return typeof val === "string" && new RegExp(`^${pat}$`, "i").test(val);
+      }
+      return true;
+    }),
+  );
+}
 
 vi.mock("next/cache", () => ({ revalidatePath: () => undefined }));
 vi.mock("@/lib/db/server", () => ({
@@ -25,17 +53,80 @@ vi.mock("@/lib/db/server", () => ({
       estado.llamadas.push({ fn, args });
       return estado.respuesta;
     },
-    from: (tabla: string) => ({
-      select: () => ({
-        in: async (_col: string, ids: string[]) => {
-          estado.llamadas.push({ fn: `select:${tabla}`, args: { ids } });
+    from: (tabla: string) => {
+      const filters: Filtro[] = [];
+      const reply = () => {
+        const idsDe = (col: string) => {
+          const f = filters.find((x) => x.col === col && x.op === "in");
+          return f && Array.isArray(f.value) ? (f.value as string[]) : [];
+        };
+        if (tabla === "invoices") {
+          const ids = idsDe("id");
+          estado.llamadas.push({ fn: "select:invoices", args: { ids } });
           return {
-            data: ids.filter((id) => id in estado.versiones).map((id) => ({ id, write_version: estado.versiones[id] })),
+            data: ids.map((id) => ({
+              id,
+              write_version: estado.versiones[id],
+              client_markbox: estado.markboxes[id] ?? "DTD-T001",
+              shipment_id:
+                id in estado.invoiceShipments ? estado.invoiceShipments[id] : `env-${id.slice(-2)}`,
+            })),
             error: null,
           };
+        }
+        if (tabla === "shipments") {
+          const ids = idsDe("id");
+          estado.llamadas.push({ fn: "select:shipments", args: { ids } });
+          const rows = estado.shipments
+            ? ids.map((id) => estado.shipments![id]).filter(Boolean)
+            : ids.map((id) => ({
+                id,
+                tenant_id: estado.tenantId,
+                client_markbox: estado.shipmentMarkboxes[id] ?? "DTD-T001",
+                deleted_at: null,
+              }));
+          return { data: filtra(rows, filters), error: null };
+        }
+        if (tabla === "clients") {
+          estado.llamadas.push({ fn: "select:clients", args: {} });
+          return { data: filtra(estado.clients, filters), error: null };
+        }
+        if (tabla === "aliados") {
+          estado.llamadas.push({ fn: "select:aliados", args: {} });
+          return { data: filtra(estado.aliados, filters), error: null };
+        }
+        throw new Error("tabla inesperada " + tabla);
+      };
+      const q = {
+        select: () => q,
+        eq: (col: string, value: unknown) => {
+          filters.push({ col, op: "eq", value });
+          return q;
         },
-      }),
-    }),
+        is: (col: string, value: unknown) => {
+          filters.push({ col, op: "is", value });
+          return q;
+        },
+        neq: (col: string, value: unknown) => {
+          filters.push({ col, op: "neq", value });
+          return q;
+        },
+        in: (col: string, value: unknown[]) => {
+          filters.push({ col, op: "in", value });
+          return q;
+        },
+        ilike: (col: string, value: unknown) => {
+          filters.push({ col, op: "ilike", value });
+          return q;
+        },
+        maybeSingle: async () => {
+          const r = reply();
+          return { data: Array.isArray(r.data) ? r.data[0] ?? null : r.data, error: r.error };
+        },
+        then: (fn: (v: ReturnType<typeof reply>) => unknown) => Promise.resolve(reply()).then(fn),
+      };
+      return q;
+    },
   }),
 }));
 vi.mock("@/lib/db/admin", () => ({ createAdminClient: () => ({}) }));
@@ -60,6 +151,12 @@ beforeEach(() => {
   estado.correos = [];
   estado.denegado = null;
   estado.versiones = {};
+  estado.markboxes = {};
+  estado.invoiceShipments = {};
+  estado.shipmentMarkboxes = {};
+  estado.shipments = undefined;
+  estado.clients = [];
+  estado.aliados = [];
   estado.respuesta = {
     data: {
       version: 1,
@@ -182,6 +279,24 @@ describe("facturarExc0674Action", () => {
     expect(r).toEqual({ ok: false, error: expect.stringContaining("ya está facturado") });
     expect(estado.correos).toEqual([]);
   });
+
+  it("SDD-0731: el comodín DTD-0000 no se factura con monto y no llama a la RPC", async () => {
+    for (const mb of ["DTD-0000", " dtd-0000 "]) {
+      const r = await facturarExc0674Action(C64, [{ clientMarkbox: mb, total: "116" }], "Confirmado");
+      expect(r).toEqual({ ok: false, error: expect.stringContaining("DTD-0000") });
+    }
+    expect(estado.llamadas).toEqual([]);
+  });
+
+  it("SDD-0731: si la lista mezcla DTD-0000 con un cliente real, no llama a la RPC", async () => {
+    const r = await facturarExc0674Action(
+      C64,
+      [{ clientMarkbox: "DTD-T001", total: "116" }, { clientMarkbox: "DTD-0000", total: "50" }],
+      "Confirmado",
+    );
+    expect(r.ok).toBe(false);
+    expect(estado.llamadas).toEqual([]);
+  });
 });
 
 describe("emitirPreordenesExc0674Action (SDD-0690)", () => {
@@ -210,6 +325,8 @@ describe("emitirPreordenesExc0674Action (SDD-0690)", () => {
   it("emite por id, sin montos, y avisa por correo cada factura", async () => {
     const r = await emitirPreordenesExc0674Action(C64, [P1, P2], "Confirmado");
     expect(estado.llamadas).toEqual([
+      { fn: "select:invoices", args: { ids: [P1, P2] } },
+      { fn: "select:shipments", args: { ids: ["env-a1", "env-a2"] } },
       {
         fn: "exc0674_emitir_borradores",
         args: { p_consolidation_id: C64, p_invoice_ids: [P1, P2], p_confirmacion: "Confirmado" },
@@ -217,6 +334,56 @@ describe("emitirPreordenesExc0674Action (SDD-0690)", () => {
     ]);
     expect(r).toEqual({ ok: true, facturas: [{ clientMarkbox: "DTD-T001", invoiceCode: "F-TEST-1", totalUsd: 1234.56 }] });
     expect(estado.correos).toHaveLength(1);
+  });
+
+  it("SDD-0731: si el embarque de la pre-orden está en DTD-0000, no se emite", async () => {
+    estado.shipmentMarkboxes = { "env-a1": "DTD-0000" };
+    const r = await emitirPreordenesExc0674Action(C64, [P1], "Confirmado");
+    expect(r).toEqual({ ok: false, error: expect.stringContaining("DTD-0000") });
+    expect(estado.llamadas.some((l) => l.fn === "exc0674_emitir_borradores")).toBe(false);
+    expect(estado.correos).toEqual([]);
+  });
+
+  it("SDD-0731: si el markbox de la pre-orden difiere del embarque y no es su aliado raíz, no se emite", async () => {
+    estado.shipmentMarkboxes = { "env-a1": "DTD-T002" };
+    const r = await emitirPreordenesExc0674Action(C64, [P1], "Confirmado");
+    expect(r).toEqual({ ok: false, error: expect.stringContaining("Shipping Mark distinto") });
+    expect(estado.llamadas.some((l) => l.fn === "exc0674_emitir_borradores")).toBe(false);
+    expect(estado.correos).toEqual([]);
+  });
+
+  it("SDD-0731: si la pre-orden es del aliado raíz del cliente del embarque, sí se emite", async () => {
+    estado.markboxes = { [P1]: "AR" };
+    estado.shipmentMarkboxes = { "env-a1": "AR-S-0001" };
+    estado.clients = [
+      { id: "c-cli", tenant_id: "t1", markbox: "AR-S-0001", aliado_id: "a-sub", deleted_at: null },
+      { id: "c-root", tenant_id: "t1", markbox: "AR", aliado_id: null, deleted_at: null },
+    ];
+    estado.aliados = [
+      { id: "a-root", tenant_id: "t1", parent_aliado_id: null, client_id: "c-root" },
+      { id: "a-sub", tenant_id: "t1", parent_aliado_id: "a-root", client_id: "c-root" },
+    ];
+    const r = await emitirPreordenesExc0674Action(C64, [P1], "Confirmado");
+    expect(r.ok).toBe(true);
+    expect(estado.llamadas.some((l) => l.fn === "exc0674_emitir_borradores")).toBe(true);
+  });
+
+  it("SDD-0731: si no se encuentra el embarque de la pre-orden, no se emite", async () => {
+    estado.invoiceShipments = { [P1]: "s-inexistente" };
+    estado.shipments = {};
+    const r = await emitirPreordenesExc0674Action(C64, [P1], "Confirmado");
+    expect(r).toEqual({ ok: false, error: expect.stringContaining("No se pudo comprobar el Shipping Mark del embarque") });
+    expect(estado.llamadas.some((l) => l.fn === "exc0674_emitir_borradores")).toBe(false);
+  });
+
+  it("SDD-0731: una pre-orden del comodín DTD-0000 no se emite (ni sola ni en lote)", async () => {
+    estado.markboxes = { [P1]: "DTD-0000", [P2]: "DTD-T001" };
+    for (const ids of [[P1], [P1, P2]]) {
+      const r = await emitirPreordenesExc0674Action(C64, ids, "Confirmado");
+      expect(r).toEqual({ ok: false, error: expect.stringContaining("DTD-0000") });
+      expect(estado.correos).toEqual([]);
+    }
+    expect(estado.llamadas.some((l) => l.fn === "exc0674_emitir_borradores")).toBe(false);
   });
 
   it("si la base rechaza, no hay correo y el error es legible", async () => {
@@ -230,7 +397,7 @@ describe("emitirPreordenesExc0674Action (SDD-0690)", () => {
     estado.versiones = { [P1]: 4 };
     const r = await emitirPreordenesExc0674Action(C64, [P1], "Confirmado", { [P1]: "4" });
     expect(r.ok).toBe(true);
-    expect(estado.llamadas.map((l) => l.fn)).toEqual(["select:invoices", "exc0674_emitir_borradores"]);
+    expect(estado.llamadas.map((l) => l.fn)).toEqual(["select:invoices", "select:shipments", "exc0674_emitir_borradores"]);
   });
 
   it("SDD-0718: si una pre-orden cambió desde la previsualización, no se emite ninguna", async () => {
