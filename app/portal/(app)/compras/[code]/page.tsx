@@ -27,8 +27,14 @@ import { TRACKING_EN_CONSTRUCCION } from "@/lib/portal/tracking-en-construccion"
 import { listMyPortalAvisos } from "@/lib/portal/portal-avisos-queries";
 import { historialDesdeAviso } from "@/lib/portal/portal-avisos";
 import { PortalNotificationHistory } from "../../../_components/PortalNotificationHistory";
+import { PortalPrecioEstimado } from "../../../_components/PortalPrecioEstimado";
 import { PrealertaStatusBadge } from "../../../_components/PrealertaStatusBadge";
 import { PortalTrackingEnConstruccion } from "../../../_components/PortalTrackingEnConstruccion";
+import {
+  leerPreciosDeCompra,
+  SIN_PRECIO,
+  type ResultadoPreciosCompra,
+} from "@/lib/portal/precio-estimado";
 import { PackingListDelProveedor } from "./_components/PackingListDelProveedor";
 import { DocumentImportEntry } from "@/components/document-import/DocumentImportEntry";
 
@@ -126,6 +132,33 @@ export default async function PortalPurchaseDetailPage({ params }: Props) {
     prealerta.description === PREALERTA_DESCRIPCION_PENDIENTE;
   const cotejo = compararCajas(prealerta.boxes, recepcion.cajasRecibidas);
 
+  // SDD-0734 · Precio estimado (o facturado / pendiente de medida) de cada
+  // recepción en China. Sólo con principal Portal coherente y con recepciones.
+  let precios: ResultadoPreciosCompra = { facturado: [], porRecepcion: {} };
+  if (principal && recepcion.recepciones.length > 0) {
+    try {
+      precios = await leerPreciosDeCompra({
+        admin: createAdminClient(),
+        scope: {
+          tenantId: principal.tenantId,
+          clientId: principal.client.id,
+          markbox: principal.client.markbox,
+        },
+        prealerta: {
+          id: prealerta.id,
+          sales_order_id: prealerta.sales_order_id ?? null,
+        },
+        recepciones: recepcion.recepciones.map((r) => ({
+          id: r.id,
+          cbm: r.cbm,
+          weightKg: r.weightKg,
+        })),
+      });
+    } catch {
+      precios = { facturado: [], porRecepcion: {} };
+    }
+  }
+
   /**
    * SDD-0516 · Mientras el seguimiento esté en construcción (SDD-0514), la
    * pantalla no promete lo que hoy no pasa. El aviso «recibido en bodega» sólo
@@ -190,6 +223,14 @@ export default async function PortalPurchaseDetailPage({ params }: Props) {
           <h2 className="text-xl sm:text-2xl font-bold text-ink">
             Recepción en bodega (China)
           </h2>
+
+          {precios.facturado.length > 0 ? (
+            <div className="mt-4">
+              <PortalPrecioEstimado
+                precio={{ estado: "facturado", facturas: precios.facturado }}
+              />
+            </div>
+          ) : null}
 
           {recepcion.recepciones.length === 0 ? (
             enConstruccion ? (
@@ -257,6 +298,14 @@ export default async function PortalPurchaseDetailPage({ params }: Props) {
                     {r.enEmbarque ? (
                       <div className="mt-2 text-[12.5px] font-semibold text-ink">
                         Ya asignada a un envío
+                      </div>
+                    ) : null}
+
+                    {precios.facturado.length === 0 ? (
+                      <div className="mt-3">
+                        <PortalPrecioEstimado
+                          precio={precios.porRecepcion[r.id] ?? SIN_PRECIO}
+                        />
                       </div>
                     ) : null}
 

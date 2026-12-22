@@ -187,7 +187,12 @@ describe("SDD-0365 · alta conserva el intento", () => {
     await user.click(screen.getByRole("button", { name: "Enviar reporte preparado" }));
     await screen.findByText(UNCERTAIN_ERROR);
     expect(mocks.report).toHaveBeenCalledTimes(1);
-    expect(screen.queryByText(/Todavía no se ha registrado/)).not.toBeInTheDocument();
+    // El estado incierto puede pintarse antes de que React cierre la transición
+    // que oculta el aviso de preparación; esperar a que el DOM converja evita
+    // leer el párrafo transitorio bajo carga del CI.
+    await waitFor(() =>
+      expect(screen.queryByText(/Todavía no se ha registrado/)).not.toBeInTheDocument(),
+    );
     await user.click(screen.getByRole("button", { name: "Reintentar el mismo envío" }));
     await screen.findByText(SUCCESS);
     expect(mocks.prepare).toHaveBeenCalledTimes(1);

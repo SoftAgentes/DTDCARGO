@@ -329,8 +329,8 @@ describe("SDD-0730 · seguimiento agrupado con plan manual publicado", () => {
   });
 });
 
-describe("SDD-0730 · sin factura: tracking sí, balance no", () => {
-  it("el detalle muestra el plan sin factura y sin montos", async () => {
+describe("SDD-0730 · sin factura: tracking y estimado sí, balance no", () => {
+  it("el detalle muestra el plan y el precio estimado, sin balance real", async () => {
     h.doble = montarDoble({ estadoPropio: "in_warehouse", publicado: true });
     const { container } = render(
       await PortalShipmentDetailPage({ params: Promise.resolve({ code: "DTD-0001-01" }) }),
@@ -339,7 +339,14 @@ describe("SDD-0730 · sin factura: tracking sí, balance no", () => {
       /según la planificación de tu carga/,
     );
     expect(screen.getByTestId("stepper-estimado-shipped").textContent).toMatch(/^Est\. /);
-    expect(container.textContent).not.toMatch(/Total facturado|Saldo pendiente|USD/);
+    // SDD-0734: sin factura el detalle muestra el precio ESTIMADO (1,5 CBM ×
+    // $580 del consolidado público), pero nunca el balance real ni lo facturado.
+    const estimado = screen.getByTestId("portal-precio-estimado");
+    expect(estimado).toHaveTextContent("Estimado");
+    expect(estimado).toHaveTextContent("USD 870,00");
+    expect(estimado).toHaveTextContent(/no un cargo ni un saldo/i);
+    expect(screen.queryByTestId("portal-precio-facturado")).toBeNull();
+    expect(container.textContent).not.toMatch(/Total facturado|Saldo pendiente/);
     expect(container.innerHTML).not.toContain("DTDU-SECRETO-1");
     expect(container.innerHTML).not.toContain("CONS-SECRETO-1");
   });

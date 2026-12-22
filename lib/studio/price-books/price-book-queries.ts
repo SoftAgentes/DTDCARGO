@@ -72,13 +72,16 @@ export async function listPriceBooks(
 /** La lista de la casa: el fallback de todo el sistema. */
 export async function getHousePriceBook(
   supabase: SupabaseClient,
+  /** SDD-0734 · Lectura con service_role desde el Portal: el tenant va EXPLÍCITO. */
+  tenantId?: string,
 ): Promise<PriceBook | null> {
-  const { data, error } = await supabase
+  let query = supabase
     .from("price_books")
     .select(BOOK_COLUMNS)
     .eq("is_house", true)
-    .is("deleted_at", null)
-    .maybeSingle();
+    .is("deleted_at", null);
+  if (tenantId) query = query.eq("tenant_id", tenantId);
+  const { data, error } = await query.maybeSingle();
 
   if (error) {
     if (error.code === "PGRST116") return null;
@@ -109,13 +112,16 @@ export async function getPriceBookByAliado(
 export async function getPriceBookById(
   supabase: SupabaseClient,
   id: string,
+  /** SDD-0734 · Lectura con service_role desde el Portal: el tenant va EXPLÍCITO. */
+  tenantId?: string,
 ): Promise<PriceBook | null> {
-  const { data, error } = await supabase
+  let query = supabase
     .from("price_books")
     .select(BOOK_COLUMNS)
     .eq("id", id)
-    .is("deleted_at", null)
-    .maybeSingle();
+    .is("deleted_at", null);
+  if (tenantId) query = query.eq("tenant_id", tenantId);
+  const { data, error } = await query.maybeSingle();
 
   if (error) {
     if (error.code === "PGRST116") return null;
@@ -199,6 +205,106 @@ async function findRateInBook(
 }
 
 /**
+ * SDD-0734 · Variante de `findRateInBook` con `tenant_id` EXPLÍCITO para lecturas
+ * con service_role (Portal). No usa `.or()`/`.ilike()`: filtra en JS con la misma
+ * semántica que la consulta del Studio (destino contenido, vigencia y orden por
+ * `valid_until` descendente con nulos al final).
+ */
+async function findRateInBookScoped(
+  supabase: SupabaseClient,
+  bookId: string,
+  service: ShipmentService,
+  destination: string,
+  tenantId: string,
+): Promise<Rate | null> {
+  const hoy = new Date().toISOString().slice(0, 10);
+  const { data, error } = await supabase
+    .from("rates")
+    .select(RATE_COLUMNS)
+    .eq("tenant_id", tenantId)
+    .eq("price_book_id", bookId)
+    .eq("service", service)
+    .is("deleted_at", null);
+  if (error) throw error;
+  const buscado = destination.trim().toLowerCase();
+  const filas = ((data as unknown as Rate[] | null) ?? []).filter((r) => {
+    const destino = String(r.destination ?? "").toLowerCase();
+    if (!destino.includes(buscado)) return false;
+    if (r.valid_until != null && String(r.valid_until) < hoy) return false;
+    return true;
+  });
+  if (filas.length === 0) return null;
+  filas.sort((a, b) => {
+    const av = a.valid_until == null ? "" : String(a.valid_until);
+    const bv = b.valid_until == null ? "" : String(b.valid_until);
+    if (av !== bv) return bv.localeCompare(av);
+    const au = String((a as { updated_at?: string }).updated_at ?? "");
+    const bu = String((b as { updated_at?: string }).updated_at ?? "");
+    if (au !== bu) return bu.localeCompare(au);
+    return String(a.id ?? "").localeCompare(String(b.id ?? ""));
+  });
+  return filas[0] ?? null;
+}
+
+/**
+ * SDD-0734 · Lista del cliente sin RPC, con `tenant_id` EXPLÍCITO para
+ * service_role. Sube la cadena de aliados hasta la raíz (tope 10, como la RPC
+ * `resolve_price_book`) y si no hay lista propia cae a la de la casa.
+ */
+async function resolvePriceBookForClientScoped(
+  supabase: SupabaseClient,
+  clientId: string,
+  tenantId: string,
+): Promise<string | null> {
+  const { data: cliente, error: clienteErr } = await supabase
+    .from("clients")
+    .select("aliado_id")
+    .eq("id", clientId)
+    .eq("tenant_id", tenantId)
+    .is("deleted_at", null)
+    .maybeSingle<{ aliado_id: string | null }>();
+  if (clienteErr) throw clienteErr;
+
+  let aliadoId: string | null = cliente?.aliado_id ?? null;
+  let raiz: string | null = null;
+  let nivel = 0;
+  while (aliadoId && nivel < 10) {
+    const { data: aliado, error: aliadoErr } = await supabase
+      .from("aliados")
+      .select("id, parent_aliado_id")
+      .eq("id", aliadoId)
+      .eq("tenant_id", tenantId)
+      .is("deleted_at", null)
+      .maybeSingle<{ id: string; parent_aliado_id: string | null }>();
+    if (aliadoErr) throw aliadoErr;
+    if (!aliado) break;
+    raiz = aliado.id;
+    aliadoId = aliado.parent_aliado_id;
+    nivel += 1;
+  }
+  if (raiz) {
+    const { data: propia, error: propiaErr } = await supabase
+      .from("price_books")
+      .select("id")
+      .eq("tenant_id", tenantId)
+      .eq("aliado_id", raiz)
+      .is("deleted_at", null)
+      .maybeSingle<{ id: string }>();
+    if (propiaErr) throw propiaErr;
+    if (propia?.id) return propia.id;
+  }
+  const { data: casa, error: casaErr } = await supabase
+    .from("price_books")
+    .select("id")
+    .eq("tenant_id", tenantId)
+    .eq("is_house", true)
+    .is("deleted_at", null)
+    .maybeSingle<{ id: string }>();
+  if (casaErr) throw casaErr;
+  return casa?.id ?? null;
+}
+
+/**
  * ⭐ El precio que le toca a ESTE cliente.
  *
  * Orden de resolución, de lo más específico a lo más general:
@@ -223,27 +329,42 @@ export async function resolveRateForClient(
     destination: string;
     /** null = prospecto sin ficha todavía → tarifa de la casa. */
     clientId: string | null;
+    /**
+     * SDD-0734 · Sólo para lectores con service_role (Portal): el `tenant_id`
+     * viaja EXPLÍCITO en cada consulta para no cruzar tenants. El Studio lo omite.
+     */
+    tenantId?: string;
   },
 ): Promise<TarifaResuelta | null> {
-  const { service, destination, clientId } = params;
+  const { service, destination, clientId, tenantId } = params;
   if (!destination?.trim()) return null;
 
-  const casa = await getHousePriceBook(supabase);
-  const bookId = clientId ? await resolvePriceBookForClient(supabase, clientId) : null;
+  const casa = await getHousePriceBook(supabase, tenantId);
+  const bookId = clientId
+    ? tenantId
+      ? await resolvePriceBookForClientScoped(supabase, clientId, tenantId)
+      : await resolvePriceBookForClient(supabase, clientId)
+    : null;
   const book =
-    bookId && bookId !== casa?.id ? await getPriceBookById(supabase, bookId) : null;
+    bookId && bookId !== casa?.id
+      ? await getPriceBookById(supabase, bookId, tenantId)
+      : null;
+  const buscarEnLibro = (idLibro: string) =>
+    tenantId
+      ? findRateInBookScoped(supabase, idLibro, service, destination, tenantId)
+      : findRateInBook(supabase, idLibro, service, destination);
 
   // Cliente directo, o aliado sin lista propia: la de la casa, tal cual.
   if (!book) {
     if (!casa) return null;
-    const rate = await findRateInBook(supabase, casa.id, service, destination);
+    const rate = await buscarEnLibro(casa.id);
     return rate
       ? { rate, rateId: rate.id, origen: "casa", descuentoPct: null, bookName: casa.name }
       : null;
   }
 
   // 1. Su tarifa propia manda.
-  const propia = await findRateInBook(supabase, book.id, service, destination);
+  const propia = await buscarEnLibro(book.id);
   if (propia) {
     return {
       rate: propia,
@@ -257,7 +378,7 @@ export async function resolveRateForClient(
   // Sin tarifa propia, todo lo demás se apoya en la de la casa: de ahí salen la
   // ruta, los días de tránsito y el piso. Sin ella no hay precio que dar.
   if (!casa) return null;
-  const deLaCasa = await findRateInBook(supabase, casa.id, service, destination);
+  const deLaCasa = await buscarEnLibro(casa.id);
   if (!deLaCasa) return null;
 
   // 2. El número pactado. Manda sobre el descuento por ser más específico, y
