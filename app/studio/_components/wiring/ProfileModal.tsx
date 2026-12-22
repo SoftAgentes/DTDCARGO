@@ -1,8 +1,9 @@
 "use client";
 
 /**
- * ProfileModal — 3 tabs (Datos personales · Contraseña · Preferencias).
- * SDD-0034 + wireup real a user_profiles (SDD-0024).
+ * ProfileModal — 4 tabs (Datos personales · Contraseña · Preferencias ·
+ * Últimas actualizaciones). SDD-0034 + wireup real a user_profiles (SDD-0024)
+ * + versionado diario visible en el perfil (SDD-0738).
  *
  * Recibe initial data del user logueado por props (cargada en
  * `app/studio/(app)/layout.tsx` y propagada via WiringProvider).
@@ -11,6 +12,7 @@
  *   - Datos personales: useActionState → updateMyProfileAction
  *   - Contraseña: supabase.auth.updateUser({ password }) client-side
  *   - Preferencias: useActionState → updateMyPreferencesAction
+ *   - Últimas actualizaciones: solo lectura desde docs/actualizaciones
  */
 
 import { useActionState, useEffect, useState, useTransition, type CSSProperties, useRef } from "react";
@@ -27,9 +29,11 @@ import {
 import type { UserActionState } from "@/lib/studio/user-types";
 import { useDialogA11y } from "@/app/studio/_components/ui/drawer/useDialogA11y";
 import { Aviso } from "@/app/studio/_components/ui/Aviso";
+import type { DiaActualizacionesAgrupado } from "@/lib/studio/actualizaciones/types";
 import { EntradaPractica } from "./EntradaPractica";
+import { UltimasActualizaciones } from "./UltimasActualizaciones";
 
-export type ProfileTab = "profile" | "password" | "prefs";
+export type ProfileTab = "profile" | "password" | "prefs" | "updates";
 
 export interface ProfileModalInitialData {
   origenPractica?: string;
@@ -47,6 +51,8 @@ export interface ProfileModalInitialData {
   telegramUsername: string | null;
   /** Bot username del tenant (sin @) · NEXT_PUBLIC_TELEGRAM_BOT_USERNAME. */
   telegramBotUsername: string | null;
+  /** Versiones diarias ya agrupadas por día y tipo (SDD-0738). */
+  actualizaciones?: DiaActualizacionesAgrupado[];
 }
 
 const EMPTY_STATE: UserActionState = {};
@@ -71,7 +77,7 @@ export function ProfileModal({
         className="studio-tabs"
         style={{ margin: "0 22px" }}
       >
-        {(["profile", "password", "prefs"] as ProfileTab[]).map((t) => {
+        {(["profile", "password", "prefs", "updates"] as ProfileTab[]).map((t) => {
           const active = tab === t;
           return (
             <button
@@ -87,7 +93,9 @@ export function ProfileModal({
                 ? "Datos personales"
                 : t === "password"
                   ? "Contraseña"
-                  : "Preferencias"}
+                  : t === "prefs"
+                    ? "Preferencias"
+                    : "Últimas actualizaciones"}
             </button>
           );
         })}
@@ -108,6 +116,9 @@ export function ProfileModal({
         {tab === "password" && <PasswordTabContent onClose={onClose} />}
         {tab === "prefs" && (
           <PrefsTabContent initialData={initialData} onClose={onClose} />
+        )}
+        {tab === "updates" && (
+          <UltimasActualizaciones dias={initialData.actualizaciones ?? []} />
         )}
       </div>
     </ModalShell>

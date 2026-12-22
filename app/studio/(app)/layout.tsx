@@ -36,6 +36,7 @@ import { Suspense } from "react";
 import { DeniedToast } from "./_components/DeniedToast";
 import { GuiaStudio } from "../_components/guia/GuiaStudio";
 import { leerEstadoGuia } from "@/lib/studio/guia/estado-queries";
+import { leerActualizaciones } from "@/lib/studio/actualizaciones/registro";
 
 export default async function StudioAppLayout({
   children,
@@ -137,6 +138,8 @@ export default async function StudioAppLayout({
     telegramChatId: profile?.telegram_chat_id ?? null,
     telegramUsername: profile?.telegram_username ?? null,
     telegramBotUsername: process.env.NEXT_PUBLIC_TELEGRAM_BOT_USERNAME ?? null,
+    // SDD-0738: versiones diarias del repo, ya agrupadas por día y tipo.
+    actualizaciones: leerActualizaciones(),
   };
 
   // Feature flags del tenant (Tier 1.2). El sidebar los usa para esconder
