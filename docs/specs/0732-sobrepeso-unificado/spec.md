@@ -1,128 +1,137 @@
 ---
 sdd: "0732"
-title: "Regla única de sobrepeso: 1.000 kg por CBM incluidos y $2 por kilo extra"
+title: "Regla de sobrepeso configurable y automatización de tarifa al recibir/consolidar"
 status: in-progress
 author: "Worker (Orca)"
 created: 2026-12-21
 updated: 2026-12-21
 supersedes: null
 superseded_by: null
-related: ["0571", "0574", "0673", "0726"]
+related: ["0571", "0574", "0673", "0726", "0729", "0728"]
 confidencialidad: interno
 ---
 
-# SDD-0732 - Regla única de sobrepeso
+# SDD-0732 - Regla de sobrepeso configurable
 
 ## Contexto
 
-Sam aprobó el 2026-12-21 una sola regla de sobrepeso para todo el cálculo hacia adelante: **1.000 kg por CBM incluidos y $2 por cada kilo que exceda ese peso**.
+Sam aprobó el 2026-12-21 la regla de sobrepeso: **1.000 kg por CBM incluidos y $2 por cada kilo extra**, y aclaró que es **configurable dentro del sistema** (Ajustes > Calculadora pública > Modelo de peso: `calculator_settings.peso_incluido_kg` y `recargo_excedente_kg`), con 1.000/$2 como defecto aprobado. Esa configuración debe regir la automatización de precios al recibir mercancía en China y al montar un consolidado.
 
-Al verificar `main` antes de esta SDD:
+Al verificar `main`:
 
-- La calculadora web (`lib/calculadora.ts`) ya cobra sobre 1.000 kg/m³ a $2/kg. Su respaldo `CONFIG` y la configuración de producción (`calculator_settings.peso_incluido_kg = 1000`, `recargo_excedente_kg = 2`) coinciden.
-- El estimado del importador de documentos (`lib/studio/document-import/estimate.ts`) llama a `calcularEnvioLCL`, así que ya usaba 1.000/$2.
-- La tarifa congelada del embarque (migración `0496` y la RPC `public.congelar_tarifa_recepcion`) usaba `included_kg_per_cbm = 500` por defecto (1.000 era excepción con motivo y rol elevado), calculaba `excess_weight_kg` pero **no lo cobraba** en `amount_to_invoice`.
-- En los contenedores 59 y 64 los montos salen del Excel de Yiwu (`source = excel_yiwu`); son tarifas congeladas existentes y **no deben cambiar**.
-- El helper de estimados del Studio (`calcQuoteTotal`) cobraba solo CBM × tarifa, sin sobrepeso.
+- La calculadora web (`lib/calculadora.ts`) y el estimado del importador (`lib/studio/document-import/estimate.ts`) ya leen `calculator_settings` y cobran sobrepeso con `calcularEnvioLCL`.
+- `lib/studio/embarques-precio-estimado.ts` (SDD-0729) ya resuelve tarifa del cliente primero y precio público como fallback para los embarques/consolidados sin factura, usando `calcularEnvioLCL` con la configuración.
+- La tarifa congelada del embarque (`0496`, `congelar_tarifa_recepcion`) usaba `included_kg_per_cbm = 500` por defecto (1.000 era excepción con motivo y rol elevado), no cobraba el exceso en `amount_to_invoice`, tenía el umbral y el precio escritos en SQL y solo se congelaba manualmente (cajón o lote). En los contenedores 59 y 64 los montos salen del Excel de Yiwu (`excel_yiwu`) y no deben cambiar.
+- El helper de estimados del Studio (`calcQuoteTotal`) cobraba solo CBM × tarifa, sin sobrepeso configurable.
 
 ## Decisión y fórmula final
 
-La regla hacia adelante es única:
+Los valores se leen de `calculator_settings` del tenant (Ajustes; sin fila aplican los defaults aprobados 1.000 kg/CBM y $2/kg):
 
 ```
-incluido_kg   = cbm × 1000
-exceso_kg     = max(coalesce(weight_kg, 0) − round(cbm × 1000, 2), 0)
-recargo_usd   = exceso_kg × 2
-amount        = max(round(cbm × per_cbm, 2) + round(recargo_usd, 2), min_charge)
+incluidos_kg  = calculator_settings.peso_incluido_kg        (default 1.000; entero positivo al congelar)
+precio_kg     = calculator_settings.recargo_excedente_kg    (default 2)
+exceso_kg     = max(coalesce(weight_kg, 0) − round(cbm × incluidos_kg, 2), 0)
+amount        = max(round(cbm × per_cbm, 2) + round(exceso_kg × precio_kg, 2), min_charge)
 ```
 
-- `included_kg_per_cbm` de una tarifa nueva es **1.000**. Ya no es excepción, no exige motivo ni rol elevado.
-- El mínimo de la tarifa (`min_charge`) sigue siendo piso del total, también cuando hay exceso.
-- Sin exceso (o sin peso declarado) el monto es `max(round(cbm × per_cbm, 2), min_charge)`.
-- En `calcQuoteTotal` de Estimados, para servicios por CBM: `subtotal = round(cbm × tarifa + exceso × $2, 2)`, redondeando el recargo a centavos; el embalaje se suma aparte como antes. Los servicios de tarifa fija (`fcl_*`, `transporte_terrestre`) no aplican la fórmula por CBM.
+- `included_kg_per_cbm` de una tarifa nueva guarda el valor configurado. Ya no es excepción ni exige motivo; el CHECK pasa de `(500, 1000)` a `> 0`.
+- El mínimo de la tarifa (`min_charge`) sigue siendo piso del total, también con exceso.
+- Sin exceso (o sin peso) el monto es `max(round(cbm × per_cbm, 2), min_charge)`.
+- `calcQuoteTotal` de Estimados recibe la regla configurada (`getReglaSobrepeso`): para servicios por CBM suma `recargoExcesoUsd(cbm, peso, regla)`; el embalaje se suma aparte. Los servicios de tarifa fija no aplican la fórmula por CBM.
 
 ## Alcance
 
-1. **Migración `0602_sobrepeso_unificado_0732.sql` (NO APLICADA; requiere OK nominal de Sam).**
-   - Convierte `amount_to_invoice` de columna generada a columna normal con `DROP EXPRESSION`, que conserva el valor almacenado de cada fila existente sin recalcularla. Las tarifas congeladas antes de la 0602 (incluidos los contenedores 59 y 64) conservan `included_kg_per_cbm`, `excess_weight_kg` y `amount_to_invoice`.
-   - Cambia el default de `included_kg_per_cbm` a 1000 y elimina el CHECK que exigía motivo para 1.000. El CHECK de valores (500 o 1.000) se conserva para las filas históricas con 500.
-   - Reemplaza `congelar_tarifa_recepcion`: calcula `excess_weight_kg` y `amount_to_invoice` con la fórmula anterior. Acepta `p_included_kg_per_cbm = 500` o `1000` por compatibilidad de firma durante el despliegue, pero **normaliza siempre a 1000** y rechaza otros valores; no existe un segundo umbral efectivo.
-   - Quita 1.000 kg/m³ de la vía elevada: solo `manual`, `excel_yiwu` y el reemplazo de una tarifa viva siguen pidiendo motivo y admin o contabilidad.
-   - Actualiza el guardián `shipment_rate_snapshots_guard()` para que `amount_to_invoice`, ahora columna normal, también sea inmutable por API.
-   - Cambia los defaults de `calculator_settings.peso_incluido_kg` a 1000 y `recargo_excedente_kg` a 2 para tenants nuevos; no toca filas existentes.
-   - Declaración de espera en `supabase/migrations-baseline.json > pendingBelowCutoff`. No se aplica sin OK nominal nuevo de Sam; el Director la aplica con el runbook de producción.
+1. **Migración `0602_sobrepeso_unificado_0732.sql` (NO APLICADA; siguiente tras 0600 y 0601 aplicadas; requiere OK nominal de Sam).**
+   - Convierte `amount_to_invoice` de generada a normal con `DROP EXPRESSION` (conserva el valor de cada fila existente). Las tarifas congeladas antes de la 0602 (incluidos los contenedores 59 y 64) no cambian ni en monto, ni en exceso, ni en `included_kg_per_cbm`.
+   - Default de `included_kg_per_cbm` a 1000; quita el motivo obligatorio de 1.000 y amplía el CHECK de peso incluido a positivo; agrega la fuente `publico` a la constraint de fuentes.
+   - `congelar_tarifa_recepcion`: lee `calculator_settings` del tenant (defaults 1000/2 si no hay fila), calcula exceso y monto con esa regla, agrega el camino `publico` (precio público vigente en `rates`: `is_public`, `status='published'`, `public_calc_modo` ddp/consolidado), y mantiene `p_included_kg_per_cbm` solo como parámetro legado de firma (no define el umbral).
+   - Quita 1.000 kg/m³ de la vía elevada: solo `manual`, `excel_yiwu` y el reemplazo de una tarifa viva exigen motivo y admin o contabilidad.
+   - Nueva RPC `congelar_tarifa_recepcion_automatica(p_receipt_id, p_service default 'puerta_a_puerta_DDP')`, SECURITY DEFINER, solo `service_role`: no reemplaza una tarifa viva; resuelve **estimado aceptado de la orden → tarifa del cliente (propia/pactada/descuento) → precio público vigente** y congela con la regla configurada y auditoría `actor_type='system'`. Si no hay tarifa resoluble devuelve vacío sin bloquear.
+   - Actualiza el guardián para que `amount_to_invoice` sea inmutable; actualiza defaults de `calculator_settings` a 1000/2 sin tocar filas existentes.
+   - Declaración de espera en `supabase/migrations-baseline.json > pendingBelowCutoff` (solo 0602) y degradación declarada de la nueva función en `supabase/pending-migration-symbol-declarations.json`. No se aplica sin OK nominal; la aplica el Director con el runbook.
 2. **Aplicación.**
-   - `lib/shared/sobrepeso.ts`: constantes y helpers puros de la regla (1.000 kg/CBM, $2/kg, exceso y recargo redondeado a centavos).
-   - `lib/studio/rate-snapshots/types.ts`: la regla de congelado es 1.000 sin motivo; 500 u otro valor se rechazan desde la app. El tipo `500 | 1000` se conserva para leer tarifas históricas.
-   - `app/studio/(app)/cn/rate-snapshot-actions.ts` y `RateSnapshotDrawer.tsx`: se elimina el selector de peso incluido y la excepción de 1.000; la propuesta y el lote congelan con 1.000 por la vía común. A mano, Excel y reemplazo siguen por la vía elevada.
-   - `lib/studio/quote-types.ts` y los dos llamadores del Cotizador aplican la regla en `calcQuoteTotal` cuando el estimado tiene peso y CBM.
-   - Textos `es-VE` y `zh-CN` actualizados a la regla única; sin copia vieja de 500/excepción/no cobrado.
-3. **Fuera de alcance.** No se recalculan ni editan tarifas congeladas existentes, no se tocan los montos de los contenedores 59 y 64 y no se aplica la migración. La calculadora web no cambia (ya cumple). No se corren `pnpm verify` completo, build ni e2e.
+   - `lib/shared/sobrepeso.ts`: helpers puros `excesoPesoKg` y `recargoExcesoUsd` que reciben la regla; sin umbrales escritos a fuego.
+   - `lib/studio/calculator-settings-queries.ts`: `getReglaSobrepeso` lee `calculator_settings` (fallback a defaults de configuración); la usan el cajón de tarifa, Cotizador, sus acciones y el estimado.
+   - `app/studio/(app)/cn/rate-snapshot-actions.ts`, `RateSnapshotDrawer.tsx`: muestran la regla configurada; sin selector de peso; la propuesta automática ahora es estimado → tarifa del cliente → **precio público** (no casa); `source publico` congelable por la vía común.
+   - `app/studio/(app)/cn/actions.ts` (recepción de Studio), `app/m/cn/nueva/actions.ts` y `app/m/cn/recibir/actions.ts` (recepción móvil): tras crear la recepción llaman best-effort a `congelarTarifaAutomaticaRecepcion` (servicio DDP). `changeReceiptStatusAction` al consolidar llama la misma automática con servicio `consolidado_lcl` si aún no hay tarifa viva. Tolera la ausencia de la 0602 (`no_disponible`) sin bloquear la recepción/consolidación.
+   - `lib/studio/rate-snapshots/automatica.ts`: invocación de la RPC automática con `service_role` y manejo de migración ausente.
+   - `lib/studio/quote-types.ts` y llamadores del Cotizador (`page.tsx`, `[code]/page.tsx`, `CotizadorClient`, `QuoteDetailClient`, `QuoteDrawer`, `actions.ts`) pasan la regla configurada a `calcQuoteTotal`.
+   - Textos `es-VE` y `zh-CN` con la regla parametrizada y fuente `publico`.
+3. **Fuera de alcance.** No se recalculan tarifas congeladas existentes, no se tocan los contenedores 59 y 64, no se aplica la 0602 y no se publica ni fusiona. La calculadora web no cambia (ya lee configuración). No se corre `pnpm verify` completo, build ni e2e.
 
 ## Flujos legados y límites documentados
 
-- **Tarifas congeladas antes de la 0602:** conservan su umbral histórico (500 o 1.000), su exceso y su monto; la regla nueva solo rige filas nuevas. En particular, los contenedores 59 y 64 (`excel_yiwu`) no se recalculan. Los reportes que leen `amount_to_invoice` siguen mostrando el importe congelado tal como está.
-- **Compatibilidad de despliegue:** mientras la 0602 no esté aplicada, el código nuevo pide 1.000 kg/m³ sin motivo y la RPC vieja de 0496 lo rechazaría para roles no elevados; por eso la migración es migrate-first y el gate de publicación impide publicar la imagen con la espera pendiente. Una vez aplicada, un cliente viejo que mande 500 se normaliza a 1000 y no puede usar el umbral viejo.
-- **Estimados del Studio:** `calcQuoteTotal` aplica el sobrepeso por CBM, pero sigue sin aplicar `min_charge` porque el estimado no guarda el mínimo en su fila; al congelar desde un estimado, la RPC toma el `min_charge` de la fila del tarifario (`rate_used_id`) como ya definía la SDD-0571. Esta diferencia de mínimo es preexistente y no un segundo umbral de peso.
-- **Calculadora pública:** sigue leyendo `calculator_settings` (editable en Admin). Producción y respaldo están en 1.000/$2; los defaults de esquema se alinearon en la 0602.
+- **Tarifas congeladas antes de la 0602:** conservan su umbral histórico (500/1.000), su exceso y su monto; la regla configurada solo rige filas nuevas. Los contenedores 59 y 64 (`excel_yiwu`) no se recalculan ni la automática los toca (ya tienen tarifa viva). Los reportes que leen `amount_to_invoice` siguen mostrando el importe congelado.
+- **Cambio en Ajustes:** afecta solo a recepciones/consolidados nuevos; las tarifas congeladas existentes y documentos emitidos conservan su monto, y `p_included_kg_per_cbm` legado no cambia el umbral.
+- **Tolerancia a la ausencia de la 0602:** mientras no esté aplicada, la función automática no existe; recepción y consolidación siguen sin error y no congelan automáticamente. La fuente `publico` y la regla configurable nacen con la 0602; hasta aplicarla, la app tolera (`no_disponible`) y el gate de publicación impide publicar la imagen con la espera pendiente.
+- **Estimados del Studio:** `calcQuoteTotal` aplica el sobrepeso por CBM con la regla configurada, pero sigue sin aplicar `min_charge` porque el estimado no guarda el mínimo en su fila; al congelar desde un estimado, la RPC toma el `min_charge` de la fila del tarifario (`rate_used_id`) como ya definía la SDD-0571. Es preexistente.
+- **Calculadora pública y guía de Alibaba:** la calculadora lee `calculator_settings`; la guía estática muestra la regla aprobada por defecto (1.000/$2). Los defaults de esquema se alinearon en 0602.
 
 ## Observaciones residuales (documentadas, sin cambio de código)
 
-- **Borradores viejos con exceso:** un estimado ya guardado conserva su `total_usd` hasta que alguien lo edita. Al editarlo, `calcQuoteTotal` recalcula con la regla nueva y el total puede subir si el peso excede 1.000 kg/CBM. No se migran ni recalculan borradores existentes; es el comportamiento esperado de recalcular al guardar.
-- **`calculator_settings` existentes:** la 0602 solo cambia los valores por defecto para tenants nuevos; no normaliza filas ya creadas. Si un tenant existente tuviera 500/1, su calculadora seguiría usando eso hasta que se edite en Admin. Producción ya está en 1.000/$2.
-- **`min_charge` en `quote-types`:** `calcQuoteTotal` no aplica el mínimo de la tarifa; es preexistente (la SDD-0571 ya lo señalaba) y al congelar desde un estimado la RPC toma el `min_charge` de la fila `rate_used_id`. No se cambió en esta SDD.
+- **Borradores viejos con exceso:** conservan su `total_usd` hasta que se editan. Al editarlos, `calcQuoteTotal` recalcula con la regla configurada vigente y el total puede cambiar si el peso excede el umbral. No se migran ni recalculan borradores existentes.
+- **`calculator_settings` existentes:** la 0602 solo cambia defaults para tenants nuevos; no normaliza filas creadas. Las filas existentes ahora se leen como configuración vigente (producción está en 1.000/$2); un tenant con otro valor lo conserva hasta editarlo en Ajustes.
+- **`min_charge` en `quote-types`:** `calcQuoteTotal` no aplica el mínimo de tarifa; es preexistente y al congelar desde un estimado la RPC lo toma de `rate_used_id`.
 
 ## Copy público de la guía de Alibaba
 
-La guía `public/guias/comprar-en-alibaba.html` prometía 500 kg/m³ en el tip del Paso 4 y en el aviso de la calculadora de costo real. Ambos textos y la prueba `__tests__/guia-alibaba-calculadora.test.ts` se actualizaron a 1.000 kg por CBM incluidos y $2 por kilo extra (SDD-0732). No se tocaron otros textos de marketing.
+`public/guias/comprar-en-alibaba.html` (tip del Paso 4 y aviso de la calculadora) y `__tests__/guia-alibaba-calculadora.test.ts` se actualizaron de 500 kg/m³ a 1.000 kg por CBM incluidos y $2 por kilo extra. No se tocaron otros textos de marketing.
 
 ## Allowlist exacta
 
 | Archivo | Cambio |
 |---|---|
 | `supabase/migrations/0602_sobrepeso_unificado_0732.sql` | migración (pendiente de OK nominal) |
-| `supabase/migrations-baseline.json` | declaración de espera de la 0602 |
-| `lib/shared/sobrepeso.ts` | regla y helpers puros |
-| `lib/studio/rate-snapshots/types.ts` | constantes, validación y textos de la regla única |
-| `app/studio/(app)/cn/rate-snapshot-actions.ts` | 1.000 por la vía común; 1.000 deja de ser elevado |
-| `app/studio/(app)/cn/_components/RateSnapshotDrawer.tsx` | sin selector de peso; 1.000 fijo |
-| `lib/i18n/es-VE/warehouse.ts`, `lib/i18n/zh-CN/warehouse.ts` | copy de peso incluido y cobro de exceso |
-| `lib/studio/rbac.ts` | comentario de la capability sin la excepción de 1.000 |
-| `lib/studio/quote-types.ts` | sobrepeso en `calcQuoteTotal` |
-| `app/studio/(app)/cotizador/actions.ts` | pasa `weight_kg` a `calcQuoteTotal` |
-| `app/studio/(app)/cotizador/_components/QuoteDrawer.tsx` | pasa el peso a `calcQuoteTotal` |
-| `lib/studio/rate-snapshots/__tests__/types.test.ts` | regla única en validación y argumentos |
-| `app/studio/(app)/cn/__tests__/rate-snapshot-actions.test.ts` | vía común/elevada con 1.000 |
-| `app/studio/(app)/cn/_components/RateSnapshotDrawer.test.tsx` | sin selector, sin motivo para la propuesta |
-| `lib/studio/__tests__/quote-sobrepeso.test.ts` | helper de estimados |
-| `lib/studio/__tests__/sobrepeso-unificado.migration.test.ts` | 0496 + 0602 en PGlite, filas viejas intactas |
-| `public/guias/comprar-en-alibaba.html` | copy del tip y la calculadora: 1.000 kg/CBM y $2/kg extra |
-| `__tests__/guia-alibaba-calculadora.test.ts` | prueba del copy actualizado a la regla única |
+| `supabase/migrations-baseline.json` | espera de la 0602 actualizada |
+| `supabase/pending-migration-symbol-declarations.json` | degradación declarada de la RPC automática |
+| `lib/shared/sobrepeso.ts` | helpers puros con regla recibida |
+| `lib/studio/calculator-settings-queries.ts` | `getReglaSobrepeso` sobre calculator_settings |
+| `lib/studio/rate-snapshots/types.ts` | fuentes/peso configurable y errores nuevos |
+| `lib/studio/rate-snapshots/propuesta.ts` | cliente → precio público como fallback |
+| `lib/studio/rate-snapshots/automatica.ts` | invocación service_role tolerante a 0602 ausente |
+| `lib/studio/quote-types.ts` | `calcQuoteTotal` con regla configurada |
+| `app/studio/(app)/cn/rate-snapshot-actions.ts` | regla en el cajón y source publico |
+| `app/studio/(app)/cn/_components/RateSnapshotDrawer.tsx` | muestra la regla configurada |
+| `app/studio/(app)/cn/actions.ts` | recepción y consolidado automáticos |
+| `app/m/cn/nueva/actions.ts`, `app/m/cn/recibir/actions.ts` | recepción móvil automática |
+| `app/studio/(app)/cotizador/page.tsx`, `[code]/page.tsx`, `actions.ts`, `_components/CotizadorClient.tsx`, `QuoteDetailClient.tsx`, `QuoteDrawer.tsx` | regla configurada en Estimados |
+| `lib/i18n/es-VE/warehouse.ts`, `lib/i18n/zh-CN/warehouse.ts` | copy parametrizado, fuente público y errores |
+| `lib/studio/rbac.ts` | comentario de capability |
+| `public/guias/comprar-en-alibaba.html`, `__tests__/guia-alibaba-calculadora.test.ts` | copy a la regla aprobada |
+| `lib/studio/rate-snapshots/__tests__/types.test.ts` | validación y argumentos sin umbral fijo |
+| `lib/studio/rate-snapshots/__tests__/propuesta.test.ts` | cliente vs público |
+| `app/studio/(app)/cn/__tests__/rate-snapshot-actions.test.ts` | vía común/elevada y source publico |
+| `app/studio/(app)/cn/_components/RateSnapshotDrawer.test.tsx` | sin selector ni argumento de peso |
+| `app/studio/(app)/cn/__tests__/create-receipt-code.test.ts` | recepción automática |
+| `app/studio/(app)/cn/__tests__/auto-invoice-caracas-event.test.ts` | consolidado automático |
+| `app/m/cn/nueva/actions.test.ts`, `app/m/cn/recibir/actions.test.ts` | recepción móvil automática |
+| `lib/studio/__tests__/quote-sobrepeso.test.ts` | helper con regla por defecto/editada |
+| `lib/studio/__tests__/sobrepeso-unificado.migration.test.ts` | PGlite: config, automática, público vs cliente, filas viejas |
 | `docs/specs/0732-sobrepeso-unificado/spec.md` | esta spec |
 | `docs/specs/README.md` | índice regenerado |
 | `.agents/handoffs/0732-sobrepeso-unificado.md` | handoff |
 
 ## Criterios de aceptación
 
-1. Una tarifa nueva congela con `included_kg_per_cbm = 1000` y cobra `$2` por cada kilo de exceso en `amount_to_invoice`, con el mínimo como piso.
-2. Sin exceso (o sin peso), el monto es `max(round(cbm × tarifa, 2), mínimo)`.
-3. `p_included_kg_per_cbm = 500` no crea un segundo umbral: se normaliza a 1000; otros valores se rechazan.
-4. 1.000 kg/m³ no exige motivo ni rol elevado; `manual`, `excel_yiwu` y el reemplazo mantienen motivo y admin o contabilidad.
-5. Las tarifas congeladas antes de la 0602 no cambian ni en importe ni en exceso ni en umbral; los contenedores 59 y 64 quedan intactos.
-6. El guardián rechaza un UPDATE de `amount_to_invoice` por API.
-7. La calculadora web sigue igual (1.000/$2) y `calcQuoteTotal` aplica la misma regla por CBM.
-8. La migración 0602 tiene espera declarada, no se aplica y la PR queda abierta para revisión y OK nominal de Sam.
+1. Con la configuración por defecto (1.000 kg/CBM y $2/kg), una tarifa nueva congela con `included_kg_per_cbm = 1000` y cobra `$2` por kilo de exceso, con el mínimo como piso; sin exceso o sin peso, `max(round(cbm × tarifa, 2), mínimo)`.
+2. Editada la configuración en Ajustes (p. ej. 800 kg/CBM y $3/kg), las recepciones/consolidados nuevos usan esos valores; las tarifas ya congeladas, incluyendo contenedores 59 y 64, no cambian.
+3. La recepción en China (Studio y PWA) y el consolidado ejecutan la congelación automática: estimado aceptado → tarifa propia/pactada/descuento del cliente → precio público DDP/consolidado; sin tarifa resoluble no bloquean y no inventan monto.
+4. `congelar_tarifa_recepcion_automatica` es solo de `service_role`, no reemplaza una tarifa viva y audita como `system`; el guardián sigue impidiendo editar `amount_to_invoice`.
+5. `calcQuoteTotal` recibe la regla configurada y la aplica por CBM; los servicios de tarifa fija no cambian.
+6. Sin la 0602 aplicada la app tolera la ausencia (`no_disponible`); la migración tiene espera declarada y no se aplica sin OK nominal de Sam.
+7. Las pruebas focales, PGlite, ESLint, `pnpm typecheck`, `pnpm docs:check` y `pnpm sdd:check` pasan; `pending-migration-symbols` queda verde con la degradación declarada.
 
 ## Gobernanza
 
 | Política | Clasificación | Evidencia |
 |---|---|---|
 | Cambio de comportamiento Studio | cumplimiento | esta spec con allowlist exacta |
-| AUD-01 | cumplimiento | la tarifa congelada conserva la auditoría de 0496; el guardián sigue inmutable |
-| ERR-01 | cumplimiento | los errores propios conservan `hint = 'dtd-tarifa'` |
-| Producción | cumplimiento | la 0602 no se aplica; espera declarada y OK nominal pendiente |
+| AUD-01 | cumplimiento | tarifa congelada con auditoría de usuario en RPC manual y `system` en automática; guardián inmutable |
+| ERR-01 | cumplimiento | errores propios con `hint = 'dtd-tarifa'` |
+| Producción | cumplimiento | 0602 no aplicada; espera declarada y OK nominal pendiente |
 | Datos personales | no aplica | no se capturan ni mueven datos personales nuevos |
 
 ## Validación
 
-Focal en PGlite (0496 + 0602: filas viejas intactas, 59/64 sin cambios, exceso a $2/kg, mínimo, sin exceso, normalización de 500 y guardián), unitarias de tarifa congelada y estimados, prueba del copy de la guía de Alibaba (14/14), ESLint de lo tocado, `pnpm typecheck`, `pnpm docs:check` (709 specs) y `pnpm sdd:check`: **PASÓ** tras incorporar `origin/main` `62b1c29a8`. No se ejecutaron `pnpm verify`, build ni e2e completos por instrucción de la tarea. Evidencia y límites en `.agents/handoffs/0732-sobrepeso-unificado.md`.
+Focal en PGlite (config default/editada, recepción y consolidado automáticos, cliente vs público, filas viejas y 59/64 intactos, ACL y guardián), 28 archivos / 258 pruebas focales, 18 archivos / 315 pruebas de regresión focal, ESLint de lo tocado, `pnpm typecheck`, `pnpm docs:check` (713 specs), `pnpm sdd:check` (713 specs · 576 migraciones), `pending-migration-symbols` (0 ROJO · 1 AMARILLO declarado) y `migrations-lock` (23/23): **PASÓ**. No se ejecutaron `pnpm verify`, build ni e2e completos por instrucción de la tarea. Evidencia y límites en `.agents/handoffs/0732-sobrepeso-unificado.md`.

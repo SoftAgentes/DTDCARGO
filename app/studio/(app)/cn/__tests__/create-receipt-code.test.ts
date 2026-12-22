@@ -35,6 +35,12 @@ vi.mock("@/lib/studio/expense-alerts-queries", () => ({
   ensureActiveAlert: vi.fn(async () => null),
   revertAlertIfShipmentEmpty: vi.fn(async () => null),
 }));
+const tarifaAuto = vi.hoisted(() => ({ fn: vi.fn(async (): Promise<{ estado: string; error?: string }> => ({ estado: "congelada" })) }));
+vi.mock("@/lib/studio/rate-snapshots/automatica", () => ({
+  congelarTarifaAutomaticaRecepcion: tarifaAuto.fn,
+  SERVICIO_RECEPCION: "puerta_a_puerta_DDP",
+  SERVICIO_CONSOLIDADO: "consolidado_lcl",
+}));
 
 type Insert = { tabla: string; valores: Record<string, unknown> };
 let rpcs: string[] = [];
@@ -134,6 +140,8 @@ beforeEach(() => {
   vi.clearAllMocks();
   codigoDeLaBase = "WR-2026-0007";
   fanout.resultado = { scheduled: 0, sinDestino: [], detalle: [] };
+  tarifaAuto.fn.mockReset();
+  tarifaAuto.fn.mockResolvedValue({ estado: "congelada" });
 });
 
 // Caracterización del alta de Studio para SDD-0713. Revisar este contrato si cambia
@@ -158,6 +166,26 @@ describe("SDD-0713 · documento que se crea al recibir en China", () => {
     expect(rpcs).toEqual([]);
     const { autoInvoiceForReceipt } = await import("@/lib/studio/sales-orders/actions");
     expect(autoInvoiceForReceipt).not.toHaveBeenCalled();
+  });
+});
+
+describe("createReceiptAction · SDD-0732, tarifa automática al recibir en China", () => {
+  it("identificada: congela la tarifa automática para la recepción creada con servicio DDP", async () => {
+    await createReceiptAction({}, formulario(false));
+    expect(tarifaAuto.fn).toHaveBeenCalledTimes(1);
+    expect(tarifaAuto.fn).toHaveBeenCalledWith(expect.anything(), "rec-1", "puerta_a_puerta_DDP");
+  });
+
+  it("huérfana: no intenta congelar tarifa automática", async () => {
+    await createReceiptAction({}, formulario(true));
+    expect(tarifaAuto.fn).not.toHaveBeenCalled();
+  });
+
+  it("si la tarifa automática no está disponible, la recepción igual queda creada", async () => {
+    tarifaAuto.fn.mockResolvedValueOnce({ estado: "no_disponible" });
+    const res = await createReceiptAction({}, formulario(false));
+    expect(res.ok).toBe(true);
+    expect(tarifaAuto.fn).toHaveBeenCalledTimes(1);
   });
 });
 

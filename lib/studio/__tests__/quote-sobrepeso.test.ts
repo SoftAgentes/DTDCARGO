@@ -45,11 +45,20 @@ describe("SDD-0732 · sobrepeso en calcQuoteTotal", () => {
     }).subtotal).toBe(3000);
   });
 
+  it("usa la regla configurada en Ajustes (kg/CBM y $/kg editados)", () => {
+    const regla = { pesoIncluidoKg: 800, recargoExcedenteKg: 3 };
+    // 2,5 m³ × 850 = 2125; incluidos 2000 kg; 2900 − 2000 = 900 kg × $3 = 2700.
+    expect(calcQuoteTotal({ ...base, weightKg: 2900, regla }).subtotal).toBe(4825);
+    expect(calcQuoteTotal({ ...base, weightKg: 2000, regla }).subtotal).toBe(2125);
+  });
+
   it("helpers puros: exceso y recargo redondeados a centavos", () => {
-    expect(excesoPesoKg(2.5, 2900)).toBe(400);
-    expect(excesoPesoKg(2.5, 2400)).toBe(0);
-    expect(recargoExcesoUsd(2.5, 2900)).toBe(800);
-    expect(recargoExcesoUsd(2.5, 2900.25)).toBe(800.5);
-    expect(recargoExcesoUsd(2.5, null)).toBe(0);
+    const regla = { pesoIncluidoKg: 1000, recargoExcedenteKg: 2 };
+    expect(excesoPesoKg(2.5, 2900, 1000)).toBe(400);
+    expect(excesoPesoKg(2.5, 2400, 1000)).toBe(0);
+    expect(recargoExcesoUsd(2.5, 2900, regla)).toBe(800);
+    expect(recargoExcesoUsd(2.5, 2900.25, regla)).toBe(800.5);
+    expect(recargoExcesoUsd(2.5, null, regla)).toBe(0);
+    expect(recargoExcesoUsd(2.5, 2900, { pesoIncluidoKg: 800, recargoExcedenteKg: 3 })).toBe(2700);
   });
 });

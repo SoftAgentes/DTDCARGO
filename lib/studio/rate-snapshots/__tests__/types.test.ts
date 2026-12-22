@@ -26,7 +26,7 @@ describe("validateFreezeInput", () => {
     expect(fieldErrors).toBeUndefined();
     expect(input).toEqual({
       receiptId: RECEIPT, source: "tarifario", rateId: RATE, quoteId: null, perCbm: null, minCharge: null,
-      service: "puerta_a_puerta_DDP", includedKgPerCbm: 1000, reason: null,
+      service: "puerta_a_puerta_DDP", reason: null,
     });
   });
 
@@ -67,15 +67,13 @@ describe("validateFreezeInput", () => {
       .toEqual({ perCbm: "warehouse_cn.rate.err.amount_invalid" });
   });
 
-  it("la regla única es 1.000 kg/m³ sin motivo; 500 y otros pesos se rechazan", () => {
-    const regla = validateFreezeInput({ receiptId: RECEIPT, source: "tarifario", rateId: RATE, includedKgPerCbm: 1000 });
-    expect(regla.fieldErrors).toBeUndefined();
-    expect(regla.input?.includedKgPerCbm).toBe(1000);
-    expect(regla.input?.reason).toBeNull();
-    for (const kg of [500, 800, 2000]) {
-      expect(validateFreezeInput({ receiptId: RECEIPT, source: "tarifario", rateId: RATE, includedKgPerCbm: kg }).fieldErrors)
-        .toEqual({ includedKgPerCbm: "warehouse_cn.rate.err.weight_invalid" });
-    }
+  it("la fuente público no pide fila ni motivo; la regla de peso vive en la base", () => {
+    const publico = validateFreezeInput({ receiptId: RECEIPT, source: "publico" });
+    expect(publico.fieldErrors).toBeUndefined();
+    expect(publico.input).toMatchObject({ source: "publico", rateId: null, quoteId: null, reason: null });
+    const tarifario = validateFreezeInput({ receiptId: RECEIPT, source: "tarifario", rateId: RATE });
+    expect(tarifario.fieldErrors).toBeUndefined();
+    expect(tarifario.input).not.toHaveProperty("includedKgPerCbm");
   });
 
   it("la vista previa no exige motivo, pero sí lo demás", () => {
@@ -102,7 +100,7 @@ describe("freezeRpcArgs", () => {
     const { input } = validateFreezeInput({ receiptId: RECEIPT, source: "tarifario", rateId: RATE });
     expect(freezeRpcArgs(input!, true)).toEqual({
       p_receipt_id: RECEIPT, p_source: "tarifario", p_rate_id: RATE, p_quote_id: null, p_per_cbm: null,
-      p_min_charge: null, p_service: "puerta_a_puerta_DDP", p_included_kg_per_cbm: 1000, p_reason: null, p_dry_run: true,
+      p_min_charge: null, p_service: "puerta_a_puerta_DDP", p_reason: null, p_dry_run: true,
     });
   });
 });
@@ -120,6 +118,8 @@ describe("rateErrorKey (ERR-01: solo los errores propios)", () => {
   });
   it("con el hint y un código desconocido, tampoco", () => {
     expect(rateErrorKey({ message: "TARIFA_NUEVA: x", hint: "dtd-tarifa" })).toBeNull();
+    expect(rateErrorKey({ message: "TARIFA_PUBLICA_NO_ENCONTRADA: x", hint: "dtd-tarifa" }))
+      .toBe("warehouse_cn.rate.err.public_not_found");
   });
 });
 
@@ -152,5 +152,6 @@ describe("normalizeSnapshot", () => {
       excess_weight_kg: 333.5, discount_pct: 10, included_kg_per_cbm: 1000,
     });
     expect(normalizeSnapshot({ included_kg_per_cbm: "500" }).included_kg_per_cbm).toBe(500);
+    expect(normalizeSnapshot({ included_kg_per_cbm: "800" }).included_kg_per_cbm).toBe(800);
   });
 });

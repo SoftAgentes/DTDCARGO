@@ -26,6 +26,12 @@ vi.mock("@/lib/studio/notifications/schedule-fanout", async (importOriginal) => 
     scheduleReceiptInWarehouse: vi.fn(),
   };
 });
+const tarifaAuto = vi.hoisted(() => ({ fn: vi.fn(async (): Promise<{ estado: string; error?: string }> => ({ estado: "congelada" })) }));
+vi.mock("@/lib/studio/rate-snapshots/automatica", () => ({
+  congelarTarifaAutomaticaRecepcion: tarifaAuto.fn,
+  SERVICIO_RECEPCION: "puerta_a_puerta_DDP",
+  SERVICIO_CONSOLIDADO: "consolidado_lcl",
+}));
 
 import { receivePrealertaAction } from "./actions";
 import { scheduleReceiptInWarehouse } from "@/lib/studio/notifications/schedule-fanout";
@@ -34,6 +40,8 @@ import { dobleLectores } from "@/lib/studio/__tests__/lectores-admin-double";
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.admin = null;
+  tarifaAuto.fn.mockReset();
+  tarifaAuto.fn.mockResolvedValue({ estado: "congelada" });
   mocks.getOperario.mockResolvedValue({
     operario_id: "operario-cn",
     tenant_id: "tenant-dtd",
@@ -122,6 +130,7 @@ describe("receivePrealertaAction · aviso al cliente (SDD-0524)", () => {
 
     const res = await receivePrealertaAction("DTD-B-000123", 3);
     expect(res.ok).toBe(true);
+    expect(tarifaAuto.fn).toHaveBeenCalledWith(d.client, "rec-9", "puerta_a_puerta_DDP");
 
     // El aviso es fire-and-forget: se espera a que termine.
     await vi.waitFor(() => expect(d.store.warehouse_receipt_events).toHaveLength(1));

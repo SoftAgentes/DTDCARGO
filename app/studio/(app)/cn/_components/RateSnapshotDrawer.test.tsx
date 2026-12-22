@@ -63,6 +63,7 @@ const drawerData = (per = 850, service: ShipmentService = DDP, receiptId = RID):
   ok: true, receiptCode: receiptId === RID ? "WR-1" : "WR-2", currentCbm: 2, live: null, history: [],
   propuesta: { kind: "tarifario", rateId: `rate-${service}`, origen: "casa", bookName: "Casa", service },
   preview: snapshot(per, service, receiptId), previewErrorKey: null, canElevate: true, canFreeze: true,
+  regla: { pesoIncluidoKg: 1000, recargoExcedenteKg: 2 },
   acceptedQuotes: [
     { id: Q1, quote_code: "EST-1", rate_per_cbm: 800, service: DDP },
     { id: Q2, quote_code: "EST-2", rate_per_cbm: 900, service: DDP },
@@ -391,7 +392,7 @@ describe("RateSnapshotDrawer · vigencia de la carga", () => {
 });
 
 describe("RateSnapshotDrawer · regla única de sobrepeso (SDD-0732)", () => {
-  it("congela la propuesta con 1.000 kg/m³, sin selector de peso ni motivo, por la vía común", async () => {
+  it("congela la propuesta con la regla configurada, sin selector de peso ni motivo, por la vía común", async () => {
     await abrir();
     expect(screen.queryByLabelText(K + "weight_rule")).toBeNull();
     expect(screen.queryByLabelText(K + "reason")).toBeNull();
@@ -399,9 +400,8 @@ describe("RateSnapshotDrawer · regla única de sobrepeso (SDD-0732)", () => {
     expect(screen.getByText(K + "excess_charged")).toBeInTheDocument();
     expect(submit()).toBeEnabled();
     await act(async () => { fireEvent.click(submit()); });
-    expect(actions.freeze).toHaveBeenCalledWith(expect.objectContaining({
-      source: "tarifario", includedKgPerCbm: 1000,
-    }));
+    expect(actions.freeze).toHaveBeenCalledWith(expect.objectContaining({ source: "tarifario" }));
+    expect(actions.freeze.mock.calls[0][0]).not.toHaveProperty("includedKgPerCbm");
     expect(actions.elevated).not.toHaveBeenCalled();
   });
 
@@ -414,7 +414,7 @@ describe("RateSnapshotDrawer · regla única de sobrepeso (SDD-0732)", () => {
     await debounce();
     await act(async () => { fireEvent.click(submit()); });
     expect(actions.elevated).toHaveBeenCalledWith(expect.objectContaining({
-      perCbm: 900, includedKgPerCbm: 1000, reason: MOTIVO,
+      perCbm: 900, reason: MOTIVO,
     }));
   });
 });

@@ -13,28 +13,22 @@ import type { I18nKey } from "@/lib/i18n";
 import type { ShipmentService } from "../shipment-types";
 import { isShipmentService } from "../shipment-types";
 import { parseDinero } from "@/lib/shared/cifras";
-import { EXCESO_USD_POR_KG as EXCESO_USD_POR_KG_REGLA, PESO_INCLUIDO_KG_POR_CBM } from "@/lib/shared/sobrepeso";
 
 /** De dónde salió el precio congelado (columna `source`). */
-export type RateSnapshotSource = "estimado" | "lista" | "casa" | "manual" | "excel_yiwu";
+export type RateSnapshotSource = "estimado" | "lista" | "casa" | "manual" | "excel_yiwu" | "publico";
 
 /** Con `lista`: si fue tarifa propia del aliado, precio pactado o descuento. */
 export type RateSnapshotOrigin = "propia" | "pactada" | "descuento";
 
 /** Lo que se le pide a la RPC: la base clasifica `tarifario` en lista o casa. */
-export type FreezeSource = "estimado" | "tarifario" | "manual" | "excel_yiwu";
+export type FreezeSource = "estimado" | "tarifario" | "manual" | "excel_yiwu" | "publico";
 
 /**
- * Peso incluido por CBM. SDD-0732 (aprobada por Sam el 2026-12-21): la regla
- * única hacia adelante es 1.000 kg/m³ y $2 por kg de exceso. 500 solo queda
- * en tarifas congeladas históricas anteriores a la migración 0602.
+ * Peso incluido por CBM. SDD-0732: sale de calculator_settings al congelar
+ * (default aprobado 1.000). Las filas históricas conservan 500/1.000.
  */
-export type IncludedKgPerCbm = 500 | 1000;
+export type IncludedKgPerCbm = number;
 
-export const PESO_INCLUIDO_REGLA: IncludedKgPerCbm = PESO_INCLUIDO_KG_POR_CBM;
-/** Histórico: filas congeladas antes de la 0602; no se usa para congelar. */
-export const PESO_INCLUIDO_LEGADO: IncludedKgPerCbm = 500;
-export const EXCESO_USD_POR_KG = EXCESO_USD_POR_KG_REGLA;
 export const MOTIVO_MIN = 10;
 export const MOTIVO_MAX = 1000;
 /** Tope del lote «Congelar tarifas pendientes»: cada recepción es una llamada a la RPC. */
@@ -94,8 +88,8 @@ export function normalizeSnapshot(row: Record<string, unknown>): RateSnapshot {
     const v = row[field];
     out[field] = v == null ? null : Number(v);
   }
-  out.included_kg_per_cbm =
-    Number(row.included_kg_per_cbm) === PESO_INCLUIDO_REGLA ? PESO_INCLUIDO_REGLA : PESO_INCLUIDO_LEGADO;
+  const incluido = Number(row.included_kg_per_cbm);
+  out.included_kg_per_cbm = Number.isFinite(incluido) && incluido > 0 ? incluido : 0;
   return out as RateSnapshot;
 }
 
@@ -105,6 +99,7 @@ export const RATE_SOURCE_LABEL_KEYS: Record<RateSnapshotSource, I18nKey> = {
   casa: "warehouse_cn.rate.source.casa",
   manual: "warehouse_cn.rate.source.manual",
   excel_yiwu: "warehouse_cn.rate.source.excel_yiwu",
+  publico: "warehouse_cn.rate.source.publico",
 };
 
 export const RATE_ORIGIN_LABEL_KEYS: Record<RateSnapshotOrigin, I18nKey> = {
@@ -136,14 +131,13 @@ export type FreezeInput = {
   perCbm: number | null;
   minCharge: number | null;
   service: ShipmentService;
-  includedKgPerCbm: IncludedKgPerCbm;
   reason: string | null;
 };
 
-export type FreezeFieldErrors = Partial<Record<"source" | "rateId" | "quoteId" | "perCbm" | "minCharge" | "service" | "includedKgPerCbm" | "reason", I18nKey>>;
+export type FreezeFieldErrors = Partial<Record<"source" | "rateId" | "quoteId" | "perCbm" | "minCharge" | "service" | "reason", I18nKey>>;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const FREEZE_SOURCES: readonly FreezeSource[] = ["estimado", "tarifario", "manual", "excel_yiwu"];
+const FREEZE_SOURCES: readonly FreezeSource[] = ["estimado", "tarifario", "manual", "excel_yiwu", "publico"];
 
 /** Monto en formato 1.234,50 (SDD-0687); lo ambiguo o mal escrito es NaN. */
 function numero(raw: unknown): number | null {
@@ -170,7 +164,6 @@ export function validateFreezeInput(
   const receiptId = String(raw.receiptId ?? "").trim();
   const source = String(raw.source ?? "") as FreezeSource;
   const service = String(raw.service ?? SERVICIO_POR_DEFECTO);
-  const kg = Number(raw.includedKgPerCbm ?? PESO_INCLUIDO_REGLA);
   const reasonRaw = String(raw.reason ?? "").trim();
   const reason = reasonRaw === "" ? null : reasonRaw;
   const rateId = raw.rateId ? String(raw.rateId) : null;
@@ -183,7 +176,6 @@ export function validateFreezeInput(
   }
   if (!FREEZE_SOURCES.includes(source)) fieldErrors.source = "warehouse_cn.rate.err.source_invalid";
   if (!isShipmentService(service)) fieldErrors.service = "warehouse_cn.rate.err.service_required";
-  if (kg !== PESO_INCLUIDO_REGLA) fieldErrors.includedKgPerCbm = "warehouse_cn.rate.err.weight_invalid";
   if (reason != null && (reason.length < MOTIVO_MIN || reason.length > MOTIVO_MAX)) {
     fieldErrors.reason = "warehouse_cn.rate.err.reason_length";
   }
@@ -210,7 +202,6 @@ export function validateFreezeInput(
       perCbm: aMano ? perCbm : null,
       minCharge: aMano ? (minCharge ?? 0) : null,
       service: service as ShipmentService,
-      includedKgPerCbm: kg as IncludedKgPerCbm,
       reason,
     },
   };
@@ -226,7 +217,6 @@ export function freezeRpcArgs(input: FreezeInput, dryRun: boolean): Record<strin
     p_per_cbm: input.perCbm,
     p_min_charge: input.minCharge,
     p_service: input.service,
-    p_included_kg_per_cbm: input.includedKgPerCbm,
     p_reason: input.reason,
     p_dry_run: dryRun,
   };
@@ -262,6 +252,8 @@ const RATE_ERROR_KEYS: Record<string, I18nKey> = {
   TARIFA_RECEPCION_SIN_DESTINO: "warehouse_cn.rate.err.receipt_no_destination",
   TARIFA_MONTO_INVALIDO: "warehouse_cn.rate.err.amount_invalid",
   TARIFA_YA_CONGELADA: "warehouse_cn.rate.err.already_frozen",
+  TARIFA_PUBLICA_NO_ENCONTRADA: "warehouse_cn.rate.err.public_not_found",
+  TARIFA_CONFIG_INVALIDA: "warehouse_cn.rate.err.config_invalid",
 };
 
 /** La clave del mensaje para un error de la RPC, o null si no es uno de los suyos. */

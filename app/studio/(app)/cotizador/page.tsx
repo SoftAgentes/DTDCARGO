@@ -13,6 +13,7 @@ import {
   listQuotes,
   parseQuoteFiltersFromSearchParams,
 } from "@/lib/studio/quote-queries";
+import { getReglaSobrepeso } from "@/lib/studio/calculator-settings-queries";
 import { CotizadorClient } from "./_components/CotizadorClient";
 
 export const metadata = { title: "Estimados" };
@@ -28,7 +29,10 @@ export default async function CotizadorPage({
   const filters = parseQuoteFiltersFromSearchParams(rawParams);
 
   const supabase = await createClient();
-  const quotes = await listQuotes(supabase, filters);
+  const [quotes, regla] = await Promise.all([
+    listQuotes(supabase, filters),
+    getReglaSobrepeso(supabase),
+  ]);
 
-  return <CotizadorClient quotes={quotes} filters={filters} />;
+  return <CotizadorClient quotes={quotes} filters={filters} regla={regla} />;
 }

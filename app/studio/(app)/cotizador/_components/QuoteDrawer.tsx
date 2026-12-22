@@ -45,6 +45,7 @@ import { Aviso } from "@/app/studio/_components/ui/Aviso";
 import { ClientCombobox } from "@/app/studio/_components/ui/ClientCombobox";
 import type { ClientSearchHit } from "@/lib/studio/client-search-action";
 import { useDialogA11y } from "@/app/studio/_components/ui/drawer/useDialogA11y";
+import type { ReglaSobrepeso } from "@/lib/shared/sobrepeso";
 
 interface Props {
   mode: "create" | "edit";
@@ -52,6 +53,8 @@ interface Props {
   onClose: () => void;
   /** Si mode=edit, optional callback con el code para redirect post-success. */
   onSuccess?: () => void;
+  /** Regla configurada en Ajustes; si falta, calcQuoteTotal usa los defaults. */
+  regla?: ReglaSobrepeso;
 }
 
 const initialState: QuoteActionState = {};
@@ -66,7 +69,7 @@ const SERVICE_CARDS: { value: ShipmentService; label: string; hint: string }[] =
   { value: "transporte_terrestre", label: "Transporte terrestre", hint: "VE flat" },
 ];
 
-export function QuoteDrawer({ mode, quote, onClose }: Props) {
+export function QuoteDrawer({ mode, quote, onClose, regla }: Props) {
   const router = useRouter();
   const toast = useToast();
   const action =
@@ -257,6 +260,7 @@ export function QuoteDrawer({ mode, quote, onClose }: Props) {
     flatRate: flatRate ? Number(flatRate) : null,
     packaging,
     weightKg: weightKg ? Number(weightKg) : null,
+    regla,
   });
 
   const applySuggestion = () => {

@@ -23,6 +23,10 @@ import {
   notaSinAvisoBodega,
   scheduleReceiptInWarehouse,
 } from "@/lib/studio/notifications/schedule-fanout";
+import {
+  congelarTarifaAutomaticaRecepcion,
+  SERVICIO_RECEPCION,
+} from "@/lib/studio/rate-snapshots/automatica";
 
 async function requireCnOperario() {
   const session = await getCurrentOperario();
@@ -202,6 +206,23 @@ export async function receivePrealertaAction(
     received?: number;
     remaining?: number;
   };
+
+  // SDD-0732: recepción por escaneo en China → tarifa automática con la
+  // configuración vigente (cliente → precio público). Best-effort.
+  if (res.receipt_id) {
+    try {
+      const auto = await congelarTarifaAutomaticaRecepcion(
+        admin,
+        res.receipt_id,
+        SERVICIO_RECEPCION,
+      );
+      if (auto.estado === "error") {
+        console.error("[recibir] tarifa automática:", auto.error);
+      }
+    } catch (err) {
+      console.error("[recibir] tarifa automática falló:", err);
+    }
+  }
 
   // SDD-0162 · aviso al cliente "Recibido en bodega China" (status:in_warehouse).
   // Best-effort fire-and-forget (mismo patrón que scheduleReceiptVeReceived en

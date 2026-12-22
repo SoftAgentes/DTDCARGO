@@ -750,7 +750,7 @@ feat(DTD-0001): scaffold inicial Next.js + branding
 | 0729 | Embarques: precio público estimado cuando no hay factura ni p… | in-progress | interno |
 | 0730 | Tracking completo del contenedor en el Portal | in-progress | interno |
 | 0731 | Blindar la facturación del contenedor: excluir DTD-0000 y evi… | in-progress | interno |
-| 0732 | Regla única de sobrepeso: 1.000 kg por CBM incluidos y $2 por… | in-progress | interno |
+| 0732 | Regla de sobrepeso configurable y automatización de tarifa al… | in-progress | interno |
 
 > **Huecos en el correlativo:** 0022, 0023, 0027, 0028, 0037, 0112, 0190, 0301, 0435, 0445, 0446, 0447, 0483, 0575, 0578, 0670, 0691, 0692, 0717 — código sin spec o renumerado, auditar caso por caso.
 <!-- AUTO-INDEX:END -->

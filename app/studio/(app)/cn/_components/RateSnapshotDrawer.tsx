@@ -26,7 +26,6 @@ import { SERVICE_OPTIONS, type ShipmentService } from "@/lib/studio/shipment-typ
 import {
   MOTIVO_MAX,
   MOTIVO_MIN,
-  PESO_INCLUIDO_REGLA,
   RATE_ORIGIN_LABEL_KEYS,
   RATE_SOURCE_LABEL_KEYS,
   SERVICIO_POR_DEFECTO,
@@ -186,11 +185,12 @@ export function RateSnapshotDrawer({
 
   const entrada = useCallback((): Record<string, unknown> | null => {
     if (!data || !cargaVigente) return null;
-    const base = { receiptId, service, includedKgPerCbm: PESO_INCLUIDO_REGLA, reason };
+    const base = { receiptId, service, reason };
     if (modo === "propuesta") {
       const p = data.propuesta;
       if (p.kind === "estimado") return { ...base, source: "estimado", quoteId: p.quoteId };
       if (p.kind === "tarifario") return { ...base, source: "tarifario", rateId: p.rateId };
+      if (p.kind === "publico") return { ...base, source: "publico" };
       return null;
     }
     if (modo === "estimado") return quoteId ? { ...base, source: "estimado", quoteId } : null;
@@ -305,8 +305,9 @@ export function RateSnapshotDrawer({
     if (p.kind === "tarifario") {
       return p.origen === "casa"
         ? t("warehouse_cn.rate.drawer.proposal_house")
-        : t("warehouse_cn.rate.drawer.proposal_book", { book: p.bookName ?? "—" });
+        : t("warehouse_cn.rate.drawer.proposal_book", { book: p.bookName ?? "-" });
     }
+    if (p.kind === "publico") return t("warehouse_cn.rate.drawer.proposal_public");
     return t(NONE_KEYS[p.motivo]);
   };
 
@@ -467,12 +468,14 @@ export function RateSnapshotDrawer({
               <div>
                 <span className="studio-label">{t("warehouse_cn.rate.drawer.weight_rule")}</span>
                 <p style={{ margin: "4px 0 0", font: "600 12.5px/1.4 var(--f-sans)", color: "var(--ink)" }}>
-                  {t("warehouse_cn.rate.drawer.kg_rule")}
+                  {t("warehouse_cn.rate.drawer.kg_rule", { kg: fmtCbm(data.regla.pesoIncluidoKg) })}
                 </p>
                 <p id={`${formId}-kg-ayuda`} style={{ margin: "4px 0 0", font: "500 11.5px/1.4 var(--f-sans)", color: "var(--ink-soft)" }}>
-                  {t("warehouse_cn.rate.drawer.excess_charged")}
+                  {t("warehouse_cn.rate.drawer.excess_charged", {
+                    kg: fmtCbm(data.regla.pesoIncluidoKg),
+                    precio: fmtUsd(data.regla.recargoExcedenteKg),
+                  })}
                 </p>
-                {fieldError("includedKgPerCbm")}
               </div>
 
               {(motivoObligatorio || reason !== "") && (

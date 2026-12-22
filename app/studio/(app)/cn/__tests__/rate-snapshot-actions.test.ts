@@ -150,17 +150,28 @@ describe("RBAC de la vía elevada (revisión de seguridad 3: la matriz de cn no 
   it("admin reemplaza con motivo por la acción elevada; 1.000 kg/m³ ya no es elevado", async () => {
     estado.role = "admin";
     expect((await freezeElevatedRateAction({ receiptId: RID(1), source: "tarifario", rateId: RATE, reason: MOTIVO })).ok).toBe(true);
-    expect(estado.rpcCalls).toEqual([expect.objectContaining({ p_included_kg_per_cbm: 1000, p_reason: MOTIVO })]);
+    expect(estado.rpcCalls).toEqual([expect.objectContaining({ p_reason: MOTIVO })]);
+    expect(estado.rpcCalls[0]).not.toHaveProperty("p_included_kg_per_cbm");
     const comun = await freezeElevatedRateAction({ receiptId: RID(1), source: "tarifario", rateId: RATE, includedKgPerCbm: 1000 });
     expect(comun).toEqual({ ok: false, errorKey: "warehouse_cn.rate.err.not_elevated" });
     expect(estado.rpcCalls).toHaveLength(1);
   });
 
-  it("warehouse congela con 1.000 kg/m³ y sin motivo por la vía común (SDD-0732)", async () => {
+  it("warehouse congela por la vía común sin motivo (la regla sale de Ajustes)", async () => {
     estado.role = "warehouse";
     const r = await freezeRateAction({ receiptId: RID(1), source: "tarifario", rateId: RATE });
     expect(r.ok).toBe(true);
-    expect(estado.rpcCalls).toEqual([expect.objectContaining({ p_included_kg_per_cbm: 1000, p_reason: null })]);
+    expect(estado.rpcCalls).toEqual([expect.objectContaining({ p_reason: null })]);
+    expect(estado.rpcCalls[0]).not.toHaveProperty("p_included_kg_per_cbm");
+  });
+
+  it("la propuesta de precio público congela por la vía común con source publico", async () => {
+    estado.role = "warehouse";
+    estado.propuestas["DTD-0002"] = { kind: "publico", service: "puerta_a_puerta_DDP" };
+    estado.tablas.warehouse_receipts_cn = [recepcion(2, "DTD-0002")];
+    const r = await freezePendingRatesAction([RID(2)]);
+    expect(r).toEqual({ ok: true, frozen: 1, alreadyFrozen: 0, skipped: [] });
+    expect(estado.rpcCalls).toEqual([expect.objectContaining({ p_source: "publico", p_rate_id: null, p_quote_id: null })]);
   });
 
   it("la acción elevada no sirve para la vía común: para eso manda cn", async () => {
@@ -224,8 +235,9 @@ describe("freezePendingRatesAction", () => {
       skipped: [{ code: "WR-2026-0003", reasonKey: "warehouse_cn.rate.none.sin_tarifa" }],
     });
     expect(estado.rpcCalls).toEqual([expect.objectContaining({
-      p_receipt_id: RID(2), p_source: "tarifario", p_rate_id: RATE, p_included_kg_per_cbm: 1000, p_reason: null, p_dry_run: false,
+      p_receipt_id: RID(2), p_source: "tarifario", p_rate_id: RATE, p_reason: null, p_dry_run: false,
     })]);
+    expect(estado.rpcCalls[0]).not.toHaveProperty("p_included_kg_per_cbm");
     expect(revalidatePath).toHaveBeenCalledWith("/studio/cn");
   });
 
@@ -273,6 +285,7 @@ describe("loadRateDrawerAction", () => {
     expect(estado.rpcCalls).toEqual([expect.objectContaining({ p_rate_id: RATE, p_dry_run: true })]);
     expect(r.canFreeze).toBe(true);
     expect(r.canElevate).toBe(false);
+    expect(r.regla).toEqual({ pesoIncluidoKg: 1000, recargoExcedenteKg: 2 });
   });
 
   it("support ve pero no congela; accounting eleva", async () => {

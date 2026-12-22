@@ -32,15 +32,18 @@ import {
   markQuoteSent,
 } from "../actions";
 import { QuoteDrawer } from "./QuoteDrawer";
+import type { ReglaSobrepeso } from "@/lib/shared/sobrepeso";
 
 const SENT_SUCCESS_MS = 2500;
 
 export function QuoteDetailClient({
   quote,
   contactPhone = null,
+  regla,
 }: {
   quote: Quote;
   contactPhone?: string | null;
+  regla?: ReglaSobrepeso;
 }) {
   const router = useRouter();
   const toast = useToast();
@@ -362,6 +365,7 @@ export function QuoteDetailClient({
           mode="edit"
           quote={quote}
           onClose={() => setEditing(false)}
+          regla={regla}
         />
       )}
     </>

@@ -1,21 +1,17 @@
 // @vitest-environment node
 /**
- * SDD-0732 · Regla única de sobrepeso (1.000 kg/m³ incluidos y $2/kg de
- * exceso) en PostgreSQL embebido (PGlite), aplicando las migraciones REALES
- * 0496 y 0602.
+ * SDD-0732 · Regla de sobrepeso configurable (calculator_settings) en PGlite,
+ * aplicando las migraciones REALES 0496 y 0602.
  *
- * Comprueba:
- *  - las tarifas congeladas antes de la 0602 conservan included_kg_per_cbm,
- *    excess_weight_kg y amount_to_invoice (incluidos los contenedores 59 y 64,
- *    que son excel_yiwu y no se tocan);
- *  - las recepciones nuevas cobran el exceso a $2/kg con la fórmula
- *    greatest(round(cbm * per_cbm, 2) + exceso * 2, min_charge);
- *  - el mínimo sigue siendo piso también cuando hay exceso;
- *  - sin exceso el monto es solo CBM × tarifa (con piso);
- *  - 1.000 kg/m³ es la regla (ya no excepción) y 500 solo se acepta como
- *    parámetro legado normalizándose a 1000;
- *  - amount_to_invoice quedó protegida por el guardián;
- *  - los defaults de calculator_settings pasan a 1000 y 2 sin tocar filas.
+ * Cubre:
+ *  - configuración por defecto (1.000 kg/m³ y $2/kg) y configuración editada;
+ *  - la fórmula max(CBM × tarifa + exceso × precio_configurado, min_charge);
+ *  - congelación automática de recepción y consolidado (cliente → público,
+ *    incluido el fallback público sin destino);
+ *  - tarifa del cliente (propia) vs precio público;
+ *  - que lo ya congelado (incluidos contenedores 59 y 64) no cambia al editar
+ *    la configuración ni al volver a llamar la automática;
+ *  - amount_to_invoice protegida por el guardián y defaults de calculator_settings.
  */
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
@@ -33,7 +29,9 @@ const AUDIT_END = "-- SDD0571_AUDIT_FIXTURE_END";
 if (CONTRACT.split(AUDIT_BEGIN).length !== 2 || CONTRACT.split(AUDIT_END).length !== 2) {
   throw new Error("Fixture de auditoría 0496 ausente o duplicada");
 }
-const AUDIT = CONTRACT.split(AUDIT_BEGIN)[1].split(AUDIT_END)[0];
+// El fixture de 0496 es anterior a 0267: actor_id es nullable para 'system'.
+const AUDIT = CONTRACT.split(AUDIT_BEGIN)[1].split(AUDIT_END)[0]
+  .replace("actor_id uuid not null", "actor_id uuid");
 const SLOW = 120_000;
 
 const U = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
@@ -42,8 +40,14 @@ const ADMIN = U(2);
 const WAREHOUSE = U(3);
 const ACCOUNTING = U(4);
 const CLIENT = U(10);
+const CLIENT_PROPIO = U(11);
+const ALIADO = U(12);
 const HOUSE = U(20);
+const BOOK_PROPIO = U(21);
 const RATE = U(30);
+const RATE_PUBLICA_DDP = U(31);
+const RATE_PUBLICA_CONSOLIDADO = U(32);
+const RATE_PROPIA = U(33);
 
 const RECEIPTS = {
   oldEstimado: U(100),
@@ -54,21 +58,50 @@ const RECEIPTS = {
   nuevoMinimo: U(111),
   nuevoSinExceso: U(112),
   nuevoLegado500: U(113),
+  nuevoPublico: U(114),
+  autoDefault: U(120),
+  autoCliente: U(121),
+  autoPublicoSinDestino: U(122),
+  autoConsolidado: U(123),
+  autoEditada: U(124),
 } as const;
 
 const FIXTURE = `
+alter table public.rates
+  add column is_public boolean not null default false,
+  add column status text not null default 'published',
+  add column public_calc_modo text not null default 'ddp',
+  add column valid_from date,
+  add column updated_at timestamptz not null default now();
+alter table public.warehouse_receipts_cn add column sales_order_id uuid;
+create table public.sales_orders (
+  id uuid primary key,
+  tenant_id uuid not null references public.tenants(id) on delete cascade,
+  quote_id uuid references public.quotes(id),
+  deleted_at timestamptz
+);
+
 insert into public.tenants (id, slug, display_name) values ('${T}', 't-0732', 'T 0732');
 insert into auth.users (id) values ('${ADMIN}'), ('${WAREHOUSE}'), ('${ACCOUNTING}');
 insert into public.user_tenants (user_id, tenant_id, role) values
   ('${ADMIN}', '${T}', 'admin'),
   ('${WAREHOUSE}', '${T}', 'warehouse'),
   ('${ACCOUNTING}', '${T}', 'accounting');
+insert into public.aliados (id, tenant_id) values ('${ALIADO}', '${T}');
 insert into public.price_books (id, tenant_id, aliado_id, name, is_house) values
-  ('${HOUSE}', '${T}', null, 'Casa', true);
-insert into public.rates (id, tenant_id, service, destination, per_cbm, min_charge, price_book_id) values
-  ('${RATE}', '${T}', 'puerta_a_puerta_DDP', 'Valencia', 850, 50, '${HOUSE}');
-insert into public.clients (id, tenant_id, markbox, name) values
-  ('${CLIENT}', '${T}', 'DTD-0001', 'Cliente');
+  ('${HOUSE}', '${T}', null, 'Casa', true),
+  ('${BOOK_PROPIO}', '${T}', '${ALIADO}', 'Cliente propio', false);
+insert into public.rates
+  (id, tenant_id, service, destination, per_cbm, min_charge, price_book_id,
+   is_public, status, public_calc_modo)
+values
+  ('${RATE}', '${T}', 'puerta_a_puerta_DDP', 'Valencia', 850, 50, '${HOUSE}', false, 'published', 'ddp'),
+  ('${RATE_PUBLICA_DDP}', '${T}', 'puerta_a_puerta_DDP', 'Público DDP', 900, 60, '${HOUSE}', true, 'published', 'ddp'),
+  ('${RATE_PUBLICA_CONSOLIDADO}', '${T}', 'consolidado_lcl', 'Puerto en Venezuela', 580, null, '${HOUSE}', true, 'published', 'consolidado'),
+  ('${RATE_PROPIA}', '${T}', 'puerta_a_puerta_DDP', 'Valencia', 700, 30, '${BOOK_PROPIO}', false, 'published', 'ddp');
+insert into public.clients (id, tenant_id, markbox, name, aliado_id) values
+  ('${CLIENT}', '${T}', 'DTD-0001', 'Cliente directo', null),
+  ('${CLIENT_PROPIO}', '${T}', 'DTD-0002', 'Cliente con lista propia', '${ALIADO}');
 insert into public.warehouse_receipts_cn
   (id, tenant_id, receipt_code, client_markbox, is_orphan, total_cbm, total_weight_kg, destination_city)
 values
@@ -79,16 +112,22 @@ values
   ('${RECEIPTS.nuevoExceso}', '${T}', 'WR-NEW-EXCESO', 'DTD-0001', false, 2.5, 2900, 'Valencia'),
   ('${RECEIPTS.nuevoMinimo}', '${T}', 'WR-NEW-MIN', 'DTD-0001', false, 0.01, 20, 'Valencia'),
   ('${RECEIPTS.nuevoSinExceso}', '${T}', 'WR-NEW-SIN', 'DTD-0001', false, 2, 2000, 'Valencia'),
-  ('${RECEIPTS.nuevoLegado500}', '${T}', 'WR-NEW-500', 'DTD-0001', false, 2, 2400, 'Valencia');
+  ('${RECEIPTS.nuevoLegado500}', '${T}', 'WR-NEW-500', 'DTD-0001', false, 2, 2400, 'Valencia'),
+  ('${RECEIPTS.nuevoPublico}', '${T}', 'WR-NEW-PUB', 'DTD-0001', false, 1, 500, 'Valencia'),
+  ('${RECEIPTS.autoDefault}', '${T}', 'WR-AUTO-DEF', 'DTD-0001', false, 2.5, 2900, 'Valencia'),
+  ('${RECEIPTS.autoCliente}', '${T}', 'WR-AUTO-CLI', 'DTD-0002', false, 2, 2900, 'Valencia'),
+  ('${RECEIPTS.autoPublicoSinDestino}', '${T}', 'WR-AUTO-SIND', 'DTD-0002', false, 2, 2900, null),
+  ('${RECEIPTS.autoConsolidado}', '${T}', 'WR-AUTO-CONS', 'DTD-0002', false, 2, 2900, 'Valencia'),
+  ('${RECEIPTS.autoEditada}', '${T}', 'WR-AUTO-EDIT', 'DTD-0001', false, 2.5, 2900, 'Valencia');
 
--- Tabla mínima del calculador para comprobar sus defaults (no toca filas).
+-- Tabla mínima del calculador: la configuración vigente parte de los defaults.
 create table public.calculator_settings (
   tenant_id uuid primary key,
   peso_incluido_kg numeric(10,2) not null default 500,
   recargo_excedente_kg numeric(10,2) not null default 1
 );
 insert into public.calculator_settings (tenant_id, peso_incluido_kg, recargo_excedente_kg)
-values ('${T}', 777, 9);
+values ('${T}', 1000, 2);
 `;
 
 type Row = Record<string, unknown>;
@@ -167,9 +206,24 @@ async function congelarConDefault(db: PGlite, actor: string, receipt: string, dr
   });
 }
 
+/** Congelación automática (service_role): la usa el servidor al recibir/consolidar. */
+async function automatica(
+  db: PGlite,
+  receipt: string,
+  service: string = "puerta_a_puerta_DDP",
+): Promise<Row | undefined> {
+  return asRole(db, "service_role", async () => {
+    const result = await db.query<Row>(
+      `select * from public.congelar_tarifa_recepcion_automatica($1::uuid, $2::public.shipment_service)`,
+      [receipt, service],
+    );
+    return result.rows[0];
+  });
+}
+
 async function tarifas(db: PGlite, receiptIds: string[]): Promise<Record<string, Record<string, string | number>>> {
   const result = await db.query<Record<string, unknown>>(
-    `select receipt_id::text as receipt_id, source, per_cbm::text as per_cbm,
+    `select receipt_id::text as receipt_id, source, rate_origin, service, per_cbm::text as per_cbm,
             min_charge::text as min_charge, included_kg_per_cbm,
             amount_to_invoice::text as amount_to_invoice,
             excess_weight_kg::text as excess_weight_kg,
@@ -182,8 +236,8 @@ async function tarifas(db: PGlite, receiptIds: string[]): Promise<Record<string,
   return Object.fromEntries(result.rows.map((row) => [String(row.receipt_id), row as Record<string, string | number>]));
 }
 
-describe("SDD-0732 · regla única de sobrepeso (PGlite)", () => {
-  it("protege las tarifas viejas y cobra 1.000 kg/m³ + $2/kg en las nuevas", async () => {
+describe("SDD-0732 · regla configurable y congelación automática (PGlite)", () => {
+  it("config por defecto/editada, recepción y consolidado automáticos, cliente vs público y filas viejas intactas", async () => {
     const db = new PGlite();
     try {
       await db.exec(SCHEMA + "\n" + AUDIT + "\n" + MIG_0496 + "\n" + FIXTURE);
@@ -217,9 +271,8 @@ describe("SDD-0732 · regla única de sobrepeso (PGlite)", () => {
       expect(Number(old1000.amount_to_invoice)).toBe(1700);
       expect(Number(old1000.excess_weight_kg)).toBe(600);
 
-      const antes = await tarifas(db, [
-        RECEIPTS.oldEstimado, RECEIPTS.cont59, RECEIPTS.cont64, RECEIPTS.oldExcepcion1000,
-      ]);
+      const viejas = [RECEIPTS.oldEstimado, RECEIPTS.cont59, RECEIPTS.cont64, RECEIPTS.oldExcepcion1000];
+      const antes = await tarifas(db, viejas);
       expect(antes[RECEIPTS.cont59]).toMatchObject({
         source: "excel_yiwu", per_cbm: "100.00", included_kg_per_cbm: 500,
         amount_to_invoice: "1000.00", excess_weight_kg: "7000.00",
@@ -231,13 +284,9 @@ describe("SDD-0732 · regla única de sobrepeso (PGlite)", () => {
 
       await db.exec(MIG_0602);
 
-      // 1. Las filas viejas (59, 64 incluidos) quedan exactamente iguales.
-      const despues = await tarifas(db, [
-        RECEIPTS.oldEstimado, RECEIPTS.cont59, RECEIPTS.cont64, RECEIPTS.oldExcepcion1000,
-      ]);
+      const despues = await tarifas(db, viejas);
       expect(despues).toEqual(antes);
 
-      // 2. La columna dejó de ser generada y el default de included es 1000.
       const col = await db.query<Row>(
         `select is_generated, is_nullable from information_schema.columns
          where table_schema = 'public' and table_name = 'shipment_rate_snapshots'
@@ -251,20 +300,20 @@ describe("SDD-0732 · regla única de sobrepeso (PGlite)", () => {
       );
       expect(String(def.rows[0].column_default)).toContain("1000");
 
-      // 3. Defaults de calculator_settings: fila existente intacta, nuevas nacen 1000/2.
+      // Defaults de calculator_settings: fila existente intacta (1000/2 aquí),
+      // filas nuevas nacen 1000/2.
       const existente = await db.query<Row>(
         "select peso_incluido_kg::text as kg, recargo_excedente_kg::text as rec from public.calculator_settings where tenant_id = $1",
         [T],
       );
-      expect(existente.rows[0]).toEqual({ kg: "777.00", rec: "9.00" });
+      expect(existente.rows[0]).toEqual({ kg: "1000.00", rec: "2.00" });
       const nueva = await db.query<Row>(
         "insert into public.calculator_settings (tenant_id) values ($1::uuid) returning peso_incluido_kg::text as kg, recargo_excedente_kg::text as rec",
         [U(99)],
       );
       expect(nueva.rows[0]).toEqual({ kg: "1000.00", rec: "2.00" });
 
-      // 4. Vista previa y congelación nueva: 2,5 m³, 2.900 kg → exceso 400 kg.
-      //    base 2,5 × 850 = 2125; exceso 400 × $2 = 800; total 2925.
+      // Configuración por defecto (1000/2): vista previa y congelación manual.
       const preview = await congelarConDefault(db, WAREHOUSE, RECEIPTS.nuevoExceso, true);
       expect(preview.id).toBeNull();
       expect(Number(preview.included_kg_per_cbm)).toBe(1000);
@@ -277,44 +326,124 @@ describe("SDD-0732 · regla única de sobrepeso (PGlite)", () => {
       expect(Number(nuevo.excess_weight_kg)).toBe(400);
       expect(Number(nuevo.amount_to_invoice)).toBe(2925);
 
-      // 5. Mínimo de tarifa: 0,01 m³ × 850 = 8,50; exceso 20 − 10 = 10 kg → $20;
-      //    8,50 + 20 = 28,50 < 50 → se cobra el mínimo de 50.
       const minimo = await congelarConDefault(db, WAREHOUSE, RECEIPTS.nuevoMinimo);
       expect(Number(minimo.included_kg_per_cbm)).toBe(1000);
       expect(Number(minimo.excess_weight_kg)).toBe(10);
       expect(Number(minimo.amount_to_invoice)).toBe(50);
 
-      // 6. Sin exceso: 2 m³, 2.000 kg = exactamente 1.000 kg/m³ → 2 × 850 = 1700.
       const sinExceso = await congelarConDefault(db, WAREHOUSE, RECEIPTS.nuevoSinExceso);
       expect(Number(sinExceso.included_kg_per_cbm)).toBe(1000);
       expect(Number(sinExceso.excess_weight_kg)).toBe(0);
       expect(Number(sinExceso.amount_to_invoice)).toBe(1700);
 
-      // 7. El parámetro legado 500 no crea un segundo umbral: normaliza a 1000.
+      // El parámetro legado 500 no crea un segundo umbral.
       const legado = await congelar(db, WAREHOUSE, {
         receipt: RECEIPTS.nuevoLegado500, source: "tarifario", rate: RATE, includedKg: 500,
       });
       expect(Number(legado.included_kg_per_cbm)).toBe(1000);
       expect(Number(legado.excess_weight_kg)).toBe(400);
-      expect(Number(legado.amount_to_invoice)).toBe(2500); // 2 × 850 + 400 × 2
+      expect(Number(legado.amount_to_invoice)).toBe(2500);
 
-      // 8. Otro peso se sigue rechazando.
       await expect(congelar(db, WAREHOUSE, {
         receipt: RECEIPTS.nuevoLegado500, source: "tarifario", rate: RATE, includedKg: 800,
         reason: "Cambio de prueba suficientemente largo",
       })).rejects.toThrow(/TARIFA_PESO_INVALIDO/);
 
-      // 9. El guardián impide cambiar amount_to_invoice ahora que es columna normal.
+      // Fuente pública explícita (precio público DDP: 900 / mínimo 60).
+      const publico = await congelar(db, WAREHOUSE, {
+        receipt: RECEIPTS.nuevoPublico, source: "publico",
+      });
+      expect(publico.source).toBe("publico");
+      expect(Number(publico.per_cbm)).toBe(900);
+      expect(Number(publico.min_charge)).toBe(60);
+      expect(Number(publico.included_kg_per_cbm)).toBe(1000);
+      expect(Number(publico.amount_to_invoice)).toBe(900);
+
+      // Automática al recibir: DTD-0001 (directo) → fallback precio público DDP
+      // 900/min 60. 2,5 m³ × 900 = 2250; exceso 400 × $2 = 800 → 3050.
+      const autoDefault = await automatica(db, RECEIPTS.autoDefault);
+      expect(autoDefault?.source).toBe("publico");
+      expect(Number(autoDefault?.per_cbm)).toBe(900);
+      expect(Number(autoDefault?.min_charge)).toBe(60);
+      expect(Number(autoDefault?.included_kg_per_cbm)).toBe(1000);
+      expect(Number(autoDefault?.excess_weight_kg)).toBe(400);
+      expect(Number(autoDefault?.amount_to_invoice)).toBe(3050);
+
+      // Cliente con tarifa propia (700/min 30) manda sobre el precio público:
+      // 2 m³ × 700 = 1400; exceso 2900 − 2000 = 900 × $2 = 1800 → 3200.
+      const autoCliente = await automatica(db, RECEIPTS.autoCliente);
+      expect(autoCliente?.source).toBe("lista");
+      expect(autoCliente?.rate_origin).toBe("propia");
+      expect(Number(autoCliente?.per_cbm)).toBe(700);
+      expect(Number(autoCliente?.amount_to_invoice)).toBe(3200);
+
+      // Sin destino, el cliente no se puede resolver: fallback público DDP.
+      const autoSinDestino = await automatica(db, RECEIPTS.autoPublicoSinDestino);
+      expect(autoSinDestino?.source).toBe("publico");
+      expect(Number(autoSinDestino?.amount_to_invoice)).toBe(3600); // 2×900 + 900×2
+
+      // Consolidado: servicio consolidado_lcl toma el precio público consolidado
+      // (580, sin mínimo): 2 m³ × 580 = 1160; exceso 900 × $2 = 1800 → 2960.
+      const autoConsolidado = await automatica(db, RECEIPTS.autoConsolidado, "consolidado_lcl");
+      expect(autoConsolidado?.service).toBe("consolidado_lcl");
+      expect(autoConsolidado?.source).toBe("publico");
+      expect(Number(autoConsolidado?.per_cbm)).toBe(580);
+      expect(Number(autoConsolidado?.amount_to_invoice)).toBe(2960);
+
+      // Idempotente: segundo intento no reemplaza la tarifa viva.
+      expect(await automatica(db, RECEIPTS.autoConsolidado, "consolidado_lcl")).toBeUndefined();
+      // Una tarifa ya congelada (p. ej. contenedor 59) no se toca.
+      expect(await automatica(db, RECEIPTS.cont59)).toBeUndefined();
+
+      // Editar Ajustes (800 kg/m³ y $3/kg) solo afecta a NUEVAS recepciones.
+      await db.query(
+        "update public.calculator_settings set peso_incluido_kg = 800, recargo_excedente_kg = 3 where tenant_id = $1",
+        [T],
+      );
+      const autoEditada = await automatica(db, RECEIPTS.autoEditada);
+      expect(Number(autoEditada?.per_cbm)).toBe(900);
+      expect(Number(autoEditada?.included_kg_per_cbm)).toBe(800);
+      expect(Number(autoEditada?.excess_weight_kg)).toBe(900); // 2900 − 2.5×800
+      expect(Number(autoEditada?.amount_to_invoice)).toBe(4950); // 2250 + 900×3
+
+      const existentesTrasEditar = await tarifas(db, [
+        RECEIPTS.autoDefault, RECEIPTS.autoCliente, RECEIPTS.autoConsolidado,
+        RECEIPTS.nuevoExceso, RECEIPTS.cont59, RECEIPTS.cont64,
+      ]);
+      expect(existentesTrasEditar[RECEIPTS.autoDefault]).toMatchObject({
+        included_kg_per_cbm: 1000, amount_to_invoice: "3050.00",
+      });
+      expect(existentesTrasEditar[RECEIPTS.nuevoExceso]).toMatchObject({
+        included_kg_per_cbm: 1000, amount_to_invoice: "2925.00",
+      });
+      expect(existentesTrasEditar[RECEIPTS.cont59]).toMatchObject({
+        included_kg_per_cbm: 500, amount_to_invoice: "1000.00",
+      });
+      expect(existentesTrasEditar[RECEIPTS.cont64]).toMatchObject({
+        included_kg_per_cbm: 500, amount_to_invoice: "1133.31",
+      });
+
+      // El guardián impide cambiar amount_to_invoice ahora que es columna normal.
       await asRole(db, "service_role", async () => {
         await expect(
           db.query(
             "update public.shipment_rate_snapshots set amount_to_invoice = amount_to_invoice + 1 where receipt_id = $1::uuid returning id",
-            [RECEIPTS.nuevoExceso],
+            [RECEIPTS.autoDefault],
           ),
         ).rejects.toThrow(/TARIFA_INMUTABLE/);
       });
 
-      // 10. Aplicada dos veces, la segunda aborta en el preflight.
+      // ACL: la automática es solo de service_role.
+      await asRole(db, "authenticated", async () => {
+        await expect(
+          db.query(
+            "select * from public.congelar_tarifa_recepcion_automatica($1::uuid, $2::public.shipment_service)",
+            [RECEIPTS.autoEditada, "puerta_a_puerta_DDP"],
+          ),
+        ).rejects.toThrow(/permission denied/i);
+      });
+
+      // Aplicada dos veces, la segunda aborta en el preflight.
       await expect(db.exec(MIG_0602)).rejects.toThrow(/0602 abortado/);
     } finally {
       await db.close();

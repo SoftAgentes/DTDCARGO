@@ -35,6 +35,7 @@ import {
   linkEstimateToClient,
   suggestRateForQuote,
 } from "@/lib/studio/quote-queries";
+import { getReglaSobrepeso } from "@/lib/studio/calculator-settings-queries";
 import {
   clientIdByMarkbox,
   resolveRateForClient,
@@ -126,6 +127,7 @@ export async function createQuote(
   const quote_code = String(codeData);
 
   // Recalcular total server-side (defensa: no confiamos del client)
+  const regla = await getReglaSobrepeso(supabase);
   const totals = calcQuoteTotal({
     service: input!.service,
     cbm: input!.cbm,
@@ -133,6 +135,7 @@ export async function createQuote(
     flatRate: input!.flat_rate,
     packaging: input!.packaging,
     weightKg: input!.weight_kg,
+    regla,
   });
 
   const { error } = await supabase.from("quotes").insert({
@@ -193,6 +196,7 @@ export async function updateQuote(
   const { input, fieldErrors } = validateQuoteInput(partial);
   if (fieldErrors) return { fieldErrors };
 
+  const regla = await getReglaSobrepeso(supabase);
   const totals = calcQuoteTotal({
     service: input!.service,
     cbm: input!.cbm,
@@ -200,6 +204,7 @@ export async function updateQuote(
     flatRate: input!.flat_rate,
     packaging: input!.packaging,
     weightKg: input!.weight_kg,
+    regla,
   });
 
   const { error } = await supabase

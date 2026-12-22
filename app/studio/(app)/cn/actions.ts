@@ -41,6 +41,11 @@ import {
   type WarehouseReceiptItemInput,
   type WarehouseReceiptStatus,
 } from "@/lib/studio/warehouse-cn-types";
+import {
+  congelarTarifaAutomaticaRecepcion,
+  SERVICIO_CONSOLIDADO,
+  SERVICIO_RECEPCION,
+} from "@/lib/studio/rate-snapshots/automatica";
 
 // ─────────────────────────────────────────────────────────────
 // FormData parsing
@@ -227,7 +232,7 @@ export async function createReceiptAction(
     };
   }
 
-  // Insertar event 'received' (best effort — no rollback si falla)
+  // Insertar event 'received' (best effort - no rollback si falla)
   await supabase.from("warehouse_receipt_events").insert({
     tenant_id: link.tenant_id,
     receipt_id: receipt.id,
@@ -236,6 +241,24 @@ export async function createReceiptAction(
       input!.supplier_name ? ` · supplier: ${input!.supplier_name}` : ""
     } · ${input!.items.length} item${input!.items.length === 1 ? "" : "s"}`,
   });
+
+  // SDD-0732: al recibir en China, congelar la tarifa automáticamente con la
+  // regla configurada en Ajustes (cliente → precio público). Best-effort y
+  // tolerante a la ausencia de la 0602; nunca rompe la recepción ya escrita.
+  if (!input!.is_orphan && input!.client_markbox) {
+    try {
+      const auto = await congelarTarifaAutomaticaRecepcion(
+        createAdminClient(),
+        receipt.id,
+        SERVICIO_RECEPCION,
+      );
+      if (auto.estado === "error") {
+        console.error("[cn] tarifa automática al recibir:", auto.error);
+      }
+    } catch (e) {
+      console.error("[cn] tarifa automática al recibir falló:", e);
+    }
+  }
 
   // ── Wiring recepción → compra → OV · SDD-0072 Fase 2, revisado en SDD-0284 ──
   //
@@ -536,6 +559,24 @@ export async function changeReceiptStatusAction(
 
   if (updateErr) {
     return { error: `No se pudo cambiar el estado: ${updateErr.message}` };
+  }
+
+  // SDD-0732: al consolidar, si la recepción aún no tiene tarifa, calcularla
+  // automáticamente con la configuración vigente (servicio consolidado LCL).
+  // No toca tarifas ya congeladas y tolera la ausencia de la 0602.
+  if (isConsolidating) {
+    try {
+      const auto = await congelarTarifaAutomaticaRecepcion(
+        admin ?? createAdminClient(),
+        receiptId,
+        SERVICIO_CONSOLIDADO,
+      );
+      if (auto.estado === "error") {
+        console.error("[cn] tarifa automática al consolidar:", auto.error);
+      }
+    } catch (e) {
+      console.error("[cn] tarifa automática al consolidar falló:", e);
+    }
   }
 
   // Side-effects de alerta CN (best-effort).
