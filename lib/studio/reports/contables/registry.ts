@@ -24,7 +24,8 @@ export type ReporteContableItem = {
     | "gastos-proveedor"
     | "gastos-cuenta"
     | "libro-mayor"
-    | "diario";
+    | "diario"
+    | "flujo-caja";
   titulo: string;
   descripcion: string;
   categoria:
@@ -32,7 +33,8 @@ export type ReporteContableItem = {
     | "Estados financieros"
     | "Ventas y clientes"
     | "Compras y gastos"
-    | "Libros contables";
+    | "Libros contables"
+    | "Tesorería";
   fase: 1 | 2 | 3;
   estado: "disponible" | "planificado";
   href?: string;
@@ -178,6 +180,16 @@ export const REPORTES_CONTABLES: readonly ReporteContableItem[] = [
     fase: 3,
     estado: "disponible",
     href: "/studio/reportes/libro-diario",
+  },
+  {
+    id: "flujo-caja",
+    titulo: "Flujo de caja directo (cuentas de efectivo)",
+    descripcion:
+      "Saldo inicial, entradas y salidas por cuenta, categoría y contraparte, transferencias internas neteadas, saldo final y conciliación del cambio neto contra el Balance; comparativo, CSV/PDF y drill-down a asiento y documento.",
+    categoria: "Tesorería",
+    fase: 3,
+    estado: "disponible",
+    href: "/studio/reportes/flujo-caja",
   },
 ];
 

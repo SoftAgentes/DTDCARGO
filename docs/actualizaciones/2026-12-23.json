@@ -188,6 +188,20 @@
           "pr": "https://github.com/SoftAgentes/DTDCARGO/pull/948"
         }
       ]
+    },
+    {
+      "version": "2026.12.23.11",
+      "fecha": "2026-12-23",
+      "cambios": [
+        {
+          "titulo": "Flujo de caja directo en Reportes",
+          "descripcion": "El Módulo Reportes suma flujo de caja directo de cuentas de efectivo (saldo inicial, entradas y salidas por cuenta, categoría y contraparte, transferencias internas neteadas, saldo final) con conciliación del cambio neto contra el Balance, comparativo contra el período anterior, CSV/PDF con marca y drill-down a asiento y documento; no es el estado de flujo de efectivo de 3 secciones.",
+          "tipo": "nueva-funcionalidad",
+          "modulo": "Finanzas",
+          "enlace": "/studio/reportes?cat=mod&rep=flujo-caja",
+          "pr": "https://github.com/SoftAgentes/DTDCARGO/pull/949"
+        }
+      ]
     }
   ]
 }

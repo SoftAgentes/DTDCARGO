@@ -105,6 +105,18 @@ import {
 } from "./libros";
 import { profitAndLoss } from "@/lib/studio/accounting/reports";
 
+import {
+  buscarCuentaFlujo,
+  calcularFlujoCajaDirecto,
+  esCuentaEfectivo,
+  opcionesCuentasFlujo,
+  type AsientoFlujo,
+  type CuentaFlujo,
+  type FiltrosFlujo,
+  type FlujoCajaReporte,
+  type LineaFlujoCruda,
+} from "./flujo";
+
 export type ConsultaPyl = {
   resultado: PylResultado;
   opciones: OpcionesReporte;
@@ -1043,7 +1055,7 @@ function numero(v: unknown): number {
 
 async function leerOrigenDocumental(
   supabase: SupabaseClient,
-  tabla: "invoices" | "payment_receipts" | "supplier_bills" | "supplier_payments" | "expenses",
+  tabla: "invoices" | "payment_receipts" | "supplier_bills" | "supplier_payments" | "expenses" | "suppliers",
   columnas: string,
   ids: readonly string[],
   contratoColumnas: readonly string[],
@@ -1828,6 +1840,7 @@ async function resolverOrigenesDocumentalesLibro(
   entries: readonly AsientoConVinculosLibro[],
 ): Promise<{
   porEntrada: Map<string, OrigenDocumentoLibro[]>;
+  contrapartePorEntrada: Map<string, string | null>;
   disponible: boolean;
 }> {
   const idsDe = (campo: keyof AsientoConVinculosLibro) =>
@@ -1836,17 +1849,17 @@ async function resolverOrigenesDocumentalesLibro(
     leerOrigenDocumental(
       supabase,
       "invoices",
-      "id, invoice_code",
+      "id, invoice_code, client_name, client_markbox",
       idsDe("invoice_id"),
-      ["invoice_code"],
+      ["invoice_code", "client_name", "client_markbox"],
       "Libros · facturas de origen",
     ),
     leerOrigenDocumental(
       supabase,
       "payment_receipts",
-      "id, receipt_code",
+      "id, receipt_code, client_name, client_markbox",
       idsDe("receipt_id"),
-      ["receipt_code"],
+      ["receipt_code", "client_name", "client_markbox"],
       "Libros · recibos de origen",
     ),
     leerOrigenDocumental(
@@ -1860,32 +1873,51 @@ async function resolverOrigenesDocumentalesLibro(
     leerOrigenDocumental(
       supabase,
       "supplier_payments",
-      "id, payment_code, bill_id",
+      "id, payment_code, bill_id, supplier_name",
       idsDe("supplier_payment_id"),
-      ["payment_code", "bill_id"],
+      ["payment_code", "bill_id", "supplier_name"],
       "Libros · pagos de origen",
     ),
     leerOrigenDocumental(
       supabase,
       "expenses",
-      "id, expense_code, occurred_at, scope",
+      "id, expense_code, occurred_at, scope, supplier_id",
       idsDe("expense_id"),
-      ["expense_code", "occurred_at", "scope"],
+      ["expense_code", "occurred_at", "scope", "supplier_id"],
       "Libros · gastos de origen",
     ),
   ]);
+  const proveedorIds = exps.rows
+    .map((r) => txt(r.supplier_id))
+    .filter((id) => id.length > 0);
+  const sup = await leerOrigenDocumental(
+    supabase,
+    "suppliers",
+    "id, name",
+    proveedorIds,
+    ["name"],
+    "Flujo de caja · proveedores de gasto",
+  );
 
   const mapInv = new Map(inv.rows.map((r) => [txt(r.id), r]));
   const mapRec = new Map(rec.rows.map((r) => [txt(r.id), r]));
   const mapBills = new Map(bills.rows.map((r) => [txt(r.id), r]));
   const mapPays = new Map(pays.rows.map((r) => [txt(r.id), r]));
   const mapExps = new Map(exps.rows.map((r) => [txt(r.id), r]));
+  const mapSup = new Map(sup.rows.map((r) => [txt(r.id), r]));
   const disponible =
-    inv.disponible && rec.disponible && bills.disponible && pays.disponible && exps.disponible;
+    inv.disponible &&
+    rec.disponible &&
+    bills.disponible &&
+    pays.disponible &&
+    exps.disponible &&
+    sup.disponible;
 
   const porEntrada = new Map<string, OrigenDocumentoLibro[]>();
+  const contrapartePorEntrada = new Map<string, string | null>();
   for (const entry of entries) {
     const out: OrigenDocumentoLibro[] = [];
+    const partes: string[] = [];
     const invoiceId = txtOrNull(entry.invoice_id);
     const receiptId = txtOrNull(entry.receipt_id);
     const billId = txtOrNull(entry.bill_id);
@@ -1893,14 +1925,20 @@ async function resolverOrigenesDocumentalesLibro(
     const expenseId = txtOrNull(entry.expense_id);
 
     if (invoiceId && mapInv.has(invoiceId)) {
-      const code = txt(mapInv.get(invoiceId)?.invoice_code);
+      const d = mapInv.get(invoiceId)!;
+      const code = txt(d.invoice_code);
+      const cliente = txt(d.client_name) || txt(d.client_markbox);
+      if (cliente) partes.push(cliente);
       out.push({
         label: `Nota de entrega ${code}`,
         href: hrefDocumento("factura", { id: invoiceId, codigo: code }),
       });
     }
     if (receiptId && mapRec.has(receiptId)) {
-      const code = txt(mapRec.get(receiptId)?.receipt_code);
+      const d = mapRec.get(receiptId)!;
+      const code = txt(d.receipt_code);
+      const cliente = txt(d.client_name) || txt(d.client_markbox);
+      if (cliente) partes.push(cliente);
       out.push({
         label: `Recibo de cobro ${code}`,
         href: hrefDocumento("recibo", { id: receiptId, codigo: code }),
@@ -1909,15 +1947,18 @@ async function resolverOrigenesDocumentalesLibro(
     if (billId && mapBills.has(billId)) {
       const d = mapBills.get(billId)!;
       const code = txt(d.bill_code);
-      const sup = txt(d.supplier_name);
+      const supNombre = txt(d.supplier_name);
+      if (supNombre) partes.push(supNombre);
       out.push({
-        label: `CxP ${code}${sup ? ` · ${sup}` : ""}`,
+        label: `CxP ${code}${supNombre ? ` · ${supNombre}` : ""}`,
         href: hrefDocumento("cxp", { id: billId, codigo: code }),
       });
     }
     if (paymentId && mapPays.has(paymentId)) {
       const d = mapPays.get(paymentId)!;
       const code = txt(d.payment_code);
+      const supNombre = txt(d.supplier_name);
+      if (supNombre) partes.push(supNombre);
       out.push({
         label: `Orden de pago ${code}`,
         href: hrefDocumento("pago_proveedor", { id: paymentId, codigo: code }),
@@ -1933,6 +1974,9 @@ async function resolverOrigenesDocumentalesLibro(
     if (expenseId && mapExps.has(expenseId)) {
       const d = mapExps.get(expenseId)!;
       const code = txt(d.expense_code);
+      const provId = txtOrNull(d.supplier_id);
+      const provNombre = provId ? txt(mapSup.get(provId)?.name) : "";
+      if (provNombre) partes.push(provNombre);
       out.push({
         label: `Gasto ${code}`,
         href: hrefDocumento("gasto", {
@@ -1943,9 +1987,12 @@ async function resolverOrigenesDocumentalesLibro(
         }),
       });
     }
-    porEntrada.set(txt(entry.id), out);
+    const idEntrada = txt(entry.id);
+    porEntrada.set(idEntrada, out);
+    const contraparte = partes.find((p) => p.length > 0) ?? null;
+    contrapartePorEntrada.set(idEntrada, contraparte);
   }
-  return { porEntrada, disponible };
+  return { porEntrada, contrapartePorEntrada, disponible };
 }
 
 export type ConsultaLibroMayor = {
@@ -2156,4 +2203,210 @@ export async function consultarLibroDiario(
       origenes: opcionesOrigenes,
     },
   };
+}
+
+// ── SDD-0751 · Lector del flujo de caja directo (Fase 3B inicial) ──
+
+export type ConsultaFlujoCajaDirecto = {
+  reporte: FlujoCajaReporte;
+  opciones: { cuentas: OpcionFiltro[] };
+};
+
+type CabeceraFlujo = AsientoConVinculosLibro & {
+  entry_code: string;
+  entry_date: string;
+  memo: string | null;
+  source: string;
+  status: string;
+  deleted_at: string | null;
+};
+
+/**
+ * Flujo de caja directo de las cuentas de efectivo en alcance. Lee el plan
+ * completo (cliente de sesión/RLS), las líneas de efectivo hasta `hasta` y las
+ * líneas completas de los asientos del período actual y anterior para
+ * clasificar contrapartes y transferencias; resuelve los documentos origen y
+ * concilia el cambio neto contra `accountBalances` del Balance al `hasta` y al
+ * día anterior al `desde`. Cualquier lectura que supere el tope falla en voz
+ * alta; nunca usa credenciales de servicio.
+ */
+export async function consultarFlujoCajaDirecto(
+  supabase: SupabaseClient,
+  filtros: FiltrosFlujo,
+): Promise<ConsultaFlujoCajaDirecto> {
+  const cuentas = await listAccountsComplete(supabase);
+  const cuentasFlujo: CuentaFlujo[] = cuentas.map((c) => ({
+    id: c.id,
+    code: c.code,
+    name: c.name,
+    type: c.type,
+    qbo_type: c.qbo_type,
+    is_postable: Boolean(c.is_postable),
+  }));
+  const opciones = { cuentas: opcionesCuentasFlujo(cuentasFlujo) };
+
+  const clave = String(filtros.cuenta ?? "").trim();
+  const cuentaSel = clave ? buscarCuentaFlujo(cuentasFlujo, clave) : null;
+  const hayEfectivo = cuentasFlujo.some(esCuentaEfectivo);
+  if ((clave && !cuentaSel) || !hayEfectivo) {
+    const reporte = calcularFlujoCajaDirecto({
+      filtros,
+      cuentas: cuentasFlujo,
+      asientos: [],
+      saldosBalance: null,
+    });
+    return { reporte, opciones };
+  }
+
+  const cuentasEnAlcance = cuentaSel ? [cuentaSel] : cuentasFlujo.filter(esCuentaEfectivo);
+  const scopeIds = cuentasEnAlcance.map((c) => c.id);
+
+  const cashRows = await leerCompleto<Fila>(
+    "Flujo de caja directo · movimientos de efectivo",
+    (d, h) => {
+      let q = supabase
+        .from("journal_lines")
+        .select(
+          "id, entry_id, account_id, debit, credit, line_memo, journal_entries!inner ( id, entry_code, entry_date, memo, status, deleted_at, source, invoice_id, receipt_id, bill_id, supplier_payment_id, expense_id )",
+        )
+        .eq("journal_entries.status", "asentado")
+        .is("journal_entries.deleted_at", null)
+        .lte("journal_entries.entry_date", filtros.hasta);
+      q =
+        scopeIds.length > 1
+          ? q.in("account_id", scopeIds)
+          : q.eq("account_id", scopeIds[0]);
+      return q.order("id", { ascending: true }).range(d, h);
+    },
+  );
+
+  type EntradaCruda = { header: CabeceraFlujo; cashLines: LineaFlujoCruda[] };
+  const porEntrada = new Map<string, EntradaCruda>();
+  for (const row of cashRows) {
+    const emb = row.journal_entries as Fila | Fila[] | null | undefined;
+    const je = Array.isArray(emb) ? emb[0] : emb;
+    if (!je) continue;
+    const status = txt(je.status);
+    const deletedAt = txtOrNull(je.deleted_at);
+    if (status !== "asentado" || deletedAt != null) continue;
+    const entryId = txt(je.id ?? row.entry_id);
+    if (!entryId) continue;
+    let slot = porEntrada.get(entryId);
+    if (!slot) {
+      slot = {
+        header: {
+          id: entryId,
+          entry_code: txt(je.entry_code),
+          entry_date: txt(je.entry_date),
+          memo: txtOrNull(je.memo),
+          source: txt(je.source) || "manual",
+          status,
+          deleted_at: deletedAt,
+          invoice_id: txtOrNull(je.invoice_id),
+          receipt_id: txtOrNull(je.receipt_id),
+          bill_id: txtOrNull(je.bill_id),
+          supplier_payment_id: txtOrNull(je.supplier_payment_id),
+          expense_id: txtOrNull(je.expense_id),
+        },
+        cashLines: [],
+      };
+      porEntrada.set(entryId, slot);
+    }
+    slot.cashLines.push({
+      lineId: txt(row.id),
+      entryId,
+      accountId: txt(row.account_id),
+      debit: numero(row.debit),
+      credit: numero(row.credit),
+      lineMemo: txtOrNull(row.line_memo),
+    });
+  }
+
+  const rangoPrevio = rangoAnterior({ desde: filtros.desde, hasta: filtros.hasta });
+  const enPeriodo = (fecha: string) => fecha >= rangoPrevio.desde && fecha <= filtros.hasta;
+  const entradasCrudas = [...porEntrada.values()];
+  const entradasPeriodo = entradasCrudas.filter((e) => enPeriodo(e.header.entry_date));
+  const entryIdsPeriodo = entradasPeriodo.map((e) => e.header.id);
+
+  const lineasPorEntrada = new Map<string, LineaFlujoCruda[]>();
+  if (entryIdsPeriodo.length > 0) {
+    const { rows: lineRows, complete } = await fetchAllByIds<Fila>(
+      entryIdsPeriodo,
+      async (lote, d, h) => {
+        const respuesta = await supabase
+          .from("journal_lines")
+          .select("id, entry_id, account_id, debit, credit, line_memo")
+          .in("entry_id", lote)
+          .order("id", { ascending: true })
+          .range(d, h);
+        if (respuesta.error) throw errorConCodigo(respuesta.error as ErrorLectura);
+        return respuesta;
+      },
+    );
+    if (!complete) {
+      throw new Error(
+        "Flujo de caja directo · líneas de asientos del período: la lectura supera el tope; el reporte no se puede calcular completo. Acota el período.",
+      );
+    }
+    for (const l of lineRows) {
+      const k = txt(l.entry_id);
+      const lista = lineasPorEntrada.get(k) ?? [];
+      lista.push({
+        lineId: txt(l.id),
+        entryId: k,
+        accountId: txt(l.account_id),
+        debit: numero(l.debit),
+        credit: numero(l.credit),
+        lineMemo: txtOrNull(l.line_memo),
+      });
+      lineasPorEntrada.set(k, lista);
+    }
+  }
+
+  const origenes = await resolverOrigenesDocumentalesLibro(
+    supabase,
+    entradasPeriodo.map((e) => e.header),
+  );
+
+  const asientos: AsientoFlujo[] = entradasCrudas.map(({ header, cashLines }) => ({
+    id: header.id,
+    entryCode: header.entry_code,
+    entryDate: header.entry_date,
+    memo: header.memo,
+    source: header.source,
+    estado: header.status,
+    deletedAt: header.deleted_at,
+    lines: enPeriodo(header.entry_date)
+      ? (lineasPorEntrada.get(header.id) ?? cashLines)
+      : cashLines,
+    origenes: origenes.porEntrada.get(header.id) ?? [],
+    contraparte: origenes.contrapartePorEntrada.get(header.id) ?? null,
+  }));
+
+  const diaAnterior = sumarDias(filtros.desde, -1);
+  const [balHasta, balAnterior] = await Promise.all([
+    accountBalances(supabase, { upToDate: filtros.hasta }, cuentas),
+    accountBalances(supabase, { upToDate: diaAnterior }, cuentas),
+  ]);
+  const saldoEfectivo = (mapa: Record<string, { debit: number; credit: number }>): number => {
+    const total = scopeIds.reduce((s, id) => {
+      const b = mapa[id];
+      return s + (Number(b?.debit) || 0) - (Number(b?.credit) || 0);
+    }, 0);
+    return Math.round((total + Number.EPSILON) * 100) / 100;
+  };
+  const saldosBalance = {
+    alHastaUsd: saldoEfectivo(balHasta),
+    alDiaAnteriorUsd: saldoEfectivo(balAnterior),
+  };
+
+  const reporte = calcularFlujoCajaDirecto({
+    filtros,
+    cuentas: cuentasFlujo,
+    asientos,
+    saldosBalance,
+    enlacesOrigenDisponibles: origenes.disponible,
+  });
+
+  return { reporte, opciones };
 }
