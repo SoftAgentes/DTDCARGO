@@ -164,7 +164,7 @@ export function CrmEmbudosClient({
             label: `${o.label} (${conteo[o.key]})`,
           }))}
         />
-        <div style={{ minWidth: 240, flex: "0 1 320px" }}>
+        <div style={{ minWidth: 0, flex: "1 1 240px", maxWidth: 320 }}>
           <label className="studio-label" htmlFor="crm-embudos-buscar">
             Buscar por nombre o Shipping Mark
           </label>

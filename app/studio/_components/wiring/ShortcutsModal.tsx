@@ -68,7 +68,7 @@ export function ShortcutsModal({ onClose }: { onClose: () => void }) {
         style={{
           padding: 22,
           display: "grid",
-          gridTemplateColumns: "1fr 1fr",
+          gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))",
           gap: 18,
         }}
       >

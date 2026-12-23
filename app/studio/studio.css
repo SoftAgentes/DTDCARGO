@@ -180,7 +180,7 @@
   cursor: not-allowed;
 }
 
-@media (max-width: 767px) {
+@media (max-width: 860px) {
   .studio-topbar {
     grid-template-areas:
       "module actions"
@@ -985,6 +985,34 @@
 .studio-vista--menu .studio-vista__op:hover:not([aria-pressed="true"]) {
   background: var(--bg-elevated);
   color: var(--ink);
+}
+/* SDD-0742: las tarjetas de un segmentado explícito respetan el número de
+   columnas en escritorio y se apilan en pantallas angostas (móvil/zoom). */
+.studio-segmentado-cards {
+  grid-template-columns: repeat(var(--segmentos-cols, 1), minmax(0, 1fr));
+}
+@media (max-width: 767px) {
+  .studio-segmentado-cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+/* SDD-0742: objetivos táctiles del chrome (buscador, campana, usuario y menú
+   de Administración) sin cambiar las medidas de escritorio. */
+@media (max-width: 767px), (pointer: coarse) {
+  .studio-topbar__search > button {
+    min-height: 44px;
+  }
+  .studio-topbar__user-button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .studio-topbar__actions .studio-icono-btn {
+    min-width: 44px;
+    height: 44px;
+  }
+  .studio-adminnav-item {
+    min-height: 44px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -2868,7 +2896,7 @@ a.studio-tab {
   min-width: 0;
   flex: 1 1 420px;
 }
-@media (max-height: 700px), (max-width: 767px) {
+@media (max-height: 700px), (max-width: 860px) {
   .studio-ficha-franja { position: static; }
 }
 .studio-ficha-avisos {
@@ -2933,8 +2961,25 @@ a.studio-tab {
 /* ── SDD-0648 · CRM › Embudos ─────────────────────────────────────────────
    Tope de ancho del contenido. Una pantalla que marca `[data-ancho-completo]`
    (el tablero del CRM) lo levanta: sus columnas se reparten la ventana. */
-.studio-content { max-width: var(--content-max); }
+.studio-content {
+  /* El relleno vive en variables para que las pantallas full-bleed puedan
+     anularlo con el mismo valor en cualquier quiebre (SDD-0742). */
+  --studio-content-pad-top: var(--s-6);
+  --studio-content-pad-x: var(--s-8);
+  width: 100%;
+  max-width: var(--content-max);
+  margin: 0 auto;
+  /* Abajo, 68 px más: el botón flotante mide 44 px y va a 24 px del borde, y
+     no debe tapar lo último de la pantalla. */
+  padding: var(--studio-content-pad-top) var(--studio-content-pad-x) calc(var(--studio-content-pad-top) + 68px);
+}
 .studio-content:has([data-ancho-completo]) { max-width: none; }
+@media (max-width: 767px) {
+  .studio-content {
+    --studio-content-pad-top: var(--s-4);
+    --studio-content-pad-x: var(--s-3);
+  }
+}
 
 /* Isólogo DTD del canal «Canales DTD»: primary en claro, reverse en oscuro
    (BRAND §Logo, nunca primary sobre navy). */

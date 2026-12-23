@@ -97,6 +97,7 @@ export function TableFrame({ children, style, ...rest }: TableFrameProps) {
     <div
       {...rest}
       style={{
+        position: "relative",
         background: "var(--bg-surface)",
         border: "1px solid var(--border)",
         borderRadius: "var(--r-lg)",

@@ -279,7 +279,7 @@ function OpenConfirmDialog({
           overflowWrap: "anywhere",
           borderRadius: "var(--r-lg)",
           border: "1px solid var(--border)",
-          boxShadow: "0 24px 64px rgba(0,0,0,0.18)",
+          boxShadow: "var(--shadow-pop)",
           padding: 22,
           display: "flex",
           flexDirection: "column",
@@ -409,7 +409,9 @@ function OpenConfirmDialog({
                   position: "absolute",
                   inset: 0,
                   width: holding ? "100%" : "0%",
-                  background: "var(--bg-sidebar)",
+                  // Oscurece el rojo en claro y lo aclara en oscuro: el texto
+                  // --ink-inv sigue legible mientras avanza la presión (SDD-0742).
+                  background: "color-mix(in srgb, var(--ink) 35%, transparent)",
                   transition: holding
                     ? "width var(--dur-hold) linear"
                     : "width var(--dur-fast) var(--ease)",

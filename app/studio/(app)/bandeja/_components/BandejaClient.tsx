@@ -506,13 +506,15 @@ export function BandejaClient({ estado, panelUrl, inicioUrl, conversacion = null
         style={{
           display: "flex",
           flexDirection: "column",
-          // De borde a borde del área de contenido: anula el relleno de `.studio-content`.
-          margin: "calc(-1 * var(--s-6)) calc(-1 * var(--s-8)) 0",
+          // De borde a borde del área de contenido: anula el relleno real de
+          // `.studio-content` en cualquier quiebre (SDD-0742).
+          margin:
+            "calc(-1 * var(--studio-content-pad-top, var(--s-6))) calc(-1 * var(--studio-content-pad-x, var(--s-8))) 0",
         }}
       >
         {fila}
         {!listo ? (
-          <div style={{ padding: "var(--s-6) var(--s-8) 0" }}>
+          <div style={{ padding: "var(--studio-content-pad-top, var(--s-6)) var(--studio-content-pad-x, var(--s-8)) 0" }}>
             {estado === "sin_configurar" ? (
               <EmptyState title={t("bandeja.state.unconfigured.title")} description={t("bandeja.state.unconfigured.body")} />
             ) : (
