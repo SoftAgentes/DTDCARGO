@@ -162,18 +162,22 @@ export const REPORTES_CONTABLES: readonly ReporteContableItem[] = [
   {
     id: "libro-mayor",
     titulo: "Libro mayor por cuenta",
-    descripcion: "Movimientos, saldo corrido y enlaces al asiento y al documento origen.",
+    descripcion:
+      "Saldo inicial, movimientos del rango con saldo corrido, saldo final y enlaces al asiento y al documento origen.",
     categoria: "Libros contables",
     fase: 3,
-    estado: "planificado",
+    estado: "disponible",
+    href: "/studio/reportes/libro-mayor",
   },
   {
     id: "diario",
-    titulo: "Libro diario exportable",
-    descripcion: "Asientos asentados con líneas, filtros y exportación con marca.",
+    titulo: "Libro diario / lista de transacciones",
+    descripcion:
+      "Asientos asentados y vivos con sus líneas, filtros de fecha, cuenta y origen, totales de debe y haber y exportación con marca.",
     categoria: "Libros contables",
     fase: 3,
-    estado: "planificado",
+    estado: "disponible",
+    href: "/studio/reportes/libro-diario",
   },
 ];
 

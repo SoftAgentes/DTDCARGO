@@ -174,6 +174,20 @@
           "pr": "https://github.com/SoftAgentes/DTDCARGO/pull/947"
         }
       ]
+    },
+    {
+      "version": "2026.12.23.10",
+      "fecha": "2026-12-23",
+      "cambios": [
+        {
+          "titulo": "Libros contables estilo QuickBooks en Reportes",
+          "descripcion": "El Módulo Reportes suma libro mayor por cuenta (saldo inicial, movimientos con saldo corrido y saldo final, incluye subcuentas) y libro diario / lista de transacciones (filtros de fecha, cuenta y origen, totales de debe y haber) con CSV/PDF con marca y drill-down a asiento y documento origen; conserva el CSV completo de Contabilidad.",
+          "tipo": "nueva-funcionalidad",
+          "modulo": "Finanzas",
+          "enlace": "/studio/reportes?cat=mod&rep=libro-mayor",
+          "pr": null
+        }
+      ]
     }
   ]
 }

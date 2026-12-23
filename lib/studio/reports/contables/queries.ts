@@ -20,6 +20,8 @@ import {
   controlDelPeriodo,
   ingresoDelPeriodo,
 } from "@/lib/studio/accounting/libro-control-queries";
+import { origenDelAsiento } from "@/lib/studio/accounting/libro-control";
+import { ledgerForAccount } from "@/lib/studio/journal-queries";
 import {
   calcularBalanceComprobacion,
   calcularBalanceGeneral,
@@ -49,6 +51,7 @@ import {
   type FiltrosReporte,
   type GastoRow,
   type ItemRow,
+  type OpcionFiltro,
   type OpcionesReporte,
   type PagoProveedorRow,
   type PylInput,
@@ -85,6 +88,21 @@ import {
   type PagoGastosRow,
   type ProveedorRow,
 } from "./gastos";
+import {
+  buscarCuentaLibro,
+  calcularLibroDiario,
+  calcularLibroMayor,
+  idsDeCuentaConHijas,
+  opcionesCuentasLibro,
+  type AsientoLibro,
+  type FiltrosDiario,
+  type FiltrosLibroMayor,
+  type LibroDiarioReporte,
+  type LibroMayorReporte,
+  type LineaAsientoLibro,
+  type LineaMayorCruda,
+  type OrigenDocumentoLibro,
+} from "./libros";
 import { profitAndLoss } from "@/lib/studio/accounting/reports";
 
 export type ConsultaPyl = {
@@ -1787,4 +1805,355 @@ export async function consultarGastosPorCuenta(
   const aviso = advertenciaDegradacionGastos(datos);
   if (aviso) resultado.advertencias = [aviso, ...resultado.advertencias];
   return { resultado, opciones: opcionesDeGastos(datos.input) };
+}
+
+// ── SDD-0750 · Lectores de libros contables (Fase 3A) ───────────
+
+type AsientoConVinculosLibro = {
+  id: string;
+  invoice_id?: unknown;
+  receipt_id?: unknown;
+  bill_id?: unknown;
+  supplier_payment_id?: unknown;
+  expense_id?: unknown;
+};
+
+/**
+ * Resuelve los documentos origen de una lista de asientos con el cliente de
+ * sesión/RLS. Si falta una tabla documental conocida se degradan solo los
+ * enlaces (`disponible: false`); un error desconocido se propaga.
+ */
+async function resolverOrigenesDocumentalesLibro(
+  supabase: SupabaseClient,
+  entries: readonly AsientoConVinculosLibro[],
+): Promise<{
+  porEntrada: Map<string, OrigenDocumentoLibro[]>;
+  disponible: boolean;
+}> {
+  const idsDe = (campo: keyof AsientoConVinculosLibro) =>
+    entries.map((e) => txt(e[campo])).filter((id) => id.length > 0);
+  const [inv, rec, bills, pays, exps] = await Promise.all([
+    leerOrigenDocumental(
+      supabase,
+      "invoices",
+      "id, invoice_code",
+      idsDe("invoice_id"),
+      ["invoice_code"],
+      "Libros · facturas de origen",
+    ),
+    leerOrigenDocumental(
+      supabase,
+      "payment_receipts",
+      "id, receipt_code",
+      idsDe("receipt_id"),
+      ["receipt_code"],
+      "Libros · recibos de origen",
+    ),
+    leerOrigenDocumental(
+      supabase,
+      "supplier_bills",
+      "id, bill_code, supplier_name",
+      idsDe("bill_id"),
+      ["bill_code", "supplier_name"],
+      "Libros · CxP de origen",
+    ),
+    leerOrigenDocumental(
+      supabase,
+      "supplier_payments",
+      "id, payment_code, bill_id",
+      idsDe("supplier_payment_id"),
+      ["payment_code", "bill_id"],
+      "Libros · pagos de origen",
+    ),
+    leerOrigenDocumental(
+      supabase,
+      "expenses",
+      "id, expense_code, occurred_at, scope",
+      idsDe("expense_id"),
+      ["expense_code", "occurred_at", "scope"],
+      "Libros · gastos de origen",
+    ),
+  ]);
+
+  const mapInv = new Map(inv.rows.map((r) => [txt(r.id), r]));
+  const mapRec = new Map(rec.rows.map((r) => [txt(r.id), r]));
+  const mapBills = new Map(bills.rows.map((r) => [txt(r.id), r]));
+  const mapPays = new Map(pays.rows.map((r) => [txt(r.id), r]));
+  const mapExps = new Map(exps.rows.map((r) => [txt(r.id), r]));
+  const disponible =
+    inv.disponible && rec.disponible && bills.disponible && pays.disponible && exps.disponible;
+
+  const porEntrada = new Map<string, OrigenDocumentoLibro[]>();
+  for (const entry of entries) {
+    const out: OrigenDocumentoLibro[] = [];
+    const invoiceId = txtOrNull(entry.invoice_id);
+    const receiptId = txtOrNull(entry.receipt_id);
+    const billId = txtOrNull(entry.bill_id);
+    const paymentId = txtOrNull(entry.supplier_payment_id);
+    const expenseId = txtOrNull(entry.expense_id);
+
+    if (invoiceId && mapInv.has(invoiceId)) {
+      const code = txt(mapInv.get(invoiceId)?.invoice_code);
+      out.push({
+        label: `Nota de entrega ${code}`,
+        href: hrefDocumento("factura", { id: invoiceId, codigo: code }),
+      });
+    }
+    if (receiptId && mapRec.has(receiptId)) {
+      const code = txt(mapRec.get(receiptId)?.receipt_code);
+      out.push({
+        label: `Recibo de cobro ${code}`,
+        href: hrefDocumento("recibo", { id: receiptId, codigo: code }),
+      });
+    }
+    if (billId && mapBills.has(billId)) {
+      const d = mapBills.get(billId)!;
+      const code = txt(d.bill_code);
+      const sup = txt(d.supplier_name);
+      out.push({
+        label: `CxP ${code}${sup ? ` · ${sup}` : ""}`,
+        href: hrefDocumento("cxp", { id: billId, codigo: code }),
+      });
+    }
+    if (paymentId && mapPays.has(paymentId)) {
+      const d = mapPays.get(paymentId)!;
+      const code = txt(d.payment_code);
+      out.push({
+        label: `Orden de pago ${code}`,
+        href: hrefDocumento("pago_proveedor", { id: paymentId, codigo: code }),
+      });
+      const billPagada = txtOrNull(d.bill_id);
+      if (billPagada && billPagada !== billId) {
+        out.push({
+          label: "Ver CxP pagada en Tesorería",
+          href: hrefDocumento("cxp", { id: billPagada }),
+        });
+      }
+    }
+    if (expenseId && mapExps.has(expenseId)) {
+      const d = mapExps.get(expenseId)!;
+      const code = txt(d.expense_code);
+      out.push({
+        label: `Gasto ${code}`,
+        href: hrefDocumento("gasto", {
+          id: expenseId,
+          codigo: code,
+          fecha: txtOrNull(d.occurred_at),
+          scope: txtOrNull(d.scope),
+        }),
+      });
+    }
+    porEntrada.set(txt(entry.id), out);
+  }
+  return { porEntrada, disponible };
+}
+
+export type ConsultaLibroMayor = {
+  reporte: LibroMayorReporte | null;
+  opciones: { cuentas: OpcionFiltro[] };
+};
+
+/**
+ * Libro mayor por cuenta: lee el plan completo, el mayor de la cuenta y sus
+ * subcuentas hasta `hasta` (con `ledgerForAccount` extendido), resuelve los
+ * orígenes documentales solo de los movimientos del rango y calcula el reporte
+ * puro. Usa el cliente de sesión/RLS; los errores de lectura se propagan.
+ */
+export async function consultarLibroMayor(
+  supabase: SupabaseClient,
+  filtros: FiltrosLibroMayor,
+): Promise<ConsultaLibroMayor> {
+  const cuentas = await listAccountsComplete(supabase);
+  const opciones = { cuentas: opcionesCuentasLibro(cuentas) };
+  if (!filtros.cuentaId) return { reporte: null, opciones };
+  const cuenta = buscarCuentaLibro(cuentas, filtros.cuentaId);
+  if (!cuenta) return { reporte: null, opciones };
+
+  const idsCuenta = [...idsDeCuentaConHijas(cuenta, cuentas)];
+  const ledger = await ledgerForAccount(supabase, cuenta.id, {
+    hasta: filtros.hasta,
+    cuentaIds: idsCuenta,
+  });
+  if (!ledger) return { reporte: null, opciones };
+
+  const movimientosRango = ledger.movements.filter(
+    (m) => m.entry_date >= filtros.desde && m.entry_date <= filtros.hasta,
+  );
+  const entryIds = [
+    ...new Set(movimientosRango.map((m) => m.entry_id).filter((id) => id.length > 0)),
+  ];
+  let origenes: {
+    porEntrada: Map<string, OrigenDocumentoLibro[]>;
+    disponible: boolean;
+  } = { porEntrada: new Map(), disponible: true };
+  if (entryIds.length > 0) {
+    const { rows: entryRows, complete } = await fetchAllByIds<Fila>(entryIds, (lote, d, h) =>
+      supabase
+        .from("journal_entries")
+        .select("id, invoice_id, receipt_id, bill_id, supplier_payment_id, expense_id")
+        .in("id", lote)
+        .order("id", { ascending: true })
+        .range(d, h),
+    );
+    if (!complete) {
+      throw new Error(
+        "Libro mayor · asientos de origen: la lectura supera el tope; el reporte saldría incompleto.",
+      );
+    }
+    origenes = await resolverOrigenesDocumentalesLibro(
+      supabase,
+      entryRows as AsientoConVinculosLibro[],
+    );
+  }
+
+  const lineas: LineaMayorCruda[] = ledger.movements.map((m) => ({
+    lineId: m.line_id ?? `${m.entry_id}:${m.entry_date}:${m.debit}:${m.credit}`,
+    entryId: m.entry_id,
+    entryCode: m.entry_code,
+    entryDate: m.entry_date,
+    source: m.source ?? "manual",
+    memo: m.memo,
+    lineMemo: m.line_memo,
+    accountId: m.account_id ?? cuenta.id,
+    debit: m.debit,
+    credit: m.credit,
+    estado: m.status,
+    deletedAt: m.deleted_at ?? null,
+    origenes: origenes.porEntrada.get(m.entry_id) ?? [],
+  }));
+
+  const reporte = calcularLibroMayor({
+    filtros,
+    cuenta: {
+      id: cuenta.id,
+      code: cuenta.code,
+      name: cuenta.name,
+      type: cuenta.type,
+      is_postable: Boolean(cuenta.is_postable),
+    },
+    cuentas: cuentas.map((c) => ({
+      id: c.id,
+      code: c.code,
+      name: c.name,
+      type: c.type,
+      is_postable: Boolean(c.is_postable),
+    })),
+    lineas,
+    enlacesOrigenDisponibles: origenes.disponible,
+  });
+  return { reporte, opciones };
+}
+
+export type ConsultaLibroDiario = {
+  reporte: LibroDiarioReporte;
+  opciones: { cuentas: OpcionFiltro[]; origenes: OpcionFiltro[] };
+};
+
+/**
+ * Libro diario / lista de transacciones: lee los asientos asentados y vivos
+ * del rango (filtro de fechas en SQL), sus líneas paginadas y completas, y los
+ * orígenes documentales; el cálculo y los filtros de cuenta/origen viven en el
+ * motor puro. Falla en voz alta si una lectura supera el tope.
+ */
+export async function consultarLibroDiario(
+  supabase: SupabaseClient,
+  filtros: FiltrosDiario,
+): Promise<ConsultaLibroDiario> {
+  const [cuentas, cabeceras] = await Promise.all([
+    listAccountsComplete(supabase),
+    leerCompleto<Fila>("Libro diario · asientos", (d, h) =>
+      supabase
+        .from("journal_entries")
+        .select(
+          "id, entry_code, entry_date, memo, source, status, deleted_at, invoice_id, receipt_id, bill_id, supplier_payment_id, expense_id",
+        )
+        .eq("status", "asentado")
+        .is("deleted_at", null)
+        .gte("entry_date", filtros.desde)
+        .lte("entry_date", filtros.hasta)
+        .order("id", { ascending: true })
+        .range(d, h),
+    ),
+  ]);
+
+  const entryIds = cabeceras.map((c) => txt(c.id)).filter((id) => id.length > 0);
+  let lineRows: Fila[] = [];
+  if (entryIds.length > 0) {
+    const { rows, complete } = await fetchAllByIds<Fila>(entryIds, async (lote, d, h) => {
+      const respuesta = await supabase
+        .from("journal_lines")
+        .select("id, entry_id, account_id, debit, credit, line_memo")
+        .in("entry_id", lote)
+        .order("id", { ascending: true })
+        .range(d, h);
+      if (respuesta.error) throw errorConCodigo(respuesta.error as ErrorLectura);
+      return respuesta;
+    });
+    if (!complete) {
+      throw new Error(
+        "Libro diario · líneas: la lectura supera el tope; el reporte saldría incompleto.",
+      );
+    }
+    lineRows = rows;
+  }
+
+  const porAsiento = new Map<string, LineaAsientoLibro[]>();
+  for (const l of lineRows) {
+    const k = txt(l.entry_id);
+    const lista = porAsiento.get(k) ?? [];
+    lista.push({
+      id: txt(l.id),
+      account_id: txt(l.account_id),
+      debit: numero(l.debit),
+      credit: numero(l.credit),
+      line_memo: txtOrNull(l.line_memo),
+    });
+    porAsiento.set(k, lista);
+  }
+
+  const origenes = await resolverOrigenesDocumentalesLibro(
+    supabase,
+    cabeceras as AsientoConVinculosLibro[],
+  );
+  const asientos: AsientoLibro[] = cabeceras.map((c) => ({
+    id: txt(c.id),
+    entry_code: txt(c.entry_code),
+    entry_date: txt(c.entry_date),
+    memo: txtOrNull(c.memo),
+    source: txt(c.source) || "manual",
+    status: txt(c.status),
+    deleted_at: txtOrNull(c.deleted_at),
+    lines: porAsiento.get(txt(c.id)) ?? [],
+    origenes: origenes.porEntrada.get(txt(c.id)) ?? [],
+  }));
+
+  const reporte = calcularLibroDiario({
+    filtros,
+    cuentas: cuentas.map((c) => ({
+      id: c.id,
+      code: c.code,
+      name: c.name,
+      type: c.type,
+      is_postable: Boolean(c.is_postable),
+    })),
+    asientos,
+    enlacesOrigenDisponibles: origenes.disponible,
+  });
+
+  const fuentes = new Map<string, string>();
+  for (const a of asientos) fuentes.set(a.source, origenDelAsiento(a.source));
+  if (filtros.origen && !fuentes.has(filtros.origen)) {
+    fuentes.set(filtros.origen, origenDelAsiento(filtros.origen));
+  }
+  const opcionesOrigenes: OpcionFiltro[] = [...fuentes.entries()]
+    .map(([value, label]) => ({ value, label }))
+    .sort((a, b) => a.label.localeCompare(b.label) || a.value.localeCompare(b.value));
+
+  return {
+    reporte,
+    opciones: {
+      cuentas: opcionesCuentasLibro(cuentas),
+      origenes: opcionesOrigenes,
+    },
+  };
 }

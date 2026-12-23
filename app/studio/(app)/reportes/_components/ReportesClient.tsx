@@ -112,6 +112,8 @@ export const TABS_BY_CATEGORY: Record<Category, { value: string; label: string }
     { value: "ventas-producto", label: "Ventas por producto" },
     { value: "gastos-proveedor", label: "Gastos por proveedor" },
     { value: "gastos-cuenta", label: "Gastos por cuenta" },
+    { value: "libro-mayor", label: "Libro mayor" },
+    { value: "libro-diario", label: "Libro diario" },
   ],
 };
 
@@ -127,7 +129,7 @@ const CATEGORIES: {
   { id: "con", label: "Contables & financieros", count: 4, slice: null },
   { id: "build", label: "Constructor", count: 2, slice: null },
   { id: "mix", label: "Combinados", count: 3, slice: null },
-  { id: "mod", label: "Módulo Reportes", count: 12, slice: null },
+  { id: "mod", label: "Módulo Reportes", count: 14, slice: null },
 ];
 
 const fmtNum = (n: number) => fmtNumero(n, { max: 0 });
