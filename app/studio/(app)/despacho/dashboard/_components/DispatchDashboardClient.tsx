@@ -14,6 +14,7 @@ import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { useTransition } from "react";
 import { Badge } from "@/app/studio/_components/ui/Badge";
 import { Icon } from "@/app/studio/_components/icons";
+import "../../_components/despacho-paneles.css";
 import type {
   DispatchDashboardPeriod,
   DispatchDashboardStats,
@@ -62,12 +63,14 @@ export function DispatchDashboardClient({
       <div
         style={{
           display: "flex",
+          flexWrap: "wrap",
           gap: 6,
           marginBottom: 18,
           padding: 4,
           background: "var(--bg-elevated)",
           borderRadius: "var(--r-md)",
           width: "fit-content",
+          maxWidth: "100%",
         }}
       >
         {(Object.keys(PERIOD_LABELS) as DispatchDashboardPeriod[]).map((p) => {
@@ -95,14 +98,7 @@ export function DispatchDashboardClient({
       </div>
 
       {/* 5 KPIs */}
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(5, 1fr)",
-          gap: 12,
-          marginBottom: 24,
-        }}
-      >
+      <div className="desp-dashboard-kpis">
         <Kpi
           label="Total ODs"
           value={String(stats.totalOds)}
@@ -141,7 +137,7 @@ export function DispatchDashboardClient({
       </div>
 
       {/* Ranking + Top cities */}
-      <div style={{ display: "grid", gridTemplateColumns: "1.4fr 1fr", gap: 24 }}>
+      <div className="desp-dashboard-grid">
         {/* Ranking rutas */}
         <div
           style={{

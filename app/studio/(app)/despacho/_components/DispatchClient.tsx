@@ -12,6 +12,7 @@ import { useActionState, useEffect, useOptimistic, useState, useTransition } fro
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { DispatchKpis } from "./DispatchKpis";
 import { DispatchQueueTable } from "./DispatchQueueTable";
+import "./despacho-paneles.css";
 import { ActiveOdsPanel } from "./ActiveOdsPanel";
 import { CreateOdDrawer, ResultadoCreacionOd } from "./CreateOdDrawer";
 import { CancelOdDrawer } from "./CancelOdDrawer";
@@ -237,15 +238,16 @@ export function DispatchClient({
       </div>
       <DispatchKpis kpis={kpis} />
 
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 360px", gap: 24, marginTop: 24 }}>
+      <div className="desp-main-grid">
         {/* Main column: queue */}
-        <div>
+        <div style={{ minWidth: 0 }}>
           {/* Filters bar */}
           <div
             style={{
               display: "flex",
               gap: 10,
               alignItems: "center",
+              flexWrap: "wrap",
               padding: 12,
               background: "var(--bg-surface)",
               border: "1px solid var(--border)",

@@ -1,6 +1,12 @@
 "use client";
 
-import { type ComponentType, useEffect, useRef, useState } from "react";
+import {
+  type ComponentType,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { BrandMark } from "@/components/BrandMark";
@@ -43,6 +49,41 @@ import { LOCKED_MODULES, LOCK_TOOLTIP } from "@/lib/portal/verify-gate";
  */
 type IconCmp = ComponentType<{ size?: number; className?: string }>;
 type CalcTab = "rapida" | "fcl";
+
+/**
+ * SDD-0745 · en teléfono (<1024px) la barra es un cajón. Cerrado no puede
+ * recibir foco ni anunciarse: `inert` + `aria-hidden`. En escritorio la barra
+ * siempre está visible, así que nunca se marca inerte. El server snapshot es
+ * "escritorio" para no ocultar el nav en el HTML inicial; tras hidratar, el
+ * media query corrige el estado en teléfono.
+ */
+function subscribeDesktop(onChange: () => void): () => void {
+  if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
+    return () => {};
+  }
+  const mq = window.matchMedia("(min-width: 1024px)");
+  mq.addEventListener("change", onChange);
+  return () => mq.removeEventListener("change", onChange);
+}
+
+function getDesktopSnapshot(): boolean {
+  if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
+    return true;
+  }
+  return window.matchMedia("(min-width: 1024px)").matches;
+}
+
+function getServerDesktopSnapshot(): boolean {
+  return true;
+}
+
+function useIsDesktop(): boolean {
+  return useSyncExternalStore(
+    subscribeDesktop,
+    getDesktopSnapshot,
+    getServerDesktopSnapshot,
+  );
+}
 
 type NavItem = {
   key: string;
@@ -251,8 +292,75 @@ export function PortalSidebar({
   const [createOpen, setCreateOpen] = useState(false);
   const createRef = useRef<HTMLDivElement>(null);
   const navRef = useRef<HTMLElement>(null);
+  const asideRef = useRef<HTMLElement>(null);
+  const isDesktop = useIsDesktop();
+  const mobileDrawer = mobileOpen && !isDesktop;
+  const drawerHidden = !isDesktop && !mobileOpen;
+  const prevMobileOpen = useRef(false);
 
   const groups = buildGroups(showClub);
+
+  // SDD-0745 · al abrir el cajón el foco entra en la navegación (el enlace
+  // activo si existe); al cerrarlo vuelve al botón de menú que lo abrió.
+  useEffect(() => {
+    const wasOpen = prevMobileOpen.current;
+    prevMobileOpen.current = mobileOpen;
+    if (isDesktop) return;
+    if (mobileOpen && !wasOpen) {
+      const nav = navRef.current;
+      const target =
+        nav?.querySelector<HTMLElement>('a[aria-current="page"]') ??
+        nav?.querySelector<HTMLElement>('a[href], button:not([disabled])') ??
+        asideRef.current;
+      target?.focus();
+    } else if (!mobileOpen && wasOpen) {
+      document.getElementById("portal-menu-trigger")?.focus();
+    }
+  }, [isDesktop, mobileOpen]);
+
+  // SDD-0745 · mientras el cajón está abierto, Tab/Shift+Tab ciclan dentro de
+  // él (el resto de la página queda detrás del velo). Escape lo cierra en
+  // PortalShell.
+  useEffect(() => {
+    if (!mobileDrawer) return;
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key !== "Tab") return;
+      const root = asideRef.current;
+      if (!root) return;
+      const focusables = Array.from(
+        root.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        ),
+      ).filter((el) => {
+        if (el.closest("[inert]") || el.closest('[aria-hidden="true"]')) return false;
+        for (let node: HTMLElement | null = el; node; node = node.parentElement) {
+          const cs = window.getComputedStyle(node);
+          if (cs.display === "none" || cs.visibility === "hidden") return false;
+          if (node === root) break;
+        }
+        return true;
+      });
+      if (focusables.length === 0) {
+        e.preventDefault();
+        root.focus();
+        return;
+      }
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      const active = document.activeElement as HTMLElement | null;
+      if (e.shiftKey) {
+        if (!active || active === first || !root.contains(active)) {
+          e.preventDefault();
+          last.focus();
+        }
+      } else if (!active || active === last || !root.contains(active)) {
+        e.preventDefault();
+        first.focus();
+      }
+    }
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [mobileDrawer]);
 
   // El menú "Crear" se cierra al hacer clic afuera o con Escape.
   useEffect(() => {
@@ -301,8 +409,15 @@ export function PortalSidebar({
       )}
 
       <aside
+        ref={asideRef}
+        id="portal-sidebar"
         data-surface="navy"
         aria-label="Navegación del portal"
+        aria-hidden={drawerHidden ? true : undefined}
+        inert={drawerHidden ? true : undefined}
+        role={mobileDrawer ? "dialog" : undefined}
+        aria-modal={mobileDrawer ? true : undefined}
+        tabIndex={-1}
         className={`fixed inset-y-0 left-0 z-[60] flex flex-col transition-transform duration-200 motion-reduce:transition-none lg:translate-x-0 ${
           mobileOpen ? "translate-x-0" : "-translate-x-full"
         }`}
@@ -315,6 +430,9 @@ export function PortalSidebar({
           background: "var(--portal-nav-bg)",
           borderRight: "1px solid var(--portal-nav-border)",
           color: "var(--portal-nav-ink)",
+          // SDD-0745 · el pie del cajón no queda bajo el indicador de inicio
+          // en iOS/PWA; en escritorio el inset es 0.
+          paddingBottom: "env(safe-area-inset-bottom, 0px)",
         }}
       >
         {/* ── Cabecera: logo → Inicio + colapsar ── */}
@@ -363,6 +481,7 @@ export function PortalSidebar({
                 type="button"
                 onClick={onToggleCollapse}
                 title="Colapsar la barra"
+                inert={!isDesktop ? true : undefined}
                 className="hidden lg:inline-flex flex-shrink-0 items-center justify-center rounded focus-visible:outline-2 focus-visible:outline-offset-2"
                 style={{
                   color: "var(--portal-nav-ink-soft)",
@@ -378,6 +497,7 @@ export function PortalSidebar({
                 type="button"
                 onClick={onCloseMobile}
                 aria-label="Cerrar el menú"
+                inert={isDesktop ? true : undefined}
                 className="lg:hidden inline-flex h-8 w-8 flex-shrink-0 items-center justify-center rounded focus-visible:outline-2 focus-visible:outline-offset-2"
                 style={{
                   color: "var(--portal-nav-ink)",
@@ -502,7 +622,7 @@ export function PortalSidebar({
         {/* ── Navegación por grupos ── */}
         <nav
           ref={navRef}
-          className="flex-1 overflow-y-auto overflow-x-hidden flex flex-col gap-0.5"
+          className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain flex flex-col gap-0.5"
           style={{ padding: "4px 10px 14px" }}
         >
           {groups.map((g) => (
@@ -575,6 +695,7 @@ export function PortalSidebar({
 
         {/* ── Colapsar / expandir (solo escritorio) ── */}
         <div
+          inert={!isDesktop ? true : undefined}
           className="hidden lg:block flex-shrink-0"
           style={{
             padding: collapsed ? "10px 0" : "8px 12px 12px",

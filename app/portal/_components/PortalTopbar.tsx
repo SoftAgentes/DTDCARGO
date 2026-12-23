@@ -81,6 +81,7 @@ export function PortalTopbar({
   soporteDot,
   avisos,
   vista = null,
+  menuOpen = false,
   onOpenMenu,
 }: {
   name: string;
@@ -95,6 +96,8 @@ export function PortalTopbar({
   avisos: readonly PortalAviso[];
   /** Vista elegida (SDD-0654). null = interruptor apagado: no hay selector. */
   vista?: PortalVista | null;
+  /** Estado del cajón móvil (SDD-0745): anuncia apertura y su control. */
+  menuOpen?: boolean;
   onOpenMenu: () => void;
 }) {
   const pathname = usePathname() ?? "";
@@ -111,8 +114,11 @@ export function PortalTopbar({
       {/* Menú (solo teléfono) */}
       <button
         type="button"
+        id="portal-menu-trigger"
         onClick={onOpenMenu}
         aria-label="Abrir el menú del portal"
+        aria-expanded={menuOpen}
+        aria-controls="portal-sidebar"
         className="lg:hidden grid h-9 w-9 flex-shrink-0 place-items-center rounded-md text-ink transition-colors hover:bg-grey-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
       >
         <MenuGlyph />

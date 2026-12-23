@@ -9,6 +9,7 @@ import { useEffect, useState, useTransition, type RefObject } from "react";
 import { Badge } from "@/app/studio/_components/ui/Badge";
 import { DrawerShell } from "@/app/studio/_components/ui/drawer/DrawerShell";
 import { markPrintedAction, markDeliveredAction, cancelQrOrderAction } from "../actions";
+import "./cola-qr-paneles.css";
 import {
   QR_PRIORITY_LABELS,
   QR_PRIORITY_TONES,
@@ -124,7 +125,12 @@ export function QrQueueTable({
         overflow: "hidden",
       }}
     >
-      <div style={{ overflow: "auto" }}>
+      <div
+        className="qr-table-scroll"
+        role="region"
+        aria-label="Órdenes de impresión QR"
+        tabIndex={0}
+      >
         <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 980 }}>
           <thead>
             <tr style={{ background: "var(--bg-elevated)" }}>

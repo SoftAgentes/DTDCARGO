@@ -257,6 +257,10 @@ export function DeliveryAddressesCard({
                       border: 0,
                       cursor: busy != null ? "wait" : "pointer",
                       whiteSpace: "nowrap",
+                      display: "inline-flex",
+                      alignItems: "center",
+                      minHeight: 32,
+                      padding: "0 4px",
                       opacity: busy === `default:${a.id}` ? 0.6 : 1,
                     }}
                   >
@@ -282,6 +286,10 @@ export function DeliveryAddressesCard({
                     border: 0,
                     cursor: busy != null ? "wait" : "pointer",
                     marginLeft: 6,
+                    display: "inline-flex",
+                    alignItems: "center",
+                    minHeight: 32,
+                    padding: "0 4px",
                   }}
                 >
                   Eliminar
@@ -309,7 +317,10 @@ export function DeliveryAddressesCard({
             background: "none",
             border: 0,
             cursor: "pointer",
-            padding: 0,
+            padding: "0 4px",
+            display: "inline-flex",
+            alignItems: "center",
+            minHeight: 32,
           }}
         >
           + Agregar dirección

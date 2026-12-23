@@ -135,7 +135,7 @@ function LessonRow({ courseId, lesson }: { courseId: string; lesson: PortalCours
         </span>
       ) : null}
       {lesson.freePreview ? (
-        <span className="flex-shrink-0 text-[10px] font-bold uppercase tracking-wide text-status-success bg-grey-100 px-1.5 py-0.5 rounded">
+        <span className="flex-shrink-0 text-[10px] font-bold uppercase tracking-wide text-[color:var(--portal-success-ink)] bg-grey-100 px-1.5 py-0.5 rounded">
           Preview
         </span>
       ) : null}

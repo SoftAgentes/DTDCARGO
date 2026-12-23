@@ -30,6 +30,7 @@ import { IncidentsTab } from "./IncidentsTab";
 import { TruckDrawer } from "./TruckDrawer";
 import { DriverDrawer } from "./DriverDrawer";
 import { RouteDrawer } from "./RouteDrawer";
+import "./tms-paneles.css";
 
 interface Props {
   trucks: TmsTruckRow[];

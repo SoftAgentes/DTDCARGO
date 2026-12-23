@@ -172,12 +172,16 @@ y los resultados de las pruebas deterministas.
   `C:\Users\hailu\AppData\Local\Temp\opencode\ui0741-audit\auth-synth\before\`.
 - Integración con `origin/main` `44934676f` en merge `94af65c1f`: sin
   conflictos funcionales. Se conservan las versiones diarias
-  `2026.12.23.1` (#940) y `2026.12.23.2` (#939), SDD-0742 y SDD-0746;
-  `docs/specs/README.md` queda sincronizado con 724 specs. Pruebas de
-  actualizaciones/menú/sección: PASÓ (3 archivos, 25 pruebas); focales de
-  SDD-0746 y relacionados: PASÓ (26 archivos, 321 pruebas); ESLint focal,
-  `pnpm typecheck`, `docs:check`, `sdd:check`, `governance:check` y
-  `components:check`: PASÓ.
+  `2026.12.23.1` (#940) y `2026.12.23.2` (#939), SDD-0742 y SDD-0746.
+- Integración con `origin/main` `0f520d6f` (incluye #941, #942 y #943):
+  conflictos resueltos en `docs/actualizaciones/2026-12-23.json`,
+  `lib/studio/actualizaciones/__tests__/actualizaciones.test.ts` y las dos
+  pruebas de `UltimasActualizaciones`, conservando `.1`–`.6`, el registro, las
+  pruebas por fila, SDD-0743/0744/0745/0746 y `docs/specs/README.md`
+  sincronizado con 727 specs. Validación: actualizaciones/menú/sección PASÓ
+  (3 archivos, 27 pruebas); focales de SDD-0746 y relacionados PASÓ (26
+  archivos, 321 pruebas); ESLint focal, `pnpm typecheck`, `pnpm docs:check`,
+  `pnpm sdd:check`, `pnpm governance:check` y `pnpm components:check`: PASÓ.
 - `pnpm build`, `pnpm verify` y e2e completos: NO EJECUTADO por turno acotado;
   CI y revisión independiente los cubren.
 

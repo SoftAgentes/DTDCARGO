@@ -34,6 +34,13 @@ export function FleetTab({ rows }: { rows: TmsTruckRow[] }) {
         overflow: "hidden",
       }}
     >
+      <div
+        className="tms-table-scroll"
+        role="region"
+        aria-label="Flota de camiones"
+        tabIndex={0}
+      >
+      <div style={{ minWidth: 1070 }}>
       {/* Header */}
       <div
         style={{
@@ -200,6 +207,8 @@ export function FleetTab({ rows }: { rows: TmsTruckRow[] }) {
           </span>
         </div>
       ))}
+      </div>
+      </div>
     </div>
   );
 }

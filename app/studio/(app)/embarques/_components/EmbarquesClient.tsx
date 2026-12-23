@@ -1363,10 +1363,11 @@ function ListaDeContenedores({
           .emb-metricas { grid-column: 2; justify-items: end; grid-template-columns: repeat(auto-fit,minmax(min(108px,100%),1fr)); }
         }
         .emb-cont-header:hover { background: var(--bg-elevated); }
-        .emb-cliente-link { all: unset; cursor: pointer; border-radius: var(--r-sm); }
-        .emb-doc-link { color: var(--accion-text); font-weight: 700; text-decoration: none; border-radius: var(--r-sm); }
+        .emb-cliente-link { all: unset; cursor: pointer; border-radius: var(--r-sm); display: inline-flex; align-items: center; min-height: 32px; }
+        .emb-doc-link { color: var(--accion-text); font-weight: 700; text-decoration: none; border-radius: var(--r-sm); display: inline-flex; align-items: center; min-height: 32px; }
         .emb-doc-link:hover { text-decoration: underline; }
         .emb-doc-link:focus-visible { outline: 2px solid var(--accion); outline-offset: 2px; }
+        .emb-detalle-scroll:focus-visible { outline: 2px solid var(--accion); outline-offset: -2px; }
         .emb-estimado { color: var(--ink-soft); font-weight: 600; }
         .emb-cliente-link:hover { text-decoration: underline; }
         .emb-ojo:hover { background: var(--bg-elevated) !important; }
@@ -1792,7 +1793,13 @@ function DetallePorCliente({
   // SDD-0690: la fila «Total del contenedor» suma el contenedor entero en peso y dinero.
   const todas = grupo.completo.envios;
   return (
-    <div style={{ overflowX: "auto" }}>
+    <div
+      className="emb-detalle-scroll"
+      role="region"
+      aria-label="Detalle por cliente"
+      tabIndex={0}
+      style={{ overflowX: "auto", overscrollBehaviorX: "contain" }}
+    >
       <table
         style={{
           width: "100%",

@@ -247,7 +247,7 @@ export default async function InvoiceDetailPage({
             flexWrap: "wrap",
           }}
         >
-          <div>
+          <div style={{ minWidth: 0, overflowWrap: "anywhere" }}>
             <div
               style={{
                 font: "600 10.5px/1 var(--f-sans)",
@@ -260,7 +260,7 @@ export default async function InvoiceDetailPage({
             </div>
             <div
               style={{
-                font: "900 42px/1 var(--f-display)",
+                font: "900 clamp(26px, 8vw, 42px)/1 var(--f-display)",
                 color: "var(--ink-side-strong)",
                 letterSpacing: "-0.02em",
                 marginTop: 8,
@@ -270,7 +270,7 @@ export default async function InvoiceDetailPage({
             </div>
             <EquivalenteBs eq={bsTotal} tono="oscuro" />
           </div>
-          <div style={{ textAlign: "right" }}>
+          <div style={{ textAlign: "right", minWidth: 0, overflowWrap: "anywhere" }}>
             <div
               style={{
                 font: "600 10.5px/1 var(--f-sans)",
@@ -379,7 +379,7 @@ export default async function InvoiceDetailPage({
           borderRadius: "var(--r-lg)",
           padding: 24,
           display: "grid",
-          gridTemplateColumns: "1fr 1fr",
+          gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 200px), 1fr))",
           gap: 14,
         }}
       >
@@ -415,18 +415,23 @@ export default async function InvoiceDetailPage({
       {/* Tabla de líneas */}
       {invoice.lines.length > 0 && (
         <section
+          role="region"
+          aria-label="Líneas de la nota de entrega"
+          tabIndex={0}
           style={{
             marginTop: 20,
             background: "var(--bg-surface)",
             border: "1px solid var(--border)",
             borderRadius: "var(--r-lg)",
-            overflow: "hidden",
+            overflowX: "auto",
+            overscrollBehaviorX: "contain",
           }}
         >
+          <div style={{ minWidth: 620 }}>
           <div
             style={{
               display: "grid",
-              gridTemplateColumns: "1fr 80px 120px 120px",
+              gridTemplateColumns: "minmax(160px, 1fr) 80px 120px 120px",
               gap: 12,
               padding: "var(--s-3) var(--s-5)",
               background: "var(--bg-elevated)",
@@ -447,7 +452,7 @@ export default async function InvoiceDetailPage({
               key={i}
               style={{
                 display: "grid",
-                gridTemplateColumns: "1fr 80px 120px 120px",
+                gridTemplateColumns: "minmax(160px, 1fr) 80px 120px 120px",
                 gap: 12,
                 padding: "var(--s-3) var(--s-5)",
                 borderTop: i > 0 ? "1px solid var(--border)" : 0,
@@ -488,6 +493,7 @@ export default async function InvoiceDetailPage({
               </span>
             </div>
           ))}
+          </div>
         </section>
       )}
 

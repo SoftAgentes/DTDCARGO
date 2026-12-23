@@ -131,7 +131,6 @@ describe("menú del usuario · Últimas actualizaciones", () => {
       .closest("li");
     expect(cambioGastos).not.toBeNull();
     expect(within(cambioGastos!).getByText("v2026.12.22.5")).toBeTruthy();
-
     const filasHoy: Array<[string, string, string, string | null]> = [
       ["Sistema visual compartido de Studio", "v2026.12.23.1", "#940", null],
       ["Mi perfil y atajos más cómodos en móvil", "v2026.12.23.1", "#940", null],

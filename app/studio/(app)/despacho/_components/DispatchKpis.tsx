@@ -7,13 +7,7 @@ import type { DispatchKpis as KpisData } from "@/lib/studio/dispatch-queries";
 
 export function DispatchKpis({ kpis }: { kpis: KpisData }) {
   return (
-    <div
-      style={{
-        display: "grid",
-        gridTemplateColumns: "repeat(6, 1fr)",
-        gap: 10,
-      }}
-    >
+    <div className="desp-kpis-grid">
       <Kpi label="En cola" value={String(kpis.packagesInQueue)} sub="paquetes" tone="neutral" />
       <Kpi label="ODs activas" value={String(kpis.activeOds)} sub="en proceso" tone="info" />
       <Kpi label="Creadas hoy" value={String(kpis.todayCreated)} sub="del día" tone="neutral" />

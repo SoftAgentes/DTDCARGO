@@ -49,7 +49,7 @@ export function GpsLiveTab({
   }
 
   return (
-    <div style={{ display: "grid", gridTemplateColumns: "1.6fr 1fr", gap: 14 }}>
+    <div className="tms-ops-grid">
       {/* Columna izquierda: rutas activas */}
       <div
         style={{
@@ -202,7 +202,7 @@ export function GpsLiveTab({
                 <span style={{ color: `var(--${a.tone})`, flexShrink: 0 }}>
                   {Icon[a.icon](13)}
                 </span>
-                <div>
+                <div style={{ minWidth: 0, overflowWrap: "anywhere" }}>
                   <div
                     style={{
                       font: "700 12px/1.3 var(--f-sans)",

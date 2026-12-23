@@ -114,7 +114,9 @@ function MisCursos({ courses }: { courses: { courseId: string; title: string; ti
               <div className="flex items-center justify-between gap-2">
                 <span className="text-[11px] font-bold uppercase tracking-wide text-grey-700">{tierLabel(c.tier)}</span>
                 {c.completed && (
-                  <span className="text-[11px] font-bold uppercase tracking-wide text-status-success">Completado</span>
+                  // SDD-0745 · D6: el verde base #1f8a5b medía 4.33:1 a 11 px
+                  // sobre la tarjeta blanca. El token de texto del Portal pasa AA.
+                  <span className="text-[11px] font-bold uppercase tracking-wide text-[color:var(--portal-success-ink)]">Completado</span>
                 )}
               </div>
               <h3 className="text-base font-bold text-ink leading-snug">{c.title}</h3>

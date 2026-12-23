@@ -61,6 +61,7 @@ export function PartnerAlertsBanner({ alerts }: { alerts: PartnerBillAlert[] }) 
                 alignItems: "center",
                 justifyContent: "space-between",
                 gap: 12,
+                flexWrap: "wrap",
                 padding: "7px 10px",
                 borderRadius: "var(--r-sm)",
                 background: "var(--bg-surface)",

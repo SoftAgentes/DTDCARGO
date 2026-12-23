@@ -149,7 +149,7 @@ export function FacturacionClient({
             {ivaOn ? " IVA 16% discriminado." : ""}
           </p>
         </div>
-        <div style={{ display: "flex", gap: 10 }}>
+        <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
           {/* SDD-0281 · el export ES la vista: viaja con la query string tal
               cual, así que el CSV trae lo que la tabla está mostrando (búsqueda
               y pestaña incluidas), no la tabla entera. */}
@@ -175,7 +175,7 @@ export function FacturacionClient({
       <div
         style={{
           display: "grid",
-          gridTemplateColumns: "repeat(3, 1fr)",
+          gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 200px), 1fr))",
           gap: 14,
           marginBottom: 20,
         }}
@@ -331,13 +331,18 @@ function InvoicesTable({ invoices }: { invoices: Invoice[] }) {
     "130px 1.4fr 120px 96px 96px 100px 100px 96px";
   return (
     <div
+      role="region"
+      aria-label="Notas de entrega"
+      tabIndex={0}
       style={{
         background: "var(--bg-surface)",
         border: "1px solid var(--border)",
         borderRadius: "var(--r-lg)",
-        overflow: "hidden",
+        overflowX: "auto",
+        overscrollBehaviorX: "contain",
       }}
     >
+      <div style={{ minWidth: 1020 }}>
       <div
         style={{
           display: "grid",
@@ -464,6 +469,7 @@ function InvoicesTable({ invoices }: { invoices: Invoice[] }) {
           </Link>
         );
       })}
+      </div>
     </div>
   );
 }

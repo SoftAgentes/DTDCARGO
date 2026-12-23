@@ -1,0 +1,83 @@
+/* SDD-0743 · Hub de Documentos: reflujo del árbol y scroll propio de la tabla. */
+.doc-hub-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 14px;
+  margin-bottom: 24px;
+}
+
+.doc-hub-grid {
+  display: grid;
+  grid-template-columns: 264px minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.doc-hub-tree {
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  overflow: hidden;
+  min-width: 0;
+}
+
+.doc-hub-tree a {
+  min-height: 32px;
+  box-sizing: border-box;
+}
+
+.doc-hub-folder-groups {
+  padding: 6px;
+}
+
+.doc-hub-chips {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.doc-hub-chips a {
+  min-height: 32px;
+  box-sizing: border-box;
+}
+
+.doc-hub-table-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  overflow: hidden;
+  min-width: 0;
+}
+
+.doc-hub-table-scroll {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+
+.doc-hub-table-scroll:focus-visible {
+  outline: 2px solid var(--accion);
+  outline-offset: -2px;
+}
+
+.doc-hub-table-inner {
+  min-width: 860px;
+}
+
+@media (max-width: 1023px) {
+  .doc-hub-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .doc-hub-tree {
+    max-height: 340px;
+    overflow-y: auto;
+  }
+
+  .doc-hub-folder-groups {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 4px;
+  }
+}
