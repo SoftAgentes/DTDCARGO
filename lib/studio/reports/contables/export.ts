@@ -35,6 +35,11 @@ import type {
   LibroMayorReporte,
 } from "./libros";
 import {
+  NOTA_BASE_FLUJO_CAJA,
+  TITULO_FLUJO_CAJA,
+  type FlujoCajaReporte,
+} from "./flujo";
+import {
   documentosUnicosGastos,
   type FiltrosGastos,
   type GastosReporte,
@@ -2925,5 +2930,500 @@ export function buildLibroDiarioPdf(
       "El CSV completo de Contabilidad no aplica filtros de cuenta ni origen y conserva su permiso de Contabilidad.",
     ],
     secciones: [seccionTotales, seccionAsientos],
+  };
+}
+
+// ── SDD-0751 · Flujo de caja directo (cuentas de efectivo) ─────
+
+function metaFlujo(r: FlujoCajaReporte): { label: string; value: string }[] {
+  const f = r.filtros;
+  const cuenta = r.cuentaFiltro
+    ? `${r.cuentaFiltro.code} · ${r.cuentaFiltro.name}`
+    : "Todas las cuentas de efectivo";
+  return [
+    { label: "Período", value: `${f.desde} a ${f.hasta}` },
+    { label: "Período anterior", value: `${r.rangoAnterior.desde} a ${r.rangoAnterior.hasta}` },
+    { label: "Cuenta", value: cuenta },
+    ...metaMoneda(f.moneda, f.tasa),
+    {
+      label: "Base",
+      value: "Flujo de caja directo en USD funcional (solo asientos asentados y vivos).",
+    },
+  ];
+}
+
+/** CSV del flujo de caja directo con marca, resumen, conciliación y detalle. */
+export function buildFlujoCajaCsv(
+  resultado: FlujoCajaReporte,
+  hoy: Date = new Date(),
+): ViewCsv {
+  const f = resultado.filtros;
+  const r = resultado;
+  const m = (usd: number | null | undefined) => montoCsvMoneda(usd, f.moneda, f.tasa);
+  const lineas: string[] = [
+    ...csvMetaDesde(
+      TITULO_FLUJO_CAJA,
+      metaFlujo(r),
+      `${NOTA_BASE_FLUJO_CAJA} Importes en USD funcional convertidos a la moneda elegida.`,
+      r.advertencias,
+    ),
+    "",
+    csvLinea(["RESUMEN DEL FLUJO DE CAJA DIRECTO"]),
+    rowsToCsv(
+      ["Concepto", `Valor (${f.moneda})`],
+      [
+        ["Saldo inicial", m(r.saldoInicialUsd)],
+        ["Entradas", m(r.entradasUsd)],
+        ["Salidas", m(r.salidasUsd)],
+        ["Transferencias de entrada", m(r.transferenciasEntradaUsd)],
+        ["Transferencias de salida", m(r.transferenciasSalidaUsd)],
+        ["Transferencias netas", m(r.transferenciasNetasUsd)],
+        ["Cambio neto de efectivo", m(r.cambioNetoUsd)],
+        ["Saldo final", m(r.saldoFinalUsd)],
+        ["Verificación saldo inicial + entradas − salidas + transferencias netas", r.verificacion.cuadra ? "Cuadra" : "Descuadre"],
+        ["Diferencia de verificación", m(r.verificacion.diferenciaUsd)],
+      ],
+    ),
+    "",
+    csvLinea(["COMPARATIVO CONTRA EL PERÍODO ANTERIOR"]),
+    rowsToCsv(
+      ["Concepto", `Actual (${f.moneda})`, `Anterior (${f.moneda})`, `Variación (${f.moneda})`, "Variación %"],
+      [
+        ["Entradas", m(r.entradasUsd), m(r.anterior.entradasUsd), m(r.variaciones.entradas.delta), r.variaciones.entradas.pct ?? ""],
+        ["Salidas", m(r.salidasUsd), m(r.anterior.salidasUsd), m(r.variaciones.salidas.delta), r.variaciones.salidas.pct ?? ""],
+        ["Cambio neto de efectivo", m(r.cambioNetoUsd), m(r.anterior.cambioNetoUsd), m(r.variaciones.cambioNeto.delta), r.variaciones.cambioNeto.pct ?? ""],
+      ],
+    ),
+    "",
+    csvLinea(["CONCILIACIÓN CONTRA EL BALANCE"]),
+  ];
+
+  if (r.conciliacion) {
+    const c = r.conciliacion;
+    lineas.push(
+      rowsToCsv(
+        ["Concepto", `Valor (${f.moneda})`],
+        [
+          [`Saldo de efectivo del Balance al ${sumarDiasRango(f.desde)}`, m(c.saldoBalanceAlDiaAnteriorUsd)],
+          [`Saldo de efectivo del Balance al ${f.hasta}`, m(c.saldoBalanceAlHastaUsd)],
+          ["Cambio neto de efectivo del Balance", m(c.cambioNetoBalanceUsd)],
+          ["Cambio neto de efectivo del flujo", m(c.cambioNetoFlujoUsd)],
+          ["Diferencia flujo − Balance", m(c.diferenciaUsd)],
+          ["Conciliado", c.conciliado ? "Sí" : "No"],
+        ],
+      ),
+    );
+  } else {
+    lineas.push(rowsToCsv(["Concepto", "Valor"], [["Conciliación", "No disponible (cuenta filtrada no válida o sin cuentas de efectivo)"]]));
+  }
+
+  lineas.push(
+    "",
+    csvLinea(["POR CUENTA DE EFECTIVO"]),
+    rowsToCsv(
+      [
+        "Cuenta",
+        "Nombre",
+        `Saldo inicial (${f.moneda})`,
+        `Entradas (${f.moneda})`,
+        `Salidas (${f.moneda})`,
+        `Transferencias entrada (${f.moneda})`,
+        `Transferencias salida (${f.moneda})`,
+        `Transferencias netas (${f.moneda})`,
+        `Saldo final (${f.moneda})`,
+        `Entradas anterior (${f.moneda})`,
+        `Salidas anterior (${f.moneda})`,
+        `Cambio neto anterior (${f.moneda})`,
+      ],
+      [
+        ...r.porCuenta.map((c) => [
+          c.code,
+          c.name,
+          m(c.saldoInicialUsd),
+          m(c.entradasUsd),
+          m(c.salidasUsd),
+          m(c.transferenciasEntradaUsd),
+          m(c.transferenciasSalidaUsd),
+          m(c.transferenciasNetasUsd),
+          m(c.saldoFinalUsd),
+          m(c.entradasAnteriorUsd),
+          m(c.salidasAnteriorUsd),
+          m(c.cambioNetoAnteriorUsd),
+        ]),
+        ...(r.porCuenta.length > 0
+          ? [[
+              "TOTALES",
+              "",
+              m(r.saldoInicialUsd),
+              m(r.entradasUsd),
+              m(r.salidasUsd),
+              m(r.transferenciasEntradaUsd),
+              m(r.transferenciasSalidaUsd),
+              m(r.transferenciasNetasUsd),
+              m(r.saldoFinalUsd),
+              m(r.anterior.entradasUsd),
+              m(r.anterior.salidasUsd),
+              m(r.anterior.cambioNetoUsd),
+            ]]
+          : []),
+      ],
+    ),
+    "",
+    csvLinea(["POR CATEGORÍA (CUENTA CONTRAPARTE)"]),
+    rowsToCsv(
+      ["Cuenta", "Nombre", "Tipo", `Entradas (${f.moneda})`, `Salidas (${f.moneda})`, `Neto (${f.moneda})`],
+      [
+        ...r.porCategoria.map((c) => [
+          c.code,
+          c.name,
+          c.tipoLabel,
+          m(c.entradasUsd),
+          m(c.salidasUsd),
+          m(c.netoUsd),
+        ]),
+        ...(r.porCategoria.length > 0
+          ? [[
+              "TOTALES",
+              "",
+              "",
+              m(r.entradasUsd),
+              m(r.salidasUsd),
+              m(r.entradasUsd - r.salidasUsd),
+            ]]
+          : []),
+      ],
+    ),
+    "",
+    csvLinea(["POR CONTRAPARTE"]),
+    rowsToCsv(
+      ["Contraparte", `Entradas (${f.moneda})`, `Salidas (${f.moneda})`, `Neto (${f.moneda})`],
+      [
+        ...r.porContraparte.map((c) => [
+          c.contraparte,
+          m(c.entradasUsd),
+          m(c.salidasUsd),
+          m(c.netoUsd),
+        ]),
+        ...(r.porContraparte.length > 0
+          ? [[
+              "TOTALES",
+              m(r.entradasUsd),
+              m(r.salidasUsd),
+              m(r.entradasUsd - r.salidasUsd),
+            ]]
+          : []),
+      ],
+    ),
+    "",
+    csvLinea(["MOVIMIENTOS DE EFECTIVO"]),
+    rowsToCsv(
+      [
+        "Fecha",
+        "Asiento",
+        "Cuenta",
+        "Nombre de la cuenta",
+        "Categoría",
+        "Contraparte",
+        `Entrada (${f.moneda})`,
+        `Salida (${f.moneda})`,
+        `Transferencia entrada (${f.moneda})`,
+        `Transferencia salida (${f.moneda})`,
+        "Concepto",
+        "Detalle",
+        "Documento origen",
+        "Enlaces de origen",
+        "Enlace al asiento",
+      ],
+      r.movimientos.map((mv) => [
+        mv.entryDate,
+        mv.entryCode,
+        mv.cuentaCode,
+        mv.cuentaName,
+        mv.categoriaLabel,
+        mv.contraparte,
+        m(mv.entradaUsd),
+        m(mv.salidaUsd),
+        m(mv.transferenciaEntradaUsd),
+        m(mv.transferenciaSalidaUsd),
+        mv.memo ?? "",
+        mv.lineMemo ?? "",
+        mv.origenes.map((o) => o.label).join("; "),
+        mv.origenes.map((o) => o.href).join("; "),
+        `/studio/reportes/asiento/${encodeURIComponent(mv.entryId)}`,
+      ]),
+    ),
+  );
+
+  return {
+    filename: reportFilename(
+      `flujo-caja-${f.desde}-a-${f.hasta}`,
+      hoy,
+    ),
+    content: lineas.join("\r\n"),
+  };
+}
+
+function sumarDiasRango(desde: string): string {
+  const d = new Date(`${desde}T00:00:00.000Z`);
+  d.setUTCDate(d.getUTCDate() - 1);
+  return d.toISOString().slice(0, 10);
+}
+
+/** Contenido PDF del flujo de caja directo de cuentas de efectivo. */
+export function buildFlujoCajaPdf(
+  resultado: FlujoCajaReporte,
+  generadoEl: string = new Date().toISOString().slice(0, 10),
+): ReporteContablePdfInput {
+  const f = resultado.filtros;
+  const r = resultado;
+  const v = (usd: number | null | undefined) => valorMoneda(usd, f.moneda, f.tasa);
+
+  const seccionResumen: ReportePdfSeccion = {
+    titulo: "Resumen del flujo de caja directo",
+    columnas: [
+      { label: "Concepto", width: 2.4 },
+      { label: `Valor (${f.moneda})`, width: 2.6, align: "right" },
+    ],
+    filas: [
+      ["Saldo inicial", v(r.saldoInicialUsd)],
+      ["Entradas", v(r.entradasUsd)],
+      ["Salidas", v(r.salidasUsd)],
+      ["Transferencias de entrada", v(r.transferenciasEntradaUsd)],
+      ["Transferencias de salida", v(r.transferenciasSalidaUsd)],
+      ["Transferencias netas", v(r.transferenciasNetasUsd)],
+      ["Cambio neto de efectivo", v(r.cambioNetoUsd)],
+      ["Saldo final", v(r.saldoFinalUsd)],
+      [
+        "Verificación saldo inicial + entradas − salidas + transferencias netas",
+        r.verificacion.cuadra ? "Cuadra" : "Descuadre",
+      ],
+      ["Diferencia de verificación", v(r.verificacion.diferenciaUsd)],
+    ],
+    nota:
+      "Sin filtro de cuenta las transferencias netas suman 0 y la ecuación queda saldo inicial + entradas − salidas = saldo final.",
+  };
+
+  const seccionConciliacion: ReportePdfSeccion = {
+    titulo: "Conciliación contra el Balance",
+    columnas: [
+      { label: "Concepto", width: 2.6 },
+      { label: `Valor (${f.moneda})`, width: 2.4, align: "right" },
+    ],
+    filas: r.conciliacion
+      ? [
+          [
+            `Saldo de efectivo del Balance al ${sumarDiasRango(f.desde)}`,
+            v(r.conciliacion.saldoBalanceAlDiaAnteriorUsd),
+          ],
+          [`Saldo de efectivo del Balance al ${f.hasta}`, v(r.conciliacion.saldoBalanceAlHastaUsd)],
+          ["Cambio neto de efectivo del Balance", v(r.conciliacion.cambioNetoBalanceUsd)],
+          ["Cambio neto de efectivo del flujo", v(r.conciliacion.cambioNetoFlujoUsd)],
+          ["Conciliado", r.conciliacion.conciliado ? "Sí" : "No"],
+        ]
+      : [["Conciliación", "No disponible"]],
+    totales: r.conciliacion
+      ? ["Diferencia flujo − Balance", v(r.conciliacion.diferenciaUsd)]
+      : undefined,
+    nota:
+      "Diferencia de saldos de las cuentas de efectivo del Balance general (accountBalances al hasta menos el día anterior al desde).",
+  };
+
+  const variacionFila = (
+    label: string,
+    actual: number,
+    anterior: number,
+    va: Variacion,
+  ): string[] => {
+    const s = signoMoneda(va, f.moneda, f.tasa);
+    return [label, v(actual), v(anterior), s.usd, s.pct];
+  };
+
+  const seccionComparativo: ReportePdfSeccion = {
+    titulo: "Comparativo contra el período anterior",
+    columnas: [
+      { label: "Concepto", width: 1.8 },
+      { label: `Actual ${f.moneda}`, width: 1.2, align: "right" },
+      { label: "Anterior", width: 1.2, align: "right" },
+      { label: "Variación", width: 1.2, align: "right" },
+      { label: "%", width: 0.7, align: "right" },
+    ],
+    filas: [
+      variacionFila("Entradas", r.entradasUsd, r.anterior.entradasUsd, r.variaciones.entradas),
+      variacionFila("Salidas", r.salidasUsd, r.anterior.salidasUsd, r.variaciones.salidas),
+      variacionFila(
+        "Cambio neto de efectivo",
+        r.cambioNetoUsd,
+        r.anterior.cambioNetoUsd,
+        r.variaciones.cambioNeto,
+      ),
+    ],
+    nota: `Período anterior: ${r.rangoAnterior.desde} a ${r.rangoAnterior.hasta} (igual duración en días naturales).`,
+  };
+
+  const seccionCuentas: ReportePdfSeccion = {
+    titulo: "Por cuenta de efectivo",
+    columnas: [
+      { label: "Cuenta", width: 0.9 },
+      { label: "Nombre", width: 1.8 },
+      { label: `Saldo inicial ${f.moneda}`, width: 1.1, align: "right" },
+      { label: "Entradas", width: 1, align: "right" },
+      { label: "Salidas", width: 1, align: "right" },
+      { label: "Transf. netas", width: 1.1, align: "right" },
+      { label: "Saldo final", width: 1.1, align: "right" },
+      { label: "Cambio neto ant.", width: 1.2, align: "right" },
+    ],
+    filas: r.porCuenta.map((c) => [
+      c.code,
+      c.name,
+      v(c.saldoInicialUsd),
+      v(c.entradasUsd),
+      v(c.salidasUsd),
+      v(c.transferenciasNetasUsd),
+      v(c.saldoFinalUsd),
+      v(c.cambioNetoAnteriorUsd),
+    ]),
+    totales:
+      r.porCuenta.length > 0
+        ? [
+            "Totales",
+            "",
+            v(r.saldoInicialUsd),
+            v(r.entradasUsd),
+            v(r.salidasUsd),
+            v(r.transferenciasNetasUsd),
+            v(r.saldoFinalUsd),
+            v(r.anterior.cambioNetoUsd),
+          ]
+        : undefined,
+    nota:
+      r.cuentaFiltradaNoEncontrada
+        ? "La cuenta filtrada no existe o no es una cuenta de efectivo."
+        : "Cuentas postables con qbo_type Bank o código 1.1.1.*; transferencias entre cuentas propias neteadas.",
+  };
+
+  const seccionCategorias: ReportePdfSeccion = {
+    titulo: "Por categoría (cuenta contraparte)",
+    columnas: [
+      { label: "Cuenta", width: 0.9 },
+      { label: "Nombre", width: 2.1 },
+      { label: "Tipo", width: 1 },
+      { label: `Entradas ${f.moneda}`, width: 1.1, align: "right" },
+      { label: "Salidas", width: 1.1, align: "right" },
+      { label: "Neto", width: 1.1, align: "right" },
+    ],
+    filas: r.porCategoria.map((c) => [
+      c.code || "—",
+      c.name,
+      c.tipoLabel,
+      v(c.entradasUsd),
+      v(c.salidasUsd),
+      v(c.netoUsd),
+    ]),
+    totales:
+      r.porCategoria.length > 0
+        ? [
+            "Totales",
+            "",
+            "",
+            v(r.entradasUsd),
+            v(r.salidasUsd),
+            v(r.entradasUsd - r.salidasUsd),
+          ]
+        : undefined,
+    nota: "Categoría = cuenta contraparte del movimiento de efectivo; excluye transferencias internas.",
+  };
+
+  const seccionContrapartes: ReportePdfSeccion = {
+    titulo: "Por contraparte",
+    columnas: [
+      { label: "Contraparte", width: 2.6 },
+      { label: `Entradas ${f.moneda}`, width: 1.2, align: "right" },
+      { label: "Salidas", width: 1.2, align: "right" },
+      { label: "Neto", width: 1.2, align: "right" },
+    ],
+    filas: r.porContraparte.map((c) => [
+      c.contraparte,
+      v(c.entradasUsd),
+      v(c.salidasUsd),
+      v(c.netoUsd),
+    ]),
+    totales:
+      r.porContraparte.length > 0
+        ? [
+            "Totales",
+            v(r.entradasUsd),
+            v(r.salidasUsd),
+            v(r.entradasUsd - r.salidasUsd),
+          ]
+        : undefined,
+    nota: "Contraparte = cliente o proveedor del documento origen; «Sin contraparte» cuando el asiento es manual o no tiene tercero visible.",
+  };
+
+  const seccionMovimientos: ReportePdfSeccion = {
+    titulo: "Movimientos de efectivo",
+    columnas: [
+      { label: "Fecha", width: 0.8 },
+      { label: "Asiento", width: 1.1 },
+      { label: "Cuenta", width: 0.8 },
+      { label: "Categoría", width: 1.5 },
+      { label: "Contraparte", width: 1.2 },
+      { label: `Entrada ${f.moneda}`, width: 0.9, align: "right" },
+      { label: "Salida", width: 0.9, align: "right" },
+      { label: "Transferencia", width: 1, align: "right" },
+      { label: "Documento origen", width: 1.4 },
+    ],
+    filas: r.movimientos.map((mv) => {
+      const transferenciaCents =
+        Math.round(mv.transferenciaEntradaUsd * 100) -
+        Math.round(mv.transferenciaSalidaUsd * 100);
+      return [
+        mv.entryDate,
+        mv.entryCode,
+        mv.cuentaCode,
+        mv.categoriaLabel,
+        mv.contraparte,
+        mv.entradaUsd !== 0 ? v(mv.entradaUsd) : "—",
+        mv.salidaUsd !== 0 ? v(mv.salidaUsd) : "—",
+        transferenciaCents !== 0 ? v(transferenciaCents / 100) : "—",
+        mv.origenes.length > 0
+          ? mv.origenes.map((o) => o.label).join("; ")
+          : "Sin documento",
+      ];
+    }),
+    totales:
+      r.movimientos.length > 0
+        ? [
+            "Totales",
+            "",
+            "",
+            "",
+            "",
+            v(r.entradasUsd),
+            v(r.salidasUsd),
+            v(r.transferenciasNetasUsd),
+            "",
+          ]
+        : undefined,
+    nota:
+      r.movimientos.length === 0
+        ? "Sin movimientos de efectivo en el rango."
+        : "Una fila por línea de efectivo; el asiento y los documentos origen se enlazan en la pantalla y en el CSV.",
+  };
+
+  return {
+    titulo: TITULO_FLUJO_CAJA,
+    subtitulo: `Entradas y salidas por cuenta, categoría y contraparte · USD funcional · ${f.moneda}`,
+    generadoEl,
+    filtros: metaFlujo(r),
+    avisos: [...r.advertencias, NOTA_BASE_FLUJO_CAJA],
+    secciones: [
+      seccionResumen,
+      seccionConciliacion,
+      seccionComparativo,
+      seccionCuentas,
+      seccionCategorias,
+      seccionContrapartes,
+      seccionMovimientos,
+    ],
   };
 }
