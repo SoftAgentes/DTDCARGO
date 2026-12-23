@@ -15,7 +15,7 @@ import {
   accountBalances,
   listAccountsComplete,
 } from "@/lib/studio/account-queries";
-import { normalSide, type Account } from "@/lib/studio/account-types";
+import { compareCodes, normalSide, type Account } from "@/lib/studio/account-types";
 import {
   controlDelPeriodo,
   ingresoDelPeriodo,
@@ -120,6 +120,16 @@ import {
   type CuentaClasificable,
   type EstadoFlujosEfectivoReporte,
 } from "./flujo-efectivo";
+import {
+  calcularPresupuestoVsReal,
+  normalizarLineasPresupuesto,
+  versionesPresupuesto,
+  type FiltrosPresupuesto,
+  type MovimientoPresupuestoRow,
+  type PresupuestoLineaInput,
+  type PresupuestoReporte,
+  type VersionPresupuesto,
+} from "./presupuesto";
 
 export type ConsultaPyl = {
   resultado: PylResultado;
@@ -2477,4 +2487,174 @@ export async function consultarEstadoFlujosEfectivo(
     enlacesOrigenDisponibles: insumos.enlacesOrigenDisponibles,
   });
   return { reporte, opciones: insumos.opciones };
+}
+
+// ── SDD-0753 · Lectores de presupuesto (Fase 4) ─────────────────
+
+async function leerLineasPresupuesto(
+  supabase: SupabaseClient,
+  etiqueta: string,
+): Promise<{ lineas: PresupuestoLineaInput[]; migracionPendiente: boolean }> {
+  try {
+    const rows = await leerCompleto<Fila>(`${etiqueta} · presupuesto`, async (from, to) => {
+      const respuesta = await supabase
+        .from("budgets")
+        .select(
+          "id, account_id, period_month, amount, currency, fx_rate, responsible, version, updated_at",
+        )
+        .order("id", { ascending: true })
+        .range(from, to);
+      if (respuesta.error) throw errorConCodigo(respuesta.error as ErrorLectura);
+      return respuesta;
+    });
+    return {
+      migracionPendiente: false,
+      lineas: rows.map((r) => ({
+        id: txt(r.id) || undefined,
+        accountId: txt(r.account_id),
+        periodMonth: txt(r.period_month).slice(0, 10),
+        amount: numero(r.amount),
+        currency: txt(r.currency) || "USD",
+        fxRate: r.fx_rate == null || r.fx_rate === "" ? null : numero(r.fx_rate),
+        responsible: txt(r.responsible),
+        version: txt(r.version),
+        updatedAt: txtOrNull(r.updated_at),
+      })),
+    };
+  } catch (e) {
+    if (
+      esAusenciaConocidaDeEsquema(e, {
+        tabla: "budgets",
+        columnas: [
+          "id",
+          "account_id",
+          "period_month",
+          "amount",
+          "currency",
+          "fx_rate",
+          "responsible",
+          "version",
+          "updated_at",
+        ],
+      })
+    ) {
+      return { migracionPendiente: true, lineas: [] };
+    }
+    throw contextoLectura(`${etiqueta} · presupuesto`, "budgets", e);
+  }
+}
+
+async function leerMovimientosPresupuesto(
+  supabase: SupabaseClient,
+  desde: string,
+  hasta: string,
+  etiqueta: string,
+): Promise<MovimientoPresupuestoRow[]> {
+  const entradas = await leerCompleto<Fila>(`${etiqueta} · asientos del período`, async (from, to) => {
+    const respuesta = await supabase
+      .from("journal_entries")
+      .select("id, entry_date")
+      .eq("status", "asentado")
+      .is("deleted_at", null)
+      .gte("entry_date", desde)
+      .lte("entry_date", hasta)
+      .order("id", { ascending: true })
+      .range(from, to);
+    if (respuesta.error) throw errorConCodigo(respuesta.error as ErrorLectura);
+    return respuesta;
+  });
+  if (entradas.length === 0) return [];
+  const fechaPorEntrada = new Map<string, string>();
+  for (const e of entradas) {
+    const id = txt(e.id);
+    if (!id) continue;
+    fechaPorEntrada.set(id, txt(e.entry_date).slice(0, 10));
+  }
+  const ids = [...fechaPorEntrada.keys()];
+  const { rows, complete } = await fetchAllByIds<Fila>(ids, async (lote, d, h) => {
+    const respuesta = await supabase
+      .from("journal_lines")
+      .select("id, entry_id, account_id, debit, credit")
+      .in("entry_id", lote)
+      .order("id", { ascending: true })
+      .range(d, h);
+    if (respuesta.error) throw errorConCodigo(respuesta.error as ErrorLectura);
+    return respuesta;
+  });
+  if (!complete) {
+    throw new Error(
+      `${etiqueta} · líneas de asientos del período: la lectura supera el tope; el reporte no se puede calcular completo. Acota el período.`,
+    );
+  }
+  return rows.map((l) => ({
+    accountId: txt(l.account_id),
+    date: fechaPorEntrada.get(txt(l.entry_id)) ?? "",
+    debit: numero(l.debit),
+    credit: numero(l.credit),
+  }));
+}
+
+/**
+ * Presupuesto vs real por cuenta y mes. Lee con el cliente de SESIÓN/RLS el
+ * plan completo, las líneas de `budgets` y los asientos asentados del período
+ * actual y el anterior de igual duración. Si la migración 0605 todavía no está
+ * aplicada (tabla ausente del contrato), devuelve estado vacío honesto con su
+ * aviso; cualquier otro error se propaga (fallo cerrado).
+ */
+export async function consultarPresupuestoVsReal(
+  supabase: SupabaseClient,
+  filtros: FiltrosPresupuesto,
+): Promise<PresupuestoReporte> {
+  const etiqueta = "Presupuesto vs real";
+  const cuentas = await listAccountsComplete(supabase);
+  const previo = rangoAnterior({ desde: filtros.desde, hasta: filtros.hasta });
+  const [lectura, movimientos] = await Promise.all([
+    leerLineasPresupuesto(supabase, etiqueta),
+    leerMovimientosPresupuesto(supabase, previo.desde, filtros.hasta, etiqueta),
+  ]);
+  return calcularPresupuestoVsReal({
+    filtros,
+    cuentas,
+    lineas: lectura.lineas,
+    movimientos,
+    migracionPendiente: lectura.migracionPendiente,
+  });
+}
+
+export type InsumosCapturaPresupuesto = {
+  cuentas: { id: string; code: string; name: string; type: Account["type"] }[];
+  lineas: PresupuestoLineaInput[];
+  versiones: VersionPresupuesto[];
+  migracionPendiente: boolean;
+};
+
+/**
+ * Datos para la pantalla de captura/importación: cuentas postables de
+ * resultado, líneas existentes y versiones. Lee con el cliente de SESIÓN/RLS.
+ */
+export async function consultarPresupuestoCaptura(
+  supabase: SupabaseClient,
+): Promise<InsumosCapturaPresupuesto> {
+  const etiqueta = "Captura de presupuesto";
+  const [todas, lectura] = await Promise.all([
+    listAccountsComplete(supabase),
+    leerLineasPresupuesto(supabase, etiqueta),
+  ]);
+  const cuentas = todas
+    .filter(
+      (c) =>
+        (c.type === "I" || c.type === "CGS" || c.type === "G") &&
+        c.is_postable !== false,
+    )
+    .map((c) => ({ id: c.id, code: c.code, name: c.name, type: c.type }))
+    .sort((a, b) => compareCodes(a.code, b.code));
+  const ids = new Set(cuentas.map((c) => c.id));
+  const lineas = lectura.lineas.filter((l) => ids.has(l.accountId));
+  const versiones = versionesPresupuesto(normalizarLineasPresupuesto(lineas));
+  return {
+    cuentas,
+    lineas,
+    versiones,
+    migracionPendiente: lectura.migracionPendiente,
+  };
 }

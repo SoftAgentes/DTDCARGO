@@ -7,5 +7,37 @@
     "degradar sin romper. Los sitios y fragmentos son verificados contra el árbol y no se infieren",
     "de try/catch. Elimina la declaración cuando la migración deje de estar pendiente."
   ],
-  "degradations": []
+  "degradations": [
+    {
+      "id": "sdd-0753-presupuesto-pendiente",
+      "primarySymbol": "budgets",
+      "migration": "0605_presupuesto_finanzas_0753",
+      "symbols": [
+        {
+          "kind": "table",
+          "name": "budgets",
+          "callSites": [
+            "app/studio/(app)/reportes/presupuesto/actions.ts:70",
+            "app/studio/(app)/reportes/presupuesto/actions.ts:109",
+            "app/studio/(app)/reportes/presupuesto/actions.ts:159",
+            "lib/studio/reports/contables/queries.ts:2501",
+            "lib/studio/reports/contables/queries.ts:2527",
+            "lib/studio/reports/contables/queries.ts:2543"
+          ]
+        }
+      ],
+      "evidence": [
+        {
+          "site": "lib/studio/reports/contables/queries.ts:2501",
+          "contains": ".from(\"budgets\")",
+          "degradation": "El lector de presupuesto captura solo la ausencia conocida de la tabla (42P01/PGRST205) y devuelve estado vacío honesto con aviso de migración 0605 pendiente; cualquier otro error se propaga (fallo cerrado)."
+        },
+        {
+          "site": "app/studio/(app)/reportes/presupuesto/actions.ts:70",
+          "contains": ".from(\"budgets\")",
+          "degradation": "La pantalla de captura deshabilita los formularios y muestra aviso mientras la 0605 esté pendiente; si una acción se invoca igual sin la tabla, devuelve el error de escritura sin fingir éxito."
+        }
+      ]
+    }
+  ]
 }

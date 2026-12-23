@@ -216,6 +216,20 @@
           "pr": "https://github.com/SoftAgentes/DTDCARGO/pull/950"
         }
       ]
+    },
+    {
+      "version": "2026.12.23.13",
+      "fecha": "2026-12-23",
+      "cambios": [
+        {
+          "titulo": "Presupuesto vs real por cuenta y mes en Reportes",
+          "descripcion": "El Módulo Reportes suma Presupuesto vs real: presupuesto mensual por cuenta con responsable y versión frente al real del P&L por cuenta, variación en monto y porcentaje, % de cumplimiento, comparativo contra el período anterior, filtros de período, cuenta y moneda, CSV/PDF con marca y drill-down a la cuenta; incluye captura e importación CSV del presupuesto y muestra estado vacío honesto cuando no hay presupuesto cargado.",
+          "tipo": "nueva-funcionalidad",
+          "modulo": "Finanzas",
+          "enlace": "/studio/reportes?cat=mod&rep=presupuesto-vs-real",
+          "pr": null
+        }
+      ]
     }
   ]
 }

@@ -403,12 +403,14 @@ describe("archivos reales en docs/actualizaciones", () => {
       "2026.12.23.10",
       "2026.12.23.11",
       "2026.12.23.12",
+      "2026.12.23.13",
     ]);
 
     const agrupadas = leerActualizaciones();
     expect(agrupadas[0]).toMatchObject({
       fecha: "2026-12-23",
       versiones: [
+        "2026.12.23.13",
         "2026.12.23.12",
         "2026.12.23.11",
         "2026.12.23.10",
@@ -538,6 +540,7 @@ describe("archivos reales en docs/actualizaciones", () => {
       "2026.12.23.10",
       "2026.12.23.11",
       "2026.12.23.12",
+      "2026.12.23.13",
     ]);
 
     const v5 = hoy!.versiones.find((v) => v.version === "2026.12.23.5");
@@ -585,6 +588,7 @@ describe("archivos reales en docs/actualizaciones", () => {
       "2026.12.23.10",
       "2026.12.23.11",
       "2026.12.23.12",
+      "2026.12.23.13",
     ]);
 
     const v7 = hoy!.versiones.find((v) => v.version === "2026.12.23.7");
@@ -618,6 +622,7 @@ describe("archivos reales en docs/actualizaciones", () => {
       "2026.12.23.10",
       "2026.12.23.11",
       "2026.12.23.12",
+      "2026.12.23.13",
     ]);
 
     const v8 = hoy!.versiones.find((v) => v.version === "2026.12.23.8");
@@ -651,6 +656,7 @@ describe("archivos reales en docs/actualizaciones", () => {
       "2026.12.23.10",
       "2026.12.23.11",
       "2026.12.23.12",
+      "2026.12.23.13",
     ]);
 
     const v9 = hoy!.versiones.find((v) => v.version === "2026.12.23.9");
@@ -684,6 +690,7 @@ describe("archivos reales en docs/actualizaciones", () => {
       "2026.12.23.10",
       "2026.12.23.11",
       "2026.12.23.12",
+      "2026.12.23.13",
     ]);
 
     const v10 = hoy!.versiones.find((v) => v.version === "2026.12.23.10");
@@ -717,6 +724,7 @@ describe("archivos reales en docs/actualizaciones", () => {
       "2026.12.23.10",
       "2026.12.23.11",
       "2026.12.23.12",
+      "2026.12.23.13",
     ]);
 
     const v11 = hoy!.versiones.find((v) => v.version === "2026.12.23.11");
@@ -750,6 +758,7 @@ describe("archivos reales en docs/actualizaciones", () => {
       "2026.12.23.10",
       "2026.12.23.11",
       "2026.12.23.12",
+      "2026.12.23.13",
     ]);
 
     const v12 = hoy!.versiones.find((v) => v.version === "2026.12.23.12");
@@ -762,6 +771,25 @@ describe("archivos reales en docs/actualizaciones", () => {
     expect(cambio.modulo).toBe("Finanzas");
     expect(cambio.enlace).toBe("/studio/reportes?cat=mod&rep=estado-flujos-efectivo");
     expect(cambio.pr).toBe("https://github.com/SoftAgentes/DTDCARGO/pull/950");
+    expect(cambio.descripcion.trim().length).toBeGreaterThan(0);
+  });
+
+  it("registra 2026.12.23.13 de SDD-0753 sin alterar .1 a .12", () => {
+    const { dias, errores } = cargarActualizacionesDe(ARCHIVOS_ACTUALIZACIONES);
+    expect(errores).toEqual([]);
+    const hoy = dias.find((d) => d.fecha === "2026-12-23");
+    expect(hoy).toBeDefined();
+    expect(hoy!.versiones.map((v) => v.version)).toContain("2026.12.23.13");
+
+    const v13 = hoy!.versiones.find((v) => v.version === "2026.12.23.13");
+    expect(v13).toBeDefined();
+    expect(v13!.fecha).toBe("2026-12-23");
+    expect(v13!.cambios).toHaveLength(1);
+    const [cambio] = v13!.cambios;
+    expect(cambio.titulo).toBe("Presupuesto vs real por cuenta y mes en Reportes");
+    expect(cambio.tipo).toBe("nueva-funcionalidad");
+    expect(cambio.modulo).toBe("Finanzas");
+    expect(cambio.enlace).toBe("/studio/reportes?cat=mod&rep=presupuesto-vs-real");
     expect(cambio.descripcion.trim().length).toBeGreaterThan(0);
   });
 });
