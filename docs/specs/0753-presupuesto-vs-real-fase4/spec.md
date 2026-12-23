@@ -187,6 +187,7 @@ estado vacío honesto, CSV y PDF con marca y drill-down a la cuenta.
 | `app/studio/(app)/reportes/presupuesto/actions.ts` | server actions de captura e importación con gate de edición |
 | `app/studio/(app)/reportes/presupuesto/_components/PresupuestoCapturaClient.tsx` | pantalla cliente de captura e importación |
 | `app/studio/(app)/reportes/presupuesto/__tests__/presupuesto-acciones.test.ts` | pruebas de permisos y validación de acciones |
+| `app/studio/(app)/reportes/presupuesto/__tests__/presupuesto-captura-render.test.tsx` | prueba de render del nominal VES/CNY/USD en las líneas cargadas |
 | `app/studio/(app)/reportes/__tests__/presupuesto-acceso.test.tsx` | pruebas de acceso, validación y filtros normalizados del reporte y la captura |
 | `app/studio/(app)/reportes/_components/ReportesClient.tsx` | tab y contador de la categoría `mod` |
 | `app/studio/(app)/reportes/_components/ModuloReportesView.tsx` | tarjeta/enlace del reporte, enlace a captura y texto de reglas |

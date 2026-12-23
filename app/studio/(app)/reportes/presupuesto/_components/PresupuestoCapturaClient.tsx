@@ -32,9 +32,9 @@ import {
 } from "@/lib/studio/reports/contables/presupuesto";
 import {
   MONEDAS_REPORTE,
-  formatearMontoReporte,
   type MonedaReporte,
 } from "@/lib/studio/reports/contables/types";
+import { fmtMonto } from "@/lib/shared/cifras";
 
 type CuentaCaptura = {
   id: string;
@@ -447,6 +447,7 @@ export function PresupuestoCapturaClient({
                   const m = (l.currency === "VES" || l.currency === "CNY" || l.currency === "USD"
                     ? l.currency
                     : "USD") as MonedaReporte;
+                  const simbolo = m === "VES" ? "Bs." : m === "CNY" ? "¥" : "$";
                   return (
                     <tr key={`${l.version}|${l.accountId}|${l.periodMonth}`}>
                       <td style={{ whiteSpace: "nowrap" }}>{etiquetaMesCorta(l.periodMonth)}</td>
@@ -454,7 +455,7 @@ export function PresupuestoCapturaClient({
                         {cuentaInfo ? `${cuentaInfo.code} · ${cuentaInfo.name}` : l.accountId}
                       </td>
                       <td style={{ textAlign: "right", whiteSpace: "nowrap" }}>
-                        {formatearMontoReporte(l.amount, m, null)}
+                        {fmtMonto(l.amount, { simbolo })}
                       </td>
                       <td>{l.currency}</td>
                       <td style={{ textAlign: "right" }}>{l.fxRate ?? "—"}</td>
