@@ -388,6 +388,18 @@ export type EmbarqueRow = {
   volume_m3?: number | string | null;
 };
 
+export type FacturaLineaRow = {
+  subtotal?: boolean;
+  descuento?: { tipo?: string; valor?: number } | null;
+  itemId?: string | null;
+  unit?: string | null;
+  desc?: string | null;
+  qty?: number | string | null;
+  unitPrice?: number | string | null;
+  precioManual?: boolean;
+  shipmentCode?: string | null;
+};
+
 export type FacturaRow = {
   id: string;
   invoice_code: string;
@@ -397,7 +409,7 @@ export type FacturaRow = {
   client_name?: string | null;
   shipment_id?: string | null;
   shipment_code?: string | null;
-  lines?: { shipmentCode?: string | null; qty?: number | string; unitPrice?: number | string; subtotal?: boolean }[] | null;
+  lines?: FacturaLineaRow[] | null;
   currency: string;
   fx_rate?: number | string | null;
   base_amount: number | string;
@@ -927,7 +939,7 @@ function contenedoresDeEmbarque(
   return out;
 }
 
-function resolverEmbarquesDeFactura(
+export function resolverEmbarquesDeFactura(
   f: FacturaRow,
   embarquesVivos: ReadonlyMap<string, EmbarqueRow>,
   embarquesPorCodigo: ReadonlyMap<string, EmbarqueRow[]>,
@@ -2173,14 +2185,14 @@ function sumarTramo(
   tramos[tramo] = round2((tramos[tramo] ?? 0) + monto);
 }
 
-type ContenedorAgingMeta = {
+export type ContenedorAgingMeta = {
   id: string;
   ref: string;
   /** Fracción 0..1 que le corresponde de cada embarque (por CBM o apariciones). */
   shipments: Map<string, number>;
 };
 
-function construirIndiceContenedoresAging(
+export function construirIndiceContenedoresAging(
   contenedores: readonly ContenedorRow[],
   items: readonly ItemRow[],
 ): Map<string, ContenedorAgingMeta> {
@@ -2227,7 +2239,7 @@ function construirIndiceContenedoresAging(
   return out;
 }
 
-function contenedoresDeEmbarqueAging(
+export function contenedoresDeEmbarqueAging(
   shipmentId: string | null | undefined,
   indice: ReadonlyMap<string, ContenedorAgingMeta>,
 ): { id: string; ref: string; fraccion: number }[] {

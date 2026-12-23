@@ -42,12 +42,15 @@ export default async function AgingPage({
   }
 
   const consulta = await consultarAging(supabase, filtros);
+  const ladoRaw = Array.isArray(raw.lado) ? raw.lado[0] : raw.lado;
+  const ladoVisible = ladoRaw === "cxc" || ladoRaw === "cxp" ? ladoRaw : null;
   return (
     <div style={{ maxWidth: 1400 }}>
       <AgingView
         key={JSON.stringify(filtros)}
         resultado={consulta.resultado}
         opciones={consulta.opciones}
+        ladoVisible={ladoVisible}
       />
     </div>
   );

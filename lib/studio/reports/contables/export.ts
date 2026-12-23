@@ -23,6 +23,21 @@ import type {
   FiltrosPeriodo,
 } from "./estados";
 import {
+  ETIQUETA_SIN_CLIENTE,
+  type FiltrosVentas,
+  type GrupoVentasProducto,
+  type IngresosPorClienteReporte,
+  type VentasPorClienteReporte,
+  type VentasPorProductoReporte,
+} from "./ventas";
+import {
+  documentosUnicosGastos,
+  type FiltrosGastos,
+  type GastosReporte,
+  type GrupoGastos,
+  type OpcionesGastos,
+} from "./gastos";
+import {
   etiquetaTramo,
   filtrosAQuery,
   formatearMontoReporte,
@@ -339,6 +354,7 @@ export function buildAgingCsv(
   resultado: AgingResultado,
   opciones?: OpcionesReporte,
   hoy: Date = new Date(),
+  opts: { lado?: "cxc" | "cxp" | null } = {},
 ): ViewCsv {
   const f = resultado.filtros;
   const tramosHeaders = TRAMOS_AGING.map((t) => t.label);
@@ -378,20 +394,29 @@ export function buildAgingCsv(
     "Documentos",
     "Sin tasa",
   ];
+  const lado = opts.lado ?? null;
   const lineas = [
     ...csvMeta("Aging CxC / CxP", f, opciones, {
       corte: resultado.corte,
       corteAnterior: resultado.corteAnterior,
     }),
-    "",
-    csvLinea([resultado.cxc.etiqueta.toUpperCase()]),
-    rowsToCsv(headers, filasLado(resultado.cxc)),
-    "",
-    csvLinea([resultado.cxp.etiqueta.toUpperCase()]),
-    rowsToCsv(headers, filasLado(resultado.cxp)),
+    ...(lado !== "cxp"
+      ? [
+          "",
+          csvLinea([resultado.cxc.etiqueta.toUpperCase()]),
+          rowsToCsv(headers, filasLado(resultado.cxc)),
+        ]
+      : []),
+    ...(lado !== "cxc"
+      ? [
+          "",
+          csvLinea([resultado.cxp.etiqueta.toUpperCase()]),
+          rowsToCsv(headers, filasLado(resultado.cxp)),
+        ]
+      : []),
   ];
   return {
-    filename: reportFilename("aging-cxc-cxp", hoy),
+    filename: reportFilename(lado ? `aging-${lado}` : "aging-cxc-cxp", hoy),
     content: lineas.join("\r\n"),
   };
 }
@@ -1475,4 +1500,1045 @@ export function buildBalanceComprobacionPdf(
       },
     ],
   };
+}
+
+// ── SDD-0749 · Fase 2B: ventas y gastos ────────────────────────
+
+function etiquetaOpcion(
+  opciones: readonly OpcionFiltro[] | undefined,
+  value: string | null | undefined,
+): string {
+  if (!value) return "Todos";
+  return opciones?.find((o) => o.value === value)?.label ?? value;
+}
+
+function metaVentas(
+  f: FiltrosVentas,
+  rangoAnteriorVentas: { desde: string; hasta: string },
+  opciones?: OpcionesReporte,
+): { label: string; value: string }[] {
+  return [
+    { label: "Período", value: `${f.desde} a ${f.hasta}` },
+    { label: "Período anterior", value: `${rangoAnteriorVentas.desde} a ${rangoAnteriorVentas.hasta}` },
+    { label: "Cliente", value: etiquetaOpcion(opciones?.clientes, f.cliente) },
+    { label: "Contenedor", value: etiquetaOpcion(opciones?.contenedores, f.contenedor) },
+    ...metaMoneda(f.moneda, f.tasa),
+    { label: "Fecha de referencia", value: "Emisión issued_at ?? created_at (día ISO)" },
+  ];
+}
+
+function metaGastos(
+  f: FiltrosGastos,
+  rangoAnteriorGastos: { desde: string; hasta: string },
+  opciones?: OpcionesGastos,
+): { label: string; value: string }[] {
+  return [
+    { label: "Período", value: `${f.desde} a ${f.hasta}` },
+    { label: "Período anterior", value: `${rangoAnteriorGastos.desde} a ${rangoAnteriorGastos.hasta}` },
+    { label: "Proveedor", value: etiquetaOpcion(opciones?.proveedores, f.proveedor) },
+    { label: "Cuenta / categoría", value: etiquetaOpcion(opciones?.cuentas, f.cuenta) },
+    { label: "Contenedor", value: etiquetaOpcion(opciones?.contenedores, f.contenedor) },
+    ...metaMoneda(f.moneda, f.tasa),
+    { label: "Fechas de referencia", value: "CxP issue_date · pagos paid_at · gastos occurred_at (día Caracas)" },
+  ];
+}
+
+function csvVentasCliente(
+  resultado: VentasPorClienteReporte,
+  opciones: OpcionesReporte | undefined,
+  detalle: boolean,
+  hoy: Date,
+): ViewCsv {
+  const f = resultado.filtros;
+  const headers = [
+    "Cliente",
+    "Shipping Mark",
+    `Facturado base (${f.moneda})`,
+    `IVA informativo (${f.moneda})`,
+    `Total facturado (${f.moneda})`,
+    `Cobrado (${f.moneda})`,
+    `Saldo por cobrar (${f.moneda})`,
+    `Facturado base anterior (${f.moneda})`,
+    `Cobrado anterior (${f.moneda})`,
+    `Variación facturado (${f.moneda})`,
+    "Variación %",
+    "Facturas",
+    "Sin tasa",
+    "Recibos",
+    "Recibos sin tasa",
+  ];
+  const fila = (g: VentasPorClienteReporte["grupos"][number]): CsvValue[] => [
+    g.nombre,
+    g.markbox ?? "",
+    montoCsvMoneda(g.actual.facturadoBaseUsd, f.moneda, f.tasa),
+    montoCsvMoneda(g.actual.ivaUsd, f.moneda, f.tasa),
+    montoCsvMoneda(g.actual.totalFacturadoUsd, f.moneda, f.tasa),
+    montoCsvMoneda(g.actual.cobradoUsd, f.moneda, f.tasa),
+    montoCsvMoneda(g.actual.saldoUsd, f.moneda, f.tasa),
+    montoCsvMoneda(g.anterior.facturadoBaseUsd, f.moneda, f.tasa),
+    montoCsvMoneda(g.anterior.cobradoUsd, f.moneda, f.tasa),
+    montoCsvMoneda(g.variaciones.facturadoBase.delta, f.moneda, f.tasa),
+    g.variaciones.facturadoBase.pct ?? "",
+    g.actual.facturas,
+    g.actual.sinTasa,
+    g.actual.recibos,
+    g.actual.recibosSinTasa,
+  ];
+  const totales: CsvValue[] = [
+    "TOTAL",
+    "",
+    montoCsvMoneda(resultado.totales.facturadoBaseUsd, f.moneda, f.tasa),
+    montoCsvMoneda(resultado.totales.ivaUsd, f.moneda, f.tasa),
+    montoCsvMoneda(resultado.totales.totalFacturadoUsd, f.moneda, f.tasa),
+    montoCsvMoneda(resultado.totales.cobradoUsd, f.moneda, f.tasa),
+    montoCsvMoneda(resultado.totales.saldoUsd, f.moneda, f.tasa),
+    montoCsvMoneda(resultado.totalesAnterior.facturadoBaseUsd, f.moneda, f.tasa),
+    montoCsvMoneda(resultado.totalesAnterior.cobradoUsd, f.moneda, f.tasa),
+    montoCsvMoneda(resultado.variaciones.facturadoBase.delta, f.moneda, f.tasa),
+    resultado.variaciones.facturadoBase.pct ?? "",
+    resultado.totales.facturas,
+    resultado.totales.sinTasa,
+    resultado.totales.recibos,
+    resultado.totales.recibosSinTasa,
+  ];
+  const lineas: string[] = [
+    ...csvMetaDesde(
+      "Ventas por cliente",
+      metaVentas(f, resultado.rangoAnterior, opciones),
+      resultado.notaBase,
+      resultado.advertencias,
+    ),
+    "",
+    csvLinea(["RESUMEN POR CLIENTE"]),
+    rowsToCsv(headers, [...resultado.grupos.map(fila), totales]),
+  ];
+  if (detalle) {
+    const docsHeaders = [
+      "Factura",
+      "Fecha",
+      "Estado",
+      "Cliente",
+      "Moneda",
+      "Base original",
+      "IVA original",
+      "Total original",
+      `Base (${f.moneda})`,
+      `IVA (${f.moneda})`,
+      `Total (${f.moneda})`,
+      `Cobrado (${f.moneda})`,
+      `Saldo (${f.moneda})`,
+      "Fracción contenedor %",
+      "Contenedores",
+      "Sin tasa",
+      "Asiento",
+      "Origen",
+      "Recibos",
+    ];
+    const docs: CsvValue[][] = resultado.grupos.flatMap((g) =>
+      g.documentos.map((d) => [
+        d.codigo,
+        d.fecha ?? "",
+        d.estado,
+        d.clienteNombre,
+        d.monedaOriginal,
+        d.baseOriginal,
+        d.ivaOriginal,
+        d.totalOriginal,
+        montoCsvMoneda(d.baseUsd, f.moneda, f.tasa),
+        montoCsvMoneda(d.ivaUsd, f.moneda, f.tasa),
+        montoCsvMoneda(d.totalUsd, f.moneda, f.tasa),
+        montoCsvMoneda(d.cobradoUsd, f.moneda, f.tasa),
+        montoCsvMoneda(d.saldoUsd, f.moneda, f.tasa),
+        Math.round(d.fraccionContenedor * 10000) / 100,
+        d.contenedores.map((c) => c.ref).join("; "),
+        d.sinTasa ? "Sí" : "No",
+        d.asientoCodigo ?? "",
+        d.origenHref,
+        d.recibos.map((r) => `${r.codigo} ${r.fecha ?? ""} ${r.montoOriginal} ${r.moneda}`).join("; "),
+      ]),
+    );
+    const recibosHeaders = [
+      "Factura",
+      "Recibo",
+      "Fecha",
+      "Moneda",
+      "Monto original",
+      `Monto (${f.moneda})`,
+      "Sin tasa",
+      "Asiento",
+      "Origen",
+    ];
+    const recibosRows: CsvValue[][] = resultado.grupos.flatMap((g) =>
+      g.documentos.flatMap((d) =>
+        d.recibos.map((r) => [
+          d.codigo,
+          r.codigo,
+          r.fecha ?? "",
+          r.moneda,
+          r.montoOriginal,
+          montoCsvMoneda(r.montoUsd, f.moneda, f.tasa),
+          r.sinTasa ? "Sí" : "No",
+          r.asientoCodigo ?? "",
+          r.origenHref,
+        ]),
+      ),
+    );
+    lineas.push(
+      "",
+      csvLinea(["FACTURAS DEL PERÍODO"]),
+      rowsToCsv(docsHeaders, docs),
+      "",
+      csvLinea(["RECIBOS DE LAS FACTURAS"]),
+      rowsToCsv(recibosHeaders, recibosRows),
+    );
+  }
+  return {
+    filename: reportFilename(detalle ? "ventas-por-cliente-detalle" : "ventas-por-cliente", hoy),
+    content: lineas.join("\r\n"),
+  };
+}
+
+export function buildVentasClienteCsv(
+  resultado: VentasPorClienteReporte,
+  opciones?: OpcionesReporte,
+  hoy: Date = new Date(),
+  opts: { detalle?: boolean } = {},
+): ViewCsv {
+  return csvVentasCliente(
+    resultado,
+    opciones,
+    opts.detalle ?? Boolean(resultado.filtros.cliente),
+    hoy,
+  );
+}
+
+export function buildVentasClientePdf(
+  resultado: VentasPorClienteReporte,
+  opciones?: OpcionesReporte,
+  generadoEl: string = new Date().toISOString().slice(0, 10),
+  opts: { detalle?: boolean } = {},
+): ReporteContablePdfInput {
+  const f = resultado.filtros;
+  const detalle = opts.detalle ?? Boolean(f.cliente);
+  const seccionResumen: ReportePdfSeccion = {
+    titulo: "Resumen por cliente",
+    columnas: [
+      { label: "Cliente", width: 2 },
+      { label: `Base ${f.moneda}`, width: 1.1, align: "right" },
+      { label: "IVA", width: 0.9, align: "right" },
+      { label: "Cobrado", width: 1.1, align: "right" },
+      { label: "Saldo", width: 1.1, align: "right" },
+      { label: "Anterior", width: 1.1, align: "right" },
+      { label: "Var.", width: 1, align: "right" },
+      { label: "%", width: 0.6, align: "right" },
+    ],
+    filas: resultado.grupos.map((g) => {
+      const v = signoMoneda(g.variaciones.facturadoBase, f.moneda, f.tasa);
+      return [
+        g.nombre,
+        valorMoneda(g.actual.facturadoBaseUsd, f.moneda, f.tasa),
+        valorMoneda(g.actual.ivaUsd, f.moneda, f.tasa),
+        valorMoneda(g.actual.cobradoUsd, f.moneda, f.tasa),
+        valorMoneda(g.actual.saldoUsd, f.moneda, f.tasa),
+        valorMoneda(g.anterior.facturadoBaseUsd, f.moneda, f.tasa),
+        v.usd,
+        v.pct,
+      ];
+    }),
+    totales: (() => {
+      const v = signoMoneda(resultado.variaciones.facturadoBase, f.moneda, f.tasa);
+      return [
+        "Total",
+        valorMoneda(resultado.totales.facturadoBaseUsd, f.moneda, f.tasa),
+        valorMoneda(resultado.totales.ivaUsd, f.moneda, f.tasa),
+        valorMoneda(resultado.totales.cobradoUsd, f.moneda, f.tasa),
+        valorMoneda(resultado.totales.saldoUsd, f.moneda, f.tasa),
+        valorMoneda(resultado.totalesAnterior.facturadoBaseUsd, f.moneda, f.tasa),
+        v.usd,
+        v.pct,
+      ];
+    })(),
+    nota: resultado.notaBase,
+  };
+  const secciones: ReportePdfSeccion[] = [seccionResumen];
+  if (detalle) {
+    const docs = resultado.grupos.flatMap((g) => g.documentos);
+    secciones.push({
+      titulo: "Facturas del período",
+      columnas: [
+        { label: "Factura", width: 1.2 },
+        { label: "Fecha", width: 0.9 },
+        { label: "Cliente", width: 1.6 },
+        { label: "Base", width: 1, align: "right" },
+        { label: "IVA", width: 0.9, align: "right" },
+        { label: "Cobrado", width: 1, align: "right" },
+        { label: "Saldo", width: 1, align: "right" },
+      ],
+      filas: docs.map((d) => [
+        d.codigo,
+        d.fecha ?? "—",
+        d.clienteNombre,
+        d.sinTasa ? "Sin tasa" : valorMoneda(d.baseUsd, f.moneda, f.tasa),
+        d.sinTasa ? "—" : valorMoneda(d.ivaUsd, f.moneda, f.tasa),
+        d.sinTasa ? "—" : valorMoneda(d.cobradoUsd, f.moneda, f.tasa),
+        d.sinTasa ? "—" : valorMoneda(d.saldoUsd, f.moneda, f.tasa),
+      ]),
+      nota: "Los importes de cada factura usan su moneda y tasa guardada; el IVA es informativo.",
+    });
+    const recibos = docs.flatMap((d) => d.recibos.map((r) => ({ d, r })));
+    secciones.push({
+      titulo: "Recibos de las facturas",
+      columnas: [
+        { label: "Factura", width: 1.2 },
+        { label: "Recibo", width: 1.2 },
+        { label: "Fecha", width: 0.9 },
+        { label: "Monto orig.", width: 1.1, align: "right" },
+        { label: `Monto ${f.moneda}`, width: 1.1, align: "right" },
+        { label: "Sin tasa", width: 0.7 },
+      ],
+      filas: recibos.map(({ d, r }) => [
+        d.codigo,
+        r.codigo,
+        r.fecha ?? "—",
+        `${r.montoOriginal} ${r.moneda}`,
+        r.sinTasa ? "Sin tasa" : valorMoneda(r.montoUsd, f.moneda, f.tasa),
+        r.sinTasa ? "Sí" : "No",
+      ]),
+    });
+  }
+  return {
+    titulo: detalle ? "Ventas por cliente · detalle" : "Ventas por cliente",
+    subtitulo: `Facturado base sin IVA, IVA informativo, cobrado y saldo por cobrar · ${f.moneda}`,
+    generadoEl,
+    filtros: metaVentas(f, resultado.rangoAnterior, opciones),
+    avisos: resultado.advertencias,
+    secciones,
+  };
+}
+
+export function buildIngresosClienteCsv(
+  resultado: IngresosPorClienteReporte,
+  opciones?: OpcionesReporte,
+  hoy: Date = new Date(),
+): ViewCsv {
+  const f = resultado.filtros;
+  const headers = [
+    "Cliente",
+    "Shipping Mark",
+    `Base sin IVA (${f.moneda})`,
+    `Base anterior (${f.moneda})`,
+    `Variación (${f.moneda})`,
+    "Variación %",
+    "Facturas",
+    "Sin tasa",
+  ];
+  const rows: CsvValue[][] = resultado.grupos.map((g) => [
+    g.nombre,
+    g.markbox ?? "",
+    montoCsvMoneda(g.facturadoBaseUsd, f.moneda, f.tasa),
+    montoCsvMoneda(g.facturadoBaseAnteriorUsd, f.moneda, f.tasa),
+    montoCsvMoneda(g.variacion.delta, f.moneda, f.tasa),
+    g.variacion.pct ?? "",
+    g.facturas,
+    g.sinTasa,
+  ]);
+  if (resultado.conciliado && resultado.sinClienteUsd !== null && resultado.sinClienteUsd > 0.004) {
+    const anterior = resultado.sinClienteAnteriorUsd ?? 0;
+    rows.push([
+      ETIQUETA_SIN_CLIENTE,
+      "",
+      montoCsvMoneda(resultado.sinClienteUsd, f.moneda, f.tasa),
+      montoCsvMoneda(resultado.sinClienteAnteriorUsd, f.moneda, f.tasa),
+      montoCsvMoneda(resultado.sinClienteUsd - anterior, f.moneda, f.tasa),
+      "",
+      "",
+      "",
+    ]);
+  }
+  rows.push([
+    "TOTAL ATRIBUIBLE",
+    "",
+    montoCsvMoneda(resultado.totalAtribuidoUsd, f.moneda, f.tasa),
+    montoCsvMoneda(resultado.totalAtribuidoAnteriorUsd, f.moneda, f.tasa),
+    montoCsvMoneda(resultado.variacionAtribuido.delta, f.moneda, f.tasa),
+    resultado.variacionAtribuido.pct ?? "",
+    "",
+    "",
+  ]);
+  const filasConciliacion: CsvValue[][] = resultado.conciliado
+    ? [
+        ["Ingreso del P&L (mayor, cuentas tipo I)", montoCsvMoneda(resultado.ingresoPnlUsd, f.moneda, f.tasa), montoCsvMoneda(resultado.ingresoPnlAnteriorUsd, f.moneda, f.tasa)],
+        ["Total atribuido por cliente", montoCsvMoneda(resultado.totalAtribuidoUsd, f.moneda, f.tasa), montoCsvMoneda(resultado.totalAtribuidoAnteriorUsd, f.moneda, f.tasa)],
+        [ETIQUETA_SIN_CLIENTE, montoCsvMoneda(resultado.sinClienteUsd, f.moneda, f.tasa), montoCsvMoneda(resultado.sinClienteAnteriorUsd, f.moneda, f.tasa)],
+        ["Total conciliado", montoCsvMoneda(resultado.totalConciliadoUsd, f.moneda, f.tasa), ""],
+        ["Diferencia P&L − conciliado", montoCsvMoneda(resultado.diferenciaUsd, f.moneda, f.tasa), ""],
+      ]
+    : [["No aplica con filtros activos (cliente o contenedor)", "", ""]];
+  const lineas: string[] = [
+    ...csvMetaDesde(
+      "Ingresos por cliente",
+      metaVentas(f, resultado.rangoAnterior, opciones),
+      resultado.notaBase,
+      resultado.advertencias,
+    ),
+    "",
+    csvLinea(["INGRESOS POR CLIENTE (BASE SIN IVA)"]),
+    rowsToCsv(headers, rows),
+    "",
+    csvLinea(["CONCILIACIÓN CONTRA EL INGRESO DEL P&L"]),
+    rowsToCsv(
+      ["Concepto", `Actual (${f.moneda})`, `Anterior (${f.moneda})`],
+      filasConciliacion,
+    ),
+  ];
+  return {
+    filename: reportFilename("ingresos-por-cliente", hoy),
+    content: lineas.join("\r\n"),
+  };
+}
+
+export function buildIngresosClientePdf(
+  resultado: IngresosPorClienteReporte,
+  opciones?: OpcionesReporte,
+  generadoEl: string = new Date().toISOString().slice(0, 10),
+): ReporteContablePdfInput {
+  const f = resultado.filtros;
+  const filas: string[][] = resultado.grupos.map((g) => {
+    const v = signoMoneda(g.variacion, f.moneda, f.tasa);
+    return [
+      g.nombre,
+      valorMoneda(g.facturadoBaseUsd, f.moneda, f.tasa),
+      valorMoneda(g.facturadoBaseAnteriorUsd, f.moneda, f.tasa),
+      v.usd,
+      v.pct,
+    ];
+  });
+  if (resultado.conciliado && resultado.sinClienteUsd !== null && resultado.sinClienteUsd > 0.004) {
+    filas.push([
+      ETIQUETA_SIN_CLIENTE,
+      valorMoneda(resultado.sinClienteUsd, f.moneda, f.tasa),
+      valorMoneda(resultado.sinClienteAnteriorUsd, f.moneda, f.tasa),
+      "—",
+      "—",
+    ]);
+  }
+  const reconciliacion: string[][] = resultado.conciliado
+    ? [
+        ["Ingreso del P&L (mayor, cuentas tipo I)", valorMoneda(resultado.ingresoPnlUsd, f.moneda, f.tasa), valorMoneda(resultado.ingresoPnlAnteriorUsd, f.moneda, f.tasa)],
+        ["Total atribuido por cliente", valorMoneda(resultado.totalAtribuidoUsd, f.moneda, f.tasa), valorMoneda(resultado.totalAtribuidoAnteriorUsd, f.moneda, f.tasa)],
+        [ETIQUETA_SIN_CLIENTE, valorMoneda(resultado.sinClienteUsd, f.moneda, f.tasa), valorMoneda(resultado.sinClienteAnteriorUsd, f.moneda, f.tasa)],
+        ["Total conciliado", valorMoneda(resultado.totalConciliadoUsd, f.moneda, f.tasa), "—"],
+        ["Diferencia P&L − conciliado", valorMoneda(resultado.diferenciaUsd, f.moneda, f.tasa), "—"],
+      ]
+    : [["No aplica con filtros activos (cliente o contenedor)", "—", "—"]];
+  return {
+    titulo: "Ingresos por cliente",
+    subtitulo: `Base sin IVA por cliente conciliada contra el ingreso del P&L · ${f.moneda}`,
+    generadoEl,
+    filtros: metaVentas(f, resultado.rangoAnterior, opciones),
+    avisos: resultado.advertencias,
+    secciones: [
+      {
+        titulo: "Ingresos por cliente (base sin IVA)",
+        columnas: [
+          { label: "Cliente", width: 2.4 },
+          { label: `Actual ${f.moneda}`, width: 1.2, align: "right" },
+          { label: "Anterior", width: 1.2, align: "right" },
+          { label: "Variación", width: 1.2, align: "right" },
+          { label: "%", width: 0.7, align: "right" },
+        ],
+        filas,
+        totales: (() => {
+          const v = signoMoneda(resultado.variacionAtribuido, f.moneda, f.tasa);
+          return [
+            "Total atribuido",
+            valorMoneda(resultado.totalAtribuidoUsd, f.moneda, f.tasa),
+            valorMoneda(resultado.totalAtribuidoAnteriorUsd, f.moneda, f.tasa),
+            v.usd,
+            v.pct,
+          ];
+        })(),
+        nota: resultado.notaBase,
+      },
+      {
+        titulo: "Conciliación contra el ingreso del P&L",
+        columnas: [
+          { label: "Concepto", width: 2.6 },
+          { label: `Actual ${f.moneda}`, width: 1.4, align: "right" },
+          { label: "Anterior", width: 1.4, align: "right" },
+        ],
+        filas: reconciliacion,
+      },
+    ],
+  };
+}
+
+function grupoProductoDetalle(g: GrupoVentasProducto, f: FiltrosVentas): string[][] {
+  return g.lineas.map((l) => [
+    l.facturaCodigo,
+    l.fecha ?? "—",
+    l.clienteNombre,
+    l.desc,
+    l.esDescuento ? "Descuento" : l.itemCodigo ?? l.itemId ?? "Sin ítem",
+    String(l.qty),
+    `${l.unitPrice}`,
+    l.sinTasa ? "Sin tasa" : valorMoneda(l.montoAtribuidoUsd, f.moneda, f.tasa),
+  ]);
+}
+
+export function buildVentasProductoCsv(
+  resultado: VentasPorProductoReporte,
+  opciones?: OpcionesReporte,
+  hoy: Date = new Date(),
+  opts: { grupo?: string | null } = {},
+): ViewCsv {
+  const f = resultado.filtros;
+  const grupoFiltrado = opts.grupo
+    ? resultado.grupos.filter((g) => g.key === opts.grupo)
+    : resultado.grupos;
+  const headers = [
+    "Grupo",
+    "Código",
+    "Tipo",
+    `Base sin IVA (${f.moneda})`,
+    "Cantidad",
+    `Base anterior (${f.moneda})`,
+    `Variación (${f.moneda})`,
+    "Variación %",
+    "Líneas",
+    "Facturas",
+    "Sin tasa",
+  ];
+  const rows: CsvValue[][] = grupoFiltrado.map((g) => [
+    g.nombre,
+    g.codigo ?? "",
+    g.tipo === "item" ? "Ítem de catálogo" : g.tipo === "descuento" ? "Descuento" : "Sin ítem",
+    montoCsvMoneda(g.actual.baseUsd, f.moneda, f.tasa),
+    g.actual.cantidad,
+    montoCsvMoneda(g.anterior.baseUsd, f.moneda, f.tasa),
+    montoCsvMoneda(g.variaciones.base.delta, f.moneda, f.tasa),
+    g.variaciones.base.pct ?? "",
+    g.actual.lineas,
+    g.actual.facturas,
+    g.actual.sinTasa,
+  ]);
+  rows.push([
+    "TOTAL",
+    "",
+    "",
+    montoCsvMoneda(resultado.totales.baseUsd, f.moneda, f.tasa),
+    resultado.totales.cantidad,
+    montoCsvMoneda(resultado.totalesAnterior.baseUsd, f.moneda, f.tasa),
+    montoCsvMoneda(resultado.variaciones.base.delta, f.moneda, f.tasa),
+    resultado.variaciones.base.pct ?? "",
+    resultado.totales.lineas,
+    resultado.totales.facturas,
+    resultado.totales.sinTasa,
+  ]);
+  const lineas: string[] = [
+    ...csvMetaDesde(
+      "Ventas por producto / servicio",
+      metaVentas(f, resultado.rangoAnterior, opciones),
+      resultado.notaBase,
+      resultado.advertencias,
+    ),
+    "",
+    csvLinea(["RESUMEN POR PRODUCTO / SERVICIO"]),
+    rowsToCsv(headers, rows),
+    "",
+    csvLinea(["RECONCILIACIÓN CON LA BASE FACTURADA"]),
+    rowsToCsv(
+      ["Concepto", `Valor (${f.moneda})`],
+      [
+        ["Suma de líneas (incluye descuentos)", montoCsvMoneda(resultado.sumaLineasUsd, f.moneda, f.tasa)],
+        ["Base facturada (base_amount)", montoCsvMoneda(resultado.baseFacturasUsd, f.moneda, f.tasa)],
+        ["Diferencia (base − líneas)", montoCsvMoneda(resultado.diferenciaReconciliacionUsd, f.moneda, f.tasa)],
+        ["Conciliado", resultado.conciliado ? "Sí" : "No"],
+        ["Líneas con marca subtotal (cierre)", resultado.lineasConMarcaSubtotal],
+        ["Líneas sin ítem", resultado.lineasSinItem],
+        ["Líneas de descuento", resultado.lineasDescuento],
+      ],
+    ),
+  ];
+  if (opts.grupo) {
+    const grupo = grupoFiltrado[0];
+    if (grupo) {
+      lineas.push(
+        "",
+        csvLinea([`DETALLE DEL GRUPO: ${grupo.nombre}`]),
+        rowsToCsv(
+          ["Factura", "Fecha", "Cliente", "Descripción", "Ítem / tipo", "Cantidad", "Precio unitario", `Monto (${f.moneda})`],
+          grupo.lineas.map((l) => [
+            l.facturaCodigo,
+            l.fecha ?? "",
+            l.clienteNombre,
+            l.desc,
+            l.esDescuento ? "Descuento" : l.itemCodigo ?? l.itemId ?? "Sin ítem",
+            l.qty,
+            l.unitPrice,
+            montoCsvMoneda(l.montoAtribuidoUsd, f.moneda, f.tasa),
+          ]),
+        ),
+      );
+    }
+  }
+  return {
+    filename: reportFilename(
+      opts.grupo ? `ventas-por-producto-${opts.grupo}` : "ventas-por-producto",
+      hoy,
+    ),
+    content: lineas.join("\r\n"),
+  };
+}
+
+export function buildVentasProductoPdf(
+  resultado: VentasPorProductoReporte,
+  opciones?: OpcionesReporte,
+  generadoEl: string = new Date().toISOString().slice(0, 10),
+  opts: { grupo?: string | null } = {},
+): ReporteContablePdfInput {
+  const f = resultado.filtros;
+  const grupoFiltrado = opts.grupo
+    ? resultado.grupos.filter((g) => g.key === opts.grupo)
+    : resultado.grupos;
+  const secciones: ReportePdfSeccion[] = [
+    {
+      titulo: "Resumen por producto / servicio",
+      columnas: [
+        { label: "Producto / servicio", width: 2.2 },
+        { label: `Base ${f.moneda}`, width: 1.1, align: "right" },
+        { label: "Cant.", width: 0.7, align: "right" },
+        { label: "Anterior", width: 1.1, align: "right" },
+        { label: "Variación", width: 1, align: "right" },
+        { label: "%", width: 0.6, align: "right" },
+      ],
+      filas: grupoFiltrado.map((g) => {
+        const v = signoMoneda(g.variaciones.base, f.moneda, f.tasa);
+        return [
+          g.nombre,
+          valorMoneda(g.actual.baseUsd, f.moneda, f.tasa),
+          String(g.actual.cantidad),
+          valorMoneda(g.anterior.baseUsd, f.moneda, f.tasa),
+          v.usd,
+          v.pct,
+        ];
+      }),
+      totales: (() => {
+        const v = signoMoneda(resultado.variaciones.base, f.moneda, f.tasa);
+        return [
+          "Total",
+          valorMoneda(resultado.totales.baseUsd, f.moneda, f.tasa),
+          String(resultado.totales.cantidad),
+          valorMoneda(resultado.totalesAnterior.baseUsd, f.moneda, f.tasa),
+          v.usd,
+          v.pct,
+        ];
+      })(),
+      nota: resultado.notaBase,
+    },
+    {
+      titulo: "Reconciliación con la base facturada",
+      columnas: [
+        { label: "Concepto", width: 2.2 },
+        { label: `Valor ${f.moneda}`, width: 1.4, align: "right" },
+      ],
+      filas: [
+        ["Suma de líneas (incluye descuentos)", valorMoneda(resultado.sumaLineasUsd, f.moneda, f.tasa)],
+        ["Base facturada (base_amount)", valorMoneda(resultado.baseFacturasUsd, f.moneda, f.tasa)],
+        ["Diferencia (base − líneas)", valorMoneda(resultado.diferenciaReconciliacionUsd, f.moneda, f.tasa)],
+        ["Conciliado", resultado.conciliado ? "Sí" : "No"],
+        ["Líneas con marca subtotal (cierre)", String(resultado.lineasConMarcaSubtotal)],
+        ["Líneas sin ítem", String(resultado.lineasSinItem)],
+        ["Líneas de descuento", String(resultado.lineasDescuento)],
+      ],
+    },
+  ];
+  if (opts.grupo) {
+    const grupo = grupoFiltrado[0];
+    if (grupo) {
+      secciones.push({
+        titulo: `Detalle · ${grupo.nombre}`,
+        columnas: [
+          { label: "Factura", width: 1.2 },
+          { label: "Fecha", width: 0.8 },
+          { label: "Cliente", width: 1.5 },
+          { label: "Descripción", width: 2 },
+          { label: "Cant.", width: 0.5, align: "right" },
+          { label: "Precio", width: 0.8, align: "right" },
+          { label: `Monto ${f.moneda}`, width: 1, align: "right" },
+        ],
+        filas: grupoProductoDetalle(grupo, f),
+      });
+    }
+  }
+  return {
+    titulo: opts.grupo ? "Ventas por producto / servicio · detalle" : "Ventas por producto / servicio",
+    subtitulo: `Agrupación por ítem de catálogo, «Sin ítem» y descuentos · ${f.moneda}`,
+    generadoEl,
+    filtros: metaVentas(f, resultado.rangoAnterior, opciones),
+    avisos: resultado.advertencias,
+    secciones,
+  };
+}
+
+function filaGastosCsv(g: GrupoGastos): CsvValue[] {
+  const codigo = g.cuentaCodigo ?? g.proveedorClave ?? g.key;
+  return [
+    g.esGrupo ? "Sí" : "No",
+    g.nivel,
+    codigo,
+    g.label,
+    g.actual.causadoUsd,
+    g.actual.pagadoUsd,
+    g.actual.gastoDirectoUsd,
+    g.actual.vinculadosExcluidosUsd,
+    g.actual.costoUsd,
+    g.anterior.causadoUsd,
+    g.anterior.pagadoUsd,
+    g.anterior.costoUsd,
+    g.variaciones.costo.delta,
+    g.variaciones.costo.pct ?? "",
+    g.actual.cxpDocs,
+    g.actual.pagosDocs,
+    g.actual.gastosDocs,
+    g.actual.vinculadosDocs,
+    g.actual.sinTasaCxp + g.actual.sinTasaPagos + g.actual.sinTasaGastos,
+  ];
+}
+
+function gastosResumenCsv(
+  reporte: GastosReporte,
+  opciones: OpcionesGastos | undefined,
+  hoy: Date,
+  detalle: boolean,
+): ViewCsv {
+  const f = reporte.filtros;
+  const esCuenta = reporte.dimension === "cuenta";
+  const headers = [
+    "Es grupo",
+    "Nivel",
+    esCuenta ? "Cuenta / categoría" : "Proveedor",
+    "Nombre",
+    `Causado CxP (${f.moneda})`,
+    `Pagado (${f.moneda})`,
+    `Gasto directo (${f.moneda})`,
+    `Vinculados excluidos (${f.moneda})`,
+    `Costo (causado + directo) (${f.moneda})`,
+    `Causado anterior (${f.moneda})`,
+    `Pagado anterior (${f.moneda})`,
+    `Costo anterior (${f.moneda})`,
+    `Variación costo (${f.moneda})`,
+    "Variación %",
+    "CxP",
+    "Pagos",
+    "Gastos directos",
+    "Vinculados",
+    "Sin tasa",
+  ];
+  const convertir = (val: number): number | "" => montoCsvMoneda(val, f.moneda, f.tasa);
+  const fila = (g: GrupoGastos): CsvValue[] => {
+    const base = filaGastosCsv(g);
+    for (let i = 4; i <= 13; i += 1) {
+      const v = base[i];
+      base[i] = typeof v === "number" ? convertir(v) : v;
+    }
+    return base;
+  };
+  const totalFila: CsvValue[] = [
+    "TOTAL",
+    "",
+    "",
+    "",
+    convertir(reporte.totales.causadoUsd),
+    convertir(reporte.totales.pagadoUsd),
+    convertir(reporte.totales.gastoDirectoUsd),
+    convertir(reporte.totales.vinculadosExcluidosUsd),
+    convertir(reporte.totales.costoUsd),
+    convertir(reporte.totalesAnterior.causadoUsd),
+    convertir(reporte.totalesAnterior.pagadoUsd),
+    convertir(reporte.totalesAnterior.costoUsd),
+    convertir(reporte.variaciones.costo.delta),
+    reporte.variaciones.costo.pct ?? "",
+    reporte.totales.cxpDocs,
+    reporte.totales.pagosDocs,
+    reporte.totales.gastosDocs,
+    reporte.totales.vinculadosDocs,
+    reporte.totales.sinTasaCxp + reporte.totales.sinTasaPagos + reporte.totales.sinTasaGastos,
+  ];
+  const lineas: string[] = [
+    ...csvMetaDesde(
+      esCuenta ? "Gastos por cuenta / categoría" : "Gastos por proveedor",
+      metaGastos(f, reporte.rangoAnterior, opciones),
+      `${reporte.notaBase} ${reporte.notaSinIva}`,
+      reporte.advertencias,
+    ),
+    "",
+    csvLinea([esCuenta ? "RESUMEN POR CUENTA / CATEGORÍA" : "RESUMEN POR PROVEEDOR"]),
+    rowsToCsv(headers, [...reporte.grupos.map(fila), totalFila]),
+  ];
+  if (detalle) {
+    const { cxp, pagos, gastosDirectos, vinculados } = documentosUnicosGastos(reporte.grupos);
+    lineas.push(
+      "",
+      csvLinea(["CAUSADO (CxP)"]),
+      rowsToCsv(
+        ["CxP", "Fecha", "Proveedor", "Cuenta", "Concepto", "Estado", "Moneda", "Total original", `Total (${f.moneda})`, `Saldo (${f.moneda})`, "Sin tasa", "Asiento", "Origen"],
+        cxp.map((d) => [
+          d.codigo,
+          d.fecha ?? "",
+          d.proveedorNombre,
+          d.cuentaTexto,
+          d.concepto ?? "",
+          d.estado,
+          d.moneda,
+          d.totalOriginal,
+          montoCsvMoneda(d.totalUsd, f.moneda, f.tasa),
+          montoCsvMoneda(d.saldoUsd, f.moneda, f.tasa),
+          d.sinTasa ? "Sí" : "No",
+          d.asientoCodigo ?? "",
+          d.origenHref,
+        ]),
+      ),
+      "",
+      csvLinea(["PAGADO (ÓRDENES DE PAGO)"]),
+      rowsToCsv(
+        ["Orden de pago", "Fecha", "CxP", "Proveedor", "Cuenta", "Moneda", "Monto original", `Monto (${f.moneda})`, "Sin tasa", "Asiento", "Origen"],
+        pagos.map((d) => [
+          d.codigo,
+          d.fecha ?? "",
+          d.billCodigo ?? "",
+          d.proveedorNombre,
+          d.cuentaTexto,
+          d.moneda,
+          d.montoOriginal,
+          montoCsvMoneda(d.montoUsd, f.moneda, f.tasa),
+          d.sinTasa ? "Sí" : "No",
+          d.asientoCodigo ?? "",
+          d.origenHref,
+        ]),
+      ),
+      "",
+      csvLinea(["GASTO DIRECTO (NO VINCULADO A CxP)"]),
+      rowsToCsv(
+        ["Gasto", "Fecha", "Proveedor", "Cuenta / categoría", "Modo", "Moneda", "Monto original", `Monto (${f.moneda})`, "Sin tasa", "Asiento", "Origen"],
+        gastosDirectos.map((d) => [
+          d.codigo,
+          d.fecha ?? "",
+          d.proveedorNombre,
+          d.cuentaTexto,
+          d.billingMode ?? "paid",
+          d.moneda,
+          d.montoOriginal,
+          montoCsvMoneda(d.montoUsd, f.moneda, f.tasa),
+          d.sinTasa ? "Sí" : "No",
+          d.asientoCodigo ?? "",
+          d.origenHref,
+        ]),
+      ),
+      "",
+      csvLinea(["GASTOS VINCULADOS A CxP (EXCLUIDOS DEL GASTO DIRECTO)"]),
+      rowsToCsv(
+        ["Gasto", "Fecha", "Proveedor", "Cuenta / categoría", "Modo", "CxP vinculada", "Moneda", "Monto original", `Monto (${f.moneda})`, "Sin tasa", "Asiento", "Origen"],
+        vinculados.map((d) => [
+          d.codigo,
+          d.fecha ?? "",
+          d.proveedorNombre,
+          d.cuentaTexto,
+          d.billingMode ?? "",
+          d.billId ?? "",
+          d.moneda,
+          d.montoOriginal,
+          montoCsvMoneda(d.montoUsd, f.moneda, f.tasa),
+          d.sinTasa ? "Sí" : "No",
+          d.asientoCodigo ?? "",
+          d.origenHref,
+        ]),
+      ),
+    );
+  }
+  return {
+    filename: reportFilename(
+      `${esCuenta ? "gastos-por-cuenta" : "gastos-por-proveedor"}${detalle ? "-detalle" : ""}`,
+      hoy,
+    ),
+    content: lineas.join("\r\n"),
+  };
+}
+
+function gastosPdf(
+  reporte: GastosReporte,
+  opciones: OpcionesGastos | undefined,
+  generadoEl: string,
+  detalle: boolean,
+): ReporteContablePdfInput {
+  const f = reporte.filtros;
+  const esCuenta = reporte.dimension === "cuenta";
+  const secciones: ReportePdfSeccion[] = [
+    {
+      titulo: esCuenta ? "Resumen por cuenta / categoría" : "Resumen por proveedor",
+      columnas: [
+        { label: esCuenta ? "Cuenta / categoría" : "Proveedor", width: 2.2 },
+        { label: `Causado ${f.moneda}`, width: 1.1, align: "right" },
+        { label: "Pagado", width: 1.1, align: "right" },
+        { label: "Gasto directo", width: 1.1, align: "right" },
+        { label: "Costo", width: 1.1, align: "right" },
+        { label: "Anterior", width: 1.1, align: "right" },
+        { label: "Var. %", width: 0.7, align: "right" },
+      ],
+      filas: reporte.grupos.map((g) => {
+        const prefijo = g.nivel > 0 ? "— ".repeat(Math.min(g.nivel, 4)) : "";
+        const v = signoMoneda(g.variaciones.costo, f.moneda, f.tasa);
+        return [
+          `${prefijo}${g.label}`,
+          valorMoneda(g.actual.causadoUsd, f.moneda, f.tasa),
+          valorMoneda(g.actual.pagadoUsd, f.moneda, f.tasa),
+          valorMoneda(g.actual.gastoDirectoUsd, f.moneda, f.tasa),
+          valorMoneda(g.actual.costoUsd, f.moneda, f.tasa),
+          valorMoneda(g.anterior.costoUsd, f.moneda, f.tasa),
+          v.pct,
+        ];
+      }),
+      totales: (() => {
+        const v = signoMoneda(reporte.variaciones.costo, f.moneda, f.tasa);
+        return [
+          "Total",
+          valorMoneda(reporte.totales.causadoUsd, f.moneda, f.tasa),
+          valorMoneda(reporte.totales.pagadoUsd, f.moneda, f.tasa),
+          valorMoneda(reporte.totales.gastoDirectoUsd, f.moneda, f.tasa),
+          valorMoneda(reporte.totales.costoUsd, f.moneda, f.tasa),
+          valorMoneda(reporte.totalesAnterior.costoUsd, f.moneda, f.tasa),
+          v.pct,
+        ];
+      })(),
+      nota: `${reporte.notaBase} ${reporte.notaSinIva}`,
+    },
+  ];
+  if (detalle) {
+    const { cxp, pagos, gastosDirectos, vinculados } = documentosUnicosGastos(reporte.grupos);
+    const gastos = gastosDirectos;
+    secciones.push(
+      {
+        titulo: "Causado (CxP)",
+        columnas: [
+          { label: "CxP", width: 1.3 },
+          { label: "Fecha", width: 0.8 },
+          { label: "Proveedor", width: 1.6 },
+          { label: "Cuenta", width: 1.6 },
+          { label: "Total orig.", width: 1, align: "right" },
+          { label: `Total ${f.moneda}`, width: 1, align: "right" },
+          { label: "Saldo", width: 1, align: "right" },
+        ],
+        filas: cxp.map((d) => [
+          d.codigo,
+          d.fecha ?? "—",
+          d.proveedorNombre,
+          d.cuentaTexto,
+          `${d.totalOriginal} ${d.moneda}`,
+          d.sinTasa ? "Sin tasa" : valorMoneda(d.totalUsd, f.moneda, f.tasa),
+          d.sinTasa ? "—" : valorMoneda(d.saldoUsd, f.moneda, f.tasa),
+        ]),
+      },
+      {
+        titulo: "Pagado (órdenes de pago)",
+        columnas: [
+          { label: "Orden", width: 1.3 },
+          { label: "Fecha", width: 0.8 },
+          { label: "CxP", width: 1.2 },
+          { label: "Proveedor", width: 1.7 },
+          { label: "Monto orig.", width: 1.1, align: "right" },
+          { label: `Monto ${f.moneda}`, width: 1.1, align: "right" },
+        ],
+        filas: pagos.map((d) => [
+          d.codigo,
+          d.fecha ?? "—",
+          d.billCodigo ?? "—",
+          d.proveedorNombre,
+          `${d.montoOriginal} ${d.moneda}`,
+          d.sinTasa ? "Sin tasa" : valorMoneda(d.montoUsd, f.moneda, f.tasa),
+        ]),
+      },
+      {
+        titulo: "Gasto directo (no vinculado a CxP)",
+        columnas: [
+          { label: "Gasto", width: 1.2 },
+          { label: "Fecha", width: 0.8 },
+          { label: "Proveedor", width: 1.5 },
+          { label: "Cuenta / categoría", width: 1.8 },
+          { label: "Monto orig.", width: 1, align: "right" },
+          { label: `Monto ${f.moneda}`, width: 1, align: "right" },
+        ],
+        filas: gastos.map((d) => [
+          d.codigo,
+          d.fecha ?? "—",
+          d.proveedorNombre,
+          d.cuentaTexto,
+          `${d.montoOriginal} ${d.moneda}`,
+          d.sinTasa ? "Sin tasa" : valorMoneda(d.montoUsd, f.moneda, f.tasa),
+        ]),
+      },
+      {
+        titulo: "Gastos vinculados a CxP (excluidos del gasto directo)",
+        columnas: [
+          { label: "Gasto", width: 1.2 },
+          { label: "Fecha", width: 0.8 },
+          { label: "Proveedor", width: 1.5 },
+          { label: "Cuenta / categoría", width: 1.8 },
+          { label: "Modo", width: 0.9 },
+          { label: `Monto ${f.moneda}`, width: 1, align: "right" },
+        ],
+        filas: vinculados.map((d) => [
+          d.codigo,
+          d.fecha ?? "—",
+          d.proveedorNombre,
+          d.cuentaTexto,
+          d.billingMode ?? "—",
+          d.sinTasa ? "Sin tasa" : valorMoneda(d.montoUsd, f.moneda, f.tasa),
+        ]),
+      },
+    );
+  }
+  return {
+    titulo: esCuenta ? "Gastos por cuenta / categoría" : "Gastos por proveedor",
+    subtitulo: `Causado (CxP), pagado y gasto directo con deduplicación gasto–CxP · ${f.moneda}`,
+    generadoEl,
+    filtros: metaGastos(f, reporte.rangoAnterior, opciones),
+    avisos: [reporte.notaSinIva, ...reporte.advertencias],
+    secciones,
+  };
+}
+
+export function buildGastosProveedorCsv(
+  resultado: GastosReporte,
+  opciones?: OpcionesGastos,
+  hoy: Date = new Date(),
+  opts: { detalle?: boolean } = {},
+): ViewCsv {
+  return gastosResumenCsv(resultado, opciones, hoy, opts.detalle ?? Boolean(resultado.filtros.proveedor));
+}
+
+export function buildGastosProveedorPdf(
+  resultado: GastosReporte,
+  opciones?: OpcionesGastos,
+  generadoEl: string = new Date().toISOString().slice(0, 10),
+  opts: { detalle?: boolean } = {},
+): ReporteContablePdfInput {
+  return gastosPdf(resultado, opciones, generadoEl, opts.detalle ?? Boolean(resultado.filtros.proveedor));
+}
+
+export function buildGastosCuentaCsv(
+  resultado: GastosReporte,
+  opciones?: OpcionesGastos,
+  hoy: Date = new Date(),
+  opts: { detalle?: boolean } = {},
+): ViewCsv {
+  return gastosResumenCsv(resultado, opciones, hoy, opts.detalle ?? Boolean(resultado.filtros.cuenta));
+}
+
+export function buildGastosCuentaPdf(
+  resultado: GastosReporte,
+  opciones?: OpcionesGastos,
+  generadoEl: string = new Date().toISOString().slice(0, 10),
+  opts: { detalle?: boolean } = {},
+): ReporteContablePdfInput {
+  return gastosPdf(resultado, opciones, generadoEl, opts.detalle ?? Boolean(resultado.filtros.cuenta));
 }
