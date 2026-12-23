@@ -54,7 +54,7 @@ export default function LlenadoPage() {
             <h1>
               ¿Cuánto contenedor <span className="accent">ocupa tu carga?</span>
             </h1>
-            <p className="rp-body">
+            <p>
               Pon tus cajas y su CBM y mira cuánto de un contenedor ocupas, y en qué
               parte quedaría cada cosa. Es la misma lógica que usamos en el galpón
               para saber dónde está la mercancía de cada cliente sin tener que bajar

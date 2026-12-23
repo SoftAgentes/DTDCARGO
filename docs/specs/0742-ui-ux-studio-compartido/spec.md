@@ -218,6 +218,21 @@ valores monoespaciados al piso de lectura.
   mocks de `@/lib/fonts` solo renderizan páginas públicas con `jetbrainsMono` y
   no requieren cambio. No se modificó producto ni se debilitaron pruebas.
 
+### 14. Integración con main (#939 / SDD-0741)
+
+- Se incorpora `origin/main` (`bc5e8ba37`, merge de #939) en la rama de #940.
+- Los conflictos fueron solo en `docs/actualizaciones/2026-12-23.json` y en las
+  pruebas de actualizaciones/menú/sección: se conservan `2026.12.23.1` (#940) y
+  `2026.12.23.2` (#939), los localizadores fuertes por fila dentro del tabpanel
+  y las pruebas de ambos frentes. `lib/studio/actualizaciones/registro.ts` ya
+  importaba `2026-12-23.json`; no hubo conflictos de comportamiento de producto.
+- Validación del merge: PASÓ `vitest run` de 42 archivos / 573 pruebas
+  (actualizaciones/menú/sección, aviso-entorno-prueba-superficies y focales de
+  componentes/contratos de SDD-0742); PASÓ ESLint de los 4 archivos tocados en
+  la resolución, `tsc --noEmit`, `docs:check` (723 specs), `sdd:check` y
+  `git diff --check`. NO EJECUTADO: `pnpm install`, `pnpm verify` completo,
+  `next build` y e2e.
+
 ## Reglas que se conservan
 
 - No se cambian textos funcionales, permisos, consultas, acciones ni reglas de

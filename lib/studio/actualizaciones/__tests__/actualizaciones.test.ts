@@ -390,12 +390,15 @@ describe("archivos reales en docs/actualizaciones", () => {
 
     const hoy = dias.find((d) => d.fecha === "2026-12-23");
     expect(hoy).toBeDefined();
-    expect(hoy!.versiones.map((v) => v.version)).toEqual(["2026.12.23.1"]);
+    expect(hoy!.versiones.map((v) => v.version)).toEqual([
+      "2026.12.23.1",
+      "2026.12.23.2",
+    ]);
 
     const agrupadas = leerActualizaciones();
     expect(agrupadas[0]).toMatchObject({
       fecha: "2026-12-23",
-      versiones: ["2026.12.23.1"],
+      versiones: ["2026.12.23.2", "2026.12.23.1"],
     });
     expect(agrupadas[1]).toMatchObject({
       fecha: "2026-12-22",
@@ -409,16 +412,17 @@ describe("archivos reales en docs/actualizaciones", () => {
     });
   });
 
-  it("la versión 2026.12.23.1 registra los cambios visibles de SDD-0742 en la PR #940", () => {
+  it("conserva 2026.12.23.1 de #940 y registra 2026.12.23.2 de SDD-0741/#939", () => {
     const { dias, errores } = cargarActualizacionesDe(ARCHIVOS_ACTUALIZACIONES);
     expect(errores).toEqual([]);
     const hoy = dias.find((d) => d.fecha === "2026-12-23");
     expect(hoy).toBeDefined();
-    expect(hoy!.versiones).toHaveLength(1);
-    const [version] = hoy!.versiones;
-    expect(version.version).toBe("2026.12.23.1");
-    expect(version.fecha).toBe("2026-12-23");
-    expect(version.cambios.map((c) => c.titulo)).toEqual([
+
+    const v1 = hoy!.versiones.find((v) => v.version === "2026.12.23.1");
+    expect(v1).toBeDefined();
+    expect(v1!.fecha).toBe("2026-12-23");
+    expect(v1!.cambios).toHaveLength(7);
+    expect(v1!.cambios.map((c) => c.titulo)).toEqual([
       "Sistema visual compartido de Studio",
       "Mi perfil y atajos más cómodos en móvil",
       "Administración y Ajustes con la cabecera compartida",
@@ -427,7 +431,7 @@ describe("archivos reales en docs/actualizaciones", () => {
       "Campanita de notificaciones completa en móvil",
       "Bandeja sin desborde horizontal en móvil",
     ]);
-    for (const cambio of version.cambios) {
+    for (const cambio of v1!.cambios) {
       expect(cambio.pr).toBe("https://github.com/SoftAgentes/DTDCARGO/pull/940");
       expect(cambio.modulo.trim().length).toBeGreaterThan(0);
       expect(cambio.descripcion.trim().length).toBeGreaterThan(0);
@@ -437,7 +441,7 @@ describe("archivos reales en docs/actualizaciones", () => {
       }
     }
     const enlaces = Object.fromEntries(
-      version.cambios.map((c) => [c.modulo, c.enlace]),
+      v1!.cambios.map((c) => [c.modulo, c.enlace]),
     );
     expect(enlaces).toMatchObject({
       Studio: null,
@@ -448,5 +452,17 @@ describe("archivos reales en docs/actualizaciones", () => {
       Notificaciones: null,
       Bandeja: "/studio/bandeja",
     });
+
+    const v2 = hoy!.versiones.find((v) => v.version === "2026.12.23.2");
+    expect(v2).toBeDefined();
+    expect(v2!.fecha).toBe("2026-12-23");
+    expect(v2!.cambios).toHaveLength(1);
+    const [cambio] = v2!.cambios;
+    expect(cambio.titulo).toBe("Auditoría visual de web pública y móvil");
+    expect(cambio.tipo).toBe("correccion");
+    expect(cambio.modulo).toBe("Web pública");
+    expect(cambio.enlace).toBeNull();
+    expect(cambio.pr).toBe("https://github.com/SoftAgentes/DTDCARGO/pull/939");
+    expect(cambio.descripcion.trim().length).toBeGreaterThan(0);
   });
 });

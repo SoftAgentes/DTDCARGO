@@ -62,6 +62,20 @@
           "pr": "https://github.com/SoftAgentes/DTDCARGO/pull/940"
         }
       ]
+    },
+    {
+      "version": "2026.12.23.2",
+      "fecha": "2026-12-23",
+      "cambios": [
+        {
+          "titulo": "Auditoría visual de web pública y móvil",
+          "descripcion": "Se corrigieron 14 detalles gráficos y de accesibilidad en la web pública y la superficie móvil: espaciado, contraste, jerarquía, estados y tramos de ruta; la PWA del operario permite zoom y el menú móvil ya no queda tapado por WhatsApp.",
+          "tipo": "correccion",
+          "modulo": "Web pública",
+          "enlace": null,
+          "pr": "https://github.com/SoftAgentes/DTDCARGO/pull/939"
+        }
+      ]
     }
   ]
 }
