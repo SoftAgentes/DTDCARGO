@@ -159,7 +159,9 @@ export default function AcademiaPage() {
         <section className="pb-16 lg:pb-24">
           <div className="wrap">
             <div className="card-shadow-dark bg-ink text-white rounded-[22px] p-9 lg:p-14">
-              <div className="eyebrow text-white/50">La diferencia DTD</div>
+              <div className="eyebrow" style={{ color: "var(--color-grey-100)" }}>
+                La diferencia DTD
+              </div>
               <h2
                 className="mt-4 text-[30px] lg:text-[44px] leading-[1.08] tracking-[-0.01em] max-w-[20ch]"
                 style={{ fontFamily: "var(--font-archivo-black)" }}
@@ -231,7 +233,7 @@ export default function AcademiaPage() {
 
 function CursoCard({ curso }: { curso: AcademiaCurso }) {
   const chip = curso.gratis
-    ? "border-status-success text-status-success"
+    ? "border-status-success text-grey-700"
     : "border-grey-200 text-grey-500";
   return (
     <article className="card-shadow-static bg-white border border-grey-200 rounded-[18px] p-7 lg:p-8 flex flex-col gap-3">

@@ -7,7 +7,7 @@
 - **Rama:** `codex/ui-ux-publico-portal-movil-0741`
 - **Base:** `origin/main` = `d8ff5497ee438181e0bf4c8707827854b57046c5`
 - **Spec:** `docs/specs/0741-ui-ux-publico-portal-movil/spec.md` (in-progress)
-- **Estado de tarea:** lista para revisión
+- **Estado de tarea:** lista para revisión (hallazgos de la revisión independiente corregidos)
 
 ## OBJETIVO ORIGINAL
 
@@ -22,7 +22,7 @@ publicación, sin migraciones y sin cambiar consultas, permisos ni contratos.
   auditado a 1440×900, 768×1024, 390×844 y 360×800, con capturas BEFORE/AFTER en
   `C:\Users\hailu\AppData\Local\Temp\opencode\ui0741-audit\{before,after}` (fuera
   del repo, sin PII).
-- 15 defectos reproducidos y corregidos en la superficie asignada (detalle y
+- 14 defectos reproducidos y corregidos en la superficie asignada (detalle y
   evidencia en la spec):
   1. `/contacto`: pérdida de gutter horizontal en encabezado, canales y panel del
      formulario en móvil/tablet.
@@ -30,7 +30,8 @@ publicación, sin migraciones y sin cambiar consultas, permisos ni contratos.
      tarjeta estrella navy sobre navy.
   3. `/servicios/{puerta-a-puerta,lcl,fcl,inspeccion}`: sello absoluto tapaba el
      hero y la primera parada en móvil; pista de ruta desbordaba y recortaba la
-     última etiqueta.
+     última etiqueta; tramos sólidos `.f2route .seg.you` navy sobre navy
+     (invisibles) y ahora en `--color-accion-on-dark`.
   4. `/llenado`: `rp-body` en el párrafo del hero añadía sangría; eyebrows blancos
      sobre card blanca (invisibles).
   5. `/noticias`: icono del estado vacío alineado a la izquierda con texto centrado.
@@ -44,9 +45,21 @@ publicación, sin migraciones y sin cambiar consultas, permisos ni contratos.
   11. `/`: `.final-mark` a crema 60 % (4,37:1 sobre el extremo claro del degradado).
   12. `/registro`: subtítulos de pasos inactivos a blanco 50 % (4,47:1).
   13. `/entrar`: pie «DTDCARGO.COM · Portal del cliente» a blanco 45 % (3,92:1).
+  14. Barrido final de contraste (`/tarifas`, `/academia`, `/entrar`, `/m/cn/login`):
+      `.calc-opt-*` 4,11:1 sobre tinte activo; chip «Gratis» 4,33:1; eyebrow
+      «La diferencia DTD» 3,09:1; párrafos de `/entrar` 3,96:1 sobre glass;
+      «中文» inactivo de `/m/cn/login` 4,33:1. Corregidos a tokens AA.
 - Pruebas nuevas deterministas: `app/__tests__/ui-publico-0741.test.tsx` (9 pruebas)
-  y `app/__tests__/ui-publico-0741-estilos.test.ts` (10 pruebas).
-- Barrido de overflow horizontal 1440/768/390/360 en 29 rutas públicas: sin desbordes.
+  y `app/__tests__/ui-publico-0741-estilos.test.ts` (17 pruebas, incluidas la de
+  contraste de borde sobre fondo, la opacidad 0.70 de `/entrar` y los contrastes
+  residuales del barrido final).
+- Barrido de overflow horizontal 1440/768/390/360 en 29 rutas públicas y `/m`,
+  `/m/cn/login`, `/m/ve/login`: sin desbordes; logs `final-overflow-*` recapturados
+  tras el último arreglo.
+- Evidencia final recapturada en `...\ui0741-audit\after` (77 PNG, 19 rutas × 4
+  tamaños + drawer 390) y logs `final-contrast-{390,1440}.txt` sin hallazgos
+  (excepto los 8 nodos sobre foto con scrim de `/contacto`, revisados en captura).
+  La evidencia anterior quedó apartada en `...\ui0741-audit\historico`.
 - Spec creada y `docs/specs/README.md` regenerado; no se agregó entrada de
   versionado diario (lo coordina Dirección al integrar).
 - Teclado verificado en drawer móvil: abre, mueve foco a «Cerrar menú», cierra con
@@ -59,22 +72,24 @@ publicación, sin migraciones y sin cambiar consultas, permisos ni contratos.
 | Comprobación | Resultado | Observado |
 | --- | --- | --- |
 | `pnpm install --frozen-lockfile` | PASÓ | 817 paquetes reutilizados; lockfile congelado |
-| `pnpm test app/__tests__/ui-publico-0741.test.tsx app/__tests__/ui-publico-0741-estilos.test.ts` | PASÓ | 2 archivos, 22 pruebas |
-| Pruebas relacionadas (`Nav.drawer-inert`, `LlenadoCalculator.cifras`, `AvisoEntornoPrueba`, `noticias/revalidate`, `entrar-dos-filas`, `register-error-summary`, `register-atribucion-oculta`, `FichaCuerpo`) | PASÓ | 10 archivos, 69 pruebas |
+| `pnpm test app/__tests__/ui-publico-0741.test.tsx app/__tests__/ui-publico-0741-estilos.test.ts` | PASÓ | 2 archivos, 26 pruebas (9 markup/copy + 17 estilos/contraste) |
+| Contrato SDD-0686 y pruebas relacionadas (`color-accion-fase3b2c-paginas-contract`, `Nav.drawer-inert`, `LlenadoCalculator.cifras`, `AvisoEntornoPrueba`, `noticias/revalidate`, `entrar-dos-filas`, `register-error-summary`, `register-atribucion-oculta`, `FichaCuerpo`) | PASÓ | 11 archivos, 89 pruebas en la corrida focal |
 | ESLint focal de los TSX/TS tocados | PASÓ | exit 0, sin avisos |
 | `pnpm typecheck` | PASÓ | `tsc --noEmit` sin errores |
 | `pnpm docs:index` / `pnpm docs:check` | PASÓ | índice con 722 specs sincronizado |
 | `pnpm sdd:check` | PASÓ | numeración sin repetidos (choques históricos 0057/0058/… se conservan) |
-| Overflows horizontales 1440/768/390/360 | PASÓ | 29 rutas por ancho, `scrollWidth === clientWidth`; `f2route .lane` 308/308 y 278/278 |
-| Contraste medido en navegador (390, claro/oscuro según tema) | PASÓ | hallazgos corregidos; barrido final sin pendientes en rutas auditadas |
+| Overflows horizontales 1440/768/390/360 | PASÓ | 29 rutas públicas + `/m`, `/m/cn/login` y `/m/ve/login` por ancho; `scrollWidth === clientWidth`; logs `final-overflow-{1440,768,390,360}.txt` |
+| Contraste medido en navegador (390 y 1440, fondos compuestos) | PASÓ | `final-contrast-390.txt` y `final-contrast-1440.txt` sin hallazgos; 8 nodos sobre foto con scrim de `/contacto` revisados en captura |
 | `pnpm build` / `pnpm verify` / e2e completo | NO EJECUTADO | Instrucción de Dirección: no correr build ni verify completos; turno acotado a pruebas focales, lint focal, typecheck, docs:check y sdd:check |
 | Portal autenticado y pantallas autenticadas de `/m` | NO DISPONIBLE | Sin Supabase local/sesión sintética; prohibido usar producción. No se afirma auditoría visual |
 | Ruptura de textos/zoom en viewport real | NO DISPONIBLE | Verificado el cambio de metadatos `meta[name=viewport]` en `/m/cn/login` (`width=device-width, initial-scale=1, viewport-fit=cover`); no hay dispositivo físico en este turno |
 
 ## COMMITS
 
-- `ec951fab6` — `fix(ui): SDD-0741 auditoría visual pública, Portal y móvil`: implementación, pruebas, spec, índice y handoff inicial.
-- Commit que contiene esta actualización: `docs(ui): SDD-0741 registra PR #939 en el handoff`.
+- `ec951fab6` - `fix(ui): SDD-0741 auditoría visual pública, Portal y móvil`: implementación, pruebas, spec, índice y handoff inicial.
+- `eafb53a21` - `docs(ui): SDD-0741 registra PR #939 en el handoff`.
+- `eaeb2df7a` - `fix(ui): SDD-0741 borde de tarjeta estrella en azul de accion`: ajuste para el contrato SDD-0686.
+- Commit que contiene esta actualización: `fix(ui): SDD-0741 corrige contraste y evidencia de revisión` (incluye el arreglo de `.f2route .seg.you`, pruebas de contraste borde/fondo y opacidad 0.70, barrido final y esta actualización documental).
 
 ## PR / BRANCH
 

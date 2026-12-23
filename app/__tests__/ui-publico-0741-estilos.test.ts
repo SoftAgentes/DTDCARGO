@@ -20,6 +20,7 @@ const registroTsx = leer("app/registro/RegisterForm.tsx");
 const entrarTsx = leer("app/entrar/EntrarForm.tsx");
 const mCnLogin = leer("app/m/cn/login/page.tsx");
 const mVeLogin = leer("app/m/ve/login/page.tsx");
+const academiaTsx = leer("app/academia/page.tsx");
 
 function bloque(css: string, encabezado: string): string {
   const i = css.indexOf(`\n${encabezado} {`);
@@ -31,6 +32,59 @@ function valor(cuerpo: string, propiedad: string): string {
   const m = cuerpo.match(new RegExp(`\\n\\s*${propiedad}\\s*:\\s*([^;]+);`));
   if (!m) throw new Error(`No se encontró ${propiedad}`);
   return m[1].trim();
+}
+
+type Rgb = [number, number, number];
+
+function tokensTema(): Record<string, string> {
+  const inicio = globals.indexOf("@theme {");
+  const fin = globals.indexOf("\n}", inicio);
+  const tema = globals.slice(inicio, fin);
+  const tokens: Record<string, string> = {};
+  for (const m of tema.matchAll(/--color-([a-z0-9-]+):\s*(#[0-9a-fA-F]{6});/g)) {
+    tokens[`--color-${m[1]}`] = m[2];
+  }
+  return tokens;
+}
+
+function hexARgb(hex: string): Rgb {
+  if (!/^#[0-9a-fA-F]{6}$/.test(hex)) throw new Error(`Hex inválido: ${hex}`);
+  return [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)) as Rgb;
+}
+
+function luminancia([r, g, b]: Rgb): number {
+  const lineal = (v: number) => {
+    const u = v / 255;
+    return u <= 0.03928 ? u / 12.92 : ((u + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * lineal(r) + 0.7152 * lineal(g) + 0.0722 * lineal(b);
+}
+
+function contrasteRgb(a: Rgb, b: Rgb): number {
+  const [l1, l2] = [luminancia(a), luminancia(b)];
+  return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+}
+
+/** Compone un color `rgba(r, g, b, a)` sobre un fondo hex opaco y mide contraste. */
+function contrasteRgbaSobre(color: string, fondoHex: string): number {
+  const m = color.match(/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*(?:,\s*([\d.]+)\s*)?\)/);
+  if (!m) throw new Error(`Color inválido: ${color}`);
+  const alfa = m[4] === undefined ? 1 : Number(m[4]);
+  const fondo = hexARgb(fondoHex);
+  const compuesto: Rgb = [0, 1, 2].map((i) => {
+    const frente = Number(m[i + 1]);
+    return Math.round(frente * alfa + fondo[i] * (1 - alfa));
+  }) as Rgb;
+  return contrasteRgb(compuesto, fondo);
+}
+
+function tokenDe(cuerpo: string, propiedad: string, tokens: Record<string, string>): string {
+  const v = valor(cuerpo, propiedad);
+  const m = v.match(/^var\((--color-[a-z0-9-]+)\)$/);
+  if (!m) throw new Error(`${propiedad} no usa un token de color: ${v}`);
+  const hex = tokens[m[1]];
+  if (!hex) throw new Error(`Token sin valor en @theme: ${m[1]}`);
+  return hex;
 }
 
 function bloqueDesde(css: string, inicio: number): string {
@@ -140,5 +194,52 @@ describe("SDD-0741 · estilos", () => {
     for (const archivo of [mCnLogin, mVeLogin]) {
       expect(archivo).toMatch(/textAlign:\s*"center",\s*\n\s*font:\s*"500 11px\/1\.4 var\(--f-sans\)",\s*\n\s*color:\s*"var\(--ink-side-soft\)"/);
     }
+  });
+
+  it("el pie de /entrar declara opacidad 0.70 y alcanza AA sobre el navy claro", () => {
+    const pie = entrarTsx.match(/style=\{\{\s*color:\s*"(rgba\(255,\s*255,\s*255,\s*([\d.]+)\))"\s*\}\}>\s*DTDCARGO\.COM/);
+    expect(pie, "el pie de /entrar declara su color con opacidad").not.toBeNull();
+    expect(Number(pie![2])).toBeCloseTo(0.7, 2);
+    expect(contrasteRgbaSobre(pie![1], "#26406f")).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("los tramos sólidos y textos de la ruta de servicio contrastan sobre la banda navy", () => {
+    const tokens = tokensTema();
+    const fondo = tokens["--color-ink"];
+    const segYou = bloque(globals, ".f2route .seg.you");
+    const borde = tokenDe(segYou, "border-color", tokens);
+    expect(segYou).not.toContain("var(--color-ink)");
+    expect(contrasteRgb(hexARgb(borde), hexARgb(fondo))).toBeGreaterThanOrEqual(3);
+
+    const capB = bloque(globals, ".f2route .cap b");
+    expect(
+      contrasteRgb(hexARgb(tokenDe(capB, "color", tokens)), hexARgb(fondo)),
+    ).toBeGreaterThanOrEqual(4.5);
+
+    const go = bloque(globals, ".svp-pri .go");
+    expect(
+      contrasteRgb(hexARgb(tokenDe(go, "color", tokens)), hexARgb(fondo)),
+    ).toBeGreaterThanOrEqual(4.5);
+    const star = bloque(globals, ".svp-pri.star");
+    expect(
+      contrasteRgb(hexARgb(tokenDe(star, "border-color", tokens)), hexARgb(fondo)),
+    ).toBeGreaterThanOrEqual(3);
+  });
+
+  it("la nota final del home a 0.74 alcanza AA sobre el extremo claro del degradado", () => {
+    const regla = bloque(globals, ".home-surface .final-mark");
+    const color = valor(regla, "color");
+    expect(contrasteRgbaSobre(color, "#26406f")).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("el barrido final deja los textos secundarios de tarifas, academia, /entrar y /m/cn/login por encima de AA", () => {
+    for (const selector of [".calc-opt-sig", ".calc-opt-desc", ".calc-opt-price .u"]) {
+      expect(valor(bloque(recursos, selector), "color")).toBe("var(--color-grey-700)");
+    }
+    expect(academiaTsx).toContain('"border-status-success text-grey-700"');
+    expect(academiaTsx).not.toContain("text-status-success");
+    expect(academiaTsx).toMatch(/className="eyebrow"\s+style=\{\{\s*color:\s*"var\(--color-grey-100\)"\s*\}\}/);
+    expect(entrarTsx).not.toMatch(/text-grey-500[^\n]*leading-\[1\.(45|5)\]/);
+    expect(mCnLogin).toContain('color: active ? "var(--ink-side-strong)" : "var(--ink-side)"');
   });
 });

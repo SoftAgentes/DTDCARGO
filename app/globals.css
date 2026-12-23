@@ -2528,7 +2528,9 @@ a.svp-it:hover .nm {
 }
 .f2route .seg.you {
   border-top-style: solid;
-  border-color: var(--color-ink);
+  /* El fondo de la ruta es navy (--bg-sidebar = --color-ink): el tramo sólido
+     necesita un acento claro con contraste >= 3:1, no el mismo navy. */
+  border-color: var(--color-accion-on-dark);
 }
 .f2route .cap {
   margin-top: var(--s-3);

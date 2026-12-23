@@ -191,7 +191,7 @@ export function EntrarForm({
                     <UserIcon size={18} className="text-ink flex-shrink-0" />
                     Ingresar a mi portal
                   </h2>
-                  <p className="mt-1 text-[12.5px] text-grey-500 leading-[1.45]">
+                  <p className="mt-1 text-[12.5px] text-grey-700 leading-[1.45]">
                     Ya soy cliente de DTD Cargo.
                   </p>
 
@@ -235,7 +235,7 @@ export function EntrarForm({
                     </button>
                   </form>
 
-                  <p className="mt-3 text-[12px] text-grey-500 leading-[1.5]">
+                  <p className="mt-3 text-[12px] text-grey-700 leading-[1.5]">
                     Sin contraseña. El enlace vale por una hora, es de un solo uso y
                     lo puedes abrir en el teléfono o en la computadora.
                   </p>
@@ -247,7 +247,7 @@ export function EntrarForm({
                     <StampIcon size={18} className="text-ink flex-shrink-0" />
                     Crear mi cuenta y Shipping Mark
                   </h2>
-                  <p className="mt-1 text-[12.5px] text-grey-500 leading-[1.45]">
+                  <p className="mt-1 text-[12.5px] text-grey-700 leading-[1.45]">
                     Es mi primera vez. Gratis, dos minutos.
                   </p>
 
@@ -278,7 +278,7 @@ export function EntrarForm({
               >
                 <button
                   type="submit"
-                  className="text-[12.5px] text-grey-500 underline underline-offset-2 hover:text-ink"
+                  className="text-[12.5px] text-grey-700 underline underline-offset-2 hover:text-ink"
                 >
                   Cerrar sesión y probar con otra cuenta
                 </button>

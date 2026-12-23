@@ -388,7 +388,7 @@ function LangSwitch({
               padding: "6px 12px",
               borderRadius: "var(--r-sm)",
               background: active ? "var(--surface-sel)" : "transparent",
-              color: active ? "var(--ink-side-strong)" : "var(--ink-side-soft)",
+              color: active ? "var(--ink-side-strong)" : "var(--ink-side)",
               border: 0,
               font: `700 12px/1 ${
                 o.cn ? '"Noto Sans SC", var(--f-sans)' : "var(--f-sans)"
