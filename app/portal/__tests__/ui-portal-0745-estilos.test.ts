@@ -24,6 +24,7 @@ const nextSailingTsx = leer("app/portal/(app)/_components/PortalNextSailingCard.
 const referidosTsx = leer("app/portal/(app)/referidos/page.tsx");
 const clubTsx = leer("app/portal/(app)/club/page.tsx");
 const academiaTsx = leer("app/portal/(app)/academia/[courseId]/page.tsx");
+const academiaIndexTsx = leer("app/portal/(app)/academia/page.tsx");
 const comprobanteTsx = leer("app/portal/(app)/facturas/[code]/comprobante/page.tsx");
 
 function bloqueQueContiene(css: string, selector: string, token: string): string {
@@ -117,6 +118,10 @@ describe("SDD-0745 · D6 verde de éxito con AA real en el Portal", () => {
     expect(clubTsx).not.toContain("text-status-success");
     expect(academiaTsx).toContain("text-[color:var(--portal-success-ink)]");
     expect(academiaTsx).not.toContain("text-status-success");
+    // Chip «Completado» de Mis cursos (revisión independiente de #943): misma
+    // garantía AA que «Preview» en el detalle del curso.
+    expect(academiaIndexTsx).toContain("text-[color:var(--portal-success-ink)]");
+    expect(academiaIndexTsx).not.toContain("text-status-success");
     // El chip de espacio usa el color en el punto; el texto va en tinta.
     expect(nextSailingTsx).toContain('alta: "var(--portal-success-ink)"');
     expect(nextSailingTsx).toContain('color: "var(--color-ink)"');
