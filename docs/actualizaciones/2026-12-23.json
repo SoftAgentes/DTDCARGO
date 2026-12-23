@@ -146,6 +146,20 @@
           "pr": "https://github.com/SoftAgentes/DTDCARGO/pull/945"
         }
       ]
+    },
+    {
+      "version": "2026.12.23.8",
+      "fecha": "2026-12-23",
+      "cambios": [
+        {
+          "titulo": "Estados financieros base estilo QuickBooks en Reportes",
+          "descripcion": "El Módulo Reportes suma estado de resultados del período, balance general y balance de comprobación con detalle por cuenta, comparativos, filtros de fecha y moneda, CSV/PDF con marca y drill-down al mayor, asiento y documento; el P&L muestra el control del ingreso oficial contra la cuenta 4.5.",
+          "tipo": "nueva-funcionalidad",
+          "modulo": "Finanzas",
+          "enlace": "/studio/reportes?cat=mod&rep=estado-resultados",
+          "pr": "https://github.com/SoftAgentes/DTDCARGO/pull/946"
+        }
+      ]
     }
   ]
 }

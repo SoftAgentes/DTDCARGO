@@ -398,12 +398,14 @@ describe("archivos reales en docs/actualizaciones", () => {
       "2026.12.23.5",
       "2026.12.23.6",
       "2026.12.23.7",
+      "2026.12.23.8",
     ]);
 
     const agrupadas = leerActualizaciones();
     expect(agrupadas[0]).toMatchObject({
       fecha: "2026-12-23",
       versiones: [
+        "2026.12.23.8",
         "2026.12.23.7",
         "2026.12.23.6",
         "2026.12.23.5",
@@ -523,6 +525,7 @@ describe("archivos reales en docs/actualizaciones", () => {
       "2026.12.23.5",
       "2026.12.23.6",
       "2026.12.23.7",
+      "2026.12.23.8",
     ]);
 
     const v5 = hoy!.versiones.find((v) => v.version === "2026.12.23.5");
@@ -565,6 +568,7 @@ describe("archivos reales en docs/actualizaciones", () => {
       "2026.12.23.5",
       "2026.12.23.6",
       "2026.12.23.7",
+      "2026.12.23.8",
     ]);
 
     const v7 = hoy!.versiones.find((v) => v.version === "2026.12.23.7");
@@ -578,5 +582,34 @@ describe("archivos reales en docs/actualizaciones", () => {
     expect(cambioAviso.enlace).toBeNull();
     expect(cambioAviso.pr).toBe("https://github.com/SoftAgentes/DTDCARGO/pull/945");
     expect(cambioAviso.descripcion.trim().length).toBeGreaterThan(0);
+  });
+
+  it("registra 2026.12.23.8 de SDD-0748/#946 sin alterar .1 a .7", () => {
+    const { dias, errores } = cargarActualizacionesDe(ARCHIVOS_ACTUALIZACIONES);
+    expect(errores).toEqual([]);
+    const hoy = dias.find((d) => d.fecha === "2026-12-23");
+    expect(hoy).toBeDefined();
+    expect(hoy!.versiones.map((v) => v.version)).toEqual([
+      "2026.12.23.1",
+      "2026.12.23.2",
+      "2026.12.23.3",
+      "2026.12.23.4",
+      "2026.12.23.5",
+      "2026.12.23.6",
+      "2026.12.23.7",
+      "2026.12.23.8",
+    ]);
+
+    const v8 = hoy!.versiones.find((v) => v.version === "2026.12.23.8");
+    expect(v8).toBeDefined();
+    expect(v8!.fecha).toBe("2026-12-23");
+    expect(v8!.cambios).toHaveLength(1);
+    const [cambio] = v8!.cambios;
+    expect(cambio.titulo).toBe("Estados financieros base estilo QuickBooks en Reportes");
+    expect(cambio.tipo).toBe("nueva-funcionalidad");
+    expect(cambio.modulo).toBe("Finanzas");
+    expect(cambio.enlace).toBe("/studio/reportes?cat=mod&rep=estado-resultados");
+    expect(cambio.pr).toBe("https://github.com/SoftAgentes/DTDCARGO/pull/946");
+    expect(cambio.descripcion.trim().length).toBeGreaterThan(0);
   });
 });
