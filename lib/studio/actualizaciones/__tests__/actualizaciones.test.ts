@@ -681,7 +681,7 @@ describe("archivos reales en docs/actualizaciones", () => {
     expect(cambio.tipo).toBe("nueva-funcionalidad");
     expect(cambio.modulo).toBe("Finanzas");
     expect(cambio.enlace).toBe("/studio/reportes?cat=mod&rep=libro-mayor");
-    expect(cambio.pr).toBeNull();
+    expect(cambio.pr).toBe("https://github.com/SoftAgentes/DTDCARGO/pull/948");
     expect(cambio.descripcion.trim().length).toBeGreaterThan(0);
   });
 });
