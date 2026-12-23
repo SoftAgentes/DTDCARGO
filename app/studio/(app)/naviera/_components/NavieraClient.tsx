@@ -1631,7 +1631,7 @@ function UtilMetric({
 
 const LOOSE_GRID = "150px 110px 1fr 100px 100px";
 
-function LooseCargoTab({
+export function LooseCargoTab({
   looseCargo,
   onGoConsolidation,
 }: {
@@ -1650,7 +1650,18 @@ function LooseCargoTab({
 
   return (
     <>
-      <TableShell>
+      <TableShell
+        minWidth={620}
+        footer={
+          <button
+            type="button"
+            className="studio-btn studio-btn-ghost studio-btn-sm nv-table-footer-btn"
+            onClick={onGoConsolidation}
+          >
+            Ir a consolidación →
+          </button>
+        }
+      >
         <HeaderRow grid={LOOSE_GRID}>
           <span>Embarque</span>
           <span>Shipping Mark</span>
@@ -1711,22 +1722,6 @@ function LooseCargoTab({
             </span>
           </div>
         ))}
-        <div
-          style={{
-            padding: "var(--s-3) var(--s-5)",
-            borderTop: "1px solid var(--border)",
-            display: "flex",
-            justifyContent: "flex-end",
-          }}
-        >
-          <button
-            type="button"
-            className="studio-btn studio-btn-ghost studio-btn-sm"
-            onClick={onGoConsolidation}
-          >
-            Ir a consolidación →
-          </button>
-        </div>
       </TableShell>
     </>
   );
@@ -1900,10 +1895,13 @@ function BookingsTab({
 export function TableShell({
   children,
   minWidth = 920,
+  footer,
 }: {
   children: React.ReactNode;
   /** Ancho mínimo del contenido tabular; `null` = tarjeta que envuelve sin scroll. */
   minWidth?: number | null;
+  /** Pie de la tarjeta fuera de la región con scroll horizontal. */
+  footer?: React.ReactNode;
 }) {
   const scrollable = minWidth != null && minWidth > 0;
   return (
@@ -1931,6 +1929,7 @@ export function TableShell({
       ) : (
         <div className="nv-table-inner">{children}</div>
       )}
+      {footer ? <div className="nv-table-footer">{footer}</div> : null}
     </div>
   );
 }

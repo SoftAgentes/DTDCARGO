@@ -132,6 +132,22 @@ describe("SDD-0743 · Almacén CN sin recortes", () => {
     await waitFor(() => expect(screen.queryByRole("menu")).not.toBeInTheDocument());
   });
 
+  it("los filtros de CN no imponen un ancho mínimo que desborde la página angosta", () => {
+    render(
+      <AlmacenCnClient
+        receipts={[]} warehouses={[]} clients={[]} cities={[]} filters={{}}
+      />,
+    );
+    for (const id of ["cn-q", "cn-hub", "cn-status"]) {
+      const contenedor = document.getElementById(id)?.parentElement;
+      expect(contenedor).toHaveStyle({ minWidth: "0px", maxWidth: "100%" });
+      expect(contenedor?.style.flexShrink).not.toBe("0");
+    }
+    const fuenteCn = fuente("app/studio/(app)/cn/_components/AlmacenCnClient.tsx");
+    expect(fuenteCn).not.toContain("minWidth: 240");
+    expect(fuenteCn).not.toContain('flex: "0 0 220px"');
+  });
+
   it("la celda de tarifa conserva el alto mínimo táctil aunque esté sin tarifa", () => {
     render(
       <ReceiptRateCell

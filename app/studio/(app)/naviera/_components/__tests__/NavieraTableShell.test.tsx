@@ -1,7 +1,9 @@
 /**
  * SDD-0743 · Naviera: las tarjetas sin filas (estado vacío) no fuerzan el
  * ancho mínimo de tabla ni un scroll horizontal; las que sí tienen filas
- * quedan dentro de su propio contenedor desplazable.
+ * quedan dentro de su propio contenedor desplazable y el pie de la tarjeta
+ * queda fuera del scroll para que su acción sea visible sin búsqueda
+ * horizontal (revisión #941).
  */
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -24,7 +26,7 @@ vi.mock("@/app/studio/_components/ui/ToastProvider", () => ({
 vi.mock("../ContainerIsoView", () => ({ ContainerIsoView: () => null }));
 vi.mock("../PlanCargaCard", () => ({ PlanCargaCard: () => null }));
 
-import { TableShell } from "../NavieraClient";
+import { LooseCargoTab, TableShell } from "../NavieraClient";
 
 afterEach(cleanup);
 
@@ -51,5 +53,52 @@ describe("SDD-0743 · Naviera · contenedor de tablas", () => {
     expect(region).toHaveAttribute("tabindex", "0");
     expect(region).toHaveClass("nv-table-scroll");
     expect(region.firstElementChild).toHaveStyle({ minWidth: "920px" });
+  });
+
+  it("el pie queda fuera de la región con scroll horizontal y su acción es accesible", () => {
+    const { container } = render(
+      <TableShell
+        minWidth={920}
+        footer={
+          <button type="button" onClick={() => {}}>
+            Ir a consolidación →
+          </button>
+        }
+      >
+        <div>Fila ficticia</div>
+      </TableShell>,
+    );
+    const region = screen.getByRole("region", { name: "Tabla de naviera" });
+    const boton = screen.getByRole("button", { name: /Ir a consolidación/ });
+    expect(region.contains(boton)).toBe(false);
+    expect(boton.closest(".nv-table-footer")).not.toBeNull();
+    expect(region.firstElementChild).toHaveStyle({ minWidth: "920px" });
+    expect(container.firstElementChild).toContainElement(boton);
+  });
+
+  it("Carga suelta con datos mantiene la tabla desplazable y deja el botón del pie fuera del scroll", () => {
+    const onClick = vi.fn();
+    render(
+      <LooseCargoTab
+        looseCargo={[
+          {
+            shipment_id: "env-1",
+            code: "S-2026-0001",
+            client_markbox: "DTD-0000",
+            client_name: "Cliente ficticio",
+            cbm: 1.2,
+            weight_kg: 850,
+          },
+        ]}
+        onGoConsolidation={onClick}
+      />,
+    );
+    const region = screen.getByRole("region", { name: "Tabla de naviera" });
+    expect(region.firstElementChild).toHaveStyle({ minWidth: "620px" });
+    const boton = screen.getByRole("button", { name: /Ir a consolidación/ });
+    expect(region.contains(boton)).toBe(false);
+    expect(boton.closest(".nv-table-footer")).not.toBeNull();
+    boton.click();
+    expect(onClick).toHaveBeenCalledTimes(1);
   });
 });

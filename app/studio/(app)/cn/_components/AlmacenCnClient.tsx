@@ -256,7 +256,7 @@ function AlmacenCnView({
           transition: "opacity var(--dur-fast) var(--ease)",
         }}
       >
-        <div style={{ flex: "1 1 280px", minWidth: 240 }}>
+        <div style={{ flex: "1 1 280px", minWidth: 0, maxWidth: "100%" }}>
           <label className="studio-label" htmlFor="cn-q">
             {t("warehouse_cn.filter.search_label")}
           </label>
@@ -269,7 +269,7 @@ function AlmacenCnView({
             onChange={(e) => setQ(e.target.value)}
           />
         </div>
-        <div style={{ flex: "0 0 180px" }}>
+        <div style={{ flex: "0 1 180px", minWidth: 0, maxWidth: "100%" }}>
           <label className="studio-label" htmlFor="cn-hub">
             {t("warehouse_cn.filter.hub_label")}
           </label>
@@ -290,7 +290,7 @@ function AlmacenCnView({
             ))}
           </select>
         </div>
-        <div style={{ flex: "0 0 220px" }}>
+        <div style={{ flex: "0 1 220px", minWidth: 0, maxWidth: "100%" }}>
           <label className="studio-label" htmlFor="cn-status">
             {t("warehouse_cn.filter.status_label")}
           </label>

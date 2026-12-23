@@ -74,7 +74,8 @@ rutas de administración/CRM/VE o financieras.
 | Inspecciones | KPIs en 4 columnas fijas; tabla sin scroll horizontal | `InspeccionesClient.tsx` + `inspecciones-paneles.css`: KPIs 2 columnas en móvil y tabla en región desplazable | `operaciones-relacionadas-reflujo.test.ts`; revisión estática |
 | Reclamos | KPIs en 4 columnas fijas | `ReclamosClient.tsx` + `reclamos-paneles.css`: 2 columnas en móvil | `operaciones-relacionadas-reflujo.test.ts`; revisión estática |
 | Etiquetas CN · generador | Layout de 360 px + 1fr sin media query; configuración sticky y vista previa se salían en móvil | `LabelGeneratorClient.tsx` + `etiquetas-paneles.css`: una columna bajo 900 px, configuración estática y encabezado con salto de línea | `operaciones-relacionadas-reflujo.test.ts`; revisión estática |
-| Naviera · consolidación | Grilla lateral fija de 320 px; tablas con celdas en grilla sin región desplazable; barras CBM/peso en 2 columnas fijas; el estado vacío y el pie heredaban `min-width: 920px` dentro del contenedor | `NavieraClient.tsx` + `naviera-paneles.css`: una columna bajo 900 px, `TableShell` con `minWidth` opcional (`null` = tarjeta sin scroll ni región para el estado vacío; 680 px cuando hay ítems), contenedor con `min-width: 0; max-width: 100%`, `TableShell` medido en prueba DOM y `nv-metrics-grid` apilable | `operaciones-relacionadas-reflujo.test.ts`, `NavieraTableShell.test.tsx`; captura `AFTER/review-naviera-empty-*` (sin desborde a 390/360) |
+| Naviera · consolidación | Grilla lateral fija de 320 px; tablas con celdas en grilla sin región desplazable; barras CBM/peso en 2 columnas fijas; el estado vacío y el pie heredaban `min-width: 920px` dentro del contenedor; el botón «Ir a consolidación →» de Carga suelta quedaba al final del scroll horizontal | `NavieraClient.tsx` + `naviera-paneles.css`: una columna bajo 900 px, `TableShell` con `minWidth` opcional (`null` = tarjeta sin scroll ni región para el estado vacío; 680 px cuando hay ítems) y prop `footer` fuera de la región con scroll; Carga suelta usa `minWidth={620}` y pie `.nv-table-footer` con salto de línea; contenedor con `min-width: 0; max-width: 100%`, `TableShell` medido en prueba DOM y `nv-metrics-grid` apilable | `operaciones-relacionadas-reflujo.test.ts`, `NavieraTableShell.test.tsx`; capturas `AFTER/review-naviera-empty-*` (sin desborde a 390/360) y `AFTER/review-naviera-loose-*` (botón visible sin scroll horizontal) |
+| Almacén CN · barra de filtros | A 180×400 la barra imponía `minWidth: 240` y campos sin encogerse (`flex: 0 0 180/220 px`), desbordando la página a 252/180 | `AlmacenCnClient.tsx`: los tres contenedores de filtro usan `min-width: 0; max-width: 100%` y `flex-shrink: 1`, sin ancho mínimo fijo | `AlmacenCnClient.reflujo.test.tsx`; captura `AFTER/review-cn-menu-*` (180×400) |
 
 ## No entra
 
@@ -104,6 +105,13 @@ rutas de administración/CRM/VE o financieras.
   `admin/oficina-virtual` (administración, excluida de esta superficie).
 - `Dispatcher`/cabecera del Studio, modales compartidos, sidebar y topbar son
   compartidos (SDD-0742) o propios de otra superficie (SDD-0741/0744).
+- En el viewport extremo 180×400 de CN queda un desborde de página 208/180
+  originado por el botón de acción compartido de `<Aviso>` («Ver contenedores en
+  camino», 188 px): `app/studio/_components/ui/Aviso.tsx:100-107` y
+  `app/studio/studio.css:2808-2811` (`.studio-aviso-accion { flex-shrink: 0 }`).
+  Es shell compartido fuera de la allowlist; se reporta sin taparlo. La barra de
+  filtros propia ya no contribuye al desborde (252 → 208) y a 360/390 la página
+  no desborda (`360/360`, `390/390`).
 
 ## Evidencia de capturas
 

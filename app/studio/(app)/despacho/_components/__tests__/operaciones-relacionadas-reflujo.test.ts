@@ -85,5 +85,9 @@ describe("SDD-0743 · rutas operativas relacionadas", () => {
       "<TableShell minWidth={detail.items.length === 0 ? null : 680}>",
     );
     expect(f).toContain("const scrollable = minWidth != null && minWidth > 0;");
+    // El pie de Carga suelta se renderiza fuera de la región con scroll.
+    expect(css).toMatch(/\.nv-table-footer\s*\{[^}]*flex-wrap:\s*wrap/);
+    expect(f).toContain('className="nv-table-footer"');
+    expect(f).toContain("minWidth={620}");
   });
 });
