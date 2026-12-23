@@ -1257,7 +1257,7 @@ function ContainerDetail({
               overflowWrap: "anywhere",
             }}
           >
-            Sin carga asignada todavía. Usa "+ Asignar carga".
+            Sin carga asignada todavía. Usa “+ Asignar carga”.
           </div>
         ) : (
           <>
