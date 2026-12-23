@@ -2812,6 +2812,8 @@ a.studio-tab {
   flex-wrap: wrap;
   align-items: flex-start;
   gap: var(--s-2) var(--s-3);
+  min-width: 0;
+  max-width: 100%;
   margin: 0;
   padding: var(--s-3) var(--s-4);
   border: 0;
@@ -2828,14 +2830,25 @@ a.studio-tab {
 .studio-aviso-cuerpo {
   flex: 1 1 16rem;
   min-width: 0;
+  overflow-wrap: anywhere;
 }
 .studio-aviso-titulo {
   display: block;
   font-weight: 700;
 }
+/* SDD-0747: la acción cede ancho y baja de línea dentro de la franja; el
+   botón conserva su alto táctil y no empuja la página a scroll horizontal
+   (caso #941: «Ver contenedores en camino», 188 px en 180×400). */
 .studio-aviso-accion {
-  flex-shrink: 0;
+  flex: 0 1 auto;
   align-self: center;
+  min-width: 0;
+  max-width: 100%;
+  padding-block: var(--s-1);
+  line-height: 1.2;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: center;
 }
 .studio-aviso-compacto {
   padding: var(--s-2) var(--s-3);
