@@ -19,6 +19,7 @@ import { elegirConCarga, type CargaNota } from "@/lib/studio/carga-nota";
 import { errorDeDescuentos } from "@/lib/studio/invoice-types";
 import { useTarifasVolumen } from "./useTarifasVolumen";
 import { AjustesLinea } from "./AjustesLinea";
+import finanzas from "../../_finanzas/finanzas.module.css";
 import { SelectorItem } from "./SelectorItem";
 import { useActionState, useEffect, useState, useTransition, useRef } from "react";
 import { fmtNumero, fmtTasa } from "@/lib/money";
@@ -326,7 +327,11 @@ export function InvoiceDrawer({
 
           {/* Cliente */}
           <div
-            style={{ display: "grid", gridTemplateColumns: "180px 1fr", gap: 12 }}
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 160px), 1fr))",
+              gap: 12,
+            }}
           >
             <div>
               <label className="studio-label" htmlFor="ivd-markbox">
@@ -527,15 +532,7 @@ export function InvoiceDrawer({
             <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
               {lines.map((l, idx) => {
                 return (
-                  <div
-                    key={idx}
-                    style={{
-                      display: "grid",
-                      gridTemplateColumns: "1fr 70px 110px 28px",
-                      gap: 8,
-                      alignItems: "start",
-                    }}
-                  >
+                  <div key={idx} className={finanzas.lineaFactura}>
                     <SelectorItem linea={l} moneda={currency} etiqueta={`Descripción línea ${idx + 1}`}
                       bloqueado={isPending} elegir={patch => updateLine(idx, elegirConCarga(l, patch, carga))} />
                     <NumericInput
@@ -600,7 +597,11 @@ export function InvoiceDrawer({
 
           {/* Vencimiento + emitir */}
           <div
-            style={{ display: "grid", gridTemplateColumns: "200px 1fr", gap: 12 }}
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 160px), 1fr))",
+              gap: 12,
+            }}
           >
             <div>
               <label className="studio-label" htmlFor="ivd-due">
@@ -761,6 +762,7 @@ export function InvoiceDrawer({
             justifyContent: "space-between",
             alignItems: "center",
             gap: 10,
+            flexWrap: "wrap",
             background: "var(--bg-surface)",
             flexShrink: 0,
           }}
@@ -769,7 +771,7 @@ export function InvoiceDrawer({
             {mode === "edit" && invoice && (
               confirmDelete ? (
                 <div
-                  style={{ display: "inline-flex", gap: 6, alignItems: "center" }}
+                  style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}
                 >
                   <span
                     style={{
@@ -818,7 +820,7 @@ export function InvoiceDrawer({
             )}
           </div>
 
-          <div style={{ display: "flex", gap: 10 }}>
+          <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
             <button
               type="button"
               className="studio-btn studio-btn-ghost"

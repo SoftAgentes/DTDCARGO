@@ -37,6 +37,7 @@ import { LineMatchDrawer } from "./LineMatchDrawer";
 import { setLineStatus } from "../reconcile-actions";
 import { Aviso } from "@/app/studio/_components/ui/Aviso";
 import { Icon } from "@/app/studio/_components/icons";
+import finanzas from "../../_finanzas/finanzas.module.css";
 
 export function ConciliacionTab({
   statements,
@@ -85,11 +86,8 @@ export function ConciliacionTab({
               key={s.id}
               data-row-id={s.id}
               data-active={active ? "true" : "false"}
+              className={finanzas.extractoFila}
               style={{
-                display: "grid",
-                gridTemplateColumns: "minmax(0, 1fr) 92px",
-                gap: 14,
-                alignItems: "center",
                 padding: "13px 18px",
                 background: "var(--bg-surface)",
                 border: `1px solid ${active ? "var(--ctl-border)" : "var(--border)"}`,
@@ -99,14 +97,7 @@ export function ConciliacionTab({
               <a
                 tabIndex={-1}
                 href={hrefToggle}
-                style={{
-                  display: "grid",
-                  gridTemplateColumns: "120px 1fr 160px 120px",
-                  gap: 14,
-                  alignItems: "center",
-                  textDecoration: "none",
-                  color: "inherit",
-                }}
+                className={finanzas.extractoLink}
               >
                 <span
                   style={{
@@ -121,6 +112,8 @@ export function ConciliacionTab({
                   style={{
                     font: "600 12.5px/1.3 var(--f-sans)",
                     color: "var(--ink)",
+                    minWidth: 0,
+                    overflowWrap: "anywhere",
                   }}
                 >
                   {s.bank_name ?? s.account_name ?? "Extracto"}
@@ -276,7 +269,7 @@ function StatementDetail({
           color: "var(--ink-side)",
           borderRadius: "var(--r-lg)",
           display: "grid",
-          gridTemplateColumns: "repeat(5, 1fr)",
+          gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 150px), 1fr))",
           gap: 18,
           marginBottom: 18,
         }}
@@ -286,19 +279,19 @@ function StatementDetail({
           label="Créditos"
           value={balance.totalCredit}
           sign="+"
-          color="var(--success)"
+          color="var(--color-status-success-on-dark)"
         />
         <BalanceCell
           label="Débitos"
           value={balance.totalDebit}
           sign="-"
-          color="var(--ink)"
+          color="var(--ink-side-strong)"
         />
         <BalanceCell label="Saldo final" value={statement.closing_balance} />
         <BalanceCell
           label="Diferencia"
           value={balance.difference}
-          color={balance.balanced ? "var(--success)" : "var(--warning)"}
+          color={balance.balanced ? "var(--color-status-success-on-dark)" : "var(--warning)"}
         />
       </div>
 
@@ -340,11 +333,8 @@ function MovementRow({
   const isCredit = line.direction === "credit";
   return (
     <div
+      className={finanzas.movimientoFila}
       style={{
-        display: "grid",
-        gridTemplateColumns: "100px 1fr 160px 140px 180px",
-        gap: 14,
-        alignItems: "center",
         padding: "13px 18px",
         background: "var(--bg-surface)",
         border: "1px solid var(--border)",
@@ -480,7 +470,7 @@ function BalanceCell({
   label,
   value,
   sign,
-  color = "var(--ink-inv)",
+  color = "var(--ink-side-strong)",
 }: {
   label: string;
   value: number;
@@ -492,7 +482,7 @@ function BalanceCell({
       <div
         style={{
           font: "700 10px/1 var(--f-sans)",
-          color: "var(--ink-inv-mute)",
+          color: "var(--ink-side)",
           letterSpacing: "0.1em",
           textTransform: "uppercase",
           marginBottom: 8,

@@ -193,7 +193,7 @@ function BalanceGeneral({ balance, corte }: { balance: BalanceSheet; corte: stri
         style={{
           marginTop: 14,
           paddingTop: 14,
-          borderTop: "1px solid var(--ink-inv-mute)",
+          borderTop: "1px solid var(--ink-side-soft)",
           display: "flex",
           justifyContent: "space-between",
           alignItems: "center",
@@ -215,7 +215,7 @@ function BalanceGeneral({ balance, corte }: { balance: BalanceSheet; corte: stri
             alignItems: "center",
             gap: 6,
             font: "800 13px/1 var(--f-mono)",
-            color: balance.ok ? "var(--success)" : "var(--warning)",
+            color: balance.ok ? "var(--color-status-success-on-dark)" : "var(--warning)",
           }}
         >
           {balance.ok ? (

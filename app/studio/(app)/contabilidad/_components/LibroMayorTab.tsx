@@ -124,13 +124,18 @@ export function LibroMayorTab({
         />
       ) : (
         <div
+          role="region"
+          aria-label="Movimientos del libro mayor"
+          tabIndex={0}
           style={{
             background: "var(--bg-surface)",
             border: "1px solid var(--border)",
             borderRadius: "var(--r-lg)",
-            overflow: "hidden",
+            overflowX: "auto",
+            overscrollBehaviorX: "contain",
           }}
         >
+          <div style={{ minWidth: 900 }}>
           <div
             style={{
               display: "grid",
@@ -156,7 +161,7 @@ export function LibroMayorTab({
           {ledger.movements.map((m, i) => (
             <div
               key={`${m.entry_id}-${i}`}
-              className="studio-tracking-row"
+              className="studio-row-hover"
               style={{
                 display: "grid",
                 gridTemplateColumns: GRID,
@@ -222,6 +227,7 @@ export function LibroMayorTab({
               </span>
             </div>
           ))}
+          </div>
         </div>
       )}
 

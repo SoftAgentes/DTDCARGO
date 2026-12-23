@@ -203,7 +203,7 @@ export function ContabilidadClient({
             bancaria y activos fijos con su depreciación. Libros en USD.
           </p>
         </div>
-        <div style={{ display: "flex", gap: 10 }}>
+        <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
           {tab === "plan" && (
             <button
               type="button"

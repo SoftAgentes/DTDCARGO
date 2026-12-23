@@ -166,14 +166,19 @@ export function ReconciliationTab({
         />
       ) : (
         <div
+          role="region"
+          aria-label="Estados de cuenta"
+          tabIndex={0}
           style={{
             background: "var(--bg-surface)",
             border: "1px solid var(--border)",
             borderRadius: "var(--r-lg)",
-            overflow: "hidden",
+            overflowX: "auto",
+            overscrollBehaviorX: "contain",
             opacity: loading ? 0.6 : 1,
           }}
         >
+          <div style={{ minWidth: 900 }}>
           <div
             style={{
               display: "grid",
@@ -271,6 +276,7 @@ export function ReconciliationTab({
               </span>
             </div>
           ))}
+          </div>
         </div>
       )}
 

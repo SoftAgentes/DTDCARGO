@@ -197,6 +197,7 @@ describe("sección en Mi perfil", () => {
     expect(within(cabeceraHoy!).getByText("v2026.12.23.1")).toBeTruthy();
     expect(within(cabeceraHoy!).getByText("v2026.12.23.2")).toBeTruthy();
     expect(within(cabeceraHoy!).getByText("v2026.12.23.3")).toBeTruthy();
+    expect(within(cabeceraHoy!).getByText("v2026.12.23.4")).toBeTruthy();
     const filasHoy: Array<[string, string, string | null]> = [
       ["Sistema visual compartido de Studio", "v2026.12.23.1", null],
       ["Mi perfil y atajos más cómodos en móvil", "v2026.12.23.1", null],
@@ -207,11 +208,13 @@ describe("sección en Mi perfil", () => {
       ["Bandeja sin desborde horizontal en móvil", "v2026.12.23.1", "/studio/bandeja"],
       ["Auditoría visual de web pública y móvil", "v2026.12.23.2", null],
       ["Auditoría visual de operaciones de Studio", "v2026.12.23.3", null],
+      ["Auditoría visual y de accesibilidad de finanzas en Studio", "v2026.12.23.4", null],
     ];
     const prPorVersion: Record<string, string> = {
       "v2026.12.23.1": "#940",
       "v2026.12.23.2": "#939",
       "v2026.12.23.3": "#941",
+      "v2026.12.23.4": "#942",
     };
     for (const [titulo, version, enlace] of filasHoy) {
       const fila = within(diaHoy!).getByText(titulo).closest("li");

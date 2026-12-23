@@ -198,13 +198,18 @@ export function ActivosFijosTab({
 
       {/* Cédula por activo */}
       <div
+        role="region"
+        aria-label="Activos fijos"
+        tabIndex={0}
         style={{
           background: "var(--bg-surface)",
           border: "1px solid var(--border)",
           borderRadius: "var(--r-lg)",
-          overflow: "hidden",
+          overflowX: "auto",
+          overscrollBehaviorX: "contain",
         }}
       >
+        <div style={{ minWidth: 980 }}>
         <div
           style={{
             display: "grid",
@@ -293,6 +298,7 @@ export function ActivosFijosTab({
             </div>
           );
         })}
+        </div>
       </div>
 
       {showCreate && (

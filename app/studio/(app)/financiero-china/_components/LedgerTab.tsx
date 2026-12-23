@@ -150,6 +150,7 @@ export function LedgerTab({
             <button
               key={c}
               type="button"
+              aria-pressed={currencyView === c}
               onClick={() => setCurrencyView(c)}
               style={{
                 padding: "5px 12px",
@@ -197,7 +198,14 @@ export function LedgerTab({
           >
             Saldo positivo: le debemos al socio. Con signo menos: el socio nos debe o nos retiene. «—»: saldo en cero.
           </p>
+          <div
+            role="region"
+            aria-label="Cuenta corriente del socio"
+            tabIndex={0}
+            style={{ overflowX: "auto", overscrollBehaviorX: "contain" }}
+          >
           {/* Header */}
+          <div style={{ minWidth: 880 }}>
           <div
             style={{
               display: "grid",
@@ -302,6 +310,8 @@ export function LedgerTab({
               </div>
             );
           })}
+          </div>
+          </div>
         </div>
       )}
     </div>

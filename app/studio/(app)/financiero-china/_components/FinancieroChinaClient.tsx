@@ -187,7 +187,7 @@ export function FinancieroChinaClient({
         <>
           {/* Tabs */}
           <div
-            role="tablist"
+            role="group"
             aria-label="Secciones del financiero China"
             className="studio-tabs"
             style={{ marginBottom: 20 }}
@@ -198,8 +198,7 @@ export function FinancieroChinaClient({
                 <button
                   key={tEntry.value}
                   type="button"
-                  role="tab"
-                  aria-selected={active}
+                  aria-pressed={active}
                   data-activa={active ? "true" : undefined}
                   onClick={() => setTab(tEntry.value)}
                   className="studio-tab"

@@ -35,6 +35,7 @@ import {
 } from "@/lib/studio/partner-finance/reconciliation-view";
 import { closePeriod, decideMatchLine, reconcileNow } from "../actions";
 import { fmtMonto } from "@/lib/money";
+import finanzas from "../../_finanzas/finanzas.module.css";
 
 /** `¥` para RMB y `$` para lo demás, con el formateador único (SDD-0687). */
 function fmtLine(amount: number, currency: string): string {
@@ -278,12 +279,12 @@ export function StatementDetail({
           {
             label: "Conciliado",
             v: `${pct}%`,
-            c: pct === 100 ? "var(--success)" : "var(--ink-side)",
+            c: pct === 100 ? "var(--color-status-success-on-dark)" : "var(--ink-side)",
           },
           {
             label: "A revisar",
             v: String(counts.revisar),
-            c: counts.revisar > 0 ? "var(--warning)" : "var(--success)",
+            c: counts.revisar > 0 ? "var(--warning)" : "var(--color-status-success-on-dark)",
           },
         ].map((b) => (
           <div key={b.label}>
@@ -319,7 +320,7 @@ export function StatementDetail({
 
       {/* Tabs por estado de match */}
       <div
-        role="tablist"
+        role="group"
         aria-label="Líneas por estado de conciliación"
         className="studio-tabs"
         style={{ marginBottom: 14 }}
@@ -331,8 +332,7 @@ export function StatementDetail({
             <button
               key={tEntry.value}
               type="button"
-              role="tab"
-              aria-selected={active}
+              aria-pressed={active}
               data-activa={active ? "true" : undefined}
               onClick={() => {
                 setTab(tEntry.value);
@@ -348,12 +348,7 @@ export function StatementDetail({
       </div>
 
       <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: detailLine ? "1fr 380px" : "1fr",
-          gap: 16,
-          alignItems: "start",
-        }}
+        className={`${finanzas.estadoDetalleLayout} ${detailLine ? "" : finanzas.estadoDetalleLayoutSolo}`.trim()}
       >
         <div>
           {visible.length === 0 ? (
@@ -446,32 +441,17 @@ function LineRow({
 
   return (
     <div
-      role="button"
-      tabIndex={0}
       onClick={onOpen}
-      onKeyDown={(e) => {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          onOpen();
-        }
-      }}
       className="studio-tracking-row"
       style={{
         background: active ? "color-mix(in srgb, var(--ink) 8%, transparent)" : "var(--bg-surface)",
         border: `1px solid ${active ? "var(--ink)" : "var(--border)"}`,
         borderRadius: "var(--r-lg)",
-        padding: "14px 18px",
+        padding: "14px 30px 14px 18px",
         cursor: "pointer",
       }}
     >
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "84px 1.4fr 1.3fr 120px 150px",
-          gap: 14,
-          alignItems: "center",
-        }}
-      >
+      <div className={finanzas.lineaEstadoRow}>
         <div>
           <div style={{ font: "700 11px/1 var(--f-mono)", color: "var(--ink-soft)" }}>
             {line.line_date?.slice(5) ?? "—"}
@@ -555,7 +535,7 @@ function LineRow({
         </div>
 
         <div
-          style={{ display: "flex", gap: 6, justifyContent: "flex-end" }}
+          style={{ display: "flex", gap: 6, justifyContent: "flex-end", flexWrap: "wrap" }}
           onClick={(e) => e.stopPropagation()}
         >
           {!closed && isAuto && hasSuggestion && (
@@ -587,6 +567,16 @@ function LineRow({
               style={{ color: "var(--danger)" }}
             >
               Rechazar
+            </button>
+          )}
+          {(closed || line.match_status === "match_manual") && (
+            <button
+              type="button"
+              className="studio-btn studio-btn-ghost studio-btn-xs"
+              onClick={onOpen}
+              aria-pressed={active}
+            >
+              Ver detalle
             </button>
           )}
         </div>
@@ -646,16 +636,11 @@ function LineDetailPanel({
 
   return (
     <aside
+      className={finanzas.lineaDetallePanel}
       style={{
         background: "var(--bg-surface)",
         border: "1px solid var(--border)",
         borderRadius: "var(--r-lg)",
-        position: "sticky",
-        top: 16,
-        maxHeight: "calc(100vh - 120px)",
-        overflowY: "auto",
-        display: "flex",
-        flexDirection: "column",
       }}
     >
       <header
@@ -733,6 +718,7 @@ function LineDetailPanel({
               <input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
+                aria-label="Buscar cargo o movimiento para match manual"
                 placeholder="Cargo o movimiento por descripción / código…"
                 className="studio-input"
                 style={{ marginBottom: 10 }}

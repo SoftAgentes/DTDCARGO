@@ -521,13 +521,18 @@ function ExpensesTable({
 
   return (
     <div
+      role="region"
+      aria-label="Gastos"
+      tabIndex={0}
       style={{
         background: "var(--bg-surface)",
         border: "1px solid var(--border)",
         borderRadius: "var(--r-lg)",
-        overflow: "hidden",
+        overflowX: "auto",
+        overscrollBehaviorX: "contain",
       }}
     >
+      <div style={{ minWidth: hasDestination ? 1120 : 980 }}>
       {/* Header */}
       <div
         style={{
@@ -571,6 +576,7 @@ function ExpensesTable({
           canVoidExpense={canVoidExpense}
         />
       ))}
+      </div>
     </div>
   );
 }
@@ -603,7 +609,7 @@ function ExpenseRow({
   return (
     <div
       data-row-id={row.expense_code}
-      className={`studio-tracking-row ${flashClass}`.trim()}
+      className={`studio-row-hover ${flashClass}`.trim()}
       style={{
         display: "grid",
         gridTemplateColumns: cols,
@@ -663,7 +669,9 @@ function ExpenseRow({
           textOverflow: "ellipsis",
           whiteSpace: "nowrap",
         }}
-        title={row.note ?? undefined}
+        title={
+          [row.note, row.location].filter(Boolean).join(" · ") || undefined
+        }
       >
         {row.note ?? "—"}
         {row.location && (
