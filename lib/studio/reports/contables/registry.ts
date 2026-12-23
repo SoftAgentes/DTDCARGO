@@ -26,7 +26,8 @@ export type ReporteContableItem = {
     | "libro-mayor"
     | "diario"
     | "flujo-caja"
-    | "estado-flujos-efectivo";
+    | "estado-flujos-efectivo"
+    | "conciliacion-bancaria";
   titulo: string;
   descripcion: string;
   categoria:
@@ -36,7 +37,7 @@ export type ReporteContableItem = {
     | "Compras y gastos"
     | "Libros contables"
     | "Tesorería";
-  fase: 1 | 2 | 3;
+  fase: 1 | 2 | 3 | 4;
   estado: "disponible" | "planificado";
   href?: string;
 };
@@ -201,6 +202,16 @@ export const REPORTES_CONTABLES: readonly ReporteContableItem[] = [
     fase: 3,
     estado: "disponible",
     href: "/studio/reportes/estado-flujos-efectivo",
+  },
+  {
+    id: "conciliacion-bancaria",
+    titulo: "Reporte de conciliación bancaria",
+    descripcion:
+      "Movimientos conciliados, pendientes e ignorados por cuenta y período con la diferencia contra el extracto en voz alta, comparativo, CSV/PDF y drill-down al movimiento y al asiento.",
+    categoria: "Tesorería",
+    fase: 4,
+    estado: "disponible",
+    href: "/studio/reportes/conciliacion-bancaria",
   },
 ];
 
