@@ -48,13 +48,13 @@ Implementar Saldos por cliente y Saldos por proveedor (resumen y detalle) estilo
 
 ## COMMITS
 
-- `feat(studio): SDD-0756 — saldos por cliente y proveedor en Reportes` (commit de implementación; la PR lista el SHA).
-- `docs(studio): SDD-0756 — handoff con PR` (este documento actualizado con la PR; ver PR abajo).
+- `eb6690537` — `feat(studio): SDD-0756 — saldos por cliente y proveedor en Reportes` (implementación, spec, índice, pruebas y handoff inicial).
+- Commit que contiene este documento — `docs(studio): SDD-0756 — handoff con PR #953`.
 
 ## PR / BRANCH
 
+- **PR:** [#953](https://github.com/SoftAgentes/DTDCARGO/pull/953) — base `main`, sin merge ni publicación desde esta tarea.
 - **Rama:** `codex/sdd-0756-saldos-cliente-proveedor` en worktree `rasbora`, base `origin/main` (`04d26b36a`).
-- **PR:** por abrir al cerrar este handoff (se registra en el commit siguiente; sin merge, sin publicación, sin deploy).
 - **Worktree:** `C:\Users\hailu\Desktop\Developer\Orca\DTDCARGO\rasbora`.
 
 ## PENDIENTES DE ESTA TAREA
