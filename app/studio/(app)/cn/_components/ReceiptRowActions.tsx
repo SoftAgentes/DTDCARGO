@@ -169,7 +169,9 @@ export function ReceiptRowActions({
     setError(null);
     initialMenuFocusRef.current = null;
     if (restoreFocus) {
-      requestAnimationFrame(() => triggerRef.current?.focus());
+      // Devolver el foco al disparador en el mismo cierre: el menú vive en un
+      // portal y puede desmontarse antes de que corra otro frame.
+      triggerRef.current?.focus();
     }
   }, []);
 
@@ -196,7 +198,7 @@ export function ReceiptRowActions({
       if (!dentro) closeMenu();
     };
     const onEsc = (e: KeyboardEvent) => {
-      if (e.key === "Escape") closeMenu();
+      if (e.key === "Escape") closeMenu(true);
     };
     const onResize = () => computeMenuPos(view);
     const onScroll = (e: Event) => {
