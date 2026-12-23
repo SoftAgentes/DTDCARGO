@@ -77,7 +77,7 @@ export const GUIA_SHIPMENTS: GuiaModulo = {
         },
         {
           texto:
-            "En Tracking, completa «Código del envío», «Servicio», el cliente y su Shipping Mark, origen, destino, peso y volumen, y pulsa «CREAR ENVÍO».",
+            "En Tracking, completa «Código del envío», «Servicio», el cliente y su Shipping Mark, origen, destino, peso y volumen, y pulsa «Crear envío».",
         },
         { texto: "Una vez creado, el embarque aparece en Embarques, dentro de su cliente." },
       ],

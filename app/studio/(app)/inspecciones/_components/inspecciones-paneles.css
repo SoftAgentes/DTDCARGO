@@ -1,0 +1,24 @@
+/* SDD-0743 · KPIs y tabla de Inspecciones con reflujo y scroll propio. */
+.ins-kpis-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 24px;
+}
+
+.ins-table-scroll {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+
+.ins-table-scroll:focus-visible {
+  outline: 2px solid var(--accion);
+  outline-offset: -2px;
+}
+
+@media (max-width: 767px) {
+  .ins-kpis-grid {
+    grid-template-columns: repeat(2, minmax(150px, 1fr));
+    gap: var(--s-3);
+  }
+}

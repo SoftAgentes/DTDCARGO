@@ -154,8 +154,9 @@ El versionado diario de SDD-0745/#943 se registra como `2026.12.23.5` en
 - `pnpm typecheck`: PASÓ (`tsc --noEmit` sin errores).
 - Pruebas de versionado diario `.1`-`.5` (actualizaciones/menú/sección): PASÓ (3 archivos, 26 pruebas).
 - ESLint focal de los tests de actualizaciones/menú/sección: PASÓ (0 errores).
-- `pnpm docs:index` / `pnpm docs:check`: PASÓ (índice regenerado y sincronizado, 724 specs).
-- `pnpm sdd:check`: PASÓ (numeración sin repetidos; 724 specs · 578 migraciones).
+- Integración con `origin/main` (`0891970d8`, que trae #941/#942): conflictos resueltos conservando `.1`-`.5`, pruebas de actualizaciones/menú/sección + focales PASÓ (9 archivos, 129 pruebas), ESLint focal y typecheck PASARON.
+- `pnpm docs:index` / `pnpm docs:check`: PASÓ (índice regenerado y sincronizado, 726 specs).
+- `pnpm sdd:check`: PASÓ (numeración sin repetidos; 726 specs · 578 migraciones).
 - `pnpm governance:check` / `pnpm components:check`: PASÓ (29 políticas aprobadas, cápsula vigente; CMP-01 válido).
 - `pnpm build` / `pnpm verify` / e2e completos: NO EJECUTADO por instrucción de
   Dirección (turno acotado; CI y revisión independiente los cubren).

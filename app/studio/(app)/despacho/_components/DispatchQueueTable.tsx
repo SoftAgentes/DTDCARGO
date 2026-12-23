@@ -84,7 +84,13 @@ export function DispatchQueueTable({
         overflow: "hidden",
       }}
     >
-      <div style={{ overflow: "auto" }}>
+      <div
+        className="desp-table-scroll"
+        role="region"
+        aria-label="Cola de paquetes para despacho"
+        tabIndex={0}
+        style={{ overflow: "auto" }}
+      >
         <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 880 }}>
           <thead>
             <tr style={{ background: "var(--bg-elevated)" }}>

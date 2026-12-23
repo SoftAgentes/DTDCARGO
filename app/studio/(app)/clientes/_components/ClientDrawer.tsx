@@ -564,6 +564,7 @@ export function ClientDrawer({ mode, client, onClose, aliados = [] }: Props) {
 
           {/* GPS · habilita "Cerca de ti" del Mobile ERP */}
           <div
+            className="studio-client-gps"
             style={{
               padding: "12px 14px",
               background: "var(--bg-elevated)",
@@ -574,14 +575,7 @@ export function ClientDrawer({ mode, client, onClose, aliados = [] }: Props) {
               gap: 10,
             }}
           >
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-                gap: 10,
-              }}
-            >
+            <div className="studio-client-gps-head">
               <div style={{ minWidth: 0 }}>
                 <div
                   className="studio-eyebrow"
@@ -599,7 +593,7 @@ export function ClientDrawer({ mode, client, onClose, aliados = [] }: Props) {
                   Captúrala visitando al cliente · habilita &quot;Cerca de ti&quot; del Mobile ERP.
                 </div>
               </div>
-              <div style={{ display: "flex", gap: 6, flexShrink: 0, flexWrap: "wrap", justifyContent: "flex-end" }}>
+              <div className="studio-client-gps-head-actions">
                 <button
                   type="button"
                   className="studio-btn studio-btn-ghost studio-btn-sm"

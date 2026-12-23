@@ -15,6 +15,7 @@ import { Aviso } from "@/app/studio/_components/ui/Aviso";
 import { Badge } from "@/app/studio/_components/ui/Badge";
 import { FORMATS, Label, type LabelFormat, warehouseAddress } from "./Label";
 import { SupplierMessageModal } from "./SupplierMessageModal";
+import "./etiquetas-paneles.css";
 import type { LabelClient, LabelSupplier, LabelWarehouseCn } from "../page";
 
 // Sentinela del dropdown: "Otro / a mano" → mantiene los campos libres
@@ -183,6 +184,7 @@ function LabelGeneratorInner({
       <div
         style={{
           display: "flex",
+          flexWrap: "wrap",
           justifyContent: "flex-end",
           gap: 10,
           marginBottom: 18,
@@ -206,28 +208,9 @@ function LabelGeneratorInner({
       </div>
 
       {/* Layout 2-col */}
-      <div
-        className="dtd-labelgen-grid"
-        style={{
-          display: "grid",
-          gridTemplateColumns: "360px 1fr",
-          gap: "var(--s-5)",
-          alignItems: "flex-start",
-        }}
-      >
+      <div className="dtd-labelgen-grid">
         {/* Panel config */}
-        <div
-          style={{
-            display: "flex",
-            flexDirection: "column",
-            gap: 14,
-            position: "sticky",
-            top: 16,
-            maxHeight: "calc(100vh - 32px)",
-            overflowY: "auto",
-            paddingRight: "var(--s-1)",
-          }}
-        >
+        <div className="dtd-labelgen-config">
           {/* Cliente */}
           <Card eyebrow="CLIENTE · SHIPPING MARK">
             <label className="studio-label" htmlFor="lg-client">
@@ -583,7 +566,7 @@ function LabelGeneratorInner({
         </div>
 
         {/* Preview */}
-        <div>
+        <div className="dtd-labelgen-preview">
           <div
             style={{
               display: "flex",

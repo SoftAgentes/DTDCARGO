@@ -34,7 +34,7 @@ function fmtAmount(n: number, currency: string): string {
   return fmtMonto(n, { simbolo: currency === "RMB" ? "¥" : "$" });
 }
 
-const GRID = "120px 1fr 120px 120px 110px 130px";
+const GRID = "120px minmax(0, 1fr) 120px 120px 110px 200px";
 
 export function ChargesTab({
   suppliers,
@@ -122,14 +122,19 @@ export function ChargesTab({
         />
       ) : (
         <div
+          role="region"
+          aria-label="Cargos del socio"
+          tabIndex={0}
           style={{
             background: "var(--bg-surface)",
             border: "1px solid var(--border)",
             borderRadius: "var(--r-lg)",
-            overflow: "hidden",
+            overflowX: "auto",
+            overscrollBehaviorX: "contain",
             opacity: loading ? 0.6 : 1,
           }}
         >
+          <div style={{ minWidth: 980 }}>
           {/* Header */}
           <div
             style={{
@@ -267,6 +272,7 @@ export function ChargesTab({
               </div>
             );
           })}
+          </div>
         </div>
       )}
 

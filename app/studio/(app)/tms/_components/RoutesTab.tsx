@@ -56,6 +56,7 @@ export function RoutesTab({ rows }: { rows: TmsRouteRow[] }) {
   };
 
   return (
+    <>
     <div
       style={{
         background: "var(--bg-surface)",
@@ -64,6 +65,13 @@ export function RoutesTab({ rows }: { rows: TmsRouteRow[] }) {
         overflow: "hidden",
       }}
     >
+      <div
+        className="tms-table-scroll"
+        role="region"
+        aria-label="Rutas de entrega"
+        tabIndex={0}
+      >
+      <div style={{ minWidth: 1050 }}>
       <div
         style={{
           display: "grid",
@@ -245,6 +253,9 @@ export function RoutesTab({ rows }: { rows: TmsRouteRow[] }) {
           </div>
         </div>
       ))}
+      </div>
+      </div>
+    </div>
       <ConfirmDialog
         open={decision !== null}
         danger
@@ -271,6 +282,6 @@ export function RoutesTab({ rows }: { rows: TmsRouteRow[] }) {
         }}
         onConfirm={confirmCompletion}
       />
-    </div>
+    </>
   );
 }

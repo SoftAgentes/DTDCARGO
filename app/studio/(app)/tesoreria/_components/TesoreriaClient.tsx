@@ -412,13 +412,18 @@ function PayablesTab({
         />
       ) : (
         <div
+          role="region"
+          aria-label="Cuentas por pagar"
+          tabIndex={0}
           style={{
             background: "var(--bg-surface)",
             border: "1px solid var(--border)",
             borderRadius: "var(--r-lg)",
-            overflow: "hidden",
+            overflowX: "auto",
+            overscrollBehaviorX: "contain",
           }}
         >
+          <div style={{ minWidth: 960 }}>
           <div
             style={{
               display: "grid",
@@ -458,6 +463,7 @@ function PayablesTab({
                 key={bill.id}
                 role="button"
                 tabIndex={0}
+                aria-label={`Abrir la CxP ${bill.bill_code}`}
                 onClick={() => onSelect(bill.id)}
                 onKeyDown={(e) => {
                   if (e.key === "Enter" || e.key === " ") {
@@ -564,6 +570,7 @@ function PayablesTab({
               </div>
             );
           })}
+          </div>
         </div>
       )}
     </>
@@ -620,13 +627,18 @@ function PaymentsTab({
         />
       ) : (
         <div
+          role="region"
+          aria-label="Pagos a proveedores"
+          tabIndex={0}
           style={{
             background: "var(--bg-surface)",
             border: "1px solid var(--border)",
             borderRadius: "var(--r-lg)",
-            overflow: "hidden",
+            overflowX: "auto",
+            overscrollBehaviorX: "contain",
           }}
         >
+          <div style={{ minWidth: 960 }}>
           <div
             style={{
               display: "grid",
@@ -773,6 +785,7 @@ function PaymentsTab({
               </span>
             </div>
           ))}
+          </div>
         </div>
       )}
     </>
@@ -867,13 +880,18 @@ function SuppliersTab({
         />
       ) : (
         <div
+          role="region"
+          aria-label="Proveedores"
+          tabIndex={0}
           style={{
             background: "var(--bg-surface)",
             border: "1px solid var(--border)",
             borderRadius: "var(--r-lg)",
-            overflow: "hidden",
+            overflowX: "auto",
+            overscrollBehaviorX: "contain",
           }}
         >
+          <div style={{ minWidth: 880 }}>
           <div
             style={{
               display: "grid",
@@ -973,6 +991,7 @@ function SuppliersTab({
               </span>
             </div>
           ))}
+          </div>
         </div>
       )}
     </>

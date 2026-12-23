@@ -215,13 +215,18 @@ export function LibroDiarioTab({
       </div>
 
       <div
+        role="region"
+        aria-label="Libro diario"
+        tabIndex={0}
         style={{
           background: "var(--bg-surface)",
           border: "1px solid var(--border)",
           borderRadius: "var(--r-lg)",
-          overflow: "hidden",
+          overflowX: "auto",
+          overscrollBehaviorX: "contain",
         }}
       >
+        <div style={{ minWidth: 1040 }}>
         <div
           style={{
             display: "grid",
@@ -254,7 +259,7 @@ export function LibroDiarioTab({
               key={entry.id}
               data-row-id={entry.entry_code}
               aria-describedby={blocked ? reasonId : undefined}
-              className={`studio-tracking-row ${flashClassFor(entry.entry_code)}`.trim()}
+              className={`studio-row-hover ${flashClassFor(entry.entry_code)}`.trim()}
               style={{
                 display: "grid",
                 gridTemplateColumns: GRID,
@@ -440,6 +445,7 @@ export function LibroDiarioTab({
             </div>
           );
         })}
+        </div>
       </div>
 
       {showCreate && (
