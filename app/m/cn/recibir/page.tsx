@@ -13,7 +13,7 @@
 
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { getCurrentOperario } from "@/lib/auth/operario-session";
+import { getOperarioForPage } from "@/app/m/_lib/operario-page-session";
 import { LANG_COOKIE_NAME, type Lang } from "@/lib/lang";
 import { RecibirClient } from "./_components/RecibirClient";
 
@@ -21,7 +21,7 @@ export const metadata = { title: "Recibir" };
 export const dynamic = "force-dynamic";
 
 export default async function RecibirIndexPage() {
-  const operario = await getCurrentOperario();
+  const operario = await getOperarioForPage();
   if (!operario) redirect("/m/cn/login");
   if (operario.region !== "cn") redirect("/m/cn");
 

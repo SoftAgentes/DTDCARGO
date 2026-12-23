@@ -396,12 +396,14 @@ describe("archivos reales en docs/actualizaciones", () => {
       "2026.12.23.3",
       "2026.12.23.4",
       "2026.12.23.5",
+      "2026.12.23.6",
     ]);
 
     const agrupadas = leerActualizaciones();
     expect(agrupadas[0]).toMatchObject({
       fecha: "2026-12-23",
       versiones: [
+        "2026.12.23.6",
         "2026.12.23.5",
         "2026.12.23.4",
         "2026.12.23.3",
@@ -506,7 +508,7 @@ describe("archivos reales en docs/actualizaciones", () => {
     expect(cambioFinanzas.descripcion.trim().length).toBeGreaterThan(0);
   });
 
-  it("registra 2026.12.23.5 de SDD-0745/#943 sin alterar .1 a .4", () => {
+  it("registra 2026.12.23.5 de SDD-0745/#943 sin alterar .1 a .4, y conserva .6 de SDD-0746/#944", () => {
     const { dias, errores } = cargarActualizacionesDe(ARCHIVOS_ACTUALIZACIONES);
     expect(errores).toEqual([]);
     const hoy = dias.find((d) => d.fecha === "2026-12-23");
@@ -517,6 +519,7 @@ describe("archivos reales en docs/actualizaciones", () => {
       "2026.12.23.3",
       "2026.12.23.4",
       "2026.12.23.5",
+      "2026.12.23.6",
     ]);
 
     const v5 = hoy!.versiones.find((v) => v.version === "2026.12.23.5");
@@ -530,5 +533,19 @@ describe("archivos reales en docs/actualizaciones", () => {
     expect(cambioPortal.enlace).toBeNull();
     expect(cambioPortal.pr).toBe("https://github.com/SoftAgentes/DTDCARGO/pull/943");
     expect(cambioPortal.descripcion.trim().length).toBeGreaterThan(0);
+
+    const v6 = hoy!.versiones.find((v) => v.version === "2026.12.23.6");
+    expect(v6).toBeDefined();
+    expect(v6!.fecha).toBe("2026-12-23");
+    expect(v6!.cambios).toHaveLength(1);
+    const [cambioMovil] = v6!.cambios;
+    expect(cambioMovil.titulo).toBe(
+      "Accesibilidad visual y resiliencia de la app móvil",
+    );
+    expect(cambioMovil.tipo).toBe("correccion");
+    expect(cambioMovil.modulo).toBe("App móvil");
+    expect(cambioMovil.enlace).toBeNull();
+    expect(cambioMovil.pr).toBe("https://github.com/SoftAgentes/DTDCARGO/pull/944");
+    expect(cambioMovil.descripcion.trim().length).toBeGreaterThan(0);
   });
 });

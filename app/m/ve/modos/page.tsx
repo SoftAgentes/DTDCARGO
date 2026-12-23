@@ -13,7 +13,7 @@
  */
 
 import { redirect } from "next/navigation";
-import { getCurrentOperario } from "@/lib/auth/operario-session";
+import { getOperarioForPage } from "@/app/m/_lib/operario-page-session";
 import { ModosClient } from "./_components/ModosClient";
 
 export const metadata = { title: "Elige tu modo del día · DTD" };
@@ -24,7 +24,7 @@ export default async function ModosPage({
 }: {
   searchParams: Promise<{ error?: string }>;
 }) {
-  const operario = await getCurrentOperario();
+  const operario = await getOperarioForPage();
   if (!operario) redirect("/m/ve/login");
   if (operario.region !== "ve") redirect("/m/ve/login");
 

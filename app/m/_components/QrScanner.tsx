@@ -36,6 +36,12 @@ interface Props {
   manualLabel?: string;
   /** Mensaje opcional bajo el header (ej "Faltan 12 cajas"). */
   hint?: string;
+  /**
+   * Superficie donde se monta el escáner. En la piel oscura del operario CN
+   * (`bg-sidebar`) los textos deben usar tinta clara; en claro, tinta normal.
+   * SDD-0746 · D3.
+   */
+  surface?: "light" | "dark";
 }
 
 type ScannerMode = "checking" | "camera" | "no_camera" | "denied";
@@ -46,6 +52,7 @@ export function QrScanner({
   placeholder = "DTDU-2026-0042",
   manualLabel = "Ingresar código manualmente",
   hint,
+  surface = "light",
 }: Props) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -55,6 +62,10 @@ export function QrScanner({
   const [mode, setMode] = useState<ScannerMode>("checking");
   const [manual, setManual] = useState("");
   const [scanFeedback, setScanFeedback] = useState<string | null>(null);
+  const onDark = surface === "dark";
+  const hintColor = onDark ? "var(--ink-side)" : "var(--ink-soft)";
+  const fallbackColor = onDark ? "var(--ink-side-strong)" : "var(--ink)";
+  const checkingColor = onDark ? "var(--ink-side)" : "var(--ink-soft)";
 
   const isBarcodeDetectorAvailable =
     typeof window !== "undefined" && "BarcodeDetector" in window;
@@ -162,9 +173,10 @@ export function QrScanner({
       {/* Hint */}
       {hint && (
         <div
+          data-testid="qrscanner-hint"
           style={{
             font: "600 12px/1.3 var(--f-sans)",
-            color: "var(--ink-soft)",
+            color: hintColor,
           }}
         >
           {hint}
@@ -257,12 +269,13 @@ export function QrScanner({
       {(mode === "no_camera" || mode === "denied") && (
         <div
           role="status"
+          data-testid="qrscanner-fallback"
           style={{
             padding: 14,
             background: "var(--warning-bg)",
             border: "1px solid var(--warning)",
             borderRadius: "var(--r-sm)",
-            color: "var(--ink)",
+            color: fallbackColor,
             font: "600 12.5px/1.4 var(--f-sans)",
           }}
         >
@@ -276,7 +289,7 @@ export function QrScanner({
         <div
           style={{
             padding: 14,
-            color: "var(--ink-soft)",
+            color: checkingColor,
             font: "500 12.5px/1.4 var(--f-sans)",
             textAlign: "center",
           }}

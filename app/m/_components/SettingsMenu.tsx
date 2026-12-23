@@ -153,8 +153,8 @@ export function SettingsMenu({
         aria-expanded={open}
         aria-haspopup="menu"
         style={{
-          width: 32,
-          height: 32,
+          width: 44,
+          height: 44,
           padding: 0,
           background: "transparent",
           border: "1px solid var(--border)",
@@ -257,6 +257,7 @@ const menuItemStyle: React.CSSProperties = {
   alignItems: "center",
   gap: 10,
   width: "100%",
+  minHeight: 44,
   padding: "8px 10px",
   background: "transparent",
   border: "none",

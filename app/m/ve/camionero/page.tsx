@@ -10,7 +10,7 @@
 
 import { redirect } from "next/navigation";
 import { createAdminClient } from "@/lib/db/admin";
-import { getCurrentOperario } from "@/lib/auth/operario-session";
+import { getOperarioForPage } from "@/app/m/_lib/operario-page-session";
 import { listOdsForCamionero } from "@/lib/studio/dispatch-mobile-queries";
 import { CamioneroClient } from "./_components/CamioneroClient";
 
@@ -21,7 +21,7 @@ export const metadata = { title: "Despacho · Transportista" };
 export const dynamic = "force-dynamic";
 
 export default async function CamioneroHomePage() {
-  const operario = await getCurrentOperario();
+  const operario = await getOperarioForPage();
   if (!operario) redirect("/m/ve/login");
   if (operario.region !== "ve") redirect("/m/ve/login");
 

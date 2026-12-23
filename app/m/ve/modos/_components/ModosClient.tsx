@@ -86,6 +86,7 @@ export function ModosClient({ operario, errorMsg }: Props) {
     >
       {/* Header */}
       <header
+        className="m-modos-header"
         style={{
           display: "flex",
           alignItems: "center",
@@ -93,8 +94,8 @@ export function ModosClient({ operario, errorMsg }: Props) {
           marginBottom: 28,
         }}
       >
-        <BrandMark variant="reverse" size={56} />
-        <div style={{ minWidth: 0 }}>
+        <BrandMark className="m-modos-brand" variant="reverse" size={56} />
+        <div style={{ minWidth: 0, flex: 1 }}>
           <div
             style={{
               font: "700 10.5px/1 var(--f-sans)",
@@ -286,13 +287,15 @@ export function ModosClient({ operario, errorMsg }: Props) {
         </div>
       )}
 
-      {/* Footer */}
+      {/* Footer · D10: 0.75 de blanco sube el contraste sobre el extremo
+          claro del degradado (#1F3055) por encima de 4.5:1. */}
       <div
+        className="m-modos-footer"
         style={{
           marginTop: 24,
           textAlign: "center",
           font: "500 11px/1.4 var(--f-sans)",
-          color: "var(--ink-inv-mute)",
+          color: "var(--ink-inv-soft)",
         }}
       >
         DTD Cargo 2026 · Despacho VE

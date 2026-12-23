@@ -133,6 +133,10 @@ export function RecibirClient({ initialLang }: { initialLang: Lang }) {
           <Link
             href="/m/cn"
             style={{
+              display: "inline-flex",
+              alignItems: "center",
+              minHeight: 44,
+              minWidth: 44,
               font: "600 10px/1.4 var(--f-sans)",
               color: "var(--ink-side-soft)",
               textDecoration: "none",
@@ -189,6 +193,7 @@ export function RecibirClient({ initialLang }: { initialLang: Lang }) {
       <div style={{ padding: 14, display: "flex", flexDirection: "column", gap: 12 }}>
         {view === "scan" && (
           <QrScanner
+            surface="dark"
             placeholder="DTD-B-000123"
             manualLabel={t(lang, "Escribir el código de la caja", "手动输入箱号")}
             hint={
@@ -665,15 +670,25 @@ function Row({ label, value, mono }: { label: string; value: string; mono?: bool
 
 function LangToggle({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
   return (
-    <div style={{ display: "inline-flex", padding: 3, background: "var(--surface-inv)", borderRadius: "var(--r-md)", flexShrink: 0 }}>
+    <div
+      role="group"
+      aria-label={lang === "cn" ? "语言" : "Idioma"}
+      style={{ display: "inline-flex", padding: 3, background: "var(--surface-inv)", borderRadius: "var(--r-md)", flexShrink: 0 }}
+    >
       {([{ v: "es", l: "ES" }, { v: "cn", l: "中文" }] as { v: Lang; l: string }[]).map((o) => {
         const active = lang === o.v;
         return (
           <button
             key={o.v}
             type="button"
+            aria-pressed={active}
             onClick={() => setLang(o.v)}
             style={{
+              display: "inline-flex",
+              alignItems: "center",
+              justifyContent: "center",
+              minWidth: 44,
+              minHeight: 44,
               padding: "5px 10px",
               borderRadius: "var(--r-sm)",
               background: active ? "var(--surface-sel)" : "transparent",

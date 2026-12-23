@@ -12,7 +12,7 @@
 
 import { redirect } from "next/navigation";
 import { createAdminClient } from "@/lib/db/admin";
-import { getCurrentOperario } from "@/lib/auth/operario-session";
+import { getOperarioForPage } from "@/app/m/_lib/operario-page-session";
 import { getOperarioLang } from "@/lib/lang-server";
 import { listCities } from "@/lib/studio/dispatch-routes-queries";
 import {
@@ -24,7 +24,7 @@ import {
 export const metadata = { title: "Nueva recepción" };
 
 export default async function NuevaRecepcionPage() {
-  const operario = await getCurrentOperario();
+  const operario = await getOperarioForPage();
   if (!operario) redirect("/m/cn/login");
   // Defensive: SDD-0030 hizo warehouse_id nullable. El operario CN debería
   // tener siempre warehouse_id por constraint operario_pins_cn_requires_warehouse.

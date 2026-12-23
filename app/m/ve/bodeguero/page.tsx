@@ -9,7 +9,7 @@
 
 import { redirect } from "next/navigation";
 import { createAdminClient } from "@/lib/db/admin";
-import { getCurrentOperario } from "@/lib/auth/operario-session";
+import { getOperarioForPage } from "@/app/m/_lib/operario-page-session";
 import {
   listAvailableDriversForHub,
   listAvailableTrucksForHub,
@@ -21,7 +21,7 @@ export const metadata = { title: "Despacho · Almacenista" };
 export const dynamic = "force-dynamic";
 
 export default async function BodegueroHomePage() {
-  const operario = await getCurrentOperario();
+  const operario = await getOperarioForPage();
   if (!operario) redirect("/m/ve/login");
   if (operario.region !== "ve") redirect("/m/ve/login");
 

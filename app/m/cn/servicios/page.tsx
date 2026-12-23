@@ -2,15 +2,16 @@ import { RECEPTION_INSTRUCTIONS } from "@/lib/studio/prealertas/reception-instru
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createAdminClient } from "@/lib/db/admin";
-import { getCurrentOperario } from "@/lib/auth/operario-session";
+import { getOperarioForPage } from "@/app/m/_lib/operario-page-session";
 import { defaultAddon, psrStatusLabel } from "@/lib/studio/prealertas/addons";
 
 export const metadata = { title: "Servicios pendientes · DTD Cargo" };
 
 /** Existing service requests are the work queue; reception never completes them. */
 export default async function ReceptionServicesPage() {
-  const session = await getCurrentOperario();
-  if (!session || session.region !== "cn") redirect("/m/cn");
+  const session = await getOperarioForPage();
+  if (!session) redirect("/m/cn/login");
+  if (session.region !== "cn") redirect("/m/cn");
   const admin = createAdminClient();
   const { data, error } = await admin.from("prealerta_service_requests")
     .select("id,addon_code,status,client_markbox,prealertas!inner(code)")
@@ -19,7 +20,13 @@ export default async function ReceptionServicesPage() {
     .in("status", ["solicitada", "en_proceso"])
     .order("created_at", { ascending: true }).limit(100);
   return <main className="p-5" style={{ color: "var(--ink)", background: "var(--bg-base)", minHeight: "100dvh" }}>
-    <Link href="/m/cn/recibir" className="underline">返回接收 · Volver a recepción</Link>
+    <Link
+      href="/m/cn/recibir"
+      className="underline"
+      style={{ display: "inline-flex", alignItems: "center", minHeight: 44 }}
+    >
+      返回接收 · Volver a recepción
+    </Link>
     <h1 className="text-xl font-bold mt-5">待办服务 · Servicios pendientes</h1>
     <p className="mt-3">收箱不代表已完成验货。 · Recibir las cajas no completa la revisión de artículos.</p>
     <p className="mt-2">El responsable registra los avances y resultados en Servicios de recepción del ERP. Esta lista conserva las solicitudes pendientes, incluso después de recibir la compra.</p>

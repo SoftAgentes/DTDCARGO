@@ -118,6 +118,20 @@
           "pr": "https://github.com/SoftAgentes/DTDCARGO/pull/943"
         }
       ]
+    },
+    {
+      "version": "2026.12.23.6",
+      "fecha": "2026-12-23",
+      "cambios": [
+        {
+          "titulo": "Accesibilidad visual y resiliencia de la app móvil",
+          "descripcion": "Las pantallas autenticadas de la app móvil (/m) corrigen cabeceras solapadas, contrastes de cámara, estados y checklist completado, y amplían los controles táctiles a 44 px; además, una cookie de operario inválida redirige al login en lugar de romper la pantalla.",
+          "tipo": "correccion",
+          "modulo": "App móvil",
+          "enlace": null,
+          "pr": "https://github.com/SoftAgentes/DTDCARGO/pull/944"
+        }
+      ]
     }
   ]
 }

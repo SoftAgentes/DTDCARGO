@@ -178,8 +178,8 @@ export function HoyClient({
           href="/studio/bitacora"
           aria-label="Abrir Bitácora en el Studio"
           style={{
-            width: 36,
-            height: 36,
+            width: 44,
+            height: 44,
             borderRadius: "var(--r-pill)",
             background: "var(--surface-inv)",
             color: "var(--ink-side)",
@@ -252,6 +252,7 @@ export function HoyClient({
                 type="button"
                 onClick={() => setSoloMias(opt.v)}
                 style={{
+                  minHeight: 44,
                   padding: "10px 12px",
                   borderRadius: "var(--r-sm)",
                   background: active ? "var(--bg-surface)" : "transparent",
