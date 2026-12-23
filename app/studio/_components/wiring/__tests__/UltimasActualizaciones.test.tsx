@@ -188,6 +188,42 @@ describe("sección en Mi perfil", () => {
       .closest("li");
     expect(cambioGastos).not.toBeNull();
     expect(within(cambioGastos!).getByText("v2026.12.22.5")).toBeTruthy();
+
+    // 2026-12-23 es la primera versión del día (una sola): la versión vive en
+    // la cabecera del día y cada cambio se localiza por su fila dentro del
+    // tabpanel, no por texto global.
+    const diaHoy = within(panel)
+      .getByRole("heading", { level: 3, name: /23 de diciembre de 2026/i })
+      .closest("section");
+    expect(diaHoy).not.toBeNull();
+    expect(within(diaHoy!).getByText("v2026.12.23.1")).toBeTruthy();
+    const filasHoy: Array<[string, string | null]> = [
+      ["Sistema visual compartido de Studio", null],
+      ["Mi perfil y atajos más cómodos en móvil", null],
+      ["Administración y Ajustes con la cabecera compartida", "/studio/admin"],
+      ["CRM sin desborde horizontal en móvil", "/studio/crm"],
+      ["Almacén VE con tabla y KPIs adaptables", "/studio/ve"],
+      ["Campanita de notificaciones completa en móvil", null],
+      ["Bandeja sin desborde horizontal en móvil", "/studio/bandeja"],
+    ];
+    for (const [titulo, enlace] of filasHoy) {
+      const fila = within(diaHoy!).getByText(titulo).closest("li");
+      expect(fila, titulo).not.toBeNull();
+      expect(
+        within(fila!).getByRole("link", { name: "Ver PR #940" }).getAttribute("href"),
+      ).toBe("https://github.com/SoftAgentes/DTDCARGO/pull/940");
+      if (enlace) {
+        const enlaceStudio = within(fila!).getByRole("link", {
+          name: /Abrir en el Studio:/,
+        });
+        expect(enlaceStudio.getAttribute("href"), titulo).toBe(enlace);
+      } else {
+        expect(
+          within(fila!).queryByRole("link", { name: /Abrir en el Studio:/ }),
+          titulo,
+        ).toBeNull();
+      }
+    }
   });
 
   it("arranca directo en la pestaña cuando se abre desde el menú", () => {

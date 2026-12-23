@@ -187,6 +187,32 @@ valores monoespaciados al piso de lectura.
    las pruebas de campanita, VE, CRM, atajos y Bandeja usan DOM/valores
    observables que fallan con la implementación anterior.
 
+### 13. Versionado diario 2026.12.23.1 y observaciones de la revisión
+
+- Se añade `docs/actualizaciones/2026-12-23.json` con la versión `2026.12.23.1`
+  (primera del día 2026-12-23) para SDD-0742 / PR #940, con los cambios visibles
+  del sistema visual compartido. Se registra en
+  `lib/studio/actualizaciones/registro.ts` y se cubren el registro y la vista en
+  `lib/studio/actualizaciones/__tests__/actualizaciones.test.ts`,
+  `app/studio/_components/wiring/__tests__/UltimasActualizaciones.test.tsx` y
+  `app/studio/_components/wiring/__tests__/UltimasActualizaciones.menu.test.tsx`,
+  conservando localizadores fuertes por fila dentro del tabpanel. No se alteran
+  archivos de otros días ni el comportamiento ya aprobado.
+- Observaciones no bloqueantes de la revisión independiente, documentadas sin
+  ampliar alcance:
+  1. El portal de la campanita se monta en `document.body`, fuera de
+     `.studio-sys`, por lo que podría perder variables o fuentes definidas solo
+     en ese contenedor; se mantiene así porque los estilos usan tokens y se
+     verificó visualmente.
+  2. La prueba de Bandeja incluye una aserción tautológica (`ancho = viewport -
+     2 * relleno + 2 * relleno`); se conserva sin cambios y queda anotada para
+     una limpieza posterior.
+  3. Los PNG de zoom 200 % se capturaron con viewport CSS 720×450 × scale 2,
+     pero el archivo no conserva DPR 2; sirven como vista equivalente, no como
+     captura retina.
+  4. Algunos pares BEFORE/AFTER son idénticos cuando la pantalla no cambió; es
+     lo esperado y no implica regresión.
+
 ## Reglas que se conservan
 
 - No se cambian textos funcionales, permisos, consultas, acciones ni reglas de
@@ -228,6 +254,19 @@ valores monoespaciados al piso de lectura.
   registro de tokens al retirar `--bg-sidebar` del progreso HTD-01; se
   regeneró `component-registry.json` y se validó con `components:check`.
 
+### Resultados de la validación local (turno de Dirección · versionado diario 2026.12.23.1)
+
+- PASÓ: `vitest run` de 3 archivos / 25 pruebas de actualizaciones, menú y
+  sección (`actualizaciones.test.ts`, `UltimasActualizaciones.test.tsx` y
+  `UltimasActualizaciones.menu.test.tsx`).
+- PASÓ: ESLint de los 4 archivos TS/TSX tocados, sin errores ni warnings.
+- PASÓ: `tsc --noEmit` completo sin errores.
+- PASÓ: `docs:check` (722 specs sincronizadas), `sdd:check` (sin números
+  repetidos) y `git diff --check`.
+- NO EJECUTADO por indicación de Dirección: `pnpm install`, `pnpm verify`
+  completo, `next build` y e2e. Se usó un junction temporal de `node_modules`
+  con lockfile idéntico verificado y se retiró antes de empujar.
+
 ## Allowlist
 
 - `app/studio/layout.tsx`
@@ -258,6 +297,11 @@ valores monoespaciados al piso de lectura.
 - `app/studio/_components/__tests__/sistema-visual-0742.test.tsx` (nuevo)
 - `docs/governance/components/confirm-dialog.json`
 - `docs/governance/generated/component-registry.json`
+- `docs/actualizaciones/2026-12-23.json` (nuevo)
+- `lib/studio/actualizaciones/registro.ts`
+- `lib/studio/actualizaciones/__tests__/actualizaciones.test.ts`
+- `app/studio/_components/wiring/__tests__/UltimasActualizaciones.test.tsx`
+- `app/studio/_components/wiring/__tests__/UltimasActualizaciones.menu.test.tsx`
 - `docs/specs/0742-ui-ux-studio-compartido/`
 - `docs/specs/README.md`
 - `.agents/handoffs/task_9669e77707ac.md`

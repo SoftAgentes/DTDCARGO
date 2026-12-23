@@ -8,12 +8,14 @@
  */
 
 import dia20261222 from "@/docs/actualizaciones/2026-12-22.json";
+import dia20261223 from "@/docs/actualizaciones/2026-12-23.json";
 import { agruparActualizaciones } from "./agrupar";
 import { cargarActualizacionesDe } from "./parse";
 import type { DiaActualizacionesAgrupado, FuenteActualizaciones } from "./types";
 
 export const ARCHIVOS_ACTUALIZACIONES: readonly FuenteActualizaciones[] = [
   { archivo: "2026-12-22.json", datos: dia20261222 },
+  { archivo: "2026-12-23.json", datos: dia20261223 },
 ];
 
 /**
