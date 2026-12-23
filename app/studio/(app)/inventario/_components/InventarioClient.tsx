@@ -19,6 +19,7 @@ import Link from "next/link";
 import { Badge } from "@/app/studio/_components/ui/Badge";
 import { KpiCard } from "@/app/studio/_components/ui/KpiCard";
 import { EmptyState } from "@/app/studio/_components/ui/EmptyState";
+import "./inventario-paneles.css";
 import {
   statusMeta,
   type StockRow,
@@ -121,14 +122,7 @@ export function InventarioClient({ cn, ve }: Props) {
       </div>
 
       {/* KPIs */}
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(4, 1fr)",
-          gap: "var(--s-4)",
-          marginBottom: "var(--s-4)",
-        }}
-      >
+      <div className="inv-kpis-grid">
         <KpiCard
           label="Shipping Marks"
           value={stock.kpis.marks}
@@ -149,14 +143,7 @@ export function InventarioClient({ cn, ve }: Props) {
 
       {/* CN · ocupación + cola */}
       {isCN && stock.occupancy && stock.readyQueue && (
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "1fr 1fr",
-            gap: "var(--s-4)",
-            marginBottom: "var(--s-5)",
-          }}
-        >
+        <div className="inv-split-grid">
           {/* Ocupación del próximo contenedor */}
           <div
             style={{
@@ -170,8 +157,10 @@ export function InventarioClient({ cn, ve }: Props) {
             <div
               style={{
                 display: "flex",
+                flexWrap: "wrap",
                 justifyContent: "space-between",
                 alignItems: "baseline",
+                gap: 6,
                 marginBottom: 10,
               }}
             >
@@ -183,12 +172,7 @@ export function InventarioClient({ cn, ve }: Props) {
               <span
                 style={{
                   font: "700 12px/1 var(--f-mono)",
-                  color:
-                    stock.occupancy.tone === "danger"
-                      ? "var(--danger)"
-                      : stock.occupancy.tone === "warning"
-                        ? "var(--warning)"
-                        : "var(--success)",
+                  color: "var(--ink)",
                 }}
               >
                 {stock.occupancy.pct}%
@@ -350,7 +334,13 @@ function StockTable({
         boxShadow: "var(--shadow-sm)",
       }}
     >
-      <table style={{ width: "100%", borderCollapse: "collapse" }}>
+      <div
+        className="inv-table-scroll"
+        role="region"
+        aria-label="Stock por bodega"
+        tabIndex={0}
+      >
+      <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 900 }}>
         <thead>
           <tr style={{ background: "var(--bg-elevated)" }}>
             {headers.map((h, i) => (
@@ -457,6 +447,7 @@ function StockTable({
           })}
         </tbody>
       </table>
+      </div>
     </div>
   );
 }

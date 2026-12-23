@@ -1,0 +1,39 @@
+/* SDD-0743 · Naviera: reflujo de columnas y scroll propio de tablas. */
+.nv-split-grid {
+  display: grid;
+  grid-template-columns: 320px minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.nv-metrics-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 18px;
+}
+
+.nv-table-scroll {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+
+.nv-table-scroll:focus-visible {
+  outline: 2px solid var(--accion);
+  outline-offset: -2px;
+}
+
+.nv-table-inner {
+  min-width: 920px;
+}
+
+@media (max-width: 900px) {
+  .nv-split-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 600px) {
+  .nv-metrics-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

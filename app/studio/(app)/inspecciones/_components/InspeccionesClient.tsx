@@ -34,6 +34,7 @@ import { ConfirmDialog } from "@/app/studio/_components/ui/ConfirmDialog";
 import { useToast } from "@/app/studio/_components/ui/ToastProvider";
 import { InspeccionDrawer } from "./InspeccionDrawer";
 import { ReportEditor } from "./ReportEditor";
+import "./inspecciones-paneles.css";
 
 type DrawerState =
   | null
@@ -135,14 +136,7 @@ export function InspeccionesClient({
       </div>
 
       {/* KPIs del mes */}
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(4, 1fr)",
-          gap: 14,
-          marginBottom: 24,
-        }}
-      >
+      <div className="ins-kpis-grid">
         <KpiCard
           label="Inspecciones del mes"
           value={kpis.month_count}
@@ -318,7 +312,13 @@ function ReportsTable({
         overflow: "hidden",
       }}
     >
-      <table style={{ width: "100%", borderCollapse: "collapse" }}>
+      <div
+        className="ins-table-scroll"
+        role="region"
+        aria-label="Reportes de inspección"
+        tabIndex={0}
+      >
+      <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 900 }}>
         <thead>
           <tr style={{ background: "var(--bg-elevated)" }}>
             {[
@@ -480,6 +480,7 @@ function ReportsTable({
           })}
         </tbody>
       </table>
+      </div>
     </div>
   );
 }

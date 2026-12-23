@@ -1,0 +1,37 @@
+/* SDD-0743 · reflujo del WMS y scroll propio de la tabla de stock. */
+.inv-kpis-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--s-4);
+  margin-bottom: var(--s-4);
+}
+
+.inv-split-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--s-4);
+  margin-bottom: var(--s-5);
+}
+
+.inv-table-scroll {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+
+.inv-table-scroll:focus-visible {
+  outline: 2px solid var(--accion);
+  outline-offset: -2px;
+}
+
+@media (max-width: 900px) {
+  .inv-split-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 767px) {
+  .inv-kpis-grid {
+    grid-template-columns: repeat(2, minmax(150px, 1fr));
+    gap: var(--s-3);
+  }
+}

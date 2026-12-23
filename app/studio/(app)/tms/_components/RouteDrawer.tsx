@@ -183,7 +183,7 @@ export function RouteDrawer({
         </div>
 
         {/* Truck + Driver */}
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "var(--s-3)" }}>
+        <div className="tms-form-grid-2">
           <FieldSelect
             label="Camión disponible"
             name="truck_id"
@@ -357,7 +357,7 @@ export function RouteDrawer({
           )}
         </div>
 
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "var(--s-3)" }}>
+        <div className="tms-form-grid-2">
           <FieldText
             label="Distancia estimada (km)"
             name="distance_km"

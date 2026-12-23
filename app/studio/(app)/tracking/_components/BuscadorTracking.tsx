@@ -59,6 +59,9 @@ export function BuscadorTracking({
 
   return (
     <div className="studio-tracking-ops-buscador">
+      {/* SDD-0743 · en angosto una sola pista minmax(0,1fr): con 1fr a secas
+          el min-content de los hitos ensanchaba la columna y la página desbordaba. */}
+      <style>{`@media (max-width: 1100px) { .studio-tracking-ops-grid { grid-template-columns: minmax(0, 1fr) !important; } }`}</style>
       <form action="/studio/tracking" method="get" role="search">
         <label htmlFor="tracking-q" className="studio-sr-only">
           {placeholder.replace("…", "")}

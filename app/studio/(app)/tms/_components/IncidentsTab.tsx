@@ -9,6 +9,8 @@ import {
 } from "@/lib/studio/tms-types";
 import type { IncidentsKpis } from "@/lib/studio/tms-queries";
 
+const INCIDENT_GRID_COLS = "110px 100px 110px minmax(0, 1fr) 100px 100px";
+
 export function IncidentsTab({
   rows,
   kpis,
@@ -19,13 +21,7 @@ export function IncidentsTab({
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
       {/* Sub-KPIs */}
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(4, minmax(0, 1fr))",
-          gap: 14,
-        }}
-      >
+      <div className="tms-incident-kpis">
         <KpiCard
           label="Total mes"
           value={`${fmtMonto(kpis.totalCost, { min: 0, max: 0 })}`}
@@ -82,16 +78,44 @@ export function IncidentsTab({
               Incidencias · Últimos 30 días
             </div>
           </div>
-          {rows.map((inc, i) => (
+          <div
+            className="tms-table-scroll"
+            role="region"
+            aria-label="Incidencias de los últimos 30 días"
+            tabIndex={0}
+          >
+          <div style={{ minWidth: 700 }}>
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: INCIDENT_GRID_COLS,
+              gap: 14,
+              padding: "10px 18px",
+              borderTop: "1px solid var(--border)",
+              background: "var(--bg-elevated)",
+              font: "700 10px/1 var(--f-sans)",
+              color: "var(--ink-soft)",
+              letterSpacing: "0.08em",
+              textTransform: "uppercase",
+            }}
+          >
+            <span>Código</span>
+            <span>Camión</span>
+            <span>Fecha</span>
+            <span>Tipo / descripción</span>
+            <span style={{ textAlign: "right" }}>Costo</span>
+            <span>Estado</span>
+          </div>
+          {rows.map((inc) => (
             <div
               key={inc.id}
               style={{
                 display: "grid",
-                gridTemplateColumns: "110px 100px 110px minmax(0, 1fr) 100px 100px",
+                gridTemplateColumns: INCIDENT_GRID_COLS,
                 gap: 14,
                 padding: "14px 18px",
                 alignItems: "center",
-                borderTop: i > 0 ? "1px solid var(--border)" : 0,
+                borderTop: "1px solid var(--border)",
               }}
             >
               <code
@@ -154,7 +178,7 @@ export function IncidentsTab({
                 className="mono"
                 style={{
                   font: "800 13px/1 var(--f-mono)",
-                  color: "var(--warning)",
+                  color: "var(--ink)",
                   textAlign: "right",
                 }}
               >
@@ -165,6 +189,8 @@ export function IncidentsTab({
               </Badge>
             </div>
           ))}
+          </div>
+          </div>
         </div>
       )}
     </div>

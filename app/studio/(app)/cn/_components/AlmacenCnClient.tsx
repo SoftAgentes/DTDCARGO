@@ -13,6 +13,7 @@ import { formatCbm } from "@/lib/shared/cbm";
 import { useCallback, useEffect, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
+import "./cn-paneles.css";
 import { EmptyState } from "@/app/studio/_components/ui/EmptyState";
 import { Badge } from "@/app/studio/_components/ui/Badge";
 import { Aviso } from "@/app/studio/_components/ui/Aviso";
@@ -472,7 +473,7 @@ function AlmacenCnView({
 // La columna "Items" se ensancha (min 200px) porque ahora muestra descripciones.
 // SDD-0571: «Tarifa» va después del peso (CBM real · tarifa · a facturar).
 const RECEIPT_GRID_COLS =
-  "32px 130px minmax(150px, 1.2fr) minmax(140px, 1.2fr) 88px 64px 78px 78px 118px minmax(200px, 1.6fr) 150px 50px";
+  "32px 118px minmax(130px, 1.2fr) minmax(120px, 1.2fr) 76px 56px 70px 74px 104px minmax(150px, 1.6fr) 138px 44px";
 
 function ReceiptsTable({
   rows,
@@ -512,6 +513,13 @@ function ReceiptsTable({
         overflow: "hidden",
       }}
     >
+      <div
+        className="studio-cn-table-scroll"
+        role="region"
+        aria-label="Recepciones de almacén China"
+        tabIndex={0}
+      >
+      <div style={{ minWidth: 1280 }}>
       {/* Header */}
       <div
         style={{
@@ -528,7 +536,16 @@ function ReceiptsTable({
           alignItems: "center",
         }}
       >
-        <span style={{ display: "flex", alignItems: "center" }}>
+        <label
+          style={{
+            display: "inline-flex",
+            alignItems: "center",
+            justifyContent: "center",
+            width: 32,
+            height: 32,
+            cursor: "pointer",
+          }}
+        >
           <input
             type="checkbox"
             aria-label={t("warehouse_cn.bulk.clear_selection")}
@@ -544,7 +561,7 @@ function ReceiptsTable({
               height: 16,
             }}
           />
-        </span>
+        </label>
         <span>{t("warehouse_cn.table.col_receipt")}</span>
         <span>{t("warehouse_cn.table.col_client")}</span>
         <span>{t("warehouse_cn.table.col_supplier")}</span>
@@ -573,6 +590,8 @@ function ReceiptsTable({
           onOpenRate={onOpenRate}
         />
       ))}
+      </div>
+      </div>
     </div>
   );
 }
@@ -650,7 +669,16 @@ function ReceiptRow({
         transition: "background var(--dur-fast) var(--ease)",
       }}
     >
-      <span style={{ display: "flex", alignItems: "center" }}>
+      <label
+        style={{
+          display: "inline-flex",
+          alignItems: "center",
+          justifyContent: "center",
+          width: 32,
+          height: 32,
+          cursor: "pointer",
+        }}
+      >
         <input
           type="checkbox"
           aria-label={`Seleccionar ${row.receipt_code}`}
@@ -663,7 +691,7 @@ function ReceiptRow({
             height: 16,
           }}
         />
-      </span>
+      </label>
       {/* Recepción code */}
       <div style={{ display: "flex", flexDirection: "column", gap: 3 }}>
         <code
@@ -690,14 +718,18 @@ function ReceiptRow({
         {row.is_orphan ? (
           <div
             style={{
-              display: "inline-flex",
+              display: "flex",
               alignItems: "center",
               gap: 6,
+              minWidth: 0,
+              maxWidth: "100%",
             }}
           >
-            <Badge tone="warning" size="sm">
-              {Icon.box(10)} Huérfana
-            </Badge>
+            <span style={{ flexShrink: 0, display: "inline-flex" }}>
+              <Badge tone="warning" size="sm">
+                {Icon.box(10)} Huérfana
+              </Badge>
+            </span>
             {row.orphan_marks && (
               <span
                 style={{
@@ -706,6 +738,8 @@ function ReceiptRow({
                   overflow: "hidden",
                   textOverflow: "ellipsis",
                   whiteSpace: "nowrap",
+                  flex: "1 1 auto",
+                  minWidth: 0,
                 }}
                 title={row.orphan_marks}
               >
@@ -907,7 +941,7 @@ function ReceiptRow({
           <Link
             href={`/studio/gastos?scope=shipment&new_expense=${encodeURIComponent(row.shipment_id)}`}
             title={tRow("expenses.alert.load_btn")}
-            style={{ textDecoration: "none" }}
+            style={{ textDecoration: "none", display: "inline-flex", alignItems: "center", minHeight: 32 }}
           >
             <Badge tone="warning" size="sm">
               {Icon.bell(9)} {tRow("expenses.alert.chip")}

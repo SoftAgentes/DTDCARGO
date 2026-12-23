@@ -111,7 +111,7 @@ export function MapaPacifico({ marcadores, descripcion }: Props) {
 
       <Rotulo en={[104, 36]} clase="studio-tracking-ops-map-geo">CHINA</Rotulo>
       <Rotulo en={[-100, 40]} clase="studio-tracking-ops-map-geo">NORTEAMÉRICA</Rotulo>
-      <Rotulo en={[-58, -2]} clase="studio-tracking-ops-map-geo">SURAMÉRICA</Rotulo>
+      <Rotulo en={[-58, -2]} dx={-14} ancla="end" clase="studio-tracking-ops-map-geo">SURAMÉRICA</Rotulo>
       <Rotulo en={[-165, 14]} clase="studio-tracking-ops-map-ocean">OCÉANO PACÍFICO</Rotulo>
 
       <path d={trazoDeRuta(1)} className="studio-tracking-ops-map-route" />
@@ -128,7 +128,7 @@ export function MapaPacifico({ marcadores, descripcion }: Props) {
       <Rotulo en={LUGARES.panama} dx={-8} dy={22} ancla="end" clase="studio-tracking-ops-map-place-soft">
         Canal de Panamá
       </Rotulo>
-      <Rotulo en={LUGARES.laGuaira} dx={10} dy={-10} ancla="start" clase="studio-tracking-ops-map-place">
+      <Rotulo en={LUGARES.laGuaira} dx={0} dy={-15} ancla="middle" clase="studio-tracking-ops-map-place">
         La Guaira
       </Rotulo>
 

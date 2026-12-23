@@ -66,6 +66,7 @@ import { UtilizationBar, utilizationTone } from "./UtilizationBar";
 import { AvanceContenedorAccion } from "./AvanceContenedorAccion";
 import { AvanceContenedorResumen } from "./AvanceContenedorResumen";
 import { TrackingPlanCard } from "./TrackingPlanCard";
+import "./naviera-paneles.css";
 import type { ResumenAvanceContenedor } from "@/lib/studio/naviera/avance-por-contenedor";
 import type { TrackingPlanWithMeta } from "@/lib/studio/tracking-manual";
 
@@ -181,7 +182,7 @@ export function NavieraClient({
             reserva de espacio.
           </p>
         </div>
-        <div style={{ display: "flex", gap: 10 }}>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
           <button
             type="button"
             className="studio-btn studio-btn-ghost"
@@ -577,9 +578,9 @@ function ConsolidationTab({
           }
         />
       ) : (
-    <div style={{ display: "grid", gridTemplateColumns: "320px 1fr", gap: 16 }}>
+    <div className="nv-split-grid">
       {/* Lista lateral */}
-      <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+      <div style={{ display: "flex", flexDirection: "column", gap: 10, minWidth: 0 }}>
         {containers.map((d) => {
           const c = d.consolidation;
           const active = selected?.consolidation.id === c.id;
@@ -686,6 +687,7 @@ function RequestsSection({ requests }: { requests: ConsolidationDetail[] }) {
           padding: "14px 20px",
           borderBottom: "1px solid var(--border)",
           display: "flex",
+          flexWrap: "wrap",
           alignItems: "center",
           justifyContent: "space-between",
           gap: 12,
@@ -1137,13 +1139,7 @@ function ContainerDetail({
         </div>
 
         {/* Barras CBM + peso */}
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "1fr 1fr",
-            gap: 18,
-          }}
-        >
+        <div className="nv-metrics-grid">
           <UtilMetric
             label="Volumen · CBM"
             pct={st.cbmPct}
@@ -1910,7 +1906,14 @@ function TableShell({ children }: { children: React.ReactNode }) {
         overflow: "hidden",
       }}
     >
-      {children}
+      <div
+        className="nv-table-scroll"
+        role="region"
+        aria-label="Tabla de naviera"
+        tabIndex={0}
+      >
+        <div className="nv-table-inner">{children}</div>
+      </div>
     </div>
   );
 }

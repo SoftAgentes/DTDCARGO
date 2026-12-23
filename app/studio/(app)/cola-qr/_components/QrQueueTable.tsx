@@ -124,7 +124,12 @@ export function QrQueueTable({
         overflow: "hidden",
       }}
     >
-      <div style={{ overflow: "auto" }}>
+      <div
+        role="region"
+        aria-label="Órdenes de impresión QR"
+        tabIndex={0}
+        style={{ overflow: "auto", overscrollBehaviorX: "contain" }}
+      >
         <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 980 }}>
           <thead>
             <tr style={{ background: "var(--bg-elevated)" }}>
