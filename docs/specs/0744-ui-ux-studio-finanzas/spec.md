@@ -113,7 +113,10 @@ handoff como fuera de alcance, con ruta y línea, sin editarlos.
   paridad 1:1 entre ambos sets. Las capturas de scroll se tomaron con la región
   en su posición máxima de desplazamiento y diagnóstico en
   `after/scroll-evidence.json`; la captura del drawer de extracto muestra la
-  tira navy completa con colores computados finales documentados junto a ella.
+  tira navy completa con colores computados finales en
+  `after/statement-drawer-contrast.json` (valores de éxito `rgb(110, 231, 168)`;
+  etiquetas de filas `rgba(255, 255, 255, 0.88)` y «Cuadra» con
+  `--ink-side-soft` `rgba(255, 255, 255, 0.5)`, ≈5,3:1 sobre navy, AA).
 - Se registra PASÓ / FALLÓ / NO EJECUTADO / NO DISPONIBLE por comprobación.
 
 ## Allowlist
