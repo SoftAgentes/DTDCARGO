@@ -606,7 +606,79 @@ describe("SDD-0748 · balance de comprobación al corte", () => {
     expect(csv.content).toContain("Diario CSV hasta el corte:");
     const pdf = buildBalanceComprobacionPdf(r, "2026-04-01");
     expect(pdf.secciones[0].filas).toHaveLength(60);
-    expect(pdf.avisos?.some((a) => /60 cuenta\(s\) con movimiento/.test(a))).toBe(true);
+    expect(
+      pdf.avisos?.some((a) => /60 fila\(s\) en la tabla \(60 con movimiento al corte\)/.test(a)),
+    ).toBe(true);
+  });
+
+  it("incluye coherentemente las cuentas con movimiento solo en el corte comparativo", () => {
+    const r = calcularBalanceComprobacion({
+      filtros: { ...FILTROS_COMPROBACION, comparar: "2026-02-28" },
+      cuentas: CUENTAS,
+      saldosCorte: saldos(CUENTAS, [
+        { account_id: "a111", debit: 100, credit: 0 },
+        { account_id: "p21", debit: 0, credit: 100 },
+      ]),
+      saldosComparar: saldos(CUENTAS, [
+        { account_id: "a111", debit: 200, credit: 0 },
+        { account_id: "a12", debit: 50, credit: 0 },
+        { account_id: "p21", debit: 0, credit: 250 },
+      ]),
+    });
+
+    // 1.2 (Clientes) solo tiene movimiento en el corte comparativo.
+    expect(r.filas.map((f) => f.code)).toEqual(["1.1.1", "1.2", "2.1"]);
+    expect(r.cantidadFilas).toBe(3);
+    expect(r.cuentasCorteActual).toBe(2);
+    expect(r.cuentasSoloComparativo).toBe(1);
+    const clientes = r.filas.find((f) => f.code === "1.2")!;
+    expect(clientes).toMatchObject({
+      debe: 0,
+      haber: 0,
+      saldoDeudor: 0,
+      saldoAcreedor: 0,
+      saldoNeto: 0,
+    });
+    expect(clientes.anterior).toEqual({
+      debe: 50,
+      haber: 0,
+      saldoDeudor: 50,
+      saldoAcreedor: 0,
+      saldoNeto: 50,
+    });
+    expect(clientes.variacionSaldoNeto).toEqual({ delta: -50, pct: -100 });
+    expect(r.totalDebe).toBe(100);
+    expect(r.totalHaber).toBe(100);
+    expect(r.anterior).toMatchObject({
+      debe: 250,
+      haber: 250,
+      saldoDeudor: 250,
+      saldoAcreedor: 250,
+      saldoNeto: 0,
+      cuadra: true,
+    });
+
+    // Los totales anteriores coinciden con la suma de las filas comparativas,
+    // incluida la cuenta que solo existía en el corte anterior.
+    const sumaAnteriorDebe = r.filas.reduce((s, f) => s + (f.anterior?.debe ?? 0), 0);
+    expect(sumaAnteriorDebe).toBe(250);
+
+    const csv = buildBalanceComprobacionCsv(r, new Date("2026-04-01T00:00:00Z"));
+    expect(csv.content).toContain("Cuentas con movimiento al corte,2");
+    expect(csv.content).toContain("Cuentas solo en corte comparativo,1");
+    expect(csv.content).toContain("Filas exportadas,3");
+    expect(csv.content).toContain("1.2,Clientes");
+    expect(csv.content).toContain("Las cuentas con movimiento solo en 2026-02-28 aparecen con importes actuales en cero");
+
+    const pdf = buildBalanceComprobacionPdf(r, "2026-04-01");
+    expect(pdf.secciones[0].filas).toHaveLength(3);
+    expect(pdf.secciones[0].filas.some((f) => f[0] === "1.2")).toBe(true);
+    expect(
+      pdf.avisos?.some((a) =>
+        /3 fila\(s\) en la tabla \(2 con movimiento al corte, 1 solo en el comparativo\)/.test(a),
+      ),
+    ).toBe(true);
+    expect(pdf.secciones[0].nota).toContain("2026-02-28");
   });
 });
 

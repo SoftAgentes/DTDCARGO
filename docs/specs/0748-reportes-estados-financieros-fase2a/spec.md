@@ -63,8 +63,8 @@ permisos estrictos.
   3.4)»; no se inventa cierre de período.
 - **Comparativo:** contra un corte anterior; por defecto el último día del mes
   anterior al corte, y editable con el parámetro `comparar` (validado como
-  fecha real y no posterior al corte). Se compara por cuenta y en totales, con
-  variación en monto y porcentaje (sin porcentaje si la base es 0).
+  fecha real estrictamente anterior al corte). Se compara por cuenta y en
+  totales, con variación en monto y porcentaje (sin porcentaje si la base es 0).
 - **Detalle por cuenta:** jerarquía padre-hijo por código para A, P y PT, con
   saldo directo y total con hijas; filas sin movimiento en ambos cortes no se
   muestran. El resultado acumulado se presenta como línea aparte.
@@ -87,10 +87,15 @@ permisos estrictos.
   silenciosos, con conteo visible.
 - **Enlace al diario CSV hasta el corte:** `enlaceDelDiario({ to: corte })`
   (mismo endpoint de Contabilidad, que exige `accounting`).
-- **Comparativo opcional:** si `comparar` trae una fecha válida anterior o igual
-  al corte, se calcula el balance de comprobación de ese corte y se compara el
-  saldo neto por cuenta (deudor − acreedor) y los totales de movimiento; sin
-  `comparar` no se muestra comparativo.
+- **Comparativo opcional:** si `comparar` trae una fecha válida estrictamente
+  anterior al corte, se calcula el balance de comprobación de ese corte y se
+  compara el saldo neto por cuenta (deudor − acreedor) y los totales de
+  movimiento; sin `comparar` no se muestra comparativo. Las cuentas con
+  movimiento solo en el corte comparativo se incluyen como filas con importes
+  actuales en cero: cuentan en `cantidadFilas` (filas de la tabla), se
+  distinguen en pantalla/exportación de las cuentas con movimiento al corte y
+  suman en los totales del corte comparativo; los totales del corte actual son
+  los de ese corte.
 - **Filtros:** corte validado, `comparar` opcional validado y moneda/tasa
   explícita.
 - **Exportación:** CSV y PDF con marca, filtros, cuadre y totales.

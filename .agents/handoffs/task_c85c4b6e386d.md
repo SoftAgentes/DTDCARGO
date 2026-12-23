@@ -12,9 +12,10 @@
   (`refs/heads/codex/sdd-reserve-0748-reportes-estados-financieros-fase2a`);
   inventario comprobado con `git log --all --name-only -- docs/specs` (máximo
   0747) y `git ls-remote origin` (sin reservas `sdd-reserve` por encima de 0714).
-- Estado de la tarea: lista para revisión independiente.
+- Estado de la tarea: correcciones de revisión independiente aplicadas y
+  empujadas a la PR #946; pendiente de re-revisión/CI.
 - Versionado diario: `2026.12.23.8` en `docs/actualizaciones/2026-12-23.json`
-  (conserva `.1` a `.7`; PR #946).
+  (conserva `.1` a `.7`; PR #946). Se mantiene sin cambios en esta corrección.
 - Autorización: implementar, commits locales, publicar la rama propia y abrir
   una sola PR; sin merge, sin publicación web y sin migraciones a producción.
 
@@ -83,8 +84,8 @@ con marca, drill-down al mayor/asiento/documento y permisos estrictos).
     pruebas de lectores, fallo cerrado, degradación de enlaces y mayor de la
     cuenta).
   - `app/studio/(app)/reportes/__tests__/estados-financieros-acceso.test.tsx`
-    (6 pruebas de `reports`, SinPermisoReportes, filtros inválidos y
-    normalización).
+    (9 pruebas de `reports`, SinPermisoReportes, filtros inválidos,
+    normalización y navegación de retorno del mayor de la cuenta).
   - Rutas PDF de los tres reportes (3 pruebas cada una: 403, 400, 200).
 - **Spec e índice**: `docs/specs/0748-reportes-estados-financieros-fase2a/spec.md`
   y `docs/specs/README.md` regenerado con `pnpm docs:index`.
@@ -92,14 +93,38 @@ con marca, drill-down al mayor/asiento/documento y permisos estrictos).
   `docs/actualizaciones/2026-12-23.json` con PR #946 y pruebas de
   actualizaciones/UltimasActualizaciones actualizadas.
 
+## CORRECCIONES DE REVISIÓN INDEPENDIENTE (PR #946)
+
+1. **Balance de comprobación comparativo:** las cuentas con movimiento solo en
+   el corte comparativo se incluyen como filas con importes actuales en cero;
+   ahora `cantidadFilas` cuenta todas las filas de la tabla y se exponen
+   `cuentasCorteActual` y `cuentasSoloComparativo` en pantalla, CSV y PDF. Los
+   totales del corte actual son los del corte y los del comparativo incluyen
+   esas cuentas; spec §1.3 actualizada y prueba añadida con una cuenta solo
+   anterior (conteo, totales, CSV y PDF).
+2. **`/studio/reportes/cuenta/[id]`:** la página separa `volverReporte` (URL
+   del reporte de origen o fallback `/studio/reportes?cat=mod&rep=estado-resultados`)
+   y `volverAsiento` (URL de la misma página de cuenta con sus filtros). La
+   vista usa `volverReporte` en «Volver al reporte» y `volverAsiento` en el
+   enlace al asiento; pruebas de acceso directo, con `volver` de origen y con
+   `volver` externo inválido.
+3. **`consultarCuentaReporte`:** ahora lee primero `journal_lines` filtrando por
+   `account_id` (cuenta y subcuentas, en lotes paginados) y luego pide solo los
+   `journal_entries` de esas líneas con estado asentado, no borrado y rango de
+   fechas en SQL; ya no trae todos los asientos del rango para descartarlos.
+   Documentado en el comentario del lector y cubierto por prueba que verifica
+   el `account_id` y que no se piden asientos ajenos.
+4. **Spec vs. parser:** §1.3 ahora dice «estrictamente anterior al corte» para
+   `comparar` (coherente con el parser); también se alineó §1.2 del balance
+   («estrictamente anterior al corte») con el mismo comportamiento del parser.
+
 ## VALIDACIÓN
 
 | Comprobación | Resultado | Evidencia / observación |
 |---|---|---|
-| Pruebas focales nuevas + rutas PDF | **PASÓ** | 5 archivos, 36 pruebas (`estados.test.ts`, `estados-queries.test.ts`, 3 rutas PDF). |
-| Prueba de acceso de páginas | **PASÓ** | 1 archivo, 6 pruebas. |
-| Suite relacionada (accounting, reports, app/reportes) | **PASÓ** | 49 archivos, 952 pruebas. |
-| Pruebas de versionado diario | **PASÓ** | 3 archivos, 29 pruebas (actualizaciones + UltimasActualizaciones + menú). |
+| Pruebas focales nuevas + rutas PDF (corrección) | **PASÓ** | 6 archivos, 48 pruebas (`estados.test.ts`, `estados-queries.test.ts`, acceso de páginas/cuenta, 3 rutas PDF). |
+| Suite relacionada (accounting, reports, app/reportes) | **PASÓ** | 49 archivos, 958 pruebas. |
+| Pruebas de versionado diario | **PASÓ** | 3 archivos, 29 pruebas (actualizaciones + UltimasActualizaciones + menú); sin cambios en esta corrección. |
 | `pnpm lint` | **PASÓ** | 0 errores; 57 advertencias preexistentes en archivos ajenos; ningún aviso nuevo en archivos tocados. |
 | `pnpm typecheck` | **PASÓ** | `tsc --noEmit` sin errores; router types sanos. |
 | `pnpm docs:check` | **PASÓ** | índice sincronizado con 729 specs. |
@@ -111,14 +136,16 @@ con marca, drill-down al mayor/asiento/documento y permisos estrictos).
 | `pnpm verify` / build / e2e | **NO EJECUTADO** | No requerido por el procedimiento de esta tarea (validación focal, lint, typecheck y checks documentales/SDD); sin cambios de UI que exigieran build. |
 | Supabase/producción | **NO EJECUTADO / NO DISPONIBLE** | Obligado por AGENTS.md: no se leyeron filas reales ni se tocó producción; pruebas con fixtures sintéticos. |
 | Merge / publicación / despliegue | **NO EJECUTADO** | Prohibido por el encargo; solo rama y PR. |
-| CI de la PR | **PENDIENTE** | Al marcar la PR lista para revisión se dispara `quality.yml`; no se esperó su resultado en esta sesión. |
+| CI de la PR | **PENDIENTE** | La PR está lista para revisión; el push de las correcciones dispara una corrida nueva de `quality.yml`; no se esperó su resultado en esta sesión. |
 
 ## COMMITS
 
 - `a569a7266` — `feat(studio): SDD-0748 — Fase 2A estados financieros en Reportes`
   (implementación, pruebas, spec, índice y handoff inicial).
-- Commit que contiene este documento — `docs(studio): SDD-0748 registra versión diaria 2026.12.23.8`
+- `85283f67b` — `docs(studio): SDD-0748 registra versión diaria 2026.12.23.8`
   (entrada diaria, pruebas de actualizaciones y cierre del handoff).
+- Commit que contiene este documento — `fix(studio): SDD-0748 corrige hallazgos de revisión`
+  (correcciones 1–4, pruebas focales y handoff actualizado).
 
 ## PR / BRANCH
 
@@ -128,10 +155,10 @@ con marca, drill-down al mayor/asiento/documento y permisos estrictos).
 
 ## PENDIENTES DE ESTA TAREA
 
-- CI `quality.yml` de la PR #946 en la cabeza publicada (se lanza al marcar la
-  PR lista para revisión).
-- Revisión independiente a cargo de Dirección (carril con revisión previa por
-  tocar `page.tsx` de Studio y lógica contable/montos).
+- CI `quality.yml` de la PR #946 en la cabeza publicada con las correcciones de
+  revisión.
+- Re-revisión independiente a cargo de Dirección (carril con revisión previa
+  por tocar `page.tsx` de Studio y lógica contable/montos).
 
 ## FUERA DE ALCANCE DETECTADO
 

@@ -1340,7 +1340,7 @@ export function buildBalanceComprobacionCsv(
   const filas: CsvValue[][] = resultado.filas.map(fila);
   const filaTotal: CsvValue[] = [
     "TOTAL",
-    `${resultado.cantidadFilas} cuenta(s) con movimiento`,
+    `${resultado.cantidadFilas} fila(s) en la tabla`,
     "",
     montoCsvMoneda(resultado.totalDebe, f.moneda, f.tasa),
     montoCsvMoneda(resultado.totalHaber, f.moneda, f.tasa),
@@ -1370,6 +1370,16 @@ export function buildBalanceComprobacionCsv(
     ),
     csvLinea(["Cuadre", resultado.cuadra ? "Cuadra" : "Descuadre"]),
     csvLinea(["Diferencia Debe − Haber", montoCsvMoneda(resultado.diferencia, f.moneda, f.tasa)]),
+    csvLinea(["Cuentas con movimiento al corte", resultado.cuentasCorteActual]),
+    ...(comparar
+      ? [
+          csvLinea(["Cuentas solo en corte comparativo", resultado.cuentasSoloComparativo]),
+          csvLinea([
+            "Criterio comparativo",
+            `Las cuentas con movimiento solo en ${comparar} aparecen con importes actuales en cero y suman en los totales de ese corte.`,
+          ]),
+        ]
+      : []),
     csvLinea(["Filas exportadas", resultado.cantidadFilas]),
     "",
     rowsToCsv(headers, filas),
@@ -1422,7 +1432,7 @@ export function buildBalanceComprobacionPdf(
   const svTotal = signoMoneda(resultado.variacionTotales?.saldoNeto, f.moneda, f.tasa);
   const totales = [
     "Totales",
-    `${resultado.cantidadFilas} cuenta(s) con movimiento`,
+    `${resultado.cantidadFilas} fila(s) en la tabla`,
     valorMoneda(resultado.totalDebe, f.moneda, f.tasa),
     valorMoneda(resultado.totalHaber, f.moneda, f.tasa),
     valorMoneda(resultado.totalDeudor, f.moneda, f.tasa),
@@ -1447,7 +1457,11 @@ export function buildBalanceComprobacionPdf(
     avisos: [
       ...resultado.advertencias,
       `${resultado.cuadra ? "Cuadra" : "Descuadre"}: Debe − Haber = ${valorMoneda(resultado.diferencia, f.moneda, f.tasa)}.`,
-      `${resultado.cantidadFilas} cuenta(s) con movimiento; no se recortan filas en la exportación.`,
+      `${resultado.cantidadFilas} fila(s) en la tabla (${resultado.cuentasCorteActual} con movimiento al corte${
+        comparar
+          ? `, ${resultado.cuentasSoloComparativo} solo en el comparativo`
+          : ""
+      }); no se recortan filas en la exportación.`,
     ],
     secciones: [
       {
@@ -1455,7 +1469,9 @@ export function buildBalanceComprobacionPdf(
         columnas,
         filas: resultado.filas.map(fila),
         totales,
-        nota: resultado.notaCuentasResultado,
+        nota: comparar
+          ? `${resultado.notaCuentasResultado} Las cuentas con movimiento solo en ${comparar} aparecen con importes actuales en cero y suman en los totales de ese corte.`
+          : resultado.notaCuentasResultado,
       },
     ],
   };

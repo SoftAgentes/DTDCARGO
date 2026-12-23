@@ -38,6 +38,34 @@ vi.mock("@/lib/studio/reports/contables/queries", () => ({
     mocks.consulted.push({ fn: "comprobacion", filtros });
     return { ok: true };
   },
+  consultarCuentaReporte: async (_s: unknown, filtros: unknown) => {
+    mocks.consulted.push({ fn: "cuenta", filtros });
+    return {
+      cuenta: { id: "a1", code: "1.1.1", name: "Caja chica", type: "A", isPostable: true },
+      desde: null,
+      hasta: "2026-03-31",
+      movimientos: [
+        {
+          lineId: "l1",
+          entryId: "e1",
+          entryCode: "AS-1",
+          entryDate: "2026-03-10",
+          memo: null,
+          source: "manual",
+          lineMemo: null,
+          debit: 100,
+          credit: 0,
+          saldoCorrienteUsd: 100,
+          origenes: [],
+        },
+      ],
+      totalDebe: 100,
+      totalHaber: 0,
+      saldoNeto: 100,
+      saldoNatural: 100,
+      enlacesOrigenDisponibles: true,
+    };
+  },
 }));
 vi.mock("../estado-resultados/_components/EstadoResultadosView", () => ({
   EstadoResultadosView: () => <div>Vista estado de resultados</div>,
@@ -52,6 +80,7 @@ vi.mock("../balance-comprobacion/_components/BalanceComprobacionView", () => ({
 const { default: EstadoResultadosPage } = await import("../estado-resultados/page");
 const { default: BalanceGeneralPage } = await import("../balance-general/page");
 const { default: BalanceComprobacionPage } = await import("../balance-comprobacion/page");
+const { default: CuentaReportePage } = await import("../cuenta/[id]/page");
 
 type Page = (props: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -117,5 +146,57 @@ describe("SDD-0748 · acceso y validación de páginas de estados financieros", 
       },
     ]);
     expect(screen.getByText("Vista estado de resultados")).toBeInTheDocument();
+  });
+
+  it("en acceso directo a la cuenta vuelve al módulo y el asiento vuelve a la página de cuenta", async () => {
+    render(
+      await CuentaReportePage({
+        params: Promise.resolve({ id: "a1" }),
+        searchParams: Promise.resolve({ hasta: "2026-03-31" }),
+      }),
+    );
+    expect(mocks.requiredModules).toEqual(["reports"]);
+    expect(screen.getByRole("link", { name: "← Volver al reporte" })).toHaveAttribute(
+      "href",
+      "/studio/reportes?cat=mod&rep=estado-resultados",
+    );
+    const asiento = screen.getByRole("link", { name: "AS-1" });
+    const href = asiento.getAttribute("href") ?? "";
+    expect(href.startsWith("/studio/reportes/asiento/e1?volver=")).toBe(true);
+    expect(decodeURIComponent(href.slice(href.indexOf("volver=") + "volver=".length))).toBe(
+      "/studio/reportes/cuenta/a1?hasta=2026-03-31",
+    );
+  });
+
+  it("desde un reporte, «Volver al reporte» conserva el origen y el asiento regresa a la cuenta", async () => {
+    const origen = "/studio/reportes/balance-general?corte=2026-03-31&comparar=2026-02-28";
+    render(
+      await CuentaReportePage({
+        params: Promise.resolve({ id: "a1" }),
+        searchParams: Promise.resolve({ hasta: "2026-03-31", volver: origen }),
+      }),
+    );
+    expect(screen.getByRole("link", { name: "← Volver al reporte" })).toHaveAttribute(
+      "href",
+      origen,
+    );
+    const asiento = screen.getByRole("link", { name: "AS-1" });
+    const href = asiento.getAttribute("href") ?? "";
+    expect(decodeURIComponent(href.slice(href.indexOf("volver=") + "volver=".length))).toBe(
+      "/studio/reportes/cuenta/a1?hasta=2026-03-31",
+    );
+  });
+
+  it("ignora un volver externo o inválido y usa el fallback del módulo", async () => {
+    render(
+      await CuentaReportePage({
+        params: Promise.resolve({ id: "a1" }),
+        searchParams: Promise.resolve({ hasta: "2026-03-31", volver: "https://ejemplo.test/x" }),
+      }),
+    );
+    expect(screen.getByRole("link", { name: "← Volver al reporte" })).toHaveAttribute(
+      "href",
+      "/studio/reportes?cat=mod&rep=estado-resultados",
+    );
   });
 });

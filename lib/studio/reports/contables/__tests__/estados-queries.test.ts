@@ -20,6 +20,7 @@ type StubOptions = {
     table: string,
     cols: string,
   ) => { code?: string | null; message: string } | null;
+  onQuery?: (table: string, method: string, col: string, value: unknown) => void;
 };
 
 /**
@@ -49,6 +50,7 @@ function stub(tables: Record<string, Row[]>, options: StubOptions = {}): Supabas
           return chain;
         },
         in(col: string, vals: unknown[]) {
+          options.onQuery?.(table, "in", col, vals);
           const set = new Set(vals);
           rows = rows.filter((r) => set.has(r[col]));
           return chain;
@@ -426,6 +428,54 @@ describe("SDD-0748 · lector del mayor de la cuenta (drill-down)", () => {
     });
     await expect(consultarCuentaReporte(supabase, FILTROS_CUENTA)).rejects.toThrow(
       /facturas de origen \(invoices\) \[42501\]/,
+    );
+  });
+
+  it("acota la lectura por account_id y luego pide solo los asientos de esas líneas", async () => {
+    const tables = tablesConOrigenes();
+    const ajeno = asiento("e-ajeno", "2026-03-15", [
+      ["g61", 10, 0],
+      ["p21", 0, 10],
+    ]);
+    tables.journal_entries.push(ajeno.entry);
+    tables.journal_lines.push(...ajeno.lines);
+    const lecturas: { table: string; col: string; vals: unknown[] }[] = [];
+    const supabase = stub(tables, {
+      onQuery: (table, method, col, value) => {
+        if (method === "in" && (col === "account_id" || col === "id")) {
+          lecturas.push({ table, col, vals: value as unknown[] });
+        }
+      },
+    });
+
+    const r = await consultarCuentaReporte(supabase, FILTROS_CUENTA);
+    expect(r!.movimientos).toHaveLength(1);
+    expect(r!.movimientos[0].entryId).toBe("e-fact");
+
+    const lineasPorCuenta = lecturas.find(
+      (l) => l.table === "journal_lines" && l.col === "account_id",
+    );
+    expect(lineasPorCuenta?.vals).toEqual(["i45", "i451"]);
+
+    const asientosPorId = lecturas.filter(
+      (l) => l.table === "journal_entries" && l.col === "id",
+    );
+    expect(asientosPorId.length).toBeGreaterThan(0);
+    for (const lectura of asientosPorId) {
+      expect(lectura.vals).not.toContain("e-ajeno");
+      expect(lectura.vals).toContain("e-fact");
+    }
+  });
+
+  it("propaga con contexto un error de lectura de las líneas del mayor", async () => {
+    const supabase = stub(tablesConOrigenes(), {
+      failSelect: (table) =>
+        table === "journal_lines"
+          ? { code: "42501", message: "permission denied for table journal_lines" }
+          : null,
+    });
+    await expect(consultarCuentaReporte(supabase, FILTROS_CUENTA)).rejects.toThrow(
+      /Mayor de la cuenta · líneas \(journal_lines\) \[42501\]/,
     );
   });
 

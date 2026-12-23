@@ -1029,9 +1029,12 @@ async function leerOrigenDocumental(
 /**
  * Detalle de mayores de una cuenta para el drill-down de P&L y balance:
  * movimientos de asientos asentados y vivos hasta `hasta` (y desde `desde` si
- * se indica), con enlace al asiento y al documento origen. La cifra sale del
- * mayor con sesión/RLS; si una tabla de origen documental no existe en la
- * base, se degradan solo los enlaces (se avisa en pantalla), nunca los montos.
+ * se indica), con enlace al asiento y al documento origen. La lectura se acota
+ * por `account_id` en `journal_lines` (incluye subcuentas por código) y luego
+ * resuelve solo los asientos de esas líneas con estado y fechas en SQL. La
+ * cifra sale del mayor con sesión/RLS; si una tabla de origen documental no
+ * existe en la base, se degradan solo los enlaces (se avisa en pantalla), nunca
+ * los montos.
  */
 export async function consultarCuentaReporte(
   supabase: SupabaseClient,
@@ -1048,34 +1051,57 @@ export async function consultarCuentaReporte(
       .map((c) => c.id),
   );
 
-  const entries = await leerCompleto<Fila>("Mayor de la cuenta · asientos", (d, h) => {
-    let q = supabase
-      .from("journal_entries")
-      .select("id, entry_code, entry_date, memo, source, invoice_id, receipt_id, bill_id, supplier_payment_id, expense_id")
-      .eq("status", "asentado")
-      .is("deleted_at", null);
-    if (filtros.desde) q = q.gte("entry_date", filtros.desde);
-    q = q.lte("entry_date", filtros.hasta);
-    return q.order("id", { ascending: true }).range(d, h);
+  // Acota la lectura por `account_id`: primero se traen las líneas de la
+  // cuenta y sus subcuentas (en lotes paginados con `fetchAllByIds`) y luego
+  // solo los asientos de esas líneas, con estado asentado, no borrados y el
+  // rango de fechas en SQL. Así no se leen todos los asientos del rango para
+  // descartar después los de otras cuentas.
+  const idsCuentaLista = [...idsCuenta];
+  const lineasRespuesta = await fetchAllByIds<Fila>(idsCuentaLista, async (lote, d, h) => {
+    const respuesta = await supabase
+      .from("journal_lines")
+      .select("id, entry_id, account_id, debit, credit, line_memo")
+      .in("account_id", lote)
+      .order("id", { ascending: true })
+      .range(d, h);
+    if (respuesta.error) throw errorConCodigo(respuesta.error);
+    return respuesta;
+  }).catch((e: unknown) => {
+    throw contextoLectura("Mayor de la cuenta · líneas", "journal_lines", e);
   });
-
-  const entryIds = entries.map((e) => txt(e.id)).filter(Boolean);
-  let lineas: Fila[] = [];
-  if (entryIds.length > 0) {
-    const { rows, complete } = await fetchAllByIds<Fila>(entryIds, (lote, d, h) =>
-      supabase
-        .from("journal_lines")
-        .select("id, entry_id, account_id, debit, credit, line_memo")
-        .in("entry_id", lote)
-        .order("id", { ascending: true })
-        .range(d, h),
+  if (!lineasRespuesta.complete) {
+    throw new Error(
+      "Mayor de la cuenta · líneas: la lectura supera el tope; el detalle saldría incompleto.",
     );
-    if (!complete) {
+  }
+  const lineas = lineasRespuesta.rows.filter((l) => idsCuenta.has(txt(l.account_id)));
+  const entryIds = [
+    ...new Set(lineas.map((l) => txt(l.entry_id)).filter((id) => id.length > 0)),
+  ];
+
+  let entries: Fila[] = [];
+  if (entryIds.length > 0) {
+    const entriesRespuesta = await fetchAllByIds<Fila>(entryIds, async (lote, d, h) => {
+      let q = supabase
+        .from("journal_entries")
+        .select("id, entry_code, entry_date, memo, source, invoice_id, receipt_id, bill_id, supplier_payment_id, expense_id")
+        .in("id", lote)
+        .eq("status", "asentado")
+        .is("deleted_at", null);
+      if (filtros.desde) q = q.gte("entry_date", filtros.desde);
+      q = q.lte("entry_date", filtros.hasta);
+      const respuesta = await q.order("id", { ascending: true }).range(d, h);
+      if (respuesta.error) throw errorConCodigo(respuesta.error);
+      return respuesta;
+    }).catch((e: unknown) => {
+      throw contextoLectura("Mayor de la cuenta · asientos", "journal_entries", e);
+    });
+    if (!entriesRespuesta.complete) {
       throw new Error(
-        "Mayor de la cuenta · líneas: la lectura supera el tope; el detalle saldría incompleto.",
+        "Mayor de la cuenta · asientos: la lectura supera el tope; el detalle saldría incompleto.",
       );
     }
-    lineas = rows;
+    entries = entriesRespuesta.rows;
   }
 
   const entryPorId = new Map(entries.map((e) => [txt(e.id), e]));

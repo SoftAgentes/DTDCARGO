@@ -12,17 +12,21 @@ import type { FiltrosCuenta } from "@/lib/studio/reports/contables/estados";
 export function CuentaMovimientosView({
   detalle,
   filtros,
-  volver,
+  volverReporte,
+  volverAsiento,
 }: {
   detalle: ConsultaCuentaReporte;
   filtros: FiltrosCuenta;
-  volver: string;
+  /** URL del reporte de origen (o del módulo si no vino `volver` válido). */
+  volverReporte: string;
+  /** URL de esta página de cuenta con sus filtros, para el retorno del asiento. */
+  volverAsiento: string;
 }) {
   const f = filtros;
   const fmt = (usd: number | null | undefined) =>
     formatearMontoReporte(usd, f.moneda, f.tasa);
   const asientoHref = (entryId: string) =>
-    `/studio/reportes/asiento/${encodeURIComponent(entryId)}?volver=${encodeURIComponent(volver)}`;
+    `/studio/reportes/asiento/${encodeURIComponent(entryId)}?volver=${encodeURIComponent(volverAsiento)}`;
   const rangoTexto = f.desde
     ? `del ${f.desde} al ${f.hasta}`
     : `hasta el ${f.hasta}`;
@@ -30,7 +34,7 @@ export function CuentaMovimientosView({
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "var(--s-4)", maxWidth: 1280 }}>
       <div style={{ display: "flex", gap: "var(--s-2)", flexWrap: "wrap" }}>
-        <Link href={volver} className="studio-btn studio-btn-ghost studio-btn-sm">
+        <Link href={volverReporte} className="studio-btn studio-btn-ghost studio-btn-sm">
           ← Volver al reporte
         </Link>
         <Link

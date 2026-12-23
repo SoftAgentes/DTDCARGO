@@ -138,10 +138,16 @@ export function BalanceComprobacionView({
           <span>Saldo deudor: <strong style={{ color: "var(--ink)" }}>{fmt(resultado.totalDeudor)}</strong></span>
           <span>Saldo acreedor: <strong style={{ color: "var(--ink)" }}>{fmt(resultado.totalAcreedor)}</strong></span>
           <span>Diferencia Debe − Haber: <strong style={{ color: "var(--ink)" }}>{fmt(resultado.diferencia)}</strong></span>
-          <span>Cuentas con movimiento: <strong style={{ color: "var(--ink)" }}>{resultado.cantidadFilas}</strong></span>
+          <span>Cuentas con movimiento al corte: <strong style={{ color: "var(--ink)" }}>{resultado.cuentasCorteActual}</strong></span>
+          {comparar && resultado.cuentasSoloComparativo > 0 && (
+            <span>Solo en el corte comparativo: <strong style={{ color: "var(--ink)" }}>{resultado.cuentasSoloComparativo}</strong></span>
+          )}
+          <span>Filas en la tabla: <strong style={{ color: "var(--ink)" }}>{resultado.cantidadFilas}</strong></span>
         </div>
         <p style={{ margin: 0, color: "var(--ink-soft)", font: "500 12px/1.4 var(--f-sans)" }}>
-          Se muestran todas las cuentas con movimiento; no se recortan filas en pantalla ni
+          Se muestran todas las cuentas con movimiento al corte o al corte comparativo; las
+          que solo tienen movimiento en el comparativo aparecen con importes actuales en
+          cero y cuentan en los totales del comparativo. No se recortan filas en pantalla ni
           en las exportaciones.
         </p>
       </section>
@@ -161,9 +167,11 @@ export function BalanceComprobacionView({
         >
           <table className="studio-table" style={{ width: "100%", textAlign: "left" }}>
             <caption>
-              Importes en {f.moneda}. {resultado.cantidadFilas} cuenta(s) con movimiento
-              hasta el {resultado.corte}
-              {comparar ? `, comparadas contra el corte ${comparar}` : ""}.
+              Importes en {f.moneda}. {resultado.cantidadFilas} fila(s) en la tabla:{" "}
+              {resultado.cuentasCorteActual} cuenta(s) con movimiento al {resultado.corte}
+              {comparar
+                ? ` y ${resultado.cuentasSoloComparativo} cuenta(s) solo con movimiento al ${comparar}`
+                : ""}.
             </caption>
             <thead>
               <tr>

@@ -38,12 +38,13 @@ export default async function CuentaReportePage({
   const cuentaId = decodeURIComponent(id);
   const raw = await searchParams;
   const { filtros, errores } = parseFiltrosCuenta(raw, cuentaId, fechaCaracas());
-  const volver = volverSeguro(raw.volver) ?? "/studio/reportes?cat=mod&rep=estado-resultados";
+  const volverReporte =
+    volverSeguro(raw.volver) ?? "/studio/reportes?cat=mod&rep=estado-resultados";
 
   if (errores.length > 0) {
     return (
       <div style={{ display: "flex", flexDirection: "column", gap: "var(--s-3)", maxWidth: 900 }}>
-        <Link href={volver} className="studio-btn studio-btn-ghost studio-btn-sm" style={{ alignSelf: "flex-start" }}>
+        <Link href={volverReporte} className="studio-btn studio-btn-ghost studio-btn-sm" style={{ alignSelf: "flex-start" }}>
           ← Volver al reporte
         </Link>
         <h1 className="studio-display" style={{ margin: 0 }}>
@@ -61,7 +62,7 @@ export default async function CuentaReportePage({
   if (!detalle) {
     return (
       <div style={{ display: "flex", flexDirection: "column", gap: "var(--s-3)", maxWidth: 900 }}>
-        <Link href={volver} className="studio-btn studio-btn-ghost studio-btn-sm" style={{ alignSelf: "flex-start" }}>
+        <Link href={volverReporte} className="studio-btn studio-btn-ghost studio-btn-sm" style={{ alignSelf: "flex-start" }}>
           ← Volver al reporte
         </Link>
         <Aviso tono="atencion" titulo="Cuenta no disponible">
@@ -71,13 +72,16 @@ export default async function CuentaReportePage({
     );
   }
 
-  const volverActual = `/studio/reportes/cuenta/${encodeURIComponent(detalle.cuenta.id)}?${queryFiltrosCuenta(filtros)}`;
+  // El asiento debe volver a esta página de cuenta (con sus filtros), no
+  // saltársela; el botón «Volver al reporte» sí apunta al reporte de origen.
+  const volverAsiento = `/studio/reportes/cuenta/${encodeURIComponent(detalle.cuenta.id)}?${queryFiltrosCuenta(filtros)}`;
 
   return (
     <CuentaMovimientosView
       detalle={detalle}
       filtros={filtros}
-      volver={volverSeguro(raw.volver) ?? volverActual}
+      volverReporte={volverReporte}
+      volverAsiento={volverAsiento}
     />
   );
 }

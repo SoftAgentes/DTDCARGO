@@ -787,7 +787,12 @@ export type BalanceComprobacionReporte = {
   corte: string;
   comparar: string | null;
   filas: FilaComprobacionReporte[];
+  /** Filas de la tabla: corte actual + cuentas que solo tienen movimiento en el comparativo. */
   cantidadFilas: number;
+  /** Cuentas con movimiento en el corte actual. */
+  cuentasCorteActual: number;
+  /** Cuentas con movimiento solo en el corte comparativo (importes actuales en cero). */
+  cuentasSoloComparativo: number;
   totalDebe: number;
   totalHaber: number;
   totalDeudor: number;
@@ -856,6 +861,9 @@ export function calcularBalanceComprobacion(
   if (bcAnterior) {
     for (const f of bcAnterior.filas) {
       if (!actuales.has(f.accountId)) {
+        // Cuenta con movimiento solo en el corte comparativo: entra como fila
+        // con importes actuales en cero para que la comparación sea completa,
+        // cuente en `cantidadFilas` y suma igual en los totales anteriores.
         filasBase.push({
           ...f,
           debe: 0,
@@ -912,7 +920,9 @@ export function calcularBalanceComprobacion(
     corte: bc.corte,
     comparar: bcAnterior?.corte ?? null,
     filas,
-    cantidadFilas: bc.filas.length,
+    cantidadFilas: filas.length,
+    cuentasCorteActual: bc.filas.length,
+    cuentasSoloComparativo: filas.length - bc.filas.length,
     totalDebe: bc.totalDebe,
     totalHaber: bc.totalHaber,
     totalDeudor: bc.totalDeudor,
