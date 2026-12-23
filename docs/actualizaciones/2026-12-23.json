@@ -199,7 +199,7 @@
           "tipo": "nueva-funcionalidad",
           "modulo": "Finanzas",
           "enlace": "/studio/reportes?cat=mod&rep=flujo-caja",
-          "pr": null
+          "pr": "https://github.com/SoftAgentes/DTDCARGO/pull/949"
         }
       ]
     }

@@ -720,9 +720,7 @@ describe("archivos reales en docs/actualizaciones", () => {
     expect(cambio.tipo).toBe("nueva-funcionalidad");
     expect(cambio.modulo).toBe("Finanzas");
     expect(cambio.enlace).toBe("/studio/reportes?cat=mod&rep=flujo-caja");
-    expect(
-      cambio.pr === null || /^https:\/\/github\.com\/SoftAgentes\/DTDCARGO\/pull\/\d+$/.test(cambio.pr),
-    ).toBe(true);
+    expect(cambio.pr).toBe("https://github.com/SoftAgentes/DTDCARGO/pull/949");
     expect(cambio.descripcion.trim().length).toBeGreaterThan(0);
   });
 });
