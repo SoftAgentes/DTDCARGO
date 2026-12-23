@@ -58,7 +58,12 @@ describe("SDD-0743 · Documentos sin desborde", () => {
     renderHub();
     expect(screen.getByLabelText("Buscar documentos por nombre o tipo")).toBeInTheDocument();
     expect(screen.getByTitle(doc.name)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: `Ver versiones de ${doc.name}` })).toBeInTheDocument();
+    const historial = screen.getByRole("button", {
+      name: `Historial de versiones de ${doc.name}`,
+    });
+    expect(historial).toBeInTheDocument();
+    expect(historial).toHaveAccessibleName(/Historial/);
+    expect(historial).toHaveTextContent("Historial");
   });
 
   it("la tabla es una región desplazable por teclado con semántica de tabla", () => {

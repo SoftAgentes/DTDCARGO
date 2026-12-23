@@ -1236,7 +1236,7 @@ function ContainerDetail({
       <LiveTrackingCard snapshot={snapshot} consolidationId={c.id} />
 
       {/* Items consolidados */}
-      <TableShell>
+      <TableShell minWidth={detail.items.length === 0 ? null : 680}>
         <div
           style={{
             padding: "16px 20px 14px",
@@ -1254,9 +1254,10 @@ function ContainerDetail({
               textAlign: "left",
               font: "500 13px/1.5 var(--f-sans)",
               color: "var(--ink-soft)",
+              overflowWrap: "anywhere",
             }}
           >
-            Sin carga asignada todavía. Usa “+ Asignar carga”.
+            Sin carga asignada todavía. Usa "+ Asignar carga".
           </div>
         ) : (
           <>
@@ -1896,7 +1897,15 @@ function BookingsTab({
 // Primitivas locales de tabla
 // ════════════════════════════════════════════════════════════════
 
-function TableShell({ children }: { children: React.ReactNode }) {
+export function TableShell({
+  children,
+  minWidth = 920,
+}: {
+  children: React.ReactNode;
+  /** Ancho mínimo del contenido tabular; `null` = tarjeta que envuelve sin scroll. */
+  minWidth?: number | null;
+}) {
+  const scrollable = minWidth != null && minWidth > 0;
   return (
     <div
       style={{
@@ -1904,16 +1913,24 @@ function TableShell({ children }: { children: React.ReactNode }) {
         border: "1px solid var(--border)",
         borderRadius: "var(--r-lg)",
         overflow: "hidden",
+        minWidth: 0,
+        maxWidth: "100%",
       }}
     >
-      <div
-        className="nv-table-scroll"
-        role="region"
-        aria-label="Tabla de naviera"
-        tabIndex={0}
-      >
+      {scrollable ? (
+        <div
+          className="nv-table-scroll"
+          role="region"
+          aria-label="Tabla de naviera"
+          tabIndex={0}
+        >
+          <div className="nv-table-inner" style={{ minWidth }}>
+            {children}
+          </div>
+        </div>
+      ) : (
         <div className="nv-table-inner">{children}</div>
-      </div>
+      )}
     </div>
   );
 }

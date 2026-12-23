@@ -5,6 +5,16 @@
   gap: var(--s-3);
 }
 
+.qr-table-scroll {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+
+.qr-table-scroll:focus-visible {
+  outline: 2px solid var(--accion);
+  outline-offset: -2px;
+}
+
 @media (max-width: 767px) {
   .qr-kpis-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));

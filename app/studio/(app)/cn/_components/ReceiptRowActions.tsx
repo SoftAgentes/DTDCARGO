@@ -56,9 +56,20 @@ interface Props {
 
 type View = "menu" | "consolidate-form";
 type InitialMenuFocus = "first" | "last";
-type MenuPos = { top?: number; bottom?: number; right: number };
+type MenuPos = {
+  top?: number;
+  bottom?: number;
+  right: number;
+  width: number;
+  maxHeight: number;
+};
 
 const ESTIMATED_MENU_HEIGHT = 420;
+const ESTIMATED_FORM_HEIGHT = 260;
+const MENU_MARGIN = 8;
+const MENU_GAP = 4;
+const MENU_WIDTH = 220;
+const FORM_WIDTH = 280;
 
 function enabledMenuItems(menu: HTMLDivElement | null): HTMLElement[] {
   if (!menu) return [];
@@ -102,22 +113,54 @@ export function ReceiptRowActions({
 
   const isVerified = invoiceVerifiedAt != null;
 
-  const computeMenuPos = useCallback((nextView: View) => {
-    const rect = triggerRef.current?.getBoundingClientRect();
-    if (!rect) return;
-    const vw = window.innerWidth;
-    const vh = window.innerHeight;
-    const width = nextView === "menu" ? 220 : 280;
-    const height = nextView === "menu" ? ESTIMATED_MENU_HEIGHT : 260;
-    const right = Math.max(8, Math.min(vw - rect.right, vw - width - 8));
-    const spaceBelow = vh - rect.bottom;
-    const spaceAbove = rect.top;
-    if (spaceBelow < height && spaceAbove > spaceBelow) {
-      setMenuPos({ bottom: Math.max(8, vh - rect.top + 4), right });
-    } else {
-      setMenuPos({ top: Math.max(8, rect.bottom + 4), right });
-    }
-  }, []);
+  /**
+   * Coloca el panel dentro del viewport visible (también a zoom 200 % o con
+   * alturas cortas): ancho acotado, borde derecho con margen, lado arriba/abajo
+   * según el alto medido o estimado y `maxHeight` igual al espacio libre del
+   * lado elegido para que el scroll interno nunca saque el panel de pantalla.
+   */
+  const computeMenuPos = useCallback(
+    (nextView: View, measuredHeight?: number) => {
+      const rect = triggerRef.current?.getBoundingClientRect();
+      if (!rect) return;
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      if (!(vw > 0) || !(vh > 0)) return;
+      const naturalWidth = nextView === "menu" ? MENU_WIDTH : FORM_WIDTH;
+      const width = Math.max(0, Math.min(naturalWidth, vw - MENU_MARGIN * 2));
+      const right = Math.max(
+        MENU_MARGIN,
+        Math.min(vw - rect.right, vw - width - MENU_MARGIN),
+      );
+      const desiredHeight = Math.max(
+        0,
+        measuredHeight ??
+          (nextView === "menu" ? ESTIMATED_MENU_HEIGHT : ESTIMATED_FORM_HEIGHT),
+      );
+      const belowTop = Math.max(MENU_MARGIN, rect.bottom + MENU_GAP);
+      const spaceBelow = Math.max(0, vh - belowTop - MENU_MARGIN);
+      const spaceAbove = Math.max(0, rect.top - MENU_GAP - MENU_MARGIN);
+      const placeUp =
+        spaceBelow < desiredHeight &&
+        (spaceAbove >= desiredHeight || spaceAbove > spaceBelow);
+      if (placeUp) {
+        setMenuPos({
+          bottom: Math.max(MENU_MARGIN, vh - rect.top + MENU_GAP),
+          right,
+          width,
+          maxHeight: spaceAbove,
+        });
+      } else {
+        setMenuPos({
+          top: belowTop,
+          right,
+          width,
+          maxHeight: spaceBelow,
+        });
+      }
+    },
+    [],
+  );
 
   const closeMenu = useCallback((restoreFocus = false) => {
     setOpen(false);
@@ -133,6 +176,10 @@ export function ReceiptRowActions({
   useEffect(() => {
     if (!open) return;
     computeMenuPos(view);
+    // Si el contenido real no cabe en el alto estimado, se recoloca con su
+    // altura medida (leída del DOM ya montado) sin crear un ciclo de efectos.
+    const measured = menuRef.current?.scrollHeight ?? 0;
+    if (measured > 0) computeMenuPos(view, measured);
     if (view === "menu" && initialMenuFocusRef.current) {
       const items = enabledMenuItems(menuRef.current);
       const nextIndex =
@@ -152,7 +199,19 @@ export function ReceiptRowActions({
       if (e.key === "Escape") closeMenu();
     };
     const onResize = () => computeMenuPos(view);
-    const onScroll = () => closeMenu();
+    const onScroll = (e: Event) => {
+      // El scroll del propio panel (contenido largo o formulario) no lo cierra;
+      // cualquier scroll de la página o de su contenedor sí lo cierra.
+      const target = e.target;
+      if (
+        target instanceof Node &&
+        menuRef.current &&
+        menuRef.current.contains(target)
+      ) {
+        return;
+      }
+      closeMenu();
+    };
     document.addEventListener("mousedown", onDocClick);
     document.addEventListener("keydown", onEsc);
     window.addEventListener("resize", onResize);
@@ -341,10 +400,13 @@ export function ReceiptRowActions({
             top: menuPos.top,
             bottom: menuPos.bottom,
             right: menuPos.right,
-            minWidth: view === "menu" ? 220 : 280,
+            width: menuPos.width,
+            minWidth: 0,
             maxWidth: "calc(100vw - 16px)",
-            maxHeight: "calc(100vh - 16px)",
+            maxHeight: menuPos.maxHeight,
             overflowY: "auto",
+            overscrollBehavior: "contain",
+            boxSizing: "border-box",
             background: "var(--bg-surface)",
             border: "1px solid var(--border-strong)",
             borderRadius: "var(--r-md)",

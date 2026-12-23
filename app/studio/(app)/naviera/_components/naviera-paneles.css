@@ -15,6 +15,8 @@
 .nv-table-scroll {
   overflow-x: auto;
   overscroll-behavior-x: contain;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .nv-table-scroll:focus-visible {
@@ -23,7 +25,8 @@
 }
 
 .nv-table-inner {
-  min-width: 920px;
+  min-width: 0;
+  max-width: 100%;
 }
 
 @media (max-width: 900px) {

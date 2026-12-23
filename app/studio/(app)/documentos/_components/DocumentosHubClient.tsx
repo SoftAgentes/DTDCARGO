@@ -554,7 +554,7 @@ export function DocumentosHubClient({
                       className="studio-btn studio-btn-ghost studio-btn-xs"
                       onClick={() => setHistoryFor(d)}
                       title="Versiones de este documento"
-                      aria-label={`Ver versiones de ${d.name}`}
+                      aria-label={`Historial de versiones de ${d.name}`}
                     >
                       Historial
                     </button>

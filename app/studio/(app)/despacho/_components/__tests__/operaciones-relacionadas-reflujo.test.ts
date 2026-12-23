@@ -24,13 +24,14 @@ describe("SDD-0743 · rutas operativas relacionadas", () => {
     expect(fuente("app/studio/(app)/despacho/dashboard/_components/DispatchDashboardClient.tsx")).toContain('className="desp-dashboard-grid"');
   });
 
-  it("Cola QR usa KPIs adaptables y una región desplazable accesible", () => {
+  it("Cola QR usa KPIs adaptables y una región desplazable accesible con foco visible", () => {
     const css = fuente("app/studio/(app)/cola-qr/_components/cola-qr-paneles.css");
     expect(css).toMatch(/@media \(max-width: 767px\)[\s\S]*repeat\(2, minmax\(0, 1fr\)\)/);
+    expect(css).toMatch(/\.qr-table-scroll:focus-visible\s*\{[^}]*outline:\s*2px solid var\(--accion\)/);
     expect(fuente("app/studio/(app)/cola-qr/_components/QrQueueKpis.tsx")).toContain('className="qr-kpis-grid"');
     const tabla = fuente("app/studio/(app)/cola-qr/_components/QrQueueTable.tsx");
     expect(tabla).toContain('aria-label="Órdenes de impresión QR"');
-    expect(tabla).toContain("overscrollBehaviorX: \"contain\"");
+    expect(tabla).toContain('className="qr-table-scroll"');
   });
 
   it("Inventario apila KPIs y tarjetas, y la tabla de stock scrollea sola", () => {
@@ -72,9 +73,17 @@ describe("SDD-0743 · rutas operativas relacionadas", () => {
     const css = fuente("app/studio/(app)/naviera/_components/naviera-paneles.css");
     expect(css).toMatch(/@media \(max-width: 900px\)[\s\S]*\.nv-split-grid[\s\S]*minmax\(0, 1fr\)/);
     expect(css).toMatch(/\.nv-table-scroll\s*\{[^}]*overflow-x:\s*auto/);
+    expect(css).toMatch(/\.nv-table-scroll\s*\{[^}]*max-width:\s*100%/);
+    expect(css).toMatch(/\.nv-table-scroll\s*\{[^}]*min-width:\s*0/);
+    // El estado vacío y el pie ya no heredan un min-width fijo de 920 px.
+    expect(css).not.toMatch(/\.nv-table-inner\s*\{[^}]*min-width:\s*920px/);
     const f = fuente("app/studio/(app)/naviera/_components/NavieraClient.tsx");
     expect(f).toContain('className="nv-split-grid"');
     expect(f).toContain('className="nv-table-scroll"');
     expect(f).toContain('className="nv-metrics-grid"');
+    expect(f).toContain(
+      "<TableShell minWidth={detail.items.length === 0 ? null : 680}>",
+    );
+    expect(f).toContain("const scrollable = minWidth != null && minWidth > 0;");
   });
 });
