@@ -27,8 +27,9 @@ export function AjustesLinea({ filas, indice, moneda, carga, bloqueado, cambiar 
   const descuento = cierre && cierre.tipo !== "subtotal" ? descuentoDeGrupo(bruto, cierre) : 0;
   const medida = cantidadPorCarga(linea.unit, linea.shipmentCode, carga);
   const tramo = linea.tarifaVolumen?.tramos.length ? tramoAplicado(linea.tarifaVolumen, Number(linea.qty)) : null;
-  // SDD-0726 · con ajuste se anuncia el precio manual, no la tarifa como si estuviera activa.
-  const etiquetaTarifa = linea.itemId && linea.precioManual
+  // SDD-0726 / SDD-0740 · con ajuste se anuncia el precio manual, no la tarifa como
+  // si estuviera activa; se ve también en líneas libres y cuando la línea cierra un grupo.
+  const etiquetaTarifa = linea.precioManual
     ? "Precio ajustado"
     : tramo
       ? `${tramo.desde ? `Desde ${fmtNumero(tramo.desde, { max: 4 })} m³` : "Tarifa base"} · ${formato(tramo.precio)}/m³`
@@ -36,7 +37,7 @@ export function AjustesLinea({ filas, indice, moneda, carga, bloqueado, cambiar 
   const control = "studio-btn studio-btn-ghost studio-btn-xs";
   return (
     <div style={{ gridColumn: "1 / -1", display: "grid", gap: "var(--s-2)", font: "600 var(--t-caption)/1.4 var(--f-sans)" }}>
-      {(!cierre || linea.carga || tramo || inicio !== indice || (medida != null && medida !== Number(linea.qty))) && (
+      {(!cierre || linea.carga || linea.precioManual || tramo || inicio !== indice || (medida != null && medida !== Number(linea.qty))) && (
       <div style={{ display: "flex", alignItems: "center", gap: "var(--s-2)", flexWrap: "wrap" }}>
         {linea.carga && <span style={{ color: "var(--ink-soft)" }}>{linea.carga}</span>}
         {etiquetaTarifa && <span aria-live="polite" style={{ color: "var(--accion-text)", fontWeight: 700 }}>

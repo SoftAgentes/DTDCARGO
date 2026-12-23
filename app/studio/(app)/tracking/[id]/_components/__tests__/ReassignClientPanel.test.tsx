@@ -54,7 +54,12 @@ vi.mock("@/app/studio/_components/ui/ClientCombobox", () => ({
 
 const { ReassignClientPanel } = await import("../ReassignClientPanel");
 
-const PROPS = { shipmentId: "shp-1", shipmentCode: "S-2026-0064", currentMarkbox: "DTD-0000" };
+const PROPS = {
+  shipmentId: "shp-1",
+  shipmentCode: "S-2026-0064",
+  currentMarkbox: "DTD-0000",
+  puedeCrearCliente: true,
+};
 const resultado = (outcome: string, extra: Record<string, unknown> = {}) => ({
   ok: true,
   resultado: {
@@ -450,6 +455,16 @@ describe("AsignarClienteDialog: crear cliente nuevo (SDD-0725)", () => {
     expect((dialogo.querySelector("#reasignar-cliente") as HTMLInputElement).value).toBe("Alejandro Pérez");
   });
 
+  it("sin permiso de Clientes no muestra «+ Crear cliente nuevo»", async () => {
+    const user = userEvent.setup();
+    render(<ReassignClientPanel {...PROPS} sinCliente puedeCrearCliente={false} />);
+    await user.click(screen.getByRole("button", { name: "Asignar cliente" }));
+    const dialogo = screen.getByRole("dialog", { name: "Asignar cliente" });
+    expect(within(dialogo).queryByRole("button", { name: "+ Crear cliente nuevo" })).toBeNull();
+    expect(within(dialogo).getByLabelText("Cliente nuevo")).toBeInTheDocument();
+    expect(mocks.crear).not.toHaveBeenCalled();
+  });
+
   it("un doble clic crea una sola vez y la ventana no se cierra mientras crea", async () => {
     let soltar: (v: unknown) => void = () => {};
     mocks.crear.mockReturnValue(new Promise((r) => { soltar = r; }));
@@ -460,6 +475,7 @@ describe("AsignarClienteDialog: crear cliente nuevo (SDD-0725)", () => {
       <AsignarClienteDialog
         cola={[{ id: "shp-1", code: "S-1" }, { id: "shp-2", code: "S-2" }]}
         sinCliente
+        puedeCrearCliente
         onClose={onClose}
       />,
     );

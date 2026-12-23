@@ -59,11 +59,12 @@ import {
 } from "@/lib/studio/reports/builder-types";
 import { VolumeBars, Donut, Progress, HeaderRow, gradoDeTinta, type DonutSlice } from "./charts";
 import { BuilderView } from "./BuilderView";
+import { ModuloReportesView } from "./ModuloReportesView";
 import { fmtUsd, fmtUsdCompact } from "@/lib/money";
 import { kpiSubSinTasa } from "@/app/studio/_components/KpiSubSinTasa";
 import { IngresoDelPeriodoCard } from "@/app/studio/(app)/contabilidad/_components/IngresoDelPeriodoCard";
 
-type Category = "op" | "com" | "con" | "build" | "mix";
+type Category = "op" | "com" | "con" | "build" | "mix" | "mod";
 
 // Tabs nivel-2 por categoría (value = ?rep=). Exportado para que la prueba
 // de la SDD-0557 fije el rótulo sin montar el cliente; nadie más lo importa.
@@ -95,6 +96,11 @@ export const TABS_BY_CATEGORY: Record<Category, { value: string; label: string }
     { value: "margin-client", label: "Margen por cliente" },
     { value: "cost-cbm", label: "Costo por CBM" },
   ],
+  // SDD-0736: módulo Reportes Fase 1 (páginas propias con filtros y drill-down).
+  mod: [
+    { value: "pl-contenedor", label: "P&L por contenedor" },
+    { value: "aging", label: "Aging CxC/CxP detallado" },
+  ],
 };
 
 // Categorías nivel-1. op/com/con/build/mix operables (Slices A+B+C); todo activo.
@@ -109,6 +115,7 @@ const CATEGORIES: {
   { id: "con", label: "Contables & financieros", count: 4, slice: null },
   { id: "build", label: "Constructor", count: 2, slice: null },
   { id: "mix", label: "Combinados", count: 3, slice: null },
+  { id: "mod", label: "Módulo Reportes", count: 2, slice: null },
 ];
 
 const fmtNum = (n: number) => fmtNumero(n, { max: 0 });
@@ -300,7 +307,7 @@ export function ReportesClient({
 
         {/* Export CSV de la vista activa + selector de período */}
         <div style={{ display: "flex", alignItems: "flex-end", gap: 12, flexWrap: "wrap" }}>
-          {category !== "build" && (
+          {category !== "build" && category !== "mod" && (
             <ActionButton
               variant="ghost"
               size="sm"
@@ -510,6 +517,9 @@ export function ReportesClient({
       {category === "mix" && combined && (
         <CombinedView combined={combined} rep={activeRep} />
       )}
+
+      {/* Módulo Reportes Fase 1 (SDD-0736): páginas propias con filtros y drill-down. */}
+      {category === "mod" && <ModuloReportesView rep={activeRep} />}
     </div>
   );
 }

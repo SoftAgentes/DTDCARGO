@@ -168,6 +168,7 @@ export function EmbarquesClient({
   cajasPorEnvio,
   pestanaInicial = PESTANA_POR_DEFECTO,
   asignarCliente = false,
+  puedeCrearCliente = false,
 }: {
   shipments: ShipmentListRow[];
   /**
@@ -215,6 +216,11 @@ export function EmbarquesClient({
    * Si no, la fila sigue llevando al panel «Cliente del embarque».
    */
   asignarCliente?: boolean;
+  /**
+   * SDD-0740 · quien mira tiene permiso de edición de Clientes: la ventana de
+   * asignación ofrece «+ Crear cliente nuevo». La server action repite el candado.
+   */
+  puedeCrearCliente?: boolean;
 }) {
   const [seleccion, setSeleccion] = useState<Set<string>>(() => new Set());
   // SDD-0560: el embarque cuyo asistente de borrado está abierto.
@@ -847,7 +853,7 @@ export function EmbarquesClient({
       )}
 
       {colaAsignar && (
-        <AsignarClienteDialog cola={colaAsignar} sinCliente onClose={() => setColaAsignar(null)} />
+        <AsignarClienteDialog cola={colaAsignar} sinCliente puedeCrearCliente={puedeCrearCliente} onClose={() => setColaAsignar(null)} />
       )}
 
       {seleccionable && (elegidos.length > 0 || consultados.length > 0) && (

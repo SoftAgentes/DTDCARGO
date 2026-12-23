@@ -140,4 +140,14 @@ describe("leerCatalogo · SDD-0727", () => {
     if (r.ok) expect(r.dato.map((i) => i.id)).toEqual([ACTIVO]);
     expect(doble.llamadas.or[0]).not.toContain("mal-id");
   });
+
+  it("SDD-0740: si incluirIds no es un array, lee el catálogo sin lanzar", async () => {
+    for (const malformado of [null, "activo", { 0: ACTIVO }, 42]) {
+      const doble = dobleSupabase(FILAS);
+      m.db = doble.db;
+      const r = await leerCatalogo("USD", malformado as unknown as string[]);
+      expect(r.ok, String(malformado)).toBe(true);
+      expect(doble.llamadas.or, String(malformado)).toEqual([]);
+    }
+  });
 });

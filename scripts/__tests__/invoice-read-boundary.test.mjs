@@ -208,6 +208,18 @@ const BASELINE = {
   // Columnas avisadas a la sesión «Contabilidad» el 2026-10-20 (pedido del Director).
   "lib/studio/rate-snapshots/sin-facturar.ts": 1,
   "lib/studio/renditions/queries.ts": 3,
+  // SDD-0736: +1 archivo y +2 lecturas. `leerFacturas` (P&L por contenedor y
+  // Aging CxC/CxP) lee columnas de identidad, montos y fechas de facturas vivas
+  // (`deleted_at is null`), y `resolverOrigenesAsiento` lee solo `invoice_code`
+  // de la factura enlazada al asiento para el drill-down. Revisión del contrato:
+  //   · candado: todas las páginas y rutas PDF de Reportes contables exigen
+  //     `requireModuleView("reports")` (accounting + admin) y
+  //     `denegacionLecturaReportesContables` antes de consultar;
+  //   · tenant: cliente de SESIÓN bajo `invoices_accounting_select` (0414;
+  //     accounting/admin del propio tenant); nunca el admin client;
+  //   · uso: solo lectura; el P&L/aging agrega y muestra documentos del propio
+  //     tenant y el detalle de asiento muestra el código de la factura origen.
+  "lib/studio/reports/contables/queries.ts": 2,
   "lib/studio/reports/queries.ts": 4,
   // SDD-0576: cliente ADMIN ya recibido por el motor Warehouse, detrás de sus
   // gates y de RPC outcome=invoiced con UUID válido. Solo si issued_at está
@@ -305,7 +317,9 @@ describe("SDD-0357 · frontera de lectura de facturas", () => {
     // SDD-0720: 26 → 27. Entra el lector de la API de solo lectura.
     // SDD-0734: 27 → 28. Entra `lib/portal/precio-estimado.ts` (factura emitida
     // del principal para mostrar el monto real y ocultar el estimado).
-    expect(Object.keys(actual)).toHaveLength(28);
+    // SDD-0736: 28 → 29. Entra `lib/studio/reports/contables/queries.ts`
+    // (P&L por contenedor y Aging CxC/CxP con drill-down, SDD-0736).
+    expect(Object.keys(actual)).toHaveLength(29);
     // El total va aparte del mapa a propósito: si alguien «arregla» el mapa
     // moviendo una llamada de un archivo a otro, el mapa vuelve a cuadrar y
     // este número no.
@@ -330,7 +344,8 @@ describe("SDD-0357 · frontera de lectura de facturas", () => {
     // SDD-0720: 54 → 56, las dos lecturas de la API de solo lectura.
     // SDD-0731: 56 → 57, la guarda del motor legado frente a pre-órdenes del contenedor.
     // SDD-0734: 57 → 58, detección de factura emitida en el Portal (precio estimado).
-    expect(Object.values(actual).reduce((sum, count) => sum + count, 0)).toBe(58);
+    // SDD-0736: 58 → 60, las dos lecturas de Reportes contables (P&L/aging y código de factura del asiento).
+    expect(Object.values(actual).reduce((sum, count) => sum + count, 0)).toBe(60);
   }, 60_000);
 
   it("reconoce llamadas literales y no confunde ejemplos o comentarios con código", () => {

@@ -52,4 +52,31 @@ describe("tarifa única por volumen de la línea", () => {
     expect(await validarItemsVenta(db, "empresa", "USD", [ajustada])).toBeNull();
     expect(await validarItemsVenta(db, "empresa", "USD", [{ ...ajustada, precioManual: false }])).toBeTruthy();
   });
+
+  it("SDD-0740 · con precioManual exige precio positivo, finito y con máximo dos decimales", async () => {
+    const consulta = { select: vi.fn().mockReturnThis(), eq: vi.fn().mockReturnThis(),
+      in: vi.fn().mockResolvedValue({ data: [{ ...item, id }] }) };
+    const db = { from: () => consulta } as unknown as SupabaseClient;
+    const [base] = draftToLines([{ desc: "Flete", qty: "3", unitPrice: "42", itemId: id, unit: "m³",
+      tarifaVolumen: tarifa, precioManual: true }]);
+    for (const unitPrice of [-1, 0, NaN, Infinity, -Infinity, 1.234, 0.001, 42.555]) {
+      expect(
+        await validarItemsVenta(db, "empresa", "USD", [{ ...base, unitPrice }]),
+        String(unitPrice),
+      ).toBeTruthy();
+    }
+    expect(await validarItemsVenta(db, "empresa", "USD", [{ ...base, unitPrice: 42.55 }])).toBeNull();
+    // La línea libre también lleva precioManual y se valida aunque no haya catálogo.
+    expect(await validarItemsVenta(db, "empresa", "USD", [
+      { desc: "Libre", qty: 1, unitPrice: 0, precioManual: true },
+    ])).toBeTruthy();
+    expect(await validarItemsVenta(db, "empresa", "USD", [
+      { desc: "Libre", qty: 1, unitPrice: 12.34, precioManual: true },
+    ])).toBeNull();
+    expect(calcInvoiceTotals({
+      lines: [{ qty: 3, unitPrice: 42.55 }, { qty: 1, unitPrice: 12.34 }],
+      ivaRate: 16,
+      ivaOn: true,
+    })).toEqual({ base: 139.99, iva: 22.4, total: 162.39 });
+  });
 });

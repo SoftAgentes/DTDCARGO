@@ -16,7 +16,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { fetchAllByIds, fetchAllPaged } from "@/lib/db/paginate";
 import { listTrackingSnapshots } from "@/lib/studio/naviera-tracking/snapshot-queries";
 import type { ContainerStatus } from "@/lib/studio/naviera/types";
-import type { ShipmentStatus } from "@/lib/studio/shipment-types";
+import type { ShipmentService, ShipmentStatus } from "@/lib/studio/shipment-types";
 import {
   DIAS_EN_DESTINO_SIN_ENLACE,
   patronIlike,
@@ -28,11 +28,11 @@ import {
 } from "./tracking-contenedores";
 
 const CONTENEDOR_COLUMNS =
-  "id, ref, booking_id, sailing_id, container_type, container_no, status, updated_at";
+  "id, ref, booking_id, sailing_id, container_type, container_no, status, updated_at, notes";
 const ITEM_COLUMNS =
   "id, consolidation_id, shipment_id, client_markbox, client_name, cbm, weight_kg, pieces, created_at";
 const ITINERARIO_COLUMNS = "id, vessel, pol, pod, etd, eta";
-const ENVIO_COLUMNS = "id, code, status, destination";
+const ENVIO_COLUMNS = "id, code, status, destination, shipment_service";
 
 const ESTADOS_ABIERTOS: readonly ContainerStatus[] = ["consolidando", "cerrado", "zarpado"];
 
@@ -63,6 +63,7 @@ function aContenedor(r: Fila): ContenedorLeido {
     container_no: texto(r.container_no),
     status: (r.status as ContainerStatus) ?? "consolidando",
     updated_at: String(r.updated_at),
+    notes: texto(r.notes),
   };
 }
 
@@ -268,6 +269,7 @@ export async function leerEnviosPorIds(
       code: String(r.code),
       status: r.status as ShipmentStatus,
       destination: texto(r.destination),
+      service: r.shipment_service as ShipmentService,
     });
   }
   return mapa;
@@ -315,7 +317,7 @@ export async function buscarEnTracking(
   }
 
   const directos = new Map<string, ContenedorLeido>();
-  for (const columna of ["ref", "container_no"]) {
+  for (const columna of ["ref", "container_no", "notes"]) {
     const { data, error } = await supabase
       .from("consolidations")
       .select(CONTENEDOR_COLUMNS)

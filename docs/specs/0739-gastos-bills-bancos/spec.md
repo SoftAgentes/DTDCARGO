@@ -75,7 +75,8 @@ elige el tercero (cliente o proveedor) y, si es proveedor, su liquidación:
 9. Migración `0604_gastos_bills_bancos_0739.sql` versionada, **no aplicada**
    (requiere OK nominal nuevo de Sam). El código degrada si la migración aún
    no está aplicada.
-10. Entrada diaria `2026.12.22.2` en `docs/actualizaciones/2026-12-22.json`.
+10. Entrada diaria `2026.12.22.5` en `docs/actualizaciones/2026-12-22.json`
+    (después de integrar `origin/main` con .1 #933, .2 #936, .3 #934 y .4 #937).
 
 ## Fuera de alcance (Fase 1)
 

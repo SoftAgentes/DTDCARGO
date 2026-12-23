@@ -28,6 +28,64 @@
       "fecha": "2026-12-22",
       "cambios": [
         {
+          "titulo": "Rótulo del contenedor en Tracking",
+          "descripcion": "En Tracking el contenedor ahora muestra el mismo rótulo que en Embarques (por ejemplo FCL 65 o DDP 64) en la tarjeta, el mapa y el detalle.",
+          "tipo": "mejora",
+          "modulo": "Tracking",
+          "enlace": "/studio/tracking",
+          "pr": "https://github.com/SoftAgentes/DTDCARGO/pull/936"
+        }
+      ]
+    },
+    {
+      "version": "2026.12.22.3",
+      "fecha": "2026-12-22",
+      "cambios": [
+        {
+          "titulo": "Módulo Reportes Fase 1: P&L por contenedor y Aging CxC/CxP",
+          "descripcion": "Nueva categoría Módulo Reportes con P&L por contenedor (ingresos sin IVA, costos sin doble conteo y gasto externo mensual aparte) y Aging CxC/CxP por tramos con drill-down a documento, asiento y origen, filtros por período, cliente, contenedor y moneda, y exportación CSV/PDF.",
+          "tipo": "nueva-funcionalidad",
+          "modulo": "Reportes",
+          "enlace": "/studio/reportes?cat=mod",
+          "pr": "https://github.com/SoftAgentes/DTDCARGO/pull/934"
+        }
+      ]
+    },
+    {
+      "version": "2026.12.22.4",
+      "fecha": "2026-12-22",
+      "cambios": [
+        {
+          "titulo": "Precio ajustado siempre visible",
+          "descripcion": "La etiqueta «Precio ajustado» sigue visible en las líneas con precio manual, incluso en líneas libres y cuando la línea cierra un grupo.",
+          "tipo": "correccion",
+          "modulo": "Facturación",
+          "enlace": "/studio/facturacion",
+          "pr": "https://github.com/SoftAgentes/DTDCARGO/pull/937"
+        },
+        {
+          "titulo": "Validación del precio manual al guardar",
+          "descripcion": "El servidor exige que el precio ajustado sea mayor que cero y tenga hasta dos decimales; los precios inválidos no se guardan.",
+          "tipo": "correccion",
+          "modulo": "Facturación",
+          "enlace": "/studio/facturacion",
+          "pr": "https://github.com/SoftAgentes/DTDCARGO/pull/937"
+        },
+        {
+          "titulo": "Alta de cliente según permiso de Clientes",
+          "descripcion": "El botón «+ Crear cliente nuevo» en Asignar cliente sólo aparece si tu rol tiene permiso de Clientes.",
+          "tipo": "correccion",
+          "modulo": "Tracking",
+          "enlace": "/studio/tracking",
+          "pr": "https://github.com/SoftAgentes/DTDCARGO/pull/937"
+        }
+      ]
+    },
+    {
+      "version": "2026.12.22.5",
+      "fecha": "2026-12-22",
+      "cambios": [
+        {
           "titulo": "Gastos con CxP y cuentas de salida",
           "descripcion": "Al cargar un gasto ahora eliges cliente o proveedor, la cuenta de salida (banco, caja o tarjeta) y si es pagado, a crédito con CxP propia o vinculado a una CxP abierta. Un costo queda en un solo documento contable: el gasto pagado asienta contra banco/caja/tarjeta y la CxP asienta su causación sin duplicar.",
           "tipo": "nueva-funcionalidad",

@@ -5,10 +5,10 @@
 - Worktree: `C:\Users\hailu\Desktop\Developer\DTD-worktrees\gastos-bills-bancos-0739`
 - Rama: `codex/gastos-bills-bancos-0739` (desde `origin/main` b86d05fd2)
 - SDD: `docs/specs/0739-gastos-bills-bancos/spec.md`
-- Versión diaria de esta tarea: `2026.12.22.2` en `docs/actualizaciones/2026-12-22.json`
+- Versión diaria de esta tarea: `2026.12.22.5` en `docs/actualizaciones/2026-12-22.json` (conserva .1 #933, .2 #936, .3 #934 y .4 #937)
 - Migración: `supabase/migrations/0604_gastos_bills_bancos_0739.sql` (**NO aplicada**; requiere OK nominal nuevo de Sam)
 - PR: https://github.com/SoftAgentes/DTDCARGO/pull/938 (base main, sin fusionar)
-- Commits: `f40bb64b9` feat(studio): SDD-0739 gastos con CxP y bancos; merge de `origin/main` 8c3970d5d; `ce2f1b4e7` docs(studio): SDD-0739 registrar PR 938 y validación; merge de `origin/main` actualizado `251a4f7f6` (incluye #935 `b0d988eb9`); `2046b6547` fix(studio): SDD-0739 corrige hallazgos de revisión; `eb96926c5` docs(studio): SDD-0739 registrar correcciones en handoff; nueva ronda de re-revisión (punto 5) empujada en la rama
+- Commits: `f40bb64b9` feat(studio): SDD-0739 gastos con CxP y bancos; merge de `origin/main` 8c3970d5d; `ce2f1b4e7` docs(studio): SDD-0739 registrar PR 938 y validación; merge de `origin/main` actualizado `251a4f7f6` (incluye #935 `b0d988eb9`); `2046b6547` fix(studio): SDD-0739 corrige hallazgos de revisión; `eb96926c5` docs(studio): SDD-0739 registrar correcciones en handoff; `9dd174f59` fix(studio): SDD-0739 exclusividad cliente-proveedor y cliente al editar; integración de `origin/main` `1eed884c2` (#937) con versión diaria `2026.12.22.5` (commit de cierre en la rama)
 
 ## Objetivo original
 
@@ -45,7 +45,7 @@ de clientes/proveedores y migración versionada sin aplicar.
   (sin saldos) y oculta en modos con CxP; `page.tsx` carga cuentas/rol sin
   exponer saldos.
 - Documentación: spec 0739, `docs/specs/README.md` regenerado, handoff y
-  entrada diaria `2026.12.22.2`.
+  entrada diaria `2026.12.22.5`.
 
 ## Correcciones de la revisión independiente
 
@@ -77,6 +77,17 @@ la 0604:
 También se incorporó `origin/main` actualizado con la PR #935
 (`b0d988eb9aea71bf598c286851aa9c23169d819c`) mediante merge, sin descartar
 cambios de otras PR.
+
+## Integración de origin/main y versionado diario
+
+Se integró `origin/main` `1eed884c20e85103a6ac82ff15c58e6ce9f223fe` (#937) con
+merge sin cambios funcionales de 0739. Conflictos reales resueltos: entrada
+diaria `docs/actualizaciones/2026-12-22.json` y prueba
+`lib/studio/actualizaciones/__tests__/actualizaciones.test.ts`. Se conservaron
+.1 (#933), .2 (#936), .3 (#934) y .4 (#937); la entrada de SDD-0739/#938 se
+movió a `2026.12.22.5`. Se actualizaron las pruebas de menú y sección con
+localizadores fuertes por fila para la nueva versión, y se regeneró
+`docs/specs/README.md` con `pnpm docs:index`.
 
 ## Segunda re-revisión (punto 5)
 
