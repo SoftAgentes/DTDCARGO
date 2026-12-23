@@ -72,9 +72,10 @@ elige el tercero (cliente o proveedor) y, si es proveedor, su liquidación:
    panel de 2 columnas Clientes | Proveedores, badge de tipo a la derecha,
    teclado/ARIA y selección excluyente. Al elegir proveedor se habilita el
    bloque de liquidación con las tres opciones según rol.
-9. Migración `0604_gastos_bills_bancos_0739.sql` versionada, **no aplicada**
-   (requiere OK nominal nuevo de Sam). El código degrada si la migración aún
-   no está aplicada.
+9. Migración `0604_gastos_bills_bancos_0739.sql` versionada y **aplicada en
+   producción** el 2026-12-23T01:24:13Z con OK nominal de Sam; sellada en el
+   candado y retirada de `pendingBelowCutoff`. El código conserva la
+   degradación para entornos donde la migración aún no está aplicada.
 10. Entrada diaria `2026.12.22.5` en `docs/actualizaciones/2026-12-22.json`
     (después de integrar `origin/main` con .1 #933, .2 #936, .3 #934 y .4 #937).
 
@@ -98,7 +99,28 @@ Los conflictos de `docs/actualizaciones/2026-12-22.json` y
 sin tocar la comportamiento funcional de Gastos; `docs/specs/README.md` se
 regeneró (721 specs) y `supabase/pending-migration-symbol-declarations.json` se
 actualizó con los sitios nuevos que trajo Reportes para los símbolos pendientes
-de 0604. La 0604 sigue pendiente y sin aplicar.
+de 0604.
+
+## Aplicación a producción (2026-12-23)
+
+La migración `0604_gastos_bills_bancos_0739.sql` se aplicó en producción
+(servidor propio `dtd-cargo`, VPS Contabo) con el runbook
+`docs/runbooks/aplicar-migraciones-prod.md` y el OK nominal literal de Sam
+(«AUTRIZO»), sobre la cabeza `5926e0f0addd5152b8342579110254581ba6f635`:
+
+- COMMIT: 2026-12-23T01:24:13Z · ledger `version` `20261223012413`.
+- md5 del blob: `36310f6da949faf17b33e5584c749a1c` · bytes: `36883` ·
+  sha256 del archivo: `ba84486c8a81742ad0a687fedbb46759f9b095503fa5dfd5ba39014b827550d2`.
+- Ledger: 590 filas, una sola de `0604` y sin otras migraciones nuevas.
+- Evidencia: `/srv/ops/evidencias/apply-0604-dtd-cargo-20261223T012412Z`
+  (previa en `previa-0604-dtd-cargo-20261223T012340Z`).
+- Respaldo previo: `/srv/backups/pre-migracion/0604-20261223T012246Z/dtd-cargo-pre-0604-20261223T012246Z.dump`
+  (9.980.787 bytes; sha256 `5a2dead268cd5b37482f6e9c76163a93b5e315e0f1e4e28f583ee32842dbb8a1`;
+  `pg_restore -l` OK).
+- Cierre: `retirar-espera.mjs` quitó la espera de `pendingBelowCutoff` y sus
+  declaraciones de símbolos, y selló la 0604 en `migrations.lock.json` con su
+  md5 exacto (`ledger` 2026-12-23, forma exacta). La fusión y publicación de la
+  PR quedan a cargo del Director.
 
 ## Datos y privacidad
 

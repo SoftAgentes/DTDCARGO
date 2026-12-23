@@ -6,7 +6,7 @@
 - Rama: `codex/gastos-bills-bancos-0739` (desde `origin/main` b86d05fd2)
 - SDD: `docs/specs/0739-gastos-bills-bancos/spec.md`
 - Versión diaria de esta tarea: `2026.12.22.5` en `docs/actualizaciones/2026-12-22.json` (conserva .1 #933, .2 #936, .3 #934 y .4 #937)
-- Migración: `supabase/migrations/0604_gastos_bills_bancos_0739.sql` (**NO aplicada**; requiere OK nominal nuevo de Sam)
+- Migración: `supabase/migrations/0604_gastos_bills_bancos_0739.sql` (**aplicada en producción** el 2026-12-23T01:24:13Z con OK nominal de Sam; sellada y retirada de la espera)
 - PR: https://github.com/SoftAgentes/DTDCARGO/pull/938 (base main, sin fusionar)
 - Commits: `f40bb64b9` feat(studio): SDD-0739 gastos con CxP y bancos; merge de `origin/main` 8c3970d5d; `ce2f1b4e7` docs(studio): SDD-0739 registrar PR 938 y validación; merge de `origin/main` actualizado `251a4f7f6` (incluye #935 `b0d988eb9`); `2046b6547` fix(studio): SDD-0739 corrige hallazgos de revisión; `eb96926c5` docs(studio): SDD-0739 registrar correcciones en handoff; `9dd174f59` fix(studio): SDD-0739 exclusividad cliente-proveedor y cliente al editar; integración de `origin/main` `1eed884c2` (#937) con versión diaria `2026.12.22.5` (commit de cierre en la rama)
 
@@ -107,6 +107,25 @@ Se corrigieron los dos defectos reportados en la re-revisión, sin incorporar
    lo limpia si viene vacío y rechaza cliente + proveedor efectivos. Pruebas
    nuevas en `expense-queries-client-0739.test.ts`, acciones y drawer.
 
+## Aplicación a producción y retiro de espera
+
+La 0604 se aplicó en producción (`dtd-cargo`, servidor propio) el
+2026-12-23T01:24:13Z con el runbook vigente, sobre la cabeza
+`5926e0f0addd5152b8342579110254581ba6f635`, OK nominal literal de Sam
+(«AUTRIZO»), `version` de ledger `20261223012413`, md5
+`36310f6da949faf17b33e5584c749a1c`, bytes `36883`, sha256
+`ba84486c8a81742ad0a687fedbb46759f9b095503fa5dfd5ba39014b827550d2`, 590 filas
+en el ledger (una sola de 0604). Evidencia en
+`/srv/ops/evidencias/apply-0604-dtd-cargo-20261223T012412Z`; respaldo previo
+verificado en `/srv/backups/pre-migracion/0604-20261223T012246Z/`.
+
+Cierre del runbook: `retirar-espera.mjs 0604_gastos_bills_bancos_0739 --md5
+36310f6da949faf17b33e5584c749a1c` quitó la espera de
+`pendingBelowCutoff` y las declaraciones de
+`pending-migration-symbol-declarations.json`, y selló la 0604 en
+`supabase/migrations.lock.json` (`ledger` 2026-12-23, forma exacta).
+`revisarAMano` quedó vacío: ninguna prueba afirmaba la espera.
+
 ## Validación
 
 - Pruebas nuevas: `lib/studio/expense-settlement.test.ts`,
@@ -117,6 +136,16 @@ Se corrigieron los dos defectos reportados en la re-revisión, sin incorporar
   `lib/studio/__tests__/expense-bill-actions.test.ts`,
   `lib/studio/__tests__/gastos-bills-bancos-0739.migration.test.ts`,
   `app/studio/(app)/gastos/_components/ExpenseDrawer.liquidacion.test.tsx`.
+- Resultados reales (aplicación de 0604 y retiro de espera):
+  - `node infra/ops/migraciones/retirar-espera.mjs 0604_gastos_bills_bancos_0739 --md5 36310f6da949faf17b33e5584c749a1c`: **PASÓ** (espera retirada, 1 declaración quitada, 0 esperas restantes, 0 pruebas a mano, sello creado).
+  - `node scripts/migrations-lock.mjs`: **PASÓ** (578 selladas, la mayor 0604; 0 esperas sin sellar; 0 nuevas sin sellar).
+  - `node scripts/check-pending-migration-symbols.mjs`: **PASÓ** (0 rojo, 0 amarillo).
+  - `pnpm docs:check`: **PASÓ** (721 specs); `pnpm sdd:check`: **PASÓ** (sin números repetidos).
+  - `node --test scripts/tests/migrations-lock.node.mjs`: **PASÓ** (23/23).
+  - `pnpm vitest run infra/ops/tests/migraciones.test.mjs`: **PASÓ** (31/31).
+  - Migración 0604 en PGlite: **PASÓ** (12/12).
+  - `git diff --check`: **PASÓ**; `pnpm verify` completo: **NO EJECUTADO**.
+  - 0604 **APLICADA** en producción y sellada; falta el merge/publicación del Director.
 - Resultados reales (integración de origin/main #937 y versión .5):
   - Pruebas focales/anteriores + actualizaciones/menú/sección (52 archivos): **PASÓ** (1084/1084).
   - Migración 0604 en PGlite (12 casos): **PASÓ** (12/12, incluida en la corrida).
@@ -150,8 +179,8 @@ Se corrigieron los dos defectos reportados en la re-revisión, sin incorporar
 
 ## Pendientes de esta tarea
 
-- Revisión independiente, aplicación de la migración 0604 con OK nominal de Sam,
-  fusión y publicación: a cargo del Director.
+- Fusión de la PR 938 y publicación: a cargo del Director (la 0604 ya está
+  aplicada, sellada y retirada de la espera; CI en la cabeza final pendiente).
 - Convertir un gasto `paid` existente a CxP al editar (Fase 1 pide anular y
   volver a crear).
 
@@ -161,4 +190,6 @@ Se corrigieron los dos defectos reportados en la re-revisión, sin incorporar
   las acciones de servidor descritas en la spec).
 - Cambios de tasas/fx de una CxP existente o recálculo al vincular: explícitamente
   fuera (se copia la moneda/fx del gasto en `bill_created`).
-- No se aplicó la migración ni se tocó producción.
+- No se aplicó la migración en las rondas previas; la aplicación en producción
+  se hizo en la tarea de cierre posterior (ver «Aplicación a producción y retiro
+  de espera»).
