@@ -31,8 +31,9 @@ más `after-0745-results.json`, `after-0745-contrast.txt`).
 
 Solo presentación, accesibilidad visual y manejo visual de estado en el Portal.
 No se cambian consultas, permisos, RLS, RPC, migraciones ni lógica financiera.
-No se agrega entrada de versionado diario: Dirección asignará el correlativo al
-integrar.
+El versionado diario de SDD-0745/#943 se registra como `2026.12.23.5` en
+`docs/actualizaciones/2026-12-23.json`, conservando `.1` de #940, `.2` de #939,
+`.3` de #941 y `.4` de #942; no se alteran otros días ni se renumeran entradas.
 
 ## Defectos reproducidos y correcciones
 
@@ -70,7 +71,7 @@ integrar.
 - Editar `app/m`, `app/studio`, `app/(public)`, componentes públicos, lógica
   financiera ni migraciones.
 - Rediseñar pantallas o introducir dependencias nuevas.
-- Agregar entrada de versionado diario.
+- Alterar o renumerar las versiones diarias `.1`-`.4` existentes ni otros días.
 - Aplicar migraciones, publicar, fusionar o tocar producción.
 
 ## Reglas que se conservan
@@ -101,6 +102,20 @@ integrar.
   cookies y datos dummy (`demo.cliente@example.test`, `DTD-9001`); sin PII, sin
   secretos, sin producción. No prueba RLS ni permisos reales.
 
+## Versionado diario
+
+- `docs/actualizaciones/2026-12-23.json` incluye la versión **2026.12.23.5**
+  de SDD-0745 / PR #943 y conserva **2026.12.23.1** de #940, **2026.12.23.2**
+  de #939, **2026.12.23.3** de #941 y **2026.12.23.4** de #942; no se alteró
+  ningún otro día.
+- `lib/studio/actualizaciones/registro.ts` importa el archivo del día
+  (`2026-12-23.json`) y ya estaba registrado; no requirió cambios.
+- `lib/studio/actualizaciones/__tests__/actualizaciones.test.ts`,
+  `app/studio/_components/wiring/__tests__/UltimasActualizaciones.menu.test.tsx`
+  y `app/studio/_components/wiring/__tests__/UltimasActualizaciones.test.tsx`
+  comprueban versiones `.1`-`.5`, contenido de `.3`/`.4`/`.5` y localizadores
+  fuertes por fila dentro del `tabpanel` (título, versión, PR y enlace).
+
 ## Allowlist
 
 - `app/globals.css`
@@ -119,6 +134,10 @@ integrar.
 - `app/portal/(app)/academia/__tests__/page.test.tsx` (nuevo)
 - `app/portal/(app)/facturas/[code]/comprobante/page.tsx`
 - `app/portal/(app)/facturas/[code]/comprobante/page.test.tsx`
+- `docs/actualizaciones/2026-12-23.json`
+- `lib/studio/actualizaciones/__tests__/actualizaciones.test.ts`
+- `app/studio/_components/wiring/__tests__/UltimasActualizaciones.menu.test.tsx`
+- `app/studio/_components/wiring/__tests__/UltimasActualizaciones.test.tsx`
 - `docs/specs/0745-ui-ux-portal-autenticado/`
 - `docs/specs/README.md` (índice generado)
 - `.agents/handoffs/task_3984906f3018.md`
@@ -133,8 +152,10 @@ integrar.
   `portal-tracking-0730.test.tsx`.
 - ESLint focal de los TSX/TS tocados: PASÓ (0 errores; CSS ignorado por la config).
 - `pnpm typecheck`: PASÓ (`tsc --noEmit` sin errores).
-- `pnpm docs:index` / `pnpm docs:check`: PASÓ (índice regenerado y sincronizado, 723 specs).
-- `pnpm sdd:check`: PASÓ (numeración sin repetidos; 723 specs · 578 migraciones).
+- Pruebas de versionado diario `.1`-`.5` (actualizaciones/menú/sección): PASÓ (3 archivos, 26 pruebas).
+- ESLint focal de los tests de actualizaciones/menú/sección: PASÓ (0 errores).
+- `pnpm docs:index` / `pnpm docs:check`: PASÓ (índice regenerado y sincronizado, 724 specs).
+- `pnpm sdd:check`: PASÓ (numeración sin repetidos; 724 specs · 578 migraciones).
 - `pnpm governance:check` / `pnpm components:check`: PASÓ (29 políticas aprobadas, cápsula vigente; CMP-01 válido).
 - `pnpm build` / `pnpm verify` / e2e completos: NO EJECUTADO por instrucción de
   Dirección (turno acotado; CI y revisión independiente los cubren).
@@ -151,5 +172,5 @@ integrar.
    horizontales nuevos en las rutas del Portal.
 5. Validaciones focales, typecheck, docs:check, sdd:check y governance/components
    reportadas con resultado real.
-6. PR abierta contra `main`, sin fusionar ni publicar, sin migraciones y sin
-   entrada de versionado diario.
+6. PR abierta contra `main`, sin fusionar ni publicar, sin migraciones, con la
+   versión diaria `2026.12.23.5` registrada y conservando `.1`-`.4`.

@@ -393,12 +393,21 @@ describe("archivos reales en docs/actualizaciones", () => {
     expect(hoy!.versiones.map((v) => v.version)).toEqual([
       "2026.12.23.1",
       "2026.12.23.2",
+      "2026.12.23.3",
+      "2026.12.23.4",
+      "2026.12.23.5",
     ]);
 
     const agrupadas = leerActualizaciones();
     expect(agrupadas[0]).toMatchObject({
       fecha: "2026-12-23",
-      versiones: ["2026.12.23.2", "2026.12.23.1"],
+      versiones: [
+        "2026.12.23.5",
+        "2026.12.23.4",
+        "2026.12.23.3",
+        "2026.12.23.2",
+        "2026.12.23.1",
+      ],
     });
     expect(agrupadas[1]).toMatchObject({
       fecha: "2026-12-22",
@@ -464,5 +473,51 @@ describe("archivos reales en docs/actualizaciones", () => {
     expect(cambio.enlace).toBeNull();
     expect(cambio.pr).toBe("https://github.com/SoftAgentes/DTDCARGO/pull/939");
     expect(cambio.descripcion.trim().length).toBeGreaterThan(0);
+  });
+
+  it("conserva 2026.12.23.3 de #941 y .4 de #942, y registra 2026.12.23.5 de SDD-0745/#943", () => {
+    const { dias, errores } = cargarActualizacionesDe(ARCHIVOS_ACTUALIZACIONES);
+    expect(errores).toEqual([]);
+    const hoy = dias.find((d) => d.fecha === "2026-12-23");
+    expect(hoy).toBeDefined();
+
+    const v3 = hoy!.versiones.find((v) => v.version === "2026.12.23.3");
+    expect(v3).toBeDefined();
+    expect(v3!.fecha).toBe("2026-12-23");
+    expect(v3!.cambios).toHaveLength(1);
+    expect(v3!.cambios[0]).toMatchObject({
+      titulo: "Auditoría visual de operaciones de Studio",
+      tipo: "correccion",
+      modulo: "Operaciones",
+      enlace: null,
+      pr: "https://github.com/SoftAgentes/DTDCARGO/pull/941",
+    });
+    expect(v3!.cambios[0].descripcion.trim().length).toBeGreaterThan(0);
+
+    const v4 = hoy!.versiones.find((v) => v.version === "2026.12.23.4");
+    expect(v4).toBeDefined();
+    expect(v4!.fecha).toBe("2026-12-23");
+    expect(v4!.cambios).toHaveLength(1);
+    expect(v4!.cambios[0]).toMatchObject({
+      titulo: "Auditoría visual y de accesibilidad de finanzas en Studio",
+      tipo: "correccion",
+      modulo: "Finanzas",
+      enlace: null,
+      pr: "https://github.com/SoftAgentes/DTDCARGO/pull/942",
+    });
+    expect(v4!.cambios[0].descripcion.trim().length).toBeGreaterThan(0);
+
+    const v5 = hoy!.versiones.find((v) => v.version === "2026.12.23.5");
+    expect(v5).toBeDefined();
+    expect(v5!.fecha).toBe("2026-12-23");
+    expect(v5!.cambios).toHaveLength(1);
+    expect(v5!.cambios[0]).toMatchObject({
+      titulo: "Portal del cliente con mejor accesibilidad visual",
+      tipo: "correccion",
+      modulo: "Portal del cliente",
+      enlace: null,
+      pr: "https://github.com/SoftAgentes/DTDCARGO/pull/943",
+    });
+    expect(v5!.cambios[0].descripcion.trim().length).toBeGreaterThan(0);
   });
 });
