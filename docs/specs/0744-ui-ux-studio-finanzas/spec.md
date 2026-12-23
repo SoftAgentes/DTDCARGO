@@ -100,6 +100,21 @@ Los defectos que viven en componentes compartidos (`app/studio/_components`),
 tokens globales, otras superficies o lógica financiera se registran en el
 handoff como fuera de alcance, con ruta y línea, sin editarlos.
 
+## Versionado diario
+
+- `docs/actualizaciones/2026-12-23.json` — versión `2026.12.23.4` para
+  SDD-0744 / PR #942 («Auditoría visual y de accesibilidad de finanzas en
+  Studio», tipo `correccion`, módulo `Finanzas`, enlace `null`). Se conservan
+  `2026.12.23.1` (#940), `2026.12.23.2` (#939) y `2026.12.23.3` (#941) sin
+  alterar otros días.
+- `lib/studio/actualizaciones/registro.ts` — import estático y entrada del
+  archivo `2026-12-23.json`.
+- Pruebas de menú y sección (`UltimasActualizaciones.menu.test.tsx`,
+  `UltimasActualizaciones.test.tsx`) verifican `.1` a `.4` con localizadores
+  fuertes por fila (`closest("li")`) dentro del `tabpanel`;
+  `lib/studio/actualizaciones/__tests__/actualizaciones.test.ts` valida el
+  registro, el orden y las versiones del día.
+
 ## Validación
 
 - Pruebas focales deterministas de DOM/estilo/ARIA de los componentes tocados.
@@ -159,6 +174,13 @@ handoff como fuera de alcance, con ruta y línea, sin editarlos.
   - `app/studio/(app)/reportes/_components/ReportesClient.layout.test.tsx`
   - `app/studio/(app)/contabilidad/__tests__/finanzas-layout.test.tsx`
   - `app/studio/(app)/financiero-china/_components/FinancieroChina.layout.test.tsx`
+- `docs/actualizaciones/2026-12-23.json` (versión diaria `2026.12.23.4`;
+  conserva `.1` de #940, `.2` de #939 y `.3` de #941)
+- `lib/studio/actualizaciones/registro.ts`
+- Pruebas de actualizaciones/menú/sección:
+  - `lib/studio/actualizaciones/__tests__/actualizaciones.test.ts`
+  - `app/studio/_components/wiring/__tests__/UltimasActualizaciones.menu.test.tsx`
+  - `app/studio/_components/wiring/__tests__/UltimasActualizaciones.test.tsx`
 - `docs/specs/0744-ui-ux-studio-finanzas/spec.md`
 - `docs/specs/README.md` (índice generado por `docs:index`)
 - `.agents/handoffs/task_982d021871f2.md`

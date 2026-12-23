@@ -131,6 +131,26 @@ describe("menú del usuario · Últimas actualizaciones", () => {
       .closest("li");
     expect(cambioGastos).not.toBeNull();
     expect(within(cambioGastos!).getByText("v2026.12.22.5")).toBeTruthy();
+    const cambioStudio = within(panel)
+      .getByText("Sistema visual compartido de Studio")
+      .closest("li");
+    expect(cambioStudio).not.toBeNull();
+    expect(within(cambioStudio!).getByText("v2026.12.23.1")).toBeTruthy();
+    const cambioPublica = within(panel)
+      .getByText("Auditoría visual de web pública y móvil")
+      .closest("li");
+    expect(cambioPublica).not.toBeNull();
+    expect(within(cambioPublica!).getByText("v2026.12.23.2")).toBeTruthy();
+    const cambioOperaciones = within(panel)
+      .getByText("Auditoría visual de operaciones de Studio")
+      .closest("li");
+    expect(cambioOperaciones).not.toBeNull();
+    expect(within(cambioOperaciones!).getByText("v2026.12.23.3")).toBeTruthy();
+    const cambioFinanzas = within(panel)
+      .getByText("Auditoría visual y de accesibilidad de finanzas en Studio")
+      .closest("li");
+    expect(cambioFinanzas).not.toBeNull();
+    expect(within(cambioFinanzas!).getByText("v2026.12.23.4")).toBeTruthy();
   });
 
   it("cada pestaña declara su panel y solo la activa queda en el orden de tabulación", () => {
