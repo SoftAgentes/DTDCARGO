@@ -132,6 +132,20 @@
           "pr": "https://github.com/SoftAgentes/DTDCARGO/pull/944"
         }
       ]
+    },
+    {
+      "version": "2026.12.23.7",
+      "fecha": "2026-12-23",
+      "cambios": [
+        {
+          "titulo": "Aviso compartido sin desborde en pantallas estrechas",
+          "descripcion": "El aviso compartido del Studio permite que el botón de acción baje de línea dentro de la franja cuando falta ancho, en lugar de empujar la página a scroll horizontal; conserva el texto, el foco, el alto táctil y la acción.",
+          "tipo": "correccion",
+          "modulo": "Studio",
+          "enlace": null,
+          "pr": "https://github.com/SoftAgentes/DTDCARGO/pull/945"
+        }
+      ]
     }
   ]
 }

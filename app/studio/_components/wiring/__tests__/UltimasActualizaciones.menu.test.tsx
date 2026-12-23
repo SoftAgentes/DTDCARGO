@@ -144,6 +144,7 @@ describe("menú del usuario · Últimas actualizaciones", () => {
       ["Auditoría visual y de accesibilidad de finanzas en Studio", "v2026.12.23.4", "#942", null],
       ["Portal del cliente con mejor accesibilidad visual", "v2026.12.23.5", "#943", null],
       ["Accesibilidad visual y resiliencia de la app móvil", "v2026.12.23.6", "#944", null],
+      ["Aviso compartido sin desborde en pantallas estrechas", "v2026.12.23.7", "#945", null],
     ];
     for (const [titulo, version, prEsperada, enlace] of filasHoy) {
       const fila = within(panel).getByText(titulo).closest("li");

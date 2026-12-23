@@ -135,10 +135,52 @@ lockfile ni `package.json`); luego se recreó el junction y toda la validación 
 corrió con binarios de Node directos. El junction quedó retirado antes de
 commitear y publicar.
 
+### Validación del versionado diario 2026.12.23.7
+
+- Integración previa de `origin/main` (`41b1454a9`, con #940-#944 y `.1`-`.6`)
+  en la rama mediante merge (`21471e037`); sin conflictos manuales y sin fusionar
+  ramas ajenas.
+- Pruebas de actualizaciones/menú/sección más `Aviso.reflujo.test.tsx`: PASÓ,
+  4 archivos, 40 pruebas; localizadores fuertes por fila dentro del `tabpanel`.
+- ESLint focal de los tres archivos de pruebas tocados y `Aviso.reflujo.test.tsx`:
+  PASÓ, exit 0 sin errores ni avisos.
+- `node scripts/prune-next-types.mjs` y `tsc --noEmit`: PASÓ, sin errores.
+- `docs:index` / `docs:check`: PASÓ, índice regenerado y sincronizado con 728
+  specs (19 huecos; 0743-0746 ya no figuran como huecos tras integrar sus PR).
+- `sdd:check`: PASÓ, 728 specs y 578 migraciones sin números repetidos.
+- `git diff --check`: PASÓ, exit 0.
+- `pnpm build`, `pnpm verify`, e2e: NO EJECUTADO por instrucción de Dirección.
+
+## Versionado diario
+
+- `docs/actualizaciones/2026-12-23.json` suma la versión **2026.12.23.7** para
+  SDD-0747 / PR #945 (un cambio en `Studio`: «Aviso compartido sin desborde en
+  pantallas estrechas», tipo `correccion`, módulo `Studio`, enlace `null`) y
+  conserva `.1` de #940, `.2` de #939, `.3` de #941, `.4` de #942, `.5` de #943
+  y `.6` de #944 sin alterar otros días ni renumerar entradas.
+- `lib/studio/actualizaciones/registro.ts` ya importa el archivo del día
+  (`2026-12-23.json`); no requirió cambios.
+- Las pruebas de actualizaciones, menú y sección comprueban `.1` a `.7` con
+  localizadores fuertes por fila dentro del `tabpanel` (título → `li`, versión,
+  enlace `Ver PR` y enlace al Studio cuando aplica).
+- La rama integró `origin/main` con `.1`-`.6` (#940-#944 integrados) antes de
+  añadir `.7`; no se fusionaron ramas ajenas.
+- Observaciones no bloqueantes: la medición real de layout a 180×400 queda en
+  evidencia externa (banco sintético y `metrics.json` fuera del repo), mientras
+  la prueba versionada verifica el contrato CSS y el modelo geométrico; los
+  huecos 0743-0746 del índice se resuelven al integrar sus PR correspondientes y
+  ya no aparecen como huecos en el índice regenerado.
+
 ## Allowlist
 
 - `app/studio/studio.css`
 - `app/studio/_components/ui/Aviso.reflujo.test.tsx` (nuevo)
+- `docs/actualizaciones/2026-12-23.json` (versión diaria `2026.12.23.7`;
+  conserva `.1` de #940, `.2` de #939, `.3` de #941, `.4` de #942, `.5` de #943
+  y `.6` de #944)
+- `lib/studio/actualizaciones/__tests__/actualizaciones.test.ts`
+- `app/studio/_components/wiring/__tests__/UltimasActualizaciones.test.tsx`
+- `app/studio/_components/wiring/__tests__/UltimasActualizaciones.menu.test.tsx`
 - `docs/specs/0747-ui-ux-aviso-compartido/`
 - `docs/specs/README.md`
 - `.agents/handoffs/task_d62618e534ef.md` (nuevo)
