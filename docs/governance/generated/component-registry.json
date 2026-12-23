@@ -1,7 +1,7 @@
 {
   "schemaVersion": "1.1",
   "generatedAt": "2026-12-22T00:00:00.000Z",
-  "sourceCommit": "3802e93ea59feffa8dc4b49e94781b98bc903f40",
+  "sourceCommit": "d8ff5497ee438181e0bf4c8707827854b57046c5",
   "components": [
     {
       "schemaVersion": "1.1",
@@ -441,7 +441,6 @@
         "--s-2",
         "--danger",
         "--f-sans",
-        "--bg-sidebar",
         "--dur-fast",
         "--dur-hold",
         "--ease"

@@ -34,7 +34,7 @@ feat(DTD-0001): scaffold inicial Next.js + branding
 ```
 
 <!-- AUTO-INDEX:START (generado por scripts/build-docs-index.mjs · no editar a mano) -->
-### Índice de specs (generado · 723 specs)
+### Índice de specs (generado · 724 specs)
 
 | # | Spec | Estado | Conf. |
 |---|---|---|---|
@@ -760,7 +760,8 @@ feat(DTD-0001): scaffold inicial Next.js + branding
 | 0739 | Gastos con CxP y bancos (Fase 1) | in-progress | interno |
 | 0740 | Observaciones menores de precio manual y catálogo al facturar | in-progress | interno |
 | 0741 | Auditoría visual de web pública, Portal y móvil | in-progress | interno |
+| 0742 | Sistema visual compartido de Studio: auditoría UI/UX y correc… | in-progress | interno |
 | 0745 | Accesibilidad visual del Portal autenticado | in-progress | interno |
 
-> **Huecos en el correlativo:** 0022, 0023, 0027, 0028, 0037, 0112, 0190, 0301, 0435, 0445, 0446, 0447, 0483, 0575, 0578, 0670, 0691, 0692, 0717, 0742, 0743, 0744 — código sin spec o renumerado, auditar caso por caso.
+> **Huecos en el correlativo:** 0022, 0023, 0027, 0028, 0037, 0112, 0190, 0301, 0435, 0445, 0446, 0447, 0483, 0575, 0578, 0670, 0691, 0692, 0717, 0743, 0744 — código sin spec o renumerado, auditar caso por caso.
 <!-- AUTO-INDEX:END -->

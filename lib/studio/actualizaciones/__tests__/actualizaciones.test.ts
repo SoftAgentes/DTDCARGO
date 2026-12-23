@@ -422,12 +422,36 @@ describe("archivos reales en docs/actualizaciones", () => {
     expect(v1).toBeDefined();
     expect(v1!.fecha).toBe("2026-12-23");
     expect(v1!.cambios).toHaveLength(7);
+    expect(v1!.cambios.map((c) => c.titulo)).toEqual([
+      "Sistema visual compartido de Studio",
+      "Mi perfil y atajos más cómodos en móvil",
+      "Administración y Ajustes con la cabecera compartida",
+      "CRM sin desborde horizontal en móvil",
+      "Almacén VE con tabla y KPIs adaptables",
+      "Campanita de notificaciones completa en móvil",
+      "Bandeja sin desborde horizontal en móvil",
+    ]);
     for (const cambio of v1!.cambios) {
       expect(cambio.pr).toBe("https://github.com/SoftAgentes/DTDCARGO/pull/940");
       expect(cambio.modulo.trim().length).toBeGreaterThan(0);
       expect(cambio.descripcion.trim().length).toBeGreaterThan(0);
       expect(["nueva-funcionalidad", "mejora", "correccion"]).toContain(cambio.tipo);
+      if (cambio.enlace !== null) {
+        expect(cambio.enlace.startsWith("/studio/")).toBe(true);
+      }
     }
+    const enlaces = Object.fromEntries(
+      v1!.cambios.map((c) => [c.modulo, c.enlace]),
+    );
+    expect(enlaces).toMatchObject({
+      Studio: null,
+      "Mi perfil": null,
+      Administración: "/studio/admin",
+      CRM: "/studio/crm",
+      "Almacén VE": "/studio/ve",
+      Notificaciones: null,
+      Bandeja: "/studio/bandeja",
+    });
 
     const v2 = hoy!.versiones.find((v) => v.version === "2026.12.23.2");
     expect(v2).toBeDefined();

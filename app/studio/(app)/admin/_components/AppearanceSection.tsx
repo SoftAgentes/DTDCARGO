@@ -79,7 +79,7 @@ export function AppearanceSection() {
         <p style={{ font: "500 12px/1.5 var(--f-sans)", color: "var(--ink-soft)", margin: "0 0 12px" }}>
           Los colores oficiales están bloqueados por reglas de marca (ver BRAND.md). No se editan desde acá.
         </p>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 10 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(120px, 1fr))", gap: 10 }}>
           {BRAND_COLORS.map((c) => (
             <div key={c.name} style={{ padding: "var(--s-3)", background: "var(--bg-elevated)", borderRadius: "var(--r-md)" }}>
               <div
@@ -92,8 +92,8 @@ export function AppearanceSection() {
                 }}
               />
               <div style={{ marginTop: "var(--s-2)", font: "700 12px/1 var(--f-sans)", color: "var(--ink)" }}>{c.name}</div>
-              <code style={{ font: "600 10.5px/1.3 var(--f-mono)", color: "var(--ink-soft)" }}>{c.token}</code>
-              <div style={{ marginTop: "var(--s-1)", font: "500 10.5px/1 var(--f-mono)", color: "var(--ink-soft)" }}>{c.hex}</div>
+              <code style={{ font: "600 var(--t-piso)/1.3 var(--f-mono)", color: "var(--ink-soft)", overflowWrap: "anywhere" }}>{c.token}</code>
+              <div style={{ marginTop: "var(--s-1)", font: "500 var(--t-piso)/1.3 var(--f-mono)", color: "var(--ink-soft)" }}>{c.hex}</div>
             </div>
           ))}
         </div>

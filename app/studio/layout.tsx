@@ -18,16 +18,18 @@
 import "./studio.css";
 import type { Metadata } from "next";
 import { sora, nunitoSans } from "@/lib/fonts";
+import { jetbrainsMonoUi } from "@/lib/fonts";
 
 /**
  * Tipografía de CAPA SISTEMA (Norte): **Sora** (títulos) + **Nunito Sans**
  * (cuerpo) — igual que el portal/calculadora. Decisión founder 2026-06-11:
  * alinear el Studio ERP con su propia fuente de diseño (el Norte). Las fuentes
  * vienen del repositorio (`lib/fonts.ts`, SDD-0505) y exponen `--font-sora` / `--font-nunito`; el wrapper
- * `.studio-sys` (ver `globals.css`) redefine las variables que ya consumen los
- * componentes (`--font-archivo` / `--font-archivo-black` / `--font-sans`) para
+ * `.studio-sys` (ver `globals.css` y `tokens.css`) redefine las variables que ya consumen los
+ * componentes (`--font-archivo` / `--font-archivo-black` / `--font-sans` / `--f-mono`) para
  * que toda la superficie migre sin tocar JSX. El wordmark `<BrandMark>` NO migra
- * (usa `--font-brand-display`, inmune). Mono (JetBrains) y CJK (Noto SC) igual.
+ * (usa `--font-brand-display`, inmune). El mono de códigos, fechas y cifras
+ * (JetBrains Mono) se monta aquí con su variable; CJK sigue con la fuente del sistema.
  */
 export const metadata: Metadata = {
   title: {
@@ -64,7 +66,7 @@ export default function StudioLayout({
   return (
     <>
       <script dangerouslySetInnerHTML={{ __html: THEME_FOUC_SCRIPT }} />
-      <div className={`${sora.variable} ${nunitoSans.variable} studio-sys`}>
+      <div className={`${sora.variable} ${nunitoSans.variable} studio-sys ${jetbrainsMonoUi.variable}`}>
         {children}
       </div>
     </>

@@ -48,7 +48,9 @@ export function CrmEmbudosLista({
   return (
     <div
       style={{
+        position: "relative",
         overflowX: "auto",
+        overscrollBehaviorX: "contain",
         border: "1px solid var(--border)",
         borderRadius: "var(--r-lg)",
         background: "var(--bg-surface)",
