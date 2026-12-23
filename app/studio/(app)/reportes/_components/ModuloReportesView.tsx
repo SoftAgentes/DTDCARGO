@@ -31,6 +31,7 @@ const REP_A_ID: Record<string, ReporteContableItem["id"]> = {
   "libro-mayor": "libro-mayor",
   "libro-diario": "diario",
   "flujo-caja": "flujo-caja",
+  "estado-flujos-efectivo": "estado-flujos-efectivo",
 };
 
 const TEXTO_BOTON: Partial<Record<ReporteContableItem["id"], string>> = {
@@ -49,6 +50,7 @@ const TEXTO_BOTON: Partial<Record<ReporteContableItem["id"], string>> = {
   "libro-mayor": "Abrir libro mayor →",
   diario: "Abrir libro diario →",
   "flujo-caja": "Abrir flujo de caja directo →",
+  "estado-flujos-efectivo": "Abrir estado de flujos de efectivo →",
 };
 
 function Tarjeta({
@@ -101,14 +103,15 @@ export function ModuloReportesView({ rep }: { rep: string }) {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "var(--s-4)" }}>
       <Aviso tono="info" compacto>
-        Módulo Reportes · Fases 1, 2A, 2B, 3A y 3B inicial: P&amp;L por
+        Módulo Reportes · Fases 1, 2A, 2B, 3A, 3B inicial y 3C: P&amp;L por
         contenedor, Aging CxC/CxP, estados financieros base, reportes de ventas y
         gastos (ventas por cliente, ingresos por cliente, ventas por
         producto/servicio, gastos por proveedor y por cuenta/categoría), libros
-        contables (libro mayor por cuenta y libro diario / lista de transacciones)
-        y flujo de caja directo de cuentas de efectivo, con comparativos,
-        drill-down a documento y asiento. Exporta CSV y PDF con marca y filtros
-        aplicados.
+        contables (libro mayor por cuenta y libro diario / lista de transacciones),
+        flujo de caja directo de cuentas de efectivo y estado de flujos de
+        efectivo de 3 secciones (operación, inversión y financiamiento), con
+        comparativos, drill-down a documento y asiento. Exporta CSV y PDF con
+        marca y filtros aplicados.
       </Aviso>
       {activo && (
         <Tarjeta
@@ -136,7 +139,8 @@ export function ModuloReportesView({ rep }: { rep: string }) {
           <li>Ventas por cliente e ingresos usan base sin IVA e IVA informativo; los gastos separan causado (CxP), pagado y directo sin contar dos veces un gasto vinculado a CxP.</li>
           <li>Aging CxC y Aging CxP tienen entradas propias que abren el mismo cálculo del Aging detallado por lado.</li>
           <li>El libro mayor muestra saldo inicial, movimientos con saldo corrido y saldo final por cuenta (incluye subcuentas por código); el libro diario lista los asientos asentados y vivos con filtros de cuenta y origen, totales de debe y haber y todas las líneas en CSV/PDF.</li>
-          <li>El flujo de caja directo de cuentas de efectivo (cuentas postables con qbo_type Bank o código 1.1.1.*) muestra saldo inicial, entradas y salidas por cuenta, categoría y contraparte, transferencias internas neteadas, saldo final y conciliación del cambio neto contra la diferencia de saldos del Balance; no es el estado de flujo de efectivo de 3 secciones ni cubre conciliación bancaria.</li>
+          <li>El flujo de caja directo de cuentas de efectivo (cuentas postables con qbo_type Bank o código 1.1.1.*) muestra saldo inicial, entradas y salidas por cuenta, categoría y contraparte, transferencias internas neteadas, saldo final y conciliación del cambio neto contra la diferencia de saldos del Balance; no cubre conciliación bancaria.</li>
+          <li>El estado de flujos de efectivo (3 secciones) clasifica cada movimiento de efectivo por su cuenta contraparte: operación (resultado, activo corriente y pasivo corriente operativo, incluidas comisiones bancarias), inversión (activo fijo 1.2.* / Fixed Assets) y financiamiento (patrimonio PT y pasivo no corriente o préstamos 2.2.* / Long Term Liabilities). Las partidas sin contraparte o con cuenta sin regla se muestran en «Partidas no clasificadas»; la suma de las tres secciones se concilia contra el cambio neto de efectivo y contra la diferencia de saldos de efectivo del Balance.</li>
         </ul>
       </Tarjeta>
       {planificados.length > 0 && (

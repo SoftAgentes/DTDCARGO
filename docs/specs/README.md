@@ -34,7 +34,7 @@ feat(DTD-0001): scaffold inicial Next.js + branding
 ```
 
 <!-- AUTO-INDEX:START (generado por scripts/build-docs-index.mjs · no editar a mano) -->
-### Índice de specs (generado · 732 specs)
+### Índice de specs (generado · 733 specs)
 
 | # | Spec | Estado | Conf. |
 |---|---|---|---|
@@ -770,6 +770,7 @@ feat(DTD-0001): scaffold inicial Next.js + branding
 | 0749 | Módulo Reportes Fase 2B: ventas por cliente, ingresos por cli… | in-progress | interno |
 | 0750 | Módulo Reportes Fase 3A: libro mayor por cuenta y libro diari… | in-progress | interno |
 | 0751 | Módulo Reportes Fase 3B inicial: flujo de caja directo de cue… | in-progress | interno |
+| 0752 | Módulo Reportes Fase 3C: estado de flujos de efectivo de 3 se… | in-progress | interno |
 
 > **Huecos en el correlativo:** 0022, 0023, 0027, 0028, 0037, 0112, 0190, 0301, 0435, 0445, 0446, 0447, 0483, 0575, 0578, 0670, 0691, 0692, 0717 — código sin spec o renumerado, auditar caso por caso.
 <!-- AUTO-INDEX:END -->

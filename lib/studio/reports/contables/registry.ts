@@ -25,7 +25,8 @@ export type ReporteContableItem = {
     | "gastos-cuenta"
     | "libro-mayor"
     | "diario"
-    | "flujo-caja";
+    | "flujo-caja"
+    | "estado-flujos-efectivo";
   titulo: string;
   descripcion: string;
   categoria:
@@ -190,6 +191,16 @@ export const REPORTES_CONTABLES: readonly ReporteContableItem[] = [
     fase: 3,
     estado: "disponible",
     href: "/studio/reportes/flujo-caja",
+  },
+  {
+    id: "estado-flujos-efectivo",
+    titulo: "Estado de flujos de efectivo (3 secciones)",
+    descripcion:
+      "Operación, inversión y financiamiento clasificados por cuenta contraparte sobre el flujo directo; partidas no clasificadas visibles, suma de secciones conciliada contra el cambio neto y el Balance, transferencias internas neteadas, comparativo, CSV/PDF y drill-down.",
+    categoria: "Tesorería",
+    fase: 3,
+    estado: "disponible",
+    href: "/studio/reportes/estado-flujos-efectivo",
   },
 ];
 
