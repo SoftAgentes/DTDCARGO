@@ -121,9 +121,12 @@ function ShareHero({ program }: { program: PortalReferralProgram }) {
           referredReward={program.referredReward}
         />
       </div>
-      <div className="mt-5 grid grid-cols-2 gap-3">
+      {/* SDD-0745 · en 360/390 las dos cajas no caben lado a lado: el chip
+          "Próximamente" desbordaba la tarjeta (right 390 en viewport 360). En
+          móvil van en una columna; desde sm recuperan las dos. */}
+      <div className="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div
-          className="rounded-[10px] px-4 py-3"
+          className="min-w-0 rounded-[10px] px-4 py-3"
           style={{ background: "var(--hero-fill)" }}
         >
           <div
@@ -143,10 +146,10 @@ function ShareHero({ program }: { program: PortalReferralProgram }) {
           </div>
         </div>
         <div
-          className="rounded-[10px] px-4 py-3"
+          className="min-w-0 rounded-[10px] px-4 py-3"
           style={{ background: "var(--hero-fill)" }}
         >
-          <div className="flex items-center gap-2">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
             <div
               className="text-[20px] leading-none"
               style={{
@@ -157,7 +160,7 @@ function ShareHero({ program }: { program: PortalReferralProgram }) {
               {fmtUsd(program.referrerReward)}
             </div>
             <span
-              className="rounded-full px-2 py-0.5 text-[10.5px] font-bold tracking-[0.08em] uppercase"
+              className="inline-flex max-w-full items-center rounded-full px-2 py-0.5 text-center text-[10.5px] font-bold uppercase leading-tight tracking-[0.08em] whitespace-normal"
               style={{
                 background: "var(--hero-fill-strong)",
                 color: "var(--hero-ink)",
@@ -186,11 +189,11 @@ function ShareHero({ program }: { program: PortalReferralProgram }) {
 function CreditsCard() {
   return (
     <div className="card-shadow bg-white border border-grey-200 rounded-[18px] p-7 flex flex-col">
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="text-[11px] font-bold tracking-[0.14em] uppercase text-grey-500">
           Tus créditos
         </div>
-        <span className="rounded-full bg-grey-100 px-2.5 py-1 text-[10px] font-bold tracking-[0.08em] uppercase text-grey-500">
+        <span className="inline-flex max-w-full items-center rounded-full bg-grey-100 px-2.5 py-1 text-center text-[10px] font-bold uppercase leading-tight tracking-[0.08em] text-grey-700 whitespace-normal">
           Próximamente
         </span>
       </div>
@@ -387,7 +390,7 @@ function ReferralsList({ rows }: { rows: PortalReferralRow[] }) {
                     "var(--font-jetbrains-mono), ui-monospace, monospace",
                   color:
                     r.status === "acreditado"
-                      ? "var(--color-status-success)"
+                      ? "var(--portal-success-ink)"
                       : undefined,
                 }}
               >
