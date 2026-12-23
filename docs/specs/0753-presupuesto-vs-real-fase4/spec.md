@@ -190,6 +190,7 @@ estado vacío honesto, CSV y PDF con marca y drill-down a la cuenta.
 | `app/studio/(app)/reportes/__tests__/presupuesto-acceso.test.tsx` | pruebas de acceso, validación y filtros normalizados del reporte y la captura |
 | `app/studio/(app)/reportes/_components/ReportesClient.tsx` | tab y contador de la categoría `mod` |
 | `app/studio/(app)/reportes/_components/ModuloReportesView.tsx` | tarjeta/enlace del reporte, enlace a captura y texto de reglas |
+| `lib/studio/rbac-actions-guard.test.ts` | contrato RBAC: superficie 96 → 97 (`reportes/presupuesto/actions.ts`), acciones 537 → 540 y verificación de las tres acciones con `moduleEditGate` |
 
 ## 4. Criterios de aceptación
 
