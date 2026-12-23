@@ -397,7 +397,7 @@ export function RegisterForm({
                     <span className="block text-[13px] font-bold leading-[1.1]">{s.t}</span>
                     <span
                       className="block text-[11px] leading-[1.3] mt-0.5"
-                      style={{ color: isOn ? "rgba(255,255,255,0.7)" : "rgba(255,255,255,0.5)" }}
+                      style={{ color: isOn ? "rgba(255,255,255,0.75)" : "rgba(255,255,255,0.65)" }}
                     >
                       {s.d}
                     </span>
