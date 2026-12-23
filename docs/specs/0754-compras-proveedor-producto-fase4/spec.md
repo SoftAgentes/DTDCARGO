@@ -102,8 +102,9 @@ CSV/PDF con marca y drill-down.
 ### 1.6 Fuera de alcance
 
 Presupuesto, saldos por cliente/proveedor, conciliación bancaria, cambios de
-RLS/roles/permisos, migraciones, integración QBO, modificar fases previas, y
-`docs/actualizaciones/2026-12-23.json` (lo asigna Dirección al integrar).
+RLS/roles/permisos, migraciones, integración QBO y modificar fases previas. La
+versión diaria `2026.12.23.13` se añade al integrar en serie (conserva `.1` a
+`.12`).
 
 ## 2. Sin migración
 
@@ -129,6 +130,10 @@ No hay cambios de esquema. Solo lectura de tablas existentes.
 | `app/studio/(app)/reportes/compras-proveedor/**` | página resumen, detalle, PDF y prueba de ruta |
 | `app/studio/(app)/reportes/compras-producto/**` | página resumen, detalle, PDF y prueba de ruta |
 | `app/studio/(app)/reportes/__tests__/compras-acceso.test.tsx` | pruebas de acceso, SinPermisoReportes, validación y detalles |
+| `docs/actualizaciones/2026-12-23.json` | versión diaria `2026.12.23.13` de SDD-0754/PR #951 (conserva `.1` a `.12`) |
+| `lib/studio/actualizaciones/__tests__/actualizaciones.test.ts` | expectativas de `.13` sin alterar `.1` a `.12` |
+| `app/studio/_components/wiring/__tests__/UltimasActualizaciones.test.tsx` | fila de `.13` en la vista de actualizaciones |
+| `app/studio/_components/wiring/__tests__/UltimasActualizaciones.menu.test.tsx` | fila de `.13` en la apertura desde el menú |
 
 ## 4. Criterios de aceptación
 
@@ -145,6 +150,7 @@ No hay cambios de esquema. Solo lectura de tablas existentes.
    `createAdminClient`.
 7. Pruebas focales en verde y gates de documentos/SDD/gobernanza.
 8. Una sola PR sin merge ni publicación.
+9. Versión diaria `2026.12.23.13` registrada en `docs/actualizaciones/2026-12-23.json` conservando `.1` a `.12`, con pruebas de actualizaciones/menú/sección en verde.
 
 ## 5. Gobernanza
 
