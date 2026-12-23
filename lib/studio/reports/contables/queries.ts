@@ -89,6 +89,19 @@ import {
   type ProveedorRow,
 } from "./gastos";
 import {
+  calcularComprasPorProducto,
+  calcularComprasPorProveedor,
+  opcionesDeCompras,
+  type ComprasInput,
+  type ComprasReporte,
+  type CxpComprasRow,
+  type FiltrosCompras,
+  type OpcionesCompras,
+  type OrdenCompraItemRow,
+  type OrdenCompraRow,
+  type ProveedorCnRow,
+} from "./compras";
+import {
   buscarCuentaLibro,
   calcularLibroDiario,
   calcularLibroMayor,
@@ -2477,4 +2490,266 @@ export async function consultarEstadoFlujosEfectivo(
     enlacesOrigenDisponibles: insumos.enlacesOrigenDisponibles,
   });
   return { reporte, opciones: insumos.opciones };
+}
+
+// ── SDD-0754 · Lectores de compras (Fase 4) ─────────────────────
+
+async function leerOrdenesCompraReporte(
+  supabase: SupabaseClient,
+): Promise<OrdenCompraRow[]> {
+  return leerCompleto<OrdenCompraRow>("Órdenes de compra", (from, to) =>
+    supabase
+      .from("purchase_orders")
+      .select(
+        "id, purchase_order_code, client_markbox, supplier_id, supplier_name, status, total_cost_usd, bill_id, created_at, deleted_at",
+      )
+      .is("deleted_at", null)
+      .order("id", { ascending: true })
+      .range(from, to),
+  );
+}
+
+async function leerItemsOrdenCompraReporte(
+  supabase: SupabaseClient,
+): Promise<OrdenCompraItemRow[]> {
+  return leerCompleto<OrdenCompraItemRow>("Líneas de órdenes de compra", (from, to) =>
+    supabase
+      .from("purchase_order_items")
+      .select("id, purchase_order_id, description, qty, unit_cost_usd, position")
+      .order("id", { ascending: true })
+      .range(from, to),
+  );
+}
+
+const CXP_COMPRAS_BASE =
+  "id, bill_code, supplier_id, supplier_name, concept, expense_account_id, currency, fx_rate, total_amount, paid_amount, status, issue_date, due_date, shipment_id, journal_entry_id, created_at, deleted_at";
+
+async function leerCxpComprasReporte(supabase: SupabaseClient): Promise<{
+  rows: CxpComprasRow[];
+  disponible: boolean;
+  vinculoOrdenDisponible: boolean;
+}> {
+  const intentar = (columnas: string) =>
+    leerCompleto<CxpComprasRow>("Cuentas por pagar", async (from, to) => {
+      const respuesta = await supabase
+        .from("supplier_bills")
+        .select(columnas)
+        .is("deleted_at", null)
+        .order("id", { ascending: true })
+        .range(from, to);
+      if (respuesta.error) throw errorConCodigo(respuesta.error as ErrorLectura);
+      return respuesta;
+    });
+
+  try {
+    const rows = await intentar(
+      `${CXP_COMPRAS_BASE}, consolidation_id, cost_category, expense_id, purchase_order_id`,
+    );
+    return { rows, disponible: true, vinculoOrdenDisponible: true };
+  } catch (e) {
+    if (
+      !esColumnaAusenteConocida(e, "supplier_bills", [
+        "consolidation_id",
+        "cost_category",
+        "expense_id",
+        "purchase_order_id",
+      ])
+    ) {
+      throw contextoLectura("Cuentas por pagar", "supplier_bills", e);
+    }
+  }
+  try {
+    const rows = await intentar(
+      `${CXP_COMPRAS_BASE}, consolidation_id, cost_category, expense_id`,
+    );
+    return {
+      rows: rows.map((r) => ({ ...r, purchase_order_id: null })),
+      disponible: true,
+      vinculoOrdenDisponible: false,
+    };
+  } catch (e) {
+    if (
+      !esColumnaAusenteConocida(e, "supplier_bills", [
+        "consolidation_id",
+        "cost_category",
+        "expense_id",
+      ])
+    ) {
+      throw contextoLectura("Cuentas por pagar", "supplier_bills", e);
+    }
+  }
+  try {
+    const rows = await intentar(`${CXP_COMPRAS_BASE}, consolidation_id, cost_category`);
+    return {
+      rows: rows.map((r) => ({
+        ...r,
+        expense_id: null,
+        purchase_order_id: null,
+      })),
+      disponible: true,
+      vinculoOrdenDisponible: false,
+    };
+  } catch (e) {
+    if (
+      !esColumnaAusenteConocida(e, "supplier_bills", [
+        "consolidation_id",
+        "cost_category",
+      ])
+    ) {
+      throw contextoLectura("Cuentas por pagar", "supplier_bills", e);
+    }
+  }
+  const rows = await intentar(CXP_COMPRAS_BASE);
+  return {
+    rows: rows.map((r) => ({
+      ...r,
+      consolidation_id: null,
+      cost_category: null,
+      expense_id: null,
+      purchase_order_id: null,
+    })),
+    disponible: false,
+    vinculoOrdenDisponible: false,
+  };
+}
+
+async function leerProveedoresCnReporte(
+  supabase: SupabaseClient,
+): Promise<{ rows: ProveedorCnRow[]; disponible: boolean }> {
+  const intentar = (columnas: string) =>
+    leerCompleto<ProveedorCnRow>("Proveedores chinos", async (from, to) => {
+      const respuesta = await supabase
+        .from("suppliers_cn")
+        .select(columnas)
+        .order("id", { ascending: true })
+        .range(from, to);
+      if (respuesta.error) throw errorConCodigo(respuesta.error as ErrorLectura);
+      return respuesta;
+    });
+  try {
+    return { rows: await intentar("id, name, deleted_at"), disponible: true };
+  } catch (e) {
+    if (
+      esAusenciaConocidaDeEsquema(e, {
+        tabla: "suppliers_cn",
+        columnas: ["name", "deleted_at"],
+      })
+    ) {
+      return { rows: [], disponible: false };
+    }
+    throw contextoLectura("Proveedores chinos", "suppliers_cn", e);
+  }
+}
+
+export type ConsultaComprasReporte = {
+  resultado: ComprasReporte;
+  opciones: OpcionesCompras;
+};
+
+type DatosCompras = {
+  input: ComprasInput;
+  cxpDisponibles: boolean;
+  gastosDisponibles: boolean;
+  proveedoresCnDisponibles: boolean;
+  vinculoOrdenDisponible: boolean;
+};
+
+async function leerDatosCompras(
+  supabase: SupabaseClient,
+  filtros: FiltrosCompras,
+): Promise<DatosCompras> {
+  const [
+    contenedores,
+    items,
+    embarques,
+    ordenes,
+    itemsOrden,
+    cxpRes,
+    gastosRes,
+    pagos,
+    proveedores,
+    proveedoresCnRes,
+    cuentas,
+  ] = await Promise.all([
+    leerContenedores(supabase),
+    leerItems(supabase),
+    leerEmbarques(supabase),
+    leerOrdenesCompraReporte(supabase),
+    leerItemsOrdenCompraReporte(supabase),
+    leerCxpComprasReporte(supabase),
+    leerGastosReporte(supabase),
+    leerPagosGastos(supabase),
+    leerProveedoresReporte(supabase),
+    leerProveedoresCnReporte(supabase),
+    listAccountsComplete(supabase),
+  ]);
+  const asientos = await cargarAsientosDeDocumentos(supabase, {
+    cxpIds: cxpRes.rows.map((b) => b.id),
+    pagoIds: pagos.map((p) => p.id),
+    gastoIds: gastosRes.rows.map((g) => g.id),
+  });
+  const cuentasGastos: CuentaGastos[] = cuentas.map((c) => ({
+    id: c.id,
+    code: c.code,
+    name: c.name,
+    type: c.type,
+    is_postable: Boolean(c.is_postable),
+  }));
+  return {
+    input: {
+      filtros,
+      ordenes,
+      itemsOrden,
+      cxp: cxpRes.rows,
+      gastos: gastosRes.rows,
+      pagos,
+      proveedores,
+      proveedoresCn: proveedoresCnRes.rows,
+      cuentas: cuentasGastos,
+      contenedores,
+      items,
+      embarques,
+      asientos,
+    },
+    cxpDisponibles: cxpRes.disponible,
+    gastosDisponibles: gastosRes.disponibles,
+    proveedoresCnDisponibles: proveedoresCnRes.disponible,
+    vinculoOrdenDisponible: cxpRes.vinculoOrdenDisponible,
+  };
+}
+
+function advertenciaDegradacionCompras(datos: DatosCompras): string | null {
+  if (
+    datos.cxpDisponibles &&
+    datos.gastosDisponibles &&
+    datos.proveedoresCnDisponibles &&
+    datos.vinculoOrdenDisponible
+  ) {
+    return null;
+  }
+  return "Algunas columnas o tablas opcionales (vínculo CxP–OC de 0577, columnas de liquidación/contenedor de gastos o proveedores_cn) no existen en esta base: el reporte se calcula con lo disponible y algunas CxP podrían no quedar vinculadas a su orden.";
+}
+
+/** Compras por proveedor (resumen/detalle) con sesión y RLS. */
+export async function consultarComprasPorProveedor(
+  supabase: SupabaseClient,
+  filtros: FiltrosCompras,
+): Promise<ConsultaComprasReporte> {
+  const datos = await leerDatosCompras(supabase, filtros);
+  const resultado = calcularComprasPorProveedor(datos.input);
+  const aviso = advertenciaDegradacionCompras(datos);
+  if (aviso) resultado.advertencias = [aviso, ...resultado.advertencias];
+  return { resultado, opciones: opcionesDeCompras(datos.input) };
+}
+
+/** Compras por producto (resumen/detalle) con sesión y RLS. */
+export async function consultarComprasPorProducto(
+  supabase: SupabaseClient,
+  filtros: FiltrosCompras,
+): Promise<ConsultaComprasReporte> {
+  const datos = await leerDatosCompras(supabase, filtros);
+  const resultado = calcularComprasPorProducto(datos.input);
+  const aviso = advertenciaDegradacionCompras(datos);
+  if (aviso) resultado.advertencias = [aviso, ...resultado.advertencias];
+  return { resultado, opciones: opcionesDeCompras(datos.input) };
 }
