@@ -22,7 +22,7 @@ import { formatCbm } from "@/lib/shared/cbm";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Badge } from "@/app/studio/_components/ui/Badge";
+import { StatusIcon } from "@/components/StatusIcon";
 import { ActionButton } from "@/app/studio/_components/ui/ActionButton";
 import { useToast } from "@/app/studio/_components/ui/ToastProvider";
 import { RealtimeIndicator } from "@/app/studio/_components/ui/RealtimeIndicator";
@@ -34,6 +34,7 @@ import {
   groupBoxesByClient,
   RECEIPT_VE_STATUS_LABELS,
   RECEIPT_VE_STATUS_TONES,
+  type WarehouseReceiptVeStatus,
   type WarehouseReceiptVeWithBoxes,
 } from "@/lib/studio/warehouse-receipt-ve-types";
 
@@ -146,6 +147,10 @@ export function ReceptionScanClient({ receipt, tenantId, operario }: Props) {
           <Link
             href="/m/ve/bodeguero/recepcion"
             style={{
+              display: "inline-flex",
+              alignItems: "center",
+              minHeight: 44,
+              minWidth: 44,
               font: "600 11px/1 var(--f-sans)",
               color: "var(--ink-soft)",
               textDecoration: "none",
@@ -206,9 +211,7 @@ export function ReceptionScanClient({ receipt, tenantId, operario }: Props) {
                 {receipt.container_code && ` · ${receipt.container_code}`}
               </div>
             </div>
-            <Badge tone={RECEIPT_VE_STATUS_TONES[receipt.status]} size="sm">
-              {RECEIPT_VE_STATUS_LABELS[receipt.status]}
-            </Badge>
+            <ReceiptStatusPill status={receipt.status} />
           </div>
 
           <div
@@ -422,6 +425,41 @@ export function ReceptionScanClient({ receipt, tenantId, operario }: Props) {
 }
 
 // ─────────────────────────────────────────────────────────────
+// ReceiptStatusPill · estado legible sobre la tarjeta navy del hero
+// (D4: el Badge compartido pinta --ink y se perdía sobre --bg-sidebar)
+// ─────────────────────────────────────────────────────────────
+
+function ReceiptStatusPill({ status }: { status: WarehouseReceiptVeStatus }) {
+  const label = RECEIPT_VE_STATUS_LABELS[status];
+  return (
+    <span
+      role="status"
+      data-testid="receipt-status"
+      style={{
+        display: "inline-flex",
+        alignItems: "center",
+        gap: 6,
+        padding: "6px 10px",
+        borderRadius: "var(--r-pill)",
+        background: "var(--surface-inv)",
+        border: "1px solid var(--border-inv)",
+        color: "var(--ink-side-strong)",
+        font: "700 12px/1.2 var(--f-sans)",
+        whiteSpace: "nowrap",
+        flexShrink: 0,
+      }}
+    >
+      <StatusIcon
+        tone={RECEIPT_VE_STATUS_TONES[status]}
+        size={14}
+        style={{ color: "var(--ink-side-strong)" }}
+      />
+      {label}
+    </span>
+  );
+}
+
+// ─────────────────────────────────────────────────────────────
 // ClientGroup · grid por cliente con collapse default si > 12
 // ─────────────────────────────────────────────────────────────
 
@@ -493,7 +531,9 @@ function ClientGroup({
           <code
             style={{
               font: "800 13px/1 var(--f-mono)",
-              color: fullyDone ? "var(--success)" : "var(--ink-soft)",
+              // D6: --success no alcanza AA como texto; el estado lo lleva el
+              // borde/fondo verde y la cifra queda en tinta legible.
+              color: fullyDone ? "var(--ink)" : "var(--ink-soft)",
             }}
           >
             {totalScanned}/{totalCount}
@@ -541,7 +581,8 @@ function ClientGroup({
                 border: `1px solid ${b.scanned_at ? "var(--success)" : "var(--border)"}`,
                 borderRadius: "var(--r-sm)",
                 font: "700 10.5px/1.2 var(--f-mono)",
-                color: b.scanned_at ? "var(--success)" : "var(--ink-soft)",
+                // D6: código escaneado en tinta (AA sobre --success-bg).
+                color: b.scanned_at ? "var(--ink)" : "var(--ink-soft)",
                 textAlign: "center",
                 wordBreak: "break-all",
               }}

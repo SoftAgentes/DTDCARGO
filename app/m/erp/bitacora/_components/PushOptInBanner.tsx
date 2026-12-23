@@ -178,12 +178,17 @@ export function PushOptInBanner() {
           onClick={dismiss}
           aria-label="Cerrar"
           style={{
+            display: "inline-flex",
+            alignItems: "center",
+            justifyContent: "center",
+            minWidth: 44,
+            minHeight: 44,
             background: "transparent",
             border: 0,
             color: "var(--ink-soft)",
             font: "700 11px/1 var(--f-sans)",
             cursor: "pointer",
-            padding: 4,
+            padding: "4px 8px",
             flexShrink: 0,
           }}
         >

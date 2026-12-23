@@ -12,7 +12,7 @@
 
 import { notFound, redirect } from "next/navigation";
 import { createAdminClient } from "@/lib/db/admin";
-import { getCurrentOperario } from "@/lib/auth/operario-session";
+import { getOperarioForPage } from "@/app/m/_lib/operario-page-session";
 import { EditarRecepcionClient } from "./_components/EditarRecepcionClient";
 
 export const metadata = { title: "Editar recepción · DTD" };
@@ -24,7 +24,7 @@ export default async function EditarRecepcionPage({
   params: Promise<{ id: string }>;
 }) {
   const { id: receiptId } = await params;
-  const operario = await getCurrentOperario();
+  const operario = await getOperarioForPage();
   if (!operario) redirect("/m/cn/login");
   if (operario.region !== "cn") redirect("/m/cn/login");
 

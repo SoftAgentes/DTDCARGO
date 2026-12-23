@@ -13,7 +13,7 @@ import Link from "next/link";
 import { fetchAllByIds } from "@/lib/db/paginate";
 import { redirect } from "next/navigation";
 import { createAdminClient } from "@/lib/db/admin";
-import { getCurrentOperario } from "@/lib/auth/operario-session";
+import { getOperarioForPage } from "@/app/m/_lib/operario-page-session";
 import { EmptyState } from "@/app/studio/_components/ui/EmptyState";
 import { Icon } from "@/app/studio/_components/icons";
 import { CONTAINER_TYPES, isContainerTypeCode } from "@/lib/studio/naviera/types";
@@ -29,7 +29,7 @@ export const metadata = { title: "Estibar" };
 export const dynamic = "force-dynamic";
 
 export default async function EstibarIndexPage() {
-  const operario = await getCurrentOperario();
+  const operario = await getOperarioForPage();
   if (!operario) redirect("/m/cn/login");
   if (operario.region !== "cn") redirect("/m/cn");
 
@@ -110,6 +110,10 @@ export default async function EstibarIndexPage() {
         <Link
           href="/m/cn"
           style={{
+            display: "inline-flex",
+            alignItems: "center",
+            minHeight: 44,
+            minWidth: 44,
             font: "600 10px/1.4 var(--f-sans)",
             color: "var(--ink-side-soft)",
             textDecoration: "none",

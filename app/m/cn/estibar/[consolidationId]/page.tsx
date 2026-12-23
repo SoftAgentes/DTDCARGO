@@ -13,7 +13,7 @@
 import { redirect } from "next/navigation";
 import { fetchAllPaged } from "@/lib/db/paginate";
 import { createAdminClient } from "@/lib/db/admin";
-import { getCurrentOperario } from "@/lib/auth/operario-session";
+import { getOperarioForPage } from "@/app/m/_lib/operario-page-session";
 import { EstibaClient, type SugerenciaPlan } from "../_components/EstibaClient";
 import { etiquetasAncho, type PlanCarga } from "@/lib/shared/estiba-plan";
 
@@ -25,7 +25,7 @@ export default async function EstibarPage({
 }: {
   params: Promise<{ consolidationId: string }>;
 }) {
-  const operario = await getCurrentOperario();
+  const operario = await getOperarioForPage();
   if (!operario) redirect("/m/cn/login");
   if (operario.region !== "cn") redirect("/m/cn");
 
