@@ -10,7 +10,7 @@
 import { csvCell } from "../builder-types";
 import { reportFilename, rowsToCsv, type CsvValue, type ViewCsv } from "../export-csv";
 import { ACCT_TYPE_LABEL } from "@/lib/studio/account-types";
-import { enlaceDelDiario } from "@/lib/studio/accounting/libro-control";
+import { enlaceDelDiario, origenDelAsiento } from "@/lib/studio/accounting/libro-control";
 import { causaDelControlI2, CUENTA_VENTAS } from "@/lib/studio/accounting/ingreso-periodo";
 import type { ReporteContablePdfInput, ReportePdfSeccion } from "./pdf-types";
 import type {
@@ -30,6 +30,10 @@ import {
   type VentasPorClienteReporte,
   type VentasPorProductoReporte,
 } from "./ventas";
+import type {
+  LibroDiarioReporte,
+  LibroMayorReporte,
+} from "./libros";
 import {
   documentosUnicosGastos,
   type FiltrosGastos,
@@ -2541,4 +2545,385 @@ export function buildGastosCuentaPdf(
   opts: { detalle?: boolean } = {},
 ): ReporteContablePdfInput {
   return gastosPdf(resultado, opciones, generadoEl, opts.detalle ?? Boolean(resultado.filtros.cuenta));
+}
+
+// ── SDD-0750 · Fase 3A: libros contables ───────────────────────
+
+function metaLibroMayor(r: LibroMayorReporte): { label: string; value: string }[] {
+  const f = r.filtros;
+  const out: { label: string; value: string }[] = [
+    { label: "Cuenta", value: `${r.cuenta.code} · ${r.cuenta.name}` },
+  ];
+  if (r.incluyeSubcuentas) {
+    out.push({
+      label: "Subcuentas incluidas",
+      value: r.cuentasIncluidas.map((c) => c.code).join(", "),
+    });
+  }
+  out.push(
+    { label: "Período", value: `${f.desde} a ${f.hasta}` },
+    ...metaMoneda(f.moneda, f.tasa),
+    {
+      label: "Base",
+      value:
+        "Mayor en USD funcional (solo asientos asentados y vivos; incluye subcuentas por código).",
+    },
+  );
+  return out;
+}
+
+function metaDiario(r: LibroDiarioReporte): { label: string; value: string }[] {
+  const f = r.filtros;
+  const cuenta = r.filtroCuenta
+    ? `${r.filtroCuenta.code} · ${r.filtroCuenta.name}`
+    : f.cuenta
+      ? f.cuenta
+      : "Todas";
+  const origen = f.origen
+    ? `${origenDelAsiento(f.origen)} (${f.origen})`
+    : "Todos";
+  return [
+    { label: "Período", value: `${f.desde} a ${f.hasta}` },
+    { label: "Cuenta", value: cuenta },
+    { label: "Origen / tipo de documento", value: origen },
+    ...metaMoneda(f.moneda, f.tasa),
+    {
+      label: "Base",
+      value:
+        "Libro diario en USD funcional (solo asientos asentados y vivos, sin borradores, anulados ni borrados).",
+    },
+  ];
+}
+
+/** CSV del libro mayor por cuenta, con resumen, movimientos y saldo corrido. */
+export function buildLibroMayorCsv(
+  resultado: LibroMayorReporte,
+  hoy: Date = new Date(),
+): ViewCsv {
+  const f = resultado.filtros;
+  const r = resultado;
+  const headers = [
+    "Fecha",
+    "Asiento",
+    "Cuenta",
+    "Nombre de la cuenta",
+    "Origen",
+    `Debe (${f.moneda})`,
+    `Haber (${f.moneda})`,
+    `Saldo corrido (${f.moneda})`,
+    "Concepto",
+    "Detalle",
+    "Documento origen",
+    "Enlaces de origen",
+  ];
+  const rows: CsvValue[][] = r.movimientos.map((m) => [
+    m.entryDate,
+    m.entryCode,
+    m.cuentaCode,
+    m.cuentaName,
+    m.origenLabel,
+    montoCsvMoneda(m.debit, f.moneda, f.tasa),
+    montoCsvMoneda(m.credit, f.moneda, f.tasa),
+    montoCsvMoneda(m.saldoCorrienteUsd, f.moneda, f.tasa),
+    m.memo ?? "",
+    m.lineMemo ?? "",
+    m.origenes.map((o) => o.label).join("; "),
+    m.origenes.map((o) => o.href).join("; "),
+  ]);
+  if (r.movimientos.length > 0) {
+    rows.push([
+      "TOTALES",
+      "",
+      "",
+      "",
+      "",
+      montoCsvMoneda(r.totalDebeUsd, f.moneda, f.tasa),
+      montoCsvMoneda(r.totalHaberUsd, f.moneda, f.tasa),
+      montoCsvMoneda(r.saldoFinalUsd, f.moneda, f.tasa),
+      "",
+      "",
+      "",
+      "",
+    ]);
+  }
+  const lineas: string[] = [
+    ...csvMetaDesde(
+      "Libro mayor por cuenta",
+      metaLibroMayor(r),
+      "Saldo inicial = líneas anteriores al desde; saldo corrido con el signo natural de la cuenta. Importes en USD funcional convertidos a la moneda elegida.",
+      r.advertencias,
+    ),
+    "",
+    csvLinea(["RESUMEN DEL LIBRO MAYOR"]),
+    rowsToCsv(
+      ["Cuenta", "Nombre", "Tipo", `Saldo inicial (${f.moneda})`, `Debe (${f.moneda})`, `Haber (${f.moneda})`, `Saldo final (${f.moneda})`, "Movimientos"],
+      [[
+        r.cuenta.code,
+        r.cuenta.name,
+        r.cuenta.tipoLabel,
+        montoCsvMoneda(r.saldoInicialUsd, f.moneda, f.tasa),
+        montoCsvMoneda(r.totalDebeUsd, f.moneda, f.tasa),
+        montoCsvMoneda(r.totalHaberUsd, f.moneda, f.tasa),
+        montoCsvMoneda(r.saldoFinalUsd, f.moneda, f.tasa),
+        r.cantidadMovimientos,
+      ]],
+    ),
+    "",
+    csvLinea(["MOVIMIENTOS DEL PERÍODO"]),
+    rowsToCsv(headers, rows),
+  ];
+  return {
+    filename: reportFilename(
+      `libro-mayor-${r.cuenta.code}-${f.desde}-a-${f.hasta}`,
+      hoy,
+    ),
+    content: lineas.join("\r\n"),
+  };
+}
+
+/** Contenido PDF del libro mayor por cuenta. */
+export function buildLibroMayorPdf(
+  resultado: LibroMayorReporte,
+  generadoEl: string = new Date().toISOString().slice(0, 10),
+): ReporteContablePdfInput {
+  const f = resultado.filtros;
+  const r = resultado;
+  const filaMovimiento = (m: LibroMayorReporte["movimientos"][number]): string[] => [
+    m.entryDate,
+    m.entryCode,
+    m.cuentaCode,
+    m.lineMemo ?? m.memo ?? "—",
+    valorMoneda(m.debit, f.moneda, f.tasa),
+    valorMoneda(m.credit, f.moneda, f.tasa),
+    valorMoneda(m.saldoCorrienteUsd, f.moneda, f.tasa),
+  ];
+  const seccionResumen: ReportePdfSeccion = {
+    titulo: "Resumen del libro mayor",
+    columnas: [
+      { label: "Concepto", width: 2.2 },
+      { label: `Valor (${f.moneda})`, width: 2.8, align: "right" },
+    ],
+    filas: [
+      ["Cuenta", `${r.cuenta.code} · ${r.cuenta.name}`],
+      ["Tipo", r.cuenta.tipoLabel],
+      ["Período", `${f.desde} a ${f.hasta}`],
+      ["Saldo inicial", valorMoneda(r.saldoInicialUsd, f.moneda, f.tasa)],
+      ["Debe del período", valorMoneda(r.totalDebeUsd, f.moneda, f.tasa)],
+      ["Haber del período", valorMoneda(r.totalHaberUsd, f.moneda, f.tasa)],
+      ["Saldo final", valorMoneda(r.saldoFinalUsd, f.moneda, f.tasa)],
+      ["Movimientos", String(r.cantidadMovimientos)],
+    ],
+  };
+  const seccionMovimientos: ReportePdfSeccion = {
+    titulo: "Movimientos del libro mayor",
+    columnas: [
+      { label: "Fecha", width: 0.8 },
+      { label: "Asiento", width: 1.2 },
+      { label: "Cuenta", width: 0.8 },
+      { label: "Concepto", width: 2.6 },
+      { label: `Debe ${f.moneda}`, width: 1, align: "right" },
+      { label: "Haber", width: 1, align: "right" },
+      { label: "Saldo", width: 1.1, align: "right" },
+    ],
+    filas: r.movimientos.map(filaMovimiento),
+    totales:
+      r.movimientos.length > 0
+        ? [
+            "Totales",
+            "",
+            "",
+            "",
+            valorMoneda(r.totalDebeUsd, f.moneda, f.tasa),
+            valorMoneda(r.totalHaberUsd, f.moneda, f.tasa),
+            valorMoneda(r.saldoFinalUsd, f.moneda, f.tasa),
+          ]
+        : undefined,
+    nota:
+      r.movimientos.length === 0
+        ? "Sin movimientos asentados en el rango. El saldo inicial y final se conserva."
+        : "Saldo corrido con el signo natural de la cuenta; solo asientos asentados y no borrados.",
+  };
+  return {
+    titulo: "Libro mayor por cuenta",
+    subtitulo: `${r.cuenta.code} · ${r.cuenta.name} · movimientos y saldo corrido · ${f.moneda}`,
+    generadoEl,
+    filtros: metaLibroMayor(r),
+    avisos: r.advertencias,
+    secciones: [seccionResumen, seccionMovimientos],
+  };
+}
+
+/** CSV del libro diario / lista de transacciones con todas las líneas filtradas. */
+export function buildLibroDiarioCsv(
+  resultado: LibroDiarioReporte,
+  hoy: Date = new Date(),
+): ViewCsv {
+  const f = resultado.filtros;
+  const headers = [
+    "Fecha",
+    "Asiento",
+    "Origen",
+    "Concepto",
+    "Cuenta",
+    "Nombre de la cuenta",
+    `Debe (${f.moneda})`,
+    `Haber (${f.moneda})`,
+    "Detalle",
+    "Enlace al asiento",
+    "Documento origen",
+    "Enlaces de origen",
+  ];
+  const rows: CsvValue[][] = resultado.lineas.map((l) => [
+    l.entryDate,
+    l.entryCode,
+    l.origenLabel,
+    l.memo ?? "",
+    l.cuentaCode,
+    l.cuentaName,
+    montoCsvMoneda(l.debit, f.moneda, f.tasa),
+    montoCsvMoneda(l.credit, f.moneda, f.tasa),
+    l.lineMemo ?? "",
+    `/studio/reportes/asiento/${encodeURIComponent(l.entryId)}`,
+    l.origenes.map((o) => o.label).join("; "),
+    l.origenes.map((o) => o.href).join("; "),
+  ]);
+  if (resultado.lineas.length > 0) {
+    rows.push([
+      "TOTALES",
+      "",
+      "",
+      "",
+      "",
+      "",
+      montoCsvMoneda(resultado.totalDebeUsd, f.moneda, f.tasa),
+      montoCsvMoneda(resultado.totalHaberUsd, f.moneda, f.tasa),
+      "",
+      "",
+      "",
+      "",
+    ]);
+  }
+  const enlaceCompleto = enlaceDelDiario({ from: f.desde, to: f.hasta });
+  const lineas: string[] = [
+    ...csvMetaDesde(
+      "Libro diario / lista de transacciones",
+      metaDiario(resultado),
+      `Importes en USD funcional convertidos a la moneda elegida. Incluye todas las líneas filtradas. El CSV completo de Contabilidad (sin filtros de cuenta ni origen y con su permiso de Contabilidad) está en: ${enlaceCompleto}`,
+      resultado.advertencias,
+    ),
+    "",
+    csvLinea(["TOTALES DEL LIBRO DIARIO"]),
+    rowsToCsv(
+      ["Concepto", "Valor"],
+      [
+        ["Debe", montoCsvMoneda(resultado.totalDebeUsd, f.moneda, f.tasa)],
+        ["Haber", montoCsvMoneda(resultado.totalHaberUsd, f.moneda, f.tasa)],
+        ["Diferencia Debe − Haber", montoCsvMoneda(resultado.diferenciaUsd, f.moneda, f.tasa)],
+        [
+          "Cuadre",
+          resultado.cuadra
+            ? "Cuadra"
+            : f.cuenta
+              ? "Diferencia informativa (filtro de cuenta)"
+              : "Descuadre",
+        ],
+        ["Asientos", resultado.totalAsientos],
+        ["Líneas", resultado.totalLineas],
+        ["Diario completo de Contabilidad", enlaceCompleto],
+      ],
+    ),
+    "",
+    csvLinea(["ASIENTOS DEL PERÍODO"]),
+    rowsToCsv(headers, rows),
+  ];
+  return {
+    filename: reportFilename(
+      `libro-diario-${f.desde}-a-${f.hasta}`,
+      hoy,
+    ),
+    content: lineas.join("\r\n"),
+  };
+}
+
+/** Contenido PDF del libro diario / lista de transacciones. */
+export function buildLibroDiarioPdf(
+  resultado: LibroDiarioReporte,
+  generadoEl: string = new Date().toISOString().slice(0, 10),
+): ReporteContablePdfInput {
+  const f = resultado.filtros;
+  const enlaceCompleto = enlaceDelDiario({ from: f.desde, to: f.hasta });
+  const seccionTotales: ReportePdfSeccion = {
+    titulo: "Totales del libro diario",
+    columnas: [
+      { label: "Concepto", width: 2.2 },
+      { label: `Valor (${f.moneda})`, width: 2.8, align: "right" },
+    ],
+    filas: [
+      ["Debe", valorMoneda(resultado.totalDebeUsd, f.moneda, f.tasa)],
+      ["Haber", valorMoneda(resultado.totalHaberUsd, f.moneda, f.tasa)],
+      ["Diferencia Debe − Haber", valorMoneda(resultado.diferenciaUsd, f.moneda, f.tasa)],
+      [
+        "Cuadre",
+        resultado.cuadra
+          ? "Cuadra"
+          : f.cuenta
+            ? "Diferencia informativa (filtro de cuenta)"
+            : "Descuadre",
+      ],
+      ["Asientos", String(resultado.totalAsientos)],
+      ["Líneas", String(resultado.totalLineas)],
+      ["Diario completo de Contabilidad", enlaceCompleto],
+    ],
+  };
+  const seccionAsientos: ReportePdfSeccion = {
+    titulo: "Asientos del período",
+    columnas: [
+      { label: "Fecha", width: 0.8 },
+      { label: "Asiento", width: 1.2 },
+      { label: "Origen", width: 1.1 },
+      { label: "Cuenta", width: 1.6 },
+      { label: "Concepto", width: 2.1 },
+      { label: `Debe ${f.moneda}`, width: 0.9, align: "right" },
+      { label: "Haber", width: 0.9, align: "right" },
+    ],
+    filas: resultado.lineas.map((l) => [
+      l.entryDate,
+      l.entryCode,
+      l.origenLabel,
+      `${l.cuentaCode} · ${l.cuentaName}`,
+      l.lineMemo ?? l.memo ?? "—",
+      valorMoneda(l.debit, f.moneda, f.tasa),
+      valorMoneda(l.credit, f.moneda, f.tasa),
+    ]),
+    totales:
+      resultado.lineas.length > 0
+        ? [
+            "Totales",
+            "",
+            "",
+            "",
+            "",
+            valorMoneda(resultado.totalDebeUsd, f.moneda, f.tasa),
+            valorMoneda(resultado.totalHaberUsd, f.moneda, f.tasa),
+          ]
+        : undefined,
+    nota:
+      resultado.lineas.length === 0
+        ? "Sin asientos asentados y vivos para los filtros aplicados."
+        : "Una fila por línea; asientos ordenados por fecha, código e id. Solo asientos asentados y no borrados.",
+  };
+  return {
+    titulo: "Libro diario / lista de transacciones",
+    subtitulo: `Asientos asentados y vivos del período con sus líneas · ${f.moneda}`,
+    generadoEl,
+    filtros: [
+      ...metaDiario(resultado),
+      { label: "Diario CSV completo (Contabilidad)", value: enlaceCompleto },
+    ],
+    avisos: [
+      ...resultado.advertencias,
+      "El CSV completo de Contabilidad no aplica filtros de cuenta ni origen y conserva su permiso de Contabilidad.",
+    ],
+    secciones: [seccionTotales, seccionAsientos],
+  };
 }

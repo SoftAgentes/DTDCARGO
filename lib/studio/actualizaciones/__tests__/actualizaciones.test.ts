@@ -400,12 +400,14 @@ describe("archivos reales en docs/actualizaciones", () => {
       "2026.12.23.7",
       "2026.12.23.8",
       "2026.12.23.9",
+      "2026.12.23.10",
     ]);
 
     const agrupadas = leerActualizaciones();
     expect(agrupadas[0]).toMatchObject({
       fecha: "2026-12-23",
       versiones: [
+        "2026.12.23.10",
         "2026.12.23.9",
         "2026.12.23.8",
         "2026.12.23.7",
@@ -529,6 +531,7 @@ describe("archivos reales en docs/actualizaciones", () => {
       "2026.12.23.7",
       "2026.12.23.8",
       "2026.12.23.9",
+      "2026.12.23.10",
     ]);
 
     const v5 = hoy!.versiones.find((v) => v.version === "2026.12.23.5");
@@ -573,6 +576,7 @@ describe("archivos reales en docs/actualizaciones", () => {
       "2026.12.23.7",
       "2026.12.23.8",
       "2026.12.23.9",
+      "2026.12.23.10",
     ]);
 
     const v7 = hoy!.versiones.find((v) => v.version === "2026.12.23.7");
@@ -603,6 +607,7 @@ describe("archivos reales en docs/actualizaciones", () => {
       "2026.12.23.7",
       "2026.12.23.8",
       "2026.12.23.9",
+      "2026.12.23.10",
     ]);
 
     const v8 = hoy!.versiones.find((v) => v.version === "2026.12.23.8");
@@ -633,6 +638,7 @@ describe("archivos reales en docs/actualizaciones", () => {
       "2026.12.23.7",
       "2026.12.23.8",
       "2026.12.23.9",
+      "2026.12.23.10",
     ]);
 
     const v9 = hoy!.versiones.find((v) => v.version === "2026.12.23.9");
@@ -645,6 +651,37 @@ describe("archivos reales en docs/actualizaciones", () => {
     expect(cambio.modulo).toBe("Finanzas");
     expect(cambio.enlace).toBe("/studio/reportes?cat=mod&rep=ventas-cliente");
     expect(cambio.pr).toBe("https://github.com/SoftAgentes/DTDCARGO/pull/947");
+    expect(cambio.descripcion.trim().length).toBeGreaterThan(0);
+  });
+
+  it("registra 2026.12.23.10 de SDD-0750 sin alterar .1 a .9", () => {
+    const { dias, errores } = cargarActualizacionesDe(ARCHIVOS_ACTUALIZACIONES);
+    expect(errores).toEqual([]);
+    const hoy = dias.find((d) => d.fecha === "2026-12-23");
+    expect(hoy).toBeDefined();
+    expect(hoy!.versiones.map((v) => v.version)).toEqual([
+      "2026.12.23.1",
+      "2026.12.23.2",
+      "2026.12.23.3",
+      "2026.12.23.4",
+      "2026.12.23.5",
+      "2026.12.23.6",
+      "2026.12.23.7",
+      "2026.12.23.8",
+      "2026.12.23.9",
+      "2026.12.23.10",
+    ]);
+
+    const v10 = hoy!.versiones.find((v) => v.version === "2026.12.23.10");
+    expect(v10).toBeDefined();
+    expect(v10!.fecha).toBe("2026-12-23");
+    expect(v10!.cambios).toHaveLength(1);
+    const [cambio] = v10!.cambios;
+    expect(cambio.titulo).toBe("Libros contables estilo QuickBooks en Reportes");
+    expect(cambio.tipo).toBe("nueva-funcionalidad");
+    expect(cambio.modulo).toBe("Finanzas");
+    expect(cambio.enlace).toBe("/studio/reportes?cat=mod&rep=libro-mayor");
+    expect(cambio.pr).toBe("https://github.com/SoftAgentes/DTDCARGO/pull/948");
     expect(cambio.descripcion.trim().length).toBeGreaterThan(0);
   });
 });

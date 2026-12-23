@@ -372,6 +372,11 @@ export type LedgerMovement = {
   credit: number;
   /** Saldo acumulado de la cuenta hasta este movimiento (según lado normal). */
   running: number;
+  /** SDD-0750: identidad de línea y cuenta para el reporte de libros. */
+  line_id?: string;
+  account_id?: string;
+  source?: string;
+  deleted_at?: string | null;
 };
 
 export type AccountLedger = {
@@ -383,13 +388,25 @@ export type AccountLedger = {
 };
 
 /**
+ * Opciones compatibles para el reporte de libro mayor (SDD-0750): `hasta`
+ * limita los asientos hasta esa fecha y `cuentaIds` permite incluir las
+ * subcuentas de la cuenta elegida. Sin opciones, el comportamiento de
+ * Contabilidad no cambia.
+ */
+export type LedgerRangeOptions = {
+  hasta?: string | null;
+  cuentaIds?: readonly string[];
+};
+
+/**
  * Libro mayor de una cuenta: movimientos de asientos `asentado` con saldo
  * corrido, ordenados por fecha ascendente. Solo postings directos a la cuenta
- * (las hojas son las que reciben movimientos).
+ * (o a las `cuentaIds` informadas); las hojas son las que reciben movimientos.
  */
 export async function ledgerForAccount(
   supabase: SupabaseClient,
   accountId: string,
+  opts: LedgerRangeOptions = {},
 ): Promise<AccountLedger | null> {
   const { data: acctRow, error: acctErr } = await supabase
     .from("accounts")
@@ -425,18 +442,22 @@ export async function ledgerForAccount(
   // y se descartaban en JS los borradores y los borrados. Con el tope, ese
   // descarte llegaba tarde — las 1.000 filas ya se habían gastado en asientos
   // que no cuentan.
+  const idsCuenta = [...new Set([accountId, ...(opts.cuentaIds ?? [])])];
+  const armarConsulta = () => {
+    let q = supabase
+      .from("journal_lines")
+      .select(
+        "id, entry_id, account_id, debit, credit, line_memo, journal_entries!inner ( entry_code, entry_date, status, memo, deleted_at, source )",
+      )
+      .eq("journal_entries.status", "asentado")
+      .is("journal_entries.deleted_at", null);
+    if (idsCuenta.length > 1) q = q.in("account_id", idsCuenta);
+    else q = q.eq("account_id", idsCuenta[0]);
+    if (opts.hasta) q = q.lte("journal_entries.entry_date", opts.hasta);
+    return q;
+  };
   const { rows: lineRows, complete } = await fetchAllPaged<Record<string, unknown>>(
-    (from, to) =>
-      supabase
-        .from("journal_lines")
-        .select(
-          "id, entry_id, debit, credit, line_memo, journal_entries!inner ( entry_code, entry_date, status, memo, deleted_at )",
-        )
-        .eq("account_id", accountId)
-        .eq("journal_entries.status", "asentado")
-        .is("journal_entries.deleted_at", null)
-        .order("id", { ascending: true })
-        .range(from, to),
+    (from, to) => armarConsulta().order("id", { ascending: true }).range(from, to),
   );
   if (!complete) {
     throw new Error(
@@ -445,7 +466,9 @@ export async function ledgerForAccount(
   }
 
   type Row = {
+    id?: string;
     entry_id: string;
+    account_id?: string;
     debit: number;
     credit: number;
     line_memo: string | null;
@@ -455,6 +478,7 @@ export async function ledgerForAccount(
       status: EntryStatus;
       memo: string | null;
       deleted_at: string | null;
+      source?: string | null;
     } | null;
   };
 
@@ -474,13 +498,20 @@ export async function ledgerForAccount(
       line_memo: r.line_memo,
       debit: Number(r.debit) || 0,
       credit: Number(r.credit) || 0,
+      line_id: r.id == null ? "" : String(r.id),
+      account_id: r.account_id == null ? accountId : String(r.account_id),
+      source: r.journal_entries!.source ?? "manual",
+      deleted_at: r.journal_entries!.deleted_at,
     }));
 
-  // Orden cronológico para el saldo corrido (fecha, luego code).
+  // Orden cronológico para el saldo corrido (fecha, code, asiento y línea).
   rows.sort((a, b) => {
     if (a.entry_date !== b.entry_date)
       return a.entry_date < b.entry_date ? -1 : 1;
-    return a.entry_code < b.entry_code ? -1 : 1;
+    if (a.entry_code !== b.entry_code)
+      return a.entry_code < b.entry_code ? -1 : 1;
+    if (a.entry_id !== b.entry_id) return a.entry_id < b.entry_id ? -1 : 1;
+    return a.line_id < b.line_id ? -1 : a.line_id > b.line_id ? 1 : 0;
   });
 
   const round2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
@@ -503,6 +534,10 @@ export async function ledgerForAccount(
       debit: r.debit,
       credit: r.credit,
       running,
+      line_id: r.line_id,
+      account_id: r.account_id,
+      source: r.source,
+      deleted_at: r.deleted_at,
     };
   });
 

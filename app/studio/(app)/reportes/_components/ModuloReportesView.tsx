@@ -28,6 +28,8 @@ const REP_A_ID: Record<string, ReporteContableItem["id"]> = {
   "ventas-producto": "ventas-producto",
   "gastos-proveedor": "gastos-proveedor",
   "gastos-cuenta": "gastos-cuenta",
+  "libro-mayor": "libro-mayor",
+  "libro-diario": "diario",
 };
 
 const TEXTO_BOTON: Partial<Record<ReporteContableItem["id"], string>> = {
@@ -43,6 +45,8 @@ const TEXTO_BOTON: Partial<Record<ReporteContableItem["id"], string>> = {
   "ventas-producto": "Abrir ventas por producto →",
   "gastos-proveedor": "Abrir gastos por proveedor →",
   "gastos-cuenta": "Abrir gastos por cuenta →",
+  "libro-mayor": "Abrir libro mayor →",
+  diario: "Abrir libro diario →",
 };
 
 function Tarjeta({
@@ -95,11 +99,12 @@ export function ModuloReportesView({ rep }: { rep: string }) {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "var(--s-4)" }}>
       <Aviso tono="info" compacto>
-        Módulo Reportes · Fases 1, 2A y 2B: P&amp;L por contenedor, Aging CxC/CxP,
-        estados financieros base y reportes de ventas y gastos (ventas por cliente,
-        ingresos por cliente, ventas por producto/servicio, gastos por proveedor y por
-        cuenta/categoría) con comparativos, drill-down a documento y asiento. Exporta
-        CSV y PDF con marca y filtros aplicados.
+        Módulo Reportes · Fases 1, 2A, 2B y 3A: P&amp;L por contenedor, Aging
+        CxC/CxP, estados financieros base, reportes de ventas y gastos (ventas por
+        cliente, ingresos por cliente, ventas por producto/servicio, gastos por
+        proveedor y por cuenta/categoría) y libros contables (libro mayor por cuenta
+        y libro diario / lista de transacciones) con comparativos, drill-down a
+        documento y asiento. Exporta CSV y PDF con marca y filtros aplicados.
       </Aviso>
       {activo && (
         <Tarjeta
@@ -126,20 +131,23 @@ export function ModuloReportesView({ rep }: { rep: string }) {
           <li>El balance general presenta el resultado acumulado sin cierre contra la cuenta 3.4.</li>
           <li>Ventas por cliente e ingresos usan base sin IVA e IVA informativo; los gastos separan causado (CxP), pagado y directo sin contar dos veces un gasto vinculado a CxP.</li>
           <li>Aging CxC y Aging CxP tienen entradas propias que abren el mismo cálculo del Aging detallado por lado.</li>
+          <li>El libro mayor muestra saldo inicial, movimientos con saldo corrido y saldo final por cuenta (incluye subcuentas por código); el libro diario lista los asientos asentados y vivos con filtros de cuenta y origen, totales de debe y haber y todas las líneas en CSV/PDF.</li>
         </ul>
       </Tarjeta>
-      <Tarjeta eyebrow="Hoja de ruta" title="Fases siguientes del módulo">
-        <ul style={{ margin: 0, paddingLeft: 0, listStyle: "none", display: "grid", gap: "var(--s-2)" }}>
-          {planificados.map((r) => (
-            <li key={r.id} style={{ display: "flex", gap: "var(--s-2)", alignItems: "center", flexWrap: "wrap" }}>
-              <Badge tone="neutral" size="xs">Fase {r.fase}</Badge>
-              <strong>{r.titulo}</strong>
-              <span style={{ color: "var(--ink-soft)" }}>{r.descripcion}</span>
-              <Badge tone="neutral" size="xs">Próximamente</Badge>
-            </li>
-          ))}
-        </ul>
-      </Tarjeta>
+      {planificados.length > 0 && (
+        <Tarjeta eyebrow="Hoja de ruta" title="Fases siguientes del módulo">
+          <ul style={{ margin: 0, paddingLeft: 0, listStyle: "none", display: "grid", gap: "var(--s-2)" }}>
+            {planificados.map((r) => (
+              <li key={r.id} style={{ display: "flex", gap: "var(--s-2)", alignItems: "center", flexWrap: "wrap" }}>
+                <Badge tone="neutral" size="xs">Fase {r.fase}</Badge>
+                <strong>{r.titulo}</strong>
+                <span style={{ color: "var(--ink-soft)" }}>{r.descripcion}</span>
+                <Badge tone="neutral" size="xs">Próximamente</Badge>
+              </li>
+            ))}
+          </ul>
+        </Tarjeta>
+      )}
     </div>
   );
 }
