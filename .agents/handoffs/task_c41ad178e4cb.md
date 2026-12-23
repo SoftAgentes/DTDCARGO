@@ -73,16 +73,14 @@ publicación, sin migraciones y sin cambiar consultas, permisos ni contratos.
 
 ## COMMITS
 
-- Commit que contiene este documento: `fix(ui): SDD-0741 auditoría visual pública, Portal y móvil`
-  (la implementación, pruebas, spec, índice y este handoff; el hash final se
-  actualiza en la PR).
+- `ec951fab6` — `fix(ui): SDD-0741 auditoría visual pública, Portal y móvil`: implementación, pruebas, spec, índice y handoff inicial.
+- Commit que contiene esta actualización: `docs(ui): SDD-0741 registra PR #939 en el handoff`.
 
 ## PR / BRANCH
 
 - Rama: `codex/ui-ux-publico-portal-movil-0741`
 - Worktree: `C:\Users\hailu\Desktop\Developer\Orca\DTDCARGO\ui0741`
-- PR: se abre como borrador y se marca lista al publicar; URL en la PR y en el
-  mensaje de cierre `worker_done`.
+- PR: https://github.com/SoftAgentes/DTDCARGO/pull/939 (base `main`; se marca lista al publicar esta actualización)
 
 ## PENDIENTES DE ESTA TAREA
 
