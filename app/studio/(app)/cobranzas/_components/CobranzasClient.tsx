@@ -662,9 +662,11 @@ function ReceivablesTable({
         const inv = r.invoice;
         const isSel = selectedId === inv.id;
         const veryOverdue = (r.daysOverdue ?? 0) > 30 && r.stage !== "pagado";
-        // Tintes persistentes vía modifiers en studio.css. Mantenemos
-        // studio-tracking-row SIEMPRE para conservar hover + focus-visible
-        // (el :hover/:focus gana por especificidad sobre los modifiers).
+        // Tintes persistentes vía modifiers en studio.css. Usamos
+        // studio-row-hover (no studio-tracking-row: la apertura tiene botón
+        // propio «Abrir» y la fila no debe pintar otro chevron) y conservamos
+        // hover + focus-visible (:hover/:focus gana por especificidad sobre
+        // los modifiers).
         const rowClass = isSel
           ? "studio-row-hover studio-row-selected"
           : veryOverdue

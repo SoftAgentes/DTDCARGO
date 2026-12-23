@@ -105,8 +105,15 @@ handoff como fuera de alcance, con ruta y línea, sin editarlos.
 - Pruebas focales deterministas de DOM/estilo/ARIA de los componentes tocados.
 - ESLint y TypeScript de los archivos tocados; `docs:check`, `sdd:check`,
   `components:check` y `governance:check` si aplica.
-- Capturas before/after sintéticas fuera del repositorio en 1440×900,
-  768×1024, 390×844, 360×800 y zoom 200 % sobre rutas disponibles.
+- Capturas sintéticas fuera del repositorio con datos ficticios. El set
+  AFTER cubre 42 vistas en 1440×900, 768×1024, 390×844, 360×800 y zoom 200 %
+  equivalente (720×450) para Facturación, en light/dark, tablas desplazadas,
+  drawers y panel de detalle China. El set BEFORE es parcial (16 vistas en
+  1440×900, 768×1024, 390×844 y 360×800, sin zoom 200 %); no se afirma
+  paridad 1:1 entre ambos sets. Las capturas de scroll se tomaron con la región
+  en su posición máxima de desplazamiento y diagnóstico en
+  `after/scroll-evidence.json`; la captura del drawer de extracto muestra la
+  tira navy completa con colores computados finales documentados junto a ella.
 - Se registra PASÓ / FALLÓ / NO EJECUTADO / NO DISPONIBLE por comprobación.
 
 ## Allowlist
