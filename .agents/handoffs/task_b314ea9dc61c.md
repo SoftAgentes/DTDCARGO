@@ -121,9 +121,9 @@ permisos de lectura de dinero y versión diaria `2026.12.23.12`.
 | Comprobación | Resultado | Evidencia / observación |
 |---|---|---|
 | Pruebas focales del motor y lector (2 archivos) | **PASÓ** | 22 pruebas: `flujo-efectivo.test.ts` (15) y `flujo-efectivo-queries.test.ts` (7). |
-| Pruebas de acceso, ruta PDF y actualizaciones | **PASÓ** (pendiente URL de PR) | 5 acceso + 4 ruta PDF; `actualizaciones.test.ts` con expectativa de PR #950 a confirmar al abrir la PR. |
+| Pruebas de acceso, ruta PDF y actualizaciones | **PASÓ** | 5 acceso + 4 ruta PDF + 26 actualizaciones con PR #950. |
 | Pruebas de no regresión SDD-0751 (4 archivos) | **PASÓ** | 35 pruebas del flujo directo, lector, acceso y PDF. |
-| Suite relacionada (45 archivos) | **PASÓ** salvo URL de PR | 363/364; la única falla es la expectativa de URL de PR aún nula hasta abrir la PR. |
+| Suite relacionada (45 archivos) | **PASÓ** | 364/364 pruebas en `lib/studio/reports/contables`, `app/studio/(app)/reportes`, `lib/studio/actualizaciones` y `UltimasActualizaciones.test.tsx`. |
 | `pnpm lint` | **PASÓ** | 0 errores; 57 advertencias preexistentes en archivos ajenos; sin advertencias en archivos tocados. |
 | `pnpm typecheck` | **PASÓ** | `tsc --noEmit` sin errores. |
 | `pnpm docs:index` / `docs:check` | **PASÓ** | índice regenerado con 733 specs y sincronizado. |
@@ -138,21 +138,19 @@ permisos de lectura de dinero y versión diaria `2026.12.23.12`.
 
 ## COMMITS
 
-- Commit de implementación: `feat(studio): SDD-0752 — Fase 3C estado de flujos de efectivo en Reportes`.
-- Commit que contiene este documento: `docs(studio): SDD-0752 completa la PR`.
+- `eb930b3cf` - `feat(studio): SDD-0752 — Fase 3C estado de flujos de efectivo en Reportes` (implementación, pruebas, spec, índice, versión diaria y handoff inicial).
+- Commit que contiene este documento - `docs(studio): SDD-0752 completa la PR #950` (URL de PR en versión diaria y cierre del handoff).
 
 ## PR / BRANCH
 
-- PR: por abrir al cerrar este documento (base `main`, rama
+- PR: https://github.com/SoftAgentes/DTDCARGO/pull/950 (base `main`, rama
   `codex/sdd-0752-estado-flujos-efectivo-fase3c`, worktree
   `C:\Users\hailu\Desktop\Developer\Orca\DTDCARGO\porgy`).
 - Sin merge, sin publicación y sin despliegue.
 
 ## PENDIENTES DE ESTA TAREA
 
-- Completar URL de PR en `docs/actualizaciones/2026-12-23.json` y en la prueba
-  de actualizaciones.
-- CI `quality.yml` de la PR en la cabeza con el cierre documental.
+- CI `quality.yml` de la PR #950 en la cabeza con el cierre documental.
 - Revisión independiente a cargo de Dirección (la PR toca lógica contable,
   montos, páginas de Studio y ruta PDF).
 
@@ -189,7 +187,6 @@ permisos de lectura de dinero y versión diaria `2026.12.23.12`.
 - Impacto documental: spec SDD-0752 + índice regenerado + handoff + versión
   diaria `2026.12.23.12`; sin documentación de gobernanza modificada.
 - Evidencia: focales 22/22, no regresión 0751 35/35, suite relacionada
-  363/364 (pendiente URL de PR), lint/typecheck y checks documentales/SDD/
-  gobernanza en verde.
+  364/364, lint/typecheck y checks documentales/SDD/gobernanza en verde.
 - Ownership liberado al cerrar la escritura con
   `node scripts/harness-worktree.mjs release --owner orca-464dc8fe-bbe3-4d7d-a70d-469ce505f187`.

@@ -213,7 +213,7 @@
           "tipo": "nueva-funcionalidad",
           "modulo": "Finanzas",
           "enlace": "/studio/reportes?cat=mod&rep=estado-flujos-efectivo",
-          "pr": null
+          "pr": "https://github.com/SoftAgentes/DTDCARGO/pull/950"
         }
       ]
     }
