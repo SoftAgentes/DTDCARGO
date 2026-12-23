@@ -341,7 +341,7 @@ export function EntrarForm({
         </div>
       </div>
 
-      <p className="w-full max-w-[940px] text-center text-[11px] leading-[1.5] mt-6" style={{ color: "rgba(255,255,255,0.45)" }}>
+      <p className="w-full max-w-[940px] text-center text-[11px] leading-[1.5] mt-6" style={{ color: "rgba(255,255,255,0.7)" }}>
         DTDCARGO.COM · Portal del cliente
       </p>
     </div>

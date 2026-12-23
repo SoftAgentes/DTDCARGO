@@ -272,6 +272,12 @@
   padding: var(--s-6);
 }
 
+/* El eyebrow del hero es claro porque vive sobre navy; dentro de una card
+   clara (calculadora de llenado) necesita la tinta secundaria legible. */
+.rp-surface .rp-card .rp-eyebrow {
+  color: var(--color-grey-700);
+}
+
 /* ── Glosario (`Glosario · DTD-Cargo.html`) ───────────────────────── */
 .rp-surface .gl-item {
   padding: var(--s-6) 0;

@@ -1220,7 +1220,9 @@ html.dtd-cjk-sistema {
   position: fixed;
   bottom: max(20px, env(safe-area-inset-bottom));
   right: 20px;
-  z-index: 100;
+  /* Debajo del nav (50), el velo (60) y el drawer móvil (70): antes en 100 el
+     botón de WhatsApp tapaba el CTA del menú abierto. */
+  z-index: 40;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
@@ -2211,17 +2213,19 @@ html.dtd-cjk-sistema {
   align-items: center;
   gap: 7px;
   font: 700 13px/1 var(--f-brand);
-  color: var(--color-ink);
+  /* La tarjeta es navy: el enlace necesita tinta clara para leerse. */
+  color: var(--color-grey-100);
 }
 .svp-pri .go svg {
   width: 15px;
   height: 15px;
 }
 .svp-pri:hover .go {
-  color: var(--color-grey-100);
+  color: var(--color-accion-on-dark);
 }
 .svp-pri.star {
-  border-color: var(--color-ink);
+  /* Acento de identidad sobre navy (BD-076: el vino crudo no se lee aquí). */
+  border-color: var(--color-wine-on-dark);
 }
 
 /* ── Portada · momentos del viaje (4 columnas) ── */
@@ -2455,9 +2459,12 @@ a.svp-it:hover .nm {
 }
 @media (max-width: 640px) {
   .f2seal {
+    /* En pantallas angostas el sello se queda en el flujo: absoluto tapaba
+       el subtítulo del hero y la primera parada de la ruta. */
+    position: static;
     width: 88px;
     height: 88px;
-    right: var(--s-5);
+    margin: var(--s-4) 0 0 auto;
   }
   .f2seal b {
     font-size: 13px;
@@ -2535,14 +2542,33 @@ a.svp-it:hover .nm {
   flex-wrap: wrap;
 }
 .f2route .cap b {
-  color: var(--color-ink);
+  color: var(--color-grey-100);
 }
 @media (max-width: 640px) {
   .f2route {
     padding: var(--s-4) var(--s-5) var(--s-5);
   }
+  .f2route .lane {
+    align-items: flex-start;
+  }
   .f2route .stop {
-    min-width: 56px;
+    /* Cuatro paradas deben caber en el ancho del teléfono: se comprimen por su
+       contenido en vez de empujar la última etiqueta fuera del contenedor. */
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+  .f2route .stop .lb {
+    font-size: 9px;
+    overflow-wrap: break-word;
+  }
+  .f2route .stop .sb {
+    font-size: 7.5px;
+    overflow-wrap: break-word;
+  }
+  .f2route .seg {
+    flex: 0 0 10px;
+    margin: 5px 1px 0;
+    top: 0;
   }
 }
 
@@ -4092,7 +4118,8 @@ a.svp-it:hover .nm {
 }
 .home-surface .final-mark {
   font: 600 12.5px/1.5 var(--f-mono);
-  color: rgba(242, 240, 236, 0.6);
+  /* AA sobre el extremo claro de --grad-navy-hero (#26406F). */
+  color: rgba(242, 240, 236, 0.74);
   margin-top: var(--s-6);
 }
 .home-surface .final-mark b {
@@ -4749,7 +4776,8 @@ a.svp-it:hover .nm {
   max-width: 760px;
   margin: 0 auto;
   text-align: left;
-  padding: clamp(48px, 7vw, 80px) 0 clamp(28px, 4vw, 40px);
+  /* Conserva el gutter de `.wrap`: en móvil el encabezado quedaba pegado al borde. */
+  padding: clamp(48px, 7vw, 80px) var(--gutter) clamp(28px, 4vw, 40px);
 }
 .cx-surface .eyebrow-h {
   font: 700 12.5px/1 var(--f-brand);

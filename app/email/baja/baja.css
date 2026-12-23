@@ -54,7 +54,8 @@
 
 .email-baja-eyebrow {
   margin: var(--s-6) 0 var(--s-3);
-  color: var(--color-grey-700);
+  /* Sigue el token de texto secundario del tema (grey-700 fijo se perdía en oscuro). */
+  color: var(--ink-soft);
   font: 700 12px/1.2 var(--f-brand);
   letter-spacing: .14em;
   text-transform: uppercase;

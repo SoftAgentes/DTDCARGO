@@ -6,6 +6,7 @@ import { Footer } from "@/components/Footer";
 import { WhatsAppFAB } from "@/components/WhatsAppFAB";
 import { BreadcrumbJsonLd } from "@/components/BreadcrumbJsonLd";
 import { ACADEMIA_CURSOS, ACADEMIA_LOGROS, type AcademiaCurso } from "@/lib/public/academia";
+import { aniosComercioChina } from "@/lib/design-tokens";
 import { AcademiaLeadForm } from "./_components/AcademiaLeadForm";
 
 const TITLE = "Academia DTD · Aprende a importar de China";
@@ -47,9 +48,9 @@ export default function AcademiaPage() {
             </h1>
             <p>
               Te enseñamos a traer tu mercancía tú mismo, paso a paso. Y cuando
-              quieras, la traemos por ti — puerta a puerta, con 16 años de
-              experiencia importando de China. Con Confianza, de China a tu
-              puerta.
+              quieras, la traemos por ti — puerta a puerta, con{" "}
+              {aniosComercioChina()} años de experiencia importando de China. Con
+              Confianza, de China a tu puerta.
             </p>
             <div className="rp-hero-actions">
               <a href="#anotate" className="btn btn-primary">
